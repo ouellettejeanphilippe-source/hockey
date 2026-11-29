@@ -36,7 +36,7 @@ import { chanceDUnSoir } from './pronostic.js';
 import { seasonGames } from './ratings.js';
 import { groupeDuJoueur as groupeDe, niveauDe } from './niveaux.js';
 import { EDITIONS } from './rarete.js';
-import { hache } from './util.js';
+import { hache, borne } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
 export const RUN = {
@@ -95,7 +95,6 @@ const pigeDans = (liste, ...mots) => liste[Math.min(liste.length - 1, Math.floor
 const CASES = SLOTS.filter(s => !s.extra);
 const HABILLES = CASES.filter(s => !s.scratch);
 const PRETS = SLOTS.filter(s => s.extra);
-const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* ---------- le salaire de la run (11 nov. 2026, docs/decisions.md) ---------- */
 /*
@@ -833,7 +832,7 @@ export function mettreLEnjeu(S, oui) { const c = S.R.soir; if (c && c.sorte === 
 export function fixerLElite(S, chance) { const c = S.R.soir; if (c && c.sorte === 'elite' && c.J == null) { c.J = recompenseDeLElite(chance); figer(S); } }
 /* Ton gardien du soir : le partant ou l'auxiliaire (js/sim.js `pickGoalie` lit `_filetMatch`) ; il revient au partant après le match. */
 export function choisirLeFilet(S, qui) { S.toi._filetMatch = qui === 'aux' ? 'aux' : 'partant'; }
-const estUnDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
+export const estUnDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
 /* Les étapes d'édition de l'adversaire de ce soir : celles du quart, ou des séries. */
 const etapeDe = R => reglesDe(R).etapes[R.series ? RUN.QUARTS.length : R.quart.n];
 const habiller = (t, e) => { if (e > 0) habillerLaLigue([t], e, v); };

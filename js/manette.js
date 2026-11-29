@@ -17,6 +17,7 @@
  * (`body.manette`) ou les touches du clavier.
  */
 import { retour } from './pile.js';
+import { zIndex as z } from './util.js';
 import { jouerSon } from './sons.js';
 
 const FOCALISABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
@@ -26,7 +27,6 @@ const visible = el => (el.checkVisibility ? el.checkVisibility({ checkOpacity: t
 
 /* La couche du dessus : la plus haute des couches ouvertes, sinon la page. */
 function coucheDuDessus() {
-  const z = el => Number(getComputedStyle(el).zIndex) || 0;
   const ancre = document.body.classList.contains('hub-docke');
   const couches = [...document.querySelectorAll('#menuDepart, #exhibitionModal, #runModal, #pageRegles, .choix-modal, .modal-backdrop')]
     .filter(el => el.firstElementChild && !(ancre && el.id === 'hubModal') && visible(el));

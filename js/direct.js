@@ -28,7 +28,7 @@ import { tempsRestant, NOM_PERIODE, nomCourt, profil, motDeBlessure } from './re
 import { commentateur, nomDeMicro } from './commentaire.js';
 import { causeDuBut } from './causes.js';
 import { jouerSon } from './sons.js';
-import { ord, ordF, cap, nom, varsEquipe, generateur } from './util.js';
+import { ord, ordF, cap, nom, varsEquipe, generateur, adverse as autre } from './util.js';
 import { creerGlace } from './glace.js';
 
 /*
@@ -291,7 +291,6 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    * Le gardien porte le chandail de l'AUTRE camp que le tireur, d'où `cote`.
    */
   const nomLie = (p, cote) => (ctx.fiche && p ? ctx.fiche(p, equipe(cote), ctx.esc(nom(p))) : ctx.esc(nom(p)));
-  const autre = cote => (cote === 'A' ? 'B' : 'A');
   /* Les couleurs de l'équipe qui tire, posées sur la ligne du fil. */
   const couleurs = cote => varsEquipe(ctx.band(equipe(cote).tag));
 

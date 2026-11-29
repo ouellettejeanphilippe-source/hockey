@@ -33,7 +33,7 @@ import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
-import { esc, estD, entierDeGraine, hache } from './util.js';
+import { esc, estD, entierDeGraine, hache, borne as clampN } from './util.js';
 
 const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 const SUIVI = 6;         // la vitesse à laquelle elle rattrape la rondelle, par seconde
@@ -1045,7 +1045,6 @@ function glaceDeHaut() {
   fond = { cle, datas, nx, ny };
   return fond;
 }
-const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 /* La hauteur de ce qui est debout autour de la glace : la bande et ses vitres, les gradins qui montent. Au bout de près,
    tout est aplati (`debout`), comme dans les jeux de hockey : rien ne cache la glace, on y voit la bande de haut. */
 const debout = x => clampN((x + L / 2 - 1) / 5, 0, 1);

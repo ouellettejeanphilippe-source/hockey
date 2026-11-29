@@ -177,7 +177,9 @@ exiger('prefers-reduced-motion coupe le mouvement', /@media \(prefers-reduced-mo
     ...(regles.some(r => r.sel === '.cs-jeu') ? [] : ['le carton de la glace (.cs-jeu) manque']),
     ...(survol.some(r => /translateY\(-/.test(r.corps)) ? [] : ['elle ne se soulève pas sous le doigt']),
     ...(jouee.some(r => /choix-jouee/.test(r.corps)) && /@keyframes choix-jouee/.test(css) ? [] : ['elle ne s\'envole pas jouée']),
-    ...(/matchMedia\('\(prefers-reduced-motion: reduce\)'\)/.test(fs.readFileSync(path.join(ROOT, 'js', 'gerant.js'), 'utf8')) ? [] : ['le geste attend même sous prefers-reduced-motion']),
+    // Le test du mouvement vit dans js/util.js (`mouvementReduit`) : gerant.js l'importe et s'en sert.
+    ...(/mouvementReduit\b/.test(fs.readFileSync(path.join(ROOT, 'js', 'gerant.js'), 'utf8'))
+      && /export const mouvementReduit = [^\n]*matchMedia\('\(prefers-reduced-motion: reduce\)'\)/.test(fs.readFileSync(path.join(ROOT, 'js', 'util.js'), 'utf8')) ? [] : ['le geste attend même sous prefers-reduced-motion']),
   ];
   exiger('la carte de choix est un carton de la glace : sans dégradé, elle se soulève et s\'envole jouée', !fautes.length, fautes.join(' · ') || `${survol.length} état soulevé`);
 }

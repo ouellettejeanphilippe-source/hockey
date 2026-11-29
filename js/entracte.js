@@ -23,13 +23,11 @@
  */
 
 import { SLOTS } from './sim.js';
-import { virgule, signe, pct3, pmMatch } from './util.js';
+import { virgule, signe, pct3, pmMatch, esc as e, ord as rangCourt } from './util.js';
 
 /* ---------- les briques d'une carte ---------- */
 
-const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const un = (x, n = 1) => virgule(x.toFixed(n));
-const rangCourt = r => `${r}${r === 1 ? 'er' : 'e'}`;
 
 /** Les gros chiffres d'un carton : deux à quatre, jamais plus. */
 export const grille = items => `<div class="ent-grille">${items.map(i => `

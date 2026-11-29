@@ -19,14 +19,13 @@
 import { autoRoster, jouerExhibition, copieDeJoueur, nouvelleGraine, periodeDe, tirsTotal } from './sim.js';
 import { diffuserMatch } from './direct.js';
 import { nomCourt, NOM_PERIODE } from './recit.js';
-import { estD, pct3 as pct, varsEquipe } from './util.js';
+import { estD, pct3 as pct, varsEquipe, auHasard, points as pts } from './util.js';
 
 const CLE = 'cap82_exhibition';
 /* Les visiteurs à gauche, les locaux à droite, comme sur un tableau. Les locaux sont A : ils reçoivent. */
 const COTES = { vis: { titre: 'Les visiteurs' }, loc: { titre: 'Les locaux' } };
 const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { return null; } };
 const ecrire = v => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch { /* stockage fermé : rien à retenir */ } };
-const auHasard = liste => liste[Math.floor(Math.random() * liste.length)];
 
 let ctx = null, el = null;
 let choix = { vis: null, loc: null };   // { saison, club }
@@ -63,7 +62,6 @@ async function tirer(cote) {
 async function faits({ saison, club }) {
   const e = await ctx.shard(saison);
   const pool = e.byTeam[club] || [];
-  const pts = p => p.pt ?? ((p.g || 0) + (p.a || 0));
   const meneur = pool.filter(p => p.p !== 'G').sort((a, b) => pts(b) - pts(a))[0];
   const gardien = pool.filter(p => p.p === 'G').sort((a, b) => (b.gp || 0) - (a.gp || 0))[0];
   return [

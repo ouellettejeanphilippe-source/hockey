@@ -33,11 +33,11 @@ import { NOM_VARIANTE } from './rarete.js';
 import { TEAMFULL, headshotHtml, ico } from './game.js';
 import { sommaireHtml } from './bilan.js';
 import { nomCourt } from './recit.js';
-import { esc, money, pct3, ord, varsCarton } from './util.js';
+import { esc, money, pct3, ord, ord as rangTxt, varsCarton, pluriel } from './util.js';
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, prochainSoir, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, gardiensDe, CLUB,
+  joueurDeLaRun, derniersMatchsDe, gardiensDe, CLUB, estUnDuel as estDuel,
 } from './run.js';
 
 /* ---------- les petites briques ---------- */
@@ -53,7 +53,6 @@ const clubMot = c => `${surnom(c.t)} ${c.s}`;
 const clubCourt = c => `${surnom(c.t)} ${c.s.slice(2, 4)}-${c.s.slice(5)}`;
 const court = p => nomCourt(p && p.n);
 const maj = s => s.charAt(0).toUpperCase() + s.slice(1);
-const pluriel = (n, mot, s = 's') => `${n} ${mot}${n > 1 ? s : ''}`;
 const jambes = ps => (ps.length ? Math.round(ps.reduce((a, p) => a + energieDe(p), 0) / ps.length) : 100);
 const jambesDe = p => Math.round(p.p === 'G' ? jambesGardien(p) : energieDe(p));
 const carteJ = p => `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: editionDe(p) })}</span>`;
@@ -80,7 +79,6 @@ const badgesHtml = p => badgesDe(p).slice(0, 2).map(b => `<i class="pal-${b.pali
 const apportsHtml = (S, p) => S.R.banc.map(k => [k, apportDe(k, p)]).filter(x => x[1] > 0).map(([k, n]) => `${PIECES[k].ico} +${String(n).replace('.', ',')}`).join(' · ');
 /* Le visage d'un joueur à la tête de sa ligne de tableau : le rond des listes du 82-0 (`.rond-visage`), sa photo recadrée, sa silhouette sinon. */
 const visage = p => `<span class="rond-visage rn-vis" aria-hidden="true">${headshotHtml(p)}</span>`;
-const rangTxt = n => `${n}${n === 1 ? 'er' : 'e'}`;
 /* Un écart avec son signe (« +12 », « −3 »), un nombre à virgule. */
 const signe = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const virgule = (x, d = 1) => x.toFixed(d).replace('.', ',');
@@ -551,7 +549,6 @@ const lignesDuClub = t => {
 };
 const noms = ps => ps.map(p => esc(court(p))).join(' · ');
 const vedettesDe = club => { const ps = club.pool.filter(p => groupeDe(p) !== 'G').sort((a, b) => getHiddenRatings(b).v - getHiddenRatings(a).v); const g = club.pool.filter(p => groupeDe(p) === 'G')[0]; return [ps[0], g].filter(Boolean); };
-const estDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
 /* Ce que le match paie, gagné et perdu : la sorte du soir décide. */
 function enjeuHtml(S) {
   const c = S.R.soir;

@@ -24,7 +24,7 @@
  */
 import { motsEnChiffres, flechesDe } from './impact.js';
 import { facesDuPari } from './sim.js';
-import { cap } from './util.js';
+import { cap, pluriel as plur } from './util.js';
 
 export const CASES = ['quand', 'canaux', 'adv', 'lui', 'duree', 'jetons', 'gestes', 'pari', 'suite'];
 export const CANAUX = ['volume', 'finition', 'defense', 'discipline', 'robustesse', 'blessure', 'energie', 'F', 'D'];
@@ -38,7 +38,6 @@ const vide = o => !o || Object.entries(o).every(([k, v]) => neutre(k, v));
 export const estVide = e => !e || (vide(e.canaux) && vide(e.adv) && vide(e.lui) && !e.jetons && !e.pari && !e.suite
   && !(e.gestes && Object.values(e.gestes).some(Boolean)));
 
-const plur = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const signe = n => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 
 /* LES GESTES, EN MOTS : qui ils touchent (`qui`, le joueur nommé), et ce qui lui arrive. */

@@ -43,13 +43,8 @@
  * numéro du match) {vedette} {lead} {tard} {pointage} (« 3-1 », meneur en premier).
  */
 
-/** Hachage stable d'une chaîne (le même que js/recit.js, qui ne l'exporte pas). */
-function graineDe(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0) / 4294967296;
-}
-const pige = (liste, g) => liste[Math.floor(g * liste.length) % liste.length];
+import { graineDeTexte as graineDe, pige, ord as rangMot } from './util.js';
+
 
 /* ---------- les huit personnages ---------- */
 
@@ -367,7 +362,6 @@ const PRIORITE = ['coupe', 'elimine', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 
   'course-dedans', 'course-dehors', 'surprend', 'decoit', 'victoires', 'defaites', 'fin', 'milieu', 'debut'];
 const PRIORITE_BULLETIN = ['b-remontee', 'b-elim7', 'b-balayage', 'b-m7', 'b-menace', 'b-fini', 'b-prolo', 'b-ecart', 'b-egal', 'b-m1'];
 
-const rangMot = r => (r === 1 ? '1er' : `${r}e`);
 const points = n => `${n} point${n > 1 ? 's' : ''}`;
 
 /** Les variables qu'une situation permet de dire ; ce qui n'y est pas reste indéfini. */

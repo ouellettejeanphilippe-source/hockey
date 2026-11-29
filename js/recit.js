@@ -24,17 +24,9 @@
 
 import { getTraits } from './traits.js';
 import { seasonLancers } from './ratings.js';
-import { pct3 } from './util.js';
+import { pct3, estD as est_D, pluriel, pige, graineDeTexte as graine } from './util.js';
 import { BLESSURES } from './sim.js';
 
-/** Hachage stable d'une chaîne, pour tirer une tournure sans hasard vivant. */
-function graine(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0) / 4294967296;
-}
-
-const pige = (liste, g) => liste[Math.floor(g * liste.length) % liste.length];
 
 const mmss = x => {
   const m = Math.floor(x);
@@ -59,7 +51,6 @@ export function tempsRestant(instant, longue = false) {
 
 export const NOM_PERIODE = { 1: '1re période', 2: '2e période', 3: '3e période', 4: 'Prolongation' };
 
-const est_D = p => p && (p.p === 'D' || p.p === 'LD' || p.p === 'RD');
 
 /** Le penchant du marqueur : finit-il, ou sert-il ? */
 export function profil(p) {
@@ -220,7 +211,6 @@ export function conseilDuBilan(r, you, teams = [], calendrier = []) {
 export function ceQuiADecide(f, nomA, nomB) {
   const nom = c => (c === 'A' ? nomA : nomB), autre = c => (c === 'A' ? 'B' : 'A');
   const v = (x, d = 1) => x.toFixed(d).replace('.', ',');
-  const plur = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   const buts = c => f.buts.filter(b => b.cote === c).length;
   const tirs = c => (f.tirs[c] || []).reduce((a, b) => a + b, 0);
   const lancers = f.lancers || [];
@@ -229,7 +219,7 @@ export function ceQuiADecide(f, nomA, nomB) {
   if (lancers.length && lancers.filter(l => l.p != null).length >= 0.8 * lancers.length) {
     for (const c of ['A', 'B']) {
       const attendu = lancers.filter(l => l.cote === c && l.p != null).reduce((a, l) => a + l.p, 0), g = buts(c), d = g - attendu;
-      if (Math.abs(d) >= 1) faits.push({ cle: 'de', poids: Math.abs(d), txt: `${nom(c)} : ${plur(g, 'but')} sur ${v(attendu)} attendus — ${d > 0 ? 'ses tirs ont trouvé le fond du filet' : 'ses tirs ont buté sur le gardien d\'en face'}.` });
+      if (Math.abs(d) >= 1) faits.push({ cle: 'de', poids: Math.abs(d), txt: `${nom(c)} : ${pluriel(g, 'but')} sur ${v(attendu)} attendus — ${d > 0 ? 'ses tirs ont trouvé le fond du filet' : 'ses tirs ont buté sur le gardien d\'en face'}.` });
     }
   }
   const dt = tirs('A') - tirs('B');
@@ -300,7 +290,6 @@ export const FILS = {
 export const FIL_MARQUANT = 5;
 
 const oublier = (e, sorte) => { for (const c of [...e.crans]) if (c.startsWith(`${sorte}:`)) e.crans.delete(c); };
-const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 /** « de Oates » → « d'Oates ». */
 const deNom = nom => (/^[AEIOUYÉÈÊÎ]/.test(nom) ? `d'${nom}` : `de ${nom}`);
 

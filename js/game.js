@@ -31,7 +31,7 @@ import { state, loadIndex, cacheClear } from './data.js';
 import { plafondDe } from './banque.js';
 import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer } from './sauvegardes.js';
 import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, teamSeasonUrl } from './logos.js';
-import { estD as isD, esc, money, pct3, pmMatch } from './util.js';
+import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z } from './util.js';
 import { getEraFactor, getEraSalary, getLineZone, nomDeFenetre, getArchetype } from './ratings.js';
 import { getTraits, TRAITS } from './traits.js';
 import { actionsDisponibles, photoDeFond } from './actions.js';
@@ -64,7 +64,6 @@ import { remplirJoueurs } from './joueurs.js';
 export const ico = n => `<svg class="ico" aria-hidden="true"><use href="#${n}"/></svg>`;
 
 export const $ = id => document.getElementById(id);
-export const rnd = a => a[Math.floor(Math.random() * a.length)];
 
 /** Salaire plancher de la LNH dans le barème du jeu : sert au calcul du budget restant. */
 export const MIN_SAL = 775_000;
@@ -1465,7 +1464,6 @@ function fermerCoucheDuDessus() {
   const ouvertes = [...document.querySelectorAll('.modal-backdrop:not(.live)')]
     .filter(m => m.style.display && m.style.display !== 'none');
   if (!pleins.length && !ouvertes.length) return false;
-  const z = el => Number(getComputedStyle(el).zIndex) || 0;
   const zPleins = pleins.length ? Math.max(...pleins.map(z)) : -1;
   const zOuvertes = ouvertes.length ? Math.max(...ouvertes.map(z)) : -1;
   if (pleins.length && zPleins >= zOuvertes) {

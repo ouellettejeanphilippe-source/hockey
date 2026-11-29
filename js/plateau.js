@@ -1090,7 +1090,6 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const REBOND = 150;
   const REMISE = 260;            // l'arbitre pose la rondelle au point, tout le monde se replace
   const voyage = n => Math.min(560, Math.max(170, n * PAS_RONDELLE));
-  const ecart = (a, b) => Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c));
   const cleDe = x => (x.gardien ? `${x.eq}-G` : `${x.eq}-${x.role}`);
   // Après ces étapes-là, la rondelle est LIBRE : le point d'or s'allume.
   const LIBRE_APRES = new Set(['fond', 'retour', 'ricochet', 'echappe', 'large', 'banc']);
@@ -1198,9 +1197,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       const libreApres = LIBRE_APRES.has(e.genre);
       // Quelqu'un la tient à l'arrivée — sauf libre, ou en vol vers le filet (le but la laisse au fond).
       const tenue = !libreApres && e.genre !== 'tir';
-      const via = e.pivot && ecart(e.pivot, e.de) > 0 ? e.pivot : null;
-      if (via) { const d = voyage(ecart(e.de, via)); pousser(d, () => pilotes.set('rondelle', { r: via.r, c: via.c, ms: d, libre: false, tenue: false })); }
-      const n = ecart(via || e.de, e.a);
+      const via = e.pivot && dist(e.pivot, e.de) > 0 ? e.pivot : null;
+      if (via) { const d = voyage(dist(e.de, via)); pousser(d, () => pilotes.set('rondelle', { r: via.r, c: via.c, ms: d, libre: false, tenue: false })); }
+      const n = dist(via || e.de, e.a);
       /*
        * AU FOND, LA RONDELLE TRAVERSE LA GLACE (S75). Elle était rangée avec les
        * rebonds (`REBOND`, 150 ms) parce qu'elle finit libre : un dégagement de
