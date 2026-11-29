@@ -30,9 +30,10 @@ import {
   TRAJETS, caseDeLaRondelle, PORTEE_RELANCE, FILET_HAUT, MJ_FOND, MJ_NEUTRE,
   deplacer, appliquerPasse, appliquerTir, appliquerEchec, ciblesFondDe,
   enJeu, passer, tirer, mettreEnEchec, voler,
-  peutBouger, appliquerDejouer, peutRetirerGardien, retirerGardien, expliquerGeste, modEsquive, adverse,
+  peutBouger, appliquerDejouer, peutRetirerGardien, retirerGardien, expliquerGeste, modEsquive,
   modTir, chancesDe, PERIODES_ECLAIR,
 } from '../js/table.js';
+import { adverse } from '../js/util.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MATCHS = Number(process.env.MATCHS ?? 250);
