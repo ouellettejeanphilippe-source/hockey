@@ -247,8 +247,9 @@ if (tardive) {
     await clic('#runModal [data-a="onglet"][data-v="club"]', 300);
     const nom = (await p2.textContent('#runModal .rn-boite [data-a="fiche"] > span')).trim();
     await clic('#runModal .rn-boite [data-a="fiche"]', 600);
+    if (DOSSIER) await p2.screenshot({ path: `${DOSSIER}/essai-fiche.png` });
     const fi = await p2.evaluate(() => ({ titre: document.getElementById('ficheTitre').textContent, corps: document.getElementById('hockeyCardBody').textContent, matchs: document.querySelectorAll('#hockeyCardBody .jr-table tbody tr').length, carte: !!document.querySelector('#hockeyCardBody .fiche-carte') }));
-    exiger('une ligne de Mon club ouvre la fiche de ton joueur : sa carte, sa saison chez toi, ses derniers matchs', await fiche.visible() && fi.carte && nom.includes(fi.titre.trim().split(' ').at(-1)) && /Sa saison chez toi/i.test(fi.corps) && /Son salaire dans ta run/i.test(fi.corps) && fi.matchs >= 1, `${fi.titre} : ${fi.matchs} matchs`);
+    exiger('une ligne de Mon club ouvre la fiche de ton joueur : sa carte, sa saison chez toi, ses derniers matchs', await fiche.visible() && fi.carte && nom.includes(fi.titre.trim().split(' ').at(-1)) && /Sa saison chez toi/i.test(fi.corps) && /Son salaire dans ta run · \d{4}-\d\d : /i.test(fi.corps) && fi.matchs >= 1, `${fi.titre} : ${fi.matchs} matchs`);
     await fiche.fermer();
     // « Matchs » : le match qu'on vient de jouer se rouvre de sa feuille de match gardée (JP, 25 nov. 2026 : *la feuille de
     // match, partout*), au pointage que la run garde, puis « Retour » ramène à la liste.
