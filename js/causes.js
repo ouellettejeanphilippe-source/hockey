@@ -9,10 +9,9 @@
  */
 import { MUTATIONS, periodeDe } from './sim.js';
 import { nomCourt, tempsRestant } from './recit.js';
-import { ord, ordF, pct3 } from './util.js';
+import { ord, ordF, pct3, pluriel as plur } from './util.js';
 
-const nomDe = p => (p && p.n ? nomCourt(p.n) : 'un joueur');
-const plur = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+export const nomDe = p => (p && p.n ? nomCourt(p.n) : 'un joueur');
 function uniteDe(u) {
   if (!u) return 'une ligne';
   return u.d ? `la ${ordF(u.rang + 1)} paire` : `le ${ord(u.rang + 1)} trio`;

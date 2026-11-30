@@ -34,7 +34,7 @@
  * Le moteur de la saison (js/sim.js) reste le moteur des matchs du jeu : celui-ci joue UNE glace, à la main.
  */
 import { facteurPunitionsEpoque } from './sim.js';
-import { generateur, gauss, entierDeGraine } from './util.js';
+import { generateur, gauss, entierDeGraine, borne as clamp, adverse as autre } from './util.js';
 
 const PIED = 0.3048;
 /*
@@ -287,9 +287,7 @@ export const MATCH = {
 
 /* ---------- les outils ---------- */
 const hyp = Math.hypot;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const plier = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-export const autre = eq => (eq === 'A' ? 'B' : 'A');
+export const plier = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
 /* La lame d'un patineur : devant lui, du côté de sa main (`s.av` devant, `s.lat` de côté, + à sa droite). */
 export function lame(s) {

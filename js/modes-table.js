@@ -3,7 +3,7 @@
  * tournoi au plateau, ses règles, son bilan, et le match d'exhibition.
  */
 
-import { esc } from './util.js';
+import { esc, auHasard as rnd } from './util.js';
 import { nomDuClub } from './club.js';
 import { getTeamBand, couleurVive, getTeamLogoHtml } from './logos.js';
 import { reglesDuPlateau, equipeDeTable, gagnantDuMatch, PERIODES, PERIODES_ECLAIR } from './table.js';
@@ -11,7 +11,7 @@ import { CLUBS as CLUBS_TOURNOI, nouveauTournoi, ouvrirTournoi, relireTournoi, c
 import { nouvelleGraine } from './sim.js';
 import { state } from './data.js';
 import { ouvrirTable } from './plateau.js';
-import { $, G, applyTeamColors, buildOpponents, capLeft, closeModal, headshotHtml, openModal, rebatirAdversaires, rnd, saveGame, setOption, slotsLeft, toast } from './game.js';
+import { $, G, applyTeamColors, buildOpponents, capLeft, closeModal, headshotHtml, openModal, rebatirAdversaires, saveGame, setOption, slotsLeft, toast } from './game.js';
 import { ouvrirNouvellePartie, syncOptionsUI } from './partie.js';
 import { renderMain } from './alignement.js';
 import { lienJoueur } from './fiche.js';

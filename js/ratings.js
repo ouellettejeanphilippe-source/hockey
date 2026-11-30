@@ -19,6 +19,8 @@
  *      shard, donc rejouable hors ligne.
  */
 
+import { estD, borne as clamp, parMatch } from './util.js';
+
 export const RATINGS_VERSION = 31;
 
 /** Plafond de référence du jeu (2025-26), en dollars. */
@@ -173,7 +175,6 @@ export function mesuresDeSaison(players) {
   const out = new Map();
   const reguliers = players.filter(p => p && p.p !== 'G' && (p.gp || 0) >= 20);
   if (!reguliers.length) return out;
-  const parMatch = (p, k) => (p[k] || 0) / Math.max(1, p.gp || 1);
   // Le différentiel du club, pour le corriger à moitié.
   // Le club : `t` dans le navigateur, `teams[0]` à l'étage 2 (joueurs repliés).
   const clubDe = p => p.t || (p.teams && p.teams[0]) || '?';
@@ -366,7 +367,7 @@ export const RAPPEL_PASSES = 0.70;
  */
 export function passesRelatives(p, season = null) {
   if (!p) return RAPPEL_PASSES;
-  const est_D = p.p === 'D' || p.p === 'LD' || p.p === 'RD';
+  const est_D = estD(p);
   const L = seasonLancers(p.s || season);
   const base = est_D ? L[5] * (1 - (L[8] ?? 0.28)) : L[4] * (1 - (L[6] ?? 0.40));
   if (!base) return 1;
@@ -414,7 +415,7 @@ function contexteDeCreation(players, season = null) {
   const moy = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
   const contextes = new Map();
   for (const ps of parEquipe.values()) {
-    const est_D = p => p.p === 'D' || p.p === 'LD' || p.p === 'RD';
+    const est_D = estD;
     const tri = a => a.slice().sort((x, y) => (y.v ?? 0) - (x.v ?? 0) || (y.gp || 0) - (x.gp || 0));
     const F = tri(ps.filter(p => !est_D(p))), D = tri(ps.filter(est_D));
     const trios = [0, 1, 2, 3].map(u => F.slice(3 * u, 3 * u + 3)).filter(a => a.length);
@@ -521,7 +522,7 @@ export function archetypeKey(p) {
     return 'HYBRID_G';
   }
 
-  const est_D = p.p === 'D' || p.p === 'LD' || p.p === 'RD';
+  const est_D = estD(p);
   const prod = (p.pt || 0) / gp / (est_D ? (ptD || 0.35) : (ptF || 0.62));
   const volume = (p.sh || 0) / gp / (est_D ? (shD || 1.35) : (shF || 1.75));
   const dur = (p.pim || 0) / gp / (pimF || 0.90);
@@ -684,7 +685,6 @@ const RANGS_DE_ZONE = { F: [4, 8, 11], D: [2, 4, 6] };
 const RANG_ETOILE = { F: 3, D: 2 };
 const MATCHS_REGULIER = 25;
 const COTE_ETOILE = { F: 78, D: 78, G: 80 };
-const parMatch = (e, k) => (e[k] || 0) / Math.max(1, e.gp || 0);
 const usageSansGlace = (e, matchs) => parMatch(e, 'pt') + parMatch(e, 'sh') / 10 + 2 * parMatch(e, 'shp') + (e.gp || 0) / matchs;
 /*
  * LES DÉFENSEURS DES DEUX CÔTÉS (19 oct.). JP : *avoir plus de défenseurs avec les deux côtés*. Une vraie paire a un
@@ -755,14 +755,13 @@ const GLACE_MIN = 3;
 export function traitsDeGlace(entries) {
   const out = new Map();
   const matchs = Math.max(1, ...entries.map(e => e.gp || 0));
-  const parMatchDe = (e, k) => (e[k] || 0) / Math.max(1, e.gp || 0);
   for (const pos of ['F', 'D']) {
     const groupe = entries.filter(e => e.p === pos);
     const reguliers = groupe.filter(e => (e.gp || 0) >= 20);
     if (!reguliers.length) continue;
     const z = {};
     for (const k of TRAITS_GLACE) {
-      const v = reguliers.map(e => parMatchDe(e, k));
+      const v = reguliers.map(e => parMatch(e, k));
       const m = v.reduce((a, b) => a + b, 0) / v.length;
       const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length) || 1;
       z[k] = x => Math.max(-Z_GLACE_MAX, Math.min(Z_GLACE_MAX, (x - m) / sd));
@@ -773,7 +772,7 @@ export function traitsDeGlace(entries) {
       const usages = club.filter(e => (e.gp || 0) >= MATCHS_REGULIER).map(e => usageSansGlace(e, matchs));
       for (const e of club) {
         const u = usageSansGlace(e, matchs), rang = Math.min(RANG_GLACE_MAX, 1 + usages.filter(x => x > u).length);
-        out.set(e, { pos, x: [1, ...TRAITS_GLACE.map(k => z[k](parMatchDe(e, k))), (e.gp || 0) / matchs, rang, 1 / rang] });
+        out.set(e, { pos, x: [1, ...TRAITS_GLACE.map(k => z[k](parMatch(e, k))), (e.gp || 0) / matchs, rang, 1 / rang] });
       }
     }
   }
@@ -810,7 +809,7 @@ export function glaceInferee(entries, coefs = GLACE_INFEREE) {
 
 export function getLineZone(p, v = null) {
   if (!p) return LINE_ZONES.F[0];
-  const isD = p.p === 'D' || p.p === 'LD' || p.p === 'RD';
+  const isD = estD(p);
   const pos = p.p === 'G' ? 'G' : isD ? 'D' : 'F';
   if (pos !== 'G' && p.zd != null) return p.zd === 0 ? { ...ZONES_ETOILE[pos], idealUnits: [0] } : LINE_ZONES[pos][Math.min(LINE_ZONES[pos].length, p.zd) - 1];
   const ovr = v ?? (p && p.v);
@@ -886,7 +885,6 @@ function lerpTable(x, pts) {
   return pts[pts.length - 1][1];
 }
 
-const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
 /* ---------- salaire ---------- */
 

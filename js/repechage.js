@@ -5,7 +5,7 @@
  */
 
 import { loadSeason, state, prefetch } from './data.js';
-import { estD as isD, esc, money } from './util.js';
+import { estD as isD, esc, money, auHasard as rnd } from './util.js';
 import { registerHiddenRatings, retenirMatchsDuShard, nouvelleGraine, getPlayerKey, MUTATIONS, mutationNuit, SITUATIONS, effetDeSituation, SLOTS, fits } from './sim.js';
 import { mesuresDeSaison, getEraSalary, ageAtSeason } from './ratings.js';
 import { motsDeMutationEnChiffres, flechesDe, penaliteAffichee } from './impact.js';
@@ -16,7 +16,7 @@ import { getTeamBand, fondEquipe, couleurVive, getTeamLogoHtml, teamSeasonUrl } 
 import { LOGOS_LOCAUX } from './logos_locaux.js';
 import { scoreIdentite, IDENTITES } from './identites.js';
 import { codeDeFranchise, saisonsDeFranchise, FRANCHISES } from './franchises.js';
-import { $, DEFUNCT, G, MIN_SAL, MODE, SEUIL_IDENTITE, TEAMFULL, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, agesAvailable, applyTeamColors, candidats, capLeft, chiffreCle, capUsed, caseCourante, displayStats, enRepechage, epoqueDuTirage, formatName, franchiseDuTirage, headshotHtml, ico, identite, isPicked, majNavbar, maxForPick, nextNeed, openSlots, poserEchelle, positionClass, positionLabel, render, rnd, roleTag, saisonDeFranchise, saveGame, saveOpts, scoreDeLaMain, scoreDuVestiaire, signes, slotsLeft, toast, totalCases, vestiaire, zoneEcart, zoneTag, fragileTag, plafondDeJauge } from './game.js';
+import { $, DEFUNCT, G, MIN_SAL, MODE, SEUIL_IDENTITE, TEAMFULL, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, agesAvailable, applyTeamColors, candidats, capLeft, chiffreCle, capUsed, caseCourante, displayStats, enRepechage, epoqueDuTirage, formatName, franchiseDuTirage, headshotHtml, ico, identite, isPicked, majNavbar, maxForPick, nextNeed, openSlots, poserEchelle, positionClass, positionLabel, render, roleTag, saisonDeFranchise, saveGame, saveOpts, scoreDeLaMain, scoreDuVestiaire, signes, slotsLeft, toast, totalCases, vestiaire, zoneEcart, zoneTag, fragileTag, plafondDeJauge } from './game.js';
 import { ballottageVu } from './banc.js';
 import { porteeRevele, showPlayerModal } from './fiche.js';
 import { UNIT_NAMES_D, UNIT_NAMES_F, axesTableHtml, surTable, syncSortOptions, tableStats, tagsTableHtml } from './alignement.js';

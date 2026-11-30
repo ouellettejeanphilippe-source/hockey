@@ -29,15 +29,9 @@
  * lit sur la feuille (`serie`, de la forme « 3-1 » du point de vue de A).
  */
 
-import { nomCourt, tempsRestant, NOM_PERIODE } from './recit.js';
-import { cap, pct3 } from './util.js';
-
-/* ---------- le tirage déterministe (la même mécanique que js/recit.js) ---------- */
-function graine(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0) / 4294967296;
-}
+import { tempsRestant, NOM_PERIODE } from './recit.js';
+import { cap, pct3, pluriel as pl, graineDeTexte as graine } from './util.js';
+import { nomDe } from './causes.js';
 
 const MAX_LIGNES = 25;
 const MAX_BUTS_UN_PAR_UN = 7;
@@ -201,9 +195,7 @@ const ABSENCE = ['Il manquera {n} {matchs}.', "Il est à l'écart pour {n} {matc
 const BLESSE_SANS_CAUSE = ['{j} ({T}) a quitté le match, {quand}. Il manquera {n} {matchs}.', 'Blessure à {j} ({T}), {quand} : absence prévue de {n} {matchs}.'];
 
 /* ---------- les petits outils ---------- */
-const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const periodeDe = instant => (instant >= 60 ? 4 : Math.min(3, Math.floor(instant / 20) + 1));
-const nomDe = p => (p && p.n ? nomCourt(p.n) : 'un joueur');
 const ordinal = n => ['', 'premier', 'deuxième', 'troisième', 'quatrième', 'cinquième'][n] || `${n}e`;
 const rempl = (texte, vals) => texte.replace(/\{(\w+)\}/g, (_, k) => (vals[k] == null ? `{${k}}` : String(vals[k])));
 const somme = t => (t || []).reduce((x, y) => x + y, 0);

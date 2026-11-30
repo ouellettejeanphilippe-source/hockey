@@ -23,7 +23,7 @@ import { niveauJambes, ENERGIE_REF, CHIMIE_PIVOT } from './sim.js';
 import { jouerSon } from './sons.js';
 import { notable } from './mouvement.js';
 import { TRAITS } from './traits.js';
-import { esc, cap as majuscule } from './util.js';
+import { esc, cap as majuscule, mouvementReduit as mouvementCalme } from './util.js';
 
 const $ = id => document.getElementById(id);
 /* Une phrase qui suit un point commence par une majuscule. */
@@ -288,7 +288,6 @@ function typeAvecForme(type, forme) {
    UNE DÉCISION, EN PLEIN ÉCRAN
    ====================================================================== */
 let fermerChoixCourant = null;
-const mouvementCalme = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Le temps d'une carte jouée, en millisecondes (style.css `choix-jouee`). */
 const CARTE_JOUEE_MS = 200;
 /* Le premier focus d'un choix : la face d'une carte de jeu, ou son « Prendre » (la carte elle-même n'est pas un bouton). */

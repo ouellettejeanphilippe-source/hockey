@@ -54,6 +54,7 @@
  */
 
 import { mesuresDeSaison } from './ratings.js';
+import { estD, points } from './util.js';
 import { famillesBrutes, FAMILLES, clesSpeciales, joueursDeLaSaison } from './sim.js';
 
 /*
@@ -81,8 +82,7 @@ export const ETOILE = 3;
 export const PHENOMENE = 4;
 
 /* Le groupe du rang : avants, défenseurs, gardiens. */
-export const groupeDuJoueur = p => (p.p === 'G' ? 'G' : p.p === 'D' || p.p === 'LD' || p.p === 'RD' ? 'D' : 'F');
-const points = p => p.pt ?? ((p.g || 0) + (p.a || 0));
+export const groupeDuJoueur = p => (p.p === 'G' ? 'G' : estD(p) ? 'D' : 'F');
 /*
  * LES BUTS ÉVITÉS D'UN GARDIEN (1.0, oct.). JP : *Soutien ?* — Rask (64 matchs, ,915) et
  * Kiprusoff, partants, lisaient « Soutien » : au % d'arrêts seul, le travail ne comptait pas, et un

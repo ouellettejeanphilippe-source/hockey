@@ -5,7 +5,7 @@
 
 import { TRAITS } from './traits.js';
 import { MT } from './charge-table.js';
-import { esc, estD, glyphe, money, pct3, ord, pmMatch, virgule } from './util.js';
+import { esc, estD, glyphe, money, pct3, ord, pmMatch, virgule, points as pts } from './util.js';
 import { seasonLancers, passesRelatives, ageAtSeason } from './ratings.js';
 import { compterFeuilles, getPlayerKey, getPositionPenalty, SLOTS, badgesDe, EFFET_ROLE, COUP_JAMBES, coutDuCoup, maitrise, fragiliteDe, FRAGILE_DES, matchsDeSaSaison, netBadgeGardien, suiteLibreDe, plafondGardien, GAIN_GARDIEN_MAX, blessureDuPhysique, paliersGagnes, EFFET_PALIER, CANAL_DU_BADGE, PALIERS, AFFINITES, PROFILS } from './sim.js';
 import { teamLabel, cleDeSommaire, ficheReelleDe } from './bilan.js';
@@ -697,7 +697,6 @@ function rangDansLaLigue(p) {
     const r = 1 + e.players.filter(x => x.p === 'G' && (x.gp || 0) >= 25 && x.sv != null && Number(x.sv) > Number(p.sv)).length;
     return r <= 10 ? `${ord(r)} % d'arrêts de la ligue en ${p.s}, parmi les gardiens de 25 matchs et plus.` : '';
   }
-  const pts = x => x.pt ?? ((x.g || 0) + (x.a || 0));
   const r = 1 + e.players.filter(x => x.p !== 'G' && pts(x) > pts(p)).length;
   return r <= 30 ? `${ord(r)} pointeur de la ligue en ${p.s}.` : '';
 }

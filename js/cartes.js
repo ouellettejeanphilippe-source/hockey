@@ -165,9 +165,8 @@ export function gemmeJoueur(r, traits = []) {
   const joue = traits.filter(t => t && t.nom !== 'Le jeune progresse' && t.nom !== NOM_VARIANTE[r]);
   if (!brillante(r) && !joue.length) return '';
   const titre = [sensRarete(r), ...joue.map(t => `${t.ico} ${t.nom} — ${t.mot}`)].join(' · ');
-  return `<span class="cj-gemme" title="${echapper(titre)}">${brillante(r) ? `<i class="cj-var">${NOM_VARIANTE[r]}</i>` : ''}${joue.map(t => `<b class="cj-trait">${t.ico}</b>`).join('')}</span>`;
+  return `<span class="cj-gemme" title="${esc(titre)}">${brillante(r) ? `<i class="cj-var">${NOM_VARIANTE[r]}</i>` : ''}${joue.map(t => `<b class="cj-trait">${t.ico}</b>`).join('')}</span>`;
 }
-const echapper = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /*
  * LES SÉRIES (1.0). JP : *les visuels des cartes sont un peu plus grossiers
@@ -391,7 +390,7 @@ export function cartonHtml(c) {
   const r = edition(c.edition);
   if (c.couchee) return carteCouchee(c, serie, r);
   const action = c.actionSrc
-    ? `<img class="carton-action photo-cadree" src="${echapper(c.actionSrc)}"${styleCadre(c.cadre)} alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+    ? `<img class="carton-action photo-cadree" src="${esc(c.actionSrc)}"${styleCadre(c.cadre)} alt="" loading="lazy" decoding="async" onerror="this.remove()">`
     : '';
   return `<span class="carton cs-${serie} tc-${r}">
     ${r === 'peu' ? '<span class="carton-fini" aria-hidden="true"></span>' : ''}
@@ -424,7 +423,7 @@ function carteCouchee(c, serie, r) {
   const carte = `<span class="carton carton-couchee tc-${r}"><span class="cc-carte cs-${serie} tc-${r}">
     ${r === 'peu' ? '<span class="carton-fini" aria-hidden="true"></span>' : ''}
     <span class="carton-orne" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="carton-photo"><img class="carton-action photo-couchee" src="${echapper(c.couchee)}"${styleCadre(c.cadreCouche)} alt="" loading="lazy" decoding="async" onerror="this.remove()">${c.portraitHtml || ''}</span>
+    <span class="carton-photo"><img class="carton-action photo-couchee" src="${esc(c.couchee)}"${styleCadre(c.cadreCouche)} alt="" loading="lazy" decoding="async" onerror="this.remove()">${c.portraitHtml || ''}</span>
     <span class="carton-deco" aria-hidden="true"></span>
     ${r === 'rare' || r === 'legendaire' ? '<span class="carton-lueur" aria-hidden="true"></span>' : ''}
     ${brillante(r) ? '<span class="carton-cadre" aria-hidden="true"></span>' : ''}

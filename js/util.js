@@ -53,6 +53,30 @@ export const pmMatch = (pm, gp) => {
 /** Un nombre gardé entre deux bornes. */
 export const borne = (x, min, max) => Math.max(min, Math.min(max, x));
 
+/** « 1 tir », « 3 tirs » : le nombre et son mot, au pluriel dès deux (`s` : la marque, « x » pour « jeux »). */
+export const pluriel = (n, mot, s = 's') => `${n} ${mot}${n > 1 ? s : ''}`;
+
+/** L'autre côté d'un match : A devient B, B devient A. */
+export const adverse = cote => (cote === 'A' ? 'B' : 'A');
+
+/** Un élément d'une liste, au hasard vivant (jamais dans le moteur : il passe par `hasard()`). */
+export const auHasard = liste => liste[Math.floor(Math.random() * liste.length)];
+
+/** Un élément d'une liste, tiré d'un nombre de [0, 1) : la même graine, la même tournure. */
+export const pige = (liste, g) => liste[Math.floor(g * liste.length) % liste.length];
+
+/** Le joueur a demandé moins de mouvement (`prefers-reduced-motion`) ; faux hors du navigateur. */
+export const mouvementReduit = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** L'ordre d'empilement calculé d'un élément (0 sans z-index). */
+export const zIndex = el => Number(getComputedStyle(el).zIndex) || 0;
+
+/** Une colonne de stats par match joué (`gp` absent ou nul compte pour un match). */
+export const parMatch = (p, k) => (p[k] || 0) / Math.max(1, p.gp || 0);
+
+/** Les points d'une ligne de stats : `pt` s'il est écrit, sinon buts et passes. */
+export const points = x => x.pt ?? ((x.g || 0) + (x.a || 0));
+
 /**
  * Un pourcentage d'arrêts à la façon d'une fiche québécoise : « ,912 » (et
  * « 1,000 » pour un blanchissage parfait). Une seule forme dans tout le jeu
@@ -161,6 +185,17 @@ export function hache(...parts) {
   let h = 2166136261 >>> 0;
   for (const c of parts.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   h ^= h >>> 13; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/**
+ * Un nombre de 0 à 1 tiré d'un texte (FNV-1a sans brassage) : le tirage des tournures du récit, du sommaire et du
+ * panel télé. Ce n'est pas `hache` (qui brasse, et lit les caractères hors du plan de base autrement) : le changer
+ * changerait chaque phrase déjà écrite d'un match gardé.
+ */
+export function graineDeTexte(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0) / 4294967296;
 }
 

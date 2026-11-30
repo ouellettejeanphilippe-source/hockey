@@ -29,10 +29,11 @@
  *     `data-compte-depart` la première fois.
  */
 
+import { mouvementReduit as reduit } from './util.js';
+
 const DUREE = 400;
 
 /* Le mouvement réduit coupe tout : le chiffre final s'affiche tout de suite. */
-const reduit = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /*
  * LA COURBE DU RESSORT, la même que `--e-ressort` dans style.css : une

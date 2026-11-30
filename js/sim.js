@@ -14,7 +14,7 @@ import { franchiseDuCode } from './franchises.js';
 import { facteurDefensifEquipe, facteurTraitGardien, facteurSeriesEquipe,
          facteurAttaqueEquipe, facteurLancersJoueur, facteurFinitionJoueur,
          bonusMeneurEquipe, facteurPresenceUnite, bonusRobustesseEquipe, getTraits } from './traits.js';
-import { estD, borne, hache, generateur, gauss, entierDeGraine } from './util.js';
+import { estD, borne, hache, generateur, gauss, entierDeGraine, parMatch } from './util.js';
 
 /*
  * LES GREFFES (V25, docs/refonte-v25.md § A). Le moteur joue des matchs et une ligue ; ce que le Rogue y pose — le coach et
@@ -510,7 +510,7 @@ export function getPositionPenalty(player, slot) {
   if (!slot || slot.scratch || slot.group === 'ANY') return 0;
   if (player.p === 'G') return slot.group === 'G' ? 0 : 999;
 
-  if (player.p === 'D' || player.p === 'LD' || player.p === 'RD') {
+  if (estD(player)) {
     if (slot.group !== 'D' && slot.group !== 'LD' && slot.group !== 'RD') return 999;
     const np = (player.np === 'RD' || player.np === 'R' || player.p === 'RD') ? 'RD' : 'LD';
     const role = slot.role; // 'DG' (LD) or 'DD' (RD)
@@ -553,7 +553,7 @@ export function fits(player, slot) {
   if (slot.group === 'ANY') return true;
   if (slot.group === 'G') return player.p === 'G';
   if (player.p === 'G') return false;
-  const skaterIsD = player.p === 'D' || player.p === 'LD' || player.p === 'RD';
+  const skaterIsD = estD(player);
   if (slot.group === 'D' || slot.group === 'LD' || slot.group === 'RD') return skaterIsD;
   if (slot.group === 'F') return !skaterIsD;
   return false;
@@ -3019,8 +3019,6 @@ function anneeDe(joueurs) {
 }
 
 const coteD = p => (p ? getHiddenRatings(p).d : REPLACEMENT);
-const est_Def = p => p && (p.p === 'D' || p.p === 'LD' || p.p === 'RD');
-const parMatchDe = (p, k) => (p[k] || 0) / Math.max(1, p.gp || 1);
 /*
  * LES CLÉS DES UNITÉS SPÉCIALES : ce qui range un joueur à l'avantage (sa création et sa finition) et au désavantage
  * (sa cote défensive). QUAND LES SHARDS LE DISENT, ON LE LIT : les points en avantage disent qui jouait l'avantage,
@@ -3033,8 +3031,8 @@ export function clesSpeciales(p, { mesure = p.ppp != null, soir = false } = {}) 
     ? lancersRel(p) * pctTirRel(p) + passesRel(p)
     : (lancersDeSaison(p) ?? RAPPEL_LANCERS) * (finitionDeSaison(p) ?? 1) + passesRelatives(p);
   return {
-    an: (mesure ? parMatchDe(p, 'ppp') * 10 : 0) + offensif,
-    dn: (mesure ? (parMatchDe(p, 'shp') + parMatchDe(p, 'shg')) * 200 : 0) + coteD(p),
+    an: (mesure ? parMatch(p, 'ppp') * 10 : 0) + offensif,
+    dn: (mesure ? (parMatch(p, 'shp') + parMatch(p, 'shg')) * 200 : 0) + coteD(p),
   };
 }
 
@@ -3061,7 +3059,7 @@ export function clesSpeciales(p, { mesure = p.ppp != null, soir = false } = {}) 
  */
 const NB_SPECIALES = { AN: { F: 3, D: 2 }, DN: { F: 2, D: 2 } };
 function unitesSpeciales(habilles, choix = null) {
-  const F0 = habilles.filter(p => p && p.p !== 'G' && !est_Def(p)), D0 = habilles.filter(est_Def);
+  const F0 = habilles.filter(p => p && p.p !== 'G' && !estD(p)), D0 = habilles.filter(estD);
   // Sans un seul défenseur habillé (l'infirmerie pleine), des attaquants jouent la pointe, et l'inverse :
   // une unité spéciale n'est jamais vide (check_banque plantait sur une avantage sans paire).
   const F = F0.length ? F0 : D0, D = D0.length ? D0 : F0;

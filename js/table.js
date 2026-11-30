@@ -55,7 +55,7 @@ import { axes20 } from './niveaux.js';
 import { generateur } from './util.js';
 import { archetypeKey, GABARIT_PETIT, GABARIT_MOYEN, GABARIT_MATADOR } from './ratings.js';
 import { getTraits } from './traits.js';
-import { ordF as ordP, borne } from './util.js';
+import { ordF as ordP, borne, adverse } from './util.js';
 
 /* Les interrupteurs de MESURE (`scripts/`), jamais du jeu : le navigateur n'a pas de `process` et prend les valeurs écrites. */
 const MESURE = typeof process !== 'undefined' && process.env ? process.env : {};
@@ -1204,7 +1204,6 @@ export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES 
 
 /** Toutes les pièces sur la glace, gardiens compris. */
 export const surLaGlace = m => [...m.A.pieces, ...m.B.pieces];
-export const adverse = cote => (cote === 'A' ? 'B' : 'A');
 export const eqDe = (m, cote) => (cote === 'A' ? m.A : m.B);
 export const porteur = m => (m.rondelle && m.rondelle.piece) || null;
 export const libre = m => (m.rondelle && m.rondelle.libre) || null;

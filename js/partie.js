@@ -8,8 +8,8 @@ import { FRANCHISES, saisonsDeFranchise } from './franchises.js';
 import { MODES, modeDe, casesDuMode, REROLLS } from './sim.js';
 import { ouvrirChoix } from './gerant.js';
 import { identitesOffertes, IDENTITES } from './identites.js';
-import { esc } from './util.js';
-import { $, G, normRepechage, openModal, rnd, signes } from './game.js';
+import { esc, auHasard as rnd } from './util.js';
+import { $, G, normRepechage, openModal, signes } from './game.js';
 
 /* =====================================================================
    L'ÉCRAN « NOUVELLE PARTIE » : on compose, puis on lance
