@@ -1,0 +1,4 @@
+- **30 nov. · Une carrière du Rogue mesurée de bout en bout**
+  - La case ouverte de la V33 : un robot qui achète entre deux runs et choisit au départ. `scripts/mesure_carriere.mjs` (à la main, huit minutes) : le malin joue quinze runs de suite sur un faux stockage, par les fonctions du jeu ; `jouerLaRun` (scripts/lib/run_robot.mjs) reçoit l'entraîneur choisi, la pièce, le rang de la run et le tirage refait.
+  - Douze carrières : les séries 6 fois sur 12 à la première run, 12 sur 12 à la onzième ; 7 Coupes en 180 runs ; tout acheté à la run 14 en médiane ; +38 points de la première à la quinzième. Le tableau : docs/refonte-v33.md § 16.
+  - À dire à JP : la deuxième run est plus dure que la première (4 congédiés sur 12), et la Coupe ne vient pas 15 à 35 % du temps à la cinquième run.
