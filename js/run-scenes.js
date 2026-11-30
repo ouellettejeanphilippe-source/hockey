@@ -365,7 +365,7 @@ function bandeauDuTenu(S, V) {
   const lui = p => `<button type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"><b>${esc(court(p))}</b>${carteJ(p)}</button>`;
   const A = chiffresDuTenu(S, a), B = b && (b.p === 'G') === (a.p === 'G') ? chiffresDuTenu(S, b) : null;
   const chiffres = A.map(([nom, x, dire], i) => `<span${B && x > B[i][1] ? ' class="rn-mieux"' : ''}>${dire(x)}</span><em>${nom}</em><span${B && B[i][1] > x ? ' class="rn-mieux"' : ''}>${B ? B[i][2](B[i][1]) : ''}</span>`).join('');
-  const dit = V.vise == null ? 'Touche un autre joueur : ses chiffres en face, puis « Échanger ».'
+  const dit = V.vise == null ? 'Touche un autre joueur pour le mettre en face.'
     : `${si.plus.length ? `<span class="rn-vert">+ ${pluriel(si.plus.length, 'accord')}</span>` : ''}${si.plus.length && si.moins.length ? ' · ' : ''}${si.moins.length ? `<span class="rn-rg">− ${pluriel(si.moins.length, 'accord')}</span>` : ''}${si.plus.length || si.moins.length ? '' : 'Aucun accord ne change.'}`;
   return `<section class="rn-panneau rn-tenu"><div class="rn-face">${lui(a)}<div class="rn-cmp">${chiffres}</div>${b ? lui(b) : '<span class="rn-gris rn-t">Qui d\'autre ?</span>'}</div>
     <div class="rn-t rn-gris">${dit}</div><div class="rn-gestes">${bt('Lâcher', 'lacher')}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
@@ -385,7 +385,7 @@ function pageAlignement(S, V) {
     const p = S.roster[s.i];
     if (!p) return ligne([s.scratch ? 'Rés' : s.role.slice(0, 3), '<span class="rn-gris">Case vide</span>', '', '', '', ''], { cls: 'rn-non' });
     const bl = S.toi.injured.get(p), si = tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null, st = stat(p), j = jambesDe(p);
-    const fin = tenu != null && tenu !== s.i ? [si ? (si.plus.length ? `<span class="rn-vert">+ ${pluriel(si.plus.length, 'accord')}</span>` : '<span class="rn-gris">Échanger</span>') : '', '', ''] : [`<span class="${j < 70 ? 'rn-rg' : j < 85 ? 'rn-or' : ''}">${j}</span>`, st[0] || 0, p.p === 'G' ? st[1] || 0 : (st[1] || 0) + (st[2] || 0)];
+    const fin = tenu != null && tenu !== s.i ? [si && si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span>` : '', '', ''] : [`<span class="${j < 70 ? 'rn-rg' : j < 85 ? 'rn-or' : ''}">${j}</span>`, st[0] || 0, p.p === 'G' ? st[1] || 0 : (st[1] || 0) + (st[2] || 0)];
     // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
     return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}${esc(court(p))}${bl ? ` <small class="rn-rg">blessé · ${bl}</small>` : ''}`, badgesHtml(p), ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };
@@ -394,7 +394,7 @@ function pageAlignement(S, V) {
   const avants = [0, 1, 2, 3].map(u => unite(`${ord(u + 1)} trio`, de('F', u), u)).join('');
   const arriere = [0, 1, 2].map(u => unite(`${u + 1}${u ? 'e' : 're'} paire`, de('D', u), u)).join('') + unite('Le filet', [...de('G', 0), ...de('G', 1)], null) + unite('En civil', SLOTS.filter(s => s.scratch && (!s.extra || S.roster[s.i])), null);
   const COLS = '34px 1fr 46px 34px 26px 30px', tete = ['Pos', 'Joueur', 'Badges', 'J', 'PJ', 'Pts'];
-  const teteTenue = tenu != null ? ['Pos', 'Joueur', 'Badges', 'Où ?', '', ''] : tete;
+  const teteTenue = tenu != null ? ['Pos', 'Joueur', 'Badges', 'Acc.', '', ''] : tete;
   // Au téléphone, un tableau ; dès qu'il y a la place, les avants à gauche et l'arrière à droite : tes vingt-trois sans défiler.
   const lignes = etroit(V) ? boite('lignes', tableau(COLS, teteTenue, [avants + arriere], 'rn-alig'))
     : cote(boite('avants', tableau(COLS, teteTenue, [avants], 'rn-alig')), boite('arriere', tableau(COLS, teteTenue, [arriere], 'rn-alig')));
