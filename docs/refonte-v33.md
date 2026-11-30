@@ -185,7 +185,7 @@ JP a corrigé le § 14 en quatre messages : *la ligue devrait pas être plus for
 
 Deux questions posées à JP sur le § 16, deux réponses.
 
-**La deuxième run plus dure que la première** : *trois cœurs tant que le budget manque*. Le proprio garde trois cœurs tant que le budget du repêchage n'est pas racheté au complet et actif (`controleDuMeta` : la même condition que son objectif sur trois, `tenir`) ; racheté, deux. La carte du budget le dit au Club. Remesuré avec les vrais salaires (§ du 30 nov., `prixDe`), douze carrières, les mêmes graines :
+**La deuxième run plus dure que la première** : *trois cœurs tant que le budget manque*. Le proprio garde trois cœurs tant que le budget du repêchage n'est pas racheté au complet et actif (`controleDuMeta` : la même condition que son objectif sur trois, `tenir`) ; racheté, deux. La page « Contrôle » le montre déjà sous « Ta prochaine run » (« 3 cœurs ») ; une phrase de plus sur la carte du budget faisait défiler la page au téléphone, elle n'y est pas. Remesuré avec les vrais salaires (§ du 30 nov., `prixDe`), douze carrières, les mêmes graines :
 
 | Congédié, sur 12 | Run 1 | 2 | 3 | 4 | 5 | 6 | Les 180 runs |
 |---|---|---|---|---|---|---|---|

@@ -117,7 +117,7 @@ export function ouvrirUneVoie(cle) {
  */
 const RETENUE = 50_000_000;
 export const AMELIORATIONS = {
-  budget: { nom: 'Le budget du repêchage', dit: 'Ton repêchage retrouve 10 M$ de budget. Tout racheté, ton proprio redevient exigeant : deux cœurs.', prix: [30, 50, 70, 90, 110] },
+  budget: { nom: 'Le budget du repêchage', dit: 'Ton repêchage retrouve 10 M$ de budget.', prix: [30, 50, 70, 90, 110] },
   relances: { nom: 'Les relances', dit: 'Une relance de plus au repêchage : un autre vestiaire, le même tour. La sixième marche : une relance gratuite des joueurs tendus à chaque quart.', prix: [15, 20, 25, 30, 40, 60] },
   affiche: { nom: 'La troisième affiche', dit: 'Une affiche de plus à poser à chaque quart.', prix: [60] },
   offert: { nom: 'Un quatrième joueur', dit: 'Après un gros match gagné, quatre joueurs tendus au lieu de trois.', prix: [80] },
