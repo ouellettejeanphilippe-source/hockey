@@ -111,7 +111,7 @@ export function ouvrirUneVoie(cle) {
  * débloquer tranquillement joueurs et upgrades sans devenir plus fort qu'un excellent club normal* ; *le max possible, le
  * meilleur club de l'histoire*). La ligue ne change jamais. Ton club part sans budget : `RETENUE` de moins au repêchage,
  * aucune relance, deux affiches par quart, trois joueurs tendus ; son proprio le sait (un objectif sur trois lui suffit tant
- * que le budget n'est pas racheté, et trois cœurs à la première run). Chaque amélioration se prend marche par marche, en
+ * que le budget n'est pas racheté, et il garde trois cœurs jusque-là : JP, 30 nov. 2026). Chaque amélioration se prend marche par marche, en
  * médailles, au Club ; tout racheté, c'est le plafond plein, le club d'un excellent DG, jamais au-delà. Mesuré sur 32
  * saisons du bâtisseur à la première run : les séries 10 fois sur 32, 22e en moyenne, congédié 6 fois.
  */
@@ -168,12 +168,13 @@ export function activerUneAmelioration(k) {
 }
 /* Ce que la prochaine run reçoit (`controleDe`, js/run.js). */
 export const controleDuMeta = m => {
-  const n = k => (activesDe(m).includes(k) ? marcheDeLAmelioration(m, k) : 0);
+  const n = k => (activesDe(m).includes(k) ? marcheDeLAmelioration(m, k) : 0), poche = n('budget') < AMELIORATIONS.budget.prix.length;
   return {
     relances: Math.min(5, n('relances')), relanceOfferte: n('relances') > 5, affiches: 2 + n('affiche'), offerts: 3 + n('offert'),
-    retenue: RETENUE * (1 - n('budget') / AMELIORATIONS.budget.prix.length), coeurs: (m.runs || 0) > 0 ? 2 : 3,
-    // Un club poche a un proprio lousse : tant que le budget n'est pas racheté, un objectif sur trois lui suffit (JP, 27 nov. 2026).
-    tenir: n('budget') < AMELIORATIONS.budget.prix.length ? 1 : 2,
+    retenue: RETENUE * (1 - n('budget') / AMELIORATIONS.budget.prix.length), coeurs: poche ? 3 : 2,
+    // Un club poche a un proprio lousse : tant que le budget n'est pas racheté, un objectif sur trois lui suffit (JP, 27 nov. 2026),
+    // et il garde trois cœurs (JP, 30 nov. 2026 : mesuré, la deuxième run congédiait 4 fois sur 12, la première 1 fois).
+    tenir: poche ? 1 : 2,
     verrous: verrousDe(m).slice(0, n('verrou')), coachs: 1 + n('coach'), piece: n('piece') > 0, retirage: n('retirage') > 0, voir: n('voir') > 0,
   };
 };
