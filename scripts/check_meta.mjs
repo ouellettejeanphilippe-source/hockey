@@ -39,7 +39,9 @@ const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), .
   neuf({ ecussons: 14 });
   const X = controleDuMeta(lireMeta());
   exiger('une première run : 50 M$ de moins au repêchage, aucune relance, deux affiches, trois joueurs tendus, trois cœurs', X.retenue === 50e6 && X.relances === 0 && X.affiches === 2 && X.offerts === 3 && X.coeurs === 3, JSON.stringify(X));
-  exiger('dès la deuxième run, deux cœurs', controleDuMeta({ ...lireMeta(), runs: 1 }).coeurs === 2);
+  exiger('trois cœurs tant que le budget n\'est pas racheté, quelle que soit la run ; racheté et actif, deux', controleDuMeta({ ...lireMeta(), runs: 4 }).coeurs === 3
+    && controleDuMeta({ runs: 4, ameliorations: { budget: 4 }, actives: ['budget'] }).coeurs === 3 && controleDuMeta({ runs: 4, ameliorations: { budget: 5 }, actives: ['budget'] }).coeurs === 2
+    && controleDuMeta({ runs: 4, ameliorations: { budget: 5 }, actives: [] }).coeurs === 3);
   exiger('un club poche a un proprio lousse : un objectif sur trois tant que le budget n\'est pas racheté, deux ensuite', controleDuMeta({ runs: 4 }).tenir === 1 && controleDuMeta({ runs: 11, ameliorations: { budget: 5 }, actives: ['budget'] }).tenir === 2 && controleDuMeta({ runs: 11, ameliorations: { budget: 4 }, actives: ['budget'] }).tenir === 1);
   const refus = acheterUneAmelioration('relances');
   exiger('à 14 médailles, la première relance (15) se refuse et dit ce qui manque, sans rien écrire', refus.ok === false && refus.manque === 1 && lireMeta().ecussons === 14 && !lireMeta().ameliorations);

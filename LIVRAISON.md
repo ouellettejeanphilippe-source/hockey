@@ -75,12 +75,12 @@ Le devis : `docs/refonte-v31.md` (jugé par deux relecteurs, repris). En code di
 - [x] `PREMIERE=1 GRAINES=64 FILS=3 node scripts/mesure_run.mjs` : la première run du malin fait les séries 55 à 85 % du temps, la Coupe au plus 2 fois sur 64 (à la main).
 - [x] **Un club poche qui grandit** (JP, 27 nov. : *fucking tough faire les séries* ; *la ligue devrait pas être plus forte, mais le club plus poche* ; *club à chier, pas de budget* ; *tu compliques… je veux juste commencer un club poche pis débloquer tranquillement* ; *le max, le meilleur club de l'histoire*) : un seul levier, le budget (50 M$ de moins, racheté en cinq marches de 10 M$), un proprio lousse tant qu'il ne l'est pas ; la ligue ne change jamais — `PREMIERE=1 mesure_run`, `check_meta` (65). La PR #431 (la ligue plus forte) n'est pas partie.
 - [x] **Un robot qui achète entre deux runs et choisit au départ** (30 nov. ; `scripts/mesure_carriere.mjs`, docs/refonte-v33.md § 16) : douze carrières de quinze runs. Les séries 6 fois sur 12 à la première run, 10 sur 12 à la cinquième, 12 sur 12 à la onzième ; 7 Coupes en 180 runs, la première à la run 5 ; tout acheté à la run 14 en médiane (93 médailles par run) ; le club gagne 38 points de la première à la quinzième.
-  - [ ] À dire à JP : le robot est encore congédié 4 fois sur 12 à la deuxième run (deux cœurs, le budget à peine racheté) et 2 ou 3 fois sur 12 jusqu'à la run 15 ; le critère du devis « la Coupe 15 à 35 % à la cinquième run » n'est pas atteint (1 sur 12, puis 0 à 2 sur 12 par run jusqu'au bout).
+  - [x] Tranché par JP (30 nov.) : **trois cœurs tant que le budget n'est pas racheté** (`controleDuMeta`, js/rogue.js — `check_meta`, `mesure_carriere`), et **la Coupe reste rare** (le critère « 15 à 35 % à la cinquième run » est défait ; docs/refonte-v33.md § 17).
 
 ## Les vrais salaires, et l'Alignement qui se consulte (JP, 30 nov.)
 
 - [x] **Le vrai salaire quand il existe** (JP : *je veux les vrais salaires, lorsque possible* ; *mais relatif, pour les 90s*) — dès 1989-90 le salaire publié au prorata du plafond ; avant 2005-06, à moitié ramené vers le prix de son rang (`VERS_AUJOURD_HUI` 0,5, à régler si JP veut la courbe plus près) ; `prixDe`, js/run.js ; `VERSION_DE_LA_RUN` 5 — `mesure_run` (64 graines : 114,0 points, 1 Coupe).
-  - [ ] Pas fait : la fiche ne montre pas encore le salaire de l'époque (« 3,5 M$ en 1992-93 ») à côté de celui de la run.
+  - [x] La fiche montre le salaire de l'époque à côté de celui de la run (« 1992-93 : 3,50 M$ », ou « aucun salaire publié ») — `ficheDuJoueur`, js/run-scenes.js.
 - [x] **À l'Alignement, la carte d'un toucher et le joueur tenu qui se compare** (JP : *plus facile de consulter les cartes et stats des joueurs, pour meilleure gestion des lignes*) — `bandeauDuTenu`, js/run-scenes.js ; « Échanger » confirme — `check_scene`, `essai_run`.
 
 ## La sauvegarde qui suit d'un appareil à l'autre (JP, 25 nov. : *avoir sauvegarde multidevice* ; *Github sync*)

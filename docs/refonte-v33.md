@@ -68,7 +68,7 @@ Les prix et les crans (§ 4), à poser à JP après mesure.
 ## 9. Les critères d'acceptation
 
 - [ ] Une première run sans rien : les séries 40 à 60 % du temps, la Coupe au plus 1 fois sur 64 — `mesure_run`
-- [ ] Une cinquième run d'un robot acheteur : la Coupe 15 à 35 % du temps — la mesure de carrière
+- [x] ~~Une cinquième run d'un robot acheteur : la Coupe 15 à 35 % du temps~~ — défait par JP le 30 nov. 2026 (§ 17) : la Coupe reste rare, environ une fois sur douze tout acheté — `mesure_carriere`
 - [ ] Chaque amélioration s'achète, se garde, et change ce qu'elle dit — `check_meta`
 - [ ] Le Club montre ce que chaque cran rend et ce qu'il coûte ; le bouton qui dépense n'a jamais le focus d'office — `check_scene`
 - [ ] À juger par JP à l'essai : la première run donne envie de la deuxième.
