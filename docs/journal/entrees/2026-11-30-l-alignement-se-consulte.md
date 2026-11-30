@@ -1,0 +1,4 @@
+- **30 nov. · À l'Alignement, la carte d'un toucher et le joueur tenu qui se compare**
+  - JP : *plus facile de consulter les cartes et stats des joueurs en mode roguelike, pour meilleure gestion des lignes* ; deux choix tranchés : le visage ouvre la carte, le joueur tenu se compare.
+  - Le visage d'une ligne ouvre la fiche du joueur d'un seul toucher (deux avant : le tenir, puis « sa fiche › » en tête du tableau, qui part). Tenu, un joueur a son bandeau sous le tableau : sa carte, ses points, son +/− et sa glace chez toi, les points par match de sa carte, ses jambes ; toucher un autre joueur le met en face, le meilleur chiffre en vert, avec les accords que l'échange allume ou éteint ; « Échanger » confirme (trois touchers au lieu de deux), « Lâcher » annule.
+  - js/run-scenes.js (`bandeauDuTenu`, `chiffresDuTenu`, `pageAlignement`), js/run-jeu.js (`case`, `lacher`, `echanger`), style.css — `check_scene`, `essai_run`.

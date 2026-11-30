@@ -77,6 +77,12 @@ Le devis : `docs/refonte-v31.md` (jugé par deux relecteurs, repris). En code di
 - [x] **Un robot qui achète entre deux runs et choisit au départ** (30 nov. ; `scripts/mesure_carriere.mjs`, docs/refonte-v33.md § 16) : douze carrières de quinze runs. Les séries 6 fois sur 12 à la première run, 10 sur 12 à la cinquième, 12 sur 12 à la onzième ; 7 Coupes en 180 runs, la première à la run 5 ; tout acheté à la run 14 en médiane (93 médailles par run) ; le club gagne 38 points de la première à la quinzième.
   - [ ] À dire à JP : le robot est encore congédié 4 fois sur 12 à la deuxième run (deux cœurs, le budget à peine racheté) et 2 ou 3 fois sur 12 jusqu'à la run 15 ; le critère du devis « la Coupe 15 à 35 % à la cinquième run » n'est pas atteint (1 sur 12, puis 0 à 2 sur 12 par run jusqu'au bout).
 
+## Les vrais salaires, et l'Alignement qui se consulte (JP, 30 nov.)
+
+- [x] **Le vrai salaire quand il existe** (JP : *je veux les vrais salaires, lorsque possible* ; *mais relatif, pour les 90s*) — dès 1989-90 le salaire publié au prorata du plafond ; avant 2005-06, à moitié ramené vers le prix de son rang (`VERS_AUJOURD_HUI` 0,5, à régler si JP veut la courbe plus près) ; `prixDe`, js/run.js ; `VERSION_DE_LA_RUN` 5 — `mesure_run` (64 graines : 114,0 points, 1 Coupe).
+  - [ ] Pas fait : la fiche ne montre pas encore le salaire de l'époque (« 3,5 M$ en 1992-93 ») à côté de celui de la run.
+- [x] **À l'Alignement, la carte d'un toucher et le joueur tenu qui se compare** (JP : *plus facile de consulter les cartes et stats des joueurs, pour meilleure gestion des lignes*) — `bandeauDuTenu`, js/run-scenes.js ; « Échanger » confirme — `check_scene`, `essai_run`.
+
 ## La sauvegarde qui suit d'un appareil à l'autre (JP, 25 nov. : *avoir sauvegarde multidevice* ; *Github sync*)
 
 - [x] **JP tranche** (25 nov.) : par GitHub ; un Gist secret de son compte (un jeton au seul droit « gist », collé une fois par appareil) ; toute seule, et quand deux appareils ont avancé chacun de leur côté, le jeu montre les deux et il choisit.

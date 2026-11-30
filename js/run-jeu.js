@@ -37,7 +37,7 @@ import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, versLeBureau,
   allerAuMatch, retourAuBureau, poserLAffiche, mettreLEnjeu, fixerLElite, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
   relancerLesPortes, apresLesPortes, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, offresVues, reclamer, histoireDuJour,
-  repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, estUnDuel as enDuel,
+  repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
 } from './run.js';
 import {
   sceneAttente, sceneDepart, sceneRepechage, sceneQuart, sceneBureau, sceneFeuille, sceneResultat, scenePortes, scenePorte, sceneEchange,
@@ -470,8 +470,8 @@ const GESTES = {
   },
   // l'ouverture du quart, le bureau
   'vers-bureau': () => { versLeBureau(S); return suivre(); },
-  onglet: v => { Object.assign(V, { onglet: v, tenu: null, ecran: null, histoire: null }); },
-  'seg-a': v => { V.segA = v; V.tenu = null; },
+  onglet: v => { Object.assign(V, { onglet: v, tenu: null, vise: null, ecran: null, histoire: null }); },
+  'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
   'seg-r': v => { V.segR = v; },
@@ -487,9 +487,15 @@ const GESTES = {
   'fermer-match-vu': () => { V.ecran = null; },
   fiche: v => { ouvrirLaFiche(v); return false; },
   'vers-banc': () => { V.onglet = 'alignement'; V.segA = 'banc'; },
+  // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).
   case: v => {
     const i = Number(v);
-    if (V.tenu == null) V.tenu = i; else if (V.tenu === i) V.tenu = null; else { if (echangerDeuxCases(S, V.tenu, i)) { jouerSon('valide'); garder(); } else jouerSon('refus'); V.tenu = null; }
+    if (V.tenu == null) V.tenu = i; else if (V.tenu === i) { V.tenu = null; V.vise = null; } else if (V.vise === i) V.vise = null; else if (siTenu(S, V.tenu, i)) V.vise = i; else jouerSon('refus');
+  },
+  lacher: () => { V.tenu = null; V.vise = null; },
+  echanger: () => {
+    if (V.tenu != null && V.vise != null && echangerDeuxCases(S, V.tenu, V.vise)) { jouerSon('valide'); garder(); } else jouerSon('refus');
+    V.tenu = null; V.vise = null;
   },
   aller: () => { if (allerAuMatch(S)) return suivre(); },
   etal: () => { V.ecran = 'etal'; },
