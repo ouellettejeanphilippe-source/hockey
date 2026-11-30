@@ -181,3 +181,18 @@ JP a corrigé le § 14 en quatre messages : *la ligue devrait pas être plus for
 
 **Ce qui reste à JP.** La deuxième run est plus dure que la première (4 congédiés sur 12 contre 1) : deux cœurs au lieu de trois, et 12 M$ rachetés seulement. Le critère du § 9, « la Coupe 15 à 35 % à la cinquième run », n'est pas atteint : 1 sur 12 à la cinquième, 0 à 2 sur 12 ensuite. Douze carrières : un compte par run tire au sort à ±3.
 
+## 17. Trois cœurs tant que le budget manque, et la Coupe reste rare (30 nov. 2026)
+
+Deux questions posées à JP sur le § 16, deux réponses.
+
+**La deuxième run plus dure que la première** : *trois cœurs tant que le budget manque*. Le proprio garde trois cœurs tant que le budget du repêchage n'est pas racheté au complet et actif (`controleDuMeta` : la même condition que son objectif sur trois, `tenir`) ; racheté, deux. La carte du budget le dit au Club. Remesuré avec les vrais salaires (§ du 30 nov., `prixDe`), douze carrières, les mêmes graines :
+
+| Congédié, sur 12 | Run 1 | 2 | 3 | 4 | 5 | 6 | Les 180 runs |
+|---|---|---|---|---|---|---|---|
+| Deux cœurs dès la run 2 | 2 | 3 | 1 | 2 | 3 | 1 | 25 |
+| **Trois cœurs tant que le budget manque** | 2 | 1 | 2 | 1 | 1 | 1 | 18 |
+
+Le reste ne bouge pas : 143 séries et 4 Coupes en 180 runs, tout acheté à la run 14 en médiane, +37,8 points de la première à la quinzième run (erreur type ±8,4). La première run, à 64 graines (`PREMIERE=1`) : 79,4 points, les séries 22 fois sur 64, congédié 6 fois, aucune Coupe — dans ses bornes.
+
+**La Coupe** : *garder, la Coupe est rare*. Le critère du § 9 (15 à 35 % à la cinquième run) est défait. Tout acheté, la Coupe vient environ une fois sur douze : les séries restent le mur.
+

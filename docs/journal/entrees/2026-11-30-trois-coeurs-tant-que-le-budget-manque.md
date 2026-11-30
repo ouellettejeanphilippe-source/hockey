@@ -1,0 +1,5 @@
+- **30 nov. · Trois cœurs tant que le budget manque ; le salaire de l'époque sur la fiche**
+  - JP, sur la carrière mesurée : *trois cœurs tant que le budget manque* ; *garder, la Coupe est rare*.
+  - `controleDuMeta` (js/rogue.js) : trois cœurs tant que le budget du repêchage n'est pas racheté au complet et actif, deux ensuite ; la carte du budget le dit. Douze carrières, les mêmes graines : congédié 18 fois en 180 runs au lieu de 25 (1 fois sur 12 à la deuxième run au lieu de 3). Le critère « la Coupe 15 à 35 % à la cinquième run » est défait (docs/refonte-v33.md § 17).
+  - La fiche d'un joueur du Rogue dit son salaire de l'époque à côté de celui de la run (« 1992-93 : 3,50 M$ », ou « aucun salaire publié ») — `ficheDuJoueur`, js/run-scenes.js.
+  - `check_meta` (65), `mesure_carriere`, `PREMIERE=1 GRAINES=64 mesure_run` (les séries 22 sur 64, congédié 6, aucune Coupe), `essai_run`.
