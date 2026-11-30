@@ -1,0 +1,5 @@
+- **30 nov. · Le vrai salaire quand il existe**
+  - JP : *je veux les vrais salaires, lorsque possible* ; *mais relatif, pour les 90s, faire que la courbe soit plus proche que celle actuelle*.
+  - `prixDe` (js/run.js) : un joueur au salaire publié (1989-90 et après) coûte son vrai salaire au prorata du plafond de son année — tel quel dès 2005-06, à moitié ramené vers ce que son rang coûte aujourd'hui avant (`VERS_AUJOURD_HUI` 0,5) ; sans salaire publié, le rang comme avant. Un régulier des années 90 : 3,27 M$ en moyenne (3,70 avant) ; des années 2000 : 3,47 ; les autres décennies ne bougent pas.
+  - `VERSION_DE_LA_RUN` 5 : une run en cours s'arrête à l'ouverture, ses médailles versées.
+  - `GRAINES=64 FILS=3 mesure_run` vert : le malin 114,0 points, les séries 88 %, 1 Coupe sur 64 (111 points et 2 Coupes avant) ; `tout.mjs`.

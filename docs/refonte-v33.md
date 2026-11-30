@@ -154,3 +154,30 @@ JP a corrigé le § 14 en quatre messages : *la ligue devrait pas être plus for
 | Le repêchage d'expansion (7 avants, 3 défenseurs, 1 gardien protégés) | 2 | 26,8e | 9 |
 
 **Partis** : `LIGUE_DURCIE` et les étapes de plus du contrôle, la bande et la rareté réglables, le repêchage d'expansion. La #431 (la ligue plus forte) reste en brouillon, à fermer.
+
+## 16. Une carrière mesurée de bout en bout (30 nov. 2026)
+
+`node scripts/mesure_carriere.mjs` (à la main, huit minutes) : le malin joue quinze runs de suite sur un faux stockage, par les fonctions du jeu. Entre deux runs il achète la première marche qui manque dans l'ordre budget, quatrième joueur, troisième affiche, relances, verrous, entraîneur, pièce, tirage, voir d'avance, et économise plutôt que de sauter ; il remplit ses cases dans le même ordre, verrouille ses meilleures cartes, prend l'entraîneur à la plus haute maîtrise et la pièce la plus avancée pour son club imposé, refait le tirage quand ce club est plus faible que ceux d'avant. Il reste au cran 0.
+
+| Run (12 carrières) | Points | Rang | Séries | Coupes | Congédié | Médailles | Retenue |
+|---|---|---|---|---|---|---|---|
+| 1 | 84 | 18e | 6 | 0 | 1 | 69 | 50 M$ |
+| 2 | 80 | 19e | 5 | 0 | 4 | 60 | 38 M$ |
+| 3 | 91 | 15e | 7 | 0 | 2 | 68 | 28 M$ |
+| 4 | 97 | 13e | 7 | 0 | 3 | 82 | 21 M$ |
+| 5 | 111 | 8e | 10 | 1 | 0 | 97 | 13 M$ |
+| 6 | 110 | 7e | 10 | 0 | 2 | 90 | 4 M$ |
+| 7 | 118 | 5e | 12 | 0 | 0 | 97 | 0 |
+| 8 | 104 | 6e | 9 | 0 | 3 | 73 | 0 |
+| 9 | 111 | 6e | 11 | 1 | 1 | 102 | 0 |
+| 10 | 114 | 5e | 10 | 0 | 2 | 98 | 0 |
+| 11 | 130 | 2e | 12 | 2 | 0 | 117 | 0 |
+| 12 | 130 | 2e | 12 | 1 | 0 | 116 | 0 |
+| 13 | 130 | 2e | 12 | 0 | 0 | 105 | 0 |
+| 14 | 129 | 2e | 12 | 1 | 0 | 115 | 0 |
+| 15 | 122 | 3e | 10 | 1 | 2 | 108 | 0 |
+
+**Ce qu'elle dit.** Le club grandit (+37,8 points de la première à la quinzième run, erreur type ±9,0). Le budget est racheté à la run 7 ; tout l'est à la run 14 en médiane (de 12 à plus de 15), pour 93 médailles par run : « une douzaine de runs », tenu de justesse. 7 Coupes en 180 runs, la première à la cinquième run. Le saut de la run 11 (114 à 130 points) est celui des verrous, de l'entraîneur et de la pièce choisis : le contrôle paie plus que ce que le § 11 mesurait sans cartable.
+
+**Ce qui reste à JP.** La deuxième run est plus dure que la première (4 congédiés sur 12 contre 1) : deux cœurs au lieu de trois, et 12 M$ rachetés seulement. Le critère du § 9, « la Coupe 15 à 35 % à la cinquième run », n'est pas atteint : 1 sur 12 à la cinquième, 0 à 2 sur 12 ensuite. Douze carrières : un compte par run tire au sort à ±3.
+

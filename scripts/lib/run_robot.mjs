@@ -28,7 +28,7 @@ import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, versLeBureau, allerAuMatch, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre,
-  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe,
+  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer,
 } from '../../js/run.js';
 import { SAISONS, shard } from './shards.mjs';
 
@@ -202,12 +202,16 @@ async function tenirLeBureau(S, robot, espion) {
 /*
  * UNE RUN ENTIÈRE. `relireA` (les invariants) : après ce nombre de matchs, la run est gardée, relue de sa sauvegarde
  * (`ouvrirSeance`) et continue : elle doit finir pareil. Rend { robot, graine, coach, quarts, coeurs, fin, rondes, coupe,
- * pts, rang, signatures, relances, payees, montees, pochettes, forces, banc, bancDuDepart, jetons, s, R }.
+ * pts, rang, signatures, relances, payees, montees, pochettes, forces, banc, bancDuDepart, jetons, s, R, S }.
+ * Le départ d'une carrière (scripts/mesure_carriere.mjs) : `chef` l'entraîneur choisi (sa carte du loto), `piece` la pièce
+ * de départ choisie, `numero` le rang de la run, `retirer(S)` dit si le club imposé se tire de nouveau (comme la coquille :
+ * la même run recréée, `retire` posé).
  */
-export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null } = {}) {
+export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null } = {}) {
   const t0 = Date.now();
-  const coach = COACHS[Math.floor(COACHS.length * (Number(graine) * 0.6180339887 % 1))];
-  let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: { cle: coach }, exigence, cartable, controle });
+  const coach = chef ? chef.cle : COACHS[Math.floor(COACHS.length * (Number(graine) * 0.6180339887 % 1))];
+  let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero });
+  if (retirer && peutRetirer(S) && retirer(S)) S = creerLaRun(donnees, { graine: S.R.graine, numero, exigence, cartable, controle: { ...S.R.regles.controle, retire: true }, piece: S.R.banc[1], coach: S.R.coach });
   const forces = [];
   let signatures = 0, relances = 0, payees = 0, montees = 0, pochettes = 0, relue = false, bancDuDepart = null;
   const compte = (m, s, x) => { if (m === 'signe') signatures++; if (m === 'relance') { relances++; payees += x; } if (m === 'montee') montees += x; if (m === 'pochette') pochettes++; espion(m, s, x); };
@@ -245,5 +249,5 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
   const R = S.R;
   return { robot, graine, coach, quarts: R.quarts, coeurs: R.coeurs, fin: R.fin, rondes: R.fin.rondes, coupe: !!R.fin.coupe, pts: R.fin.pts, rang: R.ligue ? rangDe(S, 0) : null,
     signatures, relances, payees, montees, pochettes, forces: [...forces, forceDe(S)], banc: tonBanc(S).map(x => ({ cle: x.cle, n: x.n, marche: x.marche })), bancDuDepart, jetons: R.jetons,
-    s: Math.round((Date.now() - t0) / 1000), R };
+    s: Math.round((Date.now() - t0) / 1000), R, S };
 }

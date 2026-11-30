@@ -345,10 +345,31 @@ function pageBureau(S, V) {
 }
 /*
  * L'ONGLET ALIGNEMENT. « Lignes » : tes vingt-trois en tableau, dans l'ordre de la glace (les trios, les paires, le filet,
- * les réservistes), l'accord de chaque ligne à sa tête ; toucher un joueur le tient, toucher un autre les échange, et
- * chaque ligne dit alors ce que l'échange y allumerait ; le joueur tenu ouvre sa fiche de la tête du tableau (la ligne, elle,
- * garde son geste : le tenir). « Banc » : ton coach, sa règle, tes pièces et leur compte.
+ * les réservistes), l'accord de chaque ligne à sa tête. Le visage d'un joueur ouvre sa fiche, d'un toucher (JP, 30 nov.
+ * 2026 : *plus facile de consulter les cartes et stats des joueurs, pour meilleure gestion des lignes*) ; le reste de la
+ * ligne le tient. Tenu, il a son bandeau sous le tableau (`bandeauDuTenu`) ; toucher un autre joueur le met en face, et
+ * « Échanger » confirme. « Banc » : ton coach, sa règle, tes pièces et leur compte.
  */
+/* Ce qu'on compare pour ranger ses lignes : ce qu'il fait chez toi, ce que sa carte dit, ses jambes. [le mot, la valeur, comment la dire] */
+function chiffresDuTenu(S, p) {
+  const x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0;
+  if (p.p === 'G') return [['Victoires chez toi', n(STATS_G.V), v => v], ['% arr. chez toi', n(STATS_G.TR) ? 1 - n(STATS_G.BC) / n(STATS_G.TR) : 0, v => (v ? pct3(v) : '—')], ['% arr., sa carte', p.sv || 0, pct3], ['Jambes', jambesDe(p), v => v]];
+  return [['Points chez toi', n(STATS.B) + n(STATS.A), v => v], ['+/− chez toi', n(STATS.PM), signe], ['Glace par match', n(STATS.PJ) ? n(STATS.TG) / n(STATS.PJ) : 0, v => (v ? virgule(v) : '—')], ['Pts / m, sa carte', ...statsDuJoueur(p)[0].slice(1)], ['Jambes', jambesDe(p), v => v]];
+}
+/*
+ * LE JOUEUR TENU, ET CELUI D'EN FACE. Sa carte (elle ouvre sa fiche) et ses chiffres ; dès qu'un deuxième est touché, les
+ * deux côte à côte, le meilleur chiffre en vert, et ce que l'échange allume ou éteint dans leurs lignes.
+ */
+function bandeauDuTenu(S, V) {
+  const a = S.roster[V.tenu], b = V.vise != null ? S.roster[V.vise] : null, si = V.vise != null ? siTenu(S, V.tenu, V.vise) : null;
+  const lui = p => `<button type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"><b>${esc(court(p))}</b>${carteJ(p)}</button>`;
+  const A = chiffresDuTenu(S, a), B = b && (b.p === 'G') === (a.p === 'G') ? chiffresDuTenu(S, b) : null;
+  const chiffres = A.map(([nom, x, dire], i) => `<span${B && x > B[i][1] ? ' class="rn-mieux"' : ''}>${dire(x)}</span><em>${nom}</em><span${B && B[i][1] > x ? ' class="rn-mieux"' : ''}>${B ? B[i][2](B[i][1]) : ''}</span>`).join('');
+  const dit = V.vise == null ? 'Touche un autre joueur pour le mettre en face.'
+    : `${si.plus.length ? `<span class="rn-vert">+ ${pluriel(si.plus.length, 'accord')}</span>` : ''}${si.plus.length && si.moins.length ? ' · ' : ''}${si.moins.length ? `<span class="rn-rg">− ${pluriel(si.moins.length, 'accord')}</span>` : ''}${si.plus.length || si.moins.length ? '' : 'Aucun accord ne change.'}`;
+  return `<section class="rn-panneau rn-tenu"><div class="rn-face">${lui(a)}<div class="rn-cmp">${chiffres}</div>${b ? lui(b) : '<span class="rn-gris rn-t">Qui d\'autre ?</span>'}</div>
+    <div class="rn-t rn-gris">${dit}</div><div class="rn-gestes">${bt('Lâcher', 'lacher')}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
+}
 function pageAlignement(S, V) {
   const R = S.R, seg = V.segA || 'lignes';
   if (seg === 'banc') {
@@ -364,19 +385,20 @@ function pageAlignement(S, V) {
     const p = S.roster[s.i];
     if (!p) return ligne([s.scratch ? 'Rés' : s.role.slice(0, 3), '<span class="rn-gris">Case vide</span>', '', '', '', ''], { cls: 'rn-non' });
     const bl = S.toi.injured.get(p), si = tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null, st = stat(p), j = jambesDe(p);
-    const fin = tenu != null && tenu !== s.i ? [si ? (si.plus.length ? `<span class="rn-vert">+ ${pluriel(si.plus.length, 'accord')}</span>` : '<span class="rn-gris">Échanger</span>') : '', '', ''] : [`<span class="${j < 70 ? 'rn-rg' : j < 85 ? 'rn-or' : ''}">${j}</span>`, st[0] || 0, p.p === 'G' ? st[1] || 0 : (st[1] || 0) + (st[2] || 0)];
-    return ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}${esc(court(p))}${bl ? ` <small class="rn-rg">blessé · ${bl}</small>` : ''}`, badgesHtml(p), ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' });
+    const fin = tenu != null && tenu !== s.i ? [si && si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span>` : '', '', ''] : [`<span class="${j < 70 ? 'rn-rg' : j < 85 ? 'rn-or' : ''}">${j}</span>`, st[0] || 0, p.p === 'G' ? st[1] || 0 : (st[1] || 0) + (st[2] || 0)];
+    // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
+    return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}${esc(court(p))}${bl ? ` <small class="rn-rg">blessé · ${bl}</small>` : ''}`, badgesHtml(p), ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };
   const unite = (mot, cases, u) => { const acc = u != null ? accordsDe(S, u) : [], ps = cases.map(s => S.roster[s.i]).filter(Boolean); return `<div class="rn-l rn-unite"><span>${mot}</span><span>${acc.length ? `${icosDeLAccord(acc[0])} ${esc(acc[0].aff.nom)}${acc.length > 1 ? ` +${acc.length - 1}` : ''}` : ''}</span><span>${u != null && ps.length ? `jambes ${jambes(ps)}` : ''}</span></div>${cases.map(rangee).join('')}`; };
   const de = (g, u) => SLOTS.filter(s => !s.scratch && s.group === g && s.unit === u);
   const avants = [0, 1, 2, 3].map(u => unite(`${ord(u + 1)} trio`, de('F', u), u)).join('');
   const arriere = [0, 1, 2].map(u => unite(`${u + 1}${u ? 'e' : 're'} paire`, de('D', u), u)).join('') + unite('Le filet', [...de('G', 0), ...de('G', 1)], null) + unite('En civil', SLOTS.filter(s => s.scratch && (!s.extra || S.roster[s.i])), null);
   const COLS = '34px 1fr 46px 34px 26px 30px', tete = ['Pos', 'Joueur', 'Badges', 'J', 'PJ', 'Pts'];
-  const teteTenue = tenu != null ? ['', `<button type="button" data-a="fiche" data-v="${esc(getPlayerKey(S.roster[tenu]))}">${esc(court(S.roster[tenu]))} · sa fiche ›</button>`, '', 'Où ?', '', ''] : tete;
+  const teteTenue = tenu != null ? ['Pos', 'Joueur', 'Badges', 'Acc.', '', ''] : tete;
   // Au téléphone, un tableau ; dès qu'il y a la place, les avants à gauche et l'arrière à droite : tes vingt-trois sans défiler.
   const lignes = etroit(V) ? boite('lignes', tableau(COLS, teteTenue, [avants + arriere], 'rn-alig'))
-    : cote(boite('avants', tableau(COLS, teteTenue, [avants], 'rn-alig')), boite('arriere', tableau(COLS, tenu != null ? ['', '', '', 'Où ?', '', ''] : tete, [arriere], 'rn-alig')));
-  return milieu(`${segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc']])}${lignes}`, 'rn-tables');
+    : cote(boite('avants', tableau(COLS, teteTenue, [avants], 'rn-alig')), boite('arriere', tableau(COLS, teteTenue, [arriere], 'rn-alig')));
+  return milieu(`${segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc']])}${lignes}${tenu != null && S.roster[tenu] ? bandeauDuTenu(S, V) : ''}`, 'rn-tables');
 }
 /*
  * L'ONGLET MASSE. Le plafond d'abord (la seule jauge de l'onglet : ta masse, ce que les joueurs sortis y laissent, ton

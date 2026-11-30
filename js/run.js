@@ -96,12 +96,17 @@ const CASES = SLOTS.filter(s => !s.extra);
 const HABILLES = CASES.filter(s => !s.scratch);
 const PRETS = SLOTS.filter(s => s.extra);
 
-/* ---------- le salaire de la run (11 nov. 2026, docs/decisions.md) ---------- */
+/* ---------- le salaire de la run (11 nov. 2026, docs/decisions.md ; les vrais salaires, 30 nov. 2026) ---------- */
 /*
- * Le salaire du jeu (`$`) n'est pas à la même échelle d'une époque à l'autre. Le salaire d'une run est donc le RANG du
- * salaire du joueur parmi les réguliers de sa saison, lu sur l'échelle d'aujourd'hui (`ECHELLE`) : Lafleur 1976-77 coûte
- * ce que coûte aujourd'hui le mieux payé de la ligue.
+ * LE VRAI SALAIRE QUAND IL EXISTE (JP, 30 nov. 2026 : *je veux les vrais salaires, lorsque possible* ; *mais relatif, pour
+ * les 90s, faire que la courbe soit plus proche que celle actuelle*). Un joueur au salaire publié (`isReal` : 1989-90 et
+ * après) coûte son vrai salaire au prorata du plafond de son année, celui du jeu (`$`) ; sous le plafond (2005-06 et
+ * après), tel quel ; avant, à moitié ramené vers ce que son rang coûte aujourd'hui (`VERS_AUJOURD_HUI`) : les aubaines et
+ * les contrats trop chers restent, le niveau se rapproche. Sans salaire publié (avant 1989, ou un joueur que la source
+ * n'a pas), le salaire de la run reste le RANG du salaire du joueur parmi les réguliers de sa saison, lu sur l'échelle
+ * d'aujourd'hui (`ECHELLE`) : Lafleur 1976-77 coûte ce que coûte aujourd'hui le mieux payé de la ligue.
  */
+const VERS_AUJOURD_HUI = 0.5, SOUS_PLAFOND = 2005;
 const ECHELLE = [[0, 0.775], [0.05, 0.875], [0.1, 0.875], [0.15, 0.925], [0.2, 0.975], [0.25, 1.025], [0.3, 1.075], [0.35, 1.2], [0.4, 1.575], [0.45, 2.05], [0.5, 2.6],
   [0.55, 3.15], [0.6, 3.625], [0.65, 4.35], [0.7, 4.975], [0.75, 5.7], [0.8, 6.25], [0.85, 6.95], [0.9, 8.1], [0.95, 9.675], [0.98, 11], [1, 14.65]];
 const REGULIERS = new Map();   // saison → les salaires de ses réguliers, triés
@@ -120,7 +125,8 @@ export function prixDe(S, p) {
   if (!S.prix.has(k)) {
     const r = rangDeSalaire(S.donnees, p), i = Math.max(1, ECHELLE.findIndex(([q]) => q >= r));
     const [q0, m0] = ECHELLE[i - 1], [q1, m1] = ECHELLE[i];
-    S.prix.set(k, Math.round((m0 + (m1 - m0) * ((r - q0) / ((q1 - q0) || 1))) * 40) * 25_000);
+    const auRang = (m0 + (m1 - m0) * ((r - q0) / ((q1 - q0) || 1))) * 1e6, part = !p.isReal ? 1 : parseInt(p.s, 10) >= SOUS_PLAFOND ? 0 : VERS_AUJOURD_HUI;
+    S.prix.set(k, Math.round((part * auRang + (1 - part) * (p.$ || 0)) / 25_000) * 25_000);
   }
   return S.prix.get(k);
 }
@@ -183,7 +189,7 @@ export const controleDe = R => ({ relances: RUN.REPECHAGE.RELANCES, affiches: RU
 
 /* ---------- la séance : créer, garder, rouvrir ---------- */
 /* La version d'une run gardée : 4, la saison et sa ligue (V30) ; une run d'avant ne se relit pas, elle s'arrête à l'ouverture. */
-export const VERSION_DE_LA_RUN = 4;
+export const VERSION_DE_LA_RUN = 5;
 /* Un joueur par sa clé, lu dans le shard de sa saison (une table par saison, bâtie à la première demande). */
 function chercheurDe(donnees) {
   const parCle = new Map();

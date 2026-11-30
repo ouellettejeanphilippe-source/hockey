@@ -5367,7 +5367,18 @@ body.run-ouverte { overflow: hidden; }
 .rn-racine .rn-tete button { width: 100%; height: 44px; font: inherit; text-transform: uppercase; letter-spacing: inherit; text-align: right; color: inherit; }
 .rn-racine .rn-tete .rn-on { color: var(--or); }
 /* À l'Alignement, le joueur tenu ouvre sa fiche de la tête du tableau : son nom, à gauche, à l'or de ce qu'on touche. */
-.rn-racine .rn-alig .rn-tete button { text-align: left; color: var(--or); }
+/* L'Alignement : le visage d'une ligne ouvre la fiche (un bouton par-dessus, la ligne garde son geste), et le joueur tenu a son bandeau. */
+.rn-rang { position: relative; }
+.rn-racine .rn-vers-fiche { position: absolute; left: 39px; top: 0; width: 44px; height: 100%; border-radius: var(--r-1); }
+.rn-racine .rn-vers-fiche:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--blanc) 45%, transparent); }
+.rn-tenu { display: grid; gap: 8px; }
+.rn-tenu .rn-face { grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 8px; }
+.rn-racine .rn-tenu .rn-face > button { display: block; min-width: 0; }
+.rn-tenu .rn-face > button > b { display: block; margin-bottom: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 800 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
+.rn-tenu .rn-cj { width: 100%; }
+.rn-tenu .rn-cmp { grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr); font-size: var(--t-3); }
+.rn-gestes { display: flex; gap: 8px; }
+.rn-racine .rn-gestes .rn-bt { height: 44px; }
 /* Un tableau de stats glisse aussi de côté dans sa boîte, quand elle est plus étroite que lui (JP, 25 nov. 2026 : *glisser de côté*) : ses colonnes gardent leur
    largeur, la tête reste en haut et le nom reste à gauche, sur un fond plein qui cache ce qui passe dessous. */
 .rn-large { width: max-content; min-width: 100%; }
