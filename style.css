@@ -5547,6 +5547,9 @@ body.run-ouverte { overflow: hidden; }
 .rn-racine .rn-hud .rn-bande { flex: none; gap: 10px; padding: 0 10px; }
 .rn-bande .rn-md { margin-left: 0; height: auto; padding: 0; border: 0; }
 .rn-seg, .rn-crans { display: flex; gap: 6px; }
+/* À l'Alignement, « Ranger au mieux » à côté des deux vues : un geste, pas une vue ; armé, il demande un second toucher. */
+.rn-racine .rn-seg button.rn-agir { background: transparent; border: 1px dashed var(--filet); }
+.rn-racine .rn-seg button.rn-agir.rn-arme { border: 1px solid var(--attention); color: var(--attention); }
 .rn-racine .rn-seg button, .rn-racine .rn-crans button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; align-content: center; gap: 3px; border-radius: var(--r-1); background: var(--fond-2); font: 600 var(--t-2)/1 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
 .rn-racine .rn-seg .rn-on, .rn-racine .rn-crans .rn-on { background: var(--club-vif); color: var(--noir-pur); }
 .rn-racine .rn-crans button { font-size: var(--t-1); }

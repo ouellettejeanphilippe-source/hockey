@@ -36,7 +36,7 @@ import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, versLeBureau,
   allerAuMatch, retourAuBureau, poserLAffiche, mettreLEnjeu, fixerLElite, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
-  relancerLesPortes, apresLesPortes, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, offresVues, reclamer, histoireDuJour,
+  relancerLesPortes, apresLesPortes, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
 } from './run.js';
 import {
@@ -282,7 +282,7 @@ function rendre() {
     switch (R.phase) {
       case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.page || 0}`];
       case 'quart': return [sceneQuart(S)];
-      case 'bureau': case 'series': return [sceneBureau(S, V), false, `${V.onglet || 'bureau'}:${V.segA || ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}`];
+      case 'bureau': case 'series': return [sceneBureau(S, V), false, `${V.onglet || 'bureau'}:${V.segA || ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}:${V.ranger ? 1 : 0}`];
       case 'ballottage': return [sceneBallottage(S, V), false, 'ballottage'];
       case 'feuille': return [sceneFeuille(S, V), enDuel(R.soir)];
       case 'resultat': return [sceneResultat(S, V), false, `resultat:${V.segR || ''}`];
@@ -470,7 +470,7 @@ const GESTES = {
   },
   // l'ouverture du quart, le bureau
   'vers-bureau': () => { versLeBureau(S); return suivre(); },
-  onglet: v => { Object.assign(V, { onglet: v, tenu: null, vise: null, ecran: null, histoire: null }); },
+  onglet: v => { Object.assign(V, { onglet: v, tenu: null, vise: null, ecran: null, histoire: null, ranger: false }); },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
@@ -495,6 +495,8 @@ const GESTES = {
     if (V.tenu == null) V.tenu = i; else if (V.tenu === i) { V.tenu = null; V.vise = null; } else if (V.vise === i) V.vise = null; else if (siTenu(S, V.tenu, i)) V.vise = i; else jouerSon('refus');
   },
   lacher: () => { V.tenu = null; V.vise = null; },
+  // « Ranger au mieux » refait toutes tes lignes : le premier toucher l'arme, le second le fait.
+  ranger: () => { if (V.ranger) { rangerAuMieux(S); jouerSon('valide'); garder(); V.ranger = false; } else V.ranger = true; V.tenu = null; V.vise = null; },
   echanger: () => {
     if (V.tenu != null && V.vise != null && echangerDeuxCases(S, V.tenu, V.vise)) { jouerSon('valide'); garder(); } else jouerSon('refus');
     V.tenu = null; V.vise = null;
@@ -534,8 +536,8 @@ const GESTES = {
   'fermer-echange': () => { V.ecran = null; },
   signer: v => {
     const sortant = joueurDe(v);
-    // Signer range l'alignement au mieux (JP, 25 nov. 2026) : l'arrivant ne finit plus en civil à la place d'un réserviste.
-    if (!sortant || !signer(S, V.arrivant, sortant, { auMieux: true })) { jouerSon('refus'); return; }
+    // L'arrivant prend la case de celui qui sort, rien d'autre ne bouge (JP, 3 déc. 2026) : l'échange a dit où il jouera.
+    if (!sortant || !signer(S, V.arrivant, sortant)) { jouerSon('refus'); return; }
     jouerSon('valide'); notable();
     ajouterAuCartable([V.arrivant, sortant].map(p => ({ cle: getPlayerKey(p), rar: 'commune' })), { doublons: false });
     apresLesPortes(S);

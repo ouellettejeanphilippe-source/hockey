@@ -1356,6 +1356,9 @@ function rangerLesUnites(roster) {
 /*
  * SIGNER : l'arrivant prend la case de celui qui sort ; la part du salaire de celui-ci qui ne se libère pas reste au
  * plafond pour la run (`R.mort`). `auMieux` (les robots) : tout l'alignement refait. Rend faux si le plafond ne tient pas.
+ * À L'ÉCRAN, RIEN D'AUTRE NE BOUGE (JP, 3 déc. 2026 : *je me sens pas vraiment en contrôle ou informé* ; défait « signer
+ * range l'alignement au mieux » du 25 nov.) : l'échange dit d'avance où il jouera (`caseApresSignature`), et l'Alignement
+ * garde « Ranger au mieux » (`rangerAuMieux`) pour qui le veut.
  */
 export function signer(S, p, sortant, { auMieux = false } = {}) {
   const R = S.R, cas = CASES.find(s => S.roster[s.i] === sortant);
@@ -1370,6 +1373,33 @@ export function signer(S, p, sortant, { auMieux = false } = {}) {
   else rangerLesUnites(S.roster);
   rebatir(S);
   return true;
+}
+/* Où l'arrivant jouera, sans rien signer : sa case une fois les unités rangées, et avec qui. */
+export function caseApresSignature(S, p, sortant) {
+  const cas = CASES.find(s => S.roster[s.i] === sortant);
+  if (!cas) return null;
+  const r = { ...S.roster, [cas.i]: p };
+  rangerLesUnites(r);
+  const s = CASES.find(x => r[x.i] === p);
+  return { cas: s, avec: s.scratch || s.group === 'G' ? [] : HABILLES.filter(x => x.group === s.group && x.unit === s.unit && x !== s).map(x => r[x.i]).filter(Boolean) };
+}
+export function rangerAuMieux(S) {
+  const r = autoRoster(effectifDe(S));
+  for (const s of CASES) S.roster[s.i] = r[s.i] || null;
+  rebatir(S);
+  figer(S);
+}
+/*
+ * QUI JOUE POUR QUI (JP, 3 déc. 2026) : ce que le moteur fera ce soir de tes blessés (`activeLineup`), dit avant le match —
+ * [{ blesse, pour (son remplaçant ; rien : un remplaçant de la ligue), matchs }] ; et ceux qui reviennent au jeu ce matin.
+ */
+export function remplacantsDuSoir(S) {
+  const L = activeLineup(S.toi);
+  return HABILLES.filter(s => S.roster[s.i] && S.toi.injured.has(S.roster[s.i])).map(s => ({ blesse: S.roster[s.i], pour: L[s.i] || null, matchs: S.toi.injured.get(S.roster[s.i]) }));
+}
+export function retoursDuJour(S) {
+  const n = S.R.matchs.length, miens = new Set(effectifDe(S));
+  return [...new Set((S.toi.injuriesLog || []).filter(b => b.run && b.player && b.at + b.games === n && miens.has(b.player) && !S.toi.injured.has(b.player)).map(b => b.player))];
 }
 /* Passer une porte paie. */
 export function passerLesPortes(S) { S.R.jetons += RUN.PASSER; }

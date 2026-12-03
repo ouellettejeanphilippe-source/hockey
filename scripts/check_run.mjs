@@ -27,7 +27,7 @@
  */
 import { getPersonKey, getPlayerKey, compterFeuilles } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
-import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
+import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
 import { CAP } from '../js/sim.js';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
@@ -39,7 +39,7 @@ const ok = k => !(fautes[k] || []).length;
 const dit = k => (fautes[k] || []).slice(0, 3).join(' · ');
 
 function jouer(relireA) {
-  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0 };
+  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0 };
   return jouerLaRun(ROBOT, GRAINE, { relireA, espion: (m, S, x) => {
     const R = S.R;
     if (m === 'repeche') {
@@ -72,6 +72,15 @@ function jouer(relireA) {
         if ((x.sorte === 'dos' && !R.soir.dos) || (x.sorte === 'leurDos' && !R.soir.leurDos)) faute('soir', 'le dos-à-dos');
       }
       if (T.cles.length === 3 && T.cles.some(x => x.sorte === 'jeu')) vu.jeu++;
+      // Les lignes (3 déc. 2026) : dire où un arrivant jouerait ne bouge rien ; qui joue pour un blessé est chez toi (un prêt compris), en santé.
+      const avant = JSON.stringify(Object.values(S.roster).map(p => p && getPlayerKey(p))), sortant = effectifDe(S).find(p => p.p !== 'G'), neuf = S.ligue[0].pool.find(p => groupeDe(p) === groupeDe(sortant));
+      const ou = caseApresSignature(S, neuf, sortant);
+      if (!ou || !ou.cas || ou.avec.includes(neuf) || JSON.stringify(Object.values(S.roster).map(p => p && getPlayerKey(p))) !== avant) faute('lignes', 'dire où il jouerait a bougé tes lignes');
+      for (const x of remplacantsDuSoir(S)) {
+        vu.subs++;
+        if (!S.toi.injured.has(x.blesse) || (x.pour && (S.toi.injured.has(x.pour) || !Object.values(S.roster).includes(x.pour)))) faute('lignes', `${x.blesse.n} : son remplaçant`);
+      }
+      vu.retours += retoursDuJour(S).length;
     } else if (m === 'match') {
       // Les galons du soir : ceux d'un match, dans un gros match seulement, chacun à son seuil ; ceux de la saison, à leur seuil.
       for (const g of R.apres.galons || []) {
@@ -208,6 +217,7 @@ exiger('ta fiche et tes buts se recomptent de tes matchs et de tes joueurs', ok(
 exiger('les stats de chacun se recomptent des feuilles, et chaque but hors de l\'avantage dit qui était sur la glace', ok('stats'), dit('stats') || `${Object.keys(A.vu.stats).length} joueurs, ${A.vu.glace[1]} buts`);
 exiger('la saison et les séries à part : les séries se recomptent de leurs feuilles de match, la saison est ce qui reste', ok('parts') && A.vu.parts > 0, dit('parts') || `${A.vu.parts} matchs de séries`);
 exiger('les faits du soir se recomptent de ce qui est joué ; une à trois clés, au moins six sortes dans la saison', ok('soir') && Object.keys(A.vu.cles).length >= 6, dit('soir') || Object.entries(A.vu.cles).map(([k, n]) => `${k} ${n}`).join(' · '));
+exiger('les lignes : dire où un arrivant jouerait ne bouge rien ; qui joue pour un blessé est un des tiens, en santé ; un blessé revient', ok('lignes') && A.vu.subs > 0 && A.vu.retours > 0, dit('lignes') || `${A.vu.subs} soirs avec un remplaçant, ${A.vu.retours} retours`);
 exiger('quatre quarts, un rival chacun', ok('quart'), dit('quart'));
 exiger('les trois objectifs se recomptent des matchs joués', ok('objectifs'), dit('objectifs') || `${A.r.quarts.length} bilans`);
 exiger('deux objectifs manqués coûtent un cœur, jamais sous zéro', ok('coeurs'), dit('coeurs'));
