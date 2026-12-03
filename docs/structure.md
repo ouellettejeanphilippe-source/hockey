@@ -78,6 +78,7 @@ js/menu.js            l'écran titre (une carte par mode ; celle du Rogue ouvre 
 js/mise-a-jour.js     la mise à jour : la version Web (GitHub Pages) suit toute seule ce qu'on publie (`surveillerLaVersion` : le sw.js du serveur relu au démarrage, au retour dans l'application et toutes les 10 min ; plus récent, la coquille neuve et un rechargement au titre ou au retour), le stockage (les parties) jamais touché — `check_maj`
 js/version.js         la version du code qui tourne, la même que `VERSION` de sw.js : les deux montent ensemble — `check_maj`
 js/sauvegardes.js     les parties sauvegardées (un index, une clé par partie), leur export en fichier transférable, importé au menu ; les runs de l'ancien Rogue retirées de l'index (`retirerLesRuns`) — `check_sauvegardes`
+js/qr.js              un code QR dessiné ici, sans dépendance (3 déc. 2026) : octets, niveau L, versions 1 à 15, en SVG noir sur blanc (`codeQr`, `svgDuQr`) ; le lien qui branche un autre appareil à la sauvegarde en ligne
 js/synchro.js         la sauvegarde qui suit d'un appareil à l'autre (25 nov. 2026) : un Gist secret du compte GitHub du joueur, son jeton au stockage de l'appareil (`cap82_synchro`) ; qui gagne (`decider`), une passe (`synchroniser`), brancher et débrancher, et la synchro toute seule (`suivreLaSynchro`) ; sans dessin, le menu en parle
 js/mouvement.js       les chiffres qui se comptent, et les paliers du jus (V23 G : `notable`, `pic` — la vibration, la secousse, les particules)
 js/exhibition.js      l'exhibition

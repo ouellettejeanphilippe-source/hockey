@@ -44,7 +44,7 @@ import { brancherGlisser } from './glisser.js';
 import { brancherManette } from './manette.js';
 import { brancherInclinaison } from './cartes.js';
 import { afficherMenu, fermerMenu, dessinerLaSynchro } from './menu.js';
-import { suivreLaSynchro } from './synchro.js';
+import { suivreLaSynchro, brancherParLeLien } from './synchro.js';
 import { surveillerLaVersion } from './mise-a-jour.js';
 import { MT, chargerTable } from './charge-table.js';
 import { ouvrirChoix, titreDuBadge, motDuBadge } from './gerant.js';
@@ -1160,7 +1160,12 @@ async function boot() {
     activerSons(G.sons);
     // LA SAUVEGARDE EN LIGNE (js/synchro.js) : ce qu'un autre appareil a envoyé se reçoit avant le menu, et la page se recharge
     // sur elle. GitHub lent ne retient pas le jeu : trois secondes au plus, puis la passe finit derrière.
-    const synchro = suivreLaSynchro({ recharger: () => location.reload(), dire: dessinerLaSynchro });
+    // Ouvert par le lien d'un code QR (js/synchro.js `lienPourBrancher`) : le jeton s'efface de l'adresse avant tout, puis
+    // cet appareil se branche ; sa première passe est celle qu'on attend ci-dessous.
+    const ancre = location.hash;
+    if (ancre.startsWith('#brancher=')) history.replaceState(null, '', location.pathname + location.search);
+    const suivre = () => suivreLaSynchro({ recharger: () => location.reload(), dire: dessinerLaSynchro });
+    const synchro = brancherParLeLien(ancre).then(r => { if (!r || r.etat !== 'recue') return suivre(); location.reload(); return r; });
     const [, , , passe] = await Promise.all([loadIndex(), chargerPortraits(), actionsDisponibles(), Promise.race([synchro, new Promise(r => setTimeout(r, 3000))])]);
     if (passe && passe.etat === 'recue') return;     // la page se recharge : on ne montre pas le menu d'avant
     if (!state.index.seasons.length) throw new Error('aucune saison disponible');
@@ -1253,6 +1258,8 @@ function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
     regles: ouvrirRegles,
     // La fenêtre où se colle le jeton GitHub de la sauvegarde en ligne (js/synchro.js ; le menu branche son formulaire).
     jeton: { ouvrir: () => openModal('synchroModal'), fermer: () => closeModal('synchroModal') },
+    // Le code QR qui branche un autre appareil (le menu le dessine, et l'efface à la fermeture : il porte le jeton).
+    qr: { ouvrir: () => openModal('synchroQrModal') },
     // L'EXHIBITION (S78, js/exhibition.js) : aucune partie, on revient au menu en la fermant.
     // 1.0 (J3-6) : l'écran d'exhibition se charge au clic, pas avec le premier écran.
     exhibition: () => { fermerMenu(); import('./exhibition.js').then(({ ouvrirExhibition }) => ouvrirExhibition(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))); },
@@ -1304,6 +1311,7 @@ function setupEvents() {
   // options et les règles y vivent (1.0, R1).
   bindModal('optionsModal', null, 'closeOptionsBtn');
   bindModal('synchroModal', null, 'closeSynchroBtn');
+  bindModal('synchroQrModal', null, 'closeSynchroQrBtn', null, () => { $('synchroQr').innerHTML = ''; });
   // Un mode choisi au Menu ouvre l'écran « Nouvelle partie », réglé sur ce mode (S79).
   bindModal('partieModal', null, 'closePartieBtn', semerBrouillon, oublierBrouillon);
   const menuBtn = $('menuBtn');

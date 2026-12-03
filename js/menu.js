@@ -19,7 +19,8 @@ import { lireIndex, partieActive, partiesDuGenre, derniereDuGenre, GENRES, copie
 import { esc } from './util.js';
 import { appliquerAuTitre } from './mise-a-jour.js';
 import { VERSION } from './version.js';
-import { etatDeLaSynchro, synchroniser, brancher, debrancher } from './synchro.js';
+import { etatDeLaSynchro, synchroniser, brancher, debrancher, lienPourBrancher } from './synchro.js';
+import { svgDuQr } from './qr.js';
 /*
  * LE FICHIER SORT (1.0) : un lien `download` ; le navigateur l'enregistre.
  * Rend le mot à afficher.
@@ -54,13 +55,14 @@ let ctxCourant = null;
 /*
  * D'UN APPAREIL À L'AUTRE (js/synchro.js ; JP, 25 nov. 2026 : *Github sync*, *toute seule*). Une section du menu, qui dit
  * où en est la sauvegarde en ligne et ne porte que le geste du moment : brancher GitHub ; choisir entre deux sauvegardes qui
- * ont avancé chacune de leur côté ; changer un jeton refusé. Sinon rien à faire : elle suit seule.
+ * ont avancé chacune de leur côté ; changer un jeton refusé. Sinon rien à faire : elle suit seule ; branchée, elle offre le
+ * code QR qui branche l'appareil suivant (JP, 3 déc. 2026).
  */
 let synchroOccupee = false;
 function synchroHtml() {
   const s = etatDeLaSynchro();
   const bouton = (quoi, mot, cls = '') => `<button type="button" class="btn small${cls}" data-synchro="${quoi}">${mot}</button>`;
-  if (!s.branchee) return `<p class="ms-mot">Ta run, tes médailles, ton cartable et tes parties te suivent du téléphone à l'ordinateur, par ton compte GitHub.</p>
+  if (!s.branchee) return `<p class="ms-mot" role="status">${s.mot ? esc(s.mot) : `Ta run, tes médailles, ton cartable et tes parties te suivent du téléphone à l'ordinateur, par ton compte GitHub.`}</p>
     <div class="ms-actions">${bouton('ouvrir', 'Brancher GitHub')}</div>`;
   if (synchroOccupee) return '<p class="ms-mot" role="status">Synchronisation…</p>';
   if (s.conflit) return `<p class="ms-mot" role="status">Deux appareils ont avancé chacun de leur côté. Laquelle garder ? L'autre s'efface des deux ; GitHub en garde une copie.</p>
@@ -70,7 +72,7 @@ function synchroHtml() {
     </div>
     <div class="ms-actions">${bouton('debrancher', 'Débrancher')}</div>`;
   // 401, 403, 404 : GitHub dit non à ce jeton (faux, expiré, sans le droit « gist ») ; tout autre accroc se réessaie.
-  const geste = [401, 403, 404].includes(s.refus) ? bouton('ouvrir', 'Changer le jeton', ' go') : bouton('synchroniser', 'Synchroniser');
+  const geste = [401, 403, 404].includes(s.refus) ? bouton('ouvrir', 'Changer le jeton', ' go') : bouton('synchroniser', 'Synchroniser') + bouton('qr', 'Brancher un autre appareil');
   return `<p class="ms-mot" role="status">${esc(s.mot || (s.sale ? 'Des changements à envoyer.' : `À jour${s.source ? `, reçue d'${s.source}` : ''} · ${quand(s.quand)}`))}</p>
     <div class="ms-actions">${geste}${bouton('debrancher', 'Débrancher')}</div>`;
 }
@@ -86,6 +88,11 @@ export function dessinerLaSynchro() {
 async function gesteDeSynchro(b) {
   const quoi = b.dataset.synchro;
   if (quoi === 'ouvrir') { preparerLeJeton(); ctxCourant.jeton.ouvrir(); return; }
+  // Le code QR : le lien qui branche l'autre appareil, dessiné à la demande ; la fenêtre l'efface en se fermant (js/game.js).
+  if (quoi === 'qr') {
+    document.getElementById('synchroQr').innerHTML = svgDuQr(lienPourBrancher(location.href), 'Le code QR qui branche un autre appareil');
+    ctxCourant.qr.ouvrir(); return;
+  }
   if (quoi === 'debrancher') {
     if (b.dataset.confirme !== '1') { b.dataset.confirme = '1'; b.textContent = 'Débrancher ?'; setTimeout(() => { if (b.isConnected) { b.dataset.confirme = ''; b.textContent = 'Débrancher'; } }, 2500); return; }
     debrancher(); dessinerLaSynchro(); return;

@@ -1,0 +1,5 @@
+- **3 déc. · Un autre appareil se branche d'un code QR**
+  - JP : *rendre possible de QR code pour git sync* ; à la question, « un lien à scanner ».
+  - Branché, le menu offre « Brancher un autre appareil » : le lien du jeu, le jeton dans son fragment, en code QR (`lienPourBrancher`, js/synchro.js ; `svgDuQr`, js/qr.js, écrit ici, sans dépendance). L'autre appareil le scanne : le jeu s'ouvre, efface le jeton de l'adresse et se branche (`brancherParLeLien`). Un appareil déjà branché garde son jeton ; le code s'efface quand sa fenêtre se ferme.
+  - La règle « le jeton ne part que chez GitHub » plie pour ce chemin seul (.claude/rules/interface.md, docs/decisions.md).
+  - `check_synchro` (49) et `essai_synchro` (19) verts ; les codes relus par un vrai décodeur avant d'être figés. Version 4.14.0.

@@ -24,6 +24,9 @@
  * couvre pas : deux appareils qui envoient dans la même seconde (GitHub n'offre pas d'écriture conditionnelle sur un Gist) ;
  * le dernier écrit gagne, l'autre est à l'historique.
  *
+ * D'UN APPAREIL À L'AUTRE, LE JETON : il se colle une fois, puis l'appareil branché le tend au suivant par un lien en code
+ * QR (`lienPourBrancher`, `brancherParLeLien`), d'un écran à un appareil photo : il ne passe par aucun serveur.
+ *
  * Ce module ne dessine rien : il lit et écrit le stockage et parle à GitHub ; js/menu.js décide quoi en dire.
  */
 import { VERSION } from './version.js';
@@ -243,6 +246,32 @@ export async function brancher(jeton) {
   const s = etatDeLaSynchro(), horsLigne = !s.refus && !s.arret;
   debrancher();
   return horsLigne ? { ...r, mot: 'GitHub ne répond pas : réessaie avec du réseau.' } : r;
+}
+/*
+ * LE LIEN QUI BRANCHE UN AUTRE APPAREIL (JP, 3 déc. 2026 : *QR code pour git sync* ; « un lien à scanner »). L'appareil
+ * branché montre ce lien en code QR (js/qr.js, js/menu.js) ; l'autre le scanne, le jeu s'y ouvre et se branche du même
+ * jeton. Le jeton est dans le fragment (après le #) : un navigateur ne l'envoie à aucun serveur, et qui ouvre le jeu
+ * l'efface de l'adresse aussitôt lu (js/game.js). `page` : l'adresse du jeu. Vide si cet appareil n'est pas branché.
+ */
+const ANCRE = '#brancher=';
+export function lienPourBrancher(page) {
+  const { jeton } = lireReglage();
+  return jeton ? String(page).split('#')[0] + ANCRE + encodeURIComponent(jeton) : '';
+}
+/*
+ * Ce que fait l'appareil qui ouvre le jeu par ce lien. Nul : `ancre` (le fragment de l'adresse) n'est pas un lien pour
+ * brancher. Un appareil déjà branché garde son jeton : un lien ne remplace jamais un compte par un autre en silence.
+ * Sinon c'est `brancher` : le jeton s'essaie, la première synchro passe, et personne n'écrase personne.
+ */
+export async function brancherParLeLien(ancre) {
+  if (!String(ancre || '').startsWith(ANCRE)) return null;
+  if (lireReglage().jeton) return { etat: 'deja', mot: '', conflit: null };
+  let jeton = '';
+  try { jeton = decodeURIComponent(ancre.slice(ANCRE.length)); } catch { /* un lien abîmé : un jeton vide, et son mot */ }
+  const r = await brancher(jeton);
+  // Refusé, le jeton n'est pas gardé ; le mot du refus reste, pour que le menu dise pourquoi rien n'est branché.
+  if (!lireReglage().jeton) ecrireReglage({ ...lireReglage(), mot: r.mot });
+  return r;
 }
 /* Débrancher : le jeton s'oublie ici, et d'où l'on en était ; la partie reste sur l'appareil, la sauvegarde en ligne aussi. */
 export function debrancher() { ecrireReglage({ appareil: cetAppareil() }); }

@@ -6,6 +6,7 @@
  *   node scripts/check_synchro.mjs
  */
 import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { exiger, verdict } from './verdict.mjs';
 import { VERSION } from '../js/version.js';
 
@@ -39,7 +40,8 @@ globalThis.fetch = async (url, { method = 'GET', headers = {}, body } = {}) => {
 Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (iPhone)' }, configurable: true });
 
 sur(A);
-const { brancher, debrancher, synchroniser, etatDeLaSynchro, decider, resumeDe, FICHIER, ECARTEE } = await import('../js/synchro.js');
+const { brancher, debrancher, synchroniser, etatDeLaSynchro, decider, resumeDe, lienPourBrancher, brancherParLeLien, FICHIER, ECARTEE } = await import('../js/synchro.js');
+const { codeQr, svgDuQr } = await import('../js/qr.js');
 /* Un fichier du Gist, lu comme le jeu le lit : ses clés compressées (`gz`) rendues en clair. */
 const lire = texte => { const s = JSON.parse(texte); if (s.gz) { s.cles = JSON.parse(gunzipSync(Buffer.from(s.gz, 'base64')).toString('utf8')); delete s.gz; } return s; };
 const enLigne = () => { const g = [...github.gists.values()][0]; return g ? lire(g.files[FICHIER].content) : null; };
@@ -198,6 +200,28 @@ r = await synchroniser();
 exiger('un jeton expiré : le refus se retient (la synchro toute seule n\'insistera pas), l\'appareil reste branché pour qu\'on le change', r.etat === 'erreur' && etatDeLaSynchro().refus === 401 && etatDeLaSynchro().arret && etatDeLaSynchro().branchee, r.mot);
 r = await brancher(JETON);
 exiger('… rebranché, il envoie ce qui attendait', r.etat === 'envoyee' && !etatDeLaSynchro().refus && !etatDeLaSynchro().arret && JSON.parse(enLigne().cles.cap82_run).matchs.length === 15, r.etat);
+
+/* ---------- le code QR : le lien qui branche l'appareil suivant (JP, 3 déc. 2026) ---------- */
+const PAGE = 'https://exemple.test/hockey/', lien = lienPourBrancher(`${PAGE}#ailleurs`);
+exiger('l\'appareil branché tend un lien : l\'adresse du jeu, le jeton dans le fragment (aucun serveur ne le reçoit)', lien === `${PAGE}#brancher=${JETON}` && new URL(lien).search === '', lien);
+const C = stockage();
+sur(C);
+exiger('un appareil pas branché n\'a aucun lien à tendre, et un fragment qui n\'en est pas un ne branche rien', lienPourBrancher(PAGE) === '' && await brancherParLeLien('#regles') === null && await brancherParLeLien('') === null && !etatDeLaSynchro().branchee);
+r = await brancherParLeLien('#brancher=ghp_faux');
+exiger('un lien au jeton refusé ne branche rien, et le menu a le mot du refus à dire', r.etat === 'erreur' && !etatDeLaSynchro().branchee && /refuse/.test(etatDeLaSynchro().mot) && !/ghp_/.test(C.getItem('cap82_synchro')), r.mot);
+r = await brancherParLeLien(new URL(lien).hash);
+exiger('le lien scanné branche un appareil vierge, qui reçoit la sauvegarde sans rien coller', r.etat === 'recue' && etatDeLaSynchro().branchee && !etatDeLaSynchro().mot && JSON.parse(C.getItem('cap82_run')).matchs.length === 15 && lienPourBrancher(PAGE) === lien, r.etat);
+const reglageDeC = C.getItem('cap82_synchro'), appelsAvant = github.appels.length;
+r = await brancherParLeLien('#brancher=ghp_un_autre_compte');
+exiger('un appareil déjà branché garde son jeton : un lien ne remplace jamais un compte par un autre', r.etat === 'deja' && C.getItem('cap82_synchro') === reglageDeC && github.appels.length === appelsAvant, r.etat);
+sur(A);
+// Les codes ci-dessous ont été relus par un vrai décodeur (zxing) : leur empreinte tient le dessin au module près.
+const empreinteDuCode = t => { const m = codeQr(t); return `${m.length} ${createHash('sha1').update(m.map(l => l.map(Number).join('')).join('\n')).digest('hex').slice(0, 12)}`; };
+const codes = [['a', '21 e154a9117a7a'], [`${PAGE}#brancher=ghp_${'A1b2'.repeat(9)}`, '33 b85e23b0710b'], ['y'.repeat(520), '77 e6dd13f60cbd']];
+exiger('le code QR se dessine comme la norme le veut, de la version 1 à la 15 (les codes relus par un vrai décodeur)', codes.every(([t, e]) => empreinteDuCode(t) === e), codes.map(([t]) => empreinteDuCode(t)).join(' ; '));
+const svg = svgDuQr(lien, 'Le code'), mQr = codeQr(lien);
+exiger('… le lien d\'un jeton tient dans un code qu\'un téléphone lit (57 modules au plus), noir sur blanc, sa marge de quatre modules autour', mQr.length <= 57 && svg.includes(`viewBox="0 0 ${mQr.length + 8} ${mQr.length + 8}"`) && svg.includes('fill="#fff"') && !svg.includes(JETON) && codeQr(`${PAGE}#brancher=github_pat_${'x'.repeat(82)}`).length <= 57, `${mQr.length} modules`);
+exiger('… un texte trop long pour la version 15 ne rend rien, jamais un code faux', codeQr('z'.repeat(521)) === null && svgDuQr('z'.repeat(521), '') === '');
 
 debrancher();
 exiger('débrancher oublie le jeton ; la partie reste ici, la sauvegarde reste en ligne', !etatDeLaSynchro().branchee && !/ghp_/.test(A.getItem('cap82_synchro')) && JSON.parse(A.getItem('cap82_run')).matchs.length === 15 && github.gists.size === 1);
