@@ -23,7 +23,7 @@ import { COACHS, REGLES_DU_COACH, VOIES } from './coachs.js';
 import { PRESTIGES, EXIGENCES, voiesOuvertes, prixDeLaVoie, ecussonsAVie, cranOuvert, AMELIORATIONS, marcheDeLAmelioration, prixDeLAmelioration, controleDuMeta, casesDe, activesDe, prochaineCase, verrousDe } from './rogue.js';
 import { LEGENDES } from './cartable.js';
 import { motDuRang, niveauDuCoach } from './coachs-reels.js';
-import { NIVEAUX, nomDuNiveau, groupeDuJoueur as groupeDe } from './niveaux.js';
+import { NIVEAUX, nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './niveaux.js';
 import { PRIX_PIECE } from './actes.js';
 import { lignesDeLaPiece, motsDeStats } from './impact.js';
 import { cartonDe, varsEquipe } from './repechage.js';
@@ -37,7 +37,7 @@ import { esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel } from
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, prochainSoir, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, gardiensDe, CLUB, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, gardiensDe, CLUB, estUnDuel as estDuel,
 } from './run.js';
 
 /* ---------- les petites briques ---------- */
@@ -356,8 +356,8 @@ function pageBureau(S, V) {
 /* Ce qu'on compare pour ranger ses lignes : ce qu'il fait chez toi, ce que sa carte dit, ses jambes. [le mot, la valeur, comment la dire] */
 function chiffresDuTenu(S, p) {
   const x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0;
-  if (p.p === 'G') return [['Victoires chez toi', n(STATS_G.V), v => v], ['% arr. chez toi', n(STATS_G.TR) ? 1 - n(STATS_G.BC) / n(STATS_G.TR) : 0, v => (v ? pct3(v) : '—')], ['% arr., sa carte', p.sv || 0, pct3], ['Jambes', jambesDe(p), v => v]];
-  return [['Points chez toi', n(STATS.B) + n(STATS.A), v => v], ['+/− chez toi', n(STATS.PM), signe], ['Glace par match', n(STATS.PJ) ? n(STATS.TG) / n(STATS.PJ) : 0, v => (v ? virgule(v) : '—')], ['Pts / m, sa carte', ...statsDuJoueur(p)[0].slice(1)], ['Jambes', jambesDe(p), v => v]];
+  if (p.p === 'G') return [['Cote sur 20', coteDe(S, p), v => v], ['Victoires chez toi', n(STATS_G.V), v => v], ['% arr. chez toi', n(STATS_G.TR) ? 1 - n(STATS_G.BC) / n(STATS_G.TR) : 0, v => (v ? pct3(v) : '—')], ['% arr., sa carte', p.sv || 0, pct3], ['Jambes', jambesDe(p), v => v]];
+  return [['Cote sur 20', coteDe(S, p), v => v], ['Points chez toi', n(STATS.B) + n(STATS.A), v => v], ['+/− chez toi', n(STATS.PM), signe], ['Glace par match', n(STATS.PJ) ? n(STATS.TG) / n(STATS.PJ) : 0, v => (v ? virgule(v) : '—')], ['Pts / m, sa carte', ...statsDuJoueur(p)[0].slice(1)], ['Jambes', jambesDe(p), v => v]];
 }
 /*
  * LE JOUEUR TENU, ET CELUI D'EN FACE. Sa carte (elle ouvre sa fiche) et ses chiffres ; dès qu'un deuxième est touché, les
@@ -373,6 +373,23 @@ function bandeauDuTenu(S, V) {
   return `<section class="rn-panneau rn-tenu"><div class="rn-face">${lui(a)}<div class="rn-cmp">${chiffres}</div>${b ? lui(b) : '<span class="rn-gris rn-t">Qui d\'autre ?</span>'}</div>
     <div class="rn-t rn-gris">${dit}</div><div class="rn-gestes">${bt('Lâcher', 'lacher')}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
 }
+/*
+ * CE QUE LES RANGÉES DE L'ALIGNEMENT COMPTENT, AU CHOIX (JP, 3 déc. 2026). Trois questions de DG, quatre chiffres chacune :
+ * « Points » (qui produit), « Jeu » (qui fait le reste : ses tirs, ses mises en échec, ses blocs, sa glace par match),
+ * « Forme » (ses cinq derniers matchs, et ses jambes ce soir). [le mot, les têtes, leurs largeurs, (S, p) → quatre cellules]
+ */
+const jambesDites = p => { const j = jambesDe(p); return `<span class="${j < 70 ? 'rn-rg' : j < 85 ? 'rn-or' : ''}">${j}</span>`; };
+const arretsDits = x => ((x[STATS_G.TR] || 0) ? pct3(1 - (x[STATS_G.BC] || 0) / x[STATS_G.TR]) : '—');
+const VUES_DES_LIGNES = {
+  points: ['Points', ['B', 'A', 'Pts', '+/−'], '22px 22px 24px 32px', (S, p) => { const x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0; return p.p === 'G' ? [`${n(STATS_G.V)}v`, `${n(STATS_G.P) + n(STATS_G.DP)}d`, '', arretsDits(x)] : [n(STATS.B), n(STATS.A), `<b>${n(STATS.B) + n(STATS.A)}</b>`, signe(n(STATS.PM))]; }],
+  jeu: ['Jeu', ['T', 'MÉ', 'BL', 'TG'], '26px 26px 24px 32px', (S, p) => { const x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0; return p.p === 'G' ? [n(STATS_G.TR), '', n(STATS_G.BL) || '', arretsDits(x)] : [n(STATS.T), n(STATS.ME), n(STATS.BL), n(STATS.PJ) ? virgule(n(STATS.TG) / n(STATS.PJ)) : '—']; }],
+  forme: ['Forme · 5 m', ['B', 'A', 'Pts', 'J'], '22px 22px 24px 32px', (S, p) => { const J = derniersMatchsDe(S, p, 5), t = k => J.reduce((a, m) => a + m[k], 0); return p.p === 'G' ? [`${J.filter(m => m.gagne).length}v`, `${J.filter(m => !m.gagne).length}d`, '', jambesDites(p)] : [t('b'), t('a'), `<b>${t('b') + t('a')}</b>`, jambesDites(p)]; }],
+};
+/* Ce qui cloche chez un habillé (`ceQuiCloche`, js/run.js), en deux ou trois mots sous son nom. */
+const CLOCHE_DITE = {
+  position: () => 'hors position', haut: () => 'trop haut pour lui', bas: () => 'trop bas pour lui', jambes: () => 'jambes lourdes',
+  panne: x => `en panne · ${x.n} m sans but`, mieux: x => `${court(x.p)} est meilleur`,
+};
 function pageAlignement(S, V) {
   const R = S.R, seg = V.segA || 'lignes';
   if (seg === 'banc') {
@@ -383,29 +400,36 @@ function pageAlignement(S, V) {
     ${R.banc.map(k => `<div class="rn-panneau rn-piece-ligne">${carteP(k)}<div class="rn-t"><b>${esc(PIECES[k].nom)}</b><br><span class="rn-gris">${ligneDe(S, k)}</span></div></div>`).join('')}
       ${R.banc.length < CASES_DU_BANC ? rien(`${pluriel(CASES_DU_BANC - R.banc.length, 'case')} libre${CASES_DU_BANC - R.banc.length > 1 ? 's' : ''} : un rival battu, une élite, le marché du quart.`) : ''}</div>`, 'rn-lecture', 'banc');
   }
-  const tenu = V.tenu, stat = p => R.stats[getPlayerKey(p)] || [];
+  const tenu = V.tenu, vue = VUES_DES_LIGNES[V.segS] ? V.segS : 'points', [, mots, largeurs, chiffres] = VUES_DES_LIGNES[vue];
   // Qui joue pour qui ce soir : le blessé garde sa case, le jeu dit son remplaçant ; mettre un autre joueur à sa case, c'est le choisir.
   const subs = remplacantsDuSoir(S), pourLui = new Map(subs.map(x => [x.blesse, x.pour])), ilRemplace = new Map(subs.filter(x => x.pour).map(x => [x.pour, x.blesse]));
+  const cloche = ceQuiCloche(S);
   const rangee = s => {
     const p = S.roster[s.i];
-    if (!p) return ligne([s.scratch ? 'Rés' : s.role.slice(0, 3), '<span class="rn-gris">Case vide</span>', '', '', '', ''], { cls: 'rn-non' });
-    const bl = S.toi.injured.get(p), si = tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null, st = stat(p), j = jambesDe(p);
-    const fin = tenu != null && tenu !== s.i ? [si && si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span>` : '', '', ''] : [`<span class="${j < 70 ? 'rn-rg' : j < 85 ? 'rn-or' : ''}">${j}</span>`, st[0] || 0, p.p === 'G' ? st[1] || 0 : (st[1] || 0) + (st[2] || 0)];
+    if (!p) return ligne([s.scratch ? 'Rés' : s.role.slice(0, 3), '<span class="rn-gris">Case vide</span>', '', '', '', '', '', ''], { cls: 'rn-non' });
+    const bl = S.toi.injured.get(p), si = tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null, c = cloche.get(s.i);
+    const fin = tenu != null && tenu !== s.i ? ['', '', '', si && si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span>` : ''] : chiffres(S, p);
+    // Sous son nom, une seule ligne : ce qui presse d'abord (blessé, qui il remplace, ce qui cloche), sinon son niveau.
+    const niveau = `<small class="rn-gris">${esc(nomDuNiveau(Math.max(0, niveauDe(p, S.donnees.shard(p.s).players))))}</small>`;
+    const presse = bl ? `<small class="rn-rg">blessé · ${bl}${pourLui.has(p) ? ` · ${pourLui.get(p) ? `${esc(court(pourLui.get(p)))} joue` : 'un remplaçant'}` : ''}</small>`
+      : ilRemplace.has(p) ? `<small class="rn-or">joue pour ${esc(court(ilRemplace.get(p)))}</small>`
+        : c ? `<small class="rn-rg">${esc(CLOCHE_DITE[c.sorte](c))}</small>` : '';
     // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
-    return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}${esc(court(p))}${bl ? ` <small class="rn-rg">blessé · ${bl}</small>${pourLui.has(p) ? ` <small class="rn-or">${pourLui.get(p) ? `${esc(court(pourLui.get(p)))} joue pour lui` : 'un remplaçant de la ligue'}</small>` : ''}` : ilRemplace.has(p) ? ` <small class="rn-or">joue pour ${esc(court(ilRemplace.get(p)))}</small>` : ''}`, badgesHtml(p), ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
+    return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}<span class="rn-qui"><span>${esc(court(p))}</span>${presse || niveau}</span>`, badgesHtml(p), `<b>${coteDe(S, p) || '—'}</b>`, ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };
   const unite = (mot, cases, u) => { const acc = u != null ? accordsDe(S, u) : [], ps = cases.map(s => S.roster[s.i]).filter(Boolean); return `<div class="rn-l rn-unite"><span>${mot}</span><span>${acc.length ? `${icosDeLAccord(acc[0])} ${esc(acc[0].aff.nom)}${acc.length > 1 ? ` +${acc.length - 1}` : ''}` : ''}</span><span>${u != null && ps.length ? `jambes ${jambes(ps)}` : ''}</span></div>${cases.map(rangee).join('')}`; };
   const de = (g, u) => SLOTS.filter(s => !s.scratch && s.group === g && s.unit === u);
   const avants = [0, 1, 2, 3].map(u => unite(`${ord(u + 1)} trio`, de('F', u), u)).join('');
   const arriere = [0, 1, 2].map(u => unite(`${u + 1}${u ? 'e' : 're'} paire`, de('D', u), u)).join('') + unite('Le filet', [...de('G', 0), ...de('G', 1)], null) + unite('En civil', SLOTS.filter(s => s.scratch && (!s.extra || S.roster[s.i])), null);
-  const COLS = '34px 1fr 46px 34px 26px 30px', tete = ['Pos', 'Joueur', 'Badges', 'J', 'PJ', 'Pts'];
-  const teteTenue = tenu != null ? ['Pos', 'Joueur', 'Badges', 'Acc.', '', ''] : tete;
+  const COLS = `26px 1fr 42px 24px ${largeurs}`, teteTenue = ['Pos', 'Joueur', 'Badges', '/20', ...(tenu != null ? ['', '', '', 'Acc.'] : mots)];
   // Au téléphone, un tableau ; dès qu'il y a la place, les avants à gauche et l'arrière à droite : tes vingt-trois sans défiler.
   const lignes = etroit(V) ? boite('lignes', tableau(COLS, teteTenue, [avants + arriere], 'rn-alig'))
     : cote(boite('avants', tableau(COLS, teteTenue, [avants], 'rn-alig')), boite('arriere', tableau(COLS, teteTenue, [arriere], 'rn-alig')));
   // « Ranger au mieux », à côté des deux vues : il refait tout, alors il se confirme d'un second toucher.
   const vues = `<div class="rn-seg">${[['lignes', 'Lignes'], ['banc', 'Banc']].map(([k, mot]) => `<button type="button" class="${seg === k ? 'rn-on' : ''}" aria-pressed="${seg === k}" data-a="seg-a" data-v="${k}">${mot}</button>`).join('')}<button type="button" class="rn-agir${V.ranger ? ' rn-arme' : ''}" data-a="ranger">${V.ranger ? 'Refaire tout ? Touche encore' : 'Ranger au mieux'}</button></div>`;
-  return milieu(`${vues}${lignes}${tenu != null && S.roster[tenu] ? bandeauDuTenu(S, V) : ''}`, 'rn-tables');
+  // Ce que les rangées comptent, au choix : ses points, son jeu, sa forme (JP, 3 déc. 2026 : *stats et infos plus claires sur les joueurs*).
+  const stats = segment('seg-s', vue, Object.entries(VUES_DES_LIGNES).map(([k, x]) => [k, x[0]]));
+  return milieu(`<div class="rn-outils">${vues}${stats}</div>${lignes}${tenu != null && S.roster[tenu] ? bandeauDuTenu(S, V) : ''}`, 'rn-tables');
 }
 /*
  * L'ONGLET MASSE. Le plafond d'abord (la seule jauge de l'onglet : ta masse, ce que les joueurs sortis y laissent, ton

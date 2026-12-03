@@ -23,8 +23,8 @@
  */
 import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
-  avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, fits, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
-  ceduleDe, noterDepart, compterFeuilles } from './sim.js';
+  avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
+  ceduleDe, noterDepart, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix } from './greffes.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -34,7 +34,7 @@ import { REGLES_DU_COACH } from './coachs.js';
 import { MEDAILLES_ACTE, PRIX_PIECE, jeuDuRival, dominanteDe, recompenseDeLElite, perteDeLElite } from './actes.js';
 import { chanceDUnSoir } from './pronostic.js';
 import { seasonGames } from './ratings.js';
-import { groupeDuJoueur as groupeDe, niveauDe } from './niveaux.js';
+import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
 import { EDITIONS } from './rarete.js';
 import { hache, borne } from './util.js';
 
@@ -1400,6 +1400,36 @@ export function remplacantsDuSoir(S) {
 export function retoursDuJour(S) {
   const n = S.R.matchs.length, miens = new Set(effectifDe(S));
   return [...new Set((S.toi.injuriesLog || []).filter(b => b.run && b.player && b.at + b.games === n && miens.has(b.player) && !S.toi.injured.has(b.player)).map(b => b.player))];
+}
+/*
+ * CE QUI CLOCHE DANS TES LIGNES (JP, 3 déc. 2026 : *stats et infos plus claires sur les joueurs*) : au plus une marque par
+ * habillé en santé, la plus grave d'abord, lue comme le moteur le jouera ce soir — la case → { sorte, … }. `position` : il
+ * joue ailleurs qu'à sa position (`penaliteAdaptee`) ; `haut`, `bas` : à deux crans de sa zone (un cran passe, deux ne
+ * passent plus : `malusZoneJoueur`) ; `jambes` : sous `CLOCHE.JAMBES` ; `panne` : le doute du moteur (`lanceeDe`) ; `mieux` :
+ * un réserviste en santé de son groupe le dépasse d'au moins `CLOCHE.MIEUX` à la cote sur 20 (`p`, ce réserviste).
+ */
+export const CLOCHE = { JAMBES: 70, POSITION: 2.5, CRANS: 2, MIEUX: 2 }; // POSITION : en points de cote ; l'aile opposée (2) passe, un centre à l'aile (3) et un ailier au centre (5) se disent tant qu'ils ne s'y sont pas faits
+export const coteDe = (S, p) => cote20(p, S.donnees.shard(p.s).players) ?? 0;
+export function ceQuiCloche(S) {
+  const T = S.toi, r = S.roster, out = new Map(), sain = p => p && !T.injured.has(p);
+  for (const s of HABILLES) {
+    const p = r[s.i];
+    if (!sain(p)) continue;
+    const j = Math.round(p.p === 'G' ? jambesGardien(p) : energieDe(p));
+    if (s.group !== 'G') {
+      const ideal = unitesIdeales(p, getHiddenRatings(p).v), ecart = Math.min(...ideal.map(u => Math.abs(u - s.unit)));
+      if (penaliteAdaptee(p, s) >= CLOCHE.POSITION) { out.set(s.i, { sorte: 'position' }); continue; }
+      if (ecart >= CLOCHE.CRANS && !joueEnBas(p, s.group, s.unit)) { out.set(s.i, { sorte: s.unit < Math.min(...ideal) ? 'haut' : 'bas' }); continue; }
+    }
+    if (j < CLOCHE.JAMBES && (s.group !== 'G' || s.unit === 0)) { out.set(s.i, { sorte: 'jambes', n: j }); continue; }
+    if (lanceeDe(p, p._recents) === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
+  }
+  // Le réserviste qui dépasse un habillé : dit une fois, sur le plus faible de son groupe.
+  for (const x of CASES.filter(s => s.scratch && sain(r[s.i]) && r[s.i].p !== 'G').map(s => r[s.i]).sort((a, b) => coteDe(S, b) - coteDe(S, a))) {
+    const s = HABILLES.filter(q => sain(r[q.i]) && !out.has(q.i) && q.group !== 'G' && groupeDe(r[q.i]) === groupeDe(x)).sort((a, b) => coteDe(S, r[a.i]) - coteDe(S, r[b.i]))[0];
+    if (s && coteDe(S, x) - coteDe(S, r[s.i]) >= CLOCHE.MIEUX) out.set(s.i, { sorte: 'mieux', p: x });
+  }
+  return out;
 }
 /* Passer une porte paie. */
 export function passerLesPortes(S) { S.R.jetons += RUN.PASSER; }

@@ -5190,7 +5190,7 @@ body.run-ouverte { overflow: hidden; }
    c'est un tableau de stats plus large qu'elle. Des vues côte à côte (`.rn-cote`) : une boîte de stats garde la largeur de ses colonnes, sa voisine prend le reste. */
 .rn-tables { display: flex; flex-direction: column; gap: 8px; padding: 6px 8px 8px; }
 .rn-tables > * { flex: none; }
-.rn-tables > :is(.rn-seg, .rn-panneau, .rn-plaque, .rn-cellules) { margin-inline: 6px; }
+.rn-tables > :is(.rn-seg, .rn-outils, .rn-panneau, .rn-plaque, .rn-cellules) { margin-inline: 6px; }
 .rn-boite { position: relative; overflow-x: auto; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
 .rn-tables > :is(.rn-boite, .rn-cote, .rn-pilier), .rn-pilier > .rn-boite { flex: 1 1 0; min-height: 0; }
 .rn-cote { display: flex; gap: 10px; min-width: 0; }
@@ -5375,8 +5375,16 @@ body.run-ouverte { overflow: hidden; }
 /* À l'Alignement, le joueur tenu ouvre sa fiche de la tête du tableau : son nom, à gauche, à l'or de ce qu'on touche. */
 /* L'Alignement : le visage d'une ligne ouvre la fiche (un bouton par-dessus, la ligne garde son geste), et le joueur tenu a son bandeau. */
 .rn-rang { position: relative; }
-.rn-racine .rn-vers-fiche { position: absolute; left: 39px; top: 0; width: 44px; height: 100%; border-radius: var(--r-1); }
+.rn-racine .rn-vers-fiche { position: absolute; left: 29px; top: 0; width: 44px; height: 100%; border-radius: var(--r-1); }
 .rn-racine .rn-vers-fiche:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--blanc) 45%, transparent); }
+/* Huit colonnes à 360 px : un filet de moins entre elles, pour que le nom et ce qui cloche se lisent. */
+.rn-alig .rn-l { gap: 4px; }
+/* Sous le nom, une ligne : ce qui presse (blessé, ce qui cloche), sinon son niveau. Les deux se coupent proprement. */
+.rn-alig .rn-qui { display: inline-flex; flex-direction: column; gap: 3px; max-width: calc(100% - 34px); vertical-align: middle; line-height: 1; text-align: left; }
+.rn-alig .rn-qui > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Les vues de l'Alignement et ce que ses rangées comptent : deux segments, de front dès qu'ils tiennent. */
+.rn-outils { display: flex; flex-wrap: wrap; gap: 8px; }
+.rn-outils > .rn-seg { flex: 1 1 300px; }
 .rn-tenu { display: grid; gap: 8px; }
 .rn-tenu .rn-face { grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 8px; }
 .rn-racine .rn-tenu .rn-face > button { display: block; min-width: 0; }
