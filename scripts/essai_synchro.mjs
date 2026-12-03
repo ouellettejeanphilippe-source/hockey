@@ -156,6 +156,32 @@ await A.evaluate(() => { Object.defineProperty(document, 'visibilityState', { ge
 await A.waitForFunction(() => /À jour|Des changements/.test(document.querySelector('#menuDepart .ms-mot').textContent));
 for (let i = 0; i < 50 && runsEnLigne() !== 6; i++) await A.waitForTimeout(100);
 exiger('ce qui a bougé part tout seul quand la page se cache', runsEnLigne() === 6, `${runsEnLigne()} runs en ligne`);
+/* ---------- 7 bis : le code QR qui branche l'appareil suivant (JP, 3 déc. 2026) ---------- */
+await A.evaluate(() => { Object.defineProperty(document, 'visibilityState', { get: () => 'visible', configurable: true }); });
+await aJour(A);
+await geste(A, 'qr');
+await A.waitForSelector('#synchroQrModal', { state: 'visible' });
+await A.waitForTimeout(400);
+const qr = await A.evaluate(() => {
+  const b = document.getElementById('synchroQr'), r = b.getBoundingClientRect(), svg = b.querySelector('svg'), x = document.getElementById('closeSynchroQrBtn').getBoundingClientRect();
+  return { svg: !!svg, nom: svg ? svg.getAttribute('aria-label') : '', modules: svg ? svg.viewBox.baseVal.width : 0, l: r.width, h: r.height, dedans: r.left >= 8 && r.right <= innerWidth - 8, fond: svg ? getComputedStyle(svg.querySelector('rect')).fill : '', fermer: Math.min(x.width, x.height), deborde: document.documentElement.scrollWidth - innerWidth };
+});
+exiger('branché, le menu offre le code QR : un carré blanc nommé, lisible au téléphone (4 px le module au moins), rien ne déborde, le ✕ fait 44', qr.svg && qr.nom.length > 0 && Math.abs(qr.l - qr.h) < 1 && qr.l / qr.modules >= 4 && qr.dedans && qr.fond === 'rgb(255, 255, 255)' && qr.fermer >= 43.5 && qr.deborde <= 0, JSON.stringify(qr));
+await A.screenshot({ path: `${DOSSIER}/essai-synchro-qr.png` });
+await A.click('#closeSynchroQrBtn');
+await A.waitForSelector('#synchroQrModal', { state: 'hidden' });
+exiger('… fermée, la fenêtre ne garde pas le code (il porte le jeton)', await A.evaluate(() => document.getElementById('synchroQr').childElementCount === 0));
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, userAgent: 'Mozilla/5.0 (Linux; Android 14)' });
+  await ctx.route('https://api.github.com/**', repondre);
+  const C = await ctx.newPage();
+  C.on('pageerror', e => erreurs.push(e.message));
+  await C.goto(`${BASE}/#brancher=${JETON}`, { waitUntil: 'networkidle' });
+  await C.waitForSelector('#menuDepart .menu-synchro-corps');
+  await aJour(C);
+  exiger('un troisième appareil ouvre le lien du code : branché sans rien coller, la sauvegarde reçue, le jeton effacé de l\'adresse', await runsIci(C) === 6 && !C.url().includes('brancher') && !C.url().includes(JETON) && await C.evaluate(() => (localStorage.getItem('cap82_synchro') || '').includes('ghp_')), `${await runsIci(C)} runs ; ${C.url()}`);
+  await ctx.close();
+}
 await geste(A, 'debrancher');
 exiger('débrancher se confirme (un deuxième toucher)', /Débrancher \?/.test(await A.textContent('#menuDepart [data-synchro="debrancher"]')) && await A.evaluate(() => (localStorage.getItem('cap82_synchro') || '').includes('ghp_')));
 await geste(A, 'debrancher');

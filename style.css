@@ -1045,7 +1045,7 @@ body.run-ouverte #hockeyCardModal { z-index: 440; }
 /* La boutique et les pages du club portent aussi une feuille, hors des fenêtres : une fenêtre ouverte la couvre. */
 body:has(.choix-modal:not([hidden])) .choix-sheet:not(.choix-modal .choix-sheet) { visibility: hidden; }
 body.choix-ouvert { overflow: hidden; }
-body.menu-ouvert .choix-modal, body.menu-ouvert :is(#optionsModal, #synchroModal) { z-index: 450; }
+body.menu-ouvert .choix-modal, body.menu-ouvert :is(#optionsModal, #synchroModal, #synchroQrModal) { z-index: 450; }
 .choix-sheet { display: flex; flex-direction: column; width: 100%; max-width: 980px; height: 100%; max-height: 100dvh; background: var(--noir); }
 /* La tête de TOUTE fenêtre (Jalon U) : l'icône, le titre, sa sous-ligne, le ✕ au bout. */
 .choix-tete { flex: none; display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-4); border-bottom: 1px solid var(--filet); background: var(--noir-pur); box-shadow: inset 0 3px 0 var(--or); }
@@ -1215,6 +1215,10 @@ body.menu-ouvert { overflow: hidden; }
 .synchro-note, .synchro-mot { margin: 0; color: var(--encre-2); font-size: var(--t-2); }
 .synchro-mot { color: var(--or); }
 .synchro-mot:empty { display: none; }
+/* Le code QR : noir sur blanc dans toutes les palettes (un appareil photo le lit ; le fond blanc est dans son SVG, js/qr.js),
+   jamais plus large que la fenêtre. */
+.synchro-qr { justify-self: center; width: min(100%, 300px); aspect-ratio: 1; border-radius: var(--r-1); overflow: hidden; }
+.synchro-qr svg { display: block; width: 100%; height: 100%; }
 
 /* ---- Le pied : Options et Règles ---- */
 .menu-pied { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--esp-3); margin-top: var(--esp-5); }

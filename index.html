@@ -343,12 +343,29 @@
           <a class="btn small" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Cap%2082-0" target="_blank" rel="noopener">Créer le jeton sur GitHub</a></li>
         <li><label for="synchroJeton">Colle-le ici.</label>
           <input id="synchroJeton" name="jeton" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" required></li>
-        <li>Sur ton autre appareil, branche GitHub aussi, avec un jeton du même compte.</li>
+        <li>Ton autre appareil n'a rien à coller : une fois branché ici, le menu t'offre un code QR à scanner.</li>
       </ol>
       <p class="synchro-note">Le jeton reste dans ce navigateur. Le jeu ne s'en sert que pour lire et écrire sa sauvegarde : un Gist secret de ton compte.</p>
       <p class="synchro-mot" role="status" aria-live="polite"></p>
       <button type="submit" class="btn go">Brancher</button>
     </form>
+  </div>
+</div>
+
+<!-- ===== Modale : le code QR qui branche un autre appareil (js/qr.js, js/synchro.js `lienPourBrancher`) =====
+     JP, 3 déc. 2026 : *rendre possible de QR code pour git sync*. Le code porte le lien du jeu avec le jeton dans son
+     fragment ; js/menu.js le dessine à la demande dans #synchroQr, js/game.js l'efface dès que la fenêtre se ferme. -->
+<div id="synchroQrModal" class="modal-backdrop" style="display:none;">
+  <div class="modal-sheet modal-narrow" role="dialog" aria-modal="true" aria-labelledby="synchroQrTitre">
+    <div class="choix-tete">
+      <div class="choix-titres"><h2 class="choix-titre" id="synchroQrTitre">Brancher un autre appareil</h2></div>
+      <button type="button" id="closeSynchroQrBtn" class="close-btn choix-fermer" aria-label="Fermer" title="Fermer">✕</button>
+    </div>
+    <div class="modal-body synchro">
+      <p class="synchro-note">Scanne ce code avec l'appareil photo de l'autre appareil : le jeu s'y ouvre, déjà branché.</p>
+      <div id="synchroQr" class="synchro-qr"></div>
+      <p class="synchro-note">Ce code porte ton jeton GitHub : ne le montre à personne, et ferme cette fenêtre une fois l'appareil branché.</p>
+    </div>
   </div>
 </div>
 

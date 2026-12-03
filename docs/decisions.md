@@ -4096,6 +4096,22 @@ Le devis repris : docs/refonte-v29.md (16 noms dans « Ce qui part » ; une tran
 
 **Les preuves.** `check_synchro` (41, sans navigateur : deux stockages, un faux GitHub, son refus, son réseau qui tombe), `essai_synchro` (16, dans Chromium : un téléphone et un ordinateur, du jeton au conflit).
 
+### Le code QR qui branche l'appareil suivant (3 déc. 2026)
+
+**Ce que JP a demandé** : *rendre possible de QR code pour git sync*. Coller un jeton de quarante caractères sur un téléphone est le pire moment de la synchro. À la question « comment » (un lien à scanner ; un scanneur dans le jeu ; les deux), il a répondu **un lien à scanner**.
+
+**Ce qui est fait.** L'appareil branché offre au menu « Brancher un autre appareil » : une fenêtre dessine le lien du jeu avec le jeton dans son fragment (`#brancher=…`, `lienPourBrancher`), en code QR. L'autre appareil le scanne avec son appareil photo, le jeu s'y ouvre, efface le jeton de l'adresse (`history.replaceState`, avant tout le reste) et se branche (`brancherParLeLien`, qui est `brancher` : le jeton s'essaie, la première passe suit la règle de toujours).
+
+**Pourquoi le lien, pas un scanneur.** Lire un code QR dans une page demande `BarcodeDetector`, que ni Safari ni Firefox n'ont : sur iPhone il aurait fallu un décodeur d'images maison (quelque 800 lignes). L'appareil photo de tous les téléphones ouvre un lien.
+
+**La règle « le jeton ne part que chez GitHub » plie, pour ce chemin seul.** Le fragment d'une adresse ne s'envoie à aucun serveur ; le code passe d'un écran à un appareil photo. Ce qui reste vrai : qui photographie l'écran pendant que le code y est a le jeton (son seul droit : les Gists). D'où trois gardes : le code ne se dessine qu'à la demande et s'efface quand la fenêtre se ferme ; la fenêtre le dit (« ne le montre à personne ») ; un appareil **déjà branché** ignore le lien, pour qu'un lien reçu d'ailleurs ne remplace jamais ton compte par celui d'un autre en silence. Un appareil pas branché qui ouvre un tel lien suit la règle de `decider` : vierge, il reçoit ; sinon, un conflit qu'on tranche.
+
+**Le générateur est écrit ici** (js/qr.js, 170 lignes, aucune dépendance) : octets, niveau de correction L (un écran net lu de près ; le code le moins dense), versions 1 à 15. Le lien d'un jeton classique tient en 37 modules, celui d'un jeton fin (`github_pat_`, 93 caractères) en 57 au plus. Écartés : une image tirée d'un service en ligne (le jeton partirait chez lui) ; une bibliothèque (aucune dépendance npm).
+
+**Les preuves.** `check_synchro` : le lien, le refus, l'appareil déjà branché, et trois codes dont l'empreinte tient le dessin au module près — ces codes-là, et la capture de l'essai, ont été relus par un vrai décodeur (zxing) avant d'être figés. `essai_synchro` : la fenêtre à 390 px (un carré blanc, 4 px le module au moins), le code effacé à la fermeture, un troisième appareil qui ouvre le lien et reçoit la sauvegarde, le jeton parti de l'adresse.
+
+**Pas fait.** Une application installée à l'écran d'accueil d'un iPhone a son propre stockage : le lien scanné branche Safari, pas elle ; là, le jeton se colle encore.
+
 ## Le détail du Rogue, tranche 5 : les matchs passés (25 nov. 2026)
 
 **Ce que JP a demandé** : *les matchs passés*, qui se rouvrent.
