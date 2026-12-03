@@ -1,0 +1,7 @@
+- **3 déc. · Tes lignes sont à toi**
+  - JP : *la gestion actuelle des lignes et insertions de joueurs, je me sens pas vraiment en contrôle ou informé*. Le diagnostic : signer refaisait toutes les lignes en silence (`auMieux`, son choix du 25 nov.), et le remplaçant d'un blessé était choisi au match sans jamais se dire.
+  - Tranché par JP : l'arrivant prend une case et tu vois où ; le remplaçant se montre, et se change.
+  - La signature : `signer` sans `auMieux` à l'écran (les robots le gardent, leurs mesures ne bougent pas) ; `caseApresSignature` dit d'avance « Tucker jouera au 4e trio, avec Cuylle et Fisher », ou « sera en civil : habille-le à l'Alignement » ; « Ranger au mieux » à l'Alignement, armé au premier toucher, fait au second.
+  - Les blessés : `remplacantsDuSoir` lit ce que le moteur fera ce soir ; la case du blessé dit qui joue pour lui, celle du remplaçant pour qui il joue ; le fil du bureau le dit aussi, avec ceux qui reviennent (`retoursDuJour`), sur une seule ligne.
+  - `check_run` (23) : dire où il jouerait ne bouge rien, le remplaçant est chez toi et en santé (51 soirs, 12 retours à la graine 7). `check_scene` (36) et `essai_run` (25) verts.
+  - Reste : « stats et infos plus claires sur les joueurs », à préciser avec JP.

@@ -634,6 +634,9 @@ function compterAuClassement(S, a, b, r, f) {
   const L = S.R.ligue, F = L.fiches, gagneA = r.gfA > r.gfB, C = compterFeuilles([f]);
   const [w, l] = gagneA ? [a, b] : [b, a];
   F[w][0]++; if (r.ot) F[l][2]++; else F[l][1]++;
+  // Les dix derniers de chacun (3 déc. 2026 : la forme, à la feuille du soir) : V, D, ou P pour une défaite en prolongation.
+  L.dix = L.dix || [];
+  for (const [i, x] of [[w, 'V'], [l, r.ot ? 'P' : 'D']]) L.dix[i] = ((L.dix[i] || '') + x).slice(-10);
   const ga = butsDe(f, 'A'), gb = butsDe(f, 'B');
   F[a][3] += ga; F[a][4] += gb; F[b][3] += gb; F[b][4] += ga;
   L.gardiens = L.gardiens || {};
@@ -859,6 +862,61 @@ function beteNoireDe(R) {
     if (m.gagne) { perdus.delete(k); if (bete === k) bete = null; } else { perdus.set(k, (perdus.get(k) || 0) + 1); if (!bete && perdus.get(k) >= 2) bete = k; }
   }
   return bete;
+}
+/*
+ * LES FAITS DU SOIR (JP, 3 déc. 2026 : *plus d'infos d'avant-match sur ce qui est à prévoir, style chaîne de sport*) : ce
+ * que la feuille du soir dit des deux clubs, tout lu dans ce qui est déjà joué — jamais un pronostic (ta chance reste à la
+ * jauge). `lignes` : le comparatif (`MESURES` : par match, ou en % ; le rang parmi les trente-deux, 1 le meilleur) ;
+ * `forme` : les dix derniers de chacun (V, D, P) et la séquence en cours (+3, −2) ; `contre` : vos matchs de la run ;
+ * `eux` et `moi` : leur meneur, le tien, ton joueur le plus chaud à ses cinq derniers, leur gardien le plus utilisé ;
+ * `cles` : trois faits au plus, les plus parlants d'abord, que la scène fait dire à l'analyste (`sorte`, et ses chiffres).
+ */
+export function mesuresDuClub(f) {
+  const n = k => f[k] || 0, mj = n(CLUB.V) + n(CLUB.P) + n(CLUB.DP), par = x => (mj ? x / mj : null), pc = (a, b) => (b ? (100 * a) / b : null);
+  return { mj, bp: par(n(CLUB.BP)), bc: par(n(CLUB.BC)), tp: par(n(CLUB.TP)), tc: par(n(CLUB.TC)), an: pc(n(CLUB.BAN), n(CLUB.OAN)), dn: pc(n(CLUB.ODN) - n(CLUB.BDN), n(CLUB.ODN)), pun: par(n(CLUB.PUN)) };
+}
+/* [la mesure, son sens : 1 quand plus grand est mieux] */
+const MESURES = [['bp', 1], ['bc', -1], ['tp', 1], ['tc', -1], ['an', 1], ['dn', 1], ['pun', -1]];
+const CLES = { MATCHS: 10, HAUT: 8, BAS: 20, SUITE: 3, TIRS: 5, LIGNE: [55, 4], MENEURS: 15, GARDIENS: 5 };
+const suiteDeLaForme = x => { let n = 0; for (let j = x.length - 1; j >= 0 && (x[j] === 'V') === (x.at(-1) === 'V'); j--) n++; return x.at(-1) === 'V' ? n : -n; };
+export function faitsDuSoir(S) {
+  const R = S.R, c = R.soir, L = R.ligue, i = c.i, club = clubNo(S, i), M = L.fiches.map(mesuresDuClub), serie = c.sorte === 'serie';
+  const rang = (j, k, sens) => (M[j][k] == null ? null : 1 + M.filter(m => m[k] != null && (m[k] - M[j][k]) * sens > 0).length);
+  const lignes = MESURES.map(([k, sens]) => ({ k, sens, moi: M[0][k], eux: M[i][k], rangMoi: rang(0, k, sens), rangEux: rang(i, k, sens) }));
+  const de = k => lignes.find(x => x.k === k);
+  const dix = { moi: R.matchs.slice(-10).map(m => (m.gagne ? 'V' : m.ot ? 'P' : 'D')).join(''), eux: (L.dix || [])[i] || '' };
+  const forme = { ...dix, suiteMoi: suiteDe(R), suiteEux: suiteDeLaForme(dix.eux) };
+  const contre = R.matchs.filter(m => m.i === i && m.s === c.s && m.t === c.t);
+  // Leur meneur dans ta ligue ; le tien ; ton joueur le plus chaud à ses cinq derniers matchs (quatre points au moins).
+  const ligne = (p, x) => ({ p, g: x[0] || 0, a: x[1] || 0, pj: x[2] || 0 }), parPts = (x, y) => (y.g + y.a) - (x.g + x.a) || y.g - x.g;
+  const leurs = club.pool.filter(p => p.p !== 'G').map(p => ligne(p, L.pts[getPlayerKey(p)] || [])).filter(x => x.pj).sort(parPts);
+  const miens = effectifDe(S).filter(p => p.p !== 'G').map(p => { const x = R.stats[getPlayerKey(p)] || []; return ligne(p, [x[STATS.B], x[STATS.A], x[STATS.PJ]]); }).filter(x => x.pj).sort(parPts);
+  const chauds = effectifDe(S).filter(p => p.p !== 'G').map(p => { const J = derniersMatchsDe(S, p, 5); return { p, n: J.length, pts: J.reduce((a, m) => a + m.b + m.a, 0) }; }).filter(x => x.n === 5 && x.pts >= 4).sort((x, y) => y.pts - x.pts);
+  const G = L.gardiens || {}, gardien = club.pool.filter(p => p.p === 'G' && G[getPlayerKey(p)]).map(p => ({ p, x: G[getPlayerKey(p)] })).sort((x, y) => y.x[STATS_G.D] - x.x[STATS_G.D])[0] || null;
+  // Les clés : chacune un fait compté, dans l'ordre de ce qui pèse le plus sur ce match-là.
+  const K = CLES, assez = M[0].mj >= K.MATCHS && M[i].mj >= K.MATCHS, cles = [], cle = (sorte, x = {}) => cles.push({ sorte, ...x });
+  if (beteNoireDe(R) === cleDuClub(c)) { let n = 0; for (let j = contre.length - 1; j >= 0 && !contre[j].gagne; j--) n++; cle('bete', { n }); }
+  if (!serie && R.matchs.length >= K.LIGNE[0]) {
+    const C = classement(S), F = L.fiches, moi = C.indexOf(0), ecart = pointsDe(F[0]) - pointsDe(F[C[moi < 16 ? 16 : 15]]);
+    if (Math.abs(ecart) <= K.LIGNE[1]) cle('ligne', { ecart, reste: RUN.LIGUE.MATCHS - R.matchs.length });
+  }
+  if (assez && de('an').rangEux <= K.HAUT && de('dn').rangMoi >= K.BAS) cle('anEux', { a: de('an').rangEux, b: de('dn').rangMoi });
+  if (assez && de('an').rangMoi <= K.HAUT && de('dn').rangEux >= K.BAS) cle('anToi', { a: de('an').rangMoi, b: de('dn').rangEux });
+  if (!serie && Math.abs(forme.suiteEux) >= K.SUITE) cle('suiteEux', { n: forme.suiteEux });
+  // Leur meneur, s'il est des quinze premiers marqueurs de la ligue ; leur gardien, s'il est des cinq premiers ou des cinq derniers.
+  const rangM = leurs[0] && assez ? meneursDe(S, K.MENEURS).findIndex(x => x.k === getPlayerKey(leurs[0].p)) + 1 : 0;
+  if (rangM) cle('meneur', { ...leurs[0], r: rangM });
+  if (gardien && assez) {
+    const sv = x => 1 - x[STATS_G.BC] / x[STATS_G.TR], tous = gardiensDe(S).filter(g => g.x[STATS_G.TR]).sort((x, y) => sv(y.x) - sv(x.x)), r = tous.findIndex(g => g.k === getPlayerKey(gardien.p)) + 1;
+    if (r && (r <= K.GARDIENS || r > tous.length - K.GARDIENS)) cle(r <= K.GARDIENS ? 'gardienFort' : 'gardienFaible', { p: gardien.p, sv: sv(gardien.x), r, sur: tous.length });
+  }
+  if (c.dos && !serie) cle('dos');
+  if (c.leurDos && !serie) cle('leurDos');
+  if (Math.abs(forme.suiteMoi) >= K.SUITE) cle('suiteToi', { n: forme.suiteMoi });
+  if (assez && de('tp').rangEux <= K.TIRS) cle('tirs', { v: de('tp').eux, r: de('tp').rangEux });
+  // Toujours une clé : leur jeu, que la scène dit du style qu'elle montre déjà (le lire ici, avant le match, déplacerait un robot).
+  cle('jeu');
+  return { mj: [M[0].mj, M[i].mj], lignes, forme, contre, eux: { meneur: leurs[0] || null, gardien }, moi: { meneur: miens[0] || null, chaud: chauds[0] || null }, cles: cles.slice(0, 3) };
 }
 /* Le registre des blessures suit l'infirmerie : un joueur soigné (une histoire) ou parti n'y compte plus. */
 function accorderLeRegistre(S) {
@@ -1298,6 +1356,9 @@ function rangerLesUnites(roster) {
 /*
  * SIGNER : l'arrivant prend la case de celui qui sort ; la part du salaire de celui-ci qui ne se libère pas reste au
  * plafond pour la run (`R.mort`). `auMieux` (les robots) : tout l'alignement refait. Rend faux si le plafond ne tient pas.
+ * À L'ÉCRAN, RIEN D'AUTRE NE BOUGE (JP, 3 déc. 2026 : *je me sens pas vraiment en contrôle ou informé* ; défait « signer
+ * range l'alignement au mieux » du 25 nov.) : l'échange dit d'avance où il jouera (`caseApresSignature`), et l'Alignement
+ * garde « Ranger au mieux » (`rangerAuMieux`) pour qui le veut.
  */
 export function signer(S, p, sortant, { auMieux = false } = {}) {
   const R = S.R, cas = CASES.find(s => S.roster[s.i] === sortant);
@@ -1312,6 +1373,33 @@ export function signer(S, p, sortant, { auMieux = false } = {}) {
   else rangerLesUnites(S.roster);
   rebatir(S);
   return true;
+}
+/* Où l'arrivant jouera, sans rien signer : sa case une fois les unités rangées, et avec qui. */
+export function caseApresSignature(S, p, sortant) {
+  const cas = CASES.find(s => S.roster[s.i] === sortant);
+  if (!cas) return null;
+  const r = { ...S.roster, [cas.i]: p };
+  rangerLesUnites(r);
+  const s = CASES.find(x => r[x.i] === p);
+  return { cas: s, avec: s.scratch || s.group === 'G' ? [] : HABILLES.filter(x => x.group === s.group && x.unit === s.unit && x !== s).map(x => r[x.i]).filter(Boolean) };
+}
+export function rangerAuMieux(S) {
+  const r = autoRoster(effectifDe(S));
+  for (const s of CASES) S.roster[s.i] = r[s.i] || null;
+  rebatir(S);
+  figer(S);
+}
+/*
+ * QUI JOUE POUR QUI (JP, 3 déc. 2026) : ce que le moteur fera ce soir de tes blessés (`activeLineup`), dit avant le match —
+ * [{ blesse, pour (son remplaçant ; rien : un remplaçant de la ligue), matchs }] ; et ceux qui reviennent au jeu ce matin.
+ */
+export function remplacantsDuSoir(S) {
+  const L = activeLineup(S.toi);
+  return HABILLES.filter(s => S.roster[s.i] && S.toi.injured.has(S.roster[s.i])).map(s => ({ blesse: S.roster[s.i], pour: L[s.i] || null, matchs: S.toi.injured.get(S.roster[s.i]) }));
+}
+export function retoursDuJour(S) {
+  const n = S.R.matchs.length, miens = new Set(effectifDe(S));
+  return [...new Set((S.toi.injuriesLog || []).filter(b => b.run && b.player && b.at + b.games === n && miens.has(b.player) && !S.toi.injured.has(b.player)).map(b => b.player))];
 }
 /* Passer une porte paie. */
 export function passerLesPortes(S) { S.R.jetons += RUN.PASSER; }

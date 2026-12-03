@@ -33,11 +33,11 @@ import { NOM_VARIANTE } from './rarete.js';
 import { TEAMFULL, headshotHtml, ico } from './game.js';
 import { sommaireHtml } from './bilan.js';
 import { nomCourt } from './recit.js';
-import { esc, money, pct3, ord, ord as rangTxt, varsCarton, pluriel } from './util.js';
+import { esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel } from './util.js';
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, prochainSoir, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, gardiensDe, CLUB, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, gardiensDe, CLUB, estUnDuel as estDuel,
 } from './run.js';
 
 /* ---------- les petites briques ---------- */
@@ -317,11 +317,14 @@ function panneauDuQuart(S) {
 function pageBureau(S, V) {
   const R = S.R, Q = R.quart, soir = prochainSoir(S), c = clubNo(S, soir.i), F = R.ligue.fiches[soir.i], dernier = R.matchs.at(-1), h = histoireDuJour(S);
   const puces = [MARQUE[soir.sorte] || '', `<span class="rn-puce">${soir.visiteur ? 'Chez eux' : 'Chez toi'}</span>`, soir.dos ? '<span class="rn-puce rn-r">Ton dos-à-dos</span>' : '', soir.leurDos ? '<span class="rn-puce rn-v">Ils ont joué hier</span>' : ''].filter(Boolean).join('');
-  const blesses = [...S.toi.injured].sort((a, b) => b[1] - a[1]);
+  const blesses = [...S.toi.injured].sort((a, b) => b[1] - a[1]), subs = remplacantsDuSoir(S), retours = retoursDuJour(S);
   const restent = Q.fin - R.matchs.length, pochettes = Object.keys(RUN.POCHETTES).filter(k => !Q.pochettes.includes(k));
   const fil = [
     dernier ? `<div class="rn-fl"><b>Hier</b><span class="${dernier.gagne ? 'rn-vert' : ''}">${hierDit(dernier)}</span></div>` : '<div class="rn-fl"><b>Ce matin</b><span>La saison commence. Vingt-trois joueurs, 82 matchs.</span></div>',
-    blesses.length ? `<div class="rn-fl"><b>Infirmerie</b><span class="rn-rg">${blesses.slice(0, 2).map(([p, m]) => `${esc(court(p))}, ${pluriel(m, 'match')}`).join(' · ')}${blesses.length > 2 ? ` · +${blesses.length - 2}` : ''}</span></div>` : '',
+    // Une seule ligne : le premier blessé et qui joue pour lui, les autres en compte, puis ceux qui reviennent ce matin.
+    blesses.length || retours.length ? `<div class="rn-fl"><b>${blesses.length ? 'Infirmerie' : 'De retour'}</b><span>${[
+      ...blesses.slice(0, 1).map(([p, m]) => { const x = subs.find(y => y.blesse === p); return `<span class="rn-rg">${esc(court(p))}, ${pluriel(m, 'match')}</span>${x ? ` <span class="rn-gris">(${x.pour ? esc(court(x.pour)) : 'un remplaçant'} joue)</span>` : ''}${blesses.length > 1 ? ` <span class="rn-rg">+${blesses.length - 1}</span>` : ''}`; }),
+      ...(retours.length ? [`<span class="rn-vert">${blesses.length ? 'de retour : ' : ''}${retours.slice(0, 2).map(p => esc(court(p))).join(', ')}</span>`] : [])].join(' · ')}</span></div>` : '',
     Q.affiches > 0 ? `<div class="rn-fl"><b>Affiches</b><span>${Q.affiches} à poser, ${pluriel(restent, 'match')} au quart</span></div>` : '',
     h ? `<button type="button" class="rn-fl" data-a="ouvrir-histoire"><b>Histoire</b><span>On veut te parler de ${esc(court(h.joueur))}</span><i>›</i></button>` : '',
     pochettes.length ? `<button type="button" class="rn-fl" data-a="etal"><b>Pochettes</b><span>${pochettes.map(k => `${k === 'j:bronze' ? 'Bronze' : 'Époque'} ${RUN.POCHETTES[k]}`).join(' · ')}</span><i>›</i></button>` : '',
@@ -381,13 +384,15 @@ function pageAlignement(S, V) {
       ${R.banc.length < CASES_DU_BANC ? rien(`${pluriel(CASES_DU_BANC - R.banc.length, 'case')} libre${CASES_DU_BANC - R.banc.length > 1 ? 's' : ''} : un rival battu, une élite, le marché du quart.`) : ''}</div>`, 'rn-lecture', 'banc');
   }
   const tenu = V.tenu, stat = p => R.stats[getPlayerKey(p)] || [];
+  // Qui joue pour qui ce soir : le blessé garde sa case, le jeu dit son remplaçant ; mettre un autre joueur à sa case, c'est le choisir.
+  const subs = remplacantsDuSoir(S), pourLui = new Map(subs.map(x => [x.blesse, x.pour])), ilRemplace = new Map(subs.filter(x => x.pour).map(x => [x.pour, x.blesse]));
   const rangee = s => {
     const p = S.roster[s.i];
     if (!p) return ligne([s.scratch ? 'Rés' : s.role.slice(0, 3), '<span class="rn-gris">Case vide</span>', '', '', '', ''], { cls: 'rn-non' });
     const bl = S.toi.injured.get(p), si = tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null, st = stat(p), j = jambesDe(p);
     const fin = tenu != null && tenu !== s.i ? [si && si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span>` : '', '', ''] : [`<span class="${j < 70 ? 'rn-rg' : j < 85 ? 'rn-or' : ''}">${j}</span>`, st[0] || 0, p.p === 'G' ? st[1] || 0 : (st[1] || 0) + (st[2] || 0)];
     // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
-    return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}${esc(court(p))}${bl ? ` <small class="rn-rg">blessé · ${bl}</small>` : ''}`, badgesHtml(p), ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
+    return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}${esc(court(p))}${bl ? ` <small class="rn-rg">blessé · ${bl}</small>${pourLui.has(p) ? ` <small class="rn-or">${pourLui.get(p) ? `${esc(court(pourLui.get(p)))} joue pour lui` : 'un remplaçant de la ligue'}</small>` : ''}` : ilRemplace.has(p) ? ` <small class="rn-or">joue pour ${esc(court(ilRemplace.get(p)))}</small>` : ''}`, badgesHtml(p), ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };
   const unite = (mot, cases, u) => { const acc = u != null ? accordsDe(S, u) : [], ps = cases.map(s => S.roster[s.i]).filter(Boolean); return `<div class="rn-l rn-unite"><span>${mot}</span><span>${acc.length ? `${icosDeLAccord(acc[0])} ${esc(acc[0].aff.nom)}${acc.length > 1 ? ` +${acc.length - 1}` : ''}` : ''}</span><span>${u != null && ps.length ? `jambes ${jambes(ps)}` : ''}</span></div>${cases.map(rangee).join('')}`; };
   const de = (g, u) => SLOTS.filter(s => !s.scratch && s.group === g && s.unit === u);
@@ -398,7 +403,9 @@ function pageAlignement(S, V) {
   // Au téléphone, un tableau ; dès qu'il y a la place, les avants à gauche et l'arrière à droite : tes vingt-trois sans défiler.
   const lignes = etroit(V) ? boite('lignes', tableau(COLS, teteTenue, [avants + arriere], 'rn-alig'))
     : cote(boite('avants', tableau(COLS, teteTenue, [avants], 'rn-alig')), boite('arriere', tableau(COLS, teteTenue, [arriere], 'rn-alig')));
-  return milieu(`${segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc']])}${lignes}${tenu != null && S.roster[tenu] ? bandeauDuTenu(S, V) : ''}`, 'rn-tables');
+  // « Ranger au mieux », à côté des deux vues : il refait tout, alors il se confirme d'un second toucher.
+  const vues = `<div class="rn-seg">${[['lignes', 'Lignes'], ['banc', 'Banc']].map(([k, mot]) => `<button type="button" class="${seg === k ? 'rn-on' : ''}" aria-pressed="${seg === k}" data-a="seg-a" data-v="${k}">${mot}</button>`).join('')}<button type="button" class="rn-agir${V.ranger ? ' rn-arme' : ''}" data-a="ranger">${V.ranger ? 'Refaire tout ? Touche encore' : 'Ranger au mieux'}</button></div>`;
+  return milieu(`${vues}${lignes}${tenu != null && S.roster[tenu] ? bandeauDuTenu(S, V) : ''}`, 'rn-tables');
 }
 /*
  * L'ONGLET MASSE. Le plafond d'abord (la seule jauge de l'onglet : ta masse, ce que les joueurs sortis y laissent, ton
@@ -422,10 +429,9 @@ function pageMasse(S, V) {
  * qui tiennent le filet de leur club, triés de même. « Cédule » : tes prochains matchs, le rival et l'élite marqués, tes
  * dos-à-dos ; puis les derniers joués.
  */
-const parMatch = (x, mj) => (mj ? virgule(x / mj) : '—');
-const pourCent = (n, d) => (d ? virgule((100 * n) / d) : '—');
-/* Ce qu'un club fait, lu dans sa fiche (`CLUB`, js/run.js) : par match, et ses unités spéciales en pourcentage. */
-const chiffresDuClub = f => { const n = k => f[k] || 0, mj = n(CLUB.V) + n(CLUB.P) + n(CLUB.DP); return { mj, bp: parMatch(n(CLUB.BP), mj), bc: parMatch(n(CLUB.BC), mj), tp: parMatch(n(CLUB.TP), mj), tc: parMatch(n(CLUB.TC), mj), an: pourCent(n(CLUB.BAN), n(CLUB.OAN)), dn: pourCent(n(CLUB.ODN) - n(CLUB.BDN), n(CLUB.ODN)), pun: parMatch(n(CLUB.PUN), mj) }; };
+const chiffresDuClub = f => { const m = mesuresDuClub(f), v = x => (x == null ? '—' : virgule(x)); return { mj: m.mj, bp: v(m.bp), bc: v(m.bc), tp: v(m.tp), tc: v(m.tc), an: v(m.an), dn: v(m.dn), pun: v(m.pun) }; };
+/* Tes matchs contre un club, en mots : « 2 gagnés, 1 perdu · 4-2, 1-3, 5-4 P ». */
+const contreToi = contre => { const v = contre.filter(m => m.gagne).length; return contre.length ? `${v} gagné${v > 1 ? 's' : ''}, ${contre.length - v} perdu${contre.length - v > 1 ? 's' : ''} <span class="rn-gris">· ${contre.map(m => `${m.gf}-${m.ga}${m.ot ? ' P' : ''}`).join(', ')}</span>` : '<span class="rn-gris">Pas encore affronté</span>'; };
 const sigleNo = (S, i) => (i === 0 ? 'Toi' : esc(clubNo(S, i).t));
 const joueurNo = (S, x) => { const p = (x.i === 0 ? effectifDe(S) : clubNo(S, x.i).pool).find(q => getPlayerKey(q) === x.k); return p ? `${visage(p)}${esc(court(p))}` : '…'; };
 const tetesDeTri = (a, cols, tri) => cols.map(([k, mot]) => `<button type="button" class="${tri[0] === k ? 'rn-on' : ''}" data-a="${a}" data-v="${k}">${mot}</button>`);
@@ -482,7 +488,7 @@ function pageLigue(S, V) {
  */
 export function sceneClubVu(S, V) {
   const R = S.R, i = V.clubVu, c = clubNo(S, i), F = R.ligue.fiches[i], x = chiffresDuClub(F), P = R.ligue.pts, Gd = R.ligue.gardiens || {};
-  const contre = R.matchs.filter(m => m.i === i && m.s === c.s && m.t === c.t), v = contre.filter(m => m.gagne).length;
+  const contre = R.matchs.filter(m => m.i === i && m.s === c.s && m.t === c.t);
   const ps = c.pool.filter(p => p.p !== 'G').map(p => { const [g = 0, a = 0, pj = 0, t = 0, pm = 0, pun = 0] = P[getPlayerKey(p)] || []; return { p, g, a, pj, t, pm, pun }; }).filter(y => y.pj).sort((a, b) => (b.g + b.a) - (a.g + a.a) || b.g - a.g || b.pj - a.pj);
   const gs = c.pool.filter(p => p.p === 'G' && Gd[getPlayerKey(p)]).map(p => ({ p, g: Gd[getPlayerKey(p)] })).sort((a, b) => b.g[STATS_G.D] - a.g[STATS_G.D]);
   const patineurs = tableau('150px 30px 30px 30px 34px 34px 34px 34px', ['Joueur', 'PJ', 'B', 'A', 'PTS', '+/−', 'T', 'PUN'], ps.map(y => ligne([`${visage(y.p)}${esc(court(y.p))} ${badgesHtml(y.p)}`, y.pj, y.g, y.a, `<b>${y.g + y.a}</b>`, signe(y.pm), y.t, y.pun], { a: 'fiche', v: getPlayerKey(y.p) })), 'rn-large');
@@ -493,7 +499,7 @@ export function sceneClubVu(S, V) {
     <div class="rn-fl"><b>Buts</b><span>${x.bp} pour · ${x.bc} contre par match</span></div>
     <div class="rn-fl"><b>Tirs</b><span>${x.tp} pour · ${x.tc} contre par match</span></div>
     <div class="rn-fl"><b>Unités</b><span>AN ${x.an} % · DN ${x.dn} %</span></div>
-    <div class="rn-fl"><b>Contre toi</b><span>${contre.length ? `${v} gagné${v > 1 ? 's' : ''}, ${contre.length - v} perdu${contre.length - v > 1 ? 's' : ''} <span class="rn-gris">· ${contre.map(m => `${m.gf}-${m.ga}${m.ot ? ' P' : ''}`).join(', ')}</span>` : '<span class="rn-gris">Pas encore affronté</span>'}</span></div></div>`;
+    <div class="rn-fl"><b>Contre toi</b><span>${contreToi(contre)}</span></div></div>`;
   // Au téléphone, ses chiffres puis ses joueurs ; en large, ses chiffres à gauche, ses joueurs à droite.
   return `${hud(S)}${onglets(V, S.R.series ? 'Séries' : 'Bureau', true)}${milieu(large(V) ? cote(pile(fiche), joueurs) : fiche + joueurs, 'rn-tables rn-c-club')}${bas(bt('Retour', 'fermer-club-vu'))}`;
 }
@@ -572,6 +578,63 @@ export function ficheDuJoueur(S, cle) {
 }
 
 /* ---------- la feuille du soir ---------- */
+/*
+ * COMME À LA TÉLÉ (JP, 3 déc. 2026 : *plus d'infos d'avant-match sur ce qui est à prévoir, style chaîne de sport*). Quatre
+ * blocs, tous lus dans `faitsDuSoir` (js/run.js) : le comparatif des deux clubs, leur forme et vos matchs, les joueurs à
+ * surveiller, et les clés du match, que l'analyste dit — un fait compté, puis son opinion. Jamais un pronostic.
+ */
+const MOTS_DES_MESURES = { bp: 'Buts pour', bc: 'Buts contre', tp: 'Tirs pour', tc: 'Tirs contre', an: 'Avantage %', dn: 'Désavantage %', pun: 'Punitions (min)' };
+function comparatifHtml(S, T) {
+  const c = S.R.soir, v = x => (x == null ? '—' : virgule(x)), r = x => (x == null ? '' : `<small>${ord(x)}</small>`);
+  const rangee = x => {
+    const mieux = x.rangMoi != null && x.rangEux != null && x.rangMoi !== x.rangEux ? (x.rangMoi < x.rangEux ? 0 : 1) : -1, part = x.moi != null && x.eux != null && x.moi + x.eux > 0 ? Math.round((100 * x.moi) / (x.moi + x.eux)) : 50;
+    return `<div class="rn-tape"><b${mieux === 0 ? ' class="rn-vert"' : ''}>${v(x.moi)}${r(x.rangMoi)}</b><div><span>${MOTS_DES_MESURES[x.k]}</span><div class="rn-jb rn-part"><i style="width:${part}%"></i></div></div><b${mieux === 1 ? ' class="rn-rg"' : ''}>${v(x.eux)}${r(x.rangEux)}</b></div>`;
+  };
+  return `<div class="rn-panneau"><div class="rn-k">Les deux clubs · par match · leur rang dans la ligue</div>
+    <div class="rn-tape rn-tape-t"><b>Toi</b><div></div><b>${esc(c.t)}</b></div>
+    ${T.mj[0] && T.mj[1] ? T.lignes.map(rangee).join('') : '<div class="rn-t rn-gris">Rien à comparer avant un premier match de chacun.</div>'}</div>`;
+}
+function formeHtml(S, T) {
+  const c = S.R.soir, lettres = x => (x ? [...x].map(l => `<span class="${l === 'V' ? 'rn-vert' : l === 'D' ? 'rn-rg' : 'rn-gris'}">${l}</span>`).join(' ') : '<span class="rn-gris">—</span>');
+  const suite = n => (Math.abs(n) >= 2 ? ` <span class="rn-gris">· ${Math.abs(n)} ${n > 0 ? 'victoires' : 'défaites'} de suite</span>` : '');
+  return `<div class="rn-panneau rn-fil2"><div class="rn-k">Les dix derniers · vos matchs</div>
+    <div class="rn-fl"><b>Toi</b><span>${lettres(T.forme.moi)}${suite(T.forme.suiteMoi)}</span></div>
+    <div class="rn-fl"><b>${esc(c.t)}</b><span>${lettres(T.forme.eux)}${suite(T.forme.suiteEux)}</span></div>
+    <div class="rn-fl"><b>Contre toi</b><span>${contreToi(T.contre)}</span></div></div>`;
+}
+/* Ce que l'analyste dit d'une clé : le fait et son chiffre, puis son opinion. */
+const CLES_DITES = {
+  bete: x => `Ils t'ont battu ${x.n} fois de suite sans réponse. C'est ta bête noire, et ils le savent.`,
+  ligne: x => (x.ecart > 0 ? `Tu tiens la ligne des séries par ${pluriel(x.ecart, 'point')}, et il reste ${pluriel(x.reste, 'match')}. Rien n'est gagné.` : x.ecart < 0 ? `Tu es à ${pluriel(-x.ecart, 'point')} de la ligne des séries, et il reste ${pluriel(x.reste, 'match')}. Chaque point pèse.` : `Tu es à égalité sur la ligne des séries, et il reste ${pluriel(x.reste, 'match')}. Chaque point pèse.`),
+  anEux: x => `Leur avantage est le ${ord(x.a)} de la ligue, ton désavantage le ${ord(x.b)}. Reste loin du banc des punitions.`,
+  anToi: x => `Ton avantage est le ${ord(x.a)} de la ligue, leur désavantage le ${ord(x.b)}. Chaque punition qu'ils prennent est une chance.`,
+  suiteEux: x => (x.n > 0 ? `Ils ont gagné leurs ${x.n} derniers matchs. Ils arrivent en confiance.` : `Ils ont perdu leurs ${-x.n} derniers matchs. Un club qui doute.`),
+  meneur: x => `${court(x.p)} a ${x.g + x.a} points en ${x.pj} matchs, ${ord(x.r)} marqueur de la ligue. C'est par lui que ça passe.`,
+  gardienFort: x => `${court(x.p)} arrête ${pct3(x.sv)} des tirs, ${ord(x.r)} gardien de la ligue. Il faudra du trafic devant lui.`,
+  gardienFaible: x => `${court(x.p)} n'arrête que ${pct3(x.sv)} des tirs, ${ord(x.r)} sur ${x.sur} gardiens. Lance de partout.`,
+  dos: () => 'Ton club a joué hier. Les jambes ne seront pas neuves en troisième.',
+  leurDos: () => 'Ils ont joué hier. Fais-les patiner tôt.',
+  suiteToi: x => (x.n > 0 ? `Ton club a gagné ses ${x.n} derniers matchs. Ne change rien.` : `Ton club a perdu ses ${-x.n} derniers matchs. Ça prend une victoire laide pour casser ça.`),
+  tirs: x => `Ils lancent ${virgule(x.v)} fois par match, ${ord(x.r)} de la ligue. Ton gardien aura du travail.`,
+  jeu: (x, jeu) => ({ tirs: 'C\'est un club de tireurs. Ça va lancer de partout.', durs: 'C\'est un club de durs. Ça va frapper.', gardien: 'Leur force est devant le filet. Chaque chance compte.' }[jeu] || ''),
+};
+const clesHtml = (T, jeu) => `<div class="rn-panneau"><div class="rn-k">Les clés du match · l'analyste</div>
+  <div class="rn-cles">${T.cles.map((x, j) => `<div><b>${j + 1}</b><span class="rn-t">${esc(CLES_DITES[x.sorte](x, jeu))}</span></div>`).join('')}</div></div>`;
+/* Les joueurs à surveiller : chez eux (leur meneur dans ta ligue, sinon leur vedette ; leur gardien), puis chez toi. */
+function surveillerHtml(S, T, vedette, monGardien) {
+  const c = S.R.soir, nom = p => nomQuiOuvre(p, esc(court(p))), pts = x => `${x.g} B · ${x.a} A · <b>${x.g + x.a} PTS</b> en ${pluriel(x.pj, 'match')}`;
+  const filet = x => (x[STATS_G.D] ? `${x[STATS_G.V] || 0}-${x[STATS_G.P] || 0}-${x[STATS_G.DP] || 0} · ${x[STATS_G.TR] ? pct3(1 - x[STATS_G.BC] / x[STATS_G.TR]) : '—'} · ${virgule(x[STATS_G.BC] / x[STATS_G.D], 2)} par match` : 'Aucun départ encore');
+  const rangee = (mot, p, dit) => (p ? `<div class="rn-fl rn-vu"><b>${mot}</b><span>${nom(p)}<small>${dit}</small></span></div>` : '');
+  const e = T.eux, m = T.moi, g = monGardien ? S.R.stats[getPlayerKey(monGardien)] || [] : [];
+  const eux = `<div class="rn-panneau rn-fil2"><div class="rn-k">À surveiller · ${esc(c.t)}</div>
+    ${e.meneur ? rangee('Meneur', e.meneur.p, pts(e.meneur)) : rangee('Vedette', vedette, 'Aucun match dans ta ligue encore')}
+    ${e.gardien ? rangee('Filet', e.gardien.p, filet(e.gardien.x)) : ''}</div>`;
+  const toi = `<div class="rn-panneau rn-fil2"><div class="rn-k">À surveiller · chez toi</div>
+    ${m.meneur ? rangee('Meneur', m.meneur.p, pts(m.meneur)) : '<div class="rn-t rn-gris">Aucun match joué encore.</div>'}
+    ${m.chaud ? rangee('Chaud', m.chaud.p, `${m.chaud.pts} points à ses 5 derniers matchs`) : ''}
+    ${rangee('Filet', monGardien, filet(g))}</div>`;
+  return [eux, toi];
+}
 const lignesDuClub = t => {
   const L = activeLineup(t), de = (g, u) => SLOTS.filter(s => !s.scratch && s.group === g && s.unit === u).map(s => L[s.i]).filter(Boolean);
   return { trios: [0, 1, 2, 3].map(u => de('F', u)), paires: [0, 1, 2].map(u => de('D', u)), gardien: de('G', 0)[0] || null };
@@ -653,9 +716,14 @@ export function sceneFeuille(S, V) {
       <div class="rn-pieces">${R.banc.map(k => `<div>${carteP(k)}<div class="rn-t"><b>${esc(PIECES[k].nom)}</b> <span class="rn-gris">· ${ligneCourte(S, k).replace('<br>', '</span><br><span class="rn-gris">')}</span></div></div>`).join('')}</div></div>`;
   }
   const decide = `${gestesDuSoir(S)}${enjeuHtml(S)}`;
-  const corps = etroit(V) ? milieu(`${plaque}${chance}${leurs}${miens}${decide}`, 'rn-lecture', 'feuille')
-    : large(V) ? milieu(`${colonne('eux', plaque, leurs)}${colonne('soir', chance, decide)}${colonne('toi', miens)}`, 'rn-colonnes rn-c-feuille')
-      : milieu(`${colonne('eux', plaque, leurs, miens)}${colonne('soir', chance, decide)}`, 'rn-colonnes');
+  // Comme à la télé : trois vues au téléphone et à la tablette (« Ce soir » d'abord, à chaque match ; les clubs ; les clés et les joueurs à surveiller) ; en large, tout de front.
+  const T = faitsDuSoir(S), [n, choix] = String(V.segF || '').split(':'), vue = Number(n) === R.matchs.length && ['clubs', 'joueurs'].includes(choix) ? choix : 'soir';
+  const seg = segment('seg-f', vue, [['soir', 'Ce soir'], ['clubs', 'Les clubs'], ['joueurs', 'À surveiller']]);
+  const filet = SLOTS.filter(s => s.group === 'G' && !s.scratch).map(s => S.roster[s.i]).filter(Boolean), [jEux, jToi] = surveillerHtml(S, T, vedette, filet[S.toi._filetMatch === 'aux' ? 1 : 0] || filet[0]);
+  const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle);
+  const corps = etroit(V) ? milieu(`${plaque}${seg}${vue === 'clubs' ? comparatif + forme : vue === 'joueurs' ? cles + jEux + jToi : chance + leurs + miens + decide}`, 'rn-lecture rn-serre', 'feuille')
+    : large(V) ? milieu(`${colonne('eux', plaque, leurs, forme, jEux)}${colonne('soir', chance, decide, comparatif, cles)}${colonne('toi', miens, jToi)}`, 'rn-colonnes rn-c-feuille')
+      : milieu(`${colonne('eux', plaque, seg, vue === 'clubs' ? comparatif + forme : vue === 'joueurs' ? jEux + jToi : leurs + miens)}${colonne('soir', chance, vue === 'joueurs' ? cles : decide)}`, 'rn-colonnes');
   return `${hud(S, { petit })}${corps}${pied}`;
 }
 /* ---------- le match au direct, son résultat ---------- */
@@ -712,7 +780,7 @@ const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.
  */
 export function sceneMatchVu(S, V) {
   const k = V.matchVu, m = S.R.matchs[k], M = matchPasse(S, k), serie = m.sorte === 'serie';
-  const P = sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', lien: (p, t, html) => nomQuiOuvre(p, html) }).parts;
+  const P = sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts;
   const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? `à ${esc(ville(m.t))}` : `contre ${esc(surnom(m.t))}`}</div>`;
   return `${hud(S)}${onglets(V, S.R.series ? 'Séries' : 'Bureau', true)}${milieu(vuesDuMatch(P, V, 'seg-m', V.segM, tete), 'rn-tables')}${bas(bt('Retour', 'fermer-match-vu'))}`;
 }
@@ -723,7 +791,7 @@ export function sceneResultat(S, V) {
   const laSerie = serie ? `<div class="rn-t"><b>La série : ${X.moi.w}-${X.moi.l}</b> <span class="rn-gris">· ${R.fin ? (R.fin.coupe ? 'la Coupe est à toi.' : 'la saison s\'arrête ici.') : 'quatre victoires pour passer.'}</span></div>` : '';
   const pieces = a.pieces.length ? `<div class="rn-k">Ton banc ce soir</div>${banc(S, { joue: a.pieces })}<div class="rn-t">${a.pieces.map(k => `<span class="rn-vert">${esc(PIECES[k].nom)}</span> <span class="rn-gris">· ${ligneCourte(S, k).replace('<br>', ' · ')}</span>`).join('<br>')}</div>` : '';
   const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}</div>`;
-  const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien: (p, t, html) => nomQuiOuvre(p, html) }).parts : null;
+  const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts : null;
   const verdict = `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? `à ${esc(ville(a.t))}` : `contre ${esc(surnom(a.t))}`}</div>`;
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';
   // Une run gardée avant le 25 nov. 2026 n'a pas la feuille de son dernier match : le pointage et le soir, sans le sommaire.
@@ -789,18 +857,20 @@ export function sceneEchange(S, V) {
   const sortant = sortants.find(x => getPlayerKey(x) === V.sortant) || sortants.find(x => masseApres(S, p, x) <= R.plafond) || sortants[0];
   const apres = masseApres(S, p, sortant), ok = apres <= R.plafond, reste = (1 - RUN.RACHAT) * prixDe(S, sortant);
   const A = statsDuJoueur(p), B = statsDuJoueur(sortant);
-  const cas = SLOTS.find(s => S.roster[s.i] === sortant), ou = cas.scratch ? 'en civil' : cas.group === 'G' ? cas.role.toLowerCase() : `${ord(cas.unit + 1)} ${cas.group === 'F' ? 'trio' : 'paire'}`;
+  // Où il jouera, dit d'avance : l'arrivant prend la case de celui qui sort, rien d'autre ne bouge.
+  const { cas, avec } = caseApresSignature(S, p, sortant), ou = cas.scratch ? 'en civil' : cas.group === 'G' ? (cas.unit ? 'auxiliaire' : 'partant') : cas.group === 'F' ? `${ord(cas.unit + 1)} trio` : `${ordF(cas.unit + 1)} paire`;
+  const jouera = cas.scratch ? `${esc(court(p))} sera <b class="rn-or">en civil</b> : habille-le à l'Alignement.` : `${esc(court(p))} jouera <b class="rn-or">${cas.group === 'G' ? ou : cas.group === 'F' ? `au ${ou}` : `à la ${ou}`}</b>${avec.length ? `, avec ${avec.map(x => esc(court(x))).join(' et ')}` : ''}.`;
   const lui = (mot, cls, x) => `<span><b class="${cls}">${mot}</b>${carteJ(x)}</span>`;
   const chiffres = `<section class="rn-panneau rn-cmp">${A.map(([nom, a, dire], i) => `<span${a > B[i][1] ? ' class="rn-mieux"' : ''}>${dire(a)}</span><em>${nom}</em><span${B[i][1] > a ? ' class="rn-mieux"' : ''}>${dire(B[i][1])}</span>`).join('')}
     <span${prixDe(S, p) < prixDe(S, sortant) ? ' class="rn-mieux"' : ''}>${money(prixDe(S, p))}</span><em>Salaire</em><span${prixDe(S, sortant) < prixDe(S, p) ? ' class="rn-mieux"' : ''}>${money(prixDe(S, sortant))}</span></section>`;
-  return `${hud(S, { titre: 'Signer', petit: `À la place de ${esc(court(sortant))}, ${esc(ou)} · tes lignes se rangent`, rang: false })}${comptoir('echange',
+  return `${hud(S, { titre: 'Signer', petit: `À la place de ${esc(court(sortant))} · ${esc(ou)}`, rang: false })}${comptoir('echange',
     // En large, le comparatif tient entre les deux cartes ; sinon dessous.
     large(V) ? `<div class="rn-face rn-entre">${lui('Il arrive', 'rn-vert', p)}${chiffres}${lui('Il sort', 'rn-rg', sortant)}</div>`
       : `<div class="rn-face">${lui('Il arrive', 'rn-vert', p)}<i>›‹</i>${lui('Il sort', 'rn-rg', sortant)}</div>${chiffres}`,
     `<section class="rn-panneau"><div class="rn-k">Qui sort · touche un joueur</div>
         <div class="rn-sortants">${sortants.slice(0, 14).map(x => `<button type="button" class="${x === sortant ? 'rn-on' : masseApres(S, p, x) > R.plafond ? 'rn-non' : ''}" aria-pressed="${x === sortant}" data-a="sortant" data-v="${getPlayerKey(x)}" aria-label="${esc(x.n)}">${carteJ(x)}</button>`).join('')}</div></section>
       ${panneauDuPlafond(S, { apres, ...(ok ? { jauge: plafond(S, { masse: apres, neuf: prixDe(S, p), mort: reste }) } : {}),
-        sous: `<div class="rn-t rn-gris rn-pied">${esc(court(p))} : <span class="rn-or">+${money(prixDe(S, p))}</span>. ${esc(court(sortant))} sort : <span class="rn-rg">${money(reste)} restent à ton plafond</span> pour la saison.${ok ? '' : ' <span class="rn-rg">Ça ne passe pas.</span>'}</div>` })}`)}
+        sous: `<div class="rn-t rn-gris rn-pied">${jouera} <span class="rn-or">+${money(prixDe(S, p))}</span>. ${esc(court(sortant))} sort : <span class="rn-rg">${money(reste)} restent à ton plafond</span> pour la saison.${ok ? '' : ' <span class="rn-rg">Ça ne passe pas.</span>'}</div>` })}`)}
   ${bas(bt('Retour', 'fermer-echange'), bt('Signer', 'signer', { cls: 'gold', off: !ok, v: getPlayerKey(sortant), petit: ok ? `${money(apres)} / ${money(R.plafond)}` : 'Ça ne passe pas' }))}`;
 }
 /*

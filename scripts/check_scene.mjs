@@ -70,7 +70,7 @@ const SUITES = {
   repechage: [],
   quart: [],
   resultat: [['le résultat, le récit', [['seg-r', 'recit']]], ['le résultat, les chiffres', [['seg-r', 'chiffres']]], ['le résultat, la feuille', [['seg-r', 'feuille']]], ['le bureau', [['continuer']]], ...ONGLETS,
-    ['la feuille du soir', [['reprendre'], ['aller']]], ['la feuille, l\'affiche posée', [['affiche', '1']]], ['le résultat d\'une affiche', [['jouer']]]],
+    ['la feuille du soir', [['reprendre'], ['aller']]], ['la feuille du soir, les clubs', [['seg-f', 'clubs']]], ['la feuille du soir, à surveiller', [['seg-f', 'joueurs']]], ['la feuille, l\'affiche posée', [['seg-f', 'soir'], ['affiche', '1']]], ['le résultat d\'une affiche', [['jouer']]]],
   piece: [['la pièce d\'un rival battu', [['continuer']]]],
   portes: [['l\'échange', [['vers-echange']]]],
   bilan: [['le marché du quart', [['apres-bilan']]], ['le marché, une autre carte à monter', [['voir-montee']]]],
@@ -304,7 +304,7 @@ const ECRANS = [[360, 640], [820, 1180], [844, 390], [1366, 650], [1440, 900]];
 const PARCOURS = [['le résultat, la feuille', [['seg-r', 'feuille']]], ['le bureau', [['continuer']]], ['l\'alignement', [['onglet', 'alignement']]], ['le banc', [['seg-a', 'banc']]],
   ['la masse', [['onglet', 'masse']]], ['le classement', [['onglet', 'ligue']]], ['les meneurs', [['seg-l', 'meneurs']]], ['la cédule', [['seg-l', 'cedule', true]]],
   ['la page d\'un club', [['seg-l', 'classement'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mes matchs', [['seg-c', 'matchs', true]]], ['un match passé', [['match-vu', '0']]],
-  ['la pause', [['fermer-match-vu'], ['onglet', 'bureau'], ['pause']]], ['les pochettes', [['reprendre'], ['etal']]], ['la pochette ouverte', [['pochette']]], ['la feuille du soir', [['rien-signer'], ['aller']]], ['le résultat du soir', [['jouer']]]];
+  ['la pause', [['fermer-match-vu'], ['onglet', 'bureau'], ['pause']]], ['les pochettes', [['reprendre'], ['etal']]], ['la pochette ouverte', [['pochette']]], ['la feuille du soir', [['rien-signer'], ['aller']]], ['la feuille du soir, les clubs', [['seg-f', 'clubs', true]]], ['la feuille du soir, à surveiller', [['seg-f', 'joueurs', true]]], ['le résultat du soir', [['jouer']]]];
 /* Ce qui s'ouvre du soir (V31, tranche 2) : [la sauvegarde, [la scène, ses gestes]…] ; une histoire et le ballottage, si une saison en garde une. */
 const OUVERTS = [['portes', [['les trois portes', []], ['l\'échange', [['vers-echange']]]]], ['piece', [['la pièce gagnée', [['continuer']]]]],
   ['histoire', [['une histoire', [['ouvrir-histoire']]]]], ['ballottage', [['le ballottage', []]]],

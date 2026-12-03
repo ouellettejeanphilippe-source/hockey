@@ -83,6 +83,17 @@ Le devis : `docs/refonte-v31.md` (jugé par deux relecteurs, repris). En code di
   - [x] La fiche montre le salaire de l'époque à côté de celui de la run (« 1992-93 : 3,50 M$ », ou « aucun salaire publié ») — `ficheDuJoueur`, js/run-scenes.js.
 - [x] **À l'Alignement, la carte d'un toucher et le joueur tenu qui se compare** (JP : *plus facile de consulter les cartes et stats des joueurs, pour meilleure gestion des lignes*) — `bandeauDuTenu`, js/run-scenes.js ; « Échanger » confirme — `check_scene`, `essai_run`.
 
+## La feuille du soir comme à la télé, le récit en court (JP, 3 déc.)
+
+- [x] **JP tranche trois questions** (3 déc.) : les quatre blocs (le comparatif, les joueurs à surveiller, la forme et l'historique, les clés du match) ; dans la feuille, en vues, aucun toucher de plus ; au résultat, la manchette, la clé et les buts.
+- [x] **Les vues de la feuille du soir** — « Ce soir », « Les clubs », « À surveiller » au téléphone et à la tablette ; tout de front à l'ordinateur — `faitsDuSoir`, js/run.js ; `comparatifHtml`, `formeHtml`, `clesHtml`, `surveillerHtml`, js/run-scenes.js — `check_run` (22), `check_scene` (65 scènes), `essai_run`.
+- [x] **Le récit en court** — le tir par tir et le fil complet partent du Rogue ; le 82-0 garde les siens — `sommaireHtml` (`court`), js/bilan.js.
+  - [ ] À savoir : au résultat, « Sommaire » et « Récit » montrent maintenant tous deux les buts par période ; fondre les deux vues se pose à JP.
+  - [ ] À savoir : le style d'un club se mémorise au premier regard (la feuille à l'écran, le match chez un robot) ; à l'écran et chez le robot, une même graine peut donc différer d'un match. D'avant ce jour-là ; pas corrigé.
+- [x] **Les lignes et l'arrivée d'un joueur** (JP, 3 déc. : *je me sens pas vraiment en contrôle ou informé*) — deux questions tranchées : l'arrivant prend une case et tu vois où ; le remplaçant d'un blessé se montre et se change. Signer ne refait plus tes lignes ; l'échange dit « il jouera au 4e trio, avec X et Y » ; « Ranger au mieux » à l'Alignement, en deux touchers ; « X joue pour lui » dans la case du blessé, « joue pour Y » dans celle du remplaçant ; le fil du bureau dit qui joue et qui revient — `caseApresSignature`, `rangerAuMieux`, `remplacantsDuSoir`, `retoursDuJour`, js/run.js — `check_run` (23), `check_scene`, `essai_run`.
+  - [ ] JP a répondu à la troisième question par *stats et infos plus claires sur les joueurs* : à préciser avec lui (quelles colonnes à l'Alignement, quoi sur la carte tenue).
+  - [ ] À savoir : un blessé que tu sors toi-même de sa case ne la reprend pas tout seul à son retour ; celui que le jeu remplace, oui.
+
 ## La sauvegarde qui suit d'un appareil à l'autre (JP, 25 nov. : *avoir sauvegarde multidevice* ; *Github sync*)
 
 - [x] **JP tranche** (25 nov.) : par GitHub ; un Gist secret de son compte (un jeton au seul droit « gist », collé une fois par appareil) ; toute seule, et quand deux appareils ont avancé chacun de leur côté, le jeu montre les deux et il choisit.
