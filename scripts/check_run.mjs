@@ -10,6 +10,7 @@
  *                  ta fiche se recompte de tes matchs, tes buts de ceux de tes joueurs ;
  *   LES STATS      ce que chacun a fait chez toi (ses matchs, ses points, son +/−, ses minutes, ses mises en échec…) se
  *                  recompte des feuilles par le compte du moteur ; chaque but hors de l'avantage dit qui était sur la glace ;
+ *                  en séries, la saison et les séries se lisent à part (`statsDe`) : les séries recomptées de leurs feuilles ;
  *   LE QUART       quatre quarts de 21, 20, 21 et 20 matchs ; trois objectifs, recomptés des matchs joués ; deux manqués coûtent
  *                  un cœur, sauf au dernier quart pour un club des seize ; jamais sous zéro cœur ;
  *   LES GROS       au plus trois affiches posées par quart ; un gros match gagné ouvre trois portes dont le club battu ;
@@ -24,7 +25,7 @@
  */
 import { getPersonKey, getPlayerKey, compterFeuilles } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
-import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
+import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
 import { CAP } from '../js/sim.js';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
@@ -165,6 +166,13 @@ function jouer(relireA) {
         const ecart = l.length === 12 ? l.findIndex((n, i) => Math.abs(n - (s[i] || 0)) > (i === STATS.TG ? 0.6 : 0)) : [[0, STATS_G.D], [6, STATS_G.BL], [7, STATS_G.DQ]].findIndex(([i, j]) => l[i] !== (s[j] || 0));
         if (ecart >= 0) faute('stats', `${k} : ${JSON.stringify(l)} recompté, ${JSON.stringify(s)} gardé`);
       }
+      // La saison et les séries à part (3 déc. 2026) : les séries recomptées de leurs feuilles de match, la saison ce qui reste.
+      const enSeries = R.matchs.filter(y => y.sorte === 'serie'), Ps = statsDe(S, 'series'), Pr = statsDe(S, 'saison'), gardien = k => { const q = S.trouver(k); return q && q.p === 'G'; };
+      const somme = (T, garde, i) => Object.keys(T).filter(k => !!gardien(k) === garde).reduce((a, k) => a + (T[k][i] || 0), 0);
+      vu.parts = enSeries.length;
+      if (somme(Ps, true, STATS_G.D) !== enSeries.length || somme(Pr, true, STATS_G.D) !== R.matchs.length - enSeries.length) faute('parts', `${somme(Ps, true, STATS_G.D)} départs en séries pour ${enSeries.length} matchs, ${somme(Pr, true, STATS_G.D)} en saison pour ${R.matchs.length - enSeries.length}`);
+      if (somme(Ps, false, STATS.B) !== enSeries.reduce((a, y) => a + y.gf, 0)) faute('parts', `${somme(Ps, false, STATS.B)} buts en séries chez tes joueurs, ${enSeries.reduce((a, y) => a + y.gf, 0)} à tes matchs`);
+      for (const [k, x] of Object.entries(Ps)) { const i = x.findIndex((v, j) => !(gardien(k) ? false : j === STATS.PM) && v > ((R.stats[k] || [])[j] || 0) + (j === STATS.TG && !gardien(k) ? 0.6 : 0)); if (i >= 0) faute('parts', `${k} : plus en séries qu'en tout (${JSON.stringify(x)})`); }
       if (vu.glace[0] !== vu.glace[1]) faute('stats', `${vu.glace[0]} buts sur ${vu.glace[1]} disent qui était sur la glace`);
       vu.fin = true;
     }
@@ -180,6 +188,7 @@ exiger('la ligue : trente et un clubs, 82 matchs chacun, en équilibre, ses stat
 exiger('rien n\'est joué d\'avance', ok('avance'), dit('avance') || `${A.vu.feuilles} feuilles lues`);
 exiger('ta fiche et tes buts se recomptent de tes matchs et de tes joueurs', ok('fiche'), dit('fiche'));
 exiger('les stats de chacun se recomptent des feuilles, et chaque but hors de l\'avantage dit qui était sur la glace', ok('stats'), dit('stats') || `${Object.keys(A.vu.stats).length} joueurs, ${A.vu.glace[1]} buts`);
+exiger('la saison et les séries à part : les séries se recomptent de leurs feuilles de match, la saison est ce qui reste', ok('parts') && A.vu.parts > 0, dit('parts') || `${A.vu.parts} matchs de séries`);
 exiger('quatre quarts, un rival chacun', ok('quart'), dit('quart'));
 exiger('les trois objectifs se recomptent des matchs joués', ok('objectifs'), dit('objectifs') || `${A.r.quarts.length} bilans`);
 exiger('deux objectifs manqués coûtent un cœur, jamais sous zéro', ok('coeurs'), dit('coeurs'));

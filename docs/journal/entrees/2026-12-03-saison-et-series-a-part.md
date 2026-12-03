@@ -1,0 +1,6 @@
+- **3 déc. · La saison et les séries à part**
+  - JP choisit, parmi les cases ouvertes : le reste du « détail du Rogue ». Jusqu'ici Mon club et la fiche additionnaient la saison et les séries.
+  - `statsDe(S, part)` (js/run.js) : les séries se recomptent de leurs feuilles de match (`R.archives`) par le même compte que le soir (`compterLesStats`, qui prend maintenant sa table) ; la saison est ce qui reste de `R.stats`. Rien de plus à la sauvegarde ; une run déjà en séries se sépare aussi. Les galons de la saison lisent toujours le tout.
+  - À l'écran, seulement une fois en séries : à Mon club, un segment « Saison · Séries » sur les patineurs et les gardiens (les séries d'abord) ; à la fiche, « Sa saison chez toi » ne dit plus que la saison, et « Ses séries chez toi » vient dessous.
+  - `check_run` : les départs des gardiens en séries égalent tes matchs de séries, ceux de la saison le reste ; les buts de tes patineurs en séries égalent ceux de tes matchs ; personne n'a plus en séries qu'en tout. `check_scene` : « mon club, en séries » et « mon club, en séries, la saison ».
+  - Pas vu à l'écran ici : le serveur local a été refusé à la session ; `check_scene` et `essai_run` jugent au CI.

@@ -77,7 +77,7 @@ const SUITES = {
   elite: [['la feuille de l\'élite', [['aller']]], ['la feuille de l\'élite, l\'enjeu mis', [['enjeu', '1']]]],
   histoire: [['une histoire', [['ouvrir-histoire']]]],
   ballottage: [],
-  serie: [['les séries', [['continuer']]], ['la feuille des séries', [['match-de-serie']]]],
+  serie: [['les séries', [['continuer']]], ['mon club, en séries', [['onglet', 'club']]], ['mon club, en séries, la saison', [['seg-p', 'saison']]], ['la feuille des séries', [['onglet', 'bureau'], ['match-de-serie']]]],
   fin: [['le Club, après une run', [['club']]]],
 };
 const NOMS = { pieces: 'le repêchage d\'un club imposé', repechage: 'le repêchage', quart: 'l\'ouverture du quart', resultat: 'le résultat', piece: 'le résultat, un rival battu', portes: 'les trois portes', bilan: 'le bilan du quart',

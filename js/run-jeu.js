@@ -282,7 +282,7 @@ function rendre() {
     switch (R.phase) {
       case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.page || 0}`];
       case 'quart': return [sceneQuart(S)];
-      case 'bureau': case 'series': return [sceneBureau(S, V), false, `${V.onglet || 'bureau'}:${V.segA || ''}:${V.segL || ''}:${V.segC || ''}`];
+      case 'bureau': case 'series': return [sceneBureau(S, V), false, `${V.onglet || 'bureau'}:${V.segA || ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}`];
       case 'ballottage': return [sceneBallottage(S, V), false, 'ballottage'];
       case 'feuille': return [sceneFeuille(S, V), enDuel(R.soir)];
       case 'resultat': return [sceneResultat(S, V), false, `resultat:${V.segR || ''}`];
@@ -474,6 +474,7 @@ const GESTES = {
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
+  'seg-p': v => { V.part = v; },
   'seg-r': v => { V.segR = v; },
   tri: v => { V.tri = v; },
   'tri-l': v => { V.triL = v; },
