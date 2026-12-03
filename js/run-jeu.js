@@ -282,7 +282,7 @@ function rendre() {
     switch (R.phase) {
       case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.page || 0}`];
       case 'quart': return [sceneQuart(S)];
-      case 'bureau': case 'series': return [sceneBureau(S, V), false, `${V.onglet || 'bureau'}:${V.segA || ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}:${V.ranger ? 1 : 0}`];
+      case 'bureau': case 'series': return [sceneBureau(S, V), false, `${V.onglet || 'bureau'}:${V.segA || ''}:${V.segS || ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}:${V.ranger ? 1 : 0}`];
       case 'ballottage': return [sceneBallottage(S, V), false, 'ballottage'];
       case 'feuille': return [sceneFeuille(S, V), enDuel(R.soir)];
       case 'resultat': return [sceneResultat(S, V), false, `resultat:${V.segR || ''}`];
@@ -472,6 +472,7 @@ const GESTES = {
   'vers-bureau': () => { versLeBureau(S); return suivre(); },
   onglet: v => { Object.assign(V, { onglet: v, tenu: null, vise: null, ecran: null, histoire: null, ranger: false }); },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; },
+  'seg-s': v => { V.segS = v; },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
   'seg-p': v => { V.part = v; },

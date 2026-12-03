@@ -1,0 +1,8 @@
+- **3 déc. · L'Alignement, lisible**
+  - JP : *stats et infos plus claires sur les joueurs*. Tranché par lui, trois choix sur quatre : le niveau et la cote en clair, les stats au choix, ce qui cloche en rouge (les badges en mots : pas retenu).
+  - La rangée : la cote sur 20 (`coteDe`) dans sa colonne, le niveau sous le nom ; les matchs joués sortent de la rangée au profit de quatre chiffres.
+  - Les stats au choix (`VUES_DES_LIGNES`, le geste `seg-s`) : « Points » (B, A, Pts, +/−), « Jeu » (tirs, mises en échec, blocs, glace par match), « Forme » (ses cinq derniers matchs, ses jambes ce soir). Un gardien y montre sa fiche et son % d'arrêts.
+  - Ce qui cloche (`ceQuiCloche`, js/run.js) : une marque par habillé en santé, la plus grave d'abord, lue comme le moteur la jouera — hors position (un centre à l'aile, un ailier au centre ; l'aile opposée passe), à deux crans de sa zone, les jambes sous 70, en panne (le doute du moteur), un réserviste en santé qui le dépasse de deux à la cote. Elle prend la place du niveau sous le nom ; blessé et « joue pour » passent devant.
+  - Le bandeau du joueur tenu compare aussi la cote ; l'accord qu'un échange allume se lit à la dernière colonne.
+  - Trouvé en mesurant : dans une run, `_adapt` ne se compte jamais, donc un joueur hors position le reste toute la saison (4,1 marques par soir chez le robot, qui n'en corrige aucune). Pas touché : noté dans LIVRAISON, à poser à JP.
+  - `check_run` (24) : chaque marque sur un habillé en santé, à son seuil. `check_scene` : deux scènes de plus (le jeu, la forme).
