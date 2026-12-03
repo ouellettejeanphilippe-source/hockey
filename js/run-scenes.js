@@ -37,7 +37,7 @@ import { esc, money, pct3, ord, ord as rangTxt, varsCarton, pluriel } from './ut
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, prochainSoir, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, gardiensDe, CLUB, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, gardiensDe, CLUB, estUnDuel as estDuel,
 } from './run.js';
 
 /* ---------- les petites briques ---------- */
@@ -511,7 +511,9 @@ const COLONNES = [
   ['pun', 'PUN', x => x[STATS.PUN]], ['me', 'MÉ', x => x[STATS.ME]], ['bl', 'BL', x => x[STATS.BL]], ['pan', 'PTS AN', x => x[STATS.PAN]], ['pdn', 'PTS DN', x => x[STATS.PDN]], ['bg', 'BG', x => x[STATS.BG]],
 ];
 function pageMonClub(S, V) {
-  const R = S.R, seg = V.segC || 'patineurs', st = (p, n) => Array.from({ length: n }, (_, i) => (R.stats[getPlayerKey(p)] || [])[i] || 0);
+  // En séries, la saison et les séries se lisent à part (JP, 3 déc. 2026) ; les séries d'abord, c'est ce qui se joue.
+  const R = S.R, seg = V.segC || 'patineurs', part = R.series ? V.part || 'series' : null, T = statsDe(S, part), st = (p, n) => Array.from({ length: n }, (_, i) => (T[getPlayerKey(p)] || [])[i] || 0);
+  const parts = v => `${part ? segment('seg-p', part, [['saison', 'Saison'], ['series', 'Séries']]) : ''}${v}`;
   const vues = {
     gardiens: () => {
       const gs = effectifDe(S).filter(p => p.p === 'G'), G = STATS_G;
@@ -532,8 +534,8 @@ function pageMonClub(S, V) {
     },
   };
   // En large, les patineurs et tes matchs côte à côte ; les gardiens gardent leur segment.
-  if (large(V)) return milieu(`${segment('seg-c', seg === 'gardiens' ? 'gardiens' : 'patineurs', [['patineurs', 'Patineurs et matchs'], ['gardiens', 'Gardiens']])}${seg === 'gardiens' ? vues.gardiens() : cote(vues.patineurs(), vues.matchs())}`, 'rn-tables');
-  return milieu(`${segment('seg-c', seg, [['patineurs', 'Patineurs'], ['gardiens', 'Gardiens'], ['matchs', 'Matchs']])}${(vues[seg] || vues.patineurs)()}`, 'rn-tables');
+  if (large(V)) return milieu(`${segment('seg-c', seg === 'gardiens' ? 'gardiens' : 'patineurs', [['patineurs', 'Patineurs et matchs'], ['gardiens', 'Gardiens']])}${parts(seg === 'gardiens' ? vues.gardiens() : cote(vues.patineurs(), vues.matchs()))}`, 'rn-tables');
+  return milieu(`${segment('seg-c', seg, [['patineurs', 'Patineurs'], ['gardiens', 'Gardiens'], ['matchs', 'Matchs']])}${seg === 'matchs' ? vues.matchs() : parts((vues[seg] || vues.patineurs)())}`, 'rn-tables');
 }
 /* ---------- la fiche d'un joueur ---------- */
 /* Un nom qui ouvre sa fiche : le bouton des noms du jeu (`.lien-joueur`, sa cible de 44 px), le geste du Rogue. */
@@ -547,7 +549,7 @@ export const nomQuiOuvre = (p, html) => `<button type="button" class="lien-joueu
 export function ficheDuJoueur(S, cle) {
   const x = joueurDeLaRun(S, cle);
   if (!x) return null;
-  const { p, club } = x, R = S.R, s = (R.stats || {})[cle] || [], n = i => s[i] || 0, td = v => `<td>${v}</td>`;
+  const { p, club } = x, R = S.R, s = (statsDe(S, R.series ? 'saison' : null) || {})[cle] || [], n = i => s[i] || 0, td = v => `<td>${v}</td>`;
   const G = p.p === 'G';
   if (club) {
     // Dans un autre club : ce que la ligue compte de lui (`LIGUEUR` ; un gardien, `STATS_G`), sous le nom de son club.
@@ -558,9 +560,14 @@ export function ficheDuJoueur(S, cle) {
   const J = derniersMatchsDe(S, p);
   const sim = G ? { GP: n(STATS_G.D), W: n(STATS_G.V), L: n(STATS_G.P), OTL: n(STATS_G.DP), GA: n(STATS_G.BC), SA: n(STATS_G.TR), SV: n(STATS_G.TR) - n(STATS_G.BC), SO: n(STATS_G.BL), DQ: n(STATS_G.DQ) }
     : { GP: n(STATS.PJ), G: n(STATS.B), A: n(STATS.A), PTS: n(STATS.B) + n(STATS.A), PM: n(STATS.PM), SH: n(STATS.T), PIM: n(STATS.PUN), TOI: n(STATS.TG), PPP: n(STATS.PAN), SHP: n(STATS.PDN), GWG: n(STATS.BG), HT: n(STATS.ME), BL: n(STATS.BL) };
-  const suite = J.length ? `<div class="section-label">Ses ${J.length > 1 ? `${J.length} derniers matchs` : 'derniers matchs'} chez toi</div>
+  // En séries, ses séries à part, sous sa saison : une ligne, les mêmes chiffres que le tableau de Mon club.
+  const e = R.series ? statsDe(S, 'series')[cle] : null, m = i => (e || [])[i] || 0;
+  const series = e ? `<div class="section-label">Ses séries chez toi</div>
+    <div class="jr-scroll"><table class="jr-table"><thead><tr>${(G ? ['D', 'V', 'P', '% arr.', 'Moy.', 'BL'] : ['PJ', 'B', 'A', 'PTS', '+/−', 'T', 'PUN']).map(k => `<th>${k}</th>`).join('')}</tr></thead>
+    <tbody><tr>${(G ? [m(STATS_G.D), m(STATS_G.V), m(STATS_G.P) + m(STATS_G.DP), m(STATS_G.TR) ? pct3(1 - m(STATS_G.BC) / m(STATS_G.TR)) : '—', m(STATS_G.D) ? virgule(m(STATS_G.BC) / m(STATS_G.D), 2) : '—', m(STATS_G.BL)] : [m(STATS.PJ), m(STATS.B), m(STATS.A), `<b>${m(STATS.B) + m(STATS.A)}</b>`, signe(m(STATS.PM)), m(STATS.T), m(STATS.PUN)]).map(td).join('')}</tr></tbody></table></div>` : '';
+  const suite = series + (J.length ? `<div class="section-label">Ses ${J.length > 1 ? `${J.length} derniers matchs` : 'derniers matchs'} chez toi</div>
     <div class="jr-scroll"><table class="jr-table"><thead><tr><th class="jr-col-nom">Match</th><th></th>${(G ? ['BC'] : ['B', 'A', 'PTS']).map(k => `<th>${k}</th>`).join('')}</tr></thead>
-    <tbody>${J.map(m => `<tr><td class="jr-col-nom">${m.n} · ${logo(m.adv.tag, 16)} ${esc(surnom(m.adv.tag))}</td>${td(`<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}</b>`)}${(G ? [m.bc] : [m.b, m.a, m.b + m.a]).map(td).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+    <tbody>${J.map(m => `<tr><td class="jr-col-nom">${m.n} · ${logo(m.adv.tag, 16)} ${esc(surnom(m.adv.tag))}</td>${td(`<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}</b>`)}${(G ? [m.bc] : [m.b, m.a, m.b + m.a]).map(td).join('')}</tr>`).join('')}</tbody></table></div>` : '');
   return { p, opts: { sim, team: S.toi, titreSim: 'Sa saison chez toi', rar: editionDe(p), salaire: [money(prixDe(S, p)), `Son salaire dans ta run · ${p.isReal && p.realSal ? `${esc(p.s)} : ${money(p.realSal)}` : `${esc(p.s)} : aucun salaire publié`}`], suite } };
 }
 

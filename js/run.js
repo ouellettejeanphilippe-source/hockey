@@ -948,8 +948,8 @@ export function jouerLeMatch(S) {
 export const STATS = { PJ: 0, B: 1, A: 2, T: 3, PM: 4, PUN: 5, ME: 6, BL: 7, TG: 8, PAN: 9, PDN: 10, BG: 11 };
 export const STATS_G = { D: 0, V: 1, P: 2, DP: 3, BC: 4, TR: 5, BL: 6, DQ: 7 };
 const ligneDeStats = (T, p, n) => { const k = getPlayerKey(p), x = T[k] = T[k] || []; while (x.length < n) x.push(0); return x; };
-function compterLesStats(S, res) {
-  const T = S.R.stats, f = res.feuille, cote = res.cote, autre = cote === 'A' ? 'B' : 'A', C = compterFeuilles([f]);
+function compterLesStats(T, f, cote, gagne, ot) {
+  const autre = cote === 'A' ? 'B' : 'A', C = compterFeuilles([f]);
   // Les tiens ce soir : tes habillés, et quiconque a marqué, aidé ou tiré de ton côté (le remplaçant de la ligue qui tient une case).
   const miens = new Set([...((f.alignes || {})[cote] || []), ...(f.buts || []).filter(b => b.cote === cote && !b.fusillade).flatMap(b => [b.marqueur, ...(b.passeurs || [])]), ...(f.lancers || []).filter(l => l.cote === cote).map(l => l.tireur)]);
   for (const p of miens) {
@@ -960,7 +960,33 @@ function compterLesStats(S, res) {
     x[STATS.TG] = Math.round(x[STATS.TG] * 100) / 100;
   }
   const g = cote === 'A' ? f.gardienA : f.gardienB;
-  if (g) { const x = ligneDeStats(T, g, 8), c = C.get(g); x[0]++; x[res.gagne ? 1 : res.ot ? 3 : 2]++; x[4] += butsDe(f, autre); x[5] += tirsTotal(f, autre); x[6] += c.bl; x[7] += c.dq; }
+  if (g) { const x = ligneDeStats(T, g, 8), c = C.get(g); x[0]++; x[gagne ? 1 : ot ? 3 : 2]++; x[4] += butsDe(f, autre); x[5] += tirsTotal(f, autre); x[6] += c.bl; x[7] += c.dq; }
+}
+/*
+ * LA SAISON ET LES SÉRIES À PART (JP, 3 déc. 2026). `R.stats` les additionne, et reste la seule chose gardée : les galons
+ * de la saison s'y lisent. Les séries se recomptent de leurs feuilles de match (`R.archives`), par le même compte ; la
+ * saison est ce qui reste. Rien de plus à la sauvegarde, et une run gardée avant ce jour-là se sépare aussi. `part` :
+ * 'saison' ou 'series' ; autre chose, le tout. Recompté une fois par match joué.
+ */
+export function statsDe(S, part) {
+  const R = S.R, n = `${R.graine}:${R.matchs.length}`;
+  if (part !== 'saison' && part !== 'series') return R.stats;
+  if (!S.parts || S.parts.n !== n) {
+    const series = {}, saison = {};
+    R.matchs.forEach((m, k) => {
+      const a = m.sorte === 'serie' && (R.archives || [])[k];
+      if (!a || a.b.vieux) return;
+      const e = relireLArchive(S, a);
+      compterLesStats(series, e.feuille, e.cote, e.win, e.feuille.ot);
+    });
+    for (const [k, x] of Object.entries(R.stats)) {
+      // Un patineur a douze chiffres (quatre avant le 25 nov. 2026), un gardien huit (ou six) : seul le +/− descend sous zéro.
+      const s = series[k] || [], patineur = x.length !== 8 && x.length !== 6;
+      saison[k] = x.map((v, i) => { const d = Math.round((v - (s[i] || 0)) * 100) / 100; return patineur && i === STATS.PM ? d : Math.max(0, d); });
+    }
+    S.parts = { n, series, saison };
+  }
+  return S.parts[part];
 }
 /*
  * LES GALONS (V28, tranche 5b ; docs/refonte-v30-2.md § 3.10) : ce qu'un joueur fait chez toi se grave sur sa carte, au
@@ -1035,7 +1061,7 @@ export function conclure(S, res) {
   noterDepart(S.toi, gardien);
   S.toi._filetMatch = 'partant';
   const avant = JSON.parse(JSON.stringify(R.stats));
-  compterLesStats(S, res);
+  compterLesStats(R.stats, f, res.cote, res.gagne, res.ot);
   const marqueurs = new Map();
   for (const b of f.buts || []) if (b.cote === res.cote && !b.fusillade && b.marqueur) marqueurs.set(b.marqueur, (marqueurs.get(b.marqueur) || 0) + 1);
   const [etoile, buts] = [...marqueurs].sort((a, b) => b[1] - a[1])[0] || [];
