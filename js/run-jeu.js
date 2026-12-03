@@ -475,6 +475,7 @@ const GESTES = {
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
   'seg-p': v => { V.part = v; },
+  'seg-f': v => { V.segF = `${S.R.matchs.length}:${v}`; },
   'seg-r': v => { V.segR = v; },
   tri: v => { V.tri = v; },
   'tri-l': v => { V.triL = v; },

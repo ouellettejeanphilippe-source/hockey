@@ -1280,7 +1280,7 @@ function buildDuSoirHtml(f, A, B, jour) {
  * Le tir par tir et le fil complet suivent dessous, toujours visibles. Chaque chiffre se recompte dans la feuille.
  */
 const MAX_TIRS = 8;
-function saillantsHtml(f, A, B, pm) {
+function saillantsHtml(f, A, B, pm, court = false) {
   const dit = pm.resume.join(' ');
   const neuf = x => (x.cle === 'tirs' ? !/aux tirs|tiré|lancé/i.test(dit)
     : x.cle === 'an' ? !/avantage|jeu de puissance/i.test(dit)
@@ -1290,13 +1290,16 @@ function saillantsHtml(f, A, B, pm) {
   const r = moi && causesDuMatch(f, moi);
   const reel = moi ? `${moi === 'A' ? f.gfA : f.gfB}-${moi === 'A' ? f.gfB : f.gfA}` : '';
   const buts = n => `${Math.abs(n)} but${Math.abs(n) > 1 ? 's' : ''}`;
-  const sans = (r ? r.sans.filter(x => x.ecart) : []).map(x => (x.change
+  const sans = (r ? r.sans.filter(x => x.ecart && (!court || x.change)) : []).map(x => (x.change
     ? `Sans ${x.mot}, c'était ${x.moi}-${x.eux} au lieu de ${reel} : ${x.ecart > 0 ? 'ils ont fait le résultat' : 'ils ont coûté le résultat'}.`
     : `Sans ${x.mot}, c'était ${x.moi}-${x.eux} : ${x.ecart > 0 ? 'un coup de pouce' : 'un frein'} de ${buts(x.ecart)}.`));
-  const cle = [...decide, ...sans].join(' ');
+  const cle = (court ? [...decide, ...sans].slice(0, 2) : [...decide, ...sans]).join(' ');
   // Les tirs changés : les buts d'abord si la liste déborde, puis dans l'ordre du match.
   const tirs = !r ? [] : r.tirs.length > MAX_TIRS ? r.tirs.filter(t => t.but).concat(r.tirs.filter(t => !t.but)).slice(0, MAX_TIRS).sort((a, b) => a.instant - b.instant) : r.tirs;
   const parTir = tirs.map(t => `<li class="${t.aide ? 'bon' : 'prix'}">${esc(t.texte)}.</li>`).join('');
+  // EN COURT (le Rogue ; JP, 3 déc. 2026 : *réduire à ce qui est vraiment pertinent et fun*) : la manchette et la clé, en deux
+  // phrases au plus, le « Sans… » seulement quand il change le résultat. Le tir par tir et le fil complet, le direct les a montrés.
+  if (court) return pm.resume.length || cle ? `<div class="som-saillants">${pm.resume.length ? `<p class="som-manchette">${esc(pm.resume[0])}</p>` : ''}${cle ? `<p class="som-cle">${esc(cle)}</p>` : ''}</div>` : '';
   if (!pm.resume.length && !cle && !parTir) return '';
   return `<div class="som-saillants"><div class="som-per-head"><span>Les faits saillants</span></div>
     ${pm.resume.length ? `<p class="som-manchette">${esc(pm.resume[0])}</p>${pm.resume.length > 1 ? `<p>${esc(pm.resume.slice(1).join(' '))}</p>` : ''}` : ''}
@@ -1312,7 +1315,7 @@ function saillantsHtml(f, A, B, pm) {
  * la feuille) dans les vues de la scène du résultat (JP, 25 nov. 2026 : *je m'ennuie de l'ancien moteur de match, avec stats
  * super détaillées*). `lien(p, t, html)` : ce qu'un nom devient (sans lui, le bouton qui ouvre sa fiche).
  */
-export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titre = '', pied = '', fiche = null, jour = null, apres = '', lien = null }) {
+export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titre = '', pied = '', fiche = null, jour = null, apres = '', lien = null, court = false }) {
   const nomLie = (p, t, html = null) => (lien ? lien(p, t, html ?? formatName(p.n)) : lienJoueur(p, t, mode, html));
   const tirsA = tirsTotal(f, 'A'), tirsB = tirsTotal(f, 'B');
   const compte = new Map();
@@ -1462,7 +1465,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
     tableau: deck(tableauDuMatch, { cle: 'match-tableau' }),
     // Une feuille de match gardée par le Rogue (`reduite`, js/run.js) n'a plus chaque lancer : ni carte des tirs, ni faits saillants.
     glace: f.reduite ? '' : glaceDuMatchHtml(f, { couleurs: { A: getTeamBand(A.tag).duel, B: getTeamBand(B.tag).duel } }),
-    saillants: f.reduite ? '' : saillantsHtml(f, A, B, apresMatch(f, { eq: teamShort(B.isPlayer ? B : A), autre: teamShort(B.isPlayer ? A : B), cote: B.isPlayer ? 'B' : 'A', fiche }, `${teamShort(A)}|${teamShort(B)}|${f.gfA}-${f.gfB}|${f.buts.length}`)),
+    saillants: f.reduite ? '' : saillantsHtml(f, A, B, apresMatch(f, { eq: teamShort(B.isPlayer ? B : A), autre: teamShort(B.isPlayer ? A : B), cote: B.isPlayer ? 'B' : 'A', fiche }, `${teamShort(A)}|${teamShort(B)}|${f.gfA}-${f.gfB}|${f.buts.length}`), court),
     gardiens: `<div class="som-per">
         <div class="som-per-head"><span>Gardiens</span><span class="som-tirs">${esc(pied)}</span></div>
         ${gard(f.gardienA, f.arrets.A, tirsB, A)}

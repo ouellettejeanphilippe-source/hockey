@@ -11,6 +11,8 @@
  *   LES STATS      ce que chacun a fait chez toi (ses matchs, ses points, son +/−, ses minutes, ses mises en échec…) se
  *                  recompte des feuilles par le compte du moteur ; chaque but hors de l'avantage dit qui était sur la glace ;
  *                  en séries, la saison et les séries se lisent à part (`statsDe`) : les séries recomptées de leurs feuilles ;
+ *   LE SOIR        les faits de la feuille du soir (le comparatif, la forme, vos matchs, les clés) se recomptent de ce qui
+ *                  est déjà joué ; une à trois clés, toutes différentes ;
  *   LE QUART       quatre quarts de 21, 20, 21 et 20 matchs ; trois objectifs, recomptés des matchs joués ; deux manqués coûtent
  *                  un cœur, sauf au dernier quart pour un club des seize ; jamais sous zéro cœur ;
  *   LES GROS       au plus trois affiches posées par quart ; un gros match gagné ouvre trois portes dont le club battu ;
@@ -25,7 +27,7 @@
  */
 import { getPersonKey, getPlayerKey, compterFeuilles } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
-import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
+import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
 import { CAP } from '../js/sim.js';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
@@ -37,7 +39,7 @@ const ok = k => !(fautes[k] || []).length;
 const dit = k => (fautes[k] || []).slice(0, 3).join(' · ');
 
 function jouer(relireA) {
-  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0] };
+  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0 };
   return jouerLaRun(ROBOT, GRAINE, { relireA, espion: (m, S, x) => {
     const R = S.R;
     if (m === 'repeche') {
@@ -54,6 +56,22 @@ function jouer(relireA) {
       vu.feuilles++;
       // Rien n'est joué d'avance : la ligue en est au plus au jour de ton match.
       if (!R.series && R.ligue.jour > R.soir.jour) faute('avance', `la ligue au jour ${R.ligue.jour} avant ton match du jour ${R.soir.jour}`);
+      // Les faits du soir (3 déc. 2026) : chaque chiffre du comparatif et chaque clé se recompte de ce qui est déjà joué.
+      const T = faitsDuSoir(S), F = R.ligue.fiches, i = R.soir.i, mj = f => f[0] + f[1] + f[2], de = k => T.lignes.find(x => x.k === k);
+      const an = j => (F[j][CLUB.OAN] ? F[j][CLUB.BAN] / F[j][CLUB.OAN] : null), rangAN = j => 1 + F.filter((_, k) => an(k) != null && an(k) > an(j)).length;
+      if (T.mj[0] !== mj(F[0]) || T.mj[1] !== mj(F[i])) faute('soir', `${T.mj} matchs pour ${mj(F[0])} et ${mj(F[i])}`);
+      if (mj(F[i]) && Math.abs(de('bp').eux - F[i][CLUB.BP] / mj(F[i])) > 1e-9) faute('soir', 'leurs buts par match');
+      if (an(0) != null && (de('an').rangMoi !== rangAN(0) || de('an').rangEux !== rangAN(i))) faute('soir', `le rang de l'avantage : ${de('an').rangMoi} et ${de('an').rangEux}, ${rangAN(0)} et ${rangAN(i)} recomptés`);
+      if (T.forme.moi.length !== Math.min(10, R.matchs.length) || (T.forme.eux.match(/V/g) || []).length > F[i][0] || T.forme.eux.length > mj(F[i])) faute('soir', `la forme : ${T.forme.moi} · ${T.forme.eux}`);
+      if (T.contre.length !== R.matchs.filter(y => y.i === i).length) faute('soir', 'vos matchs');
+      if (!T.cles.length || T.cles.length > 3 || new Set(T.cles.map(x => x.sorte)).size !== T.cles.length) faute('soir', `les clés : ${T.cles.map(x => x.sorte)}`);
+      for (const x of T.cles) {
+        vu.cles[x.sorte] = (vu.cles[x.sorte] || 0) + 1;
+        if (x.sorte === 'meneur' && (x.r < 1 || x.r > 15 || (R.ligue.pts[getPlayerKey(x.p)] || [])[0] !== x.g)) faute('soir', 'leur meneur');
+        if (x.sorte === 'suiteEux' && !new RegExp(`${x.n > 0 ? 'V' : '[DP]'}{${Math.abs(x.n)}}$`).test(T.forme.eux)) faute('soir', `leur séquence : ${x.n} pour ${T.forme.eux}`);
+        if ((x.sorte === 'dos' && !R.soir.dos) || (x.sorte === 'leurDos' && !R.soir.leurDos)) faute('soir', 'le dos-à-dos');
+      }
+      if (T.cles.length === 3 && T.cles.some(x => x.sorte === 'jeu')) vu.jeu++;
     } else if (m === 'match') {
       // Les galons du soir : ceux d'un match, dans un gros match seulement, chacun à son seuil ; ceux de la saison, à leur seuil.
       for (const g of R.apres.galons || []) {
@@ -189,6 +207,7 @@ exiger('rien n\'est joué d\'avance', ok('avance'), dit('avance') || `${A.vu.feu
 exiger('ta fiche et tes buts se recomptent de tes matchs et de tes joueurs', ok('fiche'), dit('fiche'));
 exiger('les stats de chacun se recomptent des feuilles, et chaque but hors de l\'avantage dit qui était sur la glace', ok('stats'), dit('stats') || `${Object.keys(A.vu.stats).length} joueurs, ${A.vu.glace[1]} buts`);
 exiger('la saison et les séries à part : les séries se recomptent de leurs feuilles de match, la saison est ce qui reste', ok('parts') && A.vu.parts > 0, dit('parts') || `${A.vu.parts} matchs de séries`);
+exiger('les faits du soir se recomptent de ce qui est joué ; une à trois clés, au moins six sortes dans la saison', ok('soir') && Object.keys(A.vu.cles).length >= 6, dit('soir') || Object.entries(A.vu.cles).map(([k, n]) => `${k} ${n}`).join(' · '));
 exiger('quatre quarts, un rival chacun', ok('quart'), dit('quart'));
 exiger('les trois objectifs se recomptent des matchs joués', ok('objectifs'), dit('objectifs') || `${A.r.quarts.length} bilans`);
 exiger('deux objectifs manqués coûtent un cœur, jamais sous zéro', ok('coeurs'), dit('coeurs'));

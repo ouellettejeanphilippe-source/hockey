@@ -37,7 +37,7 @@ import { esc, money, pct3, ord, ord as rangTxt, varsCarton, pluriel } from './ut
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, prochainSoir, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, gardiensDe, CLUB, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, gardiensDe, CLUB, estUnDuel as estDuel,
 } from './run.js';
 
 /* ---------- les petites briques ---------- */
@@ -422,10 +422,9 @@ function pageMasse(S, V) {
  * qui tiennent le filet de leur club, triés de même. « Cédule » : tes prochains matchs, le rival et l'élite marqués, tes
  * dos-à-dos ; puis les derniers joués.
  */
-const parMatch = (x, mj) => (mj ? virgule(x / mj) : '—');
-const pourCent = (n, d) => (d ? virgule((100 * n) / d) : '—');
-/* Ce qu'un club fait, lu dans sa fiche (`CLUB`, js/run.js) : par match, et ses unités spéciales en pourcentage. */
-const chiffresDuClub = f => { const n = k => f[k] || 0, mj = n(CLUB.V) + n(CLUB.P) + n(CLUB.DP); return { mj, bp: parMatch(n(CLUB.BP), mj), bc: parMatch(n(CLUB.BC), mj), tp: parMatch(n(CLUB.TP), mj), tc: parMatch(n(CLUB.TC), mj), an: pourCent(n(CLUB.BAN), n(CLUB.OAN)), dn: pourCent(n(CLUB.ODN) - n(CLUB.BDN), n(CLUB.ODN)), pun: parMatch(n(CLUB.PUN), mj) }; };
+const chiffresDuClub = f => { const m = mesuresDuClub(f), v = x => (x == null ? '—' : virgule(x)); return { mj: m.mj, bp: v(m.bp), bc: v(m.bc), tp: v(m.tp), tc: v(m.tc), an: v(m.an), dn: v(m.dn), pun: v(m.pun) }; };
+/* Tes matchs contre un club, en mots : « 2 gagnés, 1 perdu · 4-2, 1-3, 5-4 P ». */
+const contreToi = contre => { const v = contre.filter(m => m.gagne).length; return contre.length ? `${v} gagné${v > 1 ? 's' : ''}, ${contre.length - v} perdu${contre.length - v > 1 ? 's' : ''} <span class="rn-gris">· ${contre.map(m => `${m.gf}-${m.ga}${m.ot ? ' P' : ''}`).join(', ')}</span>` : '<span class="rn-gris">Pas encore affronté</span>'; };
 const sigleNo = (S, i) => (i === 0 ? 'Toi' : esc(clubNo(S, i).t));
 const joueurNo = (S, x) => { const p = (x.i === 0 ? effectifDe(S) : clubNo(S, x.i).pool).find(q => getPlayerKey(q) === x.k); return p ? `${visage(p)}${esc(court(p))}` : '…'; };
 const tetesDeTri = (a, cols, tri) => cols.map(([k, mot]) => `<button type="button" class="${tri[0] === k ? 'rn-on' : ''}" data-a="${a}" data-v="${k}">${mot}</button>`);
@@ -482,7 +481,7 @@ function pageLigue(S, V) {
  */
 export function sceneClubVu(S, V) {
   const R = S.R, i = V.clubVu, c = clubNo(S, i), F = R.ligue.fiches[i], x = chiffresDuClub(F), P = R.ligue.pts, Gd = R.ligue.gardiens || {};
-  const contre = R.matchs.filter(m => m.i === i && m.s === c.s && m.t === c.t), v = contre.filter(m => m.gagne).length;
+  const contre = R.matchs.filter(m => m.i === i && m.s === c.s && m.t === c.t);
   const ps = c.pool.filter(p => p.p !== 'G').map(p => { const [g = 0, a = 0, pj = 0, t = 0, pm = 0, pun = 0] = P[getPlayerKey(p)] || []; return { p, g, a, pj, t, pm, pun }; }).filter(y => y.pj).sort((a, b) => (b.g + b.a) - (a.g + a.a) || b.g - a.g || b.pj - a.pj);
   const gs = c.pool.filter(p => p.p === 'G' && Gd[getPlayerKey(p)]).map(p => ({ p, g: Gd[getPlayerKey(p)] })).sort((a, b) => b.g[STATS_G.D] - a.g[STATS_G.D]);
   const patineurs = tableau('150px 30px 30px 30px 34px 34px 34px 34px', ['Joueur', 'PJ', 'B', 'A', 'PTS', '+/−', 'T', 'PUN'], ps.map(y => ligne([`${visage(y.p)}${esc(court(y.p))} ${badgesHtml(y.p)}`, y.pj, y.g, y.a, `<b>${y.g + y.a}</b>`, signe(y.pm), y.t, y.pun], { a: 'fiche', v: getPlayerKey(y.p) })), 'rn-large');
@@ -493,7 +492,7 @@ export function sceneClubVu(S, V) {
     <div class="rn-fl"><b>Buts</b><span>${x.bp} pour · ${x.bc} contre par match</span></div>
     <div class="rn-fl"><b>Tirs</b><span>${x.tp} pour · ${x.tc} contre par match</span></div>
     <div class="rn-fl"><b>Unités</b><span>AN ${x.an} % · DN ${x.dn} %</span></div>
-    <div class="rn-fl"><b>Contre toi</b><span>${contre.length ? `${v} gagné${v > 1 ? 's' : ''}, ${contre.length - v} perdu${contre.length - v > 1 ? 's' : ''} <span class="rn-gris">· ${contre.map(m => `${m.gf}-${m.ga}${m.ot ? ' P' : ''}`).join(', ')}</span>` : '<span class="rn-gris">Pas encore affronté</span>'}</span></div></div>`;
+    <div class="rn-fl"><b>Contre toi</b><span>${contreToi(contre)}</span></div></div>`;
   // Au téléphone, ses chiffres puis ses joueurs ; en large, ses chiffres à gauche, ses joueurs à droite.
   return `${hud(S)}${onglets(V, S.R.series ? 'Séries' : 'Bureau', true)}${milieu(large(V) ? cote(pile(fiche), joueurs) : fiche + joueurs, 'rn-tables rn-c-club')}${bas(bt('Retour', 'fermer-club-vu'))}`;
 }
@@ -572,6 +571,63 @@ export function ficheDuJoueur(S, cle) {
 }
 
 /* ---------- la feuille du soir ---------- */
+/*
+ * COMME À LA TÉLÉ (JP, 3 déc. 2026 : *plus d'infos d'avant-match sur ce qui est à prévoir, style chaîne de sport*). Quatre
+ * blocs, tous lus dans `faitsDuSoir` (js/run.js) : le comparatif des deux clubs, leur forme et vos matchs, les joueurs à
+ * surveiller, et les clés du match, que l'analyste dit — un fait compté, puis son opinion. Jamais un pronostic.
+ */
+const MOTS_DES_MESURES = { bp: 'Buts pour', bc: 'Buts contre', tp: 'Tirs pour', tc: 'Tirs contre', an: 'Avantage %', dn: 'Désavantage %', pun: 'Punitions (min)' };
+function comparatifHtml(S, T) {
+  const c = S.R.soir, v = x => (x == null ? '—' : virgule(x)), r = x => (x == null ? '' : `<small>${ord(x)}</small>`);
+  const rangee = x => {
+    const mieux = x.rangMoi != null && x.rangEux != null && x.rangMoi !== x.rangEux ? (x.rangMoi < x.rangEux ? 0 : 1) : -1, part = x.moi != null && x.eux != null && x.moi + x.eux > 0 ? Math.round((100 * x.moi) / (x.moi + x.eux)) : 50;
+    return `<div class="rn-tape"><b${mieux === 0 ? ' class="rn-vert"' : ''}>${v(x.moi)}${r(x.rangMoi)}</b><div><span>${MOTS_DES_MESURES[x.k]}</span><div class="rn-jb rn-part"><i style="width:${part}%"></i></div></div><b${mieux === 1 ? ' class="rn-rg"' : ''}>${v(x.eux)}${r(x.rangEux)}</b></div>`;
+  };
+  return `<div class="rn-panneau"><div class="rn-k">Les deux clubs · par match · leur rang dans la ligue</div>
+    <div class="rn-tape rn-tape-t"><b>Toi</b><div></div><b>${esc(c.t)}</b></div>
+    ${T.mj[0] && T.mj[1] ? T.lignes.map(rangee).join('') : '<div class="rn-t rn-gris">Rien à comparer avant un premier match de chacun.</div>'}</div>`;
+}
+function formeHtml(S, T) {
+  const c = S.R.soir, lettres = x => (x ? [...x].map(l => `<span class="${l === 'V' ? 'rn-vert' : l === 'D' ? 'rn-rg' : 'rn-gris'}">${l}</span>`).join(' ') : '<span class="rn-gris">—</span>');
+  const suite = n => (Math.abs(n) >= 2 ? ` <span class="rn-gris">· ${Math.abs(n)} ${n > 0 ? 'victoires' : 'défaites'} de suite</span>` : '');
+  return `<div class="rn-panneau rn-fil2"><div class="rn-k">Les dix derniers · vos matchs</div>
+    <div class="rn-fl"><b>Toi</b><span>${lettres(T.forme.moi)}${suite(T.forme.suiteMoi)}</span></div>
+    <div class="rn-fl"><b>${esc(c.t)}</b><span>${lettres(T.forme.eux)}${suite(T.forme.suiteEux)}</span></div>
+    <div class="rn-fl"><b>Contre toi</b><span>${contreToi(T.contre)}</span></div></div>`;
+}
+/* Ce que l'analyste dit d'une clé : le fait et son chiffre, puis son opinion. */
+const CLES_DITES = {
+  bete: x => `Ils t'ont battu ${x.n} fois de suite sans réponse. C'est ta bête noire, et ils le savent.`,
+  ligne: x => (x.ecart > 0 ? `Tu tiens la ligne des séries par ${pluriel(x.ecart, 'point')}, et il reste ${pluriel(x.reste, 'match')}. Rien n'est gagné.` : x.ecart < 0 ? `Tu es à ${pluriel(-x.ecart, 'point')} de la ligne des séries, et il reste ${pluriel(x.reste, 'match')}. Chaque point pèse.` : `Tu es à égalité sur la ligne des séries, et il reste ${pluriel(x.reste, 'match')}. Chaque point pèse.`),
+  anEux: x => `Leur avantage est le ${ord(x.a)} de la ligue, ton désavantage le ${ord(x.b)}. Reste loin du banc des punitions.`,
+  anToi: x => `Ton avantage est le ${ord(x.a)} de la ligue, leur désavantage le ${ord(x.b)}. Chaque punition qu'ils prennent est une chance.`,
+  suiteEux: x => (x.n > 0 ? `Ils ont gagné leurs ${x.n} derniers matchs. Ils arrivent en confiance.` : `Ils ont perdu leurs ${-x.n} derniers matchs. Un club qui doute.`),
+  meneur: x => `${court(x.p)} a ${x.g + x.a} points en ${x.pj} matchs, ${ord(x.r)} marqueur de la ligue. C'est par lui que ça passe.`,
+  gardienFort: x => `${court(x.p)} arrête ${pct3(x.sv)} des tirs, ${ord(x.r)} gardien de la ligue. Il faudra du trafic devant lui.`,
+  gardienFaible: x => `${court(x.p)} n'arrête que ${pct3(x.sv)} des tirs, ${ord(x.r)} sur ${x.sur} gardiens. Lance de partout.`,
+  dos: () => 'Ton club a joué hier. Les jambes ne seront pas neuves en troisième.',
+  leurDos: () => 'Ils ont joué hier. Fais-les patiner tôt.',
+  suiteToi: x => (x.n > 0 ? `Ton club a gagné ses ${x.n} derniers matchs. Ne change rien.` : `Ton club a perdu ses ${-x.n} derniers matchs. Ça prend une victoire laide pour casser ça.`),
+  tirs: x => `Ils lancent ${virgule(x.v)} fois par match, ${ord(x.r)} de la ligue. Ton gardien aura du travail.`,
+  jeu: (x, jeu) => ({ tirs: 'C\'est un club de tireurs. Ça va lancer de partout.', durs: 'C\'est un club de durs. Ça va frapper.', gardien: 'Leur force est devant le filet. Chaque chance compte.' }[jeu] || ''),
+};
+const clesHtml = (T, jeu) => `<div class="rn-panneau"><div class="rn-k">Les clés du match · l'analyste</div>
+  <div class="rn-cles">${T.cles.map((x, j) => `<div><b>${j + 1}</b><span class="rn-t">${esc(CLES_DITES[x.sorte](x, jeu))}</span></div>`).join('')}</div></div>`;
+/* Les joueurs à surveiller : chez eux (leur meneur dans ta ligue, sinon leur vedette ; leur gardien), puis chez toi. */
+function surveillerHtml(S, T, vedette, monGardien) {
+  const c = S.R.soir, nom = p => nomQuiOuvre(p, esc(court(p))), pts = x => `${x.g} B · ${x.a} A · <b>${x.g + x.a} PTS</b> en ${pluriel(x.pj, 'match')}`;
+  const filet = x => (x[STATS_G.D] ? `${x[STATS_G.V] || 0}-${x[STATS_G.P] || 0}-${x[STATS_G.DP] || 0} · ${x[STATS_G.TR] ? pct3(1 - x[STATS_G.BC] / x[STATS_G.TR]) : '—'} · ${virgule(x[STATS_G.BC] / x[STATS_G.D], 2)} par match` : 'Aucun départ encore');
+  const rangee = (mot, p, dit) => (p ? `<div class="rn-fl rn-vu"><b>${mot}</b><span>${nom(p)}<small>${dit}</small></span></div>` : '');
+  const e = T.eux, m = T.moi, g = monGardien ? S.R.stats[getPlayerKey(monGardien)] || [] : [];
+  const eux = `<div class="rn-panneau rn-fil2"><div class="rn-k">À surveiller · ${esc(c.t)}</div>
+    ${e.meneur ? rangee('Meneur', e.meneur.p, pts(e.meneur)) : rangee('Vedette', vedette, 'Aucun match dans ta ligue encore')}
+    ${e.gardien ? rangee('Filet', e.gardien.p, filet(e.gardien.x)) : ''}</div>`;
+  const toi = `<div class="rn-panneau rn-fil2"><div class="rn-k">À surveiller · chez toi</div>
+    ${m.meneur ? rangee('Meneur', m.meneur.p, pts(m.meneur)) : '<div class="rn-t rn-gris">Aucun match joué encore.</div>'}
+    ${m.chaud ? rangee('Chaud', m.chaud.p, `${m.chaud.pts} points à ses 5 derniers matchs`) : ''}
+    ${rangee('Filet', monGardien, filet(g))}</div>`;
+  return [eux, toi];
+}
 const lignesDuClub = t => {
   const L = activeLineup(t), de = (g, u) => SLOTS.filter(s => !s.scratch && s.group === g && s.unit === u).map(s => L[s.i]).filter(Boolean);
   return { trios: [0, 1, 2, 3].map(u => de('F', u)), paires: [0, 1, 2].map(u => de('D', u)), gardien: de('G', 0)[0] || null };
@@ -653,9 +709,14 @@ export function sceneFeuille(S, V) {
       <div class="rn-pieces">${R.banc.map(k => `<div>${carteP(k)}<div class="rn-t"><b>${esc(PIECES[k].nom)}</b> <span class="rn-gris">· ${ligneCourte(S, k).replace('<br>', '</span><br><span class="rn-gris">')}</span></div></div>`).join('')}</div></div>`;
   }
   const decide = `${gestesDuSoir(S)}${enjeuHtml(S)}`;
-  const corps = etroit(V) ? milieu(`${plaque}${chance}${leurs}${miens}${decide}`, 'rn-lecture', 'feuille')
-    : large(V) ? milieu(`${colonne('eux', plaque, leurs)}${colonne('soir', chance, decide)}${colonne('toi', miens)}`, 'rn-colonnes rn-c-feuille')
-      : milieu(`${colonne('eux', plaque, leurs, miens)}${colonne('soir', chance, decide)}`, 'rn-colonnes');
+  // Comme à la télé : trois vues au téléphone et à la tablette (« Ce soir » d'abord, à chaque match ; les clubs ; les clés et les joueurs à surveiller) ; en large, tout de front.
+  const T = faitsDuSoir(S), [n, choix] = String(V.segF || '').split(':'), vue = Number(n) === R.matchs.length && ['clubs', 'joueurs'].includes(choix) ? choix : 'soir';
+  const seg = segment('seg-f', vue, [['soir', 'Ce soir'], ['clubs', 'Les clubs'], ['joueurs', 'À surveiller']]);
+  const filet = SLOTS.filter(s => s.group === 'G' && !s.scratch).map(s => S.roster[s.i]).filter(Boolean), [jEux, jToi] = surveillerHtml(S, T, vedette, filet[S.toi._filetMatch === 'aux' ? 1 : 0] || filet[0]);
+  const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle);
+  const corps = etroit(V) ? milieu(`${plaque}${seg}${vue === 'clubs' ? comparatif + forme : vue === 'joueurs' ? cles + jEux + jToi : chance + leurs + miens + decide}`, 'rn-lecture rn-serre', 'feuille')
+    : large(V) ? milieu(`${colonne('eux', plaque, leurs, forme, jEux)}${colonne('soir', chance, decide, comparatif, cles)}${colonne('toi', miens, jToi)}`, 'rn-colonnes rn-c-feuille')
+      : milieu(`${colonne('eux', plaque, seg, vue === 'clubs' ? comparatif + forme : vue === 'joueurs' ? jEux + jToi : leurs + miens)}${colonne('soir', chance, vue === 'joueurs' ? cles : decide)}`, 'rn-colonnes');
   return `${hud(S, { petit })}${corps}${pied}`;
 }
 /* ---------- le match au direct, son résultat ---------- */
@@ -712,7 +773,7 @@ const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.
  */
 export function sceneMatchVu(S, V) {
   const k = V.matchVu, m = S.R.matchs[k], M = matchPasse(S, k), serie = m.sorte === 'serie';
-  const P = sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', lien: (p, t, html) => nomQuiOuvre(p, html) }).parts;
+  const P = sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts;
   const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? `à ${esc(ville(m.t))}` : `contre ${esc(surnom(m.t))}`}</div>`;
   return `${hud(S)}${onglets(V, S.R.series ? 'Séries' : 'Bureau', true)}${milieu(vuesDuMatch(P, V, 'seg-m', V.segM, tete), 'rn-tables')}${bas(bt('Retour', 'fermer-match-vu'))}`;
 }
@@ -723,7 +784,7 @@ export function sceneResultat(S, V) {
   const laSerie = serie ? `<div class="rn-t"><b>La série : ${X.moi.w}-${X.moi.l}</b> <span class="rn-gris">· ${R.fin ? (R.fin.coupe ? 'la Coupe est à toi.' : 'la saison s\'arrête ici.') : 'quatre victoires pour passer.'}</span></div>` : '';
   const pieces = a.pieces.length ? `<div class="rn-k">Ton banc ce soir</div>${banc(S, { joue: a.pieces })}<div class="rn-t">${a.pieces.map(k => `<span class="rn-vert">${esc(PIECES[k].nom)}</span> <span class="rn-gris">· ${ligneCourte(S, k).replace('<br>', ' · ')}</span>`).join('<br>')}</div>` : '';
   const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}</div>`;
-  const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien: (p, t, html) => nomQuiOuvre(p, html) }).parts : null;
+  const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts : null;
   const verdict = `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? `à ${esc(ville(a.t))}` : `contre ${esc(surnom(a.t))}`}</div>`;
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';
   // Une run gardée avant le 25 nov. 2026 n'a pas la feuille de son dernier match : le pointage et le soir, sans le sommaire.
