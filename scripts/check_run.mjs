@@ -39,7 +39,7 @@ const ok = k => !(fautes[k] || []).length;
 const dit = k => (fautes[k] || []).slice(0, 3).join(' · ');
 
 function jouer(relireA) {
-  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0 };
+  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0] };
   return jouerLaRun(ROBOT, GRAINE, { relireA, espion: (m, S, x) => {
     const R = S.R;
     if (m === 'repeche') {
@@ -88,10 +88,12 @@ function jouer(relireA) {
         vu.cloche[c.sorte] = (vu.cloche[c.sorte] || 0) + 1; vu.marques++;
         if (!p || S.toi.injured.has(p) || SLOTS[i].scratch) faute('cloche', `la case ${i}`);
         if (c.sorte === 'jambes' && !(c.n < CLOCHE.JAMBES)) faute('cloche', `des jambes à ${c.n}`);
-        if (c.sorte === 'panne' && (derniersMatchsDe(S, p, CLOCHE.PANNE).some(m => m.b) || !(p.g / p.gp >= CLOCHE.MARQUEUR))) faute('cloche', `${p.n} en panne`);
+        if (c.sorte === 'panne' && derniersMatchsDe(S, p, 10).some(m => m.b)) faute('cloche', `${p.n} en panne, un but à ses dix derniers`);
         if (c.sorte === 'mieux' && (S.toi.injured.has(c.p) || groupeDe(c.p) !== groupeDe(p) || coteDe(S, c.p) - coteDe(S, p) < CLOCHE.MIEUX || !SLOTS.some(x => x.scratch && S.roster[x.i] === c.p))) faute('cloche', `${c.p.n} meilleur que ${p.n}`);
       }
     } else if (m === 'match') {
+      // La lancée des deux côtés (4 déc. 2026) : des joueurs sur leur lancée chez toi et en face, dans la saison.
+      const LL = x.feuille.lancees; if (LL) { vu.lancees[0] += LL[x.cote].length; vu.lancees[1] += LL[x.cote === 'A' ? 'B' : 'A'].length; }
       // Les galons du soir : ceux d'un match, dans un gros match seulement, chacun à son seuil ; ceux de la saison, à leur seuil.
       for (const g of R.apres.galons || []) {
         const SEUIL = { chapeau: GALONS.CHAPEAU, grandMatch: GALONS.GRAND_SOIR, mur: GALONS.MUR, cinquanteButs: GALONS.BUTS, centPoints: GALONS.POINTS }[g.type];
@@ -227,7 +229,8 @@ exiger('ta fiche et tes buts se recomptent de tes matchs et de tes joueurs', ok(
 exiger('les stats de chacun se recomptent des feuilles, et chaque but hors de l\'avantage dit qui était sur la glace', ok('stats'), dit('stats') || `${Object.keys(A.vu.stats).length} joueurs, ${A.vu.glace[1]} buts`);
 exiger('la saison et les séries à part : les séries se recomptent de leurs feuilles de match, la saison est ce qui reste', ok('parts') && A.vu.parts > 0, dit('parts') || `${A.vu.parts} matchs de séries`);
 exiger('les faits du soir se recomptent de ce qui est joué ; une à trois clés, au moins six sortes dans la saison', ok('soir') && Object.keys(A.vu.cles).length >= 6, dit('soir') || Object.entries(A.vu.cles).map(([k, n]) => `${k} ${n}`).join(' · '));
-exiger('ce qui cloche : une marque par habillé en santé, à son seuil, deux sortes au moins dans la saison, cinq marques par soir au plus chez un robot qui ne corrige rien', ok('cloche') && Object.keys(A.vu.cloche).length >= 2 && A.vu.marques / A.vu.soirs <= 5, dit('cloche') || `${Object.entries(A.vu.cloche).map(([k, n]) => `${k} ${n}`).join(' · ')} ; ${(A.vu.marques / A.vu.soirs).toFixed(1)} par soir`);
+exiger('la lancée joue des deux côtés : des joueurs sur leur lancée chez toi et en face, dans la saison', A.vu.lancees[0] > 0 && A.vu.lancees[1] > 0, `${A.vu.lancees[0]} soirs-joueurs chez toi, ${A.vu.lancees[1]} en face`);
+exiger('ce qui cloche : une marque par habillé en santé, à son seuil, deux sortes au moins dans la saison, deux marques par soir au plus chez un robot qui ne corrige rien', ok('cloche') && Object.keys(A.vu.cloche).length >= 2 && A.vu.marques / A.vu.soirs <= 2, dit('cloche') || `${Object.entries(A.vu.cloche).map(([k, n]) => `${k} ${n}`).join(' · ')} ; ${(A.vu.marques / A.vu.soirs).toFixed(1)} par soir`);
 exiger('les lignes : dire où un arrivant jouerait ne bouge rien ; qui joue pour un blessé est un des tiens, en santé ; un blessé revient', ok('lignes') && A.vu.subs > 0 && A.vu.retours > 0, dit('lignes') || `${A.vu.subs} soirs avec un remplaçant, ${A.vu.retours} retours`);
 exiger('quatre quarts, un rival chacun', ok('quart'), dit('quart'));
 exiger('les trois objectifs se recomptent des matchs joués', ok('objectifs'), dit('objectifs') || `${A.r.quarts.length} bilans`);

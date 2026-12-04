@@ -16,7 +16,7 @@
  *               écusson, l'état, les chiffres en cellules, le menu), ses boutons (`.btn`), ses icônes aux onglets, ses
  *               visages à la tête des lignes de joueurs ; les couleurs sont les jetons du jeu (style.css).
  */
-import { SLOTS, activeLineup, badgesDe, energieDe, jambesGardien, getHiddenRatings, getPlayerKey, PALIERS } from './sim.js';
+import { SLOTS, activeLineup, badgesDe, energieDe, jambesGardien, getHiddenRatings, getPlayerKey, lanceeDe, PALIERS } from './sim.js';
 import { INTENTIONS } from './greffes.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, apportDe, compteDe, marcheDe, seuilSuivant, forceDeLaPiece } from './pieces.js';
 import { COACHS, REGLES_DU_COACH, VOIES } from './coachs.js';
@@ -409,11 +409,13 @@ function pageAlignement(S, V) {
     if (!p) return ligne([s.scratch ? 'Rés' : s.role.slice(0, 3), '<span class="rn-gris">Case vide</span>', '', '', '', '', '', ''], { cls: 'rn-non' });
     const bl = S.toi.injured.get(p), si = tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null, c = cloche.get(s.i);
     const fin = tenu != null && tenu !== s.i ? ['', '', '', si && si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span>` : ''] : chiffres(S, p);
-    // Sous son nom, une seule ligne : ce qui presse d'abord (blessé, qui il remplace, ce qui cloche), sinon son niveau.
+    // Sous son nom, une seule ligne : ce qui presse d'abord (blessé, qui il remplace, ce qui cloche, sa lancée), sinon son niveau.
     const niveau = `<small class="rn-gris">${esc(nomDuNiveau(Math.max(0, niveauDe(p, S.donnees.shard(p.s).players))))}</small>`;
     const presse = bl ? `<small class="rn-rg">blessé · ${bl}${pourLui.has(p) ? ` · ${pourLui.get(p) ? `${esc(court(pourLui.get(p)))} joue` : 'un remplaçant'}` : ''}</small>`
       : ilRemplace.has(p) ? `<small class="rn-or">joue pour ${esc(court(ilRemplace.get(p)))}</small>`
-        : c ? `<small class="rn-rg">${esc(CLOCHE_DITE[c.sorte](c))}</small>` : '';
+        : c ? `<small class="rn-rg">${esc(CLOCHE_DITE[c.sorte](c))}</small>`
+          // Sur sa lancée (`lanceeDe`, js/sim.js) : le moteur le fait mieux finir tant que ça dure ; la seule marque verte.
+          : !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? '<small class="rn-vert">sur sa lancée</small>' : '';
     // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
     return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}<span class="rn-qui"><span>${esc(court(p))}</span>${presse || niveau}</span>`, badgesHtml(p), `<b>${coteDe(S, p) || '—'}</b>`, ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };
