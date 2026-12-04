@@ -8,7 +8,7 @@
  *   1. les scènes du devis sont toutes là : le départ, les pièces, le repêchage, l'ouverture du quart, le bureau et ses
  *      onglets (l'alignement, un joueur tenu, le banc, la masse, le classement, les meneurs, les gardiens de la ligue, la
  *      cédule, la page d'un club, mon club, ses gardiens, ses matchs, un match passé), les pochettes, la pause, la feuille du
- *      soir, l'affiche posée (le duel), le résultat et ses quatre vues, la pièce d'un rival battu, les trois portes, la porte
+ *      soir, l'affiche posée (le duel), le résultat et ses trois vues, la pièce d'un rival battu, les trois portes, la porte
  *      ouverte, l'échange, le bilan, le marché du quart, les séries et leur feuille, la fin ; et celles d'entre deux runs,
  *      ouvertes d'un méta semé (le départ et ses crans, le Club et ses pages, l'Album d'un cartable semé, le solde, une run
  *      d'avant qui s'arrête) ;
@@ -69,7 +69,7 @@ const SUITES = {
   pieces: [],
   repechage: [],
   quart: [],
-  resultat: [['le résultat, le récit', [['seg-r', 'recit']]], ['le résultat, les chiffres', [['seg-r', 'chiffres']]], ['le résultat, la feuille', [['seg-r', 'feuille']]], ['le bureau', [['continuer']]], ...ONGLETS,
+  resultat: [['le résultat, les chiffres', [['seg-r', 'chiffres']]], ['le résultat, la feuille', [['seg-r', 'feuille']]], ['le bureau', [['continuer']]], ...ONGLETS,
     ['la feuille du soir', [['reprendre'], ['aller']]], ['la feuille du soir, les clubs', [['seg-f', 'clubs']]], ['la feuille du soir, à surveiller', [['seg-f', 'joueurs']]], ['la feuille, l\'affiche posée', [['seg-f', 'soir'], ['affiche', '1']]], ['le résultat d\'une affiche', [['jouer']]]],
   piece: [['la pièce d\'un rival battu', [['continuer']]]],
   portes: [['l\'échange', [['vers-echange']]]],

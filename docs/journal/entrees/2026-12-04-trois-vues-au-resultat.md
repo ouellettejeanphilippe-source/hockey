@@ -1,0 +1,6 @@
+- **4 déc. · Trois vues au résultat ; la pénalité de position, mesurée**
+  - JP, par question : *fondre en trois vues* ; *mesurer d'abord* pour la pénalité de position.
+  - Le résultat : « Récit » part ; la manchette et la clé du match montent en tête du Sommaire ; les punitions et les coups, période par période, passent aux Chiffres (`som-seuls`) ; il reste Sommaire, Chiffres, Feuille. En large, le Sommaire à gauche et un segment à deux à droite. Un match passé se rouvre aussi en trois vues.
+  - La mesure (un script à jeter, le malin, 66 graines dès 4000, en paires, l'adaptation comptée après chaque match) : 114,7 → 116,5 points, +1,9 ± 1,7 ; Coupes 4 → 3 ; séries 36 → 30 ; congédiés 8 → 9. Faire fondre la pénalité ne change rien de mesurable. La décision reste à JP.
+  - « En panne » ne sortait jamais : le doute du moteur ne se compte pas dans une run (`_recents`). La marque se lit maintenant dans les feuilles (un marqueur de 0,3 but par match à sa carte, aucun but à ses dix derniers chez toi) : 14 fois à la graine 7. Que la lancée ne joue pas au Rogue est noté dans LIVRAISON.
+  - `check_run` (24), `check_scene` (36), `essai_run` (25) verts.

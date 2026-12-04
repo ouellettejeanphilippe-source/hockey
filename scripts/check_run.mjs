@@ -27,7 +27,7 @@
  */
 import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
-import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
+import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
 import { CAP } from '../js/sim.js';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
@@ -88,6 +88,7 @@ function jouer(relireA) {
         vu.cloche[c.sorte] = (vu.cloche[c.sorte] || 0) + 1; vu.marques++;
         if (!p || S.toi.injured.has(p) || SLOTS[i].scratch) faute('cloche', `la case ${i}`);
         if (c.sorte === 'jambes' && !(c.n < CLOCHE.JAMBES)) faute('cloche', `des jambes à ${c.n}`);
+        if (c.sorte === 'panne' && (derniersMatchsDe(S, p, CLOCHE.PANNE).some(m => m.b) || !(p.g / p.gp >= CLOCHE.MARQUEUR))) faute('cloche', `${p.n} en panne`);
         if (c.sorte === 'mieux' && (S.toi.injured.has(c.p) || groupeDe(c.p) !== groupeDe(p) || coteDe(S, c.p) - coteDe(S, p) < CLOCHE.MIEUX || !SLOTS.some(x => x.scratch && S.roster[x.i] === c.p))) faute('cloche', `${c.p.n} meilleur que ${p.n}`);
       }
     } else if (m === 'match') {

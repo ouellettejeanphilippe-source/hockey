@@ -12,7 +12,7 @@
  *   2. un soir ordinaire tient en cinq touchers au plus (jouer ce soir, au match, passer à la fin, continuer, au bureau) ;
  *   3. le match vu est le match joué : le pointage du résultat (son sommaire) est celui que la run garde ;
  *   3 bis. LE DIRECT, mouvement permis (JP, 25 nov. 2026) : « Au match » ouvre le direct du jeu par-dessus la scène, son
- *      horloge tourne, « Passer à la fin » puis « Continuer » mènent au résultat, dont les quatre vues s'ouvrent, au même
+ *      horloge tourne, « Passer à la fin » puis « Continuer » mènent au résultat, dont les trois vues s'ouvrent, au même
  *      pointage que le direct et que la run ; quitter la page pendant le direct reprend au résultat, le sommaire avec ;
  *   3 ter. LA FICHE D'UN JOUEUR : un nom du direct, un nom du sommaire, une ligne de Mon club l'ouvrent par-dessus (sa
  *      carte, sa saison chez toi, son salaire de la run, ses derniers matchs) ; fermée, on est où on était ;
@@ -231,7 +231,7 @@ if (tardive) {
   await p2.waitForSelector('#runModal [data-a="continuer"]:not([disabled])', { timeout: 20000 });
   const auResultat = await pointageVu(p2), garde = pointageGarde(await lu());
   const vues = [];
-  for (const v of ['recit', 'chiffres', 'feuille', 'sommaire']) { await clic(`#runModal [data-a="seg-r"][data-v="${v}"]`, 250); vues.push(await p2.$eval('#runModal [data-defile="vue"]', el => el.querySelectorAll('.som-racine').length === 1 && el.scrollWidth <= el.clientWidth + 1)); }
+  for (const v of ['chiffres', 'feuille', 'sommaire']) { await clic(`#runModal [data-a="seg-r"][data-v="${v}"]`, 250); vues.push(await p2.$eval('#runModal [data-defile="vue"]', el => el.querySelectorAll('.som-racine').length === 1 && el.scrollWidth <= el.clientWidth + 1)); }
   if (DOSSIER) await p2.screenshot({ path: `${DOSSIER}/essai-sommaire.png` });
   exiger('« Au match » ouvre le direct par-dessus la scène, et son horloge tourne', couvre && h0 !== h1, `${h0} → ${h1}`);
   exiger('le direct, le résultat et la run disent le même pointage', !!garde && auDirect === garde && auResultat === garde, `le direct ${auDirect}, le résultat ${auResultat}, la run ${garde}`);
@@ -240,7 +240,7 @@ if (tardive) {
   const ficheAuSommaire = await fiche.visible();
   await fiche.fermer();
   exiger('un nom du direct et un nom du sommaire ouvrent la fiche du joueur, par-dessus ; fermée, on est où on était', ficheAuDirect && directEncoreLa && ficheAuSommaire && !(await fiche.visible()), `au direct ${ficheAuDirect ? 'oui' : 'non'}, le direct encore là ${directEncoreLa ? 'oui' : 'non'}, au sommaire ${ficheAuSommaire ? 'oui' : 'non'}`);
-  exiger('le résultat ouvre ses quatre vues (le récit, les chiffres, la feuille, le sommaire), sans glisser de côté', vues.length === 4 && vues.every(Boolean), vues.map(x => (x ? 'oui' : 'non')).join(' '));
+  exiger('le résultat ouvre ses trois vues (les chiffres, la feuille, le sommaire), sans glisser de côté', vues.length === 3 && vues.every(Boolean), vues.map(x => (x ? 'oui' : 'non')).join(' '));
   await clic('#runModal [data-a="continuer"]', 400);
   // Au bureau : une ligne de Mon club ouvre la fiche de ton joueur — sa saison chez toi, ses derniers matchs.
   if (await p2.$('#runModal [data-a="onglet"][data-v="club"]')) {
@@ -259,7 +259,7 @@ if (tardive) {
     await clic('#runModal [data-a="seg-m"][data-v="feuille"]', 300);
     const patineurs = await p2.$$eval('#runModal .som-feuille-table', l => l.map(t => t.querySelectorAll('tbody tr').length));
     await clic('#runModal [data-a="fermer-match-vu"]', 300);
-    exiger('un match passé se rouvre de « Matchs » : le pointage que la run garde, ses quatre vues, la feuille des deux clubs ; « Retour » ramène à la liste', rouvert === pointageGarde(await lu()) && vuesDuMatch === 4 && patineurs.length === 2 && patineurs.every(n => n >= 15) && !!(await p2.$('#runModal .rn-boite [data-a="match-vu"]')), `${rouvert} ; ${patineurs.join(' et ')} patineurs`);
+    exiger('un match passé se rouvre de « Matchs » : le pointage que la run garde, ses trois vues, la feuille des deux clubs ; « Retour » ramène à la liste', rouvert === pointageGarde(await lu()) && vuesDuMatch === 3 && patineurs.length === 2 && patineurs.every(n => n >= 15) && !!(await p2.$('#runModal .rn-boite [data-a="match-vu"]')), `${rouvert} ; ${patineurs.join(' et ')} patineurs`);
     await clic('#runModal [data-a="onglet"][data-v="bureau"]', 300);
   }
   // Deuxième soir : quitter la page pendant le direct. Le match est compté ; rouvrir reprend à son résultat, le sommaire avec.

@@ -24,7 +24,7 @@
 import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
-  ceduleDe, noterDepart, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe } from './sim.js';
+  ceduleDe, noterDepart, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix } from './greffes.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -1405,10 +1405,10 @@ export function retoursDuJour(S) {
  * CE QUI CLOCHE DANS TES LIGNES (JP, 3 déc. 2026 : *stats et infos plus claires sur les joueurs*) : au plus une marque par
  * habillé en santé, la plus grave d'abord, lue comme le moteur le jouera ce soir — la case → { sorte, … }. `position` : il
  * joue ailleurs qu'à sa position (`penaliteAdaptee`) ; `haut`, `bas` : à deux crans de sa zone (un cran passe, deux ne
- * passent plus : `malusZoneJoueur`) ; `jambes` : sous `CLOCHE.JAMBES` ; `panne` : le doute du moteur (`lanceeDe`) ; `mieux` :
+ * passent plus : `malusZoneJoueur`) ; `jambes` : sous `CLOCHE.JAMBES` ; `panne` : un marqueur de 0,3 but par match à sa carte, sans but à ses dix derniers chez toi ; `mieux` :
  * un réserviste en santé de son groupe le dépasse d'au moins `CLOCHE.MIEUX` à la cote sur 20 (`p`, ce réserviste).
  */
-export const CLOCHE = { JAMBES: 70, POSITION: 2.5, CRANS: 2, MIEUX: 2 }; // POSITION : en points de cote ; l'aile opposée (2) passe, un centre à l'aile (3) et un ailier au centre (5) se disent tant qu'ils ne s'y sont pas faits
+export const CLOCHE = { JAMBES: 70, POSITION: 2.5, CRANS: 2, MIEUX: 2, MARQUEUR: 0.3, PANNE: 10 }; // POSITION : en points de cote ; l'aile opposée (2) passe, un centre à l'aile (3) et un ailier au centre (5) se disent tant qu'ils ne s'y sont pas faits
 export const coteDe = (S, p) => cote20(p, S.donnees.shard(p.s).players) ?? 0;
 export function ceQuiCloche(S) {
   const T = S.toi, r = S.roster, out = new Map(), sain = p => p && !T.injured.has(p);
@@ -1422,7 +1422,9 @@ export function ceQuiCloche(S) {
       if (ecart >= CLOCHE.CRANS && !joueEnBas(p, s.group, s.unit)) { out.set(s.i, { sorte: s.unit < Math.min(...ideal) ? 'haut' : 'bas' }); continue; }
     }
     if (j < CLOCHE.JAMBES && (s.group !== 'G' || s.unit === 0)) { out.set(s.i, { sorte: 'jambes', n: j }); continue; }
-    if (lanceeDe(p, p._recents) === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
+    // En panne : un vrai marqueur (sa carte) sans but à ses `PANNE` derniers matchs chez toi, lu dans les feuilles jouées.
+    const J = s.group !== 'G' && (p.gp || 0) > 0 && (p.g || 0) / p.gp >= CLOCHE.MARQUEUR ? derniersMatchsDe(S, p, CLOCHE.PANNE) : [];
+    if (J.length === CLOCHE.PANNE && J.every(m => m.b === 0)) out.set(s.i, { sorte: 'panne', n: CLOCHE.PANNE });
   }
   // Le réserviste qui dépasse un habillé : dit une fois, sur le plus faible de son groupe.
   for (const x of CASES.filter(s => s.scratch && sain(r[s.i]) && r[s.i].p !== 'G').map(s => r[s.i]).sort((a, b) => coteDe(S, b) - coteDe(S, a))) {
