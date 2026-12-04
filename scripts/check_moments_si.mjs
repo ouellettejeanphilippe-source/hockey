@@ -141,8 +141,10 @@ function soirs(L) {
   const rare = k => !!MOMENTS_SI[k].rare || k in RARES_DANS_LA_RUN;
   const courants = CLES.filter(k => !rare(k) && !MOMENTS_SI[k].choix), rares = CLES.filter(rare);
   // UN RARE PEUT MANQUER PAR TIRAGE (oct. 2026) : la chasse est 2 % des périodes de duel. Tant qu'un rare manque, on joue
-  // d'autres runs, deux au plus : un moment rare qui n'arrive jamais en quatre saisons est mort.
-  const RUNS_DE_PLUS = 2;
+  // d'autres runs, quatre au plus : un moment rare qui n'arrive jamais en six saisons est mort. (Deux, puis quatre le
+  // 4 déc. 2026 : la lancée des deux côtés a déplacé les saisons, et la bête noire, vue 8 soirs sur six saisons des graines
+  // 3 à 8, ne tombait dans aucune des quatre premières.)
+  const RUNS_DE_PLUS = 4;
   for (let g = 1; g <= RUNS_DE_PLUS && rares.some(k => somme(parMoment[k]) < 1); g++) await joue(Math.max(...GRAINES) + g);
   const nSoirs = somme(parMoment.soirs);
   exiger('des runs sont jouées, et leurs soirs lus', parMoment.soirs.length >= GRAINES.length && nSoirs >= 10 * GRAINES.length, `${parMoment.soirs.length} runs, ${nSoirs} soirs`);
