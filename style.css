@@ -4241,6 +4241,8 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .som-per { margin-bottom: var(--esp-4); }
 /* Le sommaire simple : le reste (`.som-extra`) attend sous « Plus de détails ». */
 .som-racine:not(.som-plus) .som-extra { display: none; }
+/* Sous « Chiffres » du Rogue : les périodes ne gardent que leurs punitions et leurs coups ; une période sans rien ne se montre pas. */
+.som-seuls .som-but:not(.som-extra), .som-seuls .som-per:not(:has(.som-extra)) { display: none; }
 .som-bascule { display: block; width: 100%; min-height: 44px; margin: var(--esp-2) 0 var(--esp-4); }
 .som-pt { float: right; margin-left: var(--esp-2); font: 700 var(--t-1)/1.5 var(--display); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; color: var(--encre-3); }
 /* La feuille de match complète (oct. 2026) : un tableau par club, dans le cadre des tableaux du jeu. */

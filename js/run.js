@@ -262,6 +262,8 @@ export function ouvrirSeance(donnees, R) {
     p.energie = x.e ?? 100;
     if (x.r) p._reserve = x.r;
     if (x.su) p._suite = x.su;
+    if (x.ad) p._adapt = { ...x.ad };
+    if (x.rc) p._recents = [...x.rc];
     if (x.ed) p._carte = { rar: x.ed };
     S.roster[x.i] = p;
     if (x.bl > 0) S.blesses.set(p, x.bl);
@@ -292,11 +294,11 @@ export function ouvrirSeance(donnees, R) {
   if (R.portes && !R.portes.pochette && !R.portes.offerts) tirerLesOfferts(S);
   return S;
 }
-/* Écrire l'effectif dans `R` : la clé de chacun, sa case, ses jambes, son édition, ses matchs à l'infirmerie ; un gardien, ses départs de suite. */
+/* Écrire l'effectif dans `R` : la clé de chacun, sa case, ses jambes, ses matchs joués à chaque rôle, son édition, ses matchs à l'infirmerie ; un gardien, ses départs de suite. */
 export function figer(S) {
   S.R.joueurs = SLOTS.filter(s => S.roster[s.i]).map(s => {
     const p = S.roster[s.i], bl = S.toi.injured.get(p) || 0, ed = p._carte && p._carte.rar;
-    return { k: getPlayerKey(p), i: s.i, e: energieDe(p), ...(p._reserve ? { r: p._reserve } : {}), ...(p._suite ? { su: p._suite } : {}), ...(ed ? { ed } : {}), ...(bl ? { bl } : {}) };
+    return { k: getPlayerKey(p), i: s.i, e: energieDe(p), ...(p._reserve ? { r: p._reserve } : {}), ...(p._suite ? { su: p._suite } : {}), ...(p._adapt ? { ad: p._adapt } : {}), ...(p._recents && p._recents.length ? { rc: p._recents } : {}), ...(ed ? { ed } : {}), ...(bl ? { bl } : {}) };
   });
   S.R.effets = (S.toi.effetsCibles || []).filter(e => e.joueur).map(e => ({ ...e, joueur: getPlayerKey(e.joueur) }));
   S.R.absents = [...(S.toi.absents || [])].map(([p, j]) => [getPlayerKey(p), j]);
@@ -609,11 +611,34 @@ const jouaitHier = (S, i, jour) => S.jours[i].includes(jour - 1);
  */
 function preparer(S, i, jour) {
   const t = S.equipes[i], e = ENERGIE_REF - (jouaitHier(S, i, jour) ? RUN.LIGUE.USURE_DOS_A_DOS : 0), F = S.R.ligue.fiches[i];
-  for (const s of SLOTS) { const p = t.roster[s.i]; if (p) { remettreAZero(p); p.energie = e; } }
+  const M = (S.R.ligue.recents || [])[i] || [], pool = S.ligue[i - 1].pool;
+  for (const s of SLOTS) {
+    const p = t.roster[s.i];
+    if (!p) continue;
+    remettreAZero(p); p.energie = e;
+    // Sa lancée ou son doute (JP, 4 déc. 2026 : *des deux côtés*) : ses buts aux dix derniers matchs que la ligue garde de son club.
+    if (!s.scratch && p.p !== 'G' && M.length) { const k = pool.indexOf(p); p._recents = M.map(m => m.filter(x => x === k).length); }
+  }
   if (t.injured) t.injured.clear();
   t.games = F[0] + F[1] + F[2];
   t._jours = jouaitHier(S, i, jour) ? [0, 1] : [1];
   return t;
+}
+/*
+ * LA LANCÉE ET LE DOUTE, DES DEUX CÔTÉS (JP, 4 déc. 2026 ; `LANCEE`, `lanceeDe`, js/sim.js : un joueur qui vient de marquer
+ * beaucoup finit mieux, un vrai marqueur sans but depuis dix matchs finit moins bien). Le moteur les lit dans `p._recents`,
+ * ses buts match par match. Tes joueurs gardent les leurs (`jouerLeMatch`, `figer`). Un club de la ligue arrive remis à
+ * zéro : la run garde donc les marqueurs de ses `RECENTS` derniers matchs (`R.ligue.recents[i]` : par match, l'indice dans
+ * son vestiaire de chaque marqueur) et les lui rend à chaque match (`preparer`). En saison, SES MATCHS CONTRE TOI N'Y
+ * ENTRENT PAS : la ligue reste la même quoi que tu fasses de ton club ; en séries, où il ne joue que toi, ils y entrent.
+ */
+const RECENTS = 10;
+function noterLesButs(S, i, f, cote) {
+  const L = S.R.ligue, pool = S.ligue[i - 1].pool;
+  if (!L.recents) L.recents = [];
+  const M = L.recents[i] || (L.recents[i] = []);
+  M.push((f.buts || []).filter(b => b.cote === cote && !b.fusillade && b.marqueur).map(b => pool.indexOf(b.marqueur)));
+  if (M.length > RECENTS) M.shift();
 }
 /* Le pointage d'une feuille, sans le but des tirs de barrage (personne ne l'a marqué). */
 const butsDe = (f, cote) => (f.buts || []).filter(b => b.cote === cote && !b.fusillade).length;
@@ -681,6 +706,7 @@ function jouerLaLigueJusqua(S, fin) {
       const A = preparer(S, m.a, d), B = preparer(S, m.b, d), f = feuilleVierge();
       const r = avecHasardIsole(`ligue:${R.graine}:${d}:${m.a}-${m.b}`, () => playGame(A, B, 1, false, false, f, 0, true));
       compterAuClassement(S, m.a, m.b, r, f);
+      noterLesButs(S, m.a, f, 'A'); noterLesButs(S, m.b, f, 'B');
       if (d === fin) soir.push({ a: m.a, b: m.b, gfA: r.gfA, gfB: r.gfB, ot: !!r.ot });
     }
   }
@@ -979,7 +1005,7 @@ export const intentionCeSoir = S => leurJeuDuDuel(S.toi, clubDe(S, S.R.soir).tea
  */
 export function jouerLeMatch(S) {
   const R = S.R, c = R.soir, club = clubDe(S, c), cle = cleDuMatch(R), duel = estUnDuel(c), dominante = duel ? dominanteCeSoir(S) : null;
-  const adv = adversaireDuSoir(S);
+  const adv = adversaireDuSoir(S), habilles = activeLineup(S.toi);
   let res;
   if (duel) {
     const moment = c.sorte === 'serie' ? { serie: true, ronde: R.series.ronde } : null;
@@ -991,6 +1017,16 @@ export function jouerLeMatch(S) {
     res = { gagne: r.winner === S.toi, ot: !!r.ot, gf: c.visiteur ? r.gfB : r.gfA, ga: c.visiteur ? r.gfA : r.gfB, feuille: f };
   }
   deshabiller(adv); leverLeSoir(S, adv);
+  // Chacun se fait à sa case (JP, 4 déc. 2026 : *la faire fondre*, comme au 82-0) : un match de plus à ce rôle, et sa pénalité de position fond (`penaliteAdaptee`, js/sim.js).
+  const buts = (res.feuille.buts || []).filter(b => !b.fusillade);
+  for (const s of HABILLES) {
+    const p = habilles[s.i];
+    if (!p) continue;
+    (p._adapt = p._adapt || {})[s.role] = (p._adapt[s.role] || 0) + 1;
+    // Ses buts de ce soir, pour sa lancée ou son doute des prochains matchs.
+    if (p.p !== 'G') { (p._recents = p._recents || []).push(buts.filter(b => b.marqueur === p).length); if (p._recents.length > RECENTS) p._recents.shift(); }
+  }
+  if (c.sorte === 'serie') noterLesButs(S, c.i, res.feuille, c.visiteur ? 'A' : 'B');
   return { ...res, cote: c.visiteur ? 'B' : 'A', adv: club, duel };
 }
 
@@ -1405,7 +1441,7 @@ export function retoursDuJour(S) {
  * CE QUI CLOCHE DANS TES LIGNES (JP, 3 déc. 2026 : *stats et infos plus claires sur les joueurs*) : au plus une marque par
  * habillé en santé, la plus grave d'abord, lue comme le moteur le jouera ce soir — la case → { sorte, … }. `position` : il
  * joue ailleurs qu'à sa position (`penaliteAdaptee`) ; `haut`, `bas` : à deux crans de sa zone (un cran passe, deux ne
- * passent plus : `malusZoneJoueur`) ; `jambes` : sous `CLOCHE.JAMBES` ; `panne` : le doute du moteur (`lanceeDe`) ; `mieux` :
+ * passent plus : `malusZoneJoueur`) ; `jambes` : sous `CLOCHE.JAMBES` ; `panne` : le doute du moteur (`lanceeDe`), qui lui coûte de la finition ; `mieux` :
  * un réserviste en santé de son groupe le dépasse d'au moins `CLOCHE.MIEUX` à la cote sur 20 (`p`, ce réserviste).
  */
 export const CLOCHE = { JAMBES: 70, POSITION: 2.5, CRANS: 2, MIEUX: 2 }; // POSITION : en points de cote ; l'aile opposée (2) passe, un centre à l'aile (3) et un ailier au centre (5) se disent tant qu'ils ne s'y sont pas faits
@@ -1422,7 +1458,7 @@ export function ceQuiCloche(S) {
       if (ecart >= CLOCHE.CRANS && !joueEnBas(p, s.group, s.unit)) { out.set(s.i, { sorte: s.unit < Math.min(...ideal) ? 'haut' : 'bas' }); continue; }
     }
     if (j < CLOCHE.JAMBES && (s.group !== 'G' || s.unit === 0)) { out.set(s.i, { sorte: 'jambes', n: j }); continue; }
-    if (lanceeDe(p, p._recents) === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
+    if (s.group !== 'G' && lanceeDe(p, p._recents) === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
   }
   // Le réserviste qui dépasse un habillé : dit une fois, sur le plus faible de son groupe.
   for (const x of CASES.filter(s => s.scratch && sain(r[s.i]) && r[s.i].p !== 'G').map(s => r[s.i]).sort((a, b) => coteDe(S, b) - coteDe(S, a))) {
@@ -1625,7 +1661,9 @@ function jouerUnMatchDeSerie(S, x, ronde) {
   const R = S.R, n = x.w + x.l, chezA = CHEZ_LE_MIEUX_CLASSE.includes(n);
   const A = preparer(S, x.a, -1), B = preparer(S, x.b, -1);
   A._jours = B._jours = [1];
-  const r = avecHasardIsole(`serie:${R.graine}:${ronde}:${x.a}-${x.b}:${n}`, () => playGame(chezA ? A : B, chezA ? B : A, 0, false, true, null, ronde));
+  const f = feuilleVierge();
+  const r = avecHasardIsole(`serie:${R.graine}:${ronde}:${x.a}-${x.b}:${n}`, () => playGame(chezA ? A : B, chezA ? B : A, 0, false, true, f, ronde));
+  noterLesButs(S, x.a, f, chezA ? 'A' : 'B'); noterLesButs(S, x.b, f, chezA ? 'B' : 'A');
   if ((r.winner === A)) x.w++; else x.l++;
 }
 /*

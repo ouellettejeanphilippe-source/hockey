@@ -16,7 +16,7 @@
  *               écusson, l'état, les chiffres en cellules, le menu), ses boutons (`.btn`), ses icônes aux onglets, ses
  *               visages à la tête des lignes de joueurs ; les couleurs sont les jetons du jeu (style.css).
  */
-import { SLOTS, activeLineup, badgesDe, energieDe, jambesGardien, getHiddenRatings, getPlayerKey, PALIERS } from './sim.js';
+import { SLOTS, activeLineup, badgesDe, energieDe, jambesGardien, getHiddenRatings, getPlayerKey, lanceeDe, PALIERS } from './sim.js';
 import { INTENTIONS } from './greffes.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, apportDe, compteDe, marcheDe, seuilSuivant, forceDeLaPiece } from './pieces.js';
 import { COACHS, REGLES_DU_COACH, VOIES } from './coachs.js';
@@ -409,11 +409,13 @@ function pageAlignement(S, V) {
     if (!p) return ligne([s.scratch ? 'Rés' : s.role.slice(0, 3), '<span class="rn-gris">Case vide</span>', '', '', '', '', '', ''], { cls: 'rn-non' });
     const bl = S.toi.injured.get(p), si = tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null, c = cloche.get(s.i);
     const fin = tenu != null && tenu !== s.i ? ['', '', '', si && si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span>` : ''] : chiffres(S, p);
-    // Sous son nom, une seule ligne : ce qui presse d'abord (blessé, qui il remplace, ce qui cloche), sinon son niveau.
+    // Sous son nom, une seule ligne : ce qui presse d'abord (blessé, qui il remplace, ce qui cloche, sa lancée), sinon son niveau.
     const niveau = `<small class="rn-gris">${esc(nomDuNiveau(Math.max(0, niveauDe(p, S.donnees.shard(p.s).players))))}</small>`;
     const presse = bl ? `<small class="rn-rg">blessé · ${bl}${pourLui.has(p) ? ` · ${pourLui.get(p) ? `${esc(court(pourLui.get(p)))} joue` : 'un remplaçant'}` : ''}</small>`
       : ilRemplace.has(p) ? `<small class="rn-or">joue pour ${esc(court(ilRemplace.get(p)))}</small>`
-        : c ? `<small class="rn-rg">${esc(CLOCHE_DITE[c.sorte](c))}</small>` : '';
+        : c ? `<small class="rn-rg">${esc(CLOCHE_DITE[c.sorte](c))}</small>`
+          // Sur sa lancée (`lanceeDe`, js/sim.js) : le moteur le fait mieux finir tant que ça dure ; la seule marque verte.
+          : !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? '<small class="rn-vert">sur sa lancée</small>' : '';
     // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
     return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}<span class="rn-qui"><span>${esc(court(p))}</span>${presse || niveau}</span>`, badgesHtml(p), `<b>${coteDe(S, p) || '—'}</b>`, ...fin], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };
@@ -769,37 +771,37 @@ const gainsDuMatch = a => [a.pts ? `<span class="rn-vert">+${a.pts} point${a.pts
 /*
  * LE RÉSULTAT EST LE SOMMAIRE DU MATCH (JP, 25 nov. 2026 : *je m'ennuie de l'ancien moteur de match, avec stats super
  * détaillées*) : celui du jeu (js/bilan.js `sommaireHtml`), le même qu'aux séries du 82-0. D'un trait, il fait dix écrans :
- * il se range en quatre vues, une intention chacune, dans un cadre qui défile.
- *   « Sommaire »  ce qu'on vient chercher : qui a gagné et le pointage ; ce que le match t'a donné et ton rang, hier et ce
- *                 soir (c'est lui que le proprio lit) ; les pièces de ton banc qui ont joué ; les trois étoiles ; les buts ;
- *                 puis les autres pointages du soir, pour que la ligue existe.
- *   « Récit »     le match raconté : les faits saillants, puis chaque période avec ses récits, ses punitions, ses coups.
- *   « Chiffres »  le match compté : les tirs par période, l'avantage numérique, les punitions ; la glace et ses tirs ; les
- *                 gardiens.
+ * il se range en trois vues, une intention chacune, dans un cadre qui défile (JP, 4 déc. 2026 : « Récit » fondu au Sommaire,
+ * qui montraient tous deux les buts).
+ *   « Sommaire »  ce qu'on vient chercher : qui a gagné et le pointage ; la manchette et la clé du match ; ce que le match
+ *                 t'a donné et ton rang, hier et ce soir (c'est lui que le proprio lit) ; les pièces de ton banc qui ont
+ *                 joué ; les trois étoiles ; les buts ; puis les autres pointages du soir, pour que la ligue existe.
+ *   « Chiffres »  le match compté : les tirs par période, l'avantage numérique ; la glace et ses tirs ; les gardiens ; les
+ *                 punitions et les coups, période par période.
  *   « Feuille »   ce que chaque patineur des deux clubs a fait ce soir : TG, B, A, PTS, +/−, T, MÉ, BL, PUN (elle glisse de côté).
  * Un seul bouton : la suite.
  */
-const VUES_DU_RESULTAT = [['sommaire', 'Sommaire'], ['recit', 'Récit'], ['chiffres', 'Chiffres'], ['feuille', 'Feuille']];
-/* Une vue du sommaire d'un match (`sommaireHtml`, js/bilan.js). Sous « Sommaire », les périodes ne montrent que leurs buts ; ailleurs, tout se lit (`som-plus`). */
-const som = (html, tout = true) => `<div class="som-racine${tout ? ' som-plus' : ''}">${html}</div>`;
-const vueDuSommaire = (P, vue, tete, soir = '') => (vue === 'recit' ? som(P.saillants + P.periodes) : vue === 'chiffres' ? som(P.tableau + P.glace + P.gardiens) : vue === 'feuille' ? som(P.feuille) : `${tete}${som(P.lignes + soir + P.etoiles + P.periodes, false)}`);
+const VUES_DU_RESULTAT = [['sommaire', 'Sommaire'], ['chiffres', 'Chiffres'], ['feuille', 'Feuille']];
+/* Une vue du sommaire d'un match (`sommaireHtml`, js/bilan.js). Sous « Sommaire », les périodes ne montrent que leurs buts (sans `som-plus`) ; sous « Chiffres », que leurs punitions et leurs coups (`som-seuls`). */
+const som = (html, cls = ' som-plus') => `<div class="som-racine${cls}">${html}</div>`;
+const vueDuSommaire = (P, vue, tete, soir = '') => (vue === 'chiffres' ? som(`${P.tableau}${P.glace}${P.gardiens}<div class="som-seuls">${P.periodes}</div>`) : vue === 'feuille' ? som(P.feuille) : `${tete}${som(P.saillants + P.lignes + soir + P.etoiles + P.periodes, '')}`);
 /*
- * LES VUES D'UN MATCH, À L'ÉCRAN. Au téléphone, un segment à quatre et une boîte qui défile. En large, le Sommaire reste à
- * gauche (qui a gagné, ton soir) et un segment à trois ouvre le reste à droite : le récit, les chiffres, la feuille.
+ * LES VUES D'UN MATCH, À L'ÉCRAN. Au téléphone, un segment à trois et une boîte qui défile. En large, le Sommaire reste à
+ * gauche (qui a gagné, ton soir) et un segment à deux ouvre le reste à droite : les chiffres, la feuille.
  * `geste` : le geste du segment ; `fin` : ce qui suit le Sommaire (les autres pointages de la ligue).
  */
 function vuesDuMatch(P, V, geste, choix, tete, soir = '', fin = '') {
   const vue = VUES_DU_RESULTAT.some(([k]) => k === choix) ? choix : 'sommaire', dans = html => `<div class="rn-somm">${html}</div>`;
   if (!large(V)) return `${segment(geste, vue, VUES_DU_RESULTAT)}${boite('vue', dans(`${vueDuSommaire(P, vue, tete, soir)}${vue === 'sommaire' ? fin : ''}`))}`;
-  const droite = vue === 'sommaire' ? 'recit' : vue;
+  const droite = vue === 'sommaire' ? 'chiffres' : vue;
   return cote(boite('sommaire', dans(`${vueDuSommaire(P, 'sommaire', tete, soir)}${fin}`)), pile(segment(geste, droite, VUES_DU_RESULTAT.slice(1)), boite('vue', dans(vueDuSommaire(P, droite, '')))));
 }
 /* Ce qui fait d'une ligne de match une ligne qui rouvre sa feuille de match : rien, pour un match d'avant les archives. */
 const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.b.vieux ? { a: 'match-vu', v: k } : {}; };
 /*
- * UN MATCH PASSÉ, ROUVERT (JP, 25 nov. 2026 : *la feuille de match, partout*) : les quatre vues du résultat, lues de sa
- * feuille de match gardée. Elle ne garde ni chaque lancer ni chaque coup : le récit dit les buts, les punitions, les
- * bagarres et les blessures, sans les coups d'épaule ni les faits saillants ; les chiffres, sans la carte des tirs. Ouvert
+ * UN MATCH PASSÉ, ROUVERT (JP, 25 nov. 2026 : *la feuille de match, partout*) : les trois vues du résultat, lues de sa
+ * feuille de match gardée. Elle ne garde ni chaque lancer ni chaque coup : le sommaire sans les faits saillants ; les chiffres, sans la carte des tirs ni les
+ * coups d'épaule. Ouvert
  * de Mon club et de la cédule ; « Retour » y ramène.
  */
 export function sceneMatchVu(S, V) {
