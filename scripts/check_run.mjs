@@ -27,7 +27,7 @@
  */
 import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
-import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
+import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
 import { CAP } from '../js/sim.js';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
@@ -39,7 +39,7 @@ const ok = k => !(fautes[k] || []).length;
 const dit = k => (fautes[k] || []).slice(0, 3).join(' · ');
 
 function jouer(relireA) {
-  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0] };
+  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0 };
   return jouerLaRun(ROBOT, GRAINE, { relireA, espion: (m, S, x) => {
     const R = S.R;
     if (m === 'repeche') {
@@ -76,6 +76,17 @@ function jouer(relireA) {
       const avant = JSON.stringify(Object.values(S.roster).map(p => p && getPlayerKey(p))), sortant = effectifDe(S).find(p => p.p !== 'G'), neuf = S.ligue[0].pool.find(p => groupeDe(p) === groupeDe(sortant));
       const ou = caseApresSignature(S, neuf, sortant);
       if (!ou || !ou.cas || ou.avec.includes(neuf) || JSON.stringify(Object.values(S.roster).map(p => p && getPlayerKey(p))) !== avant) faute('lignes', 'dire où il jouerait a bougé tes lignes');
+      // Un échange ne bouge que ses deux cases (5 déc. 2026 : tes trios restent où tu les mets) ; défait, tout est comme avant ; un gardien à l'avant se refuse, et dit pourquoi.
+      const cles = () => SLOTS.map(s => { const p = S.roster[s.i]; return p ? getPlayerKey(p) : ''; }), A0 = cles();
+      if (echangerDeuxCases(S, 0, 9)) {
+        const A1 = cles();
+        if (A1.some((k, i) => k !== A0[i] && i !== 0 && i !== 9) || A1[0] !== A0[9] || A1[9] !== A0[0]) faute('lignes', 'un échange a bougé une autre case');
+        echangerDeuxCases(S, 0, 9);
+        if (cles().join() !== A0.join()) faute('lignes', 'défaire ne ramène pas tes lignes');
+        vu.echanges++;
+      }
+      const G = SLOTS.find(s => s.group === 'G' && !s.scratch);
+      if (S.roster[0] && S.roster[G.i] && (echangerDeuxCases(S, 0, G.i) || !refusDe(S, 0, G.i))) faute('lignes', 'un avant devant le filet');
       for (const x of remplacantsDuSoir(S)) {
         vu.subs++;
         if (!S.toi.injured.has(x.blesse) || (x.pour && (S.toi.injured.has(x.pour) || !Object.values(S.roster).includes(x.pour)))) faute('lignes', `${x.blesse.n} : son remplaçant`);
@@ -231,7 +242,7 @@ exiger('la saison et les séries à part : les séries se recomptent de leurs fe
 exiger('les faits du soir se recomptent de ce qui est joué ; une à trois clés, au moins six sortes dans la saison', ok('soir') && Object.keys(A.vu.cles).length >= 6, dit('soir') || Object.entries(A.vu.cles).map(([k, n]) => `${k} ${n}`).join(' · '));
 exiger('la lancée joue des deux côtés : des joueurs sur leur lancée chez toi et en face, dans la saison', A.vu.lancees[0] > 0 && A.vu.lancees[1] > 0, `${A.vu.lancees[0]} soirs-joueurs chez toi, ${A.vu.lancees[1]} en face`);
 exiger('ce qui cloche : une marque par habillé en santé, à son seuil, deux sortes au moins dans la saison, deux marques par soir au plus chez un robot qui ne corrige rien', ok('cloche') && Object.keys(A.vu.cloche).length >= 2 && A.vu.marques / A.vu.soirs <= 2, dit('cloche') || `${Object.entries(A.vu.cloche).map(([k, n]) => `${k} ${n}`).join(' · ')} ; ${(A.vu.marques / A.vu.soirs).toFixed(1)} par soir`);
-exiger('les lignes : dire où un arrivant jouerait ne bouge rien ; qui joue pour un blessé est un des tiens, en santé ; un blessé revient', ok('lignes') && A.vu.subs > 0 && A.vu.retours > 0, dit('lignes') || `${A.vu.subs} soirs avec un remplaçant, ${A.vu.retours} retours`);
+exiger('les lignes : dire où un arrivant jouerait ne bouge rien ; un échange ne bouge que ses deux cases et se défait ; qui joue pour un blessé est un des tiens, en santé ; un blessé revient', ok('lignes') && A.vu.subs > 0 && A.vu.retours > 0 && A.vu.echanges > 0, dit('lignes') || `${A.vu.subs} soirs avec un remplaçant, ${A.vu.retours} retours, ${A.vu.echanges} échanges de deux cases défaits`);
 exiger('quatre quarts, un rival chacun', ok('quart'), dit('quart'));
 exiger('les trois objectifs se recomptent des matchs joués', ok('objectifs'), dit('objectifs') || `${A.r.quarts.length} bilans`);
 exiger('deux objectifs manqués coûtent un cœur, jamais sous zéro', ok('coeurs'), dit('coeurs'));
