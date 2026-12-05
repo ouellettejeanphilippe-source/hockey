@@ -1382,14 +1382,6 @@ export function vestiaireDe(S, x) {
   const club = clubDe(S, x), vus = new Set(S.R.vus), offerts = club && S.R.portes && S.R.portes.offerts;
   return (club ? club.pool.filter(p => !offerts || offerts.includes(getPlayerKey(p))) : S.pochette || []).filter(p => !vus.has(getPersonKey(p))).sort((a, b) => v(b) - v(a)).map(p => ({ p, tient: tient(S, p) }));
 }
-/* Ranger tes trios et tes paires du plus fort au moins fort : l'ordre n'est pas un choix, leur composition, oui. */
-function rangerLesUnites(roster) {
-  for (const [g, n] of [['F', 4], ['D', 3]]) {
-    const unites = Array.from({ length: n }, (_, u) => HABILLES.filter(s => s.group === g && s.unit === u));
-    const contenu = unites.map((cases, u) => ({ u, ps: cases.map(s => roster[s.i]) })).map(x => ({ ...x, v: x.ps.reduce((a, p) => a + (p ? v(p) : 0), 0) }));
-    contenu.sort((a, b) => b.v - a.v || a.u - b.u).forEach((x, u) => unites[u].forEach((s, k) => { roster[s.i] = x.ps[k]; }));
-  }
-}
 /*
  * SIGNER : l'arrivant prend la case de celui qui sort ; la part du salaire de celui-ci qui ne se libère pas reste au
  * plafond pour la run (`R.mort`). `auMieux` (les robots) : tout l'alignement refait. Rend faux si le plafond ne tient pas.
@@ -1407,17 +1399,14 @@ export function signer(S, p, sortant, { auMieux = false } = {}) {
   R.vus.push(getPersonKey(p));
   R.anciens.push(getPlayerKey(sortant));
   if (auMieux) { const r = autoRoster(effectifDe(S)); for (const s of CASES) S.roster[s.i] = r[s.i] || null; }
-  else rangerLesUnites(S.roster);
   rebatir(S);
   return true;
 }
-/* Où l'arrivant jouera, sans rien signer : sa case une fois les unités rangées, et avec qui. */
+/* Où l'arrivant jouera, sans rien signer : la case de celui qui sort, et avec qui. */
 export function caseApresSignature(S, p, sortant) {
   const cas = CASES.find(s => S.roster[s.i] === sortant);
   if (!cas) return null;
-  const r = { ...S.roster, [cas.i]: p };
-  rangerLesUnites(r);
-  const s = CASES.find(x => r[x.i] === p);
+  const r = { ...S.roster, [cas.i]: p }, s = cas;
   return { cas: s, avec: s.scratch || s.group === 'G' ? [] : HABILLES.filter(x => x.group === s.group && x.unit === s.unit && x !== s).map(x => r[x.i]).filter(Boolean) };
 }
 export function rangerAuMieux(S) {
@@ -1508,12 +1497,15 @@ export function acheterLaPochette(S, cle, joueurs) {
 }
 
 /* ---------- l'alignement ---------- */
-/* Échanger deux cases de ton alignement, si chacun convient à la case de l'autre ; puis tes trios se rangent. */
+/*
+ * Échanger deux cases de ton alignement, si chacun convient à la case de l'autre. RIEN D'AUTRE NE BOUGE (JP, 5 déc. 2026 :
+ * *tes trios restent où tu les mets* ; défait « l'ordre n'est pas un choix », qui reclassait les trios par force après
+ * chaque échange) : le rang d'un trio est à toi, la marque « trop haut pour lui » dit quand il cloche.
+ */
 export function echangerDeuxCases(S, i, j) {
   const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
   if (!a || !b || i === j || (pa && !fits(pa, b)) || (pb && !fits(pb, a))) return false;
   S.roster[i] = pb; S.roster[j] = pa;
-  rangerLesUnites(S.roster);
   rebatir(S);
   figer(S);
   return true;
@@ -1528,9 +1520,15 @@ export function siTenu(S, i, j) {
   const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
   if (!a || !b || i === j || !pa || !fits(pa, b) || (pb && !fits(pb, a))) return null;
   const essai = { ...S.roster, [i]: pb, [j]: pa };
-  const noms = (r, s) => (s.scratch || s.group === 'G' ? [] : accordsDeLigne(r, s.group === 'F' ? s.unit : Math.min(2, s.unit)).map(x => x.aff.cle));
-  const avantB = noms(S.roster, b), apresB = noms(essai, b), avantA = noms(S.roster, a), apresA = noms(essai, a);
-  return { plus: apresB.filter(k => !avantB.includes(k)), moins: avantA.filter(k => !apresA.includes(k)) };
+  const noms = (r, s) => (s.scratch || s.group === 'G' ? [] : accordsDeLigne(r, s.group === 'F' ? s.unit : Math.min(2, s.unit)).map(x => x.aff));
+  const avantB = noms(S.roster, b), apresB = noms(essai, b), avantA = noms(S.roster, a), apresA = noms(essai, a), sans = (l, m) => l.filter(x => !m.some(y => y.cle === x.cle));
+  return { plus: sans(apresB, avantB), moins: sans(avantA, apresA) };
+}
+/* Pourquoi le joueur tenu ne peut pas viser cette case : { p (celui qui n'y joue pas), groupe (de la case refusée) }, ou rien. */
+export function refusDe(S, i, j) {
+  const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
+  if (!a || !b || !pa || i === j) return null;
+  return !fits(pa, b) ? { p: pa, groupe: b.group } : pb && !fits(pb, a) ? { p: pb, groupe: a.group } : null;
 }
 
 /* ---------- le ballottage, seulement s'il le faut (§ 3.6 ; JP, 16 nov. 2026) ---------- */

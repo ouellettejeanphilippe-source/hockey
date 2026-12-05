@@ -448,7 +448,8 @@ const GESTES = {
   menu: () => { garder(); fermer(); return false; },
   abandonner: () => { if (!V.sur) { V.sur = true; return; } clearTimeout(minuterie); finir(S, 'quitte'); return suivre(); },
   // une pièce offerte : au départ, d'un rival, d'une élite
-  'voir-piece': v => { V.piece = v; V.montee = null; },
+  // Retoucher la pièce choisie la lâche (au marché, on peut repartir sans rien prendre).
+  'voir-piece': v => { V.piece = V.piece === v && S && S.R.phase === 'marche' ? null : v; },
   'piece-sort': v => { V.sort = V.sort === v ? null : v; },
   'prendre-piece': () => {
     const o = S.R.apres.offertes, cle = o.includes(V.piece) ? V.piece : o[0];
@@ -470,7 +471,7 @@ const GESTES = {
   },
   // l'ouverture du quart, le bureau
   'vers-bureau': () => { versLeBureau(S); return suivre(); },
-  onglet: v => { Object.assign(V, { onglet: v, tenu: null, vise: null, ecran: null, histoire: null, ranger: false }); },
+  onglet: v => { Object.assign(V, { onglet: v, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; },
   'seg-s': v => { V.segS = v; },
   'seg-l': v => { V.segL = v; },
@@ -493,15 +494,20 @@ const GESTES = {
   // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).
   case: v => {
     const i = Number(v);
-    if (V.tenu == null) V.tenu = i; else if (V.tenu === i) { V.tenu = null; V.vise = null; } else if (V.vise === i) V.vise = null; else if (siTenu(S, V.tenu, i)) V.vise = i; else jouerSon('refus');
+    V.refus = null; V.bouge = null;
+    if (V.tenu == null) V.tenu = i; else if (V.tenu === i) { V.tenu = null; V.vise = null; } else if (V.vise === i) V.vise = null; else if (siTenu(S, V.tenu, i)) V.vise = i;
+    // Une case où il ne joue pas : le bandeau dit pourquoi.
+    else { V.refus = i; jouerSon('refus'); }
   },
-  lacher: () => { V.tenu = null; V.vise = null; },
+  lacher: () => { V.tenu = null; V.vise = null; V.refus = null; },
   // « Ranger au mieux » refait toutes tes lignes : le premier toucher l'arme, le second le fait.
-  ranger: () => { if (V.ranger) { rangerAuMieux(S); jouerSon('valide'); garder(); V.ranger = false; } else V.ranger = true; V.tenu = null; V.vise = null; },
+  ranger: () => { if (V.ranger) { rangerAuMieux(S); jouerSon('valide'); garder(); V.ranger = false; } else V.ranger = true; V.tenu = null; V.vise = null; V.refus = null; V.bouge = null; },
   echanger: () => {
-    if (V.tenu != null && V.vise != null && echangerDeuxCases(S, V.tenu, V.vise)) { jouerSon('valide'); garder(); } else jouerSon('refus');
-    V.tenu = null; V.vise = null;
+    // L'échange bouge ces deux cases et rien d'autre : elles restent allumées, et « Défaire » les remet.
+    if (V.tenu != null && V.vise != null && echangerDeuxCases(S, V.tenu, V.vise)) { jouerSon('valide'); garder(); V.bouge = [V.tenu, V.vise]; } else jouerSon('refus');
+    V.tenu = null; V.vise = null; V.refus = null;
   },
+  defaire: () => { if (V.bouge && echangerDeuxCases(S, V.bouge[0], V.bouge[1])) { jouerSon('tap'); garder(); } V.bouge = null; },
   aller: () => { if (allerAuMatch(S)) return suivre(); },
   etal: () => { V.ecran = 'etal'; },
   'fermer-etal': () => { V.ecran = null; },
@@ -511,11 +517,9 @@ const GESTES = {
   reponse: v => {
     const h = V.histoire.h, o = h.H.options[Number(v)], de = repondre(S, h, o.cle);
     garder();
-    if (!de) { V.ecran = null; V.histoire = null; return; }
-    // Le dé se montre avant de revenir au bureau.
-    V.histoire = { ...V.histoire, dit: `Le dé : ${de.face}. ${de.gagne ? 'Ça tourne pour lui.' : 'Ça ne tourne pas.'}`, options: [] };
-    jouerSon(de.gagne ? 'recompense' : 'arriere');
-    minuterie = setTimeout(() => { if (V.ecran !== 'histoire') return; V.ecran = null; V.histoire = null; rendre(); }, 1800);
+    // La scène reste et dit ce que la réponse a changé, le dé s'il y en a un ; « Au bureau » repart (JP, 5 déc. 2026 : plus de minuterie).
+    V.histoire = { ...V.histoire, prise: Number(v), de: de || null };
+    jouerSon(de ? (de.gagne ? 'recompense' : 'arriere') : 'valide');
   },
   // le ballottage
   reclamer: v => { const p = offresVues(S).find(x => getPlayerKey(x) === v) || null; reclamer(S, p); jouerSon(p ? 'valide' : 'tap'); return suivre(); },
@@ -549,7 +553,7 @@ const GESTES = {
   // le bilan, le marché du quart
   'apres-bilan': () => { apresLeBilan(S); return suivre(); },
   // La carte à monter : la première touche prend celui qui avance le plus ton banc, les suivantes passent au suivant.
-  'voir-montee': () => { const c = aMonter(S); if (!c.length) return; V.montee = getPlayerKey(c[(Math.max(0, c.findIndex(x => getPlayerKey(x.p) === V.montee)) + 1) % c.length].p); V.piece = null; },
+  'voir-montee': () => { const c = aMonter(S); if (!c.length) return; V.montee = getPlayerKey(c[(Math.max(0, c.findIndex(x => getPlayerKey(x.p) === V.montee)) + 1) % c.length].p); },
   'monter-au-marche': v => { const p = joueurDe(v); if (p && monterAuMarche(S, p)) { jouerSon('recompense'); V.montee = null; garder(); } else jouerSon('refus'); },
   'acheter-piece': v => { if (acheterLaPiece(S, v, V.sort || null)) { jouerSon('recompense'); V.piece = null; V.sort = null; garder(); } else jouerSon('refus'); },
   'quitter-marche': () => { quitterLeMarche(S); return suivre(); },

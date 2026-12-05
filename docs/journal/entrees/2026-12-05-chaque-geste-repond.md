@@ -1,0 +1,9 @@
+- **5 déc. · Chaque geste répond**
+  - JP : *améliore ui pour que toutes les fonctions, genre lignes, acheter packs, etc soient plus efficaces et claires*. Un audit du parcours par `rogue-ux` (sept gestes retracés dans le code, dix problèmes classés), puis quatre questions tranchées par JP : tes trios restent où tu les mets ; la pochette reste à un toucher ; tes gestes au-dessus de « Tes lignes » ; un bouton « Au bureau » à l'histoire.
+  - Les lignes : `rangerLesUnites` part (il reclassait les trios par force après chaque échange et chaque signature, sans le dire). Un échange bouge deux cases, les laisse allumées, dit « Koivu au 1er trio · Palat au 2e trio » et offre « Défaire » ; un refus dit sa raison (`refusDe`) ; les chiffres restent quand on tient un joueur ; l'accord qu'un échange allume se nomme ; un blessé ou un réserviste tenu dit quoi toucher.
+  - Signer : « Ton banc : 🚀 12 › 10 ●○○ » pour chaque pièce dont le compte bouge, un point vert sur les sortants que ton banc compte ; les trois joueurs tendus portent leur apport au banc.
+  - Le marché : trois boutons toujours là, chacun son prix ou sa raison ; retoucher une pièce la lâche ; la carte à monter dit « 1 de 23 ».
+  - La feuille du soir : tes gestes avant tes lignes ; chaque gardien dit son % d'arrêts ; « Bureau » dit qu'il retire l'affiche ou l'enjeu.
+  - Aussi : « Il te manque 12 » à l'étal et à « Relancer » ; le prix perdu sous « Ne rien signer » ; l'histoire répondue reste à l'écran (la minuterie de 1,8 s part) ; le ballottage dit la durée et la cote ; le Banc nomme qui chaque pièce compte.
+  - Pas fait : une ligne au fil du bureau pour un joueur signé ; le compte sous les cartes du banc au bureau du téléphone (à poser à JP : de la place prise sur le fil).
+  - `check_run` (25) : un échange ne bouge que ses deux cases et se défait (94 fois à la graine 7). `check_scene` (36), `essai_run` (25) verts.
