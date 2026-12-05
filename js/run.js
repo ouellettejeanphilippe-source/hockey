@@ -629,8 +629,9 @@ function preparer(S, i, jour) {
  * beaucoup finit mieux, un vrai marqueur sans but depuis dix matchs finit moins bien). Le moteur les lit dans `p._recents`,
  * ses buts match par match. Tes joueurs gardent les leurs (`jouerLeMatch`, `figer`). Un club de la ligue arrive remis à
  * zéro : la run garde donc les marqueurs de ses `RECENTS` derniers matchs (`R.ligue.recents[i]` : par match, l'indice dans
- * son vestiaire de chaque marqueur) et les lui rend à chaque match (`preparer`). En saison, SES MATCHS CONTRE TOI N'Y
- * ENTRENT PAS : la ligue reste la même quoi que tu fasses de ton club ; en séries, où il ne joue que toi, ils y entrent.
+ * son vestiaire de chaque marqueur) et les lui rend à chaque match (`preparer`). SES MATCHS CONTRE TOI Y ENTRENT (JP,
+ * 5 déc. 2026 : *ça doit compter*) : les dés des autres ne bougent pas, mais un club que tu as tenu à zéro doute pour vrai
+ * à son match d'après. Ton match se joue avant ceux que la ligue rattrape ce soir-là : il entre le premier dans la liste.
  */
 const RECENTS = 10;
 function noterLesButs(S, i, f, cote) {
@@ -1026,7 +1027,7 @@ export function jouerLeMatch(S) {
     // Ses buts de ce soir, pour sa lancée ou son doute des prochains matchs.
     if (p.p !== 'G') { (p._recents = p._recents || []).push(buts.filter(b => b.marqueur === p).length); if (p._recents.length > RECENTS) p._recents.shift(); }
   }
-  if (c.sorte === 'serie') noterLesButs(S, c.i, res.feuille, c.visiteur ? 'A' : 'B');
+  noterLesButs(S, c.i, res.feuille, c.visiteur ? 'A' : 'B');
   return { ...res, cote: c.visiteur ? 'B' : 'A', adv: club, duel };
 }
 
