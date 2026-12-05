@@ -81,7 +81,8 @@ jobs:
     runs-on: ubuntu-latest
     # 25 ne suffisait plus (oct. 2026) : main et les PR étaient coupés en plein smoke_table, tout vert jusque-là.
     # 40 non plus (S111) : check_si (parti avec les moments des adjoints) passait à douze graines et coupait smoke_table.
-    timeout-minutes: 55
+    # 55 non plus (5 déc. 2026) : une PR qui touche style.css relance tout ; mesure_run (64 graines) partait à la 41e minute et était coupée à la 55e, tout vert jusque-là.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
