@@ -1,0 +1,5 @@
+- **5 déc. · La lancée d'un club compte ses matchs contre toi**
+  - JP : *ça doit compter*. Défait : « en saison, ses matchs contre toi n'y entrent pas » (mon choix du 4 déc., pour que la ligue reste la même quoi que tu fasses).
+  - `jouerLeMatch` note les marqueurs de l'adversaire à chaque match, plus seulement en séries (`noterLesButs`). Les dés des autres clubs ne bougent pas ; ce que tu fais d'un club joue sur sa lancée et son doute à ses matchs d'après.
+  - À savoir : ton match se joue avant ceux que la ligue rattrape ce soir-là, il entre donc le premier dans les dix derniers du club.
+  - `check_moments_si` juge sur cinq saisons au lieu de deux : l'infirmerie fait 2, 24, 2, 24, 17, 31, 5 et 66 soirs aux graines 1 à 8, et la médiane de deux ou trois saisons tirait au sort (rouge ici à « infirmerie 2 »).
