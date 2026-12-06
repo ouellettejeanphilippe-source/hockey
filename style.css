@@ -5387,6 +5387,9 @@ body.run-ouverte { overflow: hidden; }
 /* Les vues de l'Alignement et ce que ses rangées comptent : deux segments, de front dès qu'ils tiennent. */
 .rn-outils { display: flex; flex-wrap: wrap; gap: 8px; }
 .rn-outils > .rn-seg { flex: 1 1 300px; }
+/* Après un échange : ce qui a bougé, et « Défaire » à droite. */
+.rn-bouge { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; }
+.rn-racine .rn-bouge .rn-bt { flex: none; width: auto; height: 44px; padding-inline: 16px; }
 .rn-tenu { display: grid; gap: 8px; }
 .rn-tenu .rn-face { grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 8px; }
 .rn-racine .rn-tenu .rn-face > button { display: block; min-width: 0; }
@@ -5449,7 +5452,7 @@ body.run-ouverte { overflow: hidden; }
 .rn-pieces > div { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); }
 .rn-pieces > div:last-child { border-bottom: 0; }
 .rn-filet { display: flex; gap: 6px; }
-.rn-racine .rn-filet button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); font: 600 var(--t-1)/1.15 var(--display); letter-spacing: 0.02em; text-align: center; color: var(--encre-2); }
+.rn-racine .rn-filet button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; align-content: center; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); font: 600 var(--t-1)/1.1 var(--display); letter-spacing: 0.02em; text-align: center; color: var(--encre-2); }
 .rn-racine .rn-filet .rn-on { border-color: var(--bon); color: var(--bon); }
 .rn-filet b { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: inherit; }
 /* Le résultat : le sommaire du jeu (js/bilan.js) dans le cadre de la scène, à la police du texte ; le bloc du soir (tes gains, ton rang,
@@ -5493,6 +5496,9 @@ body.run-ouverte { overflow: hidden; }
 .rn-sortants button { display: block; min-width: 0; }
 .rn-sortants .rn-on .rn-c { outline: 2px solid var(--blanc); outline-offset: 1px; border-radius: var(--r-1); }
 .rn-sortants .rn-non { opacity: 0.3; }
+/* Un sortant que ton banc compte : un point vert au coin de sa carte. */
+.rn-sortants .rn-compte { position: relative; }
+.rn-sortants .rn-compte::after { content: ''; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border: 1px solid var(--noir-pur); border-radius: 50%; background: var(--bon); }
 /* Le segment d'un onglet du bureau (Lignes · Banc, Classement · Meneurs · Cédule). */
 .rn-seg { display: flex; gap: 6px; }
 /* Le marché du quart, les pochettes, l'histoire. */
