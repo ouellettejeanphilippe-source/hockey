@@ -149,6 +149,7 @@ function fermer() {
   clearTimeout(minuterie);
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).removeEventListener('change', surLaLargeur);
   document.removeEventListener('click', nomDuDirect);
+  for (const fin of ['pointerup', 'pointercancel']) window.removeEventListener(fin, doigtLeve, true);
   if (racine) racine.remove();
   document.body.classList.remove('run-ouverte');
   racine = plan = S = null; V = {};
@@ -173,7 +174,7 @@ export async function ouvrirRun(c = {}) {
   racine.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && racine.contains(b)) geste(b.dataset.a, b.dataset.v); });
   // Un doigt posé : la scène ne se refait pas sous lui (`refaireQuandLibre`) ; levé, son toucher d'abord, puis la scène.
   racine.addEventListener('pointerdown', () => { doigtPose = true; });
-  for (const fin of ['pointerup', 'pointercancel']) racine.addEventListener(fin, () => { doigtPose = false; if (aRefaire) { aRefaire = false; setTimeout(() => { if (plan && S) rendre(); }, 0); } });
+  for (const fin of ['pointerup', 'pointercancel']) window.addEventListener(fin, doigtLeve, true);
   const R = lire();
   if (R && R.v === VERSION_DE_LA_RUN) {
     montrer(sceneAttente('On rouvre ta saison…'));
@@ -335,13 +336,15 @@ function preparerLeSoir() {
 }
 /* Refaire la scène sans la changer sous un doigt posé : un bouton remplacé entre l'appui et le lever perd son toucher. */
 const refaireQuandLibre = () => { if (doigtPose) aRefaire = true; else rendre(); };
+/* Le doigt levé, où qu'il se lève (une souris relâchée hors de la scène compte aussi). */
+const doigtLeve = () => { doigtPose = false; if (aRefaire) { aRefaire = false; setTimeout(() => { if (plan && S) rendre(); }, 0); } };
 /*
  * TA CHANCE CE SOIR, comptée une fois (JP, 7 déc. 2026 : *elle reste fixe*) : par tranches, sans figer l'écran, puis écrite
  * dans le soir (`ecrireLaChance`), donc dans la sauvegarde ; « Au match » s'allume à ce moment-là. Le compte attend pendant
- * qu'autre chose que le soir est en jeu (une pochette ouverte, le ballottage), et s'arrête si le soir n'est plus le même.
+ * qu'autre chose que le soir est en jeu (une pochette ouverte, le ballottage), et s'arrête si le soir n'est plus le même ou si la run est finie.
  */
 async function compterLaChance() {
-  const seance = S, c = S.R.soir, debut = performance.now(), ici = () => S === seance && S.R.soir === c;
+  const seance = S, c = S.R.soir, debut = performance.now(), ici = () => S === seance && S.R.soir === c && S.R.phase !== 'fin';
   if (enCompte === c) return;
   enCompte = c;
   let v = 0, n = 0;

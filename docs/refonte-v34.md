@@ -335,7 +335,7 @@ Une PR chacune, dans l'ordre ; chacune a son devis à partir de la deuxième.
 
 ## La tranche 1, livrée (7 déc. 2026)
 
-Le code reproduit `docs/maquettes/v34-revu.html`. Les juges : `check_refonte` (le jeu retire 291 lignes pour 410 ajoutées, 0,71 ; `style.css` 22 % du diff ; les dix-neuf noms partis), `check_pareil` (le malin et le distrait, huit graines : la même saison qu'à `origin/main`), `essai_run` (trois touchers comptés au direct), `check_scene` (huit tailles), `check_run` (32 vérifications), `check_neuf` (trois devis).
+Le code reproduit `docs/maquettes/v34-revu.html`. Les juges : `check_refonte` (le jeu retire 293 lignes pour 415 ajoutées, 0,71 ; `style.css` 22 % du diff ; les dix-neuf noms partis), `check_pareil` (le malin et le distrait, huit graines : la même saison qu'à `origin/main`), `essai_run` (trois touchers comptés au direct), `check_scene` (huit tailles), `check_run` (32 vérifications), `check_neuf` (trois devis).
 
 Ce que le code a tranché par déduction, là où le devis et la maquette ne disaient rien ou se contredisaient — dit à JP au compte rendu, aucune n'est une règle de match :
 
