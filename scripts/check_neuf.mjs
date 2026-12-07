@@ -1,9 +1,10 @@
 /*
- * LE NEUF NE S'APPUIE PAS SUR L'ANCIEN (V28, docs/refonte-v28.md § 7 et § 10 ; V30, docs/refonte-v30-2.md § 7). Vingt refontes
+ * LE NEUF NE S'APPUIE PAS SUR L'ANCIEN (V28, docs/refonte-v28.md § 7 et § 10 ; V30, docs/refonte-v30-2.md § 7 ; V34,
+ * docs/refonte-v34.md § 7 : le bureau en plaques, la feuille d'après « Jouer ce soir », l'ouverture du quart). Vingt refontes
  * sont retombées sur le même jeu parce que chaque écran neuf rouvrait ce qui devait partir. Ce juge lit les modules du Rogue
  * (`js/run.js` et `js/run-*.js`), sans leurs commentaires, contre les devis :
  *
- *   1. aucun n'importe un fichier nommé à « Ce qui part » de l'un ou l'autre devis (le Bureau en enveloppes et la cédule
+ *   1. aucun n'importe un fichier nommé à « Ce qui part » d'un de ces devis (le Bureau en enveloppes et la cédule
  *      placée de la V27 ; la carte de l'acte, le camp et les scènes de gestion illustrées de la V28), ni ne nomme une
  *      fonction, une constante ou une classe qui y est ;
  *   2. la ligue de la run est la sienne : ni `creerLigue`, ni `jouerJournee` — celle du moteur tire tous les matchs
@@ -20,7 +21,7 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { sansCommentaires, partie, codes, motifDe } from './lib/devis.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DEVIS = ['docs/refonte-v28.md', 'docs/refonte-v30-2.md'];
+const DEVIS = ['docs/refonte-v28.md', 'docs/refonte-v30-2.md', 'docs/refonte-v34.md'];
 const LIGUE = ['creerLigue', 'jouerJournee'];
 const NAVIGATEUR = ['document', 'window', 'localStorage', 'sessionStorage'];
 
@@ -28,7 +29,7 @@ const neufs = fs.readdirSync(path.join(RACINE, 'js')).filter(f => /^run(-[\w-]+)
 exiger('le Rogue a ses modules', neufs.some(x => x.f === 'js/run.js') && neufs.length >= 2, neufs.map(x => x.f).join(', '));
 
 const partants = [...new Set(DEVIS.flatMap(d => codes(partie(fs.readFileSync(path.join(RACINE, d), 'utf8'), 'Ce qui part'))))];
-exiger('« Ce qui part » du devis se lit', partants.length >= 40, `${partants.length} noms dans ${DEVIS.join(' et ')}`);
+exiger('« Ce qui part » du devis se lit', partants.length >= 40, `${partants.length} noms dans ${DEVIS.join(', ')}`);
 
 const fautes = [];
 for (const { f, texte } of neufs) {
