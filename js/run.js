@@ -832,7 +832,7 @@ export function jeuDe(S, x) {
 
 /* ---------- le soir (§ 3.3) ---------- */
 /* Le soir qui vient : ton prochain match de la saison, sa sorte (un soir ordinaire, l'élite, le rival ; une affiche si tu la poses), ce qu'il paie. */
-export function prochainSoir(S) {
+function prochainSoir(S) {
   const R = S.R, k = R.matchs.length;
   if (R.series || k >= RUN.LIGUE.MATCHS) return null;
   const m = matchNo(S, k), c = clubNo(S, m.i), sorte = R.quart.gros[k] || 'match';

@@ -661,7 +661,8 @@ function leurJeuDit(V) {
   const I = V.intention && INTENTIONS[V.intention.cle], vise = V.intention && V.intention.cible ? court(V.intention.cible) : 'ta vedette';
   return I ? `${I.ico} ${esc({ ombre: `L'ombre suit ${vise}`, chasse: `La chasse vise ${vise}`, centre: 'Ils ferment le centre', assaut: 'Ils lancent de partout', cachot: 'Ils cherchent tes punitions' }[V.intention.cle])}` : '';
 }
-const coutDuJeu = (V, n = 3) => motsDeStats(V.leurJeu, n).map(m => `<span class="${m.bon ? 'rn-vert' : 'rn-rg'}">${esc(m.txt)}</span>`).join(' · ');
+/* Ce que leur jeu te coûte, en vraies stats ; en une ligne (`n` 1, la porte de l'accueil), ce qu'il te coûte d'abord, sinon ce qu'il te laisse. */
+const coutDuJeu = (V, n = 3) => { const ms = motsDeStats(V.leurJeu, 3); return (n === 1 ? [ms.find(m => !m.bon) || ms[0]].filter(Boolean) : ms).map(m => `<span class="${m.bon ? 'rn-vert' : 'rn-rg'}">${esc(m.txt)}</span>`).join(' · '); };
 function leurJeuHtml(S, V, jeu) {
   const dit = leurJeuDit(V), leur = leurBanc(S);
   return `<section class="rn-panneau"><div class="rn-k">Leur jeu ce soir · ${esc(jeu.mot)}</div>
@@ -721,7 +722,7 @@ function nouvelles(S) {
   if (x) { const p = S.roster[x.trou.i], m = p && S.toi.injured.get(p); lignes.push(l('rn-n-trou', 'ballottage', '', 'Infirmerie', `${p ? `${esc(court(p))}${m ? `, ${pluriel(m, 'match')}` : ''} · ` : ''}<b>personne ne peut tenir sa case</b>`, 'Réclamer')); }
   const place = 4 - lignes.length - (retours.length ? 1 : 0), dits = blesses.length > place ? blesses.slice(0, Math.max(0, place - 1)) : blesses;
   for (const b of dits) lignes.push(l('', 'onglet', 'alignement', 'Infirmerie', `${esc(court(b.blesse))}, ${pluriel(b.matchs, 'match')} · ${b.pour ? `<b>${esc(court(b.pour))}</b> joue pour lui` : 'un remplaçant de la ligue joue pour lui'}`));
-  if (blesses.length > dits.length) lignes.push(l('', 'onglet', 'alignement', 'Infirmerie', `et ${pluriel(blesses.length - dits.length, 'autre blessé')} hier`));
+  if (blesses.length > dits.length) { const m = blesses.length - dits.length; lignes.push(l('', 'onglet', 'alignement', 'Infirmerie', `et ${m} ${m > 1 ? 'autres blessés' : 'autre blessé'} hier`)); }
   if (retours.length) lignes.push(l('rn-n-bon', 'onglet', 'alignement', 'De retour', qui(retours)));
   return lignes.join('');
 }
