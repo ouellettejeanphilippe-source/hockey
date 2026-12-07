@@ -4444,10 +4444,16 @@ export function partDesDeparts(lineup) {
   const aux = backup ? partAuxiliaire(starter, backup) : PART_SANS_AUX;
   return { partant: 1 - aux, aux: backup ? aux : 0 };
 }
+/*
+ * L'AUXILIAIRE IMPOSÉ (S72) : une carte ou un ajustement lui donne le filet jusqu'au jour `gardienAux`. Un club qui n'a
+ * pas de jour courant (ceux de la ligue du Rogue) n'a rien d'imposé : lu à −1, ce jour-là donnait le filet à l'auxiliaire
+ * de chaque club adverse, chaque soir (7 déc. 2026 : Essensa 25 départs sur 25, Salo aucun).
+ */
+const auxImpose = team => (team.gardienAux || 0) > (team.jourCourant ?? 0);
 /* Qui la rotation du club enverrait ce soir, sans aucun choix imposé (pour l'écran). */
 function gardienDeRotation(lineup, gameIdx, team = null) {
   const [starter, backup] = gardiensDuSoir(lineup);
-  if (team && ((team.gardienAux || 0) > (team.jourCourant ?? -1))) return backup || starter || null;
+  if (team && auxImpose(team)) return backup || starter || null;
   const part = backup ? partAuxiliaire(starter, backup) : (starter ? PART_SANS_AUX : 1);
   const useBackup = Math.floor((gameIdx + 1) * part) > Math.floor(gameIdx * part);
   return (useBackup ? backup : starter) || starter || backup || null;
@@ -4459,7 +4465,7 @@ function filetDuSoir(team) {
   const [starter, backup] = gardiensDuSoir(lu);
   const rot = gardienDeRotation(lu, team.games || 0, team);
   return { partant: starter ? getPlayerKey(starter) : null, aux: backup ? getPlayerKey(backup) : null,
-    rotation: rot && backup && rot === backup ? 'aux' : 'partant', impose: (team.gardienAux || 0) > (team.jourCourant ?? -1) };
+    rotation: rot && backup && rot === backup ? 'aux' : 'partant', impose: auxImpose(team) };
 }
 
 function pickGoalie(lineup, gameIdx, team = null) {
@@ -4473,7 +4479,7 @@ function pickGoalie(lineup, gameIdx, team = null) {
   const soir = team && team._filetForce && team._filetForce.jour === team.jourCourant ? team._filetForce.qui : team && team._filetMatch;
   if (soir === 'partant' && starter) return starter;
   if (soir === 'aux') return backup || gardienDeRappel(team, starter) || starter || null;
-  if (team && ((team.gardienAux || 0) > (team.jourCourant ?? -1) || team._gardienAuxMatch)) return backup || gardienDeRappel(team, starter) || starter || null;
+  if (team && (auxImpose(team) || team._gardienAuxMatch)) return backup || gardienDeRappel(team, starter) || starter || null;
   const part = backup ? partAuxiliaire(starter, backup) : (starter ? PART_SANS_AUX : 1);
   const useBackup = Math.floor((gameIdx + 1) * part) > Math.floor(gameIdx * part);
   const g = (useBackup ? backup : starter) || null;

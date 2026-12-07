@@ -618,6 +618,12 @@ const jouaitHier = (S, i, jour) => S.jours[i].includes(jour - 1);
  * habillés prennent les jambes d'un matin ordinaire (`ENERGIE_REF`), moins `USURE_DOS_A_DOS` s'il a joué la veille. Son
  * gardien tourne au nombre de ses matchs joués, comme le moteur le fait.
  */
+/*
+ * LEUR FILET (JP, 7 déc. 2026 : *corriger*) : en saison, la rotation du club, chacun à sa vraie part des départs
+ * (`pickGoalie`, js/sim.js) ; en séries, leur numéro un garde chaque match (leur compte de matchs n'y bouge plus : la
+ * rotation y enverrait le même gardien toute la série, parfois l'auxiliaire).
+ */
+const poserLeurFilet = (t, serie) => { t._filetMatch = serie ? 'partant' : null; return t; };
 function preparer(S, i, jour) {
   const t = S.equipes[i], e = ENERGIE_REF - (jouaitHier(S, i, jour) ? RUN.LIGUE.USURE_DOS_A_DOS : 0), F = S.R.ligue.fiches[i];
   const M = (S.R.ligue.recents || [])[i] || [], pool = S.ligue[i - 1].pool;
@@ -630,6 +636,7 @@ function preparer(S, i, jour) {
   }
   if (t.injured) t.injured.clear();
   t.games = F[0] + F[1] + F[2];
+  poserLeurFilet(t, jour < 0);
   t._jours = jouaitHier(S, i, jour) ? [0, 1] : [1];
   return t;
 }
@@ -956,7 +963,8 @@ export function faitsDuSoir(S) {
   const leurs = club.pool.filter(p => p.p !== 'G').map(p => ligne(p, L.pts[getPlayerKey(p)] || [])).filter(x => x.pj).sort(parPts);
   const miens = effectifDe(S).filter(p => p.p !== 'G').map(p => { const x = R.stats[getPlayerKey(p)] || []; return ligne(p, [x[STATS.B], x[STATS.A], x[STATS.PJ]]); }).filter(x => x.pj).sort(parPts);
   const chauds = effectifDe(S).filter(p => p.p !== 'G').map(p => { const J = derniersMatchsDe(S, p, 5); return { p, n: J.length, pts: J.reduce((a, m) => a + m.b + m.a, 0) }; }).filter(x => x.n === 5 && x.pts >= 4).sort((x, y) => y.pts - x.pts);
-  const G = L.gardiens || {}, gardien = club.pool.filter(p => p.p === 'G' && G[getPlayerKey(p)]).map(p => ({ p, x: G[getPlayerKey(p)] })).sort((x, y) => y.x[STATS_G.D] - x.x[STATS_G.D])[0] || null;
+  // Leur gardien : celui de ce soir (`leurFilet`), avec sa fiche dans ta ligue s'il y a déjà gardé.
+  const ceSoir = leurFilet(S), sien = ceSoir && (L.gardiens || {})[getPlayerKey(ceSoir)], gardien = sien ? { p: ceSoir, x: sien } : null;
   // Les clés : chacune un fait compté, dans l'ordre de ce qui pèse le plus sur ce match-là.
   const K = CLES, assez = M[0].mj >= K.MATCHS && M[i].mj >= K.MATCHS, cles = [], cle = (sorte, x = {}) => cles.push({ sorte, ...x });
   if (beteNoireDe(R) === cleDuClub(c)) { let n = 0; for (let j = contre.length - 1; j >= 0 && !contre[j].gagne; j--) n++; cle('bete', { n }); }
@@ -1002,7 +1010,7 @@ function poserLeSoir(S, adv) {
 }
 function leverLeSoir(S, adv) { delete S.toi._jours; adv.sonJeu = null; adv.persoSeries = null; }
 /* Leur gardien de ce soir : celui que le match enverra, au compte de leurs matchs (`preparer`), lu sans rien jouer. */
-export const leurFilet = S => { const i = S.R.soir.i, F = S.R.ligue.fiches[i]; return gardienPartant(S.equipes[i], F[0] + F[1] + F[2]); };
+export const leurFilet = S => { const c = S.R.soir, F = S.R.ligue.fiches[c.i]; return gardienPartant(poserLeurFilet(S.equipes[c.i], c.sorte === 'serie'), F[0] + F[1] + F[2]); };
 /* L'adversaire de ce soir, prêt : sain, ses jambes du jour, habillé de ses étapes. */
 function adversaireDuSoir(S) {
   const R = S.R, c = R.soir, adv = c.sorte === 'serie' ? preparer(S, c.i, -1) : preparer(S, c.i, c.jour);
