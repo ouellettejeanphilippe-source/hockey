@@ -218,7 +218,7 @@ const NOM_DE_L_OBJECTIF = { points: 'Les points', rival: 'Le rival', place: 'Ta 
 function objectifDit(S, o) {
   const R = S.R, Q = R.quart, rival = clubNo(S, Q.rival);
   return { points: `${o.cible} points en ${Q.fin - Q.debut} matchs`, rival: `Battre ${esc(surnom(rival.t))}, au match ${Number(Object.keys(Q.gros).find(k => Q.gros[k] === 'rival')) + 1}`,
-    place: `Finir ${o.cible === 1 ? 'premier' : `dans les ${o.cible} premiers`}`, gros: `Gagner ${o.cible} de tes ${RUN.AFFICHES} affiches`,
+    place: `Finir ${o.cible === 1 ? 'premier' : `dans les ${o.cible} premiers`}`, gros: `Gagner ${o.cible} de tes ${controleDe(R).affiches} affiches`,
     hockey: `${maj((REGLES_DU_COACH[R.coach.cle] || { dit: 'jouer son hockey' }).dit)}, ${o.cible} soirs` }[o.sorte];
 }
 const etatDit = (o, fini) => (o.sorte === 'place' ? rangTxt(o.valeur) : o.sorte === 'rival' ? (o.tenu ? 'Battu' : fini ? 'Perdu' : 'À battre') : `${o.valeur} / ${o.cible}`);
@@ -234,7 +234,7 @@ export function sceneQuart(S) {
     <div><div class="rn-k rn-rg">Le rival du quart</div><div class="rn-h">${esc(clubMot(rival))}</div>
       <div class="rn-t rn-gris rn-pied">Match ${kRival + 1}, ${mRival.visiteur ? 'chez eux' : 'chez toi'} · ${esc(jeu.mot)}${I ? `<br>${I.ico} ${esc(I.nom)}` : ''}<br><span class="rn-or">Battu : une pièce de banc parmi trois</span></div></div></section>
   <section class="rn-panneau"><div class="rn-k">Tes gros matchs</div>
-    <div class="rn-t"><b>${RUN.AFFICHES} affiches à poser</b> <span class="rn-gris">· à la feuille du soir de ton choix. Gagnée : trois portes, à la hauteur du club battu.</span>
+    <div class="rn-t"><b>${controleDe(R).affiches} affiches à poser</b> <span class="rn-gris">· à la feuille du soir de ton choix. Gagnée : trois portes, à la hauteur du club battu.</span>
     ${elite ? `<br><b>◆ L'élite : ${esc(clubCourt(elite))}</b> <span class="rn-gris">· match ${Number(kElite) + 1}. Tu y mets l'enjeu, ou non.</span>` : ''}</div></section>`)}
   ${bas(bt('Au bureau', 'vers-bureau', { cls: 'go' }))}`;
 }
