@@ -28,6 +28,11 @@ Puis par trois questions, avant le code de la tranche 1 :
 - **Encercler d'avance, à la cédule.** Un match à venir du quart s'encercle et se défait jusqu'à sa mise au jeu ; une règle neuve, dans sa propre PR.
 - **Le ballottage : une ligne rouge, et « Au match » redemande.** On voit son match d'abord ; le match ne part jamais sans que le trou ait eu sa réponse.
 
+Et par deux dernières, sur la maquette à sept écrans (les deux recommandées) :
+
+- **L'accueil en large : toi · les clubs · les joueurs.** Trois colonnes à 1440 × 900, deux à la tablette ; « autour de toi » et « ton quart » n'ont plus que la Ligue.
+- **Le premier soir d'un quart, la vue du quart s'ouvre d'elle-même.** Un toucher de plus, quatre fois par saison ; le reste du temps, elle est à un toucher de la rangée du proprio.
+
 Ce que les trois lectures d'avant les maquettes ont mesuré :
 
 - À froid, sur 66 captures, sans le code : 44 mots ou symboles devinés, dont 10 qui bloquent (« pièce de banc », « 12 / 15 ●○○ », « affiche à poser », « portes », « 94 % — 6 % », « +1,5 » sur une carte) ; le cœur du jeu, des badges additionnés dans des pièces à marches, n'est présenté nulle part.
@@ -113,7 +118,7 @@ Ce que le fil portait d'autre : *hier* est dit par le résultat qu'on vient de q
 Rien ne bouge au cœur à la fin d'un quart : le bilan, le marché, puis le quart suivant s'ouvre avec ses demandes, son rival et son élite, tirés comme aujourd'hui. Seul l'écran d'ouverture part.
 
 - **La vue du quart** (l'écran « Le quart » de la maquette revue ; « ‹ Ce soir » y ramène) dit ce que l'ouverture du quart disait : chaque demande en une phrase et où tu en es ; ce qu'un bilan manqué coûte (un cœur ; « C'est ton dernier » quand il n'en reste qu'un) ; le rival du quart, son match, son style et ce qu'il laisse battu ; l'élite et son match ; tes matchs à encercler.
-- **Au premier soir d'un quart** : à poser à JP sur la maquette — la vue s'ouvre d'elle-même ce matin-là (un toucher de plus, quatre fois par saison ; le rival et l'élite sont annoncés), ou la rangée du proprio arrive marquée « Nouveau quart » et rien ne s'ouvre. Dans les deux cas ce n'est plus une phase : on y revient quand on veut, ce que l'écran d'aujourd'hui ne permet pas.
+- **Au premier soir d'un quart**, la vue s'ouvre d'elle-même (JP, 7 déc.) : après le marché, on lit le quart, puis « Ce soir ». Un toucher de plus ce matin-là, quatre fois par saison : c'est le moment où le proprio parle et où le rival s'annonce. Ce n'est plus une phase : on y revient quand on veut, ce que l'écran d'aujourd'hui ne permet pas.
 - **Le quart acquis** (assez de demandes tenues) : la rangée le dit en vert, les comptes restent.
 - **Au quart IV**, la troisième demande est la ligne des séries (« Place 14e / 16e »).
 - **En séries**, la rangée porte la série (« Demi-finale · 2-1 pour toi »).
@@ -143,7 +148,7 @@ Le rival, un match encerclé, l'élite avec son enjeu, un match de série : la m
 
 ### En large (tranche 1)
 
-Dès deux colonnes, l'accueil n'est plus une pile : à gauche **ce qu'on décide**, dans l'ordre du téléphone (le proprio, l'affrontement, les nouvelles, le filet, encercler, les pochettes, ton jeu), à droite **ce qu'on lit, déjà ouvert** (« Les deux clubs »). À trois colonnes (les écrans « en large » de la maquette revue, 1440 × 900) : **toi** à gauche, **les clubs** au milieu (les sept chiffres, les dix derniers, l'analyste et ses trois clés), **les joueurs** à droite (leur alignement entier et sa vedette, qui surveiller) ; « Au match » en bas à droite. À deux colonnes (820 × 1180) : ce qu'on décide, qui surveiller et ton jeu à gauche ; les chiffres, les dix derniers, leur alignement et les trois clés à droite ; les onglets en bas. Ce qui est ouvert à droite n'a plus sa porte à gauche : la clé de l'analyste ne s'y répète pas. Le classement autour de toi et les matchs du quart gardent leur seule maison, la Ligue. La revue a calculé qu'une seule colonne de lecture ferait environ 1 090 px dans 728 : **sa maquette, à 1440 × 900 et à 820 × 1180, vient avant le code**, et JP la tranche.
+Dès deux colonnes, l'accueil n'est plus une pile : à gauche **ce qu'on décide**, dans l'ordre du téléphone (le proprio, l'affrontement, les nouvelles, le filet, encercler, les pochettes, ton jeu), à droite **ce qu'on lit, déjà ouvert** (« Les deux clubs »). À trois colonnes (les écrans « en large » de la maquette revue, 1440 × 900) : **toi** à gauche, **les clubs** au milieu (les sept chiffres, les dix derniers, l'analyste et ses trois clés), **les joueurs** à droite (leur alignement entier et sa vedette, qui surveiller) ; « Au match » en bas à droite. À deux colonnes (820 × 1180) : ce qu'on décide, qui surveiller et ton jeu à gauche ; les chiffres, les dix derniers, leur alignement et les trois clés à droite ; les onglets en bas. Ce qui est ouvert à droite n'a plus sa porte à gauche : la clé de l'analyste ne s'y répète pas. Le classement autour de toi et les matchs du quart gardent leur seule maison, la Ligue. La revue a calculé qu'une seule colonne de lecture ferait environ 1 090 px dans 728 : d'où les trois colonnes ; JP a tranché sur la maquette (7 déc. : *Toi · les clubs · les joueurs*).
 
 ### Rien n'est coupé en silence (toutes les tranches)
 
@@ -202,8 +207,8 @@ Aucune formule de match ne change à la tranche 1, et aucune constante de la run
 
 ## 5. Les cas limites
 
-- **Le match 1** : la vue du quart d'abord, ou la rangée marquée (la réponse de JP) ; ta fiche dit « 0-0-0 » ; l'analyste dit qu'il n'a rien à comparer ; « Les deux clubs » lit les chiffres des cartes, comme la feuille d'aujourd'hui.
-- **Le dernier match d'un quart** : un soir comme un autre ; après son résultat, le bilan, le marché, puis le quart suivant : sa vue ou Ce soir, selon la réponse de JP.
+- **Le match 1** : la vue du quart d'abord ; ta fiche dit « 0-0-0 » ; l'analyste dit qu'il n'a rien à comparer ; « Les deux clubs » lit les chiffres des cartes, comme la feuille d'aujourd'hui.
+- **Le dernier match d'un quart** : un soir comme un autre ; après son résultat, le bilan, le marché, puis la vue du quart suivant, et Ce soir.
 - **Le quart IV** : la troisième demande est la ligne des séries ; après son marché, le tableau des séries, ou la fin.
 - **Le quart acquis**, **toutes les affiches posées** : la rangée le dit en vert ; le bouton d'Encercler est éteint et dit pourquoi (« Plus d'affiche ce quart »).
 - **Congédié** au bilan : l'écran de fin, comme aujourd'hui.
@@ -229,7 +234,7 @@ Les règles fermes de l'interface :
 - **« Le bureau est l'accueil, en cinq onglets »** (V30) — **défaite** par JP (la direction 1) : l'accueil est Ce soir ; les cinq onglets restent.
 - **« Un soir ordinaire tient en cinq touchers »** — **changée** : trois ; quatre un soir de ballottage.
 - **« Le fil n'est pas une boîte à vider »** (9 nov., redemandé le 16 nov.) — **tenue autrement**, par JP : le fil part, une ligne par nouvelle le matin où elle est neuve ; rien n'attend une réponse pour jouer, sauf un trou dans ton alignement.
-- **« Dès qu'il y a deux colonnes, le bureau s'étale en panneaux »** (25 nov.) — **changée**, à trancher sur la maquette en large : ce qu'on décide à gauche, ce qu'on lit à droite ; « autour de toi » et « ton quart » retournent à la Ligue.
+- **« Dès qu'il y a deux colonnes, le bureau s'étale en panneaux »** (25 nov.) — **changée** (JP, 7 déc., sur la maquette en large) : toi à gauche, les clubs au milieu, les joueurs à droite ; « autour de toi » et « ton quart » retournent à la Ligue.
 - **« La feuille du soir porte tes deux gestes, à la même place, au-dessus de tes lignes »** (5 déc.) — **respectée** pour les deux gestes, vérifiée à 360 × 640 avec deux nouvelles ; tes lignes ne sont plus recopiées.
 - **« La feuille du duel ne demande aucun plan »** (V29) — **respectée**, déplacée : une ligne à l'accueil, ses blocs entiers dans « Les deux clubs », la vue « Le duel ».
 - **« Un seul défilement de haut en bas par colonne »** (25 nov.) — **respectée** : le milieu de Ce soir, la boîte d'un tableau, une colonne en large.
@@ -287,7 +292,7 @@ Les tranches suivantes nommeront les leurs : les cinq formes du banc (`banc`, `p
 
 ## 8. Les réglages
 
-- `TOUCHERS_MAX` (scripts/essai_run.mjs) : 5 → **3** un soir ordinaire ; **4** un soir de ballottage.
+- `TOUCHERS_MAX` (scripts/essai_run.mjs) : 5 → **3** un soir ordinaire ; **4** un soir de ballottage, et le premier soir d'un quart (la vue du quart).
 - La taille de ta chance : **64 px** au téléphone ; rien d'autre au-dessus de 20 px sur la page.
 - Les nouvelles au-dessus des gestes : **quatre lignes au plus** (une histoire, deux blessés, les retours) ; au-delà, « et N autres › ».
 - Les clés de l'analyste à l'accueil : **une**, avec le compte des autres ; les trois à un toucher.
@@ -352,7 +357,7 @@ Les critères sans preuve de la première version (le neuf contre ce devis-ci, �
 
 ## Ce qui reste à poser à JP
 
-Avant le code de la tranche 1, sur la maquette revue : **l'accueil en large** (à 1440 × 900 et à 820 × 1180) et **le premier soir d'un quart** (la vue s'ouvre d'elle-même, ou la rangée du proprio est marquée).
+Plus rien avant le code de la tranche 1 : JP a tranché l'accueil en large et le premier soir d'un quart sur la maquette revue (7 déc.).
 
 Avec le devis de leur tranche : « ton jeu, ce soir » au résultat ; la règle du coach, sa pièce « ×1,1 » et l'intention ; les paires de mots (« ton jeu », « leur jeu », « leur style », le segment « Jeu ») ; le mot quand il y a quatre offres ; les missions du quart I (elles sont les trois demandes, s'y ajoutent, ou paient) ; la forme de la cote aux offres (« 13 › 17 » en appui, ou le chiffre en héros).
 
