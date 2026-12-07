@@ -20,7 +20,8 @@
  *                  trou refusé ne se redemande pas, de sa ligne rouge la réponse ramène au bureau ; une histoire pas ouverte
  *                  tombe quand le match part, et la suivante attend son repos ; une sauvegarde d'avant la V34 se relit (à
  *                  la feuille avec son affiche posée, à l'ouverture d'un quart, au bureau, au ballottage) ; le gardien que
- *                  « Leur alignement » nomme est celui que le match envoie (la feuille du match le dit) ;
+ *                  « Leur alignement » nomme est celui que le match envoie (la feuille du match le dit) ; leur numéro un
+ *                  garde sa vraie part des matchs en saison (jamais l'auxiliaire tous les soirs), et chaque match en séries ;
  *   LE QUART       quatre quarts de 21, 20, 21 et 20 matchs ; trois objectifs, recomptés des matchs joués ; deux manqués coûtent
  *                  un cœur, sauf au dernier quart pour un club des seize ; jamais sous zéro cœur ;
  *   LES GROS       au plus trois affiches posées par quart ; un gros match gagné ouvre trois portes dont le club battu ;
@@ -34,7 +35,7 @@
  *
  *   node scripts/check_run.mjs            (une vingtaine de secondes, dans `tout.mjs` ; `GRAINE`, 7 ; `ROBOT`, malin)
  */
-import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien } from '../js/sim.js';
+import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
   figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette } from '../js/run.js';
@@ -50,7 +51,7 @@ const dit = k => (fautes[k] || []).slice(0, 3).join(' · ');
 const copie = x => JSON.parse(JSON.stringify(x));
 
 function jouer(relireA) {
-  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0 };
+  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0, numerosUn: 0, filetsUn: null };
   const garde = (nom, S, plus = {}) => { if (!vu.gardes[nom]) vu.gardes[nom] = { R: copie(figer(S)), ...plus }; };
   return jouerLaRun(ROBOT, GRAINE, { relireA, espion: (m, S, x) => {
     const R = S.R;
@@ -75,6 +76,8 @@ function jouer(relireA) {
     } else if (m === 'soir') {
       vu.feuilles++;
       vu.leurG = leurFilet(S);
+      // En séries, leur numéro un garde chaque match (JP, 7 déc. 2026).
+      if (R.soir.sorte === 'serie') { vu.numerosUn++; if (vu.leurG !== activeLineup(S.equipes[R.soir.i])[SLOTS.find(s => s.group === 'G' && !s.scratch).i]) faute('leurFilet', `en séries, ${vu.leurG ? vu.leurG.n : 'personne'} au lieu de leur numéro un`); }
       // Rien n'est joué d'avance : la ligue en est au plus au jour de ton match.
       if (!R.series && R.ligue.jour > R.soir.jour) faute('avance', `la ligue au jour ${R.ligue.jour} avant ton match du jour ${R.soir.jour}`);
       // Les faits du soir (3 déc. 2026) : chaque chiffre du comparatif et chaque clé se recompte de ce qui est déjà joué.
@@ -231,6 +234,14 @@ function jouer(relireA) {
       }
     } else if (m === 'fin') {
       const X = R.series, F = R.fin;
+      // Leur filet en saison : dans chaque club de la ligue, le numéro un a gardé sa part des matchs, entre la moitié et
+      // ce que la part d'un auxiliaire laisse (`PART_AUX_MAX`, `PART_AUX_MIN`), à un match près ; l'auxiliaire a gardé le reste.
+      if (R.matchs.length >= 82) {
+        const G1 = SLOTS.find(s => s.group === 'G' && !s.scratch), D = p => ((R.ligue.gardiens || {})[getPlayerKey(p)] || [])[STATS_G.D] || 0;
+        const parts = S.equipes.slice(1).map((t, k) => { const f = R.ligue.fiches[k + 1], mj = f[0] + f[1] + f[2], un = t.roster[G1.i]; return un && mj ? D(un) / mj : null; }).filter(x => x != null);
+        vu.filetsUn = [Math.min(...parts), Math.max(...parts), parts.length];
+        if (vu.filetsUn[0] < 1 - PART_AUX_MAX - 0.02 || vu.filetsUn[1] > 1 - PART_AUX_MIN + 0.02) faute('rotation', `la part du numéro un va de ${Math.round(100 * vu.filetsUn[0])} à ${Math.round(100 * vu.filetsUn[1])} %`);
+      }
       if (X) {
         if (X.tetes.length !== 16 || !X.tetes.includes(0)) faute('series', 'les seize');
         X.rondes.forEach((r, k) => { if (r.length !== 8 >> k) faute('series', `ronde ${k + 1} : ${r.length} séries`); });
@@ -367,6 +378,7 @@ exiger('une pochette de chaque sorte au plus par quart', ok('pochettes'), dit('p
 exiger('après chaque match, le filet revient au partant', ok('filet'), dit('filet'));
 exiger('devant le filet : ce que Ce soir dit de chaque gardien (son départ de suite, le départ où il s\'use, ses jambes) est ce que le moteur lira', ok('phrase') && A.vu.filets[0] > 0 && A.vu.filets[1] > 0, dit('phrase') || `${A.vu.filets[0]} soirs-gardiens reposés, ${A.vu.filets[1]} usés`);
 exiger('« Leur alignement » nomme le gardien que le match envoie, en saison comme en séries', ok('leurFilet') && A.vu.leursFilets >= 82, dit('leurFilet') || `${A.vu.leursFilets} matchs, le même gardien annoncé et joué`);
+exiger('leur filet : en saison, le numéro un de chaque club garde sa vraie part des matchs (de la moitié à 88 %), jamais l\'auxiliaire tous les soirs ; en séries, leur numéro un garde chaque match', ok('rotation') && !!A.vu.filetsUn && A.vu.filetsUn[2] >= 31 && A.vu.numerosUn > 0, dit('rotation') || `${A.vu.filetsUn ? `${A.vu.filetsUn[2]} clubs : de ${Math.round(100 * A.vu.filetsUn[0])} à ${Math.round(100 * A.vu.filetsUn[1])} % des matchs` : 'aucune saison finie'} ; ${A.vu.numerosUn} matchs de séries`);
 exiger('le soir porte ses gestes : une affiche posée, l\'auxiliaire et ta chance survivent à une pochette ouverte et à garder-relire', !!V34.gestes && V34.gestes[0], V34.gestes ? V34.gestes[1] : 'aucun soir ordinaire gardé');
 exiger('poser puis retirer une affiche laisse la sauvegarde identique', !!V34.affiche && V34.affiche[0], V34.affiche ? V34.affiche[1] : 'aucun soir ordinaire gardé');
 exiger('ta chance s\'écrit une fois : ni le gardien, ni un échange de cases ne la changent ; le soir suivant naît sans elle', !!V34.chance && V34.chance[0], V34.chance ? V34.chance[1] : 'aucun soir ordinaire gardé');
