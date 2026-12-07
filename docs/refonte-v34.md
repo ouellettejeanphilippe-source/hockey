@@ -13,6 +13,8 @@ Tranché sur les maquettes, le 7 déc., par quatre questions :
 - **Les mots : les trois changent.** « Ton jeu » pour « ton banc », « encercler un match » pour « poser une affiche », « trois offres » pour « portes » et « joueurs tendus ».
 - **La cote sur 20 se montre où l'on signe** (le repêchage, les offres, l'échange). L'interdit d'octobre (« pas de cote générale à l'écran ») lui a été reposé dans la question.
 
+Puis, le même jour, les maquettes vues : *Genre, un bon exemple, comment ça je vois juste une paire de Def de l'adversaire. On dirait que rien de l'interface a été pensé pour un humain.* La cause : à la feuille du soir, au téléphone, la liste s'arrêtait à trois trios et une paire pour tenir à côté de la carte, sans le dire (`sceneFeuille`). C'est une coupe faite pour la mise en page, pas pour celui qui lit ; l'inventaire en trouve trois autres (plus bas, « Rien n'est coupé en silence »).
+
 Ce que les trois lectures d'avant les maquettes ont mesuré :
 
 - À froid, sur 66 captures, sans le code : 44 mots ou symboles devinés, dont 10 qui bloquent (« pièce de banc », « 12 / 15 ●○○ », « affiche à poser », « portes », « 94 % — 6 % », « +1,5 » sur une carte) ; le cœur du jeu, des badges additionnés dans des pièces à marches, n'est présenté nulle part.
@@ -54,6 +56,17 @@ Le premier onglet s'appelle **Ce soir** et il est la feuille du soir. De haut en
 **L'ouverture du quart** part : le bilan d'un quart se termine par les trois demandes du suivant (le rival, l'élite, tes matchs à encercler), et « Continuer » ramène à Ce soir, où la ligne d'objectif les tient. Au quart I, le premier « Ce soir » ouvre les trois demandes une fois.
 
 **En large** (dès deux colonnes) : à gauche ce qu'on décide (l'affrontement, le filet, encercler, « Au match »), à droite ce qu'on lit, déjà ouvert (les sept chiffres, leurs lignes, à surveiller) ; à trois colonnes, ton jeu en cartes complètes. Le classement autour de toi et les matchs du quart gardent leur seule maison, la Ligue.
+
+### Rien n'est coupé en silence (toutes les tranches)
+
+Une liste répond à une question entière (« qui joue contre moi ce soir ? ») : **elle est complète, ou elle dit qu'elle ne l'est pas** — combien il en reste, et le reste à un toucher (« Karlsson · Klingberg · 4 autres », « Les sept chiffres › »). Jamais une liste arrêtée pour tenir dans sa boîte. Les coupes muettes d'aujourd'hui, dans `js/run-scenes.js` :
+
+| Où | Ce qui est coupé | Ce qui le règle |
+|---|---|---|
+| La feuille du soir, au téléphone | leurs trois premiers trios et une seule paire | **fait le 7 déc.** : leurs quatre trios, leurs trois paires, leur gardien ; à la tranche 1, la vue « Les clubs » |
+| Le fil, « De retour » | deux noms, jamais le troisième | tranche 1 : la voix du jour dit « et 1 autre » |
+| Le résultat, « Ailleurs dans la ligue » | les dix premiers de tous les matchs joués depuis ton dernier (souvent vingt ou trente) | tranche 3 : ceux qui te touchent d'abord (ton rival, tes voisins au classement), le compte du reste, et la soirée entière à un toucher (Ligue, la cédule) |
+| L'échange, « Qui sort » | quatorze joueurs de son groupe au plus : ton quinzième attaquant ne s'y voit pas | tranche 3 : tous ceux de son groupe, la sortie proposée en tête |
 
 ### Ton jeu, en une seule forme (tranche 2)
 
@@ -111,6 +124,7 @@ Règles fermes :
 - **« Dès qu'il y a deux colonnes, le bureau s'étale en panneaux »** (25 nov.) — **changée** : ce qu'on décide à gauche, ce qu'on lit à droite ; « autour de toi » et « ton quart » retournent à la Ligue.
 - **« Chaque soir a sa feuille »** (rogue.md, 16 nov.) — **respectée** : c'est l'accueil.
 - **« Le Rogue a l'allure du 82-0 »** — **respectée** : les jetons de couleur, les polices et les cartes ne changent pas.
+- **Neuve** (interface.md, à écrire à la tranche 1) : **« une liste est entière, ou elle dit qu'elle ne l'est pas »** (JP, 7 déc. 2026).
 
 Les clés de sauvegarde ne bougent pas.
 
@@ -156,6 +170,7 @@ Les tranches suivantes nommeront les leurs : les cinq formes du banc (`banc`, `p
 - [ ] Une sauvegarde d'avant, à chaque phase, s'ouvre sur Ce soir — `check_sauvegardes`.
 - [ ] Le neuf ne s'appuie pas sur ce qui part — `check_neuf`.
 - [ ] Pas une couche de peinture : ce qui part est parti, le jeu retire au moins une ligne pour deux ajoutées — `check_refonte docs/refonte-v34.md`.
+- [ ] Aucune liste coupée en silence : à 390 × 844, l'alignement adverse porte quatre trios, trois paires et un gardien ; une liste abrégée dit combien il en reste — `check_scene` (à écrire : une vérification).
 - [ ] À juger par JP à l'essai : est-ce que je sais quoi faire en ouvrant le jeu ? est-ce que mes stats sont toujours là quand je les veux ?
 
 ## Les tranches
