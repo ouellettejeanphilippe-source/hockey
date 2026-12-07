@@ -28,7 +28,7 @@
 import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
-  ceduleDe, noterDepart, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe } from './sim.js';
+  ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix } from './greffes.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -839,6 +839,8 @@ export function prochainSoir(S) {
   return { ...m, sorte, s: c.s, t: c.t, jetons: sorte === 'rival' ? RUN.JETONS_DU_RIVAL : jetonsEntre(S, m.i, RUN.JETONS_DU_MATCH) };
 }
 const jetonsEntre = (S, i, [a, b]) => Math.round(a + (b - a) * hauteurDe(S, i));
+/* Ce que ce soir paierait en affiche : le chiffre que l'écran promet avant qu'on la pose. */
+export const jetonsDeLAffiche = S => jetonsEntre(S, S.R.soir.i, RUN.JETONS_DE_L_AFFICHE);
 /*
  * LE SOIR NAÎT À L'ARRIVÉE (V34) : chaque fois que la run arrive au bureau en saison et qu'aucun soir n'est en cours, ton
  * prochain match devient le soir. Rien n'est tiré : sa sorte se lit du quart, ses dés sont ceux de son numéro.
@@ -897,6 +899,12 @@ export function fixerLElite(S, chance) { const c = S.R.soir; if (c && c.sorte ==
 export function ecrireLaChance(S, { v, n }) { const c = S.R.soir; if (!c || c.chance) return; c.chance = { v, n }; fixerLElite(S, v / n); figer(S); }
 /* Ton gardien du soir : le partant ou l'auxiliaire (js/sim.js `pickGoalie` lit `_filetMatch`) ; écrit dans le soir (la sauvegarde le garde), il revient au partant après le match. */
 export function choisirLeFilet(S, qui) { S.toi._filetMatch = qui === 'aux' ? 'aux' : 'partant'; if (S.R.soir) S.R.soir.filet = S.toi._filetMatch; }
+/*
+ * OÙ EN EST UN DE TES GARDIENS, ce soir (V34 : pourquoi le reposer ou non) : `depart`, le rang de ce départ dans sa suite
+ * (1 : il est reposé) ; `use`, le départ où il s'use (`suiteLibreDe` + 1) ; `jambes`, celles qu'il aurait ce soir
+ * (`jambesGardien`). Ce que le moteur lira, rien de plus : il ne compte que la suite des départs, pas la veille.
+ */
+export const etatDuFilet = g => ({ depart: (g._suite || 0) + 1, use: suiteLibreDe(g) + 1, jambes: Math.round(jambesGardien(g)) });
 export const estUnDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
 /* Les étapes d'édition de l'adversaire de ce soir : celles du quart, ou des séries. */
 const etapeDe = R => reglesDe(R).etapes[R.series ? RUN.QUARTS.length : R.quart.n];
