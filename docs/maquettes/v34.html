@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V34 · le Rogue, clair comme GTA · maquettes</title>
+<style>
+/* V34 (7 déc. 2026). JP : « Le ui, ux, clarté du jeu, etc, tout à améliorer » ; « un max de stats, narration… mais avantageux
+   et clair… comme GTA : beaucoup de fonctionnalités, toujours clair et concis ». Onze écrans à 390 × 844 : l'accueil en trois
+   directions, puis les écrans communs. Les polices et les couleurs sont celles du jeu ; les cartes de joueur sont de vraies
+   cartes, rendues par le jeu. Les chiffres viennent d'une saison jouée par un robot. Posés pour l'illustration : les cotes sur 20 des joueurs
+   offerts, les effets « sans elle › avec elle », le rang des clubs à venir, l'écran de la première run. Monté par un script jetable ; ce fichier est la référence. */
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("../../fonts/BarlowCondensed-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("../../fonts/BarlowCondensed-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../../fonts/BarlowCondensed-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("../../fonts/BarlowCondensed-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("../../fonts/Manrope-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-1.woff2") format("woff2"); unicode-range: U+1F308, U+1F3C1; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-2.woff2") format("woff2"); unicode-range: U+A9, U+2194, U+2197, U+21A9-21AA, U+23E9, U+25B6, U+25C0, U+262F, U+26A0, U+26D4, U+2705, U+274C, U+2753, U+2795-2796, U+2B06, U+1F170, U+1F4AC, U+1F501, U+1F504, U+1F506, U+1F51F, U+1F53A-1F53B, U+1F6AB, U+1F6D1, U+1F7E8; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-3.woff2") format("woff2"); unicode-range: U+23F3, U+2694, U+2696, U+26CF, U+1F392, U+1F3A9, U+1F3BD, U+1F451, U+1F455, U+1F48E, U+1F4A3, U+1F4A5, U+1F4B0, U+1F4B5, U+1F4BC, U+1F4BE, U+1F4C0-1F4C1, U+1F4C5-1F4C6, U+1F4C8-1F4CB, U+1F4D2, U+1F4D6, U+1F4DD, U+1F4DF, U+1F4E2-1F4E4, U+1F4E6, U+1F4F1, U+1F50A, U+1F50D-1F50E, U+1F512, U+1F514, U+1F517, U+1F527, U+1F52D, U+1F570, U+1F58B-1F58C, U+1F5C2, U+1F5D3, U+1F5DE, U+1F5E1, U+1F5F3, U+1F6AA, U+1F6D2, U+1F6E0-1F6E1, U+1F6F0, U+1F9E2-1F9E4, U+1F9E6, U+1F9EA, U+1F9EC, U+1F9F1, U+1F9F3-1F9F4, U+1F9FE, U+1FA79-1FA7A, U+1FA91, U+1FA93, U+1FA99, U+1FA9C-1FA9D, U+1FA9F-1FAA0, U+1FAAA; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-4.woff2") format("woff2"); unicode-range: U+26F8, U+1F0CF, U+1F381, U+1F396, U+1F39E-1F39F, U+1F3A4, U+1F3A8, U+1F3AC-1F3AD, U+1F3AF-1F3B0, U+1F3B2, U+1F3C5-1F3C6, U+1F3D1-1F3D2, U+1F3F9, U+1F4F8, U+1F4FA-1F4FC, U+1F945, U+1F947-1F94A, U+1F9E9, U+1FA84; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-5.woff2") format("woff2"); unicode-range: U+1F3DF-1F3E0, U+1F3E2, U+1F3E5, U+1F3F0, U+1F5FC, U+1F5FF, U+1F680, U+1F691, U+1F6A8, U+1F6DF, U+1F6EB, U+1F9ED, U+1FA7C; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-6.woff2") format("woff2"); unicode-range: U+1F9CA; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-7.woff2") format("woff2"); unicode-range: U+2604, U+26A1, U+2728, U+2744, U+2B50, U+1F300, U+1F31F-1F320, U+1F327, U+1F32A, U+1F3D4, U+1F3F5, U+1F402, U+1F407, U+1F40E, U+1F417, U+1F41D, U+1F422-1F423, U+1F425, U+1F525, U+1F54A, U+1F573, U+1F982, U+1F985, U+1F988-1F989, U+1F98D, U+1F98F, U+1F993, U+1F9A0, U+1FAA8, U+1FAB6; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-8.woff2") format("woff2"); unicode-range: U+200D, U+1F3C3, U+1F3CB, U+1F3EB, U+1F46C, U+1F476, U+1F483, U+1F486, U+1F91D, U+1F938, U+1F977, U+1F9CD, U+1F9D1, U+1F9D3, U+1F9D8; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-9.woff2") format("woff2"); unicode-range: U+200D, U+270B, U+1F440, U+1F44A-1F44B, U+1F464-1F465, U+1F480, U+1F4A4, U+1F4A8, U+1F4AA, U+1F4AF, U+1F607, U+1F624, U+1F62C, U+1F62E, U+1F631, U+1F635, U+1F915-1F916, U+1F91C, U+1F975-1F976, U+1F9B5, U+1F9BE, U+1F9E0, U+1FAC1; }
+:root {
+  --club-vif: #f47a20;
+  --noir: color-mix(in srgb, var(--club-vif) 3%, #050507);
+  --fond-1: color-mix(in srgb, var(--club-vif) 6%, #0e1015);
+  --fond-2: color-mix(in srgb, var(--club-vif) 8%, #161920);
+  --fond-3: color-mix(in srgb, var(--club-vif) 10%, #1f232c);
+  --filet: color-mix(in srgb, var(--club-vif) 16%, #272b35);
+  --encre: #f2f4f7; --encre-2: #b6bdc8; --encre-3: #8a929e;
+  --bon: #46c98b; --mauvais: #e5707a; --or: #d7b171; --live: #d1345b; --attention: #dd9155;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --corps: "Manrope", "Noto Emoji", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: #07080a; color: var(--encre); font: 500 14px/1.45 var(--corps); padding: 32px 24px 80px; -webkit-font-smoothing: antialiased; }
+b, strong { font-weight: 700; }
+i, em { font-style: normal; }
+u { text-decoration: none; }
+img { display: block; }
+
+/* ---------- la page ---------- */
+.tete { max-width: 860px; margin: 0 0 40px; }
+.tete h1 { font: 800 44px/1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; margin-bottom: 16px; text-wrap: balance; }
+.tete p { color: var(--encre-2); font-size: 15px; margin-bottom: 8px; }
+.tete p b { color: var(--encre); }
+.tete p i { color: var(--or); font-style: italic; }
+.groupe { margin-bottom: 64px; }
+.groupe h2 { font: 800 28px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 8px; }
+.groupe > p { color: var(--encre-2); max-width: 760px; margin-bottom: 24px; }
+.rangee { display: flex; flex-wrap: wrap; gap: 48px 40px; align-items: flex-start; }
+figure { width: 390px; flex: none; padding: 0 0 8px; background: #07080a; }
+figcaption { font: 700 16px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--club-vif); padding: 0 0 10px; }
+.leg { list-style: none; padding: 14px 2px 0; }
+.leg li { font-size: 13.5px; line-height: 1.45; color: var(--encre-2); padding: 0 0 8px 14px; position: relative; }
+.leg li::before { content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--club-vif); }
+.leg b { color: var(--encre); }
+
+/* ---------- le téléphone ---------- */
+.tel { width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; position: relative; border-radius: 4px; outline: 1px solid var(--filet);
+  background: radial-gradient(120% 50% at 50% -12%, color-mix(in srgb, var(--club-vif) 16%, transparent), transparent 62%), var(--noir); }
+.tel.photo { background: #000; }
+.plein { width: 390px; height: 844px; }
+main { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+main.aere > .filet { margin-top: auto; }
+main.aere { gap: 20px; padding: 20px 16px; }
+.k { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); margin-bottom: 6px; }
+.k em { font: 600 12px/1.2 var(--corps); text-transform: none; letter-spacing: 0; color: var(--encre-2); text-align: right; }
+.k em b { color: var(--or); }
+.k.centre { justify-content: center; margin: 0; }
+.ico { font-family: "Noto Emoji", sans-serif; font-weight: 400; line-height: 1; }
+.lg { object-fit: contain; flex: none; }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--fond-3); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--encre-3) 60%, transparent); }
+.pips i.on { background: var(--or); box-shadow: none; }
+.jauge { display: block; height: 6px; border-radius: 3px; background: var(--fond-3); overflow: hidden; }
+.jauge i { display: block; height: 100%; border-radius: 3px; background: var(--or); }
+.jauge.v i { background: var(--attention); }
+.note { font-size: 13px; color: var(--encre-3); }
+.voix { font: 500 14px/1.4 var(--corps); color: var(--encre); padding-left: 10px; border-left: 3px solid var(--or); }
+.voix small { display: block; font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); margin-bottom: 4px; }
+.voix.grande { font-size: 18px; line-height: 1.35; padding-left: 14px; }
+
+/* ---------- l'en-tête, toujours là ---------- */
+.hud { flex: none; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 12px; background: #050506; border-bottom: 1px solid var(--filet); }
+.ecu { display: block; flex: none; }
+.ecu svg { display: block; width: 100%; height: 100%; }
+.hud .ecu { width: 36px; height: 36px; }
+.hud .ou { flex: 1; min-width: 0; white-space: nowrap; }
+.hud .ou b { display: block; font: 800 17px/1.05 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+.hud .ou small { display: block; font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--encre-2); }
+.hud .rg { padding-left: 10px; border-left: 1px solid var(--filet); }
+.hud .rg b { display: block; font: 800 18px/1 var(--display); color: var(--bon); }
+.hud .rg small { display: block; font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-2); }
+.hud .jt { display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--filet); font: 800 18px/1 var(--display); color: var(--or); font-variant-numeric: tabular-nums; align-self: stretch; margin: 12px 0; }
+.piece { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #e8cf9c 0 38%, #a88752 40% 100%); }
+.hud .cs { display: flex; gap: 4px; padding-left: 10px; border-left: 1px solid var(--filet); align-self: stretch; align-items: center; margin: 12px 0; }
+.coeur { width: 17px; height: 16px; fill: var(--live); }
+.coeur.vide { fill: none; stroke: var(--encre-3); stroke-width: 1.6; }
+.hud .menu { width: 40px; height: 40px; border-radius: 8px; background: var(--fond-3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.hud .menu i { width: 16px; height: 2px; border-radius: 1px; background: var(--encre); }
+.hud .menu i:last-child { width: 10px; margin-right: 6px; }
+.hud .dossier { height: 44px; padding: 0 10px; border-radius: 8px; background: var(--club-vif); color: #0b0b0b; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
+.hud .dossier .i { width: 20px; height: 20px; }
+.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hud.depart .leclub { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--fond-3); font: 700 14px/1 var(--display); letter-spacing: 0.02em; margin-right: 6px; }
+.med { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #e8cf9c 0 40%, #a88752 42%); }
+
+/* ---------- la ligne d'objectif, toujours au même endroit ---------- */
+.obj { flex: none; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; position: relative; background: color-mix(in srgb, var(--club-vif) 13%, var(--fond-1)); border-bottom: 1px solid var(--filet); }
+.cible { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--club-vif); stroke-width: 2; color: var(--club-vif); }
+.obj span { flex: 1; font: 600 14px/1.25 var(--corps); color: var(--encre); }
+.obj span small { display: block; font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
+.obj span b { font-weight: 800; }
+.obj em { font: 800 17px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre); white-space: nowrap; }
+.obj .ch { color: var(--encre-3); font-size: 18px; line-height: 1; }
+.obj > u { position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--club-vif); }
+
+/* ---------- le bas : l'action, puis les onglets ---------- */
+.bas { flex: none; display: flex; gap: 8px; padding: 8px 12px 12px; }
+.bas button { flex: 1; height: 52px; border: 1px solid var(--filet); border-radius: 10px; background: var(--fond-3); color: var(--encre); font: 700 18px/1 var(--display); letter-spacing: 0.03em; }
+.bas button.go { flex: 2.4; background: var(--bon); border-color: transparent; color: #06281a; }
+.bas button.or { background: var(--or); border-color: transparent; color: #191206; }
+.bas.trois button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 16px; }
+.bas.trois button.go { flex: 1.5; }
+.bas.trois small { font: 600 12px/1 var(--corps); color: var(--encre-3); letter-spacing: 0; }
+.onglets { flex: none; height: 58px; display: grid; grid-template-columns: repeat(5, 1fr); background: #050506; border-top: 1px solid var(--filet); }
+.onglets span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 12px/1 var(--display); letter-spacing: 0.03em; color: var(--encre-3); }
+.onglets .i { width: 22px; height: 22px; }
+.onglets .on { color: var(--encre); background: var(--fond-2); box-shadow: inset 0 2px 0 var(--club-vif); }
+
+/* ---------- l'affrontement et ta chance : le seul gros chiffre ---------- */
+.affront .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+.affront .cote { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.affront .cote .ecu, .affront .cote .lg { width: 52px; height: 52px; margin-bottom: 4px; }
+.affront .cote b { font: 700 16px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.affront .cote small { font: 600 12px/1.2 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
+.chance { text-align: center; padding: 0 6px; }
+.chance b { display: block; font: 800 64px/0.86 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.chance b span { font-size: 28px; color: var(--encre-2); margin-left: 2px; }
+.chance small { display: block; margin-top: 4px; font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--encre-3); }
+.barre { height: 6px; border-radius: 3px; background: var(--fond-3); margin-top: 10px; overflow: hidden; }
+.barre i { display: block; height: 100%; background: var(--club-vif); }
+.affront.gros .chance b { font-size: 96px; }
+.affront.gros .chance b span { font-size: 40px; }
+.affront.gros .cote .ecu, .affront.gros .cote .lg { width: 64px; height: 64px; }
+.affront.gros .barre { margin-top: 20px; }
+
+/* ---------- trois clés ---------- */
+.cles { padding: 8px 12px 6px; border-radius: 12px; background: var(--fond-1); border: 1px solid var(--filet); }
+.cle { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; height: 28px; border-top: 1px solid color-mix(in srgb, var(--filet) 60%, transparent); }
+.cle b { font: 700 19px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-3); }
+.cle b:last-child { text-align: right; }
+.cle b.mieux { color: var(--encre); }
+.cle span { text-align: center; font-size: 13px; color: var(--encre-2); }
+.cles .voix { margin-top: 8px; font-size: 13.5px; }
+.suite { display: block; margin-top: 2px; padding: 4px 0 2px; font: 700 13px/1.2 var(--corps); color: var(--club-vif); text-align: right; }
+
+/* ---------- tes deux décisions ---------- */
+.filet .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.g { text-align: left; padding: 8px 12px 10px; border-radius: 10px; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); font: inherit; display: flex; flex-direction: column; gap: 2px; }
+.g::before { content: "Auxiliaire"; font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.g.on { border-color: var(--club-vif); box-shadow: inset 0 0 0 1px var(--club-vif); background: color-mix(in srgb, var(--club-vif) 12%, var(--fond-2)); }
+.g.on::before { content: "Part ce soir"; color: var(--club-vif); }
+.g b { font: 700 17px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.g span { font: 600 13px/1.2 var(--corps); font-variant-numeric: tabular-nums; color: var(--encre-2); }
+.g small { font-size: 12px; line-height: 1.3; color: var(--encre-3); }
+.encercler { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px; border-radius: 10px; border: 1.5px dashed color-mix(in srgb, var(--or) 70%, transparent); background: color-mix(in srgb, var(--or) 6%, transparent); color: var(--encre); text-align: left; font: inherit; }
+.cercle { width: 38px; height: 38px; flex: none; fill: none; stroke: var(--or); stroke-width: 3.2; stroke-linecap: round; }
+.encercler b { display: block; font: 700 17px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; color: var(--or); }
+.encercler small { display: block; font-size: 12px; line-height: 1.3; color: var(--encre-2); }
+.encercler > span { flex: 1; }
+.encercler em { flex: none; text-align: center; font: 800 24px/0.9 var(--display); color: var(--or); padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--or) 40%, transparent); }
+.encercler em small { font: 600 12px/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre-2); }
+
+/* ---------- ton jeu, la même rangée partout ---------- */
+.jeu .toks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tok { height: 52px; border-radius: 10px; background: var(--fond-2); border: 1px solid var(--filet); display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; column-gap: 6px; align-items: center; padding: 7px 8px 8px; }
+.tok .ico { grid-row: 1 / span 2; font-size: 21px; color: var(--encre); }
+.tok.m0 .ico { color: var(--encre-3); }
+.tok b { font: 700 17px/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+.tok b small { font-size: 13px; color: var(--encre-3); font-weight: 600; }
+.tok .pips { justify-self: end; }
+.tok.pres { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.tok.vide { display: flex; align-items: center; justify-content: center; background: none; border-style: dashed; color: var(--encre-3); font: 600 18px/1 var(--display); }
+
+/* ---------- direction 2 : la cédule ---------- */
+.demandes .trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.demandes .trois > div { padding: 8px 10px 10px; border-radius: 10px; background: var(--fond-2); border: 1px solid var(--filet); display: flex; flex-direction: column; gap: 4px; }
+.demandes small { font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--encre-3); white-space: nowrap; }
+.demandes b { font: 800 26px/1 var(--display); font-variant-numeric: tabular-nums; height: 26px; display: flex; align-items: center; gap: 6px; }
+.demandes b span { font-size: 16px; color: var(--encre-3); margin-left: -4px; }
+.demandes b.petit { font-size: 16px; font-weight: 700; }
+.cedule .grille { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.case { height: 68px; border-radius: 8px; background: var(--fond-2); border: 1px solid transparent; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 5px; gap: 2px; }
+.case small { position: absolute; top: 4px; left: 5px; font: 600 12px/1 var(--display); color: var(--encre-3); font-variant-numeric: tabular-nums; }
+.case em { position: absolute; top: 4px; right: 4px; font: 700 12px/1 var(--display); letter-spacing: -0.01em; color: var(--encre-2); }
+.case .lg { width: 28px; height: 28px; }
+.case b { font: 700 13px/1 var(--display); letter-spacing: 0.02em; color: var(--encre-2); font-variant-numeric: tabular-nums; }
+.case.jouee { background: none; border-color: var(--filet); }
+.case.jouee .lg { opacity: 0.55; }
+.case.jouee.v b { color: var(--bon); }
+.case.jouee.d b { color: var(--mauvais); }
+.case.soir { border-color: var(--club-vif); box-shadow: inset 0 0 0 1px var(--club-vif); background: color-mix(in srgb, var(--club-vif) 16%, var(--fond-2)); }
+.case.soir em { color: var(--club-vif); }
+.case.soir b { color: var(--encre); }
+.case.elite { border-color: color-mix(in srgb, var(--or) 70%, transparent); }
+.case.elite em { color: var(--or); }
+.case.rival { border-color: color-mix(in srgb, var(--live) 80%, transparent); }
+.case.rival em { color: #f0688a; }
+.cedule .cle-grille { margin-top: 6px; font-size: 12px; color: var(--encre-3); }
+.cesoir { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); text-align: left; font: inherit; }
+.cesoir .lg { width: 40px; height: 40px; }
+.cesoir > span { flex: 1; display: flex; flex-direction: column; }
+.cesoir small { font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
+.cesoir b { font: 700 19px/1.1 var(--display); text-transform: uppercase; }
+.cesoir i { font: 600 12px/1.3 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--encre-2); }
+.cesoir strong { font: 800 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+.cesoir strong span { font-size: 17px; color: var(--encre-2); }
+
+/* ---------- direction 3 : le dossier ---------- */
+.dessous { flex: none; height: 148px; padding: 12px; overflow: hidden; opacity: 0.4; }
+.offres.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.offres.mini img { width: 100%; }
+.feuillet { flex: 1; min-height: 0; margin-top: -18px; position: relative; display: flex; flex-direction: column; background: var(--fond-1); border-radius: 18px 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--club-vif) 45%, var(--filet)); box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.7); overflow: hidden; }
+.poignee { width: 40px; height: 4px; border-radius: 2px; background: var(--filet); margin: 8px auto 2px; }
+.tetiere { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 8px; }
+.tetiere b { font: 800 26px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.tetiere .x { height: 36px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; background: var(--fond-3); font: 700 14px/1 var(--display); color: var(--encre-2); }
+.rubriques { display: flex; flex: none; white-space: nowrap; overflow: hidden; padding-left: 8px; border-bottom: 1px solid var(--filet); }
+.rubriques span { flex: none; height: 44px; display: flex; align-items: center; padding: 0 9px; font: 700 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--encre-3); }
+.rubriques .on { color: var(--encre); box-shadow: inset 0 -3px 0 var(--club-vif); }
+.tab { padding: 0 12px; }
+.tab .rg { display: grid; grid-template-columns: 34px 1fr 32px 28px 28px 34px; align-items: center; height: 38px; border-bottom: 1px solid color-mix(in srgb, var(--filet) 70%, transparent); font-variant-numeric: tabular-nums; }
+.tab .rg span { font: 600 13px/1 var(--display); letter-spacing: 0.04em; color: var(--encre-3); }
+.tab .rg i { font: 700 16px/1.1 var(--display); letter-spacing: 0.01em; }
+.tab .rg i small { display: block; font: 600 12px/1.1 var(--display); }
+.tab .rg i small.v { color: var(--bon); }
+.tab .rg u { text-align: right; font: 600 15px/1 var(--display); color: var(--encre-2); }
+.tab .rg b { text-align: right; font: 800 16px/1 var(--display); }
+.tab .rg.col { height: 30px; }
+.tab .rg.col > * { font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.tab .rg.tete { grid-template-columns: auto 1fr auto; column-gap: 10px; height: 32px; margin: 0 -12px; padding: 0 12px; background: var(--fond-2); }
+.tab .rg.tete span { font: 700 13px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre); }
+.tab .rg.tete em { font: 600 13px/1 var(--display); color: var(--or); font-family: var(--display), "Noto Emoji"; }
+.tab .rg.tete b { font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-2); }
+.feuillet .note { padding: 12px 16px; }
+
+/* ---------- le résultat ---------- */
+.pointage { text-align: center; padding-top: 4px; }
+.pointage .k { justify-content: center; font-size: 14px; letter-spacing: 0.14em; margin-bottom: 8px; }
+.pointage.defaite .k { color: var(--mauvais); }
+.pts { display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; column-gap: 10px; }
+.pts > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pts .ecu, .pts .lg { width: 44px; height: 44px; }
+.pts small { font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-2); }
+.pts > b { font: 800 76px/0.86 var(--display); font-variant-numeric: tabular-nums; }
+.pts > b:first-of-type { color: var(--encre-3); }
+.pts > i { font: 700 36px/1 var(--display); color: var(--encre-3); }
+.manche { margin-top: 14px; font: 700 18px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.02em; text-wrap: balance; }
+.pourquoi { margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--encre-2); text-wrap: balance; }
+.pourquoi b { color: var(--encre); }
+.cg { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--filet) 70%, transparent); }
+.cg span { font: 700 14px/1.2 var(--corps); color: var(--encre); }
+.cg small { grid-column: 1; font-size: 12px; line-height: 1.3; color: var(--encre-3); }
+.cg b { grid-column: 2; grid-row: 1 / span 2; font: 800 22px/1 var(--display); font-variant-numeric: tabular-nums; }
+.cg b i { color: var(--encre-3); font-weight: 600; margin: 0 2px; }
+.cg b.or { color: var(--or); }
+.et3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.et3 span { padding: 8px 10px; border-radius: 10px; background: var(--fond-2); border: 1px solid var(--filet); font: 700 15px/1.2 var(--display); letter-spacing: 0.01em; }
+.et3 span b { display: block; font: 800 12px/1 var(--display); color: var(--or); margin-bottom: 4px; letter-spacing: 0.1em; }
+.et3 span b::before { content: "★ "; }
+.et3 small { display: block; font: 500 12px/1.3 var(--corps); color: var(--encre-3); }
+.tonjeu p { font-size: 13.5px; line-height: 1.5; color: var(--encre-2); }
+.tonjeu p b { color: var(--encre); }
+.tonjeu .ico { font-size: 15px; margin-right: 4px; color: var(--encre); }
+.vues { flex: none; display: flex; gap: 6px; }
+.vues span { flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--fond-2); font: 700 15px/1 var(--display); letter-spacing: 0.03em; color: var(--encre-2); }
+.vues .on { background: var(--club-vif); color: #0b0b0b; }
+
+/* ---------- ton jeu, une seule forme ---------- */
+.cj { display: grid; grid-template-columns: 48px 1fr; column-gap: 12px; row-gap: 6px; padding: 12px; border-radius: 12px; background: var(--fond-2); border: 1px solid var(--filet); }
+.cj.pres { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.tuile { grid-row: 1 / span 4; align-self: start; width: 48px; height: 48px; border-radius: 12px; background: color-mix(in srgb, var(--or) 18%, var(--fond-3)); display: flex; align-items: center; justify-content: center; }
+.tuile .ico { font-size: 26px; color: var(--encre); }
+.tuile.m0 { background: none; border: 1.5px dashed var(--encre-3); }
+.tuile.m0 .ico { color: var(--encre-3); }
+.cjt { display: flex; align-items: center; gap: 8px; }
+.cjt b { font: 700 18px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.cjt strong { margin-left: auto; font: 800 22px/1 var(--display); font-variant-numeric: tabular-nums; }
+.cjt strong small { font-size: 15px; font-weight: 600; color: var(--encre-3); }
+.fait { font-size: 13.5px; line-height: 1.35; color: var(--encre-2); font-variant-numeric: tabular-nums; }
+.fait b { color: var(--encre); }
+.fait i { color: var(--encre-3); }
+.fait span { color: var(--encre-3); }
+.qui { font-size: 12px; line-height: 1.35; color: var(--encre-3); }
+.qui em { color: var(--or); font-weight: 700; }
+
+/* ---------- la première run : une invite, une fois ---------- */
+.invite { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--or) 16%, var(--fond-2)); border: 1px solid var(--or); position: relative; margin-bottom: -2px; }
+.invite::after { content: ""; position: absolute; left: 28px; bottom: -7px; width: 12px; height: 12px; background: inherit; border-right: 1px solid var(--or); border-bottom: 1px solid var(--or); transform: rotate(45deg); }
+.invite > b { grid-column: 1 / -1; font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--or); }
+.invite p { font-size: 13.5px; line-height: 1.4; color: var(--encre); }
+.invite p b { font-weight: 800; }
+.invite span { height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 8px; background: var(--or); color: #191206; font: 700 15px/1 var(--display); }
+
+/* ---------- le carnet ---------- */
+.titre { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 0 2px; }
+.titre b { font: 800 34px/1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.titre small { font-size: 13px; color: var(--encre-3); }
+.vu { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--filet); }
+.vu b { font: 700 17px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.vu p { grid-column: 1; font-size: 13px; line-height: 1.4; color: var(--encre-2); margin-top: 2px; }
+.vu i { grid-column: 2; grid-row: 1 / span 2; color: var(--encre-3); font-size: 20px; }
+main:has(.vu) { gap: 0; padding: 16px; }
+.k.avenir { margin: 18px 0 10px; padding-top: 16px; border-top: 1px solid var(--filet); }
+.puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.puces span { padding: 7px 12px; border-radius: 99px; border: 1px dashed color-mix(in srgb, var(--encre-3) 70%, transparent); font-size: 13px; color: var(--encre-3); }
+
+/* ---------- trois offres ---------- */
+.verdict { display: flex; align-items: center; gap: 12px; }
+.verdict b { font: 800 40px/1 var(--display); color: var(--bon); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.verdict span { font-size: 13.5px; line-height: 1.35; color: var(--encre-2); }
+.offres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.of { position: relative; padding: 0; border: 0; background: none; color: var(--encre); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.of img { width: 100%; border-radius: 6px; margin-bottom: 6px; }
+.of.on img { outline: 2px solid var(--club-vif); outline-offset: 3px; }
+.cote20 { position: absolute; top: -6px; right: -4px; min-width: 40px; padding: 4px 6px 3px; border-radius: 8px; background: var(--encre); color: #0b0b0b; font: 800 22px/1 var(--display); font-variant-numeric: tabular-nums; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
+.cote20 small { font-size: 12px; font-weight: 700; color: #4a4f58; }
+.of strong { font: 700 16px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.of > small { font-size: 12px; line-height: 1.2; color: var(--encre-3); }
+.of em { font: 700 13px/1.3 var(--corps); color: var(--or); }
+.choisi { padding: 12px; border-radius: 12px; background: var(--fond-2); border: 1px solid var(--filet); }
+.choisi .ligne { display: flex; justify-content: space-between; align-items: baseline; }
+.choisi .ligne b { font: 700 19px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.choisi .ligne strong { font: 700 16px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-2); }
+.choisi p { font-size: 13px; color: var(--encre-2); margin: 2px 0 10px; }
+.face { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--filet); }
+.face span { display: flex; align-items: baseline; gap: 6px; }
+.face span b { font: 800 30px/1 var(--display); font-variant-numeric: tabular-nums; }
+.face span:nth-of-type(2) b { color: var(--encre-3); }
+.face small { font-size: 12px; line-height: 1.2; color: var(--encre-3); max-width: 78px; }
+.face i { font-size: 12px; color: var(--encre-3); }
+.face em { margin-left: auto; font: 800 20px/1 var(--display); color: var(--bon); white-space: nowrap; }
+.plafond .k { margin-bottom: 6px; }
+
+/* ---------- le départ ---------- */
+.manchette { padding-top: 12px; }
+.manchette b { display: block; font: 800 54px/0.95 var(--display); text-transform: uppercase; letter-spacing: 0.005em; }
+.manchette p { margin-top: 12px; font-size: 16px; line-height: 1.45; color: var(--encre-2); max-width: 300px; }
+.coach { display: flex; gap: 14px; padding: 14px; border-radius: 14px; background: var(--fond-2); border: 1px solid var(--filet); }
+.portrait { flex: none; width: 64px; height: 64px; border-radius: 14px; background: var(--fond-3); display: flex; align-items: center; justify-content: center; }
+.portrait .ico { font-size: 34px; }
+.coach small, .tonclub small { display: block; font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.coach b { display: block; font: 800 24px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.coach p { font-size: 13px; color: var(--encre-2); }
+.coach .voix { margin-top: 10px; font-size: 14px; color: var(--encre); }
+.tonclub { padding: 0 2px; }
+.tonclub b { display: block; font: 700 22px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.tonclub p { font-size: 13.5px; color: var(--encre-2); margin-top: 2px; }
+
+</style>
+<header class="tete"><h1>Le Rogue, clair comme GTA</h1>
+<p>JP, 7 déc. 2026 : <i>un max de stats, narration… mais ça doit être avantageux et clair pour le joueur… comme GTA : beaucoup de fonctionnalités, mais toujours clair et concis.</i></p>
+<p><b>Quatre couches, comme dans GTA.</b> Toujours là : l'en-tête et une ligne d'objectif. Maintenant : un seul gros élément par écran. Au moment où ça sert : une invite, une fois. Sur demande : tous les tableaux et le carnet, au même endroit.</p>
+<p><b>Rien ne sort du jeu.</b> Les tableaux de stats, le direct, les histoires restent. Les mots « ton jeu », « encercler », « offres » sont des propositions.</p>
+<p>Les chiffres sont ceux d'une vraie saison, jouée par un robot (match 26 : 4e, 38 points, les Oilers 1998-99). Posés pour l'illustration : les cotes des joueurs offerts, les effets « sans elle › avec elle », le rang des clubs à venir, la première run.</p></header>
+<section class="groupe"><h2>L'accueil, trois directions</h2><p>L'écran que tu vois 82 fois par saison. Les trois gardent toutes les stats et toute la narration ; ce qui change, c'est ce qui est devant.</p><div class="rangee"><figure id="auj"><figcaption>Aujourd'hui · le bureau</figcaption><div class="tel photo"><img class="plein" src="v34/auj-bureau.webp" alt="Le bureau d'aujourd'hui"></div><ul class="leg"><li><b>Mesuré.</b> 91 % du texte est à 13,5 px ou moins ; le plus gros est le nom de l'adversaire, à 20 px.</li><li><b>Mesuré.</b> Entre 54 et 70 % des mots étaient déjà là hier.</li><li><b>Mesuré.</b> Un soir ordinaire : 5 touchers, 4 écrans, et la seule action d'ici est « Jouer ce soir ».</li><li><b>Lu à froid.</b> Les quatre vignettes du banc sont illisibles ; « +3 jetons · 3 / 13 ce quart » ne se comprend pas.</li></ul></figure><figure id="d1"><figcaption>Direction 1 · Le match est l'accueil</figcaption><div class="tel "><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 26 de 82</small></div>
+      <div class="rg"><b>4e</b><small>38 pts</small></div><div class="jt"><i class="piece"></i>37</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header><a class="obj"><svg class="cible" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.200"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>Va chercher <b>18 points</b> en 15 matchs</span><em>6 / 24</em><i class="ch">›</i><u style="width:25%"></u></a>
+  <main><section class="affront"><div class="k">Match 26 · chez eux · dos-à-dos pour les deux</div>
+      <div class="vs"><div class="cote"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><b>Ton club</b><small>4e · 18-5-2</small></div>
+        <div class="chance"><b>94<span>%</span></b><small>ta chance</small></div>
+        <div class="cote"><img class="lg" src="../../img/logos/EDM.svg" alt="" width="52" height="52"><b>Oilers 98-99</b><small>10e · 14-9-2</small></div></div>
+      <div class="barre"><i style="width:94%"></i></div></section><section class="cles"><div class="k">Trois clés · l'analyste</div>
+      <div class="cle"><b class="mieux">,960</b><span>arrêts du partant</span><b>,903</b></div>
+      <div class="cle"><b>29,3</b><span>tirs par match</span><b class="mieux">31,3</b></div>
+      <div class="cle"><b class="mieux">1,5</b><span>buts contre par match</span><b>2,8</b></div>
+      <p class="voix">« Un club de tireurs. Ton filet en a vu 40 hier. »</p>
+      <a class="suite">Les sept chiffres, leurs lignes, à surveiller ›</a></section><section class="filet"><div class="k">Devant le filet</div><div class="deux">
+      <button class="g on"><b>Montembeault</b><span>,960 · 12-3-0</span><small>jambes 100</small></button>
+      <button class="g"><b>Malarchuk</b><span>,934 · 6-2-2</span><small>jambes 100</small></button></div></section><button class="encercler"><svg class="cercle" viewBox="0 0 60 60" aria-hidden="true"><path d="M31 6C16 5 6 16 7 31c1 14 12 23 25 22 13-1 22-11 21-25C52 15 43 7 29 8" /></svg><span><b>Encercler ce match</b><small>Gagné : 12 à 20 jetons et trois offres de joueurs</small></span><em>2<small>ce quart</small></em></button><section class="jeu"><div class="k">Ton jeu<em><b>La ligne bleue</b> : il t'en manque 1</em></div><div class="toks"><span class="tok  m1"><i class="ico">🪠</i><b>12<small>/15</small></b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u></span><span class="tok  m1"><i class="ico">🔧</i><b>5<small>/8</small></b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u></span><span class="tok  m3"><i class="ico">☯</i><b>25</b><u class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></u></span><span class="tok pres m0"><i class="ico">🚀</i><b>7<small>/8</small></b><u class="pips"><i class=""></i><i class=""></i><i class=""></i></u></span><span class="tok vide"><i>+</i></span></div></section></main>
+  <div class="bas"><button class="go">Au match</button></div><nav class="onglets"><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Ce soir</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Alignement</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .9-3 2.200 0 3 6 1.500 6 4.500 0 1.300-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.200-1.600M12 5.500v13"/></svg>Masse</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5M3 20h18"/></svg>Ligue</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/></svg>Mon club</span></nav></div><ul class="leg"><li><b>La ligne d'objectif.</b> Une phrase, toujours au même endroit, comme la consigne au bas de l'écran dans GTA. Elle dit ce que le proprio attend maintenant ; la toucher ouvre ses trois demandes.</li><li><b>Ta chance, 64 px.</b> Le seul gros chiffre de l'écran : le « 94 % — 6 % » d'aujourd'hui, enfin nommé. Il bouge quand tu changes de gardien : c'est la réponse à ta décision.</li><li><b>Trois clés.</b> Des sept chiffres comparés, seulement les trois plus grands écarts de ce soir, et la voix de l'analyste. Le reste est à un toucher, intact.</li><li><b>Le filet, encercler.</b> Les deux seules décisions d'un soir, chacune avec le chiffre qui la sert, juste au-dessus du pouce.</li><li><b>Ton jeu.</b> Ce que tu bâtis en une rangée de comptes, la même partout ; elle nomme la carte la plus près de sa marche.</li><li><b>Ce qui part.</b> L'écran d'avant « Jouer ce soir » : un soir se joue en 3 touchers au lieu de 5. Tes lignes ne sont plus recopiées ici : elles vivent à l'Alignement.</li></ul></figure><figure id="d2"><figcaption>Direction 2 · La cédule est l'accueil</figcaption><div class="tel "><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 26 de 82</small></div>
+      <div class="rg"><b>4e</b><small>38 pts</small></div><div class="jt"><i class="piece"></i>37</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header>
+  <main><section class="demandes"><div class="k">Le proprio · quart II<em>deux manquées sur trois : un cœur</em></div><div class="trois">
+      <div><small>Points</small><b>6<span>/24</span></b><u class="jauge"><i style="width:25%"></i></u></div>
+      <div><small>Le rival</small><b class="petit"><img class="lg" src="../../img/logos/COL.svg" alt="" width="20" height="20"> match 40</b><u class="jauge r"><i style="width:0"></i></u></div>
+      <div><small>Encerclés gagnés</small><b>0<span>/2</span></b><u class="jauge"><i style="width:0"></i></u></div></div></section>
+    <section class="cedule"><div class="k">La cédule du quart<em>15 matchs à jouer</em></div><div class="grille"><span class="case jouee v "><small>22</small><img class="lg" src="../../img/logos/SEA.svg" alt="" width="28" height="28"><b>V 4-1</b></span><span class="case jouee v "><small>23</small><img class="lg" src="../../img/logos/DET.svg" alt="" width="28" height="28"><b>V 3-2</b></span><span class="case jouee v "><small>24</small><img class="lg" src="../../img/logos/PHI.svg" alt="" width="28" height="28"><b>V 2-1</b></span><span class="case jouee d "><small>25</small><img class="lg" src="../../img/logos/MTL.svg" alt="" width="28" height="28"><b>D 2-3</b></span><span class="case soir"><small>26</small><img class="lg" src="../../img/logos/EDM.svg" alt="" width="28" height="28"><b>@ 10e</b><em>Ce soir</em></span><span class="case "><small>27</small><img class="lg" src="../../img/logos/COL.svg" alt="" width="28" height="28"><b>@ 6e</b></span><span class="case "><small>28</small><img class="lg" src="../../img/logos/BOS.svg" alt="" width="28" height="28"><b>11e</b></span><span class="case "><small>29</small><img class="lg" src="../../img/logos/MNS.svg" alt="" width="28" height="28"><b>22e</b></span><span class="case "><small>30</small><img class="lg" src="../../img/logos/VAN.svg" alt="" width="28" height="28"><b>26e</b></span><span class="case "><small>31</small><img class="lg" src="../../img/logos/NJD.svg" alt="" width="28" height="28"><b>9e</b></span><span class="case "><small>32</small><img class="lg" src="../../img/logos/TBL.svg" alt="" width="28" height="28"><b>20e</b></span><span class="case elite"><small>33</small><img class="lg" src="../../img/logos/LAK.svg" alt="" width="28" height="28"><b>@ 3e</b><em>◆ Élite</em></span><span class="case "><small>34</small><img class="lg" src="../../img/logos/NYI.svg" alt="" width="28" height="28"><b>@ 31e</b></span><span class="case "><small>35</small><img class="lg" src="../../img/logos/CAR.svg" alt="" width="28" height="28"><b>@ 25e</b></span><span class="case dos"><small>36</small><img class="lg" src="../../img/logos/WPG.svg" alt="" width="28" height="28"><b>15e</b><em>Dos-à-dos</em></span><span class="case "><small>37</small><img class="lg" src="../../img/logos/HFD.svg" alt="" width="28" height="28"><b>@ 16e</b></span><span class="case "><small>38</small><img class="lg" src="../../img/logos/NYI.svg" alt="" width="28" height="28"><b>31e</b></span><span class="case "><small>39</small><img class="lg" src="../../img/logos/NYI.svg" alt="" width="28" height="28"><b>31e</b></span><span class="case rival"><small>40</small><img class="lg" src="../../img/logos/COL.svg" alt="" width="28" height="28"><b>6e</b><em>Rival</em></span><span class="case "><small>41</small><img class="lg" src="../../img/logos/PIT.svg" alt="" width="28" height="28"><b>17e</b></span></div><p class="cle-grille">@ : chez eux · V, D : déjà joué · le chiffre : leur rang</p></section>
+    <button class="cesoir"><img class="lg" src="../../img/logos/EDM.svg" alt="" width="40" height="40"><span><small>Ce soir · match 26 · chez eux</small><b>Oilers 1998-99</b><i>10e · 14-9-2 · des tireurs</i></span><strong>94<span>%</span></strong></button>
+    <section class="jeu"><div class="k">Ton jeu<em><b>La ligne bleue</b> : il t'en manque 1</em></div><div class="toks"><span class="tok  m1"><i class="ico">🪠</i><b>12<small>/15</small></b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u></span><span class="tok  m1"><i class="ico">🔧</i><b>5<small>/8</small></b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u></span><span class="tok  m3"><i class="ico">☯</i><b>25</b><u class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></u></span><span class="tok pres m0"><i class="ico">🚀</i><b>7<small>/8</small></b><u class="pips"><i class=""></i><i class=""></i><i class=""></i></u></span><span class="tok vide"><i>+</i></span></div></section></main>
+  <div class="bas"><button class="go">Jouer ce soir</button></div><nav class="onglets"><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Bureau</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Alignement</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .9-3 2.200 0 3 6 1.500 6 4.500 0 1.300-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.200-1.600M12 5.500v13"/></svg>Masse</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5M3 20h18"/></svg>Ligue</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/></svg>Mon club</span></nav></div><ul class="leg"><li><b>Les trois demandes.</b> En tête, en jauges : c'est ce qui peut finir ta saison. Elles se lisent d'un coup d'œil, sans phrase.</li><li><b>La cédule.</b> Le quart entier en vingt cases : ce qui est joué, le rival, l'élite, les dos-à-dos. On voit enfin où garder ses matchs encerclés.</li><li><b>Ce soir.</b> Une plaque avec ta chance ; elle ouvre la feuille du soir, qui reste telle quelle.</li><li><b>Ce qui part.</b> L'écran d'ouverture du quart, le panneau du proprio en phrases, l'onglet Ligue › Cédule.</li><li><b>Ce que ça coûte.</b> Le soir reste à 5 touchers. Pour que la cédule serve vraiment, il faudrait pouvoir encercler d'avance : une règle neuve, à te poser.</li><li><b>Déjà refusé.</b> La carte de l'acte (V28) était un parcours inventé ; ici c'est ta vraie cédule, rien n'est sauté.</li></ul></figure><figure id="d3a"><figcaption>Direction 3 · Le dossier suit partout</figcaption><div class="tel sans-onglets"><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 26 de 82</small></div>
+      <div class="rg"><b>4e</b><small>38 pts</small></div><div class="jt"><i class="piece"></i>37</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="dossier"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2.500h9V19H3z"/></svg>Dossier</span></header><a class="obj"><svg class="cible" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.200"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>Va chercher <b>18 points</b> en 15 matchs</span><em>6 / 24</em><i class="ch">›</i><u style="width:25%"></u></a>
+  <main class="aere"><section class="affront gros"><div class="k">Match 26 · chez eux · dos-à-dos pour les deux</div>
+      <div class="vs"><div class="cote"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><b>Ton club</b><small>4e · 18-5-2</small></div>
+        <div class="chance"><b>94<span>%</span></b><small>ta chance</small></div>
+        <div class="cote"><img class="lg" src="../../img/logos/EDM.svg" alt="" width="52" height="52"><b>Oilers 98-99</b><small>10e · 14-9-2</small></div></div>
+      <div class="barre"><i style="width:94%"></i></div></section>
+    <p class="voix grande"><small>L'analyste</small>« C'est un club de tireurs : 31 tirs par match. Ton filet en a vu 40 hier. »</p>
+    <section class="filet"><div class="k">Devant le filet</div><div class="deux">
+      <button class="g on"><b>Montembeault</b><span>,960 · 12-3-0</span><small>jambes 100</small></button>
+      <button class="g"><b>Malarchuk</b><span>,934 · 6-2-2</span><small>jambes 100</small></button></div></section><button class="encercler"><svg class="cercle" viewBox="0 0 60 60" aria-hidden="true"><path d="M31 6C16 5 6 16 7 31c1 14 12 23 25 22 13-1 22-11 21-25C52 15 43 7 29 8" /></svg><span><b>Encercler ce match</b><small>Gagné : 12 à 20 jetons et trois offres de joueurs</small></span><em>2<small>ce quart</small></em></button></main>
+  <div class="bas"><button class="go">Au match</button></div></div><ul class="leg"><li><b>Un écran, une chose.</b> Ce soir, tes deux décisions, et rien d'autre. Plus d'onglets au bas : le bas ne porte que l'action.</li><li><b>La voix.</b> Une seule clé du match, dite par quelqu'un, avec son chiffre.</li><li><b>Le bouton Dossier.</b> Au même endroit dans toutes les scènes, il ouvre tout le reste (à droite).</li></ul></figure><figure id="d3b"><figcaption>Direction 3 · Le dossier, ouvert en signant</figcaption><div class="tel sans-onglets feuillet-ouvert"><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 26 de 82</small></div>
+      <div class="rg"><b>4e</b><small>38 pts</small></div><div class="jt"><i class="piece"></i>37</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="dossier"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2.500h9V19H3z"/></svg>Dossier</span></header>
+  <div class="dessous"><div class="k">Trois offres · tu en signes une, ou aucune</div><div class="offres mini"><img src="v34/c-nielsen.webp" alt=""><img src="v34/c-dumba.webp" alt=""><img src="v34/c-stumpel.webp" alt=""></div></div>
+  <section class="feuillet"><div class="poignee"></div><div class="tetiere"><b>Dossier</b><span class="x">Fermer ✕</span></div>
+    <nav class="rubriques"><span class="on">Lignes</span><span>Ton jeu</span><span>Masse</span><span>Ligue</span><span>Mon club</span><span>Cédule</span><span>Carnet</span></nav>
+    <div class="tab"><div class="rg col"><span>Pos</span><i>Joueur</i><u>/20</u><u>B</u><u>A</u><b>Pts</b></div><div class="rg tete"><span>1er trio</span><em>🎯🅰 La passe et le tir</em><b>jambes 90</b></div><div class="rg"><span>AG</span><i>Palat</i><u>15</u><u>6</u><u>12</u><b>18</b></div><div class="rg"><span>C</span><i>Granlund</i><u>16</u><u>11</u><u>13</u><b>24</b></div><div class="rg"><span>AD</span><i>Stone <small class="v">sur sa lancée</small></i><u>15</u><u>10</u><u>10</u><b>20</b></div><div class="rg tete"><span>2e trio</span><em>🦍🅰 L'enclave</em><b>jambes 92</b></div><div class="rg"><span>AG</span><i>McEachern</i><u>13</u><u>6</u><u>19</u><b>25</b></div><div class="rg"><span>C</span><i>Koivu</i><u>13</u><u>6</u><u>7</u><b>13</b></div><div class="rg"><span>AD</span><i>Boschman</i><u>15</u><u>14</u><u>6</u><b>20</b></div><div class="rg tete"><span>3e trio</span><em>🎯🅰 La passe et le tir</em><b>jambes 95</b></div><div class="rg"><span>AG</span><i>Mantha</i><u>11</u><u>7</u><u>4</u><b>11</b></div><div class="rg"><span>C</span><i>Couturier</i><u>12</u><u>1</u><u>0</u><b>1</b></div></div>
+    <p class="note">Les mêmes tableaux qu'aujourd'hui, au complet, ouverts par-dessus la signature.</p></section>
+  <div class="bas"><button class="or">Revenir à la signature</button></div></div><ul class="leg"><li><b>Le feuillet.</b> Il s'ouvre par-dessus n'importe quelle scène, comme le menu pause de GTA : tes lignes, ton jeu, la masse, la ligue, ton club, la cédule, le carnet.</li><li><b>Pourquoi ici.</b> Aujourd'hui les onglets n'existent qu'au bureau : à la signature, on ne peut pas relire son club.</li><li><b>Ce qui part.</b> La barre d'onglets et le rail.</li><li><b>Ce que ça coûte.</b> L'Alignement passe d'un toucher à deux, et le « bureau EHM » perd sa barre. C'est le plus gros chantier des trois.</li></ul></figure></div></section><section class="groupe"><h2>Les écrans communs</h2><p>Valables quelle que soit la direction : le chiffre là où il décide, une seule forme pour ton jeu, une chose présentée à la fois.</p><div class="rangee"><figure id="s1"><figcaption>Commun · Le résultat</figcaption><div class="tel "><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 25 de 82</small></div>
+      <div class="rg"><b>4e</b><small>38 pts</small></div><div class="jt"><i class="piece"></i>37</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header>
+  <main><section class="pointage defaite"><div class="k">Défaite · à Montréal</div>
+      <div class="pts"><div><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><small>Ton club</small></div><b>2</b><i>–</i><b>3</b><div><img class="lg" src="../../img/logos/MTL.svg" alt="" width="44" height="44"><small>Canadiens 06-07</small></div></div>
+      <p class="manche">Canadiens 2006-07 bat NHL Stars 3-2 grâce au doublé de Ryder.</p><p class="pourquoi">Ils ont dominé aux tirs, <b>40</b> à <b>15</b>.</p></section>
+    <section class="change"><div class="k">Ce que ça change</div>
+      <div class="cg"><span>Au classement</span><b>2e <i>›</i> 4e</b><small>38 points, aucun de plus</small></div>
+      <div class="cg"><span>Le proprio</span><b>6 / 24</b><small>il reste 18 points à prendre en 15 matchs</small></div>
+      <div class="cg"><span>Jetons</span><b class="or">+1</b><small>la défaite paie 1 ; la règle de ton entraîneur, rien ce soir</small></div></section>
+    <section class="etoiles"><div class="k">Les trois étoiles</div><div class="et3"><span><b>1</b>Ryder<small>2 buts</small></span><span><b>2</b>Montembeault<small>37 arrêts</small></span><span><b>3</b>Koivu<small>1 but, 1 passe</small></span></div></section>
+    <section class="tonjeu"><div class="k">Ton jeu, ce soir</div>
+      <p><i class="ico">🔧</i> <b>L'étouffoir</b> leur a retiré environ <b>3 tirs</b>.</p>
+      <p><i class="ico">☯</i> <b>Les deux sens</b> : leur précision de <b>8,9 %</b> à <b>7,5 %</b>.</p></section>
+    <nav class="vues"><span class="on">Sommaire</span><span>Chiffres</span><span>Feuille</span></nav></main>
+  <div class="bas"><button class="go">Continuer</button></div></div><ul class="leg"><li><b>Le pointage, 72 px.</b> Le plus gros chiffre de l'écran. Aujourd'hui c'est ton rang d'hier (26 px) ; le pointage est plus petit, sous une manchette et un paragraphe.</li><li><b>La manchette.</b> Celle que le jeu écrit déjà, avec les vrais chiffres du match. La narration reste, sous le pointage au lieu de par-dessus.</li><li><b>Ce que ça change.</b> Trois lignes : ta place, la demande du proprio, tes jetons et d'où ils viennent. C'est le « mission réussie » de GTA : l'objectif, puis ce qu'on gagne.</li><li><b>Ton jeu, ce soir.</b> Ce que tes cartes ont fait dans CE match, pas la même phrase tous les soirs. Demande de rejouer le match sans elles : le moteur sait le faire, le coût est à vérifier au devis.</li><li><b>Sur demande.</b> Chiffres et Feuille, tels quels, pour qui veut tout.</li></ul></figure><figure id="s2"><figcaption>Commun · Ton jeu, en une seule forme</figcaption><div class="tel "><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 26 de 82</small></div>
+      <div class="rg"><b>4e</b><small>38 pts</small></div><div class="jt"><i class="piece"></i>37</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header>
+  <main><nav class="vues deux"><span>Lignes</span><span class="on">Ton jeu</span></nav>
+    <div class="cj pres"><span class="tuile m0"><i class="ico">🚀</i></span><div class="cjt"><b>La ligne bleue</b><u class="pips"><i class=""></i><i class=""></i><i class=""></i></u><strong>7<small> / 8</small></strong></div>
+      <u class="jauge"><i style="width:88%"></i></u>
+      <p class="fait">Pas encore allumée <span>· à 8 : tes tirs, de 29,3 à 32,0 par match</span></p>
+      <p class="qui">Compte tes défenseurs offensifs · Karlsson <em>+4</em> · Malinski <em>+2</em> · Klingberg <em>+1</em></p></div>
+    <div class="cj"><span class="tuile m1"><i class="ico">🪠</i></span><div class="cjt"><b>Les cols bleus</b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u><strong>12<small> / 15</small></strong></div>
+      <u class="jauge"><i style="width:80%"></i></u>
+      <p class="fait">Leurs tirs qui entrent : 7,4 % <i>›</i> <b>6,9 %</b> <span>· à 15 : 6,4 %</span></p>
+      <p class="qui">Compte tes plombiers et tes bagarreurs · Boschman <em>+4</em> · Schultz <em>+4</em> · Mantha <em>+2</em> · 2 autres</p></div>
+    <div class="cj"><span class="tuile m1"><i class="ico">🔧</i></span><div class="cjt"><b>L'étouffoir</b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u><strong>5<small> / 8</small></strong></div>
+      <u class="jauge"><i style="width:62%"></i></u>
+      <p class="fait">Leurs tirs : 32,3 <i>›</i> <b>29,5 par match</b> <span>· à 8 : 27,0</span></p>
+      <p class="qui">Compte tes checkers · Fisher <em>+2</em> · Hunt <em>+2</em> · Cuylle <em>+1</em></p></div>
+    <div class="cj"><span class="tuile m3"><i class="ico">☯</i></span><div class="cjt"><b>Les deux sens</b><u class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></u><strong>25</strong></div>
+      <u class="jauge"><i style="width:100%"></i></u>
+      <p class="fait">Leurs tirs qui entrent : 8,9 % <i>›</i> <b>6,9 %</b></p>
+      <p class="qui">Compte tes two-way · Granlund <em>+3</em> · Stone <em>+3</em> · Koivu <em>+3</em> · 9 autres</p></div>
+    <p class="note">Une place libre : un rival battu, une élite gagnée ou le marché du quart t'offrent une carte.</p></main>
+  <nav class="onglets"><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Ce soir</span><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Alignement</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .9-3 2.200 0 3 6 1.500 6 4.500 0 1.300-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.200-1.600M12 5.500v13"/></svg>Masse</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5M3 20h18"/></svg>Ligue</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/></svg>Mon club</span></nav></div><ul class="leg"><li><b>Une seule forme.</b> L'icône, le compte, la marche. Aujourd'hui ton banc existe en cinq formes dans dix scènes ; les vignettes (une émoji sur une patinoire) ne se lisent pas.</li><li><b>La plus près d'abord.</b> La carte à un point de sa marche est en tête, cerclée d'or : c'est elle qui dit quel joueur chercher.</li><li><b>Sans elle › avec elle.</b> « Leurs tirs : 32,3 › 29,5 par match » au lieu de « −2,8 tirs contre par match » : on voit si c'est gros, et le chiffre de droite est ton vrai chiffre, celui des tableaux.</li><li><b>Qui compte.</b> Les noms et leur apport, comme aujourd'hui : c'est ce qui dit qui garder.</li><li><b>Le mot.</b> « Ton jeu » au lieu de « ton banc » est une proposition (au hockey, le banc, ce sont des joueurs ; l'adversaire a déjà « son jeu »). À toi de trancher.</li></ul></figure><figure id="s3a"><figcaption>Commun · La première run : une chose à la fois</figcaption><div class="tel "><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart I</b><small>Match 3 de 82</small></div>
+      <div class="rg"><b>14e</b><small>2 pts</small></div><div class="jt"><i class="piece"></i>6</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header><a class="obj"><svg class="cible" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.200"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span><small>Le proprio te demande</small>Encercle un match ce quart</span><em>0 / 1</em><i class="ch">›</i></a>
+  <main><section class="affront"><div class="k">Match 3 · chez toi</div>
+      <div class="vs"><div class="cote"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><b>Ton club</b><small>14e · 1-1-0</small></div>
+        <div class="chance"><b>41<span>%</span></b><small>ta chance</small></div>
+        <div class="cote"><img class="lg" src="../../img/logos/EDM.svg" alt="" width="52" height="52"><b>Oilers 98-99</b><small>9e · 1-0-1</small></div></div>
+      <div class="barre"><i style="width:41%"></i></div></section>
+    <section class="filet"><div class="k">Devant le filet</div><div class="deux">
+      <button class="g on"><b>Montembeault</b><span>,931 · 1-1-0</span><small>jambes 100</small></button>
+      <button class="g"><b>Malarchuk</b><span>aucun départ</span><small>jambes 100</small></button></div></section>
+    <div class="invite"><b>Nouveau</b><p>Encercle un soir que tu veux gagner. Gagné, il paie <b>12 à 20 jetons</b> au lieu de 2 à 4, et trois clubs t'offrent un joueur.</p><span>Compris</span></div>
+    <button class="encercler"><svg class="cercle" viewBox="0 0 60 60" aria-hidden="true"><path d="M31 6C16 5 6 16 7 31c1 14 12 23 25 22 13-1 22-11 21-25C52 15 43 7 29 8" /></svg><span><b>Encercler ce match</b><small>Gagné : 12 à 20 jetons et trois offres de joueurs</small></span><em>2<small>ce quart</small></em></button>
+    <section class="jeu"><div class="k">Ton jeu<em><b>Les deux sens</b> : il t'en manque 3</em></div><div class="toks"><span class="tok pres m0"><i class="ico">☯</i><b>7<small>/10</small></b><u class="pips"><i class=""></i><i class=""></i><i class=""></i></u></span><span class="tok  m0"><i class="ico">🔧</i><b>2<small>/3</small></b><u class="pips"><i class=""></i><i class=""></i><i class=""></i></u></span><span class="tok  m0"><i class="ico">🪠</i><b>4<small>/7</small></b><u class="pips"><i class=""></i><i class=""></i><i class=""></i></u></span><span class="tok vide"><i>+</i></span><span class="tok vide"><i>+</i></span></div></section></main>
+  <div class="bas"><button class="go">Au match</button></div><nav class="onglets"><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Ce soir</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Alignement</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .9-3 2.200 0 3 6 1.500 6 4.500 0 1.300-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.200-1.600M12 5.500v13"/></svg>Masse</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5M3 20h18"/></svg>Ligue</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/></svg>Mon club</span></nav></div><ul class="leg"><li><b>La mission.</b> À la première run, le proprio demande une chose à la fois, celle qui fait jouer une fonction quand elle sert : ton jeu au repêchage, le gardien au premier dos-à-dos, encercler ici, puis signer, la pochette ; le rival et le marché au quart II, l'élite au quart III.</li><li><b>L'invite.</b> Une fois, à côté du bouton, au moment où il sert. Deux phrases, un vrai chiffre. Pas de tutoriel en bulles.</li><li><b>Ce qui n'est pas là.</b> Les pochettes, le rival, l'élite, les histoires : absents tant qu'ils n'ont pas été présentés. Aujourd'hui, 57 notions passent avant la première mise au jeu.</li><li><b>Dès la deuxième run.</b> Tout est ouvert, et les trois demandes par quart reviennent comme aujourd'hui.</li></ul></figure><figure id="s3b"><figcaption>Commun · Le carnet</figcaption><div class="tel sans-onglets"><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart I</b><small>Match 3 de 82</small></div>
+      <div class="rg"><b>14e</b><small>2 pts</small></div><div class="jt"><i class="piece"></i>6</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header>
+  <main><div class="titre"><b>Le carnet</b><small>5 choses vues · 6 à venir</small></div>
+    <div class="vu"><b>Le proprio et tes cœurs</b><p>Deux demandes manquées à un bilan : un cœur de moins. À zéro, il te congédie.</p><i>›</i></div><div class="vu"><b>Ton jeu</b><p>Chaque carte compte un genre de joueur chez toi. À ses marches, elle change tes matchs.</p><i>›</i></div><div class="vu"><b>Le plafond</b><p>Tes salaires sous 95,5 M$. Un joueur qui sort laisse la moitié du sien.</p><i>›</i></div><div class="vu"><b>Devant le filet</b><p>Trois départs de suite, ça va. Au quatrième, ton gardien fatigue.</p><i>›</i></div><div class="vu"><b>Encercler un match</b><p>Il paie plus et, gagné, trois clubs t'offrent un joueur.</p><i>›</i></div>
+    <div class="k avenir">À venir</div><div class="puces"><span>Les offres de joueurs</span><span>Les pochettes</span><span>Le rival</span><span>Le marché du quart</span><span>L'élite et son enjeu</span><span>Le ballottage</span></div></main>
+  <div class="bas"><button>Reprendre</button></div></div><ul class="leg"><li><b>Ce que c'est.</b> Le « Brief » du menu pause de GTA : chaque invite qu'on a vue reste là, une ligne chacune, avec ses vrais chiffres tirés du code.</li><li><b>Pourquoi.</b> Il remplace la page des règles pour le Rogue : elle fait un mur de texte et elle a périmé (elle dit encore « un loto de trois »).</li><li><b>À venir.</b> Les noms seulement : on sait qu'il reste des choses à découvrir, sans les lire d'avance.</li></ul></figure><figure id="s4"><figcaption>Commun · Trois offres, le chiffre là où il décide</figcaption><div class="tel "><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 39 de 82</small></div>
+      <div class="rg"><b>1er</b><small>60 pts</small></div><div class="jt"><i class="piece"></i>65</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header>
+  <main><div class="verdict"><b>2–0</b><span>Ton match encerclé est gagné. Trois clubs t'offrent un joueur.</span></div>
+    <div class="k centre">Trois offres · tu en signes une, ou aucune</div>
+    <div class="offres"><button class="of on"><img src="v34/c-nielsen.webp" alt="Nielsen"><b class="cote20">13<small>/20</small></b><strong>3,67 M$</strong><small>Islanders 15-16</small><em>☯ +0,5</em></button><button class="of"><img src="v34/c-dumba.webp" alt="Dumba"><b class="cote20">14<small>/20</small></b><strong>3,25 M$</strong><small>Wild 17-18</small><em>🚀 +1</em></button><button class="of"><img src="v34/c-stumpel.webp" alt="Stumpel"><b class="cote20">12<small>/20</small></b><strong>3,67 M$</strong><small>Panthers 05-06</small><em>🅰 +2</em></button></div>
+    <section class="choisi"><div class="ligne"><b>Frans Nielsen</b><strong>3,67 M$</strong></div>
+      <p>Cette année-là : 20 buts, 52 points en 81 matchs.</p>
+      <div class="face"><span><b>13</b><small>Nielsen</small></span><i>contre</i><span><b>9</b><small>McKay, ton 4e trio</small></span><em>+4 sur 20</em></div></section>
+    <section class="plafond"><div class="k">Ton plafond<em>95,3 M$ / 95,5 M$ · il te reste 0,15 M$</em></div><u class="jauge v"><i style="width:99%"></i></u></section>
+    <section class="jeu"><div class="k">Ton jeu<em><b>Dumba</b> allume La ligne bleue</em></div><div class="toks"><span class="tok  m1"><i class="ico">🪠</i><b>12<small>/15</small></b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u></span><span class="tok  m1"><i class="ico">🔧</i><b>5<small>/8</small></b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u></span><span class="tok  m3"><i class="ico">☯</i><b>25</b><u class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></u></span><span class="tok pres m0"><i class="ico">🚀</i><b>7<small>/8</small></b><u class="pips"><i class=""></i><i class=""></i><i class=""></i></u></span><span class="tok vide"><i>+</i></span></div></section></main>
+  <div class="bas trois"><button>Passer<small>+6 jetons</small></button><button>Relancer<small>gratuite · 3</small></button><button class="go">Voir l'échange</button></div></div><ul class="leg"><li><b>La cote sur 20.</b> Sur chaque carte offerte. Aujourd'hui elle s'affiche à l'Alignement, où elle pèse le moins, et nulle part où l'on signe : le repêchage se fait au nom et au prix.</li><li><b>13 contre 9.</b> Celui qui arrive à côté de celui qui sortirait : la décision en deux chiffres.</li><li><b>Ton jeu.</b> La même rangée qu'à l'accueil ; elle dit quelle offre allume une marche.</li><li><b>Un seul mot.</b> « Offres » remplace « portes », « joueurs tendus » et « un par vestiaire », trois noms pour la même chose aujourd'hui. Une proposition, à trancher.</li><li><b>Ce qui reste.</b> Les cartes, le plafond, les trois boutons : cet écran-là fonctionne déjà.</li></ul></figure><figure id="s5"><figcaption>Commun · Le départ d'une première run</figcaption><div class="tel sans-onglets"><header class="hud depart"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Le départ</b><small>Run 1</small></div><span class="leclub">Le Club <i class="med"></i> 0</span></header>
+  <main class="aere"><div class="manchette"><b>Tu es le DG.</b><p>82 matchs. Le proprio te dira ce qu'il attend, un quart à la fois.</p></div>
+    <section class="coach"><span class="portrait"><i class="ico">🐢</i></span><div><small>Ton entraîneur, tiré pour toi</small><b>Andy Murray</b><p>Blues 2007-08 · 33-36-13</p><p class="voix">Son hockey : fermer le jeu. Ses Blues étaient 4es pour les tirs accordés.</p></div></section>
+    <section class="tonclub"><small>Ton club</small><b>23 joueurs à repêcher</b><p>Un club pauvre, pour commencer. Il grandit d'une saison à l'autre.</p></section></main>
+  <div class="bas"><button>Menu</button><button class="go">Au repêchage</button></div></div><ul class="leg"><li><b>La manchette.</b> Ce qu'on fait ici et combien de temps ça dure : aujourd'hui, rien ne le dit.</li><li><b>L'entraîneur.</b> Qui il est et le hockey qu'il joue, avec son vrai chiffre.</li><li><b>Ce qui a quitté l'écran.</b> « Sa règle : +2 jetons », « sa pièce ×1,1 · à 10, 17, 25 », « 50 M$ de moins », « un objectif sur trois lui suffit ». Chacun revient quand il sert : la carte au repêchage, la règle le premier soir où elle paie, le budget sur la jauge du plafond.</li><li><b>Mesuré.</b> Cet écran lance 19 notions aujourd'hui, sans une seule décision.</li></ul></figure></div></section>
+</html>

@@ -1,0 +1,5 @@
+- **7 déc. · Le juge du build à 256 graines : tout tient, sauf la Coupe**
+  - Dû depuis le 4 déc. (la lancée et la pénalité qui fond en place) : `GRAINES=256 FILS=3 GRAINE0=4000 node scripts/mesure_run.mjs`, 1 024 runs, 46 minutes.
+  - Vert : bâtir paie +15,4 points sur 82 (±1,6, 256 paires) ; 15,2 % de runs qui explosent (15 à 35 visés) et une seule sur 39 gagne la Coupe ; aucune marche d'office chez le témoin ; chaque pièce vit ; le chiffre perd 0,7 cœur de plus que le malin, 0,9 aux repêchages faibles, 0,6 aux forts ; 6,9 gravures par run.
+  - Rouge : le malin gagne la Coupe 5 fois sur 256, soit 1,3 sur 64, pour 4 à 12 visées (20 sur 256 le 17 nov.). Il fait 116,7 points, les séries 90 % du temps, et tombe à la première ronde 106 fois sur 231, à la deuxième 62, à la troisième 43, en finale 15.
+  - Rien n'est réglé ici : la borne ou les séries, c'est à JP (`/equilibrer`).
