@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V34 · l'accueil revu après les revues · maquettes</title>
+<style>
+/* V34, l'accueil « Ce soir » revu (7 déc. 2026), après les deux revues adverses du devis et le reproche de JP : « comment ça je vois
+   juste une paire de Def de l'adversaire ; on dirait que rien de l'interface a été pensé pour un humain ». Trois écrans, les vrais
+   chiffres de deux soirs d'une saison jouée par un robot (match 26 à Edmonton ; match 33, l'élite à Los Angeles, un blessé).
+   Monté par un script jetable ; ce fichier est la référence. */
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("../../fonts/BarlowCondensed-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("../../fonts/BarlowCondensed-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../../fonts/BarlowCondensed-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("../../fonts/BarlowCondensed-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("../../fonts/Manrope-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-1.woff2") format("woff2"); unicode-range: U+1F308, U+1F3C1; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-2.woff2") format("woff2"); unicode-range: U+A9, U+2194, U+2197, U+21A9-21AA, U+23E9, U+25B6, U+25C0, U+262F, U+26A0, U+26D4, U+2705, U+274C, U+2753, U+2795-2796, U+2B06, U+1F170, U+1F4AC, U+1F501, U+1F504, U+1F506, U+1F51F, U+1F53A-1F53B, U+1F6AB, U+1F6D1, U+1F7E8; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-3.woff2") format("woff2"); unicode-range: U+23F3, U+2694, U+2696, U+26CF, U+1F392, U+1F3A9, U+1F3BD, U+1F451, U+1F455, U+1F48E, U+1F4A3, U+1F4A5, U+1F4B0, U+1F4B5, U+1F4BC, U+1F4BE, U+1F4C0-1F4C1, U+1F4C5-1F4C6, U+1F4C8-1F4CB, U+1F4D2, U+1F4D6, U+1F4DD, U+1F4DF, U+1F4E2-1F4E4, U+1F4E6, U+1F4F1, U+1F50A, U+1F50D-1F50E, U+1F512, U+1F514, U+1F517, U+1F527, U+1F52D, U+1F570, U+1F58B-1F58C, U+1F5C2, U+1F5D3, U+1F5DE, U+1F5E1, U+1F5F3, U+1F6AA, U+1F6D2, U+1F6E0-1F6E1, U+1F6F0, U+1F9E2-1F9E4, U+1F9E6, U+1F9EA, U+1F9EC, U+1F9F1, U+1F9F3-1F9F4, U+1F9FE, U+1FA79-1FA7A, U+1FA91, U+1FA93, U+1FA99, U+1FA9C-1FA9D, U+1FA9F-1FAA0, U+1FAAA; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-4.woff2") format("woff2"); unicode-range: U+26F8, U+1F0CF, U+1F381, U+1F396, U+1F39E-1F39F, U+1F3A4, U+1F3A8, U+1F3AC-1F3AD, U+1F3AF-1F3B0, U+1F3B2, U+1F3C5-1F3C6, U+1F3D1-1F3D2, U+1F3F9, U+1F4F8, U+1F4FA-1F4FC, U+1F945, U+1F947-1F94A, U+1F9E9, U+1FA84; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-5.woff2") format("woff2"); unicode-range: U+1F3DF-1F3E0, U+1F3E2, U+1F3E5, U+1F3F0, U+1F5FC, U+1F5FF, U+1F680, U+1F691, U+1F6A8, U+1F6DF, U+1F6EB, U+1F9ED, U+1FA7C; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-6.woff2") format("woff2"); unicode-range: U+1F9CA; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-7.woff2") format("woff2"); unicode-range: U+2604, U+26A1, U+2728, U+2744, U+2B50, U+1F300, U+1F31F-1F320, U+1F327, U+1F32A, U+1F3D4, U+1F3F5, U+1F402, U+1F407, U+1F40E, U+1F417, U+1F41D, U+1F422-1F423, U+1F425, U+1F525, U+1F54A, U+1F573, U+1F982, U+1F985, U+1F988-1F989, U+1F98D, U+1F98F, U+1F993, U+1F9A0, U+1FAA8, U+1FAB6; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-8.woff2") format("woff2"); unicode-range: U+200D, U+1F3C3, U+1F3CB, U+1F3EB, U+1F46C, U+1F476, U+1F483, U+1F486, U+1F91D, U+1F938, U+1F977, U+1F9CD, U+1F9D1, U+1F9D3, U+1F9D8; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../fonts/NotoEmoji-9.woff2") format("woff2"); unicode-range: U+200D, U+270B, U+1F440, U+1F44A-1F44B, U+1F464-1F465, U+1F480, U+1F4A4, U+1F4A8, U+1F4AA, U+1F4AF, U+1F607, U+1F624, U+1F62C, U+1F62E, U+1F631, U+1F635, U+1F915-1F916, U+1F91C, U+1F975-1F976, U+1F9B5, U+1F9BE, U+1F9E0, U+1FAC1; }
+:root {
+  --club-vif: #f47a20;
+  --noir: color-mix(in srgb, var(--club-vif) 3%, #050507);
+  --fond-1: color-mix(in srgb, var(--club-vif) 6%, #0e1015);
+  --fond-2: color-mix(in srgb, var(--club-vif) 8%, #161920);
+  --fond-3: color-mix(in srgb, var(--club-vif) 10%, #1f232c);
+  --filet: color-mix(in srgb, var(--club-vif) 16%, #272b35);
+  --encre: #f2f4f7; --encre-2: #b6bdc8; --encre-3: #8a929e;
+  --bon: #46c98b; --mauvais: #e5707a; --or: #d7b171; --live: #d1345b; --attention: #dd9155;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --corps: "Manrope", "Noto Emoji", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: #07080a; color: var(--encre); font: 500 14px/1.45 var(--corps); padding: 32px 24px 80px; -webkit-font-smoothing: antialiased; }
+b, strong { font-weight: 700; }
+i, em { font-style: normal; }
+u { text-decoration: none; }
+img { display: block; }
+
+/* ---------- la page ---------- */
+.tete { max-width: 860px; margin: 0 0 40px; }
+.tete h1 { font: 800 44px/1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; margin-bottom: 16px; text-wrap: balance; }
+.tete p { color: var(--encre-2); font-size: 15px; margin-bottom: 8px; }
+.tete p b { color: var(--encre); }
+.tete p i { color: var(--or); font-style: italic; }
+.groupe { margin-bottom: 64px; }
+.groupe h2 { font: 800 28px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 8px; }
+.groupe > p { color: var(--encre-2); max-width: 760px; margin-bottom: 24px; }
+.rangee { display: flex; flex-wrap: wrap; gap: 48px 40px; align-items: flex-start; }
+figure { width: 390px; flex: none; padding: 0 0 8px; background: #07080a; }
+figcaption { font: 700 16px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--club-vif); padding: 0 0 10px; }
+.leg { list-style: none; padding: 14px 2px 0; }
+.leg li { font-size: 13.5px; line-height: 1.45; color: var(--encre-2); padding: 0 0 8px 14px; position: relative; }
+.leg li::before { content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--club-vif); }
+.leg b { color: var(--encre); }
+
+/* ---------- le téléphone ---------- */
+.tel { width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; position: relative; border-radius: 4px; outline: 1px solid var(--filet);
+  background: radial-gradient(120% 50% at 50% -12%, color-mix(in srgb, var(--club-vif) 16%, transparent), transparent 62%), var(--noir); }
+.tel.photo { background: #000; }
+.plein { width: 390px; height: 844px; }
+main { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+main.aere > .filet { margin-top: auto; }
+main.aere { gap: 20px; padding: 20px 16px; }
+.k { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); margin-bottom: 6px; }
+.k em { font: 600 12px/1.2 var(--corps); text-transform: none; letter-spacing: 0; color: var(--encre-2); text-align: right; }
+.k em b { color: var(--or); }
+.k.centre { justify-content: center; margin: 0; }
+.ico { font-family: "Noto Emoji", sans-serif; font-weight: 400; line-height: 1; }
+.lg { object-fit: contain; flex: none; }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--fond-3); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--encre-3) 60%, transparent); }
+.pips i.on { background: var(--or); box-shadow: none; }
+.jauge { display: block; height: 6px; border-radius: 3px; background: var(--fond-3); overflow: hidden; }
+.jauge i { display: block; height: 100%; border-radius: 3px; background: var(--or); }
+.jauge.v i { background: var(--attention); }
+.note { font-size: 13px; color: var(--encre-3); }
+.voix { font: 500 14px/1.4 var(--corps); color: var(--encre); padding-left: 10px; border-left: 3px solid var(--or); }
+.voix small { display: block; font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); margin-bottom: 4px; }
+.voix.grande { font-size: 18px; line-height: 1.35; padding-left: 14px; }
+
+/* ---------- l'en-tête, toujours là ---------- */
+.hud { flex: none; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 12px; background: #050506; border-bottom: 1px solid var(--filet); }
+.ecu { display: block; flex: none; }
+.ecu svg { display: block; width: 100%; height: 100%; }
+.hud .ecu { width: 36px; height: 36px; }
+.hud .ou { flex: 1; min-width: 0; white-space: nowrap; }
+.hud .ou b { display: block; font: 800 17px/1.05 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+.hud .ou small { display: block; font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--encre-2); }
+.hud .rg { padding-left: 10px; border-left: 1px solid var(--filet); }
+.hud .rg b { display: block; font: 800 18px/1 var(--display); color: var(--bon); }
+.hud .rg small { display: block; font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-2); }
+.hud .jt { display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--filet); font: 800 18px/1 var(--display); color: var(--or); font-variant-numeric: tabular-nums; align-self: stretch; margin: 12px 0; }
+.piece { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #e8cf9c 0 38%, #a88752 40% 100%); }
+.hud .cs { display: flex; gap: 4px; padding-left: 10px; border-left: 1px solid var(--filet); align-self: stretch; align-items: center; margin: 12px 0; }
+.coeur { width: 17px; height: 16px; fill: var(--live); }
+.coeur.vide { fill: none; stroke: var(--encre-3); stroke-width: 1.6; }
+.hud .menu { width: 40px; height: 40px; border-radius: 8px; background: var(--fond-3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.hud .menu i { width: 16px; height: 2px; border-radius: 1px; background: var(--encre); }
+.hud .menu i:last-child { width: 10px; margin-right: 6px; }
+.hud .dossier { height: 44px; padding: 0 10px; border-radius: 8px; background: var(--club-vif); color: #0b0b0b; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
+.hud .dossier .i { width: 20px; height: 20px; }
+.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hud.depart .leclub { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--fond-3); font: 700 14px/1 var(--display); letter-spacing: 0.02em; margin-right: 6px; }
+.med { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #e8cf9c 0 40%, #a88752 42%); }
+
+/* ---------- la ligne d'objectif, toujours au même endroit ---------- */
+.obj { flex: none; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; position: relative; background: color-mix(in srgb, var(--club-vif) 13%, var(--fond-1)); border-bottom: 1px solid var(--filet); }
+.cible { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--club-vif); stroke-width: 2; color: var(--club-vif); }
+.obj span { flex: 1; font: 600 14px/1.25 var(--corps); color: var(--encre); }
+.obj span small { display: block; font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
+.obj span b { font-weight: 800; }
+.obj em { font: 800 17px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre); white-space: nowrap; }
+.obj .ch { color: var(--encre-3); font-size: 18px; line-height: 1; }
+.obj > u { position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--club-vif); }
+
+/* ---------- le bas : l'action, puis les onglets ---------- */
+.bas { flex: none; display: flex; gap: 8px; padding: 8px 12px 12px; }
+.bas button { flex: 1; height: 52px; border: 1px solid var(--filet); border-radius: 10px; background: var(--fond-3); color: var(--encre); font: 700 18px/1 var(--display); letter-spacing: 0.03em; }
+.bas button.go { flex: 2.4; background: var(--bon); border-color: transparent; color: #06281a; }
+.bas button.or { background: var(--or); border-color: transparent; color: #191206; }
+.bas.trois button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 16px; }
+.bas.trois button.go { flex: 1.5; }
+.bas.trois small { font: 600 12px/1 var(--corps); color: var(--encre-3); letter-spacing: 0; }
+.onglets { flex: none; height: 58px; display: grid; grid-template-columns: repeat(5, 1fr); background: #050506; border-top: 1px solid var(--filet); }
+.onglets span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 12px/1 var(--display); letter-spacing: 0.03em; color: var(--encre-3); }
+.onglets .i { width: 22px; height: 22px; }
+.onglets .on { color: var(--encre); background: var(--fond-2); box-shadow: inset 0 2px 0 var(--club-vif); }
+
+/* ---------- l'affrontement et ta chance : le seul gros chiffre ---------- */
+.affront .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+.affront .cote { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.affront .cote .ecu, .affront .cote .lg { width: 52px; height: 52px; margin-bottom: 4px; }
+.affront .cote b { font: 700 16px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.affront .cote small { font: 600 12px/1.2 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
+.chance { text-align: center; padding: 0 6px; }
+.chance b { display: block; font: 800 64px/0.86 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.chance b span { font-size: 28px; color: var(--encre-2); margin-left: 2px; }
+.chance small { display: block; margin-top: 4px; font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--encre-3); }
+.barre { height: 6px; border-radius: 3px; background: var(--fond-3); margin-top: 10px; overflow: hidden; }
+.barre i { display: block; height: 100%; background: var(--club-vif); }
+.affront.gros .chance b { font-size: 96px; }
+.affront.gros .chance b span { font-size: 40px; }
+.affront.gros .cote .ecu, .affront.gros .cote .lg { width: 64px; height: 64px; }
+.affront.gros .barre { margin-top: 20px; }
+
+/* ---------- trois clés ---------- */
+.cles { padding: 8px 12px 6px; border-radius: 12px; background: var(--fond-1); border: 1px solid var(--filet); }
+.cle { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; height: 28px; border-top: 1px solid color-mix(in srgb, var(--filet) 60%, transparent); }
+.cle b { font: 700 19px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-3); }
+.cle b:last-child { text-align: right; }
+.cle b.mieux { color: var(--encre); }
+.cle span { text-align: center; font-size: 13px; color: var(--encre-2); }
+.cles .voix { margin-top: 8px; font-size: 13.5px; }
+.suite { display: block; margin-top: 2px; padding: 4px 0 2px; font: 700 13px/1.2 var(--corps); color: var(--club-vif); text-align: right; }
+
+/* ---------- tes deux décisions ---------- */
+.filet .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.g { text-align: left; padding: 8px 12px 10px; border-radius: 10px; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); font: inherit; display: flex; flex-direction: column; gap: 2px; }
+.g::before { content: "Auxiliaire"; font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.g.on { border-color: var(--club-vif); box-shadow: inset 0 0 0 1px var(--club-vif); background: color-mix(in srgb, var(--club-vif) 12%, var(--fond-2)); }
+.g.on::before { content: "Part ce soir"; color: var(--club-vif); }
+.g b { font: 700 17px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.g span { font: 600 13px/1.2 var(--corps); font-variant-numeric: tabular-nums; color: var(--encre-2); }
+.g small { font-size: 12px; line-height: 1.3; color: var(--encre-3); }
+.encercler { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px; border-radius: 10px; border: 1.5px dashed color-mix(in srgb, var(--or) 70%, transparent); background: color-mix(in srgb, var(--or) 6%, transparent); color: var(--encre); text-align: left; font: inherit; }
+.cercle { width: 38px; height: 38px; flex: none; fill: none; stroke: var(--or); stroke-width: 3.2; stroke-linecap: round; }
+.encercler b { display: block; font: 700 17px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; color: var(--or); }
+.encercler small { display: block; font-size: 12px; line-height: 1.3; color: var(--encre-2); }
+.encercler > span { flex: 1; }
+.encercler em { flex: none; text-align: center; font: 800 24px/0.9 var(--display); color: var(--or); padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--or) 40%, transparent); }
+.encercler em small { font: 600 12px/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre-2); }
+
+/* ---------- ton jeu, la même rangée partout ---------- */
+.jeu .toks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tok { height: 52px; border-radius: 10px; background: var(--fond-2); border: 1px solid var(--filet); display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; column-gap: 6px; align-items: center; padding: 7px 8px 8px; }
+.tok .ico { grid-row: 1 / span 2; font-size: 21px; color: var(--encre); }
+.tok.m0 .ico { color: var(--encre-3); }
+.tok b { font: 700 17px/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+.tok b small { font-size: 13px; color: var(--encre-3); font-weight: 600; }
+.tok .pips { justify-self: end; }
+.tok.pres { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.tok.vide { display: flex; align-items: center; justify-content: center; background: none; border-style: dashed; color: var(--encre-3); font: 600 18px/1 var(--display); }
+
+/* ---------- direction 2 : la cédule ---------- */
+.demandes .trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.demandes .trois > div { padding: 8px 10px 10px; border-radius: 10px; background: var(--fond-2); border: 1px solid var(--filet); display: flex; flex-direction: column; gap: 4px; }
+.demandes small { font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--encre-3); white-space: nowrap; }
+.demandes b { font: 800 26px/1 var(--display); font-variant-numeric: tabular-nums; height: 26px; display: flex; align-items: center; gap: 6px; }
+.demandes b span { font-size: 16px; color: var(--encre-3); margin-left: -4px; }
+.demandes b.petit { font-size: 16px; font-weight: 700; }
+.cedule .grille { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.case { height: 68px; border-radius: 8px; background: var(--fond-2); border: 1px solid transparent; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 5px; gap: 2px; }
+.case small { position: absolute; top: 4px; left: 5px; font: 600 12px/1 var(--display); color: var(--encre-3); font-variant-numeric: tabular-nums; }
+.case em { position: absolute; top: 4px; right: 4px; font: 700 12px/1 var(--display); letter-spacing: -0.01em; color: var(--encre-2); }
+.case .lg { width: 28px; height: 28px; }
+.case b { font: 700 13px/1 var(--display); letter-spacing: 0.02em; color: var(--encre-2); font-variant-numeric: tabular-nums; }
+.case.jouee { background: none; border-color: var(--filet); }
+.case.jouee .lg { opacity: 0.55; }
+.case.jouee.v b { color: var(--bon); }
+.case.jouee.d b { color: var(--mauvais); }
+.case.soir { border-color: var(--club-vif); box-shadow: inset 0 0 0 1px var(--club-vif); background: color-mix(in srgb, var(--club-vif) 16%, var(--fond-2)); }
+.case.soir em { color: var(--club-vif); }
+.case.soir b { color: var(--encre); }
+.case.elite { border-color: color-mix(in srgb, var(--or) 70%, transparent); }
+.case.elite em { color: var(--or); }
+.case.rival { border-color: color-mix(in srgb, var(--live) 80%, transparent); }
+.case.rival em { color: #f0688a; }
+.cedule .cle-grille { margin-top: 6px; font-size: 12px; color: var(--encre-3); }
+.cesoir { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); text-align: left; font: inherit; }
+.cesoir .lg { width: 40px; height: 40px; }
+.cesoir > span { flex: 1; display: flex; flex-direction: column; }
+.cesoir small { font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
+.cesoir b { font: 700 19px/1.1 var(--display); text-transform: uppercase; }
+.cesoir i { font: 600 12px/1.3 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--encre-2); }
+.cesoir strong { font: 800 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+.cesoir strong span { font-size: 17px; color: var(--encre-2); }
+
+/* ---------- direction 3 : le dossier ---------- */
+.dessous { flex: none; height: 148px; padding: 12px; overflow: hidden; opacity: 0.4; }
+.offres.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.offres.mini img { width: 100%; }
+.feuillet { flex: 1; min-height: 0; margin-top: -18px; position: relative; display: flex; flex-direction: column; background: var(--fond-1); border-radius: 18px 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--club-vif) 45%, var(--filet)); box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.7); overflow: hidden; }
+.poignee { width: 40px; height: 4px; border-radius: 2px; background: var(--filet); margin: 8px auto 2px; }
+.tetiere { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 8px; }
+.tetiere b { font: 800 26px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.tetiere .x { height: 36px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; background: var(--fond-3); font: 700 14px/1 var(--display); color: var(--encre-2); }
+.rubriques { display: flex; flex: none; white-space: nowrap; overflow: hidden; padding-left: 8px; border-bottom: 1px solid var(--filet); }
+.rubriques span { flex: none; height: 44px; display: flex; align-items: center; padding: 0 9px; font: 700 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--encre-3); }
+.rubriques .on { color: var(--encre); box-shadow: inset 0 -3px 0 var(--club-vif); }
+.tab { padding: 0 12px; }
+.tab .rg { display: grid; grid-template-columns: 34px 1fr 32px 28px 28px 34px; align-items: center; height: 38px; border-bottom: 1px solid color-mix(in srgb, var(--filet) 70%, transparent); font-variant-numeric: tabular-nums; }
+.tab .rg span { font: 600 13px/1 var(--display); letter-spacing: 0.04em; color: var(--encre-3); }
+.tab .rg i { font: 700 16px/1.1 var(--display); letter-spacing: 0.01em; }
+.tab .rg i small { display: block; font: 600 12px/1.1 var(--display); }
+.tab .rg i small.v { color: var(--bon); }
+.tab .rg u { text-align: right; font: 600 15px/1 var(--display); color: var(--encre-2); }
+.tab .rg b { text-align: right; font: 800 16px/1 var(--display); }
+.tab .rg.col { height: 30px; }
+.tab .rg.col > * { font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.tab .rg.tete { grid-template-columns: auto 1fr auto; column-gap: 10px; height: 32px; margin: 0 -12px; padding: 0 12px; background: var(--fond-2); }
+.tab .rg.tete span { font: 700 13px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre); }
+.tab .rg.tete em { font: 600 13px/1 var(--display); color: var(--or); font-family: var(--display), "Noto Emoji"; }
+.tab .rg.tete b { font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-2); }
+.feuillet .note { padding: 12px 16px; }
+
+/* ---------- le résultat ---------- */
+.pointage { text-align: center; padding-top: 4px; }
+.pointage .k { justify-content: center; font-size: 14px; letter-spacing: 0.14em; margin-bottom: 8px; }
+.pointage.defaite .k { color: var(--mauvais); }
+.pts { display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; column-gap: 10px; }
+.pts > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pts .ecu, .pts .lg { width: 44px; height: 44px; }
+.pts small { font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-2); }
+.pts > b { font: 800 76px/0.86 var(--display); font-variant-numeric: tabular-nums; }
+.pts > b:first-of-type { color: var(--encre-3); }
+.pts > i { font: 700 36px/1 var(--display); color: var(--encre-3); }
+.manche { margin-top: 14px; font: 700 18px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.02em; text-wrap: balance; }
+.pourquoi { margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--encre-2); text-wrap: balance; }
+.pourquoi b { color: var(--encre); }
+.cg { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--filet) 70%, transparent); }
+.cg span { font: 700 14px/1.2 var(--corps); color: var(--encre); }
+.cg small { grid-column: 1; font-size: 12px; line-height: 1.3; color: var(--encre-3); }
+.cg b { grid-column: 2; grid-row: 1 / span 2; font: 800 22px/1 var(--display); font-variant-numeric: tabular-nums; }
+.cg b i { color: var(--encre-3); font-weight: 600; margin: 0 2px; }
+.cg b.or { color: var(--or); }
+.et3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.et3 span { padding: 8px 10px; border-radius: 10px; background: var(--fond-2); border: 1px solid var(--filet); font: 700 15px/1.2 var(--display); letter-spacing: 0.01em; }
+.et3 span b { display: block; font: 800 12px/1 var(--display); color: var(--or); margin-bottom: 4px; letter-spacing: 0.1em; }
+.et3 span b::before { content: "★ "; }
+.et3 small { display: block; font: 500 12px/1.3 var(--corps); color: var(--encre-3); }
+.tonjeu p { font-size: 13.5px; line-height: 1.5; color: var(--encre-2); }
+.tonjeu p b { color: var(--encre); }
+.tonjeu .ico { font-size: 15px; margin-right: 4px; color: var(--encre); }
+.vues { flex: none; display: flex; gap: 6px; }
+.vues span { flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--fond-2); font: 700 15px/1 var(--display); letter-spacing: 0.03em; color: var(--encre-2); }
+.vues .on { background: var(--club-vif); color: #0b0b0b; }
+
+/* ---------- ton jeu, une seule forme ---------- */
+.cj { display: grid; grid-template-columns: 48px 1fr; column-gap: 12px; row-gap: 6px; padding: 12px; border-radius: 12px; background: var(--fond-2); border: 1px solid var(--filet); }
+.cj.pres { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.tuile { grid-row: 1 / span 4; align-self: start; width: 48px; height: 48px; border-radius: 12px; background: color-mix(in srgb, var(--or) 18%, var(--fond-3)); display: flex; align-items: center; justify-content: center; }
+.tuile .ico { font-size: 26px; color: var(--encre); }
+.tuile.m0 { background: none; border: 1.5px dashed var(--encre-3); }
+.tuile.m0 .ico { color: var(--encre-3); }
+.cjt { display: flex; align-items: center; gap: 8px; }
+.cjt b { font: 700 18px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.cjt strong { margin-left: auto; font: 800 22px/1 var(--display); font-variant-numeric: tabular-nums; }
+.cjt strong small { font-size: 15px; font-weight: 600; color: var(--encre-3); }
+.fait { font-size: 13.5px; line-height: 1.35; color: var(--encre-2); font-variant-numeric: tabular-nums; }
+.fait b { color: var(--encre); }
+.fait i { color: var(--encre-3); }
+.fait span { color: var(--encre-3); }
+.qui { font-size: 12px; line-height: 1.35; color: var(--encre-3); }
+.qui em { color: var(--or); font-weight: 700; }
+
+/* ---------- la première run : une invite, une fois ---------- */
+.invite { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--or) 16%, var(--fond-2)); border: 1px solid var(--or); position: relative; margin-bottom: -2px; }
+.invite::after { content: ""; position: absolute; left: 28px; bottom: -7px; width: 12px; height: 12px; background: inherit; border-right: 1px solid var(--or); border-bottom: 1px solid var(--or); transform: rotate(45deg); }
+.invite > b { grid-column: 1 / -1; font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--or); }
+.invite p { font-size: 13.5px; line-height: 1.4; color: var(--encre); }
+.invite p b { font-weight: 800; }
+.invite span { height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 8px; background: var(--or); color: #191206; font: 700 15px/1 var(--display); }
+
+/* ---------- le carnet ---------- */
+.titre { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 0 2px; }
+.titre b { font: 800 34px/1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.titre small { font-size: 13px; color: var(--encre-3); }
+.vu { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--filet); }
+.vu b { font: 700 17px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.vu p { grid-column: 1; font-size: 13px; line-height: 1.4; color: var(--encre-2); margin-top: 2px; }
+.vu i { grid-column: 2; grid-row: 1 / span 2; color: var(--encre-3); font-size: 20px; }
+main:has(.vu) { gap: 0; padding: 16px; }
+.k.avenir { margin: 18px 0 10px; padding-top: 16px; border-top: 1px solid var(--filet); }
+.puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.puces span { padding: 7px 12px; border-radius: 99px; border: 1px dashed color-mix(in srgb, var(--encre-3) 70%, transparent); font-size: 13px; color: var(--encre-3); }
+
+/* ---------- trois offres ---------- */
+.verdict { display: flex; align-items: center; gap: 12px; }
+.verdict b { font: 800 40px/1 var(--display); color: var(--bon); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.verdict span { font-size: 13.5px; line-height: 1.35; color: var(--encre-2); }
+.offres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.of { position: relative; padding: 0; border: 0; background: none; color: var(--encre); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.of img { width: 100%; border-radius: 6px; margin-bottom: 6px; }
+.of.on img { outline: 2px solid var(--club-vif); outline-offset: 3px; }
+.cote20 { position: absolute; top: -6px; right: -4px; min-width: 40px; padding: 4px 6px 3px; border-radius: 8px; background: var(--encre); color: #0b0b0b; font: 800 22px/1 var(--display); font-variant-numeric: tabular-nums; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
+.cote20 small { font-size: 12px; font-weight: 700; color: #4a4f58; }
+.of strong { font: 700 16px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.of > small { font-size: 12px; line-height: 1.2; color: var(--encre-3); }
+.of em { font: 700 13px/1.3 var(--corps); color: var(--or); }
+.choisi { padding: 12px; border-radius: 12px; background: var(--fond-2); border: 1px solid var(--filet); }
+.choisi .ligne { display: flex; justify-content: space-between; align-items: baseline; }
+.choisi .ligne b { font: 700 19px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.choisi .ligne strong { font: 700 16px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-2); }
+.choisi p { font-size: 13px; color: var(--encre-2); margin: 2px 0 10px; }
+.face { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--filet); }
+.face span { display: flex; align-items: baseline; gap: 6px; }
+.face span b { font: 800 30px/1 var(--display); font-variant-numeric: tabular-nums; }
+.face span:nth-of-type(2) b { color: var(--encre-3); }
+.face small { font-size: 12px; line-height: 1.2; color: var(--encre-3); max-width: 78px; }
+.face i { font-size: 12px; color: var(--encre-3); }
+.face em { margin-left: auto; font: 800 20px/1 var(--display); color: var(--bon); white-space: nowrap; }
+.plafond .k { margin-bottom: 6px; }
+
+/* ---------- le départ ---------- */
+.manchette { padding-top: 12px; }
+.manchette b { display: block; font: 800 54px/0.95 var(--display); text-transform: uppercase; letter-spacing: 0.005em; }
+.manchette p { margin-top: 12px; font-size: 16px; line-height: 1.45; color: var(--encre-2); max-width: 300px; }
+.coach { display: flex; gap: 14px; padding: 14px; border-radius: 14px; background: var(--fond-2); border: 1px solid var(--filet); }
+.portrait { flex: none; width: 64px; height: 64px; border-radius: 14px; background: var(--fond-3); display: flex; align-items: center; justify-content: center; }
+.portrait .ico { font-size: 34px; }
+.coach small, .tonclub small { display: block; font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.coach b { display: block; font: 800 24px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.coach p { font-size: 13px; color: var(--encre-2); }
+.coach .voix { margin-top: 10px; font-size: 14px; color: var(--encre); }
+.tonclub { padding: 0 2px; }
+.tonclub b { display: block; font: 700 22px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.tonclub p { font-size: 13.5px; color: var(--encre-2); margin-top: 2px; }
+
+/* ---------- la maquette revue ---------- */
+.tel.petit { width: 360px; height: 640px; }
+.tel.petit main { gap: 8px; padding: 8px 12px; }
+.tel.petit .chance b { font-size: 56px; }
+.tel.petit .affront .cote .ecu, .tel.petit .affront .cote .lg { width: 44px; height: 44px; }
+.tel.petit .hud { gap: 8px; }
+.dem { flex: none; display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: center; padding: 6px 12px 7px; background: color-mix(in srgb, var(--club-vif) 13%, var(--fond-1)); border-bottom: 1px solid var(--filet); }
+.dem em { grid-column: 1 / -1; font: 700 12px/1.3 var(--display); font-style: normal; text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
+.dem div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dem span { display: flex; align-items: baseline; gap: 6px; }
+.dem span small { font: 600 12.5px/1.2 var(--corps); color: var(--encre-2); }
+.dem span b { font: 800 16px/1.1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dem .ch, .nouv .ch, .avant .ch, .retour .ch { color: var(--encre-3); font-size: 18px; line-height: 1; font-style: normal; }
+.nouv { flex: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; min-height: 32px; padding: 4px 10px; border-radius: 8px; background: color-mix(in srgb, var(--mal, #ef6a6a) 10%, var(--fond-1)); border: 1px solid color-mix(in srgb, var(--mal, #ef6a6a) 35%, transparent); }
+.nouv small { font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--mal, #ef6a6a); }
+.nouv span { font: 500 13px/1.3 var(--corps); color: var(--encre); }
+.encercler.elite { border-style: solid; }
+.encercler .lz { font-size: 22px; color: var(--or); width: 30px; text-align: center; flex: none; }
+.avant { border-radius: 12px; background: var(--fond-1); border: 1px solid var(--filet); }
+.avant .voix { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: center; margin: 10px 12px 8px; }
+.avant .voix small { grid-column: 1 / -1; }
+.avant .lien { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-top: 1px solid var(--filet); font: 600 13.5px/1.2 var(--corps); color: var(--encre); }
+.bas button small { display: block; margin-top: 4px; font: 600 12px/1 var(--corps); letter-spacing: 0; opacity: 0.8; }
+.retour { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--filet); }
+.retour b { font: 700 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--club-vif); }
+.retour span { margin-left: auto; display: flex; align-items: center; gap: 6px; font: 700 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+main.lu { gap: 10px; }
+.pan { padding: 10px 12px; border-radius: 12px; background: var(--fond-1); border: 1px solid var(--filet); }
+.pan .k em { font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-3); white-space: nowrap; }
+.cm { display: grid; grid-template-columns: 76px 1fr 76px; align-items: center; height: 28px; border-top: 1px solid color-mix(in srgb, var(--filet) 60%, transparent); }
+.cm b { display: flex; align-items: baseline; gap: 6px; font: 700 17px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-2); }
+.cm b:last-child { flex-direction: row-reverse; justify-content: flex-start; }
+.cm b.mieux { color: var(--bon); }
+.cm b small { font: 600 12px/1 var(--display); color: var(--encre-3); }
+.cm span { text-align: center; font: 600 13px/1 var(--corps); color: var(--encre-2); }
+.dx { display: grid; grid-template-columns: 84px 1fr; align-items: center; height: 26px; }
+.dx small { font: 700 12px/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--encre-3); }
+.dx span { display: flex; gap: 7px; font: 700 14px/1 var(--display); }
+.dx i { font-style: normal; width: 12px; text-align: center; color: var(--encre-2); }
+.dx i.v { color: var(--bon); } .dx i.d { color: var(--mal, #ef6a6a); }
+.dx .gris { color: var(--encre-3); font: 500 13px/1 var(--corps); }
+.leurs { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; }
+.leurs img { width: 104px; border-radius: 6px; display: block; }
+.leurs > div > div:not(.k) { display: grid; grid-template-columns: 28px 1fr; align-items: baseline; height: 20px; font: 600 14px/1 var(--display); }
+.leurs > div b { font: 700 12px/1 var(--display); letter-spacing: 0.05em; color: var(--encre-3); }
+.leurs .etoile, .leurs .etoile b { color: var(--or); }
+
+</style>
+<header class="tete"><h1>L'accueil, revu</h1>
+<p>JP, 7 déc. 2026 : <i>comment ça je vois juste une paire de Def de l'adversaire ? On dirait que rien de l'interface a été pensé pour un humain.</i></p>
+<p><b>Ce que les deux revues ont changé à la direction 1.</b> Tes deux gestes passent devant ce qui se lit. Les trois demandes du proprio se voient ensemble. Leur alignement est entier, à un toucher. Rien ne se dit deux fois. Le pire soir tient au petit téléphone.</p>
+<p>Les chiffres sont ceux de deux vrais soirs d'une saison jouée par un robot. Posé pour l'illustration : rien.</p></header>
+<section class="groupe"><h2>Ce soir, et ce qui est à un toucher</h2><p>Une liste est entière, ou elle dit qu'elle ne l'est pas et mène au reste.</p><div class="rangee"><figure id="r1"><figcaption>Ce soir · un soir ordinaire · 390 × 844</figcaption><div class="tel "><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 26 de 82</small></div>
+      <div class="rg"><b>4e</b><small>38 pts</small></div><div class="jt"><i class="piece"></i>37</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header><a class="dem"><em>Le proprio veut 2 de ces 3</em><div><span><small>Points</small><b>6 / 24</b></span><span><small>Rival</small><b>match 40</b></span><span><small>Encerclés</small><b>0 / 2</b></span></div><i class="ch">›</i></a>
+  <main><section class="affront"><div class="k centre">Chez eux · dos-à-dos pour les deux clubs</div>
+      <div class="vs"><div class="cote"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><b>Ton club</b><small>18-5-2</small></div>
+        <div class="chance"><b>94<span>%</span></b><small>ta chance</small></div>
+        <div class="cote"><img class="lg" src="../../img/logos/EDM.svg" alt="" width="52" height="52"><b>Oilers 98-99</b><small>10e · 14-9-2</small></div></div>
+      <div class="barre"><i style="width:94%"></i></div></section>
+    <section class="filet"><div class="k">Devant le filet</div><div class="deux"><button class="g on"><b>Montembeault</b><span>,960 · 12-3-0</span><small>3e départ de suite · il s'use au 4e</small></button><button class="g"><b>Malarchuk</b><span>,934 · 6-2-2</span><small>reposé</small></button></div></section>
+    <button class="encercler"><svg class="cercle" viewBox="0 0 60 60" aria-hidden="true"><path d="M31 6C16 5 6 16 7 31c1 14 12 23 25 22 13-1 22-11 21-25C52 15 43 7 29 8" /></svg><span><b>Encercler ce match</b><small>Gagné : 18 jetons et trois offres de joueurs</small></span><em>2<small>pour 14 soirs</small></em></button>
+    <section class="avant"><a class="voix"><small>L'analyste · 1 de 3</small>« Ton club a joué hier. Les jambes ne seront pas neuves en troisième. »<i class="ch">›</i></a>
+      <a class="lien">Les deux clubs en chiffres, leurs lignes<i class="ch">›</i></a></section>
+    <section class="jeu"><div class="k">Ton jeu<em><b>La ligne bleue</b> : il t'en manque 1</em></div><div class="toks"><span class="tok  m1"><i class="ico">🪠</i><b>12<small>/15</small></b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u></span><span class="tok  m1"><i class="ico">🔧</i><b>5<small>/8</small></b><u class="pips"><i class="on"></i><i class=""></i><i class=""></i></u></span><span class="tok  m3"><i class="ico">☯</i><b>25</b><u class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></u></span><span class="tok pres m0"><i class="ico">🚀</i><b>7<small>/8</small></b><u class="pips"><i class=""></i><i class=""></i><i class=""></i></u></span><span class="tok vide"><i>+</i></span></div></section></main>
+  <div class="bas"><button class="go">Au match<small>Gagné : 2 points, 3 jetons</small></button></div><nav class="onglets"><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Ce soir</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Alignement</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .9-3 2.200 0 3 6 1.500 6 4.500 0 1.300-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.200-1.600M12 5.500v13"/></svg>Masse</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5M3 20h18"/></svg>Ligue</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/></svg>Mon club</span></nav></div><ul class="leg"><li><b>Les trois demandes.</b> Les trois ensemble, avec leur compte : aucune règle cachée ne choisit laquelle montrer (une seule phrase montrait le rival 8 soirs sur 10, même quand il ne jouait pas). Les toucher ouvre le détail.</li><li><b>Ta chance.</b> Le seul gros chiffre. Le rang et le match sont dans l'en-tête : ils ne se redisent plus ici.</li><li><b>Tes deux gestes d'abord.</b> Le filet et le match à encercler passent devant ce qui se lit (ta règle du 5 déc.). Chaque gardien dit pourquoi le reposer : sa suite de départs, ce que « jambes 100 » cachait.</li><li><b>Encercler.</b> Le vrai chiffre de ce soir (18), et ce qu'il te reste : 2 matchs à encercler pour 14 soirs ordinaires.</li><li><b>Avant le match.</b> Une clé de l'analyste, celles que le jeu calcule déjà, et elle dit qu'il y en a trois. Les sept chiffres et leurs lignes sont à un toucher, au complet.</li><li><b>Au match.</b> Le bouton dit ce que le match paie. « Bureau » part : il n'y a plus d'écran d'avant.</li></ul></figure><figure id="r1p"><figcaption>Ce soir · une élite, un blessé · 360 × 640</figcaption><div class="tel petit"><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 33 de 82</small></div>
+      <div class="rg"><b>3e</b><small>50 pts</small></div><div class="jt"><i class="piece"></i>36</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header><a class="dem"><em>Le proprio veut 2 de ces 3</em><div><span><small>Points</small><b>18 / 24</b></span><span><small>Rival</small><b>match 40</b></span><span><small>Encerclés</small><b>0 / 2</b></span></div><i class="ch">›</i></a>
+  <main><section class="affront"><div class="k centre">◆ L'élite · chez eux · dos-à-dos pour les deux</div>
+      <div class="vs"><div class="cote"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><b>Ton club</b><small>24-6-2</small></div>
+        <div class="chance"><b>90<span>%</span></b><small>ta chance</small></div>
+        <div class="cote"><img class="lg" src="../../img/logos/LAK.svg" alt="" width="52" height="52"><b>Kings 14-15</b><small>15e · 16-13-3</small></div></div>
+      <div class="barre"><i style="width:90%"></i></div></section>
+    <a class="nouv"><small>Infirmerie</small><span>Couturier, 2 matchs · <b>Schultz</b> joue pour lui</span><i class="ch">›</i></a>
+    <section class="filet"><div class="k">Devant le filet</div><div class="deux"><button class="g on"><b>Montembeault</b><span>,959</span><small>reposé hier</small></button><button class="g"><b>Malarchuk</b><span>,941</span><small>a joué hier</small></button></div></section>
+    <button class="encercler elite"><span class="lz">◆</span><span><b>Mettre l'enjeu</b><small>Gagné : une pièce parmi trois et 42 jetons<br>Perdu : sonnés 5 matchs, 21 jetons de moins</small></span></button>
+    <section class="avant"><a class="voix"><small>L'analyste · 1 de 3</small>« Ton club a joué hier. Les jambes ne seront pas neuves en troisième. »<i class="ch">›</i></a>
+      <a class="lien">Les deux clubs en chiffres, leurs lignes<i class="ch">›</i></a></section></main>
+  <div class="bas"><button class="go">Au match<small>Gagné : 2 points, 3 jetons</small></button></div><nav class="onglets"><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Ce soir</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Alignement</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .9-3 2.200 0 3 6 1.500 6 4.500 0 1.300-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.200-1.600M12 5.500v13"/></svg>Masse</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5M3 20h18"/></svg>Ligue</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/></svg>Mon club</span></nav></div><ul class="leg"><li><b>Le petit téléphone.</b> Tes deux gestes tiennent au-dessus du pli, même le soir le plus chargé : une élite, un blessé. L'analyste et ton jeu suivent en défilant.</li><li><b>Une nouvelle, quand il y en a une.</b> L'infirmerie dit qui est blessé et qui joue pour lui, et mène à l'Alignement. Un jour sans nouvelle, la ligne n'existe pas.</li><li><b>L'enjeu.</b> Ce qu'il paie et ce qu'il coûte, en chiffres, avant de le mettre.</li></ul></figure><figure id="r2"><figcaption>Les deux clubs · à un toucher de Ce soir</figcaption><div class="tel "><header class="hud"><span class="ecu"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0b0b" stroke="#f47a20" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="2"/><polygon points="50,14 58.5,36 82,36 63,50 70,73 50,59 30,73 37,50 18,36 41.5,36" fill="#fff"/><polygon points="50,24 55,37 69,37 58,45.5 62.5,59 50,50.5 37.5,59 42,45.5 31,37 45,37" fill="#f47a20"/><rect x="14" y="70" width="72" height="16" rx="3" fill="#f47a20"/></svg></span><div class="ou"><b>Quart II</b><small>Match 26 de 82</small></div>
+      <div class="rg"><b>4e</b><small>38 pts</small></div><div class="jt"><i class="piece"></i>37</div><div class="cs"><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg><svg class="coeur" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 6.8 1 3.6 3.5 1 6.7 1c2 0 3.9 1 5.3 2.7C13.400 2 15.300 1 17.300 1 20.500 1 23 3.600 23 6.800c0 4.700-4 8.200-11 14.200z"/></svg></div><span class="menu" aria-label="Pause"><i></i><i></i><i></i></span></header>
+  <div class="retour"><i class="ch">‹</i><b>Ce soir</b><span><img class="lg" src="../../img/logos/EDM.svg" alt="" width="22" height="22"> Oilers 1998-99</span></div>
+  <main class="lu"><section class="pan"><div class="k">Par match · le rang dans la ligue<em>Toi · EDM</em></div><div class="cm"><b class="mieux">3,6<small>10e</small></b><span>Buts pour</span><b class="">3,4<small>15e</small></b></div><div class="cm"><b class="mieux">1,5<small>1er</small></b><span>Buts contre</span><b class="">2,8<small>9e</small></b></div><div class="cm"><b class="">29,3<small>19e</small></b><span>Tirs pour</span><b class="mieux">31,3<small>9e</small></b></div><div class="cm"><b class="">29,5<small>12e</small></b><span>Tirs contre</span><b class="">29,5<small>10e</small></b></div><div class="cm"><b class="mieux">22,7<small>14e</small></b><span>Avantage %</span><b class="">19,8<small>20e</small></b></div><div class="cm"><b class="mieux">86,1<small>6e</small></b><span>Désavantage %</span><b class="">83,5<small>8e</small></b></div><div class="cm"><b class="">13,8<small>26e</small></b><span>Punitions (min)</span><b class="mieux">13,4<small>24e</small></b></div></section>
+    <section class="pan"><div class="k">Les dix derniers</div><div class="dx"><small>Toi</small><span><i class="p">P</i><i class="v">V</i><i class="d">D</i><i class="d">D</i><i class="d">D</i><i class="v">V</i><i class="v">V</i><i class="v">V</i><i class="v">V</i><i class="d">D</i></span></div><div class="dx"><small>EDM</small><span><i class="d">D</i><i class="v">V</i><i class="v">V</i><i class="v">V</i><i class="v">V</i><i class="v">V</i><i class="p">P</i><i class="v">V</i><i class="v">V</i><i class="d">D</i></span></div><div class="dx"><small>Contre toi</small><span class="gris">Pas encore affronté</span></div></section>
+    <section class="pan leurs"><img src="v34/c-mironov.webp" alt="Boris Mironov"><div><div class="k">Leur alignement · des tireurs</div><div class=""><b>1er</b><span>Beranek · Guerin · Weight</span></div><div class=""><b>2e</b><span>Grier · Murray · Falloon</span></div><div class=""><b>3e</b><span>Kovalenko · Marchant · Selivanov</span></div><div class=""><b>4e</b><span>Smyth · Lindgren · McAmmond</span></div><div class="etoile"><b>D1</b><span>Mironov · Hamrlik</span></div><div class=""><b>D2</b><span>Niinimaa · Poti</span></div><div class=""><b>D3</b><span>Reirden · Laflamme</span></div><div class=""><b>G</b><span>Salo · ,903</span></div></div></section></main>
+  <div class="bas"><button class="go">Au match<small>Gagné : 2 points, 3 jetons</small></button></div><nav class="onglets"><span class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Ce soir</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Alignement</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .9-3 2.200 0 3 6 1.500 6 4.500 0 1.300-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.200-1.600M12 5.500v13"/></svg>Masse</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5M3 20h18"/></svg>Ligue</span><span class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/></svg>Mon club</span></nav></div><ul class="leg"><li><b>Leur alignement, au complet.</b> Quatre trios, trois paires, le gardien : la liste que tu cherchais, entière, avec la carte de leur vedette. Elle a la place de respirer ici.</li><li><b>Les sept chiffres.</b> Le comparatif d'aujourd'hui, intact, avec le rang de chacun dans la ligue.</li><li><b>On en revient d'un toucher.</b> « ‹ Ce soir » en haut, « Au match » toujours en bas : lire n'éloigne pas du match.</li></ul></figure></div></section>
+</html>

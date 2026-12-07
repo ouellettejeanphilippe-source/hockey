@@ -130,16 +130,16 @@ Les clés de sauvegarde ne bougent pas.
 
 ## 7. Ce qui part
 
-La tranche 1, dans `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js` et `style.css` :
+La tranche 1, dans les scènes, la coquille, le cœur et la feuille de styles (la liste se referme quand JP a tranché ce que la revue lui pose, plus bas) :
 
 - `pageBureau` (ce soir en plaque, le proprio en phrases, le fil, ton banc en vignettes) et `sceneFeuille` (l'écran d'après « Jouer ce soir ») — remplacés par une seule page, Ce soir.
 - `sceneQuart` (l'ouverture du quart : 12 notions, aucune décision) — ses demandes vont à la fin du bilan et derrière la ligne d'objectif.
 - `panneauAutour` et `panneauDuQuart` (les panneaux du bureau en large) — leur maison est la Ligue ; la droite de l'accueil porte ce qu'on lit du match.
-- `hierDit` et la classe `.rn-fl` (le fil) — une voix à la fois.
-- `retourAuBureau` et le geste `retour-bureau` (avec le geste « aller » de « Jouer ce soir ») — il n'y a plus d'aller-retour ; encercler se défait d'un bouton.
+- `hierDit` (le fil du bureau) — une nouvelle seulement quand il y en a une. La classe du fil reste : la page d'un club, la forme et « À surveiller » s'en servent.
+- Le geste « aller » de « Jouer ce soir » et l'aller-retour entre le bureau et la feuille — encercler se défait d'un bouton. Le retour au tableau des séries reste.
 - Les classes `.rn-quart` et `.rn-autour` — les blocs du bureau qui partent avec leurs panneaux.
 
-Ce qui reste, et pourquoi :
+## 7 bis. Ce qui reste, et pourquoi
 
 - **Les cartes de joueur** (`carteJ`) et **les cartes de jeu** (`carteP`), telles quelles (JP, deux fois).
 - **Les tableaux du 25 nov. et du 3 déc.** (`pageAlignement`, `pageMasse`, `pageLigue`, `pageMonClub`, `sceneClubVu`, `sceneMatchVu`) : c'est le « max de stats » que JP veut garder ; ils sont la couche « sur demande ».
@@ -147,7 +147,7 @@ Ce qui reste, et pourquoi :
 - **Le direct et son sommaire** (JP, 25 nov.), **les histoires**, **le Club**, **les séries**.
 - `comparatifHtml`, `formeHtml`, `surveillerHtml`, `clesHtml` : les vues de détail de la feuille, à un toucher.
 
-Le test du zéro : Ce soir s'écrit depuis la maquette, pas depuis `pageBureau` ; rien du fil ni de l'aller-retour ne survit dans le neuf.
+Le test du zéro : Ce soir s'écrit depuis la maquette, pas depuis la page du bureau d'avant ; rien du fil ni de l'aller-retour ne survit dans le neuf.
 
 Les tranches suivantes nommeront les leurs : les cinq formes du banc (`banc`, `panneauDuBanc`, `.rn-lebanc`, `.rn-pieces`, `.rn-piece-ligne`), le bloc du soir au résultat (`.rn-soir`), les blocs du départ, la page des règles du Rogue dans `index.html`.
 
@@ -182,10 +182,47 @@ Une PR chacune, dans l'ordre ; chacune a son devis à partir de la deuxième.
 3. **Le chiffre où il décide** — la cote où l'on signe, « 13 contre 9 », le résultat et « ce que ça change » — `check_scene`, `check_run`.
 4. **La première run** — les missions, les invites, le carnet, le départ ; la page des règles du Rogue part — `check_run`, `essai_run`, `PREMIERE=1 GRAINES=64 FILS=3 node scripts/mesure_run.mjs`.
 
+## La revue du 7 déc. 2026 : à reprendre
+
+**Verdict : À REPRENDRE.** Deux relecteurs en adversaires (`rogue-ux` sur le parcours, `rogue-design` sur le fun), vingt-quatre constats, lus au code, mesurés sur la maquette et sur huit graines du malin (une première run et une run normale : des ordres de grandeur, pas des bornes). Aucun code de la tranche 1 avant que ces corrections soient écrites dans les parties 3 à 9 et que JP ait tranché ce qui est à lui. La maquette revue : `docs/maquettes/v34-revu.html` (trois écrans, les vrais chiffres de deux soirs).
+
+| Partie | État | Ce qui manque |
+|---|---|---|
+| 1. Ce que JP a dit | ✓ | |
+| 2. Ce que le joueur ressent | ✓ | |
+| 3. Les règles du jeu | à préciser | les phases ; le ballottage ; la fin d'un quart ; le duel, l'élite et les séries ; les nouvelles ; les clés |
+| 4. Les chiffres | à préciser | la ligne d'objectif (deux règles qui se contredisent) ; « 15 matchs » au match 26 (il en reste 16) ; « 12 à 20 jetons » (le chiffre exact du soir existe) |
+| 5. Les cas limites | à préciser | le quart IV, le marché, tout tenu, congédié ; le match 1 ; les séries (la partie se contredit) |
+| 6. Ce qu'il touche | à préciser | js/direct.js, vocabulaire.md ; quinze règles fermes touchées et pas nommées |
+| 7. Ce qui part | corrigé en partie | des noms qui restent étaient en code (le juge des refontes aurait été rouge par construction) ; huit noms à ajouter une fois le dessin tranché |
+| 8. Les réglages | ✓ | |
+| 9. Les critères | à préciser | cinq critères sans juge nommé |
+
+### Ce qui casse, du plus grave
+
+1. **Où vit le soir.** Les onglets n'existent qu'à la phase du bureau ; tes deux gestes, ta chance et « Au match » exigent celle de la feuille ; changer d'onglet retire le match encerclé ; ta chance ne se recalcule pas après un échange de lignes ; le filet choisi ne survit pas à quitter-reprendre. **Correction** : une partie « Les phases » — le soir naît à l'arrivée sur Ce soir, il porte ses gestes d'un onglet à l'autre et à la sauvegarde, ta chance se recalcule au retour quand une ligne a bougé ; une sauvegarde d'avant (en feuille, en ouverture de quart) se relit.
+2. **Trois touchers.** « Passer à la fin » vit dans le direct, partagé avec le 82-0 et l'exhibition ; `essai_run` compte deux touchers en dur ; un double toucher lancerait un match qui se compte tout de suite. **Correction** : js/direct.js entre à la partie 6 (une option pour le Rogue), les touchers se comptent au vrai direct, « Au match » reste éteint tant que ta chance n'est pas calculée. **Un gros match garde la règle d'octobre** (ses entractes, pas de sortie) : trois touchers, c'est le soir ordinaire.
+3. **Le ballottage** se décidait à « Jouer ce soir », qui part ; une première run en voit 3 à 7 au seul quart I. **Correction** : il vient à l'arrivée sur Ce soir, avant tout (une nouvelle qui se répond : réclamer, ou laisser le trou) ; l'ordre reste celui des robots (l'histoire, la pochette, puis lui).
+4. **La fin d'un quart.** Les demandes, le rival et l'élite du quart suivant naissent après le marché ; le quart I n'a pas de bilan avant lui ; le quart IV et le congédiement n'ont pas de suivant ; en séries, les objectifs du quart IV traînent. **Correction** : rien ne bouge au cœur (les graines ne bougent pas) ; au premier Ce soir d'un quart, les demandes du proprio s'ouvrent d'elles-mêmes en tête de l'accueil (les trois, le rival, l'élite), sans écran de plus ; une table d'états (quart IV : la ligne des séries ; séries : la série ; bilan et marché : le verdict).
+5. **La ligne d'objectif montrait la mauvaise demande** : par la règle de la partie 4, le rival 82 % des soirs d'une première run (72 % où il ne joue pas ce soir-là), et elle réclamait encore 181 soirs sur 189 quand le quart était acquis. **Correction** (maquette revue) : les trois demandes ensemble, chacune avec son compte, sous « le proprio veut 2 de ces 3 » ; aucune règle ne choisit.
+6. **« Une voix à la fois » refaisait une boîte à vider** : une histoire pas répondue revient 77 matins sur 82 et prend la voix ; l'analyste ne parle plus que 37 % des matins d'une première run ; de 26 à 32 matins par saison, plus rien ne dit qui remplace un blessé. **Correction** : une nouvelle seulement quand il y en a une — une histoire (un matin, puis elle tombe), l'infirmerie (qui est blessé, qui joue pour lui) ; l'analyste a sa place à lui, avant le match.
+7. **Les trois clés** poussaient tes deux gestes sous le pli à 360 × 640 (contre la règle du 5 déc.), inventaient une mesure (« arrêts du partant » n'est pas des sept) et doublaient l'analyste, qui a déjà ses clés. **Correction** : les gestes d'abord ; une clé de l'analyste à l'accueil, de celles que le jeu calcule déjà, qui dit « 1 de 3 » ; les sept chiffres et le reste à un toucher. Au match 1, la feuille dit déjà « rien à comparer ».
+8. **Leurs lignes et la feuille du duel n'avaient pas de maison** : leurs trios, leurs paires, leur gardien et la carte de leur vedette n'étaient dans aucune des deux vues promises. **Correction** : « Les deux clubs » les porte au complet (maquette revue) ; la feuille du duel garde ses blocs (leur jeu ce soir et ce qu'il coûte, leur banc en séries, ton banc pièce par pièce, « Au combat »).
+9. **Ce qui se perdait avec le fil et l'ouverture du quart** : le prix des pochettes et où elles s'ouvrent ; ce que le match paie ; « s'il tombe, il te tendrait… » (payé en médailles) ; le rival et l'élite annoncés. **Correction** : ce que le match paie est sur « Au match » et sur le bouton d'encercler ou de l'enjeu ; « voir d'avance » garde sa ligne ; les pochettes sont à trancher (plus bas).
+10. **Le filet.** Les jambes affichées du partant sont à 100 tous les soirs où le reposer est le bon choix (l'usure vient de la suite de départs, pas montrée) ; à la précision de l'écran, changer de gardien déplace ta chance de 0,9 point en moyenne, écart-type 7,5 : un pile ou face. **Correction** : chaque gardien dit sa suite de départs ; la chance au changement de gardien est à trancher (plus bas).
+11. **Encercler** annonçait « 12 à 20 jetons » alors que le chiffre du soir est connu, et ne disait ni les soirs qui restent ni la hauteur des offres. **Correction** : le chiffre exact, « 2 pour 14 soirs », les soirs à venir à un toucher (la cédule).
+12. **En large**, la colonne de lecture ferait environ 1 090 px dans 728 (calculé sur une capture, pas mesuré) ; aucun juge ne mesure 1280 ni 1920. **Correction** : une maquette en large avant le code, et deux tailles de plus au juge des scènes.
+13. **Rien ne se dit deux fois** : la maquette redisait le rang et le match de l'en-tête dans l'affrontement, et le résultat redisait le proprio. **Correction** : faite à la maquette revue ; à tenir au résultat (tranche 3).
+14. **Les tranches 2 à 4** : « ton jeu » se cogne à « leur jeu » (leur intention), au segment « Jeu » et à la famille « Jeu » ; les missions suivent un ordre que la première run ne vit pas (premier blessé au match 2 à 6, premières offres au match 14 en médiane, 40 jetons dépensés avant le match 1) ; la cote sur 20 en héros contredit « un appui, pas le centre » (27 oct.), manque pour 13 offerts sur 138 et trompe sur une paire sur quatre ; « trois offres » est faux quand le contrôle en donne quatre. **Correction** : chacune au devis de sa tranche, avec ses questions.
+
+### Les critères sans preuve
+
+`check_neuf` ne lit pas la V34 ; « la même saison qu'avant » n'a pas de juge pour le Rogue ; aucun test pour « encercler puis ne plus encercler », « changer de gardien », « ta chance à un seul endroit » ; le juge du gardien serait une loterie si deux gardiens arrondissent au même pourcentage. À nommer, script par script, quand les parties 3 à 9 se réécrivent.
+
 ## Ce qui reste à poser à JP
 
-- **Le fil part, une voix à la fois le remplace** (l'histoire, l'infirmerie, l'analyste, dans cet ordre) ; les pochettes s'ouvrent du compte de jetons. Le fil lui avait été redemandé le 16 nov. : à confirmer avant la tranche 1.
-- **Les missions s'ajoutent aux trois demandes du quart, ou les remplacent au quart I** d'une première run ; ce qu'une mission paie (tranche 4, mesuré d'abord).
-- **« Ton jeu, ce soir » au résultat** : dire ce que tes cartes ont fait dans ce match-là demande de le rejouer sans elles ; le coût se mesure avant (tranche 3). Sinon la ligne part : elle recopie aujourd'hui une phrase fixe.
-- **La règle du coach, sa pièce « ×1,1 » et l'intention du rival** : au départ, elles ne sont plus dites ; restent-elles dans le jeu ? La preuve à lancer d'abord : `FORCE_DUEL=0 REGLAGES='{"PRIME_DU_QUART":0}' GRAINES=64 FILS=3 node scripts/mesure_run.mjs`.
-- **Le mot du segment « Jeu » de l'Alignement**, que « Ton jeu » rend ambigu (tranche 2).
+Posé le 7 déc., sur la maquette revue : **où vivent leurs lignes** ; **les demandes du proprio à l'accueil** (les trois ensemble, ou une phrase) ; **les nouvelles** (une ligne quand il y en a une, le fil d'aujourd'hui, ou une seule voix) ; **ta chance quand tu changes de gardien**.
+
+Avant le code de la tranche 1, ensuite : où s'ouvrent les pochettes et où se dit leur prix ; encercler un match d'avance, à la cédule (une règle neuve) ; le ballottage à l'arrivée sur Ce soir.
+
+Avec le devis de leur tranche : « ton jeu, ce soir » au résultat ; la règle du coach, sa pièce « ×1,1 » et l'intention ; les paires de mots (« ton jeu », « leur jeu », « leur style », le segment « Jeu ») ; les missions du quart I (elles sont les trois demandes, s'y ajoutent, ou paient) ; la forme de la cote aux offres (« 13 › 17 » en appui, ou le chiffre en héros) ; le mot quand il y a quatre offres. À part : la Coupe trop rare au juge à 256 graines (5 sur 256).
