@@ -15,8 +15,12 @@
  *   toutes les saisons, la cédule relue de la graine, ton club bâti, les feuilles). `figer(S)` écrit l'effectif dans `R` ;
  *   `ouvrirSeance` le relit, sans rejouer un seul match.
  *
- *   LES PHASES (`R.phase`) : repechage → quart → bureau ⇄ (ballottage) feuille → resultat → (piece) (portes)
- *   → bureau … → bilan → marche → quart … → series ⇄ feuille → resultat → fin ; du bureau : histoire, portes (une pochette).
+ *   LES PHASES (`R.phase`) : repechage → bureau (⇄ ballottage) → resultat → (piece) (portes) → bureau … → bilan → marche
+ *   → bureau … → series ⇄ feuille → resultat → fin ; du bureau : une histoire, portes (une pochette).
+ *   EN SAISON, LE BUREAU PORTE LE SOIR (V34, docs/refonte-v34.md) : `R.soir` naît dès que la run arrive au bureau (après le
+ *   repêchage, un résultat, le marché, le ballottage) et vit jusqu'à ce que son match soit conclu ; il porte ce qu'on y
+ *   décide (l'affiche, l'enjeu, le gardien, ta chance), donc la sauvegarde aussi. La feuille n'est plus une phase qu'en
+ *   séries ; l'ouverture d'un quart non plus : le quart dit seulement s'il a été lu (`R.quart.lu`).
  *
  * Chaque tirage est un hachage de la graine et de son moment (`hache`) : rien ne dépend de l'ordre des appels. Les matchs
  * des autres clubs ont leurs propres dés (la graine, le jour, l'affiche) : ce que tu fais de ton club ne les déplace pas.
@@ -290,6 +294,11 @@ export function ouvrirSeance(donnees, R) {
     tirerLeVestiaire(S);
   }
   R.imposes = R.imposes || [];
+  // Une run gardée avant la V34 : en saison, l'ouverture du quart et la feuille du soir ne sont plus des phases, et le soir naît au bureau.
+  if (R.phase === 'quart') { R.phase = 'bureau'; R.quart.lu = false; } else if (R.quart && R.quart.lu == null) R.quart.lu = true;
+  if (R.phase === 'feuille' && R.soir && R.soir.sorte !== 'serie') R.phase = 'bureau';
+  naitreLeSoir(S);
+  if (R.soir && R.soir.filet === 'aux') S.toi._filetMatch = 'aux';
   // Des portes gardées avant « trois joueurs » : chacune tire le sien.
   if (R.portes && !R.portes.pochette && !R.portes.offerts) tirerLesOfferts(S);
   return S;
@@ -773,7 +782,9 @@ function ouvrirLeQuart(S, n) {
   if (controleDe(R).relanceOfferte) R.relances++;   // V33 : la sixième marche des relances, une relance gratuite des joueurs tendus par quart
   R.quart = { n, debut, fin, rival: rival.i, gros, affiches: controleDe(R).affiches, pts: 0, hockey: 0, prime: 0, grosJoues: 0, grosGagnes: 0, rivalBattu: null, pochettes: [], objectifs: [] };
   R.quart.objectifs = objectifsDuQuart(S, n);
-  R.phase = 'quart';
+  R.quart.lu = false;
+  R.phase = 'bureau';
+  naitreLeSoir(S);
 }
 /* Ce qu'un club de ce rang de force fait par match dans une ligue de 32, en points. */
 const tauxAttendu = r => { const [haut, bas] = RUN.OBJECTIFS.TAUX; return haut - (haut - bas) * (r - 1) / 31; };
@@ -797,8 +808,8 @@ export function etatDeLObjectif(S, o) {
   const valeur = o.sorte === 'points' ? Q.pts : o.sorte === 'rival' ? (Q.rivalBattu ? 1 : 0) : o.sorte === 'place' ? rangDe(S, 0) : o.sorte === 'gros' ? Q.grosGagnes : Q.hockey;
   return { valeur, tenu: o.sorte === 'place' ? valeur <= o.cible : valeur >= o.cible };
 }
-/* Après l'ouverture du quart (les objectifs lus) : le bureau. */
-export function versLeBureau(S) { S.R.phase = 'bureau'; figer(S); return S.R.phase; }
+/* Le quart est lu (ses demandes, son rival, son élite) : sa vue ne s'ouvre plus d'elle-même. */
+export function lireLeQuart(S) { S.R.quart.lu = true; figer(S); }
 
 /* ---------- les clubs lus : son jeu, son intention ---------- */
 /*
@@ -829,13 +840,18 @@ export function prochainSoir(S) {
 }
 const jetonsEntre = (S, i, [a, b]) => Math.round(a + (b - a) * hauteurDe(S, i));
 /*
- * POSER UNE AFFICHE (JP, 17 nov. 2026 : *tu les poses*) : à la feuille d'un soir ordinaire, tant qu'il t'en reste ce quart-ci.
+ * LE SOIR NAÎT À L'ARRIVÉE (V34) : chaque fois que la run arrive au bureau en saison et qu'aucun soir n'est en cours, ton
+ * prochain match devient le soir. Rien n'est tiré : sa sorte se lit du quart, ses dés sont ceux de son numéro.
+ */
+function naitreLeSoir(S) { const R = S.R; if (R.phase === 'bureau' && !R.series && !R.soir) R.soir = prochainSoir(S); }
+/*
+ * POSER UNE AFFICHE (JP, 17 nov. 2026 : *tu les poses*) : un soir ordinaire, tant qu'il t'en reste ce quart-ci.
  * Le match devient un duel en trois périodes ; gagné, il paie plus et ouvre trois portes à la hauteur du club battu. `oui`
  * faux : la retirer, tant que le match n'est pas joué. Une affiche pas posée à la fin du quart est perdue.
  */
 export function poserLAffiche(S, oui) {
   const R = S.R, c = R.soir;
-  if (!c || R.phase !== 'feuille' || !['match', 'affiche'].includes(c.sorte) || (oui && R.quart.affiches <= 0)) return false;
+  if (!c || R.phase !== 'bureau' || !['match', 'affiche'].includes(c.sorte) || (oui && R.quart.affiches <= 0)) return false;
   c.sorte = oui ? 'affiche' : 'match';
   c.jetons = jetonsEntre(S, c.i, oui ? RUN.JETONS_DE_L_AFFICHE : RUN.JETONS_DU_MATCH);
   figer(S);
@@ -843,31 +859,44 @@ export function poserLAffiche(S, oui) {
 }
 /* Les cases d'habillé qu'aucun de tes réservistes ne peut tenir ce soir. */
 const trousDe = S => { const L = activeLineup(S.toi); return HABILLES.filter(s => !L[s.i]); };
+const cleDuTrou = (S, s) => `${s.i}:${S.roster[s.i] ? getPlayerKey(S.roster[s.i]) : ''}`;
 /*
- * « JOUER CE SOIR » : la feuille du soir s'ouvre. Si une case d'habillé reste vide (un blessé que personne chez toi ne peut
- * remplacer) et qu'une case de prêt est libre, le ballottage d'abord (§ 3.6).
+ * LE TROU DE CE SOIR (§ 3.6 ; V34 : on voit son match d'abord) : une case d'habillé que personne chez toi ne peut tenir, pas
+ * encore refusée, quand une case de prêt est libre et que le ballottage a quelqu'un à tendre. Rend { trou, offres }, ou rien.
  */
-export function allerAuMatch(S) {
-  const R = S.R, soir = prochainSoir(S);
-  if (R.phase !== 'bureau' || !soir) return false;
-  const refuses = new Set(R.refuses || []), cleDuTrou = s => `${s.i}:${S.roster[s.i] ? getPlayerKey(S.roster[s.i]) : ''}`;
-  const trou = trousDe(S).find(s => !refuses.has(cleDuTrou(s))), pret = PRETS.find(s => !S.roster[s.i]);
-  R.refuses = (R.refuses || []).filter(k => trousDe(S).some(s => cleDuTrou(s) === k));
-  if (trou && pret) {
-    const offres = offresDuBallottage(S, trou);
-    if (offres.length) { R.ballottage = { i: trou.i, cle: cleDuTrou(trou), offres: offres.map(getPlayerKey) }; S.ballottage = offres; R.phase = 'ballottage'; figer(S); return true; }
-  }
-  R.soir = soir; R.phase = 'feuille';
+export function trouDuSoir(S) {
+  const R = S.R;
+  if (R.phase !== 'bureau' || R.series || !R.soir) return null;
+  const refuses = new Set(R.refuses || []), trou = trousDe(S).find(s => !refuses.has(cleDuTrou(S, s))), pret = PRETS.find(s => !S.roster[s.i]);
+  const offres = trou && pret ? offresDuBallottage(S, trou) : [];
+  return offres.length ? { trou, offres } : null;
+}
+/*
+ * OUVRIR LE BALLOTTAGE, s'il y a un trou à ce soir : de sa ligne rouge, ou de « Au match » (`match` : sa réponse lance le
+ * match). Faux : rien à réclamer, le match peut partir.
+ */
+export function ouvrirLeBallottage(S, { match = false } = {}) {
+  const R = S.R, x = trouDuSoir(S);
+  R.refuses = (R.refuses || []).filter(k => trousDe(S).some(t => cleDuTrou(S, t) === k));
+  if (!x) return false;
+  R.ballottage = { i: x.trou.i, cle: cleDuTrou(S, x.trou), offres: x.offres.map(getPlayerKey), ...(match ? { match: true } : {}) };
+  S.ballottage = x.offres; R.phase = 'ballottage';
   figer(S);
   return true;
 }
-/* Revenir de la feuille au bureau, ou au tableau des séries (changer une ligne, ouvrir une pochette) : rien n'est joué, l'affiche posée ne compte pas. */
-export function retourAuBureau(S) { const R = S.R; if (R.phase === 'feuille') { R.soir = null; R.phase = R.series ? 'series' : 'bureau'; figer(S); } }
+/* Revenir de la feuille d'un match de série à son tableau : rien n'est joué. */
+export function retourAuTableau(S) { const R = S.R; if (R.phase === 'feuille') { R.soir = null; R.phase = 'series'; figer(S); } }
 /* L'élite : l'enjeu se prend ou non à sa feuille ; sa récompense se fixe sur ta chance (`recompenseDeLElite`). */
 export function mettreLEnjeu(S, oui) { const c = S.R.soir; if (c && c.sorte === 'elite') { c.enjeu = !!oui; figer(S); } }
 export function fixerLElite(S, chance) { const c = S.R.soir; if (c && c.sorte === 'elite' && c.J == null) { c.J = recompenseDeLElite(chance); figer(S); } }
-/* Ton gardien du soir : le partant ou l'auxiliaire (js/sim.js `pickGoalie` lit `_filetMatch`) ; il revient au partant après le match. */
-export function choisirLeFilet(S, qui) { S.toi._filetMatch = qui === 'aux' ? 'aux' : 'partant'; }
+/*
+ * TA CHANCE S'ÉCRIT UNE FOIS dans le soir (V34 ; JP, 7 déc. 2026 : *elle reste fixe*), quand l'écran a fini de la compter, et
+ * ne bouge plus : ni au gardien, ni à un échange de cases (refaite, elle bouge de 0,9 point en moyenne avec un écart-type de
+ * 7,5 : du bruit qu'on lirait comme l'effet du geste). La récompense de l'élite se fixe sur elle.
+ */
+export function ecrireLaChance(S, { v, n }) { const c = S.R.soir; if (!c || c.chance) return; c.chance = { v, n }; fixerLElite(S, v / n); figer(S); }
+/* Ton gardien du soir : le partant ou l'auxiliaire (js/sim.js `pickGoalie` lit `_filetMatch`) ; écrit dans le soir (la sauvegarde le garde), il revient au partant après le match. */
+export function choisirLeFilet(S, qui) { S.toi._filetMatch = qui === 'aux' ? 'aux' : 'partant'; if (S.R.soir) S.R.soir.filet = S.toi._filetMatch; }
 export const estUnDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
 /* Les étapes d'édition de l'adversaire de ce soir : celles du quart, ou des séries. */
 const etapeDe = R => reglesDe(R).etapes[R.series ? RUN.QUARTS.length : R.quart.n];
@@ -1006,6 +1035,8 @@ export const intentionCeSoir = S => leurJeuDuDuel(S.toi, clubDe(S, S.R.soir).tea
  */
 export function jouerLeMatch(S) {
   const R = S.R, c = R.soir, club = clubDe(S, c), cle = cleDuMatch(R), duel = estUnDuel(c), dominante = duel ? dominanteCeSoir(S) : null;
+  // Une histoire pas ouverte tombe quand le match part, et la suivante attend son repos comme si on avait répondu (V34 : elle revenait chaque matin).
+  if (c.sorte !== 'serie' && histoireDuJour(S)) R.hRepos = R.matchs.length;
   const adv = adversaireDuSoir(S), habilles = activeLineup(S.toi);
   let res;
   if (duel) {
@@ -1258,6 +1289,7 @@ export function continuer(S) {
   if (R.fin) R.phase = 'fin';
   else if (R.suite.length) { R.phase = R.suite.shift(); if (R.phase === 'piece' && !(R.apres.offertes || []).length) return continuer(S); }
   else R.phase = R.series ? 'series' : 'bureau';
+  naitreLeSoir(S);
   figer(S);
   return R.phase;
 }
@@ -1548,7 +1580,7 @@ export function offresVues(S) {
   if (!S.ballottage && S.R.ballottage) { const tous = new Map(dansLaBande(S.clubs, RUN.REPECHAGE.BANDE).flatMap(c => c.pool).map(p => [getPlayerKey(p), p])); S.ballottage = S.R.ballottage.offres.map(k => tous.get(k)).filter(Boolean); }
   return S.ballottage || [];
 }
-/* Réclamer : il tient une case de prêt le temps de la blessure, sans salaire au plafond ni compte au banc. `null` : passer. */
+/* Réclamer : il tient une case de prêt le temps de la blessure, sans salaire au plafond ni compte au banc. `null` : passer. Rend où l'on va : 'bureau', 'ballottage' (un autre trou) ou 'match'. */
 export function reclamer(S, p) {
   const R = S.R, B = R.ballottage, pret = PRETS.find(s => !S.roster[s.i]);
   if (R.phase !== 'ballottage' || !B) return false;
@@ -1560,8 +1592,10 @@ export function reclamer(S, p) {
   } else R.refuses = [...(R.refuses || []), B.cle];
   R.ballottage = null; S.ballottage = null;
   R.phase = 'bureau';
+  naitreLeSoir(S);
   figer(S);
-  return allerAuMatch(S);
+  // Ouvert de « Au match » : un autre trou, l'un après l'autre ; sinon le match part (la coquille le lance).
+  return B.match ? (ouvrirLeBallottage(S, { match: true }) ? 'ballottage' : 'match') : 'bureau';
 }
 /* Un prêt repart dès que ton club tient toutes ses cases sans lui (celui qu'il remplaçait est revenu, ou un autre a pris la case). */
 function rendreLesPrets(S) {

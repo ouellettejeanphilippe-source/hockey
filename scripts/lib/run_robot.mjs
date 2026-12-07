@@ -15,8 +15,9 @@
  *   le DISTRAIT  le malin, à une seule différence : il oublie son gardien (le partant tous les soirs). C'est contre lui
  *                que « choisir son gardien paie » se juge.
  *
- * `espion(moment, S, x)` : appelé aux moments d'une run ('repeche', 'quart', 'bureau', 'ballottage', 'feuille', 'match',
- * 'portes', 'relance', 'signe', 'montee', 'pochette', 'histoire', 'bilan', 'fin').
+ * `espion(moment, S, x)` : appelé aux moments d'une run ('repeche', 'quart' quand un quart s'ouvre, 'bureau' à chaque arrivée
+ * au bureau, 'ballottage', 'soir' juste avant le match, 'match', 'portes', 'relance', 'signe', 'montee', 'pochette', 'histoire',
+ * 'bilan', 'fin').
  */
 import { SLOTS, getHiddenRatings, jambesGardien } from '../../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../../js/niveaux.js';
@@ -25,7 +26,7 @@ import { PRIX_PIECE } from '../../js/actes.js';
 import { tirerJoueursDuPack } from '../../js/packs.js';
 import { getPersonKey } from '../../js/sim.js';
 import {
-  RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, versLeBureau, allerAuMatch, reclamer, offresVues,
+  RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre,
   allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer,
@@ -213,7 +214,7 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
   let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero });
   if (retirer && peutRetirer(S) && retirer(S)) S = creerLaRun(donnees, { graine: S.R.graine, numero, exigence, cartable, controle: { ...S.R.regles.controle, retire: true }, piece: S.R.banc[1], coach: S.R.coach });
   const forces = [];
-  let signatures = 0, relances = 0, payees = 0, montees = 0, pochettes = 0, relue = false, bancDuDepart = null;
+  let signatures = 0, relances = 0, payees = 0, montees = 0, pochettes = 0, relue = false, bancDuDepart = null, tenu = -1;
   const compte = (m, s, x) => { if (m === 'signe') signatures++; if (m === 'relance') { relances++; payees += x; } if (m === 'montee') montees += x; if (m === 'pochette') pochettes++; espion(m, s, x); };
   for (let garde = 0; S.R.phase !== 'fin' && garde < 2000; garde++) {
     const R = S.R;
@@ -227,12 +228,18 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
       if (o.length && robot !== 'premier') prendreUnePiece(S, robot, o, prendreLaPiece);
       pieceReglee(S);
     } else if (R.phase === 'repechage') repecherUn(S, robot, compte);
-    else if (R.phase === 'quart') {
+    else if (R.phase === 'bureau' && !R.quart.lu) {
+      // Un quart s'ouvre : sa vue, lue.
       if (R.quart.n === 0) bancDuDepart = tonBanc(S).map(x => ({ cle: x.cle, n: x.n, marche: x.marche }));
-      forces.push(forceDe(S)); compte('quart', S); versLeBureau(S);
-    } else if (R.phase === 'bureau') { compte('bureau', S); if (!(await tenirLeBureau(S, robot, compte))) allerAuMatch(S); }
-    else if (R.phase === 'ballottage') { compte('ballottage', S); reclamer(S, offresVues(S).slice().sort((a, b) => v(b) - v(a))[0] || null); }
-    else if (R.phase === 'feuille') { compte('feuille', S); jouer(S, robot, compte); }
+      forces.push(forceDe(S)); compte('quart', S); lireLeQuart(S);
+    } else if (R.phase === 'bureau') {
+      // Dans l'ordre d'un soir : l'histoire et les pochettes (une fois par soir), le ballottage s'il y a un trou, le match.
+      compte('bureau', S);
+      if (tenu !== R.matchs.length && await tenirLeBureau(S, robot, compte)) continue;
+      tenu = R.matchs.length;
+      if (!ouvrirLeBallottage(S)) { compte('soir', S); jouer(S, robot, compte); }
+    } else if (R.phase === 'ballottage') { compte('ballottage', S); reclamer(S, offresVues(S).slice().sort((a, b) => v(b) - v(a))[0] || null); }
+    else if (R.phase === 'feuille') { compte('soir', S); jouer(S, robot, compte); }
     else if (R.phase === 'resultat') continuer(S);
     else if (R.phase === 'portes') reglerLesPortes(S, robot, compte);
     else if (R.phase === 'bilan') { compte('bilan', S, R.quarts.at(-1)); apresLeBilan(S); }

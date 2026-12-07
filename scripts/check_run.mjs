@@ -52,7 +52,7 @@ function jouer(relireA) {
       if (js.length !== 23 || new Set(js.map(getPersonKey)).size !== 23) faute('repechage', `${js.length} joueurs`);
       if (n.F < 13 || n.F > 14 || n.D < 7 || n.D > 8 || n.G < 2 || n.G > 3) faute('repechage', `composition ${n.F}-${n.D}-${n.G}`);
       if (R.ligue.clubs.length !== RUN.LIGUE.CLUBS || new Set(R.ligue.clubs.map(c => c.t)).size !== RUN.LIGUE.CLUBS) faute('ligue', 'les clubs de la ligue');
-    } else if (m === 'feuille') {
+    } else if (m === 'soir') {
       vu.feuilles++;
       // Rien n'est joué d'avance : la ligue en est au plus au jour de ton match.
       if (!R.series && R.ligue.jour > R.soir.jour) faute('avance', `la ligue au jour ${R.ligue.jour} avant ton match du jour ${R.soir.jour}`);
