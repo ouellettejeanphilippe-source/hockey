@@ -42,7 +42,7 @@ import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, estUnDuel as estDuel,
-  trouDuSoir, jetonsDeLAffiche, etatDuFilet,
+  trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet,
 } from './run.js';
 
 /* ---------- les petites briques ---------- */
@@ -637,20 +637,21 @@ function surveillerHtml(S, T, vedette) {
 }
 const lignesDuClub = t => {
   const L = activeLineup(t), de = (g, u) => SLOTS.filter(s => !s.scratch && s.group === g && s.unit === u).map(s => L[s.i]).filter(Boolean);
-  return { trios: [0, 1, 2, 3].map(u => de('F', u)), paires: [0, 1, 2].map(u => de('D', u)), gardien: de('G', 0)[0] || null };
+  return { trios: [0, 1, 2, 3].map(u => de('F', u)), paires: [0, 1, 2].map(u => de('D', u)) };
 };
 const noms = ps => ps.map(p => esc(court(p))).join(' · ');
 const vedettesDe = club => { const ps = club.pool.filter(p => groupeDe(p) !== 'G').sort((a, b) => getHiddenRatings(b).v - getHiddenRatings(a).v); const g = club.pool.filter(p => groupeDe(p) === 'G')[0]; return [ps[0], g].filter(Boolean); };
 /*
  * LEUR ALIGNEMENT AU COMPLET (JP, 7 déc. 2026 : *comment ça je vois juste une paire de Def de l'adversaire*) : quatre trios,
- * trois paires, leur gardien, la ligne de leur vedette en or et sa carte. Sa têtière ouvre la page du club.
+ * trois paires, leur gardien de ce soir (`leurFilet` : celui que le match enverra), la ligne de leur vedette en or et sa
+ * carte. Sa têtière ouvre la page du club.
  */
 function leurAlignement(S, club, jeu) {
-  const c = S.R.soir, eux = lignesDuClub(club.team), vedette = vedettesDe(club)[0], or = ps => (ps.includes(vedette) ? ' class="rn-etoile"' : '');
+  const c = S.R.soir, eux = lignesDuClub(club.team), g = leurFilet(S), vedette = vedettesDe(club)[0], or = ps => (ps.includes(vedette) ? ' class="rn-etoile"' : '');
   return `<section class="rn-panneau rn-leurs">${carteJ(vedette)}<div>${c.sorte === 'serie' ? `<div class="rn-k">Leur alignement · ${esc(jeu.mot)}</div>` : `<button type="button" class="rn-k rn-tetiere" data-a="club-vu" data-v="${c.i}">Leur alignement · ${esc(jeu.mot)}<i>›</i></button>`}
     <div class="rn-lignes">${eux.trios.map((ps, u) => `<div${or(ps)}><b>${ord(u + 1)}</b><span>${noms(ps)}</span></div>`).join('')}
     ${eux.paires.map((ps, u) => `<div${or(ps)}><b>D${u + 1}</b><span>${noms(ps)}</span></div>`).join('')}
-    ${eux.gardien ? `<div><b>G</b><span>${esc(court(eux.gardien))} · ${pct3(eux.gardien.sv || 0)}</span></div>` : ''}</div></div></section>`;
+    ${g ? `<div><b>G</b><span>${esc(court(g))} · ${pct3(g.sv || 0)}</span></div>` : ''}</div></div></section>`;
 }
 /*
  * LE DUEL (une affiche, le rival, l'élite avec son enjeu, les séries) : leur jeu ce soir et ce qu'il te coûte en vraies

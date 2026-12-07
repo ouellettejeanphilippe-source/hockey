@@ -28,7 +28,7 @@
 import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
-  ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe } from './sim.js';
+  ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix } from './greffes.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -1001,6 +1001,8 @@ function poserLeSoir(S, adv) {
   effetsDesJoueurs(toi, R.matchs.length);
 }
 function leverLeSoir(S, adv) { delete S.toi._jours; adv.sonJeu = null; adv.persoSeries = null; }
+/* Leur gardien de ce soir : celui que le match enverra, au compte de leurs matchs (`preparer`), lu sans rien jouer. */
+export const leurFilet = S => { const i = S.R.soir.i, F = S.R.ligue.fiches[i]; return gardienPartant(S.equipes[i], F[0] + F[1] + F[2]); };
 /* L'adversaire de ce soir, prêt : sain, ses jambes du jour, habillé de ses étapes. */
 function adversaireDuSoir(S) {
   const R = S.R, c = R.soir, adv = c.sorte === 'serie' ? preparer(S, c.i, -1) : preparer(S, c.i, c.jour);

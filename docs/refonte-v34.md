@@ -335,7 +335,7 @@ Une PR chacune, dans l'ordre ; chacune a son devis à partir de la deuxième.
 
 ## La tranche 1, livrée (7 déc. 2026)
 
-Le code reproduit `docs/maquettes/v34-revu.html`. Les juges : `check_refonte` (le jeu retire 293 lignes pour 415 ajoutées, 0,71 ; `style.css` 22 % du diff ; les dix-neuf noms partis), `check_pareil` (le malin et le distrait, huit graines : la même saison qu'à `origin/main`), `essai_run` (trois touchers comptés au direct), `check_scene` (huit tailles), `check_run` (32 vérifications), `check_neuf` (trois devis).
+Le code reproduit `docs/maquettes/v34-revu.html`. Les juges : `check_refonte` (le jeu retire 294 lignes pour 421 ajoutées, 0,70 ; `style.css` 22 % du diff ; les dix-neuf noms partis), `check_pareil` (le malin et le distrait, huit graines : la même saison qu'à `origin/main`), `essai_run` (trois touchers comptés au direct), `check_scene` (huit tailles), `check_run` (32 vérifications), `check_neuf` (trois devis).
 
 Ce que le code a tranché par déduction, là où le devis et la maquette ne disaient rien ou se contredisaient — dit à JP au compte rendu, aucune n'est une règle de match :
 
@@ -347,6 +347,7 @@ Ce que le code a tranché par déduction, là où le devis et la maquette ne dis
 - **Dès deux colonnes** : sous leur écusson, « Leur page › » (« Les deux clubs » est déjà ouvert à côté) ; un soir de duel, « Ton banc ce soir » remplace tes cinq jetons.
 - **Le duel au téléphone** : sa porte dit d'abord ce que leur jeu te coûte.
 - **Le comparatif** : sans barres, le meilleur des deux en vert.
+- **Leur gardien** : celui que le match enverra (`leurFilet`), pas celui de leur première case. Aujourd'hui c'est toujours leur auxiliaire : un bogue du moteur d'avant la tranche (`pickGoalie`, un club sans `jourCourant`), laissé tel quel ici et noté à `LIVRAISON.md`.
 - **Les mots d'aujourd'hui** (« banc », « affiche », « portes ») restent jusqu'à la tranche 2.
 - **Une histoire pas ouverte** tombe au match sans entrer dans `R.histoires` : elle peut revenir plus tard dans la saison, après son repos, si son fait est encore vrai.
 
