@@ -734,13 +734,14 @@ export function sceneFeuille(S, V) {
   if (!duel) {
     const blesses = S.toi.injured.size;
     const trio = (ps, u) => { const acc = accordsDe(S, u), j = jambes(ps); return `<div class="rn-trio"><b>${u + 1}</b><span>${noms(ps)}</span><em>${acc.length ? `${icosDeLAccord(acc[0])}${acc.length > 1 ? ` +${acc.length - 1}` : ''}` : 'Aucun'}</em><div class="rn-jb${j < 70 ? ' rn-use' : ''}"><i style="width:${j}%"></i></div></div>`; };
-    // Au téléphone, leurs trois premiers trios et leur première paire, tes défenseurs en une ligne ; face à face, chaque ligne des deux clubs.
+    // Leur alignement au complet à toutes les tailles (JP, 7 déc. 2026 : *comment ça je vois juste une paire de Def de l'adversaire* ; au téléphone la liste
+    // s'arrêtait à trois trios et une paire, sans le dire) ; au téléphone, tes défenseurs en une ligne ; face à face, chaque ligne des deux clubs.
     const tout = !etroit(V), paire = (ps, u) => `<div class="rn-trio"><b>D${u + 1}</b><span>${noms(ps)}</span><em></em><div class="rn-jb${jambes(ps) < 70 ? ' rn-use' : ''}"><i style="width:${jambes(ps)}%"></i></div></div>`;
     leurs = `<div class="rn-panneau rn-leurs">${carteJ(vedette)}<div class="rn-lignes"><div><b>Jeu</b><span class="rn-or">${esc(maj(jeu.mot))}</span></div>
-      ${eux.trios.slice(0, tout ? 4 : 3).map((ps, u) => `<div${ps.includes(vedette) ? ' class="rn-etoile"' : ''}><b>${ord(u + 1)}</b><span>${noms(ps)}</span></div>`).join('')}
-      ${eux.paires.slice(0, tout ? 3 : 1).map((ps, u) => `<div${ps.includes(vedette) ? ' class="rn-etoile"' : ''}><b>D${tout ? u + 1 : ''}</b><span>${noms(ps)}</span></div>`).join('')}
+      ${eux.trios.map((ps, u) => `<div${ps.includes(vedette) ? ' class="rn-etoile"' : ''}><b>${ord(u + 1)}</b><span>${noms(ps)}</span></div>`).join('')}
+      ${eux.paires.map((ps, u) => `<div${ps.includes(vedette) ? ' class="rn-etoile"' : ''}><b>D${u + 1}</b><span>${noms(ps)}</span></div>`).join('')}
       ${eux.gardien ? `<div><b>G</b><span>${esc(court(eux.gardien))} · ${pct3(eux.gardien.sv || 0)}</span></div>` : ''}</div></div>`;
-    miens = `<div class="rn-panneau"><div class="rn-k">Tes lignes · leurs accords · leurs jambes${blesses ? ` · <span class="rn-rg">${pluriel(blesses, 'blessé')}</span>` : ''}</div>
+    miens = `<div class="rn-panneau"><div class="rn-k">Tes lignes · accords · jambes${blesses ? ` · <span class="rn-rg">${pluriel(blesses, 'blessé')}</span>` : ''}</div>
       ${moi.trios.map(trio).join('')}
       ${tout ? moi.paires.map(paire).join('') : `<div class="rn-trio"><b>D</b><span>${noms(moi.paires.flat().slice(0, 2))} · ${Math.max(0, moi.paires.flat().length - 2)} autres</span><em></em><div class="rn-jb"><i style="width:${jambes(moi.paires.flat())}%"></i></div></div>`}</div>`;
   } else {
