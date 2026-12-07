@@ -79,9 +79,9 @@ Le premier onglet s'appelle **Ce soir** et il est la feuille du soir. De haut en
 
 1. **L'en-tête**, à sa place. Il ne se répète pas dessous : l'affrontement ne redit ni ton rang ni le numéro du match.
 2. **Le proprio** : une rangée, « Le proprio veut 2 de ces 3 » (ou « 1 de ces 3 », tant qu'il est patient), puis ses trois demandes côte à côte, chacune avec son compte (« Points 6 / 24 · Rival match 40 · Encerclés 0 / 2 ») ; une demande tenue passe au vert. Elle est en tête parce que c'est elle qui peut finir la run. La toucher ouvre **la vue du quart** (plus bas, « Le proprio, d'un quart à l'autre ») : dépliée sur place, elle poussait les gestes sous le pli.
-3. **L'affrontement** : ton écusson et le leur, ta fiche et la leur, leur rang, et **ta chance**, le seul gros chiffre de l'écran (64 px) : c'est la jauge « 94 % — 6 % » d'aujourd'hui, enfin nommée, sans barre dessous (elle redisait le chiffre). Une ligne dit le lieu et les dos-à-dos (« Chez eux · dos-à-dos pour les deux clubs »). Sous chaque écusson, sa porte : « Tes lignes › » mène à l'Alignement, « Leurs lignes › » à « Les deux clubs ».
+3. **L'affrontement** : ton écusson et le leur, ta fiche et la leur, leur rang, et **ta chance**, le seul gros chiffre de l'écran (la plus grosse taille de l'échelle, `--t-7` : 38 px au téléphone, 54 en large ; la maquette disait 64) : c'est la jauge « 94 % — 6 % » d'aujourd'hui, enfin nommée, sans barre dessous (elle redisait le chiffre). Une ligne dit le lieu et les dos-à-dos (« Chez eux · dos-à-dos pour les deux clubs »). Sous chaque écusson, sa porte : « Tes lignes › » mène à l'Alignement, « Leurs lignes › » à « Les deux clubs ».
 4. **Les nouvelles**, s'il y en a (plus bas) : au-dessus des gestes, parce qu'un blessé ou un retour change ce qu'on décide.
-5. **Devant le filet** : tes deux gardiens, deux boutons, chacun son % d'arrêts, sa fiche, et **pourquoi le reposer ou non** (« 3e départ de suite · il s'use au 4e », « a gardé hier », « reposé »). Changer de gardien ne change pas ta chance.
+5. **Devant le filet** : tes deux gardiens, deux boutons, chacun son % d'arrêts, sa fiche, et **pourquoi le reposer ou non** (« 3e de suite · s'use au 4e », « 4e de suite · jambes 95 », « reposé »). Changer de gardien ne change pas ta chance.
 6. **Encercler ce match** : un bouton, ce qu'il paie au chiffre exact (« Gagné : 18 jetons et trois offres de joueurs »), ce qu'il t'en reste (« 2 pour 14 soirs »). Encerclé, le bouton se remplit et dit « Ne plus encercler ». Un soir de rival, la marque du soir à la place ; un soir d'élite, « Mettre l'enjeu » avec ce qui se gagne et ce qui se perd.
 7. **Les pochettes** : une ligne, chaque soir tant qu'il en reste une ce quart (« Pochettes · Bronze 14 · Époque 26 › »). Sous les gestes : c'est une offre qui dure, pas une nouvelle, et elle ne pousse jamais un geste sous le pli.
 8. **L'analyste** : une de ses clés, celle qu'il dit en premier, avec « 1 de 3 » ; le bloc entier est une porte, vers « À surveiller ». Un soir de duel, sa ligne cède la place à **leur jeu ce soir** (plus bas, « Un gros match »).
@@ -96,7 +96,7 @@ Le premier onglet s'appelle **Ce soir** et il est la feuille du soir. De haut en
 
 À un toucher de Ce soir (l'écran « Les deux clubs » de la maquette revue), en deux vues ; « ‹ Ce soir » y ramène, « Au match » est dans le bas.
 
-- **Les clubs** (la première) : les sept chiffres par match, toi et eux, chacun avec son rang dans la ligue, le meilleur en blanc ; les dix derniers des deux clubs ; **leur alignement au complet** — quatre trios, trois paires, leur gardien et son % d'arrêts — leur vedette marquée, et sa carte.
+- **Les clubs** (la première) : les sept chiffres par match, toi et eux, chacun avec son rang dans la ligue, le meilleur des deux en vert ; les dix derniers des deux clubs ; **leur alignement au complet** — quatre trios, trois paires, leur gardien et son % d'arrêts — leur vedette marquée, et sa carte.
 - **À surveiller** : les trois clés de l'analyste, leur meneur et le tien, ton joueur chaud, vos matchs de la saison. C'est là que mène la clé de l'accueil.
 - Un soir de duel, une troisième vue, **Le duel** (plus bas).
 
@@ -196,7 +196,7 @@ Deux formes, et seulement deux : **la rangée** (cinq jetons : à l'accueil, aux
 Aucune formule de match ne change à la tranche 1, et aucune constante de la run.
 
 - **Ta chance** : le calcul d'aujourd'hui (`chanceCeSoir` : quatre tranches de trente matchs du moteur, sur les dés du soir), fait **une fois, à la naissance du soir**, sur ton club tel qu'il arrive, puis écrit dans le soir. Elle ne bouge plus de la soirée : ni au changement de gardien, ni à un échange de cases, ni au ballottage répondu. La raison, mesurée à la revue : à cette précision, changer de gardien la déplace de 0,9 point en moyenne avec un écart-type de 7,5 ; refaite, elle montrerait du bruit comme si c'était l'effet du geste. Ce qui dit l'effet d'un geste, ce sont des faits : la suite de départs d'un gardien, les marques rouges de l'Alignement. La récompense de l'élite se fixe sur ce même chiffre, une fois, comme aujourd'hui (`recompenseDeLElite`).
-- **Le filet** : la phrase d'un gardien se lit de ce que le moteur lira (`jambesGardien`, `suiteLibreDe`), la plus pressante d'abord : il a gardé hier, un soir de dos-à-dos ; sa suite de départs (« 3e départ de suite · il s'use au 4e » tant que ses jambes sont entières : trois départs libres, davantage pour un gardien de fer ; « 4e départ de suite · jambes 95 » ensuite, cinq de moins par départ) ; « reposé » quand l'autre a gardé le dernier match.
+- **Le filet** : la phrase d'un gardien se lit de ce que le moteur lira (`etatDuFilet`, js/run.js : `jambesGardien`, `suiteLibreDe`) — sa suite de départs (« 3e de suite · s'use au 4e » tant que ses jambes sont entières : trois départs libres, davantage pour un gardien de fer ; « 4e de suite · jambes 95 » ensuite, en rouge, cinq de moins par départ) ; « reposé » quand l'autre a gardé le dernier match. « Il a gardé hier », prévu ici, n'a pas été écrit : la suite le dit déjà, et le dos-à-dos est à la ligne du lieu.
 - **Le proprio** : les trois demandes du quart, dans leur ordre, chacune lue par `etatDeLObjectif` ; « 2 de ces 3 » est ce que le proprio exige cette run-là (un seul tant que le budget du repêchage n'est pas racheté).
 - **Encercler** : le chiffre exact du soir (ce que le match paierait en affiche, entre les deux bornes du classement, selon la hauteur du club) ; « 2 pour 14 soirs » : tes affiches qui restent, et les soirs ordinaires qui restent au quart, ce soir compris. Exemple, match 26 du quart II : 16 matchs restent, moins le rival et l'élite, 14.
 - **« Au match »** : deux points, et les jetons du soir tels que la run les paiera.
@@ -281,7 +281,7 @@ Partent aussi, sans nom à eux : la phase d'ouverture du quart ; en saison, la p
 - **Les cartes de joueur** (`carteJ`) et **les cartes de jeu** (`carteP`), telles quelles (JP, deux fois).
 - **Les tableaux du 25 nov. et du 3 déc.** (`pageAlignement`, `pageMasse`, `pageLigue`, `pageMonClub`, `sceneClubVu`, `sceneMatchVu`) : c'est le « max de stats » que JP veut garder ; ils sont la couche « sur demande ».
 - **La grille de la V31** (`milieu`, `boite`, `colonne`, `comptoir`, `trait`) : elle tient à toutes les tailles.
-- **Le direct et son sommaire** (JP, 25 nov.), **les histoires**, **le Club**, **les séries** et leur tableau (`pageSeries`, `retourAuBureau`).
+- **Le direct et son sommaire** (JP, 25 nov.), **les histoires**, **le Club**, **les séries** et leur tableau (`pageSeries` ; `retourAuBureau` s'appelle `retourAuTableau` depuis la tranche 1 : en saison il n'y a plus de feuille d'où revenir, il ne ramène qu'au tableau des séries).
 - `comparatifHtml`, `formeHtml`, `surveillerHtml`, `clesHtml`, `faitsDuSoir` : ce que « Les deux clubs » montre est ce que la feuille calculait déjà.
 - **La scène du ballottage et celle des pochettes** (`sceneBallottage`, `sceneEtal`), `objectifsHtml` (le bilan s'en sert), la classe d'une ligne de nouvelle (`.rn-fl` : la page d'un club et « À surveiller » s'en servent).
 - **Les mots d'aujourd'hui** à l'écran, jusqu'à la tranche 2.
@@ -293,7 +293,8 @@ Les tranches suivantes nommeront les leurs : les cinq formes du banc (`banc`, `p
 ## 8. Les réglages
 
 - `TOUCHERS_MAX` (scripts/essai_run.mjs) : 5 → **3** un soir ordinaire ; **4** un soir de ballottage, et le premier soir d'un quart (la vue du quart).
-- La taille de ta chance : **64 px** au téléphone ; rien d'autre au-dessus de 20 px sur la page.
+- La taille de ta chance : `--t-7`, **38 px** au téléphone et **54** en large (la maquette disait 64 : l'échelle du jeu n'a pas cette taille, et une taille au pixel dans une scène est une faute de `check_scene`) ; rien d'autre au-dessus de 20 px sur la page.
+- `PLANCHER` (js/run-jeu.js) : **400 ms** avant que « Au match » s'allume, même si ta chance est déjà comptée — le temps qu'un second toucher sur « Continuer » tombe sur un bouton éteint.
 - Les nouvelles au-dessus des gestes : **quatre lignes au plus** (une histoire, deux blessés, les retours) ; au-delà, « et N autres › ».
 - Les clés de l'analyste à l'accueil : **une**, avec le compte des autres ; les trois à un toucher.
 - Les tailles du juge des scènes : 390 × 844, 360 × 640, 820 × 1180, 844 × 390, 1366 × 650, 1440 × 900, et deux de plus, **1280 × 720** et **1920 × 1080**.
@@ -301,36 +302,54 @@ Les tranches suivantes nommeront les leurs : les cinq formes du banc (`banc`, `p
 
 ## 9. Les critères d'acceptation
 
-Chaque critère a son juge ; « à écrire » : la vérification n'existe pas encore et vient dans la PR de la tranche.
+Chaque critère a son juge ; « à écrire » : la vérification n'existait pas au devis et a été écrite dans la PR de la tranche 1 (7 déc. 2026), où chaque case s'est cochée sur son juge vert.
 
-- [ ] Un soir ordinaire tient en trois touchers, comptés pour vrai : « Passer à la fin » se compte au direct, mouvement permis, et mène au résultat d'un toucher — `essai_run` (`TOUCHERS_MAX` 3 ; le « +2 » en dur part).
-- [ ] Un soir de trou : « Au match » ouvre le ballottage, la réponse lance le match (quatre touchers), un trou refusé ne se redemande pas — `check_run` (à écrire, au cœur), `essai_run` (à écrire : une sauvegarde de robot devant un trou).
-- [ ] « Au match » est éteint tant que ta chance n'est pas écrite, et le dit ; deux touchers rapprochés sur « Continuer » ne lancent pas le match suivant — `essai_run` (à écrire).
-- [ ] À 390 × 844, Ce soir tient sans défiler un soir ordinaire, un soir de duel et un matin d'une nouvelle ; à deux nouvelles ou plus le milieu peut défiler, les gestes au-dessus du pli (sur la maquette, le pire matin posé — une histoire, un trou, un match encerclé, un duel — tient à 3 px près ; un nom plus long le fait défiler) ; à 360 × 640, ta chance, le filet et le geste du match sont au-dessus du pli — `check_scene` (à écrire : trois sauvegardes fabriquées, et la mesure du pli).
-- [ ] Aux huit tailles, aucun milieu ne défile hors d'une boîte nommée et rien ne déborde, pour Ce soir et pour « Les deux clubs » — `check_scene` (deux tailles à ajouter).
-- [ ] Le soir porte ses gestes : une affiche posée et l'auxiliaire choisi survivent à un tour des cinq onglets, à une pochette ouverte et à quitter-reprendre — `check_run` (à écrire : gardé, relu, le soir est le même), `essai_run` (à écrire, au doigt).
-- [ ] Poser puis retirer une affiche laisse la sauvegarde identique — `check_run` (à écrire).
-- [ ] Ta chance s'écrit une fois : ni le gardien, ni un échange de cases, ni un retour d'onglet ne la changent — `check_run` (à écrire) ; elle n'est dans aucune autre scène que l'accueil — `check_scene` (à écrire).
-- [ ] La phrase de chaque gardien est celle que le moteur lira : sa suite de départs, le départ où il s'use, ses jambes — `check_run` (à écrire : recomptée de `jambesGardien`).
-- [ ] Les robots jouent la même saison qu'avant, à graine égale : aucune règle de match n'a bougé — `check_pareil` (à écrire : il joue le malin et le distrait sur huit graines, dans l'arbre de travail et à `origin/main`, et exige les mêmes points, le même rang, les mêmes jetons, la même fin et les mêmes signatures ; à la main, comme `check_refonte`).
-- [ ] Une sauvegarde d'avant se relit : à la feuille avec son affiche posée, à l'ouverture d'un quart, au bureau, au ballottage — `check_run` (à écrire), `check_sauvegardes`.
-- [ ] Une histoire pas ouverte tombe : là un matin, plus le lendemain, et la suivante attend son repos — `check_run` (à écrire), `check_histoires`.
-- [ ] La ligne des pochettes est à l'accueil chaque soir tant qu'il en reste une ce quart, et une pochette s'ouvre de là, de la Masse et de tes jetons — `check_scene` (à écrire), `essai_run`.
-- [ ] Aucune liste coupée en silence : « Les deux clubs » porte quatre trios, trois paires et un gardien à 390 × 844 ; une ligne de nouvelles nomme chacun ou dit combien il en reste — `check_scene` (à écrire).
-- [ ] Le neuf ne s'appuie pas sur ce qui part — `check_neuf` (il lit aussi ce devis-ci, dès la PR de la tranche).
-- [ ] Pas une couche de peinture : ce qui part est parti, le jeu retire au moins une ligne pour deux ajoutées — `check_refonte docs/refonte-v34.md`.
+- [x] Un soir ordinaire tient en trois touchers, comptés pour vrai : « Passer à la fin » se compte au direct, mouvement permis, et mène au résultat d'un toucher — `essai_run` (`TOUCHERS_MAX` 3 ; le « +2 » en dur part).
+- [x] Un soir de trou : « Au match » ouvre le ballottage, la réponse lance le match (quatre touchers), un trou refusé ne se redemande pas — `check_run` (à écrire, au cœur), `essai_run` (à écrire : une sauvegarde de robot devant un trou).
+- [x] « Au match » est éteint tant que ta chance n'est pas écrite, et le dit ; deux touchers rapprochés sur « Continuer » ne lancent pas le match suivant — `essai_run` (à écrire).
+- [x] À 390 × 844, Ce soir tient sans défiler un soir ordinaire, un soir de duel et un matin d'une nouvelle ; à deux nouvelles ou plus le milieu peut défiler, les gestes au-dessus du pli (sur la maquette, le pire matin posé — une histoire, un trou, un match encerclé, un duel — tient à 3 px près ; un nom plus long le fait défiler) ; à 360 × 640, ta chance, le filet et le geste du match sont au-dessus du pli — `check_scene` (à écrire : trois sauvegardes fabriquées, et la mesure du pli).
+- [x] Aux huit tailles, aucun milieu ne défile hors d'une boîte nommée et rien ne déborde, pour Ce soir et pour « Les deux clubs » — `check_scene` (deux tailles à ajouter).
+- [x] Le soir porte ses gestes : une affiche posée et l'auxiliaire choisi survivent à un tour des cinq onglets, à une pochette ouverte et à quitter-reprendre — `check_run` (à écrire : gardé, relu, le soir est le même), `essai_run` (à écrire, au doigt).
+- [x] Poser puis retirer une affiche laisse la sauvegarde identique — `check_run` (à écrire).
+- [x] Ta chance s'écrit une fois : ni le gardien, ni un échange de cases, ni un retour d'onglet ne la changent — `check_run` (à écrire) ; elle n'est dans aucune autre scène que l'accueil — `check_scene` (à écrire).
+- [x] La phrase de chaque gardien est celle que le moteur lira : sa suite de départs, le départ où il s'use, ses jambes — `check_run` (à écrire : recomptée de `jambesGardien`).
+- [x] Les robots jouent la même saison qu'avant, à graine égale : aucune règle de match n'a bougé — `check_pareil` (à écrire : il joue le malin et le distrait sur huit graines, dans l'arbre de travail et à `origin/main`, et exige les mêmes points, le même rang, les mêmes jetons, la même fin et les mêmes signatures ; à la main, comme `check_refonte`).
+- [x] Une sauvegarde d'avant se relit : à la feuille avec son affiche posée, à l'ouverture d'un quart, au bureau, au ballottage — `check_run` (à écrire), `check_sauvegardes`.
+- [x] Une histoire pas ouverte tombe : là un matin, plus le lendemain, et la suivante attend son repos — `check_run` (à écrire), `check_histoires`.
+- [x] La ligne des pochettes est à l'accueil chaque soir tant qu'il en reste une ce quart, et une pochette s'ouvre de là, de la Masse et de tes jetons — `check_scene` (à écrire), `essai_run`.
+- [x] Aucune liste coupée en silence : « Les deux clubs » porte quatre trios, trois paires et un gardien à 390 × 844 ; une ligne de nouvelles nomme chacun ou dit combien il en reste — `check_scene` (à écrire).
+- [x] Le neuf ne s'appuie pas sur ce qui part — `check_neuf` (il lit aussi ce devis-ci, dès la PR de la tranche).
+- [x] Pas une couche de peinture : ce qui part est parti, le jeu retire au moins une ligne pour deux ajoutées — `check_refonte docs/refonte-v34.md`.
 - [ ] À juger par JP à l'essai : est-ce que je sais quoi faire en ouvrant le jeu ? est-ce que mes stats sont toujours là quand je les veux ?
 
 ## Les tranches
 
 Une PR chacune, dans l'ordre ; chacune a son devis à partir de la deuxième.
 
-1. **L'accueil est le match** — Ce soir, « Les deux clubs », les nouvelles, le proprio en trois comptes, le ballottage et les pochettes à leur place, trois touchers ; ce devis-ci — `essai_run`, `check_scene`, `check_run`, `check_pareil`, `check_refonte`.
+1. **L'accueil est le match** (livrée le 7 déc. 2026) — Ce soir, « Les deux clubs », les nouvelles, le proprio en trois comptes, le ballottage et les pochettes à leur place, trois touchers ; ce devis-ci — `essai_run`, `check_scene`, `check_run`, `check_pareil`, `check_refonte`.
 2. **Ton jeu et les mots** — la rangée et la carte, « sans elle › avec elle », les trois mots neufs partout — `check_scene`, `check_mots`, `check_pouvoirs`.
 - **2 bis. Encercler d'avance, à la cédule** — une règle neuve, sa propre PR, avec le devis de la tranche 2 — `check_run`, `essai_run`, `check_pareil`.
 
 3. **Le chiffre où il décide** — la cote où l'on signe, le résultat et « ce que ça change » — `check_scene`, `check_run`.
 4. **La première run** — les missions, les invites, le carnet, le départ ; la page des règles du Rogue part — `check_run`, `essai_run`, `PREMIERE=1 GRAINES=64 FILS=3 node scripts/mesure_run.mjs`.
+
+## La tranche 1, livrée (7 déc. 2026)
+
+Le code reproduit `docs/maquettes/v34-revu.html`. Les juges : `check_refonte` (le jeu retire 294 lignes pour 421 ajoutées, 0,70 ; `style.css` 22 % du diff ; les dix-neuf noms partis), `check_pareil` (le malin et le distrait, huit graines : la même saison qu'à `origin/main`), `essai_run` (trois touchers comptés au direct), `check_scene` (huit tailles), `check_run` (32 vérifications), `check_neuf` (trois devis).
+
+Ce que le code a tranché par déduction, là où le devis et la maquette ne disaient rien ou se contredisaient — dit à JP au compte rendu, aucune n'est une règle de match :
+
+- **Ta chance** : fixe aussi après un échange de cases et un prêt du ballottage (la raison de JP pour le gardien vaut pour eux) ; à la taille de l'échelle (`--t-7` : 38 px au téléphone, 54 en large) plutôt qu'aux 64 px de la maquette.
+- **« Au match »** : éteint 400 ms au moins (`PLANCHER`), pour que le second toucher d'un double toucher sur « Continuer » tombe sur un bouton éteint ; un soir de trou, il dit « D'abord le ballottage · 2 points, N jetons » ; un soir de duel, il s'appelle « Au combat » ; en séries, il dit « Quatre victoires pour passer », et la rangée du proprio porte la série.
+- **Le filet** : « il a gardé hier » n'est pas écrit (la suite de départs le dit).
+- **Les pochettes** : leur ligne est sous les gestes, à la Masse aussi, et tes jetons de l'en-tête ouvrent l'étal.
+- **Les nouvelles** : une histoire se dit « {la voix}, au sujet de {le joueur} » ; à deux nouvelles ou plus, le milieu de Ce soir défile à 390 × 844, ta chance, le filet et le geste au-dessus du pli.
+- **Dès deux colonnes** : sous leur écusson, « Leur page › » (« Les deux clubs » est déjà ouvert à côté) ; un soir de duel, « Ton banc ce soir » remplace tes cinq jetons.
+- **Le duel au téléphone** : sa porte dit d'abord ce que leur jeu te coûte.
+- **Le comparatif** : sans barres, le meilleur des deux en vert.
+- **Leur gardien** : celui que le match enverra (`leurFilet`), pas celui de leur première case. Aujourd'hui c'est toujours leur auxiliaire : un bogue du moteur d'avant la tranche (`pickGoalie`, un club sans `jourCourant`), laissé tel quel ici et noté à `LIVRAISON.md`.
+- **Les mots d'aujourd'hui** (« banc », « affiche », « portes ») restent jusqu'à la tranche 2.
+- **Une histoire pas ouverte** tombe au match sans entrer dans `R.histoires` : elle peut revenir plus tard dans la saison, après son repos, si son fait est encore vrai.
 
 ## La revue du 7 déc. 2026, et ce qu'elle a changé
 
@@ -357,7 +376,7 @@ Les critères sans preuve de la première version (le neuf contre ce devis-ci, �
 
 ## Ce qui reste à poser à JP
 
-Plus rien avant le code de la tranche 1 : JP a tranché l'accueil en large et le premier soir d'un quart sur la maquette revue (7 déc.).
+La tranche 1 est livrée (7 déc.) : ce que son code a tranché par déduction est listé plus haut, « La tranche 1, livrée », et dit à JP au compte rendu.
 
 Avec le devis de leur tranche : « ton jeu, ce soir » au résultat ; la règle du coach, sa pièce « ×1,1 » et l'intention ; les paires de mots (« ton jeu », « leur jeu », « leur style », le segment « Jeu ») ; le mot quand il y a quatre offres ; les missions du quart I (elles sont les trois demandes, s'y ajoutent, ou paient) ; la forme de la cote aux offres (« 13 › 17 » en appui, ou le chiffre en héros).
 

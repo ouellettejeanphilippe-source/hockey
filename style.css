@@ -5165,13 +5165,8 @@ body.run-ouverte { overflow: hidden; }
 .rn-lecture, .rn-col { display: flex; flex-direction: column; gap: 10px; }
 .rn-lecture { padding: 8px 14px 14px; }
 .rn-lecture > *, .rn-col > * { flex: none; }
-/* La feuille du soir au téléphone : son segment en tête, tout tient encore sans défiler. */
-.rn-serre { gap: 7px; padding-bottom: 8px; }
 .rn-colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; padding: 8px 14px 0; }
 .rn-col { min-height: 0; padding-bottom: 14px; }
-/* « Ton quart » : sa liste de matchs prend ce qui reste de la colonne et défile dans sa boîte. */
-.rn-col > .rn-quart { flex: 0 1 auto; min-height: 160px; display: flex; flex-direction: column; }
-.rn-quart > .rn-boite { flex: 1 1 auto; min-height: 0; border: 0; border-radius: 0; background: none; }
 /* LE COMPTOIR (V31, tranche 2) : une scène où la run te tend quelque chose (une porte ouverte, l'échange, une pièce, une pochette, une histoire). Deux blocs dans l'ordre
    où on les lit : ce qu'on te tend, puis ton côté. D'un trait par défaut : le milieu défile, et dès 700 px le trait se borne à 640 px, au centre. */
 .rn-comptoir { display: flex; flex-direction: column; gap: 10px; padding: 8px 14px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--filet) transparent; }
@@ -5203,8 +5198,6 @@ body.run-ouverte { overflow: hidden; }
 .rn-rien { padding: 14px; }
 /* Un écran très court (un téléphone couché) : ce qui coiffe un tableau défile avec lui, et sa boîte garde cinq lignes. */
 @media (max-height: 479.98px) {
-  .rn-col > .rn-quart { flex: none; }
-  .rn-quart > .rn-boite { overflow: visible; }
   .rn-tables { overflow-y: auto; }
   .rn-tables > :is(.rn-boite, .rn-cote, .rn-pilier), .rn-pilier > .rn-boite { flex: none; }
   .rn-tables .rn-boite { min-height: 220px; }
@@ -5224,7 +5217,9 @@ body.run-ouverte { overflow: hidden; }
 @media (min-width: 1000px) { .rn-plan > .rn-onglets { width: 96px; } }
 /* À la souris, ce qu'on peut toucher répond au survol. */
 @media (hover: hover) {
-  .rn-racine button.rn-l:hover, .rn-racine button.rn-fl:hover, .rn-racine button.rn-plaque:hover { background: color-mix(in srgb, var(--blanc) 7%, transparent); }
+  .rn-racine button.rn-l:hover { background: color-mix(in srgb, var(--blanc) 7%, transparent); }
+  /* Ce soir : ce qu'on touche s'éclaire, sans perdre sa teinte. */
+  .rn-racine :is(button.rn-proprio, button.rn-nouv, .rn-vs > button, .rn-filet button, button.rn-geste, .rn-poch, .rn-porte, .rn-jetons, .rn-retour > button):hover:not(:disabled) { filter: brightness(1.18); }
   .rn-racine .rn-large button.rn-l:hover > :first-child { background: color-mix(in srgb, var(--blanc) 7%, var(--fond-1)); }
   .rn-racine .rn-onglets button:hover, .rn-racine .rn-seg button:hover:not(.rn-on), .rn-racine .rn-tete button:hover { color: var(--encre); }
   /* Une carte, une porte qu'on peut choisir : son contour s'éclaire. */
@@ -5257,6 +5252,9 @@ body.run-ouverte { overflow: hidden; }
 .rn-cible small { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
 .rn-cible.rn-on b { color: var(--bon); }
 .rn-jt { display: flex; align-items: center; gap: 5px; font: 800 var(--t-4)/1 var(--display); color: var(--or); }
+/* En saison, tes jetons ouvrent les pochettes : la cellule garde son dessin et gagne sa cible. */
+.rn-racine button.rn-jt { position: relative; }
+button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-piece { width: 18px; height: 18px; flex: none; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--or) 60%, var(--blanc)) 0 38%, color-mix(in srgb, var(--or) 70%, var(--noir-pur)) 40% 62%, var(--or) 64%); box-shadow: 0 2px 0 color-mix(in srgb, var(--or) 45%, var(--noir-pur)); }
 .rn-racine .rn-pause { width: 44px; height: 44px; flex: none; margin-left: -4px; display: grid; place-items: center; }
 .rn-pause i { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
@@ -5269,27 +5267,17 @@ body.run-ouverte { overflow: hidden; }
 .rn-racine .rn-bt.rn-combat { border-color: var(--live); background: var(--live); color: var(--blanc); }
 .rn-racine .rn-bt.rn-on { border-color: var(--encre); }
 .rn-racine :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
-/* Les briques : la plaque d'un club, le panneau, la jauge, la puce, l'enjeu, le banc, le plafond. */
+/* Les briques : la plaque d'un club, le panneau, la puce, le banc, le plafond. */
 .rn-plaque { display: flex; align-items: center; gap: 10px; }
 .rn-plaque > img, .rn-plaque > svg { width: 46px; height: 46px; flex: none; }
-/* Le club de ce soir, au bureau, ouvre sa page : la plaque est un bouton, sa flèche au bout. */
-.rn-racine button.rn-plaque { width: 100%; min-height: 54px; text-align: left; color: inherit; }
-.rn-plaque .rn-vers { margin-left: auto; font: 400 var(--t-5)/1 var(--corps); font-style: normal; color: var(--encre-3); }
 .rn-nom { font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; }
 .rn-nom small { display: block; margin-top: 3px; font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
 .rn-panneau { padding: 10px 12px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
 .rn-panneau.rn-on { border-color: var(--blanc); }
-.rn-jauge { display: flex; align-items: center; gap: 8px; font: 800 var(--t-4)/1 var(--display); }
-.rn-jauge div { flex: 1; height: 12px; border-radius: 99em; overflow: hidden; background: var(--eux, var(--fond-3)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--blanc) 20%, transparent); }
-.rn-jauge div i { display: block; height: 100%; background: var(--club-vif); transition: width var(--t-lent) var(--e-sortie); }
 .rn-puce, .rn-racine button.rn-puce { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--filet); border-radius: 99em; background: color-mix(in srgb, var(--noir-pur) 55%, transparent); font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.02em; white-space: nowrap; }
 .rn-puce.rn-v { border-color: var(--bon); color: var(--bon); }
 .rn-puce.rn-o { border-color: var(--or); color: var(--or); }
 .rn-puce.rn-r { border-color: var(--mauvais); color: var(--mauvais); }
-.rn-enjeu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.rn-enjeu div { padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--bon) 45%, var(--fond-1)); border-radius: var(--r-1); background: color-mix(in srgb, var(--bon) 18%, var(--fond-1)); font: 600 var(--t-2)/1.35 var(--corps); }
-.rn-enjeu div + div { border-color: color-mix(in srgb, var(--mauvais) 45%, var(--fond-1)); background: color-mix(in srgb, var(--mauvais) 16%, var(--fond-1)); }
-.rn-enjeu b { display: block; margin-bottom: 3px; font: 800 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; }
 .rn-banc { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
 .rn-banc > * { position: relative; min-width: 0; }
 .rn-banc .rn-eteinte { filter: grayscale(1) brightness(0.45); }
@@ -5321,26 +5309,20 @@ body.run-ouverte { overflow: hidden; }
 .rn-obj span { font: 600 var(--t-2)/1.2 var(--corps); }
 .rn-obj em { font: 800 var(--t-4)/1 var(--display); font-style: normal; white-space: nowrap; color: var(--encre-2); }
 .rn-obj.rn-on em { color: var(--bon); }
-/* Le bureau (V30 ; JP : un EHM, avec un côté rogue) : les onglets, à icônes comme la barre des sections du jeu ; le fil, le banc ; un tableau plus long que sa boîte
+/* Le bureau (V30 ; JP : un EHM, avec un côté rogue) : les onglets, à icônes comme la barre des sections du jeu ; un tableau plus long que sa boîte
    défile DANS sa boîte. */
 .rn-onglets { z-index: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 58px; padding-bottom: var(--safe-bas); border-top: 1px solid var(--filet); background: var(--fond-1); }
-.rn-racine .rn-onglets button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.02em; color: var(--encre-3); }
+.rn-racine .rn-onglets button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.02em; color: var(--encre-3); }
+/* L'Alignement porte le compte de tes blessés, tant qu'il y en a : une pastille au coin de son icône. */
+.rn-onglets em { position: absolute; top: 5px; left: calc(50% + 5px); min-width: 17px; height: 17px; padding: 0 4px; display: grid; place-items: center; border-radius: 99em; background: var(--mauvais); font: 800 var(--t-1)/1 var(--display); color: var(--noir-pur); }
 .rn-onglets .ico { width: 24px; height: 24px; }
 .rn-racine .rn-onglets .rn-on { background: var(--fond-2); color: var(--blanc); }
-.rn-puces { display: flex; flex-wrap: wrap; gap: 6px; }
 .rn-fil2 { padding: 2px 12px; }
-.rn-fl, .rn-racine button.rn-fl { display: grid; grid-template-columns: 78px 1fr auto; gap: 8px; align-items: center; width: 100%; min-height: 32px; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); font: 600 var(--t-2)/1.2 var(--corps); text-align: left; color: var(--encre); }
-.rn-racine button.rn-fl { min-height: 44px; }
+.rn-fl { display: grid; grid-template-columns: 78px 1fr auto; gap: 8px; align-items: center; width: 100%; min-height: 32px; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); font: 600 var(--t-2)/1.2 var(--corps); text-align: left; color: var(--encre); }
 .rn-fl:last-child { border-bottom: 0; }
 .rn-fl b { font: 800 var(--t-1)/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--encre-2); }
-.rn-fl i { font: 800 var(--t-5)/1 var(--display); font-style: normal; color: var(--or); }
-/* Ton banc, au bureau du téléphone : ses cinq cartes en une rangée et la règle de ton coach ; le toucher mène au Banc de l'Alignement. */
-.rn-racine .rn-lebanc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; text-align: left; color: inherit; }
-.rn-lebanc .rn-banc { flex: 0 1 250px; }
-.rn-lebanc .rn-t { flex: 1 1 150px; min-width: 0; font-size: var(--t-1); }
 /* Un panneau du bureau : son étiquette, un souffle, son contenu ; `.rn-sans` : un panneau qui porte un tableau, sans marge autour de lui. */
 .rn-panneau > .rn-k:first-child { margin-bottom: 8px; }
-.rn-panneau > .rn-puces { margin-top: 8px; }
 .rn-pied { margin-top: 8px; }
 .rn-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .rn-sans { padding: 0; overflow: hidden; }
@@ -5348,14 +5330,6 @@ body.run-ouverte { overflow: hidden; }
 .rn-racine .rn-tetiere { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; text-align: left; }
 .rn-panneau:not(.rn-sans) > .rn-tetiere { padding: 0; }
 .rn-tetiere i { font: 400 var(--t-5)/1 var(--corps); font-style: normal; color: var(--encre-3); }
-/* Tes matchs joués du quart, en pastilles : gagné, perdu en prolongation, perdu. */
-.rn-joues { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
-.rn-joues i { width: 8px; height: 8px; border-radius: 50%; background: var(--mauvais); }
-.rn-joues .rn-g { background: var(--bon); }
-.rn-joues .rn-o { background: var(--or); }
-/* « Autour de toi » : tes voisins au classement, et ta ligne entre eux, sans chiffre (l'en-tête les dit). */
-.rn-autour .rn-rang { display: inline-block; width: 22px; font-weight: 600; color: var(--encre-2); }
-.rn-toi { min-height: 26px; font-size: var(--t-1); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 /* Le Banc de l'Alignement : ton coach, puis une pièce par ligne. */
 .rn-lebanc-liste { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
 .rn-piece-ligne { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center; padding: 8px 10px; }
@@ -5396,7 +5370,7 @@ body.run-ouverte { overflow: hidden; }
 .rn-tenu .rn-face > button > b { display: block; margin-bottom: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 800 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
 .rn-tenu .rn-cj { width: 100%; }
 .rn-tenu .rn-cmp { grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr); font-size: var(--t-3); }
-.rn-gestes { display: flex; gap: 8px; }
+.rn-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rn-racine .rn-gestes .rn-bt { height: 44px; }
 /* Un tableau de stats glisse aussi de côté dans sa boîte, quand elle est plus étroite que lui (JP, 25 nov. 2026 : *glisser de côté*) : ses colonnes gardent leur
    largeur, la tête reste en haut et le nom reste à gauche, sur un fond plein qui cache ce qui passe dessous. */
@@ -5418,43 +5392,133 @@ body.run-ouverte { overflow: hidden; }
 .rn-l.rn-on { background: color-mix(in srgb, var(--or) 22%, transparent); box-shadow: inset 3px 0 0 var(--or); }
 .rn-l.rn-non { opacity: 0.4; }
 .rn-series .rn-l > span:nth-child(3) { text-align: center; }
-/* La feuille du soir : tes deux gestes côte à côte ; dès qu'il y a trois colonnes, celle du milieu (ce que tu décides) est la plus étroite. */
-.rn-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.rn-c-feuille { grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr) minmax(0, 1fr); }
+/* CE SOIR (V34, docs/refonte-v34.md ; JP, 7 déc. 2026 : *l'accueil est le match*). De haut en bas, ce que tu décides : le proprio, l'affrontement et ta chance, les
+   nouvelles du matin, devant le filet, ce que tu fais du match, les pochettes, la porte de « Les deux clubs », ton banc. Dès deux colonnes, « Les deux clubs » est
+   ouvert à côté ; en large, trois colonnes : toi (bornée à 400 px, ses boutons ne s'étirent pas), les clubs, les joueurs. */
+.rn-c-soir:has(> :nth-child(3)) { grid-auto-columns: auto; grid-template-columns: minmax(0, 400px) minmax(0, 1fr) minmax(0, 1fr); }
+/* Au téléphone, l'accueil serre son rythme : un soir ordinaire, un duel, un matin d'une nouvelle tiennent sans défiler à 390 × 844. */
+.rn-accueil { gap: 8px; padding-bottom: 8px; }
+/* Sur un petit téléphone (360 × 640), une histoire et un blessé le même matin laissent ta chance, le filet et le geste du match au-dessus du pli. */
+@media (max-height: 699.98px) {
+  .rn-accueil { gap: 6px; }
+  .rn-accueil .rn-vs :is(img, svg) { width: 44px; height: 44px; }
+}
+/* Ce qui mène ailleurs porte sa flèche, au bout. Une ligne qu'on touche garde son dessin (32 px) et gagne sa cible de 44 par-dessus. */
+:is(.rn-proprio, .rn-nouv, .rn-poch, .rn-porte) > i { font: 400 var(--t-4)/1 var(--corps); color: var(--encre-3); }
+/* La barre d'une vue ouverte de Ce soir (la vue du quart, « Les deux clubs ») : « ‹ Ce soir » à gauche ; à droite, où l'on est, ou le segment de ses vues. */
+.rn-retour { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; margin: -8px -14px 0; padding: 0 14px 0 4px; border-bottom: 1px solid var(--filet); }
+.rn-racine .rn-retour > button { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.02em; color: var(--club-vif); }
+.rn-retour > button i { font: 400 var(--t-5)/1 var(--corps); }
+.rn-retour > span { font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; text-align: right; color: var(--encre-2); }
+.rn-retour > .rn-seg { flex: 0 1 300px; min-width: 0; }
+/* Le proprio, en tête : son titre, ses trois demandes de front, chacune son compte (tenue, en vert). Au téléphone, une bande d'un bord à l'autre sous l'en-tête ;
+   en colonnes, un panneau. En séries, la rangée porte la série. */
+.rn-proprio, .rn-racine button.rn-proprio { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 6px 12px 7px; border: 1px solid var(--filet); border-radius: var(--r-2); background: color-mix(in srgb, var(--club-vif) 13%, var(--fond-1)); text-align: left; color: var(--encre); }
+.rn-lecture > .rn-proprio, .rn-racine .rn-lecture > button.rn-proprio { width: auto; margin: -8px -14px 0; padding-inline: 14px; border-width: 0 0 1px; border-radius: var(--r-0); }
+.rn-proprio > em { grid-column: 1 / -1; font: 700 var(--t-1)/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
+.rn-proprio > em.rn-vert { color: var(--bon); }
+.rn-proprio > span { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.rn-proprio > span > span { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.rn-proprio small { font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); }
+.rn-proprio b { font: 800 var(--t-4)/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.rn-proprio .rn-on b { color: var(--bon); }
+/* L'affrontement : les deux écussons, leurs fiches, et TA CHANCE entre les deux — le seul gros chiffre de l'écran. Sous chaque écusson, la pastille de sa porte. */
+.rn-affront > .rn-k { margin-bottom: 6px; text-align: center; color: var(--encre-3); }
+.rn-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 4px; }
+.rn-vs > :is(button, div):not(.rn-chance) { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; color: var(--encre); }
+.rn-vs :is(img, svg) { width: 52px; height: 52px; margin-bottom: 4px; }
+.rn-vs b { font: 700 var(--t-4)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.rn-vs small { font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
+.rn-vs button > span { display: flex; align-items: center; min-height: 24px; margin-top: 5px; padding: 0 10px; border: 1px solid var(--filet); border-radius: 99em; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
+.rn-chance { align-self: center; padding: 0 6px; text-align: center; }
+.rn-chance b { display: block; font: 800 var(--t-7)/0.86 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.rn-chance b span { margin-left: 2px; font-size: var(--t-5); color: var(--encre-2); }
+.rn-chance small { display: block; margin-top: 5px; font: 700 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--encre-3); }
+/* Les nouvelles du matin, une ligne chacune : l'infirmerie en rouge, une histoire à la couleur du club, un retour en vert ; le trou, plein rouge, dit son geste. */
+.rn-nouv, .rn-racine button.rn-nouv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--mauvais) 35%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--mauvais) 10%, var(--fond-1)); text-align: left; color: var(--encre); }
+.rn-racine button.rn-nouv, .rn-racine .rn-poch { position: relative; }
+:is(button.rn-nouv, .rn-poch)::after { content: ""; position: absolute; inset: -6px 0; }
+.rn-nouv > small { font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--mauvais); }
+.rn-nouv > span { font: 500 var(--t-2)/1.3 var(--corps); }
+.rn-nouv > em { font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.02em; white-space: nowrap; color: var(--mauvais); }
+.rn-racine .rn-n-hist { border-color: color-mix(in srgb, var(--club-vif) 32%, transparent); background: color-mix(in srgb, var(--club-vif) 9%, var(--fond-1)); }
+.rn-n-hist > small { color: var(--club-vif); }
+.rn-racine .rn-n-bon { border-color: color-mix(in srgb, var(--bon) 32%, transparent); background: color-mix(in srgb, var(--bon) 9%, var(--fond-1)); }
+.rn-n-bon > small { color: var(--bon); }
+.rn-racine .rn-n-trou { border-color: var(--mauvais); background: color-mix(in srgb, var(--mauvais) 20%, var(--fond-1)); }
+/* Devant le filet : tes deux gardiens, deux boutons de même forme ; celui qui part est à la couleur du club. Sous son nom, ses chiffres, puis pourquoi le reposer ou non. */
+.rn-filet > .rn-k { margin-bottom: 6px; color: var(--encre-3); }
+.rn-filet > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rn-racine .rn-filet button { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; padding: 7px 12px 8px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); text-align: left; color: var(--encre); }
+.rn-racine .rn-filet .rn-on { border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 12%, var(--fond-2)); box-shadow: inset 0 0 0 1px var(--club-vif); }
+.rn-racine .rn-filet button:disabled { opacity: 0.45; }
+.rn-filet small { font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.rn-filet .rn-on small { color: var(--club-vif); }
+.rn-filet b { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.01em; }
+.rn-filet span { font: 600 var(--t-2)/1.2 var(--corps); font-variant-numeric: tabular-nums; color: var(--encre-2); }
+.rn-filet em { font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.02em; color: var(--encre-3); }
+.rn-filet em.rn-rg { color: var(--mauvais); }
+/* Ce que tu fais du match, à la même place chaque soir. En pointillé, ce qui s'offre (une affiche à poser, l'enjeu d'une élite) ; plein, ce qui est fait ;
+   à droite de l'affiche, ce qu'il t'en reste. Le rival ne se décide pas : sa marque, en rouge. */
+.rn-geste, .rn-racine button.rn-geste { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 12px; border: 2px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 6%, transparent); text-align: left; color: var(--encre); }
+.rn-racine .rn-geste.rn-on { border-style: solid; border-color: var(--or); background: color-mix(in srgb, var(--or) 16%, transparent); }
+.rn-racine .rn-geste.rn-fixe { border: 1px solid color-mix(in srgb, var(--mauvais) 60%, transparent); background: color-mix(in srgb, var(--mauvais) 8%, transparent); }
+.rn-racine .rn-geste:disabled { border-color: var(--filet); background: none; opacity: 0.6; }
+.rn-geste > i { flex: none; width: 30px; font: 800 var(--t-5)/1 var(--display); text-align: center; color: var(--or); }
+.rn-geste > .rn-rond { height: 30px; border: 3px solid var(--or); border-radius: 50%; }
+.rn-geste.rn-on > .rn-rond { background: var(--or); box-shadow: inset 0 0 0 4px var(--noir); }
+.rn-geste > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rn-geste > span > b { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.01em; color: var(--or); }
+.rn-geste > span > b.rn-rg { color: var(--mauvais); }
+.rn-geste > span > small { font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
+.rn-geste > em { flex: none; padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--or) 40%, transparent); font: 800 var(--t-5)/0.9 var(--display); text-align: center; color: var(--or); }
+.rn-geste > em > small { display: block; margin-top: 3px; font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre-2); }
+/* Les pochettes, tant qu'il en reste ce quart : une ligne, ici et à la Masse ; un prix qu'on ne peut pas payer est gris, et ce qui manque se dit. */
+.rn-racine .rn-poch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 10px; text-align: left; color: var(--encre-2); }
+.rn-poch > small { font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.rn-poch > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font: 500 var(--t-2)/1.3 var(--corps); }
+.rn-poch b { font: 700 var(--t-3)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--or); }
+.rn-poch .rn-gris, .rn-poch .rn-gris b { color: var(--encre-3); }
+.rn-poch em { font: 500 var(--t-1)/1.3 var(--corps); color: var(--encre-3); }
+/* La porte de « Les deux clubs », au téléphone : la première clé de l'analyste (un soir de duel, leur jeu ce soir), son trait d'or à gauche comme une voix. */
+.rn-racine .rn-porte { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px 9px 11px; border: 1px solid var(--filet); border-left: 3px solid var(--or); border-radius: var(--r-1); background: var(--fond-1); text-align: left; color: var(--encre); }
+.rn-porte > small { grid-column: 1 / -1; margin-bottom: 3px; font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.rn-porte > span { font: 500 var(--t-2)/1.4 var(--corps); }
+/* Ton banc, en cinq jetons : le pictogramme de la pièce et ses marches, son compte sur sa prochaine marche dessous ; la plus près de sa marche est cerclée d'or. */
+.rn-racine .rn-jetons { display: grid; gap: 6px; width: 100%; text-align: left; color: var(--encre); }
+.rn-jetons > .rn-k { margin: 0; color: var(--encre-3); }
+.rn-jetons > .rn-k > span + span { font: 600 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; text-align: right; color: var(--encre-2); }
+.rn-jetons > span + span { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.rn-jetons > span + span > span { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3px 4px; min-height: 50px; padding: 5px 7px 6px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
+.rn-jetons > span + span i { font: 400 var(--t-5)/1 var(--corps); }
+.rn-jetons .rn-eteinte i { color: var(--encre-3); }
+.rn-jetons > span + span em { justify-self: end; font: 400 var(--t-1)/1 var(--corps); letter-spacing: -0.08em; }
+.rn-jetons > span + span b { grid-column: 1 / -1; font: 700 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+.rn-jetons > span + span b small { font: 600 var(--t-2)/1 var(--display); color: var(--encre-3); }
+.rn-jetons > span + span > .rn-on { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.rn-jetons > span + span > .rn-vide { aspect-ratio: auto; place-items: center; grid-template-columns: none; border: 1px dashed color-mix(in srgb, var(--blanc) 22%, transparent); background: none; font: 600 var(--t-4)/1 var(--display); color: var(--encre-3); }
+/* « Les deux clubs » : le comparatif, une mesure par rangée — ta valeur et son rang à gauche, le mot au centre, leur rang et leur valeur à droite ; le meilleur des
+   deux en vert. Puis leur alignement AU COMPLET (quatre trios, trois paires, le gardien ; un nom ne se coupe pas, il passe à la ligne), la ligne de leur vedette en or. */
+.rn-mesure { display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; align-items: center; min-height: 28px; border-top: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); }
+.rn-mesure b { display: flex; align-items: baseline; gap: 6px; font: 700 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-2); }
+.rn-mesure b:last-child { justify-content: flex-end; }
+.rn-mesure b.rn-vert { color: var(--bon); }
+.rn-mesure small { font: 600 var(--t-1)/1 var(--display); color: var(--encre-3); }
+.rn-mesure span { font: 600 var(--t-2)/1 var(--corps); text-align: center; color: var(--encre-2); }
 .rn-banc.rn-petit { max-width: 230px; }
-.rn-leurs { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
-.rn-lignes { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.rn-lignes div { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: baseline; font: 600 var(--t-2)/1 var(--display); }
+.rn-leurs { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; }
+.rn-leurs .rn-tetiere { padding: 0; }
+.rn-lignes { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rn-lignes div { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px; align-items: baseline; font: 600 var(--t-2)/1.15 var(--display); }
 .rn-lignes b { font-size: var(--t-1); letter-spacing: 0.05em; color: var(--encre-2); }
-.rn-lignes span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rn-lignes .rn-etoile, .rn-lignes .rn-etoile b { color: var(--or); }
-.rn-trio { display: grid; grid-template-columns: 24px 1fr auto 56px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); font: 600 var(--t-3)/1 var(--display); }
-.rn-trio:last-child { border-bottom: 0; }
-.rn-trio b { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-1); background: var(--fond-3); font-size: var(--t-2); }
-.rn-trio span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.rn-trio em { font-style: normal; font-size: var(--t-2); white-space: nowrap; color: var(--encre-3); }
-.rn-jb { height: 7px; overflow: hidden; border-radius: 99em; background: color-mix(in srgb, var(--blanc) 11%, transparent); }
-.rn-jb i { display: block; height: 100%; background: var(--bon); }
-.rn-jb.rn-use i { background: var(--attention); }
-/* La feuille du soir, comme à la télé : le comparatif (ta valeur, la barre partagée, la leur), les clés, les joueurs à surveiller. */
-.rn-tape { display: grid; grid-template-columns: 58px 1fr 58px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); }
-.rn-tape:last-child { border-bottom: 0; }
-.rn-tape > b { font: 800 var(--t-4)/1 var(--display); text-align: right; }
-.rn-tape > b:last-child { text-align: left; }
-.rn-tape small { display: block; margin-top: 3px; font: 600 var(--t-1)/1 var(--display); color: var(--encre-3); }
-.rn-tape span { display: block; margin-bottom: 5px; text-align: center; font: 800 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--encre-2); }
-.rn-tape-t > b { font-size: var(--t-2); letter-spacing: 0.1em; color: var(--encre-2); }
-.rn-part { background: var(--mauvais); }
+/* Comme à la télé : les clés de l'analyste, les joueurs à surveiller ; un soir de duel, ton banc pièce par pièce. */
 .rn-cles { display: grid; gap: 9px; }
 .rn-cles > div { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
 .rn-cles b { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-1); background: var(--fond-3); font: 800 var(--t-2)/1 var(--display); color: var(--or); }
 .rn-vu small { display: block; font: 600 var(--t-1)/1.3 var(--corps); color: var(--encre-3); }
 .rn-pieces > div { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); }
 .rn-pieces > div:last-child { border-bottom: 0; }
-.rn-filet { display: flex; gap: 6px; }
-.rn-racine .rn-filet button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; align-content: center; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); font: 600 var(--t-1)/1.1 var(--display); letter-spacing: 0.02em; text-align: center; color: var(--encre-2); }
-.rn-racine .rn-filet .rn-on { border-color: var(--bon); color: var(--bon); }
-.rn-filet b { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: inherit; }
 /* Le résultat : le sommaire du jeu (js/bilan.js) dans le cadre de la scène, à la police du texte ; le bloc du soir (tes gains, ton rang,
    ton banc) entre le pointage et les étoiles ; puis les autres pointages de la ligue. */
 .rn-somm { display: grid; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4) var(--esp-4); font: 500 var(--t-2)/1.4 var(--corps); }
@@ -5553,9 +5617,6 @@ body.run-ouverte { overflow: hidden; }
 .rn-menu small { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.02em; color: inherit; opacity: 0.75; }
 .rn-racine .rn-menu .rn-on { border-color: var(--bon); background: var(--bon); color: color-mix(in srgb, var(--bon) 18%, var(--noir-pur)); }
 .rn-racine .rn-menu .rn-quitter { margin-top: 10px; border-color: color-mix(in srgb, var(--mauvais) 50%, var(--fond-1)); color: color-mix(in srgb, var(--mauvais) 60%, var(--blanc)); }
-@media (prefers-reduced-motion: reduce) {
-  .rn-jauge div i { transition: none; }
-}
 
 /* Le Club, entre deux runs (V28, tranche 5) : ses médailles, son segment, la grille des philosophies, les écussons et les couleurs, le cran du départ. */
 .rn-medaille { width: 16px; height: 20px; flex: none; background: linear-gradient(var(--mauvais) 0 34%, transparent 34%), radial-gradient(circle at 50% 66%, color-mix(in srgb, var(--or) 60%, var(--blanc)) 0 3px, var(--or) 3.5px 6.5px, transparent 7px); clip-path: polygon(22% 0, 78% 0, 78% 30%, 100% 30%, 100% 100%, 0 100%, 0 30%, 22% 30%); }

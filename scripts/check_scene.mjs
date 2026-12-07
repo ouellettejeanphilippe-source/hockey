@@ -5,28 +5,34 @@
  * Chromium ouvre chacune par le menu (« Le Rogue ») comme une partie reprise, et on mesure.
  *
  * À 390 × 844, TOUTES LES SCÈNES :
- *   1. les scènes du devis sont toutes là : le départ, les pièces, le repêchage, l'ouverture du quart, le bureau et ses
- *      onglets (l'alignement, un joueur tenu, le banc, la masse, le classement, les meneurs, les gardiens de la ligue, la
- *      cédule, la page d'un club, mon club, ses gardiens, ses matchs, un match passé), les pochettes, la pause, la feuille du
- *      soir, l'affiche posée (le duel), le résultat et ses trois vues, la pièce d'un rival battu, les trois portes, la porte
- *      ouverte, l'échange, le bilan, le marché du quart, les séries et leur feuille, la fin ; et celles d'entre deux runs,
- *      ouvertes d'un méta semé (le départ et ses crans, le Club et ses pages, l'Album d'un cartable semé, le solde, une run
- *      d'avant qui s'arrête) ;
- *   2. aucune scène ne fait défiler la page, et rien du site ne dépasse ; une scène en plan fixe (pas encore refaite) ne
- *      défile jamais ; dans une scène neuve, une boîte nommée (`data-defile`) défile à sa place, jamais dans une autre, et
- *      de côté seulement si c'est un tableau de stats (son nom figé à gauche, sa tête en haut) ; un milieu qui ne défile pas
- *      ne coupe rien de ce qu'il porte ;
+ *   1. les scènes du devis sont toutes là : le départ, les pièces, le repêchage, la vue du quart, Ce soir (l'accueil : le
+ *      match), ses vues (les clubs, à surveiller, le duel) et les onglets du bureau (l'alignement, un joueur tenu, le banc,
+ *      la masse, le classement, les meneurs, les gardiens de la ligue, la cédule, la page d'un club, mon club, ses gardiens,
+ *      ses matchs, un match passé), les pochettes, la pause, l'affiche posée (le duel), le résultat et ses trois vues, la
+ *      pièce d'un rival battu, les trois portes, la porte ouverte, l'échange, le bilan, le marché du quart, les séries et
+ *      leur match, la fin ; et celles d'entre deux runs, ouvertes d'un méta semé (le départ et ses crans, le Club et ses
+ *      pages, l'Album d'un cartable semé, le solde, une run d'avant qui s'arrête) ;
+ *   2. aucune scène ne fait défiler la page, et rien du site ne dépasse ; une boîte nommée (`data-defile`) défile à sa
+ *      place, jamais dans une autre, et de côté seulement si c'est un tableau de stats (son nom figé à gauche, sa tête en
+ *      haut) ; un milieu qui ne défile pas ne coupe rien de ce qu'il porte ;
  *   3. l'en-tête est toujours au même endroit (son écusson et ses cœurs au même pixel) ;
  *   4. chaque cible fait 44 × 44 (scripts/lib/cibles.mjs), et tient dans l'écran ;
  *   5. aucun panneau ne passe sous les boutons du bas ni sous les onglets ;
  *   6. le classement montre les trente-deux clubs, la ligne des séries, et s'ouvre sur ton club ;
  *   7. une scène neuve ne pose rien au pixel, et son bouton qui avance est dans le bas, à l'écran ;
  *   8. aucune erreur de page.
- * À CINQ AUTRES ÉCRANS (360 × 640, 820 × 1180, 844 × 390, 1366 × 650, 1440 × 900), LES SCÈNES NEUVES — le soir, du résultat
- * d'hier à celui de ce soir par le bureau et ses onglets : les mêmes mesures, puis ce que chaque écran promet (à 360 × 640
- * rien ne rapetisse et un tableau garde sa place ; à la tablette deux colonnes ; à l'ordinateur trois colonnes, tes
- * vingt-trois sans défiler, quatorze colonnes sans glisser, une ligne qui répond au survol). À 390 × 844, 820 × 1180 et
- * 1440 × 900, aucun milieu ne défile hors d'un tableau.
+ * À CINQ AUTRES ÉCRANS (360 × 640, 820 × 1180, 844 × 390, 1366 × 650, 1440 × 900), LE SOIR — du résultat d'hier à celui de
+ * ce soir par Ce soir, ses vues et les onglets : les mêmes mesures, puis ce que chaque écran promet (à 360 × 640 rien ne
+ * rapetisse et un tableau garde sa place ; à la tablette deux colonnes ; à l'ordinateur trois colonnes, tes vingt-trois
+ * sans défiler, quatorze colonnes sans glisser, une ligne qui répond au survol). À 390 × 844, 820 × 1180 et 1440 × 900,
+ * aucun milieu ne défile hors d'un tableau — sauf Ce soir un matin de deux nouvelles ou plus, où ce qui se décide reste
+ * au-dessus du pli. À DEUX ÉCRANS DE PLUS (1280 × 720, 1920 × 1080), Ce soir et ses vues.
+ * CE SOIR (V34, docs/refonte-v34.md § 9), de sauvegardes FABRIQUÉES d'un soir ordinaire (un, deux, cinq blessés de la
+ * veille ; les pochettes du quart ouvertes) : à 390 × 844 il tient sans défiler un soir ordinaire, un soir de duel et un
+ * matin d'une nouvelle ; un matin de deux nouvelles, le filet et le geste du match restent au-dessus du pli ; à 360 × 640,
+ * ta chance, le filet et le geste aussi ; ta chance n'est dans aucune autre scène ; la ligne des pochettes est là tant
+ * qu'il en reste une ce quart, et l'étal s'ouvre de là, de tes jetons et de la Masse ; aucune liste coupée en silence
+ * (leurs quatre trios, leurs trois paires, leur gardien ; une ligne de nouvelles nomme chacun ou dit combien il en reste).
  * ET CE QUI S'OUVRE DU SOIR (V31, tranche 2, docs/refonte-v31-2.md) — les pochettes, les trois portes, la porte ouverte,
  * l'échange, la pièce gagnée, une histoire, le ballottage — aux mêmes écrans : ce qu'on te tend et ton côté côte à côte
  * quand l'écran est large ou couché, d'un trait sinon ; les portes en rangée large ; une porte montre plus de joueurs quand
@@ -36,7 +42,7 @@
  * clavier, on arrive aux portes sur une porte.
  * Le ballottage et une histoire s'ouvrent si une des saisons jouées en garde une sauvegarde ; sinon ils s'impriment absents.
  *
- *   node scripts/check_scene.mjs http://localhost:8000 [dossier]     (six minutes ; une capture par scène dans le dossier,
+ *   node scripts/check_scene.mjs http://localhost:8000 [dossier]     (neuf minutes ; une capture par scène dans le dossier,
  *                                                                     et une par scène et par écran ; `NETTETE=2` : nettes)
  */
 import { createRequire } from 'node:module';
@@ -45,7 +51,8 @@ import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { ciblesTropPetites } from './lib/cibles.mjs';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
-import { creerLaRun, figer, medaillesDe, prochainSoir, histoireDuJour } from '../js/run.js';
+import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, RUN } from '../js/run.js';
+import { SLOTS } from '../js/sim.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -68,31 +75,40 @@ const ONGLETS = [['l\'alignement', [['onglet', 'alignement']]], ['l\'alignement,
 const SUITES = {
   pieces: [],
   repechage: [],
-  quart: [],
-  resultat: [['le résultat, les chiffres', [['seg-r', 'chiffres']]], ['le résultat, la feuille', [['seg-r', 'feuille']]], ['le bureau', [['continuer']]], ...ONGLETS,
-    ['la feuille du soir', [['reprendre'], ['aller']]], ['la feuille du soir, les clubs', [['seg-f', 'clubs']]], ['la feuille du soir, à surveiller', [['seg-f', 'joueurs']]], ['la feuille, l\'affiche posée', [['seg-f', 'soir'], ['affiche', '1']]], ['le résultat d\'une affiche', [['jouer']]]],
+  quart: [['Ce soir, le premier soir du quart', [['vue']]]],
+  resultat: [['le résultat, les chiffres', [['seg-r', 'chiffres']]], ['le résultat, la feuille', [['seg-r', 'feuille']]], ['Ce soir', [['continuer']]], ...ONGLETS,
+    ['Ce soir, les clubs', [['reprendre'], ['vue', 'clubs']]], ['Ce soir, à surveiller', [['vue', 'surveiller']]], ['la vue du quart, rouverte', [['vue', ''], ['vue', 'quart']]],
+    ['Ce soir, l\'affiche posée', [['vue', ''], ['affiche', '1']]], ['Ce soir, le duel', [['vue', 'duel']]], ['le résultat d\'une affiche', [['vue', ''], ['jouer']]]],
   piece: [['la pièce d\'un rival battu', [['continuer']]]],
   portes: [['l\'échange', [['vers-echange']]]],
   bilan: [['le marché du quart', [['apres-bilan']]], ['le marché, une autre carte à monter', [['voir-montee']]]],
-  elite: [['la feuille de l\'élite', [['aller']]], ['la feuille de l\'élite, l\'enjeu mis', [['enjeu', '1']]]],
+  elite: [['Ce soir, l\'élite, l\'enjeu mis', [['enjeu', '1']]]],
   histoire: [['une histoire', [['ouvrir-histoire']]]],
   ballottage: [],
-  serie: [['les séries', [['continuer']]], ['mon club, en séries', [['onglet', 'club']]], ['mon club, en séries, la saison', [['seg-p', 'saison']]], ['la feuille des séries', [['onglet', 'bureau'], ['match-de-serie']]]],
+  trou: [['le ballottage, de sa ligne rouge', [['ballottage']]]],
+  serie: [['les séries', [['continuer']]], ['mon club, en séries', [['onglet', 'club']]], ['mon club, en séries, la saison', [['seg-p', 'saison']]], ['Ce soir, en séries', [['onglet', 'bureau'], ['match-de-serie']]], ['Ce soir, en séries, les clubs', [['vue', 'clubs']]], ['les séries, de retour', [['vue', ''], ['retour-tableau']]]],
   fin: [['le Club, après une run', [['club']]]],
 };
-const NOMS = { pieces: 'le repêchage d\'un club imposé', repechage: 'le repêchage', quart: 'l\'ouverture du quart', resultat: 'le résultat', piece: 'le résultat, un rival battu', portes: 'les trois portes', bilan: 'le bilan du quart',
-  elite: 'le bureau, l\'élite ce soir', histoire: 'le bureau, une histoire', ballottage: 'le ballottage', serie: 'le résultat, en séries', fin: 'la fin de run' };
-const FACULTATIVES = ['histoire', 'ballottage', 'elite'];
+const NOMS = { pieces: 'le repêchage d\'un club imposé', repechage: 'le repêchage', quart: 'la vue du quart', resultat: 'le résultat', piece: 'le résultat, un rival battu', portes: 'les trois portes', bilan: 'le bilan du quart',
+  elite: 'Ce soir, l\'élite', histoire: 'Ce soir, une histoire', ballottage: 'le ballottage', trou: 'Ce soir, un trou', serie: 'le résultat, en séries', fin: 'la fin de run' };
+const FACULTATIVES = ['histoire', 'ballottage', 'elite', 'trou'];
 
 /* ---------- les sauvegardes : une par sorte de scène, tirées de vraies saisons ---------- */
-const saves = {};
-const garde = (nom, S) => { if (nom in SUITES && !saves[nom]) saves[nom] = JSON.parse(JSON.stringify(figer(S))); };
+const saves = {}, copie = x => JSON.parse(JSON.stringify(x));
+const garde = (nom, S) => { if (nom in SUITES && !saves[nom]) saves[nom] = copie(figer(S)); };
+// Le résultat d'un soir ordinaire attend le lendemain matin : il se garde si ce matin-là n'a aucune nouvelle (Ce soir se mesure d'abord sans elles).
+let candidat = null;
 for (let g = 1; g <= GRAINES_MAX && Object.keys(SUITES).some(k => k !== 'pieces' && !saves[k]); g++) {
   await jouerLaRun('malin', g, { espion: (m, S) => {
     const R = S.R;
     if (m === 'repeche' && R.rep && R.rep.tour === 6) garde('repechage', S);
     else if (m === 'quart' && R.quart.n === 1) garde('quart', S);
-    else if (m === 'bureau' && R.matchs.length > 30) { if (prochainSoir(S).sorte === 'elite') garde('elite', S); if (histoireDuJour(S)) garde('histoire', S); }
+    else if (m === 'bureau' && !R.series && R.soir) {
+      if (candidat) { if (!saves.resultat && !histoireDuJour(S) && !retoursDuJour(S).length && !trouDuSoir(S)) saves.resultat = candidat; candidat = null; }
+      // Le soir est né : un trou (sa ligne rouge), l'élite, une histoire au fil des nouvelles.
+      if (trouDuSoir(S)) garde('trou', S);
+      else if (R.matchs.length > 30) { if (R.soir.sorte === 'elite') garde('elite', S); if (histoireDuJour(S)) garde('histoire', S); }
+    }
     else if (m === 'ballottage') garde('ballottage', S);
     else if (m === 'portes' && !R.portes.pochette) garde('portes', S);
     else if (m === 'bilan' && R.coeurs > 0 && R.quart.n < 3) garde('bilan', S);
@@ -100,12 +116,12 @@ for (let g = 1; g <= GRAINES_MAX && Object.keys(SUITES).some(k => k !== 'pieces'
       if (R.series) { if (!R.fin && R.series.moi.w + R.series.moi.l > 0) garde('serie', S); }
       else if (R.suite[0] === 'piece' && R.apres.sorte === 'rival') garde('piece', S);
       // Un soir ordinaire du milieu de la saison, une affiche encore à poser, rien à l'infirmerie qui bloque le prochain match.
-      else if (!R.suite.length && R.matchs.length > 24 && R.quart.affiches > 0 && R.matchs.length < R.quart.fin - 6 && !R.quart.gros[R.matchs.length] && S.toi.injured.size === 0) garde('resultat', S);
+      else if (!saves.resultat && !R.suite.length && R.matchs.length > 24 && R.quart.affiches > 0 && R.matchs.length < R.quart.fin - 6 && !R.quart.gros[R.matchs.length] && S.toi.injured.size === 0) candidat = copie(figer(S));
     } else if (m === 'fin') garde('fin', S);
   } });
 }
 // Un club imposé : le cartable est l'effectif d'une saison jouée ; dix-sept en sortent, il reste six tours.
-if (saves.portes) saves.pieces = JSON.parse(JSON.stringify(figer(creerLaRun(DONNEES, { graine: 'scene', coach: { cle: 'essaim' }, cartable: saves.portes.joueurs.map(j => j.k) }))));
+if (saves.portes) saves.pieces = copie(figer(creerLaRun(DONNEES, { graine: 'scene', coach: { cle: 'essaim' }, cartable: saves.portes.joueurs.map(j => j.k) })));
 const manquent = Object.keys(SUITES).filter(k => !saves[k] && !FACULTATIVES.includes(k));
 exiger('une sauvegarde par sorte de scène, tirée de vraies saisons', !manquent.length, manquent.join(', ') || `${Object.keys(saves).length} sauvegardes`);
 informer('les scènes facultatives', FACULTATIVES.map(k => `${k} : ${saves[k] ? 'gardée' : 'absente de ces saisons'}`).join(' · '));
@@ -115,9 +131,15 @@ const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: p
 const erreurs = [], fautes = { defile: [], dehors: [], hud: [], cibles: [], bord: [], couvert: [], cadre: [], neuf: [], ecrans: [] }, vues = [];
 // L'en-tête de chaque écran (son écusson, ses cœurs), et les écrans où un milieu doit tenir sans défiler.
 const huds = new Map(), ecussons = new Map(), HAUTS = ['390 × 844', '820 × 1180', '1440 × 900'];
+// Ce soir (V34) : ce que l'accueil porte à chaque écran (« la scène à l'écran » → ses nouvelles, ce qui est au-dessus du pli), et les scènes où ta chance se montre.
+const accueils = {}, chances = new Set();
 if (DOSSIER) fs.mkdirSync(DOSSIER, { recursive: true });
 
 async function mesurer(page, nom, { garde = true } = {}) {
+  // Ta chance se compte par tranches, puis s'écrit dans la run gardée et redessine la scène (« Au match » s'allume) : toute
+  // scène du bureau se juge une fois ce soir-là prêt — la vue du quart et les onglets aussi, qui n'ont pas de « Au match ».
+  await page.waitForFunction(() => { const R = JSON.parse(localStorage.getItem('cap82_run') || 'null'); return !R || !R.soir || !!R.soir.chance || (R.phase !== 'bureau' && R.phase !== 'feuille'); }, null, { timeout: 30000 })
+    .catch(() => fautes.neuf.push(`${nom} à ${page.viewportSize().width} × ${page.viewportSize().height} : ta chance pas encore écrite après trente secondes`));
   await page.waitForTimeout(350);
   const { width: L, height: H } = page.viewportSize();
   const m = await page.evaluate(({ L, H }) => {
@@ -148,11 +170,17 @@ async function mesurer(page, nom, { garde = true } = {}) {
     const defile = el => /auto|scroll/.test(getComputedStyle(el).overflowY);
     const imbriquees = boites.filter(b => haut(b) && defile(b) && boites.some(a => a !== b && a.contains(b) && haut(a) && defile(a))).map(b => b.dataset.defile);
     const coupe = [...plan.querySelectorAll('.rn-milieu')].filter(el => !defile(el) && (haut(el) || cote(el))).length;
+    // Ce soir : ses nouvelles du matin, et ce qui se décide au-dessus du pli, sans défiler — ta chance, le filet, le geste du match.
+    const hote = plan.querySelector('.rn-accueil') || plan.querySelector('.rn-c-soir [data-defile="toi"]'), bh = hote && boite(hote);
+    const auDessus = sel => { const el = hote.querySelector(sel), x = el && boite(el); return x ? x.top >= bh.top - 1 && x.bottom <= Math.min(bh.bottom, H) + 1 : null; };
+    const accueil = hote ? { nouv: hote.querySelectorAll('.rn-nouv').length, chance: auDessus('.rn-chance'), filet: auDessus('.rn-filet'), geste: auDessus('.rn-geste'), poch: hote.querySelectorAll('.rn-poch > span > span').length, defile: haut(hote) } : null;
+    // Un matin de deux nouvelles ou plus, l'accueil peut défiler (docs/refonte-v34.md § 9) ; rien d'autre.
+    const lecture = [...plan.querySelectorAll('.rn-lecture, .rn-col, .rn-comptoir')].filter(haut).some(el => el !== hote || accueil.nouv < 2);
     const tab = plan.querySelector('.rn-boite'), bc = tab && boite(tab), moi = tab && tab.querySelector('.rn-moi'), bm = moi && boite(moi);
     // Une scène neuve ne pose rien au pixel (la jauge du plafond exceptée : sa place vient des données), et son bouton qui avance est dans le bas, à l'écran.
     const coords = fluide ? [...plan.querySelectorAll('[style]')].filter(el => !el.closest('.rn-plaf') && /(^|;)\s*(left|right|top|bottom|inset)\s*:/.test(el.getAttribute('style'))).length : 0;
     const avance = fluide ? [...plan.querySelectorAll('.rn-bt:is(.go, .rn-combat)')].filter(b => { const x = boite(b); return !b.closest('.rn-bas') || x.bottom > H + 0.5 || x.top < 0 || x.right > L + 0.5; }).length : 0;
-    return { fluide, couverts, horsPlace, imbriquees, coupe, coords, avance, lecture: [...plan.querySelectorAll('.rn-lecture, .rn-col, .rn-comptoir')].some(haut),
+    return { fluide, couverts, horsPlace, imbriquees, coupe, coords, avance, lecture, accueil, chance: !!plan.querySelector('.rn-chance'),
       defile: de.scrollHeight > H + 1 || de.scrollWidth > L + 1 || racine.scrollHeight > racine.clientHeight + 1 || plan.scrollHeight > plan.clientHeight + 1,
       plan: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], dehors, bords,
       ecusson: (() => { const e = plan.querySelector('.rn-hud > :first-child'); return e ? [Math.round(boite(e).left), Math.round(boite(e).top)] : null; })(),
@@ -166,6 +194,8 @@ async function mesurer(page, nom, { garde = true } = {}) {
   if (m.defile || (garde && m.plan.join() !== `0,0,${L},${H}`) || (m.fluide && m.plan.join() !== `0,0,${L},${H}`)) fautes.defile.push(`${ici} (${m.plan.join(' ')})`);
   // Aux écrans de référence, aucun milieu ne défile hors d'un tableau.
   if (m.lecture && HAUTS.includes(ecran)) fautes.defile.push(`${ici} : son milieu défile`);
+  if (m.accueil) accueils[`${nom} à ${ecran}`] = m.accueil;
+  if (m.chance) chances.add(nom);
   if (m.dehors) fautes.dehors.push(`${ici} : ${m.dehors} points hors de la scène`);
   if (m.couverts) fautes.couvert.push(`${ici} : ${m.couverts} bloc${m.couverts > 1 ? 's' : ''}`);
   if (m.horsPlace.length) fautes.cadre.push(`${ici} : ${m.horsPlace.join(', ')} sort de sa place ou défile de côté`);
@@ -195,10 +225,11 @@ async function ouvrir(R, meta = null, cartable = null, [largeur, hauteur] = [LAR
   return page;
 }
 const geste = async (page, a, v = null) => {
-  const el = await page.$(v == null ? `#runModal [data-a="${a}"]:not([disabled])` : `#runModal [data-a="${a}"][data-v="${v}"]:not([disabled])`);
-  if (!el) return false;
-  // Une cible couverte (sous le bas, sous un voisin) ne se touche pas : c'est une faute nommée, pas un juge qui plante.
-  const touche = await el.click({ timeout: 6000 }).then(() => true, () => false);
+  const cible = page.locator(v == null ? `#runModal [data-a="${a}"]:not([disabled])` : `#runModal [data-a="${a}"][data-v="${v}"]:not([disabled])`).first();
+  if (!await cible.count()) return false;
+  // Une cible couverte (sous le bas, sous un voisin) ne se touche pas : c'est une faute nommée, pas un juge qui plante. La
+  // cible se cherche au moment du toucher, comme un doigt : une scène redessinée entre-temps ne fait pas tomber le geste.
+  const touche = await cible.click({ timeout: 6000 }).then(() => true, () => false);
   if (!touche) { const { width, height } = page.viewportSize(); fautes.couvert.push(`${a}${v == null ? '' : ` ${v}`} à ${width} × ${height} : la cible ne se touche pas`); return false; }
   await page.waitForTimeout(450);
   return true;
@@ -264,19 +295,21 @@ const meta = { present: [] };
   meta.present.push([`une run d'avant s'arrête : ${du} médailles versées une fois, dites au départ, la run effacée`, du > 0 && un.run === null && un.m === 10 + du && un.mot.includes(`+${du} médailles`) && deux.m === un.m && !deux.mot.includes('médailles</span>')]);
   await page.close();
 }
-const tableaux = {};
+const tableaux = {}, soir = {};
 for (const [cle, suites] of Object.entries(SUITES)) {
   if (!saves[cle]) continue;
-  // Le marché et les pochettes s'ouvrent la caisse garnie : la pièce, la carte à monter et une pochette s'y paient.
+  // Le marché et les pochettes s'ouvrent la caisse garnie : la pièce, la carte à monter et une pochette s'y paient ; les deux pochettes du quart sont encore à l'étal.
   if (cle === 'bilan' || cle === 'resultat') saves[cle].jetons = Math.max(saves[cle].jetons, 80);
+  if (cle === 'resultat') saves[cle].quart.pochettes = [];
   const page = await ouvrir(saves[cle]);
   await mesurer(page, NOMS[cle]);
   for (const [nom, gestes] of suites) {
     let ok = true;
     for (const [a, v] of gestes) ok = await geste(page, a, v) && ok;
     if (!ok) { fautes.defile.push(`${nom} : un geste manque (${gestes.map(x => x[0]).join(', ')})`); continue; }
-    if (nom.startsWith('la feuille')) await page.waitForTimeout(1200);
     const m = await mesurer(page, nom);
+    // « Les deux clubs » : leur alignement au complet, ligne par ligne (son rang, ses noms, rien de coupé).
+    if (nom === 'Ce soir, les clubs') soir.leurs = await page.$$eval('#runModal .rn-leurs .rn-lignes > div', l => l.map(d => { const s = d.querySelector('span'), r = d.getBoundingClientRect(), c = d.closest('[data-defile]').getBoundingClientRect(); return { rang: d.querySelector('b').textContent, noms: s.textContent.split(' · ').length, coupe: s.scrollWidth > s.clientWidth + 1 || r.right > c.right + 1 }; }));
     if (m && m.cadre) tableaux[nom] = m.cadre;
     // Un tableau de stats glisse de côté dans sa boîte : glissé au bout, sa dernière colonne se lit, le nom n'a pas bougé, la tête non plus.
     if (m && m.cadre && m.cadre.glisse) tableaux[nom].fige = await page.$eval('#runModal .rn-boite', el => {
@@ -293,23 +326,72 @@ for (const [cle, suites] of Object.entries(SUITES)) {
   await page.close();
 }
 /*
- * LES AUTRES ÉCRANS (V31, docs/refonte-v31.md § 9 ; JP, 25 nov. 2026 : *tout le Rogue en fluide*). Les scènes neuves — le
- * soir, du résultat d'hier au résultat de ce soir, par le bureau et ses onglets — rouvertes de la même sauvegarde à cinq
- * autres écrans : un petit téléphone, une tablette debout, un téléphone couché, un portable court, un ordinateur. À chacun,
- * les mesures de toutes les scènes (rien ne déborde, aucune boîte qui défile dans une autre, l'en-tête au même pixel, le
- * bouton qui avance dans le bas, aucune position au pixel, chaque cible de 44), puis ce que cet écran-là promet.
+ * CE SOIR, DE SAUVEGARDES FABRIQUÉES (V34, docs/refonte-v34.md § 9). Du résultat d'un soir ordinaire sans nouvelle, des
+ * blessés de la veille posés à la main — ce que `figer` garde d'une vraie blessure : les matchs à faire sur le joueur, et sa
+ * ligne au registre, datée du dernier match — pour un matin d'une nouvelle, de deux, de cinq ; puis les pochettes du quart,
+ * une ouverte, les deux ouvertes. Un soir sans nouvelle et un soir de duel se mesurent plus haut, de la vraie sauvegarde.
  */
-const ECRANS = [[360, 640], [820, 1180], [844, 390], [1366, 650], [1440, 900]];
+const AILIERS = SLOTS.filter(c => c.group === 'F' && !c.scratch && c.role !== 'C').map(c => c.i).reverse();
+const avecBlesses = (R0, n) => {
+  const R = copie(R0);
+  for (const i of AILIERS.slice(0, n)) { const j = R.joueurs.find(x => x.i === i); j.bl = 3; R.blessures.push({ k: j.k, games: 3, genre: null, at: R.matchs.length, jour: R.matchs.length - 1 }); }
+  return R;
+};
+const MATINS = [['un matin d\'une nouvelle', 1], ['un matin de deux nouvelles', 2], ['un matin de cinq blessés', 5]];
+if (saves.resultat) {
+  for (const ecran of [[LARGEUR, HAUTEUR], [360, 640]]) for (const [nom, n] of MATINS) {
+    const page = await ouvrir(avecBlesses(saves.resultat, n), null, null, ecran);
+    if (!await geste(page, 'continuer')) fautes.defile.push(`Ce soir, ${nom} : « Continuer » manque`);
+    await mesurer(page, `Ce soir, ${nom}`, { garde: false });
+    // Une ligne de nouvelles nomme chacun, ou dit combien il en reste : les blessés nommés et « et N autres » font le compte.
+    if (n === 5 && ecran[0] === LARGEUR) soir.blesses = await page.$$eval('#runModal .rn-accueil .rn-nouv', l => l.map(x => [x.querySelector('small').textContent, x.querySelector('span').textContent]));
+    await page.close();
+  }
+  // Les pochettes : la ligne tant qu'il en reste une ce quart, chacune avec son prix ; plus aucune, plus de ligne.
+  soir.pochettes = [];
+  for (const ouvertes of [[], ['j:bronze'], Object.keys(RUN.POCHETTES)]) {
+    const R = copie(saves.resultat);
+    R.quart.pochettes = ouvertes;
+    const page = await ouvrir(R);
+    await geste(page, 'continuer');
+    const m = await mesurer(page, `Ce soir, ${['les deux pochettes à l\'étal', 'une pochette à l\'étal', 'plus de pochette'][ouvertes.length]}`, { garde: false });
+    soir.pochettes.push([Object.keys(RUN.POCHETTES).length - ouvertes.length, m && m.accueil ? m.accueil.poch : null]);
+    // … et l'étal s'ouvre de trois portes : la ligne de l'accueil, tes jetons dans l'en-tête, la ligne de la Masse.
+    if (!ouvertes.length) {
+      soir.portes = [];
+      const etal = async () => { await page.waitForTimeout(450); const ok = !!await page.$('#runModal [data-a="pochette"]'); await geste(page, 'fermer-etal'); return ok; };
+      for (const [mot, ou, avant] of [['l\'accueil', '.rn-milieu .rn-poch', null], ['tes jetons', '.rn-hud [data-a="etal"]', ['onglet', 'bureau']], ['la Masse', '.rn-milieu [data-a="etal"]', ['onglet', 'masse']]]) {
+        if (avant) await geste(page, ...avant);
+        const el = await page.$(`#runModal ${ou}`);
+        soir.portes.push([mot, !!el && await el.click({ timeout: 6000 }).then(etal, () => false)]);
+      }
+    }
+    await page.close();
+  }
+}
+/*
+ * LES AUTRES ÉCRANS (V31, docs/refonte-v31.md § 9 ; JP, 25 nov. 2026 : *tout le Rogue en fluide*). Le soir, du résultat
+ * d'hier au résultat de ce soir, par Ce soir, ses vues et les onglets, rouvert de la même sauvegarde à cinq autres écrans :
+ * un petit téléphone, une tablette debout, un téléphone couché, un portable court, un ordinateur. À chacun, les mesures de
+ * toutes les scènes (rien ne déborde, aucune boîte qui défile dans une autre, l'en-tête au même pixel, le bouton qui avance
+ * dans le bas, aucune position au pixel, chaque cible de 44), puis ce que cet écran-là promet. À DEUX DE PLUS (V34 : un
+ * portable et un grand écran), Ce soir et ses vues seulement.
+ */
+const ECRANS = [[360, 640], [820, 1180], [844, 390], [1366, 650], [1440, 900]], ECRANS_DU_SOIR = [[1280, 720], [1920, 1080]];
 /* [la scène, ses gestes] ; un geste est [a, v, facultatif] : en large, un segment déplié n'a plus le bouton de sa seconde vue. */
-const PARCOURS = [['le résultat, la feuille', [['seg-r', 'feuille']]], ['le bureau', [['continuer']]], ['l\'alignement', [['onglet', 'alignement']]], ['le banc', [['seg-a', 'banc']]],
+/* Ce soir et ses vues : au téléphone, « Les deux clubs » est à un toucher ; dès deux colonnes, il est déjà ouvert à côté. */
+const DU_SOIR = [['Ce soir, les clubs', [['vue', 'clubs', true]]], ['Ce soir, à surveiller', [['vue', 'surveiller', true]]], ['la vue du quart', [['vue', '', true], ['vue', 'quart']]],
+  ['Ce soir, l\'affiche posée', [['vue', ''], ['affiche', '1']]], ['Ce soir, le duel', [['vue', 'duel', true]]], ['le résultat du soir', [['vue', '', true], ['jouer']]]];
+const PARCOURS_COURT = [['Ce soir', [['continuer']]], ...DU_SOIR];
+const PARCOURS = [['le résultat, la feuille', [['seg-r', 'feuille']]], ['Ce soir', [['continuer']]], ['l\'alignement', [['onglet', 'alignement']]], ['le banc', [['seg-a', 'banc']]],
   ['la masse', [['onglet', 'masse']]], ['le classement', [['onglet', 'ligue']]], ['les meneurs', [['seg-l', 'meneurs']]], ['la cédule', [['seg-l', 'cedule', true]]],
   ['la page d\'un club', [['seg-l', 'classement'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mes matchs', [['seg-c', 'matchs', true]]], ['un match passé', [['match-vu', '0']]],
-  ['la pause', [['fermer-match-vu'], ['onglet', 'bureau'], ['pause']]], ['les pochettes', [['reprendre'], ['etal']]], ['la pochette ouverte', [['pochette']]], ['la feuille du soir', [['rien-signer'], ['aller']]], ['la feuille du soir, les clubs', [['seg-f', 'clubs', true]]], ['la feuille du soir, à surveiller', [['seg-f', 'joueurs', true]]], ['le résultat du soir', [['jouer']]]];
+  ['la pause', [['fermer-match-vu'], ['onglet', 'bureau'], ['pause']]], ['les pochettes', [['reprendre'], ['etal']]], ['la pochette ouverte', [['pochette']]], ['Ce soir, la pochette réglée', [['rien-signer']]], ...DU_SOIR];
 /* Ce qui s'ouvre du soir (V31, tranche 2) : [la sauvegarde, [la scène, ses gestes]…] ; une histoire et le ballottage, si une saison en garde une. */
 const OUVERTS = [['portes', [['les trois portes', []], ['l\'échange', [['vers-echange']]]]], ['piece', [['la pièce gagnée', [['continuer']]]]],
-  ['histoire', [['une histoire', [['ouvrir-histoire']]]]], ['ballottage', [['le ballottage', []]]],
-  // La saison (tranche 3) : le repêchage d'un club imposé, l'ouverture du quart, le bilan et son marché, la fin et le Club.
-  ['pieces', [['le repêchage', []]]], ['quart', [['l\'ouverture du quart', []]]], ['bilan', [['le bilan', []], ['le marché', [['apres-bilan']]]]], ['fin', [['la fin', []], ['le Club', [['club']]]]]];
+  ['histoire', [['une histoire', [['ouvrir-histoire']]]]], ['ballottage', [['le ballottage', []]]], ['trou', [['Ce soir, un trou', []], ['le ballottage, de sa ligne rouge', [['ballottage']]]]],
+  // La saison (tranche 3) : le repêchage d'un club imposé, la vue du quart qui s'ouvre d'elle-même, le bilan et son marché, la fin et le Club.
+  ['pieces', [['le repêchage', []]]], ['quart', [['la vue du quart, d\'elle-même', []]]], ['bilan', [['le bilan', []], ['le marché', [['apres-bilan']]]]], ['fin', [['la fin', []], ['le Club', [['club']]]]]];
 const E = {};
 /* Ce qu'un écran promet d'une scène : ses panneaux, ses colonnes, ses boîtes, ce qui se coupe. */
 const lire = page => page.evaluate(() => {
@@ -323,19 +405,17 @@ const lire = page => page.evaluate(() => {
     // Ce qui décide est à l'écran : la tuile qui mène aux autres joueurs, les réponses d'une histoire dans le bas, ce que « Signer » dit.
     tuileVue: (() => { const t = plan.querySelector('.rn-plie'); if (!t) return null; const r = t.getBoundingClientRect(), c = t.closest('[data-defile]').getBoundingClientRect(); return r.top >= c.top - 1 && r.bottom <= Math.min(c.bottom, innerHeight) + 1; })(),
     reponses: [plan.querySelectorAll('.rn-bas [data-a="reponse"]').length, plan.querySelectorAll('.rn-milieu .rn-deux > div').length], signer: ((plan.querySelector('.rn-bas [data-a="signer"] small') || {}).textContent || ''),
-    soir: plan.querySelector('.rn-p-soir') ? b(plan.querySelector('.rn-p-soir')) : null, proprio: plan.querySelector('.rn-p-proprio') ? b(plan.querySelector('.rn-p-proprio')) : null,
     boites: Object.fromEntries([...plan.querySelectorAll('[data-defile]')].map(x => [x.dataset.defile, { haut: x.scrollHeight > x.clientHeight + 1, cote: x.scrollWidth > x.clientWidth + 1, lignes: x.querySelectorAll('.rn-l:not(.rn-tete):not(.rn-unite):not(.rn-coupe)').length, colonnes: x.querySelector('.rn-tete') ? x.querySelector('.rn-tete').children.length : 0 }])),
     coupes: [...plan.querySelectorAll('.rn-large .rn-l:not(.rn-tete) > :first-child, .rn-alig .rn-l:not(.rn-tete):not(.rn-unite) > :nth-child(2)')].filter(coupe).length };
 });
-if (saves.resultat) for (const ecran of ECRANS) {
-  const cle = `${ecran[0]} × ${ecran[1]}`, page = await ouvrir(saves.resultat, null, null, ecran);
+if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
+  const cle = `${ecran[0]} × ${ecran[1]}`, page = await ouvrir(saves.resultat, null, null, ecran), complet = ECRANS.includes(ecran);
   E[cle] = {};
   await mesurer(page, 'le résultat', { garde: false });
-  for (const [nom, gestes] of PARCOURS) {
+  for (const [nom, gestes] of complet ? PARCOURS : PARCOURS_COURT) {
     let ok = true;
     for (const [a, v, facultatif] of gestes) ok = (await geste(page, a, v) || !!facultatif) && ok;
     if (!ok) { fautes.ecrans.push(`${nom} à ${cle} : un geste manque (${gestes.map(x => x[0]).join(', ')})`); continue; }
-    if (nom === 'la feuille du soir') await page.waitForTimeout(1200);
     await mesurer(page, nom, { garde: false });
     E[cle][nom] = await lire(page);
     // Une pochette payée, ouverte : Échap ouvre la pause, il n'y renonce pas ; Échap encore, et la pochette est toujours là.
@@ -366,7 +446,7 @@ if (saves.resultat) for (const ecran of ECRANS) {
   }
   await page.close();
   // Ce qui s'ouvre du soir, chacun de sa sauvegarde.
-  for (const [save, scenes] of OUVERTS) {
+  for (const [save, scenes] of complet ? OUVERTS : []) {
     if (!saves[save]) continue;
     const p2 = await ouvrir(saves[save], null, null, ecran);
     for (const [nom, gestes] of scenes) {
@@ -393,7 +473,7 @@ const VOULUES = ['le départ', ...Object.keys(SUITES).filter(k => !FACULTATIVES.
   'le départ, ses crans', 'le Club : la variété', 'ton club', 'ton club : les couleurs', 'l\'Album', 'l\'Album, la page suivante', 'l\'Album : les gravées', 'l\'Album : les entraîneurs', 'le palmarès', 'le solde', 'le départ, une run d\'avant arrêtée'];
 exiger('chaque scène du devis s\'ouvre', VOULUES.every(n => vues.includes(n)), VOULUES.filter(n => !vues.includes(n)).join(', ') || `${vues.length} scènes`);
 exiger('entre deux runs : les crans et la philosophie neuve au départ, le Club qui se ferme d\'où on vient, le solde puis le départ, une run d\'avant arrêtée', meta.present.every(x => x[1]), meta.present.filter(x => !x[1]).map(x => x[0]).join(' · ') || `${meta.present.length} gestes`);
-exiger('aucune scène ne fait défiler la page ; à 390 × 844, 820 × 1180 et 1440 × 900, aucun milieu ne défile hors d\'un tableau', !fautes.defile.length, fautes.defile.slice(0, 4).join(' · '));
+exiger('aucune scène ne fait défiler la page ; à 390 × 844, 820 × 1180 et 1440 × 900, aucun milieu ne défile hors d\'un tableau (Ce soir excepté, un matin de deux nouvelles ou plus)', !fautes.defile.length, fautes.defile.slice(0, 4).join(' · '));
 exiger('rien du site ne dépasse : ni en-tête, ni barre du site', !fautes.dehors.length, fautes.dehors.slice(0, 4).join(' · '));
 exiger('une boîte qui défile reste à sa place, jamais dans une autre ; de côté, seulement un tableau de stats', !fautes.cadre.length, fautes.cadre.slice(0, 4).join(' · ') || `${Object.keys(tableaux).length} tableaux`);
 const C = tableaux['le classement'];
@@ -406,21 +486,47 @@ const MP = tableaux['un match passé, sa feuille'], MM = tableaux['mes matchs'];
 exiger('un match passé se rouvre de Mon club : sa feuille de match gardée dit encore les patineurs des deux clubs', !!MP && MP.patineurs.length === 2 && MP.patineurs.every(n => n >= 15) && !!MM && MM.lignes >= 1, MP ? `${MP.patineurs.join(' et ')} patineurs` : 'pas de feuille');
 exiger('l\'alignement montre tes vingt-trois', !!tableaux['l\'alignement'] && tableaux['l\'alignement'].lignes >= 23, tableaux['l\'alignement'] ? `${tableaux['l\'alignement'].lignes} lignes` : 'pas de tableau');
 exiger('aucun bloc ni aucune cible ne passe sous les boutons du bas ni sous les onglets, aucune réponse d\'histoire n\'est coupée', !fautes.couvert.length, fautes.couvert.slice(0, 4).join(' · '));
-exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs au même pixel, à chaque écran', !fautes.hud.length && huds.size === ECRANS.length + 1, fautes.hud.slice(0, 4).join(' · ') || [...huds].map(([e, h]) => `${e} : ${h.slice(0, 2).join(',')}`).join(' · '));
+exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs au même pixel, à chaque écran', !fautes.hud.length && huds.size === ECRANS.length + ECRANS_DU_SOIR.length + 1, fautes.hud.slice(0, 4).join(' · ') || [...huds].map(([e, h]) => `${e} : ${h.slice(0, 2).join(',')}`).join(' · '));
+// ---- Ce soir (V34, docs/refonte-v34.md § 9) ----
+{
+  const a = (nom, ecran) => accueils[`${nom} à ${ecran}`] || null, dit = x => (x ? `${x.nouv} nouvelle${x.nouv > 1 ? 's' : ''}, ${x.defile ? 'défile' : 'sans défiler'}` : 'pas mesuré');
+  const SOIRS = [['Ce soir', 'un soir ordinaire', 0], ['Ce soir, l\'affiche posée', 'un duel', 0], ['Ce soir, un matin d\'une nouvelle', 'une nouvelle', 1]];
+  const T = SOIRS.map(([nom, mot, n]) => [mot, a(nom, '390 × 844'), n]);
+  exiger('à 390 × 844, Ce soir tient sans défiler un soir ordinaire, un soir de duel et un matin d\'une nouvelle', T.every(([, x, n]) => x && x.nouv === n && !x.defile), T.map(([mot, x]) => `${mot} : ${dit(x)}`).join(' · '));
+  const haut = x => !!x && x.chance === true && x.filet === true && x.geste === true, plis = x => (x ? ['chance', 'filet', 'geste'].filter(k => x[k] !== true).map(k => ({ chance: 'ta chance', filet: 'le filet', geste: 'le geste du match' }[k])).join(', ') || 'tout au-dessus du pli' : 'pas mesuré');
+  const D = a('Ce soir, un matin de deux nouvelles', '390 × 844');
+  exiger('… un matin de deux nouvelles, ta chance, le filet et le geste du match restent au-dessus du pli', !!D && D.nouv === 2 && haut(D), D ? `${dit(D)} ; sous le pli : ${plis(D) === 'tout au-dessus du pli' ? 'rien' : plis(D)}` : 'pas mesuré');
+  const P = SOIRS.map(([nom, mot]) => [mot, a(nom, '360 × 640')]);
+  exiger('à 360 × 640, ta chance, le filet et le geste du match sont au-dessus du pli : un soir ordinaire, un duel, un matin d\'une nouvelle', P.every(([, x]) => haut(x)), P.map(([mot, x]) => `${mot} : ${plis(x)}`).join(' · '));
+  informer('les matins chargés', [['deux nouvelles à 360 × 640', a('Ce soir, un matin de deux nouvelles', '360 × 640')], ['cinq blessés à 390 × 844', a('Ce soir, un matin de cinq blessés', '390 × 844')], ['cinq blessés à 360 × 640', a('Ce soir, un matin de cinq blessés', '360 × 640')]].map(([mot, x]) => `${mot} : ${dit(x)}, ${plis(x)}`).join(' · '));
+  // Ta chance : à l'accueil (et sous la pause, qui le couvre), nulle part ailleurs.
+  const ailleurs = [...chances].filter(n => !/^(Ce soir|la pause$)/.test(n));
+  exiger('ta chance ne se montre qu\'à l\'accueil : dans aucune autre scène', chances.has('Ce soir') && !ailleurs.length, ailleurs.join(' · ') || `${chances.size} scènes la portent, toutes Ce soir`);
+  const PO = soir.pochettes || [], portes = soir.portes || [];
+  exiger('la ligne des pochettes est à l\'accueil tant qu\'il en reste une ce quart, chacune à son prix, et l\'étal s\'ouvre de là, de tes jetons et de la Masse', PO.length === 3 && PO.every(([reste, vues]) => vues === reste) && portes.length === 3 && portes.every(x => x[1]),
+    `${PO.map(([reste, vues]) => `${reste} à l'étal : ${vues == null ? 'pas mesuré' : vues ? `la ligne, ${vues} prix` : 'pas de ligne'}`).join(' · ')} ; ${portes.map(([mot, ok]) => `${mot} : ${ok ? 'ouvre' : 'n\'ouvre pas'}`).join(' · ') || 'aucune porte essayée'}`);
+  // Aucune liste coupée en silence.
+  const L = soir.leurs || [], trios = L.filter(x => /^\d/.test(x.rang)), paires = L.filter(x => /^D\d$/.test(x.rang)), gardiens = L.filter(x => x.rang === 'G');
+  exiger('« Les deux clubs » porte leur alignement au complet à 390 × 844 : quatre trios, trois paires, leur gardien, aucune ligne coupée', trios.length === 4 && trios.every(x => x.noms === 3) && paires.length === 3 && paires.every(x => x.noms === 2) && gardiens.length === 1 && L.every(x => !x.coupe),
+    L.length ? `${trios.length} trios (${trios.map(x => x.noms).join(', ')} joueurs), ${paires.length} paires (${paires.map(x => x.noms).join(', ')}), ${gardiens.length} gardien, ${L.filter(x => x.coupe).length} coupée(s)` : 'pas lu');
+  const B = (soir.blesses || []).filter(([k]) => k === 'Infirmerie'), reste = B.map(([, d]) => d.match(/^et (\d+) autres? blessés? hier/)).filter(Boolean).reduce((s, m) => s + Number(m[1]), 0), nommes = B.filter(([, d]) => !/^et \d+ autres? blessés? hier/.test(d)).length;
+  exiger('cinq blessés la veille : quatre lignes de nouvelles au plus, chacun nommé ou compté dans « et N autres »', (soir.blesses || []).length >= 1 && (soir.blesses || []).length <= 4 && nommes + reste === 5, soir.blesses ? `${soir.blesses.length} lignes : ${nommes} nommés, ${reste} dans « et N autres »` : 'pas lu');
+}
 // ---- les autres écrans (V31) ----
 {
   const e = (ecran, nom) => (E[ecran] || {})[nom] || null, bas = (x, k) => Math.max(0, ...x.panneaux.map(p => p[k]));
-  exiger('le soir s\'ouvre à cinq autres écrans, du petit téléphone à l\'ordinateur', !fautes.ecrans.length && ECRANS.every(([l, h]) => PARCOURS.every(([nom]) => (E[`${l} × ${h}`] || {})[nom])), fautes.ecrans.slice(0, 4).join(' · ') || `${ECRANS.map(x => x.join(' × ')).join(' · ')} : ${PARCOURS.length + 1} scènes chacun`);
+  exiger('le soir s\'ouvre à cinq autres écrans, du petit téléphone à l\'ordinateur, Ce soir et ses vues à deux de plus', !fautes.ecrans.length && ECRANS.every(([l, h]) => PARCOURS.every(([nom]) => (E[`${l} × ${h}`] || {})[nom])) && ECRANS_DU_SOIR.every(([l, h]) => PARCOURS_COURT.every(([nom]) => (E[`${l} × ${h}`] || {})[nom])),
+    fautes.ecrans.slice(0, 4).join(' · ') || `${ECRANS.map(x => x.join(' × ')).join(' · ')} : ${PARCOURS.length + 1} scènes chacun ; ${ECRANS_DU_SOIR.map(x => x.join(' × ')).join(' · ')} : ${PARCOURS_COURT.length + 1}`);
   exiger('une scène neuve ne pose rien au pixel, et son bouton qui avance est dans le bas, à l\'écran', !fautes.neuf.length, fautes.neuf.slice(0, 4).join(' · '));
-  const P = e('360 × 640', 'le bureau');
-  exiger('à 360 × 640, rien ne rapetisse : ce soir et le proprio se lisent sans défiler', !!P && !!P.soir && !!P.proprio && P.soir.h >= P.milieu.h - 1 && P.proprio.b <= P.milieu.b + 1, P && P.proprio ? `le proprio finit à ${Math.round(P.proprio.b)} px, le milieu à ${Math.round(P.milieu.b)}` : 'pas de bureau');
   const place = (E['360 × 640'] || {}).place;
   exiger('un tableau garde sa place : défilé au bas des lignes, le dernier joueur tenu, la boîte n\'a pas bougé', !!place && place[0] > 0 && Math.abs(place[0] - place[1]) <= 1, place ? `${Math.round(place[0])} px, puis ${Math.round(place[1])}` : 'pas mesuré');
-  const T = e('820 × 1180', 'le bureau');
-  exiger('à la tablette, le bureau tient en deux colonnes et ses panneaux descendent à la moitié du milieu', !!T && T.colonnes === 2 && bas(T, 'b') - T.milieu.h >= 0.5 * (T.milieu.b - T.milieu.h), T ? `${T.colonnes} colonnes, jusqu'à ${Math.round((100 * (bas(T, 'b') - T.milieu.h)) / (T.milieu.b - T.milieu.h))} % du milieu` : 'pas de bureau');
-  const G = e('1440 × 900', 'le bureau');
-  exiger('à l\'ordinateur, le bureau s\'étale : trois colonnes, six panneaux dont le haut est à l\'écran, jusqu\'à 85 % de la largeur et 60 % de la hauteur', !!G && G.colonnes === 3 && G.panneaux.length >= 6 && G.panneaux.every(p => p.h < G.milieu.b) && bas(G, 'd') >= 0.85 * 1440 && bas(G, 'b') - G.milieu.h >= 0.6 * (G.milieu.b - G.milieu.h),
-    G ? `${G.colonnes} colonnes, ${G.panneaux.length} panneaux, jusqu'à ${Math.round(bas(G, 'd'))} px de large et ${Math.round((100 * (bas(G, 'b') - G.milieu.h)) / (G.milieu.b - G.milieu.h))} % du milieu` : 'pas de bureau');
+  const T = e('820 × 1180', 'Ce soir');
+  exiger('à la tablette, Ce soir tient en deux colonnes — ce que tu décides, « Les deux clubs » déjà ouvert à côté — et ses panneaux descendent à la moitié du milieu', !!T && T.colonnes === 2 && bas(T, 'b') - T.milieu.h >= 0.5 * (T.milieu.b - T.milieu.h), T ? `${T.colonnes} colonnes, jusqu'à ${Math.round((100 * (bas(T, 'b') - T.milieu.h)) / (T.milieu.b - T.milieu.h))} % du milieu` : 'pas de Ce soir');
+  const G = e('1440 × 900', 'Ce soir');
+  exiger('à l\'ordinateur, Ce soir s\'étale : trois colonnes (toi, les clubs, les joueurs), cinq panneaux dont le haut est à l\'écran, jusqu\'à 85 % de la largeur et 60 % de la hauteur', !!G && G.colonnes === 3 && G.panneaux.length >= 5 && G.panneaux.every(p => p.h < G.milieu.b) && bas(G, 'd') >= 0.85 * 1440 && bas(G, 'b') - G.milieu.h >= 0.6 * (G.milieu.b - G.milieu.h),
+    G ? `${G.colonnes} colonnes, ${G.panneaux.length} panneaux, jusqu'à ${Math.round(bas(G, 'd'))} px de large et ${Math.round((100 * (bas(G, 'b') - G.milieu.h)) / (G.milieu.b - G.milieu.h))} % du milieu` : 'pas de Ce soir');
+  const larges = ECRANS_DU_SOIR.map(([l, h]) => `${l} × ${h}`).map(k => [k, (e(k, 'Ce soir') || {}).colonnes]);
+  exiger('… et à 1280 × 720 comme à 1920 × 1080, les trois colonnes', larges.every(([, n]) => n === 3), larges.map(([k, n]) => `${k} : ${n == null ? 'pas mesuré' : `${n} colonnes`}`).join(' · '));
   const A = e('1440 × 900', 'l\'alignement'), M = e('1440 × 900', 'mon club');
   exiger('… tes vingt-trois se lisent à l\'Alignement sans défiler', !!A && !!A.boites.avants && !!A.boites.arriere && !A.boites.avants.haut && !A.boites.arriere.haut && A.boites.avants.lignes + A.boites.arriere.lignes >= 23, A && A.boites.avants ? `${A.boites.avants.lignes} avants et ${A.boites.arriere.lignes} à l'arrière` : 'pas deux boîtes');
   exiger('… et le tableau de Mon club montre ses quatorze colonnes sans glisser, tes matchs à côté', !!M && !!M.boites.patineurs && !M.boites.patineurs.cote && M.boites.patineurs.colonnes === 15 && !!M.boites.matchs, M && M.boites.patineurs ? `${M.boites.patineurs.colonnes - 1} colonnes` : 'pas de tableau');

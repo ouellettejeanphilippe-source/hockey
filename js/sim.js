@@ -4486,6 +4486,8 @@ function pickGoalie(lineup, gameIdx, team = null) {
   // habille maintenant un rappel, qui garde comme un rappel.
   return gardienDeRappel(team, starter || backup) || starter || backup || null;
 }
+/* Pour l'écran : qui ce club enverra devant son filet à son match numéro `matchs`, par le choix même du match. */
+export const gardienPartant = (team, matchs) => pickGoalie(activeLineup(team), matchs, team);
 
 function weightedPick(list, wfn) {
   const ws = list.map(wfn);

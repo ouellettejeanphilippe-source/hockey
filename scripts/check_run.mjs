@@ -11,13 +11,22 @@
  *   LES STATS      ce que chacun a fait chez toi (ses matchs, ses points, son +/−, ses minutes, ses mises en échec…) se
  *                  recompte des feuilles par le compte du moteur ; chaque but hors de l'avantage dit qui était sur la glace ;
  *                  en séries, la saison et les séries se lisent à part (`statsDe`) : les séries recomptées de leurs feuilles ;
- *   LE SOIR        les faits de la feuille du soir (le comparatif, la forme, vos matchs, les clés) se recomptent de ce qui
- *                  est déjà joué ; une à trois clés, toutes différentes ;
+ *   LE SOIR        les faits de Ce soir (le comparatif, la forme, vos matchs, les clés) se recomptent de ce qui est déjà
+ *                  joué ; une à trois clés, toutes différentes ;
+ *   CE SOIR (V34)  le soir naît au bureau et porte ses gestes : une affiche posée, l'auxiliaire choisi et ta chance écrite
+ *                  survivent à une pochette ouverte et à garder-relire ; poser puis retirer une affiche laisse la sauvegarde
+ *                  identique ; ta chance s'écrit une fois (ni le gardien ni un échange de cases ne la changent) et le soir
+ *                  suivant n'en a pas ; un soir de trou, « Au match » ouvre le ballottage et la réponse lance le match, un
+ *                  trou refusé ne se redemande pas, de sa ligne rouge la réponse ramène au bureau ; une histoire pas ouverte
+ *                  tombe quand le match part, et la suivante attend son repos ; une sauvegarde d'avant la V34 se relit (à
+ *                  la feuille avec son affiche posée, à l'ouverture d'un quart, au bureau, au ballottage) ; le gardien que
+ *                  « Leur alignement » nomme est celui que le match envoie (la feuille du match le dit) ;
  *   LE QUART       quatre quarts de 21, 20, 21 et 20 matchs ; trois objectifs, recomptés des matchs joués ; deux manqués coûtent
  *                  un cœur, sauf au dernier quart pour un club des seize ; jamais sous zéro cœur ;
  *   LES GROS       au plus trois affiches posées par quart ; un gros match gagné ouvre trois portes dont le club battu ;
  *                  la caisse jamais sous zéro, le plafond jamais dépassé, une pochette de chaque sorte au plus par quart ;
  *   LE GARDIEN     après chaque match, le filet revient au partant (le jeu ne choisit pas à ta place, il n'oublie pas non plus) ;
+ *                  ce que Ce soir dit de chacun (son départ de suite, le départ où il s'use, ses jambes) est ce que le moteur lira ;
  *   LES SÉRIES     les seize premiers, huit séries puis quatre, deux, une ; quatre victoires pour passer ; une série perdue finit
  *                  la run ; hors des seize, pas de séries ;
  *   LA FIN         les médailles recomptées (les quarts, les rondes, la caisse à dix jetons pour une) ;
@@ -25,11 +34,12 @@
  *
  *   node scripts/check_run.mjs            (une vingtaine de secondes, dans `tout.mjs` ; `GRAINE`, 7 ; `ROBOT`, malin)
  */
-import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles } from '../js/sim.js';
+import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
-import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch } from '../js/run.js';
+import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
+  figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette } from '../js/run.js';
 import { CAP } from '../js/sim.js';
-import { jouerLaRun } from './lib/run_robot.mjs';
+import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
 
 const GRAINE = Number(process.env.GRAINE ?? 7), ROBOT = process.env.ROBOT || 'malin';
@@ -37,23 +47,34 @@ const fautes = {};
 const faute = (k, mot) => { (fautes[k] = fautes[k] || []).push(mot); };
 const ok = k => !(fautes[k] || []).length;
 const dit = k => (fautes[k] || []).slice(0, 3).join(' · ');
+const copie = x => JSON.parse(JSON.stringify(x));
 
 function jouer(relireA) {
-  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0 };
+  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0 };
+  const garde = (nom, S, plus = {}) => { if (!vu.gardes[nom]) vu.gardes[nom] = { R: copie(figer(S)), ...plus }; };
   return jouerLaRun(ROBOT, GRAINE, { relireA, espion: (m, S, x) => {
     const R = S.R;
     if (m === 'repeche') {
       if (vu.repeches === 0) vu.bancAuPremierTour = R.banc.length;
       vu.repeches++;
       if (masseDe(S) > CAP - RUN.ESPACE) faute('repechage', `masse ${masseDe(S)} au tour ${vu.repeches}`);
+    } else if (m === 'quart' && R.quart.n === 1) garde('quart', S);
+    else if (m === 'ballottage') garde('ballottage', S);
+    else if (m === 'bureau' && !R.series && R.soir) {
+      // Des matins gardés pour les éprouver à part, sur une copie (plus bas) : un trou, une histoire qui attend, un soir ordinaire.
+      const trou = trouDuSoir(S), h = trou ? null : histoireDuJour(S), loin = R.matchs.length < R.quart.fin - RUN.REPOS_HISTOIRE - 1;
+      if (trou) garde('trou', S);
+      else if (h && R.soir.sorte === 'match' && loin) garde('histoire', S, { cle: h.cle });
+      else if (!h && R.soir.sorte === 'match' && R.quart.affiches > 0 && loin && R.matchs.length > 5 && !R.soir.chance) garde('ordinaire', S);
     } else if (m === 'quart' && R.quart.n === 0) {
       const js = effectifDe(S), n = { F: 0, D: 0, G: 0 };
       for (const p of js) n[groupeDe(p)]++;
       if (js.length !== 23 || new Set(js.map(getPersonKey)).size !== 23) faute('repechage', `${js.length} joueurs`);
       if (n.F < 13 || n.F > 14 || n.D < 7 || n.D > 8 || n.G < 2 || n.G > 3) faute('repechage', `composition ${n.F}-${n.D}-${n.G}`);
       if (R.ligue.clubs.length !== RUN.LIGUE.CLUBS || new Set(R.ligue.clubs.map(c => c.t)).size !== RUN.LIGUE.CLUBS) faute('ligue', 'les clubs de la ligue');
-    } else if (m === 'feuille') {
+    } else if (m === 'soir') {
       vu.feuilles++;
+      vu.leurG = leurFilet(S);
       // Rien n'est joué d'avance : la ligue en est au plus au jour de ton match.
       if (!R.series && R.ligue.jour > R.soir.jour) faute('avance', `la ligue au jour ${R.ligue.jour} avant ton match du jour ${R.soir.jour}`);
       // Les faits du soir (3 déc. 2026) : chaque chiffre du comparatif et chaque clé se recompte de ce qui est déjà joué.
@@ -92,6 +113,13 @@ function jouer(relireA) {
         if (!S.toi.injured.has(x.blesse) || (x.pour && (S.toi.injured.has(x.pour) || !Object.values(S.roster).includes(x.pour)))) faute('lignes', `${x.blesse.n} : son remplaçant`);
       }
       vu.retours += retoursDuJour(S).length;
+      // Devant le filet (V34) : ce que Ce soir dit de chaque gardien est ce que le moteur lira — son départ dans sa suite, ses
+      // jambes de ce soir, et le départ où il s'use : le premier où `jambesGardien` lui en retire.
+      for (const g of SLOTS.filter(c => c.group === 'G' && !c.scratch).map(c => S.roster[c.i]).filter(Boolean)) {
+        const e = etatDuFilet(g), au = k => jambesGardien({ ...g, _suite: k - 1, _aine: 0 });
+        vu.filets[e.jambes < 100 ? 1 : 0]++;
+        if (e.depart !== (g._suite || 0) + 1 || e.jambes !== Math.round(jambesGardien(g)) || !(au(e.use) < 100) || au(e.use - 1) !== 100 || ((g._aine || 0) === 0 && (e.jambes < 100) !== (e.depart >= e.use))) faute('phrase', `${g.n} : ${JSON.stringify(e)}, ${g._suite || 0} départs de suite`);
+      }
       // Ce qui cloche : une marque sur un habillé en santé, à son seuil ; le réserviste qui le dépasse est en civil, en santé, du même groupe.
       vu.soirs++;
       for (const [i, c] of ceQuiCloche(S)) {
@@ -103,6 +131,10 @@ function jouer(relireA) {
         if (c.sorte === 'mieux' && (S.toi.injured.has(c.p) || groupeDe(c.p) !== groupeDe(p) || coteDe(S, c.p) - coteDe(S, p) < CLOCHE.MIEUX || !SLOTS.some(x => x.scratch && S.roster[x.i] === c.p))) faute('cloche', `${c.p.n} meilleur que ${p.n}`);
       }
     } else if (m === 'match') {
+      // Leur gardien (V34) : celui que « Leur alignement » nommait avant le match est celui de la feuille du match.
+      const gEux = x.feuille[x.cote === 'A' ? 'gardienB' : 'gardienA'];
+      vu.leursFilets++;
+      if (!gEux || vu.leurG !== gEux) faute('leurFilet', `match ${R.matchs.length} : annoncé ${vu.leurG ? vu.leurG.n : 'personne'}, dans le filet ${gEux ? gEux.n : 'personne'}`);
       // La lancée des deux côtés (4 déc. 2026) : des joueurs sur leur lancée chez toi et en face, dans la saison.
       const LL = x.feuille.lancees; if (LL) { vu.lancees[0] += LL[x.cote].length; vu.lancees[1] += LL[x.cote === 'A' ? 'B' : 'A'].length; }
       // Les galons du soir : ceux d'un match, dans un gros match seulement, chacun à son seuil ; ceux de la saison, à leur seuil.
@@ -230,6 +262,88 @@ function jouer(relireA) {
 }
 const t0 = Date.now();
 const A = await jouer(null), B = await jouer(30);
+/*
+ * CE SOIR (V34, docs/refonte-v34.md § 9), éprouvé à part : des matins de la run A, gardés puis rouverts en copie
+ * (`ouvrirSeance`), où l'on fait les gestes de l'écran par les fonctions du cœur. La run A n'en sait rien.
+ */
+const V34 = {};
+{
+  const G = A.vu.gardes, ouvrir = R => ouvrirSeance(DONNEES, copie(R)), soir = S => JSON.stringify(S.R.soir);
+  // Jusqu'au prochain matin : le match joué, puis tout ce qui s'ouvre de lui, passé.
+  const auMatin = S => {
+    conclure(S, jouerLeMatch(S));
+    for (let k = 0; S.R.phase !== 'bureau' && S.R.phase !== 'fin' && k < 12; k++) ({ resultat: continuer, piece: pieceReglee, portes: apresLesPortes, bilan: apresLeBilan, marche: quitterLeMarche }[S.R.phase] || (() => { throw new Error(`phase ${S.R.phase}`); }))(S);
+    if (S.R.phase === 'bureau' && !S.R.quart.lu) lireLeQuart(S);
+  };
+  if (G.ordinaire) {
+    // Le soir porte ses gestes : l'affiche, l'auxiliaire, ta chance ; une pochette ouverte puis réglée, gardé puis relu, le soir est le même.
+    const S = ouvrir(G.ordinaire.R), ne = !!S.R.soir && S.R.soir.k === S.R.matchs.length && S.R.soir.sorte === 'match' && !S.R.soir.chance;
+    const a = JSON.stringify(figer(S));
+    const posee = poserLAffiche(S, true), b = JSON.stringify(figer(S)), retiree = poserLAffiche(S, false), c = JSON.stringify(figer(S));
+    V34.affiche = [ne && posee && retiree && a === c && a !== b, ne ? (a === c ? 'la même sauvegarde' : 'la sauvegarde a changé') : 'le soir n\'est pas né au bureau'];
+    poserLAffiche(S, true); choisirLeFilet(S, 'aux'); ecrireLaChance(S, { v: 13, n: 40 });
+    const voulu = soir(S);
+    // (La caisse garnie, la pochette Bronze du quart encore à l'étal : la copie seulement.)
+    S.R.jetons = Math.max(S.R.jetons, RUN.POCHETTES['j:bronze']); S.R.quart.pochettes = S.R.quart.pochettes.filter(k => k !== 'j:bronze');
+    const pochette = acheterLaPochette(S, 'j:bronze', S.ligue[0].pool.slice(0, 3)) && S.R.phase === 'portes' && apresLesPortes(S) === 'bureau';
+    const S2 = ouvrir(figer(S));
+    V34.gestes = [pochette && soir(S) === voulu && soir(S2) === voulu && S2.R.phase === 'bureau' && S2.R.soir.sorte === 'affiche' && estUnDuel(S2.R.soir) && S2.R.soir.filet === 'aux' && S2.toi._filetMatch === 'aux' && S2.R.soir.chance.v === 13,
+      `${pochette ? 'une pochette ouverte' : 'la pochette ne s\'ouvre pas'}, gardé puis relu : ${soir(S2) === voulu ? 'le même soir' : `${soir(S2)} au lieu de ${voulu}`}`];
+    // Ta chance s'écrit une fois : ni le gardien, ni un échange de cases, ni un second compte ne la changent ; le soir suivant n'en a pas, et son filet est au partant.
+    const S3 = ouvrir(G.ordinaire.R);
+    ecrireLaChance(S3, { v: 13, n: 40 }); choisirLeFilet(S3, 'aux');
+    const echange = echangerDeuxCases(S3, 0, 9) || echangerDeuxCases(S3, 0, 3) || echangerDeuxCases(S3, 12, 14);
+    ecrireLaChance(S3, { v: 31, n: 40 }); poserLAffiche(S3, true); poserLAffiche(S3, false); choisirLeFilet(S3, 'partant');
+    const fixe = S3.R.soir.chance.v === 13 && S3.R.soir.chance.n === 40;
+    auMatin(S3);
+    const neuf = S3.R.phase === 'bureau' && !!S3.R.soir && S3.R.soir.k === S3.R.matchs.length && !S3.R.soir.chance && !S3.R.soir.filet && S3.toi._filetMatch === 'partant';
+    V34.chance = [fixe && echange && neuf, `${fixe ? 'la même après le gardien, un échange de cases et un second compte' : `elle a bougé : ${JSON.stringify(S3.R.soir.chance)}`} ; le soir suivant : ${neuf ? 'pas encore de chance, le filet au partant' : JSON.stringify(S3.R.soir)}`];
+    // Une sauvegarde d'avant la V34, à la feuille du soir, son affiche posée : elle rouvre au bureau, le même soir, en duel.
+    const S4 = ouvrir(G.ordinaire.R); poserLAffiche(S4, true);
+    const vieille = copie(figer(S4)); vieille.phase = 'feuille'; delete vieille.quart.lu;
+    const S5 = ouvrir(vieille), vieux = copie(G.ordinaire.R); vieux.soir = null; delete vieux.quart.lu;
+    const S6 = ouvrir(vieux);
+    V34.avant = [['à la feuille, son affiche posée', S5.R.phase === 'bureau' && S5.R.soir.sorte === 'affiche' && S5.R.soir.k === S5.R.matchs.length && S5.R.quart.lu === true && estUnDuel(S5.R.soir)],
+      ['au bureau', S6.R.phase === 'bureau' && S6.R.quart.lu === true && !!S6.R.soir && S6.R.soir.k === S6.R.matchs.length && S6.R.soir.sorte === 'match']];
+  }
+  if (G.quart && V34.avant) {
+    // … à l'ouverture d'un quart (c'était une phase) : au bureau, la vue du quart pas encore lue, le soir né dessous.
+    const vieux = copie(G.quart.R); vieux.phase = 'quart'; vieux.soir = null; delete vieux.quart.lu;
+    const S = ouvrir(vieux), ouverte = S.R.phase === 'bureau' && S.R.quart.lu === false && !!S.R.soir;
+    lireLeQuart(S);
+    V34.avant.push(['à l\'ouverture d\'un quart', ouverte && S.R.quart.lu === true && S.R.soir.k === S.R.matchs.length]);
+  }
+  // Un soir de trou : celui de la run s'il y en a eu un, sinon un soir ordinaire dont cinq ailiers se blessent.
+  const troue = G.trou ? G.trou.R : G.ordinaire ? (() => { const R = copie(G.ordinaire.R); for (const i of [11, 9, 8, 6, 5]) { const j = R.joueurs.find(x => x.i === i); if (j) j.bl = 3; } return R; })() : null;
+  if (troue && trouDuSoir(ouvrir(troue))) {
+    const repondre = (S, prendre) => { let ou = reclamer(S, prendre ? offresVues(S)[0] : null); for (let k = 0; ou === 'ballottage' && k < 8; k++) ou = reclamer(S, prendre ? offresVues(S)[0] : null); return ou; };
+    // « Au match » ouvre le ballottage ; la réponse, prise ou refusée, lance le match ; le soir n'a pas bougé.
+    const S = ouvrir(troue), avant = soir(S), ouvert = ouvrirLeBallottage(S, { match: true }) && S.R.phase === 'ballottage' && S.R.ballottage.match === true;
+    // Gardé au ballottage, relu : la réponse lance encore le match.
+    const S1 = ouvrir(figer(S)), pris = repondre(S1, true), prets = S1.R.prets.length;
+    const S2 = ouvrir(troue); ouvrirLeBallottage(S2, { match: true });
+    const refuse = repondre(S2, false), redemande = !!trouDuSoir(S2) || ouvrirLeBallottage(S2, { match: true });
+    // De sa ligne rouge : la réponse ramène au bureau, le match ne part pas.
+    const S3 = ouvrir(troue); ouvrirLeBallottage(S3);
+    const ligne = reclamer(S3, null);
+    V34.trou = [ouvert && pris === 'match' && S1.R.phase === 'bureau' && soir(S1) === avant && prets >= 1 && refuse === 'match' && !redemande && S2.R.refuses.length >= 1 && soir(S2) === avant && ligne === 'bureau',
+      `${G.trou ? 'un trou de la run' : 'un trou fabriqué'} : « Au match » ${ouvert ? 'ouvre le ballottage' : 'n\'ouvre rien'} ; réclamé : ${pris}, ${prets} prêt(s) ; refusé : ${refuse}, ${redemande ? 'redemandé' : 'pas redemandé'} ; de sa ligne rouge : ${ligne}`];
+    // Une sauvegarde d'avant la V34, au ballottage (il venait avant la feuille, sans soir) : la réponse ramène au bureau, le soir y naît.
+    const S4 = ouvrir(troue); ouvrirLeBallottage(S4);
+    const vieux = copie(figer(S4)); vieux.soir = null; delete vieux.quart.lu;
+    const S5 = ouvrir(vieux), la = S5.R.phase === 'ballottage' && offresVues(S5).length > 0, ou = reclamer(S5, offresVues(S5)[0]);
+    if (V34.avant) V34.avant.push(['au ballottage', la && ou === 'bureau' && S5.R.phase === 'bureau' && !!S5.R.soir && S5.R.quart.lu === true]);
+  }
+  if (G.histoire) {
+    // Une histoire pas ouverte : là ce matin, tombée quand le match part ; la suivante attend son repos.
+    const S = ouvrir(G.histoire.R), n0 = S.R.matchs.length, h = histoireDuJour(S), la = !!h && h.cle === G.histoire.cle;
+    const matins = [];
+    for (let k = 0; k < RUN.REPOS_HISTOIRE && S.R.phase === 'bureau'; k++) { auMatin(S); if (S.R.phase === 'bureau') matins.push([S.R.matchs.length - n0, !!histoireDuJour(S)]); }
+    const tot = matins.filter(([d, x]) => x && d < RUN.REPOS_HISTOIRE);
+    V34.histoire = [la && S.R.hRepos >= n0 && matins.length === RUN.REPOS_HISTOIRE && !tot.length && !S.R.histoires.includes(G.histoire.cle),
+      `${la ? `« ${G.histoire.cle} » au match ${n0 + 1}` : 'pas d\'histoire ce matin-là'} ; les ${matins.length} matins d'après : ${matins.map(([d, x]) => `+${d} ${x ? 'une histoire' : 'rien'}`).join(', ')}`];
+  }
+}
 const empreinte = ({ r }) => JSON.stringify([r.pts, r.rang, r.coeurs, r.fin, r.R.matchs, r.R.ligue && r.R.ligue.fiches, r.R.jetons, r.R.banc, r.R.joueurs.map(j => j.k), r.R.histoires]);
 
 exiger('le repêchage : trois pièces avant le premier tour, vingt-trois tours', A.vu.bancAuPremierTour === 3 && A.vu.repeches === 23, `${A.vu.bancAuPremierTour} pièces, ${A.vu.repeches} tours`);
@@ -251,6 +365,14 @@ exiger('un gros match gagné ouvre trois portes, dont le club battu', ok('portes
 exiger('la caisse jamais sous zéro, le plafond jamais dépassé', ok('caisse') && ok('plafond'), dit('caisse') || dit('plafond'));
 exiger('une pochette de chaque sorte au plus par quart', ok('pochettes'), dit('pochettes') || `${A.r.pochettes} pochettes`);
 exiger('après chaque match, le filet revient au partant', ok('filet'), dit('filet'));
+exiger('devant le filet : ce que Ce soir dit de chaque gardien (son départ de suite, le départ où il s\'use, ses jambes) est ce que le moteur lira', ok('phrase') && A.vu.filets[0] > 0 && A.vu.filets[1] > 0, dit('phrase') || `${A.vu.filets[0]} soirs-gardiens reposés, ${A.vu.filets[1]} usés`);
+exiger('« Leur alignement » nomme le gardien que le match envoie, en saison comme en séries', ok('leurFilet') && A.vu.leursFilets >= 82, dit('leurFilet') || `${A.vu.leursFilets} matchs, le même gardien annoncé et joué`);
+exiger('le soir porte ses gestes : une affiche posée, l\'auxiliaire et ta chance survivent à une pochette ouverte et à garder-relire', !!V34.gestes && V34.gestes[0], V34.gestes ? V34.gestes[1] : 'aucun soir ordinaire gardé');
+exiger('poser puis retirer une affiche laisse la sauvegarde identique', !!V34.affiche && V34.affiche[0], V34.affiche ? V34.affiche[1] : 'aucun soir ordinaire gardé');
+exiger('ta chance s\'écrit une fois : ni le gardien, ni un échange de cases ne la changent ; le soir suivant naît sans elle', !!V34.chance && V34.chance[0], V34.chance ? V34.chance[1] : 'aucun soir ordinaire gardé');
+exiger('un soir de trou : « Au match » ouvre le ballottage et la réponse lance le match ; refusé, il ne se redemande pas ; de sa ligne rouge, la réponse ramène au bureau', !!V34.trou && V34.trou[0], V34.trou ? V34.trou[1] : 'aucun trou à éprouver');
+exiger('une histoire pas ouverte tombe quand le match part, et la suivante attend son repos', !!V34.histoire && V34.histoire[0], V34.histoire ? V34.histoire[1] : 'aucun matin d\'histoire gardé');
+exiger('une sauvegarde d\'avant la V34 se relit : à la feuille avec son affiche posée, au bureau, à l\'ouverture d\'un quart, au ballottage', !!V34.avant && V34.avant.length === 4 && V34.avant.every(x => x[1]), V34.avant ? V34.avant.map(([mot, bon]) => `${mot} : ${bon ? 'relue' : 'NON'}`).join(' · ') : 'aucun soir ordinaire gardé');
 exiger('les séries sont les vraies : seize clubs, quatre victoires, une série perdue finit la run', ok('series'), dit('series') || (A.r.R.series ? `${A.r.rondes} ronde(s) gagnée(s)` : `pas de séries (${A.r.fin.cause})`));
 exiger('les médailles et les galons se recomptent ; personne deux fois dans la run', ok('medailles') && ok('galons') && ok('vus') && A.vu.fin, dit('medailles') || dit('galons') || dit('vus') || `${A.r.fin.medailles} médailles`);
 {

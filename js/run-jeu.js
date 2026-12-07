@@ -1,8 +1,12 @@
 /*
  * LE ROGUE, À L'ÉCRAN (V30, docs/refonte-v30-2.md § 3.8 ; JP, 16 nov. 2026 : *un EHM, mais avec un côté rogue*). La coquille
- * de la run : une scène plein écran (`#runModal`), un plan fixe de 390 × 844 mis à l'échelle de l'écran, sans en-tête de
- * site. Ce module charge les saisons, ouvre ou reprend la séance (js/run.js), garde la run à chaque geste (`cap82_run`), et
- * joue les gestes des scènes (js/run-scenes.js : chaque bouton porte `data-a`).
+ * de la run : une scène plein écran (`#runModal`), en fluide du téléphone à l'ordinateur (V31), sans en-tête de site. Ce
+ * module charge les saisons, ouvre ou reprend la séance (js/run.js), garde la run à chaque geste (`cap82_run`), et joue les
+ * gestes des scènes (js/run-scenes.js : chaque bouton porte `data-a`).
+ *
+ * EN SAISON, L'ACCUEIL EST LE MATCH (V34, docs/refonte-v34.md ; JP, 7 déc. 2026) : la run arrive au bureau, le soir y est né,
+ * et la coquille compte ta chance une fois, puis l'écrit dans le soir. « Au match » lance le match — le ballottage d'abord,
+ * s'il reste un trou sans réponse.
  *
  * Un match lancé est joué : il se compte tout de suite (`conclure`), puis il se suit au direct du jeu (js/direct.js). Quitter
  * pendant qu'on le regarde reprend à son résultat, qui est son sommaire.
@@ -34,21 +38,27 @@ import { showPlayerModal } from './fiche.js';
 import { VERSION } from './version.js';
 import { RATINGS_VERSION } from './ratings.js';
 import {
-  VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, versLeBureau,
-  allerAuMatch, retourAuBureau, poserLAffiche, mettreLEnjeu, fixerLElite, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
+  VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
+  ouvrirLeBallottage, retourAuTableau, poserLAffiche, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
   relancerLesPortes, apresLesPortes, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
 } from './run.js';
 import {
-  sceneAttente, sceneDepart, sceneRepechage, sceneQuart, sceneBureau, sceneFeuille, sceneResultat, scenePortes, scenePorte, sceneEchange,
-  scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, jaugeDeCeSoir, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
+  sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
+  scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
 } from './run-scenes.js';
 
 const CLE = 'cap82_run';
-/* La chance de la feuille du soir, en tranches de `TRANCHE` matchs. */
-const TRANCHES = 4, TRANCHE = 30;
+/*
+ * Ta chance de ce soir se compte en tranches de `TRANCHE` matchs, pour ne pas figer l'écran. `PLANCHER` (ms) : « Au match »
+ * ne s'allume jamais plus tôt après l'arrivée sur Ce soir — il est à la place du « Continuer » du résultat, et un double
+ * toucher lancerait un match qui se compte tout de suite.
+ */
+const TRANCHES = 4, TRANCHE = 30, PLANCHER = 400;
 
 let racine = null, plan = null, S = null, V = {}, ctx = null, minuterie = null, pageVue = null;
+/* Le soir dont la chance se compte ; un doigt posé sur l'écran, et la scène à refaire quand il se lève. */
+let enCompte = null, doigtPose = false, aRefaire = false;
 /* Le monde d'une run : toutes les saisons (JP : *toutes les années ensemble*). La même fonction `shard` d'une run à l'autre : js/run.js ne classe les clubs qu'une fois par visite. */
 const SHARDS = new Map(), LOT = 6;
 const shardCharge = s => SHARDS.get(s) || null;
@@ -77,7 +87,6 @@ function garder() { if (S) { figer(S); try { localStorage.setItem(CLE, JSON.stri
 const oublier = () => { try { localStorage.removeItem(CLE); } catch { /* rien à oublier */ } };
 
 /* ---------- la coquille ---------- */
-/* Le plan fixe des scènes pas encore refaites (V31, tranches 2 et 3) : 390 × 844, mis à l'échelle de l'écran. */
 /*
  * LA PLACE DONT UNE SCÈNE DISPOSE, en un mot (V31, docs/refonte-v31.md § 3.3) : étroit, moyen (deux colonnes de panneaux
  * tiennent), large (trois). La scène rend le contenu qui va avec ; quand le mot change (une fenêtre qu'on élargit, un
@@ -97,8 +106,7 @@ const surLaLargeur = () => {
   if (V.ecran === 'club' && V.club && V.club.page === 'album') chargerLaPageDeLAlbum();
 };
 /*
- * MONTRER une scène. Une scène neuve (son milieu) prend l'écran en grille ; une scène d'avant garde son plan fixe.
- * Chaque boîte qui défile porte un nom (`data-defile`) : quand la même page se redessine (un joueur tenu, un tri, une
+ * MONTRER une scène : elle prend l'écran en grille. Chaque boîte qui défile porte un nom (`data-defile`) : quand la même page se redessine (un joueur tenu, un tri, une
  * fenêtre élargie), chacune garde sa place, de haut en bas et de côté ; une page neuve repart du haut — sauf le
  * classement, qui s'ouvre sur ton club. Au clavier ou à la manette, le focus revient au bouton qu'on tenait (le même
  * geste, la même valeur), sinon à celui qui avance : le rendu ne le laisse pas tomber. Sous la pause, la scène ne se touche pas.
@@ -141,9 +149,11 @@ function fermer() {
   clearTimeout(minuterie);
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).removeEventListener('change', surLaLargeur);
   document.removeEventListener('click', nomDuDirect);
+  for (const fin of ['pointerup', 'pointercancel']) window.removeEventListener(fin, doigtLeve, true);
   if (racine) racine.remove();
   document.body.classList.remove('run-ouverte');
   racine = plan = S = null; V = {};
+  enCompte = null; doigtPose = aRefaire = false;
   applyTeamColors(teinteDAvant);
   if (ctx && ctx.onFerme) ctx.onFerme();
 }
@@ -162,10 +172,13 @@ export async function ouvrirRun(c = {}) {
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).addEventListener('change', surLaLargeur);
   document.addEventListener('click', nomDuDirect);
   racine.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && racine.contains(b)) geste(b.dataset.a, b.dataset.v); });
+  // Un doigt posé : la scène ne se refait pas sous lui (`refaireQuandLibre`) ; levé, son toucher d'abord, puis la scène.
+  racine.addEventListener('pointerdown', () => { doigtPose = true; });
+  for (const fin of ['pointerup', 'pointercancel']) window.addEventListener(fin, doigtLeve, true);
   const R = lire();
   if (R && R.v === VERSION_DE_LA_RUN) {
-    montrer(sceneAttente('On rouvre le bureau…'));
-    await charger('On rouvre le bureau :');
+    montrer(sceneAttente('On rouvre ta saison…'));
+    await charger('On rouvre ta saison :');
     S = ouvrirSeance(donnees(), R);
     garderLesForces();
     poserClubLu(() => (S ? { team: S.toi } : null));
@@ -281,10 +294,11 @@ function rendre() {
     if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), false, `match-vu:${V.matchVu}:${V.segM || ''}`];
     switch (R.phase) {
       case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.page || 0}`];
-      case 'quart': return [sceneQuart(S)];
-      case 'bureau': case 'series': return [sceneBureau(S, V), false, `${V.onglet || 'bureau'}:${V.segA || ''}:${V.segS || ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}:${V.ranger ? 1 : 0}`];
+      // Le bureau : son onglet, et à « Ce soir » sa vue (le quart tant qu'il n'est pas lu) ; un soir de duel, Ce soir est en rouge. Un soir neuf repart du haut.
+      case 'bureau': case 'series': { const quart = !R.series && (!R.quart.lu || V.vue === 'quart'), ceSoir = !V.onglet || V.onglet === 'bureau';
+        return [sceneBureau(S, V), ceSoir && !quart && !!R.soir && enDuel(R.soir), `${V.onglet || 'bureau'}:${ceSoir ? `${R.matchs.length}:${quart ? 'quart' : V.vue || ''}` : ''}:${V.segA || ''}:${V.segS || ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}:${V.ranger ? 1 : 0}`]; }
       case 'ballottage': return [sceneBallottage(S, V), false, 'ballottage'];
-      case 'feuille': return [sceneFeuille(S, V), enDuel(R.soir)];
+      case 'feuille': return [sceneDuSoir(S, V), true, `serie:${V.vue || ''}`];
       case 'resultat': return [sceneResultat(S, V), false, `resultat:${V.segR || ''}`];
       case 'piece': return [scenePieceGagnee(S, V), false, 'piece'];
       case 'portes': return R.portes.pochette ? [scenePorte(S, V), false, `pochette:${V.page || 0}`] : [scenePortes(S, V), false, `portes:${R.portes.tour}`];
@@ -296,17 +310,21 @@ function rendre() {
   const [html, rouge, page] = dessous();
   montrer(V.pause ? html + scenePause(S, V) : html, { rouge, page });
 }
-/* Entrer dans la phase où la run en est : ce que sa scène demande (ta chance, leur intention, la fin). */
+/* Entrer dans la phase où la run en est : ce que sa scène demande (le soir à préparer, la fin). */
 function entrer() {
   const R = S.R;
   clearTimeout(minuterie);
   V = {};
-  if (R.phase === 'feuille') preparerLaFeuille();
+  if (R.soir && (R.phase === 'bureau' || R.phase === 'feuille')) preparerLeSoir();
   if (R.phase === 'fin') finDeLaRun();
   rendre();
 }
-/* La feuille d'un duel dit leur intention et ce qu'elle te coûte ; toute feuille calcule ta chance. Refait quand la sorte du soir change (une affiche posée). */
-function preparerLaFeuille() {
+/*
+ * CE QUE « CE SOIR » DEMANDE À L'ÉCRAN : un soir de duel, leur intention et ce qu'elle te coûte ; et ta chance, tant qu'elle
+ * n'est pas écrite dans le soir. Refait quand la sorte du soir change (une affiche posée, l'enjeu mis) : ta chance, elle, ne
+ * se recompte pas.
+ */
+function preparerLeSoir() {
   const c = S.R.soir;
   V.intention = V.leurJeu = null;
   if (enDuel(c)) {
@@ -314,32 +332,35 @@ function preparerLaFeuille() {
     V.intention = intentionCeSoir(S);
     V.leurJeu = avecHasardIsole('run-leur-jeu', () => leurJeuEnStats(S.toi, adv, V.intention));
   }
-  calculerLaChance();
+  if (!c.chance) compterLaChance();
 }
-/* Ta chance ce soir, par tranches : la jauge se remplit sans figer l'écran, et se refait quand ton gardien bouge. */
-async function calculerLaChance() {
-  const jeton = V.jetonChance = (V.jetonChance || 0) + 1, seance = S;
-  V.chance = null;
+/* Refaire la scène sans la changer sous un doigt posé : un bouton remplacé entre l'appui et le lever perd son toucher. */
+const refaireQuandLibre = () => { if (doigtPose) aRefaire = true; else rendre(); };
+/* Le doigt levé, où qu'il se lève (une souris relâchée hors de la scène compte aussi). */
+const doigtLeve = () => { doigtPose = false; if (aRefaire) { aRefaire = false; setTimeout(() => { if (plan && S) rendre(); }, 0); } };
+/*
+ * TA CHANCE CE SOIR, comptée une fois (JP, 7 déc. 2026 : *elle reste fixe*) : par tranches, sans figer l'écran, puis écrite
+ * dans le soir (`ecrireLaChance`), donc dans la sauvegarde ; « Au match » s'allume à ce moment-là. Le compte attend pendant
+ * qu'autre chose que le soir est en jeu (une pochette ouverte, le ballottage), et s'arrête si le soir n'est plus le même ou si la run est finie.
+ */
+async function compterLaChance() {
+  const seance = S, c = S.R.soir, debut = performance.now(), ici = () => S === seance && S.R.soir === c && S.R.phase !== 'fin';
+  if (enCompte === c) return;
+  enCompte = c;
   let v = 0, n = 0;
-  for (let k = 0; k < TRANCHES; k++) {
+  for (let k = 0; k < TRANCHES;) {
     await pause(20);
-    if (S !== seance || !S || S.R.phase !== 'feuille' || V.jetonChance !== jeton) return;
-    const r = chanceCeSoir(S, { n: TRANCHE, tranche: k });
+    if (!ici()) { if (enCompte === c) enCompte = null; return; }
+    if (S.R.phase !== 'bureau' && S.R.phase !== 'feuille') continue;
+    const r = chanceCeSoir(S, { n: TRANCHE, tranche: k++ });
     v += r.v; n += r.n;
-    V.chance = { v, n };
-    majDeLaJauge();
   }
-  // L'élite : sa récompense suit ta chance, la feuille la redit une fois le calcul fini.
-  const elite = S.R.soir.sorte === 'elite' && S.R.soir.J == null;
-  fixerLElite(S, v / n);
+  await pause(Math.max(0, PLANCHER - (performance.now() - debut)));
+  if (enCompte === c) enCompte = null;
+  if (!ici()) return;
+  ecrireLaChance(S, { v, n });
   garder();
-  if (elite && !V.ecran && !V.pause) rendre();
-}
-/* La jauge se remplit SUR PLACE : refaire la scène à chaque tranche remplaçait le bouton sous le doigt (un toucher perdu). */
-function majDeLaJauge() {
-  if (V.ecran || V.pause) return;
-  const el = plan.querySelector('.rn-jauge');
-  if (el) el.outerHTML = jaugeDeCeSoir(S, V); else rendre();
+  if (V.ecran !== 'direct') refaireQuandLibre();
 }
 
 /* ---------- le match, au direct ---------- */
@@ -348,14 +369,14 @@ function majDeLaJauge() {
  * détaillées* ; js/direct.js, le même qu'aux séries du 82-0) : l'horloge, le fil du commentateur, chaque tir sur la glace,
  * les statistiques du match à la pause, « Passer à la fin ». Il est joué et compté AVANT d'être regardé (un match lancé est
  * joué) : le direct rejoue sa feuille, et quitter pendant qu'on le regarde reprend à son résultat, qui est son sommaire. Un
- * gros match marque ses deux entractes et ne se quitte pas en route. Sous `prefers-reduced-motion`, on va droit au sommaire.
+ * soir ordinaire, « Passer à la fin » ferme le direct sur ce résultat (V34 : trois touchers) ; un gros match marque ses deux
+ * entractes et ne se quitte pas en route. Sous `prefers-reduced-motion`, on va droit au sommaire.
  */
 /* Au bandeau du direct, à 390 px : le sigle du club (« ANA »), et sous lui son nom court avec sa saison (« Ducks 2001-02 »). */
 const CTX_DU_DIRECT = { esc, teamLabel: t => (t.isPlayer ? teamLabel(t) : teamShort(t)), teamShort, tagCourt: t => (t.isPlayer ? tagCourt(t) : t.tag), logo: getTeamLogoHtml, band: getTeamBand, mug: headshotHtml,
   fiche: (p, t, html) => nomQuiOuvre(p, html) };
 function lancerLeMatch() {
-  const R = S.R, c = R.soir, seance = S;
-  if (c.sorte === 'elite' && c.enjeu && c.J == null) { const r = chanceCeSoir(S, { n: 60, tranche: 9 }); fixerLElite(S, r.v / r.n); }
+  const R = S.R, seance = S;
   // Ce que le bandeau du direct dit de ce soir se lit avant que le match compte : le rang et la série d'avant.
   const affiche = afficheDuDirect(S), res = jouerLeMatch(S);
   conclure(S, res);
@@ -367,7 +388,7 @@ function lancerLeMatch() {
   V = { ecran: 'direct' };
   rendre();
   diffuserMatch({ feuille: M.f, A: M.A, B: M.B, ...affiche, graine: `direct:${R.graine}:${R.matchs.length}`, avant: M.avant, ctx: CTX_DU_DIRECT,
-    pauses: res.duel ? [20, 40] : null, sansSortie: res.duel, onTermine: () => { if (S === seance) apresLeMatch(res); } });
+    pauses: res.duel ? [20, 40] : null, sansSortie: res.duel, passeFerme: !res.duel, onTermine: () => { if (S === seance) apresLeMatch(res); } });
 }
 function apresLeMatch(res) {
   clearTimeout(minuterie);
@@ -469,15 +490,14 @@ const GESTES = {
     jouerSon('valide'); notable();
     return suivre();
   },
-  // l'ouverture du quart, le bureau
-  'vers-bureau': () => { versLeBureau(S); return suivre(); },
-  onglet: v => { Object.assign(V, { onglet: v, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
+  // le bureau : ses onglets, et à Ce soir ses vues (le quart, « Les deux clubs ») ; quitter la vue du quart, c'est l'avoir lu
+  onglet: v => { Object.assign(V, { onglet: v, vue: null, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
+  vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; },
   'seg-s': v => { V.segS = v; },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
   'seg-p': v => { V.part = v; },
-  'seg-f': v => { V.segF = `${S.R.matchs.length}:${v}`; },
   'seg-r': v => { V.segR = v; },
   tri: v => { V.tri = v; },
   'tri-l': v => { V.triL = v; },
@@ -490,7 +510,7 @@ const GESTES = {
   'seg-m': v => { V.segM = v; },
   'fermer-match-vu': () => { V.ecran = null; },
   fiche: v => { ouvrirLaFiche(v); return false; },
-  'vers-banc': () => { V.onglet = 'alignement'; V.segA = 'banc'; },
+  'vers-banc': () => { Object.assign(V, { onglet: 'alignement', segA: 'banc', vue: null }); },
   // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).
   case: v => {
     const i = Number(v);
@@ -508,7 +528,6 @@ const GESTES = {
     V.tenu = null; V.vise = null; V.refus = null;
   },
   defaire: () => { if (V.bouge && echangerDeuxCases(S, V.bouge[0], V.bouge[1])) { jouerSon('tap'); garder(); } V.bouge = null; },
-  aller: () => { if (allerAuMatch(S)) return suivre(); },
   etal: () => { V.ecran = 'etal'; },
   'fermer-etal': () => { V.ecran = null; },
   pochette: v => { ouvrirLaPochette(v); return false; },
@@ -517,18 +536,32 @@ const GESTES = {
   reponse: v => {
     const h = V.histoire.h, o = h.H.options[Number(v)], de = repondre(S, h, o.cle);
     garder();
-    // La scène reste et dit ce que la réponse a changé, le dé s'il y en a un ; « Au bureau » repart (JP, 5 déc. 2026 : plus de minuterie).
+    // La scène reste et dit ce que la réponse a changé, le dé s'il y en a un ; « Ce soir » repart (JP, 5 déc. 2026 : plus de minuterie).
     V.histoire = { ...V.histoire, prise: Number(v), de: de || null };
     jouerSon(de ? (de.gagne ? 'recompense' : 'arriere') : 'valide');
   },
-  // le ballottage
-  reclamer: v => { const p = offresVues(S).find(x => getPlayerKey(x) === v) || null; reclamer(S, p); jouerSon(p ? 'valide' : 'tap'); return suivre(); },
-  // la feuille du soir, le match, le résultat
-  filet: v => { choisirLeFilet(S, v); calculerLaChance(); },
-  affiche: v => { if (poserLAffiche(S, !!v)) { jouerSon(v ? 'valide' : 'tap'); garder(); preparerLaFeuille(); } else jouerSon('refus'); },
-  enjeu: v => { mettreLEnjeu(S, !!v); jouerSon(v ? 'valide' : 'tap'); garder(); preparerLaFeuille(); },
-  'retour-bureau': () => { retourAuBureau(S); return suivre(); },
-  jouer: () => { if (S.R.phase === 'feuille') lancerLeMatch(); return false; },
+  // le ballottage : de sa ligne rouge, ou de « Au match » — alors sa réponse lance le match
+  ballottage: () => { if (ouvrirLeBallottage(S)) return suivre(); },
+  reclamer: v => {
+    const p = offresVues(S).find(x => getPlayerKey(x) === v) || null, suite = reclamer(S, p);
+    jouerSon(p ? 'valide' : 'tap');
+    if (suite !== 'match') return suivre();
+    garder(); lancerLeMatch();
+    return false;
+  },
+  // Ce soir : tes deux gestes (ta chance ne se recompte pas), le match, le résultat
+  filet: v => { choisirLeFilet(S, v); garder(); },
+  affiche: v => { if (poserLAffiche(S, !!v)) { jouerSon(v ? 'valide' : 'tap'); garder(); preparerLeSoir(); } else jouerSon('refus'); },
+  enjeu: v => { mettreLEnjeu(S, !!v); jouerSon(v ? 'valide' : 'tap'); garder(); preparerLeSoir(); },
+  'retour-tableau': () => { retourAuTableau(S); return suivre(); },
+  // « Au match » : éteint tant que ta chance n'est pas écrite ; un trou sans réponse, le ballottage d'abord.
+  jouer: () => {
+    const R = S.R;
+    if (!R.soir || !R.soir.chance || V.ecran === 'direct' || (R.phase !== 'bureau' && R.phase !== 'feuille')) return false;
+    if (R.phase === 'bureau' && ouvrirLeBallottage(S, { match: true })) return suivre();
+    lancerLeMatch();
+    return false;
+  },
   continuer: () => { continuer(S); return suivre(); },
   'match-de-serie': () => { allerAuMatchDeSerie(S); return suivre(); },
   // les portes, l'échange

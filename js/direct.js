@@ -206,13 +206,15 @@ export const pastilles = w => `<span class="live-pastilles">${'●'.repeat(w)}${
  *   apres      un mot sur ce qui vient après (« La série se poursuit. »), facultatif
  *   ctx        { esc, teamLabel, teamShort, tagCourt, logo, band, mug }
  *   sansSortie un gros match : pas de ✕
+ *   passeFerme « Passer à la fin » ferme le direct (le Rogue, un soir ordinaire : son résultat est son sommaire, V34) ;
+ *              sans elle, il mène au sifflet final et à « Continuer »
  */
 /*
  * LES ENTRACTES D'UN GROS MATCH (V25) : `pauses`, les fins de période où le direct marque une pause — le pointage, une
  * touche. Rien ne s'y décide : la feuille est jouée. Le Rogue s'en sert pour ses gros matchs (le rival, une affiche, une
  * élite avec son enjeu, les séries) depuis le 25 nov. 2026, où son match est revenu au direct (js/run-jeu.js).
  */
-export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false }) {
+export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false }) {
   const modal = document.getElementById('liveModal');
   if (!modal || !f) { onTermine(); return; }
   const $ = id => modal.querySelector(id);
@@ -673,7 +675,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
         controls.querySelectorAll('.live-vitesse button').forEach(x => x.classList.toggle('on', x === b));
       };
     });
-    controls.querySelector('.live-fin').onclick = jusquAuBout;
+    controls.querySelector('.live-fin').onclick = passeFerme ? fermer : jusquAuBout;
   }
   controlesDuDirect();
 
