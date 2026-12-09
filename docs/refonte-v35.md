@@ -198,6 +198,25 @@ JP : *J'hais pas le bout que les coachs et adjoint tu doivent choisir quand les 
 
 Le piège à mesurer : une recharge qui tient dans le match fait tirer « dès que c'est prêt » ; il faut qu'un robot qui garde ses coups pour le bon moment batte celui qui les tire d'office.
 
+### Le prototype, premier tour : la glace comptée seule ne paie pas (9 déc.)
+
+Hors du dépôt, sans écran, 48 graines, en paires contre le 4-3-3-2 (points sur 82, ± l'erreur type). La consigne : quatre entiers de 1 à 6, somme 12, traduits en parts de glace par le canal `F` ; les jambes payées à chaque période, le tiers de la formule du soir, × `m^(G−2)` pour un trio poussé (m, sa part sur celle du défaut ; G = 2 est la formule d'aujourd'hui) ; le banc pondéré, la marche × la glace des joueurs comptés sur leur glace au 4-3-3-2.
+
+| | G = 2 | G = 3 | G = 4 |
+|---|---|---|---|
+| pousse-tout (5-5-1-1) | +2,7 ± 1,9 | +0,1 ± 2,1 | −6,4 ± 2,2 |
+| doseur (suit ses pièces, le pointage, la veille, les jambes) | −2,4 ± 2,1 | −0,5 ± 1,7 | −0,2 ± 1,8 |
+| souffle (5-4-2-1 frais, 3-3-3-3 fatigué) | +2,8 ± 1,6 | +0,1 ± 1,8 | −0,9 ± 1,9 |
+
+- **(a) placer vaut le gardien : rouge partout.** Un soir, mêmes dés, avant toute fatigue, le 5-4-2-1 vaut +2,3 points sur 82 et le 3-3-3-3 −3,7 : le plafond de la glace est sous le seuil (2,6 à 5,4). C'est la deuxième cause de mort des treize systèmes d'avant, un poids dans le bruit.
+- **(b) pousse-tout perd : vert seulement à G = 4**, où doser ne rapporte rien non plus ; à G = 2, pousser tout le temps vaut autant que doser.
+- **(c) aucune répartition d'office : vert** (14 à 48 % au plus), ce qui ne dit rien quand le choix ne pèse pas.
+- **Le banc pondéré ne se mesure pas** : −0,5 avec, −0,8 sans.
+- Le moteur joue déjà chaque match en trois périodes (`jouerEnPeriodes` est le seul chemin) : rien à défaire de ce côté. Le 4-3-3-2 du prototype fait +2,0 ± 1,7 contre le malin d'aujourd'hui, 10 congédiés contre 6 sur 48 : sans cause établie.
+- Pas fait : la sensibilité à `ENERGIE_EFFET` (ce que les jambes coûtent au jeu) et aux seuils du doseur.
+
+**Ce que ça veut dire** : répartir douze présences déplace trop peu de glace. Un coup déclenché, gros et ponctuel, a une chance de sortir du bruit : c'est le deuxième tour.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
