@@ -18,6 +18,8 @@ L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` 
 - [x] JP tranche (9 déc.) : montrer ce que le moteur joue déjà d'un joueur ; les trois règles du soir mesurées ; placer pèse autant que le banc ; puis *un système de choix dans le match […] que ça feel comme un combat de roguelike*.
 - [x] Le brainstorm du match en combat (`docs/refonte-v35.md`, partie 7) : le moteur n'a pas de présences, l'entracte est la seule coupe propre, les jambes ne bougent pas pendant un match ; cinq combats candidats, de « la glace comptée » (sur le moteur d'aujourd'hui) à « la main du coach » (une ligne du temps à écrire).
 - [x] JP tranche (9 déc.) : **la glace comptée d'abord, puis la main du coach** ; **chaque match en trois périodes** ; **le banc pondéré par la glace**. Trois règles défaites : « un match lancé est joué », « aucune décision d'entracte », « la glace de chaque trio est partie ».
+- [x] JP (9 déc.) : les coups du banc — le coach passif, les pièces activables (à confirmer), la recharge selon la puissance du coup, avec la glace comptée.
+- [ ] Le deuxième tour du prototype : les coups et leur recharge, un robot qui tire d'office contre un robot qui garde ses coups ;
 - [ ] Le prototype hors du dépôt, sans écran (la consigne de glace par période, les jambes par période, le banc pondéré) et trois robots en paires : placer vaut au moins le gardien, « pousse-tout » perd, aucune répartition d'office. JP juge les chiffres, puis le devis de la règle ; mesurer l'écart entre ta chance et celle du duel d'une affiche.
 - [ ] Puis l'arbre des destinations, et un écran à la fois, le plus lourd d'abord (signer) ; le devis sur le gabarit, « Ce qui part » nommé, jugé par `/revue-design`.
 

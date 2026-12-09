@@ -188,6 +188,16 @@ Avec les réponses d'avant : placer pèse autant que le banc ; le gardien se cho
 
 **L'ordre de travail** : (a) un prototype hors du dépôt, sans écran — la consigne de glace par période, les jambes comptées par période, le banc pondéré — et trois robots en paires (celui qui place, le 4-3-3-2, le « pousse-tout ») ; (b) JP juge les chiffres ; (c) le devis de la règle sur le gabarit, `/revue-design` ; (d) seulement alors l'écran du combat, pensé élément par élément (parties 4 et 5), puis le reste de l'interface autour de lui.
 
+### Les coups du banc (JP, 9 déc., pendant que le prototype roule)
+
+JP : *J'hais pas le bout que les coachs et adjoint tu doivent choisir quand les utiliser dans le match, avec cool-down*. Trois réponses :
+
+1. **Le coach passif, les pièces activables** (dit avec un point d'interrogation : une piste, à confirmer sur les chiffres) : la pièce de ton coach garde sa marche de tout le match ; les quatre autres cases du banc deviennent des **coups** qu'on déclenche. Défait, pour ces quatre-là, « une pièce multiplie tout le match, chaque match » (V29).
+2. **La recharge suit la puissance** : un coup qui pousse peu ou peu longtemps revient vite, un coup qui pousse fort ou toute une période revient tard. JP nomme « un shift, une période » : le moteur n'a pas de présence, sa plus petite tranche est la période ; un coup d'une présence attend la ligne du temps (« la main du coach »), ou se joue comme une fraction de période.
+3. **Avec la glace comptée, ensemble** : placer et déclencher, mesurés séparément puis ensemble ; à vérifier que deux décisions par entracte ne sont pas trop.
+
+Le piège à mesurer : une recharge qui tient dans le match fait tirer « dès que c'est prêt » ; il faut qu'un robot qui garde ses coups pour le bon moment batte celui qui les tire d'office.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
