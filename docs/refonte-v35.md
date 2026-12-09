@@ -217,6 +217,26 @@ Hors du dépôt, sans écran, 48 graines, en paires contre le 4-3-3-2 (points su
 
 **Ce que ça veut dire** : répartir douze présences déplace trop peu de glace. Un coup déclenché, gros et ponctuel, a une chance de sortir du bruit : c'est le deuxième tour.
 
+### Le prototype, deuxième tour : choisir QUAND tirer ne paie pas non plus (9 déc.)
+
+Même copie, 48 graines, la glace au 4-3-3-2 pour tous. La pièce du coach reste passive ; chaque autre pièce allumée est un coup : tiré avant une période, il y joue sa marche × K, puis recharge **R = K − 1 périodes**, comptées d'un match à l'autre (tiré d'office, un coup vaut donc en moyenne le passif). Courte : K = 2, R = 1. Longue : K = 6, R = 5.
+
+| Bras | Points sur 82 contre le banc passif | Gros matchs gagnés / joués |
+|---|---|---|
+| d'office, courte | −3,5 ± 1,8 | 10,1 / 17,1 |
+| gardeur, courte | −1,8 ± 1,8 | 10,4 / 16,9 |
+| au hasard, courte | −7,7 ± 2,0 | 9,0 / 16,5 |
+| d'office, longue | −5,2 ± 1,5 | 10,4 / 17,3 |
+| gardeur, longue | −6,9 ± 2,0 | 10,5 / 17,1 |
+| au hasard, longue | −9,5 ± 2,3 | 9,4 / 16,7 |
+
+- **(a) garder ses coups bat tirer d'office : rouge.** Gardeur − d'office : +1,7 ± 1,7 (courte), −1,7 ± 1,4 (longue) ; en gros matchs gagnés, +0,2 ± 0,5.
+- Le seul signal : tirer au hasard perd 4 points et un gros match par run. **Tirer compte ; quand, non.**
+- Avec « souffle » pour la glace : +0,8 ± 1,4 de plus, rien d'additif.
+- **Une mise en garde sur les deux tours** : « points × 82 » flatte une run congédiée, qui évite son dernier quart ; le +2,0 du 4-3-3-2 contre le malin en venait (sur les 37 paires complètes : +0,6 ± 1,9), et les 10 congédiés contre 6 sont du bruit sur des objectifs binaires.
+
+**Pourquoi, en une idée** : dans un moteur qui tire une période sans mémoire, une période en vaut une autre. Un coup en première rapporte en moyenne ce qu'il rapporte en troisième ; une recharge qui ne s'accumule pas ne laisse qu'un tir par gros match, c'est la force du passif étalée autrement. Pour que *quand* compte, il faut que quelque chose change d'une période à l'autre et se lise d'avance — ce que l'adversaire annonce (l'intention du duel existe déjà, elle vise tes joueurs par leur nom) — ou que les coups s'accumulent pour se dépenser ensemble là où l'enjeu est plus gros.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
