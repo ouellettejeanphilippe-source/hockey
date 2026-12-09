@@ -290,6 +290,13 @@ Rien n'est mesuré ici : deux règles sur papier, chacune avec son test de robot
 
 Les deux tiennent sur le chemin A, en 9 tranches de 6 min 40. Les deux défont « une pièce multiplie tout le match », « un match lancé est joué » et l'intention du duel.
 
+### Ce que JP tranche sur le match en tours (9 déc.)
+
+1. **Le mariage des deux règles** : tes unités et leur souffle comme matière (« La glace penche »), installer puis encaisser comme moteur du tour, une carte exige un porteur (« La pression »).
+2. **Court le soir, long au gros** : un soir ordinaire en 3 tours, un par période ; un gros match et les séries en 9 tours. Aucun soir sans décision ; environ une heure de choix de plus par run, à mesurer.
+
+La règle v0 du prototype : l'unité de tête prend ~45 % de sa glace et coûte 2 de souffle (0 à 4, +1 hors de la tête, +2 à l'entracte, « à bout » à 0 ou 1) ; la pression (0 à 3, publique) monte en gagnant le tour par 3 tirs ou par une carte qui installe, se perd sur un but contre ou une punition, se plafonne à 1 quand on mène par deux ; la pièce du coach reste passive, chaque autre pièce donne une carte par marche, qui installe ou qui encaisse (×1,25 · 1,6 · 2,2 · 3 selon la pression, puis la vide) ; la carte de la troisième marche est lourde (absente deux matchs) ; l'adversaire joue la même règle par une politique lue dans sa saison, tout son état public. Six critères de robots : celui qui lit bat le meilleur réflexe fixe ; le hasard perd ; aucun seuil ni aucune unité d'office ; trois encaissements à 0 rendent moins qu'un à 3, dans les buts ; les buts et les tirs restent ceux d'aujourd'hui ; aucune force gratuite.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
