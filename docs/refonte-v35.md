@@ -297,6 +297,27 @@ Les deux tiennent sur le chemin A, en 9 tranches de 6 min 40. Les deux défont �
 
 La règle v0 du prototype : l'unité de tête prend ~45 % de sa glace et coûte 2 de souffle (0 à 4, +1 hors de la tête, +2 à l'entracte, « à bout » à 0 ou 1) ; la pression (0 à 3, publique) monte en gagnant le tour par 3 tirs ou par une carte qui installe, se perd sur un but contre ou une punition, se plafonne à 1 quand on mène par deux ; la pièce du coach reste passive, chaque autre pièce donne une carte par marche, qui installe ou qui encaisse (×1,25 · 1,6 · 2,2 · 3 selon la pression, puis la vide) ; la carte de la troisième marche est lourde (absente deux matchs) ; l'adversaire joue la même règle par une politique lue dans sa saison, tout son état public. Six critères de robots : celui qui lit bat le meilleur réflexe fixe ; le hasard perd ; aucun seuil ni aucune unité d'office ; trois encaissements à 0 rendent moins qu'un à 3, dans les buts ; les buts et les tirs restent ceux d'aujourd'hui ; aucune force gratuite.
 
+### Le prototype, quatrième tour : la mémoire du match ne vaut pas le chantier (9 déc.)
+
+Même copie, 48 graines. Les charges du troisième tour (une par match et par pièce, plafond 3, K = 1,5) avec un **plancher passif** d'une demi-marche. Le robot « levier » ne dépense qu'en période serrée (tout en troisième à un but ou moins ; en deuxième s'il a deux charges). Trois mémoires ajoutées au moteur, une à la fois : **M1** le pointage (qui mène lance 6 % de moins par but d'écart et finit 4 % mieux, l'inverse pour qui traîne), **M2** les jambes du soir (payées à chaque période, un coup coûte des jambes aux joueurs comptés), **M3** l'élan (la période gagnée donne +5 % de finition à la suivante — une invention de jeu, sans mesure de hockey).
+
+Contre celui qui tire d'office, sur les **paires de runs complètes** (les bruts tirent au sort sur qui est congédié : même le hasard y « bat » d'office de 4 points) :
+
+| Monde | Le meilleur qui choisit son moment | Points | Gros matchs gagnés |
+|---|---|---|---|
+| aujourd'hui | levier | +2,4 ± 2,2 | +1,2 ± 0,5 |
+| aujourd'hui | gardeur | −0,2 ± 1,9 | +1,8 ± 0,5 |
+| M1, le pointage | lecteur | +5,1 ± 2,4 | +0,8 ± 0,5 |
+| M2, les jambes du soir | levier | +1,5 ± 1,7 | +0,8 ± 0,4 |
+| M3, l'élan | lecteur | +2,1 ± 1,9 | +0,9 ± 0,5 |
+
+- **Le plancher passif efface les −5 points du gardeur** et garde ses gros matchs.
+- **Choisir son moment vaut +1,5 à +5 points et environ un gros match de plus par run, mémoire ou non** : le levier du pointage serré existe déjà dans le moteur d'aujourd'hui, dès qu'il y a quelque chose à garder et un plancher.
+- **M2 coûte une recalibration** (buts −6 %, buts en troisième −12 %) ; M3 n'a pas d'appui réel et met 88 % des coups en troisième ; M1 est la seule où lire paie, mais tirer d'office y tombe de 5,6 points sans cause établie.
+- À 48 graines, rien de cela n'est hors du bruit sur les points ; seuls les gros matchs gagnés le sont. À confirmer à 128 graines, sur les paires complètes.
+
+**Pour le match en tours** : le poids d'une carte vient du pointage serré en fin de match ; il lui faut un plancher passif ; empiler la force rend moins que l'étaler — ce que la table convexe de la règle mariée doit renverser, et que son prototype mesure (le critère d).
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.

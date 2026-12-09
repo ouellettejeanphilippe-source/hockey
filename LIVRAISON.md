@@ -26,7 +26,7 @@ L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` 
 - [x] JP (9 déc.) : **le match en tours, à cartes** — refaire les pièces de banc et la façon dont le moteur joue un match.
 - [x] Deux règles du match en tours (« La pression », « La glace penche ») et l'architecture du moteur ; JP tranche (9 déc.) : **le mariage des deux**, **court le soir (3 tours), long au gros (9 tours)**.
 - [ ] Le prototype du match en tours, joué par des robots, sur six critères ; puis le devis ;
-- [ ] Le quatrième tour : l'inventaire de ce que le moteur garde d'une période à l'autre, le robot « levier » en témoin, puis trois mémoires (le pointage, les jambes du soir, l'élan) mesurées pour le choix du moment et pour la calibration ;
+- [x] Le prototype, quatrième tour (48 graines) : **la mémoire du match ne vaut pas le chantier** — le levier du pointage serré existe déjà (+2,4 ± 2,2 points, +1,2 ± 0,5 gros match), le plancher passif efface le coût de garder ses charges ; les jambes du soir coûtent une recalibration, l'élan est une invention.
 - [x] Le prototype, premier tour (48 graines, hors du dépôt) : **la glace comptée seule ne paie pas** — aucun robot qui dose ne bat le 4-3-3-2 de 2,6 points ; le plafond d'un soir est +2,3 ; le banc pondéré ne se mesure pas. `docs/refonte-v35.md`, partie 7.
 - [ ] Puis l'arbre des destinations, et un écran à la fois, le plus lourd d'abord (signer) ; le devis sur le gabarit, « Ce qui part » nommé, jugé par `/revue-design`.
 
