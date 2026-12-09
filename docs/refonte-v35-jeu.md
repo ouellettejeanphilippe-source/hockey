@@ -14,6 +14,26 @@ Donc **la base reste entière** : les 82 soirs, la ligue de 32 et ses quatre qua
 
 La même saison de DG qu'aujourd'hui, mais chaque run a sa saison thématique et ses règles, des événements te tombent dessus, tes adjoints se brûlent quand tu les joues, et les gros matchs se gagnent en tours, avec des cartes que portent tes joueurs — qui peuvent y rester.
 
+## Le pilier : une run dont on se souvient
+
+JP (9 déc.) : *ça doit créer des saisons et histoires mémorables, la force des roguelike, que chaque run soit mémorable, débloque des choses, amène du nouveau, sans surcharger.* C'est le juge de chaque ajout : s'il ne fait pas une run qu'on raconte, il n'entre pas.
+
+**Ce qui rend une run racontable**, et l'ajout qui le porte :
+- **Elle a un nom** : sa saison thématique et son jumeau réel — « ma run des années 80, on a fini sur le rythme des Oilers de 84 ».
+- **Elle a des moments nommés** : un événement de carte est une ligne de la feuille avec un joueur et un instant (« L'échappée de Lafleur en prolongation contre le rival ») ; un multiplicateur ne laisse aucun souvenir.
+- **Elle a des pertes et des paris** : le joueur brûlé pour gagner un soir, le record raté d'un point, l'événement où l'on a choisi.
+- **Elle se relit** : à la fin, **le récit de ta saison**, une page bâtie de ce qui est déjà gardé (les feuilles de match de `R.archives`, les galons, les événements choisis) — ses cinq moments, son jumeau, sa place dans l'histoire ; gardée au Palmarès. Les galons gravés au cartable existent déjà : les moments de carte s'y ajoutent.
+
+**Chaque run amène du neuf, une chose à la fois** :
+- Finir une run ouvre **une** chose (une saison thématique, un adjoint, un lot d'événements), annoncée à la fin : on sait ce que la prochaine aura de différent.
+- La première run est le Rogue d'aujourd'hui avec la mesure aux vrais ; les tours des gros matchs, puis les adjoints consommables, puis les saisons à règle arrivent run après run. Le déblocage est le tutoriel.
+
+**Sans surcharger**, quatre bornes fermes :
+- une saison thématique pose **deux règles au plus**, lisibles en une ligne chacune avant de la choisir ;
+- **un événement par semaine au plus**, jamais deux à trancher le même soir ;
+- une main de **quatre cartes**, une ceinture de **trois adjoints** ;
+- **aucune ligne permanente de plus à Ce soir** : ce qui est neuf vit où l'on décide (le match, le départ de la run, la fin), pas dans un tableau de plus.
+
 ## Le match : des tours, des cartes qui font arriver des choses
 
 - **Des tours** : 3 un soir ordinaire, 9 dans un gros match. Les deux clubs choisissent en même temps une **unité de tête** (un trio et une paire) et jusqu'à deux cartes.
