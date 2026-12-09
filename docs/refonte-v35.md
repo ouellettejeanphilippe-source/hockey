@@ -318,6 +318,25 @@ Contre celui qui tire d'office, sur les **paires de runs complètes** (les bruts
 
 **Pour le match en tours** : le poids d'une carte vient du pointage serré en fin de match ; il lui faut un plancher passif ; empiler la force rend moins que l'étaler — ce que la table convexe de la règle mariée doit renverser, et que son prototype mesure (le critère d).
 
+### Le prototype, cinquième tour : le match en tours à pourcentages (9 déc.)
+
+La règle mariée v0 (les tours, le souffle, la pression, des cartes qui multiplient un canal), jouée par des robots, 48 graines, points bruts. Calée pour que jouer d'office vaille le banc passif (K = 4,5, borne ×4).
+
+| Contre celui qui joue d'office | Points | Gros matchs gagnés |
+|---|---|---|
+| liseur | **+5,9 ± 2,6** | +0,5 ± 0,4 |
+| liseur sans souffle | +3,6 ± 2,5 | |
+| liseur sans pression | +3,5 ± 2,3 | |
+| encaisse toujours à 2 | −5,5 ± 2,5 | |
+| hasard | −4,8 ± 2,7 | −1,1 ± 0,4 |
+
+- **Pour la première fois, lire le match sort du bruit aux points** (2,3 écarts-types, une seule mesure, à confirmer sur des graines neuves), et le souffle comme la pression y contribuent.
+- **Mais la force et la convexité se contredisent** : une tranche est un neuvième du match ; pour valoir le banc passif (19 points sur 82, mesuré), une carte doit déjà pousser ×2,1 sans pression, et la borne écrase la table — trois encaissements à 0 rendent plus (0,49 but) qu'un seul à 3 (0,38). Quand on baisse la force pour que la convexité tienne, lire ne paie plus (0,0 ± 1,6). **Un multiplicateur n'est pas le bon véhicule** : la carte qui pose un événement discret ne passe pas par cette borne.
+- **Un soir en 3 tours tue les deux systèmes** : la pression tombe 84 % du temps avant de servir, et l'entracte rend le souffle que la tête coûte — toujours le premier trio (70 % des envois). Les tours ne valent qu'aux gros matchs ; les soirs ordinaires restent joués d'office.
+- **Attendre perd** : la pression se perd trop (un but contre 21 % des tours, une punition 31 %). À changer : seulement sur un but contre.
+- Les planchers de `jouerPlage` gonflent le jeu de 6 % à 9 tranches ; deux politiques automatiques, une fois corrigé, rendent les buts et les tirs d'aujourd'hui à 2 % près.
+- Le banc passif vaut 19 points sur 82 : une raison de plus de le garder (JP : la base reste) et de poser les cartes à côté, pas à sa place.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
