@@ -92,6 +92,15 @@ Sept signatures par run, pas treize (le chiffre de `docs/refonte-v30-2.md` datai
 3. **Les lignes** : une thèse supprimerait l'onglet, deux rappellent le 3 déc. (*je me sens pas vraiment en contrôle*). Leur donner du poids au moteur, n'en montrer que les exceptions, ou les laisser.
 4. **Le gardien** : un choix que deux conditions résolvent, demandé 79 fois. Le prérégler touche « le jeu ne fait pas tourner tes gardiens » (16 nov.).
 
+### Ce que JP a tranché (9 déc.)
+
+1. **L'impact** — JP corrige la prémisse : *C'est pas totalement vrai. Il dit pas explicitement, mais t'as toutes les données pour savoir ce que changer un coach ou un joueur va faire. Remplacer un joueur avec 5 de Vitesse versus 15, c'est très clair ce que la décision va faire, c'est juste pas explicite.* L'impact clair de FM n'est donc ni une promesse chiffrée ni un reçu : ce sont **des données lisibles dont le joueur déduit lui-même la conséquence**. Le Rogue montre une seule cote et des badges ; ce que le moteur lit d'un joueur (le coffre) est caché, et « le profil en crans a été essayé et retiré » (vocabulaire.md) : un interdit à lui reposer, avec ce qui avait cloché.
+2. **Le soir sans décision** : *leur donner une vraie décision*. Une règle de jeu neuve, à concevoir et à mesurer ; pas de l'interface.
+3. **Les lignes** : *qu'elles pèsent pour vrai*. Le moteur change, mesuré en paires ; l'équilibre de la run à remesurer.
+4. **Le gardien** : *tu choisis chaque soir*. La règle du 16 nov. tient.
+
+Les trois premières se tiennent : des attributs lisibles, des lignes qui pèsent, et une décision chaque soir peuvent être **la même chose** (lire l'adversaire, lire ses joueurs, placer ses lignes, voir le résultat : la boucle de FM). La V35 n'est donc plus seulement une refonte d'écran ; son premier devis est une règle de jeu. À savoir avant de la proposer : tout ce qui a déjà été essayé et retiré là-dessus (le tableau et les portes de la V13, l'adjoint qui propose de la V17, les systèmes par trio, la consigne, le plan du duel parti à la V29 : *le choix de contre, c'est un bouton que tu pèses, c'est pas un vrai jeu*).
+
 ## 6. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
