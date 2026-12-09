@@ -1,4 +1,4 @@
-# V35 · Le jeu refait — la page d'ensemble
+# V35 · Ce qu'on ajoute au Rogue — la page d'ensemble
 
 9 déc. 2026. Pas encore un devis : ce que le jeu devient, tranché à partir de trois propositions (la run, les cartes, les saisons et les événements) et de quatre prototypes mesurés (`docs/refonte-v35.md`, partie 7). **Rien de ce qui suit n'est mesuré** ; chaque chiffre est une cible. Un match jouable se bâtit hors du dépôt pour que JP juge en jouant ; le devis, avec « Ce qui part », vient après.
 
@@ -6,11 +6,13 @@
 
 *Le roguelike a tellement changé que tu peux pas te fier à nos anciens choix […] tu peux sortir du moule, fais un jeu où les cartes ont vraiment du pouvoir, des événements aléatoires, des saisons « thématiques » avec des règles (% mort de joueur si jambes basses et hits forts, même décennie ou année, ou club à travers les années, etc.). Adjoints consommables.* Puis : *perdu, ou genre mort pour la run dans une saison Blood Bowl. Fais un jeu.* Avant : *un genre de roguelike avec des « tours » de décision, card game style, qui influence le moteur* ; des données lisibles dont on **déduit**.
 
-Les règles de `.claude/rules/rogue.md` ne sont donc plus des murs : chacune se garde pour une raison, ou part.
+**Puis la borne, le même soir** : *Évidemment, on garde la base actuelle du roguelike, on ajoute juste variété, sans briser ce qui existe déjà. On veut ajouter du fun, du random, de la stratégie, mais sans renier la base plus EHM.*
+
+Donc **la base reste entière** : les 82 soirs, la ligue de 32 et ses quatre quarts, le bureau en tableaux et Ce soir, le repêchage et le club imposé, le plafond et le rachat, le proprio et ses objectifs, le banc de pièces, les portes, les vraies séries. Ce document décrit **quatre ajouts** posés dessus, chacun livrable seul. Ce n'est plus une refonte au sens de `CLAUDE.md` (rien d'essentiel ne part) : c'est dit ici, et chaque ajout aura son devis.
 
 ## Le jeu en une phrase
 
-T'as une saison écourtée pour amener un club poche aux séries ; chaque semaine tu vois tes matchs et tu décides lequel tu joues à fond, avec des cartes que portent tes joueurs — en sachant qu'ils peuvent y rester.
+La même saison de DG qu'aujourd'hui, mais chaque run a sa saison thématique et ses règles, des événements te tombent dessus, tes adjoints se brûlent quand tu les joues, et les gros matchs se gagnent en tours, avec des cartes que portent tes joueurs — qui peuvent y rester.
 
 ## Le match : des tours, des cartes qui font arriver des choses
 
@@ -19,19 +21,19 @@ T'as une saison écourtée pour amener un club poche aux séries ; chaque semain
 - **Le paquet, c'est tes joueurs** : chaque badge Argent ou plus donne sa carte, qui exige ce **porteur** dans l'unité de tête. Bâtir son club, c'est bâtir son paquet ; perdre le porteur, c'est perdre la carte.
 - **Le souffle** (0 à 4 par unité) paie le soir ; **les jambes** paient sur la run. Jouer « à bout » coûte des jambes et ouvre le risque.
 - **La pression** (0 à 3) s'installe et s'encaisse ; un but contre la casse.
-- **Les adjoints sont des consommables** : de vrais coachs du bassin, à charges, trois à la ceinture. Les pièces à marches partent.
+- **Les adjoints consommables s'ajoutent au banc** : de vrais coachs du bassin, à charges, trois à la ceinture, brûlés quand on les joue. Le banc de cinq pièces reste ce qu'il est.
 - **L'adversaire joue la même règle**, tout son état public ; on lit ses joueurs, son souffle, son gardien, jamais une intention annoncée.
 - **On ne récite jamais le résultat** : ni « +0,3 but », ni pourcentage de victoire. Seul le risque de perdre un joueur s'affiche en pourcentage, avant de jouer.
 
 Trente cartes sont écrites (ordinaires ≈ 0,2 but, fortes ≈ 0,45, rares ≈ 0,9 ; des malédictions qui encombrent la main) : Tir sur réception, L'ombre, Le policier, Le vidéo, Vider le réservoir, Le vol, Retirer le gardien, La chicane…
 
-## La run : une saison écourtée, en semaines
+## La run : celle d'aujourd'hui
 
-- **48 matchs**, comme les vraies saisons de 1994-95 et 2012-13 : quatre quarts de trois semaines, quatre matchs par semaine, une ligue de 16 tirée du thème ; les séries à huit, en 3 de 5. Cible : 1 h 45 la saison, 2 h 30 avec la Coupe (quatre à cinq heures aujourd'hui).
-- **Chaque semaine** : trois soirs ordinaires et un gros match, dont tu poses l'affiche ; la dernière semaine du quart, c'est le rival. Ce que tu dépenses ce soir, tu ne l'as pas pour le gros match — le seul choix que les prototypes ont sorti du bruit.
-- **Le lundi**, un geste parmi trois : le congé, le marché, l'événement.
-- **Ce qui finit une run** : le proprio (un objectif par quart, la ligne du classement) et une série perdue. Un effectif décimé ne finit rien lui-même.
-- **Perdre un joueur** : partout à faible taux, seulement pour un joueur envoyé à bout, toujours annoncé ; le thème l'amplifie. Les réservistes deviennent des vies de rechange.
+Rien ne change à sa forme. Une proposition de saison écourtée à 48 matchs et d'une ligue de 16 a été écrite puis **écartée par JP** (la base reste) ; elle ne survit que comme une saison thématique parmi d'autres (« Lock-out »), si on la veut un jour.
+
+- **Les soirs ordinaires gardent leurs trois touchers** : le match en tours s'y joue d'office si l'on ne veut pas décider (« Jouer d'office »), et rien n'est perdu à le faire.
+- **Les gros matchs** (le rival, une affiche, l'élite avec son enjeu, les séries) sont ceux où les tours et les cartes pèsent.
+- **Perdre un joueur** : seulement dans une saison thématique qui porte cette règle (« À mort »), toujours annoncé d'un chiffre avant le geste.
 
 ## Les saisons thématiques
 
@@ -49,12 +51,12 @@ Au lundi, à l'entracte ou sur un seuil : un déclencheur lisible, deux ou trois
 
 Les données vont de **1970-71 à 2025-26** (55 saisons, 1 396 clubs-saisons), pas plus tôt : « les six d'origine » et « la classe de 67 » sont des franchises à travers 1970 et après, pas l'époque. Pas de nationalité, de repêchage ni de stat de séries. Les mises en échec ne sont comptées que depuis 2005-06 ; avant, la formule de « À mort » repose sur une estimation, à dire à l'écran.
 
-## Ce qui part, ce qui reste (à confirmer au devis)
+## Ce qui reste, ce qui s'ajoute
 
-**Part** : les pièces à marches (`MARCHES`, `bancDuMatch`), l'intention du duel (`INTENTIONS`, `intentionDuDuel`, `FORCE_DUEL`), l'élite et son enjeu, les trois objectifs par quart, la règle du coach en jetons, les pochettes du bureau, `BANC_DES_SERIES`, les 82 matchs et la ligue de 32, « un match lancé est joué ». **Reste** : le cœur pur et les robots, la ligue sur ses propres dés, le plafond et le rachat, le gardien du soir, les portes et l'échange, le ballottage, le direct et le sommaire.
+**Reste, tel quel** : tout le Rogue d'aujourd'hui (ci-dessus). **S'ajoute**, du moins risqué au plus risqué : (1) les saisons thématiques, un choix au départ de la run, « la saison ordinaire » restant la première offerte ; (2) les événements, qui élargissent les histoires du bureau ; (3) les adjoints consommables et leur ceinture ; (4) les cartes de joueur et les tours des gros matchs. **Ce que le quatrième touche** dans l'existant, à poser à JP au devis : l'intention du duel (remplacée par les tours) et « un match lancé est joué » un soir de gros match.
 
 ## L'ordre
 
-1. Un match jouable au téléphone, hors du dépôt : neuf tours, seize cartes, trois adjoints, la règle « À mort ». JP juge en jouant.
-2. S'il dit oui : le devis sur le gabarit, « Ce qui part » nommé, `/revue-design`, puis le code, par tranches.
+1. Un match jouable au téléphone, hors du dépôt : neuf tours, seize cartes, trois adjoints, la règle « À mort ». JP juge en jouant si c'est le fun qu'il cherche.
+2. Chaque ajout a son devis et se livre seul, les robots d'aujourd'hui en témoins : à graine égale, une run sans saison thématique, sans événement neuf et sans carte jouée reste la run d'aujourd'hui (`check_pareil`).
 3. Les robots prouvent chaque étage : celui qui lit bat celui qui joue d'office ; le prudent ne perd personne ; les buts et les tirs restent ceux du hockey.
