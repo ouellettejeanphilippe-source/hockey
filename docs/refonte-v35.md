@@ -101,7 +101,48 @@ Sept signatures par run, pas treize (le chiffre de `docs/refonte-v30-2.md` datai
 
 Les trois premières se tiennent : des attributs lisibles, des lignes qui pèsent, et une décision chaque soir peuvent être **la même chose** (lire l'adversaire, lire ses joueurs, placer ses lignes, voir le résultat : la boucle de FM). La V35 n'est donc plus seulement une refonte d'écran ; son premier devis est une règle de jeu. À savoir avant de la proposer : tout ce qui a déjà été essayé et retiré là-dessus (le tableau et les portes de la V13, l'adjoint qui propose de la V17, les systèmes par trio, la consigne, le plan du duel parti à la V29 : *le choix de contre, c'est un bouton que tu pèses, c'est pas un vrai jeu*).
 
-## 6. Ce qui reste à savoir avant un devis
+## 6. La règle avant l'écran : ce que le brainstorm établit (9 déc.)
+
+JP, sur mes tableaux « avant → après » : *tu mélanges tout dire de façon conne ou donner toutes les infos pour faire un bon choix*. Le jeu ne récite pas la conséquence ; il montre ce dont on la déduit. Trois lectures à part : les faits du moteur et de ce qui est mort, les attributs, six règles candidates.
+
+### Une erreur à corriger dans ce qui précède
+
+Le « +1,9 ± 1,7 point » des parties 2 et 3 ne mesure pas « réarranger ses lignes » : c'est la pénalité de position qu'on a fait fondre (4 déc.). La vraie mesure des lignes est plus dure : **l'ordre par défaut est déjà le meilleur** (+0,6 point pour le meilleur des 24 ordres, un mauvais en coûte 23 ; `docs/decisions.md`). Les lignes ne pèsent pas peu : il n'y a simplement aucune raison de s'écarter de l'ordre évident.
+
+### Ce que le moteur lit, et ce que l'écran en montre
+
+- **Le lancer lit cinq choses d'un patineur** : ses tirs (le volume), son % de tir (la finition), ses passes (la création, qui fait mieux entrer les tirs de ses compagnons, à rendements décroissants), sa défense (`d` : pendant ses présences, leurs tirs entrent moins) et sa carrure. D'un gardien : son % d'arrêts et ses jambes.
+- **Il n'y a pas de vitesse** : `sp` est supprimée à l'enregistrement, aucune formule ne la lit. `o` et `c` ne touchent presque aucun lancer.
+- **L'écran dérive déjà six axes sur 20** (`axes20`, js/niveaux.js : Tir, Jeu, Défense, Robustesse, Avantage, Désavantage), montrés à la fiche seulement ; son « Tir » fond le volume et la finition, que le lancer lit à part. Leur échelle est un rang en cloche : 15 → 20 pèse plus que 5 → 10, donc « 5 contre 15 » ne se déduit pas comme chez FM.
+- **La composition d'une ligne joue déjà** : la part de glace par rang (30 / 26 / 23,5 / 20,5 %), les accords (chimie 100 contre 0 : +10,9 % de buts), la zone, les jambes, la lancée, et **l'appariement** — ton 1er trio joue surtout contre leur 1er (`APPARIEMENT`), le domicile a le dernier changement, et un trio de fermeture se lit encore (`team.fermeture`) sans que le Rogue le pose jamais.
+
+### Pourquoi chaque décision d'avant-match est morte
+
+Treize systèmes retirés depuis la V7 (le contre du duel, le tableau et ses portes, l'adjoint qui propose, les systèmes par trio, la consigne, le plan du duel, les places, le profil en crans…). Quatre causes reviennent :
+
+1. **une réponse évidente ou dominée** (le contre ; tout fermer : 38,9 % contre 40,2 % sans rien faire) ;
+2. **un poids dans le bruit** (le plan : +0,3 % de matchs) ;
+3. **un réglage de menu plutôt qu'une propriété des joueurs** (*ramener les mécaniques aux joueurs, pas aux menus*) ;
+4. **un chiffre que le moteur ne joue pas** (le profil en crans : « il ne faisait rien dans le moteur »).
+
+Une règle neuve se juge à ces quatre-là avant d'avoir un écran.
+
+### Les candidates
+
+| La règle | Le raisonnement du joueur | Le verdict du brainstorm |
+|---|---|---|
+| **Le vis-à-vis** : tes trios et tes paires montrés rang contre rang face aux leurs ; tu places | étouffer leur gros trio avec mes défensifs leur donne 30 % de la glace et sort mes marqueurs ; mes légers face à leurs durs y laissent des jambes | défendue : aucun menu, seulement où jouent tes joueurs. Mais c'est l'appariement que JP a fait retirer (*je veux plus ce système de matching*, V17 ; *enlever partout*, V18) : à lui reposer. Un plan strict a déjà fait exploser le +/− (+21,7 contre +6,1 réel) |
+| **L'habillé du soir** : tes réservistes sont de vrais choix selon l'adversaire | le costaud contre des durs, le sniper contre un filet faible | seule, la meilleure cote gagne ; à fondre dans la première |
+| **Le banc court ou long** : trois crans pour ce soir | ce soir contre demain, lu dans la cédule | à mesurer d'abord : les jambes mordent trop peu, « raccourcir » gagnerait d'office |
+| **La gageure du proprio** : un pari en jetons sur une de tes lignes | risque contre paie | un à-côté : les lignes n'y pèsent pas |
+| **La mission d'un joueur** (« colle à Sakic ») | mon meilleur défensif sur leur meilleur marqueur | jetée : une condition la résout, c'est le geste de la V13 |
+| **Le dernier changement** | — | jetée : la première idée venue, déjà refusée |
+
+**Les attributs** : cinq sur 20 pour un patineur (Volume, Finition, Création, Défense, Carrure), qui sont les entrées du lancer, sur une échelle où +5 vaut partout le même effet, montrés là où l'on décide (l'Alignement, l'échange) et non à la fiche ; le badge reste (le banc le compte) et l'attribut l'explique. Le risque dit par deux lectures : des chiffres par joueur enseignent à signer à la meilleure cote, ce que « bâtir paie » fait perdre.
+
+**La preuve, avant tout écran** : un robot qui place ses lignes, en paires contre le malin (`mesure_run`). Placer doit payer au-delà du bruit, et aucun ordre ne doit gagner d'office ; sinon la règle rejoint les treize autres.
+
+## 7. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
 - Jouer une run à la main pour juger les marques rouges de l'Alignement (73 soirs sur 81).
