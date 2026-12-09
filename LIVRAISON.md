@@ -25,6 +25,8 @@ L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` 
 - [x] JP (9 déc.) : **donner une mémoire au match** (un chantier de moteur).
 - [x] JP (9 déc.) : **le match en tours, à cartes** — refaire les pièces de banc et la façon dont le moteur joue un match.
 - [x] Deux règles du match en tours (« La pression », « La glace penche ») et l'architecture du moteur ; JP tranche (9 déc.) : **le mariage des deux**, **court le soir (3 tours), long au gros (9 tours)**.
+- [x] JP (9 déc.) : *tu peux sortir du moule […] fais un jeu* — les cartes à vrai pouvoir, les saisons thématiques, les événements, les adjoints consommables, un joueur perdu pour la run. La page d'ensemble : `docs/refonte-v35-jeu.md`.
+- [ ] Un match jouable au téléphone, hors du dépôt (neuf tours, seize cartes, trois adjoints, « À mort ») ; JP juge en jouant ;
 - [ ] Le prototype du match en tours, joué par des robots, sur six critères ; puis le devis ;
 - [x] Le prototype, quatrième tour (48 graines) : **la mémoire du match ne vaut pas le chantier** — le levier du pointage serré existe déjà (+2,4 ± 2,2 points, +1,2 ± 0,5 gros match), le plancher passif efface le coût de garder ses charges ; les jambes du soir coûtent une recalibration, l'élan est une invention.
 - [x] Le prototype, premier tour (48 graines, hors du dépôt) : **la glace comptée seule ne paie pas** — aucun robot qui dose ne bat le 4-3-3-2 de 2,6 points ; le plafond d'un soir est +2,3 ; le banc pondéré ne se mesure pas. `docs/refonte-v35.md`, partie 7.
