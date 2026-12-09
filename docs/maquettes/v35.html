@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V35 · le Rogue à la FM · maquettes</title>
+<style>
+/* V35 (9 déc. 2026). JP : « faut vraiment avoir une interface qui est plus proche d'une FM mobile […] où les infos sont toutes là,
+   que la navigation est claire, que l'impact des choix est vraiment claire » ; « FM PC et mobile en fait […] interface qui marche
+   avec les deux ». Trois directions pour l'accueil et la navigation, chacune au téléphone (390 × 844) et en large (1240 × 720),
+   puis trois écrans communs aux trois. Les chiffres sont ceux du match 27 des captures de check_scene (chez l'Avalanche 99-00).
+   Les visages sont des pastilles : la maquette juge la structure, pas la peinture. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("../../fonts/BarlowCondensed-600-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 400 800; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); }
+:root {
+  --vif: #f47a20; --noir: #070708; --f1: #101216; --f2: #181b21; --f3: #22262e; --filet: #2c313b;
+  --encre: #f2f4f7; --e2: #b6bdc8; --e3: #8a929e; --bon: #46c98b; --mauvais: #e5707a; --or: #d7b171;
+  --d: "Barlow Condensed", "Arial Narrow", sans-serif; --c: "Manrope", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: #050506; color: var(--encre); font: 500 13px/1.4 var(--c); padding: 32px 24px 80px; -webkit-font-smoothing: antialiased; }
+i, em { font-style: normal; }
+h1 { font: 800 44px/1 var(--d); text-transform: uppercase; margin-bottom: 14px; }
+h2 { font: 800 28px/1 var(--d); text-transform: uppercase; margin: 56px 0 8px; }
+h2 small { font: 700 15px/1 var(--d); color: var(--vif); letter-spacing: .08em; display: block; margin-bottom: 6px; }
+.intro { max-width: 900px; color: var(--e2); font-size: 15px; margin-bottom: 8px; }
+.intro b { color: var(--encre); } .intro em { color: var(--or); font-style: italic; }
+.rangee { display: flex; gap: 32px; align-items: flex-start; margin-top: 20px; overflow-x: auto; padding-bottom: 8px; }
+figure { flex: none; } figcaption { font: 700 15px/1.2 var(--d); text-transform: uppercase; letter-spacing: .06em; color: var(--vif); padding-bottom: 8px; }
+.leg { list-style: none; padding: 12px 2px 0; max-width: 390px; } .leg.l { max-width: 1240px; columns: 2; }
+.leg li { font-size: 13px; color: var(--e2); padding: 0 0 6px 14px; position: relative; break-inside: avoid; }
+.leg li::before { content: ""; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--vif); }
+.leg b { color: var(--encre); }
+
+/* ---------- les cadres ---------- */
+.tel, .pc { background: var(--noir); outline: 1px solid var(--filet); border-radius: 4px; overflow: hidden; display: flex; position: relative; }
+.tel { width: 390px; height: 844px; flex-direction: column; }
+.pc { width: 1240px; height: 720px; }
+.pc > .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+main { flex: 1; min-height: 0; overflow: hidden; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.k { font: 700 11.5px/1.2 var(--d); text-transform: uppercase; letter-spacing: .1em; color: var(--e3); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.k b { color: var(--vif); } .k em { color: var(--e2); font: 600 12px var(--c); text-transform: none; letter-spacing: 0; }
+.n { font: 800 20px/1 var(--d); font-variant-numeric: tabular-nums; } .n.g { font-size: 34px; } .n small { font-size: .55em; color: var(--e2); }
+.v { color: var(--bon); } .r { color: var(--mauvais); } .o { color: var(--or); } .gr { color: var(--e3); } .e2 { color: var(--e2); }
+.lg { width: 28px; height: 28px; object-fit: contain; flex: none; } .lg.g { width: 44px; height: 44px; }
+.moi { border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, var(--vif) 24% 62%, #111 64%); flex: none; width: 28px; height: 28px; } .moi.g { width: 44px; height: 44px; }
+.fa { width: 26px; height: 26px; border-radius: 50%; background: var(--f3); flex: none; font: 700 11px/26px var(--d); text-align: center; color: var(--e2); }
+.fa.g { width: 56px; height: 56px; line-height: 56px; font-size: 20px; }
+.jauge { height: 5px; border-radius: 3px; background: var(--f3); overflow: hidden; } .jauge i { display: block; height: 100%; background: var(--or); border-radius: 3px; } .jauge.v i { background: var(--bon); }
+.pips i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--e3); margin-right: 2px; } .pips i.on { background: var(--or); border-color: var(--or); }
+.pt { display: inline-block; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--mauvais); color: #111; font: 800 12px/16px var(--d); text-align: center; }
+.pt.o { background: var(--or); }
+.bt { height: 36px; padding: 0 12px; border-radius: 8px; background: var(--f3); font: 700 14px/36px var(--d); text-transform: uppercase; letter-spacing: .04em; text-align: center; white-space: nowrap; }
+.bt.p { background: var(--bon); color: #06140d; } .bt.vif { background: var(--vif); color: #140a02; } .bt.s { height: 28px; line-height: 28px; font-size: 12.5px; padding: 0 10px; }
+.puce { display: inline-block; padding: 2px 8px; border-radius: 10px; background: var(--f3); font: 700 12px/16px var(--d); letter-spacing: .04em; text-transform: uppercase; } .puce.on { background: var(--vif); color: #140a02; }
+.ligne { display: flex; align-items: center; gap: 8px; }
+.pl { flex: 1; min-width: 0; }
+
+/* la barre du haut : où je suis, d'où je viens, mon club en quatre chiffres */
+.haut { flex: none; height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: #050506; border-bottom: 1px solid var(--filet); }
+.haut .ret { width: 34px; height: 34px; border-radius: 8px; background: var(--f2); font: 800 20px/34px var(--d); text-align: center; flex: none; }
+.haut .ti { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; } .haut .ti b { display: block; font: 800 18px/1.05 var(--d); text-transform: uppercase; letter-spacing: .03em; } .haut .ti small { font: 600 11.5px/1.2 var(--d); text-transform: uppercase; letter-spacing: .08em; color: var(--e2); }
+.haut .et { display: flex; gap: 10px; align-items: center; font: 800 15px/1 var(--d); padding: 0 4px; white-space: nowrap; } .haut .et small { font-size: 11px; color: var(--e2); }
+.sous { flex: none; display: flex; gap: 2px; padding: 0 8px; background: #050506; border-bottom: 1px solid var(--filet); overflow: hidden; }
+.sous span { padding: 9px 10px 7px; font: 700 13.5px/1 var(--d); text-transform: uppercase; letter-spacing: .05em; color: var(--e3); border-bottom: 2px solid transparent; white-space: nowrap; } .sous span.on { color: var(--encre); border-color: var(--vif); }
+/* « Continuer » : partout, au même endroit, il dit ce qui vient */
+.cont { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--f1); border-top: 1px solid var(--filet); }
+.cont .pl small { display: block; font: 700 11px/1.2 var(--d); text-transform: uppercase; letter-spacing: .1em; color: var(--e3); } .cont .pl b { font: 700 15px/1.2 var(--d); letter-spacing: .02em; }
+.tabs { flex: none; height: 54px; display: flex; background: #050506; border-top: 1px solid var(--filet); }
+.tabs span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 700 11.5px/1 var(--d); letter-spacing: .04em; color: var(--e3); position: relative; }
+.tabs span::before { content: ""; width: 18px; height: 18px; border-radius: 4px; border: 2px solid currentColor; opacity: .7; } .tabs span.on { color: var(--encre); background: var(--f1); } .tabs span .pt { position: absolute; top: 5px; right: 18px; }
+.rail { flex: none; width: 150px; background: #050506; border-right: 1px solid var(--filet); display: flex; flex-direction: column; padding: 8px 0; }
+.rail span { padding: 10px 14px; font: 700 14px/1 var(--d); letter-spacing: .05em; text-transform: uppercase; color: var(--e3); display: flex; justify-content: space-between; } .rail span.on { color: var(--encre); background: var(--f1); box-shadow: inset 3px 0 var(--vif); }
+.rail small { padding: 12px 14px 4px; font: 700 10.5px var(--d); letter-spacing: .12em; color: var(--e3); text-transform: uppercase; opacity: .7; }
+
+/* les tuiles et les tableaux */
+.tu { background: var(--f1); border: 1px solid var(--filet); border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; min-width: 0; position: relative; }
+.tu.at { border-color: color-mix(in srgb, var(--mauvais) 55%, var(--filet)); } .tu > .ch { position: absolute; right: 8px; top: 7px; color: var(--e3); font: 800 14px var(--d); }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .t { font-size: 12.5px; color: var(--e2); line-height: 1.35; } .t b { color: var(--encre); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { font: 700 11px/1 var(--d); letter-spacing: .08em; text-transform: uppercase; color: var(--e3); text-align: right; padding: 6px 5px; background: var(--f2); }
+td { padding: 0 5px; height: 34px; text-align: right; font: 700 14px/1 var(--d); border-top: 1px solid var(--filet); white-space: nowrap; }
+th:first-child, td:first-child, th.g, td.g { text-align: left; } td.nm { font: 600 13px/1.15 var(--c); } td.nm small { display: block; font-size: 11px; color: var(--e3); } td.nm small.r { color: var(--mauvais); } td.nm small.v { color: var(--bon); }
+tr.grp td { height: 22px; background: var(--f2); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--e2); } tr.sel td { background: color-mix(in srgb, var(--vif) 22%, var(--f1)); } tr.moi2 td { background: color-mix(in srgb, var(--vif) 16%, var(--f1)); }
+.bx { background: var(--f1); border: 1px solid var(--filet); border-radius: 10px; overflow: hidden; }
+/* l'impact : avant → après, la même forme partout */
+.imp { background: var(--f1); border: 1px solid var(--vif); border-radius: 10px; overflow: hidden; }
+.imp > .k { padding: 7px 10px; background: color-mix(in srgb, var(--vif) 16%, var(--f1)); color: var(--encre); }
+.imp .li { display: grid; grid-template-columns: 1fr 58px 14px 58px; gap: 4px; align-items: center; padding: 5px 10px; border-top: 1px solid var(--filet); font-size: 12.5px; color: var(--e2); }
+.imp .li b { font: 800 15px/1 var(--d); text-align: right; color: var(--e2); } .imp .li b + i { color: var(--e3); text-align: center; } .imp .li b:last-child { color: var(--encre); } .imp .li b.v { color: var(--bon); } .imp .li b.r { color: var(--mauvais); }
+.imp .li.tt { font: 700 11px var(--d); letter-spacing: .1em; text-transform: uppercase; color: var(--e3); background: var(--f2); padding: 3px 10px; }
+.feuille { position: absolute; left: 0; right: 0; bottom: 0; background: var(--f2); border-top: 1px solid var(--vif); border-radius: 14px 14px 0 0; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -18px 40px #000c; }
+.att { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; } .att div { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--e2); padding: 3px 0; border-bottom: 1px solid var(--filet); } .att b { font: 800 14px var(--d); color: var(--encre); }
+.sp { display: flex; align-items: flex-end; gap: 3px; height: 30px; } .sp i { flex: 1; background: var(--f3); border-radius: 2px 2px 0 0; } .sp i.b { background: var(--bon); }
+.it { background: var(--f1); border: 1px solid var(--filet); border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; } .it.fait { opacity: .55; } .it.on { border-color: var(--vif); }
+.it .hd { display: flex; gap: 8px; align-items: center; } .it .hd b { font: 700 15.5px/1.15 var(--d); letter-spacing: .02em; flex: 1; } .it .no { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--e3); font: 800 11px/16px var(--d); text-align: center; color: var(--e3); flex: none; } .it.fait .no { background: var(--bon); border-color: var(--bon); color: #06140d; }
+.op { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .op > div { background: var(--f2); border: 1px solid var(--filet); border-radius: 8px; padding: 6px 8px; font-size: 12px; color: var(--e2); line-height: 1.3; } .op > div.on { border-color: var(--vif); background: color-mix(in srgb, var(--vif) 12%, var(--f2)); } .op b { display: block; font: 700 14px var(--d); color: var(--encre); }
+.ct { display: inline-block; width: 26px; height: 22px; border-radius: 5px; font: 800 15px/22px var(--d); text-align: center; background: var(--f3); color: var(--e2); }
+.ct.c2 { background: #2f3642; color: var(--encre); } .ct.c3 { background: #1f4d39; color: #b9f3d6; } .ct.c4 { background: var(--or); color: #1a1205; }
+.jb { display: inline-block; width: 34px; height: 6px; border-radius: 3px; background: var(--f3); overflow: hidden; vertical-align: middle; } .jb i { display: block; height: 100%; background: var(--bon); } .jb.o i { background: var(--or); } .jb.r i { background: var(--mauvais); }
+th.gp { text-align: center; border-left: 1px solid var(--filet); color: var(--e2); padding-bottom: 2px; } td.fort { color: var(--encre) !important; }
+.qui { max-width: 1240px; margin-top: 16px; } .qui td, .qui th { height: auto; padding: 8px 8px; font: 500 13px/1.35 var(--c); text-align: left; white-space: normal; vertical-align: top; color: var(--e2); } .qui th { font: 700 12px var(--d); } .qui td b { color: var(--encre); } .qui td:first-child b { font: 800 16px var(--d); text-transform: uppercase; display: block; }
+</style>
+
+<h1>V35 · le Rogue à la FM</h1>
+<p class="intro">JP, 9 déc. : <em>« faut vraiment avoir une interface qui est plus proche d'une FM mobile […] où les infos sont toutes là, que la navigation est claire, que l'impact des choix est vraiment claire »</em> ; <em>« FM PC et mobile en fait […] interface qui marche avec les deux »</em>.</p>
+<p class="intro"><b>Ce que FM fait et que le Rogue ne fait pas encore</b>, lu sur les 184 captures d'aujourd'hui : (1) <b>« Continuer » est partout</b>, au même endroit, et dit ce qui vient — chez nous « Au match » n'existe qu'à un onglet ; (2) <b>une barre dit où tu es et ramène d'où tu viens</b>, les sous-pages en onglets sous elle, chaque nom (un joueur, un club) est un lien — chez nous l'en-tête dit « Quart II » sur tous les écrans, et « Banc » vit sous « Alignement », les pochettes sous « Masse » ; (3) <b>un choix montre son avant → après avant d'être confirmé</b>, dans la même forme partout — chez nous chaque geste a sa phrase à lui ; (4) <b>la fiche d'un joueur est une page</b>, et un tableau choisit ses colonnes sans défiler de côté.</p>
+<p class="intro">Les trois directions changent <b>l'accueil et la navigation</b>. Les trois écrans du bas (l'impact, la fiche, signer) valent pour les trois.</p>
+
+<script>
+const AV = '<img class="lg" src="../../img/logos/COL.svg" alt="">', AVG = '<img class="lg g" src="../../img/logos/COL.svg" alt="">';
+const haut = (ti, sous, ret = false) => `<div class="haut">${ret ? '<span class="ret">‹</span>' : '<span class="moi" style="width:34px;height:34px"></span>'}<div class="ti"><b>${ti}</b><small>${sous}</small></div><div class="et"><span class="v">2e <small>39 pts</small></span><span class="o">◉ 80</span><span class="r">♥♥</span></div><span class="ret" style="font-size:15px">≡</span></div>`;
+const cont = (a = 'Ce soir · match 27 · chez Avalanche', b = 'Tout est réglé · 78 % · Montembeault part', bt = 'Au match ›') => `<div class="cont"><div class="pl"><small>${a}</small><b>${b}</b></div><span class="bt p">${bt}</span></div>`;
+const tabs = (l, on) => `<div class="tabs">${l.map((x, i) => `<span class="${i === on ? 'on' : ''}">${x}</span>`).join('')}</div>`;
+const rail = (l, on) => `<div class="rail"><div class="ligne" style="padding:6px 14px 12px"><span class="moi"></span><b style="font:800 16px var(--d);text-transform:uppercase">Ton club</b></div>${l.map((x, i) => x[0] === '#' ? `<small>${x.slice(1)}</small>` : `<span class="${i === on ? 'on' : ''}">${x}</span>`).join('')}</div>`;
+const hautPc = (ti, sous) => `<div class="haut"><span class="ret">‹</span><span class="ret">›</span><div class="ti"><b>${ti}</b><small>${sous}</small></div><span class="bt s" style="background:var(--f2);color:var(--e3);width:200px;text-align:left">⌕ Chercher un joueur, un club</span><div class="et"><span class="v">2e <small>39 pts</small></span><span class="o">◉ 80</span><span class="r">♥♥</span></div><div style="text-align:right;line-height:1.1"><small style="font:700 10.5px var(--d);letter-spacing:.1em;color:var(--e3);text-transform:uppercase">Match 27 · chez Avalanche · 78 %</small></div><span class="bt p">Au match ›</span></div>`;
+const sous = (l, on) => `<div class="sous">${l.map((x, i) => `<span class="${i === on ? 'on' : ''}">${x}</span>`).join('')}</div>`;
+const J = [['1er trio · La passe et le tir +1 · jambes 95'], ['AG', 'Palat', 'sur sa lancée', 'v', 15, 8, 15, 23, '+20', 95], ['C', 'Granlund', 'sur sa lancée', 'v', 16, 14, 14, 28, '+12', 94], ['AD', 'Stone', 'sur sa lancée', 'v', 15, 11, 10, 21, '+24', 96],
+  ['2e trio · L\'enclave +2 · jambes 95'], ['AG', 'McEachern', 'Pilier', '', 13, 8, 18, 26, '+14', 95], ['C', 'Koivu', 'Pilier', '', 13, 9, 6, 15, '+16', 96], ['AD', 'Boschman', 'Pilier', '', 15, 12, 12, 24, '+18', 94],
+  ['3e trio · La passe et le tir +2 · jambes 100'], ['AG', 'Mantha', 'Régulier', '', 11, 7, 3, 10, '+5', 100], ['C', 'Couturier', 'Régulier', '', 12, 1, 0, 1, '+9', 100], ['AD', 'Cullen', 'Régulier', '', 11, 4, 5, 9, '+11', 100],
+  ['4e trio · aucun accord · jambes 100'], ['AG', 'Cuylle', 'Régulier', '', 9, 5, 1, 6, '+8', 100], ['C', 'Fisher', 'trop bas pour lui', 'r', 7, 1, 4, 5, '+6', 100], ['AD', 'McKay', 'Soutien', '', 5, 0, 3, 3, '+8', 100]];
+const D = [['1re paire · La passe et le tir +1 · jambes 82'], ['DG', 'Karlsson', 'jambes lourdes · 64', 'r', 20, 6, 15, 21, '+23', 64], ['DD', 'Klingberg', 'Pilier', '', 15, 3, 12, 15, '+15', 100],
+  ['2e paire · L\'enclave +2 · jambes 98'], ['DG', 'Lindholm', 'Régulier', '', 12, 1, 0, 1, '+4', 98], ['DD', 'Malinski', 'Pilier', '', 13, 0, 11, 11, '+16', 98],
+  ['3e paire · La passe et le tir +2 · jambes 100'], ['DG', 'Roy', 'trop bas pour lui', 'r', 9, 0, 0, 0, '+6', 100], ['DD', 'Edvinsson', 'Régulier', '', 11, 2, 5, 7, '+18', 100],
+  ['Le filet'], ['G', 'Montembeault', 'part ce soir · reposé', 'v', 9, '11v', '', ',951', '', 100], ['G', 'Malarchuk', 's\'use au 4e départ', '', 8, '7v', '', ',938', '', 88],
+  ['En civil'], ['Rés', 'Schultz', 'Soutien', '', 6, 3, 3, 6, '+4', 100], ['Rés', 'Kempny', 'Régulier', '', 9, 1, 5, 6, '+12', 100]];
+const IDX = { B: 5, A: 6, PTS: 7, '+/−': 8 };
+const cote = v => `<span class="ct ${v >= 17 ? 'c4' : v >= 13 ? 'c3' : v >= 9 ? 'c2' : 'c1'}">${v}</span>`;
+const jb = v => `<span class="jb ${v < 70 ? 'r' : v < 90 ? 'o' : ''}"><i style="width:${v}%"></i></span>`;
+const tb = (L, n = 99, sel = '', cols = ['B', 'A', 'PTS', '+/−']) => { cols = cols.filter(c => IDX[c]); return `<table><tr><th colspan="3"></th><th colspan="${cols.length}" class="gp">Sa saison chez toi</th><th class="gp">Jambes</th></tr><tr><th>Pos</th><th class="g">/20</th><th class="g">Joueur</th>${cols.map(c => `<th>${c}</th>`).join('')}<th></th></tr>${L.slice(0, n).map(x => x.length === 1 ? `<tr class="grp"><td colspan="${cols.length + 4}">${x[0]}</td></tr>` : `<tr class="${x[1] === sel ? 'sel' : ''}"><td class="gr">${x[0]}</td><td class="g">${cote(x[4])}</td><td class="nm g">${x[1]}<small class="${x[3]}">${x[2]}</small></td>${cols.map(c => `<td class="e2${c === 'PTS' ? ' fort' : ''}">${x[IDX[c]]}</td>`).join('')}<td>${jb(x[9])}</td></tr>`).join('')}</table>`; };
+const affiche = `<div class="ligne" style="justify-content:space-between"><div style="text-align:center"><span class="moi g" style="display:inline-block"></span><div class="n" style="font-size:15px">TON CLUB</div><small class="gr">2e · 18-5-3</small></div><div style="text-align:center"><div class="n g">78<small> %</small></div><small class="k" style="justify-content:center">Ta chance</small></div><div style="text-align:center">${AVG}<div class="n" style="font-size:15px">AVALANCHE 99-00</div><small class="gr">8e · 16-7-2</small></div></div>`;
+const proprio = `<div class="k"><span><b>Le proprio veut 2 de ces 3</b></span><em>fin du quart dans 14 matchs</em></div><div class="g2" style="grid-template-columns:1fr 1fr 1fr"><div><div class="t">Points <b>9 / 24</b></div><div class="jauge"><i style="width:37%"></i></div></div><div><div class="t">Rival <b>match 40</b></div><div class="jauge"><i style="width:0"></i></div></div><div><div class="t">Affiches <b>0 / 2</b></div><div class="jauge"><i style="width:0"></i></div></div></div>`;
+const imp = (ti, L) => `<div class="imp"><div class="k"><span>${ti}</span><em>avant → après</em></div>${L.map(x => x.length === 1 ? `<div class="li tt">${x[0]}</div>` : `<div class="li"><span>${x[0]}</span><b>${x[1]}</b><i>→</i><b class="${x[3] || ''}">${x[2]}</b></div>`).join('')}</div>`;
+const IMPACT = [['La 1re paire'], ['Cote moyenne /20', '17,5', '13,5', 'r'], ['Jambes', '82', '99', 'v'], ['Accord', 'La passe et le tir +1', 'aucun', 'r'], ['Ton club ce soir, par match'], ['Tirs pour', '29,3', '28,4', 'r'], ['Tirs contre', '29,9', '29,2', 'v'], ['Ton banc'], ['La ligne bleue', '7 / 8', '7 / 8', '']];
+const w = h => document.write(h);
+</script>
+
+<h2><small>Avant les écrans</small>Six joueurs, ce que chacun vient faire</h2>
+<p class="intro">JP, 9 déc. : <em>« t'as pas assez d'intention dans ton ui et ux, faut prévoir ce que x joueurs différents feraient »</em> ; <em>« la cote sur 20, on dirait les matchs joués comment tu les as placés »</em>. Chaque écran se juge à ces six-là : ce qu'ils cherchent, et à combien de touchers ça se trouve dans chaque direction (0 = déjà à l'accueil).</p>
+<table class="qui bx"><tr><th>Qui</th><th>Ce qu'il se demande en ouvrant</th><th>Ce que l'écran lui doit</th><th>Dir. 1</th><th>Dir. 2</th><th>Dir. 3</th><th>Aujourd'hui</th></tr>
+<tr><td><b>Le pressé</b>il veut jouer son match</td><td>« C'est contre qui, je pèse où ? »</td><td>« Au match » au même endroit, partout ; ce qu'il rate dit en rouge, jamais caché.</td><td class="v">0</td><td class="v">0</td><td class="v">0</td><td>0 à Ce soir, 1 ailleurs</td></tr>
+<tr><td><b>Le coach</b>il vit dans ses lignes</td><td>« Qui est fatigué, mal placé, en feu ? »</td><td>La cote d'abord (une pastille teintée, à gauche du nom), l'état en barre, la marque rouge sous le nom, l'impact avant de confirmer.</td><td>0 pour le voir, 1 pour agir</td><td class="v">0</td><td>1</td><td>1, sans impact avant</td></tr>
+<tr><td><b>Le bâtisseur</b>il monte son banc</td><td>« Il me manque quoi pour ma prochaine marche ? »</td><td>Le compte de chaque pièce et « il t'en manque 1 » à l'accueil ; à chaque offre, ce qu'elle fait à ce compte.</td><td class="v">0</td><td>1</td><td>1</td><td>2 (Alignement › Banc)</td></tr>
+<tr><td><b>Le comptable</b>il signe sous le plafond</td><td>« J'ai la place ? Qui je sors ? »</td><td>L'espace toujours visible ; par joueur, son salaire à côté de sa cote (ce qu'il rend pour ce qu'il coûte) et ce que sa sortie libère.</td><td class="v">0</td><td>1</td><td>2</td><td>1, sans la cote ni le rachat</td></tr>
+<tr><td><b>Le mordu de stats</b>il lit tout</td><td>« Qui mène la ligue ? Sa fiche ? »</td><td>Chaque nom est un lien ; la fiche est une page ; un tableau choisit ses colonnes, sous un titre de groupe qui dit de quoi elles parlent.</td><td>1</td><td class="v">0 à 1</td><td>1</td><td>1 à 3, fiche en modale</td></tr>
+<tr><td><b>Le nouveau</b>sa première run</td><td>« Qu'est-ce qu'on attend de moi ? »</td><td>Une seule chose en couleur vive à la fois : ce que le proprio veut, puis ce qui cloche ; le reste se lit sans se toucher.</td><td class="v">tuiles rouges</td><td class="r">un tableau</td><td class="v">gestes numérotés</td><td>le proprio en tête</td></tr></table>
+<p class="intro" style="margin-top:14px"><b>La rangée d'un joueur, refaite avec ça</b> : la position · <b>la cote en pastille teintée</b> (or 17+, verte 13+, grise dessous : elle ne peut plus se lire comme un compte) · le nom et, dessous, son niveau ou ce qui cloche · ses chiffres de saison <b>sous leur titre</b>, les points en clair · ses jambes en <b>barre</b>, parce que c'est un état, pas un score.</p>
+
+<h2><small>Direction 1</small>Le portail — chaque section est une tuile qui dit son état</h2>
+<p class="intro">L'accueil de FM 26 et de FM Mobile. Une tuile par section : son chiffre, ce qui y cloche, et elle s'ouvre sur sa page. Tu vois tout ton club sans rien ouvrir ; une tuile bordée de rouge est celle qui te demande quelque chose. <b>Coût</b> : l'accueil n'est plus le match (défait le « 1 · Le match » du 7 déc.) ; un soir ordinaire reste à trois touchers par « Continuer ».</p>
+<div class="rangee">
+<figure><figcaption>1 · Téléphone · l'accueil</figcaption><div class="tel"><script>
+w(haut('Accueil', 'Quart II · match 27 de 82') + `<main>
+<div class="tu"><span class="ch">›</span><div class="k"><span><b>Ce soir</b> · chez eux · ils ont joué hier</span></div>${affiche}<div class="t">« Forsberg a 35 points en 25 matchs. » · <b>Leurs lignes, les clés du match ›</b></div></div>
+<div class="tu"><span class="ch">›</span>${proprio}</div>
+<div class="g2"><div class="tu at"><span class="ch">›</span><div class="k"><span>Alignement</span><span class="pt">2</span></div><div class="t"><b class="r">Karlsson</b> jambes lourdes<br><b class="r">Fisher</b> trop bas pour lui</div><div class="t gr">3 accords sur 7 lignes</div></div>
+<div class="tu"><span class="ch">›</span><div class="k"><span>Ton filet</span></div><div class="t"><b>Montembeault</b> part · ,951<br>reposé</div><div class="t gr">Malarchuk s'use au 4e départ</div></div></div>
+<div class="g2"><div class="tu"><span class="ch">›</span><div class="k"><span>Ton banc · 4 / 5</span></div><div class="t">Cols bleus <b>12/15</b> <span class="pips"><i class="on"></i><i></i><i></i></span><br>Deux sens <b>25</b> <span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span></div><div class="t o">La ligne bleue : il t'en manque 1</div></div>
+<div class="tu"><span class="ch">›</span><div class="k"><span>Masse · pochettes</span><span class="pt o">2</span></div><div class="n">95,3 <small>/ 95,5 M$</small></div><div class="jauge v"><i style="width:99%"></i></div><div class="t o">Bronze 14 · Époque 26 : tu peux payer</div></div></div>
+<div class="g2"><div class="tu"><span class="ch">›</span><div class="k"><span>La ligue</span></div><div class="t">1 · Stars 98-99 <b>39</b><br><b class="o">2 · Ton club 39</b><br>3 · Red Wings <b>38</b></div><div class="t gr">+9 sur la ligne des séries</div></div>
+<div class="tu at"><span class="ch">›</span><div class="k"><span>Nouvelles</span><span class="pt">1</span></div><div class="t"><b>Le physio</b>, au sujet de Karlsson</div><div class="t gr">Tombe quand le match part</div></div></div>
+</main>` + cont() + tabs(['Accueil', 'Effectif', 'Banc', 'Ligue', 'Club'], 0));
+</script></div><ul class="leg"><li><b>Cinq onglets, cinq noms de choses</b> : Effectif (lignes, filet, stats, contrats), Banc, Ligue, Club (proprio, masse, pochettes, palmarès).</li><li><b>« Continuer » sur les cinq onglets</b> : il dit le match, ta chance, et s'il reste quelque chose à régler.</li><li>Une pastille rouge compte ce qui cloche ; dorée, ce que tu peux acheter.</li></ul></figure>
+<figure><figcaption>1 · Large · le même portail, les tuiles ouvertes</figcaption><div class="pc"><script>
+w(rail(['Accueil', 'Effectif', 'Banc', 'Ligue', 'Club'], 0) + `<div class="col">` + hautPc('Accueil', 'Quart II · match 27 de 82') + `<main style="display:grid;grid-template-columns:1.1fr 1.3fr 1fr;grid-template-rows:auto 1fr;gap:10px">
+<div class="tu"><div class="k"><span><b>Ce soir</b> · chez eux · ils ont joué hier</span><em>Les deux clubs ›</em></div>${affiche}<div class="t">« Forsberg a 35 points en 25 matchs, 8e marqueur de la ligue. C'est par lui que ça passe. »</div><div class="op"><div class="on"><b>Montembeault part</b>,951 · reposé</div><div><b>Malarchuk</b>,938 · s'use au 4e départ</div></div><div class="op" style="grid-template-columns:1fr"><div><b>En faire une affiche · 2 pour 13 soirs</b>Gagné : 18 jetons et trois joueurs tendus · se joue en duel</div></div></div>
+<div class="bx" style="grid-row:span 2"><div class="k" style="padding:8px 10px"><span>Alignement <span class="pt">2</span></span><em>Tout l'effectif ›</em></div>${tb(J.concat(D.slice(0, 6)), 22)}</div>
+<div class="tu">${proprio}</div>
+<div class="g2" style="grid-template-rows:1fr 1fr"><div class="tu"><div class="k"><span>Ton banc · 4 / 5</span></div><div class="t">Cols bleus <b>12/15</b> <span class="pips"><i class="on"></i><i></i><i></i></span><br>Étouffoir <b>5/8</b> <span class="pips"><i class="on"></i><i></i><i></i></span><br>Deux sens <b>25</b> <span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span></div><div class="t o">La ligne bleue : il t'en manque 1</div></div>
+<div class="tu"><div class="k"><span>Masse</span></div><div class="n">95,3 <small>/ 95,5 M$</small></div><div class="jauge v"><i style="width:99%"></i></div><div class="t">Espace <b>0,15 M$</b> · 3,52 M$ de joueurs sortis</div></div>
+<div class="tu at"><div class="k"><span>Nouvelles</span><span class="pt">1</span></div><div class="t"><b>Le physio</b>, au sujet de Karlsson · tombe au match</div></div>
+<div class="tu"><div class="k"><span>Pochettes</span><span class="pt o">2</span></div><div class="t">Bronze <b class="o">14</b> · Époque <b class="o">26</b><br>tu as 80 jetons</div></div></div>
+<div class="bx" style="grid-column:3"><div class="k" style="padding:8px 10px"><span>La ligue</span><em>Classement ›</em></div><table><tr><th>#</th><th class="g">Club</th><th>MJ</th><th>V-D-DP</th><th>PTS</th></tr><tr><td>1</td><td class="g nm">Stars 98-99</td><td>25</td><td>19-5-1</td><td>39</td></tr><tr class="moi2"><td>2</td><td class="g nm">Ton club</td><td>26</td><td>18-5-3</td><td>39</td></tr><tr><td>3</td><td class="g nm">Red Wings 87-88</td><td>25</td><td>19-6-0</td><td>38</td></tr><tr><td>4</td><td class="g nm">Capitals 21-22</td><td>25</td><td>18-7-0</td><td>36</td></tr><tr><td>8</td><td class="g nm">Avalanche 99-00</td><td>25</td><td>16-7-2</td><td>34</td></tr></table></div>
+</main></div>`);
+</script></div><ul class="leg l"><li><b>La barre du haut de FM PC</b> : ‹ › pour revenir, le titre de la page, la recherche, ton club en trois chiffres, et « Au match » à droite, toujours.</li><li>En large, une tuile montre déjà son contenu (l'alignement au complet, le classement) : le même portail, plus ouvert.</li></ul></figure>
+</div>
+
+<h2><small>Direction 2</small>L'effectif au centre — tu gères tes joueurs, le reste est autour</h2>
+<p class="intro">Le FM et l'EHM de toujours : l'écran où tu vis est ton effectif, en tableau, avec des vues. Tu touches un joueur, sa fiche courte monte (un inspecteur à droite en large) avec ses gestes et leur impact. Le match est une bande en haut, toujours là. <b>Coût</b> : la plus dense des trois ; le match n'est plus qu'une bande (défait aussi « 1 · Le match »), et une première run tombe dans un tableau.</p>
+<div class="rangee">
+<figure><figcaption>2 · Téléphone · l'effectif, Karlsson touché</figcaption><div class="tel"><script>
+w(haut('Effectif', 'Quart II · match 27 de 82') + sous(['Lignes', 'Points', 'Forme', 'Contrats', 'Banc'], 0) + `<main style="padding:8px">
+<div class="tu" style="flex-direction:row;align-items:center;gap:8px;padding:7px 10px"><span class="moi"></span><div class="pl"><div class="k"><span><b>Ce soir</b> · chez eux · ils ont joué hier</span></div><div class="t"><b>Avalanche 99-00</b> · 8e · des tireurs</div></div>${AV}<div class="n">78<small> %</small></div><span class="gr">›</span></div>
+<div class="bx" style="flex:1">${tb(J.slice(0, 4).concat(D), 99, 'Karlsson', ['B', 'PTS'])}</div></main>
+<div class="feuille" style="bottom:118px"><div class="ligne"><span class="fa g">EK</span><div class="pl"><div class="n"><span class="ct c4">20</span> Karlsson <span class="puce">DG · 1re paire</span></div><div class="t">★ Étoile · 8,5 M$ · 6-15-21 en 26 matchs · <b class="r">jambes 64</b></div></div><span class="bt s">Sa fiche ›</span></div>
+${imp('Si Lindholm prend sa case', IMPACT.slice(0, 7))}
+<div class="g2"><span class="bt">Annuler</span><span class="bt vif">Échanger les deux</span></div></div>` + cont() + tabs(['Effectif', 'Ce soir', 'Ligue', 'Bureau', 'Club'], 0));
+</script></div><ul class="leg"><li><b>Les vues sont des onglets sous le titre</b> : les mêmes joueurs, d'autres colonnes — aucune ne défile de côté.</li><li>Toucher un joueur puis un autre : <b>l'avant → après avant de confirmer</b>, en faits que le moteur jouera.</li></ul></figure>
+<figure><figcaption>2 · Large · le tableau, l'inspecteur à droite</figcaption><div class="pc"><script>
+w(rail(['Effectif', 'Ce soir', 'Ligue', 'Bureau', 'Club'], 0) + `<div class="col">` + hautPc('Effectif', 'Lignes · 23 joueurs · 2 marques') + sous(['Lignes', 'Points', 'Forme', 'Contrats', 'Banc'], 0) + `<main style="flex-direction:row;gap:10px"><div class="bx" style="flex:1.1">${tb(J, 99, '', ['B', 'A', 'PTS', '+/−'])}</div><div class="bx" style="flex:1.1">${tb(D, 99, 'Karlsson')}</div>
+<div style="width:300px;display:flex;flex-direction:column;gap:8px"><div class="tu"><div class="ligne"><span class="fa g">EK</span><div class="pl"><div class="n">Karlsson</div><div class="t">DG · ★ Étoile · <b>20</b>/20 · 8,5 M$</div></div></div><div class="att"><div>Matchs <b>26</b></div><div>Points <b>21</b></div><div>Tirs / m <b>2,9</b></div><div>+/− <b>+23</b></div><div>Glace <b>24:10</b></div><div class="r">Jambes <b class="r">64</b></div></div><div class="k"><span>Ses dix derniers · points</span></div><div class="sp"><i style="height:30%"></i><i class="b" style="height:70%"></i><i class="b" style="height:100%"></i><i style="height:10%"></i><i class="b" style="height:40%"></i><i class="b" style="height:70%"></i><i style="height:10%"></i><i class="b" style="height:40%"></i><i style="height:10%"></i><i style="height:10%"></i></div><div class="t">Ton banc : <b>La ligne bleue +4</b> · Les passeurs +2</div></div>
+${imp('Si Lindholm prend sa case', IMPACT)}<div class="g2"><span class="bt">Annuler</span><span class="bt vif">Échanger</span></div></div></main></div>`);
+</script></div><ul class="leg l"><li>Trois colonnes comme FM PC : le menu, le tableau, <b>l'inspecteur</b> — le joueur touché, ses chiffres, ses dix derniers, ce qu'il apporte à ton banc, et l'impact du geste en cours.</li><li>Le même inspecteur sert partout où il y a un nom : un joueur d'un autre club, un joueur tendu, un marqueur de la ligue.</li></ul></figure>
+</div>
+
+<h2><small>Direction 3</small>Le match reste l'accueil — et il prend les habits de FM</h2>
+<p class="intro">On garde ce que tu as tranché le 7 déc. (l'accueil est le match) et on y met ce qui manque : la barre du haut qui nomme et ramène, les sous-pages en onglets, « Continuer » partout, et <b>chaque geste du soir avec ses deux options côte à côte et ce que chacune change</b>. <b>Coût</b> : la moins dépaysante — l'accueil ne montre pas ton effectif ni ta ligue, il faut un toucher.</p>
+<div class="rangee">
+<figure><figcaption>3 · Téléphone · Ce soir, chaque geste et ses options</figcaption><div class="tel"><script>
+w(haut('Ce soir', 'Quart II · match 27 de 82') + sous(['Le match', 'Les deux clubs', 'À surveiller', 'Le proprio'], 0) + `<main>
+<div class="tu">${proprio}</div>
+<div class="tu"><div class="k"><span>Chez eux · ils ont joué hier</span><em>des tireurs</em></div>${affiche}</div>
+<div class="it on"><div class="hd"><span class="no">1</span><b>Devant ton filet</b><span class="gr">réglé</span></div><div class="op"><div class="on"><b>Montembeault</b>,951 · 11-3-1<br><span class="v">reposé · 1er départ de suite</span></div><div><b>Malarchuk</b>,938 · 7-2-2<br><span class="o">2e de suite · s'use au 4e</span></div></div></div>
+<div class="it"><div class="hd"><span class="no">2</span><b>Un soir ordinaire, ou une affiche ?</b><span class="o">2 pour 13 soirs</span></div><div class="op"><div class="on"><b>Ordinaire</b>Gagné : 2 points, 4 jetons<br>Perdu : 1 jeton</div><div><b>Une affiche</b>Gagné : 18 jetons, trois joueurs tendus<br>Perdu : une relance · <span class="o">en duel : −2,1 tirs pour toi</span></div></div></div>
+<div class="it"><div class="hd"><span class="no">3</span><b>Le physio, au sujet de Karlsson</b><span class="bt s">Lire ›</span></div><div class="t">Tombe quand le match part. Rien n'attend.</div></div>
+<div class="it"><div class="hd"><span class="no">4</span><b>Pochettes</b><span class="o">Bronze 14 · Époque 26</span><span class="bt s">Voir ›</span></div></div>
+</main>` + cont('Ce soir · match 27 · chez Avalanche', 'Gagné : 2 points, 4 jetons') + tabs(['Ce soir', 'Effectif', 'Banc', 'Ligue', 'Club'], 0));
+</script></div><ul class="leg"><li>Un geste = <b>ses options côte à côte</b>, celle qui est prise bordée, et sous chacune ce qu'elle change : plus de phrase différente à chaque endroit.</li><li>Les gestes sont numérotés dans l'ordre où le match les lira ; aucun n'est obligé.</li></ul></figure>
+<figure><figcaption>3 · Large · le match, les deux clubs et ton effectif ouverts</figcaption><div class="pc"><script>
+w(rail(['Ce soir', 'Effectif', 'Banc', 'Ligue', 'Club'], 0) + `<div class="col">` + hautPc('Ce soir', 'Quart II · match 27 de 82') + `<main style="flex-direction:row;gap:10px"><div style="width:380px;display:flex;flex-direction:column;gap:8px">
+<div class="tu">${proprio}</div><div class="tu"><div class="k"><span>Chez eux · ils ont joué hier</span><em>des tireurs</em></div>${affiche}</div>
+<div class="it on"><div class="hd"><span class="no">1</span><b>Devant ton filet</b></div><div class="op"><div class="on"><b>Montembeault</b>,951 · <span class="v">reposé</span></div><div><b>Malarchuk</b>,938 · <span class="o">s'use au 4e</span></div></div></div>
+<div class="it"><div class="hd"><span class="no">2</span><b>Ordinaire, ou une affiche ?</b><span class="o">2 pour 13 soirs</span></div><div class="op"><div class="on"><b>Ordinaire</b>2 points, 4 jetons</div><div><b>Une affiche</b>18 jetons, trois joueurs tendus · en duel</div></div></div>
+<div class="it"><div class="hd"><span class="no">3</span><b>Le physio, au sujet de Karlsson</b><span class="bt s">Lire ›</span></div></div><div class="it"><div class="hd"><span class="no">4</span><b>Pochettes</b><span class="o">14 · 26</span></div></div></div>
+<div class="bx" style="flex:1"><div class="k" style="padding:8px 10px"><span>Ton alignement <span class="pt">2</span></span><em>Effectif ›</em></div>${tb(J.concat(D.slice(0, 3)), 19)}</div>
+<div style="width:300px;display:flex;flex-direction:column;gap:8px"><div class="bx"><div class="k" style="padding:8px 10px"><span>Par match · rang</span><em>Toi · COL</em></div><table><tr><td class="v">3,7 <small class="gr">5e</small></td><td class="g nm" style="text-align:center">Buts pour</td><td>3,3 <small class="gr">12e</small></td></tr><tr><td class="v">1,7 <small class="gr">1er</small></td><td class="nm" style="text-align:center">Buts contre</td><td>2,1 <small class="gr">3e</small></td></tr><tr><td>29,3 <small class="gr">18e</small></td><td class="nm" style="text-align:center">Tirs pour</td><td class="v">34,3 <small class="gr">2e</small></td></tr><tr><td>29,9 <small class="gr">21e</small></td><td class="nm" style="text-align:center">Tirs contre</td><td class="v">28,3 <small class="gr">6e</small></td></tr></table></div>
+<div class="tu"><div class="k"><span>Leur alignement · des tireurs</span></div><div class="t"><b>1er</b> Forsberg · Sakic · Hejduk<br><b>2e</b> Tanguay · Drury · Deadmarsh<br><b>3e</b> Andreychuk · Lemieux · Rolston<br><b>4e</b> Reid · Yelle · Podein<br><b>D</b> Ozolinsh · Bourque / Foote · Klemm / Skoula · Miller<br><b>G</b> Roy · ,914</div></div>
+<div class="tu"><div class="k"><span>L'analyste</span></div><div class="t">« Ils ont joué hier. Fais-les patiner tôt. »</div></div></div></main></div>`);
+</script></div><ul class="leg l"><li>C'est l'écran large d'aujourd'hui, rangé : ce que tu décides à gauche, <b>ton effectif au milieu</b> (il n'y est pas aujourd'hui), l'adversaire à droite.</li></ul></figure>
+</div>
+
+<h2><small>Pour les trois</small>L'impact, la fiche, signer — la même forme partout</h2>
+<p class="intro">Ce qui répond à <em>« l'impact des choix vraiment clair »</em> et <em>« les infos toutes là »</em>, quelle que soit la direction. Tout chiffre montré ici existe déjà au cœur (<b>siTenu</b>, <b>chiffresDuSoir</b>, <b>accordsDe</b>, <b>tonBanc</b>, <b>masseApres</b>) : rien n'est un pronostic, ta chance reste fixe.</p>
+<div class="rangee">
+<figure><figcaption>A · Un échange de cases, avant de confirmer</figcaption><div class="tel"><script>
+w(haut('Effectif', 'Lignes · un échange en cours', true) + sous(['Lignes', 'Points', 'Forme', 'Contrats'], 0) + `<main style="padding:8px"><div class="bx">${tb(D.slice(0, 6), 99, 'Karlsson', ['B', 'PTS'])}</div>
+<div class="k" style="padding:4px 2px"><span>Karlsson <b>⇄</b> Lindholm</span><em>rien d'autre ne bouge</em></div>${imp('Ce que l\'échange change', IMPACT)}
+<div class="t" style="padding:0 2px"><b>Lindholm</b> à la 1re paire : à sa position, à un cran de sa zone. <b>Karlsson</b> à la 2e : l'enclave tient (+2).</div>
+<div class="g2" style="margin-top:auto"><span class="bt">Annuler</span><span class="bt vif">Confirmer l'échange</span></div></main>` + cont() + tabs(['Accueil', 'Effectif', 'Banc', 'Ligue', 'Club'], 1));
+</script></div><ul class="leg"><li>Aujourd'hui : l'échange se fait, puis l'écran dit ce qui a bougé et offre « Défaire ». Ici : <b>il le dit avant</b>.</li><li>Trois étages, toujours les mêmes : la ligne, ton club par match, ton banc.</li></ul></figure>
+<figure><figcaption>B · La fiche d'un joueur, une page</figcaption><div class="tel"><script>
+w(haut('Karlsson', 'Effectif › DG · 1re paire', true) + sous(['Profil', 'Sa saison', 'Ses matchs', 'Sa carte'], 0) + `<main>
+<div class="tu" style="flex-direction:row;align-items:center"><span class="fa g">EK</span><div class="pl"><div class="n">Erik Karlsson <span class="ct c4">20</span></div><div class="t">Défenseur · gaucher · Sénateurs 2015-16<br>★ Étoile · Base · <b>8,5 M$</b> (1er de ta masse)</div></div></div>
+<div class="g2"><div class="tu"><div class="k"><span>Aujourd'hui</span></div><div class="att" style="grid-template-columns:1fr"><div class="r">Jambes <b class="r">64 · lourdes</b></div><div>Santé <b class="v">en santé</b></div><div>Forme <b>4 pts en 5 m.</b></div><div>Sa case <b>à sa position</b></div></div></div>
+<div class="tu"><div class="k"><span>Sur la glace</span></div><div class="t"><b>🚀 Ligne bleue Or</b> : il lance de loin, beaucoup<br><b>🅰 Passeur Argent</b> : ses ailiers finissent mieux</div><div class="t gr">Léger · se fait frapper</div></div></div>
+<div class="tu"><div class="k"><span>Sa saison chez toi</span><em>rang chez tes défenseurs</em></div><div class="att" style="grid-template-columns:1fr 1fr 1fr"><div>PJ <b>26</b></div><div>B <b>6</b></div><div>A <b>15</b></div><div>PTS <b>21 <small class="v">1er</small></b></div><div>+/− <b>+23</b></div><div>Tirs <b>75</b></div><div>Glace <b>24:10</b></div><div>PTS AN <b>9</b></div><div>Blocs <b>31</b></div></div></div>
+<div class="tu"><div class="k"><span>Ses dix derniers · points</span><em>le dernier à droite</em></div><div class="sp"><i style="height:30%"></i><i class="b" style="height:70%"></i><i class="b" style="height:100%"></i><i style="height:10%"></i><i class="b" style="height:40%"></i><i class="b" style="height:70%"></i><i style="height:10%"></i><i class="b" style="height:40%"></i><i style="height:10%"></i><i style="height:10%"></i></div></div>
+<div class="tu"><div class="k"><span>Ce qu'il apporte à ton club</span></div><div class="t">Ton banc : <b>La ligne bleue +4</b> (7 / 8, il manque 1) · <b>Les passeurs +2</b><br>Sa paire : <b>La passe et le tir +1</b> avec Klingberg<br><span class="r">S'il sort : la ligne bleue retombe à 3 / 8</span></div></div>
+<div class="g2" style="margin-top:auto"><span class="bt">Comparer à…</span><span class="bt vif">Changer sa case</span></div></main>` + tabs(['Accueil', 'Effectif', 'Banc', 'Ligue', 'Club'], 1));
+</script></div><ul class="leg"><li>Aujourd'hui la fiche est une modale du 82-0. Ici, <b>une page avec son retour</b> (« Effectif › ») et ses quatre onglets.</li><li><b>« Ce qu'il apporte à ton club »</b> : la raison de le garder ou non, en une boîte.</li><li>« Comparer à… » : deux joueurs côte à côte, comme FM.</li></ul></figure>
+<figure><figcaption>C · Signer, et ce que ça fait à ton club</figcaption><div class="tel"><script>
+w(haut('Signer Tucker', 'Trois joueurs › Leafs 01-02', true) + `<main>
+<div class="g2"><div class="tu" style="align-items:center;text-align:center"><div class="k"><span class="v">Il arrive</span></div><span class="fa g">DT</span><div class="n">Tucker</div><div class="t">AD · Pilier · <b>13</b>/20<br>0,77 pt / m · 19,4 % au tir</div></div><div class="tu" style="align-items:center;text-align:center"><div class="k"><span class="r">Il sort</span></div><span class="fa g">RM</span><div class="n">McKay</div><div class="t">AD · Soutien · <b>5</b>/20<br>0,28 pt / m · 11,3 % au tir</div></div></div>
+${imp('Ce que la signature change', [['Ta masse'], ['Masse / 95,5 M$', '95,3', '95,4', ''], ['Espace', '0,15 M$', '0,09 M$', 'r'], ['McKay pèse encore', '—', '1,71 M$', 'r'], ['Le 4e trio'], ['Cote moyenne /20', '7,0', '9,7', 'v'], ['Accord', 'aucun', 'Les plombiers +1', 'v'], ['Ton banc'], ['Les cols bleus', '12 / 15 ●○○', '14 / 15 ●○○', 'v'], ['Les deux sens', '25 ●●●', '27 ●●●', ''], ['Ton club, par match'], ['Tirs pour', '29,3', '29,9', 'v'], ['Tirs contre', '29,9', '29,6', 'v']])}
+<div class="t" style="padding:0 2px">Il jouera <b>AD au 4e trio</b>, avec Cuylle et Fisher. Rien d'autre ne bouge. <span class="o">Les cols bleus : il t'en manquera 1 pour la 2e marche.</span></div>
+<div class="k" style="padding:2px"><span>Qui d'autre pourrait sortir</span><em>toucher pour comparer</em></div>
+<div class="ligne" style="gap:6px;overflow:hidden"><span class="puce on">McKay</span><span class="puce">Fisher</span><span class="puce">Cuylle</span><span class="puce">Mantha</span><span class="puce">Schultz</span><span class="puce">+ 9</span></div>
+<div class="g2" style="margin-top:auto;grid-template-columns:1fr 2fr"><span class="bt">Retour</span><span class="bt vif">Signer · 95,4 / 95,5 M$</span></div></main>`);
+</script></div><ul class="leg"><li>Aujourd'hui : quatre stats des deux joueurs et des pastilles « ton banc le compte ». Ici : <b>ce que ça fait à ta masse, à sa ligne, à ton banc et à ton club</b>, d'un trait.</li><li>Toucher un autre sortant refait le tableau : on compare les sorties, comme on compare deux offres à FM.</li><li>La même boîte sert à une pièce de banc, une carte à monter, une pochette, une réponse d'histoire.</li></ul></figure>
+</div>
