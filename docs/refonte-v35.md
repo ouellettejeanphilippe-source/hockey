@@ -142,7 +142,43 @@ Une règle neuve se juge à ces quatre-là avant d'avoir un écran.
 
 **La preuve, avant tout écran** : un robot qui place ses lignes, en paires contre le malin (`mesure_run`). Placer doit payer au-delà du bruit, et aucun ordre ne doit gagner d'office ; sinon la règle rejoint les treize autres.
 
-## 7. Ce qui reste à savoir avant un devis
+### Ce que JP a tranché sur la partie 6 (9 déc.)
+
+- Les attributs : *le moteur utilise déjà plusieurs stats, cotes et traits, non ?* Oui : ses vraies stats (tirs, % de tir, passes, % d'arrêts), sa cote de défense, ses badges à leur palier (`EFFET_ROLE`), sa carrure, ses jambes, sa lancée, sa position. Rien à inventer : montrer ce que le moteur joue, là où l'on décide.
+- La décision du soir : *les trois, mesurées*. Placer ses lignes pèse *autant que le banc*.
+- Puis : *je me demande si on pourrait pas avoir un système de choix dans le match, genre qui envoyer à quel moment, avec leurs jambes, stats, quelque chose de dynamique, mais pas trop complexe* ; *que ça feel comme un combat de roguelike*.
+
+## 7. Le match en combat : ce que le brainstorm établit (9 déc.)
+
+Trois lectures à part : ce que les roguelikes font, quatre combats candidats, ce que le moteur permet.
+
+### Ce que le moteur permet (lu dans js/sim.js, le temps de calcul mesuré)
+
+- **Il n'y a ni présence ni « qui est sur la glace à l'instant t »** : une période tire son physique, ses punitions, puis tout le 5 c. 5 d'un club, puis de l'autre ; l'instant d'un lancer est attribué après coup. On pilote des **parts de glace** et un plan, jamais une présence.
+- **L'entracte est la seule coupe propre.** Un match se joue déjà en trois tranches (`jouerEnPeriodes`) et relit ses greffes avant chacune ; `partsDuRoulement` lit déjà des multiplicateurs par trio et par paire dans `_effetMatch`. Une consigne de période y entre sans canal neuf, et un match sans consigne reste le même aux dés près (`check_empreinte`).
+- **Les jambes ne bougent pas pendant un match** (dépensées après, coût quadratique en part de glace) ; à 70 de jambes un joueur rend environ 15 % de moins par canal.
+- **Un match coûte 2,5 ms** : reprendre après un entracte en rejouant le match avec la liste des consignes ne demande rien à sérialiser.
+- **Très cher** : s'arrêter sur un avantage ou une mise au jeu, changer par présence, des jambes qui fondent présence par présence. Il faut une vraie ligne du temps : `jouerPlage` et `jouerCote` réécrits, tout recalibré, toutes les bornes du Rogue remesurées.
+
+### Ce qui fait un combat de roguelike, traduit
+
+L'intention annoncée **avec sa cible** (la nôtre existe, sans cible) ; une ressource qui se vide (les jambes, ce soir et demain) ; **le build qui s'allume dans le combat** (une pièce ne multiplierait que les présences des joueurs qu'elle compte) ; le hasard avant le choix, l'effet certain après ; un risque qu'on choisit.
+
+### Les candidates
+
+| Le combat | Le tour | Ce que le moteur demande | Le verdict |
+|---|---|---|---|
+| **La glace comptée** | avant chaque période : leur glace, leur intention, tes sept unités et leurs jambes, le pointage ; tu répartis douze présences entre tes trios (4-3-3-2 par défaut) ; un soir ordinaire, une répartition reconduite d'un toucher | la consigne d'entracte (existante) ; les jambes comptées par période ; le banc pondéré par la glace | défendue par deux lectures : la seule où « envoyer le meilleur » perd par une ressource que le jeu a déjà. Moins « combat » que les suivantes |
+| **La main du coach** | quatre moments tirés du match ; tu piges trois unités sur sept, tu en envoies une, elle sort de la pioche | une ligne du temps réelle | le plus roguelike (la pioche), très cher |
+| **Étire la présence** | trois fois par match, une ligne est installée : « encore ? » monte la chance de marquer et le risque de contre-attaque | une ligne du temps, ou un jeu posé à l'entracte | le plus neuf (un blackjack, pas un contre) ; à prototyper sur papier |
+| **Les envois** | le direct s'arrête sur un moment ; trois envois par gros match | une ligne du temps, la sauvegarde en plein match | deux minutes risquent de peser dans le bruit |
+| **L'ordre de passage**, **le vis-à-vis au tour** | — | l'appariement durci | écartées : l'ordre par défaut gagne déjà ; le contre de la V9, six fois par match |
+
+**Le piège commun** : si « toujours le 1er trio » gagne, tout rejoint les treize autres. La preuve, avant tout écran : trois robots en paires (celui qui place sa glace, le même au 4-3-3-2, un « pousse-tout ») ; placer vaut au moins le gardien (2,6 à 5,4 points), « pousse-tout » perd, aucune répartition ne sort plus de 60 % du temps.
+
+**Les règles écrites qu'un combat défait**, à reposer à JP : « un match lancé est joué » ; « aucune décision d'entracte » (V29) ; « la glace de chaque trio est partie » (V18).
+
+## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
 - Jouer une run à la main pour juger les marques rouges de l'Alignement (73 soirs sur 81).
