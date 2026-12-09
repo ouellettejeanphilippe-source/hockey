@@ -271,6 +271,25 @@ JP : *Dude, refais les adjoints, comment le moteur marche, pour que ça devienne
 
 En cours, en parallèle : deux règles complètes du match en tours, écrites par deux concepteurs indépendants (l'un parti du Rogue, l'autre des grands jeux de cartes), et l'architecture du moteur qui les porterait ; le quatrième tour de mesure (la mémoire dans le match) continue. Ensuite : JP tranche entre les règles, un prototype jouable par des robots, puis le devis.
 
+### Deux règles du match en tours, et ce que le moteur peut porter (9 déc.)
+
+Rien n'est mesuré ici : deux règles sur papier, chacune avec son test de robots écrit d'avance.
+
+**Le moteur** (lu dans le code) : d'une période à l'autre il ne garde que le pointage, et ne le lit pas ; le trio de fermeture, le gardien et les jambes sont fixes tout le match. `jouerPlage` joue déjà n'importe quelle plage au prorata ; la plus petite tranche honnête est de 5 minutes (les punitions ne sont jamais à cheval). Deux chemins : **A**, le moteur d'aujourd'hui en tranches avec un état minimal et un flux de dés par tranche (250 à 400 lignes, la calibration presque intacte si on le garde à ton match du Rogue) ; **B**, un vrai moteur par séquences, possession, zone, tir (1 500 à 2 500 lignes, tout `MOTEUR.md` à recalibrer, le 82-0 change). Manquent à une carte : un canal de qualité par trio, un canal par situation, le dernier changement par tranche. La chance affichée resterait fixe, comptée « sans rien jouer ».
+
+| | « La pression » | « La glace penche » |
+|---|---|---|
+| Le principe | Installer, puis encaisser : la pression (0 à 3) monte par des cartes, une autre carte la vide en frappant ×1,25 à ×3 ; un but contre ou une punition la casse | Envoyer est une dette : chaque unité a du souffle (0 à 4), envoyer coûte 2 ; une pente à cinq crans penche vers qui gagne le tour aux tirs |
+| Un tour | Nommer son trio de tête, jouer une carte d'une main de 4 | Envoyer un trio et une paire, au plus un coup ; ni pioche ni énergie, ta main est ton banc |
+| D'où viennent les cartes | Une par marche de chaque pièce, deux du coach, trois de base ; chacune exige un **porteur** au bon badge dans le trio de tête | Tes sept unités (leur texte vient de leur accord), tes pièces en coups à charges gardées d'un match à l'autre, le coach et tes ★ une fois par match |
+| La mémoire du match | La pression, le souffle des trios, les cartes jouées, le pointage | Le souffle, la pente, la punition qui déborde, le pointage |
+| L'adversaire | La même règle ; son trio de tête sort d'une pile visible, son style règle son tempérament | La même règle par une politique fixe lue dans sa saison ; tout est public, l'incertitude est dans les dés |
+| Les combats | Tous les soirs : 3 tours un soir ordinaire, 9 un gros match ; ~450 décisions | Les gros matchs seulement (~25 par run), 9 tours ; les 65 autres soirs comme aujourd'hui, ils rechargent les coups ; ~450 envois |
+| Son plus grand risque | Qu'un seuil fixe (« encaisse toujours à 2 ») vaille le joueur qui lit | Que « le plus frais, tout de suite » vaille la lecture : neuf touchers de rituel |
+| À reposer à JP | Le trio de tête contre le leur frôle l'appariement, refusé deux fois | Défait « tous les soirs un combat » du 9 déc. |
+
+Les deux tiennent sur le chemin A, en 9 tranches de 6 min 40. Les deux défont « une pièce multiplie tout le match », « un match lancé est joué » et l'intention du duel.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
