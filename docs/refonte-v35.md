@@ -241,6 +241,26 @@ Même copie, 48 graines, la glace au 4-3-3-2 pour tous. La pièce du coach reste
 
 JP : *Au lieu d'intention, partir des stats et tendances de l'adversaire ? Et avoir les deux.* Donc : le bon coup se **déduit** de ce que l'adversaire est (ses vraies stats, sa dominante, ses tendances), rien n'est annoncé — la même règle que pour l'impact, des données lisibles dont on déduit ; **et** des charges qui s'accumulent pour se dépenser ensemble. Le troisième tour mesure lire seul, garder seul, puis les deux, avec un « devin » qui connaît le jeu réel de la période comme borne haute : l'écart entre celui qui lit et le devin dit ce que vaut l'information.
 
+### Le prototype, troisième tour : garder paie aux gros matchs, lire ne porte pas (9 déc.)
+
+Même copie, 48 graines, écarts **bruts** en paires. **Leur jeu** : à chaque match, à chaque période, l'adversaire joue une des cinq intentions, tirée de ses tendances (sa dominante une fois sur deux en première, puis il garde son jeu 70 % du temps), jamais annoncée. **Les charges** : une par match et par pièce (hors celle du coach), plafond 3 ; `n` charges dans une période y jouent la marche × K × n, la borne du canal à ×6. K = 3 sans lecture ; avec, 4,5 si le coup répond à leur jeu, 2 sinon.
+
+| Contre celui qui tire d'office | Points bruts | Gros matchs gagnés |
+|---|---|---|
+| les charges seules — gardeur | −5,0 ± 1,9 | **+1,6 ± 0,4** |
+| la lecture seule — liseur | −0,8 ± 1,9 | +0,2 ± 0,4 |
+| la lecture seule — devin | −1,3 ± 2,7 | +0,3 ± 0,5 |
+| les deux — liseur-gardeur | −4,2 ± 2,3 | **+2,4 ± 0,4** |
+| les deux — devin | −1,1 ± 1,6 | +0,6 ± 0,3 |
+
+- **Garder porte, sur les gros matchs seulement** : 1,6 à 2,4 gros matchs de plus par run (sur 16,6 joués, 10,5 gagnés au passif), nettement hors du bruit — et 4 à 5 points de moins, parce que le banc est à sec quatre soirs sur cinq. Un plancher passif (une demi-marche permanente) garderait peut-être l'un sans l'autre : non mesuré.
+- **Lire ne porte pas** : le liseur répond juste 44 % du temps, le hasard 41 %. Même le devin, qui sait, ne bat pas celui qui tire d'office : un coup concentré rend moins que la même force étalée. Et une tendance assez forte pour se lire à coup sûr redevient la contrée de la V13 (une intention, une réponse, donc un bouton : *c'est pas un vrai jeu*).
+- Les données n'ont aucune tendance par période : les shards ne gardent que des totaux par joueur.
+- D'office ne donne pas de force gratuite (+1,1 ± 2,2 et −2,1 ± 2,2 contre le passif).
+- **Mal calé, à dire** : poser « leur jeu » un soir ordinaire déplace à lui seul le passif de 6 points bruts ; le bras de la lecture est à recaler avant toute suite.
+
+**Ce que trois tours établissent** : dans ce moteur, aucun choix *à l'intérieur* d'un match ne sort du bruit — ni la glace, ni le moment, ni la réponse. Le seul choix qui pèse est *entre* les matchs : ce que je dépense ce soir, je ne l'ai pas pour le rival. C'est la décision d'une affiche, pas un combat de période. Pour qu'une période en vaille plus qu'une autre, il faudrait que le moteur ait une mémoire dans le match (le pointage qui change le jeu, la fatigue du soir, un élan) : la ligne du temps, un chantier de moteur.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
