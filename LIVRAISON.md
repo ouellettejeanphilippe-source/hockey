@@ -22,7 +22,8 @@ L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` 
 - [x] Le prototype, deuxième tour (48 graines) : **choisir quand tirer ne paie pas** — garder ses coups ne bat pas tirer d'office (+1,7 ± 1,7 et −1,7 ± 1,4) ; seul tirer au hasard perd. Une période en vaut une autre dans le moteur.
 - [x] JP (9 déc.) : le bon coup se déduit des stats et des tendances de l'adversaire, rien d'annoncé ; et des charges qui s'accumulent.
 - [x] Le prototype, troisième tour (48 graines) : **garder ses charges gagne 1,6 à 2,4 gros matchs de plus par run et coûte 4 à 5 points** ; **lire l'adversaire ne porte pas** (44 % de bonnes réponses contre 41 % au hasard ; même un devin ne bat pas tirer d'office). Aucun choix à l'intérieur d'un match ne sort du bruit.
-- [ ] JP tranche : les charges entre les matchs avec un plancher passif, la mémoire dans le match (un chantier de moteur), ou le combat s'arrête ;
+- [x] JP (9 déc.) : **donner une mémoire au match** (un chantier de moteur).
+- [ ] Le quatrième tour : l'inventaire de ce que le moteur garde d'une période à l'autre, le robot « levier » en témoin, puis trois mémoires (le pointage, les jambes du soir, l'élan) mesurées pour le choix du moment et pour la calibration ;
 - [x] Le prototype, premier tour (48 graines, hors du dépôt) : **la glace comptée seule ne paie pas** — aucun robot qui dose ne bat le 4-3-3-2 de 2,6 points ; le plafond d'un soir est +2,3 ; le banc pondéré ne se mesure pas. `docs/refonte-v35.md`, partie 7.
 - [ ] Puis l'arbre des destinations, et un écran à la fois, le plus lourd d'abord (signer) ; le devis sur le gabarit, « Ce qui part » nommé, jugé par `/revue-design`.
 

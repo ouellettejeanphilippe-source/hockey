@@ -261,6 +261,10 @@ Même copie, 48 graines, écarts **bruts** en paires. **Leur jeu** : à chaque m
 
 **Ce que trois tours établissent** : dans ce moteur, aucun choix *à l'intérieur* d'un match ne sort du bruit — ni la glace, ni le moment, ni la réponse. Le seul choix qui pèse est *entre* les matchs : ce que je dépense ce soir, je ne l'ai pas pour le rival. C'est la décision d'une affiche, pas un combat de période. Pour qu'une période en vaille plus qu'une autre, il faudrait que le moteur ait une mémoire dans le match (le pointage qui change le jeu, la fatigue du soir, un élan) : la ligne du temps, un chantier de moteur.
 
+### Ce que JP tranche après trois tours (9 déc.)
+
+**« Donner une mémoire au match »** : que le moteur fasse qu'une période n'en vaille plus une autre, pour que le moment d'un coup compte. C'est un chantier de moteur (`MOTEUR.md`, la calibration), pas une règle du Rogue. Avant tout devis, un quatrième tour hors du dépôt : l'inventaire de ce que le moteur garde déjà d'une période à l'autre ; un témoin sans toucher au moteur (le robot « levier », qui ne dépense qu'en période serrée, avec un plancher passif) ; puis trois mémoires mesurées chacune pour ce qu'elle rend au choix du moment **et** pour ce qu'elle déplace à la calibration — les effets de pointage, les jambes du soir, l'élan.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
