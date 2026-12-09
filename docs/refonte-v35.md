@@ -178,6 +178,16 @@ L'intention annoncée **avec sa cible** (la nôtre existe, sans cible) ; une res
 
 **Les règles écrites qu'un combat défait**, à reposer à JP : « un match lancé est joué » ; « aucune décision d'entracte » (V29) ; « la glace de chaque trio est partie » (V18).
 
+### Ce que JP a tranché sur le combat (9 déc.)
+
+1. **La glace comptée d'abord, puis la main du coach** : on prouve sur le moteur d'aujourd'hui que placer sa glace paie ; si oui, la ligne du temps s'écrit ensuite pour les moments.
+2. **Chaque match en trois périodes** (la recommandation était « léger les soirs ordinaires ») : tous les soirs sont un combat. Défait « un match lancé est joué » (16 nov.), « aucune décision d'entracte » (V29) et « la glace de chaque trio est partie » (V18) ; le soir ordinaire en trois touchers part avec eux, et la durée d'une run est à mesurer.
+3. **Le banc pondéré par la glace** : une pièce ne multiplie que les présences des joueurs qu'elle compte. Tout l'équilibre de la V29 se remesure.
+
+Avec les réponses d'avant : placer pèse autant que le banc ; le gardien se choisit chaque soir ; l'écran montre ce que le moteur joue d'un joueur et laisse déduire.
+
+**L'ordre de travail** : (a) un prototype hors du dépôt, sans écran — la consigne de glace par période, les jambes comptées par période, le banc pondéré — et trois robots en paires (celui qui place, le 4-3-3-2, le « pousse-tout ») ; (b) JP juge les chiffres ; (c) le devis de la règle sur le gabarit, `/revue-design` ; (d) seulement alors l'écran du combat, pensé élément par élément (parties 4 et 5), puis le reste de l'interface autour de lui.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
