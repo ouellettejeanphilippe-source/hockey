@@ -198,6 +198,105 @@ JP : *J'hais pas le bout que les coachs et adjoint tu doivent choisir quand les 
 
 Le piège à mesurer : une recharge qui tient dans le match fait tirer « dès que c'est prêt » ; il faut qu'un robot qui garde ses coups pour le bon moment batte celui qui les tire d'office.
 
+### Le prototype, premier tour : la glace comptée seule ne paie pas (9 déc.)
+
+Hors du dépôt, sans écran, 48 graines, en paires contre le 4-3-3-2 (points sur 82, ± l'erreur type). La consigne : quatre entiers de 1 à 6, somme 12, traduits en parts de glace par le canal `F` ; les jambes payées à chaque période, le tiers de la formule du soir, × `m^(G−2)` pour un trio poussé (m, sa part sur celle du défaut ; G = 2 est la formule d'aujourd'hui) ; le banc pondéré, la marche × la glace des joueurs comptés sur leur glace au 4-3-3-2.
+
+| | G = 2 | G = 3 | G = 4 |
+|---|---|---|---|
+| pousse-tout (5-5-1-1) | +2,7 ± 1,9 | +0,1 ± 2,1 | −6,4 ± 2,2 |
+| doseur (suit ses pièces, le pointage, la veille, les jambes) | −2,4 ± 2,1 | −0,5 ± 1,7 | −0,2 ± 1,8 |
+| souffle (5-4-2-1 frais, 3-3-3-3 fatigué) | +2,8 ± 1,6 | +0,1 ± 1,8 | −0,9 ± 1,9 |
+
+- **(a) placer vaut le gardien : rouge partout.** Un soir, mêmes dés, avant toute fatigue, le 5-4-2-1 vaut +2,3 points sur 82 et le 3-3-3-3 −3,7 : le plafond de la glace est sous le seuil (2,6 à 5,4). C'est la deuxième cause de mort des treize systèmes d'avant, un poids dans le bruit.
+- **(b) pousse-tout perd : vert seulement à G = 4**, où doser ne rapporte rien non plus ; à G = 2, pousser tout le temps vaut autant que doser.
+- **(c) aucune répartition d'office : vert** (14 à 48 % au plus), ce qui ne dit rien quand le choix ne pèse pas.
+- **Le banc pondéré ne se mesure pas** : −0,5 avec, −0,8 sans.
+- Le moteur joue déjà chaque match en trois périodes (`jouerEnPeriodes` est le seul chemin) : rien à défaire de ce côté. Le 4-3-3-2 du prototype fait +2,0 ± 1,7 contre le malin d'aujourd'hui, 10 congédiés contre 6 sur 48 : sans cause établie.
+- Pas fait : la sensibilité à `ENERGIE_EFFET` (ce que les jambes coûtent au jeu) et aux seuils du doseur.
+
+**Ce que ça veut dire** : répartir douze présences déplace trop peu de glace. Un coup déclenché, gros et ponctuel, a une chance de sortir du bruit : c'est le deuxième tour.
+
+### Le prototype, deuxième tour : choisir QUAND tirer ne paie pas non plus (9 déc.)
+
+Même copie, 48 graines, la glace au 4-3-3-2 pour tous. La pièce du coach reste passive ; chaque autre pièce allumée est un coup : tiré avant une période, il y joue sa marche × K, puis recharge **R = K − 1 périodes**, comptées d'un match à l'autre (tiré d'office, un coup vaut donc en moyenne le passif). Courte : K = 2, R = 1. Longue : K = 6, R = 5.
+
+| Bras | Points sur 82 contre le banc passif | Gros matchs gagnés / joués |
+|---|---|---|
+| d'office, courte | −3,5 ± 1,8 | 10,1 / 17,1 |
+| gardeur, courte | −1,8 ± 1,8 | 10,4 / 16,9 |
+| au hasard, courte | −7,7 ± 2,0 | 9,0 / 16,5 |
+| d'office, longue | −5,2 ± 1,5 | 10,4 / 17,3 |
+| gardeur, longue | −6,9 ± 2,0 | 10,5 / 17,1 |
+| au hasard, longue | −9,5 ± 2,3 | 9,4 / 16,7 |
+
+- **(a) garder ses coups bat tirer d'office : rouge.** Gardeur − d'office : +1,7 ± 1,7 (courte), −1,7 ± 1,4 (longue) ; en gros matchs gagnés, +0,2 ± 0,5.
+- Le seul signal : tirer au hasard perd 4 points et un gros match par run. **Tirer compte ; quand, non.**
+- Avec « souffle » pour la glace : +0,8 ± 1,4 de plus, rien d'additif.
+- **Une mise en garde sur les deux tours** : « points × 82 » flatte une run congédiée, qui évite son dernier quart ; le +2,0 du 4-3-3-2 contre le malin en venait (sur les 37 paires complètes : +0,6 ± 1,9), et les 10 congédiés contre 6 sont du bruit sur des objectifs binaires.
+
+**Pourquoi, en une idée** : dans un moteur qui tire une période sans mémoire, une période en vaut une autre. Un coup en première rapporte en moyenne ce qu'il rapporte en troisième ; une recharge qui ne s'accumule pas ne laisse qu'un tir par gros match, c'est la force du passif étalée autrement. Pour que *quand* compte, il faut que quelque chose change d'une période à l'autre et se lise d'avance — ce que l'adversaire annonce (l'intention du duel existe déjà, elle vise tes joueurs par leur nom) — ou que les coups s'accumulent pour se dépenser ensemble là où l'enjeu est plus gros.
+
+### Ce que JP répond aux deux tours rouges (9 déc.)
+
+JP : *Au lieu d'intention, partir des stats et tendances de l'adversaire ? Et avoir les deux.* Donc : le bon coup se **déduit** de ce que l'adversaire est (ses vraies stats, sa dominante, ses tendances), rien n'est annoncé — la même règle que pour l'impact, des données lisibles dont on déduit ; **et** des charges qui s'accumulent pour se dépenser ensemble. Le troisième tour mesure lire seul, garder seul, puis les deux, avec un « devin » qui connaît le jeu réel de la période comme borne haute : l'écart entre celui qui lit et le devin dit ce que vaut l'information.
+
+### Le prototype, troisième tour : garder paie aux gros matchs, lire ne porte pas (9 déc.)
+
+Même copie, 48 graines, écarts **bruts** en paires. **Leur jeu** : à chaque match, à chaque période, l'adversaire joue une des cinq intentions, tirée de ses tendances (sa dominante une fois sur deux en première, puis il garde son jeu 70 % du temps), jamais annoncée. **Les charges** : une par match et par pièce (hors celle du coach), plafond 3 ; `n` charges dans une période y jouent la marche × K × n, la borne du canal à ×6. K = 3 sans lecture ; avec, 4,5 si le coup répond à leur jeu, 2 sinon.
+
+| Contre celui qui tire d'office | Points bruts | Gros matchs gagnés |
+|---|---|---|
+| les charges seules — gardeur | −5,0 ± 1,9 | **+1,6 ± 0,4** |
+| la lecture seule — liseur | −0,8 ± 1,9 | +0,2 ± 0,4 |
+| la lecture seule — devin | −1,3 ± 2,7 | +0,3 ± 0,5 |
+| les deux — liseur-gardeur | −4,2 ± 2,3 | **+2,4 ± 0,4** |
+| les deux — devin | −1,1 ± 1,6 | +0,6 ± 0,3 |
+
+- **Garder porte, sur les gros matchs seulement** : 1,6 à 2,4 gros matchs de plus par run (sur 16,6 joués, 10,5 gagnés au passif), nettement hors du bruit — et 4 à 5 points de moins, parce que le banc est à sec quatre soirs sur cinq. Un plancher passif (une demi-marche permanente) garderait peut-être l'un sans l'autre : non mesuré.
+- **Lire ne porte pas** : le liseur répond juste 44 % du temps, le hasard 41 %. Même le devin, qui sait, ne bat pas celui qui tire d'office : un coup concentré rend moins que la même force étalée. Et une tendance assez forte pour se lire à coup sûr redevient la contrée de la V13 (une intention, une réponse, donc un bouton : *c'est pas un vrai jeu*).
+- Les données n'ont aucune tendance par période : les shards ne gardent que des totaux par joueur.
+- D'office ne donne pas de force gratuite (+1,1 ± 2,2 et −2,1 ± 2,2 contre le passif).
+- **Mal calé, à dire** : poser « leur jeu » un soir ordinaire déplace à lui seul le passif de 6 points bruts ; le bras de la lecture est à recaler avant toute suite.
+
+**Ce que trois tours établissent** : dans ce moteur, aucun choix *à l'intérieur* d'un match ne sort du bruit — ni la glace, ni le moment, ni la réponse. Le seul choix qui pèse est *entre* les matchs : ce que je dépense ce soir, je ne l'ai pas pour le rival. C'est la décision d'une affiche, pas un combat de période. Pour qu'une période en vaille plus qu'une autre, il faudrait que le moteur ait une mémoire dans le match (le pointage qui change le jeu, la fatigue du soir, un élan) : la ligne du temps, un chantier de moteur.
+
+### Ce que JP tranche après trois tours (9 déc.)
+
+**« Donner une mémoire au match »** : que le moteur fasse qu'une période n'en vaille plus une autre, pour que le moment d'un coup compte. C'est un chantier de moteur (`MOTEUR.md`, la calibration), pas une règle du Rogue. Avant tout devis, un quatrième tour hors du dépôt : l'inventaire de ce que le moteur garde déjà d'une période à l'autre ; un témoin sans toucher au moteur (le robot « levier », qui ne dépense qu'en période serrée, avec un plancher passif) ; puis trois mémoires mesurées chacune pour ce qu'elle rend au choix du moment **et** pour ce qu'elle déplace à la calibration — les effets de pointage, les jambes du soir, l'élan.
+
+### JP élargit (9 déc.) : le match en tours, à cartes
+
+JP : *Dude, refais les adjoints, comment le moteur marche, pour que ça devienne un genre de roguelike avec des « tours » de décision, card game style, qui influence le moteur.* On ne greffe plus un choix sur un moteur qui n'a pas de place pour lui : le match devient une suite de tours où l'on joue des cartes, et le moteur se refait pour que ces tours pèsent. Les trois tours rouges en donnent le cahier des charges : un tour doit laisser un état que le suivant lit ; un effet concentré doit rendre au moins autant qu'étalé ; aucune table « ils font ceci, réponds cela ».
+
+En cours, en parallèle : deux règles complètes du match en tours, écrites par deux concepteurs indépendants (l'un parti du Rogue, l'autre des grands jeux de cartes), et l'architecture du moteur qui les porterait ; le quatrième tour de mesure (la mémoire dans le match) continue. Ensuite : JP tranche entre les règles, un prototype jouable par des robots, puis le devis.
+
+### Deux règles du match en tours, et ce que le moteur peut porter (9 déc.)
+
+Rien n'est mesuré ici : deux règles sur papier, chacune avec son test de robots écrit d'avance.
+
+**Le moteur** (lu dans le code) : d'une période à l'autre il ne garde que le pointage, et ne le lit pas ; le trio de fermeture, le gardien et les jambes sont fixes tout le match. `jouerPlage` joue déjà n'importe quelle plage au prorata ; la plus petite tranche honnête est de 5 minutes (les punitions ne sont jamais à cheval). Deux chemins : **A**, le moteur d'aujourd'hui en tranches avec un état minimal et un flux de dés par tranche (250 à 400 lignes, la calibration presque intacte si on le garde à ton match du Rogue) ; **B**, un vrai moteur par séquences, possession, zone, tir (1 500 à 2 500 lignes, tout `MOTEUR.md` à recalibrer, le 82-0 change). Manquent à une carte : un canal de qualité par trio, un canal par situation, le dernier changement par tranche. La chance affichée resterait fixe, comptée « sans rien jouer ».
+
+| | « La pression » | « La glace penche » |
+|---|---|---|
+| Le principe | Installer, puis encaisser : la pression (0 à 3) monte par des cartes, une autre carte la vide en frappant ×1,25 à ×3 ; un but contre ou une punition la casse | Envoyer est une dette : chaque unité a du souffle (0 à 4), envoyer coûte 2 ; une pente à cinq crans penche vers qui gagne le tour aux tirs |
+| Un tour | Nommer son trio de tête, jouer une carte d'une main de 4 | Envoyer un trio et une paire, au plus un coup ; ni pioche ni énergie, ta main est ton banc |
+| D'où viennent les cartes | Une par marche de chaque pièce, deux du coach, trois de base ; chacune exige un **porteur** au bon badge dans le trio de tête | Tes sept unités (leur texte vient de leur accord), tes pièces en coups à charges gardées d'un match à l'autre, le coach et tes ★ une fois par match |
+| La mémoire du match | La pression, le souffle des trios, les cartes jouées, le pointage | Le souffle, la pente, la punition qui déborde, le pointage |
+| L'adversaire | La même règle ; son trio de tête sort d'une pile visible, son style règle son tempérament | La même règle par une politique fixe lue dans sa saison ; tout est public, l'incertitude est dans les dés |
+| Les combats | Tous les soirs : 3 tours un soir ordinaire, 9 un gros match ; ~450 décisions | Les gros matchs seulement (~25 par run), 9 tours ; les 65 autres soirs comme aujourd'hui, ils rechargent les coups ; ~450 envois |
+| Son plus grand risque | Qu'un seuil fixe (« encaisse toujours à 2 ») vaille le joueur qui lit | Que « le plus frais, tout de suite » vaille la lecture : neuf touchers de rituel |
+| À reposer à JP | Le trio de tête contre le leur frôle l'appariement, refusé deux fois | Défait « tous les soirs un combat » du 9 déc. |
+
+Les deux tiennent sur le chemin A, en 9 tranches de 6 min 40. Les deux défont « une pièce multiplie tout le match », « un match lancé est joué » et l'intention du duel.
+
+### Ce que JP tranche sur le match en tours (9 déc.)
+
+1. **Le mariage des deux règles** : tes unités et leur souffle comme matière (« La glace penche »), installer puis encaisser comme moteur du tour, une carte exige un porteur (« La pression »).
+2. **Court le soir, long au gros** : un soir ordinaire en 3 tours, un par période ; un gros match et les séries en 9 tours. Aucun soir sans décision ; environ une heure de choix de plus par run, à mesurer.
+
+La règle v0 du prototype : l'unité de tête prend ~45 % de sa glace et coûte 2 de souffle (0 à 4, +1 hors de la tête, +2 à l'entracte, « à bout » à 0 ou 1) ; la pression (0 à 3, publique) monte en gagnant le tour par 3 tirs ou par une carte qui installe, se perd sur un but contre ou une punition, se plafonne à 1 quand on mène par deux ; la pièce du coach reste passive, chaque autre pièce donne une carte par marche, qui installe ou qui encaisse (×1,25 · 1,6 · 2,2 · 3 selon la pression, puis la vide) ; la carte de la troisième marche est lourde (absente deux matchs) ; l'adversaire joue la même règle par une politique lue dans sa saison, tout son état public. Six critères de robots : celui qui lit bat le meilleur réflexe fixe ; le hasard perd ; aucun seuil ni aucune unité d'office ; trois encaissements à 0 rendent moins qu'un à 3, dans les buts ; les buts et les tirs restent ceux d'aujourd'hui ; aucune force gratuite.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.

@@ -19,8 +19,15 @@ L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` 
 - [x] Le brainstorm du match en combat (`docs/refonte-v35.md`, partie 7) : le moteur n'a pas de présences, l'entracte est la seule coupe propre, les jambes ne bougent pas pendant un match ; cinq combats candidats, de « la glace comptée » (sur le moteur d'aujourd'hui) à « la main du coach » (une ligne du temps à écrire).
 - [x] JP tranche (9 déc.) : **la glace comptée d'abord, puis la main du coach** ; **chaque match en trois périodes** ; **le banc pondéré par la glace**. Trois règles défaites : « un match lancé est joué », « aucune décision d'entracte », « la glace de chaque trio est partie ».
 - [x] JP (9 déc.) : les coups du banc — le coach passif, les pièces activables (à confirmer), la recharge selon la puissance du coup, avec la glace comptée.
-- [ ] Le deuxième tour du prototype : les coups et leur recharge, un robot qui tire d'office contre un robot qui garde ses coups ;
-- [ ] Le prototype hors du dépôt, sans écran (la consigne de glace par période, les jambes par période, le banc pondéré) et trois robots en paires : placer vaut au moins le gardien, « pousse-tout » perd, aucune répartition d'office. JP juge les chiffres, puis le devis de la règle ; mesurer l'écart entre ta chance et celle du duel d'une affiche.
+- [x] Le prototype, deuxième tour (48 graines) : **choisir quand tirer ne paie pas** — garder ses coups ne bat pas tirer d'office (+1,7 ± 1,7 et −1,7 ± 1,4) ; seul tirer au hasard perd. Une période en vaut une autre dans le moteur.
+- [x] JP (9 déc.) : le bon coup se déduit des stats et des tendances de l'adversaire, rien d'annoncé ; et des charges qui s'accumulent.
+- [x] Le prototype, troisième tour (48 graines) : **garder ses charges gagne 1,6 à 2,4 gros matchs de plus par run et coûte 4 à 5 points** ; **lire l'adversaire ne porte pas** (44 % de bonnes réponses contre 41 % au hasard ; même un devin ne bat pas tirer d'office). Aucun choix à l'intérieur d'un match ne sort du bruit.
+- [x] JP (9 déc.) : **donner une mémoire au match** (un chantier de moteur).
+- [x] JP (9 déc.) : **le match en tours, à cartes** — refaire les pièces de banc et la façon dont le moteur joue un match.
+- [x] Deux règles du match en tours (« La pression », « La glace penche ») et l'architecture du moteur ; JP tranche (9 déc.) : **le mariage des deux**, **court le soir (3 tours), long au gros (9 tours)**.
+- [ ] Le prototype du match en tours, joué par des robots, sur six critères ; puis le devis ;
+- [ ] Le quatrième tour : l'inventaire de ce que le moteur garde d'une période à l'autre, le robot « levier » en témoin, puis trois mémoires (le pointage, les jambes du soir, l'élan) mesurées pour le choix du moment et pour la calibration ;
+- [x] Le prototype, premier tour (48 graines, hors du dépôt) : **la glace comptée seule ne paie pas** — aucun robot qui dose ne bat le 4-3-3-2 de 2,6 points ; le plafond d'un soir est +2,3 ; le banc pondéré ne se mesure pas. `docs/refonte-v35.md`, partie 7.
 - [ ] Puis l'arbre des destinations, et un écran à la fois, le plus lourd d'abord (signer) ; le devis sur le gabarit, « Ce qui part » nommé, jugé par `/revue-design`.
 
 ## Refonte · V34, le Rogue clair comme GTA (JP, 7 déc. : *Le ui, ux, clarté du jeu, etc, tout à améliorer* ; *un max de stats, narration… mais ça doit justement être avantageux et clair… comme GTA : beaucoup de fonctionnalités, mais c'est toujours clair et concis*)
