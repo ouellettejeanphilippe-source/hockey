@@ -1,0 +1,4 @@
+- **9 déc. · V35 : le Rogue à la FM — un premier jet de maquettes renvoyé, la réflexion d'abord**
+  - JP : *une interface plus proche d'une FM mobile […] où les infos sont toutes là, que la navigation est claire, que l'impact des choix est vraiment claire* ; *FM PC et mobile* ; puis, sur les maquettes : *t'as pas assez d'intention dans ton ui et ux* ; *fais un vrai travail de réflexion, fais pas des maquettes for the sake of it*.
+  - Le premier jet (`docs/maquettes/v35.html`, trois directions aux deux tailles) copiait la forme de FM sans la raison de chaque élément : la cote sur 20 en colonne parmi les buts, des jambes à chaque rangée alors qu'asseoir un fatigué coûte, un impact qui listait ce qui ne change pas.
+  - `docs/refonte-v35.md` : les éléments posés sans raison, les sept décisions du Rogue classées par ce qu'elles pèsent (mesuré) avec ce qu'il faut sous les yeux pour chacune, et sept règles de placement. Aucun code du jeu ne bouge.

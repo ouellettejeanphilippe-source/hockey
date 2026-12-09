@@ -10,9 +10,10 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` : « Au match » n'existe qu'à un onglet ; l'en-tête dit « Quart II » sur tous les écrans ; le Banc vit sous Alignement, les pochettes sous Masse ; la fiche d'un joueur est une modale en lecture seule ; un tableau montre quatre chiffres à la fois, même à 1440 px ; l'échange et l'histoire décident sous le pli à 360 px ; chaque geste a sa phrase à lui, aucun ne montre son avant → après avant d'être confirmé.
 
-- [x] Les maquettes, au téléphone (390 × 844) et en large (1240 × 720) : trois directions pour l'accueil et la navigation (le portail en tuiles, l'effectif au centre avec son inspecteur, le match qui reste l'accueil) et trois écrans communs (l'impact d'un échange de cases avant de confirmer, la fiche d'un joueur en page, signer et ce que ça fait à ta masse, à sa ligne, à ton banc et à ton club) — `docs/maquettes/v35.html`.
-- [ ] JP tranche sur les maquettes : la direction, les cinq onglets, où l'impact se montre d'abord.
-- [ ] Le devis `docs/refonte-v35.md` sur le gabarit, « Ce qui part » nommé, jugé par `/revue-design` ; ce que la V34 laissait ouvert (les tranches 2 à 4) s'y range ou s'y ferme.
+- [x] Un premier jet de maquettes (`docs/maquettes/v35.html`), **renvoyé par JP** le jour même : *avant de proposer des maquettes, fais un vrai travail de réflexion* ; *la cote sur 20, on dirait les matchs joués comment tu les as placés […] un des nombreux éléments non réfléchis*. La forme de FM copiée, sans la raison de chaque élément.
+- [x] La réflexion, `docs/refonte-v35.md` : dix éléments posés sans raison (dans le jeu et dans le premier jet), les sept décisions du Rogue avec ce que chacune pèse et ce qu'il lui faut sous les yeux, sept règles de placement. Le constat : l'écran le plus gros sert la décision la plus légère (les lignes), la plus lourde (signer) se prend sur le plus pauvre.
+- [ ] JP juge la réflexion ; compter avec les robots combien de fois par run chaque décision se présente.
+- [ ] Puis l'arbre des destinations, et un écran à la fois, le plus lourd d'abord (signer) ; le devis sur le gabarit, « Ce qui part » nommé, jugé par `/revue-design`.
 
 ## Refonte · V34, le Rogue clair comme GTA (JP, 7 déc. : *Le ui, ux, clarté du jeu, etc, tout à améliorer* ; *un max de stats, narration… mais ça doit justement être avantageux et clair… comme GTA : beaucoup de fonctionnalités, mais c'est toujours clair et concis*)
 
