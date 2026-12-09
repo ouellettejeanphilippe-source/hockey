@@ -20,7 +20,8 @@ L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` 
 - [x] JP tranche (9 déc.) : **la glace comptée d'abord, puis la main du coach** ; **chaque match en trois périodes** ; **le banc pondéré par la glace**. Trois règles défaites : « un match lancé est joué », « aucune décision d'entracte », « la glace de chaque trio est partie ».
 - [x] JP (9 déc.) : les coups du banc — le coach passif, les pièces activables (à confirmer), la recharge selon la puissance du coup, avec la glace comptée.
 - [x] Le prototype, deuxième tour (48 graines) : **choisir quand tirer ne paie pas** — garder ses coups ne bat pas tirer d'office (+1,7 ± 1,7 et −1,7 ± 1,4) ; seul tirer au hasard perd. Une période en vaut une autre dans le moteur.
-- [ ] JP tranche la suite : répondre à l'intention annoncée, des charges qui s'accumulent, ou le combat s'arrête là ;
+- [x] JP (9 déc.) : le bon coup se déduit des stats et des tendances de l'adversaire, rien d'annoncé ; et des charges qui s'accumulent.
+- [ ] Le troisième tour du prototype : lire l'adversaire, garder ses charges, les deux ; un devin en borne haute ;
 - [x] Le prototype, premier tour (48 graines, hors du dépôt) : **la glace comptée seule ne paie pas** — aucun robot qui dose ne bat le 4-3-3-2 de 2,6 points ; le plafond d'un soir est +2,3 ; le banc pondéré ne se mesure pas. `docs/refonte-v35.md`, partie 7.
 - [ ] Puis l'arbre des destinations, et un écran à la fois, le plus lourd d'abord (signer) ; le devis sur le gabarit, « Ce qui part » nommé, jugé par `/revue-design`.
 

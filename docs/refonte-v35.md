@@ -237,6 +237,10 @@ Même copie, 48 graines, la glace au 4-3-3-2 pour tous. La pièce du coach reste
 
 **Pourquoi, en une idée** : dans un moteur qui tire une période sans mémoire, une période en vaut une autre. Un coup en première rapporte en moyenne ce qu'il rapporte en troisième ; une recharge qui ne s'accumule pas ne laisse qu'un tir par gros match, c'est la force du passif étalée autrement. Pour que *quand* compte, il faut que quelque chose change d'une période à l'autre et se lise d'avance — ce que l'adversaire annonce (l'intention du duel existe déjà, elle vise tes joueurs par leur nom) — ou que les coups s'accumulent pour se dépenser ensemble là où l'enjeu est plus gros.
 
+### Ce que JP répond aux deux tours rouges (9 déc.)
+
+JP : *Au lieu d'intention, partir des stats et tendances de l'adversaire ? Et avoir les deux.* Donc : le bon coup se **déduit** de ce que l'adversaire est (ses vraies stats, sa dominante, ses tendances), rien n'est annoncé — la même règle que pour l'impact, des données lisibles dont on déduit ; **et** des charges qui s'accumulent pour se dépenser ensemble. Le troisième tour mesure lire seul, garder seul, puis les deux, avec un « devin » qui connaît le jeu réel de la période comme borne haute : l'écart entre celui qui lit et le devin dit ce que vaut l'information.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
