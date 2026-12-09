@@ -265,6 +265,12 @@ Même copie, 48 graines, écarts **bruts** en paires. **Leur jeu** : à chaque m
 
 **« Donner une mémoire au match »** : que le moteur fasse qu'une période n'en vaille plus une autre, pour que le moment d'un coup compte. C'est un chantier de moteur (`MOTEUR.md`, la calibration), pas une règle du Rogue. Avant tout devis, un quatrième tour hors du dépôt : l'inventaire de ce que le moteur garde déjà d'une période à l'autre ; un témoin sans toucher au moteur (le robot « levier », qui ne dépense qu'en période serrée, avec un plancher passif) ; puis trois mémoires mesurées chacune pour ce qu'elle rend au choix du moment **et** pour ce qu'elle déplace à la calibration — les effets de pointage, les jambes du soir, l'élan.
 
+### JP élargit (9 déc.) : le match en tours, à cartes
+
+JP : *Dude, refais les adjoints, comment le moteur marche, pour que ça devienne un genre de roguelike avec des « tours » de décision, card game style, qui influence le moteur.* On ne greffe plus un choix sur un moteur qui n'a pas de place pour lui : le match devient une suite de tours où l'on joue des cartes, et le moteur se refait pour que ces tours pèsent. Les trois tours rouges en donnent le cahier des charges : un tour doit laisser un état que le suivant lit ; un effet concentré doit rendre au moins autant qu'étalé ; aucune table « ils font ceci, réponds cela ».
+
+En cours, en parallèle : deux règles complètes du match en tours, écrites par deux concepteurs indépendants (l'un parti du Rogue, l'autre des grands jeux de cartes), et l'architecture du moteur qui les porterait ; le quatrième tour de mesure (la mémoire dans le match) continue. Ensuite : JP tranche entre les règles, un prototype jouable par des robots, puis le devis.
+
 ## 8. Ce qui reste à savoir avant un devis
 
 - Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
