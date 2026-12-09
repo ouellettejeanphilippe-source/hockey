@@ -8,7 +8,7 @@
 
 **Puis la borne, le même soir** : *Évidemment, on garde la base actuelle du roguelike, on ajoute juste variété, sans briser ce qui existe déjà. On veut ajouter du fun, du random, de la stratégie, mais sans renier la base plus EHM.*
 
-Donc **la base reste entière** : les 82 soirs, la ligue de 32 et ses quatre quarts, le bureau en tableaux et Ce soir, le repêchage et le club imposé, le plafond et le rachat, le proprio et ses objectifs, le banc de pièces, les portes, les vraies séries. Ce document décrit **quatre ajouts** posés dessus, chacun livrable seul. Ce n'est plus une refonte au sens de `CLAUDE.md` (rien d'essentiel ne part) : c'est dit ici, et chaque ajout aura son devis.
+Donc **la base reste entière** : les 82 soirs, la ligue de 32 et ses quatre quarts, le bureau en tableaux et Ce soir, le repêchage et le club imposé, le plafond et le rachat, le proprio et ses objectifs, le banc de pièces, les portes, les vraies séries. Ce document décrit **cinq ajouts** posés dessus, chacun livrable seul. Ce n'est plus une refonte au sens de `CLAUDE.md` (rien d'essentiel ne part) : c'est dit ici, et chaque ajout aura son devis.
 
 ## Le jeu en une phrase
 
@@ -43,6 +43,19 @@ Une saison fixe **le bassin** (d'où viennent tes joueurs et tes adversaires) et
 
 **Un hasard juste** : aucune perte sans un chiffre vu d'avance et un geste qui l'aurait évitée ; une perte définitive au plus par match, deux par quart, aucune dans les cinq premiers matchs.
 
+## Te mesurer aux vrais
+
+JP (9 déc.) : *Je veux des saisons de 82 matchs, pis pouvoir comparer ma performance aux équipes qui ont vraiment existé, mais avec de la fantaisie.* Les 82 matchs sont confirmés. Le cinquième ajout, sans rien changer au jeu : ton club de fantaisie, mesuré aux 1 396 clubs-saisons réels.
+
+- **Ton rythme, pendant la saison** (à Ligue et à Mon club) : tes points ramenés sur 82, et le vrai club le plus proche — « 104 points : le rythme des Bruins de 1971-72 ». Comparé par le pourcentage de points, pour que les saisons de 78, 80, 84 ou 48 matchs et les époques avec ou sans match nul se comparent.
+- **Ton jumeau** : le vrai club-saison qui joue le plus comme toi (les points, les buts pour et contre par match, l'avantage, les punitions) — « tu joues comme les Flyers de 1974-75 ».
+- **Les records à chasser**, dits quand tu t'en approches : le meilleur pourcentage (Canadiens 1976-77), les 135 points des Bruins de 2022-23, les 62 victoires des Red Wings de 1995-96, le pire (Capitals 1974-75) ; et ceux d'un joueur, lus dans les shards (92 buts, 215 points). Dans une saison thématique, le record est celui du bassin : « le meilleur club des années 80 ».
+- **Leur vraie fiche** : à la page d'un club de ta ligue, ce qu'il a vraiment fait cette année-là, à côté de ce qu'il fait chez toi.
+- **Ta place dans l'histoire**, à la fin de la run et au Palmarès : ton rang parmi les vrais.
+- **Dit franchement à l'écran** : c'est une comparaison de fantaisie — ta ligue mêle les époques et tes adversaires portent des étapes d'édition.
+
+**Ce qui manque aux données** : la fiche réelle d'un club-saison (victoires, défaites, points, buts pour et contre). `data/coachs.json` n'a que la fiche de chaque entraîneur, partielle quand un club en a eu deux. Il faut un petit fichier bâti de l'API publique de la LNH (`data/clubs.json`, par un script et son Action, jamais à la main).
+
 ## Les événements
 
 Au lundi, à l'entracte ou sur un seuil : un déclencheur lisible, deux ou trois options qui coûtent toutes quelque chose, une trace à l'écran. Les histoires d'aujourd'hui s'y fondent (une voix, un fait vrai). Trente sont écrits, dont : Roy laissé devant le filet (2 déc. 1995), Lindros qui refuse (1991), la grève d'avril 1992, les oreillons de 2014, le bâton de McSorley (1993), trop de joueurs à Boston (1979), la panne du Garden (1988), Ayres (2020).
@@ -53,7 +66,7 @@ Les données vont de **1970-71 à 2025-26** (55 saisons, 1 396 clubs-saisons), p
 
 ## Ce qui reste, ce qui s'ajoute
 
-**Reste, tel quel** : tout le Rogue d'aujourd'hui (ci-dessus). **S'ajoute**, du moins risqué au plus risqué : (1) les saisons thématiques, un choix au départ de la run, « la saison ordinaire » restant la première offerte ; (2) les événements, qui élargissent les histoires du bureau ; (3) les adjoints consommables et leur ceinture ; (4) les cartes de joueur et les tours des gros matchs. **Ce que le quatrième touche** dans l'existant, à poser à JP au devis : l'intention du duel (remplacée par les tours) et « un match lancé est joué » un soir de gros match.
+**Reste, tel quel** : tout le Rogue d'aujourd'hui (ci-dessus). **S'ajoute**, du moins risqué au plus risqué : (1) les saisons thématiques, un choix au départ de la run, « la saison ordinaire » restant la première offerte ; (2) les événements, qui élargissent les histoires du bureau ; (3) les adjoints consommables et leur ceinture ; (4) les cartes de joueur et les tours des gros matchs. À part, sans risque pour le jeu : (5) te mesurer aux vrais clubs. **Ce que le quatrième touche** dans l'existant, à poser à JP au devis : l'intention du duel (remplacée par les tours) et « un match lancé est joué » un soir de gros match.
 
 ## L'ordre
 
