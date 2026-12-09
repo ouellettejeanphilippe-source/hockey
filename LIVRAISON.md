@@ -12,7 +12,8 @@ L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` 
 
 - [x] Un premier jet de maquettes (`docs/maquettes/v35.html`), **renvoyé par JP** le jour même : *avant de proposer des maquettes, fais un vrai travail de réflexion* ; *la cote sur 20, on dirait les matchs joués comment tu les as placés […] un des nombreux éléments non réfléchis*. La forme de FM copiée, sans la raison de chaque élément.
 - [x] La réflexion, `docs/refonte-v35.md` : dix éléments posés sans raison (dans le jeu et dans le premier jet), les sept décisions du Rogue avec ce que chacune pèse et ce qu'il lui faut sous les yeux, sept règles de placement. Le constat : l'écran le plus gros sert la décision la plus légère (les lignes), la plus lourde (signer) se prend sur le plus pauvre.
-- [ ] JP juge la réflexion ; compter avec les robots combien de fois par run chaque décision se présente.
+- [x] Le choc d'idées (JP : *de vrais chocs d'idées et brainstorm*) : cinq thèses défendues à part contre la réflexion (`rogue-design`, `rogue-ux`, FM démonté avec ses sources, les joueurs aux envies contraires, l'avocat du diable) et les décisions d'une run comptées par les robots (14 graines) — `docs/refonte-v35.md`, partie 5. L'Alignement est rouge 73 soirs sur 81 sans que le malin y touche ; 42 soirs n'ont que le filet ; sept signatures par run.
+- [ ] JP tranche les quatre désaccords (l'impact avant ou après, le soir sans décision, les lignes, le gardien) ; mesurer l'écart entre ta chance et celle du duel d'une affiche.
 - [ ] Puis l'arbre des destinations, et un écran à la fois, le plus lourd d'abord (signer) ; le devis sur le gabarit, « Ce qui part » nommé, jugé par `/revue-design`.
 
 ## Refonte · V34, le Rogue clair comme GTA (JP, 7 déc. : *Le ui, ux, clarté du jeu, etc, tout à améliorer* ; *un max de stats, narration… mais ça doit justement être avantageux et clair… comme GTA : beaucoup de fonctionnalités, mais c'est toujours clair et concis*)

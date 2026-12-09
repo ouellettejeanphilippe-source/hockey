@@ -49,8 +49,52 @@ Ce que ça dit : **l'écran le plus gros d'aujourd'hui (l'Alignement et ses colo
 6. **Les destinations se nomment par ce qu'on vient y faire**, et « continuer » est partout au même endroit.
 7. **Chaque écran se juge à six joueurs** : le pressé (il veut son match), le bâtisseur (son banc), le comptable (son plafond), le coach (ses lignes), le mordu de stats, le nouveau. Un élément que personne des six ne cherche à cet endroit en sort.
 
-## 5. Ce qui reste à savoir avant un devis
+## 5. Le choc d'idées (9 déc.)
 
-- Compter, avec les robots, combien de fois par run chaque décision se présente (signer, pièce, affiche) : la table de la partie 3 doit s'appuyer sur des comptes, pas sur des règles.
+JP : *regarde tes outils de game design et fais de vrais chocs d'idées et brainstorm*. Cinq thèses défendues à part, chacune contre cette réflexion, et une mesure. Les parties 2 à 4 ci-dessus sont laissées telles qu'elles ont été attaquées ; ce qui suit les corrige.
+
+### Les comptes (14 graines, le malin ; moyenne par run)
+
+Le script jetable de la mesure n'est pas au dépôt ; à refaire dans `mesure_run` si on s'y appuie.
+
+| Décision | Offerte | Le malin agit |
+|---|---|---|
+| Le gardien | 79 soirs | l'auxiliaire 30 fois |
+| L'affiche | possible 56 soirs | 12 posées : 8 gagnées, 4 perdues |
+| Une pochette | abordable 53 soirs | 7 ouvertes, 2 signatures |
+| Trois joueurs tendus | 10,7 fois | 5,1 signatures, 21 relances (5 gratuites, 16 payées) |
+| Une histoire | 13 | répond à toutes |
+| Une pièce (rival, élite, marché) | 6,6 | 3,0 prises |
+| Une carte à monter | 3,9 | 3,1 |
+| L'enjeu de l'élite | 2,9 | 1,6 |
+| Le ballottage | 3,6 | chaque fois |
+| Une marque rouge à l'Alignement | 73 soirs sur 81 (« trop bas » 56, « réserviste meilleur » 28, « en panne » 26) | aucun échange de cases |
+| Un soir sans autre geste que le filet | 42 soirs | — |
+
+Sept signatures par run, pas treize (le chiffre de `docs/refonte-v30-2.md` datait du repêchage de 23 sans cartable). **L'Alignement est rouge neuf soirs sur dix sans que le meilleur robot y touche** : une marque qui crie chaque soir ne dit plus rien.
+
+### Ce que les thèses établissent
+
+- **FM ne dit jamais ce que vaut un choix** (l'avocat du diable ; le démontage de FM le confirme : FM chiffre l'argent, dit le reste en mots signés, colore l'aptitude). Copier FM ne répond pas à « l'impact vraiment clair » ; notre moteur, lui, sait ce qui joue (`ceQuiCloche`, les marches, `feuille.pieces`).
+- **La valeur d'un joueur, chez FM, est relative à ton effectif et collée à une case**, et n'a jamais la forme d'une stat de saison (sourcé pour les deux premiers, de mémoire pour le troisième). La cote sur 20 se lit donc contre sa case (la moyenne de sa ligne), à gauche du nom, hors du bloc des comptes ; des seuils fixes (mon « or à 17 ») grisent tout un 4e trio sain. Elle est absente du seul écran où elle décide, l'échange.
+- **Mais la cote seule enseigne la mauvaise stratégie** (le fun) : signer à la meilleure cote est le robot « chiffre », que « bâtir paie » fait perdre. À l'échange, ce que la signature fait au compte du banc passe avant la cote.
+- **Les tuiles de FM26 sont un piège documenté**, que FM27 défait : ma direction 1 le copiait. Une tuile informe, elle ne navigue pas.
+- **La promesse et le reçu** (le fun, l'avocat du diable) : à la décision, ce qu'elle promet en vraies stats, d'abord ce qui pèse (« La ligne bleue 7 → 8 : s'allume ») ; au résultat suivant, ce qui est arrivé (la marche allumée, nommée). Les deux bouts existent, rien ne les relie.
+- **Des joueurs aux envies contraires se départagent par le calendrier** (les profils) : les soirs sans décision à celui qui veut jouer, les gros matchs et leur comptoir au bâtisseur et au comptable, l'après-match à celui qui relit. Mes six joueurs étaient mes cinq onglets déguisés ; il manquait **le nostalgique** (il signe Tucker parce que c'est Tucker ; la carte ne doit pas devenir une rangée) et **le survivant** (ses cœurs ; il ne doit jamais être congédié sans l'avoir vu venir).
+- **Élément par élément** (l'audit) : « Affiches 0 / 2 » et « 2 pour 13 soirs », deux « 2 » de sens différents sur le même écran ; « Rival match 40 », une date entre deux comptes ; le prix d'une pochette sans l'espace ; « Ton banc : 12 › 10 », la conséquence la plus lourde, dernière ligne grise d'un paragraphe sous le pli ; le point vert sur 12 vignettes sur 14 ; la liste des sortants coupée à 14 sans le dire ; le salaire le moins cher en vert.
+- **Un doute sur le 78 %** : `chanceCeSoir` compte des matchs ordinaires, alors qu'une affiche lance un duel. L'écart n'est pas mesuré ; à mesurer en paires avant de dessiner quoi que ce soit autour de ce chiffre.
+- **Pourquoi vingt refontes reviennent au même** (l'avocat du diable) : la référence change (EHM, GTA, FM) et on en copie la forme ; on juge écran par écran, jamais un quart complet ; et quand le soir n'a rien à décider, l'écran se remplit de consultation.
+
+### Les désaccords que JP tranche
+
+1. **L'impact** : avant (sur l'écran du choix), après (prouvé dans les matchs), ou la promesse et son reçu.
+2. **Le soir sans décision** (42 sur 81) : l'écran qui suit le soir, sauter au prochain gros match (défait « les 82 soirs, joués »), ou lui donner une vraie décision.
+3. **Les lignes** : une thèse supprimerait l'onglet, deux rappellent le 3 déc. (*je me sens pas vraiment en contrôle*). Leur donner du poids au moteur, n'en montrer que les exceptions, ou les laisser.
+4. **Le gardien** : un choix que deux conditions résolvent, demandé 79 fois. Le prérégler touche « le jeu ne fait pas tourner tes gardiens » (16 nov.).
+
+## 6. Ce qui reste à savoir avant un devis
+
+- Mesurer l'écart entre ta chance affichée et celle du duel qu'une affiche lance.
+- Jouer une run à la main pour juger les marques rouges de l'Alignement (73 soirs sur 81).
 - JP : cette lecture est-elle la bonne ? Et lesquels des autres éléments « non réfléchis » qu'il a vus ne sont pas dans la table de la partie 2 ?
 - Ensuite seulement : l'arbre des destinations qui découle de la partie 3, puis un écran à la fois, en commençant par le plus lourd (signer).
