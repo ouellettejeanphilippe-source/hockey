@@ -277,28 +277,39 @@ export async function brancherParLeLien(ancre) {
 export function debrancher() { ecrireReglage({ appareil: cetAppareil() }); }
 
 /*
- * TOUTE SEULE (JP : *toute seule*). À l'ouverture du jeu et à chaque retour sur sa page, on reçoit ce qu'un autre appareil
- * a envoyé. Ce qui a bougé ici part quand la page se cache, et pendant qu'on joue dès que rien n'a bougé d'une demi-minute
- * (on regarde un match, on réfléchit) — au plus tard après cinq minutes : chaque envoi porte la sauvegarde entière, on
- * n'en fait pas un par geste. `recharger` : la sauvegarde reçue est au stockage, le jeu en mémoire est celui d'avant.
+ * TOUTE SEULE (JP : *toute seule*), ET SOUVENT (JP, 10 déc. 2026 : *que la synchro des saves se fasse assez fréquemment que
+ * t'aies le moins possible deux saves en même temps*). Deux sauvegardes qui avancent chacune de leur côté naissent d'un
+ * appareil qui joue sans avoir reçu ce que l'autre vient d'envoyer, ou d'un envoi qui traîne. Donc :
+ *   - on reçoit à l'ouverture, à chaque retour sur la page, au retour du réseau, et toutes les `REGARDER_MS` tant que la
+ *     page est visible et qu'ici n'a pas bougé (un appareil laissé ouvert reçoit avant qu'on y rejoue) ;
+ *   - ce qui a bougé ici part quand la page se cache ou se ferme, et pendant qu'on joue dès que rien n'a bougé depuis le
+ *     dernier coup d'œil (`PAUSE_MS`), au plus tard après `AU_PLUS_TARD_MS` : chaque envoi porte la sauvegarde entière, on
+ *     n'en fait pas un par geste.
+ * Une passe lit le Gist (une requête), et n'écrit que si ici a bougé : au plus quelques centaines de requêtes à l'heure, loin
+ * de ce que GitHub permet (5 000). `recharger` : la sauvegarde reçue est au stockage, le jeu en mémoire est celui d'avant.
  * `dire(r)` : le résultat de chaque passe, pour le menu. Rend la première passe.
  */
-const PAUSE_MS = 30000, AU_PLUS_TARD_MS = 300000;
+const PAUSE_MS = 10000, AU_PLUS_TARD_MS = 60000, REGARDER_MS = 60000;
 export function suivreLaSynchro({ recharger, dire = () => {} }) {
-  const passer = async () => { const r = await synchroniser(); if (r.etat === 'recue') recharger(); else dire(r); return r; };
+  let derniere = 0;
+  const passer = async () => { derniere = Date.now(); const r = await synchroniser(); if (r.etat === 'recue') recharger(); else dire(r); return r; };
   // Un jeton que GitHub refuse ne se réessaie pas tout seul (GitHub bloque qui insiste), ni un conflit que le joueur n'a pas tranché.
   const pret = s => s.branchee && !s.arret && !s.conflit;
   document.addEventListener('visibilitychange', () => {
     const visible = document.visibilityState === 'visible', s = etatDeLaSynchro();
     if (pret(s) && (visible || s.sale)) passer();
   });
+  // La page qui se ferme sans se cacher d'abord (un onglet fermé d'un coup) envoie aussi ce qui a bougé.
+  window.addEventListener('pagehide', () => { const s = etatDeLaSynchro(); if (pret(s) && s.sale) passer(); });
+  window.addEventListener('online', () => { if (pret(etatDeLaSynchro())) passer(); });
   let vue = null, depuis = 0;       // l'empreinte d'ici au dernier coup d'œil, et depuis quand ce qui a bougé attend
   setInterval(() => {
     const s = etatDeLaSynchro(), calme = s.empreinte === vue;
     vue = s.empreinte;
-    if (!s.sale || !pret(s)) { depuis = 0; return; }
+    if (!pret(s) || document.visibilityState !== 'visible') { depuis = 0; return; }
+    if (!s.sale) { depuis = 0; if (Date.now() - derniere >= REGARDER_MS) passer(); return; }
     depuis = depuis || Date.now();
-    if (document.visibilityState === 'visible' && (calme || Date.now() - depuis >= AU_PLUS_TARD_MS)) passer();
+    if (calme || Date.now() - depuis >= AU_PLUS_TARD_MS) passer();
   }, PAUSE_MS);
   return passer();
 }
