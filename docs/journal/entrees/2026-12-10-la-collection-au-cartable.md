@@ -8,4 +8,4 @@ JP : *Commence la collection au cartable en attendant*. Le mode d'essai « Le ma
 - Ouvrir le mode n'écrit rien ; seuls les gestes écrivent (pochette, bonus, paquet, match joué).
 - `check_sauvegardes` : 9 vérifications neuves (43, vertes).
 
-Posé sans tranchage, soumis à JP avant la fusion : le lot de départ (12 cartes, 40 jetons), ce qui se collectionne (jeu et conditions seulement), les jetons gardés d'une partie à l'autre, deux exemplaires au plus au paquet, les deux bonus et leurs prix (25, 40).
+Tranché par JP le 10 déc. 2026, tel que codé : le lot de départ (12 cartes, 40 jetons), ce qui se collectionne (jeu et conditions seulement), les jetons gardés d'une partie à l'autre, deux exemplaires au plus au paquet, les deux bonus et leurs prix (25, 40) ; les doublons en trop dorment pour l'instant.
