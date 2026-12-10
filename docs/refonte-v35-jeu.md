@@ -12,7 +12,7 @@ Donc **la base reste entière** : les 82 soirs, la ligue de 32 et ses quatre qua
 
 ## Le jeu en une phrase
 
-La même saison de DG qu'aujourd'hui, mais chaque run a sa saison thématique et ses règles, des événements te tombent dessus, tes adjoints se brûlent quand tu les joues, et les gros matchs se gagnent en tours, avec des cartes que portent tes joueurs — qui peuvent y rester.
+La même saison de DG qu'aujourd'hui, mais chaque run a sa saison thématique et ses règles, des événements te tombent dessus, tes adjoints se brûlent quand tu les joues, et le match s'arrête aux moments qui comptent pour que les deux clubs y jouent une carte — tes joueurs peuvent y rester.
 
 ## Le pilier : une run dont on se souvient
 
@@ -34,25 +34,15 @@ JP (9 déc.) : *ça doit créer des saisons et histoires mémorables, la force d
 - une main de **quatre cartes**, une ceinture de **trois adjoints** ;
 - **aucune ligne permanente de plus à Ce soir** : ce qui est neuf vit où l'on décide (le match, le départ de la run, la fin), pas dans un tableau de plus.
 
-## Le match : des tours, des cartes qui font arriver des choses
+## Le match : il roule, et les deux clubs jouent des cartes aux arrêts
 
-- **Des tours** : 3 un soir ordinaire, 9 dans un gros match. Les deux clubs choisissent en même temps une **unité de tête** (un trio et une paire) et jusqu'à deux cartes.
-- **Une carte ne pousse aucun pourcentage : elle pose un événement nommé**, que le moteur résout avec les vraies cotes — un joueur, un instant, une ligne dans la feuille (« Échappée de Lafleur, 14:32 : but »). C'est la leçon des quatre prototypes : un multiplicateur étalé disparaît dans le bruit. L'unité de base est la **chance de qualité** ; chacune remplace deux tirs ordinaires, pour garder un pointage de hockey.
-- **Le paquet, c'est tes joueurs** : chaque badge Argent ou plus donne sa carte, qui exige ce **porteur** dans l'unité de tête. Bâtir son club, c'est bâtir son paquet ; perdre le porteur, c'est perdre la carte.
-- **Le souffle** (0 à 4 par unité) paie le soir ; **les jambes** paient sur la run. Jouer « à bout » coûte des jambes et ouvre le risque.
-- **La pression** (0 à 3) s'installe et s'encaisse ; un but contre la casse.
-- **Les adjoints consommables s'ajoutent au banc** : de vrais coachs du bassin, à charges, trois à la ceinture, brûlés quand on les joue. Le banc de cinq pièces reste ce qu'il est.
-- **L'adversaire joue la même règle**, tout son état public ; on lit ses joueurs, son souffle, son gardien, jamais une intention annoncée.
-- **On ne récite jamais le résultat** : ni « +0,3 but », ni pourcentage de victoire. Seul le risque de perdre un joueur s'affiche en pourcentage, avant de jouer.
-
-Trente cartes sont écrites (ordinaires ≈ 0,2 but, fortes ≈ 0,45, rares ≈ 0,9 ; des malédictions qui encombrent la main) : Tir sur réception, L'ombre, Le policier, Le vidéo, Vider le réservoir, Le vol, Retirer le gardien, La chicane…
+**Réécrit le 10 déc.** après six versions d'un match jouable : les neuf tours, la main gardée, le souffle, la pression et les cartes qui posaient un événement garanti sont partis. Les règles, au complet et cohérentes, sont dans `docs/refonte-v35-regles.md` : un moteur probabiliste à changements de trios décalés, pour tous les modes ; un match qui roule et qui s'arrête à des rendez-vous et à des moments, où chaque club joue une carte ; un paquet bâti entre les matchs à partir de pochettes (joueurs, adjoints, cartes de jeu) ; la page du match au direct, où tout entre dans le sommaire.
 
 ## La run : celle d'aujourd'hui
 
 Rien ne change à sa forme. Une proposition de saison écourtée à 48 matchs et d'une ligue de 16 a été écrite puis **écartée par JP** (la base reste) ; elle ne survit que comme une saison thématique parmi d'autres (« Lock-out »), si on la veut un jour.
 
-- **Les soirs ordinaires gardent leurs trois touchers** : le match en tours s'y joue d'office si l'on ne veut pas décider (« Jouer d'office »), et rien n'est perdu à le faire.
-- **Les gros matchs** (le rival, une affiche, l'élite avec son enjeu, les séries) sont ceux où les tours et les cartes pèsent.
+- **Quels matchs ont des arrêts** reste à trancher (`docs/refonte-v35-regles.md`, partie 10) : tout match peut se jouer d'office, comme aujourd'hui.
 - **Perdre un joueur** : seulement dans une saison thématique qui porte cette règle (« À mort »), toujours annoncé d'un chiffre avant le geste.
 
 ## Les saisons thématiques
@@ -90,6 +80,4 @@ Les données vont de **1970-71 à 2025-26** (55 saisons, 1 396 clubs-saisons), p
 
 ## L'ordre
 
-1. Un match jouable au téléphone, hors du dépôt : neuf tours, seize cartes, trois adjoints, la règle « À mort ». JP juge en jouant si c'est le fun qu'il cherche.
-2. Chaque ajout a son devis et se livre seul, les robots d'aujourd'hui en témoins : à graine égale, une run sans saison thématique, sans événement neuf et sans carte jouée reste la run d'aujourd'hui (`check_pareil`).
-3. Les robots prouvent chaque étage : celui qui lit bat celui qui joue d'office ; le prudent ne perd personne ; les buts et les tirs restent ceux du hockey.
+Celui de `docs/refonte-v35-regles.md`, partie 9 : le moteur probabiliste prouvé contre la réalité, le match à cartes sur la page du match au direct, l'entre-deux (pochettes, atelier, paquet), les cartes, puis un devis par chantier dans le jeu. À graine égale, une run où personne ne joue de carte reste la run du moteur de base (`check_pareil`).
