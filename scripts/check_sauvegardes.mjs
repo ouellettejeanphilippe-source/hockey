@@ -257,4 +257,44 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   exiger('deux parties créées dans la même milliseconde, au même dé, ont deux identifiants, et la première ne bouge pas',
     !!a && !!b && a !== b && lireIndex().parties.length === 2 && memoire.get(`cap82_partie_${a}`) === texteA, `${a} · ${b}`);
 }
+/*
+ * LA COLLECTION DU MATCH À CARTES, AU CARTABLE (V35 ; JP, 10 déc. 2026 : *la collection vit dans ton cartable*). Un cartable
+ * d'avant, sans elle, se relit tel quel et la lire n'écrit rien (la synchro croirait l'appareil changé) ; gardée, elle revient
+ * entière à côté des joueurs, sous la même clé. Et ses règles : le lot de départ fait un paquet, une pochette paie et verse
+ * (nouvelle, puis doublon), les bonus se consomment, le paquet ne dépasse pas ce qu'on possède.
+ */
+{
+  const { jeuDuCartable, garderLeJeu } = await import('../js/cartable.js');
+  const { COLLECTION, POCHETTES, BONUS, collectionNeuve, relireLaCollection, changerAuPaquet, tailleDuPaquet, ouvrirPochette, acheterBonus, apresLesCharges } = await import('../js/collection.js');
+  memoire.clear();
+  const avant = JSON.stringify({ v: 1, joueurs: { '1993-94_MTL_8470000': { v: { commune: 1 }, n: 1 } }, migre: true });
+  memoire.set('cap82_cartable', avant);
+  const lu = jeuDuCartable();
+  exiger('un cartable d\'avant, sans collection, se relit tel quel, et le lire n\'écrit rien', lu === null && relireLaCollection(lu) === null && memoire.get('cap82_cartable') === avant && memoire.size === 1);
+  const J = collectionNeuve();
+  exiger('le lot de départ fait un premier paquet de douze, tout au paquet', tailleDuPaquet(J) === 12 && J.jetons === COLLECTION.JETONS_DE_DEPART, `${tailleDuPaquet(J)} cartes`);
+  garderLeJeu(J);
+  const c = JSON.parse(memoire.get('cap82_cartable')), relue = relireLaCollection(jeuDuCartable());
+  exiger('gardée, la collection revient entière, et les joueurs du cartable ne bougent pas', JSON.stringify(relue) === JSON.stringify(J) && c.joueurs['1993-94_MTL_8470000'].n === 1 && [...memoire.keys()].join() === 'cap82_cartable');
+  exiger('une carte qui n\'existe plus et un paquet plus gros que la collection se relisent bornés',
+    (() => { const x = relireLaCollection({ cartes: { inconnue: { n: 2 }, deuxun: { n: 1 } }, paquet: { deuxun: 5, inconnue: 1 }, jetons: -3 }); return !x.cartes.inconnue && x.paquet.deuxun === 1 && !x.paquet.inconnue && x.jetons === 0; })());
+  // Une pochette : un dé fixe sort la même carte deux fois, nouvelle puis doublon ; elle paie son prix.
+  const K = collectionNeuve(); K.jetons = 1000; K.cartes = {}; K.paquet = {};
+  const de = (() => { const t = [0.99, 0.0]; let i = 0; return () => t[i++ % t.length]; })();
+  const s1 = ouvrirPochette(K, 'jeu', de);
+  exiger('une pochette de cartes de jeu paie son prix et verse ses cartes : nouvelle, puis doublon', s1.length === COLLECTION.PAR_POCHETTE && K.jetons === 1000 - POCHETTES.jeu.prix && s1[0].sort === 'nouvelle' && s1[1].sort === 'doublon' && K.cartes[s1[0].cle].n === COLLECTION.PAR_POCHETTE,
+    s1.map(x => `${x.cle} ${x.sort}`).join(', '));
+  acheterBonus(K, 'plus'); acheterBonus(K, 'garantie');
+  const s2 = ouvrirPochette(K, 'jeu', () => 0);
+  exiger('les bonus s\'achètent, puis se consomment : une carte de plus, et la première au niveau garanti', s2.length === COLLECTION.PAR_POCHETTE + 1 && s2[0].niv >= COLLECTION.GARANTIE_NIVEAU && s2[1].niv === 1 && K.bonus.plus === 0 && K.bonus.garantie === 0
+    && K.jetons === 1000 - 2 * POCHETTES.jeu.prix - BONUS.plus.prix - BONUS.garantie.prix);
+  const cle = s1[0].cle; for (let i = 0; i < 6; i++) changerAuPaquet(K, cle);
+  const vus = []; K.paquet = {}; for (let i = 0; i < 4; i++) { changerAuPaquet(K, cle); vus.push(K.paquet[cle] || 0); }
+  exiger(`au paquet, un exemplaire par exemplaire possédé, ${COLLECTION.PAR_CARTE} au plus, puis aucun`, vus.join() === [1, 2, 0, 1].join(), vus.join(' → '));
+  const banc = ouvrirPochette(K, 'banc', () => 0);
+  const charges = K.adjoints.physio; apresLesCharges(K, { physio: 1 });
+  exiger('une pochette du banc donne ses charges ; dépensées, celles du club partent d\'abord', banc.length === COLLECTION.CHARGES_PAR_POCHETTE && charges === COLLECTION.CHARGES_PAR_POCHETTE && K.adjoints.physio === 1);
+  const pauvre = collectionNeuve(); pauvre.jetons = 0;
+  exiger('sans les jetons, rien ne s\'ouvre ni ne s\'achète', ouvrirPochette(pauvre, 'jeu', () => 0) === null && !acheterBonus(pauvre, 'plus') && pauvre.jetons === 0);
+}
 verdict('Le fichier transférable');

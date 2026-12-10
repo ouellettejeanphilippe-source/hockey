@@ -96,6 +96,16 @@ export function coachAuCartable(carte, run = 0) {
   ecrire(c);
 }
 export const coachsDuCartable = (c = lireCartable()) => c.coachs || {};
+/*
+ * LA COLLECTION DU MATCH À CARTES (V35 ; JP, 10 déc. 2026 : *la collection vit dans ton cartable*) : ses cartes de jeu, ses
+ * charges d'adjoint, ses jetons, ses bonus et son paquet, sous `jeu` (js/collection.js), à côté des joueurs et des coachs,
+ * dans la même clé. Un cartable d'avant n'en a pas : il se relit tel quel. La lire n'écrit rien (ouvrir le mode n'est pas
+ * jouer, et la synchro croirait l'appareil changé) ; seul ce que le joueur fait la garde.
+ */
+export function jeuDuCartable() {
+  try { const c = JSON.parse(localStorage.getItem(CLE_CARTABLE) || 'null'); return (c && c.jeu) || null; } catch { return null; }
+}
+export function garderLeJeu(jeu) { const c = lireCartable(); c.jeu = jeu; ecrire(c); }
 /* Les clés de tes cartes de joueur : ce qu'une run neuve tire pour t'imposer ton club (js/run.js `creerLaRun`). */
 export const joueursDuCartable = (c = lireCartable()) => Object.keys(c.joueurs || {});
 /*
