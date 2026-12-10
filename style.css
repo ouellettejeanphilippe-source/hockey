@@ -823,8 +823,7 @@ body:not(.hub-docke) .hub-flottant, body.hub-cache .hub-flottant, body.choix-ouv
 
 /* ---- LES FILTRES (Jalon U : un seul dessin) : des pastilles bordées, l'ouverte pleine, son compte à côté. Les postes du
         vestiaire (avec ce qui reste à combler), les groupes de l'onglet Joueurs, du classeur, de l'inventaire. ---- */
-.filters { display: flex; overflow-x: auto; scrollbar-width: none; gap: var(--esp-1); padding-bottom: 2px; }
-.filters { margin-bottom: var(--esp-2); }
+.filters { display: flex; overflow-x: auto; scrollbar-width: none; gap: var(--esp-1); padding-bottom: 2px; margin-bottom: var(--esp-2); }
 .filters::-webkit-scrollbar { display: none; }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: var(--esp-1);
@@ -1721,11 +1720,10 @@ a.spin-club:hover { background: var(--fond-2); }
   background: var(--c-fond, #1b2230); color: var(--c-encre, white); font-family: var(--display); line-height: 1; text-align: left;
 }
 .carton-couchee > .cc-carte.cc-carte.cc-carte > * { position: absolute; }
-.carton-couchee > .cc-carte.cc-carte.cc-carte::before { content: ''; position: absolute; z-index: 0; pointer-events: none; }
+.carton-couchee > .cc-carte.cc-carte.cc-carte::before { content: ''; position: absolute; z-index: 0; pointer-events: none; inset: 3cqw; width: auto; height: auto; transform: none; }
 /* La fenêtre : presque toute la carte, la bordure de la série autour ; aux éditions hautes, toute la carte. Le cadre de
    la série (son ::before) passe derrière la photo, un peu plus grand qu'elle : il n'en reste que son filet. */
 .carton-couchee > .cc-carte.cc-carte.cc-carte > .carton-photo { inset: 4.5cqw; width: auto; height: auto; transform: none; }
-.carton-couchee > .cc-carte.cc-carte.cc-carte::before { inset: 3cqw; width: auto; height: auto; transform: none; z-index: 0; }
 .carton-couchee > .cc-carte.cc-carte.cc-carte:is(.tc-hors, .tc-rare, .tc-legendaire) > .carton-photo { inset: 0; }
 .carton-couchee > .cc-carte.cc-carte.cc-carte:is(.tc-hors, .tc-rare, .tc-legendaire)::before { display: none; }
 /*
@@ -2763,6 +2761,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .fc-verso.cs-degrade { --v-fond: linear-gradient(160deg, color-mix(in srgb, var(--team-line, #3a4a66) 45%, black), color-mix(in srgb, var(--team-band, #243044) 55%, black)); --v-police: "Archivo Black", "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 47 · CENTENAIRE (2017-18) — l'édition d'anniversaire de la ligue centenaire : un carton noir à fines rayures, une fenêtre en arche cernée d'un double filet d'or, la couronne de laurier dorée à chaud qui tient l'écusson, le nom en didone noire dorée, centré. */
+.cs-centenaire { --c-fond: repeating-linear-gradient(90deg, rgba(215, 177, 90, .05) 0 0.2cqw, transparent 0.2cqw 2.4cqw), radial-gradient(90% 60% at 50% 30%, #1c1a17, #0a0908 75%); --c-encre: #f3dc9a; --sig-encre: #f3dc9a;
   --laurier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 50'%3E%3Cpath d='M26.4 46.7A21 21 0 0 1 15.9 10.4M33.6 46.7A21 21 0 0 0 44.1 10.4' fill='none' stroke='%23000' stroke-width='.8'/%3E%3Cellipse cx='26' cy='45.1' rx='3.2' ry='1.25' transform='rotate(340 26 45.1)'/%3E%3Cellipse cx='25' cy='48.1' rx='3.2' ry='1.25' transform='rotate(416 25 48.1)'/%3E%3Cellipse cx='21.8' cy='43.7' rx='3.2' ry='1.25' transform='rotate(353 21.8 43.7)'/%3E%3Cellipse cx='20.1' cy='46.4' rx='3.2' ry='1.25' transform='rotate(429 20.1 46.4)'/%3E%3Cellipse cx='18' cy='41.4' rx='3.2' ry='1.25' transform='rotate(366 18 41.4)'/%3E%3Cellipse cx='15.8' cy='43.7' rx='3.2' ry='1.25' transform='rotate(442 15.8 43.7)'/%3E%3Cellipse cx='14.8' cy='38.3' rx='3.2' ry='1.25' transform='rotate(379 14.8 38.3)'/%3E%3Cellipse cx='12.2' cy='40' rx='3.2' ry='1.25' transform='rotate(455 12.2 40)'/%3E%3Cellipse cx='12.5' cy='34.6' rx='3.2' ry='1.25' transform='rotate(392 12.5 34.6)'/%3E%3Cellipse cx='9.5' cy='35.7' rx='3.2' ry='1.25' transform='rotate(468 9.5 35.7)'/%3E%3Cellipse cx='11' cy='30.4' rx='3.2' ry='1.25' transform='rotate(405 11 30.4)'/%3E%3Cellipse cx='7.8' cy='30.8' rx='3.2' ry='1.25' transform='rotate(481 7.8 30.8)'/%3E%3Cellipse cx='10.5' cy='26' rx='3.2' ry='1.25' transform='rotate(418 10.5 26)'/%3E%3Cellipse cx='7.3' cy='25.7' rx='3.2' ry='1.25' transform='rotate(494 7.3 25.7)'/%3E%3Cellipse cx='11' cy='21.6' rx='3.2' ry='1.25' transform='rotate(431 11 21.6)'/%3E%3Cellipse cx='8' cy='20.6' rx='3.2' ry='1.25' transform='rotate(507 8 20.6)'/%3E%3Cellipse cx='12.5' cy='17.5' rx='3.2' ry='1.25' transform='rotate(444 12.5 17.5)'/%3E%3Cellipse cx='9.7' cy='15.8' rx='3.2' ry='1.25' transform='rotate(520 9.7 15.8)'/%3E%3Cellipse cx='14.8' cy='13.7' rx='3.2' ry='1.25' transform='rotate(457 14.8 13.7)'/%3E%3Cellipse cx='12.6' cy='11.5' rx='3.2' ry='1.25' transform='rotate(533 12.6 11.5)'/%3E%3Cellipse cx='17.7' cy='9' rx='3' ry='1.2' transform='rotate(318 17.7 9)'/%3E%3Cellipse cx='34' cy='45.1' rx='3.2' ry='1.25' transform='rotate(200 34 45.1)'/%3E%3Cellipse cx='35' cy='48.1' rx='3.2' ry='1.25' transform='rotate(124 35 48.1)'/%3E%3Cellipse cx='38.2' cy='43.7' rx='3.2' ry='1.25' transform='rotate(187 38.2 43.7)'/%3E%3Cellipse cx='39.9' cy='46.4' rx='3.2' ry='1.25' transform='rotate(111 39.9 46.4)'/%3E%3Cellipse cx='42' cy='41.4' rx='3.2' ry='1.25' transform='rotate(174 42 41.4)'/%3E%3Cellipse cx='44.2' cy='43.7' rx='3.2' ry='1.25' transform='rotate(98 44.2 43.7)'/%3E%3Cellipse cx='45.2' cy='38.3' rx='3.2' ry='1.25' transform='rotate(161 45.2 38.3)'/%3E%3Cellipse cx='47.8' cy='40' rx='3.2' ry='1.25' transform='rotate(85 47.8 40)'/%3E%3Cellipse cx='47.5' cy='34.6' rx='3.2' ry='1.25' transform='rotate(148 47.5 34.6)'/%3E%3Cellipse cx='50.5' cy='35.7' rx='3.2' ry='1.25' transform='rotate(72 50.5 35.7)'/%3E%3Cellipse cx='49' cy='30.4' rx='3.2' ry='1.25' transform='rotate(135 49 30.4)'/%3E%3Cellipse cx='52.2' cy='30.8' rx='3.2' ry='1.25' transform='rotate(59 52.2 30.8)'/%3E%3Cellipse cx='49.5' cy='26' rx='3.2' ry='1.25' transform='rotate(122 49.5 26)'/%3E%3Cellipse cx='52.7' cy='25.7' rx='3.2' ry='1.25' transform='rotate(46 52.7 25.7)'/%3E%3Cellipse cx='49' cy='21.6' rx='3.2' ry='1.25' transform='rotate(109 49 21.6)'/%3E%3Cellipse cx='52' cy='20.6' rx='3.2' ry='1.25' transform='rotate(33 52 20.6)'/%3E%3Cellipse cx='47.5' cy='17.5' rx='3.2' ry='1.25' transform='rotate(96 47.5 17.5)'/%3E%3Cellipse cx='50.3' cy='15.8' rx='3.2' ry='1.25' transform='rotate(20 50.3 15.8)'/%3E%3Cellipse cx='45.2' cy='13.7' rx='3.2' ry='1.25' transform='rotate(83 45.2 13.7)'/%3E%3Cellipse cx='47.4' cy='11.5' rx='3.2' ry='1.25' transform='rotate(7 47.4 11.5)'/%3E%3Cellipse cx='42.3' cy='9' rx='3' ry='1.2' transform='rotate(-138 42.3 9)'/%3E%3Cpath d='M24 47.5l6-2 6 2-6 1.5z'/%3E%3C/svg%3E"); }
 .cs-centenaire::before { inset: 3cqw; border: 0.4cqw solid #b8913d; box-shadow: inset 0 0 0 0.9cqw #0d0c0a, inset 0 0 0 1.15cqw #8a6a22; border-radius: 2.4cqw; }
 .cs-centenaire .carton-photo { left: 10cqw; right: 10cqw; top: 10cqw; height: 89cqw; border-radius: 40cqw 40cqw 0 0 / 30cqw 30cqw 0 0;
@@ -3779,9 +3778,8 @@ body.hub-docke:not(.mode-table) .hub-sheet .live-top:has(.hub-close[hidden]) { d
       .hub-match-titre { padding: var(--esp-1) var(--esp-3); }
       .hub-barre .hub-jour, .hub-barre .hub-suite { min-height: 48px; font-size: var(--t-3); }
     /* Sous le volet, la place du bouton flottant (`.hub-flottant`) : défilé au bout, le dernier rang se lit. */
-  body.hub-docke .hub-sheet .hub-volet { order: 3; flex: 1 0 auto; overflow: visible; padding-bottom: calc(var(--flottant-h) + 2 * var(--esp-3)); }
+  body.hub-docke .hub-sheet .hub-volet { order: 1; flex: 0 0 auto; overflow: visible; padding-bottom: 0; }
   /* V23, la nouvelle interface : au Rogue, hier soir se lit entre l'affiche et ta main, comme une émission d'avant-match. */
-  body.hub-docke .hub-sheet .hub-volet { order: 1; flex: 0 0 auto; padding-bottom: 0; }
         /* Hors de « Match », le volet seul : l'affiche, la boîte et les boutons appartiennent au Bureau. */
   body.hub-docke .hub-sheet:not([data-vue="match"]) :is(.hub-carte, .hub-actions) { display: none; }
   body.hub-docke .hub-sheet .hub-actions { overflow: visible; min-height: auto; }
@@ -4034,8 +4032,7 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
   /* Comme l'affiche du bureau : une couleur par club (`duel`, js/logos.js), qui fond dans l'autre à l'horloge. */
   background: var(--a-duel); color: var(--eq-ink);
 }
-.live-eq.b { background: var(--b-duel); }
-.live-eq.b { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "buts band" "buts nom"; }
+.live-eq.b { background: var(--b-duel); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "buts band" "buts nom"; }
 .live-eq-band { grid-area: band; display: flex; align-items: center; gap: var(--esp-2); min-width: 0; padding: var(--esp-2) var(--esp-3) 0; font: 800 var(--t-4)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
 .live-eq-band > span { overflow: hidden; text-overflow: ellipsis; }
 .live-eq-band .team-logo-img, .live-eq-band .team-logo-inline { flex: none; }
@@ -5091,7 +5088,7 @@ body.sur-glace { overflow: hidden; }
 /* Le tableau indicateur du match, en haut : les deux clubs, le pointage, l'horloge, les punis. */
 .sg-tableau { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--esp-2); height: 44px; padding: 0 var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); white-space: nowrap; overflow: hidden; }
 .sg-tableau b { font: 400 var(--t-4)/1 "Bungee", var(--display); }
-.sg-temps { font-family: "Bungee", var(--display); font-weight: 400; }
+.sg-temps { font-family: "Bungee", var(--display); font-weight: 400; display: flex; flex-direction: column; align-items: center; line-height: 1; }
 @media (max-width: 480px) {
   .sg-tableau { gap: var(--esp-1); padding: 0 var(--esp-2); font-size: var(--t-1); }
   .sg-tableau b { font-size: var(--t-3); }
@@ -5099,7 +5096,6 @@ body.sur-glace { overflow: hidden; }
   .sg-flash { font-size: var(--t-4); }
 }
 .sg-club { padding: 2px 6px; border-radius: var(--r-0); background: var(--eq); color: var(--eq-ink, var(--blanc)); }
-.sg-temps { display: flex; flex-direction: column; align-items: center; line-height: 1; }
 .sg-temps small { font-size: var(--t-1); letter-spacing: 0.06em; color: var(--encre-2); }
 .sg-puni { padding: 2px 6px; border-left: 3px solid var(--eq); font-size: var(--t-1); color: var(--encre-2); text-transform: none; }
 .sg-rond-changer { width: 48px; height: 48px; font-size: var(--t-1); border-color: var(--encre-2); }
@@ -5146,12 +5142,11 @@ body.sur-glace { overflow: hidden; }
    ou en rail ; rien n'est mis à l'échelle, et c'est cette feuille qui range les blocs. Le plan fixe de 390 × 844 est parti avec la dernière scène refaite (tranche 3). */
 body.run-ouverte { overflow: hidden; }
 .rn-racine { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; overflow: hidden; background: var(--noir-pur); font-family: var(--display); color: var(--encre); color-scheme: dark; }
-.rn-plan { position: relative; overflow: hidden; background: radial-gradient(80% 30% at 50% 0, color-mix(in srgb, var(--club-vif) 18%, transparent) 0, transparent 72%), var(--noir); }
+.rn-plan { position: relative; overflow: hidden; background: radial-gradient(80% 30% at 50% 0, color-mix(in srgb, var(--club-vif) 18%, transparent) 0, transparent 72%), var(--noir); place-self: stretch; min-width: 0; min-height: 0; display: grid; grid-template: "hud" auto "milieu" minmax(0, 1fr) "bas" auto "onglets" auto / minmax(0, 1fr); }
 .rn-plan.rn-rouge { background: linear-gradient(160deg, color-mix(in srgb, var(--live) 36%, var(--noir)) 0 46%, transparent 46%), var(--noir); }
 :where(.rn-racine) button { border: 0; background: none; padding: 0; text-align: inherit; touch-action: manipulation; }
 /* LA GRILLE D'UNE SCÈNE NEUVE. Sans rail : l'en-tête, le milieu, le bas, les onglets. Avec le rail (la règle du site : dès 1000 px, ou couché dès 680) : l'en-tête sur
    toute la largeur, le rail à gauche, le milieu et le bas à sa droite. L'en-tête ne saute donc jamais quand le rail vient ou part. */
-.rn-plan { place-self: stretch; min-width: 0; min-height: 0; display: grid; grid-template: "hud" auto "milieu" minmax(0, 1fr) "bas" auto "onglets" auto / minmax(0, 1fr); }
 .rn-plan > .rn-hud { grid-area: hud; min-height: calc(54px + var(--safe-top)); padding: var(--safe-top) max(4px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); }
 .rn-plan > .rn-onglets { grid-area: onglets; }
 .rn-plan > .rn-bas { grid-area: bas; padding: 8px 14px calc(14px + var(--safe-bas)); }
