@@ -14,6 +14,7 @@
 - *plus de clarté d'énergie des trios* ; *chaque trio et déf, attaque et déf […] je veux vraiment savoir ce que je choisis* ; *j'ai pas besoin de voir les trios par minutes* ; *montrer les tirs comme dans le « sommaire » live normal, tout doit être dans ce sommaire* ;
 - *le « jeu » de carte doit être on top du moteur normal, du moins la page du moteur normal* ; *le moteur de base, pour tous modes, doit avoir les changements de trios et pas les deux équipes en même temps, pour créer mismatch* ; *sans briser les statistiques versus la réalité de façon trop importante* ; *chaque chose doit avoir un % chance d'arriver et ça doit s'équilibrer naturellement selon les probabilités* ; *au lieu de déterministe, soyons probabilistes* ; *ce qui permet variations, mais pas trop décalé de la vérité*.
 - *intègre dans le jeu, pas juste prototype, quitte à créer mode temporaire pour tester* ; *l'idée est que ça rend le jeu plus trading card game* (10 déc. 2026, le soir) : le match à cartes entre au jeu par un mode d'essai au menu, et le cap de tout le chantier est le jeu de cartes à collectionner — des cartes qu'on collectionne, des pochettes qu'on ouvre, un paquet qu'on bâtit.
+- *la loop, c'est jouer, gagner des jetons, acheter des packs, espérer avoir qqchose de bon, monter son deck, gagner des bonus qui permettent d'avoir plus de cartes ou des meilleures, etc.* (10 déc. 2026, le soir).
 
 Et la borne du 9 déc., qui tient toujours : *on garde la base actuelle du roguelike, on ajoute juste variété, sans briser ce qui existe déjà* ; des saisons de 82 matchs ; des runs dont on se souvient, *sans surcharger*.
 
@@ -109,6 +110,8 @@ Quatre sortes, la même forme à l'écran, le même geste.
 Aucune carte ne dit « +10 % ». Chacune nomme ce qu'elle tente : un joueur, un geste, contre qui.
 
 ## 5. Entre les matchs : les pochettes et l'atelier
+
+**P0 · La boucle** (JP, 10 déc. 2026 : *jouer, gagner des jetons, acheter des packs, espérer avoir qqchose de bon, monter son deck, gagner des bonus qui permettent d'avoir plus de cartes ou des meilleures*) : **jouer** un match → **gagner des jetons** (le résultat, et ce que la partie récompense) → **ouvrir des pochettes** au comptoir, où le hasard peut sortir une carte rare (le frisson d'ouvrir est voulu : les chances se lisent avant d'acheter) → **monter son paquet** à l'atelier → rejouer. Par-dessus, des **bonus qui grandissent la collection** : plus de cartes par pochette, de meilleures chances aux hauts niveaux, une place de plus au paquet ou au banc — gagnés en jouant (une victoire, une suite, un adversaire fort battu), jamais une force cachée au moteur. Ce qui se garde d'une partie à l'autre (la collection, comme le cartable du Rogue) reste à trancher.
 
 **P1 · Les pochettes s'achètent entre les matchs**, avec les jetons, pas avant un match et pas offertes. Elles contiennent des **joueurs**, du **banc** (coach, adjoints) et des **cartes de jeu**. Le prix, ce qu'une pochette peut contenir et les chances par niveau se voient avant d'acheter.
 
