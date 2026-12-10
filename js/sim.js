@@ -3757,7 +3757,9 @@ function jouerCote(off, def, gardien, chance, heavy, feuille, series = false, jo
   const mode = st?.mode || 'FE';
   const attenduBase = attenduDeCote(off, def);
   const attendu = st?.lancers != null ? st.lancers : attenduBase * (st?.part ?? 1) * (st ? FE_TIRS : 1);
-  const lancers = st?.lancers != null ? poisson(attendu) : Math.max(st?.plancher ?? 6, poisson(attendu));
+  // LE MATCH À CARTES (js/combat.js, par `COMBAT_MOTEUR`) : `exact`, un nombre de lancers imposé (une chance de qualité, un lancer
+  // de la présence) ; sans lui, le même tirage qu'avant, au même dé.
+  const lancers = st?.exact != null ? st.exact : st?.lancers != null ? poisson(attendu) : Math.max(st?.plancher ?? 6, poisson(attendu));
   const unitesOff = st?.unitesOff !== undefined ? st.unitesOff : off.unites;
   const unitesDef = st?.unitesDef !== undefined ? st.unitesDef : def.unites;
   const qualite = st?.qualite ?? 1;
@@ -3775,6 +3777,7 @@ function jouerCote(off, def, gardien, chance, heavy, feuille, series = false, jo
   } else {
     instants = Array.from({ length: lancers }, () => instantForcesEgales(st?.fenetres, journal?.prolongation, st?.plage));
   }
+  if (st?.instantImpose != null) instants = instants.map(() => st.instantImpose);
 
   // La robustesse : chaque soir (à ROB_ORDINAIRE), à plein les soirs éreintants,
   // et davantage en séries, où l'usure s'accumule de ronde en ronde (voir K_ROB).
@@ -3836,6 +3839,8 @@ function jouerCote(off, def, gardien, chance, heavy, feuille, series = false, jo
       const candidats = (unite.joueurs.length ? unite.joueurs : glace).filter(q => !auCachot(off, q, instant));
       tireur = weightedPick(candidats.length ? candidats : glace,
         mode === 'AN' ? p => Math.sqrt(lancersRel(p)) * (1 + EFFET_ROLE.sniper * Math.max(0, maitrise(p, 'sniper'))) : p => lancersFE(p, membres));
+      // LE MATCH À CARTES : la chance de qualité nomme son tireur ; il est sur la glace avec les siens (aucun dé de plus).
+      if (st?.tireurImpose) { tireur = st.tireurImpose; if (st.glaceImposee) glace = st.glaceImposee.slice(); else if (!glace.includes(tireur)) glace = [tireur, ...glace.slice(1)]; }
     }
     tires++;
 
@@ -3907,7 +3912,7 @@ function jouerCote(off, def, gardien, chance, heavy, feuille, series = false, jo
         * (off.finitionFacteur ?? 1) * qualite * (mode === 'FE' && st ? FE_QUALITE : 1)
         * (mode === 'FE' ? SPEC_NORME : 1) * (special === 'reussie' ? SPEC_MULT : 1) * attenteSpec
         * (vedette && tireur === vedette ? ombre : 1));
-    const p = borne(pBrut, 0.005, PCT_TIR_MAX);
+    const p = borne(pBrut, 0.005, st?.pMax ?? PCT_TIR_MAX);
 
     // LA LECTURE (js/impact.js, `pMoyenDuLancer`) : la chance moyenne d'un lancer, sans tirer le but — le tirage ne bouge donc pas avec `p`.
     if (st?.espP) {
@@ -3981,6 +3986,8 @@ function jouerCote(off, def, gardien, chance, heavy, feuille, series = false, jo
           const reste = co.filter(x => x !== a1);
           if (reste.length && hasard() < P_PASSE_2) passeurs.push(weightedPick(reste, propensionPasse));
         }
+        // LE MATCH À CARTES : la passe d'une carte est créditée à qui l'a faite (après les dés, qui ne changent pas).
+        if (st?.passeurImpose && st.passeurImpose !== tireur) { const autres = passeurs.filter(x => x !== st.passeurImpose); passeurs.length = 0; passeurs.push(st.passeurImpose, ...autres.slice(0, 1)); }
         if (entree) entree.passeurs = passeurs;
         // LE −1 SUIT LE RYTHME. Voir CREDIT_AU_RYTHME : ceux qui étaient là quand ça rentre se tirent au poids offensif de
         // leur unité, pas à la présence seule — le premier trio est sur la glace pour une part des buts contre proche de
@@ -7157,3 +7164,81 @@ function grosMatchApres(toi, m, r, gros) {
     periodes: (m.feuille && m.feuille.periodes) || null,
     ...(gros.duelJoue ? { duel: gros.duelJoue } : {}) });
 }
+
+/*
+ * LE MATCH À CARTES (le mode d'essai du menu, js/match-cartes.js ; ses règles : docs/refonte-v35-regles.md). js/combat.js joue
+ * le match présence par présence, dans l'ordre de l'horloge, et lit ici les pièces du moteur, sans rien changer à un match
+ * ordinaire (aucun dé de plus quand les champs du combat sont absents de `st`) :
+ *   taux     les TAUX PAR MINUTE du moteur (les lois de `jouerCote`, sans plancher ni arrondi) : `tirs[c](rangF, rangD)`,
+ *            les lancers par minute à forces égales quand ce trio et cette paire sont sur la glace ; `punitions[c]`, les
+ *            avantages obtenus par c ; `an[c]`, `dn`, les lancers par minute en avantage, en désavantage ; bagarres, mêlées ;
+ *   lancer   UN lancer de la présence, à son instant, joué par ceux qui sont vraiment sur la glace (`jouerCote`, `exact`) ;
+ *   chance   la chance de qualité : UN lancer imposé à un tireur nommé, sa glace, sa passe, sa qualité et son plafond ;
+ *   bagarre  la bagarre nommée : la force de chacun comme `tirerPhysique` la tire, les deux au cachot, l'élan au gagnant ;
+ *   barrage  les tirs de barrage de `playGame`, pour un match encore égal après sa prolongation.
+ */
+function chanceDeQualite(off, def, gardien, chance, journal, cote, { tireur, glace = null, passeur = null, qualite, pMax, instant, unitesOff, unitesDef }) {
+  const st = { mode: 'FE', exact: 1, plancher: 0, plage: [instant, instant], instantImpose: instant, tireurImpose: tireur, glaceImposee: glace, passeurImpose: passeur, qualite, pMax };
+  if (unitesOff) st.unitesOff = unitesOff;
+  if (unitesDef) st.unitesDef = unitesDef;
+  const n = journal.lancers.length;
+  const b = jouerCote(off, def, gardien, chance, false, false, false, journal, cote, st, 0);
+  const lancer = journal.lancers[n] || null;
+  if (lancer) lancer.cq = true;
+  return { but: b > 0, lancer };
+}
+const forceAuxPoings = p => scoreBagarreur(p) + 0.6 * physiqueDe(p) + 0.2 * ((p.gb == null ? 1 : Number(p.gb)) - 1);
+function bagarreNommee(pMoi, pLui, a, b, t, journal, cote, avantage = 0) {
+  const fa = forceAuxPoings(a) + avantage + gauss(hasard) * 0.35, fb = forceAuxPoings(b) + gauss(hasard) * 0.35;
+  const gagne = Math.abs(fa - fb) < 0.05 ? null : fa > fb;
+  pMoi.cachot = pMoi.cachot || []; pLui.cachot = pLui.cachot || []; pMoi.elan = pMoi.elan || []; pLui.elan = pLui.elan || [];
+  pMoi.cachot.push({ joueur: a, t0: t, t1: t + BAGARRE_MINUTES }); pLui.cachot.push({ joueur: b, t0: t, t1: t + BAGARRE_MINUTES });
+  a.energie = Math.max(0, energieDe(a) - BAGARRE_JAMBES); b.energie = Math.max(0, energieDe(b) - BAGARRE_JAMBES);
+  if (gagne != null) {
+    (gagne ? pMoi : pLui).elan.push({ t0: t, t1: t + ELAN_DUREE, mult: ELAN_BAGARRE });
+    (gagne ? pLui : pMoi).elan.push({ t0: t, t1: t + ELAN_DUREE, mult: ELAN_BAGARRE_PERDU });
+  }
+  const autre = cote === 'A' ? 'B' : 'A';
+  journal.physique.push({ type: 'bagarre', cote, instant: t, joueur: a, cible: b, gagnant: gagne == null ? null : gagne ? cote : autre, minutes: BAGARRE_MINUTES, carte: true });
+  return gagne;
+}
+function barrageDeCombat(pA, pB, sA, sB, journal) {
+  const p = 1 / (1 + Math.exp(-((sA.clu + pA.meneur) - (sB.clu + pB.meneur)) / 9));
+  const gagneA = hasard() < 0.5 + (p - 0.5) * FUSILLADE_FORCE;
+  const w = 1 + Math.floor(hasard() * 3), l = Math.floor(hasard() * w);
+  const tireursDe = (P, n) => { const F = (P.patineurs || []).filter(q => !estD(q)); const out = []; for (let i = 0; i < n && F.length; i++) out.push(weightedPick(F, q => Math.max(0.05, pctTirRel(q)))); return out; };
+  journal.fusillade = { gagnant: gagneA ? 'A' : 'B', A: gagneA ? w : l, B: gagneA ? l : w, marqueurs: { A: tireursDe(pA, gagneA ? w : l), B: tireursDe(pB, gagneA ? l : w) } };
+  return gagneA ? 'A' : 'B';
+}
+function tauxDeCombat(pA, pB) {
+  const occasions = pA.occasions && pB.occasions ? (pA.occasions + pB.occasions) / 2 : (pA.occasions || pB.occasions || occasionsEpoque(pA.annee || pB.annee));
+  const tirs = (off, def) => {
+    const total = attenduDeCote(off, def) * FE_TIRS / 60;
+    const part = g => { const s = off.unites[g].reduce((a, u) => a + u.poids, 0) || 1, t = off.unites[g].reduce((a, u) => a + PART_UNITE[g][u.rang], 0) || 1; return new Map(off.unites[g].map(u => [u.rang, (u.poids / s) / (PART_UNITE[g][u.rang] / t)])); };
+    const F = part('F'), D = part('D');
+    return (rangF, rangD) => total * ((1 - PART_LANCERS_D) * (F.get(rangF) ?? 1) + PART_LANCERS_D * (D.get(rangD) ?? 1));
+  };
+  const X = physiqueAttendu(pA, pB);
+  return {
+    tirs: { A: tirs(pA, pB), B: tirs(pB, pA) },
+    punitions: { A: occasions * pB.discipline * tirageDuProfil(pA) / 60, B: occasions * pA.discipline * tirageDuProfil(pB) / 60 },
+    an: { A: AN_TIRS_MIN * (pA.avantage ? pA.avantage.volume : 1), B: AN_TIRS_MIN * (pB.avantage ? pB.avantage.volume : 1) }, dn: DN_TIRS_MIN,
+    bagarres: X ? X.bagarres / 60 : 0, melees: X ? X.melees / 60 : 0,
+  };
+}
+function lancerDeCombat(off, def, gardien, chance, journal, cote, { instant, mode = 'FE', unitesOff, unitesDef, qualite = 1 }) {
+  const st = { mode, exact: 1, plancher: 0, plage: [instant, instant], instantImpose: instant, unitesOff, unitesDef, qualite: qualite * (mode === 'AN' ? AN_QUALITE : mode === 'DN' ? DN_QUALITE : 1) };
+  const n = journal.lancers.length;
+  const b = jouerCote(off, def, gardien, chance, false, false, false, journal, cote, st, 0);
+  return { but: b > 0, lancer: journal.lancers[n] || null };
+}
+/* Qui écope, qui l'a provoquée, qui jette les gants : tirés parmi ceux qui sont sur la glace. */
+const coupableDeCombat = joueurs => (joueurs.length ? weightedPick(joueurs, p => punitionsRel(p) + 0.05) : null);
+const tireeDeCombat = joueurs => (joueurs.length ? weightedPick(joueurs, p => Math.exp(0.7 * zGeste(p, 'pd')) + 0.05) : null);
+const batailleurDeCombat = (joueurs, melee) => (joueurs.length ? weightedPick(joueurs, melee ? p => 0.5 * scoreBagarreur(p) + physiqueDe(p) + 0.02 : p => Math.pow(scoreBagarreur(p), 3) + 0.02) : null);
+export const COMBAT_MOTEUR = {
+  taux: tauxDeCombat, lancer: lancerDeCombat, chance: chanceDeQualite, bagarre: bagarreNommee, barrage: barrageDeCombat,
+  coupable: coupableDeCombat, tiree: tireeDeCombat, batailleur: batailleurDeCombat, genreDeBlessure, remettreANeuf,
+  poisson: x => poisson(x), de: () => hasard(), finition: p => pctTirRel(p),
+  AN_MINUTES, MELEE_MINUTES, BAGARRE_MINUTES, CIBLE_PCT_TIR, AN_QUALITE, LUCK_GAME,
+};

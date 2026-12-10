@@ -120,7 +120,7 @@ function evenementsDuMatch(f, graine) {
     }
     for (const l of f.lancers) if (!l.but) {
       const seuil = seuils.get(periodeDe(l.instant));
-      ev.push({ type: 'arret', cote: l.cote, instant: l.instant, tireur: l.tireur, gardien: l.gardien, p: l.p, special: l.special, mode: l.mode, acc: l.acc,
+      ev.push({ type: 'arret', cote: l.cote, instant: l.instant, tireur: l.tireur, gardien: l.gardien, p: l.p, special: l.special, mode: l.mode, acc: l.acc, pose: l.pose,
         danger: seuil != null && l.p != null ? l.p >= seuil : null });
     }
   } else for (const cote of ['A', 'B']) {
@@ -208,13 +208,17 @@ export const pastilles = w => `<span class="live-pastilles">${'●'.repeat(w)}${
  *   sansSortie un gros match : pas de ✕
  *   passeFerme « Passer à la fin » ferme le direct (le Rogue, un soir ordinaire : son résultat est son sommaire, V34) ;
  *              sans elle, il mène au sifflet final et à « Continuer »
+ *   moteur     le match à cartes (js/match-cartes.js) : la feuille n'est pas finie d'avance. `borne()` dit jusqu'où elle est
+ *              jouée, `fini()` si le match l'est, `lignes()` les entrées de cartes à mêler au fil, `onArret(reprendre)` reçoit
+ *              la main à chaque arrêt, `surTemps(t)` suit l'horloge, `auBout()` joue le reste (« Passer à la fin »). Les
+ *              événements se rechargent à chaque reprise ; ceux déjà montrés ne repassent pas. Sans lui, rien ne change.
  */
 /*
  * LES ENTRACTES D'UN GROS MATCH (V25) : `pauses`, les fins de période où le direct marque une pause — le pointage, une
  * touche. Rien ne s'y décide : la feuille est jouée. Le Rogue s'en sert pour ses gros matchs (le rival, une affiche, une
  * élite avec son enjeu, les séries) depuis le 25 nov. 2026, où son match est revenu au direct (js/run-jeu.js).
  */
-export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false }) {
+export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null }) {
   const modal = document.getElementById('liveModal');
   if (!modal || !f) { onTermine(); return; }
   const $ = id => modal.querySelector(id);
@@ -320,7 +324,13 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       ${cote(B, gB, 'b')}`;
   }
 
-  const ev = evenementsDuMatch(f, graine);
+  let ev = evenementsDuMatch(f, graine);
+  // LE MATCH À CARTES (`moteur`) : ce qui est déjà montré (`vus`, une clé par événement : deux lancers au même instant restent
+  // deux lancers) et les buts comptés (`butsVus` : un but refusé après coup, à la reprise vidéo d'un arrêt, sort du pointage).
+  const vus = new Set(), butsVus = new Set(), cleDeBase = e => `${e.type === 'but' ? 'arret' : e.type}|${e.instant}|${e.cote || ''}|${e.per || ''}|${e.cle || ''}`;
+  let rangs = new Map();
+  const cleEv = e => rangs.get(e) || cleDeBase(e);
+  const borne = () => (moteur ? moteur.borne() : Infinity);
   /*
    * LA GLACE (js/glace.js ; JP : *j'aime bien de voir les tirs sur la glace apparaître*) : un point par tir, posé à son
    * moment ; sa position est illustrative (le danger du lancer, les icônes du tireur, l'accord de son trio, le texte du
@@ -354,12 +364,23 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   /* Les fenêtres d'avantage : [début, fin, côté qui en profite]. La fin est
      celle que le moteur a jouée (la mineure entière, ou le but en avantage
      qui l'a fermée) ; une feuille d'avant la retrouve par le but. */
-  const fenetres = (f.punitions || []).map(x => {
+  const lesFenetres = () => (f.punitions || []).map(x => {
     const profite = x.cote === 'A' ? 'B' : 'A';
     if (x.fin != null) return [x.instant, x.fin, profite];
     const but = f.buts.find(b => b.an && b.cote === profite && b.instant >= x.instant && b.instant <= x.instant + x.minutes);
     return [x.instant, but ? but.instant : x.instant + x.minutes, profite];
   });
+  let fenetres = lesFenetres();
+  /* Le match à cartes : la feuille a avancé jusqu'au prochain arrêt ; on recharge ce qui n'a pas encore été montré. */
+  const charger = () => {
+    const b = borne(), fin = moteur.fini();
+    for (const x of [...butsVus]) if (!f.buts.includes(x)) { butsVus.delete(x); if (x.cote === 'A') gA--; else gB--; if (x.an) st.anButs[x.cote]--; st.arrets[x.cote === 'A' ? 'B' : 'A']++; st.buts = st.buts.filter(y => y.instant !== x.instant); }
+    const tous = evenementsDuMatch(f, graine).concat(moteur.lignes()), compte = {};
+    rangs = new Map(); for (const e of tous) { const k = cleDeBase(e); compte[k] = (compte[k] || 0) + 1; rangs.set(e, `${k}#${compte[k]}`); }
+    ev = tous.filter(e => !vus.has(cleEv(e)) && (fin || (e.instant <= b && e.type !== 'fin' && e.type !== 'tb'))).sort((x, y) => x.instant - y.instant);
+    iEv = 0; fenetres = lesFenetres();
+  };
+  if (moteur) charger();
 
   head.innerHTML = `<span class="live-ronde">${ctx.esc(titre)}</span>
     <span class="live-match">${ctx.esc(sousTitre)}</span>
@@ -393,7 +414,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     // Arrêté au deuxième entracte (t = 40), c'est la FIN de la 2e — pas la
     // 3e à 20:00, qui annonçait une période pas encore jouée (QA S74b).
     // Le duel (V9) s'arrête aussi au premier entracte (t = 20) : c'est la fin de la 1re.
-    const entracte = enArret && t >= arret && t < 60;
+    const entracte = pauseDePeriode && enArret && t >= arret && t < 60;
     const per = enOT ? 4 : t >= 60 ? 3 : entracte ? arret / 20 : periodeDe(t);
     const temps = (!enOT && t >= 60) || entracte ? '00:00' : tempsDeJeu(otLongue ? t : Math.min(t, 64.999));
     // L'avantage en cours : la fenêtre de deux minutes d'une punition, ou
@@ -415,14 +436,24 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     // Le chiffre, pas la case : la case garde son `<b>` pour le roulement du but.
     board.querySelector('[data-cote="A"] > b').textContent = gA;
     board.querySelector('[data-cote="B"] > b').textContent = gB;
+    if (moteur && moteur.surTemps) moteur.surTemps(t);
   };
 
   const appliquer = e => {
+    if (moteur) {
+      vus.add(cleEv(e));
+      // Une entrée de carte (un arrêt et ses deux cartes, une tentative, une carte rendue) entre dans le même fil.
+      if (e.type === 'carte') {
+        ligne(`jeu-carte ${e.cote === 'A' ? 'a' : e.cote === 'B' ? 'b' : 'deux'}${e.fort ? ' fort' : ''}`, `<span class="live-tps">${tempsDeJeu(Math.min(e.instant, 64.999))}</span>${e.cote ? ctx.logo(equipe(e.cote).tag, 13) : ''}<span>${e.html}</span>`, e.cote ? couleurs(e.cote) : '');
+        return e.pause || 0;
+      }
+    }
     if (glace && (e.type === 'arret' || e.type === 'but')) glace.ajouter(e, { muet });
     if (e.type === 'arret') {
       if (e.cote === 'A') tA++; else tB++;
       st.tirs[e.cote][periodeDe(Math.min(e.instant, 64.999))]++;
       st.arrets[e.cote === 'A' ? 'B' : 'A']++;
+      if (e.pose && moteur) return 0;   // le tir né d'une carte est raconté par l'entrée de sa carte, une seule ligne
       const g = e.gardien || gardien(e.cote);
       const genre = genreDuTir(e);
       const t = e.tireur ? `<b>${nomLie(e.tireur, e.cote)}</b>` : ctx.esc(ctx.teamShort(equipe(e.cote)));
@@ -455,6 +486,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     if (e.type === 'but') {
       if (e.cote === 'A') { tA++; gA++; } else { tB++; gB++; }
       const b = e.but;
+      if (moteur) butsVus.add(b);
       st.tirs[e.cote][periodeDe(Math.min(b.instant, 64.999))]++;
       if (b.an) st.anButs[e.cote]++;
       const nG = avancer(b.marqueur, 'g');
@@ -594,17 +626,32 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     const dt = Math.min(0.1, (now - dernier) / 1000);
     dernier = now;
     if (pause > 0) { pause -= dt * 1000; timer = requestAnimationFrame(tick); return; }
-    t += dt * vitesse;
+    t = Math.min(t + dt * vitesse, Math.max(t, borne()));
     while (iEv < ev.length && ev[iEv].instant <= t && !fini && !enArret) {
       const p = appliquer(ev[iEv++]);
       if (p) { pause = p; t = Math.max(t, ev[iEv - 1].instant); break; }
     }
     if (enArret) { t = arret; majBoard(); return; }
+    // Le match à cartes : tout est joué jusqu'à cette seconde ; le moteur attend un choix, l'horloge s'arrête, la feuille d'arrêt monte.
+    if (moteur && !fini && pause <= 0 && iEv >= ev.length && t >= borne() - 1e-9 && !moteur.fini()) {
+      enArret = true; arret = borne(); t = arret; stop(); majBoard();
+      moteur.onArret(reprendre);
+      return;
+    }
     if (!fini) { majBoard(); timer = requestAnimationFrame(tick); }
+    else if (moteur) board.querySelector('.live-tirs').textContent = `${tA} – ${tB} tirs`;   // le dernier lancer avant le sifflet compte au tableau
   };
+  /* Le match à cartes : le choix est fait, le moteur a joué jusqu'au prochain arrêt ; le fil reprend avec ce qui vient d'être tiré. */
+  function reprendre() {
+    if (termine) return;
+    enArret = false; arret = null; charger();
+    dernier = performance.now();
+    if (!enPause && !fini) timer = requestAnimationFrame(tick);
+  }
 
   const jusquAuBout = () => {
     stop();
+    if (moteur) { moteur.auBout(); if (!pauseDePeriode) { enArret = false; arret = null; } charger(); }
     // « Passer à la fin » va au bout : les pauses de période (V25) ne retiennent que l'horloge qui tourne.
     rapide = true;
     if (pauseDePeriode) reprendreLaPeriode();

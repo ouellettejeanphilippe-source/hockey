@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.15.1';  // 4.15.1 : au Rogue, leur numéro un garde enfin sa part des matchs (un bogue : l'auxiliaire adverse gardait chaque soir ; JP, 7 déc. 2026) ; 4.15.0 : l'accueil du Rogue est le match de ce soir, un soir en trois touchers (V34, tranche 1 ; JP, 7 déc. 2026) ; 4.14.0 : le code QR qui branche un autre appareil à la sauvegarde en ligne (JP, 3 déc. 2026) ; 4.13.0 : un club poche qui grandit (50 M$ de moins, racheté au Club ; un proprio lousse) ; 4.12.0 : la tranche 2 du contrôle (l'entraîneur et une pièce au choix, le tirage refait, les cartes verrouillées, voir d'avance) ; 4.11.0 : le contrôle s'achète au Club, la première run part pauvre ; 4.10.0 : trois joueurs au lieu de trois portes ; le cartable pigé selon la rareté ; les jambes fraîches à 92 ; l'arbre des seize en large (JP, 26 nov. 2026)
+const VERSION = 'cap82-4.16.0';  // 4.16.0 : le match à cartes, un mode d'essai au menu (JP, 10 déc. 2026) ; 4.15.1 : au Rogue, leur numéro un garde enfin sa part des matchs (un bogue : l'auxiliaire adverse gardait chaque soir ; JP, 7 déc. 2026) ; 4.15.0 : l'accueil du Rogue est le match de ce soir, un soir en trois touchers (V34, tranche 1 ; JP, 7 déc. 2026) ; 4.14.0 : le code QR qui branche un autre appareil à la sauvegarde en ligne (JP, 3 déc. 2026) ; 4.13.0 : un club poche qui grandit (50 M$ de moins, racheté au Club ; un proprio lousse) ; 4.12.0 : la tranche 2 du contrôle (l'entraîneur et une pièce au choix, le tirage refait, les cartes verrouillées, voir d'avance) ; 4.11.0 : le contrôle s'achète au Club, la première run part pauvre ; 4.10.0 : trois joueurs au lieu de trois portes ; le cartable pigé selon la rareté ; les jambes fraîches à 92 ; l'arbre des seize en large (JP, 26 nov. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
@@ -53,6 +53,8 @@ const FICHIERS = [
   // 1.0 (J3-6) : js/game.js découpé ; ces modules sont importés par lui (ou chargés à la demande).
   'js/run.js', 'js/run-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
   'js/physique.js', 'js/sur-glace.js', 'js/glace-ia.js',
+  // Le match à cartes, un essai du menu, chargé au clic.
+  'js/combat.js', 'js/match-cartes.js',
   'data/trophees.js', 'data/reputations.js', 'data/index.json', 'data/seed.json', 'data/portraits.json', 'data/actions.json', 'data/recrues.json', 'data/coachs.json',
   'fonts/BarlowCondensed-600-latin.woff2', 'fonts/BarlowCondensed-600-latin-ext.woff2',
   'fonts/BarlowCondensed-700-latin.woff2', 'fonts/BarlowCondensed-700-latin-ext.woff2',
@@ -60,9 +62,8 @@ const FICHIERS = [
   'fonts/Manrope-latin.woff2', 'fonts/Manrope-latin-ext.woff2',
   // Les polices des séries de cartes (style.css, une voix par année).
   'fonts/AbrilFatface-400-latin.woff2', 'fonts/AlfaSlabOne-400-latin.woff2', 'fonts/Anton-400-latin.woff2', 'fonts/ArchivoBlack-400-latin.woff2', 'fonts/BebasNeue-400-latin.woff2', 'fonts/BigShouldersDisplay-700-latin.woff2', 'fonts/Bungee-400-latin.woff2', 'fonts/Exo2-800i-latin.woff2', 'fonts/Graduate-400-latin.woff2', 'fonts/Kanit-900i-latin.woff2', 'fonts/Michroma-400-latin.woff2', 'fonts/Monoton-400-latin.woff2', 'fonts/Orbitron-700-latin.woff2', 'fonts/Oswald-500-latin.woff2', 'fonts/PlayfairDisplay-700-latin.woff2', 'fonts/PlayfairDisplay-700i-latin.woff2', 'fonts/Rajdhani-700-latin.woff2', 'fonts/Righteous-400-latin.woff2', 'fonts/RussoOne-400-latin.woff2', 'fonts/Teko-500-latin.woff2', 'fonts/Ultra-400-latin.woff2',
-  'fonts/NotoEmoji-1.woff2', 'fonts/NotoEmoji-2.woff2', 'fonts/NotoEmoji-3.woff2', 'fonts/NotoEmoji-4.woff2',
-  'fonts/NotoEmoji-5.woff2', 'fonts/NotoEmoji-6.woff2', 'fonts/NotoEmoji-7.woff2', 'fonts/NotoEmoji-8.woff2',
-  'fonts/NotoEmoji-9.woff2',
+  'fonts/NotoEmoji-2.woff2', 'fonts/NotoEmoji-3.woff2', 'fonts/NotoEmoji-4.woff2', 'fonts/NotoEmoji-5.woff2',
+  'fonts/NotoEmoji-6.woff2', 'fonts/NotoEmoji-7.woff2', 'fonts/NotoEmoji-8.woff2', 'fonts/NotoEmoji-9.woff2',
 ];
 
 self.addEventListener('install', ev => {
