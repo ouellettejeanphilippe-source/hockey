@@ -39,6 +39,7 @@ js/manette.js         la manette et le clavier : le focus au voisin, l'anneau lu
 js/direct.js          un match en direct, rejoué depuis sa feuille : les séries du 82-0, l'exhibition, chaque match du Rogue ; au match à cartes, il s'arrête aux arrêts (l'option `moteur`)
 js/combat.js          le match à cartes (essai du menu, déc. 2026) : le match joué au moteur de js/sim.js, aux arrêts chaque club joue une carte de son paquet ; pur, sans DOM
 js/match-cartes.js    l'écran du match à cartes, chargé au clic du menu : l'avant-match, les arrêts sur le direct, le sommaire, la mini-saison de cinq matchs (le comptoir, l'atelier)
+js/collection.js      la collection du match à cartes (V35, partie 5) : le lot de départ, les pochettes qui versent, le paquet bâti dans la collection, les bonus ; pure, gardée au cartable (js/cartable.js `jeuDuCartable`, `garderLeJeu`)
 js/glace.js           la patinoire où les tirs apparaissent : la position d'un tir (illustrative) lue de la feuille — le danger, les icônes du tireur, l'accord de son trio, le texte du sommaire — `check_glace`
 js/commentaire.js     le commentateur du direct
 js/recit.js           les mots du sommaire d'un match, d'une série et d'une blessure (V25 A1 : sortis de sim.js), les fils de la saison (`filsDeSaison`)
