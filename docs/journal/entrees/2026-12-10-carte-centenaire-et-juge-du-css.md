@@ -1,0 +1,7 @@
+# 10 déc. 2026 — La carte Centenaire retrouve sa règle, et le juge du CSS relit toute la feuille
+
+- **Le bogue** : dans `style.css`, la règle d'ouverture de la série 47 · Centenaire (`.cs-centenaire { --c-fond… ; --c-encre… ; --sig-encre… ;`) avait disparu ; il ne restait que sa suite, `--laurier: url(…); }`, hors de toute règle. La carte perdait son fond noir à rayures, son encre dorée et sa couronne de laurier, et le navigateur jetait la règle suivante (`.cs-centenaire::before`). Trouvé en passant, pendant le prototype de la V35.
+- **Le correctif** : la ligne perdue est remise telle qu'elle était au commit où la série est née (« Le vrai plafond, une série de cartes par saison… »).
+- **Ce que ça cachait** : l'accolade orpheline arrêtait la lecture de `scripts/lib/css.mjs` ; `check_css` ne jugeait plus rien après la ligne 2766 d'une feuille de plus de 6 000 lignes. Relue en entier, la feuille a 25 sélecteurs en double, pas 3 (plafond : 20). Six paires voisines sont fusionnées, sans rien changer à la cascade (`.filters`, le `::before` de la carte couchée, `.hub-volet` dans sa requête, `.live-eq.b`, `.sg-temps`, `.rn-plan`) : il en reste 19.
+- **Vérifié** : `node scripts/tout.mjs` et `check_mort` verts. **Pas vérifié** : aucune capture de la carte Centenaire ni des six écrans touchés.
+- **Reste** : les 19 doublons qui restent sont éloignés l'un de l'autre (une règle vers la ligne 3 500, sa reprise vers la ligne 6 100) ; les fusionner demande de relire la cascade entre les deux.
