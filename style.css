@@ -54,15 +54,14 @@
    dans le code ; à l'écran il rend AU TRAIT, en monochrome, de la couleur
    du texte, pareil sur tous les appareils — une icône, pas un autocollant.
    Placée avant les polices d'émojis du système dans chaque pile. */
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-1.woff2") format("woff2"); unicode-range: U+1F308, U+1F3C1; }
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-2.woff2") format("woff2"); unicode-range: U+A9, U+2194, U+2197, U+21A9-21AA, U+23E9, U+25B6, U+25C0, U+262F, U+26A0, U+26D4, U+2705, U+274C, U+2753, U+2795-2796, U+2B06, U+1F170, U+1F4AC, U+1F501, U+1F504, U+1F506, U+1F51F, U+1F53A-1F53B, U+1F6AB, U+1F6D1, U+1F7E8; }
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-3.woff2") format("woff2"); unicode-range: U+23F3, U+2694, U+2696, U+26CF, U+1F392, U+1F3A9, U+1F3BD, U+1F451, U+1F455, U+1F48E, U+1F4A3, U+1F4A5, U+1F4B0, U+1F4B5, U+1F4BC, U+1F4BE, U+1F4C0-1F4C1, U+1F4C5-1F4C6, U+1F4C8-1F4CB, U+1F4D2, U+1F4D6, U+1F4DD, U+1F4DF, U+1F4E2-1F4E4, U+1F4E6, U+1F4F1, U+1F50A, U+1F50D-1F50E, U+1F512, U+1F514, U+1F517, U+1F527, U+1F52D, U+1F570, U+1F58B-1F58C, U+1F5C2, U+1F5D3, U+1F5DE, U+1F5E1, U+1F5F3, U+1F6AA, U+1F6D2, U+1F6E0-1F6E1, U+1F6F0, U+1F9E2-1F9E4, U+1F9E6, U+1F9EA, U+1F9EC, U+1F9F1, U+1F9F3-1F9F4, U+1F9FE, U+1FA79-1FA7A, U+1FA91, U+1FA93, U+1FA99, U+1FA9C-1FA9D, U+1FA9F-1FAA0, U+1FAAA; }
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-4.woff2") format("woff2"); unicode-range: U+26F8, U+1F0CF, U+1F381, U+1F396, U+1F39E-1F39F, U+1F3A4, U+1F3A8, U+1F3AC-1F3AD, U+1F3AF-1F3B0, U+1F3B2, U+1F3C5-1F3C6, U+1F3D1-1F3D2, U+1F3F9, U+1F4F8, U+1F4FA-1F4FC, U+1F945, U+1F947-1F94A, U+1F9E9, U+1FA84; }
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-5.woff2") format("woff2"); unicode-range: U+1F3DF-1F3E0, U+1F3E2, U+1F3E5, U+1F3F0, U+1F5FC, U+1F5FF, U+1F680, U+1F691, U+1F6A8, U+1F6DF, U+1F6EB, U+1F9ED, U+1FA7C; }
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-6.woff2") format("woff2"); unicode-range: U+1F9CA; }
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-7.woff2") format("woff2"); unicode-range: U+2604, U+26A1, U+2728, U+2744, U+2B50, U+1F300, U+1F31F-1F320, U+1F327, U+1F32A, U+1F3D4, U+1F3F5, U+1F402, U+1F407, U+1F40E, U+1F417, U+1F41D, U+1F422-1F423, U+1F425, U+1F525, U+1F54A, U+1F573, U+1F982, U+1F985, U+1F988-1F989, U+1F98D, U+1F98F, U+1F993, U+1F9A0, U+1FAA8, U+1FAB6; }
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-8.woff2") format("woff2"); unicode-range: U+200D, U+1F3C3, U+1F3CB, U+1F3EB, U+1F46C, U+1F476, U+1F483, U+1F486, U+1F91D, U+1F938, U+1F977, U+1F9CD, U+1F9D1, U+1F9D3, U+1F9D8; }
-@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-9.woff2") format("woff2"); unicode-range: U+200D, U+270B, U+1F440, U+1F44A-1F44B, U+1F464-1F465, U+1F480, U+1F4A4, U+1F4A8, U+1F4AA, U+1F4AF, U+1F607, U+1F624, U+1F62C, U+1F62E, U+1F631, U+1F635, U+1F915-1F916, U+1F91C, U+1F975-1F976, U+1F9B5, U+1F9BE, U+1F9E0, U+1FAC1; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-2.woff2") format("woff2"); unicode-range: U+A9, U+2194, U+2197, U+21A9-21AA, U+23E9, U+25B6, U+262F, U+26A0, U+26D4, U+2705, U+2714, U+2753, U+2B06, U+2B55, U+1F170, U+1F501, U+1F504, U+1F506, U+1F51F, U+1F53B, U+1F6D1; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-3.woff2") format("woff2"); unicode-range: U+23F1, U+23F3, U+2694, U+2696-2697, U+26CF, U+26D3, U+1F3A9, U+1F3BD, U+1F4A3, U+1F4A5, U+1F4B0, U+1F4B5, U+1F4C1, U+1F4C8-1F4C9, U+1F4CB, U+1F4CD, U+1F4D0, U+1F4D2, U+1F4D6, U+1F4DD, U+1F4E2-1F4E4, U+1F50E, U+1F512, U+1F514, U+1F517, U+1F527, U+1F52D, U+1F570, U+1F58B-1F58C, U+1F5DE, U+1F5F3, U+1F6AA, U+1F6E1, U+1F9E2-1F9E4, U+1F9E6, U+1F9EC, U+1F9EF, U+1F9F1, U+1F9F3, U+1F9F9, U+1F9FE, U+1FA79-1FA7A, U+1FA91, U+1FA93, U+1FA99, U+1FA9C-1FA9D, U+1FA9F-1FAA0, U+1FAAA; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-4.woff2") format("woff2"); unicode-range: U+26F8, U+1F0CF, U+1F396, U+1F39F, U+1F3A4, U+1F3A8, U+1F3AC-1F3AD, U+1F3AF-1F3B0, U+1F3B2, U+1F3C5-1F3C6, U+1F3D1-1F3D2, U+1F3F9, U+1F4F8, U+1F4FA, U+1F4FC, U+1F945, U+1F949-1F94A, U+1F9E9, U+1FA84; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-5.woff2") format("woff2"); unicode-range: U+1F3DF-1F3E0, U+1F3E2, U+1F5FC, U+1F5FF, U+1F680, U+1F691, U+1F6A8, U+1F6EB, U+1F9ED, U+1FA7C; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-6.woff2") format("woff2"); unicode-range: U+1F9CA, U+1FAD5; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-7.woff2") format("woff2"); unicode-range: U+26A1, U+2728, U+2744, U+2B50, U+1F300, U+1F31F-1F320, U+1F327, U+1F3D4, U+1F3F5, U+1F402, U+1F407, U+1F40E, U+1F417, U+1F41D, U+1F422-1F423, U+1F425, U+1F43A, U+1F525, U+1F54A, U+1F573, U+1F982, U+1F985, U+1F988-1F989, U+1F98D, U+1F98F, U+1F9A0, U+1FAA8, U+1FAB6; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-8.woff2") format("woff2"); unicode-range: U+200D, U+1F3EB, U+1F46C, U+1F476, U+1F483, U+1F91D, U+1F938, U+1F977, U+1F9CD, U+1F9D1, U+1F9D3; }
+@font-face { font-family: "Noto Emoji"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/NotoEmoji-9.woff2") format("woff2"); unicode-range: U+200D, U+1F44A-1F44B, U+1F464, U+1F480, U+1F4A4, U+1F4A8, U+1F4AA, U+1F607, U+1F624, U+1F62E, U+1F631, U+1F635, U+1F915-1F916, U+1F91C, U+1F976, U+1F9B5, U+1F9BE, U+1F9E0, U+1FAC1; }
 
 /* ---- Les jetons ---- */
 :root {
@@ -103,6 +102,10 @@
   --argent: #c4cbd4;
   --or-palier: #ffd23a;
   --platine: #9fe3ea;
+  /* Les cartes du match à cartes (js/match-cartes.js) : le papier, l'encre, la bande de chaque famille, une condition remplie ou non. */
+  --carte-papier: #f4efe4; --carte-papier-2: #e7e0d0; --carte-gris: #a9a59c; --carte-encre: #15181d; --carte-encre-2: #474d57; --carte-rouge: #b3202a;
+  --carte-att: #e2a03c; --carte-att-encre: #1d1404; --carte-def: #3f83b8; --carte-rob: #b8473f; --carte-jeu: #3f9a66; --carte-jeu-encre: #04160c; --carte-base: #59616f;
+  --carte-oui: #d5efdd; --carte-oui-encre: #0f4d27; --carte-non: #eadfd0; --carte-non-encre: #5a4a33;
   /* La hauteur du bouton flottant du bureau (« Journée suivante ▶ »), réservée sous le volet ; js/saison.js la remesure quand il paraît. */
   --flottant-h: 52px;
   --attention: #dd9155;
@@ -5134,6 +5137,225 @@ body.sur-glace { overflow: hidden; }
 .sg-pause-carte .btn:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .sg-pause .sg-regles { position: static; max-width: none; max-height: 40vh; margin: 0; }
 .sg-options label small { color: var(--encre-3); font-size: var(--t-1); }
+
+/* ---- Le match à cartes (js/match-cartes.js, #cartesModal) : un mode d'essai du menu. L'avant-match, la mini-saison (le comptoir, l'atelier),
+   la fin ; pendant le match, la couche ne garde que ses feuilles (l'arrêt, les deux cartes, les fiches), par-dessus le direct du jeu. ---- */
+body.cartes-ouvert { overflow: hidden; }
+body.cartes-ouvert #liveModal { z-index: 430; }
+#cartesModal { position: fixed; inset: 0; z-index: 420; display: flex; flex-direction: column; gap: var(--esp-2); padding: calc(var(--esp-2) + var(--safe-top)) var(--esp-3) calc(var(--esp-2) + var(--safe-bas)); background: var(--noir); color: var(--encre); font: 500 var(--t-2)/1.4 var(--corps); overflow: hidden; user-select: none; -webkit-user-select: none; }
+#cartesModal.surdirect { z-index: 440; padding: 0; background: none; pointer-events: none; }
+#cartesModal.surdirect > * { pointer-events: auto; }
+#cartesModal :where(h1, h2, h3, h4, p, ul, ol) { margin: 0; padding: 0; list-style: none; }
+#cartesModal :where(button:not(.btn)) { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+#cartesModal table { border-collapse: collapse; width: 100%; }
+#cartesModal h2 { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+#cartesModal h2 small { margin-left: var(--esp-2); font: 600 var(--t-2)/1 var(--corps); letter-spacing: 0; text-transform: none; color: var(--encre-3); }
+#cartesModal .mc-ico { font-family: "Noto Emoji", sans-serif; font-weight: 700; line-height: 1; }
+#cartesModal .et { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-2); }
+#cartesModal .note, #cartesModal .rien { font-size: var(--t-2); line-height: 1.4; color: var(--encre-3); }
+#cartesModal .aide { padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 14%, var(--fond-1)); border-left: 3px solid var(--or); }
+#cartesModal .aide-b { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 1px solid var(--filet); border-radius: 50%; background: var(--fond-2); font: 700 var(--t-4)/1 var(--display); text-align: center; }
+#cartesModal .mc-lien { min-height: 44px; padding: 0 var(--esp-1); color: var(--or); font: 700 var(--t-3)/1 var(--display); }
+#cartesModal .vis { width: 36px; height: 36px; border: 2px solid var(--vif, var(--filet)); }
+#cartesModal .pile { display: inline-flex; flex: none; }
+#cartesModal .pile .vis + .vis { margin-left: -9px; }
+#cartesModal .pile.grande .vis { width: 46px; height: 46px; }
+/* Les familles de cartes : la bande de tête, à leur couleur. */
+#cartesModal .fam-att { --bande: var(--carte-att); --bande-encre: var(--carte-att-encre); }
+#cartesModal .fam-def { --bande: var(--carte-def); --bande-encre: var(--blanc); }
+#cartesModal .fam-rob { --bande: var(--carte-rob); --bande-encre: var(--blanc); }
+#cartesModal .fam-jeu { --bande: var(--carte-jeu); --bande-encre: var(--carte-jeu-encre); }
+#cartesModal .fam-base { --bande: var(--carte-base); --bande-encre: var(--blanc); }
+/* L'écran : un milieu qui défile, le bas sous le pouce. */
+#cartesModal .avant, #cartesModal .fin { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--esp-3); max-width: 680px; width: 100%; margin: 0 auto; }
+#cartesModal .bas { flex: none; display: flex; gap: var(--esp-2); max-width: 680px; width: 100%; margin: 0 auto; }
+#cartesModal .bas .btn { flex: 1 1 auto; }
+#cartesModal .bas.deux .btn:first-child { flex: none; }
+/* L'avant-match. */
+#cartesModal .av-tete { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
+#cartesModal .av-b { display: flex; gap: var(--esp-2); }
+#cartesModal h1 { font: 800 var(--t-6)/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+#cartesModal h1 small { display: block; margin-top: var(--esp-1); font: 600 var(--t-2)/1 var(--corps); text-transform: none; color: var(--or); }
+#cartesModal .affiche { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: var(--esp-1); }
+#cartesModal .vs { align-self: center; font: 700 var(--t-2)/1 var(--display); text-transform: uppercase; color: var(--encre-3); }
+#cartesModal .aff-club { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); min-width: 0; padding: var(--esp-3) var(--esp-1) var(--esp-2); border-radius: var(--r-2); text-align: center; background: linear-gradient(180deg, color-mix(in srgb, var(--vif) 34%, var(--fond-1)), var(--fond-1) 78%); border: 1px solid color-mix(in srgb, var(--vif) 45%, var(--filet)); }
+#cartesModal .aff-club b { font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; }
+#cartesModal .aff-club small { color: var(--encre-2); font-variant-numeric: tabular-nums; }
+#cartesModal .aff-club .qui { color: var(--encre-3); line-height: 1.25; }
+#cartesModal .bloc { display: flex; flex-direction: column; gap: var(--esp-2); }
+#cartesModal .soir-nom { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--esp-2); }
+#cartesModal .soir-nom b { font: 700 var(--t-4)/1.1 var(--display); }
+#cartesModal .soir-nom em { font-style: normal; font-weight: 700; color: var(--or); }
+#cartesModal .lieu { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-1); }
+#cartesModal .lieu button { min-height: 44px; display: grid; place-items: center; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); }
+#cartesModal .lieu button.choisi { color: var(--encre); border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 22%, var(--fond-2)); }
+#cartesModal .faits { display: flex; flex-direction: column; gap: var(--esp-1); }
+#cartesModal .faits li { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--esp-2); padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: var(--fond-1); }
+#cartesModal .faits span { grid-column: 1 / -1; font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); }
+#cartesModal .faits b { font: 600 var(--t-3)/1.2 var(--display); }
+#cartesModal .faits em { font-style: normal; color: var(--encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#cartesModal .clubs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1); }
+#cartesModal .club { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; min-height: 48px; padding: var(--esp-1) var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
+#cartesModal .club span { display: flex; flex-direction: column; min-width: 0; }
+#cartesModal .club b { font: 700 var(--t-4)/1.05 var(--display); }
+#cartesModal .club small { color: var(--encre-3); }
+#cartesModal .club.choisi { border-color: var(--vif); background: color-mix(in srgb, var(--vif) 24%, var(--fond-2)); box-shadow: inset 3px 0 0 var(--vif); }
+#cartesModal .club:disabled { opacity: 0.28; }
+#cartesModal .club.hasard { justify-content: center; border-style: dashed; }
+#cartesModal .amort { display: flex; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-3); border: 1px solid color-mix(in srgb, var(--mauvais) 40%, var(--filet)); border-radius: var(--r-2); background: var(--fond-1); }
+#cartesModal .amort input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--mauvais); }
+#cartesModal .amort span { display: flex; flex-direction: column; gap: var(--esp-1); }
+#cartesModal .amort b { font: 700 var(--t-4)/1.1 var(--display); text-transform: uppercase; color: var(--mauvais); }
+#cartesModal .amort small { color: var(--encre-2); line-height: 1.4; }
+/* Les feuilles par-dessus : l'arrêt, les deux cartes, le paquet, les unités, une fiche, le brassage, les règles. */
+#cartesModal .mc-voile { position: fixed; inset: 0; z-index: 5; background: color-mix(in srgb, var(--noir-pur) 66%, transparent); }
+#cartesModal .mc-voile.fixe { background: color-mix(in srgb, var(--noir-pur) 60%, transparent); }
+#cartesModal .feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; gap: var(--esp-2); max-width: 680px; max-height: 92dvh; margin: 0 auto; padding: var(--esp-3) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-radius: var(--r-2) var(--r-2) 0 0; border-top: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); font: 500 var(--t-2)/1.4 var(--corps); }
+#cartesModal .feuille.haute { height: 88dvh; }
+#cartesModal .fh { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
+#cartesModal .fh h3 { font: 700 var(--t-5)/1.1 var(--display); }
+#cartesModal .fh .btn { flex: none; }
+#cartesModal .fc { display: flex; flex-direction: column; gap: var(--esp-2); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#cartesModal .adt { color: var(--encre-2); line-height: 1.4; }
+#cartesModal .adt.fait { color: var(--bon); }
+#cartesModal .sit { font: 600 var(--t-3)/1.25 var(--display); }
+#cartesModal .eux { color: var(--encre-2); line-height: 1.3; }
+#cartesModal .liens { display: flex; flex-wrap: wrap; gap: 0 var(--esp-3); }
+#cartesModal .regles li { counter-increment: r; display: grid; grid-template-columns: 26px 1fr; gap: var(--esp-1); padding: var(--esp-2) 0; border-top: 1px solid var(--filet); line-height: 1.4; color: var(--encre-2); }
+#cartesModal .regles li::before { content: counter(r); font: 700 var(--t-3)/1.3 var(--display); color: var(--encre-3); }
+#cartesModal .regles { counter-reset: r; }
+/* Une carte : du papier, la bande de sa famille, son coût, son texte, la lecture côte à côte. */
+#cartesModal .opts, #cartesModal .mains { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: var(--esp-2); }
+#cartesModal .opts { min-height: 0; overflow-y: auto; padding: 2px; }
+#cartesModal .carte { position: relative; display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; padding: 0 0 var(--esp-2); overflow: hidden; border-radius: var(--r-2); background: var(--carte-papier); color: var(--carte-encre); text-align: left; box-shadow: 0 2px 0 color-mix(in srgb, var(--noir-pur) 33%, transparent), 0 0 0 1px color-mix(in srgb, var(--noir-pur) 19%, transparent); }
+#cartesModal .carte > span:not(.c-tete) { margin: 0 var(--esp-2); }
+#cartesModal .carte.forte { box-shadow: 0 2px 0 color-mix(in srgb, var(--noir-pur) 33%, transparent), 0 0 0 2px var(--or-palier); }
+#cartesModal .carte.opt:active:not(.grise) { transform: translateY(1px); filter: brightness(1.08); }
+#cartesModal .carte.opt.grise { grid-column: 1 / -1; opacity: 0.55; filter: grayscale(0.6); cursor: default; }
+#cartesModal .carte[aria-disabled="true"]:not(.opt) { background: var(--carte-gris); box-shadow: none; }
+#cartesModal .carte.hors { opacity: 0.5; }
+#cartesModal .c-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1); min-height: 36px; padding: var(--esp-1) var(--esp-2); background: var(--bande); color: var(--bande-encre); }
+#cartesModal .c-tete .mc-ico { font-size: var(--t-4); }
+#cartesModal .c-tete b { flex: 1 1 0; min-width: 0; font: 700 var(--t-4)/1.05 var(--display); }
+#cartesModal .c-tete em { flex: 1 0 100%; font: 700 var(--t-1)/1.1 var(--display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+#cartesModal .c-niv { font-size: var(--t-1); letter-spacing: 1px; opacity: 0.85; white-space: nowrap; }
+#cartesModal .c-choix { font: 800 var(--t-4)/1.15 var(--display); }
+#cartesModal .c-cout { font: 700 var(--t-1)/1.15 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--carte-encre-2); }
+#cartesModal .c-tx { line-height: 1.3; }
+#cartesModal .c-cond { display: block; padding: var(--esp-1); border-radius: var(--r-1); font-weight: 700; line-height: 1.25; }
+#cartesModal .c-cond.oui { background: var(--carte-oui); color: var(--carte-oui-encre); }
+#cartesModal .c-cond.non { background: var(--carte-non); color: var(--carte-non-encre); }
+#cartesModal .c-rq { font-weight: 800; line-height: 1.25; color: var(--carte-rouge); }
+#cartesModal .c-rq.part { font-weight: 600; color: inherit; }
+#cartesModal .c-non { margin-top: auto; padding-top: var(--esp-1); border-top: 1px dashed color-mix(in srgb, var(--noir-pur) 25%, transparent); font-weight: 700; line-height: 1.3; }
+#cartesModal .c-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--esp-1); margin-top: auto; padding: var(--esp-1); border-radius: var(--r-1); background: var(--carte-papier-2); }
+#cartesModal .c-duel > span { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; font: 600 var(--t-1)/1.15 var(--display); color: var(--carte-encre-2); }
+#cartesModal .c-duel b { font: 800 var(--t-5)/1 var(--display); color: var(--carte-encre); font-variant-numeric: tabular-nums; }
+#cartesModal .c-duel i { align-self: center; font: 700 var(--t-1)/1 var(--display); font-style: normal; text-transform: uppercase; color: var(--carte-encre-2); }
+#cartesModal .btn.brasser { width: 100%; border: 1.5px dashed var(--or); color: var(--or); background: color-mix(in srgb, var(--or) 10%, var(--fond-1)); }
+#cartesModal .btn.petit { flex: none; }
+/* Les deux cartes de l'arrêt. */
+#cartesModal .pa-c { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: var(--esp-1); }
+#cartesModal .pa-c i { align-self: center; font: 700 var(--t-1)/1 var(--display); font-style: normal; text-transform: uppercase; color: var(--encre-3); }
+#cartesModal .pa-r { color: var(--encre-2); line-height: 1.3; }
+#cartesModal .mc { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 84px; padding: var(--esp-3) var(--esp-2); border-radius: var(--r-1); background: var(--bande); color: var(--bande-encre); }
+#cartesModal .mc small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+#cartesModal .mc b { font: 700 var(--t-5)/1.1 var(--display); overflow-wrap: anywhere; }
+#cartesModal .mc em { font-style: normal; opacity: 0.9; }
+#cartesModal .mc.lui { text-align: right; }
+/* Les listes d'une feuille : unités, joueurs, badges, cartes jouées. */
+#cartesModal .mc-lg { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); }
+#cartesModal .mc-lg h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--esp-2); font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); }
+#cartesModal .mc-lg h4 .mc-lien { margin-left: auto; text-transform: none; letter-spacing: 0; }
+#cartesModal .mc-lg > ul:not(.faits, .jouees, .inf) li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--esp-2); min-height: 46px; }
+#cartesModal .mc-lg li > b { min-width: 0; font: 600 var(--t-4)/1.1 var(--display); }
+#cartesModal .mc-lg .vis { width: 34px; height: 34px; }
+#cartesModal .bs { display: inline-flex; }
+#cartesModal .bdg { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: var(--r-1); font: 700 var(--t-4)/1 "Noto Emoji", sans-serif; text-align: center; color: var(--pal, var(--encre-2)); }
+#cartesModal .c20 { min-width: 44px; text-align: right; font: 700 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
+#cartesModal .c20 small { color: var(--encre-3); font-size: var(--t-1); }
+#cartesModal .jm { color: var(--mauvais); font-weight: 700; white-space: nowrap; }
+#cartesModal .bulle { position: sticky; top: 0; z-index: 1; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); border-left: 3px solid var(--filet); background: var(--fond-3); color: var(--encre-2); line-height: 1.35; }
+#cartesModal .bulle.dit { color: var(--encre); border-left-color: var(--or); }
+#cartesModal .jouees { display: flex; flex-wrap: wrap; gap: var(--esp-1); padding: 2px 0 var(--esp-1); }
+#cartesModal .jouees li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--esp-1); padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); border-left: 5px solid var(--bande, var(--carte-base)); background: var(--carte-papier); color: var(--carte-encre); }
+#cartesModal .jouees b, #cartesModal .jouees span { font: 700 var(--t-3)/1.1 var(--display); }
+#cartesModal .jouees em { flex-basis: 100%; font-style: normal; opacity: 0.8; }
+#cartesModal .inf { display: flex; flex-direction: column; gap: var(--esp-1); }
+#cartesModal .inf li { display: flex; align-items: center; gap: var(--esp-2); min-height: 44px; }
+#cartesModal .inf li > b { flex: 1 1 auto; font: 600 var(--t-4)/1.1 var(--display); }
+#cartesModal .inf small { color: var(--encre-3); }
+#cartesModal .inf span { color: var(--encre-2); text-align: right; }
+#cartesModal .inf .fini :is(b, span) { color: var(--mauvais); }
+#cartesModal .per { border-radius: var(--r-2); background: var(--fond-1); }
+#cartesModal .per :is(th, td) { padding: var(--esp-1); border-top: 1px solid var(--filet); font-variant-numeric: tabular-nums; }
+#cartesModal .per th { text-align: left; font-weight: 600; color: var(--encre-2); }
+#cartesModal .per td { text-align: right; font: 700 var(--t-4)/1.2 var(--display); }
+#cartesModal .per.face :is(td, thead th) { text-align: center; }
+#cartesModal .fi-e { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--t-3); }
+#cartesModal .fi-e .bn-b { width: 120px; height: 12px; }
+#cartesModal .bjs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1); }
+#cartesModal .bj { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 76px; padding: var(--esp-1); border: 1.5px solid transparent; border-radius: var(--r-1); background: var(--fond-3); text-align: center; }
+#cartesModal .bj b { font: 600 var(--t-3)/1.1 var(--display); overflow-wrap: anywhere; }
+#cartesModal .bj small { color: var(--encre-3); line-height: 1.15; }
+#cartesModal .bj.pris { border-color: var(--or); background: color-mix(in srgb, var(--or) 18%, var(--fond-3)); }
+#cartesModal .bj:disabled { opacity: 0.35; }
+/* La barre des jambes d'une unité (au banc du direct et dans une fiche). */
+:is(#cartesModal, .cartes-banc) .bn-b { display: inline-block; width: 72px; height: 10px; overflow: hidden; vertical-align: middle; border-radius: var(--r-1); background: color-mix(in srgb, var(--blanc) 13%, transparent); }
+:is(#cartesModal, .cartes-banc) .bn-b i { display: block; height: 100%; background: var(--vif, var(--or)); }
+:is(#cartesModal, .cartes-banc) .bn-b.sur { outline: 1px solid var(--blanc); }
+:is(#cartesModal, .cartes-banc) .bn-b.fatigue i { opacity: 0.7; }
+:is(#cartesModal, .cartes-banc) .bn-b.about i { background: var(--mauvais); }
+/* Le banc, dans la case d'état du direct : une ligne par club, ou une rangée par unité une fois déplié. */
+.cartes-banc { display: grid; gap: var(--esp-1); padding: var(--esp-1) 0; font-size: var(--t-2); line-height: 1.25; }
+.cartes-banc .bn-plie { justify-self: end; min-height: 44px; padding: 0 var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: inherit; font: 600 var(--t-2)/1 var(--corps); }
+.cartes-banc .bn-c { padding-left: var(--esp-2); border-left: 4px solid var(--vif); }
+.cartes-banc .bn-t { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: 0; }
+.cartes-banc .bn-m { display: inline-flex; gap: var(--esp-1); margin-left: auto; }
+.cartes-banc .bn-m .bn-b { width: 34px; }
+.cartes-banc ul { display: grid; gap: 2px; margin: var(--esp-1) 0; padding: 0; list-style: none; }
+.cartes-banc li { display: grid; grid-template-columns: minmax(0, 1fr) 56px 110px; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 2px var(--esp-1); border-radius: var(--r-1); cursor: pointer; }
+.cartes-banc li .bn-b { width: 56px; }
+.cartes-banc li.sur { outline: 1px solid var(--vif); background: color-mix(in srgb, var(--blanc) 8%, transparent); }
+.cartes-banc .bn-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cartes-banc li em { font-style: normal; text-align: right; }
+.live-ligne.jeu-carte { box-shadow: inset 3px 0 0 var(--or); background: color-mix(in srgb, var(--blanc) 5%, transparent); }
+.live-ligne.jeu-carte.fort { background: color-mix(in srgb, var(--or) 16%, transparent); }
+/* La fin : le pointage, le sommaire du jeu, ce que les cartes ont donné. */
+#cartesModal .fin section { display: flex; flex-direction: column; gap: var(--esp-2); }
+#cartesModal .fin h2 { font-size: var(--t-3); letter-spacing: 0.08em; color: var(--encre-3); }
+#cartesModal .f-tete { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); padding: var(--esp-4) var(--esp-3); border-radius: var(--r-2); border: 1px solid var(--filet); background: linear-gradient(180deg, color-mix(in srgb, var(--club-vif) 32%, var(--fond-1)), var(--fond-1)); text-align: center; }
+#cartesModal .f-tete .av-b { position: absolute; top: var(--esp-2); right: var(--esp-2); }
+#cartesModal .f-tete.d { background: var(--fond-1); }
+#cartesModal .f-tete.d h1 { color: var(--encre-2); }
+#cartesModal .score { display: flex; align-items: center; justify-content: center; gap: var(--esp-2); font: 700 var(--t-5)/1 var(--display); }
+#cartesModal .score strong { margin: 0 var(--esp-1); font: 800 var(--t-7)/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#cartesModal .score span { font: 600 var(--t-3)/1.3 var(--corps); color: var(--encre-2); }
+#cartesModal .fin .som { display: block; flex: none; min-width: 0; }
+/* La tête de période du sommaire sort de 12 px de son parent au 82-0 ; ici, la colonne n'a pas ce rembourrage : elle reste dedans. */
+#cartesModal .fin .som-per-head { margin-inline: 0; }
+#cartesModal .rend { display: flex; flex-direction: column; gap: var(--esp-1); }
+#cartesModal .rend li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px var(--esp-2); padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); border-left: 5px solid var(--bande); background: var(--fond-2); }
+#cartesModal .rend b { font: 700 var(--t-4)/1.1 var(--display); }
+#cartesModal .rend span { color: var(--encre-2); white-space: nowrap; }
+#cartesModal .rend em { grid-column: 1 / -1; font-style: normal; }
+/* L'entre-deux : le comptoir, l'atelier, la feuille de la mini-saison. */
+#cartesModal .entre section { display: flex; flex-direction: column; gap: var(--esp-2); }
+#cartesModal .res { display: grid; gap: var(--esp-1); }
+#cartesModal .res li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); border-left: 4px solid var(--mauvais); background: var(--fond-1); }
+#cartesModal .res li.v { border-left-color: var(--bon); }
+#cartesModal .res span { margin-left: auto; color: var(--or); font-weight: 700; }
+#cartesModal .pocs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
+#cartesModal .poc { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); }
+#cartesModal .poc h4 { font: 700 var(--t-4)/1.1 var(--display); }
+#cartesModal .poc .btn { margin-top: auto; }
+#cartesModal .volets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1); flex: none; }
+#cartesModal .volets .btn { padding: 0 var(--esp-1); font-size: var(--t-3); }
+#cartesModal .volets .btn.on { background: var(--or); border-color: var(--or); color: var(--sur-or); }
+@media (min-width: 900px) {
+  #cartesModal .feuille.moment { max-width: 860px; }
+  #cartesModal .opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 /* == 9d. LE ROGUE (V28, docs/refonte-v28.md ; V30, docs/refonte-v30-2.md : la saison et son bureau ; V31, docs/refonte-v31.md : en fluide, du téléphone à l'ordinateur) == */
 /* L'ALLURE DU 82-0 (JP, 17 nov. 2026 : *interface plus proche du 82-0* ; *seulement l'allure*) : le noir teinté par ton club, l'or, les boutons et les onglets du jeu,

@@ -241,6 +241,10 @@ function dessiner(m) {
     const glace = ctx.glace
       ? `<button type="button" class="menu-lien" data-menu="glace">Sur glace <small>un patineur, une rondelle, un filet : la physique, à la manette</small> ›</button>`
       : '';
+    // LE MATCH À CARTES (10 déc. 2026, js/match-cartes.js) : un mode d'essai, un lien comme Sur glace.
+    const cartes = ctx.cartes
+      ? `<button type="button" class="menu-lien" data-menu="cartes">Le match à cartes <small>essai : le match roule, aux arrêts chaque club joue une carte</small> ›</button>`
+      : '';
     const heros = peutContinuer;
     m.innerHTML = `<div class="menu-fond" aria-hidden="true"><div class="menu-glace"></div></div>
       <div class="menu-feuille">
@@ -255,6 +259,7 @@ function dessiner(m) {
         <section class="menu-modes" aria-label="Modes">${ordreModes.map(carte).join('')}</section>
         ${exhibition}
         ${glace}
+        ${cartes}
         ${partiesBloc}
         ${pied}
       </div>`;
@@ -272,6 +277,7 @@ function dessiner(m) {
       else if (quoi === 'rogue') ctx.rogue.ouvrir();
       else if (quoi === 'exhibition' && ctx.exhibition) ctx.exhibition();
       else if (quoi === 'glace' && ctx.glace) ctx.glace();
+      else if (quoi === 'cartes' && ctx.cartes) ctx.cartes();
       else if (quoi === 'options') ctx.options();
       else if (quoi === 'regles') ctx.regles();
       else if (quoi === 'copier') { copier(id); dessiner(m); }
