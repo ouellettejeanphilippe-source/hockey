@@ -32,7 +32,7 @@ import {
   momentsDuSoir, poserLancees, effetsActifs, MOMENTS_SI, LANCEE, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
 import { creerMatch, avancer, brasserAuMatch, nomCourt } from './combat.js';
-import { COLLECTION, A_COLLECTIONNER } from './collection.js';
+import { COLLECTION, A_COLLECTIONNER, POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, ouvrirPochette as ouvrirPochetteJeu } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant } from './pieces.js';
@@ -1430,6 +1430,8 @@ export function conclure(S, res) {
     }
     if (R.matchs.length >= Q.fin) { faireLeBilan(S); R.suite.push('bilan'); }
   }
+  // LA BÊTA (V35, question 15) : « Une carte de plus » pour un gros match gagné aux cartes.
+  if (R.cartes && res.duel && res.gagne) R.apres.bonusCarte = 'plus';
   R.hVue = null; S.histoire = undefined;
   R.soir = null; delete R.enCours;
   R.phase = 'resultat';
@@ -1512,6 +1514,8 @@ function faireLeBilan(S) {
   const medailles = (tenu ? MEDAILLES_ACTE.passe : RUN.MEDAILLES_QUART_JOUE) + (Q.rivalBattu ? MEDAILLES_ACTE.rival : 0);
   if (!tenu) R.coeurs--;
   const rival = R.ligue.clubs[Q.rival - 1];
+  // LA BÊTA (V35, question 15) : « Le coup de pouce » pour un objectif tenu à la fin du quart.
+  if (R.cartes && tenu) R.bonusBilan = 'garantie';
   R.quarts.push({ n: Q.n, objectifs, tenus, tenu, coeur: !tenu, pts: Q.pts, rang: rangDe(S, 0), rival: !!Q.rivalBattu, s: rival.s, t: rival.t, medailles });
 }
 /* Après le bilan : congédié, la run finit ; sinon le marché du quart (une pièce parmi trois, une carte à monter). */
@@ -1729,6 +1733,42 @@ export function acheterLaPochette(S, cle, joueurs) {
   R.portes = { clubs: [], pochette: cle, joueurs: joueurs.map(getPlayerKey), cle: `pochette:${R.matchs.length}:${cle}`, tour: 0 };
   R.suite = []; R.phase = 'portes';
   figer(S);
+  return true;
+}
+
+/* ---------- les pochettes de cartes (V35, bêta, tranche 2 : docs/refonte-v35-beta.md) ---------- */
+/*
+ * Les pochettes de cartes de jeu au bureau : les jetons de la run (`R.jetons`) paient, et ce qu'elles donnent va à la
+ * collection pour de bon (JP, 10 déc. 2026 : question 1). Sans limite par quart — les pochettes de joueurs, elles, restent
+ * une de chaque par quart. Les charges d'adjoint jouées sortent de la collection pour de bon (JP, question 7).
+ */
+export function pochetteDeCartesLibre(S, sorte) {
+  const R = S.R;
+  if (!R.cartes || R.phase !== 'bureau' || R.series) return false;
+  const P = POCHETTES_JEU[sorte];
+  return !!P && R.jetons >= P.prix;
+}
+export function acheterPochetteDeCartes(S, J, sorte, de) {
+  const R = S.R, P = POCHETTES_JEU[sorte];
+  if (!R.cartes || R.phase !== 'bureau' || R.series || !P || R.jetons < P.prix) return null;
+  R.jetons -= P.prix;
+  const avant = J.jetons;
+  J.jetons = P.prix;
+  const sortie = ouvrirPochetteJeu(J, sorte, de);
+  J.jetons = avant;
+  return sortie;
+}
+export function bonusDeCartesLibre(S, J, cle) {
+  const R = S.R;
+  if (!R.cartes || R.phase !== 'bureau' || R.series || !J) return false;
+  const B = BONUS_JEU[cle];
+  return !!B && R.jetons >= B.prix;
+}
+export function acheterBonusDeCartes(S, J, cle) {
+  const R = S.R, B = BONUS_JEU[cle];
+  if (!R.cartes || R.phase !== 'bureau' || R.series || !B || R.jetons < B.prix) return false;
+  R.jetons -= B.prix;
+  J.bonus[cle]++;
   return true;
 }
 

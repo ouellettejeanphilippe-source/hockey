@@ -5731,6 +5731,18 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-jetons > span + span b small { font: 600 var(--t-2)/1 var(--display); color: var(--encre-3); }
 .rn-jetons > span + span > .rn-on { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
 .rn-jetons > span + span > .rn-vide { aspect-ratio: auto; place-items: center; grid-template-columns: none; border: 1px dashed color-mix(in srgb, var(--blanc) 22%, transparent); background: none; font: 600 var(--t-4)/1 var(--display); color: var(--encre-3); }
+/* Les pochettes de cartes de jeu (V35, bêta, tranche 2) : deux rangées de boutons au bureau, sans limite. */
+.rn-cartes-poch { display: grid; gap: 6px; width: 100%; padding: 10px 0 2px; }
+.rn-cartes-poch .rn-entete { margin: 0; }
+.rn-poch-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.rn-racine .rn-poch-c { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); text-align: left; color: var(--encre-2); min-height: 44px; }
+.rn-racine .rn-poch-c:hover:not(:disabled) { filter: brightness(1.18); }
+.rn-poch-c:disabled { opacity: 0.4; }
+.rn-poch-c > span:first-child { font: 600 var(--t-2)/1.3 var(--corps); }
+.rn-poch-c .rn-prix { height: auto; margin: 0; padding: 2px 6px; border: 0; background: none; font: 700 var(--t-2)/1.2 var(--display); justify-content: flex-start; }
+.rn-poch-c .rn-prix.rn-non { color: var(--encre-3); }
+.rn-poch-c .rn-prix .rn-piece { width: 14px; height: 14px; }
+.rn-bonus-c { border-style: dashed; }
 /* « Les deux clubs » : le comparatif, une mesure par rangée — ta valeur et son rang à gauche, le mot au centre, leur rang et leur valeur à droite ; le meilleur des
    deux en vert. Puis leur alignement AU COMPLET (quatre trios, trois paires, le gardien ; un nom ne se coupe pas, il passe à la ligne), la ligne de leur vedette en or. */
 .rn-mesure { display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; align-items: center; min-height: 28px; border-top: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); }
