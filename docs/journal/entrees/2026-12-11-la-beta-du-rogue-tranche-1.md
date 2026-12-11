@@ -10,3 +10,7 @@ Le devis `docs/refonte-v35-beta.md`, tranche 1 : une saison bêta jouable aux ca
 - Ajouté en route : la mort subite en séries au moteur à cartes (`mortSubite`), que `BETA=1 check_run` a attrapée.
 
 Posé sans tranchage, à soumettre à JP : aucune situation du soir dans la bêta ; le blessé « fini pour la run » reste à l'effectif et au plafond ; sans collection, une collection neuve sert sans être gardée ; le robot `BETA=1` joue ses cartes au hasard.
+
+**Les situations du soir au match à cartes (JP : *les brancher avant de livrer*).** Les moments et les lancées de ce soir sont posés sur les copies du match à cartes ; le dos-à-dos est éreintant (robustesse à plein, blessure ×1,5) ; l'arrêt dit chaque situation qui change le match. Un même soir a la même situation, simulé ou aux cartes (`check_reprise`, 10/10). Le joueur « fini pour la run » reste à l'effectif et au plafond (JP).
+
+**Le devis des familles de cartes** (`docs/refonte-v35-familles.md`) : JP, 11 déc. 2026 : *des cartes de personnels, des cartes de joueur, des cartes d'adjoints et coach, et des cartes autres (stratégies, jeux, consommables, salaires, upgrades de cartes, etc.) … similaires aux premières version du roguelike, mais mieux* ; *aussi les événements* ; *pigées par le "dm" de la saison*. Ses questions sont posées à JP.
