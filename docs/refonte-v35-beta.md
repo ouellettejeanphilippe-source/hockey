@@ -259,7 +259,27 @@ Une petite PR chacune, dans l'ordre. La première se joue le plus tôt possible,
 3. **Le paquet et l'adversaire lu.** Le paquet bâti dans la run (question 9), la chance de voir une carte (P3), ce que l'adversaire a dans son paquet à « Les deux clubs » (P4). Puis, selon la question 10, le départ de la mini-saison du mode d'essai, mesuré par `check_refonte`. Juges : `check_scene`, `BETA=1 essai_run`, `check_mort`, `check_refonte` (si la question 10 fait partir quelque chose).
 4. **Les médailles et le Club** (question 4), et les règles réécrites (rogue.md, vocabulaire.md), la décision au `docs/decisions.md`. Juges : `check_meta`, `check_sauvegardes`, `check_lexique`, `check_clarte`.
 
-## À poser à JP
+## Tranché par JP (10 et 11 déc. 2026)
+
+Les quinze questions du devis, posées à JP ; ses réponses font foi sur le reste du devis.
+
+1. **Les jetons** : la caisse de la run (`R.jetons`) paie les pochettes de cartes ; les cartes ouvertes vont à la collection pour de bon.
+2. **Le banc** : les cinq pièces jouent aussi dans le match à cartes (le moteur à cartes les lit, tranche 1).
+3. **L'intention du duel** : elle devient une carte d'ouverture de période aux gros matchs (une carte à mesurer).
+4. **Les médailles** : le même Club, le même barème, le prestige compte.
+5. **« Passer à la fin »** : « Laisser le coach faire » aux soirs ordinaires ; rien aux gros matchs.
+6. **« Fini pour la run »** : allumé tout de suite, avec son chiffre dit ; on l'ajuste à la mesure (`BETA=1 mesure_run`).
+7. **Les charges d'adjoint** : jouées dans la run, elles sortent de la collection pour de bon (celles du club d'abord).
+8. **Les pochettes** : au bureau, sans limite.
+9. **Le paquet** : dans l'onglet Alignement, sous un sous-onglet à lui (JP : *Alignement, mais sous onglet*).
+10. **Le mode d'essai** : la bêta le remplace ; la mini-saison part à la tranche 3 (`check_refonte` la mesure), la collection reste.
+11. **Deux runs** : une run bêta et une run du Rogue en même temps.
+12. **La synchro** : la run bêta suit d'un appareil à l'autre, reprise au même arrêt comprise (`cap82_beta` dans `SUIVIES`).
+13. **« Simuler »** : le moteur d'aujourd'hui (`playGame`).
+14. **Le mot** : « jambes » partout ; les règles de la V35 se réécrivent sans « énergie ».
+15. **Les bonus en saison** : « Une carte de plus » pour un gros match gagné, « Le coup de pouce » pour un objectif du proprio tenu à la fin d'un quart.
+
+## Les questions telles que posées
 
 Chaque question se suffit. Les options vont de deux à quatre, la recommandée en premier, chacune avec ce qu'elle coûte. Aucune n'est tranchée dans ce devis.
 
