@@ -177,6 +177,12 @@ export const ADJOINTS = {
   tableau: { nom: 'L\'adjoint au tableau', ico: '📝', texte: 'Ta prochaine carte de jeu se joue deux fois ; la deuxième, ils le connaissent.' },
   medecin: { nom: 'Le médecin du banc', ico: '🩺', texte: 'Un joueur blessé dans le match revient pour la période suivante : un risque qu\'elle s\'aggrave.' },
   avants: { nom: 'L\'entraîneur des avants', ico: '🔶', texte: 'En début de période : ton trio le plus vidé reprend ses jambes.' },
+  misesechec: { nom: 'L\'entraîneur des mises en échec', ico: '💫', texte: 'Pendant cinq minutes, tes mises en échec font perdre du souffle au trio adverse.' },
+  chrono: { nom: 'Le chronométreur', ico: '⏰', texte: 'Ton trio enfermé dans sa zone change quand même, une fois.' },
+  boxeur: { nom: 'Le boxeur', ico: '🥋', texte: 'Ton policier gagne plus souvent la prochaine bagarre.' },
+  tirs: { nom: 'L\'entraîneur des tirs', ico: '🔁', texte: 'Une chance de carte ratée se rejoue, une fois.' },
+  preparateur: { nom: 'Le préparateur mental', ico: '🧠', texte: 'Après un but contre, ta main garde sa meilleure carte au lieu de la jeter.' },
+  soigneur: { nom: 'Le soigneur', ico: '💧', texte: 'Des jambes à ton joueur le plus vidé ; une charge par période au plus.' },
 };
 const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', energie: 'coin', power: 'ecran', physique: 'coin', checker: 'ombre', deuxsens: 'ombre', defensif: 'bloc', manieur: 'echappee', bagarreur: 'policier' };
 
@@ -1502,7 +1508,8 @@ function leverLIntention(M) {
 /* ---------- LA TABLE DES RENCONTRES : ce que la PAIRE de cartes change à ce que le moteur va tirer ---------- */
 const CLASSE = { coach: 'coach', entree: 'unite', pousser: 'unite', premiere: 'unite', meilleurs: 'unite', tete: 'unite', court: 'unite', fermer: 'ferme', defensif: 'ferme', prepare: 'att', dur: 'dur', filet: 'filet', physio: 'repos', video: 'video',
   tir: 'att', passe: 'att', ecran: 'att', mise: 'att', echappee: 'att', reservoir: 'att', coin: 'coin', policier: 'policier', bloc: 'bloc', ombre: 'ombre', vol: 'vol', arret: 'repos',
-  contesteur: 'video', motivateur: 'repos', replacement: 'repos', defenseurs: 'repos', avants: 'repos', habiletes: 'repos', tableau: 'repos', medecin: 'repos' };
+  contesteur: 'video', motivateur: 'repos', replacement: 'repos', defenseurs: 'repos', avants: 'repos', habiletes: 'repos', tableau: 'repos', medecin: 'repos',
+  misesechec: 'dur', chrono: 'repos', boxeur: 'policier', tirs: 'repos', preparateur: 'repos', soigneur: 'repos' };
 export const RENCONTRES = {
   ouvert: { paires: [['att', 'att']], texte: 'Deux cartes d\'attaque : une chance de chaque côté, et deux minutes de jeu ouvert, plus de lancers pour les deux.' },
   etouffee: { paires: [['att', 'ombre']], texte: 'Une chance contre L\'ombre : étouffée, elle est deux fois moins dangereuse.' },
