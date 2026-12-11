@@ -462,6 +462,25 @@ Une petite PR chacune, dans l'ordre ; chacune nomme son juge. Aucune ne commence
 
 ---
 
+## Tranché par JP (11 déc. 2026)
+
+Ses réponses font foi sur le reste du devis ; là où elles le contredisent, c'est le devis qui se réécrit avant la tranche.
+
+- **Le maître du jeu** n'a pas de nom à l'écran : c'est le MJ du code (*jamais cité dans l'interface, juste en back end ; au pire, c'est le destin*). Ses cartes s'annoncent par les voix qui existent. **On ne voit rien de son paquet.** Il pige **une petite chance chaque soir** (pas au rythme fixe). Une carte de pur hasard est permise, au plus une sur quatre, et ce qu'elle cause se recompte.
+- **Les événements qu'on joue** : *je les gagne, mais je choisis quand* — des cartes d'événement gagnées en jouant, gardées en main, jouées quand tu veux. **Les événements vécus ne se gardent pas** à l'Album.
+- **Le personnel** : les gens du bureau, trois cases, des effets de saison et une troisième réponse aux événements de leur sorte ; **choisis dans ta collection au départ de la run**.
+- **Le personnel et les contrats** sortent d'une **pochette « du bureau »**.
+- **Les stratégies** : **les deux** — les pièces du banc à la collection, et des cartes de plan de match qui colorent tout un match.
+- **Les salaires** : des cartes de contrat (le salaire retenu, le rachat, le contrat de télé, le contrat d'entrée).
+- **Les montées** : **selon la montée** — certaines restent à la collection, d'autres durent la run (le devis dit laquelle, carte par carte).
+- **Les adjoints** : le niveau est **la force de leur effet** (pas le nombre de charges).
+- **Les chances à l'écran : en %** (la règle des faces de dé de la 1.0 est levée pour les cartes).
+- **Les cartes d'IR** : « Le deuxième avis » refusé, la carte est perdue ; « La liste des blessés » monte jusqu'à **100 %** au plus haut niveau (à mesurer contre le rachat du 17 nov. avant de livrer : `BETA=1 mesure_run`) ; « Le retour de printemps » : comme la LNH, il joue les séries sans compter au plafond.
+- **Le soin** revient : **un soin rare dans la pochette du banc** (jamais pour un « fini pour la run »).
+- **Les consommables** : une carte sur trois de la pochette du banc.
+- **La portée** : la bêta seulement ; le Rogue d'aujourd'hui ne lit pas les nouvelles familles.
+- **Reste à trancher** : le nom des « upgrades » (« une montée » ou « une retouche »).
+
 ## À poser à JP
 
 Chaque question se suffit ; deux à quatre options, la recommandée en premier, chacune avec ce qu'elle coûte. Rien n'est tranché dans ce devis.
