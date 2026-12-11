@@ -43,11 +43,12 @@ import {
   relancerLesPortes, apresLesPortes, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
+  acheterPochetteDeCartes, acheterBonusDeCartes,
 } from './run.js';
 import { avancer } from './combat.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
 import { collectionNeuve, relireLaCollection, paquetDeLaCollection } from './collection.js';
-import { jeuDuCartable } from './cartable.js';
+import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
@@ -295,6 +296,7 @@ function rendre() {
   if (V.ecran === 'club' && V.club) return montrer(sceneClub(V.club, V), { page: `club:${V.club.page}:${V.club.rayon || ''}:${V.club.album ? `${V.club.album.seg}:${V.club.album.page}` : ''}` });
   if (!S) return montrer(V.ecran === 'depart' ? sceneDepart(V) : sceneAttente('Un instant…'));
   const R = S.R;
+  if (R.cartes) V.J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
   const dessous = () => {
     if (V.ecran === 'direct') return [sceneAttente('Le match se joue…')];
     if (V.ecran === 'echange') return [sceneEchange(S, V), false, 'echange'];
@@ -405,6 +407,12 @@ function lancerLeMatch() {
 function apresLeMatch(res) {
   clearTimeout(minuterie);
   jouerSon(res.gagne ? 'recompense' : 'arriere');
+  // LA BÊTA (V35, question 15) : un gros match gagné aux cartes donne « Une carte de plus ».
+  if (S.R.apres && S.R.apres.bonusCarte) {
+    const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
+    J.bonus[S.R.apres.bonusCarte === 'plus' ? 'plus' : 'garantie']++;
+    garderLeJeu(J); delete S.R.apres.bonusCarte; garder();
+  }
   entrer();
   if (res.gagne && res.duel) pic(plan);
 }
@@ -658,6 +666,17 @@ const GESTES = {
     lancerAuxCartes();
     return false;
   },
+  // La bêta (V35, tranche 2) : pochettes et bonus de cartes de jeu, au bureau sans limite.
+  'pochette-cartes': v => {
+    const J = V.J || collectionNeuve(), de = acheterPochetteDeCartes(S, J, v, `run:${S.R.graine}:cartes:${S.R.matchs.length}`);
+    if (!de) { jouerSon('refus'); return; }
+    jouerSon('donne'); garderLeJeu(J); garder();
+  },
+  'bonus-cartes': v => {
+    const J = V.J || collectionNeuve();
+    if (!acheterBonusDeCartes(S, J, v)) { jouerSon('refus'); return; }
+    jouerSon('valide'); garderLeJeu(J); garder();
+  },
   continuer: () => { continuer(S); return suivre(); },
   'match-de-serie': () => { allerAuMatchDeSerie(S); return suivre(); },
   // les portes, l'échange
@@ -680,7 +699,15 @@ const GESTES = {
   passer: () => { passerLesPortes(S); apresLesPortes(S); return suivre(); },
   relancer: () => { if (relancerLesPortes(S)) { jouerSon('donne'); garder(); V.joueur = null; if (document.activeElement) document.activeElement.blur(); } },
   // le bilan, le marché du quart
-  'apres-bilan': () => { apresLeBilan(S); return suivre(); },
+  'apres-bilan': () => {
+    // LA BÊTA (V35, question 15) : un objectif tenu donne « Le coup de pouce ».
+    if (S.R.bonusBilan) {
+      const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
+      J.bonus[S.R.bonusBilan === 'garantie' ? 'garantie' : 'plus']++;
+      garderLeJeu(J); delete S.R.bonusBilan; garder();
+    }
+    apresLeBilan(S); return suivre();
+  },
   // La carte à monter : la première touche prend celui qui avance le plus ton banc, les suivantes passent au suivant.
   'voir-montee': () => { const c = aMonter(S); if (!c.length) return; V.montee = getPlayerKey(c[(Math.max(0, c.findIndex(x => getPlayerKey(x.p) === V.montee)) + 1) % c.length].p); },
   'monter-au-marche': v => { const p = joueurDe(v); if (p && monterAuMarche(S, p)) { jouerSon('recompense'); V.montee = null; garder(); } else jouerSon('refus'); },
