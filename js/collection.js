@@ -27,8 +27,8 @@ export const BONUS = {
   plus: { nom: 'Une carte de plus', prix: 25, dit: `Ta prochaine pochette de cartes de jeu en donne ${COLLECTION.PAR_POCHETTE + 1}.`, gagne: 'Gagné en battant un club plus fort que le tien.' },
   garantie: { nom: 'Le coup de pouce', prix: 40, dit: `Ta prochaine pochette de cartes de jeu a une carte ${'◆'.repeat(COLLECTION.GARANTIE_NIVEAU)} ou mieux.`, gagne: 'Gagné en gagnant une mini-saison : trois victoires sur cinq.' },
 };
-/* Le lot de départ, donné une fois : douze cartes de niveau ◆ et ◆◆, des doublons compris, de quoi bâtir un premier paquet. */
-const LOT_DE_DEPART = ['deuxun', 'deuxun', 'sortie', 'sortie', 'entree', 'pointe', 'pointe', 'miseenjeu', 'degagement', 'transversale', 'echecavant', 'premiere'];
+/* Le lot de départ, donné une fois : quatorze cartes de niveau ◆ et ◆◆, des doublons compris, de quoi bâtir un premier paquet. */
+const LOT_DE_DEPART = ['deuxun', 'deuxun', 'sortie', 'sortie', 'entree', 'pointe', 'pointe', 'miseenjeu', 'degagement', 'transversale', 'echecavant', 'premiere', 'relais', 'egal'];
 
 const nivDe = cle => CARTES[cle].niveau || 1;
 /* Une carte de plus à la collection : rend « nouvelle » ou « doublon ». */

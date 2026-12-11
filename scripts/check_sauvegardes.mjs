@@ -272,7 +272,7 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   const lu = jeuDuCartable();
   exiger('un cartable d\'avant, sans collection, se relit tel quel, et le lire n\'écrit rien', lu === null && relireLaCollection(lu) === null && memoire.get('cap82_cartable') === avant && memoire.size === 1);
   const J = collectionNeuve();
-  exiger('le lot de départ fait un premier paquet de douze, tout au paquet', tailleDuPaquet(J) === 12 && J.jetons === COLLECTION.JETONS_DE_DEPART, `${tailleDuPaquet(J)} cartes`);
+  exiger('le lot de départ fait un premier paquet de quatorze, tout au paquet', tailleDuPaquet(J) === 14 && J.jetons === COLLECTION.JETONS_DE_DEPART, `${tailleDuPaquet(J)} cartes`);
   garderLeJeu(J);
   const c = JSON.parse(memoire.get('cap82_cartable')), relue = relireLaCollection(jeuDuCartable());
   exiger('gardée, la collection revient entière, et les joueurs du cartable ne bougent pas', JSON.stringify(relue) === JSON.stringify(J) && c.joueurs['1993-94_MTL_8470000'].n === 1 && [...memoire.keys()].join() === 'cap82_cartable');
