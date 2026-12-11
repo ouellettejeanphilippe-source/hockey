@@ -483,6 +483,8 @@ Ses réponses font foi sur le reste du devis ; là où elles le contredisent, c'
 - **Le soin** revient : **un soin rare dans la pochette du banc** (jamais pour un « fini pour la run »).
 - **Les consommables** : une carte sur trois de la pochette du banc.
 - **La portée** : la bêta seulement ; le Rogue d'aujourd'hui ne lit pas les nouvelles familles.
+- **Briser les règles, à la Balatro** : dans le sens de JP, ce sont des **exceptions de la vraie ligue** (*joueur en série compte pas sur la masse, etc.*), pas des règles inventées. Elles se trouvent **dans toutes les catégories de cartes**, pas dans une famille à part. Chaque famille brise les règles de son terrain : un contrat celles du plafond, le personnel celles du bureau, une carte de jeu celles du match…
+- **La ressource, à la Slay the Spire** : une ressource par soir. Une énergie abstraite *ça fitte pas* ; ce sont **des décisions**, celles **du coach** (au match) et celles **du DG** (au bureau). Chaque carte jouée coûte des décisions. Le nombre par soir et le partage entre le coach et le DG restent à proposer, chiffrés.
 - **Reste à trancher** : le nom des « upgrades » (« une montée » ou « une retouche »).
 
 ## À poser à JP
