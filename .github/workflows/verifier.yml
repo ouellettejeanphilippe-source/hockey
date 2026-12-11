@@ -98,7 +98,7 @@ jobs:
           if [ "${{ github.event_name }}" != "pull_request" ]; then echo "rogue_seulement=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/touches.txt
           cat /tmp/touches.txt
-          if grep -qvE '^(docs/|\.claude/|[^/]+\.md$|js/(run[^/]*|rogue|pieces|histoires|version)\.js$|sw\.js$|scripts/(check_(run|meta|scene|neuf|pouvoirs|moments_si|pareil)|essai_run|mesure_run|mesure_carriere)\.mjs$|scripts/lib/run_robot\.mjs$)' /tmp/touches.txt; then
+          if grep -qvE '^(docs/|\.claude/|[^/]+\.md$|js/(run[^/]*|rogue|pieces|histoires|version|arret)\.js$|sw\.js$|scripts/(check_(run|meta|scene|neuf|pouvoirs|moments_si|pareil|reprise)|essai_run|mesure_run|mesure_carriere)\.mjs$|scripts/lib/run_robot\.mjs$)' /tmp/touches.txt; then
             echo "rogue_seulement=false" >> "$GITHUB_OUTPUT"
           else
             echo "rogue_seulement=true" >> "$GITHUB_OUTPUT"; echo "Le Rogue et les docs seulement : le moteur du 82-0 et Sur table ne se rejugent pas."

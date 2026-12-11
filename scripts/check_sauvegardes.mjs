@@ -237,9 +237,9 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   exiger('sans vieille run, rien ne se solde et rien ne se verse', r6.runs === 0 && r6.verse === 0 && m6.ecussons === 0 && m6.runs === 0);
 
   // Les clés de sauvegarde gardent leur nom : celles que le stockage a vues ici, et celles que les modules écrivent.
-  const vues = [...memoire.keys()].filter(k => !/^cap82_(parties|partie_[a-z0-9]+|rogue|cartable)$/.test(k));
+  const vues = [...memoire.keys()].filter(k => !/^cap82_(parties|partie_[a-z0-9]+|rogue|cartable|beta)$/.test(k));
   const CLES = [['js/sauvegardes.js', /const INDEX = 'cap82_parties'/], ['js/sauvegardes.js', /const ANCIENNE = 'cap82_save'/], ['js/sauvegardes.js', /const cle = id => `cap82_partie_\$\{id\}`/],
-    ['js/rogue.js', /const CLE_META = 'cap82_rogue'/], ['js/cartable.js', /const CLE_CARTABLE = 'cap82_cartable'/], ['js/run-jeu.js', /const CLE = 'cap82_run'/]];
+    ['js/rogue.js', /const CLE_META = 'cap82_rogue'/], ['js/cartable.js', /const CLE_CARTABLE = 'cap82_cartable'/], ['js/run-jeu.js', /const CLE = 'cap82_run'/], ['js/run-jeu.js', /const CLE_BETA = 'cap82_beta'/]];
   const bougees = [];
   for (const [f, re] of CLES) if (!re.test(await lireSource(f))) bougees.push(`${f} ${re}`);
   exiger('aucune clé de sauvegarde ne change de nom', !vues.length && !bougees.length, [...vues, ...bougees].join(' · ') || `${CLES.length} clés en place`);

@@ -28,8 +28,10 @@
 import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
-  ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant } from './sim.js';
-import { leurJeuDuDuel, appliquerChoix, deDuChoix } from './greffes.js';
+  ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement } from './sim.js';
+import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
+import { creerMatch, avancer, brasserAuMatch } from './combat.js';
+import { COLLECTION, A_COLLECTIONNER } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant } from './pieces.js';
@@ -235,7 +237,7 @@ function imposerLeCartable(S, cles) {
 export const piecesDuDepart = (coach, graine) => piecesOffertes({ banc: [PIECE_DU_COACH[coach]] }, String(graine), 'depart:0');
 /* Refaire le tirage (V33) : une fois par run, avant le premier tour repêché. La coquille recrée la run, `retire` posé. */
 export const peutRetirer = S => { const R = S.R, X = controleDe(R); return X.retirage && !X.retire && R.phase === 'repechage' && R.imposes.length > 0 && R.rep.tour === R.rep.debut; };
-export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null }) {
+export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false }) {
   const E = exigencesDe(exigence);
   const S = seanceVide(donnees, {
     v: VERSION_DE_LA_RUN, graine: String(graine), numero,
@@ -244,7 +246,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
     jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0,
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
     phase: 'repechage', rep: null, ligue: null, quart: null, quarts: [], soir: null, apres: null, suite: [], portes: null, marche: null, ballottage: null,
-    relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null,
+    relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null, ...(cartes ? { cartes: true } : {}),
   });
   rebatir(S);
   // Ses deux pièces de banc, tirées pour toi : la première offerte de chaque tirage ; la première, choisie parmi trois quand le contrôle le permet.
@@ -860,7 +862,7 @@ function naitreLeSoir(S) { const R = S.R; if (R.phase === 'bureau' && !R.series 
  */
 export function poserLAffiche(S, oui) {
   const R = S.R, c = R.soir;
-  if (!c || R.phase !== 'bureau' || !['match', 'affiche'].includes(c.sorte) || (oui && R.quart.affiches <= 0)) return false;
+  if (!c || R.enCours || R.phase !== 'bureau' || !['match', 'affiche'].includes(c.sorte) || (oui && R.quart.affiches <= 0)) return false;
   c.sorte = oui ? 'affiche' : 'match';
   c.jetons = jetonsEntre(S, c.i, oui ? RUN.JETONS_DE_L_AFFICHE : RUN.JETONS_DU_MATCH);
   figer(S);
@@ -896,7 +898,7 @@ export function ouvrirLeBallottage(S, { match = false } = {}) {
 /* Revenir de la feuille d'un match de série à son tableau : rien n'est joué. */
 export function retourAuTableau(S) { const R = S.R; if (R.phase === 'feuille') { R.soir = null; R.phase = 'series'; figer(S); } }
 /* L'élite : l'enjeu se prend ou non à sa feuille ; sa récompense se fixe sur ta chance (`recompenseDeLElite`). */
-export function mettreLEnjeu(S, oui) { const c = S.R.soir; if (c && c.sorte === 'elite') { c.enjeu = !!oui; figer(S); } }
+export function mettreLEnjeu(S, oui) { const c = S.R.soir; if (c && c.sorte === 'elite' && !S.R.enCours) { c.enjeu = !!oui; figer(S); } }
 export function fixerLElite(S, chance) { const c = S.R.soir; if (c && c.sorte === 'elite' && c.J == null) { c.J = recompenseDeLElite(chance); figer(S); } }
 /*
  * TA CHANCE S'ÉCRIT UNE FOIS dans le soir (V34 ; JP, 7 déc. 2026 : *elle reste fixe*), quand l'écran a fini de la compter, et
@@ -905,7 +907,7 @@ export function fixerLElite(S, chance) { const c = S.R.soir; if (c && c.sorte ==
  */
 export function ecrireLaChance(S, { v, n }) { const c = S.R.soir; if (!c || c.chance) return; c.chance = { v, n }; fixerLElite(S, v / n); figer(S); }
 /* Ton gardien du soir : le partant ou l'auxiliaire (js/sim.js `pickGoalie` lit `_filetMatch`) ; écrit dans le soir (la sauvegarde le garde), il revient au partant après le match. */
-export function choisirLeFilet(S, qui) { S.toi._filetMatch = qui === 'aux' ? 'aux' : 'partant'; if (S.R.soir) S.R.soir.filet = S.toi._filetMatch; }
+export function choisirLeFilet(S, qui) { if (S.R.enCours) return; S.toi._filetMatch = qui === 'aux' ? 'aux' : 'partant'; if (S.R.soir) S.R.soir.filet = S.toi._filetMatch; }
 /*
  * OÙ EN EST UN DE TES GARDIENS, ce soir (V34 : pourquoi le reposer ou non) : `depart`, le rang de ce départ dans sa suite
  * (1 : il est reposé) ; `use`, le départ où il s'use (`suiteLibreDe` + 1) ; `jambes`, celles qu'il aurait ce soir
@@ -1052,9 +1054,9 @@ export const intentionCeSoir = S => leurJeuDuDuel(S.toi, clubDe(S, S.R.soir).tea
  * est joué). Rend { gagne, ot, gf, ga, feuille, cote, adv }.
  */
 export function jouerLeMatch(S) {
-  const R = S.R, c = R.soir, club = clubDe(S, c), cle = cleDuMatch(R), duel = estUnDuel(c), dominante = duel ? dominanteCeSoir(S) : null;
-  // Une histoire pas ouverte tombe quand le match part, et la suivante attend son repos comme si on avait répondu (V34 : elle revenait chaque matin).
-  if (c.sorte !== 'serie' && histoireDuJour(S)) R.hRepos = R.matchs.length;
+  const R = S.R, c = R.soir, cle = cleDuMatch(R), duel = estUnDuel(c), dominante = duel ? dominanteCeSoir(S) : null;
+  if (R.enCours) throw new Error('un match à cartes est en cours : il se finit d\'abord');
+  laisserTomberLHistoire(S);
   const adv = adversaireDuSoir(S), habilles = activeLineup(S.toi);
   let res;
   if (duel) {
@@ -1067,6 +1069,13 @@ export function jouerLeMatch(S) {
     res = { gagne: r.winner === S.toi, ot: !!r.ot, gf: c.visiteur ? r.gfB : r.gfA, ga: c.visiteur ? r.gfA : r.gfB, feuille: f };
   }
   deshabiller(adv); leverLeSoir(S, adv);
+  return apresLeSifflet(S, res, habilles);
+}
+/* Une histoire pas ouverte tombe quand le match part, et la suivante attend son repos comme si on avait répondu (V34 : elle revenait chaque matin). */
+function laisserTomberLHistoire(S) { const R = S.R; if (R.soir.sorte !== 'serie' && histoireDuJour(S)) R.hRepos = R.matchs.length; }
+/* Au sifflet, quel que soit le moteur : chacun se fait à sa case, les buts nourrissent la lancée ; rend le résultat que `conclure` compte. */
+function apresLeSifflet(S, res, habilles) {
+  const c = S.R.soir;
   // Chacun se fait à sa case (JP, 4 déc. 2026 : *la faire fondre*, comme au 82-0) : un match de plus à ce rôle, et sa pénalité de position fond (`penaliteAdaptee`, js/sim.js).
   const buts = (res.feuille.buts || []).filter(b => !b.fusillade);
   for (const s of HABILLES) {
@@ -1077,7 +1086,144 @@ export function jouerLeMatch(S) {
     if (p.p !== 'G') { (p._recents = p._recents || []).push(buts.filter(b => b.marqueur === p).length); if (p._recents.length > RECENTS) p._recents.shift(); }
   }
   noterLesButs(S, c.i, res.feuille, c.visiteur ? 'A' : 'B');
-  return { ...res, cote: c.visiteur ? 'B' : 'A', adv: club, duel };
+  return { ...res, cote: c.visiteur ? 'B' : 'A', adv: clubDe(S, c), duel: estUnDuel(c) };
+}
+
+/* ---------- le match à cartes (V35, la bêta : docs/refonte-v35-beta.md § 3.3 à 3.5) ---------- */
+/*
+ * ENTAMER LE MATCH À CARTES : rien ne compte encore. `R.enCours` garde ce qui le rejoue au même arrêt, d'un appareil à
+ * l'autre : la clé du match, sa graine, le paquet de ta collection (une copie : le paquet du match ne bouge plus), et
+ * chaque geste à mesure (`noterLeGeste`), avec de quoi vérifier l'arrêt où il a été fait (`verif`). Tant qu'il existe, Ce
+ * soir ne joue rien d'autre (l'affiche, le filet, l'enjeu, « Simuler » attendent) ; le sifflet le retire (`conclure`).
+ */
+export function entamerLeMatch(S, paquet = []) {
+  const R = S.R;
+  if (R.enCours || !R.soir) return false;
+  const cle = cleDuMatch(R);
+  R.enCours = { cle, graine: `run:${R.graine}:${cle}:cartes`, paquet: paquet.slice(0, COLLECTION.PAQUET_MAX).map(x => ({ cle: x.cle, ...(x.forte ? { forte: true } : {}) })), gestes: [], verif: [] };
+  return true;
+}
+/* L'arrêt tel qu'il est, en peu de chiffres : l'horloge, le pointage, les tirs, les options du côté joué, les dés tirés. */
+const empreinteDe = M => { const x = M.attente; return x ? { a: M.arrets.length, t: Math.round(M.horloge * 1e4), p: [M.pointage.A, M.pointage.B], d: M.des.length, o: x.m[M.humain].options.map(o => o.cle).join(',') } : null; };
+/* Garder un geste du match à cartes (une carte jouée à un arrêt, ou un brassage) AVANT de le jouer, avec l'arrêt où il se fait : la reprise le vérifie. */
+export function noterLeGeste(S, M, geste) {
+  const E = S.R.enCours;
+  if (!E) return;
+  E.gestes.push(geste);
+  E.verif.push(empreinteDe(M));
+}
+/*
+ * LE MATCH À CARTES DE CE SOIR, au même arrêt : l'adversaire prêt comme pour `jouerLeMatch` (sain, habillé de ses étapes, le
+ * soir posé), puis les deux clubs en COPIES (le moteur à cartes use ses joueurs ; rien ne touche ton effectif avant le
+ * sifflet) : leurs jambes, leur infirmerie, leur filet (`gardienPartant`, ton choix compris), ton banc et le leur en
+ * séries (`_effetMatch`, comme `poserLeBanc` : ses pièces qui comptent, tout le match) ; aux gros matchs, leur intention
+ * devient leur carte d'ouverture de chaque période (`intentionDeLaPeriode`). Puis chaque geste gardé se rejoue ; si un
+ * arrêt ne retombe pas sur son empreinte, la reprise s'arrête au dernier qui y retombe (`M.ecart`).
+ */
+export function matchACartes(S) {
+  const R = S.R, c = R.soir, E = R.enCours, h = c.visiteur ? 'B' : 'A';
+  const adv = adversaireDuSoir(S), copies = new Map();
+  const copier = T => {
+    const C = { ...T }, de = p => (p ? copies.get(p) || p : p);
+    for (const p of Object.values(T.roster)) if (p && !copies.has(p)) copies.set(p, { ...p });
+    C.roster = Object.fromEntries(Object.entries(T.roster).map(([k, p]) => [k, de(p)]));
+    C.injured = new Map([...(T.injured || [])].map(([p, n]) => [de(p), n]));
+    if (T.absents) C.absents = new Map([...T.absents].map(([p, j]) => [de(p), j]));
+    if (T.effetsCibles) C.effetsCibles = T.effetsCibles.map(e => ({ ...e, joueur: de(e.joueur) }));
+    if (T.blessesQuiJouent) C.blessesQuiJouent = T.blessesQuiJouent.map(x => ({ ...x, p: de(x.p) }));
+    C.injuriesLog = [];
+    copies.set(T, C);
+    return C;
+  };
+  const toi = copier(S.toi), eux = copier(adv);
+  for (const T of [toi, eux]) {
+    if (T.rivaux) T.rivaux = T.rivaux.map(x => copies.get(x) || x);
+    if (T.beteNoire) T.beteNoire = copies.get(T.beteNoire) || T.beteNoire;
+    for (const e of T.effetsCibles || []) if (e.contre) e.contre = copies.get(e.contre) || e.contre;
+    T._partant = gardienPartant(T, T.games);
+  }
+  // LE BANC DES DEUX CLUBS, tout le match (V29 ; JP, question 2 : il joue aussi au match à cartes) : ta perso et tes signés ; en séries, la leur et tout leur club.
+  const bancs = { toi: S.toi.perso ? bancDuMatch(S.toi.perso, S.toi.comptes()) : [], eux: adv.persoSeries ? bancDuMatch(adv.persoSeries, Object.values(adv.roster).filter(Boolean)) : [] };
+  const poser = (x, sur, contre) => { if (!x.marche) return; if (x.canaux) sur.push({ source: 'piece', nom: x.P.nom, ico: x.P.ico, ...x.canaux }); if (x.adv) contre.push({ source: 'piece', nom: x.P.nom, ico: x.P.ico, ...x.adv }); };
+  toi._effetMatch = [...(toi._effetMatch || [])]; eux._effetMatch = [...(eux._effetMatch || [])];
+  for (const x of bancs.toi) poser(x, toi._effetMatch, eux._effetMatch);
+  for (const x of bancs.eux) poser(x, eux._effetMatch, toi._effetMatch);
+  // LEUR INTENTION, aux gros matchs : relue à chaque période sur ce qui s'est passé avant (les mêmes règles que le duel).
+  const duel = estUnDuel(c), dominante = duel ? dominanteCeSoir(S) : null, autre = h === 'A' ? 'B' : 'A';
+  let M = null;
+  const histDe = k => {
+    const J = M.journal, out = [];
+    for (let q = 0; q < k; q++) {
+      const dans = x => x.instant >= 20 * q && x.instant < 20 * (q + 1), jusqu = x => x.instant < 20 * (q + 1);
+      const buts = J.buts.filter(b => !b.fusillade), pp = buts.filter(dans), fin = buts.filter(jusqu);
+      out.push({ intention: M.intentionsJouees[q] || { cle: 'centre' }, pointage: { moi: pp.filter(b => b.cote === h).length, lui: pp.filter(b => b.cote === autre).length },
+        fin: { moi: fin.filter(b => b.cote === h).length, lui: fin.filter(b => b.cote === autre).length },
+        buts: pp.filter(b => b.cote === h).map(b => { const u = M[h].U.F.findIndex(js => js.includes(b.marqueur)); return { marqueur: b.marqueur, unite: u >= 0 ? u : null }; }),
+        punitions: J.punitions.filter(x => x.cote === h && dans(x)).length });
+    }
+    return out;
+  };
+  const intentions = duel ? { [autre]: per => {
+    const x = intentionDeLaPeriode({ toi, adv: eux, L: M[h].L, Ladv: M[autre].L, k: per, hist: histDe(per), graine: `run:${R.graine}`, cle: E.cle, dominante });
+    M.intentionsJouees[per] = x.I;
+    const J = INTENTIONS[x.I.cle];
+    return { nom: J.nom, ico: J.ico, texte: `${ditDeLIntention(x.I.cle, x.I.cible ? x.I.cible.n : 'ta vedette')}, toute la période.`, poser: x.poser };
+  } } : null;
+  const clubs = { toi: { nom: toi.name, tag: toi.tag, saison: toi.season || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
+  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: null, humain: h, mortSubite: c.sorte === 'serie',
+    equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
+    paquets: { [h]: base => [...E.paquet, ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))].slice(0, COLLECTION.PAQUET_MAX) } });
+  M.intentionsJouees = [];
+  M.copies = copies; M.bancs = bancs;
+  deshabiller(adv); leverLeSoir(S, adv);
+  avancer(M);
+  // LA REPRISE : chaque geste gardé, dans l'ordre, à l'arrêt qui porte son empreinte.
+  for (let i = 0; i < E.gestes.length && !M.fini; i++) {
+    const g = E.gestes[i], v = E.verif[i], e = empreinteDe(M);
+    if (v && JSON.stringify(v) !== JSON.stringify(e)) { M.ecart = { geste: i, attendu: v, vu: e }; break; }
+    if (g.carte != null) avancer(M, g.carte); else brasserAuMatch(M, g.brasser[0], g.brasser[1]);
+  }
+  return M;
+}
+/*
+ * AU SIFFLET (le match à cartes fini) : sa feuille dans les objets de la run (chaque copie rendue à son joueur), le banc noté
+ * aux trois périodes comme au duel, l'infirmerie (un match de plus pour les blessés d'avant, puis ceux de ce soir ; « fini
+ * pour la run » : jusqu'au bout de la saison et des séries), et ce que `jouerLeMatch` rend.
+ */
+export function resDuMatchACartes(S, M) {
+  const R = S.R, h = M.humain, autre = h === 'A' ? 'B' : 'A';
+  const retour = new Map([...M.copies].map(([o, k]) => [k, o])), vus = new Map();
+  const rendre = x => {
+    if (!x || typeof x !== 'object') return x;
+    if (retour.has(x)) return retour.get(x);
+    if (vus.has(x)) return vus.get(x);
+    if (x instanceof Map || x instanceof Set) return x;
+    const y = Array.isArray(x) ? [] : {};
+    vus.set(x, y);
+    for (const [k, v] of Object.entries(x)) y[k] = rendre(v);
+    return y;
+  };
+  const f = rendre(M.journal);
+  // Une bagarre du match à cartes se note du côté de qui la lance ; la feuille de match du jeu met celui du club A en `joueur` (`relireLArchive`).
+  for (const x of f.physique || []) if (x.minutes && x.cote === 'B') { [x.joueur, x.cible] = [x.cible, x.joueur]; x.cote = 'A'; }
+  // LE BANC À LA FEUILLE (comme `poserLeBanc`) : chaque pièce allumée, aux trois périodes, avec les buts de chacune.
+  const buts = (f.buts || []).filter(b => !b.fusillade), per = (k, q) => buts.filter(b => b.cote === q && b.instant >= 20 * k && (k === 2 || b.instant < 20 * (k + 1))).length;
+  f.pieces = [];
+  for (const [cote, banc] of [[h, M.bancs.toi], [autre, M.bancs.eux]]) for (const x of banc) if (x.marche) for (let k = 0; k < 3; k++)
+    f.pieces.push({ cote, k, cle: x.cle, nom: x.P.nom, ico: x.P.ico, buts: per(k, cote), contre: per(k, cote === 'A' ? 'B' : 'A'), marche: x.marche, n: x.n });
+  if (M.intentionsJouees.length) f.duel = { periodes: M.intentionsJouees.map(I => ({ intention: rendre(I) })), toi: h };
+  // L'INFIRMERIE : un match de plus pour les blessés d'avant (comme `applyInjuries`), puis ceux de ce soir, datés en matchs de la run.
+  const toi = S.toi, reste = RUN.LIGUE.MATCHS + RONDES * 7 - R.matchs.length;
+  for (const [p, n] of toi.injured) { if (n <= 1) toi.injured.delete(p); else toi.injured.set(p, n - 1); }
+  for (const b of M.blessures) {
+    if (b.cote !== h) continue;
+    const p = retour.get(b.joueur) || b.joueur, n = b.fini ? reste : b.matchs;
+    toi.injured.set(p, n);
+    toi.injuriesLog.push({ player: p, games: n, genre: b.genre, at: toi.games + 1, jour: Number.isFinite(toi.jourCourant) ? toi.jourCourant : null, avant: photoAlignement(toi.roster), ...(b.fini ? { fini: true } : {}) });
+  }
+  laisserTomberLHistoire(S);
+  const gagne = M.vainqueur === h, ot = !!(M.prolongation || M.barrage);
+  return apresLeSifflet(S, { gagne, ot, gf: M.pointage[h], ga: M.pointage[autre], feuille: f }, rendre(Object.fromEntries(Object.entries(M[h].L))));
 }
 
 /* ---------- les stats de ta saison, les galons ---------- */
@@ -1245,7 +1391,7 @@ export function conclure(S, res) {
     if (R.matchs.length >= Q.fin) { faireLeBilan(S); R.suite.push('bilan'); }
   }
   R.hVue = null; S.histoire = undefined;
-  R.soir = null;
+  R.soir = null; delete R.enCours;
   R.phase = 'resultat';
   figer(S);
   return R.phase;

@@ -13,7 +13,7 @@
 import { CARTES, ADJOINTS } from './combat.js';
 
 /* Les chiffres du prototype (son comptoir) ; les deux bonus et leurs prix, posés au premier jet. */
-export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 2, PAR_POCHETTE: 3, CHARGES_PAR_POCHETTE: 2, GARANTIE_NIVEAU: 3 };
+export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 2, PAR_POCHETTE: 3, CHARGES_PAR_POCHETTE: 2, GARANTIE_NIVEAU: 3, PAQUET_MAX: 20 };
 export const A_COLLECTIONNER = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'jeu' || CARTES[k].sorte === 'cond');
 /* Le niveau de chaque carte d'une pochette : ◆ à ◆◆◆◆◆, dans cet ordre. */
 export const CHANCES_DE_NIVEAU = [0.45, 0.30, 0.17, 0.06, 0.02];

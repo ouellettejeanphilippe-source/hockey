@@ -230,6 +230,8 @@ export const INTENTIONS = {
   cachot: { ico: '🦂', nom: 'Les punitions',
     toi: { discipline: 1.35 }, adv: { volume: 0.95, discipline: 1.1 } },
 };
+/* Ce que leur intention fait, en une ligne qui nomme ton joueur visé (`vise` : son nom court) ; la même à Ce soir et au match à cartes. */
+export const ditDeLIntention = (cle, vise) => ({ ombre: `L'ombre suit ${vise}`, chasse: `La chasse vise ${vise}`, centre: 'Ils ferment le centre', assaut: 'Ils lancent de partout', cachot: 'Ils cherchent tes punitions' }[cle]);
 /* Poser des canaux de joueur le temps d'un match ou d'une période ; rend la fonction qui les retire. */
 function poserFxDeJoueurs(joueurs) {
   const poses = [];
@@ -335,6 +337,22 @@ function effetsDeLIntention(I) {
     joueurs: [[I.cible, J.joueur ? canaux : null], [I.par, J.par ? forcer(J.par, FORCE_DUEL) : null]].filter(([q, e]) => q && e),
     blessure: I.cible && blessure ? blessure : null, jambes: I.cible && J.jambes ? Math.round(J.jambes * FORCE_DUEL) : 0,
   };
+}
+/*
+ * LEUR INTENTION, AU MATCH À CARTES DE LA RUN (V35 ; JP, question 3 : elle devient leur carte d'ouverture de période) : celle
+ * que le duel lirait à la période `k` (`intentionDuDuel`, sur les alignements tels qu'ils sont à cette seconde et `hist`, les
+ * périodes déjà jouées), et `poser()`, qui la pose sur les deux clubs et les deux joueurs nommés et rend ce qui la retire.
+ * La blessure et les jambes de la chasse ne s'y posent pas : le match à cartes a ses propres blessures et ses jambes.
+ */
+export function intentionDeLaPeriode({ toi, adv, L, Ladv, k, hist, graine, cle, dominante }) {
+  const I = intentionDuDuel({ toi, L, Ladv, k, hist, graine, cle, dominante }), fx = effetsDeLIntention(I);
+  const poser = () => {
+    const avant = [[toi, toi._effetMatch], [adv, adv._effetMatch]];
+    toi._effetMatch = [...(toi._effetMatch || []), ...fx.toi]; adv._effetMatch = [...(adv._effetMatch || []), ...fx.adv];
+    const retirer = poserFxDeJoueurs(fx.joueurs);
+    return () => { retirer(); for (const [T, e] of avant) T._effetMatch = e; };
+  };
+  return { I, poser };
 }
 /*
  * LE BANC D'UN CLUB, POUR LE MATCH (V29, js/pieces.js `bancDuMatch`) : chaque pièce compte ceux qui comptent chez lui —

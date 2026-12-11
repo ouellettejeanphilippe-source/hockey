@@ -212,13 +212,15 @@ export const pastilles = w => `<span class="live-pastilles">${'●'.repeat(w)}${
  *              jouée, `fini()` si le match l'est, `lignes()` les entrées de cartes à mêler au fil, `onArret(reprendre)` reçoit
  *              la main à chaque arrêt, `surTemps(t)` suit l'horloge, `auBout()` joue le reste (« Passer à la fin »). Les
  *              événements se rechargent à chaque reprise ; ceux déjà montrés ne repassent pas. Sans lui, rien ne change.
+ *              Sans `auBout` (un gros match de la run), pas de « Passer à la fin » : il se joue au bout.
+ *   depuis     un match à cartes repris : l'instant où il en était, posé d'un coup (le fil, le tableau, la glace)
  */
 /*
  * LES ENTRACTES D'UN GROS MATCH (V25) : `pauses`, les fins de période où le direct marque une pause — le pointage, une
  * touche. Rien ne s'y décide : la feuille est jouée. Le Rogue s'en sert pour ses gros matchs (le rival, une affiche, une
  * élite avec son enjeu, les séries) depuis le 25 nov. 2026, où son match est revenu au direct (js/run-jeu.js).
  */
-export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null }) {
+export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null, depuis = 0 }) {
   const modal = document.getElementById('liveModal');
   if (!modal || !f) { onTermine(); return; }
   const $ = id => modal.querySelector(id);
@@ -713,7 +715,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   function controlesDuDirect() {
     boutons(`<div class="seg live-vitesse" title="Minutes de jeu par seconde">${VITESSES.map(v => `<button data-v="${v}" class="${v === vitesse ? 'on' : ''}">${ETIQ_VITESSE[v]}</button>`).join('')}</div>
       <button class="btn live-pause" aria-pressed="false" title="Arrêter l'horloge et lire les statistiques du match (barre d'espace)">Pause</button>
-      <button class="btn live-fin">Passer à la fin</button>`);
+      ${moteur && !moteur.auBout ? '' : '<button class="btn live-fin">Passer à la fin</button>'}`);
     controls.querySelector('.live-pause').onclick = () => pauser(!enPause);
     controls.querySelectorAll('.live-vitesse button').forEach(b => {
       b.onclick = () => {
@@ -722,9 +724,13 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
         controls.querySelectorAll('.live-vitesse button').forEach(x => x.classList.toggle('on', x === b));
       };
     });
-    controls.querySelector('.live-fin').onclick = passeFerme ? fermer : jusquAuBout;
+    const fin = controls.querySelector('.live-fin');
+    // Au match à cartes, « Passer à la fin » laisse d'abord le coach jouer ce qui reste (`auBout`), puis ferme s'il le faut.
+    if (fin) fin.onclick = passeFerme ? () => { if (moteur) moteur.auBout(); fermer(); } : jusquAuBout;
   }
   controlesDuDirect();
+  // LA REPRISE D'UN MATCH À CARTES (`depuis`, V35) : ce qui est joué jusqu'à cet instant se pose d'un coup, sans son ni bannière.
+  if (depuis > 0) { muet = true; while (iEv < ev.length && ev[iEv].instant <= depuis && !fini) appliquer(ev[iEv++]); muet = false; t = Math.max(t, depuis); majBoard(); }
 
   dernier = performance.now();
   timer = requestAnimationFrame(tick);

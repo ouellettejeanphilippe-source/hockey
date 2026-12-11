@@ -34,7 +34,7 @@ import { plusRecente } from './mise-a-jour.js';
 
 const CLE = 'cap82_synchro', FORMAT = 'cap82-synchro', API = 'https://api.github.com';
 export const FICHIER = 'cap82-sauvegarde.json', ECARTEE = 'cap82-sauvegarde-ecartee.json';
-const SUIVIES = ['cap82_run', 'cap82_rogue', 'cap82_cartable', 'cap82_parties', 'cap82_leaderboard'], PARTIE = 'cap82_partie_';
+const SUIVIES = ['cap82_run', 'cap82_beta', 'cap82_rogue', 'cap82_cartable', 'cap82_parties', 'cap82_leaderboard'], PARTIE = 'cap82_partie_';
 const suivie = k => SUIVIES.includes(k) || k.startsWith(PARTIE);
 
 const lireReglage = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null') || {}; } catch { return {}; } };
