@@ -347,6 +347,12 @@ function effetsDeLIntention(I) {
 export function intentionDeLaPeriode({ toi, adv, L, Ladv, k, hist, graine, cle, dominante }) {
   const I = intentionDuDuel({ toi, L, Ladv, k, hist, graine, cle, dominante }), fx = effetsDeLIntention(I);
   const poser = () => {
+    // LES MOMENTS DU DUEL, comme `periode` les pose : l'intention annoncée, le temps de sa période ; à la 3e, le pointage après deux.
+    if (toi._soir) {
+      for (const [k2, x] of Object.entries(MOMENTS_SI)) if (x.duel) delete toi._soir[k2];
+      toi._soir[I.cle] = true;
+      if (k === 2 && hist[1]) { const f = hist[1].fin; toi._soir[f.moi > f.lui ? 'mene' : f.moi === f.lui ? 'egal' : 'derriere'] = true; }
+    }
     const avant = [[toi, toi._effetMatch], [adv, adv._effetMatch]];
     toi._effetMatch = [...(toi._effetMatch || []), ...fx.toi]; adv._effetMatch = [...(adv._effetMatch || []), ...fx.adv];
     const retirer = poserFxDeJoueurs(fx.joueurs);

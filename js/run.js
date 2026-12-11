@@ -28,9 +28,10 @@
 import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
-  ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement } from './sim.js';
+  ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
+  momentsDuSoir, poserLancees, effetsActifs, MOMENTS_SI, LANCEE, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, avancer, brasserAuMatch } from './combat.js';
+import { creerMatch, avancer, brasserAuMatch, nomCourt } from './combat.js';
 import { COLLECTION, A_COLLECTIONNER } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -1113,6 +1114,27 @@ export function noterLeGeste(S, M, geste) {
   E.verif.push(empreinteDe(M));
 }
 /*
+ * CE SOIR, À L'ARRÊT (JP : chaque situation du soir avec un effet qu'on lit) : ce qui change ce match-ci, et rien d'autre —
+ * le dos-à-dos éreintant, leur dos-à-dos (leurs jambes), chaque réponse d'histoire que son moment allume ce soir (`si`), chez
+ * toi ou chez eux, et qui est sur sa lancée ou en panne. Un moment qui n'allume rien ne se dit pas : il ne change rien.
+ */
+const virgule = x => String(x).replace('.', ',');
+function ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie }) {
+  const out = [], noms = l => l.map(nomCourt).join(', '), mot = k => MOMENTS_SI[k].mot;
+  if (ereintant) out.push({ mot: 'Dos-à-dos', texte: `tu as joué hier : la robustesse pèse à plein, et une carte qui use un joueur le blesse ×${virgule(BLESSURE_EREINTANT)} plus souvent.` });
+  if (c.leurDos && !serie) out.push({ mot: 'Ils ont joué hier', texte: `leurs habillés partent à ${ENERGIE_REF - RUN.LIGUE.USURE_DOS_A_DOS} de jambes, pas ${ENERGIE_REF}.` });
+  for (const [T, chez] of [[toi, ''], [eux, ' (chez eux)']]) {
+    for (const e of effetsActifs(T)) if (e.si && e.nom) out.push({ mot: mot(e.si), texte: `${e.nom}${chez} joue ce soir.` });
+    for (const p of habilles.get(T)) for (const e of p._arcSi || []) if (T._soir[e.si] && e.nom) out.push({ mot: mot(e.si), texte: `${e.nom} : ${nomCourt(p)}${chez} en profite ce soir.` });
+  }
+  for (const [T, qui] of [[toi, 'chez toi'], [eux, 'chez eux']]) {
+    const L = habilles.get(T), sur = L.filter(p => p._lancee === LANCEE.lancee), panne = L.filter(p => p._lancee === LANCEE.doute);
+    if (sur.length) out.push({ mot: `Sur sa lancée, ${qui}`, texte: `${noms(sur)} ${sur.length > 1 ? 'finissent' : 'finit'} mieux ce soir.` });
+    if (panne.length) out.push({ mot: `En panne, ${qui}`, texte: `${noms(panne)} ${panne.length > 1 ? 'finissent' : 'finit'} moins bien ce soir.` });
+  }
+  return out;
+}
+/*
  * LE MATCH À CARTES DE CE SOIR, au même arrêt : l'adversaire prêt comme pour `jouerLeMatch` (sain, habillé de ses étapes, le
  * soir posé), puis les deux clubs en COPIES (le moteur à cartes use ses joueurs ; rien ne touche ton effectif avant le
  * sifflet) : leurs jambes, leur infirmerie, leur filet (`gardienPartant`, ton choix compris), ton banc et le leur en
@@ -1131,7 +1153,8 @@ export function matchACartes(S) {
     if (T.absents) C.absents = new Map([...T.absents].map(([p, j]) => [de(p), j]));
     if (T.effetsCibles) C.effetsCibles = T.effetsCibles.map(e => ({ ...e, joueur: de(e.joueur) }));
     if (T.blessesQuiJouent) C.blessesQuiJouent = T.blessesQuiJouent.map(x => ({ ...x, p: de(x.p) }));
-    C.injuriesLog = [];
+    // Le registre des blessures, copié : l'infirmerie de ce soir (`momentsDuSoir`) s'y lit ; ceux de ce match s'écrivent au sifflet, dans le vrai.
+    C.injuriesLog = (T.injuriesLog || []).map(b => ({ ...b, player: de(b.player) }));
     copies.set(T, C);
     return C;
   };
@@ -1141,6 +1164,16 @@ export function matchACartes(S) {
     if (T.beteNoire) T.beteNoire = copies.get(T.beteNoire) || T.beteNoire;
     for (const e of T.effetsCibles || []) if (e.contre) e.contre = copies.get(e.contre) || e.contre;
     T._partant = gardienPartant(T, T.games);
+  }
+  // LE SOIR, COMME `playGame` LE POSE : les moments de ce soir sur chaque club et ses habillés (`momentsDuSoir` : ce qu'une
+  // réponse d'histoire attend), leur lancée et leur doute — sinon les copies garderaient ceux du dernier match simulé.
+  const serie = c.sorte === 'serie', habilles = new Map();
+  for (const [T, O, chez] of c.visiteur ? [[eux, toi, true], [toi, eux, false]] : [[toi, eux, true], [eux, toi, false]]) {
+    const Lx = activeLineup(T), m = momentsDuSoir(T, O, Lx, { chez, series: serie, jour: serie ? 0 : 1 });
+    T._soir = m;
+    for (const p of Object.values(Lx)) if (p) p._soir = m;
+    poserLancees(T, Lx);
+    habilles.set(T, Object.values(Lx).filter(Boolean));
   }
   // LE BANC DES DEUX CLUBS, tout le match (V29 ; JP, question 2 : il joue aussi au match à cartes) : ta perso et tes signés ; en séries, la leur et tout leur club.
   const bancs = { toi: S.toi.perso ? bancDuMatch(S.toi.perso, S.toi.comptes()) : [], eux: adv.persoSeries ? bancDuMatch(adv.persoSeries, Object.values(adv.roster).filter(Boolean)) : [] };
@@ -1170,11 +1203,18 @@ export function matchACartes(S) {
     return { nom: J.nom, ico: J.ico, texte: `${ditDeLIntention(x.I.cle, x.I.cible ? x.I.cible.n : 'ta vedette')}, toute la période.`, poser: x.poser };
   } } : null;
   const clubs = { toi: { nom: toi.name, tag: toi.tag, saison: toi.season || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
-  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: null, humain: h, mortSubite: c.sorte === 'serie',
+  // Un soir ordinaire de dos-à-dos est éreintant, comme au moteur (`soirEreintant` : ton dos-à-dos, lu dans la cédule ; jamais un gros match).
+  const ereintant = !duel && !!c.dos;
+  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: null, humain: h, mortSubite: serie, ereintant,
     equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
     paquets: { [h]: base => [...E.paquet, ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))].slice(0, COLLECTION.PAQUET_MAX) } });
   M.intentionsJouees = [];
   M.copies = copies; M.bancs = bancs;
+  M.ceSoir = ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie });
+  // La feuille garde les moments et les lancées du soir, comme celle de `playGame`.
+  const AB = c.visiteur ? [eux, toi] : [toi, eux], vrais = T => Object.keys(T._soir).filter(k => T._soir[k]), lances = T => habilles.get(T).filter(p => p._lancee && p._lancee !== LANCEE.doute);
+  M.journal.moments = { A: vrais(AB[0]), B: vrais(AB[1]) };
+  M.journal.lancees = { A: lances(AB[0]), B: lances(AB[1]) };
   deshabiller(adv); leverLeSoir(S, adv);
   avancer(M);
   // LA REPRISE : chaque geste gardé, dans l'ordre, à l'arrêt qui porte son empreinte.

@@ -59,6 +59,8 @@ export const REGLE = {
    (PART_UNITE) lui coûte ; elle ne baisse pour de bon que si on la fait jouer plus que sa part. */
 const reposDe = (g, u) => (g === 'F' ? REGLE.COUT_F : REGLE.COUT_D) * PART_UNITE[g][u] / (1 - PART_UNITE[g][u]);
 const chanceDeBlessure = j => (j < REGLE.SEUIL_BLESSURE ? Math.min(0.6, 0.35 + (REGLE.SEUIL_BLESSURE - j) / 100) : 0);
+/* Le soir éreintant (`ereintant`) : la même chance, `BLESSURE_EREINTANT` fois, jamais au-delà de neuf sur dix. */
+const auSoir = (M, pb) => (M.ereintant ? Math.min(0.9, pb * MOTEUR.BLESSURE_EREINTANT) : pb);
 const chanceDeFin = (j, aMort) => (j < REGLE.SEUIL_FIN ? Math.min(0.8, (0.15 + (REGLE.SEUIL_FIN - j) / 100) * (aMort ? 2 : 1)) : 0);
 
 /*
@@ -310,8 +312,10 @@ function pigerLArret(M, x, c) {
  * La run (V35, docs/refonte-v35-beta.md § 3.4) : `equipes` { A, B }, deux clubs déjà prêts (des copies : leurs jambes, leur infirmerie, leur filet
  * `_partant`, leurs pièces de banc dans `_effetMatch`), que rien ne remet à neuf ; `intentions` { cote: l'intention du duel } : aux gros matchs, la
  * carte que ce club joue à l'ouverture de chaque période (§ « Tranché », question 3). Un paquet donné en fonction reçoit celui que le club bâtit.
+ * `ereintant` : un soir de dos-à-dos de la run, comme `playGame` le joue (`soirEreintant`) — la robustesse pèse plein à chaque lancer, et le
+ * dé de blessure d'une carte sort `BLESSURE_EREINTANT` fois plus souvent (le risque qu'elle annonce aussi).
  */
-export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, local = 'A', soir = soirDeLaGraine(graine), humain = null, cartes = true, coachs = null, frais = false, leger = false, paquets = null, ceintures = null, equipes = null, intentions = null, mortSubite = false }) {
+export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, local = 'A', soir = soirDeLaGraine(graine), humain = null, cartes = true, coachs = null, frais = false, leger = false, paquets = null, ceintures = null, equipes = null, intentions = null, mortSubite = false, ereintant = false }) {
   const de = generateur(`${graine}:avant`);
   const A = preparer(clubA, 'A', de, graine, frais, equipes && equipes.A), B = preparer(clubB, 'B', de, graine, frais, equipes && equipes.B);
   const fatiguer = S => { for (const p of [...S.U.F.flat(), ...S.U.D.flat()]) p.energie = Math.max(40, energieDe(p) - 8); };
@@ -325,7 +329,7 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
     if (p) { S.paquet = (p === 'theme' ? paquetAutour(S) : typeof p === 'function' ? p(S.paquet) : p).map((x, i) => ({ id: `${S.c}${i}`, cle: x.cle, forte: !!x.forte })); S.pioche = melanger(S.paquet.slice(), generateur(`${graine}:atelier:${S.c}`)); S.main = []; S.defausse = []; }
     if (ce) S.ceinture = { ...S.ceinture, ...ce };
   }
-  const M = { local, soir, humain, cartes, leger, intentions, intention: null, mortSubite, sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], attente: null, mi: {}, vus: {}, dyn: 0, dernierArret: -9, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
+  const M = { local, soir, humain, cartes, leger, intentions, intention: null, mortSubite, ereintant, sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], attente: null, mi: {}, vus: {}, dyn: 0, dernierArret: -9, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
     pointage: { A: 0, B: 0 }, journal: feuilleVierge(), des: [], attendu: { tirs: { A: 0, B: 0 }, punitions: 0 }, A, B, blessures: [], dernierBut: { A: null, B: null },
     chance: { A: Math.exp(gauss(de) * MOTEUR.LUCK_GAME), B: Math.exp(gauss(de) * MOTEUR.LUCK_GAME) } };
   M.journal.A = A.T; M.journal.B = B.T;
@@ -403,10 +407,10 @@ function brasserAuto(M, S) {
 }
 /* ---------- les blessures : le dé ---------- */
 function deDeBlessure(M, S, p, cause, t, forcee = null) {
-  const j = jambes(p), pb = forcee ?? chanceDeBlessure(j);
+  const j = jambes(p), pb = auSoir(M, forcee ?? chanceDeBlessure(j));
   if (!(pb > 0 && tirage(M, 'blessure', pb))) return null;
   let matchs = 1; while (matchs < 40 && MOTEUR.de() < 0.85) matchs++;
-  const genre = MOTEUR.genreDeBlessure(p, S.T, matchs, { bagarre: !!cause.bagarre, sonne: false, jambes: !!cause.jambes, bloc: !!cause.bloc, frappe: 1, heavy: false });
+  const genre = MOTEUR.genreDeBlessure(p, S.T, matchs, { bagarre: !!cause.bagarre, sonne: false, jambes: !!cause.jambes, bloc: !!cause.bloc, frappe: 1, heavy: M.ereintant });
   const fini = MOTEUR.de() < chanceDeFin(j, M.aMort);
   const b = { cote: S.c, joueur: p, genre, nom: BLESSURES[genre].nom, matchs, fini, civiere: fini && M.aMort, instant: t, jambes: j, cause: cause.bagarre ? 'bagarre' : cause.bloc ? 'bloc' : 'bout' };
   S.blesses.push(b); if (fini) S.finis.push(p);
@@ -730,7 +734,7 @@ function signalerBut(M, b) {
 function tirer(M, c, t, mode, uOff, uDef, P) {
   const C = M.cours, J = M.journal, o = autre(c), S = M[c], O = M[o];
   if (!uOff.F[0].joueurs.length && !uOff.D[0].joueurs.length) return null;
-  const r = MOTEUR.lancer(C.profil[c], C.profil[o], O.G, M.chance[c], J, c, { instant: t, mode, unitesOff: uOff, unitesDef: uDef });
+  const r = MOTEUR.lancer(C.profil[c], C.profil[o], O.G, M.chance[c], J, c, { instant: t, mode, unitesOff: uOff, unitesDef: uDef, heavy: M.ereintant });
   const l = r.lancer;
   if (!l) return null;
   l.presence = P.n; M.dernierTir[c] = t;
@@ -966,7 +970,7 @@ function jouerLaPose(M, it, t, P, U) {
   const q = x.q * (M.soir === 'glace' ? REGLE.Q_GLACE : 1);
   const glace = x.seul ? [x.tireur] : [x.tireur, ...surGlace.filter(p => p !== x.tireur)];
   const nb = J.buts.length, nl = J.lancers.length;
-  const r = MOTEUR.chance(C.profil[c], C.profil[o], O.G, M.chance[c], J, c, { tireur: x.tireur, glace, passeur: x.passeur || null, qualite: q, pMax: x.pMax, instant: t, unitesOff: U[c], unitesDef: U[o] });
+  const r = MOTEUR.chance(C.profil[c], C.profil[o], O.G, M.chance[c], J, c, { tireur: x.tireur, glace, passeur: x.passeur || null, qualite: q, pMax: x.pMax, instant: t, unitesOff: U[c], unitesDef: U[o], heavy: M.ereintant });
   for (const l of J.lancers.slice(nl)) { l.presence = P.n; l.pose = it.origine; }
   S.cq.tirees++;
   let but = r.but;
@@ -982,7 +986,7 @@ function jouerLaPose(M, it, t, P, U) {
     const eux = meilleursFinisseurs(P[o].F, 3), tireur = eux[Math.floor(de() * eux.length)];
     if (tireur) {
       const nl2 = J.lancers.length, t2 = Math.min(t + 0.1, (t + P.b) / 2);
-      const r2 = MOTEUR.chance(C.profil[o], C.profil[c], S.G, M.chance[o], J, o, { tireur, glace: [tireur, ...enFace.filter(p => p !== tireur)], qualite: 1, pMax: 0.35, instant: t2, unitesOff: U[o], unitesDef: U[c] });
+      const r2 = MOTEUR.chance(C.profil[o], C.profil[c], S.G, M.chance[o], J, o, { tireur, glace: [tireur, ...enFace.filter(p => p !== tireur)], qualite: 1, pMax: 0.35, instant: t2, unitesOff: U[o], unitesDef: U[c], heavy: M.ereintant });
       for (const l of J.lancers.slice(nl2)) l.presence = P.n;
       let but2 = r2.but;
       if (but2) { const b2 = J.buts[J.buts.length - 1]; b2.presence = P.n; b2.ligne = P[o].u; if (voler(M, c, b2, t2)) but2 = false; }
@@ -1063,7 +1067,7 @@ function optionDeCarte(M, S, carte, genres, x) {
   const g = por ? groupeDe(por) : 'F', u = por ? S.U[g].findIndex(l => l.includes(por)) : proch.trio;
   const trio = g === 'F' ? u : proch.trio, paire = g === 'D' ? u : null;
   const aBout = def.cout > 0 && S.souffle[g][u] < def.cout;
-  const pb = por && (aBout || carte.cle === 'bloc') ? (carte.cle === 'bloc' ? (carte.forte ? 0 : Math.max(REGLE.P_BLOC, chanceDeBlessure(jambes(por)))) : chanceDeBlessure(jambes(por))) : 0;
+  const pb = auSoir(M, por && (aBout || carte.cle === 'bloc') ? (carte.cle === 'bloc' ? (carte.forte ? 0 : Math.max(REGLE.P_BLOC, chanceDeBlessure(jambes(por)))) : chanceDeBlessure(jambes(por))) : 0);
   const risque = pb > 0 ? { blessure: pb, perte: pb * chanceDeFin(jambes(por), M.aMort) } : null;
   const unite = nomUnite(g, u), q = carte.forte ? REGLE.Q_CQ * REGLE.Q_FORTE : REGLE.Q_CQ;
   const tirVs = p => [[`${nomCourt(p)} · Tir`, axeDe(p, 'tir')], [`${nomCourt(O.G)} · Arrêts`, axeDe(O.G, 'arrets') ?? cote20(O.G)]];
