@@ -164,6 +164,13 @@ export const ADJOINTS = {
   mises: { nom: 'L\'entraîneur des mises en jeu', ico: '⭕', texte: 'À une mise en jeu en zone : gagnée dans la leur, tu lances plus ; dans la tienne, ils lancent moins. Une minute et demie.', genres: ['zone', 'tenir'] },
   eclaireur: { nom: 'L\'éclaireur', ico: '🔭', texte: 'Il a vu leur cahier de jeux : pendant cinq minutes, leurs chances de carte sont surveillées et moins dangereuses.', genres: ['mi', 'ouverture'] },
   arret: { nom: 'Le temps d\'arrêt', ico: '⏱', texte: 'Une fois : +1 de jambes partout, et tu peux faire un échange dans tes trios.' },
+  contesteur: { nom: 'Le contesteur', ico: '🚩', texte: 'Conteste un hors-jeu sur leur but : annulé une fois sur deux, sinon une mineure à toi.' },
+  motivateur: { nom: 'Le motivateur', ico: '📣', texte: 'À l\'entracte, si tu tires de l\'arrière : ton club lance plus les cinq premières minutes.', genres: ['ouverture'] },
+  replacement: { nom: 'Le replacement', ico: '🔄', texte: 'Après un but contre : ta paire de défense en jeu reprend ses jambes.', genres: ['reponse'] },
+  defenseurs: { nom: 'L\'entraîneur des défenseurs', ico: '🔷', texte: 'En début de période : ta paire de défense la plus vidée reprend ses jambes.' },
+  habiletes: { nom: 'L\'entraîneur des habiletés', ico: '✨', texte: 'Ta prochaine carte de badge jouée part forte (★), même si son porteur est Argent.' },
+  tableau: { nom: 'L\'adjoint au tableau', ico: '📝', texte: 'Ta prochaine carte de jeu se joue deux fois ; la deuxième, ils le connaissent.' },
+  medecin: { nom: 'Le médecin du banc', ico: '🩺', texte: 'Un joueur blessé dans le match revient pour la période suivante : un risque qu\'elle s\'aggrave.' },
 };
 const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', energie: 'coin', power: 'ecran', physique: 'coin', checker: 'ombre', deuxsens: 'ombre', defensif: 'bloc', manieur: 'echappee', bagarreur: 'policier' };
 
@@ -1100,6 +1107,7 @@ function optionDeCarte(M, S, carte, genres, x) {
   if (CARTES[carte.cle].sorte) return optionsDeJeu(M, S, carte, genres);
   const def = CARTES[carte.cle], c = S.c, o = autre(c), O = M[o], t = M.horloge, m = M.mineure, an = genres.includes('avantage') && m && m.cote === c;
   if (!def.moments.some(g => genres.includes(g))) return { raison: `se joue à : ${NOM_MOMENTS(carte.cle)}` };
+  if (S.habiletes && !carte.forte) { carte.forte = true; S.habiletes = false; }
   let por = null;
   if (def.badges) {
     por = [...S.U.F.flat(), ...S.U.D.flat()].filter(p => porte(S, p, def) && !estAssis(M, p, t + EPS)).sort((a, b) => palierPorte(b, def) - palierPorte(a, def) || MOTEUR.finition(b) - MOTEUR.finition(a))[0] || null;
@@ -1378,6 +1386,56 @@ function construire(M, x, c) {
         else M.cours.dire(t, c, 'Le vidéo conteste : le but est bon', { carte: ADJOINTS.video.nom, rate: true });
       } });
   }
+  // Le contesteur : comme le vidéo, mais sur le hors-jeu — une chance sur deux, sinon une mineure.
+  if (tous.includes('reponse') && S.ceinture.contesteur > 0 && x.but && !x.but.an && !x.but.desert && M.journal.buts.includes(x.but) && !options.some(y => y.cle === 'video')) {
+    options.push({ cle: 'contesteur', sorte: 'adjoint', classe: 'video', nom: ADJOINTS.contesteur.nom, ico: ADJOINTS.contesteur.ico, texte: 'Tu contestes un hors-jeu : annulé une fois sur deux.', cout: 'sinon, une mineure de banc', lecture: [['une fois par match', '—'], [`but de ${nomCourt(x.but.marqueur)}`, horloge(x.but.instant)]],
+      fx: () => {
+        S.ceinture.contesteur--;
+        if (MOTEUR.de() < 0.5) { const J = M.journal, b = x.but; J.buts.splice(J.buts.indexOf(b), 1); const l = J.lancers.find(y => y.but && y.cote === b.cote && y.instant === b.instant); if (l) { l.but = false; l.retire = true; } M.pointage[b.cote]--; M.cours.dire(t, c, `${ADJOINTS.contesteur.nom} conteste : le but de ${nomCourt(b.marqueur)} est ANNULÉ (hors-jeu)`, { carte: ADJOINTS.contesteur.nom, fort: true, annule: b.cote }); }
+        else if (!M.mineure) punir(M, c, t, { carte: ADJOINTS.contesteur.nom, surGlace: S.U.F[3].length ? S.U.F[3] : S.U.F[0] });
+        else M.cours.dire(t, c, `${ADJOINTS.contesteur.nom} conteste : le but est bon`, { carte: ADJOINTS.contesteur.nom, rate: true });
+      } });
+  }
+  // Le motivateur : à l'entracte, si tu tires de l'arrière, ton club lance plus cinq minutes.
+  if (genre === 'ouverture' && per > 0 && S.ceinture.motivateur > 0 && M.pointage[c] < M.pointage[o] && !options.some(y => y.sorte === 'adjoint')) {
+    const retard = M.pointage[o] - M.pointage[c];
+    options.push({ cle: 'motivateur', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.motivateur.nom, ico: ADJOINTS.motivateur.ico, texte: `Tu tires de l'arrière ${retard} à ${M.pointage[c]} : ton club lance plus les cinq premières minutes.`, cout: `une charge (il en reste ${S.ceinture.motivateur})`, lecture: [['pointage', `${M.pointage[c]} – ${M.pointage[o]}`], ['durée', '5 min']],
+      fx: () => { S.ceinture.motivateur--; effet(M, c, 1.2, 5, ADJOINTS.motivateur.nom); M.cours.dire(t, c, `${ADJOINTS.motivateur.nom} galvanise le vestiaire`, { carte: ADJOINTS.motivateur.nom }); } });
+  }
+  // Le replacement : après un but contre, ta paire de défense en jeu reprend ses jambes.
+  if (tous.includes('reponse') && S.ceinture.replacement > 0 && x.but && x.but.cote === autre(c) && !options.some(y => y.sorte === 'adjoint')) {
+    const pd = proch.paire != null ? proch.paire : 0, jD = S.souffle.D[pd];
+    options.push({ cle: 'replacement', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.replacement.nom, ico: ADJOINTS.replacement.ico, texte: `Ta ${ORD[pd]} paire de défense reprend ses jambes après le but.`, cout: `une charge (il en reste ${S.ceinture.replacement})`, lecture: [[`ta ${ORD[pd]} paire · jambes`, jD], ['après', Math.min(REGLE.SOUFFLE_MAX, jD + 2)]],
+      fx: () => { S.ceinture.replacement--; payer(M, S, 'D', pd, 2, ADJOINTS.replacement.nom); M.cours.dire(t, c, `${ADJOINTS.replacement.nom} : ta paire de défense reprend ses jambes`, { carte: ADJOINTS.replacement.nom }); } });
+  }
+  // L'entraîneur des défenseurs : en début de période, ta paire la plus vidée reprend ses jambes.
+  if (genre === 'ouverture' && per > 0 && S.ceinture.defenseurs > 0 && Math.min(...S.souffle.D) < 3 && !options.some(y => y.sorte === 'adjoint')) {
+    const ud = S.souffle.D.indexOf(Math.min(...S.souffle.D.filter((_, i) => S.U.D[i].length)));
+    options.push({ cle: 'defenseurs', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.defenseurs.nom, ico: ADJOINTS.defenseurs.ico, texte: `+2 de jambes à ta ${ORD[ud]} paire de défense.`, cout: `une charge (il en reste ${S.ceinture.defenseurs})`, lecture: [[`ta ${ORD[ud]} paire · jambes`, S.souffle.D[ud]], ['après', Math.min(REGLE.SOUFFLE_MAX, S.souffle.D[ud] + 2)]],
+      fx: () => { S.ceinture.defenseurs--; payer(M, S, 'D', ud, 2, ADJOINTS.defenseurs.nom); M.cours.dire(t, c, `${ADJOINTS.defenseurs.nom} rafraîchit ta paire`, { carte: ADJOINTS.defenseurs.nom }); } });
+  }
+  // L'entraîneur des habiletés : ta prochaine carte de badge jouée part forte (★).
+  if (S.ceinture.habiletes > 0 && !S.habiletes && !options.some(y => y.sorte === 'adjoint')) {
+    options.push({ cle: 'habiletes', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.habiletes.nom, ico: ADJOINTS.habiletes.ico, texte: ADJOINTS.habiletes.texte, cout: `une charge (il en reste ${S.ceinture.habiletes})`, lecture: [['prochaine carte de badge', '→ ★'], ['forte', 'oui']],
+      fx: () => { S.ceinture.habiletes--; S.habiletes = true; M.cours.dire(t, c, `${ADJOINTS.habiletes.nom} prépare le prochain jeu`, { carte: ADJOINTS.habiletes.nom }); } });
+  }
+  // L'adjoint au tableau : ta prochaine carte de jeu se joue deux fois.
+  if (S.ceinture.tableau > 0 && !S.tableau && !options.some(y => y.sorte === 'adjoint')) {
+    options.push({ cle: 'tableau', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.tableau.nom, ico: ADJOINTS.tableau.ico, texte: ADJOINTS.tableau.texte, cout: `une charge (il en reste ${S.ceinture.tableau})`, lecture: [['prochaine carte de jeu', '×2'], ['la deuxième', 'moins dangereuse']],
+      fx: () => { S.ceinture.tableau--; S.tableau = true; M.cours.dire(t, c, `${ADJOINTS.tableau.nom} dessine le jeu`, { carte: ADJOINTS.tableau.nom }); } });
+  }
+  // Le médecin du banc : un blessé du match revient la période suivante (un risque d'aggravation).
+  if (tous.includes('reponse') && S.ceinture.medecin > 0 && S.blesses.length > 0 && !options.some(y => y.sorte === 'adjoint')) {
+    const b = S.blesses.find(bl => !bl.fini && bl.matchs <= 3);
+    if (b) {
+      options.push({ cle: 'medecin', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.medecin.nom, ico: ADJOINTS.medecin.ico, texte: `${nomCourt(b.joueur)} revient au jeu à la prochaine période.`, cout: 'un risque que la blessure s\'aggrave', lecture: [[nomCourt(b.joueur), b.nom], ['retour', 'période suivante']],
+        fx: () => {
+          S.ceinture.medecin--;
+          if (MOTEUR.de() < 0.15) { b.matchs += 5; b.fini = true; S.finis.push(b.joueur); M.cours.dire(t, c, `${ADJOINTS.medecin.nom} : ${nomCourt(b.joueur)} s'aggrave — ${b.matchs} matchs`, { carte: ADJOINTS.medecin.nom, rate: true }); }
+          else { S.blesses.splice(S.blesses.indexOf(b), 1); M.cours.dire(t, c, `${ADJOINTS.medecin.nom} : ${nomCourt(b.joueur)} revient au jeu`, { carte: ADJOINTS.medecin.nom, fort: true }); }
+        } });
+    }
+  }
   // Les adjoints élargis (passe 9) : une charge, à l'arrêt de son genre ; un seul offert par arrêt.
   for (const k of ['avantage', 'desavantage', 'mises', 'gardiens', 'eclaireur']) {
     const a = ADJOINTS[k]; if (!(S.ceinture[k] > 0) || !a.genres.some(g => tous.includes(g)) || options.some(y => y.sorte === 'adjoint')) continue;
@@ -1419,7 +1477,8 @@ function leverLIntention(M) {
 
 /* ---------- LA TABLE DES RENCONTRES : ce que la PAIRE de cartes change à ce que le moteur va tirer ---------- */
 const CLASSE = { coach: 'coach', entree: 'unite', pousser: 'unite', premiere: 'unite', meilleurs: 'unite', tete: 'unite', court: 'unite', fermer: 'ferme', defensif: 'ferme', prepare: 'att', dur: 'dur', filet: 'filet', physio: 'repos', video: 'video',
-  tir: 'att', passe: 'att', ecran: 'att', mise: 'att', echappee: 'att', reservoir: 'att', coin: 'coin', policier: 'policier', bloc: 'bloc', ombre: 'ombre', vol: 'vol', arret: 'repos' };
+  tir: 'att', passe: 'att', ecran: 'att', mise: 'att', echappee: 'att', reservoir: 'att', coin: 'coin', policier: 'policier', bloc: 'bloc', ombre: 'ombre', vol: 'vol', arret: 'repos',
+  contesteur: 'video', motivateur: 'repos', replacement: 'repos', defenseurs: 'repos', habiletes: 'repos', tableau: 'repos', medecin: 'repos' };
 export const RENCONTRES = {
   ouvert: { paires: [['att', 'att']], texte: 'Deux cartes d\'attaque : une chance de chaque côté, et deux minutes de jeu ouvert, plus de lancers pour les deux.' },
   etouffee: { paires: [['att', 'ombre']], texte: 'Une chance contre L\'ombre : étouffée, elle est deux fois moins dangereuse.' },
@@ -1449,6 +1508,7 @@ function appliquerLaPaire(M, x, cles) {
     if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); S.defausse.push(o.carte); S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
     const avant = new Set(S.poses);
     o.fx();
+    if (S.tableau && o.sorte === 'carte' && CARTES[o.carte.cle].sorte) { S.tableau = false; const avant2 = S.poses.length; o.fx(); for (let k = avant2; k < S.poses.length; k++) { const it = S.poses[k]; if (it.cq) it.cq.q *= 0.7; } C.dire(t, c, `${ADJOINTS.tableau.nom} : le même jeu, une deuxième fois`, { carte: ADJOINTS.tableau.nom }); }
     neuves[c] = S.poses.filter(it => !avant.has(it));
     if (REGLE.K_JEU < 1 && neuves[c].some(it => it.sorte === 'chance' && it.origine === 'carte')) effet(M, c, REGLE.K_JEU, REGLE.FENETRE_JEU, 'Le jeu dessiné');
     if (REGLE.K_BASE < 1 && o.sorte === 'base' && ['entree', 'pousser', 'tete', 'court', 'prepare'].includes(o.cle)) effet(M, autre(c), REGLE.K_BASE, 2, o.nom);
