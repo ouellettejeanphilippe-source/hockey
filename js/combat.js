@@ -136,9 +136,72 @@ export const CARTES = {
   replique: { sorte: 'cond', niveau: 3, moments: ['reponse', 'mi', 'zone', 'clou'], nom: 'La réplique en trente secondes', ico: '💥', cout: 0, badges: null, texte: 'Jouée dans la présence qui suit leur but : ta chance est beaucoup plus dangereuse.' },
   sortcachot: { sorte: 'cond', niveau: 2, moments: ['mi', 'reponse', 'ouverture', 'finserree-'], nom: 'Le joueur qui sort du cachot', ico: '🗝', cout: 0, badges: null, texte: 'À la fin de ta punition, ton joueur sort en échappée. Très dangereuse si l\'adversaire a eu une punition ce match.' },
   butdesav: { sorte: 'cond', niveau: 3, moments: ['desavantage', 'mi', 'finserree-'], nom: 'Le but en désavantage', ico: '⬇', cout: 0, badges: ['checker', 'deuxsens'], texte: 'À court d\'un homme, une échappée. Très dangereuse si ton joueur a le badge Checker ou Deux-sens.' },
+  /* Passe 13 · V35 vague 3 : onze décisions et quatre conditions. */
+  retardement: { sorte: 'jeu', niveau: 2, moments: ['avantage', 'mi', 'clou'], nom: 'La punition à retardement', ico: '✋', cout: 0, badges: null, texte: 'L\'arbitre lève le bras : retirer ton gardien pour un sixième attaquant, ou garder le filet.' },
+  deuxvag: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'ouverture', 'clou'], nom: 'La deuxième vague', ico: '🌀', cout: 0, badges: null, texte: 'Ton défenseur suit l\'attaque : une chance de plus s\'il passe, mais une échappée contre s\'il manque.' },
+  tirpatins: { sorte: 'jeu', niveau: 1, moments: ['mi', 'zone', 'reponse', 'ouverture'], nom: 'Le tir dans les patins', ico: '🦶', cout: 0, badges: null, texte: 'Ton tireur vise bas : un rebond devant le filet, ou un tir normal au filet.' },
+  entrejamb: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'clou', 'finserree-'], nom: 'Entre les jambières', ico: '🔽', cout: 0, badges: null, texte: 'Ton tireur vise entre les jambières du gardien : dangereux de près, risqué de loin.' },
+  spinorama: { sorte: 'jeu', niveau: 3, moments: ['mi', 'zone', 'prolongation', 'finserree-'], nom: 'La spinorama', ico: '🌪', cout: 0, badges: ['manieur'], texte: 'Ton manieur tourne sur lui-même : leur gardien est pris de côté, ou il perd la rondelle.' },
+  rabattue: { sorte: 'jeu', niveau: 1, moments: ['mi', 'tenir', 'garder', 'ouverture'], nom: 'La rondelle rabattue', ico: '🖐', cout: 0, badges: null, texte: 'Ton défenseur rabat la rondelle de la main dans ta zone : une sortie rapide, ou dégager.' },
+  coincer: { sorte: 'jeu', niveau: 1, moments: ['mi', 'ouverture', 'coup', 'tenir'], nom: 'Coincer à la bande', ico: '📌', cout: 0, badges: ['physique', 'energie'], texte: 'Ton plombier coince la rondelle : un sifflet pour changer de trio, ou garder le jeu.' },
+  aveugle: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'reponse', 'finserree-'], nom: 'La passe aveugle', ico: '🙈', cout: 0, badges: ['passeur', 'manieur'], texte: 'Ton passeur lance sans regarder vers l\'enclave : grosse chance, ou revirement.' },
+  passbande: { sorte: 'jeu', niveau: 1, moments: ['mi', 'ouverture', 'tenir', 'garder'], nom: 'La passe de bande', ico: '➡', cout: 0, badges: null, texte: 'La sortie de zone par la bande : sûre et lente, ou porter la rondelle.' },
+  proteger: { sorte: 'jeu', niveau: 1, moments: ['mi', 'ouverture', 'coup', 'clou'], nom: 'Protéger la rondelle', ico: '🦾', cout: 0, badges: ['power', 'physique'], texte: 'Ton power forward garde la rondelle le long de la bande : user leur trio, ou passer.' },
+  feintetir: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'ouverture', 'avantage'], nom: 'La feinte du tir frappé', ico: '🎻', cout: 0, badges: null, texte: 'Ton défenseur arme et ne tire pas : leur défenseur se couche, la passe ou le vrai tir.' },
+  michigan: { sorte: 'cond', niveau: 5, moments: ['mi', 'zone', 'prolongation'], nom: 'Le Michigan', ico: '🪝', cout: 0, badges: ['manieur'], texte: 'Derrière leur filet, ton manieur soulève la rondelle sur sa palette. Il faut un Platine.' },
+  coupatin: { sorte: 'cond', niveau: 3, moments: ['mi', 'zone', 'reponse', 'clou'], nom: 'Le coup de patin', ico: '⛸', cout: 0, badges: null, texte: 'La rondelle rentre sur un patin. La reprise peut annuler le but.' },
+  bonecart: { sorte: 'cond', niveau: 2, moments: ['mi', 'ouverture', 'finserree+', 'garder'], nom: 'Le bon écart', ico: '📐', cout: 0, badges: null, texte: 'Ta paire garde l\'écart juste sur leur entrée de zone : leur chance tombe.' },
+  contrebloc: { sorte: 'cond', niveau: 3, moments: ['mi', 'reponse', 'tenir', 'finserree+'], nom: 'La contre-attaque du bloc', ico: '🪃', cout: 0, badges: ['defensif', 'physique'], texte: 'Ton défenseur bloque et repart : une échappée si c\'est un Défensif ou un Physique.' },
+  /* Passe 15 · V35 vague 5 : quatre cartes à époque, un adjoint. */
+  lucarne: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'finserree-', 'clou'], nom: 'Dans la lucarne', ico: '⬆', cout: 0, badges: null, texte: 'Ton sniper vise le haut : très dangereux si le coin est ouvert, risqué si leur gardien est debout.' },
+  degvitre: { sorte: 'jeu', niveau: 2, moments: ['mi', 'tenir', 'garder', 'finserree+'], nom: 'Le dégagement par la vitre', ico: '🪟', cout: 0, badges: null, texte: 'Sous pression, la rondelle par-dessus la vitre : un repos avant 2005, une mineure après.' },
+  deuxlignes: { sorte: 'jeu', niveau: 2, moments: ['mi', 'ouverture', 'reponse', 'finserree-'], nom: 'La passe de deux lignes', ico: '⏩', cout: 0, badges: null, texte: 'Avant 2005, un hors-jeu sifflé et une pause ; après, une échappée.' },
+  troistrois: { sorte: 'cond', niveau: 3, moments: ['mi', 'prolongation'], nom: 'Le trois contre trois', ico: '🌟', cout: 0, badges: null, texte: 'En prolongation après 2015 : ton meilleur trio garde la rondelle jusqu\'à la chance parfaite.' },
+  /* Passe 16 · V35 vague 7 : huit coups qui brisent les règles (famille 12). */
+  fausseblessure: { sorte: 'jeu', niveau: 3, moments: ['mi', 'clou', 'finserree+'], nom: 'La fausse blessure', ico: '🤕', cout: 0, badges: null, texte: 'Ton gardien fait semblant d\'être blessé : un arrêt de jeu volé, ou deux minutes pour simulation.' },
+  filetdecroche: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'reponse'], nom: 'Le filet décroché', ico: '🥅', cout: 0, badges: null, texte: 'Ton défenseur accroche le filet en douce : un sifflet volé, ou une mineure pour retard.' },
+  sixpouces: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'avantage', 'clou'], nom: 'Les six pouces', ico: '💢', cout: 0, badges: ['physique', 'energie'], texte: 'Ton dur donne un coup de bâton vicieux après le sifflet : des jambes en moins chez eux, ou une mineure.' },
+  instigateur: { sorte: 'jeu', niveau: 3, moments: ['mi', 'clou', 'coup'], nom: 'L\'instigateur', ico: '😤', cout: 0, badges: ['bagarreur'], texte: 'Ton policier provoque leur meilleur joueur : une bagarre dont il sort, mais l\'instigateur paie.' },
+  gardiensorti: { sorte: 'jeu', niveau: 4, moments: ['mi', 'clou', 'finserree-'], nom: 'Le gardien sorti', ico: '🚨', cout: 0, badges: null, texte: 'Tu retires ton gardien en plein match : un attaquant de plus, ou un but dans un filet vide.' },
+  coupblesse: { sorte: 'jeu', niveau: 5, moments: ['mi', 'coup'], nom: 'Le coup sur le blessé', ico: '💀', cout: 0, badges: ['bagarreur'], texte: 'Ton dur cible leur joueur amoché : il sort, mais une majeure te guette.' },
+  butasirene: { sorte: 'cond', niveau: 3, moments: ['clou', 'finserree-'], nom: 'Le but à la sirène', ico: '🔔', cout: 0, badges: null, texte: 'Ton sniper lance à la dernière seconde de la période. Il faut tirer de l\'arrière.' },
+  tirpenalite: { sorte: 'cond', niveau: 2, moments: ['mi', 'zone', 'echappee'], nom: 'Le tir de pénalité', ico: '🎯', cout: 0, badges: null, texte: 'Ton porteur est accroché en échappée : un tir de pénalité si l\'arbitre le voit.' },
+  /* Passe 17 · V35 vague 8 : douze coups de plus (famille 12 suite). */
+  mesurepalette: { sorte: 'cond', niveau: 3, moments: ['finserree-', 'finserree', 'clou'], nom: 'La mesure de leur palette', ico: '📏', cout: 0, badges: null, texte: 'Tu demandes la mesure de leur palette : illégale, l\'avantage à toi. Légale, une mineure à toi.' },
+  coupquiblesse: { sorte: 'jeu', niveau: 5, moments: ['mi', 'coup', 'clou'], nom: 'Le coup qui blesse', ico: '🩻', cout: 0, badges: ['bagarreur'], texte: 'Ton policier vise leur meilleur joueur : il sort du match, mais une suspension te guette.' },
+  messagerech: { sorte: 'jeu', niveau: 2, moments: ['ouverture', 'mi'], nom: 'Le message du réchauffement', ico: '🫵', cout: 0, badges: ['bagarreur', 'physique'], texte: 'Ton policier patine à la ligne rouge : leurs petits joueurs frappent moins ce soir.' },
+  sixquatre: { sorte: 'cond', niveau: 3, moments: ['avantage', 'finserree-', 'clou'], nom: 'Le six contre quatre', ico: '🫸', cout: 0, badges: null, texte: 'En avantage en fin de match, tu retires le gardien : six attaquants contre quatre.' },
+  tropjoueurs: { sorte: 'jeu', niveau: 4, moments: ['desavantage', 'finserree-'], nom: 'Le trop de joueurs volontaire', ico: '🚫', cout: 0, badges: null, texte: 'À deux hommes de moins, un joueur de trop saute : la punition ne peut pas se servir.' },
+  defpenalite: { sorte: 'jeu', niveau: 4, moments: ['mi', 'prolongation'], nom: 'Le défenseur au tir de pénalité', ico: '🤺', cout: 0, badges: null, texte: 'En fusillade, ton défenseur fonce sur leur tireur : une vieille règle qui n\'existe plus.' },
+  changdegag: { sorte: 'jeu', niveau: 2, moments: ['mi', 'ouverture', 'clou'], nom: 'Le changement après le dégagement', ico: '🧹', cout: 0, badges: null, texte: 'Ton trio change malgré le dégagement refusé : des jambes fraîches, ou une mineure.' },
+  tirprovoque: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'echappee'], nom: 'Le tir de pénalité provoqué', ico: '🎪', cout: 0, badges: ['manieur'], texte: 'Ton manieur se laisse tomber en échappée : un tir de pénalité, ou une mineure pour avoir plongé.' },
+  gardtemps: { sorte: 'jeu', niveau: 1, moments: ['mi', 'tenir', 'garder', 'finserree+'], nom: 'Le gardien qui prend son temps', ico: '⏳', cout: 0, badges: null, texte: 'Ton gardien traîne avant la mise en jeu : ton trio reprend son souffle, ou une mineure pour retard.' },
+  coudetete: { sorte: 'jeu', niveau: 3, moments: ['mi', 'coup', 'clou'], nom: 'Le coude à la tête', ico: '🫨', cout: 0, badges: ['bagarreur', 'physique'], texte: 'Ton dur donne un coude vicieux : leur vedette joue diminuée, mais une suspension te guette.' },
+  coupmains: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'clou', 'coup'], nom: 'Le coup sur les mains', ico: '🫲', cout: 0, badges: ['physique'], texte: 'Un coup de bâton sur les mains de leur sniper : il rate ses tirs, ou une mineure pour toi.' },
+  harponnage: { sorte: 'jeu', niveau: 2, moments: ['mi', 'coup', 'clou', 'ouverture'], nom: 'Le harponnage', ico: '🪛', cout: 0, badges: null, texte: 'Ton défenseur accroche leur trio : ils s\'usent, ou une double mineure à toi.' },
+  /* V35 vague 9 : familles 13 à 16. */
+  gardienmarque: { sorte: 'jeu', niveau: 3, moments: ['mi', 'finserree+', 'garder'], nom: 'Le gardien qui marque', ico: '🥅', cout: 0, badges: null, gardien: true, texte: 'Filet désert pour eux : ton gardien tire. Un but, ou la rondelle perdue devant ton filet.' },
+  gardienbagar: { sorte: 'jeu', niveau: 3, moments: ['mi', 'coup', 'clou'], nom: 'Le gardien bagarreur', ico: '🥊', cout: 0, badges: ['bagarreur'], texte: 'Ton gardien jette les gants : sa punition servie par un patineur, mais tout le banc se lève.' },
+  relayeur: { sorte: 'cond', niveau: 2, moments: ['mi', 'garder', 'tenir', 'finserree'], nom: 'Le relayeur', ico: '🔄', cout: 0, badges: null, gardien: true, texte: 'Ton gardien entre en relève : il garde mieux son premier tiers.' },
+  grandgardien: { sorte: 'cond', niveau: 2, moments: ['mi', 'zone', 'tenir'], nom: 'Le grand gardien', ico: '🧱', cout: 0, badges: null, gardien: true, texte: 'Ton gardien ferme les angles : leurs tirs de loin perdent.' },
+  batoneleve: { sorte: 'cond', niveau: 2, moments: ['mi', 'coup', 'clou', 'desavantage'], nom: 'Le bâton élevé non vu', ico: '🏒', cout: 0, badges: null, texte: 'Kerry Fraser n\'a rien vu : une punition contre toi n\'est pas sifflée.' },
+  arbitrerattrape: { sorte: 'cond', niveau: 2, moments: ['mi', 'coup', 'clou'], nom: 'L\'arbitre qui se rattrape', ico: '⚖', cout: 0, badges: null, texte: 'Après un mauvais appel contre toi, le prochain va à eux.' },
+  paroleauc: { sorte: 'jeu', niveau: 2, moments: ['mi', 'desavantage', 'coup'], nom: 'La parole au capitaine', ico: '©', cout: 0, badges: null, texte: 'Ton capitaine parle à l\'arbitre : la punition tombe, ou il en prend une pour avoir trop parlé.' },
+  rapportarbitre: { sorte: 'cond', niveau: 3, moments: ['mi', 'coup', 'clou'], nom: 'Le rapport de l\'arbitre', ico: '📋', cout: 0, badges: ['bagarreur'], texte: 'Après une bagarre, l\'arbitre écrit son rapport : une suspension possible pour le premier qui a frappé.' },
+  mineuredouble: { sorte: 'cond', niveau: 2, moments: ['mi', 'avantage', 'coup'], nom: 'La mineure double', ico: '🩸', cout: 0, badges: null, texte: 'Leur bâton élevé fait saigner : quatre minutes au lieu de deux.' },
+  arbitrerecrue: { sorte: 'cond', niveau: 1, moments: ['mi', 'zone', 'coup', 'ouverture'], nom: 'L\'arbitre recrue', ico: '🔰', cout: 0, badges: null, texte: 'L\'arbitre recrue siffle un peu au hasard : des punitions imprévues, des deux côtés.' },
+  hymne: { sorte: 'cond', niveau: 1, moments: ['ouverture'], nom: 'L\'hymne chanté par la foule', ico: '🎤', cout: 0, badges: null, texte: 'La foule chante l\'hymne : ton premier trio commence en feu.' },
+  oleole: { sorte: 'cond', niveau: 2, moments: ['mi', 'clou', 'finserree+'], nom: 'Le « Olé, olé »', ico: '🎶', cout: 0, badges: null, texte: 'Tu mènes de trois : la foule chante, leurs joueurs doutent.' },
+  chapeaux: { sorte: 'cond', niveau: 3, moments: ['mi', 'zone', 'clou'], nom: 'Les chapeaux sur la glace', ico: '🎩', cout: 0, badges: ['sniper'], texte: 'Un tour du chapeau chez toi : la glace se nettoie, ton trio reprend du souffle, et des jetons.' },
+  foulesifflegardien: { sorte: 'cond', niveau: 2, moments: ['mi', 'garder', 'finserree'], nom: 'La foule qui siffle son gardien', ico: '😤', cout: 0, badges: null, gardien: true, texte: 'Après trois buts contre à domicile, la foule hue ton gardien : son % baisse.' },
+  silence: { sorte: 'cond', niveau: 2, moments: ['mi', 'finserree', 'clou'], nom: 'Le silence', ico: '🤫', cout: 0, badges: null, texte: 'Un but contre en fin de match chez toi : la foule se tait, ton trio doute.' },
+  unedulendemain: { sorte: 'cond', niveau: 2, moments: ['mi', 'clou', 'finserree+'], nom: 'La une du lendemain', ico: '📰', cout: 0, badges: null, texte: 'Après un gros match gagné, des jetons et la lancée du joueur du match.' },
+  citationfache: { sorte: 'jeu', niveau: 2, moments: ['mi', 'coup', 'clou'], nom: 'La citation qui fâche', ico: '💢', cout: 0, badges: null, texte: 'Ton capitaine dit un mot de trop : leur discipline baisse, mais leur dur cherche le tien.' },
+  coachpique: { sorte: 'jeu', niveau: 2, moments: ['mi', 'coup', 'ouverture'], nom: 'Le coach qui pique', ico: '🗣', cout: 0, badges: null, texte: 'Ton coach provoque l\'adversaire en conférence de presse : leur discipline baisse au prochain jeu.' },
+  entrevueentracte: { sorte: 'cond', niveau: 2, moments: ['mi', 'ouverture', 'zone'], nom: 'L\'entrevue d\'entracte', ico: '🎙', cout: 0, badges: null, texte: 'Un joueur nommé parle à l\'entracte : sa lancée démarre, ou il est déconcentré.' },
 };
 /* La famille d'une carte : sa couleur à l'écran (l'attaque, la défense, le jeu robuste, le jeu d'équipe). */
-export const FAMILLE = { deuxun: 'att', sortie: 'jeu', entree: 'att', uncontreun: 'att', transversale: 'att', pointe: 'att', echecavant: 'rob', miseenjeu: 'jeu', couvrir: 'def', contre: 'att', derriere: 'att', degagement: 'def', feinte: 'att', dosaumur: 'att', fraiches: 'jeu', feu: 'att', premiere: 'jeu', partisans: 'def', couvercle: 'def', revanche: 'att', quatrieme: 'rob', parfait: 'def', rouge: 'att', mince: 'jeu', durs: 'rob', cahier: 'jeu', chimie: 'att', deviation: 'att', montee: 'att', trafic: 'att', relais: 'jeu', surnombre: 'att', avance: 'def', riposte: 'att', muraille: 'def', egal: 'jeu', vitesse: 'att', passerouge: 'att', remise: 'jeu', rebond: 'att', changvol: 'jeu', geler: 'def', cinqtrois: 'att', tirdesq: 'att', jeubande: 'rob', plonger: 'rob', misetrichee: 'jeu', lob: 'def', passdos: 'att', replique: 'att', sortcachot: 'att', butdesav: 'def', tir: 'att', passe: 'att', echappee: 'att', reservoir: 'att', arret: 'jeu', ombre: 'def', bloc: 'def', vol: 'def', coin: 'rob', policier: 'rob', ecran: 'rob', mise: 'jeu' };
+export const FAMILLE = { deuxun: 'att', sortie: 'jeu', entree: 'att', uncontreun: 'att', transversale: 'att', pointe: 'att', echecavant: 'rob', miseenjeu: 'jeu', couvrir: 'def', contre: 'att', derriere: 'att', degagement: 'def', feinte: 'att', dosaumur: 'att', fraiches: 'jeu', feu: 'att', premiere: 'jeu', partisans: 'def', couvercle: 'def', revanche: 'att', quatrieme: 'rob', parfait: 'def', rouge: 'att', mince: 'jeu', durs: 'rob', cahier: 'jeu', chimie: 'att', deviation: 'att', montee: 'att', trafic: 'att', relais: 'jeu', surnombre: 'att', avance: 'def', riposte: 'att', muraille: 'def', egal: 'jeu', vitesse: 'att', passerouge: 'att', remise: 'jeu', rebond: 'att', changvol: 'jeu', geler: 'def', cinqtrois: 'att', tirdesq: 'att', jeubande: 'rob', plonger: 'rob', misetrichee: 'jeu', lob: 'def', passdos: 'att', replique: 'att', sortcachot: 'att', butdesav: 'def', retardement: 'att', deuxvag: 'att', tirpatins: 'att', entrejamb: 'att', spinorama: 'att', rabattue: 'def', coincer: 'rob', aveugle: 'att', passbande: 'def', proteger: 'rob', feintetir: 'att', michigan: 'att', coupatin: 'att', bonecart: 'def', contrebloc: 'def', lucarne: 'att', degvitre: 'def', deuxlignes: 'att', troistrois: 'att', tir: 'att', passe: 'att', echappee: 'att', reservoir: 'att', arret: 'jeu', ombre: 'def', bloc: 'def', vol: 'def', coin: 'rob', policier: 'rob', ecran: 'rob', mise: 'jeu', fausseblessure: 'rob', filetdecroche: 'rob', sixpouces: 'rob', instigateur: 'rob', gardiensorti: 'rob', coupblesse: 'rob', butasirene: 'att', tirpenalite: 'att', mesurepalette: 'rob', coupquiblesse: 'rob', messagerech: 'rob', sixquatre: 'rob', tropjoueurs: 'rob', defpenalite: 'rob', changdegag: 'rob', tirprovoque: 'rob', gardtemps: 'rob', coudetete: 'rob', coupmains: 'rob', harponnage: 'rob', gardienmarque: 'att', gardienbagar: 'rob', relayeur: 'def', grandgardien: 'def', batoneleve: 'rob', arbitrerattrape: 'jeu', paroleauc: 'jeu', rapportarbitre: 'rob', mineuredouble: 'att', arbitrerecrue: 'jeu', hymne: 'jeu', oleole: 'jeu', chapeaux: 'att', foulesifflegardien: 'def', silence: 'def', unedulendemain: 'jeu', citationfache: 'rob', coachpique: 'rob', entrevueentracte: 'jeu' };
 export const ADJOINTS = {
   video: { nom: 'Le vidéo', ico: '📺', texte: 'Conteste leur dernier but : annulé deux fois sur trois, sinon une mineure à toi.' },
   physio: { nom: 'Le préparateur', ico: '💪', texte: '+2 de jambes à ton unité envoyée la plus vidée ; ses joueurs s\'usent un peu pour la suite de la saison.' },
@@ -148,6 +211,31 @@ export const ADJOINTS = {
   mises: { nom: 'L\'entraîneur des mises en jeu', ico: '⭕', texte: 'À une mise en jeu en zone : gagnée dans la leur, tu lances plus ; dans la tienne, ils lancent moins. Une minute et demie.', genres: ['zone', 'tenir'] },
   eclaireur: { nom: 'L\'éclaireur', ico: '🔭', texte: 'Il a vu leur cahier de jeux : pendant cinq minutes, leurs chances de carte sont surveillées et moins dangereuses.', genres: ['mi', 'ouverture'] },
   arret: { nom: 'Le temps d\'arrêt', ico: '⏱', texte: 'Une fois : +1 de jambes partout, et tu peux faire un échange dans tes trios.' },
+  contesteur: { nom: 'Le contesteur', ico: '🚩', texte: 'Conteste un hors-jeu sur leur but : annulé une fois sur deux, sinon une mineure à toi.' },
+  motivateur: { nom: 'Le motivateur', ico: '📣', texte: 'À l\'entracte, si tu tires de l\'arrière : ton club lance plus les cinq premières minutes.', genres: ['ouverture'] },
+  replacement: { nom: 'Le replacement', ico: '🔄', texte: 'Après un but contre : ta paire de défense en jeu reprend ses jambes.', genres: ['reponse'] },
+  defenseurs: { nom: 'L\'entraîneur des défenseurs', ico: '🔷', texte: 'En début de période : ta paire de défense la plus vidée reprend ses jambes.' },
+  habiletes: { nom: 'L\'entraîneur des habiletés', ico: '✨', texte: 'Ta prochaine carte de badge jouée part forte (★), même si son porteur est Argent.' },
+  tableau: { nom: 'L\'adjoint au tableau', ico: '📝', texte: 'Ta prochaine carte de jeu se joue deux fois ; la deuxième, ils le connaissent.' },
+  medecin: { nom: 'Le médecin du banc', ico: '🩺', texte: 'Un joueur blessé dans le match revient pour la période suivante : un risque qu\'elle s\'aggrave.' },
+  avants: { nom: 'L\'entraîneur des avants', ico: '🔶', texte: 'En début de période : ton trio le plus vidé reprend ses jambes.' },
+  misesechec: { nom: 'L\'entraîneur des mises en échec', ico: '💫', texte: 'Pendant cinq minutes, tes mises en échec font perdre du souffle au trio adverse.' },
+  chrono: { nom: 'Le chronométreur', ico: '⏰', texte: 'Ton trio enfermé dans sa zone change quand même, une fois.' },
+  boxeur: { nom: 'Le boxeur', ico: '🥋', texte: 'Ton policier gagne plus souvent la prochaine bagarre.' },
+  tirs: { nom: 'L\'entraîneur des tirs', ico: '🔁', texte: 'Une chance de carte ratée se rejoue, une fois.' },
+  preparateur: { nom: 'Le préparateur mental', ico: '🧠', texte: 'Après un but contre, ta main garde sa meilleure carte au lieu de la jeter.' },
+  soigneur: { nom: 'Le soigneur', ico: '💧', texte: 'Des jambes à ton joueur le plus vidé ; une charge par période au plus.' },
+  /* V35 vague 7 : dix adjoints (famille 3 suite). */
+  changements: { nom: 'Le gars des changements', ico: '🚪', texte: 'Ton prochain changement ne cause pas de punition pour trop de joueurs, une fois.' },
+  degagements: { nom: 'Le spécialiste des dégagements', ico: '❄', texte: 'Ton prochain dégagement ne peut pas être refusé, une fois.' },
+  sortieadj: { nom: 'L\'adjoint de la sortie', ico: '🔓', texte: 'Ta prochaine sortie de zone coûte zéro et reste en main après l\'avoir jouée.' },
+  lecteur: { nom: 'Le lecteur d\'arbitres', ico: '👓', texte: 'Un soir d\'arbitres sévères, ta discipline tient : pas de punitions en plus.' },
+  defoff: { nom: 'L\'entraîneur des défenseurs offensifs', ico: '🏹', texte: 'Tes défenseurs offensifs : leurs tirs de la pointe passent plus souvent pendant cinq minutes.' },
+  portier: { nom: 'Le portier du cachot', ico: '🔑', texte: 'Ton joueur sort du cachot quelques secondes plus tôt ; vu, une mineure de plus.', genres: ['desavantage'] },
+  rechauffadj: { nom: 'L\'adjoint du réchauffement', ico: '🔥', texte: 'Avant le match, un trio choisi commence avec plus de souffle.', genres: ['ouverture'] },
+  oreille: { nom: 'L\'oreille du banc d\'en face', ico: '👂', texte: 'Tu vois leur prochaine carte ; pris, une amende en jetons et il est suspendu.' },
+  ancien: { nom: 'L\'ancien de la maison', ico: '🏠', texte: 'Il double l\'effet de la revanche quand eux ont marqué le dernier but.', genres: ['reponse'] },
+  vieuxchum: { nom: 'Le vieux chum', ico: '🤝', texte: '« Laisser le coach faire » à ta place, sans payer la décision, une fois.' },
 };
 const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', energie: 'coin', power: 'ecran', physique: 'coin', checker: 'ombre', deuxsens: 'ombre', defensif: 'bloc', manieur: 'echappee', bagarreur: 'policier' };
 
@@ -1031,7 +1119,7 @@ const GENRES = {
   mi: { nom: 'La mi-période', rdv: true },
   avantage: { nom: 'L\'avantage' }, desavantage: { nom: 'Le désavantage' }, reponse: { nom: 'La réponse' }, clou: { nom: 'Après ton but' },
   zone: { nom: 'La mise en jeu en zone adverse' }, tenir: { nom: 'La mise en jeu dans ta zone' }, garder: { nom: 'Tenir la dernière minute' }, coup: { nom: 'Le coup' }, finserree: { nom: 'Les cinq dernières minutes' },
-  derniere: { nom: 'La dernière minute' }, prolongation: { nom: 'La prolongation' },
+  derniere: { nom: 'La dernière minute' }, prolongation: { nom: 'La prolongation' }, echappee: { nom: 'L\'échappée' },
 };
 /* Le choix de base d'un genre (hors « laisser le coach faire ») : { cle, nom, texte, cout, lecture, fx } ou null. */
 function baseDe(M, S, genre) {
@@ -1084,6 +1172,7 @@ function optionDeCarte(M, S, carte, genres, x) {
   if (CARTES[carte.cle].sorte) return optionsDeJeu(M, S, carte, genres);
   const def = CARTES[carte.cle], c = S.c, o = autre(c), O = M[o], t = M.horloge, m = M.mineure, an = genres.includes('avantage') && m && m.cote === c;
   if (!def.moments.some(g => genres.includes(g))) return { raison: `se joue à : ${NOM_MOMENTS(carte.cle)}` };
+  if (S.habiletes && !carte.forte) { carte.forte = true; S.habiletes = false; }
   let por = null;
   if (def.badges) {
     por = [...S.U.F.flat(), ...S.U.D.flat()].filter(p => porte(S, p, def) && !estAssis(M, p, t + EPS)).sort((a, b) => palierPorte(b, def) - palierPorte(a, def) || MOTEUR.finition(b) - MOTEUR.finition(a))[0] || null;
@@ -1255,6 +1344,140 @@ const JEUX = {
   replique: X => { const buts = X.M.journal.buts, encaisse = buts.length && buts[buts.length - 1].cote !== X.c && X.t - buts[buts.length - 1].instant < 1; return [{ nom: '', condition: { dit: 'tu viens d\'encaisser un but dans la dernière minute', ok: encaisse }, texte: encaisse ? `La réplique immédiate : ${X.n(X.T)} reçoit une passe et fonce. Très dangereuse.` : `Pas de but récent : une chance ordinaire pour ${X.n(X.T)}.`, porteur: X.T, lecture: X.vsG(X.T), part: encaisse ? 0.8 : 0.5, classe: 'att', go: X.chance(X.T, encaisse ? 2.3 : 1.15, encaisse ? 0.8 : 0.5, { dit: `La réplique : ${X.n(X.T)} répond en trente secondes` }) }]; },
   sortcachot: X => { const puns = X.M.journal.punitions.filter(p => p.cote !== X.c).length, ok = puns > 0; return [{ nom: '', condition: { dit: `l'adversaire a eu au moins une punition ce match (${puns})`, ok }, texte: ok ? `Ton joueur sort du cachot lancé : une échappée dangereuse.` : 'Pas de punition chez eux : une chance ordinaire.', porteur: X.T, lecture: X.vsG(X.T), part: ok ? 0.75 : 0.45, classe: 'att', go: X.chance(X.T, ok ? 2.0 : 1.15, ok ? 0.75 : 0.45, { seul: ok, dit: `${X.n(X.T)} sort du cachot` }) }]; },
   butdesav: X => { const ck = X.F.find(p => aLeBadge(p, 'checker') || aLeBadge(p, 'deuxsens')) || null, ok = !!ck, T = ck || X.T; return [{ nom: '', condition: { dit: `ton trio a un Checker ou un Deux-sens${ck ? ` (${X.n(ck)})` : ''}`, ok }, texte: ok ? `${X.n(T)} vole la rondelle à court d'un homme et part en échappée.` : `Pas le bon profil : une chance ordinaire pour ${X.n(T)}.`, porteur: T, lecture: X.vsG(T), part: ok ? 0.7 : 0.4, classe: 'att', go: X.chance(T, ok ? 2.1 : 1.15, ok ? 0.7 : 0.4, { seul: ok, dit: `Le but en désavantage : ${X.n(T)}` }) }]; },
+  /* ---------- V35 vague 3 : onze décisions ---------- */
+  retardement: X => [
+    { nom: 'Retirer le gardien', texte: `Six contre cinq : ${X.n(X.B1)} reçoit devant le filet. Très dangereux, mais le filet est vide.`, porteur: X.P, cible: X.B1, lecture: X.vsG(X.B1), part: 0.65, classe: 'att', go: X.suite(X.chance(X.B1, 2.1, 0.65, { passeur: X.P, dit: `Le gardien retiré : ${X.n(X.P)} sert ${X.n(X.B1)}` }), X.plus(1.1, 1)) },
+    { nom: 'Garder le gardien', texte: 'On garde le filet couvert : tu lances un peu plus en attendant le sifflet.', lecture: [['ton attaque', X.attEux], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.18, 2) }],
+  deuxvag: X => [
+    { nom: 'Monter', texte: `${X.n(X.DT)} suit l'attaque : ${X.n(X.T)} reçoit une passe de plus, mais une échappée contre si ça rate.`, porteur: X.DT, cible: X.T, lecture: X.vsG(X.T), part: chanceDe(X.jeu(X.DT), X.defEux, 0.45), classe: 'att', go: X.suite(X.chance(X.T, 1.8, chanceDe(X.jeu(X.DT), X.defEux, 0.45), { passeur: X.DT, dit: `La deuxième vague : ${X.n(X.DT)} trouve ${X.n(X.T)}` }), X.moins(1.1, 2)) },
+    { nom: 'Rester', texte: `${X.n(X.DT)} garde la ligne bleue : ils lancent un peu moins, deux minutes.`, porteur: X.DT, lecture: [[`${X.n(X.DT)} · Défense`, X.dfs(X.DT)], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(0.92, 2) }],
+  tirpatins: X => [
+    { nom: 'Viser les patins', texte: `${X.n(X.T)} tire bas : un rebond devant le filet, et tout le monde saute dessus.`, porteur: X.T, lecture: X.vsG(X.T), part: 0.35, classe: 'att', go: X.chance(X.T, 2.0, 0.35, { dit: `${X.n(X.T)} tire dans les patins` }) },
+    { nom: 'Tirer au filet', texte: `${X.n(X.T)} tire normalement : plus sûr, moins surprenant.`, porteur: X.T, lecture: X.vsG(X.T), part: 0.6, classe: 'att', go: X.chance(X.T, 1.3, 0.6, { dit: `${X.n(X.T)} tire au filet` }) }],
+  entrejamb: X => [
+    { nom: 'Entre les jambières', texte: `${X.n(X.T)} vise le cinq : dangereux de près, risqué de loin.`, porteur: X.T, lecture: X.vsG(X.T), part: 0.45, classe: 'att', go: X.chance(X.T, 2.0, 0.45, { dit: `${X.n(X.T)} vise entre les jambières` }) },
+    { nom: 'Lever la rondelle', texte: `${X.n(X.T)} lève la rondelle : un tir plus sûr, coins hauts.`, porteur: X.T, lecture: X.vsG(X.T), part: 0.65, classe: 'att', go: X.chance(X.T, 1.3, 0.65, { dit: `${X.n(X.T)} lève la rondelle` }) }],
+  spinorama: X => { const man = X.F.find(p => aLeBadge(p, 'manieur')) || null, ok = man && palierPorte(man, { badges: ['manieur'] }) >= 3, T = man || X.T; return [
+    { nom: 'Pirouetter', texte: ok ? `${X.n(T)} pivote et surprend leur gardien de côté : très dangereux.` : `${X.n(T)} tente le mouvement : il manque de mains pour le réussir souvent.`, porteur: T, lecture: X.vsG(T), part: ok ? 0.6 : 0.3, classe: 'att', go: X.chance(T, ok ? 2.2 : 1.5, ok ? 0.6 : 0.3, { dit: `La spinorama de ${X.n(T)}` }) },
+    { nom: 'Tirer', texte: `${X.n(T)} tire normalement : sûr et franc.`, porteur: T, lecture: X.vsG(T), part: 0.6, classe: 'att', go: X.chance(T, 1.3, 0.6, { dit: `${X.n(T)} tire` }) }]; },
+  rabattue: X => [
+    { nom: 'Sortir vite', texte: `${X.n(X.DD)} rabat la rondelle et lance la sortie : tu lances un peu plus, deux minutes.`, porteur: X.DD, lecture: [[`${X.n(X.DD)} · Jeu`, X.jeu(X.DD)], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.15, 2) },
+    { nom: 'Dégager', texte: `${X.n(X.DD)} dégage au fond : ils lancent un peu moins, une minute.`, porteur: X.DD, lecture: [[`${X.n(X.DD)} · Défense`, X.dfs(X.DD)], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(0.94, 1) }],
+  coincer: X => [
+    { nom: 'Coincer', texte: `${X.n(X.R)} coince la rondelle : le sifflet, un changement de trio.`, porteur: X.R, lecture: [[`${X.n(X.R)} · Robustesse`, X.rob(X.R)], ['leur attaque', X.attEux]], classe: 'rob', go: X.suite(X.moins(0.9, 1), X.envoyer(0)) },
+    { nom: 'Garder le jeu', texte: `${X.n(X.R)} garde la rondelle et pousse : tu lances un peu plus, une minute.`, porteur: X.R, lecture: [[`${X.n(X.R)} · Robustesse`, X.rob(X.R)], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.06, 1.5) }],
+  aveugle: X => [
+    { nom: 'La passe aveugle', texte: `${X.n(X.P)} passe sans regarder vers l'enclave : ${X.n(X.T)} est là, grosse chance.`, porteur: X.P, cible: X.T, lecture: X.vsG(X.T), part: chanceDe(X.jeu(X.P), X.defEux, 0.35), classe: 'att', go: X.chance(X.T, 2.3, chanceDe(X.jeu(X.P), X.defEux, 0.35), { passeur: X.P, dit: `La passe aveugle : ${X.n(X.P)} trouve ${X.n(X.T)}` }) },
+    { nom: 'Passe sûre', texte: `${X.n(X.P)} cherche des yeux : une passe sûre, un tir de loin.`, porteur: X.P, cible: X.T, lecture: X.vsG(X.T), part: 0.6, classe: 'att', go: X.chance(X.T, 1.3, 0.6, { passeur: X.P, dit: `${X.n(X.P)} trouve ${X.n(X.T)} de loin` }) }],
+  passbande: X => [
+    { nom: 'Par la bande', texte: 'La sortie de zone par la bande : sûre, tu lances un peu plus.', lecture: [['ta défense', X.defMoi], ['leur attaque', X.attEux]], classe: 'jeu', go: X.plus(1.08, 2) },
+    { nom: 'Porter la rondelle', texte: `${X.n(X.DD)} porte la rondelle : plus risqué, mais plus payant.`, porteur: X.DD, lecture: [[`${X.n(X.DD)} · Jeu`, X.jeu(X.DD)], ['leur défense', X.defEux]], part: chanceDe(X.jeu(X.DD), X.defEux, 0.5), classe: 'att', go: X.chance(X.T, 1.6, chanceDe(X.jeu(X.DD), X.defEux, 0.5), { passeur: X.DD, dit: `${X.n(X.DD)} porte et sert ${X.n(X.T)}` }) }],
+  proteger: X => [
+    { nom: 'Protéger', texte: `${X.n(X.R)} garde la rondelle le long de la bande : leur trio s'use. Ils lancent moins, trois minutes.`, porteur: X.R, lecture: [[`${X.n(X.R)} · Robustesse`, X.rob(X.R)], ['leur attaque', X.attEux]], classe: 'rob', go: X.moins(0.85, 3) },
+    { nom: 'Passer', texte: `${X.n(X.R)} remet à ${X.n(X.P)} : tu lances un peu plus, deux minutes.`, porteur: X.R, cible: X.P, lecture: [[`${X.n(X.P)} · Jeu`, X.jeu(X.P)], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.1, 2) }],
+  feintetir: X => [
+    { nom: 'Passer', texte: `${X.n(X.DT)} arme et ne tire pas : leur défenseur se couche, ${X.n(X.T)} reçoit.`, porteur: X.DT, cible: X.T, lecture: X.vsG(X.T), part: chanceDe(X.jeu(X.DT), X.defEux, 0.5), classe: 'att', go: X.chance(X.T, 1.9, chanceDe(X.jeu(X.DT), X.defEux, 0.5), { passeur: X.DT, dit: `La feinte : ${X.n(X.DT)} sert ${X.n(X.T)}` }) },
+    { nom: 'Tirer', texte: `${X.n(X.DT)} tire de la pointe : un tir franc depuis la ligne bleue.`, porteur: X.DT, lecture: X.vsG(X.DT), part: 0.6, classe: 'att', go: X.chance(X.DT, 1.4, 0.6, { dit: `${X.n(X.DT)} tire de la pointe` }) }],
+  /* ---------- V35 vague 3 : quatre conditions ---------- */
+  michigan: X => { const man = X.F.find(p => aLeBadge(p, 'manieur')) || null, ok = man && palierPorte(man, { badges: ['manieur'] }) >= 4, T = man || X.T; return [{ nom: '', condition: { dit: `le trio a un manieur Platine${man ? ` (${X.n(man)})` : ''}`, ok }, texte: ok ? `${X.n(T)} soulève la rondelle derrière le filet et la dépose par-dessus : le Michigan.` : `Pas assez de mains pour le Michigan : une chance ordinaire pour ${X.n(T)}.`, porteur: T, lecture: X.vsG(T), part: ok ? 0.8 : 0.4, classe: 'att', go: X.chance(T, ok ? 2.5 : 1.15, ok ? 0.8 : 0.4, { dit: `Le Michigan de ${X.n(T)}` }) }]; },
+  coupatin: X => { const p = chanceDe(X.tir(X.T), X.arr, 0.5); return [{ nom: '', condition: { dit: `la rondelle rentre sur un patin : ${Math.round(p * 100)} % de chance que la reprise confirme`, ok: true }, texte: `${X.n(X.T)} pousse la rondelle du patin : elle rentre (${Math.round(p * 100)} %). La reprise peut l'annuler (${Math.round((1 - p) * 100)} %).`, porteur: X.T, lecture: X.vsG(X.T), part: p, classe: 'att', go: X.chance(X.T, 1.8, p, { dit: `Le coup de patin de ${X.n(X.T)}` }) }]; },
+  bonecart: X => { const ok = X.defMoi > X.attEux; return [{ nom: '', condition: { dit: `ta défense est meilleure que leur attaque`, ok }, texte: ok ? 'Ta paire garde l\'écart juste : leur entrée de zone tombe à plat. Ils lancent beaucoup moins.' : 'L\'écart est mince : ils lancent à peine moins.', lecture: [['ta défense', X.defMoi], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(ok ? 0.78 : 0.95, 3) }]; },
+  contrebloc: X => { const ok = aLeBadge(X.DD, 'defensif') || aLeBadge(X.DD, 'physique'), T = X.DD; return [{ nom: '', condition: { dit: `ton meilleur défenseur défensif a le badge Défensif ou Physique${ok ? ` (${X.n(T)})` : ''}`, ok }, texte: ok ? `${X.n(T)} bloque le tir et repart en échappée.` : `Le tir est bloqué, mais personne ne repart vite : une chance ordinaire.`, porteur: T, lecture: X.vsG(T), part: ok ? 0.65 : 0.4, classe: 'att', go: X.chance(T, ok ? 2.0 : 1.15, ok ? 0.65 : 0.4, { seul: ok, dit: `La contre-attaque : ${X.n(T)} bloque et repart` }) }]; },
+  /* ---------- V35 vague 5 : quatre cartes à époque ---------- */
+  lucarne: X => { const lire = chanceDe(X.tir(X.T), X.arr, 0.45); return [
+    { nom: 'Viser la lucarne', texte: `${X.n(X.T)} vise la lucarne : ${lire > 0.5 ? 'le coin semble ouvert' : 'c\'est risqué, leur gardien est bien placé'}.`, porteur: X.T, lecture: X.vsG(X.T), part: lire, classe: 'att', go: X.chance(X.T, 2.2, lire, { dit: `${X.n(X.T)} vise la lucarne` }) },
+    { nom: 'Tirer bas', texte: `${X.n(X.T)} vise les jambières : un tir plus sûr.`, porteur: X.T, lecture: X.vsG(X.T), part: 0.55, classe: 'att', go: X.chance(X.T, 1.3, 0.55, { dit: `${X.n(X.T)} tire bas` }) }]; },
+  degvitre: X => { const avt = X.annee < 2005; return [
+    { nom: 'Par-dessus la vitre', texte: avt ? `Avant 2005 : un sifflet et un repos. Ils lancent moins, deux minutes.` : `Après 2005 : une mineure pour retard de jeu. Ils lancent plus, deux minutes.`, lecture: [['époque', `${X.annee}-${String(X.annee + 1).slice(2)}`], ['la règle', avt ? 'repos' : 'mineure']], classe: avt ? 'ferme' : 'coin', go: avt ? X.moins(0.85, 2) : X.moins(1.15, 2) },
+    { nom: 'Dégager au fond', texte: 'Le dégagement au fond de la zone : un répit, sans risque.', lecture: [['ta défense', X.defMoi], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(0.92, 1) }]; },
+  deuxlignes: X => { const ok = X.annee >= 2005; return [
+    { nom: ok ? 'La longue passe' : 'Passer quand même', texte: ok ? `${X.n(X.P)} lance la longue passe : ${X.n(X.T)} part en échappée.` : 'Avant 2005, la passe de deux lignes est un hors-jeu : le sifflet donne une pause.', porteur: ok ? X.P : null, cible: ok ? X.T : null, lecture: ok ? X.vsG(X.T) : [['la règle', 'avant 2005 · hors-jeu']], part: ok ? 0.65 : null, classe: ok ? 'att' : 'ferme', go: ok ? X.chance(X.T, 2.0, 0.65, { seul: true, passeur: X.P, dit: `La passe de deux lignes` }) : X.moins(0.9, 1.5) },
+    { nom: ok ? 'Garder la rondelle' : 'Jouer court', texte: `${X.n(X.P)} joue court : tu lances un peu plus, deux minutes.`, porteur: X.P, lecture: [[`${X.n(X.P)} · Jeu`, X.jeu(X.P)], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.08, 2) }]; },
+  troistrois: X => { const ok = X.annee >= 2015 && X.per >= 3; return [{ nom: '', condition: { dit: `prolongation à trois contre trois (${X.annee >= 2015 ? '3c3 en vigueur' : 'pas encore le 3c3'}${X.per >= 3 ? '' : ', pas en prolongation'})`, ok }, texte: ok ? `Trois contre trois : ${X.n(X.T)} et ${X.n(X.P)} ont toute la glace pour la chance parfaite.` : 'Les conditions ne sont pas réunies : une chance ordinaire.', porteur: X.T, cible: ok ? X.P : null, lecture: ok ? X.vsG(X.T) : [[`${X.n(X.T)} · Tir`, X.tir(X.T)], [`${X.n(X.G)} · Arrêts`, X.arr]], part: ok ? 0.75 : 0.4, classe: 'att', go: X.chance(X.T, ok ? 2.3 : 1.15, ok ? 0.75 : 0.4, { passeur: ok ? X.P : null, dit: ok ? `Le trois contre trois` : null }) }]; },
+  /* Passe 16 · V35 vague 7 : résolutions des coups qui brisent les règles (famille 12). */
+  fausseblessure: X => { const p = chanceDe(X.defMoi, X.attEux, 0.55); return [
+    { nom: 'Faire semblant', texte: `Ton gardien s'effondre : ${p > 0.5 ? 'l\'arbitre devrait siffler' : 'ça sent la simulation'}.`, lecture: [['ton gardien', X.arrMoi], ['le risque', `${Math.round(p * 100)} %`]], part: p, classe: 'filet', go: X.moins(0.8, 1.5) },
+    { nom: 'Rester debout', texte: 'Ton gardien reste solide, pas de risque.', lecture: [['ton gardien', X.arrMoi]], classe: 'filet', go: X.suite() }]; },
+  filetdecroche: X => { const p = chanceDe(X.defMoi, X.attEux, 0.5); return [
+    { nom: 'Décrocher le filet', texte: `Ton défenseur pousse le poteau : ${p > 0.5 ? 'le sifflet devrait tomber' : 'risqué, l\'arbitre est proche'}.`, lecture: [['ta défense', X.defMoi], ['le risque', `${Math.round(p * 100)} %`]], part: p, classe: 'ferme', go: X.moins(0.8, 1) },
+    { nom: 'Tenir la ligne', texte: 'Ta défense tient sans tricher.', lecture: [['ta défense', X.defMoi]], classe: 'ferme', go: X.moins(0.93, 1) }]; },
+  sixpouces: X => { const p = chanceDe(X.rob(X.R), X.attEux, 0.55); return [
+    { nom: 'Le coup vicieux', texte: `${X.n(X.R)} frappe après le sifflet : ${p > 0.5 ? 'ça devrait les refroidir' : 'l\'arbitre est tout près'}.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['le risque', `${Math.round(p * 100)} %`]], part: p, classe: 'dur', go: X.moins(0.75, 2) },
+    { nom: 'Rester propre', texte: `${X.n(X.R)} se retient, le match continue.`, porteur: X.R, classe: 'ferme', go: X.suite() }]; },
+  instigateur: X => { const p = chanceDe(X.rob(X.R), X.attEux, 0.5); return [
+    { nom: 'Provoquer', texte: `${X.n(X.R)} cherche leur meilleur : ${p > 0.5 ? 'la bagarre devrait éclater' : 'risqué, l\'instigateur paie cinq minutes'}.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['leur attaque', X.attEux], ['le risque', `${Math.round(p * 100)} %`]], part: p, classe: 'policier', go: X.moins(0.7, 3) },
+    { nom: 'Garder la tête froide', texte: `${X.n(X.R)} reste sur le banc, pas de bagarre.`, porteur: X.R, classe: 'ferme', go: X.suite() }]; },
+  gardiensorti: X => { const p = chanceDe(X.tir(X.T), X.defEux, 0.45); return [
+    { nom: 'Sortir le gardien', texte: `Tu retires ton gardien : ${p > 0.45 ? 'la pression monte' : 'le filet est vide, c\'est risqué'}.`, lecture: [[`${X.n(X.T)} · Tir`, X.tir(X.T)], ['leur défense', X.defEux], ['le risque', `${Math.round(p * 100)} %`]], part: p, classe: 'att', go: X.chance(X.T, 2.0, p, { dit: 'Gardien sorti' }) },
+    { nom: 'Garder le gardien', texte: 'Ton gardien reste devant son filet.', lecture: [['ton gardien', X.arrMoi]], classe: 'filet', go: X.suite() }]; },
+  coupblesse: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.4); return [
+    { nom: 'Cibler le blessé', texte: `${X.n(X.R)} vise leur joueur amoché : ${p > 0.4 ? 'il devrait sortir' : 'une majeure te guette'}.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['le risque', `${Math.round(p * 100)} %`]], part: p, classe: 'dur', go: X.moins(0.65, 3) },
+    { nom: 'Jouer franc', texte: `${X.n(X.R)} joue le corps au franc jeu.`, porteur: X.R, classe: 'dur', go: X.moins(0.92, 1) }]; },
+  butasirene: X => { const ok = X.d < 0; return [{ nom: '', condition: { dit: `tirer de l'arrière (écart ${X.d})`, ok }, texte: ok ? `Dernière seconde : ${X.n(X.T)} lance de loin.` : 'Tu ne tires pas de l\'arrière.', porteur: X.T, lecture: ok ? X.vsG(X.T) : [['écart', X.d]], part: ok ? 0.3 : 0, classe: 'att', go: X.chance(X.T, ok ? 2.5 : 0, ok ? 0.3 : 0, { dit: ok ? 'But à la sirène' : null }) }]; },
+  tirpenalite: X => { const p = chanceDe(X.tir(X.T), X.defEux, 0.45); const ok = p > 0.4; return [{ nom: '', condition: { dit: `l'arbitre accorde le tir (${Math.round(p * 100)} %)`, ok }, texte: ok ? `${X.n(X.T)} s'avance seul pour le tir de pénalité.` : 'L\'arbitre laisse jouer.', porteur: X.T, lecture: ok ? X.vsG(X.T) : [[`${X.n(X.T)} · Tir`, X.tir(X.T)]], part: ok ? 0.55 : 0.35, classe: 'att', go: X.chance(X.T, ok ? 2.0 : 1.0, ok ? 0.55 : 0.35, { seul: ok, dit: ok ? 'Tir de pénalité' : null }) }]; },
+  /* Passe 17 · V35 vague 8 : douze résolutions (famille 12 suite). */
+  mesurepalette: X => { const ok = X.rob(X.R) >= X.defEux; return [{ nom: '', condition: { dit: `ton dur ${X.n(X.R)} est plus robuste que leur défense (${X.rob(X.R)} ≥ ${X.defEux})`, ok }, texte: ok ? `${X.n(X.R)} a pris la mesure de leur palette : il frappe juste.` : `${X.n(X.R)} n'a pas le dessus.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['leur défense', X.defEux]], part: ok ? 0.6 : 0, classe: 'dur', go: ok ? X.moins(0.7, 4) : X.suite() }]; },
+  coupquiblesse: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.35); return [
+    { nom: 'Le coup vicieux', texte: `${X.n(X.R)} cogne leur vedette : ${p > 0.35 ? 'elle joue diminuée' : 'il risque la majeure'}.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['leur défense', X.defEux]], part: p, classe: 'dur', go: X.moins(0.6, 5) },
+    { nom: 'Reculer', texte: `${X.n(X.R)} garde ses poings dans ses gants.`, porteur: X.R, classe: 'dur', go: X.suite() }]; },
+  messagerech: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.5); return [
+    { nom: 'Envoyer le message', texte: `${X.n(X.R)} plaque fort dès l'échauffement : ${p > 0.5 ? 'le message passe' : 'ça pourrait mal tourner'}.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['leur défense', X.defEux]], part: p, classe: 'dur', go: X.moins(0.85, 3) },
+    { nom: 'Rester tranquille', texte: 'Ton dur attend la première mise en jeu.', porteur: X.R, classe: 'dur', go: X.suite() }]; },
+  sixquatre: X => { const ok = X.d < 0 && X.per >= 2; return [{ nom: '', condition: { dit: `tirer de l'arrière en fin de match (écart ${X.d}, période ${X.per + 1})`, ok }, texte: ok ? `Gardien sorti, six contre quatre : ${X.n(X.T)} a un boulevard.` : 'Les conditions ne sont pas réunies.', porteur: X.T, lecture: ok ? X.vsG(X.T) : [['écart', X.d]], part: ok ? 0.4 : 0, classe: 'att', go: X.chance(X.T, ok ? 2.5 : 0, ok ? 0.4 : 0, { dit: ok ? 'Six contre quatre' : null }) }]; },
+  tropjoueurs: X => { const p = chanceDe(X.jeu(X.P), X.defEux, 0.35); return [
+    { nom: 'Le piège', texte: `Tu envoies trop de joueurs exprès : ${p > 0.35 ? 'leur changement hésite' : 'l\'arbitre te voit'}.`, porteur: X.P, lecture: [[`${X.n(X.P)} · Jeu`, X.jeu(X.P)], ['leur défense', X.defEux]], part: p, classe: 'ferme', go: X.moins(0.75, 2) },
+    { nom: 'Changer normalement', texte: 'Tu fais un changement propre.', classe: 'ferme', go: X.suite() }]; },
+  defpenalite: X => { const p = chanceDe(X.dfs(X.DD), X.arr, 0.3); return [
+    { nom: 'Envoyer le défenseur', texte: `${X.n(X.DD)} s'avance pour le tir de pénalité : ${p > 0.3 ? 'il a un tir' : 'c\'est risqué'}.`, porteur: X.DD, lecture: [[`${X.n(X.DD)} · Défense`, X.dfs(X.DD)], ['leur gardien', X.arr]], part: p, classe: 'att', go: X.chance(X.DD, 1.8, p, { seul: true, dit: 'Défenseur au tir' }) },
+    { nom: 'Envoyer l\'attaquant', texte: `${X.n(X.T)} prend le tir comme d'habitude.`, porteur: X.T, lecture: X.vsG(X.T), part: chanceDe(X.tir(X.T), X.arr, 0.45), classe: 'att', go: X.chance(X.T, 1.5, chanceDe(X.tir(X.T), X.arr, 0.45), { seul: true, dit: 'Tir de pénalité' }) }]; },
+  changdegag: X => { const p = chanceDe(X.jeu(X.P), X.defEux, 0.5); return [
+    { nom: 'Le changement rapide', texte: `Après le dégagement, ${X.n(X.P)} saute sur la glace : ${p > 0.5 ? 'des jambes fraîches' : 'ils reviennent vite'}.`, porteur: X.P, lecture: [[`${X.n(X.P)} · Jeu`, X.jeu(X.P)], ['leur défense', X.defEux]], part: p, classe: 'ferme', go: X.plus(1.1, 2) },
+    { nom: 'Garder le trio', texte: 'Tu laisses ton trio finir sa présence.', classe: 'ferme', go: X.suite() }]; },
+  tirprovoque: X => { const p = chanceDe(X.tir(X.T), X.defEux, 0.4); return [
+    { nom: 'Provoquer le tir', texte: `${X.n(X.T)} fonce au filet pour provoquer l'accrochage : ${p > 0.4 ? 'l\'arbitre siffle' : 'il laisse jouer'}.`, porteur: X.T, lecture: [[`${X.n(X.T)} · Tir`, X.tir(X.T)], ['leur défense', X.defEux]], part: p, classe: 'att', go: X.chance(X.T, 1.8, p, { seul: p > 0.4, dit: p > 0.4 ? 'Tir provoqué' : null }) },
+    { nom: 'Jouer la rondelle', texte: `${X.n(X.T)} cherche le jeu en zone.`, porteur: X.T, classe: 'att', go: X.chance(X.T, 1.0, 0.35) }]; },
+  gardtemps: X => { const p = chanceDe(X.arrMoi, X.attEux, 0.6); return [
+    { nom: 'Prendre son temps', texte: `Ton gardien traîne : ${p > 0.6 ? 'ton trio reprend son souffle' : 'l\'arbitre pourrait siffler'}.`, lecture: [['ton gardien', X.arrMoi], ['leur attaque', X.attEux]], part: p, classe: 'filet', go: X.plus(1.08, 2) },
+    { nom: 'Jouer vite', texte: 'Ton gardien remet la rondelle tout de suite.', classe: 'filet', go: X.suite() }]; },
+  coudetete: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.3); return [
+    { nom: 'Le coude levé', texte: `${X.n(X.R)} lève le coude : ${p > 0.3 ? 'leur vedette hésite' : 'une majeure et cinq minutes à tuer'}.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['leur défense', X.defEux]], part: p, classe: 'dur', go: X.moins(0.6, 5) },
+    { nom: 'Garder les coudes bas', texte: `${X.n(X.R)} joue proprement.`, porteur: X.R, classe: 'dur', go: X.moins(0.92, 1) }]; },
+  coupmains: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.45); return [
+    { nom: 'Frapper les mains', texte: `${X.n(X.R)} frappe les mains du porteur : ${p > 0.45 ? 'la rondelle est libre' : 'il risque la punition'}.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['leur défense', X.defEux]], part: p, classe: 'dur', go: X.moins(0.8, 2) },
+    { nom: 'Couper la ligne de passe', texte: `${X.n(X.R)} se place devant.`, porteur: X.R, classe: 'dur', go: X.moins(0.92, 1) }]; },
+  harponnage: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.4); return [
+    { nom: 'Le harpon', texte: `${X.n(X.R)} lance son bâton en travers : ${p > 0.4 ? 'il coupe l\'élan' : 'c\'est un tir de pénalité pour eux'}.`, porteur: X.R, lecture: [['robustesse', X.rob(X.R)], ['leur défense', X.defEux]], part: p, classe: 'dur', go: X.moins(0.7, 2) },
+    { nom: 'Patiner', texte: `${X.n(X.R)} revient en patinant.`, porteur: X.R, classe: 'dur', go: X.moins(0.95, 1) }]; },
+  /* V35 vague 9 : familles 13 à 16. */
+  gardienmarque: X => { const p = chanceDe(X.arrMoi, X.defEux, 0.3); return [
+    { nom: 'Tirer', texte: `${X.n(X.S.G)} fonce au filet adverse : un but (${Math.round(p * 100)} %), ou la rondelle perdue devant ton propre filet.`, porteur: X.S.G, lecture: [[`${X.n(X.S.G)} · Arrêts`, X.arrMoi], ['leur défense', X.defEux]], part: p, classe: 'filet', go: X.chance(X.T, 2.5, p, { dit: `Le gardien tire : ${X.n(X.S.G)} y va` }) },
+    { nom: 'Dégager', texte: `${X.n(X.S.G)} dégage la rondelle sagement.`, porteur: X.S.G, classe: 'filet', go: X.moins(0.95, 1) }]; },
+  gardienbagar: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.45); return [
+    { nom: 'Jeter les gants', texte: `${X.n(X.S.G)} jette les gants : tout le banc se lève (${Math.round(p * 100)} % de gagner), mais sa punition est servie par un patineur.`, porteur: X.R, lecture: [['ton plus dur', X.rob(X.R)], ['leur défense', X.defEux]], part: p, classe: 'policier', go: X.suite(X.plus(p > 0.5 ? 1.3 : 0.9, 3), X.moins(p > 0.5 ? 0.85 : 1.1, 2)) },
+    { nom: 'Rester au filet', texte: `${X.n(X.S.G)} garde la tête froide.`, porteur: X.S.G, classe: 'filet', go: X.suite() }]; },
+  relayeur: X => { const ok = X.per > 0; return [{ nom: '', condition: { dit: 'ce n\'est pas la première période (ton gardien a eu le temps d\'entrer en relève)', ok }, texte: ok ? `${X.n(X.S.G)} entre en relève, frais : il garde mieux pendant cinq minutes.` : `${X.n(X.S.G)} est là depuis le début : un arrêt ordinaire.`, lecture: [[`${X.n(X.S.G)} · Arrêts`, X.arrMoi], ['leur attaque', X.attEux]], classe: ok ? 'vol' : 'ferme', go: ok ? X.bulle(5) : X.moins(0.96, 2) }]; },
+  grandgardien: X => { const ok = X.arrMoi >= 14; return [{ nom: '', condition: { dit: `ton gardien est coté 14 ou plus (${X.arrMoi})`, ok }, texte: ok ? `${X.n(X.S.G)} ferme les angles : leurs tirs de loin sont bloqués, cinq minutes.` : `${X.n(X.S.G)} n'est pas assez imposant : ils lancent à peine moins.`, lecture: [[`${X.n(X.S.G)} · Arrêts`, X.arrMoi], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(ok ? 0.78 : 0.96, 5) }]; },
+  batoneleve: X => { const puns = X.M.journal.punitions.filter(p => p.cote === X.c).length, ok = puns > 0; return [{ nom: '', condition: { dit: `tu as pris au moins une punition ce soir (${puns})`, ok }, texte: ok ? 'Kerry Fraser n\'a rien vu : ta dernière punition n\'est pas sifflée, tu restes à cinq.' : 'Pas de punition à annuler : un peu de chance quand même, ils lancent moins deux minutes.', lecture: [['tes punitions', puns], ['il en faut', 1]], classe: 'rob', go: ok ? X.plus(1.2, 2) : X.moins(0.96, 2) }]; },
+  arbitrerattrape: X => { const puns = X.M.journal.punitions.filter(p => p.cote === X.c).length, ok = puns > 0; return [{ nom: '', condition: { dit: `tu as pris au moins une punition (l'arbitre se rattrape) (${puns})`, ok }, texte: ok ? 'L\'arbitre se rattrape : la prochaine punition va à eux, cinq minutes d\'avantage assuré.' : 'Pas de mauvais appel à corriger : ils lancent à peine moins.', lecture: [['tes punitions', puns], ['il en faut', 1]], classe: 'jeu', go: ok ? X.plus(1.25, 5) : X.moins(0.96, 2) }]; },
+  paroleauc: X => { const p = chanceDe(X.jeu(X.P), X.defEux, 0.5); return [
+    { nom: 'Parler', texte: `Ton capitaine parle à l'arbitre : ${p > 0.5 ? 'la punition tombe' : 'il risque d\'en prendre une pour avoir trop parlé'}.`, porteur: X.P, lecture: [[`${X.n(X.P)} · Jeu`, X.jeu(X.P)], ['leur défense', X.defEux]], part: p, classe: 'jeu', go: X.plus(p > 0.5 ? 1.25 : 0.85, 2) },
+    { nom: 'Se taire', texte: 'Ton capitaine avale sa salive et repart.', porteur: X.P, classe: 'jeu', go: X.suite() }]; },
+  rapportarbitre: X => { const ok = (X.S.jouees.policier || 0) > 0 || (X.S.jouees.coin || 0) > 0; return [{ nom: '', condition: { dit: 'tu as joué Le policier ou Aller dans le coin ce soir (une bagarre)', ok }, texte: ok ? 'L\'arbitre écrit son rapport : ton dur risque une suspension de quelques matchs. Eux aussi.' : 'Pas de bagarre à signaler : un soir tranquille.', lecture: [['ton plus dur', X.rob(X.R)], ['leur défense', X.defEux]], classe: 'dur', go: ok ? X.suite(X.moins(0.85, 3), X.plus(1.15, 3)) : X.suite() }]; },
+  mineuredouble: X => { const puns = X.M.journal.punitions.filter(p => p.cote !== X.c).length, ok = puns > 0; return [{ nom: '', condition: { dit: `ils ont pris au moins une punition (${puns})`, ok }, texte: ok ? 'Le bâton élevé fait saigner : quatre minutes au lieu de deux, tu lances nettement plus.' : 'Pas de punition à doubler : un peu de discipline quand même.', lecture: [['leurs punitions', puns], ['il en faut', 1]], classe: 'att', go: ok ? X.plus(1.35, 4) : X.plus(1.04, 2) }]; },
+  arbitrerecrue: X => { const ok = true; return [{ nom: '', condition: { dit: 'l\'arbitre recrue siffle un peu au hasard', ok }, texte: 'L\'arbitre ne sait pas trop quand siffler : des punitions imprévues, des deux côtés. Ça brasse.', lecture: [['ton plus dur', X.rob(X.R)], ['leur défense', X.defEux]], classe: 'dur', go: X.suite(X.plus(1.1, 3), X.moins(1.1, 3)) }]; },
+  hymne: X => { const ok = X.M.local === X.c && X.per === 0; return [{ nom: '', condition: { dit: 'tu joues à domicile en première période', ok }, texte: ok ? 'La foule chante l\'hymne national : ton premier trio démarre en feu, cinq minutes de plus.' : 'Sur la route ou passé la première : un coup de pouce ordinaire.', lecture: [['à domicile', X.M.local === X.c ? 'oui' : 'non'], ['période', X.per + 1]], classe: 'jeu', go: X.plus(ok ? 1.3 : 1.04, 5) }]; },
+  oleole: X => { const ok = X.d >= 3; return [{ nom: '', condition: { dit: `tu mènes de trois buts ou plus (écart ${X.d})`, ok }, texte: ok ? 'La foule chante « Olé » : leurs joueurs doutent, ils lancent nettement moins, cinq minutes.' : 'L\'avance n\'est pas assez large pour chanter : un coup de pouce ordinaire.', lecture: [['ton avance', X.d], ['il en faut', 3]], classe: 'jeu', go: X.moins(ok ? 0.75 : 0.96, 5) }]; },
+  chapeaux: X => { const buts = X.M.journal.buts.filter(b => b.cote === X.c), joueurs = new Map(); buts.forEach(b => joueurs.set(b.qui, (joueurs.get(b.qui) || 0) + 1)); const chapeau = [...joueurs.entries()].find(([, n]) => n >= 3); const ok = !!chapeau && X.M.local === X.c; return [{ nom: '', condition: { dit: `un de tes joueurs a marqué trois buts à domicile${chapeau ? ` (${chapeau[0]})` : ''}`, ok }, texte: ok ? 'Les chapeaux volent sur la glace : ton trio reprend du souffle et des jetons en prime.' : 'Pas de tour du chapeau à domicile : un coup de pouce ordinaire.', porteur: X.T, lecture: [['buts marqués', buts.length], ['à domicile', X.M.local === X.c ? 'oui' : 'non']], classe: 'att', go: ok ? X.suite(X.plus(1.2, 3), X.envoyer(X.u)) : X.plus(1.04, 2) }]; },
+  foulesifflegardien: X => { const bc = X.M.pointage[X.o] || 0, ok = bc >= 3 && X.M.local === X.c; return [{ nom: '', condition: { dit: `tu as encaissé trois buts ou plus à domicile (${bc})`, ok }, texte: ok ? `La foule hue ${X.n(X.S.G)} : son prochain arrêt est plus risqué, cinq minutes.` : 'Pas assez de buts contre pour le huer : un soir ordinaire.', lecture: [['buts contre', bc], ['à domicile', X.M.local === X.c ? 'oui' : 'non']], classe: 'ferme', go: ok ? X.plus(1.2, 5) : X.suite() }]; },
+  silence: X => { const bc = X.M.journal.buts.filter(b => b.cote !== X.c && b.instant >= 55).length, ok = bc > 0 && X.M.local === X.c; return [{ nom: '', condition: { dit: `un but contre après la 55e minute à domicile (${bc})`, ok }, texte: ok ? 'Le silence de la foule : ton trio doute, ils lancent nettement plus, trois minutes.' : 'Pas de but tardif à domicile : un soir ordinaire.', lecture: [['buts contre en fin', bc], ['à domicile', X.M.local === X.c ? 'oui' : 'non']], classe: 'ferme', go: ok ? X.plus(1.25, 3) : X.suite() }]; },
+  unedulendemain: X => { const buts = X.M.journal.buts.filter(b => b.cote === X.c).length, ok = buts >= 4; return [{ nom: '', condition: { dit: `tu as marqué quatre buts ou plus (${buts})`, ok }, texte: ok ? 'La une du lendemain : ton joueur du match part sur sa lancée, et des jetons en prime.' : 'Pas assez de buts pour la une : un coup de pouce ordinaire.', porteur: X.T, lecture: [['tes buts', buts], ['il en faut', 4]], classe: 'jeu', go: ok ? X.suite(X.plus(1.2, 3)) : X.plus(1.04, 2) }]; },
+  citationfache: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.5); return [
+    { nom: 'Provoquer', texte: `Ton capitaine dit un mot de trop : ${p > 0.5 ? 'leur discipline flanche' : 'leur dur cherche le tien'}.`, porteur: X.R, lecture: [['ton plus dur', X.rob(X.R)], ['leur défense', X.defEux]], part: p, classe: 'dur', go: X.suite(X.moins(p > 0.5 ? 0.8 : 1.15, 3), X.plus(p > 0.5 ? 0.9 : 1.1, 2)) },
+    { nom: 'Rester tranquille', texte: 'Ton capitaine garde le silence : rien ne bouge.', classe: 'jeu', go: X.suite() }]; },
+  coachpique: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.55); return [
+    { nom: 'Piquer', texte: `Ton coach provoque en conférence : ${p > 0.55 ? 'leur discipline baisse, ils prennent plus de punitions' : 'ils jouent en colère, plus de tirs'}.`, lecture: [['ton plus dur', X.rob(X.R)], ['leur défense', X.defEux]], part: p, classe: 'dur', go: p > 0.5 ? X.moins(0.85, 3) : X.plus(1.15, 3) },
+    { nom: 'Rester sobre', texte: 'Ton coach reste sobre : rien à signaler.', classe: 'jeu', go: X.suite() }]; },
+  entrevueentracte: X => { const ok = X.per > 0; const p = ok ? 0.6 : 0.35; return [{ nom: '', condition: { dit: 'ce n\'est pas la première période (l\'entrevue a eu lieu à l\'entracte)', ok }, texte: ok ? `${X.n(X.T)} parle à la caméra : sa lancée démarre (${Math.round(p * 100)} %), ou il est déconcentré.` : 'Pas encore d\'entracte : un effet ordinaire.', porteur: X.T, lecture: X.vsG(X.T), part: p, classe: 'jeu', go: X.plus(ok ? 1.2 : 1.04, 3) }]; },
 };
 /* Les options d'une carte de jeu ou à condition à cet arrêt : { liste } ou { raison }. */
 function optionsDeJeu(M, S, carte, genres) {
@@ -1270,7 +1493,8 @@ function optionsDeJeu(M, S, carte, genres) {
   const fin = meilleursFinisseurs(F, 3), T1 = meilleursTrios(S), u1 = T1[0], B = meilleursFinisseurs((S.U.F[u1] || []).filter(libre), 2);
   const P = par(F, jeu).find(p => p !== fin[0]) || F[0];
   const nom = def.nom, poser = [];
-  const X = { M, S, c, o, t, u, u1, F, d: ecartDe(M, c), per: Math.min(2, Math.floor((t + EPS) / 20)), n: nomCourt, tir, jeu, dfs, rob,
+  const annee = Math.max(parseInt(S.saison) || 0, parseInt(O.saison) || 0);
+  const X = { M, S, c, o, t, u, u1, F, d: ecartDe(M, c), per: Math.min(2, Math.floor((t + EPS) / 20)), annee, n: nomCourt, tir, jeu, dfs, rob,
     T: fin[0], T2: fin[1], T3: fin[2] || fin[1], P, P2: par(F, jeu)[0] === fin[0] ? P : par(F, jeu)[0], R: par(F, rob)[0], DJ: par(D, jeu)[0], DT: par(D, tir)[0], DD: par(D, dfs)[0], B1: B[0] || fin[0], B2: B[1] || fin[1],
     G: O.G, arr: axeDe(O.G, 'arrets') ?? cote20(O.G), arrMoi: axeDe(S.G, 'arrets') ?? cote20(S.G), defEux: defenseDe(O.U.D.flat()), attEux: attaqueDe(O.U.F[0]), defMoi: defenseDe(S.U.D.flat()), vedette: meilleursFinisseurs(O.U.F.flat())[0],
     marqueurs: F.filter(p => M.journal.buts.some(b => b.cote === c && b.marqueur === p)),
@@ -1323,6 +1547,62 @@ function construire(M, x, c) {
         else M.cours.dire(t, c, 'Le vidéo conteste : le but est bon', { carte: ADJOINTS.video.nom, rate: true });
       } });
   }
+  // Le contesteur : comme le vidéo, mais sur le hors-jeu — une chance sur deux, sinon une mineure.
+  if (tous.includes('reponse') && S.ceinture.contesteur > 0 && x.but && !x.but.an && !x.but.desert && M.journal.buts.includes(x.but) && !options.some(y => y.cle === 'video')) {
+    options.push({ cle: 'contesteur', sorte: 'adjoint', classe: 'video', nom: ADJOINTS.contesteur.nom, ico: ADJOINTS.contesteur.ico, texte: 'Tu contestes un hors-jeu : annulé une fois sur deux.', cout: 'sinon, une mineure de banc', lecture: [['une fois par match', '—'], [`but de ${nomCourt(x.but.marqueur)}`, horloge(x.but.instant)]],
+      fx: () => {
+        S.ceinture.contesteur--;
+        if (MOTEUR.de() < 0.5) { const J = M.journal, b = x.but; J.buts.splice(J.buts.indexOf(b), 1); const l = J.lancers.find(y => y.but && y.cote === b.cote && y.instant === b.instant); if (l) { l.but = false; l.retire = true; } M.pointage[b.cote]--; M.cours.dire(t, c, `${ADJOINTS.contesteur.nom} conteste : le but de ${nomCourt(b.marqueur)} est ANNULÉ (hors-jeu)`, { carte: ADJOINTS.contesteur.nom, fort: true, annule: b.cote }); }
+        else if (!M.mineure) punir(M, c, t, { carte: ADJOINTS.contesteur.nom, surGlace: S.U.F[3].length ? S.U.F[3] : S.U.F[0] });
+        else M.cours.dire(t, c, `${ADJOINTS.contesteur.nom} conteste : le but est bon`, { carte: ADJOINTS.contesteur.nom, rate: true });
+      } });
+  }
+  // Le motivateur : à l'entracte, si tu tires de l'arrière, ton club lance plus cinq minutes.
+  if (genre === 'ouverture' && per > 0 && S.ceinture.motivateur > 0 && M.pointage[c] < M.pointage[o] && !options.some(y => y.sorte === 'adjoint')) {
+    const retard = M.pointage[o] - M.pointage[c];
+    options.push({ cle: 'motivateur', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.motivateur.nom, ico: ADJOINTS.motivateur.ico, texte: `Tu tires de l'arrière ${retard} à ${M.pointage[c]} : ton club lance plus les cinq premières minutes.`, cout: `une charge (il en reste ${S.ceinture.motivateur})`, lecture: [['pointage', `${M.pointage[c]} – ${M.pointage[o]}`], ['durée', '5 min']],
+      fx: () => { S.ceinture.motivateur--; effet(M, c, 1.2, 5, ADJOINTS.motivateur.nom); M.cours.dire(t, c, `${ADJOINTS.motivateur.nom} galvanise le vestiaire`, { carte: ADJOINTS.motivateur.nom }); } });
+  }
+  // Le replacement : après un but contre, ta paire de défense en jeu reprend ses jambes.
+  if (tous.includes('reponse') && S.ceinture.replacement > 0 && x.but && x.but.cote === autre(c) && !options.some(y => y.sorte === 'adjoint')) {
+    const pd = proch.paire != null ? proch.paire : 0, jD = S.souffle.D[pd];
+    options.push({ cle: 'replacement', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.replacement.nom, ico: ADJOINTS.replacement.ico, texte: `Ta ${ORD[pd]} paire de défense reprend ses jambes après le but.`, cout: `une charge (il en reste ${S.ceinture.replacement})`, lecture: [[`ta ${ORD[pd]} paire · jambes`, jD], ['après', Math.min(REGLE.SOUFFLE_MAX, jD + 2)]],
+      fx: () => { S.ceinture.replacement--; payer(M, S, 'D', pd, 2, ADJOINTS.replacement.nom); M.cours.dire(t, c, `${ADJOINTS.replacement.nom} : ta paire de défense reprend ses jambes`, { carte: ADJOINTS.replacement.nom }); } });
+  }
+  // L'entraîneur des défenseurs : en début de période, ta paire la plus vidée reprend ses jambes.
+  if (genre === 'ouverture' && per > 0 && S.ceinture.defenseurs > 0 && Math.min(...S.souffle.D) < 3 && !options.some(y => y.sorte === 'adjoint')) {
+    const ud = S.souffle.D.indexOf(Math.min(...S.souffle.D.filter((_, i) => S.U.D[i].length)));
+    options.push({ cle: 'defenseurs', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.defenseurs.nom, ico: ADJOINTS.defenseurs.ico, texte: `+2 de jambes à ta ${ORD[ud]} paire de défense.`, cout: `une charge (il en reste ${S.ceinture.defenseurs})`, lecture: [[`ta ${ORD[ud]} paire · jambes`, S.souffle.D[ud]], ['après', Math.min(REGLE.SOUFFLE_MAX, S.souffle.D[ud] + 2)]],
+      fx: () => { S.ceinture.defenseurs--; payer(M, S, 'D', ud, 2, ADJOINTS.defenseurs.nom); M.cours.dire(t, c, `${ADJOINTS.defenseurs.nom} rafraîchit ta paire`, { carte: ADJOINTS.defenseurs.nom }); } });
+  }
+  // L'entraîneur des avants : en début de période, ton trio le plus vidé reprend ses jambes.
+  if (genre === 'ouverture' && per > 0 && S.ceinture.avants > 0 && Math.min(...S.souffle.F.filter((_, i) => S.U.F[i].length)) < 3 && !options.some(y => y.sorte === 'adjoint')) {
+    const uf = S.souffle.F.indexOf(Math.min(...S.souffle.F.filter((_, i) => S.U.F[i].length)));
+    options.push({ cle: 'avants', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.avants.nom, ico: ADJOINTS.avants.ico, texte: `+2 de jambes à ton ${ORD[uf]} trio.`, cout: `une charge (il en reste ${S.ceinture.avants})`, lecture: [[`ton ${ORD[uf]} trio · jambes`, S.souffle.F[uf]], ['après', Math.min(REGLE.SOUFFLE_MAX, S.souffle.F[uf] + 2)]],
+      fx: () => { S.ceinture.avants--; payer(M, S, 'F', uf, 2, ADJOINTS.avants.nom); M.cours.dire(t, c, `${ADJOINTS.avants.nom} rafraîchit ton trio`, { carte: ADJOINTS.avants.nom }); } });
+  }
+  // L'entraîneur des habiletés : ta prochaine carte de badge jouée part forte (★).
+  if (S.ceinture.habiletes > 0 && !S.habiletes && !options.some(y => y.sorte === 'adjoint')) {
+    options.push({ cle: 'habiletes', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.habiletes.nom, ico: ADJOINTS.habiletes.ico, texte: ADJOINTS.habiletes.texte, cout: `une charge (il en reste ${S.ceinture.habiletes})`, lecture: [['prochaine carte de badge', '→ ★'], ['forte', 'oui']],
+      fx: () => { S.ceinture.habiletes--; S.habiletes = true; M.cours.dire(t, c, `${ADJOINTS.habiletes.nom} prépare le prochain jeu`, { carte: ADJOINTS.habiletes.nom }); } });
+  }
+  // L'adjoint au tableau : ta prochaine carte de jeu se joue deux fois.
+  if (S.ceinture.tableau > 0 && !S.tableau && !options.some(y => y.sorte === 'adjoint')) {
+    options.push({ cle: 'tableau', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.tableau.nom, ico: ADJOINTS.tableau.ico, texte: ADJOINTS.tableau.texte, cout: `une charge (il en reste ${S.ceinture.tableau})`, lecture: [['prochaine carte de jeu', '×2'], ['la deuxième', 'moins dangereuse']],
+      fx: () => { S.ceinture.tableau--; S.tableau = true; M.cours.dire(t, c, `${ADJOINTS.tableau.nom} dessine le jeu`, { carte: ADJOINTS.tableau.nom }); } });
+  }
+  // Le médecin du banc : un blessé du match revient la période suivante (un risque d'aggravation).
+  if (tous.includes('reponse') && S.ceinture.medecin > 0 && S.blesses.length > 0 && !options.some(y => y.sorte === 'adjoint')) {
+    const b = S.blesses.find(bl => !bl.fini && bl.matchs <= 3);
+    if (b) {
+      options.push({ cle: 'medecin', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.medecin.nom, ico: ADJOINTS.medecin.ico, texte: `${nomCourt(b.joueur)} revient au jeu à la prochaine période.`, cout: 'un risque que la blessure s\'aggrave', lecture: [[nomCourt(b.joueur), b.nom], ['retour', 'période suivante']],
+        fx: () => {
+          S.ceinture.medecin--;
+          if (MOTEUR.de() < 0.15) { b.matchs += 5; b.fini = true; S.finis.push(b.joueur); M.cours.dire(t, c, `${ADJOINTS.medecin.nom} : ${nomCourt(b.joueur)} s'aggrave — ${b.matchs} matchs`, { carte: ADJOINTS.medecin.nom, rate: true }); }
+          else { S.blesses.splice(S.blesses.indexOf(b), 1); M.cours.dire(t, c, `${ADJOINTS.medecin.nom} : ${nomCourt(b.joueur)} revient au jeu`, { carte: ADJOINTS.medecin.nom, fort: true }); }
+        } });
+    }
+  }
   // Les adjoints élargis (passe 9) : une charge, à l'arrêt de son genre ; un seul offert par arrêt.
   for (const k of ['avantage', 'desavantage', 'mises', 'gardiens', 'eclaireur']) {
     const a = ADJOINTS[k]; if (!(S.ceinture[k] > 0) || !a.genres.some(g => tous.includes(g)) || options.some(y => y.sorte === 'adjoint')) continue;
@@ -1364,7 +1644,12 @@ function leverLIntention(M) {
 
 /* ---------- LA TABLE DES RENCONTRES : ce que la PAIRE de cartes change à ce que le moteur va tirer ---------- */
 const CLASSE = { coach: 'coach', entree: 'unite', pousser: 'unite', premiere: 'unite', meilleurs: 'unite', tete: 'unite', court: 'unite', fermer: 'ferme', defensif: 'ferme', prepare: 'att', dur: 'dur', filet: 'filet', physio: 'repos', video: 'video',
-  tir: 'att', passe: 'att', ecran: 'att', mise: 'att', echappee: 'att', reservoir: 'att', coin: 'coin', policier: 'policier', bloc: 'bloc', ombre: 'ombre', vol: 'vol', arret: 'repos' };
+  tir: 'att', passe: 'att', ecran: 'att', mise: 'att', echappee: 'att', reservoir: 'att', coin: 'coin', policier: 'policier', bloc: 'bloc', ombre: 'ombre', vol: 'vol', arret: 'repos',
+  contesteur: 'video', motivateur: 'repos', replacement: 'repos', defenseurs: 'repos', avants: 'repos', habiletes: 'repos', tableau: 'repos', medecin: 'repos',
+  misesechec: 'dur', chrono: 'repos', boxeur: 'policier', tirs: 'repos', preparateur: 'repos', soigneur: 'repos',
+  changements: 'repos', degagements: 'repos', sortieadj: 'repos', lecteur: 'repos', defoff: 'repos', portier: 'repos', rechauffadj: 'repos', oreille: 'repos', ancien: 'repos', vieuxchum: 'repos',
+  mesurepalette: 'dur', coupquiblesse: 'dur', messagerech: 'dur', sixquatre: 'att', tropjoueurs: 'ferme', defpenalite: 'att', changdegag: 'ferme', tirprovoque: 'att', gardtemps: 'filet', coudetete: 'dur', coupmains: 'dur', harponnage: 'dur',
+  gardienmarque: 'filet', gardienbagar: 'policier', relayeur: 'filet', grandgardien: 'ferme', batoneleve: 'dur', arbitrerattrape: 'repos', paroleauc: 'repos', rapportarbitre: 'dur', mineuredouble: 'att', arbitrerecrue: 'dur', hymne: 'repos', oleole: 'ferme', chapeaux: 'att', foulesifflegardien: 'ferme', silence: 'ferme', unedulendemain: 'repos', citationfache: 'dur', coachpique: 'dur', entrevueentracte: 'repos' };
 export const RENCONTRES = {
   ouvert: { paires: [['att', 'att']], texte: 'Deux cartes d\'attaque : une chance de chaque côté, et deux minutes de jeu ouvert, plus de lancers pour les deux.' },
   etouffee: { paires: [['att', 'ombre']], texte: 'Une chance contre L\'ombre : étouffée, elle est deux fois moins dangereuse.' },
@@ -1394,6 +1679,7 @@ function appliquerLaPaire(M, x, cles) {
     if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); S.defausse.push(o.carte); S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
     const avant = new Set(S.poses);
     o.fx();
+    if (S.tableau && o.sorte === 'carte' && CARTES[o.carte.cle].sorte) { S.tableau = false; const avant2 = S.poses.length; o.fx(); for (let k = avant2; k < S.poses.length; k++) { const it = S.poses[k]; if (it.cq) it.cq.q *= 0.7; } C.dire(t, c, `${ADJOINTS.tableau.nom} : le même jeu, une deuxième fois`, { carte: ADJOINTS.tableau.nom }); }
     neuves[c] = S.poses.filter(it => !avant.has(it));
     if (REGLE.K_JEU < 1 && neuves[c].some(it => it.sorte === 'chance' && it.origine === 'carte')) effet(M, c, REGLE.K_JEU, REGLE.FENETRE_JEU, 'Le jeu dessiné');
     if (REGLE.K_BASE < 1 && o.sorte === 'base' && ['entree', 'pousser', 'tete', 'court', 'prepare'].includes(o.cle)) effet(M, autre(c), REGLE.K_BASE, 2, o.nom);
