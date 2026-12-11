@@ -43,7 +43,8 @@ import { CAP } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
 
-const GRAINE = Number(process.env.GRAINE ?? 7), ROBOT = process.env.ROBOT || 'malin';
+// BETA=1 (V35) : la même run en bêta, ses gros matchs joués au match à cartes (au hasard de la graine) et comptés au sifflet.
+const GRAINE = Number(process.env.GRAINE ?? 7), ROBOT = process.env.ROBOT || 'malin', BETA = process.env.BETA === '1';
 const fautes = {};
 const faute = (k, mot) => { (fautes[k] = fautes[k] || []).push(mot); };
 const ok = k => !(fautes[k] || []).length;
@@ -53,7 +54,7 @@ const copie = x => JSON.parse(JSON.stringify(x));
 function jouer(relireA) {
   const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0, numerosUn: 0, filetsUn: null };
   const garde = (nom, S, plus = {}) => { if (!vu.gardes[nom]) vu.gardes[nom] = { R: copie(figer(S)), ...plus }; };
-  return jouerLaRun(ROBOT, GRAINE, { relireA, espion: (m, S, x) => {
+  return jouerLaRun(ROBOT, GRAINE, { relireA, beta: BETA, espion: (m, S, x) => {
     const R = S.R;
     if (m === 'repeche') {
       if (vu.repeches === 0) vu.bancAuPremierTour = R.banc.length;

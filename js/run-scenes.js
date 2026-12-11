@@ -20,7 +20,7 @@
  *               visages à la tête des lignes de joueurs ; les couleurs sont les jetons du jeu (style.css).
  */
 import { SLOTS, activeLineup, badgesDe, energieDe, jambesGardien, getHiddenRatings, getPlayerKey, lanceeDe, PALIERS } from './sim.js';
-import { INTENTIONS } from './greffes.js';
+import { INTENTIONS, ditDeLIntention } from './greffes.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, apportDe, compteDe, marcheDe, seuilSuivant, forceDeLaPiece } from './pieces.js';
 import { COACHS, REGLES_DU_COACH, VOIES } from './coachs.js';
 import { sceneDe } from './histoires.js';
@@ -98,7 +98,7 @@ function hud(S, { titre = null, petit = null, rang = true, bourse = true, pause 
   const sous = petit != null ? petit : enSerie || !R.quart ? '' : `Match ${Math.min(RUN.LIGUE.MATCHS, n + (R.phase === 'resultat' || R.phase === 'bilan' || R.phase === 'marche' ? 0 : 1))} de ${RUN.LIGUE.MATCHS}`;
   const place = rang && L && !enSerie ? rangDe(S, 0) : null;
   return `<header class="rn-hud">${logo('YOU', 34)}
-    <span class="rn-acte">${nom}${sous ? `<small>${sous}</small>` : ''}</span>
+    <span class="rn-acte">${nom}${R.cartes ? ' · Bêta' : ''}${sous ? `<small>${sous}</small>` : ''}</span>
     ${place ? `<span class="rn-cible${place <= RUN.LIGUE.PLACES ? ' rn-on' : ''}"><b>${rangTxt(place)}</b><small>${2 * L.fiches[0][0] + L.fiches[0][2]} pts</small></span>` : ''}
     ${!bourse ? '' : etal ? `<button type="button" class="rn-jt" data-a="etal" aria-label="${pluriel(R.jetons, 'jeton')} : les pochettes"><i class="rn-piece"></i>${R.jetons}</button>` : `<span class="rn-jt"><i class="rn-piece"></i>${R.jetons}</span>`}
     <span class="rn-coeurs" role="img" aria-label="${R.coeurs} cœur${R.coeurs > 1 ? 's' : ''} sur ${controleDe(R).coeurs}">${Array.from({ length: controleDe(R).coeurs }, (_, i) => coeur(i < R.coeurs)).join('')}</span>
@@ -660,7 +660,7 @@ function leurAlignement(S, club, jeu) {
  */
 function leurJeuDit(V) {
   const I = V.intention && INTENTIONS[V.intention.cle], vise = V.intention && V.intention.cible ? court(V.intention.cible) : 'ta vedette';
-  return I ? `${I.ico} ${esc({ ombre: `L'ombre suit ${vise}`, chasse: `La chasse vise ${vise}`, centre: 'Ils ferment le centre', assaut: 'Ils lancent de partout', cachot: 'Ils cherchent tes punitions' }[V.intention.cle])}` : '';
+  return I ? `${I.ico} ${esc(ditDeLIntention(V.intention.cle, vise))}` : '';
 }
 /* Ce que leur jeu te coûte, en vraies stats ; en une ligne (`n` 1, la porte de l'accueil), ce qu'il te coûte d'abord, sinon ce qu'il te laisse. */
 const coutDuJeu = (V, n = 3) => { const ms = motsDeStats(V.leurJeu, 3); return (n === 1 ? [ms.find(m => !m.bon) || ms[0]].filter(Boolean) : ms).map(m => `<span class="${m.bon ? 'rn-vert' : 'rn-rg'}">${esc(m.txt)}</span>`).join(' · '); };
@@ -796,7 +796,12 @@ function pageCeSoir(S, V) {
   const R = S.R, c = R.soir, serie = c.sorte === 'serie', duel = estDuel(c), club = S.clubs.find(x => x.s === c.s && x.t === c.t), jeu = styleDe(S, c), T = faitsDuSoir(S), vedette = vedettesDe(club)[0];
   const trou = !serie && trouDuSoir(S), jetons = c.sorte === 'elite' && c.enjeu ? (c.J != null ? `${c.J} jetons` : 'des jetons') : `${c.jetons} jetons`;
   const paie = serie ? 'Quatre victoires pour passer' : `Gagné : 2 points, ${jetons}${c.sorte === 'rival' || (c.sorte === 'elite' && c.enjeu) ? ', une pièce' : ''}${duel ? ', trois portes' : ''}`;
-  const pied = bas(...(serie ? [bt('Le tableau', 'retour-tableau')] : []), bt(duel ? 'Au combat' : 'Au match', 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: !c.chance ? 'Ta chance se calcule…' : trou ? `D'abord le ballottage · 2 points, ${jetons}` : paie }));
+  const petit = p => (!c.chance ? 'Ta chance se calcule…' : trou ? `D'abord le ballottage · 2 points, ${jetons}` : p);
+  // LA BÊTA (V35, § 3.3) : un soir ordinaire au choix, « Simuler » (le match d'aujourd'hui) ou « Au match » aux cartes ; un gros match, aux cartes seulement.
+  const jouer = !R.cartes ? [bt(duel ? 'Au combat' : 'Au match', 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: petit(paie) })]
+    : duel ? [bt('Au combat', 'jouer-cartes', { cls: 'rn-combat', off: !c.chance, petit: petit(paie) })]
+      : [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · 8 à 11 arrêts') })];
+  const pied = bas(...(serie ? [bt('Le tableau', 'retour-tableau')] : []), ...jouer);
   const vues = duel ? [...VUES_DES_CLUBS, ['duel', 'Le duel']] : VUES_DES_CLUBS, vue = vues.some(x => x[0] === V.vue) ? V.vue : null;
   const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle), surveiller = surveillerHtml(S, T, vedette), leurs = leurAlignement(S, club, jeu);
   const decide = `${rangeeDuProprio(S)}${affrontement(S, V)}${nouvelles(S)}${devantLeFilet(S)}${gesteDuMatch(S)}${lignePochettes(S)}`;

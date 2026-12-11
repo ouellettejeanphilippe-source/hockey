@@ -2292,7 +2292,7 @@ const lanceeFacteur = (p, champ) => (p && p._lancee && p._lancee[champ]) || 1;
 function lanceesDeLigne(lineup) {
   return new Map(Object.values(lineup || {}).filter(Boolean).map(p => [p, lanceeDe(p, p._recents)]));
 }
-function poserLancees(T, Lx) {
+export function poserLancees(T, Lx) {
   const etat = T.courbe ? lanceesDeLigne(Lx) : null;
   for (const p of Object.values(Lx)) if (p) {
     const c = etat ? etat.get(p) : null;
@@ -4122,7 +4122,7 @@ function gpShare(p) {
 
 /** Probabilité de blessure à un match donné. */
 /* Un soir éreintant (un dos-à-dos) : chacun se blesse plus. L'écran le dit (le 🥵 du prochain match). */
-const BLESSURE_EREINTANT = 1.5;
+export const BLESSURE_EREINTANT = 1.5;
 /* Le risque d'un soir : un plancher, et ce que la saison réelle a de matchs manqués (au carré). */
 const BLESSURE_BASE = 0.0015, BLESSURE_FRAGILE = 0.015;
 /*
@@ -7176,13 +7176,14 @@ function grosMatchApres(toi, m, r, gros) {
  *   chance   la chance de qualité : UN lancer imposé à un tireur nommé, sa glace, sa passe, sa qualité et son plafond ;
  *   bagarre  la bagarre nommée : la force de chacun comme `tirerPhysique` la tire, les deux au cachot, l'élan au gagnant ;
  *   barrage  les tirs de barrage de `playGame`, pour un match encore égal après sa prolongation.
+ * `heavy` (un soir éreintant de la run, V35) : la robustesse à plein, comme `playGame` un soir de dos-à-dos.
  */
-function chanceDeQualite(off, def, gardien, chance, journal, cote, { tireur, glace = null, passeur = null, qualite, pMax, instant, unitesOff, unitesDef }) {
+function chanceDeQualite(off, def, gardien, chance, journal, cote, { tireur, glace = null, passeur = null, qualite, pMax, instant, unitesOff, unitesDef, heavy = false }) {
   const st = { mode: 'FE', exact: 1, plancher: 0, plage: [instant, instant], instantImpose: instant, tireurImpose: tireur, glaceImposee: glace, passeurImpose: passeur, qualite, pMax };
   if (unitesOff) st.unitesOff = unitesOff;
   if (unitesDef) st.unitesDef = unitesDef;
   const n = journal.lancers.length;
-  const b = jouerCote(off, def, gardien, chance, false, false, false, journal, cote, st, 0);
+  const b = jouerCote(off, def, gardien, chance, heavy, false, false, journal, cote, st, 0);
   const lancer = journal.lancers[n] || null;
   if (lancer) lancer.cq = true;
   return { but: b > 0, lancer };
@@ -7226,10 +7227,10 @@ function tauxDeCombat(pA, pB) {
     bagarres: X ? X.bagarres / 60 : 0, melees: X ? X.melees / 60 : 0,
   };
 }
-function lancerDeCombat(off, def, gardien, chance, journal, cote, { instant, mode = 'FE', unitesOff, unitesDef, qualite = 1 }) {
+function lancerDeCombat(off, def, gardien, chance, journal, cote, { instant, mode = 'FE', unitesOff, unitesDef, qualite = 1, heavy = false }) {
   const st = { mode, exact: 1, plancher: 0, plage: [instant, instant], instantImpose: instant, unitesOff, unitesDef, qualite: qualite * (mode === 'AN' ? AN_QUALITE : mode === 'DN' ? DN_QUALITE : 1) };
   const n = journal.lancers.length;
-  const b = jouerCote(off, def, gardien, chance, false, false, false, journal, cote, st, 0);
+  const b = jouerCote(off, def, gardien, chance, heavy, false, false, journal, cote, st, 0);
   return { but: b > 0, lancer: journal.lancers[n] || null };
 }
 /* Qui écope, qui l'a provoquée, qui jette les gants : tirés parmi ceux qui sont sur la glace. */
@@ -7240,5 +7241,5 @@ export const COMBAT_MOTEUR = {
   taux: tauxDeCombat, lancer: lancerDeCombat, chance: chanceDeQualite, bagarre: bagarreNommee, barrage: barrageDeCombat,
   coupable: coupableDeCombat, tiree: tireeDeCombat, batailleur: batailleurDeCombat, genreDeBlessure, remettreANeuf,
   poisson: x => poisson(x), de: () => hasard(), finition: p => pctTirRel(p),
-  AN_MINUTES, MELEE_MINUTES, BAGARRE_MINUTES, CIBLE_PCT_TIR, AN_QUALITE, LUCK_GAME,
+  AN_MINUTES, MELEE_MINUTES, BAGARRE_MINUTES, CIBLE_PCT_TIR, AN_QUALITE, LUCK_GAME, BLESSURE_EREINTANT,
 };

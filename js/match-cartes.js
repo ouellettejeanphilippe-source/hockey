@@ -11,13 +11,12 @@
  * Rien ne s'exécute à l'import : `ouvrirMatchCartes` pose la couche (#cartesModal) et ses écouteurs, la fermeture les enlève
  * et rend la main au menu. Les données passent par le jeu (`ctx.shard`, `ctx.logo`, `ctx.mug`, le contexte du direct).
  */
-import { autoRoster, copieDeJoueur, badgesDe, nouvelleGraine } from './sim.js';
+import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { cote20 } from './niveaux.js';
-import { estD } from './util.js';
 import { couleurVive } from './logos.js';
-import { creerMatch, avancer, rafraichir, feuilleDeFin, nomCourt, jambesDe, identiteDe, nomUnite, brassageLegal, brasser, SOIRS, soirDeLaGraine, attaqueDe, defenseDe,
-  quiPorte, carteDuBadge, nomDuBadge, axeDe, auCachot, ADJOINTS, CARTES, FAMILLE, REGLE, RENCONTRES } from './combat.js';
+import { creerMatch, avancer, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, ADJOINTS, CARTES, FAMILLE, REGLE, RENCONTRES } from './combat.js';
 import { diffuserMatch } from './direct.js';
+import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel, coutHtml, joueurLigne, bulleHtml } from './arret.js';
 import { sommaireHtml } from './bilan.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import { COLLECTION, A_COLLECTIONNER, CHANCES_DE_NIVEAU, CHANCES_DU_BANC, POCHETTES, BONUS, collectionNeuve, relireLaCollection, changerAuPaquet, tailleDuPaquet,
@@ -27,12 +26,10 @@ import { COLLECTION, A_COLLECTIONNER, CHANCES_DE_NIVEAU, CHANCES_DU_BANC, POCHET
 const CLUBS = [['1976-77', 'MTL', 'Canadiens'], ['1974-75', 'PHI', 'Flyers'], ['1984-85', 'EDM', 'Oilers'], ['1992-93', 'PIT', 'Penguins'], ['2001-02', 'DET', 'Red Wings'],
   ['2018-19', 'TBL', 'Lightning'], ['2001-02', 'NJD', 'Devils'], ['1998-99', 'BUF', 'Sabres'], ['2010-11', 'BOS', 'Bruins'], ['1974-75', 'WSH', 'Capitals'],
   ['1992-93', 'SJS', 'Sharks'], ['2006-07', 'ANA', 'Ducks'], ['2003-04', 'CGY', 'Flames']].map(([saison, tag, court]) => ({ saison, tag, court, vif: couleurVive(tag) }));
-const PALIERS = ['', 'Bronze', 'Argent', 'Or', 'Platine'], ORD = ['1er', '2e', '3e', '4e'];
 
 let ctx = null, el = null, E = null;
 const SHARDS = new Map();
 const esc = s => ctx.esc(String(s));
-const calme = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* ---------- l'ouverture et la fermeture ---------- */
 export function ouvrirMatchCartes(c) {
@@ -47,6 +44,7 @@ export function ouvrirMatchCartes(c) {
   el.addEventListener('click', surClic);
   window.addEventListener('keydown', surTouche);
   E = { phase: 'avant', moi: 0, lui: 1, aMort: true, M: null, feuille: null, minuterie: null, bulle: '', local: 'A', graine: null, soir: null, retour: null, suite: null, charge: true };
+  brancherLArret({ esc: x => ctx.esc(x), mug: p => ctx.mug(p), court: c => CLUBS[c === 'A' ? E.moi : E.lui].court, vif: c => vifDe(c), E, rendre });
   nouveauSoir(false);
   rendre();
   chargerLesClubs([E.moi, E.lui]);
@@ -73,9 +71,6 @@ function surTouche(ev) {
   if (E.feuille) { if (GESTES.fermer() !== true) rendre(); }
   else if (E.phase === 'avant') fermerMatchCartes();
 }
-/* Le banc vit dans le direct (#liveModal .live-etat), hors de la couche : il a son écouteur le temps du match. */
-let banc = null;
-function lacherLeBanc() { if (banc) banc.removeEventListener('click', surClic); banc = null; }
 
 /* ---------- les clubs : leur saison chargée par le jeu ---------- */
 async function chargerLesClubs(ks) {
@@ -98,23 +93,15 @@ const indexDuTag = tag => CLUBS.findIndex(c => c.tag === tag);
 /* ---------- les petits outils de l'écran ---------- */
 const ecusson = (k, t = 28) => ctx.logo(CLUBS[k].tag, t);
 const vifDe = c => CLUBS[c === 'A' ? E.moi : E.lui].vif;
-const visage = (p, cls = '') => `<span class="vis rond-visage ${cls}">${ctx.mug(p)}</span>`;
 const visages = (js, cls = '') => `<span class="pile ${cls}">${js.map(p => visage(p)).join('')}</span>`;
 const noms = (js, sep = ' · ') => (js || []).map(nomCourt).join(sep);
-const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-const role = p => { const b = badgesDe(p)[0]; return b ? `${b.court || b.nom} ${PALIERS[b.palier]}` : ''; };
 const fr = x => String(Math.round(x * 10) / 10).replace('.', ',');
-const pct = x => `${Math.max(1, Math.round(100 * x))} %`;
 const fermerBtn = '<button type="button" class="aide-b" data-a="quitter" aria-label="Retour au menu">✕</button>';
 /* Les faits d'un club (sa saison, dans le shard) : la fiche et les tendances. */
 function faitsHtml(k) {
   if (!pret(k)) return '<p class="rien">Sa saison se charge…</p>';
-  return `<ul class="faits">${identiteDe(CLUBS[k].saison, CLUBS[k].tag).faits.map(f => `<li><span>${esc(f.titre)}</span><b>${esc(f.texte)}</b><em>${esc(f.chiffre)}</em></li>`).join('')}</ul>`;
+  return faitsDuClub(CLUBS[k].saison, CLUBS[k].tag);
 }
-/* Les jambes d'une unité en un mot parmi quatre (le mot du jeu : frais, bon, fatigué, à bout), et sa barre. */
-const motJambes = e => (e >= 3 ? 'frais' : e >= 2 ? 'bon' : e >= REGLE.SEUIL_A_BOUT ? 'fatigué' : 'à bout');
-const barre = (e, sur) => `<span class="bn-b ${{ frais: 'frais', bon: 'bon', fatigué: 'fatigue', 'à bout': 'about' }[motJambes(e)]} ${sur ? 'sur' : ''}"><i style="width:${Math.round(100 * Math.min(1, e / REGLE.SOUFFLE_MAX))}%"></i></span>`;
-
 /* ---------- avant le match ---------- */
 /*
  * Les deux clubs face à face, avec leur vraie fiche et trois visages : ce qui donne le goût. Sous l'affiche, le soir et le
@@ -139,47 +126,6 @@ function avantHtml() {
   <div class="bas deux"><button type="button" class="btn" data-a="partir" ${E.charge ? 'disabled' : ''}>Un seul match</button><button type="button" class="btn go" data-a="suite" ${E.charge ? 'disabled' : ''}>${E.charge ? 'Les saisons se chargent…' : 'Mini-saison de cinq matchs'}</button></div>`;
 }
 
-/* ---------- la feuille d'arrêt : la situation, ce qu'on sait d'eux, tes cartes (deux de base, puis celles de ta main qui conviennent) ---------- */
-const miniCarte = (f, qui) => `<span class="mc ${qui} fam-${f.carte ? FAMILLE[f.carte] : f.sorte === 'adjoint' ? 'jeu' : 'base'}"><small>${qui === 'moi' ? 'Toi' : 'Eux'}</small><b>${f.ico ? `${f.ico} ` : ''}${esc(f.nom)}</b>${f.porteur ? `<em>${esc(nomCourt(f.porteur))}</em>` : ''}</span>`;
-function optionHtml(o) {
-  const fam = o.carte ? FAMILLE[o.carte.cle] : o.sorte === 'adjoint' ? 'jeu' : 'base', L = o.lecture || [];
-  const val = v => (v == null ? '–' : typeof v === 'number' ? fr(v) : esc(v));
-  const duel = L.length === 2 ? `<span class="c-duel"><span>${esc(L[0][0])}<b>${val(L[0][1])}</b></span><i>contre</i><span>${esc(L[1][0])}<b>${val(L[1][1])}</b></span></span>` : '';
-  const rq = o.risque ? `<span class="c-rq">${esc(nomCourt(o.porteur))} · usé : risque de blessure ${pct(o.risque.blessure)}${o.risque.perte >= 0.005 ? `, de le perdre ${pct(o.risque.perte)}` : ''}</span>` : '';
-  const part = o.part ? `<span class="c-rq part">Chance que le jeu parte : ${pct(o.part)}</span>` : '';
-  const cond = o.condition ? `<span class="c-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? '✔ Condition remplie' : '✘ Condition pas remplie'} : ${esc(o.condition.dit)}</span>` : '';
-  const niv = o.niveau ? `<span class="c-niv" aria-label="niveau ${o.niveau}">${'◆'.repeat(o.niveau)}</span>` : '';
-  return `<button type="button" class="carte opt fam-${fam} ${o.carte && o.carte.forte ? 'forte' : ''} ${o.choix ? 'choix' : ''}" data-a="jouer" data-v="${esc(o.cle)}">
-    <span class="c-tete"><span class="mc-ico" aria-hidden="true">${o.ico || ''}</span><b>${esc(o.choix ? CARTES[o.carte.cle].nom : o.nom)} ${niv}</b><em>${o.sorte === 'carte' ? (o.choix ? 'pigée · un choix' : 'pigée') : o.sorte === 'adjoint' ? 'adjoint' : 'de base'}</em></span>
-    ${o.choix ? `<span class="c-choix">${esc(o.choix)}</span>` : ''}<span class="c-cout">${o.porteur ? `${esc(nomCourt(o.porteur))} · ` : ''}${esc(o.cout)}</span><span class="c-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</span>${cond}${part}${rq}${duel}</button>`;
-}
-function momentHtml(M) {
-  const m = M.attente.m.A, O = M.B, u = m.eux.unite;
-  const def = Object.entries(m.eux.defausse).map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', ');
-  const eux = `${u ? `Leur coach s'apprête à envoyer leur ${ORD[u.trio]} trio (Attaque ${attaqueDe(O.U.F[u.trio]) ?? '–'} · Défense ${defenseDe(O.U.F[u.trio]) ?? '–'}).` : 'Sur la route, tu ne vois pas leur unité.'} Ils jouent une carte en même temps que toi : ${pluriel(m.eux.paquet, 'carte')} dans leur paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}.`;
-  return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)}"><div class="fh"><h3>${esc(m.nom)}</h3><button type="button" class="btn" data-a="main">Mon paquet · ${M.A.paquet.length}</button></div>
-    <p class="sit">${esc(m.situation)}</p><p class="eux">${eux}</p><p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="A">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="B">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="B:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p>
-    <div class="opts">${m.options.map(optionHtml).join('')}${m.main.map(x => `<div class="carte opt grise fam-${FAMILLE[x.carte.cle]}" aria-disabled="true"><span class="c-tete"><span class="mc-ico" aria-hidden="true">${CARTES[x.carte.cle].ico || ''}</span><b>${esc(CARTES[x.carte.cle].nom)}</b><em>pigée</em></span><span class="c-non">Pas maintenant : ${esc(x.raison)}.</span></div>`).join('')}</div>
-    ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M.A.echanges, 'échange')}</button>` : ''}</div>`;
-}
-function retourHtml(M) {
-  const A = E.feuille.arret, moi = M.A;
-  return `<div class="feuille retour" role="dialog" aria-label="Les deux cartes"><div class="fh"><h3>Les deux cartes</h3><button type="button" class="btn go petit" data-a="continuer">Au jeu</button></div>
-    <div class="pa-c">${miniCarte(A.cartes.A, 'moi')}<i>contre</i>${miniCarte(A.cartes.B, 'lui')}</div><p class="pa-r">${esc(A.texte)}</p>
-    ${moi.echanges > 0 && A.cartes.A.carte === 'arret' ? `<button type="button" class="btn brasser" data-a="brassage">Brasser : ${pluriel(moi.echanges, 'échange')}</button>` : ''}</div>`;
-}
-/* Le coût d'une carte en jambes, et qui peut la porter. */
-const coutHtml = (cle, d) => `${d.cout ? `−${d.cout} de jambes · ` : ''}${esc(quiPorte(cle))}`;
-function mainHtml(M) {
-  const m = M.attente ? M.attente.m.A : null, S = M.A;
-  const une = c => { const d = CARTES[c.cle], off = m && m.options.some(o => o.carte === c), r = m ? (m.main.find(x => x.carte === c) || {}).raison : null;
-    return `<div class="carte fam-${FAMILLE[c.cle]} ${c.forte ? 'forte' : ''}" ${m && !off ? 'aria-disabled="true"' : ''}><span class="c-tete"><span class="mc-ico" aria-hidden="true">${d.ico}</span><b>${esc(d.nom)}${c.forte ? ' ★' : ''}</b></span><span class="c-cout">${coutHtml(c.cle, d)}</span><span class="c-tx">${esc(c.forte && d.fort ? d.fort : d.texte)}</span><span class="c-non">${off ? 'Jouable à cet arrêt.' : r ? `Pas maintenant : ${esc(r)}.` : ''}</span></div>`; };
-  const tas = (titre, liste) => { const n = {}; for (const c of liste) { const k = `${CARTES[c.cle].nom}${c.forte ? ' ★' : ''}`; n[k] = (n[k] || 0) + 1; }
-    return `<div class="mc-lg"><h4>${titre} · ${pluriel(liste.length, 'carte')}</h4>${liste.length ? `<ul class="jouees">${Object.entries(n).map(([k, v]) => `<li><b>${esc(k)}</b><span>×${v}</span></li>`).join('')}</ul>` : '<p class="rien">Aucune.</p>'}</div>`; };
-  return `<div class="feuille haute" role="dialog" aria-label="Mon paquet"><div class="fh"><h3>Mon paquet · ${pluriel(S.paquet.length, 'carte')}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <p class="adt">À chaque arrêt, ${REGLE.PIGE} cartes sortent du paquet ; celle que tu joues va à la défausse, les autres aussi. Quand le paquet est vide, la défausse est rebrassée.</p>
-    <div class="fc"><div class="mc-lg"><h4>Pigées à cet arrêt</h4><div class="mains">${S.main.map(une).join('') || '<p class="rien">Aucune carte.</p>'}</div></div>${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
-}
 const REGLES = () => [
   'Le match roule tout seul, sur une seule horloge de 0:00 à 60:00 : le moteur tire chaque lancer, chaque punition et chaque changement selon les joueurs qui sont sur la glace. Chaque club change à son rythme.',
   'ARRÊT : le match t\'appelle. Six rendez-vous à chaque match (la première présence de chaque période, la mi-période au premier arrêt de jeu à partir de 10:00) et les moments que le match amène (l\'avantage, le désavantage, après un but, une mise en jeu de zone, un coup, la fin serrée, la prolongation). Jamais deux arrêts à moins de deux minutes, sauf en fin de match.',
@@ -197,35 +143,6 @@ const REGLES = () => [
 ];
 function reglesHtml() {
   return `<div class="feuille" role="dialog" aria-label="Les règles"><div class="fh"><h3>Les règles</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div><ol class="regles fc">${REGLES().map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>`;
-}
-/* Une ligne de joueur dans une feuille : le visage, le nom, ses badges (un toucher dit le nom et la carte), sa cote sur 20, « usé » si ses jambes comptent. */
-function joueurLigne(p, etat = '') {
-  return `<li>${visage(p)}<b>${esc(nomCourt(p))}</b><span class="bs">${badgesDe(p).map(b => `<button type="button" class="bdg pal-${b.palier}" data-a="badge" data-v="${b.cle}:${b.palier}" aria-label="${esc(b.nom)} ${PALIERS[b.palier]}">${b.ico}</button>`).join('')}</span>${p.p !== 'G' && jambesDe(p) < REGLE.SEUIL_BLESSURE ? '<span class="jm">usé</span>' : ''}${etat ? `<span class="jm">${etat}</span>` : ''}<span class="c20">${cote20(p) ?? '–'}<small>/20</small></span></li>`;
-}
-const bulleHtml = () => `<p class="bulle ${E.bulle ? 'dit' : ''}" aria-live="polite">${E.bulle ? esc(E.bulle) : 'Touche un badge pour savoir son nom et la carte qu\'il donne.'}</p>`;
-function lignesHtml(M, c) {
-  const S = M[c], k = c === 'A' ? E.moi : E.lui;
-  const bloc = (g, u) => `<div class="mc-lg"><h4>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`} · ${motJambes(S.souffle[g][u])} <button type="button" class="mc-lien" data-a="fiche" data-v="${c}:${g}:${u}">Sa fiche ›</button></h4><ul>${S.U[g][u].map(p => joueurLigne(p)).join('')}</ul></div>`;
-  const jouees = Object.entries(S.jouees).sort((a, b) => b[1] - a[1]);
-  const inf = S.blesses.map(b => `<li><b>${esc(nomCourt(b.joueur))}</b><span>${esc(b.nom)}${b.fini ? ' · fini pour la run' : ''}</span></li>`);
-  return `<div class="feuille haute" role="dialog" aria-label="${c === 'A' ? 'Tes unités' : 'Leurs unités'}"><div class="fh"><h3>${c === 'A' ? 'Tes unités' : 'Leurs unités'} · ${esc(CLUBS[k].court)} ${esc(S.saison)}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <div class="fc">
-    ${c === 'B' ? `<div class="mc-lg"><h4>Les faits de leur saison</h4>${faitsHtml(k)}</div>
-    <div class="mc-lg"><h4>Ce qu'ils ont joué · ${pluriel(S.paquet.length, 'carte')} dans leur paquet</h4>${jouees.length ? `<ul class="jouees">${jouees.map(([cle, n]) => `<li class="fam-${FAMILLE[cle]}"><b>${esc(CARTES[cle].nom)}</b><span>×${n}</span></li>`).join('')}</ul>` : '<p class="rien">Rien encore.</p>'}
-    <p class="rien">Adjoints qu'il leur reste : vidéo ${S.ceinture.video}, préparateur ${S.ceinture.physio}.</p></div>` : ''}
-    ${bulleHtml()}
-    ${[0, 1, 2, 3].map(u => bloc('F', u)).join('')}${[0, 1, 2].map(u => bloc('D', u)).join('')}
-    <div class="mc-lg"><h4>Gardien · ${pluriel(M.journal.arrets[c], 'arrêt')}</h4><ul>${joueurLigne(S.G)}</ul></div>
-    ${inf.length ? `<div class="mc-lg"><h4>À l'infirmerie</h4><ul class="inf">${inf.join('')}</ul></div>` : ''}</div></div>`;
-}
-function brassageHtml(M) {
-  const S = M.A, pris = E.feuille.pris, cle = p => Object.keys(S.L).find(k => S.L[k] === p);
-  const j = p => { const k = cle(p), non = pris != null && pris !== k && !!brassageLegal(M, 'A', S.L[pris], p); return `<button type="button" class="bj ${pris === k ? 'pris' : ''}" data-a="echange" data-v="${k}" ${non ? 'disabled' : ''} aria-pressed="${pris === k}">${visage(p)}<b>${esc(nomCourt(p))}</b><small>${cote20(p) ?? '–'}/20 · ${esc(role(p)) || '–'}</small></button>`; };
-  const bloc = (g, u) => `<div class="mc-lg"><h4>${nomUnite(g, u)} · Jambes ${fr(S.souffle[g][u])}/${REGLE.SOUFFLE_MAX}${g === 'F' ? ` · Attaque ${attaqueDe(S.U[g][u]) ?? '–'} · Défense ${defenseDe(S.U[g][u]) ?? '–'}` : ` · Défense ${defenseDe(S.U[g][u]) ?? '–'}`}</h4><div class="bjs">${S.U[g][u].map(j).join('')}</div></div>`;
-  return `<div class="feuille haute" role="dialog" aria-label="Brasser tes trios"><div class="fh"><h3>Brasser tes trios · ${pluriel(S.echanges, 'échange')}</h3><button type="button" class="btn" data-a="fermer">Fini</button></div>
-    <p class="adt">${pris != null ? `Contre qui échanger ${esc(nomCourt(S.L[pris]))} ? Un joueur d'${S.L[pris] && estD(S.L[pris]) ? 'une autre paire' : 'un autre trio'}.` : S.echanges > 0 ? 'Touche un joueur, puis celui dont il prend la place. Ceux qui jouent ensemble changent, et les cartes que chaque trio porte aussi.' : 'Plus d\'échange à faire : tes trios sont placés.'}</p>
-    ${E.feuille.dit ? `<p class="adt fait">${esc(E.feuille.dit)}</p>` : ''}
-    <div class="fc">${[0, 1, 2, 3].map(u => bloc('F', u)).join('')}${[0, 1, 2].map(u => bloc('D', u)).join('')}</div></div>`;
 }
 /* Le sommaire du jeu (js/bilan.js), sur la feuille du moteur à cartes. */
 function sommaireDuJeu(M) {
@@ -248,71 +165,6 @@ function finHtml(M) {
   ${E.suite ? `<div class="bas"><button type="button" class="btn go" data-a="comptoir">${E.suite.k >= SUITE.MATCHS ? 'La feuille de la mini-saison' : `Au comptoir · +${E.suite.gain} 🪙`}</button></div>` : '<div class="bas deux"><button type="button" class="btn" data-a="changer">Changer de clubs</button><button type="button" class="btn go" data-a="rejouer">Rejouer</button></div>'}`;
 }
 
-/* ---------- le banc, dans le direct : une ligne par trio et par paire, la barre des jambes, l'unité sur la glace marquée ---------- */
-function bancHtml(M) {
-  const l = E.pres, plein = S => ({ F: S.U.F.map(() => REGLE.SOUFFLE_MAX), D: S.U.D.map(() => REGLE.SOUFFLE_MAX) });
-  const en = (l && l.en) || { A: plein(M.A), B: plein(M.B) };
-  const club = c => {
-    const S = M[c], x = l ? l[c] : null, fe = x && x.sit === 'FE';
-    const rangee = (g, u) => { const js = S.U[g][u]; if (!js.length) return ''; const e = en[c][g][u] ?? REGLE.SOUFFLE_MAX, sur = fe && (g === 'F' ? x.u === u : x.pd === u);
-      return `<li class="${sur ? 'sur' : ''}" role="button" tabindex="0" data-a="fiche" data-v="${c}:${g}:${u}"><span class="bn-n"><b>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`}</b> ${esc(js.map(nomCourt).join(' · '))}</span>${barre(e, sur)}<em>${sur ? 'sur la glace · ' : ''}${motJambes(e)}</em></li>`; };
-    const quoi = !x ? 'au vestiaire' : x.sit === 'AN' ? `en avantage, ${x.nom}` : x.sit === 'DN' ? 'à quatre' : `${ORD[x.u]} trio et ${ORD[x.pd]} paire sur la glace`;
-    const tete = `<p class="bn-t"><b>${esc(S.tag)}</b> <span>${esc(quoi)}</span>${E.bancOuvert ? '' : `<span class="bn-m">${S.U.F.map((js, u) => (js.length ? barre(en[c].F[u] ?? REGLE.SOUFFLE_MAX, fe && x.u === u) : '')).join('')}</span>`}</p>`;
-    return `<div class="bn-c" style="--vif:${vifDe(c)}">${tete}${E.bancOuvert ? `<ul>${S.U.F.map((_, u) => rangee('F', u)).join('')}${S.U.D.map((_, u) => rangee('D', u)).join('')}</ul>` : ''}</div>`;
-  };
-  return `<div class="cartes-banc ${E.bancOuvert ? 'ouvert' : ''}"><button type="button" class="bn-plie" data-a="banc" aria-expanded="${!!E.bancOuvert}">Le banc ${E.bancOuvert ? '▴ replier' : '▾ déplier'}</button>${club('A')}${club('B')}</div>`;
-}
-/*
- * LA FICHE D'UNE UNITÉ, la même partout : les joueurs et leur cote sur 20, l'attaque et la défense, deux axes, les jambes,
- * qui est usé, blessé ou au cachot, les cartes qu'elle rend jouables, ce qu'elle a fait ce soir (jusqu'à l'instant montré, pas
- * plus loin). Chez toi, quand on connaît l'unité qu'ils envoient, les chiffres qui s'affrontent sont alignés.
- */
-const chiffre = x => (x == null ? '–' : String(Math.round(x)));
-const moy = (js, k) => { const v = js.map(p => axeDe(p, k)).filter(x => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
-function ficheHtml(M, c, g, u) {
-  const S = M[c], O = M[c === 'A' ? 'B' : 'A'], js = S.U[g][u] || [], t = M.attente ? M.horloge : (E.tVu ?? M.horloge), J = M.journal;
-  const en = (E.pres && E.pres.en && !M.attente ? E.pres.en[c][g][u] : S.souffle[g][u]) ?? REGLE.SOUFFLE_MAX;
-  const nom = g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`, assis = auCachot(M, c).map(a => a.joueur);
-  const surGlace = P => P[c] && P[c].sit === 'FE' && (g === 'F' ? P[c].u === u : P[c].pd === u);
-  const pres = M.presences.filter(P => P.t1 != null && P.t0 < t && surGlace(P)), ns = new Set(pres.map(P => P.n));
-  const glace = pres.reduce((a, P) => a + Math.min(P.t1, t) - P.t0, 0);
-  const lancers = J.lancers.filter(l => l.instant <= t && ns.has(l.presence)), buts = J.buts.filter(b => b.instant <= t && ns.has(b.presence));
-  const cartes = [...new Set(js.flatMap(p => badgesDe(p).filter(b => b.palier >= 2).map(b => carteDuBadge(b.cle)).filter(Boolean).map(d => d.nom)))];
-  const etat = p => (S.blesses.some(b => b.joueur === p) ? 'blessé' : assis.includes(p) ? 'au cachot' : '');
-  const ligne = (lib, v) => `<tr><th>${lib}</th><td>${v}</td></tr>`;
-  const eux = c === 'A' && g === 'F' && M.attente && M.attente.m.A.eux.unite ? M.attente.m.A.eux.unite : null;
-  const face = eux ? `<div class="mc-lg"><h4>Face à ce qu'ils envoient : leur ${ORD[eux.trio]} trio et leur ${ORD[eux.paire]} paire</h4><table class="per face"><thead><tr><th></th><th>Ton ${nom}</th><th>Eux</th></tr></thead><tbody>
-      <tr><th>Ton attaque contre leur défense</th><td>${chiffre(attaqueDe(js))}</td><td>${chiffre((defenseDe(O.U.F[eux.trio]) + defenseDe(O.U.D[eux.paire])) / 2)}</td></tr>
-      <tr><th>Ta défense contre leur attaque</th><td>${chiffre(defenseDe(js))}</td><td>${chiffre(attaqueDe(O.U.F[eux.trio]))}</td></tr>
-      <tr><th>Jambes</th><td>${motJambes(en)}</td><td>${motJambes(O.souffle.F[eux.trio])}</td></tr></tbody></table></div>` : '';
-  return `<div class="feuille haute fiche" role="dialog" aria-label="La fiche du ${nom}"><div class="fh"><h3>${c === 'A' ? 'Ton' : 'Leur'} ${nom} · ${esc(S.tag)}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <div class="fc"><p class="fi-e" style="--vif:${vifDe(c)}">Jambes ${barre(en, false)} <b>${motJambes(en)}</b></p>
-    <div class="mc-lg"><table class="per"><tbody>${ligne('Attaque', chiffre(attaqueDe(js)))}${ligne('Défense', chiffre(defenseDe(js)))}${ligne('Tir', chiffre(moy(js, 'tir')))}${ligne('Jeu', chiffre(moy(js, 'jeu')))}</tbody></table><p class="rien">Sur 20 : la moyenne des joueurs de l'unité, les chiffres que le moteur lit.</p></div>
-    <div class="mc-lg"><h4>Les joueurs</h4><ul>${js.map(p => joueurLigne(p, etat(p))).join('') || '<li>Personne.</li>'}</ul></div>
-    ${face}
-    <div class="mc-lg"><h4>Les cartes qu'elle rend jouables</h4><p class="rien">${cartes.length ? esc(cartes.join(' · ')) : 'Aucune carte de badge : seulement les cartes de base.'}</p></div>
-    <div class="mc-lg"><h4>Ce soir, jusqu'ici</h4><table class="per"><tbody>${ligne('Temps de glace à forces égales', `${Math.floor(glace)} min ${String(Math.round((glace % 1) * 60)).padStart(2, '0')} s`)}${ligne('Lancers pour · contre', `${lancers.filter(l => l.cote === c).length} · ${lancers.filter(l => l.cote !== c).length}`)}${ligne('Buts pour · contre', `${buts.filter(b => b.cote === c).length} · ${buts.filter(b => b.cote !== c).length}`)}</tbody></table></div></div></div>`;
-}
-function majBanc(t, force = false) {
-  const M = E && E.M; if (!M) return;
-  let l = null; for (let i = M.lignes.length - 1; i >= 0; i--) { const x = M.lignes[i]; if (x.sorte === 'presence' && x.t <= t + 1e-9) { l = x; break; } }
-  if (l === E.pres && !force) return;
-  E.pres = l; E.tVu = t;
-  if (banc) banc.innerHTML = bancHtml(M);
-}
-
-/* ---------- le direct : la feuille du moteur, dans les mots que le direct et le sommaire lisent ---------- */
-function sceller(M) { const J = M.journal; J.A = M.pointage.A; J.B = M.pointage.B; J.gfA = M.pointage.A; J.gfB = M.pointage.B; J.ot = !!M.prolongation; J.gardienA = M.A.G; J.gardienB = M.B.G; if (M.fini) J.vainqueur = M.vainqueur; }
-/* Les entrées de cartes du fil : l'arrêt et ses deux cartes, puis ce que chaque carte a tenté, étouffé, rendu. */
-function lignesDeCartes(M) {
-  const out = [];
-  M.lignes.forEach((l, i) => {
-    if (l.sorte === 'paire') { const c = l.arret.cartes; out.push({ type: 'carte', instant: l.t, cote: null, cle: `l${i}`, pause: 900, html: `<b class="live-jeu-mot">🃏 ${esc(l.texte)}</b> Toi : <b>${esc(c.A.nom)}</b> · eux : <b>${esc(c.B.nom)}</b>. ${esc(l.arret.texte || '')}` }); }
-    else if (l.carte) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 350, fort: !!l.but, html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` });
-    else if (l.enferme) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 0, html: `<b class="live-jeu-mot">⛓ ENFERMÉ</b> ${esc(l.texte)}` });
-  });
-  return out;
-}
 /* Les noms que le direct affiche, comme au Rogue : le sigle au bandeau (« MTL »), et sous lui le nom court et la saison (« Canadiens 1976-77 ») ;
    ceux de ces clubs-saisons, jamais ceux d'une partie du 82-0 (le jeu nomme « ton club » celui qui a isPlayer). */
 const courtDe = t => (CLUBS[indexDuTag(t.tag)] || { court: t.tag }).court;
@@ -330,11 +182,9 @@ function lancerDirect() {
     moteur: {
       borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t),
       onArret: reprendre => { E.reprendre = reprendre; E.feuille = { sorte: 'moment' }; rendre(); },
-      auBout: () => { let garde = 0; while (!M.fini && garde++ < 60) avancer(M, M.attente ? 'coach' : null); sceller(M); E.feuille = null; E.reprendre = null; rendre(); },
+      auBout: () => { let garde = 0; while (!M.fini && garde++ < 60) avancer(M, M.attente ? 'coach' : null); E.feuille = null; E.reprendre = null; rendre(); },
     } });
-  banc = document.querySelector('#liveModal .live-etat');
-  if (banc) banc.addEventListener('click', surClic);
-  majBanc(0, true);
+  brancherLeBanc(surClic);
 }
 
 /* ====================================================================================================================
@@ -348,7 +198,7 @@ function lancerDirect() {
  *     cartes que ton club donne : celles des badges de tes joueurs, le temps d'arrêt, la mise en place, le réservoir), ceinture
  *     (les charges du match), resultats, gagnes (les bonus gagnés au dernier match) }.
  * ==================================================================================================================== */
-const SUITE = { VICTOIRE: 40, PROLONGATION: 25, DEFAITE: 15, PAQUET_MIN: 12, PAQUET_MAX: 20, MATCHS: 5, VICTOIRES: 3 };
+const SUITE = { VICTOIRE: 40, PROLONGATION: 25, DEFAITE: 15, PAQUET_MIN: 12, PAQUET_MAX: COLLECTION.PAQUET_MAX, MATCHS: 5, VICTOIRES: 3 };
 const NIV = n => '◆'.repeat(n);
 const POCHE_DIT = {
   jeu: () => `${COLLECTION.PAR_POCHETTE} cartes de jeu pour ta collection.`,
@@ -470,23 +320,16 @@ function collectionHtml() {
 }
 
 /* ---------- le rendu ---------- */
-function feuilleHtml(M) {
-  const f = E.feuille;
-  if (!f) return '';
-  const fond = f.sorte === 'moment' || f.sorte === 'retour' ? '<div class="mc-voile fixe"></div>' : '<div class="mc-voile" data-a="fermer"></div>';
-  return fond + (f.sorte === 'regles' ? reglesHtml() : f.sorte === 'lignes' ? lignesHtml(M, f.cote) : f.sorte === 'brassage' ? brassageHtml(M) : f.sorte === 'main' ? mainHtml(M) : f.sorte === 'fiche' ? ficheHtml(M, f.cote, f.g, f.u) : f.sorte === 'collection' ? collectionHtml() : f.sorte === 'retour' ? retourHtml(M) : momentHtml(M));
-}
+const lesSiennes = f => (f.sorte === 'regles' ? reglesHtml() : f.sorte === 'collection' ? collectionHtml() : '');
 function rendre() {
   if (!el) return;
   const M = E.M;
   el.style.setProperty('--club-vif', CLUBS[E.moi].vif);
-  if (E.phase === 'match') { el.className = 'surdirect'; el.innerHTML = feuilleHtml(M); return; }
+  if (E.phase === 'match') { el.className = 'surdirect'; el.innerHTML = feuilleHtml(M, lesSiennes); return; }
   const corps = E.phase === 'avant' ? avantHtml() : E.phase === 'comptoir' ? comptoirHtml() : E.phase === 'atelier' ? atelierHtml() : E.phase === 'bilan' ? bilanHtml() : finHtml(M);
   el.className = E.phase === 'fin' ? 'fn' : 'av';
-  el.innerHTML = corps + (E.phase === 'fin' ? '' : feuilleHtml(M));
+  el.innerHTML = corps + (E.phase === 'fin' ? '' : feuilleHtml(M, lesSiennes));
 }
-/* Le choix fait et la feuille refermée, le direct reprend. */
-const relancer = () => { clearTimeout(E.minuterie); if (E.reprendre && !E.feuille) { const r = E.reprendre; E.reprendre = null; r(); } };
 
 /* ---------- les gestes ---------- */
 function nouveauSoir(alterner) {
@@ -507,45 +350,11 @@ const GESTES = {
       ...(S ? { paquets: { A: [...dansLeClub().map(({ cle, forte }) => ({ cle, forte })), ...paquetDeLaCollection(E.J)] }, ceintures: { A: S.ceinture } } : {}) });
     if (S) { E.soir = E.M.soir; E.local = E.M.local; }
     E.phase = 'match'; E.feuille = null;
-    avancer(E.M); sceller(E.M); rendre(); lancerDirect();
+    avancer(E.M); rendre(); lancerDirect();
     return true;
   },
-  jouer(v) {
-    const M = E.M; if (!M.attente) return true;
-    const n = M.arrets.length;
-    avancer(M, v); sceller(M);
-    E.feuille = { sorte: 'retour', arret: M.arrets[n] };
-    clearTimeout(E.minuterie); if (!calme()) E.minuterie = setTimeout(() => { if (E && E.feuille && E.feuille.sorte === 'retour') { E.feuille = null; rendre(); relancer(); } }, 3200);
-    return undefined;
-  },
-  continuer() { E.feuille = null; rendre(); relancer(); return true; },
-  banc() { E.bancOuvert = !E.bancOuvert; majBanc(E.tVu || 0, true); return true; },
-  main() { E.retour = E.feuille && E.feuille.sorte === 'moment'; E.feuille = { sorte: 'main' }; },
-  brassage() { E.retour = E.feuille ? E.feuille.sorte : null; E.retourArret = E.feuille && E.feuille.arret; E.feuille = { sorte: 'brassage', pris: null, dit: '' }; },
-  echange(v) {
-    const f = E.feuille, S = E.M.A;
-    if (f.pris == null) { f.pris = v; return; }
-    if (f.pris === v) { f.pris = null; return; }
-    const l = brasser(E.M, 'A', S.L[f.pris], S.L[v]);
-    f.dit = l ? `${l.texte}.` : brassageLegal(E.M, 'A', S.L[f.pris], S.L[v]); f.pris = null;
-    rafraichir(E.M);
-  },
-  lignes(v) { E.retour = E.feuille && E.feuille.sorte === 'moment'; E.feuille = { sorte: 'lignes', cote: v }; E.bulle = ''; },
-  fiche(v) { const [c, g, u] = v.split(':'); if (!E.feuille || !['fiche', 'lignes'].includes(E.feuille.sorte)) E.retour = E.feuille ? E.feuille.sorte : null; E.feuille = { sorte: 'fiche', cote: c, g, u: Number(u) }; },
+  ...GESTES_DE_L_ARRET,
   regles() { E.retour = E.feuille && E.feuille.sorte === 'moment'; E.feuille = { sorte: 'regles' }; },
-  badge(v) {
-    const [cle, palier] = v.split(':'), carte = carteDuBadge(cle), p = Number(palier);
-    E.bulle = `${nomDuBadge(cle)} ${PALIERS[p]}${carte ? (p >= 2 ? ` : il met « ${carte.nom} » dans le paquet${p >= 3 ? ', en version forte' : ''}.` : ` : à partir d'Argent, il donnerait « ${carte.nom} ».`) : ' : le badge d\'un gardien ; Or ou Platine, il donne « Le vol ».'}`;
-    const b = el.querySelector('.bulle'); if (b) { b.textContent = E.bulle; b.classList.add('dit'); }
-    return true;
-  },
-  fermer() {
-    const f = E.feuille; if (f && (f.sorte === 'moment' || f.sorte === 'retour')) return true;
-    const r = E.retour; E.retour = null;
-    E.feuille = r === 'retour' ? { sorte: 'retour', arret: E.retourArret } : (r === true || r === 'moment') && E.M && E.M.attente ? { sorte: 'moment' } : null;
-    if (!E.feuille && E.phase === 'match') relancer();
-    return undefined;
-  },
   suite() { E.suite = null; ouvrirLaSuite(); return true; },
   comptoir() { const S = E.suite; if (S.k < SUITE.MATCHS) E.lui = S.adversaires[S.k]; E.phase = S.k >= SUITE.MATCHS ? 'bilan' : 'comptoir'; E.M = null; },
   atelier() { E.phase = 'atelier'; },

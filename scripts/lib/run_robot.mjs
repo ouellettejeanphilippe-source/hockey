@@ -29,8 +29,10 @@ import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre,
-  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer,
+  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
 } from '../../js/run.js';
+import { avancer } from '../../js/combat.js';
+import { hache } from '../../js/util.js';
 import { SAISONS, shard } from './shards.mjs';
 
 export const DONNEES = { saisons: SAISONS, shard };
@@ -170,7 +172,25 @@ function veutLAffiche(S, robot) {
   const moi = forceDe(S), note = m => { const club = clubNo(S, m.i); return (club.force <= moi ? 1 : 0) + club.rang * (club.force <= moi ? 1 : -1) - (m.dos ? 0.5 : 0) + (m.leurDos ? 0.05 : 0); };
   return reste.slice().sort((a, b) => note(b) - note(a)).slice(0, Q.affiches).some(m => m.k === c.k);
 }
-function jouer(S, robot, espion) {
+/*
+ * UN MATCH À CARTES DE LA BÊTA (V35), joué au doigt par les fonctions de l'écran : entamé, rejoué de `R.enCours`, chaque carte
+ * choisie à son arrêt (`choisir(M, k)` rend la clé d'une option ; par défaut, au hasard de la graine), gardée à mesure, puis
+ * compté au sifflet. `arret(S, M)` est appelé à chaque arrêt, avant le choix (check_reprise y coupe la séance).
+ */
+export const auHasard = graine => (M, k) => { const o = M.attente.m[M.humain].options; return o[Math.floor(hache(graine, 'carte', k) * o.length)].cle; };
+export function jouerAuxCartes(S, { choisir = auHasard(S.R.graine), arret = null } = {}) {
+  entamerLeMatch(S, []);
+  let M = matchACartes(S);
+  for (let k = 0; !M.fini && k < 200; k++) {
+    if (arret) M = arret(S, M) || M;
+    if (M.fini) break;
+    const v = choisir(M, k);
+    noterLeGeste(S, M, { carte: v });
+    avancer(M, v);
+  }
+  return resDuMatchACartes(S, M);
+}
+function jouer(S, robot, espion, beta = false) {
   const c = S.R.soir;
   if (veutLAffiche(S, robot)) poserLAffiche(S, true);
   if (c.sorte === 'elite') {
@@ -179,7 +199,7 @@ function jouer(S, robot, espion) {
     mettreLEnjeu(S, p >= CHANCE_ENJEU);
   }
   if (robot === 'malin' || robot === 'temoin') choisirSonGardien(S);
-  const res = jouerLeMatch(S);
+  const res = beta && estUnDuel(c) ? jouerAuxCartes(S) : jouerLeMatch(S);
   conclure(S, res);
   espion('match', S, res);
 }
@@ -208,10 +228,10 @@ async function tenirLeBureau(S, robot, espion) {
  * de départ choisie, `numero` le rang de la run, `retirer(S)` dit si le club imposé se tire de nouveau (comme la coquille :
  * la même run recréée, `retire` posé).
  */
-export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null } = {}) {
+export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false } = {}) {
   const t0 = Date.now();
   const coach = chef ? chef.cle : COACHS[Math.floor(COACHS.length * (Number(graine) * 0.6180339887 % 1))];
-  let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero });
+  let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero, cartes: beta });
   if (retirer && peutRetirer(S) && retirer(S)) S = creerLaRun(donnees, { graine: S.R.graine, numero, exigence, cartable, controle: { ...S.R.regles.controle, retire: true }, piece: S.R.banc[1], coach: S.R.coach });
   const forces = [];
   let signatures = 0, relances = 0, payees = 0, montees = 0, pochettes = 0, relue = false, bancDuDepart = null, tenu = -1;
@@ -237,9 +257,9 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
       compte('bureau', S);
       if (tenu !== R.matchs.length && await tenirLeBureau(S, robot, compte)) continue;
       tenu = R.matchs.length;
-      if (!ouvrirLeBallottage(S)) { compte('soir', S); jouer(S, robot, compte); }
+      if (!ouvrirLeBallottage(S)) { compte('soir', S); jouer(S, robot, compte, beta); }
     } else if (R.phase === 'ballottage') { compte('ballottage', S); reclamer(S, offresVues(S).slice().sort((a, b) => v(b) - v(a))[0] || null); }
-    else if (R.phase === 'feuille') { compte('soir', S); jouer(S, robot, compte); }
+    else if (R.phase === 'feuille') { compte('soir', S); jouer(S, robot, compte, beta); }
     else if (R.phase === 'resultat') continuer(S);
     else if (R.phase === 'portes') reglerLesPortes(S, robot, compte);
     else if (R.phase === 'bilan') { compte('bilan', S, R.quarts.at(-1)); apresLeBilan(S); }

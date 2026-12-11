@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.17.0';  // 4.17.0 : la collection du match à cartes, gardée au cartable (JP, 10 déc. 2026) ; 4.16.0 : le match à cartes, un mode d'essai au menu (JP, 10 déc. 2026) ; 4.15.1 : au Rogue, leur numéro un garde enfin sa part des matchs (un bogue : l'auxiliaire adverse gardait chaque soir ; JP, 7 déc. 2026) ; 4.15.0 : l'accueil du Rogue est le match de ce soir, un soir en trois touchers (V34, tranche 1 ; JP, 7 déc. 2026) ; 4.14.0 : le code QR qui branche un autre appareil à la sauvegarde en ligne (JP, 3 déc. 2026) ; 4.13.0 : un club poche qui grandit (50 M$ de moins, racheté au Club ; un proprio lousse) ; 4.12.0 : la tranche 2 du contrôle (l'entraîneur et une pièce au choix, le tirage refait, les cartes verrouillées, voir d'avance) ; 4.11.0 : le contrôle s'achète au Club, la première run part pauvre ; 4.10.0 : trois joueurs au lieu de trois portes ; le cartable pigé selon la rareté ; les jambes fraîches à 92 ; l'arbre des seize en large (JP, 26 nov. 2026)
+const VERSION = 'cap82-4.18.0';  // 4.18.0 : le Rogue · bêta, la même saison au match à cartes, qui se reprend au même arrêt (V35, tranche 1 ; JP, 11 déc. 2026) ; 4.17.0 : la collection du match à cartes, gardée au cartable (JP, 10 déc. 2026) ; 4.16.0 : le match à cartes, un mode d'essai au menu (JP, 10 déc. 2026) ; 4.15.1 : au Rogue, leur numéro un garde enfin sa part des matchs (un bogue : l'auxiliaire adverse gardait chaque soir ; JP, 7 déc. 2026) ; 4.15.0 : l'accueil du Rogue est le match de ce soir, un soir en trois touchers (V34, tranche 1 ; JP, 7 déc. 2026) ; 4.14.0 : le code QR qui branche un autre appareil à la sauvegarde en ligne (JP, 3 déc. 2026) ; 4.13.0 : un club poche qui grandit (50 M$ de moins, racheté au Club ; un proprio lousse) ; 4.12.0 : la tranche 2 du contrôle (l'entraîneur et une pièce au choix, le tirage refait, les cartes verrouillées, voir d'avance) ; 4.11.0 : le contrôle s'achète au Club, la première run part pauvre ; 4.10.0 : trois joueurs au lieu de trois portes ; le cartable pigé selon la rareté ; les jambes fraîches à 92 ; l'arbre des seize en large (JP, 26 nov. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
@@ -51,7 +51,7 @@ const FICHIERS = [
   'js/cartable.js', 'js/logos_locaux.js', 'js/exhibition.js', 'js/roles_ref.js', 'js/niveaux.js', 'js/effets.js', 'js/util.js',
   'js/actions.js',
   // 1.0 (J3-6) : js/game.js découpé ; ces modules sont importés par lui (ou chargés à la demande).
-  'js/run.js', 'js/run-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
+  'js/run.js', 'js/run-jeu.js', 'js/arret.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
   'js/physique.js', 'js/sur-glace.js', 'js/glace-ia.js',
   // Le match à cartes, un essai du menu, chargé au clic.
   'js/combat.js', 'js/match-cartes.js', 'js/collection.js',
