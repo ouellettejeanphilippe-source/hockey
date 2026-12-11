@@ -18,7 +18,7 @@ export const A_COLLECTIONNER = Object.keys(CARTES).filter(k => CARTES[k].sorte =
 /* Le niveau de chaque carte d'une pochette : ◆ à ◆◆◆◆◆, dans cet ordre. */
 export const CHANCES_DE_NIVEAU = [0.45, 0.30, 0.17, 0.06, 0.02];
 /* Chaque charge d'une pochette du banc : l'adjoint et sa chance. */
-export const CHANCES_DU_BANC = [['physio', 0.14], ['gardiens', 0.14], ['avantage', 0.10], ['desavantage', 0.10], ['mises', 0.10], ['video', 0.08], ['eclaireur', 0.04], ['contesteur', 0.06], ['motivateur', 0.05], ['replacement', 0.05], ['defenseurs', 0.04], ['habiletes', 0.04], ['tableau', 0.03], ['medecin', 0.03]];
+export const CHANCES_DU_BANC = [['physio', 0.12], ['gardiens', 0.12], ['avantage', 0.10], ['desavantage', 0.10], ['mises', 0.10], ['video', 0.08], ['eclaireur', 0.04], ['contesteur', 0.06], ['motivateur', 0.05], ['replacement', 0.05], ['defenseurs', 0.04], ['avants', 0.04], ['habiletes', 0.04], ['tableau', 0.03], ['medecin', 0.03]];
 export const POCHETTES = {
   jeu: { nom: 'Pochette de cartes de jeu', ico: '🃏', prix: 30 },
   banc: { nom: 'Pochette du banc', ico: '🧢', prix: 35 },
