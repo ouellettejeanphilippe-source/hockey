@@ -13,6 +13,8 @@
  *   USÉ           sous 70 de jambes, une carte jouée à bout, une bagarre perdue ou un tir bloqué tire une blessure ; sous 60,
  *                 elle peut être la dernière (« fini pour la run »).
  */
+import { entreDeux, lieuDe, GEOGRAPHIE } from './geographie.js';
+import { origineDe, europeen } from './origines.js';
 import { SLOTS, PART_UNITE, createTeam, activeLineup, getPlayerKey, profilMatch, teamStrength, feuilleVierge, badgesDe, avecHasardIsole,
   energieDe, fits, BLESSURES, joueursDeLaSaison, PROFILS, COMBAT_MOTEUR as MOTEUR } from './sim.js';
 import { generateur, gauss, estD } from './util.js';
@@ -54,6 +56,7 @@ export const REGLE = {
   APPARIE_VOL: 0,
   // Passe 2 : le policier vide aussi l'unité de celui qu'il invite (1 de souffle) ; le fil garde huit lignes.
   // La mesure (V35) : la chance d'être vu, bornée ; des arbitres sévères la multiplient ; ce qu'un robot prête à une tricherie.
+  MAJEURE_MINUTES: 5,
   MESURE_MIN: 0.05, MESURE_MAX: 0.9, MESURE_SEVERES: 1.5, MESURE_VALEUR: 0.85,
   // Ce que chaque tricherie risque d'être vue : la palette, l'équipement, l'aréna, l'arbitre ; la palette adverse légale.
   MESURE_PALETTE: 0.25, MESURE_EQUIPEMENT: 0.2, MESURE_MAISON: 0.15, MESURE_ARBITRE: 0.3, PALETTE_LEGALE: 0.6,
@@ -223,6 +226,37 @@ export const CARTES = {
   longueserie: { sorte: 'cond', niveau: 2, moments: ['ouverture', 'mi'], nom: 'La longue série à domicile', ico: '🏟', cout: 0, badges: null, grandit: 'domicile', texte: 'Chaque match de suite chez toi met la foule plus en feu. Un match sur la route remet le compte à zéro.' },
   pression: { sorte: 'cond', niveau: 2, moments: ['zone', 'mi', 'finserree-'], nom: 'La pression constante', ico: '🌀', cout: 0, badges: null, texte: 'Chaque tir sans but ce match la fait grandir : jouée, une chance aussi dangereuse que les tirs comptés.' },
   djarena: { sorte: 'cond', niveau: 2, moments: ['clou'], nom: 'Le DJ de l\'aréna', ico: '🎧', cout: 0, badges: null, texte: 'Après un but à domicile, ton club lance plus ; chaque but de la soirée allonge la chanson.' },
+  /* V35 · le capitaine. */
+  lettre: { sorte: 'cond', niveau: 2, moments: ['tenir', 'mi', 'garder'], nom: 'La lettre', ico: '🧵', cout: 0, badges: null, texte: 'Ton capitaine sur la glace : son unité garde la tête froide, ils lancent moins.' },
+  achandail: { sorte: 'cond', niveau: 2, moments: ['zone', 'mi', 'ouverture'], nom: 'Le A sur le chandail', ico: '🪡', cout: 0, badges: null, texte: 'L\'adjoint au capitaine sur la glace : son unité n\'hésite pas, tu lances plus.' },
+  discours: { sorte: 'cond', niveau: 3, moments: ['reponse', 'finserree-', 'mi'], nom: 'Le discours du capitaine', ico: '🗯', cout: 0, badges: null, texte: 'Tu tires de l\'arrière et ton capitaine est en uniforme : il parle au banc, le doute tombe, tout ton club lance plus.' },
+  chefvestiaire: { sorte: 'cond', niveau: 3, moments: ['reponse', 'tenir'], nom: 'Le chef du vestiaire', ico: '🫡', cout: 0, badges: null, texte: 'Ils viennent de marquer : ton capitaine calme le banc, ils lancent moins.' },
+  duelcapitaines: { sorte: 'jeu', niveau: 3, moments: ['ouverture', 'mi', 'zone'], nom: 'Le duel des capitaines', ico: '🆚', cout: 0, badges: null, texte: 'Ton capitaine contre le leur : s\'il le déjoue, une chance pour lui.' },
+  /* V35 · les données d'un joueur qu'on ne lisait pas : son pays, son côté de bâton, sa carrière. */
+  europeens: { sorte: 'cond', niveau: 2, moments: ['zone', 'mi', 'ouverture'], nom: 'Les Européens', ico: '🌍', cout: 0, badges: null, texte: 'Compte tes joueurs nés hors d\'Amérique du Nord sur la glace : ils se passent la rondelle, une chance qui grandit avec leur nombre.' },
+  cinqmoscou: { sorte: 'cond', niveau: 5, moments: ['zone', 'mi', 'ouverture', 'reponse'], nom: 'Le cinq de Moscou', ico: '🪆', cout: 0, badges: null, texte: 'Seule, presque rien. Cinq joueurs nés en URSS ou en Russie sur la glace ensemble : ils gardent la rondelle une minute et marquent comme une seule unité.' },
+  gauchers: { sorte: 'cond', niveau: 2, moments: ['zone', 'avantage', 'mi'], nom: 'Les gauchers', ico: '🤚', cout: 0, badges: null, texte: 'Compte tes tireurs gauchers à l\'aile droite sur la glace : le tir sur réception, du côté de leur bâton.' },
+  vieuxrouteurs: { sorte: 'cond', niveau: 3, moments: ['finserree+', 'tenir', 'garder', 'mi'], nom: 'Les vieux routiers', ico: '🛣', cout: 0, badges: null, texte: 'Compte tes joueurs de mille matchs en carrière sur la glace : en troisième période, ils ferment le jeu.' },
+  /* V35 · la géographie. */
+  airrocheuses: { sorte: 'cond', niveau: 3, moments: ['ouverture', 'mi', 'finserree+'], nom: 'L\'air des Rocheuses', ico: '⛰', cout: 0, badges: null, texte: 'À domicile en altitude, les visiteurs cherchent leur souffle : leurs jambes partent plus vite.' },
+  invasion: { sorte: 'cond', niveau: 2, moments: ['ouverture', 'mi', 'reponse'], nom: 'L\'invasion des visiteurs', ico: '📯', cout: 0, badges: null, texte: 'Chez un voisin, tes partisans ont fait la route : la foule est à toi, ils lancent moins.' },
+  bataille: { sorte: 'cond', niveau: 3, moments: ['ouverture', 'mi', 'coup'], nom: 'La bataille de la province', ico: '🤼', cout: 0, badges: null, texte: 'Contre un club de ta province ou de ton État, la foule est en feu des deux côtés : plus de tirs pour tout le monde, un peu plus pour toi.' },
+  decalage: { sorte: 'cond', niveau: 2, moments: ['ouverture', 'mi'], nom: 'Le décalage', ico: '🕐', cout: 0, badges: null, texte: 'Ils arrivent de deux fuseaux ou plus : chez toi, ils commencent sans souffle.' },
+  chauffeur: { sorte: 'cond', niveau: 2, moments: ['ouverture', 'mi', 'tenir'], nom: 'Le chauffeur d\'autobus', ico: '🚐', cout: 0, badges: null, texte: 'Un match chez un voisin n\'est pas un voyage : tes jambes n\'ont rien perdu sur la route.' },
+  /* V35 · la majeure et l'expulsion. */
+  echecderriere: { sorte: 'jeu', niveau: 4, moments: ['mi', 'coup', 'reponse'], nom: 'La mise en échec par-derrière', ico: '🔙', cout: 0, badges: null, texte: 'Ton plus dur frappe leur meilleur défenseur dans le dos : il sort du match. Vu, une majeure et ton joueur est expulsé.' },
+  coupgenou: { sorte: 'jeu', niveau: 3, moments: ['mi', 'coup', 'tenir'], nom: 'Le coup de genou', ico: '🦴', cout: 0, badges: null, texte: 'Genou contre genou : leur défenseur traîne la jambe tout le match. Vu, une majeure, cinq minutes.' },
+  jeurobuste: { sorte: 'jeu', niveau: 2, moments: ['ouverture'], nom: 'Le jeu robuste dès la première présence', ico: '🦬', cout: 0, badges: null, texte: 'Ton premier trio frappe tout ce qui bouge : ils prennent une punition. S\'il a un bagarreur, une majeure peut te tomber dessus.' },
+  /* V35 · la carte maudite : injouable, elle prend une place à la pige ; elle entre par un pacte et part par l'aumônier. */
+  mauvaisbond: { sorte: 'maudite', niveau: 1, moments: [], nom: 'Le mauvais bond', ico: '🕳', cout: 0, badges: null, texte: 'Maudite. Elle ne se joue pas : elle prend une place quand tu piges. Seul l\'aumônier la sort de ton paquet.' },
+  crampe: { sorte: 'maudite', niveau: 1, moments: [], nom: 'La crampe', ico: '🦿', cout: 0, badges: null, texte: 'Maudite. Elle ne se joue pas et prend une place ; joue deux cartes de suite et elle quitte le match.' },
+  pacte: { sorte: 'jeu', niveau: 4, moments: ['mi', 'zone', 'finserree-', 'derniere'], nom: 'Le pacte', ico: '📜', cout: 0, badges: null, texte: 'Une très grosse chance tout de suite ; signé, le pacte se brise et une carte maudite entre dans ton paquet, pour de bon.' },
+  aumonier: { sorte: 'jeu', niveau: 3, moments: ['ouverture', 'mi', 'tenir'], nom: 'L\'aumônier', ico: '⛪', cout: 0, badges: null, texte: 'Il bénit ton paquet : une carte maudite en sort, pour ce match et pour de bon.' },
+  /* V35 · la carte qui en change une autre. */
+  improvise: { sorte: 'jeu', niveau: 3, moments: ['mi', 'ouverture', 'zone', 'reponse'], nom: 'Le jeu improvisé', ico: '🎷', cout: 0, badges: null, texte: 'Il copie la dernière carte de jeu jouée ce match, par toi ou par eux.' },
+  frelon: { sorte: 'jeu', niveau: 4, moments: ['ouverture', 'mi', 'finserree-'], nom: 'Le Frelon déchaîné', ico: '🌋', cout: 0, badges: null, texte: 'Pour le reste du match, tes cartes de défense deviennent des cartes d\'attaque : ce qui fermait le jeu le leur ouvre. Tu ne fermes plus rien.' },
+  polissage: { sorte: 'jeu', niveau: 3, moments: ['ouverture', 'mi', 'tenir'], nom: 'Le polissage', ico: '🧽', cout: 0, badges: null, texte: 'La prochaine carte que tu joues revient sur ton paquet au lieu de la défausse : tu la repiges à l\'arrêt suivant.' },
+  butenvol: { sorte: 'cond', niveau: 4, moments: ['mi', 'prolongation'], nom: 'Le but en vol', ico: '🛩', cout: 0, badges: null, texte: 'En prolongation, ton meilleur défenseur Offensif devient attaquant : sa chance est très dangereuse.' },
   /* V35 · l'époque : l'effet lit la saison du joueur nommé, ou celle de ton entraîneur (la ligue qu'il a connue). */
   batonbois: { sorte: 'jeu', niveau: 2, moments: ['ouverture', 'mi', 'zone'], nom: 'Le bâton de bois', ico: '🌲', cout: 0, badges: null, texte: 'Un joueur d\'avant 2000 au bâton de bois : ses passes gagnent, ses tirs sur réception perdent.' },
   courbedavant: { sorte: 'cond', niveau: 3, moments: ['zone', 'mi', 'finserree-'], nom: 'La courbe d\'avant', ico: '🌙', cout: 0, badges: null, texte: 'Un attaquant des années 1970 garde la courbe permise de son temps : son tir lève mieux.' },
@@ -238,7 +272,7 @@ export const CARTES = {
   jeuouvert: { sorte: 'cond', niveau: 3, moments: ['ouverture', 'mi', 'finserree-'], nom: 'Le jeu ouvert', ico: '🎆', cout: 0, badges: null, texte: 'Des buts des deux côtés ; avec un entraîneur d\'avant 1990, ton attaque compte plus que leur défense.' },
 };
 /* La famille d'une carte : sa couleur à l'écran (l'attaque, la défense, le jeu robuste, le jeu d'équipe). */
-export const FAMILLE = { deuxun: 'att', sortie: 'jeu', entree: 'att', uncontreun: 'att', transversale: 'att', pointe: 'att', echecavant: 'rob', miseenjeu: 'jeu', couvrir: 'def', contre: 'att', derriere: 'att', degagement: 'def', feinte: 'att', dosaumur: 'att', fraiches: 'jeu', feu: 'att', premiere: 'jeu', partisans: 'def', couvercle: 'def', revanche: 'att', quatrieme: 'rob', parfait: 'def', rouge: 'att', mince: 'jeu', durs: 'rob', cahier: 'jeu', chimie: 'att', deviation: 'att', montee: 'att', trafic: 'att', relais: 'jeu', surnombre: 'att', avance: 'def', riposte: 'att', muraille: 'def', egal: 'jeu', vitesse: 'att', passerouge: 'att', remise: 'jeu', rebond: 'att', changvol: 'jeu', geler: 'def', cinqtrois: 'att', tirdesq: 'att', jeubande: 'rob', plonger: 'rob', misetrichee: 'jeu', lob: 'def', passdos: 'att', replique: 'att', sortcachot: 'att', butdesav: 'def', retardement: 'att', deuxvag: 'att', tirpatins: 'att', entrejamb: 'att', spinorama: 'att', rabattue: 'def', coincer: 'rob', aveugle: 'att', passbande: 'def', proteger: 'rob', feintetir: 'att', michigan: 'att', coupatin: 'att', bonecart: 'def', contrebloc: 'def', lucarne: 'att', degvitre: 'def', deuxlignes: 'att', troistrois: 'att', tir: 'att', passe: 'att', echappee: 'att', reservoir: 'att', arret: 'jeu', ombre: 'def', bloc: 'def', vol: 'def', coin: 'rob', policier: 'rob', ecran: 'rob', mise: 'jeu', fausseblessure: 'rob', filetdecroche: 'rob', sixpouces: 'rob', instigateur: 'rob', gardiensorti: 'rob', coupblesse: 'rob', butasirene: 'att', tirpenalite: 'att', mesurepalette: 'rob', coupquiblesse: 'rob', messagerech: 'rob', sixquatre: 'rob', tropjoueurs: 'rob', defpenalite: 'rob', changdegag: 'rob', tirprovoque: 'rob', gardtemps: 'rob', coudetete: 'rob', coupmains: 'rob', harponnage: 'rob', gardienmarque: 'att', gardienbagar: 'rob', relayeur: 'def', grandgardien: 'def', batoneleve: 'rob', arbitrerattrape: 'jeu', paroleauc: 'jeu', rapportarbitre: 'rob', mineuredouble: 'att', arbitrerecrue: 'jeu', hymne: 'jeu', oleole: 'jeu', chapeaux: 'att', foulesifflegardien: 'def', silence: 'def', unedulendemain: 'jeu', citationfache: 'rob', coachpique: 'rob', entrevueentracte: 'jeu', palette93: 'att', jambieres: 'def', bousculer: 'rob', chronomaison: 'def', vestiairevisiteurs: 'def', arbitremaison: 'rob', gloria: 'jeu', batonchanceux: 'att', baspaslaves: 'def', serieblanchissages: 'def', trentecinq: 'jeu', dixprolong: 'att', longueroute: 'jeu', longueserie: 'jeu', pression: 'att', djarena: 'jeu', batonbois: 'jeu', courbedavant: 'att', demonblond: 'att', memedecennie: 'jeu', joueurtemps: 'att', papillon: 'def', tolerancezero: 'jeu', lumiererouge: 'att', vieuxdelavieille: 'jeu', coachchiffres: 'att', deuxarbitres: 'rob', jeuouvert: 'att' };
+export const FAMILLE = { deuxun: 'att', sortie: 'jeu', entree: 'att', uncontreun: 'att', transversale: 'att', pointe: 'att', echecavant: 'rob', miseenjeu: 'jeu', couvrir: 'def', contre: 'att', derriere: 'att', degagement: 'def', feinte: 'att', dosaumur: 'att', fraiches: 'jeu', feu: 'att', premiere: 'jeu', partisans: 'def', couvercle: 'def', revanche: 'att', quatrieme: 'rob', parfait: 'def', rouge: 'att', mince: 'jeu', durs: 'rob', cahier: 'jeu', chimie: 'att', deviation: 'att', montee: 'att', trafic: 'att', relais: 'jeu', surnombre: 'att', avance: 'def', riposte: 'att', muraille: 'def', egal: 'jeu', vitesse: 'att', passerouge: 'att', remise: 'jeu', rebond: 'att', changvol: 'jeu', geler: 'def', cinqtrois: 'att', tirdesq: 'att', jeubande: 'rob', plonger: 'rob', misetrichee: 'jeu', lob: 'def', passdos: 'att', replique: 'att', sortcachot: 'att', butdesav: 'def', retardement: 'att', deuxvag: 'att', tirpatins: 'att', entrejamb: 'att', spinorama: 'att', rabattue: 'def', coincer: 'rob', aveugle: 'att', passbande: 'def', proteger: 'rob', feintetir: 'att', michigan: 'att', coupatin: 'att', bonecart: 'def', contrebloc: 'def', lucarne: 'att', degvitre: 'def', deuxlignes: 'att', troistrois: 'att', tir: 'att', passe: 'att', echappee: 'att', reservoir: 'att', arret: 'jeu', ombre: 'def', bloc: 'def', vol: 'def', coin: 'rob', policier: 'rob', ecran: 'rob', mise: 'jeu', fausseblessure: 'rob', filetdecroche: 'rob', sixpouces: 'rob', instigateur: 'rob', gardiensorti: 'rob', coupblesse: 'rob', butasirene: 'att', tirpenalite: 'att', mesurepalette: 'rob', coupquiblesse: 'rob', messagerech: 'rob', sixquatre: 'rob', tropjoueurs: 'rob', defpenalite: 'rob', changdegag: 'rob', tirprovoque: 'rob', gardtemps: 'rob', coudetete: 'rob', coupmains: 'rob', harponnage: 'rob', gardienmarque: 'att', gardienbagar: 'rob', relayeur: 'def', grandgardien: 'def', batoneleve: 'rob', arbitrerattrape: 'jeu', paroleauc: 'jeu', rapportarbitre: 'rob', mineuredouble: 'att', arbitrerecrue: 'jeu', hymne: 'jeu', oleole: 'jeu', chapeaux: 'att', foulesifflegardien: 'def', silence: 'def', unedulendemain: 'jeu', citationfache: 'rob', coachpique: 'rob', entrevueentracte: 'jeu', palette93: 'att', jambieres: 'def', bousculer: 'rob', chronomaison: 'def', vestiairevisiteurs: 'def', arbitremaison: 'rob', gloria: 'jeu', batonchanceux: 'att', baspaslaves: 'def', serieblanchissages: 'def', trentecinq: 'jeu', dixprolong: 'att', longueroute: 'jeu', longueserie: 'jeu', pression: 'att', djarena: 'jeu', batonbois: 'jeu', courbedavant: 'att', demonblond: 'att', memedecennie: 'jeu', joueurtemps: 'att', papillon: 'def', tolerancezero: 'jeu', lumiererouge: 'att', vieuxdelavieille: 'jeu', coachchiffres: 'att', deuxarbitres: 'rob', jeuouvert: 'att', improvise: 'jeu', frelon: 'att', polissage: 'jeu', butenvol: 'att', mauvaisbond: 'maudite', crampe: 'maudite', pacte: 'att', aumonier: 'jeu', echecderriere: 'rob', coupgenou: 'rob', jeurobuste: 'rob', airrocheuses: 'def', invasion: 'def', bataille: 'att', decalage: 'def', chauffeur: 'jeu', europeens: 'jeu', cinqmoscou: 'att', gauchers: 'att', vieuxrouteurs: 'def', lettre: 'def', achandail: 'att', discours: 'jeu', chefvestiaire: 'def', duelcapitaines: 'att' };
 export const ADJOINTS = {
   video: { nom: 'Le vidéo', ico: '📺', texte: 'Conteste leur dernier but : annulé deux fois sur trois, sinon une mineure à toi.' },
   physio: { nom: 'Le préparateur', ico: '💪', texte: '+2 de jambes à ton unité envoyée la plus vidée ; ses joueurs s\'usent un peu pour la suite de la saison.' },
@@ -390,7 +424,7 @@ function preparer(club, c, de, graine, frais = false, pret = null) {
   const U = unitesDe(L), G = (pret && pret._partant) || L[SLOTS.find(s => s.group === 'G').i];
   const listeDe = p => joueursDeLaSaison(pret ? p.s : club.saison);
   const etoiles = new Set(Object.values(L).filter(p => p && p.p !== 'G' && listeDe(p) && niveauDe(p, listeDe(p)) >= ETOILE));
-  const S = { c, T, L, U, G, nom: club.nom, tag: club.tag, saison: club.saison, chef: club.chef || null, etoiles,
+  const S = { c, T, L, U, G, nom: club.nom, tag: club.tag, saison: club.saison, chef: club.chef || null, ville: club.ville || club.tag, collection: { entrees: [], sorties: [], brisees: [] }, deSuite: 0, etoiles,
     souffle: { F: U.F.map(() => REGLE.SOUFFLE_MAX), D: U.D.map(() => REGLE.SOUFFLE_MAX) }, pression: 0,
     pioche: [], main: [], defausse: [], ceinture: { ...REGLE.CEINTURE }, arret: 1, mur: 0, bloc: 0, bloqueur: null, reservoir: null, mineureDue: false,
     blesses: [], finis: [], physio: [], tete: null, annonce: null, volJoue: false, cq: { n: 0, tirees: 0, buts: 0 }, jouePer: [0, 0, 0], cartesJouees: 0, jouees: {}, donne: {},
@@ -919,17 +953,30 @@ function voler(M, c, but, t) {
   return true;
 }
 /* Une mineure tombe à cet instant : le coupable s'assoit deux minutes, l'avantage commence. Le coach y envoie ses deux vagues, sauf consigne. */
-function punir(M, puni, t, { coupable = null, tiree = null, carte = null, surGlace }) {
+/*
+ * LA MAJEURE ET L'EXPULSION (V35, mécanique neuve 8) : une majeure dure cinq minutes et ne finit pas au but ; un joueur
+ * expulsé quitte le match (un réserviste prend sa case, comme un blessé) et un coéquipier purge sa majeure.
+ */
+function expulser(M, S, p, t, pourquoi) {
+  (S.expulses ||= []).push(p);
+  const R = sortir(S, p);
+  M.cours.dire(t, S.c, `${nomCourt(p)} est expulsé du match (${pourquoi})${R && R.entre ? ` ; ${nomCourt(R.entre)} prend sa case` : ''}`, { acteurs: [p], rate: true });
+  profiler(M);
+}
+function punir(M, puni, t, { coupable = null, tiree = null, carte = null, surGlace, majeure = false, expulse = false }) {
   const C = M.cours, J = M.journal, c = autre(puni), S = M[puni], O = M[c];
   const libres = surGlace.filter(p => !estAssis(M, p, t + EPS));
   const qui = coupable && libres.includes(coupable) ? coupable : MOTEUR.coupable(libres);
-  const entree = { cote: puni, instant: t, joueur: qui, tiree, minutes: MOTEUR.AN_MINUTES, fin: t + MOTEUR.AN_MINUTES, carte, presence: M.presences.length - 1 };
+  const min = majeure ? REGLE.MAJEURE_MINUTES : MOTEUR.AN_MINUTES;
+  const entree = { cote: puni, instant: t, joueur: qui, tiree, minutes: min, fin: t + min, carte, presence: M.presences.length - 1, ...(majeure ? { majeure: true } : {}), ...(expulse ? { expulse: true } : {}) };
   J.punitions.push(entree);
-  if (qui) M.cachot.push({ joueur: qui, cote: puni, t0: t, t1: entree.fin, quoi: 'mineure', pn: entree });
+  if (qui && expulse) expulser(M, S, qui, t, carte || 'une majeure');
+  else if (qui) M.cachot.push({ joueur: qui, cote: puni, t0: t, t1: entree.fin, quoi: majeure ? 'majeure' : 'mineure', pn: entree });
   M.mineure = { entree, cote: c, t0: t, choix: 'vagues', nom: 'les deux vagues du coach', dn: 'vagues', plus: [] };
   const jusqu = `au cachot jusqu'à ${horloge(entree.fin)}`;
   if (carte === CARTES.coin.nom) C.dire(t, c, `${nomCourt(tiree)} va dans le coin : ${qui ? nomCourt(qui) : S.tag} l'accroche, ${jusqu}. Avantage ${O.tag}`, { carte, an: true, acteurs: tiree ? [tiree] : [], acteursEux: qui ? [qui] : [] });
   else if (carte === 'coin-rate') C.dire(t, puni, `${nomCourt(qui)} va dans le coin et en fait trop : c'est lui qui écope, ${jusqu}. Avantage ${O.tag}`, { carte: CARTES.coin.nom, an: true, rate: true, acteurs: qui ? [qui] : [] });
+  else if (majeure) C.dire(t, puni, `${carte || 'Majeure'} : ${expulse ? 'un coéquipier purge la majeure' : `${qui ? nomCourt(qui) : S.tag} écope d'une majeure`}, cinq minutes, ${jusqu}. Avantage ${O.tag}, et un but ne la finit pas`, { carte, an: true, acteurs: qui ? [qui] : [] });
   else if (carte) C.dire(t, puni, `${carte} : ${qui ? nomCourt(qui) : S.tag} purge la mineure, ${jusqu}. Avantage ${O.tag}`, { carte, an: true, acteurs: qui ? [qui] : [] });
   else C.dire(t, puni, `Punition à ${qui ? nomCourt(qui) : S.tag}, ${jusqu}. Avantage ${O.tag}`, { acteurs: qui ? [qui] : [], an: true, moteur: true });
   M.signaux.push({ type: 'pun', c });
@@ -961,6 +1008,7 @@ function presenceSpeciale(M) {
     else r = qui === c ? tirer(M, c, t, 'AN', uAN, uDN, P) : tirer(M, o, t, 'DN', uDN, uAN, P);
     if (r !== 'but') continue;
     const dernier = M.journal.buts[M.journal.buts.length - 1];
+    if (dernier && dernier.cote === c && m.entree.majeure) { m.entree.butAN = true; clorePresence(M, P, t, 'but en avantage'); return; }
     if (dernier && dernier.cote === c) {
       m.entree.fin = t; m.entree.butAN = true;
       for (const x of M.cachot) if (x.pn === m.entree) x.t1 = t;
@@ -970,7 +1018,7 @@ function presenceSpeciale(M) {
     clorePresence(M, P, t, 'but'); return;
   }
   clorePresence(M, P, b, b >= m.entree.fin - EPS ? 'fin de la punition' : pres(b, borneApres(M, a)) ? (b === 55 || b === 59 ? 'changement' : 'fin de la période') : 'changement de vague');
-  if (b >= m.entree.fin - EPS) { M.mineure = null; if (m.entree.joueur) C.dire(b, o, `${nomCourt(m.entree.joueur)} sort du cachot : ${O.tag} a tenu`, { mineur: true, finAN: true }); }
+  if (b >= m.entree.fin - EPS) { M.mineure = null; if (m.entree.joueur) C.dire(b, o, m.entree.expulse ? `La majeure est purgée : ${O.tag} revient à cinq` : `${nomCourt(m.entree.joueur)} sort du cachot : ${O.tag} a tenu`, { mineur: true, finAN: true }); }
 }
 
 /* UNE PRÉSENCE À FORCES ÉGALES : l'unité de la rotation (ou celle d'un ordre), jusqu'au changement, à la sirène ou au sifflet. */
@@ -1205,7 +1253,30 @@ const COACH = { tenir: 'Le prochain trio de la rotation prend la mise en jeu.', 
 const genresDe = (genre, d) => [genre, ...(d >= 0 ? [`${genre}+`] : []), ...(d <= 0 ? [`${genre}-`] : [])];
 const NOM_MOMENTS = cle => [...new Set(CARTES[cle].moments.map(g => GENRES[g.replace(/[+-]$/, '')].nom))].join(', ');
 /* L'option d'une carte à ce moment : son porteur (le meilleur palier libre), son coût, son risque, ce qu'elle pose. Ou { raison } si elle ne se joue pas. */
+/*
+ * LA CARTE MAUDITE (V35, mécanique neuve 6) : injouable, elle prend une place à la pige. Le pacte en fait entrer une (dans la
+ * pioche du match, et à la collection après le match : `S.collection`) ; l'aumônier en sort une ; la crampe part d'elle-même
+ * quand tu joues deux cartes de suite.
+ */
+const MAUDITES = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'maudite');
+function maudire(M, S, brisee) {
+  const cle = MAUDITES[Math.floor(MOTEUR.de() * MAUDITES.length)];
+  S.pioche.splice(Math.floor(MOTEUR.de() * (S.pioche.length + 1)), 0, { cle });
+  S.collection.entrees.push(cle);
+  if (brisee) { S.collection.brisees.push(brisee); for (const L of [S.defausse, S.pioche]) { const k = L.findIndex(x => x.cle === brisee); if (k >= 0) { L.splice(k, 1); break; } } }
+  M.cours.dire(M.horloge, S.c, `${CARTES[cle].ico} ${CARTES[cle].nom} entre dans ton paquet`, { carte: CARTES[cle].nom, rate: true });
+}
+function retirerUneMaudite(S, cle = null) {
+  for (const L of [S.main, S.pioche, S.defausse]) { const k = L.findIndex(x => (cle ? x.cle === cle : CARTES[x.cle].sorte === 'maudite')); if (k >= 0) return L.splice(k, 1)[0].cle; }
+  return null;
+}
+function benir(M, S) {
+  const cle = retirerUneMaudite(S); if (!cle) return;
+  S.collection.sorties.push(cle);
+  M.cours.dire(M.horloge, S.c, `L'aumônier : ${CARTES[cle].nom} quitte ton paquet, pour de bon`, { carte: 'L\'aumônier' });
+}
 function optionDeCarte(M, S, carte, genres, x) {
+  if (CARTES[carte.cle].sorte === 'maudite') return { raison: 'maudite : elle prend une place, elle ne se joue pas' };
   if (CARTES[carte.cle].sorte) return optionsDeJeu(M, S, carte, genres);
   const def = CARTES[carte.cle], c = S.c, o = autre(c), O = M[o], t = M.horloge, m = M.mineure, an = genres.includes('avantage') && m && m.cote === c;
   if (!def.moments.some(g => genres.includes(g))) return { raison: `se joue à : ${NOM_MOMENTS(carte.cle)}` };
@@ -1539,6 +1610,53 @@ const JEUX = {
   longueserie: X => { const n = Math.min(X.compte, REGLE.GRANDIT_MAX), ok = X.M.local === X.c && n > 0; return [{ nom: '', condition: { dit: `à domicile, après ${X.compte} match${X.compte > 1 ? 's' : ''} de suite chez toi`, ok }, texte: ok ? 'La longue série à domicile : la foule est de plus en plus en feu, ton club lance plus.' : 'Pas chez toi, ou la série commence : rien encore.', lecture: [['matchs chez toi', X.compte], ['ce soir', X.M.local === X.c ? 'à domicile' : 'en visite']], classe: 'repos', go: ok ? X.plus(1 + 0.03 * n, 5) : X.suite() }]; },
   pression: X => { const l = X.M.journal.lancers.filter(y => y.cote === X.c), k = l.map(y => !!y.but).lastIndexOf(true), n = Math.min(l.length - k - 1, 20), ok = n >= 5; return [{ nom: '', condition: { dit: `cinq tirs sans but ou plus ce soir (${n})`, ok }, texte: ok ? `${n} tirs sans marquer : la pression finit par payer, ${X.n(X.T)} a une chance aussi dangereuse que tous ces tirs.` : 'Pas encore assez de tirs pour que la digue cède.', porteur: X.T, lecture: X.vsG(X.T), part: 0.5, classe: 'att', go: X.chance(X.T, ok ? 1 + 0.05 * n : 0.8, 0.5, { dit: ok ? 'La pression constante' : null }) }]; },
   djarena: X => { const b = X.M.pointage[X.c], ok = X.M.local === X.c && b > 0; return [{ nom: '', condition: { dit: `tu as marqué à domicile ce soir (${b})`, ok }, texte: ok ? `Le DJ fait jouer la chanson du but : ton club lance plus, une minute par but de la soirée (${b}).` : 'Pas de but à domicile : le DJ attend.', lecture: [['tes buts', b], ['à domicile', X.M.local === X.c ? 'oui' : 'non']], classe: 'repos', go: ok ? X.plus(1 + 0.05 * Math.min(b, 6), 1 + b) : X.suite() }]; },
+  /* V35 · le capitaine. */
+  lettre: X => { const ok = X.surGlace(X.cap); return [{ nom: '', condition: { dit: `ton capitaine sur la glace (${X.cap ? X.n(X.cap) : '—'})`, ok }, texte: ok ? `${X.n(X.cap)} garde son unité calme : ils lancent moins, trois minutes.` : `${X.cap ? X.n(X.cap) : 'Ton capitaine'} est au banc : à peine moins de tirs.`, lecture: [['ton capitaine', X.cap ? X.n(X.cap) : '—'], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(ok ? 0.88 : 0.97, ok ? 3 : 1) }]; },
+  achandail: X => { const ok = X.surGlace(X.capA); return [{ nom: '', condition: { dit: `l'adjoint au capitaine sur la glace (${X.capA ? X.n(X.capA) : '—'})`, ok }, texte: ok ? `${X.n(X.capA)} entraîne son unité : tu lances plus, trois minutes.` : 'Ton adjoint au capitaine est au banc : un peu plus de tirs.', lecture: [['le A', X.capA ? X.n(X.capA) : '—'], ['leur défense', X.defEux]], classe: 'att', go: X.plus(ok ? 1.12 : 1.03, ok ? 3 : 1) }]; },
+  discours: X => { const ok = X.d < 0 && !!X.cap; return [{ nom: '', condition: { dit: `tu tires de l'arrière (écart ${X.d}) et ton capitaine est en uniforme`, ok }, texte: ok ? `${X.n(X.cap)} se lève au banc : le doute tombe, tout ton club lance plus, quatre minutes.` : 'Tu ne tires pas de l\'arrière : il n\'y a rien à dire.', lecture: [['écart', X.d], ['ton capitaine', X.cap ? X.n(X.cap) : '—']], classe: 'repos', go: ok ? X.plus(1.2, 4) : X.suite() }]; },
+  chefvestiaire: X => { const ok = !!X.cap && X.M.journal.buts.some(b => b.cote === X.o); return [{ nom: '', condition: { dit: `ils ont marqué ce soir, et ton capitaine est en uniforme`, ok }, texte: ok ? `${X.n(X.cap)} calme le banc : ils lancent moins, trois minutes.` : 'Rien à calmer : un peu moins de tirs.', lecture: [['leurs buts', X.M.pointage[X.o]], ['ton capitaine', X.cap ? X.n(X.cap) : '—']], classe: 'ferme', go: X.moins(ok ? 0.87 : 0.97, ok ? 3 : 1) }]; },
+  duelcapitaines: X => { const C = X.cap || X.T, L = X.capEux, p = chanceDe(X.jeu(C), L ? X.dfs(L) ?? X.defEux : X.defEux, 0.5); return [
+    { nom: 'Le duel', texte: `${X.n(C)} contre ${L ? X.n(L) : 'leur capitaine'} : s'il le déjoue, une belle chance.`, porteur: C, lecture: [[`${X.n(C)} · Jeu`, X.jeu(C)], [L ? `${X.n(L)} · Défense` : 'leur défense', L ? X.dfs(L) : X.defEux]], part: p, classe: 'att', go: X.chance(C, 1.7, p, { dit: `Le duel des capitaines : ${X.n(C)} déjoue ${L ? X.n(L) : 'le leur'}` }) },
+    { nom: 'Pas ce soir', texte: 'Tu ne cherches pas le duel : un peu plus de tirs, deux minutes.', lecture: [['ton attaque', attaqueDe(X.F)], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.05, 2) }]; },
+  /* V35 · les données d'un joueur. */
+  europeens: X => { const l = [...X.F, ...X.D].filter(europeen), n = l.length, ok = n >= 2, P = l.filter(p => p !== X.T).sort((a, b) => (X.jeu(b) ?? 0) - (X.jeu(a) ?? 0))[0] || X.P, pp = chanceDe(X.jeu(P), X.defEux, 0.45 + 0.05 * n); return [{ nom: '', condition: { dit: `deux joueurs nés hors d'Amérique du Nord sur la glace (${n}${n ? ` : ${l.map(p => `${X.n(p)} ${origineDe(p).pays}`).join(', ')}` : ''})`, ok }, texte: ok ? `${X.n(P)} et les siens se passent la rondelle : ${X.n(X.T)} reçoit la dernière.` : 'Pas assez d\'Européens sur la glace : une passe ordinaire.', porteur: P, cible: X.T, lecture: [...X.vsG(X.T), ['Européens', n]], part: pp, classe: 'att', go: X.chance(X.T, ok ? 1.3 + 0.15 * n : 1.1, pp, { passeur: P, dit: ok ? 'Le jeu de passes des Européens' : null }) }]; },
+  cinqmoscou: X => { const URSS = ['RUS', 'UKR', 'BLR', 'KAZ', 'LVA', 'LTU', 'EST', 'UZB'], l = [...X.F, ...X.D].filter(p => { const o = origineDe(p); return o && URSS.includes(o.pays); }), n = l.length, ok = n >= 5; return [{ nom: '', condition: { dit: `cinq joueurs nés en URSS ou en Russie sur la glace (${n})`, ok }, texte: ok ? `${l.map(X.n).join(', ')} : ils gardent la rondelle une minute, et ${X.n(X.T)} finit le jeu.` : `${n ? `${n} seulement` : 'Personne'} : ${X.n(X.T)} tente sa chance, seul.`, porteur: X.T, lecture: [...X.vsG(X.T), ['nés en URSS', n]], part: ok ? 0.85 : 0.4, classe: 'att', go: X.chance(X.T, ok ? 2.6 : 0.9, ok ? 0.85 : 0.4, { passeur: ok ? X.P : null, dit: ok ? 'Le cinq de Moscou' : null }) }]; },
+  gauchers: X => { const l = X.F.filter(p => p.sc === 'L' && p.np === 'R').sort((a, b) => (X.tir(b) ?? 0) - (X.tir(a) ?? 0)), n = l.length, ok = n >= 1, T = l[0] || X.T; return [{ nom: '', condition: { dit: `un tireur gaucher à l'aile droite sur la glace${ok ? ` (${l.map(X.n).join(', ')})` : ''}`, ok }, texte: ok ? `${X.n(T)}, gaucher à droite, reçoit du côté de son bâton : il tire sur réception.` : 'Personne du bon côté du bâton : un tir ordinaire.', porteur: T, lecture: [...X.vsG(T), ['gauchers à droite', n]], part: 0.6, classe: 'att', go: X.chance(T, ok ? 1.3 + 0.25 * n : 1.05, 0.6, { passeur: X.P, dit: ok ? `${X.n(T)} sur réception, du côté de son bâton` : null }) }]; },
+  vieuxrouteurs: X => { const l = [...X.F, ...X.D].filter(p => { const o = origineDe(p); return o && o.carriere >= 1000; }), n = l.length, ok = n >= 1 && X.per >= 2; return [{ nom: '', condition: { dit: `en troisième, un joueur de mille matchs sur la glace (${n}${n ? ` : ${l.map(p => `${X.n(p)} ${origineDe(p).carriere}`).join(', ')}` : ''})`, ok }, texte: ok ? `${n > 1 ? 'Ils ont' : 'Il a'} tout vu : ils lancent moins, quatre minutes.` : 'Pas de vieux routier, ou pas encore en troisième : à peine moins de tirs.', lecture: [['mille matchs', n], ['période', X.per + 1]], classe: 'ferme', go: X.moins(ok ? Math.max(0.75, 1 - 0.06 * n) : 0.97, ok ? 4 : 2) }]; },
+  /* V35 · la géographie. */
+  airrocheuses: X => { const alt = X.chez && X.maVille ? X.maVille.alt : 0, ok = alt >= GEOGRAPHIE.ALTITUDE_M; return [{ nom: '', condition: { dit: `tu joues chez toi, en altitude${X.maVille ? ` (${X.maVille.ville}, ${X.maVille.alt} m)` : ''}`, ok }, texte: ok ? 'L\'air est mince : leurs joueurs sur la glace perdent des jambes, et ils lancent moins, quatre minutes.' : 'Pas assez haut pour leur couper le souffle : à peine moins de tirs.', lecture: [['altitude', `${alt} m`], ['il faut', `${GEOGRAPHIE.ALTITUDE_M} m`]], classe: 'ferme', go: ok ? X.suite(() => { for (const p of X.M[X.o].U.F.flat().concat(X.M[X.o].U.D.flat())) perdreJambes(p, 6); X.M.cours.dire(X.t, X.c, 'L\'air des Rocheuses : leurs jambes partent', { carte: 'L\'air des Rocheuses' }); }, X.moins(0.88, 4)) : X.moins(0.97, 2) }]; },
+  invasion: X => { const ok = !X.chez && X.geo.voisins; return [{ nom: '', condition: { dit: `tu joues chez un voisin${X.geo.km != null ? ` (${X.geo.km} km)` : ''}`, ok }, texte: ok ? `${X.leurVille.ville} est à toi ce soir : ils lancent moins, quatre minutes.` : 'Trop loin, ou chez toi : personne n\'a fait la route.', lecture: [['distance', X.geo.km != null ? `${X.geo.km} km` : '—'], ['un voisin', `${GEOGRAPHIE.VOISIN_KM} km au plus`]], classe: 'ferme', go: X.moins(ok ? 0.85 : 0.97, ok ? 4 : 2) }]; },
+  bataille: X => { const ok = X.geo.memeRegion; return [{ nom: '', condition: { dit: `un club de ta province ou de ton État${X.geo.region ? ` (${X.geo.region})` : ''}`, ok }, texte: ok ? 'La bataille de la province : la foule est en feu des deux côtés, tu lances plus, eux aussi, quatre minutes.' : 'Pas une rivalité de province : un peu plus de tirs, deux minutes.', lecture: [['ta ville', X.maVille ? X.maVille.ville : '—'], ['la leur', X.leurVille ? X.leurVille.ville : '—']], classe: 'att', go: ok ? X.suite(X.plus(1.18, 4), X.moins(1.08, 4)) : X.plus(1.04, 2) }]; },
+  decalage: X => { const ok = X.chez && X.geo.fuseaux >= 2; return [{ nom: '', condition: { dit: `chez toi, contre un club à deux fuseaux ou plus (${X.geo.fuseaux})`, ok }, texte: ok ? 'Ils ont traversé le continent : ils commencent sans souffle, ils lancent moins, trois minutes.' : 'Ils n\'arrivent pas de si loin : rien à signaler.', lecture: [['fuseaux', X.geo.fuseaux], ['il faut', 2]], classe: 'ferme', go: ok ? X.moins(0.85, 3) : X.suite() }]; },
+  chauffeur: X => { const ok = !X.chez && X.geo.voisins; return [{ nom: '', condition: { dit: `un match chez un voisin${X.geo.km != null ? ` (${X.geo.km} km)` : ''}`, ok }, texte: ok ? 'Une heure d\'autobus, pas un avion : tes jambes sont fraîches, tu lances plus, trois minutes.' : 'Un vrai voyage, ou un match chez toi : la route ne change rien.', lecture: [['distance', X.geo.km != null ? `${X.geo.km} km` : '—'], ['un voisin', `${GEOGRAPHIE.VOISIN_KM} km au plus`]], classe: 'repos', go: ok ? X.plus(1.1, 3) : X.suite() }]; },
+  /* V35 · la majeure et l'expulsion. */
+  echecderriere: X => { const Ds = X.M[X.o].U.D.flat().filter(p => !estAssis(X.M, p, X.t + EPS)), cible = Ds.sort((a, b) => (X.dfs(b) ?? 0) - (X.dfs(a) ?? 0))[0], q = 1 - chanceDe(X.rob(X.R), X.defEux, 0.25); return [
+    { nom: 'Par-derrière', texte: `${X.n(X.R)} frappe ${cible ? X.n(cible) : 'leur défenseur'} dans le dos : il sort du match, ils lancent moins. Vu, une majeure et ${X.n(X.R)} est expulsé.`, porteur: X.R, lecture: [[`${X.n(X.R)} · Robustesse`, X.rob(X.R)], ['leur défense', X.defEux]], classe: 'dur', prix: 'une majeure et l\'expulsion', go: X.mesure(q, X.suite(X.blesserEux(cible), X.moins(0.9, 3)), X.R, X.majeureMoi(X.R, true)) },
+    { nom: 'De face', texte: `${X.n(X.R)} frappe de face, au franc jeu : ils lancent un peu moins.`, porteur: X.R, lecture: [[`${X.n(X.R)} · Robustesse`, X.rob(X.R)], ['leur attaque', X.attEux]], classe: 'dur', go: X.moins(0.92, 2) }]; },
+  coupgenou: X => { const Ds = X.M[X.o].U.D.flat().filter(p => !estAssis(X.M, p, X.t + EPS)), cible = Ds.sort((a, b) => (X.jeu(b) ?? 0) - (X.jeu(a) ?? 0))[0], q = 1 - chanceDe(X.rob(X.R), X.defEux, 0.35); return [
+    { nom: 'Le genou', texte: `${X.n(X.R)} sort le genou sur ${cible ? X.n(cible) : 'leur défenseur'} : il traîne la jambe tout le match. Vu, une majeure, cinq minutes.`, porteur: X.R, lecture: [[`${X.n(X.R)} · Robustesse`, X.rob(X.R)], [cible ? `${X.n(cible)} · Jeu` : 'leur défense', cible ? X.jeu(cible) : X.defEux]], classe: 'dur', prix: 'une majeure', go: X.mesure(q, X.suite(() => { if (cible) { perdreJambes(cible, 30); X.M.cours.dire(X.t, X.c, `${X.n(cible)} traîne la jambe`, { carte: 'Le coup de genou' }); } }, X.moins(0.94, 3)), X.R, X.majeureMoi(X.R)) },
+    { nom: 'Le corps', texte: `${X.n(X.R)} le frappe au corps : un peu moins de tirs pour eux.`, porteur: X.R, lecture: [[`${X.n(X.R)} · Robustesse`, X.rob(X.R)], ['leur attaque', X.attEux]], classe: 'dur', go: X.moins(0.94, 2) }]; },
+  jeurobuste: X => { const trio = X.S.U.F[X.u1] || [], dur = trio.find(p => aLeBadge(p, 'bagarreur')), q = dur ? 0.3 : 0.08; return [
+    { nom: 'Frapper', texte: `Ton premier trio frappe tout ce qui bouge : ils prennent une punition.${dur ? ` Avec ${X.n(dur)} dans le trio, l'arbitre peut voir une majeure.` : ''}`, porteur: dur || X.R, lecture: [['ton premier trio', trio.map(X.n).join(', ')], ['un bagarreur', dur ? 'oui' : 'non']], classe: 'dur', vuDit: 'Une majeure pour toi', prix: 'une majeure à toi', go: X.suite(X.envoyer(X.u1), X.mesure(q, X.mineureEux(X.R), dur || X.R, X.majeureMoi(dur || X.R))) },
+    { nom: 'Jouer propre', texte: 'Ton premier trio joue propre : un peu plus de tirs, deux minutes.', lecture: [['ton attaque', attaqueDe(X.F)], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.06, 2) }]; },
+  /* V35 · la carte maudite. */
+  pacte: X => [
+    { nom: 'Signer', texte: `${X.n(X.T)} a une chance énorme tout de suite. Le pacte se brise et une carte maudite entre dans ton paquet, pour de bon.`, porteur: X.T, lecture: [...X.vsG(X.T), ['le prix', 'une maudite']], part: 0.85, classe: 'att', go: X.suite(X.chance(X.T, 2.6, 0.85, { dit: `Le pacte : ${X.n(X.T)} a la chance de sa vie` }), () => maudire(X.M, X.S, 'pacte')) },
+    { nom: 'Refuser', texte: `Tu ne signes rien : ${X.n(X.T)} tire, une chance ordinaire. Le pacte reste.`, porteur: X.T, lecture: X.vsG(X.T), part: 0.5, classe: 'att', go: X.chance(X.T, 1.1, 0.5) }],
+  aumonier: X => { const n = [...X.S.pioche, ...X.S.defausse, ...X.S.main].filter(k => CARTES[k.cle].sorte === 'maudite').length, ok = n > 0; return [
+    { nom: 'Bénir', texte: ok ? 'Il bénit ton paquet : une carte maudite en sort, pour ce match et pour de bon.' : 'Rien de maudit dans ton paquet : il te souhaite bonne chance, ton banc se calme.', lecture: [['maudites au paquet', n]], classe: 'repos', go: ok ? () => benir(X.M, X.S) : X.moins(0.95, 2) },
+    { nom: 'Une présence de plus', texte: 'Tu le laisses prier : un peu plus de tirs, deux minutes.', lecture: [['ton attaque', attaqueDe(X.F)], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.06, 2) }]; },
+  /* V35 · la carte qui en change une autre. */
+  improvise: X => { const d = X.M.derniereCarte, ok = !!d && d.cle !== 'improvise' && !!JEUX[d.cle]; if (!ok) return [
+    { nom: 'Rien à copier', texte: 'Aucune carte de jeu jouée encore ce match : tu improvises une montée ordinaire.', porteur: X.T, lecture: X.vsG(X.T), part: 0.5, classe: 'att', go: X.chance(X.T, 1.1, 0.5) }];
+    const de = CARTES[d.cle]; return JEUX[d.cle](X).filter(y => !!y).map(y => ({ ...y, nom: `${de.ico} ${de.nom}${y.nom ? ` · ${y.nom}` : ''}`, texte: `Copié ${d.c === X.c ? 'de ta carte' : 'de leur carte'} : ${y.texte}` })); },
+  frelon: X => [
+    { nom: 'Déchaîner', texte: 'Tes cartes de défense deviennent d\'attaque pour le reste du match ; tout de suite, tu lances plus, deux minutes.', lecture: [['ton attaque', attaqueDe(X.F)], ['leur défense', X.defEux]], classe: 'att', go: X.suite(() => { X.S.frelon = true; X.M.cours.dire(X.t, X.c, 'Le Frelon déchaîné : plus rien ne se ferme', { carte: 'Le Frelon déchaîné' }); }, X.plus(1.1, 2)) },
+    { nom: 'Garder la tête froide', texte: 'Tu gardes tes cartes comme elles sont : un peu de calme, ils lancent un peu moins.', lecture: [['ta défense', X.defMoi], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(0.94, 2) }],
+  polissage: X => [
+    { nom: 'Polir', texte: 'La prochaine carte que tu joues revient sur ton paquet : tu la repiges à l\'arrêt suivant.', lecture: [['ta main', X.S.main.length], ['ta défausse', X.S.defausse.length]], classe: 'repos', go: () => { X.S.polie = true; X.M.cours.dire(X.t, X.c, 'Le polissage : la prochaine carte reviendra sur le paquet', { carte: 'Le polissage' }); } },
+    { nom: 'Une présence de plus', texte: 'Tu ne polis rien : un peu plus de tirs, deux minutes.', lecture: [['ton attaque', attaqueDe(X.F)], ['leur défense', X.defEux]], classe: 'jeu', go: X.plus(1.06, 2) }],
+  butenvol: X => { const Dl = [...X.S.U.D.flat()].filter(p => !estAssis(X.M, p, X.t + EPS)), T = Dl.filter(p => aLeBadge(p, 'offensif')).sort((a, b) => (X.tir(b) ?? 0) - (X.tir(a) ?? 0))[0], ok = !!T && X.per >= 3, J = T || X.DT; return [{ nom: '', condition: { dit: `en prolongation, un défenseur Offensif${T ? ` (${X.n(T)})` : ''}`, ok }, texte: ok ? `${X.n(T)} quitte la ligne bleue et fonce : le but en plein vol, s'il passe.` : `${X.n(J)} reste à la pointe : un tir de loin.`, porteur: J, lecture: X.vsG(J), part: ok ? 0.7 : 0.6, classe: 'att', go: X.chance(J, ok ? 2.4 : 0.9, ok ? 0.7 : 0.6, { seul: ok, dit: ok ? `Le but en vol : ${X.n(T)} fonce` : null }) }]; },
   /* V35 · l'époque. */
   batonbois: X => { const vp = X.an(X.P) < 2000, vt = X.an(X.T) < 2000, pp = chanceDe(X.jeu(X.P), X.defEux, vp ? 0.6 : 0.45); return [
     { nom: 'La passe du bois', texte: `${X.n(X.P)} (${X.ep(X.an(X.P))}) ${vp ? 'sent la rondelle dans son bois : la passe est plus sûre' : 'au composite : une passe ordinaire'} vers ${X.n(X.T)}.`, porteur: X.P, cible: X.T, lecture: [[`${X.n(X.P)} · Jeu`, X.jeu(X.P)], [`son époque`, vp ? 'le bois' : 'le composite']], part: pp, classe: 'att', go: X.chance(X.T, 1.7, pp, { passeur: X.P, dit: `La passe de ${X.n(X.P)}` }) },
@@ -1584,7 +1702,7 @@ function optionsDeJeu(M, S, carte, genres) {
     chance: (tireur, q, p, plus = {}) => Object.assign(() => { S.poses.push({ S, sorte: 'chance', acteur: tireur, origine: 'carte', nom, carte: plus.sans ? null : carte, expire: t + 2.5, paye: null, p, cq: { tireur, passeur: plus.passeur || null, q: q * REGLE.Q_JEU, pMax: plus.seul ? REGLE.P_MAX_ECHAPPEE : REGLE.P_MAX_CQ, cle: carte.cle, seul: !!plus.seul, dit: plus.dit || null } }); }, { v: p * q }),
     moins: (k, min) => () => effet(M, o, k, min, nom), plus: (k, min) => () => effet(M, c, k, min, nom),
     envoyer: trio => () => envoi(S, [{ trio, nom }]), bulle: min => () => { S.vol = { jusqu: t + min }; M.cours.dire(t, c, `${nomCourt(S.G)} est dans sa bulle pour ${min} minutes`, { carte: nom }); },
-    suite: (...l) => Object.assign(() => { for (const f of l) f(); }, { v: l.find(f => f.v != null)?.v }) };
+    suite: (...l) => { const m = l.find(f => f.mesure != null); return Object.assign(() => { for (const f of l) f(); }, { v: l.find(f => f.v != null)?.v, ...(m ? { mesure: m.mesure, prix: m.prix } : {}) }); } };
   // LA MESURE (V35, mécanique neuve 1) : un gain que le moteur joue, et une chance d'être vu, dite en % sur la carte et tirée
   // pour vrai. Vu, le gain tombe et le prix se paie (par défaut, une mineure à toi). Des arbitres sévères voient plus.
   // L'ÉPOQUE (V35, mécanique neuve 4) : la saison d'un joueur (`p.s`, celle de sa carte ; sinon celle de son club), celle de ton
@@ -1593,14 +1711,29 @@ function optionsDeJeu(M, S, carte, genres) {
   X.anChef = parseInt(S.chef || S.saison) || annee;
   X.ep = a => `${a}-${String(a + 1).slice(2)}`;
   X.dec = p => Math.floor(X.an(p) / 10) * 10;
+  X.D = D;
+  // LE CAPITAINE (V35, mécanique neuve 13) : celui que ton club a désigné (`T.capitaine`, au Rogue), sinon le plus d'expérience
+  // de tes habillés (ses matchs en carrière, puis sa cote) ; l'adjoint au capitaine (le A) est le suivant. Le leur, pareil.
+  const lettres = Q => { const l = [...Q.U.F.flat(), ...Q.U.D.flat()].filter(Boolean), xp = p => ((origineDe(p) || {}).carriere || 0) * 100 + (cote20(p) || 0);
+    const d = Q.T && Q.T.capitaine && l.find(p => getPlayerKey(p) === Q.T.capitaine), r = l.filter(p => p !== d).sort((a, b) => xp(b) - xp(a));
+    return d ? [d, r[0]] : [r[0], r[1]]; };
+  [X.cap, X.capA] = lettres(S); X.capEux = lettres(O)[0];
+  X.surGlace = p => !!p && (F.includes(p) || D.includes(p)) && !estAssis(M, p, t + EPS);
+  // LA GÉOGRAPHIE (V35, mécanique neuve 9) : ta ville (au Rogue, celle du club de ton entraîneur), la leur, et ce qu'elles sont l'une pour l'autre.
+  X.chez = M.local === c; X.geo = entreDeux(S.ville, O.ville); X.lieu = lieuDe(X.chez ? S.ville : O.ville); X.maVille = lieuDe(S.ville); X.leurVille = lieuDe(O.ville);
   const eux = () => { const v = uniteSuivante(M, O); return [...(O.U.F[v.trio] || O.U.F[0]), ...(O.U.D[v.paire] || O.U.D[0])]; };
   X.vu = q => Math.round(borner(q * (M.soir === 'arbitres' ? REGLE.MESURE_SEVERES : 1), REGLE.MESURE_MIN, REGLE.MESURE_MAX) * 100) / 100;
   X.mineureMoi = qui => () => { if (M.mineure) M.cours.dire(M.horloge, c, `${nom} : vu, mais l'arbitre a déjà une punition à servir`, { carte: nom, rate: true }); else punir(M, c, M.horloge, { coupable: qui, carte: `${nom} · vu par l'arbitre`, surGlace: [...F, ...D] }); };
+  X.majeureMoi = (qui, expulse = false) => () => { if (M.mineure) M.cours.dire(M.horloge, c, `${nom} : vu, mais l'arbitre a déjà une punition à servir`, { carte: nom, rate: true }); else punir(M, c, M.horloge, { coupable: qui, carte: `${nom} · vu par l'arbitre`, surGlace: [...F, ...D], majeure: true, expulse }); };
+  X.blesserEux = p => () => { if (p && !deDeBlessure(M, O, p, {}, M.horloge, 1)) M.cours.dire(M.horloge, c, `${nom} : ${nomCourt(p)} se relève`, { carte: nom }); };
   X.mineureEux = tiree => () => { if (!M.mineure) punir(M, o, M.horloge, { tiree, carte: nom, surGlace: eux() }); };
   X.mesure = (q, gain, qui = null, prix = null) => { const v = X.vu(q);
     return Object.assign(() => { if (tirage(M, 'mesure', v)) { if (prix) { M.cours.dire(M.horloge, c, `${nom} : vu par l'arbitre, le coup tombe à l'eau`, { carte: nom, rate: true }); prix(); } else X.mineureMoi(qui)(); } else gain(); },
       { v: gain.v != null ? gain.v * (1 - v) : REGLE.MESURE_VALEUR * (1 + 0.4 - 1.2 * v), mesure: v, prix: prix ? null : 'une mineure à toi' }); };
-  const liste = JEUX[carte.cle](X).filter(y => !!y);
+  // LE FRELON DÉCHAÎNÉ (V35, la carte qui en change une autre) : ce qui fermait le jeu le leur ouvre, retourné en attaque.
+  const dechaine = S.frelon && FAMILLE[carte.cle] === 'def';
+  if (dechaine) X.moins = (k, min) => (k < 1 ? X.plus(2 - k, min) : () => effet(M, o, k, min, nom));
+  const liste = JEUX[carte.cle](X).filter(y => !!y).map(y => (dechaine ? { ...y, texte: `Déchaînée : ce qui fermait ouvre, tu lances plus. ${y.texte}`, classe: y.classe === 'ferme' ? 'att' : y.classe } : y));
   return { liste: liste.map((y, k) => {
     const cu = y.unite ?? u, cout = y.cout || 0, aBout = cout > 0 && S.souffle.F[cu] < cout;
     return { cle: `carte:${carte.id}:${k}`, sorte: 'carte', carte, nom: y.nom ? `${nom} · ${y.nom}` : nom, ico: def.ico, texte: y.texte, porteur: y.porteur || null, cible: y.cible || null, risque: null, lecture: y.lecture, aBout, unite: { g: 'F', u: cu }, part: y.part || null, classe: y.classe, condition: y.condition || null, niveau: def.niveau, valeur: y.go.v ?? null, choix: liste.length > 1 ? y.nom : null, mesure: y.go.mesure ?? null, vuDit: y.vuDit || null, prix: y.go.mesure ? (y.prix || y.go.prix) : null,
@@ -1749,7 +1882,7 @@ const CLASSE = { coach: 'coach', entree: 'unite', pousser: 'unite', premiere: 'u
   gardienmarque: 'filet', gardienbagar: 'policier', relayeur: 'filet', grandgardien: 'ferme', batoneleve: 'dur', arbitrerattrape: 'repos', paroleauc: 'repos', rapportarbitre: 'dur', mineuredouble: 'att', arbitrerecrue: 'dur', hymne: 'repos', oleole: 'ferme', chapeaux: 'att', foulesifflegardien: 'ferme', silence: 'ferme', unedulendemain: 'repos', citationfache: 'dur', coachpique: 'dur', entrevueentracte: 'repos',
   palette93: 'att', jambieres: 'ferme', bousculer: 'dur', chronomaison: 'ferme', vestiairevisiteurs: 'ferme', arbitremaison: 'dur',
   gloria: 'repos', batonchanceux: 'att', baspaslaves: 'ferme', serieblanchissages: 'ferme', trentecinq: 'repos', dixprolong: 'att', longueroute: 'repos', longueserie: 'repos', pression: 'att', djarena: 'repos',
-  batonbois: 'att', courbedavant: 'att', demonblond: 'att', memedecennie: 'repos', joueurtemps: 'att', papillon: 'ferme', tolerancezero: 'att', lumiererouge: 'att', vieuxdelavieille: 'unite', coachchiffres: 'repos', deuxarbitres: 'dur', jeuouvert: 'att' };
+  batonbois: 'att', courbedavant: 'att', demonblond: 'att', memedecennie: 'repos', joueurtemps: 'att', papillon: 'ferme', tolerancezero: 'att', lumiererouge: 'att', vieuxdelavieille: 'unite', coachchiffres: 'repos', deuxarbitres: 'dur', jeuouvert: 'att', improvise: 'jeu', frelon: 'att', polissage: 'repos', butenvol: 'att', pacte: 'att', aumonier: 'repos', echecderriere: 'dur', coupgenou: 'dur', jeurobuste: 'dur', airrocheuses: 'ferme', invasion: 'ferme', bataille: 'att', decalage: 'ferme', chauffeur: 'repos', europeens: 'att', cinqmoscou: 'att', gauchers: 'att', vieuxrouteurs: 'ferme', lettre: 'ferme', achandail: 'att', discours: 'repos', chefvestiaire: 'ferme', duelcapitaines: 'att' };
 export const RENCONTRES = {
   ouvert: { paires: [['att', 'att']], texte: 'Deux cartes d\'attaque : une chance de chaque côté, et deux minutes de jeu ouvert, plus de lancers pour les deux.' },
   etouffee: { paires: [['att', 'ombre']], texte: 'Une chance contre L\'ombre : étouffée, elle est deux fois moins dangereuse.' },
@@ -1776,7 +1909,9 @@ function appliquerLaPaire(M, x, cles) {
   M.paire = cl;
   for (const c of ordre) {
     const S = M[c], o = op[c];
-    if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); S.defausse.push(o.carte); S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
+    if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); if (S.polie && o.carte.cle !== 'polissage') { S.polie = false; S.pioche.push(o.carte); C.dire(t, c, `Le polissage : ${CARTES[o.carte.cle].nom} revient sur ton paquet, tu la repiges au prochain arrêt`, { carte: 'Le polissage' }); } else S.defausse.push(o.carte); if (CARTES[o.carte.cle].sorte && o.carte.cle !== 'improvise') M.derniereCarte = { cle: o.carte.cle, c }; S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
+    S.deSuite = o.sorte === 'carte' ? S.deSuite + 1 : 0;
+    if (S.deSuite >= 2 && retirerUneMaudite(S, 'crampe')) { S.deSuite = 0; C.dire(t, c, 'Deux cartes de suite : la crampe passe, elle quitte le match', { carte: 'La crampe' }); }
     const avant = new Set(S.poses);
     o.fx();
     if (S.tableau && o.sorte === 'carte' && CARTES[o.carte.cle].sorte) { S.tableau = false; const avant2 = S.poses.length; o.fx(); for (let k = avant2; k < S.poses.length; k++) { const it = S.poses[k]; if (it.cq) it.cq.q *= 0.7; } C.dire(t, c, `${ADJOINTS.tableau.nom} : le même jeu, une deuxième fois`, { carte: ADJOINTS.tableau.nom }); }

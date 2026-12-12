@@ -54,8 +54,8 @@ const FICHIERS = [
   'js/run.js', 'js/run-jeu.js', 'js/arret.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
   'js/physique.js', 'js/sur-glace.js', 'js/glace-ia.js',
   // Le match à cartes, un essai du menu, chargé au clic.
-  'js/combat.js', 'js/match-cartes.js', 'js/collection.js',
-  'data/trophees.js', 'data/reputations.js', 'data/index.json', 'data/seed.json', 'data/portraits.json', 'data/actions.json', 'data/recrues.json', 'data/coachs.json',
+  'js/combat.js', 'js/match-cartes.js', 'js/collection.js', 'js/geographie.js', 'js/origines.js',
+  'data/trophees.js', 'data/reputations.js', 'data/index.json', 'data/seed.json', 'data/portraits.json', 'data/actions.json', 'data/recrues.json', 'data/origines.json', 'data/coachs.json',
   'fonts/BarlowCondensed-600-latin.woff2', 'fonts/BarlowCondensed-600-latin-ext.woff2',
   'fonts/BarlowCondensed-700-latin.woff2', 'fonts/BarlowCondensed-700-latin-ext.woff2',
   'fonts/BarlowCondensed-800-latin.woff2', 'fonts/BarlowCondensed-800-latin-ext.woff2',

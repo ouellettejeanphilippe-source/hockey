@@ -47,6 +47,7 @@ import {
 } from './run.js';
 import { avancer } from './combat.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
+import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection, paquetDeLaCollection, nourrirLaCollection, resumeDuMatch } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
@@ -328,7 +329,7 @@ function entrer() {
   clearTimeout(minuterie);
   V = {};
   // Un match à cartes entamé ne se quitte que par son sifflet : on y retourne, au même arrêt (§ 3.6).
-  if (R.enCours) { montrer(sceneAttente('On reprend ton match…')); setTimeout(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); }, 30); return; }
+  if (R.enCours) { montrer(sceneAttente('On reprend ton match…')); chargerOrigines().then(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); }); return; }
   if (R.soir && (R.phase === 'bureau' || R.phase === 'feuille')) preparerLeSoir();
   if (R.phase === 'fin') finDeLaRun();
   rendre();
@@ -439,7 +440,8 @@ function lancerAuxCartes() {
   const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
   if (!entamerLeMatch(S, paquetDeLaCollection(J))) return;
   garder();
-  ouvrirLeMatchACartes();
+  // Le pays et la carrière des joueurs (V35) : lus par des cartes, chargés avant le premier arrêt, pour que la reprise rejoue le même match.
+  chargerOrigines().then(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); });
 }
 /* Le sifflet : le match compte (une seule fois), ses galons se gravent, et la run est gardée sans `R.enCours`. */
 function siffler() {

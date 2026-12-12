@@ -305,5 +305,12 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   exiger('hors du paquet, elle ne grandit pas', !G.cartes.longueroute.compte);
   nourrirLaCollection(G, { ...v, gagne: false }, 'g3');
   exiger('une défaite brise Gloria', !G.cartes.gloria.compte);
+  // LA CARTE MAUDITE (V35, mécanique 6) : le pacte signé se brise et fait entrer une maudite, qui se garde et va toujours au paquet ; l'aumônier la sort.
+  const P = collectionNeuve(); P.cartes.pacte = { n: 1, niv: 4 }; P.paquet.pacte = 1;
+  nourrirLaCollection(P, { ...v, collection: { entrees: ['crampe'], sorties: [], brisees: ['pacte'] } }, 'p1');
+  const relueP = relireLaCollection(JSON.parse(JSON.stringify(P)));
+  exiger('le pacte signé se brise, sa maudite se garde et va au paquet', !P.cartes.pacte && !P.paquet.pacte && relueP.maudites.crampe === 1 && paquetDeLaCollection(relueP)[0].cle === 'crampe');
+  nourrirLaCollection(relueP, { ...v, collection: { entrees: [], sorties: ['crampe'], brisees: [] } }, 'p2');
+  exiger('l\'aumônier sort la maudite pour de bon', !relueP.maudites.crampe);
 }
 verdict('Le fichier transférable');
