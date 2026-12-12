@@ -1,0 +1,11 @@
+# 12 déc. 2026 · Le club-école et la carte de ta run (V35, mécanique 7 sur 14)
+
+JP : *Fais les toutes* ; puis, sur la carte de décision : une carte « posée pour la run » entre dans la run par **une case de run choisie au départ**, comme la règle de saison.
+
+- **La carte de ta run** (`CARTES_DE_RUN`, `cartesDuDepart`, `carteDeRun`, js/run.js) : au départ de la bêta, sous la règle de la saison, une parmi trois (tirées de la graine) ou aucune ; gardée dans `R.regles.posee`, redite au bureau à côté de la règle de saison. Les robots la prennent par `posee` (`jouerLaRun`), `check_run` par `POSEE=`.
+- **Trois cartes du club-école** : La navette de Laval 🚍 (tes réservistes au club-école : chacun ne compte que la moitié de son salaire au plafond, `RUN.ECOLE`), Le contrat à deux volets 📑 (ton réserviste le plus cher ne compte pas au plafond tant qu'il est en civil), Le directeur du club-école 🗂 (un prêt du ballottage reste un match de plus, `sursis`).
+- **Le plafond n'est jamais dépassé** : `masseDe` compte la part du club-école (après le repêchage seulement) ; remonter un réserviste qui ferait déborder le plafond est refusé à l'Alignement (`refusDe` rend `plafond`, l'écran dit « ne remonte pas du club-école : le plafond déborderait »), par l'échange de cases et par « Ranger au mieux » (`rangerSousLePlafond`, qui garde l'alignement d'avant). `masseApres` se compte en posant l'arrivant à sa case. La Masse dit ce que le club-école retranche (`ecoleDe`).
+- **Écartées pour l'instant** : La Coupe Calder (il faudrait jouer les séries de la filiale), Le coach monté du club-école (une manie de coach), Le rappel d'urgence et Le prêt de conditionnement (des gestes du DG « une fois », pas des cartes de run).
+- **À mesurer** : un réserviste au club-école qui remplace un blessé joue sans que sa case change, donc à sa part réduite. Le contrat à deux volets retranche le plus (9,5 M$ au plus dans la run de la graine 7, contre 4,8 M$ pour la navette).
+
+Mesuré : `check_run` 35 vérifications vertes (la neuve : une navette posée retranche la moitié de chaque réserviste, et remonter le plus cher au plafond plein est refusé sans rien bouger) ; aussi vert avec `POSEE=navette`, `deuxvolets` et `directeur`. `tout.mjs` 39 verts, `check_mort` vert.
