@@ -210,7 +210,7 @@ async function versLeDepart(arret = null) {
   montrer(sceneAttente('On sort les dossiers des coachs…'));
   const solde = soldeAMontrer(), meta = lireMeta(), coachs = await chargerCoachs().catch(() => null), graine = nouvelleGraine(), cranMax = cranOuvert(meta);
   V = { ecran: solde ? 'solde' : 'depart', solde, arret, graine, numero: (meta.runs || 0) + 1, medailles: meta.ecussons || 0, cranMax, cran: Math.min(meta.cran || 0, cranMax),
-    controle: controleDuMeta(meta), coach: 0, piece: null,
+    controle: controleDuMeta(meta), coach: 0, piece: null, beta: cle === CLE_BETA, saison: null,
     loto: lotoDesCoachs(coachs, voiesOuvertes(meta), `${graine}:chef`, controleDuMeta(meta).coachs, coachsDuCartable(), meta.nouvelle || null) };
   rendre();
 }
@@ -277,7 +277,7 @@ async function commencer() {
   const c = V.loto[V.coach] || V.loto[0], { graine, numero, cran } = V, piece = V.controle && V.controle.piece ? V.piece || piecesDuDepart(c.cle, graine)[0] : null;
   montrer(sceneAttente('On ouvre les vestiaires…'));
   await charger('On ouvre les vestiaires :');
-  S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA });
+  S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null });
   garderLesForces();
   poserClubLu(() => (S ? { team: S.toi } : null));
   coachAuCartable(c, numero);
@@ -518,6 +518,7 @@ const GESTES = {
   'prendre-coach': () => { commencer(); return false; },
   'choisir-coach': v => { V.coach = Number(v) || 0; V.piece = null; },
   'piece-depart': v => { V.piece = v; },
+  saison: v => { V.saison = v === 'aucune' ? null : v; },
   // Refaire le tirage (V33) : la même run, recréée avant le premier tour, son club imposé tiré de nouveau.
   retirer: () => {
     if (!peutRetirer(S)) return;
@@ -727,7 +728,7 @@ async function ouvrirLaPochette(cle) {
   entrer();
 }
 /* Les gestes qui se jouent sans run : le départ, le Club, le solde. */
-const SANS_RUN = new Set(['coach', 'prendre-coach', 'quitter', 'cran', 'club', 'fermer-club', 'page', 'album-seg', 'album-page', 'voir-carte', 'voir-voie', 'ouvrir-voie', 'voir-atout', 'prendre-atout', 'activer-atout', 'choisir-coach', 'piece-depart', 'verrou', 'rayon', 'voir-objet', 'prendre-objet', 'solde-depart', 'solde-club', 'run-neuve']);
+const SANS_RUN = new Set(['coach', 'prendre-coach', 'quitter', 'cran', 'club', 'fermer-club', 'page', 'album-seg', 'album-page', 'voir-carte', 'voir-voie', 'ouvrir-voie', 'voir-atout', 'prendre-atout', 'activer-atout', 'choisir-coach', 'piece-depart', 'saison', 'verrou', 'rayon', 'voir-objet', 'prendre-objet', 'solde-depart', 'solde-club', 'run-neuve']);
 function geste(a, v) {
   if (!GESTES[a] || (!S && !SANS_RUN.has(a))) return;
   jouerSon('tap');
