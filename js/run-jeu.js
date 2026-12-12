@@ -40,7 +40,7 @@ import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
   ouvrirLeBallottage, retourAuTableau, poserLAffiche, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
-  relancerLesPortes, apresLesPortes, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
+  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
   acheterPochetteDeCartes, acheterBonusDeCartes,
@@ -211,7 +211,7 @@ async function versLeDepart(arret = null) {
   montrer(sceneAttente('On sort les dossiers des coachs…'));
   const solde = soldeAMontrer(), meta = lireMeta(), coachs = await chargerCoachs().catch(() => null), graine = nouvelleGraine(), cranMax = cranOuvert(meta);
   V = { ecran: solde ? 'solde' : 'depart', solde, arret, graine, numero: (meta.runs || 0) + 1, medailles: meta.ecussons || 0, cranMax, cran: Math.min(meta.cran || 0, cranMax),
-    controle: controleDuMeta(meta), coach: 0, piece: null, beta: cle === CLE_BETA, saison: null,
+    controle: controleDuMeta(meta), coach: 0, piece: null, beta: cle === CLE_BETA, saison: null, posee: null,
     loto: lotoDesCoachs(coachs, voiesOuvertes(meta), `${graine}:chef`, controleDuMeta(meta).coachs, coachsDuCartable(), meta.nouvelle || null) };
   rendre();
 }
@@ -278,7 +278,7 @@ async function commencer() {
   const c = V.loto[V.coach] || V.loto[0], { graine, numero, cran } = V, piece = V.controle && V.controle.piece ? V.piece || piecesDuDepart(c.cle, graine)[0] : null;
   montrer(sceneAttente('On ouvre les vestiaires…'));
   await charger('On ouvre les vestiaires :');
-  S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null });
+  S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null, posee: cle === CLE_BETA ? V.posee : null });
   garderLesForces();
   poserClubLu(() => (S ? { team: S.toi } : null));
   coachAuCartable(c, numero);
@@ -521,6 +521,7 @@ const GESTES = {
   'choisir-coach': v => { V.coach = Number(v) || 0; V.piece = null; },
   'piece-depart': v => { V.piece = v; },
   saison: v => { V.saison = v === 'aucune' ? null : v; },
+  posee: v => { V.posee = v === 'aucune' ? null : v; },
   // Refaire le tirage (V33) : la même run, recréée avant le premier tour, son club imposé tiré de nouveau.
   retirer: () => {
     if (!peutRetirer(S)) return;
@@ -620,7 +621,7 @@ const GESTES = {
   },
   lacher: () => { V.tenu = null; V.vise = null; V.refus = null; },
   // « Ranger au mieux » refait toutes tes lignes : le premier toucher l'arme, le second le fait.
-  ranger: () => { if (V.ranger) { rangerAuMieux(S); jouerSon('valide'); garder(); V.ranger = false; } else V.ranger = true; V.tenu = null; V.vise = null; V.refus = null; V.bouge = null; },
+  ranger: () => { if (V.ranger) { jouerSon(rangerAuMieux(S) ? 'valide' : 'refus'); garder(); V.ranger = false; } else V.ranger = true; V.tenu = null; V.vise = null; V.refus = null; V.bouge = null; },
   echanger: () => {
     // L'échange bouge ces deux cases et rien d'autre : elles restent allumées, et « Défaire » les remet.
     if (V.tenu != null && V.vise != null && echangerDeuxCases(S, V.tenu, V.vise)) { jouerSon('valide'); garder(); V.bouge = [V.tenu, V.vise]; } else jouerSon('refus');
@@ -703,6 +704,10 @@ const GESTES = {
     return suivre();
   },
   passer: () => { passerLesPortes(S); apresLesPortes(S); return suivre(); },
+  // L'échange du siècle (V35) : les trois tendus d'un coup, puis la suite.
+  siecle: () => { if (!faireLEchangeDuSiecle(S)) { jouerSon('refus'); return; } jouerSon('valide'); notable(); apresLesPortes(S); return suivre(); },
+  // Le contrat déchiré (V35), à la Masse.
+  dechirer: () => { if (dechirer(S)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   relancer: () => { if (relancerLesPortes(S)) { jouerSon('donne'); garder(); V.joueur = null; if (document.activeElement) document.activeElement.blur(); } },
   // le bilan, le marché du quart
   'apres-bilan': () => {
@@ -730,7 +735,7 @@ async function ouvrirLaPochette(cle) {
   entrer();
 }
 /* Les gestes qui se jouent sans run : le départ, le Club, le solde. */
-const SANS_RUN = new Set(['coach', 'prendre-coach', 'quitter', 'cran', 'club', 'fermer-club', 'page', 'album-seg', 'album-page', 'voir-carte', 'voir-voie', 'ouvrir-voie', 'voir-atout', 'prendre-atout', 'activer-atout', 'choisir-coach', 'piece-depart', 'saison', 'verrou', 'rayon', 'voir-objet', 'prendre-objet', 'solde-depart', 'solde-club', 'run-neuve']);
+const SANS_RUN = new Set(['coach', 'prendre-coach', 'quitter', 'cran', 'club', 'fermer-club', 'page', 'album-seg', 'album-page', 'voir-carte', 'voir-voie', 'ouvrir-voie', 'voir-atout', 'prendre-atout', 'activer-atout', 'choisir-coach', 'piece-depart', 'saison', 'posee', 'verrou', 'rayon', 'voir-objet', 'prendre-objet', 'solde-depart', 'solde-club', 'run-neuve']);
 function geste(a, v) {
   if (!GESTES[a] || (!S && !SANS_RUN.has(a))) return;
   jouerSon('tap');

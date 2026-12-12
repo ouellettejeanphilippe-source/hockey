@@ -38,13 +38,15 @@
 import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette } from '../js/run.js';
-import { CAP } from '../js/sim.js';
+  figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
+import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
 
 // BETA=1 (V35) : la même run en bêta, ses gros matchs joués au match à cartes (au hasard de la graine) et comptés au sifflet.
 const GRAINE = Number(process.env.GRAINE ?? 7), ROBOT = process.env.ROBOT || 'malin', BETA = process.env.BETA === '1';
+// POSEE=navette|deuxvolets|directeur (V35) : la même run, la carte de run posée au départ ; le plafond tient pareil.
+const POSEE = process.env.POSEE || null;
 const fautes = {};
 const faute = (k, mot) => { (fautes[k] = fautes[k] || []).push(mot); };
 const ok = k => !(fautes[k] || []).length;
@@ -54,8 +56,32 @@ const copie = x => JSON.parse(JSON.stringify(x));
 function jouer(relireA) {
   const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0, numerosUn: 0, filetsUn: null };
   const garde = (nom, S, plus = {}) => { if (!vu.gardes[nom]) vu.gardes[nom] = { R: copie(figer(S)), ...plus }; };
-  return jouerLaRun(ROBOT, GRAINE, { relireA, beta: BETA, espion: (m, S, x) => {
+  return jouerLaRun(ROBOT, GRAINE, { relireA, beta: BETA, posee: POSEE, espion: (m, S, x) => {
     const R = S.R;
+    // Le club-école (V35) : posée pour un instant, la navette retranche la moitié de chaque réserviste ; remonter un réserviste
+    // qui ferait déborder le plafond est refusé, et refusé, l'échange ne bouge rien.
+    if (m === 'match' && !vu.ecole && R.phase !== 'repechage' && R.matchs.length >= 10) {
+      const avant = R.regles.posee, plein = masseDe(S), civils = effectifDe(S).filter(p => CASES_RUN.find(c => S.roster[c.i] === p).scratch);
+      R.regles.posee = 'navette';
+      const moitie = masseDe(S), attendu = plein - civils.reduce((t, p) => t + RUN.ECOLE * prixDe(S, p), 0);
+      const plafond = R.plafond, civ = CASES_RUN.find(c => c.scratch && S.roster[c.i] && !S.toi.injured.has(S.roster[c.i]));
+      R.plafond = Infinity;
+      const hab = civ && CASES_RUN.find(c => !c.scratch && S.roster[c.i] && !S.toi.injured.has(S.roster[c.i]) && prixDe(S, S.roster[c.i]) !== prixDe(S, S.roster[civ.i]) && refusDe(S, civ.i, c.i) == null);
+      // Le plus cher des deux part en civil d'abord ; puis, le plafond posé à la masse, le remonter déborderait.
+      const tourne = hab && prixDe(S, S.roster[civ.i]) < prixDe(S, S.roster[hab.i]) && echangerDeuxCases(S, civ.i, hab.i);
+      let ref = null, bouge = null, pareil = false;
+      if (hab) {
+        R.plafond = masseDe(S);
+        const avantCases = JSON.stringify(CASES_RUN.map(c => S.roster[c.i] && S.roster[c.i].n));
+        ref = refusDe(S, civ.i, hab.i); bouge = echangerDeuxCases(S, civ.i, hab.i);
+        pareil = avantCases === JSON.stringify(CASES_RUN.map(c => S.roster[c.i] && S.roster[c.i].n));
+        R.plafond = Infinity;
+        if (tourne) echangerDeuxCases(S, civ.i, hab.i);
+      }
+      R.plafond = plafond; R.regles.posee = avant;
+      vu.ecole = [civils.length > 0 && Math.abs(moitie - attendu) < 1 && moitie < plein && !!hab && !!ref && !!ref.plafond && bouge === false && pareil,
+        `${civils.length} réserviste(s) : ${Math.round(plein / 1e5) / 10} M$ puis ${Math.round(moitie / 1e5) / 10} M$ ; ${hab ? `remonter le plus cher au plafond plein : ${ref && ref.plafond ? 'refusé' : 'accepté'}${pareil ? ', rien ne bouge' : ''}` : 'aucune paire à essayer'}`];
+    }
     if (m === 'repeche') {
       if (vu.repeches === 0) vu.bancAuPremierTour = R.banc.length;
       vu.repeches++;
@@ -65,6 +91,7 @@ function jouer(relireA) {
     else if (m === 'bureau' && !R.series && R.soir) {
       // Des matins gardés pour les éprouver à part, sur une copie (plus bas) : un trou, une histoire qui attend, un soir ordinaire.
       const trou = trouDuSoir(S), h = trou ? null : histoireDuJour(S), loin = R.matchs.length < R.quart.fin - RUN.REPOS_HISTOIRE - 1;
+      if (R.derniere && !trou) garde('dechire', S);
       if (trou) garde('trou', S);
       else if (h && R.soir.sorte === 'match' && loin) garde('histoire', S, { cle: h.cle });
       else if (!h && R.soir.sorte === 'match' && R.quart.affiches > 0 && loin && R.matchs.length > 5 && !R.soir.chance) garde('ordinaire', S);
@@ -190,6 +217,7 @@ function jouer(relireA) {
       if (x.duel && x.gagne && !R.series) { vu.grosGagnes++; if (!R.suite.includes('portes')) faute('portes', `gros match gagné sans portes (match ${R.matchs.length})`); }
       if (!R.series && R.suite.includes('portes') && R.portes.affronte !== `${R.apres.s}:${R.apres.t}`) faute('portes', 'le club battu n\'est pas une des portes');
     } else if (m === 'portes') {
+      if (!R.portes.pochette && (R.portes.offerts || []).filter(Boolean).length === 3) garde('siecle', S);
       if (!R.portes.pochette) { vu.portes++; if (R.portes.clubs.length !== RUN.PORTES) faute('portes', `${R.portes.clubs.length} portes`); }
       if (masseDe(S) > R.plafond) faute('plafond', 'aux portes');
     } else if (m === 'pochette') {
@@ -386,6 +414,31 @@ exiger('ta chance s\'écrit une fois : ni le gardien, ni un échange de cases ne
 exiger('un soir de trou : « Au match » ouvre le ballottage et la réponse lance le match ; refusé, il ne se redemande pas ; de sa ligne rouge, la réponse ramène au bureau', !!V34.trou && V34.trou[0], V34.trou ? V34.trou[1] : 'aucun trou à éprouver');
 exiger('une histoire pas ouverte tombe quand le match part, et la suivante attend son repos', !!V34.histoire && V34.histoire[0], V34.histoire ? V34.histoire[1] : 'aucun matin d\'histoire gardé');
 exiger('une sauvegarde d\'avant la V34 se relit : à la feuille avec son affiche posée, au bureau, à l\'ouverture d\'un quart, au ballottage', !!V34.avant && V34.avant.length === 4 && V34.avant.every(x => x[1]), V34.avant ? V34.avant.map(([mot, bon]) => `${mot} : ${bon ? 'relue' : 'NON'}`).join(' · ') : 'aucun soir ordinaire gardé');
+exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonter ne fait jamais déborder le plafond', !!A.vu.ecole && A.vu.ecole[0], A.vu.ecole ? A.vu.ecole[1] : 'aucun match vu');
+// La signature défaite et l'échange (V35, mécanique 14), sur des copies : le contrat déchiré ramène le dernier sorti et fait
+// repartir celui qui l'avait remplacé, une fois ; l'échange du siècle fait sortir ton meilleur pour les trois tendus, avec la caisse.
+{
+  const G = A.vu.gardes, ouvrir = R => ouvrirSeance(DONNEES, copie(R)), cle = p => p && getPlayerKey(p), dans = (S, k) => effectifDe(S).some(p => cle(p) === k);
+  let dit1 = 'aucun bureau après une signature', ok1 = false;
+  if (G.dechire) {
+    const S = ouvrir(G.dechire.R), D = S.R.derniere;
+    S.R.regles.posee = 'dechire';
+    const d = dechirable(S), fait = d && dechirer(S), encore = dechirable(S);
+    ok1 = !!fait && dans(S, D.sort) && !dans(S, D.entre) && !encore && masseDe(S) <= S.R.plafond && effectifDe(S).length === 23;
+    dit1 = d ? `${d.revient.n} revient, ${d.repart.n} repart ; la masse ${Math.round(masseDe(S) / 1e5) / 10} M$ ; une seconde fois : ${encore ? 'permise' : 'refusée'}` : 'pas déchirable (le plafond ?)';
+  }
+  exiger('le contrat déchiré : le dernier sorti revient, celui qui l\'avait remplacé repart, une fois, sous le plafond', ok1, dit1);
+  let dit2 = 'aucunes portes à trois joueurs', ok2 = false;
+  if (G.siecle) {
+    const S = ouvrir(G.siecle.R);
+    S.R.regles.posee = 'siecle';
+    const e = echangeDuSiecle(S), jetons = S.R.jetons, meilleur = e && cle(e.paires[0][1]);
+    const fait = e && faireLEchangeDuSiecle(S);
+    ok2 = !e || (!!fait && !dans(S, meilleur) && e.paires.every(([p]) => dans(S, cle(p))) && S.R.jetons === jetons + RUN.SIECLE && !echangeDuSiecle(S) && masseDe(S) <= S.R.plafond && effectifDe(S).length === 23);
+    dit2 = e ? `${e.paires.map(([p, q]) => `${p.n} pour ${q.n}`).join(' · ')} ; +${RUN.SIECLE} jetons` : 'le plafond ne tient pas : la carte ne se joue pas';
+  }
+  exiger('l\'échange du siècle : ton meilleur sort, les trois tendus entrent, avec la caisse, une fois, sous le plafond', ok2, dit2);
+}
 exiger('les séries sont les vraies : seize clubs, quatre victoires, une série perdue finit la run', ok('series'), dit('series') || (A.r.R.series ? `${A.r.rondes} ronde(s) gagnée(s)` : `pas de séries (${A.r.fin.cause})`));
 exiger('les médailles et les galons se recomptent ; personne deux fois dans la run', ok('medailles') && ok('galons') && ok('vus') && A.vu.fin, dit('medailles') || dit('galons') || dit('vus') || `${A.r.fin.medailles} médailles`);
 {

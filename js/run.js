@@ -53,7 +53,9 @@ export const RUN = {
   RARETE: [8, 5, 3, 2, 1],        // le poids d'une carte du cartable au tirage, par niveau, de Soutien à ★ Phénomène (JP, 26 nov. 2026 : *piger selon rareté des cartes*)
   RARETE_DES_OFFERTS: [2, 4, 5, 4, 2], // le poids des trois joueurs tendus après un gros match gagné : un peu plus de bons joueurs que dans ton cartable (JP, 26 nov. 2026)
   IMPOSES: { F: 10, D: 5, G: 2 }, // les dix-sept joueurs imposés de ton cartable (JP, 25 nov. 2026 : *plus de cartes imposées du cartable*) ; le reste se repêche
-  RACHAT: 0.5,                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
+  RACHAT: 0.5,
+  ECOLE: 0.5,
+  SIECLE: 30,                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
   REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
@@ -139,7 +141,19 @@ export function prixDe(S, p) {
 }
 /* Tes vingt-trois, sans les prêts du ballottage. */
 export const effectifDe = S => CASES.map(s => S.roster[s.i]).filter(Boolean);
-export const masseDe = S => effectifDe(S).reduce((a, p) => a + prixDe(S, p), 0) + (S.R.mort || 0);
+/*
+ * TA MASSE : chaque joueur de tes vingt-trois à son salaire, sauf ceux que la carte de ta run descend au club-école (après le
+ * repêchage) ; plus ce que les joueurs sortis laissent au plafond.
+ */
+export function masseDe(S) {
+  const k = carteDeRun(S.R), ecole = k && S.R.phase !== 'repechage' && (k === 'navette' || k === 'deuxvolets');
+  const cs = CASES.filter(s => S.roster[s.i]);
+  const civils = ecole ? cs.filter(s => s.scratch) : [], cher = civils.reduce((m, s) => (!m || prixDe(S, S.roster[s.i]) > prixDe(S, S.roster[m.i]) ? s : m), null);
+  const part = s => (!civils.includes(s) ? 1 : k === 'navette' ? RUN.ECOLE : s === cher ? 0 : 1);
+  return cs.reduce((a, s) => a + prixDe(S, S.roster[s.i]) * part(s), 0) + (S.R.mort || 0);
+}
+/* Ce que le club-école retranche de ta masse, ce soir. */
+export const ecoleDe = S => effectifDe(S).reduce((a, p) => a + prixDe(S, p), 0) + (S.R.mort || 0) - masseDe(S);
 export const espaceDe = S => S.R.plafond - masseDe(S);
 
 /* ---------- le monde d'une run : toutes les années ensemble (JP, 11 nov. 2026) ---------- */
@@ -202,6 +216,22 @@ export const REGLES_DE_SAISON = {
 /* Les trois règles offertes au départ de la bêta, tirées de la graine ; « aucune » reste toujours offerte à côté. */
 export const reglesDuDepart = graine => Object.keys(REGLES_DE_SAISON).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'saison', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
 export const regleDeSaison = R => REGLES_DE_SAISON[(R && R.regles && R.regles.saison) || 'aucune'] || REGLES_DE_SAISON.aucune;
+/*
+ * LA CARTE DE TA RUN (V35, mécanique neuve 7 ; JP, 12 déc. 2026 : *une case de run au départ*) : une carte posée pour toute la
+ * run, choisie au départ parmi trois, comme la règle de saison. Le club-école d'abord : tes réservistes descendent à la
+ * filiale et ne comptent qu'en partie au plafond ; ils remontent sans ballottage, s'il y a l'espace. Le plafond ne bouge pas,
+ * et il n'est jamais dépassé : remonter un joueur qui le ferait déborder est refusé.
+ */
+export const CARTES_DE_RUN = {
+  aucune: { nom: 'Aucune carte', ico: '📖', texte: 'Ta run sans carte posée.' },
+  navette: { nom: 'La navette de Laval', ico: '🚍', texte: 'Tes réservistes sont au club-école : chacun ne compte que la moitié de son salaire au plafond. Remonter l\'un d\'eux demande l\'espace.' },
+  deuxvolets: { nom: 'Le contrat à deux volets', ico: '📑', texte: 'Ton réserviste le plus cher ne compte pas au plafond tant qu\'il est en civil. Le remonter demande l\'espace.' },
+  dechire: { nom: 'Le contrat déchiré', ico: '✂', texte: 'Une fois dans la run, au bureau : ton dernier joueur sorti revient, et celui qui l\'avait remplacé repart.' },
+  siecle: { nom: 'L\'échange du siècle', ico: '📦', texte: 'Une fois dans la run, aux portes : ton meilleur joueur sort et les trois joueurs tendus entrent d\'un coup, avec une caisse de jetons.' },
+  directeur: { nom: 'Le directeur du club-école', ico: '🗂', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
+};
+export const cartesDuDepart = graine => Object.keys(CARTES_DE_RUN).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'posee', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
+export const carteDeRun = R => (R && R.regles && R.regles.posee) || null;
 /* Les points d'un match dans la règle de la run : gagné (en prolongation ou non), ou perdu en prolongation. */
 const pointsDuMatch = (R, gagne, ot) => { const [v, vp, dp] = regleDeSaison(R).points; return gagne ? (ot ? vp : v) : ot ? dp : 0; };
 /*
@@ -255,11 +285,11 @@ function imposerLeCartable(S, cles) {
 export const piecesDuDepart = (coach, graine) => piecesOffertes({ banc: [PIECE_DU_COACH[coach]] }, String(graine), 'depart:0');
 /* Refaire le tirage (V33) : une fois par run, avant le premier tour repêché. La coquille recrée la run, `retire` posé. */
 export const peutRetirer = S => { const R = S.R, X = controleDe(R); return X.retirage && !X.retire && R.phase === 'repechage' && R.imposes.length > 0 && R.rep.tour === R.rep.debut; };
-export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false, saison = null }) {
+export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false, saison = null, posee = null }) {
   const E = exigencesDe(exigence);
   const S = seanceVide(donnees, {
     v: VERSION_DE_LA_RUN, graine: String(graine), numero,
-    regles: { exigence: E.n, cible: E.cible, etapes: RUN.ETAPES.map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}), ...(saison && REGLES_DE_SAISON[saison] ? { saison } : {}) },
+    regles: { exigence: E.n, cible: E.cible, etapes: RUN.ETAPES.map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}), ...(saison && REGLES_DE_SAISON[saison] ? { saison } : {}), ...(posee && CARTES_DE_RUN[posee] && posee !== 'aucune' ? { posee } : {}) },
     coach: { maitrise: 1, ...coach }, banc: [PIECE_DU_COACH[coach.cle]],
     jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0,
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
@@ -1631,7 +1661,14 @@ const bandeAutourDe = club => { const [a, b] = RUN.PORTES_AUTOUR, bas = Math.max
 /* Qui peut sortir pour lui : ceux de son groupe (avant, défenseur, gardien), parmi tes vingt-trois. */
 export const sortantsPour = (S, p) => effectifDe(S).filter(x => groupeDe(x) === groupeDe(p));
 /* Ta masse si `p` entre et `sortant` part : la part `RACHAT` de son salaire se libère, le reste reste au plafond. */
-export const masseApres = (S, p, sortant) => masseDe(S) - RUN.RACHAT * prixDe(S, sortant) + prixDe(S, p);
+export function masseApres(S, p, sortant) {
+  const cas = CASES.find(s => S.roster[s.i] === sortant);
+  if (!cas) return masseDe(S) - RUN.RACHAT * prixDe(S, sortant) + prixDe(S, p);
+  S.roster[cas.i] = p;
+  const m = masseDe(S);
+  S.roster[cas.i] = sortant;
+  return m + (1 - RUN.RACHAT) * prixDe(S, sortant);
+}
 /* Il tient dans ton espace s'il existe quelqu'un de son groupe dont la sortie le fait passer sous le plafond. */
 export const tient = (S, p) => sortantsPour(S, p).some(x => masseApres(S, p, x) <= S.R.plafond);
 /*
@@ -1658,7 +1695,75 @@ export function signer(S, p, sortant, { auMieux = false } = {}) {
   S.toi.injured.delete(sortant);
   R.vus.push(getPersonKey(p));
   R.anciens.push(getPlayerKey(sortant));
-  if (auMieux) { const r = autoRoster(effectifDe(S)); for (const s of CASES) S.roster[s.i] = r[s.i] || null; }
+  R.derniere = { sort: getPlayerKey(sortant), entre: getPlayerKey(neuf) };
+  if (auMieux) rangerSousLePlafond(S);
+  rebatir(S);
+  return true;
+}
+/*
+ * LA SIGNATURE DÉFAITE ET L'ÉCHANGE (V35, mécanique neuve 14 ; JP, 12 déc. 2026 : *par les portes, sans club*) : aucun club de
+ * ta ligue ne reçoit personne. Le contrat déchiré ramène ton dernier sorti à la case de celui qui l'avait remplacé (une fois,
+ * au bureau) : ce que le revenant laissait au plafond s'efface, celui qui repart y laisse sa part. L'échange du siècle fait
+ * sortir ton meilleur joueur pour signer d'un coup les trois joueurs tendus aux portes (une fois) ; les deux autres places,
+ * les plus faibles de leur groupe. Le plafond tient, sinon la carte ne se joue pas.
+ */
+export function dechirable(S) {
+  const R = S.R, D = R.derniere;
+  if (carteDeRun(R) !== 'dechire' || R.dechire || !D || R.phase !== 'bureau') return null;
+  const cas = CASES.find(s => S.roster[s.i] && getPlayerKey(S.roster[s.i]) === D.entre), revient = S.trouver(D.sort);
+  if (!cas || !revient) return null;
+  const repart = S.roster[cas.i], gel = (1 - RUN.RACHAT);
+  S.roster[cas.i] = revient;
+  const masse = masseDe(S) - gel * prixDe(S, revient) + gel * prixDe(S, repart);
+  S.roster[cas.i] = repart;
+  return masse <= R.plafond ? { revient, repart, cas, masse } : null;
+}
+export function dechirer(S) {
+  const R = S.R, d = dechirable(S);
+  if (!d) return false;
+  const gel = 1 - RUN.RACHAT;
+  R.mort = Math.max(0, R.mort - gel * prixDe(S, d.revient)) + gel * prixDe(S, d.repart);
+  S.roster[d.cas.i] = copie(d.revient);
+  S.toi.injured.delete(d.repart);
+  R.anciens.push(getPlayerKey(d.repart));
+  R.dechire = true; R.derniere = null;
+  rebatir(S); figer(S);
+  return true;
+}
+/* Qui sort pour qui : le meilleur pour l'un des trois tendus de son groupe, les plus faibles de leur groupe pour les deux autres. */
+export function echangeDuSiecle(S) {
+  const R = S.R, P = R.portes;
+  if (carteDeRun(R) !== 'siecle' || R.siecle || R.phase !== 'portes' || !P || P.pochette || !P.offerts) return null;
+  const tendus = P.offerts.map(k => k && S.trouver(k)).filter(Boolean);
+  if (tendus.length < 3) return null;
+  const miens = effectifDe(S), meilleur = miens.reduce((m, p) => (!m || v(p) > v(m) ? p : m), null);
+  const pourLui = tendus.find(p => groupeDe(p) === groupeDe(meilleur));
+  if (!pourLui) return null;
+  const paires = [[pourLui, meilleur]], pris = new Set([meilleur]);
+  for (const p of tendus.filter(x => x !== pourLui)) {
+    const q = miens.filter(x => !pris.has(x) && groupeDe(x) === groupeDe(p)).sort((a, b) => v(a) - v(b))[0];
+    if (!q) return null;
+    pris.add(q); paires.push([p, q]);
+  }
+  const cases = paires.map(([, q]) => CASES.find(s => S.roster[s.i] === q));
+  paires.forEach(([p], n) => { S.roster[cases[n].i] = p; });
+  const masse = masseDe(S) + paires.reduce((t, [, q]) => t + (1 - RUN.RACHAT) * prixDe(S, q), 0);
+  paires.forEach(([, q], n) => { S.roster[cases[n].i] = q; });
+  return masse <= R.plafond ? { paires, masse, jetons: RUN.SIECLE } : null;
+}
+export function faireLEchangeDuSiecle(S) {
+  const R = S.R, e = echangeDuSiecle(S);
+  if (!e) return false;
+  for (const [p, q] of e.paires) {
+    const cas = CASES.find(s => S.roster[s.i] === q);
+    R.mort += (1 - RUN.RACHAT) * prixDe(S, q);
+    S.roster[cas.i] = copie(p);
+    S.toi.injured.delete(q);
+    R.vus.push(getPersonKey(p));
+    R.anciens.push(getPlayerKey(q));
+  }
+  R.jetons += e.jetons;
+  R.siecle = true;
   rebatir(S);
   return true;
 }
@@ -1669,11 +1774,19 @@ export function caseApresSignature(S, p, sortant) {
   const r = { ...S.roster, [cas.i]: p }, s = cas;
   return { cas: s, avec: s.scratch || s.group === 'G' ? [] : HABILLES.filter(x => x.group === s.group && x.unit === s.unit && x !== s).map(x => r[x.i]).filter(Boolean) };
 }
-export function rangerAuMieux(S) {
-  const r = autoRoster(effectifDe(S));
+/* Tout l'alignement refait, sauf si le club-école ferait alors déborder le plafond : on garde l'alignement d'avant. */
+function rangerSousLePlafond(S) {
+  const avant = CASES.map(s => S.roster[s.i]), r = autoRoster(effectifDe(S));
   for (const s of CASES) S.roster[s.i] = r[s.i] || null;
+  if (masseDe(S) <= S.R.plafond) return true;
+  CASES.forEach((s, n) => { S.roster[s.i] = avant[n]; });
+  return false;
+}
+export function rangerAuMieux(S) {
+  const ok = rangerSousLePlafond(S);
   rebatir(S);
   figer(S);
+  return ok;
 }
 /*
  * QUI JOUE POUR QUI (JP, 3 déc. 2026) : ce que le moteur fera ce soir de tes blessés (`activeLineup`), dit avant le match —
@@ -1802,6 +1915,7 @@ export function echangerDeuxCases(S, i, j) {
   const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
   if (!a || !b || i === j || (pa && !fits(pa, b)) || (pb && !fits(pb, a))) return false;
   S.roster[i] = pb; S.roster[j] = pa;
+  if (masseDe(S) > S.R.plafond) { S.roster[i] = pa; S.roster[j] = pb; return false; }
   rebatir(S);
   figer(S);
   return true;
@@ -1814,7 +1928,7 @@ export const accordsDe = (S, u) => accordsDeLigne(S.roster, u);
  */
 export function siTenu(S, i, j) {
   const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
-  if (!a || !b || i === j || !pa || !fits(pa, b) || (pb && !fits(pb, a))) return null;
+  if (!a || !b || i === j || !pa || !fits(pa, b) || (pb && !fits(pb, a)) || refusDe(S, i, j)) return null;
   const essai = { ...S.roster, [i]: pb, [j]: pa };
   const noms = (r, s) => (s.scratch || s.group === 'G' ? [] : accordsDeLigne(r, s.group === 'F' ? s.unit : Math.min(2, s.unit)).map(x => x.aff));
   const avantB = noms(S.roster, b), apresB = noms(essai, b), avantA = noms(S.roster, a), apresA = noms(essai, a), sans = (l, m) => l.filter(x => !m.some(y => y.cle === x.cle));
@@ -1824,7 +1938,13 @@ export function siTenu(S, i, j) {
 export function refusDe(S, i, j) {
   const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
   if (!a || !b || !pa || i === j) return null;
-  return !fits(pa, b) ? { p: pa, groupe: b.group } : pb && !fits(pb, a) ? { p: pb, groupe: a.group } : null;
+  if (!fits(pa, b)) return { p: pa, groupe: b.group };
+  if (pb && !fits(pb, a)) return { p: pb, groupe: a.group };
+  // Le club-école : remonter un réserviste demande l'espace.
+  S.roster[i] = pb; S.roster[j] = pa;
+  const deborde = masseDe(S) > S.R.plafond;
+  S.roster[i] = pa; S.roster[j] = pb;
+  return deborde ? { p: a.scratch ? pa : pb, plafond: true } : null;
 }
 
 /* ---------- le ballottage, seulement s'il le faut (§ 3.6 ; JP, 16 nov. 2026) ---------- */
@@ -1870,6 +1990,8 @@ function rendreLesPrets(S) {
     const p = S.roster[cas.i];
     delete S.roster[cas.i];
     if (trousDe(S).length) { S.roster[cas.i] = p; return true; }
+    // Le directeur du club-école : le prêt reste un match de plus.
+    if (carteDeRun(R) === 'directeur' && !x.sursis) { S.roster[cas.i] = p; x.sursis = true; return true; }
     S.toi.injured.delete(p);
     return false;
   });
