@@ -265,7 +265,7 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
  */
 {
   const { jeuDuCartable, garderLeJeu } = await import('../js/cartable.js');
-  const { COLLECTION, POCHETTES, BONUS, collectionNeuve, relireLaCollection, changerAuPaquet, tailleDuPaquet, ouvrirPochette, acheterBonus, apresLesCharges } = await import('../js/collection.js');
+  const { COLLECTION, POCHETTES, BONUS, collectionNeuve, relireLaCollection, changerAuPaquet, tailleDuPaquet, ouvrirPochette, acheterBonus, apresLesCharges, nourrirLaCollection, paquetDeLaCollection } = await import('../js/collection.js');
   memoire.clear();
   const avant = JSON.stringify({ v: 1, joueurs: { '1993-94_MTL_8470000': { v: { commune: 1 }, n: 1 } }, migre: true });
   memoire.set('cap82_cartable', avant);
@@ -296,5 +296,14 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   exiger('une pochette du banc donne ses charges ; dépensées, celles du club partent d\'abord', banc.length === COLLECTION.CHARGES_PAR_POCHETTE && charges === COLLECTION.CHARGES_PAR_POCHETTE && K.adjoints.physio === 1);
   const pauvre = collectionNeuve(); pauvre.jetons = 0;
   exiger('sans les jetons, rien ne s\'ouvre ni ne s\'achète', ouvrirPochette(pauvre, 'jeu', () => 0) === null && !acheterBonus(pauvre, 'plus') && pauvre.jetons === 0);
+  // LA CARTE QUI GRANDIT (V35, mécanique 2) : son compte se nourrit au paquet, se garde, se relit, et se brise.
+  const G = collectionNeuve(); G.cartes.gloria = { n: 1, niv: 3 }; G.paquet.gloria = 1; G.cartes.longueroute = { n: 1, niv: 2 };
+  const v = { gagne: true, ot: false, gf: 3, ga: 0, local: false };
+  nourrirLaCollection(G, v, 'g1'); nourrirLaCollection(G, v, 'g2');
+  const relueG = relireLaCollection(JSON.parse(JSON.stringify(G)));
+  exiger('une carte qui grandit au paquet compte ses victoires, et le compte se garde et part au match', G.cartes.gloria.compte === 2 && relueG.cartes.gloria.compte === 2 && paquetDeLaCollection(relueG).find(x => x.cle === 'gloria').compte === 2);
+  exiger('hors du paquet, elle ne grandit pas', !G.cartes.longueroute.compte);
+  nourrirLaCollection(G, { ...v, gagne: false }, 'g3');
+  exiger('une défaite brise Gloria', !G.cartes.gloria.compte);
 }
 verdict('Le fichier transférable');

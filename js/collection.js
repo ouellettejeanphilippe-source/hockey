@@ -7,13 +7,14 @@
  * Ce qui se collectionne : les cartes de jeu sur glace et les cartes à conditions. Les cartes de base sont à tout le monde ;
  * les cartes de badge viennent de tes joueurs, comme le temps d'arrêt, la mise en place et le réservoir viennent de ton club.
  *
- * La forme, et rien d'autre : { cartes: { cle: { n (exemplaires), niv (son niveau) } }, adjoints: { cle: charges },
+ * La forme, et rien d'autre : { cartes: { cle: { n (exemplaires), niv (son niveau), compte (une carte qui grandit) } }, adjoints: { cle: charges },
  * jetons, bonus: { plus, garantie }, paquet: { cle: exemplaires au paquet } }.
  */
 import { CARTES, ADJOINTS } from './combat.js';
+import { generateur } from './util.js';
 
 /* Les chiffres du prototype (son comptoir) ; les deux bonus et leurs prix, posés au premier jet. */
-export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 2, PAR_POCHETTE: 3, CHARGES_PAR_POCHETTE: 2, GARANTIE_NIVEAU: 3, PAQUET_MAX: 20 };
+export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 2, PAR_POCHETTE: 3, CHARGES_PAR_POCHETTE: 2, GARANTIE_NIVEAU: 3, PAQUET_MAX: 20, BATON_CASSE: 0.08 };
 export const A_COLLECTIONNER = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'jeu' || CARTES[k].sorte === 'cond');
 /* Le niveau de chaque carte d'une pochette : ◆ à ◆◆◆◆◆, dans cet ordre. */
 export const CHANCES_DE_NIVEAU = [0.45, 0.30, 0.17, 0.06, 0.02];
@@ -48,7 +49,7 @@ export function collectionNeuve() {
 export function relireLaCollection(x) {
   if (!x || typeof x !== 'object' || typeof x.cartes !== 'object') return null;
   const J = { cartes: {}, adjoints: {}, jetons: Math.max(0, Number(x.jetons) || 0), bonus: { plus: 0, garantie: 0, ...(x.bonus || {}) }, paquet: {} };
-  for (const [cle, c] of Object.entries(x.cartes)) if (A_COLLECTIONNER.includes(cle) && c && c.n > 0) J.cartes[cle] = { n: c.n, niv: nivDe(cle) };
+  for (const [cle, c] of Object.entries(x.cartes)) if (A_COLLECTIONNER.includes(cle) && c && c.n > 0) J.cartes[cle] = { n: c.n, niv: nivDe(cle), ...(CARTES[cle].grandit && c.compte > 0 ? { compte: Math.floor(c.compte) } : {}) };
   for (const [cle, n] of Object.entries(x.adjoints || {})) if (ADJOINTS[cle] && n > 0) J.adjoints[cle] = n;
   for (const [cle, n] of Object.entries(x.paquet || {})) if (J.cartes[cle] && n > 0) J.paquet[cle] = Math.min(n, J.cartes[cle].n, COLLECTION.PAR_CARTE);
   return J;
@@ -60,7 +61,37 @@ export function changerAuPaquet(J, cle) {
   if (k < max) J.paquet[cle] = k + 1; else delete J.paquet[cle];
 }
 export const tailleDuPaquet = J => Object.values(J.paquet).reduce((a, n) => a + n, 0);
-export const paquetDeLaCollection = J => Object.entries(J.paquet).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle })));
+export const paquetDeLaCollection = J => Object.entries(J.paquet).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...(J.cartes[cle].compte ? { compte: J.cartes[cle].compte } : {}) })));
+
+/*
+ * LA CARTE QUI GRANDIT (V35, mécanique neuve 2) : une carte au paquet garde un compte d'un match à l'autre, nourri par ce
+ * qui arrive à ton club (une victoire, un blanchissage, un match sur la route), et la carte le relit au match. Certaines se
+ * brisent : le compte retombe à zéro (une défaite lave les bas), ou la carte part (le bâton chanceux casse).
+ * `r` : { gagne, ot, gf, ga, local } ; chaque règle rend le compte d'après, ou `null` si la carte part.
+ */
+const GRANDIT = {
+  victoires: (n, r) => (r.gagne ? n + 1 : 0),
+  sansDefaite: (n, r) => (r.gagne || r.ot ? n + 1 : 0),
+  blanchissages: (n, r) => (r.ga === 0 ? n + 1 : 0),
+  buts: (n, r, de) => (de() < COLLECTION.BATON_CASSE ? null : n + r.gf),
+  prolongations: (n, r) => (r.gagne && r.ot ? n + 1 : n),
+  route: (n, r) => (r.local ? 0 : n + 1),
+  domicile: (n, r) => (r.local ? n + 1 : 0),
+};
+/* Ce que la collection lit d'un match à cartes fini, du côté `c`. */
+export const resumeDuMatch = (M, c) => { const o = c === 'A' ? 'B' : 'A'; return { gagne: M.vainqueur === c, ot: !!(M.prolongation || M.barrage), gf: M.pointage[c], ga: M.pointage[o], local: M.local === c }; };
+/* Nourrir les cartes qui grandissent, au paquet, après un match ; rend ce qui a bougé : { cle, avant, apres } (apres null : partie). */
+export function nourrirLaCollection(J, r, graine) {
+  const de = generateur(`${graine}:grandit`), bouge = [];
+  for (const cle of Object.keys(J.paquet).sort()) {
+    const g = CARTES[cle] && CARTES[cle].grandit, x = J.cartes[cle]; if (!g || !x) continue;
+    const avant = x.compte || 0, apres = GRANDIT[g](avant, r, de);
+    if (apres === null) { x.n--; delete x.compte; if (x.n <= 0) { delete J.cartes[cle]; delete J.paquet[cle]; } else J.paquet[cle] = Math.min(J.paquet[cle], x.n); }
+    else if (apres) x.compte = apres; else delete x.compte;
+    if (apres !== avant) bouge.push({ cle, avant, apres });
+  }
+  return bouge;
+}
 
 /* Le niveau tiré d'une carte, au-dessus d'un plancher (le coup de pouce). */
 function niveauTire(de, plancher = 1) {

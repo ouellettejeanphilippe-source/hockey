@@ -20,7 +20,7 @@ import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, 
 import { sommaireHtml } from './bilan.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import { COLLECTION, A_COLLECTIONNER, CHANCES_DE_NIVEAU, CHANCES_DU_BANC, POCHETTES, BONUS, collectionNeuve, relireLaCollection, changerAuPaquet, tailleDuPaquet,
-  paquetDeLaCollection, ouvrirPochette, acheterBonus, apresLesCharges } from './collection.js';
+  paquetDeLaCollection, ouvrirPochette, acheterBonus, apresLesCharges, nourrirLaCollection, resumeDuMatch } from './collection.js';
 
 /* Les treize clubs-saisons du prototype, d'époques différentes (son scripts/clubs.mjs), et leur nom court. */
 const CLUBS = [['1976-77', 'MTL', 'Canadiens'], ['1974-75', 'PHI', 'Flyers'], ['1984-85', 'EDM', 'Oilers'], ['1992-93', 'PIT', 'Penguins'], ['2001-02', 'DET', 'Red Wings'],
@@ -242,6 +242,7 @@ function apresLeMatchDeLaSuite(M) {
   const S = E.suite, J = E.J, v = M.vainqueur === 'A', gain = v ? SUITE.VICTOIRE : (M.prolongation ? SUITE.PROLONGATION : SUITE.DEFAITE);
   S.resultats.push({ v, score: `${M.pointage.A}-${M.pointage.B}`, nom: `${ctx.nom(CLUBS[E.lui].tag)} ${CLUBS[E.lui].saison}`, gain });
   J.jetons += gain; S.gain = gain; S.ceinture = { ...M.A.ceinture }; apresLesCharges(J, M.A.ceinture);
+  nourrirLaCollection(J, resumeDuMatch(M, 'A'), `${E.graine}:m${S.k}`);
   S.gagnes = [];
   if (v && forceDuClub(E.lui) > forceDuClub(E.moi)) { J.bonus.plus++; S.gagnes.push('plus'); }
   S.k++;

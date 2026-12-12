@@ -47,7 +47,7 @@ import {
 } from './run.js';
 import { avancer } from './combat.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
-import { collectionNeuve, relireLaCollection, paquetDeLaCollection } from './collection.js';
+import { collectionNeuve, relireLaCollection, paquetDeLaCollection, nourrirLaCollection, resumeDuMatch } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
@@ -447,6 +447,9 @@ function siffler() {
   C.res = resDuMatchACartes(S, C.M);
   conclure(S, C.res);
   graverAuCartable(S.R.galons, S.R.graine);
+  const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
+  nourrirLaCollection(J, resumeDuMatch(C.M, C.M.humain), `${S.R.graine}:${S.R.matchs.length}`);
+  garderLeJeu(J);
   garder();
 }
 function ouvrirLeMatchACartes() {

@@ -45,11 +45,12 @@ function optionHtml(o) {
   const duel = L.length === 2 ? `<span class="c-duel"><span>${esc(L[0][0])}<b>${val(L[0][1])}</b></span><i>contre</i><span>${esc(L[1][0])}<b>${val(L[1][1])}</b></span></span>` : '';
   const rq = o.risque ? `<span class="c-rq">${esc(nomCourt(o.porteur))} · usé : risque de blessure ${pct(o.risque.blessure)}${o.risque.perte >= 0.005 ? `, de le perdre ${pct(o.risque.perte)}` : ''}</span>` : '';
   const part = o.part ? `<span class="c-rq part">Chance que le jeu parte : ${pct(o.part)}</span>` : '';
+  const vu = o.mesure ? `<span class="c-rq">${esc(o.vuDit || 'Vu par l\'arbitre')} : ${pct(o.mesure)}${o.prix ? ` · ${esc(o.prix)}` : ''}</span>` : '';
   const cond = o.condition ? `<span class="c-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? '✔ Condition remplie' : '✘ Condition pas remplie'} : ${esc(o.condition.dit)}</span>` : '';
   const niv = o.niveau ? `<span class="c-niv" aria-label="niveau ${o.niveau}">${'◆'.repeat(o.niveau)}</span>` : '';
   return `<button type="button" class="carte opt fam-${fam} ${o.carte && o.carte.forte ? 'forte' : ''} ${o.choix ? 'choix' : ''}" data-a="jouer" data-v="${esc(o.cle)}">
     <span class="c-tete"><span class="mc-ico" aria-hidden="true">${o.ico || ''}</span><b>${esc(o.choix ? CARTES[o.carte.cle].nom : o.nom)} ${niv}</b><em>${o.sorte === 'carte' ? (o.choix ? 'pigée · un choix' : 'pigée') : o.sorte === 'adjoint' ? 'adjoint' : 'de base'}</em></span>
-    ${o.choix ? `<span class="c-choix">${esc(o.choix)}</span>` : ''}<span class="c-cout">${o.porteur ? `${esc(nomCourt(o.porteur))} · ` : ''}${esc(o.cout)}</span><span class="c-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</span>${cond}${part}${rq}${duel}</button>`;
+    ${o.choix ? `<span class="c-choix">${esc(o.choix)}</span>` : ''}<span class="c-cout">${o.porteur ? `${esc(nomCourt(o.porteur))} · ` : ''}${esc(o.cout)}</span><span class="c-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</span>${cond}${part}${vu}${rq}${duel}</button>`;
 }
 function momentHtml(M) {
   const h = M.humain, o = autre(h), m = M.attente.m[h], O = M[o], u = m.eux.unite, I = m.eux.intention;
