@@ -41,7 +41,7 @@ import { esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel } from
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, pochetteDeCartesLibre, bonusDeCartesLibre,
 } from './run.js';
 import { POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, COLLECTION as COL_JEU, tailleDuPaquet } from './collection.js';
@@ -993,8 +993,10 @@ const statsDuJoueur = p => (p.p === 'G' ? [['Victoires', p.w || 0, x => x], ['% 
 export function sceneEchange(S, V) {
   const R = S.R, p = V.arrivant, compte = x => (R.banc.some(k => apportDe(k, x) > 0) ? 1 : 0);
   const sortants = sortantsPour(S, p).sort((a, b) => compte(a) - compte(b) || getHiddenRatings(a).v - getHiddenRatings(b).v);
-  const sortant = sortants.find(x => getPlayerKey(x) === V.sortant) || sortants.find(x => masseApres(S, p, x) <= R.plafond) || sortants[0];
-  const apres = masseApres(S, p, sortant), ok = apres <= R.plafond, reste = (1 - RUN.RACHAT) * prixDe(S, sortant);
+  // Le geste de ta carte de run (V35 : le boni de signature, l'adoucissant), payé en jetons s'il est pris.
+  const G = gesteDeSignature(S), geste = !!(G && V.geste && R.jetons >= G.jetons), o = { geste };
+  const sortant = sortants.find(x => getPlayerKey(x) === V.sortant) || sortants.find(x => masseApres(S, p, x, o) <= R.plafond) || sortants[0];
+  const apres = masseApres(S, p, sortant, o), ok = apres <= R.plafond, reste = resteDe(S, sortant, o);
   const A = statsDuJoueur(p), B = statsDuJoueur(sortant);
   // Où il jouera, dit d'avance : l'arrivant prend la case de celui qui sort, rien d'autre ne bouge.
   const { cas, avec } = caseApresSignature(S, p, sortant), ou = cas.scratch ? 'en civil' : cas.group === 'G' ? (cas.unit ? 'auxiliaire' : 'partant') : cas.group === 'F' ? `${ord(cas.unit + 1)} trio` : `${ordF(cas.unit + 1)} paire`;
@@ -1009,9 +1011,10 @@ export function sceneEchange(S, V) {
     large(V) ? `<div class="rn-face rn-entre">${lui('Il arrive', 'rn-vert', p)}${chiffres}${lui('Il sort', 'rn-rg', sortant)}</div>`
       : `<div class="rn-face">${lui('Il arrive', 'rn-vert', p)}<i>›‹</i>${lui('Il sort', 'rn-rg', sortant)}</div>${chiffres}`,
     `<section class="rn-panneau"><div class="rn-k">Qui sort · touche un joueur${sortants.slice(0, 14).some(compte) ? ' · <span class="rn-vert">●</span> ton banc le compte' : ''}</div>
-        <div class="rn-sortants">${sortants.slice(0, 14).map(x => `<button type="button" class="${x === sortant ? 'rn-on' : masseApres(S, p, x) > R.plafond ? 'rn-non' : ''}${compte(x) ? ' rn-compte' : ''}" aria-pressed="${x === sortant}" data-a="sortant" data-v="${getPlayerKey(x)}" aria-label="${esc(x.n)}">${carteJ(x)}</button>`).join('')}</div></section>
+        <div class="rn-sortants">${sortants.slice(0, 14).map(x => `<button type="button" class="${x === sortant ? 'rn-on' : masseApres(S, p, x, o) > R.plafond ? 'rn-non' : ''}${compte(x) ? ' rn-compte' : ''}" aria-pressed="${x === sortant}" data-a="sortant" data-v="${getPlayerKey(x)}" aria-label="${esc(x.n)}">${carteJ(x)}</button>`).join('')}</div></section>
+      ${G ? `<section class="rn-panneau"><div class="rn-k">${CARTES_DE_RUN[G.cle].ico} ${esc(CARTES_DE_RUN[G.cle].nom)}</div><div class="rn-t rn-gris">${G.cle === 'boni' ? `${esc(court(p))} ne comptera que les trois quarts de son salaire.` : `${esc(court(sortant))} ne laissera rien au plafond.`}</div><div class="rn-crans"><button type="button" class="${geste ? 'rn-on' : ''}" aria-pressed="${geste}" data-a="geste"${R.jetons < G.jetons ? ' disabled' : ''}><b>${geste ? '✓' : '+'}</b>${R.jetons < G.jetons ? `Il te manque ${G.jetons - R.jetons} jetons` : `${G.jetons} jetons`}</button></div></section>` : ''}
       ${panneauDuPlafond(S, { apres, ...(ok ? { jauge: plafond(S, { masse: apres, neuf: prixDe(S, p), mort: reste }) } : {}),
-        sous: `<div class="rn-t rn-gris rn-pied">${jouera} <span class="rn-or">+${money(prixDe(S, p))}</span>. ${esc(court(sortant))} sort : <span class="rn-rg">${money(reste)} restent à ton plafond</span> pour la saison.${ok ? '' : ' <span class="rn-rg">Ça ne passe pas.</span>'}<br>Ton banc : ${tonBanc || 'rien ne change'}.</div>` })}`)}
+        sous: `<div class="rn-t rn-gris rn-pied">${jouera} <span class="rn-or">+${money(prixDe(S, p))}</span>. ${esc(court(sortant))} sort : ${reste ? `<span class="rn-rg">${money(reste)} restent à ton plafond</span> pour la saison` : '<span class="rn-vert">rien ne reste à ton plafond</span>'}.${ok ? '' : ' <span class="rn-rg">Ça ne passe pas.</span>'}<br>Ton banc : ${tonBanc || 'rien ne change'}.</div>` })}`)}
   ${bas(bt('Retour', 'fermer-echange'), bt('Signer', 'signer', { cls: 'gold', off: !ok, v: getPlayerKey(sortant), petit: ok ? `${money(apres)} / ${money(R.plafond)}` : 'Ça ne passe pas' }))}`;
 }
 /*
