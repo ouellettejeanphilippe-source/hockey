@@ -631,11 +631,72 @@ function poserLaLigue(S) {
   S.equipes = [S.toi, ...S.ligue.map(c => c.team)];
   const idx = S.equipes.map((_, i) => ({ i }));
   S.cedule = ceduleDe(idx, RUN.LIGUE.MATCHS, `run:${R.graine}`).map(jour => jour.map(m => ({ a: m.A.i, b: m.B.i })));
-  S.jours = idx.map(() => []);
-  S.cedule.forEach((jour, d) => { for (const m of jour) { S.jours[m.a].push(d); S.jours[m.b].push(d); } });
+  for (const x of R.destin || []) deplacer(S.cedule, x);
+  poserLesJours(S);
   S.styles = new Map();
   poserLesFiches(S);
 }
+const poserLesJours = S => { S.jours = S.equipes.map(() => []); S.cedule.forEach((jour, d) => { for (const m of jour) { S.jours[m.a].push(d); S.jours[m.b].push(d); } }); };
+/*
+ * LE DESTIN, PETIT (V35, mécanique neuve 12 ; JP, 12 déc. 2026 : *Bâtir le destin, petit*) : le maître du jeu, jamais nommé,
+ * pige une petite chance chaque matin (`DESTIN.CHANCE`, au plus `PAR_QUART` tuile par quart, en bêta), et sa tuile s'annonce
+ * aux nouvelles de Ce soir par une voix qui existe. Ses trois premières tuiles déplacent ton match dans la cédule, et tout ce
+ * qu'elles causent se recompte : la cédule de la run se relit de la graine, puis de `R.destin`. Un match déplacé garde sa
+ * place avant ton match suivant ; sinon il change de place avec lui, jamais avec un gros match, jamais d'un quart à l'autre.
+ */
+export const DESTIN = {
+  CHANCE: 0.05, PAR_QUART: 1, SEMAINE: 7,
+  TUILES: {
+    tempete: { nom: 'La tempête', ico: '🌨', voix: 'Le responsable des voyages', texte: c => `La tempête ferme les routes : ton match contre ${c} est reporté, rejoué plus tard en dos-à-dos.` },
+    panne: { nom: 'La panne du Garden', ico: '🔦', voix: 'La ligue', texte: c => `Le courant saute à ton aréna : ton match contre ${c} est reporté, et rejoué chez eux.` },
+    inonde: { nom: 'L\'aréna inondé', ico: '🛶', voix: 'La ligue', texte: () => 'Ton aréna est inondé : tes matchs à domicile de la semaine se jouent chez l\'adversaire.' },
+  },
+};
+/* Une tuile du destin posée sur la cédule : le match `{0, i}` du jour `d` passe au jour `v` (chez eux pour la panne) ; l'inondation retourne tes matchs à domicile des jours `d` à `f`. */
+function deplacer(cedule, x) {
+  if (x.cle === 'inonde') {
+    for (let d = x.d; d < x.f && d < cedule.length; d++) for (const m of cedule[d]) if (m.a === 0) { m.a = m.b; m.b = 0; }
+    return;
+  }
+  const j = cedule[x.d].findIndex(m => (m.a === 0 && m.b === x.i) || (m.b === 0 && m.a === x.i));
+  if (j < 0) return;
+  const [m] = cedule[x.d].splice(j, 1);
+  cedule[x.v].push(x.cle === 'panne' ? { a: x.i, b: 0 } : m);
+}
+/* La tuile que le destin pige ce matin pour ton match `k`, si sa chance tombe et qu'une tuile s'y pose : { cle, k, i, s, t, d, v|f }. */
+function tuileDuDestin(S, k) {
+  const R = S.R, Q = R.quart;
+  if (!R.cartes || R.series || !Q || k >= RUN.LIGUE.MATCHS - 1 || hache(R.graine, 'destin', k) >= DESTIN.CHANCE) return null;
+  if ((R.destin || []).filter(x => x.q === Q.n).length >= DESTIN.PAR_QUART) return null;
+  const m = matchNo(S, k), c = clubNo(S, m.i), J = S.jours[0];
+  const tuiles = Object.keys(DESTIN.TUILES).sort((a, b) => hache(R.graine, 'tuile', k, a) - hache(R.graine, 'tuile', k, b));
+  for (const cle of tuiles) {
+    const x = { cle, k, q: Q.n, i: m.i, s: c.s, t: c.t, d: m.jour };
+    if (cle === 'inonde') {
+      x.f = m.jour + DESTIN.SEMAINE;
+      if (S.cedule.slice(m.jour, x.f).some(jour => jour.some(y => y.a === 0))) return x;
+      continue;
+    }
+    if (cle === 'panne' && m.visiteur) continue;
+    // Reporté à un jour où ni toi ni eux ne jouez : avant ton match suivant, il garde sa place ; après lui (le lendemain), il
+    // change de place avec lui, s'ils sont du même quart et deux soirs ordinaires. La tempête le veut en dos-à-dos.
+    const libre = v => v > m.jour && v < S.cedule.length && !J.includes(v) && !S.jours[m.i].includes(v);
+    const avant = cle === 'tempete' ? [J[k + 1] - 1] : Array.from({ length: Math.max(0, J[k + 1] - m.jour - 1) }, (_, n) => J[k + 1] - 1 - n);
+    const v = [...avant, ...(k + 1 < Q.fin && !Q.gros[k] && !Q.gros[k + 1] ? [J[k + 1] + 1] : [])].find(libre);
+    if (v != null) return { ...x, v };
+  }
+  return null;
+}
+/* La tuile de ce matin, s'il y en a une : posée sur la cédule, gardée dans la run. */
+function pigerLeDestin(S) {
+  const R = S.R, x = tuileDuDestin(S, R.matchs.length);
+  if (!x) return;
+  R.destin = [...(R.destin || []), x];
+  deplacer(S.cedule, x);
+  poserLesJours(S);
+}
+/* La tuile que le destin a pigée ce matin (les nouvelles la disent), ou rien. */
+export const destinDuJour = S => (S.R.destin || []).find(x => x.k === S.R.matchs.length) || null;
 /* La fiche de chacun sur son équipe (W, L, OTL, GF, GA, PTS) : ce que les faits d'une histoire et le jeu d'un club lisent. */
 function poserLesFiches(S) {
   S.R.ligue.fiches.forEach(([w, l, o, gf, ga], i) => { if (S.equipes[i]) Object.assign(S.equipes[i], { W: w, L: l, OTL: o, GF: gf, GA: ga, PTS: pointsDe(S.R.ligue.fiches[i], S.R) }); });
@@ -905,7 +966,7 @@ export const jetonsDeLAffiche = S => jetonsEntre(S, S.R.soir.i, RUN.JETONS_DE_L_
  * LE SOIR NAÎT À L'ARRIVÉE (V34) : chaque fois que la run arrive au bureau en saison et qu'aucun soir n'est en cours, ton
  * prochain match devient le soir. Rien n'est tiré : sa sorte se lit du quart, ses dés sont ceux de son numéro.
  */
-function naitreLeSoir(S) { const R = S.R; if (R.phase === 'bureau' && !R.series && !R.soir) R.soir = prochainSoir(S); }
+function naitreLeSoir(S) { const R = S.R; if (R.phase === 'bureau' && !R.series && !R.soir) { if (!destinDuJour(S)) pigerLeDestin(S); R.soir = prochainSoir(S); } }
 /*
  * POSER UNE AFFICHE (JP, 17 nov. 2026 : *tu les poses*) : un soir ordinaire, tant qu'il t'en reste ce quart-ci.
  * Le match devient un duel en trois périodes ; gagné, il paie plus et ouvre trois portes à la hauteur du club battu. `oui`

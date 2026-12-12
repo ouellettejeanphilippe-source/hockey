@@ -38,7 +38,7 @@
 import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
+  figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
@@ -415,6 +415,47 @@ exiger('un soir de trou : « Au match » ouvre le ballottage et la réponse lanc
 exiger('une histoire pas ouverte tombe quand le match part, et la suivante attend son repos', !!V34.histoire && V34.histoire[0], V34.histoire ? V34.histoire[1] : 'aucun matin d\'histoire gardé');
 exiger('une sauvegarde d\'avant la V34 se relit : à la feuille avec son affiche posée, au bureau, à l\'ouverture d\'un quart, au ballottage', !!V34.avant && V34.avant.length === 4 && V34.avant.every(x => x[1]), V34.avant ? V34.avant.map(([mot, bon]) => `${mot} : ${bon ? 'relue' : 'NON'}`).join(' · ') : 'aucun soir ordinaire gardé');
 exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonter ne fait jamais déborder le plafond', !!A.vu.ecole && A.vu.ecole[0], A.vu.ecole ? A.vu.ecole[1] : 'aucun match vu');
+// Le destin, petit (V35, mécanique 12) : sur une copie, en bêta, sa chance forcée chaque matin. Chaque tuile se pose sans
+// briser la cédule (82 matchs par club, personne deux fois le même jour), fait ce qu'elle dit, et la run gardée puis relue
+// relit la même cédule.
+{
+  const G = A.vu.gardes, ouvrir = R => ouvrirSeance(DONNEES, copie(R));
+  const auMatin = S => {
+    conclure(S, jouerLeMatch(S));
+    for (let k = 0; S.R.phase !== 'bureau' && S.R.phase !== 'fin' && k < 12; k++) ({ resultat: continuer, piece: pieceReglee, portes: apresLesPortes, bilan: apresLeBilan, marche: quitterLeMarche }[S.R.phase] || (() => { throw new Error(`phase ${S.R.phase}`); }))(S);
+    if (S.R.phase === 'bureau' && !S.R.quart.lu) lireLeQuart(S);
+  };
+  let ok = !!G.ordinaire, dit = 'aucun soir ordinaire gardé';
+  if (G.ordinaire) {
+    const garde = { ...DESTIN }, tuiles = { ...DESTIN.TUILES }, S = ouvrir(G.ordinaire.R), vues = {}, fautesD = [];
+    Object.assign(DESTIN, { CHANCE: 1, PAR_QUART: 99 });
+    S.R.cartes = true;
+    try {
+      for (let n = 0; n < 30 && S.R.phase === 'bureau' && !S.R.series; n++) {
+        auMatin(S);
+        const x = destinDuJour(S);
+        if (!x) continue;
+        vues[x.cle] = (vues[x.cle] || 0) + 1;
+        // Une inondation retourne la semaine : vue une fois, elle se retire, pour que la panne (un soir chez toi) ait sa chance.
+        if (x.cle === 'inonde') delete DESTIN.TUILES.inonde;
+        if (S.jours.some(j => j.length !== RUN.LIGUE.MATCHS)) fautesD.push(`${x.cle} : un club sans ses 82 matchs`);
+        if (S.cedule.some(jour => new Set(jour.flatMap(m => [m.a, m.b])).size !== jour.length * 2)) fautesD.push(`${x.cle} : un club deux fois le même jour`);
+        if (x.cle === 'inonde' && S.cedule.slice(x.d, x.f).some(jour => jour.some(m => m.a === 0))) fautesD.push('inonde : un match encore chez toi');
+        if (x.cle !== 'inonde') {
+          const m = S.cedule[x.v].find(y => (y.a === 0 && y.b === x.i) || (y.b === 0 && y.a === x.i));
+          if (!m || S.cedule[x.d].some(y => (y.a === 0 && y.b === x.i) || (y.b === 0 && y.a === x.i))) fautesD.push(`${x.cle} : le match n'a pas bougé`);
+          if (x.cle === 'panne' && m && m.b !== 0) fautesD.push('panne : pas rejoué chez eux');
+          if (x.cle === 'tempete' && !S.jours[0].includes(x.v - 1) && !S.jours[0].includes(x.v + 1)) fautesD.push('tempete : pas en dos-à-dos');
+        }
+        const relu = ouvrir(figer(S));
+        if (JSON.stringify(relu.cedule) !== JSON.stringify(S.cedule)) fautesD.push(`${x.cle} : relue, la cédule n'est plus la même`);
+      }
+    } finally { Object.assign(DESTIN, garde); Object.assign(DESTIN.TUILES, tuiles); }
+    ok = Object.keys(vues).length === 3 && !fautesD.length;
+    dit = fautesD.slice(0, 3).join(' · ') || Object.entries(vues).map(([k, n]) => `${k} ${n}`).join(', ');
+  }
+  exiger('le destin : la tempête, la panne et l\'aréna inondé déplacent ton match sans briser la cédule, et la run relue relit la même', ok, dit);
+}
 // La signature défaite et l'échange (V35, mécanique 14), sur des copies : le contrat déchiré ramène le dernier sorti et fait
 // repartir celui qui l'avait remplacé, une fois ; l'échange du siècle fait sortir ton meilleur pour les trois tendus, avec la caisse.
 {
