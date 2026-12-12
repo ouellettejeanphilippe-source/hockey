@@ -77,9 +77,11 @@ const GRANDIT = {
   prolongations: (n, r) => (r.gagne && r.ot ? n + 1 : n),
   route: (n, r) => (r.local ? 0 : n + 1),
   domicile: (n, r) => (r.local ? n + 1 : 0),
+  tirs: (n, r) => (r.tf > r.ta ? n + 1 : n),
 };
+const tirsDe = (M, c) => ((M.journal && M.journal.lancers) || []).filter(y => y.cote === c).length;
 /* Ce que la collection lit d'un match à cartes fini, du côté `c`. */
-export const resumeDuMatch = (M, c) => { const o = c === 'A' ? 'B' : 'A'; return { gagne: M.vainqueur === c, ot: !!(M.prolongation || M.barrage), gf: M.pointage[c], ga: M.pointage[o], local: M.local === c }; };
+export const resumeDuMatch = (M, c) => { const o = c === 'A' ? 'B' : 'A'; return { gagne: M.vainqueur === c, ot: !!(M.prolongation || M.barrage), gf: M.pointage[c], ga: M.pointage[o], local: M.local === c, tf: tirsDe(M, c), ta: tirsDe(M, o) }; };
 /* Nourrir les cartes qui grandissent, au paquet, après un match ; rend ce qui a bougé : { cle, avant, apres } (apres null : partie). */
 export function nourrirLaCollection(J, r, graine) {
   const de = generateur(`${graine}:grandit`), bouge = [];
