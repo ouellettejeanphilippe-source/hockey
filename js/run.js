@@ -1101,7 +1101,7 @@ export function entamerLeMatch(S, paquet = []) {
   const R = S.R;
   if (R.enCours || !R.soir) return false;
   const cle = cleDuMatch(R);
-  R.enCours = { cle, graine: `run:${R.graine}:${cle}:cartes`, paquet: paquet.slice(0, COLLECTION.PAQUET_MAX).map(x => ({ cle: x.cle, ...(x.forte ? { forte: true } : {}) })), gestes: [], verif: [] };
+  R.enCours = { cle, graine: `run:${R.graine}:${cle}:cartes`, paquet: paquet.slice(0, COLLECTION.PAQUET_MAX).map(x => ({ cle: x.cle, ...(x.forte ? { forte: true } : {}), ...(x.compte ? { compte: x.compte } : {}) })), gestes: [], verif: [] };
   return true;
 }
 /* L'arrêt tel qu'il est, en peu de chiffres : l'horloge, le pointage, les tirs, les options du côté joué, les dés tirés. */
