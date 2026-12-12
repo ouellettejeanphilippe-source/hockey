@@ -41,7 +41,7 @@ import { esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel } from
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, dechirable, echangeDuSiecle, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, pochetteDeCartesLibre, bonusDeCartesLibre,
 } from './run.js';
 import { POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, COLLECTION as COL_JEU, tailleDuPaquet } from './collection.js';
@@ -429,6 +429,13 @@ function pageAlignement(S, V) {
  * espace), la ligne des pochettes tant qu'il en reste une ce quart (ce qu'on y signe doit tenir dans ton espace), puis les
  * vingt-trois salaires, le plus gros en tête : c'est lui qu'on regarde quand une carte ne tient pas.
  */
+/* Le contrat déchiré (V35), quand ta carte de run le permet : qui revient, qui repart, d'un toucher. */
+function panneauDechire(S) {
+  const d = dechirable(S);
+  if (!d) return '';
+  const C = CARTES_DE_RUN.dechire;
+  return `<section class="rn-panneau"><div class="rn-k">${C.ico} ${esc(C.nom)}</div><div class="rn-t"><b>${esc(court(d.revient))}</b> revient, ${esc(court(d.repart))} repart. <span class="rn-gris">Une fois dans la run.</span></div><div class="rn-gestes">${bt('Déchirer le contrat', 'dechirer', { cls: 'gold' })}</div></section>`;
+}
 function pageMasse(S, V) {
   const R = S.R, js = effectifDe(S).sort((a, b) => prixDe(S, b) - prixDe(S, a)), cas = p => SLOTS.find(s => S.roster[s.i] === p);
   const ou = s => (s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role);
@@ -437,7 +444,7 @@ function pageMasse(S, V) {
   return milieu(`<div class="rn-panneau"><div class="rn-entete"><span class="rn-k">Ton plafond</span><span class="rn-t">${money(masseDe(S))} <span class="rn-gris">/ ${money(R.plafond)}</span></span></div>
     ${plafond(S, { mort: R.mort || 0 })}
     <div class="rn-t rn-pied"><span class="rn-or">Espace ${money(espaceDe(S))}</span>${R.mort ? ` <span class="rn-gris">·</span> <span class="rn-rg">${money(R.mort)} des joueurs sortis</span>` : ''}${ecoleDe(S) > 0 ? ` <span class="rn-gris">·</span> <span class="rn-vert">${money(ecoleDe(S))} au club-école</span>` : ''}</div></div>
-  ${lignePochettes(S)}${etroit(V) ? boite('masse', table(js)) : cote(boite('masse', table(js.slice(0, moitie))), boite('masse2', table(js.slice(moitie))))}`, 'rn-tables');
+  ${panneauDechire(S)}${lignePochettes(S)}${etroit(V) ? boite('masse', table(js)) : cote(boite('masse', table(js.slice(0, moitie))), boite('masse2', table(js.slice(moitie))))}`, 'rn-tables');
 }
 /*
  * L'ONGLET LIGUE (JP, 25 nov. 2026 : *la ligue*, détaillée). « Classement » : les trente-deux, la ligne des séries tracée
@@ -938,9 +945,16 @@ export function scenePortes(S, V) {
   const tuile = ({ c, x }) => (x ? `<button type="button" class="${choisi === x ? 'rn-on' : ''}" aria-pressed="${choisi === x}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${choisi === x ? ' data-ici' : ''}>${carteJ(x.p)}${apportsHtml(S, x.p) ? `<span class="rn-coin">${apportsHtml(S, x.p)}</span>` : ''}<span class="rn-prix">${money(prixDe(S, x.p))}</span><p>${logo(c.t, 18)} ${esc(clubCourt(c))}${P.affronte === `${c.s}:${c.t}` ? '<br><span class="rn-rg">Le club battu</span>' : ''}</p></button>`
     : `<div><span class="rn-c rn-vide"></span><p>${logo(c.t, 18)} ${esc(clubCourt(c))}<br>Personne ne tient dans ton espace</p></div>`);
   return `${hud(S)}${comptoir('portes',
-    `${verdict(S, a && a.sorte === 'rival' ? 'Des vestiaires du haut de l\'échelle.' : `Des vestiaires à la hauteur de ${esc(surnom(a ? a.t : ''))}.`)}${chapeau('Trois joueurs, un par vestiaire', 'Tu en signes un, ou aucun', 'rn-centre')}<div class="rn-etal">${offres.map(tuile).join('')}</div>`,
+    `${verdict(S, a && a.sorte === 'rival' ? 'Des vestiaires du haut de l\'échelle.' : `Des vestiaires à la hauteur de ${esc(surnom(a ? a.t : ''))}.`)}${chapeau('Trois joueurs, un par vestiaire', 'Tu en signes un, ou aucun', 'rn-centre')}<div class="rn-etal">${offres.map(tuile).join('')}</div>${panneauDuSiecle(S)}`,
     `${leChoisi(S, choisi, 'Aucun des trois ne tient dans ton espace.')}${panneauDuPlafond(S)}${panneauDuBanc(S)}`)}
   ${bas(bt('Passer', 'passer', { petit: `+${RUN.PASSER} jetons` }), bt('Relancer', 'relancer', { petit: relance === 0 ? `Gratuite · il t'en reste ${R.relances}` : relance == null ? 'Plus ce soir' : relance > R.jetons ? `Il te manque ${relance - R.jetons}` : `${relance} jetons`, off: relance == null || relance > R.jetons }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
+}
+/* L'échange du siècle (V35), quand ta carte de run le permet ce soir : qui sort pour qui, la caisse, d'un toucher. */
+function panneauDuSiecle(S) {
+  const e = echangeDuSiecle(S);
+  if (!e) return '';
+  const C = CARTES_DE_RUN.siecle;
+  return `<section class="rn-panneau"><div class="rn-k">${C.ico} ${esc(C.nom)}</div><div class="rn-t">${e.paires.map(([p, q]) => `<b>${esc(court(p))}</b> <span class="rn-gris">pour</span> ${esc(court(q))}`).join('<br>')}<br><span class="rn-or">+${e.jetons} jetons</span> <span class="rn-gris">· une fois dans la run</span></div><div class="rn-gestes">${bt('Les trois d\'un coup', 'siecle', { cls: 'gold' })}</div></section>`;
 }
 /* Ce qu'un joueur allumerait chez toi : le premier accord neuf, à la place de qui sortirait. */
 function accordQuIlAllume(S, p) {

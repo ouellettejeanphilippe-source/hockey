@@ -54,7 +54,8 @@ export const RUN = {
   RARETE_DES_OFFERTS: [2, 4, 5, 4, 2], // le poids des trois joueurs tendus après un gros match gagné : un peu plus de bons joueurs que dans ton cartable (JP, 26 nov. 2026)
   IMPOSES: { F: 10, D: 5, G: 2 }, // les dix-sept joueurs imposés de ton cartable (JP, 25 nov. 2026 : *plus de cartes imposées du cartable*) ; le reste se repêche
   RACHAT: 0.5,
-  ECOLE: 0.5,                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
+  ECOLE: 0.5,
+  SIECLE: 30,                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
   REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
@@ -225,6 +226,8 @@ export const CARTES_DE_RUN = {
   aucune: { nom: 'Aucune carte', ico: '📖', texte: 'Ta run sans carte posée.' },
   navette: { nom: 'La navette de Laval', ico: '🚍', texte: 'Tes réservistes sont au club-école : chacun ne compte que la moitié de son salaire au plafond. Remonter l\'un d\'eux demande l\'espace.' },
   deuxvolets: { nom: 'Le contrat à deux volets', ico: '📑', texte: 'Ton réserviste le plus cher ne compte pas au plafond tant qu\'il est en civil. Le remonter demande l\'espace.' },
+  dechire: { nom: 'Le contrat déchiré', ico: '✂', texte: 'Une fois dans la run, au bureau : ton dernier joueur sorti revient, et celui qui l\'avait remplacé repart.' },
+  siecle: { nom: 'L\'échange du siècle', ico: '📦', texte: 'Une fois dans la run, aux portes : ton meilleur joueur sort et les trois joueurs tendus entrent d\'un coup, avec une caisse de jetons.' },
   directeur: { nom: 'Le directeur du club-école', ico: '🗂', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
 };
 export const cartesDuDepart = graine => Object.keys(CARTES_DE_RUN).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'posee', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
@@ -1692,7 +1695,75 @@ export function signer(S, p, sortant, { auMieux = false } = {}) {
   S.toi.injured.delete(sortant);
   R.vus.push(getPersonKey(p));
   R.anciens.push(getPlayerKey(sortant));
+  R.derniere = { sort: getPlayerKey(sortant), entre: getPlayerKey(neuf) };
   if (auMieux) rangerSousLePlafond(S);
+  rebatir(S);
+  return true;
+}
+/*
+ * LA SIGNATURE DÉFAITE ET L'ÉCHANGE (V35, mécanique neuve 14 ; JP, 12 déc. 2026 : *par les portes, sans club*) : aucun club de
+ * ta ligue ne reçoit personne. Le contrat déchiré ramène ton dernier sorti à la case de celui qui l'avait remplacé (une fois,
+ * au bureau) : ce que le revenant laissait au plafond s'efface, celui qui repart y laisse sa part. L'échange du siècle fait
+ * sortir ton meilleur joueur pour signer d'un coup les trois joueurs tendus aux portes (une fois) ; les deux autres places,
+ * les plus faibles de leur groupe. Le plafond tient, sinon la carte ne se joue pas.
+ */
+export function dechirable(S) {
+  const R = S.R, D = R.derniere;
+  if (carteDeRun(R) !== 'dechire' || R.dechire || !D || R.phase !== 'bureau') return null;
+  const cas = CASES.find(s => S.roster[s.i] && getPlayerKey(S.roster[s.i]) === D.entre), revient = S.trouver(D.sort);
+  if (!cas || !revient) return null;
+  const repart = S.roster[cas.i], gel = (1 - RUN.RACHAT);
+  S.roster[cas.i] = revient;
+  const masse = masseDe(S) - gel * prixDe(S, revient) + gel * prixDe(S, repart);
+  S.roster[cas.i] = repart;
+  return masse <= R.plafond ? { revient, repart, cas, masse } : null;
+}
+export function dechirer(S) {
+  const R = S.R, d = dechirable(S);
+  if (!d) return false;
+  const gel = 1 - RUN.RACHAT;
+  R.mort = Math.max(0, R.mort - gel * prixDe(S, d.revient)) + gel * prixDe(S, d.repart);
+  S.roster[d.cas.i] = copie(d.revient);
+  S.toi.injured.delete(d.repart);
+  R.anciens.push(getPlayerKey(d.repart));
+  R.dechire = true; R.derniere = null;
+  rebatir(S); figer(S);
+  return true;
+}
+/* Qui sort pour qui : le meilleur pour l'un des trois tendus de son groupe, les plus faibles de leur groupe pour les deux autres. */
+export function echangeDuSiecle(S) {
+  const R = S.R, P = R.portes;
+  if (carteDeRun(R) !== 'siecle' || R.siecle || R.phase !== 'portes' || !P || P.pochette || !P.offerts) return null;
+  const tendus = P.offerts.map(k => k && S.trouver(k)).filter(Boolean);
+  if (tendus.length < 3) return null;
+  const miens = effectifDe(S), meilleur = miens.reduce((m, p) => (!m || v(p) > v(m) ? p : m), null);
+  const pourLui = tendus.find(p => groupeDe(p) === groupeDe(meilleur));
+  if (!pourLui) return null;
+  const paires = [[pourLui, meilleur]], pris = new Set([meilleur]);
+  for (const p of tendus.filter(x => x !== pourLui)) {
+    const q = miens.filter(x => !pris.has(x) && groupeDe(x) === groupeDe(p)).sort((a, b) => v(a) - v(b))[0];
+    if (!q) return null;
+    pris.add(q); paires.push([p, q]);
+  }
+  const cases = paires.map(([, q]) => CASES.find(s => S.roster[s.i] === q));
+  paires.forEach(([p], n) => { S.roster[cases[n].i] = p; });
+  const masse = masseDe(S) + paires.reduce((t, [, q]) => t + (1 - RUN.RACHAT) * prixDe(S, q), 0);
+  paires.forEach(([, q], n) => { S.roster[cases[n].i] = q; });
+  return masse <= R.plafond ? { paires, masse, jetons: RUN.SIECLE } : null;
+}
+export function faireLEchangeDuSiecle(S) {
+  const R = S.R, e = echangeDuSiecle(S);
+  if (!e) return false;
+  for (const [p, q] of e.paires) {
+    const cas = CASES.find(s => S.roster[s.i] === q);
+    R.mort += (1 - RUN.RACHAT) * prixDe(S, q);
+    S.roster[cas.i] = copie(p);
+    S.toi.injured.delete(q);
+    R.vus.push(getPersonKey(p));
+    R.anciens.push(getPlayerKey(q));
+  }
+  R.jetons += e.jetons;
+  R.siecle = true;
   rebatir(S);
   return true;
 }

@@ -38,7 +38,7 @@
 import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe } from '../js/run.js';
+  figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
@@ -91,6 +91,7 @@ function jouer(relireA) {
     else if (m === 'bureau' && !R.series && R.soir) {
       // Des matins gardés pour les éprouver à part, sur une copie (plus bas) : un trou, une histoire qui attend, un soir ordinaire.
       const trou = trouDuSoir(S), h = trou ? null : histoireDuJour(S), loin = R.matchs.length < R.quart.fin - RUN.REPOS_HISTOIRE - 1;
+      if (R.derniere && !trou) garde('dechire', S);
       if (trou) garde('trou', S);
       else if (h && R.soir.sorte === 'match' && loin) garde('histoire', S, { cle: h.cle });
       else if (!h && R.soir.sorte === 'match' && R.quart.affiches > 0 && loin && R.matchs.length > 5 && !R.soir.chance) garde('ordinaire', S);
@@ -216,6 +217,7 @@ function jouer(relireA) {
       if (x.duel && x.gagne && !R.series) { vu.grosGagnes++; if (!R.suite.includes('portes')) faute('portes', `gros match gagné sans portes (match ${R.matchs.length})`); }
       if (!R.series && R.suite.includes('portes') && R.portes.affronte !== `${R.apres.s}:${R.apres.t}`) faute('portes', 'le club battu n\'est pas une des portes');
     } else if (m === 'portes') {
+      if (!R.portes.pochette && (R.portes.offerts || []).filter(Boolean).length === 3) garde('siecle', S);
       if (!R.portes.pochette) { vu.portes++; if (R.portes.clubs.length !== RUN.PORTES) faute('portes', `${R.portes.clubs.length} portes`); }
       if (masseDe(S) > R.plafond) faute('plafond', 'aux portes');
     } else if (m === 'pochette') {
@@ -413,6 +415,30 @@ exiger('un soir de trou : « Au match » ouvre le ballottage et la réponse lanc
 exiger('une histoire pas ouverte tombe quand le match part, et la suivante attend son repos', !!V34.histoire && V34.histoire[0], V34.histoire ? V34.histoire[1] : 'aucun matin d\'histoire gardé');
 exiger('une sauvegarde d\'avant la V34 se relit : à la feuille avec son affiche posée, au bureau, à l\'ouverture d\'un quart, au ballottage', !!V34.avant && V34.avant.length === 4 && V34.avant.every(x => x[1]), V34.avant ? V34.avant.map(([mot, bon]) => `${mot} : ${bon ? 'relue' : 'NON'}`).join(' · ') : 'aucun soir ordinaire gardé');
 exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonter ne fait jamais déborder le plafond', !!A.vu.ecole && A.vu.ecole[0], A.vu.ecole ? A.vu.ecole[1] : 'aucun match vu');
+// La signature défaite et l'échange (V35, mécanique 14), sur des copies : le contrat déchiré ramène le dernier sorti et fait
+// repartir celui qui l'avait remplacé, une fois ; l'échange du siècle fait sortir ton meilleur pour les trois tendus, avec la caisse.
+{
+  const G = A.vu.gardes, ouvrir = R => ouvrirSeance(DONNEES, copie(R)), cle = p => p && getPlayerKey(p), dans = (S, k) => effectifDe(S).some(p => cle(p) === k);
+  let dit1 = 'aucun bureau après une signature', ok1 = false;
+  if (G.dechire) {
+    const S = ouvrir(G.dechire.R), D = S.R.derniere;
+    S.R.regles.posee = 'dechire';
+    const d = dechirable(S), fait = d && dechirer(S), encore = dechirable(S);
+    ok1 = !!fait && dans(S, D.sort) && !dans(S, D.entre) && !encore && masseDe(S) <= S.R.plafond && effectifDe(S).length === 23;
+    dit1 = d ? `${d.revient.n} revient, ${d.repart.n} repart ; la masse ${Math.round(masseDe(S) / 1e5) / 10} M$ ; une seconde fois : ${encore ? 'permise' : 'refusée'}` : 'pas déchirable (le plafond ?)';
+  }
+  exiger('le contrat déchiré : le dernier sorti revient, celui qui l\'avait remplacé repart, une fois, sous le plafond', ok1, dit1);
+  let dit2 = 'aucunes portes à trois joueurs', ok2 = false;
+  if (G.siecle) {
+    const S = ouvrir(G.siecle.R);
+    S.R.regles.posee = 'siecle';
+    const e = echangeDuSiecle(S), jetons = S.R.jetons, meilleur = e && cle(e.paires[0][1]);
+    const fait = e && faireLEchangeDuSiecle(S);
+    ok2 = !e || (!!fait && !dans(S, meilleur) && e.paires.every(([p]) => dans(S, cle(p))) && S.R.jetons === jetons + RUN.SIECLE && !echangeDuSiecle(S) && masseDe(S) <= S.R.plafond && effectifDe(S).length === 23);
+    dit2 = e ? `${e.paires.map(([p, q]) => `${p.n} pour ${q.n}`).join(' · ')} ; +${RUN.SIECLE} jetons` : 'le plafond ne tient pas : la carte ne se joue pas';
+  }
+  exiger('l\'échange du siècle : ton meilleur sort, les trois tendus entrent, avec la caisse, une fois, sous le plafond', ok2, dit2);
+}
 exiger('les séries sont les vraies : seize clubs, quatre victoires, une série perdue finit la run', ok('series'), dit('series') || (A.r.R.series ? `${A.r.rondes} ronde(s) gagnée(s)` : `pas de séries (${A.r.fin.cause})`));
 exiger('les médailles et les galons se recomptent ; personne deux fois dans la run', ok('medailles') && ok('galons') && ok('vus') && A.vu.fin, dit('medailles') || dit('galons') || dit('vus') || `${A.r.fin.medailles} médailles`);
 {
