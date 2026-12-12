@@ -38,6 +38,7 @@ js/glisser.js         les gestes du doigt : balayer d'un onglet à l'autre (l'on
 js/manette.js         la manette et le clavier : le focus au voisin, l'anneau lumineux, les invites
 js/direct.js          un match en direct, rejoué depuis sa feuille : les séries du 82-0, l'exhibition, chaque match du Rogue ; au match à cartes, il s'arrête aux arrêts (l'option `moteur`)
 js/combat.js          le match à cartes (essai du menu, déc. 2026) : le match joué au moteur de js/sim.js, aux arrêts chaque club joue une carte de son paquet ; pur, sans DOM
+js/geographie.js      la géographie des clubs (V35) : la ville, la région, l'altitude et le fuseau de chaque franchise, le voisin et la distance ; pur
 js/match-cartes.js    l'écran du match à cartes, chargé au clic du menu : l'avant-match, les arrêts sur le direct, le sommaire, la mini-saison de cinq matchs (le comptoir, l'atelier)
 js/arret.js           la feuille d'arrêt du match à cartes, partagée par l'essai du menu (js/match-cartes.js) et le Rogue · bêta (js/run-jeu.js) : ses gabarits et ses gestes (`brancherLArret`, `feuilleHtml`, `GESTES_DE_L_ARRET`) ; la reprise au même arrêt se juge par `check_reprise`
 js/collection.js      la collection du match à cartes (V35, partie 5) : le lot de départ, les pochettes qui versent, le paquet bâti dans la collection, les bonus ; pure, gardée au cartable (js/cartable.js `jeuDuCartable`, `garderLeJeu`)

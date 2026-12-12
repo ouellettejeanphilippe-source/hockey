@@ -1222,7 +1222,7 @@ export function matchACartes(S) {
     const J = INTENTIONS[x.I.cle];
     return { nom: J.nom, ico: J.ico, texte: `${ditDeLIntention(x.I.cle, x.I.cible ? x.I.cible.n : 'ta vedette')}, toute la période.`, poser: x.poser };
   } } : null;
-  const clubs = { toi: { nom: toi.name, tag: toi.tag, saison: toi.season || null, chef: (R.coach && R.coach.saison) || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
+  const clubs = { toi: { nom: toi.name, tag: toi.tag, saison: toi.season || null, chef: (R.coach && R.coach.saison) || null, ville: (R.coach && R.coach.tag) || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
   // Un soir ordinaire de dos-à-dos est éreintant, comme au moteur (`soirEreintant` : ton dos-à-dos, lu dans la cédule ; jamais un gros match).
   const ereintant = !duel && !!c.dos;
   M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: null, humain: h, mortSubite: serie, ereintant,
