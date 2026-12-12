@@ -15,6 +15,7 @@ import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { couleurVive } from './logos.js';
 import { creerMatch, avancer, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, ADJOINTS, CARTES, FAMILLE, REGLE, RENCONTRES } from './combat.js';
+import { chargerOrigines } from './origines.js';
 import { diffuserMatch } from './direct.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel, coutHtml, joueurLigne, bulleHtml } from './arret.js';
 import { sommaireHtml } from './bilan.js';
@@ -349,6 +350,7 @@ const GESTES = {
   partir() {
     const S = E.suite;
     if (!pret(E.moi) || !pret(E.lui)) return true;
+    if (!E.origines) { chargerOrigines().then(() => { if (!E) return; E.origines = true; GESTES.partir(); }); return true; }
     E.M = creerMatch({ clubA: clubDe(E.moi), clubB: clubDe(E.lui), graine: S ? `${E.graine}:m${S.k}` : E.graine, aMort: E.aMort, local: S ? (S.k % 2 ? 'B' : 'A') : E.local, soir: S ? soirDeLaGraine(`${E.graine}:m${S.k}`) : E.soir, humain: 'A',
       ...(S ? { paquets: { A: [...dansLeClub().map(({ cle, forte }) => ({ cle, forte })), ...paquetDeLaCollection(E.J)] }, ceintures: { A: S.ceinture } } : {}) });
     if (S) { E.soir = E.M.soir; E.local = E.M.local; }
