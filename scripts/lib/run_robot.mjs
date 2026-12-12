@@ -228,10 +228,10 @@ async function tenirLeBureau(S, robot, espion) {
  * de départ choisie, `numero` le rang de la run, `retirer(S)` dit si le club imposé se tire de nouveau (comme la coquille :
  * la même run recréée, `retire` posé).
  */
-export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false } = {}) {
+export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false, saison = null } = {}) {
   const t0 = Date.now();
   const coach = chef ? chef.cle : COACHS[Math.floor(COACHS.length * (Number(graine) * 0.6180339887 % 1))];
-  let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero, cartes: beta });
+  let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero, cartes: beta, saison });
   if (retirer && peutRetirer(S) && retirer(S)) S = creerLaRun(donnees, { graine: S.R.graine, numero, exigence, cartable, controle: { ...S.R.regles.controle, retire: true }, piece: S.R.banc[1], coach: S.R.coach });
   const forces = [];
   let signatures = 0, relances = 0, payees = 0, montees = 0, pochettes = 0, relue = false, bancDuDepart = null, tenu = -1;

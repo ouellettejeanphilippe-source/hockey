@@ -41,7 +41,7 @@ import { esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel } from
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, pochetteDeCartesLibre, bonusDeCartesLibre,
 } from './run.js';
 import { POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, COLLECTION as COL_JEU, tailleDuPaquet } from './collection.js';
@@ -101,7 +101,7 @@ function hud(S, { titre = null, petit = null, rang = true, bourse = true, pause 
   const place = rang && L && !enSerie ? rangDe(S, 0) : null;
   return `<header class="rn-hud">${logo('YOU', 34)}
     <span class="rn-acte">${nom}${R.cartes ? ' · Bêta' : ''}${sous ? `<small>${sous}</small>` : ''}</span>
-    ${place ? `<span class="rn-cible${place <= RUN.LIGUE.PLACES ? ' rn-on' : ''}"><b>${rangTxt(place)}</b><small>${2 * L.fiches[0][0] + L.fiches[0][2]} pts</small></span>` : ''}
+    ${place ? `<span class="rn-cible${place <= RUN.LIGUE.PLACES ? ' rn-on' : ''}"><b>${rangTxt(place)}</b><small>${pointsDe(L.fiches[0], S.R)} pts</small></span>` : ''}
     ${!bourse ? '' : etal ? `<button type="button" class="rn-jt" data-a="etal" aria-label="${pluriel(R.jetons, 'jeton')} : les pochettes"><i class="rn-piece"></i>${R.jetons}</button>` : `<span class="rn-jt"><i class="rn-piece"></i>${R.jetons}</span>`}
     <span class="rn-coeurs" role="img" aria-label="${R.coeurs} cœur${R.coeurs > 1 ? 's' : ''} sur ${controleDe(R).coeurs}">${Array.from({ length: controleDe(R).coeurs }, (_, i) => coeur(i < R.coeurs)).join('')}</span>
     ${pause ? `<button type="button" class="rn-pause" data-a="pause" aria-label="Pause"><i>${ico('i-menu')}</i></button>` : ''}
@@ -151,6 +151,7 @@ export function sceneDepart(V) {
     ${regle ? `<div class="rn-t rn-pied"><span class="rn-k">Sa règle</span><br>${esc(maj(regle.dit))} : <span class="rn-or">+${regle.jetons} jetons</span> le soir.</div>` : ''}</div></section>
   <section class="rn-panneau rn-vignette">${carteP(piece)}<div class="rn-t"><span class="rn-k">Sa pièce de départ${NIVEAUX[k].maitrise !== 1 ? ` · ×${String(NIVEAUX[k].maitrise).replace('.', ',')}` : ''}</span><br><b>${esc(PIECES[piece].nom)}</b><br><span class="rn-gris">${ligneSansRun(piece)}</span></div></section>
   ${choixDeLaPiece}
+  ${V.beta ? `${chapeau('La règle de la saison', 'Pour les 32 clubs')}<div class="rn-crans">${['aucune', ...reglesDuDepart(V.graine)].map(k => `<button type="button" class="${k === (V.saison || 'aucune') ? 'rn-on' : ''}" aria-pressed="${k === (V.saison || 'aucune')}" data-a="saison" data-v="${k}"><b>${REGLES_DE_SAISON[k].ico}</b>${esc(REGLES_DE_SAISON[k].nom)}</button>`).join('')}</div><div class="rn-t rn-gris">${esc(REGLES_DE_SAISON[V.saison || 'aucune'].texte)} Le proprio compte ses points dans la même règle.</div>` : ''}
   ${X.retenue ? `<div class="rn-t rn-pied"><span class="rn-rg">Un club sans le sou</span> : ${money(X.retenue)} de moins au repêchage. Le proprio le sait, un objectif sur trois lui suffit.</div>` : ''}
   <div class="rn-t rn-gris">Ton club sort de ton cartable : dix-sept joueurs au plus${X.verrous && X.verrous.length ? `, dont ${X.verrous.length} verrouillé${X.verrous.length > 1 ? 's' : ''}` : ''}, ${offertes ? 'une autre pièce de banc' : 'deux pièces de banc'}. Tu repêches le reste.</div>
   ${V.cranMax > 0 ? `<div class="rn-crans">${Array.from({ length: EXIGENCES.length + 1 }, (_, n) => `<button type="button" class="${n === V.cran ? 'rn-on' : ''}" aria-pressed="${n === V.cran}" data-a="cran" data-v="${n}"${n > V.cranMax ? ' disabled' : ''}><b>${n}</b>${n ? esc(EXIGENCES[n - 1].court) : 'Sans exigence'}</button>`).join('')}</div>` : ''}`)}
@@ -247,6 +248,7 @@ function vueDuQuart(S) {
   return `${milieu(`${retour(`<span>Quart ${ROMAINS[Q.n]} · matchs ${Q.debut + 1} à ${Q.fin}</span>`)}
   <section class="rn-panneau"><div class="rn-k">${titreDuProprio(R)}</div>${objectifsHtml(S)}
     <div class="rn-t rn-gris rn-pied">${controleDe(R).tenir < 2 ? 'Il est patient cette saison : tous manqués, il te retire un cœur.' : 'Deux manqués sur trois : il te retire un cœur.'} ${R.coeurs === 1 ? '<span class="rn-rg">C\'est ton dernier.</span>' : `Il t'en reste ${R.coeurs}.`}</div></section>
+  ${R.regles.saison ? `<section class="rn-panneau"><div class="rn-k">${regleDeSaison(R).ico} La règle de la saison</div><div class="rn-t"><b>${esc(regleDeSaison(R).nom)}</b>. <span class="rn-gris">${esc(regleDeSaison(R).texte)}</span></div></section>` : ''}
   <section class="rn-panneau rn-vignette">${logo(rival.t, 84)}
     <div><div class="rn-k rn-rg">Le rival du quart</div><div class="rn-h">${esc(clubMot(rival))}</div>
       <div class="rn-t rn-gris rn-pied">Match ${kRival + 1}, ${chez(mRival)} · ${rangTxt(rangDe(S, Q.rival))} · ${esc(jeu.mot)}${I ? ` · ${I.ico} ${esc(I.nom)}` : ''}<br><span class="rn-or">Battu : une pièce de banc parmi trois</span></div></div></section>
@@ -481,7 +483,7 @@ function pageLigue(S, V) {
     classement: () => {
       const rangs = classement(S).map((i, r) => {
         const f = L.fiches[i], d = f[CLUB.BP] - f[CLUB.BC], c = chiffresDuClub(f);
-        return ligne([`<b class="rn-rang">${r + 1}</b>${logoNo(S, i)} ${nomDuClubNo(S, i)}`, c.mj, ficheMot(f), signe(d), `<b>${2 * f[CLUB.V] + f[CLUB.DP]}</b>`, f[CLUB.BP], f[CLUB.BC], c.tp, c.tc, c.an, c.dn, c.pun], { cls: i === 0 ? 'rn-moi' : '', a: 'club-vu', v: i })
+        return ligne([`<b class="rn-rang">${r + 1}</b>${logoNo(S, i)} ${nomDuClubNo(S, i)}`, c.mj, ficheMot(f), signe(d), `<b>${pointsDe(f, R)}</b>`, f[CLUB.BP], f[CLUB.BC], c.tp, c.tc, c.an, c.dn, c.pun], { cls: i === 0 ? 'rn-moi' : '', a: 'club-vu', v: i })
           + (r === RUN.LIGUE.PLACES - 1 ? '<div class="rn-l rn-coupe"><span>La ligne des séries</span></div>' : '');
       });
       return boite('classement', tableau('172px 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', 'MJ', 'V-D-DP', 'Diff', 'Pts', 'BP', 'BC', 'T/M', 'TC/M', 'AN %', 'DN %', 'PUN/M'], rangs, 'rn-large'));

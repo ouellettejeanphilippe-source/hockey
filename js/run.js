@@ -188,6 +188,23 @@ const clubDe = (S, x) => (x ? S.clubs.find(c => c.s === x.s && c.t === x.t) || n
  */
 export const reglesDe = R => (R && R.regles) || { exigence: 0, cible: 0, etapes: RUN.ETAPES, prime: 1 };
 /*
+ * LA RÈGLE DE SAISON (V35, mécanique neuve 3 ; js/refonte-v35-cartes-concepts.md, famille 22) : une vraie règle de la ligue
+ * d'un autre temps, ou d'une autre ligue, posée sur les 32 clubs de la run pour toute la saison. Elle compte les points d'un
+ * match (`points` : victoire en temps réglementaire, victoire en prolongation, défaite en prolongation), le classement (`tri`)
+ * et l'objectif de points du proprio, recompté dans la même règle (`facteur` sur ce qu'un club de ta force fait).
+ */
+export const REGLES_DE_SAISON = {
+  aucune: { nom: 'Les règles d\'aujourd\'hui', ico: '📖', texte: 'Deux points la victoire, un point la défaite en prolongation.', points: [2, 2, 1], facteur: 1 },
+  troisPoints: { nom: 'La victoire à trois points', ico: '➕', texte: 'Trois points en temps réglementaire, deux en prolongation, un pour la défaite en prolongation. Comme la LPHF depuis 2024.', points: [3, 2, 1], facteur: 1.4 },
+  sansPointDefaite: { nom: 'Pas de point de défaite', ico: '🚫', texte: 'Une défaite en prolongation ne vaut rien, comme avant 1999-2000.', points: [2, 2, 0], facteur: 0.9 },
+  pourcentage: { nom: 'Le classement au pourcentage', ico: '📊', texte: 'Le classement se lit au pourcentage de points, pas au total, comme la saison interrompue de 2019-20.', points: [2, 2, 1], facteur: 1, tri: 'pourcentage' },
+};
+/* Les trois règles offertes au départ de la bêta, tirées de la graine ; « aucune » reste toujours offerte à côté. */
+export const reglesDuDepart = graine => Object.keys(REGLES_DE_SAISON).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'saison', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
+export const regleDeSaison = R => REGLES_DE_SAISON[(R && R.regles && R.regles.saison) || 'aucune'] || REGLES_DE_SAISON.aucune;
+/* Les points d'un match dans la règle de la run : gagné (en prolongation ou non), ou perdu en prolongation. */
+const pointsDuMatch = (R, gagne, ot) => { const [v, vp, dp] = regleDeSaison(R).points; return gagne ? (ot ? vp : v) : ot ? dp : 0; };
+/*
  * LE CONTRÔLE D'UNE RUN (V33, docs/refonte-v33.md ; JP, 26 nov. 2026 : *d'autres types d'upgrade qui ne rendent pas meilleurs,
  * mais permettent un meilleur contrôle*) : ses relances de repêchage, ses affiches par quart, les joueurs tendus après un gros
  * match, les cartes de ton cartable verrouillées. Sans rien dire, celui d'aujourd'hui.
@@ -238,11 +255,11 @@ function imposerLeCartable(S, cles) {
 export const piecesDuDepart = (coach, graine) => piecesOffertes({ banc: [PIECE_DU_COACH[coach]] }, String(graine), 'depart:0');
 /* Refaire le tirage (V33) : une fois par run, avant le premier tour repêché. La coquille recrée la run, `retire` posé. */
 export const peutRetirer = S => { const R = S.R, X = controleDe(R); return X.retirage && !X.retire && R.phase === 'repechage' && R.imposes.length > 0 && R.rep.tour === R.rep.debut; };
-export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false }) {
+export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false, saison = null }) {
   const E = exigencesDe(exigence);
   const S = seanceVide(donnees, {
     v: VERSION_DE_LA_RUN, graine: String(graine), numero,
-    regles: { exigence: E.n, cible: E.cible, etapes: RUN.ETAPES.map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}) },
+    regles: { exigence: E.n, cible: E.cible, etapes: RUN.ETAPES.map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}), ...(saison && REGLES_DE_SAISON[saison] ? { saison } : {}) },
     coach: { maitrise: 1, ...coach }, banc: [PIECE_DU_COACH[coach.cle]],
     jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0,
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
@@ -591,13 +608,16 @@ function poserLaLigue(S) {
 }
 /* La fiche de chacun sur son équipe (W, L, OTL, GF, GA, PTS) : ce que les faits d'une histoire et le jeu d'un club lisent. */
 function poserLesFiches(S) {
-  S.R.ligue.fiches.forEach(([w, l, o, gf, ga], i) => { if (S.equipes[i]) Object.assign(S.equipes[i], { W: w, L: l, OTL: o, GF: gf, GA: ga, PTS: 2 * w + o }); });
+  S.R.ligue.fiches.forEach(([w, l, o, gf, ga], i) => { if (S.equipes[i]) Object.assign(S.equipes[i], { W: w, L: l, OTL: o, GF: gf, GA: ga, PTS: pointsDe(S.R.ligue.fiches[i], S.R) }); });
 }
-const pointsDe = f => 2 * f[0] + f[2];
+/* Les points d'une fiche dans la règle de la run ; `f[CLUB.VP]`, ses victoires en prolongation (absent d'une run d'avant : 0). */
+export const pointsDe = (f, R) => { const [v, vp, dp] = regleDeSaison(R).points, x = f[CLUB.VP] || 0; return v * (f[0] - x) + vp * x + dp * f[2]; };
+const cleDuTri = (f, R) => (regleDeSaison(R).tri === 'pourcentage' ? pointsDe(f, R) / Math.max(1, f[0] + f[1] + f[2]) : pointsDe(f, R));
 /* LE CLASSEMENT : les indices des clubs (0, c'est toi), le premier d'abord — les points, les victoires, l'écart de buts, les buts. */
 export function classement(S) {
   const F = S.R.ligue.fiches;
-  return F.map((_, i) => i).sort((a, b) => pointsDe(F[b]) - pointsDe(F[a]) || F[b][0] - F[a][0] || (F[b][3] - F[b][4]) - (F[a][3] - F[a][4]) || F[b][3] - F[a][3] || a - b);
+  const R = S.R;
+  return F.map((_, i) => i).sort((a, b) => cleDuTri(F[b], R) - cleDuTri(F[a], R) || F[b][0] - F[a][0] || (F[b][3] - F[b][4]) - (F[a][3] - F[a][4]) || F[b][3] - F[a][3] || a - b);
 }
 export const rangDe = (S, i = 0) => classement(S).indexOf(i) + 1;
 /* Le club d'un indice ({ s, t, pool, force, team }) ; 0, c'est toi : null. */
@@ -673,12 +693,12 @@ const butsDe = (f, cote) => (f.buts || []).filter(b => b.cote === cote && !b.fus
  * ligue y joue encore sous la même clé (les clubs arrivent tels que leur saison les a faits) : compter le tien avec lui
  * gonflait sa ligne. Une run gardée avant ce jour-là les avait mêlés : `separerDesTiens` les démêle une fois.
  */
-export const CLUB = { V: 0, P: 1, DP: 2, BP: 3, BC: 4, TP: 5, TC: 6, BAN: 7, OAN: 8, BDN: 9, ODN: 10, PUN: 11 };
+export const CLUB = { V: 0, P: 1, DP: 2, BP: 3, BC: 4, TP: 5, TC: 6, BAN: 7, OAN: 8, BDN: 9, ODN: 10, PUN: 11, VP: 12 };
 export const LIGUEUR = { B: 0, A: 1, PJ: 2, T: 3, PM: 4, PUN: 5 };
 function compterAuClassement(S, a, b, r, f) {
   const L = S.R.ligue, F = L.fiches, gagneA = r.gfA > r.gfB, C = compterFeuilles([f]);
   const [w, l] = gagneA ? [a, b] : [b, a];
-  F[w][0]++; if (r.ot) F[l][2]++; else F[l][1]++;
+  F[w][0]++; if (r.ot) { F[l][2]++; F[w][CLUB.VP] = (F[w][CLUB.VP] || 0) + 1; } else F[l][1]++;
   // Les dix derniers de chacun (3 déc. 2026 : la forme, à la feuille du soir) : V, D, ou P pour une défaite en prolongation.
   L.dix = L.dix || [];
   for (const [i, x] of [[w, 'V'], [l, r.ot ? 'P' : 'D']]) L.dix[i] = ((L.dix[i] || '') + x).slice(-10);
@@ -805,7 +825,7 @@ const tauxAttendu = r => { const [haut, bas] = RUN.OBJECTIFS.TAUX; return haut -
  */
 function objectifsDuQuart(S, n) {
   const R = S.R, O = RUN.OBJECTIFS, r = rangDeForce(S), m = RUN.QUARTS[n];
-  const points = Math.round(m * tauxAttendu(r)) - O.MARGE + (reglesDe(R).cible || 0);
+  const points = Math.round(m * tauxAttendu(r) * regleDeSaison(R).facteur) - O.MARGE + (reglesDe(R).cible || 0);
   const sortes = REGLES_DU_COACH[R.coach.cle] ? ['place', 'gros', 'hockey'] : ['place', 'gros'];
   const tiers = n === RUN.QUARTS.length - 1 ? 'place' : pigeDans(sortes, R.graine, 'objectif', n);
   const troisieme = tiers === 'place' ? { sorte: 'place', cible: n === RUN.QUARTS.length - 1 ? RUN.LIGUE.PLACES : borne(r + O.PLACE_MARGE, ...O.PLACE_BORNES) }
@@ -972,7 +992,7 @@ export function faitsDuSoir(S) {
   const K = CLES, assez = M[0].mj >= K.MATCHS && M[i].mj >= K.MATCHS, cles = [], cle = (sorte, x = {}) => cles.push({ sorte, ...x });
   if (beteNoireDe(R) === cleDuClub(c)) { let n = 0; for (let j = contre.length - 1; j >= 0 && !contre[j].gagne; j--) n++; cle('bete', { n }); }
   if (!serie && R.matchs.length >= K.LIGNE[0]) {
-    const C = classement(S), F = L.fiches, moi = C.indexOf(0), ecart = pointsDe(F[0]) - pointsDe(F[C[moi < 16 ? 16 : 15]]);
+    const C = classement(S), F = L.fiches, moi = C.indexOf(0), ecart = pointsDe(F[0], R) - pointsDe(F[C[moi < 16 ? 16 : 15]], R);
     if (Math.abs(ecart) <= K.LIGNE[1]) cle('ligne', { ecart, reste: RUN.LIGUE.MATCHS - R.matchs.length });
   }
   if (assez && de('an').rangEux <= K.HAUT && de('dn').rangMoi >= K.BAS) cle('anEux', { a: de('an').rangEux, b: de('dn').rangMoi });
@@ -1365,7 +1385,7 @@ const piecesJouees = (f, cote) => [...new Set((f.pieces || []).filter(x => x.cot
 export function conclure(S, res) {
   const R = S.R, c = R.soir, f = res.feuille, serie = c.sorte === 'serie', Q = R.quart, gros = res.duel && !serie;
   const rangAvant = serie ? null : rangDe(S, 0), n = R.matchs.length;
-  const pts = serie ? 0 : (res.gagne ? 2 : res.ot ? 1 : 0);
+  const pts = serie ? 0 : pointsDuMatch(R, res.gagne, res.ot);
   let jetons = serie ? 0 : res.gagne ? c.jetons : RUN.JETONS_PERDU[res.ot ? 1 : 0];
   // L'élite jouée avec son enjeu (js/actes.js) : gagnée, sa récompense ; perdue, la moitié en jetons et les sonnés.
   const enjeu = c.sorte === 'elite' && !!c.enjeu;
@@ -1981,7 +2001,7 @@ export function finir(S, cause, { garder = false } = {}) {
   const R = S.R, rondes = R.series ? R.series.faites.length : 0, coupe = cause === 'coupe';
   // La Coupe se grave sur chaque carte de l'effectif qui la gagne.
   if (coupe) R.galons = [...(R.galons || []), ...effectifDe(S).map(j => ({ k: getPlayerKey(j), n: j.n, type: 'coupe' }))];
-  R.fin = { cause, rondes, coupe, medailles: medaillesDe(R, rondes, coupe), caisse: medaillesDeLaCaisse(R), matchs: R.matchs.length, rang: R.ligue ? rangDe(S, 0) : null, pts: R.ligue ? pointsDe(R.ligue.fiches[0]) : 0 };
+  R.fin = { cause, rondes, coupe, medailles: medaillesDe(R, rondes, coupe), caisse: medaillesDeLaCaisse(R), matchs: R.matchs.length, rang: R.ligue ? rangDe(S, 0) : null, pts: R.ligue ? pointsDe(R.ligue.fiches[0], R) : 0 };
   if (!garder) R.phase = 'fin';
   figer(S);
   return R.phase;
