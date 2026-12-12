@@ -314,9 +314,11 @@ function collectionHtml() {
   const sorte = (s, titre) => `<h4>${titre}</h4>${[1, 2, 3, 4, 5].map(niv => { const ks = A_COLLECTIONNER.filter(k => CARTES[k].sorte === s && (CARTES[k].niveau || 1) === niv); if (!ks.length) return '';
     return `<div class="tuiles">${ks.map(k => { const x = J && J.cartes[k]; return tuile(k, x ? `×${x.n}${J.paquet[k] ? ` · ${J.paquet[k]} au paquet` : ''}` : 'à trouver', x ? '' : 'manque'); }).join('')}</div>`; }).join('')}`;
   const adj = J && Object.keys(J.adjoints).length ? `<ul class="jouees">${Object.entries(J.adjoints).map(([k, n]) => `<li><b>${ADJOINTS[k].ico} ${esc(ADJOINTS[k].nom)}</b><span>×${n}</span><em>${esc(ADJOINTS[k].texte)}</em></li>`).join('')}</ul>` : '<p class="rien">Aucune charge à toi : elles sortent de la pochette du banc.</p>';
+  const M = J && J.maudites ? Object.entries(J.maudites) : [];
+  const maudites = M.length ? `<h4>Tes cartes maudites</h4><div class="tuiles">${M.map(([k, n]) => tuile(k, `×${n} · toujours au paquet`)).join('')}</div>` : '';
   const bonus = Object.entries(BONUS).map(([k, b]) => `<li><b>${esc(b.nom)}</b><span>×${J ? J.bonus[k] : 0}</span><em>${esc(b.dit)} ${esc(b.gagne)}</em></li>`).join('');
   return `<div class="feuille collection" role="dialog" aria-label="Ta collection"><div class="fh"><h3>Ta collection</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <p class="adt">${esc(tete)}</p>${sorte('jeu', 'Les jeux sur glace')}${sorte('cond', 'Les cartes à conditions')}
+    <p class="adt">${esc(tete)}</p>${sorte('jeu', 'Les jeux sur glace')}${sorte('cond', 'Les cartes à conditions')}${maudites}
     <h4>Tes adjoints</h4>${adj}<h4>Tes bonus</h4><ul class="jouees">${bonus}</ul></div>`;
 }
 

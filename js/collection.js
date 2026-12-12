@@ -8,7 +8,8 @@
  * les cartes de badge viennent de tes joueurs, comme le temps d'arrêt, la mise en place et le réservoir viennent de ton club.
  *
  * La forme, et rien d'autre : { cartes: { cle: { n (exemplaires), niv (son niveau), compte (une carte qui grandit) } }, adjoints: { cle: charges },
- * jetons, bonus: { plus, garantie }, paquet: { cle: exemplaires au paquet } }.
+ * jetons, bonus: { plus, garantie }, paquet: { cle: exemplaires au paquet }, maudites: { cle: exemplaires } }. Une carte maudite
+ * (V35) n'est pas à collectionner : elle entre par un pacte, part par l'aumônier, et va toujours au paquet.
  */
 import { CARTES, ADJOINTS } from './combat.js';
 import { generateur } from './util.js';
@@ -49,6 +50,7 @@ export function collectionNeuve() {
 export function relireLaCollection(x) {
   if (!x || typeof x !== 'object' || typeof x.cartes !== 'object') return null;
   const J = { cartes: {}, adjoints: {}, jetons: Math.max(0, Number(x.jetons) || 0), bonus: { plus: 0, garantie: 0, ...(x.bonus || {}) }, paquet: {} };
+  for (const [cle, n] of Object.entries(x.maudites || {})) if (CARTES[cle] && CARTES[cle].sorte === 'maudite' && n > 0) (J.maudites ||= {})[cle] = Math.floor(n);
   for (const [cle, c] of Object.entries(x.cartes)) if (A_COLLECTIONNER.includes(cle) && c && c.n > 0) J.cartes[cle] = { n: c.n, niv: nivDe(cle), ...(CARTES[cle].grandit && c.compte > 0 ? { compte: Math.floor(c.compte) } : {}) };
   for (const [cle, n] of Object.entries(x.adjoints || {})) if (ADJOINTS[cle] && n > 0) J.adjoints[cle] = n;
   for (const [cle, n] of Object.entries(x.paquet || {})) if (J.cartes[cle] && n > 0) J.paquet[cle] = Math.min(n, J.cartes[cle].n, COLLECTION.PAR_CARTE);
@@ -61,7 +63,8 @@ export function changerAuPaquet(J, cle) {
   if (k < max) J.paquet[cle] = k + 1; else delete J.paquet[cle];
 }
 export const tailleDuPaquet = J => Object.values(J.paquet).reduce((a, n) => a + n, 0);
-export const paquetDeLaCollection = J => Object.entries(J.paquet).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...(J.cartes[cle].compte ? { compte: J.cartes[cle].compte } : {}) })));
+/* Le paquet du match : les maudites d'abord (elles y sont toujours), puis ce que tu as choisi. */
+export const paquetDeLaCollection = J => [...Object.entries(J.maudites || {}).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle }))), ...Object.entries(J.paquet).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...(J.cartes[cle].compte ? { compte: J.cartes[cle].compte } : {}) })))];
 
 /*
  * LA CARTE QUI GRANDIT (V35, mécanique neuve 2) : une carte au paquet garde un compte d'un match à l'autre, nourri par ce
@@ -81,10 +84,15 @@ const GRANDIT = {
 };
 const tirsDe = (M, c) => ((M.journal && M.journal.lancers) || []).filter(y => y.cote === c).length;
 /* Ce que la collection lit d'un match à cartes fini, du côté `c`. */
-export const resumeDuMatch = (M, c) => { const o = c === 'A' ? 'B' : 'A'; return { gagne: M.vainqueur === c, ot: !!(M.prolongation || M.barrage), gf: M.pointage[c], ga: M.pointage[o], local: M.local === c, tf: tirsDe(M, c), ta: tirsDe(M, o) }; };
+export const resumeDuMatch = (M, c) => { const o = c === 'A' ? 'B' : 'A'; return { gagne: M.vainqueur === c, ot: !!(M.prolongation || M.barrage), gf: M.pointage[c], ga: M.pointage[o], local: M.local === c, tf: tirsDe(M, c), ta: tirsDe(M, o), collection: M[c].collection || null }; };
 /* Nourrir les cartes qui grandissent, au paquet, après un match ; rend ce qui a bougé : { cle, avant, apres } (apres null : partie). */
 export function nourrirLaCollection(J, r, graine) {
   const de = generateur(`${graine}:grandit`), bouge = [];
+  // La carte maudite (V35) : ce que le match a fait entrer (un pacte), sortir (l'aumônier) ou briser (le pacte signé).
+  const C = r.collection || { entrees: [], sorties: [], brisees: [] };
+  for (const cle of C.entrees) { (J.maudites ||= {})[cle] = (J.maudites[cle] || 0) + 1; bouge.push({ cle, maudite: 'entre' }); }
+  for (const cle of C.sorties) if (J.maudites && J.maudites[cle]) { if (--J.maudites[cle] <= 0) delete J.maudites[cle]; bouge.push({ cle, maudite: 'sort' }); }
+  for (const cle of C.brisees) { const x = J.cartes[cle]; if (!x) continue; x.n--; if (x.n <= 0) { delete J.cartes[cle]; delete J.paquet[cle]; } else if (J.paquet[cle]) J.paquet[cle] = Math.min(J.paquet[cle], x.n); bouge.push({ cle, avant: x.n + 1, apres: null }); }
   for (const cle of Object.keys(J.paquet).sort()) {
     const g = CARTES[cle] && CARTES[cle].grandit, x = J.cartes[cle]; if (!g || !x) continue;
     const avant = x.compte || 0, apres = GRANDIT[g](avant, r, de);
