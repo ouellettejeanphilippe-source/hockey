@@ -690,14 +690,17 @@ const GESTES = {
   'rien-signer': () => { apresLesPortes(S); return suivre(); },
   'vers-echange': v => {
     const x = [...(S.R.portes.pochette ? [null] : S.R.portes.clubs)].flatMap(c => (c ? S.clubs.find(k => k.s === c.s && k.t === c.t).pool : S.pochette || [])).find(p => getPlayerKey(p) === v);
-    if (x) Object.assign(V, { ecran: 'echange', arrivant: x, sortant: null });
+    if (x) Object.assign(V, { ecran: 'echange', arrivant: x, sortant: null, geste: false });
   },
   sortant: v => { V.sortant = v; },
+  // Le geste de ta carte de run à la signature (V35) : le prendre ou le laisser.
+  geste: () => { V.geste = !V.geste; },
   'fermer-echange': () => { V.ecran = null; },
   signer: v => {
     const sortant = joueurDe(v);
     // L'arrivant prend la case de celui qui sort, rien d'autre ne bouge (JP, 3 déc. 2026) : l'échange a dit où il jouera.
-    if (!sortant || !signer(S, V.arrivant, sortant)) { jouerSon('refus'); return; }
+    if (!sortant || !signer(S, V.arrivant, sortant, { geste: !!V.geste })) { jouerSon('refus'); return; }
+    V.geste = false;
     jouerSon('valide'); notable();
     ajouterAuCartable([V.arrivant, sortant].map(p => ({ cle: getPlayerKey(p), rar: 'commune' })), { doublons: false });
     apresLesPortes(S);

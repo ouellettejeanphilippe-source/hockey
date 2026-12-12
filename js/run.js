@@ -55,7 +55,12 @@ export const RUN = {
   IMPOSES: { F: 10, D: 5, G: 2 }, // les dix-sept joueurs imposés de ton cartable (JP, 25 nov. 2026 : *plus de cartes imposées du cartable*) ; le reste se repêche
   RACHAT: 0.5,
   ECOLE: 0.5,
-  SIECLE: 30,                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
+  SIECLE: 30,
+  // Le pont des jetons vers le plafond (V35 ; JP, 12 déc. : alléger un salaire, jamais le plafond)
+  BONI: { JETONS: 12, PART: 0.75 }, // le boni de signature : ces jetons, et l'arrivant ne compte que cette part de son salaire
+  ADOUCIR: 15,                    // l'adoucissant : ces jetons, et celui qui sort ne laisse rien au plafond
+  BONIS: { PART: 0.5, JETONS: 3 },  // le gars des bonis : ton mieux payé compte cette part ; chacun de ses buts coûte ces jetons
+  AVANCE: { JETONS: 40, RETENUE: 3_000_000 }, // l'avance sur salaire : ces jetons au départ, cet espace retenu toute la saison                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
   REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
@@ -149,9 +154,17 @@ export function masseDe(S) {
   const k = carteDeRun(S.R), ecole = k && S.R.phase !== 'repechage' && (k === 'navette' || k === 'deuxvolets');
   const cs = CASES.filter(s => S.roster[s.i]);
   const civils = ecole ? cs.filter(s => s.scratch) : [], cher = civils.reduce((m, s) => (!m || prixDe(S, S.roster[s.i]) > prixDe(S, S.roster[m.i]) ? s : m), null);
-  const part = s => (!civils.includes(s) ? 1 : k === 'navette' ? RUN.ECOLE : s === cher ? 0 : 1);
-  return cs.reduce((a, s) => a + prixDe(S, S.roster[s.i]) * part(s), 0) + (S.R.mort || 0);
+  const partEcole = s => (!civils.includes(s) ? 1 : k === 'navette' ? RUN.ECOLE : s === cher ? 0 : 1);
+  // Les jetons qui allègent un salaire (V35) : le boni de signature (`R.allege`), le gars des bonis ; le plafond, lui, ne bouge pas.
+  const allege = S.R.allege || {}, bonis = k === 'bonis' && S.R.phase !== 'repechage' ? gars(S) : null;
+  const part = s => { const p = S.roster[s.i]; return partEcole(s) * (allege[getPlayerKey(p)] || 1) * (p === bonis ? RUN.BONIS.PART : 1); };
+  return cs.reduce((a, s) => a + prixDe(S, S.roster[s.i]) * part(s), 0) + (S.R.mort || 0) + (S.R.avance || 0);
 }
+/* Le gars des bonis : ton joueur le mieux payé (le premier en cas d'égalité). */
+const gars = S => effectifDe(S).reduce((m, p) => (!m || prixDe(S, p) > prixDe(S, m) ? p : m), null);
+/* Le geste qu'une carte de ta run ajoute à une signature (V35) : { cle, jetons }, ou rien. */
+export const gesteDeSignature = S => { const k = carteDeRun(S.R); return k === 'boni' ? { cle: k, jetons: RUN.BONI.JETONS } : k === 'adoucissant' ? { cle: k, jetons: RUN.ADOUCIR } : null; };
+const gesteOk = (S, geste) => !!geste && !!gesteDeSignature(S) && S.R.jetons >= gesteDeSignature(S).jetons;
 /* Ce que le club-école retranche de ta masse, ce soir. */
 export const ecoleDe = S => effectifDe(S).reduce((a, p) => a + prixDe(S, p), 0) + (S.R.mort || 0) - masseDe(S);
 export const espaceDe = S => S.R.plafond - masseDe(S);
@@ -228,6 +241,10 @@ export const CARTES_DE_RUN = {
   deuxvolets: { nom: 'Le contrat à deux volets', ico: '📑', texte: 'Ton réserviste le plus cher ne compte pas au plafond tant qu\'il est en civil. Le remonter demande l\'espace.' },
   dechire: { nom: 'Le contrat déchiré', ico: '✂', texte: 'Une fois dans la run, au bureau : ton dernier joueur sorti revient, et celui qui l\'avait remplacé repart.' },
   siecle: { nom: 'L\'échange du siècle', ico: '📦', texte: 'Une fois dans la run, aux portes : ton meilleur joueur sort et les trois joueurs tendus entrent d\'un coup, avec une caisse de jetons.' },
+  boni: { nom: 'Le boni de signature', ico: '💸', texte: `À chaque signature, tu peux payer ${RUN.BONI.JETONS} jetons : l'arrivant ne compte alors que les trois quarts de son salaire au plafond.` },
+  adoucissant: { nom: 'L\'adoucissant', ico: '🍬', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR} jetons : celui qui sort ne laisse rien au plafond.` },
+  bonis: { nom: 'Le gars des bonis', ico: '🤑', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
+  avance: { nom: 'L\'avance sur salaire', ico: '🏧', texte: `${RUN.AVANCE.JETONS} jetons tout de suite ; 3 M$ de ton espace restent retenus toute la saison.` },
   directeur: { nom: 'Le directeur du club-école', ico: '🗂', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
 };
 export const cartesDuDepart = graine => Object.keys(CARTES_DE_RUN).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'posee', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
@@ -286,12 +303,13 @@ export const piecesDuDepart = (coach, graine) => piecesOffertes({ banc: [PIECE_D
 /* Refaire le tirage (V33) : une fois par run, avant le premier tour repêché. La coquille recrée la run, `retire` posé. */
 export const peutRetirer = S => { const R = S.R, X = controleDe(R); return X.retirage && !X.retire && R.phase === 'repechage' && R.imposes.length > 0 && R.rep.tour === R.rep.debut; };
 export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false, saison = null, posee = null }) {
+  if (posee === 'avance') jetons += RUN.AVANCE.JETONS;
   const E = exigencesDe(exigence);
   const S = seanceVide(donnees, {
     v: VERSION_DE_LA_RUN, graine: String(graine), numero,
     regles: { exigence: E.n, cible: E.cible, etapes: RUN.ETAPES.map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}), ...(saison && REGLES_DE_SAISON[saison] ? { saison } : {}), ...(posee && CARTES_DE_RUN[posee] && posee !== 'aucune' ? { posee } : {}) },
     coach: { maitrise: 1, ...coach }, banc: [PIECE_DU_COACH[coach.cle]],
-    jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0,
+    jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0, ...(posee === 'avance' ? { avance: RUN.AVANCE.RETENUE } : {}),
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
     phase: 'repechage', rep: null, ligue: null, quart: null, quarts: [], soir: null, apres: null, suite: [], portes: null, marche: null, ballottage: null,
     relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null, ...(cartes ? { cartes: true } : {}),
@@ -631,11 +649,72 @@ function poserLaLigue(S) {
   S.equipes = [S.toi, ...S.ligue.map(c => c.team)];
   const idx = S.equipes.map((_, i) => ({ i }));
   S.cedule = ceduleDe(idx, RUN.LIGUE.MATCHS, `run:${R.graine}`).map(jour => jour.map(m => ({ a: m.A.i, b: m.B.i })));
-  S.jours = idx.map(() => []);
-  S.cedule.forEach((jour, d) => { for (const m of jour) { S.jours[m.a].push(d); S.jours[m.b].push(d); } });
+  for (const x of R.destin || []) deplacer(S.cedule, x);
+  poserLesJours(S);
   S.styles = new Map();
   poserLesFiches(S);
 }
+const poserLesJours = S => { S.jours = S.equipes.map(() => []); S.cedule.forEach((jour, d) => { for (const m of jour) { S.jours[m.a].push(d); S.jours[m.b].push(d); } }); };
+/*
+ * LE DESTIN, PETIT (V35, mécanique neuve 12 ; JP, 12 déc. 2026 : *Bâtir le destin, petit*) : le maître du jeu, jamais nommé,
+ * pige une petite chance chaque matin (`DESTIN.CHANCE`, au plus `PAR_QUART` tuile par quart, en bêta), et sa tuile s'annonce
+ * aux nouvelles de Ce soir par une voix qui existe. Ses trois premières tuiles déplacent ton match dans la cédule, et tout ce
+ * qu'elles causent se recompte : la cédule de la run se relit de la graine, puis de `R.destin`. Un match déplacé garde sa
+ * place avant ton match suivant ; sinon il change de place avec lui, jamais avec un gros match, jamais d'un quart à l'autre.
+ */
+export const DESTIN = {
+  CHANCE: 0.05, PAR_QUART: 1, SEMAINE: 7,
+  TUILES: {
+    tempete: { nom: 'La tempête', ico: '🌨', voix: 'Le responsable des voyages', texte: c => `La tempête ferme les routes : ton match contre ${c} est reporté, rejoué plus tard en dos-à-dos.` },
+    panne: { nom: 'La panne du Garden', ico: '🔦', voix: 'La ligue', texte: c => `Le courant saute à ton aréna : ton match contre ${c} est reporté, et rejoué chez eux.` },
+    inonde: { nom: 'L\'aréna inondé', ico: '🛶', voix: 'La ligue', texte: () => 'Ton aréna est inondé : tes matchs à domicile de la semaine se jouent chez l\'adversaire.' },
+  },
+};
+/* Une tuile du destin posée sur la cédule : le match `{0, i}` du jour `d` passe au jour `v` (chez eux pour la panne) ; l'inondation retourne tes matchs à domicile des jours `d` à `f`. */
+function deplacer(cedule, x) {
+  if (x.cle === 'inonde') {
+    for (let d = x.d; d < x.f && d < cedule.length; d++) for (const m of cedule[d]) if (m.a === 0) { m.a = m.b; m.b = 0; }
+    return;
+  }
+  const j = cedule[x.d].findIndex(m => (m.a === 0 && m.b === x.i) || (m.b === 0 && m.a === x.i));
+  if (j < 0) return;
+  const [m] = cedule[x.d].splice(j, 1);
+  cedule[x.v].push(x.cle === 'panne' ? { a: x.i, b: 0 } : m);
+}
+/* La tuile que le destin pige ce matin pour ton match `k`, si sa chance tombe et qu'une tuile s'y pose : { cle, k, i, s, t, d, v|f }. */
+function tuileDuDestin(S, k) {
+  const R = S.R, Q = R.quart;
+  if (!R.cartes || R.series || !Q || k >= RUN.LIGUE.MATCHS - 1 || hache(R.graine, 'destin', k) >= DESTIN.CHANCE) return null;
+  if ((R.destin || []).filter(x => x.q === Q.n).length >= DESTIN.PAR_QUART) return null;
+  const m = matchNo(S, k), c = clubNo(S, m.i), J = S.jours[0];
+  const tuiles = Object.keys(DESTIN.TUILES).sort((a, b) => hache(R.graine, 'tuile', k, a) - hache(R.graine, 'tuile', k, b));
+  for (const cle of tuiles) {
+    const x = { cle, k, q: Q.n, i: m.i, s: c.s, t: c.t, d: m.jour };
+    if (cle === 'inonde') {
+      x.f = m.jour + DESTIN.SEMAINE;
+      if (S.cedule.slice(m.jour, x.f).some(jour => jour.some(y => y.a === 0))) return x;
+      continue;
+    }
+    if (cle === 'panne' && m.visiteur) continue;
+    // Reporté à un jour où ni toi ni eux ne jouez : avant ton match suivant, il garde sa place ; après lui (le lendemain), il
+    // change de place avec lui, s'ils sont du même quart et deux soirs ordinaires. La tempête le veut en dos-à-dos.
+    const libre = v => v > m.jour && v < S.cedule.length && !J.includes(v) && !S.jours[m.i].includes(v);
+    const avant = cle === 'tempete' ? [J[k + 1] - 1] : Array.from({ length: Math.max(0, J[k + 1] - m.jour - 1) }, (_, n) => J[k + 1] - 1 - n);
+    const v = [...avant, ...(k + 1 < Q.fin && !Q.gros[k] && !Q.gros[k + 1] ? [J[k + 1] + 1] : [])].find(libre);
+    if (v != null) return { ...x, v };
+  }
+  return null;
+}
+/* La tuile de ce matin, s'il y en a une : posée sur la cédule, gardée dans la run. */
+function pigerLeDestin(S) {
+  const R = S.R, x = tuileDuDestin(S, R.matchs.length);
+  if (!x) return;
+  R.destin = [...(R.destin || []), x];
+  deplacer(S.cedule, x);
+  poserLesJours(S);
+}
+/* La tuile que le destin a pigée ce matin (les nouvelles la disent), ou rien. */
+export const destinDuJour = S => (S.R.destin || []).find(x => x.k === S.R.matchs.length) || null;
 /* La fiche de chacun sur son équipe (W, L, OTL, GF, GA, PTS) : ce que les faits d'une histoire et le jeu d'un club lisent. */
 function poserLesFiches(S) {
   S.R.ligue.fiches.forEach(([w, l, o, gf, ga], i) => { if (S.equipes[i]) Object.assign(S.equipes[i], { W: w, L: l, OTL: o, GF: gf, GA: ga, PTS: pointsDe(S.R.ligue.fiches[i], S.R) }); });
@@ -905,7 +984,7 @@ export const jetonsDeLAffiche = S => jetonsEntre(S, S.R.soir.i, RUN.JETONS_DE_L_
  * LE SOIR NAÎT À L'ARRIVÉE (V34) : chaque fois que la run arrive au bureau en saison et qu'aucun soir n'est en cours, ton
  * prochain match devient le soir. Rien n'est tiré : sa sorte se lit du quart, ses dés sont ceux de son numéro.
  */
-function naitreLeSoir(S) { const R = S.R; if (R.phase === 'bureau' && !R.series && !R.soir) R.soir = prochainSoir(S); }
+function naitreLeSoir(S) { const R = S.R; if (R.phase === 'bureau' && !R.series && !R.soir) { if (!destinDuJour(S)) pigerLeDestin(S); R.soir = prochainSoir(S); } }
 /*
  * POSER UNE AFFICHE (JP, 17 nov. 2026 : *tu les poses*) : un soir ordinaire, tant qu'il t'en reste ce quart-ci.
  * Le match devient un duel en trois périodes ; gagné, il paie plus et ouvre trois portes à la hauteur du club battu. `oui`
@@ -1445,6 +1524,8 @@ export function conclure(S, res) {
   const marqueurs = new Map();
   for (const b of f.buts || []) if (b.cote === res.cote && !b.fusillade && b.marqueur) marqueurs.set(b.marqueur, (marqueurs.get(b.marqueur) || 0) + 1);
   const [etoile, buts] = [...marqueurs].sort((a, b) => b[1] - a[1])[0] || [];
+  // Le gars des bonis (V35) : chacun de ses buts chez toi coûte ses jetons ; la caisse jamais sous zéro.
+  if (carteDeRun(R) === 'bonis' && !serie) { const g = gars(S), n = g ? [...marqueurs].filter(([p]) => getPlayerKey(p) === getPlayerKey(g)).reduce((t, [, b]) => t + b, 0) : 0; if (n) R.jetons = Math.max(0, R.jetons - n * RUN.BONIS.JETONS); }
   S.journal.push({ feuille: f, jour: n, n: n + 1, cote: res.cote, win: res.gagne, gf: res.gf, ga: res.ga, adv: res.adv.team, gardien });
   if (S.journal.length > GARDES) S.journal.splice(0, S.journal.length - GARDES);
   R.matchs.push({ s: c.s, t: c.t, i: c.i, sorte: c.sorte, q: serie ? RUN.QUARTS.length : Q.n, gagne: res.gagne, ot: res.ot, gf: res.gf, ga: res.ga, visiteur: !!c.visiteur, ...(enjeu ? { enjeu: true } : {}) });
@@ -1661,16 +1742,22 @@ const bandeAutourDe = club => { const [a, b] = RUN.PORTES_AUTOUR, bas = Math.max
 /* Qui peut sortir pour lui : ceux de son groupe (avant, défenseur, gardien), parmi tes vingt-trois. */
 export const sortantsPour = (S, p) => effectifDe(S).filter(x => groupeDe(x) === groupeDe(p));
 /* Ta masse si `p` entre et `sortant` part : la part `RACHAT` de son salaire se libère, le reste reste au plafond. */
-export function masseApres(S, p, sortant) {
-  const cas = CASES.find(s => S.roster[s.i] === sortant);
-  if (!cas) return masseDe(S) - RUN.RACHAT * prixDe(S, sortant) + prixDe(S, p);
+export function masseApres(S, p, sortant, { geste = false } = {}) {
+  const cas = CASES.find(s => S.roster[s.i] === sortant), g = gesteOk(S, geste) ? gesteDeSignature(S).cle : null;
+  const reste = g === 'adoucissant' ? 0 : (1 - RUN.RACHAT) * prixDe(S, sortant);
+  if (!cas) return masseDe(S) - prixDe(S, sortant) + reste + prixDe(S, p) * (g === 'boni' ? RUN.BONI.PART : 1);
+  const A = S.R.allege, k = getPlayerKey(p);
+  if (g === 'boni') S.R.allege = { ...(A || {}), [k]: RUN.BONI.PART };
   S.roster[cas.i] = p;
   const m = masseDe(S);
   S.roster[cas.i] = sortant;
-  return m + (1 - RUN.RACHAT) * prixDe(S, sortant);
+  if (g === 'boni') { if (A) S.R.allege = A; else delete S.R.allege; }
+  return m + reste;
 }
+/* Ce que celui qui sort laisse au plafond, le geste compris. */
+export const resteDe = (S, sortant, { geste = false } = {}) => (gesteOk(S, geste) && gesteDeSignature(S).cle === 'adoucissant' ? 0 : (1 - RUN.RACHAT) * prixDe(S, sortant));
 /* Il tient dans ton espace s'il existe quelqu'un de son groupe dont la sortie le fait passer sous le plafond. */
-export const tient = (S, p) => sortantsPour(S, p).some(x => masseApres(S, p, x) <= S.R.plafond);
+export const tient = (S, p) => sortantsPour(S, p).some(x => masseApres(S, p, x) <= S.R.plafond || masseApres(S, p, x, { geste: true }) <= S.R.plafond);
 /*
  * CE QU'UNE PORTE TEND : le joueur tiré de son club (`tirerLesOfferts`) ; `tient` dit s'il passe sous ton plafond. Sans club :
  * la pochette ouverte, ses joueurs que tu n'as jamais eus, les plus forts d'abord.
@@ -1686,11 +1773,12 @@ export function vestiaireDe(S, x) {
  * range l'alignement au mieux » du 25 nov.) : l'échange dit d'avance où il jouera (`caseApresSignature`), et l'Alignement
  * garde « Ranger au mieux » (`rangerAuMieux`) pour qui le veut.
  */
-export function signer(S, p, sortant, { auMieux = false } = {}) {
-  const R = S.R, cas = CASES.find(s => S.roster[s.i] === sortant);
-  if (!cas || groupeDe(p) !== groupeDe(sortant) || masseApres(S, p, sortant) > R.plafond) return false;
+export function signer(S, p, sortant, { auMieux = false, geste = false } = {}) {
+  const R = S.R, cas = CASES.find(s => S.roster[s.i] === sortant), g = gesteOk(S, geste) ? gesteDeSignature(S) : null;
+  if (!cas || groupeDe(p) !== groupeDe(sortant) || masseApres(S, p, sortant, { geste: !!g }) > R.plafond) return false;
   const neuf = copie(p);
-  R.mort += (1 - RUN.RACHAT) * prixDe(S, sortant);
+  R.mort += resteDe(S, sortant, { geste: !!g });
+  if (g) { R.jetons -= g.jetons; if (g.cle === 'boni') R.allege = { ...(R.allege || {}), [getPlayerKey(p)]: RUN.BONI.PART }; }
   S.roster[cas.i] = neuf;
   S.toi.injured.delete(sortant);
   R.vus.push(getPersonKey(p));
