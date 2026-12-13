@@ -26,8 +26,8 @@
  * des autres clubs ont leurs propres dés (la graine, le jour, l'affiche) : ce que tu fais de ton club ne les déplace pas.
  */
 import {
-  SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
-  avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
+  SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, trioAuMieuxASaPosition, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
+  avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, getPositionPenalty, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, effetsActifs, MOMENTS_SI, LANCEE, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
@@ -294,7 +294,7 @@ function imposerLeCartable(S, cles) {
   const verrous = controleDe(R).verrous.filter(k => rang.has(k)), ordre = [...verrous, ...[...rang.keys()].filter(k => !verrous.includes(k)).sort((a, b) => rang.get(a) - rang.get(b) || (a < b ? -1 : 1))];
   for (const k of ordre) {
     const p = S.trouver(k), g = p && groupeDe(p), n = effectifDe(S).length;
-    if (!p || !quota[g] || R.vus.includes(getPersonKey(p)) || !groupeOuvert(S, g)) continue;
+    if (!p || !quota[g] || R.vus.includes(getPersonKey(p)) || !groupeOuvert(S, g) || !positionOuverte(S, p)) continue;
     if (masseDe(S) + prixDe(S, p) > R.plafond - RUN.ESPACE - controleDe(R).retenue - RUN.REPECHAGE.PLANCHER * (EFFECTIF - n - 1)) continue;
     asseoir(S, p); quota[g]--;
     R.imposes.push(getPlayerKey(p));
@@ -572,7 +572,74 @@ export function budgetDuTour(S) {
   const R = S.R, reste = R.plafond - RUN.ESPACE - controleDe(R).retenue - masseDe(S);
   return reste - RUN.REPECHAGE.PLANCHER * (EFFECTIF - R.rep.tour - 1);
 }
-const offrable = (S, p, vus) => !vus.has(getPersonKey(p)) && groupeOuvert(S, groupeDe(p));
+/*
+ * CHACUN À SA POSITION (JP, 13 déc. 2026 : *la pige initiale devrait toujours donner exactement des joueurs aux bonnes
+ * positions, pas de hors position (mauvais niveau de trio ok)*). Un joueur n'entre au départ (imposé du cartable ou repêché)
+ * que si tes dix-huit cases de patineur habillé peuvent encore toutes avoir un titulaire à sa position (aucune pénalité de
+ * position, `getPositionPenalty` ; une position secondaire compte) : les cases sans titulaire possible, et les gardiens qui
+ * manquent, ne dépassent jamais les tours qui restent. Le trio où il joue, lui, reste libre.
+ */
+const CASES_DE_PATINEUR = CASES.filter(s => !s.scratch && s.group !== 'G');
+/* Le plus grand nombre de cases d'habillé tenues chacune par un patineur à sa position (un couplage), et qui tient quoi. */
+function titulaires(joueurs) {
+  const peut = CASES_DE_PATINEUR.map(s => joueurs.map((p, k) => (fits(p, s) && !getPositionPenalty(p, s) ? k : -1)).filter(k => k >= 0)), tenue = new Array(joueurs.length).fill(-1);
+  const prendre = (i, vus) => { for (const k of peut[i]) { if (vus[k]) continue; vus[k] = 1; if (tenue[k] < 0 || prendre(tenue[k], vus)) { tenue[k] = i; return true; } } return false; };
+  let n = 0;
+  for (let i = 0; i < CASES_DE_PATINEUR.length; i++) if (prendre(i, new Array(joueurs.length).fill(0))) n++;
+  return { n, tenue };
+}
+function positionOuverte(S, p) {
+  const tous = [...effectifDe(S), p], reste = EFFECTIF - tous.length, { tenue } = titulaires(tous.filter(x => x.p !== 'G'));
+  // Ce qui manque encore à chaque groupe pour tenir ses cases et son minimum : jamais plus que ce que ce groupe peut encore recevoir, ni, au total, que les tours qui restent.
+  const manque = g => { const n = tous.filter(x => groupeDe(x) === g).length, cases = g === 'G' ? COMPOSITION.G[0] : CASES_DE_PATINEUR.filter(s => s.group === g).length;
+    const tenues = g === 'G' ? Math.min(n, cases) : tenue.filter(i => i >= 0 && CASES_DE_PATINEUR[i].group === g).length;
+    const besoin = Math.max(cases - tenues, COMPOSITION[g][0] - n, 0);
+    return besoin <= COMPOSITION[g][1] - n ? besoin : Infinity; };
+  return manque('F') + manque('D') + manque('G') <= reste;
+}
+/*
+ * L'alignement du départ, chacun à sa position. Il part des meilleurs trios (`trioAuMieux`, qui tolère un hors-position) :
+ * chaque habillé hors position change de case avec celui, habillé ou en civil, qui règle les deux — l'échange qui laisse le
+ * club le plus fort (`teamStrength`). `repecher` refait ensuite les meilleurs trios sans sortir personne de sa position.
+ */
+function rangerAuxPositions(S) {
+  const r = S.roster, mal = s => r[s.i] && getPositionPenalty(r[s.i], s) > 0, force = () => { const t = teamStrength(S.toi, r); return t.att + t.def; };
+  const patineurs = CASES.filter(s => s.group !== 'G' && (!r[s.i] || r[s.i].p !== 'G'));
+  for (let tour = 0; tour < CASES_DE_PATINEUR.length; tour++) {
+    const fautifs = CASES_DE_PATINEUR.filter(mal);
+    if (!fautifs.length) return true;
+    let mieux = null;
+    for (const s of fautifs) for (const t of patineurs) {
+      const p = r[s.i], q = r[t.i];
+      if (t === s || !q || !fits(q, s) || !fits(p, t) || getPositionPenalty(q, s) || (!t.scratch && getPositionPenalty(p, t))) continue;
+      r[s.i] = q; r[t.i] = p;
+      const v = force();
+      r[s.i] = p; r[t.i] = q;
+      if (!mieux || v > mieux.v) mieux = { s, t, v };
+    }
+    if (!mieux) break;
+    [r[mieux.s.i], r[mieux.t.i]] = [r[mieux.t.i], r[mieux.s.i]];
+  }
+  return CASES_DE_PATINEUR.every(s => r[s.i] && !mal(s)) || rangerParLeCouplage(S);
+}
+/*
+ * Le secours, quand un échange de deux cases ne suffit pas. Qui s'habille : les meilleurs d'abord, chacun tant que ceux déjà
+ * pris et lui gardent tous une case à leur position (le glouton d'un couplage rend les dix-huit qui valent le plus). Le
+ * couplage les place, les autres vont en civil.
+ */
+function rangerParLeCouplage(S) {
+  const tous = effectifDe(S), val = p => getHiddenRatings(p).v, pris = [];
+  for (const p of tous.filter(x => x.p !== 'G').sort((a, b) => val(b) - val(a) || (getPlayerKey(a) < getPlayerKey(b) ? -1 : 1))) if (titulaires([...pris, p]).n > pris.length) pris.push(p);
+  if (pris.length < CASES_DE_PATINEUR.length) return false;
+  const { tenue } = titulaires(pris), civils = CASES.filter(x => x.scratch), assis = new Set(pris);
+  for (const x of CASES) if (x.group !== 'G') S.roster[x.i] = null;
+  for (const x of CASES) if (S.roster[x.i]) assis.add(S.roster[x.i]);
+  pris.forEach((p, k) => { S.roster[CASES_DE_PATINEUR[tenue[k]].i] = p; });
+  // En civil : le gardien de trop d'abord (une seule case le prend), puis les patineurs.
+  for (const p of tous.filter(x => !assis.has(x)).sort((a, b) => (b.p === 'G') - (a.p === 'G'))) { const x = civils.find(y => !S.roster[y.i] && fits(p, y)); if (x) S.roster[x.i] = p; }
+  return true;
+}
+const offrable = (S, p, vus) => !vus.has(getPersonKey(p)) && groupeOuvert(S, groupeDe(p)) && positionOuverte(S, p);
 /* La roulette : un vestiaire de la bande où au moins un joueur s'offre et tient ; sinon, le secours (les moins chers de la bande). */
 function tirerLeVestiaire(S) {
   const R = S.R, rep = R.rep, bande = dansLaBande(S.clubs, RUN.REPECHAGE.BANDE), vus = new Set(R.vus), max = budgetDuTour(S);
@@ -611,6 +678,7 @@ export function repecher(S, p) {
   if (R.rep.tour < EFFECTIF) { rebatir(S); tirerLeVestiaire(S); figer(S); return true; }
   const range = trioAuMieux(effectifDe(S));
   for (const s of CASES) S.roster[s.i] = range[s.i] || null;
+  if (rangerAuxPositions(S)) { const mieux = trioAuMieuxASaPosition(S.roster); for (const s of CASES) S.roster[s.i] = mieux[s.i] || null; }
   R.rep = null;
   rebatir(S);
   ouvrirLaLigue(S);
@@ -1904,7 +1972,7 @@ export function retoursDuJour(S) {
  * habillé en santé, la plus grave d'abord, lue comme le moteur le jouera ce soir — la case → { sorte, … }. `position` : il
  * joue ailleurs qu'à sa position (`penaliteAdaptee`) ; `haut`, `bas` : à deux crans de sa zone (un cran passe, deux ne
  * passent plus : `malusZoneJoueur`) ; `jambes` : sous `CLOCHE.JAMBES` ; `panne` : le doute du moteur (`lanceeDe`), qui lui coûte de la finition ; `mieux` :
- * un réserviste en santé de son groupe le dépasse d'au moins `CLOCHE.MIEUX` à la cote sur 20 (`p`, ce réserviste).
+ * un réserviste en santé de son groupe, qui jouerait sa case sans y être hors position, le dépasse d'au moins `CLOCHE.MIEUX` à la cote sur 20 (`p`, ce réserviste).
  */
 export const CLOCHE = { JAMBES: 70, POSITION: 2.5, CRANS: 2, MIEUX: 2 }; // POSITION : en points de cote ; l'aile opposée (2) passe, un centre à l'aile (3) et un ailier au centre (5) se disent tant qu'ils ne s'y sont pas faits
 export const coteDe = (S, p) => cote20(p, S.donnees.shard(p.s).players) ?? 0;
@@ -1922,9 +1990,9 @@ export function ceQuiCloche(S) {
     if (j < CLOCHE.JAMBES && (s.group !== 'G' || s.unit === 0)) { out.set(s.i, { sorte: 'jambes', n: j }); continue; }
     if (s.group !== 'G' && lanceeDe(p, p._recents) === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
   }
-  // Le réserviste qui dépasse un habillé : dit une fois, sur le plus faible de son groupe.
+  // Le réserviste qui dépasse un habillé : dit une fois, sur le plus faible de son groupe dont il peut jouer la case.
   for (const x of CASES.filter(s => s.scratch && sain(r[s.i]) && r[s.i].p !== 'G').map(s => r[s.i]).sort((a, b) => coteDe(S, b) - coteDe(S, a))) {
-    const s = HABILLES.filter(q => sain(r[q.i]) && !out.has(q.i) && q.group !== 'G' && groupeDe(r[q.i]) === groupeDe(x)).sort((a, b) => coteDe(S, r[a.i]) - coteDe(S, r[b.i]))[0];
+    const s = HABILLES.filter(q => sain(r[q.i]) && !out.has(q.i) && q.group !== 'G' && groupeDe(r[q.i]) === groupeDe(x) && penaliteAdaptee(x, q) < CLOCHE.POSITION).sort((a, b) => coteDe(S, r[a.i]) - coteDe(S, r[b.i]))[0];
     if (s && coteDe(S, x) - coteDe(S, r[s.i]) >= CLOCHE.MIEUX) out.set(s.i, { sorte: 'mieux', p: x });
   }
   return out;

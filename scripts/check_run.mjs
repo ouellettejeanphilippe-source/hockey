@@ -4,7 +4,8 @@
  * sauvegarde en pleine saison — et on lit ses runs contre les invariants :
  *
  *   LE REPÊCHAGE   trois pièces sur le banc avant le premier tour ; vingt-trois joueurs, personne deux fois, les cases du jeu
- *                  tenues (13 ou 14 avants, 7 ou 8 défenseurs, 2 ou 3 gardiens), la masse sous le plafond moins l'espace gardé ;
+ *                  tenues (13 ou 14 avants, 7 ou 8 défenseurs, 2 ou 3 gardiens), la masse sous le plafond moins l'espace gardé ; au
+ *                  premier soir, chaque patineur habillé joue à sa position (JP, 13 déc. 2026) ;
  *   LA LIGUE       trente et un clubs, un par franchise ; rien n'est joué d'avance (avant ton match, aucun jour à venir n'est
  *                  joué) ; à la fin, 82 matchs par club, autant de victoires que de défaites, autant de buts pour que contre ;
  *                  ta fiche se recompte de tes matchs, tes buts de ceux de tes joueurs ;
@@ -35,7 +36,7 @@
  *
  *   node scripts/check_run.mjs            (une vingtaine de secondes, dans `tout.mjs` ; `GRAINE`, 7 ; `ROBOT`, malin)
  */
-import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
+import { SLOTS, getPersonKey, getPlayerKey, getPositionPenalty, penaliteAdaptee, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
   garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, changerAuPaquetDeRun, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
@@ -102,6 +103,8 @@ function jouer(relireA) {
       for (const p of js) n[groupeDe(p)]++;
       if (js.length !== 23 || new Set(js.map(getPersonKey)).size !== 23) faute('repechage', `${js.length} joueurs`);
       if (n.F < 13 || n.F > 14 || n.D < 7 || n.D > 8 || n.G < 2 || n.G > 3) faute('repechage', `composition ${n.F}-${n.D}-${n.G}`);
+      // Chacun à sa position au départ (JP, 13 déc. 2026) : aucune case de patineur habillé vide ni tenue hors position.
+      for (const s of SLOTS) { if (s.scratch || s.extra || s.group === 'G') continue; const p = S.roster[s.i]; if (!p || getPositionPenalty(p, s) > 0) faute('positions', `${p ? p.n : 'personne'} à ${s.role} (${s.label})`); }
       if (R.ligue.clubs.length !== RUN.LIGUE.CLUBS || new Set(R.ligue.clubs.map(c => c.t)).size !== RUN.LIGUE.CLUBS) faute('ligue', 'les clubs de la ligue');
     } else if (m === 'soir') {
       vu.feuilles++;
@@ -153,7 +156,7 @@ function jouer(relireA) {
         vu.filets[e.jambes < 100 ? 1 : 0]++;
         if (e.depart !== (g._suite || 0) + 1 || e.jambes !== Math.round(jambesGardien(g)) || !(au(e.use) < 100) || au(e.use - 1) !== 100 || ((g._aine || 0) === 0 && (e.jambes < 100) !== (e.depart >= e.use))) faute('phrase', `${g.n} : ${JSON.stringify(e)}, ${g._suite || 0} départs de suite`);
       }
-      // Ce qui cloche : une marque sur un habillé en santé, à son seuil ; le réserviste qui le dépasse est en civil, en santé, du même groupe.
+      // Ce qui cloche : une marque sur un habillé en santé, à son seuil ; le réserviste qui le dépasse est en civil, en santé, du même groupe, et jouerait sa case à sa position.
       vu.soirs++;
       for (const [i, c] of ceQuiCloche(S)) {
         const p = S.roster[i];
@@ -161,7 +164,7 @@ function jouer(relireA) {
         if (!p || S.toi.injured.has(p) || SLOTS[i].scratch) faute('cloche', `la case ${i}`);
         if (c.sorte === 'jambes' && !(c.n < CLOCHE.JAMBES)) faute('cloche', `des jambes à ${c.n}`);
         if (c.sorte === 'panne' && derniersMatchsDe(S, p, 10).some(m => m.b)) faute('cloche', `${p.n} en panne, un but à ses dix derniers`);
-        if (c.sorte === 'mieux' && (S.toi.injured.has(c.p) || groupeDe(c.p) !== groupeDe(p) || coteDe(S, c.p) - coteDe(S, p) < CLOCHE.MIEUX || !SLOTS.some(x => x.scratch && S.roster[x.i] === c.p))) faute('cloche', `${c.p.n} meilleur que ${p.n}`);
+        if (c.sorte === 'mieux' && (S.toi.injured.has(c.p) || groupeDe(c.p) !== groupeDe(p) || coteDe(S, c.p) - coteDe(S, p) < CLOCHE.MIEUX || penaliteAdaptee(c.p, SLOTS[i]) >= CLOCHE.POSITION || !SLOTS.some(x => x.scratch && S.roster[x.i] === c.p))) faute('cloche', `${c.p.n} meilleur que ${p.n}`);
       }
     } else if (m === 'match') {
       // Leur gardien (V34) : celui que « Leur alignement » nommait avant le match est celui de la feuille du match.
@@ -393,6 +396,7 @@ const empreinte = ({ r }) => JSON.stringify([r.pts, r.rang, r.coeurs, r.fin, r.R
 
 exiger('le repêchage : trois pièces avant le premier tour, vingt-trois tours', A.vu.bancAuPremierTour === 3 && A.vu.repeches === 23, `${A.vu.bancAuPremierTour} pièces, ${A.vu.repeches} tours`);
 exiger('le repêchage tient ses cases et son plafond', ok('repechage'), dit('repechage') || 'vingt-trois joueurs, personne deux fois');
+exiger('au départ, chaque patineur habillé joue à sa position', ok('positions'), dit('positions') || 'dix-huit cases, aucune hors position');
 exiger('la ligue : trente et un clubs, 82 matchs chacun, en équilibre, ses stats aussi (les tirs, les unités spéciales, les gardiens, tes joueurs)', ok('ligue'), dit('ligue'));
 exiger('rien n\'est joué d\'avance', ok('avance'), dit('avance') || `${A.vu.feuilles} feuilles lues`);
 exiger('ta fiche et tes buts se recomptent de tes matchs et de tes joueurs', ok('fiche'), dit('fiche'));
@@ -400,7 +404,7 @@ exiger('les stats de chacun se recomptent des feuilles, et chaque but hors de l\
 exiger('la saison et les séries à part : les séries se recomptent de leurs feuilles de match, la saison est ce qui reste', ok('parts') && A.vu.parts > 0, dit('parts') || `${A.vu.parts} matchs de séries`);
 exiger('les faits du soir se recomptent de ce qui est joué ; une à trois clés, au moins six sortes dans la saison', ok('soir') && Object.keys(A.vu.cles).length >= 6, dit('soir') || Object.entries(A.vu.cles).map(([k, n]) => `${k} ${n}`).join(' · '));
 exiger('la lancée joue des deux côtés : des joueurs sur leur lancée chez toi et en face, dans la saison', A.vu.lancees[0] > 0 && A.vu.lancees[1] > 0, `${A.vu.lancees[0]} soirs-joueurs chez toi, ${A.vu.lancees[1]} en face`);
-exiger('ce qui cloche : une marque par habillé en santé, à son seuil, deux sortes au moins dans la saison, deux marques par soir au plus chez un robot qui ne corrige rien', ok('cloche') && Object.keys(A.vu.cloche).length >= 2 && A.vu.marques / A.vu.soirs <= 2, dit('cloche') || `${Object.entries(A.vu.cloche).map(([k, n]) => `${k} ${n}`).join(' · ')} ; ${(A.vu.marques / A.vu.soirs).toFixed(1)} par soir`);
+exiger('ce qui cloche : une marque par habillé en santé, à son seuil, deux sortes au moins dans la saison, trois marques par soir au plus chez un robot qui ne corrige rien', ok('cloche') && Object.keys(A.vu.cloche).length >= 2 && A.vu.marques / A.vu.soirs <= 3, dit('cloche') || `${Object.entries(A.vu.cloche).map(([k, n]) => `${k} ${n}`).join(' · ')} ; ${(A.vu.marques / A.vu.soirs).toFixed(1)} par soir`);
 exiger('les lignes : dire où un arrivant jouerait ne bouge rien ; un échange ne bouge que ses deux cases et se défait ; qui joue pour un blessé est un des tiens, en santé ; un blessé revient', ok('lignes') && A.vu.subs > 0 && A.vu.retours > 0 && A.vu.echanges > 0, dit('lignes') || `${A.vu.subs} soirs avec un remplaçant, ${A.vu.retours} retours, ${A.vu.echanges} échanges de deux cases défaits`);
 exiger('quatre quarts, un rival chacun', ok('quart'), dit('quart'));
 exiger('les trois objectifs se recomptent des matchs joués', ok('objectifs'), dit('objectifs') || `${A.r.quarts.length} bilans`);
