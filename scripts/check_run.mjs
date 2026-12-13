@@ -38,9 +38,10 @@
 import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
+  acheterPochetteDeCartes, placesDeRun, atelierDe, paquetDuMatch, changerAuPaquetDeRun, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
+import { collectionNeuve, paquetDeDepart, COLLECTION } from '../js/collection.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 
 // BETA=1 (V35) : la même run en bêta, ses gros matchs joués au match à cartes (au hasard de la graine) et comptés au sifflet.
@@ -416,8 +417,30 @@ exiger('un soir de trou : « Au match » ouvre le ballottage et la réponse lanc
 exiger('une histoire pas ouverte tombe quand le match part, et la suivante attend son repos', !!V34.histoire && V34.histoire[0], V34.histoire ? V34.histoire[1] : 'aucun matin d\'histoire gardé');
 exiger('une sauvegarde d\'avant la V34 se relit : à la feuille avec son affiche posée, au bureau, à l\'ouverture d\'un quart, au ballottage', !!V34.avant && V34.avant.length === 4 && V34.avant.every(x => x[1]), V34.avant ? V34.avant.map(([mot, bon]) => `${mot} : ${bon ? 'relue' : 'NON'}`).join(' · ') : 'aucun soir ordinaire gardé');
 exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonter ne fait jamais déborder le plafond', !!A.vu.ecole && A.vu.ecole[0], A.vu.ecole ? A.vu.ecole[1] : 'aucun match vu');
+// Le paquet de la run · bêta (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre), sur la copie d'un soir ordinaire
+// passée en bêta : il part du lot de départ, une carte achetée y entre tant qu'il y a de la place (les autres attendent à
+// l'atelier), il ne passe jamais vingt, l'atelier sort une carte et la remet, et le match joue ce paquet-là.
+{
+  const G = A.vu.gardes;
+  let ok = false, dit = 'aucun soir ordinaire gardé';
+  if (G.ordinaire) {
+    const S = ouvrirSeance(DONNEES, copie(G.ordinaire.R)), J = collectionNeuve(), depart = Object.values(paquetDeDepart()).reduce((a, n) => a + n, 0);
+    S.R.cartes = true; delete S.R.paquet; S.R.jetons = 1000;
+    const n0 = placesDeRun(S.R, J), achats = [];
+    for (let k = 0; k < 8; k++) achats.push(...(acheterPochetteDeCartes(S, J, 'jeu') || []));
+    const places = placesDeRun(S.R, J), entrees = achats.filter(x => x.auPaquet).length;
+    const borne = atelierDe(S.R).every(x => x.n <= x.max && x.max <= COLLECTION.PAR_CARTE);
+    const cle = Object.keys(S.R.paquet).find(k => S.R.paquet[k] > 0), k0 = S.R.paquet[cle];
+    changerAuPaquetDeRun(S, J, cle); const sortie = !S.R.paquet[cle] && placesDeRun(S.R, J) === places - k0;
+    changerAuPaquetDeRun(S, J, cle); const remise = S.R.paquet[cle] === 1;
+    const match = paquetDuMatch(S.R, J).length === placesDeRun(S.R, J);
+    ok = n0 === depart && achats.length === 24 && places === n0 + entrees && places <= COLLECTION.PAQUET_MAX && achats.some(x => !x.auPaquet) && borne && sortie && remise && match;
+    dit = `le lot ${n0}, ${achats.length} cartes achetées, ${entrees} au paquet (${places} / ${COLLECTION.PAQUET_MAX}) ; l'atelier sort ${k0} et en remet une${match ? '' : ' ; le match ne joue pas ce paquet'}`;
+  }
+  exiger('le paquet de la run : le lot de départ, une carte achetée y entre tant qu\'il y a de la place, jamais plus de vingt, l\'atelier sort et remet, le match joue ce paquet', ok, dit);
+}
 // Le pont des jetons vers le plafond (V35, mécanique 11 ; JP, 12 déc. : alléger un salaire, jamais le plafond), sur des
-// copies de portes ouvertes : le boni allège l'arrivant contre ses jetons, l'adoucissant efface ce que laisse celui qui sort,
+// copies de portes ouvertes : le boni allège l'arrivant contre ses jetons, l'adoucissant ne laisse que le quart de celui qui sort,
 // le gars des bonis allège ton mieux payé, l'avance retient son espace ; le plafond ne bouge jamais.
 {
   const G = A.vu.gardes, ouvrir = R => ouvrirSeance(DONNEES, copie(R)), fautesP = [];
@@ -432,9 +455,10 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
       const [p, q] = pq, sans = masseApres(S, p, q), avec = masseApres(S, p, q, { geste: true }), mort = S.R.mort;
       if (!(avec < sans)) fautesP.push(`${cle} : le geste n'allège rien`);
       if (!signer(S, p, q, { geste: true })) return void fautesP.push(`${cle} : la signature refusée`);
-      if (S.R.jetons !== 100 - (cle === 'boni' ? RUN.BONI.JETONS : RUN.ADOUCIR)) fautesP.push(`${cle} : ${S.R.jetons} jetons`);
+      if (S.R.jetons !== 100 - (cle === 'boni' ? RUN.BONI.JETONS : RUN.ADOUCIR.JETONS)) fautesP.push(`${cle} : ${S.R.jetons} jetons`);
       if (Math.abs(masseDe(S) - avec) > 1) fautesP.push(`${cle} : la masse n'est pas celle promise`);
-      if (cle === 'adoucissant' && S.R.mort !== mort) fautesP.push('adoucissant : il laisse quelque chose');
+      // L'adoucissant (JP, 12 déc. 2026 : 75 % libéré) : celui qui sort laisse le quart de son salaire, pas la moitié.
+      if (cle === 'adoucissant' && Math.abs(S.R.mort - mort - RUN.ADOUCIR.RESTE * prixDe(S, q)) > 1) fautesP.push(`adoucissant : il laisse ${Math.round((S.R.mort - mort) / 1e5) / 10} M$, pas le quart`);
       dits.push(`${cle} ${Math.round((sans - avec) / 1e5) / 10} M$ de moins`);
     });
     essai('bonis', S => {

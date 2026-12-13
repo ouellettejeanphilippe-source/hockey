@@ -44,12 +44,12 @@ import {
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
-  acheterPochetteDeCartes, acheterBonusDeCartes,
+  acheterPochetteDeCartes, acheterBonusDeCartes, paquetDuMatch, changerAuPaquetDeRun,
 } from './run.js';
 import { avancer } from './combat.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
 import { chargerOrigines } from './origines.js';
-import { collectionNeuve, relireLaCollection, paquetDeLaCollection, nourrirLaCollection, resumeDuMatch, apresLesCharges } from './collection.js';
+import { collectionNeuve, relireLaCollection, nourrirLaCollection, resumeDuMatch, apresLesCharges } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
@@ -475,7 +475,7 @@ function fermerLaCouche() {
 function lancerAuxCartes() {
   const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
   // Ton paquet et tes charges d'adjoint (la pochette du banc) : elles s'ajoutent à celles du club, chaque match.
-  if (!entamerLeMatch(S, paquetDeLaCollection(J), J.adjoints)) return;
+  if (!entamerLeMatch(S, paquetDuMatch(S.R, J), J.adjoints)) return;
   garder();
   // Le pays et la carrière des joueurs (V35) : lus par des cartes, chargés avant le premier arrêt, pour que la reprise rejoue le même match.
   chargerOrigines().then(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); });
@@ -634,6 +634,8 @@ const GESTES = {
   onglet: v => { Object.assign(V, { onglet: v, vue: null, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; },
+  // L'atelier du paquet (Alignement › Paquet) : une carte de plus au paquet de la run, ou hors du paquet.
+  'paquet-carte': v => { if (changerAuPaquetDeRun(S, V.J, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'seg-s': v => { V.segS = v; },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
