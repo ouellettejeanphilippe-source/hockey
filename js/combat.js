@@ -47,7 +47,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1.1, POUSSER: 3, P_DEPART_BASE: 0.25, GARANTIE: 1, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 1,
+  Q_JEU: 1.1, DU_CLUB: 2, POUSSER: 3, P_DEPART_BASE: 0.25, GARANTIE: 1, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 1,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -309,6 +309,20 @@ export const ADJOINTS = {
   ancien: { nom: 'L\'ancien de la maison', ico: '🏠', texte: 'Il double l\'effet de la revanche quand eux ont marqué le dernier but.', genres: ['reponse'] },
   vieuxchum: { nom: 'Le vieux chum', ico: '🤝', texte: '« Laisser le coach faire » à ta place, sans payer la décision, une fois.' },
 };
+/*
+ * L'USAGE D'UNE CARTE (docs/refonte-v35-paquet.md, tranche 2 ; JP, 12 déc. 2026 : *certaines utilisables toujours, d'autres
+ * avec max utilisations*). Quatre usages au match :
+ *   toujours  les cartes de badge de tes joueurs : offertes à l'arrêt quand leur joueur saute (`cartesDuClub`), jamais pigées ;
+ *   paquet    pigée, jouée, défaussée, rebrassée : le pain ;
+ *   unefois   jouée, elle sort du match (les cartes fortes, la tricherie, la violence, les bulles, le temps d'arrêt) ;
+ *   maudite   ne se joue pas.
+ * Les adjoints sont à charges (`ceinture`). La liste `UNE_FOIS` est celle de la revue du 12 déc. ; une carte dont l'effet
+ * se pose avant le match ou dans la run (`POSEES`) suit son niveau : ◆◆◆ et plus, une fois.
+ */
+const UNE_FOIS = new Set('echappee vol reservoir arret contre feinte dosaumur feu couvercle revanche parfait rouge mince cahier chimie surnombre avance riposte muraille cinqtrois plonger misetrichee replique butdesav spinorama michigan coupatin contrebloc fausseblessure filetdecroche sixpouces instigateur gardiensorti coupblesse butasirene tirpenalite mesurepalette coupquiblesse sixquatre tropjoueurs defpenalite changdegag tirprovoque gardtemps coudetete coupmains harponnage gardienmarque gardienbagar relayeur batoneleve arbitrerattrape paroleauc rapportarbitre chapeaux bousculer chronomaison arbitremaison discours chefvestiaire cinqmoscou vieuxrouteurs echecderriere coupgenou jeurobuste improvise frelon polissage butenvol courbedavant demonblond lumiererouge pacte aumonier'.split(' '));
+const POSEES = new Set('degvitre deuxlignes troistrois gloria batonchanceux baspaslaves serieblanchissages trentecinq dixprolong longueroute longueserie tolerancezero vieuxdelavieille coachchiffres deuxarbitres jeuouvert messagerech grandgardien arbitrerecrue hymne citationfache coachpique palette93 jambieres vestiairevisiteurs airrocheuses invasion bataille decalage chauffeur papillon'.split(' '));
+const DU_BADGE = new Set(['tir', 'passe', 'coin', 'ombre', 'bloc', 'ecran', 'policier', 'echappee']);
+export const usageDe = cle => { const d = CARTES[cle]; return d.sorte === 'maudite' ? 'maudite' : UNE_FOIS.has(cle) || (POSEES.has(cle) && (d.niveau || 1) >= 3) ? 'unefois' : DU_BADGE.has(cle) ? 'toujours' : 'paquet'; };
 const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', energie: 'coin', power: 'ecran', physique: 'coin', checker: 'ombre', deuxsens: 'ombre', defensif: 'bloc', manieur: 'echappee', bagarreur: 'policier' };
 
 /* ---------- les petits outils ---------- */
@@ -390,8 +404,6 @@ export function identiteDe(saison, tag) {
   IDENTITES.set(cle, out);
   return out;
 }
-/* Ce que sa saison ajoute au paquet (le plus puni : Le policier et Aller dans le coin ; la grosse attaque : L'échappée ; la bonne défense : Le tir bloqué). */
-const CARTES_DU_TRAIT = { dur: ['policier', 'coin'], att: ['echappee'], def: ['bloc'] };
 
 /* ---------- le soir : une situation de match, une seule, tirée de la graine et annoncée à l'avant-match ---------- */
 export const SOIRS = {
@@ -425,7 +437,7 @@ function preparer(club, c, de, graine, frais = false, pret = null) {
   const U = unitesDe(L), G = (pret && pret._partant) || L[SLOTS.find(s => s.group === 'G').i];
   const listeDe = p => joueursDeLaSaison(pret ? p.s : club.saison);
   const etoiles = new Set(Object.values(L).filter(p => p && p.p !== 'G' && listeDe(p) && niveauDe(p, listeDe(p)) >= ETOILE));
-  const S = { c, T, L, U, G, nom: club.nom, tag: club.tag, saison: club.saison, chef: club.chef || null, ville: club.ville || club.tag, collection: { entrees: [], sorties: [], brisees: [] }, deSuite: 0, etoiles,
+  const S = { c, T, L, U, G, nom: club.nom, tag: club.tag, saison: club.saison, chef: club.chef || null, ville: club.ville || club.tag, collection: { entrees: [], sorties: [], brisees: [] }, deSuite: 0, epuisees: [], duClub: {}, etoiles,
     souffle: { F: U.F.map(() => REGLE.SOUFFLE_MAX), D: U.D.map(() => REGLE.SOUFFLE_MAX) }, pression: 0,
     pioche: [], main: [], defausse: [], ceinture: { ...REGLE.CEINTURE }, arret: 1, mur: 0, bloc: 0, bloqueur: null, reservoir: null, mineureDue: false,
     blesses: [], finis: [], physio: [], tete: null, annonce: null, volJoue: false, cq: { n: 0, tirees: 0, buts: 0 }, jouePer: [0, 0, 0], cartesJouees: 0, jouees: {}, donne: {},
@@ -443,14 +455,8 @@ const chimieDe = trio => tireursDeChimie(trio).length > 0;
 const PAIN = ['deuxun', 'sortie', 'entree', 'uncontreun', 'transversale', 'pointe', 'echecavant', 'miseenjeu', 'couvrir', 'derriere', 'degagement', 'contre', 'feinte'];
 const CONDS = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'cond');
 function batirLePaquet(S, de) {
-  const offres = [];
-  for (const p of [...S.U.F.flat(), ...S.U.D.flat()]) {
-    for (const b of badgesDe(p)) if (b.palier >= 2 && CARTE_DU_BADGE[b.cle]) offres.push({ cle: CARTE_DU_BADGE[b.cle], forte: b.palier >= 3, palier: b.palier });
-    if (S.etoiles.has(p)) offres.push({ cle: 'echappee', forte: false, palier: 2.5 });
-  }
-  offres.sort((a, b) => b.palier - a.palier);
-  const compte = {}, cartes = [];
-  for (const o of offres) { if (cartes.length >= 9) break; if ((compte[o.cle] || 0) >= 2) continue; compte[o.cle] = (compte[o.cle] || 0) + 1; cartes.push({ cle: o.cle, forte: o.forte }); }
+  // Les cartes de badge n'y sont plus (13 déc. 2026) : elles s'offrent à l'arrêt quand leur joueur saute (`cartesDuClub`).
+  const cartes = [];
   // Le pain du paquet (passe 9) : quatre cartes de jeu sur glace et une carte à condition, tirées de la graine du club.
   // Passe 10 : deux cartes à condition (toutes peuvent sortir), et les jeux qui demandent un badge seulement si quelqu'un le porte.
   const portable = k => !CARTES[k].badges || [...S.U.F.flat(), ...S.U.D.flat()].some(p => porte(S, p, CARTES[k]));
@@ -458,11 +464,6 @@ function batirLePaquet(S, de) {
   cartes.push(...pain.map(cle => ({ cle })), ...conds.map(cle => ({ cle })), { cle: 'mise' }, { cle: 'arret' }, { cle: 'reservoir' });
   const gb = S.G ? badgesDe(S.G)[0] : null;
   if (gb && gb.palier >= 3) cartes.push({ cle: 'vol' });
-  while (cartes.length < 13) cartes.push({ cle: 'mise' });
-  // Son trait : deux cartes de plus, si quelqu'un dans l'alignement peut les porter.
-  const tous = [...S.U.F.flat(), ...S.U.D.flat()];
-  const I = S.identite, plus = [...(I.dur >= 0.7 ? CARTES_DU_TRAIT.dur : []), ...(I.att >= 0.9 ? CARTES_DU_TRAIT.att : []), ...(I.def >= 0.7 ? CARTES_DU_TRAIT.def : [])];
-  for (const cle of plus) if (tous.some(p => porte(S, p, CARTES[cle]))) cartes.push({ cle });
   S.paquet = cartes.map((x, i) => ({ id: `${S.c}${i}`, cle: x.cle, forte: !!x.forte && !!CARTES[x.cle].fort || (!!x.forte && ['echappee', 'ecran', 'policier'].includes(x.cle)) }));
   S.pioche = melanger(S.paquet.slice(), de);
 }
@@ -474,6 +475,29 @@ function batirLePaquet(S, de) {
 function paquetAutour(S) {
   const chimie = S.U.F.some(chimieDe);
   return ['mince', 'mince', 'premiere', 'premiere', ...(chimie ? ['chimie', 'chimie'] : ['cahier', 'cahier']), 'sortie', 'sortie', 'pointe', 'deuxun', 'echecavant', 'reservoir'].map(cle => ({ cle }));
+}
+/*
+ * LES CARTES DE TON CLUB À CET ARRÊT (JP, 13 déc. 2026 : *offertes quand leur joueur saute*) : celles des badges (Argent ou
+ * mieux) du trio et de la paire qui sautent, et l'échappée d'une étoile ; les plus hauts paliers d'abord, `DU_CLUB` au plus,
+ * une par sorte. Jamais pigées : ton alignement décide de ta main. Une carte à usage unique déjà jouée ne revient pas.
+ */
+function cartesDuClub(M, S, proch) {
+  const t = M.horloge, offres = [];
+  for (const p of [...(S.U.F[proch.trio] || []), ...(S.U.D[proch.paire] || [])]) {
+    if (estAssis(M, p, t + EPS) || S.blesses.some(b => b.joueur === p)) continue;
+    for (const b of badgesDe(p)) if (b.palier >= 2 && CARTE_DU_BADGE[b.cle]) offres.push({ cle: CARTE_DU_BADGE[b.cle], palier: b.palier, por: p });
+    if (S.etoiles.has(p)) offres.push({ cle: 'echappee', palier: 2.5, por: p });
+  }
+  offres.sort((a, b) => b.palier - a.palier);
+  const out = [];
+  for (const o of offres) {
+    if (out.length >= REGLE.DU_CLUB) break;
+    if (out.some(y => y.cle === o.cle) || S.epuisees.includes(o.cle)) continue;
+    const carte = S.duClub[o.cle] ||= { id: `${S.c}b-${o.cle}`, cle: o.cle, duClub: true };
+    carte.por = o.por; carte.forte = o.palier >= 3 && (!!CARTES[o.cle].fort || ['echappee', 'ecran', 'policier'].includes(o.cle));
+    out.push(carte);
+  }
+  return out;
 }
 /*
  * LA PIGE (A6) : pas de main gardée. À chaque arrêt, les cartes pigées à l'arrêt d'avant vont à la défausse et PIGE cartes
@@ -1126,7 +1150,7 @@ function rembourser(M, S, it, pourquoi = null) {
   const p = it.acteur, assis = p && estAssis(M, p, M.horloge), blesse = p && S.blesses.some(b => b.joueur === p);
   const raison = pourquoi || (blesse ? `${nomCourt(p)} est sorti blessé` : assis ? `${nomCourt(p)} était au cachot` : `${p ? nomCourt(p) : S.tag} n'a pas eu sa présence à temps`);
   if (it.paye) payer(M, S, it.paye.g, it.paye.u, it.paye.n, 'rendu');
-  if (it.carte) { const k = S.defausse.indexOf(it.carte); if (k >= 0) S.defausse.splice(k, 1); if (!S.pioche.includes(it.carte)) S.pioche.push(it.carte); S.rendues++; }
+  if (it.carte) { const e = S.epuisees.indexOf(it.carte.cle); if (e >= 0) S.epuisees.splice(e, 1); if (!it.carte.duClub) { const k = S.defausse.indexOf(it.carte); if (k >= 0) S.defausse.splice(k, 1); if (!S.pioche.includes(it.carte)) S.pioche.push(it.carte); } S.rendues++; }
   M.cours.dire(M.horloge, S.c, `${it.nom} n'a pas eu lieu : ${raison}. ${it.carte ? 'Carte et jambes rendues' : 'Jambes rendues'}`, { carte: it.nom, rate: true, rendu: true });
 }
 /* L'ÉVÉNEMENT D'UN CHOIX, à sa seconde, avec ceux qui sont sur la glace. Rend la raison de l'arrêt si la présence finit là. */
@@ -1292,7 +1316,7 @@ function optionDeCarte(M, S, carte, genres, x) {
   const forte = !!carte.forte || !!S.habiletes, habile = forte && !carte.forte;
   let por = null;
   if (def.badges) {
-    por = [...S.U.F.flat(), ...S.U.D.flat()].filter(p => porte(S, p, def) && !estAssis(M, p, t + EPS)).sort((a, b) => palierPorte(b, def) - palierPorte(a, def) || MOTEUR.finition(b) - MOTEUR.finition(a))[0] || null;
+    por = carte.por && !estAssis(M, carte.por, t + EPS) ? carte.por : [...S.U.F.flat(), ...S.U.D.flat()].filter(p => porte(S, p, def) && !estAssis(M, p, t + EPS)).sort((a, b) => palierPorte(b, def) - palierPorte(a, def) || MOTEUR.finition(b) - MOTEUR.finition(a))[0] || null;
     if (!por) return { raison: 'personne de libre pour la porter' };
   }
   if (carte.cle === 'vol' && S.vol) return { raison: 'déjà armé' };
@@ -1872,12 +1896,13 @@ function construire(M, x, c) {
         else if (k === 'gardiens') S.mur = true; else S.eclaire = t + 5;
         M.cours.dire(t, c, `${a.nom} entre en jeu`, { carte: a.nom }); } });
   }
+  // Les cartes de ton club (celles du trio et de la paire qui sautent), puis les cartes pigées de ton paquet.
   const main = [];
-  for (const carte of S.main) {
-    const op = optionDeCarte(M, S, carte, genres, x);
-    if (op.raison || options.length + (op.liste ? op.liste.length : 1) > 8 || options.some(y => y.carte && y.carte.cle === carte.cle)) main.push({ carte, raison: op.raison || 'une autre carte pareille est déjà offerte' });
-    else if (op.liste) options.push(...op.liste);
-    else options.push({ ...op, classe: CLASSE[carte.cle] });
+  for (const carte of [...cartesDuClub(M, S, proch), ...S.main]) {
+    const op = optionDeCarte(M, S, carte, genres, x), usage = usageDe(carte.cle);
+    if (op.raison || options.length + (op.liste ? op.liste.length : 1) > 9 || options.some(y => y.carte && y.carte.cle === carte.cle)) { if (!carte.duClub) main.push({ carte, raison: op.raison || 'une autre carte pareille est déjà offerte' }); }
+    else if (op.liste) options.push(...op.liste.map(y => ({ ...y, usage })));
+    else options.push({ ...op, classe: CLASSE[carte.cle], usage });
   }
   const defausse = {}; for (const k of O.defausse) defausse[CARTES[k.cle].nom] = (defausse[CARTES[k.cle].nom] || 0) + 1;
   const leur = c === M.local ? uniteSuivante(M, O) : null;
@@ -1935,7 +1960,7 @@ function appliquerLaPaire(M, x, cles) {
   M.paire = cl;
   for (const c of ordre) {
     const S = M[c], o = op[c];
-    if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); if (S.polie && o.carte.cle !== 'polissage') { S.polie = false; S.pioche.push(o.carte); C.dire(t, c, `Le polissage : ${CARTES[o.carte.cle].nom} revient sur ton paquet, tu la repiges au prochain arrêt`, { carte: 'Le polissage' }); } else S.defausse.push(o.carte); if (CARTES[o.carte.cle].sorte && o.carte.cle !== 'improvise') M.derniereCarte = { cle: o.carte.cle, c }; S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
+    if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); if (S.polie && !o.carte.duClub && o.carte.cle !== 'polissage') { S.polie = false; S.pioche.push(o.carte); C.dire(t, c, `Le polissage : ${CARTES[o.carte.cle].nom} revient sur ton paquet, tu la repiges au prochain arrêt`, { carte: 'Le polissage' }); } else if (usageDe(o.carte.cle) === 'unefois') S.epuisees.push(o.carte.cle); else if (!o.carte.duClub) S.defausse.push(o.carte); if (CARTES[o.carte.cle].sorte && o.carte.cle !== 'improvise') M.derniereCarte = { cle: o.carte.cle, c }; S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
     S.deSuite = o.sorte === 'carte' ? S.deSuite + 1 : 0;
     if (S.deSuite >= 2 && retirerUneMaudite(S, 'crampe')) { S.deSuite = 0; C.dire(t, c, 'Deux cartes de suite : la crampe passe, elle quitte le match', { carte: 'La crampe' }); }
     const avant = new Set(S.poses);
