@@ -46,7 +46,7 @@ import {
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, pochetteDeCartesLibre, bonusDeCartesLibre,
 } from './run.js';
-import { POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, COLLECTION as COL_JEU, tailleDuPaquet } from './collection.js';
+import { POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, COLLECTION as COL_JEU, tailleDuPaquet, placesPrises } from './collection.js';
 import { CARTES as CARTES_JEU } from './combat.js';
 
 /* ---------- les petites briques ---------- */
@@ -377,7 +377,7 @@ function pageAlignement(S, V) {
     const cols = entries.map(([cle, n]) => { const C = CARTES_JEU[cle]; return `<div class="rn-panneau rn-piece-ligne"><span>${C ? esc(C.nom) : cle}</span><span>${'◆'.repeat(C ? C.niveau || 1 : 1)} ×${n}</span></div>`; }).join('');
     const boni = Object.entries(J.bonus).filter(([, n]) => n > 0).map(([cle, n]) => `<div class="rn-t rn-vert">${esc(BONUS_JEU[cle].nom)} ×${n}</div>`).join('');
     return milieu(`${segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc'], ['paquet', 'Paquet']])}
-      <div class="rn-lebanc-liste"><div class="rn-panneau"><b class="rn-h">Ton paquet · ${tailleDuPaquet(J)} / ${COL_JEU.PAQUET_MAX} cartes</b>
+      <div class="rn-lebanc-liste"><div class="rn-panneau"><b class="rn-h">Ton paquet · ${placesPrises(J)} / ${COL_JEU.PAQUET_MAX} cartes</b>
       <div class="rn-t rn-gris rn-pied">${entries.length ? '' : 'Ton paquet est vide. Achète des pochettes à Ce soir.'}</div></div>
       ${cols}${boni ? `<div class="rn-panneau">${boni}</div>` : ''}</div>`, 'rn-lecture', 'paquet');
   }

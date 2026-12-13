@@ -29,7 +29,7 @@ import { carteHtml } from './cartes.js';
 import { nomCourt } from './recit.js';
 import { jouerSon } from './sons.js';
 import { notable, pic } from './mouvement.js';
-import { esc, mouvementReduit, generateur } from './util.js';
+import { esc, mouvementReduit } from './util.js';
 import { ouvertureNeuve, gesteDOuverture, jusDeLOuverture } from './ouverture.js';
 import { diffuserMatch } from './direct.js';
 import { teamLabel, teamShort, tagCourt } from './bilan.js';
@@ -49,7 +49,7 @@ import {
 import { avancer } from './combat.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
 import { chargerOrigines } from './origines.js';
-import { collectionNeuve, relireLaCollection, paquetDeLaCollection, nourrirLaCollection, resumeDuMatch } from './collection.js';
+import { collectionNeuve, relireLaCollection, paquetDeLaCollection, nourrirLaCollection, resumeDuMatch, apresLesCharges } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
@@ -474,7 +474,8 @@ function fermerLaCouche() {
 }
 function lancerAuxCartes() {
   const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
-  if (!entamerLeMatch(S, paquetDeLaCollection(J))) return;
+  // Ton paquet et tes charges d'adjoint (la pochette du banc) : elles s'ajoutent à celles du club, chaque match.
+  if (!entamerLeMatch(S, paquetDeLaCollection(J), J.adjoints)) return;
   garder();
   // Le pays et la carrière des joueurs (V35) : lus par des cartes, chargés avant le premier arrêt, pour que la reprise rejoue le même match.
   chargerOrigines().then(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); });
@@ -487,6 +488,8 @@ function siffler() {
   graverAuCartable(S.R.galons, S.R.graine);
   const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
   nourrirLaCollection(J, resumeDuMatch(C.M, C.M.humain), `${S.R.graine}:${S.R.matchs.length}`);
+  // Les charges jouées sortent de ta collection, celles du club d'abord (JP, Q7).
+  apresLesCharges(J, C.M[C.M.humain].ceinture);
   garderLeJeu(J);
   garder();
 }
@@ -562,7 +565,8 @@ const GESTES = {
   retirer: () => {
     if (!peutRetirer(S)) return;
     const R = S.R;
-    S = creerLaRun(donnees(), { graine: R.graine, numero: R.numero, exigence: R.regles.exigence, cartable: joueursDuCartable(), controle: { ...R.regles.controle, retire: true }, piece: R.banc[1], coach: R.coach, cartes: !!R.cartes });
+    // La règle de saison et la carte de la run restent : refaire le tirage ne retire que ton club imposé.
+    S = creerLaRun(donnees(), { graine: R.graine, numero: R.numero, exigence: R.regles.exigence, cartable: joueursDuCartable(), controle: { ...R.regles.controle, retire: true }, piece: R.banc[1], coach: R.coach, cartes: !!R.cartes, saison: R.regles.saison || null, posee: R.regles.posee || null });
     V = {}; garder(); jouerSon('valide');
   },
   verrou: v => { if (verrouillerUneCarte(v).ok) { jouerSon('valide'); relireLeClub(); } else jouerSon('refus'); },
@@ -711,7 +715,7 @@ const GESTES = {
   },
   // La bêta (V35, tranche 2) : pochettes et bonus de cartes de jeu, au bureau sans limite.
   'pochette-cartes': v => {
-    const J = V.J || collectionNeuve(), de = acheterPochetteDeCartes(S, J, v, generateur(`run:${S.R.graine}:cartes:${S.R.matchs.length}:${S.R.jetons}`));
+    const J = V.J || collectionNeuve(), de = acheterPochetteDeCartes(S, J, v);
     if (!de) { jouerSon('refus'); return; }
     jouerSon('donne'); garderLeJeu(J); garder();
     // Ce qui est sorti se révèle (js/ouverture.js) ; la collection a déjà tout reçu.
