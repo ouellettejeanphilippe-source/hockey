@@ -47,7 +47,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1.1, POUSSER: 3, P_DEPART_BASE: 0.25, GARANTIE: 1, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 1,
+  Q_JEU: 1.1, POUSSER: 3, P_DEPART_BASE: 0.25, GARANTIE: 1, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 1,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -60,7 +60,7 @@ export const REGLE = {
   MAJEURE_MINUTES: 5,
   MESURE_MIN: 0.05, MESURE_MAX: 0.9, MESURE_SEVERES: 1.5, MESURE_VALEUR: 0.85,
   // Ce que chaque tricherie risque d'être vue : la palette, l'équipement, l'aréna, l'arbitre ; la palette adverse légale.
-  MESURE_PALETTE: 0.25, MESURE_EQUIPEMENT: 0.2, MESURE_MAISON: 0.15, MESURE_ARBITRE: 0.3, PALETTE_LEGALE: 0.6,
+  MESURE_PALETTE: 0.25, MESURE_EQUIPEMENT: 0.2, MESURE_MAISON: 0.15, MESURE_ARBITRE: 0.3, PALETTE_LEGALE: 0.4,
   // La carte qui grandit (V35) : le compte qu'une carte relit au plus ; la chance que le bâton chanceux casse après un match.
   GRANDIT_MAX: 10, BATON_CASSE: 0.08,
   };

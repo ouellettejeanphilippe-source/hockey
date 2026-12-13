@@ -32,6 +32,9 @@ export const BONUS = {
 /* Le lot de départ, donné une fois : quatorze cartes de niveau ◆ et ◆◆, des doublons compris, de quoi bâtir un premier paquet. */
 const LOT_DE_DEPART = ['deuxun', 'deuxun', 'sortie', 'sortie', 'entree', 'pointe', 'pointe', 'miseenjeu', 'degagement', 'transversale', 'echecavant', 'premiere', 'relais', 'egal'];
 
+/* Le paquet de départ d'une run · bêta (JP, 12 déc. 2026) : le lot de départ, le même pour toutes les runs, deux au plus de la même carte. */
+export const paquetDeDepart = () => LOT_DE_DEPART.reduce((p, cle) => ({ ...p, [cle]: Math.min(COLLECTION.PAR_CARTE, (p[cle] || 0) + 1) }), {});
+
 const nivDe = cle => CARTES[cle].niveau || 1;
 /* Une carte de plus à la collection : rend « nouvelle » ou « doublon ». */
 function ajouter(J, cle) {
@@ -65,7 +68,7 @@ export function changerAuPaquet(J, cle) {
 }
 export const tailleDuPaquet = J => Object.values(J.paquet).reduce((a, n) => a + n, 0);
 /* Les places du paquet que tu bâtis : tes cartes choisies ET tes maudites (elles y sont toujours) ; `PAQUET_MAX` au plus. */
-export const placesPrises = J => tailleDuPaquet(J) + Object.values(J.maudites || {}).reduce((a, n) => a + n, 0);
+const placesPrises = J => tailleDuPaquet(J) + Object.values(J.maudites || {}).reduce((a, n) => a + n, 0);
 /* Une maudite entrée dans un paquet plein y prend la place de ta dernière carte choisie, qui retourne à ta collection (rend ce qui sort). */
 function tenirLePlafond(J) {
   const sorties = [];

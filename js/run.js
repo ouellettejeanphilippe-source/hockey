@@ -32,7 +32,7 @@ import {
   momentsDuSoir, poserLancees, effetsActifs, MOMENTS_SI, LANCEE, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
 import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
-import { A_COLLECTIONNER, POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, ouvrirPochette as ouvrirPochetteJeu } from './collection.js';
+import { A_COLLECTIONNER, COLLECTION, POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, ouvrirPochette as ouvrirPochetteJeu, paquetDeDepart } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant } from './pieces.js';
@@ -57,8 +57,8 @@ export const RUN = {
   ECOLE: 0.5,
   SIECLE: 30,
   // Le pont des jetons vers le plafond (V35 ; JP, 12 déc. : alléger un salaire, jamais le plafond)
-  BONI: { JETONS: 12, PART: 0.75 }, // le boni de signature : ces jetons, et l'arrivant ne compte que cette part de son salaire
-  ADOUCIR: 15,                    // l'adoucissant : ces jetons, et celui qui sort ne laisse rien au plafond
+  BONI: { JETONS: 6, PART: 0.75 },  // le boni de signature : ces jetons, et l'arrivant ne compte que cette part de son salaire (12 jetons avant le 12 déc. 2026)
+  ADOUCIR: { JETONS: 8, RESTE: 0.25 }, // l'adoucissant : ces jetons, et celui qui sort ne laisse que cette part de son salaire au plafond (JP, 12 déc. 2026 : 75 % libéré ; avant, rien ne restait, le rachat à 100 %)
   BONIS: { PART: 0.5, JETONS: 3 },  // le gars des bonis : ton mieux payé compte cette part ; chacun de ses buts coûte ces jetons
   AVANCE: { JETONS: 40, RETENUE: 3_000_000 }, // l'avance sur salaire : ces jetons au départ, cet espace retenu toute la saison                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
@@ -163,7 +163,7 @@ export function masseDe(S) {
 /* Le gars des bonis : ton joueur le mieux payé (le premier en cas d'égalité). */
 const gars = S => effectifDe(S).reduce((m, p) => (!m || prixDe(S, p) > prixDe(S, m) ? p : m), null);
 /* Le geste qu'une carte de ta run ajoute à une signature (V35) : { cle, jetons }, ou rien. */
-export const gesteDeSignature = S => { const k = carteDeRun(S.R); return k === 'boni' ? { cle: k, jetons: RUN.BONI.JETONS } : k === 'adoucissant' ? { cle: k, jetons: RUN.ADOUCIR } : null; };
+export const gesteDeSignature = S => { const k = carteDeRun(S.R); return k === 'boni' ? { cle: k, jetons: RUN.BONI.JETONS } : k === 'adoucissant' ? { cle: k, jetons: RUN.ADOUCIR.JETONS } : null; };
 const gesteOk = (S, geste) => !!geste && !!gesteDeSignature(S) && S.R.jetons >= gesteDeSignature(S).jetons;
 /* Ce que le club-école retranche de ta masse, ce soir. */
 export const ecoleDe = S => effectifDe(S).reduce((a, p) => a + prixDe(S, p), 0) + (S.R.mort || 0) - masseDe(S);
@@ -223,7 +223,7 @@ export const reglesDe = R => (R && R.regles) || { exigence: 0, cible: 0, etapes:
 export const REGLES_DE_SAISON = {
   aucune: { nom: 'Les règles d\'aujourd\'hui', ico: '📖', texte: 'Deux points la victoire, un point la défaite en prolongation.', points: [2, 2, 1], facteur: 1 },
   troisPoints: { nom: 'La victoire à trois points', ico: '➕', texte: 'Trois points en temps réglementaire, deux en prolongation, un pour la défaite en prolongation. Comme la LPHF depuis 2024.', points: [3, 2, 1], facteur: 1.4 },
-  sansPointDefaite: { nom: 'Pas de point de défaite', ico: '🚫', texte: 'Une défaite en prolongation ne vaut rien, comme avant 1999-2000.', points: [2, 2, 0], facteur: 0.9 },
+  sansPointDefaite: { nom: 'Pas de point de défaite', ico: '🚫', texte: 'Une défaite en prolongation ne vaut rien, comme avant 1999-2000.', points: [2, 2, 0], facteur: 0.98 },
   pourcentage: { nom: 'Le classement au pourcentage', ico: '📊', texte: 'Le classement se lit au pourcentage de points, pas au total, comme la saison interrompue de 2019-20.', points: [2, 2, 1], facteur: 1, tri: 'pourcentage' },
 };
 /* Les trois règles offertes au départ de la bêta, tirées de la graine ; « aucune » reste toujours offerte à côté. */
@@ -242,7 +242,7 @@ export const CARTES_DE_RUN = {
   dechire: { nom: 'Le contrat déchiré', ico: '✂', texte: 'Une fois dans la run, au bureau : ton dernier joueur sorti revient, et celui qui l\'avait remplacé repart.' },
   siecle: { nom: 'L\'échange du siècle', ico: '📦', texte: 'Une fois dans la run, aux portes : ton meilleur joueur sort et les trois joueurs tendus entrent d\'un coup, avec une caisse de jetons.' },
   boni: { nom: 'Le boni de signature', ico: '💸', texte: `À chaque signature, tu peux payer ${RUN.BONI.JETONS} jetons : l'arrivant ne compte alors que les trois quarts de son salaire au plafond.` },
-  adoucissant: { nom: 'L\'adoucissant', ico: '🍬', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR} jetons : celui qui sort ne laisse rien au plafond.` },
+  adoucissant: { nom: 'L\'adoucissant', ico: '🍬', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR.JETONS} jetons : celui qui sort ne laisse que le quart de son salaire au plafond, au lieu de la moitié.` },
   bonis: { nom: 'Le gars des bonis', ico: '🤑', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
   avance: { nom: 'L\'avance sur salaire', ico: '🏧', texte: `${RUN.AVANCE.JETONS} jetons tout de suite ; 3 M$ de ton espace restent retenus toute la saison.` },
   directeur: { nom: 'Le directeur du club-école', ico: '🗂', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
@@ -312,7 +312,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
     jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0, ...(posee === 'avance' ? { avance: RUN.AVANCE.RETENUE } : {}),
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
     phase: 'repechage', rep: null, ligue: null, quart: null, quarts: [], soir: null, apres: null, suite: [], portes: null, marche: null, ballottage: null,
-    relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null, ...(cartes ? { cartes: true } : {}),
+    relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null, ...(cartes ? { cartes: true, paquet: paquetDeDepart(), achetees: {} } : {}),
   });
   rebatir(S);
   // Ses deux pièces de banc, tirées pour toi : la première offerte de chaque tirage ; la première, choisie parmi trois quand le contrôle le permet.
@@ -663,7 +663,7 @@ const poserLesJours = S => { S.jours = S.equipes.map(() => []); S.cedule.forEach
  * place avant ton match suivant ; sinon il change de place avec lui, jamais avec un gros match, jamais d'un quart à l'autre.
  */
 export const DESTIN = {
-  CHANCE: 0.05, PAR_QUART: 1, SEMAINE: 7,
+  CHANCE: 0.015, PAR_QUART: 1, SEMAINE: 7,   // 0,05 avant le 12 déc. 2026 : 2,5 tuiles par run, dont 56 % d'inondations
   TUILES: {
     tempete: { nom: 'La tempête', ico: '🌨', voix: 'Le responsable des voyages', texte: c => `La tempête ferme les routes : ton match contre ${c} est reporté, rejoué plus tard en dos-à-dos.` },
     panne: { nom: 'La panne du Garden', ico: '🔦', voix: 'La ligue', texte: c => `Le courant saute à ton aréna : ton match contre ${c} est reporté, et rejoué chez eux.` },
@@ -1752,7 +1752,7 @@ export const sortantsPour = (S, p) => effectifDe(S).filter(x => groupeDe(x) === 
 /* Ta masse si `p` entre et `sortant` part : la part `RACHAT` de son salaire se libère, le reste reste au plafond. */
 export function masseApres(S, p, sortant, { geste = false } = {}) {
   const cas = CASES.find(s => S.roster[s.i] === sortant), g = gesteOk(S, geste) ? gesteDeSignature(S).cle : null;
-  const reste = g === 'adoucissant' ? 0 : (1 - RUN.RACHAT) * prixDe(S, sortant);
+  const reste = (g === 'adoucissant' ? RUN.ADOUCIR.RESTE : 1 - RUN.RACHAT) * prixDe(S, sortant);
   if (!cas) return masseDe(S) - prixDe(S, sortant) + reste + prixDe(S, p) * (g === 'boni' ? RUN.BONI.PART : 1);
   const A = S.R.allege, k = getPlayerKey(p);
   if (g === 'boni') S.R.allege = { ...(A || {}), [k]: RUN.BONI.PART };
@@ -1763,7 +1763,7 @@ export function masseApres(S, p, sortant, { geste = false } = {}) {
   return m + reste;
 }
 /* Ce que celui qui sort laisse au plafond, le geste compris. */
-export const resteDe = (S, sortant, { geste = false } = {}) => (gesteOk(S, geste) && gesteDeSignature(S).cle === 'adoucissant' ? 0 : (1 - RUN.RACHAT) * prixDe(S, sortant));
+export const resteDe = (S, sortant, { geste = false } = {}) => (gesteOk(S, geste) && gesteDeSignature(S).cle === 'adoucissant' ? RUN.ADOUCIR.RESTE : 1 - RUN.RACHAT) * prixDe(S, sortant);
 /* Il tient dans ton espace s'il existe quelqu'un de son groupe dont la sortie le fait passer sous le plafond. */
 export const tient = (S, p) => sortantsPour(S, p).some(x => masseApres(S, p, x) <= S.R.plafond || masseApres(S, p, x, { geste: true }) <= S.R.plafond);
 /*
@@ -1988,8 +1988,43 @@ export function acheterPochetteDeCartes(S, J, sorte) {
   try { sortie = ouvrirPochetteJeu(J, sorte, generateur(`run:${R.graine}:cartes:${n}`)); } finally { J.jetons = avant; }
   if (!sortie) return null;
   R.jetons -= P.prix; R.pochettesDeCartes = n + 1;
+  // Chaque carte achetée entre au paquet de la run s'il y a de la place ; sinon elle attend à l'atelier (Alignement › Paquet).
+  for (const x of sortie) if (x.cle) { R.achetees = { ...(R.achetees || {}), [x.cle]: ((R.achetees || {})[x.cle] || 0) + 1 }; x.auPaquet = ajouterAuPaquet(R, J, x.cle); }
   return sortie;
 }
+/*
+ * LE PAQUET DE LA RUN (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre) : chaque run · bêta repart du lot de
+ * départ (`paquetDeDepart`, le même pour toutes) et y ajoute ce qu'elle achète ; à la fin, les cartes achetées restent à ta
+ * collection, comme variété. `R.paquet` : { cle: exemplaires } ; `R.achetees` : ce que la run a acheté. Une run d'avant le
+ * 12 déc. 2026 (sans `R.paquet`) repart du lot de départ. Les maudites de ta collection prennent leur place au paquet.
+ */
+const paquetDe = R => R.paquet || paquetDeDepart();
+const maudites = J => Object.values((J && J.maudites) || {}).reduce((a, n) => a + n, 0);
+export const placesDeRun = (R, J) => Object.values(paquetDe(R)).reduce((a, n) => a + n, 0) + maudites(J);
+/* Ce que la run peut mettre au paquet d'une carte : le lot de départ plus ses achats, deux au plus. */
+const disponibles = (R, cle) => Math.min(COLLECTION.PAR_CARTE, (paquetDeDepart()[cle] || 0) + ((R.achetees || {})[cle] || 0));
+function ajouterAuPaquet(R, J, cle) {
+  const p = paquetDe(R), k = p[cle] || 0;
+  if (k >= disponibles(R, cle) || placesDeRun(R, J) >= COLLECTION.PAQUET_MAX) return false;
+  R.paquet = { ...p, [cle]: k + 1 };
+  return true;
+}
+/* L'atelier : toucher une carte en met un exemplaire de plus au paquet, puis, au bout, la sort. */
+export function changerAuPaquetDeRun(S, J, cle) {
+  const R = S.R;
+  if (!R.cartes || !disponibles(R, cle)) return false;
+  if (ajouterAuPaquet(R, J, cle)) return true;
+  const p = { ...paquetDe(R) };
+  if (!p[cle]) return false;
+  delete p[cle];
+  R.paquet = p;
+  return true;
+}
+/* L'atelier en liste : chaque carte que la run peut mettre au paquet, avec combien y sont. */
+export const atelierDe = R => Object.keys({ ...paquetDeDepart(), ...(R.achetees || {}) }).map(cle => ({ cle, n: paquetDe(R)[cle] || 0, max: disponibles(R, cle) }));
+/* Le paquet d'un match : tes maudites d'abord (elles y sont toujours), puis le paquet de la run, chaque carte avec son compte (la carte qui grandit). */
+export const paquetDuMatch = (R, J) => [...Object.entries((J && J.maudites) || {}).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle }))),
+  ...Object.entries(paquetDe(R)).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...(J && J.cartes[cle] && J.cartes[cle].compte ? { compte: J.cartes[cle].compte } : {}) })))];
 export function bonusDeCartesLibre(S, J, cle) {
   const R = S.R;
   if (!R.cartes || R.phase !== 'bureau' || R.series || !J) return false;

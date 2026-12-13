@@ -43,10 +43,10 @@ import { esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel } from
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, pochetteDeCartesLibre, bonusDeCartesLibre,
 } from './run.js';
-import { POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, COLLECTION as COL_JEU, tailleDuPaquet, placesPrises } from './collection.js';
+import { POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
 import { CARTES as CARTES_JEU } from './combat.js';
 
 /* ---------- les petites briques ---------- */
@@ -373,13 +373,16 @@ function quiCompte(S, k) {
 function pageAlignement(S, V) {
   const R = S.R, seg = V.segA || 'lignes';
   if (seg === 'paquet' && R.cartes && V.J) {
-    const J = V.J, entries = Object.entries(J.paquet).filter(([, n]) => n > 0);
-    const cols = entries.map(([cle, n]) => { const C = CARTES_JEU[cle]; return `<div class="rn-panneau rn-piece-ligne"><span>${C ? esc(C.nom) : cle}</span><span>${'◆'.repeat(C ? C.niveau || 1 : 1)} ×${n}</span></div>`; }).join('');
+    // L'ATELIER DU PAQUET (JP, 12 déc. 2026) : le paquet de la run, le lot de départ plus tes achats ; toucher une carte en met
+    // un exemplaire de plus, puis la sort. Tes maudites y prennent leur place, sans se toucher.
+    const J = V.J, liste = atelierDe(R).sort((a, b) => b.n - a.n || (CARTES_JEU[a.cle].niveau || 1) - (CARTES_JEU[b.cle].niveau || 1));
+    const rangee = ({ cle, n, max }) => { const C = CARTES_JEU[cle]; return ligne([`${C.ico} ${esc(C.nom)}`, '◆'.repeat(C.niveau || 1), n ? `<b>${n}</b> / ${max}` : `<span class="rn-gris">0 / ${max}</span>`], { a: 'paquet-carte', v: cle, cls: n ? '' : 'rn-gris' }); };
+    const maud = Object.entries(J.maudites || {}).filter(([, n]) => n > 0).map(([cle, n]) => ligne([`${CARTES_JEU[cle].ico} ${esc(CARTES_JEU[cle].nom)}`, 'maudite', `${n}`], { cls: 'rn-rg' }));
     const boni = Object.entries(J.bonus).filter(([, n]) => n > 0).map(([cle, n]) => `<div class="rn-t rn-vert">${esc(BONUS_JEU[cle].nom)} ×${n}</div>`).join('');
     return milieu(`${segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc'], ['paquet', 'Paquet']])}
-      <div class="rn-lebanc-liste"><div class="rn-panneau"><b class="rn-h">Ton paquet · ${placesPrises(J)} / ${COL_JEU.PAQUET_MAX} cartes</b>
-      <div class="rn-t rn-gris rn-pied">${entries.length ? '' : 'Ton paquet est vide. Achète des pochettes à Ce soir.'}</div></div>
-      ${cols}${boni ? `<div class="rn-panneau">${boni}</div>` : ''}</div>`, 'rn-lecture', 'paquet');
+      <div class="rn-panneau"><b class="rn-h">Ton paquet · ${placesDeRun(R, J)} / ${COL_JEU.PAQUET_MAX} cartes</b>
+      <div class="rn-t rn-gris rn-pied">Le lot de départ et ce que tu achètes cette saison. Touche une carte pour en mettre une de plus, puis la sortir.</div></div>
+      ${boite('paquet', tableau('1fr 64px 60px', ['Carte', 'Niveau', 'Au paquet'], [...maud, ...liste.map(rangee)]))}${boni ? `<div class="rn-panneau">${boni}</div>` : ''}`, 'rn-tables', 'paquet');
   }
   if (seg === 'banc') {
     const C = COACHS[R.coach.cle], regle = REGLES_DU_COACH[R.coach.cle];
@@ -802,7 +805,7 @@ function lignePochettes(S) {
 /* Les pochettes de cartes de jeu (V35, bêta, tranche 2) : au bureau sans limite, payées en jetons de run. */
 function lignePochettesDeCartes(S, J) {
   if (!S.R.cartes || S.R.series || !J) return '';
-  const R = S.R, taille = tailleDuPaquet(J);
+  const R = S.R, taille = placesDeRun(R, J);
   const entree = (sorte, ico) => {
     const P = POCHETTES_JEU[sorte], ok = pochetteDeCartesLibre(S, sorte);
     return `<button type="button" class="rn-poch-c" data-a="pochette-cartes" data-v="${sorte}"${ok ? '' : ' disabled'}><span>${ico} ${esc(P.nom)}</span><span class="rn-prix${ok ? '' : ' rn-non'}"><i class="rn-piece"></i>${P.prix}${!ok && R.jetons < P.prix ? ` · il te manque ${P.prix - R.jetons}` : ''}</span></button>`;

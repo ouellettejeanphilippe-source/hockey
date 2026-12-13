@@ -94,6 +94,6 @@ export function carteDeLaPochette(x) {
     return { palier, mot: `Une charge · ×${x.n}`, dos: dosDeJeu(c), face: carteHtml({ cle: x.adjoint, ...c, ico: A.ico, nomHtml: esc(A.nom), typeHtml: 'Adjoint', lecture: true, statique: true }) };
   }
   const C = CARTES[x.cle], c = { niveau: (x.niv || C.niveau || 1) - 1, genreCarte: GENRE[FAMILLE[x.cle]] || 'tactique' };
-  return { palier: c.niveau, mot: x.sort === 'nouvelle' ? 'Nouvelle' : `Doublon · ×${x.n}`, dos: dosDeJeu(c),
+  return { palier: c.niveau, mot: `${x.sort === 'nouvelle' ? 'Nouvelle' : `Doublon · ×${x.n}`}${x.auPaquet ? ' · au paquet' : ''}`, dos: dosDeJeu(c),
     face: carteHtml({ cle: x.cle, ...c, ico: C.ico, nomHtml: esc(C.nom), typeHtml: C.sorte === 'cond' ? 'À conditions' : 'Jeu sur glace', lecture: true, statique: true }) };
 }
