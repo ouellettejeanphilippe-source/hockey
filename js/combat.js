@@ -190,7 +190,7 @@ export const CARTES = {
   coupmains: { sorte: 'jeu', niveau: 2, moments: ['mi', 'zone', 'clou', 'coup'], nom: 'Le coup sur les mains', ico: '🫲', cout: 0, badges: ['physique'], texte: 'Un coup de bâton sur les mains de leur sniper : il rate ses tirs, ou une mineure pour toi.' },
   harponnage: { sorte: 'jeu', niveau: 2, moments: ['mi', 'coup', 'clou', 'ouverture'], nom: 'Le harponnage', ico: '🪛', cout: 0, badges: null, texte: 'Ton défenseur accroche leur trio : ils lancent moins deux minutes. Vu, une mineure à toi.' },
   /* V35 vague 9 : familles 13 à 16. */
-  gardienmarque: { sorte: 'jeu', niveau: 3, moments: ['mi', 'finserree+', 'garder'], nom: 'Le gardien qui marque', ico: '🥅', cout: 0, badges: null, gardien: true, texte: 'Ton gardien relance de loin vers ton meilleur tireur : une chance, s\'il le trouve.' },
+  gardienmarque: { sorte: 'jeu', niveau: 3, moments: ['mi', 'finserree+', 'garder'], nom: 'Le gardien qui marque', ico: '🥅', cout: 0, badges: null, gardien: true, texte: 'Ton gardien fait une longue remise vers ton meilleur tireur : une chance, s\'il le trouve.' },
   gardienbagar: { sorte: 'jeu', niveau: 3, moments: ['mi', 'coup', 'clou'], nom: 'Le gardien bagarreur', ico: '🥊', cout: 0, badges: ['bagarreur'], texte: 'Ton gardien jette les gants : s\'il a le dessus, ton banc se lève ; sinon, il se dégonfle.' },
   relayeur: { sorte: 'cond', niveau: 2, moments: ['mi', 'garder', 'tenir', 'finserree'], nom: 'Le relayeur', ico: '🔄', cout: 0, badges: null, gardien: true, texte: 'Dès la 2e période, ton gardien retrouve son deuxième souffle : cinq minutes dans sa bulle.' },
   grandgardien: { sorte: 'cond', niveau: 2, moments: ['mi', 'zone', 'tenir'], nom: 'Le grand gardien', ico: '🧱', cout: 0, badges: null, gardien: true, texte: 'Ton gardien ferme les angles : leurs tirs de loin perdent.' },
@@ -1568,7 +1568,7 @@ const JEUX = {
     { nom: 'Patiner', texte: `${X.n(X.R)} revient en patinant.`, porteur: X.R, classe: 'dur', go: X.moins(0.95, 1) }]; },
   /* V35 vague 9 : familles 13 à 16. */
   gardienmarque: X => { const p = chanceDe(X.arrMoi, X.defEux, 0.3); return [
-    { nom: 'Relancer', texte: `${X.n(X.S.G)} relance de loin : ${X.n(X.T)} part avec la rondelle, s'il la reçoit.`, porteur: X.S.G, cible: X.T, lecture: [[`${X.n(X.S.G)} · Arrêts`, X.arrMoi], ['leur défense', X.defEux]], part: p, classe: 'filet', go: X.chance(X.T, 2.5, p, { dit: `La relance de ${X.n(X.S.G)} : ${X.n(X.T)} part` }) },
+    { nom: 'La longue remise', texte: `${X.n(X.S.G)} fait une longue remise : ${X.n(X.T)} part avec la rondelle, s'il la reçoit.`, porteur: X.S.G, cible: X.T, lecture: [[`${X.n(X.S.G)} · Arrêts`, X.arrMoi], ['leur défense', X.defEux]], part: p, classe: 'filet', go: X.chance(X.T, 2.5, p, { dit: `La remise de ${X.n(X.S.G)} : ${X.n(X.T)} part` }) },
     { nom: 'Dégager', texte: `${X.n(X.S.G)} dégage la rondelle sagement.`, porteur: X.S.G, classe: 'filet', go: X.moins(0.95, 1) }]; },
   gardienbagar: X => { const p = chanceDe(X.rob(X.R), X.defEux, 0.45); return [
     { nom: 'Jeter les gants', texte: `${X.n(X.S.G)} jette les gants : ${p > 0.5 ? 'il a le dessus, tout le banc se lève : tu lances plus, ils lancent moins' : 'il a le dessous, ton banc se dégonfle : tu lances moins, ils lancent plus'}.`, porteur: X.R, lecture: [['ton plus dur', X.rob(X.R)], ['leur défense', X.defEux]], classe: 'policier', go: X.suite(X.plus(p > 0.5 ? 1.3 : 0.9, 3), X.moins(p > 0.5 ? 0.85 : 1.1, 2)) },
