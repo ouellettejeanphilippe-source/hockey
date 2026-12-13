@@ -31,7 +31,7 @@ import {
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre,
   allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
 } from '../../js/run.js';
-import { avancer } from '../../js/combat.js';
+import { avancer, choixDuRobot } from '../../js/combat.js';
 import { hache } from '../../js/util.js';
 import { SAISONS, shard } from './shards.mjs';
 
@@ -178,6 +178,8 @@ function veutLAffiche(S, robot) {
  * compté au sifflet. `arret(S, M)` est appelé à chaque arrêt, avant le choix (check_reprise y coupe la séance).
  */
 export const auHasard = graine => (M, k) => { const o = M.attente.m[M.humain].options; return o[Math.floor(hache(graine, 'carte', k) * o.length)].cle; };
+/* Le robot qui lit (celui de l'adversaire, `choixDuRobot`), sur ses propres dés : les habiles jouent leurs cartes comme lui. */
+export const enLisant = graine => { let n = 0; return M => choixDuRobot(M, () => hache(graine, 'lu', n++)); };
 export function jouerAuxCartes(S, { choisir = auHasard(S.R.graine), arret = null } = {}) {
   entamerLeMatch(S, []);
   let M = matchACartes(S);
@@ -199,7 +201,8 @@ function jouer(S, robot, espion, beta = false) {
     mettreLEnjeu(S, p >= CHANCE_ENJEU);
   }
   if (robot === 'malin' || robot === 'temoin') choisirSonGardien(S);
-  const res = beta && estUnDuel(c) ? jouerAuxCartes(S) : jouerLeMatch(S);
+  // Les habiles lisent leurs cartes ; « premier » et le chiffre jouent au hasard de la graine (avant le 12 déc. 2026, tous au hasard).
+  const res = beta && estUnDuel(c) ? jouerAuxCartes(S, habile(robot) ? { choisir: enLisant(`${S.R.graine}:${S.R.matchs.length}`) } : {}) : jouerLeMatch(S);
   conclure(S, res);
   espion('match', S, res);
 }
@@ -232,7 +235,7 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
   const t0 = Date.now();
   const coach = chef ? chef.cle : COACHS[Math.floor(COACHS.length * (Number(graine) * 0.6180339887 % 1))];
   let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero, cartes: beta, saison, posee });
-  if (retirer && peutRetirer(S) && retirer(S)) S = creerLaRun(donnees, { graine: S.R.graine, numero, exigence, cartable, controle: { ...S.R.regles.controle, retire: true }, piece: S.R.banc[1], coach: S.R.coach });
+  if (retirer && peutRetirer(S) && retirer(S)) S = creerLaRun(donnees, { graine: S.R.graine, numero, exigence, cartable, controle: { ...S.R.regles.controle, retire: true }, piece: S.R.banc[1], coach: S.R.coach, cartes: beta, saison, posee });
   const forces = [];
   let signatures = 0, relances = 0, payees = 0, montees = 0, pochettes = 0, relue = false, bancDuDepart = null, tenu = -1;
   const compte = (m, s, x) => { if (m === 'signe') signatures++; if (m === 'relance') { relances++; payees += x; } if (m === 'montee') montees += x; if (m === 'pochette') pochettes++; espion(m, s, x); };

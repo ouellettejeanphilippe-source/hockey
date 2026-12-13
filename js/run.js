@@ -31,8 +31,8 @@ import {
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, effetsActifs, MOMENTS_SI, LANCEE, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, avancer, brasserAuMatch, nomCourt } from './combat.js';
-import { COLLECTION, A_COLLECTIONNER, POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, ouvrirPochette as ouvrirPochetteJeu } from './collection.js';
+import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
+import { A_COLLECTIONNER, POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, ouvrirPochette as ouvrirPochetteJeu } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant } from './pieces.js';
@@ -43,7 +43,7 @@ import { chanceDUnSoir } from './pronostic.js';
 import { seasonGames } from './ratings.js';
 import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
 import { EDITIONS } from './rarete.js';
-import { hache, borne } from './util.js';
+import { hache, borne, generateur } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
 export const RUN = {
@@ -1226,13 +1226,17 @@ function apresLeSifflet(S, res, habilles) {
  * chaque geste à mesure (`noterLeGeste`), avec de quoi vérifier l'arrêt où il a été fait (`verif`). Tant qu'il existe, Ce
  * soir ne joue rien d'autre (l'affiche, le filet, l'enjeu, « Simuler » attendent) ; le sifflet le retire (`conclure`).
  */
-export function entamerLeMatch(S, paquet = []) {
+export function entamerLeMatch(S, paquet = [], adjoints = {}) {
   const R = S.R;
   if (R.enCours || !R.soir) return false;
   const cle = cleDuMatch(R);
-  R.enCours = { cle, graine: `run:${R.graine}:${cle}:cartes`, paquet: paquet.slice(0, COLLECTION.PAQUET_MAX).map(x => ({ cle: x.cle, ...(x.forte ? { forte: true } : {}), ...(x.compte ? { compte: x.compte } : {}) })), gestes: [], verif: [] };
+  // Le paquet entier (son plafond se tient à la collection : `placesPrises`) et les charges d'adjoint de ta collection.
+  R.enCours = { cle, graine: `run:${R.graine}:${cle}:cartes`, paquet: paquet.map(x => ({ cle: x.cle, ...(x.forte ? { forte: true } : {}), ...(x.compte ? { compte: x.compte } : {}) })), gestes: [], verif: [],
+    ...(Object.keys(adjoints).length ? { adjoints: { ...adjoints } } : {}) };
   return true;
 }
+/* Les charges d'adjoint d'un match à cartes de la run : celles du club (`CEINTURE`), plus celles de ta collection. */
+const chargesDuMatch = (adjoints = {}) => { const c = { ...REGLE.CEINTURE }; for (const [k, n] of Object.entries(adjoints)) c[k] = (c[k] || 0) + n; return c; };
 /* L'arrêt tel qu'il est, en peu de chiffres : l'horloge, le pointage, les tirs, les options du côté joué, les dés tirés. */
 const empreinteDe = M => { const x = M.attente; return x ? { a: M.arrets.length, t: Math.round(M.horloge * 1e4), p: [M.pointage.A, M.pointage.B], d: M.des.length, o: x.m[M.humain].options.map(o => o.cle).join(',') } : null; };
 /* Garder un geste du match à cartes (une carte jouée à un arrêt, ou un brassage) AVANT de le jouer, avec l'arrêt où il se fait : la reprise le vérifie. */
@@ -1336,7 +1340,11 @@ export function matchACartes(S) {
   const ereintant = !duel && !!c.dos;
   M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: null, humain: h, mortSubite: serie, ereintant,
     equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
-    paquets: { [h]: base => [...E.paquet, ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))].slice(0, COLLECTION.PAQUET_MAX) } });
+    // Ton paquet : tes cartes choisies, puis celles de ton club (ses badges, la mise en place, le temps d'arrêt, le réservoir), hors du plafond ;
+    // avant le 12 déc. 2026, le tout coupé à vingt chassait les cartes du club, et les dernières choisies quand une maudite entrait.
+    paquets: { [h]: base => [...E.paquet, ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))] },
+    // La ceinture : les charges du club, chaque match, plus celles de ta collection (la pochette du banc) ; le sifflet retire de ta collection ce qui a servi au-delà de celles du club.
+    ceintures: { [h]: chargesDuMatch(E.adjoints) } });
   M.intentionsJouees = [];
   M.copies = copies; M.bancs = bancs;
   M.ceSoir = ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie });
@@ -1969,15 +1977,17 @@ export function pochetteDeCartesLibre(S, sorte) {
   const P = POCHETTES_JEU[sorte];
   return !!P && R.jetons >= P.prix;
 }
-export function acheterPochetteDeCartes(S, J, sorte, de) {
+/* Le dé de chaque pochette vient de la graine de la run et de son rang (`R.pochettesDeCartes`) : deux pochettes le même soir ne sortent pas les mêmes cartes. Rien n'est débité si elle ne s'ouvre pas. */
+export function acheterPochetteDeCartes(S, J, sorte) {
   const R = S.R, P = POCHETTES_JEU[sorte];
   if (!R.cartes || R.phase !== 'bureau' || R.series || !P || R.jetons < P.prix) return null;
-  // La caisse de la run paie (JP, Q1) : la collection reçoit les cartes, ses propres jetons ne bougent pas. Payé seulement si la pochette s'ouvre.
-  const avant = J.jetons;
+  // La caisse de la run paie (JP, Q1) : la collection reçoit les cartes, ses propres jetons ne bougent pas.
+  const avant = J.jetons, n = R.pochettesDeCartes || 0;
   J.jetons = P.prix;
   let sortie = null;
-  try { sortie = ouvrirPochetteJeu(J, sorte, de); } finally { J.jetons = avant; }
-  if (sortie) R.jetons -= P.prix;
+  try { sortie = ouvrirPochetteJeu(J, sorte, generateur(`run:${R.graine}:cartes:${n}`)); } finally { J.jetons = avant; }
+  if (!sortie) return null;
+  R.jetons -= P.prix; R.pochettesDeCartes = n + 1;
   return sortie;
 }
 export function bonusDeCartesLibre(S, J, cle) {

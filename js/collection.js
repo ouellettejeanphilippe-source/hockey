@@ -11,11 +11,11 @@
  * jetons, bonus: { plus, garantie }, paquet: { cle: exemplaires au paquet }, maudites: { cle: exemplaires } }. Une carte maudite
  * (V35) n'est pas à collectionner : elle entre par un pacte, part par l'aumônier, et va toujours au paquet.
  */
-import { CARTES, ADJOINTS } from './combat.js';
+import { CARTES, ADJOINTS, REGLE } from './combat.js';
 import { generateur } from './util.js';
 
 /* Les chiffres du prototype (son comptoir) ; les deux bonus et leurs prix, posés au premier jet. */
-export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 2, PAR_POCHETTE: 3, CHARGES_PAR_POCHETTE: 2, GARANTIE_NIVEAU: 3, PAQUET_MAX: 20, BATON_CASSE: 0.08 };
+export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 2, PAR_POCHETTE: 3, CHARGES_PAR_POCHETTE: 2, GARANTIE_NIVEAU: 3, PAQUET_MAX: 20 };
 export const A_COLLECTIONNER = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'jeu' || CARTES[k].sorte === 'cond');
 /* Le niveau de chaque carte d'une pochette : ◆ à ◆◆◆◆◆, dans cet ordre. */
 export const CHANCES_DE_NIVEAU = [0.45, 0.30, 0.17, 0.06, 0.02];
@@ -54,15 +54,28 @@ export function relireLaCollection(x) {
   for (const [cle, c] of Object.entries(x.cartes)) if (A_COLLECTIONNER.includes(cle) && c && c.n > 0) J.cartes[cle] = { n: c.n, niv: nivDe(cle), ...(CARTES[cle].grandit && c.compte > 0 ? { compte: Math.floor(c.compte) } : {}) };
   for (const [cle, n] of Object.entries(x.adjoints || {})) if (ADJOINTS[cle] && n > 0) J.adjoints[cle] = n;
   for (const [cle, n] of Object.entries(x.paquet || {})) if (J.cartes[cle] && n > 0) J.paquet[cle] = Math.min(n, J.cartes[cle].n, COLLECTION.PAR_CARTE);
+  tenirLePlafond(J);
   return J;
 }
-/* Au paquet : un exemplaire par exemplaire possédé, deux au plus de la même carte. Toucher la carte en met un de plus, puis aucun. */
+/* Au paquet : un exemplaire par exemplaire possédé, deux au plus de la même carte. Toucher la carte en met un de plus, puis aucun ; paquet plein, elle en sort. */
 export function changerAuPaquet(J, cle) {
   const x = J.cartes[cle]; if (!x) return;
   const max = Math.min(x.n, COLLECTION.PAR_CARTE), k = J.paquet[cle] || 0;
-  if (k < max) J.paquet[cle] = k + 1; else delete J.paquet[cle];
+  if (k < max && placesPrises(J) < COLLECTION.PAQUET_MAX) J.paquet[cle] = k + 1; else delete J.paquet[cle];
 }
 export const tailleDuPaquet = J => Object.values(J.paquet).reduce((a, n) => a + n, 0);
+/* Les places du paquet que tu bâtis : tes cartes choisies ET tes maudites (elles y sont toujours) ; `PAQUET_MAX` au plus. */
+export const placesPrises = J => tailleDuPaquet(J) + Object.values(J.maudites || {}).reduce((a, n) => a + n, 0);
+/* Une maudite entrée dans un paquet plein y prend la place de ta dernière carte choisie, qui retourne à ta collection (rend ce qui sort). */
+function tenirLePlafond(J) {
+  const sorties = [];
+  for (let cles = Object.keys(J.paquet); placesPrises(J) > COLLECTION.PAQUET_MAX && cles.length;) {
+    const cle = cles[cles.length - 1];
+    if (--J.paquet[cle] <= 0) { delete J.paquet[cle]; cles.pop(); }
+    sorties.push(cle);
+  }
+  return sorties;
+}
 /* Le paquet du match : les maudites d'abord (elles y sont toujours), puis ce que tu as choisi. */
 export const paquetDeLaCollection = J => [...Object.entries(J.maudites || {}).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle }))), ...Object.entries(J.paquet).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...(J.cartes[cle].compte ? { compte: J.cartes[cle].compte } : {}) })))];
 
@@ -76,7 +89,7 @@ const GRANDIT = {
   victoires: (n, r) => (r.gagne ? n + 1 : 0),
   sansDefaite: (n, r) => (r.gagne || r.ot ? n + 1 : 0),
   blanchissages: (n, r) => (r.ga === 0 ? n + 1 : 0),
-  buts: (n, r, de) => (de() < COLLECTION.BATON_CASSE ? null : n + r.gf),
+  buts: (n, r, de) => (de() < REGLE.BATON_CASSE ? null : n + r.gf),
   prolongations: (n, r) => (r.gagne && r.ot ? n + 1 : n),
   route: (n, r) => (r.local ? 0 : n + 1),
   domicile: (n, r) => (r.local ? n + 1 : 0),
@@ -91,6 +104,7 @@ export function nourrirLaCollection(J, r, graine) {
   // La carte maudite (V35) : ce que le match a fait entrer (un pacte), sortir (l'aumônier) ou briser (le pacte signé).
   const C = r.collection || { entrees: [], sorties: [], brisees: [] };
   for (const cle of C.entrees) { (J.maudites ||= {})[cle] = (J.maudites[cle] || 0) + 1; bouge.push({ cle, maudite: 'entre' }); }
+  for (const cle of tenirLePlafond(J)) bouge.push({ cle, horsDuPaquet: true });
   for (const cle of C.sorties) if (J.maudites && J.maudites[cle]) { if (--J.maudites[cle] <= 0) delete J.maudites[cle]; bouge.push({ cle, maudite: 'sort' }); }
   for (const cle of C.brisees) { const x = J.cartes[cle]; if (!x) continue; x.n--; if (x.n <= 0) { delete J.cartes[cle]; delete J.paquet[cle]; } else if (J.paquet[cle]) J.paquet[cle] = Math.min(J.paquet[cle], x.n); bouge.push({ cle, avant: x.n + 1, apres: null }); }
   for (const cle of Object.keys(J.paquet).sort()) {
