@@ -365,10 +365,10 @@ const CLOCHE_DITE = {
   position: () => 'hors position', haut: () => 'trop haut pour lui', bas: () => 'trop bas pour lui', jambes: () => 'jambes lourdes',
   panne: x => `en panne · ${x.n} m sans but`, mieux: x => `${court(x.p)} est meilleur`,
 };
-/* Qui ton banc compte pour cette pièce : les plus gros apports nommés, les autres en nombre. */
+/* Qui ton banc compte pour cette pièce : les deux plus gros apports nommés, les autres en nombre (une ligne à 390 px : cinq pièces tiennent sans défiler). */
 function quiCompte(S, k) {
   const l = signesDe(S).map(p => [p, apportDe(k, p)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  return l.length ? `${l.slice(0, 3).map(([p, n]) => `${esc(court(p))} <span class="rn-vert">+${String(n).replace('.', ',')}</span>`).join(' · ')}${l.length > 3 ? ` · ${pluriel(l.length - 3, 'autre')}` : ''}` : '<span class="rn-gris">Personne chez toi ne compte encore.</span>';
+  return l.length ? `${l.slice(0, 2).map(([p, n]) => `${esc(court(p))} <span class="rn-vert">+${String(n).replace('.', ',')}</span>`).join(' · ')}${l.length > 2 ? ` · ${pluriel(l.length - 2, 'autre')}` : ''}` : '<span class="rn-gris">Personne chez toi ne compte encore.</span>';
 }
 function pageAlignement(S, V) {
   const R = S.R, seg = V.segA || 'lignes';

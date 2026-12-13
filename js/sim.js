@@ -6224,13 +6224,16 @@ function gainDeLEchange(roster, sa, sb, val) {
   return { gain: neuves.reduce((x, v, k) => x + v - val[lignes[k]], 0), lignes, neuves };
 }
 /* Les meilleurs trios : le glouton de l'IA, puis les échanges qui rendent la ligne meilleure. */
-export function trioAuMieux(joueurs) {
-  const roster = autoRoster(joueurs);
+export const trioAuMieux = joueurs => echangerAuMieux(autoRoster(joueurs));
+/* Les mêmes échanges depuis un alignement donné, sans jamais mettre un habillé hors position (le départ d'une run, js/run.js). */
+export const trioAuMieuxASaPosition = roster => echangerAuMieux({ ...roster }, (p, s) => s.scratch || !getPositionPenalty(p, s));
+function echangerAuMieux(roster, permis = null) {
   const cases = casesEchangeables(roster);
   const val = [0, 1, 2, 3].map(u => valeurDeLigne(roster, u));
   for (let tour = 0; tour < 30; tour++) {
     let mieux = false;
     for (let a = 0; a < cases.length; a++) for (let b = a + 1; b < cases.length; b++) {
+      if (permis && !(permis(roster[cases[a].i], cases[b]) && permis(roster[cases[b].i], cases[a]))) continue;
       const e = gainDeLEchange(roster, cases[a], cases[b], val);
       if (!e || e.gain <= 1e-6) continue;
       [roster[cases[a].i], roster[cases[b].i]] = [roster[cases[b].i], roster[cases[a].i]];
