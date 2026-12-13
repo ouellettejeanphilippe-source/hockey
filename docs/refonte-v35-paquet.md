@@ -80,6 +80,37 @@ Une carte laissée va quand même à ta collection (l'album), sans entrer au paq
 
 Alignement › Paquet (livré le 12 déc.) : le lot de départ et ce que la run a gardé ; toucher une carte en met un exemplaire de plus, puis la sort. Sortir une carte reste gratuit.
 
+### 3.7 L'usage d'une carte
+
+JP, 12 déc. 2026 : *certaines utilisables toujours, d'autres avec max utilisations*. Quatre usages au match, écrits sur la carte :
+
+- **De ton club** (toujours là) : les cartes de badge de tes joueurs. Elles ne sont plus pigées : à chaque arrêt, tu vois celles du trio et de la paire qui sautent, deux au plus, les plus hauts paliers d'abord (JP, 13 déc. : *offertes quand leur joueur saute*). Ton alignement décide de ta main. Elles coûtent toujours des jambes.
+- **Pigée** (au paquet) : le pain. Jouée, elle va à la défausse et revient au rebrassage.
+- **Une fois par match** : les cartes fortes, la tricherie, la violence, les bulles du gardien, le temps d'arrêt. Jouée, elle sort du match.
+- **Maudite** : ne se joue pas.
+
+Les adjoints restent **à charges**. Les cartes dont l'effet se connaît avant le match (la géographie, l'époque, l'arbitre du soir) devaient devenir « posées » : pas fait, elles suivent leur niveau (◆◆◆ et plus : une fois par match), en attendant une tranche à elles.
+
+### 3.8 Ce qu'une carte vise
+
+JP, 13 déc. 2026 : *les trios et paires sont pas toujours comptabilisés comme il faut, peut-être viser unité, trios ou whole squad*. Vérifié : 147 effets de cartes (« tu lances plus », « ils lancent moins ») touchent tout le club pendant quelques minutes, même quand la carte dit « ton trio ». Tranché : **trois cibles, jouées pour vrai**.
+
+- **Un joueur** : la chance d'un tireur nommé, ce que le moteur fait déjà.
+- **Une unité** (un trio ou une paire, à toi ou à eux) : l'effet ne joue que quand cette unité est sur la glace.
+- **Tout le club** : l'effet joue pour tous, quelques minutes. Plus rare, plus fort.
+
+La cible s'écrit sur la carte, avec le nom de l'unité (« ton 2e trio », « leur trio sur la glace », « tout ton club »). Une carte d'unité pèse à peu près trois fois moins qu'une carte de club de même chiffre : ses chiffres ou sa durée montent pour compenser, à la mesure.
+
+### 3.9 Le brouillard
+
+JP, 13 déc. 2026 : *avoir un genre de fog ? genre, on sait pas exactement* ; puis *des cartes pour mieux avoir les stats*. Tranché : **eux en flou, toi en clair ; ce qui lève le flou, ce sont des cartes, des événements, ou le bonus de certains coachs et de certains adjoints** (JP : *cartes, événements ou bonus de certains coachs et adjoints*), jamais le niveau de ton entraîneur.
+
+- Tes joueurs et tes unités gardent leurs cotes exactes.
+- Chez eux, chaque cote se lit en fourchette (« leur gardien · 11 à 17 ») : la vraie valeur est dedans, pas forcément au milieu ; la fourchette d'une même cote ne bouge pas pendant le match.
+- Le flou se lève par des cartes de jeu (à écrire : pour un arrêt, pour une unité), par des charges d'adjoint (l'éclaireur montre leurs vrais chiffres pour le match), par une histoire ou une tuile du destin (un rapport de dépisteur qui arrive), et par le bonus de certains coachs (une philosophie qui lit mieux l'adversaire : laquelle, à poser à JP).
+- Rien ne change au moteur : le brouillard cache des chiffres à l'écran, il ne retire aucune force. Les robots lisent les vraies valeurs.
+- À domicile, tu vois toujours quelle unité ils envoient (la règle d'avant) ; ses cotes restent en fourchette.
+
 ## 4. Les chiffres
 
 Tous sont des premiers jets, à mesurer en paires (`BETA=1 mesure_run`, 64 graines, puis 256).
@@ -176,7 +207,11 @@ Seuls les noms qui partent sont entre accents graves ici : le juge de la refonte
 Une PR chacune, dans l'ordre.
 
 1. **La pochette mixte** — *livrée le 13 déc. 2026, son extrait : `docs/refonte-v35-paquet-1.md`* (ce qui a été choisi en codant, la mesure : la force ne monte pas) : le tirage, le prix qui monte, la scène de la pochette ouverte, les robots — `BETA=1 check_run`, `check_sauvegardes`, `check_scene`, `essai_run`, `BETA=1 mesure_run`, `check_refonte`.
-2. **La carte se lit** (tranché le 12 déc.) : la face A sur le carton de hockey, l'usage au coin en cinq types, « qui la porte chez toi », les jambes sur 100 — `check_scene`, `check_hauteur`, `check_clarte`, puis les cartes remesurées en paires (soixante-treize cartes deviennent « une fois par match »).
+2. **La carte se lit**, en quatre PR :
+   - **2a · L'usage** (§ 3.7) — *livrée le 13 déc. 2026* (docs/journal/entrees/2026-12-13-l-usage-des-cartes.md) : les cartes de ton club offertes quand leur joueur saute, « une fois par match » qui sort du match — `check_reprise`, `BETA=1 check_run`, les cartes remesurées en paires, `BETA=1 mesure_run`.
+   - **2b · La cible** (§ 3.8) : un joueur, une unité ou le club, jouée pour vrai ; les 147 effets reclassés — les mêmes juges, et tout remesuré en paires.
+   - **2c · Le brouillard** (§ 3.9) : eux en fourchette, les cartes qui le lèvent — `check_scene`, un juge à écrire (la vraie valeur est dans la fourchette, la fourchette ne bouge pas).
+   - **2d · La face** : le carton de hockey 5:7, l'usage au coin, la cible, « qui la porte chez toi », toucher puis « Jouer » (JP, 13 déc.), les jambes sur 100 — `check_scene`, `check_hauteur`, `check_clarte`.
 3. **L'étage** : `etage` et `famille` sur les 161 cartes, la table par quart — `check_packs`, `BETA=1 mesure_run`.
 4. **Les trophées ouvrent les familles**, et la branche « Cartes » du Contrôle — `check_meta`, `check_scene`.
 
@@ -195,9 +230,17 @@ Une PR chacune, dans l'ordre.
 11. **La pochette** : mixte, un joueur gardé au plus, le reste comme tu veux ; deux mixtes remplacent les quatre.
 12. **Combien** : sans limite, le prix monte dans le quart.
 13. **Les deux bonus** (13 déc.) : seulement gagnés en jouant ; ils ne se vendent plus.
+14. **Les cartes « toujours là »** (13 déc.) : les cartes de badge, offertes quand leur joueur saute.
+15. **Jouer une carte** (13 déc.) : toucher, lire, puis « Jouer ».
+16. **La cible** (13 déc.) : trois cibles (un joueur, une unité, le club), jouées pour vrai.
+17. **Le brouillard** (13 déc.) : eux en flou, toi en clair.
+19. **Le cap** (13 déc. : *uniformiser le fonctionnement et l'UI pour être un mix cohérent de EHM, Slay the Spire et Pokémon TCG*) : EHM pour le bureau et les chiffres (des tableaux, des données lisibles), Slay the Spire pour la boucle (un paquet qui se bâtit, une main, une carte jouée par tour, ce que l'adversaire prépare), Pokémon TCG pour l'objet (une vraie carte, sa cible, son coût, son usage, la pochette qu'on déchire). La tranche 2d s'y mesure : une seule face de carte et un seul geste pour jouer, partout.
+18. **Ce qui lève le brouillard** (13 déc.) : des cartes, des événements, ou le bonus de certains coachs et adjoints ; pas le niveau de l'entraîneur.
 
 ## Les questions qui restent, à poser à leur tranche
 
 - **Tranche 1**, à l'essai : une carte ne se garde pas d'office, il faut la toucher (choisi en codant) ; les prix du § 4 (25 et 40 jetons, la moitié de plus à chaque pochette du quart), qui ne font pas monter la force sur 32 saisons mais restent des premiers jets.
+- **Tranche 2c** : quels coachs lisent mieux l'adversaire, et quelles cartes et quels événements lèvent le flou, en liste.
+- **Les séries de la bêta sont trop dures** : 2 Coupes sur 96 saisons du bâtisseur avant la tranche 2a, 0 sur 96 après, pour 4 à 12 sur 64 visées au Rogue ; à régler avant que la bêta remplace le Rogue.
 - **Tranche 3** : la table des étages par quart, une fois mesurée ; l'étage de chaque carte, en liste.
 - **Tranche 4** : quelles familles sont ouvertes à la première run, et quel trophée ouvre chacune des autres.

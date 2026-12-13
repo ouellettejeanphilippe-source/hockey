@@ -16,7 +16,7 @@ import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
 import { avancer, brasserAuMatch, nomCourt, jambesDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, quiPorte, carteDuBadge, nomDuBadge,
-  axeDe, auCachot, CARTES, FAMILLE, REGLE } from './combat.js';
+  axeDe, auCachot, usageDe, CARTES, FAMILLE, REGLE } from './combat.js';
 
 let X = null;
 export function brancherLArret(x) { X = x; }
@@ -37,6 +37,8 @@ export const faitsHtml = (saison, tag) => `<ul class="faits">${identiteDe(saison
 const motJambes = e => (e >= 3 ? 'frais' : e >= 2 ? 'bon' : e >= REGLE.SEUIL_A_BOUT ? 'fatigué' : 'à bout');
 const barre = (e, sur) => `<span class="bn-b ${{ frais: 'frais', bon: 'bon', fatigué: 'fatigue', 'à bout': 'about' }[motJambes(e)]} ${sur ? 'sur' : ''}"><i style="width:${Math.round(100 * Math.min(1, e / REGLE.SOUFFLE_MAX))}%"></i></span>`;
 
+/* L'usage d'une carte, en mots (js/combat.js `usageDe`). */
+const USAGES = { toujours: 'de ton club', paquet: 'pigée', unefois: 'une fois par match', maudite: 'maudite' };
 /* ---------- la feuille d'arrêt : la situation, ce qu'on sait d'eux, tes cartes (deux de base, puis celles de ta main qui conviennent) ---------- */
 const miniCarte = (f, qui) => `<span class="mc ${qui} fam-${f.carte ? FAMILLE[f.carte] : f.sorte === 'adjoint' ? 'jeu' : 'base'}"><small>${qui === 'moi' ? 'Toi' : 'Eux'}</small><b>${f.ico ? `${f.ico} ` : ''}${esc(f.nom)}</b>${f.porteur ? `<em>${esc(nomCourt(f.porteur))}</em>` : ''}</span>`;
 function optionHtml(o) {
@@ -49,7 +51,7 @@ function optionHtml(o) {
   const cond = o.condition ? `<span class="c-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? '✔ Condition remplie' : '✘ Condition pas remplie'} : ${esc(o.condition.dit)}</span>` : '';
   const niv = o.niveau ? `<span class="c-niv" aria-label="niveau ${o.niveau}">${'◆'.repeat(o.niveau)}</span>` : '';
   return `<button type="button" class="carte opt fam-${fam} ${o.carte && o.carte.forte ? 'forte' : ''} ${o.choix ? 'choix' : ''}" data-a="jouer" data-v="${esc(o.cle)}">
-    <span class="c-tete"><span class="mc-ico" aria-hidden="true">${o.ico || ''}</span><b>${esc(o.choix ? CARTES[o.carte.cle].nom : o.nom)} ${niv}</b><em>${o.sorte === 'carte' ? (o.choix ? 'pigée · un choix' : 'pigée') : o.sorte === 'adjoint' ? 'adjoint' : 'de base'}</em></span>
+    <span class="c-tete"><span class="mc-ico" aria-hidden="true">${o.ico || ''}</span><b>${esc(o.choix ? CARTES[o.carte.cle].nom : o.nom)} ${niv}</b><em>${o.sorte === 'carte' ? `${USAGES[o.usage] || 'pigée'}${o.choix ? ' · un choix' : ''}` : o.sorte === 'adjoint' ? 'adjoint · une charge' : 'toujours là'}</em></span>
     ${o.choix ? `<span class="c-choix">${esc(o.choix)}</span>` : ''}<span class="c-cout">${o.porteur ? `${esc(nomCourt(o.porteur))} · ` : ''}${esc(o.cout)}</span><span class="c-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</span>${cond}${part}${vu}${rq}${duel}</button>`;
 }
 function momentHtml(M) {
@@ -72,11 +74,11 @@ const coutHtml = (cle, d) => `${d.cout ? `−${d.cout} de jambes · ` : ''}${esc
 function mainHtml(M) {
   const h = M.humain, m = M.attente ? M.attente.m[h] : null, S = M[h];
   const une = c => { const d = CARTES[c.cle], off = m && m.options.some(o => o.carte === c), r = m ? (m.main.find(x => x.carte === c) || {}).raison : null;
-    return `<div class="carte fam-${FAMILLE[c.cle]} ${c.forte ? 'forte' : ''}" ${m && !off ? 'aria-disabled="true"' : ''}><span class="c-tete"><span class="mc-ico" aria-hidden="true">${d.ico}</span><b>${esc(d.nom)}${c.forte ? ' ★' : ''}</b></span><span class="c-cout">${coutHtml(c.cle, d)}</span><span class="c-tx">${esc(c.forte && d.fort ? d.fort : d.texte)}</span><span class="c-non">${off ? 'Jouable à cet arrêt.' : r ? `Pas maintenant : ${esc(r)}.` : ''}</span></div>`; };
+    return `<div class="carte fam-${FAMILLE[c.cle]} ${c.forte ? 'forte' : ''}" ${m && !off ? 'aria-disabled="true"' : ''}><span class="c-tete"><span class="mc-ico" aria-hidden="true">${d.ico}</span><b>${esc(d.nom)}${c.forte ? ' ★' : ''}</b><em>${USAGES[usageDe(c.cle)]}</em></span><span class="c-cout">${coutHtml(c.cle, d)}</span><span class="c-tx">${esc(c.forte && d.fort ? d.fort : d.texte)}</span><span class="c-non">${off ? 'Jouable à cet arrêt.' : r ? `Pas maintenant : ${esc(r)}.` : ''}</span></div>`; };
   const tas = (titre, liste) => { const n = {}; for (const c of liste) { const k = `${CARTES[c.cle].nom}${c.forte ? ' ★' : ''}`; n[k] = (n[k] || 0) + 1; }
     return `<div class="mc-lg"><h4>${titre} · ${pluriel(liste.length, 'carte')}</h4>${liste.length ? `<ul class="jouees">${Object.entries(n).map(([k, v]) => `<li><b>${esc(k)}</b><span>×${v}</span></li>`).join('')}</ul>` : '<p class="rien">Aucune.</p>'}</div>`; };
   return `<div class="feuille haute" role="dialog" aria-label="Mon paquet"><div class="fh"><h3>Mon paquet · ${pluriel(S.paquet.length, 'carte')}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <p class="adt">À chaque arrêt, ${REGLE.PIGE} cartes sortent du paquet ; celle que tu joues va à la défausse, les autres aussi. Quand le paquet est vide, la défausse est rebrassée.</p>
+    <p class="adt">À chaque arrêt, ${REGLE.PIGE} cartes sortent du paquet ; celle que tu joues va à la défausse, les autres aussi ; une carte « une fois par match » jouée sort du match. Quand le paquet est vide, la défausse est rebrassée. Les cartes de tes joueurs n'y sont pas : elles s'offrent quand leur joueur saute.</p>
     <div class="fc"><div class="mc-lg"><h4>Pigées à cet arrêt</h4><div class="mains">${S.main.map(une).join('') || '<p class="rien">Aucune carte.</p>'}</div></div>${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
 }
 /* Une ligne de joueur dans une feuille : le visage, le nom, ses badges (un toucher dit le nom et la carte), sa cote sur 20, « usé » si ses jambes comptent. */
@@ -224,7 +226,7 @@ export const GESTES_DE_L_ARRET = {
   fiche(v) { const E = X.E, [c, g, u] = v.split(':'); if (!E.feuille || !['fiche', 'lignes'].includes(E.feuille.sorte)) E.retour = E.feuille ? E.feuille.sorte : null; E.feuille = { sorte: 'fiche', cote: c, g, u: Number(u) }; },
   badge(v) {
     const [cle, palier] = v.split(':'), carte = carteDuBadge(cle), p = Number(palier);
-    X.E.bulle = `${nomDuBadge(cle)} ${PALIERS[p]}${carte ? (p >= 2 ? ` : il met « ${carte.nom} » dans le paquet${p >= 3 ? ', en version forte' : ''}.` : ` : à partir d'Argent, il donnerait « ${carte.nom} ».`) : ' : le badge d\'un gardien ; Or ou Platine, il donne « Le vol ».'}`;
+    X.E.bulle = `${nomDuBadge(cle)} ${PALIERS[p]}${carte ? (p >= 2 ? ` : quand il saute, il t'offre « ${carte.nom} »${p >= 3 ? ', en version forte' : ''}.` : ` : à partir d'Argent, il donnerait « ${carte.nom} ».`) : ' : le badge d\'un gardien ; Or ou Platine, il donne « Le vol ».'}`;
     for (const b of document.querySelectorAll('.bulle')) { b.textContent = X.E.bulle; b.classList.add('dit'); }
     return true;
   },
