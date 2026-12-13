@@ -44,7 +44,7 @@ import {
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
-  acheterPochetteDeCartes, acheterBonusDeCartes, paquetDuMatch, changerAuPaquetDeRun,
+  garderLaCarte, paquetDuMatch, cartesAuPaquet, briserAuPaquet, changerAuPaquetDeRun,
 } from './run.js';
 import { avancer } from './combat.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
@@ -487,7 +487,8 @@ function siffler() {
   conclure(S, C.res);
   graverAuCartable(S.R.galons, S.R.graine);
   const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
-  nourrirLaCollection(J, resumeDuMatch(C.M, C.M.humain), `${S.R.graine}:${S.R.matchs.length}`);
+  // Les cartes qui grandissent sont celles du paquet de la run ; celle qui se brise en sort.
+  for (const b of nourrirLaCollection(J, resumeDuMatch(C.M, C.M.humain), `${S.R.graine}:${S.R.matchs.length}`, cartesAuPaquet(S.R))) if (b.apres === null && !b.maudite) briserAuPaquet(S, b.cle);
   // Les charges jouées sortent de ta collection, celles du club d'abord (JP, Q7).
   apresLesCharges(J, C.M[C.M.humain].ceinture);
   garderLeJeu(J);
@@ -715,28 +716,17 @@ const GESTES = {
     lancerAuxCartes();
     return false;
   },
-  // La bêta (V35, tranche 2) : pochettes et bonus de cartes de jeu, au bureau sans limite.
-  'pochette-cartes': v => {
-    const J = V.J || collectionNeuve(), de = acheterPochetteDeCartes(S, J, v);
-    if (!de) { jouerSon('refus'); return; }
-    jouerSon('donne'); garderLeJeu(J); garder();
-    // Ce qui est sorti se révèle (js/ouverture.js) ; la collection a déjà tout reçu.
-    V.ouverture = { ...ouvertureNeuve(de.length, mouvementReduit()), sorte: v, sorties: de };
-  },
   // l'ouverture d'une pochette ou d'une récompense : déchirer, retourner, tout retourner, puis la suite
   'ouvrir-dechirer': v => ouvrirUnPeu('ouvrir-dechirer', v),
   'ouvrir-retourner': v => ouvrirUnPeu('ouvrir-retourner', v),
   'ouvrir-tout': v => ouvrirUnPeu('ouvrir-tout', v),
   'ouvrir-suite': () => { V.ouverture = null; },
-  'bonus-cartes': v => {
-    const J = V.J || collectionNeuve();
-    if (!acheterBonusDeCartes(S, J, v)) { jouerSon('refus'); return; }
-    jouerSon('valide'); garderLeJeu(J); garder();
-  },
   continuer: () => { continuer(S); return suivre(); },
   'match-de-serie': () => { allerAuMatchDeSerie(S); return suivre(); },
   // les portes, l'échange
   'rien-signer': () => { apresLesPortes(S); return suivre(); },
+  // Une carte de la pochette mixte (V35) : la garder ou la laisser.
+  'garder-carte': v => { if (garderLaCarte(S, V.J, Number(v))) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-echange': v => {
     const x = [...(S.R.portes.pochette ? [null] : S.R.portes.clubs)].flatMap(c => (c ? S.clubs.find(k => k.s === c.s && k.t === c.t).pool : S.pochette || [])).find(p => getPlayerKey(p) === v);
     if (x) Object.assign(V, { ecran: 'echange', arrivant: x, sortant: null, geste: false });
@@ -752,6 +742,8 @@ const GESTES = {
     V.geste = false;
     jouerSon('valide'); notable();
     ajouterAuCartable([V.arrivant, sortant].map(p => ({ cle: getPlayerKey(p), rar: 'commune' })), { doublons: false });
+    // Une pochette mixte reste ouverte après la signature : ses cartes se gardent encore (un joueur par pochette).
+    if (S.R.portes && S.R.portes.cartes) { S.R.portes.signe = getPlayerKey(V.arrivant); V.ecran = null; V.joueur = null; garder(); return; }
     apresLesPortes(S);
     return suivre();
   },
@@ -781,7 +773,10 @@ async function ouvrirLaPochette(cle) {
   const R = S.R, vus = new Set(R.vus);
   montrer(sceneAttente('On ouvre la pochette…'));
   const r = await tirerJoueursDuPack(cle, { graine: `${R.graine}:pochette`, n: R.achats, params: { poste: 'F' }, saisons: [...SHARDS.keys()], shard: shardCharge, libre: p => !vus.has(getPersonKey(p)) }).catch(() => null);
-  if (!r || !r.cartes.length || !acheterLaPochette(S, cle, r.cartes.map(x => x.p))) { jouerSon('refus'); return rendre(); }
+  // Dans la bêta, la pochette est mixte : ses cartes vont à ta collection (l'album), qui se garde tout de suite.
+  const J = R.cartes ? V.J || collectionNeuve() : null;
+  if (!r || !r.cartes.length || !acheterLaPochette(S, cle, r.cartes.map(x => x.p), J)) { jouerSon('refus'); return rendre(); }
+  if (J) garderLeJeu(J);
   jouerSon('donne');
   garder();
   entrer();

@@ -130,19 +130,22 @@ Repères : le bâtisseur gagne environ 450 jetons par saison et finit avec une q
 
 ## 7. Ce qui part
 
-- `acheterPochetteDeCartes`, `pochetteDeCartesLibre` (`js/run.js`) : la pochette de cartes seules. Remplacées par l'achat de la pochette mixte.
-- `lignePochettesDeCartes` (`js/run-scenes.js`) et ses classes `rn-cartes-poch`, `rn-poch-c` : le bloc « Cartes de jeu » de Ce soir, qui faisait défiler l'accueil. Remplacé par la ligne de l'étal.
-- Les sortes `jeu` et `banc` de `POCHETTES` (`js/collection.js`) : la pochette de cartes de jeu et la pochette du banc.
-- Dans la bêta, la limite « une de chaque par quart » (`pochetteLibre` n'y juge plus que la caisse).
+Seuls les noms qui partent sont entre accents graves ici : le juge de la refonte les cherche tous dans le jeu.
 
-**Ce qui reste**, et pourquoi :
+- **La pochette de cartes seules et la pochette du banc** : `acheterPochetteDeCartes`, `pochetteDeCartesLibre`, `ouvrirPochette`, `POCHETTES_JEU`, `CHARGES_PAR_POCHETTE`. Remplacées par l'achat de la pochette mixte et son tirage de cartes.
+- **Les bonus en vente** (JP, 13 déc. 2026 : *seulement gagnés*) : `acheterBonusDeCartes`, `bonusDeCartesLibre`, `acheterBonus`. Les deux bonus ne se gagnent plus qu'en jouant.
+- **Le bloc « Cartes de jeu » de Ce soir**, qui faisait défiler l'accueil : `lignePochettesDeCartes`, et ses classes `rn-cartes-poch`, `rn-poch-c`, `rn-poch-grille`, `rn-bonus-c`. Remplacé par la ligne de l'étal.
+- **La mini-saison du mode d'essai**, son comptoir et son atelier (JP, 11 déc. 2026, question 10 du devis de la bêta : la bêta la remplace) : `ouvrirLaSuite`, `apresLeMatchDeLaSuite`, `comptoirHtml`, `atelierHtml`, `bilanHtml`, `tailleTotale`, `dansLeClub`, `changerAuPaquet`, `paquetDeLaCollection`. « Le match à cartes » du menu garde son match seul et la vue de ta collection.
+- Dans la bêta, la limite « une de chaque par quart ».
 
-- `acheterLaPochette`, `tirerJoueursDuPack`, `PACKS_TOUS` : les joueurs d'une pochette, que la mixte réutilise et que le Rogue garde.
-- `js/ouverture.js` : le rituel, livré le 12 déc.
-- L'échange, la scène des joueurs tendus : signer ne change pas.
+**Ce qui reste**, et pourquoi (en mots, puisque rien de ceci ne part) :
+
+- L'achat d'une pochette de joueurs et le tirage de ses joueurs : la mixte les réutilise, et le Rogue les garde tels quels.
+- Le rituel d'ouverture (js/ouverture.js), livré le 12 déc.
+- L'échange et la scène de la pochette ouverte : signer ne change pas ; la scène gagne ses cartes.
 - Les cartes de joueur, telles quelles (JP, deux fois).
 
-**Le test du zéro** : c'est une refonte de l'économie des cartes (quatre pochettes en deux, un tirage neuf), pas de ses écrans : l'étal et l'échange restent. `check_refonte` le dira ; s'il est rouge sur le retrait, on le dit à JP avant de livrer, on ne baisse pas la borne.
+**Le test du zéro** : c'est une refonte de l'économie des cartes (quatre pochettes en deux, un tirage neuf, la mini-saison d'essai partie), pas de ses écrans : l'étal et l'échange restent. Le juge de la refonte le dit ; s'il est rouge sur le retrait, on le dit à JP avant de livrer, on ne baisse pas la borne.
 
 ## 8. Les réglages
 
@@ -172,7 +175,7 @@ Repères : le bâtisseur gagne environ 450 jetons par saison et finit avec une q
 
 Une PR chacune, dans l'ordre.
 
-1. **La pochette mixte** : le tirage, le prix qui monte, la scène de la pochette ouverte, les robots — `BETA=1 check_run`, `check_packs`, `check_scene`, `essai_run`, `BETA=1 mesure_run`, `check_refonte`.
+1. **La pochette mixte** — *livrée le 13 déc. 2026, son extrait : `docs/refonte-v35-paquet-1.md`* (ce qui a été choisi en codant, la mesure : la force ne monte pas) : le tirage, le prix qui monte, la scène de la pochette ouverte, les robots — `BETA=1 check_run`, `check_sauvegardes`, `check_scene`, `essai_run`, `BETA=1 mesure_run`, `check_refonte`.
 2. **La carte se lit** (tranché le 12 déc.) : la face A sur le carton de hockey, l'usage au coin en cinq types, « qui la porte chez toi », les jambes sur 100 — `check_scene`, `check_hauteur`, `check_clarte`, puis les cartes remesurées en paires (soixante-treize cartes deviennent « une fois par match »).
 3. **L'étage** : `etage` et `famille` sur les 161 cartes, la table par quart — `check_packs`, `BETA=1 mesure_run`.
 4. **Les trophées ouvrent les familles**, et la branche « Cartes » du Contrôle — `check_meta`, `check_scene`.
@@ -191,10 +194,10 @@ Une PR chacune, dans l'ordre.
 10. **Selon tes joueurs** : le hasard, mais la carte le dit.
 11. **La pochette** : mixte, un joueur gardé au plus, le reste comme tu veux ; deux mixtes remplacent les quatre.
 12. **Combien** : sans limite, le prix monte dans le quart.
+13. **Les deux bonus** (13 déc.) : seulement gagnés en jouant ; ils ne se vendent plus.
 
 ## Les questions qui restent, à poser à leur tranche
 
-- **Tranche 1** : les deux bonus (« Une carte de plus », 25 jetons ; « Le coup de pouce », 40) s'achètent d'un toucher sans dire ce qu'ils font (la revue de l'interface). Les garder à l'étal, ou seulement gagnés en jouant ?
-- **Tranche 1** : les prix du § 4, une fois mesurés.
+- **Tranche 1**, à l'essai : une carte ne se garde pas d'office, il faut la toucher (choisi en codant) ; les prix du § 4 (25 et 40 jetons, la moitié de plus à chaque pochette du quart), qui ne font pas monter la force sur 32 saisons mais restent des premiers jets.
 - **Tranche 3** : la table des étages par quart, une fois mesurée ; l'étage de chaque carte, en liste.
 - **Tranche 4** : quelles familles sont ouvertes à la première run, et quel trophée ouvre chacune des autres.

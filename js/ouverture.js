@@ -60,7 +60,7 @@ export function ouvertureHtml(O, cartes, { pochette, dit = '' }) {
   };
   if (!O.dechiree) return `<div class="ov"><button type="button" class="ov-pochette" data-a="ouvrir-dechirer" data-glisse data-ici aria-label="Déchirer la pochette">${pochette}<span class="ov-fil" aria-hidden="true"></span></button><p class="ov-dit">Glisse-la pour la déchirer</p></div>`;
   return `<div class="ov ov-ouverte${an.dechire ? ' ov-entre' : ''}">${an.dechire ? `<span class="ov-papier" aria-hidden="true"><span class="ov-bout">${pochette}</span><span class="ov-reste">${pochette}</span></span>` : ''}
-    <div class="ov-tas" style="--n:${n}">${cartes.map(carte).join('')}</div>
+    <div class="ov-tas" style="--n:${n};--col:${n > 4 ? Math.ceil(n / 2) : n}">${cartes.map(carte).join('')}</div>
     <p class="ov-dit" aria-live="polite">${reste ? `Touche une carte pour la retourner · ${n - reste} de ${n}` : dit}</p></div>`;
 }
 
@@ -83,7 +83,7 @@ export function jusDeLOuverture(r, racine) {
 }
 
 /*
- * CE QUI SORT D'UNE POCHETTE DE CARTES (js/collection.js `ouvrirPochette`) : une carte de jeu, au format carte de hockey
+ * LES CARTES D'UNE POCHETTE MIXTE (js/collection.js `tirerLesCartes`) : une carte de jeu, au format carte de hockey
  * (`carteHtml`), son niveau pour palier ; ou une charge d'adjoint, son palier tiré de sa chance (la plus rare, la plus haute).
  */
 const GENRE = { att: 'attaque', def: 'defense', rob: 'tactique', jeu: 'synergie' };

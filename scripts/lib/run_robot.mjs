@@ -29,10 +29,11 @@ import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre,
-  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, entamerLeMatch, paquetDuMatch, matchACartes, noterLeGeste, resDuMatchACartes,
+  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, entamerLeMatch, paquetDuMatch, prixDeLaPochette, garderLaCarte, placesDeRun, matchACartes, noterLeGeste, resDuMatchACartes,
 } from '../../js/run.js';
 import { avancer, choixDuRobot } from '../../js/combat.js';
 import { hache } from '../../js/util.js';
+import { COLLECTION } from '../../js/collection.js';
 import { SAISONS, shard } from './shards.mjs';
 
 export const DONNEES = { saisons: SAISONS, shard };
@@ -125,6 +126,8 @@ function choisirAuxPortes(S, robot) {
 /* Les portes : relancer si l'offre est faible, puis signer ou passer, puis la suite. */
 function reglerLesPortes(S, robot, espion) {
   espion('portes', S);
+  // Une pochette mixte (la bêta) : les habiles gardent chaque carte, tant que leur paquet a de la place.
+  if (S.R.portes.cartes && habile(robot)) S.R.portes.cartes.forEach((c, i) => { if (c.cle && placesDeRun(S.R, null) < COLLECTION.PAQUET_MAX) garderLaCarte(S, null, i); });
   let c = choisirAuxPortes(S, robot);
   while (habile(robot) && (!c || c.note < NOTE_FAIBLE)) {
     const prix = prixDeLaRelance(S);
@@ -216,7 +219,7 @@ async function tenirLeBureau(S, robot, espion) {
   }
   if (!habile(robot)) return false;
   for (const cle of ['j:epoque', 'j:bronze']) {
-    if (!pochetteLibre(S, cle) || R.jetons < RUN.POCHETTES[cle] + PRIX_PIECE) continue;
+    if (!pochetteLibre(S, cle) || R.jetons < prixDeLaPochette(S, cle) + PRIX_PIECE) continue;
     const vus = new Set(R.vus);
     const r = await tirerJoueursDuPack(cle, { graine: `${R.graine}:pochette`, n: R.achats, params: { poste: 'F' }, saisons: SAISONS, shard, libre: p => !vus.has(getPersonKey(p)) });
     if (r.cartes.length && acheterLaPochette(S, cle, r.cartes.map(x => x.p))) { espion('pochette', S, cle); return true; }

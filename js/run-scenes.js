@@ -44,10 +44,10 @@ import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
-  trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, pochetteDeCartesLibre, bonusDeCartesLibre,
+  trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, prixDeLaPochette,
 } from './run.js';
-import { POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
-import { CARTES as CARTES_JEU } from './combat.js';
+import { BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
+import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
 
 /* ---------- les petites briques ---------- */
 const ROMAINS = ['I', 'II', 'III', 'IV'];
@@ -797,26 +797,10 @@ function gesteDuMatch(S) {
 }
 /* Les pochettes (JP, 7 déc. 2026 : *chaque soir, tant qu'il en reste*) : une ligne, à l'accueil et à la Masse ; un prix qu'on ne peut pas payer est en gris, et ce qui manque se dit. */
 function lignePochettes(S) {
-  const R = S.R, reste = R.series ? [] : Object.keys(RUN.POCHETTES).filter(k => !R.quart.pochettes.includes(k));
+  const R = S.R, reste = R.series ? [] : Object.keys(RUN.POCHETTES).filter(k => R.cartes || !R.quart.pochettes.includes(k));
   if (!reste.length) return '';
-  const manque = Math.min(...reste.map(k => RUN.POCHETTES[k])) - R.jetons;
-  return `<button type="button" class="rn-poch" data-a="etal"><small>Pochettes</small><span>${reste.map(k => `<span${R.jetons < RUN.POCHETTES[k] ? ' class="rn-gris"' : ''}>${k === 'j:bronze' ? 'Bronze' : 'Époque'} <b>${RUN.POCHETTES[k]}</b></span>`).join('')}${manque > 0 ? `<em>il te manque ${manque}</em>` : ''}</span><i>›</i></button>`;
-}
-/* Les pochettes de cartes de jeu (V35, bêta, tranche 2) : au bureau sans limite, payées en jetons de run. */
-function lignePochettesDeCartes(S, J) {
-  if (!S.R.cartes || S.R.series || !J) return '';
-  const R = S.R, taille = placesDeRun(R, J);
-  const entree = (sorte, ico) => {
-    const P = POCHETTES_JEU[sorte], ok = pochetteDeCartesLibre(S, sorte);
-    return `<button type="button" class="rn-poch-c" data-a="pochette-cartes" data-v="${sorte}"${ok ? '' : ' disabled'}><span>${ico} ${esc(P.nom)}</span><span class="rn-prix${ok ? '' : ' rn-non'}"><i class="rn-piece"></i>${P.prix}${!ok && R.jetons < P.prix ? ` · il te manque ${P.prix - R.jetons}` : ''}</span></button>`;
-  };
-  const bonus = (cle) => {
-    const B = BONUS_JEU[cle], ok = bonusDeCartesLibre(S, J, cle), n = J.bonus[cle];
-    return `<button type="button" class="rn-poch-c rn-bonus-c" data-a="bonus-cartes" data-v="${cle}"${ok ? '' : ' disabled'}><span>${esc(B.nom)}${n ? ` ×${n}` : ''}</span><span class="rn-prix${ok ? '' : ' rn-non'}"><i class="rn-piece"></i>${B.prix}</span></button>`;
-  };
-  return `<div class="rn-cartes-poch"><div class="rn-k rn-entete"><span>Cartes de jeu</span><span>Paquet : ${taille} / ${COL_JEU.PAQUET_MAX}</span></div>
-    <div class="rn-poch-grille">${entree('jeu', '🃏')}${entree('banc', '🧢')}</div>
-    <div class="rn-poch-grille">${bonus('plus')}${bonus('garantie')}</div></div>`;
+  const prix = k => prixDeLaPochette(S, k), manque = Math.min(...reste.map(prix)) - R.jetons;
+  return `<button type="button" class="rn-poch" data-a="etal"><small>Pochettes</small><span>${reste.map(k => `<span${R.jetons < prix(k) ? ' class="rn-gris"' : ''}>${k === 'j:bronze' ? 'Bronze' : 'Époque'} <b>${prix(k)}</b></span>`).join('')}${manque > 0 ? `<em>il te manque ${manque}</em>` : ''}</span><i>›</i></button>`;
 }
 /*
  * TON BANC, EN CINQ JETONS : le pictogramme de chaque pièce, son compte sur sa prochaine marche, ses trois points ; la pièce
@@ -849,7 +833,7 @@ function pageCeSoir(S, V) {
   const pied = bas(...(serie ? [bt('Le tableau', 'retour-tableau')] : []), ...jouer);
   const vues = duel ? [...VUES_DES_CLUBS, ['duel', 'Le duel']] : VUES_DES_CLUBS, vue = vues.some(x => x[0] === V.vue) ? V.vue : null;
   const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle), surveiller = surveillerHtml(S, T, vedette), leurs = leurAlignement(S, club, jeu);
-  const decide = `${rangeeDuProprio(S)}${affrontement(S, V)}${nouvelles(S)}${devantLeFilet(S)}${gesteDuMatch(S)}${lignePochettes(S)}${R.cartes ? lignePochettesDeCartes(S, V.J) : ''}`;
+  const decide = `${rangeeDuProprio(S)}${affrontement(S, V)}${nouvelles(S)}${devantLeFilet(S)}${gesteDuMatch(S)}${lignePochettes(S)}`;
   if (!etroit(V)) {
     const banc = duel ? tonBancCeSoir(S) : tonBancEnJetons(S), leurJeu = duel ? leurJeuHtml(S, V, jeu) : '';
     return `${milieu(large(V) ? `${colonne('toi', decide, banc)}${colonne('clubs', leurJeu, comparatif, forme, cles)}${colonne('joueurs', leurs, surveiller)}` : `${colonne('toi', decide, surveiller, banc)}${colonne('clubs', leurJeu, comparatif, forme, leurs, cles)}`, 'rn-colonnes rn-c-soir')}${pied}`;
@@ -980,12 +964,27 @@ function accordQuIlAllume(S, p) {
  * été payée : « Ne rien signer » n'est pas un retour (Échap ouvre la pause, il n'y renonce pas).
  */
 export function scenePorte(S, V) {
-  const tous = vestiaireDe(S, null), dedans = tous.filter(x => x.tient), hors = tous.filter(x => !x.tient), { choisi, grille } = vestiaireVu(S, V, dedans, 'espace');
+  const P = S.R.portes, mixte = !!P.cartes, signe = mixte && P.signe ? S.trouver(P.signe) : null, gardees = mixte ? P.gardees.length : 0;
+  const tous = signe ? [] : vestiaireDe(S, null), dedans = tous.filter(x => x.tient), hors = tous.filter(x => !x.tient), { choisi, grille } = vestiaireVu(S, V, dedans, 'espace');
   return `${hud(S)}${comptoir('porte',
-    `<div class="rn-plaque"><div class="rn-nom">Ta pochette<small>${dedans.length} tien${dedans.length > 1 ? 'nent' : 't'} dans ton espace · ${money(espaceDe(S))}</small></div></div>${grille}
-      ${hors[0] ? `<div class="rn-t rn-gris rn-centre">${esc(court(hors[0].p))}, ${money(prixDe(S, hors[0].p))} : hors de ton espace${hors.length > 1 ? `, comme ${pluriel(hors.length - 1, 'autre')}` : ''}.</div>` : ''}`,
-    `${leChoisi(S, choisi, 'Personne ici ne tient dans ton espace.')}${panneauDuBanc(S)}`)}
-  ${bas(bt('Ne rien signer', 'rien-signer', { petit: `${RUN.POCHETTES[S.R.portes.pochette] || 0} jetons perdus` }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
+    `<div class="rn-plaque"><div class="rn-nom">Ta pochette<small>${signe ? `Il te reste ${money(espaceDe(S))} d'espace` : `${dedans.length} tien${dedans.length > 1 ? 'nent' : 't'} dans ton espace · ${money(espaceDe(S))}`}</small></div></div>${signe ? `<div class="rn-t rn-centre"><b>${esc(court(signe))}</b> est signé. <span class="rn-gris">Un joueur par pochette.</span></div>` : grille}
+      ${hors[0] ? `<div class="rn-t rn-gris rn-centre">${esc(court(hors[0].p))}, ${money(prixDe(S, hors[0].p))} : hors de ton espace${hors.length > 1 ? `, comme ${pluriel(hors.length - 1, 'autre')}` : ''}.</div>` : ''}${mixte ? cartesDeLaPochette(S, V.J) : ''}`,
+    `${signe ? '' : leChoisi(S, choisi, 'Personne ici ne tient dans ton espace.')}${panneauDuBanc(S)}`)}
+  ${mixte ? bas(bt(signe || gardees ? 'Continuer' : 'Ne rien garder', 'rien-signer', { cls: signe ? 'go' : '', petit: gardees ? `${pluriel(gardees, 'carte')} gardée${gardees > 1 ? 's' : ''}` : 'Aucune carte gardée' }), ...(signe ? [] : [bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi })]))
+    : bas(bt('Ne rien signer', 'rien-signer', { petit: `${P.prix ?? RUN.POCHETTES[P.pochette] ?? 0} jetons perdus` }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
+}
+/*
+ * LES CARTES D'UNE POCHETTE MIXTE (docs/refonte-v35-paquet.md § 3.5) : chacune dit ce qu'elle fait et se touche pour la garder
+ * ou la laisser ; gardée, elle dit où elle va (au paquet, ou à l'atelier s'il est plein). Une charge d'adjoint va à ton banc.
+ */
+function cartesDeLaPochette(S, J) {
+  const P = S.R.portes;
+  const une = (c, i) => {
+    if (c.adjoint) { const A = ADJOINTS_JEU[c.adjoint]; return `<div class="rn-carte-p rn-on"><span class="rn-entete"><b>${A.ico} ${esc(A.nom)}</b><span class="rn-gris">Adjoint</span></span><span class="rn-t">${esc(A.texte)}</span><em class="rn-vert">Une charge, à ton banc</em></div>`; }
+    const C = CARTES_JEU[c.cle], g = P.gardees.includes(i);
+    return `<button type="button" class="rn-carte-p${g ? ' rn-on' : ''}" aria-pressed="${g}" data-a="garder-carte" data-v="${i}"><span class="rn-entete"><b>${C.ico} ${esc(C.nom)}</b><span class="rn-or">${'◆'.repeat(C.niveau || 1)}</span></span><span class="rn-t">${esc(C.texte)}</span><em class="${g ? 'rn-vert' : 'rn-gris'}">${g ? (c.auPaquet ? 'Gardée · au paquet' : 'Gardée · à l\'atelier, ton paquet est plein') : 'Touche pour la garder'}</em></button>`;
+  };
+  return `<div class="rn-k rn-entete"><span>Ses cartes</span><span>Paquet : ${placesDeRun(S.R, J)} / ${COL_JEU.PAQUET_MAX}</span></div><div class="rn-cartes-p">${P.cartes.map(une).join('')}</div>`;
 }
 const statsDuJoueur = p => (p.p === 'G' ? [['Victoires', p.w || 0, x => x], ['% d\'arrêts', p.sv || 0, pct3], ['Matchs', p.gp || 0, x => x]]
   : [['Points / match', (p.pt ?? (p.g || 0) + (p.a || 0)) / Math.max(1, p.gp), x => x.toFixed(2).replace('.', ',')], ['Tirs / match', (p.sh || 0) / Math.max(1, p.gp), x => x.toFixed(1).replace('.', ',')], ['% au tir', p.sh ? (100 * (p.g || 0)) / p.sh : 0, x => `${x.toFixed(1).replace('.', ',')} %`]]);
@@ -1080,23 +1079,23 @@ export function sceneMarche(S, V) {
  */
 export function sceneEtal(S) {
   const R = S.R;
-  const pochette = (cle, quoi) => { const prix = RUN.POCHETTES[cle], prise = R.quart.pochettes.includes(cle), ok = pochetteLibre(S, cle); return `<button type="button" data-a="pochette" data-v="${cle}"${ok ? '' : ' disabled'}>${scellee(cle)}<span class="rn-prix${ok ? '' : ' rn-non'}">${prise ? 'Ouverte ce quart' : `<i class="rn-piece"></i>${prix}`}</span><p>${quoi}${!prise && R.jetons < prix ? `<br><span class="rn-rg">Il te manque ${prix - R.jetons}</span>` : ''}</p></button>`; };
+  const pochette = (cle, quoi) => { const prix = prixDeLaPochette(S, cle), prise = !R.cartes && R.quart.pochettes.includes(cle), ok = pochetteLibre(S, cle); return `<button type="button" data-a="pochette" data-v="${cle}"${ok ? '' : ' disabled'}>${scellee(cle)}<span class="rn-prix${ok ? '' : ' rn-non'}">${prise ? 'Ouverte ce quart' : `<i class="rn-piece"></i>${prix}`}</span><p>${quoi}${!prise && R.jetons < prix ? `<br><span class="rn-rg">Il te manque ${prix - R.jetons}</span>` : ''}</p></button>`; };
   return `${hud(S, { titre: 'Les pochettes', petit: `Quart ${ROMAINS[R.quart.n]}` })}${comptoir('etal',
-    `<section class="rn-panneau"><div class="rn-t">Une pochette s'ouvre comme une porte : tu y signes un joueur, ou aucun.<br><span class="rn-gris">Une de chaque par quart.</span></div></section>
-      <div class="rn-etal rn-deux">${pochette('j:bronze', 'Trois joueurs au hasard')}${pochette('j:epoque', 'Un pilier ou mieux, d\'une époque au hasard')}</div>`,
+    `<section class="rn-panneau"><div class="rn-t">${R.cartes ? 'Des joueurs et des cartes : tu signes un joueur au plus, et tu gardes les cartes que tu veux.<br><span class="rn-gris">Sans limite ; chaque pochette du quart coûte plus cher que la précédente.</span>' : 'Une pochette s\'ouvre comme une porte : tu y signes un joueur, ou aucun.<br><span class="rn-gris">Une de chaque par quart.</span>'}</div></section>
+      <div class="rn-etal rn-deux">${pochette('j:bronze', R.cartes ? 'Deux joueurs et trois cartes' : 'Trois joueurs au hasard')}${pochette('j:epoque', R.cartes ? 'Un pilier ou mieux, et trois cartes plus rares' : 'Un pilier ou mieux, d\'une époque au hasard')}</div>`,
     panneauDuPlafond(S))}
   ${bas(bt('Retour', 'fermer-etal', { cls: 'go' }))}`;
 }
 /* Les pochettes de joueurs telles qu'on les vend : leur mot, leur icône, leur métal. L'étal et l'ouverture montrent la même. */
-const POCHETTES_DE_JOUEURS = { 'j:bronze': { mot: 'Bronze', ico: '🥉', metal: '--attention' }, 'j:epoque': { mot: 'Époque', ico: '🕰', metal: '--rn-bleu' } };
+const POCHETTES_DE_JOUEURS = { 'j:bronze': { mot: 'Bronze', ico: '🥉', metal: '--attention' }, 'j:epoque': { mot: 'Époque', ico: '🕰', metal: '--bleu' } };
 const scellee = (cle, P = POCHETTES_DE_JOUEURS[cle]) => `<span class="rn-c" style="--pk-a:var(${P.metal})">${pochetteHtml({ mot: P.mot, ico: P.ico })}</span>`;
 
 /* ---------- l'ouverture : ce qui sort se révèle ---------- */
 /*
  * CE QUI SORT, carte par carte, pour l'ouverture (js/ouverture.js ; JP, 12 déc. 2026 : *des vraies ouvertures de pack avec
  * juice*) : la pochette scellée, puis les vraies cartes — les joueurs d'une pochette ou des trois portes (leur carte, celle
- * que la porte montrera), les pièces d'un rival battu, d'une élite ou du marché, les cartes de jeu d'une pochette de la
- * bêta. Le palier d'un joueur est son niveau ou son édition, le plus haut des deux ; celui d'une pièce, la marche où elle
+ * que la porte montrera), les pièces d'un rival battu, d'une élite ou du marché, et, dans la bêta, les cartes d'une
+ * pochette mixte à la suite de ses joueurs. Le palier d'un joueur est son niveau ou son édition, le plus haut des deux ; celui d'une pièce, la marche où elle
  * entre chez toi. Rend { titre, quoi, pochette, cartes, suite }. Pur : la run ne bouge pas.
  */
 const METAL_DU_GROS = { rival: '--mauvais', elite: '--or', affiche: '--club-vif' };
@@ -1107,15 +1106,10 @@ export function ceQuiSort(S, V) {
     return { palier: Math.min(4, Math.max(EDITIONS.indexOf(ed), niv)), mot: `${esc(nomDuNiveau(niv))} · ${esc(NOM_VARIANTE[ed])}`, face: carteJ(p), dos: `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${dosDeCarton(serieDe(p.s), ed)}</span>` }; };
   const piece = k => { const m = marcheDe(k, compteDe(k, signesDe(S))), P = PIECES[k];
     return { palier: m ? m + 1 : 0, mot: m ? `Chez toi : ${points(m)}` : `Compte ${esc(P.qui)}`, face: carteP(k), dos: `<span class="rn-c">${dosDeJeu({ niveau: P.cadre, genreCarte: P.genre })}</span>` }; };
-  if (O.sorties) {
-    const P = POCHETTES_JEU[O.sorte];
-    return { titre: 'Ta pochette', quoi: chapeau(esc(P.nom), O.sorte === 'banc' ? 'Des charges d\'adjoint' : 'Des cartes pour ton paquet', 'rn-centre'), suite: 'Ce soir',
-      pochette: `<span class="rn-c" style="--pk-a:var(${O.sorte === 'banc' ? '--rn-bleu' : '--or'})">${pochetteHtml({ mot: O.sorte === 'banc' ? 'Le banc' : 'Cartes de jeu', ico: P.ico })}</span>`,
-      cartes: O.sorties.map(x => { const c = carteDeLaPochette(x); return { ...c, face: `<span class="rn-c">${c.face}</span>`, dos: `<span class="rn-c">${c.dos}</span>` }; }) };
-  }
   if (R.phase === 'portes' && R.portes.pochette) {
     const k = R.portes.pochette;
-    return { titre: 'Ta pochette', quoi: chapeau(esc(PACKS_TOUS[k].nom), k === 'j:bronze' ? 'Trois joueurs au hasard' : 'Un pilier ou mieux', 'rn-centre'), suite: 'Voir les joueurs', pochette: scellee(k), cartes: (S.pochette || []).map(joueur) };
+    return { titre: 'Ta pochette', quoi: chapeau(esc(PACKS_TOUS[k].nom), R.portes.cartes ? 'Des joueurs et des cartes' : k === 'j:bronze' ? 'Trois joueurs au hasard' : 'Un pilier ou mieux', 'rn-centre'), suite: R.portes.cartes ? 'Voir la pochette' : 'Voir les joueurs', pochette: scellee(k),
+      cartes: [...(S.pochette || []).map(joueur), ...(R.portes.cartes || []).map(c => { const f = carteDeLaPochette(c); return { ...f, face: `<span class="rn-c">${f.face}</span>`, dos: `<span class="rn-c">${f.dos}</span>` }; })] };
   }
   if (R.phase === 'portes') {
     const offres = R.portes.clubs.map(c => (vestiaireDe(S, c).find(y => y.tient) || {}).p).filter(Boolean);
@@ -1125,7 +1119,7 @@ export function ceQuiSort(S, V) {
   if (R.phase === 'piece') return { titre: 'Ta pièce', quoi: chapeau(`${esc(surnom(a.t))} battus`, 'Une pièce de banc parmi trois', 'rn-centre'), suite: 'Choisir ta pièce',
     pochette: enveloppe(a.t, surnom(a.t), METAL_DU_GROS[a.sorte] || '--or'), cartes: a.offertes.map(piece) };
   return { titre: 'Le marché', quoi: chapeau(`Quart ${ROMAINS[R.quart.n]}`, 'Trois pièces de banc à vendre', 'rn-centre'), suite: 'Au marché',
-    pochette: enveloppe('YOU', 'Le marché', '--rn-bleu'), cartes: R.marche.pieces.map(piece) };
+    pochette: enveloppe('YOU', 'Le marché', '--bleu'), cartes: R.marche.pieces.map(piece) };
 }
 /*
  * L'OUVERTURE : la pochette au centre, puis ses cartes ; le décor reste celui du Rogue, le jus est sur la pochette et les

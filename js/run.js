@@ -32,7 +32,7 @@ import {
   momentsDuSoir, poserLancees, effetsActifs, MOMENTS_SI, LANCEE, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
 import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
-import { A_COLLECTIONNER, COLLECTION, POCHETTES as POCHETTES_JEU, BONUS as BONUS_JEU, ouvrirPochette as ouvrirPochetteJeu, paquetDeDepart } from './collection.js';
+import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant } from './pieces.js';
@@ -82,6 +82,9 @@ export const RUN = {
   JETONS_DU_RIVAL: 24,
   PRIME_DU_QUART: 13,             // la règle du coach, au plus par quart
   POCHETTES: { 'j:bronze': 14, 'j:epoque': 26 },   // au bureau, une de chaque par quart
+  // La pochette mixte de la bêta (docs/refonte-v35-paquet.md ; JP, 12 déc. 2026) : des joueurs et des cartes ; sans limite, son
+  // prix monte de `PAS` à chaque pochette de la même sorte ouverte dans le quart. `plancher` : le niveau le plus bas de ses cartes.
+  MIXTE: { 'j:bronze': { base: 25, joueurs: 2, plancher: 1 }, 'j:epoque': { base: 40, joueurs: 1, plancher: 2 }, PAS: 0.5 },
   MONTER: 20,                     // une carte montée au marché du quart (JP, 14 nov.)
   JETONS_PAR_MEDAILLE: 10,
   MEDAILLES_QUART_JOUE: 5,
@@ -1952,50 +1955,51 @@ export function apresLesPortes(S) { S.R.portes = null; S.pochette = null; return
 /*
  * UNE POCHETTE, AU BUREAU (JP, 16 nov. 2026 : *packs et portes*) : payée, ses joueurs (tirés par l'écran ou le robot,
  * js/packs.js `tirerJoueursDuPack`) s'ouvrent comme une porte : tu en signes un, ou tu passes. Une de chaque par quart.
+ *
+ * DANS LA BÊTA, ELLE EST MIXTE (docs/refonte-v35-paquet.md ; JP, 12 déc. 2026 : *pack mixé de joueurs et d'autres cartes. Max
+ * un joueur gardé, mais le reste, comme tu veux*) : ses joueurs (`MIXTE[cle].joueurs`) et trois cartes (js/collection.js
+ * `tirerLesCartes` : de jeu, ou une charge d'adjoint). Tu signes un joueur au plus ; chaque carte se garde ou se laisse
+ * (`garderLaCarte`) : gardée, elle entre au paquet de la run s'il a de la place, sinon elle attend à l'atelier. Sans limite
+ * par quart : le prix monte (`prixDeLaPochette`). Tout ce qu'elle montre va à ta collection ; une charge va à ton banc.
  */
-export const pochetteLibre = (S, cle) => S.R.phase === 'bureau' && !!RUN.POCHETTES[cle] && !S.R.quart.pochettes.includes(cle) && S.R.jetons >= RUN.POCHETTES[cle];
-export function acheterLaPochette(S, cle, joueurs) {
-  const R = S.R;
+export function prixDeLaPochette(S, cle) {
+  const R = S.R, M = R.cartes && RUN.MIXTE[cle];
+  return M ? Math.round(M.base * (1 + RUN.MIXTE.PAS * R.quart.pochettes.filter(k => k === cle).length)) : RUN.POCHETTES[cle];
+}
+export const pochetteLibre = (S, cle) => S.R.phase === 'bureau' && !!RUN.POCHETTES[cle] && (!!S.R.cartes || !S.R.quart.pochettes.includes(cle)) && S.R.jetons >= prixDeLaPochette(S, cle);
+export function acheterLaPochette(S, cle, joueurs, J = null) {
+  const R = S.R, M = R.cartes && RUN.MIXTE[cle], prix = prixDeLaPochette(S, cle);
   if (!pochetteLibre(S, cle) || !joueurs.length) return false;
-  R.jetons -= RUN.POCHETTES[cle]; R.quart.pochettes.push(cle); R.achats++;
+  if (M) joueurs = joueurs.slice(0, M.joueurs);
+  // Les cartes : le dé vient de la graine et du rang de la pochette dans la run (deux pochettes le même soir ne sortent pas les mêmes).
+  const cartes = M ? tirerLesCartes(J || collectionNeuve(), generateur(`run:${R.graine}:cartes:${R.achats}`), { plancher: M.plancher }) : null;
+  R.jetons -= prix; R.quart.pochettes.push(cle); R.achats++;
   S.pochette = joueurs;
-  R.portes = { clubs: [], pochette: cle, joueurs: joueurs.map(getPlayerKey), cle: `pochette:${R.matchs.length}:${cle}`, tour: 0 };
+  R.portes = { clubs: [], pochette: cle, prix, joueurs: joueurs.map(getPlayerKey), cle: `pochette:${R.matchs.length}:${cle}`, tour: 0, ...(cartes ? { cartes, gardees: [] } : {}) };
   R.suite = []; R.phase = 'portes';
   figer(S);
   return true;
 }
-
-/* ---------- les pochettes de cartes (V35, bêta, tranche 2 : docs/refonte-v35-beta.md) ---------- */
-/*
- * Les pochettes de cartes de jeu au bureau : les jetons de la run (`R.jetons`) paient, et ce qu'elles donnent va à la
- * collection pour de bon (JP, 10 déc. 2026 : question 1). Sans limite par quart — les pochettes de joueurs, elles, restent
- * une de chaque par quart. Les charges d'adjoint jouées sortent de la collection pour de bon (JP, question 7).
- */
-export function pochetteDeCartesLibre(S, sorte) {
-  const R = S.R;
-  if (!R.cartes || R.phase !== 'bureau' || R.series) return false;
-  const P = POCHETTES_JEU[sorte];
-  return !!P && R.jetons >= P.prix;
-}
-/* Le dé de chaque pochette vient de la graine de la run et de son rang (`R.pochettesDeCartes`) : deux pochettes le même soir ne sortent pas les mêmes cartes. Rien n'est débité si elle ne s'ouvre pas. */
-export function acheterPochetteDeCartes(S, J, sorte) {
-  const R = S.R, P = POCHETTES_JEU[sorte];
-  if (!R.cartes || R.phase !== 'bureau' || R.series || !P || R.jetons < P.prix) return null;
-  // La caisse de la run paie (JP, Q1) : la collection reçoit les cartes, ses propres jetons ne bougent pas.
-  const avant = J.jetons, n = R.pochettesDeCartes || 0;
-  J.jetons = P.prix;
-  let sortie = null;
-  try { sortie = ouvrirPochetteJeu(J, sorte, generateur(`run:${R.graine}:cartes:${n}`)); } finally { J.jetons = avant; }
-  if (!sortie) return null;
-  R.jetons -= P.prix; R.pochettesDeCartes = n + 1;
-  // Chaque carte achetée entre au paquet de la run s'il y a de la place ; sinon elle attend à l'atelier (Alignement › Paquet).
-  for (const x of sortie) if (x.cle) { R.achetees = { ...(R.achetees || {}), [x.cle]: ((R.achetees || {})[x.cle] || 0) + 1 }; x.auPaquet = ajouterAuPaquet(R, J, x.cle); }
-  return sortie;
+/* Garder ou laisser une carte de la pochette ouverte (la toucher) : gardée, elle est à la run, au paquet s'il a de la place. */
+export function garderLaCarte(S, J, i) {
+  const R = S.R, P = R.portes, c = P && P.cartes && P.cartes[i];
+  if (!c || !c.cle) return false;
+  const k = P.gardees.indexOf(i), A = { ...(R.achetees || {}) };
+  if (k < 0) {
+    P.gardees.push(i); A[c.cle] = (A[c.cle] || 0) + 1; R.achetees = A;
+    c.auPaquet = ajouterAuPaquet(R, J, c.cle);
+  } else {
+    P.gardees.splice(k, 1); if (--A[c.cle] <= 0) delete A[c.cle]; R.achetees = A;
+    const p = { ...paquetDe(R) }, max = disponibles(R, c.cle);
+    if ((p[c.cle] || 0) > max) { if (max) p[c.cle] = max; else delete p[c.cle]; R.paquet = p; }
+    delete c.auPaquet;
+  }
+  return true;
 }
 /*
  * LE PAQUET DE LA RUN (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre) : chaque run · bêta repart du lot de
- * départ (`paquetDeDepart`, le même pour toutes) et y ajoute ce qu'elle achète ; à la fin, les cartes achetées restent à ta
- * collection, comme variété. `R.paquet` : { cle: exemplaires } ; `R.achetees` : ce que la run a acheté. Une run d'avant le
+ * départ (`paquetDeDepart`, le même pour toutes) et y ajoute ce qu'elle garde de ses pochettes ; à la fin, ces cartes restent à ta
+ * collection, comme variété. `R.paquet` : { cle: exemplaires } ; `R.achetees` : ce que la run a gardé. Une run d'avant le
  * 12 déc. 2026 (sans `R.paquet`) repart du lot de départ. Les maudites de ta collection prennent leur place au paquet.
  */
 const paquetDe = R => R.paquet || paquetDeDepart();
@@ -2020,24 +2024,21 @@ export function changerAuPaquetDeRun(S, J, cle) {
   R.paquet = p;
   return true;
 }
+/* Une carte du paquet qui se brise au match (le bâton chanceux qui casse, le pacte signé) : un exemplaire de moins à la run. */
+export function briserAuPaquet(S, cle) {
+  const R = S.R, p = { ...paquetDe(R) }, A = { ...(R.achetees || {}) };
+  if (!p[cle]) return false;
+  if (--p[cle] <= 0) delete p[cle];
+  if (A[cle] && --A[cle] <= 0) delete A[cle];
+  R.paquet = p; R.achetees = A;
+  return true;
+}
 /* L'atelier en liste : chaque carte que la run peut mettre au paquet, avec combien y sont. */
 export const atelierDe = R => Object.keys({ ...paquetDeDepart(), ...(R.achetees || {}) }).map(cle => ({ cle, n: paquetDe(R)[cle] || 0, max: disponibles(R, cle) }));
 /* Le paquet d'un match : tes maudites d'abord (elles y sont toujours), puis le paquet de la run, chaque carte avec son compte (la carte qui grandit). */
+export const cartesAuPaquet = R => Object.keys(paquetDe(R));
 export const paquetDuMatch = (R, J) => [...Object.entries((J && J.maudites) || {}).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle }))),
   ...Object.entries(paquetDe(R)).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...(J && J.cartes[cle] && J.cartes[cle].compte ? { compte: J.cartes[cle].compte } : {}) })))];
-export function bonusDeCartesLibre(S, J, cle) {
-  const R = S.R;
-  if (!R.cartes || R.phase !== 'bureau' || R.series || !J) return false;
-  const B = BONUS_JEU[cle];
-  return !!B && R.jetons >= B.prix;
-}
-export function acheterBonusDeCartes(S, J, cle) {
-  const R = S.R, B = BONUS_JEU[cle];
-  if (!R.cartes || R.phase !== 'bureau' || R.series || !B || R.jetons < B.prix) return false;
-  R.jetons -= B.prix;
-  J.bonus[cle]++;
-  return true;
-}
 
 /* ---------- l'alignement ---------- */
 /*
