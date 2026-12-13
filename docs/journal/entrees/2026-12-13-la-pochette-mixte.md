@@ -1,0 +1,8 @@
+# 13 déc. 2026 — La pochette mixte (le paquet qui se bâtit, tranche 1)
+
+**Au Rogue · bêta, une pochette mêle joueurs et cartes : tu signes un joueur au plus et tu gardes les cartes que tu veux ; tu en ouvres autant que tu veux, mais chacune coûte plus cher que la précédente dans le quart.** JP : *pack mixé de joueurs et d'autres cartes. Max un joueur gardé, mais le reste, comme tu veux*.
+
+- Le Bronze (deux joueurs, trois cartes ; 25, 38, 50… jetons) et l'Époque (un pilier ou mieux, trois cartes ◆◆ ou mieux ; 40, 60, 80…) remplacent les quatre pochettes d'avant ; une fois sur quatre, une des trois cartes est une charge d'adjoint. Une carte se touche pour la garder : elle entre au paquet, ou attend à l'atelier s'il est plein. Les deux bonus ne se vendent plus, ils se gagnent (JP, 13 déc.). La mini-saison du mode d'essai est partie.
+- js/run.js `prixDeLaPochette`, `garderLaCarte`, `RUN.MIXTE` ; js/collection.js `tirerLesCartes` ; js/run-scenes.js (l'étal, la pochette ouverte) ; js/match-cartes.js (381 → 248 lignes) ; sw.js 4.20.0. Corrigé : une carte qui grandit ne grandissait plus au paquet de la run ; la pochette Époque était noire (une couleur disparue).
+- Mesuré, 32 saisons du bâtisseur en bêta, avant → après : 115,8 → 116,5 points, 7,8 → 7,7 signatures, 6,7 → 5,3 pochettes : la force ne monte pas. docs/refonte-v35-paquet-1.md.
+- `check_refonte` (le jeu retire plus qu'il n'ajoute, 22 noms partis), `tout.mjs` (39), `check_mort`, `check_run` et `BETA=1 check_run` (40), `check_sauvegardes` (48), `check_scene` (43), `essai_run` (39), `check_pareil` (12 : le Rogue ne bouge pas) verts ; le parcours joué au doigt à 390, 360 et 1440 px.

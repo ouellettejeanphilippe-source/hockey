@@ -68,7 +68,7 @@ function retourHtml(M) {
     ${moi.echanges > 0 && A.cartes[h].carte === 'arret' ? `<button type="button" class="btn brasser" data-a="brassage">Brasser : ${pluriel(moi.echanges, 'échange')}</button>` : ''}</div>`;
 }
 /* Le coût d'une carte en jambes, et qui peut la porter. */
-export const coutHtml = (cle, d) => `${d.cout ? `−${d.cout} de jambes · ` : ''}${esc(quiPorte(cle))}`;
+const coutHtml = (cle, d) => `${d.cout ? `−${d.cout} de jambes · ` : ''}${esc(quiPorte(cle))}`;
 function mainHtml(M) {
   const h = M.humain, m = M.attente ? M.attente.m[h] : null, S = M[h];
   const une = c => { const d = CARTES[c.cle], off = m && m.options.some(o => o.carte === c), r = m ? (m.main.find(x => x.carte === c) || {}).raison : null;
@@ -80,10 +80,10 @@ function mainHtml(M) {
     <div class="fc"><div class="mc-lg"><h4>Pigées à cet arrêt</h4><div class="mains">${S.main.map(une).join('') || '<p class="rien">Aucune carte.</p>'}</div></div>${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
 }
 /* Une ligne de joueur dans une feuille : le visage, le nom, ses badges (un toucher dit le nom et la carte), sa cote sur 20, « usé » si ses jambes comptent. */
-export function joueurLigne(p, etat = '') {
+function joueurLigne(p, etat = '') {
   return `<li>${visage(p)}<b>${esc(nomCourt(p))}</b><span class="bs">${badgesDe(p).map(b => `<button type="button" class="bdg pal-${b.palier}" data-a="badge" data-v="${b.cle}:${b.palier}" aria-label="${esc(b.nom)} ${PALIERS[b.palier]}">${b.ico}</button>`).join('')}</span>${p.p !== 'G' && jambesDe(p) < REGLE.SEUIL_BLESSURE ? '<span class="jm">usé</span>' : ''}${etat ? `<span class="jm">${etat}</span>` : ''}<span class="c20">${cote20(p) ?? '–'}<small>/20</small></span></li>`;
 }
-export const bulleHtml = () => `<p class="bulle ${X.E.bulle ? 'dit' : ''}" aria-live="polite">${X.E.bulle ? esc(X.E.bulle) : 'Touche un badge pour savoir son nom et la carte qu\'il donne.'}</p>`;
+const bulleHtml = () => `<p class="bulle ${X.E.bulle ? 'dit' : ''}" aria-live="polite">${X.E.bulle ? esc(X.E.bulle) : 'Touche un badge pour savoir son nom et la carte qu\'il donne.'}</p>`;
 function lignesHtml(M, c) {
   const S = M[c], moi = c === M.humain;
   const bloc = (g, u) => `<div class="mc-lg"><h4>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`} · ${motJambes(S.souffle[g][u])} <button type="button" class="mc-lien" data-a="fiche" data-v="${c}:${g}:${u}">Sa fiche ›</button></h4><ul>${S.U[g][u].map(p => joueurLigne(p)).join('')}</ul></div>`;

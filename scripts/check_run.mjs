@@ -38,7 +38,7 @@
 import { SLOTS, getPersonKey, getPlayerKey, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  acheterPochetteDeCartes, placesDeRun, atelierDe, paquetDuMatch, changerAuPaquetDeRun, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
+  garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, changerAuPaquetDeRun, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { collectionNeuve, paquetDeDepart, COLLECTION } from '../js/collection.js';
@@ -225,7 +225,10 @@ function jouer(relireA) {
     } else if (m === 'pochette') {
       const k = `${R.quart.n}:${x}`;
       vu.pochettes[k] = (vu.pochettes[k] || 0) + 1;
-      if (vu.pochettes[k] > 1) faute('pochettes', k);
+      // Le Rogue : une de chaque sorte par quart. La bêta : sans limite, la pochette est mixte et son prix monte dans le quart.
+      if (!BETA && vu.pochettes[k] > 1) faute('pochettes', k);
+      if (BETA) { const M = RUN.MIXTE[x], P = R.portes, du = Math.round(M.base * (1 + RUN.MIXTE.PAS * (vu.pochettes[k] - 1)));
+        if (P.prix !== du || P.joueurs.length > M.joueurs || !(P.cartes || []).length || P.cartes.some(c => c.cle && c.niv < M.plancher)) faute('pochettes', `${k} : ${P.prix} jetons pour ${du}, ${P.joueurs.length} joueur(s), ${(P.cartes || []).length} carte(s)`); }
     } else if (m === 'bilan') {
       const Q = R.quart, ms = R.matchs.slice(Q.debut, Q.fin), pts = ms.reduce((a, y) => a + (y.gagne ? 2 : y.ot ? 1 : 0), 0);
       const rival = ms.find(y => y.sorte === 'rival'), affiches = ms.filter(y => y.sorte === 'affiche');
@@ -405,7 +408,7 @@ exiger('deux objectifs manqués coûtent un cœur, jamais sous zéro', ok('coeur
 exiger('au plus trois affiches posées par quart', ok('affiches'), dit('affiches'));
 exiger('un gros match gagné ouvre trois portes, dont le club battu', ok('portes') && A.vu.portes === A.vu.grosGagnes, dit('portes') || `${A.vu.grosGagnes} gros matchs gagnés, ${A.vu.portes} fois trois portes`);
 exiger('la caisse jamais sous zéro, le plafond jamais dépassé', ok('caisse') && ok('plafond'), dit('caisse') || dit('plafond'));
-exiger('une pochette de chaque sorte au plus par quart', ok('pochettes'), dit('pochettes') || `${A.r.pochettes} pochettes`);
+exiger(BETA ? 'la pochette mixte : ses joueurs, ses cartes à leur plancher, et son prix qui monte dans le quart' : 'une pochette de chaque sorte au plus par quart', ok('pochettes'), dit('pochettes') || `${A.r.pochettes} pochettes`);
 exiger('après chaque match, le filet revient au partant', ok('filet'), dit('filet'));
 exiger('devant le filet : ce que Ce soir dit de chaque gardien (son départ de suite, le départ où il s\'use, ses jambes) est ce que le moteur lira', ok('phrase') && A.vu.filets[0] > 0 && A.vu.filets[1] > 0, dit('phrase') || `${A.vu.filets[0]} soirs-gardiens reposés, ${A.vu.filets[1]} usés`);
 exiger('« Leur alignement » nomme le gardien que le match envoie, en saison comme en séries', ok('leurFilet') && A.vu.leursFilets >= 82, dit('leurFilet') || `${A.vu.leursFilets} matchs, le même gardien annoncé et joué`);
@@ -425,19 +428,34 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
   let ok = false, dit = 'aucun soir ordinaire gardé';
   if (G.ordinaire) {
     const S = ouvrirSeance(DONNEES, copie(G.ordinaire.R)), J = collectionNeuve(), depart = Object.values(paquetDeDepart()).reduce((a, n) => a + n, 0);
-    S.R.cartes = true; delete S.R.paquet; S.R.jetons = 1000;
-    const n0 = placesDeRun(S.R, J), achats = [];
-    for (let k = 0; k < 8; k++) achats.push(...(acheterPochetteDeCartes(S, J, 'jeu') || []));
-    const places = placesDeRun(S.R, J), entrees = achats.filter(x => x.auPaquet).length;
-    const borne = atelierDe(S.R).every(x => x.n <= x.max && x.max <= COLLECTION.PAR_CARTE);
+    S.R.cartes = true; delete S.R.paquet; delete S.R.achetees; S.R.jetons = 5000; S.R.quart.pochettes = [];
+    // Huit pochettes mixtes d'affilée, chaque carte gardée : le prix monte, deux joueurs au plus, le paquet ne passe pas vingt.
+    const n0 = placesDeRun(S.R, J), prix = [], cartes = [];
+    let joueurs = 0, regle = true;
+    for (let k = 0; k < 8; k++) {
+      const du = prixDeLaPochette(S, 'j:bronze'), avant = S.R.jetons;
+      if (!acheterLaPochette(S, 'j:bronze', S.ligue[k].pool.slice(0, 3), J)) { regle = false; break; }
+      prix.push(avant - S.R.jetons); if (avant - S.R.jetons !== du) regle = false;
+      joueurs = Math.max(joueurs, S.R.portes.joueurs.length);
+      S.R.portes.cartes.forEach((c, i) => { if (c.cle) { garderLaCarte(S, J, i); cartes.push(c); } });
+      if (k === 7) { // la dernière : une carte gardée puis laissée ne reste pas à la run
+        const i = S.R.portes.cartes.findIndex(c => c.cle), c = S.R.portes.cartes[i], a0 = S.R.achetees[c.cle];
+        garderLaCarte(S, J, i); if ((S.R.achetees[c.cle] || 0) !== a0 - 1 || S.R.portes.gardees.includes(i)) regle = false;
+        garderLaCarte(S, J, i);
+      }
+      if (apresLesPortes(S) !== 'bureau') regle = false;
+    }
+    const places = placesDeRun(S.R, J), entrees = cartes.filter(c => c.auPaquet).length;
+    const borne = atelierDe(S.R).every(c => c.n <= c.max && c.max <= COLLECTION.PAR_CARTE);
     const cle = Object.keys(S.R.paquet).find(k => S.R.paquet[k] > 0), k0 = S.R.paquet[cle];
     changerAuPaquetDeRun(S, J, cle); const sortie = !S.R.paquet[cle] && placesDeRun(S.R, J) === places - k0;
     changerAuPaquetDeRun(S, J, cle); const remise = S.R.paquet[cle] === 1;
     const match = paquetDuMatch(S.R, J).length === placesDeRun(S.R, J);
-    ok = n0 === depart && achats.length === 24 && places === n0 + entrees && places <= COLLECTION.PAQUET_MAX && achats.some(x => !x.auPaquet) && borne && sortie && remise && match;
-    dit = `le lot ${n0}, ${achats.length} cartes achetées, ${entrees} au paquet (${places} / ${COLLECTION.PAQUET_MAX}) ; l'atelier sort ${k0} et en remet une${match ? '' : ' ; le match ne joue pas ce paquet'}`;
+    const monte = prix.length === 8 && prix.every((p, k) => p === Math.round(RUN.MIXTE['j:bronze'].base * (1 + RUN.MIXTE.PAS * k)));
+    ok = regle && monte && joueurs <= RUN.MIXTE['j:bronze'].joueurs && n0 === depart && places <= COLLECTION.PAQUET_MAX && places === COLLECTION.PAQUET_MAX && cartes.some(c => !c.auPaquet) && borne && sortie && remise && match;
+    dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${entrees} au paquet (${places} / ${COLLECTION.PAQUET_MAX}) ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; l'atelier sort ${k0} et en remet une${match ? '' : ' ; le match ne joue pas ce paquet'}${regle ? '' : ' ; une pochette se règle mal'}`;
   }
-  exiger('le paquet de la run : le lot de départ, une carte achetée y entre tant qu\'il y a de la place, jamais plus de vingt, l\'atelier sort et remet, le match joue ce paquet', ok, dit);
+  exiger('la pochette mixte et le paquet de la run : le prix monte, deux joueurs au plus, une carte gardée entre au paquet tant qu\'il a de la place, jamais plus de vingt, l\'atelier sort et remet, le match joue ce paquet', ok, dit);
 }
 // Le pont des jetons vers le plafond (V35, mécanique 11 ; JP, 12 déc. : alléger un salaire, jamais le plafond), sur des
 // copies de portes ouvertes : le boni allège l'arrivant contre ses jetons, l'adoucissant ne laisse que le quart de celui qui sort,

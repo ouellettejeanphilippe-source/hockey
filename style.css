@@ -4949,7 +4949,7 @@ body[data-zone="joueurs"] .actionbar { display: none; }
 .ov-papier > span { grid-area: 1 / 1; width: min(60vw, 36vh, 240px); }
 .ov-bout { clip-path: inset(0 0 82% 0); animation: ov-bout 620ms var(--e-sortie) both; }
 .ov-reste { clip-path: inset(18% 0 0 0); animation: ov-reste 520ms ease-in 120ms both; }
-.ov-tas { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--esp-3); width: min(100%, calc(var(--n) * 172px)); padding-inline: 8px; perspective: 900px; }
+.ov-tas { display: grid; grid-template-columns: repeat(var(--col, var(--n)), minmax(0, 1fr)); gap: var(--esp-3); width: min(100%, calc(var(--col, var(--n)) * 172px)); padding-inline: 8px; perspective: 900px; }
 .ov-carte { position: relative; display: grid; align-content: start; gap: 6px; min-width: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; }
 button.ov-carte { cursor: pointer; }
 .ov-pivot { position: relative; display: grid; transform-style: preserve-3d; }
@@ -5287,7 +5287,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .carte.opt:active:not(.grise) { transform: translateY(1px); filter: brightness(1.08); }
 #cartesModal .carte.opt.grise { grid-column: 1 / -1; opacity: 0.55; filter: grayscale(0.6); cursor: default; }
 #cartesModal .carte[aria-disabled="true"]:not(.opt) { background: var(--carte-gris); box-shadow: none; }
-#cartesModal .carte.hors { opacity: 0.5; }
 #cartesModal .c-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1); min-height: 36px; padding: var(--esp-1) var(--esp-2); background: var(--bande); color: var(--bande-encre); }
 #cartesModal .c-tete .mc-ico { font-size: var(--t-4); }
 #cartesModal .c-tete b { flex: 1 1 0; min-width: 0; font: 700 var(--t-4)/1.05 var(--display); }
@@ -5393,19 +5392,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .rend b { font: 700 var(--t-4)/1.1 var(--display); }
 #cartesModal .rend span { color: var(--encre-2); white-space: nowrap; }
 #cartesModal .rend em { grid-column: 1 / -1; font-style: normal; }
-/* L'entre-deux : le comptoir, l'atelier, la feuille de la mini-saison. */
-#cartesModal .entre section { display: flex; flex-direction: column; gap: var(--esp-2); }
-#cartesModal .res { display: grid; gap: var(--esp-1); }
-#cartesModal .res li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); border-left: 4px solid var(--mauvais); background: var(--fond-1); }
-#cartesModal .res li.v { border-left-color: var(--bon); }
-#cartesModal .res span { margin-left: auto; color: var(--or); font-weight: 700; }
-#cartesModal .pocs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
-#cartesModal .poc { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); }
-#cartesModal .poc h4 { font: 700 var(--t-4)/1.1 var(--display); }
-#cartesModal .poc .btn { margin-top: auto; }
-#cartesModal .volets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1); flex: none; }
-#cartesModal .volets .btn { padding: 0 var(--esp-1); font-size: var(--t-3); }
-#cartesModal .volets .btn.on { background: var(--or); border-color: var(--or); color: var(--sur-or); }
 /* La collection : une tuile par carte (son icône, son nom, son niveau, ce qu'on en a), trois de front ; celles qui manquent en gris. */
 #cartesModal .tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); }
 #cartesModal .tuile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico nom" "niv niv" "bas bas"; align-content: start; gap: 2px var(--esp-1); min-width: 0; min-height: 44px; padding: var(--esp-2); border-radius: var(--r-1); border-top: 4px solid var(--bande); background: var(--carte-papier); color: var(--carte-encre); text-align: left; font: 500 var(--t-1)/1.25 var(--corps); }
@@ -5413,16 +5399,9 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .tuile b { grid-area: nom; min-width: 0; overflow-wrap: anywhere; font: 700 var(--t-2)/1.15 var(--display); }
 #cartesModal .tuile .c-niv { grid-area: niv; }
 #cartesModal .tuile em { grid-area: bas; font-style: normal; color: var(--carte-encre-2); }
-#cartesModal .tuile.hors { opacity: 0.55; }
 #cartesModal .tuile.manque { background: var(--carte-gris); border-top-color: var(--carte-gris); opacity: 0.6; }
-#cartesModal .tuile.neuve { box-shadow: 0 0 0 2px var(--or); }
-#cartesModal .tuile.neuve em { color: var(--carte-rouge); font-weight: 700; }
-#cartesModal .sous { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-1) var(--esp-2); font: 700 var(--t-3)/1.2 var(--display); }
-#cartesModal .sous small { font: 500 var(--t-1)/1.3 var(--corps); color: var(--encre-3); }
-#cartesModal .adt.accueil { padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); border-left: 4px solid var(--or); background: var(--fond-1); color: var(--encre); }
 #cartesModal .feuille.collection { height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }
 #cartesModal .feuille.collection h4 { margin-top: var(--esp-2); font: 700 var(--t-3)/1.2 var(--display); color: var(--encre-2); }
-#cartesModal .gagnes p { padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); border-left: 4px solid var(--or); background: var(--fond-1); }
 @media (min-width: 900px) {
   #cartesModal .feuille.moment { max-width: 860px; }
   #cartesModal .opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -5786,17 +5765,6 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-jetons > span + span > .rn-on { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
 .rn-jetons > span + span > .rn-vide { aspect-ratio: auto; place-items: center; grid-template-columns: none; border: 1px dashed color-mix(in srgb, var(--blanc) 22%, transparent); background: none; font: 600 var(--t-4)/1 var(--display); color: var(--encre-3); }
 /* Les pochettes de cartes de jeu (V35, bêta, tranche 2) : deux rangées de boutons au bureau, sans limite. */
-.rn-cartes-poch { display: grid; gap: 6px; width: 100%; padding: 10px 0 2px; }
-.rn-cartes-poch .rn-entete { margin: 0; }
-.rn-poch-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.rn-racine .rn-poch-c { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); text-align: left; color: var(--encre-2); min-height: 44px; }
-.rn-racine .rn-poch-c:hover:not(:disabled) { filter: brightness(1.18); }
-.rn-poch-c:disabled { opacity: 0.4; }
-.rn-poch-c > span:first-child { font: 600 var(--t-2)/1.3 var(--corps); }
-.rn-poch-c .rn-prix { height: auto; margin: 0; padding: 2px 6px; border: 0; background: none; font: 700 var(--t-2)/1.2 var(--display); justify-content: flex-start; }
-.rn-poch-c .rn-prix.rn-non { color: var(--encre-3); }
-.rn-poch-c .rn-prix .rn-piece { width: 14px; height: 14px; }
-.rn-bonus-c { border-style: dashed; }
 /* « Les deux clubs » : le comparatif, une mesure par rangée — ta valeur et son rang à gauche, le mot au centre, leur rang et leur valeur à droite ; le meilleur des
    deux en vert. Puis leur alignement AU COMPLET (quatre trios, trois paires, le gardien ; un nom ne se coupe pas, il passe à la ligne), la ligne de leur vedette en or. */
 .rn-mesure { display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; align-items: center; min-height: 28px; border-top: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); }
@@ -5872,6 +5840,14 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-deux p { margin: 6px 0 0; font-size: var(--t-2); line-height: 1.3; }
 .rn-etal > * { display: block; min-width: 0; }
 .rn-etal p { margin: 5px 0 0; font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.02em; text-align: center; color: var(--encre-2); }
+/* Les cartes d'une pochette mixte (docs/refonte-v35-paquet.md) : une tuile par carte, ce qu'elle fait, et son état — touchée, elle se garde. */
+.rn-cartes-p { display: grid; gap: 6px; width: 100%; }
+.rn-carte-p { display: grid; gap: 3px; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); text-align: left; font: inherit; }
+button.rn-carte-p { cursor: pointer; }
+.rn-carte-p.rn-on { border-color: var(--bon); }
+.rn-carte-p .rn-entete { margin: 0; }
+.rn-carte-p .rn-t { font-size: var(--t-2); line-height: 1.3; color: var(--encre-2); }
+.rn-carte-p em { font: 600 var(--t-1)/1.2 var(--display); font-style: normal; letter-spacing: 0.02em; }
 /* L'ouverture (js/ouverture.js) : ce qui sort, au centre de la scène ; l'enveloppe d'une récompense porte l'écusson du club battu. */
 .rn-ouverture { display: grid; align-content: center; justify-items: center; gap: var(--esp-3); padding: var(--esp-3) 0; }
 .rn-env .pochette-ico :is(img, svg) { width: 34cqw; height: auto; }
