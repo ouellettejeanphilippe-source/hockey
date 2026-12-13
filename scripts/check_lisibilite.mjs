@@ -57,7 +57,7 @@ informer('feuille lue', `${keyframes.size} @keyframes, ${regles.length} règles`
 {
   const LISTE_BLANCHE = {
     'le chargement': ['spin', 'voile-glisse'],
-    'les cartes': ['ed-scintille', 'ed-prisme', 'ed-balaie'],
+    'les cartes': ['ed-scintille', 'ed-prisme', 'ed-balaie', 'ov-tremble'],
     'Sur table': ['t-vise', 't-sifflet-point'],
   };
   const permises = new Set(Object.values(LISTE_BLANCHE).flat());

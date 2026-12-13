@@ -88,6 +88,41 @@ const doigtSur = p => {
   });
   // Le ballottage ouvert : l'offre choisie d'avance, réclamée (compté).
   d.reclamer = async () => { const offre = await p.$('#runModal [data-a="reclamer"][data-v]:not([data-v=""]):not([disabled])'); if (offre) { await offre.click(); d.n++; await p.waitForTimeout(300); return true; } return d.toucher('reclamer', null, 300); };
+  /*
+   * CE QUI SORT SE RÉVÈLE (js/ouverture.js ; JP, 12 déc. 2026) : la pochette glissée du doigt se déchire, une carte touchée
+   * se retourne, « Tout retourner » fait le reste, puis le bas mène où l'on allait. Hors compte : un rituel, pas un soir.
+   * Rend null s'il n'y a pas d'ouverture, sinon ce qu'on a vu à chaque geste (et la sauvegarde, qui ne doit pas bouger).
+   */
+  d.ouverture = async (nom = null) => {
+    if (!(await p.$('#runModal .ov'))) return null;
+    const garde = JSON.stringify(await d.run()), compte = sel => p.$$eval(`#runModal ${sel}`, l => l.length);
+    const r = { scellee: !!(await p.$('#runModal .ov-pochette[data-glisse]')) };
+    if (nom && DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-${nom}-1-scellee.png` });
+    if (r.scellee) {
+      const b = await (await p.$('#runModal .ov-pochette')).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      // Un vrai doigt (CDP) : il se pose, glisse de 80 px, se lève.
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let k = 1; k <= 6; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + k * 14, y: y - k * 2 }] }); await p.waitForTimeout(16); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.detach();
+      await p.waitForTimeout(900);
+    }
+    r.n = await compte('.ov-carte');
+    r.cachees = await compte('button.ov-carte[data-a="ouvrir-retourner"]');
+    if (nom && DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-${nom}-2-dechiree.png` });
+    if (r.cachees) { await p.locator('#runModal button.ov-carte[data-a="ouvrir-retourner"]').first().click(); await p.waitForTimeout(800); }
+    r.une = await compte('.ov-carte.ov-vue');
+    if (nom && DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-${nom}-3-une.png` });
+    if (await d.la('ouvrir-tout', null, BAS)) { await p.locator(`#runModal ${BAS} [data-a="ouvrir-tout"]`).click(); await p.waitForTimeout(1500); }
+    r.toutes = await compte('.ov-carte.ov-vue');
+    if (nom && DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-${nom}-4-toutes.png` });
+    r.suite = !!(await d.la('ouvrir-suite', null, BAS));
+    if (r.suite) { await p.locator(`#runModal ${BAS} [data-a="ouvrir-suite"]`).click(); await p.waitForTimeout(400); }
+    r.partie = !(await p.$('#runModal .ov'));
+    r.garde = JSON.stringify(await d.run()) === garde;
+    return r;
+  };
   return d;
 };
 const D = doigtSur(page), { run, la, toucher } = D;
@@ -149,6 +184,7 @@ async function leSoirPorteSesGestes() {
 
 /* Un pas : la première chose à faire que la scène offre. Rend son nom, ou null si rien ne se touche. */
 async function pas({ affiches = true } = {}) {
+  if (await D.ouverture()) { if (soir) soir.autre = true; return 'ouverture'; }
   if (await la('prendre-coach')) return (await toucher('prendre-coach', null, 600)) && 'coach';
   if (await la('repecher')) return (await toucher('repecher')) && 'repêchage';
   if (await la('relancer-roulette')) return (await toucher('relancer-roulette')) && 'roulette';
@@ -289,6 +325,7 @@ if (tardive) {
   p2.on('pageerror', e => erreurs.push(e.message));
   const d2 = doigtSur(p2), lu = d2.run;
   const clic = async (sel, attente = 300) => { await p2.click(sel); await p2.waitForTimeout(attente); };
+  let ouvertureVue = null;   // la première ouverture rencontrée au direct (des portes, une pièce, le marché), jugée plus bas
   const fiche = { visible: () => p2.$eval('#hockeyCardModal', el => getComputedStyle(el).display !== 'none' && document.elementFromPoint(195, 300) && el.contains(document.elementFromPoint(195, 300))), fermer: () => clic('#closeHockeyCardBtn', 300) };
   const directVisible = () => p2.$eval('#liveModal', el => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0).catch(() => false);
   /*
@@ -335,6 +372,8 @@ if (tardive) {
     r.n = d2.n - t0;
     // Ce que le match ouvre (une pièce, des portes) se règle sans rien prendre : hors compte.
     for (let k = 0; k < 6 && !(await p2.$(`#runModal ${BAS} [data-a="jouer"], #runModal ${BAS} [data-a="vue"]`)); k++) {
+      const o = await d2.ouverture(ouvertureVue ? null : 'ouverture');
+      if (o) { if (!ouvertureVue) ouvertureVue = o; continue; }
       const b = await p2.$('#runModal [data-a="piece-passee"]:not([disabled]), #runModal [data-a="passer"]:not([disabled])');
       if (b) { await b.click(); r.suite = true; }
       await p2.waitForTimeout(400);
@@ -401,6 +440,12 @@ if (tardive) {
   }
   exiger('un gros match va au bout au direct ; le direct, le résultat et la run disent le même pointage', !!G && !!G.resultat.garde && G.bout.auDirect === G.resultat.garde && G.resultat.auResultat === G.resultat.garde, G ? `${G.sorte} : le direct ${G.bout.auDirect}, le résultat ${G.resultat.auResultat}, la run ${G.resultat.garde}` : 'aucun gros match en six soirs');
   exiger('un nom du direct et un nom du sommaire ouvrent la fiche du joueur, par-dessus ; fermée, on est où on était', !!G && G.bout.ficheAuDirect && G.bout.directEncoreLa && A.resultat.ficheAuSommaire && A.resultat.fermee, `au direct ${G && G.bout.ficheAuDirect ? 'oui' : 'non'}, le direct encore là ${G && G.bout.directEncoreLa ? 'oui' : 'non'}, au sommaire ${A.resultat.ficheAuSommaire ? 'oui' : 'non'}`);
+  // Ce qui sort se révèle : la pochette glissée se déchire, une carte touchée se retourne, « Tout retourner » fait le reste, puis on continue ; la run gardée ne bouge pas.
+  if (ouvertureVue) {
+    const o = ouvertureVue;
+    exiger('ce qui sort se révèle : glissée, la pochette se déchire, les cartes face cachée ; une touchée se retourne ; « Tout retourner » fait le reste ; puis on continue, la run gardée intacte',
+      o.scellee && o.n >= 1 && o.cachees === o.n && o.une === 1 && o.toutes === o.n && o.suite && o.partie && o.garde, JSON.stringify(o));
+  } else informer('l\'ouverture', 'aucun gros match gagné au direct : pas jugée ici (check_scene la montre)');
   // À Ce soir : une ligne de Mon club ouvre la fiche de ton joueur — sa saison chez toi, ses derniers matchs.
   await d2.auMatch();
   if (await p2.$('#runModal [data-a="onglet"][data-v="club"]')) {

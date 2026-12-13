@@ -1972,11 +1972,12 @@ export function pochetteDeCartesLibre(S, sorte) {
 export function acheterPochetteDeCartes(S, J, sorte, de) {
   const R = S.R, P = POCHETTES_JEU[sorte];
   if (!R.cartes || R.phase !== 'bureau' || R.series || !P || R.jetons < P.prix) return null;
-  R.jetons -= P.prix;
+  // La caisse de la run paie (JP, Q1) : la collection reçoit les cartes, ses propres jetons ne bougent pas. Payé seulement si la pochette s'ouvre.
   const avant = J.jetons;
   J.jetons = P.prix;
-  const sortie = ouvrirPochetteJeu(J, sorte, de);
-  J.jetons = avant;
+  let sortie = null;
+  try { sortie = ouvrirPochetteJeu(J, sorte, de); } finally { J.jetons = avant; }
+  if (sortie) R.jetons -= P.prix;
   return sortie;
 }
 export function bonusDeCartesLibre(S, J, cle) {

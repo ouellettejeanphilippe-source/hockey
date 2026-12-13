@@ -31,9 +31,11 @@ import { NIVEAUX, nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './ni
 import { PRIX_PIECE } from './actes.js';
 import { lignesDeLaPiece, motsDeStats } from './impact.js';
 import { cartonDe, varsEquipe } from './repechage.js';
-import { carteHtml, carteDePiece, pochetteHtml } from './cartes.js';
+import { carteHtml, carteDePiece, pochetteHtml, dosDeJeu, dosDeCarton, serieDe } from './cartes.js';
 import { getTeamBand, getTeamLogoHtml } from './logos.js';
-import { NOM_VARIANTE } from './rarete.js';
+import { NOM_VARIANTE, EDITIONS } from './rarete.js';
+import { PACKS_TOUS } from './packs.js';
+import { ouvertureHtml, ouvertureFinie, carteDeLaPochette } from './ouverture.js';
 import { TEAMFULL, headshotHtml, ico } from './game.js';
 import { sommaireHtml } from './bilan.js';
 import { nomCourt } from './recit.js';
@@ -1075,12 +1077,61 @@ export function sceneMarche(S, V) {
  */
 export function sceneEtal(S) {
   const R = S.R;
-  const pochette = (cle, mot, ico, metal, quoi) => { const prix = RUN.POCHETTES[cle], prise = R.quart.pochettes.includes(cle), ok = pochetteLibre(S, cle); return `<button type="button" data-a="pochette" data-v="${cle}"${ok ? '' : ' disabled'}><span class="rn-c" style="--pk-a:var(${metal})">${pochetteHtml({ mot, ico })}</span><span class="rn-prix${ok ? '' : ' rn-non'}">${prise ? 'Ouverte ce quart' : `<i class="rn-piece"></i>${prix}`}</span><p>${quoi}${!prise && R.jetons < prix ? `<br><span class="rn-rg">Il te manque ${prix - R.jetons}</span>` : ''}</p></button>`; };
+  const pochette = (cle, quoi) => { const prix = RUN.POCHETTES[cle], prise = R.quart.pochettes.includes(cle), ok = pochetteLibre(S, cle); return `<button type="button" data-a="pochette" data-v="${cle}"${ok ? '' : ' disabled'}>${scellee(cle)}<span class="rn-prix${ok ? '' : ' rn-non'}">${prise ? 'Ouverte ce quart' : `<i class="rn-piece"></i>${prix}`}</span><p>${quoi}${!prise && R.jetons < prix ? `<br><span class="rn-rg">Il te manque ${prix - R.jetons}</span>` : ''}</p></button>`; };
   return `${hud(S, { titre: 'Les pochettes', petit: `Quart ${ROMAINS[R.quart.n]}` })}${comptoir('etal',
     `<section class="rn-panneau"><div class="rn-t">Une pochette s'ouvre comme une porte : tu y signes un joueur, ou aucun.<br><span class="rn-gris">Une de chaque par quart.</span></div></section>
-      <div class="rn-etal rn-deux">${pochette('j:bronze', 'Bronze', '🥉', '--attention', 'Trois joueurs au hasard')}${pochette('j:epoque', 'Époque', '🕰', '--rn-bleu', 'Un pilier ou mieux, d\'une époque au hasard')}</div>`,
+      <div class="rn-etal rn-deux">${pochette('j:bronze', 'Trois joueurs au hasard')}${pochette('j:epoque', 'Un pilier ou mieux, d\'une époque au hasard')}</div>`,
     panneauDuPlafond(S))}
   ${bas(bt('Retour', 'fermer-etal', { cls: 'go' }))}`;
+}
+/* Les pochettes de joueurs telles qu'on les vend : leur mot, leur icône, leur métal. L'étal et l'ouverture montrent la même. */
+const POCHETTES_DE_JOUEURS = { 'j:bronze': { mot: 'Bronze', ico: '🥉', metal: '--attention' }, 'j:epoque': { mot: 'Époque', ico: '🕰', metal: '--rn-bleu' } };
+const scellee = (cle, P = POCHETTES_DE_JOUEURS[cle]) => `<span class="rn-c" style="--pk-a:var(${P.metal})">${pochetteHtml({ mot: P.mot, ico: P.ico })}</span>`;
+
+/* ---------- l'ouverture : ce qui sort se révèle ---------- */
+/*
+ * CE QUI SORT, carte par carte, pour l'ouverture (js/ouverture.js ; JP, 12 déc. 2026 : *des vraies ouvertures de pack avec
+ * juice*) : la pochette scellée, puis les vraies cartes — les joueurs d'une pochette ou des trois portes (leur carte, celle
+ * que la porte montrera), les pièces d'un rival battu, d'une élite ou du marché, les cartes de jeu d'une pochette de la
+ * bêta. Le palier d'un joueur est son niveau ou son édition, le plus haut des deux ; celui d'une pièce, la marche où elle
+ * entre chez toi. Rend { titre, quoi, pochette, cartes, suite }. Pur : la run ne bouge pas.
+ */
+const METAL_DU_GROS = { rival: '--mauvais', elite: '--or', affiche: '--club-vif' };
+const enveloppe = (t, mot, metal) => `<span class="rn-c rn-env" style="--pk-a:var(${metal})">${pochetteHtml({ mot, ico: logo(t, 64) })}</span>`;
+export function ceQuiSort(S, V) {
+  const R = S.R, O = V.ouverture, a = R.apres;
+  const joueur = p => { const ed = editionDe(p), niv = Math.max(0, niveauDe(p, S.donnees.shard(p.s).players));
+    return { palier: Math.min(4, Math.max(EDITIONS.indexOf(ed), niv)), mot: `${esc(nomDuNiveau(niv))} · ${esc(NOM_VARIANTE[ed])}`, face: carteJ(p), dos: `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${dosDeCarton(serieDe(p.s), ed)}</span>` }; };
+  const piece = k => { const m = marcheDe(k, compteDe(k, signesDe(S))), P = PIECES[k];
+    return { palier: m ? m + 1 : 0, mot: m ? `Chez toi : ${points(m)}` : `Compte ${esc(P.qui)}`, face: carteP(k), dos: `<span class="rn-c">${dosDeJeu({ niveau: P.cadre, genreCarte: P.genre })}</span>` }; };
+  if (O.sorties) {
+    const P = POCHETTES_JEU[O.sorte];
+    return { titre: 'Ta pochette', quoi: chapeau(esc(P.nom), O.sorte === 'banc' ? 'Des charges d\'adjoint' : 'Des cartes pour ton paquet', 'rn-centre'), suite: 'Ce soir',
+      pochette: `<span class="rn-c" style="--pk-a:var(${O.sorte === 'banc' ? '--rn-bleu' : '--or'})">${pochetteHtml({ mot: O.sorte === 'banc' ? 'Le banc' : 'Cartes de jeu', ico: P.ico })}</span>`,
+      cartes: O.sorties.map(x => { const c = carteDeLaPochette(x); return { ...c, face: `<span class="rn-c">${c.face}</span>`, dos: `<span class="rn-c">${c.dos}</span>` }; }) };
+  }
+  if (R.phase === 'portes' && R.portes.pochette) {
+    const k = R.portes.pochette;
+    return { titre: 'Ta pochette', quoi: chapeau(esc(PACKS_TOUS[k].nom), k === 'j:bronze' ? 'Trois joueurs au hasard' : 'Un pilier ou mieux', 'rn-centre'), suite: 'Voir les joueurs', pochette: scellee(k), cartes: (S.pochette || []).map(joueur) };
+  }
+  if (R.phase === 'portes') {
+    const offres = R.portes.clubs.map(c => (vestiaireDe(S, c).find(y => y.tient) || {}).p).filter(Boolean);
+    return { titre: 'Trois joueurs', quoi: chapeau(a && a.t ? `${esc(surnom(a.t))} battus` : 'Trois vestiaires', 'Un joueur par vestiaire', 'rn-centre'), suite: 'Voir les trois',
+      pochette: enveloppe(a && a.t ? a.t : 'YOU', a && a.t ? surnom(a.t) : 'Les portes', METAL_DU_GROS[a && a.sorte] || '--club-vif'), cartes: offres.map(joueur) };
+  }
+  if (R.phase === 'piece') return { titre: 'Ta pièce', quoi: chapeau(`${esc(surnom(a.t))} battus`, 'Une pièce de banc parmi trois', 'rn-centre'), suite: 'Choisir ta pièce',
+    pochette: enveloppe(a.t, surnom(a.t), METAL_DU_GROS[a.sorte] || '--or'), cartes: a.offertes.map(piece) };
+  return { titre: 'Le marché', quoi: chapeau(`Quart ${ROMAINS[R.quart.n]}`, 'Trois pièces de banc à vendre', 'rn-centre'), suite: 'Au marché',
+    pochette: enveloppe('YOU', 'Le marché', '--rn-bleu'), cartes: R.marche.pieces.map(piece) };
+}
+/*
+ * L'OUVERTURE : la pochette au centre, puis ses cartes ; le décor reste celui du Rogue, le jus est sur la pochette et les
+ * cartes. « Tout retourner » est dans le bas ; tout retourné, le bas mène où on allait (l'échange, la pièce, le marché).
+ */
+export function sceneOuverture(S, V) {
+  const x = ceQuiSort(S, V), O = V.ouverture, n = x.cartes.length, reste = n - O.vues.length;
+  return `${hud(S, { titre: x.titre, petit: '' })}${milieu(`${x.quoi}${ouvertureHtml(O, x.cartes, { pochette: x.pochette, dit: 'Tout est retourné' })}`, 'rn-ouverture', 'ouverture')}
+  ${bas(ouvertureFinie(O, n) ? bt(x.suite, 'ouvrir-suite', { cls: 'go' }) : bt('Tout retourner', 'ouvrir-tout', { petit: O.dechiree ? pluriel(reste, 'carte') : 'La pochette aussi' }))}`;
 }
 
 /* ---------- le ballottage, une histoire ---------- */

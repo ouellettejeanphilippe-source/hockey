@@ -203,6 +203,16 @@ const SONS = {
     bruit(c, t, { gain: 0.18, dec: 0.04, type: 'bandpass', freq: 2200, q: 1.2 });
     note(c, t + 0.02, { forme: 'triangle', freq: 523, vers: 784, gain: 0.07, dec: 0.16 });
   },
+  /* V35, l'ouverture d'une pochette : le papier qui se déchire — un souffle aigu qui descend, grené de petits accrocs. */
+  dechire(c, t) {
+    bruit(c, t, { gain: 0.16, att: 0.01, dec: 0.32, type: 'bandpass', freq: 4200, vers: 1400, q: 0.9 });
+    [0.03, 0.08, 0.12, 0.17, 0.21, 0.26].forEach((d, i) => bruit(c, t + d, { gain: 0.09 - i * 0.008, dec: 0.015, type: 'highpass', freq: 3000 + (i % 2) * 1500 }));
+  },
+  /* Une carte qui se retourne : le carton qui claque, et l'air qu'il déplace. */
+  retourne(c, t) {
+    bruit(c, t, { gain: 0.1, att: 0.02, dec: 0.1, type: 'bandpass', freq: 1600, vers: 3200, q: 0.7 });
+    bruit(c, t + 0.11, { gain: 0.16, dec: 0.03, type: 'bandpass', freq: 2400, q: 1.2 });
+  },
   /* Une carte refusée (trop chère) : un bruit sourd, sans note. */
   refus(c, t) { note(c, t, { forme: 'sine', freq: 200, vers: 140, gain: 0.08, dec: 0.12 }); },
   /* ---- L'INTERFACE (1.0, R1) : le curseur, la confirmation, le retour ---- */

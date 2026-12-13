@@ -4304,3 +4304,19 @@ JP, à la question posée avec les chiffres : *Corriger*.
 **Le juge** : `check_run` (34 vérifications) — dans chacun des 31 clubs, le numéro un a gardé de 50 à 87 % des matchs ; le gardien annoncé avant chaque match est celui de sa feuille (103 matchs) ; en séries, c'est leur numéro un (21 matchs). `check_pareil` est rouge par construction contre un `origin/main` d'avant la correction (les robots ne jouent plus la même saison) : il redevient le juge des refontes une fois celle-ci fusionnée.
 
 **Reste** : la difficulté d'une première run (le naïf congédié 39 fois sur 64), à la tranche 4.
+
+## Ouvrir une pochette : déchirer, puis retourner (12 déc. 2026)
+
+JP : *je veux des vraies ouvertures de pack avec juice*. Avant, ouvrir une pochette au bureau, c'était un son, une vibration courte et la liste de ce qui était sorti ; une récompense (la pièce d'un rival, les trois joueurs après un gros match, le marché du quart) arrivait toute retournée.
+
+**Tranché par JP**, deux questions : le rituel, **déchirer, puis retourner** (préféré à une main en éventail qu'on retourne dans l'ordre qu'on veut, et à la révélation automatique) ; il vaut pour **les pochettes de cartes de jeu et du banc, les pochettes de joueurs (le Bronze, l'Époque) et les récompenses** — un toucher de plus par carte est accepté pour ce rituel.
+
+**Retenu** : un seul composant (`js/ouverture.js`) que chaque hôte nourrit de ce qui sort ; l'état du rituel vit dans la vue, jamais dans la sauvegarde. La pochette scellée se glisse du pouce (ou se touche, ou A) : le papier part en deux, un son de déchirure ; les cartes sortent en pile, face cachée, les vraies cartes du jeu (le carton du joueur, la carte de jeu, la pièce de banc), leur dos à la couleur de leur palier (le niveau ou l'édition du joueur, le niveau d'une carte de jeu, la marche d'une pièce chez toi) ; une rare tremble ; chaque toucher en retourne une, la rare en `pic`. « Tout retourner » va vite. Une récompense s'ouvre dans une enveloppe à l'écusson du club battu.
+
+**Ce qui ne rejoue pas** : une run rouverte en plein rituel montre ce qui est sorti, sans rouvrir la pochette ; sous `prefers-reduced-motion`, pas de rituel, les cartes sont là, face visible. L'ouverture n'écrit rien de plus que l'achat.
+
+**Corrigé en chemin** : une pochette de cartes de jeu du Rogue · bêta débitait ses 30 jetons puis plantait (`de is not a function` : la graine passait en chaîne au lieu d'un générateur) ; elle s'ouvre, et la caisse n'est débitée que si la pochette s'ouvre.
+
+**Le juge** : `essai_run` (39 vérifications) — après un gros match gagné au direct, glissée d'un vrai doigt la pochette se déchire, ses cartes sortent face cachée, une touchée se retourne, « Tout retourner » fait le reste, puis on continue, la run gardée intacte.
+
+**Pas fait** : le comptoir du match à cartes de l'exhibition garde sa liste (le mode d'essai part à la tranche 3 de la bêta) ; `check_scene` ne montre pas le rituel (ses scènes s'ouvrent de sauvegardes, qui ne le rejouent pas).
