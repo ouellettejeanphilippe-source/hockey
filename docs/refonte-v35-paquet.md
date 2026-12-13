@@ -99,6 +99,8 @@ JP, 13 déc. 2026 : *les trios et paires sont pas toujours comptabilisés comme 
 - **Une unité** (un trio ou une paire, à toi ou à eux) : l'effet ne joue que quand cette unité est sur la glace.
 - **Tout le club** : l'effet joue pour tous, quelques minutes. Plus rare, plus fort.
 
+**Comme c'est joué** (tranche 2b, 13 déc.) : un effet d'unité ne joue que quand ce trio ou cette paire est sur la glace à forces égales, et ses minutes sont des minutes de glace de l'unité, pas d'horloge (`effet`, `joue`, `clorePresence`, js/combat.js) : la carte pèse autant qu'avant, là où elle le dit, et aucun chiffre n'a eu à monter. La règle de classement : un patineur la porte, elle vise son unité, qui saute ; sinon (la foule, l'arbitre, ton gardien, ton coach), tout le club ; 21 exceptions tranchées à la main (`vise` de l'option). Pendant une punition, tout le club : les trios ne sautent pas. Sur 128 options qui changent les tirs, 58 visent une unité et 70 tout le club : le club n'est pas « plus rare », à revoir avec JP.
+
 La cible s'écrit sur la carte, avec le nom de l'unité (« ton 2e trio », « leur trio sur la glace », « tout ton club »). Une carte d'unité pèse à peu près trois fois moins qu'une carte de club de même chiffre : ses chiffres ou sa durée montent pour compenser, à la mesure.
 
 ### 3.9 Le brouillard
@@ -209,7 +211,7 @@ Une PR chacune, dans l'ordre.
 1. **La pochette mixte** — *livrée le 13 déc. 2026, son extrait : `docs/refonte-v35-paquet-1.md`* (ce qui a été choisi en codant, la mesure : la force ne monte pas) : le tirage, le prix qui monte, la scène de la pochette ouverte, les robots — `BETA=1 check_run`, `check_sauvegardes`, `check_scene`, `essai_run`, `BETA=1 mesure_run`, `check_refonte`.
 2. **La carte se lit**, en quatre PR :
    - **2a · L'usage** (§ 3.7) — *livrée le 13 déc. 2026* (docs/journal/entrees/2026-12-13-l-usage-des-cartes.md) : les cartes de ton club offertes quand leur joueur saute, « une fois par match » qui sort du match — `check_reprise`, `BETA=1 check_run`, les cartes remesurées en paires, `BETA=1 mesure_run`.
-   - **2b · La cible** (§ 3.8) : un joueur, une unité ou le club, jouée pour vrai ; les 147 effets reclassés — les mêmes juges, et tout remesuré en paires.
+   - **2b · La cible** (§ 3.8) — *livrée le 13 déc. 2026* (docs/journal/entrees/2026-12-13-la-cible-des-cartes.md) : un joueur, une unité ou le club, jouée pour vrai, écrite sur l'option — `check_cible`, `check_reprise`, `BETA=1 check_run` ; 13 cartes remesurées en paires, `BETA=1 mesure_run`.
    - **2c · Le brouillard** (§ 3.9) : eux en fourchette, les cartes qui le lèvent — `check_scene`, un juge à écrire (la vraie valeur est dans la fourchette, la fourchette ne bouge pas).
    - **2d · La face et ses trois endroits** (tranché 20 ; docs/maquettes/v35-trois-endroits.html) : les cartes par trio à Alignement › Lignes, le paquet sur une table à Alignement › Paquet, le classeur sous Mon club ; le carton de hockey 5:7, l'usage au coin, la cible, « qui la porte chez toi », toucher puis « Jouer » (JP, 13 déc.), les jambes sur 100 — `check_scene`, `check_hauteur`, `check_clarte`.
 3. **L'étage** : `etage` et `famille` sur les 161 cartes, la table par quart — `check_packs`, `BETA=1 mesure_run`.

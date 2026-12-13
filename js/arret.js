@@ -52,7 +52,7 @@ function optionHtml(o) {
   const niv = o.niveau ? `<span class="c-niv" aria-label="niveau ${o.niveau}">${'◆'.repeat(o.niveau)}</span>` : '';
   return `<button type="button" class="carte opt fam-${fam} ${o.carte && o.carte.forte ? 'forte' : ''} ${o.choix ? 'choix' : ''}" data-a="jouer" data-v="${esc(o.cle)}">
     <span class="c-tete"><span class="mc-ico" aria-hidden="true">${o.ico || ''}</span><b>${esc(o.choix ? CARTES[o.carte.cle].nom : o.nom)} ${niv}</b><em>${o.sorte === 'carte' ? `${USAGES[o.usage] || 'pigée'}${o.choix ? ' · un choix' : ''}` : o.sorte === 'adjoint' ? 'adjoint · une charge' : 'toujours là'}</em></span>
-    ${o.choix ? `<span class="c-choix">${esc(o.choix)}</span>` : ''}<span class="c-cout">${o.porteur ? `${esc(nomCourt(o.porteur))} · ` : ''}${esc(o.cout)}</span><span class="c-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</span>${cond}${part}${vu}${rq}${duel}</button>`;
+    ${o.choix ? `<span class="c-choix">${esc(o.choix)}</span>` : ''}<span class="c-cout">${o.vise ? `Vise ${esc(o.vise.nom)} · ` : ''}${o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? `${esc(nomCourt(o.porteur))} · ` : ''}${esc(o.cout)}</span><span class="c-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</span>${cond}${part}${vu}${rq}${duel}</button>`;
 }
 function momentHtml(M) {
   const h = M.humain, o = autre(h), m = M.attente.m[h], O = M[o], u = m.eux.unite, I = m.eux.intention;
