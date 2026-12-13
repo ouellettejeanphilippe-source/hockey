@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<title>V35 · Où vivent tes cartes, et comment tu bâtis — trois directions</title>
+<style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 400 800; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); }
+:root { --noir: #0d0b0a; --pan: #1c1816; --pan2: #262019; --filet: #3a322d; --tx: #efe9e1; --gris: #a39a90; --or: #e0b36a; --club: #f47a20; --vert: #4fc38a; --rouge: #e0524a;
+  --att: #e2a03c; --def: #3f83b8; --rob: #b8473f; --jeu: #3f9a66; --base: #59616f; --maud: #3b2f4a; --glace: #e9f1f6; --glace2: #cfdde7; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #050404; color: var(--tx); font: 500 13px/1.35 Manrope, system-ui, sans-serif; width: 1290px; padding: 18px; }
+h1 { font: 800 26px/1 "Barlow Condensed"; text-transform: uppercase; margin: 0 0 4px; }
+.intro { color: var(--gris); max-width: 900px; margin: 0 0 16px; }
+.trois { display: grid; grid-template-columns: repeat(3, 390px); gap: 28px; align-items: start; }
+.dir h2 { font: 800 19px/1.05 "Barlow Condensed"; text-transform: uppercase; color: var(--or); margin: 0 0 4px; }
+.dir p.d { color: var(--gris); margin: 0 0 10px; min-height: 74px; }
+.tel { width: 390px; height: 844px; background: var(--noir); border-radius: 22px; outline: 2px solid #2a2420; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.hud { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--filet); font: 800 15px/1 "Barlow Condensed"; text-transform: uppercase; }
+.hud .e { width: 30px; height: 30px; border-radius: 50%; background: var(--club); display: grid; place-items: center; color: #111; }
+.hud small { display: block; font: 700 10px/1.2 "Barlow Condensed"; color: var(--gris); letter-spacing: .08em; }
+.hud .d { margin-left: auto; display: flex; gap: 10px; color: var(--or); }
+.corps { flex: 1; overflow: hidden; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; }
+.onglets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--filet); background: #14110f; }
+.onglets div { padding: 9px 0 10px; text-align: center; font: 700 11px/1.1 "Barlow Condensed"; color: var(--gris); }
+.onglets div i { display: block; font-style: normal; font-size: 17px; margin-bottom: 2px; }
+.onglets .on { color: #fff; background: #241e1a; }
+.k { font: 800 11px/1 "Barlow Condensed"; letter-spacing: .14em; text-transform: uppercase; color: var(--or); display: flex; justify-content: space-between; align-items: baseline; }
+.k span { color: var(--gris); letter-spacing: .04em; }
+.pan { background: var(--pan); border: 1px solid var(--filet); border-radius: 10px; padding: 8px 10px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; }
+.seg div { padding: 9px 4px; text-align: center; border-radius: 8px; background: var(--pan2); font: 700 13px/1 "Barlow Condensed"; }
+.seg .on { background: var(--club); color: #111; }
+.bt { margin-top: auto; padding: 14px; border-radius: 10px; background: var(--vert); color: #06140c; text-align: center; font: 800 15px/1 "Barlow Condensed"; }
+.bt.gris { background: var(--pan2); color: var(--tx); }
+
+/* La carte (la face A, tranchée le 12 déc.) */
+.c { position: relative; aspect-ratio: 5 / 7; border-radius: 6px; background: linear-gradient(160deg, #f4efe4, #d9d0bf); box-shadow: 0 0 0 1px #000; overflow: hidden; container-type: inline-size; }
+.c .fen { position: absolute; inset: 4cqw 4cqw 36% 4cqw; border-radius: 3cqw; background: linear-gradient(90deg, transparent 49%, rgba(200,40,40,.5) 49% 51%, transparent 51%), linear-gradient(90deg, transparent 22%, rgba(40,90,200,.4) 22% 24%, transparent 24% 76%, rgba(40,90,200,.4) 76% 78%, transparent 78%), radial-gradient(circle at 50% 55%, var(--glace) 0 40%, var(--glace2) 100%); }
+.c .ico { position: absolute; inset: 12cqw 0 36% 0; display: grid; place-items: center; font-size: 30cqw; line-height: 1; font-family: 'Segoe UI Emoji', sans-serif; }
+.c .pl { position: absolute; left: 4cqw; right: 4cqw; bottom: 4cqw; height: calc(36% - 6cqw); border-radius: 3cqw; background: var(--b, var(--base)); color: #fff; padding: 3cqw 4cqw; display: flex; flex-direction: column; justify-content: space-between; }
+.c .nom { font: 800 12.5cqw/0.95 "Barlow Condensed"; }
+.c .fx { font: 700 8.4cqw/1.1 Manrope; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c .us { position: absolute; top: 0; left: 0; height: 15cqw; min-width: 22cqw; padding: 0 3cqw; display: flex; align-items: center; gap: 1.5cqw; background: #111; color: #fff; border-bottom-right-radius: 5cqw; font: 800 9cqw/1 "Barlow Condensed"; z-index: 2; }
+.c .gm { position: absolute; top: 3cqw; right: 4cqw; font: 800 9cqw/1 "Barlow Condensed"; color: #333; z-index: 2; }
+.c .ci { position: absolute; left: 6cqw; bottom: calc(36% + 2cqw); background: rgba(0,0,0,.8); color: #fff; font: 800 8cqw/1 "Barlow Condensed"; padding: 1.4cqw 2.6cqw; border-radius: 3cqw; z-index: 2; }
+.c.vide { background: none; box-shadow: inset 0 0 0 1.5px #3a322d; border-radius: 6px; }
+.c.vide::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: #4a403a; font: 700 22px/1 Manrope; }
+.c.hors { opacity: .38; }
+.c.x2::before { content: "×2"; position: absolute; right: 3cqw; bottom: calc(36% + 2cqw); z-index: 3; background: var(--or); color: #111; font: 800 9cqw/1 "Barlow Condensed"; padding: 1.2cqw 2.4cqw; border-radius: 3cqw; }
+.c.sel { outline: 2.5px solid var(--or); outline-offset: 1px; }
+.r { width: 6cqw; height: 6cqw; border-radius: 50%; background: #fff; display: inline-block; }
+.g5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.att { --b: var(--att); } .def { --b: var(--def); } .rob { --b: var(--rob); } .jeu { --b: var(--jeu); } .mau { --b: var(--maud); }
+
+/* B : l'alignement */
+.lg { display: grid; grid-template-columns: 1fr 104px; gap: 8px; align-items: center; background: var(--pan); border: 1px solid var(--filet); border-radius: 10px; padding: 7px 8px; }
+.lg b { font: 800 12px/1 "Barlow Condensed"; letter-spacing: .08em; text-transform: uppercase; color: var(--or); display: block; margin-bottom: 4px; }
+.jo { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 0; }
+.jo i { font-style: normal; width: 18px; text-align: center; }
+.jo em { margin-left: auto; font-style: normal; font-weight: 800; color: var(--gris); }
+.lg .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pile { display: flex; align-items: center; gap: 10px; }
+.pile .tas { position: relative; width: 46px; height: 62px; flex: none; }
+.pile .tas i { position: absolute; inset: 0; border-radius: 5px; background: linear-gradient(160deg, #f4efe4, #cfc5b2); box-shadow: 0 0 0 1px #000; }
+.pile .tas i:nth-child(1) { transform: translate(-4px, 3px) rotate(-6deg); } .pile .tas i:nth-child(2) { transform: translate(3px, 1px) rotate(4deg); }
+.pile .tas b { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; color: #111; font: 800 17px/1 "Barlow Condensed"; }
+
+/* C : le classeur */
+.barre { display: flex; gap: 5px; }
+.barre div { padding: 6px 9px; border-radius: 99px; background: var(--pan2); font: 700 12px/1 "Barlow Condensed"; }
+.barre .on { background: var(--tx); color: #111; }
+.fiche { background: #efe6d2; color: #1b1410; border-radius: 10px; padding: 9px 11px; font-size: 12px; display: grid; grid-template-columns: 78px 1fr; gap: 10px; }
+.fiche h4 { margin: 0 0 3px; font: 800 17px/1 "Barlow Condensed"; }
+.fiche .l { display: flex; justify-content: space-between; border-top: 1px solid #cfc3a8; padding: 3px 0; }
+.fiche .l b { font-family: "Barlow Condensed"; font-weight: 800; }
+.jauge { height: 8px; border-radius: 9px; background: var(--pan2); overflow: hidden; }
+.jauge i { display: block; height: 100%; background: var(--or); }
+.cont { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 390px); gap: 28px; color: var(--gris); font-size: 12.5px; }
+.cont b { color: var(--tx); }
+</style>
+</head>
+<body>
+<h1>Tes cartes : trois endroits, un rôle chacun</h1>
+<p class="intro">Ta réponse du 13 déc. : tout garder, mais à des endroits différents. L'Alignement dit <b>d'où viennent</b> tes cartes de joueurs ; le Paquet dit <b>ce que tu joues ce soir</b> ; le Classeur garde <b>tout ce que tu as vu</b>. La même face de carte partout, la même fiche au toucher. 390 × 844, données d'exemple.</p>
+
+<div class="trois">
+
+<!-- ================= A ================= -->
+<div class="dir" style="order:2">
+<h2>2 · Alignement › Paquet : ce que tu joues ce soir</h2>
+<p class="d">Slay the Spire. Ton paquet de 20 sur une table, avec ses places vides, puis ce qui joue sans se piger : ton banc, tes charges, ta règle de saison. S'ouvre aussi de la pile de Ce soir et à l'arrêt.</p>
+<div class="tel">
+  <div class="hud"><span class="e">★</span><div>Alignement<small>Quart I · match 5 de 82</small></div><div class="d"><span>◉ 275</span><span style="color:#e04a6a">♥♥</span></div></div>
+  <div class="corps">
+    <div class="seg"><div>Lignes</div><div class="on">Paquet</div><div>Banc</div><div>Forme</div></div>
+    <div class="pan" style="display:flex;justify-content:space-between;font-size:12px"><span>☰ <b>5 cartes de tes joueurs</b> · offertes quand ils sautent</span><b>Lignes ›</b></div>
+    <div class="k">Ton paquet · pigé à l'arrêt <span>16 / 20</span></div>
+    <div class="g5">
+      <div class="c att x2"><div class="us">↻</div><div class="gm">◆</div><div class="fen"></div><div class="ico">⚔</div><div class="pl"><div class="nom">Le deux contre un</div><div class="fx">Une chance</div></div></div>
+      <div class="c jeu x2"><div class="us">↻</div><div class="gm">◆</div><div class="fen"></div><div class="ico">🧭</div><div class="pl"><div class="nom">La sortie de zone</div><div class="fx">Tu lances plus</div></div></div>
+      <div class="c att x2"><div class="us">↻</div><div class="gm">◆</div><div class="fen"></div><div class="ico">📍</div><div class="pl"><div class="nom">Le tir de la pointe</div><div class="fx">Une chance</div></div></div>
+      <div class="c jeu"><div class="us">↻</div><div class="gm">◆</div><div class="fen"></div><div class="ico">🚪</div><div class="pl"><div class="nom">L'entrée de zone</div><div class="fx">Tu lances plus</div></div></div>
+      <div class="c def"><div class="us">↻</div><div class="gm">◆</div><div class="fen"></div><div class="ico">🧹</div><div class="pl"><div class="nom">Le dégagement</div><div class="fx">Ils lancent moins</div></div></div>
+      <div class="c jeu"><div class="us">↻</div><div class="gm">◆</div><div class="fen"></div><div class="ico">⭕</div><div class="pl"><div class="nom">La mise en jeu gagnée</div><div class="fx">Tu lances plus</div></div></div>
+      <div class="c att"><div class="us">↻</div><div class="gm">◆◆</div><div class="fen"></div><div class="ico">↔</div><div class="pl"><div class="nom">La passe transversale</div><div class="fx">Une chance</div></div></div>
+      <div class="c rob"><div class="us">↻</div><div class="gm">◆◆</div><div class="fen"></div><div class="ico">🐻</div><div class="pl"><div class="nom">L'échec avant</div><div class="fx">Ils lancent moins</div></div></div>
+      <div class="c rob"><div class="us"><span class="r"></span></div><div class="gm">◆◆◆</div><div class="fen"></div><div class="ico">🥊</div><div class="pl"><div class="nom">Le gardien bagarreur</div><div class="fx">Une fois par match</div></div></div>
+      <div class="c jeu"><div class="us">↻</div><div class="gm">◆◆</div><div class="fen"></div><div class="ico">✋</div><div class="pl"><div class="nom">La punition à retardement</div><div class="fx">Une chance</div></div></div>
+      <div class="c vide"></div><div class="c vide"></div><div class="c vide"></div><div class="c vide"></div><div class="c vide"></div>
+    </div>
+    <div class="k">Ton banc <span>5 pièces · 4 charges</span></div>
+    <div class="g5">
+      <div class="c def"><div class="us">📌</div><div class="fen"></div><div class="ico">🔧</div><div class="pl"><div class="nom">L'étouffoir</div><div class="fx">2 / 3 ○○○</div></div></div>
+      <div class="c jeu"><div class="us">📌</div><div class="fen"></div><div class="ico">🏒</div><div class="pl"><div class="nom">Les manieurs</div><div class="fx">3 / 7 ○○○</div></div></div>
+      <div class="c jeu"><div class="us">📌</div><div class="fen"></div><div class="ico">🅰</div><div class="pl"><div class="nom">Les passeurs</div><div class="fx">24 / 30 ●●○</div></div></div>
+      <div class="c"><div class="us"><span class="r"></span><span class="r"></span></div><div class="fen"></div><div class="ico">💪</div><div class="pl"><div class="nom">Le préparateur</div><div class="fx">2 charges</div></div></div>
+      <div class="c"><div class="us"><span class="r"></span></div><div class="fen"></div><div class="ico">📼</div><div class="pl"><div class="nom">Le vidéo</div><div class="fx">1 charge</div></div></div>
+    </div>
+    <div class="pan" style="display:flex;justify-content:space-between;font-size:12px"><span>📜 <b>Pas de point de défaite</b> · la saison</span><span>🚌 <b>La navette de Laval</b> · ta run</span></div>
+  </div>
+  <div class="onglets"><div><i>⌂</i>Ce soir</div><div class="on"><i>☰</i>Alignement</div><div><i>$</i>Masse</div><div><i>▥</i>Ligue</div><div><i>👕</i>Mon club</div></div>
+</div>
+</div>
+
+<!-- ================= B ================= -->
+<div class="dir" style="order:1">
+<h2>1 · Alignement › Lignes : d'où viennent tes cartes</h2>
+<p class="d">EHM. Chaque trio montre ses joueurs et les cartes qu'il t'offre quand il saute (deux au plus). Déplacer un joueur change la carte sous tes yeux. La pile du bas ouvre le Paquet.</p>
+<div class="tel">
+  <div class="hud"><span class="e">★</span><div>Alignement<small>Quart I · match 5 de 82</small></div><div class="d"><span>◉ 275</span><span style="color:#e04a6a">♥♥</span></div></div>
+  <div class="corps">
+    <div class="seg"><div class="on">Lignes</div><div>Paquet</div><div>Banc</div><div>Forme</div></div>
+    <div class="lg"><div><b>1er trio · jambes 92</b>
+      <div class="jo"><i>🎯</i>Audette<em>15</em></div><div class="jo"><i>🅰</i>Lysiak<em>14</em></div><div class="jo"><i>🏒</i>Hall<em>16</em></div></div>
+      <div class="g2"><div class="c att"><div class="us">☰</div><div class="fen"></div><div class="ico">🎯</div><div class="pl"><div class="nom">Tir sur réception</div></div></div><div class="c jeu"><div class="us">☰</div><div class="fen"></div><div class="ico">🅰</div><div class="pl"><div class="nom">Passe dans l'enclave</div></div></div></div></div>
+    <div class="lg"><div><b>2e trio · jambes 88</b>
+      <div class="jo"><i>🥷</i>Vrana<em>13</em></div><div class="jo"><i>🔧</i>Komarov<em>11</em></div><div class="jo"><i>·</i>Lupul<em>10</em></div></div>
+      <div class="g2"><div class="c def"><div class="us">☰</div><div class="fen"></div><div class="ico">🥷</div><div class="pl"><div class="nom">L'ombre</div></div></div><div class="c vide"></div></div></div>
+    <div class="lg"><div><b>3e trio · jambes 95</b>
+      <div class="jo"><i>🪠</i>Richter<em>9</em></div><div class="jo"><i>👊</i>Yonkman<em>8</em></div><div class="jo"><i>·</i>Hunter<em>10</em></div></div>
+      <div class="g2"><div class="c rob"><div class="us">☰</div><div class="fen"></div><div class="ico">🪠</div><div class="pl"><div class="nom">Aller dans le coin</div></div></div><div class="c rob"><div class="us">☰</div><div class="fen"></div><div class="ico">👊</div><div class="pl"><div class="nom">Le policier</div></div></div></div></div>
+    <div class="lg"><div><b>1re paire · jambes 90</b>
+      <div class="jo"><i>🧱</i>Stuart<em>14</em></div><div class="jo"><i>🚀</i>Keith<em>15</em></div></div>
+      <div class="g2"><div class="c def"><div class="us">☰</div><div class="fen"></div><div class="ico">🧱</div><div class="pl"><div class="nom">Le tir bloqué</div></div></div><div class="c jeu"><div class="us">☰</div><div class="fen"></div><div class="ico">🅰</div><div class="pl"><div class="nom">Passe dans l'enclave</div></div></div></div></div>
+    <div class="pan" style="font-size:12px;color:var(--gris)">4e trio, 2e et 3e paires : dessous, en défilant dans le cadre.</div>
+    <div class="pan pile" style="margin-top:auto"><div class="tas"><i></i><i></i><i></i><b>16</b></div><div><div class="k" style="margin-bottom:3px">Ton paquet pigé <span>16 / 20</span></div><div style="font-size:12px;color:var(--gris)">10 générales · 5 de club · 1 forte<br>4 places libres · <b style="color:var(--tx)">Ouvrir ›</b></div></div></div>
+  </div>
+  <div class="onglets"><div><i>⌂</i>Ce soir</div><div class="on"><i>☰</i>Alignement</div><div><i>$</i>Masse</div><div><i>▥</i>Ligue</div><div><i>👕</i>Mon club</div></div>
+</div>
+</div>
+
+<!-- ================= C ================= -->
+<div class="dir" style="order:3">
+<h2>3 · Mon club › Classeur : tout ce que tu as vu</h2>
+<p class="d">Pokémon. Ton album : les cartes gardées cette saison en haut, tout ce que tu as déjà vu dessous, par famille. Une famille fermée dit le trophée qui l'ouvre. C'est ici qu'une carte passe au paquet ou en sort.</p>
+<div class="tel">
+  <div class="hud"><span class="e">★</span><div>Ton classeur<small>Quart I · match 5 de 82</small></div><div class="d"><span>✕</span></div></div>
+  <div class="corps">
+    <div class="k">Cette saison · au paquet <span>16 / 20 · 4 places libres</span></div>
+    <div class="jauge"><i style="width:80%"></i></div>
+    <div class="g5">
+      <div class="c att x2"><div class="us">↻</div><div class="fen"></div><div class="ico">⚔</div><div class="pl"><div class="nom">Le deux contre un</div></div></div>
+      <div class="c jeu x2"><div class="us">↻</div><div class="fen"></div><div class="ico">🧭</div><div class="pl"><div class="nom">La sortie de zone</div></div></div>
+      <div class="c att x2"><div class="us">↻</div><div class="fen"></div><div class="ico">📍</div><div class="pl"><div class="nom">Le tir de la pointe</div></div></div>
+      <div class="c jeu"><div class="us">↻</div><div class="fen"></div><div class="ico">🚪</div><div class="pl"><div class="nom">L'entrée de zone</div></div></div>
+      <div class="c def"><div class="us">↻</div><div class="fen"></div><div class="ico">🧹</div><div class="pl"><div class="nom">Le dégagement</div></div></div>
+      <div class="c jeu"><div class="us">↻</div><div class="fen"></div><div class="ico">⭕</div><div class="pl"><div class="nom">La mise en jeu gagnée</div></div></div>
+      <div class="c att"><div class="us">↻</div><div class="fen"></div><div class="ico">↔</div><div class="pl"><div class="nom">La passe transversale</div></div></div>
+      <div class="c rob"><div class="us">↻</div><div class="fen"></div><div class="ico">🐻</div><div class="pl"><div class="nom">L'échec avant</div></div></div>
+      <div class="c rob sel"><div class="us"><span class="r"></span></div><div class="fen"></div><div class="ico">🥊</div><div class="pl"><div class="nom">Le gardien bagarreur</div></div></div>
+      <div class="c jeu"><div class="us">↻</div><div class="fen"></div><div class="ico">✋</div><div class="pl"><div class="nom">La punition à retardement</div></div></div>
+    </div>
+    <div class="fiche"><div class="c rob"><div class="us"><span class="r"></span></div><div class="gm">◆◆◆</div><div class="fen"></div><div class="ico">🥊</div><div class="pl"><div class="nom">Le gardien bagarreur</div><div class="fx">Une fois par match</div></div></div>
+      <div><h4>Le gardien bagarreur</h4>Kuemper jette les gants. S'il a le dessus, ton banc se lève ; sinon, il se dégonfle.
+        <div class="l" style="margin-top:5px"><span>Vise</span><b>Tout ton club · 3 min</b></div><div class="l"><span>Porté par</span><b>Yonkman · Bagarreur Or</b></div><div class="l"><span>Usage</span><b>Une fois par match</b></div></div></div>
+    <div class="barre"><div class="on">Hors du paquet · 4</div><div>Album 41 / 163</div><div>Attaque</div><div>🔒 Tricherie</div></div>
+    <div class="g5">
+      <div class="c jeu hors"><div class="us">↻</div><div class="fen"></div><div class="ico">🏐</div><div class="pl"><div class="nom">Le lob de la ligne rouge</div></div></div>
+      <div class="c att hors"><div class="us"><span class="r"></span></div><div class="fen"></div><div class="ico">📐</div><div class="pl"><div class="nom">La palette de 93</div></div></div>
+      <div class="c def hors"><div class="us">↻</div><div class="fen"></div><div class="ico">🧊</div><div class="pl"><div class="nom">Geler la rondelle</div></div></div>
+      <div class="c mau hors"><div class="us">✕</div><div class="fen"></div><div class="ico">🦿</div><div class="pl"><div class="nom">La crampe</div></div></div>
+      <div class="c vide"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:auto"><div class="bt gris">Sortir du paquet</div><div class="bt">Mettre au paquet</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<div class="cont">
+  <div style="order:1"><b>Ce qui change.</b> L'onglet Alignement gagne un segment « Paquet » et montre les cartes par trio. Rien d'autre ne bouge : toujours cinq onglets.</div>
+  <div style="order:2"><b>Ce qui part.</b> Le tableau de texte d'aujourd'hui (Alignement › Paquet). Les cartes de tes joueurs n'y sont plus dessinées : une ligne renvoie aux Lignes.</div>
+  <div style="order:3"><b>Ce qui change.</b> Le classeur, aujourd'hui ouvert seulement du mode d'essai, entre sous Mon club. Il n'a aucune force : seul le paquet joue.</div>
+</div>
+</body>
+</html>
