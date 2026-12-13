@@ -225,7 +225,7 @@ async function pas({ affiches = true } = {}) {
     if (!soir) soir = { debut: D.n };
     if (!ordinaire) soir.autre = true;
     // Le soir porte ses gestes : une fois, un soir ordinaire passé le huitième match, quand la caisse paie une pochette (au seizième, sans elle).
-    if (affiches && !gestes && ordinaire && R.quart.affiches > 0 && R.matchs.length >= 8 && (R.jetons >= RUN.POCHETTES['j:bronze'] || R.matchs.length >= 16)) { soir.autre = true; gestes = await leSoirPorteSesGestes(); vu.affiches++; return 'gestes'; }
+    if (affiches && !gestes && ordinaire && R.quart.affiches > 0 && R.matchs.length >= 8 && (R.jetons >= RUN.POCHETTES['j:bronze'] || R.matchs.length >= 16) && await page.$('#runModal .rn-filet button[data-v="aux"]:not([disabled])')) { soir.autre = true; gestes = await leSoirPorteSesGestes(); vu.affiches++; return 'gestes'; }
     // Une affiche, le premier soir ordinaire (le début seulement).
     if (affiches && !vu.affiches && ordinaire && await toucher('affiche', '1', 500)) { vu.affiches++; soir.autre = true; await photo('affiche'); }
     // Mouvement réduit : le direct ne s'ouvre pas, on arrive au résultat — ou au ballottage, un soir de trou.

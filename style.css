@@ -5665,6 +5665,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-c-soir:has(> :nth-child(3)) { grid-auto-columns: auto; grid-template-columns: minmax(0, 400px) minmax(0, 1fr) minmax(0, 1fr); }
 /* Au téléphone, l'accueil serre son rythme : un soir ordinaire, un duel, un matin d'une nouvelle tiennent sans défiler à 390 × 844. */
 .rn-accueil { gap: 8px; padding-bottom: 8px; }
+/* La clé de l'analyste tient en deux lignes à l'accueil : la porte l'ouvre en entier (« Les deux clubs »), et un matin d'une nouvelle ne défile pas pour une clé longue. */
+.rn-accueil .rn-porte > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 /* Sur un petit téléphone (360 × 640), une histoire et un blessé le même matin laissent ta chance, le filet et le geste du match au-dessus du pli. */
 @media (max-height: 699.98px) {
   .rn-accueil { gap: 6px; }
