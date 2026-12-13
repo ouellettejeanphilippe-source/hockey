@@ -29,7 +29,8 @@ import { carteHtml } from './cartes.js';
 import { nomCourt } from './recit.js';
 import { jouerSon } from './sons.js';
 import { notable, pic } from './mouvement.js';
-import { esc } from './util.js';
+import { esc, mouvementReduit, generateur } from './util.js';
+import { ouvertureNeuve, gesteDOuverture, jusDeLOuverture } from './ouverture.js';
 import { diffuserMatch } from './direct.js';
 import { teamLabel, teamShort, tagCourt } from './bilan.js';
 import { brancherEntractes } from './entracte.js';
@@ -53,6 +54,7 @@ import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
+  sceneOuverture, ceQuiSort,
 } from './run-scenes.js';
 
 const CLE = 'cap82_run';
@@ -69,6 +71,9 @@ const TRANCHES = 4, TRANCHE = 30, PLANCHER = 400;
 let racine = null, plan = null, S = null, V = {}, ctx = null, minuterie = null, pageVue = null;
 /* Le soir dont la chance se compte ; un doigt posé sur l'écran, et la scène à refaire quand il se lève. */
 let enCompte = null, doigtPose = false, aRefaire = false;
+/* Une pochette qu'on glisse pour la déchirer (`data-glisse`) : où le doigt s'est posé, et quand le glisser a déchiré (son clic ne compte pas). */
+let glisse = null, dechireeAu = 0;
+const GLISSE_PX = 36;
 /* Le monde d'une run : toutes les saisons (JP : *toutes les années ensemble*). La même fonction `shard` d'une run à l'autre : js/run.js ne classe les clubs qu'une fois par visite. */
 const SHARDS = new Map(), LOT = 6;
 const shardCharge = s => SHARDS.get(s) || null;
@@ -183,15 +188,19 @@ export async function ouvrirRun(c = {}) {
   document.body.classList.add('run-ouverte');
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).addEventListener('change', surLaLargeur);
   document.addEventListener('click', nomDuDirect);
-  racine.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && racine.contains(b)) geste(b.dataset.a, b.dataset.v); });
+  racine.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && racine.contains(b) && performance.now() - dechireeAu > 600) geste(b.dataset.a, b.dataset.v); });
   // Un doigt posé : la scène ne se refait pas sous lui (`refaireQuandLibre`) ; levé, son toucher d'abord, puis la scène.
-  racine.addEventListener('pointerdown', () => { doigtPose = true; });
+  // Posé sur une pochette scellée, il la déchire en glissant.
+  racine.addEventListener('pointerdown', e => { doigtPose = true; const g = e.target.closest('[data-glisse]'); glisse = g ? { x: e.clientX, y: e.clientY, a: g.dataset.a } : null; });
+  racine.addEventListener('pointermove', e => { if (glisse && Math.hypot(e.clientX - glisse.x, e.clientY - glisse.y) > GLISSE_PX) { const { a } = glisse; glisse = null; dechireeAu = performance.now(); geste(a); } });
   for (const fin of ['pointerup', 'pointercancel']) window.addEventListener(fin, doigtLeve, true);
   const R = lire();
   if (R && R.v === VERSION_DE_LA_RUN) {
     montrer(sceneAttente('On rouvre ta saison…'));
     await charger('On rouvre ta saison :');
     S = ouvrirSeance(donnees(), R);
+    // Rouverte en plein rituel, la run montre ce qui est sorti : on ne rouvre pas la pochette.
+    revele = aReveler(S);
     garderLesForces();
     poserClubLu(() => (S ? { team: S.toi } : null));
     return entrer();
@@ -298,7 +307,9 @@ function rendre() {
   if (!S) return montrer(V.ecran === 'depart' ? sceneDepart(V) : sceneAttente('Un instant…'));
   const R = S.R;
   if (R.cartes) V.J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
+  ouvrirCeQuiSort();
   const dessous = () => {
+    if (V.ouverture) return [sceneOuverture(S, V), false, 'ouverture'];
     if (V.ecran === 'direct') return [sceneAttente('Le match se joue…')];
     if (V.ecran === 'echange') return [sceneEchange(S, V), false, 'echange'];
     if (V.ecran === 'etal') return [sceneEtal(S), false, 'etal'];
@@ -322,6 +333,31 @@ function rendre() {
   };
   const [html, rouge, page] = dessous();
   montrer(V.pause ? html + scenePause(S, V) : html, { rouge, page });
+  // Ce que le dernier geste du rituel fait bouger ne bouge qu'une fois : une scène refaite ne le rejoue pas.
+  if (V.ouverture) V.ouverture.anime = null;
+}
+/*
+ * CE QUI SORT SE RÉVÈLE (js/ouverture.js ; JP, 12 déc. 2026) : quand la run tend du neuf — une pochette de joueurs, trois
+ * portes (ou leur relance), la pièce d'un rival ou d'une élite, le marché du quart —, la scène s'ouvre d'abord sur le rituel.
+ * `revele` : la clé de ce qui a déjà été révélé ; une run rouverte la prend telle quelle, et montre ce qui est sorti. Sous
+ * `prefers-reduced-motion`, pas de rituel : les cartes sont là, dans la scène qui les tend.
+ */
+let revele = null;
+const aReveler = S => { const R = S.R; return R.phase === 'portes' && R.portes ? `portes:${R.portes.cle}:${R.portes.tour}` : R.phase === 'piece' && R.apres ? `piece:${R.matchs.length}` : R.phase === 'marche' && R.marche ? `marche:${R.quart.n}` : null; };
+function ouvrirCeQuiSort() {
+  const k = aReveler(S);
+  if (k === revele) return;
+  revele = k;
+  const n = k ? ceQuiSort(S, { ouverture: {} }).cartes.length : 0;
+  if (n && !mouvementReduit()) V.ouverture = ouvertureNeuve(n, false);
+}
+/* Un geste du rituel : l'état change dans la vue, la scène se refait, puis le jus se pose sur elle. */
+function ouvrirUnPeu(a, v) {
+  if (!V.ouverture) return;
+  const r = gesteDOuverture(V.ouverture, a, v, ceQuiSort(S, V).cartes.length);
+  rendre();
+  jusDeLOuverture(r, plan);
+  return false;
 }
 /* Entrer dans la phase où la run en est : ce que sa scène demande (le soir à préparer, la fin). */
 function entrer() {
@@ -352,7 +388,7 @@ function preparerLeSoir() {
 /* Refaire la scène sans la changer sous un doigt posé : un bouton remplacé entre l'appui et le lever perd son toucher. */
 const refaireQuandLibre = () => { if (doigtPose) aRefaire = true; else rendre(); };
 /* Le doigt levé, où qu'il se lève (une souris relâchée hors de la scène compte aussi). */
-const doigtLeve = () => { doigtPose = false; if (aRefaire) { aRefaire = false; setTimeout(() => { if (plan && S) rendre(); }, 0); } };
+const doigtLeve = () => { doigtPose = false; glisse = null; if (aRefaire) { aRefaire = false; setTimeout(() => { if (plan && S) rendre(); }, 0); } };
 /*
  * TA CHANCE CE SOIR, comptée une fois (JP, 7 déc. 2026 : *elle reste fixe*) : par tranches, sans figer l'écran, puis écrite
  * dans le soir (`ecrireLaChance`), donc dans la sauvegarde ; « Au match » s'allume à ce moment-là. Le compte attend pendant
@@ -675,10 +711,17 @@ const GESTES = {
   },
   // La bêta (V35, tranche 2) : pochettes et bonus de cartes de jeu, au bureau sans limite.
   'pochette-cartes': v => {
-    const J = V.J || collectionNeuve(), de = acheterPochetteDeCartes(S, J, v, `run:${S.R.graine}:cartes:${S.R.matchs.length}`);
+    const J = V.J || collectionNeuve(), de = acheterPochetteDeCartes(S, J, v, generateur(`run:${S.R.graine}:cartes:${S.R.matchs.length}:${S.R.jetons}`));
     if (!de) { jouerSon('refus'); return; }
     jouerSon('donne'); garderLeJeu(J); garder();
+    // Ce qui est sorti se révèle (js/ouverture.js) ; la collection a déjà tout reçu.
+    V.ouverture = { ...ouvertureNeuve(de.length, mouvementReduit()), sorte: v, sorties: de };
   },
+  // l'ouverture d'une pochette ou d'une récompense : déchirer, retourner, tout retourner, puis la suite
+  'ouvrir-dechirer': v => ouvrirUnPeu('ouvrir-dechirer', v),
+  'ouvrir-retourner': v => ouvrirUnPeu('ouvrir-retourner', v),
+  'ouvrir-tout': v => ouvrirUnPeu('ouvrir-tout', v),
+  'ouvrir-suite': () => { V.ouverture = null; },
   'bonus-cartes': v => {
     const J = V.J || collectionNeuve();
     if (!acheterBonusDeCartes(S, J, v)) { jouerSon('refus'); return; }

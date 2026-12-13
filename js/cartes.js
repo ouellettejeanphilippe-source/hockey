@@ -112,6 +112,15 @@ export function carteHtml(c) {
     ${c.statique || c.lecture ? '' : `<button type="button" class="btn-sign tc-prendre" data-choix="${c.cle}">Prendre</button>`}
   </div>`;
 }
+/*
+ * LE DOS D'UNE CARTE DE JEU, face cachée (V35, l'ouverture d'une pochette, js/ouverture.js) : le verso de son carton sans
+ * ce qu'il dit — la glace, le métal de son niveau, la bande de son genre. Le recto, vide, ne fait que donner la taille.
+ */
+export function dosDeJeu(c) {
+  const k = niveauSur(c.niveau), r = NIVEAUX[k].cadre, genre = GENRES.includes(c.genreCarte) ? c.genreCarte : '';
+  return `<div class="choix-option tc tc-${r}${genre ? ` tc-g-${genre}` : ''} lecture" aria-hidden="true"><span class="tc-face au-verso"><span class="carton cs-glace cs-jeu tc-${r}"></span>
+    <span class="carton cs-glace cs-jeu tc-${r} tc-verso">${brille(r) ? '<span class="carton-lueur"></span><span class="carton-cadre"></span>' : ''}<span class="tcv-corps"><span class="tcv-pied"><b>Cap 82-0</b></span></span></span></span></div>`;
+}
 
 /*
  * LES JOUEURS SONT DES CARTES AUSSI (S76). JP : *Même dans le ui et le ux,
