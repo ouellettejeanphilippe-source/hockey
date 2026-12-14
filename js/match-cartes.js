@@ -129,7 +129,7 @@ function avantHtml() {
 const REGLES = () => [
   'Le match roule tout seul, sur une seule horloge de 0:00 à 60:00 : le moteur tire chaque lancer, chaque punition et chaque changement selon les joueurs qui sont sur la glace. Chaque club change à son rythme.',
   'ARRÊT : le match t\'appelle. Six rendez-vous à chaque match (la première présence de chaque période, la mi-période au premier arrêt de jeu à partir de 10:00) et les moments que le match amène (l\'avantage, le désavantage, après un but, une mise en jeu de zone, un coup, la fin serrée, la prolongation). Jamais deux arrêts à moins de deux minutes, sauf en fin de match.',
-  `À chaque arrêt, les DEUX clubs jouent UNE carte en même temps, sans voir celle de l'autre. Tu as les cartes de base de l'arrêt, dont « Laisser le coach faire », et ${REGLE.PIGE} cartes pigées de ton paquet. Une carte pigée qui ne peut pas se jouer est grisée et dit pourquoi.`,
+  `À chaque arrêt, les DEUX clubs jouent UNE carte en même temps, sans voir celle de l'autre. Tu as les cartes de base de l'arrêt, dont « Laisser le coach faire », et ta main : ${REGLE.PIGE} cartes s'y ajoutent à chaque arrêt, pigées de ton paquet, et tu les gardes tant que tu ne les joues pas (${REGLE.MAIN_MAX} au plus). Une carte qui ne peut pas se jouer à cet arrêt est grisée et dit pourquoi.`,
   `Une CARTE change des chances, elle ne garantit rien. Une carte d'attaque tente un jeu : il part ${Math.round(100 * REGLE.P_DEPART)} fois sur 100 (${Math.round(100 * REGLE.P_DEPART_ECHAPPEE)} pour l'échappée) ; s'il part, le lancer se tire comme tout lancer, avec les cotes du tireur et du gardien.`,
   'Le résultat vient de la paire. Une carte ne bat pas l\'autre : la paire déplace des chances.',
   ...Object.values(RENCONTRES).map(r => `· ${r.texte}`),
@@ -193,14 +193,14 @@ function lancerDirect() {
 function collectionHtml() {
   const J = relireLaCollection(jeuDuCartable());
   const tete = J ? `${Object.keys(J.cartes).length} sur ${A_COLLECTIONNER.length} cartes · ${pluriel(Object.values(J.cartes).reduce((a, x) => a + x.n, 0), 'exemplaire')}` : 'Elle commence à ta première pochette, au Rogue · bêta.';
-  const sorte = (s, titre) => `<h4>${titre}</h4>${[1, 2, 3, 4, 5].map(niv => { const ks = A_COLLECTIONNER.filter(k => CARTES[k].sorte === s && (CARTES[k].niveau || 1) === niv); if (!ks.length) return '';
+  const sorte = (s, titre) => `<h4>${titre}</h4>${[1, 2, 3, 4, 5].map(niv => { const ks = A_COLLECTIONNER.filter(k => (CARTES[k].sorte || 'badge') === s && (CARTES[k].niveau || 1) === niv); if (!ks.length) return '';
     return `<div class="cj-table">${ks.map(k => { const x = J && J.cartes[k]; return `<span class="${x ? '' : 'cj-manque'}">${faceDeJeu({ cle: k, sorte: 'carte', fois: x ? x.n : 0 })}</span>`; }).join('')}</div>`; }).join('')}`;
   const adj = J && Object.keys(J.adjoints).length ? `<ul class="jouees">${Object.entries(J.adjoints).map(([k, n]) => `<li><b>${ADJOINTS[k].ico} ${esc(ADJOINTS[k].nom)}</b><span>×${n}</span><em>${esc(ADJOINTS[k].texte)}</em></li>`).join('')}</ul>` : '<p class="rien">Aucune charge à toi : elles sortent des pochettes du Rogue · bêta.</p>';
   const M = J && J.maudites ? Object.entries(J.maudites) : [];
   const maudites = M.length ? `<h4>Tes cartes maudites</h4><div class="tuiles">${M.map(([k, n]) => tuile(k, `×${n} · toujours au paquet`)).join('')}</div>` : '';
   const bonus = Object.entries(BONUS).map(([k, b]) => `<li><b>${esc(b.nom)}</b><span>×${J ? J.bonus[k] : 0}</span><em>${esc(b.dit)} ${esc(b.gagne)}</em></li>`).join('');
   return `<div class="feuille collection" role="dialog" aria-label="Ta collection"><div class="fh"><h3>Ta collection</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <p class="adt">${esc(tete)}</p>${sorte('jeu', 'Les jeux sur glace')}${sorte('cond', 'Les cartes à conditions')}${maudites}
+    <p class="adt">${esc(tete)}</p>${sorte('badge', 'Les cartes de badge')}${sorte('jeu', 'Les jeux sur glace')}${sorte('cond', 'Les cartes à conditions')}${maudites}
     <h4>Tes adjoints</h4>${adj}<h4>Tes bonus</h4><ul class="jouees">${bonus}</ul></div>`;
 }
 

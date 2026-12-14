@@ -259,7 +259,7 @@ Pour qui reprend le chantier dans une session neuve. Tout ce qui suit est sur `m
 **La suite, dans l'ordre, une PR chacune** :
 
 1. **2d · Alignement › Paquet** : **fait le 14 déc.** (docs/refonte-v35-paquet-2d-2.md) — la table en vraies cartes, la fiche, la pile à Ce soir. Quatre cartes de front au téléphone (à cinq, le nom ne se lit plus). Les deux gestes de l'atelier (« Une de plus », « En sortir une ») y restent jusqu'au Classeur. `faceDeJeu` et la fiche `.fj` valent maintenant sous `#runModal` aussi.
-2. **Tout se pige** (JP, 14 déc. ; le tranché 21) : les cartes de tes joueurs retournent au paquet pigé, la tranche 2a se défait en partie ; à mesurer en paires avant de livrer. **2d · Alignement › Lignes** attend ce changement : la rangée « deux cartes par unité », codée puis retirée le 14 déc., décrivait le modèle que JP a refusé.
+2. **Tout se pige** (JP, 14 déc. ; le tranché 21) : la suite est au devis `docs/refonte-v35-main.md` (quatre tranches ; la première, tout se pige et la main se garde, codée le 14 déc.). **2d · Alignement › Lignes** attend ce changement : la rangée « deux cartes par unité », codée puis retirée le 14 déc., décrivait le modèle que JP a refusé.
 3. **2d · Mon club › Classeur** : la collection (aujourd'hui ouverte seulement du mode d'essai, `collectionHtml`, js/match-cartes.js) entre sous Mon club, par famille ; c'est là qu'une carte entre au paquet ou en sort. Le téléphone de droite.
 4. **2d · Les jambes sur 100** : « souffle » part de l'écran ; les coûts des cartes (« −1 de jambes ») et les textes de carte qui chiffrent des jambes sont à convertir (`REGLE.SOUFFLE_MAX`).
 5. **Tranche 3**, l'étage par quart ; **tranche 4**, les trophées ouvrent les familles (présenter la liste à JP d'abord).

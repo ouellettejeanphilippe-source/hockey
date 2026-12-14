@@ -286,6 +286,11 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   const s1 = tirerLesCartes(K, de);
   exiger('une pochette verse ses cartes à la collection : nouvelle, puis doublon', s1.length === COLLECTION.PAR_POCHETTE && s1[0].sort === 'nouvelle' && s1[1].sort === 'doublon' && K.cartes[s1[0].cle].n === COLLECTION.PAR_POCHETTE,
     s1.map(x => `${x.cle} ${x.sort}`).join(', '));
+  // Les huit cartes de badge sortent des pochettes comme les autres (JP, 14 déc. 2026) : sur 400 pochettes d'une graine, chacune est sortie.
+  { const { DU_BADGE } = await import('../js/combat.js'), { generateur } = await import('../js/util.js'), { A_COLLECTIONNER } = await import('../js/collection.js');
+    const B = collectionNeuve(), jet = generateur('badges:pochettes'), vues = new Set();
+    for (let i = 0; i < 400; i++) for (const x of tirerLesCartes(B, jet)) if (DU_BADGE.has(x.cle)) vues.add(x.cle);
+    exiger('les huit cartes de badge sortent des pochettes, et se gardent à la collection', vues.size === 8 && [...DU_BADGE].every(k => A_COLLECTIONNER.includes(k) && B.cartes[k]), `${vues.size} sur 8 en 400 pochettes`); }
   K.bonus.plus = 1; K.bonus.garantie = 1;
   const s2 = tirerLesCartes(K, () => 0.5);
   exiger('les bonus gagnés se consomment à la pochette suivante : une carte de plus, et la première au niveau garanti', s2.length === COLLECTION.PAR_POCHETTE + 1 && s2[0].niv >= COLLECTION.GARANTIE_NIVEAU && s2[1].niv === 2 && K.bonus.plus === 0 && K.bonus.garantie === 0,

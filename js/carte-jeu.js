@@ -3,7 +3,7 @@
  * la direction A — *le carton de hockey, l'usage au coin* ; 13 déc. : *uniformiser le fonctionnement et l'UI*). Une carte de
  * jeu, une charge d'adjoint et une carte de base sont le carton de `carteHtml` (js/cartes.js : la glace, la plaque à la
  * couleur de son genre, son niveau en losanges) ; le coin où une carte de joueur dit sa position dit ici combien de fois
- * elle sert : la planchette (toujours là, de ton club), la carte (pigée), la rondelle (une fois), les rondelles du seau (les
+ * elle sert : la planchette (toujours là : une carte de base), la carte (pigée), la rondelle (une fois), les rondelles du seau (les
  * charges), la croix (maudite). L'arrêt, « Mon paquet » et la collection la dessinent d'ici : jamais une autre face.
  */
 import { carteHtml } from './cartes.js';
@@ -12,7 +12,7 @@ import { esc } from './util.js';
 
 export const GENRE_DE_FAMILLE = { att: 'attaque', def: 'defense', rob: 'tactique', jeu: 'synergie' };
 /* L'usage d'une carte, en mots (js/combat.js `usageDe`, plus l'adjoint et la carte de base). */
-export const USAGES = { toujours: 'de ton club', paquet: 'pigée', unefois: 'une fois par match', maudite: 'maudite', adjoint: 'adjoint · une charge', base: 'toujours là' };
+export const USAGES = { paquet: 'pigée', unefois: 'une fois par match', maudite: 'maudite', adjoint: 'adjoint · une charge', base: 'toujours là' };
 const coin = (usage, charges) => (usage === 'adjoint' ? `<i class="cj-r"></i>`.repeat(Math.max(1, Math.min(3, charges || 1)))
   : usage === 'unefois' ? '<i class="cj-r"></i>' : usage === 'paquet' ? '<i class="cj-p"></i>' : usage === 'maudite' ? '<i class="cj-x">×</i>' : '<i class="cj-b"></i>');
 

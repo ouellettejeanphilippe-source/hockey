@@ -4331,3 +4331,17 @@ JP, sur trois revues des cartes (la logique, l'équilibre en paires, l'interface
 **Remesuré, en paires, sur les 40 cartes les plus jouées** (200 matchs chacune, les mêmes clubs et les mêmes dés qu'avant) : une carte jouée passe de −0,11 à +0,02 but de différentiel, 35 cartes négatives sur 40 à 21 ; les cartes font 15,8 % des buts (borne : sous 35 %) ; 4,81 → 4,93 buts par match ; aucune dominante (la plus forte, la passe par la bande, +6,5 ± 2,7 points de victoires ; la plus faible, l'arbitre recrue, −3,5 ± 3,0).
 
 **Pas remesuré** : les cartes de run et le destin dans des saisons de robot (à 24 graines, aucune ne sortait du bruit ; il en faut 256), et les pochettes (les robots n'en achètent pas). **Constaté** : en bêta, le robot qui joue maintenant son paquet aux gros matchs fatigue ses joueurs (« ce qui cloche », 1,5 → 2,1 marques par soir, surtout des jambes basses ; `BETA=1 check_run`, hors CI) : à reprendre avec les jambes sur 100.
+
+## Tout se pige, et la main se garde (14 déc. 2026)
+
+JP, devant la rangée « deux cartes par unité » d'Alignement › Lignes : *Ah non, les cartes doivent être pigées directement des cartes non défaussées lors du match, style pokemon ou STP* ; *si une carte est useless, on s'en fout, c'est dû au deck* ; *le but est de build le deck* ; *vois les joueurs comme les pokemon, les autres cartes comme les autres cartes*. Sur cartes de décision : les cartes de badge entrent **par les pochettes, comme les autres** ; la main est **gardée, comme Pokémon** ; elle s'ouvre **en éventail** au bas de l'écran ; *les cartes doivent être maintenant des vraies cartes style hockey*.
+
+**Ce que ça défait** : « offertes quand leur joueur saute » (13 déc., la tranche 2a). Le comment clochait, pas l'idée que l'alignement compte : une carte qui s'offre sans avoir été pigée faisait de tes joueurs des distributeurs, et du paquet un à-côté. Dans le modèle de JP, le joueur est le Pokémon : il porte la carte que tu as pigée, et tu changes ton équipe selon ce que ton paquet veut jouer.
+
+**Retenu** (docs/refonte-v35-main.md) : rien ne s'offre du paquet sans avoir été pigé ; deux cartes par arrêt rejoignent une main de sept au plus, gardée ; aucune carte jouable garantie ; les huit cartes de badge aux pochettes (niveau ◆) ; la version forte se lit au porteur (Or ou Platine) à l'arrêt, plus sur la carte ; l'adversaire garde un paquet bâti d'office sur ses badges.
+
+**Écarté** : garder la garantie d'une carte jouable (JP : c'est dû au deck) ; garder les cartes du club à côté d'une main pigée (deux sources de cartes, celle qu'il a refusée) ; l'adversaire qui bâtirait un paquet comme toi (il n'a pas de run).
+
+**Mesuré** : la saison du bâtisseur en bêta, 64 graines, 107,2 → 110,8 points (un septième d'écart-type). Les arrêts sans carte jouable passent de 12 % à 26 % : le lot de départ n'a presque rien pour le désavantage, l'avantage et le coup ; la limite de main n'y change rien (23 % sans limite). En paires sur 202 soirs, une carte pigée pèse environ trois fois et demie une carte de situation par carte jouée ; l'écart n'est pas encore séparé du bruit.
+
+**Ouvert** : ce qui arrive à une main pleine (posé à JP) ; le niveau des cartes de badge aux pochettes (◆, faute de mieux) ; les quatre cartes que tout club a d'office au paquet (la mise en place, le temps d'arrêt, le réservoir, le vol).
