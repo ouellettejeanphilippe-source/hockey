@@ -249,10 +249,38 @@ Une PR chacune, dans l'ordre.
 19. **Le cap** (13 déc. : *uniformiser le fonctionnement et l'UI pour être un mix cohérent de EHM, Slay the Spire et Pokémon TCG*) : EHM pour le bureau et les chiffres (des tableaux, des données lisibles), Slay the Spire pour la boucle (un paquet qui se bâtit, une main, une carte jouée par tour, ce que l'adversaire prépare), Pokémon TCG pour l'objet (une vraie carte, sa cible, son coût, son usage, la pochette qu'on déchire). La tranche 2d s'y mesure : une seule face de carte et un seul geste pour jouer, partout.
 18. **Ce qui lève le brouillard** (13 déc.) : des cartes, des événements, ou le bonus de certains coachs et adjoints ; pas le niveau de l'entraîneur.
 
+## La reprise (13 déc. 2026, au soir) : où on en est, et la suite
+
+Pour qui reprend le chantier dans une session neuve. Tout ce qui suit est sur `main` une fois #486 fusionnée.
+
+**Livré** (une PR chacune) : la pochette mixte (#481) ; 2a l'usage (#482) ; au départ d'une run, chacun à sa position (#483, hors du devis, demandé par JP le 13 déc.) ; 2b la cible (#484) ; 2c le brouillard (#485) ; 2d, première part : la face d'une carte et l'arrêt (#486, docs/refonte-v35-paquet-2d.md).
+
+**La suite, dans l'ordre, une PR chacune** :
+
+1. **2d · Alignement › Paquet** : le paquet de 20 sur une table, en vraies cartes (`faceDeJeu`, js/carte-jeu.js), ses places vides, puis le banc, les charges, la règle de saison et la carte de run ; il s'ouvre aussi d'une pile à Ce soir et de l'arrêt ; une carte touchée ouvre sa fiche. **Part** : le tableau de texte de `pageAlignement` (js/run-scenes.js, `seg === 'paquet'`). La maquette approuvée : docs/maquettes/v35-trois-endroits.html (le téléphone du milieu). `faceDeJeu` vit sous `#cartesModal` dans le CSS : au bureau (`#runModal`), ses règles `.cj…` sont à sortir de ce préfixe.
+2. **2d · Alignement › Lignes** : à côté de chaque trio et de chaque paire, les deux cartes au plus qu'il offre quand il saute (`cartesDuClub`, js/combat.js). Le téléphone de gauche de la maquette.
+3. **2d · Mon club › Classeur** : la collection (aujourd'hui ouverte seulement du mode d'essai, `collectionHtml`, js/match-cartes.js) entre sous Mon club, par famille ; c'est là qu'une carte entre au paquet ou en sort. Le téléphone de droite.
+4. **2d · Les jambes sur 100** : « souffle » part de l'écran ; les coûts des cartes (« −1 de jambes ») et les textes de carte qui chiffrent des jambes sont à convertir (`REGLE.SOUFFLE_MAX`).
+5. **Tranche 3**, l'étage par quart ; **tranche 4**, les trophées ouvrent les familles (présenter la liste à JP d'abord).
+
+**Ce que JP a tranché en route, hors des numéros du bas** : le seuil de « ce qui cloche » de `check_run` reste à trois marques par soir ; le partage unité / club de la tranche 2b reste tel quel (58 options visent une unité, 70 tout le club).
+
+**Ouvert, à lui redire** :
+
+- Les séries de la bêta sont trop dures : 0 à 1 Coupe sur 64 saisons du bâtisseur (`BETA=1 mesure_run` sort en échec là-dessus, avant comme après chaque tranche).
+- Au Rogue, depuis le départ aux positions (#483) : 4 → 1 Coupe sur 64, la force au départ 191,9 → 189,7. À remesurer à 256 graines avant de conclure.
+- « Boschman · personne ne peut tenir sa case » (Ce soir) peut nommer un joueur en santé, déplacé par le jeu pour couvrir un blessé : vu le 13 déc., pas touché.
+- À 360 × 640, le « Jouer » d'une fiche longue est sous le pli ; dans « Mon paquet » du match, une carte ne s'ouvre pas encore en fiche.
+- Le devis n'a jamais passé `/revue-design` à cinq relecteurs (leur limite de la semaine, levée le 15 déc.).
+
+**Comment on a mesuré** (les harnais étaient hors du dépôt, à réécrire au besoin) : en paires, deux robots `robotChoisit` sur 13 clubs, le club A reçoit deux exemplaires de la carte, le témoin deux cartes mortes, 200 matchs par carte, les mêmes graines avant et après ; en saisons, `BETA=1 GRAINES=64 FILS=3 ROBOTS=malin node scripts/mesure_run.mjs` sur la branche et sur un arbre de `origin/main` (`git worktree add --detach`). Au navigateur : un serveur statique, Playwright, une sauvegarde bêta posée dans `cap82_beta`, puis `#runModal [data-a="jouer-cartes"]` ; à l'arrêt, `#cartesModal .cj-carte`, puis `.fj [data-a="jouer"]`. Les juges de la bêta ne sont pas au CI : `check_reprise`, `check_cible`, `check_brouillard`, `BETA=1 check_run` se lancent à la main.
+
+**Les pièges rencontrés** : une PR montée sur une autre tombe en conflit quand sa base est fusionnée en squash (`git rebase --onto origin/main`) ; deux PR ouvertes en même temps se disputent `sw.js` et `js/version.js` ; changer le repêchage change le club d'une graine, et les juges du navigateur qui supposaient ce club tombent (`check_scene`, `essai_run`) ; `check_refonte` refuse un nom trop commun dans « Ce qui part » (« opts », « tuile »).
+
 ## Les questions qui restent, à poser à leur tranche
 
 - **Tranche 1**, à l'essai : une carte ne se garde pas d'office, il faut la toucher (choisi en codant) ; les prix du § 4 (25 et 40 jetons, la moitié de plus à chaque pochette du quart), qui ne font pas monter la force sur 32 saisons mais restent des premiers jets.
-- **Tranche 2c** : quels coachs lisent mieux l'adversaire, et quelles cartes et quels événements lèvent le flou, en liste.
+- **Tranche 2c**, livrée : reste un événement qui lève le brouillard (une histoire, une tuile du destin), que JP n'a pas retenu le 13 déc.
 - **Les séries de la bêta sont trop dures** : 2 Coupes sur 96 saisons du bâtisseur avant la tranche 2a, 0 sur 96 après, pour 4 à 12 sur 64 visées au Rogue ; à régler avant que la bêta remplace le Rogue.
 - **Tranche 3** : la table des étages par quart, une fois mesurée ; l'étage de chaque carte, en liste.
 - **Tranche 4** : quelles familles sont ouvertes à la première run, et quel trophée ouvre chacune des autres.
