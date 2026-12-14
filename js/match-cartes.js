@@ -129,7 +129,7 @@ function avantHtml() {
 const REGLES = () => [
   'Le match roule tout seul, sur une seule horloge de 0:00 à 60:00 : le moteur tire chaque lancer, chaque punition et chaque changement selon les joueurs qui sont sur la glace. Chaque club change à son rythme.',
   'ARRÊT : le match t\'appelle. Six rendez-vous à chaque match (la première présence de chaque période, la mi-période au premier arrêt de jeu à partir de 10:00) et les moments que le match amène (l\'avantage, le désavantage, après un but, une mise en jeu de zone, un coup, la fin serrée, la prolongation). Jamais deux arrêts à moins de deux minutes, sauf en fin de match.',
-  `À chaque arrêt, les DEUX clubs jouent UNE carte en même temps, sans voir celle de l'autre. Tu as les cartes de base de l'arrêt, dont « Laisser le coach faire », et ta main : ${REGLE.PIGE} cartes s'y ajoutent à chaque arrêt, pigées de ton paquet, et tu les gardes tant que tu ne les joues pas. Une carte qui ne peut pas se jouer à cet arrêt est grisée et dit pourquoi.`,
+  `À chaque arrêt, les DEUX clubs jouent en même temps, sans voir le jeu de l'autre. Tu as ${REGLE.BUDGET} points à dépenser en cartes de ta main (une carte coûte 1 point, 2 à partir de ◆◆◆◆), plus une carte d'office gratuite si tu veux (une carte de base de l'arrêt ou un adjoint) ; la première que tu mets au jeu est celle qui rencontre la leur. Ne rien mettre, c'est « Laisser le coach faire ». Ta main : ${REGLE.PIGE} cartes s'y ajoutent à chaque arrêt, pigées de ton paquet, et tu les gardes tant que tu ne les joues pas. Une carte qui ne peut pas se jouer à cet arrêt est grisée et dit pourquoi.`,
   `Une CARTE change des chances, elle ne garantit rien. Une carte d'attaque tente un jeu : il part ${Math.round(100 * REGLE.P_DEPART)} fois sur 100 (${Math.round(100 * REGLE.P_DEPART_ECHAPPEE)} pour l'échappée) ; s'il part, le lancer se tire comme tout lancer, avec les cotes du tireur et du gardien.`,
   'Le résultat vient de la paire. Une carte ne bat pas l\'autre : la paire déplace des chances.',
   ...Object.values(RENCONTRES).map(r => `· ${r.texte}`),
@@ -172,7 +172,7 @@ function lancerDirect() {
   const M = E.M;
   E.pres = null; E.reprendre = null;
   diffuserMatch({ feuille: M.journal, A: { ...M.A.T, isPlayer: true }, B: { ...M.B.T, isPlayer: false }, titre: SOIRS[E.soir] ? SOIRS[E.soir].nom : 'Un match', sousTitre: E.local === 'A' ? 'À domicile' : 'Sur la route',
-    etat: 'Le match roule ; aux arrêts, chaque club joue une carte', graine: Math.abs([...String(E.graine)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) || 1, ctx: ctxDuDirect(), sansSortie: true,
+    etat: 'Le match roule ; aux arrêts, chaque club joue ses cartes', graine: Math.abs([...String(E.graine)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) || 1, ctx: ctxDuDirect(), sansSortie: true,
     onTermine: () => {
       if (!E) return;
       lacherLeBanc();

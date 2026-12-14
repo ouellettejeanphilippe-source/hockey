@@ -5305,7 +5305,12 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-main > .cj-carte[aria-pressed="true"] { z-index: 1; transform: translateY(-20px); }
 #cartesModal .cj-morte { filter: grayscale(0.9) brightness(0.6); }
 /* « Jouer » reste à l'écran quand la fiche défile ; sur un écran court, les cartes d'office et la main rapetissent pour lui laisser la place. */
-#cartesModal .feuille.moment .fj-choix > .btn.go { position: sticky; bottom: 0; }
+#cartesModal .feuille.moment .fj-choix > .btn { position: sticky; bottom: 0; }
+/* Le budget de l'arrêt et « Au jeu » : ce qui décide, toujours à l'écran, entre la fiche et ta main. Une carte mise au jeu se lève, cerclée de vert. */
+#cartesModal .mc-budget > span { min-width: 0; font: 700 var(--t-2)/1.2 var(--display); color: var(--encre-2); }
+#cartesModal .mc-budget > span b { color: var(--or); font-size: var(--t-4); }
+#cartesModal .cj-prise { outline: 3px solid var(--bon); outline-offset: 1px; }
+#cartesModal .cj-main > .cj-prise { z-index: 1; transform: translateY(-14px); }
 @media (max-height: 700px) {
   #cartesModal .feuille.moment .cj-rack { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #cartesModal .feuille.moment .cj-main { --l: 78px; padding-top: 22px; }

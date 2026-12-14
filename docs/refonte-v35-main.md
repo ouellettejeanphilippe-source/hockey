@@ -146,7 +146,7 @@ Tranche 2 (la main à l'écran) : la grille de l'arrêt et la feuille « Mon paq
 
 1. **Tout se pige, la main se garde** : le moteur et les pochettes (§ 3.1 à 3.4, 3.6), mesuré avant et après. Pas d'écran neuf : la main gardée se voit dans la grille d'aujourd'hui. *Codée le 14 déc. 2026* (`docs/refonte-v35-main-1.md`).
 2. **La main au bas** : l'écran en éventail, de vraies faces de carte. *Codée le 14 déc. 2026* (`docs/refonte-v35-main-2.md`).
-3. **Plusieurs cartes à un arrêt.**
+3. **Plusieurs cartes à un arrêt**, en deux parts : **3a le budget** (*codée le 14 déc. 2026*, `docs/refonte-v35-main-3.md`), puis **3b les jambes** (une seule barre sur 100, qui ne remonte plus ; les coups qui en enlèvent ; le budget qui monte dans la run).
 4. **Les cartes posées sur un joueur** : la liste à JP, puis le code.
 
 Ensuite, le reste de `docs/refonte-v35-paquet.md` : Alignement › Lignes (à repenser : ce que ton alignement permet de jouer de ton paquet), Mon club › Classeur, les jambes sur 100, l'étage par quart, les trophées.

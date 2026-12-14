@@ -243,7 +243,7 @@ function dessiner(m) {
       : '';
     // LE MATCH À CARTES (10 déc. 2026, js/match-cartes.js) : un mode d'essai, un lien comme Sur glace.
     const cartes = ctx.cartes
-      ? `<button type="button" class="menu-lien" data-menu="cartes">Le match à cartes <small>essai : le match roule, aux arrêts chaque club joue une carte</small> ›</button>`
+      ? `<button type="button" class="menu-lien" data-menu="cartes">Le match à cartes <small>essai : le match roule, aux arrêts chaque club joue ses cartes</small> ›</button>`
       : '';
     // LE ROGUE · BÊTA (V35, js/run-jeu.js) : la même saison, au match à cartes ; sa run se garde à part (`cap82_beta`).
     const beta = ctx.beta
