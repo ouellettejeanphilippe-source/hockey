@@ -636,7 +636,7 @@ const GESTES = {
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; },
   // Alignement › Paquet : une carte touchée ouvre sa fiche (touchée encore, elle la ferme) ; la fiche en met une de plus au paquet, ou en sort une.
-  'voir-jeu': v => { V.carte = V.carte === v ? null : v; },
+  'voir-jeu': v => { V.carte = V.carte === v ? null : v; V.tenu = null; V.vise = null; },
   'paquet-plus': v => { if (mettreAuPaquet(S, V.J, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'paquet-moins': v => { if (sortirDuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
@@ -660,7 +660,7 @@ const GESTES = {
   // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).
   case: v => {
     const i = Number(v);
-    V.refus = null; V.bouge = null;
+    V.refus = null; V.bouge = null; V.carte = null;
     if (V.tenu == null) V.tenu = i; else if (V.tenu === i) { V.tenu = null; V.vise = null; } else if (V.vise === i) V.vise = null; else if (siTenu(S, V.tenu, i)) V.vise = i;
     // Une case où il ne joue pas : le bandeau dit pourquoi.
     else { V.refus = i; jouerSon('refus'); }

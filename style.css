@@ -5326,7 +5326,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #runModal .rn-regles { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--encre-2); }
 #runModal .fj { align-self: center; width: min(100% - 12px, 680px); max-height: 46%; overflow-y: auto; }
 #runModal .rn-x { flex: none; width: 44px; height: 44px; margin: -10px -10px -6px 0; font: 700 var(--t-4)/1 var(--corps); color: var(--carte-encre-2); }
-#runModal .fj-gestes { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+#runModal .fj-gestes { position: sticky; bottom: calc(-1 * var(--esp-3)); display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin: 0 calc(-1 * var(--esp-3)) calc(-1 * var(--esp-3)); padding: var(--esp-2) var(--esp-3) var(--esp-3); background: var(--carte-papier); }
 /* Alignement › Lignes (bêta) : sous chaque trio et chaque paire, les deux cartes qu'il offre quand il saute ; touchée, sa fiche avec la vraie carte à gauche. */
 .rn-alig .rn-offre { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 44px; }
 .rn-racine .rn-offre > button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 6px; min-height: 44px; padding: 2px 6px; border-radius: var(--r-1); text-align: left; background: color-mix(in srgb, var(--or) 9%, transparent); }

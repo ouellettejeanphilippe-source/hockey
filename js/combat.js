@@ -483,6 +483,8 @@ export function offresDesJoueurs(ps, etoile) {
     for (const b of badgesDe(p)) if (b.palier >= 2 && CARTE_DU_BADGE[b.cle]) offres.push({ cle: CARTE_DU_BADGE[b.cle], palier: b.palier, por: p, badge: b });
     if (etoile(p)) offres.push({ cle: 'echappee', palier: 2.5, por: p });
   }
+  // Forte (★) : un badge Or ou mieux, sur une carte qui a sa version forte.
+  for (const o of offres) o.forte = o.palier >= 3 && (!!CARTES[o.cle].fort || ['echappee', 'ecran', 'policier'].includes(o.cle));
   return offres.sort((a, b) => b.palier - a.palier);
 }
 function cartesDuClub(M, S, proch) {
@@ -493,7 +495,7 @@ function cartesDuClub(M, S, proch) {
     if (out.length >= REGLE.DU_CLUB) break;
     if (out.some(y => y.cle === o.cle) || S.epuisees.includes(o.cle)) continue;
     const carte = S.duClub[o.cle] ||= { id: `${S.c}b-${o.cle}`, cle: o.cle, duClub: true };
-    carte.por = o.por; carte.forte = o.palier >= 3 && (!!CARTES[o.cle].fort || ['echappee', 'ecran', 'policier'].includes(o.cle));
+    carte.por = o.por; carte.forte = o.forte;
     out.push(carte);
   }
   return out;

@@ -380,8 +380,8 @@ function quiCompte(S, k) {
  */
 function pagePaquet(S, V) {
   const R = S.R, J = V.J, max = COL_JEU.PAQUET_MAX, places = placesDeRun(R, J), vue = V.carte || '';
-  const carte = (id, c, cls = '') => `<button type="button" class="cj-carte${cls}" data-a="voir-jeu" data-v="${id}" aria-pressed="${vue === id}">${faceDeJeu(c)}</button>`;
-  const A = atelierDe(R).sort((a, b) => (CARTES_JEU[a.cle].niveau || 1) - (CARTES_JEU[b.cle].niveau || 1) || CARTES_JEU[a.cle].nom.localeCompare(CARTES_JEU[b.cle].nom, 'fr'));
+  const carte = (id, c, cls = '') => `<button type="button" class="cj-carte${cls}" data-a="voir-jeu" data-v="${id}" aria-pressed="${vue === id}"${vue === id ? ' data-ici' : ''}>${faceDeJeu(c)}</button>`;
+  const A = atelierDe(R).filter(x => CARTES_JEU[x.cle]).sort((a, b) => (CARTES_JEU[a.cle].niveau || 1) - (CARTES_JEU[b.cle].niveau || 1) || CARTES_JEU[a.cle].nom.localeCompare(CARTES_JEU[b.cle].nom, 'fr'));
   const maud = Object.entries(J.maudites || {}).filter(([, n]) => n > 0).map(([cle, n]) => ({ cle, n })), hors = A.filter(x => !x.n);
   const table = [...maud, ...A.filter(x => x.n)].map(x => carte(`c:${x.cle}`, { cle: x.cle, sorte: 'carte', fois: x.n })).join('') + '<span class="cj-vide"></span>'.repeat(Math.max(0, max - places));
   const charges = Object.entries(J.adjoints), nCharges = charges.reduce((a, [, n]) => a + n, 0);
@@ -393,7 +393,7 @@ function pagePaquet(S, V) {
   const maudite = x && !('max' in x), faits = !C ? [] : x ? [['Usage', USAGES[usageDeLaFace({ cle, sorte: 'carte' })]], ['Niveau', '◆'.repeat(C.niveau || 1)], ['Au paquet', maudite ? `${x.n} · elle y reste` : `${x.n} / ${x.max}`]] : [['Usage', USAGES.adjoint], ['À ton banc', pluriel(J.adjoints[cle], 'charge')]];
   const fiche = C ? `<div class="fj"><div class="fj-t"><h4>${C.ico} ${esc(C.nom)}</h4><button type="button" class="rn-x" data-a="voir-jeu" data-v="${esc(vue)}" aria-label="Fermer la fiche">✕</button></div><p class="fj-tx">${esc(C.texte)}</p>
       <dl class="fj-faits">${faits.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      ${x && !maudite ? `<div class="fj-gestes"><button type="button" class="btn" data-a="paquet-moins" data-v="${esc(cle)}"${x.n ? '' : ' disabled'}>En sortir une</button><button type="button" class="btn go" data-a="paquet-plus" data-v="${esc(cle)}"${x.n < x.max && places < max ? '' : ' disabled'}>${x.n >= x.max ? 'Toutes au paquet' : places >= max ? 'Paquet plein' : x.n ? 'Une de plus' : 'Mettre au paquet'}</button></div>` : ''}</div>` : '';
+      ${x && !maudite ? `<div class="fj-gestes"><button type="button" class="btn" data-a="paquet-moins" data-v="${esc(cle)}"${x.n ? '' : ' disabled'}>${x.n ? 'En sortir une' : 'Aucune au paquet'}</button><button type="button" class="btn go" data-a="paquet-plus" data-v="${esc(cle)}"${x.n < x.max && places < max ? '' : ' disabled'}>${x.n >= x.max ? 'Toutes au paquet' : places >= max ? 'Paquet plein' : x.n ? 'Une de plus' : 'Mettre au paquet'}</button></div>` : ''}</div>` : '';
   return milieu(`${segment('seg-a', 'paquet', [['lignes', 'Lignes'], ['banc', 'Banc'], ['paquet', 'Paquet']])}
     <div class="rn-boite rn-table" data-defile="paquet"><button type="button" class="rn-vers" data-a="seg-a" data-v="lignes"><span>Les cartes de tes joueurs s'offrent quand leur trio ou leur paire saute.</span><b>Lignes ›</b></button>
       <div class="rn-k rn-entete"><span>Ton paquet · pigé à l'arrêt</span><span>${places} / ${max}</span></div><div class="cj-table">${table}</div>
@@ -406,7 +406,8 @@ function pagePaquet(S, V) {
  * badges Argent ou mieux de ses joueurs en santé, et l'échappée d'une étoile ; une par sorte, `DU_CLUB` au plus.
  */
 function offresDe(S, cases) {
-  const ps = cases.map(s => S.roster[s.i]).filter(p => p && !S.toi.injured.get(p)), out = [];
+  // Comme le match le jouera : un blessé cède sa case à son remplaçant du soir (`remplacantsDuSoir`).
+  const pour = new Map(remplacantsDuSoir(S).map(x => [x.blesse, x.pour])), ps = cases.map(s => S.roster[s.i]).map(p => (p && S.toi.injured.get(p) ? pour.get(p) : p)).filter(Boolean), out = [];
   for (const o of offresDesJoueurs(ps, p => niveauDe(p, S.donnees.shard(p.s).players) >= ETOILE)) if (out.length < REGLE_JEU.DU_CLUB && !out.some(y => y.cle === o.cle)) out.push(o);
   return out;
 }
@@ -416,7 +417,7 @@ function ficheDeLOfferte(S, V) {
   const o = sorte === 'u' ? offresDe(S, SLOTS.filter(s => !s.scratch && s.group === g && s.unit === u)).find(x => x.cle === cle) : null, C = o && CARTES_JEU[cle];
   if (!C) return '';
   const faits = [['Portée par', `${court(o.por)}${o.badge ? ` · ${o.badge.court || o.badge.nom} ${['', 'Bronze', 'Argent', 'Or', 'Platine'][o.badge.palier]}` : ' · une étoile'}`], ['Offerte', `quand ${g === 'F' ? 'ton' : 'ta'} ${mot} saute`], ['Usage', USAGES[usageDeLaFace({ cle, sorte: 'carte' })]]];
-  return `<div class="fj fj-cote"><span class="fj-face">${faceDeJeu({ cle, sorte: 'carte', sous: court(o.por) })}</span><div><div class="fj-t"><h4>${esc(C.nom)}</h4><button type="button" class="rn-x" data-a="voir-jeu" data-v="${esc(V.carte)}" aria-label="Fermer la fiche">✕</button></div><p class="fj-tx">${esc(C.texte)}</p>
+  return `<div class="fj fj-cote"><span class="fj-face">${faceDeJeu({ cle, sorte: 'carte', forte: o.forte, sous: court(o.por) })}</span><div><div class="fj-t"><h4>${esc(C.nom)}${o.forte ? ' ★' : ''}</h4><button type="button" class="rn-x" data-a="voir-jeu" data-v="${esc(V.carte)}" aria-label="Fermer la fiche">✕</button></div><p class="fj-tx">${esc(o.forte && C.fort ? C.fort : C.texte)}</p>
     <dl class="fj-faits">${faits.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p class="fj-tx rn-note">À un arrêt, ${REGLE_JEU.DU_CLUB} cartes de tes joueurs au plus : les plus hauts badges du trio et de la paire qui sautent.</p></div></div>`;
 }
 function pageAlignement(S, V) {
@@ -451,7 +452,7 @@ function pageAlignement(S, V) {
     return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}<span class="rn-qui"><span>${esc(court(p))}</span>${presse || niveau}</span>`, badgesHtml(p), `<b>${coteDe(S, p) || '—'}</b>`, ...chiffres(S, p)], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i || (tenu == null && (V.bouge || []).includes(s.i)) ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };
   // D'OÙ VIENNENT TES CARTES DE JOUEURS (bêta ; V35, tranche 2d, tranché 20) : sous chaque trio et chaque paire, les deux cartes au plus qu'il offre quand il saute.
-  const offertes = (mot, cases) => { const l = offresDe(S, cases); return `<div class="rn-l rn-offre">${l.length ? l.map(o => `<button type="button" data-a="voir-jeu" data-v="u:${esc(mot)}:${o.cle}" aria-pressed="${V.carte === `u:${mot}:${o.cle}`}"><i>${CARTES_JEU[o.cle].ico}</i><span>${esc(CARTES_JEU[o.cle].nom)}</span><small>${esc(court(o.por))}</small></button>`).join('') : '<span class="rn-gris">Aucune carte : il faut un badge Argent ou mieux.</span>'}</div>`; };
+  const offertes = (mot, cases) => { const l = offresDe(S, cases); return `<div class="rn-l rn-offre">${l.length ? l.map(o => `<button type="button" data-a="voir-jeu" data-v="u:${esc(mot)}:${o.cle}" aria-pressed="${V.carte === `u:${mot}:${o.cle}`}"><i>${CARTES_JEU[o.cle].ico}</i><span>${esc(CARTES_JEU[o.cle].nom)}${o.forte ? ' ★' : ''}</span><small>${esc(court(o.por))}</small></button>`).join('') : '<span class="rn-gris">Aucune carte : il faut un badge Argent ou mieux.</span>'}</div>`; };
   const unite = (mot, cases, u) => { const acc = u != null ? accordsDe(S, u) : [], ps = cases.map(s => S.roster[s.i]).filter(Boolean); return `<div class="rn-l rn-unite"><span>${mot}</span><span>${acc.length ? `${icosDeLAccord(acc[0])} ${esc(acc[0].aff.nom)}${acc.length > 1 ? ` +${acc.length - 1}` : ''}` : ''}</span><span>${u != null && ps.length ? `jambes ${jambes(ps)}` : ''}</span></div>${cases.map(rangee).join('')}${R.cartes && u != null ? offertes(mot, cases) : ''}`; };
   const de = (g, u) => SLOTS.filter(s => !s.scratch && s.group === g && s.unit === u);
   const avants = [0, 1, 2, 3].map(u => unite(`${ord(u + 1)} trio`, de('F', u), u)).join('');
@@ -874,7 +875,7 @@ function pageCeSoir(S, V) {
   const vues = duel ? [...VUES_DES_CLUBS, ['duel', 'Le duel']] : VUES_DES_CLUBS, vue = vues.some(x => x[0] === V.vue) ? V.vue : null;
   const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle), surveiller = surveillerHtml(S, T, vedette), leurs = leurAlignement(S, club, jeu);
   // La pile (bêta) : ton paquet, à un toucher de Ce soir ; elle ouvre Alignement › Paquet.
-  const pile = R.cartes && V.J ? `<button type="button" class="rn-pile" data-a="vers-paquet" aria-label="Ton paquet"><i></i><span><small>Paquet</small><span><b>${placesDeRun(R, V.J)}</b> / ${COL_JEU.PAQUET_MAX}</span></span></button>` : '';
+  const pile = R.cartes && V.J ? `<button type="button" class="rn-pile" data-a="vers-paquet" aria-label="Ton paquet, ${placesDeRun(R, V.J)} sur ${COL_JEU.PAQUET_MAX}"><i></i><span><small>Paquet</small><span><b>${placesDeRun(R, V.J)}</b> / ${COL_JEU.PAQUET_MAX}</span></span></button>` : '';
   const decide = `${rangeeDuProprio(S)}${affrontement(S, V)}${nouvelles(S)}${devantLeFilet(S)}${gesteDuMatch(S)}${pile ? `<div class="rn-avec-pile">${lignePochettes(S)}${pile}</div>` : lignePochettes(S)}`;
   if (!etroit(V)) {
     const banc = duel ? tonBancCeSoir(S) : tonBancEnJetons(S), leurJeu = duel ? leurJeuHtml(S, V, jeu) : '';
