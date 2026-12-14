@@ -36,7 +36,7 @@ Vingt cartes au plus, tes maudites comprises. Il part du lot de départ (quatorz
 
 Tout ce que tu joues de ton paquet, tu l'as pigé. La pige sort du paquet ce qui n'est pas à la défausse ; quand le paquet est vide, la défausse est rebrassée. **Aucune garantie** : si rien dans ta main ne se joue à cet arrêt, c'est ton paquet.
 
-**À trancher (posé à JP le 14 déc.)** : la main est-elle gardée d'un arrêt à l'autre (Pokémon), défaussée à chaque arrêt (Slay the Spire, comme aujourd'hui), ou gardée une période. Recommandé : gardée. Les chiffres (main de départ, pige par arrêt, limite de main) se posent à la mesure : § 4.
+**Tranché par JP (14 déc., carte de décision)** : la main est **gardée d'un arrêt à l'autre, comme à Pokémon**. Une carte pigée reste en main tant qu'elle n'est pas jouée ; seule une carte jouée va à la défausse. Les chiffres (main de départ, pige par arrêt, limite de main) se posent à la mesure : § 4.
 
 ### 3.4 Les cartes de situation
 
@@ -53,58 +53,14 @@ Il ne bâtit pas : son paquet est bâti d'office selon ses joueurs (ses badges y
 
 ### 3.7 L'écran
 
-Ta main est au bas de l'écran. Trois directions à `docs/maquettes/v35-la-main.html` (l'éventail, la rangée qui glisse, toute la main à plat) ; JP tranche sur la maquette, le code la reproduit.
+Ta main est au bas de l'écran. Trois directions à `docs/maquettes/v35-la-main.html` ; **JP a choisi A, l'éventail** (14 déc., carte de décision) : les cartes en arc qui se chevauchent, celle qu'on touche monte et ouvre sa fiche. Le code reproduit la maquette.
 
-## 4. Les chiffres
-
-À mesurer en paires (mêmes clubs, mêmes dés, 200 matchs par carte) et en saisons (`BETA=1 GRAINES=64 FILS=3 ROBOTS=malin node scripts/mesure_run.mjs`), avant et après chaque tranche. L'état d'avant (13 déc., tranche 2b) : 5,30 buts par match, les cartes 17,2 % des buts, 7,2 cartes jouées par club.
-
-| Borne | Valeur |
-|---|---|
-| Part des buts venant des cartes | sous 35 % |
-| Une carte de situation, en paires | sous la médiane des cartes pigées |
-| Arrêts où ta main n'a rien de jouable, lot de départ | à mesurer ; à dire à JP avant de livrer |
-| Force d'une saison du bâtisseur en bêta | ne monte pas de plus d'un écart-type |
-
-## 5. Les cas limites
-
-- Une run en cours : son paquet (`R.paquet`) ne change pas ; elle perd seulement les cartes offertes par ses joueurs. Aucune clé de sauvegarde ne bouge.
-- Un match à cartes gardé à un arrêt puis repris après la mise à jour : sa main reprend telle quelle (`check_reprise`).
-- Le mode d'essai (le match à cartes hors d'une run) : mêmes règles ; sa collection reçoit les cartes de badge de ses pochettes.
-- Une main pleine à la pige (si la main est gardée) : la règle de la limite, à trancher avec les chiffres.
-- L'entraîneur des habiletés (la prochaine carte de badge part forte) : inchangé, il vaut pour une carte de badge du paquet.
-
-## 6. Ce qu'il touche
-
-`js/combat.js`, `js/collection.js`, `js/carte-jeu.js`, `js/arret.js`, `js/match-cartes.js`, `js/run-scenes.js`, `style.css`, `sw.js`, `js/version.js`, `scripts/check_reprise.mjs`, `scripts/check_run.mjs`, `.claude/rules/rogue.md`, `.claude/rules/vocabulaire.md`.
-
-## 7. Ce qui part
-
-Tranche 1 :
-
-- `cartesDuClub` : les cartes offertes par le trio et la paire qui sautent.
-- `DU_CLUB` : la limite de deux cartes de club par arrêt.
-- `duClub` : la marque d'une carte offerte, et ses branches.
-- `GARANTIE` : la carte jouable qui remplaçait la dernière pigée.
-- `DU_BADGE` et l'usage « de ton club » (`toujours`) : une carte de badge est une carte pigée.
-
-Tranche 2 (la main) : « pas de main gardée » (A6), la grille `cj-rack` de l'arrêt et la feuille « Mon paquet » comme seul endroit où voir sa main.
-
-## 8. Les réglages
-
-`REGLE.PIGE` (2 aujourd'hui), la main de départ, la limite de main, le nombre de cartes par arrêt, `K_BASE` (la force d'une carte de situation). Aucun n'est posé avant la mesure.
-
-## 9. Les critères d'acceptation
-
-- Aucune carte ne s'offre à un arrêt sans avoir été pigée du paquet, sauf les cartes de situation (un juge dans `check_reprise` ou `check_cible`).
-- Les huit cartes de badge sortent des pochettes (`check_sauvegardes`, `tirerLesCartes`).
-- Les bornes du § 4, mesurées et écrites au journal.
-- `check_refonte` vert sur ce devis à la tranche 1.
+JP, le même jour : *Oublie pas que les cartes doivent être maintenant des vraies cartes style hockey*. Dans la main, chaque carte est la vraie face (`faceDeJeu`, la même qu'à Alignement › Paquet et à l'arrêt), jamais une vignette ni un bouton de texte.
 
 ## Les tranches
 
 1. **Tout se pige** : le moteur et les pochettes (§ 3.1 à 3.4, 3.6), mesuré avant et après. Pas d'écran neuf.
-2. **La main au bas** : la main gardée (si JP le tranche) et l'écran, sur la maquette choisie.
+2. **La main au bas** : la main gardée et l'écran en éventail, de vraies faces de carte.
 3. **Plusieurs cartes à un arrêt.**
 4. **Les cartes posées sur un joueur** : la liste à JP, puis le code.
 
@@ -112,7 +68,5 @@ Ensuite, le reste de `docs/refonte-v35-paquet.md` : Alignement › Lignes (à re
 
 ## Les questions qui restent
 
-- La main gardée ou non (posée le 14 déc.).
-- La direction de la maquette de la main (posée le 14 déc.).
 - Combien de cartes par arrêt, et si l'adversaire en joue plusieurs lui aussi.
 - La liste des cartes posées sur un joueur, et combien un joueur en porte.
