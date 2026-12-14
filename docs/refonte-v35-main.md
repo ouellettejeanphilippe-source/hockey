@@ -16,6 +16,8 @@ Sur le gabarit `docs/gabarits/devis.md`. Il reprend et **défait en partie** la 
 
 Tranché sur cartes de décision le même jour : les 8 cartes de badge entrent au paquet **par les pochettes, comme les autres** ; les cartes qui s'additionnent, **les deux** façons (posées sur un joueur, et plusieurs par arrêt).
 
+JP, 14 déc., plus tard : *c'est important que tu doives te build un deck, poche au début, puis de mieux en mieux, puis fantasque rendu aux runs avancées*. Et : *ça doit commencer groundé, puis devenir éventuellement débile*. Son image : *ça commence EHM, ça finit Tape to Tape* (une référence de ton, rien à copier). Le ton suit la force : le lot de départ et les premières pochettes sont du vrai hockey (la sortie de zone, le tir sur réception), le fou (le Michigan, l'arbitre maison, les cartes de run) vient plus tard et se mérite. La courbe est voulue : un lot de départ faible (20 % d'arrêts sans carte jouable, mesuré) n'est pas un défaut à corriger, c'est le bas de la pente ; le haut se joue d'une run à l'autre (les pochettes dans la run, puis les familles de cartes que les trophées ouvrent, `docs/refonte-v35-paquet.md`).
+
 ## 2. Ce que le joueur ressent
 
 Je bâtis un paquet, et je bâtis une équipe pour le jouer. Au match, je tiens une main ; ce que je pige vient de mon paquet et de rien d'autre. Une carte morte dans ma main me dit quelque chose : il me manque le joueur pour la jouer, ou j'ai trop de cartes de cette sorte. Quand tout s'aligne (le bon trio qui saute, deux cartes qui s'additionnent, une carte posée sur mon sniper depuis la première période), c'est mon paquet qui gagne le match, pas le hasard d'une offre.
