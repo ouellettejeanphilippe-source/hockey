@@ -476,14 +476,18 @@ function paquetAutour(S) {
  * mieux) du trio et de la paire qui sautent, et l'échappée d'une étoile ; les plus hauts paliers d'abord, `DU_CLUB` au plus,
  * une par sorte. Jamais pigées : ton alignement décide de ta main. Une carte à usage unique déjà jouée ne revient pas.
  */
-function cartesDuClub(M, S, proch) {
-  const t = M.horloge, offres = [];
-  for (const p of [...(S.U.F[proch.trio] || []), ...(S.U.D[proch.paire] || [])]) {
-    if (estAssis(M, p, t + EPS) || S.blesses.some(b => b.joueur === p)) continue;
-    for (const b of badgesDe(p)) if (b.palier >= 2 && CARTE_DU_BADGE[b.cle]) offres.push({ cle: CARTE_DU_BADGE[b.cle], palier: b.palier, por: p });
-    if (S.etoiles.has(p)) offres.push({ cle: 'echappee', palier: 2.5, por: p });
+/* Ce que des joueurs offrent, les plus hauts paliers d'abord : l'arrêt et Alignement › Lignes lisent la même liste. */
+export function offresDesJoueurs(ps, etoile) {
+  const offres = [];
+  for (const p of ps) {
+    for (const b of badgesDe(p)) if (b.palier >= 2 && CARTE_DU_BADGE[b.cle]) offres.push({ cle: CARTE_DU_BADGE[b.cle], palier: b.palier, por: p, badge: b });
+    if (etoile(p)) offres.push({ cle: 'echappee', palier: 2.5, por: p });
   }
-  offres.sort((a, b) => b.palier - a.palier);
+  return offres.sort((a, b) => b.palier - a.palier);
+}
+function cartesDuClub(M, S, proch) {
+  const t = M.horloge;
+  const offres = offresDesJoueurs([...(S.U.F[proch.trio] || []), ...(S.U.D[proch.paire] || [])].filter(p => !estAssis(M, p, t + EPS) && !S.blesses.some(b => b.joueur === p)), p => S.etoiles.has(p));
   const out = [];
   for (const o of offres) {
     if (out.length >= REGLE.DU_CLUB) break;

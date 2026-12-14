@@ -5327,6 +5327,18 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #runModal .fj { align-self: center; width: min(100% - 12px, 680px); max-height: 46%; overflow-y: auto; }
 #runModal .rn-x { flex: none; width: 44px; height: 44px; margin: -10px -10px -6px 0; font: 700 var(--t-4)/1 var(--corps); color: var(--carte-encre-2); }
 #runModal .fj-gestes { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+/* Alignement › Lignes (bêta) : sous chaque trio et chaque paire, les deux cartes qu'il offre quand il saute ; touchée, sa fiche avec la vraie carte à gauche. */
+.rn-alig .rn-offre { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 44px; }
+.rn-racine .rn-offre > button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 6px; min-height: 44px; padding: 2px 6px; border-radius: var(--r-1); text-align: left; background: color-mix(in srgb, var(--or) 9%, transparent); }
+.rn-offre > button[aria-pressed="true"] { outline: 2px solid var(--or); outline-offset: -2px; }
+.rn-offre > button > i { grid-row: 1 / 3; font-style: normal; font-size: var(--t-4); }
+.rn-offre > button > span { font: 700 var(--t-2)/1.15 var(--display); color: var(--encre); }
+.rn-offre > button > :is(span, small) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--encre-2); }
+.rn-offre > .rn-gris { grid-column: 1 / -1; text-align: left; font-size: var(--t-1); }
+#runModal .fj-cote { flex-direction: row; align-items: start; }
+#runModal .fj-cote > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+#runModal .fj-face { flex: none; width: 84px; }
+#runModal .rn-note { font-size: var(--t-1); color: var(--carte-encre-2); }
 /* La pile de Ce soir (bêta) : ton paquet, à côté des pochettes. */
 .rn-avec-pile { display: flex; align-items: center; gap: 8px; }
 .rn-avec-pile > .rn-poch { flex: 1 1 0; min-width: 0; }

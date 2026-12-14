@@ -47,5 +47,11 @@ exiger('la ligue de la run est la sienne : pas celle du moteur', !ligue.length, 
 const coeur = neufs.find(x => x.f === 'js/run.js');
 const dom = coeur ? NAVIGATEUR.filter(n => motifDe(n).test(coeur.texte)) : ['absent'];
 exiger('le cœur de la run ne touche ni au DOM ni au stockage', !dom.length, dom.join(', '));
+
+// Un geste écrit deux fois dans la table de la coquille : le second écrase le premier sans rien dire (14 déc. 2026 :
+// la fiche d'une carte du paquet avait pris le nom du geste de l'Album du Club).
+const coquille = fs.readFileSync(path.join(RACINE, 'js/run-jeu.js'), 'utf8'), table = coquille.slice(coquille.indexOf('const GESTES = {'), coquille.indexOf('const SANS_RUN'));
+const noms = [...table.matchAll(/^  (?:'([\w-]+)'|([\w$]+)): /gm)].map(m => m[1] || m[2]), doubles = [...new Set(noms.filter((n, k) => noms.indexOf(n) !== k))];
+exiger('aucun geste de la coquille n\'est écrit deux fois', noms.length >= 60 && !doubles.length, doubles.join(', ') || `${noms.length} gestes`);
 informer('les modules', neufs.map(x => `${x.f} (${x.texte.split('\n').length} lignes)`).join(' · '));
 verdict('Le neuf sans l\'ancien');
