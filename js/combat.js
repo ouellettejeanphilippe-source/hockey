@@ -36,7 +36,7 @@ export const REGLE = {
   DUREE_PRESENCE: 50 / 60, COUT_F: 2.3, COUT_D: 1.6, SEUIL_A_BOUT: 30, ECART_MOMENTS: 2, MOMENTS_DU_MATCH: 3, P_GEL: 0.12,
   Q_BASE: 1.3, Q_MISE: 1.3, Q_ECRAN_SEUL: 1.15, K_FERME: 0.7, K_FERME_EUX: 0.7, K_DN_MEILLEURS: 0.8, K_BLOC: 0.7, K_OMBRE: 0.8, K_DUR: 1.6, K_DUR_EUX: 0.85, K_POLICIER: 0.85, POLICIER_ELAN: 0.5,
   K_ETOUFFE: 0.5, K_SERRE: 0.8, K_OUVERT: 1.05, K_SIX: 1.6, K_ARBITRES: 1.35,
-  PRESSION_MAX: 3,   ECHANGES_ENTRACTE: 2,   PIGE: 1, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.5, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
+  PRESSION_MAX: 3,   ECHANGES_ENTRACTE: 2,   PIGE: 1, PHASE_FORTE: 1.5, PHASE_CONTRE: 0.75, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.5, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
   // La qualité d'une chance (le facteur de `jouerCote` sur la finition) et son plafond ; calées par robots.
   Q_CQ: 1.6, Q_FORTE: 1.2, P_MAX_CQ: 0.55, Q_ECHAPPEE: 2.2, Q_ECHAPPEE_FORTE: 2.6, P_MAX_ECHAPPEE: 0.6,   JAMBES_A_BOUT: 1, JAMBES_CARTE_A_BOUT: 6, JAMBES_BLOC: 4, JAMBES_PHYSIO: 6,
   SEUIL_BLESSURE: 70, SEUIL_FIN: 60, P_BLOC: 0.15, COIN_ECOPE: 0.25, COIN_ECOPE_FORT: 0.125,
@@ -333,6 +333,33 @@ const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', ene
 export const nomCourt = p => { const m = String((p && (p.n || p.name)) || '?').trim().split(/\s+/); return m.length > 1 ? m.slice(1).join(' ') : m[0]; };
 const jambes = p => Math.round(energieDe(p));
 /* Les jambes d'une unité : la moyenne de celles de ses joueurs, sur 100 ; une unité vide ne manque de rien. `jb` : toutes celles d'un groupe. */
+/*
+ * LA PHASE D'UNE CARTE, ET CELLE DE L'ARRÊT (JP, 14 déc. 2026 : *c'est un gamble, mais si t'es dans ta zone, échappée est
+ * forte, pas si t'es en attaque* ; *context doit influencer* ; sur la carte de décision : « Forte en phase, faible à
+ * contre-pied »). Trois phases, dites du côté de celui qui joue : `toi` (dans ta zone), `neutre`, `eux` (dans leur zone).
+ * Une carte a la sienne : la relance et la contre-attaque partent de ta zone (`PHASE_A_PART`), le jeu d'entrée de la zone
+ * neutre ; sinon, une carte qui se joue à la mise en jeu en zone adverse ou en avantage est de leur zone, une carte qui se
+ * joue à tenir ou en désavantage est de la tienne ; les autres n'en ont pas. Jouée dans sa phase, sa chance de partir et la
+ * durée de son effet valent `PHASE_FORTE` ; une carte de ta zone jouée dans la leur (ou l'inverse), `PHASE_CONTRE`.
+ */
+const PHASE_A_PART = { toi: ['echappee', 'sortie', 'contre', 'remise', 'degagement', 'lob', 'passerouge', 'deuxlignes', 'feinte', 'geler'], neutre: ['entree', 'relais', 'echecavant', 'deuxun', 'uncontreun', 'surnombre', 'vitesse', 'changvol', 'jeubande'] };
+export const PHASES = { toi: 'dans ta zone', neutre: 'en zone neutre', eux: 'dans leur zone' };
+function phaseDeCarte(cle) {
+  const d = CARTES[cle]; if (!d || d.sorte === 'maudite') return null;
+  for (const [ph, cles] of Object.entries(PHASE_A_PART)) if (cles.includes(cle)) return ph;
+  const m = d.moments || [];
+  return m.includes('zone') || m.includes('avantage') ? 'eux' : m.some(g => ['tenir', 'garder', 'desavantage'].includes(g)) ? 'toi' : null;
+}
+const forceDePhase = (cle, phase) => { const p = phaseDeCarte(cle); return !p || !phase ? 1 : p === phase ? REGLE.PHASE_FORTE : p !== 'neutre' && phase !== 'neutre' ? REGLE.PHASE_CONTRE : 1; };
+/* Où l'arrêt se joue, pour le club `c` : le genre de l'arrêt le dit quand il nomme une zone ; sinon le jeu lu à la seconde d'avant. */
+function phaseDeLArret(M, x, c) {
+  const tous = [x.genres[c], ...(x.fondus[c] || [])];
+  if (tous.some(g => g === 'zone' || g === 'avantage' || g === 'echappee')) return 'eux';
+  if (tous.some(g => g === 'tenir' || g === 'desavantage')) return 'toi';
+  if (tous.some(g => g === 'ouverture' || g === 'clou' || g === 'reponse')) return 'neutre';
+  const L = lectureDuJeu(M, M.horloge - 0.001);
+  return !L || L.phase === 'neutre' ? 'neutre' : (L.cote === c) === (L.phase === 'sortie') ? 'toi' : 'eux';
+}
 /*
  * LE JEU, LU À UNE SECONDE DU MATCH (JP, 14 déc. 2026 : *animer le tableau dans le haut pour rendre visible ce qui arrive
  * dans le match, avec possession, zones* ; *mettre les faces, qui a la puck*). Le moteur joue des lancers, pas une rondelle :
@@ -875,6 +902,7 @@ export function avancer(M, choix = null) {
       const x = M.file[0];
       avecHasardIsole(`${M.graine}:m${M.arrets.length}`, () => {
         pigerLArret(M, 'A'); pigerLArret(M, 'B');
+        x.phase = { A: phaseDeLArret(M, x, 'A'), B: phaseDeLArret(M, x, 'B') };
         x.m = { A: construire(M, x, 'A'), B: construire(M, x, 'B') };
         x.robot = { A: h === 'A' ? null : robotChoisit(M, x.m.A), B: h === 'B' ? null : robotChoisit(M, x.m.B) };
       });
@@ -1263,7 +1291,7 @@ function jouerLaPose(M, it, t, P, U) {
   }
   // Une chance de qualité : UNE TENTATIVE. Elle part ou non (sa chance est sur la carte) ; si elle part, son lancer se tire comme tout lancer.
   const x = it.cq, mode = P[c].sit;
-  it.p = it.p ?? (x.echappee ? REGLE.P_DEPART_ECHAPPEE : REGLE.P_DEPART);
+  it.p = Math.min(0.95, (it.p ?? (x.echappee ? REGLE.P_DEPART_ECHAPPEE : REGLE.P_DEPART)) * (it.kPhase || 1));
   if (!tirage(M, 'départ', it.p)) {
     C.dire(t, c, `${it.nom} : ${nomCourt(x.tireur)} n'arrive pas à se démarquer, le jeu meurt`, { carte: it.nom, rate: true, avorte: true, acteurs: [x.tireur] });
     S.avortees = (S.avortees || 0) + 1;
@@ -2011,8 +2039,11 @@ function construire(M, x, c) {
   if (I) options.splice(0, options.length, { cle: 'intention', sorte: 'intention', classe: 'coach', nom: I.nom, ico: I.ico, texte: I.texte, cout: 'rien', lecture: [],
     fx: () => { if (M.intention) leverLIntention(M); M.intention = { jusqu: 20 * (per + 1), retirer: I.poser() }; profiler(M); M.cours.dire(t, c, `${I.ico} ${I.nom} : ${I.texte}`, { carte: I.nom }); } });
   const Ieux = intentionDe(o);
+  // La phase : chaque carte dit si l'arrêt se joue dans la sienne, et sa chance de partir affichée est celle qui sera tirée.
+  const phase = x.phase ? x.phase[c] : null;
+  for (const y of options) if (y.sorte === 'carte') { const k = forceDePhase(y.carte.cle, phase); y.phase = { sienne: phaseDeCarte(y.carte.cle), k }; if (y.part && k !== 1) y.part = Math.min(0.95, y.part * k); }
   for (const y of options) if (y.lecture) y.lecture = voiler(M, c, y.lecture);
-  return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, budget: REGLE.BUDGET, etat: etatDuChoix(M), options, main,
+  return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, budget: REGLE.BUDGET, phase, etat: etatDuChoix(M), options, main,
     brassage: genre === 'ouverture' && per > 0 && S.echanges > 0, toi: { trio: sien.trio, paire: sien.paire }, eux: { paquet: O.paquet.length, defausse, unite: leur ? { trio: leur.trio, paire: leur.paire } : null, intention: Ieux ? { nom: Ieux.nom, ico: Ieux.ico, texte: Ieux.texte } : null }, mineure: m ? { cote: m.cote, reste: m.entree.fin - t } : null };
 }
 /* Leur intention a pesé sa période : ses effets se lèvent, et le profil du moteur se refait sans elle. */
@@ -2085,6 +2116,12 @@ function appliquerLaPaire(M, x, cles) {
     if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); if (S.polie && o.carte.cle !== 'polissage') { S.polie = false; S.pioche.push(o.carte); C.dire(t, c, `Le polissage : ${CARTES[o.carte.cle].nom} revient sur ton paquet, tu la repiges au prochain arrêt`, { carte: 'Le polissage' }); } else if (usageDe(o.carte.cle) === 'unefois') S.epuisees.push(o.carte.cle); else S.defausse.push(o.carte); if (CARTES[o.carte.cle].sorte && o.carte.cle !== 'improvise') M.derniereCarte = { cle: o.carte.cle, c }; S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
     const vues = new Set(S.poses), e0 = M.effets.length;
     o.fx();
+    const kPhase = o.phase ? o.phase.k : 1;
+    if (kPhase !== 1) {
+      for (const it of S.poses) if (!vues.has(it)) it.kPhase = kPhase;
+      for (const e of M.effets.slice(e0)) { if (e.jusqu != null) e.jusqu = e.de + (e.jusqu - e.de) * kPhase; else { e.minutes *= kPhase; e.glace *= kPhase; } }
+      C.dire(t, c, kPhase > 1 ? `${o.nom} : jouée ${PHASES[o.phase.sienne]}, sa phase` : `${o.nom} : jouée à contre-pied`, { mineur: true, moteur: true });
+    }
     if (S.tableau && o.sorte === 'carte' && CARTES[o.carte.cle].sorte) { S.tableau = false; const avant2 = S.poses.length; o.fx(); for (let k = avant2; k < S.poses.length; k++) { const it = S.poses[k]; if (it.cq) it.cq.q *= 0.7; } C.dire(t, c, `${ADJOINTS.tableau.nom} : le même jeu, une deuxième fois`, { carte: ADJOINTS.tableau.nom }); }
     if (REGLE.K_BASE < 1 && o.sorte === 'base' && ['entree', 'pousser', 'tete', 'court', 'prepare'].includes(o.cle)) effet(M, autre(c), REGLE.K_BASE, 2, o.nom);
     for (const it of S.poses) if (!vues.has(it)) it.jouee = o.classe;

@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.31.0';  // 4.31.0 : au match à cartes, la glace du haut montre le jeu : dix visages, le porteur cerclé d'or, la zone allumée, l'élan (JP, 14 déc. 2026)
+const VERSION = 'cap82-4.32.0';  // 4.32.0 : au match à cartes, une carte jouée dans sa phase (ta zone, la neutre, la leur) vaut +50 %, à contre-pied −25 % (JP, 14 déc. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages

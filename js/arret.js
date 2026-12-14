@@ -16,7 +16,7 @@ import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
 import { avancer, brasserAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
-  axeDe, auCachot, fourchette, brouillardDit, CARTES, FAMILLE, REGLE } from './combat.js';
+  axeDe, auCachot, fourchette, brouillardDit, CARTES, FAMILLE, REGLE, PHASES } from './combat.js';
 import { faceDeJeu, usageDeLaFace, USAGES } from './carte-jeu.js';
 
 let X = null;
@@ -54,6 +54,8 @@ function cartesDeLArret(M) {
   for (const o of M.attente.m[M.humain].options) { const cle = o.carte ? `c:${o.carte.id}` : o.cle; if (!groupes.has(cle)) groupes.set(cle, { cle, options: [] }); groupes.get(cle).options.push(o); }
   return [...groupes.values()];
 }
+const ecartPhase = k => `${k > 1 ? '+' : '−'}${Math.abs(Math.round((k - 1) * 100))} %`;
+const pastilleDePhase = o => (o.phase && o.phase.k !== 1 ? `<i class="cj-ph ${o.phase.k > 1 ? 'oui' : 'non'}">${ecartPhase(o.phase.k)}</i>` : '');
 const faceDeLOption = (M, o) => faceDeJeu(o.carte ? { cle: o.carte.cle, sorte: 'carte', forte: o.forte, sous: o.vise ? o.vise.nom : null }
   : o.sorte === 'adjoint' ? { cle: o.cle, sorte: 'adjoint', charges: M[M.humain].ceinture[o.cle], sous: pluriel(M[M.humain].ceinture[o.cle] || 1, 'charge') }
   : { cle: o.cle, sorte: 'base', nom: o.nom, ico: o.ico });
@@ -64,10 +66,11 @@ function detailHtml(o, pris, reste) {
   const L = o.lecture || [], val = l => (l[2] ? `${l[2][0]} à ${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : l[1]);
   const faits = [o.vise ? `vise ${o.vise.nom}` : null, o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? `par ${nomCourt(o.porteur)}` : null, /^sans|^rien/.test(o.cout || 'rien') ? null : o.cout,
     o.part ? `part ${pct(o.part)}` : null, o.mesure ? `${o.vuDit || 'vu par l\'arbitre'} ${pct(o.mesure)}${o.sanction ? ` · ${o.sanction}` : ''}` : null,
-    o.risque ? `blessure ${pct(o.risque.blessure)}` : null].filter(Boolean), mot = l => String(l[0]).replace(' · ', ', ');
+    o.risque ? `blessure ${pct(o.risque.blessure)}` : null, o.phase && o.phase.sienne && o.phase.k === 1 ? `sa phase : ${PHASES[o.phase.sienne]}` : null].filter(Boolean), mot = l => String(l[0]).replace(' · ', ', ');
   const duel = L.length === 2 ? `${mot(L[0])} ${val(L[0])} contre ${mot(L[1])} ${val(L[1])}` : '';
+  const ph = o.phase && o.phase.k !== 1 ? `<p class="fj-cond ${o.phase.k > 1 ? 'oui' : 'non'}">${o.phase.k > 1 ? 'Dans sa phase' : `À contre-pied (sa phase : ${PHASES[o.phase.sienne]})`} · ${ecartPhase(o.phase.k)} de chance et de durée</p>` : '';
   const cond = o.condition ? `<p class="fj-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? 'Condition remplie' : 'Condition pas remplie'} : ${esc(o.condition.dit)}</p>` : '';
-  return `<div class="fj-choix"><p class="fj-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</p>${cond}${faits.length ? `<p class="fj-ligne">${esc(faits.join(' · ').replace(/^v/, 'V'))}</p>` : ''}${duel ? `<p class="fj-ligne">${esc(duel.charAt(0).toUpperCase() + duel.slice(1))}</p>` : ''}
+  return `<div class="fj-choix"><p class="fj-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</p>${cond}${ph}${faits.length ? `<p class="fj-ligne">${esc(faits.join(' · ').replace(/^v/, 'V'))}</p>` : ''}${duel ? `<p class="fj-ligne">${esc(duel.charAt(0).toUpperCase() + duel.slice(1))}</p>` : ''}
     <button type="button" class="btn${prise ? '' : ' go'}" data-a="prendre" data-v="${esc(o.cle)}"${cher ? ' disabled' : ''}>${prise ? 'Retirer du jeu' : cher ? `Budget dépensé (${pluriel(o.prix, 'point')})` : `Mettre au jeu${o.sorte === 'carte' ? ` · ${pluriel(o.prix, 'point')}` : ''}`}</button></div>`;
 }
 function momentHtml(M) {
@@ -80,11 +83,11 @@ function momentHtml(M) {
   // QUI SAUTE SUR LA GLACE, en deux rangées (JP, 14 déc. 2026 : *montrer lignes sur deux lignes pour savoir qui est sur la glace*) : ton unité,
   // puis la leur si tu la vois (chez toi, le dernier changement est à toi) ; pendant une punition, les unités spéciales jouent.
   const noms = (S, v) => `${ORD[v.trio]} trio · ${[...S.U.F[v.trio], ...(S.U.D[v.paire] || [])].map(p => esc(nomCourt(p))).join(', ')}`;
-  const glace = `<div class="mc-glace"><p><b>Toi</b>${m.mineure ? (m.mineure.cote === h ? 'en avantage numérique, tes unités spéciales' : 'à court d\'un homme, tes unités spéciales') : noms(M[h], m.toi)}</p><p><b>Eux</b>${m.mineure ? (m.mineure.cote === h ? 'à court d\'un homme' : 'en avantage numérique') : u ? `${noms(O, u)} · Att. ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Déf. ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}` : 'sur la route, ils envoient leur unité après la tienne'}</p></div>`;
+  const glace = `<div class="mc-glace"><p><b>Toi</b>${m.mineure ? (m.mineure.cote === h ? 'en avantage numérique, tes unités spéciales' : 'à court d\'un homme, tes unités spéciales') : noms(M[h], m.toi)}</p><p><b>Eux</b>${m.mineure ? (m.mineure.cote === h ? 'à court d\'un homme' : 'en avantage numérique') : u ? `${noms(O, u)} · Att. ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Déf. ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}` : 'sur la route, ils envoient leur unité après la tienne'}</p>${m.phase ? `<p><b>Jeu</b>la mise en jeu ${PHASES[m.phase]} : une carte de cette phase vaut ${ecartPhase(REGLE.PHASE_FORTE)}</p>` : ''}</div>`;
   const eux = `${I ? 'Leur carte, ils l\'ont annoncée' : `Eux : ${pluriel(m.eux.paquet, 'carte')} au paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}`}.`;
   const rack = groupes.filter(g => !g.options[0].carte).map(g => `<button type="button" class="cj-carte${auJeu(g) ? ' cj-prise' : ''}" data-a="voir" data-v="${esc(g.cle)}" aria-pressed="${vue === g}">${faceDeLOption(M, g.options[0])}</button>`).join('');
   const eventail = main.map((c, i) => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle), cle = g ? g.cle : `c:${c.id}`;   // un doublon se joue comme sa jumelle
-    return `<button type="button" class="cj-carte${g ? auJeu(g) ? ' cj-prise' : '' : ' cj-morte'}" style="--d:${i - (main.length - 1) / 2}" data-a="voir" data-v="${cle}" aria-pressed="${f.vue === cle}">${g ? faceDeLOption(M, g.options[0]) : faceDeJeu({ cle: c.cle, sorte: 'carte' })}</button>`; }).join('');
+    return `<button type="button" class="cj-carte${g ? auJeu(g) ? ' cj-prise' : '' : ' cj-morte'}" style="--d:${i - (main.length - 1) / 2}" data-a="voir" data-v="${cle}" aria-pressed="${f.vue === cle}">${g ? faceDeLOption(M, g.options[0]) + pastilleDePhase(g.options[0]) : faceDeJeu({ cle: c.cle, sorte: 'carte' })}</button>`; }).join('');
   const o0 = vue && vue.options[0];
   const bas = vue ? `<div class="fj"><div class="fj-t"><h4>${esc(o0.carte ? CARTES[o0.carte.cle].nom : o0.nom)}${o0.forte ? ' ★' : ''}</h4><em>${USAGES[usageDeLaFace(o0.carte ? { cle: o0.carte.cle, sorte: 'carte' } : { sorte: o0.sorte === 'adjoint' ? 'adjoint' : 'base' })]}</em></div>${detailHtml(o0, pris, reste)}</div>`
     : morte ? `<div class="fj"><div class="fj-t"><h4>${esc(CARTES[morte.carte.cle].nom)}</h4><em>${USAGES[usageDeLaFace({ cle: morte.carte.cle, sorte: 'carte' })]}</em></div><p class="fj-tx">${esc(CARTES[morte.carte.cle].texte)}</p><p class="fj-cond non">Pas à cet arrêt : ${esc(morte.raison)}. Elle reste dans ta main.</p></div>`
