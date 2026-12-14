@@ -16,6 +16,7 @@
 import { CARTES, FAMILLE, ADJOINTS } from './combat.js';
 import { CHANCES_DU_BANC } from './collection.js';
 import { carteHtml, dosDeJeu } from './cartes.js';
+import { GENRE_DE_FAMILLE } from './carte-jeu.js';
 import { jouerSon } from './sons.js';
 import { notable, pic } from './mouvement.js';
 import { esc } from './util.js';
@@ -86,14 +87,13 @@ export function jusDeLOuverture(r, racine) {
  * LES CARTES D'UNE POCHETTE MIXTE (js/collection.js `tirerLesCartes`) : une carte de jeu, au format carte de hockey
  * (`carteHtml`), son niveau pour palier ; ou une charge d'adjoint, son palier tiré de sa chance (la plus rare, la plus haute).
  */
-const GENRE = { att: 'attaque', def: 'defense', rob: 'tactique', jeu: 'synergie' };
 const palierDeChance = p => (p <= 0.04 ? 3 : p <= 0.06 ? 2 : p <= 0.1 ? 1 : 0);
 export function carteDeLaPochette(x) {
   if (x.adjoint) {
     const A = ADJOINTS[x.adjoint], chance = (CHANCES_DU_BANC.find(([k]) => k === x.adjoint) || [0, 1])[1], palier = palierDeChance(chance), c = { niveau: palier, genreCarte: 'synergie' };
     return { palier, mot: `Une charge · ×${x.n}`, dos: dosDeJeu(c), face: carteHtml({ cle: x.adjoint, ...c, ico: A.ico, nomHtml: esc(A.nom), typeHtml: 'Adjoint', lecture: true, statique: true }) };
   }
-  const C = CARTES[x.cle], c = { niveau: (x.niv || C.niveau || 1) - 1, genreCarte: GENRE[FAMILLE[x.cle]] || 'tactique' };
+  const C = CARTES[x.cle], c = { niveau: (x.niv || C.niveau || 1) - 1, genreCarte: GENRE_DE_FAMILLE[FAMILLE[x.cle]] || 'tactique' };
   return { palier: c.niveau, mot: `${x.sort === 'nouvelle' ? 'Nouvelle' : `Doublon · ×${x.n}`}${x.auPaquet ? ' · au paquet' : ''}`, dos: dosDeJeu(c),
     face: carteHtml({ cle: x.cle, ...c, ico: C.ico, nomHtml: esc(C.nom), typeHtml: C.sorte === 'cond' ? 'À conditions' : 'Jeu sur glace', lecture: true, statique: true }) };
 }

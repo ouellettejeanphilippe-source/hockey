@@ -1,0 +1,8 @@
+# 13 déc. 2026 — La face d'une carte, et l'arrêt (le paquet qui se bâtit, tranche 2d, première part)
+
+**Au match à cartes, toutes les cartes ont la même face — le carton de hockey, l'usage dans le coin — et une carte se touche, se lit, puis se joue.** JP, 12 déc. : la direction A ; 13 déc. : *tu la touches, tu lis son détail, puis « Jouer »* ; *uniformiser le fonctionnement et l'UI*.
+
+- L'arrêt montre tes cartes de front (quatre par rangée au téléphone, six à l'ordinateur). Une carte touchée se cercle et ouvre sa fiche : ce qu'elle fait, ce qu'elle vise, qui la porte, ce qu'elle coûte, sa chance de partir, le duel de cotes, « Jouer ». Une carte à choix dit ses choix dans sa fiche. « Mon paquet », les deux cartes jouées et la collection du mode d'essai prennent la même face.
+- js/carte-jeu.js (neuf : `faceDeJeu`, `USAGES`, `GENRE_DE_FAMILLE`) ; js/arret.js (`momentHtml`, `detailHtml`, `cartesDeLArret`, `mainHtml`, `retourHtml`, le geste `voir`) ; js/match-cartes.js ; js/ouverture.js. Partis : `optionHtml`, `miniCarte`, `coutHtml`, `quiPorte`, les blocs `c-…` de la carte de papier, la tuile de la collection. Corrigé en chemin : le banc disait « 1er paire ».
+- Pas fait : les trois endroits du bureau (Alignement › Paquet, Alignement › Lignes, Mon club › Classeur), les jambes sur 100 ; dans « Mon paquet », une carte ne s'ouvre pas encore en fiche.
+- `check_refonte` (26 : le jeu retire 44 lignes pour 86 ajoutées, style.css 38 % du diff, 14 noms partis), `tout.mjs` (39), `check_mort`, `check_coquille`, `check_reprise` (10), `check_cible` (3), `check_brouillard` (5), `BETA=1 check_run` (41) verts ; trois arrêts joués au doigt à 390 × 844, 360 × 640 et 1440 × 900 : rien ne déborde, aucune cible sous 44 px, aucune erreur de page.
