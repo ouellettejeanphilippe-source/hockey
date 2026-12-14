@@ -66,6 +66,15 @@ Un premier jet, à faire juger par `/revue-design` et à poser à JP point par p
 | Les types et les attaques signées | Les badges et leurs huit cartes : il faut le bon joueur pour la jouer, forte s'il est Or | livré à la tranche 1 |
 | L'équipement | Les cartes posées sur un joueur (tranche 4) | à bâtir |
 
+**La revue de l'agent `rogue-design` (14 déc.), ce qui accroche dans cette table :**
+
+- **Deux « jambes » existent déjà.** `souffle` est la barre de l'unité (sur 4, pour le match) ; `p.energie` est celle du joueur, déjà sur 100, gardée d'un soir à l'autre, et c'est elle qui lance le dé de blessure sous 70. Mettre l'unité sur 100 donnerait deux barres du même nom : à poser à JP (une barre du match qui part des jambes de saison du trio, ou deux barres et deux noms).
+- **« Les coups t'enlèvent des jambes » n'existe pas encore.** Les cartes dures font lancer l'autre moins ; la robustesse n'est qu'une lecture affichée. C'est à bâtir.
+- **Presque aucune carte ne coûte de jambes aujourd'hui** (les huit cartes de badge, et une poignée) ; le reste du moteur est fait pour que rien ne baisse (`reposDe` annule la rotation, l'entracte rend 2, le temps d'arrêt 1, le physio 2).
+- **Un premier chiffrage, à mesurer** : une présence coûte 3 par minute à un trio et 2 à une paire ; sans carte, le 1er trio finit le match à 46 sur 100, le 4e à 63, la 1re paire à 56. Une carte d'effort coûte 5, 8 ou 12 selon son prix ; un coup enlève 12 moins la moitié de la robustesse de l'unité ; le temps d'arrêt rend 8, le physio 15. À zéro l'unité est à bout (les règles d'aujourd'hui), personne ne tombe.
+- **Le budget de 3 au prix du niveau inverse la pente** : le lot de départ, tout à 1 point, jouerait trois cartes par arrêt, et un paquet avancé plein de cartes à 3 points en jouerait une. Proposé à la place : un budget de 2 qui monte dans la run, prix 1 jusqu'à ◆◆◆ et 2 au-delà. À poser à JP.
+- **Le robot ne joue qu'une carte par arrêt** : à refaire avant toute mesure.
+
 Ce que cette logique exige des cartes : chacune dit sa sorte d'attaque ou de défense (tir, passe, corps, gardien), ce qu'elle coûte (prix au budget, jambes s'il y a lieu) et ce qu'elle enlève à l'autre (une chance contre son gardien, ou des jambes). Une carte qui ne rentre dans aucune case se relit une à une.
 
 ### 3.6 L'adversaire
