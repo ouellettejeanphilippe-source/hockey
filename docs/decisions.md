@@ -4355,3 +4355,13 @@ JP, sur cartes de décision : *un budget par arrêt* (contre les jambes comme se
 - **Écarté** : dire « aucun effet » d'une carte dont le moteur ne compte pas le fruit (du repos, une lecture) ; le résultat dit « ni but, ni chance, ni tir de plus », ce qui est vrai.
 - Le détail : `docs/refonte-v35-main-3.md`, `docs/refonte-v35-main-4.md`.
 
+## Les jambes : une seule barre, qui ne remonte plus (14 déc. 2026)
+
+JP : *les jambes devraient être une ressource sur tout le match, genre fatigue, pas quelque chose qui remonte* ; *l'endurance et points de vie en même temps* ; *décisions, coups, temps de glace*. Sur cartes : *une seule barre* (contre deux : celle de l'unité sur quatre crans, celle du joueur sur 100), *il perd 45, la nuit rend plus* (contre perdre 20 ou 30 avec la nuit d'avant), l'endurance par *son vrai temps de glace* (contre un badge neuf).
+
+- **Pourquoi la nuit rend plus** : la saison rendait la moitié du manque entre deux matchs ; en régime permanent un trio repart à 100 moins sa perte. Perdre 45 à ce régime l'effondrait en quelques soirs ; aux trois quarts il repart vers 85.
+- **Pourquoi 2,3 par minute et non 3** : à 3, le premier trio perdait 58, les unités spéciales et ses cartes s'ajoutant à ses 15 minutes à forces égales. Le résultat choisi par JP (environ 45) prime sur le chiffre de la carte.
+- **Pourquoi pas une pente neuve** : le moteur de saison en a déjà une (`facteurEnergie`), que le match relit ; deux pentes se seraient contredites.
+- **Écarté** : garder le repos au banc à demi (JP : *pas quelque chose qui remonte*) ; un badge d'endurance (à calculer pour toutes les saisons, une icône de plus).
+- Le détail et les mesures : `docs/refonte-v35-main-5.md`.
+

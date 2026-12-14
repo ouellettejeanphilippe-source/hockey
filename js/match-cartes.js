@@ -139,6 +139,7 @@ const REGLES = () => [
   'COTE : la valeur d\'un joueur sur 20. Attaque et Défense d\'une unité sont les moyennes de ses joueurs. On ne te dit jamais qui va gagner : les cotes sont côte à côte, tu déduis.',
   'NIVEAU : ◆ à ◆◆◆◆◆, celui d\'une carte de jeu ; les plus hauts sortent moins souvent des pochettes.',
   'Une carte dont le jeu n\'a pas pu être tenté (porteur au cachot, pas de présence à temps) retourne sur le paquet, les jambes sont rendues.',
+  `LES JAMBES : une seule barre par joueur, sur 100, celle de ta saison. Chaque minute de glace en coûte ${String(REGLE.COUT_F).replace('.', ',')} à un attaquant et ${String(REGLE.COUT_D).replace('.', ',')} à un défenseur (moins à un joueur endurant, celui qui jouait de grosses minutes dans sa vraie saison) ; une carte d'effort en coûte ${REGLE.JAMBES_CRAN} par cran ; une carte dure d'en face en enlève jusqu'à ${REGLE.COUP_JAMBES} à ton trio, moins à des costauds. Rien ne remonte au banc ni à l'entracte : seuls le temps d'arrêt et tes adjoints en rendent. Moins de jambes, moins de tirs et de finition, et plus de blessures. Ce que tu laisses sur la glace te suit demain ; la nuit en rend les trois quarts.`,
   'À domicile, tu vois l\'unité que leur coach s\'apprête à envoyer. Sur la route, non. Leurs faits de saison disent ce qu\'ils jouent souvent.',
 ];
 function reglesHtml() {
