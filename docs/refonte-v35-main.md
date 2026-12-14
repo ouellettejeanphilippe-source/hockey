@@ -49,6 +49,25 @@ Hors du paquet, jamais dans ta main : à chaque arrêt, le jeu t'offre d'office 
 - **Plusieurs cartes à un arrêt** : tu peux jouer plus d'une carte de ta main au même arrêt, et leurs effets s'additionnent. Ce qui les borne : **un budget par arrêt** (tranché par JP le 14 déc., sur carte de décision, contre « les jambes » et « deux cartes par arrêt ») : des points à dépenser à chaque arrêt, chaque carte a son prix, comme à Slay the Spire. JP, le même jour : *faut un prix, mais aussi effet sur jambes, si pertinent. Aussi, les jambes devraient être une ressource sur tout le match, genre fatigue, pas quelque chose qui remonte*. Donc : chaque carte a un prix au budget, et garde son coût en jambes quand il a du sens ; les jambes d'une unité deviennent une fatigue de match, qui descend et ne remonte pas d'elle-même (aujourd'hui elles remontent au banc et de 2 à chaque entracte, sur une échelle de 4). Son image : *les jambes, c'est genre l'endurance et points de vie en même temps, passe et tir attaques phys et mag* : les jambes paient tes cartes et encaissent celles de l'adversaire, et les axes d'un joueur (le tir, la passe) sont ses sortes d'attaque. Le budget (3 proposé), les prix (selon le niveau proposé) et ce qui rend encore des jambes se posent à JP avant le code.
 - **Les cartes posées sur un joueur** : une sorte de carte neuve qui s'attache à un de tes joueurs pour le match et y reste ; plusieurs s'additionnent sur le même joueur. Elle pèse quand il est sur la glace. La liste de ces cartes se présente à JP avant le code (aucune n'existe encore).
 
+### 3.5 bis La logique de jeu de rôle (JP, 14 déc. : *fais que tout marche logiquement dans cette logique*)
+
+Un premier jet, à faire juger par `/revue-design` et à poser à JP point par point avant le code. Rien n'en est bâti.
+
+| Au jeu de rôle | Ici | Aujourd'hui dans le moteur |
+|---|---|---|
+| Le personnage, le Pokémon | Ton joueur, et l'unité où il joue | `S.U`, ses badges, ses axes sur 20 |
+| Les points de vie et l'endurance | Les jambes de l'unité, sur 100, pour tout le match | `souffle`, sur 4, qui remonte au banc et à l'entracte : à refaire |
+| L'attaque physique, l'attaque magique | Le tir, la passe (le jeu) : deux sortes d'attaque, chacune lue sur son axe | `axeDe(p, 'tir')`, `X.jeu` : déjà lus par les cartes de chance |
+| La défense contre chacune | Le gardien contre le tir (ses arrêts) ; la défense de l'unité d'en face contre la passe | `X.vsG`, `chanceDe(jeu, défense)` : déjà là, à dire pareil partout |
+| L'armure | La robustesse : ce qu'un coup t'enlève de jambes | lue par le coin et le policier seulement |
+| Les coups qui blessent | Leurs cartes dures (le coin, le policier, le coup vicieux) t'enlèvent des jambes ; à zéro, l'unité est à bout | `aBout`, le dé de blessure : déjà là |
+| Le mana du tour | Le budget de l'arrêt (3) ; chaque carte a son prix | à bâtir (tranche 3) |
+| Les potions | Les rares cartes et adjoints qui rendent des jambes (le temps d'arrêt, le physio, les entraîneurs) | existent, deviennent précieux |
+| Les types et les attaques signées | Les badges et leurs huit cartes : il faut le bon joueur pour la jouer, forte s'il est Or | livré à la tranche 1 |
+| L'équipement | Les cartes posées sur un joueur (tranche 4) | à bâtir |
+
+Ce que cette logique exige des cartes : chacune dit sa sorte d'attaque ou de défense (tir, passe, corps, gardien), ce qu'elle coûte (prix au budget, jambes s'il y a lieu) et ce qu'elle enlève à l'autre (une chance contre son gardien, ou des jambes). Une carte qui ne rentre dans aucune case se relit une à une.
+
 ### 3.6 L'adversaire
 
 Il ne bâtit pas : son paquet est bâti d'office selon ses joueurs (ses badges y mettent leur carte, comme avant le 13 déc.), et il joue par les mêmes règles que toi : il pige, sa main peut être morte.
