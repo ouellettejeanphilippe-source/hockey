@@ -2083,14 +2083,12 @@ function ajouterAuPaquet(R, J, cle) {
   R.paquet = { ...p, [cle]: k + 1 };
   return true;
 }
-/* L'atelier : toucher une carte en met un exemplaire de plus au paquet, puis, au bout, la sort. */
-export function changerAuPaquetDeRun(S, J, cle) {
-  const R = S.R;
-  if (!R.cartes || !disponibles(R, cle)) return false;
-  if (ajouterAuPaquet(R, J, cle)) return true;
-  const p = { ...paquetDe(R) };
-  if (!p[cle]) return false;
-  delete p[cle];
+/* Alignement › Paquet : la fiche d'une carte en met un exemplaire de plus au paquet, ou en sort un. */
+export const mettreAuPaquet = (S, J, cle) => !!S.R.cartes && ajouterAuPaquet(S.R, J, cle);
+export function sortirDuPaquet(S, cle) {
+  const R = S.R, p = { ...paquetDe(R) };
+  if (!R.cartes || !p[cle]) return false;
+  if (--p[cle] <= 0) delete p[cle];
   R.paquet = p;
   return true;
 }
