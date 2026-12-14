@@ -44,7 +44,7 @@ import {
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
-  garderLaCarte, paquetDuMatch, cartesAuPaquet, briserAuPaquet, changerAuPaquetDeRun,
+  garderLaCarte, paquetDuMatch, cartesAuPaquet, briserAuPaquet, mettreAuPaquet, sortirDuPaquet,
 } from './run.js';
 import { avancer } from './combat.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
@@ -634,9 +634,12 @@ const GESTES = {
   // le bureau : ses onglets, et à Ce soir ses vues (le quart, « Les deux clubs ») ; quitter la vue du quart, c'est l'avoir lu
   onglet: v => { Object.assign(V, { onglet: v, vue: null, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
-  'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; },
-  // L'atelier du paquet (Alignement › Paquet) : une carte de plus au paquet de la run, ou hors du paquet.
-  'paquet-carte': v => { if (changerAuPaquetDeRun(S, V.J, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
+  'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; },
+  // Alignement › Paquet : une carte touchée ouvre sa fiche (touchée encore, elle la ferme) ; la fiche en met une de plus au paquet, ou en sort une.
+  'voir-carte': v => { V.carte = V.carte === v ? null : v; },
+  'paquet-plus': v => { if (mettreAuPaquet(S, V.J, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
+  'paquet-moins': v => { if (sortirDuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
+  'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
   'seg-s': v => { V.segS = v; },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },

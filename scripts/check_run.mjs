@@ -39,7 +39,7 @@
 import { SLOTS, getPersonKey, getPlayerKey, getPositionPenalty, penaliteAdaptee, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, changerAuPaquetDeRun, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
+  garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { collectionNeuve, paquetDeDepart, COLLECTION } from '../js/collection.js';
@@ -452,12 +452,14 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
     const places = placesDeRun(S.R, J), entrees = cartes.filter(c => c.auPaquet).length;
     const borne = atelierDe(S.R).every(c => c.n <= c.max && c.max <= COLLECTION.PAR_CARTE);
     const cle = Object.keys(S.R.paquet).find(k => S.R.paquet[k] > 0), k0 = S.R.paquet[cle];
-    changerAuPaquetDeRun(S, J, cle); const sortie = !S.R.paquet[cle] && placesDeRun(S.R, J) === places - k0;
-    changerAuPaquetDeRun(S, J, cle); const remise = S.R.paquet[cle] === 1;
+    for (let k = 0; k < k0; k++) sortirDuPaquet(S, cle);
+    const sortie = !S.R.paquet[cle] && !sortirDuPaquet(S, cle) && placesDeRun(S.R, J) === places - k0;
+    for (let k = 0; k <= k0; k++) mettreAuPaquet(S, J, cle);
+    const remise = S.R.paquet[cle] === k0 && placesDeRun(S.R, J) === places;
     const match = paquetDuMatch(S.R, J).length === placesDeRun(S.R, J);
     const monte = prix.length === 8 && prix.every((p, k) => p === Math.round(RUN.MIXTE['j:bronze'].base * (1 + RUN.MIXTE.PAS * k)));
     ok = regle && monte && joueurs <= RUN.MIXTE['j:bronze'].joueurs && n0 === depart && places <= COLLECTION.PAQUET_MAX && places === COLLECTION.PAQUET_MAX && cartes.some(c => !c.auPaquet) && borne && sortie && remise && match;
-    dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${entrees} au paquet (${places} / ${COLLECTION.PAQUET_MAX}) ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; l'atelier sort ${k0} et en remet une${match ? '' : ' ; le match ne joue pas ce paquet'}${regle ? '' : ' ; une pochette se règle mal'}`;
+    dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${entrees} au paquet (${places} / ${COLLECTION.PAQUET_MAX}) ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; la fiche en sort ${k0} et les remet, pas une de plus${match ? '' : ' ; le match ne joue pas ce paquet'}${regle ? '' : ' ; une pochette se règle mal'}`;
   }
   exiger('la pochette mixte et le paquet de la run : le prix monte, deux joueurs au plus, une carte gardée entre au paquet tant qu\'il a de la place, jamais plus de vingt, l\'atelier sort et remet, le match joue ce paquet', ok, dit);
 }

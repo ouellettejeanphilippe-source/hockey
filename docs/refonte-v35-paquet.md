@@ -78,7 +78,7 @@ Une carte laissée va quand même à ta collection (l'album), sans entrer au paq
 
 ### 3.6 L'atelier
 
-Alignement › Paquet (livré le 12 déc.) : le lot de départ et ce que la run a gardé ; toucher une carte en met un exemplaire de plus, puis la sort. Sortir une carte reste gratuit.
+Alignement › Paquet (livré le 12 déc., refait le 14 déc. : docs/refonte-v35-paquet-2d-2.md) : le lot de départ et ce que la run a gardé, en vraies cartes ; la fiche d'une carte en met un exemplaire de plus, ou en sort un. Sortir une carte reste gratuit.
 
 ### 3.7 L'usage d'une carte
 
@@ -253,11 +253,11 @@ Une PR chacune, dans l'ordre.
 
 Pour qui reprend le chantier dans une session neuve. Tout ce qui suit est sur `main` une fois #486 fusionnée.
 
-**Livré** (une PR chacune) : la pochette mixte (#481) ; 2a l'usage (#482) ; au départ d'une run, chacun à sa position (#483, hors du devis, demandé par JP le 13 déc.) ; 2b la cible (#484) ; 2c le brouillard (#485) ; 2d, première part : la face d'une carte et l'arrêt (#486, docs/refonte-v35-paquet-2d.md).
+**Livré** (une PR chacune ; le 14 déc., 2d · Alignement › Paquet s'y ajoute) : la pochette mixte (#481) ; 2a l'usage (#482) ; au départ d'une run, chacun à sa position (#483, hors du devis, demandé par JP le 13 déc.) ; 2b la cible (#484) ; 2c le brouillard (#485) ; 2d, première part : la face d'une carte et l'arrêt (#486, docs/refonte-v35-paquet-2d.md).
 
 **La suite, dans l'ordre, une PR chacune** :
 
-1. **2d · Alignement › Paquet** : le paquet de 20 sur une table, en vraies cartes (`faceDeJeu`, js/carte-jeu.js), ses places vides, puis le banc, les charges, la règle de saison et la carte de run ; il s'ouvre aussi d'une pile à Ce soir et de l'arrêt ; une carte touchée ouvre sa fiche. **Part** : le tableau de texte de `pageAlignement` (js/run-scenes.js, `seg === 'paquet'`). La maquette approuvée : docs/maquettes/v35-trois-endroits.html (le téléphone du milieu). `faceDeJeu` vit sous `#cartesModal` dans le CSS : au bureau (`#runModal`), ses règles `.cj…` sont à sortir de ce préfixe.
+1. **2d · Alignement › Paquet** : **fait le 14 déc.** (docs/refonte-v35-paquet-2d-2.md) — la table en vraies cartes, la fiche, la pile à Ce soir. Quatre cartes de front au téléphone (à cinq, le nom ne se lit plus). Les deux gestes de l'atelier (« Une de plus », « En sortir une ») y restent jusqu'au Classeur. `faceDeJeu` et la fiche `.fj` valent maintenant sous `#runModal` aussi.
 2. **2d · Alignement › Lignes** : à côté de chaque trio et de chaque paire, les deux cartes au plus qu'il offre quand il saute (`cartesDuClub`, js/combat.js). Le téléphone de gauche de la maquette.
 3. **2d · Mon club › Classeur** : la collection (aujourd'hui ouverte seulement du mode d'essai, `collectionHtml`, js/match-cartes.js) entre sous Mon club, par famille ; c'est là qu'une carte entre au paquet ou en sort. Le téléphone de droite.
 4. **2d · Les jambes sur 100** : « souffle » part de l'écran ; les coûts des cartes (« −1 de jambes ») et les textes de carte qui chiffrent des jambes sont à convertir (`REGLE.SOUFFLE_MAX`).

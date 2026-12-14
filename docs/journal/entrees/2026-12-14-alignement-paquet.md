@@ -1,0 +1,9 @@
+# 14 déc. 2026 — Alignement › Paquet (le paquet qui se bâtit, tranche 2d, deuxième part)
+
+**Au Rogue · bêta, Alignement › Paquet montre ton paquet en vraies cartes, avec ses places vides, ton banc et tes charges ; une carte touchée ouvre sa fiche, et une pile à Ce soir y mène.** JP, 13 déc. : *c'est pas clair comment bâtir, quelles cartes t'as* ; 14 déc. : *continue et met à jour journal*.
+
+- `pagePaquet` (js/run-scenes.js) : la table (`faceDeJeu`, « ×2 », les maudites d'abord, les places vides jusqu'à vingt), les cartes hors du paquet en gris, le banc (pièces et charges), la règle de saison et la carte de run ; la fiche sous la table. js/run.js `mettreAuPaquet`, `sortirDuPaquet` ; js/run-jeu.js (`voir-carte`, `paquet-plus`, `paquet-moins`, `vers-paquet`) ; la face et la fiche valent sous `#runModal` (style.css) ; sw.js 4.25.0. Partis : le tableau de texte, `changerAuPaquetDeRun` et son cycle caché, le geste `paquet-carte`.
+- Écarts de la maquette, dits à l'extrait (docs/refonte-v35-paquet-2d-2.md) : quatre cartes de front au téléphone (à cinq, le nom ne se lit plus) ; les deux gestes de l'atelier restent à cette page jusqu'au Classeur.
+- Pas fait : Alignement › Lignes, Mon club › Classeur, les jambes sur 100 ; la fiche dans « Mon paquet » du match.
+- Le point des PR du 14 déc. : aucune PR ouverte ce matin-là ; #477 à #486 sont dans main (#479 fermée, son contenu emporté par #480). Le point de reprise à jour reste « La reprise » de docs/refonte-v35-paquet.md.
+- `tout.mjs` (39 ; `check_run` 41, `check_reprise` 10), `check_mort`, `check_css`, `check_refonte` verts ; la page jouée au navigateur à 390 × 844, 360 × 640 et 1440 × 900 : la pile ouvre la page, sortir une carte puis la remettre rend le même paquet (16, 15, 16), rien ne déborde, aucune cible sous 44 px, aucune erreur de page.

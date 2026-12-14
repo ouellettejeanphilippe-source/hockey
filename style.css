@@ -5278,45 +5278,63 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .regles li::before { content: counter(r); font: 700 var(--t-3)/1.3 var(--display); color: var(--encre-3); }
 #cartesModal .regles { counter-reset: r; }
 /* La face d'une carte de jeu (js/carte-jeu.js) : le carton de `carteHtml`, l'usage dans le coin où une carte de joueur dit sa position. */
-#cartesModal .cj { position: relative; display: block; width: 100%; filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
-#cartesModal .cj .tc { width: 100%; }
-#cartesModal .cj-us { position: absolute; top: 0; left: 0; z-index: 3; display: flex; align-items: center; gap: 2px; min-width: 24%; height: 15%; padding: 0 6%; border-radius: 4.5% 0 22% 0 / 3.2% 0 30% 0; background: var(--noir-pur); color: var(--blanc); }
-#cartesModal .cj-us i { flex: none; display: block; font-style: normal; }
-#cartesModal .cj-r { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-#cartesModal .cj-p { width: 7px; height: 10px; border-radius: var(--r-0); border: 1.5px solid currentColor; }
-#cartesModal .cj-b { width: 10px; height: 2px; background: currentColor; box-shadow: 0 -3.5px 0 currentColor, 0 3.5px 0 currentColor; }
-#cartesModal .cj-x { font: 800 var(--t-2)/1 var(--display); }
-#cartesModal .cj-fois { position: absolute; right: 6%; bottom: 40%; z-index: 3; padding: 1px 5px; border-radius: var(--r-1); background: var(--or); color: var(--encre-sur-or); font: 800 var(--t-1)/1.2 var(--display); }
-#cartesModal .cj-manque { opacity: 0.4; filter: grayscale(0.8); }
-#cartesModal .cj-maudite { filter: grayscale(0.5) drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
+:is(#cartesModal, #runModal) .cj { position: relative; display: block; width: 100%; filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
+:is(#cartesModal, #runModal) .cj .tc { width: 100%; }
+:is(#cartesModal, #runModal) .cj-us { position: absolute; top: 0; left: 0; z-index: 3; display: flex; align-items: center; gap: 2px; min-width: 24%; height: 15%; padding: 0 6%; border-radius: 4.5% 0 22% 0 / 3.2% 0 30% 0; background: var(--noir-pur); color: var(--blanc); }
+:is(#cartesModal, #runModal) .cj-us i { flex: none; display: block; font-style: normal; }
+:is(#cartesModal, #runModal) .cj-r { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+:is(#cartesModal, #runModal) .cj-p { width: 7px; height: 10px; border-radius: var(--r-0); border: 1.5px solid currentColor; }
+:is(#cartesModal, #runModal) .cj-b { width: 10px; height: 2px; background: currentColor; box-shadow: 0 -3.5px 0 currentColor, 0 3.5px 0 currentColor; }
+:is(#cartesModal, #runModal) .cj-x { font: 800 var(--t-2)/1 var(--display); }
+:is(#cartesModal, #runModal) .cj-fois { position: absolute; right: 6%; bottom: 40%; z-index: 3; padding: 1px 5px; border-radius: var(--r-1); background: var(--or); color: var(--encre-sur-or); font: 800 var(--t-1)/1.2 var(--display); }
+:is(#cartesModal, #runModal) .cj-manque { opacity: 0.4; filter: grayscale(0.8); }
+:is(#cartesModal, #runModal) .cj-maudite { filter: grayscale(0.5) drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
 /* L'arrêt : tes cartes de front (quatre au téléphone), celle qu'on a touchée cerclée ; dessous, ce qu'on sait d'eux ou sa fiche. */
 #cartesModal .cj-rack, #cartesModal .cj-table { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); }
 #cartesModal .cj-table { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--esp-1) 0; }
 #cartesModal .cj-rack { flex: none; padding: 3px; }
-#cartesModal :where(button).cj-carte { display: block; min-width: 0; border-radius: var(--r-1); }
-#cartesModal button.cj-carte[aria-pressed="true"] { outline: 3px solid var(--or); outline-offset: 1px; }
-#cartesModal button.cj-carte:active { transform: translateY(1px); }
+:is(#cartesModal, #runModal) :where(button).cj-carte { display: block; min-width: 0; border-radius: var(--r-1); }
+:is(#cartesModal, #runModal) button.cj-carte[aria-pressed="true"] { outline: 3px solid var(--or); outline-offset: 1px; }
+:is(#cartesModal, #runModal) button.cj-carte:active { transform: translateY(1px); }
 #cartesModal .fj-invite { font: 700 var(--t-3)/1.25 var(--display); color: var(--or); }
-#cartesModal .fj { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-3); border-radius: var(--r-2); background: var(--carte-papier); color: var(--carte-encre); }
-#cartesModal .fj-t { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); border-bottom: 2px solid var(--or); padding-bottom: var(--esp-1); }
-#cartesModal .fj-t h4 { font: 800 var(--t-5)/1.05 var(--display); }
-#cartesModal .fj-t em { flex: none; font: 700 var(--t-1)/1.1 var(--display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; color: var(--carte-encre-2); }
+:is(#cartesModal, #runModal) .fj { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-3); border-radius: var(--r-2); background: var(--carte-papier); color: var(--carte-encre); }
+:is(#cartesModal, #runModal) .fj-t { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); border-bottom: 2px solid var(--or); padding-bottom: var(--esp-1); }
+:is(#cartesModal, #runModal) .fj-t h4 { font: 800 var(--t-5)/1.05 var(--display); }
+:is(#cartesModal, #runModal) .fj-t em { flex: none; font: 700 var(--t-1)/1.1 var(--display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; color: var(--carte-encre-2); }
 #cartesModal .fj-choix { display: flex; flex-direction: column; gap: var(--esp-2); }
 #cartesModal .fj-choix + .fj-choix { padding-top: var(--esp-2); border-top: 1px dashed color-mix(in srgb, var(--noir-pur) 25%, transparent); }
 #cartesModal .fj-choix h4 { font: 800 var(--t-4)/1.15 var(--display); }
-#cartesModal .fj-tx { line-height: 1.3; }
+:is(#cartesModal, #runModal) .fj-tx { line-height: 1.3; }
 #cartesModal .fj-cond { padding: var(--esp-1); border-radius: var(--r-1); font-weight: 700; line-height: 1.25; }
 #cartesModal .fj-cond.oui { background: var(--carte-oui); color: var(--carte-oui-encre); }
 #cartesModal .fj-cond.non { background: var(--carte-non); color: var(--carte-non-encre); }
-#cartesModal .fj-faits { display: flex; flex-direction: column; margin: 0; }
-#cartesModal .fj-faits > div { display: flex; justify-content: space-between; gap: var(--esp-2); padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--noir-pur) 14%, transparent); }
-#cartesModal .fj-faits dt { color: var(--carte-encre-2); }
-#cartesModal .fj-faits dd { margin: 0; font: 700 var(--t-3)/1.2 var(--display); text-align: right; }
+:is(#cartesModal, #runModal) .fj-faits { display: flex; flex-direction: column; margin: 0; }
+:is(#cartesModal, #runModal) .fj-faits > div { display: flex; justify-content: space-between; gap: var(--esp-2); padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--noir-pur) 14%, transparent); }
+:is(#cartesModal, #runModal) .fj-faits dt { color: var(--carte-encre-2); }
+:is(#cartesModal, #runModal) .fj-faits dd { margin: 0; font: 700 var(--t-3)/1.2 var(--display); text-align: right; }
 #cartesModal .fj-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--esp-1); padding: var(--esp-2); border-radius: var(--r-1); background: var(--carte-papier-2); }
 #cartesModal .fj-duel > span { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; font: 600 var(--t-1)/1.15 var(--display); color: var(--carte-encre-2); }
 #cartesModal .fj-duel b { font: 800 var(--t-5)/1 var(--display); color: var(--carte-encre); font-variant-numeric: tabular-nums; }
 #cartesModal .fj-duel i { align-self: center; font: 700 var(--t-1)/1 var(--display); font-style: normal; text-transform: uppercase; color: var(--carte-encre-2); }
 #cartesModal .fj .btn.go { width: 100%; }
+/* Alignement › Paquet, au bureau : ton paquet sur une table, quatre cartes de front au téléphone, ses places vides ; la fiche de la carte touchée, sous la table. */
+#runModal .cj-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin-bottom: 12px; }
+#runModal .cj-vide { aspect-ratio: 5 / 7; border-radius: var(--r-1); box-shadow: inset 0 0 0 1.5px var(--filet); }
+#runModal .rn-table { padding: 8px; }
+#runModal .rn-vers { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin-bottom: 10px; text-align: left; font: 500 var(--t-2)/1.3 var(--corps); color: var(--encre-2); }
+#runModal .rn-vers b { flex: none; font: 700 var(--t-3)/1 var(--display); color: var(--club-vif); }
+#runModal .rn-regles { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--encre-2); }
+#runModal .fj { align-self: center; width: min(100% - 12px, 680px); max-height: 46%; overflow-y: auto; }
+#runModal .rn-x { flex: none; width: 44px; height: 44px; margin: -10px -10px -6px 0; font: 700 var(--t-4)/1 var(--corps); color: var(--carte-encre-2); }
+#runModal .fj-gestes { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+/* La pile de Ce soir (bêta) : ton paquet, à côté des pochettes. */
+.rn-avec-pile { display: flex; align-items: center; gap: 8px; }
+.rn-avec-pile > .rn-poch { flex: 1 1 0; min-width: 0; }
+.rn-racine .rn-pile { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; font: 500 var(--t-2)/1 var(--corps); color: var(--encre-2); }
+.rn-pile > i { width: 15px; height: 21px; border-radius: var(--r-0); background: var(--carte-papier); box-shadow: 0 0 0 1px var(--noir-pur), 3px 2px 0 -1px var(--carte-gris), 3px 2px 0 0 var(--noir-pur); transform: rotate(-6deg); }
+.rn-pile > span { display: grid; gap: 3px; }
+.rn-pile small { font: 700 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
+.rn-pile b { font: 700 var(--t-3)/1 var(--display); color: var(--or); }
 /* Les deux cartes de l'arrêt, face à face. */
 #cartesModal .cj-duo { display: flex; flex-direction: column; gap: var(--esp-1); width: min(100%, 150px); }
 #cartesModal .cj-duo:last-child { margin-left: auto; }
