@@ -16,7 +16,7 @@ JP, 14 déc. 2026 : *les cartes doivent être pigées directement des cartes non
 
 ## Ce qu'il touche
 
-`js/combat.js`, `js/collection.js`, `js/carte-jeu.js`, `js/arret.js`, `js/match-cartes.js`, `js/run.js`, `sw.js`, `js/version.js`, `scripts/check_cible.mjs`, `scripts/check_sauvegardes.mjs`, `.claude/rules/rogue.md`, `.claude/rules/vocabulaire.md`.
+`js/combat.js`, `js/collection.js`, `js/carte-jeu.js`, `js/arret.js`, `js/match-cartes.js`, `js/run.js`, `style.css`, `sw.js`, `js/version.js`, `scripts/check_cible.mjs`, `scripts/check_sauvegardes.mjs`, `.claude/rules/rogue.md`, `.claude/rules/vocabulaire.md`.
 
 ## Ce qui part
 

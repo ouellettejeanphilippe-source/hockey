@@ -34,3 +34,4 @@ JP, 14 déc. 2026, devant une capture de Pokémon TCG Pocket : *sans copier inte
 
 - À 390 × 844, 360 × 640 et 1440 × 900 : la main se voit entière ou glisse, une carte touchée ouvre sa fiche, « Jouer » est à l'écran, une carte éteinte dit pourquoi, rien ne déborde de côté, aucune erreur de page.
 - `check_scene`, `check_css`, `check_mort`, `tout.mjs`.
+- `check_refonte` : cette tranche ne fait partir aucun nom du code, elle pose l'écran de la tranche 1. Elle se juge avec elle, dans la même PR, sur `docs/refonte-v35-main-1.md` (le jeu retire 82 lignes pour 71 ajoutées, style.css fait 8 % du diff).
