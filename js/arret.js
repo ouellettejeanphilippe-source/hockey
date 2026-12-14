@@ -101,7 +101,7 @@ function mainHtml(M) {
     return `<div class="mc-lg"><h4>${titre} · ${pluriel(liste.length, 'carte')}</h4>${liste.length ? `<div class="cj-table">${[...n.values()].map(({ c, fois }) => `<span class="cj-case">${faceDeJeu({ cle: c.cle, sorte: 'carte', fois, sous: dit ? dit(c) : null })}</span>`).join('')}</div>` : '<p class="rien">Aucune.</p>'}</div>`; };
   const ici = c => (m && m.options.some(o => o.carte === c) ? 'jouable ici' : m ? 'pas maintenant' : null);
   return `<div class="feuille haute" role="dialog" aria-label="Mon paquet"><div class="fh"><h3>Mon paquet · ${pluriel(S.paquet.length, 'carte')}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <p class="adt">À chaque arrêt, ${REGLE.PIGE} cartes sortent du paquet et rejoignent ta main, qui en tient ${REGLE.MAIN_MAX} au plus. Une carte reste en main tant que tu ne l'as pas jouée ; jouée, elle va à la défausse, ou sort du match si elle est « une fois par match ». Quand le paquet est vide, la défausse est rebrassée.</p>
+    <p class="adt">À chaque arrêt, ${REGLE.PIGE} cartes sortent du paquet et rejoignent ta main. Une carte reste en main tant que tu ne l'as pas jouée ; jouée, elle va à la défausse, ou sort du match si elle est « une fois par match ». Quand le paquet est vide, la défausse est rebrassée.</p>
     <div class="fc">${tas('Ta main', S.main, ici)}${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
 }
 /* Une ligne de joueur dans une feuille : le visage, le nom, ses badges (un toucher dit le nom et la carte), sa cote sur 20, « usé » si ses jambes comptent. */

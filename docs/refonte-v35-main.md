@@ -36,7 +36,7 @@ Vingt cartes au plus, tes maudites comprises. Il part du lot de départ (quatorz
 
 Tout ce que tu joues de ton paquet, tu l'as pigé. La pige sort du paquet ce qui n'est pas à la défausse ; quand le paquet est vide, la défausse est rebrassée. **Aucune garantie** : si rien dans ta main ne se joue à cet arrêt, c'est ton paquet.
 
-**Tranché par JP (14 déc., carte de décision)** : la main est **gardée d'un arrêt à l'autre, comme à Pokémon**. Une carte pigée reste en main tant qu'elle n'est pas jouée ; seule une carte jouée va à la défausse. Les chiffres, posés à la mesure (§ 4) : la main part vide, deux cartes s'y ajoutent à chaque arrêt (`REGLE.PIGE`), elle en tient sept (`REGLE.MAIN_MAX`, ce que l'éventail porte). Main pleine : **la pige s'arrête** (tranché par JP le 14 déc., sur carte de décision, devant les chiffres des trois façons).
+**Tranché par JP (14 déc., carte de décision)** : la main est **gardée d'un arrêt à l'autre, comme à Pokémon**. Une carte pigée reste en main tant qu'elle n'est pas jouée ; seule une carte jouée va à la défausse. Les chiffres, posés à la mesure (§ 4) : la main part vide, deux cartes s'y ajoutent à chaque arrêt (`REGLE.PIGE`), **sans limite** (JP, 14 déc. : *en fait non, main infinie, c'est pas comme si on va dépasser* ; il avait d'abord pris « la pige s'arrête » à sept cartes sur la carte de décision, puis s'est ravisé). Mesuré sans limite : 7,3 cartes en main en moyenne à un arrêt, 16 au plus gros sur 40 matchs. L'éventail doit donc porter plus de sept cartes : il se resserre, puis glisse.
 
 ### 3.4 Les cartes de situation
 
@@ -70,8 +70,8 @@ JP, le même jour : *Oublie pas que les cartes doivent être maintenant des vrai
 
 ### Mesuré le 14 déc. 2026 (tranche 1)
 
-- **La saison** (`BETA=1 GRAINES=64 FILS=3 ROBOTS=malin node scripts/mesure_run.mjs`) : 107,2 points (écart-type 24,7), 80 % en séries, 0 Coupe avant ; 110,8 points (24,2), 86 %, 1 Coupe après. Un septième d'écart-type : dans la borne. La Coupe (4 à 12 sur 64) était déjà rouge avant, elle le reste.
-- **La main**, 40 soirs de deux runs rejoués par le robot qui lit, les mêmes avant et après : 2,0 cartes en main avant, 5,7 après ; aucun arrêt sans carte jouable à 12 % avant (avec la garantie et les cartes du club), **26 % après** ; le robot joue 8,2 cartes du paquet par match avant, 6,8 après. Les arrêts sans carte ne viennent pas de la limite de main (sans limite : 23 % ; la plus vieille qui part : 27 %) : le désavantage (94 % sans carte), l'avantage, le coup et « garder l'avance » n'ont presque aucune carte dans le lot de départ, qui est fait pour l'ouverture et la mi-période (8 % et 15 % sans carte). C'est le paquet à bâtir.
+- **La saison** (`BETA=1 GRAINES=64 FILS=3 ROBOTS=malin node scripts/mesure_run.mjs`) : 107,2 points (écart-type 24,7), 80 % en séries, 0 Coupe avant ; 110,8 points (24,2), 86 %, 1 Coupe après, mesuré avec une main de sept au plus ; à remesurer sans limite. Un septième d'écart-type : dans la borne. La Coupe (4 à 12 sur 64) était déjà rouge avant, elle le reste.
+- **La main**, 40 soirs de deux runs rejoués par le robot qui lit, les mêmes avant et après : 2,0 cartes en main avant, 7,3 après (16 au plus) ; aucun arrêt sans carte jouable à 12 % avant (avec la garantie et les cartes du club), **20 % après** ; le robot joue 8,2 cartes du paquet par match avant, 7,3 après. Les arrêts sans carte ne viennent pas d'une limite de main (essayé à sept cartes : 26 %) : le désavantage (94 % sans carte), l'avantage, le coup et « garder l'avance » n'ont presque aucune carte dans le lot de départ, qui est fait pour l'ouverture et la mi-période (8 % et 15 % sans carte). C'est le paquet à bâtir.
 - **Une carte de situation contre une carte pigée**, en paires (202 soirs, mêmes dés ; le club joue toujours le coach, une carte de situation au hasard, ou une carte pigée au hasard) : situation +0,22 ± 0,41 but par match sur le coach, à 9,7 cartes par match ; pigée +0,57 ± 0,42, à 7,1 cartes. Par carte jouée, la pigée pèse environ trois fois et demie la carte de situation. L'écart entre les deux (0,35 ± 0,44) n'est pas encore séparé du bruit à 202 matchs : la direction est la bonne, la borne reste à prouver sur plus de matchs.
 - **Pas remesuré** : la part des buts venant des cartes, et les cartes une à une en paires (l'outil du 13 déc. n'est pas au dépôt).
 
@@ -80,7 +80,7 @@ JP, le même jour : *Oublie pas que les cartes doivent être maintenant des vrai
 - Une run en cours : son paquet (`R.paquet`) ne change pas ; elle perd seulement les cartes offertes par ses joueurs. Aucune clé de sauvegarde ne bouge.
 - Un match à cartes gardé à un arrêt puis repris après la mise à jour : sa main reprend telle quelle (`check_reprise`).
 - Le mode d'essai (le match à cartes hors d'une run) : mêmes règles ; sa collection reçoit les cartes de badge de ses pochettes.
-- Une main pleine à la pige : la pige s'arrête tant que rien n'est joué (tranché par JP, § 3.3). Une maudite pigée reste donc en main tout le match : c'est sa place prise.
+- Une grosse main : aucune limite (tranché par JP, § 3.3) ; l'éventail se resserre puis glisse. Une maudite pigée reste en main tout le match.
 - L'entraîneur des habiletés (la prochaine carte de badge part forte) : inchangé, il vaut pour une carte de badge du paquet.
 
 ## 6. Ce qu'il touche

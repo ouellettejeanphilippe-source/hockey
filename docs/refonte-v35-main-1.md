@@ -9,7 +9,7 @@ JP, 14 déc. 2026 : *les cartes doivent être pigées directement des cartes non
 ## Ce qui est livré
 
 - **Rien ne s'offre de ton paquet sans avoir été pigé.** Tes joueurs ne donnent plus de cartes quand ils sautent : ils portent celles que tu as en main (un badge joue sa carte ; Or ou Platine, il la joue forte).
-- **Ta main se garde.** Deux cartes s'y ajoutent à chaque arrêt, elle en tient sept ; une carte y reste tant que tu ne l'as pas jouée. Pleine, la pige s'arrête.
+- **Ta main se garde.** Deux cartes s'y ajoutent à chaque arrêt, sans limite (JP, 14 déc. : *en fait non, main infinie, c'est pas comme si on va dépasser*) ; une carte y reste tant que tu ne l'as pas jouée.
 - **Aucune carte jouable garantie** : une main qui ne sert à rien à cet arrêt, c'est ton paquet.
 - **Les huit cartes de badge sortent des pochettes** (niveau ◆), se gardent à la collection et vont au paquet comme les autres ; la collection les montre dans leur propre rangée.
 - **L'adversaire** garde un paquet bâti d'office sur ses badges, et pige par les mêmes règles.
@@ -36,7 +36,7 @@ JP, 14 déc. 2026 : *les cartes doivent être pigées directement des cartes non
 
 ## Les critères d'acceptation
 
-- `check_cible` : aucune carte du paquet ne s'offre sans être dans ta main ; ce qui n'est pas joué est encore en main à l'arrêt suivant ; jamais plus de sept cartes.
+- `check_cible` : aucune carte du paquet ne s'offre sans être dans ta main ; ce qui n'est pas joué est encore en main à l'arrêt suivant.
 - `check_sauvegardes` : les huit cartes de badge sortent des pochettes et se gardent.
 - `check_reprise`, `check_brouillard`, `BETA=1 check_run`, `check_pouvoirs`, `check_scene`, `check_mort`, `tout.mjs`.
 - Les mesures du devis (§ 4, « Mesuré le 14 déc. »).

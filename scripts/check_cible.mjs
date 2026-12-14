@@ -14,7 +14,7 @@
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, auHasard, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, noterLeGeste, paquetDuMatch } from '../js/run.js';
-import { avancer, REGLE } from '../js/combat.js';
+import { avancer } from '../js/combat.js';
 
 const SOIRS = Number(process.env.SOIRS || 14), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
 const gardes = [];
@@ -31,7 +31,6 @@ gardes.forEach((R0, n) => {
   for (let k = 0; !M.fini && k < 300; k++) {
     // TOUT SE PIGE, ET LA MAIN SE GARDE (JP, 14 déc. 2026) : une carte offerte est dans ta main ; ce que tu n'as pas joué y est encore à l'arrêt suivant.
     const main = M[M.humain].main; arrets++;
-    if (main.length > REGLE.MAIN_MAX) perdues.push(`${main.length} cartes en main`);
     if (avant) for (const c of avant) { if (main.includes(c)) gardees++; else perdues.push(`${c.cle} a quitté la main sans être jouée`); }
     for (const o of M.attente.m[M.humain].options) {
       if (o.sorte !== 'carte') continue;
@@ -57,6 +56,6 @@ exiger('chaque carte offerte dit sa cible', muettes.length === 0, muettes.slice(
 exiger('les trois cibles se voient : un joueur, une unité, tout le club', vues.joueur > 0 && vues.unite > 0 && vues.club > 0, `joueur ${vues.joueur} · unité ${vues.unite} · club ${vues.club}`);
 exiger('un effet d\'unité ne se dépense que sur la glace de son unité, jamais plus que ses minutes', comptes.length === 0 && depenses > 0, comptes.slice(0, 4).join(' ; ') || `${effets} effets d'unité posés, ${depenses} dépensés`);
 exiger('tout se pige : aucune carte du paquet ne s\'offre sans être dans ta main', horsMain.length === 0, horsMain.slice(0, 4).join(' ; ') || `${arrets} arrêts lus`);
-exiger(`la main se garde d'un arrêt à l'autre, ${REGLE.MAIN_MAX} cartes au plus`, perdues.length === 0 && gardees > 0, perdues.slice(0, 4).join(' ; ') || `${gardees} cartes gardées d'un arrêt au suivant`);
+exiger('la main se garde d\'un arrêt à l\'autre', perdues.length === 0 && gardees > 0, perdues.slice(0, 4).join(' ; ') || `${gardees} cartes gardées d'un arrêt au suivant`);
 informer('la mesure', `${gardes.length} soirs de la graine ${GRAINE}`);
 verdict();

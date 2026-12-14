@@ -40,14 +40,14 @@ export const REGLE = {
   Q_CQ: 1.6, Q_FORTE: 1.2, P_MAX_CQ: 0.55, Q_ECHAPPEE: 2.2, Q_ECHAPPEE_FORTE: 2.6, P_MAX_ECHAPPEE: 0.6,   JAMBES_A_BOUT: 1, JAMBES_CARTE_A_BOUT: 6, JAMBES_BLOC: 4, JAMBES_PHYSIO: 6,
   SEUIL_BLESSURE: 70, SEUIL_FIN: 60, P_BLOC: 0.15, COIN_ECOPE: 0.25, COIN_ECOPE_FORT: 0.125,
   VIDEO: 2 / 3, FILET_DESERT: 0.40, CEINTURE: { video: 1, physio: 2, gardiens: 1 },
-  // Passe 8, l'équilibre des cartes. MAIN_MAX : la main se garde d'un arrêt à l'autre (JP, 14 déc. 2026 : *comme Pokémon*), et la
-  // pige s'arrête quand elle est pleine. Aucune carte jouable garantie (JP : *si une carte est useless, c'est dû au deck*).
+  // Passe 8, l'équilibre des cartes. La main se garde d'un arrêt à l'autre, sans limite (JP, 14 déc. 2026 : *comme Pokémon* ; *main
+  // infinie*). Aucune carte jouable garantie (JP : *si une carte est useless, c'est dû au deck*).
   // K_JEU, FENETRE_JEU : pendant qu'un club exécute un jeu dessiné (une chance de carte), son jeu ordinaire baisse : la
   // chance REMPLACE une part des lancers de sa fenêtre. P_COIN : la chance qu'aller dans le coin donne un sifflet.
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1.1, MAIN_MAX: 7, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 1,
+  Q_JEU: 1.1, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 1,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -483,12 +483,12 @@ function paquetAutour(S) {
 }
 /*
  * LA PIGE (JP, 14 déc. 2026 : *pigées directement des cartes non défaussées lors du match, style Pokémon* ; *main gardée*) :
- * à chaque arrêt, PIGE cartes sortent du paquet et rejoignent ta main, tant qu'elle n'en tient pas MAIN_MAX ; une carte reste
+ * à chaque arrêt, PIGE cartes sortent du paquet et rejoignent ta main, sans limite (JP : *main infinie*) ; une carte reste
  * en main jusqu'à ce qu'elle soit jouée. La défausse se rebrasse quand le paquet est vide. Rien n'est garanti jouable.
  */
 function pigerLArret(M, c) {
   const S = M[c];
-  for (let k = 0; k < REGLE.PIGE && S.main.length < REGLE.MAIN_MAX; k++) {
+  for (let k = 0; k < REGLE.PIGE; k++) {
     if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; }
     if (S.pioche.length) S.main.push(S.pioche.pop());
   }
@@ -1945,7 +1945,7 @@ function construire(M, x, c) {
   for (const carte of S.main) {
     const op = optionDeCarte(M, S, carte, genres, x), usage = usageDe(carte.cle);
     const pareille = options.some(y => y.carte && y.carte.cle === carte.cle);
-    if (op.raison || pareille || options.length + (op.liste ? op.liste.length : 1) > 12) main.push({ carte, raison: op.raison || (pareille ? 'une autre carte pareille est déjà offerte' : 'trop de choix à cet arrêt') });
+    if (op.raison || pareille) main.push({ carte, raison: op.raison || 'une autre carte pareille est déjà offerte' });
     else if (op.liste) options.push(...op.liste.map(y => ({ ...y, usage })));
     else options.push({ ...op, classe: CLASSE[carte.cle], usage });
   }
