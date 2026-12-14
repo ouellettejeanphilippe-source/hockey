@@ -72,7 +72,7 @@ JP, le même jour : *Oublie pas que les cartes doivent être maintenant des vrai
 
 ### Mesuré le 14 déc. 2026 (tranche 1)
 
-- **La saison** (`BETA=1 GRAINES=64 FILS=3 ROBOTS=malin node scripts/mesure_run.mjs`) : 107,2 points (écart-type 24,7), 80 % en séries, 0 Coupe avant ; 110,8 points (24,2), 86 %, 1 Coupe après, mesuré avec une main de sept au plus ; à remesurer sans limite. Un septième d'écart-type : dans la borne. La Coupe (4 à 12 sur 64) était déjà rouge avant, elle le reste.
+- **La saison** (`BETA=1 GRAINES=64 FILS=3 ROBOTS=malin node scripts/mesure_run.mjs`) : 107,2 points (écart-type 24,7), 80 % en séries, 0 Coupe avant ; 109,3 points (22,6), 86 %, 1 Coupe après, la main sans limite (110,8 avec une main de sept au plus, essayée d'abord). Un dixième d'écart-type : dans la borne. La Coupe (4 à 12 sur 64) était déjà rouge avant, elle le reste.
 - **La main**, 40 soirs de deux runs rejoués par le robot qui lit, les mêmes avant et après : 2,0 cartes en main avant, 7,3 après (16 au plus) ; aucun arrêt sans carte jouable à 12 % avant (avec la garantie et les cartes du club), **20 % après** ; le robot joue 8,2 cartes du paquet par match avant, 7,3 après. Les arrêts sans carte ne viennent pas d'une limite de main (essayé à sept cartes : 26 %) : le désavantage (94 % sans carte), l'avantage, le coup et « garder l'avance » n'ont presque aucune carte dans le lot de départ, qui est fait pour l'ouverture et la mi-période (8 % et 15 % sans carte). C'est le paquet à bâtir.
 - **Une carte de situation contre une carte pigée**, en paires (202 soirs, mêmes dés ; le club joue toujours le coach, une carte de situation au hasard, ou une carte pigée au hasard) : situation +0,22 ± 0,41 but par match sur le coach, à 9,7 cartes par match ; pigée +0,57 ± 0,42, à 7,1 cartes. Par carte jouée, la pigée pèse environ trois fois et demie la carte de situation. L'écart entre les deux (0,35 ± 0,44) n'est pas encore séparé du bruit à 202 matchs : la direction est la bonne, la borne reste à prouver sur plus de matchs.
 - **Pas remesuré** : la part des buts venant des cartes, et les cartes une à une en paires (l'outil du 13 déc. n'est pas au dépôt).
@@ -117,7 +117,7 @@ Tranche 2 (la main à l'écran) : la grille de l'arrêt et la feuille « Mon paq
 ## Les tranches
 
 1. **Tout se pige, la main se garde** : le moteur et les pochettes (§ 3.1 à 3.4, 3.6), mesuré avant et après. Pas d'écran neuf : la main gardée se voit dans la grille d'aujourd'hui. *Codée le 14 déc. 2026* (`docs/refonte-v35-main-1.md`).
-2. **La main au bas** : l'écran en éventail, de vraies faces de carte.
+2. **La main au bas** : l'écran en éventail, de vraies faces de carte. *Codée le 14 déc. 2026* (`docs/refonte-v35-main-2.md`).
 3. **Plusieurs cartes à un arrêt.**
 4. **Les cartes posées sur un joueur** : la liste à JP, puis le code.
 
