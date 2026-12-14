@@ -46,7 +46,7 @@ Hors du paquet, jamais dans ta main : à chaque arrêt, le jeu t'offre d'office 
 
 ### 3.5 Les cartes qui s'additionnent
 
-- **Plusieurs cartes à un arrêt** : tu peux jouer plus d'une carte de ta main au même arrêt, et leurs effets s'additionnent. Ce qui les borne : les jambes de l'unité qui les paie, et la taille de ta main.
+- **Plusieurs cartes à un arrêt** : tu peux jouer plus d'une carte de ta main au même arrêt, et leurs effets s'additionnent. Ce qui les borne : **un budget par arrêt** (tranché par JP le 14 déc., sur carte de décision, contre « les jambes » et « deux cartes par arrêt ») : des points à dépenser à chaque arrêt, chaque carte a son prix, comme à Slay the Spire. Le budget, le prix de chaque carte et ce que deviennent les jambes qu'une carte coûte aujourd'hui se posent à JP avec leurs chiffres avant le code.
 - **Les cartes posées sur un joueur** : une sorte de carte neuve qui s'attache à un de tes joueurs pour le match et y reste ; plusieurs s'additionnent sur le même joueur. Elle pèse quand il est sur la glace. La liste de ces cartes se présente à JP avant le code (aucune n'existe encore).
 
 ### 3.6 L'adversaire
