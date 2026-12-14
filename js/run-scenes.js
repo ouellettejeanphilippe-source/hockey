@@ -380,7 +380,7 @@ function quiCompte(S, k) {
  */
 function pagePaquet(S, V) {
   const R = S.R, J = V.J, max = COL_JEU.PAQUET_MAX, places = placesDeRun(R, J), vue = V.carte || '';
-  const carte = (id, c, cls = '') => `<button type="button" class="cj-carte${cls}" data-a="voir-carte" data-v="${id}" aria-pressed="${vue === id}">${faceDeJeu(c)}</button>`;
+  const carte = (id, c, cls = '') => `<button type="button" class="cj-carte${cls}" data-a="voir-jeu" data-v="${id}" aria-pressed="${vue === id}">${faceDeJeu(c)}</button>`;
   const A = atelierDe(R).sort((a, b) => (CARTES_JEU[a.cle].niveau || 1) - (CARTES_JEU[b.cle].niveau || 1) || CARTES_JEU[a.cle].nom.localeCompare(CARTES_JEU[b.cle].nom, 'fr'));
   const maud = Object.entries(J.maudites || {}).filter(([, n]) => n > 0).map(([cle, n]) => ({ cle, n })), hors = A.filter(x => !x.n);
   const table = [...maud, ...A.filter(x => x.n)].map(x => carte(`c:${x.cle}`, { cle: x.cle, sorte: 'carte', fois: x.n })).join('') + '<span class="cj-vide"></span>'.repeat(Math.max(0, max - places));
@@ -391,7 +391,7 @@ function pagePaquet(S, V) {
   const regles = [R.regles.saison ? `${regleDeSaison(R).ico} <b>${esc(regleDeSaison(R).nom)}</b> · la saison` : '', carteDeRun(R) ? `${CARTES_DE_RUN[carteDeRun(R)].ico} <b>${esc(CARTES_DE_RUN[carteDeRun(R)].nom)}</b> · ta run` : '', ...boni].filter(Boolean);
   const [sorte, cle] = vue.split(':'), x = sorte === 'c' ? [...maud, ...A].find(y => y.cle === cle) : null, C = x ? CARTES_JEU[cle] : sorte === 'a' && J.adjoints[cle] ? ADJOINTS_JEU[cle] : null;
   const maudite = x && !('max' in x), faits = !C ? [] : x ? [['Usage', USAGES[usageDeLaFace({ cle, sorte: 'carte' })]], ['Niveau', '◆'.repeat(C.niveau || 1)], ['Au paquet', maudite ? `${x.n} · elle y reste` : `${x.n} / ${x.max}`]] : [['Usage', USAGES.adjoint], ['À ton banc', pluriel(J.adjoints[cle], 'charge')]];
-  const fiche = C ? `<div class="fj"><div class="fj-t"><h4>${C.ico} ${esc(C.nom)}</h4><button type="button" class="rn-x" data-a="voir-carte" data-v="${esc(vue)}" aria-label="Fermer la fiche">✕</button></div><p class="fj-tx">${esc(C.texte)}</p>
+  const fiche = C ? `<div class="fj"><div class="fj-t"><h4>${C.ico} ${esc(C.nom)}</h4><button type="button" class="rn-x" data-a="voir-jeu" data-v="${esc(vue)}" aria-label="Fermer la fiche">✕</button></div><p class="fj-tx">${esc(C.texte)}</p>
       <dl class="fj-faits">${faits.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${x && !maudite ? `<div class="fj-gestes"><button type="button" class="btn" data-a="paquet-moins" data-v="${esc(cle)}"${x.n ? '' : ' disabled'}>En sortir une</button><button type="button" class="btn go" data-a="paquet-plus" data-v="${esc(cle)}"${x.n < x.max && places < max ? '' : ' disabled'}>${x.n >= x.max ? 'Toutes au paquet' : places >= max ? 'Paquet plein' : x.n ? 'Une de plus' : 'Mettre au paquet'}</button></div>` : ''}</div>` : '';
   return milieu(`${segment('seg-a', 'paquet', [['lignes', 'Lignes'], ['banc', 'Banc'], ['paquet', 'Paquet']])}

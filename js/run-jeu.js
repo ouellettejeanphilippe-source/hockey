@@ -636,7 +636,7 @@ const GESTES = {
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; },
   // Alignement › Paquet : une carte touchée ouvre sa fiche (touchée encore, elle la ferme) ; la fiche en met une de plus au paquet, ou en sort une.
-  'voir-carte': v => { V.carte = V.carte === v ? null : v; },
+  'voir-jeu': v => { V.carte = V.carte === v ? null : v; },
   'paquet-plus': v => { if (mettreAuPaquet(S, V.J, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'paquet-moins': v => { if (sortirDuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
