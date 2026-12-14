@@ -8,7 +8,7 @@
  */
 import { carteHtml } from './cartes.js';
 import { CARTES, ADJOINTS, FAMILLE, usageDe } from './combat.js';
-import { esc } from './util.js';
+import { esc, pluriel } from './util.js';
 
 export const GENRE_DE_FAMILLE = { att: 'attaque', def: 'defense', rob: 'tactique', jeu: 'synergie' };
 /* L'usage d'une carte, en mots (js/combat.js `usageDe`, plus l'adjoint et la carte de base). */
@@ -26,4 +26,17 @@ export function faceDeJeu(c) {
   const nom = (C ? C.nom : c.nom) + (c.forte ? ' ★' : ''), sous = c.sous || USAGES[usage];
   const genre = usage === 'maudite' ? 'malediction' : usage === 'adjoint' ? 'synergie' : usage === 'base' ? 'tactique' : GENRE_DE_FAMILLE[FAMILLE[c.cle]] || 'tactique';
   return `<span class="cj cj-${usage}"><span class="cj-us" title="${esc(USAGES[usage])}">${coin(usage, c.charges)}</span>${c.fois > 1 ? `<span class="cj-fois">×${c.fois}</span>` : ''}${carteHtml({ cle: c.cle, niveau: usage === 'adjoint' || usage === 'base' ? 0 : (C.niveau || 1) - 1, genreCarte: genre, ico: (C ? C.ico : c.ico) || '', nomHtml: esc(nom), typeHtml: esc(sous), lecture: true, statique: true })}</span>`;
+}
+
+/*
+ * CE QU'UNE CARTE A DONNÉ CE SOIR, en une ligne (JP, 14 déc. 2026 : *clairement identifier si carte effet, et si oui, impact, dans le
+ * sommaire*) : ses buts, ses chances arrêtées, ce qu'elle a provoqué, les minutes où elle a changé les tirs. `d` est le compte du
+ * moteur (`S.donne`, js/combat.js). `marque` : elle a fait un but ; `rien` : rien de tout cela ne s'est compté.
+ */
+const UTILE = { ombre: ['chance étouffée', 'chances étouffées'], bloc: ['tir bloqué', 'tirs bloqués'], coin: ['mineure provoquée', 'mineures provoquées'], policier: ['bagarre gagnée', 'bagarres gagnées'], vol: ['but volé', 'buts volés'], ecran: ['chance rendue plus dangereuse', 'chances rendues plus dangereuses'] };
+export function bilanDeLaCarte(d) {
+  const min = x => `${String(Math.round(x * 10) / 10).replace('.', ',')} min`, arretees = Math.max(0, (d.chances || 0) - d.buts), u = UTILE[d.cle];
+  const faits = [d.buts ? pluriel(d.buts, 'but') : '', arretees ? `${arretees} chance${arretees > 1 ? 's arrêtées' : ' arrêtée'}` : '', d.utile && u ? `${d.utile} ${u[d.utile > 1 ? 1 : 0]}` : '',
+    d.plus ? `tu lances plus pendant ${min(d.plus)}` : '', d.moins ? `ils lancent moins pendant ${min(d.moins)}` : ''].filter(Boolean);
+  return { marque: d.buts > 0, rien: !faits.length, texte: faits.join(' · ') || 'ni but, ni chance, ni tir de plus' };
 }

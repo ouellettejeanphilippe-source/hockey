@@ -133,7 +133,7 @@ Tranche 2 (la main à l'écran) : la grille de l'arrêt et la feuille « Mon paq
 
 ## 8. Les réglages
 
-`REGLE.PIGE` (2 aujourd'hui), la main de départ, la limite de main, le nombre de cartes par arrêt, `K_BASE` (la force d'une carte de situation). Aucun n'est posé avant la mesure.
+`REGLE.PIGE` (1 depuis la passe de jouabilité du 14 déc., docs/refonte-v35-main-4.md ; 2 avant), la main de départ, la limite de main, le nombre de cartes par arrêt, `K_BASE` (la force d'une carte de situation). Aucun n'est posé avant la mesure.
 
 ## 9. Les critères d'acceptation
 

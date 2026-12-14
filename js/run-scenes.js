@@ -48,7 +48,7 @@ import {
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
-import { faceDeJeu, usageDeLaFace, USAGES } from './carte-jeu.js';
+import { faceDeJeu, usageDeLaFace, USAGES, bilanDeLaCarte } from './carte-jeu.js';
 
 /* ---------- les petites briques ---------- */
 const ROMAINS = ['I', 'II', 'III', 'IV'];
@@ -932,7 +932,9 @@ export function sceneResultat(S, V) {
   const rang = a.rang ? `<div class="rn-cellules"><div><b>${rangTxt(a.rang[0])}</b><small>Hier</small></div><div><b class="${a.rang[1] < a.rang[0] ? 'rn-vert' : a.rang[1] > a.rang[0] ? 'rn-rg' : ''}">${rangTxt(a.rang[1])}</b><small>Ce soir</small></div><div><b>${ficheMot(F)}</b><small>Ta fiche</small></div></div>` : '';
   const laSerie = serie ? `<div class="rn-t"><b>La série : ${X.moi.w}-${X.moi.l}</b> <span class="rn-gris">· ${R.fin ? (R.fin.coupe ? 'la Coupe est à toi.' : 'la saison s\'arrête ici.') : 'quatre victoires pour passer.'}</span></div>` : '';
   const pieces = a.pieces.length ? `<div class="rn-k">Ton banc ce soir</div>${banc(S, { joue: a.pieces })}<div class="rn-t">${a.pieces.map(k => `<span class="rn-vert">${esc(PIECES[k].nom)}</span> <span class="rn-gris">· ${ligneCourte(S, k).replace('<br>', ' · ')}</span>`).join('<br>')}</div>` : '';
-  const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}</div>`;
+  // Tes cartes de ce soir (la bêta) : chacune dit ce qu'elle a donné, un but en vert, rien en gris ; celles qui ont marqué d'abord.
+  const cartes = a.cartes && a.cartes.length ? `<div class="rn-k">Tes cartes ce soir</div><div class="rn-t">${a.cartes.map(d => ({ d, b: bilanDeLaCarte(d) })).sort((x, y) => y.b.marque - x.b.marque || x.b.rien - y.b.rien).map(({ d, b }) => `<b>${esc((CARTES_JEU[d.cle] || { nom: d.cle }).nom)}</b>${d.n > 1 ? ` ×${d.n}` : ''} <span class="${b.marque ? 'rn-vert' : 'rn-gris'}">· ${esc(b.texte)}</span>`).join('<br>')}</div>` : '';
+  const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}${cartes}</div>`;
   const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts : null;
   const verdict = `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? `à ${esc(ville(a.t))}` : `contre ${esc(surnom(a.t))}`}</div>`;
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';

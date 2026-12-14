@@ -1473,7 +1473,9 @@ export function resDuMatchACartes(S, M) {
   }
   laisserTomberLHistoire(S);
   const gagne = M.vainqueur === h, ot = !!(M.prolongation || M.barrage);
-  return apresLeSifflet(S, { gagne, ot, gf: M.pointage[h], ga: M.pointage[autre], feuille: f }, rendre(Object.fromEntries(Object.entries(M[h].L))));
+  // Tes cartes de ce soir, pour le résultat (JP, 14 déc. 2026 : *clairement identifier si carte effet, et si oui, impact, dans le sommaire*).
+  const cartes = Object.entries(M[h].donne).filter(([, d]) => d.n > 0).map(([cle, d]) => ({ cle, ...d }));
+  return apresLeSifflet(S, { gagne, ot, gf: M.pointage[h], ga: M.pointage[autre], feuille: f, cartes }, rendre(Object.fromEntries(Object.entries(M[h].L))));
 }
 
 /* ---------- les stats de ta saison, les galons ---------- */
@@ -1629,7 +1631,7 @@ export function conclure(S, res) {
   R.archives[R.matchs.length - 1] = archiver(S, S.journal.at(-1), dernierMatch(S).avant);
   R.apres = { gagne: res.gagne, ot: res.ot, gf: res.gf, ga: res.ga, pts, jetons, prime, s: c.s, t: c.t, sorte: c.sorte, duel: res.duel, visiteur: !!c.visiteur,
     pieces: piecesJouees(f, res.cote), tirs: [tirsTotal(f, res.cote), tirsTotal(f, res.cote === 'A' ? 'B' : 'A')], rang: serie ? null : [rangAvant, rangDe(S, 0)], autres,
-    ...(etoile && buts >= 2 ? { etoile: { n: etoile.n, buts } } : {}), ...(galons.length ? { galons } : {}), offertes: [] };
+    ...(etoile && buts >= 2 ? { etoile: { n: etoile.n, buts } } : {}), ...(galons.length ? { galons } : {}), ...(res.cartes ? { cartes: res.cartes } : {}), offertes: [] };
   rebatir(S);
   // La suite : en séries, la série ; sinon la pièce, les portes, le bilan.
   R.suite = [];

@@ -18,7 +18,7 @@ import { creerMatch, avancer, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, ADJ
 import { chargerOrigines } from './origines.js';
 import { diffuserMatch } from './direct.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel } from './arret.js';
-import { faceDeJeu } from './carte-jeu.js';
+import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
 import { sommaireHtml } from './bilan.js';
 import { jeuDuCartable } from './cartable.js';
 import { A_COLLECTIONNER, BONUS, relireLaCollection } from './collection.js';
@@ -129,7 +129,7 @@ function avantHtml() {
 const REGLES = () => [
   'Le match roule tout seul, sur une seule horloge de 0:00 à 60:00 : le moteur tire chaque lancer, chaque punition et chaque changement selon les joueurs qui sont sur la glace. Chaque club change à son rythme.',
   'ARRÊT : le match t\'appelle. Six rendez-vous à chaque match (la première présence de chaque période, la mi-période au premier arrêt de jeu à partir de 10:00) et les moments que le match amène (l\'avantage, le désavantage, après un but, une mise en jeu de zone, un coup, la fin serrée, la prolongation). Jamais deux arrêts à moins de deux minutes, sauf en fin de match.',
-  `À chaque arrêt, les DEUX clubs jouent en même temps, sans voir le jeu de l'autre. Tu as ${REGLE.BUDGET} points à dépenser en cartes de ta main (une carte coûte 1 point, 2 à partir de ◆◆◆◆), plus une carte d'office gratuite si tu veux (une carte de base de l'arrêt ou un adjoint) ; chacune de tes cartes rencontre chacune des leurs. Ne rien mettre, c'est « Laisser le coach faire ». Ta main : ${REGLE.PIGE} cartes s'y ajoutent à chaque arrêt, pigées de ton paquet, et tu les gardes tant que tu ne les joues pas. Une carte qui ne peut pas se jouer à cet arrêt est grisée et dit pourquoi.`,
+  `À chaque arrêt, les DEUX clubs jouent en même temps, sans voir le jeu de l'autre. Tu as ${REGLE.BUDGET} points à dépenser en cartes de ta main (une carte coûte 1 point, 2 à partir de ◆◆◆◆), plus une carte d'office gratuite si tu veux (une carte de base de l'arrêt ou un adjoint) ; chacune de tes cartes rencontre chacune des leurs. Ne rien mettre, c'est « Laisser le coach faire ». Ta main : ${REGLE.PIGE === 1 ? 'une carte s\'y ajoute' : `${REGLE.PIGE} cartes s'y ajoutent`} à chaque arrêt, pigée de ton paquet, et tu les gardes tant que tu ne les joues pas. Une carte qui ne peut pas se jouer à cet arrêt est grisée et dit pourquoi.`,
   `Une CARTE change des chances, elle ne garantit rien. Une carte d'attaque tente un jeu : il part ${Math.round(100 * REGLE.P_DEPART)} fois sur 100 (${Math.round(100 * REGLE.P_DEPART_ECHAPPEE)} pour l'échappée) ; s'il part, le lancer se tire comme tout lancer, avec les cotes du tireur et du gardien.`,
   'Le résultat vient de la paire. Une carte ne bat pas l\'autre : la paire déplace des chances.',
   ...Object.values(RENCONTRES).map(r => `· ${r.texte}`),
@@ -151,8 +151,7 @@ function sommaireDuJeu(M) {
 }
 function finHtml(M) {
   const F = feuilleDeFin(M), gagne = F.vainqueur === 'A';
-  const donne = d => [d.buts ? pluriel(d.buts, 'but') : '', d.utile ? ({ ombre: pluriel(d.utile, 'chance étouffée'), bloc: pluriel(d.utile, 'tir bloqué'), coin: pluriel(d.utile, 'mineure provoquée'), policier: pluriel(d.utile, 'bagarre gagnée'), vol: 'un but volé', ecran: pluriel(d.utile, 'chance rendue plus dangereuse') }[d.cle] || '') : ''].filter(Boolean).join(', ') || 'rien';
-  const cartes = c => (F.rendement[c].length ? `<ul class="rend">${F.rendement[c].map(d => `<li class="fam-${FAMILLE[d.cle]}"><b>${esc(d.nom)}</b><span>jouée ${d.n} fois</span><em>${donne(d)}</em></li>`).join('')}</ul>` : '<p class="rien">Aucune carte jouée.</p>');
+  const cartes = c => (F.rendement[c].length ? `<ul class="rend">${F.rendement[c].filter(d => d.n > 0).map(d => `<li class="fam-${FAMILLE[d.cle]}"><b>${esc(d.nom)}</b><span>jouée ${d.n} fois</span><em>${esc(bilanDeLaCarte(d).texte)}</em></li>`).join('')}</ul>` : '<p class="rien">Aucune carte jouée.</p>');
   const bl = F.blessures.length ? `<ul class="inf">${F.blessures.map(b => `<li class="${b.fini ? 'fini' : ''}">${visage(b.joueur)}<b>${esc(nomCourt(b.joueur))} <small>${esc(M[b.cote].tag)}</small></b><span>${b.fini ? `${b.civiere ? 'sorti sur une civière' : esc(b.nom)} · fini pour la run` : `${esc(b.nom)} · ${pluriel(b.matchs, 'match')}`}</span></li>`).join('')}</ul>` : '<p class="rien">Personne.</p>';
   return `<div class="fin">
     <header class="f-tete ${gagne ? 'v' : 'd'}"><h1>${gagne ? 'Victoire' : 'Défaite'}${F.barrage ? ' aux tirs de barrage' : F.prolongation ? ' en prolongation' : ''}</h1>
