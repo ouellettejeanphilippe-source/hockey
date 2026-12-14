@@ -526,7 +526,9 @@ export function fourchette(M, v, cle, { sorte = null, rang = null, envoi = false
   if (sorte === 'attaque' && leve === 'attaque') return null;
   const w = B.connu ? BROUILLARD.CONNU : BROUILLARD.LARGEUR, n = Math.round(Number(v));
   const bas = Math.max(1, Math.min(20 - (w - 1), n - Math.floor(generateur(`${M.graine}:flou:${cle}`)() * w)));
-  return [Math.min(bas, n), Math.max(bas + w - 1, n)];
+  // Une valeur sous 1 (des jambes d'unité à zéro) garde la largeur de la fourchette : elle part de la valeur.
+  const b = Math.min(bas, n);
+  return [b, Math.max(b + w - 1, n)];
 }
 /* Le brouillard de ce match, en une phrase pour l'arrêt : ce qu'il voile, et ce qui le lève chez toi ; rien hors d'une run. */
 const LEVE_DIT = { attaque: 'ton entraîneur lit leur attaque', gardien: 'ton entraîneur lit leur gardien', bas: 'ton entraîneur lit leurs 3e et 4e trios' };
@@ -1386,7 +1388,7 @@ function optionDeCarte(M, S, carte, genres, x) {
     case 'policier': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur plus dur', Math.max(...O.U.F.flat().map(p => axeDe(p, 'robustesse') ?? 0))]]; vise = viseClub; fx = () => { partir(); pose('policier', {}); }; break;
     case 'bloc': lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], ['leur attaque', attaqueDe(O.U.F[0])]];
       vise = viseUnite;
-      fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_BLOC, m ? Math.max(1, m.entree.fin - t) : 3, def.nom, sonUnite); perdreJambes(por, forte ? 2 : REGLE.JAMBES_BLOC); M.cours.dire(t, c, `${nomCourt(por)} se jette devant leurs lancers`, { carte: def.nom, acteurs: [por] }); if (!forte && !(M.paire && M.paire[o] === 'att')) deDeBlessure(M, S, por, { bloc: true }, t, pb); }; break;
+      fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_BLOC, m ? Math.max(1, m.entree.fin - t) : 3, def.nom, sonUnite); perdreJambes(por, forte ? 2 : REGLE.JAMBES_BLOC); M.cours.dire(t, c, `${nomCourt(por)} se jette devant leurs lancers`, { carte: def.nom, acteurs: [por] }); if (!forte && !(M.paire && M.paire[o].includes('att'))) deDeBlessure(M, S, por, { bloc: true }, t, pb); }; break;
     case 'ombre': { const vedette = meilleursFinisseurs(O.U.F.flat())[0]; lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], [`${nomCourt(vedette)} · Tir`, axeDe(vedette, 'tir')]]; texte = `${nomCourt(por)} suit ${nomCourt(vedette)} partout pendant cinq minutes : ils lancent moins.`;
       vise = viseUnite;
       fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_OMBRE, 5, def.nom, sonUnite); M.cours.dire(t, c, `${nomCourt(por)} ne lâche plus ${nomCourt(vedette)}`, { carte: def.nom, acteurs: [por], acteursEux: [vedette] }); }; break; }
@@ -1998,12 +2000,18 @@ function rencontre(a, b) {
   for (const [cle, r] of Object.entries(RENCONTRES)) for (const [p, q] of r.paires) if ((p === a && q === b) || (p === b && q === a)) return cle;
   return 'libre';
 }
+// Toutes les rencontres d'un arrêt, chacune une fois, dans l'ordre où tes cartes ont été mises au jeu ; « libre » si rien ne se croise.
+function rencontresDe(as, bs) {
+  const rs = [...new Set(as.flatMap(a => bs.map(b => rencontre(a, b))))].filter(k => k !== 'libre');
+  return rs.length ? rs : ['libre'];
+}
 /* LES DEUX CARTES SE RETOURNENT à la seconde de l'arrêt : chacune se paie et pose le sien, puis la paire change ce que le moteur tirera. */
 function appliquerLaPaire(M, x, cles) {
   const t = M.horloge, C = M.cours, J = M.journal, ordre = [autre(M.local), M.local], op = {}, neuves = {}, per = Math.floor((t + EPS) / 20);
   // PLUSIEURS CARTES À UN ARRÊT (JP, 14 déc. 2026 : *plusieurs cartes qui s'additionnent*) : chaque club joue, dans l'ordre, autant de
   // cartes de sa main que son budget en paie, et au plus une option d'office (une carte de situation, un adjoint, le coach), gratuite.
-  // La première jouée mène : c'est elle qui rencontre la leur (`rencontre`). Un choix hors budget ou en double est ignoré.
+  // CHAQUE CARTE RENCONTRE LA LEUR (JP, 14 déc. 2026 : *chaque carte rencontre*) : toutes les classes jouées d'un côté croisent toutes
+  // celles de l'autre (`rencontresDe`) ; la première jouée ne fait que nommer l'arrêt. Un choix hors budget ou en double est ignoré.
   const ops = {};
   for (const c of ordre) {
     const prises = []; let reste = x.m[c].budget, office = false;
@@ -2018,18 +2026,20 @@ function appliquerLaPaire(M, x, cles) {
     ops[c] = prises.length > 1 ? prises.filter(o => o.sorte !== 'coach') : prises.length ? prises : [x.m[c].options[0]];
     op[c] = ops[c][0];
   }
-  const cl = { A: op.A.classe, B: op.B.classe }, r = rencontre(cl.A, cl.B), trace = {};
+  const cl = { A: op.A.classe, B: op.B.classe }, cls = { A: ops.A.map(o => o.classe), B: ops.B.map(o => o.classe) }, rs = rencontresDe(cls.A, cls.B), r = rs[0], trace = {};
   const fiche = c => ({ cle: op[c].cle, sorte: op[c].sorte, classe: cl[c], nom: op[c].nom, ico: op[c].ico || '', carte: op[c].carte ? op[c].carte.cle : null, porteur: op[c].porteur || null, plus: ops[c].slice(1).map(o => ({ cle: o.cle, sorte: o.sorte, nom: o.nom, ico: o.ico || '', carte: o.carte ? o.carte.cle : null, porteur: o.porteur || null })), offertes: x.m[c].options.filter(y => y.sorte === 'carte').map(y => y.carte.cle), options: x.m[c].options.length, genre: x.genres[c] });
-  const A = { t, genres: x.genres, rdv: !!x.rdv, fondus: x.fondus, cartes: { A: fiche('A'), B: fiche('B') }, rencontre: r, trace, etat: x.m.A.etat, texte: RENCONTRES[r].texte, buts0: J.buts.length };
+  const A = { t, genres: x.genres, rdv: !!x.rdv, fondus: x.fondus, cartes: { A: fiche('A'), B: fiche('B') }, rencontre: r, rencontres: rs, trace, etat: x.m.A.etat, texte: rs.map(k => RENCONTRES[k].texte).join(' '), buts0: J.buts.length };
   C.dire(t, null, `${x.m.A.nom}`, { sorte: 'paire', arret: A });
-  M.paire = cl;
+  M.paire = cls;
   for (const c of ordre) {
     const S = M[c], avant = new Set(S.poses);
     for (const o of ops[c]) {
     if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); if (S.polie && o.carte.cle !== 'polissage') { S.polie = false; S.pioche.push(o.carte); C.dire(t, c, `Le polissage : ${CARTES[o.carte.cle].nom} revient sur ton paquet, tu la repiges au prochain arrêt`, { carte: 'Le polissage' }); } else if (usageDe(o.carte.cle) === 'unefois') S.epuisees.push(o.carte.cle); else S.defausse.push(o.carte); if (CARTES[o.carte.cle].sorte && o.carte.cle !== 'improvise') M.derniereCarte = { cle: o.carte.cle, c }; S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
+    const vues = new Set(S.poses);
     o.fx();
     if (S.tableau && o.sorte === 'carte' && CARTES[o.carte.cle].sorte) { S.tableau = false; const avant2 = S.poses.length; o.fx(); for (let k = avant2; k < S.poses.length; k++) { const it = S.poses[k]; if (it.cq) it.cq.q *= 0.7; } C.dire(t, c, `${ADJOINTS.tableau.nom} : le même jeu, une deuxième fois`, { carte: ADJOINTS.tableau.nom }); }
     if (REGLE.K_BASE < 1 && o.sorte === 'base' && ['entree', 'pousser', 'tete', 'court', 'prepare'].includes(o.cle)) effet(M, autre(c), REGLE.K_BASE, 2, o.nom);
+    for (const it of S.poses) if (!vues.has(it)) it.jouee = o.classe;
     }
     S.deSuite = ops[c].some(o => o.sorte === 'carte') ? S.deSuite + 1 : 0;
     if (S.deSuite >= 2 && retirerUneMaudite(S, 'crampe')) { S.deSuite = 0; C.dire(t, c, 'Deux cartes de suite : la crampe passe, elle quitte le match', { carte: 'La crampe' }); }
@@ -2040,18 +2050,18 @@ function appliquerLaPaire(M, x, cles) {
   M.paire = null;
   // La paire.
   for (const c of ['A', 'B']) {
-    const o = autre(c), ch = neuves[c].filter(it => it.sorte === 'chance');
-    if (cl[c] !== 'att' || !ch.length) continue;
+    const o = autre(c), ch = neuves[c].filter(it => it.sorte === 'chance' && it.jouee === 'att'), leurs = k => ops[o].filter(y => y.classe === k);
+    if (!ch.length) continue;
     if (M[o].eclaire > t) for (const it of ch) it.cq.q *= 0.7;
-    if (cl[o] === 'ombre') { for (const it of ch) { it.cq.q *= REGLE.K_ETOUFFE; it.etouffe = op[o].porteur; } trace.q = REGLE.K_ETOUFFE; }
-    if (cl[o] === 'bloc') { ch[0].bloque = op[o].porteur; ch[0].blocFort = !!op[o].forte; trace.bloque = true; }
-    if (cl[o] === 'ferme') { for (const it of ch) it.cq.q *= REGLE.K_SERRE; trace.q = REGLE.K_SERRE; }
-    if (cl[o] === 'unite' && REGLE.K_SURVEILLE < 1) { for (const it of ch) it.cq.q *= REGLE.K_SURVEILLE; trace.q = REGLE.K_SURVEILLE; }
+    if (leurs('ombre').length) { for (const it of ch) { it.cq.q *= REGLE.K_ETOUFFE; it.etouffe = leurs('ombre')[0].porteur; } trace.q = REGLE.K_ETOUFFE; }
+    leurs('bloc').forEach((b, k) => { if (ch[k]) { ch[k].bloque = b.porteur; ch[k].blocFort = !!b.forte; trace.bloque = true; } });
+    if (leurs('ferme').length) { for (const it of ch) it.cq.q *= REGLE.K_SERRE; trace.q = REGLE.K_SERRE; }
+    if (leurs('unite').length && REGLE.K_SURVEILLE < 1) { for (const it of ch) it.cq.q *= REGLE.K_SURVEILLE; trace.q = REGLE.K_SURVEILLE; }
   }
-  for (const c of ['A', 'B']) if (cl[c] === 'coin' && cl[autre(c)] === 'dur' && REGLE.RETOURNE > 1) { for (const it of neuves[c]) if (it.sorte === 'coin') it.retourne = true; trace.retourne = true; }
-  if (r === 'ouvert') { effet(M, 'A', REGLE.K_OUVERT, 2, 'Jeu ouvert'); effet(M, 'B', REGLE.K_OUVERT, 2, 'Jeu ouvert'); trace.ouvert = true; }
-  if (r === 'duel') { const a = neuves.A.find(it => it.sorte === 'policier'), b = neuves.B.find(it => it.sorte === 'policier'); if (a && b) { a.cible = b.acteur; M.B.poses.splice(M.B.poses.indexOf(b), 1); trace.duel = true; } }
-  if (r === 'melee') {
+  for (const c of ['A', 'B']) if (cls[c].includes('coin') && cls[autre(c)].includes('dur') && REGLE.RETOURNE > 1) { for (const it of neuves[c]) if (it.sorte === 'coin') it.retourne = true; trace.retourne = true; }
+  if (rs.includes('ouvert')) { effet(M, 'A', REGLE.K_OUVERT, 2, 'Jeu ouvert'); effet(M, 'B', REGLE.K_OUVERT, 2, 'Jeu ouvert'); trace.ouvert = true; }
+  if (rs.includes('duel')) { const a = neuves.A.find(it => it.sorte === 'policier'), b = neuves.B.find(it => it.sorte === 'policier'); if (a && b) { a.cible = b.acteur; M.B.poses.splice(M.B.poses.indexOf(b), 1); trace.duel = true; } }
+  if (rs.includes('melee')) {
     const a = neuves.A.find(it => it.sorte === 'coin'), b = neuves.B.find(it => it.sorte === 'coin');
     if (a && b) {
       M.A.poses.splice(M.A.poses.indexOf(a), 1); M.B.poses.splice(M.B.poses.indexOf(b), 1);

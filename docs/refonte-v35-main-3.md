@@ -10,13 +10,12 @@ JP, 14 déc. 2026 : *je pense que comme pokemon, tu peux avoir plusieurs cartes 
 
 - **Tu joues plusieurs cartes au même arrêt** : 2 points à dépenser en cartes de ta main (`REGLE.BUDGET`, `prixDe`), et leurs effets s'additionnent.
 - **Une option d'office en plus, gratuite** : une carte de situation ou un adjoint, une seule par arrêt. Ne rien mettre au jeu, c'est « Laisser le coach faire ».
-- **La première carte mise au jeu mène** : c'est elle qui rencontre celle de l'adversaire (la table des rencontres ne change pas).
+- **Chaque carte rencontre** (JP, 14 déc. 2026, sur la carte de décision : *Chaque carte rencontre*) : toutes tes cartes croisent toutes les leurs par la table des rencontres, qui ne change pas (`rencontresDe`) ; une ombre, un jeu fermé ou leur meilleure unité ne comptent qu'une fois chacun, chaque tir bloqué arrête une chance. La première mise au jeu ne fait plus que nommer l'arrêt.
 - **L'adversaire dépense son budget lui aussi** (`robotChoisit`), par les mêmes règles.
 - **À l'écran** : la fiche d'une carte dit son prix et la met au jeu (ou l'en retire) ; une carte au jeu se lève, cerclée de vert ; une ligne dit le budget qui reste et ce qui est au jeu, à côté du seul bouton qui joue, « Au jeu ». Le retour dit ce que chacun a joué de plus.
 
 ## Ce que j'ai décidé sans carte de décision, à redire à JP
 
-- **La carte qui mène** : avec plusieurs cartes par club, une seule peut rencontrer celle d'en face. J'ai pris la première mise au jeu.
 - **Le budget ne monte pas encore dans la run** : rien ne le fait monter tant que l'étage, les cartes posées et l'arbre ne sont pas bâtis (3b et la suite).
 
 ## Ce qu'il touche
