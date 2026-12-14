@@ -37,6 +37,6 @@ const UTILE = { ombre: ['chance étouffée', 'chances étouffées'], bloc: ['tir
 export function bilanDeLaCarte(d) {
   const min = x => `${String(Math.round(x * 10) / 10).replace('.', ',')} min`, arretees = Math.max(0, (d.chances || 0) - d.buts), u = UTILE[d.cle];
   const faits = [d.buts ? pluriel(d.buts, 'but') : '', arretees ? `${arretees} chance${arretees > 1 ? 's arrêtées' : ' arrêtée'}` : '', d.utile && u ? `${d.utile} ${u[d.utile > 1 ? 1 : 0]}` : '',
-    d.plus ? `tu lances plus pendant ${min(d.plus)}` : '', d.moins ? `ils lancent moins pendant ${min(d.moins)}` : ''].filter(Boolean);
+    d.coups ? `leur trio y laisse ${d.coups} de jambes` : '', d.plus ? `tu lances plus pendant ${min(d.plus)}` : '', d.moins ? `ils lancent moins pendant ${min(d.moins)}` : ''].filter(Boolean);
   return { marque: d.buts > 0, rien: !faits.length, texte: faits.join(' · ') || 'ni but, ni chance, ni tir de plus' };
 }

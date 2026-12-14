@@ -15,7 +15,7 @@
 import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
-import { avancer, brasserAuMatch, nomCourt, jambesDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
+import { avancer, brasserAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
   axeDe, auCachot, fourchette, brouillardDit, CARTES, FAMILLE, REGLE } from './combat.js';
 import { faceDeJeu, usageDeLaFace, USAGES } from './carte-jeu.js';
 
@@ -35,8 +35,8 @@ const calme = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-
 /* Les faits d'une saison de club (ce qu'on aura à déjouer). */
 export const faitsHtml = (saison, tag) => `<ul class="faits">${identiteDe(saison, tag).faits.map(f => `<li><span>${esc(f.titre)}</span><b>${esc(f.texte)}</b><em>${esc(f.chiffre)}</em></li>`).join('')}</ul>`;
 /* Les jambes d'une unité en un mot parmi quatre (le mot du jeu : frais, bon, fatigué, à bout), et sa barre. */
-const motJambes = e => (e >= 3 ? 'frais' : e >= 2 ? 'bon' : e >= REGLE.SEUIL_A_BOUT ? 'fatigué' : 'à bout');
-const barre = (e, sur) => `<span class="bn-b ${{ frais: 'frais', bon: 'bon', fatigué: 'fatigue', 'à bout': 'about' }[motJambes(e)]} ${sur ? 'sur' : ''}"><i style="width:${Math.round(100 * Math.min(1, e / REGLE.SOUFFLE_MAX))}%"></i></span>`;
+const motJambes = e => (e >= 75 ? 'frais' : e >= 50 ? 'bon' : e >= REGLE.SEUIL_A_BOUT ? 'fatigué' : 'à bout');
+const barre = (e, sur) => `<span class="bn-b ${{ frais: 'frais', bon: 'bon', fatigué: 'fatigue', 'à bout': 'about' }[motJambes(e)]} ${sur ? 'sur' : ''}"><i style="width:${Math.round(100 * Math.min(1, e / 100))}%"></i></span>`;
 
 /* Un chiffre de l'adversaire : sa fourchette tant que le brouillard n'est pas levé (js/combat.js `fourchette`), sinon le vrai. */
 const flou = (M, v, cle, o) => { const f = fourchette(M, v, cle, o); return f ? `${f[0]} à ${f[1]}` : v == null ? '–' : String(Math.round(v)); };
@@ -119,12 +119,12 @@ function mainHtml(M) {
 }
 /* Une ligne de joueur dans une feuille : le visage, le nom, ses badges (un toucher dit le nom et la carte), sa cote sur 20, « usé » si ses jambes comptent. */
 function joueurLigne(p, etat = '', vu = null) {
-  return `<li>${visage(p)}<b>${esc(nomCourt(p))}</b><span class="bs">${badgesDe(p).map(b => `<button type="button" class="bdg pal-${b.palier}" data-a="badge" data-v="${b.cle}:${b.palier}" aria-label="${esc(b.nom)} ${PALIERS[b.palier]}">${b.ico}</button>`).join('')}</span>${p.p !== 'G' && jambesDe(p) < REGLE.SEUIL_BLESSURE ? '<span class="jm">usé</span>' : ''}${etat ? `<span class="jm">${etat}</span>` : ''}<span class="c20">${vu ? flou(vu.M, cote20(p), `j:${nomCourt(p)}`, vu) : cote20(p) ?? '–'}<small>/20</small></span></li>`;
+  return `<li>${visage(p)}<b>${esc(nomCourt(p))}</b><span class="bs">${badgesDe(p).map(b => `<button type="button" class="bdg pal-${b.palier}" data-a="badge" data-v="${b.cle}:${b.palier}" aria-label="${esc(b.nom)} ${PALIERS[b.palier]}">${b.ico}</button>`).join('')}</span>${p.p !== 'G' && jambesDe(p) < REGLE.SEUIL_BLESSURE ? '<span class="jm">usé</span>' : ''}${p.p !== 'G' && enduranceDe(p) <= 0.9 ? '<span class="jm">endurant</span>' : ''}${etat ? `<span class="jm">${etat}</span>` : ''}<span class="c20">${vu ? flou(vu.M, cote20(p), `j:${nomCourt(p)}`, vu) : cote20(p) ?? '–'}<small>/20</small></span></li>`;
 }
 const bulleHtml = () => `<p class="bulle ${X.E.bulle ? 'dit' : ''}" aria-live="polite">${X.E.bulle ? esc(X.E.bulle) : 'Touche un badge pour savoir son nom et la carte qu\'il donne.'}</p>`;
 function lignesHtml(M, c) {
   const S = M[c], moi = c === M.humain;
-  const bloc = (g, u) => `<div class="mc-lg"><h4>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`} · ${motJambes(S.souffle[g][u])} <button type="button" class="mc-lien" data-a="fiche" data-v="${c}:${g}:${u}">Sa fiche ›</button></h4><ul>${S.U[g][u].map(p => joueurLigne(p, '', moi ? null : { M, ...vuDe(M, c, p) })).join('')}</ul></div>`;
+  const bloc = (g, u) => `<div class="mc-lg"><h4>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`} · ${motJambes(jambesDUnite(S, g, u))} <button type="button" class="mc-lien" data-a="fiche" data-v="${c}:${g}:${u}">Sa fiche ›</button></h4><ul>${S.U[g][u].map(p => joueurLigne(p, '', moi ? null : { M, ...vuDe(M, c, p) })).join('')}</ul></div>`;
   const jouees = Object.entries(S.jouees).sort((a, b) => b[1] - a[1]);
   const inf = S.blesses.map(b => `<li><b>${esc(nomCourt(b.joueur))}</b><span>${esc(b.nom)}${b.fini ? ' · fini pour la run' : ''}</span></li>`);
   return `<div class="feuille haute" role="dialog" aria-label="${moi ? 'Tes unités' : 'Leurs unités'}"><div class="fh"><h3>${moi ? 'Tes unités' : 'Leurs unités'} · ${esc(X.court(c))} ${esc(S.saison)}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
@@ -140,7 +140,7 @@ function lignesHtml(M, c) {
 function brassageHtml(M) {
   const h = M.humain, S = M[h], pris = X.E.feuille.pris, cle = p => Object.keys(S.L).find(k => S.L[k] === p);
   const j = p => { const k = cle(p), non = pris != null && pris !== k && !!brassageLegal(M, h, S.L[pris], p); return `<button type="button" class="bj ${pris === k ? 'pris' : ''}" data-a="echange" data-v="${k}" ${non ? 'disabled' : ''} aria-pressed="${pris === k}">${visage(p)}<b>${esc(nomCourt(p))}</b><small>${cote20(p) ?? '–'}/20 · ${esc(role(p)) || '–'}</small></button>`; };
-  const bloc = (g, u) => `<div class="mc-lg"><h4>${nomUnite(g, u)} · Jambes ${fr(S.souffle[g][u])}/${REGLE.SOUFFLE_MAX}${g === 'F' ? ` · Attaque ${attaqueDe(S.U[g][u]) ?? '–'} · Défense ${defenseDe(S.U[g][u]) ?? '–'}` : ` · Défense ${defenseDe(S.U[g][u]) ?? '–'}`}</h4><div class="bjs">${S.U[g][u].map(j).join('')}</div></div>`;
+  const bloc = (g, u) => `<div class="mc-lg"><h4>${nomUnite(g, u)} · Jambes ${jambesDUnite(S, g, u)} sur 100${g === 'F' ? ` · Attaque ${attaqueDe(S.U[g][u]) ?? '–'} · Défense ${defenseDe(S.U[g][u]) ?? '–'}` : ` · Défense ${defenseDe(S.U[g][u]) ?? '–'}`}</h4><div class="bjs">${S.U[g][u].map(j).join('')}</div></div>`;
   return `<div class="feuille haute" role="dialog" aria-label="Brasser tes trios"><div class="fh"><h3>Brasser tes trios · ${pluriel(S.echanges, 'échange')}</h3><button type="button" class="btn" data-a="fermer">Fini</button></div>
     <p class="adt">${pris != null ? `Contre qui échanger ${esc(nomCourt(S.L[pris]))} ? Un joueur d'${S.L[pris] && estD(S.L[pris]) ? 'une autre paire' : 'un autre trio'}.` : S.echanges > 0 ? 'Touche un joueur, puis celui dont il prend la place. Ceux qui jouent ensemble changent, et les cartes que chaque trio porte aussi.' : 'Plus d\'échange à faire : tes trios sont placés.'}</p>
     ${X.E.feuille.dit ? `<p class="adt fait">${esc(X.E.feuille.dit)}</p>` : ''}
@@ -149,14 +149,14 @@ function brassageHtml(M) {
 
 /* ---------- le banc, dans le direct : une ligne par trio et par paire, la barre des jambes, l'unité sur la glace marquée ---------- */
 function bancHtml(M) {
-  const E = X.E, l = E.pres, plein = S => ({ F: S.U.F.map(() => REGLE.SOUFFLE_MAX), D: S.U.D.map(() => REGLE.SOUFFLE_MAX) });
+  const E = X.E, l = E.pres, plein = S => ({ F: S.U.F.map(() => 100), D: S.U.D.map(() => 100) });
   const en = (l && l.en) || { A: plein(M.A), B: plein(M.B) };
   const club = c => {
     const S = M[c], x = l ? l[c] : null, fe = x && x.sit === 'FE';
-    const rangee = (g, u) => { const js = S.U[g][u]; if (!js.length) return ''; const e = en[c][g][u] ?? REGLE.SOUFFLE_MAX, sur = fe && (g === 'F' ? x.u === u : x.pd === u);
+    const rangee = (g, u) => { const js = S.U[g][u]; if (!js.length) return ''; const e = en[c][g][u] ?? 100, sur = fe && (g === 'F' ? x.u === u : x.pd === u);
       return `<li class="${sur ? 'sur' : ''}" role="button" tabindex="0" data-a="fiche" data-v="${c}:${g}:${u}"><span class="bn-n"><b>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`}</b> ${esc(js.map(nomCourt).join(' · '))}</span>${barre(e, sur)}<em>${sur ? 'sur la glace · ' : ''}${motJambes(e)}</em></li>`; };
     const quoi = !x ? 'au vestiaire' : x.sit === 'AN' ? `en avantage, ${x.nom}` : x.sit === 'DN' ? 'à quatre' : `${nomUnite('F', x.u)} et ${nomUnite('D', x.pd)} sur la glace`;
-    const tete = `<p class="bn-t"><b>${esc(S.tag)}</b> <span>${esc(quoi)}</span>${E.bancOuvert ? '' : `<span class="bn-m">${S.U.F.map((js, u) => (js.length ? barre(en[c].F[u] ?? REGLE.SOUFFLE_MAX, fe && x.u === u) : '')).join('')}</span>`}</p>`;
+    const tete = `<p class="bn-t"><b>${esc(S.tag)}</b> <span>${esc(quoi)}</span>${E.bancOuvert ? '' : `<span class="bn-m">${S.U.F.map((js, u) => (js.length ? barre(en[c].F[u] ?? 100, fe && x.u === u) : '')).join('')}</span>`}</p>`;
     return `<div class="bn-c" style="--vif:${X.vif(c)}">${tete}${E.bancOuvert ? `<ul>${S.U.F.map((_, u) => rangee('F', u)).join('')}${S.U.D.map((_, u) => rangee('D', u)).join('')}</ul>` : ''}</div>`;
   };
   return `<div class="cartes-banc ${E.bancOuvert ? 'ouvert' : ''}"><button type="button" class="bn-plie" data-a="banc" aria-expanded="${!!E.bancOuvert}">Le banc ${E.bancOuvert ? '▴ replier' : '▾ déplier'}</button>${club(M.humain || 'A')}${club(autre(M.humain || 'A'))}</div>`;
@@ -170,7 +170,7 @@ const chiffre = x => (x == null ? '–' : String(Math.round(x)));
 const moy = (js, k) => { const v = js.map(p => axeDe(p, k)).filter(x => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
 function ficheHtml(M, c, g, u) {
   const E = X.E, h = M.humain, S = M[c], O = M[autre(c)], js = S.U[g][u] || [], t = M.attente ? M.horloge : (E.tVu ?? M.horloge), J = M.journal;
-  const en = (E.pres && E.pres.en && !M.attente ? E.pres.en[c][g][u] : S.souffle[g][u]) ?? REGLE.SOUFFLE_MAX;
+  const en = (E.pres && E.pres.en && !M.attente ? E.pres.en[c][g][u] : jambesDUnite(S, g, u)) ?? 100;
   const nom = g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`, assis = auCachot(M, c).map(a => a.joueur);
   const surGlace = P => P[c] && P[c].sit === 'FE' && (g === 'F' ? P[c].u === u : P[c].pd === u);
   const pres = M.presences.filter(P => P.t1 != null && P.t0 < t && surGlace(P)), ns = new Set(pres.map(P => P.n));
@@ -185,7 +185,7 @@ function ficheHtml(M, c, g, u) {
   const face = eux ? `<div class="mc-lg"><h4>Face à ce qu'ils envoient : leur ${ORD[eux.trio]} trio et leur ${ORD[eux.paire]} paire</h4><table class="per face"><thead><tr><th></th><th>Ton ${nom}</th><th>Eux</th></tr></thead><tbody>
       <tr><th>Ton attaque contre leur défense</th><td>${chiffre(attaqueDe(js))}</td><td>${flou(M, (defenseDe(O.U.F[eux.trio]) + defenseDe(O.U.D[eux.paire])) / 2, `face:${eux.trio}:${eux.paire}`, { rang: eux.trio, envoi: true })}</td></tr>
       <tr><th>Ta défense contre leur attaque</th><td>${chiffre(defenseDe(js))}</td><td>${flou(M, attaqueDe(O.U.F[eux.trio]), `F${eux.trio}:att`, { sorte: 'attaque', rang: eux.trio, envoi: true })}</td></tr>
-      <tr><th>Jambes</th><td>${motJambes(en)}</td><td>${motJambes(O.souffle.F[eux.trio])}</td></tr></tbody></table></div>` : '';
+      <tr><th>Jambes</th><td>${motJambes(en)}</td><td>${motJambes(jambesDUnite(O, 'F', eux.trio))}</td></tr></tbody></table></div>` : '';
   return `<div class="feuille haute fiche" role="dialog" aria-label="La fiche du ${nom}"><div class="fh"><h3>${c === h ? 'Ton' : 'Leur'} ${nom} · ${esc(S.tag)}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
     <div class="fc"><p class="fi-e" style="--vif:${X.vif(c)}">Jambes ${barre(en, false)} <b>${motJambes(en)}</b></p>
     <div class="mc-lg"><table class="per"><tbody>${ligne('Attaque', lu(attaqueDe(js), 'att', 'attaque'))}${ligne('Défense', lu(defenseDe(js), 'def'))}${ligne('Tir', lu(moy(js, 'tir'), 'tir'))}${ligne('Jeu', lu(moy(js, 'jeu'), 'jeu'))}</tbody></table><p class="rien">Sur 20 : la moyenne des joueurs de l'unité, les chiffres que le moteur lit.${c !== h && M.brouillard ? ' Une fourchette : tu ne les as pas encore assez vus.' : ''}</p></div>

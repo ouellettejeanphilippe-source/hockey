@@ -47,6 +47,9 @@ import { hache, borne, generateur } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
 export const RUN = {
+  // LA NUIT DE LA BÊTA (JP, 14 déc. 2026, sur carte : *il perd 45, la nuit rend plus*) : entre deux matchs, les trois quarts du manque reviennent (la moitié hors bêta) ;
+  // par jour, pour que deux soirs de suite rendent moins qu'une pause : 1 − 0,25^(82/186).
+  NUIT_BETA: 1 - 0.25 ** (82 / 186), NUIT_SERIE_BETA: 0.75,
   COEURS: 2,                      // JP, 7 nov.
   PORTES: 3,
   PIECES_DU_DEPART: 2,            // les pièces de banc tirées au départ, après celle du coach (imposées : JP, 25 nov. 2026)
@@ -1213,7 +1216,8 @@ function poserLeSoir(S, adv) {
 }
 function leverLeSoir(S, adv) { delete S.toi._jours; adv.sonJeu = null; adv.persoSeries = null; }
 /* Leur gardien de ce soir : celui que le match enverra, au compte de leurs matchs (`preparer`), lu sans rien jouer. */
-export const leurFilet = S => { const c = S.R.soir, F = S.R.ligue.fiches[c.i]; return gardienPartant(poserLeurFilet(S.equipes[c.i], c.sorte === 'serie'), F[0] + F[1] + F[2]); };
+// Il arrive sain (`preparer`) : un gardien blessé dans un match de la ligue est guéri avant de l'annoncer, sinon l'écran nommait un rappel et le match envoyait le partant.
+export const leurFilet = S => { const c = S.R.soir, F = S.R.ligue.fiches[c.i], t = S.equipes[c.i]; if (t.injured) t.injured.clear(); return gardienPartant(poserLeurFilet(t, c.sorte === 'serie'), F[0] + F[1] + F[2]); };
 /* L'adversaire de ce soir, prêt : sain, ses jambes du jour, habillé de ses étapes. */
 function adversaireDuSoir(S) {
   const R = S.R, c = R.soir, adv = c.sorte === 'serie' ? preparer(S, c.i, -1) : preparer(S, c.i, c.jour);
@@ -1369,6 +1373,8 @@ export function matchACartes(S) {
     for (const e of T.effetsCibles || []) if (e.contre) e.contre = copies.get(e.contre) || e.contre;
     T._partant = gardienPartant(T, T.games);
   }
+  // Leur gardien est celui que « Leur alignement » annonce (`leurFilet`) : le même compte de matchs que l'écran, pas celui de la copie.
+  { const g = leurFilet(S); if (g) eux._partant = copies.get(g) || g; }
   // LE SOIR, COMME `playGame` LE POSE : les moments de ce soir sur chaque club et ses habillés (`momentsDuSoir` : ce qu'une
   // réponse d'histoire attend), leur lancée et leur doute — sinon les copies garderaient ceux du dernier match simulé.
   const serie = c.sorte === 'serie', habilles = new Map();
@@ -1474,8 +1480,11 @@ export function resDuMatchACartes(S, M) {
   laisserTomberLHistoire(S);
   const gagne = M.vainqueur === h, ot = !!(M.prolongation || M.barrage);
   // Tes cartes de ce soir, pour le résultat (JP, 14 déc. 2026 : *clairement identifier si carte effet, et si oui, impact, dans le sommaire*).
+  // UNE SEULE BARRE (JP, 14 déc. 2026 : *une seule barre* ; *il perd 45, la nuit rend plus*) : les jambes laissées sur la glace ce soir
+  // sont celles de ta saison ; elles reviennent des copies du match à tes joueurs, et `conclure` ne compte pas le soir une deuxième fois.
+  for (const [o, k] of M.copies) if (k && typeof k.energie === 'number' && Object.values(S.toi.roster).includes(o)) o.energie = k.energie;
   const cartes = Object.entries(M[h].donne).filter(([, d]) => d.n > 0).map(([cle, d]) => ({ cle, ...d }));
-  return apresLeSifflet(S, { gagne, ot, gf: M.pointage[h], ga: M.pointage[autre], feuille: f, cartes }, rendre(Object.fromEntries(Object.entries(M[h].L))));
+  return apresLeSifflet(S, { gagne, ot, gf: M.pointage[h], ga: M.pointage[autre], feuille: f, cartes, jambes: true }, rendre(Object.fromEntries(Object.entries(M[h].L))));
 }
 
 /* ---------- les stats de ta saison, les galons ---------- */
@@ -1598,7 +1607,7 @@ export function conclure(S, res) {
     compterAuClassement(S, c.visiteur ? c.i : 0, c.visiteur ? 0 : c.i, { gfA: c.visiteur ? res.ga : res.gf, gfB: c.visiteur ? res.gf : res.ga, ot: res.ot }, f);
   }
   // Les jambes : ceux qui ont joué paient leur soir ; ton gardien compte un départ de plus, l'autre souffle.
-  depenserEnergie(S.toi, activeLineup(S.toi));
+  if (!res.jambes) depenserEnergie(S.toi, activeLineup(S.toi));
   const gardien = res.cote === 'A' ? f.gardienA : f.gardienB;
   noterDepart(S.toi, gardien);
   S.toi._filetMatch = 'partant';
@@ -1619,12 +1628,12 @@ export function conclure(S, res) {
   rendreLesPrets(S);
   // La ligue joue jusqu'à ce soir ; puis les jours passent jusqu'à ton prochain match (en séries : deux soirs, un repos).
   let autres = [];
-  if (serie) { compterLesPointeurs(R.series.pts = R.series.pts || {}, f); if ((R.series.moi.w + R.series.moi.l) % 2 === 1) recupererEnergie(S.toi); }
+  if (serie) { compterLesPointeurs(R.series.pts = R.series.pts || {}, f); if (R.cartes) recupererEnergie(S.toi, RUN.NUIT_SERIE_BETA); else if ((R.series.moi.w + R.series.moi.l) % 2 === 1) recupererEnergie(S.toi); }
   else {
     const dernier = R.matchs.length >= RUN.LIGUE.MATCHS;
     autres = jouerLaLigueJusqua(S, c.jour);
     if (dernier) jouerLaLigueJusqua(S, S.cedule.length - 1);
-    else for (let d = c.jour; d < S.jours[0][R.matchs.length]; d++) recupererEnergie(S.toi, ENERGIE_RECUP_JOUR);
+    else for (let d = c.jour; d < S.jours[0][R.matchs.length]; d++) recupererEnergie(S.toi, R.cartes ? RUN.NUIT_BETA : ENERGIE_RECUP_JOUR);
   }
   // La feuille de match de ce soir aux archives, à l'indice du match : elle se rouvrira telle quelle, d'un appareil à l'autre.
   R.archives = R.archives || [];
