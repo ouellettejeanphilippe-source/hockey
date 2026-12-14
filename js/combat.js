@@ -5,7 +5,7 @@
  *
  *   LE MATCH      roule tout seul, présence par présence, sur une seule horloge ; la rotation du coach.
  *   UN ARRÊT      un rendez-vous (la première présence de chaque période, la mi-période) ou un moment que le match amène.
- *                 Les DEUX clubs y jouent UNE carte en même temps : deux cartes de base (dont « Laisser le coach faire »)
+ *                 Les DEUX clubs y jouent leurs cartes en même temps (un budget par arrêt) : deux cartes de base (dont « Laisser le coach faire »)
  *                 et celles de la main qui conviennent. La paire change ce que le moteur tire (RENCONTRES).
  *   LES JAMBES    0 à 4 par trio et par paire (`souffle` dans le code) : dépensées quand l'unité joue, rendues au banc.
  *   UNE CARTE     ne pousse aucun pourcentage : elle POSE UN ÉVÉNEMENT NOMMÉ que le moteur résout (une chance de qualité
@@ -35,19 +35,20 @@ export const REGLE = {
   DUREE_PRESENCE: 50 / 60, COUT_F: 1.5, COUT_D: 1, SEUIL_A_BOUT: 1, ECART_MOMENTS: 2, MOMENTS_DU_MATCH: 3, P_GEL: 0.12,
   Q_BASE: 1.3, Q_MISE: 1.3, Q_ECRAN_SEUL: 1.15, K_FERME: 0.7, K_FERME_EUX: 0.7, K_DN_MEILLEURS: 0.8, K_BLOC: 0.7, K_OMBRE: 0.8, K_DUR: 1.6, K_DUR_EUX: 0.85, K_POLICIER: 0.85, POLICIER_ELAN: 0.5,
   K_ETOUFFE: 0.5, K_SERRE: 0.8, K_OUVERT: 1.05, K_SIX: 1.6, K_ARBITRES: 1.35,
-  PRESSION_MAX: 3,   ECHANGES_ENTRACTE: 2,   PIGE: 2, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.5, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
+  PRESSION_MAX: 3,   ECHANGES_ENTRACTE: 2,   PIGE: 1, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.5, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
   // La qualité d'une chance (le facteur de `jouerCote` sur la finition) et son plafond ; calées par robots.
   Q_CQ: 1.6, Q_FORTE: 1.2, P_MAX_CQ: 0.55, Q_ECHAPPEE: 2.2, Q_ECHAPPEE_FORTE: 2.6, P_MAX_ECHAPPEE: 0.6,   JAMBES_A_BOUT: 1, JAMBES_CARTE_A_BOUT: 6, JAMBES_BLOC: 4, JAMBES_PHYSIO: 6,
   SEUIL_BLESSURE: 70, SEUIL_FIN: 60, P_BLOC: 0.15, COIN_ECOPE: 0.25, COIN_ECOPE_FORT: 0.125,
   VIDEO: 2 / 3, FILET_DESERT: 0.40, CEINTURE: { video: 1, physio: 2, gardiens: 1 },
   // Passe 8, l'équilibre des cartes. La main se garde d'un arrêt à l'autre, sans limite (JP, 14 déc. 2026 : *comme Pokémon* ; *main
-  // infinie*). Aucune carte jouable garantie (JP : *si une carte est useless, c'est dû au deck*).
+  // infinie*). Aucune carte jouable garantie (JP : *si une carte est useless, c'est dû au deck*). BUDGET : les points d'un arrêt
+  // (JP, 14 déc. 2026 : *un budget par arrêt* ; *2 points, qui montent dans la run*), dépensés en cartes de ta main (`prixDe`).
   // K_JEU, FENETRE_JEU : pendant qu'un club exécute un jeu dessiné (une chance de carte), son jeu ordinaire baisse : la
   // chance REMPLACE une part des lancers de sa fenêtre. P_COIN : la chance qu'aller dans le coin donne un sifflet.
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1.1, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 1,
+  Q_JEU: 1.1, BUDGET: 2, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 1,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -323,6 +324,8 @@ const UNE_FOIS = new Set('echappee vol reservoir arret contre feinte dosaumur fe
 const POSEES = new Set('degvitre deuxlignes troistrois gloria batonchanceux baspaslaves serieblanchissages trentecinq dixprolong longueroute longueserie tolerancezero vieuxdelavieille coachchiffres deuxarbitres jeuouvert messagerech grandgardien arbitrerecrue hymne citationfache coachpique palette93 jambieres vestiairevisiteurs airrocheuses invasion bataille decalage chauffeur papillon'.split(' '));
 /* Les huit cartes qu'un badge porte : elles sortent des pochettes comme les autres (js/collection.js), et se jouent si un de tes joueurs a le badge. */
 export const DU_BADGE = new Set(['tir', 'passe', 'coin', 'ombre', 'bloc', 'ecran', 'policier', 'echappee']);
+/* LE PRIX D'UNE CARTE au budget de l'arrêt (JP, 14 déc. 2026 : *faut un prix*) : 1 point jusqu'à ◆◆◆, 2 au-delà. */
+export const prixDe = cle => ((CARTES[cle].niveau || 1) >= 4 ? 2 : 1);
 export const usageDe = cle => { const d = CARTES[cle]; return d.sorte === 'maudite' ? 'maudite' : UNE_FOIS.has(cle) || (POSEES.has(cle) && (d.niveau || 1) >= 3) ? 'unefois' : 'paquet'; };
 const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', energie: 'coin', power: 'ecran', physique: 'coin', checker: 'ombre', deuxsens: 'ombre', defensif: 'bloc', manieur: 'echappee', bagarreur: 'policier' };
 
@@ -483,7 +486,8 @@ function paquetAutour(S) {
 }
 /*
  * LA PIGE (JP, 14 déc. 2026 : *pigées directement des cartes non défaussées lors du match, style Pokémon* ; *main gardée*) :
- * à chaque arrêt, PIGE cartes sortent du paquet et rejoignent ta main, sans limite (JP : *main infinie*) ; une carte reste
+ * à chaque arrêt, PIGE carte sort du paquet et rejoint ta main (JP, 14 déc. 2026, à l'essai : *freiner pige à une sauf si carte fait que
+ * plus*), sans limite de main (JP : *main infinie*) ; une carte reste
  * en main jusqu'à ce qu'elle soit jouée. La défausse se rebrasse quand le paquet est vide. Rien n'est garanti jouable.
  */
 function pigerLArret(M, c) {
@@ -523,7 +527,9 @@ export function fourchette(M, v, cle, { sorte = null, rang = null, envoi = false
   if (sorte === 'attaque' && leve === 'attaque') return null;
   const w = B.connu ? BROUILLARD.CONNU : BROUILLARD.LARGEUR, n = Math.round(Number(v));
   const bas = Math.max(1, Math.min(20 - (w - 1), n - Math.floor(generateur(`${M.graine}:flou:${cle}`)() * w)));
-  return [Math.min(bas, n), Math.max(bas + w - 1, n)];
+  // Une valeur sous 1 (des jambes d'unité à zéro) garde la largeur de la fourchette : elle part de la valeur.
+  const b = Math.min(bas, n);
+  return [b, Math.max(b + w - 1, n)];
 }
 /* Le brouillard de ce match, en une phrase pour l'arrêt : ce qu'il voile, et ce qui le lève chez toi ; rien hors d'une run. */
 const LEVE_DIT = { attaque: 'ton entraîneur lit leur attaque', gardien: 'ton entraîneur lit leur gardien', bas: 'ton entraîneur lit leurs 3e et 4e trios' };
@@ -726,7 +732,7 @@ function ouvrirLeMatch(M) {
   const C = M.cours = { profil: {}, taux: null, lignes: M.lignes, arrets: 0, tMax: 0 };
   // LE MODE LÉGER (une saison simulée d'un coup) : ni ligne de journal ni instantané d'état ; la feuille, elle, est la même.
   C.dire = M.leger ? () => {} : (t, cote, texte, x = {}) => C.lignes.push({ t, cote, texte, ...x, tirs: { A: tirsDe(M, 'A'), B: tirsDe(M, 'B') } });
-  C.donner = (S, cle, k) => { const x = S.donne[cle] = S.donne[cle] || { n: 0, buts: 0, utile: 0 }; x[k]++; };
+  C.donner = (S, cle, k, n = 1) => { const x = S.donne[cle] = S.donne[cle] || { n: 0, buts: 0, utile: 0, chances: 0, plus: 0, moins: 0 }; x[k] += n; };
   profiler(M);
   M.file.push({ genres: { A: 'ouverture', B: 'ouverture' }, rdv: true, fondus: { A: [], B: [] } });
 }
@@ -1237,6 +1243,7 @@ function jouerLaPose(M, it, t, P, U) {
   const r = MOTEUR.chance(C.profil[c], C.profil[o], O.G, M.chance[c], J, c, { tireur: x.tireur, glace, passeur: x.passeur || null, qualite: q, pMax: x.pMax, instant: t, unitesOff: U[c], unitesDef: U[o], heavy: M.ereintant });
   for (const l of J.lancers.slice(nl)) { l.presence = P.n; l.pose = it.origine; }
   S.cq.tirees++;
+  if (it.origine === 'carte') C.donner(S, x.cle, 'chances');
   let but = r.but;
   if (but) {
     const b = J.buts[J.buts.length - 1]; b.presence = P.n;
@@ -1383,7 +1390,7 @@ function optionDeCarte(M, S, carte, genres, x) {
     case 'policier': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur plus dur', Math.max(...O.U.F.flat().map(p => axeDe(p, 'robustesse') ?? 0))]]; vise = viseClub; fx = () => { partir(); pose('policier', {}); }; break;
     case 'bloc': lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], ['leur attaque', attaqueDe(O.U.F[0])]];
       vise = viseUnite;
-      fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_BLOC, m ? Math.max(1, m.entree.fin - t) : 3, def.nom, sonUnite); perdreJambes(por, forte ? 2 : REGLE.JAMBES_BLOC); M.cours.dire(t, c, `${nomCourt(por)} se jette devant leurs lancers`, { carte: def.nom, acteurs: [por] }); if (!forte && !(M.paire && M.paire[o] === 'att')) deDeBlessure(M, S, por, { bloc: true }, t, pb); }; break;
+      fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_BLOC, m ? Math.max(1, m.entree.fin - t) : 3, def.nom, sonUnite); perdreJambes(por, forte ? 2 : REGLE.JAMBES_BLOC); M.cours.dire(t, c, `${nomCourt(por)} se jette devant leurs lancers`, { carte: def.nom, acteurs: [por] }); if (!forte && !(M.paire && M.paire[o].includes('att'))) deDeBlessure(M, S, por, { bloc: true }, t, pb); }; break;
     case 'ombre': { const vedette = meilleursFinisseurs(O.U.F.flat())[0]; lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], [`${nomCourt(vedette)} · Tir`, axeDe(vedette, 'tir')]]; texte = `${nomCourt(por)} suit ${nomCourt(vedette)} partout pendant cinq minutes : ils lancent moins.`;
       vise = viseUnite;
       fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_OMBRE, 5, def.nom, sonUnite); M.cours.dire(t, c, `${nomCourt(por)} ne lâche plus ${nomCourt(vedette)}`, { carte: def.nom, acteurs: [por], acteursEux: [vedette] }); }; break; }
@@ -1822,14 +1829,15 @@ function optionsDeJeu(M, S, carte, genres) {
   // Une carte qui ne ferait rien ici le dit (`{ raison }`) au lieu d'offrir une option vide.
   const brut = JEUX[carte.cle](X);
   if (!Array.isArray(brut)) return brut;
-  const liste = brut.filter(y => !!y).map(y => (dechaine ? { ...y, texte: `Déchaînée : ce qui fermait ouvre, tu lances plus. ${y.texte}`, classe: y.classe === 'ferme' ? 'att' : y.classe } : y));
+  // UNE CARTE, UN JEU (JP, 14 déc. 2026 : *pas de cartes à double effet à choisir*) : une carte qui tendait deux jeux garde le premier.
+  const liste = brut.filter(y => !!y).slice(0, 1).map(y => (dechaine ? { ...y, texte: `Déchaînée : ce qui fermait ouvre, tu lances plus. ${y.texte}`, classe: y.classe === 'ferme' ? 'att' : y.classe } : y));
   return { liste: liste.map((y, k) => {
     const cu = y.unite ?? u, cout = y.cout || 0, aBout = cout > 0 && S.souffle.F[cu] < cout;
     // Ce qu'elle vise : un patineur la porte, c'est son unité ; sinon (la foule, l'arbitre, ton gardien, ton coach), tout le club ;
     // `vise` de l'option tranche les exceptions. Pendant une punition, les trios ne sautent pas : tout le club.
     const surUnite = !!y.go.tirs && !m && (y.vise ? y.vise === 'unite' : !!y.porteur && y.porteur !== S.G);
     const vise = y.go.tirs ? (surUnite ? { sorte: 'unite', nom: `ton ${nomUnite('F', cu)}` } : { sorte: 'club', nom: 'tout ton club' }) : y.go.joueur ? { sorte: 'joueur', nom: nomCourt(y.go.joueur) } : { sorte: 'club', nom: 'tout ton club' };
-    return { cle: `carte:${carte.id}:${k}`, sorte: 'carte', carte, nom: y.nom ? `${nom} · ${y.nom}` : nom, ico: def.ico, texte: y.texte, porteur: y.porteur || null, cible: y.cible || null, risque: null, lecture: y.lecture, aBout, unite: { g: 'F', u: cu }, part: y.part || null, vise, classe: y.classe, condition: y.condition || null, niveau: def.niveau, valeur: y.go.v ?? null, choix: liste.length > 1 ? y.nom : null, mesure: y.go.mesure ?? null, vuDit: y.vuDit || null, prix: y.go.mesure ? (y.prix || y.go.prix) : null,
+    return { cle: `carte:${carte.id}:${k}`, sorte: 'carte', carte, nom, ico: def.ico, texte: y.texte, porteur: y.porteur || null, cible: y.cible || null, risque: null, lecture: y.lecture, aBout, unite: { g: 'F', u: cu }, part: y.part || null, vise, classe: y.classe, condition: y.condition || null, niveau: def.niveau, mesure: y.go.mesure ?? null, vuDit: y.vuDit || null, sanction: y.go.mesure ? (y.prix || y.go.prix) : null,
       cout: cout ? `−${cout} de jambes au ${nomUnite('F', cu)}${aBout ? ' · à bout' : ''}` : 'sans coût',
       fx: () => { if (cout) payer(M, S, 'F', cu, -cout, nom); if (aBout) for (const p of S.U.F[cu]) perdreJambes(p, REGLE.JAMBES_CARTE_A_BOUT); if ((y.classe === 'att' || surUnite) && !y.unite && !m) envoi(S, [{ trio: u, paire: pd, nom }]); X.vers = surUnite ? { cote: c, g: 'F', u: cu } : null; y.go(); } };
   }) };
@@ -1946,11 +1954,11 @@ function construire(M, x, c) {
     const op = optionDeCarte(M, S, carte, genres, x), usage = usageDe(carte.cle);
     const pareille = options.some(y => y.carte && y.carte.cle === carte.cle);
     if (op.raison || pareille) main.push({ carte, raison: op.raison || 'une autre carte pareille est déjà offerte' });
-    else if (op.liste) options.push(...op.liste.map(y => ({ ...y, usage })));
-    else options.push({ ...op, classe: CLASSE[carte.cle], usage });
+    else if (op.liste) options.push(...op.liste.map(y => ({ ...y, usage, prix: prixDe(carte.cle) })));
+    else options.push({ ...op, classe: CLASSE[carte.cle], usage, prix: prixDe(carte.cle) });
   }
   const defausse = {}; for (const k of O.defausse) defausse[CARTES[k.cle].nom] = (defausse[CARTES[k.cle].nom] || 0) + 1;
-  const leur = c === M.local ? uniteSuivante(M, O) : null;
+  const leur = c === M.local ? uniteSuivante(M, O) : null, sien = uniteSuivante(M, S);
   // LEUR INTENTION, CARTE D'OUVERTURE (V35 ; JP, question 3) : aux gros matchs de la run, le club qui a une intention la joue à
   // l'ouverture de chaque période, et c'est sa seule carte ; elle pèse sa période, puis se lève (`leverLIntention`).
   const intentionDe = q => (genre === 'ouverture' && x.rdv && per <= 2 && M.intentions && M.intentions[q] ? M.intentions[q](per) : null);
@@ -1959,8 +1967,8 @@ function construire(M, x, c) {
     fx: () => { if (M.intention) leverLIntention(M); M.intention = { jusqu: 20 * (per + 1), retirer: I.poser() }; profiler(M); M.cours.dire(t, c, `${I.ico} ${I.nom} : ${I.texte}`, { carte: I.nom }); } });
   const Ieux = intentionDe(o);
   for (const y of options) if (y.lecture) y.lecture = voiler(M, c, y.lecture);
-  return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, etat: etatDuChoix(M), options, main,
-    brassage: genre === 'ouverture' && per > 0 && S.echanges > 0, eux: { paquet: O.paquet.length, defausse, unite: leur ? { trio: leur.trio, paire: leur.paire } : null, intention: Ieux ? { nom: Ieux.nom, ico: Ieux.ico, texte: Ieux.texte } : null }, mineure: m ? { cote: m.cote, reste: m.entree.fin - t } : null };
+  return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, budget: REGLE.BUDGET, etat: etatDuChoix(M), options, main,
+    brassage: genre === 'ouverture' && per > 0 && S.echanges > 0, toi: { trio: sien.trio, paire: sien.paire }, eux: { paquet: O.paquet.length, defausse, unite: leur ? { trio: leur.trio, paire: leur.paire } : null, intention: Ieux ? { nom: Ieux.nom, ico: Ieux.ico, texte: Ieux.texte } : null }, mineure: m ? { cote: m.cote, reste: m.entree.fin - t } : null };
 }
 /* Leur intention a pesé sa période : ses effets se lèvent, et le profil du moteur se refait sans elle. */
 function leverLIntention(M) {
@@ -1995,43 +2003,70 @@ function rencontre(a, b) {
   for (const [cle, r] of Object.entries(RENCONTRES)) for (const [p, q] of r.paires) if ((p === a && q === b) || (p === b && q === a)) return cle;
   return 'libre';
 }
+// Toutes les rencontres d'un arrêt, chacune une fois, dans l'ordre où tes cartes ont été mises au jeu ; « libre » si rien ne se croise.
+function rencontresDe(as, bs) {
+  const rs = [...new Set(as.flatMap(a => bs.map(b => rencontre(a, b))))].filter(k => k !== 'libre');
+  return rs.length ? rs : ['libre'];
+}
 /* LES DEUX CARTES SE RETOURNENT à la seconde de l'arrêt : chacune se paie et pose le sien, puis la paire change ce que le moteur tirera. */
 function appliquerLaPaire(M, x, cles) {
   const t = M.horloge, C = M.cours, J = M.journal, ordre = [autre(M.local), M.local], op = {}, neuves = {}, per = Math.floor((t + EPS) / 20);
-  for (const c of ordre) op[c] = x.m[c].options.find(y => y.cle === cles[c]) || x.m[c].options[0];
-  const cl = { A: op.A.classe, B: op.B.classe }, r = rencontre(cl.A, cl.B), trace = {};
-  const fiche = c => ({ cle: op[c].cle, sorte: op[c].sorte, classe: cl[c], nom: op[c].nom, ico: op[c].ico || '', carte: op[c].carte ? op[c].carte.cle : null, porteur: op[c].porteur || null, offertes: x.m[c].options.filter(y => y.sorte === 'carte').map(y => y.carte.cle), options: x.m[c].options.length, genre: x.genres[c] });
-  const A = { t, genres: x.genres, rdv: !!x.rdv, fondus: x.fondus, cartes: { A: fiche('A'), B: fiche('B') }, rencontre: r, trace, etat: x.m.A.etat, texte: RENCONTRES[r].texte, buts0: J.buts.length };
-  C.dire(t, null, `${x.m.A.nom}`, { sorte: 'paire', arret: A });
-  M.paire = cl;
+  // PLUSIEURS CARTES À UN ARRÊT (JP, 14 déc. 2026 : *plusieurs cartes qui s'additionnent*) : chaque club joue, dans l'ordre, autant de
+  // cartes de sa main que son budget en paie, et au plus une option d'office (une carte de situation, un adjoint, le coach), gratuite.
+  // CHAQUE CARTE RENCONTRE LA LEUR (JP, 14 déc. 2026 : *chaque carte rencontre*) : toutes les classes jouées d'un côté croisent toutes
+  // celles de l'autre (`rencontresDe`) ; la première jouée ne fait que nommer l'arrêt. Un choix hors budget ou en double est ignoré.
+  const ops = {};
   for (const c of ordre) {
-    const S = M[c], o = op[c];
+    const prises = []; let reste = x.m[c].budget, office = false;
+    for (const cle of [].concat(cles[c] ?? [])) {
+      const o = x.m[c].options.find(y => y.cle === cle);
+      if (!o || prises.includes(o)) continue;
+      if (o.sorte !== 'carte') { if (!office) { office = true; prises.push(o); } continue; }
+      if (o.prix > reste || prises.some(y => y.carte === o.carte)) continue;
+      reste -= o.prix; prises.push(o);
+    }
+    // « Laisser le coach faire » ne s'ajoute à rien : c'est passer son tour.
+    ops[c] = prises.length > 1 ? prises.filter(o => o.sorte !== 'coach') : prises.length ? prises : [x.m[c].options[0]];
+    op[c] = ops[c][0];
+  }
+  const cl = { A: op.A.classe, B: op.B.classe }, cls = { A: ops.A.map(o => o.classe), B: ops.B.map(o => o.classe) }, rs = rencontresDe(cls.A, cls.B), r = rs[0], trace = {};
+  const fiche = c => ({ cle: op[c].cle, sorte: op[c].sorte, classe: cl[c], nom: op[c].nom, ico: op[c].ico || '', carte: op[c].carte ? op[c].carte.cle : null, porteur: op[c].porteur || null, plus: ops[c].slice(1).map(o => ({ cle: o.cle, sorte: o.sorte, nom: o.nom, ico: o.ico || '', carte: o.carte ? o.carte.cle : null, porteur: o.porteur || null })), offertes: x.m[c].options.filter(y => y.sorte === 'carte').map(y => y.carte.cle), options: x.m[c].options.length, genre: x.genres[c] });
+  const A = { t, genres: x.genres, rdv: !!x.rdv, fondus: x.fondus, cartes: { A: fiche('A'), B: fiche('B') }, rencontre: r, rencontres: rs, trace, etat: x.m.A.etat, texte: rs.map(k => RENCONTRES[k].texte).join(' '), buts0: J.buts.length };
+  C.dire(t, null, `${x.m.A.nom}`, { sorte: 'paire', arret: A });
+  M.paire = cls;
+  for (const c of ordre) {
+    const S = M[c], avant = new Set(S.poses);
+    for (const o of ops[c]) {
     if (o.sorte === 'carte') { S.jouePer[Math.min(2, per)] = (S.jouePer[Math.min(2, per)] || 0) + 1; const k = S.main.indexOf(o.carte); if (k >= 0) S.main.splice(k, 1); if (S.polie && o.carte.cle !== 'polissage') { S.polie = false; S.pioche.push(o.carte); C.dire(t, c, `Le polissage : ${CARTES[o.carte.cle].nom} revient sur ton paquet, tu la repiges au prochain arrêt`, { carte: 'Le polissage' }); } else if (usageDe(o.carte.cle) === 'unefois') S.epuisees.push(o.carte.cle); else S.defausse.push(o.carte); if (CARTES[o.carte.cle].sorte && o.carte.cle !== 'improvise') M.derniereCarte = { cle: o.carte.cle, c }; S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n'); }
-    S.deSuite = o.sorte === 'carte' ? S.deSuite + 1 : 0;
-    if (S.deSuite >= 2 && retirerUneMaudite(S, 'crampe')) { S.deSuite = 0; C.dire(t, c, 'Deux cartes de suite : la crampe passe, elle quitte le match', { carte: 'La crampe' }); }
-    const avant = new Set(S.poses);
+    const vues = new Set(S.poses), e0 = M.effets.length;
     o.fx();
     if (S.tableau && o.sorte === 'carte' && CARTES[o.carte.cle].sorte) { S.tableau = false; const avant2 = S.poses.length; o.fx(); for (let k = avant2; k < S.poses.length; k++) { const it = S.poses[k]; if (it.cq) it.cq.q *= 0.7; } C.dire(t, c, `${ADJOINTS.tableau.nom} : le même jeu, une deuxième fois`, { carte: ADJOINTS.tableau.nom }); }
+    if (REGLE.K_BASE < 1 && o.sorte === 'base' && ['entree', 'pousser', 'tete', 'court', 'prepare'].includes(o.cle)) effet(M, autre(c), REGLE.K_BASE, 2, o.nom);
+    for (const it of S.poses) if (!vues.has(it)) it.jouee = o.classe;
+    // Ce que la carte a posé, pour le sommaire : des minutes où tu lances plus, des minutes où ils lancent moins.
+    if (o.sorte === 'carte') for (const e of M.effets.slice(e0)) { const min = e.minutes ?? e.jusqu - e.de; if (e.cible === c && e.k > 1) C.donner(S, o.carte.cle, 'plus', min); else if (e.cible !== c && e.k < 1) C.donner(S, o.carte.cle, 'moins', min); }
+    }
+    S.deSuite = ops[c].some(o => o.sorte === 'carte') ? S.deSuite + 1 : 0;
+    if (S.deSuite >= 2 && retirerUneMaudite(S, 'crampe')) { S.deSuite = 0; C.dire(t, c, 'Deux cartes de suite : la crampe passe, elle quitte le match', { carte: 'La crampe' }); }
     neuves[c] = S.poses.filter(it => !avant.has(it));
     if (REGLE.K_JEU < 1 && neuves[c].some(it => it.sorte === 'chance' && it.origine === 'carte')) effet(M, c, REGLE.K_JEU, REGLE.FENETRE_JEU, 'Le jeu dessiné');
-    if (REGLE.K_BASE < 1 && o.sorte === 'base' && ['entree', 'pousser', 'tete', 'court', 'prepare'].includes(o.cle)) effet(M, autre(c), REGLE.K_BASE, 2, o.nom);
     for (const it of neuves[c]) it.arret = M.arrets.length;
   }
   M.paire = null;
   // La paire.
   for (const c of ['A', 'B']) {
-    const o = autre(c), ch = neuves[c].filter(it => it.sorte === 'chance');
-    if (cl[c] !== 'att' || !ch.length) continue;
+    const o = autre(c), ch = neuves[c].filter(it => it.sorte === 'chance' && it.jouee === 'att'), leurs = k => ops[o].filter(y => y.classe === k);
+    if (!ch.length) continue;
     if (M[o].eclaire > t) for (const it of ch) it.cq.q *= 0.7;
-    if (cl[o] === 'ombre') { for (const it of ch) { it.cq.q *= REGLE.K_ETOUFFE; it.etouffe = op[o].porteur; } trace.q = REGLE.K_ETOUFFE; }
-    if (cl[o] === 'bloc') { ch[0].bloque = op[o].porteur; ch[0].blocFort = !!op[o].forte; trace.bloque = true; }
-    if (cl[o] === 'ferme') { for (const it of ch) it.cq.q *= REGLE.K_SERRE; trace.q = REGLE.K_SERRE; }
-    if (cl[o] === 'unite' && REGLE.K_SURVEILLE < 1) { for (const it of ch) it.cq.q *= REGLE.K_SURVEILLE; trace.q = REGLE.K_SURVEILLE; }
+    if (leurs('ombre').length) { for (const it of ch) { it.cq.q *= REGLE.K_ETOUFFE; it.etouffe = leurs('ombre')[0].porteur; } trace.q = REGLE.K_ETOUFFE; }
+    leurs('bloc').forEach((b, k) => { if (ch[k]) { ch[k].bloque = b.porteur; ch[k].blocFort = !!b.forte; trace.bloque = true; } });
+    if (leurs('ferme').length) { for (const it of ch) it.cq.q *= REGLE.K_SERRE; trace.q = REGLE.K_SERRE; }
+    if (leurs('unite').length && REGLE.K_SURVEILLE < 1) { for (const it of ch) it.cq.q *= REGLE.K_SURVEILLE; trace.q = REGLE.K_SURVEILLE; }
   }
-  for (const c of ['A', 'B']) if (cl[c] === 'coin' && cl[autre(c)] === 'dur' && REGLE.RETOURNE > 1) { for (const it of neuves[c]) if (it.sorte === 'coin') it.retourne = true; trace.retourne = true; }
-  if (r === 'ouvert') { effet(M, 'A', REGLE.K_OUVERT, 2, 'Jeu ouvert'); effet(M, 'B', REGLE.K_OUVERT, 2, 'Jeu ouvert'); trace.ouvert = true; }
-  if (r === 'duel') { const a = neuves.A.find(it => it.sorte === 'policier'), b = neuves.B.find(it => it.sorte === 'policier'); if (a && b) { a.cible = b.acteur; M.B.poses.splice(M.B.poses.indexOf(b), 1); trace.duel = true; } }
-  if (r === 'melee') {
+  for (const c of ['A', 'B']) if (cls[c].includes('coin') && cls[autre(c)].includes('dur') && REGLE.RETOURNE > 1) { for (const it of neuves[c]) if (it.sorte === 'coin') it.retourne = true; trace.retourne = true; }
+  if (rs.includes('ouvert')) { effet(M, 'A', REGLE.K_OUVERT, 2, 'Jeu ouvert'); effet(M, 'B', REGLE.K_OUVERT, 2, 'Jeu ouvert'); trace.ouvert = true; }
+  if (rs.includes('duel')) { const a = neuves.A.find(it => it.sorte === 'policier'), b = neuves.B.find(it => it.sorte === 'policier'); if (a && b) { a.cible = b.acteur; M.B.poses.splice(M.B.poses.indexOf(b), 1); trace.duel = true; } }
+  if (rs.includes('melee')) {
     const a = neuves.A.find(it => it.sorte === 'coin'), b = neuves.B.find(it => it.sorte === 'coin');
     if (a && b) {
       M.A.poses.splice(M.A.poses.indexOf(a), 1); M.B.poses.splice(M.B.poses.indexOf(b), 1);
@@ -2067,9 +2102,13 @@ function robotChoisit(M, m, de = MOTEUR.de) {
     return (x.classe || CLASSE[x.carte.cle]) !== 'att' || typeof a !== 'number' || typeof b !== 'number' || a >= b - REGLE.MARGE_ROBOT; };
   const jouables = cartes.filter(x => !x.aBout && !(x.condition && !x.condition.ok) && reserve(x) && lit(x) && !(x.risque && x.risque.blessure > 0.2) && !(['bloc', 'ombre', 'vol'].includes(x.carte.cle) && m.rdv));
   if (jouables.length) {
-    // Une carte à décision : le robot qui lit prend l'option qui vaut le plus (la chance de partir fois le danger ; une option sûre vaut un jeu moyen).
-    const x = jouables.sort((a, b) => gout(b) - gout(a))[0], val = y => y.valeur ?? 0.85;
-    return x.choix ? jouables.filter(y => y.carte === x.carte).sort((a, b) => val(b) - val(a))[0].cle : x.cle;
+    // Il dépense son budget dans l'ordre de son goût, une option par carte.
+    const prises = []; let reste = m.budget;
+    for (const x of jouables.sort((a, b) => gout(b) - gout(a))) {
+      if (x.prix > reste || prises.some(y => y.carte === x.carte)) continue;
+      prises.push(x); reste -= x.prix;
+    }
+    if (prises.length) return prises.map(y => y.cle);
   }
   if (adj.length && (adj[0].cle === 'physio' || d <= 0)) return adj[0].cle;
   const b = base[0];

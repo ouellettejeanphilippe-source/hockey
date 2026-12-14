@@ -14,7 +14,7 @@
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, auHasard, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, noterLeGeste, paquetDuMatch } from '../js/run.js';
-import { avancer } from '../js/combat.js';
+import { avancer, prixDe } from '../js/combat.js';
 
 const SOIRS = Number(process.env.SOIRS || 14), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
 const gardes = [];
@@ -57,5 +57,23 @@ exiger('les trois cibles se voient : un joueur, une unité, tout le club', vues.
 exiger('un effet d\'unité ne se dépense que sur la glace de son unité, jamais plus que ses minutes', comptes.length === 0 && depenses > 0, comptes.slice(0, 4).join(' ; ') || `${effets} effets d'unité posés, ${depenses} dépensés`);
 exiger('tout se pige : aucune carte du paquet ne s\'offre sans être dans ta main', horsMain.length === 0, horsMain.slice(0, 4).join(' ; ') || `${arrets} arrêts lus`);
 exiger('la main se garde d\'un arrêt à l\'autre', perdues.length === 0 && gardees > 0, perdues.slice(0, 4).join(' ; ') || `${gardees} cartes gardées d'un arrêt au suivant`);
+// LE BUDGET DE L'ARRÊT (JP, 14 déc. 2026 : *un budget par arrêt* ; *2 points*) : on tend TOUTES ses cartes jouables à chaque arrêt ;
+// le moteur n'en joue que ce que le budget paie, une option par carte, et les autres restent en main.
+{ const depasse = []; let deux = 0, soirs = 0, croisees = 0;
+  for (const R0 of gardes.slice(0, 6)) {
+    const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R, null));
+    const M = matchACartes(S), h = M.humain; soirs++;
+    for (let k = 0; !M.fini && k < 300; k++) {
+      const m = M.attente.m[h], toutes = m.options.filter(o => o.sorte === 'carte').map(o => o.cle), n = M.arrets.length, main0 = M[h].main.length;
+      noterLeGeste(S, M, { carte: toutes.length ? toutes : 'coach' }); avancer(M, toutes.length ? toutes : 'coach');
+      const A = M.arrets[n].cartes[h], jouees = [A, ...A.plus].filter(x => x.carte), prix = jouees.reduce((a, x) => a + prixDe(x.carte), 0);
+      if (prix > m.budget || new Set(jouees.map(x => x.cle)).size !== jouees.length) depasse.push(`arrêt ${n} : ${prix} points pour ${m.budget}`);
+      if (jouees.length >= 2) deux++;
+      if (M.arrets[n].rencontres.length >= 2) croisees++;
+      if (!M.fini && M.attente && M[h].main.length < main0 - jouees.length) depasse.push(`arrêt ${n} : la main a perdu plus que les cartes jouées`);
+    }
+  }
+  exiger('le budget de l\'arrêt borne les cartes jouées, et plusieurs cartes se jouent au même arrêt', depasse.length === 0 && deux > 0, depasse.slice(0, 3).join(' ; ') || `${deux} arrêts à deux cartes ou plus, sur ${soirs} soirs`);
+  exiger('chaque carte rencontre : un arrêt à plusieurs cartes peut porter plus d\'une rencontre', croisees > 0, `${croisees} arrêts à deux rencontres ou plus`); }
 informer('la mesure', `${gardes.length} soirs de la graine ${GRAINE}`);
 verdict();

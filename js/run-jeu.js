@@ -510,7 +510,7 @@ function ouvrirLeMatchACartes() {
   if (M.fini) { siffler(); const res = C.res; fermerLaCouche(); return apresLeMatch(res); }
   V = { ecran: 'direct' };
   rendre();
-  diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, etat: M.ecart ? 'Le jeu a changé pendant ton match : il reprend ici' : 'Le match roule ; aux arrêts, chaque club joue une carte',
+  diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, etat: M.ecart ? 'Le jeu a changé pendant ton match : il reprend ici' : 'Le match roule ; aux arrêts, chaque club joue ses cartes',
     graine: `direct:${R.graine}:${R.enCours.cle}`, ctx: CTX_DU_DIRECT, sansSortie: true, passeFerme: ordinaire, depuis: M.horloge,
     onTermine: () => { if (S !== seance || !C) return; siffler(); const res = C.res; fermerLaCouche(); apresLeMatch(res); },
     moteur: {

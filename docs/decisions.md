@@ -4345,3 +4345,13 @@ JP, devant la rangée « deux cartes par unité » d'Alignement › Lignes : *Ah
 **Mesuré** : la saison du bâtisseur en bêta, 64 graines, 107,2 → 109,3 points (un dixième d'écart-type). Les arrêts sans carte jouable passent de 12 % à 20 % : le lot de départ n'a presque rien pour le désavantage, l'avantage et le coup ; une limite de main n'y changeait presque rien (26 % à sept cartes). En paires sur 202 soirs, une carte pigée pèse environ trois fois et demie une carte de situation par carte jouée ; l'écart n'est pas encore séparé du bruit.
 
 **La limite de main** : aucune (JP, 14 déc. : *en fait non, main infinie, c'est pas comme si on va dépasser* ; il avait d'abord pris « la pige s'arrête » à sept). Sans limite, la main fait 7,3 cartes en moyenne et monte à 16. **Ouvert** : le niveau des cartes de badge aux pochettes (◆, faute de mieux) ; les quatre cartes que tout club a d'office au paquet (la mise en place, le temps d'arrêt, le réservoir, le vol).
+
+## Le budget de l'arrêt, chaque carte rencontre, et la passe de jouabilité (14 déc. 2026)
+
+JP, sur cartes de décision : *un budget par arrêt* (contre les jambes comme seule borne, et contre « deux par arrêt »), *2 points, qui montent dans la run* (un 3 fixe au prix du niveau inversait la pente : le lot de départ jouait tout, le beau paquet moins), *chaque carte rencontre* (contre « la première mise au jeu mène », codée d'abord, et contre « plus de rencontre »). Puis, à l'essai : *actuellement, c'est pas jouable* ; *freiner pige à une sauf si carte fait que plus* ; *pas de cartes à double effet à choisir* ; *clairement identifier si carte effet, et si oui, impact, dans le sommaire*.
+
+- **Pourquoi une carte par arrêt** : à deux, la main montait à 7,3 cartes (16 au plus) et le match à 5,5 buts pour ; à une, 2,2 cartes et 3,7 buts. Le prix : 38 % des arrêts sans carte jouable (20 % avant), voulu par la courbe du paquet (*poche au début*).
+- **Pourquoi une carte, un jeu** : dix-sept cartes tendaient deux jeux ou plus, jusqu'à un par coéquipier ; la fiche devenait une liste et le budget se comptait par option. Chacune garde son premier jeu ; les seconds restent au code (`JEUX`) pour devenir des cartes à part si JP le veut.
+- **Écarté** : dire « aucun effet » d'une carte dont le moteur ne compte pas le fruit (du repos, une lecture) ; le résultat dit « ni but, ni chance, ni tir de plus », ce qui est vrai.
+- Le détail : `docs/refonte-v35-main-3.md`, `docs/refonte-v35-main-4.md`.
+

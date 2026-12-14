@@ -46,7 +46,7 @@ Hors du paquet, jamais dans ta main : à chaque arrêt, le jeu t'offre d'office 
 
 ### 3.5 Les cartes qui s'additionnent
 
-- **Plusieurs cartes à un arrêt** : tu peux jouer plus d'une carte de ta main au même arrêt, et leurs effets s'additionnent. Ce qui les borne : **un budget par arrêt** (tranché par JP le 14 déc., sur carte de décision, contre « les jambes » et « deux cartes par arrêt ») : des points à dépenser à chaque arrêt, chaque carte a son prix, comme à Slay the Spire. JP, le même jour : *faut un prix, mais aussi effet sur jambes, si pertinent. Aussi, les jambes devraient être une ressource sur tout le match, genre fatigue, pas quelque chose qui remonte*. Donc : chaque carte a un prix au budget, et garde son coût en jambes quand il a du sens ; les jambes d'une unité deviennent une fatigue de match, qui descend et ne remonte pas d'elle-même (aujourd'hui elles remontent au banc et de 2 à chaque entracte, sur une échelle de 4). Son image : *les jambes, c'est genre l'endurance et points de vie en même temps, passe et tir attaques phys et mag* : les jambes paient tes cartes et encaissent celles de l'adversaire, et les axes d'un joueur (le tir, la passe) sont ses sortes d'attaque. Le budget (3 proposé), les prix (selon le niveau proposé) et ce qui rend encore des jambes se posent à JP avant le code.
+- **Plusieurs cartes à un arrêt** : tu peux jouer plus d'une carte de ta main au même arrêt, et leurs effets s'additionnent. Ce qui les borne : **un budget par arrêt** (tranché par JP le 14 déc., sur carte de décision, contre « les jambes » et « deux cartes par arrêt ») : des points à dépenser à chaque arrêt, chaque carte a son prix, comme à Slay the Spire. JP, le même jour : *faut un prix, mais aussi effet sur jambes, si pertinent. Aussi, les jambes devraient être une ressource sur tout le match, genre fatigue, pas quelque chose qui remonte*. Donc : chaque carte a un prix au budget, et garde son coût en jambes quand il a du sens ; les jambes d'une unité deviennent une fatigue de match, qui descend et ne remonte pas d'elle-même (aujourd'hui elles remontent au banc et de 2 à chaque entracte, sur une échelle de 4). Son image : *les jambes, c'est genre l'endurance et points de vie en même temps, passe et tir attaques phys et mag* : les jambes paient tes cartes et encaissent celles de l'adversaire, et les axes d'un joueur (le tir, la passe) sont ses sortes d'attaque. **Ce qui fatigue** (tranché par JP le 14 déc., en réponse à la carte de décision) : *décisions, coups, temps de glace, c'est la ressource principale sur la glace*. Les trois usent les jambes : tes cartes et tes ordres, les coups de l'adversaire, et chaque présence. Rien ne remonte de soi. Et : *plus énergie basse, moins efficace et plus de chance de blessures* : l'effet est en pente tout le long de la barre, pas un seuil à zéro (le dé de blessure sous 70 de jambes existe déjà pour le joueur, `chanceDeBlessure` ; l'efficacité qui baisse avec les jambes de l'unité est à bâtir). Le budget de 3 et les prix selon le niveau (◆ et ◆◆ à 1, ◆◆◆ à 2, plus haut à 3) sont retenus de sa réponse *faut un prix*, sans qu'il ait dit les chiffres : à lui confirmer à la mesure. Restent à chiffrer et à mesurer : ce qu'une présence coûte sur 100, où finit un premier trio, ce qu'un coup enlève selon la robustesse, ce que rend une « potion ».
 - **Les cartes posées sur un joueur** : une sorte de carte neuve qui s'attache à un de tes joueurs pour le match et y reste ; plusieurs s'additionnent sur le même joueur. Elle pèse quand il est sur la glace. La liste de ces cartes se présente à JP avant le code (aucune n'existe encore).
 
 ### 3.5 bis La logique de jeu de rôle (JP, 14 déc. : *fais que tout marche logiquement dans cette logique*)
@@ -65,6 +65,15 @@ Un premier jet, à faire juger par `/revue-design` et à poser à JP point par p
 | Les potions | Les rares cartes et adjoints qui rendent des jambes (le temps d'arrêt, le physio, les entraîneurs) | existent, deviennent précieux |
 | Les types et les attaques signées | Les badges et leurs huit cartes : il faut le bon joueur pour la jouer, forte s'il est Or | livré à la tranche 1 |
 | L'équipement | Les cartes posées sur un joueur (tranche 4) | à bâtir |
+
+**La revue de l'agent `rogue-design` (14 déc.), ce qui accroche dans cette table :**
+
+- **Deux « jambes » existent déjà.** `souffle` est la barre de l'unité (sur 4, pour le match) ; `p.energie` est celle du joueur, déjà sur 100, gardée d'un soir à l'autre, et c'est elle qui lance le dé de blessure sous 70. Mettre l'unité sur 100 donnerait deux barres du même nom : **tranché par JP le 14 déc., sur carte de décision : une seule barre.** Les jambes du match partent de celles de la saison : un trio fatigué commence plus bas, et ce qu'il perd ce soir le suit demain. `souffle` part ; la barre est celle des joueurs (`p.energie`), lue par unité.
+- **« Les coups t'enlèvent des jambes » n'existe pas encore.** Les cartes dures font lancer l'autre moins ; la robustesse n'est qu'une lecture affichée. C'est à bâtir.
+- **Presque aucune carte ne coûte de jambes aujourd'hui** (les huit cartes de badge, et une poignée) ; le reste du moteur est fait pour que rien ne baisse (`reposDe` annule la rotation, l'entracte rend 2, le temps d'arrêt 1, le physio 2).
+- **Un premier chiffrage, à mesurer** : une présence coûte 3 par minute à un trio et 2 à une paire ; sans carte, le 1er trio finit le match à 46 sur 100, le 4e à 63, la 1re paire à 56. Une carte d'effort coûte 5, 8 ou 12 selon son prix ; un coup enlève 12 moins la moitié de la robustesse de l'unité ; le temps d'arrêt rend 8, le physio 15. À zéro l'unité est à bout (les règles d'aujourd'hui), personne ne tombe.
+- **Le budget de 3 au prix du niveau inverse la pente** : le lot de départ, tout à 1 point, jouerait trois cartes par arrêt, et un paquet avancé plein de cartes à 3 points en jouerait une. **Tranché par JP le 14 déc., sur carte de décision : un budget de 2 points au départ, qui monte dans la run** (par l'étage, des cartes posées, l'arbre) ; prix 1 jusqu'à ◆◆◆, 2 au-delà. Les cartes de situation restent gratuites, une par arrêt.
+- **Le robot ne joue qu'une carte par arrêt** : à refaire avant toute mesure.
 
 Ce que cette logique exige des cartes : chacune dit sa sorte d'attaque ou de défense (tir, passe, corps, gardien), ce qu'elle coûte (prix au budget, jambes s'il y a lieu) et ce qu'elle enlève à l'autre (une chance contre son gardien, ou des jambes). Une carte qui ne rentre dans aucune case se relit une à une.
 
@@ -124,7 +133,7 @@ Tranche 2 (la main à l'écran) : la grille de l'arrêt et la feuille « Mon paq
 
 ## 8. Les réglages
 
-`REGLE.PIGE` (2 aujourd'hui), la main de départ, la limite de main, le nombre de cartes par arrêt, `K_BASE` (la force d'une carte de situation). Aucun n'est posé avant la mesure.
+`REGLE.PIGE` (1 depuis la passe de jouabilité du 14 déc., docs/refonte-v35-main-4.md ; 2 avant), la main de départ, la limite de main, le nombre de cartes par arrêt, `K_BASE` (la force d'une carte de situation). Aucun n'est posé avant la mesure.
 
 ## 9. Les critères d'acceptation
 
@@ -137,7 +146,7 @@ Tranche 2 (la main à l'écran) : la grille de l'arrêt et la feuille « Mon paq
 
 1. **Tout se pige, la main se garde** : le moteur et les pochettes (§ 3.1 à 3.4, 3.6), mesuré avant et après. Pas d'écran neuf : la main gardée se voit dans la grille d'aujourd'hui. *Codée le 14 déc. 2026* (`docs/refonte-v35-main-1.md`).
 2. **La main au bas** : l'écran en éventail, de vraies faces de carte. *Codée le 14 déc. 2026* (`docs/refonte-v35-main-2.md`).
-3. **Plusieurs cartes à un arrêt.**
+3. **Plusieurs cartes à un arrêt**, en deux parts : **3a le budget** (*codée le 14 déc. 2026*, `docs/refonte-v35-main-3.md`), puis **3b les jambes** (une seule barre sur 100, qui ne remonte plus ; les coups qui en enlèvent ; le budget qui monte dans la run).
 4. **Les cartes posées sur un joueur** : la liste à JP, puis le code.
 
 Ensuite, le reste de `docs/refonte-v35-paquet.md` : Alignement › Lignes (à repenser : ce que ton alignement permet de jouer de ton paquet), Mon club › Classeur, les jambes sur 100, l'étage par quart, les trophées.
