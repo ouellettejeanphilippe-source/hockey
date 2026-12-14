@@ -4344,4 +4344,4 @@ JP, devant la rangée « deux cartes par unité » d'Alignement › Lignes : *Ah
 
 **Mesuré** : la saison du bâtisseur en bêta, 64 graines, 107,2 → 110,8 points (un septième d'écart-type). Les arrêts sans carte jouable passent de 12 % à 26 % : le lot de départ n'a presque rien pour le désavantage, l'avantage et le coup ; la limite de main n'y change rien (23 % sans limite). En paires sur 202 soirs, une carte pigée pèse environ trois fois et demie une carte de situation par carte jouée ; l'écart n'est pas encore séparé du bruit.
 
-**Ouvert** : ce qui arrive à une main pleine (posé à JP) ; le niveau des cartes de badge aux pochettes (◆, faute de mieux) ; les quatre cartes que tout club a d'office au paquet (la mise en place, le temps d'arrêt, le réservoir, le vol).
+**Main pleine** : la pige s'arrête (JP, sur carte de décision, le même jour). **Ouvert** : le niveau des cartes de badge aux pochettes (◆, faute de mieux) ; les quatre cartes que tout club a d'office au paquet (la mise en place, le temps d'arrêt, le réservoir, le vol).

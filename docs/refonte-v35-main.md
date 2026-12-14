@@ -36,7 +36,7 @@ Vingt cartes au plus, tes maudites comprises. Il part du lot de départ (quatorz
 
 Tout ce que tu joues de ton paquet, tu l'as pigé. La pige sort du paquet ce qui n'est pas à la défausse ; quand le paquet est vide, la défausse est rebrassée. **Aucune garantie** : si rien dans ta main ne se joue à cet arrêt, c'est ton paquet.
 
-**Tranché par JP (14 déc., carte de décision)** : la main est **gardée d'un arrêt à l'autre, comme à Pokémon**. Une carte pigée reste en main tant qu'elle n'est pas jouée ; seule une carte jouée va à la défausse. Les chiffres, posés à la mesure (§ 4) : la main part vide, deux cartes s'y ajoutent à chaque arrêt (`REGLE.PIGE`), elle en tient sept (`REGLE.MAIN_MAX`, ce que l'éventail porte). Main pleine : la pige s'arrête (posé à JP le 14 déc. avec les chiffres des trois façons ; livré ainsi en attendant sa réponse).
+**Tranché par JP (14 déc., carte de décision)** : la main est **gardée d'un arrêt à l'autre, comme à Pokémon**. Une carte pigée reste en main tant qu'elle n'est pas jouée ; seule une carte jouée va à la défausse. Les chiffres, posés à la mesure (§ 4) : la main part vide, deux cartes s'y ajoutent à chaque arrêt (`REGLE.PIGE`), elle en tient sept (`REGLE.MAIN_MAX`, ce que l'éventail porte). Main pleine : **la pige s'arrête** (tranché par JP le 14 déc., sur carte de décision, devant les chiffres des trois façons).
 
 ### 3.4 Les cartes de situation
 
@@ -80,7 +80,7 @@ JP, le même jour : *Oublie pas que les cartes doivent être maintenant des vrai
 - Une run en cours : son paquet (`R.paquet`) ne change pas ; elle perd seulement les cartes offertes par ses joueurs. Aucune clé de sauvegarde ne bouge.
 - Un match à cartes gardé à un arrêt puis repris après la mise à jour : sa main reprend telle quelle (`check_reprise`).
 - Le mode d'essai (le match à cartes hors d'une run) : mêmes règles ; sa collection reçoit les cartes de badge de ses pochettes.
-- Une main pleine à la pige : la pige s'arrête tant que rien n'est joué (posé à JP, § 3.3). Une maudite pigée reste donc en main tout le match : c'est sa place prise.
+- Une main pleine à la pige : la pige s'arrête tant que rien n'est joué (tranché par JP, § 3.3). Une maudite pigée reste donc en main tout le match : c'est sa place prise.
 - L'entraîneur des habiletés (la prochaine carte de badge part forte) : inchangé, il vaut pour une carte de badge du paquet.
 
 ## 6. Ce qu'il touche
