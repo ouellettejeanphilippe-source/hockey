@@ -345,11 +345,6 @@ const groupeDe = p => (estD(p) ? 'D' : 'F');
 const meilleursFinisseurs = (joueurs, n = 1) => joueurs.slice().sort((a, b) => MOTEUR.finition(b) - MOTEUR.finition(a)).slice(0, n);
 
 /* ---------- les mots des badges ---------- */
-const UN_BADGE = { sniper: 'un Sniper', passeur: 'un Passeur', offensif: 'un défenseur Offensif', energie: 'un Plombier', power: 'un Power forward', physique: 'un défenseur Physique',
-  checker: 'un Checker', deuxsens: 'un Two-way', defensif: 'un défenseur Défensif', manieur: 'un Manieur de rondelle', bagarreur: 'un Bagarreur' };
-const ou = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ou ${l[l.length - 1]}` : l[0] || '');
-/* Qui peut porter une carte, en mots : « un Passeur ou un défenseur Offensif ». */
-export const quiPorte = cle => { const d = CARTES[cle]; return d.badges ? ou([...d.badges.map(b => UN_BADGE[b]), ...(d.etoile ? ['une étoile'] : [])]) : d.gardien ? 'ton gardien' : 'toute unité'; };
 /* Le nom d'un badge et la carte qu'il donne (Argent ou plus) : ce qu'un toucher sur le badge répond. */
 export const carteDuBadge = cle => (CARTE_DU_BADGE[cle] ? CARTES[CARTE_DU_BADGE[cle]] : null);
 export const nomDuBadge = cle => (PROFILS.F[cle] || PROFILS.D[cle] || { nom: cle }).nom;

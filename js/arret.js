@@ -15,8 +15,9 @@
 import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
-import { avancer, brasserAuMatch, nomCourt, jambesDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, quiPorte, carteDuBadge, nomDuBadge,
-  axeDe, auCachot, usageDe, fourchette, brouillardDit, CARTES, FAMILLE, REGLE } from './combat.js';
+import { avancer, brasserAuMatch, nomCourt, jambesDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
+  axeDe, auCachot, fourchette, brouillardDit, CARTES, FAMILLE, REGLE } from './combat.js';
+import { faceDeJeu, usageDeLaFace, USAGES } from './carte-jeu.js';
 
 let X = null;
 export function brancherLArret(x) { X = x; }
@@ -41,49 +42,67 @@ const barre = (e, sur) => `<span class="bn-b ${{ frais: 'frais', bon: 'bon', fat
 const flou = (M, v, cle, o) => { const f = fourchette(M, v, cle, o); return f ? `${f[0]} à ${f[1]}` : v == null ? '–' : String(Math.round(v)); };
 /* Ce que le brouillard sait d'un de leurs joueurs : son trio (les 3e et 4e, que Le Contremaître lit), s'il est du trio qu'ils envoient, s'il est leur gardien. */
 const vuDe = (M, c, p) => { const S = M[c], u = S.U.F.findIndex(js => js.includes(p)), e = M.attente && M.attente.m[M.humain] && M.attente.m[M.humain].eux.unite; return { sorte: p === S.G ? 'gardien' : null, rang: u >= 0 ? u : null, envoi: !!e && u === e.trio }; };
-/* L'usage d'une carte, en mots (js/combat.js `usageDe`). */
-const USAGES = { toujours: 'de ton club', paquet: 'pigée', unefois: 'une fois par match', maudite: 'maudite' };
-/* ---------- la feuille d'arrêt : la situation, ce qu'on sait d'eux, tes cartes (deux de base, puis celles de ta main qui conviennent) ---------- */
-const miniCarte = (f, qui) => `<span class="mc ${qui} fam-${f.carte ? FAMILLE[f.carte] : f.sorte === 'adjoint' ? 'jeu' : 'base'}"><small>${qui === 'moi' ? 'Toi' : 'Eux'}</small><b>${f.ico ? `${f.ico} ` : ''}${esc(f.nom)}</b>${f.porteur ? `<em>${esc(nomCourt(f.porteur))}</em>` : ''}</span>`;
-function optionHtml(o) {
-  const fam = o.carte ? FAMILLE[o.carte.cle] : o.sorte === 'adjoint' ? 'jeu' : 'base', L = o.lecture || [];
-  const val = l => (l[2] ? `${l[2][0]}–${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : esc(l[1]));
-  const duel = L.length === 2 ? `<span class="c-duel"><span>${esc(L[0][0])}<b>${val(L[0])}</b></span><i>contre</i><span>${esc(L[1][0])}<b class="${L[1][2] ? 'flou' : ''}">${val(L[1])}</b></span></span>` : '';
-  const rq = o.risque ? `<span class="c-rq">${esc(nomCourt(o.porteur))} · usé : risque de blessure ${pct(o.risque.blessure)}${o.risque.perte >= 0.005 ? `, de le perdre ${pct(o.risque.perte)}` : ''}</span>` : '';
-  const part = o.part ? `<span class="c-rq part">Chance que le jeu parte : ${pct(o.part)}</span>` : '';
-  const vu = o.mesure ? `<span class="c-rq">${esc(o.vuDit || 'Vu par l\'arbitre')} : ${pct(o.mesure)}${o.prix ? ` · ${esc(o.prix)}` : ''}</span>` : '';
-  const cond = o.condition ? `<span class="c-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? '✔ Condition remplie' : '✘ Condition pas remplie'} : ${esc(o.condition.dit)}</span>` : '';
-  const niv = o.niveau ? `<span class="c-niv" aria-label="niveau ${o.niveau}">${'◆'.repeat(o.niveau)}</span>` : '';
-  return `<button type="button" class="carte opt fam-${fam} ${o.carte && o.carte.forte ? 'forte' : ''} ${o.choix ? 'choix' : ''}" data-a="jouer" data-v="${esc(o.cle)}">
-    <span class="c-tete"><span class="mc-ico" aria-hidden="true">${o.ico || ''}</span><b>${esc(o.choix ? CARTES[o.carte.cle].nom : o.nom)} ${niv}</b><em>${o.sorte === 'carte' ? `${USAGES[o.usage] || 'pigée'}${o.choix ? ' · un choix' : ''}` : o.sorte === 'adjoint' ? 'adjoint · une charge' : 'toujours là'}</em></span>
-    ${o.choix ? `<span class="c-choix">${esc(o.choix)}</span>` : ''}<span class="c-cout">${o.vise ? `Vise ${esc(o.vise.nom)} · ` : ''}${o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? `${esc(nomCourt(o.porteur))} · ` : ''}${esc(o.cout)}</span><span class="c-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</span>${cond}${part}${vu}${rq}${duel}</button>`;
+/*
+ * LA FEUILLE D'ARRÊT (V35, tranche 2d ; JP, 13 déc. 2026 : *tu la touches, tu lis son détail, puis « Jouer »*). En haut, la
+ * situation en une ligne ; puis tes cartes de cet arrêt, de front, la même face partout (`faceDeJeu`, js/carte-jeu.js) ;
+ * dessous, ce qu'on sait d'eux tant que rien n'est touché, ou la fiche de la carte touchée : ce qu'elle fait, ce qu'elle
+ * vise, ce qu'elle coûte, le duel de cotes, et « Jouer ». Une carte à choix dit ses choix dans sa fiche, chacun son « Jouer ».
+ */
+/* Les options d'un arrêt, groupées par carte : une carte à choix n'a qu'une face. */
+function cartesDeLArret(M) {
+  const groupes = new Map();
+  for (const o of M.attente.m[M.humain].options) { const cle = o.carte ? `c:${o.carte.id}` : o.cle; if (!groupes.has(cle)) groupes.set(cle, { cle, options: [] }); groupes.get(cle).options.push(o); }
+  return [...groupes.values()];
+}
+const faceDeLOption = (M, o) => faceDeJeu(o.carte ? { cle: o.carte.cle, sorte: 'carte', forte: o.carte.forte, sous: o.vise ? o.vise.nom : null }
+  : o.sorte === 'adjoint' ? { cle: o.cle, sorte: 'adjoint', charges: M[M.humain].ceinture[o.cle], sous: pluriel(M[M.humain].ceinture[o.cle] || 1, 'charge') }
+  : { cle: o.cle, sorte: 'base', nom: o.nom, ico: o.ico });
+/* Ce qu'une option dit quand on l'a touchée. */
+function detailHtml(o, seule) {
+  const L = o.lecture || [], val = l => (l[2] ? `${l[2][0]}–${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : esc(l[1]));
+  const duel = L.length === 2 ? `<span class="fj-duel"><span>${esc(L[0][0])}<b>${val(L[0])}</b></span><i>contre</i><span>${esc(L[1][0])}<b>${val(L[1])}</b></span></span>` : '';
+  const faits = [o.vise ? ['Vise', o.vise.nom] : null, o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? ['Portée par', nomCourt(o.porteur)] : null, ['Coûte', o.cout],
+    o.part ? ['Chance que le jeu parte', pct(o.part)] : null, o.mesure ? [o.vuDit || 'Vu par l\'arbitre', `${pct(o.mesure)}${o.prix ? ` · ${o.prix}` : ''}`] : null,
+    o.risque ? [`${nomCourt(o.porteur)} est usé`, `risque de blessure ${pct(o.risque.blessure)}${o.risque.perte >= 0.005 ? `, de le perdre ${pct(o.risque.perte)}` : ''}`] : null].filter(Boolean);
+  const cond = o.condition ? `<p class="fj-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? 'Condition remplie' : 'Condition pas remplie'} : ${esc(o.condition.dit)}</p>` : '';
+  return `<div class="fj-choix">${o.choix ? `<h4>${esc(o.choix)}</h4>` : ''}<p class="fj-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</p>${cond}
+    <dl class="fj-faits">${faits.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${duel}
+    <button type="button" class="btn go" data-a="jouer" data-v="${esc(o.cle)}">${seule ? 'Jouer' : `Jouer · ${esc(o.choix || o.nom)}`}</button></div>`;
 }
 function momentHtml(M) {
-  const h = M.humain, o = autre(h), m = M.attente.m[h], O = M[o], u = m.eux.unite, I = m.eux.intention;
+  const h = M.humain, o = autre(h), m = M.attente.m[h], O = M[o], u = m.eux.unite, I = m.eux.intention, f = X.E.feuille;
+  const groupes = cartesDeLArret(M), vue = groupes.find(g => g.cle === f.vue) || null;
   const def = Object.entries(m.eux.defausse).map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', ');
   const eux = `${u ? `Leur coach s'apprête à envoyer leur ${ORD[u.trio]} trio (Attaque ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Défense ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}).` : 'Sur la route, tu ne vois pas leur unité.'} ${I ? 'Leur carte, ils l\'ont annoncée' : `Ils jouent une carte en même temps que toi : ${pluriel(m.eux.paquet, 'carte')} dans leur paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}`}.`;
+  const rack = groupes.map(g => `<button type="button" class="cj-carte" data-a="voir" data-v="${esc(g.cle)}" aria-pressed="${vue === g}">${faceDeLOption(M, g.options[0])}</button>`).join('');
+  const pas = m.main.length ? `<p class="eux">Pas maintenant : ${m.main.map(x => `<b>${esc(CARTES[x.carte.cle].nom)}</b> (${esc(x.raison)})`).join(' ; ')}.</p>` : '';
+  const o0 = vue && vue.options[0];
+  const bas = vue ? `<div class="fj"><div class="fj-t"><h4>${esc(o0.carte ? CARTES[o0.carte.cle].nom : o0.nom)}${o0.carte && o0.carte.forte ? ' ★' : ''}</h4><em>${USAGES[usageDeLaFace(o0.carte ? { cle: o0.carte.cle, sorte: 'carte' } : { sorte: o0.sorte === 'adjoint' ? 'adjoint' : 'base' })]}${vue.options.length > 1 ? ` · ${vue.options.length} choix` : ''}</em></div>${vue.options.map(x => detailHtml(x, vue.options.length === 1)).join('')}</div>`
+    : `<p class="fj-invite">Touche une carte pour la lire, puis joue-la.</p>${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${pas}
+      <p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p>`;
   return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)}"><div class="fh"><h3>${esc(m.nom)}</h3><button type="button" class="btn" data-a="main">Mon paquet · ${M[h].paquet.length}</button></div>
-    <p class="sit">${esc(m.situation)}</p>${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}<p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p>
-    <div class="opts">${m.options.map(optionHtml).join('')}${m.main.map(x => `<div class="carte opt grise fam-${FAMILLE[x.carte.cle]}" aria-disabled="true"><span class="c-tete"><span class="mc-ico" aria-hidden="true">${CARTES[x.carte.cle].ico || ''}</span><b>${esc(CARTES[x.carte.cle].nom)}</b><em>pigée</em></span><span class="c-non">Pas maintenant : ${esc(x.raison)}.</span></div>`).join('')}</div>
+    <p class="sit">${esc(m.situation)}</p>
+    <div class="cj-rack">${rack}</div>
+    <div class="fc">${bas}</div>
     ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}</div>`;
 }
+/* Les deux cartes jouées, face à face. */
 function retourHtml(M) {
   const h = M.humain, A = X.E.feuille.arret, moi = M[h];
+  const face = (x, qui) => `<span class="cj-duo"><small>${qui}</small>${faceDeJeu(x.carte ? { cle: x.carte, sorte: 'carte', sous: x.porteur ? nomCourt(x.porteur) : null } : x.sorte === 'adjoint' ? { cle: x.cle, sorte: 'adjoint' } : { cle: x.cle, sorte: 'base', nom: x.nom, ico: x.ico })}</span>`;
   return `<div class="feuille retour" role="dialog" aria-label="Les deux cartes"><div class="fh"><h3>Les deux cartes</h3><button type="button" class="btn go petit" data-a="continuer">Au jeu</button></div>
-    <div class="pa-c">${miniCarte(A.cartes[h], 'moi')}<i>contre</i>${miniCarte(A.cartes[autre(h)], 'lui')}</div><p class="pa-r">${esc(A.texte)}</p>
+    <div class="pa-c">${face(A.cartes[h], 'Toi')}<i>contre</i>${face(A.cartes[autre(h)], 'Eux')}</div><p class="pa-r">${esc(A.texte)}</p>
     ${moi.echanges > 0 && A.cartes[h].carte === 'arret' ? `<button type="button" class="btn brasser" data-a="brassage">Brasser : ${pluriel(moi.echanges, 'échange')}</button>` : ''}</div>`;
 }
-/* Le coût d'une carte en jambes, et qui peut la porter. */
-const coutHtml = (cle, d) => `${d.cout ? `−${d.cout} de jambes · ` : ''}${esc(quiPorte(cle))}`;
+/* « Mon paquet », pendant le match : ce qui est pigé à cet arrêt, ce qui reste, la défausse ; les mêmes faces, une par carte. */
 function mainHtml(M) {
   const h = M.humain, m = M.attente ? M.attente.m[h] : null, S = M[h];
-  const une = c => { const d = CARTES[c.cle], off = m && m.options.some(o => o.carte === c), r = m ? (m.main.find(x => x.carte === c) || {}).raison : null;
-    return `<div class="carte fam-${FAMILLE[c.cle]} ${c.forte ? 'forte' : ''}" ${m && !off ? 'aria-disabled="true"' : ''}><span class="c-tete"><span class="mc-ico" aria-hidden="true">${d.ico}</span><b>${esc(d.nom)}${c.forte ? ' ★' : ''}</b><em>${USAGES[usageDe(c.cle)]}</em></span><span class="c-cout">${coutHtml(c.cle, d)}</span><span class="c-tx">${esc(c.forte && d.fort ? d.fort : d.texte)}</span><span class="c-non">${off ? 'Jouable à cet arrêt.' : r ? `Pas maintenant : ${esc(r)}.` : ''}</span></div>`; };
-  const tas = (titre, liste) => { const n = {}; for (const c of liste) { const k = `${CARTES[c.cle].nom}${c.forte ? ' ★' : ''}`; n[k] = (n[k] || 0) + 1; }
-    return `<div class="mc-lg"><h4>${titre} · ${pluriel(liste.length, 'carte')}</h4>${liste.length ? `<ul class="jouees">${Object.entries(n).map(([k, v]) => `<li><b>${esc(k)}</b><span>×${v}</span></li>`).join('')}</ul>` : '<p class="rien">Aucune.</p>'}</div>`; };
+  const tas = (titre, liste, dit = null) => { const n = new Map(); for (const c of liste) { const k = `${c.cle}${c.forte ? '★' : ''}`, x = n.get(k) || { c, fois: 0 }; x.fois++; n.set(k, x); }
+    return `<div class="mc-lg"><h4>${titre} · ${pluriel(liste.length, 'carte')}</h4>${liste.length ? `<div class="cj-table">${[...n.values()].map(({ c, fois }) => `<span class="cj-case">${faceDeJeu({ cle: c.cle, sorte: 'carte', forte: c.forte, fois, sous: dit ? dit(c) : null })}</span>`).join('')}</div>` : '<p class="rien">Aucune.</p>'}</div>`; };
+  const ici = c => (m && m.options.some(o => o.carte === c) ? 'jouable ici' : m ? 'pas maintenant' : null);
   return `<div class="feuille haute" role="dialog" aria-label="Mon paquet"><div class="fh"><h3>Mon paquet · ${pluriel(S.paquet.length, 'carte')}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
     <p class="adt">À chaque arrêt, ${REGLE.PIGE} cartes sortent du paquet ; celle que tu joues va à la défausse, les autres aussi ; une carte « une fois par match » jouée sort du match. Quand le paquet est vide, la défausse est rebrassée. Les cartes de tes joueurs n'y sont pas : elles s'offrent quand leur joueur saute.</p>
-    <div class="fc"><div class="mc-lg"><h4>Pigées à cet arrêt</h4><div class="mains">${S.main.map(une).join('') || '<p class="rien">Aucune carte.</p>'}</div></div>${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
+    <div class="fc">${tas('Pigées à cet arrêt', S.main, ici)}${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
 }
 /* Une ligne de joueur dans une feuille : le visage, le nom, ses badges (un toucher dit le nom et la carte), sa cote sur 20, « usé » si ses jambes comptent. */
 function joueurLigne(p, etat = '', vu = null) {
@@ -123,7 +142,7 @@ function bancHtml(M) {
     const S = M[c], x = l ? l[c] : null, fe = x && x.sit === 'FE';
     const rangee = (g, u) => { const js = S.U[g][u]; if (!js.length) return ''; const e = en[c][g][u] ?? REGLE.SOUFFLE_MAX, sur = fe && (g === 'F' ? x.u === u : x.pd === u);
       return `<li class="${sur ? 'sur' : ''}" role="button" tabindex="0" data-a="fiche" data-v="${c}:${g}:${u}"><span class="bn-n"><b>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`}</b> ${esc(js.map(nomCourt).join(' · '))}</span>${barre(e, sur)}<em>${sur ? 'sur la glace · ' : ''}${motJambes(e)}</em></li>`; };
-    const quoi = !x ? 'au vestiaire' : x.sit === 'AN' ? `en avantage, ${x.nom}` : x.sit === 'DN' ? 'à quatre' : `${ORD[x.u]} trio et ${ORD[x.pd]} paire sur la glace`;
+    const quoi = !x ? 'au vestiaire' : x.sit === 'AN' ? `en avantage, ${x.nom}` : x.sit === 'DN' ? 'à quatre' : `${nomUnite('F', x.u)} et ${nomUnite('D', x.pd)} sur la glace`;
     const tete = `<p class="bn-t"><b>${esc(S.tag)}</b> <span>${esc(quoi)}</span>${E.bancOuvert ? '' : `<span class="bn-m">${S.U.F.map((js, u) => (js.length ? barre(en[c].F[u] ?? REGLE.SOUFFLE_MAX, fe && x.u === u) : '')).join('')}</span>`}</p>`;
     return `<div class="bn-c" style="--vif:${X.vif(c)}">${tete}${E.bancOuvert ? `<ul>${S.U.F.map((_, u) => rangee('F', u)).join('')}${S.U.D.map((_, u) => rangee('D', u)).join('')}</ul>` : ''}</div>`;
   };
@@ -215,6 +234,7 @@ export const GESTES_DE_L_ARRET = {
     clearTimeout(E.minuterie); if (!calme()) E.minuterie = setTimeout(() => { if (X.E === E && E.feuille && E.feuille.sorte === 'retour') { E.feuille = null; X.rendre(); relancer(); } }, 3200);
     return undefined;
   },
+  voir(v) { const f = X.E.feuille; if (f && f.sorte === 'moment') f.vue = f.vue === v ? null : v; },
   continuer() { X.E.feuille = null; X.rendre(); relancer(); return true; },
   banc() { X.E.bancOuvert = !X.E.bancOuvert; majBanc(X.E.tVu || 0, true); return true; },
   main() { const E = X.E; E.retour = E.feuille && E.feuille.sorte === 'moment'; E.feuille = { sorte: 'main' }; },

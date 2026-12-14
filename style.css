@@ -5203,7 +5203,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal table { border-collapse: collapse; width: 100%; }
 #cartesModal h2 { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 #cartesModal h2 small { margin-left: var(--esp-2); font: 600 var(--t-2)/1 var(--corps); letter-spacing: 0; text-transform: none; color: var(--encre-3); }
-#cartesModal .mc-ico { font-family: "Noto Emoji", sans-serif; font-weight: 700; line-height: 1; }
 #cartesModal .et { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-2); }
 #cartesModal .note, #cartesModal .rien { font-size: var(--t-2); line-height: 1.4; color: var(--encre-3); }
 #cartesModal .aide { padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 14%, var(--fond-1)); border-left: 3px solid var(--or); }
@@ -5278,44 +5277,55 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .regles li { counter-increment: r; display: grid; grid-template-columns: 26px 1fr; gap: var(--esp-1); padding: var(--esp-2) 0; border-top: 1px solid var(--filet); line-height: 1.4; color: var(--encre-2); }
 #cartesModal .regles li::before { content: counter(r); font: 700 var(--t-3)/1.3 var(--display); color: var(--encre-3); }
 #cartesModal .regles { counter-reset: r; }
-/* Une carte : du papier, la bande de sa famille, son coût, son texte, la lecture côte à côte. */
-#cartesModal .opts, #cartesModal .mains { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: var(--esp-2); }
-#cartesModal .opts { min-height: 0; overflow-y: auto; padding: 2px; }
-#cartesModal .carte { position: relative; display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; padding: 0 0 var(--esp-2); overflow: hidden; border-radius: var(--r-2); background: var(--carte-papier); color: var(--carte-encre); text-align: left; box-shadow: 0 2px 0 color-mix(in srgb, var(--noir-pur) 33%, transparent), 0 0 0 1px color-mix(in srgb, var(--noir-pur) 19%, transparent); }
-#cartesModal .carte > span:not(.c-tete) { margin: 0 var(--esp-2); }
-#cartesModal .carte.forte { box-shadow: 0 2px 0 color-mix(in srgb, var(--noir-pur) 33%, transparent), 0 0 0 2px var(--or-palier); }
-#cartesModal .carte.opt:active:not(.grise) { transform: translateY(1px); filter: brightness(1.08); }
-#cartesModal .carte.opt.grise { grid-column: 1 / -1; opacity: 0.55; filter: grayscale(0.6); cursor: default; }
-#cartesModal .carte[aria-disabled="true"]:not(.opt) { background: var(--carte-gris); box-shadow: none; }
-#cartesModal .c-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1); min-height: 36px; padding: var(--esp-1) var(--esp-2); background: var(--bande); color: var(--bande-encre); }
-#cartesModal .c-tete .mc-ico { font-size: var(--t-4); }
-#cartesModal .c-tete b { flex: 1 1 0; min-width: 0; font: 700 var(--t-4)/1.05 var(--display); }
-#cartesModal .c-tete em { flex: 1 0 100%; font: 700 var(--t-1)/1.1 var(--display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
-#cartesModal .c-niv { font-size: var(--t-1); letter-spacing: 1px; opacity: 0.85; white-space: nowrap; }
-#cartesModal .c-choix { font: 800 var(--t-4)/1.15 var(--display); }
-#cartesModal .c-cout { font: 700 var(--t-1)/1.15 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--carte-encre-2); }
-#cartesModal .c-tx { line-height: 1.3; }
-#cartesModal .c-cond { display: block; padding: var(--esp-1); border-radius: var(--r-1); font-weight: 700; line-height: 1.25; }
-#cartesModal .c-cond.oui { background: var(--carte-oui); color: var(--carte-oui-encre); }
-#cartesModal .c-cond.non { background: var(--carte-non); color: var(--carte-non-encre); }
-#cartesModal .c-rq { font-weight: 800; line-height: 1.25; color: var(--carte-rouge); }
-#cartesModal .c-rq.part { font-weight: 600; color: inherit; }
-#cartesModal .c-non { margin-top: auto; padding-top: var(--esp-1); border-top: 1px dashed color-mix(in srgb, var(--noir-pur) 25%, transparent); font-weight: 700; line-height: 1.3; }
-#cartesModal .c-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--esp-1); margin-top: auto; padding: var(--esp-1); border-radius: var(--r-1); background: var(--carte-papier-2); }
-#cartesModal .c-duel > span { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; font: 600 var(--t-1)/1.15 var(--display); color: var(--carte-encre-2); }
-#cartesModal .c-duel b { font: 800 var(--t-5)/1 var(--display); color: var(--carte-encre); font-variant-numeric: tabular-nums; }
-#cartesModal .c-duel i { align-self: center; font: 700 var(--t-1)/1 var(--display); font-style: normal; text-transform: uppercase; color: var(--carte-encre-2); }
+/* La face d'une carte de jeu (js/carte-jeu.js) : le carton de `carteHtml`, l'usage dans le coin où une carte de joueur dit sa position. */
+#cartesModal .cj { position: relative; display: block; width: 100%; filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
+#cartesModal .cj .tc { width: 100%; }
+#cartesModal .cj-us { position: absolute; top: 0; left: 0; z-index: 3; display: flex; align-items: center; gap: 2px; min-width: 24%; height: 15%; padding: 0 6%; border-radius: 4.5% 0 22% 0 / 3.2% 0 30% 0; background: var(--noir-pur); color: var(--blanc); }
+#cartesModal .cj-us i { flex: none; display: block; font-style: normal; }
+#cartesModal .cj-r { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+#cartesModal .cj-p { width: 7px; height: 10px; border-radius: var(--r-0); border: 1.5px solid currentColor; }
+#cartesModal .cj-b { width: 10px; height: 2px; background: currentColor; box-shadow: 0 -3.5px 0 currentColor, 0 3.5px 0 currentColor; }
+#cartesModal .cj-x { font: 800 var(--t-2)/1 var(--display); }
+#cartesModal .cj-fois { position: absolute; right: 6%; bottom: 40%; z-index: 3; padding: 1px 5px; border-radius: var(--r-1); background: var(--or); color: var(--encre-sur-or); font: 800 var(--t-1)/1.2 var(--display); }
+#cartesModal .cj-manque { opacity: 0.4; filter: grayscale(0.8); }
+#cartesModal .cj-maudite { filter: grayscale(0.5) drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
+/* L'arrêt : tes cartes de front (quatre au téléphone), celle qu'on a touchée cerclée ; dessous, ce qu'on sait d'eux ou sa fiche. */
+#cartesModal .cj-rack, #cartesModal .cj-table { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); }
+#cartesModal .cj-table { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--esp-1) 0; }
+#cartesModal .cj-rack { flex: none; padding: 3px; }
+#cartesModal :where(button).cj-carte { display: block; min-width: 0; border-radius: var(--r-1); }
+#cartesModal button.cj-carte[aria-pressed="true"] { outline: 3px solid var(--or); outline-offset: 1px; }
+#cartesModal button.cj-carte:active { transform: translateY(1px); }
+#cartesModal .fj-invite { font: 700 var(--t-3)/1.25 var(--display); color: var(--or); }
+#cartesModal .fj { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-3); border-radius: var(--r-2); background: var(--carte-papier); color: var(--carte-encre); }
+#cartesModal .fj-t { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); border-bottom: 2px solid var(--or); padding-bottom: var(--esp-1); }
+#cartesModal .fj-t h4 { font: 800 var(--t-5)/1.05 var(--display); }
+#cartesModal .fj-t em { flex: none; font: 700 var(--t-1)/1.1 var(--display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; color: var(--carte-encre-2); }
+#cartesModal .fj-choix { display: flex; flex-direction: column; gap: var(--esp-2); }
+#cartesModal .fj-choix + .fj-choix { padding-top: var(--esp-2); border-top: 1px dashed color-mix(in srgb, var(--noir-pur) 25%, transparent); }
+#cartesModal .fj-choix h4 { font: 800 var(--t-4)/1.15 var(--display); }
+#cartesModal .fj-tx { line-height: 1.3; }
+#cartesModal .fj-cond { padding: var(--esp-1); border-radius: var(--r-1); font-weight: 700; line-height: 1.25; }
+#cartesModal .fj-cond.oui { background: var(--carte-oui); color: var(--carte-oui-encre); }
+#cartesModal .fj-cond.non { background: var(--carte-non); color: var(--carte-non-encre); }
+#cartesModal .fj-faits { display: flex; flex-direction: column; margin: 0; }
+#cartesModal .fj-faits > div { display: flex; justify-content: space-between; gap: var(--esp-2); padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--noir-pur) 14%, transparent); }
+#cartesModal .fj-faits dt { color: var(--carte-encre-2); }
+#cartesModal .fj-faits dd { margin: 0; font: 700 var(--t-3)/1.2 var(--display); text-align: right; }
+#cartesModal .fj-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--esp-1); padding: var(--esp-2); border-radius: var(--r-1); background: var(--carte-papier-2); }
+#cartesModal .fj-duel > span { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; font: 600 var(--t-1)/1.15 var(--display); color: var(--carte-encre-2); }
+#cartesModal .fj-duel b { font: 800 var(--t-5)/1 var(--display); color: var(--carte-encre); font-variant-numeric: tabular-nums; }
+#cartesModal .fj-duel i { align-self: center; font: 700 var(--t-1)/1 var(--display); font-style: normal; text-transform: uppercase; color: var(--carte-encre-2); }
+#cartesModal .fj .btn.go { width: 100%; }
+/* Les deux cartes de l'arrêt, face à face. */
+#cartesModal .cj-duo { display: flex; flex-direction: column; gap: var(--esp-1); width: min(100%, 150px); }
+#cartesModal .cj-duo:last-child { margin-left: auto; }
+#cartesModal .cj-duo small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
 #cartesModal .btn.brasser { width: 100%; border: 1.5px dashed var(--or); color: var(--or); background: color-mix(in srgb, var(--or) 10%, var(--fond-1)); }
 #cartesModal .btn.petit { flex: none; }
-/* Les deux cartes de l'arrêt. */
 #cartesModal .pa-c { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: var(--esp-1); }
 #cartesModal .pa-c i { align-self: center; font: 700 var(--t-1)/1 var(--display); font-style: normal; text-transform: uppercase; color: var(--encre-3); }
 #cartesModal .pa-r { color: var(--encre-2); line-height: 1.3; }
-#cartesModal .mc { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 84px; padding: var(--esp-3) var(--esp-2); border-radius: var(--r-1); background: var(--bande); color: var(--bande-encre); }
-#cartesModal .mc small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
-#cartesModal .mc b { font: 700 var(--t-5)/1.1 var(--display); overflow-wrap: anywhere; }
-#cartesModal .mc em { font-style: normal; opacity: 0.9; }
-#cartesModal .mc.lui { text-align: right; }
 /* Les listes d'une feuille : unités, joueurs, badges, cartes jouées. */
 #cartesModal .mc-lg { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); }
 #cartesModal .mc-lg h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--esp-2); font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); }
@@ -5393,18 +5403,12 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .rend span { color: var(--encre-2); white-space: nowrap; }
 #cartesModal .rend em { grid-column: 1 / -1; font-style: normal; }
 /* La collection : une tuile par carte (son icône, son nom, son niveau, ce qu'on en a), trois de front ; celles qui manquent en gris. */
-#cartesModal .tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); }
-#cartesModal .tuile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico nom" "niv niv" "bas bas"; align-content: start; gap: 2px var(--esp-1); min-width: 0; min-height: 44px; padding: var(--esp-2); border-radius: var(--r-1); border-top: 4px solid var(--bande); background: var(--carte-papier); color: var(--carte-encre); text-align: left; font: 500 var(--t-1)/1.25 var(--corps); }
-#cartesModal .tuile .mc-ico { grid-area: ico; }
-#cartesModal .tuile b { grid-area: nom; min-width: 0; overflow-wrap: anywhere; font: 700 var(--t-2)/1.15 var(--display); }
-#cartesModal .tuile .c-niv { grid-area: niv; }
-#cartesModal .tuile em { grid-area: bas; font-style: normal; color: var(--carte-encre-2); }
-#cartesModal .tuile.manque { background: var(--carte-gris); border-top-color: var(--carte-gris); opacity: 0.6; }
 #cartesModal .feuille.collection { height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }
 #cartesModal .feuille.collection h4 { margin-top: var(--esp-2); font: 700 var(--t-3)/1.2 var(--display); color: var(--encre-2); }
 @media (min-width: 900px) {
   #cartesModal .feuille.moment { max-width: 860px; }
-  #cartesModal .opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #cartesModal .cj-rack { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #cartesModal .cj-table { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 
 /* == 9d. LE ROGUE (V28, docs/refonte-v28.md ; V30, docs/refonte-v30-2.md : la saison et son bureau ; V31, docs/refonte-v31.md : en fluide, du téléphone à l'ordinateur) == */

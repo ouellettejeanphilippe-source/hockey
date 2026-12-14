@@ -18,6 +18,7 @@ import { creerMatch, avancer, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, ADJ
 import { chargerOrigines } from './origines.js';
 import { diffuserMatch } from './direct.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel } from './arret.js';
+import { faceDeJeu } from './carte-jeu.js';
 import { sommaireHtml } from './bilan.js';
 import { jeuDuCartable } from './cartable.js';
 import { A_COLLECTIONNER, BONUS, relireLaCollection } from './collection.js';
@@ -184,9 +185,6 @@ function lancerDirect() {
   brancherLeBanc(surClic);
 }
 
-const NIV = n => '◆'.repeat(n);
-/* Une carte de jeu de la collection, en tuile : son icône, son nom, son niveau, puis ce qu'on en dit (`bas`). */
-const tuile = (cle, bas, cls = '') => { const d = CARTES[cle]; return `<div class="tuile fam-${FAMILLE[cle]} ${cls}"><span class="mc-ico" aria-hidden="true">${d.ico}</span><b>${esc(d.nom)}</b><span class="c-niv" aria-label="niveau ${d.niveau || 1}">${NIV(d.niveau || 1)}</span><em>${bas}</em></div>`; };
 /*
  * TA COLLECTION, en feuille : chaque carte à collectionner, par sorte puis par niveau, celles que tu as avec leurs exemplaires
  * celles qui manquent en gris ; tes charges d'adjoint et tes bonus. Elle se remplit au Rogue · bêta, par ses pochettes ;
@@ -196,7 +194,7 @@ function collectionHtml() {
   const J = relireLaCollection(jeuDuCartable());
   const tete = J ? `${Object.keys(J.cartes).length} sur ${A_COLLECTIONNER.length} cartes · ${pluriel(Object.values(J.cartes).reduce((a, x) => a + x.n, 0), 'exemplaire')}` : 'Elle commence à ta première pochette, au Rogue · bêta.';
   const sorte = (s, titre) => `<h4>${titre}</h4>${[1, 2, 3, 4, 5].map(niv => { const ks = A_COLLECTIONNER.filter(k => CARTES[k].sorte === s && (CARTES[k].niveau || 1) === niv); if (!ks.length) return '';
-    return `<div class="tuiles">${ks.map(k => { const x = J && J.cartes[k]; return tuile(k, x ? `×${x.n}` : 'à trouver', x ? '' : 'manque'); }).join('')}</div>`; }).join('')}`;
+    return `<div class="cj-table">${ks.map(k => { const x = J && J.cartes[k]; return `<span class="${x ? '' : 'cj-manque'}">${faceDeJeu({ cle: k, sorte: 'carte', fois: x ? x.n : 0 })}</span>`; }).join('')}</div>`; }).join('')}`;
   const adj = J && Object.keys(J.adjoints).length ? `<ul class="jouees">${Object.entries(J.adjoints).map(([k, n]) => `<li><b>${ADJOINTS[k].ico} ${esc(ADJOINTS[k].nom)}</b><span>×${n}</span><em>${esc(ADJOINTS[k].texte)}</em></li>`).join('')}</ul>` : '<p class="rien">Aucune charge à toi : elles sortent des pochettes du Rogue · bêta.</p>';
   const M = J && J.maudites ? Object.entries(J.maudites) : [];
   const maudites = M.length ? `<h4>Tes cartes maudites</h4><div class="tuiles">${M.map(([k, n]) => tuile(k, `×${n} · toujours au paquet`)).join('')}</div>` : '';
