@@ -54,7 +54,7 @@ function cartesDeLArret(M) {
   for (const o of M.attente.m[M.humain].options) { const cle = o.carte ? `c:${o.carte.id}` : o.cle; if (!groupes.has(cle)) groupes.set(cle, { cle, options: [] }); groupes.get(cle).options.push(o); }
   return [...groupes.values()];
 }
-const faceDeLOption = (M, o) => faceDeJeu(o.carte ? { cle: o.carte.cle, sorte: 'carte', forte: o.carte.forte, sous: o.vise ? o.vise.nom : null }
+const faceDeLOption = (M, o) => faceDeJeu(o.carte ? { cle: o.carte.cle, sorte: 'carte', forte: o.forte, sous: o.vise ? o.vise.nom : null }
   : o.sorte === 'adjoint' ? { cle: o.cle, sorte: 'adjoint', charges: M[M.humain].ceinture[o.cle], sous: pluriel(M[M.humain].ceinture[o.cle] || 1, 'charge') }
   : { cle: o.cle, sorte: 'base', nom: o.nom, ico: o.ico });
 /* Ce qu'une option dit quand on l'a touchée. */
@@ -71,19 +71,25 @@ function detailHtml(o, seule) {
 }
 function momentHtml(M) {
   const h = M.humain, o = autre(h), m = M.attente.m[h], O = M[o], u = m.eux.unite, I = m.eux.intention, f = X.E.feuille;
-  const groupes = cartesDeLArret(M), vue = groupes.find(g => g.cle === f.vue) || null;
+  // D'office : ce que l'arrêt offre hors du paquet. Ta main : tout ce que tu as pigé et pas joué, en éventail au bas (JP, 14 déc. 2026 : *juste la main* ;
+  // *de vraies cartes style hockey*) ; une carte qui ne se joue pas à cet arrêt y reste, éteinte, et dit pourquoi quand on la touche.
+  const groupes = cartesDeLArret(M), vue = groupes.find(g => g.cle === f.vue) || null, main = M[h].main, morte = vue ? null : m.main.find(x => `c:${x.carte.id}` === f.vue) || null;
   const def = Object.entries(m.eux.defausse).map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', ');
   const eux = `${u ? `Leur coach s'apprête à envoyer leur ${ORD[u.trio]} trio (Attaque ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Défense ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}).` : 'Sur la route, tu ne vois pas leur unité.'} ${I ? 'Leur carte, ils l\'ont annoncée' : `Ils jouent une carte en même temps que toi : ${pluriel(m.eux.paquet, 'carte')} dans leur paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}`}.`;
-  const rack = groupes.map(g => `<button type="button" class="cj-carte" data-a="voir" data-v="${esc(g.cle)}" aria-pressed="${vue === g}">${faceDeLOption(M, g.options[0])}</button>`).join('');
-  const pas = m.main.length ? `<p class="eux">Pas maintenant : ${m.main.map(x => `<b>${esc(CARTES[x.carte.cle].nom)}</b> (${esc(x.raison)})`).join(' ; ')}.</p>` : '';
+  const rack = groupes.filter(g => !g.options[0].carte).map(g => `<button type="button" class="cj-carte" data-a="voir" data-v="${esc(g.cle)}" aria-pressed="${vue === g}">${faceDeLOption(M, g.options[0])}</button>`).join('');
+  const eventail = main.map((c, i) => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle), cle = g ? g.cle : `c:${c.id}`;   // un doublon se joue comme sa jumelle
+    return `<button type="button" class="cj-carte${g ? '' : ' cj-morte'}" style="--d:${i - (main.length - 1) / 2}" data-a="voir" data-v="${cle}" aria-pressed="${f.vue === cle}">${g ? faceDeLOption(M, g.options[0]) : faceDeJeu({ cle: c.cle, sorte: 'carte' })}</button>`; }).join('');
   const o0 = vue && vue.options[0];
-  const bas = vue ? `<div class="fj"><div class="fj-t"><h4>${esc(o0.carte ? CARTES[o0.carte.cle].nom : o0.nom)}${o0.carte && o0.carte.forte ? ' ★' : ''}</h4><em>${USAGES[usageDeLaFace(o0.carte ? { cle: o0.carte.cle, sorte: 'carte' } : { sorte: o0.sorte === 'adjoint' ? 'adjoint' : 'base' })]}${vue.options.length > 1 ? ` · ${vue.options.length} choix` : ''}</em></div>${vue.options.map(x => detailHtml(x, vue.options.length === 1)).join('')}</div>`
-    : `<p class="fj-invite">Touche une carte pour la lire, puis joue-la.</p>${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${pas}
+  const bas = vue ? `<div class="fj"><div class="fj-t"><h4>${esc(o0.carte ? CARTES[o0.carte.cle].nom : o0.nom)}${o0.forte ? ' ★' : ''}</h4><em>${USAGES[usageDeLaFace(o0.carte ? { cle: o0.carte.cle, sorte: 'carte' } : { sorte: o0.sorte === 'adjoint' ? 'adjoint' : 'base' })]}${vue.options.length > 1 ? ` · ${vue.options.length} choix` : ''}</em></div>${vue.options.map(x => detailHtml(x, vue.options.length === 1)).join('')}</div>`
+    : morte ? `<div class="fj"><div class="fj-t"><h4>${esc(CARTES[morte.carte.cle].nom)}</h4><em>${USAGES[usageDeLaFace({ cle: morte.carte.cle, sorte: 'carte' })]}</em></div><p class="fj-tx">${esc(CARTES[morte.carte.cle].texte)}</p><p class="fj-cond non">Pas à cet arrêt : ${esc(morte.raison)}. Elle reste dans ta main.</p></div>`
+    : `<p class="fj-invite">Touche une carte pour la lire, puis joue-la.</p>${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}
       <p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p>`;
-  return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)}"><div class="fh"><h3>${esc(m.nom)}</h3><button type="button" class="btn" data-a="main">Mon paquet · ${M[h].paquet.length}</button></div>
+  return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)}"><div class="fh"><h3>${esc(m.nom)}</h3></div>
     <p class="sit">${esc(m.situation)}</p>
     <div class="cj-rack">${rack}</div>
     <div class="fc">${bas}</div>
+    <div class="fh cj-tete"><h4>Ta main · ${pluriel(main.length, 'carte')}</h4><button type="button" class="mc-lien" data-a="main">Paquet ${M[h].pioche.length} · défausse ${M[h].defausse.length} ›</button></div>
+    ${main.length ? `<div class="cj-main" style="--n:${main.length}">${eventail}</div>` : '<p class="eux">Ta main est vide : tu piges à chaque arrêt.</p>'}
     ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}</div>`;
 }
 /* Les deux cartes jouées, face à face. */
@@ -97,12 +103,12 @@ function retourHtml(M) {
 /* « Mon paquet », pendant le match : ce qui est pigé à cet arrêt, ce qui reste, la défausse ; les mêmes faces, une par carte. */
 function mainHtml(M) {
   const h = M.humain, m = M.attente ? M.attente.m[h] : null, S = M[h];
-  const tas = (titre, liste, dit = null) => { const n = new Map(); for (const c of liste) { const k = `${c.cle}${c.forte ? '★' : ''}`, x = n.get(k) || { c, fois: 0 }; x.fois++; n.set(k, x); }
-    return `<div class="mc-lg"><h4>${titre} · ${pluriel(liste.length, 'carte')}</h4>${liste.length ? `<div class="cj-table">${[...n.values()].map(({ c, fois }) => `<span class="cj-case">${faceDeJeu({ cle: c.cle, sorte: 'carte', forte: c.forte, fois, sous: dit ? dit(c) : null })}</span>`).join('')}</div>` : '<p class="rien">Aucune.</p>'}</div>`; };
+  const tas = (titre, liste, dit = null) => { const n = new Map(); for (const c of liste) { const x = n.get(c.cle) || { c, fois: 0 }; x.fois++; n.set(c.cle, x); }
+    return `<div class="mc-lg"><h4>${titre} · ${pluriel(liste.length, 'carte')}</h4>${liste.length ? `<div class="cj-table">${[...n.values()].map(({ c, fois }) => `<span class="cj-case">${faceDeJeu({ cle: c.cle, sorte: 'carte', fois, sous: dit ? dit(c) : null })}</span>`).join('')}</div>` : '<p class="rien">Aucune.</p>'}</div>`; };
   const ici = c => (m && m.options.some(o => o.carte === c) ? 'jouable ici' : m ? 'pas maintenant' : null);
   return `<div class="feuille haute" role="dialog" aria-label="Mon paquet"><div class="fh"><h3>Mon paquet · ${pluriel(S.paquet.length, 'carte')}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <p class="adt">À chaque arrêt, ${REGLE.PIGE} cartes sortent du paquet ; celle que tu joues va à la défausse, les autres aussi ; une carte « une fois par match » jouée sort du match. Quand le paquet est vide, la défausse est rebrassée. Les cartes de tes joueurs n'y sont pas : elles s'offrent quand leur joueur saute.</p>
-    <div class="fc">${tas('Pigées à cet arrêt', S.main, ici)}${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
+    <p class="adt">À chaque arrêt, ${REGLE.PIGE} cartes sortent du paquet et rejoignent ta main. Une carte reste en main tant que tu ne l'as pas jouée ; jouée, elle va à la défausse, ou sort du match si elle est « une fois par match ». Quand le paquet est vide, la défausse est rebrassée.</p>
+    <div class="fc">${tas('Ta main', S.main, ici)}${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
 }
 /* Une ligne de joueur dans une feuille : le visage, le nom, ses badges (un toucher dit le nom et la carte), sa cote sur 20, « usé » si ses jambes comptent. */
 function joueurLigne(p, etat = '', vu = null) {
@@ -252,7 +258,7 @@ export const GESTES_DE_L_ARRET = {
   fiche(v) { const E = X.E, [c, g, u] = v.split(':'); if (!E.feuille || !['fiche', 'lignes'].includes(E.feuille.sorte)) E.retour = E.feuille ? E.feuille.sorte : null; E.feuille = { sorte: 'fiche', cote: c, g, u: Number(u) }; },
   badge(v) {
     const [cle, palier] = v.split(':'), carte = carteDuBadge(cle), p = Number(palier);
-    X.E.bulle = `${nomDuBadge(cle)} ${PALIERS[p]}${carte ? (p >= 2 ? ` : quand il saute, il t'offre « ${carte.nom} »${p >= 3 ? ', en version forte' : ''}.` : ` : à partir d'Argent, il donnerait « ${carte.nom} ».`) : ' : le badge d\'un gardien ; Or ou Platine, il donne « Le vol ».'}`;
+    X.E.bulle = `${nomDuBadge(cle)} ${PALIERS[p]}${carte ? (p >= 3 ? ` : il joue « ${carte.nom} » en version forte, quand tu l'as en main.` : ` : il joue « ${carte.nom} » quand tu l'as en main ; Or ou Platine, il la jouerait forte.`) : ' : le badge d\'un gardien ; Or ou Platine, il donne « Le vol ».'}`;
     for (const b of document.querySelectorAll('.bulle')) { b.textContent = X.E.bulle; b.classList.add('dit'); }
     return true;
   },

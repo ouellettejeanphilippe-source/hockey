@@ -5296,6 +5296,20 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) :where(button).cj-carte { display: block; min-width: 0; border-radius: var(--r-1); }
 :is(#cartesModal, #runModal) button.cj-carte[aria-pressed="true"] { outline: 3px solid var(--or); outline-offset: 1px; }
 :is(#cartesModal, #runModal) button.cj-carte:active { transform: translateY(1px); }
+/* Ta main, en éventail au bas de l'arrêt (docs/maquettes/v35-la-main.html, direction A) : de vraies faces, en arc, qui se chevauchent ; celle qu'on
+   touche monte. Chaque carte montre au moins 44 px ; une grosse main se resserre jusque-là, puis glisse du pouce. `--d` : son écart au milieu. */
+#cartesModal .cj-tete h4 { font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--or); }
+#cartesModal .cj-main { --l: 96px; --pas: clamp(44px, calc((100% - var(--l)) / max(1, var(--n) - 1)), 84px); display: flex; flex: none; justify-content: safe center; margin: 0 calc(-1 * var(--esp-3)); padding: 26px var(--esp-5) var(--esp-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+#cartesModal .cj-main > .cj-carte { position: relative; flex: none; width: var(--l); margin-left: calc(var(--pas) - var(--l)); transform-origin: 50% 120%; transform: rotate(calc(var(--d) * 30deg / max(6, var(--n)))) translateY(calc(var(--d) * var(--d) * 60px / (var(--n) * var(--n)))); transition: transform 0.15s ease-out; }
+#cartesModal .cj-main > .cj-carte:first-child { margin-left: 0; }
+#cartesModal .cj-main > .cj-carte[aria-pressed="true"] { z-index: 1; transform: translateY(-20px); }
+#cartesModal .cj-morte { filter: grayscale(0.9) brightness(0.6); }
+/* « Jouer » reste à l'écran quand la fiche défile ; sur un écran court, les cartes d'office et la main rapetissent pour lui laisser la place. */
+#cartesModal .feuille.moment .fj-choix > .btn.go { position: sticky; bottom: 0; }
+@media (max-height: 700px) {
+  #cartesModal .feuille.moment .cj-rack { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #cartesModal .feuille.moment .cj-main { --l: 78px; padding-top: 22px; }
+}
 #cartesModal .fj-invite { font: 700 var(--t-3)/1.25 var(--display); color: var(--or); }
 :is(#cartesModal, #runModal) .fj { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-3); border-radius: var(--r-2); background: var(--carte-papier); color: var(--carte-encre); }
 :is(#cartesModal, #runModal) .fj-t { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); border-bottom: 2px solid var(--or); padding-bottom: var(--esp-1); }

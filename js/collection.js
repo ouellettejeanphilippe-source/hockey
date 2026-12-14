@@ -12,12 +12,13 @@
  * jetons, bonus: { plus, garantie }, paquet: { cle: exemplaires au paquet }, maudites: { cle: exemplaires } }. Une carte maudite
  * (V35) n'est pas à collectionner : elle entre par un pacte, part par l'aumônier, et va toujours au paquet.
  */
-import { CARTES, ADJOINTS, REGLE } from './combat.js';
+import { CARTES, ADJOINTS, REGLE, DU_BADGE } from './combat.js';
 import { generateur } from './util.js';
 
 /* Les chiffres : les cartes d'une pochette, la chance qu'une des cartes soit une charge d'adjoint, le plancher du coup de pouce. */
 export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 2, PAR_POCHETTE: 3, P_CHARGE: 0.25, GARANTIE_NIVEAU: 3, PAQUET_MAX: 20 };
-export const A_COLLECTIONNER = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'jeu' || CARTES[k].sorte === 'cond');
+/* Tout ce qui sort d'une pochette : les cartes de jeu, à condition, et les huit cartes de badge (JP, 14 déc. 2026 : *par les pochettes, comme les autres*). */
+export const A_COLLECTIONNER = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'jeu' || CARTES[k].sorte === 'cond' || DU_BADGE.has(k));
 /* Le niveau de chaque carte d'une pochette : ◆ à ◆◆◆◆◆, dans cet ordre. */
 const CHANCES_DE_NIVEAU = [0.45, 0.30, 0.17, 0.06, 0.02];
 /* La charge d'adjoint d'une pochette : l'adjoint et sa chance. */

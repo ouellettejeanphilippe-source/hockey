@@ -1302,7 +1302,7 @@ export function entamerLeMatch(S, paquet = [], adjoints = {}) {
   if (R.enCours || !R.soir) return false;
   const cle = cleDuMatch(R);
   // Le paquet entier (son plafond se tient à la collection : `placesPrises`) et les charges d'adjoint de ta collection.
-  R.enCours = { cle, graine: `run:${R.graine}:${cle}:cartes`, paquet: paquet.map(x => ({ cle: x.cle, ...(x.forte ? { forte: true } : {}), ...(x.compte ? { compte: x.compte } : {}) })), gestes: [], verif: [],
+  R.enCours = { cle, graine: `run:${R.graine}:${cle}:cartes`, paquet: paquet.map(x => ({ cle: x.cle, ...(x.compte ? { compte: x.compte } : {}) })), gestes: [], verif: [],
     ...(Object.keys(adjoints).length ? { adjoints: { ...adjoints } } : {}) };
   return true;
 }
