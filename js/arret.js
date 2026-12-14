@@ -16,7 +16,7 @@ import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
 import { avancer, brasserAuMatch, nomCourt, jambesDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, quiPorte, carteDuBadge, nomDuBadge,
-  axeDe, auCachot, usageDe, CARTES, FAMILLE, REGLE } from './combat.js';
+  axeDe, auCachot, usageDe, fourchette, brouillardDit, CARTES, FAMILLE, REGLE } from './combat.js';
 
 let X = null;
 export function brancherLArret(x) { X = x; }
@@ -37,14 +37,18 @@ export const faitsHtml = (saison, tag) => `<ul class="faits">${identiteDe(saison
 const motJambes = e => (e >= 3 ? 'frais' : e >= 2 ? 'bon' : e >= REGLE.SEUIL_A_BOUT ? 'fatigué' : 'à bout');
 const barre = (e, sur) => `<span class="bn-b ${{ frais: 'frais', bon: 'bon', fatigué: 'fatigue', 'à bout': 'about' }[motJambes(e)]} ${sur ? 'sur' : ''}"><i style="width:${Math.round(100 * Math.min(1, e / REGLE.SOUFFLE_MAX))}%"></i></span>`;
 
+/* Un chiffre de l'adversaire : sa fourchette tant que le brouillard n'est pas levé (js/combat.js `fourchette`), sinon le vrai. */
+const flou = (M, v, cle, o) => { const f = fourchette(M, v, cle, o); return f ? `${f[0]} à ${f[1]}` : v == null ? '–' : String(Math.round(v)); };
+/* Ce que le brouillard sait d'un de leurs joueurs : son trio (les 3e et 4e, que Le Contremaître lit), s'il est du trio qu'ils envoient, s'il est leur gardien. */
+const vuDe = (M, c, p) => { const S = M[c], u = S.U.F.findIndex(js => js.includes(p)), e = M.attente && M.attente.m[M.humain] && M.attente.m[M.humain].eux.unite; return { sorte: p === S.G ? 'gardien' : null, rang: u >= 0 ? u : null, envoi: !!e && u === e.trio }; };
 /* L'usage d'une carte, en mots (js/combat.js `usageDe`). */
 const USAGES = { toujours: 'de ton club', paquet: 'pigée', unefois: 'une fois par match', maudite: 'maudite' };
 /* ---------- la feuille d'arrêt : la situation, ce qu'on sait d'eux, tes cartes (deux de base, puis celles de ta main qui conviennent) ---------- */
 const miniCarte = (f, qui) => `<span class="mc ${qui} fam-${f.carte ? FAMILLE[f.carte] : f.sorte === 'adjoint' ? 'jeu' : 'base'}"><small>${qui === 'moi' ? 'Toi' : 'Eux'}</small><b>${f.ico ? `${f.ico} ` : ''}${esc(f.nom)}</b>${f.porteur ? `<em>${esc(nomCourt(f.porteur))}</em>` : ''}</span>`;
 function optionHtml(o) {
   const fam = o.carte ? FAMILLE[o.carte.cle] : o.sorte === 'adjoint' ? 'jeu' : 'base', L = o.lecture || [];
-  const val = v => (v == null ? '–' : typeof v === 'number' ? fr(v) : esc(v));
-  const duel = L.length === 2 ? `<span class="c-duel"><span>${esc(L[0][0])}<b>${val(L[0][1])}</b></span><i>contre</i><span>${esc(L[1][0])}<b>${val(L[1][1])}</b></span></span>` : '';
+  const val = l => (l[2] ? `${l[2][0]}–${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : esc(l[1]));
+  const duel = L.length === 2 ? `<span class="c-duel"><span>${esc(L[0][0])}<b>${val(L[0])}</b></span><i>contre</i><span>${esc(L[1][0])}<b class="${L[1][2] ? 'flou' : ''}">${val(L[1])}</b></span></span>` : '';
   const rq = o.risque ? `<span class="c-rq">${esc(nomCourt(o.porteur))} · usé : risque de blessure ${pct(o.risque.blessure)}${o.risque.perte >= 0.005 ? `, de le perdre ${pct(o.risque.perte)}` : ''}</span>` : '';
   const part = o.part ? `<span class="c-rq part">Chance que le jeu parte : ${pct(o.part)}</span>` : '';
   const vu = o.mesure ? `<span class="c-rq">${esc(o.vuDit || 'Vu par l\'arbitre')} : ${pct(o.mesure)}${o.prix ? ` · ${esc(o.prix)}` : ''}</span>` : '';
@@ -57,9 +61,9 @@ function optionHtml(o) {
 function momentHtml(M) {
   const h = M.humain, o = autre(h), m = M.attente.m[h], O = M[o], u = m.eux.unite, I = m.eux.intention;
   const def = Object.entries(m.eux.defausse).map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', ');
-  const eux = `${u ? `Leur coach s'apprête à envoyer leur ${ORD[u.trio]} trio (Attaque ${attaqueDe(O.U.F[u.trio]) ?? '–'} · Défense ${defenseDe(O.U.F[u.trio]) ?? '–'}).` : 'Sur la route, tu ne vois pas leur unité.'} ${I ? 'Leur carte, ils l\'ont annoncée' : `Ils jouent une carte en même temps que toi : ${pluriel(m.eux.paquet, 'carte')} dans leur paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}`}.`;
+  const eux = `${u ? `Leur coach s'apprête à envoyer leur ${ORD[u.trio]} trio (Attaque ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Défense ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}).` : 'Sur la route, tu ne vois pas leur unité.'} ${I ? 'Leur carte, ils l\'ont annoncée' : `Ils jouent une carte en même temps que toi : ${pluriel(m.eux.paquet, 'carte')} dans leur paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}`}.`;
   return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)}"><div class="fh"><h3>${esc(m.nom)}</h3><button type="button" class="btn" data-a="main">Mon paquet · ${M[h].paquet.length}</button></div>
-    <p class="sit">${esc(m.situation)}</p>${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}<p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p>
+    <p class="sit">${esc(m.situation)}</p>${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}<p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p>
     <div class="opts">${m.options.map(optionHtml).join('')}${m.main.map(x => `<div class="carte opt grise fam-${FAMILLE[x.carte.cle]}" aria-disabled="true"><span class="c-tete"><span class="mc-ico" aria-hidden="true">${CARTES[x.carte.cle].ico || ''}</span><b>${esc(CARTES[x.carte.cle].nom)}</b><em>pigée</em></span><span class="c-non">Pas maintenant : ${esc(x.raison)}.</span></div>`).join('')}</div>
     ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}</div>`;
 }
@@ -82,13 +86,13 @@ function mainHtml(M) {
     <div class="fc"><div class="mc-lg"><h4>Pigées à cet arrêt</h4><div class="mains">${S.main.map(une).join('') || '<p class="rien">Aucune carte.</p>'}</div></div>${tas('Encore dans le paquet', S.pioche)}${tas('À la défausse', S.defausse)}</div></div>`;
 }
 /* Une ligne de joueur dans une feuille : le visage, le nom, ses badges (un toucher dit le nom et la carte), sa cote sur 20, « usé » si ses jambes comptent. */
-function joueurLigne(p, etat = '') {
-  return `<li>${visage(p)}<b>${esc(nomCourt(p))}</b><span class="bs">${badgesDe(p).map(b => `<button type="button" class="bdg pal-${b.palier}" data-a="badge" data-v="${b.cle}:${b.palier}" aria-label="${esc(b.nom)} ${PALIERS[b.palier]}">${b.ico}</button>`).join('')}</span>${p.p !== 'G' && jambesDe(p) < REGLE.SEUIL_BLESSURE ? '<span class="jm">usé</span>' : ''}${etat ? `<span class="jm">${etat}</span>` : ''}<span class="c20">${cote20(p) ?? '–'}<small>/20</small></span></li>`;
+function joueurLigne(p, etat = '', vu = null) {
+  return `<li>${visage(p)}<b>${esc(nomCourt(p))}</b><span class="bs">${badgesDe(p).map(b => `<button type="button" class="bdg pal-${b.palier}" data-a="badge" data-v="${b.cle}:${b.palier}" aria-label="${esc(b.nom)} ${PALIERS[b.palier]}">${b.ico}</button>`).join('')}</span>${p.p !== 'G' && jambesDe(p) < REGLE.SEUIL_BLESSURE ? '<span class="jm">usé</span>' : ''}${etat ? `<span class="jm">${etat}</span>` : ''}<span class="c20">${vu ? flou(vu.M, cote20(p), `j:${nomCourt(p)}`, vu) : cote20(p) ?? '–'}<small>/20</small></span></li>`;
 }
 const bulleHtml = () => `<p class="bulle ${X.E.bulle ? 'dit' : ''}" aria-live="polite">${X.E.bulle ? esc(X.E.bulle) : 'Touche un badge pour savoir son nom et la carte qu\'il donne.'}</p>`;
 function lignesHtml(M, c) {
   const S = M[c], moi = c === M.humain;
-  const bloc = (g, u) => `<div class="mc-lg"><h4>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`} · ${motJambes(S.souffle[g][u])} <button type="button" class="mc-lien" data-a="fiche" data-v="${c}:${g}:${u}">Sa fiche ›</button></h4><ul>${S.U[g][u].map(p => joueurLigne(p)).join('')}</ul></div>`;
+  const bloc = (g, u) => `<div class="mc-lg"><h4>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`} · ${motJambes(S.souffle[g][u])} <button type="button" class="mc-lien" data-a="fiche" data-v="${c}:${g}:${u}">Sa fiche ›</button></h4><ul>${S.U[g][u].map(p => joueurLigne(p, '', moi ? null : { M, ...vuDe(M, c, p) })).join('')}</ul></div>`;
   const jouees = Object.entries(S.jouees).sort((a, b) => b[1] - a[1]);
   const inf = S.blesses.map(b => `<li><b>${esc(nomCourt(b.joueur))}</b><span>${esc(b.nom)}${b.fini ? ' · fini pour la run' : ''}</span></li>`);
   return `<div class="feuille haute" role="dialog" aria-label="${moi ? 'Tes unités' : 'Leurs unités'}"><div class="fh"><h3>${moi ? 'Tes unités' : 'Leurs unités'} · ${esc(X.court(c))} ${esc(S.saison)}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
@@ -98,7 +102,7 @@ function lignesHtml(M, c) {
     <p class="rien">Adjoints qu'il leur reste : vidéo ${S.ceinture.video}, préparateur ${S.ceinture.physio}.</p></div>`}
     ${bulleHtml()}
     ${[0, 1, 2, 3].map(u => bloc('F', u)).join('')}${[0, 1, 2].map(u => bloc('D', u)).join('')}
-    <div class="mc-lg"><h4>Gardien · ${pluriel(M.journal.arrets[c], 'arrêt')}</h4><ul>${joueurLigne(S.G)}</ul></div>
+    <div class="mc-lg"><h4>Gardien · ${pluriel(M.journal.arrets[c], 'arrêt')}</h4><ul>${joueurLigne(S.G, '', moi ? null : { M, sorte: 'gardien' })}</ul></div>
     ${inf.length ? `<div class="mc-lg"><h4>À l'infirmerie</h4><ul class="inf">${inf.join('')}</ul></div>` : ''}</div></div>`;
 }
 function brassageHtml(M) {
@@ -143,15 +147,17 @@ function ficheHtml(M, c, g, u) {
   const cartes = [...new Set(js.flatMap(p => badgesDe(p).filter(b => b.palier >= 2).map(b => carteDuBadge(b.cle)).filter(Boolean).map(d => d.nom)))];
   const etat = p => (S.blesses.some(b => b.joueur === p) ? 'blessé' : assis.includes(p) ? 'au cachot' : '');
   const ligne = (lib, v) => `<tr><th>${lib}</th><td>${v}</td></tr>`;
+  // Leur unité se lit dans le brouillard ; la tienne, en clair.
+  const envoye = M.attente && M.attente.m[h] && M.attente.m[h].eux.unite, lu = (v, k, sorte = null) => (c === h || !h ? chiffre(v) : flou(M, v, `${g}${u}:${k}`, { sorte, rang: g === 'F' ? u : null, envoi: g === 'F' && !!envoye && envoye.trio === u }));
   const eux = c === h && g === 'F' && M.attente && M.attente.m[h].eux.unite ? M.attente.m[h].eux.unite : null;
   const face = eux ? `<div class="mc-lg"><h4>Face à ce qu'ils envoient : leur ${ORD[eux.trio]} trio et leur ${ORD[eux.paire]} paire</h4><table class="per face"><thead><tr><th></th><th>Ton ${nom}</th><th>Eux</th></tr></thead><tbody>
-      <tr><th>Ton attaque contre leur défense</th><td>${chiffre(attaqueDe(js))}</td><td>${chiffre((defenseDe(O.U.F[eux.trio]) + defenseDe(O.U.D[eux.paire])) / 2)}</td></tr>
-      <tr><th>Ta défense contre leur attaque</th><td>${chiffre(defenseDe(js))}</td><td>${chiffre(attaqueDe(O.U.F[eux.trio]))}</td></tr>
+      <tr><th>Ton attaque contre leur défense</th><td>${chiffre(attaqueDe(js))}</td><td>${flou(M, (defenseDe(O.U.F[eux.trio]) + defenseDe(O.U.D[eux.paire])) / 2, `face:${eux.trio}:${eux.paire}`, { rang: eux.trio, envoi: true })}</td></tr>
+      <tr><th>Ta défense contre leur attaque</th><td>${chiffre(defenseDe(js))}</td><td>${flou(M, attaqueDe(O.U.F[eux.trio]), `F${eux.trio}:att`, { sorte: 'attaque', rang: eux.trio, envoi: true })}</td></tr>
       <tr><th>Jambes</th><td>${motJambes(en)}</td><td>${motJambes(O.souffle.F[eux.trio])}</td></tr></tbody></table></div>` : '';
   return `<div class="feuille haute fiche" role="dialog" aria-label="La fiche du ${nom}"><div class="fh"><h3>${c === h ? 'Ton' : 'Leur'} ${nom} · ${esc(S.tag)}</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
     <div class="fc"><p class="fi-e" style="--vif:${X.vif(c)}">Jambes ${barre(en, false)} <b>${motJambes(en)}</b></p>
-    <div class="mc-lg"><table class="per"><tbody>${ligne('Attaque', chiffre(attaqueDe(js)))}${ligne('Défense', chiffre(defenseDe(js)))}${ligne('Tir', chiffre(moy(js, 'tir')))}${ligne('Jeu', chiffre(moy(js, 'jeu')))}</tbody></table><p class="rien">Sur 20 : la moyenne des joueurs de l'unité, les chiffres que le moteur lit.</p></div>
-    <div class="mc-lg"><h4>Les joueurs</h4><ul>${js.map(p => joueurLigne(p, etat(p))).join('') || '<li>Personne.</li>'}</ul></div>
+    <div class="mc-lg"><table class="per"><tbody>${ligne('Attaque', lu(attaqueDe(js), 'att', 'attaque'))}${ligne('Défense', lu(defenseDe(js), 'def'))}${ligne('Tir', lu(moy(js, 'tir'), 'tir'))}${ligne('Jeu', lu(moy(js, 'jeu'), 'jeu'))}</tbody></table><p class="rien">Sur 20 : la moyenne des joueurs de l'unité, les chiffres que le moteur lit.${c !== h && M.brouillard ? ' Une fourchette : tu ne les as pas encore assez vus.' : ''}</p></div>
+    <div class="mc-lg"><h4>Les joueurs</h4><ul>${js.map(p => joueurLigne(p, etat(p), c === h || !h ? null : { M, ...vuDe(M, c, p) })).join('') || '<li>Personne.</li>'}</ul></div>
     ${face}
     <div class="mc-lg"><h4>Les cartes qu'elle rend jouables</h4><p class="rien">${cartes.length ? esc(cartes.join(' · ')) : 'Aucune carte de badge : seulement les cartes de base.'}</p></div>
     <div class="mc-lg"><h4>Ce soir, jusqu'ici</h4><table class="per"><tbody>${ligne('Temps de glace à forces égales', `${Math.floor(glace)} min ${String(Math.round((glace % 1) * 60)).padStart(2, '0')} s`)}${ligne('Lancers pour · contre', `${lancers.filter(l => l.cote === c).length} · ${lancers.filter(l => l.cote !== c).length}`)}${ligne('Buts pour · contre', `${buts.filter(b => b.cote === c).length} · ${buts.filter(b => b.cote !== c).length}`)}</tbody></table></div></div></div>`;
