@@ -4365,3 +4365,12 @@ JP : *les jambes devraient être une ressource sur tout le match, genre fatigue,
 - **Écarté** : garder le repos au banc à demi (JP : *pas quelque chose qui remonte*) ; un badge d'endurance (à calculer pour toutes les saisons, une icône de plus).
 - Le détail et les mesures : `docs/refonte-v35-main-5.md`.
 
+## La glace montre le jeu : une lecture, pas une simulation (14 déc. 2026)
+
+JP : *animer le tableau dans le haut pour rendre visible ce qui arrive dans le match, avec possession, zones* ; *tu pourrais même mettre les faces, qui a la puck*. Trois maquettes (`docs/maquettes/v35-glace-animee.html`), il a pris la A : les dix visages sur la patinoire.
+
+- **Pourquoi une lecture** : le moteur joue des lancers (MOTEUR.md, « l'événement est le lancer »), pas une rondelle. Lui faire simuler la possession aurait bougé chaque résultat mesuré depuis la tranche 1. `lectureDuJeu(M, t)` déduit la possession, la phase et l'élan de ce qui est déjà joué, sans un dé : rien ne bouge, et la même seconde rend la même lecture, à la reprise d'une sauvegarde aussi.
+- **Écarté** : B (le ruban et deux lignes de visages : rien d'inventé, mais plus de patinoire) et C (le porteur seul, en gros : on ne voit plus qui est sur la glace).
+- **Ce que ça coûte** : les places des visages sont illustratives, comme les points des tirs le sont depuis le 27 oct. ; entre deux lancers, qui porte la rondelle est tiré d'un hachage, pas d'un jeu calculé.
+- **La suite** : JP a tranché que chaque carte sera « plus forte dans sa phase » (*si t'es dans ta zone, échappée est forte, pas si t'es en attaque* ; *context doit influencer*). La phase d'un arrêt sera cette lecture à sa seconde ; le jour où une carte en dépend, la lecture devient une règle du jeu et se juge comme telle.
+

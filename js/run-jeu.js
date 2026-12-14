@@ -46,7 +46,7 @@ import {
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
   garderLaCarte, paquetDuMatch, cartesAuPaquet, briserAuPaquet, mettreAuPaquet, sortirDuPaquet,
 } from './run.js';
-import { avancer } from './combat.js';
+import { avancer, lectureDuJeu } from './combat.js';
 import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
 import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection, nourrirLaCollection, resumeDuMatch, apresLesCharges } from './collection.js';
@@ -514,7 +514,7 @@ function ouvrirLeMatchACartes() {
     graine: `direct:${R.graine}:${R.enCours.cle}`, ctx: CTX_DU_DIRECT, sansSortie: true, passeFerme: ordinaire, depuis: M.horloge,
     onTermine: () => { if (S !== seance || !C) return; siffler(); const res = C.res; fermerLaCouche(); apresLeMatch(res); },
     moteur: {
-      borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t),
+      borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t),
       onArret: reprendre => { C.reprendre = reprendre; C.feuille = { sorte: 'moment' }; rendreLaCouche(); },
       // Un soir ordinaire, le coach joue chaque arrêt qui reste (gardés comme les tiens) ; un gros match n'a pas de « Passer à la fin ».
       auBout: ordinaire ? () => { let garde = 0; while (!M.fini && garde++ < 80) { noterLeGeste(S, M, { carte: 'coach' }); avancer(M, 'coach'); } garder(); C.feuille = null; C.reprendre = null; rendreLaCouche(); siffler(); } : null,

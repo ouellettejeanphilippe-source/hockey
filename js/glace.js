@@ -15,7 +15,7 @@
  * Le nombre de points, leur camp, leur ordre, le tireur et le danger sont ceux de la feuille ; l'emplacement exact ne
  * l'est pas, et l'écran ne le prétend pas. Pur : la même feuille pose les mêmes points (`hache`). Aucune cote.
  */
-import { badgesDe, AFFINITES } from './sim.js';
+import { badgesDe, AFFINITES, getPlayerKey } from './sim.js';
 import { recitDeBut } from './recit.js';
 import { hache } from './util.js';
 
@@ -187,16 +187,49 @@ function patinoireSvg() {
 }
 
 /*
+ * OÙ SE TIENNENT LES DIX PATINEURS, selon le jeu (`lectureDuJeu`, js/combat.js) : pour le club qui a la rondelle (il défend
+ * x = 11 et attaque x = 189) et pour l'autre, la place de chaque attaquant et de chaque défenseur à la sortie de zone, en
+ * zone neutre et en zone adverse. ILLUSTRATIF, comme les points des tirs : le moteur ne calcule aucune coordonnée.
+ */
+const PLACES = {
+  sortie: { avec: { D: [[22, 50], [30, 22]], F: [[48, 44], [60, 70], [62, 16]] }, sans: { F: [[36, 46], [46, 66], [42, 24]], D: [[84, 30], [88, 58]] } },
+  neutre: { avec: { D: [[64, 50], [72, 26]], F: [[98, 44], [112, 68], [114, 18]] }, sans: { F: [[108, 40], [122, 70], [120, 22]], D: [[132, 30], [134, 56]] } },
+  zone: { avec: { D: [[128, 62], [128, 24]], F: [[170, 46], [158, 72], [164, 22]] }, sans: { F: [[160, 44], [150, 64], [148, 30]], D: [[174, 34], [176, 54]] } },
+};
+PLACES.tir = PLACES.zone;
+const MOTS_DU_JEU = { sortie: 'sortie de zone', neutre: 'en zone neutre', zone: 'dans la zone de', tir: 'au tir, dans la zone de' };
+/* Chaque joueur prend une place de son poste ; un attaquant de trop prend une place de défenseur, et l'inverse. */
+function placer(vue, places, miroir, cle) {
+  const libres = { F: places.F.slice(), D: places.D.slice() }, out = [];
+  for (const g of ['F', 'D']) for (const p of vue[g]) {
+    const pt = libres[g].shift() || libres[g === 'F' ? 'D' : 'F'].shift(); if (!pt) continue;
+    const k = getPlayerKey(p), x = pt[0] + (hache(cle, k, 'x') - 0.5) * 8, y = Math.max(7, Math.min(78, pt[1] + (hache(cle, k, 'y') - 0.5) * 8));
+    out.push({ p, k, x: miroir ? LONGUEUR - x : x, y: miroir ? LARGEUR - y : y });
+  }
+  return out;
+}
+
+/*
  * LA GLACE D'UN DIRECT : un conteneur, deux camps (`couleurs` : { A, B }, des couleurs CSS), un nom de joueur.
  * `ajouter(e)` pose un point (un fondu, une seule fois) et dit le dernier tir dessous ; `vider()` repart à zéro.
+ * `jouer(L, t)` (le match à cartes ; JP, 14 déc. 2026 : *mettre les faces, qui a la puck*) pose les dix visages là où le
+ * jeu se tient, cercle d'or le porteur, allume la zone à la couleur de son club, dit la phrase et penche l'élan ; `visage`
+ * rend le visage d'un joueur, `tags` le court nom de chaque club. Un visage garde son nœud d'une lecture à l'autre : il glisse.
  */
-export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '' } = {}) {
-  conteneur.innerHTML = `${patinoireSvg()}<div class="gl-dit" aria-live="off"></div>`;
+export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '', visage = null, tags = null } = {}) {
+  conteneur.innerHTML = `<div class="gl-cadre">${patinoireSvg()}</div><div class="gl-dit" aria-live="off"></div>`;
   const NS = 'http://www.w3.org/2000/svg';
-  const g = conteneur.querySelector('.gl-tirs'), dit = conteneur.querySelector('.gl-dit');
+  const g = conteneur.querySelector('.gl-tirs'), dit = conteneur.querySelector('.gl-dit'), cadre = conteneur.querySelector('.gl-cadre');
   conteneur.style.setProperty('--gl-a', couleurs.A);
   conteneur.style.setProperty('--gl-b', couleurs.B);
-  let n = 0;
+  let n = 0, jeu = null, vu = '';
+  const faces = new Map();
+  const monter = () => {
+    cadre.insertAdjacentHTML('beforeend', '<div class="gl-jeu"><i class="gl-zone"></i><i class="gl-rondelle"></i><b class="gl-nom"></b></div>');
+    conteneur.insertAdjacentHTML('beforeend', `<div class="gl-elan"><span class="a">${tags.A}</span><i><u></u></i><span class="b">${tags.B}</span></div>`);
+    jeu = cadre.querySelector('.gl-jeu');
+  };
+  const en = (el, x, y) => { el.style.left = `${x / LONGUEUR * 100}%`; el.style.top = `${y / LARGEUR * 100}%`; };
   return {
     get n() { return n; },
     ajouter(e, { muet = false } = {}) {
@@ -208,11 +241,38 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '' 
       c.setAttribute('class', `gl-pt ${e.cote === 'A' ? 'a' : 'b'}${e.type === 'but' ? ' but' : ''}${muet ? ' fixe' : ''}`);
       g.appendChild(c);
       n++;
-      if (!muet) {
+      if (!muet && !jeu) {
         const joueur = e.type === 'but' ? e.but && e.but.marqueur : e.tireur;
         dit.textContent = `${pos.role ? `${pos.role.ico} ` : ''}${nomDe(joueur)} · ${ZONES[pos.zone].nom}${pos.accord ? ` · ${pos.accord}` : ''}${e.type === 'but' ? ' · but' : ''}`;
       }
       return pos;
+    },
+    jouer(L, t) {
+      if (!visage || !tags) return;
+      if (!jeu) monter();
+      jeu.hidden = !L;
+      if (!L || L.cle + L.phase === vu) return;
+      vu = L.cle + L.phase;
+      // Comme les tirs : A attaque à droite, sauf en deuxième période.
+      const per = t >= 60 ? 4 : Math.min(3, Math.floor(t / 20) + 1), aDroite = (per === 2) !== (L.cote === 'A'), o = L.cote === 'A' ? 'B' : 'A';
+      const P = PLACES[L.phase], tous = [...placer(L[L.cote], P.avec, !aDroite, L.cle).map(x => ({ ...x, c: L.cote })), ...placer(L[o], P.sans, !aDroite, L.cle).map(x => ({ ...x, c: o }))];
+      const gardes = new Set();
+      for (const x of tous) {
+        const k = `${x.c}:${x.k}`; gardes.add(k);
+        let el = faces.get(k);
+        if (!el) { el = document.createElement('span'); el.className = `gl-face ${x.c === 'A' ? 'a' : 'b'}`; el.innerHTML = visage(x.p); jeu.appendChild(el); faces.set(k, el); }
+        en(el, x.x, x.y);
+        el.classList.toggle('porteur', x.p === L.porteur);
+      }
+      for (const [k, el] of faces) if (!gardes.has(k)) { el.remove(); faces.delete(k); }
+      const porteur = tous.find(x => x.p === L.porteur), zone = jeu.querySelector('.gl-zone'), nom = jeu.querySelector('.gl-nom'), rondelle = jeu.querySelector('.gl-rondelle');
+      // La zone allumée : le tiers où est la rondelle, à la couleur du club qui l'a.
+      const tiers = L.phase === 'neutre' ? [75, 50] : (L.phase === 'sortie') === aDroite ? [0, 75] : [125, 75];
+      zone.style.left = `${tiers[0] / 2}%`; zone.style.width = `${tiers[1] / 2}%`; zone.style.background = `var(--gl-${L.cote === 'A' ? 'a' : 'b'})`;
+      if (porteur) { en(rondelle, porteur.x + 5, porteur.y + 6); en(nom, porteur.x, porteur.y); nom.textContent = nomDe(porteur.p); nom.classList.toggle('haut', porteur.y > 60); }
+      dit.innerHTML = `<b>${nomDe(L.porteur)} a la rondelle</b> · ${MOTS_DU_JEU[L.phase]}${L.phase === 'zone' || L.phase === 'tir' ? ` ${tags[o]}` : ''}`;
+      const u = conteneur.querySelector('.gl-elan u'), l = Math.abs(L.elan) * 50;
+      u.style.width = `${l}%`; u.style.left = L.elan > 0 ? `${50 - l}%` : '50%'; u.style.background = `var(--gl-${L.elan > 0 ? 'a' : 'b'})`;
     },
     vider() { g.innerHTML = ''; dit.textContent = ''; n = 0; },
   };

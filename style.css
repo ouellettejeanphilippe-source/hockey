@@ -4131,7 +4131,26 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 /* LA GLACE DU DIRECT (js/glace.js) : de l'information, pas du décor — un aplat clair, des filets, des points aux couleurs des deux clubs ; un point arrive en fondu, une fois. Trop basse pour la patinoire, la fenêtre la cache. */
 .live-glace { flex: none; padding: var(--esp-2) var(--esp-3) 0; }
 .live-glace[hidden] { display: none; }
+.gl-cadre { position: relative; width: min(100%, 353px); margin: 0 auto; }
 .gl-svg { display: block; width: 100%; height: auto; max-height: 150px; }
+/* Le jeu sur la glace (le match à cartes) : dix visages, le porteur cerclé d'or, la zone allumée, l'élan dessous. */
+.gl-jeu { position: absolute; inset: 0; overflow: hidden; border-radius: 14% / 33%; pointer-events: none; }
+.gl-jeu[hidden] { display: none; }
+.gl-zone { position: absolute; top: 0; bottom: 0; opacity: 0.2; transition: left 700ms var(--e-sortie), width 700ms var(--e-sortie); }
+.gl-face { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; border: 2.5px solid var(--gl-a); background: var(--patinoire-creux); color: var(--noir); box-shadow: 0 1px 3px color-mix(in srgb, var(--noir) 55%, transparent); transition: left 1100ms var(--e-sortie), top 1100ms var(--e-sortie); }
+.gl-face.b { border-color: var(--gl-b); }
+.gl-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); transform-origin: 50% 42%; }
+.gl-face.porteur { width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 2; box-shadow: 0 0 0 2.5px var(--or-palier), 0 2px 8px color-mix(in srgb, var(--noir) 65%, transparent); }
+.gl-rondelle { position: absolute; z-index: 3; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--noir); box-shadow: 0 0 0 1.5px var(--patinoire-blanc); transition: left 900ms var(--e-sortie), top 900ms var(--e-sortie); }
+.gl-nom { position: absolute; z-index: 4; transform: translate(-50%, 19px); padding: 2px 5px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 85%, transparent); color: var(--patinoire-blanc); font: 800 var(--t-1)/1 var(--display); white-space: nowrap; transition: left 1100ms var(--e-sortie), top 1100ms var(--e-sortie); }
+.gl-nom.haut { transform: translate(-50%, -34px); }
+.gl-elan { display: grid; grid-template-columns: auto 1fr auto; gap: var(--esp-2); align-items: center; padding-top: var(--esp-1, 4px); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
+.gl-elan .a { color: var(--gl-a); }
+.gl-elan .b { color: var(--gl-b); }
+.gl-elan i { position: relative; height: 8px; border-radius: var(--r-1); overflow: hidden; background: color-mix(in srgb, var(--encre) 14%, transparent); }
+.gl-elan i::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: 1px; background: color-mix(in srgb, var(--encre) 50%, transparent); }
+.gl-elan u { position: absolute; top: 0; bottom: 0; transition: left 800ms var(--e-sortie), width 800ms var(--e-sortie); }
+.gl-dit b { color: var(--encre); }
 .gl-glace { fill: var(--patinoire); stroke: color-mix(in srgb, var(--encre) 35%, transparent); stroke-width: 1; }
 .gl-rouge, .gl-but { stroke: var(--patinoire-rouge); stroke-width: 0.8; fill: none; }
 .gl-bleue { stroke: var(--patinoire-bleu); stroke-width: 1.4; }

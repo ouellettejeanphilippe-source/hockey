@@ -339,7 +339,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    * sommaire). Sans conteneur (un autre écran), rien.
    */
   const zoneGlace = modal.querySelector('.live-glace');
-  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag).duel, B: ctx.band(B.tag).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : '') })) : null;
+  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag).duel, B: ctx.band(B.tag).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) } })) : null;
   /*
    * LES SONS DU DIRECT (S74b) : la sirène d'un but, le sifflet d'une punition
    * et d'une fin de période, un coup mat sur un arrêt dangereux — ceux du
@@ -439,6 +439,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     board.querySelector('[data-cote="A"] > b').textContent = gA;
     board.querySelector('[data-cote="B"] > b').textContent = gB;
     if (moteur && moteur.surTemps) moteur.surTemps(t);
+    if (glace && moteur && moteur.jeu) glace.jouer(moteur.jeu(t), t);
   };
 
   const appliquer = e => {

@@ -18,7 +18,7 @@ import { entreDeux, lieuDe, GEOGRAPHIE } from './geographie.js';
 import { origineDe, europeen } from './origines.js';
 import { SLOTS, PART_UNITE, createTeam, activeLineup, getPlayerKey, profilMatch, teamStrength, feuilleVierge, badgesDe, avecHasardIsole,
   energieDe, fits, BLESSURES, joueursDeLaSaison, PROFILS, COMBAT_MOTEUR as MOTEUR } from './sim.js';
-import { generateur, gauss, estD } from './util.js';
+import { generateur, gauss, estD, hache } from './util.js';
 import { niveauDe, ETOILE, axes20, cote20 } from './niveaux.js';
 
 export const REGLE = {
@@ -333,6 +333,48 @@ const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', ene
 export const nomCourt = p => { const m = String((p && (p.n || p.name)) || '?').trim().split(/\s+/); return m.length > 1 ? m.slice(1).join(' ') : m[0]; };
 const jambes = p => Math.round(energieDe(p));
 /* Les jambes d'une unité : la moyenne de celles de ses joueurs, sur 100 ; une unité vide ne manque de rien. `jb` : toutes celles d'un groupe. */
+/*
+ * LE JEU, LU À UNE SECONDE DU MATCH (JP, 14 déc. 2026 : *animer le tableau dans le haut pour rendre visible ce qui arrive
+ * dans le match, avec possession, zones* ; *mettre les faces, qui a la puck*). Le moteur joue des lancers, pas une rondelle :
+ * entre deux lancers, qui la porte et où n'est pas calculé. Cette lecture le déduit de ce qui est joué, sans un seul dé du
+ * match (elle ne change aucun résultat ; la même seconde rend la même lecture) : le lancer qui vient dit à qui est la
+ * rondelle et la fait monter (la sortie, la zone neutre, la zone adverse, le tir de son tireur) ; un trio pris dans sa zone
+ * y reste ; sinon l'élan, la part des lancers des trois dernières minutes, dit qui l'a le plus souvent.
+ * Rend { cote, phase, porteur, elan (de -1, tout à B, à 1, tout à A), A, B (ceux qui sont sur la glace), cle }, ou null
+ * quand personne n'est sur la glace (avant le match, à l'entracte).
+ */
+const LECTURE = { TIR: 5 / 60, ZONE: 14 / 60, NEUTRE: 22 / 60, SORTIE: 30 / 60, TRANCHE: 9 / 60, ELAN: 3, ELAN_PLEIN: 4 };
+export function lectureDuJeu(M, t) {
+  const J = M.journal;
+  let P = null; for (let i = M.presences.length - 1; i >= 0; i--) { const x = M.presences[i]; if (x.t0 <= t + EPS) { P = x; break; } }
+  if (!P || (P.t1 != null && t > P.t1 + EPS) || t % 20 < EPS) return null;
+  let e = 0, suivant = null;
+  for (const l of J.lancers) {
+    const age = t - l.instant;
+    if (age >= 0 && age < LECTURE.ELAN) e += (l.cote === 'A' ? 1 : -1) * (1 - age / LECTURE.ELAN) * (l.but ? 3 : 1);
+    else if (age < 0 && l.presence === P.n && (!suivant || l.instant < suivant.instant)) suivant = l;
+  }
+  const elan = Math.max(-1, Math.min(1, e / LECTURE.ELAN_PLEIN)), tranche = Math.floor(t / LECTURE.TRANCHE), cle = `${M.graine}:${P.n}:${tranche}`;
+  const sur = c => [...(P[c].F || []), ...(P[c].D || [])];
+  const parmi = (js, mot) => (js.length ? js[Math.floor(hache(cle, mot) * js.length)] : null);
+  let cote, phase, porteur = null;
+  const dans = suivant ? suivant.instant - t : Infinity;
+  if (dans <= LECTURE.SORTIE) {
+    cote = suivant.cote;
+    phase = dans <= LECTURE.TIR ? 'tir' : dans <= LECTURE.ZONE ? 'zone' : dans <= LECTURE.NEUTRE ? 'neutre' : 'sortie';
+    if (phase === 'tir' && sur(cote).includes(suivant.tireur)) porteur = suivant.tireur;
+  } else {
+    const pris = ['A', 'B'].find(c => P[c].pris), an = ['A', 'B'].find(c => P[c].sit === 'AN');
+    if (pris) { cote = autre(pris); phase = 'zone'; }
+    else {
+      cote = hache(cle, 'cote') < (an ? (an === 'A' ? 0.85 : 0.15) : 0.5 + 0.3 * elan) ? 'A' : 'B';
+      const h = hache(cle, 'phase'); phase = an === cote ? (h < 0.75 ? 'zone' : 'neutre') : h < 0.3 ? 'sortie' : h < 0.75 ? 'neutre' : 'zone';
+    }
+  }
+  if (!porteur) porteur = parmi(phase === 'sortie' && (P[cote].D || []).length ? P[cote].D : phase === 'sortie' || !(P[cote].F || []).length ? sur(cote) : P[cote].F, 'porteur');
+  const vue = c => ({ F: P[c].F || [], D: P[c].D || [], G: P[c].G || null });
+  return { cote, phase, porteur, elan, A: vue('A'), B: vue('B'), cle };
+}
 export const jambesDUnite = (S, g, u) => { const js = S.U[g][u] || []; return js.length ? Math.round(js.reduce((a, p) => a + energieDe(p), 0) / js.length) : 100; };
 /* L'ENDURANCE (JP, 14 déc. 2026 : *c'est cool si certains joueurs sont plus endurants*) : celui qui jouait de grosses minutes dans sa vraie saison
    (`p.toi`, par match) use ses jambes moins vite sur la glace ; un joueur de quatrième trio, plus vite. Sans temps de glace connu, ni l'un ni l'autre. */

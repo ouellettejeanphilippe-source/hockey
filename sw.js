@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.30.0';  // 4.30.0 : au match à cartes, une seule barre de jambes sur 100, celle de la saison : la glace, les cartes et les coups l'usent, rien ne remonte dans le match (JP, 14 déc. 2026)
+const VERSION = 'cap82-4.31.0';  // 4.31.0 : au match à cartes, la glace du haut montre le jeu : dix visages, le porteur cerclé d'or, la zone allumée, l'élan (JP, 14 déc. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
