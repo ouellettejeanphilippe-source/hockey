@@ -8,7 +8,7 @@ JP, 13 déc. 2026 : *c'est pas clair comment bâtir, quelles cartes t'as, les de
 
 ## Ce qui est livré
 
-- **Alignement › Paquet dit ce que tu joues ce soir** (`pagePaquet`, js/run-scenes.js) : ton paquet sur une table, en vraies cartes (`faceDeJeu`), « ×2 » sur un doublon, tes maudites d'abord, puis ses places vides jusqu'à vingt ; les cartes gardées qui attendent hors du paquet, en gris ; ton banc (tes pièces, puis les charges de tes adjoints) ; ta règle de saison, ta carte de run et tes bonus en une ligne. Une ligne en tête renvoie aux Lignes pour les cartes de tes joueurs.
+- **Alignement › Paquet dit ce que tu joues ce soir** (`pagePaquet`, js/run-scenes.js) : ton paquet sur une table, en vraies cartes (`faceDeJeu`), « ×2 » sur un doublon, tes maudites d'abord, puis ses places vides jusqu'à vingt ; les cartes gardées qui attendent hors du paquet, en gris ; ton banc (tes pièces, puis les charges de tes adjoints) ; ta règle de saison, ta carte de run et tes bonus en une ligne.
 - **Une carte touchée se cercle et ouvre sa fiche**, sous la table : ce qu'elle fait, son usage, son niveau, combien sont au paquet. Touchée encore, ou par son ✕, la fiche se ferme. Une pièce du banc mène à Alignement › Banc.
 - **Deux gestes dits, dans la fiche** : « Une de plus » (ou « Mettre au paquet ») et « En sortir une » (`mettreAuPaquet`, `sortirDuPaquet`, js/run.js). Le bouton dit pourquoi il est éteint : « Toutes au paquet », « Paquet plein ».
 - **Une pile à Ce soir** (bêta), à côté des pochettes : « Paquet 16 / 20 », qui ouvre la page.
@@ -17,7 +17,7 @@ JP, 13 déc. 2026 : *c'est pas clair comment bâtir, quelles cartes t'as, les de
 
 - **Quatre cartes de front au téléphone, pas cinq** : à cinq, le nom sur le carton ne se lit plus (69 px de large). La table défile dans sa boîte.
 - **Les deux gestes de l'atelier restent ici pour l'instant** : le tranché 20 les place à Mon club › Classeur, qui n'existe pas encore. Les retirer maintenant laisserait la run sans moyen de changer son paquet. Ils déménagent à la part du Classeur.
-- **Pas de compte des cartes de tes joueurs** dans la ligne qui renvoie aux Lignes : le compte vient avec la part Alignement › Lignes.
+- **Pas de ligne sur les cartes de tes joueurs** : JP a tranché le 14 déc. qu'elles se pigent du paquet (le tranché 21) ; elles y viendront avec ce changement.
 
 ## Ce qu'il touche
 
