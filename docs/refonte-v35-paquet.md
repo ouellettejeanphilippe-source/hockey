@@ -113,6 +113,15 @@ JP, 13 déc. 2026 : *avoir un genre de fog ? genre, on sait pas exactement* ; pu
 - Rien ne change au moteur : le brouillard cache des chiffres à l'écran, il ne retire aucune force. Les robots lisent les vraies valeurs.
 - À domicile, tu vois toujours quelle unité ils envoient (la règle d'avant) ; ses cotes restent en fourchette.
 
+**Comme c'est joué** (tranche 2c ; JP, 13 déc. : la largeur et les quatre leviers). La fourchette fait **5 points** sur 20 (« leur gardien · 11–15 » pour un vrai 13), tirée de la graine du match (`fourchette`, `BROUILLARD`, js/combat.js). Elle voile, à l'arrêt : les lectures des cartes (leur défense, leur attaque, leur gardien, leurs joueurs), le trio qu'ils envoient, leurs fiches d'unité et la cote de leurs joueurs. Ce qui la lève :
+
+- **un club déjà affronté** cette saison se lit en 3 points ; **ton rival du quart**, en clair après un premier match ;
+- **trois adjoints**, tant qu'il leur reste une charge : Le vidéo (le trio qu'ils envoient), L'éclaireur (leur gardien), L'oreille du banc d'en face (leur prochaine carte, ce qu'elle faisait déjà) ;
+- **trois entraîneurs sur huit**, d'office : La Tortue (leur attaque), L'Aigle (leur gardien), Le Contremaître (leurs 3e et 4e trios) ;
+- **une carte** : « Le coach des chiffres », jouée, lève tout jusqu'à la fin du match.
+
+L'arrêt le dit en une phrase (`brouillardDit`). Hors d'une run (le mode d'essai), pas de brouillard. Pas fait : un événement qui le lève (une histoire, une tuile du destin), et les cartes de jeu écrites pour ça — à leur tranche.
+
 ## 4. Les chiffres
 
 Tous sont des premiers jets, à mesurer en paires (`BETA=1 mesure_run`, 64 graines, puis 256).
@@ -212,7 +221,7 @@ Une PR chacune, dans l'ordre.
 2. **La carte se lit**, en quatre PR :
    - **2a · L'usage** (§ 3.7) — *livrée le 13 déc. 2026* (docs/journal/entrees/2026-12-13-l-usage-des-cartes.md) : les cartes de ton club offertes quand leur joueur saute, « une fois par match » qui sort du match — `check_reprise`, `BETA=1 check_run`, les cartes remesurées en paires, `BETA=1 mesure_run`.
    - **2b · La cible** (§ 3.8) — *livrée le 13 déc. 2026* (docs/journal/entrees/2026-12-13-la-cible-des-cartes.md) : un joueur, une unité ou le club, jouée pour vrai, écrite sur l'option — `check_cible`, `check_reprise`, `BETA=1 check_run` ; 13 cartes remesurées en paires, `BETA=1 mesure_run`.
-   - **2c · Le brouillard** (§ 3.9) : eux en fourchette, les cartes qui le lèvent — `check_scene`, un juge à écrire (la vraie valeur est dans la fourchette, la fourchette ne bouge pas).
+   - **2c · Le brouillard** (§ 3.9) — *livrée le 13 déc. 2026* (docs/journal/entrees/2026-12-13-le-brouillard.md) : eux en fourchette de 5 points, quatre leviers — `check_brouillard` (la vraie valeur est dedans, la fourchette ne bouge pas, le match ne change pas, chaque levier lève ce qu'il dit).
    - **2d · La face et ses trois endroits** (tranché 20 ; docs/maquettes/v35-trois-endroits.html) : les cartes par trio à Alignement › Lignes, le paquet sur une table à Alignement › Paquet, le classeur sous Mon club ; le carton de hockey 5:7, l'usage au coin, la cible, « qui la porte chez toi », toucher puis « Jouer » (JP, 13 déc.), les jambes sur 100 — `check_scene`, `check_hauteur`, `check_clarte`.
 3. **L'étage** : `etage` et `famille` sur les 161 cartes, la table par quart — `check_packs`, `BETA=1 mesure_run`.
 4. **Les trophées ouvrent les familles**, et la branche « Cartes » du Contrôle — `check_meta`, `check_scene`.

@@ -1409,7 +1409,9 @@ export function matchACartes(S) {
   const clubs = { toi: { nom: toi.name, tag: toi.tag, saison: toi.season || null, chef: (R.coach && R.coach.saison) || null, ville: (R.coach && R.coach.tag) || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
   // Un soir ordinaire de dos-à-dos est éreintant, comme au moteur (`soirEreintant` : ton dos-à-dos, lu dans la cédule ; jamais un gros match).
   const ereintant = !duel && !!c.dos;
-  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: null, humain: h, mortSubite: serie, ereintant,
+  // Le brouillard : un club déjà affronté cette saison se lit plus net ; ton rival du quart, en clair après un premier match.
+  const deja = R.matchs.filter(m => m.i === c.i).length, brouillard = { connu: !deja ? 0 : R.quart && R.quart.rival === c.i ? 2 : 1, coach: (R.coach && R.coach.cle) || null };
+  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: null, humain: h, mortSubite: serie, ereintant, brouillard,
     equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
     // Ton paquet : tes cartes choisies, puis celles de ton club (ses badges, la mise en place, le temps d'arrêt, le réservoir), hors du plafond ;
     // avant le 12 déc. 2026, le tout coupé à vingt chassait les cartes du club, et les dernières choisies quand une maudite entrait.

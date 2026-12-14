@@ -1,0 +1,8 @@
+# 13 déc. 2026 — Le brouillard (le paquet qui se bâtit, tranche 2c)
+
+**Au match à cartes d'une run, les chiffres de l'adversaire se lisent en fourchette de 5 points sur 20 ; les tiens restent exacts.** JP : *avoir un genre de fog ? genre, on sait pas exactement* ; la largeur et les quatre leviers tranchés le 13 déc.
+
+- La fourchette est fixe pour le match et contient toujours le vrai chiffre, pas en son centre. Elle voile les lectures des cartes, le trio qu'ils envoient, leurs fiches d'unité et la cote de leurs joueurs. Ce qui la lève : un club déjà affronté (3 points ; ton rival du quart, en clair), Le vidéo et L'éclaireur tant qu'il reste une charge, trois entraîneurs sur huit (La Tortue : leur attaque ; L'Aigle : leur gardien ; Le Contremaître : leurs 3e et 4e trios), « Le coach des chiffres » jouée. L'arrêt le dit en une phrase.
+- js/combat.js `BROUILLARD`, `fourchette`, `voiler`, `brouillardDit`, `creerMatch({ brouillard })` ; js/run.js (un club déjà affronté, le rival) ; js/arret.js (`flou`, `vuDe`). Le moteur et les robots lisent le vrai : aucune mesure d'équilibre à refaire, le juge prouve que le même match sans brouillard donne le même pointage et les mêmes dés.
+- Pas fait : un événement qui lève le brouillard (une histoire, une tuile du destin), des cartes de jeu écrites pour ça ; hors d'une run, pas de brouillard.
+- `check_brouillard` (neuf, 5 : 347 fourchettes sur 760 lectures de 10 soirs), `tout.mjs` (39), `check_mort`, `check_coquille`, `check_reprise` (10), `check_cible` (3), `BETA=1 check_run` (41) verts ; trois arrêts joués au navigateur à 390 px, aucune erreur de page.
