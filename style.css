@@ -5329,9 +5329,9 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-main > .cj-carte:first-child { margin-left: 0; }
 #cartesModal .cj-main > .cj-carte[aria-pressed="true"] { z-index: 1; transform: translateY(-20px); }
 /* Une carte de la main ne défile pas vers le haut : glissée, elle joue. La carte en grand couvre la feuille ; un toucher la referme. */
-#cartesModal .cj-grand { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-3); padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 90%, transparent); }
+#cartesModal .cj-grand { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-3); padding: var(--esp-4); }
 #cartesModal .mc-jeu { font: 700 var(--t-3)/1.25 var(--display); color: var(--or); }
-#cartesModal .cj-grand-face { position: relative; flex: none; width: min(84%, 330px); }
+#cartesModal .cj-grand-face { position: relative; flex: none; width: min(84%, 330px); filter: drop-shadow(0 12px 28px color-mix(in srgb, var(--noir-pur) 70%, transparent)); }
 #cartesModal .cj-grand .cj-us { display: none; }
 #cartesModal .cj-grand-fond { position: absolute; inset: 0; border: 0; background: none; }
 #cartesModal .cj-grand-x { position: absolute; top: calc(var(--esp-3) + env(safe-area-inset-top, 0px)); right: var(--esp-3); width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--encre-2); font-size: var(--t-5); }
