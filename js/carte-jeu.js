@@ -25,7 +25,7 @@ export function faceDeJeu(c) {
   const usage = usageDeLaFace(c), C = usage === 'adjoint' ? ADJOINTS[c.cle] : usage === 'base' ? null : CARTES[c.cle];
   const nom = (C ? C.nom : c.nom) + (c.forte ? ' ★' : ''), sous = c.sous || USAGES[usage];
   const genre = usage === 'maudite' ? 'malediction' : usage === 'adjoint' ? 'synergie' : usage === 'base' ? 'tactique' : GENRE_DE_FAMILLE[FAMILLE[c.cle]] || 'tactique';
-  return `<span class="cj cj-${usage}"><span class="cj-us" title="${esc(USAGES[usage])}">${coin(usage, c.charges)}</span>${c.fois > 1 ? `<span class="cj-fois">×${c.fois}</span>` : ''}${carteHtml({ cle: c.cle, niveau: usage === 'adjoint' || usage === 'base' ? 0 : (C.niveau || 1) - 1, genreCarte: genre, ico: (C ? C.ico : c.ico) || '', nomHtml: esc(nom), typeHtml: esc(sous), lecture: true, statique: true })}</span>`;
+  return `<span class="cj cj-${usage}"><span class="cj-us" title="${esc(USAGES[usage])}">${coin(usage, c.charges)}</span>${c.fois > 1 ? `<span class="cj-fois">×${c.fois}</span>` : ''}${carteHtml({ cle: c.cle, niveau: usage === 'adjoint' || usage === 'base' ? 0 : (C.niveau || 1) - 1, genreCarte: genre, ico: (C ? C.ico : c.ico) || '', nomHtml: esc(nom), typeHtml: esc(sous), texteHtml: c.texteHtml || '', lecture: true, statique: true })}</span>`;
 }
 
 /*

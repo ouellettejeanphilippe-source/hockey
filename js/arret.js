@@ -17,7 +17,7 @@ import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
 import { avancer, brasserAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
   axeDe, auCachot, fourchette, brouillardDit, CARTES, FAMILLE, REGLE, PHASES } from './combat.js';
-import { faceDeJeu, usageDeLaFace, USAGES } from './carte-jeu.js';
+import { faceDeJeu } from './carte-jeu.js';
 
 let X = null;
 export function brancherLArret(x) { X = x; }
@@ -71,14 +71,17 @@ function detailHtml(o) {
   const cond = o.condition ? `<p class="fj-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? 'Condition remplie' : 'Condition pas remplie'} : ${esc(o.condition.dit)}</p>` : '';
   return `<div class="fj-choix"><p class="fj-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</p>${cond}${ph}${faits.length ? `<p class="fj-ligne">${esc(faits.join(' · ').replace(/^v/, 'V'))}</p>` : ''}${duel ? `<p class="fj-ligne">${esc(duel.charAt(0).toUpperCase() + duel.slice(1))}</p>` : ''}</div>`;
 }
-/* LA CARTE EN GRAND (le toucher long ; à la souris le clic droit, au clavier la flèche du haut) : sa face, ses mots, et pourquoi elle ne se joue pas si elle est éteinte. Un toucher la referme. */
-function grandHtml(M, x, pris, reste) {
+/* LA CARTE EN GRAND (le toucher long ; à la souris le clic droit, au clavier la flèche du haut). JP, 15 déc. 2026 : *la carte a le texte, c'est juste la carte, juste
+   le texte* : rien autour, ses mots sont imprimés sur elle (le dos du carton, `texteHtml`), et pourquoi elle ne se joue pas si elle est éteinte. Elle a deux côtés et se
+   manipule (JP : *la carte a deux côtés, se manipule* ; *au-dessus de l'interface et un x léger pour revenir derrière*) : elle s'ouvre du côté de ses mots, la toucher la
+   retourne et elle penche sous le doigt (`brancherInclinaison`, js/cartes.js) ; le ✕ léger, le fond ou Échap la referment. */
+function grandHtml(M, x) {
   if (!x) return '';
-  const o = x.g ? x.g.options.find(y => pris.includes(y.cle)) || x.g.options[0] : null, def = x.c ? CARTES[x.c.cle] : null, morte = o ? null : M.attente.m[M.humain].main.find(y => y.carte === x.c);
-  const prise = !!o && pris.includes(o.cle), cher = !!o && !prise && o.sorte === 'carte' && o.prix > reste;
-  return `<div class="cj-grand" role="dialog" aria-label="${esc(def ? def.nom : o.nom)}, en grand"><div class="cj-grand-face">${o ? faceDeLOption(M, o) : faceDeJeu({ cle: x.c.cle, sorte: 'carte' })}</div>
-    <div class="fj"><div class="fj-t"><h4>${esc(def ? def.nom : o.nom)}${o && o.forte ? ' ★' : ''}</h4><em>${USAGES[usageDeLaFace(o && !o.carte ? { sorte: o.sorte === 'adjoint' ? 'adjoint' : 'base' } : { cle: (o ? o.carte : x.c).cle, sorte: 'carte' })]}</em></div>${o ? detailHtml(o) : `<p class="fj-tx">${esc(def.texte)}</p><p class="fj-cond non">Pas à cet arrêt : ${esc(morte ? morte.raison : 'elle reste dans ta main')}.</p>`}</div>
-    <div class="cj-grand-bas"><button type="button" class="btn" data-a="petit">Refermer</button>${o ? `<button type="button" class="btn${prise ? '' : ' go'}" data-a="mettre" data-v="${esc(x.cle)}"${cher ? ' disabled' : ''}>${prise ? 'Retirer du jeu' : cher ? `Budget dépensé (${pluriel(o.prix, 'point')})` : `Mettre au jeu${o.sorte === 'carte' ? ` · ${pluriel(o.prix, 'point')}` : ''}`}</button>` : ''}</div></div>`;
+  const o = x.g ? x.g.options[0] : null, def = x.c ? CARTES[x.c.cle] : null, morte = o ? null : M.attente.m[M.humain].main.find(y => y.carte === x.c);
+  const texteHtml = o ? detailHtml(o) : `<p class="fj-tx">${esc(def.texte)}</p><p class="fj-cond non">Pas à cet arrêt : ${esc(morte ? morte.raison : 'elle reste dans ta main')}.</p>`;
+  const face = o && !o.carte ? { ...(o.sorte === 'adjoint' ? { cle: o.cle, sorte: 'adjoint', charges: M[M.humain].ceinture[o.cle] } : { cle: o.cle, sorte: 'base', nom: o.nom, ico: o.ico }), texteHtml } : { cle: (o ? o.carte : x.c).cle, sorte: 'carte', forte: !!o && o.forte, texteHtml };
+  return `<div class="cj-grand" role="dialog" aria-label="${esc(def ? def.nom : o.nom)}, en grand"><button type="button" class="cj-grand-fond" data-a="petit" aria-label="Revenir à l'arrêt"></button>
+    <div class="cj-grand-face">${faceDeJeu(face).replace('class="tc-face" aria-pressed="false"', 'class="tc-face au-verso" aria-pressed="true"')}</div><button type="button" class="cj-grand-x" data-a="petit" aria-label="Fermer la carte">✕</button></div>`;
 }
 function momentHtml(M) {
   const h = M.humain, o = autre(h), m = M.attente.m[h], O = M[o], u = m.eux.unite, I = m.eux.intention, f = X.E.feuille;
@@ -109,7 +112,7 @@ function momentHtml(M) {
     <div class="fh mc-budget"><span>Budget <b>${reste}</b> sur ${m.budget}${prises.length ? ` · ${prises.map(y => esc(y.nom)).join(', ')}` : ''}</span><button type="button" class="btn go" data-a="jouer">${prises.length ? `Au jeu · ${pluriel(prises.length, 'carte')}` : 'Laisser le coach faire'}</button></div>
     <div class="fh cj-tete"><h4>Ta main · ${pluriel(cartes.length, 'carte')}</h4><button type="button" class="mc-lien" data-a="plus" aria-expanded="${!!f.plus}">${f.plus ? 'Moins de détails' : 'L\'arrêt en détail ›'}</button><button type="button" class="mc-lien" data-a="main">Paquet ${M[h].pioche.length} ›</button></div>
     <div class="cj-main" style="--n:${cartes.length}">${eventail}</div>
-    ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}${grandHtml(M, cartes.find(x => x.cle === f.grand), pris, reste)}</div>`;
+    ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}${grandHtml(M, cartes.find(x => x.cle === f.grand))}</div>`;
 }
 /* Les deux cartes jouées, face à face. */
 function retourHtml(M) {
@@ -311,8 +314,6 @@ export const GESTES_DE_L_ARRET = {
     const o = g.options.find(y => (f.pris || []).includes(y.cle)) || g.options[0]; GESTES_DE_L_ARRET.prendre(o.cle);
     if ((f.pris || []).join() === avant) f.refus = `Budget dépensé : ${o.nom} coûte ${pluriel(o.prix, 'point')}. Retire une carte d'abord.`;
   },
-  /* De la carte ouverte en grand : la mettre au jeu ou l'en retirer, et refermer. */
-  mettre(v) { GESTES_DE_L_ARRET.choisir(v); GESTES_DE_L_ARRET.petit(); },
   plus() { const f = X.E.feuille; if (f && f.sorte === 'moment') f.plus = !f.plus; },
   grand(v) { const f = X.E.feuille; if (f && f.sorte === 'moment') f.grand = v; },
   petit() { const f = X.E.feuille; if (f) f.grand = null; },
