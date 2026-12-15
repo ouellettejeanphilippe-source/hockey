@@ -18,3 +18,6 @@ JP, le 14 au soir : *les cartes style début de période, coach, etc, aussi dans
 **Vérifié** au navigateur à 390 × 844 : toucher court (une carte prise, le budget passe de 2 à 1), toucher long (la carte en grand), glissé (l'arrêt se joue), aucune erreur de page ; à ×8, 76 tirs montrés avec leur tireur.
 
 **À faire juger par JP sur le vrai écran** : le glissé joue tout l'arrêt (pas seulement la carte glissée) ; à ×2, les dix visages restent.
+
+**Au départ, seulement la main** (JP, 15 déc., après les captures : *au départ, juste la main est là, et ouvrir la carte permet de la voir avec détails*) : la feuille d'arrêt ne garde que son titre, la situation, où est la mise en jeu, le budget, « Au jeu » et la main ; la glace reste visible au-dessus. Le détail d'une carte ne s'affiche plus au toucher court : il vit dans la carte ouverte en grand (le toucher long ; le clic droit ; la flèche du haut), qui porte « Mettre au jeu » et « Refermer ». Une carte éteinte touchée s'ouvre en grand et dit pourquoi. Qui est sur la glace, leur paquet et les liens des unités sont derrière « L'arrêt en détail ».
+
