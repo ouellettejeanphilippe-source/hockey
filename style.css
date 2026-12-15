@@ -5323,14 +5323,23 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) button.cj-carte:active { transform: translateY(1px); }
 /* Ta main, en éventail au bas de l'arrêt (docs/maquettes/v35-la-main.html, direction A) : de vraies faces, en arc, qui se chevauchent ; celle qu'on
    touche monte. Chaque carte montre au moins 44 px ; une grosse main se resserre jusque-là, puis glisse du pouce. `--d` : son écart au milieu. */
-#cartesModal .cj-tete h4 { font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--or); }
 #cartesModal .cj-main { --l: 96px; --pas: clamp(44px, calc((100% - var(--l)) / max(1, var(--n) - 1)), 84px); display: flex; flex: none; justify-content: safe center; margin: 0 calc(-1 * var(--esp-3)); padding: 26px var(--esp-5) var(--esp-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 #cartesModal .cj-main > .cj-carte { position: relative; flex: none; touch-action: pan-x; -webkit-touch-callout: none; user-select: none; width: var(--l); margin-left: calc(var(--pas) - var(--l)); transform-origin: 50% 120%; transform: rotate(calc(var(--d) * 30deg / max(6, var(--n)))) translateY(calc(var(--d) * var(--d) * 60px / (var(--n) * var(--n)))); transition: transform 0.15s ease-out; }
 #cartesModal .cj-main > .cj-carte:first-child { margin-left: 0; }
-#cartesModal .cj-main > .cj-carte[aria-pressed="true"] { z-index: 1; transform: translateY(-20px); }
+/* La zone de jeu, au-dessus de la main : les points du budget, les cartes posées, « Au jeu » ; elle s'allume quand la carte qu'on tient est dessus. */
+#cartesModal .cj-zone { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--esp-2) var(--esp-3); min-height: 118px; padding: var(--esp-2) var(--esp-3); border: 2px dashed color-mix(in srgb, var(--or) 45%, transparent); border-radius: var(--r-2); transition: background 0.15s, border-color 0.15s; }
+#cartesModal .cj-zone.vise { border-style: solid; border-color: var(--or); background: color-mix(in srgb, var(--or) 16%, transparent); }
+#cartesModal .cj-pts { display: flex; flex-direction: column; gap: var(--esp-1); }
+#cartesModal .cj-pts i { width: 12px; height: 12px; border: 2px solid var(--or); border-radius: 50%; }
+#cartesModal .cj-pts i.plein { background: var(--or); }
+#cartesModal .cj-posees { display: flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: 86px; }
+#cartesModal .cj-posees > .cj-carte { flex: none; width: 60px; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+#cartesModal .cj-invite { font: 600 var(--t-2)/1.2 var(--display); font-style: normal; color: var(--encre-3); }
+#cartesModal .cj-pied { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--esp-4); }
+#cartesModal .cj-pied b { margin-right: auto; font: 600 var(--t-2)/1.2 var(--display); color: var(--encre); }
+#cartesModal .cj-carte.cj-fantome { position: fixed; z-index: 8; margin: 0; pointer-events: none; filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--noir-pur) 60%, transparent)); }
 /* Une carte de la main ne défile pas vers le haut : glissée, elle joue. La carte en grand couvre la feuille ; un toucher la referme. */
 #cartesModal .cj-grand { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-3); padding: var(--esp-4); }
-#cartesModal .mc-jeu { font: 700 var(--t-3)/1.25 var(--display); color: var(--or); }
 #cartesModal .cj-grand-face { position: relative; flex: none; width: min(84%, 330px); filter: drop-shadow(0 12px 28px color-mix(in srgb, var(--noir-pur) 70%, transparent)); }
 #cartesModal .cj-grand .cj-us { display: none; }
 #cartesModal .cj-grand-fond { position: absolute; inset: 0; border: 0; background: none; }
@@ -5338,8 +5347,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-morte { filter: grayscale(0.9) brightness(0.6); }
 /* « Jouer » reste à l'écran quand la fiche défile ; sur un écran court, les cartes d'office et la main rapetissent pour lui laisser la place. */
 /* Le budget de l'arrêt et « Au jeu » : ce qui décide, toujours à l'écran, entre la fiche et ta main. Une carte mise au jeu se lève, cerclée de vert. */
-#cartesModal .mc-budget > span { min-width: 0; font: 700 var(--t-2)/1.2 var(--display); color: var(--encre-2); }
-#cartesModal .mc-budget > span b { color: var(--or); font-size: var(--t-4); }
 @media (max-height: 700px) {
   #cartesModal .feuille.moment .cj-main { --l: 78px; padding-top: 22px; }
 }
