@@ -4133,6 +4133,27 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .live-glace[hidden] { display: none; }
 .gl-cadre { position: relative; width: min(100%, 353px); margin: 0 auto; }
 .gl-svg { display: block; width: 100%; height: auto; max-height: 150px; }
+/* LA GLACE DEBOUT du match à cartes (JP, 15 déc. 2026 ; docs/maquettes/v35-glace-verticale.html) : elle prend la hauteur que l'écran lui laisse, le banc à sa droite,
+   le fil et les commandes dessous. Ton filet est en bas, près de ta main. */
+.gl-cadre.debout { width: auto; height: min(500px, calc(100dvh - 344px)); min-height: 250px; aspect-ratio: 85 / 200; margin: 0; }
+.gl-cadre.debout .gl-svg { height: 100%; max-height: none; }
+.gl-cadre.debout .gl-jeu { border-radius: 33% / 14%; }
+.gl-cadre.debout .gl-zone { left: 0; right: 0; top: auto; bottom: auto; transition: top 700ms var(--e-sortie), height 700ms var(--e-sortie); }
+.gl-cadre.debout .gl-face { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+.gl-cadre.debout .gl-face.gardien { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+.gl-cadre.debout .gl-face.porteur { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+.gl-cadre.debout .gl-nom { transform: translate(-50%, 25px); }
+.gl-cadre.debout .gl-nom.haut { transform: translate(-50%, -42px); }
+.live-sheet.debout { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+.live-sheet.debout > * { grid-column: 1 / -1; }
+.live-sheet.debout > .live-glace { grid-column: 1; grid-row: 3; display: flex; flex-direction: column; padding: var(--esp-2) 0 var(--esp-1) var(--esp-3); }
+.live-sheet.debout > .live-etat { grid-column: 2; grid-row: 3; min-width: 0; padding: var(--esp-2) var(--esp-3) var(--esp-1); overflow: hidden; }
+.live-sheet.debout > .live-feed { grid-row: 4; }
+.live-sheet.debout > .live-controls { grid-row: 5; flex-wrap: nowrap; padding: var(--esp-2) var(--esp-3); }
+.live-sheet.debout > .live-controls .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--esp-2); }
+.live-sheet.debout > .live-filtre, .live-sheet.debout .live-serie { display: none; }
+.live-sheet.debout .gl-dit, .live-sheet.debout .gl-elan { width: 0; min-width: 100%; }
+.live-sheet.debout .gl-dit { min-height: 2.6em; text-align: left; }
 /* Le jeu sur la glace (le match à cartes) : dix visages, le porteur cerclé d'or, la zone allumée, l'élan dessous. */
 .gl-jeu { position: absolute; inset: 0; overflow: hidden; border-radius: 14% / 33%; pointer-events: none; }
 .gl-jeu[hidden] { display: none; }
@@ -4170,7 +4191,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-choc { position: absolute; z-index: 5; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid var(--or-palier); opacity: 0; }
 .gl-choc.vu { animation: gl-choc 420ms var(--e-sortie); }
 @keyframes gl-choc { 0% { opacity: 1; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.9); } }
-.gl-lueur { position: absolute; top: 20%; bottom: 20%; width: 12%; opacity: 0; background: radial-gradient(closest-side, var(--or-palier), transparent); }
+.gl-lueur { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; opacity: 0; background: radial-gradient(closest-side, var(--or-palier), transparent); }
 .gl-lueur.vu { animation: gl-lueur 700ms linear; }
 @keyframes gl-lueur { 0%, 40%, 80% { opacity: 0.9; } 20%, 60%, 100% { opacity: 0; } }
 .gl-mot[hidden], .gl-choc[hidden], .gl-lueur[hidden] { display: none; }
@@ -5353,17 +5374,21 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-main { --l: 96px; --pas: clamp(44px, calc((100% - var(--l)) / max(1, var(--n) - 1)), 84px); display: flex; flex: none; justify-content: safe center; margin: 0 calc(-1 * var(--esp-3)); padding: 26px var(--esp-5) var(--esp-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 #cartesModal .cj-main > .cj-carte { position: relative; flex: none; touch-action: pan-x; -webkit-touch-callout: none; user-select: none; width: var(--l); margin-left: calc(var(--pas) - var(--l)); transform-origin: 50% 120%; transform: rotate(calc(var(--d) * 30deg / max(6, var(--n)))) translateY(calc(var(--d) * var(--d) * 60px / (var(--n) * var(--n)))); transition: transform 0.15s ease-out; }
 #cartesModal .cj-main > .cj-carte:first-child { margin-left: 0; }
-/* La zone de jeu, au-dessus de la main : les points du budget, les cartes posées, « Au jeu » ; elle s'allume quand la carte qu'on tient est dessus. */
-#cartesModal .cj-zone { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--esp-2) var(--esp-3); min-height: 118px; padding: var(--esp-2) var(--esp-3); border: 2px dashed color-mix(in srgb, var(--or) 45%, transparent); border-radius: var(--r-2); transition: background 0.15s, border-color 0.15s; }
-#cartesModal .cj-zone.vise { border-style: solid; border-color: var(--or); background: color-mix(in srgb, var(--or) 16%, transparent); }
-#cartesModal .cj-pts { display: flex; flex-direction: column; gap: var(--esp-1); }
+/* La zone de jeu, c'est la glace : calée sur la patinoire debout du direct (`caler`, js/arret.js), elle porte les cartes posées, le budget, « Au jeu » et deux liens ; elle s'allume quand la carte qu'on tient est dessus. */
+#cartesModal .cj-zone { position: fixed; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); padding: 20% 5% 14%; border: 3px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: 33% / 14%; background: color-mix(in srgb, var(--or) 12%, transparent); transition: background 0.15s, border-color 0.15s; }
+#cartesModal .cj-zone.vise { border-style: solid; border-color: var(--or); background: color-mix(in srgb, var(--or) 34%, transparent); }
+#cartesModal .cj-posees { flex: 1; width: 100%; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: var(--esp-2); min-height: 0; }
+#cartesModal .cj-posees > .cj-carte { flex: none; width: min(84px, 46%); touch-action: none; user-select: none; -webkit-touch-callout: none; }
+#cartesModal .cj-invite { padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); font: 700 var(--t-2)/1.2 var(--display); font-style: normal; text-align: center; text-transform: uppercase; letter-spacing: 0.04em; color: var(--or); }
+#cartesModal .cj-pied { padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: var(--noir); font: 600 var(--t-1)/1.25 var(--corps); text-align: center; }
+#cartesModal .cj-jouer { display: flex; align-items: center; gap: var(--esp-2); }
+#cartesModal .cj-jouer .btn { white-space: nowrap; }
+#cartesModal .cj-pts { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); }
 #cartesModal .cj-pts i { width: 12px; height: 12px; border: 2px solid var(--or); border-radius: 50%; }
 #cartesModal .cj-pts i.plein { background: var(--or); }
-#cartesModal .cj-posees { display: flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: 86px; }
-#cartesModal .cj-posees > .cj-carte { flex: none; width: 60px; touch-action: none; user-select: none; -webkit-touch-callout: none; }
-#cartesModal .cj-invite { font: 600 var(--t-2)/1.2 var(--display); font-style: normal; color: var(--encre-3); }
-#cartesModal .cj-pied { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--esp-4); }
-#cartesModal .cj-pied b { margin-right: auto; font: 600 var(--t-2)/1.2 var(--display); color: var(--encre); }
+#cartesModal .cj-liens { display: flex; gap: var(--esp-1); white-space: nowrap; }
+#cartesModal .cj-liens .mc-lien { padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); }
+.live-glace.arret .gl-jeu { opacity: 0.45; transition: opacity 0.2s; }
 #cartesModal .cj-carte.cj-fantome { position: fixed; z-index: 8; margin: 0; pointer-events: none; filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--noir-pur) 60%, transparent)); }
 /* Une carte de la main ne défile pas vers le haut : glissée, elle joue. La carte en grand couvre la feuille ; un toucher la referme. */
 #cartesModal .cj-grand { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-3); padding: var(--esp-4); }
@@ -5464,18 +5489,16 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, .cartes-banc) .bn-b.fatigue i { opacity: 0.7; }
 :is(#cartesModal, .cartes-banc) .bn-b.about i { background: var(--mauvais); }
 /* Le banc, dans la case d'état du direct : une ligne par club, ou une rangée par unité une fois déplié. */
-.cartes-banc { display: grid; gap: var(--esp-1); padding: var(--esp-1) 0; font-size: var(--t-2); line-height: 1.25; }
-.cartes-banc .bn-plie { justify-self: end; min-height: 44px; padding: 0 var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: inherit; font: 600 var(--t-2)/1 var(--corps); }
-.cartes-banc .bn-c { padding-left: var(--esp-2); border-left: 4px solid var(--vif); }
-.cartes-banc .bn-t { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: 0; }
-.cartes-banc .bn-m { display: inline-flex; gap: var(--esp-1); margin-left: auto; }
-.cartes-banc .bn-m .bn-b { width: 34px; }
-.cartes-banc ul { display: grid; gap: 2px; margin: var(--esp-1) 0; padding: 0; list-style: none; }
-.cartes-banc li { display: grid; grid-template-columns: minmax(0, 1fr) 56px 110px; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 2px var(--esp-1); border-radius: var(--r-1); cursor: pointer; }
-.cartes-banc li .bn-b { width: 56px; }
-.cartes-banc li.sur { outline: 1px solid var(--vif); background: color-mix(in srgb, var(--blanc) 8%, transparent); }
-.cartes-banc .bn-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cartes-banc li em { font-style: normal; text-align: right; }
+/* Le banc, à côté de la glace debout : eux en haut, toi en bas, chacun ses cinq sur la glace puis les jambes de ses unités. */
+.cartes-banc { display: flex; flex-direction: column; justify-content: space-between; gap: var(--esp-3); height: 100%; font-size: var(--t-2); line-height: 1.25; }
+.cartes-banc .bn-c { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-1); padding: var(--esp-1) 0 var(--esp-1) var(--esp-2); border-left: 4px solid var(--vif); cursor: pointer; }
+.cartes-banc .bn-t { display: grid; margin: 0; }
+.cartes-banc .bn-t b { font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.04em; }
+.cartes-banc .bn-t span { color: var(--encre-2); font-size: var(--t-1); }
+.cartes-banc .bn-m { display: flex; gap: 3px; }
+.cartes-banc .bn-m .bn-b { flex: 1 1 0; min-width: 0; max-width: 40px; height: 8px; }
+.cartes-banc ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; font: 700 var(--t-2)/1.2 var(--display); }
+.cartes-banc li { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-ligne.jeu-carte { box-shadow: inset 3px 0 0 var(--or); background: color-mix(in srgb, var(--blanc) 5%, transparent); }
 .live-ligne.jeu-carte.fort { background: color-mix(in srgb, var(--or) 16%, transparent); }
 /* La fin : le pointage, le sommaire du jeu, ce que les cartes ont donné. */

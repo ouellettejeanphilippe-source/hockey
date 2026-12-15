@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.36.0';  // 4.36.0 : le jus de la glace, chaque moment a son geste et son mot, la rondelle ne saute plus (JP, 15 déc. 2026)
+const VERSION = 'cap82-4.37.0';  // 4.37.0 : la glace debout au match à cartes, les cartes déposées dessus (JP, 15 déc. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages

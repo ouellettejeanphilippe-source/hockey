@@ -1,0 +1,12 @@
+### 15 déc. 2026 · La glace debout, les cartes déposées dessus (4.37.0)
+
+JP, pendant le travail sur le jus de la glace : *la glace peut être verticale sur écran vertical pour plus de lisibilité ?* Carte de décision : *Maquette d'abord*. Puis : *tu déposes les cartes sur la glace ?* Sur la maquette (`docs/maquettes/v35-glace-verticale.html`, la glace couchée d'aujourd'hui à côté de la glace debout), il a choisi **« Debout, cartes sur la glace »**.
+
+- **La patinoire est verticale au match à cartes** (`creerGlace({ debout })`, `patinoireSvg(debout)`, js/glace.js) : les coordonnées restent celles d'une glace couchée, `en` les tourne. Ton club attaque toujours vers le haut, son filet en bas près de ta main, aux trois périodes (`versLeBout`, `tourner` pour les points des tirs). À 390 × 844 : 212 sur 500 px, des visages de 38 px (46 pour le porteur), contre 353 sur 150 et 26 px. Les autres directs (le 82-0, l'exhibition sans cartes) gardent la glace couchée.
+- **L'écran autour** (`.live-sheet.debout`, style.css) : le tableau en haut, la glace à gauche et le banc à sa droite, le fil et les commandes dessous sur une rangée. La ligne d'état sous le titre et le filtre « Voir tous les tirs » ne sont plus montrés sur cet écran.
+- **Le banc** (`bancHtml`, js/arret.js) : eux en haut, toi en bas ; les cinq qui sont sur la glace par leur nom, puis les jambes des quatre trios et des trois paires. Un toucher ouvre les unités du club. Partis : « Le banc ▾ déplier », le geste `banc`, `bancOuvert`, la rangée dépliée par unité.
+- **La zone de jeu, c'est la glace** (`momentHtml`, `caler`) : à l'arrêt, la zone se cale sur la patinoire, qui s'efface un peu dessous ; les cartes posées y sont, avec les pastilles du budget, « Au jeu » et les liens « Détail » et « Paquet ». La feuille du bas n'a plus que la main. Plus de voile sombre à l'arrêt : le tableau et le banc restent lisibles et le banc reste à portée.
+
+Vérifié au navigateur, pointeur simulé : 390 × 844, 375 × 667, 1280 × 800 ; toucher, glisser sur la glace, « Au jeu », les moments (Arrêt, But, Revirement, Punition, Mêlée) sur la glace debout, aucune erreur de page. `tout.mjs`, `check_mort`, `check_css`, `check_scene`. Pas vérifié : un vrai doigt sur un téléphone ; sur grand écran, la colonne du banc est large et vide (le téléphone d'abord).
+
+Reste, tranché par JP le même jour et pas codé : *Tu choisis qui saute* (le banc à côté de la glace est sa place naturelle) ; le momentum, *Les deux*.
