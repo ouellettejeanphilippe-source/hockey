@@ -364,43 +364,59 @@ function phaseDeLArret(M, x, c) {
  * LE JEU, LU À UNE SECONDE DU MATCH (JP, 14 déc. 2026 : *animer le tableau dans le haut pour rendre visible ce qui arrive
  * dans le match, avec possession, zones* ; *mettre les faces, qui a la puck*). Le moteur joue des lancers, pas une rondelle :
  * entre deux lancers, qui la porte et où n'est pas calculé. Cette lecture le déduit de ce qui est joué, sans un seul dé du
- * match (elle ne change aucun résultat ; la même seconde rend la même lecture) : le lancer qui vient dit à qui est la
- * rondelle et la fait monter (la sortie, la zone neutre, la zone adverse, le tir de son tireur) ; un trio pris dans sa zone
- * y reste ; sinon l'élan, la part des lancers des trois dernières minutes, dit qui l'a le plus souvent.
- * Rend { cote, phase, porteur, elan (de -1, tout à B, à 1, tout à A), A, B (ceux qui sont sur la glace), cle }, ou null
- * quand personne n'est sur la glace (avant le match, à l'entracte).
+ * match (elle ne change aucun résultat ; la même seconde rend la même lecture).
+ * UNE CHAÎNE, PAS UN TIRAGE PAR TRANCHE (JP, 15 déc. 2026 : *les animations n'ont pas toutes du sens*) : la rondelle part de la mise
+ * en jeu de la présence et, d'une tranche de neuf secondes à la suivante, elle fait UNE chose : elle avance d'un tiers vers le
+ * filet que son club attaque, elle change de club sur place (un revirement), ou elle reste. Elle ne saute jamais d'un bout à
+ * l'autre, et elle est toujours devant le bon filet, au bon club, quand un lancer part (le lancer qui vient ferme les chemins
+ * qui n'y arriveraient pas à temps). L'élan, l'avantage numérique et un trio pris dans sa zone penchent les revirements.
+ * Rend { cote, phase, porteur, elan (de -1, tout à B, à 1, tout à A), A, B (ceux qui sont sur la glace, gardien compris), cle },
+ * ou null quand personne n'est sur la glace (avant le match, à l'entracte).
  */
-const LECTURE = { TIR: 5 / 60, ZONE: 14 / 60, NEUTRE: 22 / 60, SORTIE: 30 / 60, TRANCHE: 9 / 60, ELAN: 3, ELAN_PLEIN: 4 };
+const LECTURE = { TIR: 5 / 60, TRANCHE: 9 / 60, ELAN: 3, ELAN_PLEIN: 4, AVANCE: 0.5, REVIRE: 0.2, REPRISE: 0.4 };
+const FINS = new WeakMap();   // où une présence finie a laissé la rondelle : la suivante la reprend là
+const tr = x => Math.floor(x / LECTURE.TRANCHE + EPS), sensDe = c => (c === 'A' ? 1 : -1);
+/* L'état de la chaîne à la tranche `k` de la présence de rang `i` : { z, c }, `z` le tiers vu de A (-1 sa zone, 0 la neutre, 1 la zone de B), `c` le club qui a la rondelle. */
+function chaine(M, i, k, elan) {
+  const P = M.presences[i], TR = LECTURE.TRANCHE, k0 = tr(P.t0), tirs = M.journal.lancers.filter(l => l.presence === P.n).sort((x, y) => x.instant - y.instant);
+  const cible = l => ({ z: sensDe(l.cote), c: l.cote }), pas = (x, y) => (x.c !== y.c ? 1 : 0) + Math.abs(y.z - x.z);
+  const quand = l => tr(Math.max(P.t0, l.instant - LECTURE.TIR)), prochain = j => tirs.find(l => l.instant >= j * TR - EPS);   // devant le filet dès que le tir s'annonce
+  const pris = ['A', 'B'].find(c => P[c].pris), an = ['A', 'B'].find(c => P[c].sit === 'AN'), avant = i > 0 ? M.presences[i - 1] : null;
+  // D'où part la présence : d'une mise en jeu au centre après un but ou à l'entracte, devant le filet d'un club pris ou à court d'un homme, sinon de là où la présence d'avant a laissé la rondelle (un changement au vol).
+  const centre = !avant || avant.t1 == null || P.t0 % 20 < EPS || M.journal.lancers.some(l => l.presence === avant.n && l.but);
+  let E = pris ? { z: -sensDe(pris), c: autre(pris) } : an ? { z: sensDe(an), c: an } : centre ? { z: 0, c: hache(`${M.graine}:${P.n}`, 'mise') < 0.5 ? 'A' : 'B' } : null;
+  if (!E) { const n = M.journal.lancers.length, m = FINS.get(avant); E = m && m.n === n ? m.E : chaine(M, i - 1, tr(avant.t1), 0); FINS.set(avant, { n, E }); }
+  const T0 = tirs[0]; if (T0 && centre && pas(E, cible(T0)) > quand(T0) - k0) { const C = cible(T0), n = quand(T0) - k0; E = { c: C.c, z: C.z - sensDe(C.c) * Math.min(2, n) }; }   // une mise en jeu en zone adverse
+  for (let j = k0 + 1; j <= k; j++) {
+    const T = prochain(j), C = T ? cible(T) : null, n = T ? Math.max(0, quand(T) - j) : Infinity, bout = E.z === sensDe(E.c);
+    const coups = [bout ? null : { z: E.z + sensDe(E.c), c: E.c }, { z: E.z, c: autre(E.c) }, E], ok = x => x && (!C || pas(x, C) <= n);
+    // Qui perd la rondelle plus souvent : celui que l'élan ne porte pas, celui qui joue à court d'un homme ; un trio pris dans sa zone ne la reprend presque pas.
+    const kr = (1 - 0.5 * elan * sensDe(E.c)) * (an ? (an === E.c ? 0.3 : 2.5) : 1) * (pris ? (pris === E.c ? 2.5 : 0.2) : 1), poids = [LECTURE.AVANCE, (bout ? LECTURE.REPRISE : LECTURE.REVIRE) * kr, bout ? 0.5 : 0.25];
+    const jouables = coups.map((x, q) => (ok(x) ? poids[q] : 0)), somme = jouables.reduce((x, y) => x + y, 0);
+    if (!somme) { E = E.c !== C.c ? { z: E.z, c: C.c } : E.z !== C.z ? { z: E.z + Math.sign(C.z - E.z), c: E.c } : E; continue; }   // deux lancers trop rapprochés pour un chemin : au plus court
+    let h = hache(`${M.graine}:${P.n}:${j}`, 'coup') * somme, q = 0; while (q < 2 && h >= jouables[q]) h -= jouables[q++];
+    E = coups[q];
+  }
+  return E;
+}
 export function lectureDuJeu(M, t) {
-  const J = M.journal;
-  let P = null; for (let i = M.presences.length - 1; i >= 0; i--) { const x = M.presences[i]; if (x.t0 <= t + EPS) { P = x; break; } }
+  let i = M.presences.length - 1; while (i >= 0 && M.presences[i].t0 > t + EPS) i--;
+  const P = M.presences[i];
   if (!P || (P.t1 != null && t > P.t1 + EPS) || t % 20 < EPS) return null;
   let e = 0, suivant = null;
-  for (const l of J.lancers) {
+  for (const l of M.journal.lancers) {
     const age = t - l.instant;
     if (age >= 0 && age < LECTURE.ELAN) e += (l.cote === 'A' ? 1 : -1) * (1 - age / LECTURE.ELAN) * (l.but ? 3 : 1);
     else if (age < 0 && l.presence === P.n && (!suivant || l.instant < suivant.instant)) suivant = l;
   }
-  const elan = Math.max(-1, Math.min(1, e / LECTURE.ELAN_PLEIN)), tranche = Math.floor(t / LECTURE.TRANCHE), cle = `${M.graine}:${P.n}:${tranche}`;
-  const sur = c => [...(P[c].F || []), ...(P[c].D || [])];
-  const parmi = (js, mot) => (js.length ? js[Math.floor(hache(cle, mot) * js.length)] : null);
-  let cote, phase, porteur = null;
-  const dans = suivant ? suivant.instant - t : Infinity;
-  if (dans <= LECTURE.SORTIE) {
-    cote = suivant.cote;
-    phase = dans <= LECTURE.TIR ? 'tir' : dans <= LECTURE.ZONE ? 'zone' : dans <= LECTURE.NEUTRE ? 'neutre' : 'sortie';
-    if (phase === 'tir' && sur(cote).includes(suivant.tireur)) porteur = suivant.tireur;
-  } else {
-    const pris = ['A', 'B'].find(c => P[c].pris), an = ['A', 'B'].find(c => P[c].sit === 'AN');
-    if (pris) { cote = autre(pris); phase = 'zone'; }
-    else {
-      cote = hache(cle, 'cote') < (an ? (an === 'A' ? 0.85 : 0.15) : 0.5 + 0.3 * elan) ? 'A' : 'B';
-      const h = hache(cle, 'phase'); phase = an === cote ? (h < 0.75 ? 'zone' : 'neutre') : h < 0.3 ? 'sortie' : h < 0.75 ? 'neutre' : 'zone';
-    }
-  }
+  const elan = Math.max(-1, Math.min(1, e / LECTURE.ELAN_PLEIN)), k = tr(t), E = chaine(M, i, k, elan);
+  const auTir = suivant && suivant.instant - t <= LECTURE.TIR, cote = auTir ? suivant.cote : E.c, q = auTir ? 1 : E.z * sensDe(cote);
+  const phase = auTir ? 'tir' : q < 0 ? 'sortie' : q > 0 ? 'zone' : 'neutre', cle = `${M.graine}:${P.n}:${k}`;
+  const sur = c => [...(P[c].F || []), ...(P[c].D || [])], parmi = (js, mot) => (js.length ? js[Math.floor(hache(cle, mot) * js.length)] : null);
+  let porteur = auTir && sur(cote).includes(suivant.tireur) ? suivant.tireur : null;
   if (!porteur) porteur = parmi(phase === 'sortie' && (P[cote].D || []).length ? P[cote].D : phase === 'sortie' || !(P[cote].F || []).length ? sur(cote) : P[cote].F, 'porteur');
   const vue = c => ({ F: P[c].F || [], D: P[c].D || [], G: P[c].G || null });
-  return { cote, phase, porteur, elan, A: vue('A'), B: vue('B'), cle };
+  return { cote, phase, porteur, elan, A: vue('A'), B: vue('B'), cle, presence: P.n };
 }
 export const jambesDUnite = (S, g, u) => { const js = S.U[g][u] || []; return js.length ? Math.round(js.reduce((a, p) => a + energieDe(p), 0) / js.length) : 100; };
 /* L'ENDURANCE (JP, 14 déc. 2026 : *c'est cool si certains joueurs sont plus endurants*) : celui qui jouait de grosses minutes dans sa vraie saison

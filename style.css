@@ -4147,6 +4147,33 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-nom[hidden], .gl-face[hidden], .gl-jeu.rapide .gl-face:not(.gl-tireur) { display: none; }
 .gl-jeu.rapide .gl-rondelle { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
 .gl-tireur { transition: none; }
+/* Le jus des moments (JP, 15 déc. 2026 : *c'est le juice qui fuck, pas le concept*) : chaque chose qui arrive a son geste et son mot, court et lisible. */
+.gl-face.gardien { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+.gl-mot { position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 2px 6px; border-radius: var(--r-1); background: var(--noir); color: var(--patinoire-blanc); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; opacity: 0; }
+.gl-mot.but { background: var(--or-palier); color: var(--noir); font-size: var(--t-4); }
+.gl-mot.vu { animation: gl-mot 700ms var(--e-sortie) both; }
+@keyframes gl-mot { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 15%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -80%) scale(1); } }
+.gl-face.tire { animation: gl-tire 420ms var(--e-sortie); }
+.gl-jeu.net .gl-face { transition-duration: 200ms; }
+.gl-face.entre { animation: gl-entre 320ms var(--e-sortie); }
+@keyframes gl-entre { 0% { opacity: 0; transform: scale(0.6); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes gl-tire { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.gl-face.arrete { z-index: 5; animation: gl-arrete 520ms var(--e-sortie); }
+@keyframes gl-arrete { 0% { transform: scale(1); box-shadow: 0 0 0 0 var(--patinoire-blanc); } 30% { transform: scale(1.3); box-shadow: 0 0 0 4px var(--patinoire-blanc); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
+.gl-face.marque { animation: gl-marque 700ms var(--e-ressort); }
+@keyframes gl-marque { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-7px) scale(1.4); } 60% { transform: translateY(0) scale(1.2); } }
+.gl-face.sonne { animation: gl-sonne 420ms linear; }
+@keyframes gl-sonne { 0%, 100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(5px) rotate(12deg); } 45% { transform: translateX(-4px) rotate(-9deg); } 70% { transform: translateX(3px) rotate(5deg); } }
+.gl-face.vole { animation: gl-arrete 480ms var(--e-sortie); }
+.gl-face.puni { animation: gl-puni 600ms var(--e-sortie); }
+@keyframes gl-puni { 0%, 100% { filter: none; } 40% { filter: grayscale(1) brightness(0.6); transform: scale(0.85); } }
+.gl-choc { position: absolute; z-index: 5; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid var(--or-palier); opacity: 0; }
+.gl-choc.vu { animation: gl-choc 420ms var(--e-sortie); }
+@keyframes gl-choc { 0% { opacity: 1; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.9); } }
+.gl-lueur { position: absolute; top: 20%; bottom: 20%; width: 12%; opacity: 0; background: radial-gradient(closest-side, var(--or-palier), transparent); }
+.gl-lueur.vu { animation: gl-lueur 700ms linear; }
+@keyframes gl-lueur { 0%, 40%, 80% { opacity: 0.9; } 20%, 60%, 100% { opacity: 0; } }
+.gl-mot[hidden], .gl-choc[hidden], .gl-lueur[hidden] { display: none; }
 .gl-elan { display: grid; grid-template-columns: auto 1fr auto; gap: var(--esp-2); align-items: center; padding-top: var(--esp-1, 4px); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
 .gl-elan .a { color: var(--gl-a); }
 .gl-elan .b { color: var(--gl-b); }

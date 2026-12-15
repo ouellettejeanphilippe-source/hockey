@@ -451,7 +451,11 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
         return e.pause || 0;
       }
     }
+    // Un moment que la glace joue en entier (un but, un arrêt dangereux, une mise en échec, une punition) : elle se pose d'abord sur la seconde d'avant, pour que ses acteurs y soient.
+    const moment = e.type === 'but' || (e.type === 'arret' && e.danger) || e.type === 'coup' || e.type === 'bagarre' || e.type === 'melee' || e.type === 'punition';
+    if (glace && !muet && moment && moteur && moteur.jeu && vitesse < 4) glace.jouer(moteur.jeu(Math.max(0, e.instant - 1 / 60)), e.instant, vitesse, true);
     if (glace && (e.type === 'arret' || e.type === 'but')) glace.ajouter(e, { muet });
+    if (glace && !muet && moment && e.type !== 'arret' && e.type !== 'but') glace.signaler(e);
     if (e.type === 'arret') {
       if (e.cote === 'A') tA++; else tB++;
       st.tirs[e.cote][periodeDe(Math.min(e.instant, 64.999))]++;
@@ -484,7 +488,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
         ligne(`arret mineur ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(equipe(e.cote).tag, 13)}
           <span>${com.tir(contexte)}</span>`, couleurs(e.cote));
       }
-      return genre === 'tir' ? 0 : 250;
+      return genre === 'tir' ? 0 : glace && moteur && moteur.jeu ? 450 : 250;   // au match à cartes, la glace joue l'arrêt dangereux : le temps de le lire
     }
     if (e.type === 'but') {
       if (e.cote === 'A') { tA++; gA++; } else { tB++; gB++; }
