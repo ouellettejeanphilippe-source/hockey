@@ -4374,3 +4374,12 @@ JP : *animer le tableau dans le haut pour rendre visible ce qui arrive dans le m
 - **Ce que ça coûte** : les places des visages sont illustratives, comme les points des tirs le sont depuis le 27 oct. ; entre deux lancers, qui porte la rondelle est tiré d'un hachage, pas d'un jeu calculé.
 - **La suite** : JP a tranché que chaque carte sera « plus forte dans sa phase » (*si t'es dans ta zone, échappée est forte, pas si t'es en attaque* ; *context doit influencer*). La phase d'un arrêt sera cette lecture à sa seconde ; le jour où une carte en dépend, la lecture devient une règle du jeu et se juge comme telle.
 
+## Forte en phase, faible à contre-pied (14 déc. 2026)
+
+JP : *lier les arrêts à une phase de jeu* ; *c'est un gamble, mais si t'es dans ta zone, échappée est forte, pas si t'es en attaque* ; *context doit influencer*. Deux cartes de décision : « Plus forte dans sa phase » (contre « jouable dans sa phase seulement » et « la phase change l'effet »), puis « Forte en phase, faible à contre-pied » (contre « un boni seulement » et « sa version forte », qui demandait un texte fort à écrire pour environ 130 cartes).
+
+- **Ce que la phase multiplie** : la chance de partir d'une chance (`it.p`, bornée à 95 %) et la durée d'un effet (« tu lances plus », « ils lancent moins »). Pas la qualité du tir ni un prix : une carte dit déjà sa chance de partir, c'est le chiffre que le joueur lit et celui qui bouge.
+- **La phase d'une carte se déduit** de ses moments, sauf dix-neuf cartes nommées (`PHASE_A_PART`) : celles de la relance et de la contre-attaque sont de ta zone (l'échappée, la sortie de zone, la longue passe), celles de l'entrée sont de la zone neutre. 62 cartes de leur zone, 47 de la tienne, 9 neutres, 57 sans phase.
+- **Mesuré** (40 matchs de robot) : 53 % des arrêts en zone neutre, 25 % dans leur zone, 22 % dans la tienne ; sur les cartes offertes, 135 dans leur phase, 31 à contre-pied, 262 sans effet de phase. 64 saisons du malin en bêta : 111,2 points (110,7 avant), 86 % en séries (84 %).
+- **Ce qui reste ouvert** : peu de cartes neutres pour une phase qui tient la moitié des arrêts ; ce que l'élan donne ; la posture d'équipe.
+

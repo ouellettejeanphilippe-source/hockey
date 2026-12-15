@@ -5348,6 +5348,10 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .fj-cond { padding: var(--esp-1); border-radius: var(--r-1); font-weight: 700; line-height: 1.25; }
 #cartesModal .fj-cond.oui { background: var(--carte-oui); color: var(--carte-oui-encre); }
 #cartesModal .fj-cond.non { background: var(--carte-non); color: var(--carte-non-encre); }
+/* La pastille de phase sur une carte de la main : forte dans sa phase, faible à contre-pied. */
+#cartesModal .cj-ph { position: absolute; z-index: 2; top: -8px; right: -4px; padding: 2px 6px; border-radius: var(--r-1); font: 800 var(--t-1)/1.2 var(--display); font-style: normal; }
+#cartesModal .cj-ph.oui { background: var(--carte-oui); color: var(--carte-oui-encre); }
+#cartesModal .cj-ph.non { background: var(--carte-non); color: var(--carte-non-encre); }
 :is(#cartesModal, #runModal) .fj-faits { display: flex; flex-direction: column; margin: 0; }
 :is(#cartesModal, #runModal) .fj-faits > div { display: flex; justify-content: space-between; gap: var(--esp-2); padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--noir-pur) 14%, transparent); }
 :is(#cartesModal, #runModal) .fj-faits dt { color: var(--carte-encre-2); }
