@@ -439,7 +439,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     board.querySelector('[data-cote="A"] > b').textContent = gA;
     board.querySelector('[data-cote="B"] > b').textContent = gB;
     if (moteur && moteur.surTemps) moteur.surTemps(t);
-    if (glace && moteur && moteur.jeu) glace.jouer(moteur.jeu(t), t);
+    if (glace && moteur && moteur.jeu) glace.jouer(moteur.jeu(t), t, vitesse);
   };
 
   const appliquer = e => {

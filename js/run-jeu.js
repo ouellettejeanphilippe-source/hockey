@@ -47,7 +47,7 @@ import {
   garderLaCarte, paquetDuMatch, cartesAuPaquet, briserAuPaquet, mettreAuPaquet, sortirDuPaquet,
 } from './run.js';
 import { avancer, lectureDuJeu } from './combat.js';
-import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
+import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
 import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection, nourrirLaCollection, resumeDuMatch, apresLesCharges } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
@@ -504,6 +504,7 @@ function ouvrirLeMatchACartes() {
   document.body.append(couche);
   document.body.classList.add('cartes-ouvert');
   couche.addEventListener('click', surLaCouche);
+  brancherLaMain(couche, rendreLaCouche);
   C = { M, feuille: null, bulle: '', pres: null, tVu: 0, bancOuvert: false, retour: null, retourArret: null, reprendre: null, minuterie: null, res: null };
   brancherLArret({ esc, mug: headshotHtml, court: c => teamShort(M[c].T), vif: c => couleurVive(M[c].T.tag), E: C, rendre: rendreLaCouche,
     noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler });

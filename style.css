@@ -4137,13 +4137,16 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-jeu { position: absolute; inset: 0; overflow: hidden; border-radius: 14% / 33%; pointer-events: none; }
 .gl-jeu[hidden] { display: none; }
 .gl-zone { position: absolute; top: 0; bottom: 0; opacity: 0.2; transition: left 700ms var(--e-sortie), width 700ms var(--e-sortie); }
-.gl-face { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; border: 2.5px solid var(--gl-a); background: var(--patinoire-creux); color: var(--noir); box-shadow: 0 1px 3px color-mix(in srgb, var(--noir) 55%, transparent); transition: left 1100ms var(--e-sortie), top 1100ms var(--e-sortie); }
+.gl-face { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; border: 2.5px solid var(--gl-a); background: var(--patinoire-creux); color: var(--noir); box-shadow: 0 1px 3px color-mix(in srgb, var(--noir) 55%, transparent); transition: left 880ms linear, top 880ms linear; }
 .gl-face.b { border-color: var(--gl-b); }
 .gl-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); transform-origin: 50% 42%; }
 .gl-face.porteur { width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 2; box-shadow: 0 0 0 2.5px var(--or-palier), 0 2px 8px color-mix(in srgb, var(--noir) 65%, transparent); }
-.gl-rondelle { position: absolute; z-index: 3; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--noir); box-shadow: 0 0 0 1.5px var(--patinoire-blanc); transition: left 900ms var(--e-sortie), top 900ms var(--e-sortie); }
-.gl-nom { position: absolute; z-index: 4; transform: translate(-50%, 19px); padding: 2px 5px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 85%, transparent); color: var(--patinoire-blanc); font: 800 var(--t-1)/1 var(--display); white-space: nowrap; transition: left 1100ms var(--e-sortie), top 1100ms var(--e-sortie); }
+.gl-rondelle { position: absolute; z-index: 3; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--noir); box-shadow: 0 0 0 1.5px var(--patinoire-blanc); transition: left 880ms linear, top 880ms linear; }
+.gl-nom { position: absolute; z-index: 4; transform: translate(-50%, 19px); padding: 2px 5px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 85%, transparent); color: var(--patinoire-blanc); font: 800 var(--t-1)/1 var(--display); white-space: nowrap; transition: left 880ms linear, top 880ms linear; }
 .gl-nom.haut { transform: translate(-50%, -34px); }
+.gl-nom[hidden], .gl-face[hidden], .gl-jeu.rapide .gl-face:not(.gl-tireur) { display: none; }
+.gl-jeu.rapide .gl-rondelle { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
+.gl-tireur { transition: none; }
 .gl-elan { display: grid; grid-template-columns: auto 1fr auto; gap: var(--esp-2); align-items: center; padding-top: var(--esp-1, 4px); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
 .gl-elan .a { color: var(--gl-a); }
 .gl-elan .b { color: var(--gl-b); }
@@ -5313,9 +5316,8 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) .cj-manque { opacity: 0.4; filter: grayscale(0.8); }
 :is(#cartesModal, #runModal) .cj-maudite { filter: grayscale(0.5) drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
 /* L'arrêt : tes cartes de front (quatre au téléphone), celle qu'on a touchée cerclée ; dessous, ce qu'on sait d'eux ou sa fiche. */
-#cartesModal .cj-rack, #cartesModal .cj-table { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); }
+#cartesModal .cj-table { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); }
 #cartesModal .cj-table { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--esp-1) 0; }
-#cartesModal .cj-rack { flex: none; padding: 3px; }
 :is(#cartesModal, #runModal) :where(button).cj-carte { display: block; min-width: 0; border-radius: var(--r-1); }
 :is(#cartesModal, #runModal) button.cj-carte[aria-pressed="true"] { outline: 3px solid var(--or); outline-offset: 1px; }
 :is(#cartesModal, #runModal) button.cj-carte:active { transform: translateY(1px); }
@@ -5323,19 +5325,19 @@ body.cartes-ouvert #liveModal { z-index: 430; }
    touche monte. Chaque carte montre au moins 44 px ; une grosse main se resserre jusque-là, puis glisse du pouce. `--d` : son écart au milieu. */
 #cartesModal .cj-tete h4 { font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--or); }
 #cartesModal .cj-main { --l: 96px; --pas: clamp(44px, calc((100% - var(--l)) / max(1, var(--n) - 1)), 84px); display: flex; flex: none; justify-content: safe center; margin: 0 calc(-1 * var(--esp-3)); padding: 26px var(--esp-5) var(--esp-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-#cartesModal .cj-main > .cj-carte { position: relative; flex: none; width: var(--l); margin-left: calc(var(--pas) - var(--l)); transform-origin: 50% 120%; transform: rotate(calc(var(--d) * 30deg / max(6, var(--n)))) translateY(calc(var(--d) * var(--d) * 60px / (var(--n) * var(--n)))); transition: transform 0.15s ease-out; }
+#cartesModal .cj-main > .cj-carte { position: relative; flex: none; touch-action: pan-x; -webkit-touch-callout: none; user-select: none; width: var(--l); margin-left: calc(var(--pas) - var(--l)); transform-origin: 50% 120%; transform: rotate(calc(var(--d) * 30deg / max(6, var(--n)))) translateY(calc(var(--d) * var(--d) * 60px / (var(--n) * var(--n)))); transition: transform 0.15s ease-out; }
 #cartesModal .cj-main > .cj-carte:first-child { margin-left: 0; }
 #cartesModal .cj-main > .cj-carte[aria-pressed="true"] { z-index: 1; transform: translateY(-20px); }
+/* Une carte de la main ne défile pas vers le haut : glissée, elle joue. La carte en grand couvre la feuille ; un toucher la referme. */
+#cartesModal .cj-grand { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-3); padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 90%, transparent); }
+#cartesModal .cj-grand-face { flex: none; width: min(56%, 230px); }
+#cartesModal .cj-grand .fj { align-self: stretch; }
 #cartesModal .cj-morte { filter: grayscale(0.9) brightness(0.6); }
 /* « Jouer » reste à l'écran quand la fiche défile ; sur un écran court, les cartes d'office et la main rapetissent pour lui laisser la place. */
-#cartesModal .feuille.moment .fj-choix > .btn { position: sticky; bottom: 0; }
 /* Le budget de l'arrêt et « Au jeu » : ce qui décide, toujours à l'écran, entre la fiche et ta main. Une carte mise au jeu se lève, cerclée de vert. */
 #cartesModal .mc-budget > span { min-width: 0; font: 700 var(--t-2)/1.2 var(--display); color: var(--encre-2); }
 #cartesModal .mc-budget > span b { color: var(--or); font-size: var(--t-4); }
-#cartesModal .cj-prise { outline: 3px solid var(--bon); outline-offset: 1px; }
-#cartesModal .cj-main > .cj-prise { z-index: 1; transform: translateY(-14px); }
 @media (max-height: 700px) {
-  #cartesModal .feuille.moment .cj-rack { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #cartesModal .feuille.moment .cj-main { --l: 78px; padding-top: 22px; }
 }
 #cartesModal .fj-invite { font: 700 var(--t-3)/1.25 var(--display); color: var(--or); }
@@ -5357,7 +5359,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) .fj-faits dt { color: var(--carte-encre-2); }
 :is(#cartesModal, #runModal) .fj-faits dd { margin: 0; font: 700 var(--t-3)/1.2 var(--display); text-align: right; }
 #cartesModal .fj-ligne { margin: 0; font: 700 var(--t-2)/1.3 var(--display); color: var(--carte-encre-2); }
-#cartesModal .fj .btn.go { width: 100%; }
 /* Alignement › Paquet, au bureau : ton paquet sur une table, quatre cartes de front au téléphone, ses places vides ; la fiche de la carte touchée, sous la table. */
 #runModal .cj-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin-bottom: 12px; }
 #runModal .cj-vide { aspect-ratio: 5 / 7; border-radius: var(--r-1); box-shadow: inset 0 0 0 1.5px var(--filet); }
@@ -5464,7 +5465,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .feuille.collection h4 { margin-top: var(--esp-2); font: 700 var(--t-3)/1.2 var(--display); color: var(--encre-2); }
 @media (min-width: 900px) {
   #cartesModal .feuille.moment { max-width: 860px; }
-  #cartesModal .cj-rack { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #cartesModal .cj-table { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 

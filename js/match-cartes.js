@@ -17,7 +17,7 @@ import { couleurVive } from './logos.js';
 import { creerMatch, avancer, lectureDuJeu, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, ADJOINTS, CARTES, FAMILLE, REGLE, RENCONTRES } from './combat.js';
 import { chargerOrigines } from './origines.js';
 import { diffuserMatch } from './direct.js';
-import { brancherLArret, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel } from './arret.js';
+import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel } from './arret.js';
 import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
 import { sommaireHtml } from './bilan.js';
 import { jeuDuCartable } from './cartable.js';
@@ -43,6 +43,7 @@ export function ouvrirMatchCartes(c) {
   document.body.appendChild(el);
   document.body.classList.add('cartes-ouvert');
   el.addEventListener('click', surClic);
+  brancherLaMain(el, rendre);
   window.addEventListener('keydown', surTouche);
   E = { phase: 'avant', moi: 0, lui: 1, aMort: true, M: null, feuille: null, minuterie: null, bulle: '', local: 'A', graine: null, soir: null, retour: null, charge: true };
   brancherLArret({ esc: x => ctx.esc(x), mug: p => ctx.mug(p), court: c => CLUBS[c === 'A' ? E.moi : E.lui].court, vif: c => vifDe(c), E, rendre });
