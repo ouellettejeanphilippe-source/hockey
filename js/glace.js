@@ -197,6 +197,8 @@ const PLACES = {
   zone: { avec: { D: [[128, 62], [128, 24]], F: [[170, 46], [158, 72], [164, 22]] }, sans: { F: [[160, 44], [150, 64], [148, 30]], D: [[174, 34], [176, 54]] } },
 };
 PLACES.tir = PLACES.zone;
+/* Une pose de la glace par 900 ms ; à quatre minutes de jeu par seconde et plus, seulement la rondelle, et le tireur 800 ms à chaque tir. */
+const POSE = 900, RAPIDE = 4, TIREUR_VU = 800;
 const MOTS_DU_JEU = { sortie: 'sortie de zone', neutre: 'en zone neutre', zone: 'dans la zone de', tir: 'au tir, dans la zone de' };
 /* Chaque joueur prend une place de son poste ; un attaquant de trop prend une place de défenseur, et l'inverse. */
 function placer(vue, places, miroir, cle) {
@@ -222,10 +224,10 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
   const g = conteneur.querySelector('.gl-tirs'), dit = conteneur.querySelector('.gl-dit'), cadre = conteneur.querySelector('.gl-cadre');
   conteneur.style.setProperty('--gl-a', couleurs.A);
   conteneur.style.setProperty('--gl-b', couleurs.B);
-  let n = 0, jeu = null, vu = '';
+  let n = 0, jeu = null, pose = 0, tireur = null;
   const faces = new Map();
   const monter = () => {
-    cadre.insertAdjacentHTML('beforeend', '<div class="gl-jeu"><i class="gl-zone"></i><i class="gl-rondelle"></i><b class="gl-nom"></b></div>');
+    cadre.insertAdjacentHTML('beforeend', '<div class="gl-jeu"><i class="gl-zone"></i><i class="gl-rondelle"></i><b class="gl-nom"></b><span class="gl-face gl-tireur" hidden></span></div>');
     conteneur.insertAdjacentHTML('beforeend', `<div class="gl-elan"><span class="a">${tags.A}</span><i><u></u></i><span class="b">${tags.B}</span></div>`);
     jeu = cadre.querySelector('.gl-jeu');
   };
@@ -241,18 +243,30 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
       c.setAttribute('class', `gl-pt ${e.cote === 'A' ? 'a' : 'b'}${e.type === 'but' ? ' but' : ''}${muet ? ' fixe' : ''}`);
       g.appendChild(c);
       n++;
+      const joueur = e.type === 'but' ? e.but && e.but.marqueur : e.tireur;
+      // En avance rapide, la glace ne garde que la rondelle : le tir y montre son tireur, là où il tire, le temps de le voir.
+      if (!muet && jeu && jeu.classList.contains('rapide') && joueur) {
+        const el = jeu.querySelector('.gl-tireur'), nom = jeu.querySelector('.gl-nom');
+        el.className = `gl-face gl-tireur porteur ${e.cote === 'A' ? 'a' : 'b'}`; el.innerHTML = visage(joueur); el.hidden = false; en(el, pos.x, pos.y);
+        const r = jeu.querySelector('.gl-rondelle'); r.style.transition = 'none'; en(r, pos.x + 5, pos.y + 6); en(nom, pos.x, pos.y);
+        dit.innerHTML = `<b>${nomDe(joueur)} ${e.type === 'but' ? 'marque' : 'tire'}</b> · ${ZONES[pos.zone].nom}`; nom.textContent = nomDe(joueur); nom.hidden = false; nom.classList.toggle('haut', pos.y > 60);
+        clearTimeout(tireur); tireur = setTimeout(() => { el.hidden = true; nom.hidden = true; }, TIREUR_VU);
+      }
       if (!muet && !jeu) {
-        const joueur = e.type === 'but' ? e.but && e.but.marqueur : e.tireur;
         dit.textContent = `${pos.role ? `${pos.role.ico} ` : ''}${nomDe(joueur)} · ${ZONES[pos.zone].nom}${pos.accord ? ` · ${pos.accord}` : ''}${e.type === 'but' ? ' · but' : ''}`;
       }
       return pos;
     },
-    jouer(L, t) {
+    jouer(L, t, vitesse = 1) {
       if (!visage || !tags) return;
       if (!jeu) monter();
       jeu.hidden = !L;
-      if (!L || L.cle + L.phase === vu) return;
-      vu = L.cle + L.phase;
+      // La glace se pose au rythme de l'œil, pas du match (JP, 14 déc. 2026 : *l'animation manque de fluidité, surtout quand avancée rapide*) : à deux
+      // minutes de jeu par seconde, une lecture dure un dixième de seconde. Une pose par `POSE` ms, et chaque visage glisse jusqu'à la suivante.
+      const ici = performance.now(), rapide = vitesse >= RAPIDE;
+      if (!L || ici - pose < POSE) return;
+      pose = ici;
+      jeu.classList.toggle('rapide', rapide);
       // Comme les tirs : A attaque à droite, sauf en deuxième période.
       const per = t >= 60 ? 4 : Math.min(3, Math.floor(t / 20) + 1), aDroite = (per === 2) !== (L.cote === 'A'), o = L.cote === 'A' ? 'B' : 'A';
       const P = PLACES[L.phase], tous = [...placer(L[L.cote], P.avec, !aDroite, L.cle).map(x => ({ ...x, c: L.cote })), ...placer(L[o], P.sans, !aDroite, L.cle).map(x => ({ ...x, c: o }))];
@@ -269,8 +283,9 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
       // La zone allumée : le tiers où est la rondelle, à la couleur du club qui l'a.
       const tiers = L.phase === 'neutre' ? [75, 50] : (L.phase === 'sortie') === aDroite ? [0, 75] : [125, 75];
       zone.style.left = `${tiers[0] / 2}%`; zone.style.width = `${tiers[1] / 2}%`; zone.style.background = `var(--gl-${L.cote === 'A' ? 'a' : 'b'})`;
-      if (porteur) { en(rondelle, porteur.x + 5, porteur.y + 6); en(nom, porteur.x, porteur.y); nom.textContent = nomDe(porteur.p); nom.classList.toggle('haut', porteur.y > 60); }
-      dit.innerHTML = `<b>${nomDe(L.porteur)} a la rondelle</b> · ${MOTS_DU_JEU[L.phase]}${L.phase === 'zone' || L.phase === 'tir' ? ` ${tags[o]}` : ''}`;
+      const libre = jeu.querySelector('.gl-tireur').hidden;
+      if (porteur && libre) { rondelle.style.transition = ''; en(rondelle, porteur.x + 5, porteur.y + 6); en(nom, porteur.x, porteur.y); nom.textContent = nomDe(porteur.p); nom.classList.toggle('haut', porteur.y > 60); nom.hidden = rapide; }
+      if (libre) dit.innerHTML = `<b>${nomDe(L.porteur)} a la rondelle</b> · ${MOTS_DU_JEU[L.phase]}${L.phase === 'zone' || L.phase === 'tir' ? ` ${tags[o]}` : ''}`;
       const u = conteneur.querySelector('.gl-elan u'), l = Math.abs(L.elan) * 50;
       u.style.width = `${l}%`; u.style.left = L.elan > 0 ? `${50 - l}%` : '50%'; u.style.background = `var(--gl-${L.elan > 0 ? 'a' : 'b'})`;
     },
