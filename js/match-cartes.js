@@ -179,7 +179,7 @@ function lancerDirect() {
       lacherLeBanc();
       E.phase = 'fin'; E.feuille = null; rendre(); },
     moteur: {
-      borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t),
+      borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t), humain: M.humain || 'A',
       onArret: reprendre => { E.reprendre = reprendre; E.feuille = { sorte: 'moment' }; rendre(); },
       auBout: () => { let garde = 0; while (!M.fini && garde++ < 60) avancer(M, M.attente ? 'coach' : null); E.feuille = null; E.reprendre = null; rendre(); },
     } });

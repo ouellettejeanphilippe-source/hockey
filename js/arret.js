@@ -7,7 +7,7 @@
  * Le côté joué est `M.humain` (A ou B). L'écran qui s'en sert se branche (`brancherLArret`) avec :
  *   esc, mug        les outils du jeu ;
  *   court(c), vif(c) le nom court et la couleur d'un club ;
- *   E               l'état de la couche : `M`, `feuille` (ce qui est ouvert par-dessus), `bulle`, `pres`, `tVu`, `bancOuvert`,
+ *   E               l'état de la couche : `M`, `feuille` (ce qui est ouvert par-dessus), `bulle`, `pres`, `tVu`,
  *                   `retour`, `retourArret`, `reprendre`, `minuterie` ;
  *   rendre()        redessiner la couche ; noter(geste) (la run seulement) : garder un geste à mesure ;
  *   apres()         (facultatif) ce qui suit une carte jouée, avant le dessin (la run : le sifflet).
@@ -107,10 +107,10 @@ function momentHtml(M) {
   const plus = f.plus ? `<div class="fc"><p class="sit">${esc(m.nom)} · ${esc(m.situation)}</p>${m.phase ? `<p class="eux">Mise en jeu ${PHASES[m.phase]} : une carte de cette phase vaut ${ecartPhase(REGLE.PHASE_FORTE)}.</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${glace}${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}
       <p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p></div>` : '';
   return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)} · ${esc(m.situation)}">${plus}
-    <div class="cj-zone${posees.length ? ' pleine' : ''}"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span>
-      <div class="cj-posees">${posees.length ? posees.map(x => bouton(x, 0)).join('') : '<i class="cj-invite">Glisse une carte ici</i>'}</div>
-      <button type="button" class="btn go" data-a="jouer">${posees.length ? 'Au jeu' : 'Passer'}</button>
-      <p class="cj-pied">${f.refus ? `<b>${esc(f.refus)}</b>` : ''}<button type="button" class="mc-lien" data-a="plus" aria-expanded="${!!f.plus}">${f.plus ? 'Moins' : 'Détail'}</button><button type="button" class="mc-lien" data-a="main">Paquet ${M[h].pioche.length}</button></p></div>
+    <div class="cj-zone${posees.length ? ' pleine' : ''}"><div class="cj-posees">${posees.length ? posees.map(x => bouton(x, 0)).join('') : '<i class="cj-invite">Dépose tes cartes sur la glace</i>'}</div>
+      ${f.refus ? `<p class="cj-pied">${esc(f.refus)}</p>` : ''}
+      <div class="cj-jouer"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span><button type="button" class="btn go" data-a="jouer">${posees.length ? 'Au jeu' : 'Passer'}</button></div>
+      <p class="cj-liens"><button type="button" class="mc-lien" data-a="plus" aria-expanded="${!!f.plus}">${f.plus ? 'Moins' : 'Détail'}</button><button type="button" class="mc-lien" data-a="main">Paquet ${M[h].pioche.length}</button></p></div>
     <div class="cj-main" style="--n:${enMain.length}">${enMain.map((x, i) => bouton(x, i - (enMain.length - 1) / 2)).join('')}</div>
     ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}${grandHtml(M, cartes.find(x => x.cle === f.grand))}</div>`;
 }
@@ -162,19 +162,19 @@ function brassageHtml(M) {
     <div class="fc">${[0, 1, 2, 3].map(u => bloc('F', u)).join('')}${[0, 1, 2].map(u => bloc('D', u)).join('')}</div></div>`;
 }
 
-/* ---------- le banc, dans le direct : une ligne par trio et par paire, la barre des jambes, l'unité sur la glace marquée ---------- */
+/* ---------- le banc, dans le direct, à côté de la glace debout : eux en haut (leur filet est en haut), toi en bas ; les cinq qui sont sur la glace, puis
+   les jambes de chaque trio et de chaque paire, l'unité sur la glace cerclée. Un toucher ouvre les unités du club. ---------- */
 function bancHtml(M) {
   const E = X.E, l = E.pres, plein = S => ({ F: S.U.F.map(() => 100), D: S.U.D.map(() => 100) });
   const en = (l && l.en) || { A: plein(M.A), B: plein(M.B) };
   const club = c => {
     const S = M[c], x = l ? l[c] : null, fe = x && x.sit === 'FE';
-    const rangee = (g, u) => { const js = S.U[g][u]; if (!js.length) return ''; const e = en[c][g][u] ?? 100, sur = fe && (g === 'F' ? x.u === u : x.pd === u);
-      return `<li class="${sur ? 'sur' : ''}" role="button" tabindex="0" data-a="fiche" data-v="${c}:${g}:${u}"><span class="bn-n"><b>${g === 'F' ? `${ORD[u]} trio` : `${ORD[u]} paire`}</b> ${esc(js.map(nomCourt).join(' · '))}</span>${barre(e, sur)}<em>${sur ? 'sur la glace · ' : ''}${motJambes(e)}</em></li>`; };
-    const quoi = !x ? 'au vestiaire' : x.sit === 'AN' ? `en avantage, ${x.nom}` : x.sit === 'DN' ? 'à quatre' : `${nomUnite('F', x.u)} et ${nomUnite('D', x.pd)} sur la glace`;
-    const tete = `<p class="bn-t"><b>${esc(S.tag)}</b> <span>${esc(quoi)}</span>${E.bancOuvert ? '' : `<span class="bn-m">${S.U.F.map((js, u) => (js.length ? barre(en[c].F[u] ?? 100, fe && x.u === u) : '')).join('')}</span>`}</p>`;
-    return `<div class="bn-c" style="--vif:${X.vif(c)}">${tete}${E.bancOuvert ? `<ul>${S.U.F.map((_, u) => rangee('F', u)).join('')}${S.U.D.map((_, u) => rangee('D', u)).join('')}</ul>` : ''}</div>`;
+    const quoi = !x ? 'au vestiaire' : x.sit === 'AN' ? 'en avantage' : x.sit === 'DN' ? 'à quatre' : `${nomUnite('F', x.u)} · ${nomUnite('D', x.pd)}`;
+    const barres = g => `<span class="bn-m">${S.U[g].map((js, u) => (js.length ? barre(en[c][g][u] ?? 100, fe && (g === 'F' ? x.u : x.pd) === u) : '')).join('')}</span>`;
+    return `<div class="bn-c" style="--vif:${X.vif(c)}" role="button" tabindex="0" data-a="lignes" data-v="${c}" aria-label="${c === M.humain ? 'Tes unités' : 'Leurs unités'}"><p class="bn-t"><b>${esc(S.tag)}</b> <span>${esc(quoi)}</span></p>
+      ${fe ? `<ul>${[...S.U.F[x.u], ...(S.U.D[x.pd] || [])].map(p => `<li>${esc(nomCourt(p))}</li>`).join('')}</ul>` : ''}${barres('F')}${barres('D')}</div>`;
   };
-  return `<div class="cartes-banc ${E.bancOuvert ? 'ouvert' : ''}"><button type="button" class="bn-plie" data-a="banc" aria-expanded="${!!E.bancOuvert}">Le banc ${E.bancOuvert ? '▴ replier' : '▾ déplier'}</button>${club(M.humain || 'A')}${club(autre(M.humain || 'A'))}</div>`;
+  return `<div class="cartes-banc">${club(autre(M.humain || 'A'))}${club(M.humain || 'A')}</div>`;
 }
 /*
  * LA FICHE D'UNE UNITÉ, la même partout : les joueurs et leur cote sur 20, l'attaque et la défense, deux axes, les jambes,
@@ -243,7 +243,8 @@ export function lignesDeCartes(M) {
 export function feuilleHtml(M, plus = () => '') {
   const f = X.E.feuille;
   if (!f) return '';
-  const fond = f.sorte === 'moment' || f.sorte === 'retour' ? '<div class="mc-voile fixe"></div>' : '<div class="mc-voile" data-a="fermer"></div>';
+  // À l'arrêt, pas de voile : la glace est la zone de jeu, et le banc reste à portée (JP, 15 déc. 2026 : *pas besoin de rendre le fond noir*).
+  const fond = f.sorte === 'moment' ? '' : f.sorte === 'retour' ? '<div class="mc-voile fixe"></div>' : '<div class="mc-voile" data-a="fermer"></div>';
   return fond + (f.sorte === 'lignes' ? lignesHtml(M, f.cote) : f.sorte === 'brassage' ? brassageHtml(M) : f.sorte === 'main' ? mainHtml(M) : f.sorte === 'fiche' ? ficheHtml(M, f.cote, f.g, f.u) : f.sorte === 'retour' ? retourHtml(M) : f.sorte === 'moment' ? momentHtml(M) : plus(f));
 }
 
@@ -279,7 +280,15 @@ export function brancherLaMain(racine, rendre) {
   };
   const noter = (L, avant) => ({ sig: L.sig, sorte: L.sorte, r: new Map(L.cartes.map(el => [el.dataset.v, boite(el)])), grand: L.g ? { v: L.g.dataset.v, c: boite(L.g.querySelector('.cj-grand-face')) } : null,
     connues: L.f ? new Set(L.cartes.map(el => el.dataset.v)) : avant.connues, posees: L.cartes.filter(el => el.closest('.cj-zone')).map(el => boite(el)) });
+  // La zone de jeu se pose sur la patinoire du direct, qui s'efface un peu dessous le temps de l'arrêt.
+  const caler = () => {
+    const z = racine.querySelector('.feuille.moment .cj-zone'), g = document.querySelector('#liveModal .live-glace'), c = g && g.querySelector('.gl-cadre');
+    if (g) g.classList.toggle('arret', !!z);
+    if (z && c) { const b = c.getBoundingClientRect(); Object.assign(z.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); }
+  };
+  window.addEventListener('resize', caler);
   const suivre = () => {
+    caler();
     const L = lire(); if (L.sig === vu.sig) return;
     const avant = vu, haut = window.innerHeight;
     if (!calme() && L.sorte === 'moment') {
@@ -304,7 +313,7 @@ export function brancherLaMain(racine, rendre) {
   const relire = () => { const L = lire(); if (L.sorte !== 'moment') return; vu = noter(L, vu); if (d && d.fantome) vu.r.set(d.v, boite(d.fantome)); };
   const carteDe = e => (e.target.closest ? e.target.closest('.feuille.moment .cj-carte[data-v]:not(.cj-fantome)') : null);
   const zone = () => racine.querySelector('.feuille.moment .cj-zone');
-  const dessus = e => { const z = zone(); if (!z) return false; const b = z.getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top - 20 && e.clientY <= b.bottom + 8; };
+  const dessus = e => { const z = zone(); if (!z) return false; const b = z.getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom; };
   // La carte qu'on tient est un double posé par-dessus la feuille (la main défile de côté, elle couperait la carte qui en sort) ; la vraie attend, invisible.
   const prendre = () => {
     const c = boite(d.el), w = d.el.offsetWidth, h = d.el.offsetHeight, g = d.el.cloneNode(true);
@@ -376,7 +385,6 @@ export const GESTES_DE_L_ARRET = {
   grand(v) { const f = X.E.feuille; if (f && f.sorte === 'moment') f.grand = v; },
   petit() { const f = X.E.feuille; if (f) f.grand = null; },
   continuer() { X.E.feuille = null; X.rendre(); relancer(); return true; },
-  banc() { X.E.bancOuvert = !X.E.bancOuvert; majBanc(X.E.tVu || 0, true); return true; },
   main() { const E = X.E; E.retour = E.feuille && E.feuille.sorte === 'moment'; E.feuille = { sorte: 'main' }; },
   brassage() { const E = X.E; E.retour = E.feuille ? E.feuille.sorte : null; E.retourArret = E.feuille && E.feuille.arret; E.feuille = { sorte: 'brassage', pris: null, dit: '' }; },
   echange(v) {
