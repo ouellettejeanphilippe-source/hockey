@@ -1,4 +1,4 @@
-# 16 déc. 2026 · Chaque geste nommé sur la glace, tenu le temps de le lire (4.44.0)
+# 16 déc. 2026 · Chaque geste nommé sur la glace, tenu le temps de le lire (4.45.0)
 
 JP (16 déc.) : *les animations ont toujours pas de sens*. À la question « corriger quoi ? », il a choisi sur carte **« Garder le mouvement, nommer »** : les visages patinent encore entre les jeux, mais chaque geste est nommé et tenu plus longtemps.
 

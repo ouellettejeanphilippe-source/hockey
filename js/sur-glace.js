@@ -28,6 +28,7 @@
 import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
+import { cellules, lignes } from './formation.js';
 import { nouvelleGraine, autoRoster, copieDeJoueur, SLOTS } from './sim.js';
 import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
@@ -159,6 +160,14 @@ let taille = { w: 1, h: 1, dpr: 1, large: false };
 let tonVisage = VEDETTES[0];
 let choix = null;        // l'affiche : { A: { saison, club }, B: {…}, periode, horsjeu, degagement, series, deux, difficulte, vibration, strategie }
 let couleurs = chandails({ bg: COULEURS.toi, ink: COULEURS.blanc, stripe: COULEURS.encreBlanc }, { bg: COULEURS.plot, ink: COULEURS.blanc });
+/*
+ * LE TRACÉ DU PLACEMENT (16 déc. 2026 ; JP : *leurs zones d'influence*, *des « lignes » entre les joueurs*) : la touche V
+ * le montre et le cache. Sous les patineurs, la zone de chacun (sa cellule de Voronoï : ce qui est plus près de lui que
+ * de tout autre) à la couleur de son club, et les lignes de son club (la triangulation de Delaunay : qui est voisin de
+ * qui). Un outil pour voir la formation, pas un affichage du match : rien ne le montre d'office.
+ */
+const TRACE_PLACEMENT = { zone: 0.2, bord: 0.5, ligne: 0.85, large: 0.14 };
+let voirPlacement = false;
 let anims = [];          // les animations en cours : { type, t0, dur, … }
 let noms = { A: 'Toi', B: 'Eux' };
 let enfin = false;
@@ -486,6 +495,7 @@ function trioSuivant() {
 const CLAVIER = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', w: 'haut', s: 'bas', a: 'gauche', d: 'droite', ' ': 'passe', j: 'passe', Shift: 'tir', k: 'tir', Control: 'echec', l: 'echec', e: 'changer', i: 'changer', q: 'recul', u: 'recul' };
 function surTouche(ev) {
   if (ev.key === 'Escape') return;
+  if (ev.key.toLowerCase() === 'v') { if (ev.type === 'keydown' && !ev.repeat) voirPlacement = !voirPlacement; return; }
   const k = CLAVIER[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
   if (!k) return;
   touche[k] = ev.type === 'keydown';
@@ -906,6 +916,28 @@ function repereGlace() {
 }
 
 /* ---------- le dessin ---------- */
+/* Le tracé du placement, dans le repère de la glace : les zones des dix patineurs, puis les lignes de chaque club. */
+function placement() {
+  const sur = etat.patineurs.filter(s => s.surGlace);
+  const teinte = s => s.equipe === 'A' ? couleurs.A.bg : couleurs.B.club;
+  cx.lineJoin = 'round';
+  cellules(sur, { x0: -L / 2, y0: -W / 2, x1: L / 2, y1: W / 2 }).forEach((poly, i) => {
+    if (poly.length < 3) return;
+    cx.beginPath(); poly.forEach((q, k) => (k ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y))); cx.closePath();
+    cx.globalAlpha = TRACE_PLACEMENT.zone; cx.fillStyle = teinte(sur[i]); cx.fill();
+    cx.globalAlpha = TRACE_PLACEMENT.bord; cx.strokeStyle = COULEURS.blanc; cx.lineWidth = 0.06; cx.stroke();
+  });
+  cx.globalAlpha = TRACE_PLACEMENT.ligne; cx.lineWidth = TRACE_PLACEMENT.large;
+  for (const eq of ['A', 'B']) {
+    const club = sur.filter(s => s.equipe === eq);
+    if (club.length < 2) continue;
+    cx.strokeStyle = teinte(club[0]);
+    cx.beginPath();
+    for (const [i, j] of lignes(club)) { cx.moveTo(club[i].x, club[i].y); cx.lineTo(club[j].x, club[j].y); }
+    cx.stroke();
+  }
+  cx.globalAlpha = 1;
+}
 function cercle(x, y, r, remplir, trait, large) {
   cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2);
   if (remplir) { cx.fillStyle = remplir; cx.fill(); }
@@ -1466,6 +1498,7 @@ function dessiner(now) {
   portes();
   repereGlace();   // `portes` dessine en pixels d'écran : sans ça, la trace, l'anneau du receveur, la neige, ton rond et l'arc de charge partaient dans le coin de l'écran
   const R = etat.rondelle;
+  if (voirPlacement) placement();
   if (trace.length > 1) {
     cx.strokeStyle = COULEURS.trace; cx.lineWidth = 0.08; cx.lineCap = 'round';
     cx.beginPath(); cx.moveTo(trace[0].x, trace[0].y); for (const p of trace) cx.lineTo(p.x, p.y); cx.stroke();
