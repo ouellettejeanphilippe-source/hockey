@@ -26,7 +26,7 @@ Ce qui tient tout : un pas de temps fixe de 1/120 s, des mètres et des kilogram
 
 | Fonction | État | Où |
 |---|---|---|
-| La poussée et la vitesse de pointe (38 km/h en 2,5 s), par la cote du joueur | ✅ | `PATIN.accel`, `vMax`, `parametresDuPatineur` — check « la pointe » |
+| La poussée et la vitesse de pointe (34 km/h au milieu, 32 à 38 selon la cote), le départ et le lancer écartés par la cote | ✅ | `PATIN.accel`, `vMax`, `parametresDuPatineur` — check « la pointe » |
 | La roue libre : le bâton lâché, on s'arrête vite ; en poussant, les lames ne perdent rien | ✅ | `PATIN.glisse` — check « la roue libre » |
 | Le frein (le bâton à l'envers : l'arrêt des lames en travers) | ✅ | `patiner` — check « le frein » |
 | **Changer de direction en patin** : le cap tourne vers le bâton, mais les lames ne tiennent que `adherence` m/s² de côté — le rayon de virage grandit avec la vitesse, le virage serré fait dériver (la vitesse en travers s'éteint à `grip`) | ✅ | `patiner` — check « le virage le plus serré », « pivote » |

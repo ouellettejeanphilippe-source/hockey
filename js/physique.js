@@ -16,7 +16,7 @@
  * CE QUE « CRÉDIBLE » VEUT DIRE, EN CHIFFRES (tous ici, et nulle part ailleurs ; `reglesDeLaGlace` les dit) :
  *   - la rondelle pèse 170 g, roule à un frottement de 0,10 sur la glace (≈ 1 m/s perdu par seconde) ; la bande
  *     rend 55 % de la vitesse normale, le coin est un arc de 28 pieds, le poteau rend 70 %, le filet arrête tout ;
- *   - le patineur pèse ce que la LNH lui donne (85 kg sans donnée), pousse à 8 m/s², file à 38 km/h, freine à 9 ;
+ *   - le patineur pèse ce que la LNH lui donne (85 kg sans donnée), pousse à 8 m/s², file à 34 km/h, freine à 9 ;
  *     ses lames mordent de côté (`grip`), mais pas au-delà de `adherence` m/s² : cinq mètres de rayon à pleine
  *     vitesse. ARCADE (JP : *joueur trop lent ; penser à une physique arcade plus NHL 94*) : la physique reste la
  *     même, ses chiffres penchent vers la console — la pointe en deux secondes et demie, le demi-tour sur un dix
@@ -60,7 +60,7 @@ const G = 9.81;
 export const RONDELLE = { masse: 0.17, rayon: 0.038, frottement: 0.15, bande: 0.55, poteau: 0.70, filet: 0.10, rebondSol: 0.35, vitre: 2.3, longe: 0.15, colle: 1.5 };   // `frottement` à 0.15 : la rondelle roule moins loin, les passes ne glissent pas à l'infini (JP : *snappy*) ; `vitre` : plus haut que ça contre la bande, la rondelle sort du jeu
 export const PATIN = {
   masse: 85, rayon: 0.55,   // un peu plus gros que nature (JP : *joueur plus gros un peu*) : il se voit, il se frappe
-  vMax: 10.6,       // la vitesse de pointe, m/s (38 km/h)
+  vMax: 9.5,        // la vitesse de pointe, m/s (34 km/h ; 38 avant le 16 déc. 2026, JP sur carte : *10 % plus lent*)
   accel: 14,        // la poussée, m/s² : réactif comme NHL 94 (JP, 1er nov. : *mouvement plus snappy*)
   frein: 18,        // l'arrêt, m/s² : un arrêt hockey en moins d'une demi-seconde
   glisse: 3.5,      // la roue libre, m/s² : le bâton lâché, on glisse trois secondes (arcade, entre NHL 94 et le réel) ; en poussant, les lames ne perdent rien
@@ -81,7 +81,7 @@ export const PATIN = {
   // ±`ecart` entre un 1 et un 20 (±17 % avant), le trait de vitesse en ajoute la moitié, et le poids ne change le virage
   // que de ±`agilite` (un défenseur de 100 kg tournait 10 % moins court qu'un ailier de 75). Le poids reste la masse d'une
   // mise en échec : un gros frappe plus fort, il ne patine pas moins vite.
-  ecart: 0.06,
+  ecart: 0.105, ecartDepart: 0.2, milieu: 10,   // 16 déc. 2026 : la pointe et la poussée s'écartent autour de la cote du milieu, +10,5 % et +20 % à 20 (±6 % avant ; JP a rouvert sa consigne du 1er nov.)
   agilite: 0.05,
 };
 /*
@@ -99,9 +99,9 @@ export const BATON = {
   lame: [1.0, 0.0],          // où la lame tient la rondelle : un mètre devant, dans l'axe (les sprites en miroir gardent la rondelle à la lame)
   ressort: 130, amorti: 24,  // la rondelle suit la lame comme un ressort amorti (critique), serré : elle colle
   maniement: 95,             // l'accélération que la lame peut donner à la rondelle, m/s² : au-delà, elle traîne
-  passe: 16,                 // la passe, m/s (58 km/h) : plus loin, plus fort (`passeLoin`)
+  passe: 14.4,               // la passe, m/s (52 km/h ; 58 avant le 16 déc. 2026) : plus loin, plus fort (`passeLoin`)
   passeLoin: 0.4,            // ce qu'un mètre de plus ajoute à la passe, m/s, jusqu'à `passeMax`
-  passeMax: 24,
+  passeMax: 21.6,
   tirMin: 24, tirMax: 42,    // le tir, du poignet au lancer frappé chargé, m/s (86 à 151 km/h)
   charge: 0.45,              // le temps de charge d'un lancer frappé, s
   ecart: 0.025,              // l'écart-type de la visée, rad, plus à pleine charge
@@ -110,6 +110,7 @@ export const BATON = {
   large: 0.4,                // le bâton à fond de côté vise ça au-delà du poteau : on peut rater le filet, comme dans FIFA, m
   reception: 25,             // une rondelle qui arrive plus vite que ça ne se prend pas : elle dévie (25 m/s = 90 km/h)
   lachee: 0.25,              // après un tir ou une passe, la lame la laisse filer ce temps-là
+  ecartTir: 0.25,            // le lancer d'un 20 part 25 % plus vite que celui d'un joueur du milieu (`PATIN.milieu`), celui d'un 4 15 % moins vite
   prise: 0.3,                // la prise : la lame amortit la rondelle, il lui reste cette part de sa vitesse contre le patineur (sans ça, 8 % des prises de l'IA repartaient de la lame en moins d'un dixième de seconde)
   uneTemps: 0.9,             // le tir sur réception part à cette part du lancer frappé, sans charger
   hauteurMin: 1.2, hauteurMax: 4.2,   // la montée du lancer, m/s : le poignet reste bas, le frappé chargé monte aux coins du haut
@@ -215,7 +216,7 @@ export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse
  * sans se replacer : le retour est pour qui le prend.
  */
 export const PLONGEON = { portee: 0.45, elan: 3.5, duree: 0.35, sol: 0.7, frein: 8, trou: 0.6 };
-export const CHUTE = { seuil: 300, bande: 1.5, course: 1.6 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
+export const CHUTE = { seuil: 300, bande: 1.5, course: 1.4 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
 export const HARPON = { duree: 0.25, portee: 2.2, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
 /*
  * LE JEU PHYSIQUE ET LES FAUTES (2 nov. 2026, le lot 4 ; docs/revue-sur-glace-2026-11.md, la proposition 6).
@@ -305,14 +306,16 @@ export function lame(s) {
  * un patineur ordinaire (10).
  */
 export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null } = {}) {
-  // Les cotes se sentent (JP, 1er nov. : *que les stats des joueurs aient un impact*) : ±20 % de lancer ; la pointe et la
-  // poussée, elles, restent proches (`PATIN.ecart`) : la vitesse ne doit pas rendre un club injouable.
-  const f = 1 + PATIN.ecart * (clamp(cote, 1, 20) - 10.5) / 9.5;
+  // DES JOUEURS DIFFÉRENCIÉS (JP, 16 déc. 2026, sur carte : *le patin et les mains*) : entre un 4 et un 20, la pointe va de
+  // 32 à 38 km/h (`PATIN.ecart`, autour de la cote `PATIN.milieu`), le départ s'écarte du double (`PATIN.ecartDepart`), et
+  // le lancer de 15 % de moins à 25 % de plus (`BATON.ecartTir`). Avant : 37 à 40 km/h, le lancer de −12 % à +20 %.
+  const rang = (c, milieu) => (clamp(c, 1, 20) - milieu) / (20 - milieu);
+  const f = 1 + PATIN.ecart * rang(cote, PATIN.milieu), fd = 1 + PATIN.ecartDepart * rang(cote, PATIN.milieu);
   const masse = poidsLb ? poidsLb * 0.4536 : PATIN.masse;
   return {
     vMax: PATIN.vMax * f * (vitesse ? 1 + PATIN.ecart / 2 : 1),
-    accel: PATIN.accel * f,
-    tir: 0.8 + 0.02 * tir,                // × la vitesse du lancer
+    accel: PATIN.accel * fd,
+    tir: 1 + BATON.ecartTir * rang(tir, PATIN.milieu),   // × la vitesse du lancer
     precision: 1.4 - 0.04 * tir,          // × l'écart de la visée
     passe: 1.5 - 0.04 * jeu,              // × l'écart de la passe
     mej: clamp(jeu, 1, 20) / 20,          // la mise en jeu : sa cote Jeu, sur 20 (`MEJ.jeu`)

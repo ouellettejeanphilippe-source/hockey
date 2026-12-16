@@ -37,7 +37,7 @@ import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-g
 import { esc, estD, entierDeGraine, hache, borne as clampN } from './util.js';
 
 const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
-const SUIVI = 6;         // la vitesse à laquelle elle rattrape la rondelle, par seconde
+const SUIVI = 3;         // la vitesse à laquelle elle rattrape sa cible, par seconde (6 avant le 16 déc. 2026 ; JP : *elle bouge trop, trop brusque*)
 const PIXEL = 1 / 14;    // un pixel de sprite, en mètres : quatorze par mètre (la lame à quatorze pixels devant les patins) ; à l'écran, un pixel de sprite fait un nombre ENTIER de pixels (jamais de flou) : un au téléphone (la zone entière dans la largeur), deux ou trois sur un grand écran
 const FOULEES = 8;       // les images d'un tour de foulée (rendues de la même courbe que la poussée du moteur, `s.foulee`)
 const VIRAGE_PENCHE = 1.3;   // à partir de ce virage (rad/s), à vitesse, le patineur se couche dans la courbe
@@ -833,15 +833,20 @@ function mesurer() {
 }
 
 /*
- * La caméra de NHL 94 : la glace debout, TOUTE sa largeur et ses gradins dans la largeur de l'écran, et elle suit la
- * rondelle le long de la patinoire, sans jamais montrer au-delà du bout des gradins. Elle DEVANCE le jeu : un décalage
+ * La caméra de NHL 94 : la glace debout, TOUTE sa largeur et ses gradins dans la largeur de l'écran, et elle suit le
+ * jeu (`CADRE`) le long de la patinoire, sans jamais montrer au-delà du bout des gradins. Elle DEVANCE le jeu : un décalage
  * dans la direction de la rondelle, pour que tu voies où tu vas, pas d'où tu viens.
  */
-const DEVANCE = 5;      // le décalage maximal vers la direction du jeu, m
-const DEVANCE_V = 0.45; // le décalage par m/s de vitesse de la rondelle
+const DEVANCE = 2.5;    // le décalage maximal vers la direction du jeu, m (5 avant le 16 déc. 2026)
+const DEVANCE_V = 0.3;  // le décalage par m/s de vitesse de ce qu'elle suit
 // … une vitesse LISSÉE (JP : *la caméra*) : une passe, un tir ou un coup de patin changent la vitesse de la rondelle d'un
 // coup, et le décalage sautait de plusieurs mètres d'une image à l'autre ; lissée sur `DEVANCE_T` s, la caméra glisse.
-const DEVANCE_T = 0.45;
+const DEVANCE_T = 0.8;
+// CE QU'ELLE SUIT (JP, 16 déc. 2026, sur carte : *elle bouge trop, trop brusque*) : plus la rondelle seule, qu'une passe
+// envoie à 52 km/h d'un bout à l'autre, mais un point entre la rondelle et TON joueur (`toi` de l'un à l'autre), à sa
+// vitesse de patineur ; la rondelle reste toujours à `bord` m au moins du bord de l'écran. À deux, ou sans joueur à
+// toi (la reprise, la bagarre), la rondelle.
+const CADRE = { toi: 0.6, bord: 3, vMax: 10 };
 // LA MISE EN JEU, cadrée sur le cercle : le point, son cercle et tous les patineurs dedans, plus `MEJ_MARGE` m de glace
 // autour (et la hauteur d'un joueur au fond de l'écran), tant que la rondelle n'est pas tombée ; les défenseurs à la
 // bleue et les ailiers sur les traits restent à l'écran.
@@ -881,9 +886,14 @@ function camera(dt) {
   // LA BAGARRE : la caméra va aux deux qui se battent, pas à la rondelle.
   const B = etat.match && etat.match.bagarre;
   const deux = B && [B.A, B.B].map(id => etat.patineurs.find(s => s.id === id));
-  const R = deux ? { x: (deux[0].x + deux[1].x) / 2, y: (deux[0].y + deux[1].y) / 2, vx: 0, vy: 0 } : etat.rondelle;
   const f = 1 - Math.exp(-SUIVI * dt);
   const voit = long / k;
+  const toi = !deux && etat.humains.length === 1 && etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
+  const vers = (a, b) => a + (b - a) * CADRE.toi;
+  const P = etat.rondelle, lent = v => clampN(v, -CADRE.vMax, CADRE.vMax);
+  const R = deux ? { x: (deux[0].x + deux[1].x) / 2, y: (deux[0].y + deux[1].y) / 2, vx: 0, vy: 0 }
+    : toi ? { x: vers(P.x, toi.x), y: vers(P.y, toi.y), vx: toi.vx, vy: toi.vy }
+    : { x: P.x, y: P.y, vx: lent(P.vx), vy: lent(P.vy) };
   // garder [a, b] à l'écran, au plus près de c ; trop court pour les deux bouts, le milieu
   const garder = (a, b, c) => { const bas = b - voit / 2, haut = a + voit / 2; return bas <= haut ? Math.max(bas, Math.min(haut, c)) : (a + b) / 2; };
   const fv = 1 - Math.exp(-dt / DEVANCE_T);
@@ -901,6 +911,8 @@ function camera(dt) {
   // toute la largeur tient dans l'écran : la glace reste centrée, elle ne glisse plus de côté
   const ty = court / k >= W + 0.6 ? 0 : R.y + Math.max(-DEVANCE, Math.min(DEVANCE, cam.vy * DEVANCE_V));
   cam.y += (ty - cam.y) * f;
+  // LA FENÊTRE : la rondelle ne sort jamais de l'écran ; à `CADRE.bord` m du bord, elle pousse la caméra devant elle.
+  if (!deux) { const dx = Math.max(0, voit / 2 - CADRE.bord), dy = Math.max(0, court / (2 * k) - CADRE.bord); cam.x = clampN(cam.x, P.x * COS - dx, P.x * COS + dx); cam.y = clampN(cam.y, P.y - dy, P.y + dy); }
   cam.x = voit >= P_MAX - P_MIN ? (P_MAX + P_MIN) / 2 : Math.max(P_MIN + voit / 2, Math.min(P_MAX - voit / 2, cam.x));
   const demi = court / (2 * k), bout = W / 2 + GRADINS;
   cam.y = demi >= bout ? 0 : Math.max(-bout + demi, Math.min(bout - demi, cam.y));
