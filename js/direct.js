@@ -58,32 +58,36 @@ const famille = p => nom(p).split(' ').slice(-1)[0];
 /* « 1er », « 12e » : le rang d'un but ou d'une passe dans les séries ou la saison. */
 
 /*
- * LES ONGLETS DE LA PAUSE. Le direct n'a qu'un fil ; en pause, une barre
- * d'onglets s'ouvre au-dessus et laisse lire autre chose que le fil — les
- * statistiques du match à cet instant. `rendre` fabrique le contenu d'un
- * onglet au moment où on l'ouvre, et le fil revient dès qu'on reprend.
+ * LES ONGLETS DU MATCH. Au match à cartes (`fixes`), ils sont là tout le match : Glace (la patinoire et les joueurs dessous),
+ * Sommaire (le fil), Stats (JP, 16 déc. 2026 : *faudrait onglets genre glace, sommaire, stats*). Ailleurs le direct n'a qu'un
+ * fil, et la barre ne s'ouvre qu'en pause, pour lire les statistiques du match à cet instant. `rendre` fabrique les stats.
  */
-function ongletsDePause(modal, onglets, rendre) {
-  const barre = modal.querySelector('.live-onglets'), stats = modal.querySelector('.live-stats'), feed = modal.querySelector('.live-feed'), etat = modal.querySelector('.live-etat');
-  if (!barre || !stats) return { ouvrir() {}, fermer() {}, rafraichir() {} };
+function ongletsDuMatch(modal, onglets, rendre, fixes) {
+  const barre = modal.querySelector('.live-onglets'), stats = modal.querySelector('.live-stats'), feed = modal.querySelector('.live-feed'), etat = modal.querySelector('.live-etat'), glace = modal.querySelector('.live-glace');
+  if (!barre || !stats) return { ouvrir() {}, fermer() {}, rafraichir() {}, voir() {} };
   let courant = onglets[0].cle;
   const montrer = cle => {
     courant = cle;
-    barre.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.onglet === cle));
-    const fil = cle === onglets[0].cle;
-    feed.hidden = !fil;
-    stats.hidden = fil;
-    if (etat) etat.hidden = !fil;
-    if (!fil) stats.innerHTML = rendre(cle);
+    barre.querySelectorAll('button').forEach(b => { const on = b.dataset.onglet === cle; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    feed.hidden = cle !== 'fil';
+    stats.hidden = cle !== 'stats';
+    if (etat) etat.hidden = cle !== (fixes ? 'glace' : 'fil');
+    if (fixes && glace) glace.hidden = cle !== 'glace';
+    if (cle === 'stats') stats.innerHTML = rendre();
+    else if (cle === 'fil') feed.scrollTop = feed.scrollHeight;
   };
+  const poser = () => {
+    barre.innerHTML = onglets.map(o => `<button type="button" role="tab" data-onglet="${o.cle}">${o.titre}</button>`).join('');
+    barre.querySelectorAll('button').forEach(b => { b.onclick = () => montrer(b.dataset.onglet); });
+    barre.hidden = false;
+    montrer(courant);
+  };
+  if (fixes) poser();
   return {
-    ouvrir() {
-      barre.innerHTML = onglets.map(o => `<button type="button" data-onglet="${o.cle}" class="${o.cle === courant ? 'on' : ''}">${o.titre}</button>`).join('');
-      barre.querySelectorAll('button').forEach(b => { b.onclick = () => montrer(b.dataset.onglet); });
-      barre.hidden = false;
-      montrer(courant);
-    },
-    fermer() {
+    ouvrir() { if (!fixes) poser(); else if (!stats.hidden) stats.innerHTML = rendre(); },
+    /* `tout` : le direct se ferme, la barre part avec lui ; sinon les onglets fixes restent où ils sont. */
+    fermer(tout) {
+      if (fixes && !tout) return;
       barre.hidden = true;
       feed.hidden = false;
       stats.hidden = true;
@@ -91,7 +95,8 @@ function ongletsDePause(modal, onglets, rendre) {
       stats.innerHTML = '';
       courant = onglets[0].cle;
     },
-    rafraichir() { if (!stats.hidden) stats.innerHTML = rendre(courant); },
+    rafraichir() { if (!stats.hidden) stats.innerHTML = rendre(); },
+    voir(cle) { if (fixes && courant !== cle) montrer(cle); },
   };
 }
 
@@ -250,12 +255,13 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
 
   let timer = null, termine = false, enPause = false, fini = false, enArret = false, rapide = false, pauseDePeriode = false, arret = null;
   const stop = () => { if (timer) { cancelAnimationFrame(timer); timer = null; } };
-  const onglets = ongletsDePause(modal, [{ cle: 'fil', titre: 'Fil' }, { cle: 'stats', titre: 'Statistiques du match' }], () => statsDuMatch());
+  const cartes = !!(moteur && moteur.jeu);
+  const onglets = ongletsDuMatch(modal, cartes ? [{ cle: 'glace', titre: 'Glace' }, { cle: 'fil', titre: 'Sommaire' }, { cle: 'stats', titre: 'Stats' }] : [{ cle: 'fil', titre: 'Fil' }, { cle: 'stats', titre: 'Statistiques du match' }], () => statsDuMatch(), cartes);
   const fermer = () => {
     if (termine) return;
     termine = true;
     stop();
-    onglets.fermer();
+    onglets.fermer(true);
     window.removeEventListener('keydown', clavier);
     modal.style.display = 'none';
     modal.classList.remove('en-pause');
@@ -339,9 +345,9 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    * sommaire). Sans conteneur (un autre écran), rien.
    */
   const zoneGlace = modal.querySelector('.live-glace');
-  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag).duel, B: ctx.band(B.tag).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: moteur && moteur.jeu ? moteur.humain : null })) : null;
+  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag).duel, B: ctx.band(B.tag).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes ? moteur.humain : null })) : null;
   // Le match à cartes se joue sur une glace debout, le banc à côté (JP, 15 déc. 2026) ; les autres directs gardent la glace couchée.
-  modal.querySelector('.live-sheet').classList.toggle('debout', !!(moteur && moteur.jeu));
+  modal.querySelector('.live-sheet').classList.toggle('debout', cartes);
   /*
    * LES SONS DU DIRECT (S74b) : la sirène d'un but, le sifflet d'une punition
    * et d'une fin de période, un coup mat sur un arrêt dangereux — ceux du
@@ -638,12 +644,14 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     t = Math.min(t + dt * vitesse, Math.max(t, borne()));
     while (iEv < ev.length && ev[iEv].instant <= t && !fini && !enArret) {
       const p = appliquer(ev[iEv++]);
+      if (cartes) onglets.rafraichir();
       if (p) { pause = p; t = Math.max(t, ev[iEv - 1].instant); break; }
     }
     if (enArret) { t = arret; majBoard(); return; }
     // Le match à cartes : tout est joué jusqu'à cette seconde ; le moteur attend un choix, l'horloge s'arrête, la feuille d'arrêt monte.
     if (moteur && !fini && pause <= 0 && iEv >= ev.length && t >= borne() - 1e-9 && !moteur.fini()) {
       enArret = true; arret = borne(); t = arret; stop(); majBoard();
+      onglets.voir('glace');   // les cartes se déposent sur la glace : l'arrêt y ramène
       moteur.onArret(reprendre);
       return;
     }
