@@ -117,6 +117,24 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   if (casesEx !== COLS_ATTENDU * RANGS_ATTENDU) errors.push(`l'exhibition montre ${casesEx} cases au lieu de ${COLS_ATTENDU * RANGS_ATTENDU}`);
   const debordeEx = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (debordeEx > 1) errors.push(`l'exhibition déborde de ${debordeEx} px à 390 px`);
+  // À 390 px, le poste doit tenir sur le chandail, au-dessus du nom.
+  const figurines = await page.$$eval('#tableModal .t-piece', pieces => pieces.map(piece => {
+    const dessin = piece.querySelector('.t-figurine');
+    const corps = dessin?.getBoundingClientRect();
+    const role = piece.querySelector('.t-role').getBoundingClientRect();
+    const nom = piece.querySelector('.t-nom').getBoundingClientRect();
+    return {
+      gardien: piece.classList.contains('gardien'),
+      silhouette: dessin?.innerHTML,
+      lisible: corps && corps.width > 0 && role.height > 0 && nom.height > 0
+        && role.top >= corps.top - 1 && role.bottom <= nom.top + 1
+    };
+  }));
+  const gardiens = figurines.filter(f => f.gardien);
+  const patineur = figurines.find(f => !f.gardien);
+  if (gardiens.length !== 2 || !patineur || gardiens.some(g => g.silhouette === patineur.silhouette))
+    errors.push('les deux gardiens doivent se distinguer des patineurs');
+  if (figurines.some(f => !f.lisible)) errors.push('figurine absente ou poste hors du chandail à 390 px');
   /* LE ✕ DEMANDE AVANT DE LAISSER FILER LE MATCH (S75). Un match pas fini ne
      se ferme plus d'un toucher : la question vient, « Non, je reste » garde
      le plateau ouvert, « Oui » le laisse se jouer. */

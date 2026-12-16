@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.44.0';  // 4.44.0 : la dette et La séquence de sa vie, carte de run de la bêta (JP, 16 déc. 2026 : partir de maths qui existent) ; 4.43.0 : Sur glace, les joueurs trapus en aplats (JP, 16 déc. 2026 : plus beau) ; 4.42.0 : Sur glace, moins de pertes de contrôle (la rondelle prise tient, la collision de course renverse moins) ; 4.41.0 : Sur glace, moins de sifflets et de ping-pong, on voit son joueur et la rondelle (JP, 16 déc. 2026) ; 4.40.0 : le match à cartes en onglets (Glace, Sommaire, Stats), les joueurs sous la glace (JP, 16 déc. 2026) ; 4.39.0 : dix-huit cartes pour l'équipe variée (les ouvriers, les métiers oubliés) ; 4.38.0 : les cartes branchées sur tes joueurs (le métier qui rend forte, les arrêts vides remplis, les jambes) ; 4.37.0 : la glace debout au match à cartes, les cartes déposées dessus (JP, 15 déc. 2026)
+const VERSION = 'cap82-4.47.0';  // 4.47.0 : la dette et La séquence de sa vie, carte de run de la bêta (JP, 16 déc. 2026 : partir de maths qui existent) ; 4.44.0 : Sur glace, le placement par la formation (JP, 16 déc. 2026 : la position, les zones d'influence, ils se remplacent) ; 4.43.0 : Sur glace, les joueurs trapus en aplats (JP, 16 déc. 2026 : plus beau) ; 4.42.0 : Sur glace, moins de pertes de contrôle (la rondelle prise tient, la collision de course renverse moins) ; 4.41.0 : Sur glace, moins de sifflets et de ping-pong, on voit son joueur et la rondelle (JP, 16 déc. 2026) ; 4.40.0 : le match à cartes en onglets (Glace, Sommaire, Stats), les joueurs sous la glace (JP, 16 déc. 2026) ; 4.39.0 : dix-huit cartes pour l'équipe variée (les ouvriers, les métiers oubliés) ; 4.38.0 : les cartes branchées sur tes joueurs (le métier qui rend forte, les arrêts vides remplis, les jambes) ; 4.37.0 : la glace debout au match à cartes, les cartes déposées dessus (JP, 15 déc. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
@@ -52,7 +52,7 @@ const FICHIERS = [
   'js/actions.js',
   // 1.0 (J3-6) : js/game.js découpé ; ces modules sont importés par lui (ou chargés à la demande).
   'js/run.js', 'js/run-jeu.js', 'js/arret.js', 'js/carte-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
-  'js/physique.js', 'js/sur-glace.js', 'js/glace-ia.js',
+  'js/physique.js', 'js/sur-glace.js', 'js/glace-ia.js', 'js/formation.js',
   // Le match à cartes, un essai du menu, chargé au clic.
   'js/combat.js', 'js/match-cartes.js', 'js/collection.js', 'js/geographie.js', 'js/origines.js',
   'data/trophees.js', 'data/reputations.js', 'data/index.json', 'data/seed.json', 'data/portraits.json', 'data/actions.json', 'data/recrues.json', 'data/origines.json', 'data/coachs.json',

@@ -45,6 +45,29 @@ import { jouerSon, sonsActifs } from './sons.js';
 import { ouvrirChoix } from './gerant.js';
 import { ordF as ordP } from './util.js';
 
+/* Deux silhouettes sur la même grille. Le poste reste du texte sur le
+ * chandail, même quand la case ne laisse que trois lettres pour le nom. */
+function figurine(gardien) {
+  const equipement = gardien
+    ? `<path d="M7 0h10v6H7zM2 8h4v6H2zm16 0h5v5h-5zM4 13h7v5H4zm9 0h7v5h-7z"/>
+       <path fill="var(--blanc)" d="M8 1h8v4H8zM3 9h2v4H3zm16 0h3v3h-3zM5 14h5v3H5zm9 0h5v3h-5z"/>
+       <path d="M9 2h6v2H9zm2 2h2v2h-2z"/>
+       <path fill="var(--pl)" d="M6 14h1v3H6zm11 0h1v3h-1z"/>`
+    : `<path d="M8 0h8v6H8zM4 14h6v3H4zm10 0h6v3h-6zM2 16h7v2H2zm13 0h7v2h-7z"/>
+       <path fill="var(--pf)" d="M9 1h6v2H9z"/>
+       <path fill="var(--blanc)" d="M10 1h3v1h-3zm0 2h2v1h-2zm3 0h2v1h-2zM5 14h4v1H5zm10 0h4v1h-4z"/>
+       <path d="M2 10h4v4H2zm16 0h4v4h-4zM0 4h2v4H0zm1 4h2v3H1zm1 5h2v3H2zM0 15h4v1H0z"/>`;
+  return `<svg class="t-figurine" viewBox="0 0 24 18" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true" fill="var(--glace-encre)">
+    <path d="M5 5h14v1h2v2h1v5h-4v2H6v-2H2V8h1V6h2z"/>
+    <path fill="var(--pf)" d="M6 6h12v1h2v1h1v4h-4v2H7v-2H3V8h1V7h2z"/>
+    <path fill="var(--pl)" d="M5 6h5v1H5zm9 0h5v1h-5zM3 8h3v2H3zm15 0h3v2h-3z"/>
+    <path fill="var(--pi)" d="M3 8h3v1H3zm15 0h3v1h-3z"/>
+    ${equipement}
+  </svg>`;
+}
+const patineurSvg = figurine(false);
+const gardienSvg = figurine(true);
+
 /* Les demis d'un budget de pas, écrits en pas : 9 demis, c'est « 4½ ». */
 const demisEnPas = n => (n % 2 ? `${(n - 1) / 2}½` : `${n / 2}`);
 const nomCourt = p => {
@@ -807,7 +830,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       const air = etat === 'vide' ? '<span class="t-vide-air" title="Vidé : deux cases de moins, un de moins à tous ses jets, plus d\'épaule">😮‍💨</span>'
         : etat === 'fatigue' ? '<span class="t-vide-air t-fatigue-air" title="Fatigué : une case de patin en moins">💨</span>' : '';
       const hj = horsJeuIci ? '<span class="t-hj" title="En position de hors-jeu : elle devance la rondelle. Si la rondelle entre en zone maintenant, c\'est un sifflet.">⚑</span>' : '';
-      const dedans = `<span class="t-role">${role}</span><span class="t-nom">${nom}</span>${rond}${air}${hj}`;
+      const dedans = `${x.gardien ? gardienSvg : patineurSvg}<span class="t-role">${role}</span><span class="t-nom">${nom}</span>${rond}${air}${hj}`;
       if (el.dataset.contenu !== dedans) { el.innerHTML = dedans; el.dataset.contenu = dedans; }
     }
     for (const el of couche.querySelectorAll('[data-jeton]')) {
