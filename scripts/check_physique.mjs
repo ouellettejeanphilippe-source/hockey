@@ -413,7 +413,9 @@ const matchComplet = (graine, periode = 120, prolongation = MATCH.prolongation) 
   borne('… des mises en jeu gagnées des deux côtés', Math.min(M.mej.A, M.mej.B), 1, 60);
   exiger('… des passes, des prises, des mises en échec', (compte.passe || 0) > 10 && (compte.prise || 0) > 20 && (compte.echec || 0) > 0, `${compte.passe || 0} passes, ${compte.prise || 0} prises, ${compte.echec || 0} contacts`);
   borne('… et pas plus de punitions qu\'un match de la LNH n\'en voit (par 6 min ; JP : *ya trop de pénalités*)', compte.punition || 0, 0, 4);
-  borne('… des tirs sur réception de l\'IA (3 × 2 min)', compte.uneTemps || 0, 1, 40, ' tirs');
+  // Un tir sur réception par match environ (mesuré sur 8 matchs, le 16 déc. 2026 : 8, avant comme après) : un seul match en a souvent zéro, on en compte quatre.
+  const surReception = (compte.uneTemps || 0) + ['mesure-2', 'mesure-3', 'mesure-4'].reduce((n, g) => n + (matchComplet(g, 120).compte.uneTemps || 0), 0);
+  borne('… des tirs sur réception de l\'IA (quatre matchs de 3 × 2 min)', surReception, 1, 40, ' tirs');
   informer('ce que le match a vu', Object.entries(compte).map(([k, n]) => `${k} ${n}`).join(' · '));
   const lignes = e.equipes.A.lignes.F;
   exiger('les trois trios sont là, et les deux paires', lignes.every(l => l.length === 3) && e.equipes.A.lignes.D.every(l => l.length === 2), `${lignes.map(l => l.length).join('+')} avants, ${e.equipes.A.lignes.D.map(l => l.length).join('+')} défenseurs`);

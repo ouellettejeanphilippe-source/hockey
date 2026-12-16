@@ -1,4 +1,4 @@
-### 16 déc. 2026 · Sur glace : plus lent, des joueurs différenciés, une caméra calme (4.44.0)
+### 16 déc. 2026 · Sur glace : plus lent, des joueurs différenciés, une caméra calme (4.46.0)
 
 JP, sur trois cartes : *10 % plus lent* ; *le patin et les mains* (ce qui différencie les joueurs) ; puis *la caméra est à chier aussi* et, à la question de ce qui cloche, *elle bouge trop, trop brusque*.
 
@@ -14,3 +14,5 @@ JP, sur trois cartes : *10 % plus lent* ; *le patin et les mains* (ce qui diffé
 **Ce qui reste vrai** : sur un écran large, la caméra parcourt encore beaucoup de glace, parce que la glace debout n'y montre que 19 m en long et que le cadre d'une zone (de la bleue aux gradins) la fait voyager près de deux fois plus vite que le jeu en zone neutre. Le vrai levier serait la glace couchée en paysage (refusée le 1er nov., reposée à JP sur la carte, pas choisie).
 
 Vérifié : `check_physique` (238 vertes), `tout.mjs`, `check_mort`. Pas vérifié : la manette en main, la caméra à l'œil.
+
+**Après la fusion du placement (PR 505, 4.44.0)** : ce lot passe à 4.46.0 (la 4.45.0 va à la PR 504). Avec la formation et la passe plus lente, le défenseur derrière son filet passait à travers son propre filet (la rondelle s'y arrêtait, son partenaire la ramassait) : `sortieDeZone` écarte maintenant le receveur dont la passe croise le filet (`croiseSonFilet`, `SORTIE.filet` 0,3 m). Le juge des tirs sur réception de l'IA compte quatre matchs au lieu d'un : il y en a un par match environ (8 sur 8 matchs, sur main comme ici), un seul match en a souvent zéro. Sortie de zone réussie avec la formation : 21 %.

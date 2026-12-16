@@ -45,6 +45,7 @@ La liste, une ligne par module, est dans `docs/structure.md`. Quelques-uns méri
 - `js/ratings.js` — partagé par le build et le navigateur. L'étage 1 (`rateSkaters`, `rateGoalies`) lit les lignes de l'API ; l'étage 2 (`rerateShard` : `glaceInferee` pour le temps de glace d'avant 1997-98, `finalizeSeason` pour la valeur, le salaire, l'archétype et le contrat d'entrée, `zonesDuDeploiement` pour la zone) ne lit que le shard. Toucher une formule, c'est monter `RATINGS_VERSION`.
 - `js/game.js` — le contrôleur : l'état `G`, `render()`, le démarrage, la sauvegarde (`VERSION_MOTEUR`, qui monte quand un match ne se rejoue plus pareil), les sections, l'historique.
 - `js/physique.js` — Sur glace, la physique et les règles (31 oct. 2026) : un pas fixe de 1/120 s, des mètres et des kilogrammes, un hasard semé ; la rondelle, la bande et ses coins, les poteaux et la maille, le patineur (poussée, frein, adhérence des lames, dérive, les jambes), la lame, la passe à un coéquipier, le tir chargé et le tir sur réception, le harpon, la mise en échec par l'élan et ses punitions, les gardiens à 150 ms de retard ; le match (`nouveauMatch`) : les trios et les paires qui changent, la mise en jeu, le hors-jeu, le dégagement refusé, la punition et l'avantage numérique, l'horloge, la prolongation à trois, les tirs de barrage ; les vrais joueurs en paramètres (`parametresDuPatineur`, `parametresDuGardien`) ; `reglesDeLaGlace()` écrit chaque chiffre — `scripts/check_physique.mjs`. `js/glace-ia.js` joue les neuf autres (`decisionIA`, pure, reçue par le match). L'écran est `js/sur-glace.js` : l'affiche de deux clubs, un canevas vu de haut, la caméra sur la rondelle, le radar, les jetons à la vraie face, le tableau, la manette, le clavier et le doigt, les sons, la fin du match ; un lien du menu, comme l'exhibition.
+- `js/formation.js` — la formation (16 déc. 2026) : `FORMATIONS` (deux tables de rondelles de référence, triangulées), `postesDe`, `partager`, `cellules`, `lignes`, `proprietaire` ; en unités de zone, pour que Sur table puisse la lire à son tour.
 
 ## Les scripts, par famille
 
@@ -113,6 +114,7 @@ Dans `tout.mjs` (les 35 rapides, moins de quinze secondes chacun ; le CI les enc
 ```
 check_glace             la position d'un tir lue de la feuille, le danger, les icônes du tireur
 check_physique          Sur glace : la rondelle, la bande, le patineur, la lame, le filet, le gardien, le choc, la graine ; le match de l'IA, les règles sur des scènes
+check_formation         La formation (js/formation.js) : la table rend ses postes, le miroir, rien ne saute à la bleue, le partage des postes, les zones ; puis des matchs de l'IA : l'ailier de son côté, les couloirs tenus, pas d'amas (≈ 20 s, FORMATION_MATCHS)
 check_prolongation      la prolongation, les tirs de barrage, la mort subite
 check_cotes             les cotes sur 20 : tranches, cloche, six axes, trois pour un gardien
 check_incidents         les incidents liés à des joueurs
