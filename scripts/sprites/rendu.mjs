@@ -315,30 +315,39 @@ const CONTOUR = { chandail: 'c', bande: 'c', bas: 'c' };
 const FINS = new Set(['baton', 'ruban']);
 // À cette échelle, un reflet ou la grille disparaîtrait en tournant. Les placer à la main
 // sur le casque projeté. Un seul profil par paire de vues, sans inverser le bâton.
+// De profil, la visière dépasse. De trois quarts arrière, une seule joue
+// reste visible. De dos, la bande centrale suit l'axe du chandail.
 const CASQUES = [
-  ['.kkkk.', 'khhHHk', 'kHHHHk', 'kHkkkk', 'kHsSSk', '.kssk.'],
-  ['.kkkk.', 'khhHHk', 'kHHHHk', 'kHkkkk', 'kHsSSk', '.ksSSk', '..kkk.'],
-  ['.kkkk.', 'khhHHk', 'kHHHHk', 'kkkkkk', 'ksSSSk', '.kssk.', '..kk..'],
-  ['.kkkk.', 'khhHHk', 'kHHHHk', 'kHHHHk', 'kPPPPk', '.kkkk.'],
+  ['..kkkkk.', '.kHhhHHk', '.kHHHHHk', '.kHPPkkk', '.kHPsSSk', '..kksSk.', '....kk..'],
+  ['..kkkk..', '.khhHHk.', '.kHHHHk.', '.kHHkkkk', '.kHksSSk', '..kssSk.', '...kkk..'],
+  ['..kkkk..', '.khhHHk.', '.kHHHHk.', '.kkkkkk.', '.ksSSSk.', '..kssk..', '...kk...'],
+  ['..kkkk..', '.khhHHk.', '.kHHHHk.', '.kHHHPkk', '.kPPPkSk', '..kkksk.', '....kk..'],
+  ['..kkkk..', '.kHhhHk.', '.kHHHHk.', '.kHHHHk.', '.kPWWPk.', '..kkkk..'],
 ];
 const MASQUES = [
-  ['.kkkk.', 'khhHHk', 'kHHHWk', 'kHWkkk', 'kHWkWk', '.kWqWk', '..kkk.'],
-  ['.kkkk.', 'khhHHk', 'kHHWWk', 'kHWkkk', 'kHWkWk', '.kWqWk', '..kkk.'],
-  ['.kkkk.', 'khhHHk', 'kHWWHk', 'kWkkWk', 'kWkkWk', '.kWWk.', '..kk..'],
-  CASQUES[3],
+  ['..kkkkk.', '.khhHHHk', '.kHHHWWk', '.kHHWkkk', '.kHHWkWk', '..kWqWWk', '...kkkk.'],
+  ['..kkkk..', '.khhHHk.', '.kHHWWk.', '.kHWkkk.', '.kHWkWk.', '..kWqWk.', '...kkk..'],
+  ['..kkkk..', '.khhHHk.', '.kHWWHk.', '.kWkkWk.', '.kWkkWk.', '..kWWk..', '...kk...'],
+  ['..kkkk..', '.khhHHk.', '.kHHHHk.', '.kHHHWkk', '.kPPPkWk', '..kkkWk.', '....kk..'],
+  CASQUES[4],
 ];
+function poserCasque(sortie, x0, y0, face, gardien) {
+  const vue = Math.sin(face);
+  const profil = vue < -0.9 ? 4 : vue < -0.5 ? 3 : vue > 0.9 ? 2 : vue > 0.5 ? 1 : 0;
+  const motif = (gardien ? MASQUES : CASQUES)[profil];
+  const gauche = Math.cos(face) < -0.1;
+  motif.forEach((ligne, y) => [...ligne].forEach((ch, x) => {
+    const u = x0 - 1 + (gauche ? ligne.length - 1 - x : x), v = y0 + y;
+    if (ch !== '.' && u >= 0 && u < LARGEUR && v >= 0 && v < HAUTEUR) sortie[v * LARGEUR + u] = ch;
+  }));
+}
 function casque(sortie, lettres, face, gardien) {
   const tete = [];
   lettres.forEach((c, i) => { if (c?.groupe === 'tete') tete.push(i); });
   if (!tete.length) return;
   const centre = f => Math.round(tete.reduce((s, i) => s + f(i), 0) / tete.length);
   const x0 = centre(i => i % LARGEUR) - 3, y0 = centre(i => Math.floor(i / LARGEUR)) - 3;
-  const vue = Math.sin(face);
-  const motif = (gardien ? MASQUES : CASQUES)[vue < -0.5 ? 3 : vue > 0.9 ? 2 : vue > 0.5 ? 1 : 0];
-  motif.forEach((ligne, y) => [...ligne].forEach((ch, x) => {
-    const u = x0 + (Math.cos(face) < -0.1 ? 5 - x : x), v = y0 + y;
-    if (ch !== '.' && u >= 0 && u < LARGEUR && v >= 0 && v < HAUTEUR) sortie[v * LARGEUR + u] = ch;
-  }));
+  poserCasque(sortie, x0, y0, face, gardien);
 }
 function finir(lettres, prof, sol, face, gardien, couche) {
   const dans = (x, y) => x >= 0 && y >= 0 && x < LARGEUR && y < HAUTEUR;
