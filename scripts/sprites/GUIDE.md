@@ -47,3 +47,9 @@ couleur, le pantalon son ombre.
 Une pose se change dans `POSES` ; une matière ou un ton dans `MAT` ; une proportion dans `modele`. Rends l'aperçu,
 regarde-le à côté d'une planche des NHL classiques (la silhouette, la foulée, le bâton, la tête de quatre ou cinq pixels),
 puis réécris `js/sprites.js`. `RECHERCHE.md` garde ce que la recherche a rapporté sur le pixel art de 16 bits.
+
+## Les appuis
+
+La jambe qui pousse ouvre le patin vers l’extérieur. Au retour, le pied passe près de la hanche, puis reprend contact avec la glace. La rotation des épaules compense le déplacement du bassin. Les gants suivent le manche et la lame conserve sa position sur la glace. Pour voir les deux extrêmes, comparer patin1 et patin5 en SE et en SO.
+
+Les volumes portent un axe et un rayon. Le rendu projette leurs limites avant de lancer les rayons de chaque pixel. La chute garde le calcul complet, car le corps couché change de repère.

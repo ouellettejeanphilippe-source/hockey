@@ -1626,6 +1626,9 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
       const lignes = planche[dir]?.[pose];
       return lignes?.length === HAUTEUR && lignes.every(l => deplier(l).length <= LARGEUR) && lignes.some(l => l.includes('k'));
     }));
+    const libres = complete && HUIT.every(dir => poses.every(pose => planche[dir][pose].every((l, y) =>
+      !l || (y > 0 && y < HAUTEUR - 1 && deplier(l).startsWith('.') && deplier(l).length < LARGEUR))));
+    exiger(`le cadre laisse une marge autour du ${nom}, bâton compris`, libres);
     exiger(`les huit directions du ${nom} ont toutes leurs poses`, complete, `${nombre} poses par direction`);
   }
   let ecartMax = 0, vus = 0, cotes = 0;

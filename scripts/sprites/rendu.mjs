@@ -28,8 +28,8 @@ const PX = 14;               // pixels par mètre (PIXEL de js/sur-glace.js)
 const COS_JEU = Math.cos(0.45);   // la glace du jeu se tasse en long de ça (PLONGEE de js/sur-glace.js) : la lame y tombe où la rondelle est dessinée
 const GROS = 1.3;            // le joueur grossi, comme dans les jeux de 16 bits (la glace reste à l'échelle) : la lame, à quatorze pixels, est à 14 / (PX · GROS) m du modèle
 const EPAIS = 1.12;          // séparer les bras du tronc, garder le manche lisible
-const TETE = 1.16;
-const VERS_NOUS = { tangage: 0.37, mains: 0.16 };   // de face (vers le bas de l'écran), le torse se redresse d'autant (rad) et les mains descendent d'autant (m) : sinon la tête, les bras et le manche cachent le chandail
+const TETE = 1.04;
+const VERS_NOUS = { tangage: 0.21, mains: 0.09 };   // de face (vers le bas de l'écran), le torse se redresse d'autant (rad) et les mains descendent d'autant (m) : sinon la tête, les bras et le manche cachent le chandail
 const HAUTEUR_VUE = 0.88;     // la hauteur, raccourcie par la vue de trois quarts
 const PROFONDEUR = 0.72;     // et la profondeur du sol dans le sprite : sans elle, un joueur penché vers nous s'allonge comme un poteau
 const SS = 4;                // échantillons par côté de pixel
@@ -69,13 +69,13 @@ function ik(a, t, l1, l2, pole) {
 function cone(a, b, r1, r2, mat) {
   const ba = sub(b, a), bb = dot(ba, ba) || 1e-9;
   r1 *= EPAIS; r2 *= EPAIS;
-  return { d(p) { const pa = sub(p, a); const h = clamp(dot(pa, ba) / bb, 0, 1); return [len(sub(pa, mul(ba, h))) - (r1 + (r2 - r1) * h), h]; }, mat };
+  return { axe: [a, b], rayon: Math.max(r1, r2), d(p) { const pa = sub(p, a); const h = clamp(dot(pa, ba) / bb, 0, 1); return [len(sub(pa, mul(ba, h))) - (r1 + (r2 - r1) * h), h]; }, mat };
 }
 // ellipsoïde de centre c, d'axes R (colonnes), de rayons r ; la matière lit le point local
 function ellipsoide(c, R, r, mat) {
   r = r.map(x => x * EPAIS);
   const m = Math.min(...r);
-  return { d(p) { const q = sub(p, c); const l = [dot(q, R[0]) / r[0], dot(q, R[1]) / r[1], dot(q, R[2]) / r[2]]; return [(Math.hypot(...l) - 1) * m, l]; }, mat };
+  return { axe: [c], rayon: Math.max(...r), d(p) { const q = sub(p, c); const l = [dot(q, R[0]) / r[0], dot(q, R[1]) / r[1], dot(q, R[2]) / r[2]]; return [(Math.hypot(...l) - 1) * m, l]; }, mat };
 }
 /* Les matières : le ton clair, moyen, sombre (les lettres de l'atelier) et si elles sont minces (le bâton, la lame du patin). */
 const MAT = {
@@ -139,12 +139,12 @@ function modele(pose, face = 0, main = 1) {
   const haut = v => add(hanche, app(Rt, v));
   // le bassin et le pantalon
   groupe = 'bassin';
-  parts.push(ellipsoide(add(hanche, [0, 0, -0.03]), Rb, [0.23, 0.17, 0.18], () => 'pantalon'));
+  parts.push(ellipsoide(add(hanche, [0, 0, -0.03]), Rb, [0.195, 0.145, 0.135], () => 'pantalon'));
   groupe = 'torse';
   // le torse : le chevron et le passepoil
   const centre = haut([0, 0, 0.28]);
   const plastron = P.gardien ? 1.15 : 1;
-  parts.push(ellipsoide(centre, Rt, [0.22 * plastron, 0.15 * plastron, 0.27], l => {
+  parts.push(ellipsoide(centre, Rt, [0.215 * plastron, 0.145 * plastron, 0.30], l => {
     const z = l[2] * 0.27;
     // Le chevron descend au centre de la poitrine.
     const rang = z - 0.015 - Math.abs(l[0]) * 0.09;
@@ -152,14 +152,19 @@ function modele(pose, face = 0, main = 1) {
     if (rang > -0.055 && rang <= 0) return 'passepoil';
     return 'chandail';
   }));
-  // les épaulettes
-  const le = N ? 0.225 : 0.26, epG = haut([-le, 0, 0.47]), epD = haut([le, 0, 0.47]);
-  for (const e of [epG, epD]) parts.push(ellipsoide(e, Rt, [0.1, 0.11, 0.09], () => 'chandail'));
+  // Taille ajustée et épaulières en pente, en continuité avec la cage thoracique.
+  parts.push(cone(haut([0, 0, 0.06]), haut([0, 0, 0.19]), 0.155, 0.15,
+    (_, t) => t < 0.35 ? 'bande' : 'chandail'));
+  const le = N ? 0.253 : 0.295, epG = haut([-le, 0, 0.47]), epD = haut([le, 0, 0.47]);
+  for (const e of [epG, epD]) {
+    parts.push(cone(haut([0, 0, 0.425]), e, 0.139, 0.095, () => 'chandail'));
+  }
   groupe = 'tete';
   // la tête : le casque, la visière, le visage
-  const cou = haut([0, 0.04, 0.58]);
+  const cou = haut([0, 0.065, 0.59]);
   const Rh = comp(rotZ(P.lacet * 0.7 + P.tete), rotX(P.tangage * 0.25));
-  const tete = add(cou, app(Rh, [0, 0.03, N ? 0.14 : 0.13]));
+  const tete = add(cou, app(Rh, [0, 0.06, N ? 0.115 : 0.12]));
+  parts.push(cone(haut([0, 0, 0.49]), tete, 0.085, 0.068, () => 'pantalon'));
   const gt = N ? TETE : 1.3;
   parts.push(ellipsoide(tete, Rh, [0.105 * gt, 0.12 * gt, 0.12 * gt], l => {
     if (l[1] > 0.32 && l[2] < 0.44) {
@@ -172,21 +177,21 @@ function modele(pose, face = 0, main = 1) {
   // les jambes
   const pieds = P.pieds.map(([x, y, z, lacet], i) => {
     groupe = `jambe${i}`;
-    const hip = add(hanche, app(Rb, [i ? 0.1 : -0.1, 0, -0.06]));
+    const hip = add(hanche, app(Rb, [i ? 0.114 : -0.114, 0, -0.06]));
     const cheville = [x, y, z];
     const avant = [Math.sin(lacet) * (i ? -1 : 1), Math.cos(lacet), 0];
     const pole = P.poleGenou ? [P.poleGenou[0] * (i ? 1 : -1), P.poleGenou[1], P.poleGenou[2]] : add(mul(avant, 1), [i ? 0.25 : -0.25, 0, 0.2]);
-    const genou = ik(hip, cheville, 0.43, 0.42, pole);
-    parts.push(cone(hip, genou, 0.12, 0.085, (_, t) => (t < 0.89 ? 'pantalon' : 'chandail')));
+    const genou = ik(hip, cheville, 0.439, 0.434, pole);
+    parts.push(cone(hip, genou, 0.105, 0.082, (_, t) => (t < 0.72 ? 'pantalon' : 'chandail')));
     if (P.gardien) {   // la jambière : du dessus du genou à la bottine, large et plate devant
       const haut = lerp(genou, hip, 0.3), bas = add(cheville, [0, 0, -0.04]);
-      parts.push(cone(add(haut, mul(avant, 0.04)), add(bas, mul(avant, 0.06)), 0.15, 0.13, (_, t) => (t > 0.58 && t < 0.73 ? 'bande' : 'jambiere')));
-    } else parts.push(cone(genou, cheville, 0.08, 0.06, (_, t) => t > 0.28 && t < 0.49 ? 'bande' : 'bas'));
+      parts.push(cone(add(haut, mul(avant, 0.04)), add(bas, mul(avant, 0.06)), 0.155, 0.145, (_, t) => (t > 0.58 && t < 0.73 ? 'bande' : 'jambiere')));
+    } else parts.push(cone(genou, cheville, 0.087, 0.052, (_, t) => t > 0.28 && t < 0.49 ? 'bande' : 'bas'));
     // le patin : la bottine et sa lame
     const Rp = rotZ(-lacet * (i ? -1 : 1));
     const fx = app(Rp, [0, 1, 0]);
-    parts.push(ellipsoide(add(cheville, add(mul(fx, 0.03), [0, 0, -0.05])), comp(Rp, ID), [0.055, 0.14, 0.07], () => 'patin'));
-    parts.push(cone(add(cheville, add(mul(fx, -0.13), [0, 0, -0.11])), add(cheville, add(mul(fx, 0.15), [0, 0, -0.11])), 0.014, 0.014, () => 'lame'));
+    parts.push(ellipsoide(add(cheville, add(mul(fx, 0.03), [0, 0, -0.05])), comp(Rp, ID), [0.061, 0.165, 0.063], () => 'patin'));
+    parts.push(cone(add(cheville, add(mul(fx, -0.13), [0, 0, -0.11])), add(cheville, add(mul(fx, 0.185), [0, 0, -0.11])), 0.019, 0.019, () => 'lame'));
     return cheville;
   });
   // le bâton : le manche, la lame au ruban
@@ -205,10 +210,10 @@ function modele(pose, face = 0, main = 1) {
   const mainD = P.libreD || (P.gaucher ? mainHaut : mainBas);
   for (const [ep, main, cote] of [[epG, mainG, -1], [epD, mainD, 1]]) {
     groupe = `bras${cote}`;
-    const coude = ik(ep, main, 0.29, 0.27, add(app(Rt, [cote * 0.8, -0.3, -0.4]), [0, 0, -0.2]));
-    parts.push(cone(ep, coude, 0.07, 0.062, () => 'chandail'));
+    const coude = ik(ep, main, 0.312, 0.281, add(app(Rt, [cote * 1.1, -0.44, -0.18]), [0, 0, -0.2]));
+    parts.push(cone(ep, coude, 0.085, 0.068, () => 'chandail'));
     parts.push(cone(coude, main, 0.076, 0.065, (_, t) => t < 0.22 ? 'bande' : t < 0.44 ? 'passepoil' : 'chandail'));
-    if (!P.gardien) parts.push(ellipsoide(main, Rt, [0.089, 0.083, 0.09], () => 'gant'));
+    if (!P.gardien) parts.push(ellipsoide(main, Rt, [0.087, 0.1, 0.096], () => 'gant'));
     else if (cote < 0) parts.push(ellipsoide(main, Rt, [0.17, 0.105, 0.16], l => l[1] > 0.65 ? 'pantalon' : 'jambiere'));        // la mitaine
     else parts.push(ellipsoide(add(main, app(Rt, [0.05, 0, 0])), Rt, [0.095, 0.15, 0.18], () => 'jambiere'));   // le bloqueur
   }
@@ -226,10 +231,10 @@ function modele(pose, face = 0, main = 1) {
 const doux = t => t * t * (3 - 2 * t);
 const entre = (a, b, t) => a + (b - a) * t;
 function jambeDeFoulee(cote, p) {   // p = 0 : la jambe au bout de sa poussée ; de 0 à ½ elle revient en l'air, de ½ à 1 elle pousse
-  const dessous = [cote * 0.11, 0.1, 0.12], tendue = [cote * 0.5, -0.38, 0.13];
+  const dessous = [cote * 0.125, 0.141, 0.12], tendue = [cote * 0.656, -0.335, 0.12];
   if (p < 0.5) {
     const r = doux(p / 0.5), q = lerp(tendue, dessous, r);
-    return [q[0], q[1], 0.12 + 0.15 * Math.sin(Math.PI * p / 0.5), entre(-0.85, -0.15, r)];
+    return [q[0] - cote * 0.084 * Math.sin(2 * Math.PI * p), q[1], 0.12 + 0.132 * Math.sin(Math.PI * p / 0.5), entre(-0.85, -0.15, r)];
   }
   const e = (p - 0.5) / 0.5, q = lerp(dessous, tendue, e * (0.6 + 0.4 * e));
   return [q[0], q[1], 0.12, entre(-0.15, -0.85, e)];
@@ -239,9 +244,9 @@ function foulee(theta) {
   theta -= 0.55 * Math.sin(4 * Math.PI * theta) / (4 * Math.PI);   // la courbe s'attarde au coup de patin (les extrêmes tenus) et file entre deux
   const c = Math.cos(2 * Math.PI * theta), c2 = Math.cos(4 * Math.PI * theta);
   return {
-    hanche: [-0.08 * c, 0.04, 0.76 - 0.04 * c2], tangage: 0.62, lacet: 0.12 * c, roulis: -0.07 * c,
+    hanche: [-0.078 * c, -0.035, 0.727 - 0.047 * c2], tangage: 0.69, lacet: 0.22 * c, roulis: -0.095 * c,
     pieds: [jambeDeFoulee(-1, (theta + 0.5) % 1), jambeDeFoulee(1, theta)],
-    pommeau: [-0.12 + 0.04 * c, 0.42, 0.88], talon: [0.06 + 0.1 * c, 0.95, 0.04], bout: [-0.12 + 0.1 * c, 1.0, 0.04],
+    pommeau: [-0.235 + 0.085 * c, 0.46, 0.91 + 0.035 * c], talon: [0.06 + 0.1 * c, 0.95, 0.04], bout: [-0.12 + 0.1 * c, 1.0, 0.04],
   };
 }
 const FOULEES = Object.fromEntries(Array.from({ length: IMAGES_DE_FOULEE }, (_, k) => [`patin${k + 1}`, foulee(k / IMAGES_DE_FOULEE)]));
@@ -251,7 +256,7 @@ const POSES = {
   repos: {},
   ...FOULEES,
   // la glisse : les deux lames sur la glace, l'une devant l'autre, les genoux pliés, le bâton qui traîne
-  glisse: { hanche: [0, 0.02, 0.74], tangage: 0.55, pieds: [[-0.13, 0.2, 0.12, -0.1], [0.14, -0.16, 0.12, -0.2]], pommeau: [-0.1, 0.42, 0.86], talon: [0.08, 0.95, 0.04], bout: [-0.1, 1.0, 0.04] },
+  glisse: { hanche: [0, -0.035, 0.72], tangage: 0.66, pieds: [[-0.2, 0.185, 0.12, -0.06], [0.24, -0.155, 0.12, -0.25]], pommeau: [-0.23, 0.45, 0.9], talon: [0.08, 0.95, 0.04], bout: [-0.1, 1.0, 0.04] },
   // l'arrêt hockey : les hanches tournées, les deux lames en travers, le corps qui se retient en arrière
   freinage: { hanche: [0.04, 0, 0.64], tangage: 0.05, lacet: 0.55, roulis: -0.2, pieds: [[-0.12, 0.22, 0.11, Math.PI / 2], [0.16, -0.18, 0.11, -Math.PI / 2]], pommeau: [-0.15, 0.35, 0.8], talon: [0.0, 0.92, 0.04], bout: [-0.18, 0.98, 0.04] },
   // le virage à vitesse : le corps couché dans la courbe, les lames dehors sur leurs carres
@@ -271,11 +276,11 @@ const POSES = {
 };
 
 /* Le gardien : accroupi en garde, la mitaine ouverte à gauche, le bâton à plat devant les jambières, tenu au bloqueur. */
-const GARDE = { gardien: true, hanche: [0, 0, 0.62], tangage: 0.3, pieds: [[-0.34, 0.02, 0.12, 0.35], [0.34, 0.02, 0.12, -0.35]], poleGenou: [-0.5, 1, 0], libre: [-0.42, 0.42, 0.78], pommeau: [0.3, 0.32, 0.6], talon: [0.08, 0.62, 0.03], bout: [-0.18, 0.64, 0.03], basDeLaMain: 0.05 };
+const GARDE = { gardien: true, hanche: [0, -0.07, 0.59], tangage: 0.36, pieds: [[-0.45, 0.06, 0.12, 0.35], [0.45, 0.06, 0.12, -0.35]], poleGenou: [-0.5, 1, 0], libre: [-0.54, 0.41, 0.83], pommeau: [0.455, 0.34, 0.68], talon: [0.08, 0.62, 0.03], bout: [-0.18, 0.64, 0.03], basDeLaMain: 0.05 };
 const POSES_GARDIEN = {
   garde: GARDE,
   // le papillon : les genoux sur la glace, les jambières à plat de chaque côté
-  papillon: { ...GARDE, hanche: [0, 0.05, 0.42], tangage: 0.15, pieds: [[-0.62, -0.18, 0.09, 1.2], [0.62, -0.18, 0.09, -1.2]], poleGenou: [-0.2, 1, -0.8], libre: [-0.5, 0.35, 0.72], pommeau: [0.32, 0.36, 0.5], talon: [0.1, 0.62, 0.03], bout: [-0.18, 0.64, 0.03] },
+  papillon: { ...GARDE, hanche: [0, 0.05, 0.42], tangage: 0.15, pieds: [[-0.725, -0.14, 0.09, 1.2], [0.725, -0.14, 0.09, -1.2]], poleGenou: [-0.2, 1, -0.8], libre: [-0.5, 0.35, 0.72], pommeau: [0.32, 0.36, 0.5], talon: [0.1, 0.62, 0.03], bout: [-0.18, 0.64, 0.03] },
   // la mitaine levée, haute à gauche
   mitaine: { ...GARDE, roulis: -0.15, libre: [-0.55, 0.3, 1.35] },
   // le bloqueur sorti à droite, le bâton qui suit
@@ -412,19 +417,32 @@ function lancer(parts, o, dir, maxT) {
 }
 function image(pose, face, couche = false, main = 1) {
   const parts = scene(pose, face, couche, main);
+  // Un cadre conservateur autour de chaque segment projeté élimine le vide.
+  // Pour la chute, les membres basculent dans un repère différent.
+  const cadres = parts.map(p => {
+    const points = p.axe.map(v => aLImage(parts.versMonde(v)));
+    const marge = p.rayon * PX * GROS * Math.max(1, Math.hypot(PROFONDEUR, HAUTEUR_VUE)) + 1;
+    const xs = points.map(v => v[0]), ys = points.map(v => v[1]);
+    return [Math.min(...xs) - marge, Math.max(...xs) + marge, Math.min(...ys) - marge, Math.max(...ys) + marge];
+  });
   const cases = [];
   for (let py = 0; py < HAUTEUR; py++) for (let px = 0; px < LARGEUR; px++) {
+    const visibles = couche ? parts : parts.filter((_, i) => {
+      const [g, d, h, b] = cadres[i];
+      return px >= g && px <= d && py >= h && py <= b;
+    });
     const echant = [];
+    if (!visibles.length) { cases.push(echant); continue; }
     for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
       const X = (px + (sx + 0.5) / SS - (ANCRE[0] + 0.5)) / (PX * GROS);
       const Q = ((ANCRE[1] + 0.5) - (py + (sy + 0.5) / SS)) / (PX * GROS);   // PROFONDEUR · y + HAUTEUR_VUE · z
       const z0 = 2.3;
       const o = [X, (Q - HAUTEUR_VUE * z0) / PROFONDEUR, z0];
       const tGlace = z0 / -RAYON[2];
-      const h = lancer(parts, o, RAYON, tGlace);
+      const h = lancer(visibles, o, RAYON, tGlace);
       if (h) {
         const mat = h.p.mat(h.info, h.info);
-        const n = normale(parts, h.q);
+        const n = normale(visibles, h.q);
         const lum = 0.2 + 0.8 * Math.max(0, dot(n, LUMIERE));
         echant.push({ mat, lum, t: h.t, groupe: h.p.groupe });
       }
