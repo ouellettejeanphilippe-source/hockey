@@ -364,7 +364,7 @@ const VUES_DES_LIGNES = {
 /* Ce qui cloche chez un habillé (`ceQuiCloche`, js/run.js), en deux ou trois mots sous son nom. */
 const CLOCHE_DITE = {
   position: () => 'hors position', haut: () => 'trop haut pour lui', bas: () => 'trop bas pour lui', jambes: () => 'jambes lourdes',
-  panne: x => `en panne · ${x.n} m sans but`, mieux: x => `${court(x.p)} est meilleur`,
+  panne: x => `en panne · ${x.n} m sans but`, dette: x => `en panne · doit ${String(Math.round(x.n * 10) / 10).replace('.', ',')} but${x.n >= 2 ? 's' : ''}`, mieux: x => `${court(x.p)} est meilleur`,
 };
 /* Qui ton banc compte pour cette pièce : les deux plus gros apports nommés, les autres en nombre (une ligne à 390 px : cinq pièces tiennent sans défiler). */
 function quiCompte(S, k) {
@@ -427,7 +427,8 @@ function pageAlignement(S, V) {
       : ilRemplace.has(p) ? `<small class="rn-or">joue pour ${esc(court(ilRemplace.get(p)))}</small>`
         : c ? `<small class="rn-rg">${esc(CLOCHE_DITE[c.sorte](c))}</small>`
           // Sur sa lancée (`lanceeDe`, js/sim.js) : le moteur le fait mieux finir tant que ça dure ; la seule marque verte.
-          : !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? '<small class="rn-vert">sur sa lancée</small>' : '');
+          : !s.scratch && lanceeDe(p, p._recents) === 'avance' ? `<small class="rn-vert">sur sa lancée · encore ${p._dette.n} m</small>`
+            : !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? '<small class="rn-vert">sur sa lancée</small>' : '');
     // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
     return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}<span class="rn-qui"><span>${esc(court(p))}</span>${presse || niveau}</span>`, badgesHtml(p), `<b>${coteDe(S, p) || '—'}</b>`, ...chiffres(S, p)], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i || (tenu == null && (V.bouge || []).includes(s.i)) ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };

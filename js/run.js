@@ -29,7 +29,7 @@ import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, trioAuMieuxASaPosition, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, getPositionPenalty, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
-  momentsDuSoir, poserLancees, effetsActifs, MOMENTS_SI, LANCEE, BLESSURE_EREINTANT } from './sim.js';
+  momentsDuSoir, poserLancees, compterLaDette, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
 import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart } from './collection.js';
@@ -342,6 +342,7 @@ export function ouvrirSeance(donnees, R) {
     if (x.su) p._suite = x.su;
     if (x.ad) p._adapt = { ...x.ad };
     if (x.rc) p._recents = [...x.rc];
+    if (x.dt) p._dette = { ...x.dt };
     if (x.ed) p._carte = { rar: x.ed };
     S.roster[x.i] = p;
     if (x.bl > 0) S.blesses.set(p, x.bl);
@@ -381,7 +382,7 @@ export function ouvrirSeance(donnees, R) {
 export function figer(S) {
   S.R.joueurs = SLOTS.filter(s => S.roster[s.i]).map(s => {
     const p = S.roster[s.i], bl = S.toi.injured.get(p) || 0, ed = p._carte && p._carte.rar;
-    return { k: getPlayerKey(p), i: s.i, e: energieDe(p), ...(p._reserve ? { r: p._reserve } : {}), ...(p._suite ? { su: p._suite } : {}), ...(p._adapt ? { ad: p._adapt } : {}), ...(p._recents && p._recents.length ? { rc: p._recents } : {}), ...(ed ? { ed } : {}), ...(bl ? { bl } : {}) };
+    return { k: getPlayerKey(p), i: s.i, e: energieDe(p), ...(p._reserve ? { r: p._reserve } : {}), ...(p._suite ? { su: p._suite } : {}), ...(p._adapt ? { ad: p._adapt } : {}), ...(p._recents && p._recents.length ? { rc: p._recents } : {}), ...(p._dette ? { dt: p._dette } : {}), ...(ed ? { ed } : {}), ...(bl ? { bl } : {}) };
   });
   S.R.effets = (S.toi.effetsCibles || []).filter(e => e.joueur).map(e => ({ ...e, joueur: getPlayerKey(e.joueur) }));
   S.R.absents = [...(S.toi.absents || [])].map(([p, j]) => [getPlayerKey(p), j]);
@@ -1288,7 +1289,7 @@ function apresLeSifflet(S, res, habilles) {
     if (!p) continue;
     (p._adapt = p._adapt || {})[s.role] = (p._adapt[s.role] || 0) + 1;
     // Ses buts de ce soir, pour sa lancée ou son doute des prochains matchs.
-    if (p.p !== 'G') { (p._recents = p._recents || []).push(buts.filter(b => b.marqueur === p).length); if (p._recents.length > RECENTS) p._recents.shift(); }
+    if (p.p !== 'G') { const n = buts.filter(b => b.marqueur === p).length; (p._recents = p._recents || []).push(n); if (p._recents.length > RECENTS) p._recents.shift(); compterLaDette(p, n); }
   }
   noterLesButs(S, c.i, res.feuille, c.visiteur ? 'A' : 'B');
   return { ...res, cote: c.visiteur ? 'B' : 'A', adv: clubDe(S, c), duel: estUnDuel(c) };
@@ -1336,7 +1337,7 @@ function ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie }) {
     for (const p of habilles.get(T)) for (const e of p._arcSi || []) if (T._soir[e.si] && e.nom) out.push({ mot: mot(e.si), texte: `${e.nom} : ${nomCourt(p)}${chez} en profite ce soir.` });
   }
   for (const [T, qui] of [[toi, 'chez toi'], [eux, 'chez eux']]) {
-    const L = habilles.get(T), sur = L.filter(p => p._lancee === LANCEE.lancee), panne = L.filter(p => p._lancee === LANCEE.doute);
+    const L = habilles.get(T), sur = L.filter(p => p._lancee && !p._lancee.panne), panne = L.filter(p => p._lancee && p._lancee.panne);
     if (sur.length) out.push({ mot: `Sur sa lancée, ${qui}`, texte: `${noms(sur)} ${sur.length > 1 ? 'finissent' : 'finit'} mieux ce soir.` });
     if (panne.length) out.push({ mot: `En panne, ${qui}`, texte: `${noms(panne)} ${panne.length > 1 ? 'finissent' : 'finit'} moins bien ce soir.` });
   }
@@ -1428,7 +1429,7 @@ export function matchACartes(S) {
   M.copies = copies; M.bancs = bancs;
   M.ceSoir = ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie });
   // La feuille garde les moments et les lancées du soir, comme celle de `playGame`.
-  const AB = c.visiteur ? [eux, toi] : [toi, eux], vrais = T => Object.keys(T._soir).filter(k => T._soir[k]), lances = T => habilles.get(T).filter(p => p._lancee && p._lancee !== LANCEE.doute);
+  const AB = c.visiteur ? [eux, toi] : [toi, eux], vrais = T => Object.keys(T._soir).filter(k => T._soir[k]), lances = T => habilles.get(T).filter(p => p._lancee && !p._lancee.panne);
   M.journal.moments = { A: vrais(AB[0]), B: vrais(AB[1]) };
   M.journal.lancees = { A: lances(AB[0]), B: lances(AB[1]) };
   deshabiller(adv); leverLeSoir(S, adv);
@@ -2001,7 +2002,9 @@ export function ceQuiCloche(S) {
       if (ecart >= CLOCHE.CRANS && !joueEnBas(p, s.group, s.unit)) { out.set(s.i, { sorte: s.unit < Math.min(...ideal) ? 'haut' : 'bas' }); continue; }
     }
     if (j < CLOCHE.JAMBES && (s.group !== 'G' || s.unit === 0)) { out.set(s.i, { sorte: 'jambes', n: j }); continue; }
-    if (s.group !== 'G' && lanceeDe(p, p._recents) === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
+    const etat = s.group !== 'G' ? lanceeDe(p, p._recents) : null;
+    if (etat === 'dette') out.set(s.i, { sorte: 'dette', n: Math.max(0.1, p._dette.du) });
+    else if (etat === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
   }
   // Le réserviste qui dépasse un habillé : dit une fois, sur le plus faible de son groupe dont il peut jouer la case.
   for (const x of CASES.filter(s => s.scratch && sain(r[s.i]) && r[s.i].p !== 'G').map(s => r[s.i]).sort((a, b) => coteDe(S, b) - coteDe(S, a))) {

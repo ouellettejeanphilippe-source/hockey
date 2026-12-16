@@ -1,0 +1,96 @@
+/*
+ * LA DETTE (V35, docs/refonte-v35-maths-a.md ; la régression vers la moyenne). JP, 14 déc. 2026 : *plus forte plus le joueur
+ * est poche* ; *ses stats droppent le reste de la saison pour faire la loi de la moyenne*. Une carte avance des buts, elle
+ * n'en ajoute pas (`DETTE`, `compterLaDette`, js/sim.js). Deux parts, sans navigateur.
+ *
+ *   LE MOTEUR, dans une ligue du Rogue de 32 clubs (la même ligue rejouée, un visé par club, toute la saison dans le même
+ *   état, pour que le tirage ne décide rien) :
+ *     1. pendant l'avance, un petit marqueur marque au rythme d'un premier trio, au moins deux fois son rythme sans elle ;
+ *     2. en dette, il marque nettement moins que sans elle ;
+ *     3. plus forte plus il est poche : l'avance donne bien plus au petit marqueur qu'au gros.
+ *   LA RUN, le robot bâtisseur (scripts/lib/run_robot.mjs), l'avance posée au dixième soir sur un attaquant habillé :
+ *     4. le compte tient : chaque soir habillé, sa dette bouge de ses buts moins son vrai rythme ;
+ *     5. l'avance dure ses dix matchs habillés, puis la dette prend le relais ou s'éteint, jamais les deux ;
+ *     6. la sauvegarde porte la dette tant qu'elle dure, et aucune sans carte.
+ *
+ *   node scripts/check_dette.mjs          # une minute
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { exiger, borne, informer, verdict } from './verdict.mjs';
+import { jouerLaRun } from './lib/run_robot.mjs';
+import { equipeReelle } from './lib/vestiaires.mjs';
+import { figer } from '../js/run.js';
+import { SLOTS, getPlayerKey, activeLineup, autoRoster, registerHiddenRatings, createTeam, creerLigue, jouerJusqua, lanceeDe, DETTE } from '../js/sim.js';
+import '../js/greffes.js';
+
+const vrai = p => (p.gp > 0 ? p.g / p.gp : 0);
+
+/* ---------- le moteur ---------- */
+const DIR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'data', 'seasons');
+const SAISONS = fs.readdirSync(DIR).filter(f => f.endsWith('.json')).sort(), LUS = new Map();
+const shard = f => { if (!LUS.has(f)) LUS.set(f, JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))); return LUS.get(f); };
+function ligue(seed, n = 32) {
+  let x = seed; const rnd = () => (x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const out = [], vus = new Set();
+  while (out.length < n) {
+    const sh = shard(SAISONS[Math.floor(rnd() * SAISONS.length)]), tags = [...new Set(sh.players.map(p => p.t))], tag = tags[Math.floor(rnd() * tags.length)];
+    if (vus.has(`${sh.season}|${tag}`)) continue;
+    let un; try { un = equipeReelle(sh.season, tag); } catch { continue; }
+    if (un[0].length < 12 || un[1].length < 6 || un[2].length < 2) continue;
+    vus.add(`${sh.season}|${tag}`);
+    const p = un.flat().map(y => ({ ...y })); p.forEach(registerHiddenRatings);
+    out.push(createTeam(`${tag} ${sh.season}`, tag, autoRoster(p), { season: sh.season }));
+  }
+  return out;
+}
+/* Une saison ; un visé par club (`gros` : son attaquant au plus grand vrai rythme, sinon son troisième plus petit), tenu dans `etat` toute la saison. Rend ses buts par soir habillé. */
+function saison(seed, { gros = false, etat = null } = {}) {
+  const teams = ligue(seed), vises = new Set();
+  for (const t of teams) { const F = Object.values(t.roster).filter(p => p && p.p !== 'G' && !/D/.test(p.p) && p.gp >= 40).sort((a, b) => vrai(a) - vrai(b)), p = gros ? F[F.length - 1] : F[Math.min(2, F.length - 1)]; if (p) vises.add(p); }
+  const L = creerLigue(teams, 82, { graine: `dette:${seed}`, courbe: true });
+  if (etat) for (const p of vises) p._dette = etat === 'avance' ? { n: 1e9, du: 0 } : { n: 0, du: 1e9 };
+  jouerJusqua(L, Infinity);
+  let b = 0, m = 0, v = 0;
+  for (const jour of L.calendrier) for (const x of jour) for (const cote of ['A', 'B']) for (const p of x.feuille.alignes[cote]) if (vises.has(p)) { m++; v += vrai(p); b += x.feuille.buts.filter(y => y.cote === cote && y.marqueur === p).length; }
+  return { r: b / m, v: v / m };
+}
+const SEEDS = [11, 23], moy = mode => { const l = SEEDS.map(s => saison(s, mode)); return { r: l.reduce((a, x) => a + x.r, 0) / l.length, v: l.reduce((a, x) => a + x.v, 0) / l.length }; };
+const sans = moy(), avance = moy({ etat: 'avance' }), dette = moy({ etat: 'dette' }), grosSans = moy({ gros: true }), grosAvance = moy({ gros: true, etat: 'avance' });
+const d = x => x.toFixed(3).replace('.', ',');
+informer('le petit marqueur, buts par soir', `vrai rythme ${d(sans.v)} · sans carte ${d(sans.r)} · en avance ${d(avance.r)} · en dette ${d(dette.r)}`);
+informer('le gros marqueur, buts par soir', `vrai rythme ${d(grosSans.v)} · sans carte ${d(grosSans.r)} · en avance ${d(grosAvance.r)}`);
+borne(`en avance, le petit marqueur approche le rythme d'un premier trio (${DETTE.rythme} but par soir)`, avance.r, DETTE.rythme * 0.7, DETTE.rythme * 1.3);
+exiger('en avance, il marque au moins deux fois plus que sans elle', avance.r >= 2 * sans.r, `${d(avance.r)} contre ${d(sans.r)}`);
+borne('en dette, ce qu\'il marque de son rythme sans carte', dette.r / sans.r, 0.3, 0.7);
+exiger('plus forte plus il est poche : l\'avance donne au moins trois fois plus au petit qu\'au gros', avance.r - sans.r >= 3 * Math.max(0, grosAvance.r - grosSans.r), `+${d(avance.r - sans.r)} contre +${d(grosAvance.r - grosSans.r)}`);
+
+/* ---------- la run ---------- */
+const SOIR = 10, N = 10, vu = { cle: null, v: 0, dette: null, soirs: 0, comptes: 0, ecart: 0, avant: true, garde: false, melange: false, etats: new Set() };
+let pose = false;
+await jouerLaRun('malin', Number(process.env.GRAINE || 3), { espion: (m, S, x) => {
+  if (m === 'soir' && !pose && S.R.matchs.length >= SOIR) {
+    pose = true;
+    figer(S); vu.avant = !S.R.joueurs.some(j => j.dt);
+    const F = SLOTS.filter(s => s.group === 'F' && !s.scratch && S.roster[s.i] && S.roster[s.i].gp >= 30).map(s => S.roster[s.i]).sort((a, b) => vrai(a) - vrai(b)), p = F[0];
+    vu.cle = getPlayerKey(p); vu.v = vrai(p); p._dette = { n: N, du: 0 }; vu.dette = { ...p._dette };
+    figer(S); vu.garde = S.R.joueurs.some(j => j.k === vu.cle && j.dt && j.dt.n === N);
+  }
+  if (m !== 'match' || !pose) return;
+  const p = Object.values(S.roster).find(q => q && getPlayerKey(q) === vu.cle);
+  if (!p || !vu.dette) return;
+  const apres = p._dette ? { ...p._dette } : null, b = ((x.feuille && x.feuille.buts) || []).filter(y => !y.fusillade && y.marqueur === p).length;
+  // Un soir en civil ou blessé, rien ne bouge ; un soir habillé, la dette bouge de ses buts moins son vrai rythme.
+  if (!apres || apres.du !== vu.dette.du) {
+    vu.soirs++;
+    if (apres) { vu.comptes++; vu.ecart = Math.max(vu.ecart, Math.abs(apres.du - vu.dette.du - (b - vu.v))); if (apres.n !== Math.max(0, vu.dette.n - 1)) vu.melange = true; }
+    else if (vu.dette.n > 1 || vu.dette.du + b - vu.v > 1e-9) vu.melange = true;
+  }
+  if (apres) vu.etats.add(lanceeDe(p, p._recents));
+  vu.dette = apres;
+} });
+exiger('le compte tient : chaque soir habillé, la dette bouge de ses buts moins son vrai rythme', vu.comptes >= N - 1 && vu.ecart < 1e-9, `${vu.comptes} soirs lus, écart ${vu.ecart.toExponential(1)}`);
+exiger('l\'avance dure ses dix matchs habillés, puis la dette prend le relais ou s\'éteint', !vu.melange && vu.etats.has('avance') && vu.etats.has('dette'), `${[...vu.etats].join(' puis ')}${vu.dette ? ` · doit encore ${d(vu.dette.du)}` : ' · éteinte'}`);
+exiger('la sauvegarde porte la dette tant qu\'elle dure, et aucune sans carte', vu.avant && vu.garde, `avant ${vu.avant ? 'aucune' : 'une clé dt'} · posée ${vu.garde ? 'gardée' : 'perdue'}`);
+verdict('La dette : une carte avance des buts, elle n\'en ajoute pas');
