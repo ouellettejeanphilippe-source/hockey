@@ -12,8 +12,13 @@
  * La projection est celle de la glace du jeu : le sol vu de haut, à plat (un mètre = quatorze pixels, la lame du bâton
  * quatorze pixels devant les patins), la hauteur qui monte droit vers le haut de l'image, raccourcie de HAUTEUR_VUE.
  * Chaque pixel est échantillonné 4 × 4 fois : la matière la plus présente le prend (le bâton, mince, compte triple), et
- * sa lumière (une seule, d'en haut à gauche) choisit son ton parmi trois. Le contour sombre se pose au bord bas et
- * droit de la silhouette, l'ombre portée se trame sur la glace. Les lettres sont celles de l'atelier (apercu.mjs).
+ * sa lumière (une seule, d'en haut à gauche) choisit son ton parmi trois, en aplats. Le contour se pose DEHORS, autour
+ * de la silhouette (noir en bas et à droite, teinté de la matière du côté de la lumière), l'ombre est une ellipse sous
+ * les patins. Les lettres sont celles de l'atelier (apercu.mjs).
+ *
+ * LE JOUEUR TRAPU (16 déc. 2026 ; JP : *plus beau aussi*, puis, sur trois essais : « A, trapu et en aplats ») : la tête
+rossie, les jambes raccourcies, les épaules élargies ; de face, il se redresse et baisse les mains pour que le
+ * chandail se voie (`VERS_NOUS`). Les essais B (au trait) et C (sous la plongée de la glace) sont partis.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,11 +30,12 @@ const PX = 14;               // pixels par mètre (PIXEL de js/sur-glace.js)
 const COS_JEU = Math.cos(0.45);   // la glace du jeu se tasse en long de ça (PLONGEE de js/sur-glace.js) : la lame y tombe où la rondelle est dessinée
 const GROS = 1.3;            // le joueur grossi, comme dans les jeux de 16 bits (la glace reste à l'échelle) : la lame, à quatorze pixels, est à 14 / (PX · GROS) m du modèle
 const EPAIS = 1.2;           // et trapu : les volumes épaissis
+const COURT = 0.9, TETE = 1.32;   // le patineur trapu : ses jambes raccourcies, sa tête grossie
+const VERS_NOUS = { tangage: 0.3, mains: 0.14 };   // de face (vers le bas de l'écran), le torse se redresse d'autant (rad) et les mains descendent d'autant (m) : sinon la tête, les bras et le manche cachent le chandail
 const HAUTEUR_VUE = 0.8;     // la hauteur, raccourcie par la vue de trois quarts
 const PROFONDEUR = 0.72;     // et la profondeur du sol dans le sprite : sans elle, un joueur penché vers nous s'allonge comme un poteau
 const SS = 4;                // échantillons par côté de pixel
 const LUMIERE = norm([-0.7, -0.25, 0.65]);   // vers la lumière : en haut, à gauche, un peu vers nous
-const SOLEIL = norm([-0.55, 0.45, 1]);        // l'ombre portée tombe vers la droite et vers le bas de l'écran
 
 /* ---------- vecteurs ---------- */
 function norm(v) { const n = Math.hypot(...v) || 1; return v.map(x => x / n); }
@@ -77,7 +83,7 @@ function ellipsoide(c, R, r, mat) {
 const MAT = {
   chandail: ['j', 'J', 'd'], bande: ['T', 'T', 'd'], casque: ['h', 'H', 'H'],
   peau: ['S', 'S', 's'], pantalon: ['p', 'P', 'P'], bas: ['j', 'J', 'd'], gant: ['p', 'G', 'G'], patin: ['K', 'K', 'K'],
-  lame: ['L', 'L', 'L'], baton: ['B', 'B', 'B'], ruban: ['b', 'b', 'b'], jambiere: ['Q', 'Q', 'q'], masque: ['W', 'W', 'q'],
+  lame: ['K', 'K', 'K'], baton: ['B', 'B', 'B'], ruban: ['b', 'b', 'b'], jambiere: ['Q', 'Q', 'q'], masque: ['W', 'W', 'q'],
 };
 const MINCES = new Set(['baton', 'ruban', 'lame']);
 
@@ -112,6 +118,13 @@ function auSol(p, face) {
 }
 function modele(pose, face = 0, main = 1) {
   let P = { ...DEFAUT, ...pose };
+  const N = !P.gardien, court = N ? COURT : 1;   // le patineur trapu : les jambes raccourcies, la tête grossie, les épaules élargies
+  if (N) {
+    const vers = Math.max(0, Math.sin(face)), bas = p => (p[2] > 0.5 && p[2] < 1.1 ? [p[0], p[1], p[2] - VERS_NOUS.mains * vers] : p);
+    P.hanche = [P.hanche[0], P.hanche[1], P.hanche[2] * court];
+    P.tangage = Math.max(Math.min(P.tangage, 0.15), P.tangage - VERS_NOUS.tangage * vers);
+    P.pommeau = bas(P.pommeau);
+  }
   // la lame posée sur la glace est écrite à un mètre devant, au milieu : la main la met de son côté (la protection, elle,
   // écrit déjà le sien), puis elle est ramenée où le jeu dessine la rondelle
   if (!P.gardien && P.talon[2] < 0.1) {
@@ -141,15 +154,16 @@ function modele(pose, face = 0, main = 1) {
     return 'chandail';
   }));
   // les épaulettes
-  const epG = haut([-0.2, 0, 0.47]), epD = haut([0.2, 0, 0.47]);
+  const le = N ? 0.235 : 0.2, epG = haut([-le, 0, 0.47]), epD = haut([le, 0, 0.47]);
   for (const e of [epG, epD]) parts.push(ellipsoide(e, Rt, [0.1, 0.11, 0.09], l => (l[2] > -0.2 ? 'bande' : 'chandail')));
   groupe = 'tete';
   // la tête : le casque, la visière, le visage
   const cou = haut([0, 0.04, 0.58]);
   const Rh = comp(rotZ(P.lacet * 0.7 + P.tete), rotX(P.tangage * 0.25));
-  const tete = add(cou, app(Rh, [0, 0.03, 0.11]));
-  parts.push(ellipsoide(tete, Rh, [0.105, 0.12, 0.12], l => {
-    if (l[1] > 0.35 && l[2] < 0.1) return P.gardien ? 'masque' : 'peau';
+  const tete = add(cou, app(Rh, [0, 0.03, N ? 0.14 : 0.11]));
+  const gt = N ? TETE : 1;
+  parts.push(ellipsoide(tete, Rh, [0.105 * gt, 0.12 * gt, 0.12 * gt], l => {
+    if (N ? l[1] > 0.3 && l[2] < 0.3 : l[1] > 0.35 && l[2] < 0.1) return P.gardien ? 'masque' : 'peau';
     return 'casque';
   }));
   // les jambes
@@ -159,12 +173,12 @@ function modele(pose, face = 0, main = 1) {
     const cheville = [x, y, z];
     const avant = [Math.sin(lacet) * (i ? -1 : 1), Math.cos(lacet), 0];
     const pole = P.poleGenou ? [P.poleGenou[0] * (i ? 1 : -1), P.poleGenou[1], P.poleGenou[2]] : add(mul(avant, 1), [i ? 0.25 : -0.25, 0, 0.2]);
-    const genou = ik(hip, cheville, 0.43, 0.42, pole);
+    const genou = ik(hip, cheville, 0.43 * court, 0.42 * court, pole);
     parts.push(cone(hip, genou, 0.12, 0.085, (_, t) => (t < 0.68 ? 'pantalon' : 'bas')));
     if (P.gardien) {   // la jambière : du dessus du genou à la bottine, large et plate devant
       const haut = lerp(genou, hip, 0.3), bas = add(cheville, [0, 0, -0.04]);
       parts.push(cone(add(haut, mul(avant, 0.04)), add(bas, mul(avant, 0.06)), 0.13, 0.11, (_, t) => (t > 0.45 && t < 0.55 ? 'bande' : 'jambiere')));
-    } else parts.push(cone(genou, cheville, 0.08, 0.06, (_, t) => (t > 0.25 && t < 0.4 ? 'bande' : 'bas')));
+    } else parts.push(cone(genou, cheville, 0.08, 0.06, (_, t) => (N ? t > 0.2 && t < 0.5 : t > 0.25 && t < 0.4) ? 'bande' : 'bas'));
     // le patin : la bottine et sa lame
     const Rp = rotZ(-lacet * (i ? -1 : 1));
     const fx = app(Rp, [0, 1, 0]);
@@ -195,7 +209,7 @@ function modele(pose, face = 0, main = 1) {
     else if (cote < 0) parts.push(ellipsoide(main, Rt, [0.14, 0.08, 0.14], () => 'gant'));        // la mitaine
     else parts.push(ellipsoide(add(main, app(Rt, [0.05, 0, 0])), Rt, [0.06, 0.15, 0.17], () => 'jambiere'));   // le bloqueur
   }
-  return { parts, pieds };
+  return { parts, J: { hanche, chevilles: pieds } };
 }
 
 /* ---------- les poses ---------- */
@@ -219,6 +233,7 @@ function jambeDeFoulee(cote, p) {   // p = 0 : la jambe au bout de sa poussée ;
 }
 const IMAGES_DE_FOULEE = 8;
 function foulee(theta) {
+  theta -= 0.55 * Math.sin(4 * Math.PI * theta) / (4 * Math.PI);   // la courbe s'attarde au coup de patin (les extrêmes tenus) et file entre deux
   const c = Math.cos(2 * Math.PI * theta), c2 = Math.cos(4 * Math.PI * theta);
   return {
     hanche: [-0.08 * c, 0.04, 0.76 - 0.04 * c2], tangage: 0.62, lacet: 0.12 * c, roulis: -0.07 * c,
@@ -265,16 +280,16 @@ const POSES_GARDIEN = {
 };
 
 /* ---------- le rendu ---------- */
-const SEUILS = [0.84, 0.5];   // la lumière qui fait le ton clair, et sous laquelle on passe au sombre
+const SEUILS = [0.78, 0.4];   // la lumière qui fait le ton clair, et sous laquelle on passe au sombre
 const transposee = M => [[M[0][0], M[1][0], M[2][0]], [M[0][1], M[1][1], M[2][1]], [M[0][2], M[1][2], M[2][2]]];
 function scene(pose, face, couche, main) {
-  const { parts } = modele(pose, face, main);
+  const { parts, J } = modele(pose, face, main);
   // le corps vers le monde : `face` est l'angle à l'écran (0 = droite, sens horaire), le monde a y vers le HAUT de l'écran
   const f = [Math.cos(face), -Math.sin(face), 0], r = [f[1], -f[0], 0];
   const versCorps = transposee([r, f, [0, 0, 1]]);
   // couché : le corps basculé vers l'avant, à plat, reculé pour que l'ancre tombe au milieu ; le bâton, lui, est déjà posé sur la glace
   const bascule = transposee(rotX(Math.PI / 2 - 0.1)), recul = [0, -0.72, 0.15];
-  return parts.map(p => ({
+  const sc = parts.map(p => ({
     ...p,
     d(q) {
       let loc = app(versCorps, q);
@@ -282,6 +297,57 @@ function scene(pose, face, couche, main) {
       return p.d(loc);
     },
   }));
+  sc.J = J; sc.versMonde = l => add(add(mul(r, l[0]), mul(f, l[1])), [0, 0, l[2]]);
+  return sc;
+}
+/* Un point du monde à l'image : la colonne, la ligne, et sa profondeur le long du regard. */
+const aLImage = q => [ANCRE[0] + 0.5 + q[0] * PX * GROS, ANCRE[1] + 0.5 - (PROFONDEUR * q[1] + HAUTEUR_VUE * q[2]) * PX * GROS, dot(q, RAYON)];
+/*
+ * LA FIN D'UNE IMAGE : les tons isolés rangés, le trait qui sépare deux membres, le contour posé DEHORS (il ne
+ * mange pas un membre de deux pixels) — noir au bord bas et droit, teinté de la matière au bord éclairé (`c`) —, le manche
+ * souligné (`E`), l'ombre en ellipse pleine sous les patins. Le trait entre deux membres du chandail est une lettre à part
+ * (`i`) : le jeu le fonce sur un chandail clair et l'éclaircit sur un chandail foncé, où un trait sombre se perdrait.
+ */
+const CONTOUR = { chandail: 'c', bande: 'c', bas: 'c' };
+const FINS = new Set(['baton', 'ruban']);
+function finir(lettres, prof, sol) {
+  const dans = (x, y) => x >= 0 && y >= 0 && x < LARGEUR && y < HAUTEUR;
+  const at = (x, y) => (dans(x, y) ? lettres[y * LARGEUR + x] : null);
+  const corps = c => c && c.mat && !FINS.has(c.mat);
+  const V4 = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+  for (let y = 0; y < HAUTEUR; y++) for (let x = 0; x < LARGEUR; x++) {
+    const c = at(x, y); if (!corps(c)) continue;
+    const vs = V4.map(([dx, dy]) => at(x + dx, y + dy)).filter(v => v && v.mat === c.mat);
+    if (vs.length >= 2 && !vs.some(v => v.ton === c.ton)) { const n = [0, 0, 0]; vs.forEach(v => n[v.ton]++); c.ton = n.indexOf(Math.max(...n)); c.l = MAT[c.mat][c.ton]; }
+  }
+  const sortie = lettres.map(c => (c && c.mat ? c.l : '.'));
+  for (let y = 0; y < HAUTEUR; y++) for (let x = 0; x < LARGEUR; x++) {
+    const i = y * LARGEUR + x, c = lettres[i];
+    if (corps(c)) {
+      const loin = V4.some(([dx, dy]) => { const v = at(x + dx, y + dy); return corps(v) && v.groupe !== c.groupe && prof[(y + dy) * LARGEUR + x + dx] < prof[i] - 0.04; });
+      if (loin) sortie[i] = CONTOUR[c.mat] ? 'i' : 'k';
+    } else if (!c || !c.mat) {
+      const h = at(x, y - 1), g = at(x - 1, y), b = at(x, y + 1), d = at(x + 1, y);
+      if (corps(h) || corps(g)) sortie[i] = 'k';
+      else if (corps(b) || corps(d)) sortie[i] = CONTOUR[(corps(b) ? b : d).mat] || 'k';
+    }
+  }
+  for (let y = 0; y < HAUTEUR - 1; y++) for (let x = 0; x < LARGEUR; x++) {   // le manche : son trait sombre dessous
+    const c = at(x, y);
+    if (c && c.mat === 'baton' && sortie[(y + 1) * LARGEUR + x] === '.') sortie[(y + 1) * LARGEUR + x] = 'E';
+  }
+  const [ox, oy] = sol, rx = 6.6, ry = Math.max(2.6, 6.6 * PROFONDEUR * 0.62);
+  for (let y = 0; y < HAUTEUR; y++) for (let x = 0; x < LARGEUR; x++) {
+    if (sortie[y * LARGEUR + x] === '.' && ((x + 0.5 - ox) / rx) ** 2 + ((y + 0.5 - oy) / ry) ** 2 <= 1) sortie[y * LARGEUR + x] = 'o';
+  }
+  const lignes = [];
+  for (let y = 0; y < HAUTEUR; y++) lignes.push(sortie.slice(y * LARGEUR, (y + 1) * LARGEUR).join(''));
+  return lignes;
+}
+/* Où tombe l'ombre : sous les patins et le bassin, sur la glace. */
+function solDe(sc) {
+  const { J } = sc, ps = [...J.chevilles, J.hanche].map(p => aLImage(sc.versMonde([p[0], p[1], 0])));
+  return [(ps[0][0] + ps[1][0] + ps[2][0]) / 3 + 0.8, (ps[0][1] + ps[1][1] + ps[2][1]) / 3 + 0.8];
 }
 function sdf(parts, q) {
   let best = 1e9, bp = null, info = null;
@@ -309,7 +375,6 @@ function image(pose, face, couche = false, main = 1) {
   const cases = [];
   for (let py = 0; py < HAUTEUR; py++) for (let px = 0; px < LARGEUR; px++) {
     const echant = [];
-    let ombre = 0;
     for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
       const X = (px + (sx + 0.5) / SS - (ANCRE[0] + 0.5)) / (PX * GROS);
       const Q = ((ANCRE[1] + 0.5) - (py + (sy + 0.5) / SS)) / (PX * GROS);   // PROFONDEUR · y + HAUTEUR_VUE · z
@@ -322,18 +387,14 @@ function image(pose, face, couche = false, main = 1) {
         const n = normale(parts, h.q);
         const lum = 0.2 + 0.8 * Math.max(0, dot(n, LUMIERE));
         echant.push({ mat, lum, t: h.t, groupe: h.p.groupe });
-      } else {
-        // la glace : à l'ombre du joueur ?
-        const g = [X, Q / PROFONDEUR, 0];
-        if (lancer(parts, add(g, mul(SOLEIL, 0.01)), SOLEIL, 2.5)) ombre++;
       }
     }
-    cases.push({ echant, ombre });
+    cases.push(echant);
   }
   // la matière de chaque pixel
   const lettres = [], prof = [];
   for (let i = 0; i < cases.length; i++) {
-    const { echant, ombre } = cases[i];
+    const echant = cases[i];
     const compte = {};
     for (const e of echant) compte[e.mat] = (compte[e.mat] || 0) + (MINCES.has(e.mat) ? 3 : 1);
     let mat = null, max = 0;
@@ -346,28 +407,9 @@ function image(pose, face, couche = false, main = 1) {
       const gc = {}; for (const e of es) gc[e.groupe] = (gc[e.groupe] || 0) + 1;
       lettres.push({ mat, ton, l: MAT[mat][ton], groupe: Object.entries(gc).sort((a, b) => b[1] - a[1])[0][0] });
       prof.push(es.reduce((s, e) => s + e.t, 0) / es.length);
-    } else {
-      const x = i % LARGEUR, y = Math.floor(i / LARGEUR);
-      lettres.push(ombre >= SS * SS * 0.5 && (x + y) % 2 === 0 ? { l: 'o' } : null);
-      prof.push(Infinity);
-    }
+    } else { lettres.push(null); prof.push(Infinity); }
   }
-  // le contour : au bord bas et droit de la silhouette, et entre deux plans éloignés ; jamais sur le bâton
-  const corps = i => lettres[i] && lettres[i].mat && !MINCES.has(lettres[i].mat);
-  const vide = i => !lettres[i] || !lettres[i].mat;
-  const sortie = lettres.map(c => (c ? c.l : '.'));
-  for (let y = 0; y < HAUTEUR; y++) for (let x = 0; x < LARGEUR; x++) {
-    const i = y * LARGEUR + x;
-    if (!corps(i)) continue;
-    const v = (dx, dy) => { const xx = x + dx, yy = y + dy; return xx < 0 || yy < 0 || xx >= LARGEUR || yy >= HAUTEUR ? true : vide(yy * LARGEUR + xx); };
-    // un voisin d'une autre partie du corps, plus près de nous : ce pixel, derrière, se fonce (le trait qui sépare la tête du torse, le bras du chandail)
-    const loin = (dx, dy) => { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= LARGEUR || yy >= HAUTEUR) return false; const j = yy * LARGEUR + xx; return corps(j) && lettres[j].groupe !== lettres[i].groupe && prof[j] < prof[i] - 0.04; };
-    if (v(1, 0) || v(0, 1) || v(-1, 0) || v(0, -1)) sortie[i] = 'k';
-    else if (loin(0, -1) || loin(-1, 0) || loin(1, 0) || loin(0, 1)) sortie[i] = lettres[i].groupe === 'tete' || [0, -1, 1].some(d => { const j = (y - 1) * LARGEUR + x + d; return y > 0 && lettres[j] && lettres[j].groupe === 'tete'; }) ? 'k' : MAT[lettres[i].mat][2];
-  }
-  const lignes = [];
-  for (let y = 0; y < HAUTEUR; y++) lignes.push(sortie.slice(y * LARGEUR, (y + 1) * LARGEUR).join(''));
-  return lignes;
+  return finir(lettres, prof, solDe(parts));
 }
 
 /* Les directions de l'écran, dans l'ordre de js/sur-glace.js (0 = vers la droite, puis dans le sens horaire) : huit pour
@@ -388,6 +430,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const liste = v => (process.env[v] ? process.env[v].split(',') : undefined);
   if (mode === '--apercu') {   // node scripts/sprites/rendu.mjs --apercu <png> ; DIRS=S,E POSES=repos,tir GARDIEN=1 pour en voir moins
     const P = process.env.GARDIEN ? plancheGardien({ directions: liste('DIRS'), poses: liste('POSES') }) : planche({ directions: liste('DIRS'), poses: liste('POSES'), main: process.env.MAIN === 'D' ? 1 : -1 });
+    if (process.env.LETTRES) fs.writeFileSync(process.env.LETTRES, JSON.stringify(P));   // la planche en lettres, pour une planche comparée
     apercu(P, sortieApercu, Number(process.env.ECHELLE || 5));
     console.log(sortieApercu);
   } else {
@@ -405,8 +448,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
  * sprites*). Écrit par scripts/sprites/rendu.mjs, qui rastérise un joueur en volumes posé image par image : ne pas
  * éditer à la main. Chaque image fait ${LARGEUR} colonnes sur ${HAUTEUR} lignes (le vide de fin de ligne retiré, une suite de vides écrite par son nombre), les patins à l'ancre (${ANCRE[0]}, ${ANCRE[1]}), la lame du bâton
  * quatorze pixels devant ; une lettre par matière, teinte aux couleurs du club par js/sur-glace.js : k contour · J j d
- * chandail · T bande · W masque · S s peau · H h casque · P p pantalon · G gants · K patin · L lame · B manche · b ruban
- * · Q q jambières · o l'ombre portée, tramée ; « . » vide. Le patineur en huit directions (${HUIT.join(', ')}), la lame du
+ * chandail · c son contour éclairé · i le trait entre deux de ses membres · T bande · W masque · S s peau · H h casque ·
+ * P p pantalon · G gants · K patin · B manche · E son trait · b ruban · Q q jambières · o l'ombre, en ellipse ; « . » vide. Le patineur en huit directions (${HUIT.join(', ')}), la lame du
  * côté de sa main : PATINEURS tient le gaucher (la lame à sa gauche), DROITIERS le droitier (sans
  * la chute ni l'épaule : celles du gaucher servent) ; le gardien en quatre
  * (${QUATRE.join(', ')}), toutes rendues.

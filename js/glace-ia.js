@@ -879,7 +879,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       // rondelle cachée derrière son corps (il protège, le lot 3), on ne harponne pas dans le dos : on le serre et on attend.
       // Collé à lui, de côté (le lot 4) : on lui soulève le bâton, caché ou pas — le même bouton que le harpon.
       const cachee = corpsDevant(s, porteur, R);
-      if (s.harponRepos <= 0 && leveraitLeBaton(etat, s)) { if (etat.de() < 0.5) e.tir = true; }
+      if (s.harponRepos <= 0 && leveraitLeBaton(etat, s)) { if (etat.de() < 0.3) e.tir = true; }
       else if (d < HARPON.portee + 0.3 && devant && !cachee && s.harponRepos <= 0 && etat.de() < 0.5) e.tir = true;
       const vs = hyp(s.vx, s.vy) || 1e-9;
       // De face seulement : le porteur vient vers nous (son cap contre notre vitesse) ; de côté ou dans son dos, on ne fonce pas.
