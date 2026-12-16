@@ -461,7 +461,11 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     }
     // Un moment que la glace joue en entier (un but, un arrêt dangereux, une mise en échec, une punition) : elle se pose d'abord sur la seconde d'avant, pour que ses acteurs y soient.
     const moment = e.type === 'but' || (e.type === 'arret' && e.danger) || e.type === 'coup' || e.type === 'bagarre' || e.type === 'melee' || e.type === 'punition';
-    if (glace && !muet && moment && moteur && moteur.jeu && vitesse < 4) glace.jouer(moteur.jeu(Math.max(0, e.instant - 1 / 60)), e.instant, vitesse, true);
+    if (glace && !muet && (moment || e.type === 'arret') && moteur && moteur.jeu && vitesse < 4) {
+      // Un tir se prend dans la zone adverse : la glace y pose le club qui tire, son tireur la rondelle au bâton, même si la lecture d'une seconde avant le voyait ailleurs.
+      const L = moteur.jeu(Math.max(0, e.instant - 1 / 60)), tir = e.type === 'arret' || e.type === 'but', qui = e.type === 'but' ? e.but && e.but.marqueur : e.tireur;
+      glace.jouer(L && tir ? { ...L, cote: e.cote, phase: 'tir', porteur: qui || L.porteur } : L, e.instant, vitesse, true);
+    }
     if (glace && (e.type === 'arret' || e.type === 'but')) glace.ajouter(e, { muet });
     if (glace && !muet && moment && e.type !== 'arret' && e.type !== 'but') glace.signaler(e);
     if (e.type === 'arret') {
@@ -643,7 +647,10 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     if (pause > 0) { pause -= dt * 1000; timer = requestAnimationFrame(tick); return; }
     t = Math.min(t + dt * vitesse, Math.max(t, borne()));
     while (iEv < ev.length && ev[iEv].instant <= t && !fini && !enArret) {
-      const p = appliquer(ev[iEv++]);
+      const e = ev[iEv++];
+      let p = appliquer(e);
+      // Au match à cartes, la glace joue et nomme le moment : l'horloge l'attend (JP, 16 déc. 2026 : chaque geste nommé, tenu plus longtemps).
+      if (cartes && p && glace && vitesse < 4 && !muet && !fini) p = Math.max(p, glace.tenue(e));
       if (cartes) onglets.rafraichir();
       if (p) { pause = p; t = Math.max(t, ev[iEv - 1].instant); break; }
     }
