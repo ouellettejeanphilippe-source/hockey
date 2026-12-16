@@ -162,17 +162,18 @@ function brassageHtml(M) {
     <div class="fc">${[0, 1, 2, 3].map(u => bloc('F', u)).join('')}${[0, 1, 2].map(u => bloc('D', u)).join('')}</div></div>`;
 }
 
-/* ---------- le banc, dans le direct, à côté de la glace debout : eux en haut (leur filet est en haut), toi en bas ; les cinq qui sont sur la glace, puis
-   les jambes de chaque trio et de chaque paire, l'unité sur la glace cerclée. Un toucher ouvre les unités du club. ---------- */
+/* ---------- le banc, dans le direct, sous la glace debout : une ligne par club (JP, 16 déc. 2026 : *mettre les joueurs sous la glace sur une ligne, pas à côté
+   en colonnes*), eux puis toi ; les cinq qui sont sur la glace, et dessous les jambes de chaque trio et de chaque paire, l'unité sur la glace cerclée.
+   Un toucher ouvre les unités du club. ---------- */
 function bancHtml(M) {
   const E = X.E, l = E.pres, plein = S => ({ F: S.U.F.map(() => 100), D: S.U.D.map(() => 100) });
   const en = (l && l.en) || { A: plein(M.A), B: plein(M.B) };
   const club = c => {
     const S = M[c], x = l ? l[c] : null, fe = x && x.sit === 'FE';
-    const quoi = !x ? 'au vestiaire' : x.sit === 'AN' ? 'en avantage' : x.sit === 'DN' ? 'à quatre' : `${nomUnite('F', x.u)} · ${nomUnite('D', x.pd)}`;
-    const barres = g => `<span class="bn-m">${S.U[g].map((js, u) => (js.length ? barre(en[c][g][u] ?? 100, fe && (g === 'F' ? x.u : x.pd) === u) : '')).join('')}</span>`;
-    return `<div class="bn-c" style="--vif:${X.vif(c)}" role="button" tabindex="0" data-a="lignes" data-v="${c}" aria-label="${c === M.humain ? 'Tes unités' : 'Leurs unités'}"><p class="bn-t"><b>${esc(S.tag)}</b> <span>${esc(quoi)}</span></p>
-      ${fe ? `<ul>${[...S.U.F[x.u], ...(S.U.D[x.pd] || [])].map(p => `<li>${esc(nomCourt(p))}</li>`).join('')}</ul>` : ''}${barres('F')}${barres('D')}</div>`;
+    const cinq = fe ? [...S.U.F[x.u], ...(S.U.D[x.pd] || [])].map(p => esc(nomCourt(p).split(' ').slice(-1)[0])).join(' · ') : !x ? 'Au vestiaire' : x.sit === 'AN' ? 'En avantage numérique' : 'À quatre, en désavantage';
+    const barres = g => S.U[g].map((js, u) => (js.length ? barre(en[c][g][u] ?? 100, fe && (g === 'F' ? x.u : x.pd) === u) : '')).join('');
+    return `<div class="bn-c" style="--vif:${X.vif(c)}" role="button" tabindex="0" data-a="lignes" data-v="${c}" aria-label="${c === M.humain ? 'Tes unités' : 'Leurs unités'}"><b>${esc(S.tag)}</b><span class="bn-j">${cinq}</span>
+      <span class="bn-m">${barres('F')}<i></i>${barres('D')}</span></div>`;
   };
   return `<div class="cartes-banc">${club(autre(M.humain || 'A'))}${club(M.humain || 'A')}</div>`;
 }
