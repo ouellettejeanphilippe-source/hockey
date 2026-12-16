@@ -63,7 +63,7 @@ const faceDeLOption = (M, o) => faceDeJeu(o.carte ? { cle: o.carte.cle, sorte: '
    faits (qui elle vise, ce qu'elle coûte s'il y a un coût, sa chance de partir, son duel de cotes), et le bouton. */
 function detailHtml(o) {
   const L = o.lecture || [], val = l => (l[2] ? `${l[2][0]} à ${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : l[1]);
-  const faits = [o.vise ? `vise ${o.vise.nom}` : null, o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? `par ${nomCourt(o.porteur)}` : null, /^sans|^rien/.test(o.cout || 'rien') ? null : o.cout,
+  const faits = [o.metier ? `forte : ${nomCourt(o.metier.joueur)}, ${nomDuBadge(o.metier.badge)}` : null, o.vise ? `vise ${o.vise.nom}` : null, o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? `par ${nomCourt(o.porteur)}` : null, /^sans|^rien/.test(o.cout || 'rien') ? null : o.cout,
     o.part ? `part ${pct(o.part)}` : null, o.mesure ? `${o.vuDit || 'vu par l\'arbitre'} ${pct(o.mesure)}${o.sanction ? ` · ${o.sanction}` : ''}` : null,
     o.risque ? `blessure ${pct(o.risque.blessure)}` : null, o.phase && o.phase.sienne && o.phase.k === 1 ? `sa phase : ${PHASES[o.phase.sienne]}` : null].filter(Boolean), mot = l => String(l[0]).replace(' · ', ', ');
   const duel = L.length === 2 ? `${mot(L[0])} ${val(L[0])} contre ${mot(L[1])} ${val(L[1])}` : '';

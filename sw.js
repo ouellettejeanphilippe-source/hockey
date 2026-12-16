@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.37.0';  // 4.37.0 : la glace debout au match à cartes, les cartes déposées dessus (JP, 15 déc. 2026)
+const VERSION = 'cap82-4.39.0';  // 4.39.0 : dix-huit cartes pour l'équipe variée (les ouvriers, les métiers oubliés) ; 4.38.0 : les cartes branchées sur tes joueurs (le métier qui rend forte, les arrêts vides remplis, les jambes) ; 4.37.0 : la glace debout au match à cartes, les cartes déposées dessus (JP, 15 déc. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
