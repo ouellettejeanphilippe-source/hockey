@@ -1,0 +1,63 @@
+/*
+ * L'ÉQUIPE VARIÉE (V35, docs/refonte-v35-equipe.md ; JP, 14 déc. 2026 : *le but est pas de build une équipe de Mario Lemieux,
+ * mais une équipe variée et complète* ; sur carte : *souple : le badge la rend forte*). Deux parts.
+ *
+ *   LE COMPTE, lu dans `CARTES` (js/combat.js) : aucun arrêt dramatique vide (l'échappée, le désavantage, l'avantage), chaque
+ *   badge a ses cartes (portées, `badges`, ou jouées fortes, `metier`), assez de cartes touchent aux jambes, un métier est
+ *   un vrai badge et jamais sur une carte qui en exige déjà un.
+ *   LE JEU, sans navigateur : le robot bâtisseur joue une run bêta (scripts/lib/run_robot.mjs) ; ses premiers soirs se
+ *   rejouent au match à cartes avec un paquet de cartes à métier. Une carte est forte si, et seulement si, un joueur de
+ *   l'unité qui saute porte son badge ; son coût se dit en jambes (un cran en vaut `JAMBES_CRAN`).
+ *
+ *   node scripts/check_metiers.mjs          # SOIRS=10, GRAINE=7
+ */
+import { exiger, informer, verdict } from './verdict.mjs';
+import { jouerLaRun, auHasard, DONNEES } from './lib/run_robot.mjs';
+import { ouvrirSeance, figer, entamerLeMatch, matchACartes, noterLeGeste } from '../js/run.js';
+import { avancer, CARTES, REGLE } from '../js/combat.js';
+import { PROFILS, badgesDe } from '../js/sim.js';
+
+/* ---------- le compte ---------- */
+const cles = Object.keys(CARTES), BADGES = [...new Set([...Object.keys(PROFILS.F), ...Object.keys(PROFILS.D)])];
+const PLANCHER = { echappee: 12, desavantage: 15, avantage: 20 }, PAR_BADGE = 4, JAMBES = 25;
+for (const [g, n] of Object.entries(PLANCHER)) { const v = cles.filter(k => (CARTES[k].moments || []).includes(g)).length; exiger(`l'arrêt « ${g} » a au moins ${n} cartes`, v >= n, `${v}`); }
+const parBadge = Object.fromEntries(BADGES.map(b => [b, cles.filter(k => (CARTES[k].badges || []).includes(b) || (CARTES[k].metier || []).includes(b)).length]));
+const maigres = BADGES.filter(b => parBadge[b] < PAR_BADGE);
+exiger(`chaque badge a au moins ${PAR_BADGE} cartes à lui`, maigres.length === 0, maigres.map(b => `${b} ${parBadge[b]}`).join(' ; ') || BADGES.map(b => `${b} ${parBadge[b]}`).join(' · '));
+const faux = cles.filter(k => CARTES[k].metier && (CARTES[k].badges || !CARTES[k].sorte || CARTES[k].metier.some(b => !BADGES.includes(b))));
+exiger('un métier est un vrai badge, sur une carte de jeu qui n\'en exige aucun', faux.length === 0, faux.join(' ; ') || `${cles.filter(k => CARTES[k].metier).length} cartes à métier`);
+const auxJambes = cles.filter(k => CARTES[k].cout);
+exiger(`au moins ${JAMBES} cartes prennent ou rendent des jambes`, auxJambes.length >= JAMBES, `${auxJambes.length}`);
+const branchees = cles.filter(k => CARTES[k].badges || CARTES[k].metier).length;
+informer('cartes branchées sur un badge', `${branchees} sur ${cles.length}`);
+
+/* ---------- le jeu ---------- */
+const SOIRS = Number(process.env.SOIRS || 10), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
+const gardes = [];
+try { await jouerLaRun('malin', GRAINE, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
+const aMetier = cles.filter(k => CARTES[k].metier), tient = (p, b) => badgesDe(p).some(x => x.cle === b);
+const menteuses = [], muettes = [], couts = [];
+let fortes = 0, simples = 0, payees = 0;
+gardes.forEach((R0, n) => {
+  const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))), choisir = auHasard(`metier:${GRAINE}:${n}`);
+  // Vingt cartes à métier, pas les mêmes d'un soir à l'autre.
+  entamerLeMatch(S, Array.from({ length: 20 }, (_, i) => ({ cle: aMetier[(n * 7 + i) % aMetier.length] })));
+  const M = matchACartes(S);
+  for (let k = 0; !M.fini && k < 300; k++) {
+    for (const o of M.attente.m[M.humain].options) {
+      if (o.sorte !== 'carte') continue;
+      const def = CARTES[o.carte.cle];
+      if (def.metier) {
+        if (o.forte) { fortes++; if (!o.metier || !def.metier.includes(o.metier.badge) || !tient(o.metier.joueur, o.metier.badge)) menteuses.push(`${o.nom} : forte sans porteur du badge`); }
+        else { simples++; if (o.metier) muettes.push(`${o.nom} : un porteur nommé, mais pas forte`); }
+      }
+      if (def.cout && def.sorte) { payees++; const j = Math.abs(def.cout) * REGLE.JAMBES_CRAN; if (!String(o.cout).includes(`${def.cout > 0 ? '−' : '+'}${j} de jambes`) && !/^−\d+ de jambes/.test(String(o.cout))) couts.push(`${o.nom} : « ${o.cout} »`); }
+    }
+    const v = choisir(M, k);
+    noterLeGeste(S, M, { carte: v }); avancer(M, v);
+  }
+});
+exiger('une carte à métier n\'est forte que si un joueur de l\'unité qui saute porte son badge', menteuses.length === 0 && muettes.length === 0, [...menteuses, ...muettes].slice(0, 4).join(' ; ') || `${fortes} fortes, ${simples} simples`);
+exiger('la porte est souple : la même sorte de carte se joue forte et simple', fortes > 0 && simples > 0, `${fortes} fortes, ${simples} simples`);
+exiger('le coût d\'une carte se dit en jambes', couts.length === 0 && payees > 0, couts.slice(0, 4).join(' ; ') || `${payees} options à coût lues`);
+verdict('L\'équipe variée : les cartes branchées sur les joueurs');
