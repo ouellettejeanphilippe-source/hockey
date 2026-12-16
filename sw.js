@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.46.0';  // 4.46.0 : Sur glace, 10 % plus lent, des joueurs différenciés au patin et au lancer, une caméra calme qui suit ton joueur (JP, 16 déc. 2026)
+const VERSION = 'cap82-4.49.0';  // 4.49.0 : les patineurs en huit directions, aux couleurs du club. 4.46.0 : Sur glace, 10 % plus lent, des joueurs différenciés au patin et au lancer, une caméra calme qui suit ton joueur (JP, 16 déc. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
@@ -46,7 +46,7 @@ const FICHIERS = [
   'js/entracte.js',
   'js/profil-style.js', 'js/impact.js',
   'js/equipes.js', 'js/saison.js', 'js/faits.js', 'js/histoires.js', 'js/pronostic.js', 'js/coquille.js', 'js/gerant.js', 'js/commentaire.js',
-  'js/cartes.js', 'js/franchises.js', 'js/identites.js', 'js/greffes.js', 'js/table.js', 'js/plateau.js', 'js/tournoi.js', 'js/sons.js', 'js/sons-glace.js', 'js/sprites.js', 'js/mise-a-jour.js', 'js/version.js',
+  'js/cartes.js', 'js/franchises.js', 'js/identites.js', 'js/greffes.js', 'js/table.js', 'js/plateau.js', 'js/tournoi.js', 'js/sons.js', 'js/sons-glace.js', 'js/sprites.js', 'js/foulees.js', 'js/mise-a-jour.js', 'js/version.js',
   'js/sauvegardes.js', 'js/synchro.js', 'js/qr.js', 'js/menu.js', 'js/pile.js', 'js/glisser.js', 'js/manette.js', 'js/rogue.js', 'js/mouvement.js', 'js/ouverture.js', 'js/rarete.js', 'js/banque.js', 'js/pieces.js', 'js/coachs-reels.js', 'js/apres-match.js', 'js/panel-tv.js', 'js/vie-gm.js', 'js/coachs.js', 'js/club.js', 'js/packs.js',
   'js/cartable.js', 'js/logos_locaux.js', 'js/exhibition.js', 'js/roles_ref.js', 'js/niveaux.js', 'js/effets.js', 'js/util.js',
   'js/actions.js',
