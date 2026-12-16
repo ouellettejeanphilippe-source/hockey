@@ -21,6 +21,7 @@ const LEGENDE = {
   B: '#c8903c', b: '#111111',   // le manche du bâton, le ruban noir de la lame
   Q: '#f4f6f8', q: '#c4c9d2',   // les jambières du gardien, leur ombre
   o: '#9fb0c2',   // un pixel d'ombre au sol (tramé)
+  c: '#7a3410', E: '#6b4718',   // les essais (STYLE de rendu.mjs) : le contour teinté du chandail, le trait sous le manche
 };
 const GLACE = '#dfe9f1';
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
