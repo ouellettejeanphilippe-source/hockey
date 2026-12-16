@@ -1,6 +1,6 @@
 # V35 · Une équipe variée et complète : les cartes branchées sur tes joueurs (devis)
 
-**État : approuvé par JP le 15 déc. 2026 (« Go »). La tranche 1 est codée (4.38.0), voir la fin du devis ; les cartes neuves ne le sont pas.** Lu sur main `58d5dd2` (4.29.0) et sur la PR 490 (les jambes sur 100).
+**État : approuvé par JP le 15 déc. 2026 (« Go »). Les tranches 1 (4.38.0) et 2 (4.39.0, 18 cartes neuves) sont codées, voir la fin du devis.** Lu sur main `58d5dd2` (4.29.0) et sur la PR 490 (les jambes sur 100).
 
 JP, 14 déc. 2026 : *le but est pas de build une équipe de Mario Lemieux, mais une équipe variée et complète* ; *plus de cartes pour booster les joueurs moins talentueux* ; *certaines cartes peuvent être des opportunités, où un joueur gagne en tir, en passe, en défense, etc.* ; *ou être plus forte plus le joueur est poche, genre quand Dale Weise a été premier buteur après dix matchs* ; *encore plus drôle si le destin fait que ses stats droppent le reste de la saison pour faire la loi de la moyenne* ; *faque tu dois choisir quand tu actives, blessures, séquences importantes, etc.*
 
@@ -265,3 +265,38 @@ Après ça, avec les cartes neuves : 49 cartes touchent aux jambes, contre 9.
 - **Le juge** : `check_metiers` (dans `tout.mjs`, 5 s).
 - **Mesuré**, 64 saisons du bâtisseur en bêta, mêmes graines : 111,2 points (σ 21,0) sur main, 109,6 (σ 22,6) avec la tranche ; 86 % en séries des deux côtés ; 0 puis 1 Coupe. Dans le bruit : l'adversaire joue les mêmes cartes par les mêmes règles.
 - **Pas mesuré** : le club varié contre le club de vedettes à masse égale (§ 7). Il demande un harnais neuf et prend son sens avec les cartes d'ouvrier de la tranche 2.
+
+## 10. La tranche 2, telle que codée (16 déc. 2026, 4.39.0)
+
+**Dix-huit cartes neuves** (175 → 193), toutes à condition : la condition remplie, la carte fait son effet ; sinon presque rien, et la fiche dit pourquoi.
+
+- **Les ouvriers (12)** : Le plombier, Le but de garage, Le héros obscur, La présence qui brasse, Le sacrifice, La troisième paire tient, Le porteur d'eau, Le trio de plombiers, Rouler quatre trios, Chacun son métier, Manger la bande, Des mains de premier trio.
+- **Les métiers oubliés (6)** : Le quart-arrière, Le tic-tac-toe, L'homme de confiance, Le trio de couverture, Le centre de mises en jeu, Le défenseur à la maison.
+
+**Les écarts au devis**
+
+- « La présence d'énergie » s'appelle **La présence qui brasse** : « énergie » n'est plus un mot de l'écran (`check_clarte`).
+- **Trois cartes attendent**, parce que le match ne lit pas ce qu'il leur faut : Le gars au minimum (le salaire vit dans la run, pas au match), La recrue qui veut rester (on connaît les matchs en carrière d'un joueur, pas son année recrue), Le substitut (le match à cartes ne change pas de gardien). Chacune demande un petit chantier de moteur ou de données, à faire avec la tranche 4.
+- **Chacun son métier** compte les badges **Argent ou mieux**. Mesuré sur 40 clubs de la ligue : en comptant le Bronze, 25 clubs sur 40 avaient déjà dix badges différents, la carte aurait été d'office. À l'Argent, 38 clubs sur 40 en ont six, 24 en ont huit, 9 en ont dix.
+- **Une chance « fixe »** (Le but de garage, Des mains de premier trio) n'existe pas dans le moteur : une chance passe toujours par la finition du tireur. Ces cartes donnent une chance plus dangereuse (un facteur plus haut), ce qui compense sans effacer l'écart.
+- **Le sacrifice et Manger la bande** coûtent des jambes au joueur (4 de plus que l'unité), pas un dé de blessure : le dé de blessure d'une carte passe par la mesure, à voir avec JP.
+- Aucune icône neuve : les dix-huit reprennent des pictogrammes déjà dessinés au trait.
+
+**Mesuré**
+
+- 64 saisons du bâtisseur en bêta, mêmes graines : 111,2 points sur main, 109,6 à la tranche 1, **109,3** à la tranche 2 (σ 25,6) ; en séries 86 %, 86 %, 80 % (55, 55 et 51 runs sur 64). Dans le bruit. La borne des galons sort rouge en bêta (le jeu blanc dans 86 % des runs pour 85 % permis ; 83 % sur main, 80 % à la tranche 1) : c'est à la limite depuis avant, le CI ne juge pas la bêta, à surveiller.
+- 40 clubs de la ligue : 34 ont un trio de trois badges de soutien sans Sniper ni Passeur, 39 un Plombier ou un Checker en bas, 36 un Défensif, 35 un Offensif, 34 un trio où un badge Or joue avec un joueur ordinaire. Aucune carte n'est morte pour un vrai club, aucune n'est d'office.
+- **240 matchs en paires** (six runs du bâtisseur, un soir sur deux, le robot qui lit joue les cartes), trois paquets de vingt cartes sur les mêmes clubs :
+
+| Paquet | Buts pour | Buts contre | Écart | Victoires | Cartes jouées |
+|---|---|---|---|---|---|
+| Aucune carte | 3,15 | 2,33 | +0,81 | 153 | (les options d'office) |
+| 18 cartes « ton meilleur tireur » | 3,26 | 2,50 | +0,76 | 156 | 4,3 |
+| Les 18 cartes neuves | 2,85 | 2,25 | +0,60 | 144 | 3,8 |
+
+Deux choses à en retenir, sans les grossir (à 240 matchs, l'écart se lit à environ ±0,2) :
+
+1. **Les cartes d'ouvrier ferment le jeu plus qu'elles ne marquent** : moins de buts pour, moins de buts contre. Elles ne sont pas plus fortes que les cartes de vedette, plutôt un peu en dessous. Si JP veut qu'un club varié gagne plus, il faudra les monter, mesure à l'appui.
+2. **Un paquet de vingt cartes ne fait pas mieux qu'aucune carte.** Ce n'est pas de ce lot : c'est vrai aussi du paquet de vedettes. Les options d'office du robot valent autant que ses cartes pigées. C'est le constat le plus important de la mesure, et il regarde le match à cartes entier.
+
+**Pas mesuré** : le club varié contre le club de vedettes à masse égale. Il faut bâtir deux clubs à la main sous le même plafond ; les 240 matchs ci-dessus comparent les cartes, pas les clubs.
