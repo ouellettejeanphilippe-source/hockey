@@ -4169,6 +4169,8 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 /* Le jus des moments (JP, 15 déc. 2026 : *c'est le juice qui fuck, pas le concept*) : chaque chose qui arrive a son geste et son mot, court et lisible. */
 .gl-face.gardien { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
 .gl-mot { position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 2px 6px; border-radius: var(--r-1); background: var(--noir); color: var(--patinoire-blanc); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; opacity: 0; }
+.gl-cadre.debout .gl-mot { max-width: 94%; width: max-content; white-space: normal; text-align: center; line-height: 1.15; }
+.gl-mot:is(.tir, .passe) { background: color-mix(in srgb, var(--noir) 70%, transparent); font-size: var(--t-1); }
 .gl-mot.but { background: var(--or-palier); color: var(--noir); font-size: var(--t-4); }
 .gl-mot.vu { animation: gl-mot 700ms var(--e-sortie) both; }
 @keyframes gl-mot { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 15%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -80%) scale(1); } }
