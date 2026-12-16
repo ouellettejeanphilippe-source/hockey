@@ -1233,7 +1233,7 @@ function corps(x, y, eq, genre, pose, dir, cote) {
  * le flash, la rondelle qui tombe à la mise en jeu, le nom du porteur à la prise.
  */
 /* Sous les patineurs, sur la glace (en mètres) : l'anneau de celui que tu contrôles, l'arc de la charge. */
-const MARQUE = { rayon: 0.62, sol: 0.72 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
+const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.42 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
   const toi = Object.values(etat.controles).includes(s.id);
   // TON JOUEUR : une ellipse au sol, aux couleurs de son club, sous ses patins (JP : *gros rond ombre en dessous, couleur de
@@ -1241,8 +1241,11 @@ function marques(s) {
   if (toi) {
     const c = couleurs[s.equipe];
     cx.beginPath(); cx.ellipse(s.x, s.y, MARQUE.rayon * MARQUE.sol / COS, MARQUE.rayon, 0, 0, Math.PI * 2);   // la plongée tasse déjà le long : l'ellipse garde son air
-    cx.globalAlpha = 0.6; cx.fillStyle = c.club || c.bg; cx.fill();
-    cx.globalAlpha = 1; cx.strokeStyle = COULEURS.contour; cx.lineWidth = 0.08; cx.stroke();
+    cx.globalAlpha = 0.45; cx.fillStyle = c.club || c.bg; cx.fill();
+    // … cerclée de blanc puis de noir (JP, 16 déc. 2026 : *ajouter visibilité du joueur contrôlé*) : le rond se lit sur la glace comme sur une ligne peinte.
+    cx.globalAlpha = 1; cx.strokeStyle = COULEURS.blanc; cx.lineWidth = MARQUE.cercle; cx.stroke();
+    cx.beginPath(); cx.ellipse(s.x, s.y, (MARQUE.rayon + MARQUE.cercle / 2) * MARQUE.sol / COS, MARQUE.rayon + MARQUE.cercle / 2, 0, 0, Math.PI * 2);
+    cx.strokeStyle = COULEURS.contour; cx.lineWidth = 0.06; cx.stroke();
   }
   if (s.charge > 0 && etat.rondelle.porteur === s.id) {
     cx.strokeStyle = COULEURS.ligne; cx.lineWidth = 0.09;
@@ -1439,6 +1442,7 @@ function dessiner(now) {
   repereGlace();
   patinoire();
   portes();
+  repereGlace();   // `portes` dessine en pixels d'écran : sans ça, la trace, l'anneau du receveur, la neige, ton rond et l'arc de charge partaient dans le coin de l'écran
   const R = etat.rondelle;
   if (trace.length > 1) {
     cx.strokeStyle = COULEURS.trace; cx.lineWidth = 0.08; cx.lineCap = 'round';
@@ -1455,6 +1459,10 @@ function dessiner(now) {
   }
   cx.globalAlpha = 1;
   for (const s of etat.patineurs) if (s.surGlace || s.boxe) marques(s);
+  // LE HALO DE LA RONDELLE (JP, 16 déc. 2026 : *visibilité… rondelles*) : un rond jaune au sol sous elle, plein quand elle n'est à personne.
+  cx.beginPath(); cx.ellipse(R.x, R.y, MARQUE.halo * MARQUE.sol / COS, MARQUE.halo, 0, 0, Math.PI * 2);
+  cx.globalAlpha = R.porteur ? 0.4 : 0.75; cx.fillStyle = COULEURS.passe; cx.fill();
+  cx.globalAlpha = 1; cx.strokeStyle = COULEURS.contour; cx.lineWidth = 0.05; cx.stroke();
   // LA RONDELLE : à la mise en jeu, elle tombe ; en l'air, elle grossit et laisse son ombre au sol.
   const chute = etat.mej ? Math.max(0, etat.mej.reste / MEJ.chute) : 0;
   const z = Math.max(chute * 0.6, Math.min(1.5, R.z || 0));
@@ -1469,6 +1477,14 @@ function dessiner(now) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const corpsAVoir = [...etat.gardiens.filter(g => !g.retire).map(g => ({ y: ecran(g.x, g.y).y, g })), ...etat.patineurs.filter(s => s.surGlace || s.boxe).map(s => ({ y: ecran(s.x, s.y).y, s }))].sort((a, b) => a.y - b.y);
   for (const c of corpsAVoir) { if (c.g) gardien(c.g, now); else patineur(c.s, now); }
+  // LA FLÈCHE AU-DESSUS DE TON JOUEUR, par-dessus les corps : dans une mêlée, c'est elle qu'on retrouve.
+  for (const eq of etat.humains) {
+    const toi = etat.patineurs.find(q => q.id === etat.controles[eq]);
+    if (!toi || !toi.surGlace) continue;
+    const p = ecran(toi.x, toi.y), f = MARQUE.fleche, y = Math.round(p.y - toi.rayon * cam.k - 42), x = Math.round(p.x);   // au-dessus du sprite, et de son nom quand il s'affiche
+    cx.beginPath(); cx.moveTo(x - f, y - f); cx.lineTo(x + f, y - f); cx.lineTo(x, y); cx.closePath();
+    cx.fillStyle = COULEURS.toi; cx.fill(); cx.strokeStyle = COULEURS.contour; cx.lineWidth = 2; cx.stroke();
+  }
   repereGlace();
   // LES ÉTOILES D'IMPACT.
   for (const a of anims) {

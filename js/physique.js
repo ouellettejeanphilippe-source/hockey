@@ -109,6 +109,7 @@ export const BATON = {
   large: 0.4,                // le bâton à fond de côté vise ça au-delà du poteau : on peut rater le filet, comme dans FIFA, m
   reception: 25,             // une rondelle qui arrive plus vite que ça ne se prend pas : elle dévie (25 m/s = 90 km/h)
   lachee: 0.25,              // après un tir ou une passe, la lame la laisse filer ce temps-là
+  prise: 0.3,                // la prise : la lame amortit la rondelle, il lui reste cette part de sa vitesse contre le patineur (sans ça, 8 % des prises de l'IA repartaient de la lame en moins d'un dixième de seconde)
   uneTemps: 0.9,             // le tir sur réception part à cette part du lancer frappé, sans charger
   hauteurMin: 1.2, hauteurMax: 4.2,   // la montée du lancer, m/s : le poignet reste bas, le frappé chargé monte aux coins du haut
   ecartHauteur: 0.6,         // l'écart-type de la montée, m/s (plus à pleine charge) : par-dessus la barre, ça arrive
@@ -174,7 +175,7 @@ export const GARDIEN = {
   demi: 0.58,        // la demi-largeur qu'il couvre, à une cote de 10, m (0,5 avant la glace courte : de la bleue, à 11 m, il ne reste que 0,28 s pour aller au coin)
   trous: { haut: 0.35, cinq: 0.25, corps: 0.04 },   // ce qui passe quand même : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (le lot 5 : 0,2 et 0,03 avant, les buts perdus avec les avantages numériques)
   sortie: 1.1,       // à combien devant la ligne il défie, m
-  couvre: 0.5,       // la part des arrêts gelés ; l'autre part rebondit
+  couvre: 0.3,       // la part des arrêts gelés ; l'autre part rebondit
   rebond: 0.35,      // ce qu'un rebond garde de la vitesse
   mitaine: 0.75,     // un tir haut arrêté se gèle aussi souvent que ça : la mitaine l'attrape
   coin: [0.75, 1.3], // le rebond contrôlé part de côté, vers le coin, à cet angle de l'axe du filet, rad ; l'autre sort devant
@@ -905,7 +906,7 @@ function soulever(etat, s, p, ev) {
   const ok = !mordu && etat.de() < duelDeBaton(s, p) * LEVE.force;
   ev.push({ type: 'leve', qui: s.id, sur: p.id, ok });
   if (!ok) return;
-  R.porteur = s.id; p.lachee = LEVE.lachee;
+  R.porteur = s.id; s.priseT = etat.t; p.lachee = LEVE.lachee;
   s.leve = true;   // X encore tenu : le lâcher ne tirera pas
   toucher(etat, s, false);
   if (etat.humains.includes(s.equipe)) etat.controles[s.equipe] = s.id;
@@ -1062,6 +1063,8 @@ function rondelle(etat, entrees, ev) {
       }
       if (vrel <= BATON.reception * (passeAMoi ? 1.5 : 1) && R.z < 0.35) {
         R.porteur = s.id; R.z = 0; R.vz = 0; s.priseT = etat.t;
+        // La lame amortit ce qu'elle reçoit : il n'en reste que `BATON.prise` de sa vitesse contre le patineur.
+        R.vx = s.vx + (R.vx - s.vx) * BATON.prise; R.vy = s.vy + (R.vy - s.vy) * BATON.prise;
         toucher(etat, s, false);
         if (etat.humains.includes(s.equipe)) etat.controles[s.equipe] = s.id;
         ev.push({ type: 'prise', qui: s.id, passe: !!passeAMoi });
