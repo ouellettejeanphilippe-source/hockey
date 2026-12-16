@@ -1,6 +1,6 @@
 ### 16 déc. 2026 · Sur glace : le placement par la formation (Delaunay, Voronoï, l'échange de rôles)
 
-JP : *faire en sorte que le positionnement des joueurs soit lié à leur position et leurs zones d'influence* ; *des « lignes » entre les joueurs et le but est qu'ils se remplacent constamment selon leur position relative et celle de la rondelle* ; *c'est ok que les joueurs permutent de position, tant que c'est logique et qu'ils jouent leur « nouvelle » position*. Sur la carte : « Sur glace d'abord, avec le tracé ». **En local seulement** (branche `claude/project-thread-ogt4d8`, sans numéro de version : il se prend au moment de pousser, après les lots 4.42.0 à 4.44.0 de l'autre fil).
+JP : *faire en sorte que le positionnement des joueurs soit lié à leur position et leurs zones d'influence* ; *des « lignes » entre les joueurs et le but est qu'ils se remplacent constamment selon leur position relative et celle de la rondelle* ; *c'est ok que les joueurs permutent de position, tant que c'est logique et qu'ils jouent leur « nouvelle » position*. Sur la carte : « Sur glace d'abord, avec le tracé ». 4.44.0.
 
 **Ce qui change**
 
@@ -15,4 +15,4 @@ JP : *faire en sorte que le positionnement des joueurs soit lié à leur positio
 
 **Les juges** : `tout.mjs` 41 scripts verts, `check_mort` et `check_coquille` verts, `check_possession` une borne rouge (ci-dessus).
 
-**Reste** : la borne de la passe (à régler ou à trancher avec JP), Sur table sur le même module, le numéro de version et `sw.js` au moment de pousser, le tracé au téléphone (aucune touche V).
+**Reste** : la borne de la passe (à régler ou à trancher avec JP), Sur table sur le même module, le tracé au téléphone (aucune touche V).
