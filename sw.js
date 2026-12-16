@@ -24,7 +24,11 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
+<<<<<<< HEAD
 const VERSION = 'cap82-4.48.0';  // 4.48.0 : Sur glace, des échappées moins faciles (JP, 16 déc. 2026 ; 4.45.0 à 4.47.0 sont prises par les PR 506, 503 et 507) ; 4.45.0 : chaque geste nommé sur la glace du match à cartes, tenu le temps de le lire (JP, 16 déc. 2026) ; 4.44.0 : Sur glace, le placement par la formation (JP, 16 déc. 2026 : la position, les zones d'influence, ils se remplacent) ; 4.43.0 : Sur glace, les joueurs trapus en aplats (JP, 16 déc. 2026 : plus beau) ; 4.42.0 : Sur glace, moins de pertes de contrôle (la rondelle prise tient, la collision de course renverse moins) ; 4.41.0 : Sur glace, moins de sifflets et de ping-pong, on voit son joueur et la rondelle (JP, 16 déc. 2026) ; 4.40.0 : le match à cartes en onglets (Glace, Sommaire, Stats), les joueurs sous la glace (JP, 16 déc. 2026) ; 4.39.0 : dix-huit cartes pour l'équipe variée (les ouvriers, les métiers oubliés) ; 4.38.0 : les cartes branchées sur tes joueurs (le métier qui rend forte, les arrêts vides remplis, les jambes) ; 4.37.0 : la glace debout au match à cartes, les cartes déposées dessus (JP, 15 déc. 2026)
+=======
+const VERSION = 'cap82-4.46.0';  // 4.46.0 : Sur glace, 10 % plus lent, des joueurs différenciés au patin et au lancer, une caméra calme qui suit ton joueur (JP, 16 déc. 2026)
+>>>>>>> origin/main
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
