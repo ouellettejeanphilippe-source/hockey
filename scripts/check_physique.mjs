@@ -1629,6 +1629,8 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     const libres = complete && HUIT.every(dir => poses.every(pose => planche[dir][pose].every((l, y) =>
       !l || (y > 0 && y < HAUTEUR - 1 && deplier(l).startsWith('.') && deplier(l).length < LARGEUR))));
     exiger(`le cadre laisse une marge autour du ${nom}, bâton compris`, libres);
+    const distinctes = complete && poses.every(pose => new Set(HUIT.map(dir => planche[dir][pose].join('/'))).size === HUIT.length);
+    exiger(`chaque pose du ${nom} a huit dessins distincts`, distinctes);
     exiger(`les huit directions du ${nom} ont toutes leurs poses`, complete, `${nombre} poses par direction`);
   }
   let ecartMax = 0, vus = 0, cotes = 0;

@@ -95,23 +95,14 @@ const chandails = (bandA, bandB) => ({
   B: { bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: bandB.bg, club: bandB.bg, casque: bandB.bg, pantalon: ton(bandB.bg, -0.3), tribune: [bandB.bg, bandB.stripe || bandB.ink] },
 });
 const CLE = 'cap82_glace';
-/*
- * LES SPRITES 16 BITS (JP, 1er nov. : *look snes* ; *ya moyen d'avoir un vrai pixel art de qualité ?* ; *ça, c'est
- * des sprites*). Rendus par scripts/sprites/rendu.mjs à la manière des sprites précalculés des années 90 : un joueur
- * en volumes (un squelette, ses membres, son casque, son bâton), posé image par image, vu de trois quarts du dessus,
- * rastérisé en pixels, avec les casques de la planche A, ses tons choisis par une seule lumière, son contour posé
- * dehors et son ombre en ellipse sur la glace. js/sprites.js tient les images en lettres, une lettre par matière (le
- * chandail en trois tons, son contour et son trait intérieur, la bande du club, le casque, la peau, le pantalon, les
- * gants, les patins, le bâton, les jambières, l'ombre) ; teintes aux couleurs du club
- * une fois, gardées. Le patineur en huit directions et dix-neuf poses (dont la foulée en huit images, la charge, le
- * fouetté, la passe, l'épaule, la chute), le gardien en huit directions (la garde, le papillon, la mitaine, le
- * bloqueur). Les visages (img/mugs) restent à la barre du nom.
- */
+/* Les planches sont dessinées en pixels dans scripts/sprites/rendu.mjs.
+ * On teint chaque pose une seule fois par club, par direction et par main.
+ * Le gardien a sa propre planche. Les deux mains partagent la chute et la mise en échec. */
 const sprites = new Map();
 function teintesDe(eq) {
   const c = couleurs[eq], fonce = clarte(c.bg) < FONCE;
   return {
-    k: COULEURS.trait, J: c.bg, j: ton(c.bg, fonce ? 0.4 : 0.3), d: ton(c.bg, -0.3), c: ton(c.casque, -0.68), i: fonce ? ton(c.bg, 0.75) : ton(c.bg, -0.45),
+    k: COULEURS.trait, J: c.bg, j: ton(c.bg, fonce ? 0.4 : 0.3), d: ton(c.bg, -0.3),
     T: c.epaule, S: COULEURS.peau, s: COULEURS.peauOmbre, H: c.casque, h: ton(c.casque, fonce || eq === 'B' ? 0.6 : 0.35),
     P: c.pantalon, p: ton(c.pantalon, 0.45), K: COULEURS.patin,
     B: COULEURS.baton, E: COULEURS.batonOmbre, b: COULEURS.lame, Q: COULEURS.jambiere, q: COULEURS.jambiereOmbre, W: COULEURS.jambiere, o: COULEURS.ombreSprite,

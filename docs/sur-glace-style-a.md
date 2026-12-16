@@ -1,15 +1,11 @@
-# Sur glace · planche A
+# Sur glace · dessin des joueurs
 
-JP a choisi A le 16 décembre. Le chandail rayé, les patins séparés et le masque doivent se lire à la taille du jeu.
+Le 16 décembre, JP a choisi la silhouette compacte A puis demandé de repartir de zéro. L’équipement donne le volume. Garder un contour bleu nuit, une grande bande de club, un éclat sur le casque et des patins courts. À taille réelle, reconnaître la direction avant de lire les détails.
 
 ## Ce qui part
 
-Les proportions tassées, les épaules unies, le visage sans visière et les quatre vues du gardien (`QUATRE`). Remplacer les trois planches au complet.
+Retirer le modèle articulé et son rendu par rayons (`ellipsoide`, `jambeDeFoulee`, `aLImage`, `VERS_NOUS`). Remplacer les trois planches et leurs poses. Dessiner le chandail, la culotte, les gants et la tête en pixels. Composer les poses à partir des appuis, avec une silhouette couchée propre à la chute.
 
 ## Ce qui reste
 
-Le squelette, les poses, les mains et la projection de la lame maintiennent la synchronisation avec le moteur. Garder la teinte par club et les pixels entiers. Comparer les deux chandails sur glace et vérifier les huit directions, la foulée et les arrêts.
-
-## Silhouette en mouvement
-
-Remplacer le torse ovale, les épaules rondes et la foulée étroite. Distinguer le côté qui pousse du genou porteur, ouvrir les coudes et les jambières du gardien. Comparer une même phase dans les huit axes, puis la boucle complète. La rondelle et les contacts restent ceux du moteur.
+Le jeu lit les mêmes noms de poses, les mêmes lettres de couleur et la même ancre. La lame suit la main et la position de la rondelle. Les règles et la caméra restent intactes. Regarder les deux chandails, les huit directions et la boucle de foulée. Vérifier les bords des 320 cadres et la lame.

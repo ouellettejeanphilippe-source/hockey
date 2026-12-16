@@ -1,3 +1,2 @@
-**Sur glace, les chandails sont rayés et les gardiens suivent aussi la rondelle en diagonale** (JP, choix A). Les casques et les masques se lisent au pixel. Huit directions pour les 19 poses du gaucher, les 17 du droitier et les quatre du gardien.
-`scripts/sprites/rendu.mjs` produit les 320 images de `js/sprites.js`. `js/sur-glace.js` choisit la vue. `scripts/check_physique.mjs` vérifie les planches et la lame.
-**Les patineurs poussent de côté et ramènent le patin sous le corps.** Les épaules tournent, les coudes s'ouvrent et le gardien écarte ses jambières. Les 320 images gardent une marge vérifiée dans `check_physique` (4.46.0).
+**Sur glace, des joueurs ramassés, avec un casque qui descend dans les épaules et des bas rayés** (JP, repartir de zéro). Dessins en pixels, huit vues et huit temps de foulée. Le gardien a son masque et ses jambières.
+`scripts/sprites/rendu.mjs` remplace le modèle articulé et produit les 320 images de `js/sprites.js`. `check_physique` compare les vues et vérifie les marges et la lame.
