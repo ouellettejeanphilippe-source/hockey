@@ -18,16 +18,28 @@ Comme les sprites précalculés des années 90 : un joueur en volumes, posé, vu
   la glace est écrite à un mètre devant ; le rendu la ramène aux quatorze pixels du jeu dans chaque direction.
 - **La vue** : la hauteur raccourcie de `HAUTEUR_VUE`, la profondeur du sol de `PROFONDEUR`, le joueur grossi de `GROS`
   et épaissi de `EPAIS` (la glace, elle, reste à l'échelle). Les patins à l'ancre (16, 32) de l'image de 32 × 48.
+- **Trapu** (16 déc. 2026, l'essai A choisi par JP) : la tête du patineur grossie de `TETE`, ses jambes raccourcies de
+  `COURT`, ses épaules élargies. De face (vers le bas de l'écran), il se redresse et baisse les mains (`VERS_NOUS`) :
+  sinon la tête, les bras et le manche cachent le chandail. La foulée s'attarde au coup de patin (les images tirées de
+  la même courbe, la phase resserrée vers ses extrêmes).
 - **Les pixels** (`image`) : 4 × 4 échantillons par pixel ; la matière la plus présente le prend (le bâton et la lame
   comptent triple, sinon ils disparaissent) ; la lumière (`LUMIERE`) choisit le ton clair, moyen ou sombre de la
-  matière (`MAT`, `SEUILS`) ; le contour `k` ferme la silhouette, et sépare la tête du reste ; un membre devant un autre
-  fonce le pixel de derrière ; l'ombre portée (`SOLEIL`) se trame en `o` sur la glace.
+  matière (`MAT`, `SEUILS`), en aplats (`finir` range un ton isolé) ; le contour se pose DEHORS, autour de la
+  silhouette : `k` en bas et à droite, `c` (teinté du chandail) du côté de la lumière ; un membre devant un autre
+  marque le pixel de derrière (`i` sur le chandail, `k` ailleurs) ; le manche est souligné de `E` ; l'ombre est une
+  ellipse pleine de `o` sous les patins.
 
 ## Les lettres
 
 Celles de `apercu.mjs` (`LEGENDE`), teintes aux couleurs du club par `teintesDe` (js/sur-glace.js) : `k` contour ·
-`J j d` chandail · `T` bande du club · `W` masque · `S s` peau · `H h` casque · `P p` pantalon · `G` gants · `K` patin ·
-`L` lame · `B` manche · `b` ruban · `Q q` jambières · `o` ombre.
+`J j d` chandail · `c` son contour éclairé · `i` le trait entre deux de ses membres · `T` bande du club · `W` masque ·
+`S s` peau · `H h` casque · `P p` pantalon · `G` gants · `K` patin et lame · `B` manche · `E` son trait · `b` ruban ·
+`Q q` jambières · `o` ombre.
+
+Les teintes (`ton`, `chandails`, `teintesDe`) : une rampe monte vers le jaune et descend vers le bleu ; sous la clarté
+`FONCE`, un chandail est foncé : son ton clair monte plus fort et `i` s'éclaircit au lieu de foncer. La bande et les
+gants prennent la couleur du club qui tranche sur le chandail (son liseré, sinon son encre) ; le casque porte la vraie
+couleur, le pantalon son ombre.
 
 ## Retoucher
 

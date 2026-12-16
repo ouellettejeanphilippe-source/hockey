@@ -58,27 +58,9 @@ const COULEURS = {
   toi: '#f47b20', plot: '#8d939f', blanc: '#f4f4f4', encreBlanc: '#111', contour: '#1b1d24', ombre: 'rgba(0,0,0,0.25)',
   baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230', rondelle: '#111', trace: 'rgba(20,20,20,0.35)',
   lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d',
-  trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', lameSprite: '#d7dde6', ombreSprite: 'rgba(0,0,0,0.3)',
+  trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#5f3f1a', ombreSprite: 'rgba(8,20,48,0.26)',
   radarFond: 'rgba(10,11,14,0.75)', radarGlace: 'rgba(232,238,243,0.9)', doigt: 'rgba(255,255,255,0.08)', doigtTrait: 'rgba(255,255,255,0.35)', doigtPlein: 'rgba(255,255,255,0.6)',
 };
-/* Les chandails : les locaux (B, « eux ») en blanc aux épaules du club, les visiteurs (A, toi) en couleur. */
-const chandails = (bandA, bandB) => ({
-  A: { bg: bandA.bg, ink: bandA.ink, epaule: bandA.stripe || bandA.ink, casque: teinter(bandA.bg, -0.45), pantalon: teinter(bandA.bg, -0.5), tribune: [bandA.bg, bandA.stripe || bandA.ink] },
-  B: { bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: bandB.bg, club: bandB.bg, casque: bandB.bg, pantalon: teinter(bandB.bg, -0.35), tribune: [bandB.bg, bandB.stripe || bandB.ink] },
-});
-const CLE = 'cap82_glace';
-/*
- * LES SPRITES 16 BITS (JP, 1er nov. : *look snes* ; *ya moyen d'avoir un vrai pixel art de qualité ?* ; *ça, c'est
- * des sprites*). Rendus par scripts/sprites/rendu.mjs à la manière des sprites précalculés des années 90 : un joueur
- * en volumes (un squelette, ses membres, son casque, son bâton), posé image par image, vu de trois quarts du dessus,
- * rastérisé en pixels, ses tons choisis par une seule lumière, son contour et son ombre portée tramée sur la glace.
- * js/sprites.js tient les images en lettres, une lettre par matière (le chandail en trois tons, la bande du club, le
- * casque, la peau, le pantalon, les gants, les patins, le bâton, les jambières, l'ombre) ; teintes aux couleurs du club
- * une fois, gardées. Le patineur en huit directions et dix poses (le repos, la foulée en quatre images, la charge, le
- * fouetté, la passe, l'épaule, la chute), le gardien en quatre directions (la garde, le papillon, la mitaine, le
- * bloqueur). Les visages (img/mugs) restent à la barre du nom.
- */
-const sprites = new Map();
 /* Mélanger une couleur hexadécimale vers le blanc (k > 0) ou le noir (k < 0). */
 function teinter(hex, k) {
   const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
@@ -87,12 +69,52 @@ function teinter(hex, k) {
   const canal = v => { const x = k > 0 ? v + (255 - v) * k : v * (1 + k); return Math.max(0, Math.min(255, Math.round(x))); };
   return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => canal(v).toString(16).padStart(2, '0')).join('')}`;
 }
+/*
+ * LES RAMPES DES SPRITES (16 déc. 2026 ; JP : *plus beau aussi*, le joueur trapu). Un ton ne fait pas que foncer : le
+ * ton éclairé monte et tire vers le jaune de la lumière, le ton d'ombre descend et tire vers le bleu de la glace. Une
+ * couleur foncée (le marine, le noir) monte plus fort, sans se délaver : c'est son ton clair qui dessine le joueur.
+ */
+const rvb = hex => { const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim()), n = m ? parseInt(m[1], 16) : 0x808080; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const clarte = hex => { const [r, v, b] = rvb(hex); return (0.3 * r + 0.59 * v + 0.11 * b) / 255; };
+const enHex = c => `#${c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+const FONCE = 0.24;      // sous cette clarté, un chandail est foncé : ses traits intérieurs s'éclaircissent au lieu de foncer
+function ton(hex, k) {
+  const c = rvb(hex), l = clarte(hex);
+  if (k > 0) { const plus = 255 * k * 0.5 * (1 - l); return enHex([c[0] * (1 + k) + plus * 1.15, c[1] * (1 + k) + plus, c[2] * (1 + k) + plus * 0.8]); }
+  const f = 1 + k * (1 - 0.4 * l);
+  return enHex([c[0] * f * 0.96, c[1] * f, c[2] * f * 1.06 - 10 * k]);
+}
+/*
+ * Les chandails : les locaux (B, « eux ») en blanc aux épaules du club, les visiteurs (A, toi) en couleur. La bande
+ * (les épaules, l'ourlet, les bas) et les gants prennent la couleur du club qui tranche sur le chandail : son liseré,
+ * sinon son encre (Toronto : un liseré marine sur du marine). Le casque porte la vraie couleur, le pantalon son ombre.
+ */
+const tranche = (fond, b) => (b.stripe && Math.abs(clarte(b.stripe) - clarte(fond)) >= 0.2 ? b.stripe : b.ink);
+const chandails = (bandA, bandB) => ({
+  A: { bg: bandA.bg, ink: bandA.ink, epaule: tranche(bandA.bg, bandA), casque: bandA.bg, pantalon: ton(bandA.bg, clarte(bandA.bg) < FONCE ? -0.35 : -0.5), tribune: [bandA.bg, bandA.stripe || bandA.ink] },
+  B: { bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: bandB.bg, club: bandB.bg, casque: bandB.bg, pantalon: ton(bandB.bg, -0.3), tribune: [bandB.bg, bandB.stripe || bandB.ink] },
+});
+const CLE = 'cap82_glace';
+/*
+ * LES SPRITES 16 BITS (JP, 1er nov. : *look snes* ; *ya moyen d'avoir un vrai pixel art de qualité ?* ; *ça, c'est
+ * des sprites*). Rendus par scripts/sprites/rendu.mjs à la manière des sprites précalculés des années 90 : un joueur
+ * en volumes (un squelette, ses membres, son casque, son bâton), posé image par image, vu de trois quarts du dessus,
+ * rastérisé en pixels, trapu et en aplats (16 déc. 2026), ses tons choisis par une seule lumière, son contour posé
+ * dehors et son ombre en ellipse sur la glace. js/sprites.js tient les images en lettres, une lettre par matière (le
+ * chandail en trois tons, son contour et son trait intérieur, la bande du club, le casque, la peau, le pantalon, les
+ * gants, les patins, le bâton, les jambières, l'ombre) ; teintes aux couleurs du club
+ * une fois, gardées. Le patineur en huit directions et dix poses (le repos, la foulée en quatre images, la charge, le
+ * fouetté, la passe, l'épaule, la chute), le gardien en quatre directions (la garde, le papillon, la mitaine, le
+ * bloqueur). Les visages (img/mugs) restent à la barre du nom.
+ */
+const sprites = new Map();
 function teintesDe(eq) {
-  const c = couleurs[eq];
+  const c = couleurs[eq], fonce = clarte(c.bg) < FONCE;
   return {
-    k: COULEURS.trait, J: c.bg, j: teinter(c.bg, 0.3), d: teinter(c.bg, -0.3), T: c.epaule, S: COULEURS.peau, s: COULEURS.peauOmbre,
-    H: c.casque, h: teinter(c.casque, 0.35), P: c.pantalon, p: teinter(c.pantalon, 0.25), G: teinter(c.pantalon, -0.1), K: COULEURS.patin, L: COULEURS.lameSprite,
-    B: COULEURS.baton, b: COULEURS.lame, Q: COULEURS.jambiere, q: COULEURS.jambiereOmbre, W: COULEURS.jambiere, o: COULEURS.ombreSprite,
+    k: COULEURS.trait, J: c.bg, j: ton(c.bg, fonce ? 0.4 : 0.3), d: ton(c.bg, -0.3), c: ton(c.bg, -0.6), i: fonce ? ton(c.bg, 0.75) : ton(c.bg, -0.45),
+    T: c.epaule, S: COULEURS.peau, s: COULEURS.peauOmbre, H: c.casque, h: ton(c.casque, fonce || eq === 'B' ? 0.6 : 0.35),
+    P: c.pantalon, p: ton(c.pantalon, 0.45), G: c.epaule, K: COULEURS.patin,
+    B: COULEURS.baton, E: COULEURS.batonOmbre, b: COULEURS.lame, Q: COULEURS.jambiere, q: COULEURS.jambiereOmbre, W: COULEURS.jambiere, o: COULEURS.ombreSprite,
   };
 }
 /* Les directions de l'écran (0 = vers la droite, puis dans le sens des aiguilles) : huit pour le patineur, quatre pour le gardien. */

@@ -17,10 +17,11 @@ const LEGENDE = {
   H: '#86440f', h: '#b86a2c',   // le casque et son reflet (la couleur du club, assombrie)
   P: '#1f2230', p: '#343a4e',   // le pantalon et son reflet
   G: '#2a2d35',   // les gants
-  K: '#15161c', L: '#d7dde6',   // le patin, la lame
+  K: '#15161c',   // le patin et sa lame
   B: '#c8903c', b: '#111111',   // le manche du bâton, le ruban noir de la lame
   Q: '#f4f6f8', q: '#c4c9d2',   // les jambières du gardien, leur ombre
   o: '#9fb0c2',   // un pixel d'ombre au sol (tramé)
+  c: '#7a3410', i: '#8e3f12', E: '#6b4718',   // le contour teinté du chandail, le trait entre deux de ses membres, le trait sous le manche
 };
 const GLACE = '#dfe9f1';
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

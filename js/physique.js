@@ -68,6 +68,7 @@ export const PATIN = {
   adherence: 26,    // l'accélération latérale que les lames tiennent, m/s² : le rayon de virage, c'est v² / adherence (4 m à pleine vitesse)
   pivot: 16,        // le virage sur place, rad/s : réactif au doigt et à la manette
   portee: 1.9,      // la rondelle plus loin que ça de la lame est perdue (JP : *que la puck colle un peu plus aux bâtons*)
+  tenue: 1.3,       // une rondelle prise ne se perd qu'à `tenue` fois la portée : prise au bout de la lame, elle n'en repart pas l'image d'après (37 perdues sur 38 l'étaient à moins de 0,1 s de la prise)
   virage: 0.03,     // le prix d'un virage : la part de vitesse perdue par radian tourné (couper sec coûte, un peu)
   croise: 1.25,     // les croisés : la poussée bonifiée quand on tourne à vitesse moyenne
   recul: 0.8,       // à reculons, la pointe et la poussée valent ça du droit
@@ -97,7 +98,7 @@ export const FOULEE = {
 export const BATON = {
   lame: [1.0, 0.0],          // où la lame tient la rondelle : un mètre devant, dans l'axe (les sprites en miroir gardent la rondelle à la lame)
   ressort: 130, amorti: 24,  // la rondelle suit la lame comme un ressort amorti (critique), serré : elle colle
-  maniement: 75,             // l'accélération que la lame peut donner à la rondelle, m/s² : au-delà, elle traîne
+  maniement: 95,             // l'accélération que la lame peut donner à la rondelle, m/s² : au-delà, elle traîne
   passe: 16,                 // la passe, m/s (58 km/h) : plus loin, plus fort (`passeLoin`)
   passeLoin: 0.4,            // ce qu'un mètre de plus ajoute à la passe, m/s, jusqu'à `passeMax`
   passeMax: 24,
@@ -214,7 +215,7 @@ export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse
  * sans se replacer : le retour est pour qui le prend.
  */
 export const PLONGEON = { portee: 0.45, elan: 3.5, duree: 0.35, sol: 0.7, frein: 8, trou: 0.6 };
-export const CHUTE = { seuil: 300, bande: 1.5 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
+export const CHUTE = { seuil: 300, bande: 1.5, course: 1.6 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
 export const HARPON = { duree: 0.25, portee: 2.2, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
 /*
  * LE JEU PHYSIQUE ET LES FAUTES (2 nov. 2026, le lot 4 ; docs/revue-sur-glace-2026-11.md, la proposition 6).
@@ -225,7 +226,7 @@ export const HARPON = { duree: 0.25, portee: 2.2, largeur: 0.55, repos: 0.7, pou
  * `PROTEGE.harpon` fois moins, pas le bâton soulevé), sa feinte oui. Il réussit `force` fois ce qu'un harpon ouvert
  * réussirait (la Défense contre le Jeu) ; le porteur ne la reprend pas avant `lachee` s.
  */
-export const LEVE = { pres: 1.5, cote: [0.9, 2.3], portee: 1.8, force: 0.8, lachee: 0.5 };
+export const LEVE = { pres: 1.5, cote: [0.9, 2.3], portee: 1.8, force: 0.55, lachee: 0.5 };
 /*
  * LES FAUTES DE BÂTON, chacune un fait et un dé, deux minutes (`punir`). Un harpon raté sur le porteur :
  *   - par-derrière, sur un porteur lancé à plus de `rapide` m/s : l'accrochage (`accroche` des fois), qui le ralentit à `ralenti` ;
@@ -785,7 +786,9 @@ function collisions(etat, ev) {
     const poids = Math.abs(ecart) * (contreLaBande ? CHUTE.bande : 1) * (deuxMains ? DOUBLE.force : 1);
     // Lancé pendant la feinte du porteur, l'élan a mordu : il le frôle sans le renverser.
     const mordu = frappeur.elan > 0 && frappeur.mordu === frappe.id;
-    const fort = poids > CHUTE.seuil * frappe.p.equilibre && vf > 4 && !mordu;
+    // UNE COLLISION DE COURSE NE RENVERSE PLUS COMME UNE MISE EN ÉCHEC (JP, 16 déc. 2026 : *moins de perte de contrôle*) : sans le
+    // bouton d'élan, il faut `CHUTE.course` fois le seuil pour tomber ; la mise en échec voulue garde le sien.
+    const fort = poids > CHUTE.seuil * frappe.p.equilibre * (frappeur.elan > 0 ? 1 : CHUTE.course) && vf > 4 && !mordu;
     ev.push({ type: 'echec', fort, qui: frappeur.id, sur: frappe.id, poids: Math.round(poids), deuxMains });
     etat.compte.echecs++;
     if (etat.match && fort) { etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++; }
@@ -997,7 +1000,7 @@ function rondelle(etat, entrees, ev) {
     if (a > BATON.maniement) { ax *= BATON.maniement / a; ay *= BATON.maniement / a; }
     R.vx += ax * PAS; R.vy += ay * PAS;
     R.x += R.vx * PAS; R.y += R.vy * PAS;
-    if (hyp(lm.x - R.x, lm.y - R.y) > PATIN.portee) { R.porteur = null; porteur.lachee = BATON.lachee; toucher(etat, porteur, false); ev.push({ type: 'perdue' }); }
+    if (hyp(lm.x - R.x, lm.y - R.y) > PATIN.portee * PATIN.tenue) { R.porteur = null; porteur.lachee = BATON.lachee; toucher(etat, porteur, false); ev.push({ type: 'perdue' }); }
     if (but(etat, avantX, ev)) return;
     const e = entrees[porteur.id];
     if (e) {
@@ -2340,7 +2343,7 @@ export function reglesDeLaGlace() {
     `Un patineur ordinaire pèse ${PATIN.masse} kg (un vrai joueur, son poids à la LNH), pousse à ${dec(PATIN.accel)} m/s² jusqu'à ${kmh(PATIN.vMax)} km/h, freine à ${PATIN.frein} m/s² (le bâton à l'envers) et perd ${dec(PATIN.glisse)} m/s² en roue libre ; sa cote sur 20 fait sa pointe, à ±${Math.round(PATIN.ecart * 100)} % d'un 1 à un 20 (deux patineurs ne sont jamais loin l'un de l'autre), ses cotes Tir, Jeu, Défense et Robustesse son lancer, sa passe, son harpon et son équilibre.`,
     `Il pousse par coups de patin, une jambe puis l'autre : ${dec(2 * FOULEE.cadence)} par seconde au départ, ${dec(2 * (FOULEE.cadence + FOULEE.parVitesse * PATIN.vMax))} à pleine vitesse ; le coup pousse ${Math.round(FOULEE.coup * 100)} % plus fort que la moyenne, et l'entre-deux d'autant moins.`,
     `Ses lames tiennent ${PATIN.adherence} m/s² de côté : à pleine vitesse, le virage le plus serré fait ${dec(PATIN.vMax ** 2 / PATIN.adherence, 0)} m de rayon ; à l'arrêt, il pivote à ${PATIN.pivot} rad/s. Une présence coûte ${dec(JAMBES.usure)} jambes par seconde à fond, le banc en rend ${JAMBES.repos} ; sous ${JAMBES.changement}, ou après ${JAMBES.presence} s, la ligne change à l'arrêt de jeu.`,
-    `La lame tient la rondelle à ${dec(BATON.lame[0])} m devant ; plus loin que ${dec(PATIN.portee)} m, elle est perdue. Une rondelle qui arrive à plus de ${kmh(BATON.reception)} km/h ne se prend pas : elle dévie. Le harpon porte à ${dec(HARPON.portee)} m devant, ${dec(HARPON.duree, 2)} s, et repose ${dec(HARPON.repos)} s.`,
+    `La lame tient la rondelle à ${dec(BATON.lame[0])} m devant ; plus loin que ${dec(PATIN.portee * PATIN.tenue)} m, elle est perdue. Une rondelle qui arrive à plus de ${kmh(BATON.reception)} km/h ne se prend pas : elle dévie. Le harpon porte à ${dec(HARPON.portee)} m devant, ${dec(HARPON.duree, 2)} s, et repose ${dec(HARPON.repos)} s.`,
     `La passe part à ${kmh(BATON.passe)} km/h, plus ${dec(BATON.passeLoin)} m/s par mètre de plus, menée là où le coéquipier sera ; le tir du poignet à ${kmh(BATON.tirMin)} km/h, le lancer frappé chargé ${dec(BATON.charge, 2)} s à ${kmh(BATON.tirMax)} km/h, le tir sur réception à ${Math.round(BATON.uneTemps * 100)} % du frappé sans charger ; la visée s'écarte de ±${dec(BATON.ecart * 57.3)}° (plus à pleine charge), et le tir part toujours vers le filet attaqué : le bâton choisit où (droit, le centre ; penché, le coin ; à fond de côté, ${Math.round(BATON.large * 100)} cm à côté du poteau).`,
     `Une mise en échec échange l'élan des deux corps (masse × vitesse) ; le moins lancé tombe ${dec(PATIN.sol)} s si l'écart dépasse ${CHUTE.seuil} kg·m/s (× son équilibre), et lâche la rondelle. L'élan du bouton pousse ${ECHEC.accel} fois plus fort pendant ${dec(ECHEC.duree, 2)} s. Frapper qui n'a pas la rondelle depuis ${dec(ECHEC.recent)} s, ou par-derrière (qui te montrait déjà le dos quand tu t'es élancé) : ${MATCH.punition / 60} minutes.`,
     `Le gardien de cote 10 voit la rondelle ${Math.round(GARDIEN.reaction * 1000)} ms en retard et couvre ${dec(GARDIEN.demi * 2, 2)} m des ${dec(FILET.large, 2)} m du filet (sa cote Arrêts le rend plus vif et plus large) ; il bouge à ${kmh(GARDIEN.vMax)} km/h au plus ; il gèle ${Math.round(GARDIEN.couvre * 100)} % de ses arrêts (${Math.round(GARDIEN.mitaine * 100)} % des tirs hauts, la mitaine), les autres rebondissent à ${Math.round(GARDIEN.rebond * 100)} % de la vitesse — de côté, vers le coin, selon sa cote Arrêts. À angle fermé, il colle au poteau ; une rondelle libre sous ${GARDIEN.lente} m/s à ${dec(GARDIEN.demiCercle)} m de son filet, il va la couvrir s'il y est le premier ; le porteur qui arrive à ${dec(GARDIEN.harpon.portee)} m de lui, il le harponne (une chance sur ${Math.round(1 / (GARDIEN.harpon.chance + GARDIEN.harpon.parArret * 10))} à une cote de 10).`,
