@@ -129,7 +129,7 @@ function jouer(e, entrees, s) {
   Object.assign(toi, { x: -(BOUT - 3.5), y: 9, cap: 0 });
   let vmax = 0, t95 = null, t = 0;
   for (; t < 4; t += DT) { avancer(e, { toi: { x: 1, y: 0 } }, DT); vmax = Math.max(vmax, v(toi)); if (t95 === null && v(toi) >= 0.95 * PATIN.vMax) t95 = t; }
-  borne('la pointe d\'un patineur, en ligne droite', vmax * 3.6, 35, 40, ' km/h');
+  borne('la pointe d\'un patineur, en ligne droite', vmax * 3.6, PATIN.vMax * 3.6 - 1, PATIN.vMax * 3.6 + 4, ' km/h');
   exiger('… atteinte à 95 % en moins de trois secondes (arcade)', t95 !== null && t95 < 3, t95 === null ? 'jamais' : `${t95.toFixed(1)} s`);
   // Le frein : le bâton à l'envers, jusqu'à ce qu'il n'avance plus (ensuite, il repart dans l'autre sens).
   const x0 = toi.x, tf = e.t;
@@ -328,10 +328,14 @@ function jouer(e, entrees, s) {
   exiger('le gardien harponne le porteur qui arrive seul sur lui', ev.some(x => x.type === 'harpon' && x.gardien) && e.rondelle.porteur !== 'toi', ev.map(x => x.type).join(' ') || 'rien');
 }
 
-/* ---------- la vitesse : deux patineurs ne sont jamais loin (JP, 1er nov. : *pas trop différents côté vitesse*) ---------- */
+/* ---------- la vitesse : des joueurs différenciés (JP, 16 déc. 2026, sur carte : *le patin et les mains* ; le 1er nov. : *pas trop différents côté vitesse*) ---------- */
 {
   const lent = parametresDuPatineur({ cote: 1, poidsLb: 235 }), vite = parametresDuPatineur({ cote: 20, poidsLb: 165, vitesse: true });
-  borne('le plus vite et le plus lent : leur pointe reste proche', vite.vMax / lent.vMax, 1, 1 + 3 * PATIN.ecart, '×');
+  borne('le plus vite et le plus lent : leur pointe s\'écarte, sans rendre un club injouable', vite.vMax / lent.vMax, 1.2, 1.45, '×');
+  const p4 = parametresDuPatineur({ cote: 4, tir: 4 }), p20 = parametresDuPatineur({ cote: 20, tir: 20 });
+  borne('… un 4 patine à 32 km/h, un 20 à 38 (34 pour un joueur du milieu)', p4.vMax * 3.6, 31, 33, ' km/h');
+  borne('… le 20, à 38 km/h', p20.vMax * 3.6, 37, 39, ' km/h');
+  borne('… et le lancer d\'un 20 part 25 % plus vite que celui du milieu, celui d\'un 4 15 % moins vite', p20.tir - p4.tir, 0.39, 0.41);
   borne('… et leur virage aussi, le poids n\'y fait presque rien', vite.agilite / lent.agilite, 1, 1 + 2.2 * PATIN.agilite, '×');
   const d = parametresDuPatineur({ cote: 10, poidsLb: 215 }), f = parametresDuPatineur({ cote: 10, poidsLb: 180 });
   exiger('un défenseur plus lourd, à la même cote, patine aussi vite qu\'un avant, et frappe plus fort', d.vMax === f.vMax && d.accel === f.accel && d.masse > f.masse, `${(d.vMax * 3.6).toFixed(1)} et ${(f.vMax * 3.6).toFixed(1)} km/h, ${d.masse.toFixed(0)} et ${f.masse.toFixed(0)} kg`);
@@ -1729,7 +1733,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const contour = (graine, gardienY, humain) => {
     const e = enScene(graine, humain, -18);
     const Gd = e.gardiens.find(g => g.equipe === 'B'), sg = Gd.sens, p = surGlace(e, 'A').find(q => q.poste === 'C');
-    Object.assign(p, { x: sg * (LIGNE_BUT + 0.2), y: -2.2, cap: Math.PI / 2, vx: 0, vy: 2.5 });
+    Object.assign(p, { x: sg * (LIGNE_BUT + 0.2), y: -2.2, cap: Math.PI / 2, vx: 0, vy: 2.5, p: { ...p.p, tir: 1, precision: 0 } });   // la scène règle la règle, jamais le dé ni la cote : un lancer du milieu, la visée sans son écart
     const cible = { x: sg * (LIGNE_BUT - 0.3), y: -(FILET.large / 2 + 0.4) }, lm = lame(p);
     p.x += cible.x - lm.x; p.y += cible.y - lm.y;
     Object.assign(e.rondelle, { x: cible.x, y: cible.y, z: 0, vx: 0, vy: 2.5, vz: 0, porteur: p.id, dernier: { equipe: 'A', id: p.id, t: e.t, x: cible.x, lance: false } });

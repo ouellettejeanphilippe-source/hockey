@@ -121,7 +121,7 @@ const POINTE_D = 2.2;      // m
  * la dégage le long de la bande vers son ailier, même couvert (au fond, un dégagement refusé), et au fond s'il est en
  * désavantage (permis).
  */
-export const SORTIE = { attente: 0.8, attenteLibre: 5, ouvert: 3, largeBande: 7, bande: 0.6, centre: 0.5, presse: 2.2 };
+export const SORTIE = { attente: 0.8, attenteLibre: 5, ouvert: 4, largeBande: 7, bande: 0.6, centre: 0.5, presse: 2.2 };
 /*
  * LE LANCER AU FOND (le dump-and-chase) : de leur moitié (pas de dégagement refusé), la bleue bouchée — `bouchee`
  * adversaires ou plus devant lui, à `couloir` m de son couloir, de `avant` m avant leur bleue à `dedans` m dedans —
