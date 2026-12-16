@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banque de données des mécaniques</title>
+<meta name="claude:search" content="Banque de données des mécaniques d'un jeu de hockey à cartes : 430 mécaniques, 175 cartes, les liens entre 33 systèmes dessinés en graphe, et les constats (trous, doublons, mécaniques mortes). On filtre par système, par état et par mot ; on touche un système du graphe pour voir avec quoi il travaille. Une carte des interactions de design de jeu, en français.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Le plan : une feuille de match. Glace pâle, encre marine, la ligne bleue pour ce qui marche, la ligne rouge pour ce qui accroche.
+   En haut la synthèse et le graphe des systèmes ; dessous, les tables qu'on filtre. */
+:root {
+  --glace: #f3f6f9; --feuille: #ffffff; --encre: #14233a; --doux: #5a6b82; --trait: #d5dde7;
+  --bleu: #1554b8; --bleu-pale: #e3ecfa; --rouge: #c22a2f; --rouge-pale: #fbe6e5; --ambre: #9a6200; --ambre-pale: #fbefd6; --vert: #1c7a4a; --vert-pale: #def2e6;
+  --titre: 'Barlow Condensed', 'Arial Narrow', sans-serif; --texte: 'Manrope', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --glace: #0e1724; --feuille: #162233; --encre: #e8eef6; --doux: #9aabbf; --trait: #2b3a4f;
+  --bleu: #7fb0ff; --bleu-pale: #1b3052; --rouge: #ff8a86; --rouge-pale: #4a2224; --ambre: #f0bd5c; --ambre-pale: #40321a; --vert: #6fd29b; --vert-pale: #183a29; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --glace: #0e1724; --feuille: #162233; --encre: #e8eef6; --doux: #9aabbf; --trait: #2b3a4f;
+  --bleu: #7fb0ff; --bleu-pale: #1b3052; --rouge: #ff8a86; --rouge-pale: #4a2224; --ambre: #f0bd5c; --ambre-pale: #40321a; --vert: #6fd29b; --vert-pale: #183a29; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--glace); color: var(--encre); font: 15px/1.5 var(--texte); }
+.page { max-width: 1240px; margin: 0 auto; padding: 20px 16px 64px; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--titre); font-weight: 700; letter-spacing: .01em; margin: 0; text-wrap: balance; line-height: 1.1; }
+h1 { font-size: 40px; text-transform: uppercase; }
+h2 { font-size: 26px; text-transform: uppercase; }
+h3 { font-size: 20px; }
+p { margin: 0; }
+.chapeau { max-width: 68ch; color: var(--doux); }
+.entete { display: flex; flex-direction: column; gap: 8px; border-bottom: 3px solid var(--bleu); padding-bottom: 14px; }
+.compte { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--titre); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.compte b { color: var(--bleu); font-weight: 700; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: 0; z-index: 5; background: var(--glace); padding: 8px 0; }
+nav a { font-family: var(--titre); font-size: 18px; font-weight: 600; text-transform: uppercase; text-decoration: none; color: var(--encre); padding: 6px 12px; border: 1px solid var(--trait); border-radius: 4px; background: var(--feuille); }
+nav a[aria-current="page"] { background: var(--encre); color: var(--glace); border-color: var(--encre); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }
+section[hidden] { display: none; }
+section { display: flex; flex-direction: column; gap: 16px; }
+.boite { background: var(--feuille); border: 1px solid var(--trait); border-radius: 6px; padding: 14px 16px; }
+.retenir { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.retenir article { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--rouge); }
+.retenir .no { font-family: var(--titre); font-size: 15px; font-weight: 700; color: var(--rouge); font-variant-numeric: tabular-nums; }
+.puces { display: flex; flex-wrap: wrap; gap: 5px; }
+.puce { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--bleu-pale); color: var(--bleu); border: 0; cursor: pointer; font-family: var(--texte); }
+.etat { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 3px; white-space: nowrap; }
+.e-livre { background: var(--vert-pale); color: var(--vert); } .e-beta { background: var(--bleu-pale); color: var(--bleu); }
+.e-apres { background: var(--ambre-pale); color: var(--ambre); } .e-mort { background: var(--rouge-pale); color: var(--rouge); }
+.g-haute { background: var(--rouge-pale); color: var(--rouge); } .g-moyenne { background: var(--ambre-pale); color: var(--ambre); } .g-basse { background: var(--glace); color: var(--doux); }
+
+/* Le graphe */
+.graphe { display: flex; flex-direction: column; gap: 14px; }
+.toile { overflow-x: auto; padding: 8px; }
+.toile svg { display: block; min-width: 1060px; width: 100%; height: auto; font-family: var(--texte); }
+.col-titre { font-family: var(--titre); font-size: 15px; font-weight: 700; text-transform: uppercase; fill: var(--doux); }
+.noeud rect { fill: var(--feuille); stroke: var(--encre); stroke-width: 1.2; rx: 4; }
+.noeud text { fill: var(--encre); font-size: 12.5px; font-weight: 600; pointer-events: none; }
+.noeud .n { fill: var(--doux); font-size: 10.5px; font-weight: 500; }
+.noeud { cursor: pointer; }
+.noeud.choisi rect { fill: var(--encre); } .noeud.choisi text { fill: var(--glace); } .noeud.choisi .n { fill: var(--trait); }
+.noeud.pale { opacity: .28; }
+.lien { fill: none; stroke-width: 1.4; opacity: .5; }
+.lien.t-marche { stroke: var(--bleu); } .lien.t-freine { stroke: var(--doux); } .lien.t-accroche { stroke: var(--rouge); stroke-width: 1.8; } .lien.t-manque { stroke: var(--rouge); stroke-dasharray: 5 4; stroke-width: 1.8; }
+.lien.pale { opacity: .05; } .lien.fort { opacity: 1; stroke-width: 2.4; }
+.legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--doux); }
+.legende i { display: inline-block; width: 26px; height: 0; border-top: 3px solid var(--bleu); vertical-align: middle; margin-right: 6px; }
+.legende .f { border-color: var(--doux); } .legende .a { border-color: var(--rouge); } .legende .m { border-top: 3px dashed var(--rouge); }
+.fiche { display: flex; flex-direction: column; gap: 10px; }
+.fiche ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px 20px; }
+.fiche li { border-left: 3px solid var(--bleu); padding-left: 10px; font-size: 13.5px; }
+.fiche li.t-freine { border-color: var(--doux); } .fiche li.t-accroche { border-color: var(--rouge); } .fiche li.t-manque { border-left: 3px dashed var(--rouge); }
+.fiche li b { display: block; font-family: var(--titre); font-size: 16px; }
+.fiche .sorte { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); }
+button.lienb { align-self: flex-start; font: 600 14px var(--texte); color: var(--glace); background: var(--bleu); border: 0; border-radius: 4px; padding: 7px 12px; cursor: pointer; }
+
+/* Les tables */
+.filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filtres input, .filtres select { font: 14px var(--texte); padding: 8px 10px; border: 1px solid var(--trait); border-radius: 4px; background: var(--feuille); color: var(--encre); min-width: 0; }
+.filtres input { flex: 1 1 220px; }
+.filtres .n { font-family: var(--titre); font-size: 18px; font-weight: 600; color: var(--doux); font-variant-numeric: tabular-nums; }
+.liste { display: flex; flex-direction: column; gap: 6px; }
+.rang { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.6fr); gap: 6px 16px; padding: 10px 14px; background: var(--feuille); border: 1px solid var(--trait); border-radius: 5px; }
+.rang > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rang h3 { font-size: 18px; }
+.rang .petit { font-size: 12.5px; color: var(--doux); overflow-wrap: anywhere; }
+.rang code { font: 12px ui-monospace, Menlo, monospace; color: var(--doux); overflow-wrap: anywhere; }
+.rang .gd { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.tag { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border: 1px solid var(--trait); border-radius: 3px; color: var(--doux); white-space: nowrap; }
+.constat { border-left: 4px solid var(--trait); } .constat.haute { border-left-color: var(--rouge); } .constat.moyenne { border-left-color: var(--ambre); }
+.plus { align-self: center; font: 600 14px var(--texte); padding: 8px 16px; border: 1px solid var(--trait); background: var(--feuille); color: var(--encre); border-radius: 4px; cursor: pointer; }
+.barres { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.barre { display: grid; grid-template-columns: 150px 1fr 36px; gap: 8px; align-items: center; }
+.barre span:nth-child(2) { height: 12px; background: var(--bleu); border-radius: 2px; min-width: 2px; }
+.barre.peu span:nth-child(2) { background: var(--rouge); }
+.barre span:last-child { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+.res ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.res h4 { margin: 0; font: 700 12px var(--texte); text-transform: uppercase; letter-spacing: .05em; color: var(--doux); }
+@media (max-width: 900px) { .rang { grid-template-columns: 1fr; } .res { grid-template-columns: 1fr; } h1 { font-size: 32px; } }
+@media (prefers-reduced-motion: no-preference) { .lien, .noeud { transition: opacity .15s; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="entete">
+    <h1>Banque de données des mécaniques</h1>
+    <p class="chapeau">Tout ce que le Rogue et le match à cartes font jouer, et avec quoi chaque chose travaille. Lu dans le code de main (58d5dd2, 4.29.0) le 14 décembre 2026 par les agents du studio : le concepteur de systèmes, le concepteur de jeu et le concepteur d'économie. Rien n'a été mesuré de neuf : un constat dit « lu dans le code » est à vérifier avant d'agir.</p>
+    <div class="compte" id="compte"></div>
+  </header>
+  <nav id="nav" aria-label="Sections">
+    <a href="#a-retenir">À retenir</a><a href="#graphe">Le graphe</a><a href="#mecaniques">Les mécaniques</a><a href="#cartes">Les cartes</a><a href="#constats">Les constats</a><a href="#ressources">Les ressources</a>
+  </nav>
+
+  <section id="v-a-retenir">
+    <h2>Douze choses à retenir</h2>
+    <p class="chapeau">La synthèse des 79 constats, d'un terrain à l'autre. Touche un système pour le voir dans le graphe.</p>
+    <div class="retenir" id="retenir"></div>
+  </section>
+
+  <section id="v-graphe" hidden>
+    <h2>Comment les systèmes travaillent ensemble</h2>
+    <p class="chapeau">Trente-trois systèmes, soixante-douze liens. Touche un système : ses liens s'allument et se lisent dessous.</p>
+    <div class="legende"><span><i></i>ça nourrit, ça exige, ça s'additionne</span><span><i class="f"></i>ça borne, ça contre</span><span><i class="a"></i>ça se double ou ça se contredit</span><span><i class="m"></i>il manque le lien</span></div>
+    <div class="graphe">
+      <div class="boite toile"><svg id="svg" role="img" aria-label="Graphe des liens entre les systèmes du jeu"></svg></div>
+      <aside class="boite fiche" id="fiche" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section id="v-mecaniques" hidden>
+    <h2>Les mécaniques</h2>
+    <div class="filtres">
+      <input id="m-q" type="search" placeholder="Chercher : jambes, plafond, sniper, souffle…" aria-label="Chercher une mécanique">
+      <select id="m-sys" aria-label="Système"></select>
+      <select id="m-etat" aria-label="État"><option value="">Tous les états</option><option>livré</option><option>bêta</option><option>codé pas fusionné</option><option>tranché pas bâti</option><option>au devis</option><option>mort</option></select>
+      <select id="m-pente" aria-label="Pente"><option value="">Toute la pente</option><option>réaliste</option><option>entre</option><option>déjanté</option></select>
+      <span class="n" id="m-n"></span>
+    </div>
+    <div class="liste" id="m-liste"></div>
+    <button class="plus" id="m-plus" type="button">En montrer plus</button>
+  </section>
+
+  <section id="v-cartes" hidden>
+    <h2>Les 175 cartes du match à cartes</h2>
+    <div class="deux">
+      <div class="boite"><h3>Combien de cartes pour chaque arrêt</h3><p class="petit chapeau">Une carte se joue seulement aux arrêts qu'elle nomme.</p><div class="barres" id="b-moments"></div></div>
+      <div class="boite"><h3>Combien de cartes demandent chaque badge</h3><p class="petit chapeau">140 cartes n'en demandent aucun.</p><div class="barres" id="b-badges"></div></div>
+    </div>
+    <div class="filtres">
+      <input id="c-q" type="search" placeholder="Chercher une carte ou un mot de son texte" aria-label="Chercher une carte">
+      <select id="c-moment" aria-label="Arrêt"><option value="">Tous les arrêts</option></select>
+      <select id="c-badge" aria-label="Badge"><option value="">Avec ou sans badge</option><option value="*">Demande un badge</option><option value="-">Aucun badge</option></select>
+      <select id="c-niv" aria-label="Niveau"><option value="">Tous les niveaux</option><option value="1">◆</option><option value="2">◆◆</option><option value="3">◆◆◆</option><option value="4">◆◆◆◆</option><option value="5">◆◆◆◆◆</option></select>
+      <select id="c-sorte" aria-label="Sorte"><option value="">Toutes les sortes</option><option value="depart">Du lot de départ</option><option value="jeu">Jeu</option><option value="cond">À condition</option><option value="office">Carte de badge ou d'office</option><option value="maudite">Maudite</option></select>
+      <span class="n" id="c-n"></span>
+    </div>
+    <div class="liste" id="c-liste"></div>
+  </section>
+
+  <section id="v-constats" hidden>
+    <h2>Les constats</h2>
+    <div class="filtres">
+      <input id="k-q" type="search" placeholder="Chercher dans les constats" aria-label="Chercher un constat">
+      <select id="k-grav" aria-label="Gravité"><option value="">Toute gravité</option><option>haute</option><option>moyenne</option><option>basse</option></select>
+      <select id="k-sorte" aria-label="Sorte"><option value="">Toutes les sortes</option></select>
+      <select id="k-terrain" aria-label="Terrain"><option value="">Tous les terrains</option><option value="cartes">Le match à cartes</option><option value="banc">Le banc et le moteur</option><option value="run">La run</option><option value="economie">L'économie</option></select>
+      <span class="n" id="k-n"></span>
+    </div>
+    <div class="liste" id="k-liste"></div>
+  </section>
+
+  <section id="v-ressources" hidden>
+    <h2>Les ressources : d'où ça vient, où ça va</h2>
+    <p class="chapeau">Vingt-huit ressources, de la caisse d'un soir aux médailles d'une carrière. Une ressource sans drain s'empile ; une ressource sans robinet ne se regagne pas.</p>
+    <div class="liste" id="r-liste"></div>
+  </section>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const sansAccent = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const CLASSE_ETAT = { 'livré': 'e-livre', 'bêta': 'e-beta', 'codé pas fusionné': 'e-apres', 'tranché pas bâti': 'e-apres', 'au devis': 'e-apres', 'mort': 'e-mort', 'doublon': 'e-mort' };
+const CLASSE_LIEN = { alimente: 'marche', exige: 'marche', synergie: 'marche', borne: 'freine', contre: 'freine', doublon: 'accroche', conflit: 'accroche', trou: 'manque' };
+const MOT_LIEN = { alimente: 'nourrit', exige: 'exige', synergie: 's\'additionne', borne: 'borne', contre: 'contre', doublon: 'double', conflit: 'contredit', trou: 'il manque' };
+const NOM_MOMENT = { ouverture: 'La première présence', mi: 'La mi-période', avantage: 'L\'avantage', desavantage: 'Le désavantage', reponse: 'La réponse', clou: 'Après ton but', zone: 'Mise en jeu en zone adverse', tenir: 'Mise en jeu dans ta zone', garder: 'Tenir la dernière minute', coup: 'Le coup', finserree: 'Les cinq dernières minutes', derniere: 'La dernière minute', prolongation: 'La prolongation', echappee: 'L\'échappée' };
+const NOM_TERRAIN = { cartes: 'Le match à cartes', banc: 'Le banc et le moteur', run: 'La run', economie: 'L\'économie' };
+let D, choisi = null, mMax = 60;
+
+fetch('data.json').then(r => r.json()).then(d => { D = d; tout(); }).catch(() => { $('compte').textContent = 'Les données n\'ont pas pu être chargées. Recharge la page.'; });
+
+function tout() {
+  D.nomSys = Object.fromEntries(D.sys.map(s => [s.id, s.nom]));
+  D.nSys = {}; for (const m of D.mecaniques) D.nSys[m.sys] = (D.nSys[m.sys] || 0) + 1;
+  $('compte').innerHTML = `<span><b>${D.mecaniques.length}</b> mécaniques</span><span><b>${D.cartes.length}</b> cartes</span><span><b>${D.sys.length}</b> systèmes</span><span><b>${D.liens.length}</b> liens entre systèmes</span><span><b>${D.interactions.length}</b> interactions de détail</span><span><b>${D.constats.length}</b> constats</span>`;
+  $('retenir').innerHTML = D.retenir.map((r, i) => `<article class="boite"><span class="no">${String(i + 1).padStart(2, '0')}</span><h3>${esc(r.titre)}</h3><p>${esc(r.detail)}</p><div class="puces">${r.sys.map(s => `<button class="puce" type="button" data-sys="${s}">${esc(D.nomSys[s])}</button>`).join('')}</div></article>`).join('');
+  $('m-sys').innerHTML = '<option value="">Tous les systèmes</option>' + D.cols.map((c, i) => `<optgroup label="${esc(c)}">${D.sys.filter(s => s.col === i).map(s => `<option value="${s.id}">${esc(s.nom)} (${D.nSys[s.id] || 0})</option>`).join('')}</optgroup>`).join('');
+  $('c-moment').innerHTML += Object.entries(NOM_MOMENT).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  $('k-sorte').innerHTML += [...new Set(D.constats.map(k => k.sorte))].sort().map(s => `<option>${esc(s)}</option>`).join('');
+  graphe(); fiche(); barres(); mecaniques(); cartes(); constats(); ressources();
+  for (const id of ['m-q', 'm-sys', 'm-etat', 'm-pente']) $(id).addEventListener('input', () => { mMax = 60; mecaniques(); });
+  for (const id of ['c-q', 'c-moment', 'c-badge', 'c-niv', 'c-sorte']) $(id).addEventListener('input', cartes);
+  for (const id of ['k-q', 'k-grav', 'k-sorte', 'k-terrain']) $(id).addEventListener('input', constats);
+  $('m-plus').addEventListener('click', () => { mMax += 120; mecaniques(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-sys]'); if (b && !b.closest('svg')) { choisir(b.dataset.sys); location.hash = 'graphe'; route(); } const v = e.target.closest('[data-voir]'); if (v) { $('m-sys').value = v.dataset.voir; $('m-q').value = ''; $('m-etat').value = ''; $('m-pente').value = ''; mMax = 60; mecaniques(); location.hash = 'mecaniques'; route(); } });
+  window.addEventListener('hashchange', route); route();
+}
+function route() {
+  const vues = ['a-retenir', 'graphe', 'mecaniques', 'cartes', 'constats', 'ressources'];
+  const h = vues.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'a-retenir';
+  for (const v of vues) $('v-' + v).hidden = v !== h;
+  for (const a of $('nav').children) a.getAttribute('href') === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+}
+
+/* Le graphe : cinq colonnes, les liens en courbes. */
+const G = { w: 1180, lg: 196, ht: 38, pas: 50, haut: 44 };
+function pos(s) { const dans = D.sys.filter(x => x.col === s.col), i = dans.indexOf(s), x = 14 + s.col * ((G.w - 28 - G.lg) / 4), y = G.haut + i * G.pas + (9 - dans.length) * G.pas / 2 * 0; return { x, y }; }
+function graphe() {
+  const H = G.haut + 9 * G.pas + 10, P = Object.fromEntries(D.sys.map(s => [s.id, pos(s)]));
+  let h = D.cols.map((c, i) => `<text class="col-titre" x="${14 + i * ((G.w - 28 - G.lg) / 4)}" y="22">${esc(c)}</text>`).join('');
+  h += D.liens.map((l, i) => { const a = P[l.de], b = P[l.vers]; let d;
+    const ay = a.y + G.ht / 2, by = b.y + G.ht / 2;
+    if (Math.abs(a.x - b.x) < 1) { const x = a.x + G.lg, k = 26 + Math.min(40, Math.abs(by - ay) / 5); d = `M${x},${ay} C${x + k},${ay} ${x + k},${by} ${x},${by}`; }
+    else { const g = a.x < b.x, x1 = g ? a.x + G.lg : a.x, x2 = g ? b.x : b.x + G.lg, m = (x2 - x1) * .5; d = `M${x1},${ay} C${x1 + m},${ay} ${x2 - m},${by} ${x2},${by}`; }
+    return `<path class="lien t-${CLASSE_LIEN[l.type]}" data-i="${i}" d="${d}"></path>`; }).join('');
+  h += D.sys.map(s => { const p = P[s.id]; return `<g class="noeud" data-sys="${s.id}" tabindex="0" role="button" aria-label="${esc(s.nom)}"><rect x="${p.x}" y="${p.y}" width="${G.lg}" height="${G.ht}"></rect><text x="${p.x + 9}" y="${p.y + 16}">${esc(s.nom)}</text><text class="n" x="${p.x + 9}" y="${p.y + 30}">${D.nSys[s.id] || 0} mécaniques · ${D.liens.filter(l => l.de === s.id || l.vers === s.id).length} liens</text></g>`; }).join('');
+  const svg = $('svg'); svg.setAttribute('viewBox', `0 0 ${G.w} ${H}`); svg.innerHTML = h;
+  svg.addEventListener('click', e => { const n = e.target.closest('.noeud'); choisir(n ? (n.dataset.sys === choisi ? null : n.dataset.sys) : null); });
+  svg.addEventListener('keydown', e => { const n = e.target.closest('.noeud'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choisir(n.dataset.sys === choisi ? null : n.dataset.sys); } });
+}
+function choisir(id) {
+  choisi = id; const voisins = new Set([id]);
+  D.liens.forEach((l, i) => { const oui = id && (l.de === id || l.vers === id); if (oui) { voisins.add(l.de); voisins.add(l.vers); } const p = $('svg').querySelector(`.lien[data-i="${i}"]`); p.classList.toggle('fort', !!oui); p.classList.toggle('pale', !!id && !oui); });
+  for (const n of $('svg').querySelectorAll('.noeud')) { n.classList.toggle('choisi', n.dataset.sys === id); n.classList.toggle('pale', !!id && !voisins.has(n.dataset.sys)); }
+  fiche();
+}
+function fiche() {
+  if (!choisi) { const t = {}; for (const l of D.liens) t[CLASSE_LIEN[l.type]] = (t[CLASSE_LIEN[l.type]] || 0) + 1;
+    const plus = D.sys.map(s => [s, D.liens.filter(l => (l.de === s.id || l.vers === s.id) && ['accroche', 'manque'].includes(CLASSE_LIEN[l.type])).length]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    $('fiche').innerHTML = `<h3>Aucun système choisi</h3><p class="petit">${t.marche} liens qui marchent, ${t.freine} qui bornent ou contrent, ${t.accroche} qui se doublent ou se contredisent, ${t.manque} liens qui manquent.</p><p class="sorte">Là où ça accroche le plus</p><div class="puces">${plus.map(([s, n]) => `<button class="puce" type="button" data-sys="${s.id}">${esc(s.nom)} · ${n}</button>`).join('')}</div>`; return; }
+  const ls = D.liens.filter(l => l.de === choisi || l.vers === choisi).sort((a, b) => ['manque', 'accroche', 'freine', 'marche'].indexOf(CLASSE_LIEN[a.type]) - ['manque', 'accroche', 'freine', 'marche'].indexOf(CLASSE_LIEN[b.type]));
+  $('fiche').innerHTML = `<h3>${esc(D.nomSys[choisi])}</h3><button class="lienb" type="button" data-voir="${choisi}">Voir ses ${D.nSys[choisi] || 0} mécaniques</button><ul>${ls.map(l => `<li class="t-${CLASSE_LIEN[l.type]}"><span class="sorte">${esc(MOT_LIEN[l.type])}${l.etat ? ' · ' + esc(l.etat) : ''}</span><b>${esc(D.nomSys[l.de])} → ${esc(D.nomSys[l.vers])}</b>${esc(l.note)}</li>`).join('')}</ul>`;
+}
+
+function mecaniques() {
+  const q = sansAccent($('m-q').value.trim()), sy = $('m-sys').value, et = $('m-etat').value, pe = $('m-pente').value;
+  const l = D.mecaniques.filter(m => (!sy || m.sys === sy) && (!et || m.etat === et) && (!pe || m.pente === pe) && (!q || sansAccent([m.nom, m.fait, m.ou, m.chiffres, m.lit.join(' '), m.ecrit.join(' ')].join(' ')).includes(q)));
+  $('m-n').textContent = l.length + ' sur ' + D.mecaniques.length;
+  $('m-liste').innerHTML = l.slice(0, mMax).map(m => `<article class="rang"><div><h3>${esc(m.nom)}</h3><p>${esc(m.fait)}</p></div><div><div class="gd"><span class="etat ${CLASSE_ETAT[m.etat] || 'e-apres'}">${esc(m.etat)}</span><span class="tag">${esc(D.nomSys[m.sys])}</span>${m.pente ? `<span class="tag">${esc(m.pente)}</span>` : ''}</div><code>${esc(m.ou)}</code>${m.cartes && m.terrain !== 'cartes' ? `<p class="petit">Au match à cartes : ${esc(m.cartes)}</p>` : ''}</div><div>${m.chiffres ? `<p class="petit"><b>Chiffres.</b> ${esc(m.chiffres)}</p>` : ''}${m.lit.length ? `<p class="petit"><b>Lit.</b> ${esc(m.lit.join(', '))}</p>` : ''}${m.ecrit.length ? `<p class="petit"><b>Change.</b> ${esc(m.ecrit.join(', '))}</p>` : ''}</div></article>`).join('') || '<p class="boite">Rien ne correspond. Retire un filtre.</p>';
+  $('m-plus').hidden = l.length <= mMax;
+}
+function barres() {
+  const m = {}, b = {}; for (const c of D.cartes) { for (const x of new Set(c.moments.map(x => x.replace(/[+-]$/, '')))) m[x] = (m[x] || 0) + 1; for (const x of c.badges) b[x] = (b[x] || 0) + 1; }
+  const dessine = (o, noms, max, seuil) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="barre${n <= seuil ? ' peu' : ''}"><span>${esc(noms[k] || k)}</span><span style="width:${Math.max(1, n / max * 100)}%"></span><span>${n}</span></div>`).join('');
+  $('b-moments').innerHTML = dessine(m, NOM_MOMENT, Math.max(...Object.values(m)), 12);
+  $('b-badges').innerHTML = dessine(b, {}, Math.max(...Object.values(b)), 2);
+}
+function cartes() {
+  const q = sansAccent($('c-q').value.trim()), mo = $('c-moment').value, ba = $('c-badge').value, ni = $('c-niv').value, so = $('c-sorte').value;
+  const l = D.cartes.filter(c => (!mo || c.moments.some(x => x.replace(/[+-]$/, '') === mo)) && (!ba || (ba === '*' ? c.badges.length : !c.badges.length)) && (!ni || c.niveau === +ni) && (!so || (so === 'depart' ? c.depart : c.sorte === so)) && (!q || sansAccent([c.nom, c.texte, c.fort, c.badges.join(' ')].join(' ')).includes(q)));
+  $('c-n').textContent = l.length + ' sur ' + D.cartes.length;
+  $('c-liste').innerHTML = l.map(c => `<article class="rang"><div><h3>${esc(c.nom)}</h3><p>${esc(c.texte)}</p>${c.fort ? `<p class="petit"><b>Forte ★.</b> ${esc(c.fort)}</p>` : ''}</div><div><div class="gd"><span class="tag">${'◆'.repeat(c.niveau)}</span><span class="tag">${c.prix} point${c.prix > 1 ? 's' : ''}</span>${c.cout ? `<span class="etat e-apres">${c.cout} de jambes</span>` : ''}${c.depart ? `<span class="etat e-livre">lot de départ × ${c.depart}</span>` : ''}${c.sorte === 'maudite' ? '<span class="etat e-mort">maudite</span>' : ''}</div><p class="petit">${c.usage === 'unefois' ? 'Une fois par match' : c.usage === 'paquet' ? 'Retourne à la défausse' : 'Ne se joue pas'}${c.sorte === 'cond' ? ' · à condition' : ''}</p></div><div>${c.badges.length ? `<p class="petit"><b>Demande.</b> ${esc(c.badges.join(' ou '))}</p>` : '<p class="petit">Aucun badge demandé</p>'}<p class="petit"><b>Se joue à.</b> ${esc([...new Set(c.moments.map(x => NOM_MOMENT[x.replace(/[+-]$/, '')] || x))].join(', ') || 'jamais')}</p></div></article>`).join('') || '<p class="boite">Aucune carte ne correspond.</p>';
+}
+function constats() {
+  const q = sansAccent($('k-q').value.trim()), g = $('k-grav').value, s = $('k-sorte').value, t = $('k-terrain').value, o = { haute: 0, moyenne: 1, basse: 2 };
+  const l = D.constats.filter(k => (!g || k.gravite === g) && (!s || k.sorte === s) && (!t || k.terrain === t) && (!q || sansAccent(k.titre + ' ' + k.detail).includes(q))).sort((a, b) => o[a.gravite] - o[b.gravite]);
+  $('k-n').textContent = l.length + ' sur ' + D.constats.length;
+  $('k-liste').innerHTML = l.map(k => `<article class="boite constat ${k.gravite}"><div class="gd" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"><span class="etat g-${k.gravite}">${esc(k.gravite)}</span><span class="tag">${esc(k.sorte)}</span><span class="tag">${esc(NOM_TERRAIN[k.terrain])}</span></div><h3>${esc(k.titre)}</h3><p style="max-width:90ch;margin-top:4px">${esc(k.detail)}</p></article>`).join('') || '<p class="boite">Aucun constat ne correspond.</p>';
+}
+function ressources() {
+  $('r-liste').innerHTML = D.ressources.map(r => `<article class="boite"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline"><h3>${esc(r.nom)}</h3><span class="tag">${esc(r.portee || '')}</span></div><div class="res" style="margin-top:8px"><div><h4>Robinets</h4><ul>${(r.robinets || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>Aucun</li>'}</ul></div><div><h4>Drains</h4><ul>${(r.drains || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>Aucun</li>'}</ul></div></div>${r.plafond_ou_borne ? `<p class="petit" style="margin-top:8px;color:var(--doux)"><b>Borne.</b> ${esc(r.plafond_ou_borne)}</p>` : ''}${r.note ? `<p class="petit" style="color:var(--doux)">${esc(r.note)}</p>` : ''}</article>`).join('');
+}
+</script>
+</body>
+</html>
