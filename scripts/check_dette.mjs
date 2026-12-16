@@ -8,10 +8,12 @@
  *     1. pendant l'avance, un petit marqueur marque au rythme d'un premier trio, au moins deux fois son rythme sans elle ;
  *     2. en dette, il marque nettement moins que sans elle ;
  *     3. plus forte plus il est poche : l'avance donne bien plus au petit marqueur qu'au gros.
- *   LA RUN, le robot bâtisseur (scripts/lib/run_robot.mjs), l'avance posée au dixième soir sur un attaquant habillé :
+ *   LA RUN, le robot bâtisseur en bêta (scripts/lib/run_robot.mjs), la carte de run « La séquence de sa vie » posée au dixième
+ *   soir sur son attaquant habillé au plus petit vrai rythme :
  *     4. le compte tient : chaque soir habillé, sa dette bouge de ses buts moins son vrai rythme ;
  *     5. l'avance dure ses dix matchs habillés, puis la dette prend le relais ou s'éteint, jamais les deux ;
- *     6. la sauvegarde porte la dette tant qu'elle dure, et aucune sans carte.
+ *     6. la sauvegarde porte la dette tant qu'elle dure, et aucune sans carte ;
+ *     7. la carte se pose une fois, sur un patineur à qui elle sert, jamais sur un gardien.
  *
  *   node scripts/check_dette.mjs          # une minute
  */
@@ -21,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { equipeReelle } from './lib/vestiaires.mjs';
-import { figer } from '../js/run.js';
+import { figer, sequencePour, poserLaSequence } from '../js/run.js';
 import { SLOTS, getPlayerKey, activeLineup, autoRoster, registerHiddenRatings, createTeam, creerLigue, jouerJusqua, lanceeDe, DETTE } from '../js/sim.js';
 import '../js/greffes.js';
 
@@ -67,14 +69,17 @@ borne('en dette, ce qu\'il marque de son rythme sans carte', dette.r / sans.r, 0
 exiger('plus forte plus il est poche : l\'avance donne au moins trois fois plus au petit qu\'au gros', avance.r - sans.r >= 3 * Math.max(0, grosAvance.r - grosSans.r), `+${d(avance.r - sans.r)} contre +${d(grosAvance.r - grosSans.r)}`);
 
 /* ---------- la run ---------- */
-const SOIR = 10, N = 10, vu = { cle: null, v: 0, dette: null, soirs: 0, comptes: 0, ecart: 0, avant: true, garde: false, melange: false, etats: new Set() };
+const SOIR = 10, N = 10, vu = { cle: null, v: 0, dette: null, soirs: 0, comptes: 0, ecart: 0, avant: true, garde: false, melange: false, etats: new Set(), offerte: false, posee: false, encore: true, gardien: true };
 let pose = false;
-await jouerLaRun('malin', Number(process.env.GRAINE || 3), { espion: (m, S, x) => {
+await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, posee: 'sequence', espion: (m, S, x) => {
   if (m === 'soir' && !pose && S.R.matchs.length >= SOIR) {
     pose = true;
     figer(S); vu.avant = !S.R.joueurs.some(j => j.dt);
-    const F = SLOTS.filter(s => s.group === 'F' && !s.scratch && S.roster[s.i] && S.roster[s.i].gp >= 30).map(s => S.roster[s.i]).sort((a, b) => vrai(a) - vrai(b)), p = F[0];
-    vu.cle = getPlayerKey(p); vu.v = vrai(p); p._dette = { n: N, du: 0 }; vu.dette = { ...p._dette };
+    const F = SLOTS.filter(s => s.group === 'F' && !s.scratch && S.roster[s.i] && S.roster[s.i].gp >= 30 && !S.toi.injured.has(S.roster[s.i])).sort((a, b) => vrai(S.roster[a.i]) - vrai(S.roster[b.i])), i = F[0].i, p = S.roster[i];
+    const q = sequencePour(S, i), filet = SLOTS.find(s => s.group === 'G' && S.roster[s.i]);
+    vu.offerte = !!q && q.sert && q.matchs === N; vu.gardien = !!sequencePour(S, filet.i);
+    vu.posee = poserLaSequence(S, i); vu.encore = poserLaSequence(S, F[1].i) || !!sequencePour(S, F[1].i);
+    vu.cle = getPlayerKey(p); vu.v = vrai(p); vu.dette = p._dette ? { ...p._dette } : null;
     figer(S); vu.garde = S.R.joueurs.some(j => j.k === vu.cle && j.dt && j.dt.n === N);
   }
   if (m !== 'match' || !pose) return;
@@ -93,4 +98,5 @@ await jouerLaRun('malin', Number(process.env.GRAINE || 3), { espion: (m, S, x) =
 exiger('le compte tient : chaque soir habillé, la dette bouge de ses buts moins son vrai rythme', vu.comptes >= N - 1 && vu.ecart < 1e-9, `${vu.comptes} soirs lus, écart ${vu.ecart.toExponential(1)}`);
 exiger('l\'avance dure ses dix matchs habillés, puis la dette prend le relais ou s\'éteint', !vu.melange && vu.etats.has('avance') && vu.etats.has('dette'), `${[...vu.etats].join(' puis ')}${vu.dette ? ` · doit encore ${d(vu.dette.du)}` : ' · éteinte'}`);
 exiger('la sauvegarde porte la dette tant qu\'elle dure, et aucune sans carte', vu.avant && vu.garde, `avant ${vu.avant ? 'aucune' : 'une clé dt'} · posée ${vu.garde ? 'gardée' : 'perdue'}`);
+exiger('la carte de run se pose une fois, sur un patineur à qui elle sert, jamais sur un gardien', vu.offerte && vu.posee && !vu.encore && !vu.gardien, `offerte ${vu.offerte ? 'oui' : 'non'} · posée ${vu.posee ? 'oui' : 'non'} · une deuxième ${vu.encore ? 'oui' : 'non'} · au gardien ${vu.gardien ? 'oui' : 'non'}`);
 verdict('La dette : une carte avance des buts, elle n\'en ajoute pas');

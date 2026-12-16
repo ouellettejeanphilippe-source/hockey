@@ -2281,7 +2281,7 @@ export const LANCEE = {
  * grand : aucune table par niveau. `check_dette` le mesure.
  */
 export const DETTE = { rythme: 0.45, max: 6, puissance: 0.5, plancher: 0.05, rend: { finition: 0.5, panne: true } };
-const rythmeVrai = p => ((p.gp || 0) > 0 ? (p.g || 0) / p.gp : 0);
+export const rythmeVrai = p => ((p.gp || 0) > 0 ? (p.g || 0) / p.gp : 0);
 function avanceDe(p) {
   const f = Math.pow(Math.min(DETTE.max, Math.max(1, DETTE.rythme / Math.max(DETTE.plancher, rythmeVrai(p)))), DETTE.puissance);
   return { finition: f, lancers: f };

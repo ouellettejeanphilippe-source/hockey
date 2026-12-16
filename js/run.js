@@ -29,7 +29,7 @@ import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, trioAuMieuxASaPosition, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, getPositionPenalty, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
-  momentsDuSoir, poserLancees, compterLaDette, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
+  momentsDuSoir, poserLancees, compterLaDette, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
 import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart } from './collection.js';
@@ -62,6 +62,7 @@ export const RUN = {
   // Le pont des jetons vers le plafond (V35 ; JP, 12 déc. : alléger un salaire, jamais le plafond)
   BONI: { JETONS: 6, PART: 0.75 },  // le boni de signature : ces jetons, et l'arrivant ne compte que cette part de son salaire (12 jetons avant le 12 déc. 2026)
   ADOUCIR: { JETONS: 8, RESTE: 0.25 }, // l'adoucissant : ces jetons, et celui qui sort ne laisse que cette part de son salaire au plafond (JP, 12 déc. 2026 : 75 % libéré ; avant, rien ne restait, le rachat à 100 %)
+  SEQUENCE: 10,                     // La séquence de sa vie : les matchs habillés de l'avance (`DETTE`, js/sim.js)
   BONIS: { PART: 0.5, JETONS: 3 },  // le gars des bonis : ton mieux payé compte cette part ; chacun de ses buts coûte ces jetons
   AVANCE: { JETONS: 40, RETENUE: 3_000_000 }, // l'avance sur salaire : ces jetons au départ, cet espace retenu toute la saison                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
@@ -251,6 +252,7 @@ export const CARTES_DE_RUN = {
   adoucissant: { nom: 'L\'adoucissant', ico: '🍬', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR.JETONS} jetons : celui qui sort ne laisse que le quart de son salaire au plafond, au lieu de la moitié.` },
   bonis: { nom: 'Le gars des bonis', ico: '🤑', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
   avance: { nom: 'L\'avance sur salaire', ico: '🏧', texte: `${RUN.AVANCE.JETONS} jetons tout de suite ; 3 M$ de ton espace restent retenus toute la saison.` },
+  sequence: { nom: 'La séquence de sa vie', ico: '🔥', texte: `Une fois dans la run, à l'Alignement : un de tes patineurs marque ${RUN.SEQUENCE} matchs au rythme d'un premier trio. Ce qu'il marque en trop, il le doit ensuite : il finit à moitié tant que sa dette n'est pas rendue, séries comprises.` },
   directeur: { nom: 'Le directeur du club-école', ico: '🗂', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
 };
 export const cartesDuDepart = graine => Object.keys(CARTES_DE_RUN).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'posee', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
@@ -1879,6 +1881,26 @@ export function signer(S, p, sortant, { auMieux = false, geste = false } = {}) {
   R.derniere = { sort: getPlayerKey(sortant), entre: getPlayerKey(neuf) };
   if (auMieux) rangerSousLePlafond(S);
   rebatir(S);
+  return true;
+}
+/*
+ * LA SÉQUENCE DE SA VIE (V35, docs/refonte-v35-maths-a.md ; JP, 14 déc. 2026 : *Dale Weise premier buteur après dix matchs* ;
+ * *tu dois choisir quand tu actives* ; 16 déc. : *une carte de run, au départ*). Une fois dans la run, sur un patineur que tu
+ * tiens à l'Alignement : `RUN.SEQUENCE` matchs habillés d'avance, puis la dette (`DETTE`, js/sim.js). `sequencePour` dit ce
+ * qu'elle lui donnerait : son vrai rythme, celui de l'avance, et si elle sert (un marqueur déjà à ce rythme n'y gagne rien).
+ */
+export function sequencePour(S, i) {
+  const R = S.R, p = i != null ? S.roster[i] : null;
+  if (carteDeRun(R) !== 'sequence' || R.sequence || R.enCours || !p || p.p === 'G' || p._dette) return null;
+  const vrai = rythmeVrai(p);
+  return { p, vrai, rythme: DETTE.rythme, matchs: RUN.SEQUENCE, sert: vrai < DETTE.rythme };
+}
+export function poserLaSequence(S, i) {
+  const x = sequencePour(S, i);
+  if (!x || !x.sert) return false;
+  x.p._dette = { n: RUN.SEQUENCE, du: 0 };
+  S.R.sequence = getPlayerKey(x.p);
+  figer(S);
   return true;
 }
 /*

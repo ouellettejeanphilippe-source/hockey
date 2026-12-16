@@ -1,6 +1,6 @@
 # V35 · Les maths qui existent, lot A : la dette, la vedette surveillée, le dernier changement
 
-Devis écrit le 16 déc. 2026 sur main d663071 (4.43.0). La tranche 1 (la règle de la dette) est codée ; le reste ne l'est pas. Gabarit : `docs/gabarits/devis.md`.
+Devis écrit le 16 déc. 2026 sur main d663071 (4.43.0). La tranche 1 (la dette et sa carte de run) est codée ; le reste ne l'est pas. Gabarit : `docs/gabarits/devis.md`.
 La proposition d'ensemble (treize concepts, trois lots) : https://claude.ai/artifact/ELzjwxtzdTeFa3ovHKNM5F
 
 **Ce n'est pas une refonte.** Presque rien ne part (voir la partie 7) : ce sont trois règles neuves, chacune tirée d'un concept connu, qui calent des cartes déjà au devis ou déjà au jeu. Je le dis ici plutôt que de livrer une retouche sous le nom d'une refonte.
@@ -134,11 +134,14 @@ Points de départ, à mesurer en paires avant de les fixer.
 ## Tranché par JP (16 déc. 2026)
 
 - **La dette suit en séries** (*Go avec ça*, sur la question 1). Une carte posée tard laisse un joueur en panne en séries.
-- Les questions 2, 3 et 4 se posent à leur tranche. Comment la carte arrive dans la run (une case de run, le paquet, le marché du quart) est posé à JP, pas tranché.
+- **La séquence de sa vie est une carte de run**, une des trois offertes au départ (sur carte : « Une carte de run, au départ »). Elle se pose une fois, quand tu veux, sur un patineur.
+- Les questions 2, 3 et 4 se posent à leur tranche.
 
 ## Tranche 1, la règle : codée et mesurée (16 déc. 2026)
 
-Codé : `DETTE`, `compterLaDette` et l'état `p._dette` (js/sim.js), lus par `lanceeDe` et `poserLancees` ; le compte au sifflet et la clé de sauvegarde `dt` (js/run.js) ; « sur sa lancée · encore 7 m » et « en panne · doit 2,4 buts » à l'Alignement (js/run-scenes.js). Aucune carte ne pose encore la dette : le chemin d'entrée attend la réponse de JP.
+Codé : `DETTE`, `compterLaDette` et l'état `p._dette` (js/sim.js), lus par `lanceeDe` et `poserLancees` ; le compte au sifflet et la clé de sauvegarde `dt` (js/run.js) ; les deux marques de l'Alignement (js/run-scenes.js). La carte : `CARTES_DE_RUN.sequence`, `sequencePour`, `poserLaSequence` (js/run.js). À l'Alignement, tu tiens un patineur ; son bandeau dit ce que la carte lui donnerait (« Labanc marque 0,14 but par match ; 10 matchs à 0,45, puis il doit ce qu'il a marqué en trop, séries comprises ») ; « Poser la séquence » s'arme au premier toucher et se confirme au second. Sous son nom : « séquence · 10 m » en vert, puis « doit 2,4 buts » en rouge. Un marqueur déjà à 0,45 n'a pas le bouton. Un gardien non plus. Version 4.44.0.
+
+Pas encore faits : Le substitut qui vole le filet (un gardien) et Le trio de l'heure. Une carte posée sur un blessé attend son retour : l'avance ne compte que ses matchs habillés.
 
 Mesuré par `check_dette`, dans une ligue du Rogue de 32 clubs, un visé par club, deux saisons :
 
