@@ -163,6 +163,13 @@ export function styleDuClub(tag, joueurs) {
   const mots = [tir >= STYLE.net && 'lance', frappe >= STYLE.net && 'frappe', contre <= -STYLE.net && 'tient sa zone'].filter(Boolean);
   return { tir, frappe, contre, strategie, mots };
 }
+/*
+ * PAS À RECULONS DEVANT UN PORTEUR LANCÉ (JP, 16 déc. 2026 : *éviter échappées trop faciles*). Mesuré : à la reprise de la
+ * rondelle, les deux défenseurs étaient entre elle et leur filet 85 fois sur 100, et 2 s plus tard le porteur les avait
+ * passés, à 8,9 m/s contre 5,4 : ils reculaient à reculons. Le porteur qui vient à `RECULONS` m/s ou plus, le défenseur se
+ * retourne et patine de face. Essayé par-dessus et écarté : un écart plus grand (`ECART_D` 4 et 1,7), sans effet mesuré.
+ */
+const RECULONS = 5.5;   // m/s
 const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défenseur qui contient le porteur, m (et par m/s du porteur)
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
@@ -1004,9 +1011,10 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   if (memo.auFilet === etat.t && hyp(but.x - s.x, but.y - s.y) < 5) e.tir = true;   // le bâton sur la glace : la déviation
   // … au turbo, le même bouton que le porteur, tant que ses jambes tiennent.
   if (repli && u(s.x) > u(porteur.x) + REPLI.turbo && s.jambes > REPLI.jambes) e.sprint = true;
+  // (`RECULONS` : pas devant un porteur lancé — à reculons, il lui rendait 3 m/s et se faisait passer.)
   // LE DÉFENSEUR RECULE face au porteur qui descend sur lui, quand il est près : il va vers son filet, le cap tenu vers
   // la rondelle. Loin, il se retourne et patine de face, plus vite, pour garder son écart. Débordé, il ne recule plus : il
   // se retourne et revient de face (à reculons, il va moins vite que le porteur).
-  if (iD >= 0 && porteur && !repli && u(porteur.x) < u(s.x) + 7 && e.x * -a > 0.3) e.recul = true;
+  if (iD >= 0 && porteur && !repli && u(porteur.x) < u(s.x) + 7 && e.x * -a > 0.3 && Math.max(0, -(porteur.vx * a)) < RECULONS) e.recul = true;
   return e;
 }
