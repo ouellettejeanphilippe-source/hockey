@@ -4383,3 +4383,12 @@ JP : *lier les arrêts à une phase de jeu* ; *c'est un gamble, mais si t'es dan
 - **Mesuré** (40 matchs de robot) : 53 % des arrêts en zone neutre, 25 % dans leur zone, 22 % dans la tienne ; sur les cartes offertes, 135 dans leur phase, 31 à contre-pied, 262 sans effet de phase. 64 saisons du malin en bêta : 111,2 points (110,7 avant), 86 % en séries (84 %).
 - **Ce qui reste ouvert** : peu de cartes neutres pour une phase qui tient la moitié des arrêts ; ce que l'élan donne ; la posture d'équipe.
 
+## Sur glace : le placement vient d'une formation triangulée, plus de listes de postes (16 déc. 2026)
+
+JP : *faire en sorte que le positionnement des joueurs soit lié à leur position et leurs zones d'influence* ; *c'est des maths que tu fais des « lignes » entre les joueurs et le but est qu'ils se remplacent constamment* ; il nomme Voronoï et Delaunay ; *c'est ok que les joueurs permutent de position, tant que c'est logique et qu'ils jouent leur « nouvelle » position, comme dans la vraie vie*.
+
+**Mesuré avant** (8 matchs de l'IA, 3 × 3 min) : l'ailier de son côté 48 à 55 % du temps, les ailes croisées 43 à 49 %, trois coéquipiers ou plus à 5 m de la rondelle 37 % du temps chez soi. Les postes étaient des listes écrites à la main par zone, données au joueur le plus près (`posteDe`), quel que soit son poste.
+
+**Retenu**, trois morceaux de la littérature des équipes simulées plutôt qu'une invention : la formation par triangulation de Delaunay (Akiyama et Noda, RoboCup 2007), l'échange de rôles au plus long trajet le plus court (MacAlpine, Price et Stone, SCRAM, 2015) avec un poste auquel on colle, et la zone d'influence de Voronoï pour s'ouvrir et pour couvrir. **Écarté** : le champ de contrôle au temps d'arrivée (Spearman ; Fernández et Bornn), plus lourd, pour un gain qu'on ne verrait pas à dix patineurs ; l'ailier strict sur son aile (JP veut l'échange).
+
+**Ce que ça coûte, mesuré** (30 matchs, `check_possession`) : la passe réussit 69,5 % du temps contre 72 % (sa borne de 70 % est rouge de peu), les revirements ne montent pas (21,5 à 22,4 par minute contre 22,5), les buts 2,7 à 3,0 contre 3,2 par match de 6 min. Les tirs sur réception sont plus rares (1,4 contre 3,8 par match de 9 min) : l'ailier du côté faible est mieux couvert.

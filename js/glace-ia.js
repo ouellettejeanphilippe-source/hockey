@@ -6,12 +6,15 @@
  *   le porteur            lance quand le couloir est ouvert et le tir est bon (distance ET angle), passe la transversale
  *                         pour le tir sur réception, cycle derrière le filet quand l'avant est bloqué, dégage au fond
  *                         quand la zone ne s'ouvre pas ; jamais de sa moitié, sauf en désavantage
- *   ses coéquipiers       des positions RELATIVES au porteur : en zone, un devant le filet (déviations), un dans l'enclave
- *                         opposée (le tir sur réception), un à la demi-bande ; le joueur qui vient de passer fonce au
- *                         filet (le give-and-go) ; en deçà de la bleue tant que la rondelle n'y est pas (le hors-jeu)
- *   l'équipe sans elle    en zone défensive, de vrais postes (l'essaim ou la boîte, selon la stratégie) et chacun
- *                         glisse vers l'adversaire de sa zone ; en zone neutre, le 1-2-2 avec conscience de
- *                         l'adversaire ; dans leur zone, l'échec avant de la stratégie (1-2-2, 2-1-2, la trappe 1-3-1)
+ *   ses coéquipiers       LA FORMATION (16 déc. 2026, js/formation.js) : la rondelle interpole les cinq postes (AG, C, AD,
+ *                         DG, DD) d'une table triangulée, et les joueurs se les partagent par le trajet — l'ailier tient
+ *                         son aile, mais prend le poste d'un autre quand c'est nettement plus court, et le joue ; en
+ *                         zone, l'avant le plus près de la ligne du tir fait l'écran ; chacun s'ouvre dans la zone de
+ *                         son poste ; le joueur qui vient de passer fonce au filet (le give-and-go) ; en deçà de la
+ *                         bleue tant que la rondelle n'y est pas (le hors-jeu)
+ *   l'équipe sans elle    la même formation, sa table de défense : qui chasse tient le poste de la rondelle, les
+ *                         autres se partagent le reste (chez nous l'essaim ou la boîte, chez eux le 2-1-2 ou le
+ *                         1-2-2, selon la stratégie) et chacun couvre l'adversaire qui est dans la zone de son poste
  *   les stratégies        `STRATEGIES` : équilibrée, offensive, défensive — l'échec avant, la défense de zone, l'attaque
  *                         (la surcharge ou deux au filet), combien les défenseurs pincent
  *   la mise en jeu        le centre presse le bouton autour de la chute, à un hasard près (`MISE`), le bâton vers le
@@ -44,6 +47,7 @@
  */
 import { LIGNE_BUT, BLEUE, BATON, HARPON, PATIN, W, JAMBES, PROTEGE, FEINTE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre } from './util.js';
+import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
 const hyp = Math.hypot;
 
@@ -99,8 +103,8 @@ function couloirOuvert(x0, y0, x1, y1, adv, marge = 1.2, jusqua = 1, depuis = 0.
 export const ECART_D = { base: 3, parVitesse: 1.2, couloir: 0.5 };
 /*
  * LES STRATÉGIES D'ÉQUIPE (JP, 2 nov. : *des joueurs qui se positionnent à de vrais endroits de systèmes défensifs, avec
- * des stratégies à la NHL*) : trois réglages d'un club, comme dans les jeux de la LNH — l'échec avant (1-2-2, 2-1-2,
- * la trappe 1-3-1), la défense de zone (l'essaim : le défenseur fort au coin, l'autre devant le filet, le centre bas,
+ * des stratégies à la NHL*) : trois réglages d'un club, comme dans les jeux de la LNH — l'échec avant (1-2-2, 2-1-2),
+ * la défense de zone (l'essaim : le défenseur fort au coin, l'autre devant le filet, le centre bas,
  * l'ailier fort à la pointe, le faible dans l'enclave haute ; la boîte : tout le monde serré devant le filet),
  * l'attaque (la surcharge du côté de la rondelle, ou deux au filet), et combien les défenseurs pincent à la bleue.
  */
@@ -109,10 +113,6 @@ export const STRATEGIES = {
   offensive: { echecAvant: '2-1-2', zone: 'essaim', attaque: 'filet', pince: 6 },
   defensive: { echecAvant: '1-2-2', zone: 'boite', attaque: 'surcharge', pince: 0.5 },
 };
-/* À l'échec avant 2-1-2, les défenseurs tiennent la bleue en dedans : une rondelle dégagée s'y arrête, gardée dans la zone. */
-const PINCE_BLEUE = 0.8;   // m
-/* À l'attaque, les défenseurs aux pointes, à ça en dedans de la bleue : une passe d'une pointe à l'autre reste dans la zone. */
-const POINTE_D = 2.2;      // m
 /*
  * LA SORTIE DE ZONE (2 nov. 2026 ; JP : *dix joueurs qui courent*) : le défenseur qui reprend la rondelle derrière son
  * filet, sans personne sur lui à `attenteLibre` m, l'y garde `attente` s, le temps que les siens se placent ; il passe
@@ -280,8 +280,11 @@ export function decisionIA(etat, s) {
   if (m > 1) { c.x /= m; c.y /= m; }
   return c;
 }
+/* IL SAUTE SUR LA GLACE : `SAUTE` s droit vers le large, la porte libre pour ceux qui le suivent et ceux qui rentrent. */
+const SAUTE = 0.6;
 function decider(etat, s) {
-  const memo = s.memo || (s.memo = {});
+  if (!s.memo) { const porte = porteDuBanc(s.equipe); s.memo = hyp(s.x - porte.x, s.y - porte.y) < 1 ? { saute: etat.t + SAUTE } : {}; }
+  const memo = s.memo;
   const R = etat.rondelle;
   const eq = s.equipe, a = etat.equipes[eq].attaque;
   const but = { x: a * LIGNE_BUT, y: 0 }, monBut = { x: -a * LIGNE_BUT, y: 0 };
@@ -336,6 +339,7 @@ function decider(etat, s) {
 
   const banc = porteur === s ? null : auBanc(etat, s, memo, a, miens, porteur);
   if (banc) return banc;
+  if (memo.saute > etat.t && porteur !== s && !etat.mej) return { x: 0, y: -Math.sign(s.y || 1) };
   if (porteur === s) return avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M);
   // NOTRE TIR EN ROUTE : celui qui est au filet tient sa place, le bâton sur la glace (la déviation, le retour).
   const tirEnRoute = !porteur && R.dernier && R.dernier.equipe === eq && R.dernier.tir && hyp(R.vx, R.vy) > 12;
@@ -714,16 +718,92 @@ function posteDe(s, candidats, postes) {
   return postes[postes.length - 1];
 }
 
-/* L'adversaire que `s` couvre parmi `adversaires`, les plus proches d'abord (le même calcul chez chacun : la même réponse). */
-function marqueDe(s, couvreurs, adversaires) {
-  const libres = adversaires.slice(), restants = couvreurs.slice();
-  while (libres.length && restants.length) {
-    let meilleur = null;
-    for (const m of restants) for (const o of libres) { const d = hyp(m.x - o.x, m.y - o.y); if (!meilleur || d < meilleur.d) meilleur = { m, o, d }; }
-    if (meilleur.m === s) return meilleur.o;
-    restants.splice(restants.indexOf(meilleur.m), 1); libres.splice(libres.indexOf(meilleur.o), 1);
+/*
+ * LA FORMATION (16 déc. 2026 ; JP : *le positionnement des joueurs lié à leur position et leurs zones d'influence*, *ils se
+ * remplacent constamment selon leur position relative et celle de la rondelle*, *ils jouent leur « nouvelle » position*).
+ * Les postes ne sont plus des listes par zone données au plus près : la rondelle interpole les cinq postes (AG, C, AD,
+ * DG, DD) d'une table triangulée (js/formation.js, Akiyama et Noda), et les joueurs se les partagent par le trajet,
+ * chacun collant au poste qu'il tient (`partager`). `fixes` : ceux dont la place est déjà dite, [lui, où] (le porteur,
+ * les chasseurs à la rondelle, l'avant à l'écran) ; chacun tient le poste le plus près de là, et libère le sien aux
+ * autres — c'est là qu'on se remplace.
+ * Mesuré avant : un ailier était de son côté 48 à 55 % du temps, les ailes croisées 43 à 49 %.
+ *
+ * Les unités de zone : `u` 0 au centre, ±0,5 aux bleues, ±1,5 aux lignes de but ; `c` −1 à la bande de gauche face au
+ * filet attaqué (y × le sens d'attaque), +1 à celle de droite.
+ */
+const ZONE_P = LIGNE_BUT - BLEUE;
+const enUnites = v => { const m = Math.abs(v); return Math.sign(v) * (m <= BLEUE ? m / BLEUE * 0.5 : 0.5 + (m - BLEUE) / ZONE_P); };
+const enMetres = z => { const m = Math.abs(z); return Math.sign(z) * (m <= 0.5 ? m * 2 * BLEUE : BLEUE + (m - 0.5) * ZONE_P); };
+/*
+ * `serre` (la boîte, chez nous) : les postes se rapprochent de l'axe et du filet. `prudent` (le 1-2-2, chez eux) : seul
+ * le poste de la rondelle reste dans leur zone ; les avants tiennent leur bleue, les défenseurs le centre.
+ */
+const FORME = { serre: 0.6, serreProf: 0.06, prudentF: 0.6, prudentD: 0.5, sixieme: 1.35 };
+const naturelDe = m => m.poste === 'D' ? 'D' : m.poste;
+function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
+  const ru = enUnites(ref.x * a), rc = clamp(ref.y * a / (W / 2), -1, 1);
+  const P = postesDeFormation(FORMATIONS[genre], ru, rc);
+  let postes = ROLES.map(r => {
+    let pu = P[r].u, pc = P[r].c;
+    if (forme.serre && ru < -0.5) { pc *= FORME.serre; pu = Math.max(-1.42, pu - FORME.serreProf); }
+    return { role: r, u: pu, c: pc };
+  });
+  if (forme.prudent && ru > 0.5) {
+    const pres = postes.slice().sort((p, q) => hyp(p.u - ru, (p.c - rc) * 0.6) - hyp(q.u - ru, (q.c - rc) * 0.6))[0];
+    for (const p of postes) if (p !== pres) p.u = p.role[0] === 'D' ? p.u - FORME.prudentD : Math.min(p.u, FORME.prudentF);
   }
-  return null;
+  postes = postes.map(p => ({ role: p.role, x: a * enMetres(p.u), y: a * p.c * (W / 2) }));
+  // Six patineurs (le gardien retiré) : le sixième devant leur filet.
+  if (miens.length > postes.length) postes.push({ role: 'X', x: a * enMetres(FORME.sixieme), y: 0 });
+  const tenus = {};
+  for (const [f, ou] of fixes) {
+    if (!f || !postes.length || tenus[f.id]) continue;
+    const p = postes.slice().sort((p1, p2) => hyp(p1.x - ou.x, p1.y - ou.y) - hyp(p2.x - ou.x, p2.y - ou.y))[0];
+    tenus[f.id] = p; postes.splice(postes.indexOf(p), 1);
+  }
+  // Celui qui file au banc ne tient plus de poste : son remplaçant le prendra en sautant sur la glace.
+  const libres = miens.filter(m => !tenus[m.id] && !(m.memo && m.memo.banc)).slice(0, postes.length);
+  const partage = partager(libres.map(m => ({ id: m.id, x: m.x, y: m.y, role: m.memo && m.memo.role, naturel: naturelDe(m) })), postes);
+  const tous = { ...tenus, ...partage };
+  // Il joue son nouveau poste : le sien se retient, jusqu'au prochain échange.
+  if (tous[s.id]) (s.memo || (s.memo = {})).role = tous[s.id].role;
+  return tous;
+}
+/*
+ * S'OUVRIR DANS SA ZONE (la cellule de Voronoï de son poste) : autour de son poste, à `rayon` m, l'avant prend le point
+ * où la ligne de passe du porteur est ouverte et l'adversaire le plus loin (jusqu'à `loin` m), sans quitter ce qui est
+ * à lui — un point plus près du poste d'un coéquipier que du sien n'est pas le sien. Son poste gagne à égalité (`reste`).
+ */
+const OUVRIR = { rayon: 2.4, loin: 4, ligne: 1.5, libre: 0.35, reste: 0.4, filet: 4.5 };
+function souvrir(cible, tous, porteur, adv) {
+  const postes = Object.values(tous), moi = postes.indexOf(cible);
+  let mieux = cible, note0 = -Infinity;
+  for (let k = -1; k < 6; k++) {
+    const q = k < 0 ? cible : dansLaGlace(cible.x + Math.cos(k * Math.PI / 3) * OUVRIR.rayon, cible.y + Math.sin(k * Math.PI / 3) * OUVRIR.rayon);
+    if (k >= 0 && proprietaire(postes, q) !== moi) continue;
+    let pres = OUVRIR.loin;
+    for (const o of adv) pres = Math.min(pres, hyp(o.x - q.x, o.y - q.y));
+    const note = (couloirOuvert(porteur.x, porteur.y, q.x, q.y, adv, 1.1) ? OUVRIR.ligne : 0) + pres * OUVRIR.libre + (k < 0 ? OUVRIR.reste : 0);
+    if (note > note0) { note0 = note; mieux = q; }
+  }
+  return mieux;
+}
+/*
+ * COUVRIR DANS SA ZONE : l'adversaire sans la rondelle qui est dans la cellule de mon poste (plus près du mien que de
+ * celui d'un coéquipier), à `portee` m au plus, est le mien ; je glisse de `part` vers le point entre lui et notre filet.
+ */
+const COUVRIR = { portee: 6, part: 0.45, versFilet: 0.3 };
+function couvrir(cible, tous, adv, porteur, monBut) {
+  const postes = Object.values(tous), moi = postes.indexOf(cible);
+  let proche = null;
+  for (const o of adv) {
+    if (o === porteur || proprietaire(postes, o) !== moi) continue;
+    const d = hyp(o.x - cible.x, o.y - cible.y);
+    if (d < COUVRIR.portee && (!proche || d < proche.d)) proche = { o, d };
+  }
+  if (!proche) return cible;
+  const o = proche.o, f = COUVRIR.versFilet;
+  return { x: cible.x + ((o.x * (1 - f) + monBut.x * f) - cible.x) * COUVRIR.part, y: cible.y + ((o.y * (1 - f * 0.7)) - cible.y) * COUVRIR.part };
 }
 
 /* ---------- les coéquipiers du porteur ---------- */
@@ -739,49 +819,27 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
     const ordre = miens.slice().sort((p, q) => (p.poste === 'D' ? 0 : 1) - (q.poste === 'D' ? 0 : 1) || p.id.localeCompare(q.id));
     cible = postes[Math.min(ordre.indexOf(s), postes.length - 1)];
   } else {
-    const c = Math.sign(R.y || 1);
-    const notreZone = u(R.x) < -BLEUE;
-    const devance = u(R.x) > BLEUE - 6 ? Math.min(u(R.x) - 1, BLEUE - 1.5) : u(R.x) + 5;   // près de la bleue, les ailiers TRAÎNENT la rondelle d'un mètre
     // LE GIVE-AND-GO : le joueur qui vient de passer fonce au filet 1,5 s.
     const vientDePasser = enZone && s.poste !== 'D' && memo.dernierePossession && etat.t - memo.dernierePossession < 1.5 && etat.t - memo.dernierePossession > 0.05;
     if (vientDePasser) {
       cible = { x: but.x - a * 3, y: clamp(s.y * 0.3, -3, 3) };
-    } else if (enZone) {
-      // LES POSTES EN ZONE : RELATIFS AU PORTEUR — un devant le filet (déviations, rebonds), un dans l'enclave opposée
-      // (le tir sur réception, la transversale), un à la demi-bande loin du porteur.
-      const cp = Math.sign(porteur.y || 1), st = strategieDe(etat, s.equipe);
-      const derriereFilet = u(porteur.x) > LIGNE_BUT - 3;
-      const auCoin = !derriereFilet && u(porteur.x) > LIGNE_BUT - 6 && Math.abs(porteur.y) > 4.5;
-      ecran = posteEcran(etat, s.equipe, a, R);
-      // LA SURCHARGE : un au filet, un bas du côté de la rondelle, un dans l'enclave haute ; le défenseur fort à sa pointe,
-      // l'autre qui glisse vers le milieu de la bleue. AU FILET : deux devant le gardien, un haut, les défenseurs aux pointes.
-      // LE CYCLE, le porteur au coin : un à l'écran, un en haut de la bande de son côté (il l'attend), un dans l'enclave haute.
-      const postesF = derriereFilet
-        ? [{ x: but.x - a * 3, y: -cp * 2 }, { x: but.x - a * 6.5, y: cp * 1.5 }, { x: a * (BLEUE + 3.5), y: -cp * 4 }]
-        : auCoin
-          ? [ecran, { x: but.x - a * 8, y: cp * 9.5 }, { x: but.x - a * 8.5, y: -cp * 2 }]
-          : st.attaque === 'filet'
-            ? [ecran, { x: but.x - a * 2.2, y: -Math.sign(ecran.y || cp) * 1.4 }, { x: but.x - a * 7, y: -cp * 1.5 }]
-            : [ecran, { x: but.x - a * 4, y: cp * 6 }, { x: but.x - a * 7.5, y: cp * 1.5 }];
-      const postesD = st.attaque === 'filet'
-        ? [{ x: a * (BLEUE + POINTE_D), y: -6.5 }, { x: a * (BLEUE + POINTE_D), y: 6.5 }]
-        : [{ x: a * (BLEUE + POINTE_D), y: cp * 6.5 }, { x: a * (BLEUE + POINTE_D), y: -cp * 2 }];
-      const Fs = miens.filter(m => m !== porteur && m.poste !== 'D');
-      // L'ÉCRAN D'ABORD : l'avant le plus près de la ligne du tir y va, les autres se partagent le reste.
-      const auFiletF = postesF[0] === ecran ? Fs.slice().sort((p, q) => hyp(p.x - ecran.x, p.y - ecran.y) - hyp(q.x - ecran.x, q.y - ecran.y))[0] : null;
-      if (s.poste === 'D') cible = posteDe(s, miens.filter(m => m !== porteur && m.poste === 'D'), postesD);
-      else if (auFiletF) cible = auFiletF === s ? ecran : posteDe(s, Fs.filter(m => m !== auFiletF), postesF.slice(1));
-      else cible = posteDe(s, Fs, postesF);
-    } else if (notreZone) {
-      // LA SORTIE DE ZONE : le centre qui revient bas, au milieu ; les ailiers sur la bande, à la hauteur des cercles.
-      const postesF = [{ x: -a * (LIGNE_BUT - 7), y: -c * 1.5 }, { x: -a * (BLEUE + 3), y: -(W / 2 - 2.4) }, { x: -a * (BLEUE + 3), y: W / 2 - 2.4 }];
-      const postesD = [{ x: -a * (LIGNE_BUT - 2.5), y: -c * 3 }, { x: -a * (LIGNE_BUT - 7), y: c * 4 }];
-      cible = posteDe(s, miens.filter(m => m !== porteur && (m.poste === 'D') === (s.poste === 'D')), s.poste === 'D' ? postesD : postesF);
     } else {
-      // LA ZONE NEUTRE : le centre dans l'autre couloir, les ailiers larges, jamais devant la rondelle près de la bleue.
-      const postesF = [{ x: a * (u(R.x) + 1), y: -R.y * 0.5 }, { x: a * devance, y: -8 }, { x: a * devance, y: 8 }];
-      const postesD = [{ x: a * (u(R.x) - 8), y: -5 }, { x: a * (u(R.x) - 8), y: 5 }];
-      cible = posteDe(s, miens.filter(m => m !== porteur && (m.poste === 'D') === (s.poste === 'D')), s.poste === 'D' ? postesD : postesF);
+      // LA FORMATION : le porteur tient le poste le plus près de lui ; en zone, l'avant le plus près de la ligne du tir
+      // prend l'écran (et le poste du filet avec) ; les autres se partagent le reste.
+      const E = enZone && u(porteur.x) <= LIGNE_BUT - 3 ? posteEcran(etat, s.equipe, a, R) : null;
+      const auFiletF = E ? miens.filter(m => m !== porteur && m.poste !== 'D' && !(m.memo && m.memo.banc)).sort((p, q) => hyp(p.x - E.x, p.y - E.y) - hyp(q.x - E.x, q.y - E.y))[0] : null;
+      const tous = formationDe(s, a, 'attaque', porteur, [[porteur, porteur], [auFiletF, E]], miens);
+      cible = tous[s.id] || { x: s.x, y: s.y };
+      if (auFiletF === s) cible = ecran = E;
+      else if (E && strategieDe(etat, s.equipe).attaque === 'filet' && s.poste !== 'D') {
+        // À l'attaque « filet », un deuxième avant devant le gardien : celui dont le poste en est le plus près.
+        const second = miens.filter(m => m !== porteur && m !== auFiletF && m.poste !== 'D' && tous[m.id]).sort((p, q) => hyp(tous[p.id].x - E.x, tous[p.id].y - E.y) - hyp(tous[q.id].x - E.x, tous[q.id].y - E.y))[0];
+        if (second === s) cible = { x: but.x - a * 2.2, y: -Math.sign(E.y || porteur.y || 1) * 1.4 };
+      }
+      // Celui dont le poste est devant le filet y reste (le retour, la déviation) ; les autres s'ouvrent dans leur zone.
+      const devantLeFilet = hyp(but.x - cible.x, but.y - cible.y) < OUVRIR.filet;
+      if (cible !== ecran && s.poste !== 'D' && tous[s.id] === cible && !devantLeFilet) cible = souvrir(cible, tous, porteur, adv);
+      else cible = { x: cible.x, y: cible.y };
     }
   }
   // En deçà de la bleue tant que la rondelle n'y est pas : pas de hors-jeu.
@@ -917,60 +975,19 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
     const hauts = postes.slice(0, 2), bas = postes.slice(2);
     cible = s.poste === 'D' ? posteDe(s, D2, D2.length > bas.length ? [...bas, ...hauts] : bas) : posteDe(s, F2, F2.length > hauts.length ? [...hauts, ...bas] : hauts);
   } else {
-    const c = Math.sign(R.y || 1);
-    const leurZone = u(R.x) > BLEUE;
-    const chasseur = ordre[0];
-    const miensSans = miens.filter(m => m !== chasseur && (porteur || m !== ordre[1]));
-
-    const st = strategieDe(etat, s.equipe);
-    if (notreZone) {
-      // LA DÉFENSE DE ZONE, à de vrais postes (le chasseur presse la rondelle). L'ESSAIM : le défenseur du côté fort au
-      // coin ou au poteau, l'autre devant le filet, le centre bas en soutien, l'ailier fort entre la rondelle et sa
-      // pointe, le faible dans l'enclave haute. LA BOÎTE : les deux défenseurs aux poteaux, les ailiers dans l'enclave
-      // haute, le centre au milieu. Chacun, de son poste, glisse vers l'adversaire le plus près qui est dans sa zone.
-      const cs = Math.sign(R.y || c), basse = -u(R.x) > LIGNE_BUT - 6;   // la rondelle sous les cercles, au coin
-      const prof = d => monBut.x + a * d;   // à d mètres devant notre ligne des buts
-      const haut = LIGNE_BUT - BLEUE;       // la profondeur de la zone, de la ligne des buts à la bleue
-      const postesD = st.zone === 'boite'
-        ? [{ x: prof(2.4), y: cs * 2.2 }, { x: prof(2.4), y: -cs * 2.2 }]
-        : [{ x: prof(basse ? 1.2 : 2.6), y: cs * (basse ? 3.5 : 2.4) }, { x: prof(1.8), y: -cs * 0.7 }];
-      const postesF = st.zone === 'boite'
-        ? [{ x: prof(5.5), y: 0 }, { x: prof(haut - 3.5), y: cs * 3.5 }, { x: prof(haut - 3.5), y: -cs * 3.5 }]
-        : [{ x: prof(basse ? 3.8 : 4.5), y: cs * 2.2 }, { x: prof(haut - 2.2), y: cs * 7.5 }, { x: prof(haut - 4), y: -cs * 3 }];
-      const D2 = miensSans.filter(m => m.poste === 'D'), F2 = miensSans.filter(m => m.poste !== 'D');
-      cible = s.poste === 'D' ? posteDe(s, D2, D2.length > postesD.length ? [...postesD, ...postesF] : postesD) : posteDe(s, F2, F2.length > postesF.length ? [...postesF, ...postesD] : postesF);
-      // de son poste, vers l'adversaire le plus près, s'il est dans sa zone : entre lui et notre filet
-      let proche = null;
-      for (const o of adv) { if (o === porteur) continue; const d = hyp(o.x - cible.x, o.y - cible.y); if (d < 4 && (!proche || d < proche.d)) proche = { o, d }; }
-      if (proche) { const o = proche.o, t = 0.45; cible = { x: cible.x + ((o.x * 0.7 + monBut.x * 0.3) - cible.x) * t, y: cible.y + ((o.y * 0.8) - cible.y) * t }; }
-    } else if (leurZone) {
-      // L'ÉCHEC AVANT. 1-2-2 : un presse, deux couvrent les bandes à leur bleue, les défenseurs au centre. 2-1-2 : deux
-      // pressent, un dans leur enclave haute, les défenseurs pincent à leur bleue. 1-3-1 (la trappe) : un presse
-      // doucement, trois en travers de la zone neutre, un défenseur loin derrière.
-      const postes = st.echecAvant === '2-1-2'
-        ? [{ x: a * (u(R.x) - 2.5), y: -c * 3.5 }, { x: a * (BLEUE + 3), y: 0 }, { x: a * (BLEUE + PINCE_BLEUE), y: -6 }, { x: a * (BLEUE + PINCE_BLEUE), y: 6 }]
-        : st.echecAvant === '1-3-1'
-          ? [{ x: a * 1.5, y: -7 }, { x: a * 1.5, y: 7 }, { x: a * 1, y: 0 }, { x: -a * (BLEUE - 1), y: 0 }]
-          : [{ x: a * (BLEUE + 1.5), y: -c * 6 }, { x: a * (BLEUE + 1.5), y: c * 6 }, { x: a * (BLEUE - 7), y: -5.5 }, { x: a * (BLEUE - 7), y: 5.5 }];
-      const D2 = miensSans.filter(m => m.poste === 'D'), F2 = miensSans.filter(m => m.poste !== 'D');
-      const hauts = postes.slice(0, 2), bas = postes.slice(2);
-      cible = s.poste === 'D' ? posteDe(s, D2, D2.length > bas.length ? [...bas, ...hauts] : bas) : posteDe(s, F2, F2.length > hauts.length ? [...hauts, ...bas] : hauts);
+    // LA FORMATION : qui chasse tient le poste de la rondelle, les autres se partagent le reste ; chez nous l'essaim ou
+    // la boîte, chez eux le 2-1-2 ou le 1-2-2, selon la stratégie. De son poste, chacun couvre l'adversaire de sa zone.
+    const leurZone = u(R.x) > BLEUE, st = strategieDe(etat, s.equipe);
+    const tous = formationDe(s, a, 'defense', R, porteur ? [[ordre[0], R]] : [[ordre[0], R], [ordre[1], R]], miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2' });
+    cible = tous[s.id] || { x: s.x, y: s.y };
+    if (!leurZone) cible = couvrir(cible, tous, adv, porteur, monBut);
+    else {
+      cible = { x: cible.x, y: cible.y };
       // LA RONDELLE LIBRE, À NOUS EN DERNIER (un tir, un retour, une passe ratée) : on attaque encore, un avant qui ne
       // chasse pas va au filet, sur la ligne du tir (le retour, l'écran).
+      const F2 = miens.filter(m => m !== ordre[0] && (porteur || m !== ordre[1]) && m.poste !== 'D');
       if (!porteur && R.dernier && R.dernier.equipe === s.equipe && s.poste !== 'D' && (versLeFilet || plusPresDuFilet(etat, s, F2, a))) {
         cible = posteEcran(etat, s.equipe, a, R); memo.auFilet = etat.t;
-      }
-    } else {
-      // LE 1-2-2 en zone neutre avec conscience de l'adversaire : les avants couvrent leur adversaire, les D tiennent la ligne.
-      const adversaires = porteur ? adv.filter(o => o !== porteur) : adv;
-      const marque = s.poste !== 'D' ? marqueDe(s, miensSans.filter(m => m.poste !== 'D'), adversaires) : null;
-      if (marque) {
-        cible = { x: marque.x - a * 4, y: marque.y * 0.55 };
-      } else {
-        const postes = [{ x: a * (u(R.x) - 5), y: -6 }, { x: a * (u(R.x) - 5), y: 6 }, { x: -a * (BLEUE + 1), y: -4.5 }, { x: -a * (BLEUE + 1), y: 4.5 }];
-        const D2 = miensSans.filter(m => m.poste === 'D'), F2 = miensSans.filter(m => m.poste !== 'D');
-        const hauts = postes.slice(0, 2), bas = postes.slice(2);
-        cible = s.poste === 'D' ? posteDe(s, D2, D2.length > bas.length ? [...bas, ...hauts] : bas) : posteDe(s, F2, F2.length > hauts.length ? [...hauts, ...bas] : hauts);
       }
     }
   }
