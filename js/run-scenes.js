@@ -43,7 +43,7 @@ import { esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel } from
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, prixDeLaPochette,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
@@ -346,8 +346,11 @@ function bandeauDuTenu(S, V) {
     : refus ? `<span class="rn-rg">${esc(court(refus.p))} ne joue pas ${{ F: 'à l\'avant', D: 'à la défense', G: 'devant le filet' }[refus.groupe] || 'là'}.</span>`
     : V.vise == null ? (blesse ? 'Touche un réserviste : il jouera pour lui ce soir.' : civil ? 'Touche un joueur habillé : il prend sa case.' : 'Touche un autre joueur pour le mettre en face.')
       : [accords(si.plus, 'rn-vert', '+'), accords(si.moins, 'rn-rg', '−')].filter(Boolean).join(' · ') || 'Aucun accord ne change.';
+  // La séquence de sa vie, si ta carte de run l'offre encore : ce qu'elle donnerait à celui que tu tiens, avant de la poser. Le premier toucher l'arme, le second la pose.
+  const q = V.vise == null ? sequencePour(S, V.tenu) : null, C = CARTES_DE_RUN.sequence, but = x => virgule(x, 2);
+  const sequence = !q ? '' : `<div class="rn-t">${C.ico} <b>${esc(C.nom)}</b> · ${q.sert ? `${esc(court(a))} marque ${but(q.vrai)} but par match ; ${q.matchs} matchs à ${but(q.rythme)}, puis il doit ce qu'il a marqué en trop, séries comprises. <span class="rn-gris">Une fois dans la run.</span>` : `<span class="rn-gris">${esc(court(a))} marque déjà ${but(q.vrai)} but par match : elle ne lui donnerait rien.</span>`}</div>`;
   return `<section class="rn-panneau rn-tenu"><div class="rn-face">${lui(a)}<div class="rn-cmp">${chiffres}</div>${b ? lui(b) : '<span class="rn-gris rn-t">Qui d\'autre ?</span>'}</div>
-    <div class="rn-t rn-gris">${dit}</div><div class="rn-gestes">${bt('Lâcher', 'lacher')}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
+    <div class="rn-t rn-gris">${dit}</div>${sequence}<div class="rn-gestes">${bt('Lâcher', 'lacher')}${q && q.sert ? bt(V.sequence ? 'Confirmer la séquence' : 'Poser la séquence', 'sequence', { cls: V.sequence ? 'gold' : '' }) : ''}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
 }
 /*
  * CE QUE LES RANGÉES DE L'ALIGNEMENT COMPTENT, AU CHOIX (JP, 3 déc. 2026). Trois questions de DG, quatre chiffres chacune :
@@ -364,7 +367,7 @@ const VUES_DES_LIGNES = {
 /* Ce qui cloche chez un habillé (`ceQuiCloche`, js/run.js), en deux ou trois mots sous son nom. */
 const CLOCHE_DITE = {
   position: () => 'hors position', haut: () => 'trop haut pour lui', bas: () => 'trop bas pour lui', jambes: () => 'jambes lourdes',
-  panne: x => `en panne · ${x.n} m sans but`, mieux: x => `${court(x.p)} est meilleur`,
+  panne: x => `en panne · ${x.n} m sans but`, dette: x => `doit ${String(Math.round(x.n * 10) / 10).replace('.', ',')} but${x.n >= 2 ? 's' : ''}`, mieux: x => `${court(x.p)} est meilleur`,
 };
 /* Qui ton banc compte pour cette pièce : les deux plus gros apports nommés, les autres en nombre (une ligne à 390 px : cinq pièces tiennent sans défiler). */
 function quiCompte(S, k) {
@@ -427,7 +430,8 @@ function pageAlignement(S, V) {
       : ilRemplace.has(p) ? `<small class="rn-or">joue pour ${esc(court(ilRemplace.get(p)))}</small>`
         : c ? `<small class="rn-rg">${esc(CLOCHE_DITE[c.sorte](c))}</small>`
           // Sur sa lancée (`lanceeDe`, js/sim.js) : le moteur le fait mieux finir tant que ça dure ; la seule marque verte.
-          : !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? '<small class="rn-vert">sur sa lancée</small>' : '');
+          : !s.scratch && lanceeDe(p, p._recents) === 'avance' ? `<small class="rn-vert">séquence · ${p._dette.n} m</small>`
+            : !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? '<small class="rn-vert">sur sa lancée</small>' : '');
     // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
     return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}<span class="rn-qui"><span>${esc(court(p))}</span>${presse || niveau}</span>`, badgesHtml(p), `<b>${coteDe(S, p) || '—'}</b>`, ...chiffres(S, p)], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i || (tenu == null && (V.bouge || []).includes(s.i)) ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;
   };
