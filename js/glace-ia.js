@@ -127,7 +127,7 @@ export const SORTIE = { attente: 0.8, attenteLibre: 5, ouvert: 3, largeBande: 7,
  * adversaires ou plus devant lui, à `couloir` m de son couloir, de `avant` m avant leur bleue à `dedans` m dedans —
  * personne des siens dans la zone : il la lance au fond, dans le coin le moins gardé, `part` fois sur cent par décision.
  */
-export const FOND = { bouchee: 2, couloir: 7, avant: 3, dedans: 6, part: 0.35 };
+export const FOND = { bouchee: 2, couloir: 7, avant: 3, dedans: 6, part: 0.15 };
 /* L'ÉCRAN : le joueur au filet se tient sur la ligne de la rondelle au gardien, à `distance` m devant lui. */
 export const ECRAN_D = { distance: 1.9, prof: 1.1, large: 2.5 };
 const strategieDe = (etat, eq) => STRATEGIES[etat.equipes[eq].strategie] || STRATEGIES.equilibree;
@@ -233,8 +233,26 @@ function seJeter(etat, s) {
 }
 const BOTTE_IA = 1, BOTTE_IA_BLEUE = 3;   // m/s, m
 const CONTOURNE = { marge: 0.2, freinage: 9, lent: 0.3, recul: 0.6 };
+/*
+ * LA RONDELLE SE PORTE AVANT DE SE PASSER (JP, 16 déc. 2026 : *moins de ping pong, plus lent et logique, un rythme plus proche
+ * d'un NHL 94, avec intention*). Mesuré, l'IA contre l'IA : la moitié des portées finissaient par une passe, à la médiane
+ * 0,03 s après la prise ; 61 % des portées duraient moins d'un quart de seconde. Le porteur garde donc la rondelle `passe` s
+ * après l'avoir prise avant de la repasser (`presse` s si un adversaire est à `pres` m de lui) : il continue sur son élan,
+ * la tête haute. Le tir sur réception n'est pas une prise et n'attend pas ; la mise en jeu non plus.
+ */
+export const PATIENCE = { passe: 0.5, presse: 0.2, pres: 2 };
+function patienter(etat, s, c) {
+  if (!c || !c.passe || etat.rondelle.porteur !== s.id || etat.arret || etat.mej) return c;
+  const depuis = etat.t - (s.priseT ?? -Infinity);
+  if (depuis >= PATIENCE.passe) return c;
+  // Dans sa zone, la passe sort tout de suite : c'est la sortie de zone, pas du ping-pong.
+  if (s.x * etat.equipes[s.equipe].attaque < -BLEUE) return c;
+  if (depuis >= PATIENCE.presse && etat.patineurs.some(o => o.equipe !== s.equipe && o.surGlace && o.auSol <= 0 && hyp(o.x - s.x, o.y - s.y) < PATIENCE.pres)) return c;
+  const v = hyp(s.vx, s.vy);
+  return v > 1 ? { x: s.vx / v, y: s.vy / v } : { x: Math.cos(s.cap), y: Math.sin(s.cap) };
+}
 export function decisionIA(etat, s) {
-  const c0 = decider(etat, s);
+  const c0 = patienter(etat, s, decider(etat, s));
   const a = etat.equipes[s.equipe].attaque, g = etat.gardiens.find(q => q.sens === a && !q.retire);
   if (c0 && c0.echec && etat.t - (s.harponT ?? -Infinity) < DOUBLE.fenetre) c0.echec = false;   // pas de double-échec : l'IA ne s'élance pas le bâton levé (`DOUBLE`)
   if (c0 && c0.tir && (s.elan > 0 || c0.echec) && etat.rondelle.porteur !== s.id) c0.tir = false;   // … ni ne harponne pendant son élan

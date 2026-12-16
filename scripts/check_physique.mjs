@@ -42,7 +42,7 @@
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins } from '../js/physique.js';
 import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
-import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS } from '../js/glace-ia.js';
+import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE } from '../js/glace-ia.js';
 
 const t0 = Date.now();
 const G = 9.81;
@@ -385,6 +385,21 @@ const matchComplet = (graine, periode = 120, prolongation = MATCH.prolongation) 
   }
   return { e, compte };
 };
+{
+  // LA RONDELLE SE PORTE AVANT DE SE PASSER (`PATIENCE`, js/glace-ia.js ; JP, 16 déc. 2026 : *moins de ping pong*) : hors de sa zone,
+  // le porteur de l'IA ne la repasse jamais avant `presse` s, et la garde `passe` s si personne ne le presse.
+  const e = nouveauMatch({ graine: 'patience', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  const prise = new Map(), delais = [];
+  for (let pas = 0; !e.match.fini && pas < 120 * 60 * 30; pas++) {
+    for (const x of avancer(e, {}, DT)) {
+      if (x.type === 'prise') prise.set(x.qui, e.t);
+      if (x.type === 'passe' && prise.has(x.qui)) { const s = e.patineurs.find(q => q.id === x.qui); if (s.x * e.equipes[s.equipe].attaque > -BLEUE + 1) delais.push(e.t - prise.get(x.qui)); prise.delete(x.qui); }
+    }
+  }
+  const tri = delais.slice().sort((a, b) => a - b);
+  exiger('l\'IA porte la rondelle avant de la repasser : hors de sa zone, jamais avant ' + dec1(PATIENCE.presse) + ' s', tri.length > 20 && tri[0] >= PATIENCE.presse - 2 * DT, `${tri.length} passes, la plus vive ${(tri[0] ?? 0).toFixed(2)} s après la prise`);
+  borne('… et la passe médiane part après ' + dec1(PATIENCE.passe) + ' s (0,03 s avant)', tri[tri.length >> 1] ?? 0, PATIENCE.passe - 2 * DT, 5, ' s');
+}
 {
   const { e, compte } = matchComplet('mesure', 120);
   const M = e.match;
@@ -1643,7 +1658,8 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const r = derriere('g-remise', 1, 8), b = derriere('g-bande', -1.2, -12), dehors = derriere('g-dehors', GARDIEN.jouer.trapeze[1] + 0.8, 8);
   const D = r.j && r.e.patineurs.find(p => p.id === r.j.vers);
   exiger('le gardien sort jouer la rondelle lente derrière son filet, dans le trapèze : une remise à son défenseur', !!r.j && r.j.equipe === 'B' && !!D && D.poste === 'D' && r.loin > 0.5, r.j ? `vers ${D ? D.nom : r.j.vers}, sorti à ${dec1(r.loin)} m derrière sa ligne` : r.ev.map(x => x.type).join(' ') || 'rien');
-  exiger('… puis il revient devant son filet', r.Gd.x * r.s < LIGNE_BUT - 0.5 && Math.abs(r.Gd.y) < FILET.large / 2, `à ${dec1(LIGNE_BUT - r.Gd.x * r.s)} m devant sa ligne`);
+  // Devant sa ligne et entre ses poteaux : 0,1 m suffit, il colle au poteau quand le jeu qui suit ramène la rondelle dans son coin (16 déc. 2026 : le porteur de l'IA garde la rondelle, `PATIENCE`).
+  exiger('… puis il revient devant son filet', r.Gd.x * r.s < LIGNE_BUT - 0.1 && Math.abs(r.Gd.y) < FILET.large / 2, `à ${dec1(LIGNE_BUT - r.Gd.x * r.s)} m devant sa ligne`);
   exiger('… personne d\'ouvert, il la dégage le long de la bande, vers le haut de la glace', !!b.j && !b.j.vers && Math.abs(b.ou.y) > 5 && b.ou.x * b.s < LIGNE_BUT - 4, b.j ? `la rondelle prise à (${dec1(b.ou.x)}, ${dec1(b.ou.y)})` : 'il ne la joue pas');
   exiger('… hors du trapèze, il ne la joue pas', !dehors.j && dehors.loin < 0.3, `sorti à ${dec1(dehors.loin)} m`);
   // LE TRAPÈZE (la règle de 2005) : il l'a vue dedans (sa mémoire, 170 ms en retard), elle a glissé dehors : deux minutes,
