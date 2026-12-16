@@ -45,7 +45,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, BLEUE, BATON, HARPON, PATIN, W, JAMBES, PROTEGE, FEINTE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, W, JAMBES, PROTEGE, FEINTE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -121,7 +121,7 @@ export const STRATEGIES = {
  * la dégage le long de la bande vers son ailier, même couvert (au fond, un dégagement refusé), et au fond s'il est en
  * désavantage (permis).
  */
-export const SORTIE = { attente: 0.8, attenteLibre: 5, ouvert: 3, largeBande: 7, bande: 0.6, centre: 0.5, presse: 2.2 };
+export const SORTIE = { attente: 0.8, attenteLibre: 5, ouvert: 4, largeBande: 7, bande: 0.6, centre: 0.5, presse: 2.2, filet: 0.3 };
 /*
  * LE LANCER AU FOND (le dump-and-chase) : de leur moitié (pas de dégagement refusé), la bleue bouchée — `bouchee`
  * adversaires ou plus devant lui, à `couloir` m de son couloir, de `avant` m avant leur bleue à `dedans` m dedans —
@@ -661,6 +661,14 @@ function lancerVers(memo, s, cible) {
   memo.dirX = dx / d; memo.dirY = dy / d;
   return { x: dx / d, y: dy / d, tir: true };
 }
+/* Le segment d'une passe croise-t-il le filet qu'on défend (sa boîte, `SORTIE.filet` m autour) ? En x vers l'attaque. */
+function croiseSonFilet(x0, y0, x1, y1) {
+  const fond = -(LIGNE_BUT + FILET.profond) - SORTIE.filet, devant = -LIGNE_BUT + SORTIE.filet, demi = FILET.large / 2 + SORTIE.filet;
+  // échantillonné aux 0,25 m : la boîte fait un mètre de profond
+  const d = hyp(x1 - x0, y1 - y0) || 1e-9, n = Math.ceil(d / 0.25);
+  for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (x > fond && x < devant && Math.abs(y) < demi) return true; }
+  return false;
+}
 /* La sortie de zone (`SORTIE`) : attendre derrière le filet, la passe à l'ailier sur la bande ou au centre, le dégagement. */
 function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
   const R = etat.rondelle;
@@ -674,6 +682,8 @@ function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
     const ouvert = Math.min(Infinity, ...adv.map(o => hyp(o.x - m.x, o.y - m.y)));
     // le couloir ouvert dès la lame : un adversaire tout près de lui sur la ligne coupe la passe aussi
     if (ouvert < SORTIE.ouvert || !couloirOuvert(R.x, R.y, m.x, m.y, adv, 1.4, 1, 0)) continue;
+    // … et jamais à travers son propre filet : de derrière, la passe qui le croise s'y arrête (16 déc. 2026).
+    if (croiseSonFilet(u(R.x), R.y, u(m.x), m.y)) continue;
     const sc = 0.2 * Math.min(ouvert, 6) + (Math.abs(m.y) > SORTIE.largeBande ? SORTIE.bande : 0) + (m.poste === 'C' && Math.abs(m.y) < 5 ? SORTIE.centre : 0)
       + 0.03 * avance - 0.02 * hyp(m.x - s.x, m.y - s.y);
     if (sc > score) { score = sc; meilleur = m; }
