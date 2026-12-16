@@ -41,7 +41,7 @@
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins } from '../js/physique.js';
-import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
+import { PATINEURS, DROITIERS, GARDIENS, ANCRE, LARGEUR, HAUTEUR } from '../js/sprites.js';
 import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE } from '../js/glace-ia.js';
 
 const t0 = Date.now();
@@ -1620,6 +1620,14 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const deplier = l => l.replace(/\d+/g, n => '.'.repeat(+n));
   const lameDessinee = lignes => { let sx = 0, sy = 0, n = 0; lignes.map(deplier).forEach((l, y) => [...l].forEach((ch, x) => { if (ch === 'b') { sx += x; sy += y; n++; } })); return n >= 2 ? { x: sx / n - ANCRE[0], y: sy / n - ANCRE[1] } : null; };
   const HUIT = ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'];
+  for (const [nom, planche, nombre] of [['gaucher', PATINEURS, 19], ['droitier', DROITIERS, 17], ['gardien', GARDIENS, 4]]) {
+    const poses = Object.keys(planche.E);
+    const complete = poses.length === nombre && HUIT.every(dir => poses.every(pose => {
+      const lignes = planche[dir]?.[pose];
+      return lignes?.length === HAUTEUR && lignes.every(l => deplier(l).length <= LARGEUR) && lignes.some(l => l.includes('k'));
+    }));
+    exiger(`les huit directions du ${nom} ont toutes leurs poses`, complete, `${nombre} poses par direction`);
+  }
   let ecartMax = 0, vus = 0, cotes = 0;
   const pire = [];
   for (const [main, planche] of [[-1, PATINEURS], [1, DROITIERS]]) for (const pose of ['repos', 'patin1', 'patin5', 'glisse']) HUIT.forEach((dir, k) => {

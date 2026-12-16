@@ -1,0 +1,2 @@
+**Sur glace, les chandails sont rayés et les gardiens suivent aussi la rondelle en diagonale** (JP, choix A). Les casques et les masques se lisent au pixel. Huit directions pour les 19 poses du gaucher, les 17 du droitier et les quatre du gardien.
+`scripts/sprites/rendu.mjs` produit les 320 images de `js/sprites.js`. `js/sur-glace.js` choisit la vue. `scripts/check_physique.mjs` vérifie les planches et la lame.

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
-export const LARGEUR = 32, HAUTEUR = 48, ANCRE = [16, 32];
+export const LARGEUR = 48, HAUTEUR = 60, ANCRE = [24, 40];
 const LEGENDE = {
   '.': null,
   k: '#101014',   // contour
@@ -15,13 +15,13 @@ const LEGENDE = {
   W: '#f4f4f4',   // le masque du gardien, les blancs
   S: '#e8c39e', s: '#c49672',   // la peau et son ombre
   H: '#86440f', h: '#b86a2c',   // le casque et son reflet (la couleur du club, assombrie)
-  P: '#1f2230', p: '#343a4e',   // le pantalon et son reflet
-  G: '#2a2d35',   // les gants
+  P: '#1f2230', p: '#343a4e',   // le pantalon et les gants
+
   K: '#15161c',   // le patin et sa lame
-  B: '#c8903c', b: '#111111',   // le manche du bâton, le ruban noir de la lame
+  B: '#666479', b: '#111111',   // le manche du bâton, le ruban noir de la lame
   Q: '#f4f6f8', q: '#c4c9d2',   // les jambières du gardien, leur ombre
   o: '#9fb0c2',   // un pixel d'ombre au sol (tramé)
-  c: '#7a3410', i: '#8e3f12', E: '#6b4718',   // le contour teinté du chandail, le trait entre deux de ses membres, le trait sous le manche
+  c: '#7a3410', i: '#8e3f12', E: '#191633',   // le contour teinté du chandail, le trait entre deux de ses membres, le trait sous le manche
 };
 const GLACE = '#dfe9f1';
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

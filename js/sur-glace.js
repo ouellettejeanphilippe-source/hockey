@@ -55,9 +55,9 @@ const REPRISE = { duree: 4, vitesse: 0.4, attente: CELEBRATION.duree, apres: 0.6
 const COULEURS = {
   ligne: '#d0021b', bande: '#2b2f3a', noir: '#0a0b0e', reflet: '#5d6270',
   toi: '#f47b20', plot: '#8d939f', blanc: '#f4f4f4', encreBlanc: '#111', contour: '#1b1d24', ombre: 'rgba(0,0,0,0.25)',
-  baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230', rondelle: '#111', trace: 'rgba(20,20,20,0.35)',
+  baton: '#666479', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230', rondelle: '#111', trace: 'rgba(20,20,20,0.35)',
   lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d',
-  trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#5f3f1a', ombreSprite: 'rgba(8,20,48,0.26)',
+  trait: '#0c1028', peau: '#ffc493', peauOmbre: '#cf8464', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#191633', ombreSprite: 'rgba(8,20,48,0.26)',
   radarFond: 'rgba(10,11,14,0.75)', radarGlace: 'rgba(232,238,243,0.9)', doigt: 'rgba(255,255,255,0.08)', doigtTrait: 'rgba(255,255,255,0.35)', doigtPlein: 'rgba(255,255,255,0.6)',
 };
 /* Mélanger une couleur hexadécimale vers le blanc (k > 0) ou le noir (k < 0). */
@@ -69,7 +69,7 @@ function teinter(hex, k) {
   return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => canal(v).toString(16).padStart(2, '0')).join('')}`;
 }
 /*
- * LES RAMPES DES SPRITES (16 déc. 2026 ; JP : *plus beau aussi*, le joueur trapu). Un ton ne fait pas que foncer : le
+ * LES RAMPES DES SPRITES (16 déc. 2026 ; JP : *plus beau aussi*, la planche A). Un ton ne fait pas que foncer : le
  * ton éclairé monte et tire vers le jaune de la lumière, le ton d'ombre descend et tire vers le bleu de la glace. Une
  * couleur foncée (le marine, le noir) monte plus fort, sans se délaver : c'est son ton clair qui dessine le joueur.
  */
@@ -84,8 +84,8 @@ function ton(hex, k) {
   return enHex([c[0] * f * 0.96, c[1] * f, c[2] * f * 1.06 - 10 * k]);
 }
 /*
- * Les chandails : les locaux (B, « eux ») en blanc aux épaules du club, les visiteurs (A, toi) en couleur. La bande
- * (les épaules, l'ourlet, les bas) et les gants prennent la couleur du club qui tranche sur le chandail : son liseré,
+ * Les chandails : les locaux (B, « eux ») en blanc avec les bandes du club, les visiteurs (A, toi) en couleur. La bande
+ * (le chevron, les poignets, les bas) prend la couleur du club qui tranche sur le chandail : son liseré,
  * sinon son encre (Toronto : un liseré marine sur du marine). Le casque porte la vraie couleur, le pantalon son ombre.
  */
 const tranche = (fond, b) => (b.stripe && Math.abs(clarte(b.stripe) - clarte(fond)) >= 0.2 ? b.stripe : b.ink);
@@ -98,27 +98,26 @@ const CLE = 'cap82_glace';
  * LES SPRITES 16 BITS (JP, 1er nov. : *look snes* ; *ya moyen d'avoir un vrai pixel art de qualité ?* ; *ça, c'est
  * des sprites*). Rendus par scripts/sprites/rendu.mjs à la manière des sprites précalculés des années 90 : un joueur
  * en volumes (un squelette, ses membres, son casque, son bâton), posé image par image, vu de trois quarts du dessus,
- * rastérisé en pixels, trapu et en aplats (16 déc. 2026), ses tons choisis par une seule lumière, son contour posé
+ * rastérisé en pixels, avec les casques de la planche A, ses tons choisis par une seule lumière, son contour posé
  * dehors et son ombre en ellipse sur la glace. js/sprites.js tient les images en lettres, une lettre par matière (le
  * chandail en trois tons, son contour et son trait intérieur, la bande du club, le casque, la peau, le pantalon, les
  * gants, les patins, le bâton, les jambières, l'ombre) ; teintes aux couleurs du club
- * une fois, gardées. Le patineur en huit directions et dix poses (le repos, la foulée en quatre images, la charge, le
- * fouetté, la passe, l'épaule, la chute), le gardien en quatre directions (la garde, le papillon, la mitaine, le
+ * une fois, gardées. Le patineur en huit directions et dix-neuf poses (dont la foulée en huit images, la charge, le
+ * fouetté, la passe, l'épaule, la chute), le gardien en huit directions (la garde, le papillon, la mitaine, le
  * bloqueur). Les visages (img/mugs) restent à la barre du nom.
  */
 const sprites = new Map();
 function teintesDe(eq) {
   const c = couleurs[eq], fonce = clarte(c.bg) < FONCE;
   return {
-    k: COULEURS.trait, J: c.bg, j: ton(c.bg, fonce ? 0.4 : 0.3), d: ton(c.bg, -0.3), c: ton(c.bg, -0.6), i: fonce ? ton(c.bg, 0.75) : ton(c.bg, -0.45),
+    k: COULEURS.trait, J: c.bg, j: ton(c.bg, fonce ? 0.4 : 0.3), d: ton(c.bg, -0.3), c: ton(c.casque, -0.68), i: fonce ? ton(c.bg, 0.75) : ton(c.bg, -0.45),
     T: c.epaule, S: COULEURS.peau, s: COULEURS.peauOmbre, H: c.casque, h: ton(c.casque, fonce || eq === 'B' ? 0.6 : 0.35),
-    P: c.pantalon, p: ton(c.pantalon, 0.45), G: c.epaule, K: COULEURS.patin,
+    P: c.pantalon, p: ton(c.pantalon, 0.45), K: COULEURS.patin,
     B: COULEURS.baton, E: COULEURS.batonOmbre, b: COULEURS.lame, Q: COULEURS.jambiere, q: COULEURS.jambiereOmbre, W: COULEURS.jambiere, o: COULEURS.ombreSprite,
   };
 }
-/* Les directions de l'écran (0 = vers la droite, puis dans le sens des aiguilles) : huit pour le patineur, quatre pour le gardien. */
+/* Les directions de l'écran (0 = vers la droite, puis dans le sens des aiguilles) : huit pour les deux. */
 const HUIT = ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'];
-const QUATRE = ['E', 'S', 'O', 'N'];
 /* Une ligne de js/sprites.js dépliée : une suite de vides y est écrite par son nombre (« 12 » pour douze points). */
 const deplier = ligne => ligne.replace(/\d+/g, n => '.'.repeat(+n));
 /*
@@ -127,7 +126,7 @@ const deplier = ligne => ligne.replace(/\d+/g, n => '.'.repeat(+n));
  * droitier n'a pas (la chute, l'épaule) prend celle du gaucher.
  */
 function spriteDe(eq, genre, pose, dir, cote = -1) {
-  const nom = (genre === 'G' ? QUATRE : HUIT)[dir];
+  const nom = HUIT[dir];
   const droite = genre !== 'G' && cote > 0 && !!DROITIERS[nom][pose];
   const cle = `${eq}:${genre}:${pose}:${dir}:${droite ? 'D' : 'G'}`;
   let im = sprites.get(cle);
@@ -1238,8 +1237,8 @@ function ecussonDuCentre() {
 const echelle = () => Math.max(1, Math.round(cam.k * PIXEL * taille.dpr)) / taille.dpr;
 /* L'angle d'un cap sur l'écran (y vers le bas) : debout, la glace est tournée d'un quart de tour. */
 const angleEcran = cap => cap - Math.PI / 2;
-/* La direction d'un cap, en huitièmes de tour de l'écran (0 = vers la droite), ou en quarts pour le gardien. */
-const directionDe = (cap, n = DIRECTIONS) => ((Math.round(angleEcran(cap) / (2 * Math.PI) * n) % n) + n) % n;
+/* La direction d'un cap, en huitièmes de tour de l'écran (0 = vers la droite) pour les deux postes. */
+const directionDe = (cap) => ((Math.round(angleEcran(cap) / (2 * Math.PI) * DIRECTIONS) % DIRECTIONS) + DIRECTIONS) % DIRECTIONS;
 /* Le corps, en pixels d'écran : son sprite dans sa pose et sa direction, les patins au point du patineur, aligné sur la grille, sans lissage. */
 function corps(x, y, eq, genre, pose, dir, cote) {
   const im = spriteDe(eq, genre, pose, dir, cote);
@@ -1333,7 +1332,7 @@ function gardien(Gd, now) {
   if (Gd.retire) return;
   const R = etat.rondelle;
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
-  corps(Gd.x, Gd.y, Gd.equipe, 'G', Gd.pose || poseDuGardien(Gd, now), directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4));
+  corps(Gd.x, Gd.y, Gd.equipe, 'G', Gd.pose || poseDuGardien(Gd, now), directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x)));
 }
 const poseDuGardien = (Gd, now) => (Gd.plonge > 0 || Gd.auSol > 0 ? (Gd.plongeCote * Gd.sens > 0 ? 'mitaine' : 'bloqueur') : Gd.anim && now - Gd.anim < 450 ? Gd.animPose || 'papillon' : 'garde');
 

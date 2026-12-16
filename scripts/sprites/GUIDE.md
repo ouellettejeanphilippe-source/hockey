@@ -1,13 +1,13 @@
 # Les sprites de Sur glace — le rendu
 
-`node scripts/sprites/rendu.mjs` réécrit `js/sprites.js` (une minute et demie). Pour regarder une partie de la planche :
+`node scripts/sprites/rendu.mjs` réécrit `js/sprites.js`. Pour regarder une partie de la planche :
 `DIRS=S,E POSES=repos,tir node scripts/sprites/rendu.mjs --apercu /tmp/x.png` (`GARDIEN=1` pour le gardien, `ECHELLE=8` pour agrandir).
 
 ## Comment c'est fait
 
 Comme les sprites précalculés des années 90 : un joueur en volumes, posé, vu de trois quarts, réduit en pixels.
 
-- **Le modèle** (`modele`) : le bassin, le torse (l'empiècement des épaules et l'ourlet en bande du club), les épaulettes,
+- **Le modèle** (`modele`) : le bassin, le torse (le chevron et le passepoil), les épaulettes,
   la tête (le casque, le visage), les jambes (le pantalon, les bas rayés, la bottine, la lame), les bras, les gants, le
   bâton. Les genoux et les coudes se plient par cinématique inverse (`ik`) : une pose ne dit que le bassin, l'inclinaison
   et la torsion du torse, les chevilles, le pommeau et la lame du bâton ; les mains suivent le bâton. Le gardien
@@ -17,9 +17,10 @@ Comme les sprites précalculés des années 90 : un joueur en volumes, posé, vu
 - **Les poses** (`POSES`, `POSES_GARDIEN`) : en mètres, le corps regarde +y, x à sa droite, z en haut. La lame posée sur
   la glace est écrite à un mètre devant ; le rendu la ramène aux quatorze pixels du jeu dans chaque direction.
 - **La vue** : la hauteur raccourcie de `HAUTEUR_VUE`, la profondeur du sol de `PROFONDEUR`, le joueur grossi de `GROS`
-  et épaissi de `EPAIS` (la glace, elle, reste à l'échelle). Les patins à l'ancre (16, 32) de l'image de 32 × 48.
-- **Trapu** (16 déc. 2026, l'essai A choisi par JP) : la tête du patineur grossie de `TETE`, ses jambes raccourcies de
-  `COURT`, ses épaules élargies. De face (vers le bas de l'écran), il se redresse et baisse les mains (`VERS_NOUS`) :
+  et épaissi de `EPAIS` (la glace, elle, reste à l'échelle). Les patins à l'ancre (24, 40) de l’image de 48 × 60.
+- **Planche A** (16 déc. 2026) : huit directions pour les deux postes. Les jambes gardent leur longueur et le casque
+  suit le centre de la tête projetée. Les motifs de `casque` gardent le reflet, la visière et la grille lisibles.
+  De face, le patineur se redresse et baisse les mains (`VERS_NOUS`) :
   sinon la tête, les bras et le manche cachent le chandail. La foulée s'attarde au coup de patin (les images tirées de
   la même courbe, la phase resserrée vers ses extrêmes).
 - **Les pixels** (`image`) : 4 × 4 échantillons par pixel ; la matière la plus présente le prend (le bâton et la lame
@@ -33,12 +34,12 @@ Comme les sprites précalculés des années 90 : un joueur en volumes, posé, vu
 
 Celles de `apercu.mjs` (`LEGENDE`), teintes aux couleurs du club par `teintesDe` (js/sur-glace.js) : `k` contour ·
 `J j d` chandail · `c` son contour éclairé · `i` le trait entre deux de ses membres · `T` bande du club · `W` masque ·
-`S s` peau · `H h` casque · `P p` pantalon · `G` gants · `K` patin et lame · `B` manche · `E` son trait · `b` ruban ·
+`S s` peau · `H h` casque · `P p` pantalon et gants · `K` patin et lame · `B` manche · `E` son trait · `b` ruban ·
 `Q q` jambières · `o` ombre.
 
 Les teintes (`ton`, `chandails`, `teintesDe`) : une rampe monte vers le jaune et descend vers le bleu ; sous la clarté
 `FONCE`, un chandail est foncé : son ton clair monte plus fort et `i` s'éclaircit au lieu de foncer. La bande et les
-gants prennent la couleur du club qui tranche sur le chandail (son liseré, sinon son encre) ; le casque porte la vraie
+poignets prennent la couleur du club qui tranche sur le chandail (son liseré, sinon son encre) ; le casque porte la vraie
 couleur, le pantalon son ombre.
 
 ## Retoucher
