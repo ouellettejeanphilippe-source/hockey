@@ -2269,8 +2269,31 @@ function situDe(p, champ) {
  */
 export const LANCEE = {
   matchs: 6, buts: 4, facteur: 1.5, lancee: { finition: 1.15, lancers: 1.05 },
-  doute: { matchs: 10, vrai: 0.3, finition: 0.85 },
+  doute: { matchs: 10, vrai: 0.3, finition: 0.85, panne: true },
 };
+/*
+ * LA DETTE (V35, docs/refonte-v35-maths-a.md ; la régression vers la moyenne, Galton 1886). JP, 14 déc. 2026 : *plus forte
+ * plus le joueur est poche, genre quand Dale Weise a été premier buteur après dix matchs* ; *ses stats droppent le reste de
+ * la saison pour faire la loi de la moyenne*. Une carte n'ajoute pas de buts à sa saison, elle les AVANCE : pendant
+ * `p._dette.n` matchs il marque au `rythme` d'un premier trio (lancers et finition montés de la même part, bornée par `max`),
+ * chaque but au-dessus de son vrai rythme s'inscrit à `p._dette.du`, puis il finit à `rend` tant que la dette n'est pas
+ * rendue, séries comprises (JP, 16 déc. 2026 : *la dette suit en séries*). Plus son vrai rythme est bas, plus l'écart est
+ * grand : aucune table par niveau. `check_dette` le mesure.
+ */
+export const DETTE = { rythme: 0.45, max: 6, puissance: 0.5, plancher: 0.05, rend: { finition: 0.5, panne: true } };
+export const rythmeVrai = p => ((p.gp || 0) > 0 ? (p.g || 0) / p.gp : 0);
+function avanceDe(p) {
+  const f = Math.pow(Math.min(DETTE.max, Math.max(1, DETTE.rythme / Math.max(DETTE.plancher, rythmeVrai(p)))), DETTE.puissance);
+  return { finition: f, lancers: f };
+}
+/** Au sifflet, ses buts du soir se comptent contre son vrai rythme : la dette monte pendant l'avance, se rend ensuite. */
+export function compterLaDette(p, buts) {
+  const d = p._dette;
+  if (!d) return;
+  d.du += buts - rythmeVrai(p);
+  if (d.n > 0) d.n--;
+  if (d.n <= 0 && d.du <= 0) delete p._dette;
+}
 /* La lancée se déclenche-t-elle sur les six matchs qui finissent à `fin` (exclu) ? */
 function lanceeSur(recents, fin, vrai) {
   if (fin < LANCEE.matchs) return false;
@@ -2278,10 +2301,12 @@ function lanceeSur(recents, fin, vrai) {
   const buts = six.reduce((a, x) => a + x, 0);
   return buts >= Math.max(LANCEE.buts, LANCEE.facteur * vrai * LANCEE.matchs);
 }
-/** 'lancee', 'doute' ou null : `recents`, ses buts match par match (le plus récent à la fin), ses soirs habillés. */
+/** 'avance', 'dette', 'lancee', 'doute' ou null : `recents`, ses buts match par match (le plus récent à la fin), ses soirs habillés. */
 export function lanceeDe(p, recents) {
-  if (!p || p.p === 'G' || !recents || !recents.length) return null;
-  const vrai = (p.gp || 0) > 0 ? (p.g || 0) / p.gp : 0;
+  if (!p || p.p === 'G') return null;
+  if (p._dette) return p._dette.n > 0 ? 'avance' : 'dette';
+  if (!recents || !recents.length) return null;
+  const vrai = rythmeVrai(p);
   if (lanceeSur(recents, recents.length, vrai)) return 'lancee';
   const dix = recents.slice(-LANCEE.doute.matchs);
   if (dix.length === LANCEE.doute.matchs && vrai >= LANCEE.doute.vrai && dix.every(x => x === 0)) return 'doute';
@@ -2296,7 +2321,7 @@ export function poserLancees(T, Lx) {
   const etat = T.courbe ? lanceesDeLigne(Lx) : null;
   for (const p of Object.values(Lx)) if (p) {
     const c = etat ? etat.get(p) : null;
-    p._lancee = c ? LANCEE[c] : null;
+    p._lancee = c === 'avance' ? avanceDe(p) : c === 'dette' ? DETTE.rend : c ? LANCEE[c] : null;
   }
 }
 
@@ -4758,7 +4783,7 @@ export function playGame(A, B, gameIdx, track = true, series = false, journal = 
       minutes: minutesDuSoir(pA, pB, journal),
     });
     // LES JOUEURS SUR LEUR LANCÉE CE SOIR (V3.6), dans une ligue Rogue : ce que le vendeur de chandails paie.
-    if (A.courbe || B.courbe) journal.lancees = { A: Object.values(LA).filter(p => p && p._lancee && p._lancee !== LANCEE.doute), B: Object.values(LB).filter(p => p && p._lancee && p._lancee !== LANCEE.doute) };
+    if (A.courbe || B.courbe) journal.lancees = { A: Object.values(LA).filter(p => p && p._lancee && !p._lancee.panne), B: Object.values(LB).filter(p => p && p._lancee && !p._lancee.panne) };
     journal.buts.sort((x, y) => x.instant - y.instant);
   }
   const winA = gfA > gfB;
@@ -5604,7 +5629,7 @@ export function matchsEntre(t, a, b) {
 export function remettreAZero(p) {
   initSimStats(p);
   p.energie = 100; delete p._reserve; delete p._suite; delete p._aine;
-  delete p._adapt; delete p._situ; delete p._recents; delete p._lancee;
+  delete p._adapt; delete p._situ; delete p._recents; delete p._lancee; delete p._dette;
   delete p._mut; delete p._amel; delete p._mutProfils; delete p._mutCles; delete p._partout; delete p._cran; delete p._enBas; delete p._ombre; delete p._abri; delete p._palier; delete p._mentor; delete p._palierTrio; delete p._galon; delete p._si; delete p._soir;
 }
 

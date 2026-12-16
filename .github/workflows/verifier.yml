@@ -126,6 +126,9 @@ jobs:
       - name: La lancée et le doute du Rogue
         if: steps.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_lancee.mjs
+      - name: La dette (une carte avance des buts, elle n'en ajoute pas)
+        if: steps.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/check_dette.mjs
 
       - name: Les moments se lisent sur le passé, et reviennent
         run: node scripts/check_moments_si.mjs

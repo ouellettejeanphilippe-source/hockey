@@ -24,7 +24,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.46.0';  // 4.46.0 : Sur glace, 10 % plus lent, des joueurs différenciés au patin et au lancer, une caméra calme qui suit ton joueur (JP, 16 déc. 2026)
+const VERSION = 'cap82-4.49.0';  // 4.49.0 : la dette et La séquence de sa vie, carte de run de la bêta (JP, 16 déc. 2026 : partir de maths qui existent) ; 4.46.0 : Sur glace, 10 % plus lent, des joueurs différenciés au patin et au lancer, une caméra calme qui suit ton joueur (JP, 16 déc. 2026)
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
