@@ -169,7 +169,7 @@ export function styleDuClub(tag, joueurs) {
  * passés, à 8,9 m/s contre 5,4 : ils reculaient à reculons. Le porteur qui vient à `RECULONS` m/s ou plus, le défenseur se
  * retourne et patine de face. Essayé par-dessus et écarté : un écart plus grand (`ECART_D` 4 et 1,7), sans effet mesuré.
  */
-const RECULONS = 5.5;   // m/s
+const RECULONS = 6.5;   // m/s (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans)
 const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défenseur qui contient le porteur, m (et par m/s du porteur)
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
