@@ -882,11 +882,17 @@ const ZONE_PRES = [-(L / 2) * COS - 1.2, -BLEUE * COS + 0.4];                   
 // suit le jeu d'un seul mouvement, d'un bout à l'autre ; les deux zones ne donnent plus que l'échelle, reculée de `RECUL`
 // là où c'est la hauteur de l'écran qui borne (un écran large ; au téléphone debout, toute la glace tient déjà).
 const RECUL = 1.2;
+// LE PLUS DE GLACE POSSIBLE, TANT QU'ON LIT LES JOUEURS (JP, 17 déc. 2026 : *le meilleur rapport glace et espace de jeu visible
+// par lisibilité*) : l'échelle montre toute la largeur, sauf si un joueur y ferait moins de `LISIBLE` px de haut ; alors
+// elle se rapproche juste assez, et la caméra suit ton joueur de côté. Au téléphone de 412 px : 27 px devenaient illisibles ;
+// à 36, on voit 21 m des 26 de large.
+const LISIBLE = 36, TAILLE_JOUEUR = 1.8;   // px ; m
+const SOUS_LE_POUCE = 150;   // px : ce que le losange et le bâton cachent au bas de l'écran
 function camera(dt) {
   const long = taille.h, court = taille.w, dpr = taille.dpr;
   const besoin = Math.max(ZONE_LOIN[1] - ZONE_LOIN[0], ZONE_PRES[1] - ZONE_PRES[0]);
   const kEntier = Math.min(long / (P_MAX - P_MIN), court / (W + 2 * GRADINS));
-  const kZone = Math.min(court / (W + MARGE_VUE), long / (besoin * RECUL));
+  const kZone = Math.max(LISIBLE / TAILLE_JOUEUR, Math.min(court / (W + MARGE_VUE), long / (besoin * RECUL)));
   const sd = kZone * dpr * PIXEL;   // les pixels de l'appareil par pixel de sprite
   const k = vueEntiere ? kEntier : sd >= 2.5 ? kZone : Math.max(1, Math.floor(sd)) / (PIXEL * dpr);
   cam.k = k;
@@ -918,8 +924,11 @@ function camera(dt) {
   cam.y += (ty - cam.y) * f;
   // LA FENÊTRE : la rondelle ne sort jamais de l'écran ; à `CADRE.bord` m du bord, elle pousse la caméra devant elle.
   if (!deux) { const dx = Math.max(0, voit / 2 - CADRE.bord), dy = Math.max(0, court / (2 * k) - CADRE.bord); cam.x = clampN(cam.x, P.x * COS - dx, P.x * COS + dx); cam.y = clampN(cam.y, P.y - dy, P.y + dy); }
-  cam.x = voit >= P_MAX - P_MIN ? (P_MAX + P_MIN) / 2 : Math.max(P_MIN + voit / 2, Math.min(P_MAX - voit / 2, cam.x));
-  const demi = court / (2 * k), bout = W / 2 + GRADINS;
+  // Au doigt, le bout de près peut monter de `SOUS_LE_POUCE` px : ton filet se joue au-dessus du losange, pas dessous.
+  const pouce = TACTILE ? SOUS_LE_POUCE / k : 0;
+  cam.x = voit >= P_MAX - P_MIN + pouce ? (P_MAX + P_MIN) / 2 : Math.max(P_MIN - pouce + voit / 2, Math.min(P_MAX - voit / 2, cam.x));
+  // de côté, elle s'arrête à la bande (`MARGE_VUE`) : rapprochée, elle ne dépense pas l'écran en gradins
+  const demi = court / (2 * k), bout = W / 2 + MARGE_VUE / 2;
   cam.y = demi >= bout ? 0 : Math.max(-bout + demi, Math.min(bout - demi, cam.y));
 }
 /* L'origine de la glace à l'écran, arrondie au pixel : la glace et les sprites tombent sur la même grille, sans scintiller. */
@@ -968,17 +977,20 @@ function cercle(x, y, r, remplir, trait, large) {
  * joueurs. Deux images : la foule assise, la foule debout (elle saute sur un but).
  */
 const PAL = {
-  glace: ['#eef4f9', '#e2ebf3', '#d3e0ec', '#c3d3e3'],   // du plus clair au plus sombre : la glace, l'ombre de la bande
+  glace: ['#f5f9fc', '#e8f1f8', '#dce9f2', '#bfd4e4'],   // du plus clair au plus sombre : la glace, l'ombre de la bande
   rouge: '#c8102e', rougeSombre: '#8e0b21', bleu: '#1c4db5', bleuSombre: '#123479',
   enclave: '#8fc1ec', enclaveClair: '#a9d0f1',
   plinthe: '#e9bb1c', plintheSombre: '#a9850f', bande: '#f3f2ec', bandeOmbre: '#d7d6cf', lisse: '#24272f',
-  vitre: '#a7c2d3', vitreSombre: '#86a3b6', banc: '#26304a', bancBois: '#5b3d22',
-  maille: '#f5f6f8', mailleSombre: '#c4cad3', vitreReflet: '#d8ecf8', montant: '#7d8c96',
+  vitre: '#a9c8d9', vitreSombre: '#7398b2', banc: '#26304a', bancBois: '#5b3d22',
+  maille: '#f5f6f8', mailleSombre: '#c4cad3', vitreReflet: '#d8ecf8', montant: '#526778',
   peau: ['#f0c8a0', '#c99268', '#8d5a3c'], fouleNeutre: ['#2c3140', '#4a4f5c', '#7a7466', '#b9b2a4', '#ddd6c8'],
 };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const VITRE = { plinthe: 0.14, bande: 0.43, lisse: 0.57, vitre: 0.85 };   // de la glace vers les gradins, m
-const FOULE = { vide: 0.05, locaux: 0.62, visiteurs: 0.86, secondaire: 0.18 };   // les parts de la foule, cumulées : vides, locaux (dont leur deuxième couleur), visiteurs, puis les neutres
+const FOULE = { vide: 0.05, locaux: 0.62, visiteurs: 0.86, secondaire: 0.18 };
+// Direction artistique commune : silhouettes en aplats, trois valeurs, contour sombre, pixels de 1/14 m.
+// La foule a une tête, un chandail, deux bras et une ombre; ses états assis/debout partagent leur ancre.
+const ARENA_ART = { glaceTraces: 0.14, ombreRang: 0.77, foulePas: 7, fouleCorps: 5, panneauLiseret: 0.08 };   // les parts de la foule, cumulées : vides, locaux (dont leur deuxième couleur), visiteurs, puis les neutres
 const PUB = 4.5;   // la longueur d'un panneau sur la bande, m
 let fond = null;   // { cle, images: [assise, debout], nx, ny }, vue de haut
 let fondPlonge = null;   // la même, vue en plongée : { cle, images, cols, rows }
@@ -1002,7 +1014,7 @@ function glaceDeHaut() {
   const C = {};
   for (const [k, v] of Object.entries(PAL)) C[k] = Array.isArray(v) ? v.map(hex) : hex(v);
   // Les marches des gradins, teintes à la couleur des locaux : l'aréna est la leur.
-  C.gradin = hex(teinter(couleurs.B.tribune[0], -0.78)); C.gradinRang = hex(teinter(couleurs.B.tribune[0], -0.6));
+  C.gradin = hex(teinter(couleurs.B.tribune[0], -0.82)); C.gradinRang = hex(teinter(couleurs.B.tribune[0], -0.58));
   const pubs = [hex(couleurs.A.bg), hex(couleurs.B.club || couleurs.B.bg), hex('#1d2230'), hex('#f0c419')];
   const X = L / 2, Y = W / 2;
   // le bruit doux, ses valeurs de grille calculées une fois (la boucle passe sur chaque pixel)
@@ -1021,11 +1033,15 @@ function glaceDeHaut() {
     if (h < 0) {
       // LA GLACE : quatre tons tramés, un bruit doux, l'ombre de la bande sur le premier mètre.
       const ombre = Math.max(0, 1 + h / 0.9);
-      const t = clampN(0.35 + (bruit(x / 3, y / 3) - 0.5) * 0.9 + ombre * 1.6, 0, 2.99);
+      // Larges aplats froids, sans grain aléatoire pixel par pixel : les patineurs restent le point focal.
+      const t = clampN(0.24 + (bruit(x / 3, y / 3) - 0.5) * 0.65 + ombre * 1.7, 0, 2.99);
       col = C.glace[Math.floor(t) + (t % 1 > bayer ? 1 : 0)] || C.glace[3];
       const ax = Math.abs(x), ay = Math.abs(y), px = 1 / n;
       const dansEnclave = ax < LIGNE_BUT && ax > LIGNE_BUT - FILET.enclave && Math.hypot(ax - LIGNE_BUT, y) < FILET.enclave;
       if (dansEnclave) col = Math.hypot(ax - LIGNE_BUT, y) > FILET.enclave - 2 * px ? C.rouge : bayer < 0.3 ? C.enclaveClair : C.enclave;
+      // Traces de patins discrètes : de petits segments cohérents avec la grille, jamais un filtre flou.
+      const piste = hache(Math.floor(x * 1.7), Math.floor(y * 1.7));
+      if (!dansEnclave && piste > 0.985 && Math.abs((x * 7 + y * 2) % 1) < ARENA_ART.glaceTraces && ax > 1 && ay < Y - 1) col = C.glace[2];
       // Les lignes : la rouge du centre et les bleues (quatre pixels, bordées d'un pixel sombre), les lignes des buts.
       if (ax < 0.15) col = ax > 0.15 - px ? C.rougeSombre : C.rouge;
       if (Math.abs(ax - BLEUE) < 0.15) col = Math.abs(ax - BLEUE) > 0.15 - px ? C.bleuSombre : C.bleu;
@@ -1049,6 +1065,8 @@ function glaceDeHaut() {
       const k = long == null ? -1 : Math.floor((long + 100) / PUB);
       const dansPanneau = long != null && ((long + 100) % PUB) > 0.5 && ((long + 100) % PUB) < PUB - 0.5 && h > VITRE.plinthe + 1.5 / n && h < VITRE.bande - 1.5 / n;
       col = dansPanneau && k % 2 === 0 ? pubs[(k >> 1) % pubs.length] : h > VITRE.bande - 1.5 / n ? C.bandeOmbre : C.bande;
+      // Liseré d'un pixel : même contour extérieur que les sprites des joueurs.
+      if (dansPanneau && (h < VITRE.plinthe + 2.5 / n || h > VITRE.bande - 2.5 / n)) col = C.bandeOmbre;
     } else if (h < VITRE.lisse) col = C.lisse;
     else if (h < VITRE.vitre) col = bayer < 0.5 ? C.vitre : C.vitreSombre;
     else {
@@ -1086,7 +1104,7 @@ function glaceDeHaut() {
   };
   const [Bp, Bs] = couleurs.B.tribune.map(hex), [Ap, As] = couleurs.A.tribune.map(hex);
   const neutres = PAL.fouleNeutre.map(hex), peaux = PAL.peau.map(hex), noir = [0, 0, 0];
-  const pas = 7;   // une place tous les demi-mètres
+  const pas = ARENA_ART.foulePas;   // une place tous les demi-mètres
   for (let j = 0; j < ny; j += pas) for (let i = 0; i < nx; i += pas) {
     const x = (i + 3.5 - nx / 2) / n, y = (j + 3.5 - ny / 2) / n, h = horsGlace(x, y);
     if (h < VITRE.vitre + 0.3 || h > VITRE.vitre + 0.62 * 6.6) continue;
@@ -1105,12 +1123,28 @@ function glaceDeHaut() {
       const dd = datas[v];
       const leve = v === 1 && (locaux || r >= FOULE.visiteurs) ? 2 : 0;   // debout : les partisans des locaux (et les neutres) se lèvent
       const ox = i + 1 + versX * leve, oy = j + 1 + versY * leve;
-      // le corps : un bloc de cinq pixels au chandail, son ombre d'un pixel ; la tête, plus petite, du côté de la glace
-      rect(dd, ox - 1 - versX, oy - 1 - versY, 5, 5, chandail);
-      rect(dd, ox - 1 - versX, oy + 3 - versY, 5, 1, noir, 0.3);
-      rect(dd, ox + 1 + versX * 2, oy + versY * 2, 1, 3, peau); rect(dd, ox + versX * 2, oy + 1 + versY * 2, 3, 1, peau);
-      if (r > FOULE.locaux - 0.04 && r < FOULE.locaux) rect(dd, ox - 2 + versX * 3, oy - 2 + versY * 3, 3, 2, Bs);   // une serviette agitée
-      if (v === 1 && leve && hache(j, i + 3) > 0.6) rect(dd, ox + versX * 4 + 1, oy + versY * 4 + 1, 1, 1, peau);   // un bras en l'air
+      // Silhouette dessinée en volumes compacts (comme les joueurs), non pas une mosaïque de carrés.
+      // La profondeur se lit par un contour extérieur et un côté ombré; le visage regarde la glace.
+      const ombreMaillot = hex(teinter('#' + chandail.map(c => c.toString(16).padStart(2, '0')).join(''), -0.36));
+      const lumiereMaillot = hex(teinter('#' + chandail.map(c => c.toString(16).padStart(2, '0')).join(''), 0.28));
+      const peauOmbre = peaux[Math.min(2, peaux.indexOf(peau) + 1)];
+      rect(dd, ox - 2, oy - 1, 6, 6, noir, 0.48);        // contour extérieur
+      rect(dd, ox - 1, oy - 2, ARENA_ART.fouleCorps, 5, chandail);
+      rect(dd, ox - 1, oy - 2, 1, 4, lumiereMaillot);
+      rect(dd, ox + 3, oy - 1, 1, 4, ombreMaillot);
+      rect(dd, ox, oy - 3, 3, 2, peauOmbre);             // nuque, lumière et casque/cheveux
+      rect(dd, ox, oy - 4, 3, 2, peau);
+      rect(dd, ox + 1, oy - 4, 1, 1, peaux[0]);
+      rect(dd, ox - 2, oy - 1, 1, 3, ombreMaillot);      // manches délimitées du torse
+      rect(dd, ox + 4, oy - 1, 1, 3, ombreMaillot);
+      rect(dd, ox, oy + 3, 3, 1, noir, 0.38);           // ombre assise
+      if (r > FOULE.locaux - 0.04 && r < FOULE.locaux) rect(dd, ox - 2 + versX * 3, oy - 3 + versY * 3, 3, 2, Bs);
+      if (v === 1 && leve) {
+        // Bras levés lisibles, deux gestes alternés, pixel à pixel.
+        const bras = hache(j, i + 3) > 0.5;
+        rect(dd, ox + (bras ? 4 : -2), oy - 5, 1, 4, chandail);
+        rect(dd, ox + (bras ? 4 : -2), oy - 6, 1, 2, peau);
+      }
     }
   }
   fond = { cle, datas, nx, ny };
@@ -1169,12 +1203,12 @@ function fondDeGlace() {
           const k = Math.floor((y + 100) / PUB), u = (y + 100) % PUB;
           fc = k % 2 === 0 && u > 0.5 && u < PUB - 0.5 && z > 0.3 && z < HAUT.bande - 0.22 ? pubs[(k >> 1) % pubs.length] : z < 0.24 ? C.bandeOmbre : C.bande;
         }
-      } else if (face) ombre = 0.82;   // le devant d'un rang de gradins, dans l'ombre
-      // LES BAIES VITRÉES : une teinte, un montant tous les 1,8 m, un reflet en biais.
+      } else if (face) ombre = ARENA_ART.ombreRang;   // le devant d'un rang de gradins, dans l'ombre
+      // LES BAIES VITRÉES : un montant plein, des reflets pixelisés très fins, pas un voile sur les couleurs.
       let vw = null, vt = 0;
       if (vitre) {
-        const m = (vitre.le + 100) % 1.8 < 1.2 / n, reflet = ((y + vitre.z * 1.4 + 100) * n) % 26 < 2.2;
-        vt = m ? 0.6 : reflet ? 0.45 : 0.22; vw = m ? C.montant : C.vitre;
+        const m = (vitre.le + 100) % 1.8 < 1.4 / n, reflet = ((y + vitre.z * 1.4 + 100) * n) % 31 < 1.25;
+        vt = m ? 0.88 : reflet ? 0.32 : 0.10; vw = m ? C.montant : C.vitre;
       }
       const q = (j * nx + i) * 4;
       for (let v = 0; v < outs.length; v++) {
@@ -1210,11 +1244,15 @@ function dessinerBut(g, pt, sg) {
   const fond = [haut(-1)[1], haut(1)[1], P(D * 0.8, w - 0.12, 0), P(D, w - 0.4, 0), P(D, -(w - 0.4), 0), P(D * 0.8, -(w - 0.12), 0)];
   const toit = [P(0, -w, H), P(0, w, H), haut(1)[1], haut(-1)[1]];
   const cadre = () => {
-    ligne([...base(-1), ...base(1).reverse()], PAL.maille, 2);
+    ligne([...base(-1), ...base(1).reverse()], PAL.mailleSombre, 3);
+    ligne([...base(-1), ...base(1).reverse()], PAL.maille, 1.5);
     ligne([haut(-1)[1], haut(1)[1]], PAL.maille, 1.5);
     for (const s of [-1, 1]) ligne([P(0, s * w, H), haut(s)[1], P(D * 0.8, s * (w - 0.12), 0)], PAL.maille, 1.5);
   };
-  const poteaux = () => ligne([P(0, -w, 0), P(0, -w, H), P(0, w, H), P(0, w, 0)], PAL.rouge, 2.5);
+  const poteaux = () => {
+    ligne([P(0, -w, 0), P(0, -w, H), P(0, w, H), P(0, w, 0)], PAL.rougeSombre, 3.5);
+    ligne([P(0, -w, 0), P(0, -w, H), P(0, w, H), P(0, w, 0)], PAL.rouge, 2);
+  };
   if (sg > 0) {
     // le but du fond, de face : la maille au fond et aux côtés, l'intérieur dans l'ombre, puis le cadre et les poteaux
     const m = maille(PAL.maille, PAL.mailleSombre);
