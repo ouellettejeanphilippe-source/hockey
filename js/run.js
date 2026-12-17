@@ -31,7 +31,7 @@ import {
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, surveilleDe, compterLaDette, compterLaDetteDuGardien, avanceDuGardien, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
+import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE } from './combat.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -71,7 +71,7 @@ export const RUN = {
   REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
-  ETAPES: [1, 3, 6, 12, 12],      // les étapes d'édition des adversaires, par quart puis en séries : le dernier quart prépare aux séries
+  ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
   PORTES_AUTOUR: [-0.3, 0.1],     // les vestiaires des portes : autour de la hauteur du club battu, en rang centile (JP, 17 nov.)
   PORTES_PLANCHER: 0.1,
   PORTES_HAUTES: [0.8, 1],        // après un rival battu
@@ -1447,7 +1447,7 @@ export function matchACartes(S) {
   for (let i = 0; i < E.gestes.length && !M.fini; i++) {
     const g = E.gestes[i], v = E.verif[i], e = empreinteDe(M);
     if (v && JSON.stringify(v) !== JSON.stringify(e)) { M.ecart = { geste: i, attendu: v, vu: e }; break; }
-    if (g.carte != null) avancer(M, g.carte); else brasserAuMatch(M, g.brasser[0], g.brasser[1]);
+    if (g.carte != null) avancer(M, g.carte); else if (g.sauter) sauterAuMatch(M, g.sauter[0], g.sauter[1]); else brasserAuMatch(M, g.brasser[0], g.brasser[1]);
   }
   return M;
 }
