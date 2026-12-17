@@ -135,8 +135,8 @@ function jouer(e, entrees, s) {
   // Le frein : le bâton à l'envers, jusqu'à ce qu'il n'avance plus (ensuite, il repart dans l'autre sens).
   const x0 = toi.x, tf = e.t;
   while (toi.vx > 0.3 && e.t - tf < 5) avancer(e, { toi: { x: -1, y: 0 } }, DT);
-  borne('le frein : de la pointe à l\'arrêt', e.t - tf, 0.4, 1.5, ' s');
-  borne('… sur quelques mètres', toi.x - x0, 1.5, 8, ' m');
+  borne('le frein : de la pointe à l\'arrêt', e.t - tf, 0.3, 1.5, ' s');   // 0,4 avant le 17 déc. 2026 : le frein à 24 m/s² (JP : *pas assez snappy*)
+  borne('… sur quelques mètres', toi.x - x0, 1, 8, ' m');
   // La roue libre : le bâton lâché à pleine vitesse, on s'arrête vite (JP : *ça glisse trop*).
   Object.assign(toi, { x: -(BOUT - 3.5), y: 9, cap: 0, vx: 0, vy: 0 });
   jouer(e, { toi: { x: 1, y: 0 } }, 3);   // trois secondes d'élan : la pointe est atteinte, la bande du fond encore loin
@@ -199,8 +199,12 @@ function jouer(e, entrees, s) {
   Object.assign(e2.patineurs[0], { x: -(BOUT - 8), y: 0, cap: 0 });
   Object.assign(e2.rondelle, { x: -(BOUT - 9.1), y: 0.3 });
   avancer(e2, { toi: { x: 0, y: 0 } }, DT);
-  const evP = [...avancer(e2, { toi: { x: 0, y: 0, passe: true } }, DT), ...avancer(e2, { toi: { x: 0, y: 0 } }, DT)];   // touchée : elle part au relâchement (`PASSE`)
+  const evP = avancer(e2, { toi: { x: 0, y: 0, passe: true } }, DT);
   exiger('la passe part', evP.some(x => x.type === 'passe') && e2.rondelle.porteur === null, evP.map(x => x.type).join(' '));
+  // LE TIR VIF (le coup de doigt, `e.vif`) : il part au pas même de l'appui, à la force donnée.
+  const vif = entree => { const g = glaceVide(); Object.assign(g.patineurs[0], { x: -(BOUT - 8), y: 0, cap: 0 }); Object.assign(g.rondelle, { x: -(BOUT - 9.1), y: 0.3 }); avancer(g, { toi: { x: 0, y: 0 } }, DT); return { ev: avancer(g, { toi: { x: 1, y: 0, vif: true, ...entree } }, DT), g }; };
+  const tf = vif({ tir: true, force: 1 }), td = vif({ tir: true, force: 0 });
+  exiger('le tir vif (le coup de doigt) part au pas même de l\'appui, plus fort à pleine force qu\'à force nulle', tf.ev.some(x => x.type === 'tir') && td.ev.some(x => x.type === 'tir') && v(tf.g.rondelle) > v(td.g.rondelle) * 1.2, `${(v(tf.g.rondelle) * 3.6).toFixed(0)} km/h à pleine force, ${(v(td.g.rondelle) * 3.6).toFixed(0)} à force nulle`);
   borne('… à la vitesse de la passe (sans coéquipier, un renvoi dans le bâton)', v(e2.rondelle), BATON.passe - 0.5, BATON.passe + 0.5, ' m/s');
   const tir = (charge) => {
     const g = glaceVide('tir');
