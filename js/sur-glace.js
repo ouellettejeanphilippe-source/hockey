@@ -877,19 +877,20 @@ const P_MAX = (L / 2 + GRADINS) * COS + HAUT.max * SIN, P_MIN = -(L / 2 + GRADIN
  * pleine largeur* ; *caméra normale, pas snaps aux zones* ; *toujours voir de la bleue au gradin en zones off/def*) :
  * la glace est taillée pour (js/physique.js). La caméra prend l'échelle exacte où la largeur de la glace, plus
  * `MARGE_VUE`, tient en travers et une zone, de sa bleue jusqu'aux gradins derrière le but, en long — en pixels de
- * l'appareil (un pixel de sprite y fait deux pixels ou plus) ; sous 2,5, un nombre entier. Elle glisse sans à-coup :
- * la rondelle dans une zone, la bleue et les gradins du fond restent à l'écran ; en zone neutre, elle passe en douceur
- * d'un cadre à l'autre, la rondelle toujours dedans.
+ * l'appareil (un pixel de sprite y fait deux pixels ou plus) ; sous 2,5, un nombre entier.
  */
 const MARGE_VUE = 1.4;                                              // m de plus que la largeur de la glace : la bande, la vitre, un rang de foule
 const ZONE_LOIN = [BLEUE * COS - 0.4, (L / 2) * COS + HAUT.vitre * SIN + 0.8];   // en long : de la bleue du fond aux gradins, la vitre et un rang
 const ZONE_PRES = [-(L / 2) * COS - 1.2, -BLEUE * COS + 0.4];                    // de la bande de près (et ses gradins) à la bleue
-const NEUTRE = [-BLEUE * COS - 0.4, BLEUE * COS + 0.4];
+// PLUS DE CADRE PAR ZONE (JP, 16 déc. 2026, après l'essai : *caméra qui snap pas aux zones, un peu plus loin*) : la caméra
+// suit le jeu d'un seul mouvement, d'un bout à l'autre ; les deux zones ne donnent plus que l'échelle, reculée de `RECUL`
+// là où c'est la hauteur de l'écran qui borne (un écran large ; au téléphone debout, toute la glace tient déjà).
+const RECUL = 1.2;
 function camera(dt) {
   const long = taille.h, court = taille.w, dpr = taille.dpr;
   const besoin = Math.max(ZONE_LOIN[1] - ZONE_LOIN[0], ZONE_PRES[1] - ZONE_PRES[0]);
   const kEntier = Math.min(long / (P_MAX - P_MIN), court / (W + 2 * GRADINS));
-  const kZone = Math.min(court / (W + MARGE_VUE), long / besoin);
+  const kZone = Math.min(court / (W + MARGE_VUE), long / (besoin * RECUL));
   const sd = kZone * dpr * PIXEL;   // les pixels de l'appareil par pixel de sprite
   const k = vueEntiere ? kEntier : sd >= 2.5 ? kZone : Math.max(1, Math.floor(sd)) / (PIXEL * dpr);
   cam.k = k;
@@ -909,13 +910,11 @@ function camera(dt) {
   const fv = 1 - Math.exp(-dt / DEVANCE_T);
   cam.vx += (R.vx - cam.vx) * fv; cam.vy += (R.vy - cam.vy) * fv;
   const pr = (R.x + Math.max(-DEVANCE, Math.min(DEVANCE, cam.vx * DEVANCE_V))) * COS;
-  const loin = garder(...ZONE_LOIN, pr), pres = garder(...ZONE_PRES, pr), neutre = garder(...NEUTRE, pr);
-  const t = Math.max(-1, Math.min(1, R.x / BLEUE));   // −1 à la bleue de près, 1 à celle du fond
-  let cible = t >= 0 ? neutre + (loin - neutre) * t : neutre + (pres - neutre) * -t;
+  let cible = pr;
   if (etat.mej) {
     const P = etat.mej.point, xs = etat.patineurs.filter(s => s.surGlace).map(s => s.x);
     const bas = Math.min(P.x - POINT.r, ...xs) * COS - MEJ_MARGE, haut = Math.max(P.x + POINT.r, ...xs) * COS + MEJ_MARGE + HAUT.vitre * SIN;
-    cible = garder(bas, haut, cible);   // le cadre de la zone (sa bleue, ses gradins) s'il les tient tous, sinon le moins loin de lui qui les tient
+    cible = garder(bas, haut, cible);   // tous les patineurs de la mise en jeu, au plus près du jeu
   }
   cam.x += (cible - cam.x) * f;
   // toute la largeur tient dans l'écran : la glace reste centrée, elle ne glisse plus de côté
