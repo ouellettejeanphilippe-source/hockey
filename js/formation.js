@@ -191,7 +191,40 @@ const DEFENSE = [
   [1.45, -0.8,   1.4, -0.7,    1.3, -0.2,    0.9, 0.1,     0.57, -0.6,   0.3, 0.1],
   [1.65, 0,      1.2, -0.45,   1.5, 0,       1.2, 0.45,    0.44, -0.3,   0.44, 0.3],
 ];
-export const FORMATIONS = { attaque: table(ATTAQUE), defense: table(DEFENSE) };
+/*
+ * PERSONNE NE L'A (JP, 17 déc. 2026 : *des positionnements standards pour chaque zone, selon possession ou non […] et
+ * même chose si personne a la puck*). Avant, la rondelle libre se jouait sur la table de défense : toute l'équipe se
+ * repliait pour une rondelle qu'elle allait peut-être reprendre. La rondelle libre a son placement à elle, entre les
+ * deux : le plus près y va (le poste de la rondelle), et les autres se tiennent là d'où ils servent dans les deux cas.
+ *   Chez nous      la récupération : le défenseur du côté fort à la rondelle, l'autre devant le filet, le centre bas en
+ *                  soutien, l'ailier fort à sa bande (la sortie est prête), le faible dans l'enclave haute.
+ *   En zone neutre les trois couloirs à la hauteur de la rondelle (ni devant : le hors-jeu ; ni repliés).
+ *   Chez eux       la reprise : un à la rondelle, un en soutien bas, le troisième avant haut dans l'enclave (il coupe la
+ *                  relance et prend le retour).
+ * De notre bleue à leur fond, les défenseurs sont ceux de la table de défense, ligne pour ligne : ils ne montent pas pour
+ * une rondelle libre. Mesuré sur 30 matchs de 6 min, IA contre IA (5,6 échappées par match avant) : les défenseurs plus
+ * haut et les ailiers déjà partis chez soi, 7,7 (elles naissaient du tir adverse repris : l'ailier attendait la relance
+ * trop haut) ; les ailiers gardés bas et les défenseurs de la table de défense, 4,9.
+ */
+const LIBRE = [
+  //  rondelle      AG            C             AD            DG            DD
+  [-1.65, 0,     -0.95, -0.5,  -1.25, 0,     -0.95, 0.5,   -1.47, -0.2,  -1.47, 0.2],
+  [-1.45, -0.8,  -1.0, -0.8,   -1.25, -0.35, -0.95, 0.2,   -1.45, -0.7,  -1.4, 0.03],
+  [-1.2, 0,      -0.95, -0.45, -1.2, 0,      -0.95, 0.45,  -1.4, -0.18,  -1.4, 0.18],
+  [-1.0, -0.8,   -0.95, -0.8,  -1.1, -0.3,   -0.9, 0.25,   -1.15, -0.6,  -1.3, 0.08],
+  [-0.8, 0,      -0.8, -0.55,  -0.8, 0,      -0.8, 0.55,   -1.2, -0.25,  -1.2, 0.25],
+  // De notre bleue à leur fond : les rondelles de référence et les défenseurs de la table de défense, ligne pour ligne.
+  [-0.4, -0.7,   -0.4, -0.7,   -0.5, -0.15,  -0.45, 0.55,  -0.9, -0.4,   -0.95, 0.12],
+  [-0.4, 0,      -0.45, -0.6,  -0.4, 0,      -0.45, 0.6,   -0.95, -0.22, -0.95, 0.22],
+  [0, -0.7,      0, -0.7,      -0.1, -0.1,   -0.1, 0.55,   -0.7, -0.38,  -0.75, 0.12],
+  [0, 0,         -0.1, -0.6,   0, 0,         -0.1, 0.6,    -0.75, -0.22, -0.75, 0.22],
+  [0.6, -0.7,    0.6, -0.7,    0.55, -0.1,   0.45, 0.5,    -0.1, -0.38,  -0.2, 0.1],
+  [0.7, 0,       0.75, -0.5,   0.7, 0,       0.75, 0.5,    -0.1, -0.22,  -0.1, 0.22],
+  [1.0, -0.8,    1.0, -0.8,    1.2, -0.3,    0.9, 0.12,    0.57, -0.6,   0.3, 0.1],
+  [1.45, -0.8,   1.45, -0.8,   1.3, -0.2,    0.95, 0.12,   0.57, -0.6,   0.3, 0.1],
+  [1.65, 0,      1.3, -0.4,    1.6, 0,       1.3, 0.4,     0.44, -0.3,   0.44, 0.3],
+];
+export const FORMATIONS = { attaque: table(ATTAQUE), defense: table(DEFENSE), libre: table(LIBRE) };
 
 /* ---------- l'échange de rôles ---------- */
 /*

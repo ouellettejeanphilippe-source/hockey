@@ -4414,3 +4414,15 @@ JP : *repenser l'écran initial pour plus visuellement attrayant et comme si ça
 **« Jamais un glissement de côté » est défaite pour le rail des affiches du titre** : c'est le geste de la maquette qu'il a choisie. Dès 900 px, les trois se voient d'un coup et rien ne glisse. Les parties et la sauvegarde d'un appareil à l'autre gardent leur maison au menu, sous le premier écran ; le pied y descend.
 
 **Les images** viennent du jeu : une photo de match (une par jour parmi quatre) en gris sous la couleur de ton club, le mur de vingt visages, Sur glace en pixels. Ce sont des choix de l'agent, à juger par JP à l'essai. Le devis : `docs/refonte-v35-accueil.md`.
+
+## Le placement a trois états : on l'a, ils l'ont, personne ne l'a (17 déc. 2026)
+
+JP (17 déc. 2026) : *intégrer positionnements « standards » pour chaque zone, selon possession ou non, genre en zone neutre, un joueur de l'équipe sans, avec la rondelle jouera pas pareil, et même chose si personne a la puck*.
+
+**Ce qu'il y avait.** Deux tables dans js/formation.js : `ATTAQUE` (on l'a) et `DEFENSE` (ils l'ont, ou personne). La rondelle libre se jouait donc comme une défense : tout le monde se repliait pour une rondelle qu'on allait peut-être reprendre.
+
+**Ce qu'on fait.** Une troisième table, `LIBRE`, lue par `defendre` (js/glace-ia.js) et par `formationDe` (js/table.js) quand personne ne porte la rondelle. Chez nous, la récupération : le défenseur fort à la rondelle, l'autre devant le filet, le centre bas, l'ailier fort à sa bande, le faible dans l'enclave haute. En zone neutre, les trois couloirs à la hauteur de la rondelle. Chez eux, la reprise : un à la rondelle, un en soutien, le troisième avant haut dans l'enclave. De notre bleue à leur fond, les défenseurs sont ceux de la table de défense, ligne pour ligne.
+
+**Mesuré** (30 matchs de 6 min de `check_possession`, IA contre IA, contre main ec2d6f52). Premier jet, les défenseurs plus haut et les ailiers déjà partis chez soi : 7,7 échappées par match au lieu de 5,6, nées du tir adverse repris (53 → 93). Version gardée : 4,9 échappées par match, 2,60 buts (2,37), passe 80,8 % (81,5), revirements 12,6 par minute (12,0), possession médiane 2,43 s (2,55). `check_physique` 246 verts, `check_formation` 28 verts. Sur table, 160 matchs : rien ne bouge (3,34 buts par club contre 3,36, l'ailier de son côté 76 à 90 %), la rondelle y est rarement libre à la fin d'une main.
+
+**Ce que ça ne dit pas.** Tout est mesuré IA contre IA ; rien n'a été joué à la manette ni au téléphone. La planche des neuf placements (/mnt/project-files/placement/placements-standards.png) est tirée des tables, pas d'un match.
