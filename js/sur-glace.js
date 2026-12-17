@@ -25,7 +25,8 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { composerArena } from './arena.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, retirerGardien, leveraitLeBaton, DIFFICULTES, MEJ, L, W, BLEUE, POINT, BATON, BAGARRE, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
@@ -36,7 +37,7 @@ import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
-import { esc, estD, entierDeGraine, hache, borne as clampN } from './util.js';
+import { esc, estD, entierDeGraine, borne as clampN } from './util.js';
 
 const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 const SUIVI = 3;         // la vitesse à laquelle elle rattrape sa cible, par seconde (6 avant le 16 déc. 2026 ; JP : *elle bouge trop, trop brusque*)
@@ -56,21 +57,13 @@ const NOM = 1200;        // le nom du porteur se montre ça de temps à la prise
  */
 const REPRISE = { duree: 4, vitesse: 0.4, attente: CELEBRATION.duree, apres: 0.6 };
 const COULEURS = {
-  ligne: '#d0021b', bande: '#2b2f3a', noir: '#0a0b0e', reflet: '#5d6270',
+  ligne: '#d0021b', noir: '#0a0b0e',
   toi: '#f47b20', plot: '#8d939f', blanc: '#f4f4f4', encreBlanc: '#111', contour: '#1b1d24', ombre: 'rgba(0,0,0,0.25)',
-  baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230', rondelle: '#111', trace: 'rgba(20,20,20,0.35)',
-  lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d',
+  baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', rondelle: '#111', trace: 'rgba(20,20,20,0.35)',
+  passe: '#ffe14d',
   trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#5f3f1a', ombreSprite: 'rgba(8,20,48,0.26)',
   radarFond: 'rgba(10,11,14,0.75)', radarGlace: 'rgba(232,238,243,0.9)', doigt: 'rgba(255,255,255,0.08)', doigtTrait: 'rgba(255,255,255,0.35)', doigtPlein: 'rgba(255,255,255,0.6)',
 };
-/* Mélanger une couleur hexadécimale vers le blanc (k > 0) ou le noir (k < 0). */
-function teinter(hex, k) {
-  const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
-  if (!m) return hex;
-  const n = parseInt(m[1], 16);
-  const canal = v => { const x = k > 0 ? v + (255 - v) * k : v * (1 + k); return Math.max(0, Math.min(255, Math.round(x))); };
-  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => canal(v).toString(16).padStart(2, '0')).join('')}`;
-}
 /*
  * LES RAMPES DES SPRITES (16 déc. 2026 ; JP : *plus beau aussi*, le joueur trapu). Un ton ne fait pas que foncer : le
  * ton éclairé monte et tire vers le jaune de la lumière, le ton d'ombre descend et tire vers le bleu de la glace. Une
@@ -864,7 +857,7 @@ const MEJ_MARGE = 1.2;
  */
 const PLONGEE = 0.45;                          // rad depuis la verticale (≈ 26°)
 const COS = Math.cos(PLONGEE), SIN = Math.sin(PLONGEE);
-const HAUT = { bande: 1.07, vitre: 2.3, gradins: 1.3, pente: 0.5, max: 2.7 };   // les hauteurs : la bande, le haut des baies vitrées, le premier rang, la pente des gradins (m par m), le plus haut
+const HAUT = { vitre: 2.3, max: 2.7 };   // limites de la caméra en mètres
 const P_MAX = (L / 2 + GRADINS) * COS + HAUT.max * SIN, P_MIN = -(L / 2 + GRADINS) * COS;
 /*
  * L'ÉQUIVALENT D'UNE ZONE (JP, 1er et 2 nov. : *la zone offensive doit rentrer dans un écran 16:9 au complet, presque
@@ -958,326 +951,44 @@ function cercle(x, y, r, remplir, trait, large) {
   if (remplir) { cx.fillStyle = remplir; cx.fill(); }
   if (trait) { cx.strokeStyle = trait; cx.lineWidth = large || 0.05; cx.stroke(); }
 }
-/*
- * LA GLACE EN 16 BITS (JP, 1er nov. : *glace et cie plus 16-bit*). La patinoire, la bande, la baie vitrée, les gradins,
- * la foule, les filets et l'écusson du centre sont rendus UNE fois, pixel par pixel, à la résolution des sprites
- * (`PIXEL` : quatorze pixels par mètre), dans une palette courte et tramée (la matrice de Bayer, comme les dégradés de
- * la Super Nintendo) ; le canevas les agrandit d'un nombre entier de pixels, sans lissage, sur la même grille que les
- * joueurs. Deux images : la foule assise, la foule debout (elle saute sur un but).
- */
-const PAL = {
-  glace: ['#eef4f9', '#e2ebf3', '#d3e0ec', '#c3d3e3'],   // du plus clair au plus sombre : la glace, l'ombre de la bande
-  rouge: '#c8102e', rougeSombre: '#8e0b21', bleu: '#1c4db5', bleuSombre: '#123479',
-  enclave: '#8fc1ec', enclaveClair: '#a9d0f1',
-  plinthe: '#e9bb1c', plintheSombre: '#a9850f', bande: '#f3f2ec', bandeOmbre: '#d7d6cf', lisse: '#24272f',
-  vitre: '#a7c2d3', vitreSombre: '#86a3b6', banc: '#26304a', bancBois: '#5b3d22',
-  maille: '#f5f6f8', mailleSombre: '#c4cad3', vitreReflet: '#d8ecf8', montant: '#7d8c96',
-  peau: ['#f0c8a0', '#c99268', '#8d5a3c'], fouleNeutre: ['#2c3140', '#4a4f5c', '#7a7466', '#b9b2a4', '#ddd6c8'],
-};
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
-const VITRE = { plinthe: 0.14, bande: 0.43, lisse: 0.57, vitre: 0.85 };   // de la glace vers les gradins, m
-const FOULE = { vide: 0.05, locaux: 0.62, visiteurs: 0.86, secondaire: 0.18 };   // les parts de la foule, cumulées : vides, locaux (dont leur deuxième couleur), visiteurs, puis les neutres
-const PUB = 4.5;   // la longueur d'un panneau sur la bande, m
-let fond = null;   // { cle, images: [assise, debout], nx, ny }, vue de haut
-let fondPlonge = null;   // la même, vue en plongée : { cle, images, cols, rows }
-const hex = c => { const v = parseInt(c.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
-/* La distance signée au bord de la glace (le rectangle aux coins arrondis) : négative dedans. */
-function horsGlace(x, y) {
-  const qx = Math.abs(x) - (L / 2 - COIN), qy = Math.abs(y) - (W / 2 - COIN);
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - COIN;
-}
-/* La foule et le bruit doux de la glace (des valeurs sur une grille, interpolées) tirent de `hache` (js/util.js), jamais d'un seul ton. */
-const anneau = (x, y, cx0, cy0, r, ep) => Math.abs(Math.hypot(x - cx0, y - cy0) - r) < ep;
-function glaceDeHaut() {
-  const logo = ecusson && ecusson.im.complete && ecusson.im.naturalWidth ? ecusson.code : '';
-  const cle = `${couleurs.A.tribune}|${couleurs.B.tribune}|${logo}`;
-  if (fond && fond.cle === cle) return fond;
-  const n = Math.round(1 / PIXEL);
-  const nx = 2 * Math.ceil((L / 2 + GRADINS) * n), ny = 2 * Math.ceil((W / 2 + GRADINS) * n);
-  const c0 = document.createElement('canvas'); c0.width = nx; c0.height = ny;
-  const g = c0.getContext('2d');
-  const img = g.createImageData(nx, ny), d = img.data;
-  const C = {};
-  for (const [k, v] of Object.entries(PAL)) C[k] = Array.isArray(v) ? v.map(hex) : hex(v);
-  // Les marches des gradins, teintes à la couleur des locaux : l'aréna est la leur.
-  C.gradin = hex(teinter(couleurs.B.tribune[0], -0.78)); C.gradinRang = hex(teinter(couleurs.B.tribune[0], -0.6));
-  const pubs = [hex(couleurs.A.bg), hex(couleurs.B.club || couleurs.B.bg), hex('#1d2230'), hex('#f0c419')];
-  const X = L / 2, Y = W / 2;
-  // le bruit doux, ses valeurs de grille calculées une fois (la boucle passe sur chaque pixel)
-  const gx = Math.ceil(X / 3) + 2, gy = Math.ceil(Y / 3) + 2, grille = new Float32Array((2 * gx + 1) * (2 * gy + 1));
-  for (let a = -gx; a <= gx; a++) for (let b = -gy; b <= gy; b++) grille[(a + gx) * (2 * gy + 1) + b + gy] = hache(a, b);
-  const g0 = (a, b) => grille[(a + gx) * (2 * gy + 1) + b + gy];
-  const bruit = (u, v) => {
-    const a = Math.floor(u), b = Math.floor(v), fu = u - a, fv = v - b, su = fu * fu * (3 - 2 * fu), sv = fv * fv * (3 - 2 * fv);
-    const h0 = g0(a, b) + (g0(a + 1, b) - g0(a, b)) * su, h1 = g0(a, b + 1) + (g0(a + 1, b + 1) - g0(a, b + 1)) * su;
-    return h0 + (h1 - h0) * sv;
-  };
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const x = (i + 0.5 - nx / 2) / n, y = (j + 0.5 - ny / 2) / n, bayer = BAYER[(j & 3) * 4 + (i & 3)];
-    const h = horsGlace(x, y);
-    let col;
-    if (h < 0) {
-      // LA GLACE : quatre tons tramés, un bruit doux, l'ombre de la bande sur le premier mètre.
-      const ombre = Math.max(0, 1 + h / 0.9);
-      const t = clampN(0.35 + (bruit(x / 3, y / 3) - 0.5) * 0.9 + ombre * 1.6, 0, 2.99);
-      col = C.glace[Math.floor(t) + (t % 1 > bayer ? 1 : 0)] || C.glace[3];
-      const ax = Math.abs(x), ay = Math.abs(y), px = 1 / n;
-      const dansEnclave = ax < LIGNE_BUT && ax > LIGNE_BUT - FILET.enclave && Math.hypot(ax - LIGNE_BUT, y) < FILET.enclave;
-      if (dansEnclave) col = Math.hypot(ax - LIGNE_BUT, y) > FILET.enclave - 2 * px ? C.rouge : bayer < 0.3 ? C.enclaveClair : C.enclave;
-      // Les lignes : la rouge du centre et les bleues (quatre pixels, bordées d'un pixel sombre), les lignes des buts.
-      if (ax < 0.15) col = ax > 0.15 - px ? C.rougeSombre : C.rouge;
-      if (Math.abs(ax - BLEUE) < 0.15) col = Math.abs(ax - BLEUE) > 0.15 - px ? C.bleuSombre : C.bleu;
-      if (Math.abs(ax - LIGNE_BUT) < px && ay < Y - 0.4) col = C.rouge;
-      // LE TRAPÈZE derrière chaque filet (le lot 5, `GARDIEN.jouer.trapeze`) : hors de lui, le gardien ne joue pas la rondelle.
-      if (ax > LIGNE_BUT) { const [a, b] = GARDIEN.jouer.trapeze; if (Math.abs(ay - (a + (b - a) * (ax - LIGNE_BUT) / (X - LIGNE_BUT))) < px) col = C.rouge; }
-      // Les cercles et les points (seulement près d'eux : la boucle passe sur chaque pixel).
-      if (ax < POINT.r + 0.1 && ay < POINT.r + 0.1) { if (anneau(x, y, 0, 0, POINT.r, px)) col = C.bleu; if (Math.hypot(x, y) < 0.16) col = C.bleu; }
-      if (ay > POINT.y - POINT.r - 0.7 && ay < POINT.y + POINT.r + 0.7 && (Math.abs(ax - POINT.x) < POINT.r + 0.7 || Math.abs(ax - POINT.neutre) < 0.4)) for (const sx of [1, -1]) for (const sy of [1, -1]) {
-        if (anneau(x, y, sx * POINT.x, sy * POINT.y, POINT.r, px)) col = C.rouge;
-        // les traits de mise en jeu, de chaque côté du cercle
-        const dx = Math.abs(x - sx * POINT.x), dy = Math.abs(y - sy * POINT.y);
-        if (dx > 0.3 && dx < 0.3 + 2 * px && dy > POINT.r - 0.05 && dy < POINT.r + 0.6) col = C.rouge;
-        if (Math.hypot(x - sx * POINT.x, y - sy * POINT.y) < 0.3) col = C.rouge;
-        if (Math.hypot(x - sx * POINT.neutre, y - sy * POINT.y) < 0.3) col = C.rouge;
-      }
-    } else if (h < VITRE.plinthe) col = h < 1.5 / n ? C.plintheSombre : C.plinthe;
-    else if (h < VITRE.bande) {
-      // LA BANDE et ses panneaux, aux couleurs des deux clubs.
-      const long = Math.abs(y) > Y - COIN / 2 && Math.abs(x) < X - COIN ? x : Math.abs(x) > X - COIN / 2 && Math.abs(y) < Y - COIN ? y : null;
-      const k = long == null ? -1 : Math.floor((long + 100) / PUB);
-      const dansPanneau = long != null && ((long + 100) % PUB) > 0.5 && ((long + 100) % PUB) < PUB - 0.5 && h > VITRE.plinthe + 1.5 / n && h < VITRE.bande - 1.5 / n;
-      col = dansPanneau && k % 2 === 0 ? pubs[(k >> 1) % pubs.length] : h > VITRE.bande - 1.5 / n ? C.bandeOmbre : C.bande;
-    } else if (h < VITRE.lisse) col = C.lisse;
-    else if (h < VITRE.vitre) col = bayer < 0.5 ? C.vitre : C.vitreSombre;
-    else {
-      // LES GRADINS : des rangées de marches ; les bancs et les cachots le long d'un côté.
-      const rang = Math.floor((h - VITRE.vitre) / 0.62);
-      col = (h - VITRE.vitre) % 0.62 < 1.5 / n ? C.gradinRang : C.gradin;
-      const banc = y > Y && h < VITRE.vitre + 1.6 && ((x > -14 && x < -2) || (x > 2 && x < 14));
-      const cachot = y < -Y && h < VITRE.vitre + 1.6 && ((x > -5 && x < -1) || (x > 1 && x < 5));
-      if (banc || cachot) col = h < VITRE.vitre + 0.5 ? C.bancBois : C.banc;
-      if (rang > 6) col = C.gradin;
-    }
-    const o = (j * nx + i) * 4;
-    d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  // L'ÉCUSSON DES LOCAUX au centre (JP : *logo de l'équipe à domicile dans le centre de la glace*), à la résolution des
-  // sprites, droit pour qui regarde l'écran (la glace est tournée d'un quart de tour).
-  if (logo) {
-    const t = Math.round(6.4 * n);
-    const pt = document.createElement('canvas'); pt.width = t; pt.height = t;
-    const pg = pt.getContext('2d'); pg.imageSmoothingEnabled = true; pg.drawImage(ecusson.im, 0, 0, t, t);
-    g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.5;
-    g.translate(nx / 2, ny / 2); g.rotate(Math.PI / 2); g.drawImage(pt, -t / 2, -t / 2);
-    g.restore();
-  }
-  // LA FOULE, en têtes de quatre pixels : une image assise, une debout (les partisans du but se lèvent) — écrite à même
-  // les pixels, deux copies de la glace.
-  const base = g.getImageData(0, 0, nx, ny).data;
-  const datas = [new Uint8ClampedArray(base), new Uint8ClampedArray(base)];
-  const rect = (dd, x0, y0, w, h, c, a = 1) => {
-    for (let yy = Math.max(0, y0); yy < Math.min(ny, y0 + h); yy++) for (let xx = Math.max(0, x0); xx < Math.min(nx, x0 + w); xx++) {
-      const o = (yy * nx + xx) * 4;
-      dd[o] += (c[0] - dd[o]) * a; dd[o + 1] += (c[1] - dd[o + 1]) * a; dd[o + 2] += (c[2] - dd[o + 2]) * a;
-    }
-  };
-  const [Bp, Bs] = couleurs.B.tribune.map(hex), [Ap, As] = couleurs.A.tribune.map(hex);
-  const neutres = PAL.fouleNeutre.map(hex), peaux = PAL.peau.map(hex), noir = [0, 0, 0];
-  const pas = 7;   // une place tous les demi-mètres
-  for (let j = 0; j < ny; j += pas) for (let i = 0; i < nx; i += pas) {
-    const x = (i + 3.5 - nx / 2) / n, y = (j + 3.5 - ny / 2) / n, h = horsGlace(x, y);
-    if (h < VITRE.vitre + 0.3 || h > VITRE.vitre + 0.62 * 6.6) continue;
-    if (y > W / 2 && h < VITRE.vitre + 1.6 && Math.abs(x) < 14) continue;   // les bancs
-    if (y < -W / 2 && h < VITRE.vitre + 1.6 && Math.abs(x) < 5) continue;   // les cachots
-    const r = hache(i, j);
-    if (r < FOULE.vide) continue;   // un siège vide
-    // LES COULEURS DES CLUBS (JP, 2 nov. : *gradins plus colorés des équipes*) : les locaux d'abord, au chandail du club
-    // ou à sa deuxième couleur, puis les visiteurs ; quelques neutres.
-    const locaux = r < FOULE.locaux;
-    const chandail = locaux ? (r < FOULE.locaux - FOULE.secondaire ? Bp : Bs) : r < FOULE.visiteurs ? (r < FOULE.visiteurs - FOULE.secondaire / 2 ? Ap : As) : neutres[Math.floor(hache(j, i) * neutres.length)];
-    const peau = peaux[Math.floor(hache(i + 7, j) * peaux.length)];
-    // vers la glace : l'axe le plus court jusqu'à elle
-    const versX = Math.abs(x) - (L / 2 - COIN) > Math.abs(y) - (W / 2 - COIN) ? -Math.sign(x) : 0, versY = versX ? 0 : -Math.sign(y);
-    for (let v = 0; v < 2; v++) {
-      const dd = datas[v];
-      const leve = v === 1 && (locaux || r >= FOULE.visiteurs) ? 2 : 0;   // debout : les partisans des locaux (et les neutres) se lèvent
-      const ox = i + 1 + versX * leve, oy = j + 1 + versY * leve;
-      // le corps : un bloc de cinq pixels au chandail, son ombre d'un pixel ; la tête, plus petite, du côté de la glace
-      rect(dd, ox - 1 - versX, oy - 1 - versY, 5, 5, chandail);
-      rect(dd, ox - 1 - versX, oy + 3 - versY, 5, 1, noir, 0.3);
-      rect(dd, ox + 1 + versX * 2, oy + versY * 2, 1, 3, peau); rect(dd, ox + versX * 2, oy + 1 + versY * 2, 3, 1, peau);
-      if (r > FOULE.locaux - 0.04 && r < FOULE.locaux) rect(dd, ox - 2 + versX * 3, oy - 2 + versY * 3, 3, 2, Bs);   // une serviette agitée
-      if (v === 1 && leve && hache(j, i + 3) > 0.6) rect(dd, ox + versX * 4 + 1, oy + versY * 4 + 1, 1, 1, peau);   // un bras en l'air
-    }
-  }
-  fond = { cle, datas, nx, ny };
-  return fond;
-}
-/* La hauteur de ce qui est debout autour de la glace : la bande et ses vitres, les gradins qui montent. Au bout de près,
-   tout est aplati (`debout`), comme dans les jeux de hockey : rien ne cache la glace, on y voit la bande de haut. */
-const debout = x => clampN((x + L / 2 - 1) / 5, 0, 1);
-function hauteurAutour(x, d) {
-  if (d < 0) return 0;
-  if (d < VITRE.vitre) return HAUT.bande * debout(x);
-  return (HAUT.gradins + (d - VITRE.vitre) * HAUT.pente) * debout(x);
-}
-/*
- * LA GLACE EN PLONGÉE, une fois : chaque pixel de l'écran suit son rayon jusqu'à ce qu'il frappe quelque chose — la
- * glace, le dessus ou la face de la bande (la plinthe, le blanc et ses panneaux, la lisse), un gradin —, et prend sa
- * couleur dans la glace vue de haut. Les baies vitrées : le rayon qui les traverse prend leur teinte, leurs montants
- * et leurs reflets. Puis les vrais buts, dessinés par-dessus.
- */
-function fondDeGlace() {
-  const h0 = glaceDeHaut();
-  if (fondPlonge && fondPlonge.source === h0) return fondPlonge;
-  const n = Math.round(1 / PIXEL), { nx, ny } = h0;
-  const X = nx / (2 * n);
-  const rows = 2 * Math.ceil((P_MAX - P_MIN) * n / 2), cols = ny;
-  const srcs = h0.datas;
-  const outs = srcs.map(() => new ImageData(cols, rows));
-  const C = { plinthe: hex(PAL.plinthe), plintheSombre: hex(PAL.plintheSombre), bande: hex(PAL.bande), bandeOmbre: hex(PAL.bandeOmbre), lisse: hex(PAL.lisse), vitre: hex(PAL.vitreReflet), montant: hex(PAL.montant), noir: hex(COULEURS.noir) };
-  const pubs = [couleurs.A.tribune[0], couleurs.B.tribune[0], '#1d2230', couleurs.B.tribune[1]].map(hex);
-  const pas = 0.8 / n, dz = pas * COS / SIN;
-  for (let j = 0; j < cols; j++) {
-    const y = (j + 0.5 - ny / 2) / n;
-    for (let r = 0; r < rows; r++) {
-      const p = P_MAX - (r + 0.5) / n;
-      const xb = p / COS, xa = (p - HAUT.max * SIN) / COS;
-      let xh = xb, face = null, vitre = null;
-      if (!(horsGlace(xa, y) < 0 && horsGlace(xb, y) < 0)) {
-        for (let x = xa; x <= xb + 1e-9; x += pas) {
-          const z = (p - x * COS) / SIN, d = horsGlace(x, y);
-          if (!vitre && d >= VITRE.lisse && d < VITRE.vitre && z > HAUT.bande && z < HAUT.bande + (HAUT.vitre - HAUT.bande) * debout(x)) vitre = { z, le: Math.abs(x) > L / 2 - COIN ? y : x };
-          const h = hauteurAutour(x, d);
-          if (z <= h) { xh = x; if (h - z > dz * 1.05) face = { z, bande: d < VITRE.vitre }; break; }
-        }
-      }
-      const o = (r * cols + j) * 4;
-      const i = Math.floor(xh * n + nx / 2);
-      // la couleur du pixel : la face de la bande (la même pour la foule assise ou debout), ou la glace vue de haut
-      let fc = null, ombre = 1;
-      if (i < 0 || i >= nx) fc = C.noir;
-      else if (face && face.bande) {
-        // LA FACE DE LA BANDE : la plinthe jaune en bas, le blanc et ses panneaux, la lisse en haut.
-        const z = face.z;
-        if (z < 0.18) fc = z < 0.05 ? C.plintheSombre : C.plinthe;
-        else if (z > HAUT.bande - 0.1) fc = C.lisse;
-        else {
-          const k = Math.floor((y + 100) / PUB), u = (y + 100) % PUB;
-          fc = k % 2 === 0 && u > 0.5 && u < PUB - 0.5 && z > 0.3 && z < HAUT.bande - 0.22 ? pubs[(k >> 1) % pubs.length] : z < 0.24 ? C.bandeOmbre : C.bande;
-        }
-      } else if (face) ombre = 0.82;   // le devant d'un rang de gradins, dans l'ombre
-      // LES BAIES VITRÉES : une teinte, un montant tous les 1,8 m, un reflet en biais.
-      let vw = null, vt = 0;
-      if (vitre) {
-        const m = (vitre.le + 100) % 1.8 < 1.2 / n, reflet = ((y + vitre.z * 1.4 + 100) * n) % 26 < 2.2;
-        vt = m ? 0.6 : reflet ? 0.45 : 0.22; vw = m ? C.montant : C.vitre;
-      }
-      const q = (j * nx + i) * 4;
-      for (let v = 0; v < outs.length; v++) {
-        const d = outs[v].data, s0 = srcs[v];
-        let c0, c1, c2;
-        if (fc) { c0 = fc[0]; c1 = fc[1]; c2 = fc[2]; } else { c0 = s0[q] * ombre; c1 = s0[q + 1] * ombre; c2 = s0[q + 2] * ombre; }
-        if (vw) { c0 += (vw[0] - c0) * vt; c1 += (vw[1] - c1) * vt; c2 += (vw[2] - c2) * vt; }
-        d[o] = c0; d[o + 1] = c1; d[o + 2] = c2; d[o + 3] = 255;
-      }
-    }
-  }
-  const images = outs.map(img => { const c = document.createElement('canvas'); c.width = cols; c.height = rows; c.getContext('2d').putImageData(img, 0, 0); return c; });
-  const pt = (x, y, z) => [y * n + ny / 2, (P_MAX - (x * COS + z * SIN)) * n];
-  for (const c of images) for (const sg of [1, -1]) dessinerBut(c.getContext('2d'), pt, sg);
-  fondPlonge = { source: h0, images, cols, rows };
-  return fondPlonge;
-}
-/*
- * LES VRAIS BUTS (JP, 2 nov. : *dessiner de vrais buts*) : deux poteaux et la barre, rouges ; le cadre du fond qui
- * s'arrondit au sol, blanc ; la maille en damier sur les côtés, le toit et le fond. Celui du fond montre son
- * ouverture, la maille derrière les poteaux ; celui de près montre son dos, la maille par-dessus le cadre.
- */
-function dessinerBut(g, pt, sg) {
-  const xg = sg * LIGNE_BUT, D = FILET.profond, w = FILET.large / 2, H = FILET.haut;
-  const P = (x, y, z) => pt(xg + sg * x, y, z);
-  const poly = (pts, style) => { g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); g.fillStyle = style; g.fill(); };
-  const ligne = (pts, style, large) => { g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(...q) : g.moveTo(...q))); g.strokeStyle = style; g.lineWidth = large; g.lineJoin = 'round'; g.stroke(); };
-  const maille = (clair, sombre) => { const t = document.createElement('canvas'); t.width = 2; t.height = 2; const q = t.getContext('2d'); if (clair) { q.fillStyle = clair; q.fillRect(0, 0, 1, 1); q.fillRect(1, 1, 1, 1); } if (sombre) { q.fillStyle = sombre; q.fillRect(1, 0, 1, 1); q.fillRect(0, 1, 1, 1); } return g.createPattern(t, 'repeat'); };
-  // la base au sol : des poteaux, elle file droit, puis s'arrondit vers le fond
-  const base = s => [P(0, s * w, 0), P(D * 0.35, s * w, 0), P(D * 0.8, s * (w - 0.12), 0), P(D, s * (w - 0.4), 0), P(D, 0, 0)];
-  const haut = s => [P(0, s * w, H), P(D * 0.45, s * (w - 0.05), H * 0.9)];
-  const cote = s => [P(0, s * w, 0), P(0, s * w, H), haut(s)[1], P(D * 0.8, s * (w - 0.12), 0), P(D * 0.35, s * w, 0)];
-  const fond = [haut(-1)[1], haut(1)[1], P(D * 0.8, w - 0.12, 0), P(D, w - 0.4, 0), P(D, -(w - 0.4), 0), P(D * 0.8, -(w - 0.12), 0)];
-  const toit = [P(0, -w, H), P(0, w, H), haut(1)[1], haut(-1)[1]];
-  const cadre = () => {
-    ligne([...base(-1), ...base(1).reverse()], PAL.maille, 2);
-    ligne([haut(-1)[1], haut(1)[1]], PAL.maille, 1.5);
-    for (const s of [-1, 1]) ligne([P(0, s * w, H), haut(s)[1], P(D * 0.8, s * (w - 0.12), 0)], PAL.maille, 1.5);
-  };
-  const poteaux = () => ligne([P(0, -w, 0), P(0, -w, H), P(0, w, H), P(0, w, 0)], PAL.rouge, 2.5);
-  if (sg > 0) {
-    // le but du fond, de face : la maille au fond et aux côtés, l'intérieur dans l'ombre, puis le cadre et les poteaux
-    const m = maille(PAL.maille, PAL.mailleSombre);
-    poly(fond, m); poly(cote(-1), m); poly(cote(1), m); poly(toit, maille(PAL.mailleSombre, null));
-    cadre(); poteaux();
-  } else {
-    // le but de près, de dos : les poteaux, puis la maille par-dessus, et la barre en haut, devant tout
-    poteaux();
-    const m = maille(PAL.maille, PAL.mailleSombre);
-    poly(fond, m); poly(cote(-1), m); poly(cote(1), m); poly(toit, maille(PAL.maille, null));
-    cadre();
-    ligne([P(0, -w, H), P(0, w, H)], PAL.rouge, 2.5);
-  }
-}
-/* La glace À L'ÉCHELLE DE L'ÉCRAN : agrandie et tournée une fois (à chaque changement d'échelle), pour qu'une image ne
-   fasse qu'une copie un pour un, en pixels de l'appareil — rien à agrandir soixante fois par seconde. */
-let fondEcran = null;   // { cle, images: [assise, debout], w, h }
-function glaceALEchelle() {
-  const f = fondDeGlace(), n = Math.round(1 / PIXEL), kd = cam.k * taille.dpr;
-  if (fondEcran && fondEcran.kd === kd && fondEcran.source === f) return fondEcran;
-  const w = Math.round(f.cols / n * kd), h = Math.round(f.rows / n * kd);
-  const images = f.images.map(im => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.drawImage(im, 0, 0, w, h);
-    return c;
-  });
-  fondEcran = { kd, source: f, images, w, h };
-  return fondEcran;
-}
+// Deux images à échelle fixe. Un déplacement ou un zoom ne reconstruit pas les gradins.
+let arena = null;
 function patinoire() {
-  const f = glaceALEchelle(), o = origine(), dpr = taille.dpr;
-  const but = anims.find(a => a.type === 'lumiere');
-  const debout = but && Math.sin((performance.now() - but.t0) / 110) > 0;
-  cx.setTransform(1, 0, 0, 1, 0, 0);
-  cx.drawImage(f.images[debout ? 1 : 0], Math.round(o.e * dpr - f.w / 2), Math.round((o.f - P_MAX * cam.k) * dpr));
-  // La lumière du but, sur la vitre derrière chaque filet : rouge et qui clignote après un but.
-  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const t = Math.max(3, Math.round(0.5 * cam.k));
-  for (const s of [1, -1]) {
-    const lum = anims.find(a => a.type === 'lumiere' && a.cote === s);
-    const allumee = lum && Math.sin((performance.now() - lum.t0) / 90) > 0;
-    const q = ecran(s * (L / 2 + 0.7), 0, s > 0 ? HAUT.vitre + 0.2 : 0);   // sur la vitre du fond ; au bout de près, aplatie avec elle
-    cx.fillStyle = COULEURS.bande; cx.fillRect(Math.round(q.x - t * 0.7), Math.round(q.y - t * 0.7), Math.round(t * 1.4), Math.round(t * 1.4));
-    cx.fillStyle = allumee ? COULEURS.lumiere : COULEURS.lampe; cx.fillRect(Math.round(q.x - t * 0.45), Math.round(q.y - t * 0.45), Math.round(t * 0.9), Math.round(t * 0.9));
-  }
-  repereGlace();
   ecussonDuCentre();
-}
-/* LES PORTES DES BANCS (le lot 3) : sur la bande, aux couleurs du club ; un patineur y sort, le suivant y entre (`porteDuBanc`). */
-function portes() {
-  if (!etat.match) return;
-  cx.setTransform(taille.dpr, 0, 0, taille.dpr, 0, 0);
-  cx.lineWidth = Math.max(2, Math.round(0.22 * cam.k));
-  for (const eq of ['A', 'B']) {
-    const p = porteDuBanc(eq), a = ecran(p.x - BANC.porte, W / 2), b = ecran(p.x + BANC.porte, W / 2);
-    cx.strokeStyle = couleurs[eq].club || couleurs[eq].bg;
-    cx.beginPath(); cx.moveTo(Math.round(a.x), Math.round(a.y)); cx.lineTo(Math.round(b.x), Math.round(b.y)); cx.stroke();
+  const logo = etat.match && ecusson?.im.complete && ecusson.im.naturalWidth ? ecusson.im : null;
+  const match = !!etat.match;
+  if (!arena || arena.clubs !== couleurs || arena.logo !== logo || arena.match !== match) {
+    const joueur = eq => imageDeFoulee(eq, 2, 'repos', true, GESTES_GLACE.repos[2][2]);
+    const images = composerArena({ cos: COS, sin: SIN, max: P_MAX, min: P_MIN, marge: GRADINS, clubs: couleurs, logo, joueur, match, rvb });
+    arena = { images, clubs: couleurs, logo, match };
+  }
+  const o = origine(), dpr = taille.dpr, k = cam.k * dpr;
+  const lumiere = anims.find(a => a.type === 'lumiere');
+  const allume = lumiere && Math.sin((performance.now() - lumiere.t0) / 110) > 0;
+  const w = Math.round((W + 2 * GRADINS) * k), h = Math.round((P_MAX - P_MIN) * k);
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.imageSmoothingEnabled = false;
+  cx.drawImage(arena.images[allume ? 1 : 0], Math.round(o.e * dpr - w / 2), Math.round((o.f - P_MAX * cam.k) * dpr), w, h);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const sens of [-1, 1]) {
+    const p = ecran(sens * (L / 2 + 0.8), 0), u = cam.k / 12;
+    const actif = allume && lumiere.cote === sens;
+    cx.save(); cx.translate(Math.round(p.x), Math.round(p.y)); cx.scale(u, u);
+    if (actif) {
+      cx.fillStyle = '#ff305747'; cx.beginPath(); cx.arc(0, 0, 12, 0, 2 * Math.PI); cx.fill();
+    }
+    cx.fillStyle = '#101c39'; cx.fillRect(-5, -3, 10, 7);
+    cx.fillStyle = '#809ec4'; cx.fillRect(-4, 2, 8, 1);
+    cx.fillStyle = actif ? '#ff174b' : '#891c42'; cx.fillRect(-3, -3, 6, 5);
+    cx.fillStyle = actif ? '#fff5b6' : '#ff6c7e'; cx.fillRect(-2, -3, 3, 2);
+    cx.restore();
   }
 }
 /* L'écusson des locaux se charge une fois ; la glace se refait quand il arrive. */
 let ecusson = null;   // { code, im }
 function ecussonDuCentre() {
   const code = etat.match && ctxJeu.ecusson(etat.equipes.B.tag, choix.B && choix.B.saison);
-  if (!code) return;
+  if (!code) { ecusson = null; return; }
   if (!ecusson || ecusson.code !== code) { const im = new Image(); im.src = `img/logos/${code}.svg`; ecusson = { code, im }; }
 }
 
@@ -1609,10 +1320,8 @@ function dessiner(now) {
     const f = 1 - (now - secousse.t0) / secousse.dur;
     tremble = { x: Math.round(Math.sin(now / 7) * secousse.amp * f), y: Math.round(Math.cos(now / 9) * secousse.amp * f) };
   }
-  repereGlace();
   patinoire();
-  portes();
-  repereGlace();   // `portes` dessine en pixels d'écran : sans ça, la trace, l'anneau du receveur, la neige, ton rond et l'arc de charge partaient dans le coin de l'écran
+  repereGlace();
   const R = etat.rondelle;
   if (voirPlacement) placement();
   if (trace.length > 1) {
@@ -1626,7 +1335,9 @@ function dessiner(now) {
     const t = (now - a.t0) / 1000, f = 1 - (now - a.t0) / a.dur;
     if (f <= 0) continue;
     cx.globalAlpha = 0.9 * f;
-    cx.fillRect(a.x + a.vx * t - NEIGE.grain / 2, a.y + a.vy * t - NEIGE.grain / 2, NEIGE.grain, NEIGE.grain);
+    const x = a.x + a.vx * t, y = a.y + a.vy * t, grain = NEIGE.grain;
+    cx.fillStyle = '#7ab6dd'; cx.fillRect(x, y, grain, grain);
+    cx.fillStyle = '#ffffff'; cx.fillRect(x + grain / 2, y, grain, grain * 1.5);
   }
   cx.globalAlpha = 1;
   for (const s of etat.patineurs) if (s.surGlace || s.boxe) marques(s);
@@ -1637,13 +1348,18 @@ function dessiner(now) {
   // LA RONDELLE : à la mise en jeu, elle tombe ; en l'air, elle grossit et laisse son ombre au sol.
   const chute = etat.mej ? Math.max(0, etat.mej.reste / MEJ.chute) : 0;
   const z = Math.max(chute * 0.6, Math.min(1.5, R.z || 0));
-  // En pixels de sprite, sur la grille : quatre de large, trois de haut, un reflet ; en l'air, elle grossit et son ombre reste au sol.
+  // La rondelle grossit en vol et son ombre reste au sol.
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const S = echelle(), sol = ecran(R.x, R.y), haut = ecran(R.x, R.y, z);
-  const lw = S * (4 + Math.round(z * 2)), lh = S * (3 + Math.round(z * 2));
-  if (z > 0) { cx.fillStyle = COULEURS.ombre; cx.fillRect(Math.round(sol.x - lw / 2), Math.round(sol.y - lh / 2), lw, lh); }
-  cx.fillStyle = COULEURS.rondelle; cx.fillRect(Math.round(haut.x - lw / 2), Math.round(haut.y - lh / 2), lw, lh);
-  cx.fillStyle = COULEURS.reflet; cx.fillRect(Math.round(haut.x - lw / 2) + S, Math.round(haut.y - lh / 2), S, S);
+  const u = S * (1 + z * 0.32) / 2;
+  if (z > 0) {
+    cx.fillStyle = COULEURS.ombre; cx.beginPath(); cx.ellipse(sol.x, sol.y, 4 * u, 2 * u, 0, 0, Math.PI * 2); cx.fill();
+  }
+  cx.save(); cx.translate(Math.round(haut.x), Math.round(haut.y)); cx.scale(u, u);
+  cx.fillStyle = '#060c22'; cx.fillRect(-5, -2, 10, 4); cx.fillRect(-4, -3, 8, 6);
+  cx.fillStyle = '#35476a'; cx.fillRect(-4, -2, 8, 2);
+  cx.fillStyle = '#a8cce3'; cx.fillRect(-3, -2, 3, 1);
+  cx.restore();
   // LES CORPS, en pixels d'écran, du fond de l'écran vers l'avant (le plus bas à l'écran par-dessus).
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const corpsAVoir = [...etat.gardiens.filter(g => !g.retire).map(g => ({ y: ecran(g.x, g.y).y, g })), ...etat.patineurs.filter(s => s.surGlace || s.boxe).map(s => ({ y: ecran(s.x, s.y).y, s }))].sort((a, b) => a.y - b.y);
@@ -1661,8 +1377,13 @@ function dessiner(now) {
   for (const a of anims) {
     if (a.type !== 'impact') continue;
     const f = 1 - (now - a.t0) / a.dur;
-    cx.strokeStyle = COULEURS.blanc; cx.lineWidth = 0.08; cx.globalAlpha = f;
-    for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4; cx.beginPath(); cx.moveTo(a.x + Math.cos(ang) * 0.3, a.y + Math.sin(ang) * 0.3); cx.lineTo(a.x + Math.cos(ang) * (0.5 + (1 - f) * 1.2), a.y + Math.sin(ang) * (0.5 + (1 - f) * 1.2)); cx.stroke(); }
+    cx.globalAlpha = f;
+    for (let k = 0; k < 12; k++) {
+      const ang = k * Math.PI / 6, r = 0.43 + (1 - f) * (k % 2 ? 0.77 : 1.24);
+      const x = a.x + Math.cos(ang) * r, y = a.y + Math.sin(ang) * r;
+      cx.fillStyle = k % 2 ? '#ffffff' : '#ffb631';
+      cx.fillRect(x - 0.16, y - 0.05, 0.32, 0.1); cx.fillRect(x - 0.05, y - 0.16, 0.1, 0.32);
+    }
     cx.globalAlpha = 1;
   }
   // LE NOM DU PORTEUR, une seconde à la prise, en pixels, au-dessus de lui.
