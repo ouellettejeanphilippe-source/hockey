@@ -1,0 +1,1 @@
+**Sur glace, le joueur renversé glisse au sol puis prend appui sur un genou** (JP signalait la chute manquante). Dans `js/gestes-glace.js` et `js/sur-glace.js`, 52 dessins pour les patineurs et les gardiens, avec le relevé dans les 0,24 dernières secondes de la chute. `node scripts/check_physique.mjs` vérifie les vues, les dimensions et les appuis.
