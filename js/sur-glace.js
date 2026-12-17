@@ -386,7 +386,6 @@ function lancer(e) {
   sprites.clear();
   el.innerHTML = `
     <canvas class="sg-canvas" aria-label="La patinoire"></canvas>
-    <div class="sg-crt" aria-hidden="true"></div>
     <div class="sg-haut">
       <button type="button" class="sg-btn sg-fermer" data-sg="pause" aria-label="Pause">॥</button>
       <div class="sg-tableau" role="status"></div>
@@ -828,7 +827,8 @@ function animer(v, now) {
 function mesurer() {
   if (!canvas) return;
   const r = el.getBoundingClientRect();
-  // OLD SCHOOL (JP : *feel plus old school*) : des sprites en pixels entiers sous des lignes de balayage (CSS .sg-crt).
+  // OLD SCHOOL (JP : *feel plus old school*) : des sprites en pixels entiers. Les lignes de balayage sont parties (JP, 17 déc. 2026 :
+  // *enlever effet scanline*) : au téléphone, elles rayaient la glace de gris.
   // La glace est DEBOUT partout (JP : *jeu vertical*), comme à la console.
   const dpr = Math.min(2, window.devicePixelRatio || 1);   // en pixels de l'appareil (deux au plus : la vitesse) : l'échelle de la glace peut être exacte, les sprites restent nets
   taille = { w: r.width, h: r.height, dpr, large: r.width > r.height };
@@ -1084,10 +1084,14 @@ function glaceDeHaut() {
   // sprites, droit pour qui regarde l'écran (la glace est tournée d'un quart de tour).
   if (logo) {
     const t = Math.round(6.4 * n);
-    const pt = document.createElement('canvas'); pt.width = t; pt.height = t;
-    const pg = pt.getContext('2d'); pg.imageSmoothingEnabled = true; pg.drawImage(ecusson.im, 0, 0, t, t);
+    // L'écusson garde ses proportions (JP, 17 déc. 2026 : *pas squash le logo central*) : il tient dans un carré de `t`, jamais étiré
+    // pour le remplir, et sa hauteur est allongée de ce que la plongée lui reprend à l'écran (`COS`).
+    const im = ecusson.im, r = Math.min(t / im.naturalWidth, t / im.naturalHeight);
+    const lw = Math.round(im.naturalWidth * r), lh = Math.round(im.naturalHeight * r / COS);
+    const pt = document.createElement('canvas'); pt.width = lw; pt.height = lh;
+    const pg = pt.getContext('2d'); pg.imageSmoothingEnabled = true; pg.drawImage(im, 0, 0, lw, lh);
     g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.5;
-    g.translate(nx / 2, ny / 2); g.rotate(Math.PI / 2); g.drawImage(pt, -t / 2, -t / 2);
+    g.translate(nx / 2, ny / 2); g.rotate(Math.PI / 2); g.drawImage(pt, -lw / 2, -lh / 2);
     g.restore();
   }
   // LA FOULE, en têtes de quatre pixels : une image assise, une debout (les partisans du but se lèvent) — écrite à même
@@ -1340,7 +1344,7 @@ function corps(x, y, eq, genre, pose, dir, cote) {
  * le flash, la rondelle qui tombe à la mise en jeu, le nom du porteur à la prise.
  */
 /* Sous les patineurs, sur la glace (en mètres) : l'anneau de celui que tu contrôles, l'arc de la charge. */
-const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.42 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
+const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
   const toi = Object.values(etat.controles).includes(s.id);
   // TON JOUEUR : une ellipse au sol, aux couleurs de son club, sous ses patins (JP : *gros rond ombre en dessous, couleur de
@@ -1671,7 +1675,8 @@ function dessiner(now) {
   // LE HALO DE LA RONDELLE (JP, 16 déc. 2026 : *visibilité… rondelles*) : un rond jaune au sol sous elle, plein quand elle n'est à personne.
   cx.beginPath(); cx.ellipse(R.x, R.y, MARQUE.halo * MARQUE.sol / COS, MARQUE.halo, 0, 0, Math.PI * 2);
   cx.globalAlpha = R.porteur ? 0.4 : 0.75; cx.fillStyle = COULEURS.passe; cx.fill();
-  cx.globalAlpha = 1; cx.strokeStyle = COULEURS.contour; cx.lineWidth = 0.05; cx.stroke();
+  // … cerné d'une ombre plus large (JP, 17 déc. 2026 : *grossir ombre autour du puck*) : on la retrouve d'un coup d'œil.
+  cx.globalAlpha = 1; cx.strokeStyle = COULEURS.contour; cx.lineWidth = MARQUE.ombre; cx.stroke();
   // LA RONDELLE : à la mise en jeu, elle tombe ; en l'air, elle grossit et laisse son ombre au sol.
   const chute = etat.mej ? Math.max(0, etat.mej.reste / MEJ.chute) : 0;
   const z = Math.max(chute * 0.6, Math.min(1.5, R.z || 0));
@@ -1772,12 +1777,13 @@ function hud() {
   const M = etat.match;
   const T = el.querySelector('.sg-tableau');
   if (M) {
-    const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `P${M.periode}`;
+    const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`;
     const punis = M.penalites.map(p => `<span class="sg-puni" style="--eq:${couleurs[p.equipe].bg}">${esc(nomDe(p.id))} ${horloge(p.reste)}</span>`).join('')
       + etat.gardiens.filter(g => g.retire).map(g => `<span class="sg-puni" style="--eq:${couleurs[g.equipe].bg}">Filet désert</span>`).join('');
-    const html = `<span class="sg-club" style="--eq:${couleurs.A.bg};--eq-ink:${couleurs.A.ink}">${esc(etat.equipes.A.tag)}</span><b>${M.pointage.A}</b>
-      <span class="sg-temps">${M.fusillade && !M.tirDePunition ? `Ronde ${M.fusillade.ronde}` : horloge(M.reste)}<small>${per} · tirs ${M.tirs.A}–${M.tirs.B}</small></span>
-      <b>${M.pointage.B}</b><span class="sg-club" style="--eq:${couleurs.B.bg};--eq-ink:${couleurs.B.ink}">${esc(etat.equipes.B.tag)}</span>${punis}`;
+    // LE TABLEAU COMME À LA TÉLÉ (JP, 17 déc. 2026 : *gameclock plus comme à la télé*) : chaque club sur sa couleur, son pointage collé
+    // à lui ; puis la période et l'horloge dans leur case ; les tirs en petit ; les punitions à la suite.
+    const cote = eq => `<span class="sg-pointage" style="--eq:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}"><span class="sg-club">${esc(etat.equipes[eq].tag)}</span><b>${M.pointage[eq]}</b></span>`;
+    const html = `${cote('A')}${cote('B')}<span class="sg-temps"><small>${per}</small>${M.fusillade && !M.tirDePunition ? `Ronde ${M.fusillade.ronde}` : horloge(M.reste)}</span><span class="sg-tirs">Tirs ${M.tirs.A}–${M.tirs.B}</span>${punis}`;
     if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
   } else {
     const c = etat.compte;

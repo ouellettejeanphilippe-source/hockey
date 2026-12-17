@@ -5150,7 +5150,6 @@ body.sur-glace { overflow: hidden; }
 .sg { position: fixed; inset: 0; z-index: 420; overflow: hidden; background: var(--noir); touch-action: none; user-select: none; -webkit-user-select: none; }
 /* OLD SCHOOL (JP : *feel plus old school*) : le canevas est dessiné en gros pixels et agrandi sans lissage, sous des lignes de balayage. */
 .sg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; }
-.sg-crt { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--noir-pur) 16%, transparent) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
 .sg-haut { position: absolute; top: calc(var(--esp-2) + var(--safe-top)); left: var(--esp-2); right: var(--esp-2); display: flex; align-items: center; gap: var(--esp-2); pointer-events: none; }
 .sg-haut > * { pointer-events: auto; }
 .sg-btn { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); color: var(--encre); font: 700 var(--t-3)/1 var(--display); }
@@ -5203,17 +5202,21 @@ body.sur-glace { overflow: hidden; }
 .sg-actions .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
 .sg-regles-accueil { position: static; max-width: none; margin: 0; max-height: none; }
 /* Le tableau indicateur du match, en haut : les deux clubs, le pointage, l'horloge, les punis. */
-.sg-tableau { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--esp-2); height: 44px; padding: 0 var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); white-space: nowrap; overflow: hidden; }
-.sg-tableau b { font: 400 var(--t-4)/1 "Bungee", var(--display); }
-.sg-temps { font-family: "Bungee", var(--display); font-weight: 400; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.sg-tableau { flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; height: 44px; border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); white-space: nowrap; overflow: hidden; }
+.sg-tableau:not(:has(.sg-pointage)) { align-items: center; padding: 0 var(--esp-3); }
+.sg-pointage { display: flex; align-items: stretch; }
+.sg-club { display: grid; place-items: center; min-width: 44px; padding: 0 var(--esp-2); background: var(--eq); color: var(--eq-ink, var(--blanc)); }
+.sg-pointage b { display: grid; place-items: center; min-width: 28px; padding: 0 var(--esp-1); font: 400 var(--t-4)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-temps { display: flex; align-items: center; gap: var(--esp-2); padding: 0 var(--esp-2); border-left: 1px solid var(--filet); font: 400 var(--t-3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-temps small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
+.sg-tirs { display: grid; place-items: center; padding: 0 var(--esp-2); border-left: 1px solid var(--filet); font-size: var(--t-1); color: var(--encre-2); }
 @media (max-width: 480px) {
-  .sg-tableau { gap: var(--esp-1); padding: 0 var(--esp-2); font-size: var(--t-1); }
-  .sg-tableau b { font-size: var(--t-3); }
-  .sg-club { padding: 2px 4px; }
+  .sg-club { min-width: 40px; padding: 0 var(--esp-1); font-size: var(--t-1); }
+  .sg-pointage b { font-size: var(--t-3); }
+  .sg-temps { gap: var(--esp-1); padding: 0 var(--esp-1); font-size: var(--t-2); }
+  .sg-tirs { display: none; }
   .sg-flash { font-size: var(--t-4); }
 }
-.sg-club { padding: 2px 6px; border-radius: var(--r-0); background: var(--eq); color: var(--eq-ink, var(--blanc)); }
-.sg-temps small { font-size: var(--t-1); letter-spacing: 0.06em; color: var(--encre-2); }
 .sg-puni { padding: 2px 6px; border-left: 3px solid var(--eq); font-size: var(--t-1); color: var(--encre-2); text-transform: none; }
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
 .sg-fin, .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
