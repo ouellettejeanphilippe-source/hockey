@@ -129,10 +129,17 @@ jobs:
       - name: La dette (une carte avance des buts, elle n'en ajoute pas)
         if: steps.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_dette.mjs
+      - name: L'arrêt du match à cartes (qui saute, l'élan)
+        if: steps.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/check_arret.mjs
 
       - name: La vedette surveillée (celui par qui tout passe finit moins bien)
         if: steps.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_surveillance.mjs
+
+      - name: Le dernier changement (chez toi tu vois leurs cartes, sur la route ils lisent ta classe)
+        if: steps.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/check_dernier.mjs
 
       - name: Les moments se lisent sur le passé, et reviennent
         run: node scripts/check_moments_si.mjs

@@ -1,4 +1,4 @@
-# 17 déc. 2026 · Sur glace : la passe qu'un coéquipier laisse passer, l'écran du téléphone au plus de glace lisible (4.67.0)
+# 17 déc. 2026 · Sur glace : la passe qu'un coéquipier laisse passer, l'écran du téléphone au plus de glace lisible (4.68.0)
 
 JP, 17 déc. : *Améliorer les mécaniques sur glace, visibilité sur mobile, arena* ; puis : *je veux que l'écran donne le meilleur rapport glace et espace de jeu visible par lisibilité* ; *[les mécaniques] sont encore barebones et pas logiques, genre le passing qui est pas assez précis pour faire des jeux de passe, la gestion de l'énergie, les feintes*.
 

@@ -29,9 +29,9 @@ import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, trioAuMieuxASaPosition, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, getPositionPenalty, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
-  momentsDuSoir, poserLancees, surveilleDe, compterLaDette, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
+  momentsDuSoir, poserLancees, surveilleDe, compterLaDette, compterLaDetteDuGardien, avanceDuGardien, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
+import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE } from './combat.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -62,6 +62,8 @@ export const RUN = {
   // Le pont des jetons vers le plafond (V35 ; JP, 12 déc. : alléger un salaire, jamais le plafond)
   BONI: { JETONS: 6, PART: 0.75 },  // le boni de signature : ces jetons, et l'arrivant ne compte que cette part de son salaire (12 jetons avant le 12 déc. 2026)
   ADOUCIR: { JETONS: 8, RESTE: 0.25 }, // l'adoucissant : ces jetons, et celui qui sort ne laisse que cette part de son salaire au plafond (JP, 12 déc. 2026 : 75 % libéré ; avant, rien ne restait, le rachat à 100 %)
+  TRIO: 5,                          // Le trio de l'heure : les matchs d'avance de chacun des trois
+  SUBSTITUT: 5,                     // Le substitut qui vole le filet : ses départs d'avance (`DETTE_G`, js/sim.js)
   SEQUENCE: 10,                     // La séquence de sa vie : les matchs habillés de l'avance (`DETTE`, js/sim.js)
   BONIS: { PART: 0.5, JETONS: 3 },  // le gars des bonis : ton mieux payé compte cette part ; chacun de ses buts coûte ces jetons
   AVANCE: { JETONS: 40, RETENUE: 3_000_000 }, // l'avance sur salaire : ces jetons au départ, cet espace retenu toute la saison                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
@@ -69,7 +71,7 @@ export const RUN = {
   REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
-  ETAPES: [1, 3, 6, 12, 12],      // les étapes d'édition des adversaires, par quart puis en séries : le dernier quart prépare aux séries
+  ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
   PORTES_AUTOUR: [-0.3, 0.1],     // les vestiaires des portes : autour de la hauteur du club battu, en rang centile (JP, 17 nov.)
   PORTES_PLANCHER: 0.1,
   PORTES_HAUTES: [0.8, 1],        // après un rival battu
@@ -253,6 +255,8 @@ export const CARTES_DE_RUN = {
   bonis: { nom: 'Le gars des bonis', ico: '🤑', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
   avance: { nom: 'L\'avance sur salaire', ico: '🏧', texte: `${RUN.AVANCE.JETONS} jetons tout de suite ; 3 M$ de ton espace restent retenus toute la saison.` },
   sequence: { nom: 'La séquence de sa vie', ico: '🔥', texte: `Une fois dans la run, à l'Alignement : un de tes patineurs marque ${RUN.SEQUENCE} matchs au rythme d'un premier trio. Ce qu'il marque en trop, il le doit ensuite : il finit à moitié tant que sa dette n'est pas rendue, séries comprises.` },
+  trio: { nom: 'Le trio de l\'heure', ico: '⏱', texte: `Une fois dans la run, à l'Alignement : les attaquants d'un de tes trios marquent ${RUN.TRIO} matchs au rythme d'un premier trio. Chacun doit ensuite ce qu'il a marqué en trop, séries comprises.` },
+  substitut: { nom: 'Le substitut qui vole le filet', ico: '🧤', texte: `Une fois dans la run, à l'Alignement : un de tes gardiens garde ${RUN.SUBSTITUT} départs comme un bon partant. Les buts qu'il épargne, il les doit ensuite : il en accorde plus tant que sa dette n'est pas rendue, séries comprises.` },
   directeur: { nom: 'Le directeur du club-école', ico: '🗂', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
 };
 export const cartesDuDepart = graine => Object.keys(CARTES_DE_RUN).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'posee', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
@@ -1443,7 +1447,7 @@ export function matchACartes(S) {
   for (let i = 0; i < E.gestes.length && !M.fini; i++) {
     const g = E.gestes[i], v = E.verif[i], e = empreinteDe(M);
     if (v && JSON.stringify(v) !== JSON.stringify(e)) { M.ecart = { geste: i, attendu: v, vu: e }; break; }
-    if (g.carte != null) avancer(M, g.carte); else brasserAuMatch(M, g.brasser[0], g.brasser[1]);
+    if (g.carte != null) avancer(M, g.carte); else if (g.sauter) sauterAuMatch(M, g.sauter[0], g.sauter[1]); else brasserAuMatch(M, g.brasser[0], g.brasser[1]);
   }
   return M;
 }
@@ -1615,6 +1619,7 @@ export function conclure(S, res) {
   // Les jambes : ceux qui ont joué paient leur soir ; ton gardien compte un départ de plus, l'autre souffle.
   if (!res.jambes) depenserEnergie(S.toi, activeLineup(S.toi));
   const gardien = res.cote === 'A' ? f.gardienA : f.gardienB;
+  compterLaDetteDuGardien(gardien, res.ga);
   noterDepart(S.toi, gardien);
   S.toi._filetMatch = 'partant';
   const avant = JSON.parse(JSON.stringify(R.stats));
@@ -1891,17 +1896,25 @@ export function signer(S, p, sortant, { auMieux = false, geste = false } = {}) {
  * *tu dois choisir quand tu actives* ; 16 déc. : *une carte de run, au départ*). Une fois dans la run, sur un patineur que tu
  * tiens à l'Alignement : `RUN.SEQUENCE` matchs habillés d'avance, puis la dette (`DETTE`, js/sim.js). `sequencePour` dit ce
  * qu'elle lui donnerait : son vrai rythme, celui de l'avance, et si elle sert (un marqueur déjà à ce rythme n'y gagne rien).
+ * Deux sœurs sur la même règle, chacune une carte de run : LE TRIO DE L'HEURE (`RUN.TRIO` matchs pour les attaquants d'un
+ * trio, chacun sa dette) et LE SUBSTITUT QUI VOLE LE FILET (`RUN.SUBSTITUT` départs d'un gardien, `DETTE_G`, js/sim.js).
+ * `R.sequence` dit que la carte a servi, quelle qu'elle soit ; `eux` : ceux qui reçoivent l'avance.
  */
 export function sequencePour(S, i) {
-  const R = S.R, p = i != null ? S.roster[i] : null;
-  if (carteDeRun(R) !== 'sequence' || R.sequence || R.enCours || !p || p.p === 'G' || p._dette) return null;
+  const R = S.R, p = i != null ? S.roster[i] : null, k = carteDeRun(R);
+  if (!['sequence', 'trio', 'substitut'].includes(k) || R.sequence || R.enCours || !p || p._dette || (p.p === 'G') !== (k === 'substitut')) return null;
   const vrai = rythmeVrai(p);
-  return { p, vrai, rythme: DETTE.rythme, matchs: RUN.SEQUENCE, sert: vrai < DETTE.rythme };
+  if (k === 'sequence') return { cle: k, p, vrai, rythme: DETTE.rythme, matchs: RUN.SEQUENCE, eux: [p], sert: vrai < DETTE.rythme };
+  // Le substitut qui vole le filet : `gain`, la part de ses buts accordés que l'avance lui épargne.
+  if (k === 'substitut') { const gain = 1 - avanceDuGardien(p); return { cle: k, p, gain, matchs: RUN.SUBSTITUT, eux: [p], sert: gain >= 0.02 }; }
+  // Le trio de l'heure : les attaquants habillés de son trio à qui l'avance sert ; un marqueur déjà à ce rythme n'y gagne ni n'y doit rien.
+  const s = SLOTS.find(c => c.i === i), eux = s && s.group === 'F' && !s.scratch ? SLOTS.filter(c => c.group === 'F' && !c.scratch && c.unit === s.unit).map(c => S.roster[c.i]).filter(q => q && q.p !== 'G' && !q._dette && rythmeVrai(q) < DETTE.rythme) : [];
+  return s && s.group === 'F' && !s.scratch ? { cle: k, p, vrai, rythme: DETTE.rythme, matchs: RUN.TRIO, eux, sert: eux.length >= 2 } : null;
 }
 export function poserLaSequence(S, i) {
   const x = sequencePour(S, i);
   if (!x || !x.sert) return false;
-  x.p._dette = { n: RUN.SEQUENCE, du: 0 };
+  for (const q of x.eux) q._dette = { n: x.matchs, du: 0 };
   S.R.sequence = getPlayerKey(x.p);
   figer(S);
   return true;
@@ -2027,7 +2040,7 @@ export function ceQuiCloche(S) {
       if (ecart >= CLOCHE.CRANS && !joueEnBas(p, s.group, s.unit)) { out.set(s.i, { sorte: s.unit < Math.min(...ideal) ? 'haut' : 'bas' }); continue; }
     }
     if (j < CLOCHE.JAMBES && (s.group !== 'G' || s.unit === 0)) { out.set(s.i, { sorte: 'jambes', n: j }); continue; }
-    const etat = s.group !== 'G' ? lanceeDe(p, p._recents) : null;
+    const etat = s.group !== 'G' ? lanceeDe(p, p._recents) : p._dette && p._dette.n <= 0 ? 'dette' : null;
     if (etat === 'dette') out.set(s.i, { sorte: 'dette', n: Math.max(0.1, p._dette.du) });
     else if (etat === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
     else if (vu && vu.p === p) out.set(s.i, { sorte: 'surveille', n: Math.round(vu.part * 100) });
