@@ -808,17 +808,17 @@ const duel = (graine, point, appui, baton, clubs) => {
   exiger('couper sec coûte de la vitesse', coupe < droit * 0.9, `${(droit * 3.6).toFixed(0)} km/h tout droit, ${(coupe * 3.6).toFixed(0)} km/h en coupant`);
 }
 {
+  // LE TURBO EST PARTI (JP, 17 déc. 2026 : *fuck le boost*) : l'entrée `sprint` ne fait plus rien.
   const course = sprint => {
     const e = glaceVide('turbo');
     const toi = e.patineurs[0];
     Object.assign(toi, { x: -(BOUT - 3.5), y: 9, cap: 0, vx: 0, vy: 0, jambes: 100 });
     let vmax = 0;
     for (let t = 0; t < 3; t += DT) { avancer(e, { toi: { x: 1, y: 0, sprint } }, DT); vmax = Math.max(vmax, v(toi)); }
-    return { vmax, jambes: toi.jambes };
+    return vmax;
   };
   const sans = course(false), avec = course(true);
-  exiger('le turbo va plus vite que la pointe ordinaire', avec.vmax > sans.vmax * 1.08, `${(sans.vmax * 3.6).toFixed(0)} → ${(avec.vmax * 3.6).toFixed(0)} km/h`);
-  exiger('… et use les jambes bien plus vite', 100 - avec.jambes > (100 - sans.jambes) * 2.5, `${(100 - sans.jambes).toFixed(1)} contre ${(100 - avec.jambes).toFixed(1)} jambes en 3 s`);
+  exiger('plus de turbo : le bouton tenu ne va pas plus vite que la pointe', Math.abs(avec - sans) < 1e-9, `${(sans * 3.6).toFixed(1)} et ${(avec * 3.6).toFixed(1)} km/h`);
 }
 
 /* ---------- ce qui fait qu'un match se raconte ---------- */

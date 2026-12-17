@@ -179,7 +179,7 @@ const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défe
  * devant le porteur, vers le couloir de celui-ci (`couloir` de son écart), à `large` m de l'axe au plus ; distancé de
  * plus de `turbo` m, il presse le turbo (le même bouton que toi), au-dessus de `jambes`.
  */
-const REPLI = { depuis: LIGNE_BUT, marge: 0.5, devant: 2.5, couloir: 0.5, large: 8, turbo: 1, jambes: 35 };
+const REPLI = { depuis: LIGNE_BUT, marge: 0.5, devant: 2.5, couloir: 0.5, large: 8 };
 function duBonCote(cible, a, u, adv, marge = 0) {
   let plusLoin = null;
   for (const o of adv) if (!plusLoin || u(o.x) < u(plusLoin.x)) plusLoin = o;
@@ -639,9 +639,6 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   cible = dansLaGlace(cible.x, cible.y);
   const e = vers(s, cible.x, cible.y, 1);
   memo.dirX = e.x; memo.dirY = e.y;
-  // LE TURBO : la glace libre devant, les jambes qui tiennent, on fonce.
-  const libreDevant = !adv.some(o => { const dx = o.x - s.x, dy = o.y - s.y; return hyp(dx, dy) < 5 && dx * e.x + dy * e.y > 0; });
-  if (libreDevant && s.jambes > 40 && u(s.x) > -BLEUE && !unDedans) e.sprint = true;
   return e;
 }
 /*
@@ -1025,8 +1022,6 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   cible = dansLaGlace(cible.x, cible.y);
   const e = espacer(s, miens, vers(s, cible.x, cible.y, 1), 2.2, memo.auFilet === etat.t ? [] : adv.filter(o => o !== porteur));
   if (memo.auFilet === etat.t && hyp(but.x - s.x, but.y - s.y) < 5) e.tir = true;   // le bâton sur la glace : la déviation
-  // … au turbo, le même bouton que le porteur, tant que ses jambes tiennent.
-  if (repli && u(s.x) > u(porteur.x) + REPLI.turbo && s.jambes > REPLI.jambes) e.sprint = true;
   // (`RECULONS` : pas devant un porteur lancé — à reculons, il lui rendait 3 m/s et se faisait passer.)
   // LE DÉFENSEUR RECULE face au porteur qui descend sur lui, quand il est près : il va vers son filet, le cap tenu vers
   // la rondelle. Loin, il se retourne et patine de face, plus vite, pour garder son écart. Débordé, il ne recule plus : il
