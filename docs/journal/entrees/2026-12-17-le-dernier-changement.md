@@ -10,4 +10,6 @@ La tranche 3 de `docs/refonte-v35-maths-a.md` (Stackelberg : celui qui choisit e
 
 **Les rencontres en matrice de gains** (`scripts/mesure_rencontres.mjs`, 1 024 matchs, les deux bancs au hasard) : une rencontre déplace le pointage d'au plus un dixième de but sur cinq minutes ; passer quand ils attaquent coûte 0,08 but ; les contres (fermer, la meilleure unité) ne se voient pas au pointage. Le détail est au devis.
 
+**Quand sortir le gardien** (l'arrêt optimal, calculé avec les rythmes du jeu) : 2 min 30 à jouer plutôt qu'une minute, pour moins d'un point de chances d'égaliser. Rien de changé.
+
 **La suite** : poser à JP des contres plus forts ; voir l'arrêt à 390 px ; le lot B.

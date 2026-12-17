@@ -214,6 +214,16 @@ Ce qu'elle dit :
 
 Lecture, la mienne : la table des rencontres existe à l'écran, pas encore au tableau indicateur. Si JP veut que « je ferme, tu attaques » pèse, il faut des facteurs plus forts ou des contres qui touchent aussi le jeu courant, pas seulement la chance de la carte. À lui poser avant d'y toucher.
 
+## Lot C, une mesure : quand sortir le gardien (l'arrêt optimal ; Asness et Brown, 2018)
+
+Rien de codé. Au match à cartes, « Retirer le gardien » s'offre à 59:00, mené d'un but. La théorie de l'arrêt optimal dit de le sortir dès que le but espéré à six vaut plus que ce qu'on risque. Calculé avec les rythmes du jeu lui-même, mesurés sur 246 matchs : 0,041 but par club par minute en troisième période, 0,57 lancer par minute, `K_SIX` 1,6 (0,065 but par minute à six), `FILET_DESERT` 0,40 (0,23 but par minute dans le filet désert).
+
+- L'heure optimale, menée d'un but : **2 min 30 à jouer**, pas une minute.
+- Ce que ça rapporte : 11,5 % de chances d'égaliser en sortant à 2 min 30, contre 10,7 % en attendant la dernière minute. Moins d'un point.
+- Dans ces 246 matchs joués par des robots, 82 étaient à un but d'écart à 59:00 ; une seule égalisation et quatre buts dans un filet désert, donc les robots sortent rarement leur gardien.
+
+Lecture, la mienne : offrir la sortie plus tôt serait juste selon les maths, mais ne changerait presque rien au résultat tant que jouer à six ne rapporte que 1,6 fois plus de lancers. Je ne propose pas de changement. Les formules sont une approximation (premier but seulement, pas de prolongation comptée).
+
 ## Ce qui n'est pas vérifié
 
 - Les chiffres de la partie 4 sont des points de départ, pas des mesures.
