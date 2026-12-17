@@ -1,4 +1,4 @@
-### 16 déc. 2026 · Sur glace : les boutons du téléphone en losange (4.52.0)
+### 16 déc. 2026 · Sur glace : les boutons du téléphone en losange (4.53.0)
 
 JP, à l'essai sur son téléphone : *les boutons du sur glace sur mobile, sont pas utilisables efficacement* ; sur carte : *en losange, comme une manette*.
 
