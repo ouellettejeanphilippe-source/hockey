@@ -40,7 +40,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
 import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE } from '../js/glace-ia.js';
@@ -782,6 +782,33 @@ const duel = (graine, point, appui, baton, clubs) => {
   for (let t = 0; t < 0.3; t += DT) ev.push(...avancer(e, { [porteur.id]: { x: 1, y: 0, passe: t > 0.05 && t < 0.1 } }, DT));
   const p = ev.find(x => x.type === 'passe');
   exiger('la passe va au coéquipier que le bâton pointe, même couvert, pas au libre à 35°', !!p && p.vers === vise.id, p ? `vers ${p.vers === vise.id ? 'le pointé' : p.vers === libre.id ? 'le libre' : p.vers}` : 'aucune passe');
+  // LE DUEL DE LA PASSE (17 déc. 2026) : un adversaire planté sur la ligne ; selon le Jeu du passeur et sa Défense, il la coupe ou non.
+  const duel = (jeu, defense) => {
+    let arrivees = 0, traversees = 0;
+    for (let i = 0; i < 60; i++) {
+      const g = nouveauMatch({ graine: `duel-${jeu}-${defense}-${i}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+      jouer(g, {}, 0.6); g.mej = null; g.enJeu = true;
+      const GA = surGlace(g, 'A'), GB = surGlace(g, 'B');
+      for (const q of [...GA, ...GB]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
+      const p = GA[0], v = GA[1], o = GB[0];
+      p.p = parametresDuPatineur({ jeu }); o.p = parametresDuPatineur({ defense });
+      Object.assign(p, { x: 0, y: -5, cap: 0 }); Object.assign(v, { x: 10, y: -5, cap: Math.PI }); Object.assign(o, { x: 5, y: -5, cap: Math.PI });
+      Object.assign(g.rondelle, { x: 1.1, y: -4.7, vx: 0, vy: 0, porteur: p.id });
+      g.controles.A = p.id;
+      const immobiles = Object.fromEntries([...GA, ...GB].map(q => [q.id, { x: 0, y: 0 }]));
+      const evD = [...avancer(g, { ...immobiles, [p.id]: { x: 1, y: 0, passe: true } }, DT)];
+      for (let t = 0; t < 1.5; t += DT) evD.push(...avancer(g, immobiles, DT));
+      if (evD.some(x => x.type === 'traversee' && x.sur === o.id)) traversees++;
+      if (g.rondelle.porteur === v.id) arrivees++;
+    }
+    return { arrivees, traversees };
+  };
+  const bonPasseur = duel(20, 4), egal = duel(10, 10), bonDefenseur = duel(4, 20);
+  const attendu = (jeu, defense) => Math.round(chanceDeCouper({ p: parametresDuPatineur({ defense }) }, { p: parametresDuPatineur({ jeu }) }) * 100);
+  exiger('le duel de la passe : un grand passeur (Jeu 20) traverse presque toujours un défenseur faible (Défense 4) planté sur la ligne', bonPasseur.arrivees >= 48, `${bonPasseur.arrivees} passes rendues sur 60 (${attendu(20, 4)} % de coupe au dé)`);
+  exiger('… à cotes égales (10 contre 10), une fois sur deux', egal.arrivees >= 20 && egal.arrivees <= 40, `${egal.arrivees} rendues sur 60 (${attendu(10, 10)} %)`);
+  exiger('… un grand défenseur (Défense 20) coupe presque toujours un passeur faible (Jeu 4)', bonDefenseur.arrivees <= 12, `${bonDefenseur.arrivees} rendues sur 60 (${attendu(4, 20)} %)`);
+  exiger('… et une passe qui a gagné son duel arrive au coéquipier visé', bonPasseur.traversees === bonPasseur.arrivees && egal.traversees === egal.arrivees, `${bonPasseur.traversees + egal.traversees} duels gagnés, ${bonPasseur.arrivees + egal.arrivees} rendues`);
 }
 
 /* ---------- le patin de plus : reculer, couper, sprinter ---------- */
