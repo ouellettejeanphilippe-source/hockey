@@ -1,6 +1,6 @@
 # V35 · L'accueil en affiches : un seul jeu, trois modes
 
-Devis sur le gabarit `docs/gabarits/devis.md`. Livré en 4.60.0.
+Devis sur le gabarit `docs/gabarits/devis.md`. Livré en 4.62.0.
 
 ## 1. Ce que JP a dit
 

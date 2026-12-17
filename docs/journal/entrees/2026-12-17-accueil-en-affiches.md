@@ -1,4 +1,4 @@
-### 17 déc. 2026 · L'écran titre en affiches : un seul jeu, trois modes (4.60.0)
+### 17 déc. 2026 · L'écran titre en affiches : un seul jeu, trois modes (4.62.0)
 
 JP : *repenser l'écran initial pour plus visuellement attrayant et comme si ça devenait un seul jeu à plusieurs modes* ; *Menu digne de jeu AAA* ; sur maquettes : *B · Les affiches*.
 
