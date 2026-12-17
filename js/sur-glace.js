@@ -25,7 +25,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
@@ -168,7 +168,7 @@ let pause = false, gel = 0, secousse = null, tremble = { x: 0, y: 0 };
 let manettes = {};       // la manette de chaque humain, ce tour-ci : { A: Gamepad, B: Gamepad }
 let tenu = { start: false, haut: false, bas: false, a: false, b: false };   // les fronts de la manette au menu de pause
 let batons = { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } };   // la dernière poussée de chaque humain (le receveur de la passe se lit dessus)
-let relachement = null;  // le tir ou la passe au relâchement du joystick : { tir, passe, reste, dx, dy }
+let relachement = null;  // le coup de doigt (`COUP`) : le tir, la passe ou la charge au lâcher sec du bâton : { tir, passe, echec, reste, sx, sy }
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
 let reprise = null;      // { attente, t, tBut, images, allume } : un but à rejouer
 let rideau = null;       // 'alignements' ou 'entracte' : un écran entre deux jeux, le match attend
@@ -386,7 +386,6 @@ function lancer(e) {
   sprites.clear();
   el.innerHTML = `
     <canvas class="sg-canvas" aria-label="La patinoire"></canvas>
-    <div class="sg-crt" aria-hidden="true"></div>
     <div class="sg-haut">
       <button type="button" class="sg-btn sg-fermer" data-sg="pause" aria-label="Pause">॥</button>
       <div class="sg-tableau" role="status"></div>
@@ -508,6 +507,13 @@ function surTouche(ev) {
   ev.preventDefault();
 }
 
+/*
+ * LE COUP DE DOIGT, À UN SEUL DOIGT (JP, 17 déc. 2026 : *améliorer contrôle à un doigt* ; sur carte : *garder le coup de
+ * doigt, plus sûr*). Avant, lever le pouce avec la rondelle tirait ou passait à tout coup. Seul un coup sec compte : le
+ * doigt a couru plus de `court` px à plus de `vite` px/ms dans les `fenetre` ms d'avant le lâcher. Vers le filet, le tir ;
+ * ailleurs, ou vers un allié (à `PASSE.pointe` rad près, même devant le filet), la passe ; sans la rondelle, la charge dans ce sens. Levé doucement, il ne fait rien.
+ */
+const COUP = { fenetre: 100, vite: 0.5, court: 22, charge: 0.2 };
 /* Le bâton du doigt : la moitié gauche de l'écran ; là où le doigt se pose, c'est le centre. */
 function brancherDoigt() {
   canvas.addEventListener('pointerdown', ev => {
@@ -515,26 +521,26 @@ function brancherDoigt() {
     if (ev.pointerType === 'mouse') return;
     auDoigt = true;
     if (doigt) return;
-    doigt = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY };
+    doigt = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, trace: [{ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }] };
     canvas.setPointerCapture(ev.pointerId);
   });
-  canvas.addEventListener('pointermove', ev => { if (doigt && ev.pointerId === doigt.id) { doigt.x = ev.clientX; doigt.y = ev.clientY; } });
+  canvas.addEventListener('pointermove', ev => { if (doigt && ev.pointerId === doigt.id) { doigt.x = ev.clientX; doigt.y = ev.clientY; doigt.trace.push({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }); if (doigt.trace.length > 12) doigt.trace.shift(); } });
   const lacher = ev => {
     if (!doigt || ev.pointerId !== doigt.id) return;
     if (etat) {
-      const dx = (doigt.x - doigt.x0) / 48, dy = (doigt.y - doigt.y0) / 48;
-      const m = Math.hypot(dx, dy);
-      if (m > 0.3) {
+      // d'où le doigt est parti, `fenetre` ms avant de quitter l'écran
+      const d0 = doigt.trace.find(q => ev.timeStamp - q.t <= COUP.fenetre) || doigt.trace[doigt.trace.length - 1];
+      const dx = ev.clientX - d0.x, dy = ev.clientY - d0.y, m = Math.hypot(dx, dy), dt = Math.max(1, ev.timeStamp - d0.t);
+      if (m > COUP.court && m / dt > COUP.vite) {
         const nx = dx / m, ny = dy / m;
         const eq = etat.humains[0], ctl = etat.controles[eq];
-        const porte = ctl && etat.rondelle.porteur === ctl;
-        if (porte) {
-          const a = etat.equipes[eq].attaque;
-          const g = versGlace(nx, ny);
-          const versFilet = g.x * a;
-          if (versFilet > 0.3) relachement = { tir: true, passe: false, reste: 0.08 + m * 0.12, sx: nx, sy: ny };
-          else relachement = { tir: false, passe: true, reste: 0.06, sx: nx, sy: ny };
-        }
+        if (ctl && etat.rondelle.porteur === ctl) {
+          const g = versGlace(nx, ny), versFilet = g.x * etat.equipes[eq].attaque;
+          // Vers le filet, mais un allié dans cette direction (JP, 17 déc. 2026 : *si vers filet et allié, faire passe*) : la passe.
+          const moi = etat.patineurs.find(q => q.id === ctl), lm = lame(moi), ang = Math.atan2(g.y, g.x);
+          const allie = etat.patineurs.some(q => q.surGlace && q.equipe === eq && q.id !== ctl && q.auSol <= 0 && Math.abs(plier(Math.atan2(q.y - lm.y, q.x - lm.x) - ang)) <= PASSE.pointe);
+          relachement = versFilet > 0.3 && !allie ? { tir: true, reste: 0.08 + Math.min(1, m / 48) * 0.12, sx: nx, sy: ny } : { passe: true, reste: 0.06, sx: nx, sy: ny };
+        } else if (ctl) relachement = { echec: true, reste: COUP.charge, sx: nx, sy: ny };
       }
     }
     doigt = null;
@@ -591,6 +597,7 @@ function entrees() {
       if (relachement && relachement.reste > 0) {
         if (relachement.tir) tir = true;
         if (relachement.passe) passe = true;
+        if (relachement.echec) echec = true;
         if (!sx && !sy) { sx = relachement.sx; sy = relachement.sy; }
         relachement.reste -= 4 / 120;
         if (relachement.reste <= 0) relachement = null;
@@ -717,7 +724,6 @@ function boucle(now) {
     else if (v.type === 'harpon' && v.gardien) flash = { mot: `Le harpon de ${nomDe(v.qui)}`, reste: 0.9 };
     else if (v.type === 'jeuDuGardien') flash = { mot: v.vers ? `Remise à ${nomDe(v.vers)}` : 'Le gardien la dégage', reste: 0.9 };
     else if (v.type === 'mordu' && tonJoueur(v.sur)) flash = { mot: `${nomDe(v.qui)} a mordu !`, reste: 0.9 };
-    else if (v.type === 'feinteLue' && tonJoueur(v.sur)) flash = { mot: `${nomDe(v.qui)} a lu la feinte`, reste: 0.9 };
     else if (v.type === 'trio') flash = { mot: `Trio ${v.ligne + 1} · jambes ${v.jambes}`, reste: 1.2 };
     else if (v.type === 'volee' && etat.humains.includes(v.equipe) && v.entre && tonJoueur(v.entre)) flash = { mot: `${nomDe(v.entre)} saute sur la glace`, reste: 1.2 };
     else if (v.type === 'harpon' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
@@ -830,7 +836,8 @@ function animer(v, now) {
 function mesurer() {
   if (!canvas) return;
   const r = el.getBoundingClientRect();
-  // OLD SCHOOL (JP : *feel plus old school*) : des sprites en pixels entiers sous des lignes de balayage (CSS .sg-crt).
+  // OLD SCHOOL (JP : *feel plus old school*) : des sprites en pixels entiers. Les lignes de balayage sont parties (JP, 17 déc. 2026 :
+  // *enlever effet scanline*) : au téléphone, elles rayaient la glace de gris.
   // La glace est DEBOUT partout (JP : *jeu vertical*), comme à la console.
   const dpr = Math.min(2, window.devicePixelRatio || 1);   // en pixels de l'appareil (deux au plus : la vitesse) : l'échelle de la glace peut être exacte, les sprites restent nets
   taille = { w: r.width, h: r.height, dpr, large: r.width > r.height };
@@ -1086,10 +1093,14 @@ function glaceDeHaut() {
   // sprites, droit pour qui regarde l'écran (la glace est tournée d'un quart de tour).
   if (logo) {
     const t = Math.round(6.4 * n);
-    const pt = document.createElement('canvas'); pt.width = t; pt.height = t;
-    const pg = pt.getContext('2d'); pg.imageSmoothingEnabled = true; pg.drawImage(ecusson.im, 0, 0, t, t);
+    // L'écusson garde ses proportions (JP, 17 déc. 2026 : *pas squash le logo central*) : il tient dans un carré de `t`, jamais étiré
+    // pour le remplir, et sa hauteur est allongée de ce que la plongée lui reprend à l'écran (`COS`).
+    const im = ecusson.im, r = Math.min(t / im.naturalWidth, t / im.naturalHeight);
+    const lw = Math.round(im.naturalWidth * r), lh = Math.round(im.naturalHeight * r / COS);
+    const pt = document.createElement('canvas'); pt.width = lw; pt.height = lh;
+    const pg = pt.getContext('2d'); pg.imageSmoothingEnabled = true; pg.drawImage(im, 0, 0, lw, lh);
     g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.5;
-    g.translate(nx / 2, ny / 2); g.rotate(Math.PI / 2); g.drawImage(pt, -t / 2, -t / 2);
+    g.translate(nx / 2, ny / 2); g.rotate(Math.PI / 2); g.drawImage(pt, -lw / 2, -lh / 2);
     g.restore();
   }
   // LA FOULE, en têtes de quatre pixels : une image assise, une debout (les partisans du but se lèvent) — écrite à même
@@ -1342,7 +1353,7 @@ function corps(x, y, eq, genre, pose, dir, cote) {
  * le flash, la rondelle qui tombe à la mise en jeu, le nom du porteur à la prise.
  */
 /* Sous les patineurs, sur la glace (en mètres) : l'anneau de celui que tu contrôles, l'arc de la charge. */
-const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.42 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
+const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1, souffle: 0.3 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
   const toi = Object.values(etat.controles).includes(s.id);
   // TON JOUEUR : une ellipse au sol, aux couleurs de son club, sous ses patins (JP : *gros rond ombre en dessous, couleur de
@@ -1355,6 +1366,12 @@ function marques(s) {
     cx.globalAlpha = 1; cx.strokeStyle = COULEURS.blanc; cx.lineWidth = MARQUE.cercle; cx.stroke();
     cx.beginPath(); cx.ellipse(s.x, s.y, (MARQUE.rayon + MARQUE.cercle / 2) * MARQUE.sol / COS, MARQUE.rayon + MARQUE.cercle / 2, 0, 0, Math.PI * 2);
     cx.strokeStyle = COULEURS.contour; cx.lineWidth = 0.06; cx.stroke();
+    // LE SOUFFLE (JP, 17 déc. 2026, sur carte : *une jauge de souffle sous ton joueur*) : un arc autour de son rond. Pâle, ce
+    // que ses jambes lui laissent (le plafond) ; plein, ce qu'il lui reste ; rouge, à bout de souffle.
+    const r = MARQUE.rayon + MARQUE.souffle, arc = part => { cx.beginPath(); cx.ellipse(s.x, s.y, r * MARQUE.sol / COS, r, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); cx.stroke(); };
+    cx.lineWidth = MARQUE.cercle;
+    cx.globalAlpha = 0.3; cx.strokeStyle = COULEURS.contour; arc(Math.max(SOUFFLE.plancher, s.jambes) / 100);
+    cx.globalAlpha = 1; cx.strokeStyle = s.aBout ? COULEURS.lumiere : COULEURS.passe; if (s.souffle > 0) arc(s.souffle / 100);
   }
   if (s.charge > 0 && etat.rondelle.porteur === s.id) {
     cx.strokeStyle = COULEURS.ligne; cx.lineWidth = 0.09;
@@ -1673,7 +1690,8 @@ function dessiner(now) {
   // LE HALO DE LA RONDELLE (JP, 16 déc. 2026 : *visibilité… rondelles*) : un rond jaune au sol sous elle, plein quand elle n'est à personne.
   cx.beginPath(); cx.ellipse(R.x, R.y, MARQUE.halo * MARQUE.sol / COS, MARQUE.halo, 0, 0, Math.PI * 2);
   cx.globalAlpha = R.porteur ? 0.4 : 0.75; cx.fillStyle = COULEURS.passe; cx.fill();
-  cx.globalAlpha = 1; cx.strokeStyle = COULEURS.contour; cx.lineWidth = 0.05; cx.stroke();
+  // … cerné d'une ombre plus large (JP, 17 déc. 2026 : *grossir ombre autour du puck*) : on la retrouve d'un coup d'œil.
+  cx.globalAlpha = 1; cx.strokeStyle = COULEURS.contour; cx.lineWidth = MARQUE.ombre; cx.stroke();
   // LA RONDELLE : à la mise en jeu, elle tombe ; en l'air, elle grossit et laisse son ombre au sol.
   const chute = etat.mej ? Math.max(0, etat.mej.reste / MEJ.chute) : 0;
   const z = Math.max(chute * 0.6, Math.min(1.5, R.z || 0));
@@ -1774,12 +1792,13 @@ function hud() {
   const M = etat.match;
   const T = el.querySelector('.sg-tableau');
   if (M) {
-    const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `P${M.periode}`;
+    const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`;
     const punis = M.penalites.map(p => `<span class="sg-puni" style="--eq:${couleurs[p.equipe].bg}">${esc(nomDe(p.id))} ${horloge(p.reste)}</span>`).join('')
       + etat.gardiens.filter(g => g.retire).map(g => `<span class="sg-puni" style="--eq:${couleurs[g.equipe].bg}">Filet désert</span>`).join('');
-    const html = `<span class="sg-club" style="--eq:${couleurs.A.bg};--eq-ink:${couleurs.A.ink}">${esc(etat.equipes.A.tag)}</span><b>${M.pointage.A}</b>
-      <span class="sg-temps">${M.fusillade && !M.tirDePunition ? `Ronde ${M.fusillade.ronde}` : horloge(M.reste)}<small>${per} · tirs ${M.tirs.A}–${M.tirs.B}</small></span>
-      <b>${M.pointage.B}</b><span class="sg-club" style="--eq:${couleurs.B.bg};--eq-ink:${couleurs.B.ink}">${esc(etat.equipes.B.tag)}</span>${punis}`;
+    // LE TABLEAU COMME À LA TÉLÉ (JP, 17 déc. 2026 : *gameclock plus comme à la télé*) : chaque club sur sa couleur, son pointage collé
+    // à lui ; puis la période et l'horloge dans leur case ; les tirs en petit ; les punitions à la suite.
+    const cote = eq => `<span class="sg-pointage" style="--eq:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}"><span class="sg-club">${esc(etat.equipes[eq].tag)}</span><b>${M.pointage[eq]}</b></span>`;
+    const html = `${cote('A')}${cote('B')}<span class="sg-temps"><small>${per}</small>${M.fusillade && !M.tirDePunition ? `Ronde ${M.fusillade.ronde}` : horloge(M.reste)}</span><span class="sg-tirs">Tirs ${M.tirs.A}–${M.tirs.B}</span>${punis}`;
     if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
   } else {
     const c = etat.compte;
