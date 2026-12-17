@@ -199,7 +199,7 @@ function jouer(e, entrees, s) {
   Object.assign(e2.patineurs[0], { x: -(BOUT - 8), y: 0, cap: 0 });
   Object.assign(e2.rondelle, { x: -(BOUT - 9.1), y: 0.3 });
   avancer(e2, { toi: { x: 0, y: 0 } }, DT);
-  const evP = avancer(e2, { toi: { x: 0, y: 0, passe: true } }, DT);
+  const evP = [...avancer(e2, { toi: { x: 0, y: 0, passe: true } }, DT), ...avancer(e2, { toi: { x: 0, y: 0 } }, DT)];   // touchée : elle part au relâchement (`PASSE`)
   exiger('la passe part', evP.some(x => x.type === 'passe') && e2.rondelle.porteur === null, evP.map(x => x.type).join(' '));
   borne('… à la vitesse de la passe (sans coéquipier, un renvoi dans le bâton)', v(e2.rondelle), BATON.passe - 0.5, BATON.passe + 0.5, ' m/s');
   const tir = (charge) => {
@@ -775,7 +775,7 @@ const duel = (graine, point, appui, baton, clubs) => {
   Object.assign(e.rondelle, { x: 1.1, y: -4.7, vx: 0, vy: 0, porteur: porteur.id });
   e.controles.A = porteur.id;
   const ev = [];
-  for (let t = 0; t < 0.3; t += DT) ev.push(...avancer(e, { [porteur.id]: { x: 1, y: 0, passe: t > 0.05 } }, DT));
+  for (let t = 0; t < 0.3; t += DT) ev.push(...avancer(e, { [porteur.id]: { x: 1, y: 0, passe: t > 0.05 && t < 0.1 } }, DT));
   const p = ev.find(x => x.type === 'passe');
   exiger('la passe va au coéquipier que le bâton pointe, même couvert, pas au libre à 35°', !!p && p.vers === vise.id, p ? `vers ${p.vers === vise.id ? 'le pointé' : p.vers === libre.id ? 'le libre' : p.vers}` : 'aucune passe');
 }
@@ -1239,7 +1239,7 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   plot.cap = Math.atan2(e.rondelle.y - plot.y, e.rondelle.x - plot.x);
   const protege = toi.protege, lat = toi.lat;
   const ev = [...avancer(e, { toi: { x: 0, y: 0 }, plot: { x: 0, y: 0, tir: true } }, DT), ...jouer(e, { toi: { x: 0, y: 0 }, plot: { x: 0, y: 0 } }, 0.3)];
-  return { ok: ev.some(x => x.type === 'harpon' && x.qui === 'plot'), mordu: ev.some(x => x.type === 'mordu'), lue: ev.some(x => x.type === 'feinteLue'), protege, lat, toi, e };
+  return { ok: ev.some(x => x.type === 'harpon' && x.qui === 'plot'), mordu: ev.some(x => x.type === 'mordu'), protege, lat, toi, plot, e };
 };
 {
   // PROTÉGER : le même harpon, du même mètre et demi, dans ton dos (ton corps entre lui et la rondelle) ou de face.
@@ -1270,21 +1270,31 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   exiger('l\'IA protège dans le coin : pressée, sans passe, elle file lentement, dos au poursuivant, la lame cachée', loin && Math.hypot(dec.x, dec.y) < 0.5 && e.rondelle.porteur === porteur.id && protegees >= images / 2 && v < PROTEGE.vitesse, `le bâton à ${Math.hypot(dec.x, dec.y).toFixed(2)}, ${loin ? 'loin de lui' : 'vers lui'}, au plus ${(v * 3.6).toFixed(0)} km/h pressée, elle protège ${protegees} images sur ${images}`);
 }
 {
-  // LA FEINTE : le même harpon, de face, lancé pendant la feinte (Y) ou sans elle, par un défenseur faible (Défense 6 sur
-  // 20) ou fort (18) ; puis la feinte répétée, 1,5 s après la précédente, devant un défenseur ordinaire (10).
+  // LA FEINTE, CE QUE L'AUTRE FAIT DÉCIDE (17 déc. 2026) : le même harpon, de face, lancé pendant la feinte (Y) ou sans
+  // elle, par un défenseur faible (Défense 6 sur 20) ou fort (18) : plus de dé, les deux mordent. Lancé après elle, il se joue.
   const N = 60;
-  const defenseur = (def, deja = false) => (e, toi, plot) => { plot.p = parametresDuPatineur({ defense: def }); if (deja) toi.feinteT = e.t - 1.5; };
-  const essais = (nom, def, deja, feinte = true) => {
-    let ok = 0, mordus = 0, lues = 0;
+  const defenseur = def => (e, toi, plot) => { plot.p = parametresDuPatineur({ defense: def }); };
+  const essais = (nom, def, feinte = true) => {
+    let ok = 0, mordus = 0, figes = 0;
     for (let i = 0; i < N; i++) {
-      const r = harponDuPlot(`${nom}-${i}`, Math.PI, -1.4, 0.2, feinte ? { x: 0, y: 0, feinte: true } : null, defenseur(def, deja));
+      const r = harponDuPlot(`${nom}-${i}`, Math.PI, -1.4, 0.2, feinte ? { x: 0, y: 0, feinte: true } : null, defenseur(def));
       if (r.ok) ok++; if (r.mordu) mordus++;
-      if (r.lue) lues++;
+      if (r.plot.fige > 0 || r.mordu) figes++;
     }
-    return { ok, mordus, lues, passe: N - ok };
+    return { ok, mordus, figes, passe: N - ok };
   };
-  const faible = essais('feinte-faible', 6, false), fort = essais('feinte-forte', 18, false), sansF = essais('feinte-sans', 18, false, false);
-  const unique = essais('feinte-une', 10, false), repetee = essais('feinte-repetee', 10, true);
+  const faible = essais('feinte-faible', 6), fort = essais('feinte-forte', 18), sansF = essais('feinte-sans', 18, false);
+  // Le défenseur qui attend : la feinte d'abord, finie, puis son harpon.
+  let attend = 0, attendMordu = 0;
+  for (let i = 0; i < N; i++) {
+    const r = harponDuPlot(`feinte-attend-${i}`, Math.PI, -1.4, 0.2, null, (e, toi, plot) => { plot.p = parametresDuPatineur({ defense: 18 }); avancer(e, { toi: { x: 0, y: 0, feinte: true }, plot: { x: 0, y: 0 } }, DT); jouer(e, { toi: { x: 0, y: 0 }, plot: { x: 0, y: 0 } }, FEINTE.duree + 0.1); Object.assign(toi, { x: 0, y: 0, vx: 0, vy: 0 }); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0 }); });
+    if (r.ok) attend++; if (r.mordu) attendMordu++;
+  }
+  // Le harpon déjà en cours quand la feinte part (hors de portée de la rondelle, à moins de `FEINTE.pres` m) : il reste planté.
+  let enCours = 0;
+  { const { e, toi, plot } = tonPorteur('feinte-en-cours', Math.PI); Object.assign(plot, { x: 2.6, y: 0.2, cap: 0, vx: 0, vy: 0, poste0: null });
+    avancer(e, { toi: { x: 0, y: 0 }, plot: { x: 0, y: 0, tir: true } }, DT);
+    avancer(e, { toi: { x: 0, y: 0, feinte: true }, plot: { x: 0, y: 0 } }, DT); enCours = plot.fige; void toi; }
   let ecart = 0;
   { const { e, toi } = tonPorteur('feinte-lame', 0); const lat0 = toi.lat; jouer(e, { toi: { x: 0, y: 0, feinte: true } }, 0.15); ecart = Math.abs(toi.lat - lat0); }
   // LE PAS DE CÔTÉ (16 déc. 2026) : à l'arrêt, la feinte déporte le porteur de `FEINTE.pas` m, la rondelle avec lui.
@@ -1293,21 +1303,20 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
     exiger('… et il la porte encore', e.rondelle.porteur === toi.id, e.rondelle.porteur ? 'portée' : 'perdue'); }
   exiger('la feinte (Y) déporte la lame d\'un mètre, un instant', ecart > 0.8 * FEINTE.ecart && ecart <= FEINTE.ecart + 0.01, `${ecart.toFixed(2)} m en 0,15 s (${FEINTE.ecart} m, ${FEINTE.duree} s)`);
   exiger('… un harpon lancé pendant la feinte rate : un défenseur faible (Défense 6) mord toujours', faible.ok === 0 && faible.mordus === N, `la feinte passe ${faible.passe} fois sur ${N} (${faible.mordus} ont mordu)`);
-  exiger('… un défenseur fort (Défense 18) la lit parfois, et son harpon se joue alors comme sans feinte', fort.lues > N * 0.2 && fort.lues < N * 0.6 && fort.ok > 0 && fort.passe > N / 2 && sansF.ok > fort.ok,
-    `il la lit ${fort.lues} fois sur ${N} (${Math.round(FEINTE.lit * (18 - FEINTE.aveugle) * 100)} % attendus) ; la feinte passe ${fort.passe} fois sur ${N}, son harpon sans feinte réussit ${sansF.ok} fois sur ${N}`);
-  exiger('… et la feinte répétée trop vite se lit mieux', repetee.lues > unique.lues + N * 0.15 && repetee.passe < unique.passe,
-    `Défense 10 : lue ${unique.lues} fois sur ${N} la première, ${repetee.lues} répétée en moins de ${FEINTE.usee} s ; elle passe ${unique.passe}, puis ${repetee.passe}`);
+  exiger('… un défenseur fort (Défense 18) mord tout autant : ce que l\'autre fait décide, plus de dé', fort.ok === 0 && fort.mordus === N && fort.figes === N, `la feinte passe ${fort.passe} fois sur ${N}, il reste planté ${fort.figes} fois (${FEINTE.fige} s)`);
+  exiger('… le défenseur qui attend la fin de la feinte n\'est pas pris : son harpon se joue comme sans elle', attendMordu === 0 && attend > 0.6 * sansF.ok, `${attend} harpons réussis sur ${N} après la feinte, ${sansF.ok} sans feinte ; ${attendMordu} ont mordu`);
+  exiger('… un harpon déjà en cours quand la feinte part : celui qui s\'est commis reste planté', enCours > 0, `planté ${enCours.toFixed(2)} s`);
   // La charge lancée pendant la feinte : le plot fonce sur toi, l'élan pressé, à 9 m/s.
   const charge = feinte => {
     const { e, toi, plot } = tonPorteur(`charge-${feinte}`, 0);
-    plot.p = parametresDuPatineur({ defense: 6 });   // un défenseur faible : il mord toujours
+    plot.p = parametresDuPatineur({ defense: 18 });   // même un bon défenseur : lancée pendant la feinte, sa charge a mordu
     Object.assign(plot, { x: -3, y: 0, vx: 9, vy: 0, cap: 0, poste0: null });
     if (feinte) avancer(e, { toi: { x: 0, y: 0, feinte: true } }, DT);
-    const ev = jouer(e, { toi: { x: 0, y: 0 }, plot: { x: 1, y: 0, echec: true } }, 0.4);
-    return { tombe: toi.auSol > 0, contact: ev.some(x => x.type === 'echec') };
+    const ev = jouer(e, { toi: { x: 0, y: 0 }, plot: { x: 1, y: 0, echec: true } }, 0.6);
+    return { tombe: toi.auSol > 0 || ev.some(x => x.type === 'echec' && x.fort && x.sur === toi.id), mordu: ev.some(x => x.type === 'mordu' && x.geste === 'echec'), fige: plot.fige };
   };
   const cs = charge(false), ca = charge(true);
-  exiger('… une mise en échec lancée pendant la feinte ne le renverse pas (sans elle, il tombe)', cs.tombe && !ca.tombe && ca.contact, `sans la feinte, ${cs.tombe ? 'il tombe' : 'il reste debout'} ; avec, ${ca.tombe ? 'il tombe' : 'il reste debout'}${ca.contact ? ' (le contact a eu lieu)' : ''}`);
+  exiger('… une mise en échec lancée pendant la feinte ne le renverse pas (sans elle, il tombe)', cs.tombe && !ca.tombe && ca.mordu, `sans la feinte, ${cs.tombe ? 'il tombe' : 'il reste debout'} ; avec, ${ca.tombe ? 'il tombe' : 'il reste debout'}${ca.mordu ? ' (le chargeur a mordu)' : ''}`);
   // L'IA feinte parfois devant un défenseur seul.
   const e = enScene('feinte-ia', null, 18);
   const A = surGlace(e, 'A'), B = surGlace(e, 'B'), porteur = A.find(s => s.poste === 'C');

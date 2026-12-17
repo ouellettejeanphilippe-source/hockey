@@ -45,7 +45,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, W, JAMBES, PROTEGE, FEINTE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -207,7 +207,7 @@ function uneTemps(etat, s, but, u, adv, M) {
   if (u(s.x) <= BLEUE + 1 || Math.abs(s.y) > UNE_TEMPS.lateral) return null;
   const dx = but.x - s.x, dy = but.y - s.y, d = hyp(dx, dy) || 1;
   if (d > UNE_TEMPS.loin || Math.atan2(Math.abs(dy), Math.abs(dx)) > UNE_TEMPS.angle) return null;
-  if (hyp(R.x - s.x, R.y - s.y) / Math.max(vr, 1) > UNE_TEMPS.avant) return null;
+  if ((hyp(R.x - s.x, R.y - s.y) - PASSE.tendue) / Math.max(vr, 1) > UNE_TEMPS.avant) return null;   // sa lame tendue la prend à `PASSE.tendue` m : le bouton se presse d'autant plus tôt
   if (auRevers(s, Math.atan2(dy, dx)) || !couloirOuvert(s.x, s.y, but.x, but.y, adv, 1.1, 0.75)) return null;
   // Le poteau d'en face : le bâton penché du côté opposé à sa position (`viseeAssistee` en fait le coin).
   const pench = -Math.sign(s.y || 1) * Math.sign(dx) * UNE_TEMPS.travers * d;
@@ -259,6 +259,8 @@ function patienter(etat, s, c) {
   return v > 1 ? { x: s.vx / v, y: s.vy / v } : { x: Math.cos(s.cap), y: Math.sin(s.cap) };
 }
 export function decisionIA(etat, s) {
+  // LA PASSE DE L'IA EST UNE PASSE TOUCHÉE (`PASSE`) : le bouton pressé, elle le relâche à la décision d'après, le bâton où il était.
+  if (s.dose >= 0 && s.ia && etat.rondelle.porteur === s.id) return { ...s.ia, passe: false };
   const c0 = patienter(etat, s, decider(etat, s));
   const a = etat.equipes[s.equipe].attaque, g = etat.gardiens.find(q => q.sens === a && !q.retire);
   if (c0 && c0.echec && etat.t - (s.harponT ?? -Infinity) < DOUBLE.fenetre) c0.echec = false;   // pas de double-échec : l'IA ne s'élance pas le bâton levé (`DOUBLE`)
@@ -429,9 +431,11 @@ function auBanc(etat, s, memo, a, miens, porteur) {
 const COIN = { pres: 3.2, lent: 0.3, duree: 1.6 };
 /*
  * LA FEINTE de l'IA : un seul défenseur devant lui, entre `pres` et `loin` m, personne d'autre à `seul` m : `part` fois sur
- * cent par décision ; jamais moins de `FEINTE.usee` s après la précédente (le lot 6 : répétée, elle se lit mieux).
+ * cent par décision ; jamais moins de `espace` s après la précédente.
+ * Depuis le 17 déc. 2026 (*ce que l'autre fait décide*), il répond aussi : un adversaire à `FEINTE.pres` m dont le harpon ou la
+ * charge est en cours, il feinte `repond` fois sur cent par décision (les mains : rien d'automatique).
  */
-const FEINTE_IA = { pres: 1.8, loin: 3.4, seul: 5, part: 0.12 };
+const FEINTE_IA = { pres: 1.8, loin: 3.4, seul: 5, part: 0.12, espace: 3, repond: 0.35 };
 /*
  * L'AVANTAGE NUMÉRIQUE (le lot 6 ; mesuré, il ne valait rien : le club à cinq marquait 0,9 fois son rythme à forces
  * égales, le club à quatre aussi). En zone, le porteur lance de la pointe à travers l'écran — un coéquipier devant le
@@ -540,7 +544,10 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     }
   }
   // LA FEINTE : un seul défenseur devant, à portée de son harpon.
-  if (s.feinteRepos <= 0 && etat.t - s.feinteT >= FEINTE.usee && u(s.x) > -BLEUE) {
+  if (s.feinteRepos <= 0 && !s.aBout && adv.some(o => (o.harpon > 0 || o.elan > 0) && hyp(o.x - s.x, o.y - s.y) < FEINTE.pres) && etat.de() < FEINTE_IA.repond) {
+    return { x: Math.cos(s.cap), y: Math.sin(s.cap), feinte: true };
+  }
+  if (s.feinteRepos <= 0 && !s.aBout && etat.t - s.feinteT >= FEINTE_IA.espace && u(s.x) > -BLEUE) {
     const devant = adv.filter(o => { const dx = o.x - s.x, dy = o.y - s.y, d = hyp(dx, dy); return d < FEINTE_IA.seul && dx * Math.cos(s.cap) + dy * Math.sin(s.cap) > 0.5 * d; });
     const proches = adv.filter(o => hyp(o.x - s.x, o.y - s.y) < FEINTE_IA.seul);
     const d0 = devant.length ? hyp(devant[0].x - s.x, devant[0].y - s.y) : 0;

@@ -5,3 +5,4 @@
  */
 export const VERSION = '4.68.1';
 
+export const VERSION = '4.70.0';
