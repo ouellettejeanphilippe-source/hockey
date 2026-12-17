@@ -27,6 +27,7 @@
  */
 import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
+import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
@@ -981,14 +982,14 @@ const PAL = {
   plinthe: '#e9bb1c', plintheSombre: '#a9850f', bande: '#f3f2ec', bandeOmbre: '#d7d6cf', lisse: '#24272f',
   vitre: '#a9c8d9', vitreSombre: '#7398b2', banc: '#26304a', bancBois: '#5b3d22',
   maille: '#f5f6f8', mailleSombre: '#c4cad3', vitreReflet: '#d8ecf8', montant: '#526778',
-  peau: ['#f0c8a0', '#c99268', '#8d5a3c'], fouleNeutre: ['#2c3140', '#4a4f5c', '#7a7466', '#b9b2a4', '#ddd6c8'],
+  fouleNeutre: ['#2c3140', '#4a4f5c', '#7a7466', '#b9b2a4', '#ddd6c8'],
 };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const VITRE = { plinthe: 0.14, bande: 0.43, lisse: 0.57, vitre: 0.85 };   // de la glace vers les gradins, m
 const FOULE = { vide: 0.05, locaux: 0.62, visiteurs: 0.86, secondaire: 0.18 };
 // Direction artistique commune : silhouettes en aplats, trois valeurs, contour sombre, pixels de 1/14 m.
-// La foule a une tête, un chandail, deux bras et une ombre; ses états assis/debout partagent leur ancre.
-const ARENA_ART = { glaceTraces: 0.14, ombreRang: 0.77, foulePas: 7, fouleCorps: 5, panneauLiseret: 0.08 };   // les parts de la foule, cumulées : vides, locaux (dont leur deuxième couleur), visiteurs, puis les neutres
+// La foule et la glace viennent de planches illustrées ; les limites et les marques restent celles du moteur.
+const ARENA_ART = { ombreRang: 0.77, fouleLarge: 10, fouleProfonde: 13 };   // les parts de la foule, cumulées : vides, locaux (dont leur deuxième couleur), visiteurs, puis les neutres
 const PUB = 4.5;   // la longueur d'un panneau sur la bande, m
 let fond = null;   // { cle, images: [assise, debout], nx, ny }, vue de haut
 let fondPlonge = null;   // la même, vue en plongée : { cle, images, cols, rows }
@@ -1032,14 +1033,12 @@ function glaceDeHaut() {
       // LA GLACE : quatre tons tramés, un bruit doux, l'ombre de la bande sur le premier mètre.
       const ombre = Math.max(0, 1 + h / 0.9);
       // Larges aplats froids, sans grain aléatoire pixel par pixel : les patineurs restent le point focal.
-      const t = clampN(0.24 + (bruit(x / 3, y / 3) - 0.5) * 0.65 + ombre * 1.7, 0, 2.99);
+      const grain = grainDeGlace(i, j);
+      const t = clampN(0.38 + (bruit(x / 3, y / 3) - 0.5) * 0.32 + (2 - grain) * 0.24 + ombre * 1.7, 0, 2.99);
       col = C.glace[Math.floor(t) + (t % 1 > bayer ? 1 : 0)] || C.glace[3];
       const ax = Math.abs(x), ay = Math.abs(y), px = 1 / n;
       const dansEnclave = ax < LIGNE_BUT && ax > LIGNE_BUT - FILET.enclave && Math.hypot(ax - LIGNE_BUT, y) < FILET.enclave;
       if (dansEnclave) col = Math.hypot(ax - LIGNE_BUT, y) > FILET.enclave - 2 * px ? C.rouge : bayer < 0.3 ? C.enclaveClair : C.enclave;
-      // Traces de patins discrètes : de petits segments cohérents avec la grille, jamais un filtre flou.
-      const piste = hache(Math.floor(x * 1.7), Math.floor(y * 1.7));
-      if (!dansEnclave && piste > 0.985 && Math.abs((x * 7 + y * 2) % 1) < ARENA_ART.glaceTraces && ax > 1 && ay < Y - 1) col = C.glace[2];
       // Les lignes : la rouge du centre et les bleues (quatre pixels, bordées d'un pixel sombre), les lignes des buts.
       if (ax < 0.15) col = ax > 0.15 - px ? C.rougeSombre : C.rouge;
       if (Math.abs(ax - BLEUE) < 0.15) col = Math.abs(ax - BLEUE) > 0.15 - px ? C.bleuSombre : C.bleu;
@@ -1073,7 +1072,15 @@ function glaceDeHaut() {
       col = (h - VITRE.vitre) % 0.62 < 1.5 / n ? C.gradinRang : C.gradin;
       const banc = y > Y && h < VITRE.vitre + 1.6 && ((x > -14 && x < -2) || (x > 2 && x < 14));
       const cachot = y < -Y && h < VITRE.vitre + 1.6 && ((x > -5 && x < -1) || (x > 1 && x < 5));
-      if (banc || cachot) col = h < VITRE.vitre + 0.5 ? C.bancBois : C.banc;
+      if (banc || cachot) {
+        const profondeur = h - VITRE.vitre, joint = Math.abs((x + 100) % 0.75 - 0.375) < 1 / n;
+        const eq = x < 0 ? 'A' : 'B';
+        const garniture = eq === 'A' ? pubs[0] : pubs[1];
+        // L'assise, le plancher et son liseré teint aux couleurs du club; les portes restent à leur place.
+        col = profondeur < 0.23 || profondeur > 1.5 ? C.lisse
+          : profondeur < 0.57 ? (joint ? C.bandeOmbre : C.bancBois)
+          : profondeur > 1.36 ? garniture : C.banc;
+      }
       if (rang > 6) col = C.gradin;
     }
     const o = (j * nx + i) * 4;
@@ -1090,58 +1097,42 @@ function glaceDeHaut() {
     g.translate(nx / 2, ny / 2); g.rotate(Math.PI / 2); g.drawImage(pt, -t / 2, -t / 2);
     g.restore();
   }
-  // LA FOULE, en têtes de quatre pixels : une image assise, une debout (les partisans du but se lèvent) — écrite à même
-  // les pixels, deux copies de la glace.
+  // LA FOULE : vraies illustrations indexées, une case par partisan, avec le bon côté de la tête.
+  // Les deux états sont mis en cache avec la glace. La projection existante s'occupe des gradins et des vitres.
   const base = g.getImageData(0, 0, nx, ny).data;
   const datas = [new Uint8ClampedArray(base), new Uint8ClampedArray(base)];
-  const rect = (dd, x0, y0, w, h, c, a = 1) => {
-    for (let yy = Math.max(0, y0); yy < Math.min(ny, y0 + h); yy++) for (let xx = Math.max(0, x0); xx < Math.min(nx, x0 + w); xx++) {
-      const o = (yy * nx + xx) * 4;
-      dd[o] += (c[0] - dd[o]) * a; dd[o + 1] += (c[1] - dd[o + 1]) * a; dd[o + 2] += (c[2] - dd[o + 2]) * a;
-    }
-  };
-  const [Bp, Bs] = couleurs.B.tribune.map(hex), [Ap, As] = couleurs.A.tribune.map(hex);
-  const neutres = PAL.fouleNeutre.map(hex), peaux = PAL.peau.map(hex), noir = [0, 0, 0];
-  const pas = ARENA_ART.foulePas;   // une place tous les demi-mètres
-  for (let j = 0; j < ny; j += pas) for (let i = 0; i < nx; i += pas) {
-    const x = (i + 3.5 - nx / 2) / n, y = (j + 3.5 - ny / 2) / n, h = horsGlace(x, y);
-    if (h < VITRE.vitre + 0.3 || h > VITRE.vitre + 0.62 * 6.6) continue;
-    if (y > W / 2 && h < VITRE.vitre + 1.6 && Math.abs(x) < 14) continue;   // les bancs
-    if (y < -W / 2 && h < VITRE.vitre + 1.6 && Math.abs(x) < 5) continue;   // les cachots
+  const [Bp, Bs] = couleurs.B.tribune, [Ap, As] = couleurs.A.tribune;
+  const palettes = new Map();
+  for (const c of [Bp, Bs, Ap, As, ...PAL.fouleNeutre]) {
+    palettes.set(c, paletteDeFoule([-0.70, -0.35, 0, 0.38].map(k => hex(ton(c, k)))));
+  }
+  const { fouleLarge: large, fouleProfonde: profond } = ARENA_ART;
+  for (let j = 0; j + large <= ny; j += large) for (let i = 0; i + profond <= nx; i += profond) {
+    const x = (i + profond / 2 - nx / 2) / n, y = (j + large / 2 - ny / 2) / n, h = horsGlace(x, y);
+    // La demi-diagonale garde le sprite entier à l'extérieur des vitres.
+    if (h < VITRE.vitre + Math.hypot(large, profond) / (2 * n)) continue;
+    if (h > VITRE.vitre + 0.62 * 6.6) continue;
+    if (y > W / 2 && h < VITRE.vitre + 2.1 && Math.abs(x) < 14.5) continue;
+    if (y < -W / 2 && h < VITRE.vitre + 2.1 && Math.abs(x) < 5.5) continue;
     const r = hache(i, j);
-    if (r < FOULE.vide) continue;   // un siège vide
-    // LES COULEURS DES CLUBS (JP, 2 nov. : *gradins plus colorés des équipes*) : les locaux d'abord, au chandail du club
-    // ou à sa deuxième couleur, puis les visiteurs ; quelques neutres.
+    if (r < FOULE.vide) continue;
     const locaux = r < FOULE.locaux;
-    const chandail = locaux ? (r < FOULE.locaux - FOULE.secondaire ? Bp : Bs) : r < FOULE.visiteurs ? (r < FOULE.visiteurs - FOULE.secondaire / 2 ? Ap : As) : neutres[Math.floor(hache(j, i) * neutres.length)];
-    const peau = peaux[Math.floor(hache(i + 7, j) * peaux.length)];
-    // vers la glace : l'axe le plus court jusqu'à elle
-    const versX = Math.abs(x) - (L / 2 - COIN) > Math.abs(y) - (W / 2 - COIN) ? -Math.sign(x) : 0, versY = versX ? 0 : -Math.sign(y);
+    const chandail = locaux ? (r < FOULE.locaux - FOULE.secondaire ? Bp : Bs) : r < FOULE.visiteurs ? (r < FOULE.visiteurs - FOULE.secondaire / 2 ? Ap : As) : PAL.fouleNeutre[Math.floor(hache(j, i) * PAL.fouleNeutre.length)];
+    const palette = palettes.get(chandail);
+    const bout = Math.abs(x) - (L / 2 - COIN) > Math.abs(y) - (W / 2 - COIN);
+    const atlas = bout ? (x > 0 ? ATLAS_FOULE.face : ATLAS_FOULE.dos) : ATLAS_FOULE.profil;
+    const miroir = !bout && y > 0; // le profil source regarde à droite : ceux de droite regardent à gauche.
+    const groupe = hache(j + 11, i) < 0.35 ? 1 : 0;
+    const choix = Math.floor(hache(i + 7, j) * atlas[groupe].length);
+    const sprite = atlas[groupe][choix];
     for (let v = 0; v < 2; v++) {
+      const leve = v === 1 && (locaux || r >= FOULE.visiteurs) ? 1 : 0;
       const dd = datas[v];
-      const leve = v === 1 && (locaux || r >= FOULE.visiteurs) ? 2 : 0;   // debout : les partisans des locaux (et les neutres) se lèvent
-      const ox = i + 1 + versX * leve, oy = j + 1 + versY * leve;
-      // Silhouette dessinée en volumes compacts (comme les joueurs), non pas une mosaïque de carrés.
-      // La profondeur se lit par un contour extérieur et un côté ombré; le visage regarde la glace.
-      const ombreMaillot = hex(teinter('#' + chandail.map(c => c.toString(16).padStart(2, '0')).join(''), -0.36));
-      const lumiereMaillot = hex(teinter('#' + chandail.map(c => c.toString(16).padStart(2, '0')).join(''), 0.28));
-      const peauOmbre = peaux[Math.min(2, peaux.indexOf(peau) + 1)];
-      rect(dd, ox - 2, oy - 1, 6, 6, noir, 0.48);        // contour extérieur
-      rect(dd, ox - 1, oy - 2, ARENA_ART.fouleCorps, 5, chandail);
-      rect(dd, ox - 1, oy - 2, 1, 4, lumiereMaillot);
-      rect(dd, ox + 3, oy - 1, 1, 4, ombreMaillot);
-      rect(dd, ox, oy - 3, 3, 2, peauOmbre);             // nuque, lumière et casque/cheveux
-      rect(dd, ox, oy - 4, 3, 2, peau);
-      rect(dd, ox + 1, oy - 4, 1, 1, peaux[0]);
-      rect(dd, ox - 2, oy - 1, 1, 3, ombreMaillot);      // manches délimitées du torse
-      rect(dd, ox + 4, oy - 1, 1, 3, ombreMaillot);
-      rect(dd, ox, oy + 3, 3, 1, noir, 0.38);           // ombre assise
-      if (r > FOULE.locaux - 0.04 && r < FOULE.locaux) rect(dd, ox - 2 + versX * 3, oy - 3 + versY * 3, 3, 2, Bs);
-      if (v === 1 && leve) {
-        // Bras levés lisibles, deux gestes alternés, pixel à pixel.
-        const bras = hache(j, i + 3) > 0.5;
-        rect(dd, ox + (bras ? 4 : -2), oy - 5, 1, 4, chandail);
-        rect(dd, ox + (bras ? 4 : -2), oy - 6, 1, 2, peau);
+      // Le premier rang du dessin est en haut de l'écran : x décroît vers le bas, y croît à droite.
+      for (let a = 0; a < profond; a++) for (let b = 0; b < large; b++) {
+        const c = leve && a === profond - 1 ? C.gradin : palette[sprite[a + leve][miroir ? large - 1 - b : b]];
+        const o = ((j + b) * nx + i + profond - 1 - a) * 4;
+        dd[o] = c[0]; dd[o + 1] = c[1]; dd[o + 2] = c[2];
       }
     }
   }
@@ -1680,8 +1671,14 @@ function dessiner(now) {
   const S = echelle(), sol = ecran(R.x, R.y), haut = ecran(R.x, R.y, z);
   const lw = S * (4 + Math.round(z * 2)), lh = S * (3 + Math.round(z * 2));
   if (z > 0) { cx.fillStyle = COULEURS.ombre; cx.fillRect(Math.round(sol.x - lw / 2), Math.round(sol.y - lh / 2), lw, lh); }
-  cx.fillStyle = COULEURS.rondelle; cx.fillRect(Math.round(haut.x - lw / 2), Math.round(haut.y - lh / 2), lw, lh);
-  cx.fillStyle = COULEURS.reflet; cx.fillRect(Math.round(haut.x - lw / 2) + S, Math.round(haut.y - lh / 2), S, S);
+  const px = Math.round(haut.x - lw / 2), py = Math.round(haut.y - lh / 2);
+  // Trois valeurs : tranche noire, caoutchouc sombre et reflet de la glace. Coins transparents.
+  const tons = { r: COULEURS.reflet, c: COULEURS.rondelle, n: COULEURS.noir };
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) {
+    if (RONDELLE_PIXELS[y][x] === '.') continue;
+    cx.fillStyle = tons[RONDELLE_PIXELS[y][x]];
+    cx.fillRect(px + Math.round(x * lw / 4), py + Math.round(y * lh / 3), Math.round((x + 1) * lw / 4) - Math.round(x * lw / 4), Math.round((y + 1) * lh / 3) - Math.round(y * lh / 3));
+  }
   // LES CORPS, en pixels d'écran, du fond de l'écran vers l'avant (le plus bas à l'écran par-dessus).
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const corpsAVoir = [...etat.gardiens.filter(g => !g.retire).map(g => ({ y: ecran(g.x, g.y).y, g })), ...etat.patineurs.filter(s => s.surGlace || s.boxe).map(s => ({ y: ecran(s.x, s.y).y, s }))].sort((a, b) => a.y - b.y);
@@ -1837,3 +1834,4 @@ function finDuMatch() {
     };
   });
 }
+
