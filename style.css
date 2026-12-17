@@ -5257,6 +5257,7 @@ body.sur-glace { overflow: hidden; }
 .sg-pause-carte { display: grid; gap: var(--esp-2); width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto; padding: var(--esp-4); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); }
 .sg-pause-carte h2 { margin: 0 0 var(--esp-2); font: 400 var(--t-5)/1 "Bungee", var(--display); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
 .sg-pause-carte .btn:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.sg-pause-carte .btn[aria-pressed="true"] { border-color: var(--or); color: var(--or); }
 .sg-pause .sg-regles { position: static; max-width: none; max-height: 40vh; margin: 0; }
 .sg-options label small { color: var(--encre-3); font-size: var(--t-1); }
 
