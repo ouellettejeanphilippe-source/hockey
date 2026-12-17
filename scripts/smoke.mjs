@@ -98,8 +98,8 @@ async function nouvelleSaison() {
   if (!/^Retour à la partie/.test(heros)) errors.push(`le Menu ouvert en pleine partie ne dit pas « Retour à la partie » : « ${heros} »`);
   // La pause n'a plus les cartons des modes (pause distincte du titre) : « Quitter vers le titre » y mène.
   await _click('#menuDepart [data-menu="titre"]');
-  await _wait('#menuDepart .menu-mode[data-genre="saison"] [data-menu="nouvelle"]', { timeout: 10000 });
-  await _click('#menuDepart .menu-mode[data-genre="saison"] [data-menu="nouvelle"]');
+  await _wait('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]', { timeout: 10000 });
+  await _click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
   await _wait('#partieModal', { state: 'visible', timeout: 30000 });
 }
 /*
@@ -244,18 +244,18 @@ await page.reload({ waitUntil: 'networkidle' });
    « La saison · Nouvelle partie » bâtit la partie et ouvre l'écran « Nouvelle
    partie » par-dessus, exactement comme la première visite d'avant. */
 await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
-const modesAuMenu = await page.$$eval('#menuDepart .menu-mode', l => l.map(x => x.dataset.genre).join(','));
-// 1.0 (R8) : le Rogue est le héros du menu — premier dans le DOM et le plus haut ; l'exhibition est un lien sous la grille.
-if (modesAuMenu !== 'rogue,saison,table') errors.push(`le menu au départ n'offre pas les trois modes, le Rogue en premier : ${modesAuMenu}`);
-if (!(await page.$('#menuDepart .menu-lien[data-menu="exhibition"]'))) errors.push('le menu au départ n\'a pas le lien Exhibition');
+const modesAuMenu = await page.$$eval('#menuDepart .placard', l => l.map(x => x.dataset.affiche).join(','));
+// V35 : un seul jeu, trois affiches — La saison (le Rogue) en premier ; l'exhibition est une façon de jouer « Un match ».
+if (modesAuMenu !== 'rogue,saison,match') errors.push(`le menu au départ n'offre pas ses trois affiches, La saison en premier : ${modesAuMenu}`);
+if (!(await page.$('#menuDepart [data-facon="exhibition"]'))) errors.push('l\'affiche « Un match » n\'offre pas « Simulé »');
 {
-  const hauteurs = await page.$$eval('#menuDepart .menu-mode', l => l.map(x => [x.dataset.genre, x.getBoundingClientRect().height]));
-  const rogue = hauteurs.find(h => h[0] === 'rogue');
-  if (!rogue || hauteurs.some(h => h[0] !== 'rogue' && h[1] > rogue[1])) errors.push(`le carton Rogue n'est pas le plus haut du menu : ${hauteurs.map(h => `${h[0]} ${Math.round(h[1])}`).join(', ')}`);
-  const extra = await page.$('#menuDepart .menu-mode[data-genre="rogue"] .menu-mode-extra');
-  if (extra) errors.push('à la première visite, le carton Rogue affiche un résumé de run qui n\'existe pas');
+  // Le titre tient en un écran : le bouton de l'affiche qu'on a devant soi est à l'écran sans défiler.
+  const bas = await page.$eval('#menuDepart .placard[data-affiche="rogue"] .btn.gold', b => b.getBoundingClientRect().bottom);
+  if (bas > page.viewportSize().height) errors.push(`le bouton de La saison est sous l'écran au titre : ${Math.round(bas)} px`);
+  const etat = await page.$('#menuDepart .placard[data-affiche="rogue"] .placard-etat');
+  if (etat) errors.push('à la première visite, l\'affiche de La saison porte un résumé de run qui n\'existe pas');
 }
-await page.click('#menuDepart .menu-mode[data-genre="saison"] [data-menu="nouvelle"]');
+await page.click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
 await page.waitForSelector('#game', { state: 'visible', timeout: 30000 });
 console.log('1. #game visible');
 

@@ -25,6 +25,15 @@ Chaque règle est une ligne ; le script qui la prouve est nommé quand il existe
 - Ton équipe commence en NHL Stars (noir, blanc, orange, l'étoile) ; ton club (un nom et SON écusson, `js/club.js`) et ses couleurs sont inventés et dessinés, jamais empruntés à un vrai club. Ils s'achètent en médailles au Club, entre deux runs (la scène « Ton club », `rayonsDuClub`, `prendreAuClub`), jamais en pleine run.
 - On ne décerne que ce que les colonnes décident, jamais ce qu'un vote déciderait.
 
+## Le titre
+
+JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ; sur maquettes : « B · Les affiches » (docs/refonte-v35-accueil.md).
+
+- **Un seul jeu, trois affiches** : La saison (le Rogue, la bêta à côté de son bouton), Le 82-0, Un match et ses façons en pastilles (Sur glace, Sur table, À cartes, Simulé) ; un mode neuf entre dans une affiche, jamais en lien de plus sous elles (`lesAffiches`, `FACONS`, js/menu.js) — smoke.
+- **Le titre tient en un écran** : le nom, le rail, ses points, le pied ; le bouton doré de l'affiche qu'on a devant soi est à l'écran sans défiler, et une affiche sans partie ne s'invente pas d'état — smoke.
+- **Le rail glisse de côté au téléphone** (« jamais un glissement de côté » y est défaite, par la maquette choisie) et s'arrête sur chaque affiche ; dès 900 px, les trois se voient d'un coup. On arrive devant l'affiche de la partie en cours.
+- **L'image d'une affiche vient du jeu** : une photo de match sous la couleur de ton club, les visages qu'on repêche, Sur glace en pixels ; jamais une image empruntée d'ailleurs.
+
 ## Le Rogue : le bureau en tableaux, le match en scènes
 
 JP, 16 nov. 2026 : *un EHM, mais avec un côté rogue* ; *bureau EHM, match illustré* ; *UI pensé comme par un humain… tout doit avoir un sens, une logique* ; 17 nov. : les écrans se codent sans tour de maquettes, il juge à l'essai ; puis, le bureau vu : *interface plus proche du 82-0* — *seulement l'allure*, en code direct (les écrans restent, ils prennent l'allure du jeu) ; 7 déc. 2026, la V34 (docs/refonte-v34.md, sur maquettes : docs/maquettes/v34-revu.html) : *un max de stats, narration… mais ça doit justement être avantageux et clair… comme GTA* ; *on dirait que rien de l'interface a été pensé pour un humain*. Défaites le 7 déc. 2026 avec la tranche 1 de la V34 : « le bureau est l'accueil » (ce soir en plaque, le proprio en phrases, le fil, ton banc en vignettes), la feuille du soir d'après « Jouer ce soir », l'ouverture du quart en scène, « un soir ordinaire tient en cinq touchers », la jauge. Défaites le 17 nov. 2026 avec la run en carte (docs/refonte-v30-2.md § 6) : « la carte de l'acte est l'accueil », « une semaine gagnée tient en neuf touchers », et « une scène, jamais une page » pour le bureau (elle tient pour le match, les portes et les séries). Défaites le 11 nov. avec l'ancien Rogue : « cinq portes », le plateau, la boîte de réception.
@@ -60,7 +69,7 @@ JP, 16 nov. 2026 : *un EHM, mais avec un côté rogue* ; *bureau EHM, match illu
 
 JP, 25 nov. 2026 : *avoir sauvegarde multidevice* ; *Github sync* ; un Gist secret, toute seule (docs/decisions.md).
 
-- **Elle a une maison : le menu**, « D'un appareil à l'autre », sous les parties (js/menu.js `synchroHtml`). Un mot dit où elle en est, et la section ne porte que le geste du moment : brancher GitHub ; choisir entre deux sauvegardes qui ont avancé ; changer un jeton refusé. Sinon rien à faire — `essai_synchro`.
+- **Elle a une maison : le menu**, « D'un appareil à l'autre », sous les parties, sous le premier écran du titre ; « Synchro », au pied, y descend (js/menu.js `synchroHtml`). Un mot dit où elle en est, et la section ne porte que le geste du moment : brancher GitHub ; choisir entre deux sauvegardes qui ont avancé ; changer un jeton refusé. Sinon rien à faire — `essai_synchro`.
 - **Personne n'écrase personne sans qu'on choisisse** : seul l'autre appareil a bougé, on reçoit ; seul ici, on envoie ; les deux, le menu montre les deux (ce que chacune porte, d'où vient l'autre) et le joueur tranche ; celle qu'il écarte reste sur GitHub (l'historique du Gist, ou `cap82-sauvegarde-ecartee.json` pour celle d'ici, jamais envoyée) — `check_synchro`.
 - **Recevoir recharge la page** : la sauvegarde reçue est au stockage, le jeu en mémoire est celui d'avant, et son prochain geste l'écraserait (js/synchro.js `suivreLaSynchro`, js/menu.js) — `essai_synchro`.
 - **Le jeton reste à l'appareil** : au stockage de ce navigateur (`cap82_synchro`), jamais dans la sauvegarde ni dans un fichier exporté, et il ne part que chez GitHub ; les options et les caches ne suivent pas — `check_synchro`. **Défait pour un seul chemin** (JP, 3 déc. 2026 : *QR code pour git sync*, « un lien à scanner ») : l'appareil branché le tend au suivant, d'un écran à un appareil photo, ci-dessous.

@@ -41,7 +41,7 @@ await page.evaluate(() => { try { localStorage.clear(); } catch {} });
 await page.reload({ waitUntil: 'networkidle' });
 // Depuis le menu de départ (S77), une nouvelle partie passe par lui ; la modale « Nouvelle partie » ne s'ouvre plus seule.
 await page.waitForSelector('#menuDepart');
-await page.click('.menu-mode[data-genre="saison"] [data-menu="nouvelle"]');
+await page.click('.placard[data-affiche="saison"] [data-menu="nouvelle"]');
 await page.waitForSelector('#npGo', { timeout: 30000 });
 await page.evaluate(() => document.getElementById('npGo').click());
 await page.waitForSelector('#choixModal:not([hidden]) .tc', { timeout: 10000 });
