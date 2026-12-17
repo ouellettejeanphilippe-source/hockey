@@ -27,6 +27,7 @@
  */
 import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
+import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
 import { cellules, lignes } from './formation.js';
@@ -96,18 +97,7 @@ const chandails = (bandA, bandB) => ({
   B: { bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: bandB.bg, club: bandB.bg, casque: bandB.bg, pantalon: ton(bandB.bg, -0.3), tribune: [bandB.bg, bandB.stripe || bandB.ink] },
 });
 const CLE = 'cap82_glace';
-/*
- * LES SPRITES 16 BITS (JP, 1er nov. : *look snes* ; *ya moyen d'avoir un vrai pixel art de qualité ?* ; *ça, c'est
- * des sprites*). Rendus par scripts/sprites/rendu.mjs à la manière des sprites précalculés des années 90 : un joueur
- * en volumes (un squelette, ses membres, son casque, son bâton), posé image par image, vu de trois quarts du dessus,
- * rastérisé en pixels, trapu et en aplats (16 déc. 2026), ses tons choisis par une seule lumière, son contour posé
- * dehors et son ombre en ellipse sur la glace. js/sprites.js tient les images en lettres, une lettre par matière (le
- * chandail en trois tons, son contour et son trait intérieur, la bande du club, le casque, la peau, le pantalon, les
- * gants, les patins, le bâton, les jambières, l'ombre) ; teintes aux couleurs du club
- * une fois, gardées. Le patineur en huit directions et dix poses (le repos, la foulée en quatre images, la charge, le
- * fouetté, la passe, l'épaule, la chute), le gardien en quatre directions (la garde, le papillon, la mitaine, le
- * bloqueur). Les visages (img/mugs) restent à la barre du nom.
- */
+// Les planches de 96 pixels et les anciennes poses de secours partagent les teintes du club.
 const sprites = new Map();
 function teintesDe(eq) {
   const c = couleurs[eq], fonce = clarte(c.bg) < FONCE;
@@ -1335,8 +1325,16 @@ const REPERES = [
 ];
 const VUES = [2, 3, 0, 3, 2, 4, 1, 4];
 const CYCLE = [0, 1, 2, 1, 3, 4, 5, 4];
-const GESTES = { charge: 6, tir: 7, passe: 7, freinage: 8, echec: 8, virageG: 1, virageD: 4 };
-function imageDeFoulee(eq, vue, phase, miroir) {
+const GESTES = { charge: 6, tir: 7, freinage: 8, virageG: 1, virageD: 4 };
+// Le centre de l’écusson dépend de l’inclinaison du torse. Les poses de dos
+// et celles où les bras cachent le chandail n’ont aucun repère.
+const ECUSSONS = {
+  repos: [[48, 36], , , [47, 35]], fete: [[48, 40], , , [47, 39]],
+  echec: [[53, 37]], protege: [[47, 35]], harpon: [[48, 35]],
+  releve: [[48, 36]], garde: [[48, 42]], papillon: [[48, 43]],
+  mitaine: [[47, 44]], bloqueur: [[44, 43]],
+};
+function imageDeFoulee(eq, vue, phase, miroir, dessin) {
   const cle = [eq, vue, phase, miroir].join('/');
   if (sprites.has(cle)) return sprites.get(cle);
   const im = document.createElement('canvas');
@@ -1344,20 +1342,45 @@ function imageDeFoulee(eq, vue, phase, miroir) {
   const g = im.getContext('2d'), club = couleurs[eq];
   const palette = { ...teintesDe(eq), A: ton(club.casque, -0.4), U: ton(club.casque, 0.85),
     u: ton(club.bg, 0.65), a: ton(club.epaule, -0.35), W: '#fff3d8', r: '#9faaca', v: '#374063' };
-  FOULEES_GLACE[vue][phase].split('|').forEach((ligne, y) => {
+  (dessin ?? FOULEES_GLACE[vue][phase]).split('|').forEach((ligne, y) => {
     [...deplier(ligne)].forEach((ch, x) => {
       if (ch === '.') return;
       g.fillStyle = palette[ch];
       g.fillRect(miroir ? 95 - x : x, y, 1, 1);
     });
   });
-  const [, , , , x, y] = REPERES[vue];
-  if (x && club.ecusson && phase < 6) {
+  const centre = dessin ? ECUSSONS[phase]?.[vue] : phase < 6 && REPERES[vue].slice(4);
+  if (centre?.length && club.ecusson) {
+    const [x, y] = centre;
     g.imageSmoothingEnabled = false;
     g.drawImage(club.ecusson, (miroir ? 96 - x : x) - 6, y - 6, 12, 12);
   }
   sprites.set(cle, im);
   return im;
+}
+// Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
+function gesteSurGlace(s, pose, dir, gardien = false) {
+  const vue = VUES[dir], casePose = GESTES_GLACE[pose]?.[vue];
+  if (!casePose) {
+    // Une ancienne reprise peut encore demander une pose de la première planche.
+    corps(s.x, s.y, s.equipe, gardien ? 'G' : 'P', pose, gardien ? dir / 2 : dir, s.cote);
+    return;
+  }
+  const [ax, ay, dessin] = casePose;
+  const miroir = dir > 2 && dir < 6 || (!gardien && (dir === 2 || dir === 6) && (s.cote ?? coteDeLame(s)) > 0);
+  const im = imageDeFoulee(s.equipe, vue, pose, miroir, dessin);
+  const p = ecran(s.x, s.y), auSol = pose === 'chute';
+  const tailleCase = Math.round(cam.k * (gardien ? 3 : auSol || pose === 'fete' ? 2.45 : 2.25));
+  const k = tailleCase / 96;
+  cx.save();
+  cx.imageSmoothingEnabled = false;
+  cx.fillStyle = COULEURS.ombreSprite;
+  cx.beginPath();
+  cx.ellipse(p.x, p.y, (auSol ? 24 : gardien ? 27 : 20) * k, (auSol ? 10 : 5) * k,
+    auSol ? dir * Math.PI / 4 : 0, 0, Math.PI * 2);
+  cx.fill();
+  cx.drawImage(im, Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
+  cx.restore();
 }
 function dessinerFoulee(s, pose, dir) {
   const vue = VUES[dir], cote = s.cote ?? coteDeLame(s);
@@ -1392,9 +1415,12 @@ function dessinerFoulee(s, pose, dir) {
 
 function patineur(s, now) {
   const v = Math.hypot(s.vx, s.vy);
-  const dir = directionDe(s.auSol > 0 && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap);
   const pose = s.pose || poseDe(s, now);
-  if (pose === 'chute') corps(s.x, s.y, s.equipe, 'P', pose, dir, s.cote ?? coteDeLame(s));
+  // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
+  const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
+    : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
+  const dir = directionDe(cap);
+  if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir);
   else dessinerFoulee(s, pose, dir);
 }
 /* Le côté de sa lame, celui du moteur (`s.lat`, + à sa droite) : sa main, ou l'autre côté quand il protège ou feinte. */
@@ -1404,18 +1430,19 @@ function poseDe(s, now) {
   const anim = s.anim || (s.anim = {});
   const B = etat.match && etat.match.bagarre;
   let pose = 'repos';
-  if (B && (B.A === s.id || B.B === s.id)) pose = anim.coup && now - anim.coup < 140 ? 'echec' : 'repos';   // LA BAGARRE : l'épaule à chaque coup
-  else if (s.auSol > 0) pose = 'chute';
+  if (s.auSol > 0) pose = s.auSol <= 0.24 && !(s.couche > 0) ? 'releve' : 'chute';
+  else if (etat.arret?.fete?.qui === s.id) pose = 'fete';
+  else if (B && (B.A === s.id || B.B === s.id)) pose = anim.coup && now - anim.coup < 140 ? 'echec' : 'repos';   // LA BAGARRE : l'épaule à chaque coup
+  else if (s.harpon > 0) pose = 'harpon';
   else if (anim.tir && now - anim.tir < 320) pose = 'tir';
   else if (s.charge > 0 && etat.rondelle.porteur === s.id) pose = 'charge';
   else if (anim.passe && now - anim.passe < 240) pose = 'passe';
   else if (s.elan > 0) pose = 'echec';
-  else if (etat.arret && etat.arret.fete && etat.arret.fete.qui === s.id) pose = 'charge';   // LA CÉLÉBRATION : le buteur lève son bâton
   else if (s.protege) pose = 'protege';   // la lame loin de côté, là où le moteur tient la rondelle
   else if (s.freine && v > 1.5) pose = 'freinage';   // L'ARRÊT HOCKEY : les lames en travers
   else if (Math.abs(s.virage) > VIRAGE_PENCHE && v > VIRAGE_VITESSE) pose = s.virage > 0 ? 'virageD' : 'virageG';   // couché dans la courbe
   else if (s.pousse > 0.1 && v > 0.3) pose = `patin${1 + Math.floor(s.foulee * FOULEES) % FOULEES}`;   // LA FOULÉE : la phase du moteur, la jambe tendue au coup de patin
-  else if (v > 1.2) pose = 'glisse';   // il ne pousse plus : les deux lames sur la glace
+  else if (v > 1.2 || etat.rondelle.porteur === s.id) pose = 'glisse';   // il ne pousse plus : les deux lames sur la glace
   return pose;
 }
 /* LA NEIGE (JP : *ça feel zéro comme patiner*) : un arrêt hockey, ou un virage sec à vitesse, fait gicler la glace
@@ -1450,7 +1477,7 @@ function gardien(Gd, now) {
   if (Gd.retire) return;
   const R = etat.rondelle;
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
-  corps(Gd.x, Gd.y, Gd.equipe, 'G', Gd.pose || poseDuGardien(Gd, now), directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4));
+  gesteSurGlace(Gd, Gd.pose || poseDuGardien(Gd, now), 2 * directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4), true);
 }
 const poseDuGardien = (Gd, now) => (Gd.plonge > 0 || Gd.auSol > 0 ? (Gd.plongeCote * Gd.sens > 0 ? 'mitaine' : 'bloqueur') : Gd.anim && now - Gd.anim < 450 ? Gd.animPose || 'papillon' : 'garde');
 
@@ -1461,7 +1488,7 @@ function garderImage(now) {
   images.push({
     t: etat.t, controles: { ...etat.controles },
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
-    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: s.lat, cote: coteDeLame(s) })),
+    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: s.lat, cote: coteDeLame(s) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, x: g.x, y: g.y, vx: g.vx, vy: g.vy, retire: g.retire, pose: poseDuGardien(g, now) })),
   });
   while (images.length && etat.t - images[0].t > REPRISE.duree + REPRISE.attente + 0.3) images.shift();
