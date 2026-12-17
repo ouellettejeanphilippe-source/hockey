@@ -790,16 +790,21 @@ function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
   return tous;
 }
 /*
- * S'OUVRIR DANS SA ZONE (la cellule de Voronoï de son poste) : autour de son poste, à `rayon` m, l'avant prend le point
- * où la ligne de passe du porteur est ouverte et l'adversaire le plus loin (jusqu'à `loin` m), sans quitter ce qui est
- * à lui — un point plus près du poste d'un coéquipier que du sien n'est pas le sien. Son poste gagne à égalité (`reste`).
+ * S'OUVRIR DANS SA ZONE (la cellule de Voronoï de son poste) : autour de son poste, sur deux anneaux (`rayon` m, puis le
+ * double), le coéquipier prend le point où la ligne de passe du porteur est ouverte (`ligne`, ce qui compte le plus) et
+ * l'adversaire le plus loin (jusqu'à `loin` m), sans quitter ce qui est à lui — un point plus près du poste d'un
+ * coéquipier que du sien n'est pas le sien. Son poste gagne à égalité (`reste`). Les défenseurs s'ouvrent aussi.
+ * (JP, 17 déc. 2026 : *ya plus assez de joueurs qui sont démarqués*. Mesuré avec un porteur qui garde la rondelle comme
+ * un joueur, en zone offensive : un anneau de 2,4 m pour les avants seuls laissait 1,0 coéquipier ouvert sur 4, aucun
+ * 51 % du temps ; deux anneaux de 3,5 m, tous : 1,4 et 23 %. Desserrer la couverture adverse n'ajoutait rien.)
  */
-const OUVRIR = { rayon: 2.4, loin: 4, ligne: 1.5, libre: 0.35, reste: 0.4, filet: 4.5 };
+const OUVRIR = { rayon: 3.5, loin: 6, ligne: 3, libre: 0.35, reste: 0.3, filet: 4.5 };
 function souvrir(cible, tous, porteur, adv) {
   const postes = Object.values(tous), moi = postes.indexOf(cible);
   let mieux = cible, note0 = -Infinity;
-  for (let k = -1; k < 6; k++) {
-    const q = k < 0 ? cible : dansLaGlace(cible.x + Math.cos(k * Math.PI / 3) * OUVRIR.rayon, cible.y + Math.sin(k * Math.PI / 3) * OUVRIR.rayon);
+  for (let k = -1; k < 16; k++) {
+    const r = OUVRIR.rayon * (k < 8 ? 1 : 2);
+    const q = k < 0 ? cible : dansLaGlace(cible.x + Math.cos(k * Math.PI / 4) * r, cible.y + Math.sin(k * Math.PI / 4) * r);
     if (k >= 0 && proprietaire(postes, q) !== moi) continue;
     let pres = OUVRIR.loin;
     for (const o of adv) pres = Math.min(pres, hyp(o.x - q.x, o.y - q.y));
@@ -858,7 +863,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
       }
       // Celui dont le poste est devant le filet y reste (le retour, la déviation) ; les autres s'ouvrent dans leur zone.
       const devantLeFilet = hyp(but.x - cible.x, but.y - cible.y) < OUVRIR.filet;
-      if (cible !== ecran && s.poste !== 'D' && tous[s.id] === cible && !devantLeFilet) cible = souvrir(cible, tous, porteur, adv);
+      if (cible !== ecran && tous[s.id] === cible && !devantLeFilet) cible = souvrir(cible, tous, porteur, adv);
       else cible = { x: cible.x, y: cible.y };
     }
   }
