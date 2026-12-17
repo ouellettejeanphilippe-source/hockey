@@ -1,4 +1,4 @@
-### 17 déc. 2026 · 4.52.0 · La vedette surveillée : celui par qui tout passe finit moins bien
+### 17 déc. 2026 · 4.55.0 · La vedette surveillée : celui par qui tout passe finit moins bien
 
 La tranche 2 de `docs/refonte-v35-maths-a.md` (le paradoxe de Braess ; JP : *le but est pas de build une équipe de Mario Lemieux, mais une équipe variée et complète* ; sur carte : *30 % des buts sur dix matchs*).
 

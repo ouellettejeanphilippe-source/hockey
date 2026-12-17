@@ -5176,12 +5176,15 @@ body.sur-glace { overflow: hidden; }
 .sg-vitesse { align-self: flex-start; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); }
 .sg-invites { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); width: fit-content; max-width: 100%; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); }
 .sg-invites kbd { min-width: 22px; padding: 2px 5px; border-radius: var(--r-1); text-align: center; font: 700 var(--t-1)/1 var(--display); color: var(--encre); background: var(--fond-2); border: 1px solid var(--filet); }
-/* Le doigt : deux boutons ronds à droite, au pouce ; le bâton se pose n'importe où sur la moitié gauche. Souris et clavier ne les voient pas. */
-.sg-doigt { display: none; position: absolute; right: var(--esp-3); bottom: calc(var(--esp-6) + var(--safe-bas)); flex-direction: column; gap: var(--esp-3); align-items: center; }
-@media (pointer: coarse) { .sg-doigt { display: flex; } .sg-invites { display: none; } }
-.sg-rond { width: 64px; height: 64px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 70%, transparent); color: var(--encre); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; touch-action: none; }
+/* Le doigt : quatre boutons en losange sous le pouce droit, comme une manette (JP, 16 déc. 2026) — Changer en haut, Échec à gauche, Tir à droite, Passe en bas ; le bâton se pose n'importe où sur la moitié gauche. Souris et clavier ne les voient pas. */
+.sg-doigt { display: none; position: absolute; right: var(--esp-4); bottom: calc(var(--esp-6) + var(--safe-bas)); grid-template: repeat(3, 56px) / repeat(3, 56px); place-items: center; }
+@media (pointer: coarse) { .sg-doigt { display: grid; } .sg-invites { display: none; } }
+.sg-rond { width: 72px; height: 72px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 70%, transparent); color: var(--encre); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; touch-action: none; }
 .sg-rond:active { background: var(--encre); color: var(--noir-pur); }
-.sg-rond-tir { width: 76px; height: 76px; border-color: var(--club-vif); }
+.sg-rond-changer { grid-area: 1 / 2; }
+.sg-rond-echec { grid-area: 2 / 1; border-color: var(--mauvais); }
+.sg-rond-tir { grid-area: 2 / 3; border-color: var(--club-vif); }
+.sg-rond-passe { grid-area: 3 / 2; }
 .sg-regles { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + 52px); right: var(--esp-2); left: var(--esp-2); max-width: 520px; margin-left: auto; max-height: calc(100% - 140px); overflow-y: auto; padding: var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 92%, transparent); color: var(--encre-2); font-size: var(--t-2); line-height: 1.4; }
 .sg-regles h3 { margin: 0 0 var(--esp-2); font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); }
 .sg-regles ul { margin: 0; padding-left: 1.1em; }
@@ -5224,8 +5227,6 @@ body.sur-glace { overflow: hidden; }
 .sg-club { padding: 2px 6px; border-radius: var(--r-0); background: var(--eq); color: var(--eq-ink, var(--blanc)); }
 .sg-temps small { font-size: var(--t-1); letter-spacing: 0.06em; color: var(--encre-2); }
 .sg-puni { padding: 2px 6px; border-left: 3px solid var(--eq); font-size: var(--t-1); color: var(--encre-2); text-transform: none; }
-.sg-rond-changer { width: 48px; height: 48px; font-size: var(--t-1); border-color: var(--encre-2); }
-.sg-rond-echec { width: 56px; height: 56px; border-color: var(--mauvais); }
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
 .sg-fin, .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
 .sg-fin[hidden], .sg-rideau[hidden] { display: none; }

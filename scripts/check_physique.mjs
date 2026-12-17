@@ -41,6 +41,7 @@
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins } from '../js/physique.js';
+import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
 import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE } from '../js/glace-ia.js';
 
@@ -1624,6 +1625,19 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   // à sa gauche (PATINEURS), le droitier à sa droite (DROITIERS) ; au repos et à la foulée, dans les huit directions.
   // Le jeu dessine la glace à quatorze pixels par mètre, tassée en long par la plongée (cos 0,45).
   const deplier = l => l.replace(/\d+/g, n => '.'.repeat(+n));
+  // Les vues opposées reprennent les dessins en miroir.
+  const caseValide = ([x, y, pixels]) => {
+    const lignes = pixels.split('|').map(deplier);
+    return [x, y].every(n => Number.isInteger(n) && n >= 0 && n < 96)
+      && lignes.length === 96 && lignes.every(l => l.length <= 96) && pixels.length > 500;
+  };
+  for (const [vues, poses] of [[5, ['repos', 'chute', 'releve', 'passe', 'echec', 'protege', 'harpon', 'fete']],
+    [3, ['garde', 'papillon', 'mitaine', 'bloqueur']]]) {
+    const dessins = poses.flatMap(p => Array.from(GESTES_GLACE[p] || []));
+    exiger(`les gestes de Sur glace en ${vues} vues : cases distinctes de 96 pixels avec appui`,
+      poses.every(p => GESTES_GLACE[p]?.length === vues) && dessins.every(d => d && caseValide(d))
+        && new Set(dessins.map(d => d[2])).size === dessins.length, `${dessins.length} dessins`);
+  }
   const lameDessinee = lignes => { let sx = 0, sy = 0, n = 0; lignes.map(deplier).forEach((l, y) => [...l].forEach((ch, x) => { if (ch === 'b') { sx += x; sy += y; n++; } })); return n >= 2 ? { x: sx / n - ANCRE[0], y: sy / n - ANCRE[1] } : null; };
   const HUIT = ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'];
   let ecartMax = 0, vus = 0, cotes = 0;
