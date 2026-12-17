@@ -14,8 +14,13 @@
  *     5. l'avance dure ses dix matchs habillés, puis la dette prend le relais ou s'éteint, jamais les deux ;
  *     6. la sauvegarde porte la dette tant qu'elle dure, et aucune sans carte ;
  *     7. la carte se pose une fois, sur un patineur à qui elle sert, jamais sur un gardien.
+ *   LE GARDIEN (`DETTE_G`), dans la même ligue, tous les gardiens de chaque club dans le même état :
+ *     8. en avance il accorde moins de buts par départ que sans elle, en dette il en accorde plus.
+ *   LES DEUX SŒURS, chacune dans une run en bêta :
+ *     9. Le trio de l'heure pose l'avance sur au moins deux attaquants du même trio, une fois, et chacun porte sa dette ;
+ *    10. Le substitut qui vole le filet se pose sur un gardien seulement, son compte suit ses buts accordés, départ par départ.
  *
- *   node scripts/check_dette.mjs          # une minute
+ *   node scripts/check_dette.mjs          # deux minutes
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +29,7 @@ import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { equipeReelle } from './lib/vestiaires.mjs';
 import { figer, sequencePour, poserLaSequence } from '../js/run.js';
-import { SLOTS, getPlayerKey, activeLineup, autoRoster, registerHiddenRatings, createTeam, creerLigue, jouerJusqua, lanceeDe, DETTE } from '../js/sim.js';
+import { SLOTS, getPlayerKey, activeLineup, autoRoster, registerHiddenRatings, createTeam, creerLigue, jouerJusqua, lanceeDe, DETTE, DETTE_G, avanceDuGardien } from '../js/sim.js';
 import '../js/greffes.js';
 
 const vrai = p => (p.gp > 0 ? p.g / p.gp : 0);
@@ -67,6 +72,54 @@ borne(`en avance, le petit marqueur approche le rythme d'un premier trio (${DETT
 exiger('en avance, il marque au moins deux fois plus que sans elle', avance.r >= 2 * sans.r, `${d(avance.r)} contre ${d(sans.r)}`);
 borne('en dette, ce qu\'il marque de son rythme sans carte', dette.r / sans.r, 0.3, 0.7);
 exiger('plus forte plus il est poche : l\'avance donne au moins trois fois plus au petit qu\'au gros', avance.r - sans.r >= 3 * Math.max(0, grosAvance.r - grosSans.r), `+${d(avance.r - sans.r)} contre +${d(grosAvance.r - grosSans.r)}`);
+
+/* ---------- le gardien ---------- */
+function filets(seed, etat) {
+  const teams = ligue(seed), L = creerLigue(teams, 82, { graine: `dette:${seed}`, courbe: true });
+  if (etat) for (const t of teams) for (const g of Object.values(t.roster)) if (g && g.p === 'G') g._dette = etat === 'avance' ? { n: 1e9, du: 0 } : { n: 0, du: 1e9 };
+  jouerJusqua(L, Infinity);
+  let b = 0, m = 0;
+  for (const jour of L.calendrier) for (const x of jour) { b += x.feuille.gfA + x.feuille.gfB; m += 2; }
+  return b / m;
+}
+const fil = etat => SEEDS.map(s => filets(s, etat)).reduce((a, x) => a + x, 0) / SEEDS.length, fSans = fil(), fAvance = fil('avance'), fDette = fil('dette');
+informer('les gardiens, buts accordés par départ', `sans carte ${d(fSans)} · en avance ${d(fAvance)} · en dette ${d(fDette)}`);
+borne('en avance, un gardien accorde moins (au plus ce que `max` permet)', fAvance / fSans, DETTE_G.max - 0.03, 0.97);
+borne('en dette, il en accorde plus', fDette / fSans, 1.04, DETTE_G.rend + 0.03);
+
+/* ---------- les deux sœurs ---------- */
+const sœurs = { trio: { ok: false, n: 0, memeTrio: false, encore: true, dettes: 0 }, substitut: { ok: false, patineur: true, comptes: 0, ecart: 0, cle: null, dette: null, fini: false } };
+for (const cle of ['trio', 'substitut']) {
+  let fait = false; const w = sœurs[cle];
+  await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, posee: cle, espion: (m, S, x) => {
+    if (m === 'soir' && !fait && S.R.matchs.length >= 10) {
+      fait = true;
+      if (cle === 'trio') {
+        const c = SLOTS.filter(s => s.group === 'F' && !s.scratch).map(s => ({ s, q: sequencePour(S, s.i) })).filter(y => y.q && y.q.sert).sort((a, b) => b.q.eux.length - a.q.eux.length)[0];
+        if (!c) return;
+        const eux = c.q.eux;
+        w.memeTrio = eux.every(p => SLOTS.some(s => s.group === 'F' && s.unit === c.s.unit && S.roster[s.i] === p)) && !sequencePour(S, SLOTS.find(s => s.group === 'G').i);
+        w.ok = poserLaSequence(S, c.s.i); w.n = eux.filter(p => p._dette && p._dette.n === c.q.matchs).length; w.encore = SLOTS.some(s => sequencePour(S, s.i)); w.eux = eux;
+      } else {
+        const g = SLOTS.filter(s => s.group === 'G' && S.roster[s.i]).map(s => ({ s, q: sequencePour(S, s.i) })).filter(y => y.q && y.q.sert)[0];
+        w.patineur = SLOTS.some(s => s.group === 'F' && sequencePour(S, s.i));
+        if (!g) return;
+        w.ok = poserLaSequence(S, g.s.i); w.cle = getPlayerKey(g.q.p); w.dette = { ...g.q.p._dette }; w.f = avanceDuGardien(g.q.p);
+      }
+    }
+    if (m !== 'match' || !fait) return;
+    if (cle === 'trio') { if (w.eux) w.dettes = Math.max(w.dettes, w.eux.filter(p => p._dette).length); return; }
+    const g = [...Object.values(S.roster), S.toi.rappelG].find(q => q && getPlayerKey(q) === w.cle);
+    if (!g || !w.dette) return;
+    const apres = g._dette ? { ...g._dette } : null, parti = x.feuille && [x.feuille.gardienA, x.feuille.gardienB].includes(g);
+    if (parti && apres) { const ga = x.ga, attendu = w.dette.n > 0 ? ga * (1 / w.f - 1) : -ga * (1 - 1 / DETTE_G.rend); w.comptes++; w.ecart = Math.max(w.ecart, Math.abs(apres.du - w.dette.du - attendu)); }
+    if (!parti && apres && apres.du !== w.dette.du) w.ecart = 1;
+    if (!apres) w.fini = true;
+    w.dette = apres;
+  } });
+}
+exiger('Le trio de l\'heure : au moins deux attaquants du même trio, une fois, chacun sa dette', sœurs.trio.ok && sœurs.trio.n >= 2 && sœurs.trio.memeTrio && !sœurs.trio.encore && sœurs.trio.dettes >= 2, `posée ${sœurs.trio.ok ? 'oui' : 'non'} · ${sœurs.trio.n} en avance · une deuxième ${sœurs.trio.encore ? 'oui' : 'non'}`);
+exiger('Le substitut qui vole le filet : un gardien seulement, son compte suit ses buts accordés', sœurs.substitut.ok && !sœurs.substitut.patineur && sœurs.substitut.comptes >= 5 && sœurs.substitut.ecart < 1e-9, `posée ${sœurs.substitut.ok ? 'oui' : 'non'} · ${sœurs.substitut.comptes} départs lus, écart ${sœurs.substitut.ecart.toExponential(1)}${sœurs.substitut.fini ? ' · dette rendue' : ''}`);
 
 /* ---------- la run ---------- */
 const SOIR = 10, N = 10, vu = { cle: null, v: 0, dette: null, soirs: 0, comptes: 0, ecart: 0, avant: true, garde: false, melange: false, etats: new Set(), offerte: false, posee: false, encore: true, gardien: true };

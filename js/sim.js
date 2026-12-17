@@ -2890,13 +2890,29 @@ function facteurCreation(glace, tireur) {
  * de SA saison. Un gardien à ,920 en 1975 était hors norme, le même chiffre
  * en 2015 est ordinaire — c'est le rapport qui compte, jamais la valeur.
  */
+/*
+ * LA DETTE D'UN GARDIEN (V35, docs/refonte-v35-maths-a.md ; la même régression vers la moyenne que `DETTE`, en buts accordés).
+ * Pendant `g._dette.n` départs il garde comme un bon partant (ses buts accordés ramenés vers `cible` fois ceux de sa ligue,
+ * jamais sous `max` des siens : plus il est poche, plus l'écart est grand), chaque but ainsi épargné s'inscrit à sa dette,
+ * puis il en accorde `rend` fois plus tant qu'elle n'est pas rendue. Le compte se fait sur ses vraies feuilles, ses soirs de
+ * départ seulement. `check_dette` le mesure.
+ */
+export const DETTE_G = { cible: 0.85, max: 0.8, rend: 1.15 };
+const filetVrai = g => { const svLigue = 1 - seasonLancers(g.s)[1] / 100; return borne((1 - (g.sv || svLigue)) / Math.max(0.02, 1 - svLigue), 0.55, 1.60); };
+export const avanceDuGardien = g => Math.max(DETTE_G.max, Math.min(1, DETTE_G.cible / filetVrai(g)));
+const detteDuGardien = g => (!g._dette ? 1 : g._dette.n > 0 ? avanceDuGardien(g) : DETTE_G.rend);
+/** Au sifflet d'un départ : ce que l'avance lui a épargné monte sa dette, ce que la dette lui coûte la rend. */
+export function compterLaDetteDuGardien(g, accordes) {
+  const d = g && g._dette;
+  if (!d) return;
+  if (d.n > 0) { d.du += accordes * (1 / avanceDuGardien(g) - 1); d.n--; } else d.du -= accordes * (1 - 1 / DETTE_G.rend);
+  if (d.n <= 0 && d.du <= 0) delete g._dette;
+}
 function facteurGardien(g) {
   if (!g) return 1.20;
-  const svLigue = 1 - seasonLancers(g.s)[1] / 100;
-  const sv = g.sv || svLigue;
   // Une carte « Réflexes » (S78, js/rarete.js) ou le coach des gardiens (l'atelier) : quelques buts accordés de moins.
   // SES JAMBES (1.0, C4) : chaque 5 points de jambes perdus, 1 % de buts accordés de plus.
-  return borne((1 - sv) / Math.max(0.02, 1 - svLigue), 0.55, 1.60) * mutDe(g, 'arrets') * usureGardien(g);
+  return filetVrai(g) * detteDuGardien(g) * mutDe(g, 'arrets') * usureGardien(g);
 }
 
 /*
