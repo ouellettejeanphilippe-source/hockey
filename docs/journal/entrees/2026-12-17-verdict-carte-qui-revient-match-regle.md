@@ -1,4 +1,4 @@
-# 17 déc. 2026 · Le verdict sur la glace, la carte qui revient, le match réglé
+# 17 déc. 2026 · Le verdict sur la glace, la carte qui revient, le match réglé (4.63.0)
 
 JP, le 17 déc. au matin, sur la carte des quatre idées mises de côté le 16 : « Les quatre, dans l'ordre ».
 
@@ -33,6 +33,6 @@ Le club fort marque un tiers de but de moins : dans un match réglé, il ne joue
 
 ## Où reprendre
 
-- La PR 521 (qui saute, l'élan, 4.61.0) attend son CI ; ce lot-ci part dans une PR à part quand elle est fusionnée, avec un numéro au-dessus des PR ouvertes.
+- Ce lot est parti dans la PR 521 avec « qui saute » et l'élan, en 4.63.0 : la PR était en conflit avec main (la 517 avait fusionné), main a été refusionnée et les trois idées jointes.
 - Pas lancés ici : `check_pouvoirs`, `check_moments_si`, `essai_run`.
 - La run bêta ne donne toujours aucune Coupe sur 64 saisons au robot bâtisseur (borne 4 à 12 rouge, déjà sur main) : à poser à JP.
