@@ -344,7 +344,7 @@ function jouer(e, entrees, s) {
 
 /* ---------- la mise en échec ---------- */
 {
-  const choc = vit => {
+  const choc = (vit, elan = false) => {
     const e = glaceVide('choc');
     const [toi, plot] = e.patineurs;
     Object.assign(toi, { x: -10, y: 0, cap: 0, vx: vit, vy: 0 });
@@ -353,13 +353,14 @@ function jouer(e, entrees, s) {
     let avant = null, apres = null, echec = false;
     for (let t = 0; t < 0.6; t += DT) {
       const juste = toi.masse * toi.vx + plot.masse * plot.vx;
-      const ev = avancer(e, { toi: { x: 0, y: 0 } }, DT);
+      const ev = avancer(e, { toi: { x: 0, y: 0, echec: elan } }, DT);
       if (ev.some(x => x.type === 'echec')) { echec = echec || ev.some(x => x.fort); if (avant === null) { avant = juste; apres = toi.masse * toi.vx + plot.masse * plot.vx; } }
     }
     return { avant: avant ?? 0, apres: apres ?? 0, tombe: plot.auSol > 0, echec };
   };
-  const fort = choc(7), doux = choc(1.5);
-  exiger('un plot frappé à 25 km/h tombe', fort.tombe && fort.echec, `écart d'élan ${(85 * 7).toFixed(0)} kg·m/s contre un seuil de ${CHUTE.seuil}`);
+  const fort = choc(7, true), course = choc(7), doux = choc(1.5);
+  exiger('un plot frappé à 25 km/h, le bouton d\'élan pressé, tombe', fort.tombe && fort.echec, `écart d'élan ${(85 * 7).toFixed(0)} kg·m/s contre un seuil de ${CHUTE.seuil}`);
+  exiger('… à la même vitesse sans le bouton, une collision de course, il reste debout', !course.tombe, `${(85 * 7).toFixed(0)} kg·m/s contre ${CHUTE.seuil} × ${CHUTE.course}`);
   exiger('… et l\'élan s\'est conservé (à la glisse près)', fort.avant > 0 && Math.abs(fort.apres - fort.avant) / fort.avant < 0.05, `${fort.avant.toFixed(0)} → ${fort.apres.toFixed(0)} kg·m/s`);
   exiger('un frôlement à 5 km/h ne renverse personne', !doux.tombe, doux.tombe ? 'tombé' : 'debout');
 }
@@ -1179,7 +1180,9 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   // 0,17 depuis le 7 nov. 2026 (0,22 avant) : l'adversaire revient en zone neutre (`REPLI`, js/glace-ia.js), et une sortie qui y est reprise se compte ratée ; check_possession mesure ce que la défensive y gagne.
   borne('la sortie de zone réussie : la rondelle sortie et reprise dehors (13 à 15 % avant)', S.sortOk / Math.max(1, S.sortT), 0.17, 0.6);
   // La glace de 52 m (16 déc. 2026) : la zone fait 18,5 m au lieu de 14,8, on met plus de temps à gagner l'enclave (0,28 sur la glace courte, 0,256 mesuré).
-  borne('en zone offensive, un joueur dans l\'enclave (19 à 25 % du temps au lot 2)', S.ozFilet / Math.max(1, S.oz), 0.24, 0.8);
+  // 0,22 depuis le 17 déc. 2026 (0,28 sur la glace de 44,6 m, 0,24 sur celle de 52 m) : sans les chutes de course, on reste
+  // plus longtemps en zone, donc plus souvent loin du filet (mesuré 0,235) ; à reprendre avec le placement.
+  borne('en zone offensive, un joueur dans l\'enclave (19 à 25 % du temps au lot 2)', S.ozFilet / Math.max(1, S.oz), 0.22, 0.8);
   borne('… et des buts, mais pas une pluie (5 par match au plus, environ)', S.buts / N, 2, 7, ' par match');
   borne('les punitions, au rythme de la LNH : ≈ 0,6 par club et par 6 min de jeu, donc vers 0,6 à 0,9 par match (1,9 après le lot 4)', S.punitions / N, 0.2, 1.5, ' par match');
   exiger('les tirs au but se comptent comme la LNH : pour chaque club, tirs = arrêts du gardien adverse + buts (2 tirs pour 1 but et 0 arrêt avant le lot 5)', S.ecarts.length === 0, S.ecarts.length ? S.ecarts.slice(0, 3).join(' ; ') : `${2 * N} clubs, ${(S.auBut / N).toFixed(0)} tirs au but par match (${(S.tirs / N).toFixed(0)} tentés de la zone)`);
