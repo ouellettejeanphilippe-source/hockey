@@ -9,12 +9,18 @@
  *
  * Sans navigateur : le robot bâtisseur joue une run bêta, ses premiers soirs se rejouent au match à cartes.
  *
+ *   LE VERDICT  ta carte revient sur la glace à la seconde où elle se règle, sa face et un mot (But, Arrêt, Bloquée, Pas partie…).
+ *   ELLE REVIENT une carte qui a marqué ou fait son travail quitte la défausse pour le dessus du paquet.
+ *   RÉGLÉ       en troisième période, à trois buts d'écart ou plus, plus aucun arrêt.
+ *
  *   node scripts/check_arret.mjs          # SOIRS=8, GRAINE=7 ; une vingtaine de secondes
  */
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, enLisant, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, paquetDuMatch } from '../js/run.js';
 import { avancer, sauterAuMatch, elanDe, ELAN, REGLE } from '../js/combat.js';
+import { lignesDeCartes, brancherLArret } from '../js/arret.js';
+brancherLArret({ esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`) });
 
 const SOIRS = Number(process.env.SOIRS || 8), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
 const gardes = [];
@@ -76,4 +82,28 @@ exiger('la jauge reste entre −100 et 100', bornes);
 exiger('un but pousse l\'élan vers le club qui marque', buts > 10 && versLeMarqueur, `${buts} buts`);
 exiger('plein, l\'élan paie un point de budget au prochain arrêt, puis retombe', pleins === 0 || (payes >= pleins && retombes >= pleins), `${pleins} fois plein, ${payes} payé, ${retombes} retombé`);
 informer('jauges pleines', `${pleins} en ${gardes.length} soirs`);
+
+/* ---------- le verdict, la carte qui revient, le match réglé ---------- */
+let revenues = 0, doubles = 0, enRegle = 0, dits = 0, verdicts = 0, sansFace = 0, etrangers = 0;
+const mots = {};
+gardes.forEach((R0, n) => {
+  const M = ouvrir(R0), h = M.humain, lire = enLisant(`suite:${n}`);
+  for (let k = 0; !M.fini && k < 300; k++) {
+    // Un arrêt offert en troisième à trois buts d'écart : le match réglé ne devait plus arrêter.
+    if (M.horloge >= 40 && M.horloge < 60 && Math.abs(M.pointage.A - M.pointage.B) >= REGLE.REGLE_ECART) enRegle++;
+    avancer(M, lire(M));
+  }
+  dits += M.lignes.filter(l => l.regle).length;
+  for (const c of ['A', 'B']) {
+    const S = M[c], ids = [...S.pioche, ...S.main, ...S.defausse].map(x => x.id);
+    revenues += S.revenues; if (new Set(ids).size !== ids.length) doubles++;
+  }
+  for (const e of lignesDeCartes(M)) if (e.verdict) {
+    verdicts++; const mot = e.verdict.match(/<b>([^<]+)<\/b><\/div>$/); if (!mot || !e.verdict.includes('class="cj ')) sansFace++; else mots[mot[1]] = (mots[mot[1]] || 0) + 1;
+    const l = M.lignes[Number(e.cle.slice(1))]; if (l.cote !== h && !(l.contre && l.par)) etrangers++;
+  }
+});
+exiger('en troisième, à trois buts d\'écart, plus aucun arrêt', enRegle === 0, `${enRegle} arrêts offerts, ${dits} matchs réglés dits dans le fil`);
+exiger('une carte qui a servi revient sur le paquet, sans se dédoubler', revenues > 0 && doubles === 0, `${revenues} revenues en ${gardes.length} soirs, ${doubles} paquets à doublon`);
+exiger('le verdict porte la face de ta carte et son mot, jamais la carte d\'en face', verdicts > 5 && sansFace === 0 && etrangers === 0, `${verdicts} verdicts : ${Object.entries(mots).map(([m, q]) => `${m} ${q}`).join(', ')}`);
 verdict();

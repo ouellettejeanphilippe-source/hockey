@@ -239,12 +239,26 @@ export function majBanc(t, force = false) {
   if (banc) banc.innerHTML = bancHtml(M);
 }
 
+/*
+ * LE VERDICT SUR LA GLACE (JP, 17 déc. 2026 : les quatre idées, « dans l'ordre ») : ta carte revient à l'écran au moment où elle se règle, avec son mot,
+ * pour que tu voies ce que ton choix a donné sans lire le fil. Seulement tes cartes : la tienne qui marque, qu'on arrête, qu'on bloque ou qui ne part pas,
+ * et celle qui a contré la leur. Une ligne d'effet (« il se jette devant leurs lancers ») n'est pas un verdict.
+ */
+const CLE_DU_NOM = new Map(Object.entries(CARTES).map(([k, d]) => [d.nom, k]));
+function verdictHtml(l, h) {
+  const mienne = l.cote === h, nom = mienne ? l.carte : l.contre ? l.par : null, cle = nom && CLE_DU_NOM.get(nom.replace(/ ★$/, ''));
+  if (!cle) return null;
+  const v = !mienne ? ['Contré', 'bon'] : l.but ? ['But', 'bon'] : l.contre ? ['Bloquée', 'mauvais'] : l.rendu || l.avorte ? ['Pas partie', 'neutre'] : l.cq ? ['Arrêt', 'mauvais'] : l.fort ? ['Gagnée', 'bon'] : l.rate ? ['Ratée', 'mauvais'] : null;
+  return v && `<div class="gl-verdict ${v[1]}" role="status">${faceDeJeu({ cle, sorte: 'carte' })}<b>${v[0]}</b></div>`;
+}
+
 /* Les entrées de cartes du fil : l'arrêt et ses deux cartes, puis ce que chaque carte a tenté, étouffé, rendu. */
 export function lignesDeCartes(M) {
   const out = [], h = M.humain || 'A';
   M.lignes.forEach((l, i) => {
     if (l.sorte === 'paire') { const c = l.arret.cartes; out.push({ type: 'carte', instant: l.t, cote: null, cle: `l${i}`, pause: 900, html: `<b class="live-jeu-mot">🃏 ${esc(l.texte)}</b> Toi : <b>${esc(c[h].nom)}</b> · eux : <b>${esc(c[autre(h)].nom)}</b>. ${esc(l.arret.texte || '')}` }); }
-    else if (l.carte) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 350, fort: !!l.but, html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` });
+    else if (l.carte) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 350, fort: !!l.but, verdict: verdictHtml(l, h), html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` });
+    else if (l.revient) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 0, html: `<b class="live-jeu-mot">↩ ${esc(CARTES[l.revient].nom)}</b> ${l.cote === h ? 'Elle a servi : elle revient sur ton paquet, tu la repiges au prochain arrêt.' : 'Elle a servi : elle revient sur leur paquet.'}` });
     else if (l.enferme) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 0, html: `<b class="live-jeu-mot">⛓ ENFERMÉ</b> ${esc(l.texte)}` });
   });
   return out;

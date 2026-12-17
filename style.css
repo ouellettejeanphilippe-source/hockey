@@ -4127,7 +4127,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 
 /* ---- Le filtre du fil : les jeux marquants ou tous les tirs ; en pause, il s'efface ---- */
 /* LA GLACE DU DIRECT (js/glace.js) : de l'information, pas du décor — un aplat clair, des filets, des points aux couleurs des deux clubs ; un point arrive en fondu, une fois. Trop basse pour la patinoire, la fenêtre la cache. */
-.live-glace { flex: none; padding: var(--esp-2) var(--esp-3) 0; }
+.live-glace { position: relative; flex: none; padding: var(--esp-2) var(--esp-3) 0; }
 .live-glace[hidden] { display: none; }
 .gl-cadre { position: relative; width: min(100%, 353px); margin: 0 auto; }
 .gl-svg { display: block; width: 100%; height: auto; max-height: 150px; }
@@ -4213,6 +4213,13 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-pt.but { stroke: var(--noir); stroke-width: 1; }
 .gl-pt.fixe { animation: none; }
 .som-glace { padding: var(--esp-2) var(--esp-3) 0; }
+/* Le verdict de ta carte, posé sur la glace quand elle se règle : la face en petit, son mot dessous, puis il s'en va (js/direct.js). */
+.gl-verdict { position: absolute; left: 50%; top: 50%; z-index: 3; width: 104px; display: grid; gap: var(--esp-1); justify-items: center; pointer-events: none; translate: -50% -50%; animation: gl-verdict 2.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.gl-verdict .cj { width: 100%; box-shadow: var(--ombre); border-radius: var(--r-1); }
+.gl-verdict b { padding: 4px 10px; border-radius: var(--r-2); background: var(--noir); border: 1px solid currentColor; font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.gl-verdict.bon b { color: var(--bon); } .gl-verdict.mauvais b { color: var(--mauvais); } .gl-verdict.neutre b { color: var(--encre-2); }
+@keyframes gl-verdict { 0% { opacity: 0; scale: 0.7; } 12%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.96; translate: -50% -62%; } }
+@media (prefers-reduced-motion: reduce) { .gl-verdict { animation: none; } }
 .gl-dit { min-height: 1.5em; padding-top: var(--esp-1, 4px); font-size: var(--t-1); line-height: 1.3; color: var(--encre-3); text-align: center; }
 @media (max-height: 699px) { .live-glace { display: none; } }
 .live-filtre { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); flex-wrap: wrap; padding: var(--esp-2) var(--esp-3) 0; font-size: var(--t-1); color: var(--encre-3); }

@@ -41,6 +41,7 @@ Le bâtisseur : 108,5 points et 80 % de séries sur main, 110,6 et 88 % ici. **A
 
 ## Où reprendre
 
-- Deux commits en local sur `claude/project-thread-8pgry7`, partis de main 5d454f9 ; rien de poussé, la version n'a pas bougé (à prendre au-dessus de toutes les PR ouvertes au moment de pousser : `js/version.js`, `sw.js`). Copie : `/mnt/project-files/v35-main/qui-saute-et-elan.patch`.
-- Attendu de JP : sa carte sur les quatre idées ; son avis sur les chiffres de l'élan et sur « la carte de badge est portée par l'unité nommée » ; la Coupe en bêta.
+- Poussé le 17 déc. (JP, sur carte : « Pousser et ouvrir la PR ») : PR 521, 4.61.0, fusion au CI vert.
+- JP a répondu « Les quatre, dans l'ordre » pour les quatre idées : la suite est dans `2026-12-17-verdict-carte-qui-revient-match-regle.md`.
+- Attendu de JP : son avis sur les chiffres de l'élan et sur « la carte de badge est portée par l'unité nommée » ; la Coupe en bêta.
 - Les robots de la run ne nomment pas qui saute et le robot adverse non plus : à voir si JP veut que l'adversaire le fasse.

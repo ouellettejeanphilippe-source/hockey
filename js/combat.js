@@ -49,7 +49,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1.1, BUDGET: 2, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30,
+  Q_JEU: 1.1, BUDGET: 2, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -574,7 +574,7 @@ function preparer(club, c, de, graine, frais = false, pret = null) {
   const etoiles = new Set(Object.values(L).filter(p => p && p.p !== 'G' && listeDe(p) && niveauDe(p, listeDe(p)) >= ETOILE));
   const S = { c, T, L, U, G, nom: club.nom, tag: club.tag, saison: club.saison, chef: club.chef || null, ville: club.ville || club.tag, collection: { entrees: [], sorties: [], brisees: [] }, deSuite: 0, epuisees: [], etoiles,
     pression: 0,
-    pioche: [], main: [], defausse: [], ceinture: { ...REGLE.CEINTURE }, arret: 1, mur: 0, bloc: 0, bloqueur: null, reservoir: null, mineureDue: false,
+    pioche: [], main: [], defausse: [], revenues: 0, ceinture: { ...REGLE.CEINTURE }, arret: 1, mur: 0, bloc: 0, bloqueur: null, reservoir: null, mineureDue: false,
     blesses: [], finis: [], physio: [], tete: null, annonce: null, volJoue: false, cq: { n: 0, tirees: 0, buts: 0 }, jouePer: [0, 0, 0], cartesJouees: 0, jouees: {}, donne: {},
     poses: [], ordres: [], suivante: null, glace: null, coach: 'apparie', apparie: 0, credit: { F: [0.3, 0.2, 0.1, 0], D: [0.2, 0.1, 0] }, court: null, six: false, vol: null, rendues: 0, echanges: 0, nouvelles: [], memoire: { tetes: [], porteurs: new Map() }, remplacement: null, robot: 'lecture', derniere: null };
   S.identite = identiteDe(club.saison, club.tag);
@@ -867,7 +867,16 @@ function ouvrirLeMatch(M) {
   const C = M.cours = { profil: {}, taux: null, lignes: M.lignes, arrets: 0, tMax: 0 };
   // LE MODE LÉGER (une saison simulée d'un coup) : ni ligne de journal ni instantané d'état ; la feuille, elle, est la même.
   C.dire = M.leger ? () => {} : (t, cote, texte, x = {}) => C.lignes.push({ t, cote, texte, ...x, tirs: { A: tirsDe(M, 'A'), B: tirsDe(M, 'B') } });
-  C.donner = (S, cle, k, n = 1) => { const x = S.donne[cle] = S.donne[cle] || { n: 0, buts: 0, utile: 0, chances: 0, plus: 0, moins: 0, coups: 0 }; x[k] += n; };
+  /*
+   * LA CARTE QUI A SERVI REVIENT SUR LE PAQUET (JP, 17 déc. 2026 : les quatre idées, « dans l'ordre ») : une carte qui marque, ou qui fait ce pour quoi
+   * on l'a jouée (le tir bloqué, la mineure provoquée, la bagarre gagnée, le but volé), quitte la défausse et se repose sur le dessus : tu la repiges au
+   * prochain arrêt. La récompense du match est la carte elle-même. Une carte d'une fois reste partie (elle n'est jamais à la défausse).
+   */
+  C.donner = (S, cle, k, n = 1) => { const x = S.donne[cle] = S.donne[cle] || { n: 0, buts: 0, utile: 0, chances: 0, plus: 0, moins: 0, coups: 0 }; x[k] += n;
+    if (k !== 'buts' && k !== 'utile') return;
+    const i = S.defausse.findIndex(y => y.cle === cle); if (i < 0) return;
+    S.pioche.push(S.defausse.splice(i, 1)[0]); S.revenues++;
+    C.dire(M.horloge, S.c, `${CARTES[cle].nom} a servi : elle revient sur ${S.c === M.humain ? 'ton' : 'leur'} paquet`, { mineur: true, moteur: true, revient: cle }); };
   profiler(M);
   M.file.push({ genres: { A: 'ouverture', B: 'ouverture' }, rdv: true, fondus: { A: [], B: [] } });
 }
@@ -1036,6 +1045,16 @@ function admis(M, s, t) {
   return conforme(M, s);
 }
 const arretDe = (genres, plus = {}) => ({ genres, rdv: false, fondus: { A: [], B: [] }, ...plus });
+/*
+ * LE MATCH RÉGLÉ NE T'ARRÊTE PLUS (JP, 17 déc. 2026 : les quatre idées, « dans l'ordre ») : en troisième période, à trois buts d'écart ou plus, plus
+ * aucun arrêt, ni le rendez-vous ni celui que le match amène. Les coachs finissent le match ; si l'écart retombe à deux, les arrêts reprennent.
+ * C'est dit une fois, dans le fil.
+ */
+function regle(M, t) {
+  if (t < 40 - EPS || t >= 60 || Math.abs(M.pointage.A - M.pointage.B) < REGLE.REGLE_ECART) return false;
+  if (!M.regleDit) { M.regleDit = true; M.cours.dire(t, null, `${REGLE.REGLE_ECART} buts d'écart en troisième : le match est réglé, les coachs le finissent`, { mineur: true, moteur: true, regle: true }); }
+  return true;
+}
 /* Après chaque présence : les moments que le match amène, les rendez-vous, les entractes, la fin. */
 function apresLaPresence(M) {
   const t = M.horloge, J = M.journal, P = M.presences[M.presences.length - 1];
@@ -1049,7 +1068,7 @@ function apresLaPresence(M) {
     }
     M.livre.push({ t, sorte: 'entracte' });
     M.cours.dire(t, null, `Fin de la ${ORDF[per - 1]} période`, { sorte: 'sirene' });
-    M.file.push(arretDe({ A: 'ouverture', B: 'ouverture' }, { rdv: true }));
+    if (!regle(M, t)) M.file.push(arretDe({ A: 'ouverture', B: 'ouverture' }, { rdv: true }));
     return;
   }
   if (pres(t, 60)) {
@@ -1075,6 +1094,7 @@ function apresLaPresence(M) {
   if (t > 60) return;
   if (pres(t, 55)) { if (Math.abs(M.pointage.A - M.pointage.B) <= 1) M.file.push(arretDe({ A: 'finserree', B: 'finserree' })); return; }
   if (pres(t, 59)) { const d = M.pointage.A - M.pointage.B; if (Math.abs(d) === 1 && !M.A.six && !M.B.six) M.file.push(arretDe(d < 0 ? { A: 'derniere', B: 'garder' } : { A: 'garder', B: 'derniere' })); return; }
+  if (regle(M, t)) return;
   // La mi-période : au premier arrêt de jeu à partir de 10:00 (à 13:00 au plus tard, au changement). Ce que le match amène à cette seconde s'y fond.
   const sifflet = P && !['changement', 'changement de vague'].includes(P.fin);
   if (tp >= 10 - EPS && tp < 18 && !M.mi[per] && (sifflet || tp >= 13 - EPS)) {
