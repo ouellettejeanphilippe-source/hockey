@@ -29,7 +29,7 @@ import {
   SLOTS, CAP, SONNE, SONNES_ELITE, ENERGIE_REF, ENERGIE_RECUP_JOUR, createTeam, autoRoster, trioAuMieux, trioAuMieuxASaPosition, registerHiddenRatings, getHiddenRatings, getPersonKey, getPlayerKey, teamStrength,
   avecHasardIsole, feuilleVierge, playGame, simulerGrosMatch, activeLineup, depenserEnergie, recupererEnergie, energieDe, jambesGardien, fits, getPositionPenalty, accordsDeLigne, tirsTotal, effetsDesJoueurs, remettreAZero,
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
-  momentsDuSoir, poserLancees, compterLaDette, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
+  momentsDuSoir, poserLancees, surveilleDe, compterLaDette, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
 import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart } from './collection.js';
@@ -1342,6 +1342,9 @@ function ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie }) {
     const L = habilles.get(T), sur = L.filter(p => p._lancee && !p._lancee.panne), panne = L.filter(p => p._lancee && p._lancee.panne);
     if (sur.length) out.push({ mot: `Sur sa lancée, ${qui}`, texte: `${noms(sur)} ${sur.length > 1 ? 'finissent' : 'finit'} mieux ce soir.` });
     if (panne.length) out.push({ mot: `En panne, ${qui}`, texte: `${noms(panne)} ${panne.length > 1 ? 'finissent' : 'finit'} moins bien ce soir.` });
+    // La vedette surveillée (`SURVEILLE`, js/sim.js) : celui par qui tout passe est couvert, et il finit moins bien.
+    const vu = surveilleDe(Object.fromEntries(L.map((p, k) => [k, p])));
+    if (vu) out.push({ mot: `Surveillé, ${qui}`, texte: `${nomCourt(vu.p)} a marqué ${Math.round(vu.part * 100)} % des buts des dix derniers matchs : l'adversaire le couvre, il finit moins bien ce soir.` });
   }
   return out;
 }
@@ -2013,7 +2016,7 @@ export function retoursDuJour(S) {
 export const CLOCHE = { JAMBES: 70, POSITION: 2.5, CRANS: 2, MIEUX: 2 }; // POSITION : en points de cote ; l'aile opposée (2) passe, un centre à l'aile (3) et un ailier au centre (5) se disent tant qu'ils ne s'y sont pas faits
 export const coteDe = (S, p) => cote20(p, S.donnees.shard(p.s).players) ?? 0;
 export function ceQuiCloche(S) {
-  const T = S.toi, r = S.roster, out = new Map(), sain = p => p && !T.injured.has(p);
+  const T = S.toi, r = S.roster, out = new Map(), sain = p => p && !T.injured.has(p), vu = surveilleDe(activeLineup(T));
   for (const s of HABILLES) {
     const p = r[s.i];
     if (!sain(p)) continue;
@@ -2027,6 +2030,7 @@ export function ceQuiCloche(S) {
     const etat = s.group !== 'G' ? lanceeDe(p, p._recents) : null;
     if (etat === 'dette') out.set(s.i, { sorte: 'dette', n: Math.max(0.1, p._dette.du) });
     else if (etat === 'doute') out.set(s.i, { sorte: 'panne', n: p._recents.length });
+    else if (vu && vu.p === p) out.set(s.i, { sorte: 'surveille', n: Math.round(vu.part * 100) });
   }
   // Le réserviste qui dépasse un habillé : dit une fois, sur le plus faible de son groupe dont il peut jouer la case.
   for (const x of CASES.filter(s => s.scratch && sain(r[s.i]) && r[s.i].p !== 'G').map(s => r[s.i]).sort((a, b) => coteDe(S, b) - coteDe(S, a))) {
