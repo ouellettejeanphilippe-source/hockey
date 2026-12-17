@@ -991,6 +991,22 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   exiger('… de la zone, le même bâton, le tir va au filet', Math.abs(zone.ang - 0.45) > 0.2 && zone.fond === false, `${zone.ang.toFixed(2)} rad`);
 }
 {
+  // UN COÉQUIPIER LAISSE PASSER LA PASSE D'UN AUTRE (`BATON.laisse`) : le passeur, un troisième sur la ligne, le joueur visé au bout.
+  const e = enScene('laisse', null, 18);
+  const [p, tiers, vise] = surGlace(e, 'A');
+  for (const o of surGlace(e, 'B')) Object.assign(o, { x: 20, y: 10, vx: 0, vy: 0 });
+  Object.assign(p, { x: -6, y: 0, cap: 0, vx: 0, vy: 0 });
+  Object.assign(tiers, { x: 0, y: -0.9, cap: Math.PI / 2, vx: 0, vy: 0 });
+  Object.assign(vise, { x: 6, y: 0, cap: Math.PI, vx: 0, vy: 0 });
+  for (const s of surGlace(e, 'A')) if (![p, tiers, vise].includes(s)) Object.assign(s, { x: -20, y: -10, vx: 0, vy: 0 });
+  const lm = lame(p); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: p.id });
+  Object.assign(e.rondelle, { vx: BATON.passe, vy: 0, porteur: null, passeDe: p.id, passeVers: vise.id }); p.lachee = BATON.lachee;
+  const im = Object.fromEntries(e.patineurs.map(q => [q.id, { x: 0, y: 0 }]));
+  let prise = null;
+  for (let t = 0; t < 1.5 && !prise; t += DT) prise = avancer(e, im, DT).find(x => x.type === 'prise') || null;
+  exiger('une passe visée à un coéquipier ne s\'arrête pas sur la lame d\'un troisième qui croise sa route', !!prise && prise.qui === vise.id, prise ? (prise.qui === vise.id ? 'le joueur visé la prend' : 'le troisième l\'a prise') : 'personne');
+}
+{
   // LA SORTIE DE ZONE : le défenseur derrière son filet, libre, attend que les siens se placent, puis passe à un avant.
   const e = enScene('sortie');
   const A = surGlace(e, 'A'), d = A.find(s => s.poste === 'D');
