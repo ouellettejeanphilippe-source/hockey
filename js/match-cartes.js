@@ -14,7 +14,7 @@
  */
 import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { couleurVive } from './logos.js';
-import { creerMatch, avancer, lectureDuJeu, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, ADJOINTS, CARTES, FAMILLE, REGLE, RENCONTRES } from './combat.js';
+import { creerMatch, avancer, lectureDuJeu, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, ADJOINTS, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN } from './combat.js';
 import { chargerOrigines } from './origines.js';
 import { diffuserMatch } from './direct.js';
 import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel } from './arret.js';
@@ -134,6 +134,8 @@ const REGLES = () => [
   `Une CARTE change des chances, elle ne garantit rien. Une carte d'attaque tente un jeu : il part ${Math.round(100 * REGLE.P_DEPART)} fois sur 100 (${Math.round(100 * REGLE.P_DEPART_ECHAPPEE)} pour l'échappée) ; s'il part, le lancer se tire comme tout lancer, avec les cotes du tireur et du gardien.`,
   'Le résultat vient de la paire. Une carte ne bat pas l\'autre : la paire déplace des chances.',
   ...Object.values(RENCONTRES).map(r => `· ${r.texte}`),
+  'QUI SAUTE : à un arrêt à forces égales, tu touches le trio et la paire qui prennent la mise en jeu, au bas de la glace. Une carte de badge est alors jouée par un joueur de cette unité, ou elle attend. Cette présence est en plus de la rotation : en abuser vide ses jambes.',
+  `L'ÉLAN : la barre sous la glace, de −100 à 100. Un but le pousse de ${ELAN.BUT} vers le club qui marque, une punition tuée de ${ELAN.TENU}, une bagarre gagnée de ${ELAN.BAGARRE}, une carte de foule ou de vestiaire de ${ELAN.CARTE}, un coup ou une rondelle gelée de ${ELAN.GEL} ; il perd la moitié de ce qu'il vaut à chaque ${ELAN.DEMI_VIE} minutes de jeu. Le club qui l'a lance jusqu'à ${Math.round(100 * ELAN.TIRS)} % de plus. Plein, il te donne un point de budget de plus au prochain arrêt, puis il retombe à zéro. Le temps d'arrêt coupe le leur de moitié.`,
   'PRÉSENCE : le temps qu\'une unité passe sur la glace avant de changer, 40 à 70 secondes le plus souvent.',
   'UNITÉ : un trio ou une paire. JAMBES : la jauge d\'une unité pendant le match ; elles baissent sur la glace et remontent au banc. Quatre mots : frais, bon, fatigué, à bout. Une unité à bout joue moins bien et ses joueurs s\'usent.',
   'USÉ : l\'étiquette d\'un joueur que la saison a fatigué. Il peut se blesser quand une carte le pousse ; la carte donne alors son risque de blessure et, s\'il y a lieu, le risque de le perdre.',

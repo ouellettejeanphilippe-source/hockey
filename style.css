@@ -4200,6 +4200,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-elan .b { color: var(--gl-b); }
 .gl-elan i { position: relative; height: 8px; border-radius: var(--r-1); overflow: hidden; background: color-mix(in srgb, var(--encre) 14%, transparent); }
 .gl-elan i::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: 1px; background: color-mix(in srgb, var(--encre) 50%, transparent); }
+.gl-elan i.plein { outline: 2px solid var(--or); outline-offset: 1px; }
 .gl-elan u { position: absolute; top: 0; bottom: 0; transition: left 800ms var(--e-sortie), width 800ms var(--e-sortie); }
 .gl-dit b { color: var(--encre); }
 .gl-glace { fill: var(--patinoire); stroke: color-mix(in srgb, var(--encre) 35%, transparent); stroke-width: 1; }
@@ -5376,7 +5377,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-main > .cj-carte { position: relative; flex: none; touch-action: pan-x; -webkit-touch-callout: none; user-select: none; width: var(--l); margin-left: calc(var(--pas) - var(--l)); transform-origin: 50% 120%; transform: rotate(calc(var(--d) * 30deg / max(6, var(--n)))) translateY(calc(var(--d) * var(--d) * 60px / (var(--n) * var(--n)))); transition: transform 0.15s ease-out; }
 #cartesModal .cj-main > .cj-carte:first-child { margin-left: 0; }
 /* La zone de jeu, c'est la glace : calée sur la patinoire debout du direct (`caler`, js/arret.js), elle porte les cartes posées, le budget, « Au jeu » et deux liens ; elle s'allume quand la carte qu'on tient est dessus. */
-#cartesModal .cj-zone { position: fixed; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); padding: 20% 5% 14%; border: 3px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: 33% / 14%; background: color-mix(in srgb, var(--or) 12%, transparent); transition: background 0.15s, border-color 0.15s; }
+#cartesModal .cj-zone { position: fixed; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); padding: 12% 5% 9%; border: 3px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: 33% / 14%; background: color-mix(in srgb, var(--or) 12%, transparent); transition: background 0.15s, border-color 0.15s; }
 #cartesModal .cj-zone.vise { border-style: solid; border-color: var(--or); background: color-mix(in srgb, var(--or) 34%, transparent); }
 #cartesModal .cj-posees { flex: 1; width: 100%; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: var(--esp-2); min-height: 0; }
 #cartesModal .cj-posees > .cj-carte { flex: none; width: min(84px, 46%); touch-action: none; user-select: none; -webkit-touch-callout: none; }
@@ -5387,8 +5388,16 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-pts { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); }
 #cartesModal .cj-pts i { width: 12px; height: 12px; border: 2px solid var(--or); border-radius: 50%; }
 #cartesModal .cj-pts i.plein { background: var(--or); }
+/* Le détail de l'arrêt passe par-dessus la zone de jeu, opaque : dessous, la zone le traversait et ses mots ne se lisaient plus (vu à 390 px, 17 déc. 2026). */
+#cartesModal .cj-detail { position: relative; z-index: 2; padding: var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); box-shadow: 0 -8px 24px color-mix(in srgb, var(--noir-pur) 50%, transparent); }
 /* Qui saute : au bas de la glace, ton bout ; deux rangées de jetons de 44 px, le rang et les jambes, celui qui prend la mise en jeu à la couleur du club. */
 #cartesModal .cj-saute { flex: none; width: calc(100% + 36px); display: grid; gap: var(--esp-1); }
+#cartesModal .cj-zone.court { gap: var(--esp-1); padding: var(--esp-2); border-radius: var(--r-2); }
+#cartesModal .cj-zone.court .cj-saute { width: 100%; grid-template-columns: 4fr 3fr; }
+#cartesModal .cj-zone.court .cj-u { max-width: none; }
+#cartesModal .cj-zone.court .cj-posees > .cj-carte { width: 54px; }
+#cartesModal .cj-zone.court .cj-jouer, #cartesModal .cj-zone.court .cj-liens { flex: none; }
+#cartesModal .cj-eux { flex: none; max-width: calc(100% + 36px); overflow: hidden; padding: 0 var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); font: 600 var(--t-1)/1.6 var(--display); letter-spacing: 0.02em; white-space: nowrap; text-overflow: ellipsis; color: var(--encre); }
 #cartesModal .cj-su { display: grid; gap: 2px; min-width: 0; }
 #cartesModal .cj-su small { overflow: hidden; padding-inline: var(--esp-1); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); font: 600 var(--t-1)/1.4 var(--display); letter-spacing: 0.02em; white-space: nowrap; text-overflow: ellipsis; color: var(--encre); }
 #cartesModal .cj-su > span { display: flex; gap: var(--esp-1); }

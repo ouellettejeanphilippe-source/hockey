@@ -65,7 +65,7 @@ function detailHtml(o) {
   const L = o.lecture || [], val = l => (l[2] ? `${l[2][0]} à ${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : l[1]);
   const faits = [o.metier ? `forte : ${nomCourt(o.metier.joueur)}, ${nomDuBadge(o.metier.badge)}` : null, o.vise ? `vise ${o.vise.nom}` : null, o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? `par ${nomCourt(o.porteur)}` : null, /^sans|^rien/.test(o.cout || 'rien') ? null : o.cout,
     o.part ? `part ${pct(o.part)}` : null, o.mesure ? `${o.vuDit || 'vu par l\'arbitre'} ${pct(o.mesure)}${o.sanction ? ` · ${o.sanction}` : ''}` : null,
-    o.risque ? `blessure ${pct(o.risque.blessure)}` : null, o.phase && o.phase.sienne && o.phase.k === 1 ? `sa phase : ${PHASES[o.phase.sienne]}` : null].filter(Boolean), mot = l => String(l[0]).replace(' · ', ', ');
+    o.risque ? `blessure ${pct(o.risque.blessure)}` : null, o.elan === 'coupe' ? 'coupe leur élan de moitié' : o.elan ? `élan +${o.elan}` : null, o.phase && o.phase.sienne && o.phase.k === 1 ? `sa phase : ${PHASES[o.phase.sienne]}` : null].filter(Boolean), mot = l => String(l[0]).replace(' · ', ', ');
   const duel = L.length === 2 ? `${mot(L[0])} ${val(L[0])} contre ${mot(L[1])} ${val(L[1])}` : '';
   const ph = o.phase && o.phase.k !== 1 ? `<p class="fj-cond ${o.phase.k > 1 ? 'oui' : 'non'}">${o.phase.k > 1 ? 'Dans sa phase' : `À contre-pied (sa phase : ${PHASES[o.phase.sienne]})`} · ${ecartPhase(o.phase.k)} de chance et de durée</p>` : '';
   const cond = o.condition ? `<p class="fj-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? 'Condition remplie' : 'Condition pas remplie'} : ${esc(o.condition.dit)}</p>` : '';
@@ -110,11 +110,13 @@ function momentHtml(M) {
   const rangee = g => { const k = g === 'F' ? m.toi.trio : m.toi.paire, S = M[h];
     return `<div class="cj-su"><small>${g === 'F' ? 'Trio' : 'Paire'} · ${(S.U[g][k] || []).map(famille).join(', ')}</small><span>${S.U[g].map((js, u) => (js.length ? `<button type="button" class="cj-u${u === k ? ' choisi' : ''}" data-a="sauter" data-v="${g}:${u}" aria-pressed="${u === k}" aria-label="${esc(nomUnite(g, u))} : ${js.map(famille).join(', ')} · ${motJambes(jambesDUnite(S, g, u))}">${u + 1}${barre(jambesDUnite(S, g, u), false)}</button>` : '')).join('')}</span></div>`; };
   const saute = m.mineure ? '' : `<div class="cj-saute" role="group" aria-label="Qui saute sur la glace">${rangee('F')}${rangee('D')}</div>`;
+  // En face, dans leur bout : le trio qu'ils envoient, quand tu le vois (chez toi, le dernier changement est à toi). C'est contre lui que tu nommes le tien.
+  const enFace = !m.mineure && u ? `<p class="cj-eux">Leur ${ORD[u.trio]} trio · Att. ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Déf. ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}</p>` : '';
   const change = !m.mineure && (m.toi.trio !== m.coach.trio || m.toi.paire !== m.coach.paire);
-  const plus = f.plus ? `<div class="fc"><p class="sit">${esc(m.nom)} · ${esc(m.situation)}</p>${m.phase ? `<p class="eux">Mise en jeu ${PHASES[m.phase]} : une carte de cette phase vaut ${ecartPhase(REGLE.PHASE_FORTE)}.</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${glace}${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}
+  const plus = f.plus ? `<div class="fc cj-detail"><div class="fh"><h3>${esc(m.nom)}</h3><button type="button" class="btn" data-a="plus">Fermer</button></div><p class="sit">${esc(m.situation)}</p>${m.phase ? `<p class="eux">Mise en jeu ${PHASES[m.phase]} : une carte de cette phase vaut ${ecartPhase(REGLE.PHASE_FORTE)}.</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${glace}${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}
       <p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p></div>` : '';
   return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)} · ${esc(m.situation)}">${plus}
-    <div class="cj-zone${posees.length ? ' pleine' : ''}"><div class="cj-posees">${posees.length ? posees.map(x => bouton(x, 0)).join('') : '<i class="cj-invite">Dépose tes cartes sur la glace</i>'}</div>
+    <div class="cj-zone${posees.length ? ' pleine' : ''}">${enFace}<div class="cj-posees">${posees.length ? posees.map(x => bouton(x, 0)).join('') : '<i class="cj-invite">Dépose tes cartes sur la glace</i>'}</div>
       ${f.refus ? `<p class="cj-pied">${esc(f.refus)}</p>` : ''}
       <div class="cj-jouer"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span><button type="button" class="btn go" data-a="jouer">${posees.length || change ? 'Au jeu' : 'Passer'}</button></div>
       ${saute}
@@ -293,7 +295,9 @@ export function brancherLaMain(racine, rendre) {
   const caler = () => {
     const z = racine.querySelector('.feuille.moment .cj-zone'), g = document.querySelector('#liveModal .live-glace'), c = g && g.querySelector('.gl-cadre');
     if (g) g.classList.toggle('arret', !!z);
-    if (z && c) { const b = c.getBoundingClientRect(); Object.assign(z.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); }
+    // Sur un écran court, la patinoire est trop petite pour porter la zone (les jetons de 44 px n'y tiennent pas) : la zone prend alors la largeur de l'écran.
+    if (z && c) { const b = c.getBoundingClientRect(), court = b.height < 440 || b.width < 190, l = court ? Math.min(b.left, 8) : b.left, w = court ? Math.max(b.width, window.innerWidth - 2 * l) : b.width;
+      z.classList.toggle('court', court); Object.assign(z.style, { left: `${l}px`, top: `${b.top}px`, width: `${w}px`, height: `${b.height}px` }); }
   };
   window.addEventListener('resize', caler);
   const suivre = () => {
