@@ -25,7 +25,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, SOUFFLE, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
@@ -714,7 +714,6 @@ function boucle(now) {
     else if (v.type === 'harpon' && v.gardien) flash = { mot: `Le harpon de ${nomDe(v.qui)}`, reste: 0.9 };
     else if (v.type === 'jeuDuGardien') flash = { mot: v.vers ? `Remise à ${nomDe(v.vers)}` : 'Le gardien la dégage', reste: 0.9 };
     else if (v.type === 'mordu' && tonJoueur(v.sur)) flash = { mot: `${nomDe(v.qui)} a mordu !`, reste: 0.9 };
-    else if (v.type === 'feinteLue' && tonJoueur(v.sur)) flash = { mot: `${nomDe(v.qui)} a lu la feinte`, reste: 0.9 };
     else if (v.type === 'trio') flash = { mot: `Trio ${v.ligne + 1} · jambes ${v.jambes}`, reste: 1.2 };
     else if (v.type === 'volee' && etat.humains.includes(v.equipe) && v.entre && tonJoueur(v.entre)) flash = { mot: `${nomDe(v.entre)} saute sur la glace`, reste: 1.2 };
     else if (v.type === 'harpon' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
@@ -1344,7 +1343,7 @@ function corps(x, y, eq, genre, pose, dir, cote) {
  * le flash, la rondelle qui tombe à la mise en jeu, le nom du porteur à la prise.
  */
 /* Sous les patineurs, sur la glace (en mètres) : l'anneau de celui que tu contrôles, l'arc de la charge. */
-const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
+const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1, souffle: 0.3 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
   const toi = Object.values(etat.controles).includes(s.id);
   // TON JOUEUR : une ellipse au sol, aux couleurs de son club, sous ses patins (JP : *gros rond ombre en dessous, couleur de
@@ -1357,6 +1356,12 @@ function marques(s) {
     cx.globalAlpha = 1; cx.strokeStyle = COULEURS.blanc; cx.lineWidth = MARQUE.cercle; cx.stroke();
     cx.beginPath(); cx.ellipse(s.x, s.y, (MARQUE.rayon + MARQUE.cercle / 2) * MARQUE.sol / COS, MARQUE.rayon + MARQUE.cercle / 2, 0, 0, Math.PI * 2);
     cx.strokeStyle = COULEURS.contour; cx.lineWidth = 0.06; cx.stroke();
+    // LE SOUFFLE (JP, 17 déc. 2026, sur carte : *une jauge de souffle sous ton joueur*) : un arc autour de son rond. Pâle, ce
+    // que ses jambes lui laissent (le plafond) ; plein, ce qu'il lui reste ; rouge, à bout de souffle.
+    const r = MARQUE.rayon + MARQUE.souffle, arc = part => { cx.beginPath(); cx.ellipse(s.x, s.y, r * MARQUE.sol / COS, r, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); cx.stroke(); };
+    cx.lineWidth = MARQUE.cercle;
+    cx.globalAlpha = 0.3; cx.strokeStyle = COULEURS.contour; arc(Math.max(SOUFFLE.plancher, s.jambes) / 100);
+    cx.globalAlpha = 1; cx.strokeStyle = s.aBout ? COULEURS.lumiere : COULEURS.passe; if (s.souffle > 0) arc(s.souffle / 100);
   }
   if (s.charge > 0 && etat.rondelle.porteur === s.id) {
     cx.strokeStyle = COULEURS.ligne; cx.lineWidth = 0.09;
