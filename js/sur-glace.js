@@ -880,11 +880,17 @@ const ZONE_PRES = [-(L / 2) * COS - 1.2, -BLEUE * COS + 0.4];                   
 // suit le jeu d'un seul mouvement, d'un bout à l'autre ; les deux zones ne donnent plus que l'échelle, reculée de `RECUL`
 // là où c'est la hauteur de l'écran qui borne (un écran large ; au téléphone debout, toute la glace tient déjà).
 const RECUL = 1.2;
+// LE PLUS DE GLACE POSSIBLE, TANT QU'ON LIT LES JOUEURS (JP, 17 déc. 2026 : *le meilleur rapport glace et espace de jeu visible
+// par lisibilité*) : l'échelle montre toute la largeur, sauf si un joueur y ferait moins de `LISIBLE` px de haut ; alors
+// elle se rapproche juste assez, et la caméra suit ton joueur de côté. Au téléphone de 412 px : 27 px devenaient illisibles ;
+// à 36, on voit 21 m des 26 de large.
+const LISIBLE = 36, TAILLE_JOUEUR = 1.8;   // px ; m
+const SOUS_LE_POUCE = 150;   // px : ce que le losange et le bâton cachent au bas de l'écran
 function camera(dt) {
   const long = taille.h, court = taille.w, dpr = taille.dpr;
   const besoin = Math.max(ZONE_LOIN[1] - ZONE_LOIN[0], ZONE_PRES[1] - ZONE_PRES[0]);
   const kEntier = Math.min(long / (P_MAX - P_MIN), court / (W + 2 * GRADINS));
-  const kZone = Math.min(court / (W + MARGE_VUE), long / (besoin * RECUL));
+  const kZone = Math.max(LISIBLE / TAILLE_JOUEUR, Math.min(court / (W + MARGE_VUE), long / (besoin * RECUL)));
   const sd = kZone * dpr * PIXEL;   // les pixels de l'appareil par pixel de sprite
   const k = vueEntiere ? kEntier : sd >= 2.5 ? kZone : Math.max(1, Math.floor(sd)) / (PIXEL * dpr);
   cam.k = k;
@@ -916,8 +922,11 @@ function camera(dt) {
   cam.y += (ty - cam.y) * f;
   // LA FENÊTRE : la rondelle ne sort jamais de l'écran ; à `CADRE.bord` m du bord, elle pousse la caméra devant elle.
   if (!deux) { const dx = Math.max(0, voit / 2 - CADRE.bord), dy = Math.max(0, court / (2 * k) - CADRE.bord); cam.x = clampN(cam.x, P.x * COS - dx, P.x * COS + dx); cam.y = clampN(cam.y, P.y - dy, P.y + dy); }
-  cam.x = voit >= P_MAX - P_MIN ? (P_MAX + P_MIN) / 2 : Math.max(P_MIN + voit / 2, Math.min(P_MAX - voit / 2, cam.x));
-  const demi = court / (2 * k), bout = W / 2 + GRADINS;
+  // Au doigt, le bout de près peut monter de `SOUS_LE_POUCE` px : ton filet se joue au-dessus du losange, pas dessous.
+  const pouce = TACTILE ? SOUS_LE_POUCE / k : 0;
+  cam.x = voit >= P_MAX - P_MIN + pouce ? (P_MAX + P_MIN) / 2 : Math.max(P_MIN - pouce + voit / 2, Math.min(P_MAX - voit / 2, cam.x));
+  // de côté, elle s'arrête à la bande (`MARGE_VUE`) : rapprochée, elle ne dépense pas l'écran en gradins
+  const demi = court / (2 * k), bout = W / 2 + MARGE_VUE / 2;
   cam.y = demi >= bout ? 0 : Math.max(-bout + demi, Math.min(bout - demi, cam.y));
 }
 /* L'origine de la glace à l'écran, arrondie au pixel : la glace et les sprites tombent sur la même grille, sans scintiller. */
