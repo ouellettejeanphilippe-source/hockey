@@ -1703,8 +1703,10 @@ function dessiner(now) {
   if (!pause) anims = anims.filter(a => now - a.t0 < a.dur);
 }
 /* Le radar : toute la glace, en petit, dans le coin du bas à droite (du haut, au doigt) ; debout ou couchée, comme l'écran. */
+const RADAR_VOIT = 0.85;   // l'écran montre déjà cette part de la longueur de la glace : le radar ne dirait rien de plus, il cacherait un coin
 function radar() {
   const { w, h, dpr } = taille;
+  if (h / cam.k >= (P_MAX - P_MIN) * RADAR_VOIT) return;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const larg = 56, haut = 132;
   const x0 = w - larg - 10, y0 = TACTILE ? 64 : h - haut - (taille.large ? 60 : 96);   // au doigt, sous le bouton du haut : le losange tient le bas
