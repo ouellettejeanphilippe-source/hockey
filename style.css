@@ -5177,7 +5177,7 @@ body.sur-glace { overflow: hidden; }
 /* Le doigt : quatre boutons en losange sous le pouce droit, comme une manette (JP, 16 déc. 2026) — Changer en haut, Échec à gauche, Tir à droite, Passe en bas ; le bâton se pose n'importe où sur la moitié gauche. Souris et clavier ne les voient pas. */
 .sg-doigt { display: none; position: absolute; right: var(--esp-4); bottom: calc(var(--esp-6) + var(--safe-bas)); grid-template: repeat(3, 56px) / repeat(3, 56px); place-items: center; }
 @media (pointer: coarse) { .sg-doigt { display: grid; } .sg-invites { display: none; } }
-.sg-rond { width: 72px; height: 72px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 70%, transparent); color: var(--encre); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; touch-action: none; }
+.sg-rond { width: 72px; height: 72px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 45%, transparent); color: var(--encre); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; touch-action: none; }
 .sg-rond:active { background: var(--encre); color: var(--noir-pur); }
 .sg-rond-changer { grid-area: 1 / 2; }
 .sg-rond-echec { grid-area: 2 / 1; border-color: var(--mauvais); }
