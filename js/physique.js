@@ -1050,7 +1050,12 @@ function rondelle(etat, entrees, ev) {
       // LA PASSE LAISSÉE : A, le bâton tiré vers l'arrière, un coéquipier qui suit.
       const laisse = e.passe && !porteur.tenaitPasse && m > 0.5 && Math.abs(plier(Math.atan2(e.y, e.x) - porteur.cap)) > LAISSEE.arriere ? suiveur(etat, porteur) : null;
       if (laisse) laisser(etat, porteur, laisse, ev);
+      // LE GESTE VIF (`e.vif`, le coup de doigt ; JP, 17 déc. 2026 : *vif et instantané au relâchement*) : la passe touchée
+      // part à l'appui même, sans attendre le relâchement ; le tir aussi, chargé d'un coup à `e.force` (0 à 1).
+      else if (e.passe && !porteur.tenaitPasse && e.vif) passer(etat, porteur, m > 0.1 ? e : null, vise, ev);
       else if (e.passe && !porteur.tenaitPasse) { porteur.dose = 0; porteur.doseBaton = null; }
+      const tirVif = !!(e.tir && e.vif && !porteur.tenaitTir);
+      if (tirVif) porteur.charge = clamp(e.force || 0, 0, 1) * BATON.charge;
       // LA PASSE DOSÉE (`PASSE`) : elle part au relâchement, ou d'elle-même tenue `plein` s.
       if (porteur.dose >= 0 && R.porteur === porteur.id) {
         // Le bâton qui vise : celui du relâchement ; revenu au neutre avec le bouton (un coup du doigt), le dernier tenu.
@@ -1061,7 +1066,7 @@ function rondelle(etat, entrees, ev) {
           passer(etat, porteur, baton, baton ? porteur.cap + clamp(plier(Math.atan2(baton.y, baton.x) - porteur.cap), -BATON.visee, BATON.visee) : vise, ev, clamp((porteur.dose - PASSE.tape) / (PASSE.plein - PASSE.tape), 0, 1));
           porteur.dose = -1;
         }
-      } else if (R.porteur === porteur.id && porteur.tenaitTir && !e.tir && !porteur.leve) {
+      } else if (R.porteur === porteur.id && ((porteur.tenaitTir && !e.tir) || tirVif) && !porteur.leve) {
         const part = Math.min(1, porteur.charge / BATON.charge);
         const ang = viseeAssistee(etat, porteur, vise, m > 0.1 ? e : null), revers = auRevers(porteur, ang);
         // LE TIR INSTANTANÉ (`SNAP`) : touché d'un coup, du coup droit, juste après la prise.

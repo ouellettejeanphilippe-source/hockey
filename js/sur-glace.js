@@ -168,7 +168,7 @@ let pause = false, gel = 0, secousse = null, tremble = { x: 0, y: 0 };
 let manettes = {};       // la manette de chaque humain, ce tour-ci : { A: Gamepad, B: Gamepad }
 let tenu = { start: false, haut: false, bas: false, a: false, b: false };   // les fronts de la manette au menu de pause
 let batons = { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } };   // la dernière poussée de chaque humain (le receveur de la passe se lit dessus)
-let relachement = null;  // le coup de doigt (`COUP`) : le tir, la passe ou la charge au lâcher sec du bâton : { tir, passe, echec, reste, sx, sy }
+let relachement = null;  // le coup de doigt (`COUP`) : le tir, la passe ou la charge au lâcher sec du bâton : { tir, passe, echec, force, sx, sy }
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
 let reprise = null;      // { attente, t, tBut, images, allume } : un but à rejouer
 let rideau = null;       // 'alignements' ou 'entracte' : un écran entre deux jeux, le match attend
@@ -510,8 +510,9 @@ function surTouche(ev) {
  * doigt, plus sûr*). Avant, lever le pouce avec la rondelle tirait ou passait à tout coup. Seul un coup sec compte : le
  * doigt a couru plus de `court` px à plus de `vite` px/ms dans les `fenetre` ms d'avant le lâcher. Vers le filet, le tir ;
  * ailleurs, ou vers un allié (à `PASSE.pointe` rad près, même devant le filet), la passe ; sans la rondelle, la charge dans ce sens. Levé doucement, il ne fait rien.
+ * Le geste part à l'image même du lâcher (`e.vif`, js/physique.js), le tir à la force du coup (`fort`).
  */
-const COUP = { fenetre: 100, vite: 0.5, court: 22, charge: 0.2 };
+const COUP = { fenetre: 100, vite: 0.3, court: 14, fort: 1.2 };   // `fort` : à cette vitesse du doigt, px/ms, le tir part comme un frappé chargé à fond
 /* Le bâton du doigt : la moitié gauche de l'écran ; là où le doigt se pose, c'est le centre. */
 function brancherDoigt() {
   canvas.addEventListener('pointerdown', ev => {
@@ -537,8 +538,9 @@ function brancherDoigt() {
           // Vers le filet, mais un allié dans cette direction (JP, 17 déc. 2026 : *si vers filet et allié, faire passe*) : la passe.
           const moi = etat.patineurs.find(q => q.id === ctl), lm = lame(moi), ang = Math.atan2(g.y, g.x);
           const allie = etat.patineurs.some(q => q.surGlace && q.equipe === eq && q.id !== ctl && q.auSol <= 0 && Math.abs(plier(Math.atan2(q.y - lm.y, q.x - lm.x) - ang)) <= PASSE.pointe);
-          relachement = versFilet > 0.3 && !allie ? { tir: true, reste: 0.08 + Math.min(1, m / 48) * 0.12, sx: nx, sy: ny } : { passe: true, reste: 0.06, sx: nx, sy: ny };
-        } else if (ctl) relachement = { echec: true, reste: COUP.charge, sx: nx, sy: ny };
+          // VIF ET INSTANTANÉ (JP, 17 déc. 2026) : le geste part à l'image même du lâcher (`e.vif`), le tir d'autant plus fort que le doigt a filé.
+          relachement = versFilet > 0.3 && !allie ? { tir: true, force: Math.min(1, (m / dt - COUP.vite) / (COUP.fort - COUP.vite)), sx: nx, sy: ny } : { passe: true, sx: nx, sy: ny };
+        } else if (ctl) relachement = { echec: true, sx: nx, sy: ny };
       }
     }
     doigt = null;
@@ -576,7 +578,7 @@ function entrees() {
   const out = {};
   for (const eq of etat.humains) {
     const p = manettes[eq];
-    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false;
+    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null;
     if (p) {
       const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
       if (Math.hypot(ax, ay) > 0.15) { sx = ax; sy = ay; }
@@ -592,13 +594,12 @@ function entrees() {
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
       passe = passe || touche.passe || boutons.passe; tir = tir || touche.tir || boutons.tir; echec = echec || touche.echec || boutons.echec;
       changer = changer || touche.changer || boutons.changer; recul = recul || touche.recul;
-      if (relachement && relachement.reste > 0) {
-        if (relachement.tir) tir = true;
-        if (relachement.passe) passe = true;
-        if (relachement.echec) echec = true;
-        if (!sx && !sy) { sx = relachement.sx; sy = relachement.sy; }
-        relachement.reste -= 4 / 120;
-        if (relachement.reste <= 0) relachement = null;
+      // le coup de doigt : une seule image, le geste part tout de suite
+      if (relachement) {
+        tir = tir || !!relachement.tir; passe = passe || !!relachement.passe; echec = echec || !!relachement.echec;
+        sx = relachement.sx; sy = relachement.sy;
+        vif = { vif: true, force: relachement.force || 0 };
+        relachement = null;
       }
     }
     const m = Math.hypot(sx, sy);
@@ -612,7 +613,7 @@ function entrees() {
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.
     const arret = !!(etat.match && (etat.arret || etat.mej));
     const sC = etat.patineurs.find(p => p.id === ctl), pied = !!(changer && !porte && !arret && sC && dansLesPatins(etat, sC));
-    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, sprint: echec && porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied };
+    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, sprint: echec && porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, ...vif };
   }
   return out;
 }
