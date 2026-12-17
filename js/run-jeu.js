@@ -506,7 +506,7 @@ function ouvrirLeMatchACartes() {
   couche.addEventListener('click', surLaCouche);
   brancherLaMain(couche, rendreLaCouche);
   C = { M, feuille: null, bulle: '', pres: null, tVu: 0, retour: null, retourArret: null, reprendre: null, minuterie: null, res: null };
-  brancherLArret({ esc, mug: headshotHtml, court: c => teamShort(M[c].T), vif: c => couleurVive(M[c].T.tag), E: C, rendre: rendreLaCouche,
+  brancherLArret({ esc, mug: headshotHtml, court: c => teamShort(M[c].T), vif: c => couleurVive(M[c].T.tag, M[c].T), E: C, rendre: rendreLaCouche,
     noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler });
   if (M.fini) { siffler(); const res = C.res; fermerLaCouche(); return apresLeMatch(res); }
   V = { ecran: 'direct' };

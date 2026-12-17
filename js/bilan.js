@@ -73,7 +73,7 @@ function teamCell(t, taille = 15) {
   const nom = url
     ? `<a class="team-link" href="${url}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de cette équipe sur Hockey-Reference">${label}</a>`
     : `<span>${label}</span>`;
-  return `<div class="team-cell">${getTeamLogoHtml(t.tag, taille)}${nom}</div>`;
+  return `<div class="team-cell">${getTeamLogoHtml(t.tag, taille, t)}${nom}</div>`;
 }
 
 /**
@@ -189,14 +189,14 @@ function tropheesHtml(stats, teams) {
   if (!gagnants.length) return '';
   const carte = ({ d, x }) => `<div class="tro-carte${x.t.isPlayer ? ' tien' : ''}">
     <div class="tro-nom">${esc(d.nom)}</div>
-    <div class="tro-joueur">${getTeamLogoHtml(x.t.tag, 16)}${lienJoueur(x.p, x.t, 'saison', `<span>${esc(x.p.n)}</span>`)}</div>
+    <div class="tro-joueur">${getTeamLogoHtml(x.t.tag, 16, x.t)}${lienJoueur(x.p, x.t, 'saison', `<span>${esc(x.p.n)}</span>`)}</div>
     <div class="tro-val">${esc(d.val(x))}</div>
     <div class="tro-sous">${esc(d.quoi)} · ${esc(d.sous(x))}</div>
   </div>`;
   const etoiles = equipeEtoiles(teams);
   const ligne = x => `<tr class="${x.t.isPlayer ? 'you' : ''}">
     <td class="left">${esc(x.role)}</td>
-    <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 14)}${lienJoueur(x.p, x.t, 'saison', `<span>${esc(x.p.n)}</span>`)}</div></td>
+    <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 14, x.t)}${lienJoueur(x.p, x.t, 'saison', `<span>${esc(x.p.n)}</span>`)}</div></td>
     <td class="sub-cell">${lienEquipe(x.t, 'saison', esc(x.t.isPlayer ? courtDuClub() : `${x.t.tag} ${(x.t.season || '').slice(2)}`))}</td>
     <td class="stat heros">${x.p.p === 'G' ? (x.S.SA ? pct3(x.S.SV / x.S.SA) : '—') : `${x.S.PTS} pts`}</td>
   </tr>`;
@@ -261,7 +261,7 @@ function tablePalmares(d, stats, mode) {
   const rows = stats[d.cle].map((x, n) => `
     <tr class="${x.t.isPlayer ? 'you' : ''}">
       <td>${n + 1}</td>
-      <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 14)}${lienJoueur(x.p, x.t, mode, `<span>${esc(x.p.n)}</span>`)}</div></td>
+      <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 14, x.t)}${lienJoueur(x.p, x.t, mode, `<span>${esc(x.p.n)}</span>`)}</div></td>
       <td class="sub-cell">${lienEquipe(x.t, mode, esc(x.t.isPlayer ? courtDuClub() : `${x.t.tag} ${(x.t.season || '').slice(2)}`))}</td>
       ${d.vals(x.S).map((v, c) => `<td class="stat${c === d.heros ? ' heros' : ''}">${v}</td>`).join('')}
     </tr>`).join('');
@@ -292,7 +292,7 @@ function calendrierHtml(calendrier, jour) {
   if (!j) return '';
   const carte = (m, k) => {
     const gagneA = m.gfA > m.gfB;
-    const eq = (t, buts, gagne) => `<div class="cal-eq ${gagne ? 'win' : 'lose'}${t.isPlayer ? ' toi' : ''}">${getTeamLogoHtml(t.tag, 16)}${lienEquipe(t, 'saison', `<span>${esc(tagCourt(t))}</span>`)}<b>${buts}</b></div>`;
+    const eq = (t, buts, gagne) => `<div class="cal-eq ${gagne ? 'win' : 'lose'}${t.isPlayer ? ' toi' : ''}">${getTeamLogoHtml(t.tag, 16, t)}${lienEquipe(t, 'saison', `<span>${esc(tagCourt(t))}</span>`)}<b>${buts}</b></div>`;
     // Chaque match de saison a sa feuille : la carte ouvre son sommaire.
     const somm = m.feuille ? ` data-sommaire="saison|${jour}|${k}" role="button" tabindex="0" title="Sommaire du match"` : '';
     return `<div class="cal-match${m.A.isPlayer || m.B.isPlayer ? ' toi' : ''}${m.feuille ? ' ouvrable' : ''}"${somm}>${eq(m.A, m.gfA, gagneA)}${eq(m.B, m.gfB, !gagneA)}${m.ot ? '<span class="cal-ot">P</span>' : ''}</div>`;
@@ -480,7 +480,7 @@ function voletNiveau(teams, reelles) {
       <div class="table-wrap"><table class="std niv-table">
         <thead><tr><th class="left">Équipe</th><th>PTS</th><th>Attendus</th><th class="heros">Écart</th><th>Calendrier</th><th>Vraie saison</th></tr></thead>
         <tbody>${parEcart.map(x => `<tr class="${x.t.isPlayer ? 'you' : ''}">
-          <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 15)}${lienEquipe(x.t, 'saison', `<span>${esc(teamLabel(x.t))}</span>`)}</div></td>
+          <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 15, x.t)}${lienEquipe(x.t, 'saison', `<span>${esc(teamLabel(x.t))}</span>`)}</div></td>
           <td>${x.t.PTS}</td>
           <td>${x.attendu.toFixed(1)}</td>
           <td class="heros ${x.ecart >= 0 ? 'pm-pos' : 'pm-neg'}">${signe(x.ecart)}</td>
@@ -627,7 +627,7 @@ function rythmeHtml(you, calendrier) {
   const plusLongue = test => { let best = 0, n = 0; for (const x of M) { n = test(x) ? n + 1 : 0; best = Math.max(best, n); } return best; };
   const sV = plusLongue(x => x.issue === 'W'), sP = plusLongue(x => x.issue !== 'L'), sD = plusLongue(x => x.issue !== 'W');
   const dix = vide(); M.slice(-10).forEach(x => dix[x.issue]++);
-  const lien = x => `<span class="ouvrable" data-sommaire="saison|${x.j}|${x.k}" role="button" tabindex="0">${x.pour}–${x.contre}${x.m.ot ? ' P' : ''} ${x.dom ? 'contre' : 'chez'} ${getTeamLogoHtml(x.adv.tag, 14)} ${esc(teamShort(x.adv))}</span>`;
+  const lien = x => `<span class="ouvrable" data-sommaire="saison|${x.j}|${x.k}" role="button" tabindex="0">${x.pour}–${x.contre}${x.m.ot ? ' P' : ''} ${x.dom ? 'contre' : 'chez'} ${getTeamLogoHtml(x.adv.tag, 14, x.adv)} ${esc(teamShort(x.adv))}</span>`;
   const ecart = x => x.pour - x.contre;
   const belle = M.filter(x => x.issue === 'W').sort((a, b) => ecart(b) - ecart(a) || b.pour - a.pour)[0];
   const pire = M.filter(x => x.issue !== 'W').sort((a, b) => ecart(a) - ecart(b) || b.contre - a.contre)[0];
@@ -664,8 +664,8 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     // js/rarete.js : la carte que la saison a posée sur lui).
     const rar = (p._carte && p._carte.rar) || 'commune';
     return `<div class="rrow rr-cj">
-      <span class="rr-carte cj-mini tc-${rar}" style="--team-band:${getTeamBand(p.t).bg}" title="${esc(sensRarete(rar))}">${headshotHtml(p)}</span>
-      <div class="rn">${getTeamLogoHtml(p.t, 15)} ${lienJoueur(p, you, 'saison', `<span>${formatName(p.n)} <span class="sub">${esc(s.role)}</span></span>`)}</div>
+      <span class="rr-carte cj-mini tc-${rar}" style="--team-band:${getTeamBand(p.t, p).bg}" title="${esc(sensRarete(rar))}">${headshotHtml(p)}</span>
+      <div class="rn">${getTeamLogoHtml(p.t, 15, p)} ${lienJoueur(p, you, 'saison', `<span>${formatName(p.n)} <span class="sub">${esc(s.role)}</span></span>`)}</div>
       <div class="rs">${stats}${p.p === 'G' ? '' : ` · <span class="sub">${p.simSH || 0} lancers</span>`}</div>
     </div>`;
   }).join('');
@@ -675,7 +675,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
   const standings = teams.map((t, i) => `
     <tr class="${t.isPlayer ? 'you' : ''}${i === enSeries - 1 ? ' cut' : ''}">
       <td>${i + 1}</td>
-      <td class="left"><div class="team-cell">${getTeamLogoHtml(t.tag, 15)}${lienEquipe(t, 'saison', `<span>${esc(teamLabel(t))}</span>`)}${t.isPlayer || !teamSeasonUrl(t.tag, t.season) ? '' : `<a class="team-ext" href="${teamSeasonUrl(t.tag, t.season)}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de cette équipe sur Hockey-Reference">${ico('i-ext')}</a>`}</div></td>
+      <td class="left"><div class="team-cell">${getTeamLogoHtml(t.tag, 15, t)}${lienEquipe(t, 'saison', `<span>${esc(teamLabel(t))}</span>`)}${t.isPlayer || !teamSeasonUrl(t.tag, t.season) ? '' : `<a class="team-ext" href="${teamSeasonUrl(t.tag, t.season)}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de cette équipe sur Hockey-Reference">${ico('i-ext')}</a>`}</div></td>
       <td>${t.W + t.L + t.OTL}</td><td>${t.W}</td><td>${t.L}</td><td>${t.OTL}</td>
       <td class="pts">${t.PTS}</td><td>${t.GF}</td><td>${t.GA}</td>
       <td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td>
@@ -1059,7 +1059,7 @@ function arbreHtml(n, champion) {
   };
   const gauche = cote(finale, finale.A), droite = cote(finale, finale.B);
   const noeud = (s, pos) => {
-    const rangee = (t, w, vain) => `<span class="bk-row ${vain ? 'win' : 'lose'}">${getTeamLogoHtml(t.tag, 16)}<span class="bk-nom">${esc(tagCourt(t))}</span><b>${w}</b></span>`;
+    const rangee = (t, w, vain) => `<span class="bk-row ${vain ? 'win' : 'lose'}">${getTeamLogoHtml(t.tag, 16, t)}<span class="bk-nom">${esc(tagCourt(t))}</span><b>${w}</b></span>`;
     const gagne = s.winner === s.A;
     return `<a class="bk-serie ${pos}${s.A.isPlayer || s.B.isPlayer ? ' you' : ''}" href="#serie-${s.i}" title="${esc(teamShort(s.A))} — ${esc(teamShort(s.B))} : le détail de la série">
       ${rangee(s.A, s.wA, gagne)}${rangee(s.B, s.wB, !gagne)}</a>`;
@@ -1070,7 +1070,7 @@ function arbreHtml(n, champion) {
   return `<div class="bracket-scroll"><div class="bracket" style="--rondes:${n}">
     ${colsG}
     <div class="bk-col finale"><div class="bk-ronde">Finale</div><div class="bk-noeuds">
-      <div class="bk-champion">${getTeamLogoHtml(champion.tag, 34)}<span class="bk-champ-mot">Champion</span><b>${esc(teamShort(champion))}</b></div>
+      <div class="bk-champion">${getTeamLogoHtml(champion.tag, 34, champion)}<span class="bk-champ-mot">Champion</span><b>${esc(teamShort(champion))}</b></div>
       ${noeud(finale, 'f')}</div></div>
     ${colsD}
   </div></div>`;
@@ -1083,7 +1083,7 @@ function dessinerTableauDesSeries(host, n, champion) {
     ${arbreHtml(n, champion)}
     <div class="champion">
       <h3>Champion de la Coupe Stanley</h3>
-      <div class="champ-name">${getTeamLogoHtml(champion.tag, 30)} ${esc(teamLabel(champion))}</div>
+      <div class="champ-name">${getTeamLogoHtml(champion.tag, 30, champion)} ${esc(teamLabel(champion))}</div>
       <p>${champion.isPlayer ? `Les ${esc(nomDuClub())} soulèvent la Coupe${G.ligue && G.ligue.epoque ? ` de ${esc(G.ligue.epoque)}` : ''}. 🏆` : `Les ${esc(nomDuClub())} sont tombés en chemin${G.ligue && G.ligue.epoque ? ` en ${esc(G.ligue.epoque)}` : ''}. Retour à la planche à dessin.`}</p>
     </div>`;
   for (let r = 0; r < n; r++) {
@@ -1100,7 +1100,7 @@ function dessinerTableauDesSeries(host, n, champion) {
   const statsSeries = leagueStats(equipes, 'series');
   html += `<div class="result-section">
     <h3>Statistiques des séries · à part de la saison</h3>
-    <div class="cal-grille equipes-series">${equipes.map(t => `<div class="cal-match"><div class="cal-eq${t.isPlayer ? ' toi' : ''}">${getTeamLogoHtml(t.tag, 16)}${lienEquipe(t, 'series', `<span>${esc(teamLabel(t))}</span>`)}<b>${t.po ? `${t.po.W}-${t.po.L + t.po.OTL}` : ''}</b></div></div>`).join('')}</div>
+    <div class="cal-grille equipes-series">${equipes.map(t => `<div class="cal-match"><div class="cal-eq${t.isPlayer ? ' toi' : ''}">${getTeamLogoHtml(t.tag, 16, t)}${lienEquipe(t, 'series', `<span>${esc(teamLabel(t))}</span>`)}<b>${t.po ? `${t.po.W}-${t.po.L + t.po.OTL}` : ''}</b></div></div>`).join('')}</div>
     ${palmaresHtml(statsSeries, 'series')}
   </div>`;
 
@@ -1146,7 +1146,7 @@ function matchCardHtml(s, f, i) {
     title="Sommaire du match ${i + 1}">
     <span class="mcard-top">${esc(titre)}</span>
     <span class="mcard-body">
-      <span class="mcard-logos">${getTeamLogoHtml(s.A.tag, 34)}${getTeamLogoHtml(s.B.tag, 34)}</span>
+      <span class="mcard-logos">${getTeamLogoHtml(s.A.tag, 34, s.A)}${getTeamLogoHtml(s.B.tag, 34, s.B)}</span>
       <span class="mcard-rows">
         ${ligne(s.A, f.gfA, f.vainqueur === 'A')}
         ${ligne(s.B, f.gfB, f.vainqueur === 'B')}
@@ -1367,7 +1367,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
       if (b.type === 'blessure') {
         return `<div class="som-but som-pun som-bless som-extra">
           <span class="som-tps">${tempsRestant(b.instant, f.otLongue)}</span>
-          <span class="som-eq">${getTeamLogoHtml(t.tag, 13)}</span>
+          <span class="som-eq">${getTeamLogoHtml(t.tag, 13, t)}</span>
           <span class="som-qui">🚑 Blessure${b.joueur ? ` : ${lien(b.joueur)}` : ''}, ${esc(motDeBlessure(b.genre))} · absent ${b.matchs} match${b.matchs > 1 ? 's' : ''}</span>
         </div>`;
       }
@@ -1379,14 +1379,14 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
           : `Mêlée ${nomLie(b.joueur, A, `<strong>${formatName(b.joueur.n)}</strong>`)} — ${nomLie(b.cible, B, `<strong>${formatName(b.cible.n)}</strong>`)} · ${b.minutes} min chacun`;
         return `<div class="som-but som-pun som-extra som-${b.type}${b.type === 'bagarre' && b.gagnant ? ` som-gagne-${b.gagnant.toLowerCase()}` : ''}">
           <span class="som-tps">${tempsRestant(b.instant, f.otLongue)}</span>
-          <span class="som-eq">${b.type === 'coup' ? getTeamLogoHtml(t.tag, 13) : `${getTeamLogoHtml(A.tag, 13)}${getTeamLogoHtml(B.tag, 13)}`}</span>
+          <span class="som-eq">${b.type === 'coup' ? getTeamLogoHtml(t.tag, 13, t) : `${getTeamLogoHtml(A.tag, 13, A)}${getTeamLogoHtml(B.tag, 13, B)}`}</span>
           <span class="som-qui">${texte}</span>
         </div>`;
       }
       if (b.type === 'punition') {
         return `<div class="som-but som-pun som-extra">
           <span class="som-tps">${tempsRestant(b.instant, f.otLongue)}</span>
-          <span class="som-eq">${getTeamLogoHtml(t.tag, 13)}</span>
+          <span class="som-eq">${getTeamLogoHtml(t.tag, 13, t)}</span>
           <span class="som-qui">Punition${b.joueur ? ` à ${lien(b.joueur)}` : ''} · ${b.minutes} min${b.butAN ? ' · écourtée par le but' : ''}</span>
         </div>`;
       }
@@ -1394,9 +1394,9 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
         ? `<span class="som-aides">${b.passeurs.map((p, k) => `${nomLie(p, t, esc(p.n))} <span class="som-xe">(${ordF(r.a[k] || 0)})</span>`).join(', ')}</span>`
         : '<span class="som-aides sans">sans aide</span>';
       const situation = b.an ? '<span class="som-sit an">AN</span>' : b.dn ? '<span class="som-sit dn">DN</span>' : '';
-      return `<div class="som-but but-eq" style="${varsEquipe(getTeamBand(t.tag))}">
+      return `<div class="som-but but-eq" style="${varsEquipe(getTeamBand(t.tag, t))}">
         <span class="som-tps">${tempsRestant(b.instant, f.otLongue)}</span>
-        <span class="som-eq">${getTeamLogoHtml(t.tag, 13)}</span>
+        <span class="som-eq">${getTeamLogoHtml(t.tag, 13, t)}</span>
         <span class="som-qui"><span class="rond-visage som-visage" aria-hidden="true">${headshotHtml(b.marqueur)}</span>${situation}${lien(b.marqueur)} <span class="som-xe">(${ord(r.g)})</span> ${aides} <span class="som-pt">${r.pt}</span></span>
         <span class="som-recit som-extra">${esc(recitUnique(b))}</span>
         ${(c => (c ? `<span class="som-cause som-extra">Décisif : ${esc(c)}.</span>` : ''))(causeDuBut(b))}
@@ -1427,7 +1427,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
       const rangs = (f.alignes[cote] || []).map(p => ({ p, c: cpt.get(p) || {}, tg: minutes[getPlayerKey(p)] || 0 }))
         .sort((x, y) => (estD(x.p) - estD(y.p)) || (y.tg - x.tg));
       const td = v => `<td>${v}</td>`;
-      return `<div class="som-feuille-club" style="${varsEquipe(getTeamBand(t.tag))}">${getTeamLogoHtml(t.tag, 15)} <b>${esc(teamShort(t))}</b></div>
+      return `<div class="som-feuille-club" style="${varsEquipe(getTeamBand(t.tag, t))}">${getTeamLogoHtml(t.tag, 15, t)} <b>${esc(teamShort(t))}</b></div>
         <div class="jr-scroll"><table class="jr-table som-feuille-table">
           <thead><tr><th class="jr-col-nom">Joueur</th><th>TG</th><th>B</th><th>A</th><th>PTS</th>${avecPM ? '<th>+/−</th>' : ''}<th>T</th><th>MÉ</th><th>BL</th><th>PUN</th></tr></thead>
           <tbody>${rangs.map(({ p, c, tg }) => `<tr${estD(p) ? ' class="som-feuille-def"' : ''}><td class="jr-col-nom">${nomLie(p, t, formatName(p.n))}</td>${td(tg ? tg.toFixed(1) : '—')}${td(c.g || 0)}${td(c.a || 0)}${td(c.pts || 0)}${avecPM ? td(pmMatch(c.pm || 0, 1)) : ''}${td(c.sh || 0)}${td(c.coups || 0)}${td(c.blocs || 0)}${td(c.pim || 0)}</tr>`).join('')}</tbody>
@@ -1457,14 +1457,14 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
    */
   const parts = {
     lignes: `<div class="som-lignes">
-      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(A.tag))}"><span>${teamCell(A, 15)}</span><span>${f.gfA}</span><span>${tirsA} tirs</span></div>
-      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(B.tag))}"><span>${teamCell(B, 15)}</span><span>${f.gfB}</span><span>${tirsB} tirs</span></div>
+      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(A.tag, A))}"><span>${teamCell(A, 15)}</span><span>${f.gfA}</span><span>${tirsA} tirs</span></div>
+      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(B.tag, B))}"><span>${teamCell(B, 15)}</span><span>${f.gfB}</span><span>${tirsB} tirs</span></div>
     </div>`,
     etoiles: deck(etoiles, { cle: 'match' }),
     periodes: parPeriode,
     tableau: deck(tableauDuMatch, { cle: 'match-tableau' }),
     // Une feuille de match gardée par le Rogue (`reduite`, js/run.js) n'a plus chaque lancer : ni carte des tirs, ni faits saillants.
-    glace: f.reduite ? '' : glaceDuMatchHtml(f, { couleurs: { A: getTeamBand(A.tag).duel, B: getTeamBand(B.tag).duel } }),
+    glace: f.reduite ? '' : glaceDuMatchHtml(f, { couleurs: { A: getTeamBand(A.tag, A).duel, B: getTeamBand(B.tag, B).duel } }),
     saillants: f.reduite ? '' : saillantsHtml(f, A, B, apresMatch(f, { eq: teamShort(B.isPlayer ? B : A), autre: teamShort(B.isPlayer ? A : B), cote: B.isPlayer ? 'B' : 'A', fiche }, `${teamShort(A)}|${teamShort(B)}|${f.gfA}-${f.gfB}|${f.buts.length}`), court),
     gardiens: `<div class="som-per">
         <div class="som-per-head"><span>Gardiens</span><span class="som-tirs">${esc(pied)}</span></div>

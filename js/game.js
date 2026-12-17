@@ -30,13 +30,12 @@ import { IDENTITES, scoreIdentite } from './identites.js';
 import { state, loadIndex, cacheClear } from './data.js';
 import { plafondDe } from './banque.js';
 import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer } from './sauvegardes.js';
-import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, teamSeasonUrl } from './logos.js';
+import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, ecussonDe, fichiersDesEcussons, teamSeasonUrl } from './logos.js';
 import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z } from './util.js';
 import { getEraFactor, getEraSalary, getLineZone, nomDeFenetre, getArchetype } from './ratings.js';
 import { getTraits, TRAITS } from './traits.js';
 import { actionsDisponibles, photoDeFond } from './actions.js';
 import { appliquerClub, nomDuClub } from './club.js';
-import { LOGOS_LOCAUX } from './logos_locaux.js';
 import { brancherBilan, teamLabel, teamShort, tagCourt } from './bilan.js';
 import { activerSons, jouerSon } from './sons.js';
 import { brancherRetour } from './pile.js';
@@ -716,7 +715,7 @@ async function restoreSave() {
     // rouvre l'exploit.
     G.echelle = (data.echelle && typeof data.echelle === 'object') ? { ...data.echelle } : {};
     G.dette = Number.isFinite(data.dette) && data.dette > 0 ? data.dette : 0;
-    applyTeamColors(MODE().loto || !tirage.length ? null : tirage[0].team);
+    applyTeamColors(...(MODE().loto || !tirage.length ? [null] : [tirage[0].team, tirage[0].season]));
     // LA SAISON EN COURS. Elle se REJOUE, elle ne se relit pas : la graine et
     // les clés des adversaires suffisent, `runSeason` refait exactement la
     // même ligue et l'écran reprend à la journée révélée. `reprise` est rendu
@@ -796,27 +795,24 @@ function poserLeClub() {
 
 /* Rend l'équipe qui teintait l'interface juste avant : qui la repeint pour un temps (le Rogue, aux couleurs de ton club) la remet en sortant. */
 let equipePeinte = null;
-export function applyTeamColors(team) {
+export function applyTeamColors(team, saison) {
   const avant = equipePeinte;
   equipePeinte = team;
   const code = team && TEAM_COLORS[team] ? team : 'YOU';
-  const c = TEAM_COLORS[code];
-  const vive = couleurVive(code);
+  const band = getTeamBand(code, saison);
+  const vive = couleurVive(code, saison);
   const root = document.documentElement.style;
-  root.setProperty('--team-primary', c.primary);
-  root.setProperty('--team-accent', c.accent);
   // Le fond d'un bloc aux couleurs du club : sa vraie couleur, assombrie.
-  const fond = fondEquipe(code);
+  const fond = fondEquipe(code, undefined, saison);
   root.setProperty('--team-fond', fond || 'var(--panel-0)');
   // L'accent À L'INTÉRIEUR d'une carte ou d'une case, mesuré sur le fond du
   // club : le rouge de Washington ne se lit pas sur le rouge de Washington.
-  root.setProperty('--team-or', viveSurFond(code, fond));
+  root.setProperty('--team-or', viveSurFond(code, fond, saison));
   // La VRAIE couleur du club, jamais éclaircie : c'est elle qui cerne une
   // carte et qui borde une case (voir `couleurVive`, js/logos.js).
   root.setProperty('--team-line', vive);
   // Le bandeau garde la couleur BRUTE : un aplat n'a pas besoin d'être clair
   // pour se voir, il a besoin d'une encre qui contraste (getTeamBand).
-  const band = getTeamBand(code);
   root.setProperty('--team-band', band.bg);
   root.setProperty('--team-ink', band.ink);
   root.setProperty('--team-stripe', band.stripe);
@@ -1069,16 +1065,16 @@ async function prechargerVisages() {
     if (!navigator.serviceWorker || !location.protocol.startsWith('http')) return;
     const actions = await actionsDisponibles();
     // Le lot : le nombre de visages, d'écussons et de photos, et leur taille (S80 : 320 px) — des images neuves se regardent.
-    const cle = `${PORTRAITS_LOCAUX.size}+${LOGOS_LOCAUX.size}+${actions.length}@320`;
+    const cle = `${PORTRAITS_LOCAUX.size}+${fichiersDesEcussons().length}+${actions.length}@320`;
     if (localStorage.getItem('cap82_visages') === cle) return;
     const reg = await navigator.serviceWorker.ready;
     if (!reg.active) return;
     navigator.serviceWorker.addEventListener('message', ev => {
       if (!ev.data || ev.data.visagesPrets !== cle) return;
       try { localStorage.setItem('cap82_visages', cle); } catch { /* stockage plein */ }
-      if (ev.data.nouveaux) toast(`Le jeu marche hors ligne · ${PORTRAITS_LOCAUX.size.toLocaleString('fr-CA')} visages et ${LOGOS_LOCAUX.size} écussons sur ton appareil`);
+      if (ev.data.nouveaux) toast(`Le jeu marche hors ligne · ${PORTRAITS_LOCAUX.size.toLocaleString('fr-CA')} visages et ${fichiersDesEcussons().length} écussons sur ton appareil`);
     });
-    reg.active.postMessage({ cle, precharger: [...[...LOGOS_LOCAUX].map(c => `img/logos/${c}.svg`), ...[...PORTRAITS_LOCAUX].map(id => `img/mugs/${id}.webp`), ...actions.map(id => `img/actions/${id}.webp`)] });
+    reg.active.postMessage({ cle, precharger: [...fichiersDesEcussons(), ...[...PORTRAITS_LOCAUX].map(id => `img/mugs/${id}.webp`), ...actions.map(id => `img/actions/${id}.webp`)] });
   } catch { /* pas de travailleur : les visages viendront à l'usage */ }
 }
 
@@ -1289,7 +1285,7 @@ function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
 
 /* Ce que l'exhibition lit du jeu : les saisons, le chargeur de shards, l'affichage — et le direct. */
 const ctxExhibition = onFerme => ({
-  saisons: state.index.seasons, shard: getShard, esc, logo: getTeamLogoHtml, logoLocal: code => LOGOS_LOCAUX.has(code), band: getTeamBand, mug: headshotHtml,
+  saisons: state.index.seasons, shard: getShard, esc, logo: getTeamLogoHtml, ecusson: ecussonDe, band: getTeamBand, mug: headshotHtml,
   nom: code => TEAMFULL[code] || code,
   direct: { esc, teamLabel, teamShort, tagCourt, logo: getTeamLogoHtml, band: getTeamBand, mug: headshotHtml },
   onFerme,

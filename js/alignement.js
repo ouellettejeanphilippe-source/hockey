@@ -220,9 +220,9 @@ function socleDeCase(s, p) {
   el.className = ['slot', p ? '' : 'empty', G.selectedSlot === s.i ? 'selected' : '', !p && G.target === s.i ? 'target' : '', pen > 0 ? 'oop' : ''].filter(Boolean).join(' ');
   el.dataset.case = s.i;
   if (!p) return el;
-  el.style.setProperty('--slot-line', couleurVive(p.t));
-  el.style.setProperty('--slot-fond', fondEquipe(p.t, 0.035) || '');
-  const band = getTeamBand(p.t);
+  el.style.setProperty('--slot-line', couleurVive(p.t, p));
+  el.style.setProperty('--slot-fond', fondEquipe(p.t, 0.035, p) || '');
+  const band = getTeamBand(p.t, p);
   el.style.setProperty('--slot-band', band.bg);
   el.style.setProperty('--slot-ink', band.ink);
   el.style.setProperty('--slot-stripe', band.stripe);
@@ -267,7 +267,7 @@ function slotEl(s) {
       ${bandeDeCase(p)}
       <div class="slot-inner">
         <span class="slot-mug" aria-hidden="true">${headshotHtml(p)}</span>
-        <span class="slot-qui"><span class="slot-logo" aria-hidden="true">${getTeamLogoHtml(p.t, 20)}</span><button type="button" class="slot-name lien-joueur slot-fiche" title="Sa carte">${formatName(p.n)}</button></span>
+        <span class="slot-qui"><span class="slot-logo" aria-hidden="true">${getTeamLogoHtml(p.t, 20, p)}</span><button type="button" class="slot-name lien-joueur slot-fiche" title="Sa carte">${formatName(p.n)}</button></span>
         ${surTable() ? `<div class="slot-meta slot-faits">${slotAxesTexte(p)}</div>
         <div class="slot-tags">${slotTags(p, v.zoneEcartTag, v.penTag)}</div>` : celluleJoueur(p, s, v)}
       </div>`;
