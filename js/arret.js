@@ -94,7 +94,11 @@ function momentHtml(M) {
   // puis la leur si tu la vois (chez toi, le dernier changement est à toi) ; pendant une punition, les unités spéciales jouent.
   const noms = (S, v) => `${ORD[v.trio]} trio · ${[...S.U.F[v.trio], ...(S.U.D[v.paire] || [])].map(p => esc(nomCourt(p))).join(', ')}`;
   const glace = `<div class="mc-glace"><p><b>Toi</b>${m.mineure ? (m.mineure.cote === h ? 'en avantage numérique, tes unités spéciales' : 'à court d\'un homme, tes unités spéciales') : noms(M[h], m.toi)}</p><p><b>Eux</b>${m.mineure ? (m.mineure.cote === h ? 'à court d\'un homme' : 'en avantage numérique') : u ? `${noms(O, u)} · Att. ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Déf. ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}` : 'sur la route, ils envoient leur unité après la tienne'}</p></div>`;
-  const eux = `${I ? 'Leur carte, ils l\'ont annoncée' : `Eux : ${pluriel(m.eux.paquet, 'carte')} au paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}`}.`;
+  // LE DERNIER CHANGEMENT (V35) : chez toi tu choisis en dernier, l'arrêt dit ce qu'ils jouent ; sur la route, c'est eux qui lisent ta classe.
+  // Ce qu'ils jouent se lit dans la zone de jeu, une ligne ; le pourquoi est derrière « Détail ».
+  const joue = I ? null : m.eux.joue, leurJeu = joue ? `<p class="cj-pied">${joue.length ? `Ils jouent ${joue.map(y => `${y.ico} <b>${esc(y.nom)}</b>`).join(' et ')}` : 'Ils laissent leur coach faire'}</p>` : '';
+  const dernier = I ? '' : joue ? ' Chez toi, tu choisis en dernier : tu vois leurs cartes avant de jouer les tiennes.' : ' Sur la route, tu choisis en premier : ils lisent si tu attaques, fermes ou frappes.';
+  const eux = `${I ? 'Leur carte, ils l\'ont annoncée' : `Eux : ${pluriel(m.eux.paquet, 'carte')} au paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}`}.${dernier}`;
   // TOUTES LES CARTES SONT DANS LA MAIN DU BAS (JP, 14 déc. 2026 : *les cartes style début de période, coach, etc, aussi dans la main en bas* ;
   // *cartes seulement dans le bas*) : celles que l'arrêt offre d'office d'abord, puis ce que tu as pigé. LA ZONE DE JEU (JP, 15 déc. 2026 : *si je la
   // glisse pour la jouer, ça doit suivre mon doigt et avoir une zone où c'est joué* ; *enlever le texte au-dessus des cartes* ; *taper une fois la carte
@@ -117,7 +121,7 @@ function momentHtml(M) {
       <p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p></div>` : '';
   return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)} · ${esc(m.situation)}">${plus}
     <div class="cj-zone${posees.length ? ' pleine' : ''}">${enFace}<div class="cj-posees">${posees.length ? posees.map(x => bouton(x, 0)).join('') : '<i class="cj-invite">Dépose tes cartes sur la glace</i>'}</div>
-      ${f.refus ? `<p class="cj-pied">${esc(f.refus)}</p>` : ''}
+      ${f.refus ? `<p class="cj-pied">${esc(f.refus)}</p>` : leurJeu}
       <div class="cj-jouer"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span><button type="button" class="btn go" data-a="jouer">${posees.length || change ? 'Au jeu' : 'Passer'}</button></div>
       ${saute}
       <p class="cj-liens"><button type="button" class="mc-lien" data-a="plus" aria-expanded="${!!f.plus}">${f.plus ? 'Moins' : 'Détail'}</button><button type="button" class="mc-lien" data-a="main">Paquet ${M[h].pioche.length}</button></p></div>

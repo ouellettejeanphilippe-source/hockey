@@ -49,7 +49,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1.1, BUDGET: 2, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30,
+  Q_JEU: 1.1, BUDGET: 2, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.75, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -984,7 +984,8 @@ export function avancer(M, choix = null) {
   if (M.attente) {
     if (choix == null) return { moment: M.attente.m[h], arret: M.attente };
     const x = M.attente; M.attente = null;
-    avecHasardIsole(`${M.graine}:c${M.arrets.length}`, () => appliquerLaPaire(M, x, { [h]: choix, [autre(h)]: x.robot[autre(h)] }));
+    // Sur la route tu choisis en premier : leur robot refait son choix en lisant la classe de ta carte, jamais la carte.
+    avecHasardIsole(`${M.graine}:c${M.arrets.length}`, () => appliquerLaPaire(M, x, { [h]: choix, [autre(h)]: h === M.local ? x.robot[autre(h)] : robotChoisit(M, x.m[autre(h)], MOTEUR.de, classesDuChoix(x.m[h], choix)) }));
     M.file.shift();
   }
   for (;;) {
@@ -996,7 +997,11 @@ export function avancer(M, choix = null) {
         pigerLArret(M, 'A'); pigerLArret(M, 'B');
         x.phase = { A: phaseDeLArret(M, x, 'A'), B: phaseDeLArret(M, x, 'B') };
         x.m = { A: construire(M, x, 'A'), B: construire(M, x, 'B') };
-        x.robot = { A: h === 'A' ? null : robotChoisit(M, x.m.A), B: h === 'B' ? null : robotChoisit(M, x.m.B) };
+        // LE DERNIER CHANGEMENT (V35, docs/refonte-v35-maths-a.md ; Stackelberg, 1934 : celui qui choisit en second voit le coup de l'autre).
+        // Le visiteur choisit d'abord ; le club local lit la classe de ce qu'il joue (robot contre robot), ou voit leurs cartes (toi, chez toi).
+        const v = autre(M.local), premier = h === v ? null : robotChoisit(M, x.m[v]);
+        x.robot = { [v]: premier, [M.local]: h === M.local ? null : robotChoisit(M, x.m[M.local], MOTEUR.de, h ? null : classesDuChoix(x.m[v], premier)) };
+        montrerLeurChoix(M, x);
       });
       if (h) { M.attente = x; sceller(M); return { moment: x.m[h], arret: x }; }
       avecHasardIsole(`${M.graine}:r${M.arrets.length}`, () => appliquerLaPaire(M, x, x.robot));
@@ -2315,15 +2320,31 @@ function appliquerLaPaire(M, x, cles) {
   M.arrets.push(A);
 }
 /* Après un brassage à l'arrêt : les cartes offertes se refont sur les trios neufs. */
-function rafraichir(M) { const x = M.attente; if (x && M.humain) x.m[M.humain] = construire(M, x, M.humain); return x; }
+function rafraichir(M) { const x = M.attente; if (x && M.humain) { x.m[M.humain] = construire(M, x, M.humain); montrerLeurChoix(M, x); } return x; }
+/* Les classes d'un choix (une clé ou plusieurs) : ce que l'autre banc en lit. */
+const classesDuChoix = (m, choix) => [].concat(choix ?? []).map(cle => (m.options.find(y => y.cle === cle) || {}).classe).filter(Boolean);
+/* Chez toi, le dernier changement est à toi : l'arrêt te montre ce qu'ils jouent (`eux.joue`), déjà tiré, avant ton choix. */
+function montrerLeurChoix(M, x) {
+  const h = M.humain, o = h && autre(h);
+  if (!h || h !== M.local || !x.robot[o]) return;
+  x.m[h].eux.joue = [].concat(x.robot[o]).map(cle => x.m[o].options.find(y => y.cle === cle)).filter(y => y && y.sorte !== 'coach' && y.sorte !== 'intention').map(y => ({ nom: y.nom, ico: y.ico || '', classe: y.classe }));
+}
 /* LES ROBOTS : 'coach' laisse toujours faire ; 'hasard' joue une carte de base au hasard ; 'lecture' lit l'arrêt, selon son identité (aussi 'lecture-rdv', 'lecture-match'). */
-function robotChoisit(M, m, de = MOTEUR.de) {
+function robotChoisit(M, m, de = MOTEUR.de, vu = null) {
   const S = M[m.c], r = S.robot, d = ecartDe(M, m.c), base = m.options.filter(x => x.sorte === 'base'), cartes = m.options.filter(x => x.sorte === 'carte'), adj = m.options.filter(x => x.sorte === 'adjoint'), I = S.identite || {};
   if (m.options[0].sorte === 'intention') return m.options[0].cle;
   if (r === 'coach' || (r === 'lecture-rdv' && !m.rdv) || (r === 'lecture-match' && m.rdv)) return 'coach';
   if (r === 'hasard') { const l = m.options.filter(x => x.sorte === 'coach' || x.sorte === 'base'); return l[Math.floor(de() * l.length)].cle; }
   // Passe 10 : une carte à condition remplie passe devant ; pas remplie, le robot ne la joue pas.
-  const gout = x => ({ att: I.att || 0, def: I.def || 0, rob: I.dur || 0, jeu: 0.3 }[FAMILLE[x.carte.cle]] || 0) + de() * 0.5 + (x.condition ? 1 : 0);
+  // `vu` : les classes de ce que l'autre banc vient de jouer, quand le robot choisit en second. Il préfère alors ce qui y répond
+  // (la table des rencontres : fermer, couvrir ou bloquer une chance, répondre dans le jeu à qui va dans le coin).
+  // Sans carte qui réponde à une attaque, il y ajoute son option d'office qui la gêne (fermer le jeu, envoyer sa meilleure unité), si ses jambes la paient.
+  const contre = y => ['ombre', 'bloc', 'ferme', 'unite'].includes(y.classe || CLASSE[y.carte.cle]), attaque = !!vu && REGLE.LIT_CLASSE > 0 && vu.includes('att');
+  const repond = x => ((attaque && contre(x)) || (vu && vu.includes('coin') && (x.classe || CLASSE[x.carte.cle]) === 'dur') ? REGLE.LIT_CLASSE : 0);
+  const e = Math.max(...jb(S, 'F'));
+  const oui = b => ({ entree: e >= 87, pousser: e >= 75 && d <= 0, premiere: true, meilleurs: true, tete: e >= 62, fermer: m.t >= 40 || d > 0 || attaque, defensif: true, prepare: e >= 50, dur: (I.dur || 0) >= 0.7, court: true, filet: true }[b.cle]);
+  const office = attaque ? base.find(y => contre(y) && oui(y)) : null;
+  const gout = x => ({ att: I.att || 0, def: I.def || 0, rob: I.dur || 0, jeu: 0.3 }[FAMILLE[x.carte.cle]] || 0) + de() * 0.5 + (x.condition ? 1 : 0) + repond(x);
   const reserve = x => !x.unite || jb(S, x.unite.g)[x.unite.u] - CARTES[x.carte.cle].cout * REGLE.JAMBES_CRAN >= REGLE.RESERVE_ROBOT;
   // Seules deux cotes se comparent : une lecture en mots (« le A », « à domicile », « le bois ») ne décide rien (comparée, elle rendait NaN et la carte ne se jouait jamais).
   const lit = x => { const a = x.lecture && x.lecture[0] && x.lecture[0][1], b = x.lecture && x.lecture[1] && x.lecture[1][1];
@@ -2336,14 +2357,12 @@ function robotChoisit(M, m, de = MOTEUR.de) {
       if (x.prix > reste || prises.some(y => y.carte === x.carte)) continue;
       prises.push(x); reste -= x.prix;
     }
-    if (prises.length) return prises.map(y => y.cle);
+    if (prises.length) return [...prises.map(y => y.cle), ...(office && !prises.some(contre) ? [office.cle] : [])];
   }
   if (adj.length && (adj[0].cle === 'physio' || d <= 0)) return adj[0].cle;
-  const b = base[0];
+  const b = office || base[0];
   if (!b) return 'coach';
-  const e = Math.max(...jb(S, 'F'));
-  const oui = { entree: e >= 87, pousser: e >= 75 && d <= 0, premiere: true, meilleurs: true, tete: e >= 62, fermer: m.t >= 40 || d > 0, defensif: true, prepare: e >= 50, dur: (I.dur || 0) >= 0.7, court: true, filet: true }[b.cle];
-  return oui ? b.cle : 'coach';
+  return oui(b) ? b.cle : 'coach';
 }
 
 /* Le choix du robot qui lit, pour ton côté (les robots de la run · bêta) : son goût tire sur `de`, jamais sur les dés du match, pour que la reprise rejoue le même match. */
