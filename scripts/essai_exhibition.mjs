@@ -18,9 +18,9 @@ const verifier = (ok, mot) => { if (!ok) problemes.push(mot); };
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForSelector('#menuDepart', { timeout: 20000 });
-// 1.0 (R8) : l'exhibition est un lien sous la grille des modes, plus un carton.
-verifier(!!(await page.$('#menuDepart .menu-lien[data-menu="exhibition"]')), 'le menu n\'a pas de lien Exhibition');
-await page.$eval('#menuDepart .menu-lien[data-menu="exhibition"]', e => e.scrollIntoView());
+// V35 : l'exhibition est une façon de jouer « Un match » (« Simulé »), une pastille de son affiche.
+verifier(!!(await page.$('#menuDepart [data-facon="exhibition"]')), 'l\'affiche « Un match » n\'offre pas « Simulé »');
+await page.click('#menuDepart [data-facon="exhibition"]');
 await page.screenshot({ path: `${DOSSIER}/exh-menu.png` });
 const cles = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('cap82_partie')).map(k => `${k}:${(localStorage.getItem(k) || '').length}`).sort().join(','));
 const avant = await cles();
@@ -112,7 +112,7 @@ const memo = await page.evaluate(() => localStorage.getItem('cap82_exhibition'))
 verifier(/1983-84/.test(memo || ''), 'l\'affiche n\'est pas retenue');
 
 // « Au hasard » dans Nouvelle partie : la saison de la ligue, puis la franchise.
-await page.click('.menu-mode[data-genre="saison"] [data-menu="nouvelle"]');
+await page.click('.placard[data-affiche="saison"] [data-menu="nouvelle"]');
 await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 });
 const hasard = async (preparer, attendu) => {
   await preparer();
@@ -139,8 +139,8 @@ verifier(/🎲 Le hasard a choisi la saison \d{4}-\d{2}/.test(h1.toast) && /^\d{
 await page.screenshot({ path: `${DOSSIER}/exh-hasard-saison.png` });
 // S79 ; 1.0 (R1) : le Menu de l'en-tête ouvre le choix du mode, puis l'écran de la saison.
 await page.click('#menuBtn');
-await page.waitForSelector('#menuDepart .menu-mode[data-genre="saison"] [data-menu="nouvelle"]', { timeout: 10000 });
-await page.click('#menuDepart .menu-mode[data-genre="saison"] [data-menu="nouvelle"]');
+await page.waitForSelector('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]', { timeout: 10000 });
+await page.click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
 await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 });
 const h2 = await hasard(async () => {
   await page.click('#partieModal .seg[data-opt="repechage"] button[data-val="FRANCHISE"]');

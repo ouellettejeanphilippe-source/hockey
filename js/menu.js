@@ -1,14 +1,15 @@
 /**
  * L'ÉCRAN TITRE et la PAUSE.
  *
- * Au boot : Continuer (s'il y a une partie), une carte par mode
- * (une action primaire), Exhibition, Parties, Options, Règles. Le Rogue
- * n'a pas de partie dans l'index : sa carte ouvre sa saison
- * (js/run-jeu.js), « Continuer » quand une run est gardée.
+ * Au titre (V35, docs/refonte-v35-accueil.md ; JP, 17 déc. 2026 : *un seul jeu
+ * à plusieurs modes*, *menu digne de jeu AAA*, « B · Les affiches ») : un jeu,
+ * trois affiches qu'on glisse du pouce — La saison (le Rogue, js/run-jeu.js,
+ * sa run hors de l'index), Le 82-0, Un match et ses façons de le jouer (Sur
+ * glace, Sur table, À cartes, Simulé). Chaque affiche porte son image, son
+ * état et son bouton. Dessous : les parties, puis la sauvegarde qui suit.
  *
  * En partie : ce n'est plus le lanceur. Retour à la partie, Options,
- * Règles, Parties, puis « Quitter vers le titre ». Les modes ne
- * s'empilent plus par-dessus le match.
+ * Règles, Parties, puis « Quitter vers le titre ».
  *
  * Parties : chaque partie s'exporte en fichier (à transférer sur un autre
  * appareil, un téléphone ou un ordinateur) et un tel fichier s'importe sous
@@ -120,6 +121,83 @@ function preparerLeJeton() {
   };
 }
 
+/*
+ * LES IMAGES DES AFFICHES. La saison : une photo de match du jeu (img/actions), une par jour, teintée aux couleurs de ton
+ * club. Le 82-0 : le mur des visages qu'on repêche (img/mugs). Un match : Sur glace, en pixels (img/affiches).
+ */
+const PHOTOS = [8450070, 8448000, 8448782, 8471214];
+const VISAGES = [8447400, 8448782, 8450070, 8448000, 8451033, 8471675, 8471214, 8478402, 8449573, 8445550, 8448091, 8446098, 8452122, 8451101, 8447687, 8448208, 8455710, 8456283, 8459670, 8470612];
+/* Les façons de jouer un match : le mot de la pastille, puis ce qu'elle promet. « Sur table » garde ses parties ; les autres n'en ont pas. */
+const FACONS = {
+  glace: ['Sur glace', 'À la manette, toi sur la patinoire'],
+  table: ['Sur table', 'En jeu de plateau, geste par geste'],
+  cartes: ['À cartes', 'Aux arrêts, chaque club joue ses cartes'],
+  exhibition: ['Simulé', 'Un match ou une série, au direct'],
+};
+let facon = 'glace';
+
+const repriseDe = g => { const d = derniereDuGenre(g); return d && !(d.resume && d.resume.vierge) ? d : null; };
+const boutonsDePartie = g => {
+  const r = repriseDe(g);
+  return r
+    ? `<button type="button" class="btn gold" data-menu="reprendre" data-id="${r.id}">Continuer</button><button type="button" class="btn" data-menu="nouvelle" data-genre="${g}">Nouvelle</button>`
+    : `<button type="button" class="btn gold" data-menu="nouvelle" data-genre="${g}">Commencer</button>`;
+};
+const etatDePartie = g => { const r = repriseDe(g); return r ? esc(ligneResume(r) || quand(r.maj)) : ''; };
+
+/* Les trois affiches, dans l'ordre : ce que chacune dit, montre et lance. */
+function lesAffiches(ctx) {
+  const offertes = Object.keys(FACONS).filter(f => f === 'table' || ctx[f]);
+  if (!offertes.includes(facon)) facon = 'table';
+  return [
+    {
+      id: 'rogue', nom: 'La<br>saison', mot: 'Tu es le DG. 82 soirs, un plafond qui mord, les séries.', etat: ctx.rogue.resume(),
+      image: `<img src="img/actions/${PHOTOS[Math.floor(Date.now() / 864e5) % PHOTOS.length]}.webp" alt="">`,
+      actions: `<button type="button" class="btn gold" data-menu="rogue">${ctx.rogue.enCours ? 'Continuer' : 'Commencer'}</button>`
+        + (ctx.beta ? `<button type="button" class="btn" data-menu="beta">${ctx.beta.enCours ? 'Continuer la bêta' : 'Bêta · à cartes'}</button>` : ''),
+    },
+    {
+      id: 'saison', nom: 'Le<br>82-0', mot: 'La roulette sort un vestiaire, tu piges 23 joueurs, la saison se joue d\'un coup.', etat: etatDePartie('saison'),
+      image: VISAGES.map(v => `<img src="img/mugs/${v}.webp" alt="" loading="lazy">`).join(''),
+      actions: boutonsDePartie('saison'),
+    },
+    {
+      id: 'match', nom: 'Un<br>match', mot: 'Deux vrais clubs, ce soir. Choisis comment tu le joues.',
+      etat: esc((facon === 'table' && etatDePartie('table')) || FACONS[facon][1]),
+      image: '<img src="img/affiches/match.webp" alt="">',
+      facons: offertes.map(f => `<button type="button" class="placard-facon" data-facon="${f}" aria-pressed="${f === facon}">${FACONS[f][0]}</button>`).join(''),
+      actions: facon === 'table' ? boutonsDePartie('table') : `<button type="button" class="btn gold" data-menu="${facon}">Jouer</button>`,
+    },
+  ];
+}
+const afficheHtml = (a, i, n) => `<article class="placard" data-affiche="${a.id}">
+    <div class="placard-carton">
+      <div class="placard-image" aria-hidden="true">${a.image}</div>
+      <div class="placard-no" aria-hidden="true">0${i + 1} / 0${n}</div>
+      <div class="placard-bas">
+        <h2 class="placard-nom">${a.nom}</h2>
+        <p class="placard-mot">${a.mot}</p>
+        ${a.facons ? `<div class="placard-facons" role="group" aria-label="Comment le jouer">${a.facons}</div>` : ''}
+        ${a.etat ? `<p class="placard-etat">${a.etat}</p>` : ''}
+      </div>
+    </div>
+    <div class="placard-actions">${a.actions}</div>
+  </article>`;
+
+/* L'affiche qu'on a devant soi : la plus proche du milieu du rail ; ses points la disent. */
+function suivreLeRail(m) {
+  const rail = m.querySelector('.placards'), points = [...m.querySelectorAll('.placards-points i')];
+  if (!rail) return;
+  const dire = () => {
+    const milieu = rail.scrollLeft + rail.clientWidth / 2;
+    let ici = 0, pres = Infinity;
+    [...rail.children].forEach((a, i) => { const d = Math.abs(a.offsetLeft + a.offsetWidth / 2 - milieu); if (d < pres) { pres = d; ici = i; } });
+    points.forEach((p, i) => p.classList.toggle('on', i === ici));
+  };
+  rail.addEventListener('scroll', dire, { passive: true });
+  dire();
+}
+
 export function fermerMenu() {
   const m = document.getElementById('menuDepart');
   if (m) m.remove();
@@ -140,44 +218,29 @@ export function afficherMenu(ctx) {
     m.setAttribute('aria-modal', 'true');
     m.setAttribute('aria-label', ctx.enJeu ? 'Pause' : 'Cap 82-0');
     document.body.appendChild(m);
+    m.onclick = ev => {
+      const s = ev.target.closest('[data-synchro]'), f = ev.target.closest('[data-facon]'), b = ev.target.closest('[data-menu]');
+      if (s) gesteDeSynchro(s); else if (f) choisirLaFacon(m, f.dataset.facon); else if (b) gesteDuMenu(m, b);
+    };
+    m.onchange = ev => {
+      const f = ev.target.files && ev.target.files[0];
+      if (f) f.text().then(t => { const mot = recevoir(t); dessiner(m); dire(m, mot); }).catch(() => dire(m, 'Ce fichier ne se lit pas.'));
+    };
   }
   m.classList.toggle('en-jeu', !!ctx.enJeu);
   document.body.classList.add('menu-ouvert');
   dessiner(m);
-  const h = m.querySelector('.menu-continuer') || m.querySelector('.menu-mode [data-menu]');
+  // On arrive devant l'affiche de la partie en cours (le 82-0, Sur table), sinon devant La saison ; le focus sur son bouton.
+  const active = !ctx.enJeu && partieActive();
+  const devant = m.querySelector(`.placard[data-affiche="${active && !(active.resume && active.resume.vierge) ? (active.genre === 'table' ? 'match' : active.genre) : 'rogue'}"]`);
+  if (devant) devant.scrollIntoView({ inline: 'center', block: 'nearest' });
+  const h = m.querySelector('.menu-continuer') || (devant && devant.querySelector('.btn.gold'));
   if (h) h.focus({ preventScroll: true });
 }
 
-function dessiner(m) {
-  const ctx = ctxCourant;
+/* Les parties, rangées par mode, l'import, puis la sauvegarde qui suit : sous les affiches au titre, sous le pied à la pause. */
+function partiesHtml(ctx) {
   const ix = lireIndex();
-  const active = partieActive();
-  const peutContinuer = active && !(active.resume && active.resume.vierge);
-
-  const carte = g => {
-    const G = GENRES[g];
-    const d = derniereDuGenre(g);
-    const reprise = d && !(d.resume && d.resume.vierge) ? d : null;
-    const extra = g === 'rogue' ? ctx.rogue.resume() : '';
-    // Le Rogue (V28) : sa run vit hors de l'index ; une seule action, qui la reprend ou ouvre son départ.
-    const primaire = g === 'rogue' ? `<button type="button" class="btn go" data-menu="rogue">${ctx.rogue.enCours ? 'Continuer' : 'Commencer'}</button>`
-      : reprise
-      ? `<button type="button" class="btn go" data-menu="reprendre" data-id="${reprise.id}">Continuer<small>${esc(ligneResume(reprise) || quand(reprise.maj))}</small></button>`
-      : `<button type="button" class="btn go" data-menu="nouvelle" data-genre="${g}">Commencer</button>`;
-    const secondaire = reprise
-      ? `<button type="button" class="btn" data-menu="nouvelle" data-genre="${g}">Nouvelle</button>`
-      : '';
-    return `<article class="menu-mode" data-genre="${g}">
-      <div class="menu-mode-ico" aria-hidden="true">${G.ico}</div>
-      <div class="menu-mode-corps">
-        <h3 class="menu-mode-nom">${esc(G.nom)}</h3>
-        <p class="menu-mode-mot">${esc(G.mot)}</p>
-        ${extra ? `<p class="menu-mode-extra">${extra}</p>` : ''}
-      </div>
-      <div class="menu-mode-actions">${primaire}${secondaire}</div>
-    </article>`;
-  };
-
   const ligne = p => {
     const G = GENRES[p.genre] || GENRES.saison;
     const estActive = p.id === ix.actif;
@@ -192,34 +255,34 @@ function dessiner(m) {
       </div>
     </div>`;
   };
-
   const groupes = Object.keys(GENRES).map(g => {
     const ps = partiesDuGenre(g);
     return ps.length ? `<div class="menu-groupe"><div class="menu-groupe-t">${GENRES[g].ico} ${esc(GENRES[g].nom)} · ${ps.length}</div>${ps.map(ligne).join('')}</div>` : '';
   }).join('');
-
-  const transfert = `<div class="menu-transfert">
-      <button type="button" class="btn small" data-menu="importer" title="Une partie exportée d'un autre appareil">📁 Importer une partie</button>
-      <input type="file" class="menu-fichier" accept=".json,application/json" hidden>
-      <span class="menu-transfert-mot" role="status"></span>
-    </div>
+  return `<section class="menu-parties"><h2 class="menu-parties-t">Parties · ${ix.parties.length}</h2>${groupes}
+      <div class="menu-transfert">
+        <button type="button" class="btn small" data-menu="importer" title="Une partie exportée d'un autre appareil">📁 Importer une partie</button>
+        <input type="file" class="menu-fichier" accept=".json,application/json" hidden>
+        <span class="menu-transfert-mot" role="status"></span>
+      </div>
+    </section>
     <section class="menu-synchro" aria-labelledby="menuSynchroT">
       <h2 class="menu-parties-t" id="menuSynchroT">D'un appareil à l'autre</h2>
       <div class="menu-synchro-corps">${synchroHtml()}</div>
     </section>`;
-  const partiesBloc = (ix.parties.length
-    ? `<section class="menu-parties"><h2 class="menu-parties-t">Parties · ${ix.parties.length}</h2>${groupes}</section>`
-    : '') + transfert;
+}
 
-  const pied = `<nav class="menu-pied" aria-label="Réglages">
-      <button type="button" class="menu-entree" data-menu="options"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>Options</button>
-      <button type="button" class="menu-entree" data-menu="regles"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Règles</button>
-      <span class="menu-version">Version ${esc(VERSION)}</span>
+function dessiner(m) {
+  const ctx = ctxCourant;
+  const active = partieActive();
+  const pied = (...avant) => `<nav class="menu-pied" aria-label="Réglages">
+      ${avant.join('')}
+      <button type="button" class="menu-pied-lien" data-menu="options">Options</button>
+      <button type="button" class="menu-pied-lien" data-menu="regles">Règles</button>
+      <span class="menu-version">${esc(VERSION)}</span>
     </nav>`;
-
   if (ctx.enJeu) {
-    m.innerHTML = `<div class="menu-fond" aria-hidden="true"><div class="menu-glace"></div></div>
-      <div class="menu-feuille">
+    m.innerHTML = `<div class="menu-feuille">
         <header class="menu-tete">
           <div class="menu-logo">CAP <b>82-0</b></div>
           <div class="menu-sous">Pause.</div>
@@ -228,83 +291,50 @@ function dessiner(m) {
           <span class="mc-mot">Retour à la partie</span>
           ${active ? `<span class="mc-quoi">${GENRES[active.genre] ? GENRES[active.genre].ico : ''} ${esc(active.titre)}${ligneResume(active) ? ' · ' + esc(ligneResume(active)) : ''}</span>` : ''}
         </button>
-        ${pied}
-        ${partiesBloc}
-        <button type="button" class="menu-lien" data-menu="titre">Quitter vers le titre</button>
+        ${pied()}
+        ${partiesHtml(ctx)}
+        <button type="button" class="btn menu-quitter" data-menu="titre">Quitter vers le titre</button>
       </div>`;
-  } else {
-    const ordreModes = ['rogue', ...Object.keys(GENRES).filter(g => g !== 'rogue')].filter(g => GENRES[g]);
-    const exhibition = ctx.exhibition
-      ? `<button type="button" class="menu-lien" data-menu="exhibition">Exhibition <small>deux clubs, un match ou une série</small> ›</button>`
-      : '';
-    // SUR GLACE (31 oct. 2026, js/sur-glace.js) : le terrain de jeu de la physique, un lien comme l'exhibition.
-    const glace = ctx.glace
-      ? `<button type="button" class="menu-lien" data-menu="glace">Sur glace <small>un patineur, une rondelle, un filet : la physique, à la manette</small> ›</button>`
-      : '';
-    // LE MATCH À CARTES (10 déc. 2026, js/match-cartes.js) : un mode d'essai, un lien comme Sur glace.
-    const cartes = ctx.cartes
-      ? `<button type="button" class="menu-lien" data-menu="cartes">Le match à cartes <small>essai : le match roule, aux arrêts chaque club joue ses cartes</small> ›</button>`
-      : '';
-    // LE ROGUE · BÊTA (V35, js/run-jeu.js) : la même saison, au match à cartes ; sa run se garde à part (`cap82_beta`).
-    const beta = ctx.beta
-      ? `<button type="button" class="menu-lien" data-menu="beta">Rogue · bêta <small>${ctx.beta.enCours ? 'Continuer · ' : ''}la même saison, au match à cartes</small> ›</button>`
-      : '';
-    const heros = peutContinuer;
-    m.innerHTML = `<div class="menu-fond" aria-hidden="true"><div class="menu-glace"></div></div>
-      <div class="menu-feuille">
-        <header class="menu-tete">
-          <div class="menu-logo">CAP <b>82-0</b></div>
-          <div class="menu-sous">23 joueurs. Un plafond. La Coupe.</div>
-        </header>
-        ${heros ? `<button type="button" class="menu-continuer" data-menu="continuer">
-          <span class="mc-mot">Continuer</span>
-          ${active ? `<span class="mc-quoi">${GENRES[active.genre] ? GENRES[active.genre].ico : ''} ${esc(active.titre)} · ${esc(ligneResume(active) || quand(active.maj))}</span>` : ''}
-        </button>` : ''}
-        <section class="menu-modes" aria-label="Modes">${ordreModes.map(carte).join('')}</section>
-        ${beta}
-        ${exhibition}
-        ${glace}
-        ${cartes}
-        ${partiesBloc}
-        ${pied}
-      </div>`;
+    return;
   }
-
+  const affiches = lesAffiches(ctx);
+  m.innerHTML = `<div class="menu-ecran">
+      <header class="menu-tete"><h1 class="menu-logo">CAP <b>82-0</b></h1></header>
+      <section class="placards" aria-label="Modes">${affiches.map((a, i) => afficheHtml(a, i, affiches.length)).join('')}</section>
+      <div class="placards-points" aria-hidden="true">${affiches.map(() => '<i></i>').join('')}</div>
+      ${pied(`<button type="button" class="menu-pied-lien" data-menu="parties">Parties · ${lireIndex().parties.length}</button>`, '<button type="button" class="menu-pied-lien" data-menu="synchro">Synchro</button>')}
+    </div>
+    <div class="menu-feuille">${partiesHtml(ctx)}</div>`;
+  suivreLeRail(m);
   // LA MISE À JOUR (js/mise-a-jour.js) : une version neuve déjà prise s'applique dès le titre.
-  if (!ctx.enJeu) appliquerAuTitre();
-  m.querySelectorAll('[data-menu]').forEach(b => {
-    b.onclick = () => {
-      const quoi = b.dataset.menu, id = b.dataset.id;
-      if (quoi === 'continuer') ctx.continuer();
-      else if (quoi === 'titre') { fermerMenu(); if (ctx.titre) ctx.titre(); else afficherMenu({ ...ctx, enJeu: false }); }
-      else if (quoi === 'reprendre') { if (ctx.enJeu && id === lireIndex().actif) ctx.continuer(); else ctx.reprendre(id); }
-      else if (quoi === 'nouvelle') ctx.nouvelle(b.dataset.genre);
-      else if (quoi === 'rogue') ctx.rogue.ouvrir();
-      else if (quoi === 'exhibition' && ctx.exhibition) ctx.exhibition();
-      else if (quoi === 'glace' && ctx.glace) ctx.glace();
-      else if (quoi === 'cartes' && ctx.cartes) ctx.cartes();
-      else if (quoi === 'beta' && ctx.beta) ctx.beta.ouvrir();
-      else if (quoi === 'options') ctx.options();
-      else if (quoi === 'regles') ctx.regles();
-      else if (quoi === 'copier') { copier(id); dessiner(m); }
-      else if (quoi === 'exporter') { const f = exporter(id); if (f) dire(m, livrer(f.nom, f.texte)); }
-      else if (quoi === 'importer') { const inp = m.querySelector('.menu-fichier'); if (inp) inp.click(); }
-      else if (quoi === 'supprimer') {
-        if (b.dataset.confirme !== '1') { b.dataset.confirme = '1'; b.textContent = 'Supprimer ?'; setTimeout(() => { if (b.isConnected) { b.dataset.confirme = ''; b.textContent = '✕'; } }, 2500); return; }
-        supprimer(id); dessiner(m);
-      }
-    };
-  });
-  const synchro = m.querySelector('.menu-synchro-corps');
-  if (synchro) synchro.onclick = ev => { const b = ev.target.closest('[data-synchro]'); if (b) gesteDeSynchro(b); };
-  const fichier = m.querySelector('.menu-fichier');
-  if (fichier) {
-    fichier.onchange = () => {
-      const f = fichier.files && fichier.files[0];
-      if (!f) return;
-      f.text().then(t => { const mot = recevoir(t); dessiner(m); dire(m, mot); })
-        .catch(() => dire(m, 'Ce fichier ne se lit pas.'));
-    };
+  appliquerAuTitre();
+}
+
+/* Une façon de jouer le match se choisit : son affiche seule se redessine, le rail ne bouge pas. */
+function choisirLaFacon(m, f) {
+  facon = f;
+  const a = lesAffiches(ctxCourant), i = a.findIndex(x => x.id === 'match');
+  m.querySelector('.placard[data-affiche="match"]').outerHTML = afficheHtml(a[i], i, a.length);
+  m.querySelector(`[data-facon="${f}"]`).focus({ preventScroll: true });
+}
+
+function gesteDuMenu(m, b) {
+  const ctx = ctxCourant, quoi = b.dataset.menu, id = b.dataset.id;
+  if (quoi === 'continuer') ctx.continuer();
+  else if (quoi === 'titre') { fermerMenu(); if (ctx.titre) ctx.titre(); else afficherMenu({ ...ctx, enJeu: false }); }
+  else if (quoi === 'reprendre') { if (ctx.enJeu && id === lireIndex().actif) ctx.continuer(); else ctx.reprendre(id); }
+  else if (quoi === 'nouvelle') ctx.nouvelle(b.dataset.genre);
+  else if (quoi === 'rogue' || quoi === 'beta') ctx[quoi].ouvrir();
+  else if (quoi in FACONS) ctx[quoi]();
+  else if (quoi === 'options') ctx.options();
+  else if (quoi === 'regles') ctx.regles();
+  else if (quoi === 'parties' || quoi === 'synchro') m.querySelector(`.menu-${quoi}`).scrollIntoView({ block: 'start' });
+  else if (quoi === 'copier') { copier(id); dessiner(m); }
+  else if (quoi === 'exporter') { const f = exporter(id); if (f) dire(m, livrer(f.nom, f.texte)); }
+  else if (quoi === 'importer') m.querySelector('.menu-fichier').click();
+  else if (quoi === 'supprimer') {
+    if (b.dataset.confirme !== '1') { b.dataset.confirme = '1'; b.textContent = 'Supprimer ?'; setTimeout(() => { if (b.isConnected) { b.dataset.confirme = ''; b.textContent = '✕'; } }, 2500); return; }
+    supprimer(id); dessiner(m);
   }
 }
 /* Le mot du transfert, sous les boutons ; vide, rien ne se voit. */

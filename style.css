@@ -1086,41 +1086,77 @@ body.menu-ouvert .choix-modal, body.menu-ouvert :is(#optionsModal, #synchroModal
    3. L'ÉCRAN TITRE ET LE MENU, « NOUVELLE PARTIE », LES OPTIONS,
       LA PAGE DES RÈGLES
    =====================================================================
-   Un vrai écran titre de jeu : le nom en grand, « Continuer » en carton
-   héros, les trois modes en cartons plats à filet (le Rogue premier et le
-   plus haut), l'exhibition en lien, les parties en liste, Options et Règles
-   en pied. Le même écran sert de menu pause en pleine partie (.en-jeu).
+   L'écran titre (V35) : un seul jeu, trois affiches qu'on glisse du pouce —
+   La saison, Le 82-0, Un match —, chacune son image, son état et son bouton
+   doré ; dessous, les parties et la sauvegarde qui suit ; Options et Règles
+   en pied. La pause (.en-jeu) garde sa feuille : « Retour à la partie ».
    « Nouvelle partie » est une feuille de réglages ; les règles, une page de
    lecture dont seul le corps défile.
    ===================================================================== */
 
 /* ---- Le menu : plein écran, par-dessus tout (js/menu.js, z 400 lu par js/manette.js) ---- */
 body.menu-ouvert { overflow: hidden; }
-.menu-depart { position: fixed; inset: 0; z-index: 400; overflow-y: auto; overscroll-behavior: contain; background: conic-gradient(from 160deg at 12% -10%, transparent 0deg, color-mix(in srgb, var(--or) 14%, transparent) 14deg, transparent 30deg), conic-gradient(from 170deg at 88% -10%, transparent 0deg, color-mix(in srgb, var(--bleu) 14%, transparent) 16deg, transparent 32deg), var(--ambiance), var(--noir); }
+.menu-depart { position: fixed; inset: 0; z-index: 400; overflow-y: auto; overscroll-behavior: contain; background: var(--noir); }
 .menu-depart.en-jeu { background: color-mix(in srgb, var(--noir) 95%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.menu-depart.en-jeu .menu-fond { opacity: 0.5; }
-/* La glace vue des gradins : les bandes, les deux lignes bleues, la ligne rouge, au trait et couchée en perspective. */
-.menu-fond { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.menu-glace {
-  position: absolute; left: -30%; right: -30%; bottom: -12%; height: 62%;
-  transform: perspective(700px) rotateX(58deg); transform-origin: 50% 100%;
-  border: 2px solid var(--glace-lune); border-radius: 50% 50% 0 0 / 22% 22% 0 0;
-  background: radial-gradient(50% 60% at 50% 100%, color-mix(in srgb, var(--glace-lune) 22%, transparent), transparent 70%), color-mix(in srgb, var(--glace-blanc) 6%, transparent); opacity: 0.4;
-  box-shadow: 0 -20px 80px -20px color-mix(in srgb, var(--glace-lune) 50%, transparent);
-}
-.menu-glace::before { content: ""; position: absolute; top: 0; bottom: 0; left: 30%; right: 30%; border-left: 6px solid var(--glace-bleu); border-right: 6px solid var(--glace-bleu); }
-.menu-glace::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 3px); width: 6px; background: var(--glace-rouge); }
-
-/* ---- La feuille : le nom du jeu en tête, centré ---- */
-.menu-feuille { position: relative; max-width: 980px; margin: 0 auto; padding: calc(var(--esp-4) + var(--safe-top)) var(--esp-4) calc(var(--esp-6) + var(--safe-bas)); }
-.menu-tete { text-align: center; padding: var(--esp-5) var(--esp-2) var(--esp-3); }
-.menu-logo { font: 800 var(--t-7)/0.9 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); text-shadow: 0 0 28px color-mix(in srgb, var(--or) 35%, transparent); animation: logo-entre 700ms var(--e-ressort) backwards; }
+.menu-feuille { max-width: 980px; margin: 0 auto; padding: var(--esp-4) var(--esp-4) calc(var(--esp-6) + var(--safe-bas)); }
+.en-jeu .menu-feuille { padding-top: calc(var(--esp-4) + var(--safe-top)); }
+.menu-tete { text-align: center; padding: var(--esp-5) var(--esp-2) var(--esp-4); }
+.menu-logo { margin: 0; font: 800 var(--t-6)/0.9 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); animation: logo-entre 700ms var(--e-ressort) backwards; }
 @keyframes logo-entre { from { opacity: 0; } }
-.menu-logo b { color: var(--or); background: linear-gradient(180deg, var(--or-pale) 0%, var(--or) 60%, color-mix(in srgb, var(--or) 70%, var(--noir-pur)) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.menu-logo::after { content: ""; display: block; width: 96px; height: 3px; margin: var(--esp-4) auto 0; background: var(--or); }
-.menu-sous { max-width: 520px; margin: var(--esp-3) auto 0; color: var(--encre-2); font-size: var(--t-3); line-height: 1.45; }
+.menu-logo b { background: var(--or-lettres); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.menu-sous { margin-top: var(--esp-3); color: var(--encre-2); font-size: var(--t-3); }
 
-/* ---- Continuer : le carton héros, plein or, l'état de la partie dessous ---- */
+/* ---- Le titre tient en un écran : le nom, le rail des affiches, ses points, le pied ---- */
+.menu-ecran { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: 100dvh; padding-top: var(--safe-top); }
+/* Le rail : une affiche à la fois au téléphone, la suivante qui dépasse ; il s'arrête sur chacune. */
+.placards { display: flex; gap: var(--esp-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 max(var(--esp-4), calc(50% - 160px)); }
+.placards::-webkit-scrollbar { display: none; }
+.placard { flex: none; display: grid; grid-template-rows: minmax(340px, 1fr) auto; gap: var(--esp-4); width: min(320px, 82vw); scroll-snap-align: center; }
+.placard-carton { position: relative; overflow: hidden; border: 1px solid var(--or-filet); border-radius: var(--r-2); background: var(--fond-2); box-shadow: 0 30px 60px -30px var(--noir-pur); }
+.placard-image { position: absolute; inset: 0; }
+.placard-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Chaque image fond au noir vers le bas, où l'affiche parle. La saison : la photo en gris, teintée par ton club. */
+.placard-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--noir) 96%, transparent) 76%); }
+.placard[data-affiche="rogue"] img { object-position: 50% 20%; filter: grayscale(1) contrast(1.15); }
+.placard[data-affiche="rogue"] .placard-image::after { background: linear-gradient(180deg, color-mix(in srgb, var(--club-vif) 55%, transparent), color-mix(in srgb, var(--club-vif) 28%, color-mix(in srgb, var(--noir) 55%, transparent)) 42%, color-mix(in srgb, var(--noir) 96%, transparent) 76%); }
+/* Le 82-0 : le mur des visages, quatre de large, en gris sous un voile d'or. */
+.placard[data-affiche="saison"] .placard-image { display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; filter: grayscale(1) contrast(1.1); }
+.placard[data-affiche="saison"] img { aspect-ratio: 1; height: auto; }
+.placard[data-affiche="saison"] .placard-image::after { background: linear-gradient(180deg, color-mix(in srgb, var(--or) 30%, transparent), color-mix(in srgb, var(--noir) 50%, transparent) 42%, color-mix(in srgb, var(--noir) 97%, transparent) 72%); }
+.placard[data-affiche="match"] img { image-rendering: pixelated; object-position: 50% 0; }
+.placard[data-affiche="match"] .placard-image::after { background: linear-gradient(180deg, transparent 22%, color-mix(in srgb, var(--noir) 97%, transparent) 60%); }
+.placard-no { position: absolute; top: var(--esp-4); left: var(--esp-5); font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.2em; color: var(--encre); }
+.placard-bas { position: absolute; left: var(--esp-5); right: var(--esp-5); bottom: var(--esp-5); }
+.placard-nom { margin: 0; font: 800 var(--t-7)/0.88 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--encre); }
+.placard-mot { margin: var(--esp-3) 0 0; color: var(--encre-2); font-size: var(--t-3); line-height: 1.4; }
+.placard-etat { margin: var(--esp-3) 0 0; font: 700 var(--t-3)/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-vif); }
+/* Les façons de jouer un match : des pastilles, celle qu'on tient en or ; 44 px sous le doigt. */
+.placard-facons { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: var(--esp-3); }
+.placard-facon { flex: 1 1 auto; min-height: 44px; padding: 0 var(--esp-1); border: 1px solid var(--or-filet); border-radius: var(--r-0); background: color-mix(in srgb, var(--noir) 60%, transparent); color: var(--encre); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.placard-facon[aria-pressed="true"] { border-color: var(--or-vif); background: var(--or-vif); color: var(--encre-sur-or); }
+/* Le bouton de l'affiche : doré, large, sous elle ; « Nouvelle » ou la bêta à côté, plus discrets. */
+.placard-actions { display: flex; gap: var(--esp-2); }
+.placard-actions .btn { flex: 0 1 auto; min-height: 54px; }
+.placard-actions .btn.gold { flex: 1 1 auto; font-size: var(--t-5); letter-spacing: 0.1em; text-transform: uppercase; }
+.placards-points { display: flex; justify-content: center; gap: var(--esp-2); padding: var(--esp-4) 0 0; }
+.placards-points i { width: 22px; height: 3px; background: var(--filet); }
+.placards-points i.on { background: var(--or-vif); }
+/* À l'ordinateur, les trois affiches se voient d'un coup : plus de rail, plus de points. */
+@media (min-width: 900px) {
+  .placards { justify-content: center; overflow: visible; padding: 0 var(--esp-5); }
+  .placard { width: min(340px, 30vw); grid-template-rows: minmax(340px, 620px) auto; align-content: center; }
+  .placards-points { visibility: hidden; }
+}
+
+/* ---- Le pied : les parties, la synchro, Options, Règles, la version au bout ---- */
+.menu-pied { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 var(--esp-4); padding: var(--esp-2) var(--esp-4) calc(var(--esp-3) + var(--safe-bas)); }
+.en-jeu .menu-pied { padding: var(--esp-4) 0; }
+.menu-pied-lien { min-height: 44px; padding: 0 var(--esp-1); border: 0; background: none; color: var(--encre-2); font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
+.menu-pied-lien:hover { color: var(--or-vif); }
+.menu-version { font: 600 var(--t-2)/1 var(--display); letter-spacing: 0.06em; color: var(--encre-3); }
+.menu-quitter { width: 100%; min-height: 48px; margin-top: var(--esp-4); }
+
+/* ---- Continuer, à la pause : le carton héros, plein or, l'état de la partie dessous ---- */
 .menu-continuer {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-1);
   width: 100%; min-height: 72px; margin: var(--esp-4) 0 var(--esp-5); padding: var(--esp-4) var(--esp-5);
@@ -1132,49 +1168,6 @@ body.menu-ouvert { overflow: hidden; }
 .mc-mot { font: 800 var(--t-5)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
 .mc-mot::after { content: " ▶"; }
 .mc-quoi { max-width: 100%; font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* ---- Les trois modes : des cartons plats à filet ; le Rogue, premier et le plus haut (le smoke le mesure) ---- */
-.menu-modes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); align-items: start; }
-.menu-mode { display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-4); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); transition: transform var(--t-lent) var(--e-ressort), box-shadow var(--t-lent) var(--e-sortie), border-color var(--t-vite); animation: panneau-monte 200ms var(--e-sortie) backwards 150ms; }
-.menu-mode:nth-child(2) { animation-delay: 230ms; }
-.menu-mode:nth-child(3) { animation-delay: 310ms; }
-.menu-mode:nth-child(n+4) { animation-delay: 390ms; }
-.menu-mode:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--club-vif) 60%, var(--filet)); box-shadow: var(--relief-haut); }
-.menu-mode:hover .menu-mode-ico { transform: scale(1.2) rotate(-8deg); color: var(--or); }
-.menu-mode[data-genre="rogue"] { padding: var(--esp-5) var(--esp-4); border-top: 3px solid var(--violet); background: radial-gradient(90% 90% at 85% 0, color-mix(in srgb, var(--violet) 34%, transparent), transparent 65%), radial-gradient(60% 70% at 0 100%, color-mix(in srgb, var(--violet) 14%, transparent), transparent 70%), var(--panneau); }
-.menu-mode[data-genre="rogue"]:hover { border-color: var(--violet); box-shadow: var(--reflet), 0 0 0 1px color-mix(in srgb, var(--violet) 55%, transparent), 0 18px 40px -14px color-mix(in srgb, var(--violet) 60%, transparent); }
-.menu-mode-ico { font-size: var(--t-5); line-height: 1; color: var(--encre-2); transition: transform var(--t-lent) var(--e-ressort), color var(--t-vite); }
-.menu-mode[data-genre="rogue"] .menu-mode-ico { color: var(--violet); }
-.menu-mode-corps { min-width: 0; }
-.menu-mode-nom { font: 800 var(--t-4)/1.05 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.menu-mode[data-genre="rogue"] .menu-mode-nom { font-size: var(--t-5); }
-.menu-mode-mot { margin: var(--esp-1) 0 0; color: var(--encre-2); font-size: var(--t-2); line-height: 1.4; }
-.menu-mode-extra { margin: var(--esp-2) 0 0; font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.03em; color: var(--or); }
-.menu-mode-actions { display: flex; flex-direction: column; gap: var(--esp-2); margin-top: auto; }
-.menu-mode-actions .btn { flex-direction: column; justify-content: center; gap: 2px; min-height: 48px; }
-.menu-mode-actions .btn small { font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0; text-transform: none; opacity: 0.8; }
-@media (min-width: 900px) {
-  .menu-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "rogue rogue" "saison table"; }
-  .menu-mode[data-genre="rogue"] {
-    grid-area: rogue; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(280px, 340px); grid-template-areas: "ico corps actions";
-    column-gap: var(--esp-5); align-items: center; padding: var(--esp-5);
-  }
-  .menu-mode[data-genre="saison"] { grid-area: saison; }
-  .menu-mode[data-genre="table"] { grid-area: table; }
-  .menu-mode[data-genre="rogue"] .menu-mode-ico { grid-area: ico; }
-  .menu-mode[data-genre="rogue"] .menu-mode-corps { grid-area: corps; }
-  .menu-mode[data-genre="rogue"] .menu-mode-actions { grid-area: actions; margin-top: 0; }
-}
-
-/* ---- L'exhibition : un lien sous la grille, pas un quatrième carton ---- */
-.menu-lien {
-  display: flex; align-items: baseline; gap: var(--esp-2); width: 100%; min-height: 48px; margin-top: var(--esp-3); padding: var(--esp-3) var(--esp-4);
-  border: 1px solid var(--filet); border-radius: var(--r-1); background: transparent; color: var(--encre); text-align: left;
-  font: 800 var(--t-3)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; transition: border-color var(--t-vite);
-}
-.menu-lien small { flex: 1 1 auto; min-width: 0; font: 400 var(--t-2)/1.3 var(--corps); letter-spacing: 0; text-transform: none; color: var(--encre-2); }
-.menu-lien:hover { border-color: var(--or); }
-.menu-version { flex-basis: 100%; text-align: center; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.06em; color: var(--encre-3); }
 
 /* ---- Mes parties : une liste en bandes, rangée par mode ---- */
 .menu-parties { margin-top: var(--esp-4); border-top: 1px solid var(--filet); }
@@ -1220,17 +1213,6 @@ body.menu-ouvert { overflow: hidden; }
    jamais plus large que la fenêtre. */
 .synchro-qr { justify-self: center; width: min(100%, 300px); aspect-ratio: 1; border-radius: var(--r-1); overflow: hidden; }
 .synchro-qr svg { display: block; width: 100%; height: 100%; }
-
-/* ---- Le pied : Options et Règles ---- */
-.menu-pied { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--esp-3); margin-top: var(--esp-5); }
-.menu-entree {
-  display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 0 var(--esp-5);
-  border: 1px solid color-mix(in srgb, var(--encre) 14%, var(--fond-3)); border-radius: var(--r-1); background: var(--fond-3); color: var(--encre);
-  font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.01em; transition: border-color var(--t-vite), transform var(--t-vite);
-}
-.menu-entree:hover { border-color: var(--or); }
-.menu-entree:active { transform: scale(0.97); }
-.menu-entree .ico { color: var(--or); }
 
 /* ---- « Nouvelle partie » (#partieModal) : une feuille de réglages, le pied toujours en vue ---- */
 #partieModal .modal-sheet { max-width: 620px; }

@@ -4404,3 +4404,13 @@ JP (16 déc. 2026) : *pour le mode sur glace et le mode sur table, faire en sort
 **Mesuré** (160 matchs) : l'ailier de son côté 61 à 72 % → 77 à 90 % selon la zone, 85 % pour chacun des deux clubs ; les ailes croisées 16 à 23 % → 4 % ; les trois couloirs tenus en zone neutre 42 → 58 %. Le coût : 3,89 → 3,36 buts par club et 7,9 → 7,0 tirs. Séparé en deux essais : la formation en attaque seulement laisse les buts à 3,76, en défense seulement les descend à 3,24. C'est la défense mieux placée qui ferme le jeu, pas l'attaque qui tire moins bien.
 
 **Pas tranché.** Le niveau des buts de Sur table est une décision de JP (posée sur carte le 17 déc.).
+
+## L'écran titre en affiches : un seul jeu, trois modes (17 déc. 2026)
+
+JP : *repenser l'écran initial pour plus visuellement attrayant et comme si ça devenait un seul jeu à plusieurs modes* ; *Menu digne de jeu AAA*. L'écran d'avant offrait sept entrées à plat (trois cartons à bouton vert, quatre liens ajoutés un par un à mesure que les modes naissaient), sur deux écrans de défilement, sans une image. Deux maquettes à 390 px lui ont été posées : A, « la patinoire en veille » (un match de Sur glace qui roule derrière le titre, les modes en liste), recommandée ; B, « les affiches » (un mode par affiche pleine hauteur, qu'on glisse). **JP a tranché B.** Écartée : A, et avec elle un match IA contre IA au menu (la batterie restait à mesurer).
+
+**Le regroupement** : sept entrées deviennent trois affiches. La saison (le Rogue ; la bêta à côté de son bouton), Le 82-0, Un match et ses quatre façons (Sur glace, Sur table, À cartes, Simulé qui est l'exhibition). Sur table reste un genre de sauvegarde ; il est une façon de jouer un match à l'écran seulement. **Le club**, quatrième affiche de la maquette, n'est pas fait : la règle « Le Club ne s'ouvre qu'entre deux runs », du départ de la run, tient encore ; à reposer à JP.
+
+**« Jamais un glissement de côté » est défaite pour le rail des affiches du titre** : c'est le geste de la maquette qu'il a choisie. Dès 900 px, les trois se voient d'un coup et rien ne glisse. Les parties et la sauvegarde d'un appareil à l'autre gardent leur maison au menu, sous le premier écran ; le pied y descend.
+
+**Les images** viennent du jeu : une photo de match (une par jour parmi quatre) en gris sous la couleur de ton club, le mur de vingt visages, Sur glace en pixels. Ce sont des choix de l'agent, à juger par JP à l'essai. Le devis : `docs/refonte-v35-accueil.md`.

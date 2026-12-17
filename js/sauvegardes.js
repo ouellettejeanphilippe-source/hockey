@@ -24,9 +24,9 @@ const MAX_PARTIES = 24;
 /* Les trois modes, tels que le menu les range. Le 82-0 et Sur table gardent leurs parties ici ; le Rogue garde sa run à part
    (`cap82_run`, js/run-jeu.js) : une partie du genre `rogue` est une run de l'ancien Rogue, soldée au démarrage (`retirerLesRuns`). */
 export const GENRES = {
-  saison: { ico: '🏒', nom: 'Le 82-0', mot: 'Repêche 23 vrais joueurs, joue 82 matchs d\'un coup, vise la Coupe.' },
-  table: { ico: '🎲', nom: 'Sur table', mot: 'Le match en jeu de plateau, geste par geste.' },
-  rogue: { ico: '💀', nom: 'Le mode Rogue', mot: 'Une carte, des portes, trois actes et les séries. Perds : tu repars plus fort.' },
+  saison: { ico: '🏒', nom: 'Le 82-0' },
+  table: { ico: '🎲', nom: 'Sur table' },
+  rogue: { ico: '💀', nom: 'Le mode Rogue' },
 };
 /* Le genre d'une sauvegarde, lu dans ce qu'elle porte. */
 const genreDe = data => (data && data.bonus === 'TABLE' ? 'table' : data && data.bonus === 'ROGUE' ? 'rogue' : 'saison');
