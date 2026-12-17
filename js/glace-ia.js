@@ -259,8 +259,6 @@ function patienter(etat, s, c) {
   return v > 1 ? { x: s.vx / v, y: s.vy / v } : { x: Math.cos(s.cap), y: Math.sin(s.cap) };
 }
 export function decisionIA(etat, s) {
-  // LA PASSE DE L'IA EST UNE PASSE TOUCHÉE (`PASSE`) : le bouton pressé, elle le relâche à la décision d'après, le bâton où il était.
-  if (s.dose >= 0 && s.ia && etat.rondelle.porteur === s.id) return { ...s.ia, passe: false };
   const c0 = patienter(etat, s, decider(etat, s));
   const a = etat.equipes[s.equipe].attaque, g = etat.gardiens.find(q => q.sens === a && !q.retire);
   if (c0 && c0.echec && etat.t - (s.harponT ?? -Infinity) < DOUBLE.fenetre) c0.echec = false;   // pas de double-échec : l'IA ne s'élance pas le bâton levé (`DOUBLE`)
