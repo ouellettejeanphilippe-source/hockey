@@ -41,7 +41,7 @@ import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
   ouvrirLeBallottage, retourAuTableau, poserLAffiche, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
-  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
+  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
   garderLaCarte, paquetDuMatch, cartesAuPaquet, briserAuPaquet, mettreAuPaquet, sortirDuPaquet,
@@ -661,12 +661,14 @@ const GESTES = {
   // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).
   case: v => {
     const i = Number(v);
-    V.refus = null; V.bouge = null; V.carte = null;
+    V.refus = null; V.bouge = null; V.carte = null; V.sequence = false;
     if (V.tenu == null) V.tenu = i; else if (V.tenu === i) { V.tenu = null; V.vise = null; } else if (V.vise === i) V.vise = null; else if (siTenu(S, V.tenu, i)) V.vise = i;
     // Une case où il ne joue pas : le bandeau dit pourquoi.
     else { V.refus = i; jouerSon('refus'); }
   },
-  lacher: () => { V.tenu = null; V.vise = null; V.refus = null; },
+  lacher: () => { V.tenu = null; V.vise = null; V.refus = null; V.sequence = false; },
+  // La séquence de sa vie : le premier toucher l'arme, le second la pose sur celui que tu tiens (une fois dans la run).
+  sequence: () => { if (!V.sequence) { V.sequence = true; return; } V.sequence = false; if (V.tenu != null && poserLaSequence(S, V.tenu)) { jouerSon('valide'); garder(); V.tenu = null; } else jouerSon('refus'); },
   // « Ranger au mieux » refait toutes tes lignes : le premier toucher l'arme, le second le fait.
   ranger: () => { if (V.ranger) { jouerSon(rangerAuMieux(S) ? 'valide' : 'refus'); garder(); V.ranger = false; } else V.ranger = true; V.tenu = null; V.vise = null; V.refus = null; V.bouge = null; },
   echanger: () => {
