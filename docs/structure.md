@@ -80,7 +80,7 @@ js/traits.js          les traits, tirés des votes de data/trophees.js
 js/roles_ref.js       la référence des rôles
 js/franchises.js      les franchises et leurs relocalisations
 js/logos.js, js/logos_locaux.js   couleurs et écussons des 44 franchises, ceux de chaque saison
-js/menu.js            l'écran titre (une carte par mode ; celle du Rogue ouvre sa saison, « Continuer » quand une run est gardée), et le même écran en menu pause en pleine partie
+js/menu.js            l'écran titre (V35 : un seul jeu, trois affiches qu'on glisse — La saison, Le 82-0, Un match et ses façons ; dessous, les parties et la synchro), et le menu pause en pleine partie
 js/mise-a-jour.js     la mise à jour : la version Web (GitHub Pages) suit toute seule ce qu'on publie (`surveillerLaVersion` : le sw.js du serveur relu au démarrage, au retour dans l'application et toutes les 10 min ; plus récent, la coquille neuve et un rechargement au titre ou au retour), le stockage (les parties) jamais touché — `check_maj`
 js/version.js         la version du code qui tourne, la même que `VERSION` de sw.js : les deux montent ensemble — `check_maj`
 js/sauvegardes.js     les parties sauvegardées (un index, une clé par partie), leur export en fichier transférable, importé au menu ; les runs de l'ancien Rogue retirées de l'index (`retirerLesRuns`) — `check_sauvegardes`

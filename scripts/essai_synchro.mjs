@@ -120,7 +120,7 @@ m = await mesures(B);
 exiger('à l\'ordinateur non plus, rien ne déborde', m.deborde <= 0 && !m.petites.length, `déborde de ${m.deborde} px ; ${m.petites.join(', ') || 'toutes de 44'}`);
 await Promise.all([B.waitForNavigation({ waitUntil: 'networkidle' }), brancher(B, JETON)]);
 await B.waitForSelector('#menuDepart .menu-synchro-corps');
-exiger('l\'ordinateur, vierge, reçoit la sauvegarde dès qu\'on le branche : sa page se recharge sur elle, le menu dit d\'où elle vient', await runsIci(B) === 2 && /reçue d'un iPhone/.test(await motDe(B)) && /2 runs/.test(await B.textContent('#menuDepart .menu-mode[data-genre="rogue"]')), await motDe(B));
+exiger('l\'ordinateur, vierge, reçoit la sauvegarde dès qu\'on le branche : sa page se recharge sur elle, le menu dit d\'où elle vient', await runsIci(B) === 2 && /reçue d'un iPhone/.test(await motDe(B)) && /2 runs/.test(await B.textContent('#menuDepart .placard[data-affiche="rogue"]')), await motDe(B));
 await B.screenshot({ path: `${DOSSIER}/essai-synchro-recue.png` });
 
 /* ---------- 5 : on joue là-bas, on ouvre ici ---------- */
@@ -129,9 +129,9 @@ await geste(B, 'synchroniser');
 await aJour(B);
 exiger('ce qu\'on joue à l\'ordinateur part en ligne', runsEnLigne() === 3, `${runsEnLigne()} runs en ligne`);
 await A.reload();
-await A.waitForFunction(() => JSON.parse(localStorage.getItem('cap82_rogue') || '{}').runs === 3 && !!document.querySelector('#menuDepart .menu-mode[data-genre="rogue"]'), null, { timeout: 15000 });
+await A.waitForFunction(() => JSON.parse(localStorage.getItem('cap82_rogue') || '{}').runs === 3 && !!document.querySelector('#menuDepart .placard[data-affiche="rogue"]'), null, { timeout: 15000 });
 await A.waitForLoadState('networkidle');
-exiger('… et arrive au téléphone à l\'ouverture du jeu, sans rien toucher : le menu montre la run reçue', /3 runs/.test(await A.textContent('#menuDepart .menu-mode[data-genre="rogue"]')), await motDe(A));
+exiger('… et arrive au téléphone à l\'ouverture du jeu, sans rien toucher : le menu montre la run reçue', /3 runs/.test(await A.textContent('#menuDepart .placard[data-affiche="rogue"]')), await motDe(A));
 
 /* ---------- 6 : les deux avancent ---------- */
 await jouer(A, 4);
