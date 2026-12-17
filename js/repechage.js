@@ -12,8 +12,7 @@ import { motsDeMutationEnChiffres, flechesDe, penaliteAffichee } from './impact.
 import { varianteTiree, COTES_PAR_STATURE, statureDe, carteDe, traitsDeCarte, EDITIONS } from './rarete.js';
 import { niveauDe, niveauParDefense, axes20, AXES, groupeDuJoueur, ETOILE, NIVEAUX, PHENOMENE } from './niveaux.js';
 import { anneeDeCarte, brillante, gemmeJoueur, serieDe, cartonHtml, photoAction, cadrePhoto, photoCouchee, cadrePhotoCouchee, numeroDeCarte, tirageLimite } from './cartes.js';
-import { getTeamBand, fondEquipe, couleurVive, getTeamLogoHtml, teamSeasonUrl } from './logos.js';
-import { LOGOS_LOCAUX } from './logos_locaux.js';
+import { getTeamBand, fondEquipe, couleurVive, getTeamLogoHtml, ecussonDe, teamSeasonUrl } from './logos.js';
 import { scoreIdentite, IDENTITES } from './identites.js';
 import { codeDeFranchise, saisonsDeFranchise, FRANCHISES } from './franchises.js';
 import { $, DEFUNCT, G, MIN_SAL, MODE, SEUIL_IDENTITE, TEAMFULL, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, agesAvailable, applyTeamColors, candidats, capLeft, chiffreCle, capUsed, caseCourante, displayStats, enRepechage, epoqueDuTirage, formatName, franchiseDuTirage, headshotHtml, ico, identite, isPicked, majNavbar, maxForPick, nextNeed, openSlots, poserEchelle, positionClass, positionLabel, render, roleTag, saisonDeFranchise, saveGame, saveOpts, scoreDeLaMain, scoreDuVestiaire, signes, slotsLeft, toast, totalCases, vestiaire, zoneEcart, zoneTag, fragileTag, plafondDeJauge } from './game.js';
@@ -168,15 +167,15 @@ export function cartonDe(p, o = {}) {
     pos: esc(positionLabel(p)), posClasse: positionClass(p),
     gemmeHtml: gemmeJoueur(rarete, traits), rubanHtml: rubanDe(p),
     nomHtml: formatName(p.n), nomLettres: mots[mots.length - 1].length, nomClasse: o.nomClasse,
-    logoHtml: sansTaille(getTeamLogoHtml(p.t, 48)), club: esc(p.t), clubNom: esc(TEAMFULL[p.t] || p.t), clubClasse: o.clubClasse,
+    logoHtml: sansTaille(getTeamLogoHtml(p.t, 48, p)), club: esc(p.t), clubNom: esc(TEAMFULL[p.t] || p.t), clubClasse: o.clubClasse,
     numero: numeroDeCarte(cle), annee: esc(anneeDeCarte(p.s)),
     tirage: esc(tirageLimite(cle, o.num || (G.variantes.numeros || {})[cle] || '/99')), eclat: o.eclat,
   });
 }
 /* Les couleurs du club, posées sur la carte : le carton de chaque série les lit. */
 export function varsEquipe(p) {
-  const band = getTeamBand(p.t);
-  return `--team-logo:${logoFiligrane(p.t)};--team-band:${band.bg};--team-ink:${band.ink};--team-stripe:${band.stripe};--team-fond:${fondEquipe(p.t) || band.bg};--team-line:${couleurVive(p.t)}`;
+  const band = getTeamBand(p.t, p);
+  return `--team-logo:${logoFiligrane(p)};--team-band:${band.bg};--team-ink:${band.ink};--team-stripe:${band.stripe};--team-fond:${fondEquipe(p.t, undefined, p) || band.bg};--team-line:${couleurVive(p.t, p)}`;
 }
 /*
  * LA CARTE MINI (S78). JP : *versions normales et version mini, pour genre
@@ -272,7 +271,7 @@ function situationsDe(p) {
  * `style="…"` (la mini, la fiche), où un guillemet double fermait l'attribut —
  * toutes les couleurs du club qui suivaient tombaient, et la carte sortait grise.
  */
-const logoFiligrane = t => (LOGOS_LOCAUX.has(t) ? `url('img/logos/${t}.svg')` : 'none');
+const logoFiligrane = p => (f => (f ? `url('img/logos/${f}.svg')` : 'none'))(ecussonDe(p.t, p));
 /*
  * LE RUBAN DE LA SOUS-SÉRIE, au bas de la photo : « ★ Étoile », « Recrue »,
  * ou les deux. Il remplace le tampon « Recrue » d'avant — et garde son
@@ -426,7 +425,7 @@ export async function nextSpin(newSeason = true, newTeam = true) {
       break;
     }
     G.loading = false;
-    applyTeamColors(vestiaire()?.team);
+    applyTeamColors(vestiaire()?.team, vestiaire()?.season);
     saveGame();
     if (!epoqueDuTirage()) prefetch([rnd(seasons), rnd(seasons)]);
     return;
@@ -553,7 +552,7 @@ export function renderSpin() {
     const clubs = G.tirage.map(v => {
       const url = teamSeasonUrl(v.team, v.season);
       const dead = DEFUNCT.has(v.team) ? ' spin-club-dead' : '';
-      const inner = `${getTeamLogoHtml(v.team, 18)}<span class="spin-club-code">${esc(v.team)}</span><span class="spin-club-season">${esc(v.season)}</span>`;
+      const inner = `${getTeamLogoHtml(v.team, 18, v.season)}<span class="spin-club-code">${esc(v.team)}</span><span class="spin-club-season">${esc(v.season)}</span>`;
       return url
         ? `<a class="spin-club${dead}" href="${url}" target="_blank" rel="noopener" title="${esc(TEAMFULL[v.team] || v.team)} ${esc(v.season)} sur Hockey-Reference">${inner}</a>`
         : `<span class="spin-club${dead}">${inner}</span>`;
@@ -597,8 +596,8 @@ export function renderSpin() {
       <div class="spin-top">
         <!-- L'écusson fantôme vit DANS le bandeau, pas derrière tout le bloc :
              c'est le grand logo en filigrane d'un bandeau de diffusion. -->
-        <div class="spin-watermark" aria-hidden="true">${getTeamLogoHtml(v.team, 150)}</div>
-        <div class="spin-logo">${getTeamLogoHtml(v.team, 40)}</div>
+        <div class="spin-watermark" aria-hidden="true">${getTeamLogoHtml(v.team, 150, v.season)}</div>
+        <div class="spin-logo">${getTeamLogoHtml(v.team, 40, v.season)}</div>
         <div class="spin-id">
           <div class="spin-kicker"><span class="spin-code">${esc(v.team)}</span><span class="spin-season">${esc(v.season)}</span>${dead}${identitePuce()}</div>
           <div class="spin-name">${esc(full)}</div>
@@ -693,7 +692,7 @@ export function renderDash() {
     </div>
     ${G.renfort ? `<div class="dash-card" title="Les dix-sept autres cases sont comblées par cette vraie équipe. Elles ne coûtent rien au plafond et ne se modifient pas.">
       <h3>Renfort</h3>
-      <div class="dash-big sm">${getTeamLogoHtml(G.renfort.team, 15)} ${esc(G.renfort.team)} <span class="dash-unit">${esc(G.renfort.season)}</span></div>
+      <div class="dash-big sm">${getTeamLogoHtml(G.renfort.team, 15, G.renfort.season)} ${esc(G.renfort.team)} <span class="dash-unit">${esc(G.renfort.season)}</span></div>
     </div>` : ''}`;
 }
 

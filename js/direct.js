@@ -306,7 +306,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    */
   const nomLie = (p, cote) => (ctx.fiche && p ? ctx.fiche(p, equipe(cote), ctx.esc(nom(p))) : ctx.esc(nom(p)));
   /* Les couleurs de l'équipe qui tire, posées sur la ligne du fil. */
-  const couleurs = cote => varsEquipe(ctx.band(equipe(cote).tag));
+  const couleurs = cote => varsEquipe(ctx.band(equipe(cote).tag, equipe(cote)));
 
   /*
    * Le tableau indicateur : deux équipes, le pointage, l'horloge. Depuis S77
@@ -319,14 +319,14 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    */
   function dessinerBoard(gA, gB, h) {
     const cote = (t, buts, pos) => {
-      const b = ctx.band(t.tag);
+      const b = ctx.band(t.tag, t);
       return `<div class="live-eq ${pos}" style="--eq-ink:${b.duelInk}">
-        <div class="live-eq-band">${ctx.logo(t.tag, 22)}<span>${ctx.esc(ctx.tagCourt(t))}</span></div>
+        <div class="live-eq-band">${ctx.logo(t.tag, 22, t)}<span>${ctx.esc(ctx.tagCourt(t))}</span></div>
         <div class="live-eq-nom">${ctx.esc(ctx.teamLabel(t))}</div>
         <div class="live-eq-buts" data-cote="${pos === 'a' ? 'A' : 'B'}"><b>${buts}</b></div>
       </div>`;
     };
-    board.style.cssText = `--a-duel:${ctx.band(A.tag).duel};--b-duel:${ctx.band(B.tag).duel}`;
+    board.style.cssText = `--a-duel:${ctx.band(A.tag, A).duel};--b-duel:${ctx.band(B.tag, B).duel}`;
     board.innerHTML = `${cote(A, gA, 'a')}
       <div class="live-horloge"><span class="live-per">${h.per}</span><span class="live-temps">${h.temps}</span><span class="live-tirs">${h.tirs}</span><span class="live-situation">${h.situation || ''}</span></div>
       ${cote(B, gB, 'b')}`;
@@ -345,7 +345,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    * sommaire). Sans conteneur (un autre écran), rien.
    */
   const zoneGlace = modal.querySelector('.live-glace');
-  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag).duel, B: ctx.band(B.tag).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes ? moteur.humain : null })) : null;
+  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag, A).duel, B: ctx.band(B.tag, B).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes ? moteur.humain : null })) : null;
   // Le match à cartes se joue sur une glace debout, le banc à côté (JP, 15 déc. 2026) ; les autres directs gardent la glace couchée.
   modal.querySelector('.live-sheet').classList.toggle('debout', cartes);
   /*
@@ -414,7 +414,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
         ${rangee('Avantage numérique', `${st.anButs.A} / ${st.anOcc.A}`, `${st.anButs.B} / ${st.anOcc.B}`)}
         ${rangee('Arrêts', gA_ ? `${ctx.esc(famille(gA_))} ${st.arrets.A} / ${st.arrets.A + gB}` : '—', gB_ ? `${ctx.esc(famille(gB_))} ${st.arrets.B} / ${st.arrets.B + gA}` : '—')}
       </tbody></table></div>
-      ${st.buts.length ? `<div class="live-tableau"><div class="live-tableau-titre">Les buts</div>${st.buts.map((x, i) => `${i && periodeDe(st.buts[i - 1].instant) === periodeDe(x.instant) ? '' : `<div class="live-but-per">${NOM_PERIODE[periodeDe(x.instant)]}</div>`}<div class="live-but-ligne but-eq" style="${couleurs(x.cote)}"><span class="live-tps">${tempsDeJeu(x.instant)}</span>${ctx.logo(equipe(x.cote).tag, 13)}<span><b>${nomLie(x.marqueur, x.cote)}</b> (${ord(x.nG)} but)${x.aides.length ? `, ${x.aides.map(a => `${nomLie(a.p, x.cote)} (${ordF(a.n)} passe)`).join(', ')}` : ''}${x.an ? ' · AN' : x.dn ? ' · DN' : ''} <span class="live-score">${x.score}</span></span></div>`).join('')}</div>` : ''}`;
+      ${st.buts.length ? `<div class="live-tableau"><div class="live-tableau-titre">Les buts</div>${st.buts.map((x, i) => `${i && periodeDe(st.buts[i - 1].instant) === periodeDe(x.instant) ? '' : `<div class="live-but-per">${NOM_PERIODE[periodeDe(x.instant)]}</div>`}<div class="live-but-ligne but-eq" style="${couleurs(x.cote)}"><span class="live-tps">${tempsDeJeu(x.instant)}</span>${ctx.logo(equipe(x.cote).tag, 13, equipe(x.cote))}<span><b>${nomLie(x.marqueur, x.cote)}</b> (${ord(x.nG)} but)${x.aides.length ? `, ${x.aides.map(a => `${nomLie(a.p, x.cote)} (${ordF(a.n)} passe)`).join(', ')}` : ''}${x.an ? ' · AN' : x.dn ? ' · DN' : ''} <span class="live-score">${x.score}</span></span></div>`).join('')}</div>` : ''}`;
   };
 
   const horloge = () => {
@@ -455,7 +455,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       vus.add(cleEv(e));
       // Une entrée de carte (un arrêt et ses deux cartes, une tentative, une carte rendue) entre dans le même fil.
       if (e.type === 'carte') {
-        ligne(`jeu-carte ${e.cote === 'A' ? 'a' : e.cote === 'B' ? 'b' : 'deux'}${e.fort ? ' fort' : ''}`, `<span class="live-tps">${tempsDeJeu(Math.min(e.instant, 64.999))}</span>${e.cote ? ctx.logo(equipe(e.cote).tag, 13) : ''}<span>${e.html}</span>`, e.cote ? couleurs(e.cote) : '');
+        ligne(`jeu-carte ${e.cote === 'A' ? 'a' : e.cote === 'B' ? 'b' : 'deux'}${e.fort ? ' fort' : ''}`, `<span class="live-tps">${tempsDeJeu(Math.min(e.instant, 64.999))}</span>${e.cote ? ctx.logo(equipe(e.cote).tag, 13, equipe(e.cote)) : ''}<span>${e.html}</span>`, e.cote ? couleurs(e.cote) : '');
         return e.pause || 0;
       }
     }
@@ -490,14 +490,14 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       if (genre === 'danger') son('arret');
       if (genre === 'defense') {
         const mots = e.special === 'etouffee' ? com.defense(contexte) : com.bloque(contexte);
-        ligne(`arret defense ${autre(e.cote) === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(equipe(autre(e.cote)).tag, 13)}
+        ligne(`arret defense ${autre(e.cote) === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(equipe(autre(e.cote)).tag, 13, equipe(autre(e.cote)))}
           <span><b class="live-jeu-mot">❄ DÉFENSE</b> ${mots}</span>`, couleurs(autre(e.cote)));
       } else if (genre === 'danger') {
         const mots = e.special === 'reussie' ? com.sequence(contexte) : com.arret(contexte);
-        ligne(`arret danger ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(equipe(autre(e.cote)).tag, 13)}
+        ligne(`arret danger ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(equipe(autre(e.cote)).tag, 13, equipe(autre(e.cote)))}
           <span><b class="live-jeu-mot">🧤 ARRÊT</b> ${mots}</span>`, couleurs(autre(e.cote)));
       } else {
-        ligne(`arret mineur ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(equipe(e.cote).tag, 13)}
+        ligne(`arret mineur ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(equipe(e.cote).tag, 13, equipe(e.cote))}
           <span>${com.tir(contexte)}</span>`, couleurs(e.cote));
       }
       return genre === 'tir' ? 0 : glace && moteur && moteur.jeu ? 450 : 250;   // au match à cartes, la glace joue l'arrêt dangereux : le temps de le lire
@@ -519,7 +519,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
         pour: e.cote === 'A' ? gA : gB, contre: e.cote === 'A' ? gB : gA, nMatch: butsCeSoir.get(b.marqueur),
         r: tempsDeJeu(b.instant), tard: b.instant >= 56 && b.instant < 60, ot: b.instant >= 60,
       });
-      ligne(`but but-eq ${e.cote === 'A' ? 'a' : 'b'}${b.gagnant ? ' gagnant' : ''}`, `<span class="live-tps">${tempsDeJeu(b.instant)}</span>${ctx.logo(equipe(e.cote).tag, 15)}
+      ligne(`but but-eq ${e.cote === 'A' ? 'a' : 'b'}${b.gagnant ? ' gagnant' : ''}`, `<span class="live-tps">${tempsDeJeu(b.instant)}</span>${ctx.logo(equipe(e.cote).tag, 15, equipe(e.cote))}
         <span><b class="live-but-mot">BUT${b.an ? ' · AN' : b.dn ? ' · DN' : ''}</b> <b>${nomLie(b.marqueur, e.cote)}</b> <span class="live-xe">(${ord(nG)} but)</span>${aides} <span class="live-score">${gA}-${gB}</span> <span class="live-micro">${micro}</span>${(c => (c ? ` <span class="live-cause">Décisif : ${ctx.esc(c)}.</span>` : ''))(causeDuBut(b))}</span>`, couleurs(e.cote));
       majBoard();
       // La sirène pour ton but (ou pour tous, entre deux clubs qui ne sont pas le tien) ; leur but tombe à plat.
@@ -546,7 +546,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       const puni = equipe(e.cote), profite = equipe(e.cote === 'A' ? 'B' : 'A');
       st.pun[e.cote]++;
       st.anOcc[e.cote === 'A' ? 'B' : 'A']++;
-      ligne(`punition ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(puni.tag, 13)}
+      ligne(`punition ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(puni.tag, 13, puni)}
         <span><b class="live-pun-mot">PUNITION · ${e.minutes} MIN</b> ${com.punition({ j: e.joueur ? `<b>${nomLie(e.joueur, e.cote)}</b>` : '', eq: ctx.esc(ctx.teamShort(profite)), autre: ctx.esc(ctx.teamShort(puni)), tard: serre(e.instant) })}${e.tiree ? ` <small class="live-tiree">Tirée par ${nomLie(e.tiree, e.cote === 'A' ? 'B' : 'A')}.</small>` : ''}</span>`, couleurs(e.cote));
       return 500;
     }
@@ -558,7 +558,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     if (e.type === 'blessure') {
       const eq = equipe(e.cote), nous = !!eq.isPlayer;
       const qui = e.joueur ? `<b>${nomLie(e.joueur, e.cote)}</b>` : 'Un joueur';
-      ligne(`blessure ${e.cote === 'A' ? 'a' : 'b'}${nous ? ' nous' : ''}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(eq.tag, 13)}
+      ligne(`blessure ${e.cote === 'A' ? 'a' : 'b'}${nous ? ' nous' : ''}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(eq.tag, 13, eq)}
         <span>${nous ? `<b class="live-bless-mot">😱 OH NON !</b> ${qui} se blesse et rentre au vestiaire : ${ctx.esc(motDeBlessure(e.genre))}.` : `<b class="live-bless-mot">🚑 BLESSURE</b> ${qui} (${ctx.esc(ctx.teamShort(eq))}) quitte le match : ${ctx.esc(motDeBlessure(e.genre))}.`}</span>`);
       return nous ? 1200 : 500;
     }
@@ -571,7 +571,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     if (e.type === 'coup') {
       const eq = equipe(e.cote), autre_ = equipe(autre(e.cote));
       st.coups[e.cote]++;
-      ligne(`coup ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(eq.tag, 13)}
+      ligne(`coup ${e.cote === 'A' ? 'a' : 'b'}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(eq.tag, 13, eq)}
         <span><b class="live-coup-mot">MISE EN ÉCHEC</b> ${com.coup({ j: `<b>${nomLie(e.joueur, e.cote)}</b>`, c: `<b>${nomLie(e.cible, autre(e.cote))}</b>`, eq: ctx.esc(ctx.teamShort(eq)), autre: ctx.esc(ctx.teamShort(autre_)) })}</span>`, couleurs(e.cote));
       son('echec');
       return 400;
@@ -580,7 +580,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       const a = e.joueur, b = e.cible, g = e.gagnant;
       st.pun.A++; st.pun.B++;
       const gagnant = g ? (g === 'A' ? a : b) : null, perdant = g ? (g === 'A' ? b : a) : null;
-      ligne(`bagarre${g ? ` ${g === 'A' ? 'a' : 'b'}` : ''}${g && equipe(g).isPlayer ? ' nous' : ''}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(A.tag, 13)}${ctx.logo(B.tag, 13)}
+      ligne(`bagarre${g ? ` ${g === 'A' ? 'a' : 'b'}` : ''}${g && equipe(g).isPlayer ? ' nous' : ''}`, `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(A.tag, 13, A)}${ctx.logo(B.tag, 13, B)}
         <span><b class="live-bag-mot">BAGARRE</b> ${com.bagarre({ j: `<b>${nomLie(a, 'A')}</b>`, c: `<b>${nomLie(b, 'B')}</b>`, g: gagnant ? `<b>${nomLie(gagnant, g)}</b>` : null, p: perdant ? nomLie(perdant, autre(g)) : null,
           eq: g ? ctx.esc(ctx.teamShort(equipe(g))) : null, autre: g ? ctx.esc(ctx.teamShort(equipe(autre(g)))) : null })} <span class="live-micro">${e.minutes} min et ${BAGARRE_JAMBES} jambes chacun${g ? ` ; ${ctx.esc(ctx.teamShort(equipe(g)))} finit mieux pendant ${ELAN_DUREE} min` : ''}.</span></span>`, g ? couleurs(g) : undefined);
       son('echec');
@@ -588,13 +588,13 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     }
     if (e.type === 'melee') {
       st.pun.A++; st.pun.B++;
-      ligne('melee', `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(A.tag, 13)}${ctx.logo(B.tag, 13)}
+      ligne('melee', `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(A.tag, 13, A)}${ctx.logo(B.tag, 13, B)}
         <span><b class="live-mel-mot">MÊLÉE</b> ${com.melee({ j: `<b>${nomLie(e.joueur, 'A')}</b>`, c: `<b>${nomLie(e.cible, 'B')}</b>` })}</span>`);
       return 400;
     }
     if (e.type === 'finPunition') {
       const puni = equipe(e.cote);
-      ligne('periode', `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(puni.tag, 13)}
+      ligne('periode', `<span class="live-tps">${tempsDeJeu(e.instant)}</span>${ctx.logo(puni.tag, 13, puni)}
         <span>${com.retour({ j: e.joueur ? `<b>${nomLie(e.joueur, e.cote)}</b>` : '', eq: ctx.esc(ctx.teamShort(puni)), autre: ctx.esc(ctx.teamShort(equipe(autre(e.cote)))) })}</span>`);
       return 0;
     }

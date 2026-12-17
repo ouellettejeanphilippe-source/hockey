@@ -260,8 +260,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * une carte du bassin et une case de l'alignement, et c'est ce qui cerne
    * une pièce ici. On ne délave jamais une couleur d'équipe : on la cerne.
    */
-  const bA = band(A.tag), bB = band(B.tag);
-  const vA = vive(A.tag), vB = vive(B.tag);
+  const bA = band(A.tag, A), bB = band(B.tag, B);
+  const vA = vive(A.tag, A), vB = vive(B.tag, B);
   /*
    * DEUX MARINES, ET L'ADVERSAIRE PASSE EN BLANC (S75). Le passage du testeur
    * a joué Tampa contre Québec et la Floride contre Toronto : dix jetons
@@ -317,12 +317,12 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       : `${ordP(vu.periode)} période`;
     return `
       <div class="tb-score">
-        <div class="tb-eq tb-a"><span class="tb-logo">${logo(A.tag, 22)}</span><span class="tb-nom">${esc(A.nom)}</span><b>${vu.A}</b></div>
+        <div class="tb-eq tb-a"><span class="tb-logo">${logo(A.tag, 22, A)}</span><span class="tb-nom">${esc(A.nom)}</span><b>${vu.A}</b></div>
         <div class="tb-milieu">
           <span class="tb-periode">${esc(periode)}</span>
           <span class="tb-presence" title="Une période, c'est ${total} possessions : la sirène sonne à la fin du tour où la rondelle change de camp pour la ${total}e fois.">${vu.fini ? 'Terminé' : `${restant} possession${restant > 1 ? 's' : ''}`}</span>
         </div>
-        <div class="tb-eq tb-b"><b>${vu.B}</b><span class="tb-nom">${esc(B.nom)}</span><span class="tb-logo">${logo(B.tag, 22)}</span></div>
+        <div class="tb-eq tb-b"><b>${vu.B}</b><span class="tb-nom">${esc(B.nom)}</span><span class="tb-logo">${logo(B.tag, 22, B)}</span></div>
       </div>
       <div class="tb-etat">
         ${(() => {
@@ -1760,7 +1760,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const g = vainqueurBarrage();
     return `<div class="t-barrage-boite">
       <div class="t-barrage-titre">Tirs de barrage</div>
-      <div class="t-barrage-camps"><span></span><span>${logo(A.tag, 16)} ${esc(A.tag)}</span><span>${logo(B.tag, 16)} ${esc(B.tag)}</span></div>
+      <div class="t-barrage-camps"><span></span><span>${logo(A.tag, 16, A)} ${esc(A.tag)}</span><span>${logo(B.tag, 16, B)} ${esc(B.tag)}</span></div>
       <ol class="t-barrage-tours">${rangs}</ol>
       <div class="t-barrage-fin ${g === A ? 'bon' : 'mauvais'}" style="--k:${2 * fs.tours.length}">${esc(g.nom)} gagne ${Math.max(fs.A, fs.B)}-${Math.min(fs.A, fs.B)}</div>
     </div>`;
@@ -1780,7 +1780,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       const phys = (f.physique || []).slice().sort((x, y) => (y.echecs + y.vols) - (x.echecs + x.vols));
       const g = f.gardien;
       return `<section class="tf-cote ${gagne === c ? 'gagne' : ''}">
-        <h4>${logo(eq.tag, 18)} ${esc(eq.nom)} <b>${f.buts}</b></h4>
+        <h4>${logo(eq.tag, 18, eq)} ${esc(eq.nom)} <b>${f.buts}</b></h4>
         <div class="tf-chiffres">
           <span><b>${f.tirs}</b> lancers</span>
           <span><b>${f.echecs}</b> mises en échec</span>
@@ -1806,7 +1806,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       </div>
       ${etoiles.length ? `<div class="tf-etoiles">${etoiles.map((x, i) => `
         <div class="tf-etoile"><span class="tf-rang">${'★'.repeat(i + 1)}</span>
-          <span class="tf-etoile-nom">${logo(x.tag, 14)} ${esc(x.nom)}</span>
+          <span class="tf-etoile-nom">${logo(x.tag, 14, x)} ${esc(x.nom)}</span>
           <span class="tf-etoile-quoi">${esc(x.quoi)}</span></div>`).join('')}</div>` : ''}
       ${m.fusillade ? barrageFeuille() : ''}
       <div class="tf-cotes">${cote(r.A, A, 'A')}${cote(r.B, B, 'B')}</div>

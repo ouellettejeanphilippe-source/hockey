@@ -26,7 +26,7 @@ import { A_COLLECTIONNER, BONUS, relireLaCollection } from './collection.js';
 /* Les treize clubs-saisons du prototype, d'époques différentes (son scripts/clubs.mjs), et leur nom court. */
 const CLUBS = [['1976-77', 'MTL', 'Canadiens'], ['1974-75', 'PHI', 'Flyers'], ['1984-85', 'EDM', 'Oilers'], ['1992-93', 'PIT', 'Penguins'], ['2001-02', 'DET', 'Red Wings'],
   ['2018-19', 'TBL', 'Lightning'], ['2001-02', 'NJD', 'Devils'], ['1998-99', 'BUF', 'Sabres'], ['2010-11', 'BOS', 'Bruins'], ['1974-75', 'WSH', 'Capitals'],
-  ['1992-93', 'SJS', 'Sharks'], ['2006-07', 'ANA', 'Ducks'], ['2003-04', 'CGY', 'Flames']].map(([saison, tag, court]) => ({ saison, tag, court, vif: couleurVive(tag) }));
+  ['1992-93', 'SJS', 'Sharks'], ['2006-07', 'ANA', 'Ducks'], ['2003-04', 'CGY', 'Flames']].map(([saison, tag, court]) => ({ saison, tag, court, vif: couleurVive(tag, saison) }));
 
 let ctx = null, el = null, E = null;
 const SHARDS = new Map();
@@ -93,7 +93,7 @@ const clubDe = k => ({ nom: ctx.nom(CLUBS[k].tag), tag: CLUBS[k].tag, saison: CL
 const indexDuTag = tag => CLUBS.findIndex(c => c.tag === tag);
 
 /* ---------- les petits outils de l'écran ---------- */
-const ecusson = (k, t = 28) => ctx.logo(CLUBS[k].tag, t);
+const ecusson = (k, t = 28) => ctx.logo(CLUBS[k].tag, t, CLUBS[k].saison);
 const vifDe = c => CLUBS[c === 'A' ? E.moi : E.lui].vif;
 const visages = (js, cls = '') => `<span class="pile ${cls}">${js.map(p => visage(p)).join('')}</span>`;
 const noms = (js, sep = ' · ') => (js || []).map(nomCourt).join(sep);

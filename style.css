@@ -121,8 +121,6 @@
   /* LE ROGUE lit les jetons du jeu (le noir teinté par ton club, l'or, le vert, le rouge : JP, 17 nov. 2026, « interface plus proche du 82-0 ») : aucun jeton à lui. */
   --sur-or: #191206;
   /* Le club : posé par js/game.js (`applyTeamColors`) sur ces noms-ci. */
-  --team-primary: #1b1f26;
-  --team-accent: #8ab4f0;
   --team-band: #1b1f26;
   --team-ink: #ffffff;
   --team-stripe: #8ab4f0;

@@ -291,10 +291,10 @@ function voletMaLigue() {
     .sort((a, b) => (b.PTS || 0) - (a.PTS || 0) || (b.GF - b.GA) - (a.GF - a.GA));
   if (!liste.length) return `<div class="eq-vide">Aucun club ne répond à « ${esc(filtre)} ».</div>`;
   return `<div class="eq-scroll"><div class="eq-grille">${liste.map(t => {
-    const tag = t.tag, b = band(tag);
+    const tag = t.tag, b = band(tag, t);
     const reelle = t.season ? fichesReelles.get(`${t.season}|${tag}`) : null;
     return `<button type="button" class="eq-carte${t.isPlayer ? ' mienne' : ''}" data-club="${esc(cleDeClub(t))}" style="--eq-band:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-      <span class="eq-carte-band">${logo(tag, 26)}<span class="eq-carte-tag">${esc(tag)}</span>${t.season ? `<em class="eq-carte-an">${esc(t.season)}</em>` : ''}</span>
+      <span class="eq-carte-band">${logo(tag, 26, t)}<span class="eq-carte-tag">${esc(tag)}</span>${t.season ? `<em class="eq-carte-an">${esc(t.season)}</em>` : ''}</span>
       <span class="eq-carte-nom">${esc(t.isPlayer ? t.name : (teamFull(tag) || tag))}</span>
       <span class="eq-carte-fiche"><b>${t.W}-${t.L}-${t.OTL}</b><span>${t.GF} BP · ${t.GA} BC</span></span>
       <span class="eq-carte-pied">${reelle ? `vraie saison ${reelle.V}-${reelle.D}${reelle.N ? `-${reelle.N}` : ''} · ${reelle.BP} BP` : (t.isPlayer ? 'ta formation' : 'ouvre pour la vraie saison')}</span>
@@ -318,9 +318,9 @@ function voletLigue() {
     .sort((a, b) => (marge(b.f) - marge(a.f)) || b.f.BP - a.f.BP);
   if (!liste.length) return `<div class="eq-vide">Aucun club ne répond à « ${esc(filtre)} ».</div>`;
   return `<div class="eq-scroll"><div class="eq-grille">${liste.map(({ t, f }) => {
-    const b = band(t);
+    const b = band(t, annee);
     return `<button type="button" class="eq-carte" data-club="${esc(t)}" style="--eq-band:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-      <span class="eq-carte-band">${logo(t, 26)}<span class="eq-carte-tag">${esc(t)}</span></span>
+      <span class="eq-carte-band">${logo(t, 26, annee)}<span class="eq-carte-tag">${esc(t)}</span></span>
       <span class="eq-carte-nom">${esc(teamFull(t) || t)}</span>
       <span class="eq-carte-fiche"${motDeClub(f) ? ` title="${esc(motDeClub(f))}"` : ''}><b>${ligneDeClub(f)}</b><span>${f.BP} BP${f.BC == null ? '' : ` · ${f.BC} BC`}</span></span>
       <span class="eq-carte-pied">${f.joueurs} joueurs${teamSeasonUrl(t, annee) ? ' · fiche officielle ↗' : ''}</span>
@@ -340,11 +340,11 @@ function voletClub() {
   const rangs = dedans.slice().sort((a, b) => (col.v(a) - col.v(b)) * tri.sens || (b.gp || 0) - (a.gp || 0));
   const f = ficheDeClub(tout);
   const url = teamSeasonUrl(club, annee);
-  const b = band(club);
+  const b = band(club, annee);
   const echange = rangs.some(p => p.x);
   return `
     <div class="eq-tete" style="--eq-band:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-      <span class="eq-tete-band">${logo(club, 30)}<span>${esc(club)}</span></span>
+      <span class="eq-tete-band">${logo(club, 30, annee)}<span>${esc(club)}</span></span>
       <span class="eq-tete-nom">${esc(teamFull(club) || club)} <em>${esc(annee)}</em></span>
       <span class="eq-tete-fiche"${motDeClub(f) ? ` title="${esc(motDeClub(f))}"` : ''}>${ligneDeClub(f)} · ${f.BP} BP${f.BC == null ? '' : ` · ${f.BC} BC`}</span>
       ${url ? `<a class="eq-tete-ext" href="${url}" target="_blank" rel="noopener" title="La saison ${esc(annee)} de ce club sur Hockey-Reference">${ico('i-ext')}</a>` : ''}
@@ -379,12 +379,12 @@ function voletMonClub() {
   const col = CO.find(c => c.cle === tri.cle) || CO[0];
   const valSim = (p, c) => { const S = statsSim(p); return S && SIM[c.cle] ? (SIM[c.cle](S) || 0) : 0; };
   const rangs = dedans.slice().sort((a, b) => (valSim(a, col) - valSim(b, col)) * tri.sens || (b.simGP || 0) - (a.simGP || 0));
-  const b = band(t.tag);
+  const b = band(t.tag, t);
   const reelle = t.season ? fichesReelles.get(`${t.season}|${t.tag}`) : null;
   const url = t.season ? teamSeasonUrl(t.tag, t.season) : null;
   return `
     <div class="eq-tete" style="--eq-band:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-      <span class="eq-tete-band">${logo(t.tag, 30)}<span>${esc(t.tag)}</span></span>
+      <span class="eq-tete-band">${logo(t.tag, 30, t)}<span>${esc(t.tag)}</span></span>
       <span class="eq-tete-nom">${esc(t.isPlayer ? t.name : (teamFull(t.tag) || t.tag))}${t.season ? ` <em>${esc(t.season)}</em>` : ''}</span>
       <span class="eq-tete-fiche">${t.W}-${t.L}-${t.OTL} · ${t.GF} BP · ${t.GA} BC
         ${reelle ? `<i class="eq-tete-reel"${motDeClub(reelle) ? ` title="${esc(motDeClub(reelle))}"` : ''}>vraie saison : ${ligneDeClub(reelle)} · ${reelle.BP} BP${reelle.BC == null ? '' : ` · ${reelle.BC} BC`}</i>` : ''}</span>

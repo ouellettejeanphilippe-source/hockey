@@ -152,7 +152,7 @@ function montrerBilanTournoi(T) {
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>#</th><th>Club</th><th>PJ</th><th>V</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead>
       <tbody>${cl.map((x, n) => `<tr class="${x.i === 0 ? 'mien' : ''}">
-        <td>${n + 1}</td><td>${getTeamLogoHtml(x.c.tag, 18)} ${esc(x.c.nom)}</td>
+        <td>${n + 1}</td><td>${getTeamLogoHtml(x.c.tag, 18, x.c)} ${esc(x.c.nom)}</td>
         <td>${x.f.PJ}</td><td>${x.f.V}</td><td>${x.f.D}</td><td>${x.f.BP}</td><td>${x.f.BC}</td><td><b>${x.f.PTS}</b></td>
       </tr>`).join('')}</tbody></table></div>
     ${meneurs.length ? `<h3 class="tr-jour">Tes meneurs sur le plateau</h3>
@@ -241,7 +241,7 @@ function montrerFinExhibition(A, B, r) {
   const mienne = A.tag === 'YOU';
   $('gameModalTitle').textContent = 'Match d\'exhibition';
   $('gameModalBody').innerHTML = `
-    <p class="tr-verdict ${mienne && gagneA ? 'gagne' : ''}">${getTeamLogoHtml(A.tag, 22)} ${esc(A.nom)} ${r.gfA} – ${r.gfB} ${esc(B.nom)} ${getTeamLogoHtml(B.tag, 22)}${r.fusillade ? ` <i>TB ${r.fusillade.A}-${r.fusillade.B}</i>` : r.prolongation ? ' <i>PROL.</i>' : ''}</p>
+    <p class="tr-verdict ${mienne && gagneA ? 'gagne' : ''}">${getTeamLogoHtml(A.tag, 22, A)} ${esc(A.nom)} ${r.gfA} – ${r.gfB} ${esc(B.nom)} ${getTeamLogoHtml(B.tag, 22, B)}${r.fusillade ? ` <i>TB ${r.fusillade.A}-${r.fusillade.B}</i>` : r.prolongation ? ' <i>PROL.</i>' : ''}</p>
     <p class="tr-note">${esc(gagneA ? A.nom : B.nom)} l'emporte${r.fusillade ? ' aux tirs de barrage' : ''}. Rien n'est écrit : la partie en cours et l'historique ne bougent pas.</p>
     <div class="tr-actions">
       <button type="button" id="exhibitionEncore" class="btn">Un autre match</button>

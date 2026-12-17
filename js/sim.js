@@ -2312,16 +2312,35 @@ export function lanceeDe(p, recents) {
   if (dix.length === LANCEE.doute.matchs && vrai >= LANCEE.doute.vrai && dix.every(x => x === 0)) return 'doute';
   return null;
 }
-const lanceeFacteur = (p, champ) => (p && p._lancee && p._lancee[champ]) || 1;
+const lanceeFacteur = (p, champ) => ((p && p._lancee && p._lancee[champ]) || 1) * (champ === 'finition' && p && p._surveille ? SURVEILLE.finition : 1);
 /* La lancée de chacun au début d'un match. Rend les joueurs sur leur lancée (la feuille les garde). */
 function lanceesDeLigne(lineup) {
   return new Map(Object.values(lineup || {}).filter(Boolean).map(p => [p, lanceeDe(p, p._recents)]));
 }
+/*
+ * LA VEDETTE SURVEILLÉE (V35, docs/refonte-v35-maths-a.md ; le paradoxe de Braess, 1968, et Skinner, 2010 : une attaque qui
+ * passe toujours par le même joueur rend moins, parce que la défense se referme sur lui). JP, 14 déc. 2026 : *le but est pas
+ * de build une équipe de Mario Lemieux, mais une équipe variée et complète* ; 16 déc., sur carte : *30 % des buts sur dix
+ * matchs*. Le Rogue seulement, pour les deux clubs : l'habillé qui a marqué `part` des buts de ses coéquipiers habillés sur
+ * leurs `matchs` derniers soirs (au moins `buts` buts comptés) est couvert par leur meilleure unité : il finit à `finition`.
+ * Un deuxième marqueur fait redescendre la part, donc lève la surveillance. Mesuré sur 96 clubs : 7 % des dizaines de matchs
+ * passent 30 %. `check_surveillance` le mesure.
+ */
+export const SURVEILLE = { part: 0.3, matchs: 10, buts: 15, finition: 0.85 };
+/** Celui que l'adversaire surveille dans cet alignement, ou null ; `part` : sa part des buts. */
+export function surveilleDe(Lx) {
+  const somme = p => (p._recents || []).slice(-SURVEILLE.matchs).reduce((a, x) => a + x, 0);
+  const L = Object.values(Lx || {}).filter(p => p && p.p !== 'G'), total = L.reduce((a, p) => a + somme(p), 0);
+  if (total < SURVEILLE.buts) return null;
+  const p = L.reduce((m, q) => (somme(q) > somme(m) ? q : m), L[0]), part = somme(p) / total;
+  return part >= SURVEILLE.part ? { p, part } : null;
+}
 export function poserLancees(T, Lx) {
-  const etat = T.courbe ? lanceesDeLigne(Lx) : null;
+  const etat = T.courbe ? lanceesDeLigne(Lx) : null, vu = T.courbe ? surveilleDe(Lx) : null;
   for (const p of Object.values(Lx)) if (p) {
     const c = etat ? etat.get(p) : null;
     p._lancee = c === 'avance' ? avanceDe(p) : c === 'dette' ? DETTE.rend : c ? LANCEE[c] : null;
+    p._surveille = !!vu && vu.p === p;
   }
 }
 
@@ -5629,7 +5648,7 @@ export function matchsEntre(t, a, b) {
 export function remettreAZero(p) {
   initSimStats(p);
   p.energie = 100; delete p._reserve; delete p._suite; delete p._aine;
-  delete p._adapt; delete p._situ; delete p._recents; delete p._lancee; delete p._dette;
+  delete p._adapt; delete p._situ; delete p._recents; delete p._lancee; delete p._dette; delete p._surveille;
   delete p._mut; delete p._amel; delete p._mutProfils; delete p._mutCles; delete p._partout; delete p._cran; delete p._enBas; delete p._ombre; delete p._abri; delete p._palier; delete p._mentor; delete p._palierTrio; delete p._galon; delete p._si; delete p._soir;
 }
 
