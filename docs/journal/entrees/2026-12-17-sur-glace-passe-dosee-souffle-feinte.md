@@ -29,6 +29,6 @@ Tous ceux de `PASSE` et de `SOUFFLE` sauf le retour en 3 s, et `FEINTE_IA.repond
 
 ## Juges
 
-`check_physique` 245 vertes (scènes de la feinte refaites, la passe touchée part au relâchement, le tir sur réception de l'IA recalé sur la lame tendue), `tout.mjs`, `check_mort`. IA contre IA, 20 matchs : voir le message de commit. Pas jugé : le doigté sur un vrai téléphone ; `check_possession` pas relancé.
+`check_physique` 245 vertes (scènes de la feinte refaites, la passe touchée part au relâchement, le tir sur réception de l'IA recalé sur la lame tendue), `tout.mjs`, `check_mort`. IA contre IA, 20 matchs : 3,4 buts par match (3,5 avant), 17,3 changements de club par minute. Pas jugé : le doigté sur un vrai téléphone ; `check_possession` pas relancé.
 
 Commis en local, pas poussé. Capture : `/mnt/project-files/sur-glace/tel-souffle-pointage.png`.
