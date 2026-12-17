@@ -134,6 +134,10 @@ jobs:
         if: steps.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_surveillance.mjs
 
+      - name: Le dernier changement (chez toi tu vois leurs cartes, sur la route ils lisent ta classe)
+        if: steps.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/check_dernier.mjs
+
       - name: Les moments se lisent sur le passé, et reviennent
         run: node scripts/check_moments_si.mjs
 

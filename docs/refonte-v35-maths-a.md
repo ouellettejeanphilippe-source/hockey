@@ -184,6 +184,22 @@ Mesuré dans la run (`mesure_run`, 64 graines, 256 runs, avec puis sans l'effet)
 
 Écart au devis : la règle ne change pas quelle unité adverse saute contre lui ; elle baisse sa finition. C'est plus simple, et le moteur ne choisit pas ses face-à-face en saison.
 
+## Tranche 3, le dernier changement : codé et mesuré (17 déc. 2026)
+
+Le visiteur choisit d'abord, le club local en second (Stackelberg). Deux moitiés, js/combat.js :
+
+- **Chez toi**, la zone de jeu de l'arrêt dit « Ils jouent 🧩 La mise en place » avant que tu poses tes cartes (`eux.joue`, `montrerLeurChoix` ; l'écran : js/arret.js). Leur choix était déjà tiré avant le tien, il manquait de le montrer. S'ils passent : « Ils laissent leur coach faire ». Une intention annoncée reste dite comme avant.
+- **Sur la route**, leur robot refait son choix après le tien en lisant la classe de ce que tu joues, jamais la carte (`robotChoisit(…, vu)`). Si tu attaques, il préfère ses cartes qui y répondent (`REGLE.LIT_CLASSE` 0,8 de goût en plus) et, s'il n'en joue aucune, il ajoute son option d'office qui gêne (fermer le jeu, sa meilleure unité) quand ses jambes la paient. Si tu vas dans le coin, il préfère répondre dans le jeu.
+- Robot contre robot, le local lit la classe du visiteur de la même façon.
+
+Mesuré (`check_dernier`, 100 matchs à cartes, trente secondes) : chez toi l'annonce est juste à chacun des 488 arrêts ; sur la route ils répondent à 63 % de tes attaques, contre 28 % chez toi où ils ont choisi avant. Avant la règle, c'était 33 % et 25 %.
+
+Mesuré sur 246 matchs, avec et sans la lecture : le pointage ne bouge pas de façon mesurable (sur la route 2,94-2,00 avec, 2,95-2,21 sans ; 62 % et 59 % de matchs gagnés par le robot qui joue ton côté). Leur réponse gêne tes chances de carte, mais le robot qui ferme marque moins lui aussi. La règle change ce que tu sais et ce que tu risques à un arrêt, pas encore qui gagne.
+
+**Mes choix, à valider par JP** : chez toi tu vois la carte elle-même (le devis le disait), sur une ligne dans la zone de jeu et pas au-dessus des cartes (JP, 15 déc. : *enlever le texte au-dessus des cartes*) ; `LIT_CLASSE` 0,8. À voir : l'adjoint « L'oreille du banc d'en face » (voir leur prochaine carte) fait double emploi chez toi.
+
+**Pas fait** : la matrice de gains des rencontres et son juge d'équilibre (le point 3 de la règle), le tir de pénalité et le tir de barrage (le point 4). Pas vu à l'écran à 390 px.
+
 ## Ce qui n'est pas vérifié
 
 - Les chiffres de la partie 4 sont des points de départ, pas des mesures.
