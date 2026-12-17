@@ -25,7 +25,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, SOUFFLE, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
@@ -168,7 +168,7 @@ let pause = false, gel = 0, secousse = null, tremble = { x: 0, y: 0 };
 let manettes = {};       // la manette de chaque humain, ce tour-ci : { A: Gamepad, B: Gamepad }
 let tenu = { start: false, haut: false, bas: false, a: false, b: false };   // les fronts de la manette au menu de pause
 let batons = { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } };   // la dernière poussée de chaque humain (le receveur de la passe se lit dessus)
-let relachement = null;  // le tir ou la passe au relâchement du joystick : { tir, passe, reste, dx, dy }
+let relachement = null;  // le coup de doigt (`COUP`) : le tir, la passe ou la charge au lâcher sec du bâton : { tir, passe, echec, reste, sx, sy }
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
 let reprise = null;      // { attente, t, tBut, images, allume } : un but à rejouer
 let rideau = null;       // 'alignements' ou 'entracte' : un écran entre deux jeux, le match attend
@@ -505,6 +505,13 @@ function surTouche(ev) {
   ev.preventDefault();
 }
 
+/*
+ * LE COUP DE DOIGT, À UN SEUL DOIGT (JP, 17 déc. 2026 : *améliorer contrôle à un doigt* ; sur carte : *garder le coup de
+ * doigt, plus sûr*). Avant, lever le pouce avec la rondelle tirait ou passait à tout coup. Seul un coup sec compte : le
+ * doigt a couru plus de `court` px à plus de `vite` px/ms dans les `fenetre` ms d'avant le lâcher. Vers le filet, le tir ;
+ * ailleurs, ou vers un allié (à `PASSE.pointe` rad près, même devant le filet), la passe ; sans la rondelle, la charge dans ce sens. Levé doucement, il ne fait rien.
+ */
+const COUP = { fenetre: 100, vite: 0.5, court: 22, charge: 0.2 };
 /* Le bâton du doigt : la moitié gauche de l'écran ; là où le doigt se pose, c'est le centre. */
 function brancherDoigt() {
   canvas.addEventListener('pointerdown', ev => {
@@ -512,26 +519,26 @@ function brancherDoigt() {
     if (ev.pointerType === 'mouse') return;
     auDoigt = true;
     if (doigt) return;
-    doigt = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY };
+    doigt = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, trace: [{ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }] };
     canvas.setPointerCapture(ev.pointerId);
   });
-  canvas.addEventListener('pointermove', ev => { if (doigt && ev.pointerId === doigt.id) { doigt.x = ev.clientX; doigt.y = ev.clientY; } });
+  canvas.addEventListener('pointermove', ev => { if (doigt && ev.pointerId === doigt.id) { doigt.x = ev.clientX; doigt.y = ev.clientY; doigt.trace.push({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }); if (doigt.trace.length > 12) doigt.trace.shift(); } });
   const lacher = ev => {
     if (!doigt || ev.pointerId !== doigt.id) return;
     if (etat) {
-      const dx = (doigt.x - doigt.x0) / 48, dy = (doigt.y - doigt.y0) / 48;
-      const m = Math.hypot(dx, dy);
-      if (m > 0.3) {
+      // d'où le doigt est parti, `fenetre` ms avant de quitter l'écran
+      const d0 = doigt.trace.find(q => ev.timeStamp - q.t <= COUP.fenetre) || doigt.trace[doigt.trace.length - 1];
+      const dx = ev.clientX - d0.x, dy = ev.clientY - d0.y, m = Math.hypot(dx, dy), dt = Math.max(1, ev.timeStamp - d0.t);
+      if (m > COUP.court && m / dt > COUP.vite) {
         const nx = dx / m, ny = dy / m;
         const eq = etat.humains[0], ctl = etat.controles[eq];
-        const porte = ctl && etat.rondelle.porteur === ctl;
-        if (porte) {
-          const a = etat.equipes[eq].attaque;
-          const g = versGlace(nx, ny);
-          const versFilet = g.x * a;
-          if (versFilet > 0.3) relachement = { tir: true, passe: false, reste: 0.08 + m * 0.12, sx: nx, sy: ny };
-          else relachement = { tir: false, passe: true, reste: 0.06, sx: nx, sy: ny };
-        }
+        if (ctl && etat.rondelle.porteur === ctl) {
+          const g = versGlace(nx, ny), versFilet = g.x * etat.equipes[eq].attaque;
+          // Vers le filet, mais un allié dans cette direction (JP, 17 déc. 2026 : *si vers filet et allié, faire passe*) : la passe.
+          const moi = etat.patineurs.find(q => q.id === ctl), lm = lame(moi), ang = Math.atan2(g.y, g.x);
+          const allie = etat.patineurs.some(q => q.surGlace && q.equipe === eq && q.id !== ctl && q.auSol <= 0 && Math.abs(plier(Math.atan2(q.y - lm.y, q.x - lm.x) - ang)) <= PASSE.pointe);
+          relachement = versFilet > 0.3 && !allie ? { tir: true, reste: 0.08 + Math.min(1, m / 48) * 0.12, sx: nx, sy: ny } : { passe: true, reste: 0.06, sx: nx, sy: ny };
+        } else if (ctl) relachement = { echec: true, reste: COUP.charge, sx: nx, sy: ny };
       }
     }
     doigt = null;
@@ -588,6 +595,7 @@ function entrees() {
       if (relachement && relachement.reste > 0) {
         if (relachement.tir) tir = true;
         if (relachement.passe) passe = true;
+        if (relachement.echec) echec = true;
         if (!sx && !sy) { sx = relachement.sx; sy = relachement.sy; }
         relachement.reste -= 4 / 120;
         if (relachement.reste <= 0) relachement = null;
