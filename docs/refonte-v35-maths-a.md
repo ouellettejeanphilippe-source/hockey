@@ -157,6 +157,20 @@ Mesuré par `check_dette`, dans une ligue du Rogue de 32 clubs, un visé par clu
 
 Écart au devis : le rythme forcé monte les lancers et la finition de la même part (la racine de `R / v`), borné à 6 fois ; il ne vise pas 0,45 au but près. Réglage laissé là, à revoir avec la carte en main.
 
+## Tranche 2, la vedette surveillée : codée et mesurée (16 déc. 2026)
+
+**Tranché par JP** (sur carte) : *30 % des buts sur dix matchs*.
+
+La mesure de départ, 96 clubs de la ligue du Rogue : sur la saison, le meilleur marqueur fait 15,4 % des buts de son club à la médiane, 20,4 % dans un club sur dix, 27,5 % au plus. Sur dix matchs, 20 % à la médiane ; 7 % des dizaines passent 30 %. Les clubs concentrés sont les meilleurs (94 points pour le tiers le plus concentré, 79 pour le plus étalé) : la règle freine donc d'abord les clubs à vedette.
+
+Codé : `SURVEILLE` { part 0,3, matchs 10, buts 15, finition 0,85 } et `surveilleDe` (js/sim.js), posés par `poserLancees` pour les deux clubs, le Rogue seulement. L'habillé qui a marqué 30 % des buts de ses coéquipiers habillés sur dix matchs finit à 85 %. À l'écran : « surveillé · 33 % » sous son nom à l'Alignement, et une ligne à l'avant-match, chez toi comme chez eux. Le facteur 0,85 est mon point de départ ; celui des cartes (`K_SURVEILLE` 0,7) aurait été trop dur pour un effet qui dure des matchs.
+
+Mesuré par `check_surveillance` (trois ligues, avec et sans l'effet) : surveillé, un joueur marque 0,439 but par soir contre 0,560 sans l'effet ; un club a un surveillé 5,9 % des soirs ; les soirs au-dessus de 30 % passent de 532 à 467 ; un club marque 252,1 buts par saison contre 253,4. Un surveillé reste donc un très bon marqueur ce soir-là : la règle reprend une part de sa lancée, elle ne l'éteint pas.
+
+Mesuré dans la run (`mesure_run`, 64 graines, 256 runs, avec puis sans l'effet) : aucun écart au-delà du bruit. Le robot malin fait 112,5 points avec la règle et 110,8 sans (écart-type 19), le témoin 97,8 et 97,5, « premier » 79,7 et 80,4 ; une Coupe sur 64 des deux côtés. La règle se voit donc sur le joueur, pas sur le classement : à 0,85, elle ne punit pas encore un club bâti autour d'une vedette.
+
+Écart au devis : la règle ne change pas quelle unité adverse saute contre lui ; elle baisse sa finition. C'est plus simple, et le moteur ne choisit pas ses face-à-face en saison.
+
 ## Ce qui n'est pas vérifié
 
 - Les chiffres de la partie 4 sont des points de départ, pas des mesures.

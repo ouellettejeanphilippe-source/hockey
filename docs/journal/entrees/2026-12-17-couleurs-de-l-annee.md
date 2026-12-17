@@ -1,4 +1,4 @@
-**Chaque club porte les couleurs et l'écusson de sa saison (4.56.0).**
+**Chaque club porte les couleurs et l'écusson de sa saison (4.57.0).**
 JP (17 déc. 2026) : *j'aimerais que chaque équipe ait ses couleurs de l'année en question, pas des couleurs générales* ; à la carte, « Couleurs et écusson de l'époque ». Avant, `TEAM_COLORS` (js/logos.js) donnait une palette par code de club, toutes saisons confondues : Vancouver 1982 sortait en bleu et vert, les Kings de 1980 en noir et gris.
 
 - **Les écussons** : `scripts/logos.mjs` lit les ères datées de la LNH (`/stats/rest/en/team?include=logos`) et copie un écusson par ère qui touche une saison du jeu : 150 fichiers dans img/logos/ (1,4 Mo, 45 avant), `{CODE}-{début}.svg`. `ERES_LOGOS` (js/logos_locaux.js) les date ; `ecussonDe(code, saison)` rend le bon fichier. `LOGOS_OFFICIELS` et le repli vers le réseau sont partis de js/logos.js.

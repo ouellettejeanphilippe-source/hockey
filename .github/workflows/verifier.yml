@@ -130,6 +130,10 @@ jobs:
         if: steps.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_dette.mjs
 
+      - name: La vedette surveillée (celui par qui tout passe finit moins bien)
+        if: steps.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/check_surveillance.mjs
+
       - name: Les moments se lisent sur le passé, et reviennent
         run: node scripts/check_moments_si.mjs
 
