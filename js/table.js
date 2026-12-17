@@ -55,6 +55,7 @@ import { axes20 } from './niveaux.js';
 import { generateur } from './util.js';
 import { archetypeKey, GABARIT_PETIT, GABARIT_MOYEN, GABARIT_MATADOR } from './ratings.js';
 import { getTraits } from './traits.js';
+import { FORMATIONS, postesDe as postesDeFormation, partager, ROLES } from './formation.js';
 import { ordF as ordP, borne, adverse } from './util.js';
 
 /* Les interrupteurs de MESURE (`scripts/`), jamais du jeu : le navigateur n'a pas de `process` et prend les valeurs écrites. */
@@ -3376,80 +3377,82 @@ function finirMatch(m) {
    exactement le contre que l'autre attend. Le jeu ne l'impose pas, il le
    rend payant : c'est une décision, pas une règle.
    ====================================================================== */
-const ROLE_COL = { AG: -1, C: 0, AD: 1, DG: -1, DD: 1 };
 const estDefenseur = piece => piece.role === 'DG' || piece.role === 'DD';
-/* La profondeur d'un poste, en rangées depuis le filet attaqué. */
-const POSTE = {
-  avanceF: 2,   // en attaque, l'avant passe DEVANT la rondelle
-  reculD: 4,    // en attaque, le défenseur tient la pointe DERRIÈRE elle
-  couvF: 1,     // en défense, l'avant couvre au-dessus de la rondelle
-  couvD: 2,     // en défense, le défenseur se met ENTRE la rondelle et son filet
-};
-const LARGEUR_POSTE = Math.round((COLS - 1) / 4);   // l'écart d'une aile au centre
 /* Combien de pièces vont à la rondelle : les autres tiennent leur poste. */
 const FORECHECK = 2;
 
-/**
- * Le poste d'une pièce : la case qu'elle doit occuper, vu son rôle et où est
- * la rondelle. Trois situations, et elles se lisent sur la glace :
+/*
+ * LA FORMATION (JP, 16 déc. 2026 : *le positionnement lié à leur position et leurs zones d'influence […] ils se
+ * remplacent constamment selon leur position relative et celle de la rondelle*). Les postes viennent des mêmes tables
+ * que Sur glace (js/formation.js : des rondelles de référence triangulées, cinq postes chacune, interpolés dans le
+ * triangle où est la rondelle), et les cinq pièces se les partagent au plus court (`partager`) : l'ailier qui a
+ * traversé joue l'autre aile tant qu'il y est, et revient à la sienne quand ça ne coûte rien.
  *
- *   EN ATTAQUE       l'avant passe DEVANT la rondelle, le défenseur tient la
- *                    pointe derrière elle ; chacun sur son aile.
- *   EN DÉFENSE, LOIN l'avant couvre au-dessus de la rondelle, le défenseur
- *                    se met entre elle et son filet ; chacun sur son aile.
- *   DANS SA ZONE     LE REPLI EN BOÎTE : les deux défenseurs collapsent
- *                    DEVANT LEUR FILET, côte à côte, et les avants couvrent
- *                    la pointe. C'est ce qui manquait — ils tenaient leur
- *                    colonne à trois cases du but, donc un porteur arrivé
- *                    dans l'enclave n'avait personne sur lui : la pression
- *                    en zone offensive valait 0,41 bâton et le devant du
- *                    filet était un désert. Un revirement devenait un but
- *                    parce que personne n'était à la maison.
+ * Ce que ça répare, mesuré sur 40 matchs avant : l'ancien poste rangeait l'ailier gauche à la colonne de gauche DE
+ * L'ÉCRAN pour les deux clubs. Le club du haut, qui attaque vers le bas, avait donc ses ailes à l'envers : son ailier
+ * de son côté 45 % du temps (89 % pour l'autre), ses ailes croisées 38 % du temps.
+ *
+ * Les unités de la table : u = 0 au centre, ±0,5 aux lignes bleues, ±1,5 aux lignes des buts ; c = −1 à la bande de
+ * gauche, +1 à celle de droite, face au filet attaqué.
+ */
+const uDe = s => (s <= PORTEE_TIR ? 1.5 - s / PORTEE_TIR
+  : s >= LONGUEUR - PORTEE_TIR ? -0.5 - (s - (LONGUEUR - PORTEE_TIR)) / PORTEE_TIR
+    : 0.5 - (s - PORTEE_TIR) / (LONGUEUR - 2 * PORTEE_TIR));
+const sDe = u => (u >= 0.5 ? (1.5 - u) * PORTEE_TIR
+  : u <= -0.5 ? LONGUEUR - PORTEE_TIR + (-0.5 - u) * PORTEE_TIR
+    : PORTEE_TIR + (0.5 - u) * (LONGUEUR - 2 * PORTEE_TIR));
+/* Une case en mètres, pour que le prix d'un échange de postes (`partager`, js/formation.js) vaille ici ce qu'il vaut sur la glace. */
+const CASE_M = 2;
+/* Le sixième patineur (le gardien retiré) : entre le centre et l'aile, comme à sa mise en place. */
+const SIXIEME_C = 0.3;
+let formationVue = null;   // la dernière formation calculée : { m, cle, postes }, relue tant que rien n'a bougé
+
+/** Les postes des pièces de `cote`, en cases (pas arrondies) : { rôle de la pièce: { s, c } }, `s` depuis le filet attaqué. */
+function formationDe(m, cote) {
+  const eq = eqDe(m, cote), but = eq.but, sens = sensDe(but);
+  const p = porteur(m), pos = p || libre(m);
+  const pieces = eq.pieces.filter(x => !x.gardien && enJeu(m, x));
+  const cle = `${cote}|${pos ? `${pos.r},${pos.c}` : ''}|${p ? p.eq + p.role : ''}|${pieces.map(x => `${x.role}${x.r},${x.c}`).join(' ')}`;
+  if (formationVue && formationVue.m === m && formationVue.cle === cle) return formationVue.postes;
+  const sP = pos ? borne(profondeur(pos.r, but), 0, LONGUEUR) : LONGUEUR / 2;
+  const cP = pos ? borne((pos.c - BUT_COL) / BUT_COL * sens, -1, 1) : 0;
+  const nous = !!p && p.eq === cote;
+  const P = postesDeFormation(nous ? FORMATIONS.attaque : FORMATIONS.defense, uDe(sP), cP);
+  let libres = ROLES.map(role => ({ role, x: sDe(P[role].u) * CASE_M, y: P[role].c * BUT_COL * CASE_M }));
+  const ou = x => ({ x: profondeur(x.r, but) * CASE_M, y: (x.c - BUT_COL) * sens * CASE_M });
+  const postes = {};
+  // Le porteur tient le poste le plus près de lui : les autres se partagent le reste.
+  if (nous && pieces.includes(p) && p.role !== 'X') {
+    const o = ou(p), le = libres.reduce((a, b) => (Math.hypot(a.x - o.x, a.y - o.y) <= Math.hypot(b.x - o.x, b.y - o.y) ? a : b));
+    postes[p.role] = le; libres = libres.filter(x => x !== le);
+  }
+  const autres = pieces.filter(x => x.role !== 'X' && !postes[x.role]);
+  const part = partager(autres.map(x => ({ id: x.role, ...ou(x), naturel: estDefenseur(x) ? 'D' : x.role })), libres);
+  for (const x of autres) postes[x.role] = part[x.role];
+  if (pieces.some(x => x.role === 'X')) postes.X = { x: sDe(P.C.u) * CASE_M, y: (P.C.c + (P.C.c > 0 ? -SIXIEME_C : SIXIEME_C)) * BUT_COL * CASE_M };
+  for (const role of Object.keys(postes)) postes[role] = { s: postes[role].x / CASE_M, c: postes[role].y / CASE_M };
+  formationVue = { m, cle, postes };
+  return postes;
+}
+
+/**
+ * Le poste d'une pièce : la case qu'elle doit occuper, vu la rondelle, qui l'a, et les postes que tiennent déjà ses
+ * coéquipiers (`formationDe`).
  */
 function posteDe(m, piece) {
-  const eq = eqDe(m, piece.eq);
-  const but = eq.but;
-  const pos = porteur(m) || libre(m);
-  const sP = pos ? borne(profondeur(pos.r, but), 0, LONGUEUR) : LONGUEUR / 2;
-  const nous = !!porteur(m) && porteur(m).eq === piece.eq;
-  const d = estDefenseur(piece);
-  const aile = ROLE_COL[piece.role] ?? 0;
-  const chezNous = !nous && sP >= LONGUEUR - PORTEE_TIR;
-  let s, larg;
-  if (chezNous) {
-    // Le repli : les défenseurs devant le filet, les avants sur la pointe.
-    s = d ? LONGUEUR - 1 : LONGUEUR - PORTEE_TIR + 1;
-    larg = d ? 1 : LARGEUR_POSTE;
-  } else {
-    s = sP + (nous ? (d ? POSTE.reculD : -POSTE.avanceF) : (d ? POSTE.couvD : -POSTE.couvF));
-    larg = LARGEUR_POSTE;
-  }
-  s = borne(s, 1, LONGUEUR - 1);
+  const but = eqDe(m, piece.eq).but;
+  const le = formationDe(m, piece.eq)[piece.role];
+  let s = borne(Math.round(le.s), 1, LONGUEUR - 1);
   /*
-   * ON NE DEVANCE PAS LA RONDELLE (S45). Le poste d'un avant est DEVANT
-   * elle : tant que le hors-jeu n'était qu'un filtre de déplacement, ça ne
-   * coûtait rien — les cases ne s'allumaient pas, et l'IA s'arrêtait là.
-   * Depuis qu'il se siffle, ce même poste met tout le trio hors-jeu à la
-   * première entrée de zone : mesuré, 44 mises au jeu par match. Un poste
-   * sans la rondelle s'arrête donc à la ligne bleue, exactement comme un
-   * vrai ailier qui attend que la rondelle entre avant lui.
-   */
-  /*
-   * LA BORNE ÉTAIT À L'ENVERS, ET ELLE AVAIT TUÉ LE REPLI (S74). `s` est la
-   * profondeur depuis le filet ATTAQUÉ ; la ligne bleue offensive est à
-   * `PORTEE_TIR`. L'ancienne ligne prenait `min(s, LONGUEUR − PORTEE_TIR −
-   * 1)` : elle ne gardait personne hors de la zone offensive (un poste à 3
-   * restait à 3) et elle tirait tous les postes DÉFENSIFS jusqu'à la ligne
-   * bleue d'en face — la rondelle adverse n'étant jamais « en zone » pour
-   * qui défend, les défenseurs du repli en boîte (profondeur 19) montaient à
-   * 11. Mesuré sur 40 matchs, porteur adverse dans la zone : le poste des
-   * défenseurs à 9,0 rangées de leur filet au lieu d'une, l'enclave VIDE
-   * 72 % du temps, et les ailiers qui attendaient DANS la zone offensive
-   * sans jamais en ressortir — d'où les passes hors-jeu de l'IA.
+   * ON NE DEVANCE PAS LA RONDELLE (S45, S74). Depuis que le hors-jeu se siffle, un poste dans la zone offensive avant
+   * que la rondelle y soit met le trio hors-jeu à la première entrée : mesuré, 44 mises au jeu par match. Un poste
+   * sans la rondelle s'arrête donc à la ligne bleue, comme un vrai ailier qui attend qu'elle entre avant lui.
+   * `s` est la profondeur depuis le filet ATTAQUÉ ; la ligne bleue offensive est à `PORTEE_TIR`.
    */
   if (!rondelleEnZone(m, piece.eq) && porteur(m) !== piece) s = Math.max(s, PORTEE_TIR + 1);
   const r = borne(but + s * sensDe(but), RANG_MIN, RANG_MAX);
-  const c = borne(BUT_COL + aile * larg, 0, COLS - 1);
+  let c = borne(BUT_COL + Math.round(le.c * sensDe(but)), 0, COLS - 1);
+  if (estFilet(r, c)) c += le.c * sensDe(but) < 0 ? -1 : 1;
   return { r, c };
 }
 
