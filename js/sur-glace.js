@@ -417,6 +417,7 @@ function lancer(e) {
         ${etat.match ? etat.humains.map(eq => `<button type="button" class="btn" data-pause="gardien" data-eq="${eq}">Retirer le gardien${etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''}</button>`).join('') : ''}
         <button type="button" class="btn" data-pause="mains" aria-pressed="${uneMain()}">${motDesMains()}</button>
         <button type="button" class="btn" data-pause="regles" aria-expanded="false">Ce que la glace fait</button>
+        <button type="button" class="btn" data-pause="placement" aria-pressed="${voirPlacement}">Voir le placement</button>
         <button type="button" class="btn" data-pause="quitter">Quitter</button>
         <aside class="sg-regles" hidden>
           <h3>Ce que la glace fait</h3>
@@ -444,6 +445,7 @@ function lancer(e) {
     if (quoi === 'reprendre') basculerPause();
     else if (quoi === 'quitter') fermerSurGlace();
     else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); b.textContent = motDesMains(); b.setAttribute('aria-pressed', String(uneMain())); }
+    else if (quoi === 'placement') { voirPlacement = !voirPlacement; b.setAttribute('aria-pressed', String(voirPlacement)); }
     else if (quoi === 'regles') { const a = el.querySelector('.sg-pause .sg-regles'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); }
     else if (quoi === 'gardien') {
       const Gd = etat.gardiens.find(g => g.equipe === b.dataset.eq);
