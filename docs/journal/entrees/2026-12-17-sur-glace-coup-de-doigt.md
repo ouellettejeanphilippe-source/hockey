@@ -10,4 +10,4 @@ Avant, lever le pouce avec la rondelle tirait (vers le filet) ou passait à tout
 
 Les trois chiffres de `COUP` sont les miens. Verts : `tout.mjs`, `check_mort` ; un essai au toucher simulé (levé lent, puis coup sec) passe sans erreur de page. Pas jugé : le doigté sur un vrai téléphone, ni que le seuil du coup sec est le bon.
 
-Commis en local, pas poussé (la PR 525 est en CI).
+Poussé après la fusion de la PR 525 (JP, sur carte).
