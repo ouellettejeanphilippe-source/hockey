@@ -868,9 +868,24 @@ function prochain(S, g, sauf = null, limite = null) {
 const courtDe = (M, S) => (S.court && M.horloge < S.court.jusqu - EPS ? S.court.trios : null);
 /* Ce que le coach s'apprête à envoyer (lu par l'écran et par les cartes) : pur, rien ne bouge. */
 function uniteSuivante(M, S) {
-  const o = S.ordres[0] || null, G = S.glace;
-  return { trio: o && o.trio != null && S.U.F[o.trio].length ? o.trio : prochain(S, 'F', G ? G.trio : null, courtDe(M, S)), paire: o && o.paire != null && S.U.D[o.paire].length ? o.paire : prochain(S, 'D', G ? G.paire : null), ordonne: !!(o && o.trio != null), nom: o ? o.nom || null : null };
+  const o = S.ordres[0] || null, G = S.glace, w = S.voulu || {}, tient = (g, u) => u != null && S.U[g][u].length > 0;
+  return { trio: o && tient('F', o.trio) ? o.trio : tient('F', w.trio) ? w.trio : prochain(S, 'F', G ? G.trio : null, courtDe(M, S)), paire: o && tient('D', o.paire) ? o.paire : tient('D', w.paire) ? w.paire : prochain(S, 'D', G ? G.paire : null), ordonne: !!(o && o.trio != null), nom: o ? o.nom || null : null };
 }
+/*
+ * TU CHOISIS QUI SAUTE (JP, 15 déc. 2026, sur carte : *tu choisis qui saute* ; mesuré : le 1er trio sautait à 46 % des arrêts, les cartes de badge
+ * allaient chercher leur meilleur porteur où qu'il soit). À un arrêt à forces égales, le côté joué nomme le trio ou la paire qui prend la mise en
+ * jeu (`S.voulu`) : le coach l'envoie au sifflet, une carte de badge est alors portée par quelqu'un de cette unité ou ne se joue pas, et les
+ * cartes de l'arrêt se refont sur elle. Rien ne protège de l'abus que les jambes. Un ordre posé par une carte passe devant. Aucun dé.
+ */
+export function sauterAuMatch(M, g, u) {
+  const S = M[M.humain];
+  if (!M.attente || M.mineure || !S || !S.U[g] || !S.U[g][u] || !S.U[g][u].length) return false;
+  S.voulu = { ...(S.voulu || {}), [g === 'F' ? 'trio' : 'paire']: u };
+  avecHasardIsole(`${M.graine}:s${M.arrets.length}`, () => rafraichir(M));
+  return true;
+}
+const sansVoulu = (S, f) => { const w = S.voulu; S.voulu = null; try { return f(); } finally { S.voulu = w; } };
+const dansLeVoulu = (S, p) => { const w = S.voulu; if (!w) return true; const u = groupeDe(p) === 'F' ? w.trio : w.paire; return u == null || S.U[groupeDe(p)][u].includes(p); };
 const envoi = (S, liste) => { S.ordres = liste.concat(S.ordres); };
 /*
  * QUAND UNE UNITÉ CHANGE : pas d'horaire. Le risque de changer monte avec le temps passé sur la glace (loi de Weibull de forme
@@ -901,9 +916,12 @@ function deployer(M, c, a) {
   // Un ordre posé par une carte attend le prochain changement du trio (ou le sifflet).
   const o = (changeF || M.sifflet) ? S.ordres.shift() || null : null;
   if (o) { if (o.trio != null && S.U.F[o.trio].length) { trio = o.trio; nF = true; ordonne = true; } if (o.paire != null && S.U.D[o.paire].length) { paire = o.paire; nD = true; } }
+  // Ton choix (`sauterAuMatch`) part tout de suite, au sifflet comme au vol (la mi-période « au changement ») : cette présence-là est en plus de la rotation, elle ne se déduit pas de la part de glace de l'unité (`clorePresence`).
+  const w = S.voulu; let vF = false, vD = false;
+  if (w) { if (!nF && w.trio != null && S.U.F[w.trio].length) { trio = w.trio; nF = true; ordonne = true; vF = true; } if (!nD && w.paire != null && S.U.D[w.paire].length) { paire = w.paire; nD = true; vD = true; } S.voulu = null; }
   if (!nF && changeF) { trio = prochain(S, 'F', M.sifflet ? null : trio, court); nF = true; }
   if (!nD && changeD) { paire = prochain(S, 'D', M.sifflet ? null : paire); nD = true; }
-  if (!o && c === M.local && S.coach === 'apparie' && O.glace && (M.sifflet ? O.glace.tF === a : REGLE.APPARIE_VOL > 0 && G && (changeF || changeD) && a - O.glace.tF < REGLE.APPARIE_VOL)) {
+  if (!o && !w && c === M.local && S.coach === 'apparie' && O.glace && (M.sifflet ? O.glace.tF === a : REGLE.APPARIE_VOL > 0 && G && (changeF || changeD) && a - O.glace.tF < REGLE.APPARIE_VOL)) {
     const eux = O.glace, libre = (g, i) => S.U[g][i].length > 0 && (M.sifflet || !G || i !== (g === 'F' ? G.trio : G.paire)) && S.credit[g][i] > -REGLE.APPARIE_DETTE && (g === 'D' || (jb(S, 'F')[i] >= REGLE.SEUIL_A_BOUT && (!court || court.includes(i))));
     const parDefense = g => S.U[g].map((_, i) => i).filter(i => libre(g, i)).sort((x, y) => (defenseDe(S.U[g][y]) ?? 0) - (defenseDe(S.U[g][x]) ?? 0))[0];
     const basse = O.U.D.map((_, i) => i).filter(i => O.U.D[i].length).sort((x, y) => (defenseDe(O.U.D[x]) ?? 0) - (defenseDe(O.U.D[y]) ?? 0))[0];
@@ -912,7 +930,7 @@ function deployer(M, c, a) {
       if (changeD) { const l = parDefense('D'); if (l != null) paire = l; }
     } else if (eux.paire === basse && changeF) { const h = meilleursTrios(S)[0]; if (libre('F', h)) { if (h !== trio) S.apparie++; trio = h; } }
   }
-  S.glace = { trio, paire, tF: nF ? a : G.tF, tD: nD ? a : G.tD, finF: nF ? a + dureeDe(M, S, 'F', trio) : G.finF, finD: nD ? a + dureeDe(M, S, 'D', paire) : G.finD, ordonne: nF ? ordonne : G.ordonne, enferme: nF ? false : G.enferme, neuf: nF };
+  S.glace = { trio, paire, tF: nF ? a : G.tF, tD: nD ? a : G.tD, finF: nF ? a + dureeDe(M, S, 'F', trio) : G.finF, finD: nD ? a + dureeDe(M, S, 'D', paire) : G.finD, ordonne: nF ? ordonne : G.ordonne, enferme: nF ? false : G.enferme, neuf: nF, vF: nF ? vF : G.vF, vD: nD ? vD : G.vD };
 }
 /*
  * CE QU'UN EFFET VISE (V35, tranche 2b ; JP, 13 déc. 2026 : *les trios et paires sont pas toujours comptabilisés comme il faut,
@@ -944,6 +962,7 @@ export function avancer(M, choix = null) {
     while (M.file.length && !M.fini) {
       const x = M.file[0];
       avecHasardIsole(`${M.graine}:m${M.arrets.length}`, () => {
+        M.A.voulu = null; M.B.voulu = null;
         pigerLArret(M, 'A'); pigerLArret(M, 'B');
         x.phase = { A: phaseDeLArret(M, x, 'A'), B: phaseDeLArret(M, x, 'B') };
         x.m = { A: construire(M, x, 'A'), B: construire(M, x, 'B') };
@@ -1088,7 +1107,7 @@ function clorePresence(M, P, t, fin) {
     for (const p of S.U[g][sur] || []) perdreJambes(p, cout * dt * enduranceDe(p));
   M.livre.push({ t, sorte: 'presence', n: P.n });
   // Le crédit de glace : chaque unité gagne sa part (PART_UNITE) du temps qui passe, celle qui joue le dépense.
-  for (const S of cotes(M)) for (const [g, sur] of [['F', P[S.c].u], ['D', P[S.c].pd]]) {
+  for (const S of cotes(M)) for (const [g, sur] of [['F', P[S.c].vF ? -1 : P[S.c].u], ['D', P[S.c].vD ? -1 : P[S.c].pd]]) {
     const ok = dispo(S, g, g === 'F' ? courtDe(M, S) : null), tot = somme(PART_UNITE[g].filter((_, i) => ok[i])) || 1, cr = S.credit[g];
     cr.forEach((x, i) => { cr[i] = Math.max(-2, Math.min(2, x + (ok[i] ? PART_UNITE[g][i] / tot : 0) * (t - P.t0) - (i === sur ? t - P.t0 : 0))); });
   }
@@ -1217,7 +1236,7 @@ function presenceEgale(M) {
     const S = M[c], x = S.glace;
     const g = glaceDe(M, c, a, [(S.U.F[x.trio] || []).slice(), (S.U.D[x.paire] || []).slice()], { F: x.trio, D: x.paire });
     if (S.six) { const plus = meilleursFinisseurs(S.U.F.flat().filter(p => !g.joueurs.includes(p) && !estAssis(M, p, a)))[0]; if (plus) { g.F.push(plus); g.joueurs.push(plus); } }
-    R[c] = { ...g, sit: 'FE', u: x.trio, pd: x.paire, ordonne: x.ordonne, nom: `${ORD[x.trio]} trio`, aBout: jb(S, 'F')[x.trio] < REGLE.SEUIL_A_BOUT, six: !!S.six, pris: !!x.enferme, neuf: !!x.neuf && x.tF === a, depuis: x.tF, depuisD: x.tD };
+    R[c] = { ...g, sit: 'FE', u: x.trio, pd: x.paire, ordonne: x.ordonne, vF: !!x.vF, vD: !!x.vD, nom: `${ORD[x.trio]} trio`, aBout: jb(S, 'F')[x.trio] < REGLE.SEUIL_A_BOUT, six: !!S.six, pris: !!x.enferme, neuf: !!x.neuf && x.tF === a, depuis: x.tF, depuisD: x.tD };
     if (R[c].aBout && R[c].neuf) for (const p of S.U.F[x.trio]) perdreJambes(p, REGLE.JAMBES_A_BOUT);
   }
   const P = ouvrirPresence(M, a, R);
@@ -1471,8 +1490,8 @@ function optionDeCarte(M, S, carte, genres, x) {
   if (!def.moments.some(g => genres.includes(g))) return { raison: `se joue à : ${NOM_MOMENTS(carte.cle)}` };
   let por = null;
   if (def.badges) {
-    por = [...S.U.F.flat(), ...S.U.D.flat()].filter(p => porte(S, p, def) && !estAssis(M, p, t + EPS)).sort((a, b) => palierPorte(b, def) - palierPorte(a, def) || MOTEUR.finition(b) - MOTEUR.finition(a))[0] || null;
-    if (!por) return { raison: 'personne de libre pour la porter' };
+    por = [...S.U.F.flat(), ...S.U.D.flat()].filter(p => porte(S, p, def) && !estAssis(M, p, t + EPS) && dansLeVoulu(S, p)).sort((a, b) => palierPorte(b, def) - palierPorte(a, def) || MOTEUR.finition(b) - MOTEUR.finition(a))[0] || null;
+    if (!por) return { raison: S.voulu ? 'personne ne la porte dans l\'unité que tu envoies' : 'personne de libre pour la porter' };
   }
   // Forte (★) : son porteur est Or ou Platine. L'entraîneur des habiletés : la prochaine carte de badge JOUÉE part forte, une fois (l'offrir ne le dépense pas).
   const nee = !!por && palierPorte(por, def) >= 3 && (!!def.fort || ['echappee', 'ecran', 'policier'].includes(carte.cle)), forte = nee || !!S.habiletes, habile = forte && !nee;
@@ -2117,7 +2136,7 @@ function construire(M, x, c) {
   for (const y of options) if (y.sorte === 'carte') { const k = forceDePhase(y.carte.cle, phase); y.phase = { sienne: phaseDeCarte(y.carte.cle), k }; if (y.part && k !== 1) y.part = Math.min(0.95, y.part * k); }
   for (const y of options) if (y.lecture) y.lecture = voiler(M, c, y.lecture);
   return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, budget: REGLE.BUDGET, phase, etat: etatDuChoix(M), options, main,
-    brassage: genre === 'ouverture' && per > 0 && S.echanges > 0, toi: { trio: sien.trio, paire: sien.paire }, eux: { paquet: O.paquet.length, defausse, unite: leur ? { trio: leur.trio, paire: leur.paire } : null, intention: Ieux ? { nom: Ieux.nom, ico: Ieux.ico, texte: Ieux.texte } : null }, mineure: m ? { cote: m.cote, reste: m.entree.fin - t } : null };
+    brassage: genre === 'ouverture' && per > 0 && S.echanges > 0, toi: { trio: sien.trio, paire: sien.paire }, coach: sansVoulu(S, () => { const v = uniteSuivante(M, S); return { trio: v.trio, paire: v.paire }; }), eux: { paquet: O.paquet.length, defausse, unite: leur ? { trio: leur.trio, paire: leur.paire } : null, intention: Ieux ? { nom: Ieux.nom, ico: Ieux.ico, texte: Ieux.texte } : null }, mineure: m ? { cote: m.cote, reste: m.entree.fin - t } : null };
 }
 /* Leur intention a pesé sa période : ses effets se lèvent, et le profil du moteur se refait sans elle. */
 function leverLIntention(M) {

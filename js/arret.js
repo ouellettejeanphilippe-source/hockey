@@ -15,7 +15,7 @@
 import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
-import { avancer, brasserAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
+import { avancer, brasserAuMatch, sauterAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
   axeDe, auCachot, fourchette, brouillardDit, CARTES, FAMILLE, REGLE, PHASES } from './combat.js';
 import { faceDeJeu } from './carte-jeu.js';
 
@@ -104,12 +104,20 @@ function momentHtml(M) {
     ...main.map(c => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle); return { g, c, cle: g ? g.cle : `c:${c.id}` }; })];   // un doublon se joue comme sa jumelle
   const bouton = (x, d) => `<button type="button" class="cj-carte${x.g ? '' : ' cj-morte'}" style="--d:${d}" data-a="grand" data-v="${esc(x.cle)}" aria-label="${esc(x.g ? x.g.options[0].nom : CARTES[x.c.cle].nom)}">${x.g ? faceDeLOption(M, x.g.options[0]) + pastilleDePhase(x.g.options[0]) : faceDeJeu({ cle: x.c.cle, sorte: 'carte' })}</button>`;
   const posees = cartes.filter(x => x.g && auJeu(x.g)), enMain = cartes.filter(x => !posees.includes(x));
+  // QUI SAUTE (JP, 15 déc. 2026 : *tu choisis qui saute*) : au bas de la glace, ton bout, tes quatre trios puis tes trois paires, chacun son rang et ses jambes ;
+  // celui qui prend la mise en jeu est plein, en toucher un autre l'envoie, et tes cartes se refont sur lui. Pendant une punition, les unités spéciales jouent : rien à choisir.
+  const famille = p => esc(nomCourt(p).split(' ').slice(-1)[0]);
+  const rangee = g => { const k = g === 'F' ? m.toi.trio : m.toi.paire, S = M[h];
+    return `<div class="cj-su"><small>${g === 'F' ? 'Trio' : 'Paire'} · ${(S.U[g][k] || []).map(famille).join(', ')}</small><span>${S.U[g].map((js, u) => (js.length ? `<button type="button" class="cj-u${u === k ? ' choisi' : ''}" data-a="sauter" data-v="${g}:${u}" aria-pressed="${u === k}" aria-label="${esc(nomUnite(g, u))} : ${js.map(famille).join(', ')} · ${motJambes(jambesDUnite(S, g, u))}">${u + 1}${barre(jambesDUnite(S, g, u), false)}</button>` : '')).join('')}</span></div>`; };
+  const saute = m.mineure ? '' : `<div class="cj-saute" role="group" aria-label="Qui saute sur la glace">${rangee('F')}${rangee('D')}</div>`;
+  const change = !m.mineure && (m.toi.trio !== m.coach.trio || m.toi.paire !== m.coach.paire);
   const plus = f.plus ? `<div class="fc"><p class="sit">${esc(m.nom)} · ${esc(m.situation)}</p>${m.phase ? `<p class="eux">Mise en jeu ${PHASES[m.phase]} : une carte de cette phase vaut ${ecartPhase(REGLE.PHASE_FORTE)}.</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${glace}${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}
       <p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p></div>` : '';
   return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)} · ${esc(m.situation)}">${plus}
     <div class="cj-zone${posees.length ? ' pleine' : ''}"><div class="cj-posees">${posees.length ? posees.map(x => bouton(x, 0)).join('') : '<i class="cj-invite">Dépose tes cartes sur la glace</i>'}</div>
       ${f.refus ? `<p class="cj-pied">${esc(f.refus)}</p>` : ''}
-      <div class="cj-jouer"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span><button type="button" class="btn go" data-a="jouer">${posees.length ? 'Au jeu' : 'Passer'}</button></div>
+      <div class="cj-jouer"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span><button type="button" class="btn go" data-a="jouer">${posees.length || change ? 'Au jeu' : 'Passer'}</button></div>
+      ${saute}
       <p class="cj-liens"><button type="button" class="mc-lien" data-a="plus" aria-expanded="${!!f.plus}">${f.plus ? 'Moins' : 'Détail'}</button><button type="button" class="mc-lien" data-a="main">Paquet ${M[h].pioche.length}</button></p></div>
     <div class="cj-main" style="--n:${enMain.length}">${enMain.map((x, i) => bouton(x, i - (enMain.length - 1) / 2)).join('')}</div>
     ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}${grandHtml(M, cartes.find(x => x.cle === f.grand))}</div>`;
@@ -381,6 +389,14 @@ export const GESTES_DE_L_ARRET = {
     if (!g) { f.grand = v; return; }
     const o = g.options.find(y => (f.pris || []).includes(y.cle)) || g.options[0]; GESTES_DE_L_ARRET.prendre(o.cle);
     if ((f.pris || []).join() === avant) f.refus = `Budget dépensé : ${o.nom} coûte ${pluriel(o.prix, 'point')}.`;
+  },
+  /* Envoyer ce trio ou cette paire à la mise en jeu : gardé à mesure comme un brassage ; une carte posée que l'unité neuve ne porte plus sort de la zone. */
+  sauter(v) {
+    const E = X.E, M = E.M, f = E.feuille, [g, n] = v.split(':'), u = Number(n); if (!f || f.sorte !== 'moment' || !M || !M.attente || M.mineure) return;
+    const toi = M.attente.m[M.humain].toi; if ((g === 'F' ? toi.trio : toi.paire) === u) return;
+    if (X.noter) X.noter({ sauter: [g, u] });
+    sauterAuMatch(M, g, u);
+    const options = M.attente.m[M.humain].options; f.pris = (f.pris || []).filter(k => options.some(y => y.cle === k)); f.refus = null;
   },
   plus() { const f = X.E.feuille; if (f && f.sorte === 'moment') f.plus = !f.plus; },
   grand(v) { const f = X.E.feuille; if (f && f.sorte === 'moment') f.grand = v; },

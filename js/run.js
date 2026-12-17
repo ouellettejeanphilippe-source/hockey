@@ -31,7 +31,7 @@ import {
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, compterLaDette, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, avancer, brasserAuMatch, nomCourt, REGLE } from './combat.js';
+import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE } from './combat.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -1440,7 +1440,7 @@ export function matchACartes(S) {
   for (let i = 0; i < E.gestes.length && !M.fini; i++) {
     const g = E.gestes[i], v = E.verif[i], e = empreinteDe(M);
     if (v && JSON.stringify(v) !== JSON.stringify(e)) { M.ecart = { geste: i, attendu: v, vu: e }; break; }
-    if (g.carte != null) avancer(M, g.carte); else brasserAuMatch(M, g.brasser[0], g.brasser[1]);
+    if (g.carte != null) avancer(M, g.carte); else if (g.sauter) sauterAuMatch(M, g.sauter[0], g.sauter[1]); else brasserAuMatch(M, g.brasser[0], g.brasser[1]);
   }
   return M;
 }
