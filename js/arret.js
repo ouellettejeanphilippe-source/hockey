@@ -15,7 +15,7 @@
 import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
-import { avancer, brasserAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
+import { avancer, brasserAuMatch, sauterAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
   axeDe, auCachot, fourchette, brouillardDit, CARTES, FAMILLE, REGLE, PHASES } from './combat.js';
 import { faceDeJeu } from './carte-jeu.js';
 
@@ -65,7 +65,7 @@ function detailHtml(o) {
   const L = o.lecture || [], val = l => (l[2] ? `${l[2][0]} à ${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : l[1]);
   const faits = [o.metier ? `forte : ${nomCourt(o.metier.joueur)}, ${nomDuBadge(o.metier.badge)}` : null, o.vise ? `vise ${o.vise.nom}` : null, o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? `par ${nomCourt(o.porteur)}` : null, /^sans|^rien/.test(o.cout || 'rien') ? null : o.cout,
     o.part ? `part ${pct(o.part)}` : null, o.mesure ? `${o.vuDit || 'vu par l\'arbitre'} ${pct(o.mesure)}${o.sanction ? ` · ${o.sanction}` : ''}` : null,
-    o.risque ? `blessure ${pct(o.risque.blessure)}` : null, o.phase && o.phase.sienne && o.phase.k === 1 ? `sa phase : ${PHASES[o.phase.sienne]}` : null].filter(Boolean), mot = l => String(l[0]).replace(' · ', ', ');
+    o.risque ? `blessure ${pct(o.risque.blessure)}` : null, o.elan === 'coupe' ? 'coupe leur élan de moitié' : o.elan ? `élan +${o.elan}` : null, o.phase && o.phase.sienne && o.phase.k === 1 ? `sa phase : ${PHASES[o.phase.sienne]}` : null].filter(Boolean), mot = l => String(l[0]).replace(' · ', ', ');
   const duel = L.length === 2 ? `${mot(L[0])} ${val(L[0])} contre ${mot(L[1])} ${val(L[1])}` : '';
   const ph = o.phase && o.phase.k !== 1 ? `<p class="fj-cond ${o.phase.k > 1 ? 'oui' : 'non'}">${o.phase.k > 1 ? 'Dans sa phase' : `À contre-pied (sa phase : ${PHASES[o.phase.sienne]})`} · ${ecartPhase(o.phase.k)} de chance et de durée</p>` : '';
   const cond = o.condition ? `<p class="fj-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? 'Condition remplie' : 'Condition pas remplie'} : ${esc(o.condition.dit)}</p>` : '';
@@ -108,12 +108,22 @@ function momentHtml(M) {
     ...main.map(c => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle); return { g, c, cle: g ? g.cle : `c:${c.id}` }; })];   // un doublon se joue comme sa jumelle
   const bouton = (x, d) => `<button type="button" class="cj-carte${x.g ? '' : ' cj-morte'}" style="--d:${d}" data-a="grand" data-v="${esc(x.cle)}" aria-label="${esc(x.g ? x.g.options[0].nom : CARTES[x.c.cle].nom)}">${x.g ? faceDeLOption(M, x.g.options[0]) + pastilleDePhase(x.g.options[0]) : faceDeJeu({ cle: x.c.cle, sorte: 'carte' })}</button>`;
   const posees = cartes.filter(x => x.g && auJeu(x.g)), enMain = cartes.filter(x => !posees.includes(x));
-  const plus = f.plus ? `<div class="fc"><p class="sit">${esc(m.nom)} · ${esc(m.situation)}</p>${m.phase ? `<p class="eux">Mise en jeu ${PHASES[m.phase]} : une carte de cette phase vaut ${ecartPhase(REGLE.PHASE_FORTE)}.</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${glace}${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}
+  // QUI SAUTE (JP, 15 déc. 2026 : *tu choisis qui saute*) : au bas de la glace, ton bout, tes quatre trios puis tes trois paires, chacun son rang et ses jambes ;
+  // celui qui prend la mise en jeu est plein, en toucher un autre l'envoie, et tes cartes se refont sur lui. Pendant une punition, les unités spéciales jouent : rien à choisir.
+  const famille = p => esc(nomCourt(p).split(' ').slice(-1)[0]);
+  const rangee = g => { const k = g === 'F' ? m.toi.trio : m.toi.paire, S = M[h];
+    return `<div class="cj-su"><small>${g === 'F' ? 'Trio' : 'Paire'} · ${(S.U[g][k] || []).map(famille).join(', ')}</small><span>${S.U[g].map((js, u) => (js.length ? `<button type="button" class="cj-u${u === k ? ' choisi' : ''}" data-a="sauter" data-v="${g}:${u}" aria-pressed="${u === k}" aria-label="${esc(nomUnite(g, u))} : ${js.map(famille).join(', ')} · ${motJambes(jambesDUnite(S, g, u))}">${u + 1}${barre(jambesDUnite(S, g, u), false)}</button>` : '')).join('')}</span></div>`; };
+  const saute = m.mineure ? '' : `<div class="cj-saute" role="group" aria-label="Qui saute sur la glace">${rangee('F')}${rangee('D')}</div>`;
+  // En face, dans leur bout : le trio qu'ils envoient, quand tu le vois (chez toi, le dernier changement est à toi). C'est contre lui que tu nommes le tien.
+  const enFace = !m.mineure && u ? `<p class="cj-eux">Leur ${ORD[u.trio]} trio · Att. ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Déf. ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}</p>` : '';
+  const change = !m.mineure && (m.toi.trio !== m.coach.trio || m.toi.paire !== m.coach.paire);
+  const plus = f.plus ? `<div class="fc cj-detail"><div class="fh"><h3>${esc(m.nom)}</h3><button type="button" class="btn" data-a="plus">Fermer</button></div><p class="sit">${esc(m.situation)}</p>${m.phase ? `<p class="eux">Mise en jeu ${PHASES[m.phase]} : une carte de cette phase vaut ${ecartPhase(REGLE.PHASE_FORTE)}.</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${glace}${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}
       <p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p></div>` : '';
   return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)} · ${esc(m.situation)}">${plus}
-    <div class="cj-zone${posees.length ? ' pleine' : ''}"><div class="cj-posees">${posees.length ? posees.map(x => bouton(x, 0)).join('') : '<i class="cj-invite">Dépose tes cartes sur la glace</i>'}</div>
+    <div class="cj-zone${posees.length ? ' pleine' : ''}">${enFace}<div class="cj-posees">${posees.length ? posees.map(x => bouton(x, 0)).join('') : '<i class="cj-invite">Dépose tes cartes sur la glace</i>'}</div>
       ${f.refus ? `<p class="cj-pied">${esc(f.refus)}</p>` : leurJeu}
-      <div class="cj-jouer"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span><button type="button" class="btn go" data-a="jouer">${posees.length ? 'Au jeu' : 'Passer'}</button></div>
+      <div class="cj-jouer"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span><button type="button" class="btn go" data-a="jouer">${posees.length || change ? 'Au jeu' : 'Passer'}</button></div>
+      ${saute}
       <p class="cj-liens"><button type="button" class="mc-lien" data-a="plus" aria-expanded="${!!f.plus}">${f.plus ? 'Moins' : 'Détail'}</button><button type="button" class="mc-lien" data-a="main">Paquet ${M[h].pioche.length}</button></p></div>
     <div class="cj-main" style="--n:${enMain.length}">${enMain.map((x, i) => bouton(x, i - (enMain.length - 1) / 2)).join('')}</div>
     ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}${grandHtml(M, cartes.find(x => x.cle === f.grand))}</div>`;
@@ -233,12 +243,26 @@ export function majBanc(t, force = false) {
   if (banc) banc.innerHTML = bancHtml(M);
 }
 
+/*
+ * LE VERDICT SUR LA GLACE (JP, 17 déc. 2026 : les quatre idées, « dans l'ordre ») : ta carte revient à l'écran au moment où elle se règle, avec son mot,
+ * pour que tu voies ce que ton choix a donné sans lire le fil. Seulement tes cartes : la tienne qui marque, qu'on arrête, qu'on bloque ou qui ne part pas,
+ * et celle qui a contré la leur. Une ligne d'effet (« il se jette devant leurs lancers ») n'est pas un verdict.
+ */
+const CLE_DU_NOM = new Map(Object.entries(CARTES).map(([k, d]) => [d.nom, k]));
+function verdictHtml(l, h) {
+  const mienne = l.cote === h, nom = mienne ? l.carte : l.contre ? l.par : null, cle = nom && CLE_DU_NOM.get(nom.replace(/ ★$/, ''));
+  if (!cle) return null;
+  const v = !mienne ? ['Contré', 'bon'] : l.but ? ['But', 'bon'] : l.contre ? ['Bloquée', 'mauvais'] : l.rendu || l.avorte ? ['Pas partie', 'neutre'] : l.cq ? ['Arrêt', 'mauvais'] : l.fort ? ['Gagnée', 'bon'] : l.rate ? ['Ratée', 'mauvais'] : null;
+  return v && `<div class="gl-verdict ${v[1]}" role="status">${faceDeJeu({ cle, sorte: 'carte' })}<b>${v[0]}</b></div>`;
+}
+
 /* Les entrées de cartes du fil : l'arrêt et ses deux cartes, puis ce que chaque carte a tenté, étouffé, rendu. */
 export function lignesDeCartes(M) {
   const out = [], h = M.humain || 'A';
   M.lignes.forEach((l, i) => {
     if (l.sorte === 'paire') { const c = l.arret.cartes; out.push({ type: 'carte', instant: l.t, cote: null, cle: `l${i}`, pause: 900, html: `<b class="live-jeu-mot">🃏 ${esc(l.texte)}</b> Toi : <b>${esc(c[h].nom)}</b> · eux : <b>${esc(c[autre(h)].nom)}</b>. ${esc(l.arret.texte || '')}` }); }
-    else if (l.carte) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 350, fort: !!l.but, html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` });
+    else if (l.carte) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 350, fort: !!l.but, verdict: verdictHtml(l, h), html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` });
+    else if (l.revient) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 0, html: `<b class="live-jeu-mot">↩ ${esc(CARTES[l.revient].nom)}</b> ${l.cote === h ? 'Elle a servi : elle revient sur ton paquet, tu la repiges au prochain arrêt.' : 'Elle a servi : elle revient sur leur paquet.'}` });
     else if (l.enferme) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 0, html: `<b class="live-jeu-mot">⛓ ENFERMÉ</b> ${esc(l.texte)}` });
   });
   return out;
@@ -289,7 +313,9 @@ export function brancherLaMain(racine, rendre) {
   const caler = () => {
     const z = racine.querySelector('.feuille.moment .cj-zone'), g = document.querySelector('#liveModal .live-glace'), c = g && g.querySelector('.gl-cadre');
     if (g) g.classList.toggle('arret', !!z);
-    if (z && c) { const b = c.getBoundingClientRect(); Object.assign(z.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); }
+    // Sur un écran court, la patinoire est trop petite pour porter la zone (les jetons de 44 px n'y tiennent pas) : la zone prend alors la largeur de l'écran.
+    if (z && c) { const b = c.getBoundingClientRect(), court = b.height < 440 || b.width < 190, l = court ? Math.min(b.left, 8) : b.left, w = court ? Math.max(b.width, window.innerWidth - 2 * l) : b.width;
+      z.classList.toggle('court', court); Object.assign(z.style, { left: `${l}px`, top: `${b.top}px`, width: `${w}px`, height: `${b.height}px` }); }
   };
   window.addEventListener('resize', caler);
   const suivre = () => {
@@ -385,6 +411,14 @@ export const GESTES_DE_L_ARRET = {
     if (!g) { f.grand = v; return; }
     const o = g.options.find(y => (f.pris || []).includes(y.cle)) || g.options[0]; GESTES_DE_L_ARRET.prendre(o.cle);
     if ((f.pris || []).join() === avant) f.refus = `Budget dépensé : ${o.nom} coûte ${pluriel(o.prix, 'point')}.`;
+  },
+  /* Envoyer ce trio ou cette paire à la mise en jeu : gardé à mesure comme un brassage ; une carte posée que l'unité neuve ne porte plus sort de la zone. */
+  sauter(v) {
+    const E = X.E, M = E.M, f = E.feuille, [g, n] = v.split(':'), u = Number(n); if (!f || f.sorte !== 'moment' || !M || !M.attente || M.mineure) return;
+    const toi = M.attente.m[M.humain].toi; if ((g === 'F' ? toi.trio : toi.paire) === u) return;
+    if (X.noter) X.noter({ sauter: [g, u] });
+    sauterAuMatch(M, g, u);
+    const options = M.attente.m[M.humain].options; f.pris = (f.pris || []).filter(k => options.some(y => y.cle === k)); f.refus = null;
   },
   plus() { const f = X.E.feuille; if (f && f.sorte === 'moment') f.plus = !f.plus; },
   grand(v) { const f = X.E.feuille; if (f && f.sorte === 'moment') f.grand = v; },

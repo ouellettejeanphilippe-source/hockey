@@ -237,7 +237,7 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
   const faces = new Map();
   const monter = () => {
     cadre.insertAdjacentHTML('beforeend', '<div class="gl-jeu"><i class="gl-zone"></i><i class="gl-lueur" hidden></i><i class="gl-rondelle"></i><i class="gl-choc" hidden></i><b class="gl-nom"></b><b class="gl-mot" hidden></b><span class="gl-face gl-tireur" hidden></span></div>');
-    conteneur.insertAdjacentHTML('beforeend', `<div class="gl-elan"><span class="a">${tags.A}</span><i><u></u></i><span class="b">${tags.B}</span></div>`);
+    conteneur.insertAdjacentHTML('beforeend', `<div class="gl-elan" role="img" aria-label="L'élan du match"><span class="a">${tags.A}</span><i><u></u></i><span class="b">${tags.B}</span></div>`);
     jeu = cadre.querySelector('.gl-jeu');
   };
   // LA GLACE DEBOUT (JP, 15 déc. 2026 : *la glace peut être verticale sur écran vertical pour plus de lisibilité ?*) : `debout` nomme le club qui attaque vers le haut,
@@ -366,7 +366,7 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
       if (libre) dit.innerHTML = `<b>${nomDe(L.porteur)}${vol ? ' prend la rondelle' : passe ? ` reçoit de ${nomDe(vu.porteur)}` : ' a la rondelle'}</b> · ${MOTS_DU_JEU[L.phase]}${L.phase === 'zone' || L.phase === 'tir' ? ` ${tags[o]}` : ''}`;
       vu = L;
       const u = conteneur.querySelector('.gl-elan u'), l = Math.abs(L.elan) * 50;
-      u.style.width = `${l}%`; u.style.left = L.elan > 0 ? `${50 - l}%` : '50%'; u.style.background = `var(--gl-${L.elan > 0 ? 'a' : 'b'})`;
+      u.style.width = `${l}%`; u.style.left = L.elan > 0 ? `${50 - l}%` : '50%'; u.style.background = `var(--gl-${L.elan > 0 ? 'a' : 'b'})`; u.parentNode.classList.toggle('plein', Math.abs(L.elan) > 0.99);
     },
     vider() { g.innerHTML = ''; dit.textContent = ''; n = 0; },
   };
