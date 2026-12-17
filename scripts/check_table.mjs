@@ -55,7 +55,7 @@ import { autoRoster, registerHiddenRatings, getHiddenRatings, SLOTS } from '../j
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { equipeDeTable, jouerMatchAuto, nouveauMatch, iaPresence, resultatDe, gagnantDuMatch,
          statsDeTable, PERIODES, PRESENCES_PAR_PERIODE, GABARITS, TIRS,
-         surLaGlace, essouffle } from '../js/table.js';
+         surLaGlace, essouffle, eqDe, porteur, enJeu, FILET_HAUT, BUT_COL } from '../js/table.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SEASONS_DIR = path.join(ROOT, 'data', 'seasons');
@@ -466,6 +466,35 @@ if (jugeable) exiger('la parité est ORDONNÉE',
   // S75b : la recrue qui ne faisait que se placer lançait 1,2 fois par match contre l'IA Pro ; l'élastique, 4,4.
   borne('la Recrue attaque encore', tRec / N, 2.5, 12, ' lancers par match');
   exiger('la Recrue est plus facile que la Pro', vRec > vPro, `${vRec} contre ${vPro} victoires sur ${N}`);
+}
+
+/* ---------- le placement : chacun son côté, pour les deux clubs ----------
+   JP (16 déc. 2026) : *le positionnement lié à leur position et leurs zones d'influence*. Les postes viennent de la
+   formation (js/formation.js), les mêmes tables que Sur glace. Avant, le poste rangeait l'ailier gauche à la gauche de
+   L'ÉCRAN pour les deux clubs : celui qui attaque vers le bas avait ses ailes à l'envers (son ailier de son côté 45 %
+   du temps, 89 % pour l'autre ; ses ailes croisées 38 %). Lu à la fin de chaque main, clubs pris à pas fixe. */
+{
+  const S = { A: { n: 0, cote: 0, paires: 0, croise: 0 }, B: { n: 0, cote: 0, paires: 0, croise: 0 } };
+  for (let i = 0; i < 20; i++) {
+    const a = clubs[(i * 53) % clubs.length], b = clubs[(i * 149 + 7) % clubs.length];
+    const m = nouveauMatch(equipeDeTable(a.nom, a.tag, a.roster, 'A'), equipeDeTable(b.nom, b.tag, b.roster, 'B'), `pl${i}`);
+    let g = 0;
+    while (!m.fini && g++ < 4000) {
+      if (m.periode === PERIODES + 1 && !m.prolongation) break;
+      iaPresence(m);
+      for (const cote of ['A', 'B']) {
+        const eq = eqDe(m, cote), sens = eq.but === FILET_HAUT ? 1 : -1, s = S[cote];
+        const gauche = x => (x.c - BUT_COL) * sens;   // négatif à gauche, face au filet attaqué
+        const ag = eq.pieces.find(x => x.role === 'AG' && enJeu(m, x)), ad = eq.pieces.find(x => x.role === 'AD' && enJeu(m, x));
+        for (const [x, cote0] of [[ag, -1], [ad, 1]]) if (x && x !== porteur(m)) { s.n++; if (gauche(x) * cote0 > 0) s.cote++; }
+        if (ag && ad) { s.paires++; if (gauche(ag) > gauche(ad)) s.croise++; }
+      }
+    }
+  }
+  for (const cote of ['A', 'B']) {
+    borne(`le club ${cote} : l'ailier est de son côté de la glace (20 matchs)`, S[cote].cote / Math.max(1, S[cote].n), 0.75, 1);
+    borne(`le club ${cote} : les ailes croisées restent rares`, S[cote].croise / Math.max(1, S[cote].paires), 0, 0.1);
+  }
 }
 
 verdict('Le plateau tient-il ses cibles ?');

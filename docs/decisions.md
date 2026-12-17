@@ -4392,3 +4392,15 @@ JP : *faire en sorte que le positionnement des joueurs soit lié à leur positio
 **Retenu**, trois morceaux de la littérature des équipes simulées plutôt qu'une invention : la formation par triangulation de Delaunay (Akiyama et Noda, RoboCup 2007), l'échange de rôles au plus long trajet le plus court (MacAlpine, Price et Stone, SCRAM, 2015) avec un poste auquel on colle, et la zone d'influence de Voronoï pour s'ouvrir et pour couvrir. **Écarté** : le champ de contrôle au temps d'arrivée (Spearman ; Fernández et Bornn), plus lourd, pour un gain qu'on ne verrait pas à dix patineurs ; l'ailier strict sur son aile (JP veut l'échange).
 
 **Ce que ça coûte, mesuré** (30 matchs, `check_possession`) : la passe réussit 69,5 % du temps contre 72 % (sa borne de 70 % est rouge de peu), les revirements ne montent pas (21,5 à 22,4 par minute contre 22,5), les buts 2,7 à 3,0 contre 3,2 par match de 6 min. Les tirs sur réception sont plus rares (1,4 contre 3,8 par match de 9 min) : l'ailier du côté faible est mieux couvert.
+
+## Sur table : le poste vient de la formation, et la gauche est celle du club (17 déc. 2026)
+
+JP (16 déc. 2026) : *pour le mode sur glace et le mode sur table, faire en sorte que le positionnement des joueurs soit lié à leur position et leurs zones d'influence* ; *ils se remplacent constamment selon leur position relative et celle de la rondelle*.
+
+**Ce qu'il y avait.** `posteDe` (js/table.js) donnait à chaque pièce une colonne par rôle (`ROLE_COL`) et une profondeur par rapport à la rondelle (`POSTE`). La colonne était celle de l'écran : l'ailier gauche à gauche de l'écran pour les deux clubs. Mesuré sur 40 matchs de l'IA : le club qui attaque vers le bas avait son ailier de son côté 45 % du temps (89 % pour l'autre) et ses ailes croisées 38 % du temps.
+
+**Ce qu'on fait.** Les postes viennent des tables de js/formation.js, celles de Sur glace : `formationDe` lit la rondelle en unités de zone, interpole les cinq postes, et `partager` les donne aux cinq pièces au plus court, avec la préférence pour le poste naturel. Le porteur tient le poste le plus près de lui. `ROLE_COL`, `POSTE`, `LARGEUR_POSTE` et le repli en boîte écrit à la main sont partis ; le poste qui s'arrête à la ligne bleue tant que la rondelle n'y est pas reste.
+
+**Mesuré** (160 matchs) : l'ailier de son côté 61 à 72 % → 77 à 90 % selon la zone, 85 % pour chacun des deux clubs ; les ailes croisées 16 à 23 % → 4 % ; les trois couloirs tenus en zone neutre 42 → 58 %. Le coût : 3,89 → 3,36 buts par club et 7,9 → 7,0 tirs. Séparé en deux essais : la formation en attaque seulement laisse les buts à 3,76, en défense seulement les descend à 3,24. C'est la défense mieux placée qui ferme le jeu, pas l'attaque qui tire moins bien.
+
+**Pas tranché.** Le niveau des buts de Sur table est une décision de JP (posée sur carte le 17 déc.).
