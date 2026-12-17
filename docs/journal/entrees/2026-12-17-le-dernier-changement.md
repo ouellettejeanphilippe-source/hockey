@@ -8,4 +8,6 @@ La tranche 3 de `docs/refonte-v35-maths-a.md` (Stackelberg : celui qui choisit e
 
 **Un piège rencontré** : le premier juge passait aussi sur le code d'avant (33 % contre 25 %, pour d'autres raisons). Sa borne exige maintenant 15 points d'écart, que seul le code neuf donne.
 
-**La suite** : la matrice de gains des rencontres et son juge d'équilibre ; voir l'arrêt à 390 px.
+**Les rencontres en matrice de gains** (`scripts/mesure_rencontres.mjs`, 1 024 matchs, les deux bancs au hasard) : une rencontre déplace le pointage d'au plus un dixième de but sur cinq minutes ; passer quand ils attaquent coûte 0,08 but ; les contres (fermer, la meilleure unité) ne se voient pas au pointage. Le détail est au devis.
+
+**La suite** : poser à JP des contres plus forts ; voir l'arrêt à 390 px ; le lot B.

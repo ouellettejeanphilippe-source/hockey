@@ -198,7 +198,21 @@ Mesuré sur 246 matchs, avec et sans la lecture : le pointage ne bouge pas de fa
 
 **Mes choix, à valider par JP** : chez toi tu vois la carte elle-même (le devis le disait), sur une ligne dans la zone de jeu et pas au-dessus des cartes (JP, 15 déc. : *enlever le texte au-dessus des cartes*) ; `LIT_CLASSE` 0,8. À voir : l'adjoint « L'oreille du banc d'en face » (voir leur prochaine carte) fait double emploi chez toi.
 
-**Pas fait** : la matrice de gains des rencontres et son juge d'équilibre (le point 3 de la règle), le tir de pénalité et le tir de barrage (le point 4). Pas vu à l'écran à 390 px.
+**Pas fait** : le tir de pénalité et le tir de barrage dans la matrice (le point 4). Pas vu à l'écran à 390 px.
+
+### Les rencontres en matrice de gains : mesurées (17 déc. 2026)
+
+`scripts/mesure_rencontres.mjs` (sept minutes à `PAQUETS=8`, pas au CI). Plutôt que poser une matrice à partir des facteurs, elle la mesure : 1 024 matchs à cartes chez toi, 9 872 arrêts, les deux bancs jouant à chaque arrêt une option tirée au hasard parmi leurs familles (attaque, fermé, unité, dur, autre, passer). Le gain d'une case est ton écart de buts dans les cinq minutes qui suivent, une fois retiré le gain moyen d'un arrêt (+0,07). Le mélange d'équilibre se calcule par jeu fictif (Brown, 1951).
+
+Ce qu'elle dit :
+
+- **Une rencontre déplace peu le pointage.** Presque toutes les cases sont entre −0,09 et +0,11 but sur cinq minutes, avec une erreur type de 0,02 à 0,10. La valeur du jeu est nulle (−0,01).
+- **Passer coûte quand ils attaquent** : −0,08 (±0,03, 543 arrêts). Et attaquer contre un banc qui passe rapporte +0,07 (±0,03). C'est le seul effet net de la table.
+- **Les contres ne se voient pas au pointage.** Ton attaque contre leur jeu fermé fait +0,03 (±0,05), contre leur meilleure unité +0,05 (±0,04) : `K_SERRE` 0,8 et `K_SURVEILLE` 0,7 rognent une chance de carte, mais une carte ne fait qu'un but sur cinq, donc l'écart se perd dans le bruit.
+- **Aucune famille n'écrase les autres**, et passer n'entre jamais dans le mélange d'équilibre : jouer une carte vaut toujours au moins autant que ne rien jouer. La famille « autre » (les adjoints, le repos) est dominée par l'attaque sur le seul critère du pointage à cinq minutes, ce qui est attendu : elle paie en jambes et plus tard.
+- **Fermé et dur sont trop rares** pour entrer au calcul (moins de 30 arrêts dans plusieurs cases, même sur 1 024 matchs).
+
+Lecture, la mienne : la table des rencontres existe à l'écran, pas encore au tableau indicateur. Si JP veut que « je ferme, tu attaques » pèse, il faut des facteurs plus forts ou des contres qui touchent aussi le jeu courant, pas seulement la chance de la carte. À lui poser avant d'y toucher.
 
 ## Ce qui n'est pas vérifié
 
