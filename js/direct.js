@@ -431,7 +431,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     // moins si un but l'a fermée — c'est le tableau indicateur qui le dit.
     const an = fenetres.find(([a, b]) => t >= a && t < b);
     return { per: per === 4 ? 'PROL.' : `${per}${per === 1 ? 're' : 'e'} PÉR.`, temps, tirs: `${tA} – ${tB} tirs`,
-      situation: an ? `AN ${ctx.tagCourt(equipe(an[2]))} · ${Math.max(0, Math.ceil((an[1] - t) * 60 / 5) * 5)} s` : '' };
+      situation: an ? `AN ${ctx.tagCourt(equipe(an[2]))} · ${Math.max(0, Math.ceil((an[1] - t) * 60 / 5) * 5)}\u00a0s` : '' };
   };
   dessinerBoard(gA, gB, horloge());
 
