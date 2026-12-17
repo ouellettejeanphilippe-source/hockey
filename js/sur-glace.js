@@ -27,6 +27,7 @@
  */
 import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
+import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
 import { cellules, lignes } from './formation.js';
 import { nouvelleGraine, autoRoster, copieDeJoueur, SLOTS } from './sim.js';
@@ -39,10 +40,10 @@ import { esc, estD, entierDeGraine, hache, borne as clampN } from './util.js';
 const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 const SUIVI = 3;         // la vitesse à laquelle elle rattrape sa cible, par seconde (6 avant le 16 déc. 2026 ; JP : *elle bouge trop, trop brusque*)
 const PIXEL = 1 / 14;    // un pixel de sprite, en mètres : quatorze par mètre (la lame à quatorze pixels devant les patins) ; à l'écran, un pixel de sprite fait un nombre ENTIER de pixels (jamais de flou) : un au téléphone (la zone entière dans la largeur), deux ou trois sur un grand écran
-const FOULEES = 8;       // les images d'un tour de foulée (rendues de la même courbe que la poussée du moteur, `s.foulee`)
+const FOULEES = 8;       // les temps de la foulée du moteur (`s.foulee`)
 const VIRAGE_PENCHE = 1.3;   // à partir de ce virage (rad/s), à vitesse, le patineur se couche dans la courbe
 const VIRAGE_VITESSE = 4.5;  // … et à partir de cette vitesse, m/s
-const DIRECTIONS = 8;    // les sprites du patineur existent en huit directions, toutes rendues (le bâton reste dans la même main)
+const DIRECTIONS = 8;    // cinq vues du patineur et trois reflets
 const GEL = 0.06;        // l'arrêt sur image d'une mise en échec qui renverse, s (le hit stop)
 const NOM = 1200;        // le nom du porteur se montre ça de temps à la prise, ms (JP : *nom apparaît une seconde à la possession*)
 /*
@@ -348,6 +349,15 @@ async function commencerLeMatch() {
   const A = await club('A'), B = await club('B');
   if (!el) return;
   couleurs = chandails(ctxJeu.band(choix.A.club), ctxJeu.band(choix.B.club));
+  for (const [eq, club] of Object.entries({ A, B })) {
+    if (!ctxJeu.logoLocal(club.tag)) continue;
+    const logo = new Image(), tenue = couleurs[eq];
+    logo.onload = () => {
+      tenue.ecusson = logo;
+      sprites.clear();
+    };
+    logo.src = 'img/logos/' + club.tag + '.svg';
+  }
   noms = { A: A.nom, B: B.nom };
   // L'écusson des locaux, chargé avant la mise en jeu : la glace se dessine une fois, avec lui.
   if (ctxJeu.logoLocal(B.tag) && (!ecusson || ecusson.code !== B.tag)) {
@@ -1319,10 +1329,74 @@ function marques(s) {
   }
 }
 /* Un patineur, en pixels d'écran : sa pose du moment (la chute, le lancer, la passe, l'épaule, la foulée, le repos). */
+// Repères de chaque vue dans la case de 96 pixels : appui, gant et centre de l’écusson.
+const REPERES = [
+  [48, 76, 42, 48, 48, 34], [51, 76, 34, 44], [39, 76, 54, 51],
+  [39, 76, 51, 56, 49, 39], [44, 73, 61, 44],
+];
+const VUES = [2, 3, 0, 3, 2, 4, 1, 4];
+const CYCLE = [0, 1, 2, 1, 3, 4, 5, 4];
+const GESTES = { charge: 6, tir: 7, passe: 7, freinage: 8, echec: 8, virageG: 1, virageD: 4 };
+function imageDeFoulee(eq, vue, phase, miroir) {
+  const cle = [eq, vue, phase, miroir].join('/');
+  if (sprites.has(cle)) return sprites.get(cle);
+  const im = document.createElement('canvas');
+  im.width = im.height = 96;
+  const g = im.getContext('2d'), club = couleurs[eq];
+  const palette = { ...teintesDe(eq), A: ton(club.casque, -0.4), U: ton(club.casque, 0.85),
+    u: ton(club.bg, 0.65), a: ton(club.epaule, -0.35), W: '#fff3d8', r: '#9faaca', v: '#374063' };
+  FOULEES_GLACE[vue][phase].split('|').forEach((ligne, y) => {
+    [...deplier(ligne)].forEach((ch, x) => {
+      if (ch === '.') return;
+      g.fillStyle = palette[ch];
+      g.fillRect(miroir ? 95 - x : x, y, 1, 1);
+    });
+  });
+  const [, , , , x, y] = REPERES[vue];
+  if (x && club.ecusson && phase < 6) {
+    g.imageSmoothingEnabled = false;
+    g.drawImage(club.ecusson, (miroir ? 96 - x : x) - 6, y - 6, 12, 12);
+  }
+  sprites.set(cle, im);
+  return im;
+}
+function dessinerFoulee(s, pose, dir) {
+  const vue = VUES[dir], cote = s.cote ?? coteDeLame(s);
+  const miroir = dir === 2 ? cote < 0 : dir === 6 ? cote > 0 : dir > 2 && dir < 6;
+  const phase = pose.startsWith('patin') ? CYCLE[Number(pose.slice(5)) - 1] : GESTES[pose] ?? 0;
+  const [ax, ay, gx, gy] = REPERES[vue], p = ecran(s.x, s.y);
+  const tailleCase = Math.round(cam.k * 2.45), k = tailleCase / 96;
+  const x = Math.round(p.x - (miroir ? 96 - ax : ax) * k), y = Math.round(p.y - ay * k);
+  cx.save();
+  cx.imageSmoothingEnabled = false;
+  cx.fillStyle = COULEURS.ombreSprite;
+  cx.beginPath();
+  cx.ellipse(p.x, p.y, 20 * k, 5 * k, 0, 0, 2 * Math.PI);
+  cx.fill();
+  // La lame suit celle du moteur, même en feinte et pendant la reprise.
+  function baton() {
+    const l = lame(s), b = ecran(l.x, l.y);
+    cx.strokeStyle = COULEURS.trait;
+    cx.lineWidth = Math.max(1, k * 2.6);
+    cx.lineCap = 'round';
+    cx.beginPath();
+    cx.moveTo(x + (miroir ? 96 - gx : gx) * k, y + gy * k);
+    cx.lineTo(b.x + Math.cos(s.cap) * cote * 6 * k, b.y + Math.sin(s.cap) * cote * 6 * k);
+    cx.lineTo(b.x, b.y);
+    cx.stroke();
+  }
+  if (phase < 6 && (vue === 1 || vue === 4)) baton();
+  cx.drawImage(imageDeFoulee(s.equipe, vue, phase, miroir), x, y, tailleCase, tailleCase);
+  if (phase < 6 && vue !== 1 && vue !== 4) baton();
+  cx.restore();
+}
+
 function patineur(s, now) {
   const v = Math.hypot(s.vx, s.vy);
   const dir = directionDe(s.auSol > 0 && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap);
-  corps(s.x, s.y, s.equipe, 'P', s.pose || poseDe(s, now), dir, s.cote ?? coteDeLame(s));
+  const pose = s.pose || poseDe(s, now);
+  if (pose === 'chute') corps(s.x, s.y, s.equipe, 'P', pose, dir, s.cote ?? coteDeLame(s));
+  else dessinerFoulee(s, pose, dir);
 }
 /* Le côté de sa lame, celui du moteur (`s.lat`, + à sa droite) : sa main, ou l'autre côté quand il protège ou feinte. */
 const coteDeLame = s => Math.sign(s.lat || (s.p && s.p.main) || -1);
@@ -1388,7 +1462,7 @@ function garderImage(now) {
   images.push({
     t: etat.t, controles: { ...etat.controles },
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
-    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), cote: coteDeLame(s) })),
+    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: s.lat, cote: coteDeLame(s) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, x: g.x, y: g.y, vx: g.vx, vy: g.vy, retire: g.retire, pose: poseDuGardien(g, now) })),
   });
   while (images.length && etat.t - images[0].t > REPRISE.duree + REPRISE.attente + 0.3) images.shift();

@@ -1,0 +1,1 @@
+**Sur glace, les patineurs portent les couleurs du club et son écusson de face** (JP voulait intégrer les dessins animés au jeu). Dans `js/foulees.js` et `js/sur-glace.js`, 45 poses de 96 × 96 pixels donnent huit directions et huit temps par cycle. La lame suit le moteur pendant la foulée et dans la reprise. Vérifié en match simulé et avec `node scripts/check_physique.mjs`.
