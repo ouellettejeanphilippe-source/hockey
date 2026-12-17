@@ -118,11 +118,11 @@ async function bandeau(cote) {
   const c = choix[cote];
   const esc = ctx.esc;
   if (!c) return `<div class="exh-bandeau vide">Choisis un club</div>`;
-  const b = ctx.band(c.club);
+  const b = ctx.band(c.club, c.saison);
   const f = await faits(c);
   return `<button type="button" class="exh-bandeau" data-exh="ouvrir" data-cote="${cote}" aria-expanded="${ouvert === cote}"
       style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-    <span class="exh-logo">${ctx.logo(c.club, 44)}</span>
+    <span class="exh-logo">${ctx.logo(c.club, 44, c.saison)}</span>
     <span class="exh-qui"><b>${esc(ctx.nom(c.club))}</b><small>${esc(c.saison)}${f ? ` · ${esc(f)}` : ''}</small></span>
     <span class="exh-changer" aria-hidden="true">${ouvert === cote ? '▲' : 'Changer'}</span>
   </button>`;
@@ -142,7 +142,7 @@ async function selecteur(cote) {
     </div>
     <div class="exh-grille">
       ${codes.map(t => `<button type="button" class="exh-club${c && c.saison === s && c.club === t ? ' on' : ''}" data-exh="club" data-cote="${cote}" data-club="${t}" title="${esc(ctx.nom(t))}">
-        ${ctx.logo(t, 30)}<span>${esc(ctx.nom(t).split(/ (?:de |des |du |d')/)[0])}</span></button>`).join('')}
+        ${ctx.logo(t, 30, s)}<span>${esc(ctx.nom(t).split(/ (?:de |des |du |d')/)[0])}</span></button>`).join('')}
     </div>
   </div>`;
 }
@@ -242,7 +242,7 @@ function tableau(f, A, B) {
   const buts = cote => pers.map(p => f.buts.filter(b => b.cote === cote && periodeDe(b.instant) === p).length);
   const rang = (cote, t) => {
     const bb = buts(cote);
-    return `<tr><th scope="row">${ctx.logo(t.tag, 20)} ${esc(nomEq(t))}</th>${bb.map(x => `<td>${x}</td>`).join('')}<td class="exh-tot">${cote === 'A' ? f.gfA : f.gfB}</td><td class="exh-tirs">${tirsTotal(f, cote)}</td></tr>`;
+    return `<tr><th scope="row">${ctx.logo(t.tag, 20, t)} ${esc(nomEq(t))}</th>${bb.map(x => `<td>${x}</td>`).join('')}<td class="exh-tot">${cote === 'A' ? f.gfA : f.gfB}</td><td class="exh-tirs">${tirsTotal(f, cote)}</td></tr>`;
   };
   return `<table class="exh-tableau">
     <thead><tr><th></th>${pers.map(p => `<th>${p === 4 ? 'P' : p}</th>`).join('')}<th>T</th><th class="exh-tirs">Tirs</th></tr></thead>
@@ -260,7 +260,7 @@ function buts(f, A, B) {
     const t = g.cote === 'A' ? A : B;
     const passes = (g.passeurs || []).map(p => esc(nomCourt(p.n))).join(', ');
     const genre = g.an ? ' <span class="exh-an">AN</span>' : g.dn ? ' <span class="exh-an">DN</span>' : '';
-    return { per: periodeDe(g.instant), html: `<li class="but-eq" style="${varsEquipe(ctx.band(t.tag))}"><span class="exh-t">${temps(g.instant)}</span>${ctx.logo(t.tag, 18)}
+    return { per: periodeDe(g.instant), html: `<li class="but-eq" style="${varsEquipe(ctx.band(t.tag, t))}"><span class="exh-t">${temps(g.instant)}</span>${ctx.logo(t.tag, 18, t)}
       <span class="exh-but"><b>${esc(nomCourt(g.marqueur.n))}</b>${passes ? ` <small>(${passes})</small>` : ' <small>(sans aide)</small>'}${genre}</span>
       <span class="exh-pt">${b}-${a}</span></li>` };
   });
@@ -278,7 +278,7 @@ function gardiens(f, A, B) {
     const contre = tirsTotal(f, cote === 'A' ? 'B' : 'A');
     const accordes = cote === 'A' ? f.gfB : f.gfA;
     const arrets = Math.max(0, contre - accordes);
-    return `<li>${ctx.logo(t.tag, 18)} <b>${esc(g.n)}</b> <span>${arrets} arrêts sur ${contre}${contre ? ` · ${pct(arrets / contre)}` : ''}</span></li>`;
+    return `<li>${ctx.logo(t.tag, 18, t)} <b>${esc(g.n)}</b> <span>${arrets} arrêts sur ${contre}${contre ? ` · ${pct(arrets / contre)}` : ''}</span></li>`;
   };
   return `<ul class="exh-gardiens">${un(f.gardienB, 'B', B)}${un(f.gardienA, 'A', A)}</ul>`;
 }
@@ -306,7 +306,7 @@ function etoiles(f, A, B) {
   if (!top.length) return '';
   return `<ol class="exh-etoiles">${top.map((c, i) => `<li><span class="exh-etoile">${'★'.repeat(3 - i)}</span>
     <span class="exh-mug">${ctx.mug ? ctx.mug(c.p) : ''}</span>
-    <span class="exh-qui"><b>${esc(c.p.n)}</b><small>${ctx.logo(c.t.tag, 14)} ${esc(nomEq(c.t))} · ${c.sv ? `${c.sv.contre - c.sv.acc} arrêts${c.sv.acc === 0 ? ', blanchissage' : ''}` : `${c.g} B, ${c.a} A`}</small></span></li>`).join('')}</ol>`;
+    <span class="exh-qui"><b>${esc(c.p.n)}</b><small>${ctx.logo(c.t.tag, 14, c.t)} ${esc(nomEq(c.t))} · ${c.sv ? `${c.sv.contre - c.sv.acc} arrêts${c.sv.acc === 0 ? ', blanchissage' : ''}` : `${c.g} B, ${c.a} A`}</small></span></li>`).join('')}</ol>`;
 }
 
 function boite(f, A, B, { regarder = false } = {}) {
@@ -335,7 +335,7 @@ function rendreResultat() {
   if (r.quoi === 'serie') {
     const gagnant = r.winner;
     const wG = gagnant === A ? r.wA : r.wB, wP = gagnant === A ? r.wB : r.wA;
-    const b = ctx.band(gagnant.tag);
+    const b = ctx.band(gagnant.tag, gagnant);
     // L'état de la série après chaque match, dit par celui qui mène : « Oilers 2-1 », « Égalité 2-2 ».
     let wA = 0, wB = 0;
     const matchs = r.feuilles.map((f, i) => {
@@ -345,14 +345,14 @@ function rendreResultat() {
       return `<li class="${r.ouverte === i ? 'ouverte' : ''}">
         <button type="button" class="exh-match" data-exh="boite" data-n="${i}" aria-expanded="${r.ouverte === i}">
           <span class="exh-no">Match ${i + 1}</span>
-          <span class="exh-sc"><span class="${gA ? '' : 'gagne'}">${ctx.logo(B.tag, 16)} ${f.gfB}</span> – <span class="${gA ? 'gagne' : ''}">${f.gfA} ${ctx.logo(A.tag, 16)}</span>${f.prolongation ? ' <small>(P)</small>' : ''}</span>
+          <span class="exh-sc"><span class="${gA ? '' : 'gagne'}">${ctx.logo(B.tag, 16, B)} ${f.gfB}</span> – <span class="${gA ? 'gagne' : ''}">${f.gfA} ${ctx.logo(A.tag, 16, A)}</span>${f.prolongation ? ' <small>(P)</small>' : ''}</span>
           <span class="exh-etat">${esc(etat)}</span>
         </button>
         ${r.ouverte === i ? boite(f, A, B) : ''}
       </li>`;
     }).join('');
     return `<div class="exh-serie" style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-        <div class="exh-serie-tete">${ctx.logo(gagnant.tag, 40)}<div><b>${esc(nomEq(gagnant))}</b><span>gagne la série ${wG}-${wP}</span></div></div>
+        <div class="exh-serie-tete">${ctx.logo(gagnant.tag, 40, gagnant)}<div><b>${esc(nomEq(gagnant))}</b><span>gagne la série ${wG}-${wP}</span></div></div>
       </div>
       <p class="exh-aide">Touche un match pour sa feuille.</p>
       <ol class="exh-matchs">${matchs}</ol>
@@ -360,7 +360,7 @@ function rendreResultat() {
   }
   if (r.quoi === 'fois') {
     const pA = Math.round(100 * r.wA / r.n), pB = 100 - pA;
-    const bA = ctx.band(A.tag), bB = ctx.band(B.tag);
+    const bA = ctx.band(A.tag, A), bB = ctx.band(B.tag, B);
     const moy = x => (x / r.n).toFixed(1).replace('.', ',');
     return `<div class="exh-fois">
       <div class="exh-fois-t">Sur ${r.n} matchs, chez ${esc(court(A))}</div>
@@ -369,8 +369,8 @@ function rendreResultat() {
         <span style="flex:${Math.max(pA, 1)};background:${bA.bg};color:${bA.ink}">${pA} %</span>
       </div>
       <div class="exh-fois-noms">
-        <span><b>${ctx.logo(B.tag, 18)} ${esc(nomEq(B))}</b><small>${r.wB} victoires</small></span>
-        <span><b>${esc(nomEq(A))} ${ctx.logo(A.tag, 18)}</b><small>${r.wA} victoires</small></span>
+        <span><b>${ctx.logo(B.tag, 18, B)} ${esc(nomEq(B))}</b><small>${r.wB} victoires</small></span>
+        <span><b>${esc(nomEq(A))} ${ctx.logo(A.tag, 18, A)}</b><small>${r.wA} victoires</small></span>
       </div>
       <p class="exh-aide">Pointage moyen ${moy(r.gfB)} – ${moy(r.gfA)} · ${r.prolongations} en prolongation. Chaque match repart d'équipes reposées : c'est le moteur de la saison, sans la fatigue ni les blessures d'un calendrier.</p>
     </div>

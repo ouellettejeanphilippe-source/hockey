@@ -366,9 +366,9 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
       <div class="hub-prochain">
         <div class="hub-quoi">${esc(quoi)}</div>
         <div class="hub-duel">
-          <span class="hub-club">${logo(T.clubs[MOI].tag, 26)} ${esc(nomDe(MOI))}</span>
+          <span class="hub-club">${logo(T.clubs[MOI].tag, 26, T.clubs[MOI])} ${esc(nomDe(MOI))}</span>
           <span class="hub-vs">contre</span>
-          <span class="hub-club">${logo(T.clubs[adv].tag, 26)} ${esc(nomDe(adv))}</span>
+          <span class="hub-club">${logo(T.clubs[adv].tag, 26, T.clubs[adv])} ${esc(nomDe(adv))}</span>
         </div>
       </div>`;
   }
@@ -431,9 +431,9 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const fs = fini && (mt.r.fusillade || mt.r.vainqueur) ? mt.r.fusillade : null;
     const marque = !fini ? '' : fs ? `<i>TB${fs && Number.isInteger(fs.A) ? ` ${fs.A}-${fs.B}` : ''}</i>` : mt.r.vainqueur ? '<i>TB</i>' : mt.r.prolongation ? '<i>PROL.</i>' : '';
     return `<div class="tr-match ${mt.a === MOI || mt.b === MOI ? 'mien' : ''}">
-      <span class="tr-c ${fini && gagnantA ? 'gagne' : ''}">${logo(T.clubs[mt.a].tag, 18)} ${esc(nomDe(mt.a))}</span>
+      <span class="tr-c ${fini && gagnantA ? 'gagne' : ''}">${logo(T.clubs[mt.a].tag, 18, T.clubs[mt.a])} ${esc(nomDe(mt.a))}</span>
       <span class="tr-p">${fini ? `${mt.r.gfA} – ${mt.r.gfB}` : '—'}${marque}</span>
-      <span class="tr-c ${fini && !gagnantA ? 'gagne' : ''}">${esc(nomDe(mt.b))} ${logo(T.clubs[mt.b].tag, 18)}</span>
+      <span class="tr-c ${fini && !gagnantA ? 'gagne' : ''}">${esc(nomDe(mt.b))} ${logo(T.clubs[mt.b].tag, 18, T.clubs[mt.b])}</span>
     </div>`;
   };
 
@@ -450,7 +450,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
       volet.innerHTML = `<div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>#</th><th>Club</th><th>PJ</th><th>V</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead>
         <tbody>${classement(T).map((x, n) => `<tr class="${x.i === MOI ? 'mien' : ''} ${n === EN_SERIES - 1 ? 'coupure' : ''}">
-          <td>${n + 1}</td><td>${logo(x.c.tag, 18)} ${esc(x.c.nom)}</td>
+          <td>${n + 1}</td><td>${logo(x.c.tag, 18, x.c)} ${esc(x.c.nom)}</td>
           <td>${x.f.PJ}</td><td>${x.f.V}</td><td>${x.f.D}</td><td>${x.f.BP}</td><td>${x.f.BC}</td><td><b>${x.f.PTS}</b></td>
         </tr>`).join('')}</tbody></table></div>
         <p class="tr-note">Les quatre premiers passent en séries.</p>`;
@@ -469,7 +469,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
         <div class="tbl-wrap"><table class="tbl">
           <thead><tr><th>#</th><th>Joueur</th><th>Club</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
           <tbody>${liste.map((x, n) => `<tr class="${x.club === MOI ? 'mien' : ''}">
-            <td>${n + 1}</td><td>${esc(x.nom)}</td><td>${logo(T.clubs[x.club].tag, 16)} ${esc(T.clubs[x.club].tag)}</td>
+            <td>${n + 1}</td><td>${esc(x.nom)}</td><td>${logo(T.clubs[x.club].tag, 16, T.clubs[x.club])} ${esc(T.clubs[x.club].tag)}</td>
             ${vals(x).map(v => `<td>${v}</td>`).join('')}
           </tr>`).join('')}</tbody></table></div>` : '');
       volet.innerHTML = M.matchs
@@ -482,7 +482,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     }
     // Les clubs : ce que chacun aligne sur le plateau.
     volet.innerHTML = T.clubs.map((c, i) => `
-      <h3 class="tr-jour">${logo(c.tag, 20)} ${esc(c.nom)}${i === MOI ? ' · ta formation' : ''}</h3>
+      <h3 class="tr-jour">${logo(c.tag, 20, c)} ${esc(c.nom)}${i === MOI ? ' · ta formation' : ''}</h3>
       <div class="tr-club">${T.fiches[i].V}-${T.fiches[i].D}, ${T.fiches[i].BP} buts pour, ${T.fiches[i].BC} contre.</div>`).join('');
   }
 

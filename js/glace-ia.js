@@ -653,7 +653,8 @@ function passeSure(R, m, d, adv) {
 }
 /* Une passe à `m` : le bâton vers lui. */
 function passerA(memo, s, m) {
-  const dx = m.x - s.x, dy = m.y - s.y, d = hyp(dx, dy) || 1;
+  // De la lame, pas du corps : le moteur donne la passe à celui que le bâton pointe au plus près (16 déc. 2026).
+  const lm = lame(s), dx = m.x - lm.x, dy = m.y - lm.y, d = hyp(dx, dy) || 1;
   memo.dirX = dx / d; memo.dirY = dy / d;
   return { x: dx / d, y: dy / d, passe: true };
 }
