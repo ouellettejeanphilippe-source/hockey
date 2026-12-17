@@ -1,4 +1,4 @@
-### 17 déc. 2026 · 4.63.0 · Le dernier changement au match à cartes
+### 17 déc. 2026 · 4.65.0 · Le dernier changement au match à cartes
 
 La tranche 3 de `docs/refonte-v35-maths-a.md` (Stackelberg : celui qui choisit en second voit le coup de l'autre), dans la nuit demandée par JP (*intégrer les concepts mathématiques, équilibrer*).
 

@@ -1,4 +1,4 @@
-### 17 déc. 2026 · 4.63.0 · Le trio de l'heure et Le substitut qui vole le filet
+### 17 déc. 2026 · 4.65.0 · Le trio de l'heure et Le substitut qui vole le filet
 
 JP (17 déc.) : *travailler toute la nuit […] intégrer les concepts mathématiques, équilibrer*. Les deux cartes qui restaient de la règle de la dette (`docs/refonte-v35-maths-a.md`, la tranche 1 bis) sont faites, en cartes de run de la bêta, sur le modèle de La séquence de sa vie.
 
