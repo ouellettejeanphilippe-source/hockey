@@ -9,7 +9,7 @@ sw.js                 travailleur de service : la coquille hors ligne (FICHIERS)
 site.webmanifest, favicon.svg, icon-*.png   installation et icônes
 fonts/                Barlow Condensed, Manrope, Noto Emoji et les polices des séries de cartes (OFL, fonts/POLICES.txt), hébergées ici
 data/                 shards par saison (seasons/), index, seed, portraits.json, salaires, trophées, réputations
-img/logos, img/mugs   écussons des 44 franchises et visages recadrés (scripts/logos.mjs, scripts/portraits.mjs)
+img/logos, img/mugs   écussons des 44 franchises, un par époque, et visages recadrés (scripts/logos.mjs, scripts/portraits.mjs)
 img/actions           photos de match recadrées en 5:7, la face au centre (≈ 170 Mo, versionnées depuis oct. 2026 ; scripts/actions.mjs refait celles de la LNH, scripts/actions_commons.mjs les photos libres de Commons et d'Openverse, créditées au dos, scripts/actions_saisons.mjs une photo par saison, {id}-{saison}.webp ; scripts/actions_couchees.mjs les photos couchées, de la LNH comme de Commons, couchees/{clé}.webp, pour les cartes horizontales ; data/actions.json les liste)
 
 js/game.js            le contrôleur : l'état G, render(), le démarrage (l'ancien Rogue soldé au passage), la sauvegarde, les sections et l'en-tête, l'historique, les blessés du jour (`blessesAuJour`)
@@ -79,7 +79,7 @@ js/identites.js       l'identité de départ
 js/traits.js          les traits, tirés des votes de data/trophees.js
 js/roles_ref.js       la référence des rôles
 js/franchises.js      les franchises et leurs relocalisations
-js/logos.js, js/logos_locaux.js   couleurs et écussons des 44 franchises
+js/logos.js, js/logos_locaux.js   couleurs et écussons des 44 franchises, ceux de chaque saison
 js/menu.js            l'écran titre (une carte par mode ; celle du Rogue ouvre sa saison, « Continuer » quand une run est gardée), et le même écran en menu pause en pleine partie
 js/mise-a-jour.js     la mise à jour : la version Web (GitHub Pages) suit toute seule ce qu'on publie (`surveillerLaVersion` : le sw.js du serveur relu au démarrage, au retour dans l'application et toutes les 10 min ; plus récent, la coquille neuve et un rechargement au titre ou au retour), le stockage (les parties) jamais touché — `check_maj`
 js/version.js         la version du code qui tourne, la même que `VERSION` de sw.js : les deux montent ensemble — `check_maj`
