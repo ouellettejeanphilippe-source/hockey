@@ -1,17 +1,7 @@
 /**
  * Données de logos et couleurs des équipes (actuelles et disparues).
  */
-import { LOGOS_LOCAUX } from './logos_locaux.js';
-
-/*
- * L'ÈRE DE L'ÉCUSSON OFFICIEL d'un club disparu, telle que la LNH la nomme
- * (vérifiée, S78). Les Mighty Ducks n'y sont pas : leur dessin reste.
- */
-export const LOGOS_OFFICIELS = {
-  QUE: '19791980-19941995', HFD: '19791980-19911992', MNS: '19851986-19901991', WIN: '19791980-19891990',
-  PHX: '19961997-19981999', ATL: '19992000-20102011', AFM: '19721973-19791980', KCS: '19741975-19751976',
-  CLR: '19761977-19811982', CLE: '19761977-19771978', CGS: '19701971-19731974', OAK: '19671968-19691970',
-};
+import { LOGOS_LOCAUX, ERES_LOGOS } from './logos_locaux.js';
 
 // Logos SVG inline intégrés pour les franchises disparues / historiques sans URL officielle active
 const INLINE_LOGOS = {
@@ -110,7 +100,7 @@ export const TEAM_COLORS = {
   NYR: { primary: '#0038a8', secondary: '#ce1126', text: '#ffffff', accent: '#0038a8' },
   DET: { primary: '#ce1126', secondary: '#800a18', text: '#ffffff', accent: '#ce1126' },
   CHI: { primary: '#cf0a2c', secondary: '#000000', text: '#ffffff', accent: '#cf0a2c' },
-  EDM: { primary: '#041e42', secondary: '#ff4c00', text: '#ffffff', accent: '#ff4c00' },
+  EDM: { primary: '#00338d', secondary: '#ff4c00', text: '#ffffff', accent: '#ff4c00' },
   CGY: { primary: '#c8102e', secondary: '#f1be48', text: '#ffffff', accent: '#c8102e' },
   VAN: { primary: '#00205b', secondary: '#00843d', text: '#ffffff', accent: '#00843d' },
   QUE: { primary: '#00529b', secondary: '#e31837', text: '#ffffff', accent: '#00529b' },
@@ -122,7 +112,7 @@ export const TEAM_COLORS = {
   PHI: { primary: '#f74902', secondary: '#000000', text: '#ffffff', accent: '#f74902' },
   STL: { primary: '#002f87', secondary: '#fcb514', text: '#ffffff', accent: '#002f87' },
   LAK: { primary: '#111111', secondary: '#a2aaad', text: '#ffffff', accent: '#a2aaad' },
-  BUF: { primary: '#002654', secondary: '#fcb514', text: '#ffffff', accent: '#fcb514' },
+  BUF: { primary: '#003087', secondary: '#fcb514', text: '#ffffff', accent: '#fcb514' },
   NYI: { primary: '#00539b', secondary: '#f47d30', text: '#ffffff', accent: '#f47d30' },
   WSH: { primary: '#041e42', secondary: '#c8102e', text: '#ffffff', accent: '#c8102e' },
   NJD: { primary: '#ce1126', secondary: '#000000', text: '#ffffff', accent: '#ce1126' },
@@ -133,7 +123,7 @@ export const TEAM_COLORS = {
   // Ottawa manquait : 978 joueurs-saisons sur 33 ans retombaient sur l'ardoise
   // de secours, et `applyTeamColors` repeignait TOUTE l'interface aux couleurs
   // des NHL Stars quand la roulette sortait les Sénateurs.
-  OTT: { primary: '#c8102e', secondary: '#c2912c', text: '#ffffff', accent: '#c8102e' },
+  OTT: { primary: '#111111', secondary: '#c8102e', text: '#ffffff', accent: '#c8102e' },
   FLA: { primary: '#041e42', secondary: '#c8102e', text: '#ffffff', accent: '#c8102e' },
   ANA: { primary: '#f47a38', secondary: '#b3995d', text: '#ffffff', accent: '#f47a38' },
   MDA: { primary: '#00685e', secondary: '#f0592b', text: '#ffffff', accent: '#00685e' },
@@ -156,6 +146,69 @@ export const TEAM_COLORS = {
   CGS: { primary: '#00843d', secondary: '#ffc72c', text: '#ffffff', accent: '#00843d' },
   OAK: { primary: '#00843d', secondary: '#ffc72c', text: '#ffffff', accent: '#00843d' },
 };
+
+/*
+ * LES COULEURS DE L'ANNÉE. JP (17 déc. 2026) : *j'aimerais que chaque équipe
+ * ait ses couleurs de l'année en question, pas des couleurs générales*.
+ * `TEAM_COLORS` dit le chandail d'aujourd'hui (ou le dernier d'un club
+ * disparu) ; ici, ceux d'avant, pour les clubs qui en ont changé depuis
+ * 1970-71 : [dernière saison de l'ère (son année de début), la couleur du
+ * chandail foncé, la seconde, l'accent]. Les teintes viennent des écussons
+ * datés de la LNH (scripts/logos.mjs), les dates des chandails eux-mêmes :
+ * un club garde parfois son écusson en changeant de chandail (les Stars en
+ * vert en 1997, les Penguins en or de Vegas en 2002). Une saison après la
+ * dernière ère listée retombe sur `TEAM_COLORS`.
+ */
+const N = '#111111';
+const COULEURS_D_AVANT = {
+  ANA: [[2005, '#532a44', '#00685e', '#00a59b'], [2023, N, '#b9975b', '#fc4c02']],
+  ARI: [[2020, '#8c2633', '#e2d6b5', '#8c2633'], [2023, N, '#ddcba4', '#a9431e']],
+  PHX: [[2002, N, '#ddcba4', '#a9431e']],
+  BUF: [[1995, '#003087', '#fcb514', '#fcb514'], [2005, N, '#c8102e', '#c8102e'], [2019, '#002654', '#fcb514', '#fcb514']],
+  CGS: [[1973, '#00843d', '#ffc72c', '#00843d'], [9999, '#009ca6', '#ffd100', '#009ca6']],
+  CGY: [[1993, '#c8102e', '#ffd100', '#c8102e'], [2019, '#c8102e', N, '#c8102e']],
+  DAL: [[1996, N, '#007a33', '#c69214'], [2006, '#154734', '#c69214', '#c69214'], [2012, N, '#c69214', '#c69214']],
+  EDM: [[1995, '#00338d', '#ff6720', '#ff6720'], [2010, '#041e42', '#8f654d', '#b07a55'], [2016, '#00338d', '#ff6720', '#ff6720'], [2021, '#fc4c02', '#041e42', '#fc4c02']],
+  FLA: [[2002, '#c8102e', '#041e42', '#c8102e'], [2010, '#041e42', '#c8102e', '#c8102e'], [2015, '#c8102e', '#041e42', '#c8102e']],
+  HFD: [[1991, '#00843d', '#00205b', '#00843d'], [9999, '#00205b', '#046a38', '#a2aaad']],
+  LAK: [[1987, '#582c83', '#ffc72c', '#ffc72c'], [1997, N, '#a2aaad', '#a2aaad'], [2010, N, '#4b2e83', '#a2aaad']],
+  MNS: [[1990, '#00843d', '#ffc72c', '#00843d'], [9999, N, '#007a33', '#c69214']],
+  NJD: [[1991, '#c8102e', '#046a38', '#c8102e']],
+  NSH: [[2010, '#041e42', '#ffb81c', '#ffb81c']],
+  NYI: [[1994, '#00539b', '#f47d30', '#f47d30'], [1996, '#00205b', '#009ca6', '#fe5000'], [2009, '#0a2351', '#fc4c02', '#fc4c02']],
+  OTT: [[2006, N, '#c8102e', '#c8102e'], [2019, '#c8102e', '#c2912c', '#c8102e']],
+  PIT: [[1973, '#6cace4', '#00205b', '#6cace4'], [1978, '#00205b', '#6cace4', '#6cace4'], [2001, '#fcb514', '#000000', '#fcb514'], [2015, '#cfc493', '#000000', '#cfc493']],
+  STL: [[1983, '#0046ad', '#fcb514', '#0046ad'], [1997, '#003087', '#d50032', '#003087']],
+  TBL: [[2006, N, '#003da5', '#8d9093'], [2010, '#00205b', N, '#8d9093']],
+  VAN: [[1977, '#00338d', '#00843d', '#00843d'], [1996, N, '#f9423a', '#ffd100'], [2006, '#041c2c', '#862633', '#97999b']],
+  WSH: [[1994, '#c8102e', '#003da5', '#c8102e'], [2006, '#005b99', N, '#b08d57']],
+};
+
+/* Les couleurs d'un club, celles de la saison quand on la connaît : « 1981-82 », ou le club ou le joueur qui la porte. */
+/* L'année d'une saison (« 1981-82 »), ou de ce qui la porte : un club du moteur (`season`), un club d'un mode (`saison`), un joueur (`s`). */
+const anDe = s => parseInt(s && typeof s === 'object' ? s.season || s.saison || s.s : s, 10);
+
+function couleursDe(teamCode, saison) {
+  const an = anDe(saison);
+  const ere = an && (COULEURS_D_AVANT[teamCode] || []).find(e => an <= e[0]);
+  return ere ? { primary: ere[1], secondary: ere[2], accent: ere[3] } : TEAM_COLORS[teamCode];
+}
+
+/*
+ * L'ÉCUSSON DE L'ANNÉE : le fichier de img/logos/ (sans « .svg ») de l'ère
+ * qui couvre la saison, celui du club sinon. Null si on n'a pas ce club.
+ */
+export function ecussonDe(teamCode, saison) {
+  if (!LOGOS_LOCAUX.has(teamCode)) return null;
+  const an = anDe(saison), eres = an && ERES_LOGOS[teamCode];
+  if (!eres) return teamCode;
+  const debuts = Object.keys(eres).map(Number);
+  const debut = debuts.filter(d => d <= an).pop() ?? debuts[0];
+  return eres[debut];
+}
+
+/* Chaque écusson copié avec le jeu, pour la coquille hors ligne. */
+export const fichiersDesEcussons = () => [...new Set([...LOGOS_LOCAUX, ...Object.values(ERES_LOGOS).flatMap(e => Object.values(e))])].map(n => `img/logos/${n}.svg`);
 
 /* ---------- teinte lisible ---------- */
 
@@ -209,8 +262,8 @@ function readableAccent(hex, target = 0.30) {
  * Kings, les Bruins) prend sa deuxième couleur : le noir, lui, est déjà le
  * fond de la page.
  */
-export function fondEquipe(teamCode, cible = 0.045) {
-  const c = TEAM_COLORS[teamCode];
+export function fondEquipe(teamCode, cible = 0.045, saison) {
+  const c = couleursDe(teamCode, saison);
   if (!c) return null;
   let base = c.primary;
   if (luminance(base) < cible) base = c.secondary || c.accent || base;
@@ -280,8 +333,8 @@ const FOND_PAGE = '#0a0b0e';
 const VISIBLE = 2.4;   // contraste minimal contre le fond pour qu'un trait existe
 const NOIR_DU_DECOR = 1.1; // sous ce contraste, un aplat est du noir : le décor l'avale
 
-export function getTeamBand(teamCode) {
-  const c = TEAM_COLORS[teamCode];
+export function getTeamBand(teamCode, saison) {
+  const c = couleursDe(teamCode, saison);
   if (!c) return { bg: '#1b1f26', ink: '#ffffff', stripe: '#8ab4f0', stripeInk: '#0a0b0e', bouton: '#8ab4f0', boutonInk: '#0a0b0e' };
   let bg = c.primary;
   let ink = inkFor(bg);
@@ -301,7 +354,7 @@ export function getTeamBand(teamCode) {
    * une carte presque noire disparaissait. Quand la secondaire se confond
    * avec le fond, c'est la couleur vive du club qui prend le bouton.
    */
-  const bouton = contrast(stripe, FOND_PAGE) >= VISIBLE ? stripe : couleurVive(teamCode);
+  const bouton = contrast(stripe, FOND_PAGE) >= VISIBLE ? stripe : couleurVive(teamCode, saison);
   /*
    * LA PLAQUE : LA SECONDE COULEUR DU CLUB, EN APLAT.
    *
@@ -431,8 +484,8 @@ export function teamSeasonUrl(teamCode, season) {
  * Sert au contour d'une carte, à la bordure d'une case, et à l'accent de
  * toute l'interface quand elle prend les couleurs d'une équipe.
  */
-export function couleurVive(teamCode) {
-  const c = TEAM_COLORS[teamCode];
+export function couleurVive(teamCode, saison) {
+  const c = couleursDe(teamCode, saison);
   if (!c) return '#8ab4f0';
   for (const x of [c.accent, c.primary, c.secondary]) {
     if (x && contrast(x, FOND_PAGE) >= VISIBLE) return x;
@@ -451,8 +504,8 @@ export function couleurVive(teamCode) {
  * du fond qui prend le relais (blanc, ou bleu nuit sur un fond clair). On ne
  * délave jamais la couleur pour la sauver : ou elle se lit, ou elle cède.
  */
-export function viveSurFond(teamCode, fond) {
-  const base = couleurVive(teamCode);
+export function viveSurFond(teamCode, fond, saison) {
+  const base = couleurVive(teamCode, saison);
   if (!fond) return base;
   return contrast(base, fond) >= 4.5 ? base : inkFor(fond);
 }
@@ -460,27 +513,17 @@ export function viveSurFond(teamCode, fond) {
 /**
  * Retourne le HTML d'un logo pour le code d'équipe fourni.
  */
-export function getTeamLogoHtml(teamCode, size = 32) {
+export function getTeamLogoHtml(teamCode, size = 32, saison) {
   if (!teamCode) return '';
   /*
    * L'ÉCUSSON COPIÉ AVEC LE JEU (S78, scripts/logos.mjs) : servi d'ici, hors
-   * ligne dès le premier lancement. Le dessin maison reste le secours.
+   * ligne dès le premier lancement, et celui de l'époque quand on connaît la
+   * saison. Le dessin maison reste le secours.
    */
-  if (LOGOS_LOCAUX.has(teamCode)) {
+  const fichier = ecussonDe(teamCode, saison);
+  if (fichier) {
     const secours = INLINE_LOGOS[teamCode] ? encodeURIComponent(INLINE_LOGOS[teamCode]).replace(/'/g, '%27') : '';
-    return `<img src="img/logos/${teamCode}.svg" class="team-logo-img" style="width:${size}px;height:${size}px;object-fit:contain" alt="${teamCode}" onerror="${secours ? `this.onerror=null;this.src='data:image/svg+xml,${secours}'` : 'this.style.display=\'none\''}">`;
-  }
-  /*
-   * LES VRAIS ÉCUSSONS DES CLUBS DISPARUS (S78). JP : *les Nordiques, t'as
-   * pas le choix, logo officiel avec le N*. La LNH les garde sous le nom de
-   * leur ère (« QUE_19791980-19941995 ») : on prend l'écusson qu'on se
-   * rappelle, et le dessin maison ne sert plus qu'en secours, si l'image ne
-   * vient pas (hors ligne, au premier lancement).
-   */
-  const officiel = LOGOS_OFFICIELS[teamCode];
-  if (officiel) {
-    const secours = INLINE_LOGOS[teamCode] ? encodeURIComponent(INLINE_LOGOS[teamCode]).replace(/'/g, '%27') : '';
-    return `<img src="https://assets.nhle.com/logos/nhl/svg/${teamCode}_${officiel}_light.svg" class="team-logo-img" style="width:${size}px;height:${size}px;object-fit:contain" alt="${teamCode}" onerror="${secours ? `this.onerror=null;this.src='data:image/svg+xml,${secours}'` : 'this.style.display=\'none\''}">`;
+    return `<img src="img/logos/${fichier}.svg" class="team-logo-img" style="width:${size}px;height:${size}px;object-fit:contain" alt="${teamCode}" onerror="${secours ? `this.onerror=null;this.src='data:image/svg+xml,${secours}'` : 'this.style.display=\'none\''}">`;
   }
   if (INLINE_LOGOS[teamCode]) {
     return `<div class="team-logo-inline" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-center">${INLINE_LOGOS[teamCode]}</div>`;

@@ -9,7 +9,7 @@ import { esc, estD, glyphe, money, pct3, ord, pmMatch, virgule, points as pts } 
 import { seasonLancers, passesRelatives, ageAtSeason } from './ratings.js';
 import { compterFeuilles, getPlayerKey, getPositionPenalty, SLOTS, badgesDe, EFFET_ROLE, COUP_JAMBES, coutDuCoup, maitrise, fragiliteDe, FRAGILE_DES, matchsDeSaSaison, netBadgeGardien, suiteLibreDe, plafondGardien, GAIN_GARDIEN_MAX, blessureDuPhysique, paliersGagnes, EFFET_PALIER, CANAL_DU_BADGE, PALIERS, AFFINITES, PROFILS } from './sim.js';
 import { teamLabel, cleDeSommaire, ficheReelleDe } from './bilan.js';
-import { TEAM_COLORS, nhlPlayerUrl, getTeamLogoHtml, teamSeasonUrl } from './logos.js';
+import { nhlPlayerUrl, getTeamLogoHtml, teamSeasonUrl } from './logos.js';
 import { barresProfils, motDuBadge, raisonDuBadge, carrureDe, courbeJambes, courbeJambesHtml } from './gerant.js';
 import { numeroDeCarte, sensRarete, tirageLimite, TAILLE_SERIE, serieDe, SERIES, photoAction, photoCouchee, dosDeCarton } from './cartes.js';
 import { creditPhoto } from './actions.js';
@@ -418,7 +418,6 @@ export function showPlayerModal(p, opts = {}) {
   const over = p.$ > rem;
   const pen = slot ? getPositionPenalty(p, slot) : 0;
   const st = displayStats(p);
-  const colors = TEAM_COLORS[p.t] || { primary: '#112236', accent: '#38bdf8' };
 
   const pmStr = pmMatch(st.pm, st.gp);
   // Ses saisons se lisent au VERSO de la carte (`statsCarte`, plus bas), avec le reste de sa vraie saison.
@@ -452,7 +451,7 @@ export function showPlayerModal(p, opts = {}) {
   const nhlUrl = nhlPlayerUrl(p.id) || `https://www.nhl.com/search?q=${encodeURIComponent(p.n)}`;
   const hdbUrl = `https://www.hockeydb.com/ihdb/stats/findplayer.php?full_name=${encodeURIComponent(p.n)}`;
 
-  const equipeSim = opts.team ? `<span class="pcard-full-club">${getTeamLogoHtml(opts.team.tag, 14)} ${esc(teamLabel(opts.team))}</span>` : '';
+  const equipeSim = opts.team ? `<span class="pcard-full-club">${getTeamLogoHtml(opts.team.tag, 14, opts.team)} ${esc(teamLabel(opts.team))}</span>` : '';
   // SES RÔLES (1.0, C2) : sa maîtrise de chaque rôle, qui décide de ses accords, à un toucher.
   // LE PROFIL EN CRANS (1.0) : d'un coup d'oeil, où il se range dans sa saison sur ce que le moteur lit — avant ses rôles.
   const glace = surLaGlaceHtml(p);
@@ -553,7 +552,7 @@ export function showPlayerModal(p, opts = {}) {
         </div>`;
   const signer = apres || apercu ? '' : `<button class="btn go${risky ? ' risque' : ''}" id="modalSignBtn" ${already || !slot || over ? 'disabled' : ''}>${label}</button>`;
   body.innerHTML = `
-    <div class="pcard-full" style="${varsEquipe(p)};--card-primary:${colors.primary};--card-accent:${colors.accent}">
+    <div class="pcard-full" style="${varsEquipe(p)}">
       <div class="fiche-carte">
         <div class="fc-faces">
           <div class="fc-face fc-recto ${photoCouchee(p) ? '' : `cs-${serie} `}tc-${rarete}" title="Touche la carte pour la retourner">
@@ -752,11 +751,11 @@ function versoDeCarte(p, numero, rarete, milieu, serie, num = null) {
   return `<div class="fc-face fc-verso cj-verso cs-${serie} ${couchee ? 'couchee' : SERIES[serie].dos || ''} tc-${rarete} ${dosDeLEpoque(p.s)} fc-cachee" aria-hidden="true">
     ${dosDeCarton(serie, rarete, couchee)}
     <div class="cjv-panneau">
-    <div class="cjv-tete"><span class="cjv-no" title="Numéro de la carte dans la série"><small aria-hidden="true">Nº</small>${numero}</span><span class="cjv-nom">${esc(p.n)}</span><span class="cjv-pos">${esc(POSTE_MOT[prim] || 'Joueur')}</span><span class="cjv-logo">${getTeamLogoHtml(p.t, 22)}</span></div>
+    <div class="cjv-tete"><span class="cjv-no" title="Numéro de la carte dans la série"><small aria-hidden="true">Nº</small>${numero}</span><span class="cjv-nom">${esc(p.n)}</span><span class="cjv-pos">${esc(POSTE_MOT[prim] || 'Joueur')}</span><span class="cjv-logo">${getTeamLogoHtml(p.t, 22, p)}</span></div>
     ${vit.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${vit.map(([k]) => `<th scope="col">${k}</th>`).join('')}</tr></thead><tbody><tr>${vit.map(([, v]) => `<td>${esc(v)}</td>`).join('')}</tr></tbody></table></div>` : ''}
     ${milieu}
     ${faits.map(f => `<p class="cjv-bio">${esc(f)}</p>`).join('')}
-    <div class="fc-filigrane" aria-hidden="true">${getTeamLogoHtml(p.t, 120)}</div>
+    <div class="fc-filigrane" aria-hidden="true">${getTeamLogoHtml(p.t, 120, p)}</div>
     ${credit ? `<a class="cjv-credit" href="${esc(credit.url)}" target="_blank" rel="noopener">Photo : ${esc(credit.auteur)} · ${esc(credit.licence)}</a>` : ''}
     <div class="cjv-pied"><span class="cjv-legal">© ${anneeSerie} Cap 82-0 · ${TAILLE_SERIE} cartes</span>${tirage ? `<span class="cjv-tirage" title="Tirage limité">Tirage ${tirage}</span>` : ''}</div>
     </div>
@@ -792,7 +791,7 @@ function showTeamModal(t, mode = 'saison') {
   // Chaque match de la liste ouvre son sommaire, quand sa feuille existe.
   const resultats = journal.map(m => { const cle = cleDeSommaire(m.feuille); return `<tr class="${m.win ? 'gagne' : 'perdu'}${cle ? ' ouvrable' : ''}"${cle ? ` data-sommaire="${esc(cle)}" title="Sommaire du match"` : ''}>
     <td class="sub-cell">${m.n}</td>
-    <td class="left"><div class="team-cell">${getTeamLogoHtml(m.adv.tag, 14)}${lienEquipe(m.adv, mode, `<span>${esc(teamLabel(m.adv))}</span>`)}</div></td>
+    <td class="left"><div class="team-cell">${getTeamLogoHtml(m.adv.tag, 14, m.adv)}${lienEquipe(m.adv, mode, `<span>${esc(teamLabel(m.adv))}</span>`)}</div></td>
     <td class="stat ${m.win ? 'v' : 'd'}">${m.win ? 'V' : m.ot ? 'DP' : 'D'}</td>
     <td class="stat">${m.gf}-${m.ga}${m.ot ? ' <small>P</small>' : ''}</td>
     <td class="sub-cell">${m.gardien ? esc(m.gardien.n) : ''}</td></tr>`; }).join('');
@@ -805,7 +804,7 @@ function showTeamModal(t, mode = 'saison') {
    * saison 1976-77 à consulter.
    */
   const urlClub = t.isPlayer ? null : teamSeasonUrl(t.tag, t.season);
-  $('gameModalTitle').innerHTML = `${getTeamLogoHtml(t.tag, 20)} ${esc(teamLabel(t))} <span class="som-ot">${mode === 'series' ? 'séries' : `${bilan.W}-${bilan.L}-${bilan.OTL} · ${bilan.PTS} pts`}</span>`
+  $('gameModalTitle').innerHTML = `${getTeamLogoHtml(t.tag, 20, t)} ${esc(teamLabel(t))} <span class="som-ot">${mode === 'series' ? 'séries' : `${bilan.W}-${bilan.L}-${bilan.OTL} · ${bilan.PTS} pts`}</span>`
     + (urlClub ? ` <a class="modal-lien" href="${esc(urlClub)}" target="_blank" rel="noopener" title="La saison du club sur Hockey-Reference">${ico('i-ext')}</a>` : '');
   $('gameModalBody').innerHTML = `
     <div class="section-label">${mode === 'series' ? 'Statistiques des séries' : 'Alignement et statistiques de la saison'}</div>

@@ -248,13 +248,13 @@ async function accueil() {
   const cote = async k => {
     const c = choix[k];
     const codes = await clubsDe(c.saison);
-    const b = ctxJeu.band(c.club);
+    const b = ctxJeu.band(c.club, c.saison);
     // SON STYLE (le lot 6), lu dans ses vraies stats de la saison : ce que l'IA de ce club jouera.
     const sh = await ctxJeu.shard(c.saison);
     const style = styleDuClub(c.club, sh.players || Object.values(sh.byTeam).flat()).mots;
     return `<section class="sg-cote" data-cote="${k}">
       <div class="sg-cote-t">${k === 'A' ? 'Toi' : choix.deux ? 'Joueur 2' : 'Eux'}</div>
-      <div class="sg-bandeau" style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">${ctxJeu.logo(c.club, 40)}<b>${esc(ctxJeu.nom(c.club))}</b><small>${esc(c.saison)}${style.length ? ` · ${style.join(', ')}` : ''}</small></div>
+      <div class="sg-bandeau" style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">${ctxJeu.logo(c.club, 40, c.saison)}<b>${esc(ctxJeu.nom(c.club))}</b><small>${esc(c.saison)}${style.length ? ` · ${style.join(', ')}` : ''}</small></div>
       <div class="sg-choix">
         <select class="opt-select" data-saison="${k}" aria-label="La saison">${ctxJeu.saisons.slice().reverse().map(x => `<option value="${x}"${x === c.saison ? ' selected' : ''}>${x}</option>`).join('')}</select>
         <select class="opt-select" data-club="${k}" aria-label="Le club">${codes.map(t => `<option value="${t}"${t === c.club ? ' selected' : ''}>${esc(ctxJeu.nom(t))}</option>`).join('')}</select>
@@ -340,20 +340,22 @@ async function club(cote) {
 async function commencerLeMatch() {
   const A = await club('A'), B = await club('B');
   if (!el) return;
-  couleurs = chandails(ctxJeu.band(choix.A.club), ctxJeu.band(choix.B.club));
+  couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison));
   for (const [eq, club] of Object.entries({ A, B })) {
-    if (!ctxJeu.logoLocal(club.tag)) continue;
+    const fichier = ctxJeu.ecusson(club.tag, choix[eq].saison);
+    if (!fichier) continue;
     const logo = new Image(), tenue = couleurs[eq];
     logo.onload = () => {
       tenue.ecusson = logo;
       sprites.clear();
     };
-    logo.src = 'img/logos/' + club.tag + '.svg';
+    logo.src = `img/logos/${fichier}.svg`;
   }
   noms = { A: A.nom, B: B.nom };
   // L'écusson des locaux, chargé avant la mise en jeu : la glace se dessine une fois, avec lui.
-  if (ctxJeu.logoLocal(B.tag) && (!ecusson || ecusson.code !== B.tag)) {
-    const im = new Image(); im.src = `img/logos/${B.tag}.svg`; ecusson = { code: B.tag, im };
+  const duCentre = ctxJeu.ecusson(B.tag, choix.B.saison);
+  if (duCentre && (!ecusson || ecusson.code !== duCentre)) {
+    const im = new Image(); im.src = `img/logos/${duCentre}.svg`; ecusson = { code: duCentre, im };
     try { await im.decode(); } catch { /* sans écusson, la glace se fait quand même */ }
     if (!el) return;
   }
@@ -1274,8 +1276,8 @@ function portes() {
 /* L'écusson des locaux se charge une fois ; la glace se refait quand il arrive. */
 let ecusson = null;   // { code, im }
 function ecussonDuCentre() {
-  const code = etat.match && etat.equipes.B.tag;
-  if (!code || !ctxJeu.logoLocal(code)) return;
+  const code = etat.match && ctxJeu.ecusson(etat.equipes.B.tag, choix.B && choix.B.saison);
+  if (!code) return;
   if (!ecusson || ecusson.code !== code) { const im = new Image(); im.src = `img/logos/${code}.svg`; ecusson = { code, im }; }
 }
 

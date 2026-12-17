@@ -283,7 +283,7 @@ function tableJoueurs(ctx, { titre = '', id, colonnes, lignes, tri, tete = 'eq',
   // Nov. 2026 : le club (ou la case) se lit sous le nom, pas dans une colonne — six colonnes à 390 px, jamais un glissement.
   return `<div class="live-tableau hub-table${tete === 'eq' ? ' meneurs' : ''}">${entete}
     <div class="hub-scroll"><table><thead><tr><th>#</th><th>Joueur</th>${colonnes.map(th).join('')}</tr></thead>
-    <tbody>${vues.map((l, i) => `<tr class="${l.toi ? 'toi' : ''}${l.parti ? ' parti' : ''}"${tete === 'eq' && l.t ? ` style="${varsEquipe(ctx.band(l.t.tag))}"` : ''}>
+    <tbody>${vues.map((l, i) => `<tr class="${l.toi ? 'toi' : ''}${l.parti ? ' parti' : ''}"${tete === 'eq' && l.t ? ` style="${varsEquipe(ctx.band(l.t.tag, l.t))}"` : ''}>
       <td>${i + 1}</td><td class="nom">${nomLie(ctx, l)}<small class="${tete === 'eq' ? 'eq' : 'role'}">${tete === 'eq' ? versEquipe(ctx, l.t, l.eq) : ctx.esc(l.role)}</small></td>${cellules(l)}</tr>`).join('')}</tbody></table></div>
     ${vues.length < rangs.length ? `<button type="button" class="hub-plus" data-plus="${id}">Voir les ${rangs.length - vues.length} autres</button>` : ''}</div>`;
 }
@@ -322,7 +322,7 @@ function equipesHtml(ctx, { teams, compte, you, menu, ficheDe, matchsDe, anciens
   menu.equipe = t;
   const pastille = x => ({
     cle: cleEquipe(x), nom: ctx.tagCourt(x), titre: ctx.teamLabel(x),
-    html: `${ctx.logo(x.tag, 15)}<span>${ctx.esc(ctx.tagCourt(x))}</span>`,
+    html: `${ctx.logo(x.tag, 15, x)}<span>${ctx.esc(ctx.tagCourt(x))}</span>`,
   });
   const choix = chips(teams.map(pastille), cleEquipe(t), 'equipe');
   const joues = matchsDe(t);
@@ -348,8 +348,8 @@ function equipesHtml(ctx, { teams, compte, you, menu, ficheDe, matchsDe, anciens
   }
   const f = ficheDe(t);
   return `${choix}
-    <div class="hub-eq-entete" style="--eq-band:${ctx.band(t.tag).bg};--eq-ink:${ctx.band(t.tag).ink};--eq-stripe:${ctx.band(t.tag).stripe}">
-      <div class="hub-eq-entete-band">${ctx.logo(t.tag, 24)}<span>${ctx.esc(ctx.teamLabel(t))}</span></div>
+    <div class="hub-eq-entete" style="--eq-band:${ctx.band(t.tag, t).bg};--eq-ink:${ctx.band(t.tag, t).ink};--eq-stripe:${ctx.band(t.tag, t).stripe}">
+      <div class="hub-eq-entete-band">${ctx.logo(t.tag, 24, t)}<span>${ctx.esc(ctx.teamLabel(t))}</span></div>
       <div class="hub-eq-entete-fiche">${ctx.esc(f)}</div>
     </div>
     ${tableJoueurs(ctx, { titre: `Patineurs · ${joues} match${joues > 1 ? 's' : ''}`, id: 'eqPat', colonnes: COL_PAT, lignes: pat, tri: menu.tris.eqPat, tete: 'role' })}
@@ -543,7 +543,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     const decisif = k === s.feuilles.length - 1;
     const toi = s.A === you || s.B === you;
     return `<div class="hub-jeu${toi ? (vainqueur === you ? ' v' : ' d') : ''}${decisif ? ' or' : ''}" data-sommaire="series|${s.i}|${k}" role="button" tabindex="0" title="Le sommaire du match">
-      <span class="hub-jeu-n">M${k + 1}</span>${ctx.logo(vainqueur.tag, 15)}<span class="hub-jeu-adv">${ctx.esc(ctx.teamShort(vainqueur))}</span>
+      <span class="hub-jeu-n">M${k + 1}</span>${ctx.logo(vainqueur.tag, 15, vainqueur)}<span class="hub-jeu-adv">${ctx.esc(ctx.teamShort(vainqueur))}</span>
       <span class="hub-jeu-score">${Math.max(gA, gB)}–${Math.min(gA, gB)}</span>${f.ot ? '<em>P</em>' : ''}<span class="hub-jeu-serie">${wA}-${wB}</span></div>`;
   };
 
@@ -577,10 +577,10 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     const { wA, wB } = gains(s);
     const fini = complete(s);
     const rangee = (t, w, pos) => {
-      const b = ctx.band(t.tag);
+      const b = ctx.band(t.tag, t);
       const vain = fini && s.winner === t;
       return `<div class="hub-sr ${pos}${fini ? (vain ? ' win' : ' lose') : ''}${t === you ? ' toi' : ''}" style="--eq-band:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-        <span class="hub-sr-band">${ctx.logo(t.tag, grande ? 24 : 18)}<span>${ctx.esc(ctx.tagCourt(t))}</span></span>
+        <span class="hub-sr-band">${ctx.logo(t.tag, grande ? 24 : 18, t)}<span>${ctx.esc(ctx.tagCourt(t))}</span></span>
         <span class="hub-sr-nom">${ctx.esc(grande ? ctx.teamLabel(t) : ctx.teamShort(t))}</span>
         ${pastilles(w)}<b class="hub-sr-w">${w}</b></div>`;
     };
@@ -632,7 +632,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       const { wA, wB } = gains(s);
       const fini = complete(s);
       const rangee = (t, w, vain) => (t
-        ? `<span class="bk-row ${fini ? (vain ? 'win' : 'lose') : 'en-cours'}">${ctx.logo(t.tag, 16)}<span class="bk-nom">${ctx.esc(ctx.tagCourt(t))}</span><b>${connu(s) ? w : ''}</b></span>`
+        ? `<span class="bk-row ${fini ? (vain ? 'win' : 'lose') : 'en-cours'}">${ctx.logo(t.tag, 16, t)}<span class="bk-nom">${ctx.esc(ctx.tagCourt(t))}</span><b>${connu(s) ? w : ''}</b></span>`
         : `<span class="bk-row a-venir"><span class="bk-nom">À venir</span></span>`);
       if (connu(s)) return `<div class="bk-serie ${pos}${s.A === you || s.B === you ? ' you' : ''}${fini ? '' : ' en-cours'}">${rangee(s.A, wA, s.winner === s.A)}${rangee(s.B, wB, s.winner === s.B)}</div>`;
       const [c1, c2] = enfants(s);
@@ -654,7 +654,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     return `<div class="bracket-scroll"><div class="bracket" style="--rondes:${nRondes}">
       ${colsG}
       <div class="bk-col finale"><div class="bk-ronde">Finale</div><div class="bk-noeuds">
-        <div class="bk-champion${champion ? '' : ' a-venir'}">${champion ? ctx.logo(champion.tag, 34) : ''}<span class="bk-champ-mot">Champion</span><b>${champion ? ctx.esc(ctx.teamShort(champion)) : '?'}</b></div>
+        <div class="bk-champion${champion ? '' : ' a-venir'}">${champion ? ctx.logo(champion.tag, 34, champion) : ''}<span class="bk-champ-mot">Champion</span><b>${champion ? ctx.esc(ctx.teamShort(champion)) : '?'}</b></div>
         ${noeud(finale, 'f')}</div></div>
       ${colsD}
     </div></div>`;
@@ -691,7 +691,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
   const voletSaison = () => {
     const ts = saison.teams;
     const rangee = (t, i) => `<tr class="${t === you ? 'toi' : ''}${i === (saison.enSeries || 16) - 1 ? ' cut' : ''}">
-      <td>${i + 1}</td><td class="nom">${ctx.logo(t.tag, 14)} ${ctx.esc(ctx.teamShort(t))}</td>
+      <td>${i + 1}</td><td class="nom">${ctx.logo(t.tag, 14, t)} ${ctx.esc(ctx.teamShort(t))}</td>
       <td>${t.W + t.L + t.OTL}</td><td>${t.W}</td><td>${t.L}</td><td>${t.OTL}</td><td class="heros">${t.PTS}</td>
       <td>${t.GF}</td><td>${t.GA}</td><td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td></tr>`;
     return `<div class="live-tableau hub-classement"><div class="live-tableau-titre">Classement final · saison régulière</div>
