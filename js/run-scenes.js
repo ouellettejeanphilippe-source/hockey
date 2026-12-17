@@ -347,10 +347,13 @@ function bandeauDuTenu(S, V) {
     : V.vise == null ? (blesse ? 'Touche un réserviste : il jouera pour lui ce soir.' : civil ? 'Touche un joueur habillé : il prend sa case.' : 'Touche un autre joueur pour le mettre en face.')
       : [accords(si.plus, 'rn-vert', '+'), accords(si.moins, 'rn-rg', '−')].filter(Boolean).join(' · ') || 'Aucun accord ne change.';
   // La séquence de sa vie, si ta carte de run l'offre encore : ce qu'elle donnerait à celui que tu tiens, avant de la poser. Le premier toucher l'arme, le second la pose.
-  const q = V.vise == null ? sequencePour(S, V.tenu) : null, C = CARTES_DE_RUN.sequence, but = x => virgule(x, 2);
-  const sequence = !q ? '' : `<div class="rn-t">${C.ico} <b>${esc(C.nom)}</b> · ${q.sert ? `${esc(court(a))} marque ${but(q.vrai)} but par match ; ${q.matchs} matchs à ${but(q.rythme)}, puis il doit ce qu'il a marqué en trop, séries comprises. <span class="rn-gris">Une fois dans la run.</span>` : `<span class="rn-gris">${esc(court(a))} marque déjà ${but(q.vrai)} but par match : elle ne lui donnerait rien.</span>`}</div>`;
+  const q = V.vise == null ? sequencePour(S, V.tenu) : null, C = q && CARTES_DE_RUN[q.cle], but = x => virgule(x, 2), fois = '<span class="rn-gris">Une fois dans la run.</span>';
+  const offre = !q ? '' : q.cle === 'substitut' ? (q.sert ? `${esc(court(a))} accorde ${Math.round(q.gain * 100)} % de buts de moins pendant ${q.matchs} départs, puis il doit ce qu'il a épargné, séries comprises. ${fois}` : `<span class="rn-gris">${esc(court(a))} garde déjà comme un bon partant : elle ne lui donnerait rien.</span>`)
+    : q.cle === 'trio' ? (q.sert ? `${q.eux.map(x => esc(court(x))).join(', ')} : ${q.matchs} matchs à ${but(q.rythme)} but par match chacun, puis chacun doit ce qu'il a marqué en trop, séries comprises. ${fois}` : '<span class="rn-gris">Ce trio marque déjà : il faut au moins deux attaquants à qui elle sert.</span>')
+      : q.sert ? `${esc(court(a))} marque ${but(q.vrai)} but par match ; ${q.matchs} matchs à ${but(q.rythme)}, puis il doit ce qu'il a marqué en trop, séries comprises. ${fois}` : `<span class="rn-gris">${esc(court(a))} marque déjà ${but(q.vrai)} but par match : elle ne lui donnerait rien.</span>`;
+  const sequence = !q ? '' : `<div class="rn-t">${C.ico} <b>${esc(C.nom)}</b> · ${offre}</div>`, geste = q && { sequence: 'la séquence', trio: 'le trio', substitut: 'le filet' }[q.cle];
   return `<section class="rn-panneau rn-tenu"><div class="rn-face">${lui(a)}<div class="rn-cmp">${chiffres}</div>${b ? lui(b) : '<span class="rn-gris rn-t">Qui d\'autre ?</span>'}</div>
-    <div class="rn-t rn-gris">${dit}</div>${sequence}<div class="rn-gestes">${bt('Lâcher', 'lacher')}${q && q.sert ? bt(V.sequence ? 'Confirmer la séquence' : 'Poser la séquence', 'sequence', { cls: V.sequence ? 'gold' : '' }) : ''}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
+    <div class="rn-t rn-gris">${dit}</div>${sequence}<div class="rn-gestes">${bt('Lâcher', 'lacher')}${q && q.sert ? bt(`${V.sequence ? 'Confirmer' : 'Poser'} ${geste}`, 'sequence', { cls: V.sequence ? 'gold' : '' }) : ''}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
 }
 /*
  * CE QUE LES RANGÉES DE L'ALIGNEMENT COMPTENT, AU CHOIX (JP, 3 déc. 2026). Trois questions de DG, quatre chiffres chacune :
@@ -430,7 +433,7 @@ function pageAlignement(S, V) {
       : ilRemplace.has(p) ? `<small class="rn-or">joue pour ${esc(court(ilRemplace.get(p)))}</small>`
         : c ? `<small class="rn-rg">${esc(CLOCHE_DITE[c.sorte](c))}</small>`
           // Sur sa lancée (`lanceeDe`, js/sim.js) : le moteur le fait mieux finir tant que ça dure ; la seule marque verte.
-          : !s.scratch && lanceeDe(p, p._recents) === 'avance' ? `<small class="rn-vert">séquence · ${p._dette.n} m</small>`
+          : !s.scratch && p._dette && p._dette.n > 0 ? `<small class="rn-vert">${p.p === 'G' ? `vole le filet · ${p._dette.n} d` : `séquence · ${p._dette.n} m`}</small>`
             : !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? '<small class="rn-vert">sur sa lancée</small>' : '');
     // La ligne tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
     return `<div class="rn-rang">${ligne([s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, `${visage(p)}<span class="rn-qui"><span>${esc(court(p))}</span>${presse || niveau}</span>`, badgesHtml(p), `<b>${coteDe(S, p) || '—'}</b>`, ...chiffres(S, p)], { a: s.extra ? '' : 'case', v: s.i, cls: tenu === s.i || V.vise === s.i || (tenu == null && (V.bouge || []).includes(s.i)) ? 'rn-on' : tenu != null && !si ? 'rn-non' : '' })}<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche de ${esc(p.n)}"></button></div>`;

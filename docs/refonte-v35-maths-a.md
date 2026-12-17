@@ -141,7 +141,7 @@ Points de départ, à mesurer en paires avant de les fixer.
 
 Codé : `DETTE`, `compterLaDette` et l'état `p._dette` (js/sim.js), lus par `lanceeDe` et `poserLancees` ; le compte au sifflet et la clé de sauvegarde `dt` (js/run.js) ; les deux marques de l'Alignement (js/run-scenes.js). La carte : `CARTES_DE_RUN.sequence`, `sequencePour`, `poserLaSequence` (js/run.js). À l'Alignement, tu tiens un patineur ; son bandeau dit ce que la carte lui donnerait (« Labanc marque 0,14 but par match ; 10 matchs à 0,45, puis il doit ce qu'il a marqué en trop, séries comprises ») ; « Poser la séquence » s'arme au premier toucher et se confirme au second. Sous son nom : « séquence · 10 m » en vert, puis « doit 2,4 buts » en rouge. Un marqueur déjà à 0,45 n'a pas le bouton. Un gardien non plus. Version 4.49.0.
 
-Pas encore faits : Le substitut qui vole le filet (un gardien) et Le trio de l'heure. Une carte posée sur un blessé attend son retour : l'avance ne compte que ses matchs habillés.
+Le substitut qui vole le filet (un gardien) et Le trio de l'heure sont faits depuis le 17 déc. (la tranche 1 bis, plus bas). Une carte posée sur un blessé attend son retour : l'avance ne compte que ses matchs habillés.
 
 Mesuré par `check_dette`, dans une ligue du Rogue de 32 clubs, un visé par club, deux saisons :
 
@@ -156,6 +156,19 @@ Mesuré par `check_dette`, dans une ligue du Rogue de 32 clubs, un visé par clu
 - `check_lancee` ne bouge pas (254,1 buts par club) ; les 40 scripts de `tout.mjs` et `check_mort` sont verts.
 
 Écart au devis : le rythme forcé monte les lancers et la finition de la même part (la racine de `R / v`), borné à 6 fois ; il ne vise pas 0,45 au but près. Réglage laissé là, à revoir avec la carte en main.
+
+## Tranche 1 bis, les deux sœurs : codées et mesurées (17 déc. 2026)
+
+JP (17 déc., en mots) : *travailler toute la nuit […] intégrer les concepts mathématiques, équilibrer*. Les deux cartes qui restaient de la règle 1 sont des cartes de run, comme La séquence de sa vie, offertes au départ d'une run bêta et posées une fois à l'Alignement.
+
+- **Le trio de l'heure** (`trio`) : tu tiens un attaquant habillé, la carte donne l'avance aux attaquants de son trio à qui elle sert (ceux sous 0,45 but par match), cinq matchs chacun, et chacun porte sa propre dette. Il en faut au moins deux pour la poser.
+- **Le substitut qui vole le filet** (`substitut`) : un gardien garde cinq départs comme un bon partant (ses buts accordés ramenés vers 0,85 fois ceux de sa ligue, au plus 20 % de moins), chaque but épargné s'inscrit à sa dette, puis il en accorde 15 % de plus tant qu'elle n'est pas rendue (`DETTE_G`, js/sim.js). Un gardien déjà à ce niveau n'y gagne rien.
+
+**Mes chiffres, à valider par JP** : cinq matchs pour le trio, cinq départs pour le gardien, la cible 0,85, la borne de 20 %, le retour à 15 %. Écart au devis : le § 5 bornait le gardien au plafond de 0,12 (`GAIN_GARDIEN_MAX`) ; je l'ai mis à 0,20 parce que ce gain-là se rembourse, alors que le plafond visait des gains gardés toute la saison. L'avance du gardien ne passe pas par ce plafond.
+
+Mesuré (`check_dette`, 12 vérifications, près de deux minutes) : dans une ligue de 32, un départ coûte 3,12 buts sans carte, 2,83 en avance, 3,56 en dette. Dans une run : le trio pose trois avances d'un coup, une seule fois ; le compte du gardien suit ses buts accordés, départ par départ, et sa dette se rend.
+
+Pas mesuré : ce que ces deux cartes font au classement d'une run (elles ne sortent qu'en bêta, trois cartes tirées sur treize).
 
 ## Tranche 2, la vedette surveillée : codée et mesurée (16 déc. 2026)
 
