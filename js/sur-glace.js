@@ -152,6 +152,8 @@ const mug = id => (id && ctxJeu && ctxJeu.mug ? `<span class="sg-mug">${ctxJeu.m
 let el = null, canvas = null, cx = null, etat = null, raf = null, dernier = 0, ctxJeu = null;
 let cam = { x: 0, y: 0, k: 20, vx: 0, vy: 0 };
 let touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };
+const TACTILE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // un écran qu'on touche : le losange, le bâton au repos
+const POUCE = { x: 84, bas: 132 };   // où l'anneau du bâton attend le pouce gauche, en pixels du coin du bas
 let doigt = null;        // le bâton du doigt : { id, x0, y0, x, y }
 let boutons = { passe: false, tir: false, echec: false, changer: false };
 let flash = { mot: '', reste: 0 };
@@ -408,8 +410,8 @@ function lancer(e) {
     <div class="sg-doigt" aria-hidden="true">
       <button type="button" class="sg-rond sg-rond-changer" data-doigt="changer">Changer</button>
       <button type="button" class="sg-rond sg-rond-echec" data-doigt="echec">Échec</button>
-      <button type="button" class="sg-rond" data-doigt="passe">Passe</button>
       <button type="button" class="sg-rond sg-rond-tir" data-doigt="tir">Tir</button>
+      <button type="button" class="sg-rond sg-rond-passe" data-doigt="passe">Passe</button>
     </div>
     <div class="sg-pause" hidden>
       <div class="sg-pause-carte">
@@ -1658,6 +1660,8 @@ function dessiner(now) {
     cx.globalAlpha = 1;
   }
   if (!vueEntiere) radar();
+  // LE BÂTON AU REPOS (JP, 16 déc. 2026 : *les boutons… pas utilisables efficacement*) : au doigt, un anneau pâle dit où poser le pouce gauche.
+  if (!doigt && TACTILE && !rideau) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cercle(POUCE.x, h - POUCE.bas, 48, COULEURS.doigt, COULEURS.doigtTrait, 2); cercle(POUCE.x, h - POUCE.bas, 18, COULEURS.doigtTrait); }
   if (doigt) {
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = el.getBoundingClientRect();
@@ -1667,12 +1671,12 @@ function dessiner(now) {
   }
   if (!pause) anims = anims.filter(a => now - a.t0 < a.dur);
 }
-/* Le radar : toute la glace, en petit, dans le coin du bas à droite ; debout ou couchée, comme l'écran. */
+/* Le radar : toute la glace, en petit, dans le coin du bas à droite (du haut, au doigt) ; debout ou couchée, comme l'écran. */
 function radar() {
   const { w, h, dpr } = taille;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const larg = 56, haut = 132;
-  const x0 = w - larg - 10, y0 = h - haut - (taille.large ? 60 : 96);
+  const x0 = w - larg - 10, y0 = TACTILE ? 64 : h - haut - (taille.large ? 60 : 96);   // au doigt, sous le bouton du haut : le losange tient le bas
   cx.fillStyle = COULEURS.radarFond; cx.fillRect(x0 - 3, y0 - 3, larg + 6, haut + 6);
   cx.fillStyle = COULEURS.radarGlace; cx.fillRect(x0, y0, larg, haut);
   const k = haut / L;
