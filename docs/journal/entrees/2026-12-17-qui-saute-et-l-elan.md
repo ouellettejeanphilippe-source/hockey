@@ -1,4 +1,4 @@
-# 17 déc. 2026 · Tu choisis qui saute, et l'élan du match (4.59.0)
+# 17 déc. 2026 · Tu choisis qui saute, et l'élan du match (4.61.0)
 
 JP (17 déc.) : *travailler toute la nuit à améliorer tous les modes de jeux, intégrer les concepts mathématiques, équilibrer, améliorer ui et ux*. Ce fil a le match à cartes et la run. Deux choses que JP avait tranchées sur carte le 15 déc. et qui n'étaient pas codées le sont : **tu choisis qui saute** et **le momentum, « les deux »**. Les quatre idées mises de côté le 16 déc. (le dernier changement, le verdict sur la glace, la carte qui revient au paquet, le match réglé qui n'arrête plus) lui sont reposées sur carte ; rien n'en est codé.
 
