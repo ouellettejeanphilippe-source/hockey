@@ -89,12 +89,12 @@ await page.reload({ waitUntil: 'networkidle' });
    « La saison · Nouvelle partie » bâtit la partie et ouvre l'écran « Nouvelle
    partie » par-dessus, exactement comme la première visite d'avant. */
 await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
-const modesAuMenu = await page.$$eval('#menuDepart .menu-mode', l => l.map(x => x.dataset.genre).join(','));
-// S78 : l'exhibition a son carton, sans être un genre de sauvegarde.
-// 1.0 (R8) : le Rogue en premier, l'exhibition en lien sous la grille.
-if (modesAuMenu !== 'rogue,saison,table') errors.push(`le menu au départ n'offre pas les trois modes, le Rogue en premier : ${modesAuMenu}`);
+const modesAuMenu = await page.$$eval('#menuDepart .placard', l => l.map(x => x.dataset.affiche).join(','));
+// V35 : trois affiches, La saison en premier ; Sur table est une façon de jouer « Un match ».
+if (modesAuMenu !== 'rogue,saison,match') errors.push(`le menu au départ n'offre pas ses trois affiches, La saison en premier : ${modesAuMenu}`);
 // L'essai sur table ne s'offre que dans « Nouvelle partie » de Sur table : c'est elle qu'on ouvre.
-await page.click('#menuDepart .menu-mode[data-genre="table"] [data-menu="nouvelle"]');
+await page.click('#menuDepart [data-facon="table"]');
+await page.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]');
 await page.waitForSelector('#game', { state: 'visible', timeout: 30000 });
 console.log('1. #game visible');
 
@@ -314,8 +314,9 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
 await page.click('#menuBtn');
 await page.waitForSelector('#menuDepart [data-menu="titre"]', { timeout: 10000 });
 await page.click('#menuDepart [data-menu="titre"]');
-await page.waitForSelector('#menuDepart .menu-mode[data-genre="table"] [data-menu="nouvelle"]', { timeout: 10000 });
-await page.click('#menuDepart .menu-mode[data-genre="table"] [data-menu="nouvelle"]');
+await page.waitForSelector('#menuDepart [data-facon="table"]', { timeout: 10000 });
+await page.click('#menuDepart [data-facon="table"]');
+await page.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]');
 await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 });
 const choisi = await page.$eval('#partieModal [data-opt="bonus"] button[data-val="TABLE"]', b => b.classList.contains('on'));
 if (!choisi) errors.push('« Sur table » choisi au menu n\'arrive pas réglé dans l\'écran « Nouvelle partie »');

@@ -53,7 +53,7 @@ async function demarrer(largeur, hauteur) {
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#menuDepart');
-  await page.click('.menu-mode[data-genre="saison"] [data-menu="nouvelle"]');
+  await page.click('.placard[data-affiche="saison"] [data-menu="nouvelle"]');
   await page.waitForSelector('#npGo', { timeout: 30000 });
   await page.click('#npGo');
   // La roulette peut s'ouvrir sur un choix (l'identité de départ) ou droit au vestiaire.
