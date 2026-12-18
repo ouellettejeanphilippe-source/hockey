@@ -998,7 +998,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
     // LA FORMATION : qui chasse tient le poste de la rondelle, les autres se partagent le reste ; chez nous l'essaim ou
     // la boîte, chez eux le 2-1-2 ou le 1-2-2, selon la stratégie. De son poste, chacun couvre l'adversaire de sa zone.
     const leurZone = u(R.x) > BLEUE, st = strategieDe(etat, s.equipe);
-    const tous = formationDe(s, a, 'defense', R, porteur ? [[ordre[0], R]] : [[ordre[0], R], [ordre[1], R]], miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2' });
+    const tous = formationDe(s, a, porteur ? 'defense' : 'libre', R, porteur ? [[ordre[0], R]] : [[ordre[0], R], [ordre[1], R]], miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2' });
     cible = tous[s.id] || { x: s.x, y: s.y };
     if (!leurZone) cible = couvrir(cible, tous, adv, porteur, monBut);
     else {

@@ -40,6 +40,24 @@ for (const [nom, tab] of Object.entries(FORMATIONS)) {
   exiger(`… les défenseurs sont derrière les avants, où que soit la rondelle`, devant === n, `${devant} rondelles sur ${n}`);
 }
 {
+  // LES TROIS ÉTATS (JP, 17 déc. 2026 : *selon possession ou non […] et même chose si personne a la puck*) : on l'a, ils
+  // l'ont, personne ne l'a. La rondelle libre a sa table ; ses avants se tiennent entre les deux autres, ses défenseurs
+  // ne montent pas plus que ceux de la défense hors de chez eux.
+  exiger('trois états de possession : on l\'a, ils l\'ont, personne ne l\'a', ['attaque', 'defense', 'libre'].every(g => FORMATIONS[g]), Object.keys(FORMATIONS).join(', '));
+  const avants = P => (P.AG.u + P.C.u + P.AD.u) / 3, arrieres = P => (P.DG.u + P.DD.u) / 2;
+  let entre = 0, haut = 0, n = 0, pareil = 0;
+  for (let u = -1.6; u <= 1.6; u += 0.1) for (let c = -0.9; c <= 0.9; c += 0.15) {
+    const A = postesDe(FORMATIONS.attaque, u, c), D = postesDe(FORMATIONS.defense, u, c), L = postesDe(FORMATIONS.libre, u, c);
+    n++;
+    if (avants(L) <= Math.max(avants(A), avants(D)) + 0.12 && avants(L) >= Math.min(avants(A), avants(D)) - 0.12) entre++;
+    if (u > -0.4 && arrieres(L) > arrieres(D) + 0.05) haut++;
+    if (ROLES.every(r => ecart(L[r], D[r]) < 0.03)) pareil++;
+  }
+  borne('… rondelle libre, les avants se tiennent entre leur poste d\'attaque et leur poste de défense', entre / n, 0.9, 1);
+  exiger('… hors de chez eux, les défenseurs ne montent pas pour une rondelle libre (les échappées : 7,7 par match quand ils montaient)', haut === 0, `${haut} rondelles sur ${n}`);
+  borne('… et ce n\'est pas la table de défense recopiée : la part des rondelles où les cinq postes sont les mêmes', pareil / n, 0, 0.2);
+}
+{
   const postes = [{ role: 'AG', x: 0, y: -8 }, { role: 'C', x: 0, y: 0 }, { role: 'AD', x: 0, y: 8 }, { role: 'DG', x: -7, y: -4 }, { role: 'DD', x: -7, y: 4 }];
   const J = (id, naturel, x, y, role) => ({ id, naturel, x, y, role });
   const roles = P => Object.fromEntries(Object.entries(P).map(([id, p]) => [id, p.role]));
