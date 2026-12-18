@@ -390,6 +390,7 @@ function lancer(e) {
   arbitreReprise = bancsReprise = null; accessoires.clear();
   trace = []; flash = { mot: '', reste: 0 }; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null;
+  if (e.match) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
   sprites.clear();
   el.innerHTML = `
     <canvas class="sg-canvas" aria-label="La patinoire"></canvas>
@@ -820,8 +821,9 @@ function sonner(v) {
     coupDeGlace('sirene', 0.4);
     if (locaux || !M) { coupDeGlace('clameur', 0.2); fouleReagit('butLocaux'); } else { coupDeGlace('ohhh', 0, { grave: true }); fouleReagit('butVisiteurs'); }
     if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: locaux });   // LA CÉLÉBRATION : la foule tape des mains
+    if (locaux && !M.ronde) coupDeGlace('orgue', 3, { air: 'but' });   // l'orgue, la sirène éteinte
   }
-  else if (v.type === 'periode') coupDeGlace('sifflet', 0, { duree: 1.2 });
+  else if (v.type === 'periode') { coupDeGlace('sifflet', 0, { duree: 1.2 }); coupDeGlace('orgue', 1.6); }
   else if (v.type === 'fin') coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 });
   else if (v.type === 'mej') coupDeGlace('miseEnJeu');
   else if (v.type === 'harpon' || (v.type === 'leve' && v.ok)) coupDeGlace('harpon');

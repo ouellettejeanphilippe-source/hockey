@@ -825,6 +825,27 @@ const duel = (graine, point, appui, baton, clubs) => {
     if (g.rondelle.porteur === o.id) ramassees++;
   }
   exiger('une passe morte sur la glace n\'est plus une passe : l\'adversaire qui patine dessus la prend', ramassees === 40, `${ramassees} ramassées sur 40`);
+  // TU JOUES LE RECEVEUR (18 déc. 2026, *comme NHL 94*) : à la passe, le contrôle va à celui qu'elle vise ; son tir tenu
+  // pendant qu'elle arrive ne harponne pas, et part sur réception, du coup droit comme du revers.
+  const reception = (cote, tourne = 0) => {
+    const g = nouveauMatch({ graine: `receveur-${cote}-${tourne}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+    jouer(g, {}, 0.6); g.mej = null; g.enJeu = true;
+    const GA = surGlace(g, 'A'), GB = surGlace(g, 'B'), a = g.equipes.A.attaque;
+    for (const q of [...GA, ...GB]) { q.x = -a * 20; q.y = 10; q.vx = 0; q.vy = 0; }
+    const p = GA[0], v = GA[1];
+    // le passeur dans le coin, le receveur dans l'enclave, face au filet : la passe lui arrive de côté
+    Object.assign(p, { x: a * (LIGNE_BUT - 8), y: cote * 9, cap: -cote * Math.PI / 2 }); Object.assign(v, { x: a * (LIGNE_BUT - 8), y: 0, cap: (a > 0 ? 0 : Math.PI) + tourne });
+    Object.assign(g.rondelle, { x: p.x, y: p.y - cote, vx: 0, vy: 0, porteur: p.id });
+    g.controles.A = p.id;
+    const immobiles = Object.fromEntries([...GA, ...GB].filter(q => q !== v).map(q => [q.id, { x: 0, y: 0 }]));   // le receveur n'a d'entrée que lorsqu'on le joue
+    const evR = [...avancer(g, { ...immobiles, [p.id]: { x: 0, y: -cote, passe: true } }, DT)];
+    const apresLaPasse = g.controles.A;
+    for (let t = 0; t < 1.5; t += DT) evR.push(...avancer(g, { ...immobiles, [g.controles.A]: { x: 0, y: 0, tir: true, passe: t < 0.1 } }, DT));
+    return { v, apresLaPasse, harpon: v.harponT != null, tir: evR.find(x => x.type === 'tir' && x.qui === v.id) };
+  };
+  const rA = reception(1), rB = reception(-1), rC = reception(1, 1.7), rD = reception(1, -1.7);
+  exiger('à la passe, tu joues le receveur, et le bouton de la passe encore tenu ne te le reprend pas', rA.apresLaPasse === rA.v.id && rB.apresLaPasse === rB.v.id && !!rA.tir && !!rB.tir, `${rA.apresLaPasse === rA.v.id ? 'le receveur' : rA.apresLaPasse}`);
+  exiger('… son tir tenu pendant que la passe arrive ne harponne pas : il part sur réception, d\'un côté comme de l\'autre (le revers aussi)', !rA.harpon && !rB.harpon && [rA, rB, rC, rD].every(r => r.tir && r.tir.uneTemps) && !!rC.tir.revers !== !!rD.tir.revers, `tourné d'un côté, ${rC.tir ? (rC.tir.revers ? 'du revers' : 'du coup droit') : 'aucun tir'} ; de l'autre, ${rD.tir ? (rD.tir.revers ? 'du revers' : 'du coup droit') : 'aucun tir'}`);
 }
 
 /* ---------- le patin de plus : reculer, couper, sprinter ---------- */

@@ -112,7 +112,7 @@ export const BATON = {
   lachee: 0.25,              // après un tir ou une passe, la lame la laisse filer ce temps-là
   ecartTir: 0.25,            // le lancer d'un 20 part 25 % plus vite que celui d'un joueur du milieu (`PATIN.milieu`), celui d'un 4 15 % moins vite
   prise: 0.3,                // la prise : la lame amortit la rondelle, il lui reste cette part de sa vitesse contre le patineur (sans ça, 8 % des prises de l'IA repartaient de la lame en moins d'un dixième de seconde)
-  uneTemps: 0.9,             // le tir sur réception part à cette part du lancer frappé, sans charger
+  uneTemps: 1, uneTempsEcart: 1,   // le tir sur réception part à cette part du lancer frappé, sans charger, et à cette part de son écart (0,9 et 2,2 avant le 18 déc. 2026)
   hauteurMin: 1.2, hauteurMax: 4.2,   // la montée du lancer, m/s : le poignet reste bas, le frappé chargé monte aux coins du haut
   ecartHauteur: 0.6,         // l'écart-type de la montée, m/s (plus à pleine charge) : par-dessus la barre, ça arrive
   soulevee: 2.8,             // la passe soulevée (saucer) : sa montée, m/s, quand un bâton barre la ligne (40 cm au plus haut, par-dessus une lame)
@@ -209,10 +209,11 @@ export const GARDIEN = {
   reaction: 0.21, vMax: 5, accel: 14, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10 (sa cote Arrêts l'ôte ou l'ajoute) ; 0,17 avant le 16 déc. 2026 : le lancer part 20 % moins vite, le gardien réagit d'autant plus tard, pour autant de buts
   demi: 0.58,        // la demi-largeur qu'il couvre, à une cote de 10, m (0,5 avant la glace courte : de la bleue, à 11 m, il ne reste que 0,28 s pour aller au coin)
   trous: { haut: 0.35, cinq: 0.25, corps: 0.04 },   // ce qui passe quand même : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (le lot 5 : 0,2 et 0,03 avant, les buts perdus avec les avantages numériques)
+  surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
   sortie: 1.1,       // à combien devant la ligne il défie, m
-  couvre: 0.3,       // la part des arrêts gelés ; l'autre part rebondit
+  couvre: 0.1,       // la part des arrêts gelés ; l'autre part rebondit (0,3 avant le 18 déc. 2026 ; JP : *comme NHL 94*, moins de sifflets)
   rebond: 0.35,      // ce qu'un rebond garde de la vitesse
-  mitaine: 0.75,     // un tir haut arrêté se gèle aussi souvent que ça : la mitaine l'attrape
+  mitaine: 0.35,     // un tir haut arrêté se gèle aussi souvent que ça : la mitaine l'attrape (0,75 avant le 18 déc. 2026)
   coin: [0.75, 1.3], // le rebond contrôlé part de côté, vers le coin, à cet angle de l'axe du filet, rad ; l'autre sort devant
   demiCercle: 1.8,   // le demi-cercle : une rondelle libre plus lente que `lente` dedans, il va la couvrir, s'il y est le premier
   // L'ÉCRAN (2 nov. 2026) : un patineur, de l'une ou l'autre équipe, sur la ligne de la rondelle au gardien (à `ecranLarge`
@@ -1146,14 +1147,16 @@ function rondelle(etat, entrees, ev) {
         if (etat.humains.includes(s.equipe)) etat.controles[s.equipe] = s.id;
         ev.push({ type: 'prise', qui: s.id, passe: !!passeAMoi });
         const e = entrees[s.id];
-        // LE TIR SUR RÉCEPTION (une-temps) : le bouton tenu quand la passe arrive, le lancer part tout de suite — du coup
-        // droit seulement : le filet du côté du revers, il la reçoit (la main du joueur : l'ailier sur son « mauvais » côté).
+        // LE TIR SUR RÉCEPTION (une-temps) : le bouton tenu quand la passe arrive, le lancer part tout de suite, aussi fort
+        // et aussi juste qu'un frappé chargé (`BATON.uneTemps`, `uneTempsEcart` ; JP, 18 déc. 2026 : *comme NHL 94*, l'arme
+        // reine) ; du revers aussi, au prix du revers (`REVERS`).
         const tirTenu = e && e.tir;
         const tirTampon = !tirTenu && etat.t - s.tamponTir <= TAMPON;
         const vise = passeAMoi && (tirTenu || tirTampon) ? viseeAssistee(etat, s, s.cap, e && hyp(e.x || 0, e.y || 0) > 0.1 ? e : null) : null;
-        if (vise != null && !auRevers(s, vise)) {
-          lancer(etat, s, vise, BATON.tirMax * BATON.uneTemps * s.p.tir, BATON.ecart * 2.2 * s.p.precision, 0.3, BATON.hauteurMax * 0.7 + gauss(etat.de) * BATON.ecartHauteur);
-          tirer(etat, s, ev, 1, true);
+        if (vise != null) {
+          const revers = auRevers(s, vise);
+          lancer(etat, s, vise, BATON.tirMax * BATON.uneTemps * s.p.tir * (revers ? REVERS.tir : 1), BATON.ecart * BATON.uneTempsEcart * s.p.precision * (revers ? REVERS.ecart : 1), 0.3, BATON.hauteurMax * 0.7 + gauss(etat.de) * BATON.ecartHauteur);
+          tirer(etat, s, ev, 1, true, revers);
           s.tamponTir = -1;
         }
         // LE TAMPON DE LA PASSE : appuyée juste avant la prise, elle repart aussitôt (le une-deux).
@@ -1536,6 +1539,12 @@ function passer(etat, s, baton, vise, ev) {
   if (bande) v = Math.min(BATON.passeMax, v * BANDE_PASSE.fort);
   lancer(etat, s, ang, v * (revers ? REVERS.passe : 1), BATON.ecart * 0.6 * s.p.passe * (revers ? REVERS.ecartPasse : 1), 0.5, barree ? BATON.soulevee : 0);
   R.passeDe = s.id; R.passeVers = meilleur.id;
+  // TU JOUES LE RECEVEUR dès que la passe part (JP, 18 déc. 2026 : *comme NHL 94*) : le tir tenu avant qu'elle arrive,
+  // c'est le tir sur réception. Le bouton de la passe encore tenu ne redemande pas un changement.
+  if (etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id) {
+    etat.controles[s.equipe] = meilleur.id; (etat.receveurAu ||= {})[s.equipe] = etat.tic;
+    ev.push({ type: 'changement', qui: meilleur.id, equipe: s.equipe });
+  }
   ev.push({ type: 'passe', qui: s.id, vers: meilleur.id, soulevee: barree, revers, bande: !!bande });
 }
 /* Le coéquipier qui suit le porteur : derrière lui, assez près, lancé dans son sens (`LAISSEE`). */
@@ -1626,7 +1635,8 @@ function gardien(etat, Gd, ev) {
   if (a > GARDIEN.accel) { ax *= GARDIEN.accel / a; ay *= GARDIEN.accel / a; }
   if (plonge) { ax = -Gd.vx * (Gd.plonge > 0 ? 0 : PLONGEON.frein); ay = -Gd.vy * (Gd.plonge > 0 ? 0 : PLONGEON.frein); }   // en plongeon, il glisse
   Gd.vx += ax * PAS; Gd.vy += ay * PAS;
-  const v = hyp(Gd.vx, Gd.vy), vMax = plonge ? PLONGEON.elan : Gd.p.vMax;
+  // Une passe en route, il la suit moins vite qu'un porteur (`GARDIEN.surPasse`) : la transversale le prend à contre-pied.
+  const v = hyp(Gd.vx, Gd.vy), vMax = plonge ? PLONGEON.elan : Gd.p.vMax * (R.passeVers && !R.porteur ? GARDIEN.surPasse : 1);
   if (v > vMax) { Gd.vx *= vMax / v; Gd.vy *= vMax / v; }
   Gd.x += Gd.vx * PAS; Gd.y += Gd.vy * PAS;
   // Sorti de son demi-cercle (derrière ou à côté du filet), le filet l'arrête comme un patineur.
@@ -2262,7 +2272,8 @@ function pas(etat, entrees, ev) {
     if (e && e.tir && !s.auSol) s.charge = Math.min(BATON.charge, s.charge + PAS); else if (!(e && e.tir)) { if (!s.tenaitTir) s.charge = 0; }
     // Le harpon et l'élan : le bouton tir sans la rondelle, le bouton échec.
     if (etat.rondelle.porteur !== s.id) {
-      if (e && e.tir && !s.tenaitTir && s.harponRepos <= 0 && s.auSol <= 0) {
+      // … sauf pour celui à qui la passe arrive : son tir tenu attend la rondelle (le tir sur réception), il ne harponne pas.
+      if (e && e.tir && !s.tenaitTir && s.harponRepos <= 0 && s.auSol <= 0 && etat.rondelle.passeVers !== s.id) {
         const p = leveraitLeBaton(etat, s);
         if (p) soulever(etat, s, p, ev); else s.harpon = HARPON.duree;
         s.harponT = etat.t;
@@ -2316,12 +2327,16 @@ function pas(etat, entrees, ev) {
   // Le changement de joueur de chaque humain : demandé, ou quand l'adversaire a la rondelle et que le contrôlé en est loin.
   if (M) for (const eq of etat.humains) {
     const ctl = etat.controles[eq];
+    // Devenu le receveur à ce pas (`passer`) : le bouton de la passe, encore tenu, ne redemande pas un changement.
+    if (etat.receveurAu && etat.receveurAu[eq] === etat.tic) { etat.changeTenu[eq] = true; continue; }
     const e = ctl ? entrees[ctl] : null;
     const porteur = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null;
     // Sans la rondelle, le bouton de la passe change de joueur (comme à la console) ; `changer` le fait aussi.
     const veut = !!(e && (e.changer || (e.passe && etat.rondelle.porteur !== ctl)));
     const demande = veut && !etat.changeTenu[eq];
-    etat.changeTenu[eq] = veut || !!(e && e.pied);   // Y tenu après le coup de patin ne change pas de joueur
+    // Y tenu après le coup de patin ne change pas de joueur ; ni le bouton de la passe encore tenu quand on devient le
+    // receveur (sans entrée pour lui à ce pas, ce qui était tenu le reste).
+    etat.changeTenu[eq] = e ? veut || !!e.pied : !!etat.changeTenu[eq];
     if (demande || !ctl || !parId(etat, ctl).surGlace) changerDeJoueur(etat, eq, demande, ev);
     else if (porteur && porteur.equipe !== eq && (etat.tic & 15) === 0) {
       const proches = plusProches(etat, eq, etat.rondelle);
