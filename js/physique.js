@@ -206,8 +206,8 @@ function souffler(s, cout) {
  */
 export const LAISSEE = { arriere: 2.2, cone: 1.0, portee: 6, suit: 2.5, vitesse: 1.5, lachee: 0.6 };
 export const GARDIEN = {
-  reaction: 0.21, vMax: 5, accel: 14, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10 (sa cote Arrêts l'ôte ou l'ajoute) ; 0,21 avant le 18 déc. 2026 (JP : *autour de 2-3 buts par équipe*) ; 0,17 avant le 16 déc. 2026 : le lancer part 20 % moins vite, le gardien réagit d'autant plus tard, pour autant de buts
-  demi: 0.50,        // la demi-largeur qu'il couvre, à une cote de 10, m (0,58 avant le 18 déc. 2026, avec la réaction : 3,1 → 4,1 buts par match de 6 min ; 0,5 avant la glace courte : de la bleue, à 11 m, il ne reste que 0,28 s pour aller au coin)
+  reaction: 0.21, vMax: 5, accel: 14, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10 (sa cote Arrêts l'ôte ou l'ajoute) ; 0,17 avant le 16 déc. 2026 : le lancer part 20 % moins vite, le gardien réagit d'autant plus tard, pour autant de buts
+  demi: 0.50,        // la demi-largeur qu'il couvre, à une cote de 10, m (0,58 avant le 18 déc. 2026 ; JP : *autour de 2-3 buts par équipe* : 3,1 → 3,7 buts par match de 6 min, IA contre IA ; une réaction plus lente, 0,29 s, en donnait 4,1 mais il ne plongeait plus ; 0,5 avant la glace courte : de la bleue, à 11 m, il ne reste que 0,28 s pour aller au coin)
   trous: { haut: 0.35, cinq: 0.25, corps: 0.04 },   // ce qui passe quand même : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (le lot 5 : 0,2 et 0,03 avant, les buts perdus avec les avantages numériques)
   surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
   sortie: 1.1,       // à combien devant la ligne il défie, m

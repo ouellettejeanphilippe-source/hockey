@@ -1143,7 +1143,7 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
     for (let i = 0; i < 80; i++) {
       remise(e, 'but');
       const y0 = -3 + (i % 8) * 0.75, x0 = LIGNE_BUT - 10;
-      const cible = { x: LIGNE_BUT, y: (i % 2 ? 1 : -1) * (GARDIEN.demi + 0.07 + 0.05 * (i % 5)) };   // juste hors de ce qu'il couvre sans bouger (0,65 m quand il couvrait 0,58)
+      const cible = { x: LIGNE_BUT, y: (i % 2 ? 1 : -1) * (GARDIEN.demi + 0.1 + 0.05 * (i % 5)) };   // hors de ce qu'il couvre sans bouger : il doit glisser, et le retard de l'écran se paie
       Object.assign(e.rondelle, { x: x0, y: y0, vx: 0, vy: 0, porteur: null });
       // le plot à 2 m devant le gardien, sur la ligne rondelle-gardien, décalé du côté opposé au tir (le tir passe à côté)
       const gx = LIGNE_BUT - GARDIEN.sortie, gdx = x0 - gx, gdy = y0, gd = Math.hypot(gdx, gdy), cote = cible.y > 0 ? 1 : -1;
@@ -1158,7 +1158,7 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
     return { arrets, buts, part: arrets / Math.max(1, arrets + buts) };
   };
   const sans = taux(false), avec = taux(true);
-  exiger('l\'écran : le même tir, du même point, à la même vitesse, est arrêté plus souvent sans écran qu\'avec', sans.part > avec.part + 0.08, `${(sans.part * 100).toFixed(0)} % d'arrêts sans écran (${sans.arrets} sur ${sans.arrets + sans.buts}), ${(avec.part * 100).toFixed(0)} % avec (${avec.arrets} sur ${avec.arrets + avec.buts}), le gardien ${Math.round(GARDIEN.ecran * 1000)} ms plus lent à voir`);
+  exiger('l\'écran : le même tir, du même point, à la même vitesse, est arrêté plus souvent sans écran qu\'avec', sans.part > avec.part + 0.05,   /* 0,08 avant le 18 déc. 2026 : le gardien couvre 0,50 m au lieu de 0,58 (JP : deux à trois buts par club), l'écran lui coûte 5 arrêts sur 78 au lieu de 7 sur 72 */ `${(sans.part * 100).toFixed(0)} % d'arrêts sans écran (${sans.arrets} sur ${sans.arrets + sans.buts}), ${(avec.part * 100).toFixed(0)} % avec (${avec.arrets} sur ${avec.arrets + avec.buts}), le gardien ${Math.round(GARDIEN.ecran * 1000)} ms plus lent à voir`);
 }
 {
   // LA DÉVIATION : un tir qui frappe une lame devant le filet change de route.
