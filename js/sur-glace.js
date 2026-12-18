@@ -1859,9 +1859,21 @@ function radar() {
 /* ---------- le tableau, la fin ---------- */
 // les secondes arrondies vers le haut d'abord (2:59,99 se lit 3:00, jamais 2:60)
 const horloge = s => { const t = Math.ceil(Math.max(0, s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+/*
+ * LE DOM NE S'ÉCRIT QUE QUAND IL CHANGE (18 déc. 2026). Mesuré pendant un match au téléphone : 334 écritures et 202
+ * nœuds créés par seconde — la barre du nom refaite, sa face comprise, chaque fois que la vitesse changeait d'un km/h,
+ * et le mot des quatre boutons réécrit à chaque image. `poser` compare d'abord ; la barre ne se refait que si le
+ * joueur change, sa vitesse va dans son propre nœud ; les éléments se cherchent une fois par écran (`H`).
+ */
+let H = null;
+const poser = (n, mot) => { if (n.textContent !== mot) n.textContent = mot; };
 function hud() {
   const M = etat.match;
-  const T = el.querySelector('.sg-tableau');
+  if (!H || H.el !== el || !H.T.isConnected) {
+    const q = x => el.querySelector(x);
+    H = { el, T: q('.sg-tableau'), V: q('.sg-vitesse'), barre: q('.sg-puissance'), f: q('.sg-flash'), inv: q('.sg-invites'), dg: q('.sg-doigt'), b: Object.fromEntries(['passe', 'tir', 'echec', 'changer'].map(k => [k, q(`[data-doigt="${k}"]`)])) };
+  }
+  const T = H.T;
   if (M) {
     const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`;
     const punis = M.penalites.map(p => `<span class="sg-puni" style="--eq:${couleurs[p.equipe].bg}">${esc(nomDe(p.id))} ${horloge(p.reste)}</span>`).join('')
@@ -1873,35 +1885,32 @@ function hud() {
     if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
   } else {
     const c = etat.compte;
-    T.textContent = `Tirs ${c.tirs} · Buts ${c.buts} · Arrêts ${c.arrets}${c.poteaux ? ` · Poteaux ${c.poteaux}` : ''}`;
+    poser(T, `Tirs ${c.tirs} · Buts ${c.buts} · Arrêts ${c.arrets}${c.poteaux ? ` · Poteaux ${c.poteaux}` : ''}`);
   }
   // LA BARRE DU NOM : la face et le nom de ton patineur (ceux des deux, à deux), sa vitesse, ses jambes quand elles baissent.
-  const V = el.querySelector('.sg-vitesse');
-  const barres = etat.humains.map(eq => {
-    const toi = etat.patineurs.find(p => p.id === etat.controles[eq]);
-    if (!toi) return '';
-    return `<span class="sg-nom" style="--eq:${couleurs[eq].bg}">${mug(toi.visage)}<span>${esc(toi.nom)} · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < 60 ? ` · jambes ${Math.round(toi.jambes)}` : ''}</span></span>`;
-  }).join('');
-  if (V.dataset.html !== barres) { V.innerHTML = barres; V.dataset.html = barres; }
+  const V = H.V;
+  const tenus = etat.humains.map(eq => etat.patineurs.find(p => p.id === etat.controles[eq])).filter(Boolean);
+  const barres = tenus.map(toi => `<span class="sg-nom" style="--eq:${couleurs[toi.equipe].bg}">${mug(toi.visage)}<span>${esc(toi.nom)} · <span data-chiffres></span></span></span>`).join('');
+  if (V.dataset.html !== barres) { V.innerHTML = barres; V.dataset.html = barres; H.chiffres = [...V.querySelectorAll('[data-chiffres]')]; }
+  tenus.forEach((toi, i) => poser(H.chiffres[i], `${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < 60 ? ` · jambes ${Math.round(toi.jambes)}` : ''}`));
   const toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
-  const barre = el.querySelector('.sg-puissance');
+  const barre = H.barre;
   const charge = toi ? Math.min(1, toi.charge / BATON.charge) : 0;
-  barre.hidden = !(toi && toi.charge > 0 && etat.rondelle.porteur === toi.id);
-  barre.firstElementChild.style.width = `${Math.round(charge * 100)}%`;
+  const cache = !(toi && toi.charge > 0 && etat.rondelle.porteur === toi.id), large = `${Math.round(charge * 100)}%`;
+  if (barre.hidden !== cache) barre.hidden = cache;
+  if (barre.firstElementChild.style.width !== large) barre.firstElementChild.style.width = large;
   if (M && M.bagarre) { const B = M.bagarre; flash = { mot: `Bagarre ! ${nomDe(B.A)} ${Math.round(B.coups.A)} – ${Math.round(B.coups.B)} ${nomDe(B.B)}`, reste: 0.2 }; }
-  const f = el.querySelector('.sg-flash');
-  const mot = flash.reste > 0 && !rideau ? flash.mot : '';
-  if (f.textContent !== mot) f.textContent = mot;
-  const inv = el.querySelector('.sg-invites');
+  poser(H.f, flash.reste > 0 && !rideau ? flash.mot : '');
+  const inv = H.inv;
   const html = invites();
   if (inv.dataset.html !== html) { inv.innerHTML = html; inv.dataset.html = html; }
-  const dg = el.querySelector('.sg-doigt');
+  const dg = H.dg;
   const porte = toi && etat.rondelle.porteur === toi.id;
-  dg.querySelector('[data-doigt="passe"]').textContent = porte ? 'Passe' : etat.mej ? 'Mise' : 'Passe';
-  dg.querySelector('[data-doigt="tir"]').textContent = porte ? 'Tir' : 'Harpon';
-  dg.querySelector('[data-doigt="echec"]').textContent = porte ? '' : 'Échec';
-  dg.hidden = uneMain();
-  dg.querySelector('[data-doigt="changer"]').textContent = porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer';
+  poser(H.b.passe, porte ? 'Passe' : etat.mej ? 'Mise' : 'Passe');
+  poser(H.b.tir, porte ? 'Tir' : 'Harpon');
+  poser(H.b.echec, porte ? '' : 'Échec');
+  if (dg.hidden !== uneMain()) dg.hidden = uneMain();
+  poser(H.b.changer, porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer');
 }
 function finDuMatch() {
   if (enfin || !etat.match) return;
