@@ -4,3 +4,4 @@ La mesure qui a servi : un porteur qui GARDE la rondelle comme un joueur (ni pas
 Écartés, mesurés : desserrer la couverture adverse (`COUVRIR.part` à 0,25 puis à 0 : rien), tenir à 5 ou 8 m du porteur ceux qui ne chassent pas (aide seul, 51 → 31 %, n'ajoute rien une fois le démarquage en place), les ailiers plus haut en zone neutre, la formation projetée devant le porteur lancé.
 IA contre IA, 30 matchs (`check_possession`) : passe 82,4 % (82,3), échappées 2,7 par match (2,8), buts 2,4 (2,7), revirements 11,2 par minute (10,6). `check_physique` 245 verts.
 **Reste** : devant le porteur qui monte, presque personne d'ouvert (9 fois sur 10 en zone neutre) ; rien n'a été joué à la main.
+Version 4.74.0.
