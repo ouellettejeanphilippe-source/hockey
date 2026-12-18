@@ -183,5 +183,6 @@ exiger('chaque match va au bout et compte des possessions', vraies.length > 20 *
 borne('la défense posée (l\'adversaire dans notre zone depuis 2 s) : la part de nos patineurs encore dehors (65 % avant)', S.poseeDehors / Math.max(1e-9, S.posee), 0, 0.5);
 borne('la passe réussit (66 % avant)', S.passesOk / Math.max(1, S.passes), 0.7, 0.9);
 borne('les revirements, par minute de jeu (26 avant)', S.revir / minutes, 5, 25);
-borne('… et des buts autour de ceux d\'avant (3,4 par match de 6 min)', S.buts / N, 2, 5);
+// JP, 18 déc. 2026 : *autour de 2-3 buts par équipe* ; 4,1 par match sur 100 (le tir sur réception, le gardien moins large et moins vif).
+borne('… et des buts : deux à trois par club (4,1 par match de 6 min sur 100)', S.buts / N, 3, 7);
 verdict('Sur glace — le ping-pong et la défensive');

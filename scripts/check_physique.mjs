@@ -1143,7 +1143,7 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
     for (let i = 0; i < 80; i++) {
       remise(e, 'but');
       const y0 = -3 + (i % 8) * 0.75, x0 = LIGNE_BUT - 10;
-      const cible = { x: LIGNE_BUT, y: (i % 2 ? 1 : -1) * (0.65 + 0.05 * (i % 5)) };
+      const cible = { x: LIGNE_BUT, y: (i % 2 ? 1 : -1) * (GARDIEN.demi + 0.07 + 0.05 * (i % 5)) };   // juste hors de ce qu'il couvre sans bouger (0,65 m quand il couvrait 0,58)
       Object.assign(e.rondelle, { x: x0, y: y0, vx: 0, vy: 0, porteur: null });
       // le plot à 2 m devant le gardien, sur la ligne rondelle-gardien, décalé du côté opposé au tir (le tir passe à côté)
       const gx = LIGNE_BUT - GARDIEN.sortie, gdx = x0 - gx, gdy = y0, gd = Math.hypot(gdx, gdy), cote = cible.y > 0 ? 1 : -1;

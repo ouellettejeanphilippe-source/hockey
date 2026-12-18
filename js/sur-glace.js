@@ -482,7 +482,7 @@ function tonTiming(t) {
   const eq = etat.humains[0];
   if (!eq || !t) return '';
   const ms = t[eq] == null ? null : Math.round(t[eq] * 1000);
-  return ms == null ? ' · trop tard' : Math.abs(ms) <= 40 ? ' · pile !' : ` · ${Math.abs(ms)} ms ${ms < 0 ? 'trop tôt' : 'trop tard'}`;
+  return ms == null ? 'Mise en jeu · trop tard' : Math.abs(ms) <= 40 ? 'Mise en jeu · pile !' : `Mise en jeu · ${Math.abs(ms)} ms ${ms < 0 ? 'trop tôt' : 'trop tard'}`;
 }
 function invites() {
   const ctl = etat && etat.controles[etat.humains[0]];
@@ -724,43 +724,34 @@ function boucle(now) {
     sonner(v);
     animer(v, now);
     if (v.type === 'but') {
-      flash = { mot: etat.match ? `BUT ! ${noms[v.equipe]}` : 'BUT !', reste: 2 }; secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
+      secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
       // La reprise, sauf pour le but qui finit le match ou celui d'un tir de barrage, d'un tir de punition.
       const j = etat.match && etat.match.journal[etat.match.journal.length - 1];
       if (j && !etat.match.fini && !j.fusillade && !j.punition) reprise = { attente: REPRISE.attente, t: 0, tBut: etat.t, images: null, allume: false };
     }
-    else if (v.type === 'arret' && v.gele) flash = { mot: 'Gelée.', reste: 1.2 };
-    else if (v.type === 'arret') flash = { mot: v.plongeon ? 'Le plongeon !' : 'Arrêt !', reste: 0.8 };
-    else if (v.type === 'poteau') { flash = { mot: v.barre ? 'La barre !' : 'Poteau !', reste: 0.8 }; secousse = { t0: now, dur: 160, amp: 2 }; const d = etat.rondelle.dernier; if (d && tonJoueur(d.id)) vibrer(d.equipe, 'poteau'); }
+    else if (v.type === 'poteau') { secousse = { t0: now, dur: 160, amp: 2 }; const d = etat.rondelle.dernier; if (d && tonJoueur(d.id)) vibrer(d.equipe, 'poteau'); }
     else if (v.type === 'horsjeu') flash = { mot: 'Hors-jeu', reste: 1.2 };
     else if (v.type === 'degagement') flash = { mot: 'Dégagement refusé', reste: 1.2 };
     else if (v.type === 'butRefuse') { flash = { mot: `But refusé · ${nomDe(v.qui)} ${v.genre === 'poussée du patin' ? 'l\'a poussée du patin' : 'a gêné le gardien'}`, reste: 2.6 }; secousse = { t0: now, dur: 200, amp: 2 }; }
     else if (v.type === 'vitre') flash = { mot: 'Par-dessus la vitre', reste: 1.2 };
     else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · 2 min${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
-    else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) { flash = { mot: 'Bâton soulevé !', reste: 0.9 }; vibrer(equipeDe(v.qui), 'harpon'); }
-    else if (v.type === 'leve' && v.ok && tonJoueur(v.sur)) flash = { mot: `${nomDe(v.qui)} te soulève le bâton`, reste: 0.9 };
-    else if (v.type === 'bloc' && tonJoueur(v.qui)) { flash = { mot: 'Bloqué !', reste: 0.8 }; vibrer(equipeDe(v.qui), 'echecRecu'); }
+    else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
+    else if (v.type === 'bloc' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecRecu');
     else if (v.type === 'rudesse') secousse = { t0: now, dur: 120, amp: 2 };
     else if (v.type === 'gants') { secousse = { t0: now, dur: 250, amp: 3 }; for (const eq of etat.humains) vibrer(eq, 'echecRecu'); }
     else if (v.type === 'coup') { secousse = { t0: now, dur: 90, amp: 2 }; if (tonJoueur(v.qui)) vibrer(v.equipe, 'echecDonne'); }
     else if (v.type === 'bagarre') flash = { mot: `${v.gagnant ? `${nomDe(v[v.gagnant])} gagne la bagarre` : 'Bagarre nulle'} · ${BAGARRE.minutes} min chacun`, reste: 2.4 };
     else if (v.type === 'tirpunition') flash = { mot: `Tir de punition, ${nomDe(v.qui)}`, reste: 2.2 };
-    else if (v.type === 'liberation') flash = { mot: `${nomDe(v.qui)} revient`, reste: 1.2 };
-    else if (v.type === 'botte' && tonJoueur(v.qui)) { flash = { mot: v.ramene ? 'Du patin à la lame' : 'Poussée du patin', reste: 0.8 }; vibrer(equipeDe(v.qui), 'prise'); }
-    else if (v.type === 'deviation') flash = { mot: `Déviée, ${nomDe(v.qui)}`, reste: 0.9 };
+    else if (v.type === 'botte' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'periode') { flash = { mot: etat.match.prolongation ? (etat.match.series ? 'Prolongation' : 'Prolongation, 3 contre 3') : `Fin de la ${v.periode}${v.periode === 1 ? 're' : 'e'} période`, reste: 2.5 }; if (!etat.match.fini) ouvrirRideau('entracte', v.periode); }
     else if (v.type === 'fusillade') flash = { mot: 'Tirs de barrage', reste: 2 };
     else if (v.type === 'ronde') flash = { mot: v.but ? `Compté, ${noms[v.equipe]}` : `Raté, ${noms[v.equipe]}`, reste: 1.5 };
-    else if (v.type === 'mej') flash = { mot: `${v.libre ? 'Rondelle libre !' : `Mise en jeu gagnée, ${noms[v.equipe]}`}${tonTiming(v.timing)}`, reste: 1.1 };
-    else if (v.type === 'tir') { if (Object.values(etat.controles).includes(v.qui)) flash = { mot: `${Math.round(v.v * 3.6)} km/h${v.uneTemps ? ' · sur réception' : ''}${v.snap ? ' · instantané' : ''}${v.contour ? ' · le tour du filet' : ''}`, reste: 1 }; if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'tir'); }
+    else if (v.type === 'mej') { const mot = tonTiming(v.timing); if (mot) flash = { mot, reste: 1.1 }; }
+    else if (v.type === 'tir') { if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'tir'); }
     else if (v.type === 'echec' && v.fort) { gel = GEL; secousse = { t0: now, dur: 200, amp: 3 }; if (tonJoueur(v.sur)) vibrer(equipeDe(v.sur), 'echecRecu'); if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecDonne'); }
     else if (v.type === 'prise' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'passe' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'passe');
-    else if (v.type === 'harpon' && v.gardien) flash = { mot: `Le harpon de ${nomDe(v.qui)}`, reste: 0.9 };
-    else if (v.type === 'jeuDuGardien') flash = { mot: v.vers ? `Remise à ${nomDe(v.vers)}` : 'Le gardien la dégage', reste: 0.9 };
-    else if (v.type === 'mordu' && tonJoueur(v.sur)) flash = { mot: `${nomDe(v.qui)} a mordu !`, reste: 0.9 };
     else if (v.type === 'trio') flash = { mot: `Trio ${v.ligne + 1} · jambes ${v.jambes}`, reste: 1.2 };
-    else if (v.type === 'volee' && etat.humains.includes(v.equipe) && v.entre && tonJoueur(v.entre)) flash = { mot: `${nomDe(v.entre)} saute sur la glace`, reste: 1.2 };
     else if (v.type === 'harpon' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'remise') trace = [];
     else if (v.type === 'fin') finDuMatch();
