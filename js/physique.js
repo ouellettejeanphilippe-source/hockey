@@ -1096,9 +1096,13 @@ function rondelle(etat, entrees, ev) {
   // Quelqu'un la prend ? À la lame, devant, si elle n'arrive pas trop vite et qu'elle est au sol ; sinon, le corps ou
   // le bâton la dévie : un coéquipier du lanceur, le bâton prêt, la redirige vers le filet ; un adversaire la bloque.
   const vol = hyp(R.vx, R.vy) > 12;
-  // Une passe morte (`PASSE.vive`) n'est plus une passe : sans ça, l'adversaire qui avait perdu son duel passait à travers
-  // la rondelle arrêtée, et les autres ne la prenaient qu'à `BATON.coupe` devant eux (18 déc. 2026).
-  if (R.passeVers && hyp(R.vx, R.vy) < PASSE.vive) { R.passeDe = null; R.passeVers = null; R.duels = null; }
+  // Une passe morte (partie vive, retombée sous `PASSE.vive`) n'est plus une passe : sans ça, l'adversaire qui avait perdu
+  // son duel passait à travers la rondelle arrêtée, et les autres ne la prenaient qu'à `BATON.coupe` devant eux (18 déc.
+  // 2026). La passe laissée, lente dès le départ, reste une passe.
+  if (R.passeVers) {
+    if (hyp(R.vx, R.vy) >= PASSE.vive) R.passeVive = true;
+    else if (R.passeVive) { R.passeDe = null; R.passeVers = null; R.duels = null; }
+  }
   for (const s of etat.patineurs) {
     if (!s.surGlace) continue;
     if (s.lachee > 0) { s.lachee -= PAS; continue; }
@@ -1440,7 +1444,7 @@ function lancer(etat, s, vise, v, ecart, elan, montee = 0) {
   R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt;
   R.z = 0.02; R.vz = Math.max(0, montee);
   R.porteur = null;
-  R.passeDe = null; R.passeVers = null; R.duels = null;
+  R.passeDe = null; R.passeVers = null; R.duels = null; R.passeVive = false;
   s.lachee = BATON.lachee;
   s.charge = 0;
   toucher(etat, s, true);
@@ -1909,7 +1913,7 @@ function tomber(etat, ev) {
   const v = clamp(Math.sqrt(MEJ.arrivee ** 2 + 2 * RONDELLE.frottement * G * d), 2, MEJ.vitesse);
   R.vx = Math.cos(vise) * v; R.vy = Math.sin(vise) * v;
   // Une passe tirée au coéquipier : il la prend comme une passe, et les siens le savent.
-  if (cg) { toucher(etat, cg, false); cg.lachee = MEJ.lies; if (cible) { R.passeDe = cg.id; R.passeVers = cible.id; R.duels = null; } }
+  if (cg) { toucher(etat, cg, false); cg.lachee = MEJ.lies; if (cible) { R.passeDe = cg.id; R.passeVers = cible.id; R.duels = null; R.passeVive = false; } }
   if (c[perdant]) c[perdant].lachee = MEJ.battu;
   if (etat.match) etat.match.mej[gagnant]++;
   ev.push({ type: 'mej', equipe: gagnant, vers: cible ? cible.id : null, timing });

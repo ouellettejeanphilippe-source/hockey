@@ -819,7 +819,7 @@ const duel = (graine, point, appui, baton, clubs) => {
     for (const q of [...GA, ...GB]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
     const p = GA[0], v = GA[1], o = GB[0];
     Object.assign(o, { x: 1, y: -5, cap: 0 });
-    Object.assign(g.rondelle, { x: 5, y: -5, z: 0, vz: 0, vx: 0, vy: 0, porteur: null, duels: null, passeDe: p.id, passeVers: v.id, dernier: { equipe: 'A', id: p.id, t: g.t, x: 5, lance: true } });
+    Object.assign(g.rondelle, { x: 5, y: -5, z: 0, vz: 0, vx: 0, vy: 0, porteur: null, duels: null, passeDe: p.id, passeVers: v.id, passeVive: true, dernier: { equipe: 'A', id: p.id, t: g.t, x: 5, lance: true } });
     const immobiles = Object.fromEntries([...GA, ...GB].map(q => [q.id, { x: 0, y: 0 }]));
     for (let t = 0; t < 3 && !g.rondelle.porteur; t += DT) avancer(g, { ...immobiles, [o.id]: { x: Math.sign(g.rondelle.x - o.x) || 1, y: 0 } }, DT);
     if (g.rondelle.porteur === o.id) ramassees++;
