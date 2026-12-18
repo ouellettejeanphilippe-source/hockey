@@ -176,8 +176,15 @@ export const FEINTE = { ecart: 1.0, duree: 0.3, repos: 1.0, pousse: 0.9, pas: 1.
  * bouton (la passe dosée, tenue pour partir plus fort au relâchement, n'a vécu que la 4.69.0 : *pas assez snappy*, le
  * relâchement la retardait d'un dixième de seconde). Le joueur visé présente sa lame : il la prend à `tendue` m d'elle,
  * de tous les côtés. Le bâton pointé à `pointe` rad d'un coéquipier décide ; sinon elle va au mieux placé.
+ *
+ * LA PASSE À TRAVERS UN ADVERSAIRE (JP, 17 déc. 2026 : *devrait pas toujours être interceptée, selon le niveau de passeur
+ * du passeur et le niveau défensif du joueur devant* ; sur carte : *un duel passeur contre défenseur*). Quand elle touche
+ * sa lame ou son corps, un dé, une fois par passe et par adversaire : coupée la moitié du temps à cotes égales, `duel`
+ * de plus ou de moins par point d'écart entre sa Défense et le Jeu du passeur (sur 20), de `duelMin` à `duelMax`.
+ * Perdu, il ne la touche plus : elle lui passe entre les patins ou sous la lame.
  */
-export const PASSE = { tendue: 2.3, pointe: 0.45, detour: 0.8, couvert: 1.5 };   // `detour` : le prix d'un radian entre le bâton et le coéquipier, hors du cône ; `couvert` : celui d'un adversaire sur la ligne
+export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - (1.5 - passeur.p.passe) / 0.04), PASSE.duelMin, PASSE.duelMax);
+export const PASSE = { tendue: 2.3, pointe: 0.45, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9 };   // `detour` : le prix d'un radian entre le bâton et le coéquipier, hors du cône ; `couvert` : celui d'un adversaire sur la ligne
 /*
  * LE SOUFFLE (JP, 17 déc. 2026, sur carte : *souffle et jambes* ; *la gestion de l'énergie : barebones*). Une jauge de
  * 0 à 100 sous chaque patineur. Une charge en prend `charge`, une feinte `feinte` (le turbo, qui la vidait aussi, est
@@ -1106,6 +1113,16 @@ function rondelle(etat, entrees, ev) {
     // … tant qu'elle va encore vers lui : passée derrière le joueur visé, elle est à qui la prend.
     const vise = R.passeVers && passeAMoi && !passePourMoi ? parId(etat, R.passeVers) : null;
     if (vise && hyp(R.vx, R.vy) > BATON.laisse && (vise.x - R.x) * R.vx + (vise.y - R.y) * R.vy > 0) continue;
+    // LE DUEL DE LA PASSE (`chanceDeCouper`) : elle touche la lame ou le corps d'un adversaire ; le dé, une fois, dit s'il la coupe.
+    const passeur = aCouper && R.passeDe ? parId(etat, R.passeDe) : null;
+    if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon + RONDELLE.rayon))) {
+      R.duels ||= {};
+      if (R.duels[s.id] == null) {
+        R.duels[s.id] = etat.de() < chanceDeCouper(s, passeur);
+        if (!R.duels[s.id]) ev.push({ type: 'traversee', qui: passeur.id, sur: s.id });
+      }
+      if (!R.duels[s.id]) continue;
+    }
     if (aCouper ? dl < BATON.coupe && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
@@ -1419,7 +1436,7 @@ function lancer(etat, s, vise, v, ecart, elan, montee = 0) {
   R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt;
   R.z = 0.02; R.vz = Math.max(0, montee);
   R.porteur = null;
-  R.passeDe = null; R.passeVers = null;
+  R.passeDe = null; R.passeVers = null; R.duels = null;
   s.lachee = BATON.lachee;
   s.charge = 0;
   toucher(etat, s, true);
@@ -2404,7 +2421,7 @@ export function reglesDeLaGlace() {
     `Il pousse par coups de patin, une jambe puis l'autre : ${dec(2 * FOULEE.cadence)} par seconde au départ, ${dec(2 * (FOULEE.cadence + FOULEE.parVitesse * PATIN.vMax))} à pleine vitesse ; le coup pousse ${Math.round(FOULEE.coup * 100)} % plus fort que la moyenne, et l'entre-deux d'autant moins.`,
     `Ses lames tiennent ${PATIN.adherence} m/s² de côté : à pleine vitesse, le virage le plus serré fait ${dec(PATIN.vMax ** 2 / PATIN.adherence, 0)} m de rayon ; à l'arrêt, il pivote à ${PATIN.pivot} rad/s. Une présence coûte ${dec(JAMBES.usure)} jambes par seconde à fond, le banc en rend ${JAMBES.repos} ; sous ${JAMBES.changement}, ou après ${JAMBES.presence} s, la ligne change à l'arrêt de jeu.`,
     `La lame tient la rondelle à ${dec(BATON.lame[0])} m devant ; plus loin que ${dec(PATIN.portee * PATIN.tenue)} m, elle est perdue. Une rondelle qui arrive à plus de ${kmh(BATON.reception)} km/h ne se prend pas : elle dévie. Le harpon porte à ${dec(HARPON.portee)} m devant, ${dec(HARPON.duree, 2)} s, et repose ${dec(HARPON.repos)} s.`,
-    `La passe part à ${kmh(BATON.passe)} km/h, plus ${dec(BATON.passeLoin)} m/s par mètre de plus, menée là où le coéquipier sera : celui que le bâton pointe à ${Math.round(PASSE.pointe * 57.3)}° près, sinon le mieux placé, jamais dans le vide. Elle part à l'appui du bouton. Le joueur visé présente sa lame : il la prend à ${dec(PASSE.tendue)} m d'elle, de tous les côtés ; un autre coéquipier sur sa route la laisse passer tant qu'elle file à plus de ${BATON.laisse} m/s ; le tir du poignet à ${kmh(BATON.tirMin)} km/h, le lancer frappé chargé ${dec(BATON.charge, 2)} s à ${kmh(BATON.tirMax)} km/h, le tir sur réception à ${Math.round(BATON.uneTemps * 100)} % du frappé sans charger ; la visée s'écarte de ±${dec(BATON.ecart * 57.3)}° (plus à pleine charge), et le tir part toujours vers le filet attaqué : le bâton choisit où (droit, le centre ; penché, le coin ; à fond de côté, ${Math.round(BATON.large * 100)} cm à côté du poteau).`,
+    `La passe part à ${kmh(BATON.passe)} km/h, plus ${dec(BATON.passeLoin)} m/s par mètre de plus, menée là où le coéquipier sera : celui que le bâton pointe à ${Math.round(PASSE.pointe * 57.3)}° près, sinon le mieux placé, jamais dans le vide. Elle part à l'appui du bouton. À travers un adversaire, un duel : quand elle touche sa lame ou son corps, il la coupe une fois sur deux à cotes égales, ${Math.round(PASSE.duel * 100)} % de plus ou de moins par point d'écart entre sa Défense et le Jeu du passeur (de ${Math.round(PASSE.duelMin * 100)} à ${Math.round(PASSE.duelMax * 100)} %). Le joueur visé présente sa lame : il la prend à ${dec(PASSE.tendue)} m d'elle, de tous les côtés ; un autre coéquipier sur sa route la laisse passer tant qu'elle file à plus de ${BATON.laisse} m/s ; le tir du poignet à ${kmh(BATON.tirMin)} km/h, le lancer frappé chargé ${dec(BATON.charge, 2)} s à ${kmh(BATON.tirMax)} km/h, le tir sur réception à ${Math.round(BATON.uneTemps * 100)} % du frappé sans charger ; la visée s'écarte de ±${dec(BATON.ecart * 57.3)}° (plus à pleine charge), et le tir part toujours vers le filet attaqué : le bâton choisit où (droit, le centre ; penché, le coin ; à fond de côté, ${Math.round(BATON.large * 100)} cm à côté du poteau).`,
     `Une mise en échec échange l'élan des deux corps (masse × vitesse) ; le moins lancé tombe ${dec(PATIN.sol)} s si l'écart dépasse ${CHUTE.seuil} kg·m/s (× son équilibre ; × ${dec(CHUTE.course)} sans le bouton d'élan, une collision de course), et lâche la rondelle. L'élan du bouton pousse ${ECHEC.accel} fois plus fort pendant ${dec(ECHEC.duree, 2)} s. Frapper qui n'a pas la rondelle depuis ${dec(ECHEC.recent)} s, ou par-derrière (qui te montrait déjà le dos quand tu t'es élancé) : ${MATCH.punition / 60} minutes.`,
     `Le gardien de cote 10 voit la rondelle ${Math.round(GARDIEN.reaction * 1000)} ms en retard et couvre ${dec(GARDIEN.demi * 2, 2)} m des ${dec(FILET.large, 2)} m du filet (sa cote Arrêts le rend plus vif et plus large) ; il bouge à ${kmh(GARDIEN.vMax)} km/h au plus ; il gèle ${Math.round(GARDIEN.couvre * 100)} % de ses arrêts (${Math.round(GARDIEN.mitaine * 100)} % des tirs hauts, la mitaine), les autres rebondissent à ${Math.round(GARDIEN.rebond * 100)} % de la vitesse — de côté, vers le coin, selon sa cote Arrêts. À angle fermé, il colle au poteau ; une rondelle libre sous ${GARDIEN.lente} m/s à ${dec(GARDIEN.demiCercle)} m de son filet, il va la couvrir s'il y est le premier ; le porteur qui arrive à ${dec(GARDIEN.harpon.portee)} m de lui, il le harponne (une chance sur ${Math.round(1 / (GARDIEN.harpon.chance + GARDIEN.harpon.parArret * 10))} à une cote de 10).`,
     `Le hors-jeu se siffle à l'entrée de la zone quand on y porte la rondelle ; lancée ou passée dedans, il est différé, levé si les attaquants ressortent, sifflé s'ils la touchent ; le dégagement refusé quand la rondelle lancée de sa moitié passe la ligne de but sans être touchée (permis en désavantage) ; Trois périodes, puis ${MATCH.prolongation / 60} minutes à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT}, puis ${MATCH.rondesFusillade} tirs de barrage et la mort subite ; en séries, la prolongation à cinq, autant qu'il en faut.`,
