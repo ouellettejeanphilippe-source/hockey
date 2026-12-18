@@ -798,6 +798,7 @@ function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
  * un joueur, en zone offensive : un anneau de 2,4 m pour les avants seuls laissait 1,0 coéquipier ouvert sur 4, aucun
  * 51 % du temps ; deux anneaux de 3,5 m, tous : 1,4 et 23 %. Desserrer la couverture adverse n'ajoutait rien.)
  */
+const LANCE = { marge: 1, couloir: 0.3 };   // l'ailier qui part en avance : à `marge` m de leur bleue, dans son couloir (part de la largeur)
 const OUVRIR = { rayon: 3.5, loin: 6, ligne: 3, libre: 0.35, reste: 0.3, filet: 4.5 };
 function souvrir(cible, tous, porteur, adv) {
   const postes = Object.values(tous), moi = postes.indexOf(cible);
@@ -853,8 +854,13 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
       // prend l'écran (et le poste du filet avec) ; les autres se partagent le reste.
       const E = enZone && u(porteur.x) <= LIGNE_BUT - 3 ? posteEcran(etat, s.equipe, a, R) : null;
       const auFiletF = E ? miens.filter(m => m !== porteur && m.poste !== 'D' && !(m.memo && m.memo.banc)).sort((p, q) => hyp(p.x - E.x, p.y - E.y) - hyp(q.x - E.x, q.y - E.y))[0] : null;
-      const tous = formationDe(s, a, 'attaque', porteur, [[porteur, porteur], [auFiletF, E]], miens);
-      cible = tous[s.id] || { x: s.x, y: s.y };
+      // LE LANCÉ : tant que la rondelle n'est pas chez eux, l'ailier le plus haut part en avance à leur bleue, de son
+      // côté, pour offrir la passe devant le porteur (il tient le poste le plus près de là, les autres se partagent le reste).
+      const coteDe = m => { const r = (m.memo && m.memo.role) || m.poste; return r === 'AG' ? -1 : r === 'AD' ? 1 : 0; };
+      const lance = enZone ? null : miens.filter(m => m !== porteur && coteDe(m) && !(m.memo && m.memo.banc)).sort((p, q) => u(q.x) - u(p.x))[0];
+      const ouLance = lance && { x: a * (BLEUE - LANCE.marge), y: a * coteDe(lance) * W * LANCE.couloir };
+      const tous = formationDe(s, a, 'attaque', porteur, [[porteur, porteur], [auFiletF, E], [lance, ouLance]], miens);
+      cible = lance === s ? ouLance : tous[s.id] || { x: s.x, y: s.y };
       if (auFiletF === s) cible = ecran = E;
       else if (E && strategieDe(etat, s.equipe).attaque === 'filet' && s.poste !== 'D') {
         // À l'attaque « filet », un deuxième avant devant le gardien : celui dont le poste en est le plus près.
