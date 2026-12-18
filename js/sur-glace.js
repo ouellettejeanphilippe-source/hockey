@@ -25,7 +25,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -524,7 +524,8 @@ function surTouche(ev) {
  * passé le centre, sans allié dans cette direction (à `PASSE.pointe` rad près) ; sinon la passe, à celui que le bâton
  * pointe ou au mieux placé. Le tir part d'autant plus fort que le doigt filait en quittant l'écran (`fort` px/ms : le
  * frappé chargé). Sans la rondelle : le porteur adverse à `pres` m, la mise en échec, droit sur lui ; sinon, ton joueur
- * devient le plus près de la rondelle. À la mise en jeu, lever le doigt la prend à la chute.
+ * devient celui qui sera le premier à la rondelle ; la passe en route vers toi, c'est le tir sur réception (chez eux) ou
+ * le une-deux. À la mise en jeu, lever le doigt la prend à la chute.
  *
  * AUX BOUTONS : le bâton patine, le losange fait les gestes ; lever le doigt ne fait rien.
  */
@@ -560,7 +561,9 @@ function brancherDoigt() {
         relachement = g && g.x * a > 0.3 && moi.x * a > 0 && !allie ? { tir: true, force: Math.min(1, file / UNE_MAIN.fort), g } : { passe: true, g };
       } else {
         const p = R.porteur ? etat.patineurs.find(q => q.id === R.porteur) : null, d = p ? Math.hypot(p.x - moi.x, p.y - moi.y) : 0;
-        relachement = p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } } : { changer: true, g: null };
+        // la passe roule vers celui que tu tiens (`recoitUnePasse`) : chez eux, le tir sur réception ; ailleurs, elle repart aussitôt (le une-deux)
+        relachement = recoitUnePasse(etat, moi) ? (moi.x * a > BLEUE ? { tir: true, force: 1, g } : { passe: true, g })
+          : p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } } : { changer: true, g: null };
       }
     }
     doigt = null;
