@@ -76,7 +76,6 @@ function espacer(s, miens, e, rayon = 2.2, adv = []) {
  * `FREIN_BLEUE`, le frein que l'IA se donne, un peu sous celui des lames) : il freine à temps, sans entrer avant la rondelle.
  */
 const FREIN_BLEUE = 12;   // m/s²
-const PASSE_VIVE = 3;     // m/s : plus lente, une passe est une rondelle libre, qu'on chasse
 const HORS_PORTEE = BATON.lame[0] + PATIN.portee + 0.3;   // m : plus loin que ça de la rondelle, la lame ne la touche pas
 /* Un coéquipier de `s` (autre que `sauf`) déjà dans la zone d'attaque : y faire entrer la rondelle serait un hors-jeu. */
 const unDesNotresDedans = (s, miens, a, sauf = null) => miens.some(m => m !== s && m !== sauf && m.x * a > BLEUE + 0.25);
@@ -355,7 +354,7 @@ function decider(etat, s) {
   // UNE PASSE DES NÔTRES EN ROUTE : le receveur va la chercher ; les autres prennent déjà leur poste autour de lui, au
   // lieu de foncer tous sur la rondelle (JP : *le positionnement des joueurs*). Ratée (elle file ailleurs ou meurt), on chasse.
   const receveur = !porteur && R.passeVers ? miens.find(m => m.id === R.passeVers) : null;
-  const enRoute = receveur && hyp(R.vx, R.vy) > PASSE_VIVE && (receveur.x - R.x) * R.vx + (receveur.y - R.y) * R.vy > 0;
+  const enRoute = receveur && hyp(R.vx, R.vy) > PASSE.vive && (receveur.x - R.x) * R.vx + (receveur.y - R.y) * R.vy > 0;
   if (enRoute && receveur === s) { const r = uneTemps(etat, s, but, u, adv, M); if (r) return r; }
   if (enRoute && receveur !== s) return soutenir(etat, s, a, but, u, miens, adv, receveur);
   return defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur);
