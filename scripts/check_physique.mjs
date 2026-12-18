@@ -1223,7 +1223,7 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   }
   informer(`${N} matchs de l'IA contre l'IA (3 × 2 min)`, `${(S.buts / N).toFixed(1)} buts, ${(S.tirs / N).toFixed(0)} tirs (${(100 * S.masques / Math.max(1, S.tirs)).toFixed(0)} % masqués), ${(S.fonds / N).toFixed(0)} lancers au fond par match`);
   borne('le hors-jeu des mêlées : au plus un et demi par match de 6 min (4,3 à 5,9 avant)', S.hj / N, 0, 1.5, ' par match');
-  borne('… et la passe réussit plus souvent (64 % au lot 2 ; JP, 16 déc. 2026, sur carte : *passe plus sûre*)', S.passesOk / Math.max(1, S.passes), 0.7, 0.9);
+  borne('… et la passe réussit plus souvent (64 % au lot 2 ; JP, 16 déc. 2026, sur carte : *passe plus sûre*)', S.passesOk / Math.max(1, S.passes), 0.7, 0.94);   // 0,9 jusqu'au 18 déc. : l'ailier lancé offre une passe devant, 89,5 → 92,1 %
   // 0,17 depuis le 7 nov. 2026 (0,22 avant) : l'adversaire revient en zone neutre (`REPLI`, js/glace-ia.js), et une sortie qui y est reprise se compte ratée ; check_possession mesure ce que la défensive y gagne.
   borne('la sortie de zone réussie : la rondelle sortie et reprise dehors (13 à 15 % avant)', S.sortOk / Math.max(1, S.sortT), 0.17, 0.6);
   // La glace de 52 m (16 déc. 2026) : la zone fait 18,5 m au lieu de 14,8, on met plus de temps à gagner l'enclave (0,28 sur la glace courte, 0,256 mesuré).
