@@ -171,6 +171,7 @@ let pause = false, gel = 0, secousse = null, tremble = { x: 0, y: 0 };
 let manettes = {};       // la manette de chaque humain, ce tour-ci : { A: Gamepad, B: Gamepad }
 let tenu = { start: false, haut: false, bas: false, a: false, b: false };   // les fronts de la manette au menu de pause
 let batons = { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } };   // la dernière poussée de chaque humain (le receveur de la passe se lit dessus)
+let fonce = null;        // à une main, l'id du porteur sur qui la charge en cours fonce
 let relachement = null;  // le geste à une main (`UNE_MAIN`), au doigt levé : { tir, passe, echec, changer, force, g } (`g` : où, sur la glace)
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
 let reprise = null;      // { attente, t, tBut, images, allume } : un but à rejouer
@@ -387,7 +388,7 @@ function lancer(e) {
   etat = e;
   arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
   arbitreReprise = bancsReprise = null; accessoires.clear();
-  trace = []; flash = { mot: '', reste: 0 }; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null;
+  trace = []; flash = { mot: '', reste: 0 }; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null;
   sprites.clear();
   el.innerHTML = `
@@ -560,7 +561,7 @@ function brancherDoigt() {
         relachement = g && g.x * a > 0.3 && moi.x * a > 0 && !allie ? { tir: true, force: Math.min(1, file / UNE_MAIN.fort), g } : { passe: true, g };
       } else {
         const p = R.porteur ? etat.patineurs.find(q => q.id === R.porteur) : null, d = p ? Math.hypot(p.x - moi.x, p.y - moi.y) : 0;
-        relachement = p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } } : { changer: true, g: null };
+        relachement = p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, vers: p.id, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } } : { changer: true, g: null };
       }
     }
     doigt = null;
@@ -618,14 +619,22 @@ function entrees() {
       if (relachement) {
         tir = tir || !!relachement.tir; passe = passe || !!relachement.passe; echec = echec || !!relachement.echec; changer = changer || !!relachement.changer;
         vif = { vif: true, force: relachement.force || 0, g: relachement.g };
+        if (relachement.echec) fonce = relachement.vers;
       }
     }
     const m = Math.hypot(sx, sy);
     if (m > 1) { sx /= m; sy /= m; }
-    const g = vif && vif.g ? vif.g : vif ? { x: 0, y: 0 } : versGlace(sx, sy);   // le geste à une main vise sur la glace, pas à l'écran
+    let g = vif && vif.g ? vif.g : vif ? { x: 0, y: 0 } : versGlace(sx, sy);   // le geste à une main vise sur la glace, pas à l'écran
     if (m > 0.1) batons[eq] = g;
     const ctl = etat.controles[eq];
     if (!ctl) continue;
+    // LA CHARGE À UNE MAIN va droit sur le porteur le temps de l'élan : le doigt levé, le bâton au neutre ne pousse pas, et
+    // elle partait en roue libre (18 déc. 2026). Le doigt reposé reprend la main.
+    if (eq === etat.humains[0] && fonce && !vif) {
+      const moi = etat.patineurs.find(p => p.id === ctl), lui = etat.patineurs.find(p => p.id === fonce);
+      if (m > 0.1 || !moi || !lui || !lui.surGlace || moi.elan <= 0) fonce = null;
+      else { const d = Math.hypot(lui.x - moi.x, lui.y - moi.y) || 1; g = { x: (lui.x - moi.x) / d, y: (lui.y - moi.y) / d }; }
+    }
     const porte = etat.rondelle.porteur === ctl;
     // B : la mise en échec, sans la rondelle. Y : changer de joueur ; avec la
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.

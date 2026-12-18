@@ -430,9 +430,9 @@ const COIN = { pres: 3.2, lent: 0.3, duree: 1.6 };
  * LA FEINTE de l'IA : un seul défenseur devant lui, entre `pres` et `loin` m, personne d'autre à `seul` m : `part` fois sur
  * cent par décision ; jamais moins de `espace` s après la précédente.
  * Depuis le 17 déc. 2026 (*ce que l'autre fait décide*), il répond aussi : un adversaire à `FEINTE.pres` m dont le harpon ou la
- * charge est en cours, il feinte `repond` fois sur cent par décision (les mains : rien d'automatique).
+ * charge est en cours, il feinte `repond` fois sur cent, un seul dé par geste (celui vu il y a moins de `memeGeste` s est déjà jugé).
  */
-const FEINTE_IA = { pres: 1.8, loin: 3.4, seul: 5, part: 0.12, espace: 3, repond: 0.35 };
+const FEINTE_IA = { pres: 1.8, loin: 3.4, seul: 5, part: 0.12, espace: 3, repond: 0.35, memeGeste: 0.15 };
 /*
  * L'AVANTAGE NUMÉRIQUE (le lot 6 ; mesuré, il ne valait rien : le club à cinq marquait 0,9 fois son rythme à forces
  * égales, le club à quatre aussi). En zone, le porteur lance de la pointe à travers l'écran — un coéquipier devant le
@@ -541,8 +541,12 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     }
   }
   // LA FEINTE : un seul défenseur devant, à portée de son harpon.
-  if (s.feinteRepos <= 0 && !s.aBout && adv.some(o => (o.harpon > 0 || o.elan > 0) && hyp(o.x - s.x, o.y - s.y) < FEINTE.pres) && etat.de() < FEINTE_IA.repond) {
-    return { x: Math.cos(s.cap), y: Math.sin(s.cap), feinte: true };
+  // Un seul dé par geste adverse (18 déc. 2026) : tiré à chaque décision de l'élan, `repond` faisait 52 feintes sur 60 charges.
+  const geste = adv.find(o => (o.harpon > 0 || o.elan > 0) && hyp(o.x - s.x, o.y - s.y) < FEINTE.pres);
+  if (geste) {
+    const neuf = !(memo.gesteVu === geste.id && etat.t - memo.gesteT < FEINTE_IA.memeGeste);
+    memo.gesteVu = geste.id; memo.gesteT = etat.t;
+    if (neuf && s.feinteRepos <= 0 && !s.aBout && etat.de() < FEINTE_IA.repond) return { x: Math.cos(s.cap), y: Math.sin(s.cap), feinte: true };
   }
   if (s.feinteRepos <= 0 && !s.aBout && etat.t - s.feinteT >= FEINTE_IA.espace && u(s.x) > -BLEUE) {
     const devant = adv.filter(o => { const dx = o.x - s.x, dy = o.y - s.y, d = hyp(dx, dy); return d < FEINTE_IA.seul && dx * Math.cos(s.cap) + dy * Math.sin(s.cap) > 0.5 * d; });
