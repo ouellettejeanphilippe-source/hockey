@@ -38,7 +38,7 @@ import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
-import { esc, estD, entierDeGraine, hache, poser, borne as clampN } from './util.js';
+import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN } from './util.js';
 
 const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 const SUIVI = 3;         // la vitesse à laquelle elle rattrape sa cible, par seconde (6 avant le 16 déc. 2026 ; JP : *elle bouge trop, trop brusque*)
@@ -391,12 +391,12 @@ function lancer(e) {
   images = []; reprise = null; rideau = null;
   sprites.clear();
   el.innerHTML = `
-    <canvas class="sg-canvas" aria-label="La patinoire"></canvas>
+    <canvas class="sg-canvas" role="img" aria-label="La patinoire"></canvas>
     <div class="sg-haut">
       <button type="button" class="sg-btn sg-fermer" data-sg="pause" aria-label="Pause">॥</button>
-      <div class="sg-tableau" role="status"></div>
-      <button type="button" class="sg-btn" data-sg="vue" aria-pressed="false" title="Toute la glace">⤢</button>
-      ${etat.match ? '' : '<button type="button" class="sg-btn" data-sg="centre" title="La rondelle au centre">↺</button>'}
+      <div class="sg-tableau" role="group" aria-label="Le pointage"></div>
+      <button type="button" class="sg-btn" data-sg="vue" aria-pressed="false" title="Toute la glace" aria-label="Toute la glace">⤢</button>
+      ${etat.match ? '' : '<button type="button" class="sg-btn" data-sg="centre" title="La rondelle au centre" aria-label="La rondelle au centre">↺</button>'}
     </div>
     <div class="sg-flash" aria-live="polite"></div>
     <div class="sg-puissance" hidden><div class="sg-puissance-plein"></div></div>
@@ -410,7 +410,7 @@ function lancer(e) {
       <button type="button" class="sg-rond sg-rond-tir" data-doigt="tir">Tir</button>
       <button type="button" class="sg-rond sg-rond-passe" data-doigt="passe">Passe</button>
     </div>
-    <div class="sg-pause" hidden>
+    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden>
       <div class="sg-pause-carte">
         <h2>Pause</h2>
         <button type="button" class="btn go" data-pause="reprendre">Reprendre</button>
@@ -1714,7 +1714,7 @@ function dessiner(now) {
   cx.fillStyle = COULEURS.noir; cx.fillRect(0, 0, w, h);
   // LA SECOUSSE : l'écran tremble sur un but, une barre, une mise en échec qui renverse.
   tremble = { x: 0, y: 0 };
-  if (secousse && now - secousse.t0 < secousse.dur) {
+  if (secousse && now - secousse.t0 < secousse.dur && !mouvementReduit()) {   // l'écran ne tremble pas pour qui a demandé moins de mouvement
     const f = 1 - (now - secousse.t0) / secousse.dur;
     tremble = { x: Math.round(Math.sin(now / 7) * secousse.amp * f), y: Math.round(Math.cos(now / 9) * secousse.amp * f) };
   }
