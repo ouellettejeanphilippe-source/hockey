@@ -152,7 +152,7 @@ function lesAffiches(ctx) {
   return [
     {
       id: 'rogue', nom: 'La<br>saison', mot: 'Tu es le DG. 82 soirs, un plafond qui mord, les séries.', etat: ctx.rogue.resume(),
-      image: `<img src="img/actions/${PHOTOS[Math.floor(Date.now() / 864e5) % PHOTOS.length]}.webp" alt="">`,
+      image: `<img src="img/actions/${PHOTOS[Math.floor(Date.now() / 864e5) % PHOTOS.length]}.webp" alt="" fetchpriority="high">`,
       actions: `<button type="button" class="btn gold" data-menu="rogue">${ctx.rogue.enCours ? 'Continuer' : 'Commencer'}</button>`
         + (ctx.beta ? `<button type="button" class="btn" data-menu="beta">${ctx.beta.enCours ? 'Continuer la bêta' : 'Bêta · à cartes'}</button>` : ''),
     },
@@ -245,13 +245,13 @@ function partiesHtml(ctx) {
     const G = GENRES[p.genre] || GENRES.saison;
     const estActive = p.id === ix.actif;
     return `<div class="menu-partie${estActive ? ' active' : ''}">
-      <div class="mp-tete"><span class="mp-ico">${G.ico}</span><b class="mp-titre">${esc(p.titre)}</b>${estActive ? '<span class="mp-badge">En cours</span>' : ''}${p.importee ? '<span class="mp-badge copie">Importée</span>' : p.copie ? '<span class="mp-badge copie">Copie</span>' : ''}</div>
+      <div class="mp-tete"><span class="mp-ico" aria-hidden="true">${G.ico}</span><b class="mp-titre">${esc(p.titre)}</b>${estActive ? '<span class="mp-badge">En cours</span>' : ''}${p.importee ? '<span class="mp-badge copie">Importée</span>' : p.copie ? '<span class="mp-badge copie">Copie</span>' : ''}</div>
       <div class="mp-etape">${esc(ligneResume(p) || 'Pas commencée')} · ${esc(quand(p.maj))}</div>
       <div class="mp-actions">
         <button type="button" class="btn small go" data-menu="reprendre" data-id="${p.id}">${estActive && ctx.enJeu ? 'Y retourner' : 'Continuer'}</button>
         <button type="button" class="btn small" data-menu="copier" data-id="${p.id}">Dupliquer</button>
         <button type="button" class="btn small" data-menu="exporter" data-id="${p.id}" title="Un fichier à transférer sur un autre appareil">📤 Exporter</button>
-        <button type="button" class="btn small danger" data-menu="supprimer" data-id="${p.id}"${estActive && ctx.enJeu ? ' disabled title="Partie en cours"' : ''}>✕</button>
+        <button type="button" class="btn small danger" data-menu="supprimer" data-id="${p.id}" aria-label="Supprimer ${esc(p.titre)}"${estActive && ctx.enJeu ? ' disabled title="Partie en cours"' : ''}>✕</button>
       </div>
     </div>`;
   };
@@ -259,14 +259,14 @@ function partiesHtml(ctx) {
     const ps = partiesDuGenre(g);
     return ps.length ? `<div class="menu-groupe"><div class="menu-groupe-t">${GENRES[g].ico} ${esc(GENRES[g].nom)} · ${ps.length}</div>${ps.map(ligne).join('')}</div>` : '';
   }).join('');
-  return `<section class="menu-parties"><h2 class="menu-parties-t">Parties · ${ix.parties.length}</h2>${groupes}
+  return `<section class="menu-parties" tabindex="-1" aria-labelledby="menuPartiesT"><h2 id="menuPartiesT" class="menu-parties-t">Parties · ${ix.parties.length}</h2>${groupes}
       <div class="menu-transfert">
         <button type="button" class="btn small" data-menu="importer" title="Une partie exportée d'un autre appareil">📁 Importer une partie</button>
         <input type="file" class="menu-fichier" accept=".json,application/json" hidden>
         <span class="menu-transfert-mot" role="status"></span>
       </div>
     </section>
-    <section class="menu-synchro" aria-labelledby="menuSynchroT">
+    <section class="menu-synchro" tabindex="-1" aria-labelledby="menuSynchroT">
       <h2 class="menu-parties-t" id="menuSynchroT">D'un appareil à l'autre</h2>
       <div class="menu-synchro-corps">${synchroHtml()}</div>
     </section>`;
@@ -328,12 +328,17 @@ function gesteDuMenu(m, b) {
   else if (quoi in FACONS) ctx[quoi]();
   else if (quoi === 'options') ctx.options();
   else if (quoi === 'regles') ctx.regles();
-  else if (quoi === 'parties' || quoi === 'synchro') m.querySelector(`.menu-${quoi}`).scrollIntoView({ block: 'start' });
+  else if (quoi === 'parties' || quoi === 'synchro') { const ou = m.querySelector(`.menu-${quoi}`); ou.scrollIntoView({ block: 'start' }); ou.focus({ preventScroll: true }); }   // le clavier et le lecteur d'écran y arrivent aussi
   else if (quoi === 'copier') { copier(id); dessiner(m); }
   else if (quoi === 'exporter') { const f = exporter(id); if (f) dire(m, livrer(f.nom, f.texte)); }
   else if (quoi === 'importer') m.querySelector('.menu-fichier').click();
   else if (quoi === 'supprimer') {
-    if (b.dataset.confirme !== '1') { b.dataset.confirme = '1'; b.textContent = 'Supprimer ?'; setTimeout(() => { if (b.isConnected) { b.dataset.confirme = ''; b.textContent = '✕'; } }, 2500); return; }
+    if (b.dataset.confirme !== '1') {
+      const nom = b.getAttribute('aria-label');   // l'étiquette suit ce que le bouton dit : la confirmation s'entend aussi
+      b.dataset.confirme = '1'; b.textContent = 'Supprimer ?'; b.setAttribute('aria-label', `${nom} ? Appuie encore pour confirmer`);
+      setTimeout(() => { if (b.isConnected) { b.dataset.confirme = ''; b.textContent = '✕'; b.setAttribute('aria-label', nom); } }, 2500);
+      return;
+    }
     supprimer(id); dessiner(m);
   }
 }
