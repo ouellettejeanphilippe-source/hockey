@@ -3417,7 +3417,7 @@ function formationDe(m, cote) {
   const sP = pos ? borne(profondeur(pos.r, but), 0, LONGUEUR) : LONGUEUR / 2;
   const cP = pos ? borne((pos.c - BUT_COL) / BUT_COL * sens, -1, 1) : 0;
   const nous = !!p && p.eq === cote;
-  const P = postesDeFormation(nous ? FORMATIONS.attaque : FORMATIONS.defense, uDe(sP), cP);
+  const P = postesDeFormation(nous ? FORMATIONS.attaque : p ? FORMATIONS.defense : FORMATIONS.libre, uDe(sP), cP);
   let libres = ROLES.map(role => ({ role, x: sDe(P[role].u) * CASE_M, y: P[role].c * BUT_COL * CASE_M }));
   const ou = x => ({ x: profondeur(x.r, but) * CASE_M, y: (x.c - BUT_COL) * sens * CASE_M });
   const postes = {};
