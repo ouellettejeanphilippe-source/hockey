@@ -1,0 +1,127 @@
+<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V36 · La carte se lit dans la main — trois maquettes</title><style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 400 800; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); }
+:root { --noir: #060507; --fond-2: #18171c; --filet: #2e2b31; --encre: #f2f4f7; --encre-2: #b6bdc8; --or: #d7b171; --bon: #46c98b; --mauvais: #e5707a; --display: "Barlow Condensed", "Arial Narrow", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px clamp(12px, 3vw, 40px) 64px; background: var(--noir); color: var(--encre); font: 500 15px/1.5 Manrope, system-ui, sans-serif; }
+h1 { margin: 0 0 6px; font: 800 34px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { margin: 48px 0 6px; font: 800 26px/1.05 var(--display); text-transform: uppercase; color: var(--or); }
+h3 { margin: 24px 0 8px; font: 800 18px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+p, li { max-width: 980px; color: var(--encre-2); } b, strong { color: var(--encre); }
+a { color: var(--or); }
+q { font-style: italic; color: var(--encre); }
+table { border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+th { font: 800 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-2); }
+td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.boite { overflow-x: auto; }
+.rang { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+figure { margin: 0; flex: none; }
+figure img { display: block; height: 560px; width: auto; border-radius: 18px; outline: 1px solid var(--filet); }
+figure.court img { height: 420px; } figure.large img { height: 420px; border-radius: 8px; }
+figcaption { margin-top: 6px; font: 700 14px/1.3 var(--display); color: var(--encre-2); max-width: 300px; }
+figcaption a { font-weight: 800; }
+.trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 16px 0; }
+.trois > div { padding: 16px; border-radius: 12px; background: var(--fond-2); }
+.trois h4 { margin: 0 0 6px; font: 800 20px/1.1 var(--display); text-transform: uppercase; color: var(--or); }
+.trois p { margin: 0 0 8px; }
+.reco { padding: 16px 20px; border-left: 4px solid var(--or); background: var(--fond-2); border-radius: 0 12px 12px 0; max-width: 980px; }
+</style></head><body>
+<h1>V36 · La carte se lit dans la main</h1>
+<p>JP, 18 déc. 2026 : <q>Le UI pour les cartes, c'est épouvantable comme joueur.</q> Sa direction, tranchée sur carte : <b>la carte se lit dans la main</b> (un nom lisible, une ligne d'effet chiffrée, le prix, la cible ; un toucher choisit et montre l'aperçu sur la glace, un second joue). Puis, le même jour : <q>Pas de texte par dessus le jeu, visuel plus clean et lisible.</q> Trois maquettes, trois partis pris pour tenir les deux. Le devis : <a href="../refonte-v36-main-lisible.md">docs/refonte-v36-main-lisible.md</a>.</p>
+
+<h3>Le constat (l'écran d'aujourd'hui, js/arret.js <code>momentHtml</code>)</h3>
+<ul>
+  <li>Une carte de la main fait 96 px de large (78 px sur écran court) ; son nom rétrécit avec sa longueur : environ 6 px en médiane, 150 noms sur 193 sous 8 px. La cible est cachée sous 220 px ; ni l'effet, ni le prix, ni le moment, ni la condition ne sont sur la face.</li>
+  <li>Lire puis jouer une carte : <b>4 touchers</b> (l'ouvrir en grand, la fermer, la glisser sur la glace, « Au jeu ») ; deux cartes : 7. La situation de l'arrêt est derrière « Détail ».</li>
+  <li>Sur la glace s'écrivent : la zone de jeu et ses mots (<code>.cj-zone</code>), le verdict de 2,1 s (<code>.gl-verdict</code>), le mot du geste et le nom du porteur (<code>.gl-mot</code>, <code>.gl-nom</code>).</li>
+</ul>
+
+<h3>Ce qui est pareil dans les trois</h3>
+<ul>
+  <li><b>La même situation, réelle</b> : 2e période, 12:40, tu perds 1-2 contre les Canadiens 1992-93, ils viennent de marquer (Damphousse, 12:21), mise en jeu au centre ; deux points de budget ; ta main de six cartes jouables et deux qui ne le sont pas, prises dans <code>CARTES</code> (js/combat.js) avec leurs vrais chiffres : <i>La réplique en trente secondes</i> (part 80 %), <i>Les jambes fraîches</i> (tes tirs ×1,3, 3 min), <i>Le chef du vestiaire</i>, <i>Tout sur le rouge</i> (2 points), le jeu de base et Le vidéo d'office, <i>Le vol</i> (le nom le plus court) et <i>Le jeu robuste dès la première présence</i> (le plus long du jeu, 39 lettres) pas à cet arrêt.</li>
+  <li><b>Deux touchers</b> : toucher une carte la choisit (elle se lève, cerclée d'or) et allume sur la glace ce qu'elle vise ; la retoucher la joue et lance la mise en jeu. Une deuxième carte touchée s'ajoute tant que le budget le permet. Le glisser sur la glace reste possible.</li>
+  <li><b>Les mots</b> : « Au jeu » voulait dire « jouer ici, continuer là ». Il part, avec « Passer » : le bouton du bas dit <b>Mise en jeu</b> (sans carte : le coach décide) ou <b>Jouer · mise en jeu</b> (une carte choisie). Jouer, c'est la carte ; la mise en jeu, c'est le match qui reprend, comme à l'aréna.</li>
+  <li><b>Rien d'écrit sur la glace</b> : sur la patinoire, seulement le visage visé qui s'allume, la flèche du jeu, la lumière rouge du but, le halo vert d'un effet qui court. Ce qui se dit va dans <b>la ligne de la glace</b>, sous elle (deux lignes réservées, à la place de <code>.gl-dit</code>), dans la situation au-dessus, ou sur la carte elle-même.</li>
+</ul>
+
+<div class="trois">
+  <div><h4>A · Le présentoir</h4><p>La rangée qui glisse sous la glace, comme JP l'a esquissée : le recto 5:7 grandit à 128 px et porte son nom, sa ligne d'effet, son prix, sa cible. Deux cartes entières et demie à l'écran.</p><p><a href="v36-main-a.html">Ouvrir A</a></p></div>
+  <div><h4>B · La carte couchée</h4><p>La carte de hockey horizontale (le carton couché qu'ont déjà les joueurs), en colonne au pouce, à côté de la glace debout : le nom tient sur une ligne ou deux à 15 px, l'icône dans le médaillon. Trois cartes entières.</p><p><a href="v36-main-b.html">Ouvrir B</a></p></div>
+  <div><h4>C · Le verso, en page de classeur</h4><p>La main montrée par le dos, le côté des chiffres d'une carte de hockey : ce qu'elle fait, qui, ce qu'elle coûte, sa condition. Six pochettes par page, qu'on feuillette comme l'Album ; la glace se couche au-dessus.</p><p><a href="v36-main-c.html">Ouvrir C</a></p></div>
+</div>
+
+<h3>Mesuré dans Chromium, aux trois tailles (le calcul est refait par le navigateur, pas estimé)</h3>
+<div class="boite"><table>
+<tr><th></th><th>A · présentoir</th><th>B · couchée</th><th>C · verso</th><th>Aujourd'hui</th></tr>
+<tr><td>Carte, 390 × 844</td><td class="n">128 × 179</td><td class="n">199 × 142</td><td class="n">111 × 156</td><td class="n">96 × 134</td></tr>
+<tr><td>Nom</td><td class="n">14 px, 3 lignes au plus</td><td class="n">15 px, 2 lignes au plus</td><td class="n">13 px, 4 lignes au plus</td><td class="n">≈ 6 px (médiane)</td></tr>
+<tr><td>Ligne d'effet</td><td class="n">13 px, 1 ligne</td><td class="n">15 px, 1 ligne</td><td class="n">13 px, 1 ou 2 lignes</td><td class="n">absente</td></tr>
+<tr><td>Cible, prix</td><td class="n">12 px · pastille 26 px</td><td class="n">12 px · pastille 26 px</td><td class="n">12 px · pastille 24 px</td><td class="n">cachée · absent</td></tr>
+<tr><td>Cartes entières à l'écran</td><td class="n">2 (et la 3e qui dépasse)</td><td class="n">3 sur 8</td><td class="n">6 sur 6 (la page)</td><td class="n">toutes, en éventail chevauché (44 px de chacune au moins)</td></tr>
+<tr><td>La glace, 390 × 844</td><td class="n">debout 140 × 330</td><td class="n">debout 163 × 383</td><td class="n">couchée 374 × 159</td><td class="n">debout</td></tr>
+<tr><td>360 × 640 : ce qui cède</td><td>la glace se couche (344 × 146), « qui saute » se plie dans le bas ; les cartes gardent 128 px</td><td>« qui saute » se plie ; la glace 150 × 352, la carte 182 × 130 ; toujours 3 entières</td><td>la page passe de six à trois pochettes (101 px) ; on feuillette plus</td><td>la patinoire disparaît sous la zone</td></tr>
+<tr><td>1440 × 900 : ce qui grandit</td><td>la carte 156 × 218, nom 16 px, effet 15 px, toute la main d'un coup ; à gauche, la carte choisie en entier</td><td>la glace 248 × 583, la carte 241 × 172, nom 17 px, 6 cartes sur 8 sans défiler (trois colonnes)</td><td>la glace se relève (257 × 605), toutes les cartes d'un coup, jouables et pas ici, versos de 163 px</td><td>rien</td></tr>
+<tr><td>Lire une carte</td><td class="n">0 toucher</td><td class="n">0</td><td class="n">0</td><td class="n">2</td></tr>
+<tr><td>Lire puis jouer une carte, jusqu'à la reprise</td><td class="n"><b>2</b></td><td class="n"><b>2</b></td><td class="n"><b>2</b></td><td class="n">4</td></tr>
+<tr><td>Deux cartes</td><td class="n">3</td><td class="n">3</td><td class="n">3</td><td class="n">7</td></tr>
+<tr><td>Pourquoi une carte ne se joue pas</td><td class="n">0 (sur sa face)</td><td class="n">0 (sur sa face)</td><td class="n">1 (l'onglet)</td><td class="n">2</td></tr>
+<tr><td>Changer qui saute</td><td class="n">1 (2 à 360 px)</td><td class="n">1 (2 à 360 px)</td><td class="n">2 au téléphone, 1 en grand</td><td class="n">1</td></tr>
+</table></div>
+<p>Aux 48 rendus (les cinq états, plus l'onglet « Pas à cet arrêt » de C, aux trois tailles) : aucun texte sous 12 px, aucun nom coupé (le pire, 39 lettres, compris), aucune cible sous 44 × 44, rien hors de l'écran, aucune page qui défile, <b>aucun texte sur la glace</b>.</p>
+
+<h2>A · Le présentoir</h2>
+<p>La rangée qui glisse sous la glace : d'abord ta main (ce que tu as pigé), puis le d'office gratuit, puis « Pas à cet arrêt (2) », éteintes, leur raison à la place de l'effet. La carte garde sa fenêtre et son icône ; la plaque porte le nom ; dessous, l'effet, la cible et la durée. Toutes les règles fermes de l'arrêt tiennent, sauf le toucher (il choisit au lieu d'ouvrir en grand) et la zone sur la glace (partie).</p>
+<div class="rang">
+  <figure><img src="v36/a-repos-390x844.png" alt="A, la main au repos, 390 × 844"><figcaption>Au repos · <a href="v36-main-a.html#repos">en vrai</a></figcaption></figure>
+  <figure><img src="v36/a-choisie-390x844.png" alt="A, La réplique choisie : Audette allumé sur la glace, la flèche vers le filet"><figcaption>Choisie : Audette s'allume, la flèche ; la ligne dit 80 % · <a href="v36-main-a.html#choisie">en vrai</a></figcaption></figure>
+  <figure><img src="v36/a-jouee-390x844.png" alt="A, la carte jouée : la lumière du but, la ligne dit ce qui a changé"><figcaption>Jouée : la lumière du but ; la ligne dit ce qui a changé · <a href="v36-main-a.html#jouee">en vrai</a></figcaption></figure>
+  <figure><img src="v36/a-duree-390x844.png" alt="A, Les jambes fraîches en cours, l'anneau de 1:38"><figcaption>La durée court : le halo vert, l'anneau · <a href="v36-main-a.html#duree">en vrai</a></figcaption></figure>
+  <figure><img src="v36/a-vide-390x844.png" alt="A, aucune carte jouable"><figcaption>Aucune carte jouable · <a href="v36-main-a.html#vide">en vrai</a></figcaption></figure>
+  <figure class="court"><img src="v36/a-choisie-360x640.png" alt="A à 360 × 640, la glace couchée"><figcaption>360 × 640 : la glace se couche</figcaption></figure>
+  <figure class="large"><img src="v36/a-choisie-1440x900.png" alt="A à 1440 × 900"><figcaption>1440 × 900</figcaption></figure>
+</div>
+
+<h2>B · La carte couchée</h2>
+<p>La main en colonne à droite de la glace debout, sous le pouce, qui défile de haut en bas. La carte couchée (7:5) donne au nom et à l'effet toute la largeur ; l'icône passe dans le médaillon du carton, comme le rond du club sur une carte de la glace. C'est la plus grande glace debout des trois au téléphone. Elle défait deux règles : le carton 5:7 des cartes de jeu et « la main du bas ».</p>
+<div class="rang">
+  <figure><img src="v36/b-repos-390x844.png" alt="B au repos"><figcaption>Au repos · <a href="v36-main-b.html#repos">en vrai</a></figcaption></figure>
+  <figure><img src="v36/b-choisie-390x844.png" alt="B, La réplique choisie"><figcaption>Choisie · <a href="v36-main-b.html#choisie">en vrai</a></figcaption></figure>
+  <figure><img src="v36/b-jouee-390x844.png" alt="B, jouée"><figcaption>Jouée · <a href="v36-main-b.html#jouee">en vrai</a></figcaption></figure>
+  <figure><img src="v36/b-duree-390x844.png" alt="B, la durée"><figcaption>La durée court · <a href="v36-main-b.html#duree">en vrai</a></figcaption></figure>
+  <figure><img src="v36/b-vide-390x844.png" alt="B, aucune carte jouable"><figcaption>Aucune carte jouable · <a href="v36-main-b.html#vide">en vrai</a></figcaption></figure>
+  <figure class="court"><img src="v36/b-choisie-360x640.png" alt="B à 360 × 640"><figcaption>360 × 640</figcaption></figure>
+  <figure class="large"><img src="v36/b-choisie-1440x900.png" alt="B à 1440 × 900"><figcaption>1440 × 900</figcaption></figure>
+</div>
+
+<h2>C · Le verso, en page de classeur</h2>
+<p>Le dos d'une carte de hockey, c'est là qu'on lit les chiffres (JP l'avait dit des cartes de jeu : <q>mettre les stats derrière la carte</q>). La main montre ses versos, six par page de classeur : ce qu'elle fait, qui elle vise, ce qu'elle coûte, sa condition si elle n'est pas remplie. On compare tout d'un coup d'œil ; « Pas à cet arrêt » est l'onglet d'à côté. Au téléphone, la page prend le bas et la glace se couche au-dessus. Le texte est le plus serré des trois (12 à 13 px).</p>
+<div class="rang">
+  <figure><img src="v36/c-repos-390x844.png" alt="C au repos"><figcaption>Au repos · <a href="v36-main-c.html#repos">en vrai</a></figcaption></figure>
+  <figure><img src="v36/c-choisie-390x844.png" alt="C, La réplique choisie"><figcaption>Choisie · <a href="v36-main-c.html#choisie">en vrai</a></figcaption></figure>
+  <figure><img src="v36/c-pas-390x844.png" alt="C, l'onglet Pas à cet arrêt"><figcaption>L'onglet « Pas à cet arrêt » · <a href="v36-main-c.html#pas">en vrai</a></figcaption></figure>
+  <figure><img src="v36/c-jouee-390x844.png" alt="C, jouée"><figcaption>Jouée · <a href="v36-main-c.html#jouee">en vrai</a></figcaption></figure>
+  <figure><img src="v36/c-duree-390x844.png" alt="C, la durée"><figcaption>La durée court · <a href="v36-main-c.html#duree">en vrai</a></figcaption></figure>
+  <figure><img src="v36/c-vide-390x844.png" alt="C, aucune carte jouable"><figcaption>Aucune carte jouable · <a href="v36-main-c.html#vide">en vrai</a></figcaption></figure>
+  <figure class="court"><img src="v36/c-choisie-360x640.png" alt="C à 360 × 640"><figcaption>360 × 640 : trois pochettes</figcaption></figure>
+  <figure class="large"><img src="v36/c-choisie-1440x900.png" alt="C à 1440 × 900"><figcaption>1440 × 900 : la glace se relève</figcaption></figure>
+</div>
+
+<h2>Ce qui s'écrivait sur la glace, et où ça va</h2>
+<div class="boite"><table>
+<tr><th>Aujourd'hui, par-dessus la patinoire</th><th>Dans les trois maquettes</th></tr>
+<tr><td><code>.gl-verdict</code> (<code>verdictHtml</code>, js/arret.js) : ta carte et son mot au centre, 2,1 s</td><td>la ligne de la glace (« But · Audette · 2-2 à 12:58 ») et une étiquette sous la carte jouée, gardées jusqu'au prochain arrêt ; sur la glace, la lumière rouge et la rondelle au fond</td></tr>
+<tr><td><code>.gl-mot</code> (<code>mot</code>, <code>tirer</code>, <code>signaler</code>, js/glace.js) : « Dupuis tire », « But · Tikkanen »</td><td>la ligne de la glace (<code>.gl-dit</code>, qui existe déjà) ; sur la glace, le geste seul</td></tr>
+<tr><td><code>.gl-nom</code> : le nom sous le visage du porteur</td><td>part : le visage cerclé d'or suffit, le nom est dans la ligne</td></tr>
+<tr><td><code>.cj-invite</code> « Dépose tes cartes sur la glace », <code>.cj-posees</code></td><td>part : la carte choisie reste dans la main, levée et cerclée d'or</td></tr>
+<tr><td><code>.cj-pied</code> (« Ils jouent … », le budget refusé), <code>.cj-eux</code> (leur trio, Att., Déf.)</td><td>la ligne de la glace</td></tr>
+<tr><td><code>.cj-jouer</code> (<code>.cj-pts</code>, « Au jeu », « Passer »)</td><td>les points sous la glace, à côté de l'élan ; « Mise en jeu » ou « Jouer · mise en jeu » dans le bas</td></tr>
+<tr><td><code>.cj-saute</code>, <code>.cj-su</code> (qui saute, et les noms)</td><td>une rangée sous la glace, T1 à T4 et P1 à P3 ; pliée dans le bas sur un écran court</td></tr>
+<tr><td><code>.cj-liens</code> (« Détail », « Paquet »), <code>.cj-detail</code></td><td>« Paquet » dans le bas ; « Détail » part : la situation est la ligne du haut, et en grand écran la colonne de gauche dit le reste</td></tr>
+</table></div>
+
+<h2>Ma recommandation</h2>
+<div class="reco"><p><b>B, la carte couchée.</b> Mesurée, c'est elle qui se lit le mieux : le nom à 15 px sur deux lignes au plus (le pire nom du jeu compris), l'effet à 15 px sur une ligne, trois cartes entières à l'écran, et la plus grande glace debout au téléphone (163 × 383). Elle reste une vraie carte de hockey (le carton couché existe déjà pour les joueurs). Elle coûte deux règles à redemander : le carton 5:7 des cartes de jeu et la main du bas. Si JP tient à ces deux règles, A : elle les garde toutes, au prix d'un nom à 14 px sur trois lignes et d'une carte et demie de moins à l'écran. C est la plus dense (tout se compare d'un coup) mais la plus serrée à lire, et elle couche la glace au téléphone.</p>
+<p><b>La question à JP</b> : laquelle des trois pour la main de l'arrêt, ou quel mélange ?</p></div>
+</body></html>
