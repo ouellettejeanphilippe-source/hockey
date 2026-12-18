@@ -28,7 +28,7 @@ import { tempsRestant, NOM_PERIODE, nomCourt, profil, motDeBlessure } from './re
 import { commentateur, nomDeMicro } from './commentaire.js';
 import { causeDuBut } from './causes.js';
 import { jouerSon } from './sons.js';
-import { ord, ordF, cap, nom, varsEquipe, generateur, adverse as autre } from './util.js';
+import { ord, ordF, cap, nom, varsEquipe, generateur, poser, adverse as autre } from './util.js';
 import { creerGlace } from './glace.js';
 
 /*
@@ -437,15 +437,16 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
 
   const majBoard = () => {
     const h = horloge();
-    board.querySelector('.live-per').textContent = h.per;
-    board.querySelector('.live-temps').textContent = h.temps;
-    board.querySelector('.live-tirs').textContent = h.tirs;
+    // À chaque image, mais écrit seulement ce qui a changé (`poser`) : six nœuds refaits 60 fois par seconde sinon.
+    poser(board.querySelector('.live-per'), h.per);
+    poser(board.querySelector('.live-temps'), h.temps);
+    poser(board.querySelector('.live-tirs'), h.tirs);
     const sit = board.querySelector('.live-situation');
-    sit.textContent = h.situation || '';
+    poser(sit, h.situation || '');
     sit.classList.toggle('on', !!h.situation);
     // Le chiffre, pas la case : la case garde son `<b>` pour le roulement du but.
-    board.querySelector('[data-cote="A"] > b').textContent = gA;
-    board.querySelector('[data-cote="B"] > b').textContent = gB;
+    poser(board.querySelector('[data-cote="A"] > b'), gA);
+    poser(board.querySelector('[data-cote="B"] > b'), gB);
     if (moteur && moteur.surTemps) moteur.surTemps(t);
     if (glace && moteur && moteur.jeu) glace.jouer(moteur.jeu(t), t, vitesse);
   };

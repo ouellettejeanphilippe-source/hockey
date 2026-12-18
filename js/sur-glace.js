@@ -38,7 +38,7 @@ import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
-import { esc, estD, entierDeGraine, hache, borne as clampN } from './util.js';
+import { esc, estD, entierDeGraine, hache, poser, borne as clampN } from './util.js';
 
 const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 const SUIVI = 3;         // la vitesse à laquelle elle rattrape sa cible, par seconde (6 avant le 16 déc. 2026 ; JP : *elle bouge trop, trop brusque*)
@@ -1862,11 +1862,10 @@ const horloge = s => { const t = Math.ceil(Math.max(0, s)); return `${Math.floor
 /*
  * LE DOM NE S'ÉCRIT QUE QUAND IL CHANGE (18 déc. 2026). Mesuré pendant un match au téléphone : 334 écritures et 202
  * nœuds créés par seconde — la barre du nom refaite, sa face comprise, chaque fois que la vitesse changeait d'un km/h,
- * et le mot des quatre boutons réécrit à chaque image. `poser` compare d'abord ; la barre ne se refait que si le
+ * et le mot des quatre boutons réécrit à chaque image. `poser` (js/util.js) compare d'abord ; la barre ne se refait que si le
  * joueur change, sa vitesse va dans son propre nœud ; les éléments se cherchent une fois par écran (`H`).
  */
 let H = null;
-const poser = (n, mot) => { if (n.textContent !== mot) n.textContent = mot; };
 function hud() {
   const M = etat.match;
   if (!H || H.el !== el || !H.T.isConnected) {
