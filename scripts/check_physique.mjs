@@ -809,6 +809,22 @@ const duel = (graine, point, appui, baton, clubs) => {
   exiger('… à cotes égales (10 contre 10), une fois sur deux', egal.arrivees >= 20 && egal.arrivees <= 40, `${egal.arrivees} rendues sur 60 (${attendu(10, 10)} %)`);
   exiger('… un grand défenseur (Défense 20) coupe presque toujours un passeur faible (Jeu 4)', bonDefenseur.arrivees <= 12, `${bonDefenseur.arrivees} rendues sur 60 (${attendu(4, 20)} %)`);
   exiger('… et une passe qui a gagné son duel arrive au coéquipier visé', bonPasseur.traversees === bonPasseur.arrivees && egal.traversees === egal.arrivees, `${bonPasseur.traversees + egal.traversees} duels gagnés, ${bonPasseur.arrivees + egal.arrivees} rendues`);
+  // LA PASSE MORTE (18 déc. 2026) : arrêtée sur la glace, elle n'est plus une passe ; l'adversaire qui patine dessus la prend,
+  // duel ou non (22 sur 40 passaient à travers, aussi longtemps qu'elle restait là).
+  let ramassees = 0;
+  for (let i = 0; i < 40; i++) {
+    const g = nouveauMatch({ graine: `morte-${i}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+    jouer(g, {}, 0.6); g.mej = null; g.enJeu = true;
+    const GA = surGlace(g, 'A'), GB = surGlace(g, 'B');
+    for (const q of [...GA, ...GB]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
+    const p = GA[0], v = GA[1], o = GB[0];
+    Object.assign(o, { x: 1, y: -5, cap: 0 });
+    Object.assign(g.rondelle, { x: 5, y: -5, z: 0, vz: 0, vx: 0, vy: 0, porteur: null, duels: null, passeDe: p.id, passeVers: v.id, dernier: { equipe: 'A', id: p.id, t: g.t, x: 5, lance: true } });
+    const immobiles = Object.fromEntries([...GA, ...GB].map(q => [q.id, { x: 0, y: 0 }]));
+    for (let t = 0; t < 3 && !g.rondelle.porteur; t += DT) avancer(g, { ...immobiles, [o.id]: { x: Math.sign(g.rondelle.x - o.x) || 1, y: 0 } }, DT);
+    if (g.rondelle.porteur === o.id) ramassees++;
+  }
+  exiger('une passe morte sur la glace n\'est plus une passe : l\'adversaire qui patine dessus la prend', ramassees === 40, `${ramassees} ramassées sur 40`);
 }
 
 /* ---------- le patin de plus : reculer, couper, sprinter ---------- */

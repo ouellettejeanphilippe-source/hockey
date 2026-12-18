@@ -614,11 +614,10 @@ function entrees() {
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
       passe = passe || touche.passe || boutons.passe; tir = tir || touche.tir || boutons.tir; echec = echec || touche.echec || boutons.echec;
       changer = changer || touche.changer || boutons.changer; recul = recul || touche.recul;
-      // le coup de doigt : une seule image, le geste part tout de suite
+      // le coup de doigt : le geste part au premier pas du moteur (la boucle l'efface alors)
       if (relachement) {
         tir = tir || !!relachement.tir; passe = passe || !!relachement.passe; echec = echec || !!relachement.echec; changer = changer || !!relachement.changer;
         vif = { vif: true, force: relachement.force || 0, g: relachement.g };
-        relachement = null;
       }
     }
     const m = Math.hypot(sx, sy);
@@ -693,6 +692,7 @@ function boucle(now) {
     if (passer()) { if (rideau) fermerRideau(); else finDeReprise(); }
     else {
       if (rideau) { camera(dt); dessiner(now); } else rejouer(dt, now);
+      relachement = null;
       hud();
       raf = requestAnimationFrame(boucle);
       return;
@@ -700,7 +700,11 @@ function boucle(now) {
   } else passer();
   // L'ARRÊT SUR IMAGE d'une mise en échec qui renverse (le hit stop) : quelques images où rien ne bouge.
   if (gel > 0) gel -= dt;
+  // Le coup de doigt attend un pas du moteur : à 120 Hz, une image sur quatre n'en fait aucun, et le geste s'y perdait
+  // (comme pendant l'arrêt sur image) ; en pause, il ne vaut plus.
+  const tAvant = etat.t;
   const ev = pause || gel > 0 ? [] : avancer(etat, e, dt);
+  if (pause || etat.t !== tAvant) relachement = null;
   if (!pause && etat.match) {
     arbitreVisuel = placerArbitre(arbitreVisuel, etat.rondelle, corpsDeGlace(etat), { L, W, COIN }, dt);
     garderImage(now);
