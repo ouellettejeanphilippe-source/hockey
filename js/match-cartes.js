@@ -14,14 +14,14 @@
  */
 import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { couleurVive } from './logos.js';
-import { creerMatch, avancer, lectureDuJeu, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, ADJOINTS, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN } from './combat.js';
+import { creerMatch, avancer, lectureDuJeu, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN } from './combat.js';
 import { chargerOrigines } from './origines.js';
 import { diffuserMatch } from './direct.js';
 import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel } from './arret.js';
 import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
 import { sommaireHtml } from './bilan.js';
 import { jeuDuCartable } from './cartable.js';
-import { A_COLLECTIONNER, BONUS, relireLaCollection } from './collection.js';
+import { A_COLLECTIONNER, relireLaCollection } from './collection.js';
 
 /* Les treize clubs-saisons du prototype, d'époques différentes (son scripts/clubs.mjs), et leur nom court. */
 const CLUBS = [['1976-77', 'MTL', 'Canadiens'], ['1974-75', 'PHI', 'Flyers'], ['1984-85', 'EDM', 'Oilers'], ['1992-93', 'PIT', 'Penguins'], ['2001-02', 'DET', 'Red Wings'],
@@ -192,21 +192,16 @@ function lancerDirect() {
 
 /*
  * TA COLLECTION, en feuille : chaque carte à collectionner, par sorte puis par niveau, celles que tu as avec leurs exemplaires
- * celles qui manquent en gris ; tes charges d'adjoint et tes bonus. Elle se remplit au Rogue · bêta, par ses pochettes ;
- * avant ta première, la même grille, toute grise.
+ * celles qui manquent en gris. L'album, et rien d'autre (V36, tranche 2) : les charges d'adjoint, les maudites et les bonus
+ * vivent dans la run. Elle se remplit au Rogue · bêta, par ses pochettes ; avant ta première, la même grille, toute grise.
  */
 function collectionHtml() {
   const J = relireLaCollection(jeuDuCartable());
   const tete = J ? `${Object.keys(J.cartes).length} sur ${A_COLLECTIONNER.length} cartes · ${pluriel(Object.values(J.cartes).reduce((a, x) => a + x.n, 0), 'exemplaire')}` : 'Elle commence à ta première pochette, au Rogue · bêta.';
   const sorte = (s, titre) => `<h4>${titre}</h4>${[1, 2, 3, 4, 5].map(niv => { const ks = A_COLLECTIONNER.filter(k => (CARTES[k].sorte || 'badge') === s && (CARTES[k].niveau || 1) === niv); if (!ks.length) return '';
     return `<div class="cj-table">${ks.map(k => { const x = J && J.cartes[k]; return `<span class="${x ? '' : 'cj-manque'}">${faceDeJeu({ cle: k, sorte: 'carte', fois: x ? x.n : 0 })}</span>`; }).join('')}</div>`; }).join('')}`;
-  const adj = J && Object.keys(J.adjoints).length ? `<ul class="jouees">${Object.entries(J.adjoints).map(([k, n]) => `<li><b>${ADJOINTS[k].ico} ${esc(ADJOINTS[k].nom)}</b><span>×${n}</span><em>${esc(ADJOINTS[k].texte)}</em></li>`).join('')}</ul>` : '<p class="rien">Aucune charge à toi : elles sortent des pochettes du Rogue · bêta.</p>';
-  const M = J && J.maudites ? Object.entries(J.maudites) : [];
-  const maudites = M.length ? `<h4>Tes cartes maudites</h4><div class="tuiles">${M.map(([k, n]) => tuile(k, `×${n} · toujours au paquet`)).join('')}</div>` : '';
-  const bonus = Object.entries(BONUS).map(([k, b]) => `<li><b>${esc(b.nom)}</b><span>×${J ? J.bonus[k] : 0}</span><em>${esc(b.dit)} ${esc(b.gagne)}</em></li>`).join('');
   return `<div class="feuille collection" role="dialog" aria-label="Ta collection"><div class="fh"><h3>Ta collection</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>
-    <p class="adt">${esc(tete)}</p>${sorte('badge', 'Les cartes de badge')}${sorte('jeu', 'Les jeux sur glace')}${sorte('cond', 'Les cartes à conditions')}${maudites}
-    <h4>Tes adjoints</h4>${adj}<h4>Tes bonus</h4><ul class="jouees">${bonus}</ul></div>`;
+    <p class="adt">${esc(tete)}</p>${sorte('badge', 'Les cartes de badge')}${sorte('jeu', 'Les jeux sur glace')}${sorte('cond', 'Les cartes à conditions')}</div>`;
 }
 
 /* ---------- le rendu ---------- */
