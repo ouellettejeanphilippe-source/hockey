@@ -343,7 +343,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     ['Chez toi, tu vois ce qu\'ils jouent avant de choisir ; sur la route, leur coach lit le genre de ta carte', /function montrerLeurChoix/.test(src('js/combat.js')) && /LIT_CLASSE/.test(src('js/combat.js')), 'le dernier changement'],
     [`${COLLECTION.PAQUET_MAX} cartes au plus`, true, 'le paquet de la bêta'],
     // Sur glace : les périodes au choix, la prolongation, les tirs de barrage (js/physique.js `MATCH`).
-    [`Trois périodes de ${periodes[0] / 60} à ${periodes.at(-1) / 60} minutes (${MATCH.periode / 60} par défaut), puis ${MATCH.prolongation / 60} minutes de prolongation à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT} et ${MATCH.rondesFusillade} tirs de barrage`, periodes.length > 1 && /periode: memo\.periode \|\| 180/.test(src('js/sur-glace.js')) && MATCH.periode === 180, 'les périodes de Sur glace'],
+    [`Trois périodes de ${periodes[0] / 60} à ${periodes.at(-1) / 60} minutes (${MATCH.periode / 60} par défaut), puis ${MATCH.prolongation / 60} minutes de prolongation à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT} et ${MATCH.rondesFusillade} tirs de barrage`, periodes.length > 1 && /periode: m\.periode \|\| MATCH\.periode/.test(src('js/sur-glace.js')), 'les périodes de Sur glace'],
     ['Rien ne compte pour ta partie', /Rien ne compte pour ta partie/.test(src('js/sur-glace.js')), 'Sur glace ne garde rien'],
     // Simulé : un match, une série, cent matchs (js/exhibition.js).
     [`une série 4 de 7, ou ${Number((src('js/exhibition.js').match(/jouerExhibition\(\[loc, vis\], graine, quoi, (\d+)\)/) || [])[1])} matchs`, />Série 4 de 7</.test(src('js/exhibition.js')), 'ce que Simulé joue'],
