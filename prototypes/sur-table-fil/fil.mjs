@@ -16,7 +16,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { batir } from './adaptateur.mjs';
-import { autoRoster, registerHiddenRatings, getHiddenRatings } from '../../js/sim.js';
+import { longueurDeSaison } from './saisons.mjs';
+import { autoRoster, registerHiddenRatings, getHiddenRatings, SLOTS } from '../../js/sim.js';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(ICI, '..', '..');
@@ -56,7 +57,36 @@ const VARIANTES = {
   'P-cote': { progres: 'cote' },
   'P-hab+B12-1': { progres: 'hab', blessure: { p: 1 / 12, matchs: 1 } },
   'P-2fois+B12-1': { progres: '2fois', blessure: { p: 1 / 12, matchs: 1 } },
+  // LES RÉPONSES DE JP (19 déc.) : une 2e habileté, 1 sur 12 et un match, les mêmes règles pour tous ; le remplaçant
+  // est le joueur suivant du banc (le réserviste de sa position, sinon celui au choix). Puis la mort, à trois fréquences.
+  'JP': { progres: 'hab', blessure: { p: 1 / 12, matchs: 1 }, banc: true },
+  'JP-M72': { progres: 'hab', blessure: { p: 1 / 12, matchs: 1 }, banc: true, mort: 1 / 72 },
+  'JP-M288': { progres: 'hab', blessure: { p: 1 / 12, matchs: 1 }, banc: true, mort: 1 / 288 },
+  'JP-M864': { progres: 'hab', blessure: { p: 1 / 12, matchs: 1 }, banc: true, mort: 1 / 864 },
+  // LE FIL DE JP AU COMPLET (19 déc.) : la blessure selon les matchs joués par le joueur (trois paliers, la moyenne
+  // à 1 sur 12), et la mort qui suit la blessure (une blessure sur 72 est mortelle : 1 sur 864 en moyenne).
+  'JP-final': { progres: 'hab', blessure: { p: 1 / 12, matchs: 1 }, banc: true, fragile: true, mortPart: 1 / 72 },
 };
+
+/* La chance de blessure d'un joueur mis au sol, selon la part de sa saison qu'il a jouée. */
+const chanceBlessure = p => {
+  const part = Math.min(1, (p.gp || 0) / longueurDeSaison(p.s));
+  return part >= 0.9 ? 1 / 16 : part < 0.6 ? 1 / 6 : 1 / 10;
+};
+
+/* Le joueur suivant du banc : pour chaque absent, le réserviste de sa position, sinon le réserviste au choix ; sinon la case reste vide (un rappel). */
+function alignementSans(roster, absent) {
+  const r = { ...roster };
+  const reserve = g => SLOTS.findIndex(x => x.scratch && x.group === g);
+  for (const [i, s] of SLOTS.entries()) {
+    if (s.scratch || s.group === 'G' || !r[i] || !absent(r[i])) continue;
+    delete r[i];
+    for (const j of [reserve(s.group), reserve('ANY')]) {
+      if (j >= 0 && r[j] && !absent(r[j])) { r[i] = r[j]; delete r[j]; break; }
+    }
+  }
+  return r;
+}
 
 /* L'habileté qu'un joueur gagne : celle du geste de son meilleur nombre, s'il ne l'a pas déjà. */
 const HAB_DU_NOMBRE = { TI: 'DECOCHE', MA: 'VOILEE', FO: 'EPAULE', PA: 'PATIN', DE: 'ACTIF' };
@@ -91,6 +121,7 @@ function jouerUnTournoi(t, V, M) {
   while (six.length < 6) { const c = clubs[Math.floor(tirage() * clubs.length)]; if (!six.includes(c)) six.push(c); }
   const rangForce = [...six].sort((a, b) => b.force - a.force);
   const blesses = new Map();      // joueur -> matchs d'absence qui restent
+  const morts = new Set();         // les joueurs qui ont quitté le tournoi
   const progres = new Map();      // joueur -> { habs: [], encore: false, bonus: 0 }
   const fiches = six.map(() => ({ V: 0, PTS: 0, BP: 0, BC: 0 }));
   const jetBlessure = rng(`fil-blessure-${t}`);
@@ -98,9 +129,12 @@ function jouerUnTournoi(t, V, M) {
 
   const jouer = (ia, ib, graine, phase) => {
     numero++;
+    const absent = p => morts.has(p) || (blesses.get(p) || 0) > 0;
     const sans = club => {
+      for (const p of Object.values(club.roster)) if (absent(p)) M.absences++;
+      if (V.banc) return alignementSans(club.roster, absent);
       const r = { ...club.roster };
-      for (const [k, p] of Object.entries(r)) if ((blesses.get(p) || 0) > 0) { delete r[k]; M.absences++; }
+      for (const [k, p] of Object.entries(r)) if (absent(p)) delete r[k];
       return r;
     };
     const A = T.equipeDeTable(six[ia].nom, six[ia].tag, sans(six[ia]), 'A');
@@ -131,7 +165,18 @@ function jouerUnTournoi(t, V, M) {
     // Seuls les deux clubs qui viennent de jouer purgent une absence : les autres n'ont pas encore joué leur match de la journée.
     for (const p of [...Object.values(six[ia].roster), ...Object.values(six[ib].roster)]) if ((blesses.get(p) || 0) > 0) blesses.set(p, blesses.get(p) - 1);
     M.auSol += auSol.length;
-    if (V.blessure) for (const p of auSol) if (jetBlessure() < V.blessure.p) { blesses.set(p, V.blessure.matchs); M.blessures++; }
+    // Un seul jet par contact qui met au sol : d'abord la mort (rare), puis la blessure.
+    if (V.blessure) for (const p of auSol) {
+      const x = jetBlessure();
+      if (V.fragile) {
+        const pb = chanceBlessure(p);
+        M.chanceSomme += pb; M.chanceN++;
+        if (x < pb * V.mortPart) { morts.add(p); M.morts++; } else if (x < pb) { blesses.set(p, V.blessure.matchs); M.blessures++; }
+        continue;
+      }
+      if (V.mort && x < V.mort) { morts.add(p); M.morts++; }
+      else if (x < (V.mort || 0) + V.blessure.p) { blesses.set(p, V.blessure.matchs); M.blessures++; }
+    }
     // Le joueur du match progresse.
     const mvp = V.progres && joueurDuMatch(r);
     if (mvp) {
@@ -159,6 +204,7 @@ function jouerUnTournoi(t, V, M) {
   const d1 = jouer(cl[1], cl[2], `fil-${t}-d1`, 'series');
   const champion = jouer(d0, d1, `fil-${t}-f`, 'series');
   M.tournois++;
+  if (morts.size) M.tournoisMort = (M.tournoisMort || 0) + 1;
   if (six[champion] === rangForce[0]) M.championFort++;
   if (six[d0] === rangForce[0] || six[d1] === rangForce[0]) M.finaleFort++;
 }
@@ -180,7 +226,7 @@ if (arg === '--verifier') {
 const V = VARIANTES[arg];
 if (!V) throw new Error(`variante inconnue : ${arg} (${Object.keys(VARIANTES).join(', ')})`);
 const N = Number(process.argv[3] || 100);
-const M = { variante: arg, tournois: 0, matchs: 0, buts: 0, championFort: 0, finaleFort: 0, auSol: 0, blessures: 0, absences: 0, progres: 0, progresFort: 0, deuxiemes: 0, cachotFin: 0, cachotTours: 0,
+const M = { variante: arg, morts: 0, chanceSomme: 0, chanceN: 0, tournois: 0, matchs: 0, buts: 0, championFort: 0, finaleFort: 0, auSol: 0, blessures: 0, absences: 0, progres: 0, progresFort: 0, deuxiemes: 0, cachotFin: 0, cachotTours: 0,
   phases: { debut: { n: 0, fort: 0 }, fin: { n: 0, fort: 0 }, series: { n: 0, fort: 0 } } };
 for (let t = 0; t < N; t++) jouerUnTournoi(t, V, M);
 const pc = (a, b) => +(100 * a / Math.max(1, b)).toFixed(1);
@@ -192,6 +238,8 @@ console.log(JSON.stringify({
   fortGagneDebut: pc(M.phases.debut.fort, M.phases.debut.n), fortGagneFin: pc(M.phases.fin.fort, M.phases.fin.n), fortGagneSeries: pc(M.phases.series.fort, M.phases.series.n),
   championLePlusFort: pc(M.championFort, M.tournois), finalisteLePlusFort: pc(M.finaleFort, M.tournois),
   auSolParEquipe: +(M.auSol / equipesMatchs).toFixed(2), blessuresParEquipe: +(M.blessures / equipesMatchs).toFixed(3), absentsParEquipe: +(M.absences / equipesMatchs).toFixed(3),
+  chanceMoyenne: M.chanceN ? `1 sur ${(M.chanceN / M.chanceSomme).toFixed(2)}` : null,
+  mortsParTournoi: +(M.morts / Math.max(1, M.tournois)).toFixed(2), tournoisAvecUnMort: M.tournoisMort,
   progres: M.progres, progresDesDeuxPlusForts: pc(M.progresFort, M.progres), deuxiemesUtilisations: M.deuxiemes,
   cachotAuSifflet: pc(M.cachotFin, equipesMatchs), cachotToursMoyens: +(M.cachotTours / Math.max(1, M.cachotFin)).toFixed(1),
 }));

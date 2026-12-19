@@ -1,6 +1,18 @@
 # Refonte — V38 · Sur table, le fil du tournoi
 
-**Un devis court, à trancher par JP.** JP, le 19 déc. 2026, sur carte, à la question *rien ne survit d'un match à l'autre du tournoi de Sur table : on met un fil ?* : *Habileté, blessure, etc*. Il veut un fil à la Blood Bowl — la progression des joueurs ET les blessures, et ce qui va avec — et il accepte que ça touche « aucune cote neuve » (V25 A2) et « les cartes restent telles quelles » pour ce mode (docs/decisions.md, « Sur table : un fil entre les matchs du tournoi »). Ce devis mesure deux ou trois variantes de chaque forme et rend les questions ; **rien ne se code avant ses réponses**. Il s'appuie sur le moteur du tour d'équipe (V37, #563).
+**Un devis tranché.** JP a répondu le 19 déc. 2026, sur carte (partie 0) ; la mort, qu'il a ajoutée, est mesurée à la partie 3 bis.
+
+## 0. Les décisions de JP (19 déc. 2026, sur carte)
+
+1. **Ce qui se gagne** : *Une 2e habileté*, au joueur du match.
+2. **La blessure** : *1 sur 12, 1 match* — un contact qui met au sol blesse une fois sur douze, et le blessé rate un match.
+3. **Le cachot reporté** : *Non*.
+4. **Les matchs entre adversaires** : *Oui, mêmes règles* pour les six clubs.
+5. **Le « etc »** : *La mort d'un joueur* — rare, à la Blood Bowl : il quitte le tournoi.
+
+Le remplaçant d'un blessé ou d'un mort : **le joueur suivant du banc** (le réserviste de sa position, sinon le réserviste au choix ; sinon un rappel). C'est le plus sobre, et c'est le même pour les deux.
+
+**La question telle qu'elle était posée.** Un devis court, à trancher par JP. JP, le 19 déc. 2026, sur carte, à la question *rien ne survit d'un match à l'autre du tournoi de Sur table : on met un fil ?* : *Habileté, blessure, etc*. Il veut un fil à la Blood Bowl — la progression des joueurs ET les blessures, et ce qui va avec — et il accepte que ça touche « aucune cote neuve » (V25 A2) et « les cartes restent telles quelles » pour ce mode (docs/decisions.md, « Sur table : un fil entre les matchs du tournoi »). Ce devis mesure deux ou trois variantes de chaque forme et rend les questions ; **rien ne se code avant ses réponses**. Il s'appuie sur le moteur du tour d'équipe (V37, #563).
 
 ## 1. Ce que JP a dit
 
@@ -37,7 +49,11 @@ Son ailier a marqué deux buts au premier match : il revient au deuxième avec u
 
 **Le joueur du match**, dans le prototype : le plus de points (deux par but, un par passe) chez le gagnant ; à défaut, le plus de mises en échec. Un joueur ne gagne qu'une habileté et qu'une deuxième utilisation ; +1 deux fois au plus. **La blessure** : un rappel (les nombres de base, 3 partout) joue à sa place, comme le remplaçant de Blood Bowl.
 
-## 4. Les questions pour JP
+## 3 bis. La mort, mesurée (19 déc. 2026, après les réponses de JP)
+
+§MORT
+
+## 4. Les questions pour JP (telles qu'elles ont été posées ; les réponses sont à la partie 0)
 
 **Q1. Ce qui se gagne.**
 - **(a) Une deuxième habileté, au joueur du match (recommandée).** La plus lisible : un mot de plus sur la carte du joueur (« Décoché + Passe voilée »), aucune cote neuve. Le plus fort n'en profite pas plus (champion 27 % contre 37 %, dans le bruit).
