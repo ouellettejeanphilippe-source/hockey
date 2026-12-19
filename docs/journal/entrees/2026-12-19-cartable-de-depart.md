@@ -1,4 +1,4 @@
-# 19 déc. 2026 - Le cartable de départ, fourni au plancher
+# 19 déc. 2026 - Le cartable de départ, fourni au plancher (4.135.0)
 
 **À la toute première run, un club modeste fournit dix-sept joueurs, chacun au salaire du plancher : six tours de repêchage au lieu de vingt-trois. La première run reste dure (séries 34 %, congédié 10 %, à 256 graines).**
 
