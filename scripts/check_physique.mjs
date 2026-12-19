@@ -43,6 +43,7 @@
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
+import { surLaLigne } from '../js/util.js';
 import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
 import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE } from '../js/glace-ia.js';
 
@@ -1238,7 +1239,8 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   for (const s of surGlace(e, 'B')) Object.assign(s, { x: -18, y: s.y });
   jouer(e, { [porteur.id]: { x: 0, y: 0 } }, 3);
   const Gd = e.gardiens.find(g => g.equipe === 'B');
-  const ligne = s => { const dx = e.rondelle.x - Gd.x, dy = e.rondelle.y - Gd.y, d = Math.hypot(dx, dy), t = ((s.x - Gd.x) * dx + (s.y - Gd.y) * dy) / d; return { t, ecart: Math.abs((s.x - Gd.x) * dy - (s.y - Gd.y) * dx) / d }; };
+  // la même ligne que le moteur (`surLaLigne`) : `t` en mètres devant le gardien, l'écart à la ligne
+  const ligne = s => { const { t, ecart } = surLaLigne(s.x, s.y, Gd.x, Gd.y, e.rondelle.x, e.rondelle.y); return { t: t * Math.hypot(e.rondelle.x - Gd.x, e.rondelle.y - Gd.y), ecart }; };
   const auFilet = A.filter(s => s !== porteur && s.poste !== 'D').map(s => ({ s, ...ligne(s) })).sort((p, q) => p.ecart - q.ecart)[0];
   exiger('l\'IA envoie un avant au filet, sur la ligne de la rondelle au gardien : l\'écran', auFilet.ecart < GARDIEN.ecranLarge + PATIN.rayon && auFilet.t > GARDIEN.ecranPres && auFilet.t < 3.5, `${auFilet.s.poste} à ${auFilet.t.toFixed(1)} m devant le gardien, ${auFilet.ecart.toFixed(2)} m de la ligne (le poste : ${ECRAN_D.distance} m)`);
 }

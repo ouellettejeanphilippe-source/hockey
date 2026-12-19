@@ -33,7 +33,7 @@
  * Le moteur de la saison (js/sim.js) reste le moteur des matchs du jeu : celui-ci joue UNE glace, à la main.
  */
 import { facteurPunitionsEpoque } from './sim.js';
-import { generateur, gauss, entierDeGraine, borne as clamp, adverse as autre } from './util.js';
+import { generateur, gauss, entierDeGraine, borne as clamp, adverse as autre, surLaLigne } from './util.js';
 
 const PIED = 0.3048;
 /*
@@ -804,12 +804,10 @@ function manier(etat, s, e, ev) {
   s.lat += clamp(lat - s.lat, -pas, pas);
   s.av += clamp(av - s.av, -pas, pas);
 }
-/* Le corps du porteur entre le harponneur et la rondelle : la ligne de l'un à l'autre passe par lui. */
-function corpsEntre(h, p, R) {
-  const dx = R.x - h.x, dy = R.y - h.y, d2 = dx * dx + dy * dy || 1e-9;
-  const t = ((p.x - h.x) * dx + (p.y - h.y) * dy) / d2;
-  if (t <= 0 || t >= 1) return false;
-  return hyp(p.x - (h.x + t * dx), p.y - (h.y + t * dy)) < p.rayon + PROTEGE.marge;
+/* Le corps du porteur `p` entre `h` (le harponneur, le chasseur de l'IA) et la rondelle : la ligne de l'un à l'autre passe par lui (`PROTEGE`). */
+export function corpsEntre(h, p, R) {
+  const { t, ecart } = surLaLigne(p.x, p.y, h.x, h.y, R.x, R.y);
+  return t > 0 && t < 1 && ecart < p.rayon + PROTEGE.marge;
 }
 /* LE REVERS : la rondelle part-elle de l'autre côté du corps (la lame passée de l'autre côté, ou lancée trop loin vers lui) ? */
 export function auRevers(s, ang) {
@@ -1569,13 +1567,11 @@ export function miroirDeBande(x0, y0, m, b) {
   return { x: m.x, y: ym, xh, ok: Math.abs(xh) < L / 2 - COIN && Math.sign(b - y0) === Math.sign(b) && Math.sign(b - m.y) === Math.sign(b) };
 }
 const couvertSur = (etat, eq, x0, y0, x1, y1) => {
-  const dx = x1 - x0, dy = y1 - y0, d2 = dx * dx + dy * dy || 1e-9;
   let n = 0;
   for (const o of etat.patineurs) {
     if (!o.surGlace || o.equipe === eq) continue;
-    const u = ((o.x - x0) * dx + (o.y - y0) * dy) / d2;
-    if (u < 0.1 || u > 1) continue;
-    if (hyp(o.x - (x0 + u * dx), o.y - (y0 + u * dy)) < BANDE_PASSE.couvre) n++;
+    const { t, ecart } = surLaLigne(o.x, o.y, x0, y0, x1, y1);
+    if (t >= 0.1 && t <= 1 && ecart < BANDE_PASSE.couvre) n++;
   }
   return n;
 };
@@ -1823,11 +1819,7 @@ function aJouer(etat, Gd, vu) {
   });
 }
 /* La distance d'un point au segment de a à b. */
-function auSegment(p, a, b) {
-  const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy || 1e-9;
-  const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / d2, 0, 1);
-  return hyp(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-}
+const auSegment = (p, a, b) => surLaLigne(p.x, p.y, a.x, a.y, b.x, b.y, true).ecart;
 /*
  * LE GARDIEN JOUE LA RONDELLE : hors du trapèze, deux minutes ; sinon une remise au coéquipier ouvert (un défenseur
  * d'abord), menée là où il patine, ou, personne d'ouvert, le long de la bande de son côté, vers le haut de la glace.
@@ -1874,13 +1866,13 @@ function punirLeGardien(etat, Gd, ev) {
 }
 /* L'écran : le patineur (pas le porteur) qui se tient sur la ligne de la rondelle au gardien, entre les deux. */
 function masque(etat, Gd) {
-  const R = etat.rondelle, dx = Gd.x - R.x, dy = Gd.y - R.y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2);
+  const R = etat.rondelle, dx = Gd.x - R.x, dy = Gd.y - R.y, d = Math.sqrt(dx * dx + dy * dy);
   if (d < GARDIEN.ecranLoin) return null;
   for (const p of etat.patineurs) {
     if (!p.surGlace || p.id === R.porteur || p.auSol > 0) continue;
-    const t = ((p.x - R.x) * dx + (p.y - R.y) * dy) / d2;
+    const { t, ecart } = surLaLigne(p.x, p.y, R.x, R.y, Gd.x, Gd.y);
     if (t <= 0 || (1 - t) * d < GARDIEN.ecranPres) continue;
-    if (hyp(p.x - (R.x + t * dx), p.y - (R.y + t * dy)) < p.rayon + GARDIEN.ecranLarge) return p.id;
+    if (ecart < p.rayon + GARDIEN.ecranLarge) return p.id;
   }
   return null;
 }

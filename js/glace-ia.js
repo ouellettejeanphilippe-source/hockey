@@ -49,8 +49,8 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, ECHEC, distanceDArret, coteOuvert, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
-import { borne as clamp, adverse as autre } from './util.js';
+import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { borne as clamp, adverse as autre, surLaLigne } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
 const hyp = Math.hypot;
@@ -114,11 +114,9 @@ const dansLaGlace = (x, y) => ({ x: clamp(x, -(LIGNE_BUT - 1), LIGNE_BUT - 1), y
 
 /* Le couloir d'un lancer ou d'une passe est-il ouvert ? Aucun adversaire à moins de `marge` de la ligne, passé le premier mètre. */
 function couloirOuvert(x0, y0, x1, y1, adv, marge = 1.2, jusqua = 1, depuis = 0.08) {
-  const dx = x1 - x0, dy = y1 - y0, d2 = dx * dx + dy * dy || 1e-9;
   for (const o of adv) {
-    const u = ((o.x - x0) * dx + (o.y - y0) * dy) / d2;
-    if (u < depuis || u > jusqua) continue;
-    if (hyp(o.x - (x0 + u * dx), o.y - (y0 + u * dy)) < marge) return false;
+    const { t, ecart } = surLaLigne(o.x, o.y, x0, y0, x1, y1);
+    if (t >= depuis && t <= jusqua && ecart < marge) return false;
   }
   return true;
 }
@@ -989,12 +987,6 @@ function posteEcran(etat, eq, a, R) {
   return { x: a * Math.min((gx + dx / d * ECRAN_D.distance) * a, LIGNE_BUT - ECRAN_D.prof), y: clamp(gy + dy / d * ECRAN_D.distance, -ECRAN_D.large, ECRAN_D.large) };
 }
 
-/* La rondelle derrière le corps du porteur, vue de `s` : la ligne de `s` à elle passe par lui (`PROTEGE`). */
-function corpsDevant(s, p, R) {
-  const dx = R.x - s.x, dy = R.y - s.y, d2 = dx * dx + dy * dy || 1e-9;
-  const t = ((p.x - s.x) * dx + (p.y - s.y) * dy) / d2;
-  return t > 0 && t < 1 && hyp(p.x - (s.x + t * dx), p.y - (s.y + t * dy)) < p.rayon + PROTEGE.marge;
-}
 
 /* ---------- l'équipe sans la rondelle ---------- */
 function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
@@ -1050,7 +1042,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       // Le harpon à portée, de face ; la mise en échec de face, en fonçant — jamais par-derrière, c'est deux minutes. La
       // rondelle cachée derrière son corps (il protège, le lot 3), on ne harponne pas dans le dos : on le serre et on attend.
       // Collé à lui, de côté (le lot 4) : on lui soulève le bâton, caché ou pas — le même bouton que le harpon.
-      const cachee = corpsDevant(s, porteur, R);
+      const cachee = corpsEntre(s, porteur, R);
       if (s.harponRepos <= 0 && leveraitLeBaton(etat, s)) { if (etat.de() < 0.3) e.tir = true; }
       else if (d < HARPON.portee + 0.3 && devant && !cachee && s.harponRepos <= 0 && etat.de() < 0.5) e.tir = true;
       const vs = hyp(s.vx, s.vy) || 1e-9;
