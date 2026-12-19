@@ -23,7 +23,9 @@ node mesurer.mjs R-14-contact -- 50
 
 Chaque variante joue les mêmes 100 paires de vrais clubs (ceux de `check_table`, pris à pas fixe dans les 55 saisons), deux fois chacune en échangeant les côtés, sur les mêmes graines.
 
-## L'état : conclu (18 déc. 2026)
+## L'état : conclu (18 déc. 2026), remis en état le 19 déc.
+
+Le 19 déc., l'adaptateur a suivi le js/table.js de la 4.97.0 (un seul duel par geste, le poste tenu) ; `V0`, `R-12-contact`, `R-14-contact` et `R-16-contact` ont été rejoués sur ce moteur-là (les autres lignes de `resultats.md` sont du 18 déc.). La variante retenue par JP, `R-14-contact`, bouge peu : 2,73 buts au lieu de 2,76, 18,2 mises en échec au lieu de 18,4.
 
 `node match.mjs --verifier` : 30 matchs, zéro écart avec le vrai moteur. Les chiffres complets sont dans `resultats.md`.
 

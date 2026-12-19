@@ -77,7 +77,7 @@ function meilleur(m, p) {
     // Sans la rondelle, une esquive ratée met au sol et finit le tour : la balance le paie.
     opts = opts.map(o => {
       if (o.type !== 'deplacer' || E.porteur(m) === p || !E.esquiveRequise(m, p, o.vers)) return o;
-      const c = E.chancesDe(E.modEsquive(m, p, o.vers));
+      const c = E.chancesDe(E.duelEsquive(m, p, o.vers));
       return { ...o, val: c * o.val - (1 - c) * 4 };
     });
   }
@@ -96,22 +96,22 @@ function chanceQuiCoupe(m, p, o) {
   const porte = E.porteur(m) === p;
   if (o.type === 'deplacer') {
     if (!E.esquiveRequise(m, p, o.vers) || (!porte && !cfg.esquiveTous)) return null;
-    return E.chancesDe(E.modEsquive(m, p, o.vers));
+    return E.chancesDe(E.duelEsquive(m, p, o.vers));
   }
-  if (o.type === 'passe') return o.cible.st ? E.chancesDe(E.modPasse(m, p, o.cible)) : null;
-  if (o.type === 'tir') return E.chancesDe(E.modTir(m, p));
-  if (o.type === 'devie') return E.chancesDe(E.modDevie(m, p, o.cible));
-  if (o.type === 'dejouer') return E.chancesDe(E.modDejouer(m, p, o.cible));
+  if (o.type === 'passe') return o.cible.st ? E.chancesDe(E.duelPasse(m, p, o.cible)) : null;
+  if (o.type === 'tir') return E.chancesDe(E.duelTir(m, p));
+  if (o.type === 'devie') return E.chancesDe(E.duelDevie(m, p, o.cible));
+  if (o.type === 'dejouer') return E.chancesDe(E.duelFeinte(m, p, o.cible));
   if (!cfg.contactRevirement) return null;
-  if (o.type === 'echec') return E.chancesDe(E.modEchec(m, p, o.cible));
-  if (o.type === 'vol') return E.chancesDe(E.modVol(m, p, o.cible));
+  if (o.type === 'echec') return E.chancesDe(E.duelEchec(m, p, o.cible));
+  if (o.type === 'vol') return E.chancesDe(E.duelVol(m, p, o.cible));
   return null;
 }
 
 function tourEquipe(m, S) {
   const cote = m.tour, t0 = m.tours, mn0 = m.mains[cote];
   const enCours = () => !m.fini && m.tour === cote && m.tours === t0 && m.mains[cote] === mn0;
-  E.iaDesert(m);
+  E.retirerGardien(m, cote);
   if (enCours()) E.iaChanger(m, cote);
   const eq = E.eqDe(m, cote);
   let acts = 0, gestes = 0, de = 0;
@@ -131,8 +131,8 @@ function tourEquipe(m, S) {
   let garde = 0;
   while (enCours() && garde++ < 80) {
     const x = E.receptionPossible(m);
-    if (x && E.chancesDe(E.modTir(m, x)) >= 0.25) { E.jouerGeste(m, x, { type: 'reception' }, cote, true); gestes++; de++; continue; }
-    const r = E.repreneursDe(m).map(y => ({ y, c: E.chancesDe(E.modReprise(m, y)) })).sort((a, b) => b.c - a.c)[0];
+    if (x && E.chancesDe(E.duelTir(m, x)) >= 0.25) { E.jouerGeste(m, x, { type: 'reception' }, cote, true); gestes++; de++; continue; }
+    const r = E.repreneursDe(m).map(y => ({ y, c: E.chancesDe(E.duelReprise(m, y)) })).sort((a, b) => b.c - a.c)[0];
     if (r && r.c >= 0.2) { E.jouerGeste(m, r.y, { type: 'reprise' }, cote, true); gestes++; de++; continue; }
     let a = m.actif;
     if (a && (!E.enJeu(m, a) || a.fait)) { m.actif = null; a = null; }

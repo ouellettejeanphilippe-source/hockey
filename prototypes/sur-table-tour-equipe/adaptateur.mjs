@@ -79,8 +79,8 @@ const PATCHES = [
     'const tropLoin = (m, piece) => enCourse(m, piece) && (piece.patine || 0) > limiteContact() && !(T().equipe && T().blitz && !m.__blitz);'],
 
   ['modEchec : les soutiens',
-    'export function modEchec(m, piece, cible) {',
-    'export function modEchec(m, piece, cible) {\n  if (T().equipe && T().soutiens) return modEchecSoutiens(m, piece, cible);'],
+    'function modEchec(m, piece, cible) {',
+    'function modEchec(m, piece, cible) {\n  if (T().equipe && T().soutiens) return modEchecSoutiens(m, piece, cible);'],
   ['appliquerEchec : les trois issues',
     '  eq.echecs++;\n  if (jet.reussi) {',
     '  eq.echecs++;\n  if (T().equipe && T().soutiens) return appliquerEchecSoutiens(m, piece, cible, jet, solide, avaitLaRondelle, eq);\n  if (jet.reussi) {'],
@@ -149,7 +149,7 @@ function appliquerEchecSoutiens(m, piece, cible, jet, solide, avaitLaRondelle, e
   contactRate(m);
   return false;
 }
-export { optionsDe, jouerGeste, iaChanger, iaDesert };
+export { optionsDe, jouerGeste, iaChanger };
 `;
 
 export function generer() {

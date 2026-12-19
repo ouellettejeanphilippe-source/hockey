@@ -1,8 +1,35 @@
 # Refonte · V37 — Sur table, le tour d'équipe
 
-**Un devis, et une question posée à JP.** Rien n'est codé dans le jeu : la PR de ce devis ne touche ni `js/`, ni `style.css`, ni `index.html`, ni `sw.js`. Elle apporte ce document, un prototype de règles mesuré hors du jeu (`prototypes/sur-table-tour-equipe/`) et les questions de la partie 0. Le tour d'équipe **défait un choix de JP** (la S36, *un déplacement et une action*) : la règle du projet veut qu'on le lui repose (CLAUDE.md, « Un interdit d'avant se redemande »), en disant ce qui avait cloché et comment on le ferait autrement. On ne code rien avant sa réponse.
+**Un devis tranché.** JP a répondu à ses cinq questions le 19 déc. 2026 (partie 0) : c'est la variante R-14-contact du prototype mesuré hors du jeu (prototypes/sur-table-tour-equipe/). Le tour d'équipe **défait un choix de JP** (la S36, *un déplacement et une action*) ; la question le lui a reposé (CLAUDE.md, « Un interdit d'avant se redemande »), avec ce qui avait cloché la première fois, et il a dit oui. Le code suit en tranches (la fin du devis) ; l'écran se refait sur maquettes (docs/maquettes/v37-tour-*.html), que JP tranche avant qu'on code l'écran.
 
-## 0. Les questions à JP
+## 0. Les décisions de JP (19 déc. 2026)
+
+JP a répondu aux cinq questions de ce devis, sur carte, le 19 déc. 2026. C'est la variante `R-14-contact` du prototype. Les questions telles qu'elles ont été posées, et les options écartées, restent citées sous chaque décision.
+
+**D1. Le tour d'équipe, avec le revirement qui finit le tour.** JP : *Oui, avec le revirement qui finit le tour*. Tes cinq patineurs s'activent chacun une fois (un patin et une action), dans l'ordre que tu veux, puis l'autre camp. **Ça défait son choix de la S36** (*un déplacement et une action, pas nécessairement du même joueur*), et il le savait : la question redisait la S32 (1,4 activation par présence, ou 3,0 buts) et la S36 (38 mises en échec par équipe). Écartées : le tour d'équipe sans revirement dur (30 mises en échec par équipe, 271 gestes de ton camp par match) ; garder la main d'aujourd'hui.
+
+**D2. Un contact raté (frapper, harponner) finit le tour.** JP : *Oui, il finit le tour*. Avec le revirement dur, un contact raté sans prix donnait 25 mises en échec par équipe à 14 tours ; avec le prix, 18,4. Écartée : seulement le frappeur hors position.
+
+**D3. Quatorze tours d'équipe par période.** JP : *14 tours*. Les possessions partent. Écartés : 12 tours (2,33 buts, sous la cible) et 16 tours (3,13 buts, un match 29 % plus long).
+
+**D4. Le contact à soutiens et à trois issues entre dans la refonte.** JP : *Les soutiens oui*. Chaque coéquipier collé à la cible t'aide (+1), chaque adversaire collé à toi nuit (−1), deux au plus de chaque bord ; au sol, poussé sans tomber, ou toi hors position. Écartée : garder le duel FO contre FO d'aujourd'hui.
+
+**D5. L'esquive pour tout le monde attend.** JP : *l'esquive plus tard* : après le tour d'équipe joué au téléphone, avec une IA qui contourne le marquage. Mesurée à 13 tours, elle faisait tomber les mises en échec à 7 par équipe et les buts à 2,29. Écartées : maintenant ; jamais.
+
+**Les chiffres, rejoués le 19 déc. sur le moteur d'aujourd'hui** (`main` à 4.97.0 : un seul duel par geste, le poste tenu ; le prototype remis en état, `node match.mjs --verifier` : 30 matchs, zéro écart). La variante retenue bouge peu :
+
+| | Buts / éq. | Échecs tentés / éq. | Tours coupés | Activations / tour | Gestes de ton camp / match | 1er gagne | Pointage le plus fréquent |
+|---|---|---|---|---|---|---|---|
+| Le témoin (le jeu d'aujourd'hui), 18 déc. | 3,18 | 18,6 | 12 % | 2,13 | 183 | 50 % | 3-2 (10 %) |
+| Le témoin, 19 déc. | 3,07 | 18,4 | 12 % | 2,13 | 181 | 48 % | 4-1 (9 %), 4-3, 3-2 |
+| `R-14-contact`, 18 déc. | 2,76 | 18,4 | 28 % | 3,63 | 207 | 50 % | 3-2 (13 %) |
+| **`R-14-contact`, 19 déc.** | **2,73** | **18,2** | **28 %** | **3,64** | **208** | **47 %** | **3-2 (16 %)** |
+| `R-12-contact`, 19 déc. | 2,43 | 15,7 | 28 % | 3,61 | 178 | 53 % | 3-2 (14 %) |
+| `R-16-contact`, 19 déc. | 3,31 | 20,7 | 28 % | 3,60 | 235 | 50 % | 3-2 (11 %) |
+
+Le reste du devis garde les questions et les mesures du 18 déc. telles qu'elles ont été posées (les parties 3 à 5), et dit le jeu tranché (les parties 7 et suivantes).
+
+## 0 bis. Les questions telles qu'elles ont été posées (18 déc. 2026)
 
 Chacune se lit seule. La recommandée est la première option.
 
@@ -139,7 +166,7 @@ Comment lire les colonnes. **Échecs** : les mises en échec tentées par équip
 
 **Le fantasme** : « je monte mon jeu pièce par pièce, et je garde le pari pour la fin ». **Le pic** : le tour où les trois premières activations sont sûres, la passe passe, et le tir sur réception rentre ; ou celui où l'esquive rate à la deuxième activation et trois patineurs restent plantés là. **Le jour ordinaire** : un tour d'équipe se joue en quatre à cinq gestes (207 gestes de ton camp sur 42 tours, soit 4,9 par tour) ; l'adversaire joue le sien devant toi, pièce par pièce. **La boucle** : le tour (l'ordre de tes cinq), la période (14 tours, le compte sous le pointage), le tournoi.
 
-## 7. Les règles du jeu proposées, au complet
+## 7. Les règles du jeu, au complet (tranchées)
 
 **Le match.** Trois périodes de 14 tours d'équipe chacune ; l'Éclair, une seule période de 14. Le compte est sous le pointage : « Tour 6 / 14 ». La période finit quand les deux camps ont joué leurs 14 tours. Un but ou un sifflet finit le tour en cours, et ce tour compte. Le camp qui n'a pas joué le dernier tour ouvre le suivant ; si un camp a un tour de retard, c'est lui. La période 1 s'ouvre par toi, la 2 par l'autre, la 3 par toi.
 
@@ -195,30 +222,34 @@ Ce que le revirement t'a coûté : rien d'autre. Tu avais joué tes trois patins
 
 ## 11. Ce qui part
 
-Chaque nom a été cherché dans `js/table.js` et `js/plateau.js` le 18 déc. 2026.
+Chaque nom a été cherché dans le table.js, le plateau.js et la feuille de style de main le 19 déc. 2026 (4.97.0, après la #550 : renoncer et iaDesert sont déjà partis, modPasse et modEchec ne sont plus exportés, les duels d'un geste s'appellent duelTir, duelPasse…). Le script du gros changement vérifie que chacun des noms en code ci-dessous est parti ; ce qui les remplace est nommé en mots ici, et en code dans la partie 11 bis.
 
-**Dans `js/table.js`.**
-- `mainNeuve`, `aLaMain`, `finirMain`, `mainEpuisee`, `renoncer` : la main et son alternance. Remplacés par le tour d'équipe (`tourNeuf`, `finirTour`, `activerPiece`).
-- `peutBouger`, `peutAgir` : le budget de la main. Remplacés par l'activation de la pièce (`patinLibre`, `actionLibre`).
+**Dans le table.js.**
+- `mainNeuve`, `aLaMain`, `finirMain`, `mainEpuisee` : la main et son alternance. Remplacés par le tour d'équipe (le tour neuf, la fin du tour, l'activation d'une pièce).
+- `peutBouger`, `peutAgir` : le budget de la main. Remplacés par l'activation de la pièce (son patin libre, son action libre).
 - `placementPermis` : le placement, un deuxième patin réservé à une pièce sans la rondelle, n'a plus de sens quand chaque pièce a le sien.
 - `PAS_PAR_MAIN`, `pasRestants` : le budget de pas partagé (S42), éteint depuis la S44 ; il part avec la main.
-- `POSSESSIONS_PAR_PERIODE`, `POSSESSIONS_PROLONGATION`, `DESERT_POSSESSIONS` : l'horloge en possessions. Remplacée par `TOURS_PAR_PERIODE` (14), `TOURS_PROLONGATION` (3) et le filet désert au dernier tour.
+- `POSSESSIONS_PAR_PERIODE`, `POSSESSIONS_PROLONGATION`, `DESERT_POSSESSIONS` : l'horloge en possessions. Remplacée par le compte des tours (14 par période, 3 en prolongation) et le filet désert au dernier tour.
 - `PRESENCES_PAR_PERIODE`, `PRESENCES_PROLONGATION` : le garde-fou de l'horloge en possessions ; le compte des tours n'en a pas besoin.
-- `iaPresence`, `iaProchainGeste`, `GESTES_MAX` : l'IA d'une main. Remplacés par l'IA d'un tour d'équipe (`iaTour`) : le sûr d'abord, puis les paris par valeur, en payant les activations qu'un raté ferait perdre.
-- `gestesDeRecrue`, `recrueAFini` : la recrue « d'un seul geste par main ». Remplacée à la tranche 4.
+- `iaPresence`, `iaProchainGeste`, `GESTES_MAX` : l'IA d'une main. Remplacés par l'IA d'un tour d'équipe : le sûr d'abord, puis les paris par valeur, en payant les activations qu'un raté ferait perdre, et en se plaçant en soutien avant de frapper.
+- `gestesDeRecrue`, `recrueAFini` : la recrue « d'un seul geste par main ».
 
-**Dans `js/plateau.js`.**
-- `demisEnPas`, `regleDeLaMain`, `finDeMain`, `noterFinDeMain`, `SIFFLETS_DE_MAIN` : la barre et les mots de la main. Remplacés par la barre du tour (qui a joué, ce qui reste, pourquoi le tour a fini).
-- `.t-budget` (les pastilles Patin, Action, Placement), `.t-passer` et `.t-fin-tour` (les deux « Passer la main »), `.tb-presence` (le compte des possessions) : remplacés par les pastilles des pièces, un seul bouton « Finir mon tour », et « Tour 6 / 14 ».
+**Dans le plateau.js et la feuille de style** (l'écran minimal de la tranche 1 les remplace ; l'écran refait sur maquettes, à la tranche 3).
+- `demisEnPas`, `regleDeLaMain`, `finDeMain`, `noterFinDeMain`, `SIFFLETS_DE_MAIN` : la barre et les mots de la main. Remplacés par la barre du tour (ce qui reste à jouer, pourquoi le tour a fini).
+- `.t-budget` (les pastilles Patin, Action, Placement), `.t-passer` et `.t-fin-tour` (les deux « Passer la main »), `.tb-presence` (le compte des possessions) : remplacés par l'état de chaque pièce, un seul bouton « Finir mon tour », et « Tour 6 / 14 ».
+
+## 11 bis. Ce qui reste, et ce qui vient
+
+**Ce qui vient** (les noms neufs du code) : `TOURS_PAR_PERIODE` (14), `TOURS_PROLONGATION` (3), `tourNeuf`, `finirTour`, `activerPiece`, `patinLibre`, `actionLibre`, `iaTour`, le contact à soutiens dans `modEchec` (ses trois issues dans `appliquerEchec`).
 
 **Ce qui reste, et pourquoi.**
-- **Les six gestes, le duel et ses naturels** (`duel`, `gagneLeDuel`, `chancesDe`), la pression (`pression`, `collesSur`), les modificateurs (`modTir`, `modPasse`, `modEsquive`, `modDejouer`, `modVol`) : ils font déjà Blood Bowl, sous un autre nom.
-- **La glace, la formation, le hors-jeu, les sifflets, la mise au jeu, le cachot, le filet désert, la fusillade** : le hockey, déjà mesuré.
+- **Les six gestes, le duel et ses naturels** (`duel`, `gagneLeDuel`, `chancesDe`, les duels d'un geste `duelTir`, `duelPasse`, `duelEsquive`, `duelFeinte`, `duelVol`), la pression (`pression`, `collesSur`) : ils font déjà Blood Bowl, sous un autre nom.
+- **La glace, la formation et le poste tenu, le hors-jeu, les sifflets, la mise au jeu, le cachot, le filet désert, la fusillade** : le hockey, déjà mesuré.
 - **La balance de l'IA** (`optionsDe` et ses familles) : le prototype la réutilise telle quelle et tient les cibles.
 - **« On ne frappe pas en pleine course »** (`tropLoin`, `PATIN_CONTACT`, `enCourse`) : c'est ce qui a calmé la S36, et le blitz de Blood Bowl ne fait pas mieux (`R-12-blitz`).
 - **La relance d'équipe**, une par période (`relancer`, `relanceIA`).
 - **Les cartes de pièce, le repêchage sur table, le tournoi** (JP, deux fois : les cartes restent telles quelles).
-- `modEchec` reste, réécrit à la tranche 2 (Q5) : les soutiens remplacent la pression dans le contact.
+- `modEchec` reste, réécrit (D4) : les soutiens remplacent la pression dans le contact.
 
 **Le test du zéro.** Le tour, l'horloge et l'IA du tour s'écrivent sans relire la main ligne par ligne : c'est une refonte de la structure, pas une retouche. Les gestes, eux, restent, et c'est voulu.
 
@@ -234,7 +265,7 @@ Chaque nom a été cherché dans `js/table.js` et `js/plateau.js` le 18 déc. 20
 | Les activations par tour, au plus | toutes | — | 4 au plus : 2,05 buts à 12 tours |
 | Le retour d'un tir finit le tour | non | — | oui : 2,25 buts au lieu de 2,54 à 12 tours |
 
-## 13. Ce que l'écran devra montrer de neuf (en mots ; les maquettes viendront après le oui de JP)
+## 13. Ce que l'écran devra montrer de neuf (en mots ; les maquettes : docs/maquettes/v37-tour-*.html)
 
 1. **Qui a déjà joué ce tour.** Chaque pièce porte son état : à jouer, en cours (son patin ou son action dépensés), jouée. On voit d'un coup d'œil ce qu'il te reste.
 2. **Le risque avant le dé.** Sur chaque geste qui peut finir le tour, la cote ET ce qu'un raté coûterait : « 58 % · si ça rate, ton tour finit : Robinson et Shutt n'auront pas joué ». Un geste sûr se dit sûr.
@@ -259,11 +290,12 @@ Chaque nom a été cherché dans `js/table.js` et `js/plateau.js` le 18 déc. 20
 
 ## Les tranches
 
-1. **Le tour d'équipe et son horloge** (Q1, Q2, Q3) : `js/table.js` (le tour, le revirement dur, les tours fixes, l'IA du tour, la prolongation en tours à mesurer), `js/plateau.js` au plus simple (le compte des tours, « Finir mon tour », les pièces jouées grisées), les règles écrites. Juges : `check_tour` (neuf), `check_regles`, `check_table`, `smoke_table`.
-2. **Le contact à soutiens et à trois issues** (Q5) : `modEchec`, `appliquerEchec`, le mot POUSSÉ, les soutiens sur la cible. Juges : `check_regles` (les scènes du contact), `check_tour`.
-3. **L'écran du tour, sur maquettes** : qui a joué, le risque avant le dé, ce qu'un revirement ferait perdre, à 390 × 844. JP tranche sur les maquettes. Juges : `smoke_table`, `check_refonte`.
-4. **La recrue remesurée**, le tournoi rejoué. Juges : `check_table` (sa partie « niveaux »), `check_tour`.
-5. *Plus tard, si JP le veut* (Q4) : l'esquive pour tous, avec une IA qui contourne le marquage.
+Redécoupées le 19 déc. 2026, après les décisions de JP.
+
+1. **Le moteur, le contact et l'IA** (D1 à D4) : js/table.js (le tour d'équipe, le revirement dur et le contact raté, les tours fixes, la prolongation en trois tours, le contact à soutiens et à trois issues, l'IA du tour qui joue le sûr d'abord et se place en soutien avant de frapper, la recrue au plus simple, les règles écrites), js/tournoi.js s'il le faut, et **l'écran au minimum** dans js/plateau.js : activer ses pièces, voir qui a joué, finir son tour, les chances avant le dé. Juges : check_tour (neuf), check_regles, check_table, smoke_table, check_refonte. En brouillon : JP l'essaie avant qu'elle parte.
+2. **L'écran du tour, sur maquettes** (docs/maquettes/v37-tour-*.html, trois partis pris, JP tranche) : qui a joué, le risque avant le dé, ce qu'un revirement ferait perdre, les soutiens du contact, le tour adverse. Juges : smoke_table, une vérification des tailles comme ssai_arret.
+3. **La recrue remesurée**, si JP ne garde pas la forme simple de la tranche 1. Juges : check_table (sa partie « niveaux »), check_tour.
+4. *Plus tard* (D5) : l'esquive pour tous, avec une IA qui contourne le marquage.
 
 ## Les risques
 
