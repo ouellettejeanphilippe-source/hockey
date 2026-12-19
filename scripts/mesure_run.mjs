@@ -33,6 +33,7 @@
  *   CRANS=1 JUSQU_AU_CRAN=1 CRANS_REGLES='{"barre":{"cible":3}}' …   les premiers crans seulement, un cran réglé le temps d'une mesure
  *   CRANS=1 DEPUIS_LE_CRAN=2 …                     les derniers crans seulement (le premier mesuré sert de référence au suivant)
  *   BETA=1 …                                       la run · bêta : les gros matchs aux cartes, la pochette mixte (docs/refonte-v35-paquet.md)
+ *   CEDULE=1 …                                     les robots posent leurs affiches d'avance, à la cédule, le quart ouvert (V34, tranche 2 bis)
  * Mesure seulement : jamais lu par le jeu.
  */
 import { spawn } from 'node:child_process';
@@ -64,7 +65,7 @@ if (process.env.BRAS) {
   for (let g = Number(a); g < Number(b); g++) {
     let gains = 0;
     const espion = (m, S) => { if (m === 'match') gains += Math.max(0, S.R.apres.jetons) + S.R.apres.prime; };
-    const r = await jouerLaRun(robot, g0 + g, { espion, exigence, controle, beta: process.env.BETA === '1' });
+    const r = await jouerLaRun(robot, g0 + g, { espion, exigence, controle, beta: process.env.BETA === '1', cedule: process.env.CEDULE === '1' });
     const R = r.R, sortes = {};
     // Une gravure : un joueur, une sorte, une fois par run — ce que le cartable garde (js/cartable.js `graverAuCartable`).
     for (const cle of new Set((R.galons || []).filter(x => x.type !== 'coupe').map(x => `${x.type}:${x.k}`))) { const type = cle.split(':')[0]; sortes[type] = (sortes[type] || 0) + 1; }
