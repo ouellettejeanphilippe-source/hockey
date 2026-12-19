@@ -36,7 +36,9 @@ import { fileURLToPath } from 'node:url';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { SAISONS, shard } from './lib/shards.mjs';
 import { autoRoster, copieDeJoueur } from '../js/sim.js';
-import { creerMatch, avancer, CARTES } from '../js/combat.js';
+import { creerMatch, avancer, CARTES, REGLE } from '../js/combat.js';
+// Un levier s'essaie sans toucher au code : REGLAGE='{"MAIN_DEPART":4}' (les fils le reçoivent aussi).
+if (process.env.REGLAGE) Object.assign(REGLE, JSON.parse(process.env.REGLAGE));
 import { A_COLLECTIONNER, paquetDeDepart } from '../js/collection.js';
 import { chargerOrigines } from '../js/origines.js';
 import fs from 'node:fs';
@@ -53,7 +55,8 @@ const clubs = (() => {
   return l;
 })();
 const club = k => { const c = clubs[k]; return { nom: c.tag, tag: c.tag, saison: c.saison, roster: autoRoster(shard(c.saison).byTeam[c.tag].map(copieDeJoueur)) }; };
-const LOT = Object.entries(paquetDeDepart()).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle })));
+// `LOT='deuxun,…'` : un autre lot de départ ; `LOT_SEUL=1` : seulement la banque en absolu (le lot contre autant de maudites).
+const LOT = process.env.LOT ? process.env.LOT.split(',').map(cle => ({ cle })) : Object.entries(paquetDeDepart()).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle })));
 /* Le soir où une carte se joue : le rival contre son rival, la barbe en séries. */
 const SOIR = { rival: { soir: 'rivalite' }, barbe: { mortSubite: true } };
 await chargerOrigines(JSON.parse(fs.readFileSync(new URL('../data/origines.json', import.meta.url), 'utf8')));
@@ -81,14 +84,14 @@ if (process.env.TACHE) {
   process.exit(0);
 }
 
-const cles = (process.env.CARTES ? process.env.CARTES.split(',') : [...A_COLLECTIONNER, ...Object.keys(CARTES).filter(k => !CARTES[k].sorte && !A_COLLECTIONNER.includes(k))]).filter(k => CARTES[k] && CARTES[k].sorte !== 'maudite');
+const cles = process.env.LOT_SEUL ? [] : (process.env.CARTES ? process.env.CARTES.split(',') : [...A_COLLECTIONNER, ...Object.keys(CARTES).filter(k => !CARTES[k].sorte && !A_COLLECTIONNER.includes(k))]).filter(k => CARTES[k] && CARTES[k].sorte !== 'maudite');
 const lancer = (l, prefixe = 'mc') => new Promise((ok, non) => {
   const p = spawn(process.execPath, [ICI], { env: { ...process.env, TACHE: l.join(','), PREFIXE: prefixe }, stdio: ['ignore', 'pipe', 'inherit'] });
   let s = ''; p.stdout.on('data', x => { s += x; });
   p.on('close', c => (c ? non(new Error(`code ${c}`)) : ok(s.trim().split('\n').filter(Boolean).map(x => JSON.parse(x)))));
 });
 const t0 = Date.now(), paquets = Array.from({ length: FILS }, (_, i) => cles.filter((_, j) => j % FILS === i)).filter(l => l.length);
-if (!process.env.CARTES) paquets[paquets.length - 1].unshift(LE_LOT);
+if (process.env.LOT_SEUL) paquets.push([LE_LOT]); else if (!process.env.CARTES) paquets[paquets.length - 1].unshift(LE_LOT);
 const tout = (await Promise.all(paquets.map(lancer))).flat(), lot = tout.find(x => x.cle === LE_LOT);
 const res = tout.filter(x => x !== lot).sort((a, b) => cles.indexOf(a.cle) - cles.indexOf(b.cle));
 
@@ -118,7 +121,7 @@ const pieges = deux.filter(estPiege), dominantes = deux.filter(estDominante);
 const parMoment = {}; for (const x of avecV) { const g = CARTES[x.cle].moments.join('+') || 'office', n = CARTES[x.cle].niveau || 1; if (n === 3) continue; (parMoment[g] ||= { haut: [], bas: [] })[n >= 4 ? 'haut' : 'bas'].push(x.v); }
 const moy = l => l.reduce((a, v) => a + v, 0) / l.length;
 informer('◆◆◆◆ contre ◆◆, par moment', Object.entries(parMoment).filter(([, p]) => p.haut.length && p.bas.length).map(([g, p]) => `${g} ${f(moy(p.haut), 2)} contre ${f(moy(p.bas), 2)}`).join(' ; ') || 'aucun moment n\'a les deux');
-const part = L.reduce((a, x) => a + x.cartes, 0) / Math.max(1, L.reduce((a, x) => a + x.buts, 0));
+const part = L.length ? L.reduce((a, x) => a + x.cartes, 0) / Math.max(1, L.reduce((a, x) => a + x.buts, 0)) : lot ? lot.cartes / Math.max(1, lot.buts) : 0;
 exiger('aucun piège : chaque carte vaut au moins zéro à deux erreurs types près (sur deux tirages)', pieges.length === 0, pieges.map(x => `${x.cle} ${f(x.v)}`).join(' ; ') || `${avecV.length} cartes jouées`);
 exiger('aucune dominante : aucune au-dessus de trois fois la cible, à deux erreurs types', dominantes.length === 0, dominantes.map(x => `${x.cle} ${f(x.v)}`).join(' ; ') || `médiane ${f(med)}`);
 informer('trop rares pour être lues en paires (moins de cinq fois jouées)', mortes.map(x => x.cle).join(', ') || 'aucune');

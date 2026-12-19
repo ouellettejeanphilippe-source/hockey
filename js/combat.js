@@ -36,7 +36,7 @@ export const REGLE = {
   DUREE_PRESENCE: 50 / 60, COUT_F: 2.3, COUT_D: 1.6, SEUIL_A_BOUT: 30, ECART_MOMENTS: 2, MOMENTS_DU_MATCH: 3, P_GEL: 0.12,
   Q_BASE: 1.3, Q_MISE: 1.3, Q_ECRAN_SEUL: 1.15, K_FERME: 0.7, K_FERME_EUX: 0.7, K_DN_MEILLEURS: 0.8, K_BLOC: 0.7, K_OMBRE: 0.8, K_DUR: 1.6, K_DUR_EUX: 0.85, K_POLICIER: 0.85, POLICIER_ELAN: 0.5,
   K_ETOUFFE: 0.5, K_SERRE: 0.8, K_OUVERT: 1.05, K_SIX: 1.6, K_ARBITRES: 1.35,
-  PRESSION_MAX: 3,   ECHANGES_ENTRACTE: 2,   PIGE: 1, PHASE_FORTE: 1.5, PHASE_CONTRE: 0.75, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.5, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
+  PRESSION_MAX: 3,   ECHANGES_ENTRACTE: 2,   PIGE: 2, PHASE_FORTE: 1.5, PHASE_CONTRE: 0.75, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.5, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
   // La qualité d'une chance (le facteur de `jouerCote` sur la finition) et son plafond ; calées par robots.
   Q_CQ: 1.6, Q_FORTE: 1.2, P_MAX_CQ: 0.55, Q_ECHAPPEE: 2.2, Q_ECHAPPEE_FORTE: 2.6, P_MAX_ECHAPPEE: 0.6,   JAMBES_A_BOUT: 1, JAMBES_CARTE_A_BOUT: 6, JAMBES_BLOC: 4, JAMBES_PHYSIO: 6,
   SEUIL_BLESSURE: 70, SEUIL_FIN: 60, P_BLOC: 0.15, COIN_ECOPE: 0.25, COIN_ECOPE_FORT: 0.125,
@@ -49,7 +49,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1.15, BUDGET: 2, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.85, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8,
+  Q_JEU: 1, BUDGET: 2, MAIN_DEPART: 4, MAIN_MAX: 7, TOURNER: 1, TOURNER_ROBOT: 3, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.6, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -110,15 +110,15 @@ export const CARTES = {
   reservoir: { famille: 'att', etage: null, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'Le réservoir', ico: '🔥', cout: 0, badges: null, qui: 'ton meilleur trio', vise: 'un joueur', duree: 'deux présences', texte: '2 chances ×1,6, part 65 %' },
   arret: { famille: 'jeu', etage: null, usage: 'unefois', moments: ['reponse'], nom: 'Temps d\'arrêt', ico: '⏱', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'tout ton club', duree: 'tout de suite', texte: `+${REGLE.JAMBES_CRAN} jambes · élan coupé · un échange` },
   /* ---------- la mi-période : les générales ---------- */
-  deuxun: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], nom: 'Deux contre un', ico: '⚔', cout: 0, badges: null, metier: ['passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Passe au tireur : ×1,9, part 50 %' },
-  entree: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], nom: 'Entrer en zone', ico: '🚪', cout: 0, badges: null, qui: 'le meilleur Jeu du trio', vise: 'un joueur', duree: 'un tir', texte: 'Il entre : chance ×1,6, part 50 %' },
-  sortie: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], nom: 'La sortie', ico: '🧭', cout: 0, badges: null, metier: ['manieur'], vise: 'un joueur', duree: 'un tir', texte: 'Longue passe : seul ×2,1, part 35 %' },
-  pointe: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], nom: 'La pointe', ico: '📍', cout: 0, badges: null, metier: ['offensif'], vise: 'un joueur', duree: 'un tir', texte: 'Feinte, passe : ×1,8, part 45 %' },
-  relais: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], nom: 'Le relais', ico: '🔗', cout: 0, badges: null, metier: ['passeur'], vise: 'tout ton club', duree: '3 min', texte: 'Tes tirs ×1,18' },
-  echecavant: { sorte: 'jeu', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], nom: 'L\'échec avant', ico: '🐺', cout: 0, badges: null, metier: ['energie'], vise: 'ton unité', duree: '3 min', texte: 'Leurs tirs ×0,82' },
-  contre: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi'], nom: 'Contre-attaque', ico: '⚡', cout: 1, badges: null, metier: ['energie'], vise: 'un joueur', duree: 'un tir', texte: 'À trois : chance ×1,7, part 70 %' },
-  plombier: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], si: 'ton 3e ou ton 4e trio saute', nom: 'Le plombier', ico: '🪠', cout: 1, badges: null, qui: 'ton 3e ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: '3e ou 4e trio : tes tirs ×1,18' },
-  quatretrios: { sorte: 'cond', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi'], si: 'tes quatre trios à 60 de jambes ou plus', nom: 'Quatre trios', ico: '🔄', cout: 0, badges: null, qui: 'tes quatre trios', vise: 'tout ton club', duree: '4 min', texte: 'Tes tirs ×1,16 (×1,30 en 3e)' },
+  deuxun: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'Deux contre un', ico: '⚔', cout: 0, badges: null, metier: ['passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Passe au tireur : ×1,9, part 50 %' },
+  entree: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'Entrer en zone', ico: '🚪', cout: 0, badges: null, qui: 'le meilleur Jeu du trio', vise: 'un joueur', duree: 'un tir', texte: 'Il entre : chance ×1,6, part 50 %' },
+  sortie: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'La sortie', ico: '🧭', cout: 0, badges: null, metier: ['manieur'], vise: 'un joueur', duree: 'un tir', texte: 'Longue passe : seul ×2,1, part 35 %' },
+  pointe: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'La pointe', ico: '📍', cout: 0, badges: null, metier: ['offensif'], vise: 'un joueur', duree: 'un tir', texte: 'Feinte, passe : ×1,8, part 45 %' },
+  relais: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'Le relais', ico: '🔗', cout: 0, badges: null, metier: ['passeur'], vise: 'tout ton club', duree: '3 min', texte: 'Tes tirs ×1,18' },
+  echecavant: { sorte: 'jeu', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'L\'échec avant', ico: '🐺', cout: 0, badges: null, metier: ['energie'], vise: 'ton unité', duree: '3 min', texte: 'Leurs tirs ×0,82' },
+  contre: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'Contre-attaque', ico: '⚡', cout: 1, badges: null, metier: ['energie'], vise: 'un joueur', duree: 'un tir', texte: 'À trois : chance ×1,7, part 70 %' },
+  plombier: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'ton 3e ou ton 4e trio saute', nom: 'Le plombier', ico: '🪠', cout: 1, badges: null, qui: 'ton 3e ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: '3e ou 4e trio : tes tirs ×1,18' },
+  quatretrios: { sorte: 'cond', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'tes quatre trios à 60 de jambes ou plus', nom: 'Quatre trios', ico: '🔄', cout: 0, badges: null, qui: 'tes quatre trios', vise: 'tout ton club', duree: '4 min', texte: 'Tes tirs ×1,16 (×1,30 en 3e)' },
   /* ---------- l'ouverture d'une période ---------- */
   premiere: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['ouverture'], nom: 'Le tableau', ico: '📝', cout: 0, badges: null, metier: ['passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Jeu dessiné : ×1,8, part 80 %' },
   chacunmetier: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 4, usage: 'unefois', moments: ['ouverture'], si: 'huit badges différents, Argent ou mieux, en uniforme', nom: 'Club complet', ico: '🧩', cout: 0, badges: null, qui: 'tes badges différents', vise: 'tout ton club', duree: '4 min', texte: '8 badges : toi ×1,25, eux ×0,85' },
@@ -181,7 +181,7 @@ export const CARTES = {
 };
 /* Le moment en clair de chaque carte, sa condition comprise : la boîte du bas du dos lisible, la fiche, la page Paquet. */
 const MOMENT_DIT = { mi: 'À la mi-période', ouverture: 'À l\'ouverture d\'une période', zone: 'Mise en jeu dans leur zone', tenir: 'Mise en jeu dans ta zone', avantage: 'En avantage numérique', desavantage: 'En désavantage numérique', coup: 'Après un coup', clou: 'Après ton but', reponse: 'Après leur but', 'finserree-': 'Fin de match, de l\'arrière', 'finserree+': 'Fin de match, en avant', prolongation: 'En prolongation' };
-for (const d of Object.values(CARTES)) d.quand = d.moments.length ? `${d.moments.map(g => MOMENT_DIT[g]).filter(Boolean).join(' ou ')}${d.si ? ` · ${d.si}` : ''}` : 'Jamais';
+for (const d of Object.values(CARTES)) d.quand = d.moments.length ? `${d.moments.map(g => MOMENT_DIT[g]).filter(Boolean).map((m, i) => (i ? m[0].toLowerCase() + m.slice(1) : m)).join(' ou ')}${d.si ? ` · ${d.si}` : ''}` : 'Jamais';
 /* La famille d'une carte : sa couleur à l'écran (l'attaque, la défense, le jeu robuste, le jeu d'équipe). */
 export const FAMILLE = Object.fromEntries(Object.entries(CARTES).map(([k, d]) => [k, d.famille]));
 /* Les quinze adjoints qui ont leur jeu (`construire`) et sortent des pochettes (`CHANCES_DU_BANC`, js/collection.js). */
@@ -468,13 +468,15 @@ function batirLePaquet(S, de) {
 }
 /*
  * LA PIGE (JP, 14 déc. 2026 : *pigées directement des cartes non défaussées lors du match, style Pokémon* ; *main gardée*) :
- * à chaque arrêt, PIGE carte sort du paquet et rejoint ta main (JP, 14 déc. 2026, à l'essai : *freiner pige à une sauf si carte fait que
- * plus*), sans limite de main (JP : *main infinie*) ; une carte reste
- * en main jusqu'à ce qu'elle soit jouée. La défausse se rebrasse quand le paquet est vide. Rien n'est garanti jouable.
+ * à chaque arrêt, PIGE cartes sortent du paquet et rejoignent ta main, tant qu'elle en a moins de MAIN_MAX ; au coup d'envoi, MAIN_DEPART
+ * cartes y sont déjà. Une carte reste en main jusqu'à ce qu'elle soit jouée ou tournée. La défausse se rebrasse quand le paquet est
+ * vide. Rien n'est garanti jouable. LES ARRÊTS JOUABLES (V36, tranche 3, docs/refonte-v36-banque-de-cartes.md partie 11 ; mesuré le
+ * 19 déc. 2026 : une carte à sa seule situation laissait 65 % des arrêts sans carte jouable) : la pige à deux, la main de départ et la
+ * main à sept au plus défont *freiner pige à une* et la *main infinie* de JP (14 déc. 2026) — à lui de les retrancher.
  */
 function pigerLArret(M, c) {
   const S = M[c];
-  for (let k = 0; k < REGLE.PIGE; k++) {
+  for (let k = 0; k < REGLE.PIGE && !(REGLE.MAIN_MAX > 0 && S.main.length >= REGLE.MAIN_MAX); k++) {
     if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; }
     if (S.pioche.length) S.main.push(S.pioche.pop());
   }
@@ -552,6 +554,7 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
     if (p) { S.paquet = (typeof p === 'function' ? p(S.paquet) : p).map((x, i) => ({ id: `${S.c}${i}`, cle: x.cle, ...(x.compte ? { compte: x.compte } : {}) })); S.pioche = melanger(S.paquet.slice(), generateur(`${graine}:atelier:${S.c}`)); S.main = []; S.defausse = []; }
     if (ce) S.ceinture = { ...S.ceinture, ...ce };
   }
+  for (const S of [A, B]) for (let k = 0; k < REGLE.MAIN_DEPART && S.pioche.length; k++) S.main.push(S.pioche.pop());
   const M = { local, soir, humain, cartes, leger, intentions, brouillard: humain ? brouillard : null, intention: null, mortSubite, ereintant, elans: [], sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], attente: null, mi: {}, vus: {}, dyn: 0, dernierArret: -9, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
     pointage: { A: 0, B: 0 }, journal: feuilleVierge(), des: [], attendu: { tirs: { A: 0, B: 0 }, punitions: 0 }, A, B, blessures: [], dernierBut: { A: null, B: null },
     chance: { A: Math.exp(gauss(de) * MOTEUR.LUCK_GAME), B: Math.exp(gauss(de) * MOTEUR.LUCK_GAME) } };
@@ -1764,6 +1767,18 @@ function construire(M, x, c) {
     else if (op.liste) options.push(...op.liste.map(y => ({ ...y, usage, prix: prixDe(carte.cle) })));
     else options.push({ ...op, classe: CLASSE[carte.cle], usage, prix: prixDe(carte.cle) });
   }
+  // TOURNER LA PAGE (V36, tranche 3, les arrêts jouables) : la carte de ta main qui attend depuis le plus longtemps et n'est pas à cet
+  // arrêt se donne au banc. Elle va à la défausse (elle reviendra), ton prochain trio reprend des jambes et tu piges une carte. Une
+  // option d'office : elle prend la place de l'option de base de l'arrêt. Les maudites ne se tournent pas.
+  const page = REGLE.TOURNER > 0 && main.find(y => CARTES[y.carte.cle].sorte !== 'maudite' && /^se joue à/.test(y.raison));
+  if (page) { const d = CARTES[page.carte.cle], u = proch.trio, j = jb(S, 'F')[u];
+    options.push({ cle: `tourner:${page.carte.id}`, sorte: 'geste', classe: 'repos', nom: 'Tourner la page', ico: '📖', jambes: REGLE.TOURNER * REGLE.JAMBES_CRAN, carteTournee: page.carte.cle,
+      texte: `${d.nom} attendra pas son moment : la page se tourne, ton ${ORD[u]} trio reprend ${REGLE.TOURNER * REGLE.JAMBES_CRAN} de jambes et tu piges une carte.`, cout: `${d.nom} va à la défausse`,
+      lecture: [[`ton ${ORD[u]} trio · jambes`, j], ['après', Math.min(100, j + REGLE.TOURNER * REGLE.JAMBES_CRAN)]],
+      fx: () => { const k = S.main.indexOf(page.carte); if (k < 0) return; S.main.splice(k, 1); S.defausse.push(page.carte); payer(M, S, 'F', u, REGLE.TOURNER, 'Tourner la page'); S.tournees = (S.tournees || 0) + 1;
+        if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; } if (S.pioche.length) S.main.push(S.pioche.pop());
+        M.cours.dire(t, c, `Tourner la page : ${d.nom} à la défausse, ton ${ORD[u]} trio souffle`, { carte: 'Tourner la page', mineur: true }); } });
+  }
   const defausse = {}; for (const k of O.defausse) defausse[CARTES[k.cle].nom] = (defausse[CARTES[k.cle].nom] || 0) + 1;
   const leur = c === M.local ? uniteSuivante(M, O) : null, sien = uniteSuivante(M, S);
   // LEUR INTENTION, CARTE D'OUVERTURE (V35 ; JP, question 3) : aux gros matchs de la run, le club qui a une intention la joue à
@@ -1950,6 +1965,8 @@ function robotChoisit(M, m, de = MOTEUR.de, vu = null) {
     const sienne = office && !prises.some(contre) ? office : !office && base[0] && oui(base[0]) ? base[0] : null;
     if (prises.length) return [...prises.map(y => y.cle), ...(sienne ? [sienne.cle] : [])];
   }
+  const page = m.options.find(x => x.sorte === 'geste');
+  if (page && S.main.length >= REGLE.TOURNER_ROBOT) return page.cle;
   if (adj.length && (adj[0].cle === 'physio' || d <= 0)) return adj[0].cle;
   const b = office || base[0];
   if (!b) return 'coach';

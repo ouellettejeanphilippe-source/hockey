@@ -30,9 +30,10 @@ export const BONUS = {
   garantie: { nom: 'Le coup de pouce', dit: `Ta prochaine pochette a une carte ${'◆'.repeat(COLLECTION.GARANTIE_NIVEAU)} ou mieux.`, gagne: 'Gagné en tenant un objectif du proprio à la fin d\'un quart.' },
 };
 /* Le lot de départ, donné une fois : quatorze cartes de niveau ◆ et ◆◆, des doublons compris, de quoi bâtir un premier paquet. */
-// V36 (docs/refonte-v36-banque-de-cartes.md § 5) : les générales de la mi-période, puis une carte pour l'ouverture, la zone,
-// ta zone, l'avantage, le désavantage et la réponse ; rien pour après ton but, le coup, la fin de match ni la prolongation.
-const LOT_DE_DEPART = ['deuxun', 'deuxun', 'entree', 'sortie', 'pointe', 'relais', 'echecavant', 'plombier', 'premiere', 'miseenjeu', 'couvrir', 'deviation', 'degagement', 'riposte'];
+// V36 (docs/refonte-v36-banque-de-cartes.md § 5, amendé à la partie 11) : les sept générales du jeu à forces égales (l'ouverture et la
+// mi-période), deux Tableau pour l'ouverture, deux Dégagement pour le désavantage, puis une carte pour la zone, ta zone, l'avantage
+// et la réponse ; rien pour après ton but, le coup, la fin de match ni la prolongation. Quinze cartes.
+const LOT_DE_DEPART = ['deuxun', 'deuxun', 'entree', 'sortie', 'pointe', 'relais', 'echecavant', 'premiere', 'premiere', 'miseenjeu', 'couvrir', 'deviation', 'degagement', 'degagement', 'riposte'];
 
 /* Le paquet de départ d'une run · bêta (JP, 12 déc. 2026) : le lot de départ, le même pour toutes les runs, deux au plus de la même carte. */
 export const paquetDeDepart = () => LOT_DE_DEPART.reduce((p, cle) => ({ ...p, [cle]: Math.min(COLLECTION.PAR_CARTE, (p[cle] || 0) + 1) }), {});

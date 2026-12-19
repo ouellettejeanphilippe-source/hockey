@@ -131,12 +131,13 @@ exiger('seule « Le coach des chiffres » lève le brouillard (S.clair)', clairs
 
 /* ---------- la banque épurée (V36, tranche 3 ; docs/refonte-v36-banque-de-cartes.md § 3.1 à 3.3, partie 9) ---------- */
 const cles = Object.keys(CARTES), ETAGES = ['generale', 'club', 'pointue', null], USAGES = ['paquet', 'unefois', 'maudite'], FAMILLES = ['att', 'def', 'rob', 'jeu', 'maudite'];
-// Une seule situation : un genre, ou deux qui disent la même (la fin de match de l'arrière, l'avance) ; le policier, à l'ouverture et au coup.
-const SITUATIONS = [['mi'], ['ouverture'], ['zone'], ['tenir'], ['avantage'], ['desavantage'], ['coup'], ['clou'], ['reponse'], ['prolongation'], ['finserree-', 'derniere'], ['finserree+', 'garder'], ['ouverture', 'coup'], []];
+// Une seule situation : un genre, ou deux qui disent la même (la fin de match de l'arrière, l'avance ; le jeu à forces égales, l'ouverture et la mi-période,
+// pour les générales : partie 11) ; le policier, à l'ouverture et au coup.
+const SITUATIONS = [['mi'], ['mi', 'ouverture'], ['ouverture'], ['zone'], ['tenir'], ['avantage'], ['desavantage'], ['coup'], ['clou'], ['reponse'], ['prolongation'], ['finserree-', 'derniere'], ['finserree+', 'garder'], ['ouverture', 'coup'], []];
 exiger('la banque compte 68 cartes, dont deux maudites (§ 3.1)', cles.length === 68 && cles.filter(k => CARTES[k].sorte === 'maudite').length === 2, `${cles.length} cartes`);
 const champs = cles.filter(k => { const d = CARTES[k]; return !ETAGES.includes(d.etage) || !USAGES.includes(d.usage) || !FAMILLES.includes(d.famille) || !d.vise || !d.duree || !d.quand || !Array.isArray(d.moments); });
 exiger('chaque carte a son étage, son usage, sa famille, sa cible, sa durée et son moment en clair', champs.length === 0, champs.join(', ') || 'etage, usage, famille, vise, duree, quand');
-const situ = cles.filter(k => !SITUATIONS.some(s => s.length === CARTES[k].moments.length && s.every(g => CARTES[k].moments.includes(g)))), mi = cles.filter(k => CARTES[k].moments.includes('mi') && CARTES[k].etage !== 'generale' && k !== 'mise');
+const situ = cles.filter(k => !SITUATIONS.some(s => s.length === CARTES[k].moments.length && s.every(g => CARTES[k].moments.includes(g))) || (CARTES[k].moments.includes('mi') && CARTES[k].moments.length === 1 && CARTES[k].etage === 'generale')), mi = cles.filter(k => CARTES[k].moments.includes('mi') && CARTES[k].etage !== 'generale' && k !== 'mise');
 exiger('chaque carte a une seule situation de hockey, et la mi-période est aux générales (§ 3.2)', situ.length === 0 && mi.length === 0, [...situ, ...mi.map(k => `${k} à la mi-période`)].join(', ') || `${cles.length} cartes`);
 const noms = cles.filter(k => [...CARTES[k].nom].length > 14), lignes = cles.flatMap(k => [[k, CARTES[k].texte], ...(CARTES[k].fort ? [[`${k} (fort)`, CARTES[k].fort]] : [])]).filter(([, t]) => [...t].length > 40);
 exiger('un nom de 14 caractères au plus, une ligne d\'effet de 40 au plus (le dos lisible)', noms.length === 0 && lignes.length === 0, [...noms, ...lignes.map(x => x[0])].join(', ') || 'toutes');
