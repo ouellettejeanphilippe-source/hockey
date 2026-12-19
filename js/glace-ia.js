@@ -463,7 +463,7 @@ function auBanc(etat, s, memo, a, miens, porteur) {
  * au poursuivant et file le long de la bande, lentement (le bâton à `lent` : sous `PROTEGE.vitesse`, la lame passe de
  * l'autre côté de son corps), `duree` s au plus, le temps qu'un coéquipier s'ouvre en haut.
  */
-const COIN = { pres: 3.2, lent: 0.3, duree: 1.6 };
+const COIN = { pres: 3.2, lent: 0.3, duree: 1.6, presse: 3.5 };   // `presse` : pressé à moins de ça, m, il cycle vers le haut de la bande
 /*
  * LA FEINTE de l'IA : un seul défenseur devant lui, entre `pres` et `loin` m, personne d'autre à `seul` m : `part` fois sur
  * cent par décision ; jamais moins de `espace` s après la précédente.
@@ -485,10 +485,21 @@ const JEU_IA = { loin: 9, pres: 4, part: 0.5, duree: 0.35, travers: 0.8 };
 const AVANTAGE = { pointe: 16, ecran: 4, marge: 0.8, part: 0.5, travers: 0.6, seuil: 1.2, tour: 6, attente: 1.5, libre: 1 };
 /*
  * LANCER ? (`LANCER_IA`) Le bon tir : à `bon` m du filet au plus (un club qui lançait, plus loin), à `lateral` m de l'axe au
- * plus, à `angle` rad au plus de l'axe du filet, le couloir ouvert. Le coin : à `coinProf` m de la ligne des buts, à plus de
- * `coinLarge` m de l'axe.
+ * plus, à `angle` rad au plus de l'axe du filet, le couloir ouvert (personne à `couloir` m de la ligne, sur ses `jusqua`
+ * premiers). Il lance aussi à moins de `pres` m, ou pressé à `presse` m jusqu'à `presseLoin` m. Le coin : à `coinProf` m de
+ * la ligne des buts, à plus de `coinLarge` m de l'axe. La charge du tir monte de `chargeMin` à `chargeMax` entre `chargeDe` et
+ * `chargeDe` + `chargeSur` m. Aux tirs de barrage, il lance à `barrage` m, chargé de `barrageCharge`.
  */
-const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, coinProf: 6, coinLarge: 4.5 };
+const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, barrage: 7.5, barrageCharge: 0.35 };
+const chargeDuTir = dBut => clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.chargeSur, LANCER_IA.chargeMin, LANCER_IA.chargeMax);
+/*
+ * LE CHASSEUR (`CHASSE_IA`), sur le porteur : il arrive à `arrivee` m en freinant ; contenant, à moins de `reculPres` m, il
+ * patine à reculons dès que son bâton va vers son filet de plus de `reculCap`. Le porteur est `devant` lui à moins de ce
+ * nombre de rad de son cap ; il est dans son dos au-delà de `dos` de la distance, et à moins de `dosPres` m il ralentit à
+ * `dosLent` (la charge par-derrière, c'est deux minutes). Il soulève le bâton `leve` fois sur un, harponne à la portée plus
+ * `harponMarge` m `harpon` fois sur un, et s'élance à `charge` m au plus (un club qui frappe, plus loin).
+ */
+const CHASSE_IA = { arrivee: 2.2, reculPres: 8, reculCap: 0.2, devant: 0.7, dos: 0.3, dosPres: 3.5, dosLent: 0.25, leve: 0.3, harponMarge: 0.3, harpon: 0.5, charge: 2.6 };
 /*
  * PASSER ? (`PASSE_IA`) Chaque coéquipier debout, de `pres` à `loin` m, la ligne ouverte (`couloir` m) et sûre, pas hors-jeu,
  * reçoit une note : ouvert (personne à `ouvert` m), plus `avance` par mètre gagné vers le filet, moins `distance` par mètre de
@@ -530,10 +541,10 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const enDesavantage = M && penalisesDe(etat, s.equipe) > penalisesDe(etat, autre(s.equipe));
   const enAvantage = M && penalisesDe(etat, autre(s.equipe)) > penalisesDe(etat, s.equipe);
   const fusillade = M && M.ronde;
-  const couloir = couloirOuvert(R.x, R.y, but.x, but.y, adv, 1.1, 0.75);
+  const couloir = couloirOuvert(R.x, R.y, but.x, but.y, adv, LANCER_IA.couloir, LANCER_IA.jusqua);
   // Les tirs de barrage, le tir de punition : foncer, lancer de l'enclave.
   if (fusillade) {
-    if (dBut < 7.5) return charger(memo, s, but, a, 0.35, etat);
+    if (dBut < LANCER_IA.barrage) return charger(memo, s, but, a, LANCER_IA.barrageCharge, etat);
     const e = vers(s, but.x - a * 4, (etat.de() - 0.5) * 2);
     memo.dirX = e.x; memo.dirY = e.y;
     return e;
@@ -562,15 +573,15 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
       return { x: dx / d - dy / d * k, y: dy / d + dx / d * k };
     }
   }
-  if (peutLancer && !derriereLigne && (bonTir || dBut < 6 || (pression < 2.2 && dBut < 17 * loin && couloir && u(s.x) > BLEUE && !enCoin))) {
-    const charge = clamp((dBut - 4) / 14, 0.05, 0.9);
+  if (peutLancer && !derriereLigne && (bonTir || dBut < LANCER_IA.pres || (pression < LANCER_IA.presse && dBut < LANCER_IA.presseLoin * loin && couloir && u(s.x) > BLEUE && !enCoin))) {
+    const charge = chargeDuTir(dBut);
     return charger(memo, s, but, a, charge, etat);
   }
   // L'AVANTAGE NUMÉRIQUE : le tir de la pointe, à travers l'écran (`AVANTAGE`).
   if (enAvantage && u(s.x) > BLEUE && dBut < AVANTAGE.pointe && !enCoin
     && miens.some(m => m !== s && u(m.x) > LIGNE_BUT - AVANTAGE.ecran && Math.abs(m.y) < 2.5)
     && couloirOuvert(R.x, R.y, but.x, but.y, adv, AVANTAGE.marge, 0.75) && etat.de() < AVANTAGE.part) {
-    return charger(memo, s, but, a, clamp((dBut - 4) / 14, 0.05, 0.9), etat);
+    return charger(memo, s, but, a, chargeDuTir(dBut), etat);
   }
   // LE DÉSAVANTAGE : de sa zone ou de la neutre, la rondelle au fond, dans le coin le moins gardé (permis), sauf seul devant.
   if (enDesavantage && u(s.x) < BLEUE - 1 && adv.some(o => u(o.x) > u(s.x) - 1)) {
@@ -611,7 +622,7 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     if (r) return r;
   }
   // LE CYCLE : dans le coin, pressé, sans tir, on la remonte le long de la bande au coéquipier qui attend en haut.
-  if (enCoin && pression < 3.5) {
+  if (enCoin && pression < COIN.presse) {
     const haut = miens.find(m => m !== s && m.auSol <= 0 && Math.sign(m.y) === Math.sign(s.y) && Math.abs(m.y) > 5 && u(m.x) < u(s.x) - 2.5 && u(m.x) > BLEUE + 1
       && Math.min(Infinity, ...adv.map(o => hyp(o.x - m.x, o.y - m.y))) > 2 && couloirOuvert(R.x, R.y, m.x, m.y, adv, 1.1));
     if (haut) return passerA(memo, s, haut);
@@ -1032,19 +1043,19 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
         const ecart = clamp(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.base, CONTENIR.max);
         cible = { x: porteur.x + ligne.x / dl * ecart, y: porteur.y + ligne.y / dl * ecart };
       }
-      e = vers(s, cible.x, cible.y, contient ? 1 : 2.2, porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
+      e = vers(s, cible.x, cible.y, contient ? 1 : CHASSE_IA.arrivee, porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
       const dx = porteur.x - s.x, dy = porteur.y - s.y, d = hyp(dx, dy);
-      if (contient && d < 8 && e.x * -a > 0.2) e.recul = true;
-      const devant = Math.abs(plier(Math.atan2(dy, dx) - s.cap)) < 0.7;
+      if (contient && d < CHASSE_IA.reculPres && e.x * -a > CHASSE_IA.reculCap) e.recul = true;
+      const devant = Math.abs(plier(Math.atan2(dy, dx) - s.cap)) < CHASSE_IA.devant;
       // Dans son dos et près de lui : on ne fonce pas (la charge par-derrière, c'est deux minutes), on se colle et on harponne.
-      const dansSonDos = (dx * Math.cos(porteur.cap) + dy * Math.sin(porteur.cap)) > 0.3 * d;
-      if (dansSonDos && d < 3.5) { e.x *= 0.25; e.y *= 0.25; }
+      const dansSonDos = (dx * Math.cos(porteur.cap) + dy * Math.sin(porteur.cap)) > CHASSE_IA.dos * d;
+      if (dansSonDos && d < CHASSE_IA.dosPres) { e.x *= CHASSE_IA.dosLent; e.y *= CHASSE_IA.dosLent; }
       // Le harpon à portée, de face ; la mise en échec de face, en fonçant — jamais par-derrière, c'est deux minutes. La
       // rondelle cachée derrière son corps (il protège, le lot 3), on ne harponne pas dans le dos : on le serre et on attend.
       // Collé à lui, de côté (le lot 4) : on lui soulève le bâton, caché ou pas — le même bouton que le harpon.
       const cachee = corpsEntre(s, porteur, R);
-      if (s.harponRepos <= 0 && leveraitLeBaton(etat, s)) { if (etat.de() < 0.3) e.tir = true; }
-      else if (d < HARPON.portee + 0.3 && devant && !cachee && s.harponRepos <= 0 && etat.de() < 0.5) e.tir = true;
+      if (s.harponRepos <= 0 && leveraitLeBaton(etat, s)) { if (etat.de() < CHASSE_IA.leve) e.tir = true; }
+      else if (d < HARPON.portee + CHASSE_IA.harponMarge && devant && !cachee && s.harponRepos <= 0 && etat.de() < CHASSE_IA.harpon) e.tir = true;
       const vs = hyp(s.vx, s.vy) || 1e-9;
       // De face seulement : le porteur vient vers nous (son cap contre notre vitesse) ; de côté ou dans son dos, on ne fonce pas.
       const deFace = (s.vx * Math.cos(porteur.cap) + s.vy * Math.sin(porteur.cap)) / vs < -0.2;
@@ -1058,7 +1069,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       // LE BON MOMENT (`ECHEC`, js/physique.js ; 19 déc. 2026) : la charge ne renverse que si le contact tombe au début de l'élan et qu'on arrive vite ;
       // elle presse quand le contact viendra dans `ECHEC.vif` (à `CHARGE_IA` près) et que son rapprochement suffit, sinon elle ne s'élance pas.
       const vc = ((s.vx - porteur.vx) * dx + (s.vy - porteur.vy) * dy) / (d || 1), tc = (d - s.rayon - porteur.rayon) / Math.max(vc, 0.1);
-      if (d < 2.6 * frappe && devant && deFace && enFaceDeLui && vc >= ECHEC.arrivee * PATIN.vMax / frappe && tc <= ECHEC.vif * CHARGE_IA * frappe && s.elanRepos <= 0 && !dosSurLeChemin) e.echec = true;
+      if (d < CHASSE_IA.charge * frappe && devant && deFace && enFaceDeLui && vc >= ECHEC.arrivee * PATIN.vMax / frappe && tc <= ECHEC.vif * CHARGE_IA * frappe && s.elanRepos <= 0 && !dosSurLeChemin) e.echec = true;
     } else {
       const t = tempsVers(s);
       cible = { x: R.x + R.vx * Math.min(t, 2), y: R.y + R.vy * Math.min(t, 2) };
