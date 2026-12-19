@@ -45,18 +45,27 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, distanceDArret, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
 const hyp = Math.hypot;
 
-/* Aller vers un point : à fond loin, en douceur près. */
-function vers(s, tx, ty, arrivee = 1.5) {
+/*
+ * Aller vers un point : à fond loin, en douceur près. AVEC L'ERRE (18 déc. 2026, la glisse de NHL 94) : lâcher le bâton
+ * ne ralentit plus guère ; lancé vers le point (sa vitesse vers lui, moins celle du point `cv` s'il bouge), il freine
+ * — le bâton à l'envers, comme toi — dès que l'arrêt (`distanceDArret`) prendrait ce qui reste avant d'y être.
+ */
+function vers(s, tx, ty, arrivee = 1.5, cv = null) {
   const dx = tx - s.x, dy = ty - s.y, d = hyp(dx, dy);
-  if (d < 0.15) return { x: 0, y: 0 };
-  const m = d < arrivee ? d / arrivee : 1;
-  return { x: dx / d * m, y: dy / d * m };
+  const v = hyp(s.vx, s.vy), vr = ((s.vx - (cv ? cv.vx : 0)) * dx + (s.vy - (cv ? cv.vy : 0)) * dy) / (d || 1);
+  if (vr > PATIN.lent && v > PATIN.lent && d < distanceDArret(vr) * ARRET_IA + arrivee * 0.3) return { x: -s.vx / v, y: -s.vy / v };
+  // Près du point, ce qui reste d'élan se reprend au bâton (à `lent` m/s, la moitié) : sinon il glisse au-delà.
+  const m = d < arrivee ? d / arrivee : 1, ux = d < 0.15 ? 0 : dx / d * m, uy = d < 0.15 ? 0 : dy / d * m;
+  if (d >= arrivee) return { x: ux, y: uy };
+  const wx = s.vx - (cv ? cv.vx : 0), wy = s.vy - (cv ? cv.vy : 0);
+  const x = ux - wx / (2 * PATIN.lent), y = uy - wy / (2 * PATIN.lent), n = hyp(x, y);
+  return n > 1 ? { x: x / n, y: y / n } : n < 0.1 ? { x: 0, y: 0 } : { x, y };
 }
 /* Se tenir à distance des coéquipiers, et contourner les adversaires qu'on ne chasse pas : une poussée quand on se marche dessus. */
 function espacer(s, miens, e, rayon = 2.2, adv = []) {
@@ -73,13 +82,25 @@ function espacer(s, miens, e, rayon = 2.2, adv = []) {
 /*
  * LA BLEUE SANS LA DÉPASSER (JP : *trop de hors-jeu*) : un patineur lancé vers la bleue ne s'arrête pas sur un dix
  * cents. La limite qu'il vise recule de sa distance de freinage (sa vitesse vers la zone, au carré, sur deux fois
- * `FREIN_BLEUE`, le frein que l'IA se donne, un peu sous celui des lames) : il freine à temps, sans entrer avant la rondelle.
+ * la distance d'arrêt des lames, `distanceDArret`, js/physique.js, avec `ARRET_IA` de marge ; `FREIN_BLEUE`, 12 m/s² en
+ * dur, avant le 18 déc. 2026) : il freine à temps, sans entrer avant la rondelle.
  */
-const FREIN_BLEUE = 12;   // m/s²
+const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
 const HORS_PORTEE = BATON.lame[0] + PATIN.portee + 0.3;   // m : plus loin que ça de la rondelle, la lame ne la touche pas
 /* Un coéquipier de `s` (autre que `sauf`) déjà dans la zone d'attaque : y faire entrer la rondelle serait un hors-jeu. */
 const unDesNotresDedans = (s, miens, a, sauf = null) => miens.some(m => m !== s && m !== sauf && m.x * a > BLEUE + 0.25);
-const avantLaBleue = (s, a, marge) => BLEUE - marge - Math.max(0, s.vx * a) ** 2 / (2 * FREIN_BLEUE);
+const avantLaBleue = (s, a, marge) => BLEUE - marge - distanceDArret(Math.max(0, s.vx * a)) * ARRET_IA;
+/*
+ * RETENU À LA BLEUE (18 déc. 2026) : la rondelle hors de leur zone, lancé vers elle, s'il ne peut plus s'arrêter avant la
+ * bleue (`distanceDArret`), il freine, le bâton à l'envers, quoi que vise son bâton : avec l'erre et le virage large de
+ * NHL 94, tourner vers une cible de côté ne tue plus sa vitesse vers la zone.
+ */
+function retenir(s, a, R, e) {
+  const vu = s.vx * a, v = hyp(s.vx, s.vy);
+  if (R.x * a > BLEUE || s.x * a > BLEUE || vu <= PATIN.lent) return e;
+  if (s.x * a + distanceDArret(vu) * ARRET_IA < BLEUE - 0.3) return e;
+  return { ...e, x: -s.vx / v, y: -s.vy / v };
+}
 const dansLaGlace = (x, y) => ({ x: clamp(x, -(LIGNE_BUT - 1), LIGNE_BUT - 1), y: clamp(y, -(W / 2 - 1.2), W / 2 - 1.2) });
 
 /* Le couloir d'un lancer ou d'une passe est-il ouvert ? Aucun adversaire à moins de `marge` de la ligne, passé le premier mètre. */
@@ -168,7 +189,7 @@ export function styleDuClub(tag, joueurs) {
  * passés, à 8,9 m/s contre 5,4 : ils reculaient à reculons. Le porteur qui vient à `RECULONS` m/s ou plus, le défenseur se
  * retourne et patine de face. Essayé par-dessus et écarté : un écart plus grand (`ECART_D` 4 et 1,7), sans effet mesuré.
  */
-const RECULONS = 6.5;   // m/s (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans)
+const RECULONS = 0.68 * PATIN.vMax;   // m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
 const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défenseur qui contient le porteur, m (et par m/s du porteur)
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
@@ -216,7 +237,7 @@ function uneTemps(etat, s, but, u, adv, M) {
 
 /*
  * L'OBSTRUCTION SUR LE GARDIEN (7 nov. 2026 ; `OBSTRUCTION`, js/physique.js) : l'IA contourne le gardien adverse. Lancée vers
- * lui à plus de `lent` m/s, si elle ne peut plus s'arrêter avant de le toucher (v² / 2 × `freinage` m/s², plus `marge`
+ * lui à plus de `lent` m/s, si elle ne peut plus s'arrêter avant de le toucher (`distanceDArret`, plus `marge`
  * m), elle pousse à l'envers (`recul`) ; à `marge` m de lui, elle retire de son bâton ce qui la pousse vers lui. Le même bâton
  * que la manette, jamais un raccourci du moteur ; l'écran devant lui ne bouge pas : il y arrive lentement.
  */
@@ -238,7 +259,7 @@ function seJeter(etat, s) {
   return t > JETER.pres && t < Math.min(JETER.loin, d - 1) && ecart < JETER.ligne;
 }
 const BOTTE_IA = 1, BOTTE_IA_BLEUE = 3;   // m/s, m
-const CONTOURNE = { marge: 0.2, freinage: 9, lent: 0.3, recul: 0.6 };
+const CONTOURNE = { marge: 0.2, lent: 0.3, recul: 0.6 };   // (le freinage, 9 m/s² en dur avant le 18 déc. 2026 : c'est `distanceDArret`)
 /*
  * LA RONDELLE SE PORTE AVANT DE SE PASSER (JP, 16 déc. 2026 : *moins de ping pong, plus lent et logique, un rythme plus proche
  * d'un NHL 94, avec intention*). Mesuré, l'IA contre l'IA : la moitié des portées finissaient par une passe, à la médiane
@@ -278,10 +299,12 @@ export function decisionIA(etat, s) {
   const ecart = d - s.rayon - 0.45;         // ce qui reste avant le contact (le gardien fait 0,45 m de rayon)
   const c = { ...c0 }, nx = dx / d, ny = dy / d;
   const vers = (c.x || 0) * nx + (c.y || 0) * ny;
-  const fonce = vn > CONTOURNE.lent && vn * vn / (2 * CONTOURNE.freinage) > ecart - CONTOURNE.marge;
+  const fonce = vn > CONTOURNE.lent && distanceDArret(vn) * ARRET_IA > ecart - CONTOURNE.marge;
   if (vers > 0 && (fonce || ecart < CONTOURNE.marge)) { c.x = (c.x || 0) - vers * nx; c.y = (c.y || 0) - vers * ny; }
+  // Collé à lui, encore un peu lancé vers lui : les lames reprennent ce reste (l'erre ne l'éteint plus d'elle-même, 18 déc. 2026).
+  if (vn > 0 && ecart < 2 * CONTOURNE.marge + 0.3) { c.x = (c.x || 0) - nx * vn / PATIN.lent; c.y = (c.y || 0) - ny * vn / PATIN.lent; }
   // trop lancée pour s'arrêter avant lui : elle pousse à l'envers, le bâton tiré vers elle
-  if (fonce) { c.x -= nx * CONTOURNE.recul; c.y -= ny * CONTOURNE.recul; }
+  if (fonce) { c.x -= nx * CONTOURNE.recul; c.y -= ny * CONTOURNE.recul; const m0 = hyp(c.x, c.y) || 1; c.x /= m0 * 0.999; c.y /= m0 * 0.999; }   // à fond : distanceDArret suppose le bâton au bout
   const m = hyp(c.x, c.y);
   if (m > 1) { c.x /= m; c.y /= m; }
   return c;
@@ -349,13 +372,22 @@ function decider(etat, s) {
   if (porteur === s) return avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M);
   // NOTRE TIR EN ROUTE : celui qui est au filet tient sa place, le bâton sur la glace (la déviation, le retour).
   const tirEnRoute = !porteur && R.dernier && R.dernier.equipe === eq && R.dernier.tir && hyp(R.vx, R.vy) > 12;
-  if (tirEnRoute && u(s.x) > LIGNE_BUT - 6 && Math.abs(s.y) < 4) return { x: 0, y: 0, tir: true };
+  if (tirEnRoute && u(s.x) > LIGNE_BUT - 6 && Math.abs(s.y) < 4) return { ...vers(s, s.x, s.y, 1), tir: true };   // tenir sa place : avec l'erre, le bâton lâché glissait dans le gardien
   if (porteur && porteur.equipe === eq) return soutenir(etat, s, a, but, u, miens, adv, porteur);
   // UNE PASSE DES NÔTRES EN ROUTE : le receveur va la chercher ; les autres prennent déjà leur poste autour de lui, au
   // lieu de foncer tous sur la rondelle (JP : *le positionnement des joueurs*). Ratée (elle file ailleurs ou meurt), on chasse.
   const receveur = !porteur && R.passeVers ? miens.find(m => m.id === R.passeVers) : null;
   const enRoute = receveur && hyp(R.vx, R.vy) > PASSE.vive && (receveur.x - R.x) * R.vx + (receveur.y - R.y) * R.vy > 0;
-  if (enRoute && receveur === s) { const r = uneTemps(etat, s, but, u, adv, M); if (r) return r; }
+  if (enRoute && receveur === s) {
+    const r = uneTemps(etat, s, but, u, adv, M); if (r) return r;
+    // LA PASSE VIVE (18 déc. 2026) : il va au-devant d'elle, sur sa route, au lieu de l'attendre où elle était menée.
+    const vr = hyp(R.vx, R.vy), t = ((s.x - R.x) * R.vx + (s.y - R.y) * R.vy) / (vr * vr);
+    if (t > 0 && vr > BATON.laisse) {
+      let x = R.x + R.vx * t;
+      if (u(R.x) <= BLEUE) x = a * Math.min(u(x), avantLaBleue(s, a, 0.8));
+      return retenir(s, a, R, vers(s, x, R.y + R.vy * t, 0.8));
+    }
+  }
   if (enRoute && receveur !== s) return soutenir(etat, s, a, but, u, miens, adv, receveur);
   return defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur);
 }
@@ -889,7 +921,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   const auFilet = !!ecran && cible === ecran;
   cible = dansLaGlace(cible.x, cible.y);
   // À l'écran, on se bat pour sa place : on ne contourne pas les défenseurs devant le filet.
-  const e = espacer(s, miens, vers(s, cible.x, cible.y), 2.2, auFilet ? [] : adv);
+  const e = retenir(s, a, R, espacer(s, miens, vers(s, cible.x, cible.y), 2.2, auFilet ? [] : adv));
   // Le tir sur réception : une passe vient vers moi dans l'enclave, le bâton est prêt ; devant le filet, la déviation aussi.
   if ((R.passeVers === s.id || hyp(but.x - s.x, but.y - s.y) < 5) && hyp(but.x - s.x, but.y - s.y) < 14 && u(s.x) > BLEUE) e.tir = true;
   return e;
@@ -919,15 +951,15 @@ function corpsDevant(s, p, R) {
 /* ---------- l'équipe sans la rondelle ---------- */
 function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   const R = etat.rondelle;
-  // Qui chasse : le plus proche de la rondelle (par le temps pour y arriver), un deuxième si elle est libre.
+  // Qui chasse : le plus proche de la rondelle (par le temps pour y arriver, à la pointe des lames), un deuxième si elle est libre.
   const tempsVers = m => {
-    if (porteur) return hyp(porteur.x - m.x, porteur.y - m.y) / 9;
+    if (porteur) return hyp(porteur.x - m.x, porteur.y - m.y) / PATIN.vMax;
     let meilleur = Infinity;
     for (let t = 0; t <= 2.5; t += 0.25) {
       const f = Math.max(0, 1 - 0.98 * t / Math.max(0.1, hyp(R.vx, R.vy)));
       const px = R.x + R.vx * t * (1 - (1 - f) / 2), py = R.y + R.vy * t * (1 - (1 - f) / 2);
-      if (hyp(px - m.x, py - m.y) / 9 <= t) { meilleur = t; break; }
-      meilleur = Math.min(meilleur, Math.max(t, hyp(px - m.x, py - m.y) / 9));
+      if (hyp(px - m.x, py - m.y) / PATIN.vMax <= t) { meilleur = t; break; }
+      meilleur = Math.min(meilleur, Math.max(t, hyp(px - m.x, py - m.y) / PATIN.vMax));
     }
     return meilleur;
   };
@@ -960,7 +992,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
         const ecart = clamp(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.base, CONTENIR.max);
         cible = { x: porteur.x + ligne.x / dl * ecart, y: porteur.y + ligne.y / dl * ecart };
       }
-      e = vers(s, cible.x, cible.y, contient ? 1 : 2.2);   // on arrive en freinant : la charge, c'est le bouton
+      e = vers(s, cible.x, cible.y, contient ? 1 : 2.2, porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
       const dx = porteur.x - s.x, dy = porteur.y - s.y, d = hyp(dx, dy);
       if (contient && d < 8 && e.x * -a > 0.2) e.recul = true;
       const devant = Math.abs(plier(Math.atan2(dy, dx) - s.cap)) < 0.7;
@@ -1034,7 +1066,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   const repli = porteur && porteur.equipe !== s.equipe && !desavantage && u(porteur.x) < REPLI.depuis && u(s.x) > u(porteur.x) - REPLI.marge;
   if (repli) cible = { x: a * Math.max(-(LIGNE_BUT - 2), Math.min(u(cible.x), u(porteur.x) - REPLI.devant)), y: clamp(porteur.y * REPLI.couloir + s.y * (1 - REPLI.couloir), -REPLI.large, REPLI.large) };
   cible = dansLaGlace(cible.x, cible.y);
-  const e = espacer(s, miens, vers(s, cible.x, cible.y, 1), 2.2, memo.auFilet === etat.t ? [] : adv.filter(o => o !== porteur));
+  const e = retenir(s, a, R, espacer(s, miens, vers(s, cible.x, cible.y, 1), 2.2, memo.auFilet === etat.t ? [] : adv.filter(o => o !== porteur)));
   if (memo.auFilet === etat.t && hyp(but.x - s.x, but.y - s.y) < 5) e.tir = true;   // le bâton sur la glace : la déviation
   // (`RECULONS` : pas devant un porteur lancé — à reculons, il lui rendait 3 m/s et se faisait passer.)
   // LE DÉFENSEUR RECULE face au porteur qui descend sur lui, quand il est près : il va vers son filet, le cap tenu vers
