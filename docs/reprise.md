@@ -1,0 +1,57 @@
+# Le point de reprise
+
+Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on le réécrit à la fin d'une grosse session, on ne l'allonge pas. État au **19 déc. 2026, midi** : `main` à 4.96.0, CI vert (21 minutes depuis la #559, six travaux parallèles).
+
+## Ce que la nuit du 18 au 19 déc. a livré (dans `main`)
+
+- **Sur glace, la sensation de NHL 94** (JP : *faut vraiment que ça feel comme nhl 94* ; *reproduis au mieux les mécaniques, mais avec une twist 60 fps 2026* ; *le feel, l'idée, le concept, pas le code*) : à la passe on joue le receveur, le tir sur réception ; la physique mesurée dans le jeu (l'erre, l'arrêt long, le virage large, la passe vive) ; la visée légèrement assistée ; le gardien qui réagit vite, suit lentement et se déjoue ; la mise en échec au timing ; plus de texte sur la glace, l'écran épuré, l'orgue. #547, #554, #557, #558.
+- **Sur table** : onze bogues, un seul duel par geste, le poste tenu qui colle. #547, #554.
+- **Rogue, V36** : la main lisible, cinq tranches (le dos des cartes, deux touchers, les cartes jouées retournées, les tailles d'écran) ; les textes à un jeu par carte ; la force qui repart à zéro. #543, #547, #556.
+- **Les juges** : deux réparés, dix branchés, le CI en parallèle. #559.
+
+**Rien de tout ça n'a été joué à la main.** Tout est mesuré par des robots et vu en captures. L'essai de JP est la prochaine étape, avant tout nouveau réglage de Sur glace.
+
+## Les deux PR en brouillon, à trancher par JP
+
+Elles ne se fusionnent pas seules. Chacune sera en conflit de version avec `main` : la remettre à niveau une fois la décision prise (une seule ligne `const VERSION` dans `sw.js`, un seul `export const VERSION` dans `js/version.js`).
+
+1. **#552, l'épuration des cartes et les arrêts jouables** (`claude/cartes-epuration`, `docs/refonte-v36-banque-de-cartes.md`). 68 cartes, chacune à sa vraie situation ; la pige à deux, la main à sept, « Tourner la page », un lot de quinze. Arrêts sans carte jouable : 31 % (65 % avec l'épuration seule, 37 % avant). À regarder : **la Coupe passe de 2 à 10 sur 64 saisons** ; une carte jouée vaut +0,081 but (cible +0,05) ; la borne de `check_dernier` baissée de 15 à 10 points ; ça défait la pige à une et la main sans limite du 14 déc. La question et ses trois autres options sont en tête de la PR. Les tranches 4 à 6 du devis (qui la porte chez toi, l'étage par quart, les familles ouvertes par les exploits) attendent cette PR. L'écran devra suivre : choisir la carte à tourner.
+2. **#555, Sur table façon Blood Bowl** (`claude/devis-sur-table-blood-bowl`, `docs/refonte-v37-sur-table-tour-equipe.md`, le prototype dans `prototypes/sur-table-tour-equipe/`). Cinq questions : le tour d'équipe (il défait le choix de la S36) ; un contact raté finit-il le tour ; 12, 14 ou 16 tours par période ; l'esquive pour tous ; le contact à soutiens. La variante recommandée, mesurée sur 200 matchs : 2,76 buts par équipe, 18,4 mises en échec, 3,6 activations par tour.
+
+## À juger par JP à son essai de Sur glace
+
+- L'erre et l'arrêt long : ils reviennent sur son réglage du 17 déc. (*pas assez snappy*), à sa demande du 18.
+- Le tir de face, gardien placé, ne marque plus (0 sur 100 dans la scène).
+- Le papillon du gardien tombe environ 80 fois par match.
+- Les échappées : 5,6 par match (3,6 avant la physique). Cause mesurée : les défenseurs montent encore à la reprise et, avec l'arrêt long, ne se retournent plus à temps. Aucune constante seule ne les ramène. Accepter, ou apprendre aux défenseurs à se replier plus tôt.
+- La borne « un joueur dans l'enclave en zone offensive » de `check_physique` a baissé trois fois (0,28 → 0,24 → 0,22 → 0,19).
+- Le nom au-dessus du porteur, une seconde à la prise : le garder ou non (c'était sa demande).
+- L'énergie : au rythme de NHL 94, les présences passeraient de 32 à 53 s. Pas touché.
+- Les réglages choisis à sa place, constante par constante, sont dans les corps des PR #553 (la visée, le gardien), #557 (la mise en échec) et #558 (l'écran).
+- Pas faits, proposés : l'échec de face qui renverse sans timing, les neuf points de visée, la passe dans le vide hors du cône, plus de gels du gardien (ces deux derniers reviennent sur ses choix).
+
+## Des défauts du jeu trouvés et pas touchés (#559, pour JP)
+
+1. La case vide de l'alignement revient 4,3 fois par équipe-saison (borne 0,4 à 2,5) depuis le 12 oct. ; dans le Rogue, un trou ouvre le ballottage. Voulu ?
+2. Le moteur écarte trop les forts des faibles : le 10e décile gagne 61,2 matchs (la LNH : 56,3). Curseurs : `FINITION_MAX`, `K_DEFENSE` (`MOTEUR.md`).
+3. La force `v` surestime un club tout en attaque : 1er de force, 5 à 8 rangs plus bas au classement.
+4. Six réponses d'histoire ne se voient pas dans la feuille.
+5. Sept juges rouges tournent à la main seulement (`.claude/rules/tests.md`, « Les juges à la main »).
+
+## Quatre règles de Sur table laissées telles quelles (#550)
+
+La troisième faute n'est jamais punie (la LNH la diffère) ; le dégagement de sa propre zone n'est plus offert ; l'élan après un vol prend le patin de la main au lieu de s'y ajouter ; l'IA choisit ses passes sans compter le Décoché du receveur.
+
+## Des choix faits à la place de JP dans les cartes (#543, #546)
+
+Les nouveaux jeux du dégagement par la vitre, du gardien bagarreur et de la citation qui fâche (posés sans mesure en paires) ; une collection sans run en cours perd sa force accumulée ; l'album ne perd plus d'exemplaire quand un pacte ou un bâton se brise. Dans #552 : trois cartes sans absorbante (`michigan`, `vitesse`, `spinorama`) quittent le paquet d'une run en cours.
+
+## Comment la nuit a été menée (ce qui a marché, ce qui a coincé)
+
+- **Une PR prête se fusionne seule au CI vert** (le travail `fusionner`). Une PR qui attend JP s'ouvre en brouillon.
+- **Plusieurs PR qui montent la version se mettent en conflit l'une après l'autre** (`sw.js`, `js/version.js`). Quand il y en a plus de deux, les assembler dans une branche d'intégration, vérifier l'ensemble ici, et n'ouvrir qu'une PR. Réserver un numéro de version par agent d'avance.
+- **Une branche empilée sur une PR fusionnée en squash entre en conflit avec `main`** : fusionner `main` dedans ; pour chaque fichier en conflit, garder le côté qui l'a changé depuis la base commune.
+- **Un juge au navigateur vert sur une branche peut rougir à l'assemblage** (`check_dos`, quand les textes ont changé sous le dos) : relancer les juges après la fusion, pas avant.
+- **Ne jamais supprimer la branche de base d'une PR ouverte** : la #549 s'est fermée seule ainsi.
+- **Ne pas fouiller les disques de JP** (sa demande). Playwright n'est pas installé pour ce dépôt ; un agent a emprunté celui de `C:\c\footy` par `NODE_PATH`.
+- Les mesures de NHL 94 (deux rapports : des nombres et des règles en mots, rien du jeu) sont hors de GitHub, sur la machine de JP : `C:\c\hockey\production\session-state\nhl94\` (un dossier ignoré de git). La ROM ne va dans aucun dépôt.
