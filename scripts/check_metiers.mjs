@@ -10,7 +10,7 @@
  *   rejouent au match à cartes avec un paquet de cartes à métier. Une carte est forte si, et seulement si, un joueur de
  *   l'unité qui saute porte son badge ; son coût se dit en jambes (un cran en vaut `JAMBES_CRAN`).
  *
- *   node scripts/check_metiers.mjs          # SOIRS=16, GRAINE=7
+ *   node scripts/check_metiers.mjs          # GRAINES=7,11,13,21, SOIRS=4 par run
  */
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, auHasard, DONNEES } from './lib/run_robot.mjs';
@@ -37,15 +37,21 @@ const branchees = cles.filter(k => CARTES[k].badges || CARTES[k].metier).length;
 informer('cartes branchées sur un badge', `${branchees} sur ${cles.length}`);
 
 /* ---------- le jeu ---------- */
-const SOIRS = Number(process.env.SOIRS || 16), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
+// LE HASARD D'UNE RUN NE DÉCIDE PAS (19 déc. 2026) : seize soirs d'une seule run (la graine 7) faisaient de « cinq cartes offertes
+// sur huit » une loterie (rouge à la graine 13 sans rien changer aux cartes). Les mêmes seize soirs, pris sur quatre runs (les
+// quatre premiers de chacune) ; les mêmes bornes, sur tout ce que ces soirs offrent.
+const GRAINES = (process.env.GRAINES || '7,11,13,21').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 4), ASSEZ = new Error('assez de soirs');
 const gardes = [];
-try { await jouerLaRun('malin', GRAINE, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
+for (const g of GRAINES) {
+  let n = 0;
+  try { await jouerLaRun('malin', g, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push([g, JSON.parse(JSON.stringify(figer(S)))]); if (++n >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
+}
 const aMetier = [...cles.filter(k => CARTES[k].metier), ...VARIEE], tient = (p, b) => badgesDe(p).some(x => x.cle === b);
 const menteuses = [], muettes = [], couts = [];
 let fortes = 0, simples = 0, payees = 0;
 const offertes = new Set(), remplies = new Set(), manquees = new Set(), bris = [];
-gardes.forEach((R0, n) => {
-  const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))), choisir = auHasard(`metier:${GRAINE}:${n}`);
+gardes.forEach(([g, R0], n) => {
+  const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))), choisir = auHasard(`metier:${g}:${n}`);
   // Vingt cartes à métier, pas les mêmes d'un soir à l'autre.
   entamerLeMatch(S, Array.from({ length: 20 }, (_, i) => ({ cle: aMetier[(n * 7 + i) % aMetier.length] })));
   const M = matchACartes(S);
