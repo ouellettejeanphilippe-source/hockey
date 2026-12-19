@@ -398,7 +398,7 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
 - [ ] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes*).
 - [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).
-- [ ] **Les sons** (JP, 19 déc. : *améliorer sfx*).
+- [x] **Les sons** (JP, 19 déc. : *améliorer sfx*) : chaque coup s'entend au téléphone (la mise en échec, la réception, la passe qui claque, le refus, le poing, le tir) — `essai_sons_glace` ; les patins restent muets, la question posée à JP.
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
 ## Après la 1.0 · idées notées

@@ -4715,3 +4715,19 @@ L'audit des modes (question 10) ; JP (19 déc. 2026, sur carte) : « Les cartes 
 Hors des seize, la cause dit l'écart au dernier club des séries : « Hors des séries · à 3 points des séries », ou « à égalité avec le 16e » (`R.fin.retard`, `retardDesSeries`, js/run.js). Un congédié hors des seize le dit aussi.
 
 **Choix faits à la place de JP** : la marche nommée est la moins chère, pas celle que le joueur viserait (il n'a jamais dit laquelle) ; à prix égal, l'ordre de la page Contrôle. Sous une règle de saison qui classe au pourcentage (la bêta), l'écart ne se dit pas : des points n'y diraient pas la distance. Une run rouverte après sa fin ne recompte pas ses joueurs neufs (ils sont déjà au cartable) : la ligne ne s'y montre pas.
+
+## Sur glace : les sons qu'un téléphone rend (19 déc. 2026, retours de JP)
+
+**Chaque coup s'entend au téléphone.** JP, le 19 déc., après avoir joué au téléphone : *améliorer sfx*, le plus faible d'abord ; jamais un échantillon de NHL 94 (sa règle : le feel, pas les sons). **La mesure** (`essai_sons_glace`, neuf, au CI) : chaque coup de js/sons-glace.js est rendu hors ligne dans Chromium, le hasard semé, puis mesuré au-dessus de 300 Hz — ce qu'un haut-parleur de téléphone rend : sa crête sur 10 ms et la part de son énergie. **Le plus faible, mesuré** : la mise en échec gardait 1 % de son énergie au-dessus de 300 Hz (une note de 80 → 30 Hz et un souffle sous 250 Hz : presque muette au téléphone ; la douce, −32 dB) ; la réception d'une passe, −48 dB ; le refus, −33 dB ; le coup de poing, 8 %. La barre : au moins −26 dB et 15 % au-dessus de 300 Hz (le sifflet y fait −16 dB, le poteau −9). Sur main : six coups sous la barre ; après : les quatorze au-dessus.
+
+**Son par son** (js/sons-glace.js) :
+- **La mise en échec** : le grave baissé de moitié (il reste pour les écouteurs), et ce qu'un téléphone rend : un choc mat d'épaulière à 420 Hz, un corps en triangle qui tombe de 210 à 95 Hz (ses harmoniques passent), le craquement de l'équipement à 1,7 kHz. 1 % → 17 % au-dessus de 300 Hz ; −24,6 → −19 dB, la douce −32,4 → −23 dB.
+- **La réception** : un toc de bois mat (un souffle à 1,5 kHz et un triangle de 520 → 380 Hz) au lieu d'un souffle sous 800 Hz : −47,6 → −24,4 dB.
+- **La passe qui claque** : un claquement de bois (un éclat à 2,3 kHz, deux modes inharmoniques à 760 et 1 180 Hz) au lieu du « piou » d'un triangle qui glissait de 1 800 à 900 Hz, un bip d'interface plus qu'un bâton ; le même niveau (−24 dB).
+- **Le refus** : deux tocs en triangle à 260 → 190 Hz et un souffle à 650 Hz : −32,6 → −24,6 dB.
+- **Le coup de poing** : le corps en triangle (ses harmoniques passent) et le souffle à 700 Hz plus fort : 8 → 21 %.
+- **Le tir** : la lame qui fouette la rondelle à 520 Hz s'ajoute au clic et au grave : le poignet garde 20 % au-dessus de 300 Hz.
+- **La mise en jeu** : son corps en triangle (240 → 140 Hz).
+- Pas touchés, déjà forts : le poteau, le sifflet, la bande, le harpon, la sirène, l'orgue, la foule.
+
+**Les patins restent muets** : JP les avait fait taire le 1er nov. 2026 (*pas le bruit de patinage*) ; la demande « améliorer sfx » les nomme dans la liste, mais un interdit d'avant se redemande (CLAUDE.md) : la question lui est posée, rien n'est ajouté.
