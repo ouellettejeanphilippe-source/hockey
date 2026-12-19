@@ -20,6 +20,7 @@
 import { retirerLesRuns } from './sauvegardes.js';
 import { VOIES } from './coachs.js';
 import { EDITIONS } from './rarete.js';
+import { FAMILLES_POINTUES } from './collection.js';
 
 const CLE_META = 'cap82_rogue';
 
@@ -166,6 +167,8 @@ export function activerUneAmelioration(k) {
   ecrireMeta({ ...m, actives: actives.includes(k) ? actives.filter(x => x !== k) : [...actives, k] });
   return { ok: true };
 }
+/* Les familles pointues que ta carrière a ouvertes (V36, la tranche 6) : le vestiaire toujours ; les autres, par leur exploit (les séries jouées, une ronde gagnée, la finale, la Coupe). */
+export const famillesOuvertes = m => Object.keys(FAMILLES_POINTUES).filter(f => { const x = FAMILLES_POINTUES[f].exploit; return !x || (x === 'coupe' ? (m.coupes || 0) > 0 : !!(m.jalons || {})[x]); });
 /* Ce que la prochaine run reçoit (`controleDe`, js/run.js). */
 export const controleDuMeta = m => {
   const n = k => (activesDe(m).includes(k) ? marcheDeLAmelioration(m, k) : 0), poche = n('budget') < AMELIORATIONS.budget.prix.length;
@@ -176,6 +179,7 @@ export const controleDuMeta = m => {
     // et il garde trois cœurs (JP, 30 nov. 2026 : mesuré, la deuxième run congédiait 4 fois sur 12, la première 1 fois).
     tenir: poche ? 1 : 2,
     verrous: verrousDe(m).slice(0, n('verrou')), coachs: 1 + n('coach'), piece: n('piece') > 0, retirage: n('retirage') > 0, voir: n('voir') > 0,
+    familles: famillesOuvertes(m),
   };
 };
 

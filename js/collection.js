@@ -28,6 +28,21 @@ const CHANCES_DE_NIVEAU = [0.45, 0.30, 0.17, 0.06, 0.02];
  */
 export const ETAGES = ['generale', 'club', 'pointue'];
 export const ETAGES_DU_QUART = [[0.80, 0.20, 0], [0.55, 0.35, 0.10], [0.35, 0.40, 0.25], [0.20, 0.40, 0.40]];
+/*
+ * LES FAMILLES POINTUES (V36, § 3.6, la tranche 6 ; JP, 18 déc. 2026 : *les exploits, dans l'ordre*) : les treize pointues en cinq familles, chacune
+ * ouverte par un exploit de ta carrière (le méta : `jalons`, `coupes` ; `famillesOuvertes`, js/rogue.js), le vestiaire dès la première run.
+ * Fermée, une famille ne sort pas des pochettes ; la page Variété du Club dit l'exploit qui l'ouvre. De la variété, pas de la force. Les maudites
+ * du pacte ne sortent d'aucune pochette (elles viennent de ses cartes).
+ */
+export const FAMILLES_POINTUES = {
+  vestiaire: { nom: 'Le vestiaire', cartes: ['polissage', 'oxygene'], exploit: null, dit: 'dès la première run' },
+  triche: { nom: 'La triche', cartes: ['palette93', 'jambieres', 'chronomaison', 'mesurepalette'], exploit: 'series', dit: 'jouer les séries' },
+  superstitions: { nom: 'Les superstitions', cartes: ['gloria', 'batonchanceux', 'barbe'], exploit: 'ronde', dit: 'gagner une ronde' },
+  violence: { nom: 'La violence', cartes: ['coudetete', 'echecderriere'], exploit: 'finale', dit: 'jouer la finale' },
+  pacte: { nom: 'Le pacte', cartes: ['pacte', 'aumonier'], exploit: 'coupe', dit: 'gagner la Coupe' },
+};
+/* La famille pointue d'une carte, ou null. */
+export const familleDe = cle => Object.keys(FAMILLES_POINTUES).find(f => FAMILLES_POINTUES[f].cartes.includes(cle)) || null;
 /* La charge d'adjoint d'une pochette : l'adjoint et sa chance. */
 export const CHANCES_DU_BANC = [['physio', 0.12], ['gardiens', 0.12], ['avantage', 0.10], ['desavantage', 0.10], ['mises', 0.10], ['video', 0.08], ['eclaireur', 0.04], ['contesteur', 0.06], ['motivateur', 0.05], ['replacement', 0.05], ['defenseurs', 0.04], ['avants', 0.04], ['habiletes', 0.04], ['tableau', 0.03], ['medecin', 0.03]];
 /* Les deux bonus, gagnés en jouant (JP, 13 déc. 2026 : ils ne se vendent plus) ; chacun sert à ta prochaine pochette de la run. */
@@ -116,8 +131,9 @@ function niveauTire(de, plancher = 1) {
  * L'ÉTAGE (V36, § 3.6) : chaque carte tire son étage à la table de `etage` (le quart de la run, 0 à 3 ; l'Époque, un de plus), puis son
  * niveau ; un niveau que l'étage n'a pas prend le plus proche qu'il a (une pointue est ◆◆◆ ou ◆◆◆◆). `barbe` : La barbe peut sortir
  * (le quart IV et les séries : elle ne se joue qu'en séries). Sans `etage` (hors de la run), toute la banque, comme avant.
+ * `familles` : les familles pointues ouvertes (FAMILLES_POINTUES) ; une pointue d'une famille fermée ne sort pas. null : toutes.
  */
-export function tirerLesCartes(J, de, { n = COLLECTION.PAR_POCHETTE, plancher = 1, bonus = null, etage = null, barbe = true } = {}) {
+export function tirerLesCartes(J, de, { n = COLLECTION.PAR_POCHETTE, plancher = 1, bonus = null, etage = null, barbe = true, familles = null } = {}) {
   const B = bonus || { plus: 0, garantie: 0 }, total = n + (B.plus > 0 ? 1 : 0), garantie = B.garantie > 0;
   if (B.plus > 0) B.plus--;
   if (garantie) B.garantie--;
@@ -129,7 +145,7 @@ export function tirerLesCartes(J, de, { n = COLLECTION.PAR_POCHETTE, plancher = 
       return { adjoint: cle };
     }
     const e = etage == null ? null : etageTire(de, etage);
-    const banque = A_COLLECTIONNER.filter(k => (e == null || etageDe(k) === e) && (barbe || k !== 'barbe'));
+    const banque = A_COLLECTIONNER.filter(k => (e == null || etageDe(k) === e) && (barbe || k !== 'barbe') && (!familles || !familleDe(k) || familles.includes(familleDe(k))));
     // Le niveau que l'étage a, le plus proche du tiré (à égalité, le plus haut) ; la banque épurée n'a plus de ◆◆◆◆◆.
     const voulu = niveauTire(de, garantie && i === 0 ? Math.max(plancher, COLLECTION.GARANTIE_NIVEAU) : plancher);
     const niv = [...new Set(banque.map(nivDe))].sort((a, b) => Math.abs(a - voulu) - Math.abs(b - voulu) || b - a)[0], du = banque.filter(k => nivDe(k) === niv);
