@@ -5391,6 +5391,9 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-dos.morte .cjd-boite { margin-top: 2px; }
 #cartesModal .cjd-pied { display: flex; justify-content: space-between; margin-top: auto; padding: 0 3px; font: 700 var(--t-1)/1.1 var(--display); color: var(--carte-encre-2); }
 #cartesModal .cjd-boite + .cjd-pied { margin-top: 0; }
+/* Un carton plein cède dans l'ordre (js/carte-jeu.js `ajusterLesDos`) : le pied, la boîte en court, la rangée « Coûte ». */
+#cartesModal .cj-dos.sans-pied .cjd-pied, #cartesModal .cj-dos.sans-cout .cjd-r.cout, #cartesModal .cjd-court, #cartesModal .cj-dos.boite-courte .cjd-long { display: none; }
+#cartesModal .cj-dos.boite-courte .cjd-court { display: inline; }
 @media (prefers-reduced-motion: reduce) { #cartesModal .cj-carte.choisie .cj-dos { transform: none; } }
 @media (min-width: 1000px) {
   #cartesModal .cj-rangee { --dos-l: 150px; justify-content: safe center; }
