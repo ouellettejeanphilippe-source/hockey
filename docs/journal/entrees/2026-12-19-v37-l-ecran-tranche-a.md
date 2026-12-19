@@ -1,0 +1,2 @@
+**Sur table : JP a choisi l'écran du tour, la maquette A, La porte du banc — tes cinq en tuiles sous la glace, la tuile choisit la pièce, la glace zoome sur 7 colonnes autour d'elle ; telle quelle, sans mélange** (JP, 19 déc., sur carte).
+docs/refonte-v37-sur-table-tour-equipe.md (partie 13 et la tranche 2), docs/decisions.md, LIVRAISON.md, docs/maquettes/v37-tour.html. Rien du jeu n'a changé ; la tranche 2 la code.
