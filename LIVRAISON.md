@@ -34,7 +34,7 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
   - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
   - [x] **Les retouches de l'arrêt** (4.126.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
   - [ ] **À trancher par JP** : le budget qui monte dans la run (14 déc.), sa forme n'est écrite nulle part ; mesuré, la Coupe 9 à 13 sur 64 selon la forme (docs/decisions.md, « Les retouches de l'arrêt »).
-  - [x] **Tranche 5, l'étage par quart** (4.137.0) : `ETAGES_DU_QUART`, le tirage par étage, l'Époque un étage plus haut, La barbe au quart IV — `check_packs`.
+  - [x] **Tranche 5, l'étage par quart** (4.138.0) : `ETAGES_DU_QUART`, le tirage par étage, l'Époque un étage plus haut, La barbe au quart IV — `check_packs`.
   - [ ] Tranche 6 (les familles ouvertes par les exploits).
 
 ## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
