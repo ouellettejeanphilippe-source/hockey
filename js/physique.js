@@ -64,7 +64,7 @@ export const PATIN = {
   // le bâton lâché la moitié de la vitesse en 1 s et 30 % de la glace en glissant, l'arrêt en 0,85 s, le virage à pleine
   // vitesse à un quart de la largeur. L'erre et l'arrêt long reviennent sur le réglage du 17 déc. ; le départ reste vif.
   vMax: 10.5,       // la vitesse de pointe, m/s (38 km/h ; 9,5 du 16 au 18 déc. 2026, JP sur carte : *10 % plus lent*)
-  accel: 27,        // la poussée, m/s² : le départ vif (JP, 17 déc. : *pas assez snappy*) ; 18 avant le 18 déc. 2026, 14 avant le 17
+  accel: 27,        // la poussée, m/s² : le départ vif (JP, 17 déc. 2026 : *pas assez snappy* ; 18 avant la physique façon NHL 94 du 18 déc.)
   frein: 8,         // l'arrêt, m/s², en plus de la glisse : de la pointe à zéro en 0,85 s (24 avant le 18 déc. 2026 : 0,45 s)
   glisse: 0.64,     // la roue libre, par seconde : le bâton lâché, la vitesse tombe de moitié en ln 2 / `glisse` s (3,5 m/s² constants avant le 18 déc. 2026)
   erre: 0.05,       // … plus ça, m/s², pour finir par s'arrêter
@@ -107,7 +107,7 @@ export const BATON = {
   passeLoin: 0.1,            // ce qu'un mètre de plus ajoute à la passe, m/s, jusqu'à `passeMax` (0,4 et 21,6 avant le 18 déc. 2026)
   passeMax: 25,
   laisse: 6,                 // m/s : une passe plus vive que ça, visée à un autre, un coéquipier la laisse passer
-  tirMin: 15.8, tirMax: 31.5,   // le tir, du poignet au lancer frappé chargé, m/s (57 à 113 km/h : 1,5 et 3 fois la pointe, comme NHL 94, où le poignet part moins vite qu'une passe ; 75 à 120 avant le 18 déc. 2026, 86 à 151 avant le 16)
+  tirMin: 15.8, tirMax: 31.5,   // le tir, du poignet au lancer frappé chargé, m/s (57 à 113 km/h : 1,5 et 3 fois la pointe, comme NHL 94, où le poignet part moins vite qu'une passe ; 75 à 120 avant le 18 déc. 2026)
   charge: 0.55,              // le temps de charge d'un lancer frappé, s (0,45 avant le 18 déc. 2026)
   ecart: 0.025,              // l'écart-type de la visée, rad, plus à pleine charge
   visee: 0.6,                // le bâton vise jusqu'à ça de côté du cap, rad
@@ -222,9 +222,9 @@ export const GARDIEN = {
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
   surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
   sortie: 1.1,       // jusqu'où il sort devant sa ligne, m, d'autant plus que la rondelle est loin (le porteur seul : `defi.sortie`)
-  couvre: 0.06,     // la part des arrêts gelés ; l'autre part rebondit (0,1 avant le 19 déc. 2026, 0,3 avant le 18 déc. ; JP : *comme NHL 94*, moins de sifflets)
+  couvre: 0.06,     // la part des arrêts gelés ; l'autre part rebondit (0,3 avant le 18 déc. 2026 ; JP : *comme NHL 94*, moins de sifflets)
   rebond: 0.35,      // ce qu'un rebond garde de la vitesse
-  mitaine: 0.25,    // un tir haut arrêté se gèle aussi souvent que ça : la mitaine l'attrape (0,35 avant le 19 déc. 2026, 0,75 avant le 18 déc.)
+  mitaine: 0.25,    // un tir haut arrêté se gèle aussi souvent que ça : la mitaine l'attrape (0,75 avant le 18 déc. 2026)
   coin: [0.75, 1.3], // le rebond contrôlé part de côté, vers le coin, à cet angle de l'axe du filet, rad ; l'autre sort devant
   demiCercle: 1.8,   // le demi-cercle : une rondelle libre plus lente que `lente` dedans, il va la couvrir, s'il y est le premier
   // L'ÉCRAN (2 nov. 2026) : un patineur, de l'une ou l'autre équipe, sur la ligne de la rondelle au gardien (à `ecranLarge`
