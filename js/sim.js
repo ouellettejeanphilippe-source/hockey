@@ -1459,11 +1459,15 @@ const paliersEnPlus = p => {
 };
 const monteBadge = p => !!(p && (p._palier || p._palierTrio || p._galon || (p._carte && p._carte.rar && p._carte.rar !== 'commune')));
 export function badgesDe(p) {
-  // Les systèmes lisent les badges à chaque case (V2.3) : sans changement de carte, un joueur garde les siens.
-  const fixe = p && !p._mutProfils && !monteBadge(p);
-  if (fixe && BADGES_CACHE.has(p)) return BADGES_CACHE.get(p);
+  // Les systèmes lisent les badges à chaque case (V2.3) : un joueur garde les siens tant que ce qui les monte (sa
+  // carte, l'entraînement, le mentor de son trio, ses galons) n'a pas bougé. Mesuré le 19 déc. 2026, une run du Rogue :
+  // un joueur monté recalculait les siens à chaque lecture, 15 % du temps d'un soir.
+  if (!p || typeof p !== 'object' || p._mutProfils) return badgesCalcules(p);
+  const sig = monteBadge(p) ? `${(p._carte && p._carte.rar) || ''}|${p._palier || 0}|${p._palierTrio || 0}|${p._galon || 0}` : '';
+  const garde = BADGES_CACHE.get(p);
+  if (garde && garde.sig === sig) return garde.out;
   const out = badgesCalcules(p);
-  if (fixe && typeof p === 'object') BADGES_CACHE.set(p, out);
+  BADGES_CACHE.set(p, { sig, out });
   return out;
 }
 function badgesCalcules(p) {

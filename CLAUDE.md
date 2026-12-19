@@ -59,6 +59,7 @@ JP (11 nov. 2026) : *Ask user, always*. Ce jour-là, trois décisions de jeu ava
 
 ## Avant de coder
 
+- `docs/reprise.md` — le point de reprise : ce que la dernière grosse session a livré, les PR en brouillon et les décisions qui attendent JP. À lire en premier quand on reprend le travail ; à réécrire à la fin d'une grosse session.
 - `LIVRAISON.md` — ce qui est ouvert et le journal récent. Coche les cases au fur et à mesure ; une entrée de journal est un fichier neuf dans `docs/journal/entrees/` (`AAAA-MM-JJ-sujet.md`), selon la règle écrite en tête du journal de `LIVRAISON.md` — jamais une ligne ajoutée en tête d'un fichier partagé, pour que deux PR n'entrent jamais en conflit. Le plan de la 1.0 et ses jalons, tous livrés : `docs/livraison-1.0.md`.
 - `ARCHITECTURE.md` — il explique pourquoi le découpage se fait par saison et non par équipe. Ce choix n'est pas arbitraire et le défaire casse la normalisation par époque.
 - `MOTEUR.md` — la spécification de la simulation par événements, avec les mesures qui appuient chaque choix ; obligatoire avant de toucher à `js/sim.js`, avec `docs/moteur-recalibrer.md` pour la recalibration. Pour Sur glace, `docs/sur-glace.md` est l'inventaire de toutes les fonctions d'un jeu de hockey 2D, faites ou à faire, et l'ordre de travail.
