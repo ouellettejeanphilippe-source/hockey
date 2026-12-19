@@ -31,8 +31,8 @@ import {
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, surveilleDe, compterLaDette, compterLaDetteDuGardien, avanceDuGardien, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE } from './combat.js';
-import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart } from './collection.js';
+import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE, CARTES, ADJOINTS } from './combat.js';
+import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart, resumeDuMatch, grandir } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant } from './pieces.js';
@@ -324,7 +324,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
     jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0, ...(posee === 'avance' ? { avance: RUN.AVANCE.RETENUE } : {}),
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
     phase: 'repechage', rep: null, ligue: null, quart: null, quarts: [], soir: null, apres: null, suite: [], portes: null, marche: null, ballottage: null,
-    relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null, ...(cartes ? { cartes: true, paquet: paquetDeDepart(), achetees: {} } : {}),
+    relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null, ...(cartes ? { cartes: true, paquet: paquetDeDepart(), achetees: {}, ...forceVide() } : {}),
   });
   rebatir(S);
   // Ses deux pièces de banc, tirées pour toi : la première offerte de chaque tirage ; la première, choisie parmi trois quand le contrôle le permet.
@@ -1312,12 +1312,12 @@ export function entamerLeMatch(S, paquet = [], adjoints = {}) {
   const R = S.R;
   if (R.enCours || !R.soir) return false;
   const cle = cleDuMatch(R);
-  // Le paquet entier (son plafond se tient à la collection : `placesPrises`) et les charges d'adjoint de ta collection.
+  // Le paquet entier (son plafond se tient à la run : `placesDeRun`) et les charges d'adjoint de la run (`R.charges`).
   R.enCours = { cle, graine: `run:${R.graine}:${cle}:cartes`, paquet: paquet.map(x => ({ cle: x.cle, ...(x.compte ? { compte: x.compte } : {}) })), gestes: [], verif: [],
     ...(Object.keys(adjoints).length ? { adjoints: { ...adjoints } } : {}) };
   return true;
 }
-/* Les charges d'adjoint d'un match à cartes de la run : celles du club (`CEINTURE`), plus celles de ta collection. */
+/* Les charges d'adjoint d'un match à cartes de la run : celles du club (`CEINTURE`), plus celles de la run (`R.charges`). */
 const chargesDuMatch = (adjoints = {}) => { const c = { ...REGLE.CEINTURE }; for (const [k, n] of Object.entries(adjoints)) c[k] = (c[k] || 0) + n; return c; };
 /* L'arrêt tel qu'il est, en peu de chiffres : l'horloge, le pointage, les tirs, les options du côté joué, les dés tirés. */
 const empreinteDe = M => { const x = M.attente; return x ? { a: M.arrets.length, t: Math.round(M.horloge * 1e4), p: [M.pointage.A, M.pointage.B], d: M.des.length, o: x.m[M.humain].options.map(o => o.cle).join(',') } : null; };
@@ -1432,7 +1432,7 @@ export function matchACartes(S) {
     // Ton paquet : tes cartes choisies, puis celles de ton club (ses badges, la mise en place, le temps d'arrêt, le réservoir), hors du plafond ;
     // avant le 12 déc. 2026, le tout coupé à vingt chassait les cartes du club, et les dernières choisies quand une maudite entrait.
     paquets: { [h]: base => [...E.paquet, ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))] },
-    // La ceinture : les charges du club, chaque match, plus celles de ta collection (la pochette du banc) ; le sifflet retire de ta collection ce qui a servi au-delà de celles du club.
+    // La ceinture : les charges du club, chaque match, plus celles de la run (ses pochettes) ; le sifflet retire de la run ce qui a servi au-delà de celles du club (`nourrirLaRun`).
     ceintures: { [h]: chargesDuMatch(E.adjoints) } });
   M.intentionsJouees = [];
   M.copies = copies; M.bancs = bancs;
@@ -1494,7 +1494,9 @@ export function resDuMatchACartes(S, M) {
   // sont celles de ta saison ; elles reviennent des copies du match à tes joueurs, et `conclure` ne compte pas le soir une deuxième fois.
   for (const [o, k] of M.copies) if (k && typeof k.energie === 'number' && Object.values(S.toi.roster).includes(o)) o.energie = k.energie;
   const cartes = Object.entries(M[h].donne).filter(([, d]) => d.n > 0).map(([cle, d]) => ({ cle, ...d }));
-  return apresLeSifflet(S, { gagne, ot, gf: M.pointage[h], ga: M.pointage[autre], feuille: f, cartes, jambes: true }, rendre(Object.fromEntries(Object.entries(M[h].L))));
+  // Ce que la run garde du match (`nourrirLaRun`, au compte) : son résumé et les charges qui restent à la ceinture.
+  const force = { r: resumeDuMatch(M, h), ceinture: { ...M[h].ceinture } };
+  return apresLeSifflet(S, { gagne, ot, gf: M.pointage[h], ga: M.pointage[autre], feuille: f, cartes, jambes: true, force }, rendre(Object.fromEntries(Object.entries(M[h].L))));
 }
 
 /* ---------- les stats de ta saison, les galons ---------- */
@@ -1664,8 +1666,10 @@ export function conclure(S, res) {
     }
     if (R.matchs.length >= Q.fin) { faireLeBilan(S); R.suite.push('bilan'); }
   }
-  // LA BÊTA (V35, question 15) : « Une carte de plus » pour un gros match gagné aux cartes.
-  if (R.cartes && res.duel && res.gagne) R.apres.bonusCarte = 'plus';
+  // LA BÊTA (V35, question 15) : « Une carte de plus » pour un gros match gagné aux cartes ; à la run, jamais à la collection.
+  if (R.cartes && res.duel && res.gagne) gagnerLeBonus(R, 'plus');
+  // Le match à cartes nourrit la run : ses charges jouées, ses maudites, ses cartes qui grandissent.
+  if (res.force) nourrirLaRun(R, res.force);
   R.hVue = null; S.histoire = undefined;
   R.soir = null; delete R.enCours;
   R.phase = 'resultat';
@@ -1749,7 +1753,7 @@ function faireLeBilan(S) {
   if (!tenu) R.coeurs--;
   const rival = R.ligue.clubs[Q.rival - 1];
   // LA BÊTA (V35, question 15) : « Le coup de pouce » pour un objectif tenu à la fin du quart.
-  if (R.cartes && tenu) R.bonusBilan = 'garantie';
+  if (R.cartes && tenu) gagnerLeBonus(R, 'garantie');
   R.quarts.push({ n: Q.n, objectifs, tenus, tenu, coeur: !tenu, pts: Q.pts, rang: rangDe(S, 0), rival: !!Q.rivalBattu, s: rival.s, t: rival.t, medailles });
 }
 /* Après le bilan : congédié, la run finit ; sinon le marché du quart (une pièce parmi trois, une carte à monter). */
@@ -2083,7 +2087,8 @@ export function apresLesPortes(S) { S.R.portes = null; S.pochette = null; return
  * un joueur gardé, mais le reste, comme tu veux*) : ses joueurs (`MIXTE[cle].joueurs`) et trois cartes (js/collection.js
  * `tirerLesCartes` : de jeu, ou une charge d'adjoint). Tu signes un joueur au plus ; chaque carte se garde ou se laisse
  * (`garderLaCarte`) : gardée, elle entre au paquet de la run s'il a de la place, sinon elle attend à l'atelier. Sans limite
- * par quart : le prix monte (`prixDeLaPochette`). Tout ce qu'elle montre va à ta collection ; une charge va à ton banc.
+ * par quart : le prix monte (`prixDeLaPochette`). Ce qu'elle montre va à ta collection (l'album, `J`) ; une charge va au
+ * banc de la run, et les bonus de la run s'y consomment (`R.bonus`).
  */
 export function prixDeLaPochette(S, cle) {
   const R = S.R, M = R.cartes && RUN.MIXTE[cle];
@@ -2095,7 +2100,9 @@ export function acheterLaPochette(S, cle, joueurs, J = null) {
   if (!pochetteLibre(S, cle) || !joueurs.length) return false;
   if (M) joueurs = joueurs.slice(0, M.joueurs);
   // Les cartes : le dé vient de la graine et du rang de la pochette dans la run (deux pochettes le même soir ne sortent pas les mêmes).
-  const cartes = M ? tirerLesCartes(J || collectionNeuve(), generateur(`run:${R.graine}:cartes:${R.achats}`), { plancher: M.plancher }) : null;
+  const cartes = M ? tirerLesCartes(J || collectionNeuve(), generateur(`run:${R.graine}:cartes:${R.achats}`), { plancher: M.plancher, bonus: R.bonus }) : null;
+  // Une charge d'adjoint va au banc de la run (`R.charges`), jamais à la collection.
+  for (const x of cartes || []) if (x.adjoint) { R.charges = { ...(R.charges || {}) }; R.charges[x.adjoint] = (R.charges[x.adjoint] || 0) + 1; x.n = R.charges[x.adjoint]; }
   R.jetons -= prix; R.quart.pochettes.push(cle); R.achats++;
   S.pochette = joueurs;
   R.portes = { clubs: [], pochette: cle, prix, joueurs: joueurs.map(getPlayerKey), cle: `pochette:${R.matchs.length}:${cle}`, tour: 0, ...(cartes ? { cartes, gardees: [] } : {}) };
@@ -2104,13 +2111,13 @@ export function acheterLaPochette(S, cle, joueurs, J = null) {
   return true;
 }
 /* Garder ou laisser une carte de la pochette ouverte (la toucher) : gardée, elle est à la run, au paquet s'il a de la place. */
-export function garderLaCarte(S, J, i) {
+export function garderLaCarte(S, i) {
   const R = S.R, P = R.portes, c = P && P.cartes && P.cartes[i];
   if (!c || !c.cle) return false;
   const k = P.gardees.indexOf(i), A = { ...(R.achetees || {}) };
   if (k < 0) {
     P.gardees.push(i); A[c.cle] = (A[c.cle] || 0) + 1; R.achetees = A;
-    c.auPaquet = ajouterAuPaquet(R, J, c.cle);
+    c.auPaquet = ajouterAuPaquet(R, c.cle);
   } else {
     P.gardees.splice(k, 1); if (--A[c.cle] <= 0) delete A[c.cle]; R.achetees = A;
     const p = { ...paquetDe(R) }, max = disponibles(R, c.cle);
@@ -2123,21 +2130,28 @@ export function garderLaCarte(S, J, i) {
  * LE PAQUET DE LA RUN (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre) : chaque run · bêta repart du lot de
  * départ (`paquetDeDepart`, le même pour toutes) et y ajoute ce qu'elle garde de ses pochettes ; à la fin, ces cartes restent à ta
  * collection, comme variété. `R.paquet` : { cle: exemplaires } ; `R.achetees` : ce que la run a gardé. Une run d'avant le
- * 12 déc. 2026 (sans `R.paquet`) repart du lot de départ. Les maudites de ta collection prennent leur place au paquet.
+ * 12 déc. 2026 (sans `R.paquet`) repart du lot de départ. Les maudites de la run prennent leur place au paquet.
+ *
+ * LA FORCE DE LA RUN (V36, tranche 2 ; JP, 18 déc. 2026, sur carte : *la force ne passe pas d'une run à l'autre : tout repart à
+ * zéro*). Ce qui rend plus fort naît et meurt avec la run : `R.charges` (les charges d'adjoint de ses pochettes), `R.maudites`
+ * (entrées par un pacte), `R.comptes` (le compte des cartes qui grandissent), `R.bonus` (« Une carte de plus », « Le coup de
+ * pouce »). Avant, ils vivaient à la collection et passaient d'une run à l'autre ; elle n'est plus que l'album.
  */
+const forceVide = () => ({ charges: {}, maudites: {}, comptes: {}, bonus: { plus: 0, garantie: 0 } });
+const gagnerLeBonus = (R, k) => { R.bonus = { plus: 0, garantie: 0, ...(R.bonus || {}) }; R.bonus[k]++; };
 const paquetDe = R => R.paquet || paquetDeDepart();
-const maudites = J => Object.values((J && J.maudites) || {}).reduce((a, n) => a + n, 0);
-export const placesDeRun = (R, J) => Object.values(paquetDe(R)).reduce((a, n) => a + n, 0) + maudites(J);
+const maudites = R => Object.values(R.maudites || {}).reduce((a, n) => a + n, 0);
+export const placesDeRun = R => Object.values(paquetDe(R)).reduce((a, n) => a + n, 0) + maudites(R);
 /* Ce que la run peut mettre au paquet d'une carte : le lot de départ plus ses achats, deux au plus. */
 const disponibles = (R, cle) => Math.min(COLLECTION.PAR_CARTE, (paquetDeDepart()[cle] || 0) + ((R.achetees || {})[cle] || 0));
-function ajouterAuPaquet(R, J, cle) {
+function ajouterAuPaquet(R, cle) {
   const p = paquetDe(R), k = p[cle] || 0;
-  if (k >= disponibles(R, cle) || placesDeRun(R, J) >= COLLECTION.PAQUET_MAX) return false;
+  if (k >= disponibles(R, cle) || placesDeRun(R) >= COLLECTION.PAQUET_MAX) return false;
   R.paquet = { ...p, [cle]: k + 1 };
   return true;
 }
 /* Alignement › Paquet : la fiche d'une carte en met un exemplaire de plus au paquet, ou en sort un. */
-export const mettreAuPaquet = (S, J, cle) => !!S.R.cartes && ajouterAuPaquet(S.R, J, cle);
+export const mettreAuPaquet = (S, cle) => !!S.R.cartes && ajouterAuPaquet(S.R, cle);
 export function sortirDuPaquet(S, cle) {
   const R = S.R, p = { ...paquetDe(R) };
   if (!R.cartes || !p[cle]) return false;
@@ -2146,20 +2160,68 @@ export function sortirDuPaquet(S, cle) {
   return true;
 }
 /* Une carte du paquet qui se brise au match (le bâton chanceux qui casse, le pacte signé) : un exemplaire de moins à la run. */
-export function briserAuPaquet(S, cle) {
-  const R = S.R, p = { ...paquetDe(R) }, A = { ...(R.achetees || {}) };
-  if (!p[cle]) return false;
+function briser(R, cle) {
+  const p = { ...paquetDe(R) }, A = { ...(R.achetees || {}) };
+  if (!p[cle]) return;
   if (--p[cle] <= 0) delete p[cle];
   if (A[cle] && --A[cle] <= 0) delete A[cle];
   R.paquet = p; R.achetees = A;
+}
+/*
+ * NOURRIR LA RUN, au compte d'un match à cartes (`conclure`, `res.force` : le résumé du match et sa ceinture au sifflet).
+ * Les charges jouées en sortent, celles du club d'abord (JP, Q7) ; les maudites entrent (le pacte) ou sortent (l'aumônier) ;
+ * le pacte signé se brise ; les cartes du paquet qui grandissent comptent (`grandir`, js/collection.js), et celle qui se
+ * brise (le bâton chanceux) sort ; une maudite entrée dans un paquet plein prend la place de la dernière carte, qui attend à
+ * l'atelier. Rien ne va à la collection.
+ */
+export function nourrirLaRun(R, { r, ceinture }) {
+  const charges = {};
+  for (const [k, n] of Object.entries(R.charges || {})) { const m = Math.min(n, ceinture[k] || 0); if (m > 0) charges[k] = m; }
+  R.charges = charges;
+  const C = r.collection || { entrees: [], sorties: [], brisees: [] }, m = { ...(R.maudites || {}) };
+  for (const cle of C.entrees) m[cle] = (m[cle] || 0) + 1;
+  for (const cle of C.sorties) if (m[cle] && --m[cle] <= 0) delete m[cle];
+  R.maudites = m;
+  for (const cle of C.brisees) briser(R, cle);
+  const de = generateur(`${R.graine}:${R.matchs.length}:grandit`), comptes = { ...(R.comptes || {}) };
+  for (const cle of cartesAuPaquet(R).slice().sort()) {
+    const g = CARTES[cle] && CARTES[cle].grandit;
+    if (!g) continue;
+    const apres = grandir(g, comptes[cle] || 0, r, de);
+    if (apres === null) { delete comptes[cle]; briser(R, cle); } else if (apres) comptes[cle] = apres; else delete comptes[cle];
+  }
+  R.comptes = comptes;
+  for (let p = { ...paquetDe(R) }, cles = Object.keys(p); placesDeRun(R) > COLLECTION.PAQUET_MAX && cles.length;) {
+    const cle = cles[cles.length - 1];
+    if (--p[cle] <= 0) { delete p[cle]; cles.pop(); }
+    R.paquet = { ...p };
+  }
+}
+/*
+ * LA MIGRATION (V36, tranche 2) : une run · bêta entamée avant le 18 déc. 2026 n'a pas de force à elle (ses charges, ses
+ * maudites, ses comptes et ses bonus vivaient à la collection, `x` telle que le cartable la garde). Elle les reçoit une fois,
+ * à sa réouverture, et finit avec ce qu'elle avait ; la collection les oublie (`relireLaCollection`), et la run suivante part
+ * de zéro. Les bonus gagnés juste avant (`R.apres.bonusCarte`, `R.bonusBilan`) et pas encore versés la suivent aussi.
+ * Rend vrai si la run a changé.
+ */
+export function heriterDeLaCollection(R, x) {
+  if (!R || !R.cartes || R.phase === 'fin' || 'charges' in R) return false;
+  const J = x && typeof x === 'object' ? x : {}, F = forceVide(), siens = new Set(atelierDe(R).map(c => c.cle));
+  for (const [k, n] of Object.entries(J.adjoints || {})) if (ADJOINTS[k] && n > 0) F.charges[k] = Math.floor(n);
+  for (const [k, n] of Object.entries(J.maudites || {})) if (CARTES[k] && CARTES[k].sorte === 'maudite' && n > 0) F.maudites[k] = Math.floor(n);
+  for (const [k, c] of Object.entries(J.cartes || {})) if (siens.has(k) && CARTES[k] && CARTES[k].grandit && c && c.compte > 0) F.comptes[k] = Math.floor(c.compte);
+  for (const k of ['plus', 'garantie']) F.bonus[k] = Math.max(0, Math.floor(Number((J.bonus || {})[k]) || 0));
+  if (R.apres && R.apres.bonusCarte) { F.bonus.plus++; delete R.apres.bonusCarte; }
+  if (R.bonusBilan) { F.bonus.garantie++; delete R.bonusBilan; }
+  Object.assign(R, F);
   return true;
 }
 /* L'atelier en liste : chaque carte que la run peut mettre au paquet, avec combien y sont. */
 export const atelierDe = R => Object.keys({ ...paquetDeDepart(), ...(R.achetees || {}) }).map(cle => ({ cle, n: paquetDe(R)[cle] || 0, max: disponibles(R, cle) }));
-/* Le paquet d'un match : tes maudites d'abord (elles y sont toujours), puis le paquet de la run, chaque carte avec son compte (la carte qui grandit). */
-export const cartesAuPaquet = R => Object.keys(paquetDe(R));
-export const paquetDuMatch = (R, J) => [...Object.entries((J && J.maudites) || {}).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle }))),
-  ...Object.entries(paquetDe(R)).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...(J && J.cartes[cle] && J.cartes[cle].compte ? { compte: J.cartes[cle].compte } : {}) })))];
+/* Le paquet d'un match : les maudites de la run d'abord (elles y sont toujours), puis son paquet, chaque carte avec son compte (la carte qui grandit). */
+const cartesAuPaquet = R => Object.keys(paquetDe(R));
+export const paquetDuMatch = R => [...Object.entries(R.maudites || {}).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle }))),
+  ...Object.entries(paquetDe(R)).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...((R.comptes || {})[cle] ? { compte: R.comptes[cle] } : {}) })))];
 
 /* ---------- l'alignement ---------- */
 /*

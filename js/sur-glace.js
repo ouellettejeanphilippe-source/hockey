@@ -171,6 +171,7 @@ let pause = false, gel = 0, secousse = null, tremble = { x: 0, y: 0 };
 let manettes = {};       // la manette de chaque humain, ce tour-ci : { A: Gamepad, B: Gamepad }
 let tenu = { start: false, haut: false, bas: false, a: false, b: false };   // les fronts de la manette au menu de pause
 let batons = { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } };   // la dernière poussée de chaque humain (le receveur de la passe se lit dessus)
+let fonce = null;        // à une main, l'id du porteur sur qui la charge en cours fonce
 let relachement = null;  // le geste à une main (`UNE_MAIN`), au doigt levé : { tir, passe, echec, changer, force, g } (`g` : où, sur la glace)
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
 let reprise = null;      // { attente, t, tBut, images, allume } : un but à rejouer
@@ -387,8 +388,9 @@ function lancer(e) {
   etat = e;
   arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
   arbitreReprise = bancsReprise = null; accessoires.clear();
-  trace = []; flash = { mot: '', reste: 0 }; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null;
+  trace = []; flash = { mot: '', reste: 0 }; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null;
+  if (e.match) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
   sprites.clear();
   el.innerHTML = `
     <canvas class="sg-canvas" aria-label="La patinoire"></canvas>
@@ -480,7 +482,7 @@ function tonTiming(t) {
   const eq = etat.humains[0];
   if (!eq || !t) return '';
   const ms = t[eq] == null ? null : Math.round(t[eq] * 1000);
-  return ms == null ? ' · trop tard' : Math.abs(ms) <= 40 ? ' · pile !' : ` · ${Math.abs(ms)} ms ${ms < 0 ? 'trop tôt' : 'trop tard'}`;
+  return ms == null ? 'Mise en jeu · trop tard' : Math.abs(ms) <= 40 ? 'Mise en jeu · pile !' : `Mise en jeu · ${Math.abs(ms)} ms ${ms < 0 ? 'trop tôt' : 'trop tard'}`;
 }
 function invites() {
   const ctl = etat && etat.controles[etat.humains[0]];
@@ -560,7 +562,7 @@ function brancherDoigt() {
         relachement = g && g.x * a > 0.3 && moi.x * a > 0 && !allie ? { tir: true, force: Math.min(1, file / UNE_MAIN.fort), g } : { passe: true, g };
       } else {
         const p = R.porteur ? etat.patineurs.find(q => q.id === R.porteur) : null, d = p ? Math.hypot(p.x - moi.x, p.y - moi.y) : 0;
-        relachement = p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } } : { changer: true, g: null };
+        relachement = p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, vers: p.id, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } } : { changer: true, g: null };
       }
     }
     doigt = null;
@@ -618,14 +620,22 @@ function entrees() {
       if (relachement) {
         tir = tir || !!relachement.tir; passe = passe || !!relachement.passe; echec = echec || !!relachement.echec; changer = changer || !!relachement.changer;
         vif = { vif: true, force: relachement.force || 0, g: relachement.g };
+        if (relachement.echec) fonce = relachement.vers;
       }
     }
     const m = Math.hypot(sx, sy);
     if (m > 1) { sx /= m; sy /= m; }
-    const g = vif && vif.g ? vif.g : vif ? { x: 0, y: 0 } : versGlace(sx, sy);   // le geste à une main vise sur la glace, pas à l'écran
+    let g = vif && vif.g ? vif.g : vif ? { x: 0, y: 0 } : versGlace(sx, sy);   // le geste à une main vise sur la glace, pas à l'écran
     if (m > 0.1) batons[eq] = g;
     const ctl = etat.controles[eq];
     if (!ctl) continue;
+    // LA CHARGE À UNE MAIN va droit sur le porteur le temps de l'élan : le doigt levé, le bâton au neutre ne pousse pas, et
+    // elle partait en roue libre (18 déc. 2026). Le doigt reposé reprend la main.
+    if (eq === etat.humains[0] && fonce && !vif) {
+      const moi = etat.patineurs.find(p => p.id === ctl), lui = etat.patineurs.find(p => p.id === fonce);
+      if (m > 0.1 || !moi || !lui || !lui.surGlace || moi.elan <= 0) fonce = null;
+      else { const d = Math.hypot(lui.x - moi.x, lui.y - moi.y) || 1; g = { x: (lui.x - moi.x) / d, y: (lui.y - moi.y) / d }; }
+    }
     const porte = etat.rondelle.porteur === ctl;
     // B : la mise en échec, sans la rondelle. Y : changer de joueur ; avec la
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.
@@ -714,43 +724,34 @@ function boucle(now) {
     sonner(v);
     animer(v, now);
     if (v.type === 'but') {
-      flash = { mot: etat.match ? `BUT ! ${noms[v.equipe]}` : 'BUT !', reste: 2 }; secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
+      secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
       // La reprise, sauf pour le but qui finit le match ou celui d'un tir de barrage, d'un tir de punition.
       const j = etat.match && etat.match.journal[etat.match.journal.length - 1];
       if (j && !etat.match.fini && !j.fusillade && !j.punition) reprise = { attente: REPRISE.attente, t: 0, tBut: etat.t, images: null, allume: false };
     }
-    else if (v.type === 'arret' && v.gele) flash = { mot: 'Gelée.', reste: 1.2 };
-    else if (v.type === 'arret') flash = { mot: v.plongeon ? 'Le plongeon !' : 'Arrêt !', reste: 0.8 };
-    else if (v.type === 'poteau') { flash = { mot: v.barre ? 'La barre !' : 'Poteau !', reste: 0.8 }; secousse = { t0: now, dur: 160, amp: 2 }; const d = etat.rondelle.dernier; if (d && tonJoueur(d.id)) vibrer(d.equipe, 'poteau'); }
+    else if (v.type === 'poteau') { secousse = { t0: now, dur: 160, amp: 2 }; const d = etat.rondelle.dernier; if (d && tonJoueur(d.id)) vibrer(d.equipe, 'poteau'); }
     else if (v.type === 'horsjeu') flash = { mot: 'Hors-jeu', reste: 1.2 };
     else if (v.type === 'degagement') flash = { mot: 'Dégagement refusé', reste: 1.2 };
     else if (v.type === 'butRefuse') { flash = { mot: `But refusé · ${nomDe(v.qui)} ${v.genre === 'poussée du patin' ? 'l\'a poussée du patin' : 'a gêné le gardien'}`, reste: 2.6 }; secousse = { t0: now, dur: 200, amp: 2 }; }
     else if (v.type === 'vitre') flash = { mot: 'Par-dessus la vitre', reste: 1.2 };
     else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · 2 min${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
-    else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) { flash = { mot: 'Bâton soulevé !', reste: 0.9 }; vibrer(equipeDe(v.qui), 'harpon'); }
-    else if (v.type === 'leve' && v.ok && tonJoueur(v.sur)) flash = { mot: `${nomDe(v.qui)} te soulève le bâton`, reste: 0.9 };
-    else if (v.type === 'bloc' && tonJoueur(v.qui)) { flash = { mot: 'Bloqué !', reste: 0.8 }; vibrer(equipeDe(v.qui), 'echecRecu'); }
+    else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
+    else if (v.type === 'bloc' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecRecu');
     else if (v.type === 'rudesse') secousse = { t0: now, dur: 120, amp: 2 };
     else if (v.type === 'gants') { secousse = { t0: now, dur: 250, amp: 3 }; for (const eq of etat.humains) vibrer(eq, 'echecRecu'); }
     else if (v.type === 'coup') { secousse = { t0: now, dur: 90, amp: 2 }; if (tonJoueur(v.qui)) vibrer(v.equipe, 'echecDonne'); }
     else if (v.type === 'bagarre') flash = { mot: `${v.gagnant ? `${nomDe(v[v.gagnant])} gagne la bagarre` : 'Bagarre nulle'} · ${BAGARRE.minutes} min chacun`, reste: 2.4 };
     else if (v.type === 'tirpunition') flash = { mot: `Tir de punition, ${nomDe(v.qui)}`, reste: 2.2 };
-    else if (v.type === 'liberation') flash = { mot: `${nomDe(v.qui)} revient`, reste: 1.2 };
-    else if (v.type === 'botte' && tonJoueur(v.qui)) { flash = { mot: v.ramene ? 'Du patin à la lame' : 'Poussée du patin', reste: 0.8 }; vibrer(equipeDe(v.qui), 'prise'); }
-    else if (v.type === 'deviation') flash = { mot: `Déviée, ${nomDe(v.qui)}`, reste: 0.9 };
+    else if (v.type === 'botte' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'periode') { flash = { mot: etat.match.prolongation ? (etat.match.series ? 'Prolongation' : 'Prolongation, 3 contre 3') : `Fin de la ${v.periode}${v.periode === 1 ? 're' : 'e'} période`, reste: 2.5 }; if (!etat.match.fini) ouvrirRideau('entracte', v.periode); }
     else if (v.type === 'fusillade') flash = { mot: 'Tirs de barrage', reste: 2 };
     else if (v.type === 'ronde') flash = { mot: v.but ? `Compté, ${noms[v.equipe]}` : `Raté, ${noms[v.equipe]}`, reste: 1.5 };
-    else if (v.type === 'mej') flash = { mot: `${v.libre ? 'Rondelle libre !' : `Mise en jeu gagnée, ${noms[v.equipe]}`}${tonTiming(v.timing)}`, reste: 1.1 };
-    else if (v.type === 'tir') { if (Object.values(etat.controles).includes(v.qui)) flash = { mot: `${Math.round(v.v * 3.6)} km/h${v.uneTemps ? ' · sur réception' : ''}${v.snap ? ' · instantané' : ''}${v.contour ? ' · le tour du filet' : ''}`, reste: 1 }; if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'tir'); }
+    else if (v.type === 'mej') { const mot = tonTiming(v.timing); if (mot) flash = { mot, reste: 1.1 }; }
+    else if (v.type === 'tir') { if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'tir'); }
     else if (v.type === 'echec' && v.fort) { gel = GEL; secousse = { t0: now, dur: 200, amp: 3 }; if (tonJoueur(v.sur)) vibrer(equipeDe(v.sur), 'echecRecu'); if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecDonne'); }
     else if (v.type === 'prise' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'passe' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'passe');
-    else if (v.type === 'harpon' && v.gardien) flash = { mot: `Le harpon de ${nomDe(v.qui)}`, reste: 0.9 };
-    else if (v.type === 'jeuDuGardien') flash = { mot: v.vers ? `Remise à ${nomDe(v.vers)}` : 'Le gardien la dégage', reste: 0.9 };
-    else if (v.type === 'mordu' && tonJoueur(v.sur)) flash = { mot: `${nomDe(v.qui)} a mordu !`, reste: 0.9 };
     else if (v.type === 'trio') flash = { mot: `Trio ${v.ligne + 1} · jambes ${v.jambes}`, reste: 1.2 };
-    else if (v.type === 'volee' && etat.humains.includes(v.equipe) && v.entre && tonJoueur(v.entre)) flash = { mot: `${nomDe(v.entre)} saute sur la glace`, reste: 1.2 };
     else if (v.type === 'harpon' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'remise') trace = [];
     else if (v.type === 'fin') finDuMatch();
@@ -811,8 +812,9 @@ function sonner(v) {
     coupDeGlace('sirene', 0.4);
     if (locaux || !M) { coupDeGlace('clameur', 0.2); fouleReagit('butLocaux'); } else { coupDeGlace('ohhh', 0, { grave: true }); fouleReagit('butVisiteurs'); }
     if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: locaux });   // LA CÉLÉBRATION : la foule tape des mains
+    if (locaux && !M.ronde) coupDeGlace('orgue', 3, { air: 'but' });   // l'orgue, la sirène éteinte
   }
-  else if (v.type === 'periode') coupDeGlace('sifflet', 0, { duree: 1.2 });
+  else if (v.type === 'periode') { coupDeGlace('sifflet', 0, { duree: 1.2 }); coupDeGlace('orgue', 1.6); }
   else if (v.type === 'fin') coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 });
   else if (v.type === 'mej') coupDeGlace('miseEnJeu');
   else if (v.type === 'harpon' || (v.type === 'leve' && v.ok)) coupDeGlace('harpon');
