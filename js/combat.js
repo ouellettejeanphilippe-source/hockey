@@ -108,7 +108,7 @@ export const CARTES = {
   policier: { famille: 'rob', etage: 'club', usage: 'paquet', moments: ['ouverture', 'coup'], nom: 'Le policier', ico: '👊', cout: 1, badges: ['bagarreur', 'physique', 'power'], vise: 'tout ton club', duree: '3 min', texte: 'Gagnée : +4 jambes, leurs tirs ×0,85' },
   vol: { famille: 'def', etage: null, usage: 'unefois', moments: ['desavantage'], nom: 'Le vol', ico: '🧤', cout: 0, badges: null, gardien: true, qui: 'ton gardien', vise: 'tout ton club', duree: '5 min', texte: 'Le 1er but contre est volé' },
   reservoir: { famille: 'att', etage: null, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'Le réservoir', ico: '🔥', cout: 0, badges: null, qui: 'ton meilleur trio', vise: 'un joueur', duree: 'deux présences', texte: '2 chances ×1,6, part 65 %' },
-  arret: { famille: 'jeu', etage: null, usage: 'unefois', moments: ['reponse'], nom: 'Temps d\'arrêt', ico: '⏱', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'tout ton club', duree: 'tout de suite', texte: `+${REGLE.JAMBES_CRAN} jambes, un échange de trios` },
+  arret: { famille: 'jeu', etage: null, usage: 'unefois', moments: ['reponse'], nom: 'Temps d\'arrêt', ico: '⏱', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'tout ton club', duree: 'tout de suite', texte: `+${REGLE.JAMBES_CRAN} jambes · élan coupé · un échange` },
   /* ---------- la mi-période : les générales ---------- */
   deuxun: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], nom: 'Deux contre un', ico: '⚔', cout: 0, badges: null, metier: ['passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Passe au tireur : ×1,9, part 50 %' },
   entree: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi'], nom: 'Entrer en zone', ico: '🚪', cout: 0, badges: null, qui: 'le meilleur Jeu du trio', vise: 'un joueur', duree: 'un tir', texte: 'Il entre : chance ×1,6, part 50 %' },
@@ -1422,7 +1422,7 @@ function optionDeCarte(M, S, carte, genres, x) {
       vise = viseUnite; dit = { effets: [{ qui: 'eux', k: REGLE.K_OMBRE, min: 5 }] };
       fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_OMBRE, 5, def.nom, sonUnite); M.cours.dire(t, c, `${nomCourt(por)} ne lâche plus ${nomCourt(vedette)}`, { carte: def.nom, acteurs: [por], acteursEux: [vedette] }); }; break; }
     case 'vol': vise = viseClub; dit = { bulle: 5 }; lecture = [[`${nomCourt(S.G)} · Arrêts`, axeDe(S.G, 'arrets') ?? cote20(S.G)], ['leur attaque', attaqueDe(O.U.F[0])]]; fx = () => { S.vol = { jusqu: t + 5 }; M.cours.dire(t, c, `${nomCourt(S.G)} est dans sa bulle pour cinq minutes`, { carte: def.nom }); }; break;
-    case 'arret': vise = viseClub; dit = { jambes: REGLE.JAMBES_CRAN }; lecture = [['tes jambes les plus basses', Math.min(...jb(S, 'F'))], ['les leurs', (e => (e >= 75 ? 'fraîches' : e >= 50 ? 'bonnes' : e >= REGLE.SEUIL_A_BOUT ? 'fatiguées' : 'à bout'))(Math.min(...jb(O, 'F')))]]; fx = () => { for (const gg of ['F', 'D']) S.U[gg].forEach((_, k) => payer(M, S, gg, k, 1, 'Le temps d\'arrêt')); S.echanges = Math.max(S.echanges, 1); if (c !== M.humain) brasserAuto(M, S); }; break;
+    case 'arret': vise = viseClub; dit = { jambes: REGLE.JAMBES_CRAN, elan: 'coupe' }; lecture = [['tes jambes les plus basses', Math.min(...jb(S, 'F'))], ['les leurs', (e => (e >= 75 ? 'fraîches' : e >= 50 ? 'bonnes' : e >= REGLE.SEUIL_A_BOUT ? 'fatiguées' : 'à bout'))(Math.min(...jb(O, 'F')))]]; fx = () => { for (const gg of ['F', 'D']) S.U[gg].forEach((_, k) => payer(M, S, gg, k, 1, 'Le temps d\'arrêt')); S.echanges = Math.max(S.echanges, 1); if (c !== M.humain) brasserAuto(M, S); }; break;
     case 'reservoir': { const T = meilleursTrios(S), u1 = T[0], tireurs = meilleursFinisseurs(S.U.F[u1].filter(p => !estAssis(M, p, t + EPS)), 2); if (!tireurs.length) return { raison: 'aucun tireur libre' };
       lecture = tirVs(tireurs[0]);
       return { cle: `carte:${carte.id}`, sorte: 'carte', carte, nom: def.nom, ico: def.ico, texte, cout: `−${2 * REGLE.JAMBES_CRAN} de jambes à ton ${ORD[u1]} trio, qui joue deux présences de suite`, porteur: null, risque: null, lecture, aBout: false, part: REGLE.P_DEPART, vise: { sorte: 'joueur', nom: nomCourt(tireurs[0]) },
@@ -1945,7 +1945,10 @@ function robotChoisit(M, m, de = MOTEUR.de, vu = null) {
       if (x.prix > reste || prises.some(y => y.carte === x.carte)) continue;
       prises.push(x); reste -= x.prix;
     }
-    if (prises.length) return [...prises.map(y => y.cle), ...(office && !prises.some(contre) ? [office.cle] : [])];
+    // V36 (tranche 3, mesuré en paires) : son option d'office, gratuite, s'ajoute à ses cartes comme pour toi ; avant, jouer une carte
+    // la lui faisait perdre (à l'arrêt réponse, son meilleur trio tout de suite), et une carte se mesurait moins cette option.
+    const sienne = office && !prises.some(contre) ? office : !office && base[0] && oui(base[0]) ? base[0] : null;
+    if (prises.length) return [...prises.map(y => y.cle), ...(sienne ? [sienne.cle] : [])];
   }
   if (adj.length && (adj[0].cle === 'physio' || d <= 0)) return adj[0].cle;
   const b = office || base[0];

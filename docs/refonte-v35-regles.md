@@ -109,7 +109,7 @@ Quatre sortes, la même forme à l'écran, le même geste.
 - **À conditions** (à la Snap) : les plus hauts niveaux. Une condition et une stratégie autour de laquelle on bâtit son match : au retournement, en continu, selon le match (période, pointage, énergie, lieu), selon son propre jeu, lecture de l'adversaire, prix et sacrifice, enchaînement, déplacement. Certaines sont **liées à un joueur** et le demandent dans son club (tirer le joueur et sa carte, c'est le combo) ; chaque club en a au moins une, les faibles compris. D'autres tiennent seules : une tactique, un soir, une manie de coach.
 - **Les adjoints** : des consommables à charges, rattachés à leurs genres d'arrêt (le vidéo, le préparateur, l'entraîneur des gardiens, le temps d'arrêt…).
 
-Aucune carte ne dit « +10 % ». Chacune nomme ce qu'elle tente : un joueur, un geste, contre qui.
+~~Aucune carte ne dit « +10 % ».~~ **Défait par JP** (18 déc. 2026, décision 7 de docs/refonte-v36-banque-de-cartes.md : *une ligne d'effet chiffrée*) : chaque carte dit son effet en une ligne chiffrée (tirs ×k, chance ×q, la part, les minutes), jamais une chance de victoire (E7 tient). Chacune nomme toujours ce qu'elle tente : un joueur, un geste, contre qui. La banque épurée de la V36 (68 cartes, la tranche 3) n'a plus qu'un jeu par carte : les « deux ou trois options » de la carte de jeu sur glace sont parties à la tranche 1.
 
 ## 5. Entre les matchs : les pochettes et l'atelier
 

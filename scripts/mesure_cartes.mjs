@@ -115,7 +115,7 @@ const pieges = deux.filter(estPiege), dominantes = deux.filter(estDominante);
 // Le niveau se paie : dans un même moment, les ◆◆◆◆ et plus contre les ◆◆ et moins (partie 9 ; dit, pas jugé : trop peu de cartes par moment pour deux erreurs types).
 const parMoment = {}; for (const x of avecV) { const g = CARTES[x.cle].moments.join('+') || 'office', n = CARTES[x.cle].niveau || 1; if (n === 3) continue; (parMoment[g] ||= { haut: [], bas: [] })[n >= 4 ? 'haut' : 'bas'].push(x.v); }
 const moy = l => l.reduce((a, v) => a + v, 0) / l.length;
-informer('◆◆◆◆ contre ◆◆, par moment', Object.entries(parMoment).filter(([, p]) => p.haut.length && p.bas.length).map(([g, p]) => `${g}  contre `).join(' ; ') || 'aucun moment n\'a les deux');
+informer('◆◆◆◆ contre ◆◆, par moment', Object.entries(parMoment).filter(([, p]) => p.haut.length && p.bas.length).map(([g, p]) => `${g} ${f(moy(p.haut), 2)} contre ${f(moy(p.bas), 2)}`).join(' ; ') || 'aucun moment n\'a les deux');
 const part = L.reduce((a, x) => a + x.cartes, 0) / Math.max(1, L.reduce((a, x) => a + x.buts, 0));
 exiger('aucun piège : chaque carte vaut au moins zéro à deux erreurs types près (sur deux tirages)', pieges.length === 0, pieges.map(x => `${x.cle} ${f(x.v)}`).join(' ; ') || `${avecV.length} cartes jouées`);
 exiger('aucune dominante : aucune au-dessus de trois fois la cible, à deux erreurs types', dominantes.length === 0, dominantes.map(x => `${x.cle} ${f(x.v)}`).join(' ; ') || `médiane ${f(med)}`);
