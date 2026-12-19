@@ -23,7 +23,7 @@
  */
 
 import {
-  COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, POSSESSIONS_PAR_PERIODE, POSSESSIONS_PROLONGATION, chancesDe, ecartDuel,
+  COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, TOURS_PAR_PERIODE, TOURS_PROLONGATION, chancesDe, ecartDuel,
   HABILETES, GABARITS, TIRS, nouveauMatch, surLaGlace, eqDe, porteur, libre, peutJouer,
   deplacementsDe, cheminVers, receveursDe, enCourse, ciblesEchecDe, ciblesVolDe, ciblesFondDe, natureCase, dist, 
   duelTir, duelPasse, duelEchec, duelEsquive, duelVol, esquiveRequise, peutTirer, distanceAuFilet, PORTEE_TIR,
@@ -33,8 +33,8 @@ import {
   ciblesDejouerDe, duelFeinte, dejouer, appliquerDejouer,
   receptionPossible, tirerSurReception,
   repreneursDe, reprendreRetour, duelReprise, devieursDe, duelDevie, devier, appliquerDevie, PATIN_CONTACT,
-  relancer, activer, finirMain, iaPresence, iaGeste, GESTES_MAX, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau,
-  peutBouger, peutAgir, souffleMax, etatSouffle, couvreurs, pressionDe, PAS_PAR_MAIN, pasRestants, porteeDe,
+  relancer, activer, finirTour, iaTour, iaGeste, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau,
+  patinLibre, actionLibre, souffleMax, etatSouffle, couvreurs, pressionDe, porteeDe,
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
   bataillePossible, modBataille, appliquerBataille, enJeu,
   peutRetirerGardien, retirerGardien, expliquerGeste, gardienGene, PERIODES, PERIODES_ECLAIR, patineursEnJeu, gagneAuxTotaux, nomJoueur,
@@ -69,7 +69,7 @@ const patineurSvg = figurine(false);
 const gardienSvg = figurine(true);
 
 /* Les demis d'un budget de pas, écrits en pas : 9 demis, c'est « 4½ ». */
-const demisEnPas = n => (n % 2 ? `${(n - 1) / 2}½` : `${n / 2}`);
+const pasEcrits = n => (n % 2 ? `${(n - 1) / 2}½` : `${n / 2}`);
 const nomCourt = p => {
   const n = nomJoueur(p);
   const bouts = n.split(' ');
@@ -234,7 +234,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * le pointage monte quand la rondelle ARRIVE (là où éclate le verdict), le
    * reste — le fil, la période, la fin du match — quand la lecture finit.
    */
-  const vu = { A: A.buts, B: B.buts, fil: m.fil.length, fini: m.fini, periode: m.periode, prolongation: m.prolongation, possessions: m.possessions };
+  const vu = { A: A.buts, B: B.buts, fil: m.fil.length, fini: m.fini, periode: m.periode, prolongation: m.prolongation, tours: { ...m.toursJoues } };
   let survol = null;       // { chemin, demis } — l'aperçu sous le curseur
   let trace = null;        // { chemin } — le patin qui vient d'être joué
   let minuteurTrace = 0;
@@ -248,7 +248,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * lit dans la barre d'ancrage pendant SA main, là où on regarde à ce
    * moment-là, et il s'efface quand la main revient.
    */
-  let finDeMain = null;
+  let finDeTour = null;
   let noJet = 0;          // un dé neuf est un ÉLÉMENT neuf : sinon l'animation ne repart pas
 
   /*
@@ -307,11 +307,10 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   /* ---------- le tableau indicateur ---------- */
   function tete() {
-    // LE TEMPO EN POSSESSIONS (S41) : la sirène sonne à la fin du tour de la dernière (S74 : le
-    // texte disait « au premier arrêt de jeu », ce que le moteur n'a jamais fait).
+    // LE COMPTE DES TOURS (V37) : la période finit quand les deux camps ont joué leurs quatorze tours.
     // Le tableau dit ce que l'écran a MONTRÉ (`vu`, S75), jamais ce que le moteur sait déjà.
-    const total = vu.prolongation ? POSSESSIONS_PROLONGATION : POSSESSIONS_PAR_PERIODE;
-    const restant = Math.max(0, total - vu.possessions);
+    const total = vu.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
+    const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
     const periode = vu.fini && m.fusillade ? 'Tirs de barrage'
       : vu.prolongation ? `Prolongation ${vu.prolongation > 1 ? vu.prolongation : ''}`.trim()
       : `${ordP(vu.periode)} période`;
@@ -320,7 +319,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         <div class="tb-eq tb-a"><span class="tb-logo">${logo(A.tag, 22, A)}</span><span class="tb-nom">${esc(A.nom)}</span><b>${vu.A}</b></div>
         <div class="tb-milieu">
           <span class="tb-periode">${esc(periode)}</span>
-          <span class="tb-presence" title="Une période, c'est ${total} possessions : la sirène sonne à la fin du tour où la rondelle change de camp pour la ${total}e fois.">${vu.fini ? 'Terminé' : `${restant} possession${restant > 1 ? 's' : ''}`}</span>
+          <span class="tb-tours" title="Une période, c'est ${total} tours chacun : la sirène sonne quand les deux camps ont joué le dernier.">${vu.fini ? 'Terminé' : `Tour ${ici} / ${total}`}</span>
         </div>
         <div class="tb-eq tb-b"><b>${vu.B}</b><span class="tb-nom">${esc(B.nom)}</span><span class="tb-logo">${logo(B.tag, 22, B)}</span></div>
       </div>
@@ -328,8 +327,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         ${(() => {
           // Avec une pastille de punition, la ligne se dit court (S75b) : « À TOI : UN PATIN ET UNE … » se coupait.
           const puni = A.penalites.length || B.penalites.length;
-          const mot = vu.fini ? 'Match terminé' : aMoi() ? (puni ? 'À toi' : PAS_PAR_MAIN > 0 ? `À toi : ${PAS_PAR_MAIN} pas et une action` : 'À toi : un patin et une action')
-            : puni ? `${esc(B.tag)} joue` : `${esc(B.nom)} joue sa main`;
+          const mot = vu.fini ? 'Match terminé' : aMoi() ? (puni ? 'À toi' : 'À toi : chacun joue une fois')
+            : puni ? `${esc(B.tag)} joue` : `${esc(B.nom)} joue son tour`;
           return `<span class="tb-tour ${aMoi() ? 'mien' : ''}">${mot}</span>`;
         })()}
         ${cachot()}
@@ -355,7 +354,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       // passer par bouton ou confirmation, sinon ça passe random* — toucher
       // un coéquipier pour le CHOISIR passait la rondelle. Sans le mode
       // « Passer », toucher un coéquipier le choisit ; en mode, ça passe.
-      if (mode === 'passe' && piece.eq === 'A' && piece !== sel && !piece.etourdi && porteur(m) === sel && peutAgir(m, sel)) {
+      if (mode === 'passe' && piece.eq === 'A' && piece !== sel && !piece.etourdi && porteur(m) === sel && actionLibre(m, sel)) {
         return { type: 'passe', cible: piece, duel: duelPasse(m, sel, piece) };
       }
       // LE CONTACT VISE N'IMPORTE QUEL ADVERSAIRE ADJACENT, pas seulement le
@@ -363,7 +362,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       // le porteur ouvre un DUEL (l'épaule ou le bâton, la carte fait
       // choisir) ; en mode « épaule » ou « bâton », le geste est déjà choisi
       // et la touche le joue.
-      if (piece.eq === 'B' && !piece.gardien && !piece.etourdi && dist(sel, piece) === 1 && peutAgir(m, sel) && porteur(m) !== sel) {
+      if (piece.eq === 'B' && !piece.gardien && !piece.etourdi && dist(sel, piece) === 1 && actionLibre(m, sel) && porteur(m) !== sel) {
         /*
          * LA CASE DEMANDE AU MOTEUR, elle ne devine pas (S42). Elle
          * s'allumait sur la seule adjacence : une pièce en pleine course ou
@@ -403,11 +402,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       return null;
     }
     // LA PASSE AU FOND (S41) : en mode « Passer », une case du fond est une cible comme un coéquipier.
-    if (mode === 'passe' && porteur(m) === sel && peutAgir(m, sel)) {
+    if (mode === 'passe' && porteur(m) === sel && actionLibre(m, sel)) {
       const v = ciblesFondDe(m, sel).find(x => x.r === r && x.c === c);
       if (v) return { type: 'passe', cible: v, duel: duelPasse(m, sel, v) };
     }
-    if (!veut('deplacer') || !peutBouger(m, sel)) return null;
+    if (!veut('deplacer') || !patinLibre(m, sel)) return null;
     const v = deplacementsDe(m, sel).find(x => x.r === r && x.c === c);
     if (!v) return null;
     // La bataille pour la rondelle libre (S37) : la cote sur la case, comme l'esquive.
@@ -437,11 +436,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // UN DÉPLACEMENT ET UNE ACTION PAR MAIN (S36) : ce que le budget du tour
     // a déjà dépensé n'est plus une option pour personne.
     const p = porteur(m), l = libre(m);
-    if (peutAgir(m, piece)) {
+    if (actionLibre(m, piece)) {
       if (p === piece) return true;                                     // tirer, passer
       if (ciblesEchecDe(m, piece).length || ciblesVolDe(m, piece).length) return true;   // frapper, harponner
     }
-    if (peutBouger(m, piece) && deplacementsDe(m, piece).length) return true;
+    if (patinLibre(m, piece) && deplacementsDe(m, piece).length) return true;
     return false;
   }
 
@@ -635,7 +634,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * filet si elle est libre.
      */
     let fondCote = null;
-    if (mode === 'passe' && sel && enJeu(m, sel) && porteur(m) === sel && aMoi() && !attente && !enLecture() && peutAgir(m, sel)) {
+    if (mode === 'passe' && sel && enJeu(m, sel) && porteur(m) === sel && aMoi() && !attente && !enLecture() && actionLibre(m, sel)) {
       const but = eqDe(m, 'A').but;
       const fonds = ciblesFondDe(m, sel).map(v => ({ v, ch: chancesDe(duelPasse(m, sel, v)) }));
       fonds.sort((x, y) => y.ch - x.ch || Math.abs(x.v.c - BUT_COL) - Math.abs(y.v.c - BUT_COL) || Math.abs(x.v.r - but) - Math.abs(y.v.r - but));
@@ -677,7 +676,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
        * est une case où rien ne peut mal tourner.
        */
       const marque = cel.querySelector('.t-marque');
-      const prix = o && o.type === 'deplacer' && o.vers ? demisEnPas(o.vers.demis) : '';
+      const prix = o && o.type === 'deplacer' && o.vers ? pasEcrits(o.vers.demis) : '';
       marque.textContent = prix;
       marque.className = `t-marque${prix ? ' t-pas' : ''}`;
       /*
@@ -816,6 +815,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       const jouableIci = x.eq === 'A' && !x.gardien && aMoi() && !attente && !enLecture() && aDesOptions(x);
       el.className = `t-jeton t-piece ${x.eq === 'A' ? 'mienne' : 'sienne'}`
         + (x.gardien ? ' gardien' : '') + (x.etourdi ? ' etourdi' : '')
+        + (!x.gardien && x.eq === m.tour && (x.fait || (x.agi && x.deplace)) && !enLecture() ? ' jouee' : '')
         + (jouableIci ? ' jouable' : '')
         + (x === sel && !enLecture() ? ' choisie' : '')
         + (dernier && dernier.piece === x ? ' agit' : '')
@@ -1399,7 +1399,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * dit « Esquiver » et porte sa meilleure cote ; sinon « Patiner ».
      */
     let doitEsquiver = false;
-    if (peutBouger(m, sel)) {
+    if (patinLibre(m, sel)) {
       const pas = deplacementsDe(m, sel);
       if (pas.length) {
         const sous = aLaRondelle ? pas.filter(v => esquiveRequise(m, sel, v)) : [];
@@ -1414,7 +1414,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
          * pièce-ci, en pas, dans la même unité que le budget de la main
          * (« 4½/6 Pas ») et que le prix écrit sur chaque case.
          */
-        modes.push(modeBouton('deplacer', doitEsquiver ? 'Esquiver' : 'Patiner', d, `${demisEnPas(porteeDe(m, sel))} pas`));
+        modes.push(modeBouton('deplacer', doitEsquiver ? 'Esquiver' : 'Patiner', d, `${pasEcrits(porteeDe(m, sel))} pas`));
       } else modes.push(modeEteint('deplacer', 'Patiner', 'aucune case libre'));
     } else {
       modes.push(modeEteint('deplacer', 'Patiner', sel.deplace ? 'elle a déjà patiné' : 'patin dépensé'));
@@ -1426,14 +1426,14 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * l'autre ordre, un ailier sans rondelle lisait « personne à frapper »
      * alors que le vrai empêchement était qu'il porte la rondelle.
      */
-    const sansAction = !peutAgir(m, sel) ? (m.main.agi ? 'action dépensée' : 'a déjà agi') : null;
+    const sansAction = !actionLibre(m, sel) ? (sel.fait ? 'a déjà joué ce tour' : 'a déjà agi') : null;
     if (aLaRondelle) {
-      const rec = peutAgir(m, sel) ? receveursDe(m, sel) : [];
-      const fond = peutAgir(m, sel) ? ciblesFondDe(m, sel) : [];
+      const rec = actionLibre(m, sel) ? receveursDe(m, sel) : [];
+      const fond = actionLibre(m, sel) ? ciblesFondDe(m, sel) : [];
       if (rec.length || fond.length) modes.push(modeBouton('passe', 'Passer', meilleure([...rec, ...fond], x => duelPasse(m, sel, x)), fond.length ? 'ou au fond' : ''));
       else modes.push(modeEteint('passe', 'Passer', sansAction || 'personne à qui passer'));
       // FEINTER : un défenseur collé, en un contre un.
-      const dej = peutAgir(m, sel) ? ciblesDejouerDe(m, sel) : [];
+      const dej = actionLibre(m, sel) ? ciblesDejouerDe(m, sel) : [];
       if (dej.length) modes.push(modeBouton('dejouer', 'Feinter', meilleure(dej, x => duelFeinte(m, sel, x)), 'un contre un'));
       else modes.push(modeEteint('dejouer', 'Feinter', sansAction || 'aucun défenseur collé'));
       modes.push(modeEteint('echec', 'Frapper', 'pas avec la rondelle'));
@@ -1441,12 +1441,12 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     } else {
       modes.push(modeEteint('passe', 'Passer', 'il n\'a pas la rondelle'));
       modes.push(modeEteint('dejouer', 'Feinter', 'il n\'a pas la rondelle'));
-      const adv = peutAgir(m, sel) ? ciblesEchecDe(m, sel) : [];
+      const adv = actionLibre(m, sel) ? ciblesEchecDe(m, sel) : [];
       // UN COURT PATIN PERMET LE CONTACT (1.0, oct.) : la raison ne dit « trop patiné » qu'au-delà.
       const tropPatine = enCourse(m, sel) && (sel.patine || 0) > PATIN_CONTACT ? `patiné plus de ${PATIN_CONTACT} cases` : null;
       if (adv.length) modes.push(modeBouton('echec', 'Frapper', meilleure(adv, x => duelEchec(m, sel, x))));
       else modes.push(modeEteint('echec', 'Frapper', sansAction || (essouffle(m, sel) ? 'à bout de souffle' : tropPatine || 'personne de collé')));
-      const vol = peutAgir(m, sel) ? ciblesVolDe(m, sel) : [];
+      const vol = actionLibre(m, sel) ? ciblesVolDe(m, sel) : [];
       /*
        * LA RAISON DIT CE QUI EST VRAI (S75). « Le porteur n'est pas collé »
        * s'affichait quand la rondelle était LIBRE — il n'y avait pas de
@@ -1463,7 +1463,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // Le TIR est dans la barre d'ancrage, sous la glace (`dock`) : c'est le
     // geste qu'on cherche, il ne doit pas demander d'ouvrir le volet.
     // LE DUEL : sur le porteur adverse, frapper ou harponner.
-    if (cible && peutAgir(m, sel) && dist(sel, cible) === 1) {
+    if (cible && actionLibre(m, sel) && dist(sel, cible) === 1) {
       // « Frapper », sans le nom : la question au-dessus le dit déjà, et la barre tient sur une ligne (S75).
       if (ciblesEchecDe(m, sel).includes(cible)) gestes.push(bouton('echec', 'Frapper', duelEchec(m, sel, cible), 't-echec'));
       if (ciblesVolDe(m, sel).includes(cible)) gestes.push(bouton('vol', 'Harponner', duelVol(m, sel, cible), 't-vol'));
@@ -1505,10 +1505,10 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      */
     // LA REPRISE ET LA DÉVIATION (1.0, oct.) : la reprise d'abord (elle se perd au geste suivant), puis le tir et ses déviations.
     const reprise = repreneursDe(m).includes(sel) ? bouton('reprise', 'Reprise', duelReprise(m, sel), 't-tir') : '';
-    const deviations = aLaRondelle && peutAgir(m, sel) ? devieursDe(m, sel).map(x => boutonDevie(x, duelDevie(m, sel, x))).join('') : '';
+    const deviations = aLaRondelle && actionLibre(m, sel) ? devieursDe(m, sel).map(x => boutonDevie(x, duelDevie(m, sel, x))).join('') : '';
     const tirCarte = receptionPossible(m) === sel
       ? bouton('reception', 'Réception', duelTir(m, sel), 't-tir')
-      : (aLaRondelle && peutAgir(m, sel) && peutTirer(m, sel))
+      : (aLaRondelle && actionLibre(m, sel) && peutTirer(m, sel))
         ? bouton('tir', 'Tirer', duelTir(m, sel), 't-tir')
         : modeEteint('tir', 'Tirer', !aLaRondelle ? 'il n\'a pas la rondelle'
           : sansAction || (horsPortee ? (prof <= 0 ? 'derrière le filet' : `à ${prof} du filet, il en faut ${PORTEE_TIR}`) : 'impossible'));
@@ -1626,7 +1626,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * gratuit ; chaque entrant prend la case du sortant. Seule l'unité qui
    * porte la rondelle ne change pas — son bouton le dit.
    */
-  const peutChanger = () => aMoi() && !attente && !enLecture() && !m.main.change;
+  const peutChanger = () => aMoi() && !attente && !enLecture() && !m.encours.change && !m.encours.activees;
 
   function unites() {
     if (!peutChanger()) return '';
@@ -1890,66 +1890,27 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (m.fini) return vu.fini ? `${m.fusillade ? barrageMot() : ''}<button type="button" class="t-resultat t-evident">Voir le résultat</button>`
       : '<span class="t-dock-nom t-dock-attente">Le dernier jeu se joue… <i>touche la glace pour accélérer</i></span>';
     if (attente) return de();
-    if (!aMoi()) return `<span class="t-dock-nom t-dock-attente">${finDeMain ? `<b>${esc(finDeMain)}.</b> ` : ''}Sa main : ${esc(B.nom)} joue… <i>touche la glace pour accélérer</i></span>`;
+    if (!aMoi()) return `<span class="t-dock-nom t-dock-attente">${finDeTour ? `<b>${esc(finDeTour)}.</b> ` : ''}Son tour : ${esc(B.nom)} joue… <i>touche la glace pour accélérer</i></span>`;
+    /*
+     * TON TOUR, ET CE QU'IL EN RESTE (V37). Chacun de tes patineurs joue une fois : la barre compte ceux qui peuvent
+     * encore jouer, la glace éteint ceux qui ont joué (`.jouee`). L'écran du tour se refait sur maquettes
+     * (docs/maquettes/v37-tour.html) : ceci est l'écran minimal, pour que le mode reste jouable et juste.
+     */
     const dispo = eqDe(m, 'A').pieces.filter(aDesOptions).length;
-    /*
-     * CE QUE LA MAIN ACHÈTE, ET CE QU'IL EN RESTE (S44). Un patin, une
-     * action, et le placement — un deuxième déplacement réservé à une pièce
-     * qui n'a PAS la rondelle. La pastille et la consigne se dérivent des
-     * mêmes trois drapeaux du moteur, jamais d'un compte tenu à part : le
-     * budget partagé de S42 avait laissé « 4½/6 Pas » à l'écran, et quand
-     * JP l'a éteint (*un seul joueur finalement vu souffle et vitesse*) la
-     * pastille aurait annoncé « 0/0 » sans que rien ne casse — une pastille
-     * qui ment est pire que pas de pastille.
-     */
-    const reste = pasRestants(m);
-    const partage = PAS_PAR_MAIN > 0;
-    const placeDispo = !partage && !m.main.place && eqDe(m, 'A').pieces.some(x => peutBouger(m, x) && porteur(m) !== x && !x.deplace);
-    const entamee = m.main.agi || m.main.mobiles.length > 0;
-    const premiere = !(m.tours || 0) && !m.mains.A && !entamee;   // la toute première main du match
-    /*
-     * LA CONSIGNE DIT LA MAIN. « Touche une de tes pièces » ne disait ni ce
-     * qu'une main achète, ni ce qu'il en reste : à la première main du match
-     * la phrase est la règle entière, ensuite elle dit ce qui reste à
-     * dépenser. Le nombre de pièces qui peuvent encore jouer reste à côté.
-     */
-    const bouts = partage
-      ? [reste ? `${demisEnPas(m.main.reserve)} pas` : '', m.main.agi ? '' : 'l\'action']
-      : [m.main.bouge ? '' : 'le patin', m.main.agi ? '' : 'l\'action', placeDispo ? 'le placement' : ''];
-    const restants = bouts.filter(Boolean);
-    const resteMots = restants.length ? restants.join(' et ') : 'plus rien';
-    const regleDeLaMain = partage
-      ? `Ta main : ${PAS_PAR_MAIN} pas à répartir entre tes pièces, et une action. Touche une pièce.`
-      : 'Ta main : un patin, une action, un placement. Touche une pièce.';
-    const consigne = !dispo ? 'Plus rien à jouer : passe la main'
-      : premiere ? regleDeLaMain
-      : !entamee ? 'Ta main. Touche une pièce'
-      : `Il reste ${resteMots}. Touche une pièce`;
-    // La ligne du haut : qui est choisi (ou, en mode, ce qu'il reste à
-    // toucher), le bouton du volet, la fin. Le mode ou le duel en cours
-    // remplace le nom par la consigne : c'est ce qu'il faut lire à ce moment.
-    // Sans pièce choisie, la consigne prend SA ligne : à côté de la pastille
-    // et de deux boutons, il lui restait 85 px sur un téléphone et la règle de
-    // la première main faisait six lignes.
-    const avis = !sel ? `<div class="t-dock-consigne ${premiere ? 't-dock-regle' : ''}">${consigne}${dispo ? ` <i>${dispo} peu${dispo > 1 ? 'vent' : 't'} jouer</i>` : ''}</div>` : '';
+    const entame = m.encours.activees > 0 || m.encours.mobiles.length > 0;
+    const premier = !(m.tours || 0) && !m.toursJoues.A && !entame;   // le tout premier tour du match
+    const regleDuTour = 'Ton tour : chacun de tes patineurs patine et agit, une fois. Un jet raté qui perd la rondelle, ou un contact raté, finit ton tour. Touche une pièce.';
+    const consigne = !dispo ? 'Plus rien à jouer : finis ton tour'
+      : premier ? regleDuTour
+      : !entame ? 'Ton tour. Le sûr d\'abord, le pari ensuite. Touche une pièce'
+      : 'Touche une pièce';
+    const avis = !sel ? `<div class="t-dock-consigne ${premier ? 't-dock-regle' : ''}">${consigne}${dispo ? ` <i>${dispo} peu${dispo > 1 ? 'vent' : 't'} jouer</i>` : ''}</div>` : '';
     const nom = !sel ? ''
       : (mode || cible) ? `<span class="t-dock-nom t-dock-aide">${esc(actions.aide)}</span>`
       : pourquoi && pourquoi.sel === sel ? `<span class="t-dock-nom t-dock-aide">${esc(pourquoi.texte)}</span>`
       : `<span class="t-dock-nom"><b class="t-fiche-role">${esc(sel.role)}</b> ${esc(nomCourt(sel.p))}</span>`;
-    // LES GESTES ONT DÉMÉNAGÉ SUR LA GLACE (S45), dans la carte de commandes
-    // posée à côté de la pièce. La barre du bas garde ce qui n'appartient à
-    // aucune pièce : le budget de la main, le volet, et passer la main.
-
-    const budget = partage
-      ? `<span class="t-budget" title="À ta main : ${PAS_PAR_MAIN} pas à répartir sur qui tu veux — chaque pièce patine au plus une fois, jamais plus loin que son PA — et une action. Puis la sienne, et c'est un tour."><i class="${reste ? '' : 'fait'}"><b>${demisEnPas(m.main.reserve)}/${PAS_PAR_MAIN}</b> Pas</i><i class="${m.main.agi ? 'fait' : ''}">Action</i></span>`
-      : `<span class="t-budget" title="À ta main : UNE pièce patine (aussi loin que son PA le permet), UNE agit — pas forcément la même — et une pièce sans la rondelle peut se PLACER. Puis la sienne, et c'est un tour."><i class="${m.main.bouge ? 'fait' : ''}">Patin</i><i class="${m.main.agi ? 'fait' : ''}">Action</i>${!partage && (m.main.place || placeDispo) ? `<i class="${m.main.place ? 'fait' : ''}">Placement</i>` : ''}</span>`;
-    // « Passer la main », dans les deux cas. Le bouton disait « Passer » tant
-    // que la main n'était pas entamée — à côté du mode « Passer », celui qui
-    // passe la RONDELLE : on touchait « Passer » pour faire une passe, et
-    // c'est la main qui partait.
-    const fin = entamee
-      ? `<button type="button" class="t-fin-tour t-evident" title="Rendre la main sans dépenser ce qui reste">Passer la main</button>`
-      : `<button type="button" class="t-passer" title="Ne rien jouer cette main-ci : l'adversaire joue la sienne.">Passer la main</button>`;
+    const budget = `<span class="t-reste" title="Chacun de tes patineurs joue une fois par tour ; ceux qui ont joué sont éteints sur la glace."><i class="${dispo ? '' : 'fait'}">${dispo} à jouer</i></span>`;
+    const fin = `<button type="button" class="t-finir${entame ? ' t-evident' : ''}" title="Finir ton tour : ce que tu n'as pas joué est perdu, l'adversaire joue le sien.">Finir mon tour</button>`;
     const ouvre = `<button type="button" class="t-volet-btn" aria-expanded="${volet ? 'true' : 'false'}" title="${sel ? 'La fiche de la pièce, le banc et le fil' : 'Le banc des trios et le fil'}">${sel ? 'Fiche' : 'Banc'} <i>${volet ? '▾' : '▴'}</i></button>`;
     // La rangée des actions : le tir d'abord, puis les modes (un geste à
     // cible), puis les gestes sans cible. Elle se balaie si elle déborde.
@@ -1985,11 +1946,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     }
     /*
      * LES GESTES DE LA PIÈCE, SOUS LA GLACE (1.0, oct.), et ce qui change de trio. Le ✕ repose la
-     * pièce. « 🔄 Trios » ouvre le banc : changer de trio est gratuit, une fois par main.
+     * pièce. « 🔄 Trios » ouvre le banc : changer de trio est gratuit, une fois, au début de ton tour (V37).
      */
     const reposer = sel ? '<button type="button" class="t-cmd-fermer" aria-label="Reposer la pièce" title="Reposer la pièce">✕</button>' : '';
-    const trios = m.main.change ? ''
-      : `<button type="button" class="t-trios" aria-label="Changer de trio" title="Changer de trio : gratuit, une fois par main, pas l'unité qui porte la rondelle">🔄${sel ? '' : ' Trios'}</button>`;
+    const trios = !peutChanger() ? ''
+      : `<button type="button" class="t-trios" aria-label="Changer de trio" title="Changer de trio : gratuit, une fois, au début de ton tour, pas l'unité qui porte la rondelle">🔄${sel ? '' : ' Trios'}</button>`;
     const gestes = sel && actions.liste ? `<div class="t-dock-ligne t-dock-gestes t-cmd-liste">${actions.liste}</div>` : '';
     return `${avis}<div class="t-dock-ligne ${sel ? '' : 't-dock-sans'}">${nom}${reposer}${sel ? '' : budget}${trios}${ouvre}${fin}</div>${gestes}`;
   }
@@ -2022,14 +1983,14 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * dégagement refusé ou une punition finissaient ta main et la barre disait
    * « Ta main est jouée », comme si tu l'avais passée.
    */
-  const SIFFLETS_DE_MAIN = { horsjeu: 'Hors-jeu : coup de sifflet', icing: 'Dégagement refusé : coup de sifflet', refuse: 'But refusé : coup de sifflet', punition: 'Punition : coup de sifflet', periode: 'Fin de la période' };
-  function noterFinDeMain(avant) {
+  const SIFFLETS_DU_TOUR = { horsjeu: 'Hors-jeu : coup de sifflet', icing: 'Dégagement refusé : coup de sifflet', refuse: 'But refusé : coup de sifflet', punition: 'Punition : coup de sifflet', periode: 'Fin de la période' };
+  function noterFinDeTour(avant) {
     const genres = m.fil.slice(0, Math.max(0, m.fil.length - avant)).map(e => e.genre);
-    const sifflet = genres.find(g => SIFFLETS_DE_MAIN[g]);
-    if (genres.includes('but')) finDeMain = 'But';
-    else if (sifflet) finDeMain = SIFFLETS_DE_MAIN[sifflet];
-    else if (genres.includes('mj')) finDeMain = 'Le gardien la gèle : coup de sifflet';
-    else if (genres.includes('revirement')) finDeMain = 'Revirement : la main passe';
+    const sifflet = genres.find(g => SIFFLETS_DU_TOUR[g]);
+    if (genres.includes('but')) finDeTour = 'But';
+    else if (sifflet) finDeTour = SIFFLETS_DU_TOUR[sifflet];
+    else if (genres.includes('mj')) finDeTour = 'Le gardien la gèle : coup de sifflet';
+    else if (genres.includes('revirement')) finDeTour = 'Revirement : ton tour finit';
   }
 
   function resoudre() {
@@ -2042,7 +2003,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const avant = m.fil.length;
     appliquer(jet);
     // Si ce jet vient de finir ma main, la barre le dira pendant la sienne.
-    noterFinDeMain(avant);
+    noterFinDeTour(avant);
     verdict(avant, ou, jet.quoi);
     apres();
   }
@@ -2066,7 +2027,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (sel && !enJeu(m, sel)) { sel = null; cible = null; mode = null; }
     if (cible && !enJeu(m, cible)) cible = null;
     if (!aMoi()) { sel = null; mode = null; return; }
-    finDeMain = null;
+    finDeTour = null;
     // La pièce activée reste choisie tant qu'elle joue.
     const rec = receptionPossible(m);
     if (rec && rec.eq === 'A') { sel = rec; return; }
@@ -2083,8 +2044,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // sauf si une passe vient d'ouvrir le une-deux : le receveur décide.
     if (!m.fini && m.tour === 'A' && !receptionPossible(m) && !eqDe(m, 'A').pieces.some(aDesOptions)) {
       deGlace = null;
-      finDeMain = finDeMain || 'Ta main est jouée';
-      finirMain(m);
+      finDeTour = finDeTour || 'Ton tour est joué';
+      finirTour(m);
     }
     choisirSeul();
     rendre();
@@ -2103,7 +2064,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       if (!d.ok) { trace = null; sel = null; mode = null; choisirSeul(); rendre(); return; }
       // Patiner d'une case libre ne demande pas de dé : le geste est déjà
       // joué, il ne reste qu'à dire ce que le moteur en a fait.
-      if (!d.jet) { noterFinDeMain(avant); verdict(avant, ou, 'patin'); apres(); return; }
+      if (!d.jet) { noterFinDeTour(avant); verdict(avant, ou, 'patin'); apres(); return; }
       if (d.bataille) { lancer(d.jet, 'A', j => appliquerBataille(m, piece, vers, j), placesDe(piece, vers)); return; }
       lancer(d.jet, 'A', j => appliquerEsquive(m, piece, vers, j), ou);
       return;
@@ -2144,6 +2105,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    */
   const PAUSE_DE = 780;     // un geste avec un dé : on lit le jet
   const PAUSE_SEC = 520;    // un geste sans dé : écran, bâton tendu
+  const GARDE_IA = 80;      // le garde-fou d'un tour adverse : cinq activations de quelques gestes, les une-deux, les reprises
 
   function tourAdverse() {
     iaEnCours = true;
@@ -2154,7 +2116,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const fin = () => {
       // Le garde-fou doit quand même rendre la main : sans ça, une activation
       // qui tourne en rond gèlerait le match sur le tour de l'adversaire.
-      if (!m.fini && m.tour === cote) finirMain(m);
+      if (!m.fini && m.tour === cote) finirTour(m);
       dernier = null; deGlace = null;
       avancerIA = null;
       iaEnCours = false;
@@ -2173,7 +2135,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       // En alternance, l'adversaire enchaîne plusieurs activations quand il
       // ne me reste plus de pièce : la boucle continue tant que la main est
       // à lui, avec un garde-fou sur le tour entier (cinq pièces).
-      if (m.fini || m.tour !== cote || garde++ >= GESTES_MAX * 6) { fin(); return; }
+      if (m.fini || m.tour !== cote || garde++ >= GARDE_IA) { fin(); return; }
       const avant = m.fil.length;
       const joue = iaGeste(m);
       if (!joue) {                          // l'activation a fini d'elle-même
@@ -2238,7 +2200,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       }
       vu[c] = eq.buts;
     }
-    if (quoi === 'tout') Object.assign(vu, { fil: m.fil.length, fini: m.fini, periode: m.periode, prolongation: m.prolongation, possessions: m.possessions });
+    if (quoi === 'tout') Object.assign(vu, { fil: m.fil.length, fini: m.fini, periode: m.periode, prolongation: m.prolongation, tours: { ...m.toursJoues } });
     return but;
   }
 
@@ -2313,7 +2275,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * ses cases sont stables, alors qu'un bouton de geste appartenait à la
      * pièce d'AVANT le verdict.
      */
-    const surLaGlaceOuUnGeste = t.closest('.t-case') || t.closest('[data-geste]') || t.closest('[data-mode]') || t.closest('.t-passer');
+    const surLaGlaceOuUnGeste = t.closest('.t-case') || t.closest('[data-geste]') || t.closest('[data-mode]') || t.closest('.t-finir');
     if (attente && surLaGlaceOuUnGeste) {
       const versLaGlace = t.closest('.t-case');
       resoudre();
@@ -2363,8 +2325,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const non = t.closest('.t-mode-non');
     if (non && sel) { pourquoi = { sel, texte: non.dataset.pourquoi }; expliquerGeste(m, non.dataset.non); rendre(); return; }
     if (t.closest('.t-annuler')) { cible = null; mode = null; rendre(); return; }
-    if (t.closest('.t-fin-tour')) { sel = null; cible = null; mode = null; deGlace = null; finDeMain = 'Main passée'; finirMain(m); apres(); return; }
-    if (t.closest('.t-passer')) { sel = null; cible = null; mode = null; deGlace = null; flash = null; finDeMain = 'Main passée sans jouer'; finirMain(m); apres(); return; }
+    if (t.closest('.t-finir')) { sel = null; cible = null; mode = null; deGlace = null; flash = null; finDeTour = 'Tour fini'; finirTour(m); apres(); return; }
     // LE FILET DÉSERT SE DÉCIDE ICI (1.0 · J4-P2) : le moteur le permettait à
     // l'IA seule ; le joueur a maintenant le même bouton, aux mêmes conditions.
     if (t.closest('.t-desert')) {
@@ -2427,7 +2388,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // Fermer avant la fin, c'est laisser jouer le reste : le match compte au
     // classement, on ne peut pas s'en sauver.
     let garde = 0;
-    while (!m.fini && garde++ < 4000) iaPresence(m);
+    while (!m.fini && garde++ < 4000) iaTour(m);
     /*
      * LES MINUTERIES MEURENT AVEC LE MATCH. La présence adverse, le verdict et
      * la bannière d'un but se lisent sur des minuteries, et fermer ne les

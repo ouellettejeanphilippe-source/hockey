@@ -54,6 +54,9 @@ name: Vérifier
 #                   et une carte sans photo qui garde son portrait
 #   smoke           le parcours complet à 390 px dans Chromium : vestiaire,
 #                   loto, saison, séries, zéro erreur console
+#   check_tour      le tour d'équipe de Sur table (V37) : chacun une fois, le
+#                   revirement qui coupe, le contact à soutiens ; et ses
+#                   chiffres sur 400 matchs, les côtés échangés
 #   smoke_table     le même, en mode bonus : le tournoi, le plateau, un match
 #                   joué geste par geste, le bilan
 #   check_hauteur   un choix en cartes (ton identité) tient en un écran
@@ -253,6 +256,10 @@ jobs:
 
       - name: Les règles du plateau tiennent
         run: MATCHS=80 node scripts/check_regles.mjs
+
+      # Le tour d'équipe (V37) : 400 matchs, les côtés échangés, ~80 s ; les activations, le contact, le revirement, l'ouvreur, la durée.
+      - name: Le tour d'équipe tient
+        run: node scripts/check_tour.mjs
 
   # LES JUGES QUI NE TOURNAIENT NULLE PART (l'audit du 19 déc. 2026) : verts, semés, trop lents pour tout.mjs. À côté du
   # moteur, ils n'allongent pas le mur (~10 min ici, ~20 pour le moteur). Ce qu'ils prouvent : .claude/rules/tests.md.

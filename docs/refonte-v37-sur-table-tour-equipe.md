@@ -209,12 +209,12 @@ Ce que le revirement t'a coûté : rien d'autre. Tu avais joué tes trois patins
 - **La fin de période** au milieu d'un tour : impossible, la période ne finit qu'après les deux 14e tours.
 - **Changer de trio au milieu du tour** : refusé, sinon cinq pièces neuves s'activeraient une deuxième fois.
 - **La recrue** : sa règle d'aujourd'hui (« passe sa main après un seul geste ») n'a plus de sens. À remesurer (tranche 4) : trois activations par tour, et elle fonce tant qu'elle ne mène pas.
-- **La vieille partie** : un tournoi en cours se sauvegarde-t-il au milieu d'un match ? À vérifier à la tranche 1 (`check_sauvegardes`). Le match lui-même ne se reprend pas.
+- **La vieille partie** : un tournoi en cours se sauvegarde entre deux matchs (`etatDuTournoi`) : tes feuilles y sont, les matchs joués à vide n'y sont qu'un drapeau et se rejouent à la graine. Lu dans le code à la tranche 1, pas rejoué : un tournoi commencé avant la V37 se rouvre, garde tes feuilles, mais ses matchs à vide se rejouent avec le moteur du tour d'équipe et leurs pointages changent (le classement suit). C'était déjà vrai à chaque changement du moteur de table ; rien ne le garde, et ce n'est pas une perte de ce que tu as joué. Le match lui-même ne se reprend pas au milieu : la tranche 4.
 - **Le hors ligne** : aucun fichier neuf dans la coquille (`sw.js`) si le code reste dans `js/table.js` et `js/plateau.js`.
 
 ## 10. Ce qu'il touche
 
-- `js/table.js` (le tour, le revirement, le contact, l'horloge, l'IA, les règles écrites `reglesDuPlateau`), `js/plateau.js` (le compte des tours, la barre du tour, qui a joué, le risque avant le dé), `style.css` (les pastilles de la barre), `js/tournoi.js` (rien, sauf si le format change).
+- `js/table.js` (le tour, le revirement, le contact, l'horloge, l'IA, les règles écrites `reglesDuPlateau`), `js/plateau.js` (le compte des tours, la barre du tour, qui a joué, le risque avant le dé), `style.css` (les pastilles de la barre). Le tournoi (js/tournoi.js) ne change pas à la tranche 1 : il appelle `jouerMatchAuto` et lit `resultatDe`, dont la forme ne bouge pas.
 - `scripts/check_table.mjs`, `scripts/check_regles.mjs`, `scripts/smoke_table.mjs` (ils lisent `iaPresence`, `POSSESSIONS_PAR_PERIODE`, `finirMain`, `peutBouger`) et un juge neuf, `scripts/check_tour.mjs`.
 - **Les règles de `.claude/rules/sur-table.md`** : « les règles écrites dans le code » et « la rondelle ne se téléporte pas » sont respectées ; la ligne de direction (le tour d'équipe à reposer à JP) se réécrit après sa réponse.
 - **Les décisions défaites** (`docs/decisions.md`) : « Une main, c'est un déplacement et une action — pas forcément de la même pièce » (S36) ; « Un tour, c'est ta main puis la sienne » (S38) ; « Les mains alternent strictement » (S39) ; « Le match en possessions » (S41, le point 6 seulement). Ce qui reste de la S41 : la pression, les six gestes, le tarif d'échec, l'égalité à la rondelle, la course.

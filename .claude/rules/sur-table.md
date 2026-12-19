@@ -8,6 +8,7 @@ paths:
   - "scripts/smoke_table.mjs"
   - "scripts/check_table.mjs"
   - "scripts/check_regles.mjs"
+  - "scripts/check_tour.mjs"
 ---
 
 # Sur table
