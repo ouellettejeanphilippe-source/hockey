@@ -37,7 +37,7 @@ import {
   peutBouger, peutAgir, souffleMax, etatSouffle, couvreurs, pressionDe, PAS_PAR_MAIN, pasRestants, porteeDe,
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
   bataillePossible, modBataille, appliquerBataille, enJeu,
-  peutRetirerGardien, retirerGardien, expliquerGeste, gardienGene, PERIODES, PERIODES_ECLAIR,
+  peutRetirerGardien, retirerGardien, expliquerGeste, gardienGene, PERIODES, PERIODES_ECLAIR, patineursEnJeu,
 } from './table.js';
 import { archetypeKey, ARCHETYPES } from './ratings.js';
 import { TRAITS } from './traits.js';
@@ -297,8 +297,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       // DEUX PUNIS TIENNENT AU TABLEAU (S46) : le cinq contre trois se lit.
       for (const pen of eq.penalites) {
         const qui = pen.p ? nomCourt(pen.p) : pen.role;
-        // En prolongation la punie reste à trois ; c'est l'autre qui ajoute un patineur (S75b).
-        const n = m.prolongation ? 3 : 5 - eq.penalites.length;
+        // Le compte vient du moteur : en prolongation la punie reste à trois, c'est l'autre qui ajoute un patineur (S75b).
+        const n = patineursEnJeu(m, eq);
         out.push(`<span class="tb-cachot" title="${esc(eq.nom)} joue à ${n} : ${esc(qui)} est au cachot pour ${pen.tours} tour${pen.tours > 1 ? 's' : ''}. Un but marqué contre l'équipe punie libère le premier.">⚠ ${esc(qui)} · ${pen.tours}</span>`);
       }
     }

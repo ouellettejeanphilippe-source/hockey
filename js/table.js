@@ -923,6 +923,14 @@ function rolesEnJeuDe(m, eq) {
   const n = Math.min(ROLES_PROLONGATION.length + autre.penalites.length, ORDRE_PROLONGATION.length);
   return ORDRE_PROLONGATION.filter(r => !eq.penalites.some(x => x.role === r)).slice(0, n);
 }
+/**
+ * Combien de patineurs une équipe aligne en ce moment : les rôles de la
+ * prolongation, sinon cinq moins ses punis, plus le sixième quand le filet
+ * est désert (le sixième au cachot est un de ses punis). Le message de la
+ * punition et le cachot de l'écran le lisent ici, et nulle part ailleurs.
+ */
+export const patineursEnJeu = (m, eq) => (m.prolongation ? rolesEnJeuDe(m, eq).length
+  : CASES_F.length + CASES_D.length - eq.penalites.length + (eq.desert ? 1 : 0));
 
 /* Les cinq cases d'une unité, et l'unité de chaque groupe. */
 const CASES_F = ['AG', 'C', 'AD'];
@@ -2698,7 +2706,7 @@ export function appliquerVol(m, piece, cible, jet) {
  * deux fois sur trois, c'est une mineure. La pièce sort pour
  * `PUNITION_TOURS` tours et son équipe joue à quatre patineurs — un rayon
  * de moins à traverser. Le rôle reste vide même si on change de trio : c'est
- * l'ÉQUIPE qui est punie. Une seule à la fois.
+ * l'ÉQUIPE qui est punie. Deux au plus à la fois (`PUNITIONS_MAX`).
  */
 export const PUNITION_TOURS = 4;
 /*
@@ -2860,8 +2868,11 @@ function remettreGardien(m, cote) {
  * deuxième faute d'une équipe déjà punie était simplement effacée — et le
  * cinq contre trois, le moment le plus décisif d'un match de hockey,
  * n'existait pas. `PUNITIONS_MAX` est deux, comme dans la vraie ligue : une
- * équipe ne descend jamais sous trois patineurs, la troisième faute est
- * différée jusqu'à la sortie d'un puni.
+ * équipe ne descend jamais sous trois patineurs. Mais la troisième faute
+ * n'est PAS différée comme dans la LNH : elle n'est pas sifflée du tout
+ * (`punir` rend faux), donc une équipe déjà à deux punis frappe et harponne
+ * sans risque de punition. Une décision de jeu à reposer à JP, pas à changer
+ * en douce.
  */
 const PUNITIONS_MAX = 2;
 /* Un contact sorti sur un 1 passe devant l'arbitre : quatre fois sur six il siffle, au rythme de l'époque du fautif (V25 A2 :
@@ -2879,9 +2890,10 @@ function punir(m, piece, jet) {
   eq.pieces = eq.pieces.filter(x => x !== piece);
   if (porteur(m) === piece) rebondir(m, piece.r, piece.c, { genre: 'banc' });
   m.main.mobiles = m.main.mobiles.filter(x => x !== piece);
+  const autre = eqDe(m, adverse(eq.cote));
   dire(m, m.prolongation
-    ? `PUNITION — ${nomDe(piece)} va au cachot pour ${PUNITION_TOURS} tours. En prolongation, ${eqDe(m, adverse(eq.cote)).nom} ajoute un patineur : ${3 + eq.penalites.length} contre trois.`
-    : `PUNITION — ${nomDe(piece)} va au cachot pour ${PUNITION_TOURS} tours. ${eq.nom} joue à ${5 - eq.penalites.length}.`, 'punition');
+    ? `PUNITION — ${nomDe(piece)} va au cachot pour ${PUNITION_TOURS} tours. En prolongation, ${autre.nom} ajoute un patineur : ${patineursEnJeu(m, autre)} contre ${patineursEnJeu(m, eq)}.`
+    : `PUNITION — ${nomDe(piece)} va au cachot pour ${PUNITION_TOURS} tours. ${eq.nom} joue à ${patineursEnJeu(m, eq)}.`, 'punition');
   // UN COUP DE SIFFLET (S45) : l'arbitre arrête le jeu, et la mise au jeu se
   // fait DANS LA ZONE de l'équipe punie — l'avantage numérique commence donc
   // là où il vaut quelque chose, comme dans la vraie ligue.

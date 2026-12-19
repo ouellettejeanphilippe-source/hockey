@@ -715,6 +715,26 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
       affiche === 0 && !!mj && MJ_NEUTRE.includes(mj.point.r) && m.A.buts === 0 && m.A.tirs === 0 && m.B.arrets === 0,
       `${Math.round(affiche * 100)} % · ${dernieres(m, 2)} · buts ${m.A.buts} tirs ${m.A.tirs}`);
   }
+  /*
+   * LE COMPTE DU CACHOT VIENT D'UN SEUL ENDROIT (`patineursEnJeu`, 18 déc. 2026). Le message de la punition disait
+   * « 5 moins les punis » même le filet désert (six patineurs : il joue à cinq, pas à quatre), et « N contre trois » en
+   * prolongation même quand l'autre était déjà puni (quatre contre quatre). L'écran recopiait la même formule.
+   */
+  {
+    const punition = m => (m.fil.find(e => e.genre === 'punition') || { texte: '' }).texte;
+    const { m, piece } = scene({ 'A-DG': [12, 5], 'B-C': [11, 5], 'B-AG': [11, 7] }, 'B-C', 'A');
+    m.periode = PERIODES; m.possessions = POSSESSIONS_PAR_PERIODE - 1; m.A.buts = 1; m.B.buts = 2;
+    const sorti = retirerGardien(m, 'A');
+    m.de = () => 0;
+    appliquerEchec(m, piece('A-DG'), piece('B-AG'), { reussi: false, de: 1 });
+    const { m: m2, piece: piece2 } = scene({ 'B-DG': [10, 5], 'A-AG': [11, 5], 'A-C': [12, 8] }, 'A-C', 'B');
+    m2.prolongation = 1;
+    eqDe(m2, 'A').penalites.push({ role: 'DD', tours: PUNITION_TOURS, p: null });
+    m2.de = () => 0;
+    appliquerEchec(m2, piece2('B-DG'), piece2('A-AG'), { reussi: false, de: 1 });
+    juger('le compte du cachot : puni le filet désert, il joue à cinq ; puni en prolongation contre un puni, quatre contre quatre',
+      sorti && /joue à 5\./.test(punition(m)) && /4 contre 4\./.test(punition(m2)), `« ${punition(m).slice(-14)} » · « ${punition(m2).slice(-14)} »`);
+  }
   // 22. Le format Éclair : une période, puis la prolongation s'il le faut — jamais une deuxième.
   {
     let fautes = 0, prol = 0;
