@@ -67,7 +67,7 @@ const tirs = (e, suite) => `${e.qui === 'toi' ? (suite ? 'les tiens' : 'Tes tirs
 function ligneDEffet(o) {
   const e = (o.effets || []).filter(x => Math.round(Math.abs(x.k - 1) * 100) > 0);
   const l = o.part ? [pct(o.part), o.danger >= 2 ? 'très dangereuse' : o.danger >= 1.5 ? 'dangereuse' : 'une chance']
-    : e.length ? e.map((x, i) => tirs(x, i > 0)) : o.bulle ? ['Le 1er but, sorti'] : o.annule ? [`Annulé ${fois(o.annule)}`] : o.jambes ? [`+${o.jambes} de jambes`] : o.mineure ? ['Une mineure à eux'] : [];
+    : e.length ? e.map((x, i) => tirs(x, i > 0)) : o.bulle ? [o.sauve ? `Le 1er but, sorti ${fois(o.sauve)}` : 'Le 1er but, sorti'] : o.annule ? [`Annulé ${fois(o.annule)}`] : o.jambes ? [`+${o.jambes} de jambes`] : o.mineure ? ['Une mineure à eux'] : [];
   if (o.mesure) l.push(`vu ${pct(o.mesure)}`);
   return l.join(' · ');
 }
@@ -80,11 +80,13 @@ function dosDe(M, x) {
   const h = M.humain, S = M[h], o = x.g ? x.g.options[0] : x.c ? apercuDeCarte(M, S, x.c) : null, cle = x.c ? x.c.cle : o && o.carte ? o.carte.cle : null, def = cle ? CARTES[cle] : null;
   const fam = def ? (def.sorte === 'maudite' ? 'maudite' : FAMILLE[cle] || 'base') : o.sorte === 'adjoint' ? 'adj' : 'base';
   const charges = o && o.sorte === 'adjoint' ? S.ceinture[o.cle] || 1 : 0, usage = def ? usageDe(cle) : o.sorte === 'adjoint' ? 'adjoint' : 'base';
-  // Ses moments, écrits sur la carte (`quand`, V36 tranche 4 : la situation de hockey en clair, sans sa condition, qui a sa boîte) ; la phrase entière est en grand.
-  const moments = x.raison && /^se joue à : /.test(x.raison) && def ? def.quand.split(' — ')[0] : null;
+  // Ses moments, écrits sur la carte (`quand`, V36 tranche 4 : la situation en clair, sans sa condition, qui a sa boîte) ; sa forme courte, quand le carton
+  // est plein, les noms des moments qui tiennent en deux lignes et le compte des autres (la maquette : « Se joue : Le désavantage, La prolongation +4 »).
+  const moments = x.raison && /^se joue à : /.test(x.raison) && def ? def.quand.split(' — ')[0] : null, liste = moments ? x.raison.replace(/^se joue à : /, '').split(', ') : [];
+  const lus = liste.reduce((a, g) => (!a.length || `${a.join(', ')}, ${g}`.length <= 26 ? [...a, g] : a), []), enListe = lus.length ? `Se joue : ${lus.join(', ')}${liste.length > lus.length ? ` +${liste.length - lus.length}` : ''}` : null;
   // Chaque boîte a sa forme courte, que le dos prend quand son carton est plein (`ajusterLesDos`) ; la phrase entière reste dans la carte en grand.
   // Une carte de badge dont le porteur n'est pas dans l'unité qui saute dit qui la porte chez toi et quoi envoyer (tranche 4 : « Stone la porte : envoie ton 2e trio »).
-  const boite = x.raison ? { ton: 'non', texte: moments ? `Se joue : ${moments[0].toLowerCase()}${moments.slice(1)}` : cap(x.raison), court: x.porteur ? `${nomCourt(x.porteur)} la porte` : 'Pas à cet arrêt' } : !o ? null
+  const boite = x.raison ? { ton: 'non', texte: moments ? `Se joue : ${moments[0].toLowerCase()}${moments.slice(1)}` : cap(x.raison), court: x.porteur ? `${nomCourt(x.porteur)} la porte` : enListe || 'Pas à cet arrêt' } : !o ? null
     : o.condition ? { ton: o.condition.ok ? 'oui' : 'non', texte: `${o.condition.ok ? '✓' : '✗'} ${cap(o.condition.dit)}`, court: o.condition.ok ? `✓ ${(def && def.siCourt) || 'Condition remplie'}` : '✗ Pas remplie' }
     : o.phase && o.phase.k !== 1 ? { ton: o.phase.k > 1 ? 'oui' : 'non', texte: `${o.phase.k > 1 ? 'Dans sa phase' : 'À contre-pied'} : ${ecartPhase(o.phase.k)}` }
     : o.metier ? { ton: 'oui', texte: `★ ${nomCourt(o.metier.joueur)}, ${nomDuBadge(o.metier.badge)}`, court: `★ ${nomCourt(o.metier.joueur)}` } : charges ? { ton: '', texte: `Il te reste ${pluriel(charges, 'charge')}` } : null;
