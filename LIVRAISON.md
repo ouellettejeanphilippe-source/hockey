@@ -14,6 +14,12 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [ ] **Les règles vraies** (4.106.0) : la page des règles corrigée pour le Rogue et le 82-0, le minimum vrai pour Sur glace, À cartes et Simulé ; un seul mot par mode de match.
 - [ ] **Les histoires jamais tirées** (4.107.0) : les six de gros match et les six de ronde, à leur moment ; les réponses qui ne se voient pas dans la feuille.
 
+## Refonte · V38, Sur table : le fil du tournoi (JP, 19 déc. : *Habileté, blessure, etc*)
+
+- [x] **Le devis court et ses mesures** : docs/refonte-v38-sur-table-le-fil.md ; neuf variantes sur les mêmes 100 tournois (prototypes/sur-table-fil/) : aucune boule de neige mesurable, la blessure dure fait tomber les buts sous la cible.
+- [ ] **JP tranche** les cinq questions (ce qui se gagne, la blessure, le cachot reporté, les matchs entre adversaires, le « etc ») ; rien ne se code avant.
+- [ ] 1 · Le fil dans le moteur et le tournoi, la sauvegarde, `check_fil`. 2 · L'écran : la tuile, la fiche, le banc, l'infirmerie au hub.
+
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
