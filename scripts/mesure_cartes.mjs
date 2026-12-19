@@ -12,8 +12,10 @@
  * DEUX LECTURES. En paires, une carte se mesure contre ce que le lot aurait joué à sa place : le lot remplit déjà la plupart
  * des arrêts, et une ◆◆◆◆ prend tout le budget de l'arrêt (`prixDe`, deux cartes) ; c'est là qu'on lit le piège (une carte
  * qui vaut moins que ce qu'elle déplace) et la dominante. En absolu, le lot entier contre autant de maudites, sur trois fois
- * plus de paires : ce que vaut une carte jouée, la lecture de la cible de JP (+0,05 ; mesuré le 18 déc. : la banque en
- * paires, +0,001, en absolu, +0,056). Une carte jouée une fois par match a une erreur type d'environ 0,1 but par carte jouée
+ * plus de paires : ce que vaut une carte jouée, la lecture de la cible de JP (+0,05 ; mesuré le 19 déc., la banque épurée
+ * et le robot qui garde son option d'office avec ses cartes : en paires, +0,056, en absolu, +0,067 ±0,021). Le robot d'avant
+ * perdait son option d'office dès qu'il jouait une carte : en paires, une carte se mesurait moins cette option (le temps
+ * d'arrêt, à l'arrêt réponse, −0,32 : il coûtait « ton meilleur trio, tout de suite »). Une carte jouée une fois par match a une erreur type d'environ 0,1 but par carte jouée
  * à 300 paires : une carte n'est jugée piège ou dominante qu'à deux erreurs types ; une carte jouée moins de cinq fois (un
  * moment rare, une condition de club : le décalage, la chimie) ne se lit pas en paires, et le dit.
  *
