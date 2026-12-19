@@ -17,7 +17,7 @@ import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
 import { avancer, brasserAuMatch, sauterAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
   axeDe, auCachot, fourchette, brouillardDit, apercuDeCarte, usageDe, prixDe, CARTES, FAMILLE, REGLE, PHASES } from './combat.js';
-import { faceDeJeu, dosLisible } from './carte-jeu.js';
+import { faceDeJeu, dosLisible, ajusterLesDos } from './carte-jeu.js';
 
 let X = null;
 export function brancherLArret(x) { X = x; }
@@ -83,18 +83,16 @@ function dosDe(M, x) {
   // Ses moments, les premiers qui tiennent en deux lignes et le compte des autres (la maquette : « Se joue : Le désavantage, La prolongation +4 ») ; la liste entière est en grand.
   const moments = x.raison && x.raison.match(/^se joue à : (.*)$/), liste = moments ? moments[1].split(', ') : [];
   const lus = liste.reduce((a, g) => (!a.length || `${a.join(', ')}, ${g}`.length <= 26 ? [...a, g] : a), []);
-  const boite = x.raison ? { ton: 'non', texte: moments ? `Se joue : ${lus.join(', ')}${liste.length > lus.length ? ` +${liste.length - lus.length}` : ''}` : cap(x.raison) } : !o ? null : o.condition ? { ton: o.condition.ok ? 'oui' : 'non', texte: `${o.condition.ok ? '✓' : '✗'} ${cap(o.condition.dit)}` }
+  // Chaque boîte a sa forme courte, que le dos prend quand son carton est plein (`ajusterLesDos`) ; la phrase entière reste dans la carte en grand.
+  const boite = x.raison ? { ton: 'non', texte: moments ? `Se joue : ${lus.join(', ')}${liste.length > lus.length ? ` +${liste.length - lus.length}` : ''}` : cap(x.raison), court: 'Pas à cet arrêt' } : !o ? null
+    : o.condition ? { ton: o.condition.ok ? 'oui' : 'non', texte: `${o.condition.ok ? '✓' : '✗'} ${cap(o.condition.dit)}`, court: o.condition.ok ? '✓ Condition remplie' : '✗ Pas remplie' }
     : o.phase && o.phase.k !== 1 ? { ton: o.phase.k > 1 ? 'oui' : 'non', texte: `${o.phase.k > 1 ? 'Dans sa phase' : 'À contre-pied'} : ${ecartPhase(o.phase.k)}` }
-    : o.metier ? { ton: 'oui', texte: `★ ${nomCourt(o.metier.joueur)}, ${nomDuBadge(o.metier.badge)}` } : charges ? { ton: '', texte: `Il te reste ${pluriel(charges, 'charge')}` } : null;
+    : o.metier ? { ton: 'oui', texte: `★ ${nomCourt(o.metier.joueur)}, ${nomDuBadge(o.metier.badge)}`, court: `★ ${nomCourt(o.metier.joueur)}` } : charges ? { ton: '', texte: `Il te reste ${pluriel(charges, 'charge')}` } : null;
   // Le tableau a deux rangées au plus (vise, puis coûte ou durée) : une durée qui ne trouve pas sa rangée finit la ligne d'effet.
   const fx0 = o ? ligneDEffet(o) : '', coute = o ? enJambes(o) : null, duree0 = o ? minutes(o) : null, deux = !!(o && o.vise) && !!coute && !!duree0 && !!fx0;
   const nom = def ? (o && o.forte && !x.raison ? `${def.nom} ★` : def.nom) : o.nom, fx = deux ? `${fx0} · ${duree0}` : fx0, duree = deux ? null : duree0, vise = o && o.vise ? o.vise.nom : null;
-  // Le carton a sa hauteur (5:7, 128 px) : quand le nom, la ligne d'effet, le tableau et la boîte la prennent toute, le pied (l'usage, le niveau) cède
-  // sa place ; ils restent sur la carte en grand. Compté en lignes de texte, comme le dos les pose.
-  const lignes = (s, n) => Math.ceil(String(s || '').length / n), rangs = [vise, coute, duree].filter(Boolean).length;
-  const plein = lignes(nom, 13) * 14 + 6 + (fx ? lignes(fx, 19) * 15 + 2 : 0) + rangs * 16 + (boite ? lignes(boite.texte, 20) * 14 + 6 : 0) + 14 + 20 > 181;
   return { fam, prix: def ? (x.g ? o.prix : prixDe(cle)) : 0, nom, fx, vise, coute, duree, boite, niveau: def ? def.niveau || 1 : 0, morte: !!x.raison,
-    usage: plein ? null : charges ? pluriel(charges, 'charge') : { paquet: 'pigée', unefois: 'une fois', maudite: 'maudite', base: 'toujours là' }[usage] };
+    usage: charges ? pluriel(charges, 'charge') : { paquet: 'pigée', unefois: 'une fois', maudite: 'maudite', base: 'toujours là' }[usage] };
 }
 /* LA CARTE EN GRAND (le toucher long ; à la souris le clic droit, au clavier la flèche du haut). JP, 15 déc. 2026 : *la carte a le texte, c'est juste la carte, juste
    le texte* : rien autour, ses mots sont imprimés sur elle (le dos du carton, `texteHtml`) — sa phrase, sa condition, sa phase —, et pourquoi elle ne se joue pas si elle
@@ -375,8 +373,12 @@ const SEUIL = 8, GLISSE = 56, LONG = 520;
 export function brancherLaMain(racine, rendre) {
   let d = null, avale = false, long = null, tenu = null;
   const carteDe = e => (e.target.closest ? e.target.closest('.feuille.moment .cj-carte[data-v]') : null);
-  window.addEventListener('resize', rangerLeDirect);
+  // Le dos tient dans son carton : mesuré à chaque dessin, quand ses polices arrivent et quand l'écran change de largeur ; le direct se range.
+  const ajuster = () => ajusterLesDos(racine);
+  window.addEventListener('resize', () => { rangerLeDirect(); ajuster(); });
+  if (document.fonts) document.fonts.ready.then(ajuster);
   new MutationObserver(() => {
+    ajuster();
     rangerLeDirect();
     // Le focus revient au bouton qu'on tenait (le même geste, la même valeur), sinon à celui qui finit l'arrêt.
     if (tenu && !racine.contains(document.activeElement)) { const b = racine.querySelector(`[data-a="${tenu.a}"]${tenu.v ? `[data-v="${CSS.escape(tenu.v)}"]` : ''}`) || racine.querySelector('.feuille.moment [data-a="jouer"]'); if (b) b.focus({ preventScroll: true }); }
