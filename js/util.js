@@ -216,3 +216,15 @@ export const pythagore = (gf, ga) => {
   const a = Math.pow(Math.max(1, gf), PYTHAGORE), b = Math.pow(Math.max(1, ga), PYTHAGORE);
   return a / (a + b);
 };
+
+/*
+ * UN POINT VU LE LONG D'UN SEGMENT (la glace de Sur glace : le couloir d'une passe, le corps entre deux points, l'écran
+ * devant le gardien) : `t`, où tombe sa projection (0 au départ, 1 à l'arrivée, hors de [0, 1] avant ou après), et
+ * `ecart`, sa distance à la droite en ce point. `segment` borne `t` à [0, 1] : l'écart est alors la distance au segment.
+ */
+export function surLaLigne(px, py, x0, y0, x1, y1, segment = false) {
+  const dx = x1 - x0, dy = y1 - y0, d2 = dx * dx + dy * dy || 1e-9;
+  let t = ((px - x0) * dx + (py - y0) * dy) / d2;
+  if (segment) t = borne(t, 0, 1);
+  return { t, ecart: Math.hypot(px - (x0 + t * dx), py - (y0 + t * dy)) };
+}

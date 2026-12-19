@@ -84,7 +84,7 @@ Ce qui tient tout : un pas de temps fixe de 1/120 s, des mètres et des kilogram
 
 | Fonction | État | Où |
 |---|---|---|
-| La mise en échec : l'élan échangé entre deux masses, le moins lancé tombe ; une collision de course, sans le bouton d'élan, ne renverse qu'au plein choc (`CHUTE.course` 2,6, 1,4 avant le 17 déc. 2026 : 16,8 chutes par minute sans que personne presse le bouton → 0,9) | ✅ | `collisions`, `CHUTE.seuil` — check « un plot frappé tombe », « l'élan s'est conservé » |
+| La mise en échec : voulue, elle se chronomètre depuis le 19 déc. 2026 (NHL 94 : elle renverse au début de l'élan en arrivant vite, `ECHEC.vif`, `ECHEC.arrivee`, 2 s au sol ; plus tard, une poussée) ; sans le bouton, l'élan échangé entre deux masses, le moins lancé tombe ; une collision de course, sans le bouton d'élan, ne renverse qu'au plein choc (`CHUTE.course` 2,6, 1,4 avant le 17 déc. 2026 : 16,8 chutes par minute sans que personne presse le bouton → 0,9) | ✅ | `collisions` et `renverse`, `CHUTE.seuil` — check « un plot frappé tombe », « l'élan s'est conservé » |
 | Le harpon (le bâton devant soi, par Défense contre Jeu) | ✅ | `harponner`, `HARPON` |
 | L'obstruction (frapper qui n'a pas la rondelle), la charge par-derrière, faire trébucher | ✅ | `collisions`, `harponner`, `punir` ; le lot 5 : la charge par-derrière ne se siffle que si la victime montrait déjà le dos quand le frappeur s'est élancé (`elanDos`, `dosTourne` ; la règle 43 : celui qui se détourne au dernier instant se met lui-même en danger), et l'IA ne s'élance pas avec un autre adversaire de dos sur son chemin — check « une charge par-derrière », « ne se siffle que sur un dos déjà tourné » |
 | La punition à retardement (l'équipe lésée garde la rondelle) | ✅ | `punir`, `M.enAttente` — check « à retardement » |
@@ -105,7 +105,7 @@ Ce qui tient tout : un pas de temps fixe de 1/120 s, des mètres et des kilogram
 |---|---|---|
 | Se placer sur la ligne rondelle-filet, sortir selon la distance, coller au poteau derrière et à angle fermé | ✅ | `gardien` — check « à angle fermé » |
 | Couvrir la rondelle libre et lente dans son demi-cercle, s'il y est le premier | ✅ | `rondelleACouvrir`, `GARDIEN.demiCercle`, `lente` — check « il va la couvrir » |
-| Voir la rondelle en retard (150 ms, moins par sa cote Arrêts) et aller là où le tir croisera sa ligne | ✅ | `GARDIEN.reaction`, `parametresDuGardien` — check « l'enclave », « la bleue » |
+| Voir la rondelle en retard (60 ms, moins par sa cote Arrêts), la suivre comme un filtre, et glisser lentement vers le tir qui vient (`surTir`) : sa place au départ du tir décide | ✅ | `GARDIEN.reaction`, `parametresDuGardien` — check « l'enclave », « la bleue » |
 | L'arrêt par sa largeur, le gel ou le retour ; le retour contrôlé de côté, vers le coin (sa cote Arrêts), la mitaine qui gèle les tirs hauts | ✅ | `gardien`, `GARDIEN.couvre`, `rebond`, `coin`, `mitaine`, `p.controle` — check « un rebond contrôlé » |
 | Le papillon (visuel) sur un arrêt | ✅ | `gardien` (js/sur-glace.js) |
 | La mitaine, le bloqueur, les jambières : l'arrêt selon où le tir arrive (haut, bas, de chaque côté) | ✅ | `GARDIEN.trous` : le coin du haut, entre les jambières, le corps — ce qui passe quand même, lu de la hauteur et du côté |

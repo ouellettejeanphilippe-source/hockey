@@ -1,14 +1,14 @@
 /*
- * L'ARRÊT DU MATCH À CARTES, À L'ÉCRAN (V35, docs/refonte-v35-beta.md § 3.6) : la feuille d'arrêt (la situation, ce qu'on sait
- * d'eux, tes cartes), le retour des deux cartes, ton paquet, tes unités et les leurs, la fiche d'une unité, le brassage, le banc
- * dans le direct, et les gestes qui y répondent. Une seule maison pour deux écrans : le mode d'essai (js/match-cartes.js) et
+ * L'ARRÊT DU MATCH À CARTES, À L'ÉCRAN (V35, docs/refonte-v35-beta.md § 3.6 ; V36, docs/refonte-v36-main-lisible.md) : la feuille
+ * d'arrêt sous la glace (qui saute, la rangée des dos, le bas) et ce que la glace en dit (la situation, l'aperçu, la ligne), ton
+ * paquet, tes unités et les leurs, la fiche d'une unité, le brassage, le banc dans le direct, et les gestes qui y répondent. Une seule maison pour deux écrans : le mode d'essai (js/match-cartes.js) et
  * la run bêta (js/run-jeu.js). Ni l'un ni l'autre ne garde de copie de ces gabarits.
  *
  * Le côté joué est `M.humain` (A ou B). L'écran qui s'en sert se branche (`brancherLArret`) avec :
  *   esc, mug        les outils du jeu ;
  *   court(c), vif(c) le nom court et la couleur d'un club ;
  *   E               l'état de la couche : `M`, `feuille` (ce qui est ouvert par-dessus), `bulle`, `pres`, `tVu`,
- *                   `retour`, `retourArret`, `reprendre`, `minuterie` ;
+ *                   `retour`, `reprendre`, `glace` (celle du direct, que l'arrêt allume sans rien y écrire) ;
  *   rendre()        redessiner la couche ; noter(geste) (la run seulement) : garder un geste à mesure ;
  *   apres()         (facultatif) ce qui suit une carte jouée, avant le dessin (la run : le sifflet).
  */
@@ -17,7 +17,7 @@ import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
 import { avancer, brasserAuMatch, sauterAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
   axeDe, auCachot, fourchette, brouillardDit, apercuDeCarte, usageDe, prixDe, CARTES, FAMILLE, REGLE, PHASES } from './combat.js';
-import { faceDeJeu, dosLisible, ajusterLesDos } from './carte-jeu.js';
+import { faceDeJeu, dosLisible, ajusterLesDos, USAGES } from './carte-jeu.js';
 
 let X = null;
 export function brancherLArret(x) { X = x; }
@@ -94,89 +94,129 @@ function dosDe(M, x) {
   return { fam, prix: def ? (x.g ? o.prix : prixDe(cle)) : 0, nom, fx, vise, coute, duree, boite, niveau: def ? def.niveau || 1 : 0, morte: !!x.raison,
     usage: charges ? pluriel(charges, 'charge') : { paquet: 'pigée', unefois: 'une fois', maudite: 'maudite', base: 'toujours là' }[usage] };
 }
-/* Ce qu'une option dit quand on l'a touchée (JP, 14 déc. 2026 : *raccourcir les infos d'effet*) : son effet en une phrase, puis UNE ligne de
-   faits (qui elle vise, ce qu'elle coûte s'il y a un coût, sa chance de partir, son duel de cotes), et le bouton. */
-function detailHtml(o) {
-  const L = o.lecture || [], val = l => (l[2] ? `${l[2][0]} à ${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : l[1]);
-  const faits = [o.metier ? `forte : ${nomCourt(o.metier.joueur)}, ${nomDuBadge(o.metier.badge)}` : null, o.vise ? `vise ${o.vise.nom}` : null, o.porteur && !(o.vise && o.vise.nom === nomCourt(o.porteur)) ? `par ${nomCourt(o.porteur)}` : null, /^sans|^rien/.test(o.cout || 'rien') ? null : o.cout,
-    o.part ? `part ${pct(o.part)}` : null, o.mesure ? `${o.vuDit || 'vu par l\'arbitre'} ${pct(o.mesure)}${o.sanction ? ` · ${o.sanction}` : ''}` : null,
-    o.risque ? `blessure ${pct(o.risque.blessure)}` : null, o.elan === 'coupe' ? 'coupe leur élan de moitié' : o.elan ? `élan +${o.elan}` : null, o.phase && o.phase.sienne && o.phase.k === 1 ? `sa phase : ${PHASES[o.phase.sienne]}` : null].filter(Boolean), mot = l => String(l[0]).replace(' · ', ', ');
-  const duel = L.length === 2 ? `${mot(L[0])} ${val(L[0])} contre ${mot(L[1])} ${val(L[1])}` : '';
-  const ph = o.phase && o.phase.k !== 1 ? `<p class="fj-cond ${o.phase.k > 1 ? 'oui' : 'non'}">${o.phase.k > 1 ? 'Dans sa phase' : `À contre-pied (sa phase : ${PHASES[o.phase.sienne]})`} · ${ecartPhase(o.phase.k)} de chance et de durée</p>` : '';
-  const cond = o.condition ? `<p class="fj-cond ${o.condition.ok ? 'oui' : 'non'}">${o.condition.ok ? 'Condition remplie' : 'Condition pas remplie'} : ${esc(o.condition.dit)}</p>` : '';
-  return `<div class="fj-choix"><p class="fj-tx">${esc(o.texte.charAt(0).toUpperCase() + o.texte.slice(1))}</p>${cond}${ph}${faits.length ? `<p class="fj-ligne">${esc(faits.join(' · ').replace(/^v/, 'V'))}</p>` : ''}${duel ? `<p class="fj-ligne">${esc(duel.charAt(0).toUpperCase() + duel.slice(1))}</p>` : ''}</div>`;
-}
 /* LA CARTE EN GRAND (le toucher long ; à la souris le clic droit, au clavier la flèche du haut). JP, 15 déc. 2026 : *la carte a le texte, c'est juste la carte, juste
-   le texte* : rien autour, ses mots sont imprimés sur elle (le dos du carton, `texteHtml`), et pourquoi elle ne se joue pas si elle est éteinte. Elle a deux côtés et se
-   manipule (JP : *la carte a deux côtés, se manipule* ; *au-dessus de l'interface et un x léger pour revenir derrière*) : elle s'ouvre du côté de ses mots, la toucher la
-   retourne et elle penche sous le doigt (`brancherInclinaison`, js/cartes.js) ; le ✕ léger, le fond ou Échap la referment. */
+   le texte* : rien autour, ses mots sont imprimés sur elle (le dos du carton, `texteHtml`) — sa phrase, sa condition, sa phase —, et pourquoi elle ne se joue pas si elle
+   est éteinte. Elle a deux côtés et se manipule (JP : *la carte a deux côtés, se manipule* ; *au-dessus de l'interface et un x léger pour revenir derrière*) : elle s'ouvre
+   du côté de ses mots, la toucher la retourne et elle penche sous le doigt (`brancherInclinaison`, js/cartes.js) ; le ✕ léger, le fond ou Échap la referment. C'est là,
+   pendant l'arrêt, que son illustration se voit. */
 function grandHtml(M, x) {
   if (!x) return '';
-  const o = x.g ? x.g.options[0] : null, def = x.c ? CARTES[x.c.cle] : null, morte = o ? null : M.attente.m[M.humain].main.find(y => y.carte === x.c);
-  const texteHtml = o ? detailHtml(o) : `<p class="fj-tx">${esc(def.texte)}</p><p class="fj-cond non">Pas à cet arrêt : ${esc(morte ? morte.raison : 'elle reste dans ta main')}.</p>`;
+  const o = x.g ? x.g.options[0] : null, def = x.c ? CARTES[x.c.cle] : null;
+  const cond = y => (y.condition ? `<p class="fj-cond ${y.condition.ok ? 'oui' : 'non'}">${y.condition.ok ? 'Condition remplie' : 'Condition pas remplie'} : ${esc(y.condition.dit)}</p>` : '')
+    + (y.phase && y.phase.k !== 1 ? `<p class="fj-cond ${y.phase.k > 1 ? 'oui' : 'non'}">${y.phase.k > 1 ? 'Dans sa phase' : `À contre-pied (sa phase : ${PHASES[y.phase.sienne]})`} · ${ecartPhase(y.phase.k)} de chance et de durée</p>` : '');
+  const texteHtml = o ? `<p class="fj-tx">${esc(cap(o.texte))}</p>${cond(o)}` : `<p class="fj-tx">${esc(def.texte)}</p><p class="fj-cond non">Pas à cet arrêt : ${esc(x.raison || 'elle reste dans ta main')}.</p>`;
   const face = o && !o.carte ? { ...(o.sorte === 'adjoint' ? { cle: o.cle, sorte: 'adjoint', charges: M[M.humain].ceinture[o.cle] } : { cle: o.cle, sorte: 'base', nom: o.nom, ico: o.ico }), texteHtml } : { cle: (o ? o.carte : x.c).cle, sorte: 'carte', forte: !!o && o.forte, texteHtml };
   return `<div class="cj-grand" data-v="${esc(x.cle)}" role="dialog" aria-label="${esc(def ? def.nom : o.nom)}, en grand"><button type="button" class="cj-grand-fond" data-a="petit" aria-label="Revenir à l'arrêt"></button>
     <div class="cj-grand-face">${faceDeJeu(face).replace('class="tc-face" aria-pressed="false"', 'class="tc-face au-verso" aria-pressed="true"')}</div><button type="button" class="cj-grand-x" data-a="petit" aria-label="Fermer la carte">✕</button></div>`;
 }
-function momentHtml(M) {
-  const h = M.humain, o = autre(h), m = M.attente.m[h], O = M[o], u = m.eux.unite, I = m.eux.intention, f = X.E.feuille;
-  // D'office : ce que l'arrêt offre hors du paquet. Ta main : tout ce que tu as pigé et pas joué, en éventail au bas (JP, 14 déc. 2026 : *juste la main* ;
-  // *de vraies cartes style hockey*) ; une carte qui ne se joue pas à cet arrêt y reste, éteinte, et dit pourquoi quand on la touche.
-  const pris = f.pris || [], prises = m.options.filter(y => pris.includes(y.cle)), reste = m.budget - prises.reduce((a, y) => a + (y.sorte === 'carte' ? y.prix : 0), 0), auJeu = g => g.options.some(y => pris.includes(y.cle));
-  const groupes = cartesDeLArret(M), main = M[h].main;
-  const def = Object.entries(m.eux.defausse).map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', ');
-  // QUI SAUTE SUR LA GLACE, en deux rangées (JP, 14 déc. 2026 : *montrer lignes sur deux lignes pour savoir qui est sur la glace*) : ton unité,
-  // puis la leur si tu la vois (chez toi, le dernier changement est à toi) ; pendant une punition, les unités spéciales jouent.
-  const noms = (S, v) => `${ORD[v.trio]} trio · ${[...S.U.F[v.trio], ...(S.U.D[v.paire] || [])].map(p => esc(nomCourt(p))).join(', ')}`;
-  const glace = `<div class="mc-glace"><p><b>Toi</b>${m.mineure ? (m.mineure.cote === h ? 'en avantage numérique, tes unités spéciales' : 'à court d\'un homme, tes unités spéciales') : noms(M[h], m.toi)}</p><p><b>Eux</b>${m.mineure ? (m.mineure.cote === h ? 'à court d\'un homme' : 'en avantage numérique') : u ? `${noms(O, u)} · Att. ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Déf. ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}` : 'sur la route, ils envoient leur unité après la tienne'}</p></div>`;
-  // LE DERNIER CHANGEMENT (V35) : chez toi tu choisis en dernier, l'arrêt dit ce qu'ils jouent ; sur la route, c'est eux qui lisent ta classe.
-  // Ce qu'ils jouent se lit dans la zone de jeu, une ligne ; le pourquoi est derrière « Détail ».
-  const joue = I ? null : m.eux.joue, leurJeu = joue ? `<p class="cj-pied">${joue.length ? `Ils jouent ${joue.map(y => `${y.ico} <b>${esc(y.nom)}</b>`).join(' et ')}` : 'Ils laissent leur coach faire'}</p>` : '';
-  const dernier = I ? '' : joue ? ' Chez toi, tu choisis en dernier : tu vois leurs cartes avant de jouer les tiennes.' : ' Sur la route, tu choisis en premier : ils lisent si tu attaques, fermes ou frappes.';
-  const eux = `${I ? 'Leur carte, ils l\'ont annoncée' : `Eux : ${pluriel(m.eux.paquet, 'carte')} au paquet${def ? ` ; déjà jouées : ${esc(def)}` : ''}`}.${dernier}`;
-  // TOUTES LES CARTES SONT DANS LA RANGÉE DU BAS (JP, 14 déc. 2026 : *cartes seulement dans le bas* ; V36, 18 déc. : *la rangée de A, le verso de C*), à plat,
-  // par leur dos lisible, en trois groupes : ta main (ce que tu as pigé et qui se joue ici), le d'office gratuit (le coach décide sans carte : « Au jeu »
-  // suffit), puis, au bout, « Pas à cet arrêt », éteintes, leur raison dans la boîte. Pourquoi au bout : la raison se lit sans toucher, et elles ne prennent
-  // jamais la place d'une carte jouable ; le compteur de la tête y mène, la tuile du bout ramène au début. Une carte posée reste à sa place, soulevée, cadre d'or.
+/*
+ * LES CARTES DE L'ARRÊT, EN TROIS GROUPES (V36 ; JP, 14 déc. 2026 : *cartes seulement dans le bas* ; 18 déc. : *la rangée de A, le verso de C*) : ta main (ce que tu as
+ * pigé et qui se joue ici), le d'office gratuit (le coach décide sans carte : « Mise en jeu » suffit), puis, au bout, « Pas à cet arrêt », éteintes, leur raison dans la
+ * boîte. Pourquoi au bout : la raison se lit sans toucher, et elles ne prennent jamais la place d'une carte jouable. Un doublon se joue comme sa jumelle ; une fois la
+ * jumelle choisie, il attend au bout.
+ */
+function lesCartes(M) {
+  const h = M.humain, m = M.attente.m[h], pris = X.E.feuille.pris || [], groupes = cartesDeLArret(M), auJeu = g => g.options.some(y => pris.includes(y.cle));
   const raison = c => (m.main.find(y => y.carte === c) || {}).raison;
-  const cartes = [...main.map(c => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle);
-      // un doublon se joue comme sa jumelle ; une fois la jumelle au jeu, il attend au bout, éteint
-      return g && g.options[0].carte !== c && auJeu(g) ? { g: null, c, cle: `c:${c.id}`, raison: 'sa jumelle est déjà posée' } : g ? { g, c, cle: g.cle } : { g: null, c, cle: `c:${c.id}`, raison: raison(c) || 'pas à cet arrêt' }; }),
+  const cartes = [...M[h].main.map(c => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle);
+      return g && g.options[0].carte !== c && auJeu(g) ? { g: null, c, cle: `c:${c.id}`, raison: 'sa jumelle est déjà choisie' } : g ? { g, c, cle: g.cle } : { g: null, c, cle: `c:${c.id}`, raison: raison(c) || 'pas à cet arrêt' }; }),
     ...groupes.filter(g => !g.options[0].carte && g.options[0].sorte !== 'coach').map(g => ({ g, cle: g.cle, office: true }))];
-  const jouables = cartes.filter(x => x.g && !x.office), office = cartes.filter(x => x.office), pas = cartes.filter(x => !x.g);
-  const posees = cartes.filter(x => x.g && auJeu(x.g));
+  return { cartes, auJeu, choisies: cartes.filter(x => x.g && auJeu(x.g)), jouables: cartes.filter(x => x.g && !x.office), office: cartes.filter(x => x.office), pas: cartes.filter(x => !x.g) };
+}
+/*
+ * L'ARRÊT (V36, docs/refonte-v36-main-lisible.md ; la maquette AC, docs/maquettes/v36-main-ac.html ; JP, 18 déc. 2026 : *le UI pour les cartes, c'est épouvantable
+ * comme joueur* ; *pas de texte par dessus le jeu*). La feuille, sous la glace : qui saute (une rangée de jetons), la rangée des dos, le bas — « Paquet », les points
+ * du budget (celui que la carte choisie réserve, rayé) et le bouton qui finit l'arrêt : « Mise en jeu » sans carte, « Jouer · mise en jeu » avec. La glace, elle, dit
+ * l'arrêt sans rien écrire dessus (`glaceDeLArret`). UN TOUCHER CHOISIT, UN SECOND JOUE (`toucher`) : lire puis jouer une carte tient en deux touchers.
+ */
+function momentHtml(M) {
+  const h = M.humain, m = M.attente.m[h], f = X.E.feuille, S = M[h], { cartes, auJeu, choisies, jouables, office, pas } = lesCartes(M);
+  const reserve = choisies.reduce((a, x) => a + (x.g.options[0].sorte === 'carte' ? x.g.options[0].prix : 0), 0), reste = m.budget - reserve;
   const bouton = x => { const d = dosDe(M, x), mise = !!x.g && auJeu(x.g);
-    return `<button type="button" class="cj-carte${mise ? ' choisie' : ''}" data-a="grand" data-v="${esc(x.cle)}" aria-pressed="${mise}" aria-label="${esc(x.raison ? `${d.nom} · pas à cet arrêt : ${x.raison}` : `${d.nom} · ${d.prix ? pluriel(d.prix, 'point') : 'gratuite'}${d.fx ? ` · ${d.fx}` : ''}${d.vise ? ` · vise ${d.vise}` : ''}`)}">${dosLisible(d)}</button>`; };
+    return `<button type="button" class="cj-carte${mise ? ' choisie' : ''}${mise && f.dernier === x.cle ? ' vient' : ''}" data-a="toucher" data-v="${esc(x.cle)}" aria-pressed="${mise}" aria-label="${esc(x.raison ? `${d.nom} · pas à cet arrêt : ${x.raison}` : `${d.nom} · ${d.prix ? pluriel(d.prix, 'point') : 'gratuite'}${d.fx ? ` · ${d.fx}` : ''}${d.vise ? ` · vise ${d.vise}` : ''}${mise ? ' · touche encore pour la jouer' : ''}`)}">${dosLisible({ ...d, jouer: mise })}</button>`; };
   const groupe = (sorte, titre, liste, tete = '') => (liste.length ? `<div class="cj-groupe ${sorte}"><p class="cj-gtete">${titre} <span>(${liste.length})</span>${tete}</p><div class="cj-rang">${liste.map(bouton).join('')}</div></div>` : '');
-  const laRangee = `<div class="cj-rangee" role="group" aria-label="Ta main">${groupe('main', 'Ta main', jouables, pas.length ? `<button type="button" class="cj-vers-pas" data-a="versPas">Pas à cet arrêt <b>${pas.length}</b> ›</button>` : '')}${groupe('office', 'D\'office · gratuit', office)}`
-    + `${pas.length && jouables.length + office.length ? `<button type="button" class="cj-retour" data-a="debut" aria-label="Revenir au début de la main : ${pluriel(jouables.length + office.length, 'jouable')}"><span aria-hidden="true">‹</span>${pluriel(jouables.length + office.length, 'jouable')}</button>` : ''}${groupe('pas', 'Pas à cet arrêt', pas)}</div>`;
-  // QUI SAUTE (JP, 15 déc. 2026 : *tu choisis qui saute*) : au bas de la glace, ton bout, tes quatre trios puis tes trois paires, chacun son rang et ses jambes ;
+  const nj = jouables.length + office.length;
+  const rangee = `<div class="cj-rangee" role="group" aria-label="Ta main">${groupe('main', 'Ta main', jouables, pas.length ? `<button type="button" class="cj-vers-pas" data-a="versPas">Pas à cet arrêt <b>${pas.length}</b> ›</button>` : '')}${groupe('office', 'D\'office · gratuit', office)}`
+    + `${pas.length && nj ? `<button type="button" class="cj-retour" data-a="debut" aria-label="Revenir au début de la main : ${pluriel(nj, 'jouable')}"><span aria-hidden="true">‹</span>${pluriel(nj, 'jouable')}</button>` : ''}${groupe('pas', 'Pas à cet arrêt', pas)}</div>`;
+  // QUI SAUTE (JP, 15 déc. 2026 : *tu choisis qui saute*) : une rangée sous la ligne de la glace, tes quatre trios puis tes trois paires, chacun son rang et ses jambes ;
   // celui qui prend la mise en jeu est plein, en toucher un autre l'envoie, et tes cartes se refont sur lui. Pendant une punition, les unités spéciales jouent : rien à choisir.
   const famille = p => esc(nomCourt(p).split(' ').slice(-1)[0]);
-  const rangee = g => { const k = g === 'F' ? m.toi.trio : m.toi.paire, S = M[h];
-    return `<div class="cj-su"><small>${g === 'F' ? 'Trio' : 'Paire'} · ${(S.U[g][k] || []).map(famille).join(', ')}</small><span>${S.U[g].map((js, u) => (js.length ? `<button type="button" class="cj-u${u === k ? ' choisi' : ''}" data-a="sauter" data-v="${g}:${u}" aria-pressed="${u === k}" aria-label="${esc(nomUnite(g, u))} : ${js.map(famille).join(', ')} · ${motJambes(jambesDUnite(S, g, u))}">${u + 1}${barre(jambesDUnite(S, g, u), false)}</button>` : '')).join('')}</span></div>`; };
-  const saute = m.mineure ? '' : `<div class="cj-saute" role="group" aria-label="Qui saute sur la glace">${rangee('F')}${rangee('D')}</div>`;
-  // En face, dans leur bout : le trio qu'ils envoient, quand tu le vois (chez toi, le dernier changement est à toi). C'est contre lui que tu nommes le tien.
-  const enFace = !m.mineure && u ? `<p class="cj-eux">Leur ${ORD[u.trio]} trio · Att. ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Déf. ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}</p>` : '';
+  const jeton = (g, u, k) => { const js = S.U[g][u]; if (!js.length) return ''; const j = Math.round(jambesDUnite(S, g, u));
+    return `<button type="button" class="cj-u${u === k ? ' choisi' : ''}" data-a="sauter" data-v="${g}:${u}" aria-pressed="${u === k}" aria-label="${esc(nomUnite(g, u))}, ${j} de jambes : ${js.map(famille).join(', ')}" style="--j:${Math.max(0, Math.min(100, j))}%">${g === 'F' ? 'T' : 'P'}${u + 1}<i></i></button>`; };
+  const saute = m.mineure ? '' : `<div class="cj-unites" role="group" aria-label="Qui saute sur la glace : trio et paire">${S.U.F.map((_, u) => jeton('F', u, m.toi.trio)).join('')}<span class="cj-sep" aria-hidden="true"></span>${S.U.D.map((_, u) => jeton('D', u, m.toi.paire)).join('')}</div>`;
   const change = !m.mineure && (m.toi.trio !== m.coach.trio || m.toi.paire !== m.coach.paire);
-  const plus = f.plus ? `<div class="fc cj-detail"><div class="fh"><h3>${esc(m.nom)}</h3><button type="button" class="btn" data-a="plus">Fermer</button></div><p class="sit">${esc(m.situation)}</p>${m.phase ? `<p class="eux">Mise en jeu ${PHASES[m.phase]} : une carte de cette phase vaut ${ecartPhase(REGLE.PHASE_FORTE)}.</p>` : ''}${I ? `<p class="eux intention"><b>${I.ico} ${esc(I.nom)}</b> ${esc(I.texte)}</p>` : ''}${glace}${(M.ceSoir || []).map(x => `<p class="eux"><b>${esc(x.mot)}</b> : ${esc(x.texte)}</p>`).join('')}<p class="eux">${eux}</p>${brouillardDit(M) ? `<p class="eux">${esc(brouillardDit(M))}</p>` : ''}
-      <p class="liens"><button type="button" class="mc-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="mc-lien" data-a="lignes" data-v="${o}">Leurs unités et leurs faits ›</button>${u ? `<button type="button" class="mc-lien" data-a="fiche" data-v="${o}:F:${u.trio}">Le trio qu'ils envoient ›</button>` : ''}</p></div>` : '';
-  return `<div class="feuille moment" role="dialog" aria-label="${esc(m.nom)} · ${esc(m.situation)}">${plus}
-    <div class="cj-zone${posees.length ? ' pleine' : ''}">${enFace}<i class="cj-invite">${posees.length ? `${pluriel(posees.length, 'carte')} sur la glace` : 'Dépose tes cartes sur la glace'}</i>
-      ${f.refus ? `<p class="cj-pied">${esc(f.refus)}</p>` : leurJeu}
-      <div class="cj-jouer"><span class="cj-pts" role="img" aria-label="Budget : ${reste} sur ${m.budget}">${Array.from({ length: m.budget }, (_, i) => `<i${i < reste ? ' class="plein"' : ''}></i>`).join('')}</span><button type="button" class="btn go" data-a="jouer">${posees.length || change ? 'Au jeu' : 'Passer'}</button></div>
-      ${saute}
-      <p class="cj-liens"><button type="button" class="mc-lien" data-a="plus" aria-expanded="${!!f.plus}">${f.plus ? 'Moins' : 'Détail'}</button><button type="button" class="mc-lien" data-a="main">Paquet ${M[h].pioche.length}</button></p></div>
-    ${laRangee}
-    ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(M[h].echanges, 'échange')}</button>` : ''}${grandHtml(M, cartes.find(x => x.cle === f.grand))}</div>`;
+  const pts = `<span class="cj-budget" role="img" aria-label="Budget : ${pluriel(m.budget, 'point')}${reserve ? `, ${reserve} réservé${reserve > 1 ? 's' : ''}` : ''}">${Array.from({ length: m.budget }, (_, i) => `<i class="${i < reste ? 'plein' : 'reserve'}"></i>`).join('')}</span>`;
+  const noms = choisies.map(x => x.g.options[0].nom.replace(/ ★$/, '')).join(' + ');
+  const sous = choisies.length ? `${noms} · ${reserve ? pluriel(reserve, 'point') : 'gratuite'} · il en reste ${reste}` : !nj ? 'le coach décide' : change ? 'sans carte : ton trio saute, le coach décide' : 'sans carte : le coach décide';
+  // Sur un écran court (sous 700 px de haut), qui saute se plie en un bouton du bas, « Saute T1 · P1 » ; le toucher déplie la rangée des jetons.
+  const pli = m.mineure ? '' : `<button type="button" class="cj-lien cj-pli" data-a="plier" aria-expanded="${!!f.saute}" aria-label="Qui saute : ${esc(nomUnite('F', m.toi.trio))}, ${esc(nomUnite('D', m.toi.paire))}">Saute <b>T${m.toi.trio + 1} · P${m.toi.paire + 1}</b></button>`;
+  const bas = `<div class="cj-bas"><button type="button" class="cj-lien" data-a="main">Paquet <b>${S.pioche.length}</b></button>${pli}${pts}<button type="button" class="btn ${choisies.length ? 'gold' : 'go'} cj-mej" data-a="jouer">${choisies.length ? 'Jouer · mise en jeu' : 'Mise en jeu'}<small>${esc(sous)}</small></button></div>`;
+  return `<div class="feuille moment${f.saute ? ' saute-ouvert' : ''}" role="dialog" aria-label="${esc(m.nom)} · ${esc(m.situation)}">${colonneHtml(M)}${saute}${rangee}
+    ${m.brassage ? `<button type="button" class="btn brasser" data-a="brassage">Brasser tes trios d'abord · ${pluriel(S.echanges, 'échange')}</button>` : ''}${bas}${grandHtml(M, cartes.find(x => x.cle === f.grand))}</div>`;
 }
-/* Les deux cartes jouées, face à face. */
-function retourHtml(M) {
-  const h = M.humain, A = X.E.feuille.arret, moi = M[h];
-  const face = (x, qui) => `<span class="cj-duo"><small>${qui}</small>${faceDeJeu(x.carte ? { cle: x.carte, sorte: 'carte', sous: x.porteur ? nomCourt(x.porteur) : null } : x.sorte === 'adjoint' ? { cle: x.cle, sorte: 'adjoint' } : { cle: x.cle, sorte: 'base', nom: x.nom, ico: x.ico })}</span>`;
-  return `<div class="feuille retour" role="dialog" aria-label="Les deux cartes"><div class="fh"><h3>Les deux cartes</h3><button type="button" class="btn go petit" data-a="continuer">Au jeu</button></div>
-    <div class="pa-c">${face(A.cartes[h], 'Toi')}<i>contre</i>${face(A.cartes[autre(h)], 'Eux')}</div><p class="pa-r">${esc(A.texte)}</p>${[[h, 'Tu joues aussi'], [autre(h), 'Ils jouent aussi']].map(([c, mot]) => (A.cartes[c].plus.length ? `<p class="eux">${mot} : ${A.cartes[c].plus.map(y => `<b>${esc(y.nom)}</b>`).join(', ')}.</p>` : '')).join('')}
-    ${moi.echanges > 0 && A.cartes[h].carte === 'arret' ? `<button type="button" class="btn brasser" data-a="brassage">Brasser : ${pluriel(moi.echanges, 'échange')}</button>` : ''}</div>`;
+/*
+ * LA GLACE À L'ARRÊT, SANS RIEN ÉCRIRE DESSUS (V36 ; JP, 18 déc. 2026 : *pas de texte par dessus le jeu*) : la situation en une ligne au-dessus (`situer` : le nom de
+ * l'arrêt, ce qui vient d'arriver, où se joue la mise en jeu) ; la carte choisie allume son joueur, son trio, leur gardien, et sa flèche (`apercu`) ; dessous, la ligne
+ * de la glace (`dire`) : au repos ce qu'on sait d'eux, une carte choisie son aperçu chiffré (« Audette · 80 % · très dangereuse / Tir 16 contre Roy 15 à 19 ·
+ * 1er trio : jambes 81 → 73 »), une carte éteinte touchée pourquoi elle ne part pas.
+ */
+const lu = l => (l[2] ? `${l[2][0]} à ${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : l[1]);
+function apercuChiffre(M, o) {
+  const S = M[M.humain], L = o.lecture || [], j = (o.cout || '').match(/^−(\d+) de jambes/);
+  const duel = L.length === 2 ? `${String(L[0][0]).split(' · ').pop()} ${lu(L[0])} contre ${String(L[1][0]).split(' · ')[0]} ${lu(L[1])}` : '';
+  const jambes = j && o.unite ? (b => `<span class="moins">${esc(nomUnite(o.unite.g, o.unite.u))} : jambes ${b} → ${Math.max(0, b - Number(j[1]))}</span>`)(Math.round(jambesDUnite(S, o.unite.g, o.unite.u))) : '';
+  const fx = ligneDEffet(o);
+  return { fort: `${o.vise && o.vise.sorte === 'joueur' ? `<span class="vise">${esc(o.vise.nom)}</span> · ` : ''}${esc(fx || o.nom.replace(/ ★$/, ''))}`, detail: [esc(duel), jambes].filter(Boolean).join(' · ') };
+}
+/* Le trio qu'ils envoient, quand tu le vois (chez toi, le dernier changement est à toi), en fourchette. */
+function enFaceDe(M) {
+  const m = M.attente.m[M.humain], O = M[autre(M.humain)], u = m.eux.unite;
+  return u && !m.mineure ? `Leur ${ORD[u.trio]} trio · Att. ${flou(M, attaqueDe(O.U.F[u.trio]), `F${u.trio}:att`, { sorte: 'attaque', rang: u.trio, envoi: true })} · Déf. ${flou(M, defenseDe(O.U.F[u.trio]), `F${u.trio}:def`, { rang: u.trio, envoi: true })}` : '';
+}
+/*
+ * LA COLONNE DU GRAND ÉCRAN (V36, dès 1000 px ; la maquette AC) : à gauche de la glace, ce que « Détail » disait — l'arrêt, eux, ton paquet, et les liens vers les
+ * unités —, et une carte choisie, cette carte en entier : sa phrase, sa condition, sa phase, son usage. Au téléphone elle n'est pas montrée : la glace et sa ligne
+ * en disent l'essentiel, la carte en grand le reste.
+ */
+function colonneHtml(M) {
+  const h = M.humain, o = autre(h), m = M.attente.m[h], S = M[h], f = X.E.feuille, I = m.eux.intention, joue = I ? null : m.eux.joue, { choisies } = lesCartes(M);
+  const x = choisies.find(y => y.cle === f.dernier) || choisies[choisies.length - 1], y = x && x.g.options.find(z => (f.pris || []).includes(z.cle));
+  if (y) {
+    const usage = y.carte ? USAGES[usageDe(y.carte.cle)] : y.sorte === 'adjoint' ? USAGES.adjoint : USAGES.base;
+    const si = [y.condition && ['Si', `${y.condition.ok ? 'remplie' : 'pas remplie'} : ${y.condition.dit}`, y.condition.ok ? 'bon' : 'moins'],
+      y.phase && y.phase.k !== 1 && ['Phase', `${y.phase.k > 1 ? 'dans sa phase' : `à contre-pied (sa phase : ${PHASES[y.phase.sienne]})`} · ${ecartPhase(y.phase.k)}`, y.phase.k > 1 ? 'bon' : 'moins'], ['Usage', usage, '']].filter(Boolean);
+    return `<aside class="cj-colonne" aria-label="La carte choisie"><p class="cj-k">La carte choisie</p><h2>${esc(y.nom.replace(/ ★$/, ''))}</h2><p class="cj-tx">${esc(cap(y.texte))}</p>`
+      + `<ul class="cj-si">${si.map(([k, v, ton]) => `<li><span>${k}</span><b${ton ? ` class="${ton}"` : ''}>${esc(v)}</b></li>`).join('')}</ul></aside>`;
+  }
+  const deja = Object.entries(m.eux.defausse || {}).map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', '), voile = brouillardDit(M);
+  const eux = [I ? `Ils annoncent ${I.nom} : ${I.texte}` : joue ? `Chez toi, tu choisis en dernier : ${joue.length ? `ils jouent ${joue.map(z => z.nom).join(' et ')}` : 'ils laissent leur coach faire'}.` : 'Sur la route, tu choisis en premier : ils lisent si tu attaques, fermes ou frappes.',
+    enFaceDe(M), `${pluriel(m.eux.paquet, 'carte')} à leur paquet${deja ? ` ; déjà jouée${Object.keys(m.eux.defausse).length > 1 ? 's' : ''} : ${deja}` : ''}.`, voile].filter(Boolean);
+  return `<aside class="cj-colonne" aria-label="L'arrêt, eux, ton paquet"><p class="cj-k">L'arrêt</p><h2>${esc(m.nom)}</h2><p class="cj-tx">${esc(cap(m.situation))}.${m.phase ? ` Mise en jeu ${PHASES[m.phase]} : une carte de cette phase y vaut ${ecartPhase(REGLE.PHASE_FORTE)} de chance et de durée.` : ''}</p>`
+    + `<p class="cj-k">Eux</p><p class="cj-tx">${eux.map(esc).join(' ')}</p>`
+    + `<p class="cj-k">Ton paquet</p><p class="cj-tx">${S.pioche.length} au paquet, ${S.defausse.length} à la défausse, ${pluriel(S.main.length, 'carte')} en main.</p>`
+    + `<p class="cj-renvois"><button type="button" class="cj-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="cj-lien" data-a="lignes" data-v="${o}">Leurs unités ›</button></p></aside>`;
+}
+function glaceDeLArret(M) {
+  const G = X.E.glace, f = X.E.feuille; if (!G) return;
+  const h = M.humain, m = M.attente.m[h], O = M[autre(h)], I = m.eux.intention, { choisies, jouables, office } = lesCartes(M);
+  // En une ligne : ce qui vient d'arriver (le premier fait de la situation ; l'heure et le pointage sont au tableau), et où se joue la mise en jeu.
+  G.situer(`<b>${esc(m.nom)}</b>${esc(cap([m.situation.split(' · ')[2], ...(m.phase ? [`mise en jeu ${PHASES[m.phase]}`] : [])].filter(Boolean).join(' · ')))}`);
+  const x = choisies.find(y => y.cle === f.dernier) || choisies[choisies.length - 1], y = x && x.g.options.find(z => (f.pris || []).includes(z.cle));
+  if (y) {
+    const tireur = y.cible || y.porteur, club = y.vise && y.vise.sorte === 'club';
+    G.apercu({ cote: h, vise: tireur && !club ? [tireur] : [], club, trio: y.unite ? M[h].U[y.unite.g][y.unite.u] || [] : [], contre: y.part ? [O.G] : [], fleche: !!y.part && !!tireur });
+  } else G.apercu(null);
+  if (f.refus) return G.dire(esc(f.refus.fort), esc(f.refus.detail), 0);
+  if (y) { const a = apercuChiffre(M, y); return G.dire(a.fort, `${f.remplace ? `Elle remplace ${esc(f.remplace)} · ` : ''}${a.detail}`, 0); }
+  if (!jouables.length && !office.length) return G.dire('Rien de ta main ne se joue ici', 'La mise en jeu : le coach décide', 0);
+  if (!jouables.length) return G.dire('Rien de ta main ne se joue ici', `${esc(office.map(z => z.g.options[0].nom).join(', '))} est offert, ou la mise en jeu du coach`, 0);
+  const enFace = enFaceDe(M), joue = I ? null : m.eux.joue;
+  if (I) return G.dire(`Ils annoncent ${esc(I.nom)}`, esc(I.texte), 0);
+  if (m.mineure) return G.dire(m.mineure.cote === h ? 'Tu pars en avantage numérique' : 'Tu joues à court d\'un homme', 'Tes unités spéciales sautent', 0);
+  // Le brouillard (eux en fourchette) se dit à la suite, en une phrase (`brouillardDit`).
+  const voile = brouillardDit(M) ? ` · ${esc(brouillardDit(M))}` : '';
+  if (joue) return G.dire(joue.length ? `Ils jouent ${esc(joue.map(z => z.nom).join(' et '))}` : 'Ils laissent leur coach faire', `${enFace ? `${enFace} · ` : ''}chez toi, tu choisis en dernier${voile}`, 0);
+  return G.dire(enFace || 'Leur unité saute après la tienne', `Sur la route : ils choisissent après toi${voile}`, 0);
 }
 /* « Mon paquet », pendant le match : ce qui est pigé à cet arrêt, ce qui reste, la défausse ; les mêmes faces, une par carte. */
 function mainHtml(M) {
@@ -220,8 +260,32 @@ function brassageHtml(M) {
 
 /* ---------- le banc, dans le direct, sous la glace debout : une ligne par club (JP, 16 déc. 2026 : *mettre les joueurs sous la glace sur une ligne, pas à côté
    en colonnes*), eux puis toi ; les cinq qui sont sur la glace, et dessous les jambes de chaque trio et de chaque paire, l'unité sur la glace cerclée.
-   Un toucher ouvre les unités du club. ---------- */
+   Un toucher ouvre les unités du club. Tant que tes cartes jouées sont en jeu, elles prennent sa place (la maquette AC, #jouee). ---------- */
+/*
+ * APRÈS L'ARRÊT (V36, tranche 4 ; la maquette AC, #jouee et #duree) : à la place du banc, jusqu'au prochain arrêt, les cartes que tu viens de jouer, retournées —
+ * leur recto, l'illustration et le nom (`faceDeJeu`) — et sous chacune son sort (« But · 2-2 », « Arrêt », « Pas partie ») ou l'anneau de sa durée, qui suit
+ * l'horloge du direct. Rien ne se lit avant d'arriver : le sort d'une carte attend la seconde où le direct la règle. Une durée qui court allume tes patineurs.
+ */
+const mmss = m => `${Math.floor(m)}:${String(Math.floor((m % 1) * 60)).padStart(2, '0')}`;
+function enJeuHtml(M) {
+  const E = X.E, J = E.enJeu, h = M.humain, t = E.tVu ?? M.horloge;
+  const pointage = l => ['A', 'B'].map(c => M.journal.buts.filter(b => b.cote === c && b.instant <= l.t + 1e-9).length), score = l => { const p = pointage(l); return h === 'A' ? `${p[0]}-${p[1]}` : `${p[1]}-${p[0]}`; };
+  const carte = c => {
+    const sienne = y => String((y.cote === h ? y.carte : y.par) || '').replace(/ ★$/, '');
+    const l = M.lignes.find(y => y.carte && y.t >= J.t - 1e-9 && y.t <= t + 1e-9 && sienne(y) === c.nom && verdictDe(y, h)), v = l && verdictDe(l, h), reste = c.duree ? c.duree - (t - J.t) : 0;
+    const dessous = v ? `<span class="cj-sort ${v.ton}">${esc(v.mot)}${v.mot === 'But' ? ` · ${score(l)}` : ''}</span>`
+      : reste > 0 ? `<span class="cj-anneau" style="--p:${Math.round(100 * reste / c.duree)}" role="img" aria-label="Il reste ${mmss(reste)}"><span>${mmss(reste)}</span></span>`
+      : `<span class="cj-sort">${c.duree ? 'Fini' : 'En jeu'}</span>`;
+    const face = c.sorte === 'carte' ? { cle: c.cle, sorte: 'carte', forte: c.forte } : c.sorte === 'adjoint' ? { cle: c.cle, sorte: 'adjoint' } : { cle: c.cle, sorte: 'base', nom: c.nom, ico: c.ico };
+    return `<div class="cj-joue">${faceDeJeu(face)}${dessous}</div>`;
+  };
+  return `<div class="cj-enjeu" role="group" aria-label="Tes cartes de cet arrêt, retournées">${J.cartes.map(carte).join('')}</div>`;
+}
+/* Une durée court-elle encore, à l'horloge du direct ? */
+const courtEncore = M => { const J = X.E.enJeu, t = X.E.tVu ?? M.horloge; return !!J && J.cartes.some(c => c.duree && c.duree - (t - J.t) > 0); };
+
 function bancHtml(M) {
+  if (X.E.enJeu) return enJeuHtml(M);
   const E = X.E, l = E.pres, plein = S => ({ F: S.U.F.map(() => 100), D: S.U.D.map(() => 100) });
   const en = (l && l.en) || { A: plein(M.A), B: plein(M.B) };
   const club = c => {
@@ -280,9 +344,12 @@ export function lacherLeBanc() { if (banc) banc.removeEventListener('click', eco
 export function majBanc(t, force = false) {
   const E = X && X.E, M = E && E.M; if (!M) return;
   let l = null; for (let i = M.lignes.length - 1; i >= 0; i--) { const x = M.lignes[i]; if (x.sorte === 'presence' && x.t <= t + 1e-9) { l = x; break; } }
-  if (l === E.pres && !force) return;
-  E.pres = l; E.tVu = t;
+  const pas = E.enJeu ? Math.floor(t * 12) : null;   // un dessin par cinq secondes de jeu
+  if (l === E.pres && pas === E.pas && !force) return;
+  E.pres = l; E.tVu = t; E.pas = pas;
   if (banc) banc.innerHTML = bancHtml(M);
+  if (E.glace) E.glace.boost(courtEncore(M) ? M.humain : null);
+  rangerLeDirect();
 }
 
 /*
@@ -313,124 +380,88 @@ export function lignesDeCartes(M) {
 
 /* Ce qui est ouvert par-dessus le direct ; `autre(f)` rend ce que l'écran ouvre de plus (les règles, la collection). */
 export function feuilleHtml(M, plus = () => '') {
-  const f = X.E.feuille;
+  const f = X.E.feuille, G = X.E.glace;
+  // La glace dit l'arrêt tant qu'il dure (la situation, l'aperçu, la ligne) ; le match reparti, elle se tait.
+  if (G && f && f.sorte === 'moment' && M && M.attente) glaceDeLArret(M); else if (G && !(M && M.attente)) { G.apercu(null); G.situer(''); }
   if (!f) return '';
-  // À l'arrêt, pas de voile : la glace est la zone de jeu, et le banc reste à portée (JP, 15 déc. 2026 : *pas besoin de rendre le fond noir*).
-  const fond = f.sorte === 'moment' ? '' : f.sorte === 'retour' ? '<div class="mc-voile fixe"></div>' : '<div class="mc-voile" data-a="fermer"></div>';
-  return fond + (f.sorte === 'lignes' ? lignesHtml(M, f.cote) : f.sorte === 'brassage' ? brassageHtml(M) : f.sorte === 'main' ? mainHtml(M) : f.sorte === 'fiche' ? ficheHtml(M, f.cote, f.g, f.u) : f.sorte === 'retour' ? retourHtml(M) : f.sorte === 'moment' ? momentHtml(M) : plus(f));
+  // À l'arrêt, pas de voile : la feuille est sous la glace (JP, 15 déc. 2026 : *pas besoin de rendre le fond noir*).
+  return (f.sorte === 'moment' ? '' : '<div class="mc-voile" data-a="fermer"></div>') + (f.sorte === 'lignes' ? lignesHtml(M, f.cote) : f.sorte === 'brassage' ? brassageHtml(M) : f.sorte === 'main' ? mainHtml(M) : f.sorte === 'fiche' ? ficheHtml(M, f.cote, f.g, f.u) : f.sorte === 'moment' ? momentHtml(M) : plus(f));
 }
 
 /* Le choix fait et la feuille refermée, le direct reprend. */
-export const relancer = () => { const E = X.E; clearTimeout(E.minuterie); if (E.reprendre && !E.feuille) { const r = E.reprendre; E.reprendre = null; r(); } };
+export const relancer = () => { const E = X.E; if (E.reprendre && !E.feuille) { const r = E.reprendre; E.reprendre = null; r(); } };
 
 /*
- * LES GESTES DU DOIGT SUR LA MAIN (JP, 15 déc. 2026 : *taper une fois la carte l'ouvre en grand* ; *si je la glisse pour la jouer, ça doit suivre mon doigt
- * et avoir une zone où c'est joué* ; *les cartes doivent être animées lors des mouvements*). Le toucher est le clic du bouton (`grand`) ; ici, le glissé :
- * la carte suit le doigt, la zone s'allume quand elle est dessus, lâchée là elle est posée (`choisir`), lâchée ailleurs elle revient. Une carte posée
- * ressort de la zone de la même façon. Au clavier et à la manette : la flèche du haut pose la carte, celle du bas la reprend, Échap referme la carte en grand.
- *
- * LES CARTES BOUGENT (`suivre`) : la feuille se redessine d'un bloc, alors chaque carte est suivie par sa clé d'un dessin à l'autre et glisse d'où elle était
- * à où elle est (la pose, la reprise, l'éventail qui se resserre) ; une carte pigée arrive du paquet, la main d'avant monte du bas, la carte en grand grandit
- * depuis sa place et y retourne, les deux cartes jouées partent de la zone et de leur bord. Rien sous prefers-reduced-motion.
+ * LES GESTES DU DOIGT SUR LA RANGÉE (V36 ; JP, 18 déc. 2026, la maquette AC). Le toucher est le clic du bouton (`toucher` : choisir, puis jouer) ; ici, le reste :
+ * le toucher long (au clavier la flèche du haut, à la souris le clic droit) ouvre la carte en grand ; glisser une carte vers le haut la joue (le glisser reste en
+ * option, sans double qui suit le doigt) ; de côté, le doigt fait défiler la rangée. Au clavier : les flèches passent d'une carte à l'autre, Entrée choisit puis joue,
+ * Échap défait le choix. Le focus ne tombe pas d'un rendu à l'autre : il revient au bouton qu'on tenait. Pendant l'arrêt, le direct se range (`a-l-arret`) et sa
+ * glace prend la hauteur qui reste au-dessus de la feuille.
  */
-const SEUIL = 8, DOUX = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-const boite = el => { const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }; };
-const posee = el => el.getAttribute('aria-pressed') === 'true';
-/* Fait partir `el` de la boîte `de` vers sa place, quel que soit son pivot (l'éventail tourne autour d'un point sous la carte). */
-function voler(el, de, duree, delai = 0) {
-  const a = boite(el), k = de.w / a.w, s = k > 0.87 && k < 1.15 ? 1 : k, cs = getComputedStyle(el), [ox, oy] = cs.transformOrigin.split(' ').map(parseFloat);
-  const m = /^matrix\(/.test(cs.transform) ? cs.transform.match(/-?[\d.e-]+/g).map(Number) : [1, 0, 0, 1, 0, 0], vx = el.offsetWidth / 2 - ox, vy = el.offsetHeight / 2 - oy;
-  const px = a.x - (m[0] * vx + m[2] * vy) - m[4], py = a.y - (m[1] * vx + m[3] * vy) - m[5], tx = de.x - px - s * (a.x - px), ty = de.y - py - s * (a.y - py);
-  if (Math.hypot(tx, ty) < 2 && s === 1) return;
-  el.animate([{ translate: `${tx}px ${ty}px`, scale: s, zIndex: 7 }, { translate: '0 0', scale: 1, zIndex: 7 }], { duration: duree, delay: delai, easing: DOUX, fill: 'backwards' });
-}
+const SEUIL = 8, GLISSE = 56, LONG = 520;
 export function brancherLaMain(racine, rendre) {
-  let d = null, avale = false, vu = { sig: '', sorte: '', r: new Map(), grand: null, connues: new Set(), posees: [] };
-  const lire = () => {
-    const f = racine.querySelector('.feuille.moment'), cartes = f ? [...f.querySelectorAll('.cj-carte[data-v]:not(.cj-fantome)')] : [], g = f && f.querySelector('.cj-grand');
-    const sorte = f ? 'moment' : racine.querySelector('.feuille.retour') ? 'retour' : '';
-    return { f, cartes, g, sorte, sig: `${sorte}|${cartes.map(el => el.dataset.v + (posee(el) ? '+' : '')).join()}|${g ? g.dataset.v : ''}` };
-  };
-  const noter = (L, avant) => ({ sig: L.sig, sorte: L.sorte, r: new Map(L.cartes.map(el => [el.dataset.v, boite(el)])), grand: L.g ? { v: L.g.dataset.v, c: boite(L.g.querySelector('.cj-grand-face')) } : null,
-    connues: L.f ? new Set(L.cartes.map(el => el.dataset.v)) : avant.connues, posees: L.cartes.filter(posee).map(el => boite(el)) });
-  // La zone de jeu se pose sur la patinoire du direct, qui s'efface un peu dessous le temps de l'arrêt.
-  const caler = () => {
-    const z = racine.querySelector('.feuille.moment .cj-zone'), g = document.querySelector('#liveModal .live-glace'), c = g && g.querySelector('.gl-cadre');
-    if (g) g.classList.toggle('arret', !!z);
-    // Sur un écran court, la patinoire est trop petite pour porter la zone (les jetons de 44 px n'y tiennent pas) : la zone prend alors la largeur de l'écran.
-    if (z && c) { const b = c.getBoundingClientRect(), court = b.height < 440 || b.width < 190, w = court ? Math.max(b.width, Math.min(420, window.innerWidth - 16)) : b.width, l = court ? Math.max(8, b.left + b.width / 2 - w / 2) : b.left;
-      z.classList.toggle('court', court); Object.assign(z.style, { left: `${l}px`, top: `${b.top}px`, width: `${w}px`, height: `${b.height}px` }); }
-  };
-  // Le dos tient dans son carton : mesuré à chaque dessin, quand ses polices arrivent et quand l'écran change de largeur.
+  let d = null, avale = false, long = null, tenu = null;
+  const carteDe = e => (e.target.closest ? e.target.closest('.feuille.moment .cj-carte[data-v]') : null);
+  // Le dos tient dans son carton : mesuré à chaque dessin, quand ses polices arrivent et quand l'écran change de largeur ; le direct se range.
   const ajuster = () => ajusterLesDos(racine);
-  window.addEventListener('resize', () => { caler(); ajuster(); });
+  window.addEventListener('resize', () => { rangerLeDirect(); ajuster(); });
   if (document.fonts) document.fonts.ready.then(ajuster);
-  const suivre = () => {
+  new MutationObserver(() => {
     ajuster();
-    caler();
-    const L = lire(); if (L.sig === vu.sig) return;
-    const avant = vu, haut = window.innerHeight;
-    if (!calme() && L.sorte === 'moment') {
-      const paquet = L.f.querySelector('[data-a="main"]'), dePaquet = paquet ? { ...boite(paquet), w: 26 } : null; let neuves = 0;
-      L.cartes.forEach((el, i) => {
-        const v = el.dataset.v, ici = boite(el);
-        if (avant.grand && avant.grand.v === v && !L.g) voler(el, avant.grand.c, 280);
-        else if (avant.sorte === 'moment' && avant.r.has(v)) voler(el, avant.r.get(v), 240);
-        else if (avant.connues.has(v) || !dePaquet) voler(el, { ...ici, y: haut + ici.h }, 320, i * 45);
-        else voler(el, dePaquet, 460, 200 + 130 * neuves++);
-      });
-      if (L.g && !(avant.grand && avant.grand.v === L.g.dataset.v) && avant.r.has(L.g.dataset.v)) voler(L.g.querySelector('.cj-grand-face'), avant.r.get(L.g.dataset.v), 300);
-    }
-    if (!calme() && L.sorte === 'retour' && avant.sorte === 'moment') {
-      const [moi, eux] = racine.querySelectorAll('.feuille.retour .cj-duo');
-      if (moi) { const ici = boite(moi); voler(moi, avant.posees[0] ? { ...avant.posees[0], w: ici.w * avant.posees[0].w / Math.max(1, ici.w) } : { ...ici, y: haut + ici.h }, 380); }
-      if (eux) { const ici = boite(eux); voler(eux, { ...ici, y: -ici.h }, 380, 120); }
-    }
-    vu = noter(L, avant);
-  };
-  new MutationObserver(suivre).observe(racine, { childList: true, subtree: true });
-  const relire = () => { const L = lire(); if (L.sorte !== 'moment') return; vu = noter(L, vu); if (d && d.fantome) vu.r.set(d.v, boite(d.fantome)); };
-  const carteDe = e => (e.target.closest ? e.target.closest('.feuille.moment .cj-carte[data-v]:not(.cj-fantome)') : null);
-  const zone = () => racine.querySelector('.feuille.moment .cj-zone');
-  const dessus = e => { const z = zone(); if (!z) return false; const b = z.getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom; };
-  // La carte qu'on tient est un double posé par-dessus la feuille (la main défile de côté, elle couperait la carte qui en sort) ; la vraie attend, invisible.
-  const prendre = () => {
-    const c = boite(d.el), w = d.el.offsetWidth, h = d.el.offsetHeight, g = d.el.cloneNode(true);
-    g.classList.add('cj-fantome'); g.removeAttribute('data-a'); g.tabIndex = -1; g.setAttribute('aria-hidden', 'true');
-    Object.assign(g.style, { left: `${c.x - w / 2}px`, top: `${c.y - h / 2}px`, width: `${w}px` });
-    d.el.style.opacity = '0'; d.el.closest('.feuille').append(g); d.fantome = g;
-  };
-  const rendreLaCarte = x => {
-    const z = zone(), fin = () => { x.fantome.remove(); if (x.el.isConnected) x.el.style.opacity = ''; }; if (z) z.classList.remove('vise');
-    if (calme() || !x.fantome.isConnected) fin(); else x.fantome.animate([{ translate: x.fantome.style.translate }, { translate: '0 0' }], { duration: 220, easing: DOUX }).finished.then(fin, fin);
-    x.fantome.style.translate = '';
-  };
-  const lacher = () => { if (d && d.fantome) rendreLaCarte(d); d = null; };
-  racine.addEventListener('pointerdown', e => { const b = carteDe(e); lacher(); avale = false; relire(); if (b && !racine.querySelector('.cj-grand')) d = { v: b.dataset.v, el: b, x: e.clientX, y: e.clientY, posee: posee(b), fantome: null }; });
+    rangerLeDirect();
+    // Le focus revient au bouton qu'on tenait (le même geste, la même valeur), sinon à celui qui finit l'arrêt.
+    if (tenu && !racine.contains(document.activeElement)) { const b = racine.querySelector(`[data-a="${tenu.a}"]${tenu.v ? `[data-v="${CSS.escape(tenu.v)}"]` : ''}`) || racine.querySelector('.feuille.moment [data-a="jouer"]'); if (b) b.focus({ preventScroll: true }); }
+  }).observe(racine, { childList: true, subtree: true });
+  racine.addEventListener('focusin', e => { const b = e.target.closest('[data-a]'); tenu = b ? { a: b.dataset.a, v: b.dataset.v || '' } : null; });
+  const grand = v => { clearTimeout(long); avale = true; d = null; GESTES_DE_L_ARRET.grand(v); rendre(); };
+  racine.addEventListener('pointerdown', e => { const b = carteDe(e); avale = false; clearTimeout(long); d = b && !racine.querySelector('.cj-grand') ? { b, x: e.clientX, y: e.clientY } : null; if (d) long = setTimeout(() => grand(b.dataset.v), LONG); });
   racine.addEventListener('pointermove', e => {
     if (!d) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    // De côté, le doigt fait glisser la rangée ; vers le haut, il prend la carte.
-    if (!d.fantome) { if (Math.hypot(dx, dy) < SEUIL) return; if (e.pointerType !== 'mouse' && Math.abs(dx) > Math.abs(dy)) { d = null; return; } prendre(); try { d.el.setPointerCapture(e.pointerId); } catch { /* le pointeur est déjà parti */ } }
-    d.fantome.style.translate = `${dx}px ${dy}px`;
-    const z = zone(); if (z) z.classList.toggle('vise', dessus(e) !== d.posee);
+    if (Math.hypot(dx, dy) > SEUIL) clearTimeout(long);
+    d.b.classList.toggle('leve', dy < -SEUIL && Math.abs(dy) > Math.abs(dx));
   });
   racine.addEventListener('pointerup', e => {
-    if (!d || !d.fantome) { d = null; return; }
-    const x = d, change = dessus(e) !== x.posee; avale = true;
-    if (!change) { d = null; rendreLaCarte(x); return; }
-    relire(); d = null; GESTES_DE_L_ARRET.choisir(x.v); rendre(); if (x.fantome.isConnected) rendreLaCarte(x);
+    clearTimeout(long); if (!d) return;
+    const { b } = d, dx = e.clientX - d.x, dy = e.clientY - d.y; d = null; b.classList.remove('leve');
+    if (dy < -GLISSE && Math.abs(dy) > Math.abs(dx)) { avale = true; if (GESTES_DE_L_ARRET.lancer(b.dataset.v) !== true) rendre(); }
   });
-  racine.addEventListener('pointercancel', lacher);
-  // Le clic qui suit un glissé n'est pas un toucher.
+  racine.addEventListener('pointercancel', () => { clearTimeout(long); if (d) d.b.classList.remove('leve'); d = null; });
+  racine.addEventListener('contextmenu', e => { const b = carteDe(e); if (b) { e.preventDefault(); grand(b.dataset.v); } });
+  // Le clic qui suit un glissé ou un toucher long n'est pas un toucher.
   racine.addEventListener('click', e => { if (avale) { avale = false; e.stopPropagation(); e.preventDefault(); } }, true);
   racine.addEventListener('keydown', e => {
     const b = carteDe(e), f = X.E.feuille;
-    if (e.key === 'Escape' && f && f.grand) { GESTES_DE_L_ARRET.petit(); rendre(); }
-    else if (b && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && (e.key === 'ArrowDown') === posee(b)) { e.preventDefault(); relire(); GESTES_DE_L_ARRET.choisir(b.dataset.v); rendre(); }
+    if (e.key === 'Escape' && f && f.grand) { e.stopPropagation(); GESTES_DE_L_ARRET.petit(); rendre(); }
+    else if (e.key === 'Escape' && f && f.sorte === 'moment' && (f.pris || []).length) { e.stopPropagation(); GESTES_DE_L_ARRET.defaire(); rendre(); }
+    else if (b && e.key === 'ArrowUp') { e.preventDefault(); grand(b.dataset.v); }
+    else if (b && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      const l = [...racine.querySelectorAll('.feuille.moment .cj-rangee .cj-carte')], i = l.indexOf(b) + (e.key === 'ArrowRight' ? 1 : -1);
+      if (l[i]) { e.preventDefault(); l[i].focus(); l[i].scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: calme() ? 'auto' : 'smooth' }); }
+    }
   });
 }
-
+/*
+ * LE DIRECT SE RANGE (V36) : pendant l'arrêt, ses onglets, son banc et ses commandes passent sous la feuille et sa glace prend la hauteur qui reste au-dessus
+ * d'elle (`a-l-arret`) ; après, tant que tes cartes jouées tiennent la place du banc, la glace raccourcit d'autant qu'il faut pour que rien ne déborde (`serre`).
+ */
+function rangerLeDirect() {
+  const L = document.querySelector('#liveModal'), f = document.querySelector('#cartesModal .feuille.moment'), g = L && L.querySelector('.live-glace'), c = g && g.querySelector('.gl-cadre'), S = L && L.querySelector('.live-sheet');
+  if (!L) return;
+  L.classList.toggle('a-l-arret', !!f); L.classList.remove('serre'); L.style.removeProperty('--gl-h');
+  if (!c || !c.getClientRects().length) return;
+  if (f) {
+    L.style.setProperty('--gl-h', `${Math.max(96, Math.floor(c.getBoundingClientRect().height + f.getBoundingClientRect().top - 8 - g.getBoundingClientRect().bottom))}px`);
+    // La colonne du grand écran tient entre le tableau et la feuille.
+    const col = f.querySelector('.cj-colonne'), haut = L.querySelector('.live-board');
+    if (col && haut) { col.style.top = `${Math.round(haut.getBoundingClientRect().bottom)}px`; col.style.bottom = `${Math.round(innerHeight - f.getBoundingClientRect().top)}px`; }
+    return;
+  }
+  // La place de la glace : la hauteur du direct, moins tout ce qui n'est pas elle (le tableau, la ligne, l'élan, les cartes en jeu, les commandes).
+  const h = c.getBoundingClientRect().height, autres = [...S.children].filter(x => x !== g && x.getClientRects().length).reduce((a, x) => a + x.getBoundingClientRect().height, 0);
+  const place = Math.floor(S.clientHeight - autres - (g.getBoundingClientRect().height - h));
+  if (place < h && L.querySelector('.live-etat .cj-enjeu')) { L.classList.add('serre'); L.style.setProperty('--gl-h', `${Math.max(120, place)}px`); }
+}
 const allerDans = sel => {
   const r = document.querySelector('#cartesModal .cj-rangee'), g = r && r.querySelector(sel);
   if (g) { r.scrollTo({ left: g.offsetLeft - parseFloat(getComputedStyle(r).paddingLeft), behavior: calme() ? 'auto' : 'smooth' }); const c = g.querySelector('.cj-carte'); if (c) c.focus({ preventScroll: true }); }
@@ -447,25 +478,44 @@ export const GESTES_DE_L_ARRET = {
     if (o.sorte === 'carte' && garde.reduce((a, k) => a + (m.options.find(z => z.cle === k).prix || 0), 0) + o.prix > m.budget) return;
     f.pris = [...garde, v];
   },
+  /* « Mise en jeu » (ou retoucher la carte choisie) : les cartes choisies partent, le coach fait le reste, et le direct reprend tout de suite (V36 : deux touchers
+     jusqu'à la reprise ; « Les deux cartes » face à face et leur minuterie sont parties — le sort de ta carte se dit sous la glace, et leur carte dans le fil). */
   jouer() {
     const E = X.E, M = E.M; if (!M || !M.attente) return true;
-    const n = M.arrets.length, f = E.feuille, v = f && f.pris && f.pris.length ? f.pris : 'coach';
+    const f = E.feuille, v = f && f.pris && f.pris.length ? f.pris : 'coach', m = M.attente.m[M.humain];
+    // Les cartes jouées restent en jeu, retournées, jusqu'au prochain arrêt (tranche 4) : leur nom, leur face, et la durée de leur effet.
+    const jouees = v === 'coach' ? [] : v.map(k => m.options.find(y => y.cle === k)).filter(Boolean);
+    E.enJeu = jouees.length ? { t: M.horloge, cartes: jouees.map(o => ({ cle: o.carte ? o.carte.cle : o.cle, sorte: o.carte ? 'carte' : o.sorte === 'adjoint' ? 'adjoint' : 'base', nom: o.nom.replace(/ ★$/, ''), forte: !!o.forte, ico: o.ico, duree: Math.max(0, ...(o.effets || []).map(x => x.min || 0), o.bulle || 0) })) } : null;
     if (X.noter) X.noter({ carte: v });
     avancer(M, v);
-    E.feuille = { sorte: 'retour', arret: M.arrets[n] };
+    E.feuille = null;
+    if (E.glace) { E.glace.apercu(null); E.glace.situer(''); }
     if (X.apres) X.apres();
-    clearTimeout(E.minuterie); if (!calme()) E.minuterie = setTimeout(() => { if (X.E === E && E.feuille && E.feuille.sorte === 'retour') { E.feuille = null; X.rendre(); relancer(); } }, 3200);
-    return undefined;
+    X.rendre(); relancer();
+    return true;
   },
-  /* La carte glissée dans la zone y entre, glissée dehors elle en sort ; trop chère, l'arrêt dit pourquoi ; éteinte, elle s'ouvre en grand et dit pourquoi. */
-  choisir(v) {
+  /* UN TOUCHER CHOISIT, UN SECOND JOUE (V36 ; la maquette AC) : touchée, la carte se soulève et la glace montre ce qu'elle ferait ; retouchée, elle se joue. Une
+     autre carte touchée s'ajoute si le budget le permet, sinon elle remplace la première choisie, et la ligne le dit. Une carte éteinte dit pourquoi, rien ne part. */
+  toucher(v) {
+    const E = X.E, f = E.feuille, M = E.M; if (!f || f.sorte !== 'moment' || !M || !M.attente) return;
+    const x = lesCartes(M).cartes.find(y => y.cle === v); f.refus = null; f.remplace = null; if (!x) return;
+    if (!x.g) { f.refus = { fort: `${CARTES[x.c.cle].nom} · pas à cet arrêt`, detail: cap(x.raison) }; return; }
+    if (x.g.options.some(y => (f.pris || []).includes(y.cle))) return GESTES_DE_L_ARRET.jouer();
+    const m = M.attente.m[M.humain], o = x.g.options[0], avant = (f.pris || []).slice();
+    GESTES_DE_L_ARRET.prendre(o.cle);
+    const premiere = !(f.pris || []).includes(o.cle) && avant.find(k => { const y = m.options.find(z => z.cle === k); return y && y.sorte === 'carte'; });
+    if (premiere) { f.pris = avant.filter(k => k !== premiere); GESTES_DE_L_ARRET.prendre(o.cle); f.remplace = m.options.find(z => z.cle === premiere).nom; }
+    if ((f.pris || []).includes(o.cle)) f.dernier = v; else { f.pris = avant; f.refus = { fort: 'Budget dépensé', detail: `${o.nom} coûte ${pluriel(o.prix, 'point')}` }; }
+  },
+  /* Le glisser vers le haut (une option) : la carte se choisit et se joue d'un geste. */
+  lancer(v) {
     const f = X.E.feuille, M = X.E.M; if (!f || f.sorte !== 'moment' || !M || !M.attente) return;
-    const g = cartesDeLArret(M).find(y => y.cle === v), avant = (f.pris || []).join();
-    f.refus = null;
-    if (!g) { f.grand = v; return; }
-    const o = g.options.find(y => (f.pris || []).includes(y.cle)) || g.options[0]; GESTES_DE_L_ARRET.prendre(o.cle);
-    if ((f.pris || []).join() === avant) f.refus = `Budget dépensé : ${o.nom} coûte ${pluriel(o.prix, 'point')}.`;
+    const x = lesCartes(M).cartes.find(y => y.cle === v); if (!x || !x.g) return GESTES_DE_L_ARRET.toucher(v);
+    if (!x.g.options.some(y => (f.pris || []).includes(y.cle))) GESTES_DE_L_ARRET.toucher(v);
+    return x.g.options.some(y => (f.pris || []).includes(y.cle)) ? GESTES_DE_L_ARRET.jouer() : undefined;
   },
+  /* Échap : le choix se défait, rien n'est joué. */
+  defaire() { const f = X.E.feuille; if (f && f.sorte === 'moment') { f.pris = []; f.refus = null; f.remplace = null; f.dernier = null; } },
   /* Envoyer ce trio ou cette paire à la mise en jeu : gardé à mesure comme un brassage ; une carte posée que l'unité neuve ne porte plus sort de la zone. */
   sauter(v) {
     const E = X.E, M = E.M, f = E.feuille, [g, n] = v.split(':'), u = Number(n); if (!f || f.sorte !== 'moment' || !M || !M.attente || M.mineure) return;
@@ -476,13 +526,13 @@ export const GESTES_DE_L_ARRET = {
   },
   /* La rangée glisse au bout (« Pas à cet arrêt ») ou revient au début : rien ne se redessine, le focus suit. */
   versPas() { return allerDans('.cj-groupe.pas'); },
+  /* Sur écran court : « Saute T1 · P1 » déplie la rangée des jetons, ou la replie. */
+  plier() { const f = X.E.feuille; if (f && f.sorte === 'moment') f.saute = !f.saute; },
   debut() { return allerDans('.cj-groupe'); },
-  plus() { const f = X.E.feuille; if (f && f.sorte === 'moment') f.plus = !f.plus; },
   grand(v) { const f = X.E.feuille; if (f && f.sorte === 'moment') f.grand = v; },
   petit() { const f = X.E.feuille; if (f) f.grand = null; },
-  continuer() { X.E.feuille = null; X.rendre(); relancer(); return true; },
   main() { const E = X.E; E.retour = E.feuille && E.feuille.sorte === 'moment'; E.feuille = { sorte: 'main' }; },
-  brassage() { const E = X.E; E.retour = E.feuille ? E.feuille.sorte : null; E.retourArret = E.feuille && E.feuille.arret; E.feuille = { sorte: 'brassage', pris: null, dit: '' }; },
+  brassage() { const E = X.E; E.retour = E.feuille ? E.feuille.sorte : null; E.feuille = { sorte: 'brassage', pris: null, dit: '' }; },
   echange(v) {
     const E = X.E, f = E.feuille, M = E.M, S = M[M.humain];
     if (f.pris == null) { f.pris = v; return; }
@@ -501,9 +551,9 @@ export const GESTES_DE_L_ARRET = {
     return true;
   },
   fermer() {
-    const E = X.E, f = E.feuille; if (f && (f.sorte === 'moment' || f.sorte === 'retour')) return true;
+    const E = X.E, f = E.feuille; if (f && f.sorte === 'moment') return true;
     const r = E.retour; E.retour = null;
-    E.feuille = r === 'retour' ? { sorte: 'retour', arret: E.retourArret } : (r === true || r === 'moment') && E.M && E.M.attente ? { sorte: 'moment' } : null;
+    E.feuille = (r === true || r === 'moment') && E.M && E.M.attente ? { sorte: 'moment' } : null;
     if (!E.feuille && E.M && !E.M.fini) relancer();
     return undefined;
   },

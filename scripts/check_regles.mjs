@@ -259,6 +259,10 @@ const REGLES = [
     for (const e of m.trajet.slice(lu)) {
       const regle = TRAJETS[e.genre];
       if (!regle) return `étape « ${e.genre} » inconnue`;
+      // UNE ÉTAPE EST UNE DONNÉE (18 déc. 2026) : ses cases sont des cases, pas des pièces qui bougeront après coup.
+      for (const [k, x] of [['de', e.de], ['a', e.a], ['pivot', e.pivot]]) {
+        if (x && Object.keys(x).some(c => c !== 'r' && c !== 'c')) return `l'étape « ${e.genre} » garde une pièce comme ${k}, pas une case : elle bougera avec elle`;
+      }
       const depuis = e.pivot || e.de;
       const n = Math.max(Math.abs(depuis.r - e.a.r), Math.abs(depuis.c - e.a.c));
       if (n > regle.max) return `${regle.mot} de ${n} cases (${e.de.r},${e.de.c} → ${e.a.r},${e.a.c}), permis ${regle.max}`;
@@ -679,8 +683,10 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
   {
     const { m, p, piece } = scene({ 'A-C': [Z + 2, 6], 'A-AD': [Z + 2, 9] }, 'A-C');
     appliquerPasse(m, p, piece('A-AD'), { reussi: false, total: 4, total2: 5 });
-    juger('une passe ratée d\'un point, sans bâton : la rondelle glisse UNE case derrière le receveur',
-      libreEn(m, Z + 2, 10) && m.trajet[m.trajet.length - 1].genre === 'manquee', `${dernieres(m, 2)} · libre ${JSON.stringify(libre(m))}`);
+    const e = m.trajet[m.trajet.length - 1];
+    juger('une passe ratée d\'un point, sans bâton : la rondelle glisse UNE case derrière le receveur, et l\'étape garde la case du receveur, pas le receveur',
+      libreEn(m, Z + 2, 10) && e.genre === 'manquee' && Object.keys(e.pivot || {}).join() === 'r,c',
+      `${dernieres(m, 2)} · libre ${JSON.stringify(libre(m))} · pivot ${Object.keys(e.pivot || {}).slice(0, 3).join()}`);
   }
   {
     const { m, p, piece } = scene({ 'A-C': [Z + 2, 6], 'A-AD': [Z + 2, 11] }, 'A-C');
@@ -714,6 +720,26 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     juger('un coéquipier SUR le gardien : 0 % affiché, le but est REFUSÉ, mise au jeu au neutre, le tir ne compte pas',
       affiche === 0 && !!mj && MJ_NEUTRE.includes(mj.point.r) && m.A.buts === 0 && m.A.tirs === 0 && m.B.arrets === 0,
       `${Math.round(affiche * 100)} % · ${dernieres(m, 2)} · buts ${m.A.buts} tirs ${m.A.tirs}`);
+  }
+  /*
+   * LE COMPTE DU CACHOT VIENT D'UN SEUL ENDROIT (`patineursEnJeu`, 18 déc. 2026). Le message de la punition disait
+   * « 5 moins les punis » même le filet désert (six patineurs : il joue à cinq, pas à quatre), et « N contre trois » en
+   * prolongation même quand l'autre était déjà puni (quatre contre quatre). L'écran recopiait la même formule.
+   */
+  {
+    const punition = m => (m.fil.find(e => e.genre === 'punition') || { texte: '' }).texte;
+    const { m, piece } = scene({ 'A-DG': [12, 5], 'B-C': [11, 5], 'B-AG': [11, 7] }, 'B-C', 'A');
+    m.periode = PERIODES; m.possessions = POSSESSIONS_PAR_PERIODE - 1; m.A.buts = 1; m.B.buts = 2;
+    const sorti = retirerGardien(m, 'A');
+    m.de = () => 0;
+    appliquerEchec(m, piece('A-DG'), piece('B-AG'), { reussi: false, de: 1 });
+    const { m: m2, piece: piece2 } = scene({ 'B-DG': [10, 5], 'A-AG': [11, 5], 'A-C': [12, 8] }, 'A-C', 'B');
+    m2.prolongation = 1;
+    eqDe(m2, 'A').penalites.push({ role: 'DD', tours: PUNITION_TOURS, p: null });
+    m2.de = () => 0;
+    appliquerEchec(m2, piece2('B-DG'), piece2('A-AG'), { reussi: false, de: 1 });
+    juger('le compte du cachot : puni le filet désert, il joue à cinq ; puni en prolongation contre un puni, quatre contre quatre',
+      sorti && /joue à 5\./.test(punition(m)) && /4 contre 4\./.test(punition(m2)), `« ${punition(m).slice(-14)} » · « ${punition(m2).slice(-14)} »`);
   }
   // 22. Le format Éclair : une période, puis la prolongation s'il le faut — jamais une deuxième.
   {
