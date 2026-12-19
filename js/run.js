@@ -145,9 +145,12 @@ function rangDeSalaire(donnees, p) {
   while (fin < t.length && t[fin] === x) fin++;
   return t.length > 1 ? Math.min(1, ((bas + Math.max(bas, fin - 1)) / 2) / (t.length - 1)) : 0.5;
 }
+/* Un joueur fourni par le cartable de départ (JP, 19 déc. 2026 : *fournis au plancher*) : avant le repêchage, tout son club ; ensuite, ceux qui sont entrés. */
+const estFourni = (R, k) => !!R.depart && (R.imposes.includes(k) || (!R.rep && R.depart.cles.includes(k)));
 export function prixDe(S, p) {
   if (!p) return 0;
   const k = getPlayerKey(p);
+  if (estFourni(S.R, k)) return RUN.REPECHAGE.PLANCHER;
   if (!S.prix.has(k)) {
     const r = rangDeSalaire(S.donnees, p), i = Math.max(1, ECHELLE.findIndex(([q]) => q >= r));
     const [q0, m0] = ECHELLE[i - 1], [q1, m1] = ECHELLE[i];
@@ -316,12 +319,14 @@ function imposerLeCartable(S, cles) {
 /*
  * LE CARTABLE DE DÉPART (JP, 19 déc. 2026, sur carte : *cartable de départ*). Un cartable vide (la toute première run) ne fait
  * plus repêcher vingt-trois joueurs : un club-saison modeste, tiré de la graine sous la bande de la ligue (`RUN.DEPART`), sert
- * de cartable, et ses joueurs s'imposent comme ceux d'un cartable, à l'édition Base et à plein salaire. Six tours restent.
+ * de cartable, et ses joueurs s'imposent comme ceux d'un cartable, à l'édition Base, **au salaire du plancher** (JP, 19 déc.
+ * 2026 : *fournis au plancher* ; à plein salaire, sous la retenue du club poche, dix à treize tenaient et la première run
+ * faisait les séries 1 fois sur 64 : `estFourni`, `prixDe`). Six tours restent.
  */
 function cartableDeDepart(S) {
-  const c = pigeDans(dansLaBande(S.clubs, RUN.DEPART.BANDE), S.R.graine, 'depart');
-  S.R.depart = { s: c.s, t: c.t };
-  return c.pool.map(getPlayerKey);
+  const c = pigeDans(dansLaBande(S.clubs, RUN.DEPART.BANDE), S.R.graine, 'depart'), cles = c.pool.map(getPlayerKey);
+  S.R.depart = { s: c.s, t: c.t, cles };
+  return cles;
 }
 /* Les trois pièces parmi lesquelles la première du départ se choisit (V33 : « Une pièce de départ au choix »), avant la run. */
 export const piecesDuDepart = (coach, graine) => piecesOffertes({ banc: [PIECE_DU_COACH[coach]] }, String(graine), 'depart:0');
