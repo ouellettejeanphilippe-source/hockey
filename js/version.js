@@ -4,4 +4,3 @@
  * la mise à jour (js/mise-a-jour.js).
  */
 export const VERSION = '4.80.0';
-export const VERSION = '4.78.0';
