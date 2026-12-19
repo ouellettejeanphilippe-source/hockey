@@ -4653,3 +4653,15 @@ L'audit des modes (19 déc. 2026, constat 10, statut « à corriger sans demande
 - **Une saison** : la même chose en plus long (le calendrier, le classement) ; c'est ce que le Rogue fait déjà avec js/sim.js. La passerelle notée au § 8 de docs/sur-glace.md (« jouer un gros match du Rogue sur la glace ») en serait le chemin court, et c'est aussi une décision de JP.
 - **Des records** (victoires par club et par époque, plus gros écart, plus de buts d'un joueur) : ils s'écrivent à la fin du match, une seule fois. Avec la sauvegarde, un match repris du dernier sifflet peut finir deux fois si la page tombe entre le record et l'effacement. La graine du match (`etat.graine`, unique par match) sert d'identifiant : un record ne se compte qu'une fois par graine.
 - **Ce qui vaut pour tous** : une suite qui dure des jours mérite de suivre d'un appareil à l'autre (la synchro). Un match seul, non (il reste à l'appareil, `cap82_glace_match`). Une version du jeu qui change en route perd le match en cours, jamais les résultats déjà écrits.
+
+## La fin dit ce que la run vient d'acheter (19 déc. 2026)
+
+L'audit des modes (question 10) ; JP (19 déc. 2026, sur carte) : « Les cartes seulement ». La force des cartes repart à zéro, le Contrôle de la carrière reste. Puisque les médailles mènent à la Coupe, la fin d'une run dit à quoi elles servent. Avant, elle disait ce qu'elle rapporte, jamais ce que ça achète. Et la défaite ne disait jamais « presque ».
+
+**Ce qu'on fait.** L'écran de fin (`sceneFin`, le même pour La saison et la bêta) ajoute sous ses trois chiffres :
+- combien de joueurs **neufs** entrent à ton cartable (ceux qui n'y étaient pas ; les doublons ne se comptent pas, `doublons: false`) ;
+- la marche du Contrôle **la moins chère qui reste**, et ce qu'il manque : « Au Contrôle : il te manque 12 médailles pour Les relances, marche 3 », ou « de quoi prendre… » (`prochaineMarche`, js/rogue.js).
+
+Hors des seize, la cause dit l'écart au dernier club des séries : « Hors des séries · à 3 points des séries », ou « à égalité avec le 16e » (`R.fin.retard`, `retardDesSeries`, js/run.js). Un congédié hors des seize le dit aussi.
+
+**Choix faits à la place de JP** : la marche nommée est la moins chère, pas celle que le joueur viserait (il n'a jamais dit laquelle) ; à prix égal, l'ordre de la page Contrôle. Sous une règle de saison qui classe au pourcentage (la bêta), l'écart ne se dit pas : des points n'y diraient pas la distance. Une run rouverte après sa fin ne recompte pas ses joueurs neufs (ils sont déjà au cartable) : la ligne ne s'y montre pas.

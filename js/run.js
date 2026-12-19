@@ -2497,6 +2497,16 @@ function conclureLeMatchDeSerie(S, res) {
 const medaillesDeLaCaisse = R => Math.floor(Math.max(0, R.jetons || 0) / RUN.JETONS_PAR_MEDAILLE);
 export const medaillesDe = (R, rondes = R.series ? R.series.faites.length : 0, coupe = false) => Math.round(((R.quarts || R.actes || []).reduce((a, x) => a + (x.medailles || 0), 0) + ecussonsDesSeries(rondes, coupe)) * reglesDe(R).prime) + medaillesDeLaCaisse(R);
 /*
+ * DE COMBIEN LA SAISON EST RATÉE (l'audit des modes, 19 déc. 2026 : la défaite ne disait jamais « presque ») : hors des
+ * seize, les points qui te séparent du dernier club des séries (0 : à égalité, battu au bris) ; null en séries, dedans, ou
+ * quand la règle de saison classe au pourcentage (des points n'y diraient pas l'écart).
+ */
+function retardDesSeries(S) {
+  const R = S.R;
+  if (!R.ligue || R.series || regleDeSaison(R).tri === 'pourcentage' || rangDe(S, 0) <= RUN.LIGUE.PLACES) return null;
+  return Math.max(0, pointsDe(R.ligue.fiches[classement(S)[RUN.LIGUE.PLACES - 1]], R) - pointsDe(R.ligue.fiches[0], R));
+}
+/*
  * LA FIN DE LA RUN : sa cause ('congedie' — plus de cœur —, 'saison' — hors des seize —, 'serie', 'coupe', 'quitte'), ses
  * médailles. `garder` : la fin arrive pendant qu'un match se conclut ; son résultat se montre d'abord.
  */
@@ -2504,7 +2514,7 @@ export function finir(S, cause, { garder = false } = {}) {
   const R = S.R, rondes = R.series ? R.series.faites.length : 0, coupe = cause === 'coupe';
   // La Coupe se grave sur chaque carte de l'effectif qui la gagne.
   if (coupe) R.galons = [...(R.galons || []), ...effectifDe(S).map(j => ({ k: getPlayerKey(j), n: j.n, type: 'coupe' }))];
-  R.fin = { cause, rondes, coupe, medailles: medaillesDe(R, rondes, coupe), caisse: medaillesDeLaCaisse(R), matchs: R.matchs.length, rang: R.ligue ? rangDe(S, 0) : null, pts: R.ligue ? pointsDe(R.ligue.fiches[0], R) : 0 };
+  R.fin = { cause, rondes, coupe, medailles: medaillesDe(R, rondes, coupe), caisse: medaillesDeLaCaisse(R), matchs: R.matchs.length, rang: R.ligue ? rangDe(S, 0) : null, pts: R.ligue ? pointsDe(R.ligue.fiches[0], R) : 0, retard: retardDesSeries(S) };
   if (!garder) R.phase = 'fin';
   figer(S);
   return R.phase;
