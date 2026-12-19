@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -40,6 +40,7 @@ import { getTraits } from './traits.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN } from './util.js';
+import { VERSION } from './version.js';
 
 const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 const SUIVI = 3;         // la vitesse à laquelle elle rattrape sa cible, par seconde (6 avant le 16 déc. 2026 ; JP : *elle bouge trop, trop brusque*)
@@ -182,6 +183,26 @@ let rideau = null;       // 'alignements' ou 'entracte' : un écran entre deux j
 let tenuPasser = true, clique = false;   // le bouton qui passe la reprise ou ferme le rideau (son front), le doigt qui touche
 const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { return null; } };
 const ecrire = v => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch { /* rien à retenir */ } };
+/*
+ * LE MATCH QUI ATTEND (19 déc. 2026 : un rechargement ou un onglet fermé perdait le match). L'état entier s'écrit à
+ * chaque sifflet et à la pause (`figer`, js/physique.js), avec les réglages du match et la version du jeu ; à l'affiche,
+ * « Reprendre le match » le rouvre en pause, là où il était. Un match fini, ou un autre match commencé, l'efface. Il
+ * reste à l'appareil : la synchro ne l'envoie pas (js/synchro.js), comme les réglages de `CLE`. Une version du jeu
+ * qui n'est pas celle qui l'a écrit ne le relit pas : le moteur a pu changer sous lui — check_glace_sauvegarde.
+ */
+const CLE_MATCH = 'cap82_glace_match';
+let sifflet = null;      // l'arrêt de jeu déjà gardé
+const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux', 'difficulte', 'strategie'];
+export function lireLeMatch() {
+  try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return g && g.version === VERSION && g.etat ? g : null; } catch { return null; }
+}
+export function effacerLeMatch() { try { localStorage.removeItem(CLE_MATCH); } catch { /* rien à effacer */ } }
+export function garderLeMatch(e, reglages) {
+  if (!e || !e.match || e.match.fini) return;
+  const resume = { tags: { A: e.equipes.A.tag, B: e.equipes.B.tag }, pointage: { ...e.match.pointage }, periode: e.match.periode, prolongation: e.match.prolongation, fusillade: !!e.match.fusillade };
+  try { localStorage.setItem(CLE_MATCH, JSON.stringify({ version: VERSION, reglages, resume, etat: figer(e) })); } catch { /* le stockage plein : le match ne se reprendra pas */ }
+}
+const reglagesDuMatch = () => Object.fromEntries(REGLAGES.map(k => [k, choix[k]]));
 
 /* ---------- ouvrir, fermer ---------- */
 export function ouvrirSurGlace(ctx) {
@@ -194,16 +215,20 @@ export function ouvrirSurGlace(ctx) {
   el.setAttribute('aria-label', 'Sur glace');
   document.body.appendChild(el);
   document.body.classList.add('sur-glace');
-  const memo = lire() || {};
-  const valide = x => x && ctx.saisons.includes(x.saison) && typeof x.club === 'string';
-  choix = {
-    A: valide(memo.A) ? memo.A : null, B: valide(memo.B) ? memo.B : null, periode: memo.periode || 180,
-    horsjeu: memo.horsjeu !== false, degagement: memo.degagement !== false, series: !!memo.series, deux: !!memo.deux,
-    difficulte: DIFFICULTES[memo.difficulte] ? memo.difficulte : 'normal', vibration: memo.vibration !== false,
-    strategie: STRATEGIES[memo.strategie] ? memo.strategie : 'equilibree',
-    uneMain: memo.uneMain !== false,
-  };
+  choix = choixDeLAffiche(lire(), ctx.saisons);
   accueil();
+}
+/* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min). */
+export function choixDeLAffiche(memo, saisons) {
+  const m = memo || {};
+  const valide = x => x && saisons.includes(x.saison) && typeof x.club === 'string';
+  return {
+    A: valide(m.A) ? m.A : null, B: valide(m.B) ? m.B : null, periode: m.periode || MATCH.periode,
+    horsjeu: m.horsjeu !== false, degagement: m.degagement !== false, series: !!m.series, deux: !!m.deux,
+    difficulte: DIFFICULTES[m.difficulte] ? m.difficulte : 'normal', vibration: m.vibration !== false,
+    strategie: STRATEGIES[m.strategie] ? m.strategie : 'equilibree',
+    uneMain: m.uneMain !== false,
+  };
 }
 
 function fermerSurGlace() {
@@ -246,6 +271,8 @@ async function tirer(cote) {
     if (club && !(autreC && autreC.saison === saison && autreC.club === club)) { choix[cote] = { saison, club }; return; }
   }
 }
+/* Le match qui attend, en une ligne : « MTL 2 – 1 BOS · 2e période ». */
+const motDuMatch = r => `${r.tags.A} ${r.pointage.A} – ${r.pointage.B} ${r.tags.B} · ${r.fusillade ? 'tirs de barrage' : r.prolongation ? 'prolongation' : `${r.periode}${r.periode === 1 ? 're' : 'e'} période`}`;
 const DIFFICULTE_MOTS = { facile: 'Facile', normal: 'Normale', difficile: 'Difficile' };
 const STRATEGIE_MOTS = { equilibree: 'Équilibrée', offensive: 'Offensive', defensive: 'Défensive' };
 async function accueil() {
@@ -253,6 +280,7 @@ async function accueil() {
   if (!choix.A) await tirer('A');
   if (!choix.B) await tirer('B');
   if (!el) return;
+  const garde = lireLeMatch();
   const cote = async k => {
     const c = choix[k];
     const codes = await clubsDe(c.saison);
@@ -287,7 +315,8 @@ async function accueil() {
       <label><input type="checkbox" data-regle="vibration"${choix.vibration ? ' checked' : ''}> Vibration <small>la manette ou le téléphone</small></label>
     </div>
     <div class="sg-actions">
-      <button type="button" class="btn go" data-sg="match">▶ Jouer le match</button>
+      ${garde ? `<button type="button" class="btn go" data-sg="reprendre">▶ Reprendre le match <small>${esc(motDuMatch(garde.resume))}</small></button>` : ''}
+      <button type="button" class="btn${garde ? '' : ' go'}" data-sg="match">${garde ? 'Jouer un autre match' : '▶ Jouer le match'}</button>
       <button type="button" class="btn" data-sg="entrainement">Entraînement <small>un patineur, une rondelle, un filet</small></button>
       <button type="button" class="btn" data-sg="regles-accueil">Ce que la glace fait</button>
     </div>
@@ -299,6 +328,7 @@ async function accueil() {
       if (q === 'fermer') fermerSurGlace();
       else if (q === 'hasard') { await tirer(b.dataset.cote); ecrire(choix); accueil(); }
       else if (q === 'match') { ecrire(choix); await commencerLeMatch(); }
+      else if (q === 'reprendre') await reprendreLeMatch();
       else if (q === 'entrainement') commencerLEntrainement();
       else if (q === 'regles-accueil') { const a = el.querySelector('.sg-regles-accueil'); a.hidden = !a.hidden; }
     };
@@ -345,12 +375,11 @@ async function club(cote) {
   return { nom: ctxJeu.nom(code), tag: code, annee: parseInt(saison, 10) || null, patineurs, style: styleDuClub(code, tous), gardien: g ? { nom: nomCourt(g.n), visage: g.id, p: parametresDuGardien({ arrets: axg.arrets || 10 }) } : { nom: 'le gardien', p: parametresDuGardien() } };
 }
 
-async function commencerLeMatch() {
-  const A = await club('A'), B = await club('B');
-  if (!el) return;
+/* Les chandails, les écussons et les noms des deux clubs de `choix` ; faux si l'écran s'est fermé entre-temps. */
+async function habillerLesClubs() {
   couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison));
-  for (const [eq, club] of Object.entries({ A, B })) {
-    const fichier = ctxJeu.ecusson(club.tag, choix[eq].saison);
+  for (const eq of ['A', 'B']) {
+    const fichier = ctxJeu.ecusson(choix[eq].club, choix[eq].saison);
     if (!fichier) continue;
     const logo = new Image(), tenue = couleurs[eq];
     logo.onload = () => {
@@ -359,14 +388,19 @@ async function commencerLeMatch() {
     };
     logo.src = `img/logos/${fichier}.svg`;
   }
-  noms = { A: A.nom, B: B.nom };
+  noms = { A: ctxJeu.nom(choix.A.club), B: ctxJeu.nom(choix.B.club) };
   // L'écusson des locaux, chargé avant la mise en jeu : la glace se dessine une fois, avec lui.
-  const duCentre = ctxJeu.ecusson(B.tag, choix.B.saison);
+  const duCentre = ctxJeu.ecusson(choix.B.club, choix.B.saison);
   if (duCentre && (!ecusson || ecusson.code !== duCentre)) {
     const im = new Image(); im.src = `img/logos/${duCentre}.svg`; ecusson = { code: duCentre, im };
     try { await im.decode(); } catch { /* sans écusson, la glace se fait quand même */ }
-    if (!el) return;
   }
+  return !!el;
+}
+async function commencerLeMatch() {
+  effacerLeMatch();
+  const A = await club('A'), B = await club('B');
+  if (!el || !await habillerLesClubs()) return;
   const e = nouveauMatch({
     graine: nouvelleGraine(), A, B, periode: choix.periode, humains: choix.deux ? ['A', 'B'] : ['A'], ia: decisionIA,
     regles: { horsjeu: choix.horsjeu, degagement: choix.degagement }, series: choix.series, difficulte: choix.difficulte,
@@ -376,6 +410,15 @@ async function commencerLeMatch() {
   e.equipes.A.strategie = choix.strategie; e.equipes.B.strategie = B.style.strategie;
   e.equipes.A.style = A.style; e.equipes.B.style = B.style;
   lancer(e);
+}
+/* Le match qui attend : ses réglages redeviennent ceux de l'affiche (« Rejouer » rejoue ces deux clubs), et il s'ouvre en pause. */
+async function reprendreLeMatch() {
+  const g = lireLeMatch();
+  if (!g) { accueil(); return; }
+  Object.assign(choix, g.reglages);
+  ecrire(choix);
+  if (!await habillerLesClubs()) return;
+  lancer(degeler(g.etat, decisionIA), true);
 }
 function commencerLEntrainement() {
   const e = nouvelleGlace(nouvelleGraine());
@@ -387,13 +430,13 @@ function commencerLEntrainement() {
 }
 
 /* ---------- la glace ---------- */
-function lancer(e) {
-  etat = e;
+function lancer(e, repris = false) {
+  etat = e; sifflet = null;
   arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
   arbitreReprise = bancsReprise = null; accessoires.clear();
   trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null;
-  if (e.match) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
+  if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
   sprites.clear();
   el.innerHTML = `
     <canvas class="sg-canvas" role="img" aria-label="La patinoire"></canvas>
@@ -461,22 +504,23 @@ function lancer(e) {
   });
   brancherDoigt();
   el.querySelector('.sg-rideau').addEventListener('click', ev => { if (ev.target.closest('[data-rideau]')) clique = true; });
-  if (etat.match) ouvrirRideau('alignements');
+  if (etat.match && !repris) ouvrirRideau('alignements');
   window.addEventListener('keydown', surTouche, true);
   window.addEventListener('keyup', surTouche, true);
   window.addEventListener('resize', mesurer);
   mesurer();
   cam = { x: etat.rondelle.x * COS, y: etat.rondelle.y, k: cam.k, vx: 0, vy: 0 };
   dernier = performance.now();
+  if (repris) basculerPause();
   raf = requestAnimationFrame(boucle);
 }
-/* LA PAUSE (Start, Échap, ॥ ; le retour de js/pile.js clique ॥) : le jeu s'arrête, le menu s'ouvre ; encore, il reprend. */
+/* LA PAUSE (Start, Échap, ॥ ; le retour de js/pile.js clique ॥) : le jeu s'arrête, le menu s'ouvre, le match se garde ; encore, il reprend. */
 function basculerPause() {
   if (!el || !etat || enfin || rideau) return;
   pause = !pause;
   const P = el.querySelector('.sg-pause');
   P.hidden = !pause;
-  if (pause) { const b = P.querySelector('[data-pause]'); if (b) b.focus({ preventScroll: true }); }
+  if (pause) { garderLeMatch(etat, reglagesDuMatch()); const b = P.querySelector('[data-pause]'); if (b) b.focus({ preventScroll: true }); }
   else { const a = P.querySelector('.sg-regles'); if (a) a.hidden = true; dernier = performance.now(); }
 }
 
@@ -764,6 +808,8 @@ function boucle(now) {
     else if (v.type === 'remise') trace = [];
     else if (v.type === 'fin') finDuMatch();
   }
+  // LE SIFFLET garde le match, une fois par arrêt de jeu (`garderLeMatch`).
+  if (etat.match && !etat.match.fini && etat.arret && etat.arret !== sifflet) { sifflet = etat.arret; garderLeMatch(etat, reglagesDuMatch()); }
   if (flash.reste > 0 && !pause) flash.reste -= dt;
   if (!pause) {
     ambiance(dt);
@@ -1945,6 +1991,7 @@ function hud() {
 function finDuMatch() {
   if (enfin || !etat.match) return;
   enfin = true;
+  effacerLeMatch();
   const M = etat.match;
   const F = el.querySelector('.sg-fin');
   const quand = j => j.fusillade ? 'tirs de barrage' : `${j.punition ? 'tir de punition · ' : ''}${j.periode > 3 ? 'prol.' : `P${j.periode}`} ${horloge(j.reste)}`;
