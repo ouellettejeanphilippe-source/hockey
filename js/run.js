@@ -2094,6 +2094,11 @@ export function apresLesPortes(S) { S.R.portes = null; S.pochette = null; return
  * par quart : le prix monte (`prixDeLaPochette`). Ce qu'elle montre va à ta collection (l'album, `J`) ; une charge va au
  * banc de la run, et les bonus de la run s'y consomment (`R.bonus`).
  */
+/* L'étage d'une pochette (V36, § 3.6) : la table de ton quart, les séries comme le quart IV ; l'Époque tire un étage plus haut. La barbe, au quart IV et en séries. */
+export function etageDeLaPochette(R, cle) {
+  const q = R.series || !R.quart ? 3 : R.quart.n;
+  return { etage: Math.min(3, q + (cle === 'j:epoque' ? 1 : 0)), barbe: q >= 3 };
+}
 export function prixDeLaPochette(S, cle) {
   const R = S.R, M = R.cartes && RUN.MIXTE[cle];
   return M ? Math.round(M.base * (1 + RUN.MIXTE.PAS * R.quart.pochettes.filter(k => k === cle).length)) : RUN.POCHETTES[cle];
@@ -2104,7 +2109,7 @@ export function acheterLaPochette(S, cle, joueurs, J = null) {
   if (!pochetteLibre(S, cle) || !joueurs.length) return false;
   if (M) joueurs = joueurs.slice(0, M.joueurs);
   // Les cartes : le dé vient de la graine et du rang de la pochette dans la run (deux pochettes le même soir ne sortent pas les mêmes).
-  const cartes = M ? tirerLesCartes(J || collectionNeuve(), generateur(`run:${R.graine}:cartes:${R.achats}`), { plancher: M.plancher, bonus: R.bonus }) : null;
+  const cartes = M ? tirerLesCartes(J || collectionNeuve(), generateur(`run:${R.graine}:cartes:${R.achats}`), { plancher: M.plancher, bonus: R.bonus, ...etageDeLaPochette(R, cle) }) : null;
   // Une charge d'adjoint va au banc de la run (`R.charges`), jamais à la collection.
   for (const x of cartes || []) if (x.adjoint) { R.charges = { ...(R.charges || {}) }; R.charges[x.adjoint] = (R.charges[x.adjoint] || 0) + 1; x.n = R.charges[x.adjoint]; }
   R.jetons -= prix; R.quart.pochettes.push(cle); R.achats++;
