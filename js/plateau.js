@@ -33,7 +33,7 @@ import {
   ciblesDejouerDe, modDejouer, dejouer, appliquerDejouer,
   receptionPossible, tirerSurReception,
   repreneursDe, reprendreRetour, modReprise, devieursDe, modDevie, devier, appliquerDevie, PATIN_CONTACT,
-  relancer, activer, finirMain, renoncer, iaPresence, iaGeste, GESTES_MAX, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau,
+  relancer, activer, finirMain, iaPresence, iaGeste, GESTES_MAX, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau,
   peutBouger, peutAgir, souffleMax, etatSouffle, couvreurs, pressionDe, PAS_PAR_MAIN, pasRestants, porteeDe,
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
   bataillePossible, modBataille, appliquerBataille, enJeu,
@@ -2157,7 +2157,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const fin = () => {
       // Le garde-fou doit quand même rendre la main : sans ça, une activation
       // qui tourne en rond gèlerait le match sur le tour de l'adversaire.
-      if (!m.fini && m.tour === cote) renoncer(m);
+      if (!m.fini && m.tour === cote) finirMain(m);
       dernier = null; deGlace = null;
       avancerIA = null;
       iaEnCours = false;
@@ -2367,7 +2367,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (non && sel) { pourquoi = { sel, texte: non.dataset.pourquoi }; expliquerGeste(m, non.dataset.non); rendre(); return; }
     if (t.closest('.t-annuler')) { cible = null; mode = null; rendre(); return; }
     if (t.closest('.t-fin-tour')) { sel = null; cible = null; mode = null; deGlace = null; finDeMain = 'Main passée'; finirMain(m); apres(); return; }
-    if (t.closest('.t-passer')) { sel = null; cible = null; mode = null; deGlace = null; flash = null; finDeMain = 'Main passée sans jouer'; renoncer(m); apres(); return; }
+    if (t.closest('.t-passer')) { sel = null; cible = null; mode = null; deGlace = null; flash = null; finDeMain = 'Main passée sans jouer'; finirMain(m); apres(); return; }
     // LE FILET DÉSERT SE DÉCIDE ICI (1.0 · J4-P2) : le moteur le permettait à
     // l'IA seule ; le joueur a maintenant le même bouton, aux mêmes conditions.
     if (t.closest('.t-desert')) {
