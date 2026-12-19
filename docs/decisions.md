@@ -4653,3 +4653,13 @@ L'audit des modes (19 déc. 2026, constat 10, statut « à corriger sans demande
 - **Une saison** : la même chose en plus long (le calendrier, le classement) ; c'est ce que le Rogue fait déjà avec js/sim.js. La passerelle notée au § 8 de docs/sur-glace.md (« jouer un gros match du Rogue sur la glace ») en serait le chemin court, et c'est aussi une décision de JP.
 - **Des records** (victoires par club et par époque, plus gros écart, plus de buts d'un joueur) : ils s'écrivent à la fin du match, une seule fois. Avec la sauvegarde, un match repris du dernier sifflet peut finir deux fois si la page tombe entre le record et l'effacement. La graine du match (`etat.graine`, unique par match) sert d'identifiant : un record ne se compte qu'une fois par graine.
 - **Ce qui vaut pour tous** : une suite qui dure des jours mérite de suivre d'un appareil à l'autre (la synchro). Un match seul, non (il reste à l'appareil, `cap82_glace_match`). Une version du jeu qui change en route perd le match en cours, jamais les résultats déjà écrits.
+
+## Le cartable de départ, mesuré : en brouillon (19 déc. 2026)
+
+JP, 19 déc. 2026, sur carte (« La première run ») : *cartable de départ* — à la toute première run (cartable vide), dix-sept joueurs d'un club modeste fournis, six tours de repêchage au lieu de vingt-trois ; la direction reste *la première saison, peu de chances de gagner*.
+
+**Codé** : un cartable vide prend pour cartable un club-saison modeste, tiré de la graine sous la bande de la ligue (`RUN.DEPART.BANDE` [0 ; 0,25], `cartableDeDepart`, js/run.js) ; ses joueurs s'imposent comme ceux d'un cartable (`imposerLeCartable` : la rareté, les positions, l'édition Base, le plein salaire, le budget).
+
+**Mesuré** (`PREMIERE=1 GRAINES=64 FILS=2 mesure_run`, le malin, le contrôle d'une première run) : avant, 76,6 points, séries 17 sur 64, congédié 9 sur 64, Coupe 1 ; après, **43,9 points, séries 1 sur 64, congédié 34 sur 64, Coupe 0** — deux bornes rouges (séries 10 à 40 %, congédié au plus une fois sur quatre). Avec le bas de la bande de la ligue ([0,25 ; 0,5]) : 51,5 points, séries 6 sur 64, congédié 23 sur 64 — encore rouge. **La cause** : à la première run, le club poche a 50 M$ de moins (`RETENUE`) ; à plein salaire, seuls 10 à 13 des joueurs fournis tiennent sous le budget (17 à une graine sur six), et il reste 7 à 10 M$ pour 10 à 13 tours, des joueurs au plancher. Avant, le robot étalait le budget sur ses vingt-trois choix. Aucune borne n'a bougé ; la PR attend JP (la question est dans la PR).
+
+Aussi : `mesure_main` passe à 42 % d'arrêts sans carte jouable au quart IV (borne 40 %) et 27 % à la mi-période (borne 25 %), parce que les runs du robot qu'il rejoue changent.

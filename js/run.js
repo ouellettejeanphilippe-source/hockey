@@ -70,7 +70,8 @@ export const RUN = {
   BONIS: { PART: 0.5, JETONS: 3 },  // le gars des bonis : ton mieux payé compte cette part ; chacun de ses buts coûte ces jetons
   AVANCE: { JETONS: 40, RETENUE: 3_000_000 }, // l'avance sur salaire : ces jetons au départ, cet espace retenu toute la saison                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
-  REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
+  REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },
+  DEPART: { BANDE: [0, 0.25] },   // le cartable de départ d'un cartable vide : un club-saison modeste, sous la bande de la ligue (JP, 19 déc. 2026)   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
   ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
@@ -312,6 +313,16 @@ function imposerLeCartable(S, cles) {
   }
   rebatir(S);
 }
+/*
+ * LE CARTABLE DE DÉPART (JP, 19 déc. 2026, sur carte : *cartable de départ*). Un cartable vide (la toute première run) ne fait
+ * plus repêcher vingt-trois joueurs : un club-saison modeste, tiré de la graine sous la bande de la ligue (`RUN.DEPART`), sert
+ * de cartable, et ses joueurs s'imposent comme ceux d'un cartable, à l'édition Base et à plein salaire. Six tours restent.
+ */
+function cartableDeDepart(S) {
+  const c = pigeDans(dansLaBande(S.clubs, RUN.DEPART.BANDE), S.R.graine, 'depart');
+  S.R.depart = { s: c.s, t: c.t };
+  return c.pool.map(getPlayerKey);
+}
 /* Les trois pièces parmi lesquelles la première du départ se choisit (V33 : « Une pièce de départ au choix »), avant la run. */
 export const piecesDuDepart = (coach, graine) => piecesOffertes({ banc: [PIECE_DU_COACH[coach]] }, String(graine), 'depart:0');
 /* Refaire le tirage (V33) : une fois par run, avant le premier tour repêché. La coquille recrée la run, `retire` posé. */
@@ -331,7 +342,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
   rebatir(S);
   // Ses deux pièces de banc, tirées pour toi : la première offerte de chaque tirage ; la première, choisie parmi trois quand le contrôle le permet.
   for (let k = 0; k < RUN.PIECES_DU_DEPART; k++) { const o = piecesOffertes(S.toi.perso, S.R.graine, `depart:${k}`); S.R.banc = poserLaPiece(S.R.banc, !k && o.includes(piece) ? piece : o[0]); rebatir(S); }
-  imposerLeCartable(S, cartable);
+  imposerLeCartable(S, cartable.length ? cartable : cartableDeDepart(S));
   const n = effectifDe(S).length;
   S.R.rep = { tour: n, debut: n, relances: controleDe(S.R).relances, k: 0 };
   tirerLeVestiaire(S);

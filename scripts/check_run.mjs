@@ -394,7 +394,8 @@ const V34 = {};
 }
 const empreinte = ({ r }) => JSON.stringify([r.pts, r.rang, r.coeurs, r.fin, r.R.matchs, r.R.ligue && r.R.ligue.fiches, r.R.jetons, r.R.banc, r.R.joueurs.map(j => j.k), r.R.histoires]);
 
-exiger('le repêchage : trois pièces avant le premier tour, vingt-trois tours', A.vu.bancAuPremierTour === 3 && A.vu.repeches === 23, `${A.vu.bancAuPremierTour} pièces, ${A.vu.repeches} tours`);
+// Un cartable vide (JP, 19 déc. 2026 : *cartable de départ*) : un club modeste fournit ses dix-sept, six tours restent.
+exiger('le repêchage : trois pièces avant le premier tour ; le cartable vide, un club modeste fournit dix-sept joueurs, six tours', A.vu.bancAuPremierTour === 3 && !!A.r.R.depart && A.r.R.imposes.length === 17 && A.vu.repeches === 6, `${A.vu.bancAuPremierTour} pièces, ${A.r.R.imposes.length} fournis, ${A.vu.repeches} tours`);
 exiger('le repêchage tient ses cases et son plafond', ok('repechage'), dit('repechage') || 'vingt-trois joueurs, personne deux fois');
 exiger('au départ, chaque patineur habillé joue à sa position', ok('positions'), dit('positions') || 'dix-huit cases, aucune hors position');
 exiger('la ligue : trente et un clubs, 82 matchs chacun, en équilibre, ses stats aussi (les tirs, les unités spéciales, les gardiens, tes joueurs)', ok('ligue'), dit('ligue'));
