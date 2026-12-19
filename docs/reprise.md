@@ -11,12 +11,13 @@ Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on
 
 **Rien de tout ça n'a été joué à la main.** Tout est mesuré par des robots et vu en captures. L'essai de JP est la prochaine étape, avant tout nouveau réglage de Sur glace.
 
-## Les deux PR en brouillon, à trancher par JP
+## La PR en brouillon, à trancher par JP
 
 Elles ne se fusionnent pas seules. Chacune sera en conflit de version avec `main` : la remettre à niveau une fois la décision prise (une seule ligne `const VERSION` dans `sw.js`, un seul `export const VERSION` dans `js/version.js`).
 
-1. **#552, l'épuration des cartes et les arrêts jouables** (`claude/cartes-epuration`, `docs/refonte-v36-banque-de-cartes.md`). 68 cartes, chacune à sa vraie situation ; la pige à deux, la main à sept, « Tourner la page », un lot de quinze. Arrêts sans carte jouable : 31 % (65 % avec l'épuration seule, 37 % avant). À regarder : **la Coupe passe de 2 à 10 sur 64 saisons** ; une carte jouée vaut +0,081 but (cible +0,05) ; la borne de `check_dernier` baissée de 15 à 10 points ; ça défait la pige à une et la main sans limite du 14 déc. La question et ses trois autres options sont en tête de la PR. Les tranches 4 à 6 du devis (qui la porte chez toi, l'étage par quart, les familles ouvertes par les exploits) attendent cette PR. L'écran devra suivre : choisir la carte à tourner.
-2. **#555, Sur table façon Blood Bowl** (`claude/devis-sur-table-blood-bowl`, `docs/refonte-v37-sur-table-tour-equipe.md`, le prototype dans `prototypes/sur-table-tour-equipe/`). Cinq questions : le tour d'équipe (il défait le choix de la S36) ; un contact raté finit-il le tour ; 12, 14 ou 16 tours par période ; l'esquive pour tous ; le contact à soutiens. La variante recommandée, mesurée sur 200 matchs : 2,76 buts par équipe, 18,4 mises en échec, 3,6 activations par tour.
+**#552, l'épuration des cartes et les arrêts jouables, ne l'attend plus** : JP a tranché le 19 déc. (*la version codée*) ; elle sort du brouillon en 4.98.0 et se fusionne au CI vert. 68 cartes, chacune à sa vraie situation ; la pige à deux, la main à sept, « Tourner la page », un lot de quinze ; 31 % des arrêts sans carte jouable (65 % avec l'épuration seule, 37 % avant) ; une carte jouée vaut +0,081 but (cible +0,05) ; la borne de `check_dernier` à 10 points. **Ce qui reste** : **la Coupe du malin passe de 2 à 10 sur 64**, à surveiller (dans la cible de 4 à 12, mais un saut) ; les tranches 4 à 6 du devis (qui la porte chez toi — en cours, `claude/cartes-qui-la-porte` —, l'étage par quart, les familles ouvertes par les exploits) ; l'écran doit permettre de choisir la carte à tourner (le moteur offre la plus vieille).
+
+1. **#555, Sur table façon Blood Bowl** (`claude/devis-sur-table-blood-bowl`, `docs/refonte-v37-sur-table-tour-equipe.md`, le prototype dans `prototypes/sur-table-tour-equipe/`). Cinq questions : le tour d'équipe (il défait le choix de la S36) ; un contact raté finit-il le tour ; 12, 14 ou 16 tours par période ; l'esquive pour tous ; le contact à soutiens. La variante recommandée, mesurée sur 200 matchs : 2,76 buts par équipe, 18,4 mises en échec, 3,6 activations par tour.
 
 ## À juger par JP à son essai de Sur glace
 

@@ -44,7 +44,7 @@ import {
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
-  garderLaCarte, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, heriterDeLaCollection,
+  garderLaCarte, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, heriterDeLaCollection, convertirLaRun,
 } from './run.js';
 import { avancer, lectureDuJeu } from './combat.js';
 import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
@@ -198,6 +198,9 @@ export async function ouvrirRun(c = {}) {
   if (R && R.v === VERSION_DE_LA_RUN) {
     montrer(sceneAttente('On rouvre ta saison…'));
     await charger('On rouvre ta saison :');
+    // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent ; sans
+    // la table (une coquille d'avant, hors ligne), une carte partie quitte la run, comme celle qu'aucune n'absorbe.
+    if (R.cartes && convertirLaRun(R, await fetch('data/cartes-absorbees.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})))) { try { localStorage.setItem(cle, JSON.stringify(R)); } catch { /* le stockage plein : la run continue en mémoire */ } }
     S = ouvrirSeance(donnees(), R);
     // LA MIGRATION (V36, tranche 2) : une run · bêta d'avant reçoit, une fois, la force que la collection lui gardait (ses
     // charges, ses maudites, ses comptes, ses bonus) ; puis la collection l'oublie, et n'est plus que l'album.
