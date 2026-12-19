@@ -79,7 +79,7 @@ export const RUN = {
   PORTES_HAUTES: [0.8, 1],        // après un rival battu
   ELITE_RANGS: 4,                 // l'élite du quart : un des premiers du classement
   FIN_DU_QUART: 5,                // le rival est un adversaire des derniers matchs du quart
-  AFFICHES: 3,                    // par quart : tu les poses toi-même, à la feuille d'un soir ordinaire (JP, 17 nov.)
+  AFFICHES: 3,                    // par quart : tu les poses toi-même, le soir même ou d'avance à la cédule (JP, 17 nov. ; 7 déc.)
   OBJECTIFS: { TAUX: [1.38, 0.84], MARGE: 1, PLACE_MARGE: 3, PLACE_BORNES: [4, 24], HOCKEY_SOIRS: 7 },
   PASSER: 6,                      // les jetons d'une porte passée
   RELANCE: 8,                     // une relance des portes payée ; le double à chaque relance du même soir (JP, 14 nov.)
