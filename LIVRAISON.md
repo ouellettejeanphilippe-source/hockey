@@ -6,6 +6,16 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 - [x] **Les écrans du Rogue refaits à neuf** — *clos le 11 nov. 2026 : l'ancien Rogue et ses écrans sont partis, les scènes de la run en carte les remplacent (docs/refonte-v28.md). Ce qui suit est l'histoire de l'item.*, maquettes d'abord (M6 à M8 y passent) — le devis : docs/ecrans-rogue.md ; six maquettes à 390 × 844 (le Bureau en enveloppes, une enveloppe ouverte, Ce soir, le duel, la mise, la fin de saison). Faits : E1 à E3 (M6 à M8), E4 (le Bureau en enveloppes : 1,61 → 1,35 écran), E5 (Ce soir en trois chiffres, en barres). E6 (le pointage en tête du duel, les périodes en pastilles : 1,27 écran au plus). Restent Ce soir et le Bureau à un écran (1,5 à 1,8 écran selon le soir).
 
+## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
+
+Le devis : `docs/refonte-v36-main-lisible.md` ; la maquette : `docs/maquettes/v36-main-ac.html`. Cinq tranches, une PR chacune.
+
+- [x] **1 · La glace sans texte, pour tous les directs** (18 déc., 4.82.0) : `.gl-mot`, `.gl-nom`, `verdictHtml` et `.gl-verdict` partis ; le mot du geste, le porteur et le sort de ta carte se disent dans la ligne sous la glace (deux lignes réservées), la bannière d'un but glisse sous la glace — `essai_arret` (écrit), `check_arret`.
+- [ ] **2 · Le dos lisible dans la rangée** : la face du dos, la rangée plate en trois groupes, « Pas à cet arrêt » au bout — `check_dos` (à écrire), `check_cible`, `essai_arret`.
+- [ ] **3 · Les deux touchers, la ligne sous la glace, « Mise en jeu »** : la zone sur la glace part, « qui saute » sous la ligne — `essai_run` (`BETA=1`), `check_arret`, `check_pareil`.
+- [ ] **4 · Après l'arrêt** : les cartes jouées retournées, l'anneau des durées — `essai_arret`, `check_arret`.
+- [ ] **5 · Les tailles** : la colonne de gauche dès 1000 px, la glace couchée sous 700 px de haut — `essai_arret`, `check_hauteur`, `check_refonte`.
+
 ## Refonte · V35, le Rogue à la FM (JP, 9 déc. : *faut vraiment avoir une interface qui est plus proche d'une FM mobile […] où les infos sont toutes là, que la navigation est claire, que l'impact des choix est vraiment claire* ; *FM PC et mobile en fait […] interface qui marche avec les deux*)
 
 L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` : « Au match » n'existe qu'à un onglet ; l'en-tête dit « Quart II » sur tous les écrans ; le Banc vit sous Alignement, les pochettes sous Masse ; la fiche d'un joueur est une modale en lecture seule ; un tableau montre quatre chiffres à la fois, même à 1440 px ; l'échange et l'histoire décident sous le pli à 360 px ; chaque geste a sa phrase à lui, aucun ne montre son avant → après avant d'être confirmé.

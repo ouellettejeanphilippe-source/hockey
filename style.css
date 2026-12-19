@@ -4122,8 +4122,6 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-cadre.debout .gl-face { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
 .gl-cadre.debout .gl-face.gardien { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
 .gl-cadre.debout .gl-face.porteur { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
-.gl-cadre.debout .gl-nom { transform: translate(-50%, 25px); }
-.gl-cadre.debout .gl-nom.haut { transform: translate(-50%, -42px); }
 .live-sheet.debout > .live-glace { display: flex; flex-direction: column; align-items: center; padding: var(--esp-2) var(--esp-3) 0; }
 .live-sheet.debout > .live-glace > :not(.gl-cadre) { align-self: stretch; }
 .live-sheet.debout > .live-etat { flex: none; padding: var(--esp-1) var(--esp-3); }
@@ -4141,19 +4139,11 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); transform-origin: 50% 42%; }
 .gl-face.porteur { width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 2; box-shadow: 0 0 0 2.5px var(--or-palier), 0 2px 8px color-mix(in srgb, var(--noir) 65%, transparent); }
 .gl-rondelle { position: absolute; z-index: 3; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--noir); box-shadow: 0 0 0 1.5px var(--patinoire-blanc); transition: left 880ms linear, top 880ms linear; }
-.gl-nom { position: absolute; z-index: 4; transform: translate(-50%, 19px); padding: 2px 5px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 85%, transparent); color: var(--patinoire-blanc); font: 800 var(--t-1)/1 var(--display); white-space: nowrap; transition: left 880ms linear, top 880ms linear; }
-.gl-nom.haut { transform: translate(-50%, -34px); }
-.gl-nom[hidden], .gl-face[hidden], .gl-jeu.rapide .gl-face:not(.gl-tireur) { display: none; }
+.gl-face[hidden], .gl-jeu.rapide .gl-face:not(.gl-tireur) { display: none; }
 .gl-jeu.rapide .gl-rondelle { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
 .gl-tireur { transition: none; }
-/* Le jus des moments (JP, 15 déc. 2026 : *c'est le juice qui fuck, pas le concept*) : chaque chose qui arrive a son geste et son mot, court et lisible. */
+/* Le jus des moments (JP, 15 déc. 2026 : *c'est le juice qui fuck, pas le concept*) : chaque chose qui arrive a son geste, court et lisible ; son mot est dans la ligne dessous. */
 .gl-face.gardien { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
-.gl-mot { position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 2px 6px; border-radius: var(--r-1); background: var(--noir); color: var(--patinoire-blanc); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; opacity: 0; }
-.gl-cadre.debout .gl-mot { max-width: 94%; width: max-content; white-space: normal; text-align: center; line-height: 1.15; }
-.gl-mot:is(.tir, .passe) { background: color-mix(in srgb, var(--noir) 70%, transparent); font-size: var(--t-1); }
-.gl-mot.but { background: var(--or-palier); color: var(--noir); font-size: var(--t-4); }
-.gl-mot.vu { animation: gl-mot 700ms var(--e-sortie) both; }
-@keyframes gl-mot { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 15%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -80%) scale(1); } }
 .gl-face.tire { animation: gl-tire 420ms var(--e-sortie); }
 .gl-jeu.net .gl-face { transition-duration: 200ms; }
 .gl-face.entre { animation: gl-entre 320ms var(--e-sortie); }
@@ -4174,7 +4164,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-lueur { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; opacity: 0; background: radial-gradient(closest-side, var(--or-palier), transparent); }
 .gl-lueur.vu { animation: gl-lueur 700ms linear; }
 @keyframes gl-lueur { 0%, 40%, 80% { opacity: 0.9; } 20%, 60%, 100% { opacity: 0; } }
-.gl-mot[hidden], .gl-choc[hidden], .gl-lueur[hidden] { display: none; }
+.gl-choc[hidden], .gl-lueur[hidden] { display: none; }
 .gl-elan { display: grid; grid-template-columns: auto 1fr auto; gap: var(--esp-2); align-items: center; padding-top: var(--esp-1, 4px); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
 .gl-elan .a { color: var(--gl-a); }
 .gl-elan .b { color: var(--gl-b); }
@@ -4182,7 +4172,6 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-elan i::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: 1px; background: color-mix(in srgb, var(--encre) 50%, transparent); }
 .gl-elan i.plein { outline: 2px solid var(--or); outline-offset: 1px; }
 .gl-elan u { position: absolute; top: 0; bottom: 0; transition: left 800ms var(--e-sortie), width 800ms var(--e-sortie); }
-.gl-dit b { color: var(--encre); }
 .gl-glace { fill: var(--patinoire); stroke: color-mix(in srgb, var(--encre) 35%, transparent); stroke-width: 1; }
 .gl-rouge, .gl-but { stroke: var(--patinoire-rouge); stroke-width: 0.8; fill: none; }
 .gl-bleue { stroke: var(--patinoire-bleu); stroke-width: 1.4; }
@@ -4195,14 +4184,15 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-pt.but { stroke: var(--noir); stroke-width: 1; }
 .gl-pt.fixe { animation: none; }
 .som-glace { padding: var(--esp-2) var(--esp-3) 0; }
-/* Le verdict de ta carte, posé sur la glace quand elle se règle : la face en petit, son mot dessous, puis il s'en va (js/direct.js). */
-.gl-verdict { position: absolute; left: 50%; top: 50%; z-index: 3; width: 104px; display: grid; gap: var(--esp-1); justify-items: center; pointer-events: none; translate: -50% -50%; animation: gl-verdict 2.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.gl-verdict .cj { width: 100%; box-shadow: var(--ombre); border-radius: var(--r-1); }
-.gl-verdict b { padding: 4px 10px; border-radius: var(--r-2); background: var(--noir); border: 1px solid currentColor; font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
-.gl-verdict.bon b { color: var(--bon); } .gl-verdict.mauvais b { color: var(--mauvais); } .gl-verdict.neutre b { color: var(--encre-2); }
-@keyframes gl-verdict { 0% { opacity: 0; scale: 0.7; } 12%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.96; translate: -50% -62%; } }
-@media (prefers-reduced-motion: reduce) { .gl-verdict { animation: none; } }
+/* LA LIGNE DE LA GLACE (V36 ; JP, 18 déc. 2026 : *pas de texte par dessus le jeu, visuel plus clean et lisible*) : sur la patinoire, rien d'écrit ; ce qui s'y passe
+   se dit dessous. Au match à cartes, deux lignes réservées (qui fait quoi, puis où ou contre qui ; le sort de ta carte), la même hauteur à chaque moment pour que la
+   glace ne saute pas. La bannière d'un but glisse sous la glace quand elle est là. */
 .gl-dit { min-height: 1.5em; padding-top: var(--esp-1, 4px); font-size: var(--t-1); line-height: 1.3; color: var(--encre-3); text-align: center; }
+.live-sheet.debout .gl-dit { height: calc(1.3 * var(--t-3) + 1.3 * var(--t-2) + 8px); padding: var(--esp-1) 0; font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.02em; color: var(--encre-2); text-align: left; }
+.gl-dit > :is(strong, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-dit strong { font-size: var(--t-3); color: var(--encre); font-variant-numeric: tabular-nums; }
+.gl-dit .bon { color: var(--bon); } .gl-dit .moins { color: var(--mauvais); }
+.live-glace > .live-banniere { top: 100%; }
 @media (max-height: 699px) { .live-glace { display: none; } }
 .live-filtre { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); flex-wrap: wrap; padding: var(--esp-2) var(--esp-3) 0; font-size: var(--t-1); color: var(--encre-3); }
 .live-filtre .btn { flex: none; font-size: var(--t-2); }
