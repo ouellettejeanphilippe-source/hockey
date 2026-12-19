@@ -10,7 +10,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 
-- [ ] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
+- [x] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
 - [x] **Les règles vraies** (4.106.0) : la page des règles corrigée pour La saison et le 82-0, le minimum vrai pour À cartes, Sur glace et Simulé ; le match au plateau s'appelle « match rapide », « exhibition » reste à Simulé — `check_clarte` (une phrase qui dit un fait est liée au code qui la rend vraie ; chaque mode du titre a sa section).
 - [ ] **Les histoires jamais tirées** (4.107.0) : les six de gros match et les six de ronde, à leur moment ; les réponses qui ne se voient pas dans la feuille.
 

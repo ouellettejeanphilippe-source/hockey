@@ -136,6 +136,7 @@ check_totaux            les totaux du soir : l'écran annonce ce que le moteur a
 check_profil            le profil de style
 check_sauvegardes       le fichier transférable, les vieilles parties, l'ancien Rogue soldé une seule fois
 check_synchro           la sauvegarde d'un appareil à l'autre sans navigateur (25 nov. 2026 ; 3 déc. : le lien qui branche un autre appareil et son code QR, js/qr.js) : deux stockages, un faux GitHub — qui gagne, le Gist secret sans le jeton, un appareil vierge qui reçoit, le conflit qu'on tranche, le réseau qui tombe, un jeton refusé, une version plus récente, un stockage plein
+check_garde             la sauvegarde protégée sans navigateur (19 déc. 2026, js/garde.js) : quand la consigne d'installation se montre, le stockage persistant demandé une fois
 check_choix             tous les choix en sont
 check_vie               le joueur du fait
 check_blessures         les blessures du moteur : le remplaçant de la ligue, le nombre de blessés de la vraie LNH, la robustesse qui blesse
