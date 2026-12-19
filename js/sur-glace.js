@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -215,16 +215,20 @@ export function ouvrirSurGlace(ctx) {
   el.setAttribute('aria-label', 'Sur glace');
   document.body.appendChild(el);
   document.body.classList.add('sur-glace');
-  const memo = lire() || {};
-  const valide = x => x && ctx.saisons.includes(x.saison) && typeof x.club === 'string';
-  choix = {
-    A: valide(memo.A) ? memo.A : null, B: valide(memo.B) ? memo.B : null, periode: memo.periode || 180,
-    horsjeu: memo.horsjeu !== false, degagement: memo.degagement !== false, series: !!memo.series, deux: !!memo.deux,
-    difficulte: DIFFICULTES[memo.difficulte] ? memo.difficulte : 'normal', vibration: memo.vibration !== false,
-    strategie: STRATEGIES[memo.strategie] ? memo.strategie : 'equilibree',
-    uneMain: memo.uneMain !== false,
-  };
+  choix = choixDeLAffiche(lire(), ctx.saisons);
   accueil();
+}
+/* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min). */
+export function choixDeLAffiche(memo, saisons) {
+  const m = memo || {};
+  const valide = x => x && saisons.includes(x.saison) && typeof x.club === 'string';
+  return {
+    A: valide(m.A) ? m.A : null, B: valide(m.B) ? m.B : null, periode: m.periode || MATCH.periode,
+    horsjeu: m.horsjeu !== false, degagement: m.degagement !== false, series: !!m.series, deux: !!m.deux,
+    difficulte: DIFFICULTES[m.difficulte] ? m.difficulte : 'normal', vibration: m.vibration !== false,
+    strategie: STRATEGIES[m.strategie] ? m.strategie : 'equilibree',
+    uneMain: m.uneMain !== false,
+  };
 }
 
 function fermerSurGlace() {
