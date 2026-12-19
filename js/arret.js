@@ -80,16 +80,16 @@ function dosDe(M, x) {
   const h = M.humain, S = M[h], o = x.g ? x.g.options[0] : x.c ? apercuDeCarte(M, S, x.c) : null, cle = x.c ? x.c.cle : o && o.carte ? o.carte.cle : null, def = cle ? CARTES[cle] : null;
   const fam = def ? (def.sorte === 'maudite' ? 'maudite' : FAMILLE[cle] || 'base') : o.sorte === 'adjoint' ? 'adj' : 'base';
   const charges = o && o.sorte === 'adjoint' ? S.ceinture[o.cle] || 1 : 0, usage = def ? usageDe(cle) : o.sorte === 'adjoint' ? 'adjoint' : 'base';
-  // Ses moments, les premiers qui tiennent en deux lignes et le compte des autres (la maquette : « Se joue : Le désavantage, La prolongation +4 ») ; la liste entière est en grand.
-  const moments = x.raison && x.raison.match(/^se joue à : (.*)$/), liste = moments ? moments[1].split(', ') : [];
-  const lus = liste.reduce((a, g) => (!a.length || `${a.join(', ')}, ${g}`.length <= 26 ? [...a, g] : a), []);
+  // Ses moments, écrits sur la carte (`quand`, V36 tranche 4 : la situation de hockey en clair, sans sa condition, qui a sa boîte) ; la phrase entière est en grand.
+  const moments = x.raison && /^se joue à : /.test(x.raison) && def ? def.quand.split(' — ')[0] : null;
   // Chaque boîte a sa forme courte, que le dos prend quand son carton est plein (`ajusterLesDos`) ; la phrase entière reste dans la carte en grand.
-  const boite = x.raison ? { ton: 'non', texte: moments ? `Se joue : ${lus.join(', ')}${liste.length > lus.length ? ` +${liste.length - lus.length}` : ''}` : cap(x.raison), court: 'Pas à cet arrêt' } : !o ? null
-    : o.condition ? { ton: o.condition.ok ? 'oui' : 'non', texte: `${o.condition.ok ? '✓' : '✗'} ${cap(o.condition.dit)}`, court: o.condition.ok ? '✓ Condition remplie' : '✗ Pas remplie' }
+  // Une carte de badge dont le porteur n'est pas dans l'unité qui saute dit qui la porte chez toi et quoi envoyer (tranche 4 : « Stone la porte : envoie ton 2e trio »).
+  const boite = x.raison ? { ton: 'non', texte: moments ? `Se joue : ${moments[0].toLowerCase()}${moments.slice(1)}` : cap(x.raison), court: x.porteur ? `${nomCourt(x.porteur)} la porte` : 'Pas à cet arrêt' } : !o ? null
+    : o.condition ? { ton: o.condition.ok ? 'oui' : 'non', texte: `${o.condition.ok ? '✓' : '✗'} ${cap(o.condition.dit)}`, court: o.condition.ok ? `✓ ${(def && def.siCourt) || 'Condition remplie'}` : '✗ Pas remplie' }
     : o.phase && o.phase.k !== 1 ? { ton: o.phase.k > 1 ? 'oui' : 'non', texte: `${o.phase.k > 1 ? 'Dans sa phase' : 'À contre-pied'} : ${ecartPhase(o.phase.k)}` }
     : o.metier ? { ton: 'oui', texte: `★ ${nomCourt(o.metier.joueur)}, ${nomDuBadge(o.metier.badge)}`, court: `★ ${nomCourt(o.metier.joueur)}` } : charges ? { ton: '', texte: `Il te reste ${pluriel(charges, 'charge')}` } : null;
   // Le tableau a deux rangées au plus (vise, puis coûte ou durée) : une durée qui ne trouve pas sa rangée finit la ligne d'effet.
-  const fx0 = o ? ligneDEffet(o) : '', coute = o ? enJambes(o) : null, duree0 = o ? minutes(o) : null, deux = !!(o && o.vise) && !!coute && !!duree0 && !!fx0;
+  const fx0 = o ? ligneDEffet(o) : '', coute = o ? enJambes(o) : null, duree0 = (o ? minutes(o) : null) || (def && def.duree && !['—', '-'].includes(def.duree) ? def.duree : null), deux = !!(o && o.vise) && !!coute && !!duree0 && !!fx0;
   const nom = def ? (o && o.forte && !x.raison ? `${def.nom} ★` : def.nom) : o.nom, fx = deux ? `${fx0} · ${duree0}` : fx0, duree = deux ? null : duree0, vise = o && o.vise ? o.vise.nom : null;
   return { fam, prix: def ? (x.g ? o.prix : prixDe(cle)) : 0, nom, fx, vise, coute, duree, boite, niveau: def ? def.niveau || 1 : 0, morte: !!x.raison,
     usage: charges ? pluriel(charges, 'charge') : { paquet: 'pigée', unefois: 'une fois', maudite: 'maudite', base: 'toujours là' }[usage] };
@@ -119,7 +119,7 @@ function lesCartes(M) {
   const h = M.humain, m = M.attente.m[h], pris = X.E.feuille.pris || [], groupes = cartesDeLArret(M), auJeu = g => g.options.some(y => pris.includes(y.cle));
   const raison = c => (m.main.find(y => y.carte === c) || {}).raison;
   const cartes = [...M[h].main.map(c => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle);
-      return g && g.options[0].carte !== c && auJeu(g) ? { g: null, c, cle: `c:${c.id}`, raison: 'sa jumelle est déjà choisie' } : g ? { g, c, cle: g.cle } : { g: null, c, cle: `c:${c.id}`, raison: raison(c) || 'pas à cet arrêt' }; }),
+      return g && g.options[0].carte !== c && auJeu(g) ? { g: null, c, cle: `c:${c.id}`, raison: 'sa jumelle est déjà choisie' } : g ? { g, c, cle: g.cle } : { g: null, c, cle: `c:${c.id}`, raison: raison(c) || 'pas à cet arrêt', porteur: (m.main.find(y => y.carte === c) || {}).porteur || null }; }),
     ...groupes.filter(g => !g.options[0].carte && g.options[0].sorte !== 'coach').map(g => ({ g, cle: g.cle, office: true }))];
   return { cartes, auJeu, choisies: cartes.filter(x => x.g && auJeu(x.g)), jouables: cartes.filter(x => x.g && !x.office), office: cartes.filter(x => x.office), pas: cartes.filter(x => !x.g) };
 }

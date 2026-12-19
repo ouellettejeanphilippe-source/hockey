@@ -15,7 +15,10 @@
  *                    « Trente-cinq sans défaite », qui ne le disait pas ;
  *   la banque        (V36, tranche 3) 68 cartes, chacune son étage, son usage, sa famille, une seule situation, une ligne
  *                    de dos ; la table de conversion honnête ; chaque adjoint son jeu ; aucune carte morte par construction :
- *                    chaque carte à porteur en trouve un dans le quart au moins des clubs-saisons des données.
+ *                    chaque carte à porteur en trouve un dans le quart au moins des clubs-saisons des données ;
+ *   qui la porte     (V36, tranche 4, § 3.5) le match et la face lisent le même calcul (`porteursDe`, `tenantsDe`), une seule fois
+ *                    écrit ; sur une run du robot, chaque carte dit qui la porte chez toi, et une carte de badge nomme le porteur
+ *                    que le match prendrait si toute l'unité sautait ; chaque condition a sa forme courte pour le dos (`siCourt`).
  *
  *   node scripts/check_jeux.mjs
  */
@@ -161,6 +164,20 @@ exiger('chaque adjoint a son jeu (sa branche dans construire)', sansCode.length 
   const mortes = avec.filter(k => n[k] < 0.25 * clubs), basse = avec.sort((a, b) => n[a] - n[b])[0];
   exiger('aucune carte morte par construction : chaque carte à porteur en trouve un dans 25 % des clubs-saisons', clubs > 0 && mortes.length === 0,
     mortes.join(', ') || `${clubs} clubs-saisons ; la plus rare, ${basse} (${Math.round(100 * n[basse] / Math.max(1, clubs))} %)`); }
+
+// QUI LA PORTE (tranche 4) : un seul calcul, que le match et la face lisent.
+{ const RUN = fs.readFileSync(path.join(ICI, '..', 'js', 'run.js'), 'utf8'), tri = SOURCE.split('palierPorte(b, def) - palierPorte(a, def)').length - 1;
+  const lus = SOURCE.includes('porteursDe([...S.U.F.flat(), ...S.U.D.flat()]') && SOURCE.includes('tenantsDe([...F, ...D], carte.cle)') && /porteursDe\(J, cle\)/.test(RUN) && /tenantsDe\(J, cle\)/.test(RUN);
+  exiger('qui la porte : le match et la face lisent le même calcul, écrit une seule fois', lus && tri === 1, lus ? `le tri du porteur écrit ${tri} fois` : 'un des deux ne passe pas par porteursDe ou tenantsDe'); }
+{ const { jouerLaRun } = await import('./lib/run_robot.mjs'), { porteurChezToi, signesDe } = await import('../js/run.js'), { porteursDe } = await import('../js/combat.js');
+  const FINI = new Error('fini'); let S = null;
+  try { await jouerLaRun('malin', 7, { beta: true, espion: (m, x) => { if (m === 'soir' && x.R.matchs.length >= 2) { S = x; throw FINI; } } }); } catch (e) { if (e !== FINI) throw e; }
+  const muettes = [], fausses = [];
+  for (const k of cles) { const q = porteurChezToi(S, k); if (CARTES[k].sorte === 'maudite') continue; if (!q || !q.texte || !q.court) { muettes.push(k); continue; }
+    if (CARTES[k].badges) { const p = porteursDe(signesDe(S), k)[0] || null; if ((q.joueur || null) !== p) fausses.push(k); } }
+  exiger('chaque carte dit qui la porte chez toi, et une carte de badge le porteur que le match prendrait', S && muettes.length === 0 && fausses.length === 0, [...muettes, ...fausses.map(k => `${k} (autre porteur)`)].join(', ') || `${cles.length} cartes lues sur une run du robot`); }
+{ const sans = cles.filter(k => CARTES[k].si && CARTES[k].sorte !== 'maudite' && (!CARTES[k].siCourt || [...CARTES[k].siCourt].length > 20));
+  exiger('chaque condition a sa forme courte pour le dos, 20 caractères au plus', sans.length === 0, sans.join(', ') || 'toutes'); }
 
 const longs = Object.entries(CARTES).map(([k, d]) => [k, d.texte.length]).sort((a, b) => b[1] - a[1]);
 informer('les lignes d\'effet', `${longs.length} cartes ; la plus longue : ${longs[0][0]} (${longs[0][1]} caractères)`);
