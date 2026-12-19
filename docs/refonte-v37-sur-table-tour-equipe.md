@@ -265,7 +265,7 @@ Chaque nom a été cherché dans le table.js, le plateau.js et la feuille de sty
 | Les activations par tour, au plus | toutes | — | 4 au plus : 2,05 buts à 12 tours |
 | Le retour d'un tir finit le tour | non | — | oui : 2,25 buts au lieu de 2,54 à 12 tours |
 
-## 13. Ce que l'écran devra montrer de neuf (en mots ; les maquettes : docs/maquettes/v37-tour-*.html)
+## 13. Ce que l'écran devra montrer de neuf (les maquettes : `docs/maquettes/v37-tour.html`)
 
 1. **Qui a déjà joué ce tour.** Chaque pièce porte son état : à jouer, en cours (son patin ou son action dépensés), jouée. On voit d'un coup d'œil ce qu'il te reste.
 2. **Le risque avant le dé.** Sur chaque geste qui peut finir le tour, la cote ET ce qu'un raté coûterait : « 58 % · si ça rate, ton tour finit : Robinson et Shutt n'auront pas joué ». Un geste sûr se dit sûr.
@@ -273,6 +273,10 @@ Chaque nom a été cherché dans le table.js, le plateau.js et la feuille de sty
 4. **Pourquoi le tour a fini** : revirement (le geste raté, et ce qui n'a pas joué), sifflet, but, ou « tu as fini ton tour ».
 5. **Le contact** : les soutiens comptés sur la cible avant le dé (« +2 : Lemaire et Shutt »), les trois issues et leurs chances.
 6. **Le tour de l'adversaire**, pièce par pièce, comme aujourd'hui (`tourAdverse`) ; on accélère au toucher.
+
+**Les maquettes (19 déc. 2026)** : trois partis pris, à 390 × 844, 360 × 640 et 1440 × 900, sur un vrai moment (Canadiens contre Bruins 1976-77, tour 6 sur 14, les chances du moteur) et six états chacun (le début du tour, une pièce choisie, le contact, le revirement, leur tour, les trios) : **A · La porte du banc** (tes cinq en tuiles sous la glace), **B · Le socle** (deux crans sous chaque visage, la glace prend la place), **C · Le carnet du tour** (cinq cases dans l'ordre joué). Rien d'écrit sur la glace dans aucune (JP, 18 déc. : *pas de texte par dessus le jeu*). Recommandée : A. **JP tranche** : laquelle, ou quel mélange. Aucune ligne de l'écran ne se code avant.
+
+**Ce que l'écran refait fera partir de js/plateau.js** (à la tranche de l'écran, après le choix de JP ; ces noms ne sont pas dans « Ce qui part », la tranche 1 ne les touche pas) : la figurine et ses trois lettres sur la glace (`figurine`, `patineurSvg`, `gardienSvg`, `nomTrois`), remplacées par les visages ; le pas écrit dans chaque case (dans `offre` et `majGlace`), remplacé par une case teintée ; la barre du bas (`dock`) et le banc du volet (`unites`), remplacés par le panneau de la maquette choisie.
 
 ## 14. Les critères d'acceptation, et les juges
 
