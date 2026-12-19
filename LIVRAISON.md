@@ -32,6 +32,8 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
   - [x] **Tranché par JP** (19 déc. 2026, sur carte : *la version codée*) : la pige à deux et la main à sept défont *freiner pige à une* et la *main infinie* ; la Coupe du malin 2 → 10 sur 64, à surveiller (#552, 4.98.0).
   - [x] L'écran : la carte à tourner se choisit dans « Pas à cet arrêt », et les règles de l'arrêt disent la main de départ, la pige à deux, la main à sept et la page tournée (tranche 4).
   - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
+  - [x] **Les retouches de l'arrêt** (4.126.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
+  - [ ] **À trancher par JP** : le budget qui monte dans la run (14 déc.), sa forme n'est écrite nulle part ; mesuré, la Coupe 9 à 13 sur 64 selon la forme (docs/decisions.md, « Les retouches de l'arrêt »).
   - [ ] Tranches 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
 
 ## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
@@ -388,6 +390,12 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **La sauvegarde au sifflet** : l'état entier à chaque sifflet et à la pause, « Reprendre le match » à l'affiche, effacée par un match fini ou un autre commencé ; relu, le match finit au bit près comme s'il n'avait jamais été arrêté. js/physique.js `figer` `degeler`, js/util.js `generateur`, js/sur-glace.js `cap82_glace_match` — `check_glace_sauvegarde`. Les choix faits sans JP et ce qu'une série 4 de 7 demanderait de plus : docs/decisions.md.
 - [x] **Les périodes de 2 minutes par défaut** (JP, 19 déc., sur carte : « 2 minutes ») : `MATCH.periode` 120, un réglage mémorisé reste celui du joueur ; 2,10 buts par club au nouveau format — `check_physique`, `check_possession`.
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
+- [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
+- [ ] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté).
+- [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
+- [ ] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes*).
+- [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).
+- [ ] **Les sons** (JP, 19 déc. : *améliorer sfx*).
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
 ## Après la 1.0 · idées notées
