@@ -253,6 +253,9 @@ const COUPS = {
     note(c, t, { freq: 140 * al(0.15), vers: 60, gain: 0.35, att: 0.002, dec: 0.09 });
     bruit(c, t, { gain: 0.3 * al(0.2), att: 0.001, dec: 0.05, type: 'bandpass', freq: 700 * al(0.2), q: 1.2 });
   },
+  refus(c, t) {   // ton geste n'est pas permis à cet instant : un toc de bois mat, deux fois, bas et court (jamais un bip d'interface)
+    for (const d of [0, 0.07]) { note(c, t + d, { freq: 170 * al(0.05), vers: 120, gain: 0.16, att: 0.002, dec: 0.045 }); bruit(c, t + d, { gain: 0.08, att: 0.001, dec: 0.02, type: 'lowpass', freq: 500 }); }
+  },
   harpon(c, t) {
     bruit(c, t, { gain: 0.25 * al(0.15), att: 0.001, dec: 0.018, type: 'highpass', freq: 2400 });
     note(c, t, { forme: 'triangle', freq: 1500 * al(), vers: 700, gain: 0.06, att: 0.001, dec: 0.03 });

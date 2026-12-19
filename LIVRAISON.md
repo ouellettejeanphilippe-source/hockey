@@ -11,7 +11,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 
 - [x] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
-- [ ] **Les règles vraies** (4.106.0) : la page des règles corrigée pour le Rogue et le 82-0, le minimum vrai pour Sur glace, À cartes et Simulé ; un seul mot par mode de match.
+- [x] **Les règles vraies** (4.127.0) : la page des règles corrigée pour La saison et le 82-0, le minimum vrai pour À cartes, Sur glace et Simulé ; le match au plateau s'appelle « match rapide », « exhibition » reste à Simulé — `check_clarte` (une phrase qui dit un fait est liée au code qui la rend vraie ; chaque mode du titre a sa section).
 - [ ] **Les histoires jamais tirées** (4.107.0) : les six de gros match et les six de ronde, à leur moment ; les réponses qui ne se voient pas dans la feuille.
 - [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 déc. : la force des cartes repart à zéro, le Contrôle reste) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent, et de combien une saison est ratée, dans les deux Rogues — `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
 
@@ -19,10 +19,13 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
 - [x] **JP a tranché les cinq questions** (19 déc., sur carte : *Oui, avec le revirement qui finit le tour* ; un contact raté *finit le tour* ; *14 tours* ; *Les soutiens oui, l'esquive plus tard*) : la variante R-14-contact, rejouée sur le moteur d'aujourd'hui (2,73 buts, 18,2 mises en échec, 3,64 activations par tour, 208 gestes de ton camp). docs/decisions.md, « Sur table : le tour d'équipe à la Blood Bowl ».
-- [ ] **1 · Le moteur, le contact et l'IA**, l'écran au minimum (check_tour à écrire, check_regles, check_table, smoke_table, check_refonte) : en brouillon, JP l'essaie avant qu'elle parte.
+- [ ] **1 · Le moteur, le contact et l'IA**, l'écran au minimum (`check_tour`, check_regles, check_table, smoke_table, check_refonte) : codée (4.115.0, `claude/v37-tranche-1`), en brouillon ; JP l'essaie avant qu'elle parte. La recrue y est au plus simple (trois pièces par tour), choisi pour lui.
 - [x] **Les maquettes de l'écran du tour** : trois partis pris faits le 19 déc. (docs/maquettes/v37-tour.html : A la porte du banc, B le socle, C le carnet du tour) ; **JP a choisi A, telle quelle** (19 déc., sur carte).
-- [ ] **2 · L'écran du tour selon la maquette A** : les cinq tuiles sous la glace, la loupe de 7 colonnes, rien d'écrit sur la glace, des cibles de 44 px au moins au téléphone.
-- [ ] 3 · La recrue remesurée, si JP ne garde pas la forme simple. *Plus tard* : l'esquive pour tous.
+- [ ] **2 · L'écran du tour selon la maquette A** : les cinq tuiles sous la glace, la loupe de sept colonnes, rien d'écrit sur la glace, des cibles de 44 px au moins au téléphone. Codée (`claude/v37-tranche-2`, docs/refonte-v37-2-ecran-du-tour.md, `essai_tour`), fusionnée avec la tranche 1 sans essai préalable, à la demande de JP (*Fusionner et tester*).
+- [ ] 3 · La recrue remesurée, si JP ne garde pas la forme simple.
+- [ ] **4 · La reprise d'un match au milieu** (l'audit du 19 déc.) : la graine et la liste de tes gestes, rejouées ; juge `check_reprise_table`. Sur l'écran de la tranche 2.
+- [ ] À poser à JP (l'audit, devis « Les questions laissées à JP ») : l'entrée du mode (23 cases de repêchage avant le premier geste) ; rien ne survit d'un match à l'autre du tournoi.
+- [ ] *Plus tard* : l'esquive pour tous.
 
 ## Refonte · V36, la banque de cartes (JP, 18 déc. : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*)
 
@@ -33,6 +36,8 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
   - [x] **Tranché par JP** (19 déc. 2026, sur carte : *la version codée*) : la pige à deux et la main à sept défont *freiner pige à une* et la *main infinie* ; la Coupe du malin 2 → 10 sur 64, à surveiller (#552, 4.98.0).
   - [x] L'écran : la carte à tourner se choisit dans « Pas à cet arrêt », et les règles de l'arrêt disent la main de départ, la pige à deux, la main à sept et la page tournée (tranche 4).
   - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
+  - [x] **Les retouches de l'arrêt** (4.126.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
+  - [ ] **À trancher par JP** : le budget qui monte dans la run (14 déc.), sa forme n'est écrite nulle part ; mesuré, la Coupe 9 à 13 sur 64 selon la forme (docs/decisions.md, « Les retouches de l'arrêt »).
   - [ ] Tranches 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
 
 ## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
@@ -97,7 +102,7 @@ Rien ne sort du jeu : les stats et la narration restent, rangées en quatre couc
 - [ ] À poser avec le devis de leur tranche : « ton jeu, ce soir » au résultat (rejouer le match sans tes cartes : le coût à mesurer) ; la règle du coach, sa pièce « ×1,1 » et l'intention du rival, à mesurer avant de les garder au départ ; la forme de la cote aux offres ; les missions du quart I.
 - [x] **Leur gardien garde enfin** (7 déc. ; JP : *corriger*) : au Rogue, chaque club adverse partait toujours son auxiliaire (`pickGoalie` lisait un club sans `jourCourant` comme un club à l'auxiliaire imposé ; sur sept sauvegardes de robot, le numéro un avait 0 départ). Corrigé : en saison la rotation, chacun à sa vraie part ; en séries leur numéro un chaque match ; « À surveiller · Leur filet » suit le gardien du soir. Mesuré en paires sur 64 graines (`mesure_run`) : le naïf passe de 86,4 à 76,1 points et se fait congédier 39 fois sur 64 au lieu de 31, le malin de 114,4 à 112,2 (congédié 7 fois au lieu de 8) ; les cinq bornes jugées restent vertes. `check_run` (34 vérifications) le tient.
 - [ ] La difficulté d'une première run, à reprendre à la tranche 4 (la sienne) : depuis que leur numéro un garde, le robot naïf se fait congédier 39 fois sur 64.
-- [ ] La page des règles (`index.html`, « un loto de trois », « le prestige en ouvre plus ») a périmé pour le Rogue : le carnet des maquettes la remplacerait.
+- [x] La page des règles (`index.html`, « un loto de trois », « le prestige en ouvre plus ») a périmé pour le Rogue : corrigée phrase par phrase le 19 déc. 2026 (4.127.0), chaque phrase liée au code par `check_clarte` ; le carnet des maquettes la remplacerait encore, s'il se fait.
 
 ## Refonte · V25, la suite pour aujourd'hui (JP, 5 nov. : *une suite complète, pour aujourd'hui, c'est pour penser une refonte* ; *les modes de jeux doivent être séparés encore, c'est le moteur et les cartes et interface, événements et cie qui doivent changer*)
 
@@ -388,6 +393,12 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **La sauvegarde au sifflet** : l'état entier à chaque sifflet et à la pause, « Reprendre le match » à l'affiche, effacée par un match fini ou un autre commencé ; relu, le match finit au bit près comme s'il n'avait jamais été arrêté. js/physique.js `figer` `degeler`, js/util.js `generateur`, js/sur-glace.js `cap82_glace_match` — `check_glace_sauvegarde`. Les choix faits sans JP et ce qu'une série 4 de 7 demanderait de plus : docs/decisions.md.
 - [x] **Les périodes de 2 minutes par défaut** (JP, 19 déc., sur carte : « 2 minutes ») : `MATCH.periode` 120, un réglage mémorisé reste celui du joueur ; 2,10 buts par club au nouveau format — `check_physique`, `check_possession`.
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
+- [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
+- [ ] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté).
+- [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
+- [ ] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes*).
+- [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).
+- [ ] **Les sons** (JP, 19 déc. : *améliorer sfx*).
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
 ## Après la 1.0 · idées notées

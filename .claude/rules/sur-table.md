@@ -8,6 +8,8 @@ paths:
   - "scripts/smoke_table.mjs"
   - "scripts/check_table.mjs"
   - "scripts/check_regles.mjs"
+  - "scripts/check_tour.mjs"
+  - "scripts/essai_tour.mjs"
 ---
 
 # Sur table
@@ -21,3 +23,4 @@ Chaque règle est une ligne ; le script qui la prouve est nommé quand il existe
 - La cote d'un geste, le dé qu'il tire et ce que l'IA pèse lisent le même duel, habileté comprise (`duelTir`, `duelPasse`…, `HABILETES_DU_GESTE`) ; l'écran ne recopie aucune règle du moteur (le compte du cachot : `patineursEnJeu`) — `check_regles`.
 - Une étape du trajet (`m.trajet`) ne garde que des cases, jamais une pièce — `check_regles`.
 - La sensation visée (JP, 18 déc. 2026) : *comme une version plus simple de Blood Bowl*. Tranché le 19 déc. (docs/refonte-v37-sur-table-tour-equipe.md, partie 0) : le TOUR D'ÉQUIPE (chacun de tes patineurs s'active une fois, un patin et une action, dans l'ordre que tu choisis, puis l'autre camp) ; le REVIREMENT finit le tour, un contact raté compris ; QUATORZE tours par période ; le contact à soutiens et à trois issues. L'esquive pour tous attend (après le tour d'équipe joué au téléphone). Ça défait la main de la S36, et JP l'a voulu — `check_tour`.
+- L'écran du tour est la maquette A, La porte du banc (JP, 19 déc. 2026, sur carte) : RIEN D'ÉCRIT SUR LA GLACE (des visages, des anneaux, des cases teintées, le dé en points ; les mots dans la ligne dessous) ; tes cinq en tuiles, « en jeu » en rouge avant un pari qui finirait le tour ; une loupe de sept colonnes au téléphone ; chaque cible de 44 px au moins à 390 × 844 et 360 × 640 — `essai_tour`, `smoke_table`.

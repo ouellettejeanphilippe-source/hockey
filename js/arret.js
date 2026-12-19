@@ -136,7 +136,7 @@ function momentHtml(M) {
   const h = M.humain, m = M.attente.m[h], f = X.E.feuille, S = M[h], { cartes, auJeu, choisies, jouables, office, pas } = lesCartes(M);
   const choix = x => (x.g || x.t).options[0], reserve = choisies.reduce((a, x) => a + (choix(x).sorte === 'carte' ? choix(x).prix : 0), 0), reste = m.budget - reserve;
   const bouton = x => { const d = dosDe(M, x), mise = (!!x.g && auJeu(x.g)) || (!!x.t && auJeu(x.t)), tourne = !x.g && mise;
-    const dit = x.raison ? `${d.nom} · pas à cet arrêt : ${x.raison}${x.t ? (tourne ? ' · touche encore pour tourner la page' : ' · touche pour tourner la page') : ''}` : `${d.nom} · ${d.prix ? pluriel(d.prix, 'point') : 'gratuite'}${d.fx ? ` · ${d.fx}` : ''}${d.vise ? ` · vise ${d.vise}` : ''}${mise ? ' · touche encore pour la jouer' : ''}`;
+    const dit = x.raison ? `${d.nom} · pas à cet arrêt : ${x.raison}${x.t ? (tourne ? ' · touche encore pour tourner la page' : ' · touche pour tourner la page') : ''}` : `${d.nom} · ${d.prix ? pluriel(d.prix, 'point') : 'gratuite'}${d.fx ? ` · ${d.fx}` : ''}${d.vise ? ` · vise ${d.vise}` : ''}${mise ? ' · touche encore pour la jouer, ailleurs pour la reposer' : ''}`;
     return `<button type="button" class="cj-carte${mise ? ' choisie' : ''}${mise && f.dernier === x.cle ? ' vient' : ''}" data-a="toucher" data-v="${esc(x.cle)}" aria-pressed="${mise}" aria-label="${esc(dit)}">${dosLisible({ ...d, morte: d.morte && !tourne, jouer: tourne ? 'Touche : tourner la page' : mise })}</button>`; };
   const groupe = (sorte, titre, liste, tete = '') => (liste.length ? `<div class="cj-groupe ${sorte}"><p class="cj-gtete">${titre} <span>(${liste.length})</span>${tete}</p><div class="cj-rang">${liste.map(bouton).join('')}</div></div>` : '');
   const nj = jouables.length + office.length;
@@ -151,7 +151,7 @@ function momentHtml(M) {
   const change = !m.mineure && (m.toi.trio !== m.coach.trio || m.toi.paire !== m.coach.paire);
   const pts = `<span class="cj-budget" role="img" aria-label="Budget : ${pluriel(m.budget, 'point')}${reserve ? `, ${reserve} réservé${reserve > 1 ? 's' : ''}` : ''}">${Array.from({ length: m.budget }, (_, i) => `<i class="${i < reste ? 'plein' : 'reserve'}"></i>`).join('')}</span>`;
   const noms = choisies.map(x => (x.g ? choix(x).nom.replace(/ ★$/, '') : `Tourner ${CARTES[x.c.cle].nom}`)).join(' + ');
-  const sous = choisies.length ? `${noms} · ${reserve ? pluriel(reserve, 'point') : 'gratuite'} · il en reste ${reste}` : !nj ? 'le coach décide' : change ? 'sans carte : ton trio saute, le coach décide' : 'sans carte : le coach décide';
+  const sous = choisies.length ? `${noms} · ${reserve ? pluriel(reserve, 'point') : 'gratuite'} · il en reste ${reste} · touche ailleurs pour la reposer` : !nj ? 'le coach décide' : change ? 'sans carte : ton trio saute, le coach décide' : 'sans carte : le coach décide';
   // Sur un écran court (sous 700 px de haut), qui saute se plie en un bouton du bas, « Saute T1 · P1 » ; le toucher déplie la rangée des jetons.
   const pli = m.mineure ? '' : `<button type="button" class="cj-lien cj-pli" data-a="plier" aria-expanded="${!!f.saute}" aria-label="Qui saute : ${esc(nomUnite('F', m.toi.trio))}, ${esc(nomUnite('D', m.toi.paire))}">Saute <b>T${m.toi.trio + 1} · P${m.toi.paire + 1}</b></button>`;
   const bas = `<div class="cj-bas"><button type="button" class="cj-lien" data-a="main">Paquet <b>${S.pioche.length}</b></button>${pli}${pts}<button type="button" class="btn ${choisies.length ? 'gold' : 'go'} cj-mej" data-a="jouer">${choisies.length ? 'Jouer · mise en jeu' : 'Mise en jeu'}<small>${esc(sous)}</small></button></div>`;
@@ -272,6 +272,12 @@ function brassageHtml(M) {
  * l'horloge du direct. Rien ne se lit avant d'arriver : le sort d'une carte attend la seconde où le direct la règle. Une durée qui court allume tes patineurs.
  */
 const mmss = m => `${Math.floor(m)}:${String(Math.floor((m % 1) * 60)).padStart(2, '0')}`;
+/*
+ * LE VERDICT D'UNE CARTE DE TIRS (V36, les retouches de l'arrêt ; l'audit du 19 déc. 2026 : 25 cartes « tes tirs × », « leurs tirs × » n'avaient que l'anneau de leur
+ * durée) : les tirs de chaque club pendant qu'elle court, toi d'abord, et les buts, lus au journal du match jusqu'à l'horloge du direct — sous la carte, jamais sur la glace.
+ */
+export const tirsPendant = (M, h, t0, t1) => { const L = M.journal.lancers.filter(l => l.instant >= t0 - 1e-9 && l.instant <= t1 + 1e-9 && !l.retire), n = c => L.filter(l => l.cote === c).length, b = L.filter(l => l.but).length;
+  return `Tirs ${n(h)}–${n(autre(h))}${b ? ` · ${b} but${b > 1 ? 's' : ''}` : ''}`; };
 function enJeuHtml(M) {
   const E = X.E, J = E.enJeu, h = M.humain, t = E.tVu ?? M.horloge;
   const pointage = l => ['A', 'B'].map(c => M.journal.buts.filter(b => b.cote === c && b.instant <= l.t + 1e-9).length), score = l => { const p = pointage(l); return h === 'A' ? `${p[0]}-${p[1]}` : `${p[1]}-${p[0]}`; };
@@ -279,8 +285,8 @@ function enJeuHtml(M) {
     const sienne = y => String((y.cote === h ? y.carte : y.par) || '').replace(/ ★$/, '');
     const l = M.lignes.find(y => y.carte && y.t >= J.t - 1e-9 && y.t <= t + 1e-9 && sienne(y) === c.nom && verdictDe(y, h)), v = l && verdictDe(l, h), reste = c.duree ? c.duree - (t - J.t) : 0;
     const dessous = v ? `<span class="cj-sort ${v.ton}">${esc(v.mot)}${v.mot === 'But' ? ` · ${score(l)}` : ''}</span>`
-      : reste > 0 ? `<span class="cj-anneau" style="--p:${Math.round(100 * reste / c.duree)}" role="img" aria-label="Il reste ${mmss(reste)}"><span>${mmss(reste)}</span></span>`
-      : `<span class="cj-sort">${c.duree ? 'Fini' : 'En jeu'}</span>`;
+      : reste > 0 ? `<span class="cj-anneau" style="--p:${Math.round(100 * reste / c.duree)}" role="img" aria-label="Il reste ${mmss(reste)}${c.tirs ? `, ${tirsPendant(M, h, J.t, t)}` : ''}"><span>${mmss(reste)}</span></span>`
+      : `<span class="cj-sort">${c.tirs ? tirsPendant(M, h, J.t, J.t + c.duree) : c.duree ? 'Fini' : 'En jeu'}</span>`;
     const face = c.sorte === 'carte' ? { cle: c.cle, sorte: 'carte', forte: c.forte } : c.sorte === 'adjoint' ? { cle: c.cle, sorte: 'adjoint' } : { cle: c.cle, sorte: 'base', nom: c.nom, ico: c.ico };
     return `<div class="cj-joue">${faceDeJeu(face)}${dessous}</div>`;
   };
@@ -435,6 +441,13 @@ export function brancherLaMain(racine, rendre) {
   racine.addEventListener('contextmenu', e => { const b = carteDe(e); if (b) { e.preventDefault(); grand(b.dataset.v); } });
   // Le clic qui suit un glissé ou un toucher long n'est pas un toucher.
   racine.addEventListener('click', e => { if (avale) { avale = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  // REPOSER LA CARTE AU DOIGT (V36, les retouches de l'arrêt ; l'audit du 19 déc. 2026 : seul Échap défaisait le choix) : une carte choisie, un toucher
+  // hors de tout bouton — sur la glace, dans un vide de la feuille, sur un titre de groupe — la repose ; rien n'est joué. Le second toucher sur la carte la joue toujours.
+  document.addEventListener('click', e => {
+    const f = X.E && X.E.feuille; if (!f || f.sorte !== 'moment' || !(f.pris || []).length || f.grand || !racine.querySelector('.feuille.moment')) return;
+    if (e.target.closest && e.target.closest('[data-a], button, a, input, select, .cj-grand')) return;
+    GESTES_DE_L_ARRET.defaire(); rendre();
+  });
   racine.addEventListener('keydown', e => {
     const b = carteDe(e), f = X.E.feuille;
     if (e.key === 'Escape' && f && f.grand) { e.stopPropagation(); GESTES_DE_L_ARRET.petit(); rendre(); }
@@ -490,7 +503,7 @@ export const GESTES_DE_L_ARRET = {
     const f = E.feuille, v = f && f.pris && f.pris.length ? f.pris : 'coach', m = M.attente.m[M.humain];
     // Les cartes jouées restent en jeu, retournées, jusqu'au prochain arrêt (tranche 4) : leur nom, leur face, et la durée de leur effet.
     const jouees = v === 'coach' ? [] : v.map(k => m.options.find(y => y.cle === k)).filter(Boolean);
-    E.enJeu = jouees.length ? { t: M.horloge, cartes: jouees.map(o => ({ cle: o.carte ? o.carte.cle : o.cle, sorte: o.carte ? 'carte' : o.sorte === 'adjoint' ? 'adjoint' : 'base', nom: o.nom.replace(/ ★$/, ''), forte: !!o.forte, ico: o.ico, duree: Math.max(0, ...(o.effets || []).map(x => x.min || 0), o.bulle || 0) })) } : null;
+    E.enJeu = jouees.length ? { t: M.horloge, cartes: jouees.map(o => ({ cle: o.carte ? o.carte.cle : o.cle, sorte: o.carte ? 'carte' : o.sorte === 'adjoint' ? 'adjoint' : 'base', nom: o.nom.replace(/ ★$/, ''), forte: !!o.forte, ico: o.ico, duree: Math.max(0, ...(o.effets || []).map(x => x.min || 0), o.bulle || 0), tirs: (o.effets || []).length > 0 })) } : null;
     if (X.noter) X.noter({ carte: v });
     avancer(M, v);
     E.feuille = null;
