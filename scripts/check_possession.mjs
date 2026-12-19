@@ -22,14 +22,14 @@
  * pointe (MoneyPuck, Natural Stat Trick). Le jeu est un arcade (≈ 3,5 buts par match de 6 min au lieu de 0,6) : on
  * compare des parts et des rythmes par possession, pas des comptes par match.
  *
- *   node scripts/check_possession.mjs      (GLACE_MATCHS, 10 par défaut ; GRAINE, le préfixe des graines)
+ *   node scripts/check_possession.mjs      (GLACE_MATCHS, 30 par défaut, trois minutes ; GRAINE, le préfixe des graines)
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, surGlace, parametresDuPatineur, parametresDuGardien, LIGNE_BUT, BLEUE } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 
 const DT = 1 / 60;
-const N = +(process.env.GLACE_MATCHS || 10);
+const N = +(process.env.GLACE_MATCHS || 30);
 const GRAINE = process.env.GRAINE || 'possession';
 const hyp = Math.hypot;
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
@@ -178,7 +178,8 @@ informer('… personne devant le filet ; un attaquant seul dans l\'enclave (% du
 
 exiger('chaque match va au bout et compte des possessions', vraies.length > 20 * N, `${vraies.length} possessions`);
 // Les bornes du 7 nov. 2026, entre l'avant (16 matchs, la version 4 de l'arcade) et l'après (le repli, la passe sûre,
-// tenir sous pression), assez larges pour le bruit de 10 matchs :
+// tenir sous pression). Sur 30 matchs depuis le 18 déc. 2026 : à 10, les buts (≈ 2,4 par match sur 250, 18 déc.) tombaient
+// sous leur borne de 2 une fois sur cinq, au tirage (1,8 sur les dix premières graines, 2,43 sur trente).
 borne('la défense posée (l\'adversaire dans notre zone depuis 2 s) : la part de nos patineurs encore dehors (65 % avant)', S.poseeDehors / Math.max(1e-9, S.posee), 0, 0.5);
 borne('la passe réussit (66 % avant)', S.passesOk / Math.max(1, S.passes), 0.7, 0.9);
 borne('les revirements, par minute de jeu (26 avant)', S.revir / minutes, 5, 25);

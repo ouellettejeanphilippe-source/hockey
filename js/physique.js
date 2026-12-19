@@ -184,7 +184,7 @@ export const FEINTE = { ecart: 1.0, duree: 0.3, repos: 1.0, pousse: 0.9, pas: 1.
  * Perdu, il ne la touche plus : elle lui passe entre les patins ou sous la lame.
  */
 export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - (1.5 - passeur.p.passe) / 0.04), PASSE.duelMin, PASSE.duelMax);
-export const PASSE = { tendue: 2.3, pointe: 0.45, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9 };   // `detour` : le prix d'un radian entre le bâton et le coéquipier, hors du cône ; `couvert` : celui d'un adversaire sur la ligne
+export const PASSE = { tendue: 2.3, pointe: 0.45, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3 };   // `vive` : m/s, plus lente, une passe est une rondelle libre, à qui la prend ; `detour` : le prix d'un radian entre le bâton et le coéquipier, hors du cône ; `couvert` : celui d'un adversaire sur la ligne
 /*
  * LE SOUFFLE (JP, 17 déc. 2026, sur carte : *souffle et jambes* ; *la gestion de l'énergie : barebones*). Une jauge de
  * 0 à 100 sous chaque patineur. Une charge en prend `charge`, une feinte `feinte` (le turbo, qui la vidait aussi, est
@@ -901,6 +901,7 @@ function harponner(etat, s, ev) {
     if (mordu) { s.fige = FEINTE.fige; ev.push({ type: 'mordu', qui: s.id, sur: porteur.id, geste: 'harpon' }); }
     if (etat.de() < chance) {
       if (porteur) { R.porteur = null; porteur.lachee = 0.4; }
+      else { R.passeDe = null; R.passeVers = null; R.duels = null; }   // une passe harponnée en route n'en est plus une
       R.vx = c * HARPON.pousse + (etat.de() - 0.5) * 3; R.vy = n * HARPON.pousse + (etat.de() - 0.5) * 3;
       toucher(etat, s, false);
       s.lachee = 0.2;
@@ -1095,6 +1096,13 @@ function rondelle(etat, entrees, ev) {
   // Quelqu'un la prend ? À la lame, devant, si elle n'arrive pas trop vite et qu'elle est au sol ; sinon, le corps ou
   // le bâton la dévie : un coéquipier du lanceur, le bâton prêt, la redirige vers le filet ; un adversaire la bloque.
   const vol = hyp(R.vx, R.vy) > 12;
+  // Une passe morte (partie vive, retombée sous `PASSE.vive`) n'est plus une passe : sans ça, l'adversaire qui avait perdu
+  // son duel passait à travers la rondelle arrêtée, et les autres ne la prenaient qu'à `BATON.coupe` devant eux (18 déc.
+  // 2026). La passe laissée, lente dès le départ, reste une passe.
+  if (R.passeVers) {
+    if (hyp(R.vx, R.vy) >= PASSE.vive) R.passeVive = true;
+    else if (R.passeVive) { R.passeDe = null; R.passeVers = null; R.duels = null; }
+  }
   for (const s of etat.patineurs) {
     if (!s.surGlace) continue;
     if (s.lachee > 0) { s.lachee -= PAS; continue; }
@@ -1436,7 +1444,7 @@ function lancer(etat, s, vise, v, ecart, elan, montee = 0) {
   R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt;
   R.z = 0.02; R.vz = Math.max(0, montee);
   R.porteur = null;
-  R.passeDe = null; R.passeVers = null; R.duels = null;
+  R.passeDe = null; R.passeVers = null; R.duels = null; R.passeVive = false;
   s.lachee = BATON.lachee;
   s.charge = 0;
   toucher(etat, s, true);
@@ -1781,7 +1789,7 @@ function arreter(etat, genre, point, pause) {
   etat.enJeu = false;
   etat.arret = { genre, reste: pause, point };
   etat.rondelle.porteur = null; etat.rondelle.z = 0; etat.rondelle.vz = 0;
-  etat.rondelle.passeDe = null; etat.rondelle.passeVers = null; etat.rondelle.patin = null;
+  etat.rondelle.passeDe = null; etat.rondelle.passeVers = null; etat.rondelle.duels = null; etat.rondelle.patin = null;
   for (const s of etat.patineurs) { s.charge = 0; s.harpon = 0; s.elan = 0; s.feinte = 0; s.mordu = null; s.couche = 0; }
   for (const g of etat.gardiens) { g.plonge = 0; g.auSol = 0; }
   if (etat.match) etat.match.horsJeuDiffere = null;
@@ -1905,7 +1913,7 @@ function tomber(etat, ev) {
   const v = clamp(Math.sqrt(MEJ.arrivee ** 2 + 2 * RONDELLE.frottement * G * d), 2, MEJ.vitesse);
   R.vx = Math.cos(vise) * v; R.vy = Math.sin(vise) * v;
   // Une passe tirée au coéquipier : il la prend comme une passe, et les siens le savent.
-  if (cg) { toucher(etat, cg, false); cg.lachee = MEJ.lies; if (cible) { R.passeDe = cg.id; R.passeVers = cible.id; } }
+  if (cg) { toucher(etat, cg, false); cg.lachee = MEJ.lies; if (cible) { R.passeDe = cg.id; R.passeVers = cible.id; R.duels = null; R.passeVive = false; } }
   if (c[perdant]) c[perdant].lachee = MEJ.battu;
   if (etat.match) etat.match.mej[gagnant]++;
   ev.push({ type: 'mej', equipe: gagnant, vers: cible ? cible.id : null, timing });
