@@ -69,6 +69,8 @@ export const pige = (liste, g) => liste[Math.floor(g * liste.length) % liste.len
 export const mouvementReduit = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** L'ordre d'empilement calculé d'un élément (0 sans z-index). */
+/* Écrire un mot dans un nœud seulement s'il change : une boucle d'image qui réécrit le même mot refait le nœud 60 fois par seconde. */
+export const poser = (n, mot) => { if (n.textContent !== String(mot)) n.textContent = mot; };
 export const zIndex = el => Number(getComputedStyle(el).zIndex) || 0;
 
 /** Une colonne de stats par match joué (`gp` absent ou nul compte pour un match). */

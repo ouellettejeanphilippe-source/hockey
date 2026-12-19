@@ -345,6 +345,7 @@ export const BANC = { x: 5, porte: 1.4 };
  */
 export const CELEBRATION = { duree: 2.5, vitesse: 5, rayon: 1.0, frein: 1.5 };
 export const porteDuBanc = eq => ({ x: (eq === 'A' ? -1 : 1) * BANC.x, y: W / 2 - PATIN.rayon - 0.1 });
+const TAMPON_VOL = 10;   // s : l'appui du receveur pendant le vol de la passe est daté d'aussi loin devant, il vaut jusqu'à la prise
 const TAMPON = 0.10;   // le tampon d'entrée, s : un appui de passe ou de tir dans cette fenêtre avant la prise compte quand même
 export const MATCH = {
   periode: 180, prolongation: 120, surglace: 5, surglaceOT: 3, rondesFusillade: 3, retraitGardien: 90, tirDePunition: 12,
@@ -432,7 +433,7 @@ function gardienNeuf(equipe, sens, extra = {}) {
 export function nouvelleGlace(graine = 'glace') {
   const gardien = gardienNeuf('B', 1);
   const etat = {
-    mode: 'entrainement', graine, de: generateur(graine), t: 0, reste: 0, ia: null, humains: ['A'], controles: { A: 'toi', B: null }, changeTenu: {},
+    mode: 'entrainement', graine, de: generateur(graine), t: 0, reste: 0, ia: null, humains: ['A'], controles: { A: 'toi', B: null }, changeTenu: {}, changeT: {},
     rondelle: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, porteur: null, dernier: null, passeDe: null, passeVers: null },
     patineurs: [
       patineur('toi', 'A', -6, 0, 0),
@@ -456,7 +457,7 @@ export function nouvelleGlace(graine = 'glace') {
 export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, prolongation = MATCH.prolongation, humain = 'A', humains = null, ia = null, regles = {}, series = false, difficulte = 'normal' } = {}) {
   const quiJoue = humains || (humain ? [humain] : []);
   const etat = {
-    mode: 'match', graine, de: generateur(graine), t: 0, reste: 0, ia, humains: quiJoue, controles: { A: null, B: null }, changeTenu: {}, ligneTenue: {},
+    mode: 'match', graine, de: generateur(graine), t: 0, reste: 0, ia, humains: quiJoue, controles: { A: null, B: null }, changeTenu: {}, changeT: {}, ligneTenue: {},
     rondelle: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, porteur: null, dernier: null, passeDe: null, passeVers: null },
     patineurs: [], gardiens: [], equipes: {},
     compte: { tirs: 0, buts: 0, arrets: 0, poteaux: 0, echecs: 0 },
@@ -1640,9 +1641,27 @@ function passer(etat, s, baton, vise, ev) {
   // c'est le tir sur réception. Le bouton de la passe encore tenu ne redemande pas un changement.
   if (etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id) {
     etat.controles[s.equipe] = meilleur.id; (etat.receveurAu ||= {})[s.equipe] = etat.tic;
-    ev.push({ type: 'changement', qui: meilleur.id, equipe: s.equipe });
+    ev.push({ type: 'changement', qui: meilleur.id, equipe: s.equipe, passe: true });
   }
   ev.push({ type: 'passe', qui: s.id, vers: meilleur.id, soulevee: barree, revers, bande: !!bande });
+}
+/*
+ * LE CONTRÔLE SUIT LA PASSE (18 déc. 2026). Mesuré : 0,15 s après ta passe, tu tenais encore le passeur 94 fois sur 100,
+ * le receveur 2 fois ; le tir sur réception t'était donc fermé (le bouton allait au passeur, qui harponnait dans le
+ * vide). Dès que la passe part, tu tiens celui qu'elle vise. Tant qu'elle roule vers lui (`recoitUnePasse`), ses jambes
+ * vont la chercher toutes seules (le même bâton que l'IA) et tes boutons comptent : le tir tenu ou tapé part sur
+ * réception, la passe tapée repart aussitôt (le une-deux), visés par ton bâton. Reçue ou ratée, il est tout à toi.
+ */
+function suivreLaPasse(etat, de, vers, ev) {
+  const eq = de.equipe;
+  if (!etat.humains.includes(eq) || etat.controles[eq] !== de.id) return;
+  etat.controles[eq] = vers.id;
+  ev.push({ type: 'changement', qui: vers.id, equipe: eq, passe: true });
+}
+const PASSE_EN_ROUTE = 3;   // m/s : plus lente, ce n'est plus une passe qui arrive, c'est une rondelle libre
+export function recoitUnePasse(etat, s) {
+  const R = etat.rondelle;
+  return !R.porteur && R.passeVers === s.id && hyp(R.vx, R.vy) > PASSE_EN_ROUTE && (s.x - R.x) * R.vx + (s.y - R.y) * R.vy > 0;
 }
 /* Le coéquipier qui suit le porteur : derrière lui, assez près, lancé dans son sens (`LAISSEE`). */
 function suiveur(etat, s) {
@@ -1662,6 +1681,7 @@ function laisser(etat, s, m, ev) {
   R.passeDe = s.id; R.passeVers = m.id;
   s.lachee = LAISSEE.lachee;   // il patine par-dessus sans la reprendre
   ev.push({ type: 'passe', qui: s.id, vers: m.id, laissee: true });
+  suivreLaPasse(etat, s, m, ev);
 }
 
 /* ---------- le gardien ---------- */
@@ -2378,12 +2398,14 @@ function pas(etat, entrees, ev) {
   }
   // Les entrées de chacun : l'humain, sinon l'IA.
   const entreesDe = s => {
-    if (entrees[s.id]) return entrees[s.id];
+    const h = entrees[s.id];
+    if (h) return h;   // le receveur que tu tiens aussi : tu le patines (main, 19 déc. 2026, comme NHL 94 : se tourner choisit le revers)
     if (etat.mode === 'entrainement') return entreeDuPlot(s);
-    if (!etat.ia) return null;
+    if (!etat.ia) return h || null;
     if (!s.ia || (etat.tic & 3) === 0) s.ia = etat.ia(etat, s);
     return s.ia;
   };
+  const portait = etat.rondelle.porteur;
   etat.tic = (etat.tic || 0) + 1;
   const toutes = {};
   for (const s of etat.patineurs) {
@@ -2419,9 +2441,13 @@ function pas(etat, entrees, ev) {
     }
     manier(etat, s, e, ev);
     // Le tampon d'entrée : un appui de passe ou de tir sans la rondelle se mémorise pour la prise.
+    // Pour celui qui attend une passe, il vaut tout le vol : l'appui pendant qu'elle roule compte à la prise.
     if (etat.rondelle.porteur !== s.id && etat.humains.includes(s.equipe)) {
-      if (e && e.passe && !s.tenaitPasse) s.tamponPasse = etat.t;
-      if (e && e.tir && !s.tenaitTir) s.tamponTir = etat.t;
+      const vol = M && recoitUnePasse(etat, s) ? TAMPON_VOL : 0;
+      if (!vol && s.tamponPasse > etat.t) s.tamponPasse = -1;
+      if (!vol && s.tamponTir > etat.t) s.tamponTir = -1;
+      if (e && e.passe && !s.tenaitPasse && !etat.changeTenu[s.equipe]) s.tamponPasse = etat.t + vol;
+      if (e && e.tir && !s.tenaitTir) s.tamponTir = etat.t + vol;
     }
     if (s.harpon > 0) { harponner(etat, s, ev); s.harpon -= PAS; }
     if (s.harponRepos > 0) s.harponRepos -= PAS;
@@ -2453,21 +2479,53 @@ function pas(etat, entrees, ev) {
     const e = ctl ? entrees[ctl] : null;
     const porteur = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null;
     // Sans la rondelle, le bouton de la passe change de joueur (comme à la console) ; `changer` le fait aussi.
-    const veut = !!(e && (e.changer || (e.passe && etat.rondelle.porteur !== ctl)));
-    const demande = veut && !etat.changeTenu[eq];
-    // Y tenu après le coup de patin ne change pas de joueur ; ni le bouton de la passe encore tenu quand on devient le
-    // receveur (sans entrée pour lui à ce pas, ce qui était tenu le reste).
-    etat.changeTenu[eq] = e ? veut || !!e.pied : !!etat.changeTenu[eq];
+    // LE BOUTON TENU NE CHANGE QU'UNE FOIS (18 déc. 2026). L'écran adresse tes boutons à celui que tu tenais au début de
+    // l'image : après un changement, le nouveau n'avait pas d'entrée, le bouton passait pour relâché, et l'image d'après
+    // changeait encore (tenu 0,1 s, six changements, et l'on finissait sur l'un des deux au hasard). Tes boutons sont
+    // à toi, pas à un joueur : sans entrée pour le nouveau, on lit celle que tu as donnée, et rien ne se redemande.
+    const brute = e || Object.entries(entrees).map(([id, x]) => (parId(etat, id) || {}).equipe === eq ? x : null).find(Boolean) || null;
+    // La passe qui vient de partir n'est pas une demande, ni celle qu'on tape en attendant la rondelle (le une-deux).
+    const attend = !!(ctl && recoitUnePasse(etat, parId(etat, ctl)));
+    const veut = !!(brute && (brute.changer || (brute.passe && etat.rondelle.porteur !== ctl && !attend)));
+    const demande = !!e && veut && !etat.changeTenu[eq] && !(e.passe && !e.changer && portait === ctl);
+    etat.changeTenu[eq] = !!(brute && (brute.changer || brute.passe || brute.pied));   // Y tenu après le coup de patin ne change pas de joueur
     if (demande || !ctl || !parId(etat, ctl).surGlace) changerDeJoueur(etat, eq, demande, ev);
-    else if (porteur && porteur.equipe !== eq && (etat.tic & 15) === 0) {
-      const proches = plusProches(etat, eq, etat.rondelle);
-      if (proches.length > 1 && proches[0] !== ctl && proches[1] !== ctl) changerDeJoueur(etat, eq, false, ev);
+    // Tout seul, en défense : seulement si un coéquipier y sera `marge` s avant celui que tu tiens, et pas avant `tenue` s
+    // depuis le dernier changement (une hystérésis : sans elle, le jeu te reprenait ton joueur toutes les deux secondes).
+    else if (porteur && porteur.equipe !== eq && (etat.tic & 15) === 0 && etat.t - (etat.changeT[eq] ?? -9) >= ARRIVEE.tenue) {
+      const ordre = arrivees(etat, eq), moi = ordre.find(x => x[0] === ctl);
+      if (ordre.length > 1 && moi && moi[1] - ordre[0][1] > ARRIVEE.marge) changerDeJoueur(etat, eq, false, ev);
     }
   }
 }
-function plusProches(etat, eq, o) {
-  return surGlace(etat, eq).map(s => [s.id, hyp(s.x - o.x, s.y - o.y)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+/*
+ * QUI Y SERA LE PREMIER (18 déc. 2026). Le changement de joueur prenait le plus proche de la rondelle à vol d'oiseau : en
+ * défense, 4 fois sur 10 c'était un coéquipier dans le dos du porteur, qui ne le rattrape pas, alors qu'un autre était
+ * du bon côté ; et sur une rondelle libre, celui qui finissait par la prendre n'était « le plus proche » que 4 fois sur
+ * 10. C'est le problème de l'interception (la poursuite d'Apollonius : où deux mobiles arrivent en même temps) : on
+ * avance la rondelle sur sa route (libre, elle glisse et ralentit du frottement de la glace ; portée, elle va comme son
+ * porteur), par pas de `pas` s jusqu'à `horizon` s, et l'on rend le premier instant où le patineur peut y être — parti
+ * d'où son élan le porte (`elan` s de sa vitesse), à `part` de sa pointe, sa lame longue de `lame` m. Celui qui est
+ * couché se relève d'abord. Hors d'atteinte dans l'horizon : l'horizon, plus la distance qui reste.
+ * `marge` et `tenue` : le changement que le jeu fait tout seul en défense (une hystérésis, voir `pas`).
+ */
+export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0, marge: 0.8, tenue: 1 };
+function tempsDArrivee(etat, s) {
+  const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
+  const o = p || R, v = hyp(o.vx, o.vy), ux = v ? o.vx / v : 0, uy = v ? o.vy / v : 0;
+  const frein = p ? 0 : RONDELLE.frottement * G, arret = frein ? v / frein : Infinity;
+  const x0 = s.x + s.vx * ARRIVEE.elan, y0 = s.y + s.vy * ARRIVEE.elan, sol = Math.max(0, s.auSol || 0);
+  let reste = Infinity;
+  for (let t = 0; t <= ARRIVEE.horizon + 1e-9; t += ARRIVEE.pas) {
+    const tt = Math.min(t, arret), d = v * tt - frein * tt * tt / 2;
+    const x = clamp(o.x + ux * d, -L / 2, L / 2), y = clamp(o.y + uy * d, -W / 2, W / 2);
+    reste = hyp(x - x0, y - y0) - ARRIVEE.lame - s.p.vMax * ARRIVEE.part * Math.max(0, t - sol);
+    if (reste <= 0) return t;
+  }
+  return ARRIVEE.horizon + reste / (s.p.vMax * ARRIVEE.part);
 }
+const arrivees = (etat, eq) => surGlace(etat, eq).map(s => [s.id, tempsDArrivee(etat, s)]).sort((a, b) => a[1] - b[1]);
+export const premiersArrives = (etat, eq) => arrivees(etat, eq).map(x => x[0]);
 /*
  * LE CHANGEMENT À LA VOLÉE (le lot 3 ; docs/sur-glace.md § 6). Un patineur qui demande le banc (`banc`, l'IA le décide
  * par les jambes, js/glace-ia.js) et arrive à `BANC.porte` m de sa porte sort ; au même instant, le plus reposé de son
@@ -2517,13 +2575,13 @@ function sortir(s) {
   Object.assign(s, { x: (s.equipe === 'A' ? -1 : 1) * BANC.x, y: W / 2 + 1.2, vx: 0, vy: 0, charge: 0, harpon: 0, elan: 0, feinte: 0, ia: null, memo: null });
 }
 
-/* Le changement de joueur : le plus proche de la rondelle ; demandé, le suivant si c'est déjà lui. */
+/* Le changement de joueur : celui qui sera le premier à la rondelle (`premiersArrives`) ; demandé, le suivant si c'est déjà lui. */
 function changerDeJoueur(etat, eq, demande, ev) {
-  const proches = plusProches(etat, eq, etat.rondelle);
+  const proches = premiersArrives(etat, eq);
   if (!proches.length) { etat.controles[eq] = null; return; }
   let vers = proches[0];
   if (demande && vers === etat.controles[eq] && proches.length > 1) vers = proches[1];
-  if (vers !== etat.controles[eq]) { etat.controles[eq] = vers; ev.push({ type: 'changement', qui: vers, equipe: eq }); }
+  if (vers !== etat.controles[eq]) { etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq }); }
 }
 
 /**

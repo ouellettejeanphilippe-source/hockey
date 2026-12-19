@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES } from '../js/sur-glace.js';
@@ -841,8 +841,9 @@ const duel = (graine, point, appui, baton, clubs) => {
       for (const q of [...GA, ...GB]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
       const p = GA[0], v = GA[1], o = GB[0];
       p.p = parametresDuPatineur({ jeu }); o.p = parametresDuPatineur({ defense });
-      Object.assign(p, { x: 0, y: -5, cap: 0 }); Object.assign(v, { x: 10, y: -5, cap: Math.PI }); Object.assign(o, { x: 5, y: -5, cap: Math.PI });
-      Object.assign(g.rondelle, { x: 1.1, y: -4.7, vx: 0, vy: 0, porteur: p.id });
+      // tout en zone neutre : depuis que tu tiens le receveur et qu'il va chercher la passe (`suivreLaPasse`), une bleue entre eux ferait un hors-jeu
+      Object.assign(p, { x: -6, y: -5, cap: 0 }); Object.assign(v, { x: 4, y: -5, cap: Math.PI }); Object.assign(o, { x: -1, y: -5, cap: Math.PI });
+      Object.assign(g.rondelle, { x: -4.9, y: -4.7, vx: 0, vy: 0, porteur: p.id });
       g.controles.A = p.id;
       const immobiles = Object.fromEntries([...GA, ...GB].map(q => [q.id, { x: 0, y: 0 }]));
       const evD = [...avancer(g, { ...immobiles, [p.id]: { x: 1, y: 0, passe: true } }, DT)];
@@ -1050,6 +1051,70 @@ const duel = (graine, point, appui, baton, clubs) => {
 
 /* ---------- le lot 2 (2 nov. 2026) : que ça joue comme du hockey, pas comme dix joueurs qui courent ---------- */
 /* Une glace de match mise en scène : le coup d'envoi placé, puis tout le monde loin, A attaque vers les +x. */
+{
+  // LE CONTRÔLE SUIT LE JEU (18 déc. 2026) : la passe donne le receveur, le bouton tenu ne change qu'une fois, le
+  // changement prend celui qui arrivera le premier (`premiersArrives`), pas le plus proche à vol d'oiseau.
+  const scene = (graine, cote) => {
+    const e = nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+    jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), B = surGlace(e, 'B'), a = e.equipes.A.attaque;
+    for (const s of [...A, ...B]) Object.assign(s, { x: -a * 20, y: 10, vx: 0, vy: 0 });
+    return { e, A, B, a, cote };
+  };
+  const passeTenue = cote => {
+    const { e, A, a } = scene(`suit-${cote}`, cote);
+    const porteur = A[0], receveur = A[1];
+    Object.assign(porteur, { x: a * 9, y: -6 * cote, cap: a > 0 ? 0 : Math.PI });
+    Object.assign(receveur, { x: a * 13, y: 2 * cote, cap: a > 0 ? 0 : Math.PI });
+    Object.assign(e.rondelle, { x: porteur.x + a * 1.1, y: porteur.y, vx: 0, vy: 0, porteur: porteur.id });
+    e.controles.A = porteur.id;
+    const ev = [], tenus = [];
+    // comme l'écran : tes boutons vont à celui que tu tiens au début de l'image ; la passe tenue 0,2 s, puis le tir tenu
+    for (let t = 0; t < 1.2; t += DT) {
+      ev.push(...avancer(e, { [e.controles.A]: { x: 0, y: 0, passe: t > 0.05 && t < 0.25, tir: t >= 0.25 } }, DT));
+      if (t < 0.25) tenus.push(e.controles.A);
+    }
+    const p = ev.find(x => x.type === 'passe'), tir = ev.find(x => x.type === 'tir');
+    return { p, tir, receveur, changements: ev.filter(x => x.type === 'changement' && ev.indexOf(x) < ev.findIndex(y => y.type === 'prise' || y.type === 'tir')).length, tenus: tenus.slice(tenus.indexOf(receveur.id)) };
+  };
+  const essais = [passeTenue(1), passeTenue(-1)];
+  exiger('ta passe partie, tu tiens celui qu\'elle vise, et le bouton encore tenu ne te le reprend pas', essais.every(x => x.p && x.p.vers === x.receveur.id && x.changements === 1 && x.tenus.length > 5 && x.tenus.every(id => id === x.receveur.id)), essais.map(x => `${x.changements} changement(s)`).join(', '));
+  exiger('… et le tir que tu tiens pendant qu\'elle roule part sur réception, de son coup droit', essais.some(x => x.tir && x.tir.uneTemps && x.tir.qui === x.receveur.id), essais.map(x => (x.tir ? (x.tir.uneTemps ? 'sur réception' : 'un tir chargé') : 'aucun tir')).join(', '));
+  {
+    const { e, A, B, a } = scene('tenu', 1);
+    const porteur = B[0], loin = A[0], pres = A[1], autre = A[2];
+    Object.assign(porteur, { x: 0, y: 0, cap: 0 });
+    Object.assign(pres, { x: -a * 3, y: 2 }); Object.assign(autre, { x: -a * 4, y: -3 }); Object.assign(loin, { x: -a * 12, y: 8 });
+    Object.assign(e.rondelle, { x: 0.9, y: 0, vx: 0, vy: 0, porteur: porteur.id });
+    e.controles.A = pres.id;
+    const immobiles = Object.fromEntries(B.map(q => [q.id, { x: 0, y: 0 }]));
+    const ev = [];
+    for (let t = 0; t < 0.2; t += DT) ev.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0, changer: true } }, DT));
+    exiger('le bouton du changement tenu 0,2 s change de joueur une seule fois', ev.filter(x => x.type === 'changement').length === 1 && e.controles.A === autre.id, `${ev.filter(x => x.type === 'changement').length} changement(s)`);
+    // tout seul, le jeu ne te le reprend que pour un coéquipier nettement mieux placé (`ARRIVEE.marge`), pas avant `ARRIVEE.tenue` s
+    const seul = [];
+    for (let t = 0; t < 0.9; t += DT) seul.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0 } }, DT));
+    exiger('en défense, à peu près aussi bien placé qu\'un autre, le jeu te laisse ton joueur', !seul.some(x => x.type === 'changement') && e.controles.A === autre.id, `${seul.filter(x => x.type === 'changement').length} changement(s)`);
+    Object.assign(loin, { x: -a * 14, y: 9, vx: 0, vy: 0 });
+    e.controles.A = loin.id; e.changeT.A = e.t;
+    Object.assign(immobiles, Object.fromEntries(A.map(q => [q.id, { x: 0, y: 0 }])));   // personne ne va lui prendre la rondelle pendant qu'on compte
+    const tot = [], tard = [];
+    for (let t = 0; t < ARRIVEE.tenue - 0.2; t += DT) tot.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0 } }, DT));
+    for (let t = 0; t < 0.5; t += DT) tard.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0 } }, DT));
+    exiger(`… à 16 m du porteur, il te donne celui qui y sera le premier, mais pas avant ${ARRIVEE.tenue} s depuis ton dernier changement`, !tot.some(x => x.type === 'changement') && tard.filter(x => x.type === 'changement').length === 1 && e.controles.A !== loin.id, `${tot.filter(x => x.type === 'changement').length} trop tôt, ${tard.filter(x => x.type === 'changement').length} ensuite`);
+  }
+  {
+    const { e, A, B, a } = scene('arrive', 1);
+    const porteur = B[0], dansLeDos = A[0], devant = A[1];
+    Object.assign(porteur, { x: 0, y: 0, vx: -a * 8, vy: 0, cap: a > 0 ? Math.PI : 0 });
+    Object.assign(dansLeDos, { x: a * 2, y: 0.5 }); Object.assign(devant, { x: -a * 7, y: 1 });
+    Object.assign(e.rondelle, { x: -a * 0.9, y: 0, vx: -a * 8, vy: 0, porteur: porteur.id });
+    const ordre = premiersArrives(e, 'A');
+    exiger(`le porteur lancé vers ton filet : le premier arrivé est celui qui l'attend à 7 m devant, pas celui qu'il vient de semer à 2 m dans son dos (${ARRIVEE.horizon} s d'horizon)`, ordre[0] === devant.id, ordre[0] === dansLeDos.id ? 'celui du dos' : ordre[0]);
+    Object.assign(porteur, { vx: 0 }); Object.assign(e.rondelle, { vx: 0 });
+    exiger('… arrêté, c\'est le plus proche', premiersArrives(e, 'A')[0] === dansLeDos.id, premiersArrives(e, 'A')[0]);
+  }
+}
 const enScene = (graine, humain = null, bx = 15) => {
   const e = nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain, ia: decisionIA });
   jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;

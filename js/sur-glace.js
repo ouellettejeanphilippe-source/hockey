@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -39,7 +39,7 @@ import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
-import { esc, estD, entierDeGraine, hache, borne as clampN } from './util.js';
+import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN } from './util.js';
 
 const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 const SUIVI = 3;         // la vitesse à laquelle elle rattrape sa cible, par seconde (6 avant le 16 déc. 2026 ; JP : *elle bouge trop, trop brusque*)
@@ -396,12 +396,12 @@ function lancer(e) {
   if (e.match) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
   sprites.clear();
   el.innerHTML = `
-    <canvas class="sg-canvas" aria-label="La patinoire"></canvas>
+    <canvas class="sg-canvas" role="img" aria-label="La patinoire"></canvas>
     <div class="sg-haut">
       <button type="button" class="sg-btn sg-fermer" data-sg="pause" aria-label="Pause">॥</button>
-      <div class="sg-tableau" role="status"></div>
-      <button type="button" class="sg-btn" data-sg="vue" aria-pressed="false" title="Toute la glace">⤢</button>
-      ${etat.match ? '' : '<button type="button" class="sg-btn" data-sg="centre" title="La rondelle au centre">↺</button>'}
+      <div class="sg-tableau" role="group" aria-label="Le pointage"></div>
+      <button type="button" class="sg-btn" data-sg="vue" aria-pressed="false" title="Toute la glace" aria-label="Toute la glace">⤢</button>
+      ${etat.match ? '' : '<button type="button" class="sg-btn" data-sg="centre" title="La rondelle au centre" aria-label="La rondelle au centre">↺</button>'}
     </div>
     <div class="sg-flash" aria-live="polite"></div>
     <div class="sg-puissance" hidden><div class="sg-puissance-plein"></div></div>
@@ -415,7 +415,7 @@ function lancer(e) {
       <button type="button" class="sg-rond sg-rond-tir" data-doigt="tir">Tir</button>
       <button type="button" class="sg-rond sg-rond-passe" data-doigt="passe">Passe</button>
     </div>
-    <div class="sg-pause" hidden>
+    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden>
       <div class="sg-pause-carte">
         <h2>Pause</h2>
         <button type="button" class="btn go" data-pause="reprendre">Reprendre</button>
@@ -529,7 +529,8 @@ function surTouche(ev) {
  * passé le centre, sans allié dans cette direction (à `PASSE.pointe` rad près) ; sinon la passe, à celui que le bâton
  * pointe ou au mieux placé. Le tir part d'autant plus fort que le doigt filait en quittant l'écran (`fort` px/ms : le
  * frappé chargé). Sans la rondelle : le porteur adverse à `pres` m, la mise en échec, droit sur lui ; sinon, ton joueur
- * devient le plus près de la rondelle. À la mise en jeu, lever le doigt la prend à la chute.
+ * devient celui qui sera le premier à la rondelle (s'il l'est déjà, rien ne change) ; la passe en route vers toi, c'est le tir sur réception (chez eux) ou
+ * le une-deux. À la mise en jeu, lever le doigt la prend à la chute.
  *
  * AUX BOUTONS : le bâton patine, le losange fait les gestes ; lever le doigt ne fait rien.
  */
@@ -565,7 +566,11 @@ function brancherDoigt() {
         relachement = g && g.x * a > 0.3 && moi.x * a > 0 && !allie ? { tir: true, force: Math.min(1, file / UNE_MAIN.fort), g } : { passe: true, g };
       } else {
         const p = R.porteur ? etat.patineurs.find(q => q.id === R.porteur) : null, d = p ? Math.hypot(p.x - moi.x, p.y - moi.y) : 0;
-        relachement = p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, vers: p.id, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } } : { changer: true, g: null };
+        // la passe roule vers celui que tu tiens (`recoitUnePasse`) : chez eux, le tir sur réception ; ailleurs, elle repart aussitôt (le une-deux)
+        relachement = recoitUnePasse(etat, moi) ? (moi.x * a > BLEUE ? { tir: true, force: 1, g } : { passe: true, g })
+          : p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, vers: p.id, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } }
+          // déjà celui qui y sera le premier : le pouce qui se replace ne te donne pas un moins bien placé (17 fois sur 27 avant)
+          : premiersArrives(etat, eq)[0] === ctl ? null : { changer: true, g: null };
       }
     }
     doigt = null;
@@ -1718,7 +1723,7 @@ function dessiner(now) {
   cx.fillStyle = COULEURS.noir; cx.fillRect(0, 0, w, h);
   // LA SECOUSSE : l'écran tremble sur un but, une barre, une mise en échec qui renverse.
   tremble = { x: 0, y: 0 };
-  if (secousse && now - secousse.t0 < secousse.dur) {
+  if (secousse && now - secousse.t0 < secousse.dur && !mouvementReduit()) {   // l'écran ne tremble pas pour qui a demandé moins de mouvement
     const f = 1 - (now - secousse.t0) / secousse.dur;
     tremble = { x: Math.round(Math.sin(now / 7) * secousse.amp * f), y: Math.round(Math.cos(now / 9) * secousse.amp * f) };
   }
@@ -1877,9 +1882,20 @@ export function ecranDuJeu(etat, { reprise = null, debut = null } = {}) {
   const jeu = !!M && !(etat.arret || etat.mej || M.fusillade || M.ronde || M.bagarre || reprise);
   return { jeu, replie: jeu, invites: !jeu || debut == null || etat.t - debut < INVITES, kmh: !M };
 }
+/*
+ * LE DOM NE S'ÉCRIT QUE QUAND IL CHANGE (18 déc. 2026). Mesuré pendant un match au téléphone : 334 écritures et 202
+ * nœuds créés par seconde — la barre du nom refaite, sa face comprise, chaque fois que la vitesse changeait d'un km/h,
+ * et le mot des quatre boutons réécrit à chaque image. `poser` (js/util.js) compare d'abord ; la barre ne se refait que si le
+ * joueur change, sa vitesse va dans son propre nœud ; les éléments se cherchent une fois par écran (`H`).
+ */
+let H = null;
 function hud() {
   const M = etat.match;
-  const T = el.querySelector('.sg-tableau');
+  if (!H || H.el !== el || !H.T.isConnected) {
+    const q = x => el.querySelector(x);
+    H = { el, T: q('.sg-tableau'), V: q('.sg-vitesse'), barre: q('.sg-puissance'), f: q('.sg-flash'), inv: q('.sg-invites'), dg: q('.sg-doigt'), b: Object.fromEntries(['passe', 'tir', 'echec', 'changer'].map(k => [k, q(`[data-doigt="${k}"]`)])) };
+  }
+  const T = H.T;
   const vu = ecranDuJeu(etat, { reprise, debut: debutDuJeu });
   if (vu.jeu && debutDuJeu == null) debutDuJeu = etat.t;
   if (M) {
@@ -1895,39 +1911,36 @@ function hud() {
     T.classList.toggle('sg-replie', vu.replie);
   } else {
     const c = etat.compte;
-    T.textContent = `Tirs ${c.tirs} · Buts ${c.buts} · Arrêts ${c.arrets}${c.poteaux ? ` · Poteaux ${c.poteaux}` : ''}`;
+    poser(T, `Tirs ${c.tirs} · Buts ${c.buts} · Arrêts ${c.arrets}${c.poteaux ? ` · Poteaux ${c.poteaux}` : ''}`);
   }
   // LA BARRE DU NOM : la face et le nom de ton patineur (ceux des deux, à deux), ses jambes quand elles baissent. Sa vitesse et
   // celle du dernier tir, en km/h, seulement à l'entraînement : c'est là qu'on mesure ; en match, un chiffre qui défile se lit pas.
-  const V = el.querySelector('.sg-vitesse');
-  const barres = etat.humains.map(eq => {
-    const toi = etat.patineurs.find(p => p.id === etat.controles[eq]);
-    if (!toi) return '';
-    return `<span class="sg-nom" style="--eq:${couleurs[eq].bg}">${mug(toi.visage)}<span>${esc(toi.nom)}${!vu.kmh ? '' : ` · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h`}${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < 60 ? ` · jambes ${Math.round(toi.jambes)}` : ''}</span></span>`;
-  }).join('');
-  if (V.dataset.html !== barres) { V.innerHTML = barres; V.dataset.html = barres; }
+  const V = H.V;
+  const tenus = etat.humains.map(eq => etat.patineurs.find(p => p.id === etat.controles[eq])).filter(Boolean);
+  const barres = tenus.map(toi => `<span class="sg-nom" style="--eq:${couleurs[toi.equipe].bg}">${mug(toi.visage)}<span>${esc(toi.nom)}<span data-chiffres></span></span></span>`).join('');
+  if (V.dataset.html !== barres) { V.innerHTML = barres; V.dataset.html = barres; H.chiffres = [...V.querySelectorAll('[data-chiffres]')]; }
+  tenus.forEach((toi, i) => poser(H.chiffres[i], `${!vu.kmh ? '' : ` · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h`}${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < 60 ? ` · jambes ${Math.round(toi.jambes)}` : ''}`));
   const toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
-  const barre = el.querySelector('.sg-puissance');
+  const barre = H.barre;
   const charge = toi ? Math.min(1, toi.charge / BATON.charge) : 0;
-  barre.hidden = !(toi && toi.charge > 0 && etat.rondelle.porteur === toi.id);
-  barre.firstElementChild.style.width = `${Math.round(charge * 100)}%`;
+  const cache = !(toi && toi.charge > 0 && etat.rondelle.porteur === toi.id), large = `${Math.round(charge * 100)}%`;
+  if (barre.hidden !== cache) barre.hidden = cache;
+  if (barre.firstElementChild.style.width !== large) barre.firstElementChild.style.width = large;
   if (M && M.bagarre) { const B = M.bagarre; flash = { mot: `Bagarre ! ${nomDe(B.A)} ${Math.round(B.coups.A)} – ${Math.round(B.coups.B)} ${nomDe(B.B)}`, reste: 0.2 }; }
-  const f = el.querySelector('.sg-flash');
-  const mot = flash.reste > 0 && !rideau ? flash.mot : '';
-  if (f.textContent !== mot) f.textContent = mot;
+  poser(H.f, flash.reste > 0 && !rideau ? flash.mot : '');
   // LES INVITES DE BOUTONS (`ecranDuJeu`) : en match, les `INVITES` premières secondes de jeu, puis seulement à l'arrêt, quand le
   // geste change (la mise en jeu, le trio suivant, le tir de barrage, la bagarre, la reprise d'un but). À l'entraînement, toujours.
-  const inv = el.querySelector('.sg-invites');
+  const inv = H.inv;
   const html = invites();
   if (inv.dataset.html !== html) { inv.innerHTML = html; inv.dataset.html = html; }
   inv.classList.toggle('sg-efface', !vu.invites);
-  const dg = el.querySelector('.sg-doigt');
+  const dg = H.dg;
   const porte = toi && etat.rondelle.porteur === toi.id;
-  dg.querySelector('[data-doigt="passe"]').textContent = porte ? 'Passe' : etat.mej ? 'Mise' : 'Passe';
-  dg.querySelector('[data-doigt="tir"]').textContent = porte ? 'Tir' : 'Harpon';
-  dg.querySelector('[data-doigt="echec"]').textContent = porte ? '' : 'Échec';
-  dg.hidden = uneMain();
-  dg.querySelector('[data-doigt="changer"]').textContent = porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer';
+  poser(H.b.passe, porte ? 'Passe' : etat.mej ? 'Mise' : 'Passe');
+  poser(H.b.tir, porte ? 'Tir' : 'Harpon');
+  poser(H.b.echec, porte ? '' : 'Échec');
+  if (dg.hidden !== uneMain()) dg.hidden = uneMain();
+  poser(H.b.changer, porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer');
 }
 function finDuMatch() {
   if (enfin || !etat.match) return;

@@ -1135,6 +1135,7 @@ body.menu-ouvert { overflow: hidden; }
 /* Les façons de jouer un match : des pastilles, celle qu'on tient en or ; 44 px sous le doigt. */
 .placard-facons { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: var(--esp-3); }
 .placard-facon { flex: 1 1 auto; min-height: 44px; padding: 0 var(--esp-1); border: 1px solid var(--or-filet); border-radius: var(--r-0); background: color-mix(in srgb, var(--noir) 60%, transparent); color: var(--encre); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.placard-facon:hover { border-color: var(--or-vif); }
 .placard-facon[aria-pressed="true"] { border-color: var(--or-vif); background: var(--or-vif); color: var(--encre-sur-or); }
 /* Le bouton de l'affiche : doré, large, sous elle ; « Nouvelle » ou la bêta à côté, plus discrets. */
 .placard-actions { display: flex; gap: var(--esp-2); }
@@ -5260,7 +5261,7 @@ body.sur-glace { overflow: hidden; }
 /* La pause : un menu par-dessus la glace figée, au clavier, à la manette ou au doigt. */
 .sg-pause { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 60%, transparent); }
 .sg-pause[hidden] { display: none; }
-.sg-pause-carte { display: grid; gap: var(--esp-2); width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto; padding: var(--esp-4); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); }
+.sg-pause-carte { display: grid; gap: var(--esp-2); width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--esp-4); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); }
 .sg-pause-carte h2 { margin: 0 0 var(--esp-2); font: 400 var(--t-5)/1 "Bungee", var(--display); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
 .sg-pause-carte .btn:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .sg-pause-carte .btn[aria-pressed="true"] { border-color: var(--or); color: var(--or); }
