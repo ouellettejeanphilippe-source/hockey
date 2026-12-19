@@ -836,6 +836,20 @@ function dosTourne(s, q) {
   const d = hyp(q.x - s.x, q.y - s.y) || 1e-9;
   return ((q.x - s.x) * Math.cos(q.cap) + (q.y - s.y) * Math.sin(q.cap)) / d > ECHEC.derriere;
 }
+/*
+ * LE CONTACT RENVERSE-T-IL ? LA MISE EN ÉCHEC VOULUE SE CHRONOMÈTRE (NHL 94, mesuré le 18 déc. 2026 ; JP : *T'as la rom, reproduis
+ * au mieux les mécaniques, mais avec une twist 60 fps 2026*) : elle renverse si le contact tombe dans les `ECHEC.vif` premières
+ * secondes de l'élan et qu'on arrive vite - un rapprochement (`vrel` négatif) d'au moins `ECHEC.arrivee` de la pointe, plus pour
+ * un plus lourd que soi (la racine du rapport des masses) et un plus robuste (son équilibre), moins contre la bande et au
+ * double-échec ; plus tard dans l'élan, c'est une poussée. UNE COLLISION DE COURSE (sans le bouton d'élan) ne renverse que si
+ * l'écart des élans (`poids`) dépasse `CHUTE.course` fois le seuil, à plus de 4 m/s (JP, 16 déc. 2026 : *moins de perte de
+ * contrôle* ; 2,6 depuis le 17 déc. : 16,8 joueurs par minute tombaient sans que personne ait pressé le bouton, 0,9 depuis).
+ */
+function renverse(frappeur, frappe, vrel, poids, vf, contreLaBande, deuxMains) {
+  if (!(frappeur.elan > 0)) return poids > CHUTE.seuil * frappe.p.equilibre * CHUTE.course && vf > 4;
+  const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
+  return ECHEC.duree - frappeur.elan <= ECHEC.vif && Math.max(0, -vrel) >= seuilV;
+}
 function collisions(etat, ev) {
   const P = etat.patineurs.filter(s => s.surGlace);
   for (const s of P) for (const g of etat.gardiens) {
@@ -880,20 +894,7 @@ function collisions(etat, ev) {
     const poids = Math.abs(ecart) * (contreLaBande ? CHUTE.bande : 1) * (deuxMains ? DOUBLE.force : 1);
     // Lancé pendant la feinte du porteur, l'élan a mordu : il le frôle sans le renverser.
     const mordu = frappeur.elan > 0 && frappeur.mordu === frappe.id;
-    // UNE COLLISION DE COURSE NE RENVERSE PLUS COMME UNE MISE EN ÉCHEC (JP, 16 déc. 2026 : *moins de perte de contrôle*) : sans le
-    // bouton d'élan, il faut `CHUTE.course` fois le seuil pour tomber ; la mise en échec voulue garde le sien.
-    // 17 déc. 2026 : `course` de 1,4 à 2,6. À 1,4, l'IA contre l'IA, 16,8 joueurs par minute tombaient sans que personne ait
-    // pressé le bouton (le quart des possessions finissaient là) ; à 2,6, 0,9. Il reste le plein choc de face à pleine vitesse.
-    // LA MISE EN ÉCHEC VOULUE SE CHRONOMÈTRE (NHL 94, mesuré le 18 déc. 2026 ; JP : *T'as la rom, reproduis au mieux les
-    // mécaniques, mais avec une twist 60 fps 2026*) : elle renverse si le contact tombe dans les `ECHEC.vif` premières secondes
-    // de l'élan et qu'on arrive vite — un rapprochement d'au moins `ECHEC.arrivee` de la pointe, plus pour un plus lourd que
-    // soi (la racine du rapport des masses) et un plus robuste (son équilibre), moins contre la bande et au double-échec.
-    // Plus tard dans l'élan, c'est une poussée. Avant, l'écart des élans décidait : une charge de face sur un porteur lancé
-    // rebondissait. La collision de course garde l'écart des élans, à `CHUTE.course` fois le seuil.
-    const voulue = frappeur.elan > 0;
-    const rapproche = Math.max(0, -vrel), chrono = ECHEC.duree - frappeur.elan;
-    const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
-    const fort = !mordu && (voulue ? chrono <= ECHEC.vif && rapproche >= seuilV : poids > CHUTE.seuil * frappe.p.equilibre * CHUTE.course && vf > 4);
+    const voulue = frappeur.elan > 0, fort = !mordu && renverse(frappeur, frappe, vrel, poids, vf, contreLaBande, deuxMains);
     ev.push({ type: 'echec', fort, voulue, qui: frappeur.id, sur: frappe.id, poids: Math.round(poids), deuxMains });
     etat.compte.echecs++;
     if (etat.match && fort) { etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++; }
