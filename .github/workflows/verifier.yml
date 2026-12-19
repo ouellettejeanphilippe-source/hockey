@@ -78,11 +78,12 @@ on:
 permissions:
   contents: read
 
-# QUATRE TRAVAUX EN PARALLÈLE (19 déc. 2026). Un seul travail enchaînait tout : 52 à 73 minutes au mur (les juges du
-# moteur ~25 min, les navigateurs ~10, les scènes du Rogue et sa saison au doigt ~14, sa saison mesurée 11 à 19).
-# Chacun a maintenant son exécuteur (le dépôt est public : les minutes ne coûtent rien) ; le mur est celui du plus
-# long, le moteur. Rien n'est retiré. `verifier` reste le nom du verdict : il attend les quatre, et `fusionner`
-# l'attend lui.
+# DES TRAVAUX EN PARALLÈLE (19 déc. 2026). Un seul travail enchaînait tout : 52 à 73 minutes au mur (les juges du
+# moteur ~20 min, ceux de Sur table ~9, les navigateurs ~10, les scènes du Rogue et sa saison au doigt ~14, sa saison
+# mesurée 11 à 19). Chacun a maintenant son exécuteur (le dépôt est public : les minutes ne coûtent rien) : `moteur`,
+# `sur-table`, `juges-lents` (ceux qui ne tournaient nulle part), `navigateur`, `rogue-ecran`, `rogue-mesure` ; le mur
+# est celui du plus long, ~20 minutes. Rien n'est retiré. `verifier` reste le nom du verdict : il attend les six, et
+# `fusionner` l'attend lui.
 jobs:
   terrain:
     runs-on: ubuntu-latest
@@ -253,6 +254,36 @@ jobs:
       - name: Les règles du plateau tiennent
         run: MATCHS=80 node scripts/check_regles.mjs
 
+  # LES JUGES QUI NE TOURNAIENT NULLE PART (l'audit du 19 déc. 2026) : verts, semés, trop lents pour tout.mjs. À côté du
+  # moteur, ils n'allongent pas le mur (~10 min ici, ~20 pour le moteur). Ce qu'ils prouvent : .claude/rules/tests.md.
+  juges-lents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Le duel sans plan (trois périodes, leur intention, deux clubs égaux entre 40 et 55 %)
+        run: node scripts/check_duel.mjs
+
+      - name: Les promesses des histoires se recomptent dans les feuilles
+        run: node scripts/check_suivis.mjs
+
+      - name: Ce que l'écran annonce égale ce que le moteur joue
+        run: node scripts/check_chiffres.mjs
+
+      - name: Le jouer blessé, l'aggravation, les commotions
+        run: node scripts/check_retours.mjs
+
+      - name: Les jambes et la fatigue
+        run: node scripts/check_jambes.mjs
+
+      - name: Monter un palier, en paires
+        run: node scripts/check_paliers.mjs
+
   # Les juges dans Chromium, sauf ceux du Rogue : les photos, les deux fumées, un choix, l'arrêt, les dos, la synchro (~10 min).
   navigateur:
     needs: terrain
@@ -357,23 +388,24 @@ jobs:
       - name: La saison du Rogue, mesurée
         run: GRAINES=64 FILS=4 node scripts/mesure_run.mjs
 
-  # Le verdict : vert si les cinq le sont (sur-table sauté, pour une PR du Rogue seulement, compte comme vert). Il tourne
+  # Le verdict : vert si les six le sont (sur-table sauté, pour une PR du Rogue seulement, compte comme vert). Il tourne
   # même quand l'un échoue, pour que l'échec se lise ici aussi.
   verifier:
-    needs: [moteur, sur-table, navigateur, rogue-ecran, rogue-mesure]
+    needs: [moteur, sur-table, juges-lents, navigateur, rogue-ecran, rogue-mesure]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Les cinq travaux sont verts
+      - name: Les six travaux sont verts
         env:
           MOTEUR: ${{ needs.moteur.result }}
           SUR_TABLE: ${{ needs.sur-table.result }}
+          JUGES_LENTS: ${{ needs.juges-lents.result }}
           NAVIGATEUR: ${{ needs.navigateur.result }}
           ROGUE_ECRAN: ${{ needs.rogue-ecran.result }}
           ROGUE_MESURE: ${{ needs.rogue-mesure.result }}
         run: |
-          echo "moteur $MOTEUR · sur-table $SUR_TABLE · navigateur $NAVIGATEUR · rogue-ecran $ROGUE_ECRAN · rogue-mesure $ROGUE_MESURE"
-          for r in "$MOTEUR" "$NAVIGATEUR" "$ROGUE_ECRAN" "$ROGUE_MESURE"; do [ "$r" = success ] || exit 1; done
+          echo "moteur $MOTEUR · sur-table $SUR_TABLE · juges-lents $JUGES_LENTS · navigateur $NAVIGATEUR · rogue-ecran $ROGUE_ECRAN · rogue-mesure $ROGUE_MESURE"
+          for r in "$MOTEUR" "$JUGES_LENTS" "$NAVIGATEUR" "$ROGUE_ECRAN" "$ROGUE_MESURE"; do [ "$r" = success ] || exit 1; done
           [ "$SUR_TABLE" = success ] || [ "$SUR_TABLE" = skipped -a "$MOTEUR" = success ] || exit 1
 
   # La fusion par le CI (JP, 7 nov. 2026) : une PR verte se fusionne seule, comme l'auto-merge de GitHub.
