@@ -197,7 +197,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
     for (let k = 0; k < 600 && !graine; k++) {
       const { A, B } = equipes();
       const m = table.nouveauMatch(A, B, `tb-${k}`);
-      let g = 0; while (!m.fini && g++ < 4000) table.iaPresence(m);
+      let g = 0; while (!m.fini && g++ < 4000) table.iaTour(m);
       if (m.fusillade) {
         graine = `tb-${k}`;
         const v = m.fusillade.A > m.fusillade.B ? 'A' : 'B';
@@ -212,7 +212,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
       graine, titre: 'Essai', sousTitre: 'Les tirs de barrage',
       ctx: {
         esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, niveau: () => 'PRO',
-        preparer: m => { let g = 0; while (!m.fini && g++ < 4000) table.iaPresence(m); },
+        preparer: m => { let g = 0; while (!m.fini && g++ < 4000) table.iaTour(m); },
       },
       onTermine: r => { window.__tb = r; },
     });
@@ -268,7 +268,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
           for (let g = 0; !m.fini && g < 4000; g++) {
             const p = table.porteur(m);
             if (m.tour === 'A' && p && p.eq === 'A' && table.peutTirer(m, p)) { window.__tirPret = true; return; }
-            table.iaPresence(m);
+            table.iaTour(m);
           }
         },
       },
@@ -605,11 +605,9 @@ while (tours++ < 4000) {
     autres: [...document.querySelectorAll('#tableModal [data-geste]')].map(b => b.dataset.geste),
     modes: [...document.querySelectorAll('#tableModal [data-mode]')].map(b => b.dataset.mode),
     modeOn: document.querySelector('#tableModal [data-mode].on')?.dataset.mode || null,
-    finTour: !!document.querySelector('#tableModal .t-fin-tour'),
-    // Le mot de la fin de main, lu pendant la main adverse (S42) ; et le
-    // libellé du bouton qui saute la main, qui ne doit plus dire « Passer ».
+    // Le mot de la fin du tour, lu pendant le tour adverse (S42) ; et le libellé du bouton qui finit le tour (V37).
     motFin: (document.querySelector('#tableModal .t-dock-attente b') || {}).textContent || '',
-    passer: (document.querySelector('#tableModal .t-passer') || {}).textContent || '',
+    finir: (document.querySelector('#tableModal .t-finir') || {}).textContent || '',
     fin: !!document.querySelector('#tableModal .t-resultat'),
     unites: !!document.querySelector('#tableModal .t-seg button:not(.on):not([disabled])'),
     // S75b : de combien la barre du bas mord sur la glace (0 attendu), et dans quel état.
@@ -774,28 +772,23 @@ while (tours++ < 4000) {
     const piece = !modesVus.has('passe') && etat.porteurJouable ? etat.porteurJouable : etat.jouablesCases[0];
     await page.click(caseDe(piece)); pieces++; await page.waitForTimeout(50); continue;
   }
-  // Un déplacement et une action par main (S36) : quand rien ne peut
-  // dépenser ce qui reste, on rend la main ; on ne renonce à la présence
-  // que si la main n'était pas entamée.
-  const fa = await page.$('#tableModal .t-fin-tour');
+  // LE TOUR D'ÉQUIPE (V37) : quand plus aucune pièce n'a rien à jouer, on finit son tour.
+  if (etat.finir && etat.finir.trim() !== 'Finir mon tour') passerMal = etat.finir.trim();
+  const fa = await page.$('#tableModal .t-finir');
   if (fa) { await fa.click(); activationsFinies++; await page.waitForTimeout(60); continue; }
-  if (etat.passer && etat.passer.trim() !== 'Passer la main') passerMal = etat.passer.trim();
-  const fp = await page.$('#tableModal .t-passer');
-  if (fp) { await fp.click(); await page.waitForTimeout(60); continue; }
   break;
 }
 
 const pointage = await page.textContent('#tableModal .tb-score').catch(() => '');
 console.log(`   ${gestes} gestes joués, ${relances} relance(s) d'équipe, ${changements} changement(s) de trio, ${pieces} changements de pièce, ${alternances} fois l'adversaire a joué juste après mon geste, ${activationsVues} une-deux offert(s), ${activationsFinies} activation(s) finie(s) au bouton`);
-if (!alternances) errors.push('l\'adversaire n\'a jamais joué entre deux de mes gestes : l\'alternance une pièce à la fois ne se joue pas');
+if (!alternances) errors.push('l\'adversaire n\'a jamais joué après mon tour : les tours d\'équipe n\'alternent pas');
 console.log(`   gestes offerts par la carte : ${[...vus].sort().join(', ') || 'aucun'}`);
-/* LA MAIN SE LIT (S42). JP : *je comprends définitivement pas comment se
-   jouent les mains*. Pendant la main adverse, la barre dit pourquoi la mienne
-   a fini ; et le bouton qui saute la main dit « Passer la main », jamais
-   « Passer » tout court — c'était le mot du mode qui passe la rondelle. */
-console.log(`   fins de main lues pendant la main adverse : ${[...motsFin].join(' · ') || 'aucune'}`);
-if (!motsFin.size) errors.push('la barre ne dit jamais pourquoi ma main a fini pendant la main adverse');
-if (passerMal) errors.push(`le bouton qui saute la main dit « ${passerMal} » au lieu de « Passer la main »`);
+/* LE TOUR SE LIT (S42, V37). JP : *je comprends définitivement pas comment se
+   jouent les mains*. Pendant le tour adverse, la barre dit pourquoi le mien
+   a fini ; et le bouton qui le finit dit « Finir mon tour ». */
+console.log(`   fins de tour lues pendant le tour adverse : ${[...motsFin].join(' · ') || 'aucune'}`);
+if (!motsFin.size) errors.push('la barre ne dit jamais pourquoi mon tour a fini pendant le tour adverse');
+if (passerMal) errors.push(`le bouton qui finit le tour dit « ${passerMal} » au lieu de « Finir mon tour »`);
 console.log(`   modes offerts : ${[...modesVus].sort().join(', ') || 'aucun'} · ${modesJoues} joués par mode, ${degagements} dégagement(s), ${sauts} verdict(s) sautés en touchant la glace`);
 if (!modesVus.has('deplacer') || !modesVus.has('passe')) errors.push(`les modes Patiner et Passer n'ont pas tous deux été offerts : ${[...modesVus].join(', ')}`);
 /*

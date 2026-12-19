@@ -6152,7 +6152,7 @@ button.rn-carte-p { cursor: pointer; }
 .tb-b b { color: var(--t-b-ink, var(--encre)); background: var(--t-b, var(--fond-2)); padding: 2px 9px; border-radius: var(--r-1); }
 .tb-milieu { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .tb-periode { font: 800 var(--t-1)/1.3 var(--display); letter-spacing: 0.09em; text-transform: uppercase; color: var(--or); }
-.tb-presence { font-size: var(--t-1); color: var(--encre-3); white-space: nowrap; }
+.tb-tours { font-size: var(--t-1); color: var(--encre-3); white-space: nowrap; }
 /* La ligne d'état tient sur UNE ligne : ce qui ne tient pas se coupe, la bannière d'un but se pose par-dessus. */
 .tb-etat { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-2); padding: 5px 12px 7px; border-top: 1px solid var(--filet-2); flex-wrap: nowrap; white-space: nowrap; min-height: 31px; }
 .tb-tour { font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -6265,6 +6265,7 @@ button.rn-carte-p { cursor: pointer; }
   border-radius: var(--r-1); color: var(--pi); font-family: var(--display); line-height: 1; text-align: center;
 }
 .t-piece.etourdi { opacity: 0.38; }
+.t-piece.jouee { filter: grayscale(0.85); opacity: 0.6; }   /* V37 : elle a joué ce tour-ci */
 .t-figurine { position: absolute; top: -1px; left: 0; width: 100%; height: var(--t-hauteur-joueur); }
 .t-piece.sienne .t-figurine { transform: scaleX(-1); }
 .t-role { position: absolute; left: 0; width: 100%; top: calc(var(--t-hauteur-joueur) * 0.56 - 1px); transform: translateY(-50%); font-size: min(var(--t-hauteur-nom), 15px); font-weight: 800; }
@@ -6290,18 +6291,16 @@ button.rn-carte-p { cursor: pointer; }
 .t-dock-consigne { font-size: var(--t-2); font-weight: 600; color: var(--encre-2); line-height: 1.25; }
 .t-dock-consigne i { font-style: normal; font-size: var(--t-1); color: var(--encre-3); margin-left: 4px; }
 .t-dock-regle { color: var(--encre); }
-.t-dock-sans .t-budget { margin-right: auto; }
+.t-dock-sans .t-reste { margin-right: auto; }
 .t-dock-aide { font-family: inherit; font-size: var(--t-1); font-weight: 600; color: var(--or); white-space: normal; line-height: 1.25; }
 .t-dock-ligne button { flex: 0 0 auto; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; padding: 0 11px; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); border-radius: var(--r-1); cursor: pointer; white-space: nowrap; min-height: 32px; display: inline-flex; align-items: center; }
 .t-volet-btn i { font-style: normal; color: var(--encre-3); }
 /* Le budget de la main se lit, il ne se touche pas : un point d'or qui s'éteint une fois dépensé. */
-.t-budget { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 9px; margin-right: auto; padding-left: 2px; }
-.t-budget i { font-style: normal; font: 700 var(--t-1)/1.3 var(--display); text-transform: uppercase; border: 0; border-radius: 0; padding: 0; color: var(--encre-2); display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.08em; }
-.t-budget i::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--or); flex: 0 0 auto; }
-.t-budget i.fait { border-color: var(--filet-2); color: var(--encre-3); text-decoration: none; }
-.t-budget i.fait::before { background: transparent; box-shadow: inset 0 0 0 1px var(--filet); }
-.t-budget b { font: 700 var(--t-1)/1.3 var(--display); letter-spacing: 0.04em; color: var(--encre-2); align-self: center; margin-right: 2px; }
-.t-budget i b { color: inherit; font-size: inherit; margin-right: 3px; }
+.t-reste { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 9px; margin-right: auto; padding-left: 2px; }
+.t-reste i { font-style: normal; font: 700 var(--t-1)/1.3 var(--display); text-transform: uppercase; border: 0; border-radius: 0; padding: 0; color: var(--encre-2); display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.08em; }
+.t-reste i::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--or); flex: 0 0 auto; }
+.t-reste i.fait { border-color: var(--filet-2); color: var(--encre-3); text-decoration: none; }
+.t-reste i.fait::before { background: transparent; box-shadow: inset 0 0 0 1px var(--filet); }
 /* Le duel prend la barre : la question et Annuler sur la première ligne, les gestes se replient au lieu de déborder. */
 .t-dock-duel .t-dock-aide { flex: 1 1 auto; min-width: 0; }
 .t-dock-duel .t-annuler { flex: none; margin-left: auto; color: var(--encre-2); }
@@ -6309,7 +6308,7 @@ button.rn-carte-p { cursor: pointer; }
 .t-dock-gestes:empty { display: none; }
 .t-dock-gestes .t-geste { flex: 0 0 auto; white-space: nowrap; }
 .t-dock-gestes .t-geste i { display: none; }
-.t-dock-gestes .t-fin-tour, .t-dock-gestes .t-passer { margin-left: auto; }
+.t-dock-gestes .t-finir { margin-left: auto; }
 .t-dock .t-de { margin: 0; padding: 6px 8px; width: 100%; }
 
 /* ---- Le volet : la fiche, le banc des trios et le fil ; au téléphone il glisse par-dessus le bas de la glace ---- */

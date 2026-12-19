@@ -53,8 +53,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { autoRoster, registerHiddenRatings, getHiddenRatings, SLOTS } from '../js/sim.js';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { equipeDeTable, jouerMatchAuto, nouveauMatch, iaPresence, resultatDe, gagnantDuMatch,
-         statsDeTable, PERIODES, PRESENCES_PAR_PERIODE, GABARITS, TIRS,
+import { equipeDeTable, jouerMatchAuto, nouveauMatch, iaTour, resultatDe, gagnantDuMatch,
+         statsDeTable, PERIODES, GABARITS, TIRS,
          surLaGlace, essouffle, eqDe, porteur, enJeu, caseDeLaRondelle, FILET_HAUT, BUT_COL } from '../js/table.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -128,7 +128,7 @@ for (let i = 0; i < MATCHS; i++) {
   const B = equipeDeTable(b.nom, b.tag, b.roster, 'B');
   const m = nouveauMatch(A, B, `t${i}`);
   let presences = 0;
-  while (!m.fini && presences++ < 4000) { if (m.periode === PERIODES + 1 && !m.prolongation) break; iaPresence(m); }
+  while (!m.fini && presences++ < 4000) { if (m.periode === PERIODES + 1 && !m.prolongation) break; iaTour(m); }
   const r = resultatDe(m);
   if (m.prolongation) prolongations++;
   buts += r.gfA + r.gfB; tirs += r.A.tirs + r.B.tirs; n += 2;
@@ -236,26 +236,24 @@ if (MATCHS >= 40) {
 
 /* ---------- les gestes par présence : la vitesse du jeu ---------- */
 {
-  // Un déplacement et une action par main (S36) : `iaPresence` joue UNE main,
-  // et un tour en compte jusqu'à dix. La vitesse se lit en gestes par PRÉSENCE
-  // D'ÉQUIPE — deux par tour (`m.tours`) — soit cinq mains au plus : mesuré
-  // 6,1 (1,7 geste par main, l'IA laisse souvent l'action). La cible était
-  // 4 à 6 quand une activation était une pièce ; elle suit la règle.
+  // LE TOUR D'ÉQUIPE (V37) : `iaTour` joue un tour entier, chacun de ses
+  // patineurs une fois (un patin et une action au plus, plus le une-deux et
+  // la reprise). La vitesse se lit en gestes par tour d'équipe — deux par
+  // ronde (`m.tours`). Le prototype : 4,9 ; le moteur, mesuré ici : 4,4.
   let gestes = 0, presences = 0;
   for (let i = 0; i < 40; i++) {
     const a = clubs[(i * 71) % clubs.length];
     const b = clubs[(i * 197 + 11) % clubs.length];
     const m = nouveauMatch(equipeDeTable(a.nom, a.tag, a.roster, 'A'), equipeDeTable(b.nom, b.tag, b.roster, 'B'), `g${i}`);
     let garde2 = 0;
-    while (!m.fini && garde2++ < 4000) gestes += iaPresence(m).length;
+    while (!m.fini && garde2++ < 4000) gestes += iaTour(m).length;
     presences += 2 * (m.tours || 0);
   }
-  // UNE MAIN PAR TOUR CHACUN (S38) : la présence d'équipe est une seule main,
-  // un déplacement et une action au plus. L'IA en dépense 1,5 en moyenne
-  // (elle laisse souvent l'action) ; sous 1,2 elle passe son tour, au-dessus
-  // de 2 c'est que le tour n'est plus une main.
-  console.log(`  gestes par main             ${(gestes / presences).toFixed(2)}   (cible : 2 à 4)`);
-  borne('gestes par main', gestes / presences, 2, 4);
+  // Sous trois, l'IA passe ses tours (la S32 : 1,4 activation par présence) ;
+  // au-dessus de sept, le tour ne tient plus au téléphone. `check_tour` juge
+  // les activations et la durée en gestes, plus finement.
+  console.log(`  gestes par tour d'équipe    ${(gestes / presences).toFixed(2)}   (cible : 3 à 7)`);
+  borne('gestes par tour d\'équipe', gestes / presences, 3, 7);
 }
 
 /* ---------- la fatigue : est-ce qu'elle mord, et combien ---------- */
@@ -268,7 +266,7 @@ if (MATCHS >= 40) {
     let g = 0;
     while (!m.fini && g++ < 200) {
       for (const x of surLaGlace(m)) { mesures++; if (essouffle(m, x)) essouffles++; }
-      iaPresence(m);
+      iaTour(m);
     }
   }
   console.log(`  pièces essoufflées          ${(100 * essouffles / mesures).toFixed(1)} % des présences`);
@@ -430,13 +428,15 @@ if (jugeable) exiger('la parité est ORDONNÉE',
 
 /*
  * LE NIVEAU RECRUE EST PLUS FACILE, ET IL L'EST DE CE QU'ON A DIT (S75).
- * L'IA Pro joue contre la même IA en Recrue (elle passe sa main après un
- * geste, elle ne relance pas), puis contre elle-même : mêmes clubs, mêmes
+ * L'IA Pro joue contre la même IA en Recrue (V37 : elle n'active que trois
+ * pièces par tour, elle ne relance pas ; avant, elle passait sa main après un
+ * geste), puis contre elle-même : mêmes clubs, mêmes
  * graines, en paires. Mesuré sur 200 paires de clubs pris au hasard : 95
  * victoires sur 100 contre la recrue, 4,2 buts à 0,6 ; 51 contre la Pro. Ici
  * les clubs sont RANGÉS par force et le camp A tombe plus souvent sur un
  * fort (la Pro contre la Pro y gagne 54 fois) : 100 sur 100, 4,8 à 0,3 avec
- * la recrue de S75 ; 96, 5,2 à 1,1 et 4 lancers avec l'élastique (S75b).
+ * la recrue de S75 ; 96, 5,2 à 1,1 et 4 lancers avec l'élastique (S75b) ;
+ * 88, 3,4 à 1,3 et 2,9 lancers avec la recrue du tour d'équipe (V37).
  * Le plancher dit que la recrue reste une recrue. Le plafond ne porte pas
  * sur ses victoires — contre l'IA Pro, jouer un geste par main ne gagne
  * presque jamais, et c'est voulu : l'IA Pro, c'est le joueur qui n'a plus
@@ -452,7 +452,7 @@ if (jugeable) exiger('la parité est ORDONNÉE',
     const jouer = recrue => {
       const m = nouveauMatch(equipeDeTable(a.nom, a.tag, a.roster, 'A'), equipeDeTable(b.nom, b.tag, b.roster, 'B'), `niveau-${i}`, { recrue });
       let g = 0;
-      while (!m.fini && g++ < 4000) iaPresence(m);
+      while (!m.fini && g++ < 4000) iaTour(m);
       return resultatDe(m);
     };
     const pro = jouer(null), rec = jouer('B');
@@ -490,7 +490,7 @@ if (jugeable) exiger('la parité est ORDONNÉE',
     while (!m.fini && g++ < 4000) {
       if (m.periode === PERIODES + 1 && !m.prolongation) break;
       const joue = m.tour;
-      iaPresence(m);
+      iaTour(m);
       const ici = caseDeLaRondelle(m), qui = porteur(m) ? porteur(m).eq : '';
       const postes = new Map(eqDe(m, joue).pieces.filter(x => x.poste).map(x => [x, x.poste]));
       C.tenus += postes.size;
@@ -515,7 +515,7 @@ if (jugeable) exiger('la parité est ORDONNÉE',
   }
   exiger('chaque pièce de l\'IA tient un poste de la formation', C.tenus > 1000, `${C.tenus} lectures`);
   // Mesuré sur 40 matchs : 26,7 % des mains quand le poste tenu n'était pas passé, 18,3 % depuis ; ici 16,6 %.
-  borne('le poste change d\'une main à l\'autre, la rondelle immobile', C.change / Math.max(1, C.n), 0, 0.22);
+  borne('le poste change d\'un tour à l\'autre, la rondelle immobile', C.change / Math.max(1, C.n), 0, 0.22);
 }
 
 verdict('Le plateau tient-il ses cibles ?');

@@ -23,14 +23,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { autoRoster, registerHiddenRatings } from '../js/sim.js';
 import {
-  COLS, RANGS, RANG_MIN, RANG_MAX, BUT_COL, PERIODES, PRESENCES_PAR_PERIODE, PRESENCES_PROLONGATION, POSSESSIONS_PAR_PERIODE, POSSESSIONS_PROLONGATION,
-  equipeDeTable, nouveauMatch, iaPresence, iaGeste, finirMain, resultatDe, surLaGlace, porteur, libre, eqDe,
+  COLS, RANGS, RANG_MIN, RANG_MAX, BUT_COL, PERIODES, TOURS_PAR_PERIODE, TOURS_PROLONGATION, activer,
+  equipeDeTable, nouveauMatch, iaTour, iaGeste, finirTour, resultatDe, surLaGlace, porteur, libre, eqDe,
   statsDeTable, uniteDe, changerUnite, souffleDe, souffleMax, PUNITION_TOURS, peutJouer, deplacementsDe, ciblesEchecDe,
   reglesDuPlateau, peutTirerDe, distanceAuFilet, PORTEE_TIR, caseJouable, estFilet, ROLES_PROLONGATION,
   TRAJETS, caseDeLaRondelle, PORTEE_RELANCE, FILET_HAUT, MJ_FOND, MJ_NEUTRE,
   deplacer, appliquerPasse, appliquerTir, appliquerDevie, appliquerEchec, ciblesFondDe,
   enJeu, passer, tirer, mettreEnEchec, voler,
-  peutBouger, appliquerDejouer, peutRetirerGardien, retirerGardien, expliquerGeste, modEsquive,
+  patinLibre, appliquerDejouer, peutRetirerGardien, retirerGardien, expliquerGeste, modEsquive,
   modTir, chancesDe, PERIODES_ECLAIR, finirPresence, relanceIA,
 } from '../js/table.js';
 import { adverse } from '../js/util.js';
@@ -207,8 +207,7 @@ const REGLES = [
     if (m.periode < 1) return `période ${m.periode}`;
     if (!m.prolongation && m.periode > PERIODES) return `période ${m.periode} sans prolongation`;
     if (m.prolongation && m.periode !== PERIODES + m.prolongation) return `prolongation ${m.prolongation} en période ${m.periode}`;
-    const max = (m.prolongation ? PRESENCES_PROLONGATION : PRESENCES_PAR_PERIODE) * 2;
-    if (m.presence < 1 || m.presence > max) return `présence ${m.presence} sur ${max}`;
+    if (m.presence < 1) return `ronde ${m.presence}`;
     return null;
   }],
 
@@ -219,11 +218,11 @@ const REGLES = [
     return null;
   }],
 
-  ['la possession se compte, et la période ne la dépasse pas', m => {
-    if (m.possessions < 0) return `possessions ${m.possessions}`;
-    const max = m.prolongation ? POSSESSIONS_PROLONGATION : POSSESSIONS_PAR_PERIODE;
-    // Elle finit au premier arrêt de jeu APRÈS la dernière : un tour de plus au plus, jamais deux.
-    if (m.possessions > max + 2) return `${m.possessions} possessions pour un maximum de ${max}`;
+  // LE TOUR D'ÉQUIPE (V37) : la période compte ses quatorze tours chacun, jamais plus, et un tour n'active pas plus de pièces qu'il y en a.
+  ['les tours se comptent, et la période ne les dépasse pas', m => {
+    const max = m.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
+    for (const c of ['A', 'B']) if (m.toursJoues[c] < 0 || m.toursJoues[c] > max) return `${c} a joué ${m.toursJoues[c]} tours pour un maximum de ${max}`;
+    if (m.encours.activees > eqDe(m, m.tour).pieces.length) return `${m.encours.activees} activations pour ${eqDe(m, m.tour).pieces.length} pièces`;
     return null;
   }],
 
@@ -321,7 +320,7 @@ for (let i = 0; i < MATCHS; i++) {
     // On vérifie entre CHAQUE geste, pas seulement entre deux présences :
     // un chevauchement ou une rondelle perdue peut naître et disparaître à
     // l'intérieur d'une même présence sans qu'on le voie jamais.
-    iaPresence(m, (type, piece) => {
+    iaTour(m, (type, piece) => {
       gestesTotal++; parType[type] = (parType[type] || 0) + 1;
       // ON NE TIRE QUE DE LA ZONE OFFENSIVE. C'est ce qui a fait disparaître
       // les « buts randoms du milieu » : 28 % des buts venaient de la zone
@@ -378,7 +377,7 @@ console.log(`  avantage en prolongation    ${avantagesEnProlongation.size} match
 // AUCUN DÉGAGEMENT REFUSÉ N'EST JAMAIS SIFFLÉ (1.0 · J4-P7) : le geste n'existe plus de sa propre zone, donc personne ne peut le commettre.
 if (icingsTotal) { console.log(`  ✗ ${icingsTotal} dégagement(s) refusé(s) sifflé(s) : le geste ne devrait pas exister de sa propre zone`); echecs++; }
 else console.log('  ✓ aucun dégagement refusé sifflé : le geste n\'existe pas de sa propre zone');
-console.log(`  activations par match        ${(presencesTotal / MATCHS).toFixed(1)} (une main à la fois, en alternance ; ${PERIODES} × ${POSSESSIONS_PAR_PERIODE} possessions, ${PRESENCES_PAR_PERIODE} tours au plus par période)`);
+console.log(`  tours d'équipe par match     ${(presencesTotal / MATCHS).toFixed(1)} (${PERIODES} périodes de ${TOURS_PAR_PERIODE} tours chacun, et la prolongation)`);
 console.log(`  gestes joués                 ${Object.entries(parType).sort((a, b) => b[1] - a[1]).map(([k, v]) => (100 * v < gestesTotal ? `${k} ${(v / MATCHS).toFixed(1)} par match` : `${k} ${(100 * v / gestesTotal).toFixed(0)} %`)).join(' · ')}`);
 /* CHAQUE GESTE DOIT ÊTRE JOUÉ AU MOINS UNE FOIS : un geste que personne
    n'utilise jamais est une règle morte, et une règle morte est un mensonge
@@ -512,20 +511,23 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const mj = siffle(m, 'Dégagement refusé');
     juger('forcée quand même : DÉGAGEMENT REFUSÉ, mise au jeu dans SA zone', !!mj && mj.point.r === MJ_FOND[1], `${dernieres(m, 2)}${mj ? ` · point ${mj.point.r},${mj.point.c}` : ''}`);
   }
-  // 12. L'ordre patin / placement est libre (1.0 · J4-P4) : un ailier se place d'abord, le porteur garde son patin.
+  // 12. Le tour d'équipe (V37) : l'ailier patine d'abord, puis le porteur ; l'ailier, dont l'activation est finie, n'a plus rien.
   {
     const { m, p, piece } = scene({ 'A-C': [Z + 2, 6], 'A-AG': [Z + 4, 2] }, 'A-C');
     const ailier = piece('A-AG');
+    activer(m, ailier);
     const d = deplacer(m, ailier, { r: Z + 3, c: 2 });
-    juger('après le placement d\'un ailier, le porteur peut encore patiner',
-      d.ok && m.main.place && !m.main.bouge && peutBouger(m, p), `place=${m.main.place} bouge=${m.main.bouge} porteur peut bouger=${peutBouger(m, p)}`);
+    const porteurLibre = patinLibre(m, p);
+    activer(m, p);
+    juger('à ton tour, chacun joue une fois : l\'ailier patine, puis le porteur ; l\'ailier activé avant lui a fini',
+      d.ok && porteurLibre && ailier.fait && !patinLibre(m, ailier) && m.encours.activees === 2, `porteur libre=${porteurLibre} · ailier fini=${!!ailier.fait} · ${m.encours.activees} activées`);
   }
   // 13. La feinte rend l'élan (1.0 · J4-P6) : le patin de la main dépensé, une feinte réussie remet le porteur en route.
   {
     const { m, p, piece } = scene({ 'A-C': [Z + 2, 6], 'B-DG': [Z + 1, 6] }, 'A-C');
-    m.main.bouge = true; p.deplace = true;
+    p.deplace = true;
     appliquerDejouer(m, p, piece('B-DG'), { reussi: true });
-    juger('après une feinte réussie, le porteur repart même si le patin de la main est dépensé', peutBouger(m, p), `echappee=${!!p.echappee} deplace=${!!p.deplace}`);
+    juger('après une feinte réussie, le porteur repart même s\'il a déjà patiné', patinLibre(m, p), `echappee=${!!p.echappee} deplace=${!!p.deplace}`);
   }
   // 14. La cote affichée est la cote jouée (1.0 · J4-P5) : à un souffle, le dé roule avec ce que l'écran a dit.
   {
@@ -547,20 +549,20 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
   // 15. Sortir son gardien (1.0 · J4-P2) : ce que l'IA faisait, le joueur le peut, aux mêmes conditions.
   {
     const { m } = scene({ 'A-C': [Z + 2, 6] }, 'A-C');
-    m.periode = PERIODES; m.possessions = POSSESSIONS_PAR_PERIODE - 1; m.A.buts = 1; m.B.buts = 2;
+    m.periode = PERIODES; m.toursJoues = { A: TOURS_PAR_PERIODE - 1, B: TOURS_PAR_PERIODE - 1 }; m.A.buts = 1; m.B.buts = 2;
     const avant = peutRetirerGardien(m, 'A');
     const ok = retirerGardien(m, 'A');
-    juger('mené d\'un but à la dernière possession, le joueur sort son gardien : six patineurs, filet désert',
+    juger('mené d\'un but à son dernier tour, le joueur sort son gardien : six patineurs, filet désert',
       avant && ok && m.A.desert && m.A.piece_g.sorti && m.A.pieces.length === 6 && m.fil[0].genre === 'desert', `permis=${avant} fait=${ok} pièces=${m.A.pieces.length}`);
   }
   // 15b. Six bogues de la relecture (18 déc. 2026), chacun sur une scène posée, sans tirage.
   {
     // Le sifflet armé à la fin de la troisième ne repart pas de la prolongation.
     const { m } = scene({ 'A-C': [Z + 2, 6] }, 'A-C');
-    m.periode = m.periodes; m.possessions = POSSESSIONS_PAR_PERIODE; m.siffle = { mot: 'Punition', point: MJ_FOND[1] };
+    m.periode = m.periodes; m.toursJoues = { A: TOURS_PAR_PERIODE, B: TOURS_PAR_PERIODE }; m.siffle = { mot: 'Punition', point: MJ_FOND[1] };
     finirPresence(m);
     const ouverte = m.prolongation === 1 && !m.fini;
-    m.possessions = 0; m.presence = 1;
+    m.toursJoues = { A: 0, B: 0 }; m.presence = 1;
     finirPresence(m);
     juger('la prolongation s\'ouvre sans le sifflet de la fin de la troisième : pas de mise au jeu fantôme au premier tour',
       ouverte && !m.siffle && !siffle(m, 'Punition'), `prolongation=${m.prolongation} · ${dernieres(m, 2)}`);
@@ -658,7 +660,7 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const ailier = piece('A-AG');
     appliquerTir(m, p, { reussi: true, total: 9, total2: 0 });   // le but : mise au jeu, pièces neuves
     m.tour = 'A';                                                  // la main reste à toi
-    const avant = { bouge: m.main.bouge, agi: m.main.agi, mobiles: m.main.mobiles.length };
+    const avant = { activees: m.encours.activees, mobiles: m.encours.mobiles.length };
     const trajet = m.trajet.length, ou = [ailier.r, ailier.c];
     const vrai = m.de;
     let tirages = 0;
@@ -667,12 +669,12 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const d = deplacer(m, ailier, { r: ailier.r - 1, c: ailier.c });
     const refus = [!d.ok && !d.jet, passer(m, p, ailier) === null, tirer(m, p) === null,
       mettreEnEchec(m, ailier, rival) === null, voler(m, ailier, rival) === null];
-    const intact = m.main.bouge === avant.bouge && m.main.agi === avant.agi && m.main.mobiles.length === avant.mobiles
+    const intact = m.encours.activees === avant.activees && m.encours.mobiles.length === avant.mobiles
       && m.trajet.length === trajet && !tirages && ailier.r === ou[0] && ailier.c === ou[1];
     const neuf = eqDe(m, 'A').pieces.find(x => x.role === 'AG');
     juger('après un but, la pièce d\'avant le sifflet ne joue plus : le moteur refuse, rien n\'est dépensé',
       !enJeu(m, ailier) && !enJeu(m, p) && enJeu(m, neuf) && refus.every(Boolean) && intact && deplacementsDe(m, neuf).length > 0,
-      `refus ${refus.map(Number).join('')} · main ${JSON.stringify(m.main.bouge)} · ${tirages} dé(s) · ailier en ${ailier.r},${ailier.c}`);
+      `refus ${refus.map(Number).join('')} · ${m.encours.activees} activée(s) · ${tirages} dé(s) · ailier en ${ailier.r},${ailier.c}`);
   }
 
   /*
@@ -729,7 +731,7 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
   {
     const punition = m => (m.fil.find(e => e.genre === 'punition') || { texte: '' }).texte;
     const { m, piece } = scene({ 'A-DG': [12, 5], 'B-C': [11, 5], 'B-AG': [11, 7] }, 'B-C', 'A');
-    m.periode = PERIODES; m.possessions = POSSESSIONS_PAR_PERIODE - 1; m.A.buts = 1; m.B.buts = 2;
+    m.periode = PERIODES; m.toursJoues = { A: TOURS_PAR_PERIODE - 1, B: TOURS_PAR_PERIODE - 1 }; m.A.buts = 1; m.B.buts = 2;
     const sorti = retirerGardien(m, 'A');
     m.de = () => 0;
     appliquerEchec(m, piece('A-DG'), piece('B-AG'), { reussi: false, de: 1 });
@@ -749,7 +751,7 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
       const a = clubs[(i * 7) % clubs.length], b = clubs[(i * 13 + 3) % clubs.length];
       const m = nouveauMatch(equipeDeTable(a.nom, a.tag, a.roster, 'A'), equipeDeTable(b.nom, b.tag, b.roster, 'B'), `eclair${i}`, { periodes: PERIODES_ECLAIR });
       let maxP = 0, g = 0;
-      while (!m.fini && g++ < 4000) { iaPresence(m); if (!m.prolongation) maxP = Math.max(maxP, m.periode); }
+      while (!m.fini && g++ < 4000) { iaTour(m); if (!m.prolongation) maxP = Math.max(maxP, m.periode); }
       if (m.prolongation) prol++;
       if (!m.fini || maxP > PERIODES_ECLAIR || (m.prolongation && m.periode !== PERIODES_ECLAIR + m.prolongation)) fautes++;
     }
@@ -767,40 +769,42 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
    L'ALTERNANCE ET LE BANC (1.0 · J4-P1, J4-P3)
    ======================================================================
    JP : *je vois encore le cpu jouer plusieurs joueurs à la suite*. Un
-   sifflet ou un but finissaient la présence sans passer par `finirMain`,
+   sifflet ou un but finissaient la présence sans passer par la fin du tour,
    et le tour suivant s'ouvrait par le camp interrompu. On rejoue des matchs
    un geste à la fois : chaque fois qu'une présence finit (le compteur de
    tours monte) sans changer de période, le camp qui vient de jouer ne
-   rejoue pas. Et le banc : pendant la main d'un camp, l'autre ne change
-   jamais ses lignes, et un camp ne les change qu'une fois par main.
+   rejoue pas. Et le banc : pendant le tour d'un camp, l'autre ne change
+   jamais ses lignes, et un camp ne les change qu'une fois, au début de son
+   tour (V37 : sinon cinq pièces neuves s'activeraient une deuxième fois).
    ====================================================================== */
 {
   const N = Math.min(40, MATCHS);
-  let presencesFinies = 0, rejoue = 0, bancAdverse = 0, deuxiemeChangement = 0, changements = 0, essaisAdverse = 0;
+  let presencesFinies = 0, rejoue = 0, bancAdverse = 0, deuxiemeChangement = 0, changements = 0, essaisAdverse = 0, apresActivation = 0;
   for (let i = 0; i < N; i++) {
     const a = clubs[(i * 23 + 5) % clubs.length], b = clubs[(i * 41 + 11) % clubs.length];
     const m = nouveauMatch(equipeDeTable(a.nom, a.tag, a.roster, 'A'), equipeDeTable(b.nom, b.tag, b.roster, 'B'), `alt-${i}`);
     const mainsChangees = new Set();
     let garde = 0;
     while (!m.fini && garde++ < 20000) {
-      const main = m.main, camp = m.tour, tours0 = m.tours || 0, periode0 = m.periode;
+      const main = m.encours, camp = m.tour, tours0 = m.tours || 0, periode0 = m.periode;
       // Le banc d'en face est fermé : l'essai doit être refusé, et ne rien bouger.
       if (garde % 7 === 0) {
         const autre = adverse(camp), eqA = eqDe(m, autre), tri0 = eqA.tri, pai0 = eqA.pai;
         essaisAdverse++;
         if (changerUnite(m, autre, (tri0 + 1) % 4, pai0) || eqA.tri !== tri0) bancAdverse++;
       }
-      // Un changement par main : le deuxième, dans la même main, est refusé.
+      // Un changement par tour, au début : le deuxième est refusé, et un changement après une activation aussi.
       if (garde % 11 === 0 && !mainsChangees.has(main)) {
-        const eq = eqDe(m, camp);
+        const eq = eqDe(m, camp), actives0 = m.encours.activees;
         if (changerUnite(m, camp, (eq.tri + 1) % 4, eq.pai)) {
           changements++;
+          if (actives0 > 0) apresActivation++;
           mainsChangees.add(main);
-          if (m.main === main && changerUnite(m, camp, (eq.tri + 1) % 4, eq.pai)) deuxiemeChangement++;
+          if (m.encours === main && changerUnite(m, camp, (eq.tri + 1) % 4, eq.pai)) deuxiemeChangement++;
         }
       }
       const g = iaGeste(m);
-      if (m.tour === camp && m.main === main && !g && !m.fini) finirMain(m);
+      if (m.tour === camp && m.encours === main && !g && !m.fini) finirTour(m);
       if ((m.tours || 0) > tours0 && !m.fini && m.periode === periode0) {
         presencesFinies++;
         if (m.tour === camp) rejoue++;
@@ -809,8 +813,8 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
   }
   const regles = [
     ['après un sifflet, un but ou un tour plein, l\'autre camp ouvre', !rejoue, `${rejoue} fois sur ${presencesFinies} le camp qui venait de jouer a rejoué`],
-    ['le banc d\'en face est fermé pendant ta main', !bancAdverse, `${bancAdverse} changement(s) adverse(s) passé(s) sur ${essaisAdverse} essais`],
-    ['un seul changement de lignes par main', !deuxiemeChangement && changements > 0, `${deuxiemeChangement} deuxième(s) changement(s) sur ${changements}`],
+    ['le banc d\'en face est fermé pendant ton tour', !bancAdverse, `${bancAdverse} changement(s) adverse(s) passé(s) sur ${essaisAdverse} essais`],
+    ['un seul changement de lignes par tour, avant sa première activation', !deuxiemeChangement && !apresActivation && changements > 0, `${deuxiemeChangement} deuxième(s), ${apresActivation} après une activation, sur ${changements}`],
   ];
   console.log(`\nL'ALTERNANCE ET LE BANC (${N} matchs, ${presencesFinies} présences finies, ${changements} changements de lignes)`);
   for (const [nomRegle, ok, detail] of regles) {
@@ -820,45 +824,35 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
 }
 
 /* ======================================================================
-   LE NIVEAU RECRUE (S75)
+   LE NIVEAU RECRUE (V37)
    ======================================================================
    La recrue ne change pas les règles, elle change la tête de l'IA d'en
-   face : elle passe sa main après UN geste (sauf le tir sur réception
-   qu'une passe vient d'ouvrir) et ne dépense jamais sa relance. Trois
-   choses se vérifient, geste par geste : la main de la recrue ne compte
-   jamais deux gestes, sa relance n'est jamais dépensée, et la même graine
-   rejoue le même match — une recrue qui tirerait au hasard hors du
-   générateur du match casserait la reprise du tournoi. Et un match Pro
-   reste un match Pro : le camp d'en face, lui, joue ses mains entières.
+   face : elle n'active que trois pièces par tour (le tir sur réception et la
+   reprise en plus) et ne dépense jamais sa relance. Trois choses se
+   vérifient : un tour de la recrue n'active jamais plus de trois pièces, sa
+   relance n'est jamais dépensée, et la même graine rejoue le même match. Et
+   un match Pro reste un match Pro : le camp d'en face active plus de trois
+   pièces par tour en moyenne.
    ====================================================================== */
 {
   const N = Math.min(30, MATCHS);
-  let mainsRecrue = 0, deuxGestes = 0, relancesDepensees = 0, gestesPro = 0, mainsPro = 0, differents = 0;
+  let toursRecrue = 0, tropDActivations = 0, relancesDepensees = 0, activationsPro = 0, toursPro = 0, differents = 0;
   const jouer = (i, compter) => {
     const a = clubs[(i * 11 + 3) % clubs.length], b = clubs[(i * 17 + 7) % clubs.length];
     const m = nouveauMatch(equipeDeTable(a.nom, a.tag, a.roster, 'A'), equipeDeTable(b.nom, b.tag, b.roster, 'B'), `recrue-${i}`, { recrue: 'B' });
-    /*
-     * UNE MAIN, C'EST UN OBJET `m.main` : `finirMain` et `finirPresence` en
-     * posent un neuf. On compte donc par objet, pas par appel d'`iaPresence`
-     * — sa boucle continue tant que la main est au même camp, et quand la
-     * période finit sur le geste de la recrue, la période suivante s'ouvre
-     * sur SA main : deux mains, pas une main de deux gestes.
-     */
-    const parMain = new Map();
+    // UN TOUR, C'EST UN OBJET `m.encours` : chaque fin de tour en pose un neuf. On compte par objet.
+    const parTour = new Map();
     let garde = 0;
     while (!m.fini && garde++ < 20000) {
-      const main = m.main, cote = m.tour;
+      const tour = m.encours, cote = m.tour;
       const g = iaGeste(m);
-      if (m.tour === cote && m.main === main && !g && !m.fini) finirMain(m);   // comme `iaPresence` : la main rend toujours
-      if (!compter || !g) continue;
-      const x = parMain.get(main) || { cote, gestes: 0 };
-      if (g.type !== 'reception' && g.type !== 'reprise') x.gestes++;   // les deux actions de plus
-      if (cote === 'B' && g.jet && g.jet.relance) relancesDepensees++;
-      parMain.set(main, x);
+      if (compter) parTour.set(tour, { cote, activees: tour.activees });
+      if (m.tour === cote && m.encours === tour && !g && !m.fini) finirTour(m);
+      if (compter && g && cote === 'B' && g.jet && g.jet.relance) relancesDepensees++;
     }
-    for (const x of parMain.values()) {
-      if (x.cote === 'B') { mainsRecrue++; if (x.gestes > 1) deuxGestes++; }
-      else { mainsPro++; gestesPro += x.gestes; }
+    for (const x of parTour.values()) {
+      if (x.cote === 'B') { toursRecrue++; if (x.activees > 3) tropDActivations++; }
+      else { toursPro++; activationsPro += x.activees; }
     }
     return resultatDe(m);
   };
@@ -867,12 +861,12 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     if (r1.gfA !== r2.gfA || r1.gfB !== r2.gfB || r1.fil.length !== r2.fil.length) differents++;
   }
   const regles = [
-    ['la recrue joue un seul geste par main (le tir sur réception et la reprise en plus)', !deuxGestes, `${deuxGestes} main(s) sur ${mainsRecrue} avec deux gestes`],
+    ['la recrue n\'active que trois pièces par tour', !tropDActivations && toursRecrue > 0, `${tropDActivations} tour(s) sur ${toursRecrue} avec plus de trois`],
     ['la recrue ne dépense jamais sa relance d\'équipe', !relancesDepensees, `${relancesDepensees} relance(s)`],
     ['la même graine rejoue le même match Recrue', !differents, `${differents} match(s) sur ${N} différents`],
-    ['le camp Pro joue encore des mains entières', mainsPro > 0 && gestesPro / mainsPro > 1.3, `${(gestesPro / Math.max(1, mainsPro)).toFixed(2)} geste(s) par main`],
+    ['le camp Pro active plus de trois pièces par tour', toursPro > 0 && activationsPro / toursPro > 3, `${(activationsPro / Math.max(1, toursPro)).toFixed(2)} par tour`],
   ];
-  console.log(`\nLE NIVEAU RECRUE (${N} matchs, ${mainsRecrue} mains de la recrue, ${(gestesPro / Math.max(1, mainsPro)).toFixed(2)} gestes par main en face)`);
+  console.log(`\nLE NIVEAU RECRUE (${N} matchs, ${toursRecrue} tours de la recrue, ${(activationsPro / Math.max(1, toursPro)).toFixed(2)} activations par tour en face)`);
   for (const [nomRegle, ok, detail] of regles) {
     console.log(`  ${ok ? '✓' : '✗'} ${nomRegle}${ok ? '' : `\n      ${detail}`}`);
     if (!ok) echecs++;
