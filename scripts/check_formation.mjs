@@ -110,7 +110,10 @@ for (const [nom, tab] of Object.entries(FORMATIONS)) {
   }
   borne(`${N} matchs de l'IA : l'ailier est de son côté de la glace (48 à 55 % avant : pile ou face)`, S.ail / Math.max(1, S.ailN), 0.57, 1);
   borne('… en zone neutre, celui qui tient une aile est sur cette aile', S.role / Math.max(1, S.roleN), 0.72, 1);
-  borne('… en zone neutre, les trois couloirs sont tenus (48 % avant)', S.couloirs / Math.max(1, S.neutre), 0.55, 1);
+// 0,55 avant le 18 déc. 2026 (JP : *adapter physique style nhl 94*) : le virage large de NHL 94 (un quart de la largeur à
+// pleine vitesse) coûte des couloirs, 0,596 → 0,55 sur 24 matchs (0,58 à l'ancienne adhérence) ; l'IA qui freine pour
+// tourner, qui freine plus tôt ou qui amortit à l'arrivée n'en rendait rien (0,552 à 0,559).
+  borne('… en zone neutre, les trois couloirs sont tenus (48 % avant)', S.couloirs / Math.max(1, S.neutre), 0.52, 1);
   borne('… chez soi, pas d\'amas : trois coéquipiers ou plus à 5 m de la rondelle (37 % avant)', S.amas / Math.max(1, S.chezSoi), 0, 0.36);
   borne('… les défenseurs jouent derrière les avants', S.dDerriere / Math.max(1, S.dN), 0.85, 1);
 }

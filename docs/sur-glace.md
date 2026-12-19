@@ -26,9 +26,9 @@ Ce qui tient tout : un pas de temps fixe de 1/120 s, des mètres et des kilogram
 
 | Fonction | État | Où |
 |---|---|---|
-| La poussée et la vitesse de pointe (34 km/h au milieu, 32 à 38 selon la cote), le départ et le lancer écartés par la cote | ✅ | `PATIN.accel`, `vMax`, `parametresDuPatineur` — check « la pointe » |
-| La roue libre : le bâton lâché, on s'arrête vite ; en poussant, les lames ne perdent rien | ✅ | `PATIN.glisse` — check « la roue libre » |
-| Le frein (le bâton à l'envers : l'arrêt des lames en travers) | ✅ | `patiner` — check « le frein » |
+| La poussée et la vitesse de pointe (38 km/h au milieu, 35 à 42 selon la cote ; 18 déc. 2026, la traversée d'un but à l'autre de NHL 94, 4,4 à 5,0 s), le départ et le lancer écartés par la cote | ✅ | `PATIN.accel`, `vMax`, `parametresDuPatineur` — check « la pointe » |
+| L'erre de NHL 94 (JP, 18 déc. 2026 : *adapter physique style nhl 94*) : le bâton lâché, la moitié de sa vitesse en une seconde, le tiers de la glace en glissant ; en poussant, les lames ne perdent rien (avant : on s'arrêtait vite, *ça glisse trop*) | ✅ | `PATIN.glisse`, `erre` — check « l'erre » |
+| Le frein (le bâton à l'envers : l'arrêt des lames en travers, en 0,85 s comme NHL 94 depuis le 18 déc. 2026 ; l'IA freine d'après `distanceDArret`) | ✅ | `patiner` — check « le frein » |
 | **Changer de direction en patin** : le cap tourne vers le bâton, mais les lames ne tiennent que `adherence` m/s² de côté — le rayon de virage grandit avec la vitesse, le virage serré fait dériver (la vitesse en travers s'éteint à `grip`) | ✅ | `patiner` — check « le virage le plus serré », « pivote » |
 | Le pivot sur place à l'arrêt | ✅ | `PATIN.pivot` |
 | Le prix d'un virage : couper sec coûte de la vitesse (les carres mordent, l'énergie part dans la glace) | ✅ | `PATIN.virage` (∝ vitesse angulaire × vitesse) — check « couper sec coûte » |
