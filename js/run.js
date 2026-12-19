@@ -332,7 +332,7 @@ function cartableDeDepart(S) {
 export const piecesDuDepart = (coach, graine) => piecesOffertes({ banc: [PIECE_DU_COACH[coach]] }, String(graine), 'depart:0');
 /* Refaire le tirage (V33) : une fois par run, avant le premier tour repêché. La coquille recrée la run, `retire` posé. */
 export const peutRetirer = S => { const R = S.R, X = controleDe(R); return X.retirage && !X.retire && R.phase === 'repechage' && R.imposes.length > 0 && R.rep.tour === R.rep.debut; };
-export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false, saison = null, posee = null }) {
+export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false, saison = null, posee = null, depart = false }) {
   if (posee === 'avance') jetons += RUN.AVANCE.JETONS;
   const E = exigencesDe(exigence);
   const S = seanceVide(donnees, {
@@ -347,7 +347,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
   rebatir(S);
   // Ses deux pièces de banc, tirées pour toi : la première offerte de chaque tirage ; la première, choisie parmi trois quand le contrôle le permet.
   for (let k = 0; k < RUN.PIECES_DU_DEPART; k++) { const o = piecesOffertes(S.toi.perso, S.R.graine, `depart:${k}`); S.R.banc = poserLaPiece(S.R.banc, !k && o.includes(piece) ? piece : o[0]); rebatir(S); }
-  imposerLeCartable(S, cartable.length ? cartable : cartableDeDepart(S));
+  imposerLeCartable(S, cartable.length ? cartable : depart ? cartableDeDepart(S) : []);
   const n = effectifDe(S).length;
   S.R.rep = { tour: n, debut: n, relances: controleDe(S.R).relances, k: 0 };
   tirerLeVestiaire(S);
