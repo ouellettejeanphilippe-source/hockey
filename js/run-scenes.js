@@ -45,7 +45,7 @@ import {
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, prixDeLaPochette,
-  porteurChezToi,
+  porteurChezToi, missionDuMoment, INVITES, inviteDe,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
@@ -218,7 +218,7 @@ export function sceneRepechage(S, V) {
   for (const p of miens) n[groupeDe(p)]++;
   return `${entete('Le repêchage', `Tour ${rep.tour - debut + 1} de ${23 - debut}`, `<span class="rn-cible"><b>${money(Math.max(0, R.plafond - RUN.ESPACE - masseDe(S)))}</b><small>À dépenser</small></span>`)}${comptoir('repechage',
     `<div class="rn-plaque">${rep.secours ? '' : logo(rep.club.t, 46, rep.club)}<div class="rn-nom">${rep.secours ? 'Les joueurs autonomes' : esc(clubMot(rep.club))}<small>Ce tour : ${money(Math.max(0, budgetDuTour(S)))} au plus</small></div></div>${grille}`,
-    `${leChoisi(S, choisi, 'Personne ici ne tient dans le budget de ce tour. Relance la roulette.')}
+    `${inviteDe(['repechage'], V.carnet || []) ? inviteHtml(S, 'repechage') : ''}${leChoisi(S, choisi, 'Personne ici ne tient dans le budget de ce tour. Relance la roulette.')}
     <section class="rn-panneau rn-tonclub">${R.banc.length ? `<div class="rn-enlignes">${bancEnLignes(S)}</div>` : ''}<div class="rn-k">Ton club${R.imposes.length ? ` · ${R.imposes.length} de ton cartable` : ''}</div>
       ${miens.length ? [['F', 'Avants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([g, mot]) => `<div class="rn-t"><span class="rn-gris">${mot} ${n[g]} ·</span> ${miens.filter(p => groupeDe(p) === g).map(p => esc(court(p))).join(', ') || '—'}</div>`).join('') : '<div class="rn-t rn-gris">Ton cartable est vide : cette run, tu repêches tout ton club.</div>'}</section>`)}
   ${bas(peutRetirer(S) ? bt('Refaire le tirage', 'retirer', { petit: 'Une fois par run' }) : '', bt('Relancer', 'relancer-roulette', { petit: rep.secours ? 'Plus de vestiaire' : `Il t'en reste ${rep.relances}`, off: rep.relances <= 0 || !!rep.secours }), bt(choisi ? `Repêcher ${esc(court(choisi.p))}` : 'Repêcher', 'repecher', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
@@ -743,6 +743,12 @@ function rangeeDuProprio(S) {
     <span>${os.map(o => `<span${o.tenu ? ' class="rn-on"' : ''}><small>${MOT_COURT[o.sorte]}</small><b>${compte(o)}</b></span>`).join('')}</span><i>›</i></button>`;
 }
 /*
+ * LA PREMIÈRE RUN (V34, tranche 4, docs/refonte-v34-4.md) : la mission du moment, une rangée sous celle du proprio (ou en
+ * tête des trois joueurs et du marché) ; l'invite, une fois, à côté de ce qu'elle présente, que « Compris » range au carnet.
+ */
+const ligneDeMission = S => { const m = missionDuMoment(S); return m ? `<div class="rn-mission"><small>Le proprio te demande</small><span>${esc(m.dit)}</span></div>` : ''; };
+const inviteHtml = (S, k) => `<div class="rn-invite" role="note"><b>Nouveau · ${esc(INVITES[k].nom)}</b><p>${esc(INVITES[k].texte(S.R))}</p><button type="button" data-a="compris" data-v="${k}">Compris</button></div>`;
+/*
  * L'AFFRONTEMENT : les deux écussons, leurs fiches, et TA CHANCE, le seul gros chiffre de l'écran. Elle s'écrit une fois par
  * soir et ne bouge plus (`ecrireLaChance`, js/run.js). Sous chaque écusson, sa porte : tes lignes à l'Alignement ; les leurs
  * à « Les deux clubs » au téléphone, et à la page du club dès que « Les deux clubs » est déjà ouvert à côté. La page d'un
@@ -865,9 +871,12 @@ function pageCeSoir(S, V) {
   const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle), surveiller = surveillerHtml(S, T, vedette), leurs = leurAlignement(S, club, jeu);
   // La pile (bêta) : ton paquet, à un toucher de Ce soir ; elle ouvre Alignement › Paquet.
   const pile = R.cartes ? `<button type="button" class="rn-pile" data-a="vers-paquet" aria-label="Ton paquet, ${placesDeRun(R)} sur ${COL_JEU.PAQUET_MAX}"><i></i><span><small>Paquet</small><span><b>${placesDeRun(R)}</b> / ${COL_JEU.PAQUET_MAX}</span></span></button>` : '';
-  const decide = `${rangeeDuProprio(S)}${affrontement(S, V)}${nouvelles(S)}${devantLeFilet(S)}${gesteDuMatch(S)}${pile ? `<div class="rn-avec-pile">${lignePochettes(S)}${pile}</div>` : lignePochettes(S)}`;
+  // L'invite de ce soir (une au plus), à côté de ce qu'elle présente, dans l'ordre de lecture ; les séries n'en ont pas.
+  const poches = lignePochettes(S), geste = { match: 'affiche', affiche: 'affiche', rival: 'rival', elite: 'elite' }[c.sorte] || null;
+  const inv = serie ? null : inviteDe(['proprio', trou ? 'ballottage' : null, 'filet', geste, poches ? 'pochettes' : null, 'banc'], V.carnet || [], V.compris === R.matchs.length), avant = k => (k === inv ? inviteHtml(S, k) : '');
+  const decide = `${rangeeDuProprio(S)}${ligneDeMission(S)}${avant('proprio')}${affrontement(S, V)}${avant('ballottage')}${nouvelles(S)}${avant('filet')}${devantLeFilet(S)}${avant(geste)}${gesteDuMatch(S)}${avant('pochettes')}${pile ? `<div class="rn-avec-pile">${poches}${pile}</div>` : poches}`;
   if (!etroit(V)) {
-    const banc = duel ? tonBancCeSoir(S) : tonBancEnJetons(S), leurJeu = duel ? leurJeuHtml(S, V, jeu) : '';
+    const banc = `${avant('banc')}${duel ? tonBancCeSoir(S) : tonBancEnJetons(S)}`, leurJeu = duel ? leurJeuHtml(S, V, jeu) : '';
     return `${milieu(large(V) ? `${colonne('toi', decide, banc)}${colonne('clubs', leurJeu, comparatif, forme, cles)}${colonne('joueurs', leurs, surveiller)}` : `${colonne('toi', decide, surveiller, banc)}${colonne('clubs', leurJeu, comparatif, forme, leurs, cles)}`, 'rn-colonnes rn-c-soir')}${pied}`;
   }
   if (vue) return `${milieu(`${retour(segment('vue', vue, vues))}${vue === 'surveiller' ? cles + surveiller : vue === 'duel' ? leurJeuHtml(S, V, jeu) + tonBancCeSoir(S) : comparatif + forme + leurs}`, 'rn-lecture', `clubs-${vue}`)}${pied}`;
@@ -875,7 +884,7 @@ function pageCeSoir(S, V) {
   const cout = duel ? coutDuJeu(V, 1) : '', dit = duel ? leurJeuDit(V) : '';
   const porte = duel ? `<button type="button" class="rn-porte" data-a="vue" data-v="duel"><small>Leur jeu ce soir · le duel</small><span>${dit ? `${dit}${cout ? ` : ${cout}` : ''}` : 'Ils ne montrent rien avant le match.'}</span><i>›</i></button>`
     : `<button type="button" class="rn-porte" data-a="vue" data-v="surveiller"><small>L'analyste${T.cles.length > 1 ? ` · 1 de ${T.cles.length}` : ''}</small><span>${T.cles.length ? `« ${esc(CLES_DITES[T.cles[0].sorte](T.cles[0], jeu.cle))} »` : 'Il n\'a rien à comparer avant un premier match.'}</span><i>›</i></button>`;
-  return `${milieu(`${decide}${porte}${serie ? '' : tonBancEnJetons(S)}`, 'rn-lecture rn-accueil', 'soir')}${pied}`;
+  return `${milieu(`${decide}${porte}${serie ? '' : `${avant('banc')}${tonBancEnJetons(S)}`}`, 'rn-lecture rn-accueil', 'soir')}${pied}`;
 }
 /* Le match de série : la même page que Ce soir, en duel, sans onglets ; « Le tableau » ramène à celui des séries. */
 export const sceneDuSoir = (S, V) => `${hud(S)}${pageCeSoir(S, V)}`;
@@ -970,7 +979,7 @@ export function scenePortes(S, V) {
   const tuile = ({ c, x }) => (x ? `<button type="button" class="${choisi === x ? 'rn-on' : ''}" aria-pressed="${choisi === x}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${choisi === x ? ' data-ici' : ''}>${carteJ(x.p)}${apportsHtml(S, x.p) ? `<span class="rn-coin">${apportsHtml(S, x.p)}</span>` : ''}<span class="rn-prix">${money(prixDe(S, x.p))}</span><p>${logo(c.t, 18, c)} ${esc(clubCourt(c))}${P.affronte === `${c.s}:${c.t}` ? '<br><span class="rn-rg">Le club battu</span>' : ''}</p></button>`
     : `<div><span class="rn-c rn-vide"></span><p>${logo(c.t, 18, c)} ${esc(clubCourt(c))}<br>Personne ne tient dans ton espace</p></div>`);
   return `${hud(S)}${comptoir('portes',
-    `${verdict(S, a && a.sorte === 'rival' ? 'Des vestiaires du haut de l\'échelle.' : `Des vestiaires à la hauteur de ${esc(surnom(a ? a.t : ''))}.`)}${chapeau('Trois joueurs, un par vestiaire', 'Tu en signes un, ou aucun', 'rn-centre')}<div class="rn-etal">${offres.map(tuile).join('')}</div>${panneauDuSiecle(S)}`,
+    `${verdict(S, a && a.sorte === 'rival' ? 'Des vestiaires du haut de l\'échelle.' : `Des vestiaires à la hauteur de ${esc(surnom(a ? a.t : ''))}.`)}${ligneDeMission(S)}${inviteDe(['portes'], V.carnet || []) ? inviteHtml(S, 'portes') : ''}${chapeau('Trois joueurs, un par vestiaire', 'Tu en signes un, ou aucun', 'rn-centre')}<div class="rn-etal">${offres.map(tuile).join('')}</div>${panneauDuSiecle(S)}`,
     `${leChoisi(S, choisi, 'Aucun des trois ne tient dans ton espace.')}${panneauDuPlafond(S)}${panneauDuBanc(S)}`)}
   ${bas(bt('Passer', 'passer', { petit: `+${RUN.PASSER} jetons` }), bt('Relancer', 'relancer', { petit: relance === 0 ? `Gratuite · il t'en reste ${R.relances}` : relance == null ? 'Plus ce soir' : relance > R.jetons ? `Il te manque ${relance - R.jetons}` : `${relance} jetons`, off: relance == null || relance > R.jetons }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
 }
@@ -1100,7 +1109,7 @@ export function sceneMarche(S, V) {
       <div class="rn-t"><b>${esc(court(cm.p))}</b><br><span class="rn-gris">${esc(NOM_VARIANTE[editionDe(cm.p)])} › </span><span class="rn-vert">${esc(NOM_VARIANTE[apres])}</span><br>${gains}<span class="rn-prix${peut ? '' : ' rn-non'}">${M.montee ? 'Montée' : `<i class="rn-piece"></i>${RUN.MONTER}`}</span></div></section>`
     : '<section class="rn-panneau"><div class="rn-t rn-gris">Toutes tes cartes sont au sommet.</div></section>';
   return `${hud(S, { titre: 'Le marché', petit: `Quart ${ROMAINS[R.quart.n]}` })}${comptoir('marche',
-    `<div class="rn-k">Une pièce de banc · une seule</div><div class="rn-etal">${M.pieces.map(piece).join('')}</div>${bancQuiRecoit(S, V, !!M.piece)}`,
+    `${ligneDeMission(S)}${inviteDe(['marche'], V.carnet || []) ? inviteHtml(S, 'marche') : ''}<div class="rn-k">Une pièce de banc · une seule</div><div class="rn-etal">${M.pieces.map(piece).join('')}</div>${bancQuiRecoit(S, V, !!M.piece)}`,
     `<div class="rn-k">Une carte à monter${candidats.length > 1 ? ` · ${candidats.indexOf(cm) + 1} de ${candidats.length} · toucher la carte : la suivante` : ''}</div>${monter}`)}
   ${bas(bt('Continuer', 'quitter-marche', peutMonter || peutPrendre ? {} : { cls: 'go' }),
     bt(cm ? `Monter ${esc(court(cm.p))}` : 'Monter', 'monter-au-marche', { cls: 'gold', v: cm ? getPlayerKey(cm.p) : '', off: !peutMonter, petit: !cm ? 'Tout est au sommet' : M.montee ? 'Déjà montée' : manque(RUN.MONTER) }),
@@ -1237,11 +1246,18 @@ export function sceneFin(S, V) {
   ${bas(bt('Menu', 'quitter'), bt('Une run neuve', 'run-neuve', { cls: 'go' }))}`;
 }
 export function scenePause(S, V) {
-  const R = S.R, L = R.ligue;
+  const R = S.R, L = R.ligue, vus = Object.keys(INVITES).filter(k => (V.carnet || []).includes(k)), avenir = Object.keys(INVITES).filter(k => !vus.includes(k));
+  // LE CARNET (V34, tranche 4) : chaque notion vue, ses deux phrases aux vrais chiffres ; celles à venir, par leur nom seulement.
+  if (V.pause === 'carnet') return `<div class="rn-pauseur"><div class="rn-pause-carte rn-carnet" role="dialog" aria-modal="true" aria-label="Le carnet">
+    <div class="rn-k">Le carnet · ${pluriel(vus.length, 'notion')} vue${vus.length > 1 ? 's' : ''} · ${avenir.length} à venir</div>
+    ${vus.length ? vus.map(k => `<div class="rn-t"><b>${esc(INVITES[k].nom)}</b><br><span class="rn-gris">${esc(INVITES[k].texte(R))}</span></div>`).join('') : '<div class="rn-t rn-gris">Rien encore : chaque chose s\'y range la première fois qu\'elle sert.</div>'}
+    ${avenir.length ? `<div class="rn-k">À venir</div><div class="rn-t rn-gris">${avenir.map(k => esc(INVITES[k].nom)).join(' · ')}</div>` : ''}
+    <div class="rn-menu"><button type="button" class="rn-on" data-a="carnet" data-v="">Retour</button></div></div></div>`;
   return `<div class="rn-pauseur"><div class="rn-pause-carte" role="dialog" aria-modal="true" aria-label="Pause">
     <div class="rn-k">Pause · run ${R.numero}</div><div class="rn-titre">${R.series ? 'Les séries' : R.quart ? `Quart ${ROMAINS[R.quart.n]}` : 'Le départ'}</div>
     <div class="rn-t rn-gris">${L ? `${rangDe(S, 0)}e · ${ficheMot(L.fiches[0])} · ` : ''}${pluriel(R.coeurs, 'cœur')} · ${R.jetons} jetons</div>
     <div class="rn-menu"><button type="button" class="rn-on" data-a="reprendre">Reprendre</button>
+      <button type="button" data-a="carnet" data-v="1">Le carnet<small>${vus.length} vue${vus.length > 1 ? 's' : ''} · ${avenir.length} à venir</small></button>
       <button type="button" data-a="menu">Le menu du jeu<small>La run est gardée</small></button>
       <button type="button" class="rn-quitter" data-a="abandonner">${V.sur ? 'Toucher encore : la run finit ici' : 'Quitter la run'}</button></div></div></div>`;
 }

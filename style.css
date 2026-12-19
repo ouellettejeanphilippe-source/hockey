@@ -5888,6 +5888,15 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-proprio small { font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); }
 .rn-proprio b { font: 800 var(--t-4)/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .rn-proprio .rn-on b { color: var(--bon); }
+/* La première run (V34, tranche 4) : la mission du moment, sous le proprio ; l'invite, une fois, à côté de ce qu'elle présente ; le carnet, à la pause. */
+.rn-mission { display: grid; gap: 2px; padding: 6px 12px; border-left: 3px solid var(--or); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 10%, var(--fond-1)); }
+.rn-mission small { font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--or); }
+.rn-mission span { font: 700 var(--t-3)/1.25 var(--corps); color: var(--encre); }
+.rn-invite { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--or); border-radius: var(--r-2); background: color-mix(in srgb, var(--or) 16%, var(--fond-2)); }
+.rn-invite > b { grid-column: 1 / -1; font: 700 var(--t-1)/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--or); }
+.rn-invite p { margin: 0; font: 500 var(--t-2)/1.4 var(--corps); color: var(--encre); }
+.rn-racine .rn-invite button { min-height: 44px; padding: 0 14px; border-radius: var(--r-1); background: var(--or); font: 700 var(--t-3)/1 var(--display); color: var(--noir-pur); }
+.rn-carnet .rn-t + .rn-t { margin-top: 8px; }
 /* L'affrontement : les deux écussons, leurs fiches, et TA CHANCE entre les deux — le seul gros chiffre de l'écran. Sous chaque écusson, la pastille de sa porte. */
 .rn-affront > .rn-k { margin-bottom: 6px; text-align: center; color: var(--encre-3); }
 .rn-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 4px; }
