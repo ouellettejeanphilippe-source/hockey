@@ -4,6 +4,7 @@ Ce dépôt suit les conventions décrites dans **[CLAUDE.md](CLAUDE.md)**. Lis-l
 
 Ensuite :
 
+- **[docs/reprise.md](docs/reprise.md)** — le point de reprise : ce que la dernière session a livré, ce qui attend JP. À lire en premier quand on reprend.
 - **[LIVRAISON.md](LIVRAISON.md)** — ce qui est ouvert et le journal récent : coche les cases, ajoute une entrée courte au journal à chaque livraison (la règle d'écriture est en tête du journal ; l'entrée entière va aussi dans `docs/journal/AAAA-MM.md`).
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — pourquoi les données sont découpées par saison, et les trois sources de chargement.
 - **[MOTEUR.md](MOTEUR.md)** — la simulation par événements et les mesures qui appuient chaque choix ; obligatoire avant de toucher à `js/sim.js`, avec `docs/moteur-recalibrer.md` pour la recalibration.

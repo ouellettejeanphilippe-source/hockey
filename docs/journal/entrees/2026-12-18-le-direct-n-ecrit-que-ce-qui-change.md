@@ -1,0 +1,4 @@
+**Le match au direct n'écrit que ce qui change** (la suite du même jour, après Sur glace). `majBoard` (js/direct.js), appelé à chaque image du match au direct (le Rogue, l'exhibition, le match à cartes), réécrivait six nœuds du tableau, changés ou non : la période, l'horloge, les tirs, la situation, les deux pointages. Mesuré dans le navigateur, écran de téléphone, un match simulé regardé au direct, dix secondes (`MutationObserver`) : 217 écritures par seconde avant, 46 après (ce qui reste est l'horloge, qui change pour vrai, et le fil du match).
+`poser` (écrire un mot dans un nœud seulement s'il change) va dans js/util.js ; Sur glace s'en sert aussi (sa copie du matin est partie).
+Regardé sans y toucher : Sur table n'écrit rien entre deux gestes (0 écriture par seconde à l'écran du repêchage ; le match lui-même n'a pas été ouvert ici, il faut 23 choix pour y arriver).
+Version 4.80.0.
