@@ -10,9 +10,12 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
 - [x] **JP a tranché les cinq questions** (19 déc., sur carte : *Oui, avec le revirement qui finit le tour* ; un contact raté *finit le tour* ; *14 tours* ; *Les soutiens oui, l'esquive plus tard*) : la variante R-14-contact, rejouée sur le moteur d'aujourd'hui (2,73 buts, 18,2 mises en échec, 3,64 activations par tour, 208 gestes de ton camp). docs/decisions.md, « Sur table : le tour d'équipe à la Blood Bowl ».
-- [ ] **1 · Le moteur, le contact et l'IA**, l'écran au minimum (check_tour à écrire, check_regles, check_table, smoke_table, check_refonte) : en brouillon, JP l'essaie avant qu'elle parte.
+- [ ] **1 · Le moteur, le contact et l'IA**, l'écran au minimum (`check_tour`, check_regles, check_table, smoke_table, check_refonte) : codée (4.99.0, `claude/v37-tranche-1`), en brouillon ; JP l'essaie avant qu'elle parte. La recrue y est au plus simple (trois pièces par tour), choisi pour lui.
 - [ ] **2 · L'écran du tour sur maquettes** : trois partis pris (docs/maquettes/v37-tour-*.html), JP choisit, puis le code reproduit la maquette.
-- [ ] 3 · La recrue remesurée, si JP ne garde pas la forme simple. *Plus tard* : l'esquive pour tous.
+- [ ] 3 · La recrue remesurée, si JP ne garde pas la forme simple.
+- [ ] **4 · La reprise d'un match au milieu** (l'audit du 19 déc.) : la graine et la liste de tes gestes, rejouées ; juge `check_reprise_table`. Sur l'écran de la tranche 2.
+- [ ] À poser à JP (l'audit, devis « Les questions laissées à JP ») : l'entrée du mode (23 cases de repêchage avant le premier geste) ; rien ne survit d'un match à l'autre du tournoi.
+- [ ] *Plus tard* : l'esquive pour tous.
 
 ## Refonte · V36, la banque de cartes (JP, 18 déc. : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*)
 

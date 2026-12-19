@@ -207,7 +207,9 @@ const REGLES = [
     if (m.periode < 1) return `période ${m.periode}`;
     if (!m.prolongation && m.periode > PERIODES) return `période ${m.periode} sans prolongation`;
     if (m.prolongation && m.periode !== PERIODES + m.prolongation) return `prolongation ${m.prolongation} en période ${m.periode}`;
-    if (m.presence < 1) return `ronde ${m.presence}`;
+    // UNE RONDE AU PLUS PAR TOUR JOUÉ (V37) : elle compte deux, et un sifflet peut la finir après un seul tour.
+    const max = 1 + 2 * 2 * (m.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE);
+    if (m.presence < 1 || m.presence > max) return `ronde ${m.presence} sur ${max}`;
     return null;
   }],
 

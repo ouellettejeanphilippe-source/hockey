@@ -17,7 +17,7 @@
  *   la durée                                     au plus 220 gestes de l'IA d'un camp par match (la main : 181)
  *   la prolongation                              environ 60 % réglées avant les tirs de barrage (la LNH)
  *
- *   node scripts/check_tour.mjs            200 paires, 400 matchs (quatre minutes environ)
+ *   node scripts/check_tour.mjs            200 paires, 400 matchs (une minute et demie environ)
  *   PAIRES=40 node scripts/check_tour.mjs  un coup d'œil (les bornes s'impriment sans se juger sous 100 paires)
  */
 import fs from 'node:fs';
