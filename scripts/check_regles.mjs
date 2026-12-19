@@ -259,6 +259,10 @@ const REGLES = [
     for (const e of m.trajet.slice(lu)) {
       const regle = TRAJETS[e.genre];
       if (!regle) return `étape « ${e.genre} » inconnue`;
+      // UNE ÉTAPE EST UNE DONNÉE (18 déc. 2026) : ses cases sont des cases, pas des pièces qui bougeront après coup.
+      for (const [k, x] of [['de', e.de], ['a', e.a], ['pivot', e.pivot]]) {
+        if (x && Object.keys(x).some(c => c !== 'r' && c !== 'c')) return `l'étape « ${e.genre} » garde une pièce comme ${k}, pas une case : elle bougera avec elle`;
+      }
       const depuis = e.pivot || e.de;
       const n = Math.max(Math.abs(depuis.r - e.a.r), Math.abs(depuis.c - e.a.c));
       if (n > regle.max) return `${regle.mot} de ${n} cases (${e.de.r},${e.de.c} → ${e.a.r},${e.a.c}), permis ${regle.max}`;
@@ -679,8 +683,10 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
   {
     const { m, p, piece } = scene({ 'A-C': [Z + 2, 6], 'A-AD': [Z + 2, 9] }, 'A-C');
     appliquerPasse(m, p, piece('A-AD'), { reussi: false, total: 4, total2: 5 });
-    juger('une passe ratée d\'un point, sans bâton : la rondelle glisse UNE case derrière le receveur',
-      libreEn(m, Z + 2, 10) && m.trajet[m.trajet.length - 1].genre === 'manquee', `${dernieres(m, 2)} · libre ${JSON.stringify(libre(m))}`);
+    const e = m.trajet[m.trajet.length - 1];
+    juger('une passe ratée d\'un point, sans bâton : la rondelle glisse UNE case derrière le receveur, et l\'étape garde la case du receveur, pas le receveur',
+      libreEn(m, Z + 2, 10) && e.genre === 'manquee' && Object.keys(e.pivot || {}).join() === 'r,c',
+      `${dernieres(m, 2)} · libre ${JSON.stringify(libre(m))} · pivot ${Object.keys(e.pivot || {}).slice(0, 3).join()}`);
   }
   {
     const { m, p, piece } = scene({ 'A-C': [Z + 2, 6], 'A-AD': [Z + 2, 11] }, 'A-C');

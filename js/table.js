@@ -1999,9 +1999,13 @@ function glisser(m, pivot, dr, dc, n) {
   } else noter(m, 'manquee', ou, { pivot });
   return ou;
 }
-/** Une passe ratée sans bâton pour la couper : elle file au-delà de sa cible, d'une case par point manqué. */
+/*
+ * Une passe ratée sans bâton pour la couper : elle file au-delà de sa cible, d'une case par point manqué. Le pivot
+ * est la CASE de la cible, jamais la pièce : le trajet est une donnée que l'écran rejoue plus tard, et une pièce
+ * gardée là bougeait avec elle (18 déc. 2026 ; `check_regles` le tient).
+ */
 const passeManquee = (m, piece, cible, jet) =>
-  glisser(m, cible, ...sensVers(piece, cible), Math.min(MARGE_MAX, margeDe(jet)));
+  glisser(m, { r: cible.r, c: cible.c }, ...sensVers(piece, cible), Math.min(MARGE_MAX, margeDe(jet)));
 
 /** Le revirement : la rondelle a changé de camp, la main passe sur-le-champ. */
 function revirement(m, texte) {
@@ -2275,6 +2279,8 @@ export function deplacer(m, piece, vers) {
    */
   m.patin = { piece, de: { r: piece.r, c: piece.c }, vers: { r: vers.r, c: vers.c }, chemin: cheminVers(m, piece, vers) };
   piece.deplace = true;
+  // L'élan se lit AVANT de s'éteindre : c'est lui qui dispense la réserve partagée (`POOL`, la mesure).
+  const elan = !!piece.echappee;
   piece.echappee = false;
   /*
    * DANS L'ORDRE QUE TU VEUX (1.0 · J4-P4). Le premier patin de la main,
@@ -2286,7 +2292,7 @@ export function deplacer(m, piece, vers) {
   if (porteur(m) !== piece && !m.main.place && placementPermis(m, piece)) m.main.place = true;
   else if (!m.main.bouge) m.main.bouge = true;
   else m.main.place = true;
-  if (POOL && !piece.echappee) {
+  if (POOL && !elan) {
     const opt = deplacementsDe(m, piece).find(v => v.r === vers.r && v.c === vers.c);
     m.main.reserve = Math.max(0, m.main.reserve - (opt ? opt.demis : DEMI));
   }
