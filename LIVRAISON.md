@@ -17,8 +17,8 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 ## Refonte · V38, Sur table : le fil du tournoi (JP, 19 déc. : *Habileté, blessure, etc*)
 
 - [x] **Le devis court et ses mesures** : docs/refonte-v38-sur-table-le-fil.md ; neuf variantes sur les mêmes 100 tournois (prototypes/sur-table-fil/) : aucune boule de neige mesurable, la blessure dure fait tomber les buts sous la cible.
-- [ ] **JP tranche** les cinq questions (ce qui se gagne, la blessure, le cachot reporté, les matchs entre adversaires, le « etc ») ; rien ne se code avant.
-- [ ] 1 · Le fil dans le moteur et le tournoi, la sauvegarde, `check_fil`. 2 · L'écran : la tuile, la fiche, le banc, l'infirmerie au hub.
+- [x] **JP a tranché** (19 déc., sur carte) : une 2e habileté ; 1 sur 12, 1 match, selon les matchs joués par le joueur ; pas de cachot reporté ; les mêmes règles pour les six clubs ; la mort d'un joueur (une blessure sur 72).
+- [ ] **Le fil codé** (`claude/v38-fil-code`, `check_fil`) : le moteur, le tournoi, la sauvegarde ; l'étoile sur la tuile, « gagnée », « Solide » ou « Fragile » sur la fiche, les absents au banc, l'infirmerie aux clubs. En brouillon : JP l'essaie.
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 

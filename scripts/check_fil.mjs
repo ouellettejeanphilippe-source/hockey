@@ -75,6 +75,7 @@ const resume = T => JSON.stringify({
   fil: { b: [...T.fil.blesses].filter(([, n]) => n > 0).sort(), m: [...T.fil.morts].sort(), g: [...T.fil.gagnees].sort() },
 });
 
+let exemple = '';
 let memeTournoi = 0, sauvegarde = 0, ratesUn = 0, blessesSuivis = 0, revenus = 0, pasRevenus = 0, revenants = 0, morts = 0, blesses = 0, buts = 0, equipesMatchs = 0;
 let solides = 0, fragiles = 0, joueurs = 0, gagnees = 0;
 for (let t = 0; t < TOURNOIS; t++) {
@@ -97,9 +98,12 @@ for (let t = 0; t < TOURNOIS; t++) {
     }
     blesses++;
     if (j + 1 < journal.length) { blessesSuivis++; if (!journal[j + 1].alignes[x.club].has(x.k)) ratesUn++; }
-    // De retour au match d'après, s'il était habillé quand il s'est blessé (il ne peut pas se reblesser : il n'a pas joué).
-    if (j + 2 < journal.length && journal[j].alignes[x.club].has(x.k)) {
-      if (journal[j + 2].alignes[x.club].has(x.k)) revenus++; else pasRevenus++;
+    // De retour au match d'après, s'il est TITULAIRE de sa case (un réserviste qui remplaçait un absent retourne au banc
+    // quand le titulaire revient : ce n'est pas un absent de trop). Il ne peut pas se reblesser : il n'a pas joué.
+    // Blessé puis tué dans le même match (mis au sol deux fois) : il ne revient pas, et c'est juste.
+    const mortEnsuite = journal.slice(j, j + 2).some(d => d.casse.some(y => y.k === x.k && y.mort));
+    if (j + 2 < journal.length && !mortEnsuite && dans(six[x.club].roster, false).has(x.k)) {
+      if (journal[j + 2].alignes[x.club].has(x.k)) revenus++; else { pasRevenus++; if (!exemple) exemple = `tournoi ${t}, journée ${j + 1}, ${x.k} (club ${x.club}) : au banc à la journée ${j + 3} ${journal[j + 2].banc[x.club].has(x.k)}, blessé de nouveau ${journal.slice(j + 1, j + 3).some(d => d.casse.some(y => y.k === x.k))}, mort ${journal.some(d => d.casse.some(y => y.k === x.k && y.mort))}`; }
     }
   }
   for (const mt of [...T.journees.flat(), ...T.series.rondes.flat()]) if (mt.r) { buts += mt.r.gfA + mt.r.gfB; equipesMatchs += 2; }
@@ -119,7 +123,7 @@ for (let i = 0; i < 10; i++) {
 exiger('la même graine rejoue le même tournoi, fil compris', memeTournoi === 2, `${memeTournoi} sur 2`);
 exiger('la sauvegarde garde le fil : sauvé puis relu, le même tournoi', sauvegarde === 2, `${sauvegarde} sur 2`);
 exiger('un blessé rate le match suivant de son club', blessesSuivis > 0 && ratesUn === blessesSuivis, `${ratesUn} sur ${blessesSuivis}`);
-exiger('… et revient au match d\'après', revenus > 0 && !pasRevenus, `${revenus} retour(s), ${pasRevenus} absent(s) de trop`);
+exiger('… et revient au match d\'après', revenus > 0 && !pasRevenus, `${revenus} retour(s), ${pasRevenus} absent(s) de trop${exemple ? ` : ${exemple}` : ''}`);
 exiger('un mort ne revient jamais, ni dans l\'alignement ni au banc', revenants === 0, `${revenants} retour(s) sur ${morts} mort(s)`);
 exiger('hors du tournoi, le dé du fil ne change rien au match', pareils === 10, `${pareils} sur 10`);
 informer('les buts par équipe et par match, avec le fil', `${(buts / equipesMatchs).toFixed(2)} (la cible : 2,6 au moins ; mesurée sur 100 tournois au prototype)`);
