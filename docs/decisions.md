@@ -4443,3 +4443,23 @@ Dans chacun, les tirs de 4 à 7 m repris en 0,25 s restent à 23 à 26 %.
 **Ce qu'on fait.** Le juge joue 30 matchs par défaut ; ses bornes ne bougent pas. Rien dans le jeu.
 
 **Ce que ça ne dit pas.** Tout est IA contre IA ; un joueur à la manette tire autrement. Si JP veut plus de buts, la piste qui reste est le tireur frappé au moment du tir (l'IA qui lance quand on la presse, `pression < 2.2`), pas la lame.
+
+## Une carte, un jeu, et son texte le dit : la tranche 1 de la banque de cartes (18 déc. 2026)
+
+JP (18 déc. 2026, sur carte, au devis `docs/refonte-v36-banque-de-cartes.md`) : *une carte, un jeu, et son texte le dit : réécrire pour le jeu gardé* ; *quand le jeu gardé nuit au joueur, on change le jeu*. Depuis le 14 déc. 2026 (*pas de cartes à double effet à choisir*), `optionsDeJeu` ne gardait que le premier jeu de chaque entrée de `JEUX` (`slice(0, 1)`), mais 78 entrées tendaient encore le second, mort, et 42 textes promettaient encore « X, ou Y ».
+
+**Ce qu'on fait.** Le second jeu des 78 entrées part de `JEUX`, et le `slice(0, 1)` avec lui : chaque entrée en rend un seul. 93 textes de `CARTES` sont réécrits en une ligne chiffrée pour le jeu qui joue vraiment (« Ton plus robuste finit sa mise en échec : leurs tirs −14 % · 3 min » ; « chance ×2,1 · part 35 % à cotes égales » ; « Vu 45 % à cotes égales : une mineure à toi ») ; la phrase « jamais un pourcentage » du commentaire de `CARTES` part (décision 7 du devis). Le chiffre écrit est celui de la carte : le métier (`REGLE.METIER`) et `REGLE.Q_JEU` s'y ajoutent au match, comme le devis le prévoit (la face dit la carte, la fiche le total). Aucun dé ne bouge pour les cartes dont le jeu est le même : construire le second jeu ne tirait rien.
+
+**Trois jeux qui nuisaient changent** (vérifiés dans le code) :
+- *Le dégagement par la vitre* : avec un entraîneur d'après 2005, il ne restait que `X.moins(1.15, 2)`, ils lançaient plus. Maintenant, leurs tirs −15 % · 2 min à toute époque ; après 2005, la mesure de l'arbitre (`REGLE.MESURE_ARBITRE`, vu 30 %) : vue sortie tout droit, une mineure à toi (le retard de jeu).
+- *Le gardien bagarreur* : son issue se lisait sur la robustesse d'un patineur (`X.R`), et à 50 % ou moins tu lançais −10 % et eux +10 %. Maintenant, sans dé : tout le banc se lève, tes tirs +30 % · 3 min, leurs tirs −15 % · 2 min (les chiffres de l'issue gagnée d'avant).
+- *La citation qui fâche* : à 50 % ou moins, leurs tirs +15 % ; gagnée, tes tirs −10 % en plus des leurs −20 %. Maintenant, leurs tirs −20 % · 3 min, sans rien contre toi ; elle nomme ton capitaine.
+« Le coach qui pique », que l'audit rangeait avec elles, ne nuit pas (ses deux issues t'aident) : son texte dit les deux.
+
+**Les effets inversés.** « Le coach des chiffres » pose `S.clair` (leurs chiffres en clair jusqu'à la fin), comme son texte le promettait ; « Trente-cinq sans défaite » ne le pose plus. Le mot de l'arrêt (`brouillardDit`) dit enfin la carte qu'on a jouée.
+
+**Les textes qui ne disaient pas l'effet** : l'hymne (tout ton club, pas ton premier trio), le vestiaire des visiteurs et le chauffeur d'autobus (un effet sur les tirs, pas sur les jambes), le jeu su par cœur (les cartes du club ne sont plus au paquet depuis le 14 déc.). Aucun de leurs effets ne change. « Souffle » part des quatre cartes et des deux adjoints qui le disaient.
+
+**Le juge** : `check_jeux` (dans `tout.mjs`), statique : il lit `CARTES`, `ADJOINTS` et la source de `JEUX`. Rouge sur le code d'avant (six vérifications sur sept), vert après. Il ne remplace pas `check_jeux` du devis (la banque de 69, le porteur chez toi) : il en est la part « texte ».
+
+**Ce que ça ne dit pas.** Rien n'est mesuré en paires : les trois jeux changés sont posés sans `mesure_cartes` (à écrire, tranche 3). Les choix faits sans JP (le dégagement par la vitre à la mesure de l'arbitre, le gardien bagarreur sans dé, la citation sans prix) sont à lui faire trancher. Les cartes que la tranche 3 retire (le cinq contre trois, la punition à retardement…) ont un texte juste, pas une raison de rester.

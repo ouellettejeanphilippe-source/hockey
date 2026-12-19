@@ -1,0 +1,6 @@
+# 18 déc. 2026 — Une carte, un jeu, et son texte le dit (V36, tranche 1 ; 4.85.0)
+
+**Chaque carte du match à cartes dit, en une ligne et en vrais chiffres, le seul jeu qu'elle joue ; trois cartes qui te nuisaient t'aident maintenant ; « Le coach des chiffres » lève le brouillard pour vrai.**
+
+- js/combat.js : le second jeu mort de 78 entrées de `JEUX` part, et le `slice(0, 1)` avec lui ; 93 textes de `CARTES` réécrits (« leurs tirs −14 % · 3 min », « chance ×2,1 · part 35 % à cotes égales », « vu 45 % : une mineure à toi ») ; le dégagement par la vitre (leurs tirs −15 % · 2 min ; après 2005, vu 30 % : retard de jeu), le gardien bagarreur (sans dé : tes tirs +30 % · 3 min, leurs tirs −15 % · 2 min) et la citation qui fâche (leurs tirs −20 % · 3 min) changent de jeu ; `S.clair` passe de « Trente-cinq sans défaite » à « Le coach des chiffres » ; « souffle » part de quatre cartes et deux adjoints. Le pourquoi : docs/decisions.md.
+- Juge neuf : `scripts/check_jeux.mjs` (dans `tout.mjs`), rouge sur le code d'avant, vert après ; `tout.mjs` (44 verts), `check_mort`, `check_brouillard`, `check_arret`, `check_cible`, `check_dernier` verts. La règle : `.claude/rules/rogue.md`, « Une carte, un jeu, et son texte le dit ».
