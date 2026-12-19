@@ -390,8 +390,7 @@ function pagePaquet(S, V) {
   const carte = (id, c, cls = '') => `<button type="button" class="cj-carte${cls}" data-a="voir-jeu" data-v="${id}" aria-pressed="${vue === id}"${vue === id ? ' data-ici' : ''}>${faceDeJeu(c)}</button>`;
   const A = atelierDe(R).filter(x => CARTES_JEU[x.cle]).sort((a, b) => (CARTES_JEU[a.cle].niveau || 1) - (CARTES_JEU[b.cle].niveau || 1) || CARTES_JEU[a.cle].nom.localeCompare(CARTES_JEU[b.cle].nom, 'fr'));
   const maud = Object.entries(R.maudites || {}).filter(([, n]) => n > 0).map(([cle, n]) => ({ cle, n })), hors = A.filter(x => !x.n);
-  const qui = cle => { const q = porteurChezToi(S, cle); return q ? { sous: q.court } : {}; };
-  const table = [...maud, ...A.filter(x => x.n)].map(x => carte(`c:${x.cle}`, { cle: x.cle, sorte: 'carte', fois: x.n, ...qui(x.cle) })).join('') + '<span class="cj-vide"></span>'.repeat(Math.max(0, max - places));
+  const table = [...maud, ...A.filter(x => x.n)].map(x => carte(`c:${x.cle}`, { cle: x.cle, sorte: 'carte', fois: x.n })).join('') + '<span class="cj-vide"></span>'.repeat(Math.max(0, max - places));
   const nCharges = Object.values(charges).reduce((a, n) => a + n, 0);
   const banc = R.banc.map(k => `<button type="button" class="cj-carte" data-a="vers-banc" aria-label="${esc(PIECES[k].nom)}">${carteP(k)}</button>`).join('')
     + Object.entries(charges).map(([cle, n]) => carte(`a:${cle}`, { cle, sorte: 'adjoint', charges: n, sous: pluriel(n, 'charge') })).join('');
@@ -404,7 +403,7 @@ function pagePaquet(S, V) {
       ${x && !maudite ? `<div class="fj-gestes"><button type="button" class="btn" data-a="paquet-moins" data-v="${esc(cle)}"${x.n ? '' : ' disabled'}>${x.n ? 'En sortir une' : 'Aucune au paquet'}</button><button type="button" class="btn go" data-a="paquet-plus" data-v="${esc(cle)}"${x.n < x.max && places < max ? '' : ' disabled'}>${x.n >= x.max ? 'Toutes au paquet' : places >= max ? 'Paquet plein' : x.n ? 'Une de plus' : 'Mettre au paquet'}</button></div>` : ''}</div>` : '';
   return milieu(`${segment('seg-a', 'paquet', [['lignes', 'Lignes'], ['banc', 'Banc'], ['paquet', 'Paquet']])}
     <div class="rn-boite rn-table" data-defile="paquet"><div class="rn-k rn-entete"><span>Ton paquet · pigé à l'arrêt</span><span>${places} / ${max}</span></div><div class="cj-table">${table}</div>
-      ${hors.length ? `<div class="rn-k rn-entete"><span>Hors du paquet</span><span>${hors.length}</span></div><div class="cj-table">${hors.map(h => carte(`c:${h.cle}`, { cle: h.cle, sorte: 'carte', ...qui(h.cle) }, ' cj-manque')).join('')}</div>` : ''}
+      ${hors.length ? `<div class="rn-k rn-entete"><span>Hors du paquet</span><span>${hors.length}</span></div><div class="cj-table">${hors.map(h => carte(`c:${h.cle}`, { cle: h.cle, sorte: 'carte' }, ' cj-manque')).join('')}</div>` : ''}
       <div class="rn-k rn-entete"><span>Ton banc</span><span>${pluriel(R.banc.length, 'pièce')}${nCharges ? ` · ${pluriel(nCharges, 'charge')}` : ''}</span></div><div class="cj-table">${banc}</div>
       ${regles.length ? `<div class="rn-t rn-regles">${regles.map(r => `<span>${r}</span>`).join('')}</div>` : ''}</div>${fiche}`, 'rn-tables', 'paquet-page');
 }
