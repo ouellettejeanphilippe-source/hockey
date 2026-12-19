@@ -345,8 +345,9 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    * sommaire). Sans conteneur (un autre écran), rien.
    */
   const zoneGlace = modal.querySelector('.live-glace');
-  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag, A).duel, B: ctx.band(B.tag, B).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes ? moteur.humain : null })) : null;
-  // Le match à cartes se joue sur une glace debout, le banc à côté (JP, 15 déc. 2026) ; les autres directs gardent la glace couchée.
+  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag, A).duel, B: ctx.band(B.tag, B).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes && !matchMedia('(max-height: 700px) and (max-width: 999px)').matches ? moteur.humain : null })) : null;
+  // Le match à cartes se joue sur une glace debout, le banc à côté (JP, 15 déc. 2026) ; les autres directs gardent la glace couchée. Sur un écran court (sous 700 px
+  // de haut, moins de 1000 de large ; V36, tranche 5), elle se couche aussi : debout, elle n'y gardait que 96 px à l'arrêt ; couchée, toute sa largeur. Décidé à l'ouverture.
   modal.querySelector('.live-sheet').classList.toggle('debout', cartes);
   /*
    * LES SONS DU DIRECT (S74b) : la sirène d'un but, le sifflet d'une punition

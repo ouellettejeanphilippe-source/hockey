@@ -5409,6 +5409,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
    l'arrêt (`a-l-arret`, js/arret.js) : ses onglets, son banc et ses commandes sont sous la feuille, sa glace prend la hauteur qui reste au-dessus (`--gl-h`). */
 #liveModal.a-l-arret .live-sheet > :is(.live-onglets, .live-etat, .live-controls, .live-filtre, .live-feed, .live-stats) { display: none; }
 #liveModal:is(.a-l-arret, .serre) .gl-cadre.debout { height: var(--gl-h); min-height: 0; }
+#liveModal:is(.a-l-arret, .serre) .gl-cadre:not(.debout) { width: min(100%, 353px, calc(var(--gl-h, 999px) * 200 / 85)); }
 #cartesModal .feuille.moment { gap: 0; padding: 0 0 var(--safe-bas); border: 0; border-radius: 0; background: var(--noir); }
 #cartesModal .cj-unites { display: flex; align-items: center; gap: var(--esp-1); padding: var(--esp-1) var(--esp-3); }
 #cartesModal .cj-sep { flex: none; width: var(--esp-2); }
@@ -5558,6 +5559,37 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 @media (min-width: 900px) {
   #cartesModal .feuille.moment { max-width: 860px; }
   #cartesModal .cj-table { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+/* LES TAILLES DE L'ARRÊT (V36, tranche 5 ; la maquette AC). Écran court (sous 700 px de haut) : la glace est couchée (js/direct.js) et qui saute se plie en
+   « Saute T1 · P1 » au bas. Grand écran (dès 1000 px) : la feuille prend toute la largeur, la colonne de gauche dit l'arrêt, eux, ton paquet ou la carte choisie
+   (placée entre le tableau et la feuille par `rangerLeDirect`), la glace et sa ligne sont à sa droite, centrées. */
+#cartesModal .cj-colonne, #cartesModal .cj-pli { display: none; }
+@media (max-height: 700px) and (max-width: 999px) {
+  #cartesModal .cj-pli { display: inline-grid; }
+  #cartesModal .cj-pli[aria-expanded="true"] { background: var(--encre); color: var(--noir); }
+  #cartesModal .cj-pli[aria-expanded="true"] b { color: inherit; }
+  #liveModal.a-l-arret .live-sheet > .live-top { display: none; }
+  /* Déplié, les jetons prennent la place de la rangée le temps de choisir : la feuille ne monte pas sur la glace. */
+  #cartesModal .feuille.moment:not(.saute-ouvert) .cj-unites, #cartesModal .feuille.moment.saute-ouvert .cj-rangee { display: none; }
+  #cartesModal .feuille.moment.saute-ouvert .cj-unites { min-height: calc(179px + var(--esp-4)); align-content: center; }
+}
+@media (min-width: 1000px) {
+  #cartesModal .feuille.moment { max-width: none; }
+  #cartesModal .cj-colonne { display: block; position: fixed; left: 0; width: 380px; overflow-y: auto; overscroll-behavior: contain; padding: var(--esp-4); border-right: 1px solid var(--filet); background: var(--noir); }
+  #cartesModal .cj-colonne h2 { margin: 0 0 var(--esp-2); font: 800 var(--t-5)/1.15 var(--display); letter-spacing: 0.01em; text-transform: none; color: var(--encre); }
+  #cartesModal .cj-k { margin: var(--esp-4) 0 var(--esp-1); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }
+  #cartesModal .cj-k:first-child { margin-top: 0; }
+  #cartesModal .cj-tx { margin: 0; font: 500 var(--t-3)/1.4 var(--corps); color: var(--encre); }
+  #cartesModal .cj-si { display: grid; gap: var(--esp-1); margin: var(--esp-3) 0 0; padding: 0; list-style: none; font: 700 var(--t-3)/1.3 var(--display); }
+  #cartesModal .cj-si span { margin-right: var(--esp-2); color: var(--encre-2); }
+  #cartesModal .cj-si .bon { color: var(--bon); }
+  #cartesModal .cj-si .moins { color: var(--mauvais); }
+  #cartesModal .cj-renvois { display: flex; gap: var(--esp-2); margin: var(--esp-4) 0 0; }
+  #cartesModal .cj-unites { justify-content: center; }
+  #cartesModal .cj-bas { justify-content: flex-end; }
+  #cartesModal .btn.cj-mej { flex: 0 1 420px; }
+  #liveModal.a-l-arret .live-glace { padding-left: max(var(--esp-3), calc(380px + var(--esp-4) - (100vw - 900px) / 2)); }
+  .live-sheet.debout :is(.gl-dit, .gl-sit) { text-align: center; }
 }
 
 /* == 9d. LE ROGUE (V28, docs/refonte-v28.md ; V30, docs/refonte-v30-2.md : la saison et son bureau ; V31, docs/refonte-v31.md : en fluide, du téléphone à l'ordinateur) == */

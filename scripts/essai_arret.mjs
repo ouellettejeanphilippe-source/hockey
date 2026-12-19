@@ -59,11 +59,15 @@ const regarder = (p, feuille = true) => p.evaluate(feuille => {
 const lireLArret = () => {
   const cadre = document.querySelector('#liveModal .gl-cadre'), f = document.querySelector('#cartesModal .feuille.moment'), sit = document.querySelector('#liveModal .gl-sit');
   if (!cadre || !f) return null;
-  const b = cadre.getBoundingClientRect(), dit = document.querySelector('#liveModal .gl-dit strong');
+  const b = cadre.getBoundingClientRect(), dit = document.querySelector('#liveModal .gl-dit strong'), col = f.querySelector('.cj-colonne'), vu = e => !!e && e.getClientRects().length > 0;
   const cibles = [...f.querySelectorAll('button')].filter(x => x.getClientRects().length && !x.closest('.cj-grand')).map(x => [x, x.getBoundingClientRect()]).filter(([, r]) => r.width < 43.5 || r.height < 43.5).map(([x]) => x.className || x.textContent.trim());
   return { sit: sit && !sit.hidden ? sit.textContent : '', sitDessus: !!sit && sit.getBoundingClientRect().bottom <= b.top + 1, sous: f.getBoundingClientRect().top >= b.bottom - 1,
     apercu: !!document.querySelector('#liveModal .gl-jeu.apercu'), vises: document.querySelectorAll('#liveModal .gl-face.vise').length, fleche: !!document.querySelector('#liveModal .gl-fleche'),
-    fort: dit ? dit.textContent : '', choisies: f.querySelectorAll('.cj-rangee .cj-carte[aria-pressed="true"]').length, cibles, deborde: f.scrollWidth > f.clientWidth + 1, haut: Math.round(b.height) };
+    fort: dit ? dit.textContent : '', choisies: f.querySelectorAll('.cj-rangee .cj-carte[aria-pressed="true"]').length, cibles, deborde: f.scrollWidth > f.clientWidth + 1, haut: Math.round(b.height),
+    // Les tailles (tranche 5) : la glace couchée, « Saute » plié, la colonne entre le tableau et la feuille, la largeur d'un dos, la ligne centrée.
+    couchee: !cadre.classList.contains('debout'), pli: vu(f.querySelector('.cj-pli')) && !vu(f.querySelector('.cj-unites')), dosL: Math.round((f.querySelector('.cj-dos') || cadre).getBoundingClientRect().width),
+    colonne: vu(col) ? col.querySelector('.cj-k').textContent : '', colDans: vu(col) && col.getBoundingClientRect().top >= document.querySelector('#liveModal .live-board').getBoundingClientRect().bottom - 1 && col.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 1 && col.getBoundingClientRect().right <= b.left,
+    centre: getComputedStyle(document.querySelector('#liveModal .gl-dit')).textAlign };
 };
 
 async function suivre({ largeur, hauteur, arrets, nom }) {
@@ -83,7 +87,7 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
   await page.waitForSelector('#cartesModal [data-a="partir"]:not([disabled])', { timeout: 60000 });
   await page.click('#cartesModal [data-a="partir"]');
   await page.waitForSelector('#liveModal .live-glace', { state: 'attached', timeout: 30000 });
-  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [], arret: [], choix: [], touchers: [], defait: [], enjeu: [] };
+  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [], arret: [], choix: [], touchers: [], defait: [], enjeu: [], plie: [] };
   const noter = v => {
     if (!v) return;
     r.vus++; r.dedans.push(...v.dedans); r.dessus.push(...v.dessus);
@@ -112,6 +116,15 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
     }));
     r.arret.push(await page.evaluate(lireLArret));
     if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/arret-${nom}-${k + 1}.png` });
+    // L'écran court (tranche 5) : « Saute T1 · P1 » déplie les jetons à la place de la rangée, sans monter sur la glace ; retouché, il les replie.
+    if (await page.$('#cartesModal .cj-pli:visible')) {
+      await page.click('#cartesModal .cj-pli'); await page.waitForTimeout(300);
+      r.plie.push(await page.evaluate(() => { const f = document.querySelector('#cartesModal .feuille.moment'), vu = s => !!f.querySelector(s) && f.querySelector(s).getClientRects().length > 0, c = document.querySelector('#liveModal .gl-cadre').getBoundingClientRect();
+        return { jetons: f.querySelectorAll('.cj-unites .cj-u').length * vu('.cj-unites'), rangee: vu('.cj-rangee'), sous: f.getBoundingClientRect().top >= c.bottom - 1 }; }));
+      if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/saute-${nom}-${k + 1}.png` });
+      await page.click('#cartesModal .cj-pli'); await page.waitForTimeout(300);
+      r.plie[r.plie.length - 1].replie = await page.evaluate(() => !document.querySelector('#cartesModal .cj-unites').getClientRects().length && !!document.querySelector('#cartesModal .cj-rangee').getClientRects().length);
+    }
     // LES DEUX TOUCHERS (tranche 3) : un toucher choisit la première carte de ta main, un second la joue, et le direct reprend ; sans carte, « Mise en jeu » seul.
     // Au premier arrêt, choisir puis Échap défait le choix ; au clavier (l'ordinateur), Entrée choisit puis joue.
     const avant = await page.$eval('#liveModal .live-temps', e => e.textContent).catch(() => '');
@@ -157,7 +170,7 @@ exiger('« Pas à cet arrêt » au bout de la rangée, et rien sous 12 px', tel.
 // L'ordinateur : la même glace, la même règle (le premier arrêt tombe à 0:00 : le direct roule après lui).
 const grand = await suivre({ largeur: 1440, hauteur: 900, arrets: 2, nom: '1440x900' });
 exiger('à 1440 × 900, rien d\'écrit sur la glace ni par-dessus', grand.vus > 10 && !grand.dedans.length && !grand.dessus.length, `${grand.vus} regards ${[...new Set([...grand.dedans, ...grand.dessus])].slice(0, 3).join(' | ')}`);
-// L'écran court : la glace debout y tient encore (la tranche 5 la couchera) ; elle ne porte rien non plus.
+// L'écran court : la glace s'y couche (tranche 5) ; elle ne porte rien non plus.
 const court = await suivre({ largeur: 360, hauteur: 640, arrets: 2, nom: '360x640' });
 exiger('à 360 × 640, rien d\'écrit sur la glace ni par-dessus', court.vus > 10 && !court.dedans.length && !court.dessus.length, `${court.vus} regards ${[...new Set([...court.dedans, ...court.dessus])].slice(0, 3).join(' | ')}`);
 exiger('à 360 × 640 et 1440 × 900, la rangée : deux dos entiers au moins, rien sous 12 px', [...court.rangees, ...grand.rangees].every(x => x.dos === x.n && x.entieres >= Math.min(2, x.n) && !x.petits.length), `${rangees(court)} | ${rangees(grand)}`);
@@ -168,7 +181,17 @@ exiger('lire puis jouer une carte tient en deux touchers jusqu\'à la reprise ; 
 exiger('choisir puis Échap défait le choix', tel.defait.join() === 'true,false', tel.defait.join(' → ') || 'pas de carte au premier arrêt');
 const arrets = [...tel.arret, ...grand.arret].filter(Boolean), choix = [...tel.choix, ...grand.choix, ...court.choix].filter(Boolean);
 exiger('la situation en une ligne au-dessus de la glace, la feuille sous elle (390 et 1440 px)', arrets.length >= 3 && arrets.every(a => a.sit && a.sitDessus && a.sous), arrets.map(a => `« ${a.sit.slice(0, 44)} »${a.sous ? '' : ' (la feuille couvre la glace)'}`).slice(0, 3).join(' | '));
-informer('l\'écran court (360 × 640) : la glace à l\'arrêt, en px de haut (la tranche 5 la couche)', court.arret.filter(Boolean).map(a => `${a.haut}${a.sous ? '' : ', la feuille la couvre'}`).join(' · '));
+// LES TAILLES (tranche 5). L'écran court : la glace couchée, sous la situation, la feuille sous elle ; qui saute plié en un bouton du bas, qui déplie les jetons.
+const ca = court.arret.filter(Boolean), ga = grand.arret.filter(Boolean), gc = grand.choix.filter(Boolean);
+exiger('à 360 × 640, la glace couchée, la feuille sous elle, ses 120 px au moins', ca.length >= 2 && ca.every(a => a.couchee && a.sous && a.sitDessus && a.haut >= 120), ca.map(a => `${a.couchee ? 'couchée' : 'debout'} ${a.haut} px${a.sous ? '' : ', la feuille la couvre'}`).join(' · '));
+exiger('à 360 × 640, qui saute plié en « Saute » : il déplie les jetons à la place de la rangée, sans couvrir la glace, et les replie', ca.every(a => a.pli) && court.plie.length >= 1 && court.plie.every(p => p.jetons >= 5 && !p.rangee && p.sous && p.replie),
+  court.plie.map(p => `${p.jetons} jetons${p.rangee ? ', la rangée reste' : ''}${p.sous ? '' : ', la glace couverte'}${p.replie ? '' : ', pas replié'}`).join(' · ') || 'pas de bouton « Saute »');
+exiger('à 390 × 844 et 1440 × 900, la glace debout et qui saute déplié', [...tel.arret.filter(Boolean), ...ga].every(a => !a.couchee && !a.pli), '');
+// Le grand écran : la colonne de gauche entre le tableau et la feuille (l'arrêt, puis la carte choisie), les dos de 150 px, la ligne centrée.
+exiger('à 1440 × 900, la colonne de gauche : l\'arrêt au repos, la carte choisie en entier, entre le tableau et la feuille, à côté de la glace', ga.length >= 2 && gc.length >= 1 && ga.every(a => a.colonne === 'L\'arrêt' && a.colDans) && gc.every(a => a.colonne === 'La carte choisie' && a.colDans),
+  [...ga, ...gc].map(a => `« ${a.colonne} »${a.colDans ? '' : ' (hors de sa place)'}`).join(' · '));
+exiger('à 1440 × 900, les dos font 150 px et la ligne de la glace est centrée ; au téléphone, 128 px et pas de colonne', ga.every(a => a.dosL === 150 && a.centre === 'center') && [...tel.arret.filter(Boolean), ...ca].every(a => a.dosL === 128 && !a.colonne),
+  `${[...new Set(ga.map(a => `${a.dosL} px, ${a.centre}`))].join(' | ')} · ${[...new Set([...tel.arret.filter(Boolean), ...ca].map(a => `${a.dosL} px${a.colonne ? ', une colonne' : ''}`))].join(' | ')}`);
 exiger('une carte choisie se soulève, l\'aperçu s\'allume sur la glace (son joueur, s\'il y est) et la ligne dit son chiffre', choix.length >= 3 && choix.every(a => a.choisies === 1 && a.apercu && a.fort), choix.map(a => `${a.fort} (${a.vises} allumé${a.vises > 1 ? 's' : ''}${a.fleche ? ', la flèche' : ''})`).slice(0, 4).join(' | '));
 exiger('à l\'arrêt, chaque cible fait 44 px, rien ne déborde', [...arrets, ...court.arret.filter(Boolean)].every(a => !a.cibles.length && !a.deborde), [...new Set([...arrets, ...court.arret.filter(Boolean)].flatMap(a => a.cibles))].join(' | '));
 // APRÈS L'ARRÊT (tranche 4) : tes cartes jouées restent, retournées, à la place du banc jusqu'au prochain arrêt ; l'anneau d'une durée suit l'horloge du direct.
