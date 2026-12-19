@@ -9,7 +9,8 @@
  *
  * Sans navigateur : le robot bâtisseur joue une run bêta, ses premiers soirs se rejouent au match à cartes.
  *
- *   LE VERDICT  ta carte revient sur la glace à la seconde où elle se règle, sa face et un mot (But, Arrêt, Bloquée, Pas partie…).
+ *   LE VERDICT  à la seconde où ta carte se règle, son mot (But, Arrêt, Bloquée, Pas partie…) et son nom, dans la ligne sous la glace
+ *               (V36 : rien d'écrit sur la glace ; essai_arret le voit à l'écran).
  *   ELLE REVIENT une carte qui a marqué ou fait son travail quitte la défausse pour le dessus du paquet.
  *   RÉGLÉ       en troisième période, à trois buts d'écart ou plus, plus aucun arrêt.
  *
@@ -85,8 +86,8 @@ exiger('plein, l\'élan paie un point de budget au prochain arrêt, puis retombe
 informer('jauges pleines', `${pleins} en ${gardes.length} soirs`);
 
 /* ---------- le verdict, la carte qui revient, le match réglé ---------- */
-let revenues = 0, doubles = 0, enRegle = 0, dits = 0, verdicts = 0, sansFace = 0, etrangers = 0;
-const mots = {};
+let revenues = 0, doubles = 0, enRegle = 0, dits = 0, verdicts = 0, sansNom = 0, etrangers = 0;
+const mots = {}, MOTS_DU_VERDICT = ['But', 'Arrêt', 'Bloquée', 'Pas partie', 'Gagnée', 'Ratée', 'Contré'], NOMS = new Set(Object.values(CARTES).map(d => d.nom));
 gardes.forEach((R0, n) => {
   const M = ouvrir(R0), h = M.humain, lire = enLisant(`suite:${n}`);
   for (let k = 0; !M.fini && k < 300; k++) {
@@ -100,13 +101,14 @@ gardes.forEach((R0, n) => {
     revenues += S.revenues; if (new Set(ids).size !== ids.length) doubles++;
   }
   for (const e of lignesDeCartes(M)) if (e.verdict) {
-    verdicts++; const mot = e.verdict.match(/<b>([^<]+)<\/b><\/div>$/); if (!mot || !e.verdict.includes('class="cj ')) sansFace++; else mots[mot[1]] = (mots[mot[1]] || 0) + 1;
+    // Un texte de la ligne sous la glace (V36) : un mot du jeu et le nom d'une vraie carte, jamais du HTML posé sur la patinoire.
+    const v = e.verdict; verdicts++; if (!MOTS_DU_VERDICT.includes(v.mot) || !NOMS.has(v.nom) || /</.test(`${v.mot}${v.nom}${v.texte}`)) sansNom++; else mots[v.mot] = (mots[v.mot] || 0) + 1;
     const l = M.lignes[Number(e.cle.slice(1))]; if (l.cote !== h && !(l.contre && l.par)) etrangers++;
   }
 });
 exiger('en troisième, à trois buts d\'écart, plus aucun arrêt', enRegle === 0, `${enRegle} arrêts offerts, ${dits} matchs réglés dits dans le fil`);
 exiger('une carte qui a servi revient sur le paquet, sans se dédoubler', revenues > 0 && doubles === 0, `${revenues} revenues en ${gardes.length} soirs, ${doubles} paquets à doublon`);
-exiger('le verdict porte la face de ta carte et son mot, jamais la carte d\'en face', verdicts > 5 && sansFace === 0 && etrangers === 0, `${verdicts} verdicts : ${Object.entries(mots).map(([m, q]) => `${m} ${q}`).join(', ')}`);
+exiger('le verdict dit le mot et le nom de ta carte, en texte de la ligne, jamais la carte d\'en face', verdicts > 5 && sansNom === 0 && etrangers === 0, `${verdicts} verdicts : ${Object.entries(mots).map(([m, q]) => `${m} ${q}`).join(', ')}`);
 
 /* ---------- le jeu qui n'a pas lieu : les jambes et la carte reviennent ---------- */
 // Chaque pose naît déjà expirée : elle ne se joue jamais, le premier arrêt la rend. Le grand livre dit si le coût d'une carte de jeu

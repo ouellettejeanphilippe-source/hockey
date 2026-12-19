@@ -10,6 +10,16 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 - [ ] **La banque épurée, chaque carte à sa situation** (JP, 18 déc., sur carte : 60 à 80 cartes, une par effet ; la mi-période aux générales ; une carte, un jeu ; la carte dit qui la porte chez toi ; la force repart à zéro) : le devis docs/refonte-v36-banque-de-cartes.md (fait et tranché le 18 déc. : JP a répondu à ses quatre questions — +0,05 but par carte jouée, le tir de pénalité part, une carte partie devient celle qui l'absorbe, les exploits ouvrent les familles dans l'ordre) — 193 → 68 cartes (65 gardées, 3 neuves : le rival, la barbe, l'oxygène), 128 parties, seize adjoints sans code partis, une ligne d'effet de 36 caractères au plus pour le dos lisible (docs/refonte-v36-main-lisible.md) ; puis six tranches : 1 les bogues et les textes (le coach des chiffres, « souffle », les 41 textes « X, ou Y »), 2 la force repart à zéro (`R.charges`, `R.maudites`, `R.comptes`, `R.bonus`), 3 l'épuration (`check_jeux`, `mesure_main`, `mesure_cartes` à écrire), 4 qui la porte chez toi, 5 l'étage par quart, 6 les familles ouvertes par les exploits.
 
+## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
+
+Le devis : `docs/refonte-v36-main-lisible.md` ; la maquette : `docs/maquettes/v36-main-ac.html`. Cinq tranches, une PR chacune.
+
+- [x] **1 · La glace sans texte, pour tous les directs** (18 déc., 4.82.0) : `.gl-mot`, `.gl-nom`, `verdictHtml` et `.gl-verdict` partis ; le mot du geste, le porteur et le sort de ta carte se disent dans la ligne sous la glace (deux lignes réservées), la bannière d'un but glisse sous la glace — `essai_arret` (écrit), `check_arret`.
+- [ ] **2 · Le dos lisible dans la rangée** : la face du dos, la rangée plate en trois groupes, « Pas à cet arrêt » au bout — `check_dos` (à écrire), `check_cible`, `essai_arret`.
+- [ ] **3 · Les deux touchers, la ligne sous la glace, « Mise en jeu »** : la zone sur la glace part, « qui saute » sous la ligne — `essai_run` (`BETA=1`), `check_arret`, `check_pareil`.
+- [ ] **4 · Après l'arrêt** : les cartes jouées retournées, l'anneau des durées — `essai_arret`, `check_arret`.
+- [ ] **5 · Les tailles** : la colonne de gauche dès 1000 px, la glace couchée sous 700 px de haut — `essai_arret`, `check_hauteur`, `check_refonte`.
+
 ## Refonte · V35, le Rogue à la FM (JP, 9 déc. : *faut vraiment avoir une interface qui est plus proche d'une FM mobile […] où les infos sont toutes là, que la navigation est claire, que l'impact des choix est vraiment claire* ; *FM PC et mobile en fait […] interface qui marche avec les deux*)
 
 L'inventaire, sur les 184 captures de `check_scene` et la lecture de `rogue-ux` : « Au match » n'existe qu'à un onglet ; l'en-tête dit « Quart II » sur tous les écrans ; le Banc vit sous Alignement, les pochettes sous Masse ; la fiche d'un joueur est une modale en lecture seule ; un tableau montre quatre chiffres à la fois, même à 1440 px ; l'échange et l'histoire décident sous le pli à 360 px ; chaque geste a sa phrase à lui, aucun ne montre son avant → après avant d'être confirmé.

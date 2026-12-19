@@ -246,16 +246,17 @@ export function majBanc(t, force = false) {
 }
 
 /*
- * LE VERDICT SUR LA GLACE (JP, 17 déc. 2026 : les quatre idées, « dans l'ordre ») : ta carte revient à l'écran au moment où elle se règle, avec son mot,
- * pour que tu voies ce que ton choix a donné sans lire le fil. Seulement tes cartes : la tienne qui marque, qu'on arrête, qu'on bloque ou qui ne part pas,
- * et celle qui a contré la leur. Une ligne d'effet (« il se jette devant leurs lancers ») n'est pas un verdict.
+ * LE VERDICT DE TA CARTE (JP, 17 déc. 2026 : les quatre idées, « dans l'ordre ») : au moment où elle se règle, son mot et son nom, pour que tu voies ce que ton
+ * choix a donné sans lire le fil. Il se dit dans la ligne sous la glace, jamais sur elle (V36 ; JP, 18 déc. 2026 : *pas de texte par dessus le jeu*).
+ * Seulement tes cartes : la tienne qui marque, qu'on arrête, qu'on bloque ou qui ne part pas, et celle qui a contré la leur. Une ligne d'effet (« il se jette
+ * devant leurs lancers ») n'est pas un verdict. Rend { mot, ton, nom, texte } : `ton` est bon, moins ou rien.
  */
 const CLE_DU_NOM = new Map(Object.entries(CARTES).map(([k, d]) => [d.nom, k]));
-function verdictHtml(l, h) {
+function verdictDe(l, h) {
   const mienne = l.cote === h, nom = mienne ? l.carte : l.contre ? l.par : null, cle = nom && CLE_DU_NOM.get(nom.replace(/ ★$/, ''));
   if (!cle) return null;
-  const v = !mienne ? ['Contré', 'bon'] : l.but ? ['But', 'bon'] : l.contre ? ['Bloquée', 'mauvais'] : l.rendu || l.avorte ? ['Pas partie', 'neutre'] : l.cq ? ['Arrêt', 'mauvais'] : l.fort ? ['Gagnée', 'bon'] : l.rate ? ['Ratée', 'mauvais'] : null;
-  return v && `<div class="gl-verdict ${v[1]}" role="status">${faceDeJeu({ cle, sorte: 'carte' })}<b>${v[0]}</b></div>`;
+  const v = !mienne ? ['Contré', 'bon'] : l.but ? ['But', 'bon'] : l.contre ? ['Bloquée', 'moins'] : l.rendu || l.avorte ? ['Pas partie', ''] : l.cq ? ['Arrêt', 'moins'] : l.fort ? ['Gagnée', 'bon'] : l.rate ? ['Ratée', 'moins'] : null;
+  return v && { mot: v[0], ton: v[1], nom: CARTES[cle].nom, texte: l.but ? 'Le jeu de ta carte a donné ce but.' : l.texte || '' };
 }
 
 /* Les entrées de cartes du fil : l'arrêt et ses deux cartes, puis ce que chaque carte a tenté, étouffé, rendu. */
@@ -263,7 +264,7 @@ export function lignesDeCartes(M) {
   const out = [], h = M.humain || 'A';
   M.lignes.forEach((l, i) => {
     if (l.sorte === 'paire') { const c = l.arret.cartes; out.push({ type: 'carte', instant: l.t, cote: null, cle: `l${i}`, pause: 900, html: `<b class="live-jeu-mot">🃏 ${esc(l.texte)}</b> Toi : <b>${esc(c[h].nom)}</b> · eux : <b>${esc(c[autre(h)].nom)}</b>. ${esc(l.arret.texte || '')}` }); }
-    else if (l.carte) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 350, fort: !!l.but, verdict: verdictHtml(l, h), html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` });
+    else if (l.carte) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 350, fort: !!l.but, verdict: verdictDe(l, h), html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` });
     else if (l.revient) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 0, html: `<b class="live-jeu-mot">↩ ${esc(CARTES[l.revient].nom)}</b> ${l.cote === h ? 'Elle a servi : elle revient sur ton paquet, tu la repiges au prochain arrêt.' : 'Elle a servi : elle revient sur leur paquet.'}` });
     else if (l.enferme) out.push({ type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}`, pause: 0, html: `<b class="live-jeu-mot">⛓ ENFERMÉ</b> ${esc(l.texte)}` });
   });
