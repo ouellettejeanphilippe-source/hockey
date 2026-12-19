@@ -45,7 +45,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, distanceDArret, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, ECHEC, distanceDArret, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -62,7 +62,9 @@ function vers(s, tx, ty, arrivee = 1.5, cv = null) {
   if (vr > PATIN.lent && v > PATIN.lent && d < distanceDArret(vr) * ARRET_IA + arrivee * 0.3) return { x: -s.vx / v, y: -s.vy / v };
   // Près du point, ce qui reste d'élan se reprend au bâton (à `lent` m/s, la moitié) : sinon il glisse au-delà.
   const m = d < arrivee ? d / arrivee : 1, ux = d < 0.15 ? 0 : dx / d * m, uy = d < 0.15 ? 0 : dy / d * m;
-  if (d >= arrivee) return { x: ux, y: uy };
+  // … seulement s'il traîne (sous deux fois `PATIN.lent`) : une cible qui court, le poste d'un défenseur qui recule avec le porteur,
+  // il la suit au lieu de freiner (19 déc. 2026 : amorti vers l'arrêt, le défenseur qui reculait se laissait distancer).
+  if (d >= arrivee || v > 2 * PATIN.lent) return { x: ux, y: uy };
   const wx = s.vx - (cv ? cv.vx : 0), wy = s.vy - (cv ? cv.vy : 0);
   const x = ux - wx / (2 * PATIN.lent), y = uy - wy / (2 * PATIN.lent), n = hyp(x, y);
   return n > 1 ? { x: x / n, y: y / n } : n < 0.1 ? { x: 0, y: 0 } : { x, y };
@@ -85,7 +87,11 @@ function espacer(s, miens, e, rayon = 2.2, adv = []) {
  * la distance d'arrêt des lames, `distanceDArret`, js/physique.js, avec `ARRET_IA` de marge ; `FREIN_BLEUE`, 12 m/s² en
  * dur, avant le 18 déc. 2026) : il freine à temps, sans entrer avant la rondelle.
  */
+const CHARGE_IA = 0.7;   // la part de la fenêtre de l'élan où l'IA presse le bouton d'échec
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
+// La marge, m, que garde à la bleue celui qui attend que la rondelle entre (0,8, et 0,3 pour `retenir`, avant le 19 déc. 2026 :
+// avec l'erre, 0,87 hors-jeu par match contre 0,47 avant la physique façon NHL 94, presque tous des avants qui glissaient dedans).
+const MARGE_BLEUE = 1.5;
 const HORS_PORTEE = BATON.lame[0] + PATIN.portee + 0.3;   // m : plus loin que ça de la rondelle, la lame ne la touche pas
 /* Un coéquipier de `s` (autre que `sauf`) déjà dans la zone d'attaque : y faire entrer la rondelle serait un hors-jeu. */
 const unDesNotresDedans = (s, miens, a, sauf = null) => miens.some(m => m !== s && m !== sauf && m.x * a > BLEUE + 0.25);
@@ -98,7 +104,7 @@ const avantLaBleue = (s, a, marge) => BLEUE - marge - distanceDArret(Math.max(0,
 function retenir(s, a, R, e) {
   const vu = s.vx * a, v = hyp(s.vx, s.vy);
   if (R.x * a > BLEUE || s.x * a > BLEUE || vu <= PATIN.lent) return e;
-  if (s.x * a + distanceDArret(vu) * ARRET_IA < BLEUE - 0.3) return e;
+  if (s.x * a + distanceDArret(vu) * ARRET_IA < BLEUE - MARGE_BLEUE) return e;
   return { ...e, x: -s.vx / v, y: -s.vy / v };
 }
 const dansLaGlace = (x, y) => ({ x: clamp(x, -(LIGNE_BUT - 1), LIGNE_BUT - 1), y: clamp(y, -(W / 2 - 1.2), W / 2 - 1.2) });
@@ -384,7 +390,7 @@ function decider(etat, s) {
     const vr = hyp(R.vx, R.vy), t = ((s.x - R.x) * R.vx + (s.y - R.y) * R.vy) / (vr * vr);
     if (t > 0 && vr > BATON.laisse) {
       let x = R.x + R.vx * t;
-      if (u(R.x) <= BLEUE) x = a * Math.min(u(x), avantLaBleue(s, a, 0.8));
+      if (u(R.x) <= BLEUE) x = a * Math.min(u(x), avantLaBleue(s, a, MARGE_BLEUE));
       return retenir(s, a, R, vers(s, x, R.y + R.vy * t, 0.8));
     }
   }
@@ -465,6 +471,7 @@ const COIN = { pres: 3.2, lent: 0.3, duree: 1.6 };
  * charge est en cours, il feinte `repond` fois sur cent, un seul dé par geste (celui vu il y a moins de `memeGeste` s est déjà jugé).
  */
 const FEINTE_IA = { pres: 1.8, loin: 3.4, seul: 5, part: 0.12, espace: 3, repond: 0.35, memeGeste: 0.15 };
+const JEU_IA = { loin: 9, pres: 4, part: 0.5, duree: 0.35, travers: 0.8 };
 /*
  * L'AVANTAGE NUMÉRIQUE (le lot 6 ; mesuré, il ne valait rien : le club à cinq marquait 0,9 fois son rythme à forces
  * égales, le club à quatre aussi). En zone, le porteur lance de la pointe à travers l'écran — un coéquipier devant le
@@ -503,6 +510,18 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const enCoin = u(s.x) > LIGNE_BUT - 6 && Math.abs(s.y) > 4.5;
   // La lame derrière la ligne des buts, le tir n'irait que dans le dos du filet : on le contourne d'abord (plus bas).
   const derriereLigne = u(lame(s).x) > LIGNE_BUT - 0.05;
+  // SEUL DEVANT LE GARDIEN (JP, 18 déc. 2026 : *que le bâton, de gauche à droite, trompe le gardien*) : de `loin` à `pres` m du
+  // filet, personne entre lui et le filet, il porte la rondelle d'un côté `duree` s (`part` fois sur cent, une fois par
+  // échappée), le bâton penché de `travers` ; puis il tire, du côté que le gardien ouvre (`charger`). Le même bâton que toi.
+  const seulDevant = u(s.x) > BLEUE && dBut < JEU_IA.loin && dBut > JEU_IA.pres && !adv.some(o => u(o.x) > u(s.x) && hyp(o.x - s.x, o.y - s.y) < dBut);
+  if (!seulDevant) memo.jeu = null;
+  else {
+    if (memo.jeu === undefined || memo.jeu === null) memo.jeu = etat.de() < JEU_IA.part ? { cote: etat.de() < 0.5 ? -1 : 1, fin: etat.t + JEU_IA.duree } : false;
+    if (memo.jeu && etat.t < memo.jeu.fin) {
+      const dx = but.x - s.x, dy = but.y - s.y, d = hyp(dx, dy) || 1, k = memo.jeu.cote * JEU_IA.travers;
+      return { x: dx / d - dy / d * k, y: dy / d + dx / d * k };
+    }
+  }
   if (peutLancer && !derriereLigne && (bonTir || dBut < 6 || (pression < 2.2 && dBut < 17 * loin && couloir && u(s.x) > BLEUE && !enCoin))) {
     const charge = clamp((dBut - 4) / 14, 0.05, 0.9);
     return charger(memo, s, but, a, charge, etat);
@@ -647,7 +666,7 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   let cible;
   // Un coéquipier déjà dans la zone : on n'entre pas (le hors-jeu), on tient la bleue le long de la bande le temps qu'il
   // ressorte. C'est la rondelle qui compte, pas le porteur : reprise juste hors de la zone, on ressort avec elle.
-  const unDedans = u(R.x) < BLEUE && u(R.x) > BLEUE - 6 && miens.some(m => m !== s && u(m.x) > BLEUE + 0.25);
+  const unDedans = u(R.x) < BLEUE && u(R.x) > BLEUE - 6 - distanceDArret(Math.max(0, s.vx * a)) && miens.some(m => m !== s && u(m.x) > BLEUE + 0.25);
   // La lame est devant lui : c'est elle, pas son corps, qui doit rester hors de la zone.
   if (unDedans) cible = { x: a * Math.min(BLEUE - 1.5 - BATON.lame[0], avantLaBleue(s, a, 1 + BATON.lame[0])), y: Math.sign(s.y || 1) * 9 };
   else if (u(s.x) > LIGNE_BUT - 1) cible = { x: but.x - a * 4, y: Math.sign(s.y || 1) * 5 };
@@ -752,11 +771,21 @@ function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
   return null;
 }
 /* Tenir le tir le temps de la charge, puis lâcher (la visée assistée fait le reste ; le bâton choisit le coin). */
+/*
+ * LE COIN DE L'IA (la visée légèrement assistée, `VISEE`, js/physique.js ; 18 déc. 2026) : le même bâton que toi, penché de
+ * `penche` en travers de la ligne du filet (une zone de coin), du côté que le gardien ouvre `ouvert` fois sur cent, de
+ * l'autre sinon ; c'est la cote Tir de son joueur qui l'étale autour.
+ */
+const TIR_IA = { penche: 0.6, ouvert: 0.75, coin: 0.5 };
 function charger(memo, s, but, a, part, etat) {
-  const coin = etat.de() < 0.5 ? -1 : 1;
+  const Gd = etat.gardiens.find(g => g.sens === a && !g.retire);
+  const yl = Gd ? s.y + (Gd.x - s.x) * (but.y - s.y) / ((but.x - s.x) || 1e-9) : 0;
+  const ouvert = Gd ? (Gd.y > yl ? -1 : 1) : (etat.de() < 0.5 ? -1 : 1);
+  const coin = etat.de() < TIR_IA.ouvert ? ouvert : -ouvert;
   // Le bâton penché vers un coin, par rapport à la ligne du filet : la composante en travers choisit où.
   const dx = but.x - s.x, dy = but.y - s.y, d = hyp(dx, dy) || 1;
-  const x = dx / d - dy / d * coin * 0.4, y = dy / d + dx / d * coin * 0.4, m = hyp(x, y) || 1;
+  const k = etat.de() < TIR_IA.coin ? coin * TIR_IA.penche : 0;   // le bâton droit, le milieu du côté ouvert ; penché, le coin
+  const x = dx / d - dy / d * k, y = dy / d + dx / d * k, m = hyp(x, y) || 1;
   memo.tir = { reste: part * BATON.charge + 0.02, x: x / m, y: y / m };
   return { x: x / m, y: y / m, tir: true };
 }
@@ -909,7 +938,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
     }
   }
   // En deçà de la bleue tant que la rondelle n'y est pas : pas de hors-jeu.
-  if (!enZone) { const lim = avantLaBleue(s, a, 0.8); if (u(cible.x) > lim) cible.x = a * lim; }
+  if (!enZone) { const lim = avantLaBleue(s, a, MARGE_BLEUE); if (u(cible.x) > lim) cible.x = a * lim; }
   // LES DÉFENSEURS, même à l'attaque, restent du bon côté de l'adversaire qui traîne haut : celui du côté fort peut
   // pincer de quelques mètres, l'autre reste le dernier homme.
   if (s.poste === 'D') {
@@ -1015,7 +1044,10 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
         && ((q.x - s.x) * Math.cos(q.cap) + (q.y - s.y) * Math.sin(q.cap)) > 0);
       // Un club qui frappait (son style) s'élance de plus loin, et moins vite.
       const frappe = 1 + STYLE.charge * styleDe(etat, s.equipe).frappe;
-      if (d < 2.6 * frappe && devant && deFace && enFaceDeLui && vs > 3 / frappe && s.elanRepos <= 0 && !dosSurLeChemin) e.echec = true;
+      // LE BON MOMENT (`ECHEC`, js/physique.js ; 19 déc. 2026) : la charge ne renverse que si le contact tombe au début de l'élan et qu'on arrive vite ;
+      // elle presse quand le contact viendra dans `ECHEC.vif` (à `CHARGE_IA` près) et que son rapprochement suffit, sinon elle ne s'élance pas.
+      const vc = ((s.vx - porteur.vx) * dx + (s.vy - porteur.vy) * dy) / (d || 1), tc = (d - s.rayon - porteur.rayon) / Math.max(vc, 0.1);
+      if (d < 2.6 * frappe && devant && deFace && enFaceDeLui && vc >= ECHEC.arrivee * PATIN.vMax / frappe && tc <= ECHEC.vif * CHARGE_IA * frappe && s.elanRepos <= 0 && !dosSurLeChemin) e.echec = true;
     } else {
       const t = tempsVers(s);
       cible = { x: R.x + R.vx * Math.min(t, 2), y: R.y + R.vy * Math.min(t, 2) };
@@ -1059,7 +1091,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   }
   // LE HORS-JEU, aussi sans la rondelle : elle est sortie de leur zone, on en sort aussi (on se remet en jeu), pour
   // pouvoir y revenir avec elle ; sinon, la reprendre à la bleue, c'est un hors-jeu.
-  if (u(R.x) <= BLEUE) { const lim = avantLaBleue(s, a, 0.8); if (u(cible.x) > lim) cible = { x: a * lim, y: cible.y }; }
+  if (u(R.x) <= BLEUE) { const lim = avantLaBleue(s, a, MARGE_BLEUE); if (u(cible.x) > lim) cible = { x: a * lim, y: cible.y }; }
   // LES DÉFENSEURS ne se laissent pas déborder : entre l'attaquant le plus avancé et notre filet, l'écart selon sa vitesse.
   if (iD >= 0 && !desavantage) cible = duBonCote(cible, a, u, adv);
   // LE REPLI : le porteur adverse nous a dépassés, on revient entre lui et notre filet avant de reprendre son poste.

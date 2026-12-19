@@ -55,7 +55,7 @@ import { autoRoster, registerHiddenRatings, getHiddenRatings, SLOTS } from '../j
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { equipeDeTable, jouerMatchAuto, nouveauMatch, iaPresence, resultatDe, gagnantDuMatch,
          statsDeTable, PERIODES, PRESENCES_PAR_PERIODE, GABARITS, TIRS,
-         surLaGlace, essouffle, eqDe, porteur, enJeu, FILET_HAUT, BUT_COL } from '../js/table.js';
+         surLaGlace, essouffle, eqDe, porteur, enJeu, caseDeLaRondelle, FILET_HAUT, BUT_COL } from '../js/table.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SEASONS_DIR = path.join(ROOT, 'data', 'seasons');
@@ -475,13 +475,31 @@ if (jugeable) exiger('la parité est ORDONNÉE',
    du temps, 89 % pour l'autre ; ses ailes croisées 38 %). Lu à la fin de chaque main, clubs pris à pas fixe. */
 {
   const S = { A: { n: 0, cote: 0, paires: 0, croise: 0 }, B: { n: 0, cote: 0, paires: 0, croise: 0 } };
+  /*
+   * LE POSTE TENU COLLE (18 déc. 2026). `partager` garde un joueur au poste qu'il tient (`COLLE.change`), mais la
+   * table ne lui disait pas lequel : deux pièces à peu près à égale distance échangeaient leurs postes d'une main à
+   * l'autre, la rondelle immobile. Chaque pièce porte maintenant le sien (`poste`) ; d'une main de son club à la
+   * suivante, la rondelle à une case au plus, il ne change que rarement.
+   */
+  const C = { n: 0, change: 0, tenus: 0 }, vu = { A: null, B: null };
   for (let i = 0; i < 20; i++) {
     const a = clubs[(i * 53) % clubs.length], b = clubs[(i * 149 + 7) % clubs.length];
     const m = nouveauMatch(equipeDeTable(a.nom, a.tag, a.roster, 'A'), equipeDeTable(b.nom, b.tag, b.roster, 'B'), `pl${i}`);
     let g = 0;
+    vu.A = vu.B = null;
     while (!m.fini && g++ < 4000) {
       if (m.periode === PERIODES + 1 && !m.prolongation) break;
+      const joue = m.tour;
       iaPresence(m);
+      const ici = caseDeLaRondelle(m), qui = porteur(m) ? porteur(m).eq : '';
+      const postes = new Map(eqDe(m, joue).pieces.filter(x => x.poste).map(x => [x, x.poste]));
+      C.tenus += postes.size;
+      const avant = vu[joue];
+      if (avant && ici && avant.ici && avant.qui === qui && Math.max(Math.abs(ici.r - avant.ici.r), Math.abs(ici.c - avant.ici.c)) <= 1) {
+        C.n++;
+        if ([...postes].some(([x, poste]) => avant.postes.has(x) && avant.postes.get(x) !== poste)) C.change++;
+      }
+      vu[joue] = { ici, qui, postes };
       for (const cote of ['A', 'B']) {
         const eq = eqDe(m, cote), sens = eq.but === FILET_HAUT ? 1 : -1, s = S[cote];
         const gauche = x => (x.c - BUT_COL) * sens;   // négatif à gauche, face au filet attaqué
@@ -495,6 +513,9 @@ if (jugeable) exiger('la parité est ORDONNÉE',
     borne(`le club ${cote} : l'ailier est de son côté de la glace (20 matchs)`, S[cote].cote / Math.max(1, S[cote].n), 0.75, 1);
     borne(`le club ${cote} : les ailes croisées restent rares`, S[cote].croise / Math.max(1, S[cote].paires), 0, 0.1);
   }
+  exiger('chaque pièce de l\'IA tient un poste de la formation', C.tenus > 1000, `${C.tenus} lectures`);
+  // Mesuré sur 40 matchs : 26,7 % des mains quand le poste tenu n'était pas passé, 18,3 % depuis ; ici 16,6 %.
+  borne('le poste change d\'une main à l\'autre, la rondelle immobile', C.change / Math.max(1, C.n), 0, 0.22);
 }
 
 verdict('Le plateau tient-il ses cibles ?');

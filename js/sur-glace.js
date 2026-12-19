@@ -1592,7 +1592,7 @@ function gardien(Gd, now) {
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
   gesteSurGlace(Gd, Gd.pose || poseDuGardien(Gd, now), 2 * directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4), true);
 }
-const poseDuGardien = (Gd, now) => (Gd.plonge > 0 || Gd.auSol > 0 ? (Gd.plongeCote * Gd.sens > 0 ? 'mitaine' : 'bloqueur') : Gd.anim && now - Gd.anim < 450 ? Gd.animPose || 'papillon' : 'garde');
+const poseDuGardien = (Gd, now) => (Gd.plonge > 0 || Gd.auSol > 0 ? (Gd.plongeCote * Gd.sens > 0 ? 'mitaine' : 'bloqueur') : Gd.papillon > 0 ? 'papillon' : Gd.anim && now - Gd.anim < 450 ? Gd.animPose || 'papillon' : 'garde');
 
 /* ---------- la reprise d'un but (le lot 4, `REPRISE`) ---------- */
 /* Ce qu'on vient de dessiner, gardé : les patineurs sur la glace (leur pose), les gardiens, la rondelle. */
