@@ -465,6 +465,7 @@ const COIN = { pres: 3.2, lent: 0.3, duree: 1.6 };
  * charge est en cours, il feinte `repond` fois sur cent, un seul dé par geste (celui vu il y a moins de `memeGeste` s est déjà jugé).
  */
 const FEINTE_IA = { pres: 1.8, loin: 3.4, seul: 5, part: 0.12, espace: 3, repond: 0.35, memeGeste: 0.15 };
+const JEU_IA = { loin: 9, pres: 4, part: 0.5, duree: 0.35, travers: 0.8 };
 /*
  * L'AVANTAGE NUMÉRIQUE (le lot 6 ; mesuré, il ne valait rien : le club à cinq marquait 0,9 fois son rythme à forces
  * égales, le club à quatre aussi). En zone, le porteur lance de la pointe à travers l'écran — un coéquipier devant le
@@ -503,6 +504,18 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const enCoin = u(s.x) > LIGNE_BUT - 6 && Math.abs(s.y) > 4.5;
   // La lame derrière la ligne des buts, le tir n'irait que dans le dos du filet : on le contourne d'abord (plus bas).
   const derriereLigne = u(lame(s).x) > LIGNE_BUT - 0.05;
+  // SEUL DEVANT LE GARDIEN (JP, 18 déc. 2026 : *que le bâton, de gauche à droite, trompe le gardien*) : de `loin` à `pres` m du
+  // filet, personne entre lui et le filet, il porte la rondelle d'un côté `duree` s (`part` fois sur cent, une fois par
+  // échappée), le bâton penché de `travers` ; puis il tire, du côté que le gardien ouvre (`charger`). Le même bâton que toi.
+  const seulDevant = u(s.x) > BLEUE && dBut < JEU_IA.loin && dBut > JEU_IA.pres && !adv.some(o => u(o.x) > u(s.x) && hyp(o.x - s.x, o.y - s.y) < dBut);
+  if (!seulDevant) memo.jeu = null;
+  else {
+    if (memo.jeu === undefined || memo.jeu === null) memo.jeu = etat.de() < JEU_IA.part ? { cote: etat.de() < 0.5 ? -1 : 1, fin: etat.t + JEU_IA.duree } : false;
+    if (memo.jeu && etat.t < memo.jeu.fin) {
+      const dx = but.x - s.x, dy = but.y - s.y, d = hyp(dx, dy) || 1, k = memo.jeu.cote * JEU_IA.travers;
+      return { x: dx / d - dy / d * k, y: dy / d + dx / d * k };
+    }
+  }
   if (peutLancer && !derriereLigne && (bonTir || dBut < 6 || (pression < 2.2 && dBut < 17 * loin && couloir && u(s.x) > BLEUE && !enCoin))) {
     const charge = clamp((dBut - 4) / 14, 0.05, 0.9);
     return charger(memo, s, but, a, charge, etat);
@@ -752,11 +765,21 @@ function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
   return null;
 }
 /* Tenir le tir le temps de la charge, puis lâcher (la visée assistée fait le reste ; le bâton choisit le coin). */
+/*
+ * LE COIN DE L'IA (la visée légèrement assistée, `VISEE`, js/physique.js ; 18 déc. 2026) : le même bâton que toi, penché de
+ * `penche` en travers de la ligne du filet (une zone de coin), du côté que le gardien ouvre `ouvert` fois sur cent, de
+ * l'autre sinon ; c'est la cote Tir de son joueur qui l'étale autour.
+ */
+const TIR_IA = { penche: 0.6, ouvert: 0.75, coin: 0.5 };
 function charger(memo, s, but, a, part, etat) {
-  const coin = etat.de() < 0.5 ? -1 : 1;
+  const Gd = etat.gardiens.find(g => g.sens === a && !g.retire);
+  const yl = Gd ? s.y + (Gd.x - s.x) * (but.y - s.y) / ((but.x - s.x) || 1e-9) : 0;
+  const ouvert = Gd ? (Gd.y > yl ? -1 : 1) : (etat.de() < 0.5 ? -1 : 1);
+  const coin = etat.de() < TIR_IA.ouvert ? ouvert : -ouvert;
   // Le bâton penché vers un coin, par rapport à la ligne du filet : la composante en travers choisit où.
   const dx = but.x - s.x, dy = but.y - s.y, d = hyp(dx, dy) || 1;
-  const x = dx / d - dy / d * coin * 0.4, y = dy / d + dx / d * coin * 0.4, m = hyp(x, y) || 1;
+  const k = etat.de() < TIR_IA.coin ? coin * TIR_IA.penche : 0;   // le bâton droit, le milieu du côté ouvert ; penché, le coin
+  const x = dx / d - dy / d * k, y = dy / d + dx / d * k, m = hyp(x, y) || 1;
   memo.tir = { reste: part * BATON.charge + 0.02, x: x / m, y: y / m };
   return { x: x / m, y: y / m, tir: true };
 }
