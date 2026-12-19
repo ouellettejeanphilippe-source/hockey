@@ -12,7 +12,10 @@
  *   rien ne nuit     un jeu qui te fait lancer moins (X.plus sous 1) ou eux plus (X.moins au-dessus de 1) le dit en chiffres
  *                    sur la carte : c'est un prix affiché, jamais un piège ;
  *   le brouillard    seule « Le coach des chiffres » lève le brouillard (`S.clair`) : avant le 18 déc. 2026, c'était
- *                    « Trente-cinq sans défaite », qui ne le disait pas.
+ *                    « Trente-cinq sans défaite », qui ne le disait pas ;
+ *   la banque        (V36, tranche 3) 68 cartes, chacune son étage, son usage, sa famille, une seule situation, une ligne
+ *                    de dos ; la table de conversion honnête ; chaque adjoint son jeu ; aucune carte morte par construction :
+ *                    chaque carte à porteur en trouve un dans le quart au moins des clubs-saisons des données.
  *
  *   node scripts/check_jeux.mjs
  */
@@ -21,6 +24,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CARTES, ADJOINTS, REGLE } from '../js/combat.js';
 import { exiger, informer, verdict } from './verdict.mjs';
+import { SAISONS, shard } from './lib/shards.mjs';
+import { badgesDe, autoRoster, copieDeJoueur } from '../js/sim.js';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = fs.readFileSync(path.join(ICI, '..', 'js', 'combat.js'), 'utf8');
@@ -145,6 +150,16 @@ exiger('la table de conversion est honnête : ses clés parties sont absentes, s
 const construire = SOURCE.slice(SOURCE.indexOf('function construire('), SOURCE.indexOf('function leverLIntention'));
 const sansCode = Object.keys(ADJOINTS).filter(k => !construire.includes(`ADJOINTS.${k}`) && !new RegExp(`'${k}'`).test(construire.slice(construire.indexOf('for (const k of ['))));
 exiger('chaque adjoint a son jeu (sa branche dans construire)', sansCode.length === 0, sansCode.join(', ') || `${Object.keys(ADJOINTS).length} adjoints`);
+
+// Aucune carte morte par construction (§ 9) : un porteur dans 25 % des clubs-saisons au moins ; la chimie veut ses deux badges.
+{ const avec = cles.filter(k => CARTES[k].badges), n = Object.fromEntries(avec.map(k => [k, 0]));
+  let clubs = 0;
+  for (const s of SAISONS) { const p = shard(s).byTeam; for (const t of Object.keys(p)) { if (p[t].length < 20) continue; clubs++;
+    const r = autoRoster(p[t].map(copieDeJoueur)), b = new Set((Array.isArray(r) ? r : Object.values(r).flat()).filter(x => x && typeof x === 'object').flatMap(x => badgesDe(x).map(y => y.cle)));
+    for (const k of avec) if (k === 'chimie' ? CARTES[k].badges.every(x => b.has(x)) : CARTES[k].badges.some(x => b.has(x))) n[k]++; } }
+  const mortes = avec.filter(k => n[k] < 0.25 * clubs), basse = avec.sort((a, b) => n[a] - n[b])[0];
+  exiger('aucune carte morte par construction : chaque carte à porteur en trouve un dans 25 % des clubs-saisons', clubs > 0 && mortes.length === 0,
+    mortes.join(', ') || `${clubs} clubs-saisons ; la plus rare, ${basse} (${Math.round(100 * n[basse] / Math.max(1, clubs))} %)`); }
 
 const longs = Object.entries(CARTES).map(([k, d]) => [k, d.texte.length]).sort((a, b) => b[1] - a[1]);
 informer('les lignes d\'effet', `${longs.length} cartes ; la plus longue : ${longs[0][0]} (${longs[0][1]} caractères)`);
