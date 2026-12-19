@@ -97,14 +97,14 @@ async function lireEtat() {
 const reprendre = () => clic('.sg-pause [data-pause="reprendre"]');
 /* En jeu, rondelle sur aucune lame à toi si `sansRondelle` : on laisse le match aller jusque-là. */
 async function enJeu(cond = () => true) {
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 90; k++) {   // la situation voulue peut tarder (un joueur au sol, un élan qui repose, la rondelle chez eux longtemps)
     const s = await lireEtat();
     if (s.jeu && cond(s)) return s;
     await reprendre();
     // la rondelle sur ta lame et il faut les mains libres : une passe (le bouton, ou le doigt levé à une main), tenue 80 ms
     if (s.jeu && s.monPorteur && s.porteur === s.ctl) { if (await p.$('.sg-doigt:not([hidden]) [data-doigt="passe"]')) { const r = await rond('passe'); await toucher(3, r.x, r.y, 80); } else await toucher(3, 200, 520, 80); }
     await attendre(250 + (k % 3) * 120);
-    if (k === 39) { informer('une situation jamais trouvée', JSON.stringify({ ...s, nous: undefined })); if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-coince.png` }); }
+    if (k === 89) { informer('une situation jamais trouvée', JSON.stringify({ ...s, nous: undefined })); if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-coince.png` }); }
   }
   return null;
 }
