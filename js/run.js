@@ -75,7 +75,7 @@ export const RUN = {
   // LE BUDGET QUI MONTE (JP, 14 déc. 2026 : *un budget de 2 points au départ, qui monte dans la run* ; 19 déc. : *à choisir pour progression naturelle
   // pas brisée*, la forme déléguée, choisie sur mesure à 256 graines : docs/decisions.md) : les points de cartes du joueur à chaque arrêt, quart par quart ;
   // les séries gardent celui du dernier quart. Le club d'en face garde REGLE.BUDGET. Les robots le lisent comme toi (`m.budget`, js/combat.js).
-  BUDGET_DU_QUART: [2, 2, 2, 2],
+  BUDGET_DU_QUART: [2, 3, 3, 4],
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
   ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
   PORTES_AUTOUR: [-0.3, 0.1],     // les vestiaires des portes : autour de la hauteur du club battu, en rang centile (JP, 17 nov.)
