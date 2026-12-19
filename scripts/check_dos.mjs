@@ -70,8 +70,6 @@ informer('jouables sans ligne d\'effet chiffrée (leur option ne porte aucun chi
 const mortsSans = [...morts.entries()].filter(([nm, b]) => !vivants.has(nm) && !b.includes('class="cjd-fx"') && noms.get(nm)?.sorte !== 'maudite').map(([nm]) => nm);
 informer('jamais jouables ici, et sans ligne d\'effet', `${mortsSans.length} : ${mortsSans.join(', ')}`);
 
-const sansPied = [...vivants.entries(), ...morts.entries()].filter(([, b]) => !b.includes('class="cjd-pied"')).map(([nm]) => nm);
-informer('dos dont le pied cède sa place (le carton plein)', `${sansPied.length} : ${sansPied.join(', ')}`);
 
 /* 2. Chaque dos, mesuré dans la feuille du jeu. */
 const cartes = [...vivants.values(), ...morts.values()].join('');
@@ -84,7 +82,8 @@ for (const [largeur, hauteur, l] of [[390, 844, 128], [1440, 900, 150]]) {
     el.innerHTML = `<div class="cj-rangee" style="overflow:visible;flex-wrap:wrap"><div class="cj-rang" style="flex-wrap:wrap">${html}</div></div>`;
     document.body.replaceChildren(el);
   }, cartes);
-  await page.evaluate(() => document.fonts.ready);
+  // Le dos se mesure et cède comme à l'arrêt (`ajusterLesDos`, js/carte-jeu.js), une fois ses polices là.
+  await page.evaluate(async () => { await document.fonts.ready; const { ajusterLesDos } = await import('/js/carte-jeu.js'); ajusterLesDos(document.querySelector('#cartesModal')); });
   if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/dos-${l}.png` });
   const r = await page.evaluate(() => {
     const out = { n: 0, largeurs: new Set(), petits: [], coupes: [], noms3: [], fx2: [] };
@@ -100,6 +99,7 @@ for (const [largeur, hauteur, l] of [[390, 844, 128], [1440, 900, 150]]) {
       if (nom && lignes(nom) > 3) out.noms3.push(`${qui} (${lignes(nom)} lignes)`);
       const fx = dos.querySelector('.cjd-fx'); if (fx && lignes(fx) > 2) out.fx2.push(`${qui} : ${fx.textContent}`);
     }
+    out.cede = ['sans-pied', 'boite-courte', 'sans-cout'].map(c => `${c} ${document.querySelectorAll(`#cartesModal .cj-dos.${c}`).length}`).join(', ');
     return { ...out, largeurs: [...out.largeurs] };
   });
   exiger(`à ${l} px : chaque dos a sa largeur`, r.n === vivants.size + morts.size && r.largeurs.length === 1 && r.largeurs[0] === l, `${r.n} dos, ${r.largeurs.join(', ')} px`);
@@ -107,6 +107,7 @@ for (const [largeur, hauteur, l] of [[390, 844, 128], [1440, 900, 150]]) {
   exiger(`à ${l} px : aucun nom de plus de trois lignes (le plus long du jeu compris)`, !r.noms3.length, r.noms3.slice(0, 4).join(' | '));
   exiger(`à ${l} px : rien ne sort du carton, rien de coupé`, !r.coupes.length, `${r.coupes.length} ${r.coupes.slice(0, process.env.TOUT ? 999 : 4).join(' | ')}`);
   exiger(`à ${l} px : la ligne d'effet tient sur deux lignes`, !r.fx2.length, r.fx2.slice(0, 4).join(' | '));
+  informer(`à ${l} px : les dos qui ont cédé pour tenir (le pied, la boîte en court, le coût)`, r.cede);
   await page.close();
 }
 await browser.close();
