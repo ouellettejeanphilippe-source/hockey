@@ -4703,3 +4703,15 @@ L'audit des modes (19 déc. 2026, constat 15, statut « à corriger sans demande
 **Le juge.** `check_clarte` lie chaque phrase qui dit un fait au fait du code qui la rend vraie (une constante, une fonction, une ligne de la source), et chaque phrase devenue fausse au fait qui la rend fausse. Si le code change, la phrase ne passe plus. Chaque mode du titre (La saison, puis chaque façon de `FACONS`) a sa section ; « exhibition » ne nomme que Simulé. Rouge sur la page d'avant (cinq fautes), vert sur la nouvelle. La borne de mots passe de 2 740 à 2 880 pour les trois modes que la page taisait.
 
 **Choix faits à la place de JP** : le match au plateau s'appelle « match rapide ». Le mot ne contredit pas le vocabulaire : il n'y était pas, et « rapide » ne nomme rien d'autre au jeu. Le code garde `jouerExhibition` et `#npExhibition`. Les trois sections sont courtes : celle d'À cartes renvoie au « ? » du mode pour ses règles (je ne touche ni à `REGLES` ni à js/arret.js). La page ne dit pas que le 82-0 remplit le cartable du Rogue (le constat 18 de l'audit, à trancher par JP). Les autres phrases de la page n'ont pas été revérifiées une à une, seulement celles que l'audit et ma lecture ont trouvées.
+
+## La fin dit ce que la run vient d'acheter (19 déc. 2026)
+
+L'audit des modes (question 10) ; JP (19 déc. 2026, sur carte) : « Les cartes seulement ». La force des cartes repart à zéro, le Contrôle de la carrière reste. Puisque les médailles mènent à la Coupe, la fin d'une run dit à quoi elles servent. Avant, elle disait ce qu'elle rapporte, jamais ce que ça achète. Et la défaite ne disait jamais « presque ».
+
+**Ce qu'on fait.** L'écran de fin (`sceneFin`, le même pour La saison et la bêta) ajoute sous ses trois chiffres :
+- combien de joueurs **neufs** entrent à ton cartable (ceux qui n'y étaient pas ; les doublons ne se comptent pas, `doublons: false`) ;
+- la marche du Contrôle **la moins chère qui reste**, et ce qu'il manque : « Au Contrôle : il te manque 12 médailles pour Les relances, marche 3 », ou « de quoi prendre… » (`prochaineMarche`, js/rogue.js).
+
+Hors des seize, la cause dit l'écart au dernier club des séries : « Hors des séries · à 3 points des séries », ou « à égalité avec le 16e » (`R.fin.retard`, `retardDesSeries`, js/run.js). Un congédié hors des seize le dit aussi.
+
+**Choix faits à la place de JP** : la marche nommée est la moins chère, pas celle que le joueur viserait (il n'a jamais dit laquelle) ; à prix égal, l'ordre de la page Contrôle. Sous une règle de saison qui classe au pourcentage (la bêta), l'écart ne se dit pas : des points n'y diraient pas la distance. Une run rouverte après sa fin ne recompte pas ses joueurs neufs (ils sont déjà au cartable) : la ligne ne s'y montre pas.
