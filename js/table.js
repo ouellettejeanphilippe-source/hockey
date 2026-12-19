@@ -3939,28 +3939,20 @@ export function iaGeste(m) {
    * humain peut jouer est une règle qu'aucun script n'exerce.
    */
   retirerGardien(m, cote);
+  // Le une-deux et la reprise s'ajoutent à la main : joués, la main passe si son budget est vide.
+  const enPlus = joue => {
+    const jet = jouerGeste(m, joue.piece, joue, joue.piece.eq);
+    if (!m.fini && m.tour === cote && (mainEpuisee(m) || recrueAFini(m, cote))) finirMain(m);
+    return { ...joue, jet };
+  };
   // LE UNE-DEUX : une passe vient de réussir, le receveur peut tirer tout de
   // suite. L'IA le prend dès que ses chances valent le tir qu'elle aurait
   // pris elle-même de là.
-  {
-    const x = receptionPossible(m);
-    if (x && chancesDe(modTir(m, x)) >= 0.25) {
-      const joue = { piece: x, type: 'reception' };
-      const jet = jouerGeste(m, x, joue, x.eq, true);
-      if (!m.fini && m.tour === cote && (mainEpuisee(m) || recrueAFini(m, cote))) finirMain(m);
-      return { ...joue, jet };
-    }
-  }
+  const x = receptionPossible(m);
+  if (x && chancesDe(modTir(m, x)) >= 0.25) return enPlus({ piece: x, type: 'reception' });
   // LA REPRISE DU RETOUR (1.0, oct.) : le meilleur tireur collé au retour, s'il a une vraie chance.
-  {
-    const r = repreneursDe(m).map(x => ({ x, c: chancesDe(duelReprise(m, x)) })).sort((a, b) => b.c - a.c)[0];
-    if (r && r.c >= 0.2) {
-      const joue = { piece: r.x, type: 'reprise' };
-      const jet = jouerGeste(m, r.x, joue, r.x.eq, true);
-      if (!m.fini && m.tour === cote && (mainEpuisee(m) || recrueAFini(m, cote))) finirMain(m);
-      return { ...joue, jet };
-    }
-  }
+  const r = repreneursDe(m).map(x => ({ x, c: chancesDe(duelReprise(m, x)) })).sort((a, b) => b.c - a.c)[0];
+  if (r && r.c >= 0.2) return enPlus({ piece: r.x, type: 'reprise' });
   const fraiche = !m.main.bouge && !m.main.agi;
   // La recrue a déjà joué son geste, et elle n'a pas pris le une-deux : sa main passe (S75).
   if (!fraiche && recrueAFini(m, cote)) { finirMain(m); return null; }
@@ -3982,7 +3974,7 @@ export function iaGeste(m) {
   }
   activer(m, joue.piece);
   const mainAvant = m.main;
-  const jet = jouerGeste(m, joue.piece, joue, cote, true);
+  const jet = jouerGeste(m, joue.piece, joue, cote);
   if (m.recrue === cote && m.main === mainAvant) m.main.nRecrue = (m.main.nRecrue || 0) + 1;
   // Le budget vide, la main passe — sauf si une passe vient d'ouvrir le
   // une-deux : le receveur décide au prochain appel.
@@ -4018,79 +4010,42 @@ export function iaPresence(m, surGeste = null) {
   return gestes;
 }
 
-/**
- * Joue un geste de bout en bout : le jet, la relance si l'IA en veut une, et
- * l'application. L'écran humain, lui, appelle les deux moitiés séparément
- * pour offrir la relance entre les deux. Rend le JET quand il y en a eu un,
- * pour que l'écran puisse le montrer aussi quand c'est l'adversaire qui joue.
+/*
+ * CHAQUE GESTE EN DEUX MOITIÉS : le jet, puis ce qu'il fait. L'écran humain les appelle séparément pour offrir la
+ * relance entre les deux ; l'IA les enchaîne ici (`jouerGeste`). La relance garde ce que le jet porte (`reprise`,
+ * `devie`) : `relancer` ne change que le dé.
  */
-function jouerGeste(m, piece, action, cote, ia = false) {
+const GESTES = {
+  passe:     { jeter: (m, piece, a) => passer(m, piece, a.cible),        appliquer: (m, piece, a, jet) => appliquerPasse(m, piece, a.cible, jet) },
+  tir:       { jeter: (m, piece) => tirer(m, piece),                      appliquer: (m, piece, a, jet) => appliquerTir(m, piece, jet) },
+  echec:     { jeter: (m, piece, a) => mettreEnEchec(m, piece, a.cible), appliquer: (m, piece, a, jet) => appliquerEchec(m, piece, a.cible, jet) },
+  vol:       { jeter: (m, piece, a) => voler(m, piece, a.cible),         appliquer: (m, piece, a, jet) => appliquerVol(m, piece, a.cible, jet) },
+  dejouer:   { jeter: (m, piece, a) => dejouer(m, piece, a.cible),       appliquer: (m, piece, a, jet) => appliquerDejouer(m, piece, a.cible, jet) },
+  reception: { jeter: m => tirerSurReception(m),                          appliquer: (m, piece, a, jet) => appliquerTir(m, piece, jet) },
+  reprise:   { jeter: (m, piece) => reprendreRetour(m, piece),            appliquer: (m, piece, a, jet) => appliquerTir(m, piece, jet) },
+  devie:     { jeter: (m, piece, a) => devier(m, piece, a.cible),        appliquer: (m, piece, a, jet) => appliquerDevie(m, piece, a.cible, jet) },
+};
+
+/**
+ * L'IA joue un geste de bout en bout : le jet, la relance si elle en veut une, et l'application. Le patin se joue à
+ * part : son jet (l'esquive ou la bataille) ne vient que s'il y a un bâton. Rend le JET quand il y en a eu un, pour
+ * que l'écran puisse le montrer aussi quand c'est l'adversaire qui joue.
+ */
+function jouerGeste(m, piece, action, cote) {
   if (action.type === 'deplacer') {
     const d = deplacer(m, piece, action.vers);
     if (!d.jet) return null;
-    let jet = d.jet;
-    if (ia && !jet.reussi) jet = relanceIA(m, cote, jet);
+    const jet = d.jet.reussi ? d.jet : relanceIA(m, cote, d.jet);
     if (d.bataille) appliquerBataille(m, piece, action.vers, jet);
     else appliquerEsquive(m, piece, action.vers, jet);
     return jet;
   }
-  if (action.type === 'passe') {
-    let jet = passer(m, piece, action.cible);
-    if (!jet) return null;
-    if (ia && !jet.reussi) jet = relanceIA(m, cote, jet);
-    appliquerPasse(m, piece, action.cible, jet);
-    return jet;
-  }
-  if (action.type === 'tir') {
-    let jet = tirer(m, piece);
-    if (!jet) return null;
-    if (ia && !jet.reussi) jet = relanceIA(m, cote, jet);
-    appliquerTir(m, piece, jet);
-    return jet;
-  }
-  if (action.type === 'echec') {
-    let jet = mettreEnEchec(m, piece, action.cible);
-    if (!jet) return null;
-    if (ia && !jet.reussi) jet = relanceIA(m, cote, jet);
-    appliquerEchec(m, piece, action.cible, jet);
-    return jet;
-  }
-  if (action.type === 'vol') {
-    let jet = voler(m, piece, action.cible);
-    if (!jet) return null;
-    if (ia && !jet.reussi) jet = relanceIA(m, cote, jet);
-    appliquerVol(m, piece, action.cible, jet);
-    return jet;
-  }
-  if (action.type === 'dejouer') {
-    let jet = dejouer(m, piece, action.cible);
-    if (!jet) return null;
-    if (ia && !jet.reussi) jet = relanceIA(m, cote, jet);
-    appliquerDejouer(m, piece, action.cible, jet);
-    return jet;
-  }
-  if (action.type === 'reception') {
-    let jet = tirerSurReception(m);
-    if (!jet) return null;
-    if (ia && !jet.reussi) jet = relanceIA(m, cote, jet);
-    appliquerTir(m, piece, jet);
-    return jet;
-  }
-  if (action.type === 'reprise') {
-    let jet = reprendreRetour(m, piece);
-    if (!jet) return null;
-    if (ia && !jet.reussi) jet = { ...relanceIA(m, cote, jet), reprise: true };
-    appliquerTir(m, piece, jet);
-    return jet;
-  }
-  if (action.type === 'devie') {
-    let jet = devier(m, piece, action.cible);
-    if (!jet) return null;
-    if (ia && !jet.reussi) jet = relanceIA(m, cote, jet);
-    appliquerDevie(m, piece, action.cible, jet);
-    return jet;
-  }
-  return null;
+  const geste = GESTES[action.type];
+  const premier = geste ? geste.jeter(m, piece, action) : null;
+  if (!premier) return null;
+  const jet = premier.reussi ? premier : relanceIA(m, cote, premier);
+  geste.appliquer(m, piece, action, jet);
+  return jet;
 }
 
 /**
