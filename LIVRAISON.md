@@ -13,7 +13,8 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [x] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
 - [ ] **Les règles vraies** (4.106.0) : la page des règles corrigée pour le Rogue et le 82-0, le minimum vrai pour Sur glace, À cartes et Simulé ; un seul mot par mode de match.
 - [x] **Les histoires jamais tirées** (4.128.0) : les six de gros match et les six de ronde, à leur moment (momentsDuMatin) ; les histoires de la deuxième moitié de saison ouvertes (les faits comptaient les matchs sur un journal gardé à trente) — check_run, mesure_run.
-- [ ] Les six réponses qui ne se voient pas dans la feuille (check_effets) : un réglage de force, à trancher par JP ; et cinq histoires du lundi que la run ne sait pas jouer (une suite, une pièce, un échange).
+- [x] Les réponses qui ne se voient pas dans la feuille, montées juste au-dessus du seuil, et les épisodes 2 branchés (JP, 19 déc.) : `check_effets` vert par morceaux ; à 256 graines, la Coupe du malin reste à 19 sur 256.
+- [ ] `check_metiers` et `mesure_main` : deux juges à graine fixe, rouges sur la branche (et, sans elle, sur d'autres graines), à trancher par JP.
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
