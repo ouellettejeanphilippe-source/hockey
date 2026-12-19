@@ -1018,7 +1018,7 @@ function cartesDeLaPochette(S, J) {
     const C = CARTES_JEU[c.cle], g = P.gardees.includes(i), q = porteurChezToi(S, c.cle);
     return `<button type="button" class="rn-carte-p${g ? ' rn-on' : ''}" aria-pressed="${g}" data-a="garder-carte" data-v="${i}"><span class="rn-entete"><b>${C.ico} ${esc(C.nom)}</b><span class="rn-or">${'◆'.repeat(C.niveau || 1)}</span></span><span class="rn-t">${esc(C.texte)}</span>${q ? `<span class="rn-t ${q.personne ? 'rn-gris' : 'rn-vert'}">Chez toi : ${esc(q.texte)}</span>` : ''}<em class="${g ? 'rn-vert' : 'rn-gris'}">${g ? (c.auPaquet ? 'Gardée · au paquet' : 'Gardée · à l\'atelier, ton paquet est plein') : 'Touche pour la garder'}</em></button>`;
   };
-  return `<div class="rn-k rn-entete"><span>Ses cartes</span><span>Paquet : ${placesDeRun(S.R)} / ${COL_JEU.PAQUET_MAX}</span></div><div class="rn-cartes-p">${P.cartes.map(une).join('')}</div>`;
+  return `<div class="rn-k rn-entete"><span>Ses cartes</span><span>Paquet : ${placesDeRun(S.R)} / ${COL_JEU.PAQUET_MAX}</span></div><div class="rn-cartes-p" data-defile="cartes-p">${P.cartes.map(une).join('')}</div>`;
 }
 const statsDuJoueur = p => (p.p === 'G' ? [['Victoires', p.w || 0, x => x], ['% d\'arrêts', p.sv || 0, pct3], ['Matchs', p.gp || 0, x => x]]
   : [['Points / match', (p.pt ?? (p.g || 0) + (p.a || 0)) / Math.max(1, p.gp), x => x.toFixed(2).replace('.', ',')], ['Tirs / match', (p.sh || 0) / Math.max(1, p.gp), x => x.toFixed(1).replace('.', ',')], ['% au tir', p.sh ? (100 * (p.g || 0)) / p.sh : 0, x => `${x.toFixed(1).replace('.', ',')} %`]]);
