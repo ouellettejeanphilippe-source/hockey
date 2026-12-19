@@ -2381,11 +2381,12 @@ function rendreLesPrets(S) {
 /* ---------- les histoires du bureau (§ 3.7) ---------- */
 /* La ligue, comme les faits la lisent (js/faits.js) : les équipes et leur fiche, tes soirs à venir par numéro de match, le gros match du soir. */
 function ligueLue(S) {
-  const R = S.R, calendrier = [], grosAnnonces = {};
+  const R = S.R, calendrier = [], grosAnnonces = {}, bete = beteNoireDe(R);
   for (let k = R.matchs.length; k < Math.min(RUN.LIGUE.MATCHS, R.matchs.length + 7); k++) {
     const m = matchNo(S, k), adv = S.equipes[m.i];
     calendrier[k] = [m.visiteur ? { A: adv, B: S.toi } : { A: S.toi, B: adv }];
-    if (R.quart.gros[k]) grosAnnonces[k] = { adv, raison: R.quart.gros[k] === 'rival' ? 'rival' : 'gros' };
+    // Un gros match contre ta bête noire se dit (« La garantie ») ; sinon le rival, ou un gros match.
+    if (R.quart.gros[k]) grosAnnonces[k] = { adv, raison: bete && bete === cleDuClub(clubNo(S, m.i)) ? 'nemesis' : R.quart.gros[k] === 'rival' ? 'rival' : 'gros' };
   }
   return { teams: S.equipes, calendrier, grosAnnonces };
 }

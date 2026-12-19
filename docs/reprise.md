@@ -6,7 +6,7 @@ Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on
 
 - **Sur glace, la sensation de NHL 94** (JP : *faut vraiment que ça feel comme nhl 94* ; *reproduis au mieux les mécaniques, mais avec une twist 60 fps 2026* ; *le feel, l'idée, le concept, pas le code*) : à la passe on joue le receveur, le tir sur réception ; la physique mesurée dans le jeu (l'erre, l'arrêt long, le virage large, la passe vive) ; la visée légèrement assistée ; le gardien qui réagit vite, suit lentement et se déjoue ; la mise en échec au timing ; plus de texte sur la glace, l'écran épuré, l'orgue. #547, #554, #557, #558.
 - **Sur table** : onze bogues, un seul duel par geste, le poste tenu qui colle. #547, #554.
-- **Rogue, V36** : la main lisible, cinq tranches (le dos des cartes, deux touchers, les cartes jouées retournées, les tailles d'écran) ; les textes à un jeu par carte ; la force qui repart à zéro. #543, #547, #556.
+- **Rogue, V36** : la main lisible, cinq tranches (le dos des cartes, deux touchers, les cartes jouées retournées, les tailles d'écran) ; les textes à un jeu par carte ; la force des cartes qui repart à zéro (le Contrôle de la carrière, lui, reste : JP, 19 déc.). #543, #547, #556.
 - **Les juges** : deux réparés, dix branchés, le CI en parallèle. #559.
 
 **Rien de tout ça n'a été joué à la main.** Tout est mesuré par des robots et vu en captures. L'essai de JP est la prochaine étape, avant tout nouveau réglage de Sur glace.
