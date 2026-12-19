@@ -49,7 +49,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1, BUDGET: 2, MAIN_DEPART: 4, MAIN_MAX: 7, TOURNER: 1, TOURNER_ROBOT: 3, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8,
+  Q_JEU: 1, VOL_P: 0.5, BUDGET: 2, MAIN_DEPART: 4, MAIN_MAX: 7, TOURNER: 1, TOURNER_ROBOT: 3, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -106,7 +106,7 @@ export const CARTES = {
   ecran: { famille: 'rob', etage: 'club', usage: 'paquet', moments: ['avantage'], nom: 'L\'écran', ico: '🦍', cout: 1, badges: ['power', 'physique'], vise: 'un joueur', duree: 'un tir', texte: 'Chance ×1,8, part 65 %', fort: 'Chance ×2,2, part 65 % (★)' },
   echappee: { famille: 'att', etage: 'club', usage: 'unefois', moments: ['tenir'], nom: 'L\'échappée', ico: '🏒', cout: 2, badges: ['manieur'], etoile: true, vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,2, part 50 %', fort: 'Seul : ×2,6, part 50 % (★)' },
   policier: { famille: 'rob', etage: 'club', usage: 'paquet', moments: ['ouverture', 'coup'], nom: 'Le policier', ico: '👊', cout: 1, badges: ['bagarreur', 'physique', 'power'], vise: 'tout ton club', duree: '3 min', texte: 'Gagnée : +4 jambes, leurs tirs ×0,85' },
-  vol: { famille: 'def', etage: null, usage: 'unefois', moments: ['desavantage'], nom: 'Le vol', ico: '🧤', cout: 0, badges: null, gardien: true, qui: 'ton gardien', vise: 'tout ton club', duree: '5 min', texte: 'Le 1er but contre est volé' },
+  vol: { famille: 'def', etage: null, usage: 'unefois', moments: ['desavantage'], nom: 'Le vol', ico: '🧤', cout: 0, badges: null, gardien: true, qui: 'ton gardien', vise: 'tout ton club', duree: '2 min', texte: 'Leur 1er but : volé une fois sur deux' },
   reservoir: { famille: 'att', etage: null, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'Le réservoir', ico: '🔥', cout: 0, badges: null, qui: 'ton meilleur trio', vise: 'un joueur', duree: 'deux présences', texte: '2 chances ×1,6, part 65 %' },
   arret: { famille: 'jeu', etage: null, usage: 'unefois', moments: ['reponse'], nom: 'Temps d\'arrêt', ico: '⏱', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'tout ton club', duree: 'tout de suite', texte: `+${REGLE.JAMBES_CRAN} jambes · élan coupé · un échange` },
   /* ---------- la mi-période : les générales ---------- */
@@ -1037,11 +1037,14 @@ function tirer(M, c, t, mode, uOff, uDef, P) {
   }
   return null;
 }
-/* LE VOL, armé par sa carte pour cinq minutes : le premier but qu'ils marquent, le gardien le sort — à la seconde du lancer. */
+/* LE VOL, armé par sa carte le temps de la punition : le premier but qu'ils marquent, le gardien le sort une fois sur deux (`VOL_P` ;
+ * V36, tranche 3 : à coup sûr, la carte dominait, +0,54 but par carte jouée en paires) — à la seconde du lancer. La bulle d'une autre
+ * carte (la muraille) le sort toujours. */
 function voler(M, c, but, t) {
   const C = M.cours, S = M[c], J = M.journal;
   if (!(S.vol && t < S.vol.jusqu) || but.desert) return false;
-  S.vol = null;
+  const p = S.vol.p; S.vol = null;
+  if (p != null && MOTEUR.de() >= p) { C.dire(t, c, `Le vol : ${nomCourt(S.G)} plonge, pas assez loin`, { carte: CARTES.vol.nom, rate: true }); return false; }
   J.buts.splice(J.buts.indexOf(but), 1); J.arrets[c]++;
   const l = J.lancers.find(x => x.but && x.cote === but.cote && x.instant === but.instant); if (l) { l.but = false; l.retire = true; }
   C.donner(S, 'vol', 'utile');
@@ -1424,7 +1427,7 @@ function optionDeCarte(M, S, carte, genres, x) {
     case 'ombre': { const vedette = meilleursFinisseurs(O.U.F.flat())[0]; lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], [`${nomCourt(vedette)} · Tir`, axeDe(vedette, 'tir')]]; texte = `${nomCourt(por)} suit ${nomCourt(vedette)} partout pendant cinq minutes : ils lancent moins.`;
       vise = viseUnite; dit = { effets: [{ qui: 'eux', k: REGLE.K_OMBRE, min: 5 }] };
       fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_OMBRE, 5, def.nom, sonUnite); M.cours.dire(t, c, `${nomCourt(por)} ne lâche plus ${nomCourt(vedette)}`, { carte: def.nom, acteurs: [por], acteursEux: [vedette] }); }; break; }
-    case 'vol': vise = viseClub; dit = { bulle: 5 }; lecture = [[`${nomCourt(S.G)} · Arrêts`, axeDe(S.G, 'arrets') ?? cote20(S.G)], ['leur attaque', attaqueDe(O.U.F[0])]]; fx = () => { S.vol = { jusqu: t + 5 }; M.cours.dire(t, c, `${nomCourt(S.G)} est dans sa bulle pour cinq minutes`, { carte: def.nom }); }; break;
+    case 'vol': vise = viseClub; dit = { bulle: 2 }; lecture = [[`${nomCourt(S.G)} · Arrêts`, axeDe(S.G, 'arrets') ?? cote20(S.G)], ['leur attaque', attaqueDe(O.U.F[0])]]; fx = () => { S.vol = { jusqu: t + 2, p: REGLE.VOL_P }; M.cours.dire(t, c, `${nomCourt(S.G)} est dans sa bulle le temps de la punition`, { carte: def.nom }); }; break;
     case 'arret': vise = viseClub; dit = { jambes: REGLE.JAMBES_CRAN, elan: 'coupe' }; lecture = [['tes jambes les plus basses', Math.min(...jb(S, 'F'))], ['les leurs', (e => (e >= 75 ? 'fraîches' : e >= 50 ? 'bonnes' : e >= REGLE.SEUIL_A_BOUT ? 'fatiguées' : 'à bout'))(Math.min(...jb(O, 'F')))]]; fx = () => { for (const gg of ['F', 'D']) S.U[gg].forEach((_, k) => payer(M, S, gg, k, 1, 'Le temps d\'arrêt')); S.echanges = Math.max(S.echanges, 1); if (c !== M.humain) brasserAuto(M, S); }; break;
     case 'reservoir': { const T = meilleursTrios(S), u1 = T[0], tireurs = meilleursFinisseurs(S.U.F[u1].filter(p => !estAssis(M, p, t + EPS)), 2); if (!tireurs.length) return { raison: 'aucun tireur libre' };
       lecture = tirVs(tireurs[0]);
