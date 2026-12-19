@@ -62,7 +62,9 @@ function vers(s, tx, ty, arrivee = 1.5, cv = null) {
   if (vr > PATIN.lent && v > PATIN.lent && d < distanceDArret(vr) * ARRET_IA + arrivee * 0.3) return { x: -s.vx / v, y: -s.vy / v };
   // Près du point, ce qui reste d'élan se reprend au bâton (à `lent` m/s, la moitié) : sinon il glisse au-delà.
   const m = d < arrivee ? d / arrivee : 1, ux = d < 0.15 ? 0 : dx / d * m, uy = d < 0.15 ? 0 : dy / d * m;
-  if (d >= arrivee) return { x: ux, y: uy };
+  // … seulement s'il traîne (sous deux fois `PATIN.lent`) : une cible qui court, le poste d'un défenseur qui recule avec le porteur,
+  // il la suit au lieu de freiner (19 déc. 2026 : amorti vers l'arrêt, le défenseur qui reculait se laissait distancer).
+  if (d >= arrivee || v > 2 * PATIN.lent) return { x: ux, y: uy };
   const wx = s.vx - (cv ? cv.vx : 0), wy = s.vy - (cv ? cv.vy : 0);
   const x = ux - wx / (2 * PATIN.lent), y = uy - wy / (2 * PATIN.lent), n = hyp(x, y);
   return n > 1 ? { x: x / n, y: y / n } : n < 0.1 ? { x: 0, y: 0 } : { x, y };
@@ -86,6 +88,9 @@ function espacer(s, miens, e, rayon = 2.2, adv = []) {
  * dur, avant le 18 déc. 2026) : il freine à temps, sans entrer avant la rondelle.
  */
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
+// La marge, m, que garde à la bleue celui qui attend que la rondelle entre (0,8, et 0,3 pour `retenir`, avant le 19 déc. 2026 :
+// avec l'erre, 0,87 hors-jeu par match contre 0,47 avant la physique façon NHL 94, presque tous des avants qui glissaient dedans).
+const MARGE_BLEUE = 1.5;
 const HORS_PORTEE = BATON.lame[0] + PATIN.portee + 0.3;   // m : plus loin que ça de la rondelle, la lame ne la touche pas
 /* Un coéquipier de `s` (autre que `sauf`) déjà dans la zone d'attaque : y faire entrer la rondelle serait un hors-jeu. */
 const unDesNotresDedans = (s, miens, a, sauf = null) => miens.some(m => m !== s && m !== sauf && m.x * a > BLEUE + 0.25);
@@ -98,7 +103,7 @@ const avantLaBleue = (s, a, marge) => BLEUE - marge - distanceDArret(Math.max(0,
 function retenir(s, a, R, e) {
   const vu = s.vx * a, v = hyp(s.vx, s.vy);
   if (R.x * a > BLEUE || s.x * a > BLEUE || vu <= PATIN.lent) return e;
-  if (s.x * a + distanceDArret(vu) * ARRET_IA < BLEUE - 0.3) return e;
+  if (s.x * a + distanceDArret(vu) * ARRET_IA < BLEUE - MARGE_BLEUE) return e;
   return { ...e, x: -s.vx / v, y: -s.vy / v };
 }
 const dansLaGlace = (x, y) => ({ x: clamp(x, -(LIGNE_BUT - 1), LIGNE_BUT - 1), y: clamp(y, -(W / 2 - 1.2), W / 2 - 1.2) });
@@ -384,7 +389,7 @@ function decider(etat, s) {
     const vr = hyp(R.vx, R.vy), t = ((s.x - R.x) * R.vx + (s.y - R.y) * R.vy) / (vr * vr);
     if (t > 0 && vr > BATON.laisse) {
       let x = R.x + R.vx * t;
-      if (u(R.x) <= BLEUE) x = a * Math.min(u(x), avantLaBleue(s, a, 0.8));
+      if (u(R.x) <= BLEUE) x = a * Math.min(u(x), avantLaBleue(s, a, MARGE_BLEUE));
       return retenir(s, a, R, vers(s, x, R.y + R.vy * t, 0.8));
     }
   }
@@ -660,7 +665,7 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   let cible;
   // Un coéquipier déjà dans la zone : on n'entre pas (le hors-jeu), on tient la bleue le long de la bande le temps qu'il
   // ressorte. C'est la rondelle qui compte, pas le porteur : reprise juste hors de la zone, on ressort avec elle.
-  const unDedans = u(R.x) < BLEUE && u(R.x) > BLEUE - 6 && miens.some(m => m !== s && u(m.x) > BLEUE + 0.25);
+  const unDedans = u(R.x) < BLEUE && u(R.x) > BLEUE - 6 - distanceDArret(Math.max(0, s.vx * a)) && miens.some(m => m !== s && u(m.x) > BLEUE + 0.25);
   // La lame est devant lui : c'est elle, pas son corps, qui doit rester hors de la zone.
   if (unDedans) cible = { x: a * Math.min(BLEUE - 1.5 - BATON.lame[0], avantLaBleue(s, a, 1 + BATON.lame[0])), y: Math.sign(s.y || 1) * 9 };
   else if (u(s.x) > LIGNE_BUT - 1) cible = { x: but.x - a * 4, y: Math.sign(s.y || 1) * 5 };
@@ -932,7 +937,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
     }
   }
   // En deçà de la bleue tant que la rondelle n'y est pas : pas de hors-jeu.
-  if (!enZone) { const lim = avantLaBleue(s, a, 0.8); if (u(cible.x) > lim) cible.x = a * lim; }
+  if (!enZone) { const lim = avantLaBleue(s, a, MARGE_BLEUE); if (u(cible.x) > lim) cible.x = a * lim; }
   // LES DÉFENSEURS, même à l'attaque, restent du bon côté de l'adversaire qui traîne haut : celui du côté fort peut
   // pincer de quelques mètres, l'autre reste le dernier homme.
   if (s.poste === 'D') {
@@ -1082,7 +1087,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   }
   // LE HORS-JEU, aussi sans la rondelle : elle est sortie de leur zone, on en sort aussi (on se remet en jeu), pour
   // pouvoir y revenir avec elle ; sinon, la reprendre à la bleue, c'est un hors-jeu.
-  if (u(R.x) <= BLEUE) { const lim = avantLaBleue(s, a, 0.8); if (u(cible.x) > lim) cible = { x: a * lim, y: cible.y }; }
+  if (u(R.x) <= BLEUE) { const lim = avantLaBleue(s, a, MARGE_BLEUE); if (u(cible.x) > lim) cible = { x: a * lim, y: cible.y }; }
   // LES DÉFENSEURS ne se laissent pas déborder : entre l'attaquant le plus avancé et notre filet, l'écart selon sa vitesse.
   if (iD >= 0 && !desavantage) cible = duBonCote(cible, a, u, adv);
   // LE REPLI : le porteur adverse nous a dépassés, on revient entre lui et notre filet avant de reprendre son poste.
