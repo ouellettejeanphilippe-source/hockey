@@ -44,7 +44,7 @@ import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
-  trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, prixDeLaPochette,
+  trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
   porteurChezToi,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
@@ -123,7 +123,7 @@ const plafond = (S, { masse = masseDe(S), neuf = 0, mort = 0 } = {}) => {
 const panneauDuPlafond = (S, { apres = null, jauge = plafond(S, { mort: S.R.mort || 0 }), sous = '' } = {}) => `<section class="rn-panneau"><div class="rn-entete"><span class="rn-k">Ton plafond</span><span class="rn-t${apres != null && apres > S.R.plafond ? ' rn-rg' : ''}">${money(apres ?? masseDe(S))} <span class="rn-gris">/ ${money(S.R.plafond)}</span>${apres == null ? ` · <span class="rn-or">Espace ${money(espaceDe(S))}</span>` : ''}</span></div>${jauge}${sous}</section>`;
 /* Un tableau : ses colonnes (`cols`, une grille), sa tête, ses lignes ; une ligne qu'on touche est un bouton de 44 px. */
 const tableau = (cols, tete, lignes, cls = '') => `<div class="rn-tab${cls ? ` ${cls}` : ''}" style="--cols:${cols}"><div class="rn-l rn-tete">${tete.map(x => `<span>${x}</span>`).join('')}</div>${lignes.join('')}</div>`;
-const ligne = (cellules, { cls = '', a = '', v = '' } = {}) => (a ? `<button type="button" class="rn-l${cls ? ` ${cls}` : ''}" data-a="${a}" data-v="${esc(v)}">` : `<div class="rn-l${cls ? ` ${cls}` : ''}">`) + cellules.map(x => `<span>${x}</span>`).join('') + (a ? '</button>' : '</div>');
+const ligne = (cellules, { cls = '', a = '', v = '', pressee = null } = {}) => (a ? `<button type="button" class="rn-l${cls ? ` ${cls}` : ''}" data-a="${a}" data-v="${esc(v)}"${pressee == null ? '' : ` aria-pressed="${pressee}"`}>` : `<div class="rn-l${cls ? ` ${cls}` : ''}">`) + cellules.map(x => `<span>${x}</span>`).join('') + (a ? '</button>' : '</div>');
 
 /* ---------- l'attente, le départ ---------- */
 export const sceneAttente = mot => `<main class="rn-milieu rn-attente"><i></i><span>${esc(mot)}</span></main>`;
@@ -261,7 +261,8 @@ function vueDuQuart(S) {
     <div><div class="rn-k rn-or">◆ L'élite</div><div class="rn-h">${esc(clubMot(elite))}</div>
       <div class="rn-t rn-gris rn-pied">Match ${Number(kElite) + 1}, ${chez(mElite)} · ${rangTxt(rangDe(S, mElite.i))}<br>Tu y mets l'enjeu, ou non.</div></div></section>` : ''}
   <section class="rn-panneau"><div class="rn-k">Tes affiches</div>
-    <div class="rn-t"><b>${Q.affiches} à poser ce quart</b>, le soir de ton choix. <span class="rn-gris">Gagnée : plus de jetons et trois portes. À la fin du quart, celles qui restent sont perdues.</span></div></section>`, 'rn-lecture', 'quart')}
+    <div class="rn-t"><b>${Q.affiches} à poser ce quart</b>, le soir même ou d'avance à la cédule. <span class="rn-gris">Gagnée : plus de jetons et trois portes. À la fin du quart, celles qui restent sont perdues.</span></div></section>
+  <button type="button" class="rn-porte" data-a="vers-cedule"><small>La cédule du quart</small><span>Poser tes affiches d'avance</span><i>›</i></button>`, 'rn-lecture', 'quart')}
   ${bas(bt('Ce soir', 'vue', { cls: 'go', petit: `Match ${c.k + 1} · ${lieuDe(c)}` }))}`;
 }
 
@@ -514,12 +515,19 @@ function pageLigue(S, V) {
       const tri = GARDIENS.find(c => c[0] === V.triG) || GARDIENS[1], l = gardiensDe(S).sort((a, b) => tri[2](b.x) - tri[2](a.x) || b.x[STATS_G.V] - a.x[STATS_G.V] || (a.k < b.k ? -1 : 1));
       return boite('gardiens', l.length ? tableau(`150px 44px ${largeurs(GARDIENS)}`, ['Gardien', 'Club', ...tetesDeTri('tri-g', GARDIENS, tri)], l.map(g => ligne([joueurNo(S, g), sigleNo(S, g.i), ...GARDIENS.map(c => { const v = c[2](g.x); return c[3] ? c[3](v) : v; })], { cls: g.i === 0 ? 'rn-moi' : '', a: 'fiche', v: g.k })), 'rn-tri rn-large') : vide);
     },
+    // Ta cédule : le reste du quart au complet (douze matchs au moins) ; chaque soir ordinaire du quart se pose en affiche d'un
+    // toucher, et le retoucher la retire, jusqu'à sa mise au jeu (V34, tranche 2 bis ; JP, 7 déc. 2026 : *encercler d'avance*).
     cedule: () => {
-      const n = R.matchs.length, Q = R.quart;
-      const aVenir = R.series ? [] : Array.from({ length: Math.min(12, RUN.LIGUE.MATCHS - n) }, (_, j) => matchNo(S, n + j));
-      const venir = aVenir.map(m => ligne([m.k + 1, `${logoNo(S, m.i)} ${nomDuClubNo(S, m.i)}`, m.visiteur ? 'Chez eux' : 'Chez toi', `${MARQUE[Q.gros[m.k]] || ''}${m.dos ? '<span class="rn-puce rn-r">Dos-à-dos</span>' : ''}`]));
+      const n = R.matchs.length, Q = R.quart, aPoser = new Map(soirsAPoser(S).map(m => [m.k, m])), libres = aPoser.size ? affichesLibres(R) : 0;
+      const aVenir = R.series ? [] : Array.from({ length: Math.min(Math.max(12, Q.fin - n), RUN.LIGUE.MATCHS - n) }, (_, j) => matchNo(S, n + j));
+      const venir = aVenir.map(m => {
+        const x = aPoser.get(m.k), dos = m.dos ? '<span class="rn-puce rn-r">Dos-à-dos</span>' : '', cases = [m.k + 1, `${logoNo(S, m.i)} ${nomDuClubNo(S, m.i)}`, m.visiteur ? 'Chez eux' : 'Chez toi'];
+        if (x && (x.pose || libres > 0)) return ligne([...cases, `<span class="rn-puce${x.pose ? ' rn-o' : ''}">${x.pose ? '● Affiche' : '◯'} ${x.jetons}</span>${dos}`], { cls: x.pose ? 'rn-on' : '', a: 'poser-soir', v: `${m.k}:${x.pose ? '' : '1'}`, pressee: x.pose });
+        return ligne([...cases, `${MARQUE[Q.gros[m.k]] || (x && x.pose ? MARQUE.affiche : '')}${dos}`]);
+      });
+      const tete = aPoser.size ? (libres > 0 ? `Touche un soir : ${pluriel(libres, 'affiche')} à poser` : 'Tes affiches sont posées') : '';
       const joues = R.matchs.slice(-8).reverse().map((m, j) => ligne([n - j, `${logo(m.t, 18, m)} ${esc(clubCourt(m))}`, m.visiteur ? 'Chez eux' : 'Chez toi', `<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}${m.ot ? ' P' : ''}</b>`], quiRouvre(S, n - j - 1)));
-      return boite('cedule', tableau('26px 1fr 62px 96px', ['', 'Adversaire', 'Lieu', ''], [...(venir.length ? ['<div class="rn-l rn-unite"><span>À venir</span><span></span><span></span></div>', ...venir] : []), ...(joues.length ? ['<div class="rn-l rn-unite"><span>Déjà joués</span><span></span><span></span></div>', ...joues] : [])]));
+      return boite('cedule', tableau('26px 1fr 62px 96px', ['', 'Adversaire', 'Lieu', ''], [...(venir.length ? [`<div class="rn-l rn-unite"><span>À venir</span><span>${tete}</span><span></span></div>`, ...venir] : []), ...(joues.length ? ['<div class="rn-l rn-unite"><span>Déjà joués</span><span></span><span></span></div>', ...joues] : [])]));
     },
     classement: () => {
       const rangs = classement(S).map((i, r) => {
@@ -821,9 +829,11 @@ function gesteDuMatch(S) {
     const J = c.J != null ? `${c.J} jetons` : 'des jetons', perte = c.J != null ? `${Math.round(c.J / 2)} jetons de moins` : 'des jetons de moins';
     return `<button type="button" class="rn-geste${c.enjeu ? ' rn-on' : ''}" aria-pressed="${!!c.enjeu}" data-a="enjeu" data-v="${c.enjeu ? '' : '1'}"><i>◆</i><span><b>${c.enjeu ? 'L\'enjeu est mis' : 'Mettre l\'enjeu'}</b><small>Gagné : une pièce parmi trois et ${J}</small><small>Perdu : sonnés 5 matchs, ${perte}${c.enjeu ? ' · <b>le retirer</b>' : ''}</small>${avance}</span></button>`;
   }
-  // « 2 pour 14 soirs » : tes affiches qui restent, et les soirs ordinaires qui restent au quart, ce soir compris (ni le rival ni l'élite).
-  const posee = c.sorte === 'affiche', reste = Q.affiches - (posee ? 1 : 0), soirs = Array.from({ length: Q.fin - n }, (_, j) => n + j).filter(k => !Q.gros[k]).length;
-  return `<button type="button" class="rn-geste${posee ? ' rn-on' : ''}" aria-pressed="${posee}" data-a="affiche" data-v="${posee ? '' : '1'}"${!posee && Q.affiches <= 0 ? ' disabled' : ''}><i class="rn-rond"></i><span><b>${posee ? 'Affiche posée' : 'En faire une affiche'}</b><small>${posee ? `${c.jetons} jetons, trois portes · <b>la retirer</b>` : Q.affiches > 0 ? `Gagné : ${jetonsDeLAffiche(S)} jetons et trois portes` : 'Plus d\'affiche ce quart'}</small>${avance}</span><em>${reste}<small>pour ${pluriel(soirs, 'soir')}</small></em></button>`;
+  // « 2 pour 14 soirs » : tes affiches libres, et les soirs ordinaires qui restent au quart, ce soir compris (ni le rival ni
+  // l'élite) ; celles posées d'avance à la cédule se disent à part.
+  const posee = c.sorte === 'affiche', reste = affichesLibres(R), davance = (Q.encercles || []).length, soirs = Array.from({ length: Q.fin - n }, (_, j) => n + j).filter(k => !Q.gros[k]).length;
+  const dit = posee ? `${c.jetons} jetons, trois portes · <b>la retirer</b>` : reste > 0 ? `Gagné : ${jetonsDeLAffiche(S)} jetons et trois portes` : davance ? 'Tes affiches sont posées d\'avance' : 'Plus d\'affiche ce quart';
+  return `<button type="button" class="rn-geste${posee ? ' rn-on' : ''}" aria-pressed="${posee}" data-a="affiche" data-v="${posee ? '' : '1'}"${!posee && reste <= 0 ? ' disabled' : ''}><i class="rn-rond"></i><span><b>${posee ? 'Affiche posée' : 'En faire une affiche'}</b><small>${dit}</small>${davance ? `<small>${davance} posée${davance > 1 ? 's' : ''} d'avance à la cédule</small>` : ''}${avance}</span><em>${reste}<small>pour ${pluriel(soirs, 'soir')}</small></em></button>`;
 }
 /* Les pochettes (JP, 7 déc. 2026 : *chaque soir, tant qu'il en reste*) : une ligne, à l'accueil et à la Masse ; un prix qu'on ne peut pas payer est en gris, et ce qui manque se dit. */
 function lignePochettes(S) {

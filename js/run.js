@@ -79,7 +79,7 @@ export const RUN = {
   PORTES_HAUTES: [0.8, 1],        // après un rival battu
   ELITE_RANGS: 4,                 // l'élite du quart : un des premiers du classement
   FIN_DU_QUART: 5,                // le rival est un adversaire des derniers matchs du quart
-  AFFICHES: 3,                    // par quart : tu les poses toi-même, à la feuille d'un soir ordinaire (JP, 17 nov.)
+  AFFICHES: 3,                    // par quart : tu les poses toi-même, le soir même ou d'avance à la cédule (JP, 17 nov. ; 7 déc.)
   OBJECTIFS: { TAUX: [1.38, 0.84], MARGE: 1, PLACE_MARGE: 3, PLACE_BORNES: [4, 24], HOCKEY_SOIRS: 7 },
   PASSER: 6,                      // les jetons d'une porte passée
   RELANCE: 8,                     // une relance des portes payée ; le double à chaque relance du même soir (JP, 14 nov.)
@@ -792,6 +792,9 @@ function tuileDuDestin(S, k) {
 function pigerLeDestin(S) {
   const R = S.R, x = tuileDuDestin(S, R.matchs.length);
   if (!x) return;
+  // Un match reporté après ton suivant change de place avec lui : un soir posé d'avance suit son adversaire.
+  const k = x.k, e = R.quart.encercles;
+  if (e && x.v > S.jours[0][k + 1]) R.quart.encercles = e.map(j => (j === k ? k + 1 : j === k + 1 ? k : j)).sort((a, b) => a - b);
   R.destin = [...(R.destin || []), x];
   deplacer(S.cedule, x);
   poserLesJours(S);
@@ -1067,7 +1070,20 @@ export const jetonsDeLAffiche = S => jetonsEntre(S, S.R.soir.i, RUN.JETONS_DE_L_
  * LE SOIR NAÎT À L'ARRIVÉE (V34) : chaque fois que la run arrive au bureau en saison et qu'aucun soir n'est en cours, ton
  * prochain match devient le soir. Rien n'est tiré : sa sorte se lit du quart, ses dés sont ceux de son numéro.
  */
-function naitreLeSoir(S) { const R = S.R; if (R.phase === 'bureau' && !R.series && !R.soir) { if (!destinDuJour(S)) pigerLeDestin(S); R.soir = prochainSoir(S); } }
+function naitreLeSoir(S) {
+  const R = S.R;
+  if (R.phase !== 'bureau' || R.series || R.soir) return;
+  if (!destinDuJour(S)) pigerLeDestin(S);
+  R.soir = prochainSoir(S);
+  // Un soir posé d'avance à la cédule arrive en affiche : sa réserve devient le soir même (« Ne plus » la défait).
+  const Q = R.quart, e = Q.encercles || [];
+  if (R.soir && e.includes(R.soir.k)) {
+    if (e.length > 1) Q.encercles = e.filter(k => k !== R.soir.k); else delete Q.encercles;
+    if (R.soir.sorte === 'match') Object.assign(R.soir, { sorte: 'affiche', jetons: jetonsEntre(S, R.soir.i, RUN.JETONS_DE_L_AFFICHE) });
+  }
+}
+/* Tes affiches encore libres ce quart : ni jouées, ni posées ce soir, ni posées d'avance à la cédule. */
+export const affichesLibres = R => R.quart.affiches - (R.soir && R.soir.sorte === 'affiche' ? 1 : 0) - (R.quart.encercles || []).length;
 /*
  * POSER UNE AFFICHE (JP, 17 nov. 2026 : *tu les poses*) : un soir ordinaire, tant qu'il t'en reste ce quart-ci.
  * Le match devient un duel en trois périodes ; gagné, il paie plus et ouvre trois portes à la hauteur du club battu. `oui`
@@ -1075,9 +1091,42 @@ function naitreLeSoir(S) { const R = S.R; if (R.phase === 'bureau' && !R.series 
  */
 export function poserLAffiche(S, oui) {
   const R = S.R, c = R.soir;
-  if (!c || R.enCours || R.phase !== 'bureau' || !['match', 'affiche'].includes(c.sorte) || (oui && R.quart.affiches <= 0)) return false;
+  if (!c || R.enCours || R.phase !== 'bureau' || !['match', 'affiche'].includes(c.sorte) || (oui && c.sorte === 'match' && affichesLibres(R) <= 0)) return false;
   c.sorte = oui ? 'affiche' : 'match';
   c.jetons = jetonsEntre(S, c.i, oui ? RUN.JETONS_DE_L_AFFICHE : RUN.JETONS_DU_MATCH);
+  figer(S);
+  return true;
+}
+/*
+ * LES SOIRS À POSER, À LA CÉDULE (V34, tranche 2 bis ; JP, 7 déc. 2026 : *encercler d'avance, à la cédule*) : chaque soir
+ * ordinaire qui reste au quart, ce soir compris, ce qu'il paierait en affiche au classement d'aujourd'hui (le soir venu, le
+ * chiffre se relit), et s'il est posé. Ni le rival, ni l'élite, ni un match d'un autre quart.
+ */
+export function soirsAPoser(S) {
+  const R = S.R, Q = R.quart, c = R.soir, e = Q.encercles || [];
+  if (R.series || !c || R.phase !== 'bureau') return [];
+  const out = [];
+  for (let k = c.k; k < Q.fin; k++) {
+    if (Q.gros[k] || (k === c.k && !['match', 'affiche'].includes(c.sorte))) continue;
+    const m = matchNo(S, k);
+    out.push({ ...m, jetons: jetonsEntre(S, m.i, RUN.JETONS_DE_L_AFFICHE), pose: k === c.k ? c.sorte === 'affiche' : e.includes(k) });
+  }
+  return out;
+}
+/*
+ * POSER D'AVANCE, OU DÉFAIRE (`oui` faux), le soir `k` de la cédule : il réserve une de tes affiches du quart ; le soir venu,
+ * il arrive en affiche. Ce soir lui-même se pose comme à l'accueil (`poserLAffiche`). Aucune force de plus : le même nombre,
+ * jusqu'à sa mise au jeu. Défaire rend l'affiche, et la sauvegarde redevient la même.
+ */
+export function encercler(S, k, oui) {
+  const R = S.R, Q = R.quart;
+  if (R.enCours || !soirsAPoser(S).some(m => m.k === k)) return false;
+  if (k === R.soir.k) return poserLAffiche(S, oui);
+  const e = Q.encercles || [], dedans = e.includes(k);
+  if (oui === dedans) return true;
+  if (oui && affichesLibres(R) <= 0) return false;
+  const neuf = oui ? [...e, k].sort((a, b) => a - b) : e.filter(x => x !== k);
+  if (neuf.length) Q.encercles = neuf; else delete Q.encercles;
   figer(S);
   return true;
 }
