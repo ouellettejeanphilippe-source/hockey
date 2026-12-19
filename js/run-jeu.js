@@ -44,12 +44,12 @@ import {
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
-  garderLaCarte, paquetDuMatch, cartesAuPaquet, briserAuPaquet, mettreAuPaquet, sortirDuPaquet,
+  garderLaCarte, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, heriterDeLaCollection,
 } from './run.js';
 import { avancer, lectureDuJeu } from './combat.js';
 import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
 import { chargerOrigines } from './origines.js';
-import { collectionNeuve, relireLaCollection, nourrirLaCollection, resumeDuMatch, apresLesCharges } from './collection.js';
+import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
@@ -199,6 +199,13 @@ export async function ouvrirRun(c = {}) {
     montrer(sceneAttente('On rouvre ta saison…'));
     await charger('On rouvre ta saison :');
     S = ouvrirSeance(donnees(), R);
+    // LA MIGRATION (V36, tranche 2) : une run · bêta d'avant reçoit, une fois, la force que la collection lui gardait (ses
+    // charges, ses maudites, ses comptes, ses bonus) ; puis la collection l'oublie, et n'est plus que l'album.
+    if (S.R.cartes) {
+      const x = jeuDuCartable(), J = relireLaCollection(x);
+      if (heriterDeLaCollection(S.R, x)) garder();
+      if (J && JSON.stringify(J) !== JSON.stringify(x)) garderLeJeu(J);
+    }
     // Rouverte en plein rituel, la run montre ce qui est sorti : on ne rouvre pas la pochette.
     revele = aReveler(S);
     garderLesForces();
@@ -444,12 +451,6 @@ function lancerLeMatch() {
 function apresLeMatch(res) {
   clearTimeout(minuterie);
   jouerSon(res.gagne ? 'recompense' : 'arriere');
-  // LA BÊTA (V35, question 15) : un gros match gagné aux cartes donne « Une carte de plus ».
-  if (S.R.apres && S.R.apres.bonusCarte) {
-    const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
-    J.bonus[S.R.apres.bonusCarte === 'plus' ? 'plus' : 'garantie']++;
-    garderLeJeu(J); delete S.R.apres.bonusCarte; garder();
-  }
   entrer();
   if (res.gagne && res.duel) pic(plan);
 }
@@ -473,25 +474,18 @@ function fermerLaCouche() {
   document.body.classList.remove('cartes-ouvert');
 }
 function lancerAuxCartes() {
-  const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
-  // Ton paquet et tes charges d'adjoint (la pochette du banc) : elles s'ajoutent à celles du club, chaque match.
-  if (!entamerLeMatch(S, paquetDuMatch(S.R, J), J.adjoints)) return;
+  // Le paquet de la run et ses charges d'adjoint (ses pochettes) : elles s'ajoutent à celles du club, chaque match.
+  if (!entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {})) return;
   garder();
   // Le pays et la carrière des joueurs (V35) : lus par des cartes, chargés avant le premier arrêt, pour que la reprise rejoue le même match.
   chargerOrigines().then(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); });
 }
-/* Le sifflet : le match compte (une seule fois), ses galons se gravent, et la run est gardée sans `R.enCours`. */
+/* Le sifflet : le match compte (une seule fois, et il nourrit la run : `nourrirLaRun`), ses galons se gravent, et la run est gardée sans `R.enCours`. */
 function siffler() {
   if (!C || !C.M.fini || C.res) return;
   C.res = resDuMatchACartes(S, C.M);
   conclure(S, C.res);
   graverAuCartable(S.R.galons, S.R.graine);
-  const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
-  // Les cartes qui grandissent sont celles du paquet de la run ; celle qui se brise en sort.
-  for (const b of nourrirLaCollection(J, resumeDuMatch(C.M, C.M.humain), `${S.R.graine}:${S.R.matchs.length}`, cartesAuPaquet(S.R))) if (b.apres === null && !b.maudite) briserAuPaquet(S, b.cle);
-  // Les charges jouées sortent de ta collection, celles du club d'abord (JP, Q7).
-  apresLesCharges(J, C.M[C.M.humain].ceinture);
-  garderLeJeu(J);
   garder();
 }
 function ouvrirLeMatchACartes() {
@@ -638,7 +632,7 @@ const GESTES = {
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; },
   // Alignement › Paquet : une carte touchée ouvre sa fiche (touchée encore, elle la ferme) ; la fiche en met une de plus au paquet, ou en sort une.
   'voir-jeu': v => { V.carte = V.carte === v ? null : v; V.tenu = null; V.vise = null; },
-  'paquet-plus': v => { if (mettreAuPaquet(S, V.J, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
+  'paquet-plus': v => { if (mettreAuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'paquet-moins': v => { if (sortirDuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
   'seg-s': v => { V.segS = v; },
@@ -732,7 +726,7 @@ const GESTES = {
   // les portes, l'échange
   'rien-signer': () => { apresLesPortes(S); return suivre(); },
   // Une carte de la pochette mixte (V35) : la garder ou la laisser.
-  'garder-carte': v => { if (garderLaCarte(S, V.J, Number(v))) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
+  'garder-carte': v => { if (garderLaCarte(S, Number(v))) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-echange': v => {
     const x = [...(S.R.portes.pochette ? [null] : S.R.portes.clubs)].flatMap(c => (c ? S.clubs.find(k => k.s === c.s && k.t === c.t).pool : S.pochette || [])).find(p => getPlayerKey(p) === v);
     if (x) Object.assign(V, { ecran: 'echange', arrivant: x, sortant: null, geste: false });
@@ -761,12 +755,6 @@ const GESTES = {
   relancer: () => { if (relancerLesPortes(S)) { jouerSon('donne'); garder(); V.joueur = null; if (document.activeElement) document.activeElement.blur(); } },
   // le bilan, le marché du quart
   'apres-bilan': () => {
-    // LA BÊTA (V35, question 15) : un objectif tenu donne « Le coup de pouce ».
-    if (S.R.bonusBilan) {
-      const J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
-      J.bonus[S.R.bonusBilan === 'garantie' ? 'garantie' : 'plus']++;
-      garderLeJeu(J); delete S.R.bonusBilan; garder();
-    }
     apresLeBilan(S); return suivre();
   },
   // La carte à monter : la première touche prend celui qui avance le plus ton banc, les suivantes passent au suivant.

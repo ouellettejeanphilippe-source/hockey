@@ -203,9 +203,10 @@ PLACES.tir = PLACES.zone;
 /* Une pose de la glace par 900 ms ; à quatre minutes de jeu par seconde et plus, seulement la rondelle, et le tireur 800 ms à chaque tir. */
 const POSE = 900, RAPIDE = 4, TIREUR_VU = 800;
 /* LE JUS D'UN MOMENT (JP, 15 déc. 2026 : *c'est le juice qui fuck, pas le concept* ; *assez rapide pour pas nuire au rythme, assez longue pour être lisible*) :
-   la rondelle met `VOL` ms à se rendre au filet, le mot du moment (Arrêt, But, Mise en échec, Revirement) reste `MOT` ms, et la glace attend `TENUE` ms avant sa pose suivante. */
-const VOL = 420, MOT = 700, TENUE = { arret: 1000, but: 1600, coup: 1000, bagarre: 1300, melee: 1000, punition: 1000, vol: 500 };
-/* Chaque geste est nommé (JP, 16 déc. 2026, sur carte : « Garder le mouvement, nommer ») : le mot dit qui fait quoi à qui, jamais le geste seul. */
+   la rondelle met `VOL` ms à se rendre au filet, le geste d'un visage (il tire, il arrête, il entre) dure `GESTE` ms, et la glace attend `TENUE` ms avant sa pose suivante. */
+const VOL = 420, GESTE = 700, TENUE = { arret: 1000, but: 1600, coup: 1000, bagarre: 1300, melee: 1000, punition: 1000, vol: 500 };
+/* Chaque geste est nommé (JP, 16 déc. 2026, sur carte : « Garder le mouvement, nommer ») : le mot dit qui fait quoi à qui, jamais le geste seul. Il se dit dans la
+   ligne sous la glace, jamais sur elle (JP, 18 déc. 2026 : *pas de texte par dessus le jeu, visuel plus clean et lisible*). */
 const MOTS_DU_MOMENT = { coup: (a, b) => `${a} frappe ${b}`, bagarre: (a, b) => `Bagarre · ${a} contre ${b}`, melee: (a, b) => `Mêlée · ${a} et ${b}`, punition: a => `Punition · ${a}` };
 const MOTS_DU_JEU = { sortie: 'sortie de zone', neutre: 'en zone neutre', zone: 'dans la zone de', tir: 'au tir, dans la zone de' };
 /* Chaque joueur prend une place de son poste ; un attaquant de trop prend une place de défenseur, et l'inverse. Son petit écart à la place est le sien pour le
@@ -226,6 +227,8 @@ function placer(vue, places, miroir) {
  * `jouer(L, t)` (le match à cartes ; JP, 14 déc. 2026 : *mettre les faces, qui a la puck*) pose les dix visages là où le
  * jeu se tient, cercle d'or le porteur, allume la zone à la couleur de son club, dit la phrase et penche l'élan ; `visage`
  * rend le visage d'un joueur, `tags` le court nom de chaque club. Un visage garde son nœud d'une lecture à l'autre : il glisse.
+ * SUR LA GLACE, RIEN D'ÉCRIT (V36 ; JP, 18 déc. 2026 : *pas de texte par dessus le jeu*) : les visages, la rondelle, la zone, la
+ * lueur du but ; ce qui se dit va dans la ligne dessous (`.gl-dit`), en deux lignes : qui fait quoi, puis où ou contre qui (`dire`).
  */
 export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '', visage = null, tags = null, debout = null } = {}) {
   conteneur.innerHTML = `<div class="gl-cadre${debout ? ' debout' : ''}">${patinoireSvg(!!debout)}</div><div class="gl-dit" aria-live="off"></div>`;
@@ -236,7 +239,7 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
   let n = 0, jeu = null, pose = 0, tireur = null, vu = null;
   const faces = new Map();
   const monter = () => {
-    cadre.insertAdjacentHTML('beforeend', '<div class="gl-jeu"><i class="gl-zone"></i><i class="gl-lueur" hidden></i><i class="gl-rondelle"></i><i class="gl-choc" hidden></i><b class="gl-nom"></b><b class="gl-mot" hidden></b><span class="gl-face gl-tireur" hidden></span></div>');
+    cadre.insertAdjacentHTML('beforeend', '<div class="gl-jeu"><i class="gl-zone"></i><i class="gl-lueur" hidden></i><i class="gl-rondelle"></i><i class="gl-choc" hidden></i><span class="gl-face gl-tireur" hidden></span></div>');
     conteneur.insertAdjacentHTML('beforeend', `<div class="gl-elan" role="img" aria-label="L'élan du match"><span class="a">${tags.A}</span><i><u></u></i><span class="b">${tags.B}</span></div>`);
     jeu = cadre.querySelector('.gl-jeu');
   };
@@ -244,14 +247,13 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
   // toujours le tien, son filet en bas près de ta main. Les coordonnées restent celles d'une glace couchée (x sur la longueur) ; `en` les tourne.
   const en = (el, x, y) => { if (debout) { el.style.left = `${y / LARGEUR * 100}%`; el.style.top = `${100 - x / LONGUEUR * 100}%`; } else { el.style.left = `${x / LONGUEUR * 100}%`; el.style.top = `${y / LARGEUR * 100}%`; } };
   const lieu = el => (debout ? [(100 - parseFloat(el.style.top)) / 100 * LONGUEUR, parseFloat(el.style.left) / 100 * LARGEUR] : [parseFloat(el.style.left) / 100 * LONGUEUR, parseFloat(el.style.top) / 100 * LARGEUR]);
-  const auBord = (x, y) => (debout ? x < 26 : y > 60);   // près du bord du bas : le nom passe au-dessus du visage
   const $ = sel => jeu.querySelector(sel);
   // Rejoue une animation CSS sur un élément : la classe retirée, puis remise au dessin suivant.
-  // La classe part quand SON animation finit, pas à une minuterie : celle d'un geste d'avant coupait le mot du suivant (« X tire », puis « Arrêt » effacé au quart).
+  // La classe part quand SON animation finit, pas à une minuterie : celle d'un geste d'avant coupait le suivant.
   const fins = new WeakMap();
-  const rejouer = (el, classe, ms = MOT) => { clearTimeout(fins.get(el)); el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); fins.set(el, setTimeout(() => el.classList.remove(classe), ms + 50)); };
-  const mot = (texte, x, y, sorte, ms = MOT) => { const el = $('.gl-mot'); el.textContent = texte; el.className = `gl-mot ${sorte}`; el.style.animationDuration = `${ms}ms`; el.hidden = false; if (debout) en(el, x > 170 ? x - 14 : x + 14, LARGEUR / 2);   // debout, la glace est étroite : le mot est centré, juste au-delà du geste
-     else en(el, Math.max(24, Math.min(LONGUEUR - 24, x)), y < 22 ? y + 16 : y - 14); rejouer(el, 'vu', ms); };
+  const rejouer = (el, classe, ms = GESTE) => { clearTimeout(fins.get(el)); el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); fins.set(el, setTimeout(() => el.classList.remove(classe), ms + 50)); };
+  // LA LIGNE DE LA GLACE : qui fait quoi (`fort`, du HTML déjà échappé), puis où ou contre qui (`detail`) ; deux lignes réservées, la glace ne bouge pas.
+  const dire = (fort, detail = '') => { dit.innerHTML = `<strong>${fort}</strong>${detail ? `<span>${detail}</span>` : ''}`; };
   const tenir = ms => { pose = performance.now() - POSE + ms; };
   const faceDe = (c, p) => (p ? faces.get(`${c}:${getPlayerKey(p)}`) : null);
   // Couchée : A attaque à droite, sauf en deuxième période (comme les points des tirs). Debout : ton club attaque toujours vers x = 200, le haut.
@@ -259,29 +261,29 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
   const versLeBout = (cote, t) => (debout ? cote === debout : aDroiteA(t) === (cote === 'A'));
   const tourner = (pos, e) => (debout && (aDroiteA(e.instant) === (e.cote === 'A')) !== (e.cote === debout) ? { ...pos, x: LONGUEUR - pos.x, y: LARGEUR - pos.y } : pos);
   /* UN TIR. Le match en compte une soixantaine, deux par seconde à ×2 : seuls ceux où le direct retient l'horloge (un arrêt dangereux, un but) ont leur moment
-     entier, le tireur qui s'avance là où il tire, cerclé d'or, la rondelle au filet, le gardien qui l'arrête (un éclair blanc, « Arrêt ») ou le filet qui s'allume
-     (« But »). Un tir ordinaire, c'est la rondelle qui file du tireur au filet, et son point : rien n'attend. */
+     entier, le tireur qui s'avance là où il tire, cerclé d'or, la rondelle au filet, le gardien qui l'arrête (un éclair blanc) ou le filet qui s'allume ; la ligne
+     dit « X tire », puis « Arrêt · G » ou « But · X ». Un tir ordinaire, c'est la rondelle qui file du tireur au filet, et son point : rien n'attend. */
   const tirer = (e, pos, joueur) => {
+    const zone = ZONES[pos.zone].nom;
     if (e.type !== 'but' && !e.danger) {
       const el = faceDe(e.cote, joueur), droite = versLeBout(e.cote, e.instant), r = $('.gl-rondelle');
       if (el) rejouer(el, 'tire');
-      mot(`Tir · ${nomDe(joueur)}`, pos.x, pos.y, 'tir');
+      dire(`Tir · ${nomDe(joueur)}`, zone);
       r.style.transition = 'none'; en(r, pos.x, pos.y); void r.offsetWidth; r.style.transition = `left ${VOL}ms ease-in, top ${VOL}ms ease-in`; en(r, droite ? 189 : 11, LARGEUR / 2);
       return;
     }
-    const el = faceDe(e.cote, joueur), droite = versLeBout(e.cote, e.instant), fx = droite ? 189 : 11, but = e.type === 'but', r = $('.gl-rondelle'), nom = $('.gl-nom');
+    const el = faceDe(e.cote, joueur), droite = versLeBout(e.cote, e.instant), fx = droite ? 189 : 11, but = e.type === 'but', r = $('.gl-rondelle');
     for (const f of faces.values()) f.classList.remove('porteur');
     if (el) { el.style.transition = `left ${VOL}ms ease-out, top ${VOL}ms ease-out`; en(el, pos.x, pos.y); el.classList.add('porteur'); rejouer(el, 'tire'); setTimeout(() => { el.style.transition = ''; }, VOL + 40); }
-    nom.style.transition = 'none'; en(nom, pos.x, pos.y); nom.textContent = nomDe(joueur); nom.classList.toggle('haut', auBord(pos.x, pos.y)); nom.hidden = false;
-    mot(`${nomDe(joueur)} tire`, pos.x, pos.y, 'tir', VOL + 200);
+    dire(`${nomDe(joueur)} tire`, zone);
     r.style.transition = 'none'; en(r, pos.x + (droite ? 4 : -4), pos.y); void r.offsetWidth; r.style.transition = `left ${VOL}ms ease-in, top ${VOL}ms ease-in`; en(r, fx, LARGEUR / 2);
     setTimeout(() => {
       if (!jeu.isConnected) return;
       const gardien = faceDe(e.cote === 'A' ? 'B' : 'A', e.gardien), lueur = $('.gl-lueur');
       if (but) { en(lueur, fx, LARGEUR / 2); lueur.hidden = false; rejouer(lueur, 'vu'); if (el) rejouer(el, 'marque'); } else if (gardien) rejouer(gardien, 'arrete');
-      mot(but ? `But · ${nomDe(joueur)}` : e.gardien ? `Arrêt · ${nomDe(e.gardien)}` : 'Arrêt', droite ? fx - (debout ? 40 : 14) : fx + (debout ? 28 : 14), LARGEUR / 2, but ? 'but' : 'arret', TENUE[e.type]);   // debout : sous le gardien, pas sur lui
+      // Debout, la glace est la tienne : ton but se dit en vert, le leur en rouge.
+      dire(but ? `<span class="${debout ? (e.cote === debout ? 'bon' : 'moins') : ''}">But · ${nomDe(joueur)}</span>` : e.gardien ? `Arrêt · ${nomDe(e.gardien)}` : 'Arrêt', but ? zone : `${nomDe(joueur)} tire, ${zone}`);
     }, VOL);
-    dit.innerHTML = but ? `<b>${nomDe(joueur)} marque</b> · ${ZONES[pos.zone].nom}` : `<b>${nomDe(joueur)} tire</b> · ${e.gardien ? `arrêt de ${nomDe(e.gardien)}` : 'arrêt'}`;
     tenir(VOL + TENUE[e.type]); vu = null;
   };
   return {
@@ -300,18 +302,18 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
       const joueur = e.type === 'but' ? e.but && e.but.marqueur : e.tireur;
       // En avance rapide, la glace ne garde que la rondelle : le tir y montre son tireur, là où il tire, le temps de le voir.
       if (!muet && jeu && jeu.classList.contains('rapide') && joueur) {
-        const el = jeu.querySelector('.gl-tireur'), nom = jeu.querySelector('.gl-nom');
+        const el = jeu.querySelector('.gl-tireur');
         el.className = `gl-face gl-tireur porteur ${e.cote === 'A' ? 'a' : 'b'}`; el.innerHTML = visage(joueur); el.hidden = false; en(el, pos.x, pos.y);
-        const r = jeu.querySelector('.gl-rondelle'); r.style.transition = 'none'; en(r, pos.x + 5, pos.y + 6); en(nom, pos.x, pos.y);
-        dit.innerHTML = `<b>${nomDe(joueur)} ${e.type === 'but' ? 'marque' : 'tire'}</b> · ${ZONES[pos.zone].nom}`; nom.textContent = nomDe(joueur); nom.hidden = false; nom.classList.toggle('haut', auBord(pos.x, pos.y));
-        clearTimeout(tireur); tireur = setTimeout(() => { el.hidden = true; nom.hidden = true; }, TIREUR_VU);
+        const r = jeu.querySelector('.gl-rondelle'); r.style.transition = 'none'; en(r, pos.x + 5, pos.y + 6);
+        dire(`${nomDe(joueur)} ${e.type === 'but' ? 'marque' : 'tire'}`, ZONES[pos.zone].nom);
+        clearTimeout(tireur); tireur = setTimeout(() => { el.hidden = true; }, TIREUR_VU);
       } else if (!muet && jeu && !jeu.hidden && joueur) tirer(e, pos, joueur);
       if (!muet && !jeu) {
         dit.textContent = `${pos.role ? `${pos.role.ico} ` : ''}${nomDe(joueur)} · ${ZONES[pos.zone].nom}${pos.accord ? ` · ${pos.accord}` : ''}${e.type === 'but' ? ' · but' : ''}`;
       }
       return pos;
     },
-    /* UN MOMENT QUI N'EST PAS UN TIR (une mise en échec, une bagarre, une mêlée, une punition) : celui qui frappe fonce sur l'autre, qui tremble sous un éclat ; le mot le dit. */
+    /* UN MOMENT QUI N'EST PAS UN TIR (une mise en échec, une bagarre, une mêlée, une punition) : celui qui frappe fonce sur l'autre, qui tremble sous un éclat ; la ligne le dit. */
     signaler(e) {
       if (!jeu || jeu.hidden || jeu.classList.contains('rapide') || !MOTS_DU_MOMENT[e.type]) return;
       const o = e.cote === 'A' ? 'B' : 'A', a = faceDe(e.cote, e.joueur), b = e.type === 'punition' ? null : faceDe(o, e.cible);
@@ -319,10 +321,11 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
       if (a && b) { const [ax] = lieu(a); a.style.transition = 'left 160ms ease-in, top 160ms ease-in'; en(a, x + (ax < x ? -9 : 9), y); setTimeout(() => { a.style.transition = ''; }, 200); }
       if (b) { rejouer(b, 'sonne'); const choc = $('.gl-choc'); en(choc, x, y); choc.hidden = false; rejouer(choc, 'vu'); }
       if (a && e.type === 'punition') rejouer(a, 'puni');
-      mot(MOTS_DU_MOMENT[e.type](nomDe(e.joueur), nomDe(e.cible)), x, y, 'coup', TENUE[e.type]);
-      dit.innerHTML = e.type === 'punition' ? `<b>${nomDe(e.joueur)}</b> · au banc des punitions` : `<b>${nomDe(e.joueur)}</b> · ${e.type === 'coup' ? 'frappe' : 'contre'} ${nomDe(e.cible)}`;
+      dire(MOTS_DU_MOMENT[e.type](nomDe(e.joueur), nomDe(e.cible)), e.type === 'punition' ? 'au banc des punitions' : '');
       tenir(TENUE[e.type]); vu = null;
     },
+    /* Ce que le direct a à dire sous la glace (le sort de ta carte), tenu `ms` : la pose suivante attend, et avec elle la ligne. */
+    dire(fort, detail, ms) { dire(fort, detail); tenir(ms); vu = null; },
     /* `net` : un moment arrive (un tir, une mise en échec) ; la glace se pose tout de suite sur cette seconde, vite, pour que ceux qui le jouent y soient. */
     jouer(L, t, vitesse = 1, net = false) {
       if (!visage || !tags) return;
@@ -333,7 +336,7 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
       const ici = performance.now(), rapide = vitesse >= RAPIDE;
       if (!L || (!net && ici - pose < POSE)) return;
       pose = ici;
-      jeu.classList.toggle('net', net); if (net) { $('.gl-mot').hidden = true; setTimeout(() => jeu.classList.remove('net'), VOL); }
+      jeu.classList.toggle('net', net); if (net) setTimeout(() => jeu.classList.remove('net'), VOL);
       jeu.classList.toggle('rapide', rapide);
       const aDroite = versLeBout(L.cote, t), o = L.cote === 'A' ? 'B' : 'A';
       const P = PLACES[L.phase], tous = [...placer(L[L.cote], P.avec, !aDroite).map(x => ({ ...x, c: L.cote })), ...placer(L[o], P.sans, !aDroite).map(x => ({ ...x, c: o }))];
@@ -349,21 +352,21 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
         el.classList.toggle('porteur', x.p === L.porteur);
       }
       for (const [k, el] of faces) if (!gardes.has(k)) { el.remove(); faces.delete(k); }
-      const porteur = tous.find(x => x.p === L.porteur), zone = jeu.querySelector('.gl-zone'), nom = jeu.querySelector('.gl-nom'), rondelle = jeu.querySelector('.gl-rondelle');
+      const porteur = tous.find(x => x.p === L.porteur), zone = jeu.querySelector('.gl-zone'), rondelle = jeu.querySelector('.gl-rondelle');
       // La zone allumée : le tiers où est la rondelle, à la couleur du club qui l'a.
       const tiers = L.phase === 'neutre' ? [75, 50] : (L.phase === 'sortie') === aDroite ? [0, 75] : [125, 75];
       if (debout) { zone.style.top = `${100 - (tiers[0] + tiers[1]) / 2}%`; zone.style.height = `${tiers[1] / 2}%`; } else { zone.style.left = `${tiers[0] / 2}%`; zone.style.width = `${tiers[1] / 2}%`; }
       zone.style.background = `var(--gl-${L.cote === 'A' ? 'a' : 'b'})`;
       const libre = jeu.querySelector('.gl-tireur').hidden;
-      // CE QUI VIENT D'ARRIVER, d'une pose à la suivante : la rondelle a changé de club (un revirement, le mot et un cercle sur celui qui la prend),
-      // ou de mains dans le même club, entre deux joueurs encore sur la glace (une passe : la rondelle file d'un visage à l'autre, plus vite que les patineurs, et la ligne le dit).
+      // CE QUI VIENT D'ARRIVER, d'une pose à la suivante : la rondelle a changé de club (un revirement, un cercle sur celui qui la prend),
+      // ou de mains dans le même club, entre deux joueurs encore sur la glace (une passe : la rondelle file d'un visage à l'autre, plus vite que les patineurs) ; la ligne le dit.
       const vol = !!vu && vu.cote !== L.cote, passe = !!vu && !vol && vu.porteur !== L.porteur && tous.some(x => x.p === vu.porteur);
       if (porteur && libre) {
-        rondelle.style.transition = passe || vol ? 'left 380ms ease-out, top 380ms ease-out' : ''; en(rondelle, porteur.x + 5, porteur.y + 6); nom.style.transition = net || passe || vol ? 'none' : ''; en(nom, porteur.x, porteur.y); nom.textContent = nomDe(porteur.p); nom.classList.toggle('haut', auBord(porteur.x, porteur.y)); nom.hidden = rapide;
-        if (vol && !rapide && !net) { mot(`Revirement · ${nomDe(porteur.p)}`, porteur.x, porteur.y, 'vol', TENUE.vol + 400); rejouer(faces.get(`${L.cote}:${porteur.k}`), 'vole'); pose = ici - POSE + Math.max(POSE, TENUE.vol + 400); }
-        else if (passe && !rapide && !net) mot(`Passe à ${nomDe(porteur.p)}`, porteur.x, porteur.y, 'passe');
+        rondelle.style.transition = passe || vol ? 'left 380ms ease-out, top 380ms ease-out' : ''; en(rondelle, porteur.x + 5, porteur.y + 6);
+        if (vol && !rapide && !net) { rejouer(faces.get(`${L.cote}:${porteur.k}`), 'vole'); pose = ici - POSE + Math.max(POSE, TENUE.vol + 400); }
       }
-      if (libre) dit.innerHTML = `<b>${nomDe(L.porteur)}${vol ? ' prend la rondelle' : passe ? ` reçoit de ${nomDe(vu.porteur)}` : ' a la rondelle'}</b> · ${MOTS_DU_JEU[L.phase]}${L.phase === 'zone' || L.phase === 'tir' ? ` ${tags[o]}` : ''}`;
+      const ou = `${MOTS_DU_JEU[L.phase]}${L.phase === 'zone' || L.phase === 'tir' ? ` ${tags[o]}` : ''}`;
+      if (libre) dire(vol ? `Revirement · ${nomDe(L.porteur)}` : passe ? `Passe à ${nomDe(L.porteur)}` : `${nomDe(L.porteur)} a la rondelle`, passe ? `de ${nomDe(vu.porteur)}, ${ou}` : ou);
       vu = L;
       const u = conteneur.querySelector('.gl-elan u'), l = Math.abs(L.elan) * 50;
       u.style.width = `${l}%`; u.style.left = L.elan > 0 ? `${50 - l}%` : '50%'; u.style.background = `var(--gl-${L.elan > 0 ? 'a' : 'b'})`; u.parentNode.classList.toggle('plein', Math.abs(L.elan) > 0.99);
