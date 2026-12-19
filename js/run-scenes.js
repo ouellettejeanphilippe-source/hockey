@@ -767,7 +767,7 @@ function affrontement(S, V) {
  */
 function nouvelles(S) {
   const R = S.R, n = R.matchs.length;
-  const h = R.series ? null : histoireDuJour(S), x = trouDuSoir(S), retours = retoursDuJour(S), hier = new Set((S.toi.injuriesLog || []).filter(b => b.run && b.at === n).map(b => b.player));
+  const h = histoireDuJour(S), x = trouDuSoir(S), retours = retoursDuJour(S), hier = new Set((S.toi.injuriesLog || []).filter(b => b.run && b.at === n).map(b => b.player));
   const blesses = remplacantsDuSoir(S).filter(b => hier.has(b.blesse) && !(x && S.roster[x.trou.i] === b.blesse));
   // En séries, la page n'a pas d'onglets : la ligne se lit, elle ne mène nulle part.
   const l = (cls, a, v, k, dit, agir = '') => { const dedans = `<small>${k}</small><span>${dit}</span>${agir ? `<em>${agir}</em>` : ''}`, c = `rn-nouv${cls ? ` ${cls}` : ''}`; return a === 'onglet' && R.series ? `<div class="${c}">${dedans}</div>` : `<button type="button" class="${c}" data-a="${a}"${v ? ` data-v="${v}"` : ''}>${dedans}<i>›</i></button>`; };

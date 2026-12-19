@@ -213,12 +213,16 @@ function jouer(S, robot, espion, beta = false) {
   espion('match', S, res);
 }
 /* Au bureau : une histoire à répondre ; pour les habiles, une pochette quand la caisse garde de quoi payer la pièce du marché. */
+/* L'histoire de ce matin, répondue : les habiles prennent la plus sûre, les autres la première (un lundi, un gros match, une ronde). */
+function repondreAuMatin(S, robot, espion) {
+  const h = histoireDuJour(S);
+  if (!h) return;
+  const sur = h.H.options.find(o => !o.pari || o.pari.chance >= 0.5) || h.H.options[0];
+  repondre(S, h, (habile(robot) ? sur : h.H.options[0]).cle); espion('histoire', S, h);
+}
 async function tenirLeBureau(S, robot, espion, collection = null) {
-  const R = S.R, h = histoireDuJour(S);
-  if (h) {
-    const sur = h.H.options.find(o => !o.pari || o.pari.chance >= 0.5) || h.H.options[0];
-    repondre(S, h, (habile(robot) ? sur : h.H.options[0]).cle); espion('histoire', S, h);
-  }
+  const R = S.R;
+  repondreAuMatin(S, robot, espion);
   if (!habile(robot)) return false;
   for (const cle of ['j:epoque', 'j:bronze']) {
     if (!pochetteLibre(S, cle) || R.jetons < prixDeLaPochette(S, cle) + PRIX_PIECE) continue;
@@ -277,7 +281,7 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
       if (robot !== 'premier' && !M.piece && R.jetons >= PRIX_PIECE) prendreUnePiece(S, robot, M.pieces, acheterLaPiece);
       if (habile(robot)) { const c = aMonter(S)[0]; if (c && monterAuMarche(S, c.p)) compte('montee', S, 1); }
       quitterLeMarche(S);
-    } else if (R.phase === 'series') { if (!R.series.moi.w && !R.series.moi.l) forces.push(forceDe(S)); allerAuMatchDeSerie(S); }
+    } else if (R.phase === 'series') { if (!R.series.moi.w && !R.series.moi.l) { forces.push(forceDe(S)); repondreAuMatin(S, robot, compte); } allerAuMatchDeSerie(S); }
     else throw new Error(`phase inconnue : ${R.phase}`);
   }
   if (S.R.phase !== 'fin') throw new Error(`la run ne finit pas (graine ${graine}, phase ${S.R.phase})`);
