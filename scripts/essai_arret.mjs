@@ -115,8 +115,8 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
     // LES DEUX TOUCHERS (tranche 3) : un toucher choisit la première carte de ta main, un second la joue, et le direct reprend ; sans carte, « Mise en jeu » seul.
     // Au premier arrêt, choisir puis Échap défait le choix ; au clavier (l'ordinateur), Entrée choisit puis joue.
     const avant = await page.$eval('#liveModal .live-temps', e => e.textContent).catch(() => '');
-    // La carte choisie : une carte à durée quand ta main en a une (son anneau se suit après l'arrêt), sinon la première.
-    const cle = await page.evaluate(() => { const l = [...document.querySelectorAll('#cartesModal .cj-groupe.main .cj-carte')], d = l.find(e => /\bmin\b/.test(e.textContent)); return (d || l[0] || {}).dataset?.v || null; }), carte = cle && `#cartesModal .cj-carte[data-v="${cle}"]`;
+    // La carte choisie : une carte à durée quand l'arrêt en offre une, de ta main ou d'office (son anneau se suit après l'arrêt), sinon la première de ta main.
+    const cle = await page.evaluate(() => { const l = [...document.querySelectorAll('#cartesModal .cj-groupe.main .cj-carte')], d = [...l, ...document.querySelectorAll('#cartesModal .cj-groupe.office .cj-carte')].find(e => /\d+ min$/.test((e.querySelector('.cjd-fx') || {}).textContent || '') || [...e.querySelectorAll('.cjd-r i')].some(i => i.textContent === 'Durée')); return (d || l[0] || {}).dataset?.v || null; }), carte = cle && `#cartesModal .cj-carte[data-v="${cle}"]`;
     let n = 0;
     if (carte && !r.defait.length) {
       await page.click(carte); await page.waitForTimeout(300);
