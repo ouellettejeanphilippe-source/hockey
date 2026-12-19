@@ -1044,14 +1044,14 @@ const soirAuBureau = S => S.R.phase === 'bureau' && !S.R.series && !!S.R.soir;
 const partantDe = S => { const s = SLOTS.find(x => x.group === 'G' && !x.scratch); return s ? S.roster[s.i] : null; };
 export const MISSIONS = [
   { cle: 'gagner', dit: 'Gagne un match', sert: soirAuBureau },
-  { cle: 'filet', dit: 'Repose ton partant : ce soir, il s\'use', sert: S => { const g = partantDe(S), e = g && etatDuFilet(g); return soirAuBureau(S) && !!e && e.depart >= e.use; } },
+  { cle: 'filet', dit: 'Repose ton partant, il s\'use', sert: S => { const g = partantDe(S), e = g && etatDuFilet(g); return soirAuBureau(S) && !!e && e.depart >= e.use; } },
   { cle: 'pochette', dit: 'Ouvre une pochette', sert: S => soirAuBureau(S) && Object.keys(RUN.POCHETTES).some(k => pochetteLibre(S, k) && S.R.jetons >= prixDeLaPochette(S, k)) },
-  { cle: 'ballottage', dit: 'Réponds au ballottage : un blessé n\'a pas de remplaçant', sert: S => !!trouDuSoir(S) },
+  { cle: 'ballottage', dit: 'Réponds au ballottage', sert: S => !!trouDuSoir(S) },
   { cle: 'affiche', dit: 'Pose une affiche ce quart', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'match' && S.R.quart.affiches > 0 },
-  { cle: 'rival', dit: 'Ce soir, le rival du quart : joue-le', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'rival' },
+  { cle: 'rival', dit: 'Joue le rival du quart', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'rival' },
   { cle: 'signer', dit: 'Signe un des trois joueurs', sert: S => S.R.phase === 'portes' && !!S.R.portes && !S.R.portes.pochette },
   { cle: 'marche', dit: 'Prends une pièce ou monte une carte', sert: S => S.R.phase === 'marche' },
-  { cle: 'elite', dit: 'Ce soir, l\'élite : mets l\'enjeu', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'elite' },
+  { cle: 'elite', dit: 'Mets l\'enjeu de l\'élite', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'elite' },
 ];
 /* La mission du moment : la première pas encore faite dont la fonction sert là ; aucune hors de la première run. */
 export const missionDuMoment = S => (S.R.missions ? MISSIONS.find(m => !S.R.missions.includes(m.cle) && m.sert(S)) || null : null);

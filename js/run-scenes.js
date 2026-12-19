@@ -218,9 +218,9 @@ export function sceneRepechage(S, V) {
   for (const p of miens) n[groupeDe(p)]++;
   return `${entete('Le repêchage', `Tour ${rep.tour - debut + 1} de ${23 - debut}`, `<span class="rn-cible"><b>${money(Math.max(0, R.plafond - RUN.ESPACE - masseDe(S)))}</b><small>À dépenser</small></span>`)}${comptoir('repechage',
     `<div class="rn-plaque">${rep.secours ? '' : logo(rep.club.t, 46, rep.club)}<div class="rn-nom">${rep.secours ? 'Les joueurs autonomes' : esc(clubMot(rep.club))}<small>Ce tour : ${money(Math.max(0, budgetDuTour(S)))} au plus</small></div></div>${grille}`,
-    `${inviteDe(['repechage'], V.carnet || []) ? inviteHtml(S, 'repechage') : ''}${leChoisi(S, choisi, 'Personne ici ne tient dans le budget de ce tour. Relance la roulette.')}
-    <section class="rn-panneau rn-tonclub">${R.banc.length ? `<div class="rn-enlignes">${bancEnLignes(S)}</div>` : ''}<div class="rn-k">Ton club${R.imposes.length ? ` · ${R.imposes.length} de ton cartable` : ''}</div>
-      ${miens.length ? [['F', 'Avants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([g, mot]) => `<div class="rn-t"><span class="rn-gris">${mot} ${n[g]} ·</span> ${miens.filter(p => groupeDe(p) === g).map(p => esc(court(p))).join(', ') || '—'}</div>`).join('') : '<div class="rn-t rn-gris">Ton cartable est vide : cette run, tu repêches tout ton club.</div>'}</section>`)}
+    `${leChoisi(S, choisi, 'Personne ici ne tient dans le budget de ce tour. Relance la roulette.')}
+    ${inviteDe(['repechage'], V.carnet || []) ? inviteHtml(S, 'repechage') : `<section class="rn-panneau rn-tonclub">${R.banc.length ? `<div class="rn-enlignes">${bancEnLignes(S)}</div>` : ''}<div class="rn-k">Ton club${R.imposes.length ? ` · ${R.imposes.length} de ton cartable` : ''}</div>
+      ${miens.length ? [['F', 'Avants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([g, mot]) => `<div class="rn-t"><span class="rn-gris">${mot} ${n[g]} ·</span> ${miens.filter(p => groupeDe(p) === g).map(p => esc(court(p))).join(', ') || '—'}</div>`).join('') : '<div class="rn-t rn-gris">Ton cartable est vide : cette run, tu repêches tout ton club.</div>'}</section>`}`)}
   ${bas(peutRetirer(S) ? bt('Refaire le tirage', 'retirer', { petit: 'Une fois par run' }) : '', bt('Relancer', 'relancer-roulette', { petit: rep.secours ? 'Plus de vestiaire' : `Il t'en reste ${rep.relances}`, off: rep.relances <= 0 || !!rep.secours }), bt(choisi ? `Repêcher ${esc(court(choisi.p))}` : 'Repêcher', 'repecher', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
 }
 
@@ -739,12 +739,15 @@ function rangeeDuProprio(S) {
   if (X) return `<div class="rn-proprio"><em>${RONDES[X.ronde]} · match ${X.moi.w + X.moi.l + 1}</em><span><span><b>${etatDeLaSerie(X.moi)}</b></span></span></div>`;
   const os = Q.objectifs.map(o => ({ ...o, ...etatDeLObjectif(S, o) })), acquis = os.filter(o => o.tenu && o.sorte !== 'place').length >= controleDe(R).tenir;
   const compte = o => (o.sorte === 'rival' ? (o.tenu ? 'battu' : Q.rivalBattu === false ? 'perdu' : `match ${Number(Object.keys(Q.gros).find(k => Q.gros[k] === 'rival')) + 1}`) : o.sorte === 'place' ? `${rangTxt(o.valeur)} / ${rangTxt(o.cible)}` : `${o.valeur} / ${o.cible}`);
-  return `<button type="button" class="rn-proprio" data-a="vue" data-v="quart"><em${acquis ? ' class="rn-vert"' : ''}>${acquis ? 'Le quart est acquis' : titreDuProprio(R)}</em>
+  // La première run (V34, tranche 4) : la mission du moment prend la place du titre, sans une ligne de plus.
+  const mi = missionDuMoment(S);
+  return `<button type="button" class="rn-proprio" data-a="vue" data-v="quart"><em${mi ? ' class="rn-or"' : acquis ? ' class="rn-vert"' : ''}>${mi ? `Le proprio : ${esc(mi.dit)}` : acquis ? 'Le quart est acquis' : titreDuProprio(R)}</em>
     <span>${os.map(o => `<span${o.tenu ? ' class="rn-on"' : ''}><small>${MOT_COURT[o.sorte]}</small><b>${compte(o)}</b></span>`).join('')}</span><i>›</i></button>`;
 }
 /*
- * LA PREMIÈRE RUN (V34, tranche 4, docs/refonte-v34-4.md) : la mission du moment, une rangée sous celle du proprio (ou en
- * tête des trois joueurs et du marché) ; l'invite, une fois, à côté de ce qu'elle présente, que « Compris » range au carnet.
+ * LA PREMIÈRE RUN (V34, tranche 4, docs/refonte-v34-4.md) : la mission du moment, au titre de la rangée du proprio (une
+ * rangée en tête des trois joueurs et du marché) ; l'invite, une fois, près de ce qu'elle présente, que « Compris » range au
+ * carnet. Au téléphone, elle prend la place de ce qui se lit sans décider (la porte de l'analyste, ton banc, la liste de ton club).
  */
 const ligneDeMission = S => { const m = missionDuMoment(S); return m ? `<div class="rn-mission"><small>Le proprio te demande</small><span>${esc(m.dit)}</span></div>` : ''; };
 const inviteHtml = (S, k) => `<div class="rn-invite" role="note"><b>Nouveau · ${esc(INVITES[k].nom)}</b><p>${esc(INVITES[k].texte(S.R))}</p><button type="button" data-a="compris" data-v="${k}">Compris</button></div>`;
@@ -873,8 +876,9 @@ function pageCeSoir(S, V) {
   const pile = R.cartes ? `<button type="button" class="rn-pile" data-a="vers-paquet" aria-label="Ton paquet, ${placesDeRun(R)} sur ${COL_JEU.PAQUET_MAX}"><i></i><span><small>Paquet</small><span><b>${placesDeRun(R)}</b> / ${COL_JEU.PAQUET_MAX}</span></span></button>` : '';
   // L'invite de ce soir (une au plus), à côté de ce qu'elle présente, dans l'ordre de lecture ; les séries n'en ont pas.
   const poches = lignePochettes(S), geste = { match: 'affiche', affiche: 'affiche', rival: 'rival', elite: 'elite' }[c.sorte] || null;
-  const inv = serie ? null : inviteDe(['proprio', trou ? 'ballottage' : null, 'filet', geste, poches ? 'pochettes' : null, 'banc'], V.carnet || [], V.compris === R.matchs.length), avant = k => (k === inv ? inviteHtml(S, k) : '');
-  const decide = `${rangeeDuProprio(S)}${ligneDeMission(S)}${avant('proprio')}${affrontement(S, V)}${avant('ballottage')}${nouvelles(S)}${avant('filet')}${devantLeFilet(S)}${avant(geste)}${gesteDuMatch(S)}${avant('pochettes')}${pile ? `<div class="rn-avec-pile">${poches}${pile}</div>` : poches}`;
+  // Au téléphone, Ce soir tient sans défiler : l'invite y prend la place de la porte de l'analyste et de ton banc, ce soir-là.
+  const inv = serie ? null : inviteDe(['proprio', trou ? 'ballottage' : null, 'filet', geste, poches ? 'pochettes' : null, 'banc'], V.carnet || [], V.compris === R.matchs.length), avant = k => (k && k === inv && !etroit(V) ? inviteHtml(S, k) : '');
+  const decide = `${rangeeDuProprio(S)}${avant('proprio')}${affrontement(S, V)}${avant('ballottage')}${nouvelles(S)}${avant('filet')}${devantLeFilet(S)}${avant(geste)}${gesteDuMatch(S)}${avant('pochettes')}${pile ? `<div class="rn-avec-pile">${poches}${pile}</div>` : poches}`;
   if (!etroit(V)) {
     const banc = `${avant('banc')}${duel ? tonBancCeSoir(S) : tonBancEnJetons(S)}`, leurJeu = duel ? leurJeuHtml(S, V, jeu) : '';
     return `${milieu(large(V) ? `${colonne('toi', decide, banc)}${colonne('clubs', leurJeu, comparatif, forme, cles)}${colonne('joueurs', leurs, surveiller)}` : `${colonne('toi', decide, surveiller, banc)}${colonne('clubs', leurJeu, comparatif, forme, leurs, cles)}`, 'rn-colonnes rn-c-soir')}${pied}`;
@@ -884,7 +888,7 @@ function pageCeSoir(S, V) {
   const cout = duel ? coutDuJeu(V, 1) : '', dit = duel ? leurJeuDit(V) : '';
   const porte = duel ? `<button type="button" class="rn-porte" data-a="vue" data-v="duel"><small>Leur jeu ce soir · le duel</small><span>${dit ? `${dit}${cout ? ` : ${cout}` : ''}` : 'Ils ne montrent rien avant le match.'}</span><i>›</i></button>`
     : `<button type="button" class="rn-porte" data-a="vue" data-v="surveiller"><small>L'analyste${T.cles.length > 1 ? ` · 1 de ${T.cles.length}` : ''}</small><span>${T.cles.length ? `« ${esc(CLES_DITES[T.cles[0].sorte](T.cles[0], jeu.cle))} »` : 'Il n\'a rien à comparer avant un premier match.'}</span><i>›</i></button>`;
-  return `${milieu(`${decide}${porte}${serie ? '' : `${avant('banc')}${tonBancEnJetons(S)}`}`, 'rn-lecture rn-accueil', 'soir')}${pied}`;
+  return `${milieu(`${decide}${inv ? inviteHtml(S, inv) : `${porte}${serie ? '' : tonBancEnJetons(S)}`}`, 'rn-lecture rn-accueil', 'soir')}${pied}`;
 }
 /* Le match de série : la même page que Ce soir, en duel, sans onglets ; « Le tableau » ramène à celui des séries. */
 export const sceneDuSoir = (S, V) => `${hud(S)}${pageCeSoir(S, V)}`;

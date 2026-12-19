@@ -1,6 +1,6 @@
 # V34, tranche 4 — la première run : les missions du proprio, l'invite et le carnet
 
-Le devis de la tranche 4 de la V34 (`docs/refonte-v34.md`, « La première run (tranche 4) »), écrit le 19 déc. 2026 avec son code, en brouillon : **quatre choses n'y sont pas tranchées** et attendent JP (plus bas, « Ce que JP tranche »). Le code de cette PR prend pour chacune la forme la plus sobre, celle qui ne change aucun dé ni aucune force : il se garde ou se reprend selon ses réponses.
+Le devis de la tranche 4 de la V34 (`docs/refonte-v34.md`, « La première run (tranche 4) »), écrit le 19 déc. 2026 avec son code. Quatre choses n'étaient tranchées nulle part ; JP les a tranchées le même jour, sur carte, toutes dans la forme la plus sobre, celle que le code avait prise : aucun dé ni aucune force ne bouge (plus bas, « Ce que JP tranche »).
 
 JP l'a confirmé le 19 déc., sur carte (« Le nouveau venu ») : *le Rogue et ses missions* — pas de porte « Première fois ? » vers un autre mode ; le Rogue reste devant, et ce sont les missions du proprio qui guident le débutant. Et (« La première run ») : un cartable de départ fourni, six tours de repêchage au lieu de vingt-trois — une PR à part, qui vient après celle-ci.
 
@@ -19,7 +19,7 @@ Mesuré à la V34 : 57 notions avant la première mise au jeu d'une première ru
 ### Les missions (la première run seulement)
 
 - **Une à la fois, au moment où elle sert.** `MISSIONS` (js/run.js), dans l'ordre que la revue a mesuré sur des premières runs : gagner un match, reposer ton gardien, ouvrir une pochette, répondre au ballottage, poser une affiche, jouer le rival, signer une offre, acheter au marché, mettre l'enjeu de l'élite. La mission du moment (`missionDuMoment`) est la première pas encore faite dont la fonction sert là, ce soir ou dans cette scène ; aucune sinon.
-- **Où elle se lit** : une rangée « Le proprio te demande », sous la rangée du proprio de Ce soir ; à la scène des trois portes pour « signer », au marché pour « acheter ».
+- **Où elle se lit** : au titre de la rangée du proprio de Ce soir (« Le proprio : gagne un match », en or, à la place de « Le proprio veut 2 de ces 3 »), sans une ligne de plus : Ce soir tient sans défiler à 390 × 844 (`check_scene` : une rangée de plus le faisait défiler) ; une rangée « Le proprio te demande » en tête des trois joueurs pour « signer » et du marché pour « acheter ».
 - **Faite, elle l'est pour la run** (`R.missions`, les clés faites, posées par le geste même : `faireLaMission`) ; une run 2 n'en a aucune, ni une run gardée avant cette tranche.
 - **Ce qu'elle paie : rien** (la forme sobre, question 1). Ce qu'elle cache : **rien** (question 2). Les trois demandes du proprio restent, et ses cœurs.
 - « Bâtir ton club » (le repêchage) n'est pas une mission : son invite vient au premier tour (question 3, la forme sobre).
@@ -28,6 +28,7 @@ Mesuré à la V34 : 57 notions avant la première mise au jeu d'une première ru
 
 - **Une fois, à côté du bouton qu'elle présente, au moment où il sert** : deux phrases et un vrai chiffre, tiré de la constante que le jeu lit (`INVITES`, js/run.js, pur). « Compris » la range au carnet (`m.carnet`, cap82_rogue) ; elle ne revient plus, à aucune run.
 - **Une seule invite par écran, une seule par soir** : la première dans l'ordre de lecture (`inviteDe`) ; « Compris » touché, ce soir n'en montre pas d'autre (pas de tutoriel en bulles, la maquette).
+- **Au téléphone, elle prend la place de ce qui se lit sans décider**, pour que l'écran ne défile pas : à Ce soir, celle de la porte de l'analyste et de ton banc, ce soir-là ; au repêchage, celle de la liste de ton club. Dès deux colonnes, elle est à côté de ce qu'elle présente.
 - Les onze notions : le repêchage, le proprio et tes cœurs, devant le filet, les affiches, les pochettes, le ballottage, le rival, l'élite et son enjeu, les trois joueurs, le marché du quart, ton banc.
 - Dès la run 2 : aucune mission ; les invites déjà vues ne reviennent pas, celles jamais vues viennent encore (le devis : « les invites déjà vues ne reviennent pas »).
 
@@ -64,6 +65,8 @@ Rien : c'est une couche neuve (le guide), pas une refonte. La page des règles d
 - Le départ (la maquette « Le départ ») : pas dans cette PR.
 
 ## 8. Ce que JP tranche
+
+**Tranché par JP le 19 déc. 2026, sur carte** : 1 « Rien » (elles s'ajoutent aux trois demandes, ne paient rien) ; 2 « Rien ne se cache » ; 3 « Une invite » au premier tour du repêchage ; 4 la page des règles du Rogue « Elle reste » tant que le carnet ne dit pas tout. Les quatre formes codées. Les questions telles qu'elles lui ont été posées :
 
 1. **Les missions et les trois demandes, à la première run.** Aujourd'hui (mesuré le 7 déc.), à la première run, le robot naïf se fait congédier 39 fois sur 64 depuis que leur numéro un garde (`LIVRAISON.md`, V34).
    - **(A, recommandée)** Elles s'ajoutent, ne paient rien : un guide, aucune force, aucun dé ne bouge (le code de cette PR).
