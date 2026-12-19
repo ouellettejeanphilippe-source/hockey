@@ -12,7 +12,10 @@
  *   rien ne nuit     un jeu qui te fait lancer moins (X.plus sous 1) ou eux plus (X.moins au-dessus de 1) le dit en chiffres
  *                    sur la carte : c'est un prix affiché, jamais un piège ;
  *   le brouillard    seule « Le coach des chiffres » lève le brouillard (`S.clair`) : avant le 18 déc. 2026, c'était
- *                    « Trente-cinq sans défaite », qui ne le disait pas.
+ *                    « Trente-cinq sans défaite », qui ne le disait pas ;
+ *   la banque        (V36, tranche 3) 68 cartes, chacune son étage, son usage, sa famille, une seule situation, une ligne
+ *                    de dos ; la table de conversion honnête ; chaque adjoint son jeu ; aucune carte morte par construction :
+ *                    chaque carte à porteur en trouve un dans le quart au moins des clubs-saisons des données.
  *
  *   node scripts/check_jeux.mjs
  */
@@ -21,6 +24,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CARTES, ADJOINTS, REGLE } from '../js/combat.js';
 import { exiger, informer, verdict } from './verdict.mjs';
+import { SAISONS, shard } from './lib/shards.mjs';
+import { badgesDe, autoRoster, copieDeJoueur } from '../js/sim.js';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = fs.readFileSync(path.join(ICI, '..', 'js', 'combat.js'), 'utf8');
@@ -63,7 +68,12 @@ function chiffresDu(texte) {
     const sorte = !m[1] || !cote || /^(vu|part)$/i.test(cote[1]) ? 'part' : /^tes/i.test(cote[1]) ? 'tes' : 'leurs';
     out.push({ sorte, v: nombre(m[2]) * (m[1] === '-' ? -1 : 1), dit: m[0].trim() });
   }
-  for (const m of t.matchAll(/×\s?(\d+(?:,\d+)?)/g)) out.push({ sorte: 'q', v: nombre(m[1]), dit: m[0] });
+  for (const m of t.matchAll(/×\s?(\d+(?:,\d+)?)/g)) {
+    const avant = t.slice(0, m.index), phrase = avant.slice(Math.max(avant.lastIndexOf('.'), avant.lastIndexOf(';'), avant.lastIndexOf(':')) + 1), k = nombre(m[1]);
+    const cote = [...phrase.matchAll(/\b(tes tirs|ses tirs|toi|leurs tirs|leurs jambes|les leurs|eux|chance)\b/gi)].pop();
+    const sorte = !cote ? 'x' : /^chance$/i.test(cote[1]) ? 'q' : /^(tes|ses|toi)/i.test(cote[1]) ? 'tes' : 'leurs';
+    out.push(sorte === 'tes' || sorte === 'leurs' ? { sorte, v: Math.round(100 * (k - 1)), dit: m[0] } : { sorte, v: k, dit: m[0] });
+  }
   for (const m of t.matchAll(/(\d+(?:,\d+)?)\s?min\b/g)) out.push({ sorte: 'min', v: nombre(m[1]), dit: m[0] });
   for (const m of t.matchAll(/\b(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix) minutes?\b/gi)) out.push({ sorte: 'min', v: MOTS[m[1].toLowerCase()], dit: m[0] });
   return out;
@@ -98,12 +108,13 @@ exiger('aucun texte de carte ni d\'adjoint ne dit « souffle » (on dit jambes)'
 const faux = [], caches = [];
 let lus = 0;
 for (const k of deJeu.filter(c => CORPS[c])) {
-  const J = jeuDe(k), dits = chiffresDu(CARTES[k].texte);
+  const J = jeuDe(k), dits = [...chiffresDu(CARTES[k].texte), ...chiffresDu(CARTES[k].duree || '').filter(c => c.sorte === 'min')];
   for (const c of dits) {
     lus++;
     const ok = c.sorte === 'tes' ? ditLeTaux(J.plus, c.v)
       : c.sorte === 'leurs' ? ditLeTaux(J.moins, c.v)
       : c.sorte === 'q' ? J.q.some(q => Math.abs(q - c.v) < 0.001)
+      : c.sorte === 'x' ? [...J.q, ...J.plus, ...J.moins].some(q => Math.abs(q - c.v) < 0.001)
       : c.sorte === 'min' ? J.min.some(m => Math.abs(m - c.v) < 0.001)
       : J.parts.some(p => pres(100 * p, Math.abs(c.v)) || pres(100 * (1 - p), Math.abs(c.v)));
     if (!ok) faux.push(`${k} « ${c.dit} »`);
@@ -118,6 +129,39 @@ exiger('aucun jeu ne nuit sans le dire : un effet contre toi est écrit en chiff
 const clairs = deJeu.filter(k => CORPS[k] && /S\.clair/.test(CORPS[k]));
 exiger('seule « Le coach des chiffres » lève le brouillard (S.clair)', clairs.length === 1 && clairs[0] === 'coachchiffres', clairs.join(', ') || 'aucune');
 
+/* ---------- la banque épurée (V36, tranche 3 ; docs/refonte-v36-banque-de-cartes.md § 3.1 à 3.3, partie 9) ---------- */
+const cles = Object.keys(CARTES), ETAGES = ['generale', 'club', 'pointue', null], USAGES = ['paquet', 'unefois', 'maudite'], FAMILLES = ['att', 'def', 'rob', 'jeu', 'maudite'];
+// Une seule situation : un genre, ou deux qui disent la même (la fin de match de l'arrière, l'avance ; le jeu à forces égales, l'ouverture et la mi-période,
+// pour les générales : partie 11) ; le policier, à l'ouverture et au coup.
+const SITUATIONS = [['mi'], ['mi', 'ouverture'], ['ouverture'], ['zone'], ['tenir'], ['avantage'], ['desavantage'], ['coup'], ['clou'], ['reponse'], ['prolongation'], ['finserree-', 'derniere'], ['finserree+', 'garder'], ['ouverture', 'coup'], []];
+exiger('la banque compte 68 cartes, dont deux maudites (§ 3.1)', cles.length === 68 && cles.filter(k => CARTES[k].sorte === 'maudite').length === 2, `${cles.length} cartes`);
+const champs = cles.filter(k => { const d = CARTES[k]; return !ETAGES.includes(d.etage) || !USAGES.includes(d.usage) || !FAMILLES.includes(d.famille) || !d.vise || !d.duree || !d.quand || !Array.isArray(d.moments); });
+exiger('chaque carte a son étage, son usage, sa famille, sa cible, sa durée et son moment en clair', champs.length === 0, champs.join(', ') || 'etage, usage, famille, vise, duree, quand');
+const situ = cles.filter(k => !SITUATIONS.some(s => s.length === CARTES[k].moments.length && s.every(g => CARTES[k].moments.includes(g))) || (CARTES[k].moments.includes('mi') && CARTES[k].moments.length === 1 && CARTES[k].etage === 'generale')), mi = cles.filter(k => CARTES[k].moments.includes('mi') && CARTES[k].etage !== 'generale' && k !== 'mise');
+exiger('chaque carte a une seule situation de hockey, et la mi-période est aux générales (§ 3.2)', situ.length === 0 && mi.length === 0, [...situ, ...mi.map(k => `${k} à la mi-période`)].join(', ') || `${cles.length} cartes`);
+const noms = cles.filter(k => [...CARTES[k].nom].length > 14), lignes = cles.flatMap(k => [[k, CARTES[k].texte], ...(CARTES[k].fort ? [[`${k} (fort)`, CARTES[k].fort]] : [])]).filter(([, t]) => [...t].length > 40);
+exiger('un nom de 14 caractères au plus, une ligne d\'effet de 40 au plus (le dos lisible)', noms.length === 0 && lignes.length === 0, [...noms, ...lignes.map(x => x[0])].join(', ') || 'toutes');
+const usages = cles.filter(k => { const d = CARTES[k]; return d.sorte === 'maudite' ? d.usage !== 'maudite' : (d.usage === 'unefois') !== ((d.niveau || 1) >= 3 || ['echappee', 'coachchiffres', 'vol', 'reservoir', 'arret'].includes(k)); });
+exiger('l\'usage se lit sur la carte : ◆◆◆ et plus, une fois ; plus l\'échappée, Les chiffres et les cartes du club', usages.length === 0, usages.join(', ') || 'tenu');
+// La table de conversion (§ 3.8) : chaque clé de gauche est partie, chaque clé de droite est gardée.
+const ABS = JSON.parse(fs.readFileSync(path.join(ICI, '..', 'data', 'cartes-absorbees.json'), 'utf8'));
+const malPartie = Object.keys(ABS).filter(k => CARTES[k]), malGardee = Object.values(ABS).filter(k => !CARTES[k] || CARTES[k].sorte === 'maudite');
+exiger('la table de conversion est honnête : ses clés parties sont absentes, ses cartes gardées présentes', malPartie.length === 0 && malGardee.length === 0 && Object.keys(ABS).length === 125, [...malPartie, ...malGardee].join(', ') || `${Object.keys(ABS).length} cartes parties, chacune vers sa gardée`);
+// Chaque adjoint a sa branche dans `construire` (les seize sans code sont partis).
+const construire = SOURCE.slice(SOURCE.indexOf('function construire('), SOURCE.indexOf('function leverLIntention'));
+const sansCode = Object.keys(ADJOINTS).filter(k => !construire.includes(`ADJOINTS.${k}`) && !new RegExp(`'${k}'`).test(construire.slice(construire.indexOf('for (const k of ['))));
+exiger('chaque adjoint a son jeu (sa branche dans construire)', sansCode.length === 0, sansCode.join(', ') || `${Object.keys(ADJOINTS).length} adjoints`);
+
+// Aucune carte morte par construction (§ 9) : un porteur dans 25 % des clubs-saisons au moins ; la chimie veut ses deux badges.
+{ const avec = cles.filter(k => CARTES[k].badges), n = Object.fromEntries(avec.map(k => [k, 0]));
+  let clubs = 0;
+  for (const s of SAISONS) { const p = shard(s).byTeam; for (const t of Object.keys(p)) { if (p[t].length < 20) continue; clubs++;
+    const r = autoRoster(p[t].map(copieDeJoueur)), b = new Set((Array.isArray(r) ? r : Object.values(r).flat()).filter(x => x && typeof x === 'object').flatMap(x => badgesDe(x).map(y => y.cle)));
+    for (const k of avec) if (k === 'chimie' ? CARTES[k].badges.every(x => b.has(x)) : CARTES[k].badges.some(x => b.has(x))) n[k]++; } }
+  const mortes = avec.filter(k => n[k] < 0.25 * clubs), basse = avec.sort((a, b) => n[a] - n[b])[0];
+  exiger('aucune carte morte par construction : chaque carte à porteur en trouve un dans 25 % des clubs-saisons', clubs > 0 && mortes.length === 0,
+    mortes.join(', ') || `${clubs} clubs-saisons ; la plus rare, ${basse} (${Math.round(100 * n[basse] / Math.max(1, clubs))} %)`); }
+
 const longs = Object.entries(CARTES).map(([k, d]) => [k, d.texte.length]).sort((a, b) => b[1] - a[1]);
-informer('les textes', `${longs.length} cartes ; le plus long : ${longs[0][0]} (${longs[0][1]} caractères) ; ${longs.filter(x => x[1] > 120).length} au-delà de 120`);
+informer('les lignes d\'effet', `${longs.length} cartes ; la plus longue : ${longs[0][0]} (${longs[0][1]} caractères)`);
 verdict('Une carte, un jeu, et son texte le dit');
