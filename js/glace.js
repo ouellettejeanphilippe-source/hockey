@@ -352,6 +352,8 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
       const [x1, y1] = p(x, y), [x2, y2] = p(fx, LARGEUR / 2), [cx, cy] = p((x + fx) / 2, y + (MILIEU - y) * 0.2);
       jeu.insertAdjacentHTML('beforeend', `<svg class="gl-fleche" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" vector-effect="non-scaling-stroke"/></svg>`);
     },
+    /* UNE DURÉE QUI COURT (V36, tranche 4) : tes patineurs cerclés de vert le temps de l'effet de ta carte (la maquette AC, #duree) ; `cote` le club, ou rien. */
+    boost(cote) { if (jeu) jeu.dataset.boost = cote || ''; },
     /* `net` : un moment arrive (un tir, une mise en échec) ; la glace se pose tout de suite sur cette seconde, vite, pour que ceux qui le jouent y soient. */
     jouer(L, t, vitesse = 1, net = false) {
       if (!visage || !tags) return;

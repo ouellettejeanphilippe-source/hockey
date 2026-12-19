@@ -233,8 +233,32 @@ function brassageHtml(M) {
 
 /* ---------- le banc, dans le direct, sous la glace debout : une ligne par club (JP, 16 déc. 2026 : *mettre les joueurs sous la glace sur une ligne, pas à côté
    en colonnes*), eux puis toi ; les cinq qui sont sur la glace, et dessous les jambes de chaque trio et de chaque paire, l'unité sur la glace cerclée.
-   Un toucher ouvre les unités du club. ---------- */
+   Un toucher ouvre les unités du club. Tant que tes cartes jouées sont en jeu, elles prennent sa place (la maquette AC, #jouee). ---------- */
+/*
+ * APRÈS L'ARRÊT (V36, tranche 4 ; la maquette AC, #jouee et #duree) : à la place du banc, jusqu'au prochain arrêt, les cartes que tu viens de jouer, retournées —
+ * leur recto, l'illustration et le nom (`faceDeJeu`) — et sous chacune son sort (« But · 2-2 », « Arrêt », « Pas partie ») ou l'anneau de sa durée, qui suit
+ * l'horloge du direct. Rien ne se lit avant d'arriver : le sort d'une carte attend la seconde où le direct la règle. Une durée qui court allume tes patineurs.
+ */
+const mmss = m => `${Math.floor(m)}:${String(Math.floor((m % 1) * 60)).padStart(2, '0')}`;
+function enJeuHtml(M) {
+  const E = X.E, J = E.enJeu, h = M.humain, t = E.tVu ?? M.horloge;
+  const pointage = l => ['A', 'B'].map(c => M.journal.buts.filter(b => b.cote === c && b.instant <= l.t + 1e-9).length), score = l => { const p = pointage(l); return h === 'A' ? `${p[0]}-${p[1]}` : `${p[1]}-${p[0]}`; };
+  const carte = c => {
+    const sienne = y => String((y.cote === h ? y.carte : y.par) || '').replace(/ ★$/, '');
+    const l = M.lignes.find(y => y.carte && y.t >= J.t - 1e-9 && y.t <= t + 1e-9 && sienne(y) === c.nom && verdictDe(y, h)), v = l && verdictDe(l, h), reste = c.duree ? c.duree - (t - J.t) : 0;
+    const dessous = v ? `<span class="cj-sort ${v.ton}">${esc(v.mot)}${v.mot === 'But' ? ` · ${score(l)}` : ''}</span>`
+      : reste > 0 ? `<span class="cj-anneau" style="--p:${Math.round(100 * reste / c.duree)}" role="img" aria-label="Il reste ${mmss(reste)}"><span>${mmss(reste)}</span></span>`
+      : `<span class="cj-sort">${c.duree ? 'Fini' : 'En jeu'}</span>`;
+    const face = c.sorte === 'carte' ? { cle: c.cle, sorte: 'carte', forte: c.forte } : c.sorte === 'adjoint' ? { cle: c.cle, sorte: 'adjoint' } : { cle: c.cle, sorte: 'base', nom: c.nom, ico: c.ico };
+    return `<div class="cj-joue">${faceDeJeu(face)}${dessous}</div>`;
+  };
+  return `<div class="cj-enjeu" role="group" aria-label="Tes cartes de cet arrêt, retournées">${J.cartes.map(carte).join('')}</div>`;
+}
+/* Une durée court-elle encore, à l'horloge du direct ? */
+const courtEncore = M => { const J = X.E.enJeu, t = X.E.tVu ?? M.horloge; return !!J && J.cartes.some(c => c.duree && c.duree - (t - J.t) > 0); };
+
 function bancHtml(M) {
+  if (X.E.enJeu) return enJeuHtml(M);
   const E = X.E, l = E.pres, plein = S => ({ F: S.U.F.map(() => 100), D: S.U.D.map(() => 100) });
   const en = (l && l.en) || { A: plein(M.A), B: plein(M.B) };
   const club = c => {
@@ -293,9 +317,12 @@ export function lacherLeBanc() { if (banc) banc.removeEventListener('click', eco
 export function majBanc(t, force = false) {
   const E = X && X.E, M = E && E.M; if (!M) return;
   let l = null; for (let i = M.lignes.length - 1; i >= 0; i--) { const x = M.lignes[i]; if (x.sorte === 'presence' && x.t <= t + 1e-9) { l = x; break; } }
-  if (l === E.pres && !force) return;
-  E.pres = l; E.tVu = t;
+  const pas = E.enJeu ? Math.floor(t * 12) : null;   // un dessin par cinq secondes de jeu
+  if (l === E.pres && pas === E.pas && !force) return;
+  E.pres = l; E.tVu = t; E.pas = pas;
   if (banc) banc.innerHTML = bancHtml(M);
+  if (E.glace) E.glace.boost(courtEncore(M) ? M.humain : null);
+  rangerLeDirect();
 }
 
 /*
@@ -348,17 +375,9 @@ const SEUIL = 8, GLISSE = 56, LONG = 520;
 export function brancherLaMain(racine, rendre) {
   let d = null, avale = false, long = null, tenu = null;
   const carteDe = e => (e.target.closest ? e.target.closest('.feuille.moment .cj-carte[data-v]') : null);
-  // Le direct, rangé sous la feuille de l'arrêt : sa glace finit au-dessus d'elle.
-  const ranger = () => {
-    const f = racine.querySelector('.feuille.moment'), L = document.querySelector('#liveModal'), g = L && L.querySelector('.live-glace'), c = g && g.querySelector('.gl-cadre');
-    if (!L) return;
-    L.classList.toggle('a-l-arret', !!f);
-    L.style.removeProperty('--gl-h');
-    if (f && c) L.style.setProperty('--gl-h', `${Math.max(96, Math.floor(c.getBoundingClientRect().height + f.getBoundingClientRect().top - 8 - g.getBoundingClientRect().bottom))}px`);
-  };
-  window.addEventListener('resize', ranger);
+  window.addEventListener('resize', rangerLeDirect);
   new MutationObserver(() => {
-    ranger();
+    rangerLeDirect();
     // Le focus revient au bouton qu'on tenait (le même geste, la même valeur), sinon à celui qui finit l'arrêt.
     if (tenu && !racine.contains(document.activeElement)) { const b = racine.querySelector(`[data-a="${tenu.a}"]${tenu.v ? `[data-v="${CSS.escape(tenu.v)}"]` : ''}`) || racine.querySelector('.feuille.moment [data-a="jouer"]'); if (b) b.focus({ preventScroll: true }); }
   }).observe(racine, { childList: true, subtree: true });
@@ -391,6 +410,21 @@ export function brancherLaMain(racine, rendre) {
     }
   });
 }
+/*
+ * LE DIRECT SE RANGE (V36) : pendant l'arrêt, ses onglets, son banc et ses commandes passent sous la feuille et sa glace prend la hauteur qui reste au-dessus
+ * d'elle (`a-l-arret`) ; après, tant que tes cartes jouées tiennent la place du banc, la glace raccourcit d'autant qu'il faut pour que rien ne déborde (`serre`).
+ */
+function rangerLeDirect() {
+  const L = document.querySelector('#liveModal'), f = document.querySelector('#cartesModal .feuille.moment'), g = L && L.querySelector('.live-glace'), c = g && g.querySelector('.gl-cadre'), S = L && L.querySelector('.live-sheet');
+  if (!L) return;
+  L.classList.toggle('a-l-arret', !!f); L.classList.remove('serre'); L.style.removeProperty('--gl-h');
+  if (!c || !c.getClientRects().length) return;
+  if (f) { L.style.setProperty('--gl-h', `${Math.max(96, Math.floor(c.getBoundingClientRect().height + f.getBoundingClientRect().top - 8 - g.getBoundingClientRect().bottom))}px`); return; }
+  // La place de la glace : la hauteur du direct, moins tout ce qui n'est pas elle (le tableau, la ligne, l'élan, les cartes en jeu, les commandes).
+  const h = c.getBoundingClientRect().height, autres = [...S.children].filter(x => x !== g && x.getClientRects().length).reduce((a, x) => a + x.getBoundingClientRect().height, 0);
+  const place = Math.floor(S.clientHeight - autres - (g.getBoundingClientRect().height - h));
+  if (place < h && L.querySelector('.live-etat .cj-enjeu')) { L.classList.add('serre'); L.style.setProperty('--gl-h', `${Math.max(120, place)}px`); }
+}
 const allerDans = sel => {
   const r = document.querySelector('#cartesModal .cj-rangee'), g = r && r.querySelector(sel);
   if (g) { r.scrollTo({ left: g.offsetLeft - parseFloat(getComputedStyle(r).paddingLeft), behavior: calme() ? 'auto' : 'smooth' }); const c = g.querySelector('.cj-carte'); if (c) c.focus({ preventScroll: true }); }
@@ -411,7 +445,10 @@ export const GESTES_DE_L_ARRET = {
      jusqu'à la reprise ; « Les deux cartes » face à face et leur minuterie sont parties — le sort de ta carte se dit sous la glace, et leur carte dans le fil). */
   jouer() {
     const E = X.E, M = E.M; if (!M || !M.attente) return true;
-    const f = E.feuille, v = f && f.pris && f.pris.length ? f.pris : 'coach';
+    const f = E.feuille, v = f && f.pris && f.pris.length ? f.pris : 'coach', m = M.attente.m[M.humain];
+    // Les cartes jouées restent en jeu, retournées, jusqu'au prochain arrêt (tranche 4) : leur nom, leur face, et la durée de leur effet.
+    const jouees = v === 'coach' ? [] : v.map(k => m.options.find(y => y.cle === k)).filter(Boolean);
+    E.enJeu = jouees.length ? { t: M.horloge, cartes: jouees.map(o => ({ cle: o.carte ? o.carte.cle : o.cle, sorte: o.carte ? 'carte' : o.sorte === 'adjoint' ? 'adjoint' : 'base', nom: o.nom.replace(/ ★$/, ''), forte: !!o.forte, ico: o.ico, duree: Math.max(0, ...(o.effets || []).map(x => x.min || 0), o.bulle || 0) })) } : null;
     if (X.noter) X.noter({ carte: v });
     avancer(M, v);
     E.feuille = null;

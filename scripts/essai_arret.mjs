@@ -83,16 +83,22 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
   await page.waitForSelector('#cartesModal [data-a="partir"]:not([disabled])', { timeout: 60000 });
   await page.click('#cartesModal [data-a="partir"]');
   await page.waitForSelector('#liveModal .live-glace', { state: 'attached', timeout: 30000 });
-  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [], arret: [], choix: [], touchers: [], defait: [] };
+  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [], arret: [], choix: [], touchers: [], defait: [], enjeu: [] };
   const noter = v => {
     if (!v) return;
     r.vus++; r.dedans.push(...v.dedans); r.dessus.push(...v.dessus);
     if (v.fort) { r.forts.add(v.fort); r.hauts.add(v.haut); }
     if (/^(But|Arrêt|Bloquée|Pas partie|Gagnée|Ratée|Contré) · /.test(v.fort) && !r.sorts.includes(v.fort)) r.sorts.push(v.fort);
   };
+  let joue = null;   // la dernière reprise : avec une carte jouée, ou sans
   for (let k = 0; k < arrets; k++) {
-    // Le direct roule jusqu'à l'arrêt : un regard toutes les 150 ms.
-    for (let t = 0; t < 400 && !(await page.$('#cartesModal .feuille.moment')); t++) { noter(await regarder(page, nom !== '360x640')); await page.waitForTimeout(150); }
+    // Le direct roule jusqu'à l'arrêt : un regard toutes les 150 ms ; après une carte jouée, ses cartes en jeu sous la glace (tranche 4).
+    for (let t = 0; t < 400 && !(await page.$('#cartesModal .feuille.moment')); t++) {
+      noter(await regarder(page, nom !== '360x640'));
+      if (joue !== null && t % 3 === 0) r.enjeu.push({ carte: joue, ...(await page.evaluate(() => ({ joue: document.querySelectorAll('#liveModal .live-etat .cj-enjeu .cj-joue').length, faces: document.querySelectorAll('#liveModal .live-etat .cj-joue .cj').length,
+        banc: !!document.querySelector('#liveModal .live-etat .cartes-banc'), anneau: (document.querySelector('#liveModal .cj-anneau span') || {}).textContent || null, sort: (document.querySelector('#liveModal .cj-sort') || {}).textContent || null }))) });
+      await page.waitForTimeout(150);
+    }
     if (!(await page.$('#cartesModal .feuille.moment'))) break;
     r.arrets++;
     await page.waitForTimeout(700);
@@ -109,7 +115,8 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
     // LES DEUX TOUCHERS (tranche 3) : un toucher choisit la première carte de ta main, un second la joue, et le direct reprend ; sans carte, « Mise en jeu » seul.
     // Au premier arrêt, choisir puis Échap défait le choix ; au clavier (l'ordinateur), Entrée choisit puis joue.
     const avant = await page.$eval('#liveModal .live-temps', e => e.textContent).catch(() => '');
-    const cle = await page.$eval('#cartesModal .cj-groupe.main .cj-carte', e => e.dataset.v).catch(() => null), carte = cle && `#cartesModal .cj-carte[data-v="${cle}"]`;
+    // La carte choisie : une carte à durée quand ta main en a une (son anneau se suit après l'arrêt), sinon la première.
+    const cle = await page.evaluate(() => { const l = [...document.querySelectorAll('#cartesModal .cj-groupe.main .cj-carte')], d = l.find(e => /\bmin\b/.test(e.textContent)); return (d || l[0] || {}).dataset?.v || null; }), carte = cle && `#cartesModal .cj-carte[data-v="${cle}"]`;
     let n = 0;
     if (carte && !r.defait.length) {
       await page.click(carte); await page.waitForTimeout(300);
@@ -128,6 +135,7 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
     await page.waitForTimeout(1200);
     const ouverte = !!(await page.$('#cartesModal .feuille.moment')), apres = await page.$eval('#liveModal .live-temps', e => e.textContent).catch(() => '');
     r.touchers.push({ n, carte: !!carte, reprend: !ouverte || apres !== avant });
+    joue = !!carte;
     if (DOSSIER) { await page.waitForTimeout(600); await page.screenshot({ path: `${DOSSIER}/direct-${nom}-${k + 1}.png` }); }
   }
   await page.close();
@@ -163,6 +171,14 @@ exiger('la situation en une ligne au-dessus de la glace, la feuille sous elle (3
 informer('l\'écran court (360 × 640) : la glace à l\'arrêt, en px de haut (la tranche 5 la couche)', court.arret.filter(Boolean).map(a => `${a.haut}${a.sous ? '' : ', la feuille la couvre'}`).join(' · '));
 exiger('une carte choisie se soulève, l\'aperçu s\'allume sur la glace (son joueur, s\'il y est) et la ligne dit son chiffre', choix.length >= 3 && choix.every(a => a.choisies === 1 && a.apercu && a.fort), choix.map(a => `${a.fort} (${a.vises} allumé${a.vises > 1 ? 's' : ''}${a.fleche ? ', la flèche' : ''})`).slice(0, 4).join(' | '));
 exiger('à l\'arrêt, chaque cible fait 44 px, rien ne déborde', [...arrets, ...court.arret.filter(Boolean)].every(a => !a.cibles.length && !a.deborde), [...new Set([...arrets, ...court.arret.filter(Boolean)].flatMap(a => a.cibles))].join(' | '));
+// APRÈS L'ARRÊT (tranche 4) : tes cartes jouées restent, retournées, à la place du banc jusqu'au prochain arrêt ; l'anneau d'une durée suit l'horloge du direct.
+const enjeu = [...tel.enjeu, ...grand.enjeu, ...court.enjeu], avec = enjeu.filter(x => x.carte), sans = enjeu.filter(x => !x.carte);
+exiger('après l\'arrêt, tes cartes jouées restent, retournées (leur recto), jusqu\'au prochain arrêt', avec.length >= 5 && avec.every(x => x.joue >= 1 && x.faces === x.joue && !x.banc), `${avec.length} regards, ${avec.filter(x => x.joue >= 1).length} avec la carte · ${[...new Set(avec.map(x => x.sort || x.anneau).filter(Boolean))].slice(0, 4).join(' | ')}`);
+exiger('sans carte jouée, le banc reste sous la glace', !sans.length || sans.every(x => x.banc && !x.joue), `${sans.length} regards`);
+const secondes = s => { const m = String(s).match(/^(\d+):(\d\d)$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const anneaux = avec.map(x => secondes(x.anneau)).filter(x => x != null);
+if (anneaux.length >= 2) exiger('l\'anneau d\'une durée suit l\'horloge du direct', anneaux.some((x, i) => i && x < anneaux[i - 1]) && anneaux.every((x, i) => !i || x <= anneaux[i - 1] || x > anneaux[i - 1] + 30), anneaux.slice(0, 8).map(x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`).join(' → '));
+else informer('l\'anneau d\'une durée', 'aucune carte à durée jouée dans ces arrêts');
 const erreurs = [...tel.erreurs, ...grand.erreurs, ...court.erreurs];
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 3).join(' | '));
 await browser.close();
