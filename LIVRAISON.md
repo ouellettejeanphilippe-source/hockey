@@ -11,7 +11,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 
 - [x] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
-- [ ] **Les règles vraies** (4.106.0) : la page des règles corrigée pour le Rogue et le 82-0, le minimum vrai pour Sur glace, À cartes et Simulé ; un seul mot par mode de match.
+- [x] **Les règles vraies** (4.127.0) : la page des règles corrigée pour La saison et le 82-0, le minimum vrai pour À cartes, Sur glace et Simulé ; le match au plateau s'appelle « match rapide », « exhibition » reste à Simulé — `check_clarte` (une phrase qui dit un fait est liée au code qui la rend vraie ; chaque mode du titre a sa section).
 - [ ] **Les histoires jamais tirées** (4.107.0) : les six de gros match et les six de ronde, à leur moment ; les réponses qui ne se voient pas dans la feuille.
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
@@ -99,7 +99,7 @@ Rien ne sort du jeu : les stats et la narration restent, rangées en quatre couc
 - [ ] À poser avec le devis de leur tranche : « ton jeu, ce soir » au résultat (rejouer le match sans tes cartes : le coût à mesurer) ; la règle du coach, sa pièce « ×1,1 » et l'intention du rival, à mesurer avant de les garder au départ ; la forme de la cote aux offres ; les missions du quart I.
 - [x] **Leur gardien garde enfin** (7 déc. ; JP : *corriger*) : au Rogue, chaque club adverse partait toujours son auxiliaire (`pickGoalie` lisait un club sans `jourCourant` comme un club à l'auxiliaire imposé ; sur sept sauvegardes de robot, le numéro un avait 0 départ). Corrigé : en saison la rotation, chacun à sa vraie part ; en séries leur numéro un chaque match ; « À surveiller · Leur filet » suit le gardien du soir. Mesuré en paires sur 64 graines (`mesure_run`) : le naïf passe de 86,4 à 76,1 points et se fait congédier 39 fois sur 64 au lieu de 31, le malin de 114,4 à 112,2 (congédié 7 fois au lieu de 8) ; les cinq bornes jugées restent vertes. `check_run` (34 vérifications) le tient.
 - [ ] La difficulté d'une première run, à reprendre à la tranche 4 (la sienne) : depuis que leur numéro un garde, le robot naïf se fait congédier 39 fois sur 64.
-- [ ] La page des règles (`index.html`, « un loto de trois », « le prestige en ouvre plus ») a périmé pour le Rogue : le carnet des maquettes la remplacerait.
+- [x] La page des règles (`index.html`, « un loto de trois », « le prestige en ouvre plus ») a périmé pour le Rogue : corrigée phrase par phrase le 19 déc. 2026 (4.127.0), chaque phrase liée au code par `check_clarte` ; le carnet des maquettes la remplacerait encore, s'il se fait.
 
 ## Refonte · V25, la suite pour aujourd'hui (JP, 5 nov. : *une suite complète, pour aujourd'hui, c'est pour penser une refonte* ; *les modes de jeux doivent être séparés encore, c'est le moteur et les cartes et interface, événements et cie qui doivent changer*)
 
@@ -390,6 +390,12 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **La sauvegarde au sifflet** : l'état entier à chaque sifflet et à la pause, « Reprendre le match » à l'affiche, effacée par un match fini ou un autre commencé ; relu, le match finit au bit près comme s'il n'avait jamais été arrêté. js/physique.js `figer` `degeler`, js/util.js `generateur`, js/sur-glace.js `cap82_glace_match` — `check_glace_sauvegarde`. Les choix faits sans JP et ce qu'une série 4 de 7 demanderait de plus : docs/decisions.md.
 - [x] **Les périodes de 2 minutes par défaut** (JP, 19 déc., sur carte : « 2 minutes ») : `MATCH.periode` 120, un réglage mémorisé reste celui du joueur ; 2,10 buts par club au nouveau format — `check_physique`, `check_possession`.
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
+- [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
+- [ ] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté).
+- [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
+- [ ] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes*).
+- [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).
+- [ ] **Les sons** (JP, 19 déc. : *améliorer sfx*).
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
 ## Après la 1.0 · idées notées
