@@ -703,7 +703,6 @@ const GESTES = {
   affiche: v => { if (poserLAffiche(S, !!v)) { jouerSon(v ? 'valide' : 'tap'); garder(); preparerLeSoir(); } else jouerSon('refus'); },
   // La cédule (V34, tranche 2 bis) : un soir du quart posé d'avance, ou retiré ; ce soir-là, comme à l'accueil.
   'poser-soir': v => { const [k, oui] = String(v).split(':'); if (encercler(S, Number(k), !!oui)) { jouerSon(oui ? 'valide' : 'tap'); garder(); if (Number(k) === S.R.soir.k) preparerLeSoir(); } else jouerSon('refus'); },
-  'vers-cedule': () => { if (!S.R.quart.lu) { lireLeQuart(S); garder(); } Object.assign(V, { onglet: 'ligue', segL: 'cedule', vue: null }); },
   enjeu: v => { mettreLEnjeu(S, !!v); jouerSon(v ? 'valide' : 'tap'); garder(); preparerLeSoir(); },
   'retour-tableau': () => { retourAuTableau(S); return suivre(); },
   // « Au match » : éteint tant que ta chance n'est pas écrite ; un trou sans réponse, le ballottage d'abord.

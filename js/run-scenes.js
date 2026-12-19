@@ -261,8 +261,7 @@ function vueDuQuart(S) {
     <div><div class="rn-k rn-or">◆ L'élite</div><div class="rn-h">${esc(clubMot(elite))}</div>
       <div class="rn-t rn-gris rn-pied">Match ${Number(kElite) + 1}, ${chez(mElite)} · ${rangTxt(rangDe(S, mElite.i))}<br>Tu y mets l'enjeu, ou non.</div></div></section>` : ''}
   <section class="rn-panneau"><div class="rn-k">Tes affiches</div>
-    <div class="rn-t"><b>${Q.affiches} à poser ce quart</b>, le soir même ou d'avance à la cédule. <span class="rn-gris">Gagnée : plus de jetons et trois portes. À la fin du quart, celles qui restent sont perdues.</span></div></section>
-  <button type="button" class="rn-porte" data-a="vers-cedule"><small>La cédule du quart</small><span>Poser tes affiches d'avance</span><i>›</i></button>`, 'rn-lecture', 'quart')}
+    <div class="rn-t"><b>${Q.affiches} à poser ce quart</b>, le soir même ou d'avance à la cédule de la Ligue. <span class="rn-gris">Gagnée : plus de jetons et trois portes. À la fin du quart, celles qui restent sont perdues.</span></div></section>`, 'rn-lecture', 'quart')}
   ${bas(bt('Ce soir', 'vue', { cls: 'go', petit: `Match ${c.k + 1} · ${lieuDe(c)}` }))}`;
 }
 
