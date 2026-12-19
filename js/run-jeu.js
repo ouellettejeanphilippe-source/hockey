@@ -309,7 +309,10 @@ async function commencer() {
 }
 
 /* ---------- la scène du moment ---------- */
+let originesDemandees = false;
 function rendre() {
+  // QUI LA PORTE (V36, tranche 4) : les cartes du bureau comptent tes Européens et tes vétérans ; leurs origines se chargent une fois, puis la scène se redessine.
+  if (S && S.R.cartes && !originesDemandees) { originesDemandees = true; chargerOrigines().then(() => { if (S) rendre(); }); }
   V.largeur = largeurDe();
   V.hauteur = hauteurDe();
   if (V.ecran === 'solde' && V.solde) return montrer(sceneSolde(V.solde));

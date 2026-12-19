@@ -21,8 +21,9 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
   - [x] **Tranche 3, l'épuration** (4.91.0) : 68 cartes, la conversion des runs, le lot neuf, quinze adjoints, le robot qui garde son option d'office ; +0,067 but par carte jouée (`mesure_cartes`), la force ne monte pas (`BETA=1 mesure_run`).
   - [x] **Les arrêts jouables** (4.95.0, partie 11 du devis) : la main de départ, la pige à deux, la main à sept, les générales à l'ouverture, tourner la page, le lot de quinze ; 31 % des arrêts sans carte jouable (65 % sans), 24 % en désavantage, 0 % sans décision ; +0,081 but par carte jouée.
   - [x] **Tranché par JP** (19 déc. 2026, sur carte : *la version codée*) : la pige à deux et la main à sept défont *freiner pige à une* et la *main infinie* ; la Coupe du malin 2 → 10 sur 64, à surveiller (#552, 4.98.0).
-  - [ ] L'écran (l'autre fil, js/arret.js) : désigner la carte à tourner dans « Pas à cet arrêt », accorder la phrase de la pige au pluriel.
-  - [ ] Tranches 4 (qui la porte chez toi), 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
+  - [x] L'écran : la carte à tourner se choisit dans « Pas à cet arrêt », et les règles de l'arrêt disent la main de départ, la pige à deux, la main à sept et la page tournée (tranche 4).
+  - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
+  - [ ] Tranches 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
 
 ## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
 

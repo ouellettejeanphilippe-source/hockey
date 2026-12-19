@@ -117,64 +117,64 @@ export const CARTES = {
   relais: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'Le relais', ico: '🔗', cout: 0, badges: null, metier: ['passeur'], vise: 'tout ton club', duree: '3 min', texte: 'Tes tirs ×1,18' },
   echecavant: { sorte: 'jeu', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'L\'échec avant', ico: '🐺', cout: 0, badges: null, metier: ['energie'], vise: 'ton unité', duree: '3 min', texte: 'Leurs tirs ×0,82' },
   contre: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'Contre-attaque', ico: '⚡', cout: 1, badges: null, metier: ['energie'], vise: 'un joueur', duree: 'un tir', texte: 'À trois : chance ×1,7, part 70 %' },
-  plombier: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'ton 3e ou ton 4e trio saute', nom: 'Le plombier', ico: '🪠', cout: 1, badges: null, qui: 'ton 3e ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: '3e ou 4e trio : tes tirs ×1,18' },
-  quatretrios: { sorte: 'cond', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'tes quatre trios à 60 de jambes ou plus', nom: 'Quatre trios', ico: '🔄', cout: 0, badges: null, qui: 'tes quatre trios', vise: 'tout ton club', duree: '4 min', texte: 'Tes tirs ×1,16 (×1,30 en 3e)' },
+  plombier: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'ton 3e ou ton 4e trio saute', siCourt: '3e ou 4e trio', nom: 'Le plombier', ico: '🪠', cout: 1, badges: null, qui: 'ton 3e ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: '3e ou 4e trio : tes tirs ×1,18' },
+  quatretrios: { sorte: 'cond', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'tes quatre trios à 60 de jambes ou plus', siCourt: 'Quatre trios à 60', nom: 'Quatre trios', ico: '🔄', cout: 0, badges: null, qui: 'tes quatre trios', vise: 'tout ton club', duree: '4 min', texte: 'Tes tirs ×1,16 (×1,30 en 3e)' },
   /* ---------- l'ouverture d'une période ---------- */
   premiere: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['ouverture'], nom: 'Le tableau', ico: '📝', cout: 0, badges: null, metier: ['passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Jeu dessiné : ×1,8, part 80 %' },
-  chacunmetier: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 4, usage: 'unefois', moments: ['ouverture'], si: 'huit badges différents, Argent ou mieux, en uniforme', nom: 'Club complet', ico: '🧩', cout: 0, badges: null, qui: 'tes badges différents', vise: 'tout ton club', duree: '4 min', texte: '8 badges : toi ×1,25, eux ×0,85' },
+  chacunmetier: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 4, usage: 'unefois', moments: ['ouverture'], si: 'huit badges différents, Argent ou mieux, en uniforme', siCourt: 'Huit badges', nom: 'Club complet', ico: '🧩', cout: 0, badges: null, qui: 'tes badges différents', vise: 'tout ton club', duree: '4 min', texte: '8 badges : toi ×1,25, eux ×0,85' },
   coachchiffres: { sorte: 'jeu', famille: 'jeu', etage: 'club', niveau: 2, usage: 'unefois', moments: ['ouverture'], nom: 'Les chiffres', ico: '🧮', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'eux', duree: 'tout le match', texte: 'Leurs cotes en clair' },
-  hymne: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 2, usage: 'paquet', moments: ['ouverture'], si: 'à domicile, en 1re période', nom: 'L\'hymne', ico: '🎤', cout: 0, badges: null, qui: 'tes partisans', elan: true, vise: 'tout ton club', duree: '5 min', texte: 'Tes tirs ×1,3 · élan +15' },
-  decalage: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 2, usage: 'paquet', moments: ['ouverture'], si: 'à domicile, en 1re, contre un club à deux fuseaux ou plus', nom: 'Le décalage', ico: '🕐', cout: 0, badges: null, qui: 'ta ville', vise: 'eux', duree: '4 min', texte: 'Leurs jambes −6, tirs ×0,88' },
-  bataille: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'contre un club de ta province ou de ton État', nom: 'La bataille', ico: '🤼', cout: 0, badges: null, qui: 'ta province ou ton État', vise: 'tout ton club', duree: '4 min', texte: 'Toi ×1,18, eux ×1,08' },
-  duelcapitaines: { sorte: 'jeu', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'ton capitaine en uniforme', nom: 'Les capitaines', ico: '🆚', cout: 0, badges: null, qui: 'ton capitaine', vise: 'un joueur', duree: 'un tir', texte: 'Ton C : chance ×1,7, part 50 %' },
-  gloria: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'une victoire de suite au moins', nom: 'Gloria', ico: '🎵', cout: 0, badges: null, grandit: 'victoires', qui: 'ta suite de victoires', elan: true, vise: 'tout ton club', duree: '5 min', texte: 'Tirs ×(1 + 0,04 par victoire)' },
+  hymne: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 2, usage: 'paquet', moments: ['ouverture'], si: 'à domicile, en 1re période', siCourt: 'Chez toi, en 1re', nom: 'L\'hymne', ico: '🎤', cout: 0, badges: null, qui: 'tes partisans', elan: true, vise: 'tout ton club', duree: '5 min', texte: 'Tes tirs ×1,3 · élan +15' },
+  decalage: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 2, usage: 'paquet', moments: ['ouverture'], si: 'à domicile, en 1re, contre un club à deux fuseaux ou plus', siCourt: 'Chez toi, 2 fuseaux', nom: 'Le décalage', ico: '🕐', cout: 0, badges: null, qui: 'ta ville', vise: 'eux', duree: '4 min', texte: 'Leurs jambes −6, tirs ×0,88' },
+  bataille: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'contre un club de ta province ou de ton État', siCourt: 'Ta province', nom: 'La bataille', ico: '🤼', cout: 0, badges: null, qui: 'ta province ou ton État', vise: 'tout ton club', duree: '4 min', texte: 'Toi ×1,18, eux ×1,08' },
+  duelcapitaines: { sorte: 'jeu', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'ton capitaine en uniforme', siCourt: 'Ton capitaine', nom: 'Les capitaines', ico: '🆚', cout: 0, badges: null, qui: 'ton capitaine', vise: 'un joueur', duree: 'un tir', texte: 'Ton C : chance ×1,7, part 50 %' },
+  gloria: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'une victoire de suite au moins', siCourt: 'Après une victoire', nom: 'Gloria', ico: '🎵', cout: 0, badges: null, grandit: 'victoires', qui: 'ta suite de victoires', elan: true, vise: 'tout ton club', duree: '5 min', texte: 'Tirs ×(1 + 0,04 par victoire)' },
   palette93: { sorte: 'jeu', famille: 'att', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['ouverture'], nom: 'La palette', ico: '📐', cout: 0, badges: ['sniper'], vise: 'ton unité', duree: 'tout le match', texte: 'Ses tirs ×1,20 · vu 25 %' },
   jambieres: { sorte: 'jeu', famille: 'def', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['ouverture'], nom: 'Les jambières', ico: '🦵', cout: 0, badges: null, gardien: true, qui: 'ton gardien', vise: 'tout ton club', duree: 'tout le match', texte: 'Leurs tirs ×0,85 · vu 20 %' },
   polissage: { sorte: 'jeu', famille: 'jeu', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['ouverture'], nom: 'Le polissage', ico: '🧽', cout: 0, badges: null, qui: 'ton club', vise: 'ta prochaine carte', duree: 'une carte', texte: 'Ta prochaine carte revient · tu piges' },
-  aumonier: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'une carte maudite dans ton paquet', nom: 'L\'aumônier', ico: '⛪', cout: 0, badges: null, qui: 'ton club', vise: 'ton paquet', duree: 'pour la run', texte: 'Une maudite sort pour de bon · tu piges' },
-  rival: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'contre ton rival du quart', nom: 'Le rival', ico: '🥊', cout: 0, badges: null, qui: 'ton club', elan: true, vise: 'eux', duree: '3 min', texte: 'Leurs tirs ×0,85 · élan +15' },
-  barbe: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['ouverture'], si: 'en séries', nom: 'La barbe', ico: '🏆', cout: 0, badges: null, qui: 'ton club', vise: 'tout ton club', duree: '5 min', texte: 'Toi ×1,25, eux ×0,85' },
+  aumonier: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'une carte maudite dans ton paquet', siCourt: 'Maudite au paquet', nom: 'L\'aumônier', ico: '⛪', cout: 0, badges: null, qui: 'ton club', vise: 'ton paquet', duree: 'pour la run', texte: 'Une maudite sort pour de bon · tu piges' },
+  rival: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'contre ton rival du quart', siCourt: 'Contre ton rival', nom: 'Le rival', ico: '🥊', cout: 0, badges: null, qui: 'ton club', elan: true, vise: 'eux', duree: '3 min', texte: 'Leurs tirs ×0,85 · élan +15' },
+  barbe: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['ouverture'], si: 'en séries', siCourt: 'En séries', nom: 'La barbe', ico: '🏆', cout: 0, badges: null, qui: 'ton club', vise: 'tout ton club', duree: '5 min', texte: 'Toi ×1,25, eux ×0,85' },
   oxygene: { sorte: 'jeu', famille: 'jeu', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['ouverture'], nom: 'L\'oxygène', ico: '💨', cout: -3, badges: null, qui: 'ton club', vise: 'ton unité', duree: 'tout de suite', texte: `+${3 * REGLE.JAMBES_CRAN} jambes à ceux qui sautent` },
   /* ---------- la mise en jeu dans leur zone ---------- */
   miseenjeu: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['zone'], nom: 'La mise en jeu', ico: '⭕', cout: 0, badges: null, qui: 'ton centre', vise: 'un joueur', duree: 'un tir', texte: 'Gagnée : chance ×1,25, part 50 %' },
-  chimie: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['zone'], si: 'un Sniper et un Passeur, Argent ou mieux, dans le trio qui saute', nom: 'La chimie', ico: '⚗', cout: 0, badges: ['sniper', 'passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Le duo : ×2,1, part 80 %' },
-  batonchanceux: { sorte: 'cond', famille: 'att', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['zone'], si: 'le bâton a déjà marqué', nom: 'Bâton chanceux', ico: '🍀', cout: 0, badges: ['sniper'], grandit: 'buts', vise: 'un joueur', duree: 'un tir', texte: '×(1 + 0,04 par but), part 50 %' },
-  europeens: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['zone'], si: 'deux joueurs nés hors d\'Amérique du Nord sur la glace', nom: 'Les Européens', ico: '🌍', cout: 0, badges: null, qui: 'tes Européens', vise: 'un joueur', duree: 'un tir', texte: '×(1,3 + 0,15 par Européen)' },
+  chimie: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['zone'], si: 'un Sniper et un Passeur, Argent ou mieux, dans le trio qui saute', siCourt: 'Sniper et Passeur', nom: 'La chimie', ico: '⚗', cout: 0, badges: ['sniper', 'passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Le duo : ×2,1, part 80 %' },
+  batonchanceux: { sorte: 'cond', famille: 'att', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['zone'], si: 'le bâton a déjà marqué', siCourt: 'Le bâton a marqué', nom: 'Bâton chanceux', ico: '🍀', cout: 0, badges: ['sniper'], grandit: 'buts', vise: 'un joueur', duree: 'un tir', texte: '×(1 + 0,04 par but), part 50 %' },
+  europeens: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['zone'], si: 'deux joueurs nés hors d\'Amérique du Nord sur la glace', siCourt: 'Deux Européens', nom: 'Les Européens', ico: '🌍', cout: 0, badges: null, qui: 'tes Européens', vise: 'un joueur', duree: 'un tir', texte: '×(1,3 + 0,15 par Européen)' },
   bousculer: { sorte: 'jeu', famille: 'rob', etage: 'club', niveau: 2, usage: 'paquet', moments: ['zone'], nom: 'Bousculer', ico: '💥', cout: 0, badges: null, metier: ['power'], vise: 'tout ton club', duree: 'la période', texte: 'Tes tirs ×1,20 · vu 45 %' },
-  butgarage: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 2, usage: 'paquet', moments: ['zone'], si: 'un joueur sans badge Or de ton 3e ou 4e trio saute', nom: 'But de garage', ico: '🧹', cout: 1, badges: null, qui: 'un ouvrier de ton 3e ou 4e trio', vise: 'un joueur', duree: 'un tir', texte: 'Rebond : chance ×2,1, part 65 %' },
+  butgarage: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 2, usage: 'paquet', moments: ['zone'], si: 'un joueur sans badge Or de ton 3e ou 4e trio saute', siCourt: 'Un ouvrier saute', nom: 'But de garage', ico: '🧹', cout: 1, badges: null, qui: 'un ouvrier de ton 3e ou 4e trio', vise: 'un joueur', duree: 'un tir', texte: 'Rebond : chance ×2,1, part 65 %' },
   /* ---------- la mise en jeu dans ta zone ---------- */
   couvrir: { sorte: 'jeu', famille: 'def', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['tenir'], nom: 'Couvrir', ico: '🛡', cout: 0, badges: null, metier: ['defensif'], vise: 'ton unité', duree: '3 min', texte: 'Leurs tirs ×0,72 à ×0,95' },
-  hommeconfiance: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 2, usage: 'paquet', moments: ['tenir'], si: 'un Two-way sur la glace', nom: 'Le Two-way', ico: '🔧', cout: 1, badges: null, qui: 'un Two-way', vise: 'ton unité', duree: '2 min', texte: 'Leurs tirs ×0,76' },
+  hommeconfiance: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 2, usage: 'paquet', moments: ['tenir'], si: 'un Two-way sur la glace', siCourt: 'Un Two-way', nom: 'Le Two-way', ico: '🔧', cout: 1, badges: null, qui: 'un Two-way', vise: 'ton unité', duree: '2 min', texte: 'Leurs tirs ×0,76' },
   /* ---------- l'avantage numérique ---------- */
-  quartarriere: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['avantage'], si: 'un défenseur Offensif sur la glace', nom: 'Quart-arrière', ico: '📍', cout: 0, badges: null, qui: 'un défenseur Offensif', vise: 'tout ton club', duree: '2 min', texte: 'Tes tirs ×1,3' },
+  quartarriere: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['avantage'], si: 'un défenseur Offensif sur la glace', siCourt: 'Un D Offensif', nom: 'Quart-arrière', ico: '📍', cout: 0, badges: null, qui: 'un défenseur Offensif', vise: 'tout ton club', duree: '2 min', texte: 'Tes tirs ×1,3' },
   deviation: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['avantage'], nom: 'La déviation', ico: '🏹', cout: 0, badges: null, metier: ['power'], vise: 'un joueur', duree: 'un tir', texte: 'Déviation : ×2,0, part 40 %' },
   /* ---------- le désavantage numérique ---------- */
   degagement: { sorte: 'jeu', famille: 'def', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['desavantage'], nom: 'Le dégagement', ico: '🧹', cout: 0, badges: null, metier: ['defensif'], vise: 'tout ton club', duree: '2 min', texte: 'Leurs tirs ×0,90' },
-  butdesav: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['desavantage'], si: 'un Checker ou un Two-way sur la glace', nom: 'But en DN', ico: '⬇', cout: 1, badges: null, qui: 'un Checker ou un Two-way', vise: 'un joueur', duree: 'un tir', texte: 'Échappée : ×2,1, part 70 %' },
+  butdesav: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['desavantage'], si: 'un Checker ou un Two-way sur la glace', siCourt: 'Checker ou Two-way', nom: 'But en DN', ico: '⬇', cout: 1, badges: null, qui: 'un Checker ou un Two-way', vise: 'un joueur', duree: 'un tir', texte: 'Échappée : ×2,1, part 70 %' },
   /* ---------- le coup ---------- */
   coudetete: { sorte: 'jeu', famille: 'rob', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['coup'], nom: 'Le coude', ico: '🫨', cout: 0, badges: ['bagarreur', 'physique'], vise: 'tout ton club', duree: '5 min', texte: 'Leurs tirs ×0,60 · vu 45 %' },
   echecderriere: { sorte: 'jeu', famille: 'rob', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['coup'], nom: 'Par-derrière', ico: '🔙', cout: 0, badges: null, metier: ['physique'], vise: 'eux', duree: '3 min', texte: 'Leur meilleur D sort · vu 50 %' },
   /* ---------- après ton but ---------- */
-  feu: { sorte: 'cond', famille: 'att', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['clou'], si: 'un marqueur de ce soir dans le trio qui saute', nom: 'En feu', ico: '🔥', cout: 0, badges: null, qui: 'un marqueur de ce soir', vise: 'un joueur', duree: 'un tir', texte: 'Le marqueur : ×2,2, part 75 %' },
-  djarena: { sorte: 'cond', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['clou'], si: 'à domicile', nom: 'Le DJ', ico: '🎧', cout: 0, badges: null, qui: 'tes partisans', elan: true, vise: 'tout ton club', duree: '1 min par but', texte: 'Tirs ×(1 + 0,05 par but)' },
+  feu: { sorte: 'cond', famille: 'att', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['clou'], si: 'un marqueur de ce soir dans le trio qui saute', siCourt: 'Un marqueur ce soir', nom: 'En feu', ico: '🔥', cout: 0, badges: null, qui: 'un marqueur de ce soir', vise: 'un joueur', duree: 'un tir', texte: 'Le marqueur : ×2,2, part 75 %' },
+  djarena: { sorte: 'cond', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['clou'], si: 'à domicile', siCourt: 'Chez toi', nom: 'Le DJ', ico: '🎧', cout: 0, badges: null, qui: 'tes partisans', elan: true, vise: 'tout ton club', duree: '1 min par but', texte: 'Tirs ×(1 + 0,05 par but)' },
   /* ---------- la réponse, après leur but ---------- */
   riposte: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['reponse'], nom: 'La riposte', ico: '💢', cout: 0, badges: null, qui: 'ton meilleur tireur', vise: 'un joueur', duree: 'un tir', texte: 'Chance ×2,1, part 75 %' },
-  presenceenergie: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['reponse'], si: 'un Plombier ou ton 4e trio saute', nom: 'Ça brasse', ico: '⚡', cout: 1, badges: null, qui: 'un Plombier ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: 'Leurs tirs ×0,85' },
-  demonblond: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['reponse'], si: 'un attaquant des années 1970 sur la glace', nom: 'Le Démon blond', ico: '🌪', cout: 0, badges: null, qui: 'un attaquant des années 1970', vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,2, part 55 %' },
+  presenceenergie: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['reponse'], si: 'un Plombier ou ton 4e trio saute', siCourt: 'Plombier ou 4e trio', nom: 'Ça brasse', ico: '⚡', cout: 1, badges: null, qui: 'un Plombier ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: 'Leurs tirs ×0,85' },
+  demonblond: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['reponse'], si: 'un attaquant des années 1970 sur la glace', siCourt: 'Un attaquant 1970', nom: 'Le Démon blond', ico: '🌪', cout: 0, badges: null, qui: 'un attaquant des années 1970', vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,2, part 55 %' },
   /* ---------- la fin de match, de l'arrière ---------- */
   gardiensorti: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'Six patineurs', ico: '🚨', cout: 0, badges: null, qui: 'ton meilleur tireur', vise: 'un joueur', duree: 'un tir', texte: 'Six : chance ×2,0, part 45 %' },
-  discours: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 3, usage: 'unefois', moments: ['finserree-', 'derniere'], si: 'ton capitaine en uniforme', nom: 'Le discours', ico: '🗯', cout: 0, badges: null, qui: 'ton capitaine', elan: true, vise: 'tout ton club', duree: '4 min', texte: 'Tes tirs ×1,2 · élan +15' },
+  discours: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 3, usage: 'unefois', moments: ['finserree-', 'derniere'], si: 'ton capitaine en uniforme', siCourt: 'Ton capitaine', nom: 'Le discours', ico: '🗯', cout: 0, badges: null, qui: 'ton capitaine', elan: true, vise: 'tout ton club', duree: '4 min', texte: 'Tes tirs ×1,2 · élan +15' },
   mesurepalette: { sorte: 'jeu', famille: 'rob', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'La mesure', ico: '📏', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'eux', duree: 'une mineure', texte: 'Mineure à eux 60 %, à toi 40 %' },
   pacte: { sorte: 'jeu', famille: 'att', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'Le pacte', ico: '📜', cout: 0, badges: null, qui: 'ton meilleur tireur', vise: 'un joueur', duree: 'un tir', texte: '×2,6, part 85 % · une maudite' },
   /* ---------- tenir l'avance ---------- */
   muraille: { sorte: 'jeu', famille: 'def', etage: 'club', niveau: 4, usage: 'unefois', moments: ['finserree+', 'garder'], nom: 'La muraille', ico: '🏰', cout: 0, badges: null, gardien: true, qui: 'ton gardien', vise: 'tout ton club', duree: '4 min', texte: 'Le 1er but contre est volé' },
   couvercle: { sorte: 'jeu', famille: 'def', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['finserree+', 'garder'], nom: 'Le couvercle', ico: '🫕', cout: 0, badges: null, metier: ['deuxsens', 'checker'], vise: 'tout ton club', duree: '5 min', texte: 'Leurs tirs ×0,75' },
-  chronomaison: { sorte: 'cond', famille: 'def', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['finserree+', 'garder'], si: 'à domicile', nom: 'Le chrono', ico: '⏱', cout: 0, badges: null, qui: 'ton aréna', vise: 'eux', duree: '3 min', texte: 'Leurs tirs ×0,80 · vu 15 %' },
+  chronomaison: { sorte: 'cond', famille: 'def', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['finserree+', 'garder'], si: 'à domicile', siCourt: 'Chez toi', nom: 'Le chrono', ico: '⏱', cout: 0, badges: null, qui: 'ton aréna', vise: 'eux', duree: '3 min', texte: 'Leurs tirs ×0,80 · vu 15 %' },
   gardienmarque: { sorte: 'jeu', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['finserree+', 'garder'], nom: 'La remise', ico: '🥅', cout: 0, badges: null, gardien: true, qui: 'ton gardien', vise: 'un joueur', duree: 'un tir', texte: 'Sa remise : ×2,5, part 30 %' },
-  vieuxrouteurs: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 3, usage: 'unefois', moments: ['finserree+', 'garder'], si: 'un joueur de mille matchs sur la glace', nom: 'Les vétérans', ico: '🛣', cout: 0, badges: null, qui: 'tes vétérans', vise: 'tout ton club', duree: '4 min', texte: 'Eux ×(1 − 0,06 par vétéran)' },
+  vieuxrouteurs: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 3, usage: 'unefois', moments: ['finserree+', 'garder'], si: 'un joueur de mille matchs sur la glace', siCourt: 'Un vétéran', nom: 'Les vétérans', ico: '🛣', cout: 0, badges: null, qui: 'tes vétérans', vise: 'tout ton club', duree: '4 min', texte: 'Eux ×(1 − 0,06 par vétéran)' },
   /* ---------- la prolongation ---------- */
-  herosobscur: { sorte: 'cond', famille: 'att', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['prolongation'], si: 'le moins coté sur la glace n\'a pas de badge Or', nom: 'Héros obscur', ico: '🎭', cout: 0, badges: null, qui: 'le moins coté sur la glace', vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,5, part 60 %' },
-  butenvol: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['prolongation'], si: 'un défenseur Offensif sur la glace', nom: 'Le but en vol', ico: '🛩', cout: 0, badges: null, qui: 'un défenseur Offensif', vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,4, part 70 %' },
+  herosobscur: { sorte: 'cond', famille: 'att', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['prolongation'], si: 'le moins coté sur la glace n\'a pas de badge Or', siCourt: 'Le moins coté', nom: 'Héros obscur', ico: '🎭', cout: 0, badges: null, qui: 'le moins coté sur la glace', vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,5, part 60 %' },
+  butenvol: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['prolongation'], si: 'un défenseur Offensif sur la glace', siCourt: 'Un D Offensif', nom: 'Le but en vol', ico: '🛩', cout: 0, badges: null, qui: 'un défenseur Offensif', vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,4, part 70 %' },
   /* ---------- les maudites : elles entrent par le pacte et sortent par l'aumônier ---------- */
   mauvaisbond: { sorte: 'maudite', famille: 'maudite', etage: null, niveau: 1, usage: 'maudite', moments: [], nom: 'Mauvais bond', ico: '🕳', cout: 0, badges: null, vise: 'personne', duree: '—', texte: 'Ne se joue pas' },
   crampe: { sorte: 'maudite', famille: 'maudite', etage: null, niveau: 1, usage: 'maudite', moments: [], nom: 'La crampe', ico: '🦿', cout: 0, badges: null, vise: 'personne', duree: '—', si: 'joue deux cartes de suite : elle quitte le match', texte: 'Ne se joue pas' },
@@ -339,6 +339,30 @@ function unitesDe(L) {
 }
 const porte = (S, p, def) => !!def.badges && (badgesDe(p).some(b => def.badges.includes(b.cle)) || (!!def.etoile && S.etoiles.has(p)));
 const palierPorte = (p, def) => Math.max(0, ...badgesDe(p).filter(b => def.badges.includes(b.cle)).map(b => b.palier));
+/*
+ * QUI LA PORTE (V36, tranche 4, docs/refonte-v36-banque-de-cartes.md § 3.5) : un seul calcul, que le match et la face lisent
+ * (aucune copie ne diverge). `porteursDe` : ceux qui portent une carte de badge (`badges`, ou l'étoile de l'échappée), au plus haut
+ * palier, puis le meilleur finisseur — le match prend le premier de l'unité qui saute, la face le premier de ton club.
+ * `tenantsDe` : ceux qui rendent forte une carte de métier (`metier`), au plus haut palier. `lettresDe` : le capitaine (celui
+ * que ton club a désigné, sinon le plus d'expérience : ses matchs en carrière, puis sa cote) et son adjoint.
+ */
+const ETOILES = new WeakMap();
+const estEtoile = p => { if (!p || p.p === 'G') return false; if (!ETOILES.has(p)) { const l = joueursDeLaSaison(p.s); ETOILES.set(p, !!l && niveauDe(p, l) >= ETOILE); } return ETOILES.get(p); };
+export function porteursDe(joueurs, cle, etoiles = null) {
+  const def = CARTES[cle]; if (!def || !def.badges) return [];
+  const et = etoiles || new Set(def.etoile ? joueurs.filter(estEtoile) : []);
+  return joueurs.filter(p => p && (badgesDe(p).some(b => def.badges.includes(b.cle)) || (!!def.etoile && et.has(p)))).sort((a, b) => palierPorte(b, def) - palierPorte(a, def) || MOTEUR.finition(b) - MOTEUR.finition(a));
+}
+const palierDuMetier = (p, def) => Math.max(0, ...badgesDe(p).filter(b => (def.metier || []).includes(b.cle)).map(b => b.palier));
+export function tenantsDe(joueurs, cle) {
+  const def = CARTES[cle]; if (!def || !def.metier) return [];
+  return joueurs.filter(p => p && palierDuMetier(p, def) > 0).sort((a, b) => palierDuMetier(b, def) - palierDuMetier(a, def));
+}
+export function lettresDe(joueurs, designe = null) {
+  const l = joueurs.filter(Boolean), xp = p => ((origineDe(p) || {}).carriere || 0) * 100 + (cote20(p) || 0);
+  const d = designe && l.find(p => getPlayerKey(p) === designe), r = l.filter(p => p !== d).sort((a, b) => xp(b) - xp(a));
+  return d ? [d, r[0]] : [r[0], r[1]];
+}
 const groupeDe = p => (estD(p) ? 'D' : 'F');
 const meilleursFinisseurs = (joueurs, n = 1) => joueurs.slice().sort((a, b) => MOTEUR.finition(b) - MOTEUR.finition(a)).slice(0, n);
 
@@ -1388,8 +1412,10 @@ function optionDeCarte(M, S, carte, genres, x) {
   if (!def.moments.some(g => genres.includes(g))) return { raison: `se joue à : ${NOM_MOMENTS(carte.cle)}` };
   let por = null;
   if (def.badges) {
-    por = [...S.U.F.flat(), ...S.U.D.flat()].filter(p => porte(S, p, def) && !estAssis(M, p, t + EPS) && dansLeVoulu(S, p)).sort((a, b) => palierPorte(b, def) - palierPorte(a, def) || MOTEUR.finition(b) - MOTEUR.finition(a))[0] || null;
-    if (!por) return { raison: S.voulu ? 'personne ne la porte dans l\'unité que tu envoies' : 'personne de libre pour la porter' };
+    const libres = porteursDe([...S.U.F.flat(), ...S.U.D.flat()].filter(p => !estAssis(M, p, t + EPS)), carte.cle, S.etoiles);
+    por = libres.find(p => dansLeVoulu(S, p)) || null;
+    if (!por) { const q = libres[0], g = q && groupeDe(q), u = q ? S.U[g].findIndex(l => l.includes(q)) : -1;
+      return { raison: q && u >= 0 ? `${nomCourt(q)} la porte : envoie ${g === 'F' ? `ton ${ORD[u]} trio` : `ta ${ORDF[u] || `${u + 1}e`} paire`}` : 'personne de libre pour la porter', porteur: q || null }; }
   }
   // Forte (★) : son porteur est Or ou Platine. L'entraîneur des habiletés : la prochaine carte de badge JOUÉE part forte, une fois (l'offrir ne le dépense pas).
   const nee = !!por && palierPorte(por, def) >= 3 && (!!def.fort || ['echappee', 'ecran', 'policier'].includes(carte.cle)), forte = nee || !!S.habiletes, habile = forte && !nee;
@@ -1427,7 +1453,7 @@ function optionDeCarte(M, S, carte, genres, x) {
     case 'ombre': { const vedette = meilleursFinisseurs(O.U.F.flat())[0]; lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], [`${nomCourt(vedette)} · Tir`, axeDe(vedette, 'tir')]]; texte = `${nomCourt(por)} suit ${nomCourt(vedette)} partout pendant cinq minutes : ils lancent moins.`;
       vise = viseUnite; dit = { effets: [{ qui: 'eux', k: REGLE.K_OMBRE, min: 5 }] };
       fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_OMBRE, 5, def.nom, sonUnite); M.cours.dire(t, c, `${nomCourt(por)} ne lâche plus ${nomCourt(vedette)}`, { carte: def.nom, acteurs: [por], acteursEux: [vedette] }); }; break; }
-    case 'vol': vise = viseClub; dit = { bulle: 2 }; lecture = [[`${nomCourt(S.G)} · Arrêts`, axeDe(S.G, 'arrets') ?? cote20(S.G)], ['leur attaque', attaqueDe(O.U.F[0])]]; fx = () => { S.vol = { jusqu: t + 2, p: REGLE.VOL_P }; M.cours.dire(t, c, `${nomCourt(S.G)} est dans sa bulle le temps de la punition`, { carte: def.nom }); }; break;
+    case 'vol': vise = viseClub; dit = { bulle: 2, sauve: REGLE.VOL_P }; lecture = [[`${nomCourt(S.G)} · Arrêts`, axeDe(S.G, 'arrets') ?? cote20(S.G)], ['leur attaque', attaqueDe(O.U.F[0])]]; fx = () => { S.vol = { jusqu: t + 2, p: REGLE.VOL_P }; M.cours.dire(t, c, `${nomCourt(S.G)} est dans sa bulle le temps de la punition`, { carte: def.nom }); }; break;
     case 'arret': vise = viseClub; dit = { jambes: REGLE.JAMBES_CRAN, elan: 'coupe' }; lecture = [['tes jambes les plus basses', Math.min(...jb(S, 'F'))], ['les leurs', (e => (e >= 75 ? 'fraîches' : e >= 50 ? 'bonnes' : e >= REGLE.SEUIL_A_BOUT ? 'fatiguées' : 'à bout'))(Math.min(...jb(O, 'F')))]]; fx = () => { for (const gg of ['F', 'D']) S.U[gg].forEach((_, k) => payer(M, S, gg, k, 1, 'Le temps d\'arrêt')); S.echanges = Math.max(S.echanges, 1); if (c !== M.humain) brasserAuto(M, S); }; break;
     case 'reservoir': { const T = meilleursTrios(S), u1 = T[0], tireurs = meilleursFinisseurs(S.U.F[u1].filter(p => !estAssis(M, p, t + EPS)), 2); if (!tireurs.length) return { raison: 'aucun tireur libre' };
       lecture = tirVs(tireurs[0]);
@@ -1583,8 +1609,8 @@ function optionsDeJeu(M, S, carte, genres) {
   const P = par(F, jeu).find(p => p !== fin[0]) || F[0];
   const nom = def.nom, poser = [];
   // LE MÉTIER : le joueur de l'unité qui saute qui porte le badge de la carte, au plus haut palier ; `kM`, ce qu'il lui ajoute.
-  const pM = p => Math.max(0, ...badgesDe(p).filter(b => def.metier.includes(b.cle)).map(b => b.palier));
-  const tenant = def.metier ? [...F, ...D].filter(p => pM(p) > 0).sort((a, b) => pM(b) - pM(a))[0] || null : null;
+  const pM = p => palierDuMetier(p, def);
+  const tenant = tenantsDe([...F, ...D], carte.cle)[0] || null;
   const kM = tenant ? 1 + REGLE.METIER * pM(tenant) : 1, fortM = k => (k < 1 ? 1 - (1 - k) * kM : 1 + (k - 1) * kM);
   const annee = Math.max(parseInt(S.saison) || 0, parseInt(O.saison) || 0);
   const X = { M, S, c, o, t, u, pd, u1, F, compte: carte.compte || 0, d: ecartDe(M, c), per: Math.min(2, Math.floor((t + EPS) / 20)), prolong: t >= 60 - EPS, annee, n: nomCourt, tir, jeu, dfs, rob,
@@ -1614,9 +1640,7 @@ function optionsDeJeu(M, S, carte, genres) {
   X.D = D;
   // LE CAPITAINE (V35, mécanique neuve 13) : celui que ton club a désigné (`T.capitaine`, au Rogue), sinon le plus d'expérience
   // de tes habillés (ses matchs en carrière, puis sa cote) ; l'adjoint au capitaine (le A) est le suivant. Le leur, pareil.
-  const lettres = Q => { const l = [...Q.U.F.flat(), ...Q.U.D.flat()].filter(Boolean), xp = p => ((origineDe(p) || {}).carriere || 0) * 100 + (cote20(p) || 0);
-    const d = Q.T && Q.T.capitaine && l.find(p => getPlayerKey(p) === Q.T.capitaine), r = l.filter(p => p !== d).sort((a, b) => xp(b) - xp(a));
-    return d ? [d, r[0]] : [r[0], r[1]]; };
+  const lettres = Q => lettresDe([...Q.U.F.flat(), ...Q.U.D.flat()], Q.T && Q.T.capitaine);
   [X.cap, X.capA] = lettres(S); X.capEux = lettres(O)[0];
   X.surGlace = p => !!p && (F.includes(p) || D.includes(p)) && !estAssis(M, p, t + EPS);
   // LA GÉOGRAPHIE (V35, mécanique neuve 9) : ta ville (au Rogue, celle du club de ton entraîneur), la leur, et ce qu'elles sont l'une pour l'autre.
@@ -1766,16 +1790,16 @@ function construire(M, x, c) {
   for (const carte of S.main) {
     const op = optionDeCarte(M, S, carte, genres, x), usage = usageDe(carte.cle);
     const pareille = options.some(y => y.carte && y.carte.cle === carte.cle);
-    if (op.raison || pareille) main.push({ carte, raison: op.raison || 'une autre carte pareille est déjà offerte' });
+    if (op.raison || pareille) main.push({ carte, raison: op.raison || 'une autre carte pareille est déjà offerte', porteur: op.porteur || null });
     else if (op.liste) options.push(...op.liste.map(y => ({ ...y, usage, prix: prixDe(carte.cle) })));
     else options.push({ ...op, classe: CLASSE[carte.cle], usage, prix: prixDe(carte.cle) });
   }
-  // TOURNER LA PAGE (V36, tranche 3, les arrêts jouables) : la carte de ta main qui attend depuis le plus longtemps et n'est pas à cet
-  // arrêt se donne au banc. Elle va à la défausse (elle reviendra), ton prochain trio reprend des jambes et tu piges une carte. Une
-  // option d'office : elle prend la place de l'option de base de l'arrêt. Les maudites ne se tournent pas.
-  const page = REGLE.TOURNER > 0 && main.find(y => CARTES[y.carte.cle].sorte !== 'maudite' && /^se joue à/.test(y.raison));
-  if (page) { const d = CARTES[page.carte.cle], u = proch.trio, j = jb(S, 'F')[u];
-    options.push({ cle: `tourner:${page.carte.id}`, sorte: 'geste', classe: 'repos', nom: 'Tourner la page', ico: '📖', jambes: REGLE.TOURNER * REGLE.JAMBES_CRAN, carteTournee: page.carte.cle,
+  // TOURNER LA PAGE (V36, tranche 3, les arrêts jouables) : une carte de ta main qui n'est pas à son moment se donne au banc. Elle va à
+  // la défausse (elle reviendra), ton prochain trio reprend des jambes et tu piges une carte. Une option d'office : elle prend la place
+  // de l'option de base de l'arrêt. Les maudites ne se tournent pas. Tranche 4 : une option par carte qui peut se tourner, la plus
+  // vieille d'abord (le robot prend celle-là) ; à l'écran, tu touches la carte à tourner dans « Pas à cet arrêt ».
+  for (const page of REGLE.TOURNER > 0 ? main.filter(y => CARTES[y.carte.cle].sorte !== 'maudite' && /^se joue à/.test(y.raison)) : []) { const d = CARTES[page.carte.cle], u = proch.trio, j = jb(S, 'F')[u];
+    options.push({ cle: `tourner:${page.carte.id}`, sorte: 'geste', classe: 'repos', nom: 'Tourner la page', ico: '📖', jambes: REGLE.TOURNER * REGLE.JAMBES_CRAN, carteTournee: page.carte.cle, carteId: page.carte.id,
       texte: `${d.nom} attendra pas son moment : la page se tourne, ton ${ORD[u]} trio reprend ${REGLE.TOURNER * REGLE.JAMBES_CRAN} de jambes et tu piges une carte.`, cout: `${d.nom} va à la défausse`,
       lecture: [[`ton ${ORD[u]} trio · jambes`, j], ['après', Math.min(100, j + REGLE.TOURNER * REGLE.JAMBES_CRAN)]],
       fx: () => { const k = S.main.indexOf(page.carte); if (k < 0) return; S.main.splice(k, 1); S.defausse.push(page.carte); payer(M, S, 'F', u, REGLE.TOURNER, 'Tourner la page'); S.tournees = (S.tournees || 0) + 1;
