@@ -37,7 +37,7 @@ import { origineDe, europeen } from './origines.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart, resumeDuMatch, grandir } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
-import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant } from './pieces.js';
+import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant, MARCHES } from './pieces.js';
 import { JETONS, habillerLaLigue, chiffresDuSoirDe, ecussonsDesSeries, exigencesDe } from './rogue.js';
 import { REGLES_DU_COACH } from './coachs.js';
 import { MEDAILLES_ACTE, PRIX_PIECE, jeuDuRival, dominanteDe, recompenseDeLElite, perteDeLElite } from './actes.js';
@@ -45,7 +45,7 @@ import { chanceDUnSoir } from './pronostic.js';
 import { seasonGames } from './ratings.js';
 import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
 import { EDITIONS } from './rarete.js';
-import { hache, borne, generateur } from './util.js';
+import { hache, borne, generateur, money } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
 export const RUN = {
@@ -326,7 +326,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
     jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0, ...(posee === 'avance' ? { avance: RUN.AVANCE.RETENUE } : {}),
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
     phase: 'repechage', rep: null, ligue: null, quart: null, quarts: [], soir: null, apres: null, suite: [], portes: null, marche: null, ballottage: null,
-    relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null, ...(cartes ? { cartes: true, paquet: paquetDeDepart(), achetees: {}, ...forceVide() } : {}),
+    relances: 0, sonnes: 0, matchs: [], series: null, histoires: [], hRepos: -RUN.REPOS_HISTOIRE, achats: 0, fin: null, ...(numero === 1 ? { missions: [] } : {}), ...(cartes ? { cartes: true, paquet: paquetDeDepart(), achetees: {}, ...forceVide() } : {}),
   });
   rebatir(S);
   // Ses deux pièces de banc, tirées pour toi : la première offerte de chaque tirage ; la première, choisie parmi trois quand le contrôle le permet.
@@ -1033,6 +1033,49 @@ export function etatDeLObjectif(S, o) {
 /* Le quart est lu (ses demandes, son rival, son élite) : sa vue ne s'ouvre plus d'elle-même. */
 export function lireLeQuart(S) { S.R.quart.lu = true; figer(S); }
 
+/* ---------- la première run : les missions du proprio, les invites (V34, tranche 4, docs/refonte-v34-4.md) ---------- */
+/*
+ * LES MISSIONS (JP, 7 déc. 2026 : *une demande à la fois, celle qui fait jouer une fonction quand elle sert* ; 19 déc. : le
+ * Rogue et ses missions guident le débutant). À la première run seulement (`R.missions`, les clés faites), dans l'ordre de
+ * la revue : chacune dit quand sa fonction sert (`sert`) et se fait par le geste même (`faireLaMission`). Elles ne paient
+ * rien et ne cachent rien : la même graine joue la même run, avec ou sans elles.
+ */
+const auBureau = S => S.R.phase === 'bureau' && !S.R.series && !!S.R.soir;
+const partantDe = S => { const s = SLOTS.find(x => x.group === 'G' && !x.scratch); return s ? S.roster[s.i] : null; };
+export const MISSIONS = [
+  { cle: 'gagner', dit: 'Gagne un match', sert: auBureau },
+  { cle: 'filet', dit: 'Repose ton partant : ce soir, il s\'use', sert: S => { const g = partantDe(S), e = g && etatDuFilet(g); return auBureau(S) && !!e && e.depart >= e.use; } },
+  { cle: 'pochette', dit: 'Ouvre une pochette', sert: S => auBureau(S) && Object.keys(RUN.POCHETTES).some(k => pochetteLibre(S, k) && S.R.jetons >= prixDeLaPochette(S, k)) },
+  { cle: 'ballottage', dit: 'Réponds au ballottage : un blessé n\'a pas de remplaçant', sert: S => !!trouDuSoir(S) },
+  { cle: 'affiche', dit: 'Pose une affiche ce quart', sert: S => auBureau(S) && S.R.soir.sorte === 'match' && S.R.quart.affiches > 0 },
+  { cle: 'rival', dit: 'Ce soir, le rival du quart : joue-le', sert: S => auBureau(S) && S.R.soir.sorte === 'rival' },
+  { cle: 'signer', dit: 'Signe un des trois joueurs', sert: S => S.R.phase === 'portes' && !!S.R.portes && !S.R.portes.pochette },
+  { cle: 'marche', dit: 'Prends une pièce ou monte une carte', sert: S => S.R.phase === 'marche' },
+  { cle: 'elite', dit: 'Ce soir, l\'élite : mets l\'enjeu', sert: S => auBureau(S) && S.R.soir.sorte === 'elite' },
+];
+/* La mission du moment : la première pas encore faite dont la fonction sert là ; aucune hors de la première run. */
+export const missionDuMoment = S => (S.R.missions ? MISSIONS.find(m => !S.R.missions.includes(m.cle) && m.sert(S)) || null : null);
+function faireLaMission(R, cle) { if (R.missions && !R.missions.includes(cle)) R.missions.push(cle); }
+/*
+ * LES INVITES (une fois par joueur : « Compris » les range au carnet) : deux phrases et un vrai chiffre, celui de la constante
+ * que le jeu lit. Le carnet, à la pause, les relit ; il remplace la page des règles pour le Rogue. Pur : `texte(R)`.
+ */
+export const INVITES = {
+  repechage: { nom: 'Le repêchage', texte: () => `Ton club fait vingt-trois joueurs sous le plafond de ${money(CAP)}, moins ${money(RUN.ESPACE)} d'espace gardé ; chaque tour, tu en repêches un d'un vestiaire. Ton banc compte leurs badges : un joueur qu'il compte le fait monter.` },
+  proprio: { nom: 'Le proprio et tes cœurs', texte: R => `Chaque quart, il pose trois demandes et veut en voir ${controleDe(R).tenir} tenues. Sinon il te retire un cœur ; à zéro, il te congédie.` },
+  filet: { nom: 'Devant le filet', texte: () => `Ton partant garde ses jambes trois départs de suite ; ensuite, il en perd à chaque départ. Le reposer le bon soir vaut de 2,6 à 5,4 points sur la saison.` },
+  affiche: { nom: 'Les affiches', texte: () => `${RUN.AFFICHES} par quart : un soir que tu veux gagner devient un duel. Gagnée, elle paie de ${RUN.JETONS_DE_L_AFFICHE[0]} à ${RUN.JETONS_DE_L_AFFICHE[1]} jetons au lieu de ${RUN.JETONS_DU_MATCH[0]} à ${RUN.JETONS_DU_MATCH[1]}, et trois clubs te tendent un joueur.` },
+  pochettes: { nom: 'Les pochettes', texte: () => `Une pochette tend des joueurs ; tu en signes un par l'échange, sous ton plafond. Le Bronze coûte ${RUN.POCHETTES['j:bronze']} jetons, l'Époque ${RUN.POCHETTES['j:epoque']}.` },
+  ballottage: { nom: 'Le ballottage', texte: () => 'Personne chez toi ne peut tenir la case d\'un blessé : tu réclames un des trois joueurs offerts, ou personne. Il joue sans salaire au plafond, le temps de la blessure.' },
+  rival: { nom: 'Le rival du quart', texte: () => `Le battre est une des trois demandes du proprio, et un duel en trois périodes. Battu, il paie ${RUN.JETONS_DU_RIVAL} jetons, une pièce de banc parmi trois et trois joueurs tendus.` },
+  elite: { nom: 'L\'élite et son enjeu', texte: () => `Avec l'enjeu, l'élite se joue en duel : gagnée, une pièce et de ${recompenseDeLElite(0.99)} à ${recompenseDeLElite(0.01)} jetons ; perdue, ${SONNES_ELITE} matchs sonnés et la moitié en moins, jamais un cœur. Sans l'enjeu, un soir ordinaire.` },
+  portes: { nom: 'Les trois joueurs', texte: () => `Après un gros match gagné, ${RUN.PORTES} clubs te tendent un joueur chacun ; tu en signes un par l'échange. Celui qui sort ne libère que ${Math.round(RUN.RACHAT * 100)} % de son salaire ; passer paie ${RUN.PASSER} jetons.` },
+  marche: { nom: 'Le marché du quart', texte: () => `Une pièce de banc parmi trois, ${PRIX_PIECE} jetons, et une carte montée d'une édition, ${RUN.MONTER} jetons. À la fin de la run, ${RUN.JETONS_PAR_MEDAILLE} jetons qui restent valent une médaille.` },
+  banc: { nom: 'Ton banc', texte: () => `Chaque pièce compte un genre de joueur chez toi, ${CASES_DU_BANC} pièces au plus. À ses marches, tes tirs ou ta précision montent de ${MARCHES.join(', ')} %, ou les leurs baissent d'autant.` },
+};
+/* L'invite d'un écran : la première de `cles` (dans l'ordre de lecture) que le carnet n'a pas ; une par soir (`deja`). */
+export const inviteDe = (cles, carnet, deja = false) => (deja ? null : cles.find(k => k && INVITES[k] && !carnet.includes(k)) || null);
+
 /* ---------- les clubs lus : son jeu, son intention ---------- */
 /*
  * LE JEU D'UN CLUB (js/actes.js `jeuDuRival`) : trois lignes de vraies stats, son rang et le tien parmi les clubs de SA
@@ -1611,6 +1654,7 @@ export function conclure(S, res) {
   const prime = hockey && Q.prime < RUN.PRIME_DU_QUART ? Math.min(regle.jetons, RUN.PRIME_DU_QUART - Q.prime) : 0;
   R.jetons += jetons + prime;
   if (R.sonnes > 0) R.sonnes--;
+  if (!serie) for (const [cle, oui] of [['gagner', res.gagne], ['filet', c.filet === 'aux'], ['affiche', c.sorte === 'affiche'], ['rival', c.sorte === 'rival'], ['elite', enjeu]]) if (oui) faireLaMission(R, cle);
   if (enjeu && !res.gagne) R.sonnes = SONNES_ELITE;
   if (!serie) {
     Q.pts += pts; Q.prime += prime;
@@ -1773,7 +1817,7 @@ export function apresLeBilan(S) {
 export function acheterLaPiece(S, cle, sort = null) {
   const R = S.R, M = R.marche;
   if (!M || M.piece || !M.pieces.includes(cle) || R.jetons < PRIX_PIECE || (R.banc.length >= CASES_DU_BANC && !R.banc.includes(sort))) return false;
-  R.jetons -= PRIX_PIECE; M.piece = true;
+  R.jetons -= PRIX_PIECE; M.piece = true; faireLaMission(R, 'marche');
   R.banc = poserLaPiece(R.banc, cle, sort);
   rebatir(S); figer(S);
   return true;
@@ -1800,7 +1844,7 @@ export function aMonter(S) {
 export function monterAuMarche(S, p) {
   const R = S.R, M = R.marche, k = EDITIONS.indexOf(editionDe(p));
   if (!M || M.montee || R.jetons < RUN.MONTER || !signesDe(S).includes(p) || k >= EDITIONS.length - 1) return false;
-  R.jetons -= RUN.MONTER; M.montee = true;
+  R.jetons -= RUN.MONTER; M.montee = true; faireLaMission(R, 'marche');
   p._carte = { rar: EDITIONS[k + 1] };
   rebatir(S); figer(S);
   return true;
@@ -1895,6 +1939,7 @@ export function signer(S, p, sortant, { auMieux = false, geste = false } = {}) {
   R.vus.push(getPersonKey(p));
   R.anciens.push(getPlayerKey(sortant));
   R.derniere = { sort: getPlayerKey(sortant), entre: getPlayerKey(neuf) };
+  if (R.phase === 'portes' && !(R.portes && R.portes.pochette)) faireLaMission(R, 'signer');
   if (auMieux) rangerSousLePlafond(S);
   rebatir(S);
   return true;
@@ -2107,7 +2152,7 @@ export function acheterLaPochette(S, cle, joueurs, J = null) {
   const cartes = M ? tirerLesCartes(J || collectionNeuve(), generateur(`run:${R.graine}:cartes:${R.achats}`), { plancher: M.plancher, bonus: R.bonus }) : null;
   // Une charge d'adjoint va au banc de la run (`R.charges`), jamais à la collection.
   for (const x of cartes || []) if (x.adjoint) { R.charges = { ...(R.charges || {}) }; R.charges[x.adjoint] = (R.charges[x.adjoint] || 0) + 1; x.n = R.charges[x.adjoint]; }
-  R.jetons -= prix; R.quart.pochettes.push(cle); R.achats++;
+  R.jetons -= prix; R.quart.pochettes.push(cle); R.achats++; faireLaMission(R, 'pochette');
   S.pochette = joueurs;
   R.portes = { clubs: [], pochette: cle, prix, joueurs: joueurs.map(getPlayerKey), cle: `pochette:${R.matchs.length}:${cle}`, tour: 0, ...(cartes ? { cartes, gardees: [] } : {}) };
   R.suite = []; R.phase = 'portes';
@@ -2355,6 +2400,7 @@ export function reclamer(S, p) {
     R.prets.push({ k: getPlayerKey(p) });
     rebatir(S);
   } else R.refuses = [...(R.refuses || []), B.cle];
+  faireLaMission(R, 'ballottage');
   R.ballottage = null; S.ballottage = null;
   R.phase = 'bureau';
   naitreLeSoir(S);
