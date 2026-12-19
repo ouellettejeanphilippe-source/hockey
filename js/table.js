@@ -1673,7 +1673,9 @@ function arretDeJeu(m, mot, point) {
   finirPresence(m);
 }
 
-export const nomDe = piece => (piece && piece.p && piece.p.n) || 'Rappel';
+/** Le nom d'un joueur, « Rappel » pour une case vide ; `nomDe`, celui d'une pièce. L'écran les lit ici. */
+export const nomJoueur = p => (p && p.n) || 'Rappel';
+export const nomDe = piece => nomJoueur(piece && piece.p);
 
 /*
  * LE « ? » D'UN GESTE (1.0 · J4). Toucher le point d'interrogation à côté
@@ -4173,7 +4175,6 @@ function fusillade(m) {
 }
 /** Le i-ième tireur, en tournant si la liste est plus courte que la fusillade. */
 const tireurs = (liste, i) => liste[i % liste.length];
-const nomJoueur = p => (p && p.n) || 'Rappel';
 
 /**
  * QUI A GAGNÉ, sans jamais rendre « personne » : le vainqueur des tirs de

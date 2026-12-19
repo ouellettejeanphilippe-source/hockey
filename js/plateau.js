@@ -37,7 +37,7 @@ import {
   peutBouger, peutAgir, souffleMax, etatSouffle, couvreurs, pressionDe, PAS_PAR_MAIN, pasRestants, porteeDe,
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
   bataillePossible, modBataille, appliquerBataille, enJeu,
-  peutRetirerGardien, retirerGardien, expliquerGeste, gardienGene, PERIODES, PERIODES_ECLAIR, patineursEnJeu, gagneAuxTotaux,
+  peutRetirerGardien, retirerGardien, expliquerGeste, gardienGene, PERIODES, PERIODES_ECLAIR, patineursEnJeu, gagneAuxTotaux, nomJoueur,
 } from './table.js';
 import { archetypeKey, ARCHETYPES } from './ratings.js';
 import { TRAITS } from './traits.js';
@@ -71,7 +71,7 @@ const gardienSvg = figurine(true);
 /* Les demis d'un budget de pas, écrits en pas : 9 demis, c'est « 4½ ». */
 const demisEnPas = n => (n % 2 ? `${(n - 1) / 2}½` : `${n / 2}`);
 const nomCourt = p => {
-  const n = (p && p.n) || 'Rappel';
+  const n = nomJoueur(p);
   const bouts = n.split(' ');
   return bouts.length > 1 ? bouts[bouts.length - 1] : n;
 };
@@ -1521,7 +1521,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         <div class="t-volet-tete"><span>La pièce</span><button type="button" class="t-volet-fermer" aria-label="Fermer le volet">✕</button></div>
         <div class="t-fiche">
           <span class="t-fiche-role">${esc(sel.role)}</span>
-          <span class="t-fiche-nom">${esc((sel.p && sel.p.n) || 'Rappel')}</span>
+          <span class="t-fiche-nom">${esc(nomJoueur(sel.p))}</span>
           ${pres ? `<span class="t-pression ${pres.n ? 'on' : ''}" title="La pression sur la rondelle : combien de rayons adverses couvrent sa case, et le meilleur DE d'entre eux. Elle entre dans tous ses duels : un bâton, une chance ; chaque bâton de plus, −1.">Pression <b>${pres.n}</b>${pres.n ? ` <i>DE ${pres.fort}</i>` : ' <i>libre</i>'}</span>` : ''}
           <span class="t-axes">
             ${['PA', 'MA', 'TI', 'FO', 'DE'].map(k => {
@@ -1709,8 +1709,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    */
   const ARRETS_ORDINAIRES = 0.7;
   // Les blocs de `resultatDe` portent le JOUEUR, pas son nom : `nomDe` attend
-  // une pièce et non un joueur, et `esc(nomJ(x.p))` rendait « [object Object] ».
-  const nomJ = j => (j && j.n) || 'Rappel';
+  // une pièce et non un joueur ; un joueur se nomme par `nomJoueur`.
 
   function etoilesDuMatch(r) {
     const gens = [];
@@ -1718,7 +1717,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       const phys = new Map((f.physique || []).map(x => [x.p, x]));
       for (const x of f.marqueurs) {
         const e = phys.get(x.p) || { echecs: 0, vols: 0 };
-        gens.push({ nom: nomJ(x.p), tag: eq.tag, note: x.buts * 3 + x.passes * 2,
+        gens.push({ nom: nomJoueur(x.p), tag: eq.tag, note: x.buts * 3 + x.passes * 2,
           quoi: [x.buts ? `${x.buts} but${x.buts > 1 ? 's' : ''}` : '', x.passes ? `${x.passes} passe${x.passes > 1 ? 's' : ''}` : '',
             e.echecs ? `${e.echecs} en échec` : ''].filter(Boolean).join(', ') });
       }
@@ -1727,7 +1726,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       if (vus) {
         const gagne = gagnantDuMatch(r) === (eq === A ? 'A' : 'B');
         const note = (g.arrets - ARRETS_ORDINAIRES * vus) * 1.5 + (gagne ? 1.5 : 0) + (g.alloues ? 0 : 2);
-        gens.push({ nom: nomJ(g.p), tag: eq.tag, note,
+        gens.push({ nom: nomJoueur(g.p), tag: eq.tag, note,
           quoi: `${g.arrets} arrêt${g.arrets > 1 ? 's' : ''} sur ${vus}` });
       }
     }
@@ -1766,8 +1765,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const barrageMot = () => `<div class="t-barrage-mot ${vainqueurBarrage() === A ? 'bon' : 'mauvais'}" style="--fin:${barrageFin()}s">Tirs de barrage : <b>${esc(vainqueurBarrage().nom)}</b> gagne ${Math.max(m.fusillade.A, m.fusillade.B)}-${Math.min(m.fusillade.A, m.fusillade.B)}</div>`;
   const barrageFeuille = () => `<section class="tf-barrage"><h4>Tirs de barrage <b>${m.fusillade.A} – ${m.fusillade.B}</b></h4>
       <table class="tf-table"><tbody>${m.fusillade.tours.map((t, i) => `<tr><td class="tf-rond">${i + 1}</td>
-        <td class="tf-nom">${esc(nomJ(t.a))} <span class="${t.ra ? 'tf-oui' : 'tf-non'}">${t.ra ? 'but' : 'arrêté'}</span></td>
-        <td class="tf-nom">${esc(nomJ(t.b))} <span class="${t.rb ? 'tf-oui' : 'tf-non'}">${t.rb ? 'but' : 'arrêté'}</span></td></tr>`).join('')}</tbody></table></section>`;
+        <td class="tf-nom">${esc(nomJoueur(t.a))} <span class="${t.ra ? 'tf-oui' : 'tf-non'}">${t.ra ? 'but' : 'arrêté'}</span></td>
+        <td class="tf-nom">${esc(nomJoueur(t.b))} <span class="${t.rb ? 'tf-oui' : 'tf-non'}">${t.rb ? 'but' : 'arrêté'}</span></td></tr>`).join('')}</tbody></table></section>`;
 
   function feuilleHtml() {
     const r = resultatDe(m);
@@ -1786,13 +1785,13 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
           <span><b>${f.punitions || 0}</b> punition${f.punitions > 1 ? 's' : ''}</span>
         </div>
         <div class="tf-bloc"><h5>Au tableau</h5>${marque.length
-          ? `<table class="tf-table"><tbody>${marque.map(x => `<tr><td class="tf-nom">${esc(nomJ(x.p))}</td><td>${x.buts || '—'}</td><td>${x.passes || '—'}</td></tr>`).join('')}</tbody></table>`
+          ? `<table class="tf-table"><tbody>${marque.map(x => `<tr><td class="tf-nom">${esc(nomJoueur(x.p))}</td><td>${x.buts || '—'}</td><td>${x.passes || '—'}</td></tr>`).join('')}</tbody></table>`
           : '<div class="tf-rien">Aucun but.</div>'}</div>
         <div class="tf-bloc"><h5>Le travail sans la rondelle</h5>${phys.length
-          ? `<table class="tf-table"><tbody>${phys.map(x => `<tr><td class="tf-nom">${esc(nomJ(x.p))}</td><td>${x.echecs || '—'}</td><td>${x.vols || '—'}</td></tr>`).join('')}</tbody></table>`
+          ? `<table class="tf-table"><tbody>${phys.map(x => `<tr><td class="tf-nom">${esc(nomJoueur(x.p))}</td><td>${x.echecs || '—'}</td><td>${x.vols || '—'}</td></tr>`).join('')}</tbody></table>`
           : '<div class="tf-rien">Personne n\'a touché à personne.</div>'}</div>
         <div class="tf-bloc"><h5>Devant le filet</h5>
-          <div class="tf-gardien">${esc(nomJ(g.p))} — <b>${g.arrets}</b> arrêt${g.arrets > 1 ? 's' : ''} sur ${g.arrets + g.alloues}</div>
+          <div class="tf-gardien">${esc(nomJoueur(g.p))} — <b>${g.arrets}</b> arrêt${g.arrets > 1 ? 's' : ''} sur ${g.arrets + g.alloues}</div>
         </div>
       </section>`;
     };
