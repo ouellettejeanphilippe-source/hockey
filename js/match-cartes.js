@@ -45,7 +45,7 @@ export function ouvrirMatchCartes(c) {
   el.addEventListener('click', surClic);
   brancherLaMain(el, rendre);
   window.addEventListener('keydown', surTouche);
-  E = { phase: 'avant', moi: 0, lui: 1, aMort: true, M: null, feuille: null, minuterie: null, bulle: '', local: 'A', graine: null, soir: null, retour: null, charge: true };
+  E = { phase: 'avant', moi: 0, lui: 1, aMort: true, M: null, feuille: null, bulle: '', local: 'A', graine: null, soir: null, retour: null, charge: true };
   brancherLArret({ esc: x => ctx.esc(x), mug: p => ctx.mug(p), court: c => CLUBS[c === 'A' ? E.moi : E.lui].court, vif: c => vifDe(c), E, rendre });
   nouveauSoir(false);
   rendre();
@@ -53,7 +53,6 @@ export function ouvrirMatchCartes(c) {
 }
 function fermerMatchCartes() {
   if (!el) return;
-  clearTimeout(E.minuterie);
   lacherLeBanc();
   el.removeEventListener('click', surClic);
   window.removeEventListener('keydown', surTouche);
@@ -130,11 +129,11 @@ function avantHtml() {
 const REGLES = () => [
   'Le match roule tout seul, sur une seule horloge de 0:00 à 60:00 : le moteur tire chaque lancer, chaque punition et chaque changement selon les joueurs qui sont sur la glace. Chaque club change à son rythme.',
   'ARRÊT : le match t\'appelle. Six rendez-vous à chaque match (la première présence de chaque période, la mi-période au premier arrêt de jeu à partir de 10:00) et les moments que le match amène (l\'avantage, le désavantage, après un but, une mise en jeu de zone, un coup, la fin serrée, la prolongation). Jamais deux arrêts à moins de deux minutes, sauf en fin de match.',
-  `À chaque arrêt, les DEUX clubs jouent en même temps, sans voir le jeu de l'autre. Tu as ${REGLE.BUDGET} points à dépenser en cartes de ta main (une carte coûte 1 point, 2 à partir de ◆◆◆◆), plus une carte d'office gratuite si tu veux (une carte de base de l'arrêt ou un adjoint) ; chacune de tes cartes rencontre chacune des leurs. Ne rien mettre, c'est « Laisser le coach faire ». Ta main : ${REGLE.PIGE === 1 ? 'une carte s\'y ajoute' : `${REGLE.PIGE} cartes s'y ajoutent`} à chaque arrêt, pigée de ton paquet, et tu les gardes tant que tu ne les joues pas. Une carte qui ne peut pas se jouer à cet arrêt est grisée et dit pourquoi.`,
+  `À chaque arrêt, les DEUX clubs jouent en même temps, sans voir le jeu de l'autre. Tu as ${REGLE.BUDGET} points à dépenser en cartes de ta main (une carte coûte 1 point, 2 à partir de ◆◆◆◆), plus une carte d'office gratuite si tu veux (une carte de base de l'arrêt ou un adjoint) ; chacune de tes cartes rencontre chacune des leurs. Un toucher choisit une carte, un second la joue ; sans carte, « Mise en jeu » laisse le coach faire. Ta main : ${REGLE.PIGE === 1 ? 'une carte s\'y ajoute' : `${REGLE.PIGE} cartes s'y ajoutent`} à chaque arrêt, pigée de ton paquet, et tu les gardes tant que tu ne les joues pas. Une carte qui ne peut pas se jouer à cet arrêt attend au bout de ta main, grisée, et dit pourquoi.`,
   `Une CARTE change des chances, elle ne garantit rien. Une carte d'attaque tente un jeu : il part ${Math.round(100 * REGLE.P_DEPART)} fois sur 100 (${Math.round(100 * REGLE.P_DEPART_ECHAPPEE)} pour l'échappée) ; s'il part, le lancer se tire comme tout lancer, avec les cotes du tireur et du gardien.`,
   'Le résultat vient de la paire. Une carte ne bat pas l\'autre : la paire déplace des chances.',
   ...Object.values(RENCONTRES).map(r => `· ${r.texte}`),
-  'QUI SAUTE : à un arrêt à forces égales, tu touches le trio et la paire qui prennent la mise en jeu, au bas de la glace. Une carte de badge est alors jouée par un joueur de cette unité, ou elle attend. Cette présence est en plus de la rotation : en abuser vide ses jambes.',
+  'QUI SAUTE : à un arrêt à forces égales, tu touches le trio et la paire qui prennent la mise en jeu, sous la glace. Une carte de badge est alors jouée par un joueur de cette unité, ou elle attend. Cette présence est en plus de la rotation : en abuser vide ses jambes.',
   'LE VERDICT : quand ta carte se règle, son mot s\'écrit sous la glace avec son nom : But, Arrêt, Bloquée, Pas partie. Une carte qui marque ou qui fait son travail (un tir bloqué, une mineure provoquée, une bagarre gagnée) revient sur ton paquet : tu la repiges au prochain arrêt.',
   `LE MATCH RÉGLÉ : en troisième période, à ${REGLE.REGLE_ECART} buts d'écart ou plus, plus d'arrêt : les coachs finissent le match. Si l'écart retombe, les arrêts reprennent.`,
   `L'ÉLAN : la barre sous la glace, de −100 à 100. Un but le pousse de ${ELAN.BUT} vers le club qui marque, une punition tuée de ${ELAN.TENU}, une bagarre gagnée de ${ELAN.BAGARRE}, une carte de foule ou de vestiaire de ${ELAN.CARTE}, un coup ou une rondelle gelée de ${ELAN.GEL} ; il perd la moitié de ce qu'il vaut à chaque ${ELAN.DEMI_VIE} minutes de jeu. Le club qui l'a lance jusqu'à ${Math.round(100 * ELAN.TIRS)} % de plus. Plein, il te donne un point de budget de plus au prochain arrêt, puis il retombe à zéro. Le temps d'arrêt coupe le leur de moitié.`,
@@ -184,7 +183,7 @@ function lancerDirect() {
       E.phase = 'fin'; E.feuille = null; rendre(); },
     moteur: {
       borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t), humain: M.humain || 'A',
-      onArret: reprendre => { E.reprendre = reprendre; E.feuille = { sorte: 'moment' }; rendre(); },
+      onArret: (reprendre, glace) => { E.reprendre = reprendre; E.glace = glace; E.feuille = { sorte: 'moment' }; rendre(); },
       auBout: () => { let garde = 0; while (!M.fini && garde++ < 60) avancer(M, M.attente ? 'coach' : null); E.feuille = null; E.reprendre = null; rendre(); },
     } });
   brancherLeBanc(surClic);
@@ -240,5 +239,5 @@ const GESTES = {
   regles() { E.retour = E.feuille && E.feuille.sorte === 'moment'; E.feuille = { sorte: 'regles' }; },
   collection() { E.retour = null; E.feuille = { sorte: 'collection' }; },
   rejouer() { nouveauSoir(true); GESTES.partir(); return true; },
-  changer() { nouveauSoir(true); E.phase = 'avant'; E.M = null; E.feuille = null; clearTimeout(E.minuterie); },
+  changer() { nouveauSoir(true); E.phase = 'avant'; E.M = null; E.feuille = null; },
 };
