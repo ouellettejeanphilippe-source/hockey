@@ -12,7 +12,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
   - [x] Tranche 1, les bogues et les textes (#543, 4.85.0) ; tranche 2, la force repart à zéro (4.86.0, dans #547).
   - [x] **Tranche 3, l'épuration** (4.91.0) : 68 cartes, la conversion des runs, le lot neuf, quinze adjoints, le robot qui garde son option d'office ; +0,067 but par carte jouée (`mesure_cartes`), la force ne monte pas (`BETA=1 mesure_run`).
   - [x] **Les arrêts jouables** (4.95.0, partie 11 du devis) : la main de départ, la pige à deux, la main à sept, les générales à l'ouverture, tourner la page, le lot de quinze ; 31 % des arrêts sans carte jouable (65 % sans), 24 % en désavantage, 0 % sans décision ; +0,081 but par carte jouée.
-  - [ ] **À trancher par JP** (PR #552, en brouillon) : la pige à deux et la main à sept défont *freiner pige à une* et la *main infinie* ; la Coupe du malin 2 → 10 sur 64.
+  - [x] **Tranché par JP** (19 déc. 2026, sur carte : *la version codée*) : la pige à deux et la main à sept défont *freiner pige à une* et la *main infinie* ; la Coupe du malin 2 → 10 sur 64, à surveiller (#552, 4.98.0).
   - [ ] L'écran (l'autre fil, js/arret.js) : désigner la carte à tourner dans « Pas à cet arrêt », accorder la phrase de la pige au pluriel.
   - [ ] Tranches 4 (qui la porte chez toi), 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
 

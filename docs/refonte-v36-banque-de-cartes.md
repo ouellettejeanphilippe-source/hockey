@@ -457,7 +457,9 @@ Les quatre questions de la première version de ce devis, posées sur carte avec
 3. **Une run en cours dont une carte du paquet part** — *Remplacées par celle qui l'absorbe* : la colonne « Absorbe » devient la table de conversion, `data/cartes-absorbees.json`, retirée quand `VERSION_DE_LA_RUN` montera (§ 3.8). **Choix fait à la place de JP, à lui redire** : une carte partie qu'aucune n'absorbe (trois aujourd'hui, les mortes par construction) quitte le paquet et libère sa place. Écartés : les laisser toutes partir ; arrêter la run bêta en cours.
 4. **Quel exploit ouvre quelle famille** — *Les exploits, dans l'ordre* : le vestiaire ouvert dès la première run ; jouer les séries ouvre la triche, une ronde gagnée les superstitions, la finale la violence, la Coupe le pacte (§ 3.6). Écartés : toutes ouvertes dès la première run ; ouvertes contre des médailles au Club.
 
-## 11. Les arrêts jouables (19 déc. 2026, à trancher par JP)
+## 11. Les arrêts jouables (19 déc. 2026, tranché par JP)
+
+**Tranché par JP le 19 déc. 2026, sur carte : « La version codée (Recommended) »** — la combinaison 10 telle qu'elle est codée : quatre cartes au coup d'envoi, la pige à deux, la main à sept au plus, les générales à l'ouverture, « Tourner la page », le lot de quinze. Il sait que la Coupe du malin passe de 2 à 10 sur 64 et que ça défait la pige à une et la main sans limite du 14 déc. 2026.
 
 **Le constat.** L'épuration tient la règle « chaque carte à sa vraie situation » (§ 3.2), et elle a vidé les arrêts : avec le lot du § 5 et le robot qui lit, **65 % des arrêts n'offraient aucune carte jouable** (37 % avant l'épuration), 81 % en désavantage (`mesure_main`, 40 matchs). Avant, une carte avait trois à six moments ; maintenant une carte de moment rare n'est jouable que si elle a été pigée avant son moment, et l'ouverture d'une période fait 30 % des arrêts avec une seule générale à elle (Le tableau). Les bornes de la partie 9 tombaient toutes.
 
@@ -492,7 +494,7 @@ Avec tourner la page, aucun arrêt n'est sans décision (0 %) : la main a presqu
 
 **Tourner la page** (`TOURNER`, js/combat.js) : à un arrêt, la plus vieille carte de ta main qui n'est pas à son moment va à la défausse (elle reviendra au rebrassage) ; ton prochain trio reprend un cran de jambes (8) et tu piges une carte. C'est une option d'office : elle prend la place de l'option de base de l'arrêt. Les maudites ne se tournent pas. La carte garde sa vraie situation pour son plein effet ; hors d'elle, elle vaut un peu de jambes et une pige. Le robot tourne la page quand il n'a rien à jouer et trois cartes en main ou plus (`TOURNER_ROBOT`). Le robot garde aussi son option d'office avec ses cartes, comme toi, sauf « fermer le jeu » à l'aveugle (il la garde à ce qu'il a lu) ; `check_dernier` passe de 15 à 10 points d'écart entre la route et chez lui (49 % contre 35 %).
 
-**Ce que ça défait** (des décisions de JP, à retrancher) : *freiner pige à une sauf si carte fait que plus* (14 déc. 2026) — la pige passe à deux ; la *main infinie* — elle s'arrête à sept ; « la mi-période seulement pour les générales » devient « le jeu à forces égales (l'ouverture et la mi-période) pour les générales ».
+**Ce que ça défait** (des décisions de JP, retranchées par lui le 19 déc.) : *freiner pige à une sauf si carte fait que plus* (14 déc. 2026) — la pige passe à deux ; la *main infinie* — elle s'arrête à sept ; « la mi-période seulement pour les générales » devient « le jeu à forces égales (l'ouverture et la mi-période) pour les générales ».
 
 **Les autres options, pour JP** : (a) le 9 — la pige reste à une, cinq cartes au coup d'envoi, sans plafond : 38 % sans carte, 42 % en désavantage, la main à six ; (b) le 7 — sans plafond de main : 30 % sans carte, 35 % en désavantage, la main à dix ; (c) les bornes reposées sans rien changer au jeu : 65 % des arrêts sans carte jouable.
 

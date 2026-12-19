@@ -4538,7 +4538,9 @@ JP (18 déc. 2026, sur carte, au devis `docs/refonte-v36-banque-de-cartes.md`) :
 
 **Les juges** : `check_jeux` (15 vérifications : 68 cartes, les champs, une situation, nom ≤ 14 et ligne ≤ 40, l'usage, la table de conversion honnête, chaque adjoint son jeu, aucune carte morte par construction sur 1 395 clubs-saisons — la plus rare, le coude, 95 % ; le `×` d'un texte se lit comme son pourcentage), `check_metiers` (réécrit sur la banque neuve), `check_sauvegardes` (la conversion), `mesure_cartes` et `mesure_main` (neufs, hors du CI). `check_refonte` : vert sauf `check_packs`, nommé au devis pour les tranches 5 et 6.
 
-## Les arrêts jouables : la main de départ, la pige à deux, la main à sept, tourner la page (19 déc. 2026, à trancher par JP)
+## Les arrêts jouables : la main de départ, la pige à deux, la main à sept, tourner la page (19 déc. 2026, tranché par JP)
+
+**Tranché par JP le 19 déc. 2026, sur carte : « La version codée (Recommended) »** — la combinaison 10 telle qu'elle est codée : quatre cartes au coup d'envoi, la pige à deux, la main à sept au plus, les générales à l'ouverture, « Tourner la page », le lot de quinze. Il sait que la Coupe du malin passe de 2 à 10 sur 64 et que ça défait la pige à une et la main sans limite du 14 déc. 2026.
 
 Le constat de l'entrée précédente : une carte à sa seule situation laissait 65 % des arrêts sans carte jouable (37 % avant l'épuration). Demandé : qu'à chaque arrêt le joueur ait le plus souvent une décision, sans défaire « chaque carte à sa vraie situation » ; moins de 25 % des arrêts sans décision au lot de départ, moins de 50 % en désavantage, la carte jouée autour de +0,05 but.
 
@@ -4548,7 +4550,7 @@ Le constat de l'entrée précédente : une carte à sa seule situation laissait 
 
 **Les chiffres finaux** (robot qui lit · au hasard, au lot de départ) : 0 % sans décision ; 31 % · 34 % sans carte jouable ; 24 % · 33 % en désavantage ; 1,38 carte jouable par arrêt ; 9,2 cartes jouées et 2,6 pages tournées par match ; la carte jouée +0,081 ±0,012 en absolu, aucun piège ni dominante, 22,7 % des buts. Saisons (64 graines, le malin en bêta) : 114,6 points (112,1 avant l'épuration), la force à la fin 190,9 (192,0), la Coupe 10 sur 64 (2 avant).
 
-**Ce que ça défait, à retrancher par JP** : *freiner pige à une* et la *main infinie* (14 déc. 2026). **Ce que ça ne dit pas** : « 0 % sans décision » vient de tourner la page, toujours offerte quand une carte attend son moment ; le chiffre qui dit si l'arrêt a du jeu est « sans carte jouable » (31 %). Rien n'a été joué au doigt : l'écran ne sait pas encore désigner la carte à tourner (docs/refonte-v36-banque-de-cartes.md, partie 11).
+**Ce que ça défait, retranché par JP** : *freiner pige à une* et la *main infinie* (14 déc. 2026). **Ce que ça ne dit pas** : « 0 % sans décision » vient de tourner la page, toujours offerte quand une carte attend son moment ; le chiffre qui dit si l'arrêt a du jeu est « sans carte jouable » (31 %). Rien n'a été joué au doigt : l'écran ne sait pas encore désigner la carte à tourner (docs/refonte-v36-banque-de-cartes.md, partie 11).
 
 ## Sur glace : la visée légèrement assistée, la passe selon le passeur, un gardien qui suit la rondelle (18-19 déc. 2026)
 
