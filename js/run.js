@@ -72,6 +72,10 @@ export const RUN = {
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
   REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
+  // LE BUDGET QUI MONTE (JP, 14 déc. 2026 : *un budget de 2 points au départ, qui monte dans la run* ; 19 déc. : *à choisir pour progression naturelle
+  // pas brisée*, la forme déléguée, choisie sur mesure à 256 graines : docs/decisions.md) : les points de cartes du joueur à chaque arrêt, quart par quart ;
+  // les séries gardent celui du dernier quart. Le club d'en face garde REGLE.BUDGET. Les robots le lisent comme toi (`m.budget`, js/combat.js).
+  BUDGET_DU_QUART: [2, 2, 2, 2],
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
   ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
   PORTES_AUTOUR: [-0.3, 0.1],     // les vestiaires des portes : autour de la hauteur du club battu, en rang centile (JP, 17 nov.)
@@ -1362,6 +1366,8 @@ function ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie }) {
  * devient leur carte d'ouverture de chaque période (`intentionDeLaPeriode`). Puis chaque geste gardé se rejoue ; si un
  * arrêt ne retombe pas sur son empreinte, la reprise s'arrête au dernier qui y retombe (`M.ecart`).
  */
+/* Le budget de cartes du joueur ce soir : celui de son quart, le dernier en séries (RUN.BUDGET_DU_QUART). */
+export const budgetDuQuart = R => { const b = RUN.BUDGET_DU_QUART; return b[R.series || !R.quart ? b.length - 1 : Math.min(R.quart.n, b.length - 1)]; };
 export function matchACartes(S) {
   const R = S.R, c = R.soir, E = R.enCours, h = c.visiteur ? 'B' : 'A';
   const adv = adversaireDuSoir(S), copies = new Map();
@@ -1431,7 +1437,7 @@ export function matchACartes(S) {
   // LE SOIR DE RIVALITÉ (V36, la carte Le rival) : contre ton rival du quart, hors des séries ; il allonge aussi la bagarre gagnée du policier (SOIRS.rivalite).
   const rivalite = !serie && R.quart && R.quart.rival === c.i ? 'rivalite' : null;
   const deja = R.matchs.filter(m => m.i === c.i).length, brouillard = { connu: !deja ? 0 : R.quart && R.quart.rival === c.i ? 2 : 1, coach: (R.coach && R.coach.cle) || null };
-  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: rivalite, humain: h, mortSubite: serie, ereintant, brouillard,
+  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: rivalite, humain: h, mortSubite: serie, ereintant, brouillard, budgets: R.cartes ? { [h]: budgetDuQuart(R) } : null,
     equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
     // Ton paquet : tes cartes choisies, puis celles de ton club (ses badges, la mise en place, le temps d'arrêt, le réservoir), hors du plafond ;
     // avant le 12 déc. 2026, le tout coupé à vingt chassait les cartes du club, et les dernières choisies quand une maudite entrait.
