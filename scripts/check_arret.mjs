@@ -220,14 +220,17 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
       const m = M.attente.m[h];
       if (m.budget !== M[h].budget + (M[h].elanPlein ? 1 : 0)) ecarts.push(`quart ${n + 1}, arrêt ${k} : ${m.budget} offerts`);
       if (k < 2) { X.E = { M, feuille: { sorte: 'moment', pris: [] } }; const dit = /ton budget : \d+ points, \d+ pigées/.test(feuilleHtml(M)); if (dit !== (k === 0 && b > REGLE.BUDGET)) dits.push(`quart ${n + 1}, arrêt ${k + 1} : ${dit ? 'dit' : 'muet'}`); }
-      const choix = lire(M), prix = [choix].flat().map(c => m.options.find(y => y.cle === c)).filter(y => y && y.sorte === 'carte').reduce((a, y) => a + (y.prix || 0), 0);
+      // Deux arrêts par quart, la main ramenée à deux cartes (les autres sous le paquet) et le coach qui joue sans carte : la pige se compte sans main pleine.
+      const vide = k === 3 || k === 6;
+      if (vide) M[h].pioche.unshift(...M[h].main.splice(2));
+      const choix = vide ? 'coach' : lire(M), prix = [choix].flat().map(c => m.options.find(y => y.cle === c)).filter(y => y && y.sorte === 'carte').reduce((a, y) => a + (y.prix || 0), 0);
       if (prix > m.budget) ecarts.push(`quart ${n + 1} : ${prix} dépensés pour ${m.budget}`);
       max = Math.max(max, prix);
       const avant = new Set(M[h].main.map(x => x.id));
       avancer(M, choix);
       // Les cartes neuves en main à l'arrêt suivant : la pige, quand la main n'est pas pleine (une carte rendue retourne au paquet, pas en main).
       const neuves = M[h].main.filter(x => !avant.has(x.id)).length;
-      if (!M.fini && M.attente && M[h].main.length < REGLE.MAIN_MAX) { pigees.push(neuves); if (neuves !== pigeDe(M[h])) pigesFaux.push(`quart ${n + 1}, arrêt ${k + 1} : ${neuves} pigées pour ${pigeDe(M[h])}`); }
+      if (vide && !M.fini && M.attente) { pigees.push(neuves); if (neuves !== pigeDe(M[h])) pigesFaux.push(`quart ${n + 1}, arrêt ${k + 1} : ${neuves} pigées pour ${pigeDe(M[h])}`); }
       if (M[h].main.length > REGLE.MAIN_MAX) pigesFaux.push(`quart ${n + 1} : main à ${M[h].main.length}`);
     }
     depenses.push(max); piges.push(pigees.length ? `${pigees[0]}×${pigees.length}` : '—');
