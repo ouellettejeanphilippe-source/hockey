@@ -1,0 +1,6 @@
+# 18 déc. 2026 · Match à cartes : les jambes rendues, les textes sur 100, la jumelle éteinte (4.78.0)
+
+Quatre bogues trouvés à la relecture du match à cartes, corrigés sans toucher au design.
+
+- **Un jeu qui n'a pas lieu rend ses jambes avec la carte** (et reprend celles qu'une carte à coût négatif avait données), comme le fil le disait déjà : la pose d'une chance porte ce que son option a payé (`paye`, js/combat.js). **Les textes de carte parlent sur 100** : le temps d'arrêt et son adjoint +8, le préparateur +16, Vider le réservoir −16, Les jambes fraîches « au moins 75 », tous tirés de `REGLE.JAMBES_CRAN`. **Deux exemplaires de la même carte** : un seul tombe dans la zone de jeu, la jumelle reste en main, éteinte (js/arret.js). **Une carte rendue déjà en main** (la défausse rebrassée, la carte repigée avant que sa pose expire) ne se remet plus sur le paquet : elle ne se dédouble plus.
+- Juge : `scripts/check_arret.mjs`, trois vérifications de plus (poses expirées d'office, grand livre au cran près ; la zone de jeu rendue en HTML avec une jumelle en main ; la carte rendue déjà en main), les trois rouges sur l'ancien code. Non touchés, à la demande : l'adjoint au tableau qui fait payer deux fois, le verdict d'une chance volée, la « mi-période » tardive.
