@@ -34,14 +34,14 @@ export function faceDeJeu(c) {
  * le prix dans le rond du numéro et le nom, qui va à la ligne sans jamais rétrécir ; la ligne d'effet ; le tableau (vise, coûte, durée) ;
  * la boîte (la condition remplie ou non, sa phase, ou pourquoi elle ne se joue pas ici) ; l'usage et le niveau au pied. On lit tout
  * sans toucher ; l'illustration, elle, est au recto (`faceDeJeu`), en grand et quand la carte est jouée. Partout ailleurs, `faceDeJeu`.
- * `d` : { fam (att, def, rob, jeu, base, adj, maudite), prix, nom, fx, vise, coute, duree, boite: { ton (oui, non ou rien), texte, court }, usage, niveau, morte, jouer (choisie : son pied devient « Touche : jouer ») }.
+ * `d` : { fam (att, def, rob, jeu, base, adj, maudite), prix, nom, fx, vise, coute, duree, boite: { ton (oui, non ou rien), texte, court }, usage, niveau, morte, jouer (choisie : son pied devient « Touche : jouer », ou le geste qu'on lui donne, « Touche : tourner la page ») }.
  */
 export function dosLisible(d) {
   const rang = (mot, v, cls = '') => (v ? `<span class="cjd-r${cls}"><i>${mot}</i><b>${esc(v)}</b></span>` : '');
   const tab = rang('Vise', d.vise) + rang('Coûte', d.coute, ' cout') + rang('Durée', d.duree);
   return `<span class="cj-dos fam-${d.fam}${d.morte ? ' morte' : ''}"><span class="cjd-tete"><span class="cjd-no" aria-hidden="true">${d.prix}</span><span class="cjd-nom">${esc(d.nom)}</span></span>`
     + `${d.fx ? `<span class="cjd-fx">${esc(d.fx)}</span>` : ''}${tab ? `<span class="cjd-tab">${tab}</span>` : ''}${d.boite ? `<span class="cjd-boite${d.boite.ton ? ` ${d.boite.ton}` : ''}"><span class="cjd-long">${esc(d.boite.texte)}</span>${d.boite.court ? `<span class="cjd-court">${esc(d.boite.court)}</span>` : ''}</span>` : ''}`
-    + `${d.jouer ? '<span class="cjd-pied cjd-jouer">Touche : jouer</span>' : `<span class="cjd-pied"><span>${esc(d.usage)}</span><span aria-hidden="true">${'◆'.repeat(d.niveau || 0)}</span></span>`}</span>`;
+    + `${d.jouer ? `<span class="cjd-pied cjd-jouer">${esc(typeof d.jouer === 'string' ? d.jouer : 'Touche : jouer')}</span>` : `<span class="cjd-pied"><span>${esc(d.usage)}</span><span aria-hidden="true">${'◆'.repeat(d.niveau || 0)}</span></span>`}</span>`;
 }
 /*
  * LE DOS TIENT DANS SON CARTON, QUEL QUE SOIT SON TEXTE (V36) : posé, il se mesure et cède dans l'ordre — son pied (l'usage et le niveau, qui restent sur la carte

@@ -31,7 +31,9 @@ import {
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, surveilleDe, compterLaDette, compterLaDetteDuGardien, avanceDuGardien, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE, CARTES, ADJOINTS } from './combat.js';
+import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE, CARTES, ADJOINTS, porteursDe, tenantsDe, lettresDe, nomDuBadge } from './combat.js';
+import { badgesDe } from './sim.js';
+import { origineDe, europeen } from './origines.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart, resumeDuMatch, grandir } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
@@ -2220,6 +2222,35 @@ export function heriterDeLaCollection(R, x) {
 }
 /* L'atelier en liste : chaque carte que la run peut mettre au paquet, avec combien y sont. */
 export const atelierDe = R => Object.keys({ ...paquetDeDepart(), ...(R.achetees || {}) }).map(cle => ({ cle, n: paquetDe(R)[cle] || 0, max: disponibles(R, cle) }));
+/*
+ * QUI LA PORTE CHEZ TOI (V36, tranche 4, docs/refonte-v36-banque-de-cartes.md § 3.5 ; JP, 18 déc. 2026 : la pochette reste au hasard,
+ * la carte le dit). Pure : parmi tes signés, par les calculs du match (`porteursDe`, `tenantsDe`, `lettresDe`, js/combat.js), le
+ * joueur qui la porte, ou ceux qu'elle compte, ou « Tout ton club » ; personne, la carte se prend quand même (tu peux signer son joueur
+ * plus tard). Rend { joueur, texte (la ligne de la fiche et de la pochette), court (la face), personne }. Ne change aucun dé.
+ */
+const PALIER_DIT = ['', 'Bronze', 'Argent', 'Or', 'Platine'];
+const badgeDit = (p, badges) => { const b = badgesDe(p).filter(x => badges.includes(x.cle)).sort((x, y) => y.palier - x.palier)[0]; return b ? `${nomDuBadge(b.cle)} ${PALIER_DIT[b.palier] || ''}`.trim() : 'étoile'; };
+/* Les cartes dont le porteur est un badge sans en exiger un pour se jouer (leur condition le nomme). */
+const QUI_BADGE = { hommeconfiance: ['deuxsens'], quartarriere: ['offensif'], butenvol: ['offensif'], butdesav: ['checker', 'deuxsens'], presenceenergie: ['energie'] };
+export function porteurChezToi(S, cle) {
+  const d = CARTES[cle]; if (!d) return null;
+  const J = signesDe(S), un = (joueur, texte, court = nomCourt(joueur)) => ({ joueur, texte, court, personne: false });
+  const compte = (l, mot, mots) => (l.length ? { joueur: null, texte: `${l.length > 1 ? `${l.length} ${mots}` : `1 ${mot}`} chez toi : ${l.slice(0, 3).map(nomCourt).join(', ')}${l.length > 3 ? '…' : ''}`, court: `${l.length} ${l.length > 1 ? mots : mot}`, personne: false } : null);
+  const personne = { joueur: null, texte: 'Personne chez toi', court: 'Personne chez toi', personne: true };
+  if (d.sorte === 'maudite') return null;
+  if (d.badges) { const p = porteursDe(J, cle)[0]; return p ? un(p, `${nomCourt(p)} · ${badgeDit(p, d.badges)}`) : personne; }
+  if (QUI_BADGE[cle]) { const l = J.filter(p => badgesDe(p).some(b => QUI_BADGE[cle].includes(b.cle))); return l.length ? un(l[0], `${nomCourt(l[0])} · ${badgeDit(l[0], QUI_BADGE[cle])}${l.length > 1 ? ` (et ${l.length - 1} autre${l.length > 2 ? 's' : ''})` : ''}`) : personne; }
+  if (['duelcapitaines', 'discours'].includes(cle)) { const [c] = lettresDe(J); return c ? un(c, `${nomCourt(c)}, ton capitaine`) : personne; }
+  if (d.gardien || /gardien/.test(d.qui || '')) { const g = J.filter(p => p.p === 'G').sort((a, b) => (cote20(b) || 0) - (cote20(a) || 0))[0]; return g ? un(g, `${nomCourt(g)}, ton gardien`) : personne; }
+  if (cle === 'europeens') return compte(J.filter(europeen), 'Européen', 'Européens') || personne;
+  if (cle === 'vieuxrouteurs') return compte(J.filter(p => (origineDe(p) || {}).carriere >= 1000), 'vétéran', 'vétérans') || personne;
+  if (cle === 'demonblond') return compte(J.filter(p => p.p !== 'G' && p.p !== 'D' && Math.floor((parseInt(p.s) || 0) / 10) * 10 === 1970), 'attaquant des années 1970', 'attaquants des années 1970') || personne;
+  // Une carte de métier : celui qui la rend forte ; sans lui, elle se joue quand même, faible.
+  if (d.metier) { const p = tenantsDe(J, cle)[0]; if (p) return un(p, `${nomCourt(p)} la rend forte · ${badgeDit(p, d.metier)}`, `★ ${nomCourt(p)}`); }
+  if (d.etage === 'generale') return { joueur: null, texte: 'Tout ton club', court: 'Tout ton club', personne: false };
+  return { joueur: null, texte: d.qui ? d.qui[0].toUpperCase() + d.qui.slice(1) : 'Ton club', court: d.qui ? d.qui[0].toUpperCase() + d.qui.slice(1) : 'Ton club', personne: false };
+}
+
 /*
  * LA CONVERSION (V36, l'épuration, docs/refonte-v36-banque-de-cartes.md § 3.8 ; JP, 18 déc. 2026 : *remplacées par celle qui
  * l'absorbe*). Une run · bêta entamée avant l'épuration peut nommer des cartes parties, à son paquet, à ses achats, au match
