@@ -1,0 +1,125 @@
+<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V37 · L'écran du tour d'équipe — trois partis pris</title><style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 400 800; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); }
+:root { --noir: #060507; --fond-2: #18171c; --filet: #2e2b31; --encre: #f2f4f7; --encre-2: #b6bdc8; --or: #d7b171; --display: "Barlow Condensed", "Arial Narrow", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px clamp(12px, 3vw, 40px) 64px; background: var(--noir); color: var(--encre); font: 500 15px/1.5 Manrope, system-ui, sans-serif; }
+h1 { margin: 0 0 6px; font: 800 34px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { margin: 48px 0 6px; font: 800 26px/1.05 var(--display); text-transform: uppercase; color: var(--or); }
+h3 { margin: 24px 0 8px; font: 800 18px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+p, li { max-width: 980px; color: var(--encre-2); } b, strong { color: var(--encre); }
+a { color: var(--or); } q { font-style: italic; color: var(--encre); }
+table { border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+th { font: 800 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-2); }
+.boite { overflow-x: auto; }
+.rang { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+figure { margin: 0; flex: none; }
+figure img { display: block; height: 560px; width: auto; border-radius: 18px; outline: 1px solid var(--filet); }
+figure.court img { height: 420px; } figure.large img { height: 420px; border-radius: 8px; }
+figcaption { margin-top: 6px; font: 700 14px/1.3 var(--display); color: var(--encre-2); max-width: 300px; }
+.trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 16px 0; }
+.trois > div { padding: 16px; border-radius: 12px; background: var(--fond-2); }
+.trois h4 { margin: 0 0 6px; font: 800 20px/1.1 var(--display); text-transform: uppercase; color: var(--or); }
+.trois p { margin: 0 0 8px; }
+.reco { padding: 16px 20px; border-left: 4px solid var(--or); background: var(--fond-2); border-radius: 0 12px 12px 0; max-width: 980px; }
+</style></head><body>
+<h1>V37 · L'écran du tour d'équipe</h1>
+<p>JP, 19 déc. 2026, sur carte : le tour d'équipe à la Blood Bowl, <q>avec le revirement qui finit le tour</q>, un contact raté qui le finit aussi, <q>14 tours</q> par période, <q>les soutiens oui</q>. Le 18 déc., pour tous les écrans de match : <q>pas de texte par dessus le jeu, visuel plus clean et lisible</q>. Trois maquettes, trois partis pris franchement différents pour montrer ce que le tour neuf demande : <b>qui a déjà joué, qui peut encore, la pièce choisie et ses cibles, la chance avant le dé, et ce qu'un revirement te ferait perdre</b>. Le devis : <a href="../refonte-v37-sur-table-tour-equipe.md">docs/refonte-v37-sur-table-tour-equipe.md</a> (partie 13).</p>
+
+<h2>La question à JP</h2>
+<div class="reco">
+<p><b>JP a tranché le 19 déc. 2026, sur carte : « A », La porte du banc, telle quelle, sans mélange.</b> La question telle qu'elle était posée :</p>
+<p><b>Lequel des trois, ou quel mélange ?</b></p>
+<ul>
+  <li><b>A · La porte du banc</b> (recommandée) : tes cinq en tuiles sous la glace, chacune dit à jouer, en cours, a joué, perdu, et « en jeu » en rouge quand un dé raté la ferait perdre. On choisit la pièce sur sa tuile (72 px de côté, 48 sur un écran court), puis la glace devient une loupe de 7 colonnes sur sa portée : une case de 46 px. Elle coûte une rangée de 76 px sous la glace.</li>
+  <li><b>B · Le socle</b> : rien sous la glace que les gestes ; l'état vit sous chaque visage, deux crans (le patin, l'action) qui s'éteignent quand la pièce a joué. La glace est recadrée en tout temps sur 7 colonnes autour du jeu : des cases de 45 à 53 px, mais une pièce loin du jeu sort du cadre (on la retrouve en glissant la glace), et ses crans font 9 px.</li>
+  <li><b>C · Le carnet du tour</b> : le tour s'écrit dans l'ordre, cinq cases numérotées ; avant un pari, les cases qui suivent virent au rouge. C'est elle qui montre le mieux la question de Blood Bowl (dans quel ordre ?). On choisit la pièce dans une rangée de cinq visages de 44 px sous le carnet, puis la même loupe que A (case de 46 à 48 px).</li>
+  <li><b>Un mélange</b> : par exemple A, avec le numéro d'ordre de C sur chaque tuile jouée.</li>
+</ul>
+</div>
+
+<h2>Ce qui est pareil dans les trois</h2>
+<ul>
+  <li><b>Le même moment, vrai</b> : Canadiens 1976-77 contre Bruins 1976-77, 2e période, 1-1, tour 6 sur 14. Les premiers trios et les premières paires tels que le jeu les aligne (Shutt, Lafleur, Lemaire, Robinson, Lapointe, Dryden ; McNab, Ratelle, Schmautz, Park, R. Smith, Cheevers), leurs nombres de table tels que <code>statsDeTable</code> les donne, et chaque chance telle que le moteur la calcule sur ces positions (le prototype de la V37 pour le contact à soutiens) : Lapointe à Lafleur 83 %, à Lemaire 67 %, à Shutt 58 % ; l'esquive près de McNab 67 % ; Shutt frappe Ratelle avec Lemaire en soutien, 58 % au sol, 14 % poussé, 28 % raté ; Lemaire le frappe, Park collé à lui, 28 / 14 / 58 ; Lemaire le harponne 75 %.</li>
+  <li><b>Rien d'écrit sur la glace</b> : des visages (le cercle à la couleur du club), la rondelle, des anneaux (l'or : la pièce choisie ; le vert : un soutien ; le pointillé d'or : la cible ; le rouge qui bat : en jeu si un dé rate ; le pointillé rouge : perdu), des cases teintées (où la pièce peut patiner ; hachurées : une esquive), des traits (une passe envisagée, d'autant plus épaisse qu'elle passe ; un geste joué). Les pièces qui ont joué sont éteintes, en gris. Aujourd'hui, la glace porte le pas de chaque case et trois lettres sur chaque pièce.</li>
+  <li><b>Une case qu'on touche fait 44 px au moins au téléphone</b> (l'audit du 19 déc. : aujourd'hui 26 à 29 px, sous les 44 pt d'Apple et les 48 dp de Google, et le tour d'équipe fait toucher 3,6 pièces par tour au lieu de 2,1). Chacune le règle à sa façon : la loupe sur la pièce choisie (A, C), le cadre serré permanent (B). La vue d'ensemble, quand rien n'est choisi, garde des cases de 29 px qu'on ne touche pas : on choisit par les tuiles (A) ou les visages (C). À l'ordinateur, la patinoire entière (case de 34 px, à la souris).</li>
+  <li><b>La ligne de la glace</b>, sous elle, deux lignes : ce qui se passe et ce qu'un raté coûterait, nommé (<q>Raté : ton tour finit, Lafleur et Lemaire ne joueront pas.</q>).</li>
+  <li><b>Les gestes</b> : un bouton chacun, le sûr d'abord avec le mot <q>sûr</q> en vert, les paris avec leur chance en orange ; le contact montre ses trois issues en une barre (au sol, poussé, raté). <b>Finir mon tour</b> remplace les deux « Passer la main ».</li>
+  <li><b>Le compte des tours</b> dans l'en-tête : <q>Tour 6 / 14</q> et quatorze crans, ceux joués en gris, celui-ci en or.</li>
+  <li><b>Le tour adverse</b> se joue devant toi, pièce par pièce, comme aujourd'hui ; un seul bouton, <q>Plus vite</q> (toucher la glace aussi).</li>
+  <li><b>Le changement de trio</b> au début de ton tour seulement : les quatre trios et les trois paires, leurs jambes sur 100 ; le trio fatigué cerclé d'orange sur la glace.</li>
+</ul>
+
+<div class="trois">
+  <div><h4>A · La porte du banc</h4><p>Comme à la porte du banc, on voit qui est sur la glace et qui a fait sa présence. Les tuiles sont aussi la façon la plus sûre de choisir une pièce au pouce (une tuile de 70 × 76 plutôt qu'un visage de 28 px).</p><p><a href="v37-tour-a.html">Ouvrir A</a> · <a href="v37-tour-a.html#choisie">choisie</a> · <a href="v37-tour-a.html#contact">contact</a> · <a href="v37-tour-a.html#revirement">revirement</a> · <a href="v37-tour-a.html#adverse">adverse</a> · <a href="v37-tour-a.html#trios">trios</a></p></div>
+  <div><h4>B · Le socle</h4><p>Sur une table de Blood Bowl, on tourne la figurine ou on pose un marqueur sur son socle quand elle a joué. Ici, le socle porte deux crans, et la glace prend toute la place.</p><p><a href="v37-tour-b.html">Ouvrir B</a> · <a href="v37-tour-b.html#choisie">choisie</a> · <a href="v37-tour-b.html#contact">contact</a> · <a href="v37-tour-b.html#revirement">revirement</a> · <a href="v37-tour-b.html#adverse">adverse</a> · <a href="v37-tour-b.html#trios">trios</a></p></div>
+  <div><h4>C · Le carnet du tour</h4><p>Le tableau de l'entraîneur, mais pour l'ordre : 1, 2, 3, 4, 5. Ce que tu as joué s'y inscrit, ton choix est en or, et avant un pari les cases d'après sont « en jeu ». Au revirement, elles sont « perdue ».</p><p><a href="v37-tour-c.html">Ouvrir C</a> · <a href="v37-tour-c.html#choisie">choisie</a> · <a href="v37-tour-c.html#contact">contact</a> · <a href="v37-tour-c.html#revirement">revirement</a> · <a href="v37-tour-c.html#adverse">adverse</a> · <a href="v37-tour-c.html#trios">trios</a></p></div>
+</div>
+
+<h3>La légende, bloc par bloc</h3>
+<ul>
+  <li><b>L'en-tête</b> : en haut parce qu'on le lit d'un coup d'œil entre deux tours ; le compte des tours au centre, le seul chiffre qui change à chaque tour, sous le titre de la période.</li>
+  <li><b>La glace</b> : le plus gros bloc, parce que c'est là qu'on décide ; rien n'y est écrit, et chaque marque y a un seul sens.</li>
+  <li><b>La ligne</b> : collée sous la glace, parce qu'elle parle de ce que la glace montre ; deux lignes réservées pour que la glace ne saute pas d'un geste à l'autre.</li>
+  <li><b>Les tuiles (A), le socle (B), le carnet (C)</b> : la réponse à « qui a joué, qui reste, qui je perds si ça rate », chacun à sa façon.</li>
+  <li><b>Les gestes</b> : sous le pouce, deux colonnes au téléphone (trois sur un écran court), une seule à l'ordinateur ; le sûr d'abord, parce que c'est l'ordre qu'on joue.</li>
+  <li><b>Finir mon tour</b> : en bas, sur toute la largeur, loin des gestes : c'est le bouton qu'on regrette quand on le touche trop tôt.</li>
+</ul>
+
+<h3>Mesuré (Chromium, 30 rendus)</h3>
+<div class="boite"><table>
+<tr><th></th><th>390 × 844</th><th>360 × 640</th><th>1440 × 900</th></tr>
+<tr><td>La glace, une pièce choisie</td><td>A 325 × 418 · B 327 × 467 · C 338 × 435 (7 colonnes)</td><td>352 × 251 (7 colonnes, 5 rangées)</td><td>439 × 776 (la patinoire entière)</td></tr>
+<tr><td>Une case qu'on touche, une pièce choisie</td><td>A 46 px (44 au contact) · B 47 (45) · C 48 (46)</td><td>50 px, les trois</td><td>34 px (souris)</td></tr>
+<tr><td>Choisir la pièce</td><td>A tuile 72 px · B case 53 px · C visage 44 px</td><td>A tuile 48 px · B case 50 px · C visage 44 px</td><td>A tuile 78 px</td></tr>
+<tr><td>Aujourd'hui, pour comparer</td><td colspan="3">case de 26 à 29 px au téléphone (l'audit, à 390 px)</td></tr>
+<tr><td>Le plus petit texte</td><td colspan="3">12 px (aucun dessous)</td></tr>
+<tr><td>Les cibles</td><td colspan="3">44 × 44 au moins, toutes</td></tr>
+<tr><td>Rien hors de l'écran, aucune page qui défile, aucun texte sur la glace</td><td colspan="3">les 30 rendus (6 états au téléphone, 2 aux deux autres tailles, pour chacun des trois)</td></tr>
+</table></div>
+
+<h2>A · La porte du banc</h2>
+<div class="rang">
+  <figure><img src="v37/a-debut-390x844.png" alt="A, le début du tour"><figcaption>Le début du tour : cinq à jouer</figcaption></figure>
+  <figure><img src="v37/a-choisie-390x844.png" alt="A, Lapointe choisi"><figcaption>Lapointe choisi : Lafleur et Lemaire « en jeu »</figcaption></figure>
+  <figure><img src="v37/a-contact-390x844.png" alt="A, le contact"><figcaption>Le contact : le soutien en vert, les trois issues</figcaption></figure>
+  <figure><img src="v37/a-revirement-390x844.png" alt="A, le revirement"><figcaption>Le revirement : deux tuiles perdues</figcaption></figure>
+  <figure><img src="v37/a-adverse-390x844.png" alt="A, leur tour"><figcaption>Leur tour : leurs cinq tuiles</figcaption></figure>
+  <figure><img src="v37/a-trios-390x844.png" alt="A, les trios"><figcaption>Qui saute, au début du tour</figcaption></figure>
+  <figure class="court"><img src="v37/a-choisie-360x640.png" alt="A à 360 × 640"><figcaption>360 × 640</figcaption></figure>
+  <figure class="large"><img src="v37/a-choisie-1440x900.png" alt="A à 1440 × 900"><figcaption>1440 × 900</figcaption></figure>
+</div>
+
+<h2>B · Le socle</h2>
+<div class="rang">
+  <figure><img src="v37/b-debut-390x844.png" alt="B, le début du tour"><figcaption>Le début du tour : les crans verts</figcaption></figure>
+  <figure><img src="v37/b-choisie-390x844.png" alt="B, Lapointe choisi"><figcaption>Lapointe choisi : en jeu, sous les gestes</figcaption></figure>
+  <figure><img src="v37/b-contact-390x844.png" alt="B, le contact"><figcaption>Le contact</figcaption></figure>
+  <figure><img src="v37/b-revirement-390x844.png" alt="B, le revirement"><figcaption>Le revirement : perdus pour ce tour</figcaption></figure>
+  <figure><img src="v37/b-adverse-390x844.png" alt="B, leur tour"><figcaption>Leur tour</figcaption></figure>
+  <figure><img src="v37/b-trios-390x844.png" alt="B, les trios"><figcaption>Qui saute</figcaption></figure>
+  <figure class="court"><img src="v37/b-choisie-360x640.png" alt="B à 360 × 640"><figcaption>360 × 640</figcaption></figure>
+  <figure class="large"><img src="v37/b-choisie-1440x900.png" alt="B à 1440 × 900"><figcaption>1440 × 900</figcaption></figure>
+</div>
+
+<h2>C · Le carnet du tour</h2>
+<div class="rang">
+  <figure><img src="v37/c-debut-390x844.png" alt="C, le début du tour"><figcaption>Le début du tour : cinq cases vides</figcaption></figure>
+  <figure><img src="v37/c-choisie-390x844.png" alt="C, Lapointe choisi"><figcaption>Lapointe, 3e case : les 4e et 5e en jeu</figcaption></figure>
+  <figure><img src="v37/c-contact-390x844.png" alt="C, le contact"><figcaption>Le contact</figcaption></figure>
+  <figure><img src="v37/c-revirement-390x844.png" alt="C, le revirement"><figcaption>Le revirement : la passe ratée, deux cases perdues</figcaption></figure>
+  <figure><img src="v37/c-adverse-390x844.png" alt="C, leur tour"><figcaption>Leur carnet</figcaption></figure>
+  <figure><img src="v37/c-trios-390x844.png" alt="C, les trios"><figcaption>Qui saute</figcaption></figure>
+  <figure class="court"><img src="v37/c-choisie-360x640.png" alt="C à 360 × 640"><figcaption>360 × 640</figcaption></figure>
+  <figure class="large"><img src="v37/c-choisie-1440x900.png" alt="C à 1440 × 900"><figcaption>1440 × 900</figcaption></figure>
+</div>
+
+<h2>Ce qui n'est pas dans les maquettes</h2>
+<ul>
+  <li>Le dé sur la glace et la relance : ils restent ceux d'aujourd'hui (le dé tombe sur la case du geste, la relance se décide sous la glace).</li>
+  <li>La fiche d'une pièce (le volet) et les règles : inchangées, à un toucher.</li>
+  <li>Les animations : une pièce qui finit son activation s'éteint d'un fondu ; un revirement fait battre les tuiles, les crans ou les cases perdues une fois, puis elles s'éteignent. Rien sous <code>prefers-reduced-motion</code>.</li>
+</ul>
+</body></html>
