@@ -43,6 +43,8 @@
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
+import { surLaLigne } from '../js/util.js';
+import { ecranDuJeu, INVITES } from '../js/sur-glace.js';
 import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
 import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE } from '../js/glace-ia.js';
 
@@ -1238,7 +1240,8 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   for (const s of surGlace(e, 'B')) Object.assign(s, { x: -18, y: s.y });
   jouer(e, { [porteur.id]: { x: 0, y: 0 } }, 3);
   const Gd = e.gardiens.find(g => g.equipe === 'B');
-  const ligne = s => { const dx = e.rondelle.x - Gd.x, dy = e.rondelle.y - Gd.y, d = Math.hypot(dx, dy), t = ((s.x - Gd.x) * dx + (s.y - Gd.y) * dy) / d; return { t, ecart: Math.abs((s.x - Gd.x) * dy - (s.y - Gd.y) * dx) / d }; };
+  // la même ligne que le moteur (`surLaLigne`) : `t` en mètres devant le gardien, l'écart à la ligne
+  const ligne = s => { const { t, ecart } = surLaLigne(s.x, s.y, Gd.x, Gd.y, e.rondelle.x, e.rondelle.y); return { t: t * Math.hypot(e.rondelle.x - Gd.x, e.rondelle.y - Gd.y), ecart }; };
   const auFilet = A.filter(s => s !== porteur && s.poste !== 'D').map(s => ({ s, ...ligne(s) })).sort((p, q) => p.ecart - q.ecart)[0];
   exiger('l\'IA envoie un avant au filet, sur la ligne de la rondelle au gardien : l\'écran', auFilet.ecart < GARDIEN.ecranLarge + PATIN.rayon && auFilet.t > GARDIEN.ecranPres && auFilet.t < 3.5, `${auFilet.s.poste} à ${auFilet.t.toFixed(1)} m devant le gardien, ${auFilet.ecart.toFixed(2)} m de la ligne (le poste : ${ECRAN_D.distance} m)`);
 }
@@ -2270,6 +2273,27 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('… et contre la bande, la même charge, trop douce au centre, renverse', !centre.renverse && bande.renverse, `au centre ${centre.renverse ? 'renversé' : 'debout'}, contre la bande ${bande.renverse ? 'renversé' : 'debout'}`);
   borne('… le renversé reste au sol deux secondes (NHL 94 : 2,3 à 2,5 s ; 1,4 s avant le 19 déc. 2026)', PATIN.sol, 1.8, 2.2, ' s');
 }
+/* ---------- l'écran épuré, façon NHL 94 (js/sur-glace.js, `ecranDuJeu`) ---------- */
+{
+  const e = nouveauMatch({ graine: 'ecran', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  const mej = ecranDuJeu(e);
+  let debut = null, tot = null, tard = null, arret = null;
+  for (let k = 0; k < 400 * 60 && !(tard && arret) && !e.match.fini; k++) {
+    avancer(e, {}, 1 / 60);
+    const v = ecranDuJeu(e, { debut });
+    if (v.jeu && debut == null) debut = e.t;
+    if (v.jeu && e.t - debut < 1) tot ||= v;
+    if (v.jeu && e.t - debut > INVITES + 1) tard ||= v;
+    if (!v.jeu && debut != null) arret ||= v;
+  }
+  exiger('l\'écran épuré : à la mise en jeu, le tableau déployé et les invites', !mej.jeu && !mej.replie && mej.invites, JSON.stringify(mej));
+  exiger('. en jeu, le tableau replié (pointage, horloge, punitions), et en match jamais les km/h', tot && tot.replie && !tot.kmh && tard && tard.replie && !tard.kmh, JSON.stringify({ tot, tard }));
+  exiger(`. les invites, les ${INVITES} premières secondes de jeu, puis plus en jeu`, tot && tot.invites && tard && !tard.invites, JSON.stringify({ tot, tard }));
+  exiger('. au sifflet, le tableau se déploie et les invites reviennent', arret && !arret.replie && arret.invites, JSON.stringify(arret));
+  const g = ecranDuJeu(nouvelleGlace());
+  exiger('. à l\'entraînement, tout reste : les km/h (c\'est là qu\'on mesure) et les invites', g.kmh && g.invites && !g.replie, JSON.stringify(g));
+}
+
 /* ---------- les règles, écrites de là ---------- */
 {
   const r = reglesDeLaGlace();
