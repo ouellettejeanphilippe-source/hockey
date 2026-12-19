@@ -267,7 +267,7 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
  */
 {
   const { jeuDuCartable, garderLeJeu } = await import('../js/cartable.js');
-  const { COLLECTION, collectionNeuve, relireLaCollection, tirerLesCartes, A_COLLECTIONNER } = await import('../js/collection.js');
+  const { COLLECTION, collectionNeuve, relireLaCollection, tirerLesCartes, A_COLLECTIONNER, paquetDeDepart } = await import('../js/collection.js');
   const { paquetDuMatch, nourrirLaRun, heriterDeLaCollection, placesDeRun } = await import('../js/run.js');
   const exemplaires = J => Object.values(J.cartes).reduce((s, x) => s + x.n, 0), album = J => Object.keys(J).sort().join() === 'cartes,jetons';
   memoire.clear();
@@ -276,7 +276,7 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   const lu = jeuDuCartable();
   exiger('un cartable d\'avant, sans collection, se relit tel quel, et le lire n\'écrit rien', lu === null && relireLaCollection(lu) === null && memoire.get('cap82_cartable') === avant && memoire.size === 1);
   const J = collectionNeuve();
-  exiger('la collection neuve : le lot de départ à l\'album, quatorze exemplaires, et rien d\'autre que ses jetons', exemplaires(J) === 14 && J.jetons === COLLECTION.JETONS_DE_DEPART && album(J), `${exemplaires(J)} exemplaires`);
+  exiger('la collection neuve : le lot de départ à l\'album, tous ses exemplaires (quinze depuis la V36), et rien d\'autre que ses jetons', exemplaires(J) === Object.values(paquetDeDepart()).reduce((a, n) => a + n, 0) && exemplaires(J) === 15 && J.jetons === COLLECTION.JETONS_DE_DEPART && album(J), `${exemplaires(J)} exemplaires`);
   garderLeJeu(J);
   const c = JSON.parse(memoire.get('cap82_cartable')), relue = relireLaCollection(jeuDuCartable());
   exiger('gardée, la collection revient entière, et les joueurs du cartable ne bougent pas', JSON.stringify(relue) === JSON.stringify(J) && c.joueurs['1993-94_MTL_8470000'].n === 1 && [...memoire.keys()].join() === 'cap82_cartable');

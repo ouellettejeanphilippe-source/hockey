@@ -1965,7 +1965,8 @@ function robotChoisit(M, m, de = MOTEUR.de, vu = null) {
     }
     // V36 (tranche 3, mesuré en paires) : son option d'office, gratuite, s'ajoute à ses cartes comme pour toi ; avant, jouer une carte
     // la lui faisait perdre (à l'arrêt réponse, son meilleur trio tout de suite), et une carte se mesurait moins cette option.
-    const sienne = office && !prises.some(contre) ? office : !office && base[0] && oui(base[0]) ? base[0] : null;
+    // Ce qui répond à une attaque (fermer, envoyer son unité) reste à ce qu'il a lu : à l'aveugle, il n'ajoute qu'une option qui ne contre pas.
+    const sienne = office && !prises.some(contre) ? office : !office && base[0] && oui(base[0]) && !contre(base[0]) ? base[0] : null;
     if (prises.length) return [...prises.map(y => y.cle), ...(sienne ? [sienne.cle] : [])];
   }
   const page = m.options.find(x => x.sorte === 'geste');
