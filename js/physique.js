@@ -347,6 +347,7 @@ export const CELEBRATION = { duree: 2.5, vitesse: 5, rayon: 1.0, frein: 1.5 };
 export const porteDuBanc = eq => ({ x: (eq === 'A' ? -1 : 1) * BANC.x, y: W / 2 - PATIN.rayon - 0.1 });
 const TAMPON_VOL = 10;   // s : l'appui du receveur pendant le vol de la passe est daté d'aussi loin devant, il vaut jusqu'à la prise
 const TAMPON = 0.10;   // le tampon d'entrée, s : un appui de passe ou de tir dans cette fenêtre avant la prise compte quand même
+const TAMPON_GESTE = 0.12;   // s : ta mise en échec ou ton harpon un peu trop tôt (l'élan qui repose) attend ça qu'il soit permis, puis se dit refusé (JP, 19 déc. 2026 : *les contrôles register pas toujours*)
 // `periode` : la durée par défaut, 2 min (JP, 19 déc. 2026, sur carte : « 2 minutes » ; 3 avant) ; l'affiche en offre 1, 2, 3 ou 5,
 // et un réglage déjà mémorisé (`cap82_glace`, js/sur-glace.js) reste celui du joueur.
 /*
@@ -1220,9 +1221,17 @@ function rondelle(etat, entrees, ev) {
         // La lame amortit ce qu'elle reçoit : il n'en reste que `BATON.prise` de sa vitesse contre le patineur.
         R.vx = s.vx + (R.vx - s.vx) * BATON.prise; R.vy = s.vy + (R.vy - s.vy) * BATON.prise;
         toucher(etat, s, false);
+        // Un coéquipier prend la passe que tu attendais : tes boutons sont à toi, pas à un joueur — ton tir ou ta passe
+        // armés pendant le vol (le tampon), et le bouton que tu tiens, passent à celui qui la prend.
+        const ancien = etat.humains.includes(s.equipe) && etat.controles[s.equipe] !== s.id ? parId(etat, etat.controles[s.equipe]) : null;
+        if (ancien) {
+          if (ancien.tamponTir > s.tamponTir) s.tamponTir = ancien.tamponTir;
+          if (ancien.tamponPasse > s.tamponPasse) s.tamponPasse = ancien.tamponPasse;
+          ancien.tamponTir = ancien.tamponPasse = -1; ancien.tirPerdu = ancien.passePerdue = -1;
+        }
         if (etat.humains.includes(s.equipe)) etat.controles[s.equipe] = s.id;
         ev.push({ type: 'prise', qui: s.id, passe: !!passeAMoi });
-        const e = entrees[s.id];
+        const e = entrees[s.id] || (ancien && entrees[ancien.id]);
         // LE TIR SUR RÉCEPTION (une-temps) : le bouton tenu quand la passe arrive, le lancer part tout de suite, aussi fort
         // et aussi juste qu'un frappé chargé (`BATON.uneTemps`, `uneTempsEcart` ; JP, 18 déc. 2026 : *comme NHL 94*, l'arme
         // reine) ; du revers aussi, au prix du revers (`REVERS`).
@@ -2423,23 +2432,31 @@ function pas(etat, entrees, ev) {
     const e = entreesDe(s);
     toutes[s.id] = e;
     if (e && e.tir && !s.auSol) s.charge = Math.min(BATON.charge, s.charge + PAS); else if (!(e && e.tir)) { if (!s.tenaitTir) s.charge = 0; }
-    // Le harpon et l'élan : le bouton tir sans la rondelle, le bouton échec.
+    // Le harpon et l'élan : le bouton tir sans la rondelle, le bouton échec. Pour toi (`entrees`), un appui un peu trop tôt
+    // attend `TAMPON_GESTE` s qu'il soit permis (l'élan ou le harpon qui reposent, le patineur qui se relève), puis se dit
+    // refusé (`refus`) : jamais perdu sans retour. L'IA presse quand elle peut, elle n'a pas de tampon.
+    const toi = !!entrees[s.id], tenu = toi || etat.humains.some(eq => etat.controles[eq] === s.id);   // tenu : le joueur que tu as, même entre deux images
+    if (!tenu && (s.tamponEchec > 0 || s.tamponHarpon > 0)) s.tamponEchec = s.tamponHarpon = -1;
     if (etat.rondelle.porteur !== s.id) {
       // … sauf pour celui à qui la passe arrive : son tir tenu attend la rondelle (le tir sur réception), il ne harponne pas.
-      if (e && e.tir && !s.tenaitTir && s.harponRepos <= 0 && s.auSol <= 0 && etat.rondelle.passeVers !== s.id) {
+      const harpon = !!(e && e.tir && !s.tenaitTir) || (tenu && s.tamponHarpon > etat.t);
+      // pour toi, une passe qui t'était adressée et ne roule plus vers toi (arrêtée, elle t'a dépassé) n'attend plus rien : ton X harponne
+      const attend = etat.rondelle.passeVers === s.id && !(tenu && !recoitUnePasse(etat, s));
+      if (harpon && s.harponRepos <= 0 && s.auSol <= 0 && !attend) {
         const p = leveraitLeBaton(etat, s);
         if (p) soulever(etat, s, p, ev); else s.harpon = HARPON.duree;
         s.harponT = etat.t;
         s.harponRepos = HARPON.repos;
-      }
+        s.tamponHarpon = -1;
+      } else if (toi && e && e.tir && !s.tenaitTir && !attend) s.tamponHarpon = etat.t + TAMPON_GESTE;
       // POUSSER DU PATIN (`BOTTE`) : Y sans la rondelle, elle dans ses patins.
       if (e && e.pied && !s.tenaitPied && dansLesPatins(etat, s)) botter(etat, s, e, ev);
       if (e && e.echec && e.recul && !s.tenaitEchec && s.elanRepos <= 0 && s.auSol <= 0) {
         // SE JETER DEVANT UN TIR (`PLONGE`) : couché en travers de son cap, il glisse sur son élan.
         s.auSol = s.couche = PLONGE.duree; s.coucheCap = s.cap; s.elanRepos = ECHEC.repos;
         ev.push({ type: 'plonge', qui: s.id });
-      } else if (e && e.echec && !s.tenaitEchec && s.elanRepos <= 0 && s.auSol <= 0 && !s.aBout) {
-        s.elan = ECHEC.duree; s.elanRepos = ECHEC.repos; ev.push({ type: 'elan', qui: s.id });
+      } else if ((!!(e && e.echec && !s.tenaitEchec) || (tenu && s.tamponEchec > etat.t)) && s.elanRepos <= 0 && s.auSol <= 0 && !s.aBout) {
+        s.elan = ECHEC.duree; s.elanRepos = ECHEC.repos; s.tamponEchec = -1; ev.push({ type: 'elan', qui: s.id });
         souffler(s, SOUFFLE.charge);
         // Qui lui montre déjà le dos quand il s'élance (le lot 5) : la charge par-derrière ne se siffle que sur eux.
         s.elanDos = etat.patineurs.filter(q => q.surGlace && q.equipe !== s.equipe && dosTourne(s, q)).map(q => q.id);
@@ -2447,15 +2464,21 @@ function pas(etat, entrees, ev) {
         const p = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null;
         s.mordu = p && p.equipe !== s.equipe && p.feinte > 0 ? p.id : null;
         if (s.mordu) { if (hyp(p.x - s.x, p.y - s.y) < FEINTE.pres) s.fige = FEINTE.fige; ev.push({ type: 'mordu', qui: s.id, sur: p.id, geste: 'echec' }); }
-      }
+      } else if (toi && e && e.echec && !e.recul && !s.tenaitEchec) s.tamponEchec = etat.t + TAMPON_GESTE;
     }
+    if (tenu && s.tamponEchec > 0 && s.tamponEchec <= etat.t) { s.tamponEchec = -1; ev.push({ type: 'refus', qui: s.id, geste: 'echec' }); }
+    if (tenu && s.tamponHarpon > 0 && s.tamponHarpon <= etat.t) { s.tamponHarpon = -1; ev.push({ type: 'refus', qui: s.id, geste: 'harpon' }); }
     manier(etat, s, e, ev);
     // Le tampon d'entrée : un appui de passe ou de tir sans la rondelle se mémorise pour la prise.
     // Pour celui qui attend une passe, il vaut tout le vol : l'appui pendant qu'elle roule compte à la prise.
     if (etat.rondelle.porteur !== s.id && etat.humains.includes(s.equipe)) {
       const vol = M && recoitUnePasse(etat, s) ? TAMPON_VOL : 0;
-      if (!vol && s.tamponPasse > etat.t) s.tamponPasse = -1;
-      if (!vol && s.tamponTir > etat.t) s.tamponTir = -1;
+      // la passe ne vient plus (elle t'a dépassé, elle ralentit sous `PASSE_EN_ROUTE`, on l'a coupée) : ton tir ou ta passe
+      // armés pour la prise gardent le tampon ordinaire (`TAMPON`), puis, sans prise, se sentent refusés (`perdu`)
+      if (!vol && s.tamponPasse > etat.t) { s.tamponPasse = etat.t; if (tenu) s.passePerdue = etat.t + TAMPON; }
+      if (!vol && s.tamponTir > etat.t) { s.tamponTir = etat.t; if (tenu) s.tirPerdu = etat.t + TAMPON; }
+      if (s.passePerdue > 0 && s.passePerdue <= etat.t) { s.passePerdue = -1; if (s.tamponPasse >= 0 && tenu) ev.push({ type: 'refus', qui: s.id, geste: 'passe' }); }
+      if (s.tirPerdu > 0 && s.tirPerdu <= etat.t) { s.tirPerdu = -1; if (s.tamponTir >= 0 && tenu) ev.push({ type: 'refus', qui: s.id, geste: 'tir' }); }
       if (e && e.passe && !s.tenaitPasse && !etat.changeTenu[s.equipe]) s.tamponPasse = etat.t + vol;
       if (e && e.tir && !s.tenaitTir) s.tamponTir = etat.t + vol;
     }
@@ -2591,7 +2614,12 @@ function changerDeJoueur(etat, eq, demande, ev) {
   if (!proches.length) { etat.controles[eq] = null; return; }
   let vers = proches[0];
   if (demande && vers === etat.controles[eq] && proches.length > 1) vers = proches[1];
-  if (vers !== etat.controles[eq]) { etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq }); }
+  if (vers !== etat.controles[eq]) {
+    // ton geste en attente (`TAMPON_GESTE`) te suit : tes boutons sont à toi, pas à un joueur
+    const avant = etat.controles[eq] ? parId(etat, etat.controles[eq]) : null, apres = parId(etat, vers);
+    if (avant && (avant.tamponEchec > 0 || avant.tamponHarpon > 0)) { apres.tamponEchec = avant.tamponEchec; apres.tamponHarpon = avant.tamponHarpon; avant.tamponEchec = avant.tamponHarpon = -1; }
+    etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq });
+  }
 }
 
 /**
