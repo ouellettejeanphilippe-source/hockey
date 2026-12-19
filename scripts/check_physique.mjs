@@ -261,7 +261,7 @@ function jouer(e, entrees, s) {
   const ou = (bx, by) => {
     const g = glaceVide('ou');
     g.gardien.x = LIGNE_BUT + 4; g.gardien.y = 10;
-    Object.assign(g.patineurs[0], { x: LIGNE_BUT - 5, y: 0, cap: 0 });
+    Object.assign(g.patineurs[0], { x: LIGNE_BUT - 5, y: 0, cap: 0 }); g.patineurs[0].p = { ...g.patineurs[0].p, precision: 0 };
     Object.assign(g.rondelle, { x: LIGNE_BUT - 3.9, y: 0.3 });
     avancer(g, { toi: { x: 0, y: 0 } }, DT);
     avancer(g, { toi: { x: 0, y: 0, tir: true } }, DT);
@@ -269,9 +269,11 @@ function jouer(e, entrees, s) {
     const R = g.rondelle, t = (LIGNE_BUT - R.x) / R.vx;
     return R.y + R.vy * t;
   };
-  const centre = ou(1, 0), cote = ou(0, 1);
-  borne('le bâton droit vers le but : le tir vise le centre', Math.abs(centre), 0, 0.5, ' m');
-  borne('le bâton à fond de côté : à côté du filet', Math.abs(cote), FILET.large / 2, FILET.large / 2 + 0.9, ' m');
+  const centre = ou(1, 0), cote = ou(0, 1);   // la visée sans son écart : la scène juge où le bâton vise, pas le tireur
+  // Avant le 18 déc. 2026 (JP : *tu choisis coin à peu près, selon tir du joueur*), la visée était continue et le bâton à fond de
+  // côté visait 0,4 m au-delà du poteau (borne : à côté du filet, de 0,914 à 1,814 m) : trois zones maintenant, rater vient du tireur.
+  borne('le bâton droit vers le but : le milieu d\'un côté du filet', Math.abs(centre), 0, FILET.large / 2 * VISEE.ouvert + 0.05, ' m');
+  borne('le bâton à fond de côté : le coin, en dedans du poteau', Math.abs(cote), FILET.large / 2 - VISEE.coin - 0.05, FILET.large / 2 - VISEE.coin + 0.05, ' m');
 }
 
 /* ---------- le filet et le gardien ---------- */
@@ -308,7 +310,7 @@ function jouer(e, entrees, s) {
       const dx = LIGNE_BUT - x, dy = cible - y, d = Math.hypot(dx, dy);
       Object.assign(e.rondelle, { x, y, vx: 0, vy: 0, porteur: null });
       jouer(e, {}, 0.5);
-      Object.assign(e.rondelle, { x, y, vx: dx / d * vit, vy: dy / d * vit });
+      Object.assign(e.rondelle, { x, y, vx: dx / d * vit, vy: dy / d * vit, dernier: { equipe: 'A', id: 'toi', t: e.t, x, lance: true, tir: true } });   // un vrai tir (18 déc. 2026)
       let fini = false;
       for (let t = 0; t < 2 && !fini; t += DT) {
         for (const x of avancer(e, {}, DT)) { if (x.type === 'but') { buts++; fini = true; } if (x.type === 'arret') { arrets++; fini = true; } }
@@ -319,7 +321,9 @@ function jouer(e, entrees, s) {
   const aLaBleue = Math.round(LIGNE_BUT - BLEUE);   // la bleue, à son mètre près (la glace de Sur glace est plus courte que celle de la LNH)
   const enclave = taux(8, 32, 120, 'enclave'), bleue = taux(aLaBleue, 40, 120, 'bleue');
   informer('les tirs de l\'enclave (8 m, 115 km/h)', `${enclave.buts} buts, ${enclave.arrets} arrêts`);
-  borne('le gardien arrête la plupart des tirs de l\'enclave, pas tous', enclave.part, 0.55, 0.95);
+  // 0,95 au plus avant le 18 déc. 2026 : JP (*gardiens plus dynamiques, mais aussi déjouables*) veut que, de face, bien placé et pas
+  // engagé, il arrête presque tout ; ces tirs partent sans jeu préalable (mesuré 0,958). Ce qui le bat vient du jeu : les scènes plus bas.
+  borne('le gardien arrête la plupart des tirs de l\'enclave, pas tous', enclave.part, 0.55, 0.98);
   informer(`les tirs de la bleue (${aLaBleue} m, 144 km/h)`, `${bleue.buts} buts, ${bleue.arrets} arrêts`);
   borne('… et presque tous ceux de la bleue', bleue.part, 0.85, 1);
   exiger('la bleue est plus facile à arrêter que l\'enclave', bleue.part > enclave.part, `${(bleue.part * 100).toFixed(0)} % contre ${(enclave.part * 100).toFixed(0)} %`);
@@ -844,7 +848,10 @@ const duel = (graine, point, appui, baton, clubs) => {
     }
     return { arrivees, traversees };
   };
+  // L'arrivée de la passe s'étale selon le passeur (`PASSE.etale`, 18 déc. 2026) : la scène juge le duel, la passe va droit sur le défenseur.
+  const etale = PASSE.etale; PASSE.etale = 0;
   const bonPasseur = duel(20, 4), egal = duel(10, 10), bonDefenseur = duel(4, 20);
+  PASSE.etale = etale;
   const attendu = (jeu, defense) => Math.round(chanceDeCouper({ p: parametresDuPatineur({ defense }) }, { p: parametresDuPatineur({ jeu }) }) * 100);
   exiger('le duel de la passe : un grand passeur (Jeu 20) traverse presque toujours un défenseur faible (Défense 4) planté sur la ligne', bonPasseur.arrivees >= 48, `${bonPasseur.arrivees} passes rendues sur 60 (${attendu(20, 4)} % de coupe au dé)`);
   exiger('… à cotes égales (10 contre 10), une fois sur deux', egal.arrivees >= 20 && egal.arrivees <= 40, `${egal.arrivees} rendues sur 60 (${attendu(10, 10)} %)`);
@@ -1194,7 +1201,7 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
       Object.assign(plot, avecEcran ? { x: px, y: py, cap: Math.atan2(gdx / gd * cote, -gdy / gd * cote), vx: 0, vy: 0, poste0: null } : { x: -(BOUT - 4.5), y: -10, poste0: null });
       jouer(e, {}, 0.5);
       const dx = cible.x - x0, dy = cible.y - y0, d = Math.hypot(dx, dy);
-      Object.assign(e.rondelle, { x: x0, y: y0, vx: dx / d * 36, vy: dy / d * 36 });
+      Object.assign(e.rondelle, { x: x0, y: y0, vx: dx / d * 36, vy: dy / d * 36, dernier: { equipe: 'A', id: 'toi', t: e.t, x: x0, lance: true, tir: true } });   // un vrai tir (18 déc. 2026 : le gardien ne glisse que lentement sur un tir)
       let fini = false;
       for (let t = 0; t < 1.5 && !fini; t += DT) for (const x of avancer(e, {}, DT)) { if (x.type === 'but') { buts++; fini = true; } if (x.type === 'arret') { arrets++; fini = true; } if (x.type === 'bloc' || x.type === 'deviation') fini = true; }
     }
@@ -1994,7 +2001,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
       ev.push(...avancer(e, {}, DT));
       if (Gd.auSol > 0.1) { if (yCouche == null) yCouche = Gd.y; bouge = Math.max(bouge, Math.abs(Gd.y - yCouche)); }
     }
-    return { plonge: ev.some(x => x.type === 'plongeon' && x.equipe === 'B'), but: ev.some(x => x.type === 'but'), couche: yCouche != null, bouge };
+    return { plonge: ev.some(x => x.type === 'plongeon' && x.equipe === 'B'), but: ev.some(x => x.type === 'but'), gele: ev.some(x => (x.type === 'arret' && x.gele) || x.type === 'gel'), couche: yCouche != null, bouge };
   };
   const NP = 30, ys = i => 0.62 + 0.2 * (i % 5) / 4;
   const avec = Array.from({ length: NP }, (_, i) => tirAuCoin(`plongeon-${i}`, ys(i)));
@@ -2004,8 +2011,9 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const arrets = l => l.filter(r => !r.but).length;
   exiger('le plongeon du gardien : le tir au coin d\'en face, hors de sa glisse, le fait plonger', avec.filter(r => r.plonge).length >= NP * 0.8, `${avec.filter(r => r.plonge).length} plongeons sur ${NP}`);
   exiger(`… il en arrête, pas tous (tendu, il en laisse passer ${Math.round(PLONGEON.trou * 100)} %) ; sans le plongeon, moins`, arrets(avec) > arrets(sans) + 3 && arrets(avec) < NP, `${arrets(avec)} arrêts sur ${NP} avec le plongeon, ${arrets(sans)} sans`);
-  const couches = avec.filter(r => r.couche);
-  exiger(`… puis il reste couché ${dec1(PLONGEON.sol)} s, glissant sur son élan sans se replacer`, couches.length >= NP * 0.6 && couches.every(r => r.bouge < PLONGEON.elan / PLONGEON.frein + 0.05), `${couches.length} couchés, il glisse de ${dec1(Math.max(0, ...couches.map(r => r.bouge)))} m au plus`);
+  // Parmi les plongeons où le jeu continue (18 déc. 2026 : avant, parmi tous les tirs, 0,6 au moins) : le but ou le gel arrête le jeu, et lui avec.
+  const continue_ = avec.filter(r => r.plonge && !r.but && !r.gele), couches = avec.filter(r => r.couche);
+  exiger(`… puis il reste couché ${dec1(PLONGEON.sol)} s, glissant sur son élan sans se replacer`, couches.length >= continue_.length * 0.8 && couches.length >= 5 && couches.every(r => r.bouge < PLONGEON.elan / PLONGEON.frein + 0.05), `${couches.length} couchés, il glisse de ${dec1(Math.max(0, ...couches.map(r => r.bouge)))} m au plus`);
   const centre = tirAuCoin('plongeon-centre', -0.3, -0.3);
   exiger('… un tir droit sur lui : pas de plongeon', !centre.plonge, centre.plonge ? 'il plonge' : 'il reste debout');
 }
@@ -2113,7 +2121,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     for (let i = 0; i < 100; i++) {
       const e = glaceVide(`visee-${cote}-${i}`), toi = e.patineurs[0];
       toi.p = parametresDuPatineur({ tir: cote });
-      Object.assign(toi, { x: LIGNE_BUT - 9, y: -2, cap: 0, vx: 0, vy: 0 });
+      Object.assign(toi, { x: LIGNE_BUT - 9, y: 2, cap: 0, vx: 0, vy: 0 });   // du côté du coin visé : de l'autre, le gardien, à 1,2 m de sa ligne, couvre tout le coin loin
       const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: 'toi' });
       jouer(e, { toi: { x: 0, y: 0 } }, 1.2);
       jouer(e, { toi: { x: 1, y: 0.8, tir: true } }, BATON.charge);
@@ -2131,7 +2139,8 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   };
   const t20 = tirs(20), t10 = tirs(10), t4 = tirs(4), dit = n => `${n.but} buts (${n.tiers} dans le tiers visé), ${n.gardien} sur le gardien, ${n.cote} à côté`;
   informer('cent frappés vers le même coin : Tir 20, 10, 4', `${dit(t20)} ; ${dit(t10)} ; ${dit(t4)}`);
-  exiger('la visée : le bâton choisit le coin, la cote Tir décide où la rondelle va — trois tireurs, trois résultats, dans l\'ordre', t20.but > t10.but + 10 && t10.but > t4.but + 10, `${t20.but}, ${t10.but} et ${t4.but} buts sur 100`);
+  // Entre un 10 et un 4, l'écart se voit surtout à côté du filet : le 4 rate plus, le gardien arrête autant les deux.
+  exiger('la visée : le bâton choisit le coin, la cote Tir décide où la rondelle va — trois tireurs, trois résultats, dans l\'ordre', t20.but > t10.but + 15 && t10.but > t4.but + 3 && t20.cote + 10 < t10.cote, `${t20.but}, ${t10.but} et ${t4.but} buts sur 100`);
   exiger('… un grand tireur la met dans le coin choisi, un mauvais à côté plus souvent', t20.tiers >= 0.9 * t20.but && t4.cote > t20.cote + 10, `${t20.tiers} sur ${t20.but} dans le tiers visé ; à côté : ${t20.cote} contre ${t4.cote}`);
   // Cent passes à un coéquipier qui attend à 12 m : où elle passe par rapport à sa lame (il ne la prend pas : on lit où elle va).
   const passes = jeu => {
