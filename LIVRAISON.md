@@ -11,7 +11,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 
 - [x] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
-- [x] **Les règles vraies** (4.118.0) : la page des règles corrigée pour La saison et le 82-0, le minimum vrai pour À cartes, Sur glace et Simulé ; le match au plateau s'appelle « match rapide », « exhibition » reste à Simulé — `check_clarte` (une phrase qui dit un fait est liée au code qui la rend vraie ; chaque mode du titre a sa section).
+- [x] **Les règles vraies** (4.127.0) : la page des règles corrigée pour La saison et le 82-0, le minimum vrai pour À cartes, Sur glace et Simulé ; le match au plateau s'appelle « match rapide », « exhibition » reste à Simulé — `check_clarte` (une phrase qui dit un fait est liée au code qui la rend vraie ; chaque mode du titre a sa section).
 - [ ] **Les histoires jamais tirées** (4.107.0) : les six de gros match et les six de ronde, à leur moment ; les réponses qui ne se voient pas dans la feuille.
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
@@ -96,7 +96,7 @@ Rien ne sort du jeu : les stats et la narration restent, rangées en quatre couc
 - [ ] À poser avec le devis de leur tranche : « ton jeu, ce soir » au résultat (rejouer le match sans tes cartes : le coût à mesurer) ; la règle du coach, sa pièce « ×1,1 » et l'intention du rival, à mesurer avant de les garder au départ ; la forme de la cote aux offres ; les missions du quart I.
 - [x] **Leur gardien garde enfin** (7 déc. ; JP : *corriger*) : au Rogue, chaque club adverse partait toujours son auxiliaire (`pickGoalie` lisait un club sans `jourCourant` comme un club à l'auxiliaire imposé ; sur sept sauvegardes de robot, le numéro un avait 0 départ). Corrigé : en saison la rotation, chacun à sa vraie part ; en séries leur numéro un chaque match ; « À surveiller · Leur filet » suit le gardien du soir. Mesuré en paires sur 64 graines (`mesure_run`) : le naïf passe de 86,4 à 76,1 points et se fait congédier 39 fois sur 64 au lieu de 31, le malin de 114,4 à 112,2 (congédié 7 fois au lieu de 8) ; les cinq bornes jugées restent vertes. `check_run` (34 vérifications) le tient.
 - [ ] La difficulté d'une première run, à reprendre à la tranche 4 (la sienne) : depuis que leur numéro un garde, le robot naïf se fait congédier 39 fois sur 64.
-- [x] La page des règles (`index.html`, « un loto de trois », « le prestige en ouvre plus ») a périmé pour le Rogue : corrigée phrase par phrase le 19 déc. 2026 (4.118.0), chaque phrase liée au code par `check_clarte` ; le carnet des maquettes la remplacerait encore, s'il se fait.
+- [x] La page des règles (`index.html`, « un loto de trois », « le prestige en ouvre plus ») a périmé pour le Rogue : corrigée phrase par phrase le 19 déc. 2026 (4.127.0), chaque phrase liée au code par `check_clarte` ; le carnet des maquettes la remplacerait encore, s'il se fait.
 
 ## Refonte · V25, la suite pour aujourd'hui (JP, 5 nov. : *une suite complète, pour aujourd'hui, c'est pour penser une refonte* ; *les modes de jeux doivent être séparés encore, c'est le moteur et les cartes et interface, événements et cie qui doivent changer*)
 
