@@ -1,4 +1,4 @@
-# 19 déc. 2026 - Les affiches d'avance, à la cédule (V34, tranche 2 bis ; 4.113.0)
+# 19 déc. 2026 - Les affiches d'avance, à la cédule (V34, tranche 2 bis ; 4.124.0)
 
 **Au Rogue et dans sa bêta, tes affiches se posent d'avance : à la Ligue › Cédule, chaque soir ordinaire du quart dit ce qu'il paierait, un toucher le pose, un autre le retire, jusqu'à sa mise au jeu ; le soir venu, il est déjà en affiche. Le même nombre, aucune force de plus.**
 
