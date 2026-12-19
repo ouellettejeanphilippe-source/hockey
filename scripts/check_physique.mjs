@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -1560,7 +1560,7 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   const aQuatre = (e, eq) => {
     const s = surGlace(e, eq).find(q => q.poste === 'AG');
     Object.assign(s, { surGlace: false, boxe: true, x: 3, y: -(W / 2 + 1.2), vx: 0, vy: 0 });
-    e.match.penalites.push({ id: s.id, equipe: eq, genre: 'accrochage', reste: MATCH.punition, avantage: MATCH.punition });
+    e.match.penalites.push({ id: s.id, equipe: eq, genre: 'accrochage', reste: mineure(e.match), avantage: mineure(e.match) });
   };
   // Le porteur à la pointe, à 12,5 m du filet, un coéquipier devant le gardien, personne sur lui : en avantage, il lance à
   // travers l'écran ; à forces égales, non (trop loin pour un bon tir).
@@ -1918,7 +1918,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   Object.assign(Gd, { x: s * (LIGNE_BUT + u), y: bord - 0.55, vx: 0, vy: 0, memoire: Array(40).fill({ x: s * (LIGNE_BUT + u), y: bord - 0.3, vx: 0, vy: 0, libre: true }) });
   const ev = jouer(e, {}, 1);
   const p = ev.find(x => x.type === 'punition');
-  exiger('le gardien qui joue la rondelle hors du trapèze : deux minutes, purgées par un patineur', !!p && p.gardien && p.equipe === 'B' && e.match.pim.B === MATCH.punition / 60 && !e.patineurs.find(q => q.id === p.qui).surGlace && droitSurGlace(e, 'B') === 4, p ? `${p.genre}, ${e.match.pim.B} min, ${droitSurGlace(e, 'B')} B à la mise en jeu` : ev.map(x => x.type).join(' ') || 'rien');
+  exiger('le gardien qui joue la rondelle hors du trapèze : deux minutes, purgées par un patineur', !!p && p.gardien && p.equipe === 'B' && e.match.pim.B === 2 && !e.patineurs.find(q => q.id === p.qui).surGlace && droitSurGlace(e, 'B') === 4, p ? `${p.genre}, ${e.match.pim.B} min, ${droitSurGlace(e, 'B')} B à la mise en jeu` : ev.map(x => x.type).join(' ') || 'rien');
 }
 {
   // LA CÉLÉBRATION : un but de A ; le jeu arrêté, ses coéquipiers patinent au buteur et s'y serrent, ceux de B non.
@@ -2028,7 +2028,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     return { e, s, pn, ev, recul: q.x - 10 };
   };
   const pres = bouscule('rudesse', 1), loin = bouscule('rudesse-loin', 3);
-  exiger("la rudesse après le sifflet : le bouton d'échec près d'un adversaire le bouscule, deux minutes sur-le-champ", !!pres.pn && pres.pn.genre === 'rudesse' && !pres.e.patineurs.find(x => x.id === pres.s.id).surGlace && pres.e.match.pim.A === MATCH.punition / 60 && pres.recul > 1 + RUDESSE.recul - 0.05, pres.pn ? `${pres.pn.genre}, ${pres.e.match.pim.A} min, reculé de ${dec1(pres.recul - 1)} m` : pres.ev.map(x => x.type).join(' ') || 'rien');
+  exiger("la rudesse après le sifflet : le bouton d'échec près d'un adversaire le bouscule, deux minutes sur-le-champ", !!pres.pn && pres.pn.genre === 'rudesse' && !pres.e.patineurs.find(x => x.id === pres.s.id).surGlace && pres.e.match.pim.A === 2 && pres.recul > 1 + RUDESSE.recul - 0.05, pres.pn ? `${pres.pn.genre}, ${pres.e.match.pim.A} min, reculé de ${dec1(pres.recul - 1)} m` : pres.ev.map(x => x.type).join(' ') || 'rien');
   exiger('… la mise en jeu, son club à quatre', droitSurGlace(pres.e, 'A') === 4 && surGlace(pres.e, 'A').length === 4, `${surGlace(pres.e, 'A').length} de A sur la glace`);
   exiger(`… à plus de ${dec1(RUDESSE.portee)} m de tout adversaire, rien`, !loin.pn, loin.pn ? loin.pn.genre : 'rien');
 }
@@ -2364,13 +2364,17 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const neuf = choixDeLAffiche(null, ['1993-94']), garde = choixDeLAffiche({ periode: 180 }, ['1993-94']), e = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), humain: null, ia: decisionIA });
   exiger('un joueur neuf joue des périodes de 2 min, le moteur aussi par défaut', neuf.periode === 120 && MATCH.periode === 120 && e.match.duree === 120 && e.match.reste === 120, `l'affiche ${neuf.periode} s, le moteur ${e.match.duree} s`);
   exiger('… et un réglage déjà mémorisé reste celui du joueur', garde.periode === 180, `${garde.periode} s`);
+  // LA PUNITION SUIT LA PÉRIODE (JP, 19 déc. 2026 : *pénalités plus courtes*) : une mineure est `PUNITION.part` de la période.
+  const court = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA });
+  exiger('une mineure dure sa part de la période (moins qu\'une période), la majeure 5/2 de plus', mineure(e.match) === 120 * PUNITION.part && mineure(court.match) === 60 * PUNITION.part && mineure(e.match) < e.match.duree / 2 && PUNITION.majeure === 2.5,
+    `${mineure(e.match)} s à 2 min, ${mineure(court.match)} s à 1 min, la majeure ${mineure(e.match) * PUNITION.majeure} s`);
 }
 
 /* ---------- les règles, écrites de là ---------- */
 {
   const r = reglesDeLaGlace();
   exiger('les règles de la glace se lisent du code', r.length >= 11 && r.every(l => /\d/.test(l)), `${r.length} lignes`);
-  exiger('… et disent les constantes', r.some(l => l.includes(`${Math.round(RONDELLE.masse * 1000)} g`)) && r.some(l => l.includes(`${Math.round(GARDIEN.reaction * 1000)} ms`)) && r.some(l => l.includes(`${PATIN.masse} kg`)) && r.some(l => l.includes(`${MATCH.punition / 60} minutes`)) && r.some(l => l.includes(`${Math.round(GARDIEN.trous.haut * 100)} %`)) && r.some(l => l.includes(`${MATCH.retraitGardien} s`)), 'la masse, la réaction, le poids, la punition, les trous, le retrait');
+  exiger('… et disent les constantes', r.some(l => l.includes(`${Math.round(RONDELLE.masse * 1000)} g`)) && r.some(l => l.includes(`${Math.round(GARDIEN.reaction * 1000)} ms`)) && r.some(l => l.includes(`${PATIN.masse} kg`)) && r.some(l => l.includes('deux minutes')) && r.some(l => l.includes(`${Math.round(MATCH.periode * PUNITION.part)} s de jeu`)) && r.some(l => l.includes(`${Math.round(GARDIEN.trous.haut * 100)} %`)) && r.some(l => l.includes(`${MATCH.retraitGardien} s`)), 'la masse, la réaction, le poids, la punition, les trous, le retrait');
 }
 
 verdict(`La physique de Sur glace · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
