@@ -326,6 +326,32 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
     },
     /* Ce que le direct a à dire sous la glace (le sort de ta carte), tenu `ms` : la pose suivante attend, et avec elle la ligne. */
     dire(fort, detail, ms) { dire(fort, detail); tenir(ms); vu = null; },
+    /* LA SITUATION DE L'ARRÊT, en une ligne au-dessus de la glace (V36 : jamais sur elle) ; vide, elle part. */
+    situer(html) {
+      let el = conteneur.querySelector('.gl-sit');
+      if (!el && html) { el = document.createElement('p'); el.className = 'gl-sit'; conteneur.prepend(el); }
+      if (el) { el.innerHTML = html || ''; el.hidden = !html; }
+    },
+    /* L'APERÇU DE LA CARTE CHOISIE À L'ARRÊT (V36, la maquette AC) : ceux qu'elle vise s'allument (cerclés d'or, plus gros), leur trio en halo, leur gardien
+       cerclé de rouge, une flèche pointillée du tireur vers leur filet ; le reste s'éteint. Une carte qui vise tout le club allume tes patineurs, sans flèche.
+       Rien d'écrit : la ligne dessous dit le chiffre. `a` : { cote, vise, trio, contre (des joueurs), club, fleche }, ou rien. */
+    apercu(a) {
+      if (!jeu) return;
+      jeu.classList.toggle('apercu', !!a);
+      const cles = (c, l) => new Set((l || []).filter(Boolean).map(p => `${c}:${getPlayerKey(p)}`));
+      const vise = cles(a && a.cote, a && a.vise), trio = cles(a && a.cote, a && a.trio), contre = cles(a && (a.cote === 'A' ? 'B' : 'A'), a && a.contre);
+      for (const [k, el] of faces) {
+        el.classList.toggle('vise', vise.has(k) || (!!a && a.club && k.startsWith(`${a.cote}:`) && !el.classList.contains('gardien')));
+        el.classList.toggle('trio', trio.has(k)); el.classList.toggle('contre', contre.has(k));
+      }
+      const vieille = jeu.querySelector('.gl-fleche'); if (vieille) vieille.remove();
+      const t = a && a.fleche && [...vise].map(k => faces.get(k)).find(Boolean);
+      if (!t) return;
+      // Du tireur vers leur filet : leur filet est au bout où ton club attaque.
+      const [x, y] = lieu(t), fx = versLeBout(a.cote, 0) ? 189 : 11, p = (u, v) => (debout ? [v / LARGEUR * 100, 100 - u / LONGUEUR * 100] : [u / LONGUEUR * 100, v / LARGEUR * 100]);
+      const [x1, y1] = p(x, y), [x2, y2] = p(fx, LARGEUR / 2), [cx, cy] = p((x + fx) / 2, y + (MILIEU - y) * 0.2);
+      jeu.insertAdjacentHTML('beforeend', `<svg class="gl-fleche" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" vector-effect="non-scaling-stroke"/></svg>`);
+    },
     /* `net` : un moment arrive (un tir, une mise en échec) ; la glace se pose tout de suite sur cette seconde, vite, pour que ceux qui le jouent y soient. */
     jouer(L, t, vitesse = 1, net = false) {
       if (!visage || !tags) return;

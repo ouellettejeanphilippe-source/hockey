@@ -139,7 +139,7 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
   const posees = s => (s.match(/<div class="cj-rangee"(.*)/s) || ['', ''])[1].split('aria-pressed="true"').length - 1, auBout = s => (s.match(/<div class="cj-groupe pas">(.*)/s) || ['', ''])[1];
   S.main.push({ id: 'jumelle', cle: o.carte.cle });
   const avant = html([]), apres = html([o.cle]);
-  exiger('deux exemplaires en main : un seul se pose, la jumelle attend au bout de la rangée, éteinte', posees(avant) === 0 && posees(apres) === 1 && !auBout(avant).includes('sa jumelle') && auBout(apres).includes('sa jumelle est déjà posée'),
+  exiger('deux exemplaires en main : un seul se choisit, la jumelle attend au bout de la rangée, éteinte', posees(avant) === 0 && posees(apres) === 1 && !auBout(avant).includes('sa jumelle') && auBout(apres).includes('sa jumelle est déjà choisie'),
     `${posees(apres)} carte posée, la jumelle ${auBout(apres).includes('sa jumelle') ? 'au bout' : 'ailleurs'}`);
 }
 

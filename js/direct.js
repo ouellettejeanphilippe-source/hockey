@@ -664,8 +664,8 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     // Le match à cartes : tout est joué jusqu'à cette seconde ; le moteur attend un choix, l'horloge s'arrête, la feuille d'arrêt monte.
     if (moteur && !fini && pause <= 0 && iEv >= ev.length && t >= borne() - 1e-9 && !moteur.fini()) {
       enArret = true; arret = borne(); t = arret; stop(); majBoard();
-      onglets.voir('glace');   // les cartes se déposent sur la glace : l'arrêt y ramène
-      moteur.onArret(reprendre);
+      onglets.voir('glace');   // l'arrêt se lit sur la glace : il y ramène
+      moteur.onArret(reprendre, glace);
       return;
     }
     if (!fini) { majBoard(); timer = requestAnimationFrame(tick); }

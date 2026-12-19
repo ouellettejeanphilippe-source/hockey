@@ -4193,7 +4193,20 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .live-sheet.debout .gl-dit { height: calc(1.3 * var(--t-3) + 1.3 * var(--t-2) + 8px); padding: var(--esp-1) 0; font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.02em; color: var(--encre-2); text-align: left; }
 .gl-dit > :is(strong, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gl-dit strong { font-size: var(--t-3); color: var(--encre); font-variant-numeric: tabular-nums; }
-.gl-dit .bon { color: var(--bon); } .gl-dit .moins { color: var(--mauvais); }
+.gl-dit .bon { color: var(--bon); } .gl-dit .moins { color: var(--mauvais); } .gl-dit .vise { color: var(--or); }
+/* L'arrêt, sur la glace du match à cartes (V36, tranche 3) : la situation en une ligne au-dessus ; la carte choisie allume son joueur (cerclé d'or, plus gros),
+   son trio en halo, leur gardien cerclé de rouge, sa flèche vers leur filet ; le reste s'éteint. Rien d'écrit dessus. */
+.gl-sit { margin: 0; padding-bottom: var(--esp-1); font: 700 var(--t-3)/1.25 var(--display); letter-spacing: 0.01em; color: var(--encre); }
+.gl-sit b { margin-right: var(--esp-1); font-size: var(--t-1); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }
+.gl-sit[hidden] { display: none; }
+.gl-jeu.apercu .gl-face { opacity: 0.35; transition: opacity 0.2s, transform 0.2s; }
+.gl-jeu.apercu .gl-face:is(.vise, .trio, .contre) { opacity: 1; }
+.gl-jeu.apercu .gl-face.vise { z-index: 4; transform: scale(1.3); border-color: var(--or); box-shadow: 0 0 0 4px color-mix(in srgb, var(--or) 45%, transparent); }
+.gl-jeu.apercu .gl-face.trio { box-shadow: 0 0 0 3px color-mix(in srgb, var(--or) 35%, transparent); }
+.gl-jeu.apercu .gl-face.contre { border-color: var(--mauvais); }
+.gl-fleche { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+.gl-fleche path { fill: none; stroke: var(--or); stroke-width: 3px; stroke-dasharray: 5 4; }
+@media (prefers-reduced-motion: reduce) { .gl-jeu.apercu .gl-face.vise { transform: none; } }
 .live-glace > .live-banniere { top: 100%; }
 @media (max-height: 699px) { .live-glace { display: none; } }
 .live-filtre { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); flex-wrap: wrap; padding: var(--esp-2) var(--esp-3) 0; font-size: var(--t-1); color: var(--encre-3); }
@@ -5318,7 +5331,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .amort small { color: var(--encre-2); line-height: 1.4; }
 /* Les feuilles par-dessus : l'arrêt, les deux cartes, le paquet, les unités, une fiche, le brassage, les règles. */
 #cartesModal .mc-voile { position: fixed; inset: 0; z-index: 5; background: color-mix(in srgb, var(--noir-pur) 66%, transparent); }
-#cartesModal .mc-voile.fixe { background: color-mix(in srgb, var(--noir-pur) 60%, transparent); }
 #cartesModal .feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; gap: var(--esp-2); max-width: 680px; max-height: 92dvh; margin: 0 auto; padding: var(--esp-3) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-radius: var(--r-2) var(--r-2) 0 0; border-top: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); font: 500 var(--t-2)/1.4 var(--corps); }
 #cartesModal .feuille.haute { height: 88dvh; }
 #cartesModal .fh { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
@@ -5327,13 +5339,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .fc { display: flex; flex-direction: column; gap: var(--esp-2); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #cartesModal .adt { color: var(--encre-2); line-height: 1.4; }
 #cartesModal .adt.fait { color: var(--bon); }
-#cartesModal .sit { font: 600 var(--t-3)/1.25 var(--display); }
-/* Qui saute sur la glace, en deux rangées : toi, puis eux. */
-#cartesModal .mc-glace { display: grid; gap: 2px; }
-#cartesModal .mc-glace p { margin: 0; font: 600 var(--t-2)/1.25 var(--display); color: var(--encre-2); }
-#cartesModal .mc-glace b { display: inline-block; min-width: 2.6em; color: var(--encre); text-transform: uppercase; }
-#cartesModal .eux { color: var(--encre-2); line-height: 1.3; }
-#cartesModal .liens { display: flex; flex-wrap: wrap; gap: 0 var(--esp-3); }
 #cartesModal .regles li { counter-increment: r; display: grid; grid-template-columns: 26px 1fr; gap: var(--esp-1); padding: var(--esp-2) 0; border-top: 1px solid var(--filet); line-height: 1.4; color: var(--encre-2); }
 #cartesModal .regles li::before { content: counter(r); font: 700 var(--t-3)/1.3 var(--display); color: var(--encre-3); }
 #cartesModal .regles { counter-reset: r; }
@@ -5358,7 +5363,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 /* LA RANGÉE DE L'ARRÊT (V36, docs/maquettes/v36-main-ac.html ; JP, 18 déc. 2026 : *la rangée de A, le verso de C*) : à plat sous la glace, qui glisse de côté,
    en trois groupes — ta main, le d'office gratuit, puis au bout « Pas à cet arrêt », éteintes, leur raison dans la boîte ; le compteur de la tête y mène, la tuile
    du bout ramène au début. Chaque carte par son dos lisible, 128 px : deux entières au téléphone, la troisième dépasse. */
-#cartesModal .cj-rangee { --dos-l: 128px; position: relative; flex: none; display: flex; gap: var(--esp-4); margin: 0 calc(-1 * var(--esp-3)); padding: var(--esp-3) var(--esp-3) var(--esp-1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+#cartesModal .cj-rangee { --dos-l: 128px; position: relative; flex: none; display: flex; gap: var(--esp-4); padding: var(--esp-3) var(--esp-3) var(--esp-1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 #cartesModal .cj-groupe { flex: none; display: grid; gap: var(--esp-1); align-content: start; }
 #cartesModal .cj-gtete { display: flex; align-items: center; gap: var(--esp-2); min-height: 44px; font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-2); }
 #cartesModal .cj-gtete span { letter-spacing: 0.04em; }
@@ -5390,46 +5395,40 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-dos.morte .cjd-boite { margin-top: 2px; }
 #cartesModal .cjd-pied { display: flex; justify-content: space-between; margin-top: auto; padding: 0 3px; font: 700 var(--t-1)/1.1 var(--display); color: var(--carte-encre-2); }
 #cartesModal .cjd-boite + .cjd-pied { margin-top: 0; }
-@media (prefers-reduced-motion: reduce) { #cartesModal .cj-carte.choisie .cj-dos { transform: none; } }
+/* Choisie, son pied devient « Touche : jouer » ; tenue vers le haut, elle se lève (le glisser la joue). */
+#cartesModal .cjd-jouer { margin-top: auto; padding: 1px var(--esp-1); border-radius: var(--r-0); background: var(--or); color: var(--encre-sur-or); font: 800 var(--t-1)/1.15 var(--display); letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
+#cartesModal .cjd-boite + .cjd-jouer { margin-top: 0; }
+#cartesModal .cj-carte.leve .cj-dos { transform: translateY(-18px); }
+#cartesModal .cj-carte.vient .cj-dos { animation: cj-vient 0.15s ease-out; }
+@keyframes cj-vient { from { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #cartesModal .cj-carte:is(.choisie, .leve) .cj-dos { transform: none; } #cartesModal .cj-carte.vient .cj-dos { animation: none; } }
+/* L'ARRÊT, SOUS LA GLACE (V36, docs/maquettes/v36-main-ac.html) : la feuille ne couvre plus le jeu — qui saute, la rangée des dos, le bas. Le direct se range pendant
+   l'arrêt (`a-l-arret`, js/arret.js) : ses onglets, son banc et ses commandes sont sous la feuille, sa glace prend la hauteur qui reste au-dessus (`--gl-h`). */
+#liveModal.a-l-arret .live-sheet > :is(.live-onglets, .live-etat, .live-controls, .live-filtre, .live-feed, .live-stats) { display: none; }
+#liveModal.a-l-arret .gl-cadre.debout { height: var(--gl-h); min-height: 0; }
+#cartesModal .feuille.moment { gap: 0; padding: 0 0 var(--safe-bas); border: 0; border-radius: 0; background: var(--noir); }
+#cartesModal .cj-unites { display: flex; align-items: center; gap: var(--esp-1); padding: var(--esp-1) var(--esp-3); }
+#cartesModal .cj-sep { flex: none; width: var(--esp-2); }
+#cartesModal .cj-u { flex: 1 1 0; min-width: 44px; max-width: 56px; min-height: 44px; display: grid; align-content: center; justify-items: center; gap: 3px; border: 2px solid transparent; border-radius: var(--r-1); background: var(--fond-3); font: 800 var(--t-3)/1 var(--display); color: var(--encre); }
+#cartesModal .cj-u.choisi { background: var(--encre); color: var(--noir); }
+#cartesModal .cj-u i { display: block; width: 70%; height: 5px; overflow: hidden; border-radius: var(--r-1); background: color-mix(in srgb, var(--encre) 18%, transparent); }
+#cartesModal .cj-u i::after { content: ''; display: block; width: var(--j); height: 100%; background: var(--bon); }
+#cartesModal .cj-u.choisi i::after { background: var(--noir); }
+#cartesModal .cj-bas { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) var(--esp-3); }
+#cartesModal .cj-lien { flex: none; min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; padding: 0 var(--esp-2); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre-2); font: 700 var(--t-2)/1.1 var(--display); text-align: center; }
+#cartesModal .cj-lien b { color: var(--encre); }
+#cartesModal .cj-budget { flex: none; display: inline-flex; align-items: center; gap: 5px; }
+#cartesModal .cj-budget i { width: 14px; height: 14px; border: 2px solid var(--or); border-radius: 50%; }
+#cartesModal .cj-budget i.plein { background: var(--or); }
+#cartesModal .cj-budget i.reserve { background: repeating-linear-gradient(45deg, var(--or) 0 2px, transparent 2px 4px); }
+#cartesModal .btn.cj-mej { flex: 1 1 auto; min-width: 0; min-height: 48px; display: inline-grid; align-content: center; justify-items: start; padding: var(--esp-1) var(--esp-4); font: 800 var(--t-3)/1.05 var(--display); text-align: left; }
+#cartesModal .cj-mej small { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.02em; opacity: 0.8; }
 @media (min-width: 1000px) {
   #cartesModal .cj-rangee { --dos-l: 150px; justify-content: safe center; }
   #cartesModal .cjd-nom { font-size: var(--t-3); }
   #cartesModal .cjd-fx { font-size: var(--t-3); }
   #cartesModal :is(.cjd-r, .cjd-boite, .cjd-pied) { font-size: var(--t-2); }
 }
-/* La zone de jeu, c'est la glace : calée sur la patinoire debout du direct (`caler`, js/arret.js), elle porte les cartes posées, le budget, « Au jeu » et deux liens ; elle s'allume quand la carte qu'on tient est dessus. */
-#cartesModal .cj-zone { position: fixed; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); padding: 12% 5% 9%; border: 3px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: 33% / 14%; background: color-mix(in srgb, var(--or) 12%, transparent); transition: background 0.15s, border-color 0.15s; }
-#cartesModal .cj-zone.vise { border-style: solid; border-color: var(--or); background: color-mix(in srgb, var(--or) 34%, transparent); }
-#cartesModal .cj-invite { padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); font: 700 var(--t-2)/1.2 var(--display); font-style: normal; text-align: center; text-transform: uppercase; letter-spacing: 0.04em; color: var(--or); }
-#cartesModal .cj-pied { padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: var(--noir); font: 600 var(--t-1)/1.25 var(--corps); text-align: center; }
-#cartesModal .cj-jouer { display: flex; align-items: center; gap: var(--esp-2); }
-#cartesModal .cj-jouer .btn { white-space: nowrap; }
-#cartesModal .cj-pts { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); }
-#cartesModal .cj-pts i { width: 12px; height: 12px; border: 2px solid var(--or); border-radius: 50%; }
-#cartesModal .cj-pts i.plein { background: var(--or); }
-/* Le détail de l'arrêt passe par-dessus la zone de jeu, opaque : dessous, la zone le traversait et ses mots ne se lisaient plus (vu à 390 px, 17 déc. 2026). */
-#cartesModal .cj-detail { position: relative; z-index: 2; padding: var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); box-shadow: 0 -8px 24px color-mix(in srgb, var(--noir-pur) 50%, transparent); }
-/* Qui saute : au bas de la glace, ton bout ; deux rangées de jetons de 44 px, le rang et les jambes, celui qui prend la mise en jeu à la couleur du club. */
-#cartesModal .cj-saute { flex: none; width: calc(100% + 36px); display: grid; gap: var(--esp-1); }
-#cartesModal .cj-zone.court { gap: var(--esp-1); padding: var(--esp-2); border-radius: var(--r-2); }
-#cartesModal .cj-zone.court .cj-saute { width: 100%; grid-template-columns: 4fr 3fr; }
-#cartesModal .cj-zone.court .cj-u { max-width: none; }
-#cartesModal .cj-zone.court .cj-jouer, #cartesModal .cj-zone.court .cj-liens { flex: none; }
-#cartesModal .cj-eux { flex: none; max-width: calc(100% + 36px); overflow: hidden; padding: 0 var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); font: 600 var(--t-1)/1.6 var(--display); letter-spacing: 0.02em; white-space: nowrap; text-overflow: ellipsis; color: var(--encre); }
-#cartesModal .cj-su { display: grid; gap: 2px; min-width: 0; }
-#cartesModal .cj-su small { overflow: hidden; padding-inline: var(--esp-1); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); font: 600 var(--t-1)/1.4 var(--display); letter-spacing: 0.02em; white-space: nowrap; text-overflow: ellipsis; color: var(--encre); }
-#cartesModal .cj-su > span { display: flex; gap: var(--esp-1); }
-#cartesModal .cj-u { flex: 1 1 0; min-width: 0; max-width: 56px; min-height: 44px; display: grid; align-content: center; justify-items: center; gap: 3px; padding: 0 var(--esp-1); border: 2px solid transparent; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 78%, transparent); font: 800 var(--t-3)/1 var(--display); color: var(--encre); }
-#cartesModal .cj-u.choisi { border-color: var(--or); background: var(--or); color: var(--noir); }
-#cartesModal .cj-u .bn-b { width: 100%; height: 6px; }
-#cartesModal .cj-u.choisi .bn-b { background: color-mix(in srgb, var(--noir) 25%, transparent); }
-#cartesModal .cj-u.choisi .bn-b i { background: var(--noir); }
-#cartesModal .cj-liens { display: flex; gap: var(--esp-1); white-space: nowrap; }
-#cartesModal .cj-liens .mc-lien { padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 72%, transparent); }
-.live-glace.arret .gl-jeu { opacity: 0.45; transition: opacity 0.2s; }
-/* À l'arrêt, la glace laisse la place à la rangée des dos (V36, tranche 2), plus haute que l'éventail : elle finit au-dessus d'elle. */
-.live-glace.arret .gl-cadre.debout { height: min(560px, calc(100dvh - 460px)); }
-#cartesModal .cj-carte.cj-fantome { position: fixed; z-index: 8; margin: 0; pointer-events: none; filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--noir-pur) 60%, transparent)); }
 /* Une carte de la main ne défile pas vers le haut : glissée, elle joue. La carte en grand couvre la feuille ; un toucher la referme. */
 #cartesModal .cj-grand { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-3); padding: var(--esp-4); }
 #cartesModal .cj-grand-face { position: relative; flex: none; width: min(84%, 330px); filter: drop-shadow(0 12px 28px color-mix(in srgb, var(--noir-pur) 70%, transparent)); }
@@ -5440,7 +5439,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) .fj-t { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); border-bottom: 2px solid var(--or); padding-bottom: var(--esp-1); }
 :is(#cartesModal, #runModal) .fj-t h4 { font: 800 var(--t-5)/1.05 var(--display); }
 :is(#cartesModal, #runModal) .fj-t em { flex: none; font: 700 var(--t-1)/1.1 var(--display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; color: var(--carte-encre-2); }
-#cartesModal .fj-choix { display: flex; flex-direction: column; gap: var(--esp-2); }
 :is(#cartesModal, #runModal) .fj-tx { line-height: 1.3; }
 #cartesModal .fj-cond { padding: var(--esp-1); border-radius: var(--r-1); font-weight: 700; line-height: 1.25; }
 #cartesModal .fj-cond.oui { background: var(--carte-oui); color: var(--carte-oui-encre); }
@@ -5449,7 +5447,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) .fj-faits > div { display: flex; justify-content: space-between; gap: var(--esp-2); padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--noir-pur) 14%, transparent); }
 :is(#cartesModal, #runModal) .fj-faits dt { color: var(--carte-encre-2); }
 :is(#cartesModal, #runModal) .fj-faits dd { margin: 0; font: 700 var(--t-3)/1.2 var(--display); text-align: right; }
-#cartesModal .fj-ligne { margin: 0; font: 700 var(--t-2)/1.3 var(--display); color: var(--carte-encre-2); }
 /* Alignement › Paquet, au bureau : ton paquet sur une table, quatre cartes de front au téléphone, ses places vides ; la fiche de la carte touchée, sous la table. */
 #runModal .cj-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin-bottom: 12px; }
 #runModal .cj-vide { aspect-ratio: 5 / 7; border-radius: var(--r-1); box-shadow: inset 0 0 0 1.5px var(--filet); }
@@ -5466,15 +5463,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 .rn-pile > span { display: grid; gap: 3px; }
 .rn-pile small { font: 700 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
 .rn-pile b { font: 700 var(--t-3)/1 var(--display); color: var(--or); }
-/* Les deux cartes de l'arrêt, face à face. */
-#cartesModal .cj-duo { display: flex; flex-direction: column; gap: var(--esp-1); width: min(100%, 150px); }
-#cartesModal .cj-duo:last-child { margin-left: auto; }
-#cartesModal .cj-duo small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
 #cartesModal .btn.brasser { width: 100%; border: 1.5px dashed var(--or); color: var(--or); background: color-mix(in srgb, var(--or) 10%, var(--fond-1)); }
-#cartesModal .btn.petit { flex: none; }
-#cartesModal .pa-c { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: var(--esp-1); }
-#cartesModal .pa-c i { align-self: center; font: 700 var(--t-1)/1 var(--display); font-style: normal; text-transform: uppercase; color: var(--encre-3); }
-#cartesModal .pa-r { color: var(--encre-2); line-height: 1.3; }
 /* Les listes d'une feuille : unités, joueurs, badges, cartes jouées. */
 #cartesModal .mc-lg { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); }
 #cartesModal .mc-lg h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--esp-2); font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); }

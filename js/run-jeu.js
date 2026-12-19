@@ -466,7 +466,6 @@ let couche = null, C = null, modeDuMatch = 'jouer';
 const surLaCouche = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !C) return; const g = GESTES_DE_L_ARRET[b.dataset.a]; if (g && g(b.dataset.v) !== true) rendreLaCouche(); };
 const rendreLaCouche = () => { if (couche && C) couche.innerHTML = feuilleHtml(C.M); };
 function fermerLaCouche() {
-  if (C) clearTimeout(C.minuterie);
   lacherLeBanc();
   if (couche) couche.remove();
   couche = null; C = null;
@@ -505,7 +504,7 @@ function ouvrirLeMatchACartes() {
   document.body.classList.add('cartes-ouvert');
   couche.addEventListener('click', surLaCouche);
   brancherLaMain(couche, rendreLaCouche);
-  C = { M, feuille: null, bulle: '', pres: null, tVu: 0, retour: null, retourArret: null, reprendre: null, minuterie: null, res: null };
+  C = { M, feuille: null, bulle: '', pres: null, tVu: 0, retour: null, reprendre: null, res: null };
   brancherLArret({ esc, mug: headshotHtml, court: c => teamShort(M[c].T), vif: c => couleurVive(M[c].T.tag, M[c].T), E: C, rendre: rendreLaCouche,
     noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler });
   if (M.fini) { siffler(); const res = C.res; fermerLaCouche(); return apresLeMatch(res); }
@@ -516,7 +515,7 @@ function ouvrirLeMatchACartes() {
     onTermine: () => { if (S !== seance || !C) return; siffler(); const res = C.res; fermerLaCouche(); apresLeMatch(res); },
     moteur: {
       borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t), humain: M.humain || 'A',
-      onArret: reprendre => { C.reprendre = reprendre; C.feuille = { sorte: 'moment' }; rendreLaCouche(); },
+      onArret: (reprendre, glace) => { C.reprendre = reprendre; C.glace = glace; C.feuille = { sorte: 'moment' }; rendreLaCouche(); },
       // Un soir ordinaire, le coach joue chaque arrêt qui reste (gardés comme les tiens) ; un gros match n'a pas de « Passer à la fin ».
       auBout: ordinaire ? () => { let garde = 0; while (!M.fini && garde++ < 80) { noterLeGeste(S, M, { carte: 'coach' }); avancer(M, 'coach'); } garder(); C.feuille = null; C.reprendre = null; rendreLaCouche(); siffler(); } : null,
     } });

@@ -34,14 +34,14 @@ export function faceDeJeu(c) {
  * le prix dans le rond du numéro et le nom, qui va à la ligne sans jamais rétrécir ; la ligne d'effet ; le tableau (vise, coûte, durée) ;
  * la boîte (la condition remplie ou non, sa phase, ou pourquoi elle ne se joue pas ici) ; l'usage et le niveau au pied. On lit tout
  * sans toucher ; l'illustration, elle, est au recto (`faceDeJeu`), en grand et quand la carte est jouée. Partout ailleurs, `faceDeJeu`.
- * `d` : { fam (att, def, rob, jeu, base, adj, maudite), prix, nom, fx, vise, coute, duree, boite: { ton (oui, non ou rien), texte }, usage (rien : pas de pied), niveau, morte }.
+ * `d` : { fam (att, def, rob, jeu, base, adj, maudite), prix, nom, fx, vise, coute, duree, boite: { ton (oui, non ou rien), texte }, usage (rien : pas de pied), niveau, morte, jouer (choisie : son pied devient « Touche : jouer ») }.
  */
 export function dosLisible(d) {
   const rang = (mot, v) => (v ? `<span class="cjd-r"><i>${mot}</i><b>${esc(v)}</b></span>` : '');
   const tab = rang('Vise', d.vise) + rang('Coûte', d.coute) + rang('Durée', d.duree);
   return `<span class="cj-dos fam-${d.fam}${d.morte ? ' morte' : ''}"><span class="cjd-tete"><span class="cjd-no" aria-hidden="true">${d.prix}</span><span class="cjd-nom">${esc(d.nom)}</span></span>`
     + `${d.fx ? `<span class="cjd-fx">${esc(d.fx)}</span>` : ''}${tab ? `<span class="cjd-tab">${tab}</span>` : ''}${d.boite ? `<span class="cjd-boite${d.boite.ton ? ` ${d.boite.ton}` : ''}">${esc(d.boite.texte)}</span>` : ''}`
-    + `${d.usage ? `<span class="cjd-pied"><span>${esc(d.usage)}</span><span aria-hidden="true">${'◆'.repeat(d.niveau || 0)}</span></span>` : ''}</span>`;
+    + `${d.jouer ? '<span class="cjd-jouer">Touche : jouer</span>' : d.usage ? `<span class="cjd-pied"><span>${esc(d.usage)}</span><span aria-hidden="true">${'◆'.repeat(d.niveau || 0)}</span></span>` : ''}</span>`;
 }
 
 /*
