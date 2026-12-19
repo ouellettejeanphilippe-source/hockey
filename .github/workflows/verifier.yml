@@ -419,9 +419,16 @@ jobs:
   # main n'a pas de règle de protection, exprès : build-data.yml y pousse les données du lundi, et un dépôt
   # personnel ne laisse pas GitHub Actions contourner une protection. Une PR qui ne doit pas partir s'ouvre
   # en brouillon, ou porte l'étiquette « attends-moi ».
+  #
+  # UN TERRAIN SAUTÉ N'EST PAS UN ÉCHEC (19 déc. 2026). Sans fonction d'état, `if` sous-entend `success()`, qui exige
+  # que TOUTE la chaîne des travaux en amont ait réussi : une PR de docs seulement saute `sur-table`, et `fusionner`
+  # sautait avec lui, `verifier` vert ou non (#561 et #562, fusionnées à la main). C'est `verifier` qui juge les six
+  # travaux — un échec le rend rouge, seul `sur-table` peut être sauté ; `fusionner` ne lit donc que son verdict.
   fusionner:
     needs: verifier
     if: >-
+      always() && !cancelled() &&
+      needs.verifier.result == 'success' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !github.event.pull_request.draft &&
