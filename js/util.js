@@ -144,8 +144,11 @@ function graineDe(x) {
   return (h1 ^ h2) >>> 0;
 }
 
-/** Un générateur sfc32 sur une graine 32 bits, uniforme dans [0, 1). */
-export function generateur(graine) {
+/**
+ * Un générateur sfc32 sur une graine 32 bits, uniforme dans [0, 1). `suivant.etat()` rend ses quatre mots, et
+ * `generateur(graine, etat)` repart d'eux au tirage près : la sauvegarde d'un match de Sur glace (js/physique.js `figer`).
+ */
+export function generateur(graine, etat = null) {
   let a = 0x9e3779b9, b = 0x243f6a88, c = 0xb7e15162, d = graineDe(graine) | 0;
   const suivant = () => {
     a |= 0; b |= 0; c |= 0; d |= 0;
@@ -157,7 +160,9 @@ export function generateur(graine) {
     c = c + t | 0;
     return (t >>> 0) / 4294967296;
   };
-  for (let i = 0; i < 12; i++) suivant();   // on jette l'échauffement
+  suivant.etat = () => [a, b, c, d];
+  if (etat) [a, b, c, d] = etat;
+  else for (let i = 0; i < 12; i++) suivant();   // on jette l'échauffement
   return suivant;
 }
 
