@@ -1129,6 +1129,7 @@ function pieceNeuve(eq, role, p, r, c) {
     etourdi: 0,          // tours où la pièce ne peut pas agir
     agi: false,          // a déjà agi dans la main courante
     deplace: false,      // a déjà patiné dans la main courante
+    poste: null,         // le poste de la formation qu'elle tient (`formationDe`) : une pièce neuve n'en tient aucun
   };
 }
 
@@ -3399,6 +3400,13 @@ const FORECHECK = 2;
  * L'ÉCRAN pour les deux clubs. Le club du haut, qui attaque vers le bas, avait donc ses ailes à l'envers : son ailier
  * de son côté 45 % du temps (89 % pour l'autre), ses ailes croisées 38 % du temps.
  *
+ * LE POSTE TENU COLLE (18 déc. 2026). `partager` garde un joueur au poste qu'il tient (`COLLE.change` : il ne le
+ * lâche que pour un trajet nettement plus court), mais il faut lui dire lequel, et la table ne le lui disait pas :
+ * `COLLE.change` ne jouait jamais, et deux pièces à peu près à égale distance échangeaient leurs postes d'une main à
+ * l'autre. Chaque pièce porte maintenant le sien (`piece.poste`, rien pour une pièce neuve). Mesuré sur 40 matchs IA
+ * contre IA, d'une main d'un club à la suivante, la rondelle à une case au plus : un poste changeait 26,7 % des mains,
+ * 18,3 % depuis, et les allers-retours de poste tombent de 62 à 25 (`check_table` le borne).
+ *
  * Les unités de la table : u = 0 au centre, ±0,5 aux lignes bleues, ±1,5 aux lignes des buts ; c = −1 à la bande de
  * gauche, +1 à celle de droite, face au filet attaqué.
  */
@@ -3419,7 +3427,7 @@ function formationDe(m, cote) {
   const eq = eqDe(m, cote), but = eq.but, sens = sensDe(but);
   const p = porteur(m), pos = p || libre(m);
   const pieces = eq.pieces.filter(x => !x.gardien && enJeu(m, x));
-  const cle = `${cote}|${pos ? `${pos.r},${pos.c}` : ''}|${p ? p.eq + p.role : ''}|${pieces.map(x => `${x.role}${x.r},${x.c}`).join(' ')}`;
+  const cle = `${cote}|${pos ? `${pos.r},${pos.c}` : ''}|${p ? p.eq + p.role : ''}|${pieces.map(x => `${x.role}${x.r},${x.c}${x.poste || ''}`).join(' ')}`;
   if (formationVue && formationVue.m === m && formationVue.cle === cle) return formationVue.postes;
   const sP = pos ? borne(profondeur(pos.r, but), 0, LONGUEUR) : LONGUEUR / 2;
   const cP = pos ? borne((pos.c - BUT_COL) / BUT_COL * sens, -1, 1) : 0;
@@ -3431,11 +3439,11 @@ function formationDe(m, cote) {
   // Le porteur tient le poste le plus près de lui : les autres se partagent le reste.
   if (nous && pieces.includes(p) && p.role !== 'X') {
     const o = ou(p), le = libres.reduce((a, b) => (Math.hypot(a.x - o.x, a.y - o.y) <= Math.hypot(b.x - o.x, b.y - o.y) ? a : b));
-    postes[p.role] = le; libres = libres.filter(x => x !== le);
+    postes[p.role] = le; p.poste = le.role; libres = libres.filter(x => x !== le);
   }
   const autres = pieces.filter(x => x.role !== 'X' && !postes[x.role]);
-  const part = partager(autres.map(x => ({ id: x.role, ...ou(x), naturel: estDefenseur(x) ? 'D' : x.role })), libres);
-  for (const x of autres) postes[x.role] = part[x.role];
+  const part = partager(autres.map(x => ({ id: x.role, ...ou(x), role: x.poste, naturel: estDefenseur(x) ? 'D' : x.role })), libres);
+  for (const x of autres) { postes[x.role] = part[x.role]; x.poste = part[x.role].role; }
   if (pieces.some(x => x.role === 'X')) postes.X = { x: sDe(P.C.u) * CASE_M, y: (P.C.c + (P.C.c > 0 ? -SIXIEME_C : SIXIEME_C)) * BUT_COL * CASE_M };
   for (const role of Object.keys(postes)) postes[role] = { s: postes[role].x / CASE_M, c: postes[role].y / CASE_M };
   formationVue = { m, cle, postes };
