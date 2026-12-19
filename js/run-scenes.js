@@ -859,7 +859,7 @@ function pageCeSoir(S, V) {
   // LA BÊTA (V35, § 3.3) : un soir ordinaire au choix, « Simuler » (le match d'aujourd'hui) ou « Au match » aux cartes ; un gros match, aux cartes seulement.
   const jouer = !R.cartes ? [bt(duel ? 'Au combat' : 'Au match', 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: petit(paie) })]
     : duel ? [bt('Au combat', 'jouer-cartes', { cls: 'rn-combat', off: !c.chance, petit: petit(paie) })]
-      : [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · 8 à 11 arrêts') })];
+      : [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · environ 9 arrêts') })];
   const pied = bas(...(serie ? [bt('Le tableau', 'retour-tableau')] : []), ...jouer);
   const vues = duel ? [...VUES_DES_CLUBS, ['duel', 'Le duel']] : VUES_DES_CLUBS, vue = vues.some(x => x[0] === V.vue) ? V.vue : null;
   const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle), surveiller = surveillerHtml(S, T, vedette), leurs = leurAlignement(S, club, jeu);
