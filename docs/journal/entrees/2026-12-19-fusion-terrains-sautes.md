@@ -1,0 +1,2 @@
+**Une PR prête et verte se fusionne seule même quand un terrain du CI a été sauté : une PR de docs seulement restait ouverte, `verifier` vert** (JP, 19 déc. : *répare la condition de `fusionner`*).
+.github/workflows/verifier.yml (`fusionner` : `always() && !cancelled() && needs.verifier.result == 'success'`, la garde du brouillon et de « attends-moi » inchangées), CLAUDE.md (« Les PR et la fusion »). Éprouvé sur cette PR même, qui ne touche que .github et docs et saute `sur-table`.
