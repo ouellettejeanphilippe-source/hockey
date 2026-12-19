@@ -5397,7 +5397,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cjd-pied { display: flex; justify-content: space-between; margin-top: auto; padding: 0 3px; font: 700 var(--t-1)/1.1 var(--display); color: var(--carte-encre-2); }
 #cartesModal .cjd-boite + .cjd-pied { margin-top: 0; }
 /* Choisie, son pied devient « Touche : jouer » ; tenue vers le haut, elle se lève (le glisser la joue). */
-#cartesModal .cjd-jouer { margin-top: auto; padding: 1px var(--esp-1); border-radius: var(--r-0); background: var(--or); color: var(--encre-sur-or); font: 800 var(--t-1)/1.15 var(--display); letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
+#cartesModal .cjd-jouer { justify-content: center; margin-top: auto; padding: 1px var(--esp-1); border-radius: var(--r-0); background: var(--or); color: var(--encre-sur-or); font: 800 var(--t-1)/1.15 var(--display); letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
 #cartesModal .cjd-boite + .cjd-jouer { margin-top: 0; }
 #cartesModal .cj-carte.leve .cj-dos { transform: translateY(-18px); }
 #cartesModal .cj-carte.vient .cj-dos { animation: cj-vient 0.15s ease-out; }
@@ -5424,6 +5424,9 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-budget i.reserve { background: repeating-linear-gradient(45deg, var(--or) 0 2px, transparent 2px 4px); }
 #cartesModal .btn.cj-mej { flex: 1 1 auto; min-width: 0; min-height: 48px; display: inline-grid; align-content: center; justify-items: start; padding: var(--esp-1) var(--esp-4); font: 800 var(--t-3)/1.05 var(--display); text-align: left; }
 #cartesModal .cj-mej small { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.02em; opacity: 0.8; }
+/* Un carton plein cède dans l'ordre (js/carte-jeu.js `ajusterLesDos`) : le pied, la boîte en court, la rangée « Coûte ». */
+#cartesModal .cj-dos.sans-pied .cjd-pied, #cartesModal .cj-dos.sans-cout .cjd-r.cout, #cartesModal .cjd-court, #cartesModal .cj-dos.boite-courte .cjd-long { display: none; }
+#cartesModal .cj-dos.boite-courte .cjd-court { display: inline; }
 @media (min-width: 1000px) {
   #cartesModal .cj-rangee { --dos-l: 150px; justify-content: safe center; }
   #cartesModal .cjd-nom { font-size: var(--t-3); }
