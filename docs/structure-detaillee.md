@@ -5,16 +5,18 @@ Refait le 31 octobre 2026 (version 2.9.2, moteur S136, cotes v30) ; les Actions 
 ## La racine et les Actions
 
 ```
-.github/workflows/verifier.yml    Action « Vérifier », à chaque PR et à chaque poussée sur main : une étape par
-                            garde-fou (check_coquille, check_graine, check_empreinte, check_ballottage,
-                            check_lancee, check_moments_si, check_gros LIGUES=4, check_commentaire,
-                            check_feuilles sur une ligue, check_parts, check_table, check_regles MATCHS=80,
-                            check_ratings, check_traits, check_fiches, check_clarte, check_lexique,
-                            check_lisibilite, check_glace, check_pouvoirs MESURE=0 N=20,
-                            check_mort, check_css), puis tout.mjs (les 35 rapides), check_actions, et dans
-                            Chromium le smoke à 390 px, smoke_table et check_hauteur, puis le Rogue :
-                            check_scene, essai_run, mesure_run GRAINES=64 FILS=4. Le travail « fusionner »
-                            fusionne la PR quand tout est vert.
+.github/workflows/verifier.yml    Action « Vérifier », à chaque PR et à chaque poussée sur main, en six travaux
+                            parallèles (19 déc. 2026 ; ~20 min au mur) : moteur (check_coquille, check_graine,
+                            check_empreinte, check_ballottage, check_lancee, check_dette, check_arret,
+                            check_surveillance, check_dernier, check_moments_si, check_gros LIGUES=4,
+                            check_commentaire, check_feuilles sur une ligue, check_parts, check_ratings,
+                            check_traits, check_fiches, check_clarte, check_lexique, check_lisibilite, check_glace,
+                            check_pouvoirs MESURE=0 N=20, check_mort, check_css, puis tout.mjs) ; sur-table
+                            (check_table, check_regles MATCHS=80) ; juges-lents (check_duel, check_suivis,
+                            check_chiffres, check_retours, check_jambes, check_paliers) ; navigateur (check_actions,
+                            le smoke à 390 px, smoke_table, check_hauteur, essai_arret, check_dos, essai_synchro) ;
+                            rogue-ecran (check_scene, essai_run) ; rogue-mesure (mesure_run GRAINES=64 FILS=4).
+                            Le verdict « verifier » les attend tous ; « fusionner » fusionne la PR quand il est vert.
 .github/workflows/build-data.yml  Action « Bâtir les données » : les shards depuis l'API LNH (modes bios, rerate,
                             seed, full) ; chaque lundi, la saison du calendrier, écrite une fois finie (--refresh-current)
 index.html                  la page unique : l'en-tête du club, les sections (Bureau, Joueurs, Lignes, Ligue),
@@ -109,7 +111,7 @@ scripts/sonde_gros_matchs.mjs combien de gros matchs par saison
 
 ### Vérifier (chacun passe par verdict.mjs et pose le code de sortie)
 
-Dans `tout.mjs` (les 35 rapides, moins de quinze secondes chacun ; le CI les enchaîne) :
+Dans `tout.mjs` (les rapides, moins de quinze secondes chacun ; le CI les enchaîne ; la liste complète est `RAPIDES`, scripts/tout.mjs) :
 
 ```
 check_glace             la position d'un tir lue de la feuille, le danger, les icônes du tireur
@@ -162,23 +164,23 @@ mesure_carriere         une carrière du Rogue de bout en bout (V33) : le malin 
 check_pouvoirs          le banc qui compte (V29, tranche 1 ; js/pieces.js) : les tables, le compte pur (un badge à son palier, le second à moitié, la marche à son seuil, la borne d'un canal, le banc plein, leur banc en séries), les vrais entraîneurs, puis chaque pièce en paires contre un banc vide (rien sous son premier seuil, notée aux trois périodes à chaque marche, vue du bon côté de la feuille) ; une minute (N, PIECES) ; MESURE=0 N=20 en CI, sans les chiffres de valeur
 check_gros              les gros matchs : au 82-0, trois périodes vues, sans choix ; en séries d'une run, leur banc commence à la troisième ronde (0, 0, 1 puis 1 pièce), ses pièces sont notées à la feuille et il te coûte des buts ; en CI (LIGUES)
 check_moments_si        les moments (MOMENTS_SI, js/sim.js) : un effet d'un moment ne joue que son soir, rien ne se lit d'avance, chaque moment arrive dans des saisons du robot malin ; une demi-minute
-check_duel              le duel sans plan (V29, tranche 1 bis) : trois périodes et leur intention, aucun plan, la dominante du rival devant, chaque intention dite en vraies stats (`leurJeuEnStats`), deux clubs égaux entre 40 et 55 % ; une demi-minute, à la main
-check_effets            chaque effet d'une réponse d'histoire, en paires : il se voit dans la feuille d'un soir où il joue, sa force bornée par son niveau ; une vingtaine de minutes (N, IDS, DETAIL=1)
+check_duel              le duel sans plan (V29, tranche 1 bis) : trois périodes et leur intention, aucun plan, la dominante du rival devant, chaque intention dite en vraies stats (`leurJeuEnStats`), deux clubs égaux entre 40 et 55 % ; une demi-minute, au CI (juges-lents)
+check_effets            chaque effet d'une réponse d'histoire, en paires : il se voit dans la feuille d'un soir où il joue, sa force bornée par son niveau ; une minute et demie à quatre fils (N, IDS, DETAIL=1) ; rouge au 19 déc. (six réponses ne se voient pas)
 check_packs             les deux pochettes du bureau selon le niveau des joueurs : pures, aux taux de leur métal, l'Époque un Pilier ou mieux de sa décennie et de son poste, la brillante à la vedette ; une seconde et demie, dans tout.mjs (PACKS)
 ```
 
-À lancer à part (trop lents pour `tout.mjs`, ou à la main) :
+À lancer à part (trop lents pour `tout.mjs`, ou à la main) ; le temps et le verdict de chacun au 19 déc. 2026 sont dans
+`.claude/rules/tests.md`, « Les juges à la main » :
 
 ```
-check_gardiens, check_jambes (une minute), check_chiffres (une minute), check_affinite (trois minutes),
-check_retours (deux minutes ; GRAINES), check_suivis (GRAINES), check_paliers (LIGUES), check_series_pas (S79),
-check_force (la fiche suit la force ; LIGUES), check_possession (Sur glace : la possession, les revirements et la
-défensive sur des matchs de l'IA ; GLACE_MATCHS), check_refonte (un gros changement se mesure à ce qui part, 4 nov.
-2026 : le diff de la branche contre main, chaque nom de « Ce qui part » du devis parti, chaque fichier de « Ce qu'il
-touche » dans le diff ; à la main, avant la PR d'une refonte).
-Rouges ou muets depuis avant la V28, tranche 4 (docs/refonte-v28-4.md) : check_robot (le robot « premier Signer » du
-82-0, 40 saisons ; SAISONS, FILS), check_banque (ce que le moteur joue d'une décision de carte ; une douzaine de
-minutes), check_situations (ne démarre plus depuis la V25 A1).
+Dans tout.mjs depuis l'audit du 19 déc. : check_brouillard, check_cible, check_series_pas, check_banque (réparé).
+Au CI (travail juges-lents) : check_duel, check_suivis, check_chiffres, check_retours, check_jambes, check_paliers.
+Verts, à la main : check_possession (Sur glace ; GLACE_MATCHS), check_pareil, mesure_rencontres, mesure_carriere.
+Rouges, à trancher par JP : check_situations (réparé, il redémarre ; la case vide et la force du club),
+check_force (LIGUES), check_monotonie (ESSAIS), check_affinite, check_robot (SAISONS, FILS), check_gardiens, check_effets
+(N, IDS, DETAIL=1). Rouge exprès : check_suppression (la défensive par joueur ne tient pas).
+check_refonte : un gros changement se mesure à ce qui part (le diff de la branche contre main ; à la main, avant la PR
+d'une refonte).
 ```
 
 ### Dans Chromium (Playwright ; l'adresse du jeu en argument)
