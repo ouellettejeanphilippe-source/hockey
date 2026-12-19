@@ -457,12 +457,11 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       // Une entrée de carte (un arrêt et ses deux cartes, une tentative, une carte rendue) entre dans le même fil.
       if (e.type === 'carte') {
         ligne(`jeu-carte ${e.cote === 'A' ? 'a' : e.cote === 'B' ? 'b' : 'deux'}${e.fort ? ' fort' : ''}`, `<span class="live-tps">${tempsDeJeu(Math.min(e.instant, 64.999))}</span>${e.cote ? ctx.logo(equipe(e.cote).tag, 13, equipe(e.cote)) : ''}<span>${e.html}</span>`, e.cote ? couleurs(e.cote) : '');
-        // Le verdict de ta carte se pose sur la glace le temps de le lire, puis s'en va de lui-même.
-        if (e.verdict && zoneGlace && !muet && vitesse < 4) {
-          zoneGlace.querySelectorAll('.gl-verdict').forEach(el => el.remove());
-          zoneGlace.insertAdjacentHTML('beforeend', e.verdict);
-          const el = zoneGlace.lastElementChild; el.addEventListener('animationend', () => el.remove()); setTimeout(() => el.remove(), 2400);
-          return Math.max(e.pause || 0, 1100);
+        // Le verdict de ta carte se dit sous la glace (jamais sur elle : JP, 18 déc. 2026), le temps de le lire.
+        if (e.verdict && glace && !muet && vitesse < 4) {
+          const v = e.verdict, tenu = Math.max(e.pause || 0, 1100);
+          glace.dire(`<span class="${v.ton}">${ctx.esc(v.mot)}</span> · ${ctx.esc(v.nom)}`, ctx.esc(v.texte), tenu);
+          return tenu;
         }
         return e.pause || 0;
       }
@@ -536,13 +535,13 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       if (muet) return 0;
       const cell = board.querySelector(`[data-cote="${e.cote}"]`);
       cell.classList.remove('flash'); void cell.offsetWidth; cell.classList.add('flash');
-      // La bannière de but, aux couleurs du marqueur, le temps de la pause.
+      // La bannière de but, aux couleurs du marqueur, le temps de la pause : sous le tableau, ou sous la glace quand elle est là (jamais par-dessus le jeu : JP, 18 déc. 2026).
       const ban = document.createElement('div');
       ban.className = 'live-banniere';
       ban.setAttribute('style', couleurs(e.cote));
       // Le visage du marqueur dans la bannière : c'est lui qu'on célèbre.
       ban.innerHTML = `${ctx.mug ? `<span class="live-visage">${ctx.mug(b.marqueur)}</span>` : ''}<span class="live-ban-txt"><span>${b.gagnant ? 'BUT GAGNANT' : 'BUT'}${b.an ? ' · AN' : b.dn ? ' · DN' : ''}</span><b>${ctx.esc(nom(b.marqueur))}</b></span>`;
-      board.appendChild(ban);
+      (zoneGlace && zoneGlace.offsetParent ? zoneGlace : board).appendChild(ban);
       // Ton but, ou un but en fin de match, se savoure plus longtemps.
       const p = equipe(e.cote).isPlayer || b.instant >= 56 ? 2200 : PAUSE_BUT;
       ban.style.animationDuration = `${p / 1000 + 0.2}s`;

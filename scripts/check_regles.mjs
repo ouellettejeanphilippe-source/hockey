@@ -28,10 +28,10 @@ import {
   statsDeTable, uniteDe, changerUnite, souffleDe, souffleMax, PUNITION_TOURS, peutJouer, deplacementsDe, ciblesEchecDe,
   reglesDuPlateau, peutTirerDe, distanceAuFilet, PORTEE_TIR, caseJouable, estFilet, ROLES_PROLONGATION,
   TRAJETS, caseDeLaRondelle, PORTEE_RELANCE, FILET_HAUT, MJ_FOND, MJ_NEUTRE,
-  deplacer, appliquerPasse, appliquerTir, appliquerEchec, ciblesFondDe,
+  deplacer, appliquerPasse, appliquerTir, appliquerDevie, appliquerEchec, ciblesFondDe,
   enJeu, passer, tirer, mettreEnEchec, voler,
   peutBouger, appliquerDejouer, peutRetirerGardien, retirerGardien, expliquerGeste, modEsquive,
-  modTir, chancesDe, PERIODES_ECLAIR,
+  modTir, chancesDe, PERIODES_ECLAIR, finirPresence, relanceIA,
 } from '../js/table.js';
 import { adverse } from '../js/util.js';
 
@@ -548,6 +548,58 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const ok = retirerGardien(m, 'A');
     juger('mené d\'un but à la dernière possession, le joueur sort son gardien : six patineurs, filet désert',
       avant && ok && m.A.desert && m.A.piece_g.sorti && m.A.pieces.length === 6 && m.fil[0].genre === 'desert', `permis=${avant} fait=${ok} pièces=${m.A.pieces.length}`);
+  }
+  // 15b. Six bogues de la relecture (18 déc. 2026), chacun sur une scène posée, sans tirage.
+  {
+    // Le sifflet armé à la fin de la troisième ne repart pas de la prolongation.
+    const { m } = scene({ 'A-C': [Z + 2, 6] }, 'A-C');
+    m.periode = m.periodes; m.possessions = POSSESSIONS_PAR_PERIODE; m.siffle = { mot: 'Punition', point: MJ_FOND[1] };
+    finirPresence(m);
+    const ouverte = m.prolongation === 1 && !m.fini;
+    m.possessions = 0; m.presence = 1;
+    finirPresence(m);
+    juger('la prolongation s\'ouvre sans le sifflet de la fin de la troisième : pas de mise au jeu fantôme au premier tour',
+      ouverte && !m.siffle && !siffle(m, 'Punition'), `prolongation=${m.prolongation} · ${dernieres(m, 2)}`);
+  }
+  {
+    // Un but ne libère que le puni de l'équipe en désavantage : à quatre contre quatre, personne ne sort.
+    const punis = (m, ...cotes) => { for (const c of cotes) eqDe(m, c).penalites.push({ role: 'AG', tours: PUNITION_TOURS, p: null }); };
+    const egal = scene({ 'A-C': [4, 6] }, 'A-C');
+    punis(egal.m, 'A', 'B');
+    appliquerTir(egal.m, egal.p, { reussi: true, total: 9, total2: 0 });
+    const desavantage = scene({ 'A-C': [4, 6] }, 'A-C');
+    punis(desavantage.m, 'B');
+    appliquerTir(desavantage.m, desavantage.p, { reussi: true, total: 9, total2: 0 });
+    juger('un but à quatre contre quatre ne libère personne ; en désavantage, il libère le puni',
+      eqDe(egal.m, 'B').penalites.length === 1 && eqDe(desavantage.m, 'B').penalites.length === 0,
+      `à égalité ${eqDe(egal.m, 'B').penalites.length} puni(s) · en désavantage ${eqDe(desavantage.m, 'B').penalites.length}`);
+  }
+  {
+    // Le Décoché ne se dépense que sur un tir qui le porte : ni la reprise d'un retour, ni la déviation (pour le dévieur).
+    const { m, p, piece } = scene({ 'A-C': [4, 6], 'A-AG': [3, 5] }, 'A-C');
+    const x = piece('A-AG');
+    m.de = () => 0.99;
+    p.hab = 'DECOCHE'; p.habDispo = true; x.hab = 'DECOCHE'; x.habDispo = true;
+    appliquerTir(m, x, { reussi: false, total: 0, total2: 9, reprise: true });
+    const reprise = x.habDispo;
+    appliquerDevie(m, p, x, { reussi: false, total: 0, total2: 9, devie: x });
+    const devie = x.habDispo && !p.habDispo;
+    const { m: m2, p: p2 } = scene({ 'A-C': [4, 6] }, 'A-C');
+    m2.de = () => 0.99; p2.hab = 'DECOCHE'; p2.habDispo = true;
+    appliquerTir(m2, p2, { reussi: false, total: 0, total2: 9 });
+    juger('le Décoché ne se dépense pas sur une reprise ni chez le dévieur ; le tir ordinaire le dépense',
+      reprise && devie && !p2.habDispo, `reprise ${reprise} · déviation ${devie} · tir ordinaire dépensé ${!p2.habDispo}`);
+  }
+  {
+    // La relance de l'IA lit les chances d'un tir de loin : +2 contre 3 vaut 33 % ailleurs, 28 % de loin, sous son seuil.
+    const jet = loin => ({ mod: 2, mod2: 3, opp: true, rondelle: false, loin, quoi: 'tir', reussi: false, de: 2, de2: 5, total: 4, total2: 8 });
+    const { m } = scene({ 'A-C': [4, 6] }, 'A-C', 'B');
+    const apres = relanceIA(m, 'B', jet(true));
+    const gardee = eqDe(m, 'B').relance === true && !apres.relance;
+    const { m: m2 } = scene({ 'A-C': [4, 6] }, 'A-C', 'B');
+    const proche = relanceIA(m2, 'B', jet(false));
+    juger('l\'IA garde sa relance sur un tir de loin à 28 % et la dépense sur le même dé de près (33 %)',
+      gardee && proche.relance === true && eqDe(m2, 'B').relance === false, `de loin gardée ${gardee} · de près relancé ${proche.relance === true}`);
   }
   // 16. Le « ? » d'un geste écrit sa règle dans le fil (1.0 · J4).
   {

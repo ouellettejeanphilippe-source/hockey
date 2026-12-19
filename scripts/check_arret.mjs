@@ -9,7 +9,8 @@
  *
  * Sans navigateur : le robot bâtisseur joue une run bêta, ses premiers soirs se rejouent au match à cartes.
  *
- *   LE VERDICT  ta carte revient sur la glace à la seconde où elle se règle, sa face et un mot (But, Arrêt, Bloquée, Pas partie…).
+ *   LE VERDICT  à la seconde où ta carte se règle, son mot (But, Arrêt, Bloquée, Pas partie…) et son nom, dans la ligne sous la glace
+ *               (V36 : rien d'écrit sur la glace ; essai_arret le voit à l'écran).
  *   ELLE REVIENT une carte qui a marqué ou fait son travail quitte la défausse pour le dessus du paquet.
  *   RÉGLÉ       en troisième période, à trois buts d'écart ou plus, plus aucun arrêt.
  *
@@ -18,14 +19,15 @@
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, enLisant, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, paquetDuMatch } from '../js/run.js';
-import { avancer, sauterAuMatch, elanDe, ELAN, REGLE } from '../js/combat.js';
-import { lignesDeCartes, brancherLArret } from '../js/arret.js';
-brancherLArret({ esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`) });
+import { avancer, sauterAuMatch, elanDe, ELAN, REGLE, CARTES } from '../js/combat.js';
+import { lignesDeCartes, brancherLArret, feuilleHtml } from '../js/arret.js';
+const X = { esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), mug: () => '', court: c => c, vif: () => '#000', E: null };
+brancherLArret(X);
 
 const SOIRS = Number(process.env.SOIRS || 8), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
 const gardes = [];
 try { await jouerLaRun('malin', GRAINE, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
-const ouvrir = R0 => { const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R, null)); return matchACartes(S); };
+const ouvrir = R0 => { const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {}); return matchACartes(S); };
 const empreinte = M => `${M.pointage.A}-${M.pointage.B}|${M.journal.lancers.length}|${M.des.length}|${M.arrets.length}`;
 
 /* ---------- qui saute ---------- */
@@ -84,8 +86,8 @@ exiger('plein, l\'élan paie un point de budget au prochain arrêt, puis retombe
 informer('jauges pleines', `${pleins} en ${gardes.length} soirs`);
 
 /* ---------- le verdict, la carte qui revient, le match réglé ---------- */
-let revenues = 0, doubles = 0, enRegle = 0, dits = 0, verdicts = 0, sansFace = 0, etrangers = 0;
-const mots = {};
+let revenues = 0, doubles = 0, enRegle = 0, dits = 0, verdicts = 0, sansNom = 0, etrangers = 0;
+const mots = {}, MOTS_DU_VERDICT = ['But', 'Arrêt', 'Bloquée', 'Pas partie', 'Gagnée', 'Ratée', 'Contré'], NOMS = new Set(Object.values(CARTES).map(d => d.nom));
 gardes.forEach((R0, n) => {
   const M = ouvrir(R0), h = M.humain, lire = enLisant(`suite:${n}`);
   for (let k = 0; !M.fini && k < 300; k++) {
@@ -99,11 +101,56 @@ gardes.forEach((R0, n) => {
     revenues += S.revenues; if (new Set(ids).size !== ids.length) doubles++;
   }
   for (const e of lignesDeCartes(M)) if (e.verdict) {
-    verdicts++; const mot = e.verdict.match(/<b>([^<]+)<\/b><\/div>$/); if (!mot || !e.verdict.includes('class="cj ')) sansFace++; else mots[mot[1]] = (mots[mot[1]] || 0) + 1;
+    // Un texte de la ligne sous la glace (V36) : un mot du jeu et le nom d'une vraie carte, jamais du HTML posé sur la patinoire.
+    const v = e.verdict; verdicts++; if (!MOTS_DU_VERDICT.includes(v.mot) || !NOMS.has(v.nom) || /</.test(`${v.mot}${v.nom}${v.texte}`)) sansNom++; else mots[v.mot] = (mots[v.mot] || 0) + 1;
     const l = M.lignes[Number(e.cle.slice(1))]; if (l.cote !== h && !(l.contre && l.par)) etrangers++;
   }
 });
 exiger('en troisième, à trois buts d\'écart, plus aucun arrêt', enRegle === 0, `${enRegle} arrêts offerts, ${dits} matchs réglés dits dans le fil`);
 exiger('une carte qui a servi revient sur le paquet, sans se dédoubler', revenues > 0 && doubles === 0, `${revenues} revenues en ${gardes.length} soirs, ${doubles} paquets à doublon`);
-exiger('le verdict porte la face de ta carte et son mot, jamais la carte d\'en face', verdicts > 5 && sansFace === 0 && etrangers === 0, `${verdicts} verdicts : ${Object.entries(mots).map(([m, q]) => `${m} ${q}`).join(', ')}`);
+exiger('le verdict dit le mot et le nom de ta carte, en texte de la ligne, jamais la carte d\'en face', verdicts > 5 && sansNom === 0 && etrangers === 0, `${verdicts} verdicts : ${Object.entries(mots).map(([m, q]) => `${m} ${q}`).join(', ')}`);
+
+/* ---------- le jeu qui n'a pas lieu : les jambes et la carte reviennent ---------- */
+// Chaque pose naît déjà expirée : elle ne se joue jamais, le premier arrêt la rend. Le grand livre dit si le coût d'une carte de jeu
+// (ou ce qu'elle donnait de jambes, un coût négatif) est revenu avec elle, au cran près.
+let rendus = 0, rendusDonnes = 0, jambesPerdues = 0, nets = [];
+gardes.forEach((R0, n) => {
+  const M = ouvrir(R0), h = M.humain, lire = enLisant(`rendu:${n}`);
+  for (const c of ['A', 'B']) M[c].poses = Object.assign([], { push(...xs) { for (const x of xs) x.expire = -1; return Array.prototype.push.apply(this, xs); } });
+  for (let k = 0; !M.fini && k < 300; k++) {
+    const m = M.attente.m[h], cartes = m.options.filter(o => o.sorte === 'carte' && o.unite && o.carte), o = cartes.length ? cartes[k % cartes.length] : null;
+    if (!o) { avancer(M, lire(M)); continue; }
+    const n0 = M.livre.length, l0 = M.lignes.length, nom = CARTES[o.carte.cle].nom;
+    avancer(M, o.cle);
+    if (!M.lignes.slice(l0).some(l => l.rendu && l.cote === h && l.carte === nom)) continue;
+    const e = M.livre.slice(n0).filter(x => x.c === h && x.g === 'F' && x.u === o.unite.u && (x.pourquoi === nom || x.pourquoi === 'rendu'));
+    if (!e.some(x => x.pourquoi === nom)) continue;
+    const net = e.reduce((a, x) => a + x.d, 0);
+    rendus++; if (CARTES[o.carte.cle].cout < 0) rendusDonnes++; if (Math.abs(net) > 1e-9) { jambesPerdues++; nets.push(`${nom} ${net}`); }
+  }
+});
+exiger('une carte de jeu dont la pose expire rend ses jambes avec elle', rendus >= 3 && jambesPerdues === 0, `${rendus} jeux non joués, ${jambesPerdues} sans leurs jambes ${nets.slice(0, 3).join(' ; ')}`);
+informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonnes}`);
+
+/* Deux exemplaires de la même carte en main : en poser un n'en pose qu'un, la jumelle attend au bout de la rangée (« Pas à cet arrêt »), éteinte, et dit pourquoi. */
+{
+  const M = ouvrir(gardes[0]), h = M.humain, S = M[h], m = M.attente.m[h], o = m.options.find(y => y.sorte === 'carte' && y.carte);
+  const html = pris => { X.E = { feuille: { sorte: 'moment', pris } }; return feuilleHtml(M); };
+  const posees = s => (s.match(/<div class="cj-rangee"(.*)/s) || ['', ''])[1].split('aria-pressed="true"').length - 1, auBout = s => (s.match(/<div class="cj-groupe pas">(.*)/s) || ['', ''])[1];
+  S.main.push({ id: 'jumelle', cle: o.carte.cle });
+  const avant = html([]), apres = html([o.cle]);
+  exiger('deux exemplaires en main : un seul se pose, la jumelle attend au bout de la rangée, éteinte', posees(avant) === 0 && posees(apres) === 1 && !auBout(avant).includes('sa jumelle') && auBout(apres).includes('sa jumelle est déjà posée'),
+    `${posees(apres)} carte posée, la jumelle ${auBout(apres).includes('sa jumelle') ? 'au bout' : 'ailleurs'}`);
+}
+
+/* La carte rendue ne se dédouble pas : déjà en main (la défausse rebrassée, la carte repigée avant l'expiration), elle n'est pas remise sur le paquet. */
+{
+  const M = ouvrir(gardes[0]), S = M[M.humain];
+  if (!S.main.length) S.main.push(S.pioche.pop());
+  const carte = S.main[0];
+  S.poses.push({ S, sorte: 'chance', acteur: null, origine: 'carte', nom: 'La carte repigée', carte, expire: -1, paye: null, p: 0, cq: { tireur: null, q: 1, pMax: 1, cle: carte.cle } });
+  avancer(M, M.attente.m[M.humain].options[0].cle);
+  const ids = [...S.pioche, ...S.main, ...S.defausse].map(x => x.id);
+  exiger('une carte rendue déjà en main ne se remet pas sur le paquet', S.rendues >= 1 && S.main.includes(carte) && !S.pioche.includes(carte) && new Set(ids).size === ids.length, `rendues ${S.rendues}, en main ${S.main.includes(carte)}, au paquet ${S.pioche.includes(carte)}`);
+}
 verdict();

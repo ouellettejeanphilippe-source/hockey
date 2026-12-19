@@ -2265,17 +2265,19 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * couche du trait : un `rendre()` complet à chaque pixel de souris
    * repeindrait la glace entière.
    */
+  const survolBouge = ev => {
+    if (regles || attente || !sel || !aMoi() || trace) return;
+    const cel = ev.target.closest && ev.target.closest('.t-case');
+    const r = cel ? +cel.dataset.r : -1, c = cel ? +cel.dataset.c : -1;
+    if (survol && survol.r === r && survol.c === c) return;
+    const o = cel ? offre(r, c) : null;
+    survol = o && o.type === 'deplacer' && o.vers ? { r, c, chemin: cheminVers(m, sel, o.vers) } : null;
+    majTrace();
+  };
+  const survolSorti = () => { if (survol) { survol = null; majTrace(); } };
   if (auCurseur) {
-    modal.addEventListener('pointermove', ev => {
-      if (regles || attente || !sel || !aMoi() || trace) return;
-      const cel = ev.target.closest && ev.target.closest('.t-case');
-      const r = cel ? +cel.dataset.r : -1, c = cel ? +cel.dataset.c : -1;
-      if (survol && survol.r === r && survol.c === c) return;
-      const o = cel ? offre(r, c) : null;
-      survol = o && o.type === 'deplacer' && o.vers ? { r, c, chemin: cheminVers(m, sel, o.vers) } : null;
-      majTrace();
-    });
-    modal.addEventListener('pointerleave', () => { if (survol) { survol = null; majTrace(); } });
+    modal.addEventListener('pointermove', survolBouge);
+    modal.addEventListener('pointerleave', survolSorti);
   }
 
   modal.onclick = ev => {
@@ -2444,6 +2446,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     modal.style.display = 'none';
     document.body.style.overflow = '';
     modal.onclick = null;
+    modal.removeEventListener('pointermove', survolBouge);
+    modal.removeEventListener('pointerleave', survolSorti);
     onTermine(resultatDe(m));
   }
 

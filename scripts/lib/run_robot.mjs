@@ -127,7 +127,7 @@ function choisirAuxPortes(S, robot) {
 function reglerLesPortes(S, robot, espion) {
   espion('portes', S);
   // Une pochette mixte (la bêta) : les habiles gardent chaque carte, tant que leur paquet a de la place.
-  if (S.R.portes.cartes && habile(robot)) S.R.portes.cartes.forEach((c, i) => { if (c.cle && placesDeRun(S.R, null) < COLLECTION.PAQUET_MAX) garderLaCarte(S, null, i); });
+  if (S.R.portes.cartes && habile(robot)) S.R.portes.cartes.forEach((c, i) => { if (c.cle && placesDeRun(S.R) < COLLECTION.PAQUET_MAX) garderLaCarte(S, i); });
   let c = choisirAuxPortes(S, robot);
   while (habile(robot) && (!c || c.note < NOTE_FAIBLE)) {
     const prix = prixDeLaRelance(S);
@@ -184,8 +184,9 @@ export const auHasard = graine => (M, k) => { const o = M.attente.m[M.humain].op
 /* Le robot qui lit (celui de l'adversaire, `choixDuRobot`), sur ses propres dés : les habiles jouent leurs cartes comme lui. */
 export const enLisant = graine => { let n = 0; return M => choixDuRobot(M, () => hache(graine, 'lu', n++)); };
 export function jouerAuxCartes(S, { choisir = auHasard(S.R.graine), arret = null } = {}) {
-  // Le paquet de la run (le lot de départ, plus ses achats) ; avant le 12 déc. 2026, les robots jouaient sans paquet.
-  entamerLeMatch(S, paquetDuMatch(S.R, null));
+  // Le paquet de la run (le lot de départ, plus ses achats) et ses charges d'adjoint, comme l'écran ; avant le 12 déc. 2026, les
+  // robots jouaient sans paquet, et avant le 18 déc. sans les charges, les maudites ni les comptes (ils vivaient à la collection).
+  entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {});
   let M = matchACartes(S);
   for (let k = 0; !M.fini && k < 200; k++) {
     if (arret) M = arret(S, M) || M;
@@ -211,7 +212,7 @@ function jouer(S, robot, espion, beta = false) {
   espion('match', S, res);
 }
 /* Au bureau : une histoire à répondre ; pour les habiles, une pochette quand la caisse garde de quoi payer la pièce du marché. */
-async function tenirLeBureau(S, robot, espion) {
+async function tenirLeBureau(S, robot, espion, collection = null) {
   const R = S.R, h = histoireDuJour(S);
   if (h) {
     const sur = h.H.options.find(o => !o.pari || o.pari.chance >= 0.5) || h.H.options[0];
@@ -222,7 +223,7 @@ async function tenirLeBureau(S, robot, espion) {
     if (!pochetteLibre(S, cle) || R.jetons < prixDeLaPochette(S, cle) + PRIX_PIECE) continue;
     const vus = new Set(R.vus);
     const r = await tirerJoueursDuPack(cle, { graine: `${R.graine}:pochette`, n: R.achats, params: { poste: 'F' }, saisons: SAISONS, shard, libre: p => !vus.has(getPersonKey(p)) });
-    if (r.cartes.length && acheterLaPochette(S, cle, r.cartes.map(x => x.p))) { espion('pochette', S, cle); return true; }
+    if (r.cartes.length && acheterLaPochette(S, cle, r.cartes.map(x => x.p), collection)) { espion('pochette', S, cle); return true; }
   }
   return false;
 }
@@ -235,7 +236,7 @@ async function tenirLeBureau(S, robot, espion) {
  * de départ choisie, `numero` le rang de la run, `retirer(S)` dit si le club imposé se tire de nouveau (comme la coquille :
  * la même run recréée, `retire` posé).
  */
-export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false, saison = null, posee = null } = {}) {
+export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false, saison = null, posee = null, collection = null } = {}) {
   const t0 = Date.now();
   const coach = chef ? chef.cle : COACHS[Math.floor(COACHS.length * (Number(graine) * 0.6180339887 % 1))];
   let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero, cartes: beta, saison, posee });
@@ -262,7 +263,7 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
     } else if (R.phase === 'bureau') {
       // Dans l'ordre d'un soir : l'histoire et les pochettes (une fois par soir), le ballottage s'il y a un trou, le match.
       compte('bureau', S);
-      if (tenu !== R.matchs.length && await tenirLeBureau(S, robot, compte)) continue;
+      if (tenu !== R.matchs.length && await tenirLeBureau(S, robot, compte, collection)) continue;
       tenu = R.matchs.length;
       if (!ouvrirLeBallottage(S)) { compte('soir', S); jouer(S, robot, compte, beta); }
     } else if (R.phase === 'ballottage') { compte('ballottage', S); reclamer(S, offresVues(S).slice().sort((a, b) => v(b) - v(a))[0] || null); }

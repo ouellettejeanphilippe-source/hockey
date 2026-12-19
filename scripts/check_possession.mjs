@@ -181,7 +181,10 @@ exiger('chaque match va au bout et compte des possessions', vraies.length > 20 *
 // tenir sous pression). Sur 30 matchs depuis le 18 déc. 2026 : à 10, les buts (≈ 2,4 par match sur 250, 18 déc.) tombaient
 // sous leur borne de 2 une fois sur cinq, au tirage (1,8 sur les dix premières graines, 2,43 sur trente).
 borne('la défense posée (l\'adversaire dans notre zone depuis 2 s) : la part de nos patineurs encore dehors (65 % avant)', S.poseeDehors / Math.max(1e-9, S.posee), 0, 0.5);
-borne('la passe réussit (66 % avant)', S.passesOk / Math.max(1, S.passes), 0.7, 0.9);
+// 0,9 au plus avant le 18 déc. 2026 (JP : *adapter physique style nhl 94*) : la passe part à 2,2 fois la pointe d'un patineur
+// au lieu de 1,5, comme dans NHL 94 ; plus vive, elle se coupe moins (89,8 % → 93 % sur 30 matchs).
+borne('la passe réussit (66 % avant)', S.passesOk / Math.max(1, S.passes), 0.7, 0.95);
 borne('les revirements, par minute de jeu (26 avant)', S.revir / minutes, 5, 25);
-borne('… et des buts autour de ceux d\'avant (3,4 par match de 6 min)', S.buts / N, 2, 5);
+// JP, 18 déc. 2026 : *autour de 2-3 buts par équipe* ; 3,7 par match sur 100 (le tir sur réception, le gardien moins large).
+borne('… et des buts : deux à trois par club (3,7 par match de 6 min sur 100)', S.buts / N, 3, 7);
 verdict('Sur glace — le ping-pong et la défensive');

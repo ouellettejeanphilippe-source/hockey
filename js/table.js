@@ -2492,7 +2492,8 @@ export function tirer(m, piece) {
 
 export function appliquerTir(m, piece, jet) {
   if (!jet || !enJeu(m, piece)) return false;
-  userHabilete(m, piece, 'DECOCHE');
+  // la reprise et la déviation ne portent pas le +2 : elles ne dépensent pas le Décoché
+  if (!jet.reprise && !jet.devie) userHabilete(m, piece, 'DECOCHE');
   const eq = eqDe(m, piece.eq);
   const advG = eqDe(m, adverse(piece.eq)).piece_g;
   eq.tirs++; piece.tirs++; agir(m, piece);
@@ -3200,7 +3201,9 @@ export function finirPresence(m, butMarque = false) {
      */
     if (eq.penalites.length) {
       for (const pen of eq.penalites) pen.tours--;
-      const butContreNous = butMarque && m.dernierBut && m.dernierBut.piece.eq !== cote;
+      // à quatre contre quatre, personne n'est en désavantage : le but ne libère rien
+      const butContreNous = butMarque && m.dernierBut && m.dernierBut.piece.eq !== cote
+        && eq.penalites.length > eqDe(m, adverse(cote)).penalites.length;
       if (eq.penalites[0].tours <= 0 || butContreNous) liberer(m, eq);
       if (eq.penalites.length && eq.penalites[0].tours <= 0) liberer(m, eq);
     }
@@ -3320,6 +3323,7 @@ function finirMatch(m) {
     m.A.habUsees.clear(); m.B.habUsees.clear();
     for (const x of surLaGlace(m)) { x.etourdi = 0; x.habDispo = true; }
     m.main = mainNeuve();
+    m.siffle = null;   // le sifflet de la fin de la période ne repart pas de la prolongation
     m.premier = m.prolongation % 2 === 1 ? 'A' : 'B';
     m.tour = m.premier;
     dire(m, 'Prolongation — mort subite.', 'periode');
@@ -4147,10 +4151,10 @@ function iaChanger(m, cote) {
  * un tir, une passe, une mise en échec. Elle la garde pour le moment où ça
  * change le match, comme un joueur le ferait.
  */
-function relanceIA(m, cote, jet) {
+export function relanceIA(m, cote, jet) {
   const eq = eqDe(m, cote);
   if (!eq.relance || m.recrue === cote) return jet;   // S75 : la recrue ne relance jamais
-  if (chances(jet.mod, jet.mod2, jet.opp, jet.rondelle) < 0.3) return jet;
+  if (chances(jet.mod, jet.mod2, jet.opp, jet.rondelle, jet.loin) < 0.3) return jet;
   if (jet.quoi === 'esquive' && m.periode <= 2) return jet;
   if (jet.quoi === 'fond') return jet;   // la rondelle est libre de toute façon
   return relancer(m, jet, cote);
@@ -4395,7 +4399,7 @@ export function reglesDuPlateau() {
         'Ta main finit quand tu la passes, quand il ne te reste rien, ou quand un jet raté te fait perdre la rondelle : c\'est le revirement.',
         'Puis l\'adversaire joue sa main. Touche la glace pour la voir plus vite.',
         'Qui prend la rondelle repart avec : son patin lui est rendu. Une feinte réussie le rend aussi.',
-        'Après un sifflet ou un but, c\'est l\'autre camp qui ouvre. Mené d\'un ou deux buts à la fin de la troisième, tu peux sortir ton gardien (le bouton 🥅 sous « Qui saute ? »).',
+        'Après un sifflet ou un but, c\'est l\'autre camp qui ouvre. Mené d\'un ou deux buts en fin de dernière période, tu peux sortir ton gardien (le bouton 🥅 sous « Qui saute ? »).',
       ],
     },
     {
@@ -4465,7 +4469,7 @@ export function reglesDuPlateau() {
         'Un but, la fin d\'une période, un gardien qui gèle, une punition, un hors-jeu, un dégagement refusé ou un but refusé (un coéquipier sur le gardien : mise au jeu en zone neutre) arrêtent le jeu. Tout le monde se replace autour d\'un point de mise au jeu (au centre après un but).',
         'La mise au jeu : un dé chacun, plus le maniement et la force des deux centres.',
         `Une punition : un contact raté sur un 1 peut envoyer au cachot pour ${PUNITION_TOURS} tours, et l'équipe joue à quatre (trois au moins). Un but contre elle libère le puni.`,
-        `Le filet désert : mené d'un ou deux buts à la fin de la troisième, on peut sortir son gardien pour un sixième patineur.`,
+        `Le filet désert : mené d'un ou deux buts en fin de dernière période, on peut sortir son gardien pour un sixième patineur.`,
       ],
     },
     {

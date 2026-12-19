@@ -25,7 +25,7 @@ let gardees = 0, arrets = 0;
 let effets = 0, depenses = 0;
 gardes.forEach((R0, n) => {
   const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))), choisir = auHasard(`cible:${GRAINE}:${n}`);
-  entamerLeMatch(S, paquetDuMatch(S.R, null));
+  entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {});
   const M = matchACartes(S);
   let avant = null;
   for (let k = 0; !M.fini && k < 300; k++) {
@@ -61,7 +61,7 @@ exiger('la main se garde d\'un arrêt à l\'autre', perdues.length === 0 && gard
 // le moteur n'en joue que ce que le budget paie, une option par carte, et les autres restent en main.
 { const depasse = []; let deux = 0, soirs = 0, croisees = 0;
   for (const R0 of gardes.slice(0, 6)) {
-    const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R, null));
+    const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {});
     const M = matchACartes(S), h = M.humain; soirs++;
     for (let k = 0; !M.fini && k < 300; k++) {
       const m = M.attente.m[h], toutes = m.options.filter(o => o.sorte === 'carte').map(o => o.cle), n = M.arrets.length, main0 = M[h].main.length;
