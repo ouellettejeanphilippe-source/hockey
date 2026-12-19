@@ -24,7 +24,11 @@
  *   les défenseurs        reculent face au porteur qui descend sur eux ; ne se laissent jamais déborder : entre
  *                         l'attaquant le plus avancé et leur filet, à un écart qui grandit avec sa vitesse (`duBonCote`) ;
  *                         celui qui chasse un porteur lancé le contient au lieu de foncer
- *   le turbo              le porteur fonce quand la glace devant lui est libre, tant que ses jambes tiennent
+ *   seul devant lui       le porteur seul devant le gardien porte la rondelle d'un côté avant de tirer (`JEU_IA`) ; il
+ *                         tire au coin du côté que le gardien ouvre (`TIR_IA`), le même bâton que toi
+ *   la mise en échec      le chasseur presse le bouton quand le contact tombera au début de l'élan, en arrivant assez
+ *                         vite (`CHARGE_IA`, `ECHEC`, js/physique.js) ; il ne s'élance pas sinon
+ *   le patin              il freine et s'arrête d'après les lames (`distanceDArret`), jamais d'après un chiffre à lui
  *   la sortie de zone     (2 nov. 2026) le défenseur qui la reprend derrière son filet attend que les siens se placent,
  *                         puis passe à l'ailier sur la bande ou au centre qui revient au milieu (`SORTIE`) ; pressé et
  *                         sans personne d'ouvert, il la dégage le long de la bande vers son ailier
@@ -45,7 +49,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, ECHEC, distanceDArret, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, ECHEC, distanceDArret, coteOuvert, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -83,9 +87,8 @@ function espacer(s, miens, e, rayon = 2.2, adv = []) {
 }
 /*
  * LA BLEUE SANS LA DÉPASSER (JP : *trop de hors-jeu*) : un patineur lancé vers la bleue ne s'arrête pas sur un dix
- * cents. La limite qu'il vise recule de sa distance de freinage (sa vitesse vers la zone, au carré, sur deux fois
- * la distance d'arrêt des lames, `distanceDArret`, js/physique.js, avec `ARRET_IA` de marge ; `FREIN_BLEUE`, 12 m/s² en
- * dur, avant le 18 déc. 2026) : il freine à temps, sans entrer avant la rondelle.
+ * cents. La limite qu'il vise recule de sa distance d'arrêt (celle des lames, `distanceDArret`, js/physique.js, avec
+ * `ARRET_IA` de marge), et il garde `MARGE_BLEUE` m devant la ligne : il freine à temps, sans entrer avant la rondelle.
  */
 const CHARGE_IA = 0.7;   // la part de la fenêtre de l'élan où l'IA presse le bouton d'échec
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
@@ -200,10 +203,9 @@ const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défe
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
  * depuis 2 s dans notre zone, 61 % de nos patineurs étaient encore dehors, et 10 % des possessions finissaient en
- * échappée — personne ne revenait, et ceux qui revenaient ne prenaient jamais le turbo que le porteur, lui, prenait.
- * Un patineur sans la rondelle qui n'est plus à `marge` m entre le porteur adverse et notre filet revient : à `devant` m
- * devant le porteur, vers le couloir de celui-ci (`couloir` de son écart), à `large` m de l'axe au plus ; distancé de
- * plus de `turbo` m, il presse le turbo (le même bouton que toi), au-dessus de `jambes`.
+ * échappée - personne ne revenait. Un patineur sans la rondelle qui n'est plus à `marge` m entre le porteur adverse et
+ * notre filet revient : à `devant` m devant le porteur, vers le couloir de celui-ci (`couloir` de son écart), à `large` m
+ * de l'axe au plus. (Le turbo, qu'il pressait distancé, est parti le 17 déc. 2026.)
  */
 const REPLI = { depuis: LIGNE_BUT, marge: 0.5, devant: 2.5, couloir: 0.5, large: 8 };
 function duBonCote(cible, a, u, adv, marge = 0) {
@@ -483,6 +485,46 @@ const JEU_IA = { loin: 9, pres: 4, part: 0.5, duree: 0.35, travers: 0.8 };
  * `libre` s), les autres attendent dans notre zone, les avants à `attente` m de la bleue.
  */
 const AVANTAGE = { pointe: 16, ecran: 4, marge: 0.8, part: 0.5, travers: 0.6, seuil: 1.2, tour: 6, attente: 1.5, libre: 1 };
+/*
+ * LANCER ? (`LANCER_IA`) Le bon tir : à `bon` m du filet au plus (un club qui lançait, plus loin), à `lateral` m de l'axe au
+ * plus, à `angle` rad au plus de l'axe du filet, le couloir ouvert. Le coin : à `coinProf` m de la ligne des buts, à plus de
+ * `coinLarge` m de l'axe.
+ */
+const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, coinProf: 6, coinLarge: 4.5 };
+/*
+ * PASSER ? (`PASSE_IA`) Chaque coéquipier debout, de `pres` à `loin` m, la ligne ouverte (`couloir` m) et sûre, pas hors-jeu,
+ * reçoit une note : ouvert (personne à `ouvert` m), plus `avance` par mètre gagné vers le filet, moins `distance` par mètre de
+ * passe, plus `presse` si le porteur est pressé à `pressePres` m, plus `enclave` dans l'enclave (à `enclaveD` m du filet)
+ * ouvert, plus `travers` pour la transversale. Au-dessus de `plancher` seulement ; la passe part au-dessus de `seuil`
+ * (pressé à `presseTenir` m, de `TENIR.seuil`), ou `hasard` fois sur cent.
+ */
+const PASSE_IA = { plancher: 0.6, pres: 3, loin: 28, ouvert: 2.2, couloir: 1.3, avance: 0.12, distance: 0.02, presse: 0.6, pressePres: 2.5, enclave: 0.8, enclaveD: 14, travers: 0.7, seuil: 1.6, presseTenir: 3, hasard: 0.02 };
+function meilleurePasse(s, R, a, but, u, miens, adv, pression, enAvantage) {
+  let meilleur = null, score = PASSE_IA.plancher;
+  for (const m of u(s.x) < -BLEUE ? [] : miens) {   // de notre zone, la sortie a déjà choisi : pas de passe forcée
+    if (m === s || m.auSol > 0) continue;
+    const d = hyp(m.x - s.x, m.y - s.y);
+    if (d < PASSE_IA.pres || d > PASSE_IA.loin) continue;
+    const ouvert = Math.min(Infinity, ...adv.map(o => hyp(o.x - m.x, o.y - m.y))) > PASSE_IA.ouvert;
+    const ligne = couloirOuvert(R.x, R.y, m.x, m.y, adv, PASSE_IA.couloir) && passeSure(R, m, d, adv);
+    if (!ligne) continue;
+    const avance = u(m.x) - u(s.x);
+    // La rondelle hors de la zone (la passe part de la lame : c'est elle qui compte), pas de passe à qui est déjà dedans,
+    // ni à qui y sera quand elle arrivera (la passe est menée : elle entrerait après lui), ni vers la bleue quand un
+    // coéquipier est dedans (ratée, elle y glisserait : le hors-jeu différé).
+    const mene = u(m.x + m.vx * d / BATON.passe * 0.8);
+    const versLaBleue = (m.x - s.x) * a > 0 && mene > BLEUE - 6 && unDesNotresDedans(s, miens, a, m);
+    const horsJeu = Math.min(u(R.x), u(lame(s).x)) < BLEUE && (u(m.x) > BLEUE + 0.2 || mene > BLEUE - 1 || versLaBleue);
+    if (horsJeu) continue;
+    const dansEnclave = u(m.x) > BLEUE && hyp(but.x - m.x, but.y - m.y) < PASSE_IA.enclaveD;
+    const transversale = dansEnclave && ouvert && Math.sign(m.y) !== Math.sign(s.y);
+    const sc = (ouvert ? 1 : 0) + avance * PASSE_IA.avance - d * PASSE_IA.distance + (pression < PASSE_IA.pressePres ? PASSE_IA.presse : 0)
+      + (dansEnclave && ouvert ? PASSE_IA.enclave : 0) + (transversale ? PASSE_IA.travers : 0)
+      + (enAvantage && ouvert && u(m.x) > BLEUE && Math.sign(m.y) !== Math.sign(s.y) ? AVANTAGE.travers : 0);
+    if (sc > score) { score = sc; meilleur = m; }
+  }
+  return { meilleur, score };
+}
 function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const R = etat.rondelle;
   const dBut = hyp(but.x - s.x, but.y - s.y);
@@ -505,9 +547,9 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const angleFilet = Math.abs(Math.atan2(s.y, but.x - s.x));
   // Un club qui lançait (son style) tire de plus loin.
   const loin = 1 + STYLE.tir * styleDe(etat, s.equipe).tir;
-  const bonTir = dBut < 11 * loin && lateral < 8 && couloir && angleFilet < 0.9;
+  const bonTir = dBut < LANCER_IA.bon * loin && lateral < LANCER_IA.lateral && couloir && angleFilet < LANCER_IA.angle;
   // Au coin, pressé, il ne lance pas de là (le lot 3) : il protège, le temps du cycle.
-  const enCoin = u(s.x) > LIGNE_BUT - 6 && Math.abs(s.y) > 4.5;
+  const enCoin = u(s.x) > LIGNE_BUT - LANCER_IA.coinProf && Math.abs(s.y) > LANCER_IA.coinLarge;
   // La lame derrière la ligne des buts, le tir n'irait que dans le dos du filet : on le contourne d'abord (plus bas).
   const derriereLigne = u(lame(s).x) > LIGNE_BUT - 0.05;
   // SEUL DEVANT LE GARDIEN (JP, 18 déc. 2026 : *que le bâton, de gauche à droite, trompe le gardien*) : de `loin` à `pres` m du
@@ -609,30 +651,8 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   }
   // PASSER ? La transversale pour le tir sur réception, un coéquipier ouvert et bien placé (de notre zone, la sortie
   // a déjà choisi : pas de passe forcée).
-  let meilleur = null, score = 0.6;
-  for (const m of u(s.x) < -BLEUE ? [] : miens) {
-    if (m === s || m.auSol > 0) continue;
-    const d = hyp(m.x - s.x, m.y - s.y);
-    if (d < 3 || d > 28) continue;
-    const ouvert = Math.min(Infinity, ...adv.map(o => hyp(o.x - m.x, o.y - m.y))) > 2.2;
-    const ligne = couloirOuvert(R.x, R.y, m.x, m.y, adv, 1.3) && passeSure(R, m, d, adv);
-    if (!ligne) continue;
-    const avance = u(m.x) - u(s.x);
-    // La rondelle hors de la zone (la passe part de la lame : c'est elle qui compte), pas de passe à qui est déjà dedans,
-    // ni à qui y sera quand elle arrivera (la passe est menée : elle entrerait après lui), ni vers la bleue quand un
-    // coéquipier est dedans (ratée, elle y glisserait : le hors-jeu différé).
-    const mene = u(m.x + m.vx * d / BATON.passe * 0.8);
-    const versLaBleue = (m.x - s.x) * a > 0 && mene > BLEUE - 6 && unDesNotresDedans(s, miens, a, m);
-    const horsJeu = Math.min(u(R.x), u(lame(s).x)) < BLEUE && (u(m.x) > BLEUE + 0.2 || mene > BLEUE - 1 || versLaBleue);
-    if (horsJeu) continue;
-    const dansEnclave = u(m.x) > BLEUE && hyp(but.x - m.x, but.y - m.y) < 14;
-    const transversale = dansEnclave && ouvert && Math.sign(m.y) !== Math.sign(s.y);
-    const sc = (ouvert ? 1 : 0) + avance * 0.12 - d * 0.02 + (pression < 2.5 ? 0.6 : 0)
-      + (dansEnclave && ouvert ? 0.8 : 0) + (transversale ? 0.7 : 0)
-      + (enAvantage && ouvert && u(m.x) > BLEUE && Math.sign(m.y) !== Math.sign(s.y) ? AVANTAGE.travers : 0);
-    if (sc > score) { score = sc; meilleur = m; }
-  }
-  if (meilleur && (score > (enAvantage ? AVANTAGE.seuil : 1.6) || (pression < 3 && score > TENIR.seuil) || etat.de() < 0.02)) {
+  const { meilleur, score } = meilleurePasse(s, R, a, but, u, miens, adv, pression, enAvantage);
+  if (meilleur && (score > (enAvantage ? AVANTAGE.seuil : PASSE_IA.seuil) || (pression < PASSE_IA.presseTenir && score > TENIR.seuil) || etat.de() < PASSE_IA.hasard)) {
     const dx = meilleur.x - s.x, dy = meilleur.y - s.y, d = hyp(dx, dy) || 1;
     memo.dirX = dx / d; memo.dirY = dy / d;
     return { x: dx / d, y: dy / d, passe: true };
@@ -779,8 +799,7 @@ function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
 const TIR_IA = { penche: 0.6, ouvert: 0.75, coin: 0.5 };
 function charger(memo, s, but, a, part, etat) {
   const Gd = etat.gardiens.find(g => g.sens === a && !g.retire);
-  const yl = Gd ? s.y + (Gd.x - s.x) * (but.y - s.y) / ((but.x - s.x) || 1e-9) : 0;
-  const ouvert = Gd ? (Gd.y > yl ? -1 : 1) : (etat.de() < 0.5 ? -1 : 1);
+  const ouvert = Gd ? coteOuvert(Gd, s.x, s.y, but.x) : (etat.de() < 0.5 ? -1 : 1);
   const coin = etat.de() < TIR_IA.ouvert ? ouvert : -ouvert;
   // Le bâton penché vers un coin, par rapport à la ligne du filet : la composante en travers choisit où.
   const dx = but.x - s.x, dy = but.y - s.y, d = hyp(dx, dy) || 1;

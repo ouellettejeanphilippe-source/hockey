@@ -13,17 +13,16 @@
  * au navigateur — `check_physique` le prouve, et chaque chiffre d'en bas s'y mesure. Les neuf autres patineurs sont
  * joués par js/glace-ia.js, une fonction pure que le match reçoit (`ia`), jamais importée d'ici.
  *
- * CE QUE « CRÉDIBLE » VEUT DIRE, EN CHIFFRES (tous ici, et nulle part ailleurs ; `reglesDeLaGlace` les dit) :
- *   - la rondelle pèse 170 g, roule à un frottement de 0,10 sur la glace (≈ 1 m/s perdu par seconde) ; la bande
- *     rend 55 % de la vitesse normale, le coin est un arc de 28 pieds, le poteau rend 70 %, le filet arrête tout ;
- *   - le patineur pèse ce que la LNH lui donne (85 kg sans donnée), pousse à 8 m/s², file à 34 km/h, freine à 9 ;
- *     ses lames mordent de côté (`grip`), mais pas au-delà de `adherence` m/s² : cinq mètres de rayon à pleine
- *     vitesse. ARCADE (JP : *joueur trop lent ; penser à une physique arcade plus NHL 94*) : la physique reste la
- *     même, ses chiffres penchent vers la console — la pointe en deux secondes et demie, le demi-tour sur un dix
- *     cents, la roue libre qui dure (NHL 94), le tir qui vise le filet (`assist`, `large`) ;
- *   - la mise en échec est une collision entre deux masses ; celui qui a le moins d'élan tombe si l'écart
- *     dépasse `CHUTE.seuil` kg·m/s ; frapper qui n'a pas la rondelle, ou par-derrière, c'est deux minutes ;
- *   - le gardien voit la rondelle avec 150 ms de retard, bouge à 5 m/s au plus, couvre 1,0 m de large.
+ * CE QUE « CRÉDIBLE » VEUT DIRE (les chiffres sont dans les constantes plus bas, et nulle part ailleurs ; `reglesDeLaGlace` les
+ * dit à l'écran) : la rondelle glisse et meurt (`RONDELLE`), la bande et le poteau rendent une part de sa vitesse, le filet
+ * l'arrête ; le patineur a une masse, une pointe, une poussée, une erre, un frein, un rayon de virage (`PATIN`) ; la mise en
+ * échec voulue se chronomètre et la collision de course échange l'élan de deux masses (`ECHEC`, `CHUTE`) ; le gardien voit
+ * la rondelle avec un retard, la suit comme un filtre et ne couvre qu'une part du filet (`GARDIEN`).
+ *
+ * LA SENSATION EST CELLE DE NHL 94 (JP, 18 déc. 2026 : *faut vraiment que ça feel comme nhl 94* ; le 16 déc. : pas une copie,
+ * *la version 2026*) : mesurée dans le jeu d'EA en rapports sans unité (l'erre, l'arrêt, le virage, la traversée, la passe et
+ * les tirs en multiples de la pointe, le suivi du gardien, le chronomètre de la mise en échec) et rejouée par `check_physique` ;
+ * aucun code ni aucune table du jeu d'EA.
  *
  * LES VRAIS JOUEURS (JP : *avoir toutes les mécaniques*) : un club, c'est un alignement de js/sim.js (`autoRoster`), et
  * ses cotes sur 20 deviennent des paramètres physiques (`parametresDuPatineur`, `parametresDuGardien`) : la cote
@@ -49,7 +48,7 @@ export const BLEUE = 7.5;                    // la ligne bleue, de part et d'aut
 const ZONE_GLACE = 18.5;                     // une zone, de la bleue à la bande du fond (22,9 m à la LNH ; 14,8 avant le 16 déc. 2026, JP sur carte : *entre les deux, 52 m*)
 export const L = 2 * (BLEUE + ZONE_GLACE);   // 52 m (61 à la LNH)
 export const COIN = 28 * PIED;               // 8,53
-export const LIGNE_BUT = L / 2 - 11 * PIED;  // 18,95 : la ligne de but, à 3,35 m de la bande
+export const LIGNE_BUT = L / 2 - 11 * PIED;  // 22,65 : la ligne de but, à 3,35 m de la bande
 /* Les points de mise en jeu de la zone, ceux de la zone neutre, et le rayon des cercles. */
 export const POINT = { x: L / 2 - 31 * PIED, y: 22 * PIED, r: 15 * PIED, neutre: BLEUE - 5 * PIED };
 export const FILET = { large: 6 * PIED, profond: 44 / 12 * PIED, haut: 4 * PIED, poteau: 0.03, enclave: 6 * PIED };   // `haut` : la barre horizontale, 1,22 m
@@ -217,12 +216,12 @@ function souffler(s, cout) {
  */
 export const LAISSEE = { arriere: 2.2, cone: 1.0, portee: 6, suit: 2.5, vitesse: 1.5, lachee: 0.6 };
 export const GARDIEN = {
-  reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10 (sa cote Arrêts l'ôte ou l'ajoute) ; 0,17 avant le 16 déc. 2026 : le lancer part 20 % moins vite, le gardien réagit d'autant plus tard, pour autant de buts
+  reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
   demi: 0.62,        // la demi-largeur qu'il couvre, à une cote de 10, m : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
-  trous: { haut: 0.08, cinq: 0.05, corps: 0 },   // ce qui passe quand même : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (le lot 5 : 0,2 et 0,03 avant, les buts perdus avec les avantages numériques ; 0,35 et 0,25 avant la physique façon NHL 94 du 18 déc. 2026, 0,30, 0,20 et 0,04 avant le 19 déc. : un dé par tir maintenant, et moins de dé, la géométrie décide)
+  trous: { haut: 0.08, cinq: 0.05, corps: 0 },   // ce qui passe quand même, un dé par tir : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (0,30, 0,20 et 0,04 avant le 19 déc. 2026 : la géométrie décide, le dé presque plus)
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
   surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
-  sortie: 1.1,       // à combien devant la ligne il défie, m
+  sortie: 1.1,       // jusqu'où il sort devant sa ligne, m, d'autant plus que la rondelle est loin (le porteur seul : `defi.sortie`)
   couvre: 0.06,     // la part des arrêts gelés ; l'autre part rebondit (0,1 avant le 19 déc. 2026, 0,3 avant le 18 déc. ; JP : *comme NHL 94*, moins de sifflets)
   rebond: 0.35,      // ce qu'un rebond garde de la vitesse
   mitaine: 0.25,    // un tir haut arrêté se gèle aussi souvent que ça : la mitaine l'attrape (0,35 avant le 19 déc. 2026, 0,75 avant le 18 déc.)
@@ -301,7 +300,7 @@ export const LEVE = { pres: 1.5, cote: [0.9, 2.3], portee: 1.8, force: 0.55, lac
  */
 export const FAUTES = { rapide: 6, accroche: 0.1, ralenti: 0.55, fonce: 5, cinglage: 0.025, eleve: 0.08 };
 /*
- * LA BAGARRE (NHL 94 l'avait ; le moteur de la saison aussi, `tirerPhysique`, js/sim.js) : après une grosse mise en
+ * LA BAGARRE (NHLPA 93 l'avait, pas NHL 94 ; le moteur de la saison aussi, `tirerPhysique`, js/sim.js) : après une grosse mise en
  * échec (`gros` fois le seuil de chute) ou une punition, le frappé et le frappeur (le puni et sa victime) laissent tomber
  * les gants, rarement : `chance` × ce que chacun a de rude. Rude, c'est sa Robustesse au-dessus de `robuste` sur 20 (en
  * deçà, jamais), fois ses vraies minutes de punition par match à la LNH sur `pim` (de `pimMin` à `pimMax` fois ; sans
@@ -1504,8 +1503,7 @@ function viseeAssistee(etat, s, vise, baton) {
   else {
     // Au neutre : le milieu du côté que le gardien ouvre le plus, vu de la lame (sans gardien, le poteau d'en face).
     const Gd = etat.gardiens.find(g => g.sens === sg && !g.retire);
-    const yl = Gd ? lm.y + (Gd.x - lm.x) * dy / dx : 0;
-    const cote = Gd ? (Gd.y > yl ? -1 : 1) : -Math.sign(lm.y || 1);
+    const cote = Gd ? coteOuvert(Gd, lm.x, lm.y, xb) : -Math.sign(lm.y || 1);
     y = cote * FILET.large / 2 * VISEE.ouvert;
   }
   return Math.atan2(y - lm.y, xb - lm.x);
@@ -1528,6 +1526,11 @@ function ecartDuTir(etat, s, ang, facteur) {
   return VISEE.etale * s.p.precision ** 2 * facteur / Math.max(1, Math.abs(d));
 }
 
+/* Le côté du filet (−1, +1) que le gardien `Gd` ouvre, vu de (`x`, `y`) vers le centre du filet, en `xb` : celui qu'il ne couvre pas. */
+export function coteOuvert(Gd, x, y, xb) {
+  const yl = y + (Gd.x - x) * (0 - y) / ((xb - x) || 1e-9);
+  return Gd.y > yl ? -1 : 1;
+}
 /* Un lancer : la rondelle part de la lame, dans la visée, à la vitesse dite plus une part de l'élan du corps. */
 function lancer(etat, s, vise, v, ecart, elan, montee = 0) {
   const R = etat.rondelle;
@@ -1666,9 +1669,11 @@ function laisser(etat, s, m, ev) {
 
 /* ---------- le gardien ---------- */
 /*
- * LE GARDIEN se place sur la ligne rondelle-filet, sort d'autant plus qu'elle est loin, colle au poteau quand elle
- * est derrière lui. Il la voit avec `reaction` de retard : un tir rapide de près le bat parce qu'il réagit tard,
- * un tir de la bleue lui laisse le temps de se mettre devant. Devant un tir, il va là où elle croisera sa ligne.
+ * LE GARDIEN voit la rondelle avec `reaction` de retard et la suit comme un filtre (`suivi`) : au centre tant qu'elle est
+ * dans l'axe, ailleurs une part de la ligne rondelle-filet (`angle`), d'autant plus sorti qu'elle est loin, plus encore
+ * devant un porteur seul (`defi`) ; collé au poteau quand elle est derrière lui. Un tir qui vient, il n'y glisse que
+ * lentement (`surTir`) : c'est sa place au départ du tir qui décide, sinon le plongeon ; un tir bas de près le met au
+ * sol en papillon. Ce qui passe quand même : `trous`, un dé par tir.
  */
 function gardien(etat, Gd, ev) {
   const R = etat.rondelle, s = Gd.sens;
@@ -1724,16 +1729,7 @@ function gardien(etat, Gd, ev) {
     // LA RONDELLE LIBRE DANS SON DEMI-CERCLE, lente, et lui le premier dessus : il va la couvrir.
     cible = { x: s * clamp(Math.abs(vu.x), xMin - 0.6, xMax), y: clamp(vu.y, -1.6, 1.6) };
   } else {
-    const cx = xb + s * 0.3, dx = vu.x - cx, dy = vu.y, d = hyp(dx, dy) || 1e-9;
-    // LE DÉFI (`GARDIEN.defi`) : le porteur adverse seul devant lui, il sort plus loin, et recule avec lui.
-    const p = R.porteur && !vu.libre ? parId(etat, R.porteur) : null;
-    const seul = p && p.equipe !== Gd.equipe && !etat.patineurs.some(q => q.surGlace && q.equipe === Gd.equipe && q.auSol <= 0 && (q.x - p.x) * s > 0.5);
-    const sortie = 0.3 + (seul ? Gd.p.defi ?? GARDIEN.defi.sortie : GARDIEN.sortie) * clamp(d / 12, 0.3, 1);
-    // L'ANGLE (`GARDIEN.angle`) : la rondelle dans l'axe, à `mort` m près, il reste au centre ; au-delà, il ne prend qu'une
-    // part de la ligne rondelle-filet (`loin` à 12 m, `pres` de tout près) : le tiers près des poteaux reste à battre. Il va
-    // jusqu'à `borne` de la largeur du filet de côté, un rien au-delà du poteau, jamais plus.
-    const A = GARDIEN.angle, part = Math.abs(vu.y) < A.mort ? 0 : A.pres + (A.loin - A.pres) * clamp(d / 12, 0, 1);
-    cible = { x: s * clamp(Math.abs(cx + dx / d * sortie), xMin, xMax), y: clamp(dy / d * sortie * part, -A.borne * FILET.large, A.borne * FILET.large) };
+    cible = placeDevant(etat, Gd, vu, xMin, xMax);
   }
   // Entre devant et derrière son filet, il en fait le tour par le côté (le filet ne se traverse pas).
   const devant = x => x * s < LIGNE_BUT + FILET.profond / 2;
@@ -1791,6 +1787,20 @@ function gardien(etat, Gd, ev) {
     R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt; R.vz = 0.5; R.z = Math.min(R.z, 0.3);
     ev.push({ type: 'arret', gele: false, equipe: Gd.equipe, haut: R.z > 0.6, cote: Math.sign((R.y - Gd.y) * s || 1), plongeon: tendu });
   }
+}
+/* La place du gardien devant son filet, la rondelle vue en `vu` devant lui : l'angle, la sortie, le défi (`GARDIEN`). */
+function placeDevant(etat, Gd, vu, xMin, xMax) {
+  const R = etat.rondelle, s = Gd.sens, xb = s * LIGNE_BUT;
+  const cx = xb + s * 0.3, dx = vu.x - cx, dy = vu.y, d = hyp(dx, dy) || 1e-9;
+  // LE DÉFI (`GARDIEN.defi`) : le porteur adverse seul devant lui, il sort plus loin, et recule avec lui.
+  const p = R.porteur && !vu.libre ? parId(etat, R.porteur) : null;
+  const seul = p && p.equipe !== Gd.equipe && !etat.patineurs.some(q => q.surGlace && q.equipe === Gd.equipe && q.auSol <= 0 && (q.x - p.x) * s > 0.5);
+  const sortie = 0.3 + (seul ? Gd.p.defi ?? GARDIEN.defi.sortie : GARDIEN.sortie) * clamp(d / 12, 0.3, 1);
+  // L'ANGLE (`GARDIEN.angle`) : la rondelle dans l'axe, à `mort` m près, il reste au centre ; au-delà, il ne prend qu'une
+  // part de la ligne rondelle-filet (`loin` à 12 m, `pres` de tout près) : le tiers près des poteaux reste à battre. Il va
+  // jusqu'à `borne` de la largeur du filet de côté, un rien au-delà du poteau, jamais plus.
+  const A = GARDIEN.angle, part = Math.abs(vu.y) < A.mort ? 0 : A.pres + (A.loin - A.pres) * clamp(d / 12, 0, 1);
+  return { x: s * clamp(Math.abs(cx + dx / d * sortie), xMin, xMax), y: clamp(dy / d * sortie * part, -A.borne * FILET.large, A.borne * FILET.large) };
 }
 /* LE TRAPÈZE (`GARDIEN.jouer.trapeze`) : devant sa ligne des buts, partout ; derrière, entre ses deux lignes, qui s'ouvrent vers la bande. */
 function dansLeTrapeze(x, y, s) {
@@ -2482,7 +2492,7 @@ function volee(etat, entrees, ev) {
       const toi = etat.humains.includes(eq) && etat.controles[eq] === s.id;
       if (!(e && e.banc) && !(toi && s.jambes < JAMBES.volee)) continue;
       if (Gd.retour) {
-        sortir(etat, s);
+        sortir(s);
         Gd.retire = false; Gd.retour = false;
         Object.assign(Gd, { x: porte.x, y: porte.y, vx: 0, vy: 0, memoire: [] });
         ev.push({ type: 'volee', equipe: eq, sort: s.id, entre: null, gardien: true });
@@ -2495,7 +2505,7 @@ function volee(etat, entrees, ev) {
         const lignes = E.lignes[g].map((l, k) => ({ k, m: moyenne(l) })).filter(x => x.m >= 0).sort((a, b) => b.m - a.m);
         const ligne = new Set(E.lignes[g][lignes[0].k]);
         const r = banc.slice().sort((a, b) => (ligne.has(b.id) - ligne.has(a.id)) || ((b.poste === s.poste) - (a.poste === s.poste)) || (b.jambes - a.jambes))[0];
-        sortir(etat, s);
+        sortir(s);
         r.surGlace = true;
         Object.assign(r, { x: porte.x, y: porte.y, vx: 0, vy: -2, cap: -Math.PI / 2, auSol: 0, charge: 0, lachee: 0, harpon: 0, elan: 0, ia: null, memo: null });
         ev.push({ type: 'volee', equipe: eq, sort: s.id, entre: r.id });
@@ -2509,7 +2519,7 @@ function volee(etat, entrees, ev) {
   }
 }
 /* Un patineur qui sort par la porte de son banc. */
-function sortir(etat, s) {
+function sortir(s) {
   s.surGlace = false;
   Object.assign(s, { x: (s.equipe === 'A' ? -1 : 1) * BANC.x, y: W / 2 + 1.2, vx: 0, vy: 0, charge: 0, harpon: 0, elan: 0, feinte: 0, ia: null, memo: null });
 }
