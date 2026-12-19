@@ -30,12 +30,16 @@ export const BONUS = {
   garantie: { nom: 'Le coup de pouce', dit: `Ta prochaine pochette a une carte ${'◆'.repeat(COLLECTION.GARANTIE_NIVEAU)} ou mieux.`, gagne: 'Gagné en tenant un objectif du proprio à la fin d\'un quart.' },
 };
 /* Le lot de départ, donné une fois : quatorze cartes de niveau ◆ et ◆◆, des doublons compris, de quoi bâtir un premier paquet. */
-const LOT_DE_DEPART = ['deuxun', 'deuxun', 'sortie', 'sortie', 'entree', 'pointe', 'pointe', 'miseenjeu', 'degagement', 'transversale', 'echecavant', 'premiere', 'relais', 'egal'];
+// V36 (docs/refonte-v36-banque-de-cartes.md § 5, amendé à la partie 11) : les sept générales du jeu à forces égales (l'ouverture et la
+// mi-période), deux Tableau pour l'ouverture, deux Dégagement pour le désavantage, puis une carte pour la zone, ta zone, l'avantage
+// et la réponse ; rien pour après ton but, le coup, la fin de match ni la prolongation. Quinze cartes.
+const LOT_DE_DEPART = ['deuxun', 'deuxun', 'entree', 'sortie', 'pointe', 'relais', 'echecavant', 'premiere', 'premiere', 'miseenjeu', 'couvrir', 'deviation', 'degagement', 'degagement', 'riposte'];
 
 /* Le paquet de départ d'une run · bêta (JP, 12 déc. 2026) : le lot de départ, le même pour toutes les runs, deux au plus de la même carte. */
 export const paquetDeDepart = () => LOT_DE_DEPART.reduce((p, cle) => ({ ...p, [cle]: Math.min(COLLECTION.PAR_CARTE, (p[cle] || 0) + 1) }), {});
 
 const nivDe = cle => CARTES[cle].niveau || 1;
+const NIV_MAX = Math.max(...A_COLLECTIONNER.map(nivDe));
 /* Une carte de plus à la collection : rend « nouvelle » ou « doublon ». */
 function ajouter(J, cle) {
   const x = J.cartes[cle];
@@ -108,7 +112,8 @@ export function tirerLesCartes(J, de, { n = COLLECTION.PAR_POCHETTE, plancher = 
       for (const [k, p] of CHANCES_DU_BANC) { if (r < p) { cle = k; break; } r -= p; }
       return { adjoint: cle };
     }
-    const niv = niveauTire(de, garantie && i === 0 ? Math.max(plancher, COLLECTION.GARANTIE_NIVEAU) : plancher), du = A_COLLECTIONNER.filter(k => nivDe(k) === niv);
+    // V36 : la banque épurée n'a plus de ◆◆◆◆◆ ; un niveau tiré sans carte prend le plus haut qui en a.
+    const niv = Math.min(niveauTire(de, garantie && i === 0 ? Math.max(plancher, COLLECTION.GARANTIE_NIVEAU) : plancher), NIV_MAX), du = A_COLLECTIONNER.filter(k => nivDe(k) === niv);
     const cle = du[Math.floor(de() * du.length)];
     return { cle, niv, sort: ajouter(J, cle), n: J.cartes[cle].n };
   });

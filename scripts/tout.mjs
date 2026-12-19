@@ -25,7 +25,9 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RAPIDES = ['check_glace', 'check_arena_art', 'check_arena_props', 'check_physique', 'check_formation', 'check_prolongation', 'check_cotes', 'check_incidents', 'check_lisibilite', 'check_lexique', 'check_verite', 'check_emojis', 'check_speciales', 'check_fils', 'check_histoires', 'check_mots', 'check_metiers', 'check_au_mieux', 'check_identite', 'check_atelier', 'check_pronostic', 'check_totaux', 'check_profil', 'check_sauvegardes', 'check_choix', 'check_vie', 'check_blessures', 'check_impact', 'check_causes', 'check_positions', 'check_empreinte', 'check_familles', 'check_gestes', 'check_css', 'check_maj', 'check_couches', 'check_elites', 'check_neuf', 'check_run', 'check_meta', 'check_packs', 'check_synchro', 'check_reprise', 'check_jeux', 'check_repart',
   // Vertes, semées, et qui ne tournaient nulle part (l'audit du 19 déc. 2026) : le brouillard 5 s, la cible 6 s, les séries au match le match 15 s,
   // la banque 10 s (rouge depuis la V25 A1 sans que personne le voie : elle jouait le coach, les pièces et le soin sans les greffes).
-  'check_brouillard', 'check_cible', 'check_series_pas', 'check_banque'];
+  'check_brouillard', 'check_cible', 'check_series_pas', 'check_banque',
+  // Les arrêts jouables (V36, tranche 3, docs/refonte-v36-banque-de-cartes.md partie 11), une minute.
+  'mesure_main'];
 const liste = process.argv.slice(2).length ? process.argv.slice(2) : RAPIDES;
 let echecs = 0;
 for (const nom of liste) {

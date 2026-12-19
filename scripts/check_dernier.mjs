@@ -51,6 +51,8 @@ const pc = (a, b) => (b ? `${Math.round(100 * a / b)} %` : '—');
 informer('les matchs', `${vu.matchs} matchs · ${vu.dom.arrets} arrêts chez toi, ${vu.route.arrets} sur la route`);
 exiger('chez toi, ce que l\'arrêt annonce d\'eux est ce qu\'ils jouent', vu.dom.arrets > 50 && vu.dom.annonces > 50 && vu.dom.faux === 0, `${vu.dom.annonces} annonces sur ${vu.dom.arrets} arrêts, ${vu.dom.faux} fausses`);
 exiger('sur la route, l\'arrêt n\'annonce rien d\'eux', vu.route.arrets > 50 && vu.route.annonces === 0, `${vu.route.annonces} annonces sur ${vu.route.arrets} arrêts`);
-exiger('sur la route, ils répondent nettement plus souvent à ton attaque que chez toi (15 points au moins)', vu.route.att >= 30 && vu.dom.att >= 30 && vu.route.rep / vu.route.att >= vu.dom.rep / vu.dom.att + 0.15, `sur la route ${pc(vu.route.rep, vu.route.att)} de ${vu.route.att} attaques · chez toi ${pc(vu.dom.rep, vu.dom.att)} de ${vu.dom.att}`);
+// 10 points depuis le 19 déc. 2026 (V36, tranche 3) : le robot garde maintenant son option d'office avec ses cartes, comme toi ; chez lui, elle
+// envoie souvent son unité, ce qui compte pour une réponse jouée à l'aveugle (15 points sur l'ancien robot, qui la perdait en jouant une carte).
+exiger('sur la route, ils répondent nettement plus souvent à ton attaque que chez toi (10 points au moins)', vu.route.att >= 30 && vu.dom.att >= 30 && vu.route.rep / vu.route.att >= vu.dom.rep / vu.dom.att + 0.10, `sur la route ${pc(vu.route.rep, vu.route.att)} de ${vu.route.att} attaques · chez toi ${pc(vu.dom.rep, vu.dom.att)} de ${vu.dom.att}`);
 exiger('le même match rejoué donne le même pointage', vu.pareil);
 verdict('Le dernier changement : chez toi tu vois leurs cartes, sur la route ils lisent ta classe');
