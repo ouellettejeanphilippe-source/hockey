@@ -1328,7 +1328,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   function absents() {
     const xs = (A.absents || []);
     if (!xs.length || m.fini) return '';
-    return `<div class="t-absents"><span class="t-unites-t">Absents</span>${xs.map(x => `<span class="t-absent ${x.mort ? 'mort' : 'blesse'}">${x.mort ? '✝' : '✚'} ${esc(nomCourt(x.p))} <i>${x.mort ? 'mort, il a quitté le tournoi' : 'blessé, il rate ce match'}</i></span>`).join('')}</div>`;
+    return `<div class="t-absents"><span class="t-unites-t">Absents</span>${xs.map(x => `<span class="t-absent ${x.mort ? 'mort' : 'blesse'}">${x.mort ? '†' : '✚'} ${esc(nomCourt(x.p))} <i>${x.mort ? 'mort, il a quitté le tournoi' : 'blessé, il rate ce match'}</i></span>`).join('')}</div>`;
   }
 
   /* ---------- le changement de trio ---------- */

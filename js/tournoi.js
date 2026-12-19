@@ -561,7 +561,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
       const js = Object.values(c.roster).filter(Boolean), k = getPlayerKey;
       const nom = p => esc(p.n || 'Rappel');
       const lignes = [
-        ...js.filter(p => F.morts.has(k(p))).map(p => `<li class="tr-mort">✝ ${nom(p)} — mort, il a quitté le tournoi</li>`),
+        ...js.filter(p => F.morts.has(k(p))).map(p => `<li class="tr-mort">† ${nom(p)} — mort, il a quitté le tournoi</li>`),
         ...js.filter(p => (F.blesses.get(k(p)) || 0) > 0).map(p => `<li class="tr-blesse">✚ ${nom(p)} — blessé, il rate le prochain match</li>`),
         ...js.filter(p => F.gagnees.has(k(p))).map(p => { const h = HABILETES[F.gagnees.get(k(p))]; return `<li class="tr-gagne">★ ${nom(p)} — ${h.icon} ${esc(h.nom)}, gagnée au tournoi</li>`; }),
       ];

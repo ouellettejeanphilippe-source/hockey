@@ -9,6 +9,7 @@ paths:
   - "scripts/check_table.mjs"
   - "scripts/check_regles.mjs"
   - "scripts/check_tour.mjs"
+  - "scripts/check_fil.mjs"
   - "scripts/essai_tour.mjs"
 ---
 
@@ -24,3 +25,4 @@ Chaque règle est une ligne ; le script qui la prouve est nommé quand il existe
 - Une étape du trajet (`m.trajet`) ne garde que des cases, jamais une pièce — `check_regles`.
 - La sensation visée (JP, 18 déc. 2026) : *comme une version plus simple de Blood Bowl*. Tranché le 19 déc. (docs/refonte-v37-sur-table-tour-equipe.md, partie 0) : le TOUR D'ÉQUIPE (chacun de tes patineurs s'active une fois, un patin et une action, dans l'ordre que tu choisis, puis l'autre camp) ; le REVIREMENT finit le tour, un contact raté compris ; QUATORZE tours par période ; le contact à soutiens et à trois issues. L'esquive pour tous attend (après le tour d'équipe joué au téléphone). Ça défait la main de la S36, et JP l'a voulu — `check_tour`.
 - L'écran du tour est la maquette A, La porte du banc (JP, 19 déc. 2026, sur carte) : RIEN D'ÉCRIT SUR LA GLACE (des visages, des anneaux, des cases teintées, le dé en points ; les mots dans la ligne dessous) ; tes cinq en tuiles, « en jeu » en rouge avant un pari qui finirait le tour ; une loupe de sept colonnes au téléphone ; chaque cible de 44 px au moins à 390 × 844 et 360 × 640 — `essai_tour`, `smoke_table`.
+- Le tournoi a un FIL (JP, 19 déc. 2026, docs/refonte-v38-sur-table-le-fil.md) : un contact qui met au sol blesse selon les matchs que le joueur a joués cette saison-là (solide 1 sur 16, fragile 1 sur 6, 1 sur 10 entre les deux ; 1 sur 12 en moyenne), le blessé rate un match, une blessure sur 72 est mortelle et le mort quitte le tournoi ; le joueur du match gagne une deuxième habileté ; le joueur suivant du banc remplace l'absent ; les six clubs vivent les mêmes règles, et la même graine rejoue le même tournoi. Le dé du fil est à part du dé du match : hors du tournoi, rien ne change. Ici seulement, « aucune cote neuve » et « les cartes restent telles quelles » cèdent (JP) — `check_fil`.

@@ -3725,7 +3725,7 @@ function soutienPlutot(m, piece, o) {
    ====================================================================== */
 export const FIL_ABSENCE = 1;                 // JP : *1 match*
 const FIL_SOLIDE = 1 / 16, FIL_ENTRE = 1 / 10, FIL_FRAGILE = 1 / 6;   // la moyenne : 1 sur 12 (JP)
-export const FIL_MORT_PAR_BLESSURE = 1 / 72;   // mesuré (le devis, partie 3 bis) : un mort tous les trois tournois
+const FIL_MORT_PAR_BLESSURE = 1 / 72;   // mesuré (le devis, partie 3 bis) : un mort tous les trois tournois
 /* La longueur d'une saison de la LNH, en matchs par club (les données la confirment : le 95e centile des `gp`). */
 function longueurDeSaison(s) {
   const an = Number(String(s || '').slice(0, 4));

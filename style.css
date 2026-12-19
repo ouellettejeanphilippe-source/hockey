@@ -6290,7 +6290,7 @@ button.t-tuile { cursor: pointer; }
 .t-tuiles.siennes .t-tuile { background: var(--fond-1); }
 /* V38 : l'habileté gagnée au tournoi, une étoile d'or au coin du visage. */
 .t-gagnee { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: var(--t-2); line-height: 1; color: var(--or); }
-.t-tag-gagnee { border-color: var(--or); }
+.t-tag.t-tag-gagnee { border-color: var(--or); }
 /* V38 : les absents du tournoi, au banc. */
 .t-absents { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--filet-2); }
 .t-absent { font: 700 var(--t-2)/1.3 var(--display); color: var(--encre); }
@@ -6302,8 +6302,8 @@ button.t-tuile { cursor: pointer; }
 .tr-mort { color: var(--mauvais); }
 .tr-blesse { color: var(--or); }
 .tr-gagne { color: var(--encre); }
-.t-tag-solide { border-color: var(--bon); color: var(--bon); }
-.t-tag-fragile { border-color: var(--mauvais); color: var(--mauvais); }
+.t-tag.t-tag-solide { border-color: var(--bon); color: var(--bon); }
+.t-tag.t-tag-fragile { border-color: var(--mauvais); color: var(--mauvais); }
 /* Les gestes de la pièce choisie : deux colonnes, le sûr d'abord, chaque cible de 44 px au moins. */
 .t-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .t-geste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; min-height: 44px; padding: 4px 10px; text-align: left; border: 1px solid var(--filet); border-left: 3px solid var(--or); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); font: inherit; cursor: pointer; }
