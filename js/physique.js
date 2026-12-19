@@ -355,7 +355,7 @@ const TAMPON = 0.10;   // le tampon d'entrée, s : un appui de passe ou de tir d
  * la bagarre, 300 s, plus que le match. Une mineure est maintenant `part` de la période du match, une majeure `majeure`
  * fois une mineure (5 minutes contre 2). Le tableau compte en LNH : 2 et 5 minutes de punition.
  */
-export const PUNITION = { part: 0.1, majeure: 2.5 };   // `part` : à trancher par JP (0,1 : 12 s à 2 min, 16 % de conversion ; 0,2 : 24 s, 31 %)
+export const PUNITION = { part: 0.2, majeure: 2.5 };   // `part` : JP, 19 déc. 2026, sur carte : « 24 s, 1/5 » (31 % des avantages convertis ; 1/10 en donnait 16 %)
 export const mineure = M => M.duree * PUNITION.part;
 export const MATCH = {
   periode: 120, prolongation: 120, surglace: 5, surglaceOT: 3, rondesFusillade: 3, retraitGardien: 90, tirDePunition: 12,

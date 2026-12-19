@@ -4655,3 +4655,16 @@ L'audit des modes (19 déc. 2026, constat 10, statut « à corriger sans demande
 - **Une saison** : la même chose en plus long (le calendrier, le classement) ; c'est ce que le Rogue fait déjà avec js/sim.js. La passerelle notée au § 8 de docs/sur-glace.md (« jouer un gros match du Rogue sur la glace ») en serait le chemin court, et c'est aussi une décision de JP.
 - **Des records** (victoires par club et par époque, plus gros écart, plus de buts d'un joueur) : ils s'écrivent à la fin du match, une seule fois. Avec la sauvegarde, un match repris du dernier sifflet peut finir deux fois si la page tombe entre le record et l'effacement. La graine du match (`etat.graine`, unique par match) sert d'identifiant : un record ne se compte qu'une fois par graine.
 - **Ce qui vaut pour tous** : une suite qui dure des jours mérite de suivre d'un appareil à l'autre (la synchro). Un match seul, non (il reste à l'appareil, `cap82_glace_match`). Une version du jeu qui change en route perd le match en cours, jamais les résultats déjà écrits.
+
+## Sur glace : la punition suit la période (19 déc. 2026, tranché par JP)
+
+**Une mineure dure un cinquième de la période : 24 s de jeu à des périodes de 2 min.** JP, le 19 déc., après avoir joué au téléphone : *Aussi, pénalités plus courtes*. Puis, sur carte, à la question avec les chiffres : « 24 s, 1/5 ». **Le constat** : une mineure durait 120 s de jeu, fixes (`MATCH.punition`) ; avec des périodes de 2 min (le défaut depuis le même jour), c'était une période entière, et la majeure de la bagarre (300 s) durait plus que le match. Les deux rapports de mesure de NHL 94 n'ont pas mesuré les punitions (désactivées dans l'état de test) ; ils disent seulement qu'une période de 10 min d'horloge y dure 4 min de jeu effectif. **Mesuré** (150 matchs de l'IA contre l'IA, 3 × 2 min, les mêmes graines pour chaque durée) :
+
+| Une mineure dure | Buts par club | Buts en avantage par match | Avantages convertis | À forces inégales, par match |
+|---|---|---|---|---|
+| 1/10 de période (12 s) | 2,26 | 0,16 | 16 % (la LNH : ≈ 20 %) | 11 s |
+| **1/5 (24 s), retenu** | 2,31 | 0,29 | 31 % | 18 s |
+| 1/3 (40 s) | 2,18 | 0,32 | 39 % | 24 s |
+| 120 s fixes (avant) | 2,34 | 0,53 | 66 % | 45 s |
+
+Les buts par match restaient dans la cible de JP (2 à 3 par club) à toutes les durées : la mesure ne départageait pas 1/10 et 1/5, c'était une question de goût (l'avantage de la LNH, ou un avantage qui pèse et le temps de s'installer). JP a pris 1/5. **Ce qu'on fait** : `PUNITION.part` 0,2 et `mineure(M)` (js/physique.js) pour toute mineure (le bâton, la rudesse, le gardien hors du trapèze) ; la majeure de la bagarre, `PUNITION.majeure` (5/2) fois une mineure, 60 s ; `MATCH.punition` est parti. Le tableau compte toujours les minutes de la LNH (2 et 5 minutes de punition) ; l'annonce de l'arbitre dit la durée en secondes de jeu (« accrochage · 24 s ») ; « Ce que la glace fait » dit la proportion. `check_physique` : « une mineure dure sa part de la période ».
