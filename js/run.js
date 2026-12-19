@@ -2392,12 +2392,13 @@ function ligueLue(S) {
 }
 /*
  * Ce que la run sait jouer d'une histoire : les jetons, ce qui va au joueur nommé, le dé, les gestes du jour, et les canaux
- * du club au gros match et à la ronde (la porte du jeu les pose pour le soir ou la série) ; ni échange, ni pièce, ni suite.
- * Cinq histoires du lundi en tombent (une suite : le petit, le duo ; une pièce : le petit arrivé, la pièce qui fait gagner ;
- * un échange : la date limite), et avec elles les deux suites qu'elles plantaient.
+ * du club au gros match et à la ronde (la porte du jeu les pose pour le soir ou la série), et la suite qu'une réponse plante
+ * (son épisode 2 se lit dans les faits, `suites` ; JP, 19 déc. 2026 : *brancher les épisodes 2*) ; ni échange, ni pièce
+ * (JP, même jour : elles restent hors de la run). Trois histoires du lundi en tombent : la pièce du petit arrivé et de la
+ * pièce qui fait gagner, l'échange de la date limite.
  */
 const GESTES_JOUES = ['soin', 'absents', 'energie', 'energieTous', 'gardienAux'];
-const jouable = k => HISTOIRES[k].options.every(o => (!o.canaux || HISTOIRES[k].moment !== 'lundi') && !o.adv && !o.suite && Object.keys(o.gestes || {}).every(g => GESTES_JOUES.includes(g)));
+const jouable = k => HISTOIRES[k].options.every(o => (!o.canaux || HISTOIRES[k].moment !== 'lundi') && !o.adv && Object.keys(o.gestes || {}).every(g => GESTES_JOUES.includes(g)));
 /*
  * LE MOMENT DE CE MATIN (l'audit des modes, 19 déc. 2026 : les douze histoires de gros match et de ronde, écrites, ne
  * sortaient jamais) : 'ronde' le matin du premier match d'une ronde des séries ; 'gros' le matin d'un gros match que le
