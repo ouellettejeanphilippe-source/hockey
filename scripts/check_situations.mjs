@@ -31,7 +31,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { autoRoster, registerHiddenRatings, createTeam, simulateLeague, getPersonKey, SITUATIONS, JOURS_SITUATIONS, situationsDuJour, SLOTS, CARTES, mainDeCartes, getPositionPenalty, penaliteAdaptee, fits } from '../js/sim.js';
+import { autoRoster, registerHiddenRatings, createTeam, simulateLeague, getPersonKey, SITUATIONS, JOURS_SITUATIONS, situationsDuJour, SLOTS, getPositionPenalty, penaliteAdaptee, fits } from '../js/sim.js';
 import { equipeReelle } from './lib/vestiaires.mjs';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { penaliteAffichee, motPenalite } from '../js/impact.js';
@@ -303,8 +303,9 @@ informer('les familles', `${portes.length} portés · ${peses.length} pesés`);
  * JP : *pour les blessures, faire que si pas de joueur à la position, carte
  * random pigée*. `activeLineup` promeut le premier réserviste compatible ;
  * quand il n'y en a plus, la case reste vide et le moteur y met un joueur de
- * remplacement. C'est le pire moment d'une saison, et le jeu y TIRE une carte
- * — sans la choisir.
+ * remplacement. C'est le pire moment d'une saison ; le Rogue y ouvre le
+ * ballottage (`check_ballottage`). La carte qu'on y tirait est partie avec les
+ * cartes de saison (V10, tranche 6), et son épreuve avec elle (déc. 2026).
  *
  * LA FRÉQUENCE EST LE RÉGLAGE, et elle se mesure ici plutôt que dans le
  * navigateur : `smoke.mjs` ne peut pas l'exiger, puisqu'une saison sur trois
@@ -370,32 +371,6 @@ function ligueComplete(seed) {
   informer('les cases vides', `${parSaison.toFixed(2)} épisode par équipe-saison · ${(100 * (1 - aucune)).toFixed(0)} % des équipes en vivent au moins un · le pire en a ${plusGros}`);
   borne('la case vide reste un MOMENT', parSaison, 0.4, 2.5, 'épisode par saison');
   exiger('une saison peut se passer sans case vide', aucune > 0.05, `${(100 * aucune).toFixed(0)} % des saisons n'en ont aucune`);
-}
-
-/*
- * LA CARTE DU TROU SE TIRE, ET ELLE NE SE RÉPÈTE PAS. Elle passe par
- * `mainDeCartes(graine, 1000 + match, déjà prises)` : donc le tirage est PUR
- * — même graine, même épisode, même carte, ce qui est indispensable puisque
- * encaisser rejoue la saison depuis ce jour-là — et il ne peut pas retendre
- * une carte déjà en main. Le décalage de 1000 sur la journée évite qu'un
- * épisode au match 20 tire la même carte que le palier du jour 20.
- */
-{
-  const toutesLesCartes = Object.keys(CARTES);
-  let faute = null;
-  for (let g = 1; g <= 30 && !faute; g++) for (let at = 1; at <= 82; at += 7) {
-    const prises = toutesLesCartes.slice(0, 3);
-    const a = mainDeCartes(g, 1000 + at, prises)[0];
-    const b = mainDeCartes(g, 1000 + at, prises)[0];
-    if (a !== b) faute = `graine ${g}, match ${at} : ${a} puis ${b}`;
-    else if (prises.includes(a)) faute = `graine ${g}, match ${at} : ${a} est déjà prise`;
-    else if (!a) faute = `graine ${g}, match ${at} : aucune carte tirée`;
-  }
-  exiger('la carte d\'une case vide est pure et jamais déjà prise', !faute, faute || '360 tirages');
-  const auPalier = mainDeCartes(7, 20, []);
-  const auTrou = mainDeCartes(7, 1000 + 20, []);
-  exiger('un épisode au match 20 ne tire pas la carte du palier 20', auPalier[0] !== auTrou[0],
-    `palier ${auPalier[0]} · trou ${auTrou[0]}`);
 }
 
 /*

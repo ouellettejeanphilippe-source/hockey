@@ -78,13 +78,16 @@ on:
 permissions:
   contents: read
 
+# QUATRE TRAVAUX EN PARALLÈLE (19 déc. 2026). Un seul travail enchaînait tout : 52 à 73 minutes au mur (les juges du
+# moteur ~25 min, les navigateurs ~10, les scènes du Rogue et sa saison au doigt ~14, sa saison mesurée 11 à 19).
+# Chacun a maintenant son exécuteur (le dépôt est public : les minutes ne coûtent rien) ; le mur est celui du plus
+# long, le moteur. Rien n'est retiré. `verifier` reste le nom du verdict : il attend les quatre, et `fusionner`
+# l'attend lui.
 jobs:
-  verifier:
+  terrain:
     runs-on: ubuntu-latest
-    # 25 ne suffisait plus (oct. 2026) : main et les PR étaient coupés en plein smoke_table, tout vert jusque-là.
-    # 40 non plus (S111) : check_si (parti avec les moments des adjoints) passait à douze graines et coupait smoke_table.
-    # 55 non plus (5 déc. 2026) : une PR qui touche style.css relance tout ; mesure_run (64 graines) partait à la 41e minute et était coupée à la 55e, tout vert jusque-là.
-    timeout-minutes: 75
+    outputs:
+      rogue_seulement: ${{ steps.terrain.outputs.rogue_seulement }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,6 +109,14 @@ jobs:
             echo "rogue_seulement=true" >> "$GITHUB_OUTPUT"; echo "Le Rogue et les docs seulement : le moteur du 82-0 et Sur table ne se rejugent pas."
           fi
 
+  # Les juges sans navigateur : le moteur, Sur table, les règles, puis tout.mjs. Le plus long des quatre (~25 min).
+  moteur:
+    needs: terrain
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -114,33 +125,33 @@ jobs:
         run: node scripts/check_coquille.mjs
 
       - name: Le moteur se rejoue sur sa graine
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_graine.mjs
 
       - name: Un match qui change fait monter la version du moteur
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_empreinte.mjs
 
       - name: Le ballottage se rejoue
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_ballottage.mjs
 
       - name: La lancée et le doute du Rogue
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_lancee.mjs
       - name: La dette (une carte avance des buts, elle n'en ajoute pas)
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_dette.mjs
       - name: L'arrêt du match à cartes (qui saute, l'élan)
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_arret.mjs
 
       - name: La vedette surveillée (celui par qui tout passe finit moins bien)
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_surveillance.mjs
 
       - name: Le dernier changement (chez toi tu vois leurs cartes, sur la route ils lisent ta classe)
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_dernier.mjs
 
       - name: Les moments se lisent sur le passé, et reviennent
@@ -150,11 +161,11 @@ jobs:
         run: LIGUES=4 node scripts/check_gros.mjs
 
       - name: Le commentateur du direct
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_commentaire.mjs
 
       - name: Les égalités de la feuille de match
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: LIGUES=1 node scripts/check_feuilles.mjs
 
       # DÉTERMINISTE : quatre ligues de vraies équipes, tirées et jouées sous
@@ -162,30 +173,19 @@ jobs:
       # ±3 points d'une exécution à l'autre et ce garde-fou crierait pour du
       # bruit. Sept secondes.
       - name: La production se répartit comme dans la vraie vie
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_parts.mjs
 
-      # À 240 matchs, pas 60 : la cible de 5 à 6 buts a été mesurée sur 240,
-      # et un échantillon de 60 a un écart type de 0,2 but — il lisait 4,93
-      # pendant que les 240 lisaient 5,2. Les 240 matchs coûtent douze secondes.
-      - name: Les égalités de la feuille sur table
-        if: steps.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_table.mjs
-
-      - name: Les règles du plateau tiennent
-        if: steps.terrain.outputs.rogue_seulement != 'true'
-        run: MATCHS=80 node scripts/check_regles.mjs
-
       - name: Les cotes tiennent leur corrélation
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_ratings.mjs
 
       - name: Les traits restent rares et se voient
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_traits.mjs
 
       - name: La fiche reconstituée d'un club tient
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_fiches.mjs
 
       # Une icône = un sens, « énergie » hors de l'écran, et les chiffres de la page des règles
@@ -203,7 +203,7 @@ jobs:
 
       # La glace où les tirs apparaissent : la position d'un tir (illustrative) lue de la vraie feuille — le danger, les icônes du tireur, l'accord de son trio, le texte du sommaire. Deux secondes.
       - name: La glace des tirs
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_glace.mjs
 
       # Le banc qui compte (V29, tranche 1) : les tables des pièces, le compte de tes signés, la marche et son
@@ -230,6 +230,41 @@ jobs:
       - name: Les vérifications rapides
         run: node scripts/tout.mjs
 
+  # Les deux juges de Sur table sans navigateur, à part : à eux deux, sept à neuf minutes du travail du moteur.
+  sur-table:
+    needs: terrain
+    if: needs.terrain.outputs.rogue_seulement != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # À 240 matchs, pas 60 : la cible de 5 à 6 buts a été mesurée sur 240,
+      # et un échantillon de 60 a un écart type de 0,2 but — il lisait 4,93
+      # pendant que les 240 lisaient 5,2. Les 240 matchs coûtaient douze secondes
+      # en septembre ; cinq à huit minutes depuis octobre (mesuré au CI, déc. 2026).
+      - name: Les égalités de la feuille sur table
+        run: node scripts/check_table.mjs
+
+      - name: Les règles du plateau tiennent
+        run: MATCHS=80 node scripts/check_regles.mjs
+
+  # Les juges dans Chromium, sauf ceux du Rogue : les photos, les deux fumées, un choix, l'arrêt, les dos, la synchro (~10 min).
+  navigateur:
+    needs: terrain
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Installer Playwright (Chromium)
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.47.2
@@ -248,7 +283,7 @@ jobs:
           node scripts/smoke.mjs http://localhost:8000
 
       - name: Test de fumée du mode bonus « Sur table »
-        if: steps.terrain.outputs.rogue_seulement != 'true'
+        if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/smoke_table.mjs http://localhost:8000
 
       # Un choix tient en un écran (V25 B2, 6 nov. 2026) : ton identité, trois cartes de jeu de front à 390 × 844,
@@ -271,6 +306,27 @@ jobs:
       - name: La sauvegarde d'un appareil à l'autre
         run: node scripts/essai_synchro.mjs http://localhost:8000
 
+  # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
+  rogue-ecran:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Installer Playwright (Chromium)
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.47.2
+          npx playwright install --with-deps chromium
+
+      - name: Servir la page
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://localhost:8000/ >/dev/null && break; sleep 0.5; done
+
       # Le Rogue (V30, docs/refonte-v30-2.md § 9) : du téléphone à l'ordinateur depuis la V31 (le soir à cinq autres écrans) ; 60 scènes ouvertes à 390 × 844 depuis de vraies sauvegardes de robot —
       # rien ne déborde, une boîte de tableau défile à sa place et jamais dans une autre, l'en-tête au même pixel, chaque cible de 44. Quatre minutes.
       - name: Les scènes du Rogue, du téléphone à l'ordinateur
@@ -282,12 +338,43 @@ jobs:
       - name: Une saison au doigt
         run: node scripts/essai_run.mjs http://localhost:8000
 
+  # La saison du Rogue mesurée, seule sur son exécuteur et ses quatre cœurs (11 à 19 min).
+  rogue-mesure:
+    runs-on: ubuntu-latest
+    # 55 ne suffisait pas quand tout était à la file (5 déc. 2026) ; seule, elle tient en vingt minutes.
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       # La saison mesurée : quatre robots sur 64 graines, les mêmes dés (les Coupes du malin, qui bâtit son banc, et de
       # « premier » compatibles avec leurs bornes, 4 à 12 et 2 au plus sur 64 ; le malin pas derrière son témoin, qui ne
       # lit pas son banc ; le chiffre perd plus de cœurs que lui). Les bornes elles-mêmes se jugent à 256 graines, à la
       # main : à 64, un compte de Coupes tire au sort à ±5. Une dizaine de minutes sur quatre fils.
       - name: La saison du Rogue, mesurée
         run: GRAINES=64 FILS=4 node scripts/mesure_run.mjs
+
+  # Le verdict : vert si les cinq le sont (sur-table sauté, pour une PR du Rogue seulement, compte comme vert). Il tourne
+  # même quand l'un échoue, pour que l'échec se lise ici aussi.
+  verifier:
+    needs: [moteur, sur-table, navigateur, rogue-ecran, rogue-mesure]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Les cinq travaux sont verts
+        env:
+          MOTEUR: ${{ needs.moteur.result }}
+          SUR_TABLE: ${{ needs.sur-table.result }}
+          NAVIGATEUR: ${{ needs.navigateur.result }}
+          ROGUE_ECRAN: ${{ needs.rogue-ecran.result }}
+          ROGUE_MESURE: ${{ needs.rogue-mesure.result }}
+        run: |
+          echo "moteur $MOTEUR · sur-table $SUR_TABLE · navigateur $NAVIGATEUR · rogue-ecran $ROGUE_ECRAN · rogue-mesure $ROGUE_MESURE"
+          for r in "$MOTEUR" "$NAVIGATEUR" "$ROGUE_ECRAN" "$ROGUE_MESURE"; do [ "$r" = success ] || exit 1; done
+          [ "$SUR_TABLE" = success ] || [ "$SUR_TABLE" = skipped -a "$MOTEUR" = success ] || exit 1
 
   # La fusion par le CI (JP, 7 nov. 2026) : une PR verte se fusionne seule, comme l'auto-merge de GitHub.
   # main n'a pas de règle de protection, exprès : build-data.yml y pousse les données du lundi, et un dépôt
