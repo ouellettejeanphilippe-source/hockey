@@ -2401,14 +2401,16 @@ const GESTES_JOUES = ['soin', 'absents', 'energie', 'energieTous', 'gardienAux']
 const jouable = k => HISTOIRES[k].options.every(o => (!o.canaux || HISTOIRES[k].moment !== 'lundi') && !o.adv && Object.keys(o.gestes || {}).every(g => GESTES_JOUES.includes(g)));
 /*
  * LE MOMENT DE CE MATIN (l'audit des modes, 19 déc. 2026 : les douze histoires de gros match et de ronde, écrites, ne
- * sortaient jamais) : 'ronde' le matin du premier match d'une ronde des séries ; 'gros' le matin d'un gros match que le
- * quart annonce (le rival, l'élite ; une affiche se pose à Ce soir, après les nouvelles) ; sinon 'lundi', `REPOS_HISTOIRE`
- * matchs après la dernière du lundi. Un matin de gros match sans histoire vraie retombe sur le lundi.
+ * sortaient jamais) : 'ronde' le matin du premier match d'une ronde des séries ; 'gros' le matin du rival (une affiche se
+ * pose à Ce soir, après les nouvelles) ; sinon 'lundi', `REPOS_HISTOIRE` matchs après la dernière du lundi. Un matin de
+ * rival sans histoire vraie retombe sur le lundi. Le matin d'une élite n'a pas d'histoire : il porte déjà l'enjeu, et avec
+ * une nouvelle de plus Ce soir ne tient plus à 390 × 844 (`check_scene`) ; celle du lundi attend le lendemain.
  */
 function momentsDuMatin(S) {
-  const R = S.R, n = R.matchs.length, lundi = n >= RUN.REPOS_HISTOIRE && n - R.hRepos >= RUN.REPOS_HISTOIRE;
+  const R = S.R, n = R.matchs.length, lundi = n >= RUN.REPOS_HISTOIRE && n - R.hRepos >= RUN.REPOS_HISTOIRE, gros = R.quart && R.quart.gros[n];
   if (R.series) return R.series.moi && !R.series.moi.w && !R.series.moi.l ? ['ronde'] : [];
-  return [...(R.quart && R.quart.gros[n] ? ['gros'] : []), ...(lundi ? ['lundi'] : [])];
+  if (gros === 'elite') return [];
+  return [...(gros === 'rival' ? ['gros'] : []), ...(lundi ? ['lundi'] : [])];
 }
 /* Ta série, comme les faits de la ronde la lisent : l'adversaire et ta ronde ; la ronde d'avant ; tes chiffres de séries, lus dans le journal. */
 function serieLue(S) {
