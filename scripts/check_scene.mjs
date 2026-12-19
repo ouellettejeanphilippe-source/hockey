@@ -41,6 +41,9 @@
  * « Prendre » d'une histoire dans le bas, le plafond d'après sur « Signer ») ; Échap à une pochette payée ouvre la pause ; au
  * clavier, on arrive aux portes sur une porte.
  * Le ballottage et une histoire s'ouvrent si une des saisons jouées en garde une sauvegarde ; sinon ils s'impriment absents.
+ * LA BÊTA À CARTES (V36, tranche 4, docs/refonte-v36-banque-de-cartes.md § 3.5 et § 9) : une run · bêta du robot, ouverte par
+ * le menu ; la pochette ouverte dit sous chaque carte qui la porte chez toi (« Chez toi : … »), rien n'en dépasse ; la fiche
+ * d'une carte d'Alignement › Paquet le dit aussi. Les deux scènes passent par les mêmes mesures que les autres.
  *
  *   node scripts/check_scene.mjs http://localhost:8000 [dossier]     (neuf minutes ; une capture par scène dans le dossier,
  *                                                                     et une par scène et par écran ; `NETTETE=2` : nettes)
@@ -467,7 +470,42 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     await p2.close();
   }
 }
+/* LA BÊTA À CARTES : la pochette ouverte et la fiche d'une carte du paquet disent qui la porte chez toi. */
+const beta = { pochette: null, fiche: null };
+{
+  let R0 = null; const ASSEZ = new Error('assez');
+  try { await jouerLaRun('malin', 7, { beta: true, espion: (m, S) => { if (m === 'soir' && S.R.matchs.length >= 3) { R0 = copie(figer(S)); throw ASSEZ; } } }); } catch (e) { if (e !== ASSEZ) throw e; }
+  if (R0) {
+    R0.jetons = Math.max(R0.jetons || 0, 150);
+    const page = await browser.newPage({ viewport: { width: LARGEUR, height: HAUTEUR }, deviceScaleFactor: Number(process.env.NETTETE) || 1, hasTouch: true, reducedMotion: 'reduce' });
+    page.on('pageerror', e => erreurs.push(e.message));
+    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.evaluate(r => { localStorage.clear(); localStorage.setItem('cap82_beta', JSON.stringify(r)); }, R0);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
+    await page.click('#menuDepart [data-menu="beta"]');
+    await page.waitForSelector('#runModal .rn-plan [data-a]', { timeout: 90000 });
+    if (await geste(page, 'etal') && await geste(page, 'pochette')) {
+      await page.waitForTimeout(600);
+      beta.pochette = await page.evaluate(() => { const c = [...document.querySelectorAll('#runModal .rn-carte-p[data-a="garder-carte"]')];
+        const r = x => x.getBoundingClientRect(), tous = [...document.querySelectorAll('#runModal .rn-cartes-p > .rn-carte-p')];
+        // Rien ne dépasse ni ne s'écrase : chaque carte tient son texte dans sa hauteur, et aucune ne chevauche sa voisine.
+        return { n: c.length, chez: c.filter(x => /Chez toi : \S/.test(x.textContent)).length, deborde: tous.filter((x, i) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1 || (i && r(x).top < r(tous[i - 1]).bottom - 1)).map(x => x.textContent.slice(0, 30)) }; });
+      await mesurer(page, 'la pochette ouverte · bêta');
+      // Alignement › Paquet, une carte touchée : sa fiche.
+      if (await geste(page, 'rien-signer') && await geste(page, 'onglet', 'alignement') && await geste(page, 'seg-a', 'paquet') && await geste(page, 'voir-jeu')) {
+        beta.fiche = await page.evaluate(() => { const f = document.querySelector('#runModal .fj'); if (!f) return null; const d = [...f.querySelectorAll('.fj-faits div')].find(x => /Chez toi/.test(x.textContent));
+          return { chez: d ? d.querySelector('dd').textContent : null, deborde: d ? d.scrollWidth > d.clientWidth + 1 : false }; });
+        await mesurer(page, 'Alignement, le paquet · bêta');
+      }
+    }
+    await page.close();
+  }
+}
 await browser.close();
+exiger('la bêta : la pochette ouverte dit sous chaque carte qui la porte chez toi, et rien n\'en dépasse', !!beta.pochette && beta.pochette.n >= 1 && beta.pochette.chez === beta.pochette.n && !beta.pochette.deborde.length,
+  beta.pochette ? `${beta.pochette.chez} cartes sur ${beta.pochette.n} le disent${beta.pochette.deborde.length ? ` ; dépassent : ${beta.pochette.deborde.join(', ')}` : ''}` : 'la pochette bêta ne s\'est pas ouverte');
+exiger('la bêta : la fiche d\'une carte du paquet dit qui la porte chez toi', !!beta.fiche && !!beta.fiche.chez && !beta.fiche.deborde, beta.fiche ? `« ${beta.fiche.chez} »` : 'la fiche ne s\'est pas ouverte');
 
 const VOULUES = ['le départ', ...Object.keys(SUITES).filter(k => !FACULTATIVES.includes(k)).flatMap(k => [NOMS[k], ...SUITES[k].map(x => x[0])]),
   'le départ, ses crans', 'le Club : la variété', 'ton club', 'ton club : les couleurs', 'l\'Album', 'l\'Album, la page suivante', 'l\'Album : les gravées', 'l\'Album : les entraîneurs', 'le palmarès', 'le solde', 'le départ, une run d\'avant arrêtée'];
