@@ -4684,3 +4684,34 @@ La question (l'audit des modes, question 7, posée sur carte) : un « 82-0 du jo
 ## « La force repart à zéro » : les cartes seulement (19 déc. 2026)
 
 La question (l'audit des modes, question 10, posée sur carte) : la phrase du 18 déc. (*la force ne passe pas d'une run à l'autre : tout repart à zéro*) valait-elle pour tout, alors que le Contrôle rachète du budget et que le robot gagne 38 points de la première à la quinzième run ? JP (19 déc. 2026, sur carte) : **« Les cartes seulement »**. La phrase vaut pour le paquet de cartes de la bêta (les charges, les maudites, le compte des cartes qui grandissent, les bonus) ; le Contrôle de la carrière reste (JP, 26 nov. 2026 : *les upgrades permanents mènent à la coupe*). Les textes qui disaient que toute la force repart à zéro sont précisés : `.claude/rules/rogue.md`, `docs/reprise.md`, `LIVRAISON.md`. La page des règles ne le disait pas.
+
+## Les six réponses invisibles : montées juste au-dessus du seuil (19 déc. 2026)
+
+La question (posée sur carte à la #571) : six réponses d'histoire ne se voyaient pas dans la feuille (`check_effets`, rouge depuis l'audit des juges du 19 déc.) ; les monter (un réglage de force), ou les laisser ? JP (19 déc. 2026, sur carte) : **« Les monter, puis mesurer »**. Chacune passe juste au-dessus du seuil qui la rend visible au joueur nommé (±1 tir, ±0,3 point ou ±0,15 but par soir) ou au club (±0,3 but) :
+
+| Réponse | Avant | Après | Mesuré, par soir (`check_effets`, 200 matchs par club) |
+|---|---|---|---|
+| « On garde le groupe » | tirs ×1,5 | tirs ×1,9 | le joueur +1,3 tir |
+| « Fermer la porte aux caméras » | tirs ×1,5, jeu ×1,2 | tirs ×1,8, jeu ×1,2 | +1,4 tir |
+| « Une soirée en son honneur » | finition ×1,2 | tirs ×1,8, finition ×1,2 | +1,3 tir |
+| « Un mois de {nom} », perdu | finition ×0,7 | tirs ×0,25, finition ×0,7 | −1,9 tir, −0,31 point |
+| « Tous les départs jusqu'au trentième », perdu | arrêts ×1,1 | arrêts ×1,15 | le même effet que le blanchissage perdu, déjà visible |
+| « Il garde le rythme », gagné | tirs ×1,3 | tirs ×1,7 | ×1,6 donnait +1,0 tir, pile au seuil |
+| « Les garder ensemble » (le duo), perdu | finition ×0,7 | tirs ×0,3, finition ×0,7 | −1,8 tir (trouvée au passage, au bord du seuil) |
+| « Plaider sa cause » | tirs ×1,5 | tirs ×1,7 | trouvée au passage (+0,9 tir) |
+| « {nom} parle au vestiaire », perdu | finition ×0,7 | tirs ×0,3, finition ×0,7 | trouvée au passage, le même effet que le duo perdu |
+
+Deux remarques. Les faces qui ratent changent d'une mesure à l'autre près du seuil : le 19 déc., c'était la face perdante d'« Il garde le rythme » ; la seconde mesure a donné la gagnante, et la perdante passe (−0,14 point, mais −0,11 but du club). `check_effets` manque de mémoire ici sur toute la banque, même avec un fil ; il passe par morceaux de cinq histoires (`FILS=1`, `IDS=`), et toute la banque est verte ainsi. Trois autres réponses étaient au bord du seuil (`finition ×0,7` seule, ou `tirs ×1,5`) : elles sont montées de la même façon. Les bornes de force restent vertes : chaque réponse reste sous la borne de son niveau, et aucune ne paie en victoires plus que ses seuils.
+
+## Les épisodes 2 des histoires : branchés (19 déc. 2026)
+
+La question (posée sur carte à la #571) : cinq histoires du lundi ne sortaient pas, parce que la run ne sait pas jouer une suite (le petit, le duo), une pièce de banc ou un échange. JP (19 déc. 2026, sur carte) : **« Brancher les épisodes 2 »** : la suite, oui ; la pièce de banc et l'échange restent hors de la run. « Le petit qui pousse » et « Le duo » sortent, et leurs épisodes 2 se lisent dans les faits : « Le petit doute » et « Le duo a un nom ». Sur huit graines du malin, l'un ou l'autre sort dans six. « Le petit est arrivé » (sa réponse donne une pièce), « La pièce qui fait gagner » et « La date limite des échanges » restent fermées.
+
+## Le matin d'une élite n'a pas d'histoire ; deux juges à graine fixe (19 déc. 2026)
+
+**Le matin d'une élite.** Il porte déjà l'enjeu ; avec une histoire de plus, Ce soir ne tenait plus à 390 × 844 (`check_scene` au CI : « Ce soir, l'élite : son milieu défile »). L'histoire de gros match ne sort que le matin du rival, et celle du lundi attend le lendemain d'une élite.
+
+**`check_dette`** disait « l'avance dure ses dix matchs, puis la dette prend le relais ou s'éteint », mais son code exigeait que la dette apparaisse. Dans la run du robot, les histoires (souvent « Le petit qui pousse », sur le même petit marqueur) le font tout rendre, et son avance s'éteint : le code suit maintenant sa phrase.
+
+**Deux juges à graine fixe, rouges sur la branche, pas touchés.** `check_metiers` (graine 7 : 4 cartes de l'équipe variée sur 8 offertes) et `mesure_main` (graines 7 et 11 : au quart IV, 59 % des arrêts en désavantage sans carte jouable, borne 50 %). Ils lisent des runs de robot à graine fixe, et les histoires changent ces runs. Sans les suites, sur d'autres graines, ils cassent aussi : `check_metiers` à la graine 13 ; `mesure_main` aux graines 13 et 21 (mi-période 26 %, borne 25 %) et aux graines 3 et 5 (41 %, borne 40 %). Ces bornes sont au bord, et une graine fixe en fait des loteries. Aucune borne n'a bougé. À trancher : mesurer ces deux juges sur plusieurs graines, ou revoir leurs bornes.
+**La mesure à 256 graines** (`GRAINES=256 FILS=2 mesure_run`, mêmes graines ; main `7575049b`, puis la branche avec les épisodes 2, les réponses montées et l'élite sans histoire) : le malin gagne **19 Coupes sur 256 des deux côtés** (4,8 sur 64 ; la borne 4 à 12 sur 64 tient). Ses points passent de 109,3 à 109,1, et il est congédié 42 fois sur main, 43 sur la branche. Le témoin gagne 5 Coupes sur main, 2 sur la branche. Un seul verdict est rouge, et il l'est autant sur main : « ça explose » (8,6 % sur main, 8,2 % sur la branche, pour 15 à 35 % visés). Aucune borne n'a bougé.
