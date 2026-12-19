@@ -386,6 +386,12 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **La sauvegarde au sifflet** : l'état entier à chaque sifflet et à la pause, « Reprendre le match » à l'affiche, effacée par un match fini ou un autre commencé ; relu, le match finit au bit près comme s'il n'avait jamais été arrêté. js/physique.js `figer` `degeler`, js/util.js `generateur`, js/sur-glace.js `cap82_glace_match` — `check_glace_sauvegarde`. Les choix faits sans JP et ce qu'une série 4 de 7 demanderait de plus : docs/decisions.md.
 - [x] **Les périodes de 2 minutes par défaut** (JP, 19 déc., sur carte : « 2 minutes ») : `MATCH.periode` 120, un réglage mémorisé reste celui du joueur ; 2,10 buts par club au nouveau format — `check_physique`, `check_possession`.
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
+- [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
+- [ ] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté).
+- [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
+- [ ] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes*).
+- [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).
+- [ ] **Les sons** (JP, 19 déc. : *améliorer sfx*).
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
 ## Après la 1.0 · idées notées
