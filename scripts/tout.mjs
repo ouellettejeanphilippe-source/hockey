@@ -26,6 +26,8 @@ const RAPIDES = ['check_glace', 'check_arena_art', 'check_arena_props', 'check_p
   // Vertes, semées, et qui ne tournaient nulle part (l'audit du 19 déc. 2026) : le brouillard 5 s, la cible 6 s, les séries au match le match 15 s,
   // la banque 10 s (rouge depuis la V25 A1 sans que personne le voie : elle jouait le coach, les pièces et le soin sans les greffes).
   'check_brouillard', 'check_cible', 'check_series_pas', 'check_banque',
+  // La sauvegarde au sifflet de Sur glace (19 déc. 2026), sept secondes.
+  'check_glace_sauvegarde',
   // Les arrêts jouables (V36, tranche 3, docs/refonte-v36-banque-de-cartes.md partie 11), une minute.
   'mesure_main'];
 const liste = process.argv.slice(2).length ? process.argv.slice(2) : RAPIDES;
