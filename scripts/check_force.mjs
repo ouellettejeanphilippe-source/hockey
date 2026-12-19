@@ -8,6 +8,15 @@
  * check_ratings, des salaires et des bouche-trous).
  *
  *   node scripts/check_force.mjs            (LIGUES=4)
+ *
+ * ROUGE DEPUIS LE 27 OCT. 2026, ET PAS PARCE QUE LE JEU A RÉGRESSÉ (l'audit des juges, 19 déc.). Né à la limite (pires
+ * écarts 9, 8 et 9 pour une borne de 10), il rougit au commit suivant (le milieu à 11) et n'est vert à aucun des quatorze
+ * commits de main relus depuis. Sa borne juge le PIRE de quatre ligues, donc le bruit d'une saison de 82 matchs : sur
+ * 16 ligues, le club du milieu, qui n'a aucun biais, s'écarte déjà de 7 rangs, et une ligue sur seize passe sous 0,7 de
+ * corrélation. Ce qui est vrai et n'a pas bougé : le club « bonne attaque, sans défense » est 1er à la force `v` et finit
+ * 5 à 8 rangs plus bas en médiane (−7 à sa naissance sur huit ligues, −5 sur seize aujourd'hui), une fois sur seize
+ * 17 rangs plus bas. Hors de tout.mjs et du CI jusqu'à ce que JP tranche : juger la médiane et non le pire, ou corriger
+ * la force d'un club déséquilibré (js/ratings.js, `RATINGS_VERSION`, un rerate).
  */
 import fs from 'node:fs';
 import path from 'node:path';

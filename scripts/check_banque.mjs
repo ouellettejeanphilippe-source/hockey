@@ -15,9 +15,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { autoRoster, registerHiddenRatings, createTeam, simulateLeague, SLOTS, getPlayerKey } from '../js/sim.js';
+import { autoRoster, registerHiddenRatings, createTeam, simulateLeague, creerLigue, jouerJournee, SLOTS, getPlayerKey } from '../js/sim.js';
+import '../js/greffes.js';   // V25 : le coach, les pièces, les histoires et le soin sont des greffes du Rogue (sans elles, rien ne se pose)
 import { plafondDe } from '../js/banque.js';
 import { HISTOIRES } from '../js/histoires.js';
+import { PIECES, PIECE_DU_COACH } from '../js/pieces.js';
 import { METAL } from '../js/packs.js';
 import { equipeReelle } from './lib/vestiaires.mjs';
 import { exiger, verdict } from './verdict.mjs';
@@ -73,13 +75,15 @@ const t0 = ligue(79, 16), moi = t0[0];
 const avant = SLOTS.filter(s => !s.scratch && s.group === 'F').map(s => moi.roster[s.i]).find(Boolean);
 // Une histoire sur un joueur (V25 C1 : l'agent appelle, « Lui donner ce qu'il demande » : −20 🪙, ses tirs et ses passes sur 12 matchs) : sa réponse se pose sur lui, pas sur l'équipe.
 const AGENT = HISTOIRES.lAgent.options.find(o => o.cle === 'donner');
+// Les pièces d'avant la V29 (le verrou, le mur) sont parties : la pièce de départ de la Tortue, puis une autre qui existe.
+const DEPART = PIECE_DU_COACH.tortue, AUTRE = Object.keys(PIECES).find(k => k !== DEPART);
 const decs = [
   { jour: 0, equipe: 0, coach: { cle: 'tortue' } },
-  { jour: 10, equipe: 0, piece: { cle: 'mur' } },
+  { jour: 10, equipe: 0, piece: { cle: AUTRE } },
   { jour: 20, equipe: 0, palier: 'h:lundi:20', moment: { famille: 'histoire', cle: 'lAgent', choix: 'donner', joueur: getPlayerKey(avant), joueurs: [getPlayerKey(avant)] }, gain: AGENT.jetons },
 ];
 simulateLeague(t0, 82, { graine: 'banque', decisions: decs });
-exiger('le coach pose sa pièce de départ, et une pièce entre sur son banc', moi.perso && moi.perso.banc.join() === 'verrou,mur', moi.perso ? moi.perso.banc.join(', ') : 'pas de coach');
+exiger('le coach pose sa pièce de départ, et une pièce entre sur son banc', moi.perso && moi.perso.banc.join() === `${DEPART},${AUTRE}`, moi.perso ? moi.perso.banc.join(', ') : 'pas de coach');
 exiger('une histoire du lundi ne pose aucun effet sur l\'équipe', !(moi.effets || []).some(e => e.source === 'histoire'), `${(moi.effets || []).length} effet(s)`);
 // V11 (tranche 4) : un dossier qui nomme un joueur pose sa réponse sur lui.
 const boude = (moi.effetsCibles || []).find(e => e.nom === HISTOIRES.lAgent.titre);
@@ -87,20 +91,25 @@ exiger('une histoire sur un joueur tient sur le joueur nommé, et engage sa prom
   boude ? `${boude.joueur.n} : tirs ×${boude.lancers}, ${boude.fin - boude.debut} jours` : 'absent');
 
 // UN SOIN RACCOURCIT UNE BLESSURE : une première saison dit qui se blesse et quand ; la même, avec un soin le lendemain, doit le rendre plus tôt.
+const SOIN = HISTOIRES.leRetourDevance.options.find(o => o.cle === 'devancer').gestes.soin;
 let soinOk = null;
 for (let s = 0; s < 6 && soinOk === null; s++) {
   const a = ligue(500 + s, 16), toi = a[0];
   simulateLeague(a, 82, { graine: `soin-${s}` });
   const b = (toi.injuriesLog || []).find(x => x.games >= 8 && x.jour != null && x.jour < 60);
   if (!b) continue;
-  const cle = getPlayerKey(b.player), gp1 = b.player.simGP;
-  const c = ligue(500 + s, 16);
-  // Le geste d'une histoire (`gestes.soin`, js/greffes.js) : cinq matchs de moins à l'infirmerie.
-  simulateLeague(c, 82, { graine: `soin-${s}`, decisions: [{ jour: b.jour + 1, equipe: 0, gestes: { soin: 5, joueurs: [cle] } }] });
-  const p2 = Object.values(c[0].roster).find(x => x && getPlayerKey(x) === cle);
-  soinOk = { nom: b.player.n, games: b.games, gp1, gp2: p2 ? p2.simGP : 0 };
+  const cle = getPlayerKey(b.player);
+  // Mesuré jusqu'au match où il revenait sans soin, pas sur la saison : le soin le rend avec plus de risque de se reblesser
+  // (lui.blessure), et une nouvelle blessure plus tard dans la saison ne dit rien de celle qu'on soigne.
+  const retour = b.at + b.games;
+  const jusquauRetour = decisions => { const c = ligue(500 + s, 16), L = creerLigue(c, 82, { graine: `soin-${s}`, decisions }); while (!L.fini && c[0].games < retour - 1) jouerJournee(L); return Object.values(c[0].roster).find(x => x && getPlayerKey(x) === cle); };
+  const p1 = jusquauRetour([]);
+  // Le geste d'une histoire (`gestes.soin`, js/greffes.js `appliquerChoix`) : depuis la V28, tranche 4, un soin passe par la porte d'une
+  // histoire répondue (« Le retour devancé », « Le remettre jeudi »), plus par une décision `gestes` à part.
+  const p2 = jusquauRetour([{ jour: b.jour + 1, equipe: 0, palier: `h:lundi:${b.jour + 1}`, moment: { famille: 'histoire', cle: 'leRetourDevance', choix: 'devancer', joueur: cle, joueurs: [cle] } }]);
+  soinOk = { nom: b.player.n, games: b.games, gp1: p1 ? p1.simGP : 0, gp2: p2 ? p2.simGP : 0, retour };
 }
-exiger('un soin rend un blessé plus tôt', soinOk && soinOk.gp2 > soinOk.gp1, soinOk ? `${soinOk.nom} (${soinOk.games} matchs) : ${soinOk.gp1} PJ puis ${soinOk.gp2} PJ avec un soin de cinq matchs` : 'aucune longue blessure trouvée');
+exiger('un soin rend un blessé plus tôt', soinOk && soinOk.gp2 > soinOk.gp1, soinOk ? `${soinOk.nom} (${soinOk.games} matchs) : ${soinOk.gp1} PJ puis ${soinOk.gp2} PJ au ${soinOk.retour - 1}e match, avec un soin de ${SOIN} matchs` : 'aucune longue blessure trouvée');
 
 /* 4. La saison se rejoue. */
 const r1 = ligue(79, 16), r2 = ligue(79, 16);
