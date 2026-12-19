@@ -33,6 +33,7 @@
  *   CRANS=1 JUSQU_AU_CRAN=1 CRANS_REGLES='{"barre":{"cible":3}}' …   les premiers crans seulement, un cran réglé le temps d'une mesure
  *   CRANS=1 DEPUIS_LE_CRAN=2 …                     les derniers crans seulement (le premier mesuré sert de référence au suivant)
  *   BETA=1 …                                       la run · bêta : les gros matchs aux cartes, la pochette mixte (docs/refonte-v35-paquet.md)
+ *   DEPART=1 …                                     le cartable de départ d'un cartable vide (`PREMIERE=1` le pose de lui-même)
  * Mesure seulement : jamais lu par le jeu.
  */
 import { spawn } from 'node:child_process';

@@ -1,6 +1,6 @@
-# 19 déc. 2026 - Le cartable de départ (en brouillon)
+# 19 déc. 2026 - Le cartable de départ, fourni au plancher
 
-**À la toute première run, un club modeste fournit ses joueurs au lieu de vingt-trois tours de repêchage. En brouillon : sous la retenue du club poche, la première run devient bien plus dure (séries 1 sur 64 au lieu de 17, congédié 34 fois au lieu de 9).**
+**À la toute première run, un club modeste fournit dix-sept joueurs, chacun au salaire du plancher : six tours de repêchage au lieu de vingt-trois. La première run reste dure (séries 34 %, congédié 10 %, à 256 graines).**
 
-- js/run.js (`RUN.DEPART`, `cartableDeDepart`), js/run-scenes.js (le repêchage nomme le club), scripts/check_run.mjs. Les mesures : docs/decisions.md.
-- Juges : `check_run` (17 fournis, 6 tours), `PREMIERE=1 mesure_run` (rouge : deux bornes).
+- js/run.js (`RUN.DEPART`, `cartableDeDepart`, `estFourni`, `prixDe`, l'option `depart`), js/run-jeu.js, js/run-scenes.js (le repêchage nomme le club), scripts/lib/run_robot.mjs, scripts/mesure_run.mjs (`PREMIERE=1` le demande), scripts/mesure_carriere.mjs, scripts/check_run.mjs. Les mesures : docs/decisions.md.
+- Juges : `check_run` (17 fournis au plancher, six tours), `check_pareil`, `PREMIERE=1 mesure_run` (64 et 256 graines), `mesure_main`, `tout.mjs`, `check_mort`.
