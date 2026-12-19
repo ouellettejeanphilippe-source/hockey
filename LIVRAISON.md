@@ -19,7 +19,8 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
 - [x] **JP a tranché les cinq questions** (19 déc., sur carte : *Oui, avec le revirement qui finit le tour* ; un contact raté *finit le tour* ; *14 tours* ; *Les soutiens oui, l'esquive plus tard*) : la variante R-14-contact, rejouée sur le moteur d'aujourd'hui (2,73 buts, 18,2 mises en échec, 3,64 activations par tour, 208 gestes de ton camp). docs/decisions.md, « Sur table : le tour d'équipe à la Blood Bowl ».
 - [ ] **1 · Le moteur, le contact et l'IA**, l'écran au minimum (check_tour à écrire, check_regles, check_table, smoke_table, check_refonte) : en brouillon, JP l'essaie avant qu'elle parte.
-- [ ] **2 · L'écran du tour sur maquettes** : trois partis pris (docs/maquettes/v37-tour-*.html), JP choisit, puis le code reproduit la maquette.
+- [x] **Les maquettes de l'écran du tour** : trois partis pris faits le 19 déc. (docs/maquettes/v37-tour.html : A la porte du banc, B le socle, C le carnet du tour) ; **JP a choisi A, telle quelle** (19 déc., sur carte).
+- [ ] **2 · L'écran du tour selon la maquette A** : les cinq tuiles sous la glace, la loupe de 7 colonnes, rien d'écrit sur la glace, des cibles de 44 px au moins au téléphone.
 - [ ] 3 · La recrue remesurée, si JP ne garde pas la forme simple. *Plus tard* : l'esquive pour tous.
 
 ## Refonte · V36, la banque de cartes (JP, 18 déc. : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*)
@@ -31,7 +32,7 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
   - [x] **Tranché par JP** (19 déc. 2026, sur carte : *la version codée*) : la pige à deux et la main à sept défont *freiner pige à une* et la *main infinie* ; la Coupe du malin 2 → 10 sur 64, à surveiller (#552, 4.98.0).
   - [x] L'écran : la carte à tourner se choisit dans « Pas à cet arrêt », et les règles de l'arrêt disent la main de départ, la pige à deux, la main à sept et la page tournée (tranche 4).
   - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
-  - [x] **Les retouches de l'arrêt** (4.114.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
+  - [x] **Les retouches de l'arrêt** (4.123.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
   - [ ] **À trancher par JP** : le budget qui monte dans la run (14 déc.), sa forme n'est écrite nulle part ; mesuré, la Coupe 9 à 13 sur 64 selon la forme (docs/decisions.md, « Les retouches de l'arrêt »).
   - [ ] Tranches 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
 
@@ -386,6 +387,8 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 ## Sur glace · le match qui attend (l'audit des modes, 19 déc. : *un rechargement de page perd le match*)
 
 - [x] **La sauvegarde au sifflet** : l'état entier à chaque sifflet et à la pause, « Reprendre le match » à l'affiche, effacée par un match fini ou un autre commencé ; relu, le match finit au bit près comme s'il n'avait jamais été arrêté. js/physique.js `figer` `degeler`, js/util.js `generateur`, js/sur-glace.js `cap82_glace_match` — `check_glace_sauvegarde`. Les choix faits sans JP et ce qu'une série 4 de 7 demanderait de plus : docs/decisions.md.
+- [x] **Les périodes de 2 minutes par défaut** (JP, 19 déc., sur carte : « 2 minutes ») : `MATCH.periode` 120, un réglage mémorisé reste celui du joueur ; 2,10 buts par club au nouveau format — `check_physique`, `check_possession`.
+- [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
 ## Après la 1.0 · idées notées
