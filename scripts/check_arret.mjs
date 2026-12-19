@@ -160,6 +160,22 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
   exiger('la carte jouée reste en jeu jusqu\'au prochain arrêt, sa durée avec elle ; sans carte, rien', !!o && !!c && c.nom === o.nom.replace(/ ★$/, '') && c.duree === duree && X.E.enJeu === null, o ? `${c ? `${c.nom}, ${c.duree} min` : 'rien gardé'} ; puis sans carte : ${X.E.enJeu ? 'encore en jeu' : 'rien'}` : 'aucune carte offerte');
 }
 
+/* TOURNER LA PAGE SUR LA CARTE CHOISIE (V36, tranche 4) : une carte de « Pas à cet arrêt » touchée se choisit pour tourner la page — la sienne, pas
+   la plus vieille —, son dos dit « Touche : tourner la page » ; jouée, elle va à la défausse et une carte se pige. */
+{
+  const M = ouvrir(gardes[0]), h = M.humain, S = M[h];
+  let k = 0; const tournables = () => M.attente.m[h].options.filter(y => y.sorte === 'geste');
+  while (!M.fini && k++ < 80 && tournables().length < 2) avancer(M, 'coach');
+  const pages = tournables(), cible = pages[pages.length - 1], carte = cible && S.main.find(c => c.id === cible.carteId);
+  X.rendre = () => {}; X.E = { M, feuille: { sorte: 'moment', pris: [] } };
+  if (cible) GESTES_DE_L_ARRET.toucher(`c:${cible.carteId}`);
+  const pris = (X.E.feuille.pris || []).slice(), dos = cible ? feuilleHtml(M) : '', main0 = S.main.length;
+  if (cible) avancer(M, pris);
+  exiger('une carte de « Pas à cet arrêt » touchée se tourne elle-même : elle va à la défausse, une carte se pige à sa place',
+    pages.length >= 2 && JSON.stringify(pris) === JSON.stringify([cible.cle]) && /Touche : tourner la page/.test(dos) && S.defausse.includes(carte) && !S.main.includes(carte),
+    cible ? `${pages.length} pages offertes, la dernière choisie (${CARTES[cible.carteTournee].nom}) ; ${pris.join(', ')} ; main ${main0} → ${S.main.length}` : 'aucun arrêt à deux pages en 80');
+}
+
 /* La carte rendue ne se dédouble pas : déjà en main (la défausse rebrassée, la carte repigée avant l'expiration), elle n'est pas remise sur le paquet. */
 {
   const M = ouvrir(gardes[0]), S = M[M.humain];

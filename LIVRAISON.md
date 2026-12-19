@@ -10,7 +10,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
 - [x] **JP a tranché les cinq questions** (19 déc., sur carte : *Oui, avec le revirement qui finit le tour* ; un contact raté *finit le tour* ; *14 tours* ; *Les soutiens oui, l'esquive plus tard*) : la variante R-14-contact, rejouée sur le moteur d'aujourd'hui (2,73 buts, 18,2 mises en échec, 3,64 activations par tour, 208 gestes de ton camp). docs/decisions.md, « Sur table : le tour d'équipe à la Blood Bowl ».
-- [ ] **1 · Le moteur, le contact et l'IA**, l'écran au minimum (`check_tour`, check_regles, check_table, smoke_table, check_refonte) : codée (4.99.0, `claude/v37-tranche-1`), en brouillon ; JP l'essaie avant qu'elle parte. La recrue y est au plus simple (trois pièces par tour), choisi pour lui.
+- [ ] **1 · Le moteur, le contact et l'IA**, l'écran au minimum (`check_tour`, check_regles, check_table, smoke_table, check_refonte) : codée (4.100.0, `claude/v37-tranche-1`), en brouillon ; JP l'essaie avant qu'elle parte. La recrue y est au plus simple (trois pièces par tour), choisi pour lui.
 - [ ] **2 · L'écran du tour sur maquettes** : trois partis pris (docs/maquettes/v37-tour-*.html), JP choisit, puis le code reproduit la maquette.
 - [ ] 3 · La recrue remesurée, si JP ne garde pas la forme simple.
 - [ ] **4 · La reprise d'un match au milieu** (l'audit du 19 déc.) : la graine et la liste de tes gestes, rejouées ; juge `check_reprise_table`. Sur l'écran de la tranche 2.
@@ -24,8 +24,9 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
   - [x] **Tranche 3, l'épuration** (4.91.0) : 68 cartes, la conversion des runs, le lot neuf, quinze adjoints, le robot qui garde son option d'office ; +0,067 but par carte jouée (`mesure_cartes`), la force ne monte pas (`BETA=1 mesure_run`).
   - [x] **Les arrêts jouables** (4.95.0, partie 11 du devis) : la main de départ, la pige à deux, la main à sept, les générales à l'ouverture, tourner la page, le lot de quinze ; 31 % des arrêts sans carte jouable (65 % sans), 24 % en désavantage, 0 % sans décision ; +0,081 but par carte jouée.
   - [x] **Tranché par JP** (19 déc. 2026, sur carte : *la version codée*) : la pige à deux et la main à sept défont *freiner pige à une* et la *main infinie* ; la Coupe du malin 2 → 10 sur 64, à surveiller (#552, 4.98.0).
-  - [ ] L'écran (l'autre fil, js/arret.js) : désigner la carte à tourner dans « Pas à cet arrêt », accorder la phrase de la pige au pluriel.
-  - [ ] Tranches 4 (qui la porte chez toi), 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
+  - [x] L'écran : la carte à tourner se choisit dans « Pas à cet arrêt », et les règles de l'arrêt disent la main de départ, la pige à deux, la main à sept et la page tournée (tranche 4).
+  - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
+  - [ ] Tranches 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
 
 ## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
 

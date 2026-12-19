@@ -180,7 +180,8 @@ function veutLAffiche(S, robot) {
  * choisie à son arrêt (`choisir(M, k)` rend la clé d'une option ; par défaut, au hasard de la graine), gardée à mesure, puis
  * compté au sifflet. `arret(S, M)` est appelé à chaque arrêt, avant le choix (check_reprise y coupe la séance).
  */
-export const auHasard = graine => (M, k) => { const o = M.attente.m[M.humain].options; return o[Math.floor(hache(graine, 'carte', k) * o.length)].cle; };
+// Tourner la page compte pour un seul choix (V36, tranche 4 : une page par carte qui attend son moment ; il prend la plus vieille, comme le robot du match).
+export const auHasard = graine => (M, k) => { const o = M.attente.m[M.humain].options.filter((y, i, l) => y.sorte !== 'geste' || l.findIndex(z => z.sorte === 'geste') === i); return o[Math.floor(hache(graine, 'carte', k) * o.length)].cle; };
 /* Le robot qui lit (celui de l'adversaire, `choixDuRobot`), sur ses propres dés : les habiles jouent leurs cartes comme lui. */
 export const enLisant = graine => { let n = 0; return M => choixDuRobot(M, () => hache(graine, 'lu', n++)); };
 export function jouerAuxCartes(S, { choisir = auHasard(S.R.graine), arret = null } = {}) {
