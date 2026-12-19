@@ -4443,3 +4443,26 @@ Dans chacun, les tirs de 4 à 7 m repris en 0,25 s restent à 23 à 26 %.
 **Ce qu'on fait.** Le juge joue 30 matchs par défaut ; ses bornes ne bougent pas. Rien dans le jeu.
 
 **Ce que ça ne dit pas.** Tout est IA contre IA ; un joueur à la manette tire autrement. Si JP veut plus de buts, la piste qui reste est le tireur frappé au moment du tir (l'IA qui lance quand on la presse, `pression < 2.2`), pas la lame.
+
+## La banque de cartes : épurée, chaque carte à sa situation, la force à zéro (18 déc. 2026)
+
+JP (18 déc. 2026) : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*. Un audit de la banque (193 cartes dans `CARTES`, leurs effets dans `JEUX`, le tirage dans js/collection.js), puis sept décisions, prises sur carte le même jour :
+
+1. **La banque est épurée à 60 à 80 cartes distinctes** : une carte par effet vraiment différent ; les doublons et les cartes presque injouables partent. Le constat : une vingtaine de cartes « ils lancent moins N minutes », une quinzaine « tu lances plus », une trentaine « une chance, plus dangereuse si… » ; le relayeur (◆◆) fait mieux que le match parfait (◆◆◆◆◆) et que la muraille ; des cartes mortes par construction (le cinq de Moscou).
+2. **Chaque carte à sa vraie situation** : la mi-période seulement pour les cartes générales ; une carte d'avantage se joue en avantage, une carte de fin de match en fin de match, une carte de tir de pénalité seulement s'il y en a un. Le constat : 159 cartes sur 193 se jouaient à la mi-période.
+3. **Une carte, un jeu, et son texte le dit** : chaque texte se réécrit pour le seul jeu gardé (41 textes disaient encore « X, ou Y » depuis le `slice(0, 1)` du 14 déc.) ; quand le jeu gardé nuit au joueur, on change le jeu.
+4. **Le tirage reste au hasard** (pas de « une parmi trois »), mais la carte dit qui la porte chez toi, et les cartes deviennent plus pointues d'un quart à l'autre (les tranches 3 et 4 de docs/refonte-v35-paquet.md).
+5. **La force ne passe pas d'une run à l'autre** : tout repart à zéro, les charges d'adjoint, les maudites, le compte des cartes qui grandissent. Ce que ça défait : la collection portait ces trois choses d'une run à l'autre (`J.adjoints`, `J.maudites`, `J.cartes[cle].compte`), contre la règle du 7 nov. (seul ce qui s'achète au Contrôle passe).
+6. **« Simuler » reste les soirs ordinaires** : le paquet joue aux gros matchs et aux séries ; le rythme d'une saison ne bouge pas.
+7. **La carte se lit dans la main** : un nom court, une ligne d'effet chiffrée, sa cible, son prix, son moment ; les maquettes sont à un autre fil. Ce que ça défait : « deux lignes en mots de hockey, jamais un pourcentage » (le commentaire de `CARTES`) et « aucune carte ne dit +10 % » (docs/refonte-v35-regles.md, A4) — la face dit des multiplicateurs de tirs et la chance de partir, jamais une chance de victoire.
+
+**Le devis** : docs/refonte-v36-banque-de-cartes.md — 68 cartes (65 gardées, 3 neuves : le rival, la barbe, l'oxygène), 128 parties, les seize adjoints sans code partis, six tranches. **Écarté** en l'écrivant : couler les adjoints sans code en cartes (le soigneur ferait ce que trois adjoints font déjà) ; garder les cartes d'époque sauf une (le Démon blond) ; garder une condition qui affaiblit au lieu de dire où la carte se joue.
+
+**Puis JP tranche les quatre questions du devis** (18 déc. 2026, sur carte, chaque fois l'option recommandée, sauf la deuxième) :
+
+8. **Ce qu'une carte doit valoir** : *+0,05 but par carte* jouée (mesuré le 12 déc. : +0,02), la borne de 35 % des buts tenue ; les valeurs de la table se remesurent en paires à la tranche 3. Écarté : garder +0,02.
+9. **Les moments rares** : *retirer le tir de pénalité* — sa carte part tant que le moteur ne siffle pas de vrai tir de pénalité (son moment n'est arrivé aucune fois en 40 matchs mesurés : il ne suit qu'une de tes échappées arrêtée) ; les autres cartes de moments rares restent, peu nombreuses. La banque passe à 68. Écarté (la recommandation) : les garder toutes ; un second moment voisin pour chacune.
+10. **Une run en cours dont une carte part** : *remplacées par celle qui l'absorbe* — la colonne « Absorbe » devient la table de conversion (data/cartes-absorbees.json, hors de js/ pour que les clés parties quittent bien le jeu ; retirée quand `VERSION_DE_LA_RUN` montera). Choix fait à sa place, à lui redire : une carte partie qu'aucune n'absorbe (trois, les mortes par construction) quitte le paquet et libère sa place. Écartés : les laisser toutes partir ; arrêter la run en cours.
+11. **Quel exploit ouvre quelle famille pointue** : *les exploits, dans l'ordre* — le vestiaire dès la première run ; jouer les séries ouvre la triche, une ronde gagnée les superstitions, la finale la violence, la Coupe le pacte. Écartés : toutes ouvertes d'office ; ouvertes contre des médailles.
+
+Le même jour, la ligne d'effet de chaque carte a été raccourcie pour le dos lisible de la main (docs/refonte-v36-main-lisible.md, l'autre devis du 18 déc. : 13 px sur une carte de 128 px, deux lignes d'une vingtaine de caractères) : 36 caractères au plus ; la durée, le coût et la condition vont aux autres cases du dos.
