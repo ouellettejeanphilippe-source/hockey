@@ -390,7 +390,7 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **Les périodes de 2 minutes par défaut** (JP, 19 déc., sur carte : « 2 minutes ») : `MATCH.periode` 120, un réglage mémorisé reste celui du joueur ; 2,10 buts par club au nouveau format — `check_physique`, `check_possession`.
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
 - [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
-- [ ] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté).
+- [x] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté) : ton élan se courbe de 14° au plus vers l'adversaire visé, là où il sera (`VISEE_ECHEC`) ; un pouce imprécis renverse 42 % de ses élans au lieu de 20 % — `check_physique`.
 - [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
 - [ ] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes*).
 - [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).

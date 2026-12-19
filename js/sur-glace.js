@@ -810,7 +810,10 @@ function vibrer(eq, quoi) {
   // Au doigt, c'est le premier humain qui tient le téléphone.
   if (!p && auDoigt && etat && eq === etat.humains[0] && navigator.vibrate) { try { navigator.vibrate(motif); } catch { /* un appareil sans vibreur */ } }
 }
-const tonJoueur = id => !!etat && Object.values(etat.controles).includes(id);
+// ton joueur : celui que tu tiens, ou que tu tenais au début de l'image — un coéquipier qui prend le rebond de ton tir dans la même
+// image devient ton joueur, et la vibration de ton tir se perdait (le raté « pendant qu'une passe arrivait » de `essai_glace_doigt`)
+let tenusAvant = [];
+const tonJoueur = id => !!etat && (Object.values(etat.controles).includes(id) || tenusAvant.includes(id));
 const equipeDe = id => { const s = etat.patineurs.find(p => p.id === id); return s ? s.equipe : null; };
 
 /* ---------- la boucle ---------- */
@@ -836,6 +839,7 @@ function boucle(now) {
   // Le coup de doigt attend un pas du moteur : à 120 Hz, une image sur quatre n'en fait aucun, et le geste s'y perdait
   // (comme pendant l'arrêt sur image) ; en pause, il ne vaut plus.
   const tAvant = etat.t;
+  tenusAvant = Object.values(etat.controles).filter(Boolean);
   const ev = pause || gel > 0 ? [] : avancer(etat, e, dt);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {

@@ -4687,3 +4687,20 @@ L'audit des modes (19 déc. 2026, constat 10, statut « à corriger sans demande
 Après : tout vert sur 6 essais par ligne. Un raté sur une trentaine est mis à part sans se juger : une prise perdue puis reprise pendant le toucher, au moment où une passe arrivait (la prise, le tir sur réception et le une-deux s'y croisent) ; il n'est pas expliqué jusqu'au bout. **L'IA ne change pas** : tout ce qui est neuf au moteur ne vaut que pour toi (tes entrées, le joueur que tu as). 60 matchs de l'IA contre l'IA, mêmes empreintes au bit près ; `check_physique` vert.
 
 **Les choix faits à la place de JP** : le tampon à 0,12 s (il demandait 100 à 150 ms) ; la marge de 24 px autour d'un rond ; le deuxième doigt à une main agit vers le bâton du premier (il aurait pu agir vers où il touche) ; à une main, lever le doigt après avoir patiné ne vibre pas quand il n'y a rien à faire, seul un toucher voulu (moins de 250 ms, moins de 12 px) se sent refusé ; un doigt que le téléphone reprend (`pointercancel`) ne joue plus rien, alors qu'avant il agissait comme un doigt levé ; l'élan qui part vibre maintenant, court. Personne n'a joué la correction au téléphone.
+
+## Sur glace : la visée de la mise en échec (19 déc. 2026, retours de JP)
+
+**Ton élan se courbe vers l'adversaire visé, un peu.** JP, le 19 déc., au téléphone : au doigt, l'élan part souvent à côté. **La cause, mesurée** : une scène (`check_physique`) où ton joueur s'élance vers un adversaire qui file de côté à 5 m/s, depuis 3 à 5,5 m, en visant là où il le voit : **sans aide, 0 élan sur 400 le touche** — le temps d'arriver, il n'est plus là. Il fallait viser devant lui, ce qu'un pouce au téléphone ne fait pas. **Ce qu'on fait** (`VISEE_ECHEC`, `viserLEchec`, js/physique.js), comme la visée des passes et des tirs : pendant l'élan, la direction que tu donnes se courbe vers l'adversaire le plus probable, dans un cône de 40° autour d'elle, à 6 m au plus, le porteur d'abord, visé là où il sera (0,3 s au plus) ; de 14° au plus. Sans direction donnée, rien ne se courbe ; un élan qui part à 60° de lui ne le rejoint pas. Pour toi seulement : l'IA vise d'elle-même, et ne change pas (IA contre IA à 3 × 2 min : 18,0 mises en échec qui renversent par match).
+
+**Mesuré sur 400 élans**, avec un pouce qui vise de travers (écart-type 0,4 rad, environ 23°) :
+
+| La courbe au plus | Élans qui touchent | Élans qui renversent |
+|---|---|---|
+| aucune (avant) | 31 % | 20 % |
+| 0,15 rad (9°) | 46 % | 34 % |
+| **0,25 rad (14°), retenue** | 55 % | **42 %** |
+| 0,4 rad (23°) | 63 % | 52 % |
+
+Le choix fait à la place de JP : 14°, qui double les échecs réussis sans les rendre automatiques (plus de la moitié des élans de travers ratent encore). Sur 40 matchs joués par un robot au pouce imprécis, la différence ne se lisait pas (1,6 à 1,8 élan par match, 42 → 48 % qui renversent) : c'est la scène qui mesure.
+
+**Au passage** : la vibration de ton tir se perdait quand un coéquipier prenait le rebond dans la même image (il devenait ton joueur avant que l'écran ne lise l'événement). C'était le raté « pendant qu'une passe arrivait » d'`essai_glace_doigt` : le tir était parti, seul son retour manquait. L'écran compte maintenant aussi le joueur que tu tenais au début de l'image (`tenusAvant`, js/sur-glace.js).
