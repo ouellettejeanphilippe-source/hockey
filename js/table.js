@@ -719,8 +719,6 @@ export const AXE_MOT = {
 export const duel = (a, b, opp, mots, rondelle = false, brut = null, loin = false) => ({ a, b, opp, mots, rondelle, brut, loin });
 /** Le même duel avec un bonus d'habileté sur l'attaquant. */
 export const avec = (d, n) => (n ? { ...d, a: d.a + n } : d);
-/** L'écart entre ce qu'on ajoute au dé et la stat brute : ce que la situation a donné ou retiré. */
-export const ecartDuel = d => (d.brut ? [d.a - d.brut[0], d.opp && d.brut[1] !== null ? d.b - d.brut[1] : 0] : [0, 0]);
 
 /*
  * UN 6 NATUREL GAGNE, UN 1 NATUREL PERD — DES DEUX CÔTÉS. La règle ne
@@ -1555,20 +1553,6 @@ function arretDeJeu(m, mot, point) {
 /** Le nom d'un joueur, « Rappel » pour une case vide ; `nomDe`, celui d'une pièce. L'écran les lit ici. */
 export const nomJoueur = p => (p && p.n) || 'Rappel';
 export const nomDe = piece => nomJoueur(piece && piece.p);
-
-/*
- * LE « ? » D'UN GESTE (1.0 · J4). Toucher le point d'interrogation à côté
- * d'un geste écrit sa règle dans le fil — la même ligne que la page des
- * règles, au moment où l'on en a besoin, sans modale.
- */
-const MOTS_GESTES = { deplacer: 'Patiner', passe: 'Passer', tir: 'Tirer', dejouer: 'Feinter', echec: 'Frapper', vol: 'Harponner', bataille: 'Bataille' };
-export function expliquerGeste(m, geste) {
-  const mot = MOTS_GESTES[geste];
-  const rangee = mot && reglesDuPlateau().find(x => x.rangees).rangees.find(r => r[0] === mot);
-  if (!rangee) return false;
-  dire(m, `${rangee[0]} (${rangee[1]}) : ${rangee[2]}. Si ça rate : ${rangee[3]}.`, 'aide');
-  return true;
-}
 
 /* ======================================================================
    LES SIX GESTES
@@ -3679,8 +3663,8 @@ const NIVEAU_RECRUE_MOTS = `n'active que ${ACTIVATIONS_RECRUE} pièces par tour 
  * échec tentées par équipe, 28 % des tours coupés par un revirement.
  */
 const PRIX_ACTIVATION = 0.6;
-/** Les chances qu'un geste réussisse, s'il peut finir le tour en ratant ; null sinon. */
-function chanceQuiCoupe(m, piece, o) {
+/** Les chances qu'un geste réussisse, s'il peut finir le tour en ratant ; null sinon. L'écran la lit aussi : « en jeu ». */
+export function chanceQuiCoupe(m, piece, o) {
   if (o.type === 'deplacer') return porteur(m) === piece && esquiveRequise(m, piece, o.vers) ? chancesDe(duelEsquive(m, piece, o.vers)) : null;
   if (o.type === 'passe') return o.cible.st ? chancesDe(duelPasse(m, piece, o.cible)) : null;
   if (o.type === 'tir') return chancesDe(duelTir(m, piece));

@@ -30,7 +30,7 @@ import {
   TRAJETS, caseDeLaRondelle, PORTEE_RELANCE, FILET_HAUT, MJ_FOND, MJ_NEUTRE,
   deplacer, appliquerPasse, appliquerTir, appliquerDevie, appliquerEchec, ciblesFondDe,
   enJeu, passer, tirer, mettreEnEchec, voler,
-  patinLibre, appliquerDejouer, peutRetirerGardien, retirerGardien, expliquerGeste, modEsquive,
+  patinLibre, appliquerDejouer, peutRetirerGardien, retirerGardien, modEsquive,
   modTir, chancesDe, PERIODES_ECLAIR, finirPresence, relanceIA,
 } from '../js/table.js';
 import { adverse } from '../js/util.js';
@@ -608,12 +608,6 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const proche = relanceIA(m2, 'B', jet(false));
     juger('l\'IA garde sa relance sur un tir de loin à 28 % et la dépense sur le même dé de près (33 %)',
       gardee && proche.relance === true && eqDe(m2, 'B').relance === false, `de loin gardée ${gardee} · de près relancé ${proche.relance === true}`);
-  }
-  // 16. Le « ? » d'un geste écrit sa règle dans le fil (1.0 · J4).
-  {
-    const { m } = scene({ 'A-C': [Z + 2, 6] }, 'A-C');
-    const ok = expliquerGeste(m, 'tir');
-    juger('le « ? » d\'un geste écrit sa règle dans le fil', ok && m.fil[0].genre === 'aide' && /Tirer/.test(m.fil[0].texte), m.fil[0].texte.slice(0, 60));
   }
   // 7. Un arrêt contrôlé, un défenseur libre à portée : la relance, à lui, jamais plus loin que la ligne bleue.
   {
