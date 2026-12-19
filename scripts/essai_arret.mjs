@@ -7,7 +7,9 @@
  *      (`.live-glace .gl-cadre`), et aucun texte du direct posé par-dessus (la bannière d'un but glisse sous la glace) ;
  *   2. LA LIGNE DE LA GLACE PARLE : ce qui s'y passe se dit dessous (`.gl-dit`), qui fait quoi en tête ; elle garde la même
  *      hauteur d'un moment à l'autre, pour que la glace ne saute pas ;
- *   3. aucune erreur de page.
+ *   3. LA RANGÉE (tranche 2) : à chaque arrêt, chaque carte par son dos lisible, deux entières au moins à l'écran, « Pas à cet arrêt » au
+ *      bout, aucun texte sous 12 px ;
+ *   4. aucune erreur de page.
  *
  * Le sort d'une carte posée se lit dans la ligne quand le direct le croise (« But · … », « Arrêt · … ») : compté, pas jugé (le
  * regard tombe entre deux échantillons).
@@ -70,7 +72,7 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
   await page.waitForSelector('#cartesModal [data-a="partir"]:not([disabled])', { timeout: 60000 });
   await page.click('#cartesModal [data-a="partir"]');
   await page.waitForSelector('#liveModal .live-glace', { state: 'attached', timeout: 30000 });
-  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0 };
+  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [] };
   const noter = v => {
     if (!v) return;
     r.vus++; r.dedans.push(...v.dedans); r.dessus.push(...v.dessus);
@@ -84,9 +86,16 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
     r.arrets++;
     await page.waitForTimeout(700);
     noter(await regarder(page));
+    // LA RANGÉE (tranche 2) : des dos à plat, deux entiers au moins à l'écran, « Pas à cet arrêt » au bout, rien sous 12 px.
+    r.rangees.push(await page.evaluate(() => {
+      const c = [...document.querySelectorAll('#cartesModal .cj-rangee .cj-carte')], W = innerWidth;
+      const textes = [...document.querySelectorAll('#cartesModal .cj-rangee *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && /\S/.test(n.data)));
+      return { n: c.length, dos: document.querySelectorAll('#cartesModal .cj-rangee .cj-dos').length, entieres: c.filter(e => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= W; }).length,
+        ordre: [...document.querySelectorAll('#cartesModal .cj-rangee .cj-groupe')].map(g => g.classList[1]).join(','), petits: textes.filter(e => parseFloat(getComputedStyle(e).fontSize) < 12).map(e => e.textContent.trim()).slice(0, 3) };
+    }));
     if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/arret-${nom}-${k + 1}.png` });
     // Une carte de la main posée quand il y en a une (la flèche du haut la pose), puis le match reprend.
-    const carte = await page.$('#cartesModal .cj-main .cj-carte:not(.cj-morte)');
+    const carte = await page.$('#cartesModal .cj-groupe.main .cj-carte');
     if (carte) { await carte.focus(); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(250); }
     await page.click('#cartesModal [data-a="jouer"]');
     await page.waitForTimeout(300);
@@ -105,6 +114,9 @@ exiger('rien d\'écrit par-dessus la glace pendant le direct', !tel.dessus.lengt
 exiger('la ligne sous la glace dit ce qui s\'y passe', tel.forts.size >= 5, [...tel.forts].slice(0, 4).join(' | '));
 exiger('la ligne garde sa hauteur d\'un moment à l\'autre', tel.hauts.size === 1, `${[...tel.hauts].join(', ')} px`);
 informer('les sorts lus dans la ligne (un tir, une carte)', tel.sorts.length ? tel.sorts.join(' | ') : 'aucun croisé');
+const rangees = t => t.rangees.map(x => `${x.entieres}/${x.n} [${x.ordre}]`).join(' · ');
+exiger('à l\'arrêt, la rangée : chaque carte par son dos, deux entières au moins à 390 px', tel.rangees.length && tel.rangees.every(x => x.dos === x.n && x.entieres >= Math.min(2, x.n)), rangees(tel));
+exiger('« Pas à cet arrêt » au bout de la rangée, et rien sous 12 px', tel.rangees.every(x => !x.ordre.includes('pas') || x.ordre.endsWith('pas')) && tel.rangees.every(x => !x.petits.length), tel.rangees.flatMap(x => x.petits).join(' | '));
 
 // L'ordinateur : la même glace, la même règle (le premier arrêt tombe à 0:00 : le direct roule après lui).
 const grand = await suivre({ largeur: 1440, hauteur: 900, arrets: 2, nom: '1440x900' });
@@ -112,6 +124,7 @@ exiger('à 1440 × 900, rien d\'écrit sur la glace ni par-dessus', grand.vus > 
 // L'écran court : la glace debout y tient encore (la tranche 5 la couchera) ; elle ne porte rien non plus.
 const court = await suivre({ largeur: 360, hauteur: 640, arrets: 2, nom: '360x640' });
 exiger('à 360 × 640, rien d\'écrit sur la glace ni par-dessus', court.vus > 10 && !court.dedans.length && !court.dessus.length, `${court.vus} regards ${[...new Set([...court.dedans, ...court.dessus])].slice(0, 3).join(' | ')}`);
+exiger('à 360 × 640 et 1440 × 900, la rangée : deux dos entiers au moins, rien sous 12 px', [...court.rangees, ...grand.rangees].every(x => x.dos === x.n && x.entieres >= Math.min(2, x.n) && !x.petits.length), `${rangees(court)} | ${rangees(grand)}`);
 const erreurs = [...tel.erreurs, ...grand.erreurs, ...court.erreurs];
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 3).join(' | '));
 await browser.close();

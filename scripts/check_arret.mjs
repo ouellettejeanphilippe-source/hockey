@@ -132,16 +132,15 @@ gardes.forEach((R0, n) => {
 exiger('une carte de jeu dont la pose expire rend ses jambes avec elle', rendus >= 3 && jambesPerdues === 0, `${rendus} jeux non joués, ${jambesPerdues} sans leurs jambes ${nets.slice(0, 3).join(' ; ')}`);
 informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonnes}`);
 
-/* Deux exemplaires de la même carte en main : en déposer un n'en pose qu'un dans la zone de jeu, la jumelle reste en main, éteinte. */
+/* Deux exemplaires de la même carte en main : en poser un n'en pose qu'un, la jumelle attend au bout de la rangée (« Pas à cet arrêt »), éteinte, et dit pourquoi. */
 {
   const M = ouvrir(gardes[0]), h = M.humain, S = M[h], m = M.attente.m[h], o = m.options.find(y => y.sorte === 'carte' && y.carte);
   const html = pris => { X.E = { feuille: { sorte: 'moment', pris } }; return feuilleHtml(M); };
-  const posees = h => (h.match(/<div class="cj-posees">(.*?)<div class="cj-jouer">/s) || ['', ''])[1], enMain = h => (h.match(/<div class="cj-main"[^>]*>(.*)/s) || ['', ''])[1];
-  const compte = (s, mot) => s.split(mot).length - 1;
+  const posees = s => (s.match(/<div class="cj-rangee"(.*)/s) || ['', ''])[1].split('aria-pressed="true"').length - 1, auBout = s => (s.match(/<div class="cj-groupe pas">(.*)/s) || ['', ''])[1];
   S.main.push({ id: 'jumelle', cle: o.carte.cle });
   const avant = html([]), apres = html([o.cle]);
-  exiger('deux exemplaires en main : un seul tombe dans la zone de jeu, la jumelle reste éteinte en main', compte(posees(avant), '<button') === 0 && compte(posees(apres), '<button') === 1 && compte(enMain(apres), 'cj-morte') >= 1 && compte(enMain(apres), 'cj-carte') === compte(enMain(avant), 'cj-carte') - 1,
-    `${compte(posees(apres), '<button')} carte posée, ${compte(enMain(apres), 'cj-morte')} éteinte en main`);
+  exiger('deux exemplaires en main : un seul se pose, la jumelle attend au bout de la rangée, éteinte', posees(avant) === 0 && posees(apres) === 1 && !auBout(avant).includes('sa jumelle') && auBout(apres).includes('sa jumelle est déjà posée'),
+    `${posees(apres)} carte posée, la jumelle ${auBout(apres).includes('sa jumelle') ? 'au bout' : 'ailleurs'}`);
 }
 
 /* La carte rendue ne se dédouble pas : déjà en main (la défausse rebrassée, la carte repigée avant l'expiration), elle n'est pas remise sur le paquet. */
