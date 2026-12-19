@@ -4545,3 +4545,15 @@ JP : *refaire physique avec léger autoaim à la nhl (genre, tu choisis coin à 
 **Le filet des refactorisations.** Chaque refactorisation de la même PR (un seul duel par geste, `jouerGeste` en table, le code mort) a été jugée sur 200 matchs IA contre IA à graine fixe (Complet, Éclair, Recrue) : pointage, mains, tirs, mises en échec, punitions, le fil et le trajet hachés — identiques au bit près. Ce qui a changé l'a fait exprès : le texte de la punition (10 matchs), le une-deux qui lit le Décoché (12), le poste tenu (181).
 
 **Pas tranché, pour JP.** La troisième faute d'une équipe déjà à deux punis n'est pas sifflée du tout (`punir` rend faux) : la LNH la diffère. Une équipe à cinq contre trois frappe donc sans risque.
+
+## Sur glace : la mise en échec chronométrée, ce qui cause les échappées et les hors-jeu (19 déc. 2026)
+
+JP (18 déc.) : *T'as la rom, reproduis au mieux les mécaniques, mais avec une twist 60 fps 2026* ; *continue all night making the game better*.
+
+**Ce qui a été mesuré dans NHL '94** (second rapport). La mise en échec : l'élan dure 0,37 s ; elle renverse si le contact arrive environ 0,1 s après l'appui en arrivant vite, plus tôt (en fait : appuyé trop tôt) c'est une bousculade ; le renversé reste 2,3 à 2,5 s au sol. L'énergie : 0,7 % par seconde de jeu. Le placement : coéquipiers à 11 m du porteur, 37 % devant lui, presque jamais devant le filet ; l'adversaire le plus proche à 3,3 m.
+
+**Ce qu'on fait.** La charge voulue renverse si le contact tombe dans les 0,15 premières secondes de l'élan et qu'on se rapproche à 0,7 fois la pointe ou plus, le seuil monté par la racine du rapport des masses et l'équilibre (la Robustesse) de celui qui reçoit, baissé contre la bande et au double-échec ; 2,0 s au sol. L'IA presse quand le contact viendra dans 0,7 de la fenêtre. Pour les échappées et les hors-jeu : l'IA n'amortit plus une cible qui court, garde 1,5 m à la bleue, le porteur voit plus tôt un coéquipier resté dans la zone.
+
+**Essayé et écarté.** Le défenseur qui ne monte pas plus vite que 35 % de la pointe à l'attaque (6,5 échappées par match au lieu de 5,4), la transition à reculons (6,0), la marge de 2,5 m à la bleue (0,67 hors-jeu, 6,4 échappées), la passe au coéquipier à 1,8 fois la pointe (pas d'effet sur les échappées, passe réussie 92,6 → 90,8 %), 1,7 s au sol (pas mieux que 2,0), l'usure de NHL 94 (une décision de jeu : 119 → 72 sorties par match).
+
+**Ce que ça ne dit pas.** Les échappées restent à 5,6 par match (3,6 avant la physique façon NHL 94) : leur cause est la physique elle-même (des défenseurs qui montent plus vite et s'arrêtent plus long), et aucune retouche de l'IA mesurée ne la compense. Rien n'a été joué à la main ; les punitions montent (0,67 → 0,83 par match).
