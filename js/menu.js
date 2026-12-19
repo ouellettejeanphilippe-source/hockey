@@ -20,8 +20,9 @@ import { lireIndex, partieActive, partiesDuGenre, derniereDuGenre, GENRES, copie
 import { esc } from './util.js';
 import { appliquerAuTitre } from './mise-a-jour.js';
 import { VERSION } from './version.js';
-import { etatDeLaSynchro, synchroniser, brancher, debrancher, lienPourBrancher } from './synchro.js';
+import { etatDeLaSynchro, synchroniser, brancher, debrancher, lienPourBrancher, aProteger } from './synchro.js';
 import { svgDuQr } from './qr.js';
+import { consigneHtml, fermerLaConsigne, installer, surInvite, protegerLaSauvegarde } from './garde.js';
 /*
  * LE FICHIER SORT (1.0) : un lien `download` ; le navigateur l'enregistre.
  * Rend le mot à afficher.
@@ -236,7 +237,14 @@ export function afficherMenu(ctx) {
   if (devant) devant.scrollIntoView({ inline: 'center', block: 'nearest' });
   const h = m.querySelector('.menu-continuer') || (devant && devant.querySelector('.btn.gold'));
   if (h) h.focus({ preventScroll: true });
+  // LA SAUVEGARDE PROTÉGÉE (js/garde.js) : au titre, quand il y a une partie à perdre, le stockage persistant se demande.
+  if (!ctx.enJeu && aProteger()) protegerLaSauvegarde();
 }
+/* L'invite d'installation arrive quand le navigateur veut : au titre, sa ligne se pose sous les points, le rail ne bouge pas. */
+surInvite(() => {
+  const m = document.getElementById('menuDepart'), points = m && !m.classList.contains('en-jeu') && m.querySelector('.placards-points');
+  if (points && !m.querySelector('.menu-consigne')) points.insertAdjacentHTML('afterend', consigneHtml(aProteger()));
+});
 
 /* Les parties, rangées par mode, l'import, puis la sauvegarde qui suit : sous les affiches au titre, sous le pied à la pause. */
 function partiesHtml(ctx) {
@@ -302,6 +310,7 @@ function dessiner(m) {
       <header class="menu-tete"><h1 class="menu-logo">CAP <b>82-0</b></h1></header>
       <section class="placards" aria-label="Modes">${affiches.map((a, i) => afficheHtml(a, i, affiches.length)).join('')}</section>
       <div class="placards-points" aria-hidden="true">${affiches.map(() => '<i></i>').join('')}</div>
+      ${consigneHtml(aProteger())}
       ${pied(`<button type="button" class="menu-pied-lien" data-menu="parties">Parties · ${lireIndex().parties.length}</button>`, '<button type="button" class="menu-pied-lien" data-menu="synchro">Synchro</button>')}
     </div>
     <div class="menu-feuille">${partiesHtml(ctx)}</div>`;
@@ -328,6 +337,12 @@ function gesteDuMenu(m, b) {
   else if (quoi in FACONS) ctx[quoi]();
   else if (quoi === 'options') ctx.options();
   else if (quoi === 'regles') ctx.regles();
+  else if (quoi === 'installer' || quoi === 'consigne-fermer') {
+    // Installer ou fermer : la ligne part. Fermée, elle ne revient plus ; installée, le jeu s'ouvre hors de l'onglet.
+    if (quoi === 'installer') installer(); else fermerLaConsigne();
+    const c = m.querySelector('.menu-consigne');
+    if (c) c.remove();
+  }
   else if (quoi === 'parties' || quoi === 'synchro') { const ou = m.querySelector(`.menu-${quoi}`); ou.scrollIntoView({ block: 'start' }); ou.focus({ preventScroll: true }); }   // le clavier et le lecteur d'écran y arrivent aussi
   else if (quoi === 'copier') { copier(id); dessiner(m); }
   else if (quoi === 'exporter') { const f = exporter(id); if (f) dire(m, livrer(f.nom, f.texte)); }
