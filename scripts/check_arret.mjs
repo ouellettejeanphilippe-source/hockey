@@ -19,7 +19,7 @@
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, enLisant, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, paquetDuMatch, budgetDuQuart, RUN } from '../js/run.js';
-import { avancer, sauterAuMatch, elanDe, ELAN, REGLE, CARTES } from '../js/combat.js';
+import { avancer, sauterAuMatch, elanDe, ELAN, REGLE, CARTES, pigeDe } from '../js/combat.js';
 import { lignesDeCartes, brancherLArret, feuilleHtml, GESTES_DE_L_ARRET, tirsPendant } from '../js/arret.js';
 const X = { esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), mug: () => '', court: c => c, vif: () => '#000', E: null };
 brancherLArret(X);
@@ -207,26 +207,34 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
   const B = RUN.BUDGET_DU_QUART, marches = B.slice(1).map((b, i) => b - B[i]);
   exiger('le budget part de celui de la règle, ne baisse jamais, et monte d\'un point à la fois ; les séries gardent celui du dernier quart',
     B[0] === REGLE.BUDGET && marches.every(d => d === 0 || d === 1) && budgetDuQuart({ series: {}, quart: { n: 0 } }) === B[B.length - 1], `${B.join(', ')} ; en séries ${budgetDuQuart({ series: {}, quart: { n: 0 } })}`);
-  const vus = [], ecarts = [], depenses = [], dits = [];
+  const vus = [], ecarts = [], depenses = [], dits = [], piges = [], pigesFaux = [];
   B.forEach((b, n) => {
     const R0 = JSON.parse(JSON.stringify(gardes[2])); R0.quart.n = n;
     const M = ouvrir(R0), h = M.humain, o = h === 'A' ? 'B' : 'A', lire = enLisant(`budget:${n}`);
     vus.push(`${M[h].budget}/${M[o].budget}`);
     if (M[h].budget !== b || M[o].budget !== REGLE.BUDGET) ecarts.push(`quart ${n + 1} : ${M[h].budget} pour ${b}`);
-    let max = 0;
+    // LA PIGE SUIT LE BUDGET (JP, 19 déc. 2026 : budget + une carte à la pige) : une carte de plus par point, la main à MAIN_MAX au plus ; le leur à REGLE.PIGE.
+    if (pigeDe(M[h]) !== REGLE.PIGE + b - REGLE.BUDGET || pigeDe(M[o]) !== REGLE.PIGE) pigesFaux.push(`quart ${n + 1} : ${pigeDe(M[h])}/${pigeDe(M[o])}`);
+    let max = 0, pigees = [];
     for (let k = 0; !M.fini && k < 300; k++) {
       const m = M.attente.m[h];
       if (m.budget !== M[h].budget + (M[h].elanPlein ? 1 : 0)) ecarts.push(`quart ${n + 1}, arrêt ${k} : ${m.budget} offerts`);
-      if (k < 2) { X.E = { M, feuille: { sorte: 'moment', pris: [] } }; const dit = /ton budget : \d+ points/.test(feuilleHtml(M)); if (dit !== (k === 0 && b > REGLE.BUDGET)) dits.push(`quart ${n + 1}, arrêt ${k + 1} : ${dit ? 'dit' : 'muet'}`); }
+      if (k < 2) { X.E = { M, feuille: { sorte: 'moment', pris: [] } }; const dit = /ton budget : \d+ points, \d+ pigées/.test(feuilleHtml(M)); if (dit !== (k === 0 && b > REGLE.BUDGET)) dits.push(`quart ${n + 1}, arrêt ${k + 1} : ${dit ? 'dit' : 'muet'}`); }
       const choix = lire(M), prix = [choix].flat().map(c => m.options.find(y => y.cle === c)).filter(y => y && y.sorte === 'carte').reduce((a, y) => a + (y.prix || 0), 0);
       if (prix > m.budget) ecarts.push(`quart ${n + 1} : ${prix} dépensés pour ${m.budget}`);
       max = Math.max(max, prix);
+      const avant = new Set(M[h].main.map(x => x.id));
       avancer(M, choix);
+      // Les cartes neuves en main à l'arrêt suivant : la pige, quand la main n'est pas pleine (une carte rendue retourne au paquet, pas en main).
+      const neuves = M[h].main.filter(x => !avant.has(x.id)).length;
+      if (!M.fini && M.attente && M[h].main.length < REGLE.MAIN_MAX) { pigees.push(neuves); if (neuves !== pigeDe(M[h])) pigesFaux.push(`quart ${n + 1}, arrêt ${k + 1} : ${neuves} pigées pour ${pigeDe(M[h])}`); }
+      if (M[h].main.length > REGLE.MAIN_MAX) pigesFaux.push(`quart ${n + 1} : main à ${M[h].main.length}`);
     }
-    depenses.push(max);
+    depenses.push(max); piges.push(pigees.length ? `${pigees[0]}×${pigees.length}` : '—');
   });
   exiger('chaque quart donne son budget à ton club, REGLE.BUDGET au leur, et le robot n\'en dépense jamais plus', ecarts.length === 0, ecarts.slice(0, 3).join(' ; ') || `toi/eux, quart par quart : ${vus.join(' · ')}`);
   exiger('le premier arrêt dit le budget monté, les suivants n\'en disent rien', dits.length === 0, dits.join(' ; ') || 'dit au premier arrêt des quarts où il dépasse la règle');
+  exiger('la pige suit le budget : une carte de plus par point gagné, la main à 7 au plus ; la leur reste à 2', pigesFaux.length === 0, pigesFaux.slice(0, 3).join(' ; ') || `cartes pigées par arrêt, quart par quart : ${piges.join(' · ')}`);
   informer('le plus dépensé en un arrêt par le robot, quart par quart', depenses.join(' · '));
 }
 verdict();

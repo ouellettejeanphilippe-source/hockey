@@ -498,9 +498,11 @@ function batirLePaquet(S, de) {
  * 19 déc. 2026 : une carte à sa seule situation laissait 65 % des arrêts sans carte jouable) : la pige à deux, la main de départ et la
  * main à sept au plus défont *freiner pige à une* et la *main infinie* de JP (14 déc. 2026) — à lui de les retrancher.
  */
+/* LA PIGE SUIT LE BUDGET (JP, 19 déc. 2026, sur carte : *budget + une carte à la pige*) : chaque point de budget au-dessus de REGLE.BUDGET pige une carte de plus. */
+export const pigeDe = S => REGLE.PIGE + Math.max(0, (S.budget ?? REGLE.BUDGET) - REGLE.BUDGET);
 function pigerLArret(M, c) {
   const S = M[c];
-  for (let k = 0; k < REGLE.PIGE && !(REGLE.MAIN_MAX > 0 && S.main.length >= REGLE.MAIN_MAX); k++) {
+  for (let k = 0; k < pigeDe(S) && !(REGLE.MAIN_MAX > 0 && S.main.length >= REGLE.MAIN_MAX); k++) {
     if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; }
     if (S.pioche.length) S.main.push(S.pioche.pop());
   }

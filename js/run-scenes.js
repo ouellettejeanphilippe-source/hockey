@@ -48,7 +48,7 @@ import {
   porteurChezToi, budgetDuQuart,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
-import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
+import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU, REGLE } from './combat.js';
 import { faceDeJeu, usageDeLaFace, USAGES, bilanDeLaCarte } from './carte-jeu.js';
 
 /* ---------- les petites briques ---------- */
@@ -245,11 +245,12 @@ const retour = droite => `<div class="rn-retour"><button type="button" data-a="v
  * elle s'ouvre d'elle-même le premier soir d'un quart (c'est le moment où le proprio parle), puis de la rangée du proprio,
  * quand on veut. « Ce soir » ramène au match.
  */
-/* LE BUDGET DU QUART (la bêta ; RUN.BUDGET_DU_QUART) : ses points de cartes à chaque arrêt, « passe à » quand il vient de monter, et sa marche suivante. */
+/* LE BUDGET DU QUART (la bêta ; RUN.BUDGET_DU_QUART) : ses points de cartes et ses cartes pigées à chaque arrêt (un point de plus, une carte de plus),
+   « passe à » quand il vient de monter, et sa marche suivante. */
 function budgetDuQuartHtml(R) {
-  const b = RUN.BUDGET_DU_QUART, n = R.quart.n, ici = budgetDuQuart(R), k = b.findIndex((x, i) => i > n && x > ici);
+  const b = RUN.BUDGET_DU_QUART, n = R.quart.n, ici = budgetDuQuart(R), k = b.findIndex((x, i) => i > n && x > ici), monte = n && ici > b[n - 1], pige = REGLE.PIGE + ici - REGLE.BUDGET;
   return `<section class="rn-panneau"><div class="rn-k">Ton budget de cartes</div>
-    <div class="rn-t"><b>${n && ici > b[n - 1] ? `Ton budget passe à ${pluriel(ici, 'point')}` : pluriel(ici, 'point')}</b> à chaque arrêt. <span class="rn-gris">${k >= 0 ? `Il passe à ${b[k]} au quart ${ROMAINS[k]}.` : 'Il le reste jusqu\'au bout des séries.'}</span></div></section>`;
+    <div class="rn-t">${monte ? `<b>Ton budget passe à ${ici}</b> : tu joues un point de plus et tu piges une carte de plus.` : `<b>${pluriel(ici, 'point')}</b> à jouer à chaque arrêt.`} <span class="rn-gris">${pige} cartes pigées par arrêt, ta main à ${REGLE.MAIN_MAX} au plus. ${k >= 0 ? `Il passe à ${b[k]} au quart ${ROMAINS[k]}.` : 'Il le reste jusqu\'au bout des séries.'}</span></div></section>`;
 }
 function vueDuQuart(S) {
   const R = S.R, Q = R.quart, c = R.soir, rival = clubNo(S, Q.rival), kRival = Number(Object.keys(Q.gros).find(k => Q.gros[k] === 'rival')), mRival = matchNo(S, kRival), jeu = jeuDe(S, rival), I = INTENTIONS[jeu.dominante];

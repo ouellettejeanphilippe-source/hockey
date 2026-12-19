@@ -4672,21 +4672,22 @@ L'audit des modes (19 déc. 2026, constat 10, statut « à corriger sans demande
 - **Des records** (victoires par club et par époque, plus gros écart, plus de buts d'un joueur) : ils s'écrivent à la fin du match, une seule fois. Avec la sauvegarde, un match repris du dernier sifflet peut finir deux fois si la page tombe entre le record et l'effacement. La graine du match (`etat.graine`, unique par match) sert d'identifiant : un record ne se compte qu'une fois par graine.
 - **Ce qui vaut pour tous** : une suite qui dure des jours mérite de suivre d'un appareil à l'autre (la synchro). Un match seul, non (il reste à l'appareil, `cap82_glace_match`). Une version du jeu qui change en route perd le match en cours, jamais les résultats déjà écrits.
 
-## Le budget qui monte : 2, 3, 3, 4 (JP 14 déc. + 19 déc. 2026 : forme déléguée, choisie sur mesure)
+## Le budget qui monte : 2, 3, 3, 4, et une carte de plus à la pige par point (JP 14 déc. + 19 déc. 2026 : forme déléguée, choisie sur mesure ; « Budget + une carte à la pige »)
 
 JP, 14 déc. (docs/refonte-v35-main.md) : *un budget de 2 points au départ, qui monte dans la run*. Rendu le 19 déc. avec quatre formes mesurées à 64 graines (les retouches de l'arrêt), il a délégué la forme : *à choisir pour progression naturelle pas brisée* — monter graduellement, plus d'une marche si possible, lisible ; la Coupe, les points et les congédiements dans leurs bornes, mesurés à 256 graines ; la plus graduelle qui tient.
 
-**Mesuré** (`BETA=1 GRAINES=256 FILS=2 ROBOTS=malin mesure_run`, le budget du joueur par quart ; le club d'en face à 2) :
+**Mesuré** (`BETA=1 GRAINES=256 FILS=2 ROBOTS=malin mesure_run`, le budget du joueur par quart, le club d'en face à 2 ; et `mesure_main`, la main au quart IV) :
 
-| Forme | Points sur 82 | La Coupe (borne 16 à 48 sur 256) | Congédié | Rondes gagnées | Une run qui explose gagne la Coupe (moins d'une fois sur deux) |
-|---|---|---|---|---|---|
-| 2, 2, 2, 2 (avant) | 115,9 | 19 | 16 | 1,4 | 7 sur 29 |
-| 2, 2, 3, 4 | 116,2 | 33 | 22 | 1,5 | 8 sur 26 |
-| **2, 3, 3, 4** | **115,9** | **30** | **19** | **1,6** | **12 sur 27** |
-| 2, 3, 3, 3 | 115,7 | 29 | 19 | 1,5 | **13 sur 24 : hors borne** |
+| Forme | Points sur 82 | La Coupe (borne 16 à 48 sur 256) | Congédié | Une run qui explose gagne la Coupe (moins d'une fois sur deux) | Quart IV : mi-période sans carte (25 % au plus) | Quart IV : arrêts sans carte (moins de 40 %) |
+|---|---|---|---|---|---|---|
+| 2, 2, 2, 2 (avant) | 115,9 | 19 | 16 | 7 sur 29 | 15 % | 35 % |
+| 2, 2, 3, 4 | 116,2 | 33 | 22 | 8 sur 26 | (le même 4 au quart IV) | |
+| 2, 3, 3, 4 | 115,9 | 30 | 19 | 12 sur 27 | **26 % : hors borne** | 39 % |
+| 2, 3, 3, 3 | 115,7 | 29 | 19 | **13 sur 24 : hors borne** | 23 % | **40 % : hors borne** |
+| **2, 3, 3, 4 et la pige suit** | **114,7** | **37** | **25** | **11 sur 24** | **23 %** | **38 %** |
 
-Les points ne bougent pas (écart-type 19) ; la Coupe monte de 19 à 29–33, dans la borne ; les congédiements restent sous 9 %. 2, 3, 3, 3 casse « les séries sont le mur ». **Choisi : 2, 3, 3, 4** : deux marches, au quart II et au quart IV, réparties dans la saison (2, 2, 3, 4 en met deux de suite, à la fin) ; les séries gardent 4. Deux juges déjà rouges avant le changement le restent, aux mêmes chiffres : les galons (chapeau 94 à 96 %, la borne 85 %) et « dur, mais ça explose » (9 à 11 %, la borne 15 à 35 %).
+Avec plus de points, le robot joue plus de cartes (10,1 par match au quart IV, 8,75 avant) et sa main se vide : aucune forme qui monte au quart IV ne tenait la main seule. Une carte de plus à la pige par point gagné la tient. Rendu à JP avec ces chiffres ; **JP, 19 déc., sur carte : « Budget + une carte à la pige »** : 2, 3, 3, 4 points par quart, et 2, 3, 3, 4 cartes pigées à chaque arrêt (`pigeDe`, js/combat.js), la main à 7 au plus ; les séries gardent 4 ; le club d'en face garde 2 et 2. Écartés : 2, 3, 3, 4 seule en montant la borne de `mesure_main` ; le budget à 2 jusqu'à l'arbre. Deux juges déjà rouges avant le changement le restent, aux mêmes chiffres : les galons (chapeau 94 à 96 %, la borne 85 %) et « dur, mais ça explose » (9 à 11 %, la borne 15 à 35 %).
 
-**À l'écran.** La vue du quart a un panneau « Ton budget de cartes » : « Ton budget passe à 3 points à chaque arrêt. Il passe à 4 au quart IV. » Le premier arrêt de chaque match commence sa ligne par « ton budget : 3 points » quand il dépasse 2 ; les points sont là à chaque arrêt. Les robots dépensent jusqu'au budget (le plus dépensé en un arrêt, quart par quart : 2, 3, 3, 4).
+**À l'écran.** La vue du quart a un panneau « Ton budget de cartes » : « Ton budget passe à 3 : tu joues un point de plus et tu piges une carte de plus. 3 cartes pigées par arrêt, ta main à 7 au plus. Il passe à 4 au quart IV. » Le premier arrêt de chaque match commence sa ligne par « ton budget : 3 points, 3 pigées » quand il dépasse 2 ; les points sont là à chaque arrêt. Les robots dépensent jusqu'au budget (le plus dépensé en un arrêt, quart par quart : 2, 3, 3, 4).
 
-**Les juges.** `check_arret` : la forme part de REGLE.BUDGET, ne baisse jamais et monte d'un point à la fois ; le même soir, à chaque quart, ton club reçoit son budget, le leur 2, le robot n'en dépense jamais plus ; le premier arrêt le dit, les suivants non (sans le budget transmis : deux échecs). Les captures 390 × 844 : docs/captures/v36-budget/.
+**Les juges.** `check_arret` : la forme part de REGLE.BUDGET, ne baisse jamais et monte d'un point à la fois ; le même soir, à chaque quart, ton club reçoit son budget et sa pige, le leur 2 et 2, le robot n'en dépense jamais plus, la main ne passe jamais 7 ; le premier arrêt le dit, les suivants non (sans le budget transmis : deux échecs). `mesure_main` tient ses bornes au quart IV. Les captures 390 × 844 : docs/captures/v36-budget/.

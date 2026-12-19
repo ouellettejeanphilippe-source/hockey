@@ -16,7 +16,7 @@ import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
 import { avancer, brasserAuMatch, sauterAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
-  axeDe, auCachot, fourchette, brouillardDit, apercuDeCarte, usageDe, prixDe, CARTES, FAMILLE, REGLE, PHASES } from './combat.js';
+  axeDe, auCachot, fourchette, brouillardDit, apercuDeCarte, usageDe, prixDe, CARTES, FAMILLE, REGLE, PHASES, pigeDe } from './combat.js';
 import { faceDeJeu, dosLisible, ajusterLesDos, USAGES } from './carte-jeu.js';
 
 let X = null;
@@ -152,7 +152,7 @@ function momentHtml(M) {
   const pts = `<span class="cj-budget" role="img" aria-label="Budget : ${pluriel(m.budget, 'point')}${reserve ? `, ${reserve} réservé${reserve > 1 ? 's' : ''}` : ''}">${Array.from({ length: m.budget }, (_, i) => `<i class="${i < reste ? 'plein' : 'reserve'}"></i>`).join('')}</span>`;
   const noms = choisies.map(x => (x.g ? choix(x).nom.replace(/ ★$/, '') : `Tourner ${CARTES[x.c.cle].nom}`)).join(' + ');
   // Le budget monté dans la run (RUN.BUDGET_DU_QUART) se dit au premier arrêt du match ; ses points, eux, sont là à chaque arrêt.
-  const monte = !M.arrets.length && (S.budget ?? REGLE.BUDGET) > REGLE.BUDGET ? `ton budget : ${pluriel(S.budget, 'point')} · ` : '';
+  const monte = !M.arrets.length && (S.budget ?? REGLE.BUDGET) > REGLE.BUDGET ? `ton budget : ${pluriel(S.budget, 'point')}, ${pigeDe(S)} pigées · ` : '';
   const sous = choisies.length ? `${noms} · ${reserve ? pluriel(reserve, 'point') : 'gratuite'} · il en reste ${reste} · touche ailleurs pour la reposer` : monte + (!nj ? 'le coach décide' : change ? 'sans carte : ton trio saute, le coach décide' : 'sans carte : le coach décide');
   // Sur un écran court (sous 700 px de haut), qui saute se plie en un bouton du bas, « Saute T1 · P1 » ; le toucher déplie la rangée des jetons.
   const pli = m.mineure ? '' : `<button type="button" class="cj-lien cj-pli" data-a="plier" aria-expanded="${!!f.saute}" aria-label="Qui saute : ${esc(nomUnite('F', m.toi.trio))}, ${esc(nomUnite('D', m.toi.paire))}">Saute <b>T${m.toi.trio + 1} · P${m.toi.paire + 1}</b></button>`;
