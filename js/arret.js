@@ -119,9 +119,10 @@ function lesCartes(M) {
   const h = M.humain, m = M.attente.m[h], pris = X.E.feuille.pris || [], groupes = cartesDeLArret(M), auJeu = g => g.options.some(y => pris.includes(y.cle));
   const raison = c => (m.main.find(y => y.carte === c) || {}).raison;
   const cartes = [...M[h].main.map(c => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle);
-      return g && g.options[0].carte !== c && auJeu(g) ? { g: null, c, cle: `c:${c.id}`, raison: 'sa jumelle est déjà choisie' } : g ? { g, c, cle: g.cle } : { g: null, c, cle: `c:${c.id}`, raison: raison(c) || 'pas à cet arrêt', porteur: (m.main.find(y => y.carte === c) || {}).porteur || null }; }),
-    ...groupes.filter(g => !g.options[0].carte && g.options[0].sorte !== 'coach').map(g => ({ g, cle: g.cle, office: true }))];
-  return { cartes, auJeu, choisies: cartes.filter(x => x.g && auJeu(x.g)), jouables: cartes.filter(x => x.g && !x.office), office: cartes.filter(x => x.office), pas: cartes.filter(x => !x.g) };
+      // Une carte qui n'est pas à son moment porte sa page à tourner (`t`, V36 tranche 4) : la toucher la choisit pour la tourner.
+      return g && g.options[0].carte !== c && auJeu(g) ? { g: null, c, cle: `c:${c.id}`, raison: 'sa jumelle est déjà choisie' } : g ? { g, c, cle: g.cle } : { g: null, c, cle: `c:${c.id}`, raison: raison(c) || 'pas à cet arrêt', porteur: (m.main.find(y => y.carte === c) || {}).porteur || null, t: groupes.find(y => y.options[0].sorte === 'geste' && y.options[0].carteId === c.id) || null }; }),
+    ...groupes.filter(g => !g.options[0].carte && !['coach', 'geste'].includes(g.options[0].sorte)).map(g => ({ g, cle: g.cle, office: true }))];
+  return { cartes, auJeu, choisies: cartes.filter(x => (x.g && auJeu(x.g)) || (x.t && auJeu(x.t))), jouables: cartes.filter(x => x.g && !x.office), office: cartes.filter(x => x.office), pas: cartes.filter(x => !x.g) };
 }
 /*
  * L'ARRÊT (V36, docs/refonte-v36-main-lisible.md ; la maquette AC, docs/maquettes/v36-main-ac.html ; JP, 18 déc. 2026 : *le UI pour les cartes, c'est épouvantable
@@ -131,9 +132,10 @@ function lesCartes(M) {
  */
 function momentHtml(M) {
   const h = M.humain, m = M.attente.m[h], f = X.E.feuille, S = M[h], { cartes, auJeu, choisies, jouables, office, pas } = lesCartes(M);
-  const reserve = choisies.reduce((a, x) => a + (x.g.options[0].sorte === 'carte' ? x.g.options[0].prix : 0), 0), reste = m.budget - reserve;
-  const bouton = x => { const d = dosDe(M, x), mise = !!x.g && auJeu(x.g);
-    return `<button type="button" class="cj-carte${mise ? ' choisie' : ''}${mise && f.dernier === x.cle ? ' vient' : ''}" data-a="toucher" data-v="${esc(x.cle)}" aria-pressed="${mise}" aria-label="${esc(x.raison ? `${d.nom} · pas à cet arrêt : ${x.raison}` : `${d.nom} · ${d.prix ? pluriel(d.prix, 'point') : 'gratuite'}${d.fx ? ` · ${d.fx}` : ''}${d.vise ? ` · vise ${d.vise}` : ''}${mise ? ' · touche encore pour la jouer' : ''}`)}">${dosLisible({ ...d, jouer: mise })}</button>`; };
+  const choix = x => (x.g || x.t).options[0], reserve = choisies.reduce((a, x) => a + (choix(x).sorte === 'carte' ? choix(x).prix : 0), 0), reste = m.budget - reserve;
+  const bouton = x => { const d = dosDe(M, x), mise = (!!x.g && auJeu(x.g)) || (!!x.t && auJeu(x.t)), tourne = !x.g && mise;
+    const dit = x.raison ? `${d.nom} · pas à cet arrêt : ${x.raison}${x.t ? (tourne ? ' · touche encore pour tourner la page' : ' · touche pour tourner la page') : ''}` : `${d.nom} · ${d.prix ? pluriel(d.prix, 'point') : 'gratuite'}${d.fx ? ` · ${d.fx}` : ''}${d.vise ? ` · vise ${d.vise}` : ''}${mise ? ' · touche encore pour la jouer' : ''}`;
+    return `<button type="button" class="cj-carte${mise ? ' choisie' : ''}${mise && f.dernier === x.cle ? ' vient' : ''}" data-a="toucher" data-v="${esc(x.cle)}" aria-pressed="${mise}" aria-label="${esc(dit)}">${dosLisible({ ...d, morte: d.morte && !tourne, jouer: tourne ? 'Touche : tourner la page' : mise })}</button>`; };
   const groupe = (sorte, titre, liste, tete = '') => (liste.length ? `<div class="cj-groupe ${sorte}"><p class="cj-gtete">${titre} <span>(${liste.length})</span>${tete}</p><div class="cj-rang">${liste.map(bouton).join('')}</div></div>` : '');
   const nj = jouables.length + office.length;
   const rangee = `<div class="cj-rangee" role="group" aria-label="Ta main">${groupe('main', 'Ta main', jouables, pas.length ? `<button type="button" class="cj-vers-pas" data-a="versPas">Pas à cet arrêt <b>${pas.length}</b> ›</button>` : '')}${groupe('office', 'D\'office · gratuit', office)}`
@@ -146,7 +148,7 @@ function momentHtml(M) {
   const saute = m.mineure ? '' : `<div class="cj-unites" role="group" aria-label="Qui saute sur la glace : trio et paire">${S.U.F.map((_, u) => jeton('F', u, m.toi.trio)).join('')}<span class="cj-sep" aria-hidden="true"></span>${S.U.D.map((_, u) => jeton('D', u, m.toi.paire)).join('')}</div>`;
   const change = !m.mineure && (m.toi.trio !== m.coach.trio || m.toi.paire !== m.coach.paire);
   const pts = `<span class="cj-budget" role="img" aria-label="Budget : ${pluriel(m.budget, 'point')}${reserve ? `, ${reserve} réservé${reserve > 1 ? 's' : ''}` : ''}">${Array.from({ length: m.budget }, (_, i) => `<i class="${i < reste ? 'plein' : 'reserve'}"></i>`).join('')}</span>`;
-  const noms = choisies.map(x => x.g.options[0].nom.replace(/ ★$/, '')).join(' + ');
+  const noms = choisies.map(x => (x.g ? choix(x).nom.replace(/ ★$/, '') : `Tourner ${CARTES[x.c.cle].nom}`)).join(' + ');
   const sous = choisies.length ? `${noms} · ${reserve ? pluriel(reserve, 'point') : 'gratuite'} · il en reste ${reste}` : !nj ? 'le coach décide' : change ? 'sans carte : ton trio saute, le coach décide' : 'sans carte : le coach décide';
   // Sur un écran court (sous 700 px de haut), qui saute se plie en un bouton du bas, « Saute T1 · P1 » ; le toucher déplie la rangée des jetons.
   const pli = m.mineure ? '' : `<button type="button" class="cj-lien cj-pli" data-a="plier" aria-expanded="${!!f.saute}" aria-label="Qui saute : ${esc(nomUnite('F', m.toi.trio))}, ${esc(nomUnite('D', m.toi.paire))}">Saute <b>T${m.toi.trio + 1} · P${m.toi.paire + 1}</b></button>`;
@@ -180,7 +182,7 @@ function enFaceDe(M) {
  */
 function colonneHtml(M) {
   const h = M.humain, o = autre(h), m = M.attente.m[h], S = M[h], f = X.E.feuille, I = m.eux.intention, joue = I ? null : m.eux.joue, { choisies } = lesCartes(M);
-  const x = choisies.find(y => y.cle === f.dernier) || choisies[choisies.length - 1], y = x && x.g.options.find(z => (f.pris || []).includes(z.cle));
+  const x = choisies.find(y => y.cle === f.dernier) || choisies[choisies.length - 1], y = x && (x.g || x.t).options.find(z => (f.pris || []).includes(z.cle));
   if (y) {
     const usage = y.carte ? USAGES[usageDe(y.carte.cle)] : y.sorte === 'adjoint' ? USAGES.adjoint : USAGES.base;
     const si = [y.condition && ['Si', `${y.condition.ok ? 'remplie' : 'pas remplie'} : ${y.condition.dit}`, y.condition.ok ? 'bon' : 'moins'],
@@ -201,14 +203,15 @@ function glaceDeLArret(M) {
   const h = M.humain, m = M.attente.m[h], O = M[autre(h)], I = m.eux.intention, { choisies, jouables, office } = lesCartes(M);
   // En une ligne : ce qui vient d'arriver (le premier fait de la situation ; l'heure et le pointage sont au tableau), et où se joue la mise en jeu.
   G.situer(`<b>${esc(m.nom)}</b>${esc(cap([m.situation.split(' · ')[2], ...(m.phase ? [`mise en jeu ${PHASES[m.phase]}`] : [])].filter(Boolean).join(' · ')))}`);
-  const x = choisies.find(y => y.cle === f.dernier) || choisies[choisies.length - 1], y = x && x.g.options.find(z => (f.pris || []).includes(z.cle));
+  const x = choisies.find(y => y.cle === f.dernier) || choisies[choisies.length - 1], y = x && (x.g || x.t).options.find(z => (f.pris || []).includes(z.cle));
   if (y) {
     const tireur = y.cible || y.porteur, club = y.vise && y.vise.sorte === 'club';
     G.apercu({ cote: h, vise: tireur && !club ? [tireur] : [], club, trio: y.unite ? M[h].U[y.unite.g][y.unite.u] || [] : [], contre: y.part ? [O.G] : [], fleche: !!y.part && !!tireur });
   } else G.apercu(null);
   if (f.refus) return G.dire(esc(f.refus.fort), esc(f.refus.detail), 0);
   if (y) { const a = apercuChiffre(M, y); return G.dire(a.fort, `${f.remplace ? `Elle remplace ${esc(f.remplace)} · ` : ''}${a.detail}`, 0); }
-  if (!jouables.length && !office.length) return G.dire('Rien de ta main ne se joue ici', 'La mise en jeu : le coach décide', 0);
+  const pages = lesCartes(M).pas.filter(z => z.t).length;
+  if (!jouables.length && !office.length) return G.dire('Rien de ta main ne se joue ici', pages ? 'Touche une carte de « Pas à cet arrêt » pour tourner la page, ou la mise en jeu : le coach décide' : 'La mise en jeu : le coach décide', 0);
   if (!jouables.length) return G.dire('Rien de ta main ne se joue ici', `${esc(office.map(z => z.g.options[0].nom).join(', '))} est offert, ou la mise en jeu du coach`, 0);
   const enFace = enFaceDe(M), joue = I ? null : m.eux.joue;
   if (I) return G.dire(`Ils annoncent ${esc(I.nom)}`, esc(I.texte), 0);
@@ -499,6 +502,8 @@ export const GESTES_DE_L_ARRET = {
   toucher(v) {
     const E = X.E, f = E.feuille, M = E.M; if (!f || f.sorte !== 'moment' || !M || !M.attente) return;
     const x = lesCartes(M).cartes.find(y => y.cle === v); f.refus = null; f.remplace = null; if (!x) return;
+    // Une carte qui n'est pas à son moment : touchée, elle se choisit pour tourner la page (une option d'office, gratuite) ; retouchée, elle se tourne.
+    if (!x.g && x.t) { const k = x.t.options[0].cle; if ((f.pris || []).includes(k)) return GESTES_DE_L_ARRET.jouer(); GESTES_DE_L_ARRET.prendre(k); f.dernier = v; return; }
     if (!x.g) { f.refus = { fort: `${CARTES[x.c.cle].nom} · pas à cet arrêt`, detail: cap(x.raison) }; return; }
     if (x.g.options.some(y => (f.pris || []).includes(y.cle))) return GESTES_DE_L_ARRET.jouer();
     const m = M.attente.m[M.humain], o = x.g.options[0], avant = (f.pris || []).slice();
@@ -510,9 +515,9 @@ export const GESTES_DE_L_ARRET = {
   /* Le glisser vers le haut (une option) : la carte se choisit et se joue d'un geste. */
   lancer(v) {
     const f = X.E.feuille, M = X.E.M; if (!f || f.sorte !== 'moment' || !M || !M.attente) return;
-    const x = lesCartes(M).cartes.find(y => y.cle === v); if (!x || !x.g) return GESTES_DE_L_ARRET.toucher(v);
-    if (!x.g.options.some(y => (f.pris || []).includes(y.cle))) GESTES_DE_L_ARRET.toucher(v);
-    return x.g.options.some(y => (f.pris || []).includes(y.cle)) ? GESTES_DE_L_ARRET.jouer() : undefined;
+    const x = lesCartes(M).cartes.find(y => y.cle === v), g = x && (x.g || x.t); if (!g) return GESTES_DE_L_ARRET.toucher(v);
+    if (!g.options.some(y => (f.pris || []).includes(y.cle))) GESTES_DE_L_ARRET.toucher(v);
+    return g.options.some(y => (f.pris || []).includes(y.cle)) ? GESTES_DE_L_ARRET.jouer() : undefined;
   },
   /* Échap : le choix se défait, rien n'est joué. */
   defaire() { const f = X.E.feuille; if (f && f.sorte === 'moment') { f.pris = []; f.refus = null; f.remplace = null; f.dernier = null; } },

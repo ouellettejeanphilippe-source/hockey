@@ -1794,12 +1794,12 @@ function construire(M, x, c) {
     else if (op.liste) options.push(...op.liste.map(y => ({ ...y, usage, prix: prixDe(carte.cle) })));
     else options.push({ ...op, classe: CLASSE[carte.cle], usage, prix: prixDe(carte.cle) });
   }
-  // TOURNER LA PAGE (V36, tranche 3, les arrêts jouables) : la carte de ta main qui attend depuis le plus longtemps et n'est pas à cet
-  // arrêt se donne au banc. Elle va à la défausse (elle reviendra), ton prochain trio reprend des jambes et tu piges une carte. Une
-  // option d'office : elle prend la place de l'option de base de l'arrêt. Les maudites ne se tournent pas.
-  const page = REGLE.TOURNER > 0 && main.find(y => CARTES[y.carte.cle].sorte !== 'maudite' && /^se joue à/.test(y.raison));
-  if (page) { const d = CARTES[page.carte.cle], u = proch.trio, j = jb(S, 'F')[u];
-    options.push({ cle: `tourner:${page.carte.id}`, sorte: 'geste', classe: 'repos', nom: 'Tourner la page', ico: '📖', jambes: REGLE.TOURNER * REGLE.JAMBES_CRAN, carteTournee: page.carte.cle,
+  // TOURNER LA PAGE (V36, tranche 3, les arrêts jouables) : une carte de ta main qui n'est pas à son moment se donne au banc. Elle va à
+  // la défausse (elle reviendra), ton prochain trio reprend des jambes et tu piges une carte. Une option d'office : elle prend la place
+  // de l'option de base de l'arrêt. Les maudites ne se tournent pas. Tranche 4 : une option par carte qui peut se tourner, la plus
+  // vieille d'abord (le robot prend celle-là) ; à l'écran, tu touches la carte à tourner dans « Pas à cet arrêt ».
+  for (const page of REGLE.TOURNER > 0 ? main.filter(y => CARTES[y.carte.cle].sorte !== 'maudite' && /^se joue à/.test(y.raison)) : []) { const d = CARTES[page.carte.cle], u = proch.trio, j = jb(S, 'F')[u];
+    options.push({ cle: `tourner:${page.carte.id}`, sorte: 'geste', classe: 'repos', nom: 'Tourner la page', ico: '📖', jambes: REGLE.TOURNER * REGLE.JAMBES_CRAN, carteTournee: page.carte.cle, carteId: page.carte.id,
       texte: `${d.nom} attendra pas son moment : la page se tourne, ton ${ORD[u]} trio reprend ${REGLE.TOURNER * REGLE.JAMBES_CRAN} de jambes et tu piges une carte.`, cout: `${d.nom} va à la défausse`,
       lecture: [[`ton ${ORD[u]} trio · jambes`, j], ['après', Math.min(100, j + REGLE.TOURNER * REGLE.JAMBES_CRAN)]],
       fx: () => { const k = S.main.indexOf(page.carte); if (k < 0) return; S.main.splice(k, 1); S.defausse.push(page.carte); payer(M, S, 'F', u, REGLE.TOURNER, 'Tourner la page'); S.tournees = (S.tournees || 0) + 1;
