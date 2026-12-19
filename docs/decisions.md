@@ -4531,3 +4531,17 @@ JP : *refaire physique avec léger autoaim à la nhl (genre, tu choisis coin à 
 **Essayé et écarté.** Un état « mordu » décrété à la feinte (le gardien qui part d'un côté un temps fixe) : retiré, JP veut que le bâton le trompe par la physique. Un gardien qui penche vers la rondelle de près (`lit`) : rien au jeu du bâton, plus de buts de face. La lame balayée au bâton (`balai` 0,5 m) : 34 contre 36 buts sur 100, sans effet ; c'est le déplacement du porteur qui trompe. La passe dans le vide hors du cône : contraire à la passe plus sûre du 17 déc. La visée qui vise le côté ouvert à tout coup pour l'IA : 6,5 à 7 buts par match ; l'IA penche vers un coin une fois sur deux.
 
 **Ce que ça ne dit pas.** Rien n'a été joué à la main. Le gardien couvre un peu plus que celui de NHL 94 (0,62 m contre 0,57) pour tenir 4 à 5 buts par match ; la part des buts « mérités » ne monte que de peu (de face 45 → 40 %, en retour 19 → 26 %).
+
+## Sur table : le poste tenu colle, et le code qui le dit une fois (19 déc. 2026)
+
+**Le constat.** `formationDe` (js/table.js) passait à `partager` (js/formation.js) des joueurs sans `role` : le prix qui garde un joueur au poste qu'il tient (`COLLE.change`, « pas de va-et-vient ») ne jouait jamais dans Sur table, alors que la règle de Sur table dit que les postes viennent des mêmes tables que Sur glace. Deux pièces à peu près à égale distance échangeaient leurs postes d'une main à l'autre.
+
+**Mesuré** (scripts hors du dépôt, IA contre IA à graines fixes). Sur 40 matchs, d'une main d'un club à la suivante, la rondelle à une case au plus : un poste changeait 26,7 % des mains (215 sur 805), 18,3 % avec le poste tenu passé (163 sur 890) ; les allers-retours (le poste d'il y a deux mains qui revient) tombent de 62 à 25. Geste par geste, les deux clubs : 3,8 % → 1,3 %, et 417 → 230 allers-retours. Une pièce hors de son poste naturel : 21,0 % → 22,2 % (elle garde l'autre aile un peu plus longtemps, ce que `COLLE` veut).
+
+**Ce qu'on fait.** Chaque pièce porte le poste qu'elle tient (`piece.poste` ; une pièce neuve, à la mise au jeu ou au changement, n'en tient aucun) et le passe à `partager`. `check_table` borne le poste qui change à rondelle immobile (16,6 % sur ses 20 matchs, borne 22 %).
+
+**Ce que ça change au jeu** (`check_table`, 240 matchs) : 3,13 buts par équipe au lieu de 3,23, le 3-2 redevient le pointage le plus fréquent (8 %), l'ailier de son côté 86 et 85 % au lieu de 85 et 84 ; le 1er décile bat le 10e 94 fois sur 100 au lieu de 89.
+
+**Le filet des refactorisations.** Chaque refactorisation de la même PR (un seul duel par geste, `jouerGeste` en table, le code mort) a été jugée sur 200 matchs IA contre IA à graine fixe (Complet, Éclair, Recrue) : pointage, mains, tirs, mises en échec, punitions, le fil et le trajet hachés — identiques au bit près. Ce qui a changé l'a fait exprès : le texte de la punition (10 matchs), le une-deux qui lit le Décoché (12), le poste tenu (181).
+
+**Pas tranché, pour JP.** La troisième faute d'une équipe déjà à deux punis n'est pas sifflée du tout (`punir` rend faux) : la LNH la diffère. Une équipe à cinq contre trois frappe donc sans risque.
