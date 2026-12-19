@@ -34,7 +34,7 @@ import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
 import { cellules, lignes } from './formation.js';
-import { nouvelleGraine, autoRoster, copieDeJoueur, SLOTS } from './sim.js';
+import { nouvelleGraine, autoRoster, copieDeJoueur, SLOTS, badgesDe } from './sim.js';
 import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { nomCourt } from './recit.js';
@@ -50,6 +50,7 @@ const VIRAGE_PENCHE = 1.3;   // à partir de ce virage (rad/s), à vitesse, le p
 const VIRAGE_VITESSE = 4.5;  // … et à partir de cette vitesse, m/s
 const DIRECTIONS = 8;    // cinq vues du patineur et trois reflets
 const GEL = 0.06;        // l'arrêt sur image d'une mise en échec qui renverse, s (le hit stop)
+const BADGE_POLICE = '600 12px "Noto Emoji"';   // l'icône du badge devant le nom du porteur, en pictogramme monochrome
 const NOM = 1200;        // le nom du porteur se montre ça de temps à la prise, ms (JP : *nom apparaît une seconde à la possession*)
 export const INVITES = 8;   // les invites de boutons restent ça de secondes de jeu au début d'un match, puis seulement aux arrêts
 /*
@@ -346,6 +347,16 @@ async function accueil() {
 
 /* ---------- un club de vrais joueurs ---------- */
 /*
+ * SON BADGE À CÔTÉ DE SON NOM (JP, 19 déc. 2026 : la seule chose sur la glace avec le nom du porteur). L'icône du badge le
+ * plus haut (js/sim.js `badgesDe` : 🎯 Sniper, 🅰 Passeur…, le même que sa carte au Rogue) ; à égalité de palier, son badge
+ * principal ; sans badge, rien.
+ */
+function iconeDuBadge(p) {
+  const bs = badgesDe(p) || [];
+  const b = bs.slice().sort((x, y) => (y.palier || 0) - (x.palier || 0))[0];
+  return b ? b.ico : null;
+}
+/*
  * L'alignement comme la ligue bâtit ses adversaires (`autoRoster`, sur des copies) : trois trios, deux paires, le
  * partant. Les cotes sur 20 de chacun (js/niveaux.js) deviennent ses paramètres physiques (js/physique.js).
  */
@@ -365,7 +376,7 @@ async function club(cote) {
     // SA MAIN (le lot 3) : la LNH la dit — un défenseur droitier est « RD », un avant lance de « R » ; sans donnée, gaucher.
     const main = p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G';
     patineurs.push({
-      id: p.id, nom: nomCourt(p.n), visage: p.id, poste: s.group === 'D' ? 'D' : s.role, ligne: s.unit,
+      id: p.id, nom: nomCourt(p.n), visage: p.id, badge: iconeDuBadge(p), poste: s.group === 'D' ? 'D' : s.role, ligne: s.unit,
       // SA RUDESSE (le lot 4) : ses vraies minutes de punition par match à la LNH, si le shard les a (la bagarre).
       p: parametresDuPatineur({ cote: cote20(p, tous) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10, poidsLb: p.wgt || null, vitesse: traits.some(t => t === 'VITESSE' || (t && t.key === 'VITESSE')), main, pim: p.gp > 0 && p.pim != null ? p.pim / p.gp : null }),
     });
@@ -437,6 +448,9 @@ function lancer(e, repris = false) {
   trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null;
   if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
+  // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
+  const icones = [...new Set(e.patineurs.map(s => s.badge).filter(Boolean))].join('');
+  if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
   sprites.clear();
   el.innerHTML = `
     <canvas class="sg-canvas" role="img" aria-label="La patinoire"></canvas>
@@ -1932,12 +1946,18 @@ function dessiner(now) {
     if (!s || !s.surGlace) continue;
     const f = Math.min(1, (a.dur - (now - a.t0)) / 250);
     const p = ecran(s.x, s.y);
-    cx.font = `400 11px "Bungee", monospace`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    const mot = s.nom.toUpperCase(), lw = cx.measureText(mot).width + 10;
+    cx.textAlign = 'left'; cx.textBaseline = 'middle';
+    // son badge, l'icône seule, devant le nom (`iconeDuBadge`), à l'encre de l'étiquette
+    cx.font = BADGE_POLICE; const bw = s.badge ? cx.measureText(s.badge).width + 4 : 0;
+    cx.font = `400 11px "Bungee", monospace`;
+    const mot = s.nom.toUpperCase(), lw = cx.measureText(mot).width + 10 + bw;
     const nx = Math.max(lw / 2 + 8, Math.min(w - lw / 2 - 8, p.x));   // l'étiquette reste dans l'écran, à 8 px des bords
+    const gx = Math.round(nx - lw / 2), ty = Math.round(p.y - s.rayon * cam.k - 16);
     cx.globalAlpha = f;
-    cx.fillStyle = couleurs[s.equipe].bg; cx.fillRect(Math.round(nx - lw / 2), Math.round(p.y - s.rayon * cam.k - 24), Math.round(lw), 16);
-    cx.fillStyle = couleurs[s.equipe].ink; cx.fillText(mot, Math.round(nx), Math.round(p.y - s.rayon * cam.k - 16));
+    cx.fillStyle = couleurs[s.equipe].bg; cx.fillRect(gx, Math.round(p.y - s.rayon * cam.k - 24), Math.round(lw), 16);
+    cx.fillStyle = couleurs[s.equipe].ink;
+    if (s.badge) { cx.font = BADGE_POLICE; cx.fillText(s.badge, gx + 5, ty + 1); cx.font = `400 11px "Bungee", monospace`; }
+    cx.fillText(mot, gx + 5 + bw, ty);
     cx.globalAlpha = 1;
   }
   // LE FLASH DU BUT, sur tout l'écran.

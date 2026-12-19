@@ -2359,6 +2359,14 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('. à l\'entraînement, tout reste : les km/h (c\'est là qu\'on mesure) et les invites', g.kmh && g.invites && !g.replie, JSON.stringify(g));
 }
 
+/* ---------- le badge à côté du nom du porteur (JP, 19 déc. 2026) ---------- */
+{
+  const A = club('AAA', 100); A.patineurs[0].badge = '🎯';
+  const e = nouveauMatch({ A, B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA });
+  const s = e.patineurs.find(q => q.id === `A:${A.patineurs[0].id}`), sans = e.patineurs.find(q => q.equipe === 'B');
+  exiger('le badge d\'un vrai joueur entre au patineur du match (son nom l\'affiche à la prise) ; sans badge, rien', s.badge === '🎯' && sans.badge === null, `${s.badge} · ${sans.badge}`);
+}
+
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */
 {
   const neuf = choixDeLAffiche(null, ['1993-94']), garde = choixDeLAffiche({ periode: 180 }, ['1993-94']), e = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), humain: null, ia: decisionIA });

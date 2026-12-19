@@ -393,7 +393,7 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [ ] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté).
 - [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
 - [ ] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes*).
-- [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).
+- [x] **Le badge à côté du nom du porteur** (JP, 19 déc.) : l'icône seule du badge au plus haut palier, devant le nom, à la prise (`iconeDuBadge`) — `check_physique` ; capture docs/captures/glace-badge-nom-390.png.
 - [ ] **Les sons** (JP, 19 déc. : *améliorer sfx*).
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
