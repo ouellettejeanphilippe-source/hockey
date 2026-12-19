@@ -224,7 +224,7 @@ export function etatDuTournoi(T) {
     if (!mt.r || mt.a == null) continue;
     matchs[cleDeMatch(T, mt)] = mt.auto ? 1 : {
       gfA: mt.r.gfA, gfB: mt.r.gfB,
-      prolongation: !!mt.r.prolongation, nul: !!mt.r.nul,
+      prolongation: !!mt.r.prolongation,
       // La fusillade se garde en deux nombres (S75b) : ses tours portent des joueurs entiers, et le tournoi n'en lit que le compte.
       vainqueur: mt.r.vainqueur || null, fusillade: mt.r.fusillade ? { A: mt.r.fusillade.A, B: mt.r.fusillade.B } : null,
       A: compacterCote(mt.r.A), B: compacterCote(mt.r.B),
@@ -279,7 +279,7 @@ export function relireTournoi(etat, clubs) {
     mt.r = {
       A: relireCote(v.A, mt.a), B: relireCote(v.B, mt.b),
       gfA: v.gfA, gfB: v.gfB,
-      prolongation: !!v.prolongation, nul: !!v.nul,
+      prolongation: !!v.prolongation,
       vainqueur: v.vainqueur || null, fusillade: v.fusillade || null,
       fil: [], graine: mt.graine,
     };
