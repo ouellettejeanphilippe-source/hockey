@@ -4426,3 +4426,20 @@ JP (17 déc. 2026) : *intégrer positionnements « standards » pour chaque zone
 **Mesuré** (30 matchs de 6 min de `check_possession`, IA contre IA, contre main ec2d6f52). Premier jet, les défenseurs plus haut et les ailiers déjà partis chez soi : 7,7 échappées par match au lieu de 5,6, nées du tir adverse repris (53 → 93). Version gardée : 4,9 échappées par match, 2,60 buts (2,37), passe 80,8 % (81,5), revirements 12,6 par minute (12,0), possession médiane 2,43 s (2,55). `check_physique` 246 verts, `check_formation` 28 verts. Sur table, 160 matchs : rien ne bouge (3,34 buts par club contre 3,36, l'ailier de son côté 76 à 90 %), la rondelle y est rarement libre à la fin d'une main.
 
 **Ce que ça ne dit pas.** Tout est mesuré IA contre IA ; rien n'a été joué à la manette ni au téléphone. La planche des neuf placements (/mnt/project-files/placement/placements-standards.png) est tirée des tables, pas d'un match.
+
+## Sur glace : les buts de l'IA contre l'IA, et six réglages du tir qui n'y changent rien (18 déc. 2026)
+
+**Le constat.** `check_possession` était rouge à la 4.76.0 : 1,8 but par match de 6 min, sous sa borne de 2. Rejoué version par version sur 30 matchs aux mêmes graines : 3,67 le 7 nov. (ac9aa4ca), 3,23 à la 4.41, 2,90 à la 4.44, 2,37 à la 4.50, puis entre 2,03 et 2,50 jusqu'à la 4.76 (2,43 ; 2,23 à la 4.75). La baisse vient des demandes de décembre (le jeu 10 % plus lent, le tir moins puissant, les échappées moins faciles), pas de l'ailier lancé ; le rouge, lui, venait des 10 matchs par défaut. Sur 250 matchs à la 4.76 : ≈ 2,4 buts.
+
+**Le sort des tirs** (100 matchs, 67 tirs tentés par match) : un arrêt 33 %, repris par un adversaire dans le quart de seconde 14 %, bloqué 11 %, à côté 11 %, dévié 9 %, but 3 %. De 4 à 7 m : repris par un adversaire en 0,25 s 24 à 26 %, repris par le tireur 13 %, but 2 à 3 %. Tracés un par un, ces tirs repris n'ont pas une cause : le tireur frappé au moment du tir (un adversaire à 20 ou 30 cm de la rondelle, une mise en échec au même pas), une déviation, une lame à plus d'un mètre deux pas plus tard.
+
+**Essayés et écartés** (100 matchs chacun, les mêmes graines ; l'écart-type d'une moyenne est ≈ 0,15 but, 2,25 sans rien toucher) :
+- un tir adverse en vol ne se prend plus à la lame (il dévie) : 2,37 ;
+- le seuil de prise `BATON.reception` de 25 à 20 m/s, à la suite du tir ralenti : 2,72, mais 2,53 contre 2,56 sur 150 matchs à graines neuves ; à 22 m/s, 2,25 contre 2,56 ;
+- l'IA ne tire que si aucun corps (0,6 m) ni aucune lame (0,45 m) adverse ne barre la ligne, sur ses trois raisons de tirer : 2,43 ; sur le tir de près seulement : 2,33 ; avec des marges de 0,45 et 0,3 m : 2,28 ;
+- la lame d'un adversaire n'arrête un tir qu'à `BATON.coupe` (0,55 m) devant elle, comme une passe, au lieu de 1 m tout autour : 2,32 ; avec la retenue de l'IA en plus : 2,52.
+Dans chacun, les tirs de 4 à 7 m repris en 0,25 s restent à 23 à 26 %.
+
+**Ce qu'on fait.** Le juge joue 30 matchs par défaut ; ses bornes ne bougent pas. Rien dans le jeu.
+
+**Ce que ça ne dit pas.** Tout est IA contre IA ; un joueur à la manette tire autrement. Si JP veut plus de buts, la piste qui reste est le tireur frappé au moment du tir (l'IA qui lance quand on la presse, `pression < 2.2`), pas la lame.
