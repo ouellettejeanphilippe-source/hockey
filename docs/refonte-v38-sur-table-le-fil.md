@@ -9,6 +9,7 @@
 3. **Le cachot reporté** : *Non*.
 4. **Les matchs entre adversaires** : *Oui, mêmes règles* pour les six clubs.
 5. **Le « etc »** : *La mort d'un joueur* — rare, à la Blood Bowl : il quitte le tournoi.
+6. **Puis, le même jour** : *Blessures selon matchs joués par le joueur* — la chance de blessure dépend des matchs que le joueur a vraiment joués cette saison-là, rapportés à la longueur de la saison de son époque ; la moyenne reste 1 sur 12 par contact qui met au sol, l'absence reste d'un match.
 
 Le remplaçant d'un blessé ou d'un mort : **le joueur suivant du banc** (le réserviste de sa position, sinon le réserviste au choix ; sinon un rappel). C'est le plus sobre, et c'est le même pour les deux.
 
@@ -51,7 +52,28 @@ Son ailier a marqué deux buts au premier match : il revient au deuxième avec u
 
 ## 3 bis. La mort, mesurée (19 déc. 2026, après les réponses de JP)
 
-§MORT
+**La mort.** Mesurée sur les mêmes 100 tournois, avec les réglages de JP (la 2e habileté, 1 sur 12 et un match, le joueur suivant du banc) :
+
+| La mort, par contact qui met au sol | Morts par tournoi | Tournois avec un mort | Buts par équipe | Le plus fort gagne : début → fin |
+|---|---|---|---|---|
+| sans | 0 | 0 | 2,69 | 61,8 → 64,6 % |
+| 1 sur 72 | 5,09 | 99 | 2,66 | 62,7 → 64,1 % |
+| 1 sur 288 | 1,19 | 74 | 2,70 | 61,8 → 63,9 % |
+| **1 sur 864 (choisie)** | **0,39** | **33** | **2,70** | **61,8 → 63,8 %** |
+
+**Le choix** : 1 sur 864, la plus rare qui se produit encore à peu près une fois tous les trois tournois (33 sur 100) ; aucun chiffre ne casse. Pour qu'elle suive la blessure (JP : *si la mort dépend de la blessure, elle suit*), elle s'écrit **une blessure sur 72 est mortelle** (1/12 × 1/72 = 1/864 en moyenne) : un fragile meurt plus souvent qu'un solide. Le mort est remplacé, comme le blessé, par **le joueur suivant du banc** (le réserviste de sa position, sinon celui au choix).
+
+**La blessure selon les matchs joués** (JP). Le champ est `gp`, les matchs joués cette saison-là ; la longueur de la saison de chaque époque se lit dans les données (le 95e centile des `gp`) : 78 jusqu'en 1973-74, 80 de 1974-75 à 1991-92, 84 en 1992-94, 48 en 1994-95 et 2012-13, 82 depuis 1995-96, 70 en 2019-20, 56 en 2020-21. Sur les 5 271 joueurs vraiment mis au sol dans 300 matchs (`node fragilite.mjs`), la part de saison jouée a une médiane de 0,94 (le premier décile : 0,64) : une droite étalonnée à 1 sur 12 n'irait que de 1 sur 14 à 1 sur 6, et un régulier ne serait guère plus solide qu'un autre. **La courbe choisie : trois paliers**, les mots de la carte :
+
+| La part de sa saison jouée | La chance de blessure | Le mot sur la carte |
+|---|---|---|
+| 90 % ou plus | 1 sur 16 | Solide |
+| de 60 à 90 % | 1 sur 10 | — |
+| moins de 60 % | 1 sur 6 | Fragile |
+
+**Le gardien** : sans objet, il n'est jamais mis au sol (on ne frappe pas un gardien).
+
+**Le fil complet, mesuré** (les mêmes 100 tournois) : la chance de blessure moyenne sur les joueurs mis au sol, **1 sur 12,02** ; 0,86 blessé et 0,71 absent par équipe et par match ; 0,42 mort par tournoi (36 tournois sur 100) ; **2,71 buts par équipe** (la cible : 2,6 au moins) ; le plus fort gagne 63,2 % au début et 62,4 % à la fin, 61,3 % en séries, champion 34 fois sur 100 (37 sans le fil) : **pas de boule de neige**. Les habiletés gagnées vont aux deux plus forts des six clubs 42 fois sur 100.
 
 ## 4. Les questions pour JP (telles qu'elles ont été posées ; les réponses sont à la partie 0)
 
