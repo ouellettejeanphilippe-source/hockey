@@ -105,7 +105,9 @@ function momentHtml(M) {
   // l'ouvre en grand*) : une carte glissée dans la zone y est posée, elle en ressort si on la reglisse dehors ; un toucher l'ouvre en grand (`brancherLaMain`).
   // Plus de phrases au-dessus : la zone porte les points du budget et « Au jeu » ; qui saute, leur paquet et les unités sont derrière « Détail ».
   const cartes = [...groupes.filter(g => !g.options[0].carte).map(g => ({ g, cle: g.cle })),
-    ...main.map(c => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle); return { g, c, cle: g ? g.cle : `c:${c.id}` }; })];   // un doublon se joue comme sa jumelle
+    ...main.map(c => { const g = groupes.find(y => y.cle === `c:${c.id}`) || groupes.find(y => y.options[0].carte && y.options[0].carte.cle === c.cle);
+      // un doublon se joue comme sa jumelle ; une fois la jumelle au jeu, il reste en main, éteint
+      return g && g.options[0].carte !== c && auJeu(g) ? { g: null, c, cle: `c:${c.id}` } : { g, c, cle: g ? g.cle : `c:${c.id}` }; })];
   const bouton = (x, d) => `<button type="button" class="cj-carte${x.g ? '' : ' cj-morte'}" style="--d:${d}" data-a="grand" data-v="${esc(x.cle)}" aria-label="${esc(x.g ? x.g.options[0].nom : CARTES[x.c.cle].nom)}">${x.g ? faceDeLOption(M, x.g.options[0]) + pastilleDePhase(x.g.options[0]) : faceDeJeu({ cle: x.c.cle, sorte: 'carte' })}</button>`;
   const posees = cartes.filter(x => x.g && auJeu(x.g)), enMain = cartes.filter(x => !posees.includes(x));
   // QUI SAUTE (JP, 15 déc. 2026 : *tu choisis qui saute*) : au bas de la glace, ton bout, tes quatre trios puis tes trois paires, chacun son rang et ses jambes ;
