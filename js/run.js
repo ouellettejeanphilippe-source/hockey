@@ -1426,8 +1426,10 @@ export function matchACartes(S) {
   // Un soir ordinaire de dos-à-dos est éreintant, comme au moteur (`soirEreintant` : ton dos-à-dos, lu dans la cédule ; jamais un gros match).
   const ereintant = !duel && !!c.dos;
   // Le brouillard : un club déjà affronté cette saison se lit plus net ; ton rival du quart, en clair après un premier match.
+  // LE SOIR DE RIVALITÉ (V36, la carte Le rival) : contre ton rival du quart, hors des séries ; il allonge aussi la bagarre gagnée du policier (SOIRS.rivalite).
+  const rivalite = !serie && R.quart && R.quart.rival === c.i ? 'rivalite' : null;
   const deja = R.matchs.filter(m => m.i === c.i).length, brouillard = { connu: !deja ? 0 : R.quart && R.quart.rival === c.i ? 2 : 1, coach: (R.coach && R.coach.cle) || null };
-  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: null, humain: h, mortSubite: serie, ereintant, brouillard,
+  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: rivalite, humain: h, mortSubite: serie, ereintant, brouillard,
     equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
     // Ton paquet : tes cartes choisies, puis celles de ton club (ses badges, la mise en place, le temps d'arrêt, le réservoir), hors du plafond ;
     // avant le 12 déc. 2026, le tout coupé à vingt chassait les cartes du club, et les dernières choisies quand une maudite entrait.
@@ -1670,7 +1672,7 @@ export function conclure(S, res) {
   if (R.cartes && res.duel && res.gagne) gagnerLeBonus(R, 'plus');
   // Le match à cartes nourrit la run : ses charges jouées, ses maudites, ses cartes qui grandissent.
   if (res.force) nourrirLaRun(R, res.force);
-  R.hVue = null; S.histoire = undefined;
+  R.hVue = null; S.histoire = undefined; delete R.conversion;
   R.soir = null; delete R.enCours;
   R.phase = 'resultat';
   figer(S);
@@ -2218,6 +2220,36 @@ export function heriterDeLaCollection(R, x) {
 }
 /* L'atelier en liste : chaque carte que la run peut mettre au paquet, avec combien y sont. */
 export const atelierDe = R => Object.keys({ ...paquetDeDepart(), ...(R.achetees || {}) }).map(cle => ({ cle, n: paquetDe(R)[cle] || 0, max: disponibles(R, cle) }));
+/*
+ * LA CONVERSION (V36, l'épuration, docs/refonte-v36-banque-de-cartes.md § 3.8 ; JP, 18 déc. 2026 : *remplacées par celle qui
+ * l'absorbe*). Une run · bêta entamée avant l'épuration peut nommer des cartes parties, à son paquet, à ses achats, au match
+ * entamé ou à la pochette ouverte. `table` : { clé partie: clé gardée } (data/cartes-absorbees.json). Chaque clé partie devient
+ * sa carte gardée ; les exemplaires s'additionnent, deux au plus par carte et vingt au paquet (le surplus attend à l'atelier) ;
+ * une carte qu'aucune n'absorbe (les mortes par construction) quitte la run, sa place se libère. Pure ; rend ce qui a changé
+ * ({ devenues: [clé gardée…], parties }), gardé dans `R.conversion` pour que Ce soir le dise une fois, ou null.
+ */
+export function convertirLaRun(R, table = {}) {
+  if (!R || !R.cartes) return null;
+  const vieille = k => !CARTES[k], vers = k => (CARTES[table[k]] ? table[k] : null);
+  const E = R.enCours, P = R.portes && R.portes.cartes;
+  const touchee = [...Object.keys(R.paquet || {}), ...Object.keys(R.achetees || {}), ...((E && E.paquet) || []).map(x => x.cle), ...(P || []).map(c => c.cle).filter(Boolean)].some(vieille);
+  if (!touchee) return null;
+  const devenues = [];
+  let parties = 0;
+  const convertir = (O, compter) => { const N = {}; for (const [k, n] of Object.entries(O || {})) { const a = vieille(k) ? vers(k) : k; if (a) N[a] = (N[a] || 0) + n; if (compter && vieille(k)) { if (a) devenues.push(...Array(n).fill(a)); else parties += n; } } return N; };
+  R.achetees = convertir(R.achetees, false);
+  const p = convertir(R.paquet, true);
+  for (const k of Object.keys(p)) { p[k] = Math.min(p[k], disponibles(R, k)); if (p[k] <= 0) delete p[k]; }
+  R.paquet = p;
+  for (let cles = Object.keys(p); placesDeRun(R) > COLLECTION.PAQUET_MAX && cles.length;) { const k = cles[cles.length - 1]; if (--p[k] <= 0) { delete p[k]; cles.pop(); } R.paquet = { ...p }; }
+  if (R.comptes) R.comptes = Object.fromEntries(Object.entries(R.comptes).filter(([k]) => !vieille(k)));
+  if (E && E.paquet) E.paquet = E.paquet.map(x => (vieille(x.cle) ? (vers(x.cle) ? { cle: vers(x.cle) } : null) : x)).filter(Boolean);
+  // La pochette ouverte : ses cartes parties deviennent leur carte gardée ; une sans absorbante sort (les cartes gardées gardent leur rang).
+  if (P) { const garde = P.map(c => !c.cle || !vieille(c.cle) || !!vers(c.cle)), rang = P.map((_, i) => garde.slice(0, i).filter(Boolean).length);
+    R.portes.gardees = (R.portes.gardees || []).filter(i => garde[i]).map(i => rang[i]);
+    R.portes.cartes = P.filter((_, i) => garde[i]).map(c => (c.cle && vieille(c.cle) ? { ...c, cle: vers(c.cle) } : c)); }
+  return (R.conversion = { devenues: [...new Set(devenues)], n: devenues.length, parties });
+}
 /* Le paquet d'un match : les maudites de la run d'abord (elles y sont toujours), puis son paquet, chaque carte avec son compte (la carte qui grandit). */
 const cartesAuPaquet = R => Object.keys(paquetDe(R));
 export const paquetDuMatch = R => [...Object.entries(R.maudites || {}).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle }))),

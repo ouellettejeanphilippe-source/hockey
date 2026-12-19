@@ -267,7 +267,7 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
  */
 {
   const { jeuDuCartable, garderLeJeu } = await import('../js/cartable.js');
-  const { COLLECTION, collectionNeuve, relireLaCollection, tirerLesCartes, A_COLLECTIONNER } = await import('../js/collection.js');
+  const { COLLECTION, collectionNeuve, relireLaCollection, tirerLesCartes, A_COLLECTIONNER, paquetDeDepart } = await import('../js/collection.js');
   const { paquetDuMatch, nourrirLaRun, heriterDeLaCollection, placesDeRun } = await import('../js/run.js');
   const exemplaires = J => Object.values(J.cartes).reduce((s, x) => s + x.n, 0), album = J => Object.keys(J).sort().join() === 'cartes,jetons';
   memoire.clear();
@@ -276,7 +276,7 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   const lu = jeuDuCartable();
   exiger('un cartable d\'avant, sans collection, se relit tel quel, et le lire n\'écrit rien', lu === null && relireLaCollection(lu) === null && memoire.get('cap82_cartable') === avant && memoire.size === 1);
   const J = collectionNeuve();
-  exiger('la collection neuve : le lot de départ à l\'album, quatorze exemplaires, et rien d\'autre que ses jetons', exemplaires(J) === 14 && J.jetons === COLLECTION.JETONS_DE_DEPART && album(J), `${exemplaires(J)} exemplaires`);
+  exiger('la collection neuve : le lot de départ à l\'album, tous ses exemplaires (quinze depuis la V36), et rien d\'autre que ses jetons', exemplaires(J) === Object.values(paquetDeDepart()).reduce((a, n) => a + n, 0) && exemplaires(J) === 15 && J.jetons === COLLECTION.JETONS_DE_DEPART && album(J), `${exemplaires(J)} exemplaires`);
   garderLeJeu(J);
   const c = JSON.parse(memoire.get('cap82_cartable')), relue = relireLaCollection(jeuDuCartable());
   exiger('gardée, la collection revient entière, et les joueurs du cartable ne bougent pas', JSON.stringify(relue) === JSON.stringify(J) && c.joueurs['1993-94_MTL_8470000'].n === 1 && [...memoire.keys()].join() === 'cap82_cartable');
@@ -294,6 +294,17 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
     `charges ${JSON.stringify(R0.charges)} · maudites ${JSON.stringify(R0.maudites)} · comptes ${JSON.stringify(R0.comptes)} · bonus ${JSON.stringify(R0.bonus)}`);
   const Rn = { cartes: true, phase: 'bureau', paquet: { deuxun: 2 }, achetees: {}, charges: {}, maudites: {}, comptes: {}, bonus: { plus: 0, garantie: 0 } }, Rf = { cartes: true, phase: 'fin', paquet: {} };
   exiger('une run neuve, ou finie, ne reçoit rien de la collection', !heriterDeLaCollection(Rn, vieille) && !heriterDeLaCollection(Rf, vieille) && JSON.stringify(Rn.charges) === '{}' && !('charges' in Rf));
+  // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent (deux au plus
+  // par carte, vingt au paquet) ; une carte qu'aucune n'absorbe quitte la run ; au match entamé aussi ; une fois.
+  { const { convertirLaRun } = await import('../js/run.js'), fs = await import('node:fs');
+    const table = JSON.parse(fs.readFileSync(new URL('../data/cartes-absorbees.json', import.meta.url), 'utf8'));
+    const Rv = { cartes: true, phase: 'bureau', paquet: { transversale: 1, deuxun: 2, michigan: 1, egal: 1 }, achetees: { transversale: 1, michigan: 1, egal: 1 }, comptes: { trentecinq: 3 }, maudites: {},
+      enCours: { paquet: [{ cle: 'transversale' }, { cle: 'michigan' }, { cle: 'deuxun' }] } };
+    const cv = convertirLaRun(Rv, table), encore = convertirLaRun(Rv, table), neuve = convertirLaRun({ cartes: true, paquet: { deuxun: 2 }, achetees: {} }, table);
+    exiger('une run d\'avant l\'épuration : ses cartes parties deviennent celles qui les absorbent, deux au plus par carte ; la carte morte part ; une fois',
+      !!cv && JSON.stringify(Rv.paquet) === '{"deuxun":2,"relais":1}' && Rv.achetees.deuxun === 1 && Rv.achetees.relais === 1 && !Rv.achetees.michigan && cv.n === 2 && cv.parties === 1 && cv.devenues.includes('relais')
+        && JSON.stringify(Rv.enCours.paquet.map(x => x.cle)) === '["deuxun","deuxun"]' && !('trentecinq' in Rv.comptes) && encore === null && neuve === null,
+      cv ? `${cv.n} devenues (${cv.devenues.join(', ')}), ${cv.parties} partie ; paquet ${JSON.stringify(Rv.paquet)}` : 'rien converti'); }
   // Les cartes d'une pochette (js/collection.js `tirerLesCartes`) : un dé fixe sort la même carte, nouvelle puis doublon.
   const K = { cartes: {}, jetons: 0 };
   const de = (() => { let i = 0; return () => (i++ === 0 ? 0.99 : i % 2 === 0 ? 0.99 : 0); })();
@@ -315,13 +326,13 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   exiger('le plancher d\'une pochette tient : aucune carte sous son niveau', s4.every(y => y.adjoint || y.niv >= 2), s4.map(y => y.niv).join(' '));
   // NOURRIR LA RUN, au sifflet : les charges jouées en sortent, celles du club d'abord (il en reste au plus ce que la ceinture garde).
   const v = { gagne: true, ot: false, gf: 3, ga: 0, local: false }, run = (paquet, plus = {}) => ({ graine: 'g', matchs: [], cartes: true, paquet, achetees: { ...paquet }, charges: {}, maudites: {}, comptes: {}, bonus: { plus: 0, garantie: 0 }, ...plus });
-  const Rc = run({ gloria: 1 }, { charges: { physio: 2, video: 1 }, achetees: { gloria: 1, longueroute: 1 } });
+  const Rc = run({ gloria: 1 }, { charges: { physio: 2, video: 1 }, achetees: { gloria: 1, batonchanceux: 1 } });
   nourrirLaRun(Rc, { r: v, ceinture: { physio: 1, video: 3 } });
   exiger('les charges jouées sortent de la run, celles du club d\'abord', JSON.stringify(Rc.charges) === '{"physio":1,"video":1}', JSON.stringify(Rc.charges));
   // LA CARTE QUI GRANDIT (V35, mécanique 2) : son compte se nourrit au paquet de la run, part au match, et se brise.
   nourrirLaRun(Rc, { r: v, ceinture: {} });
   exiger('une carte qui grandit au paquet compte ses victoires à la run, et le compte part au match', Rc.comptes.gloria === 2 && paquetDuMatch(Rc).find(y => y.cle === 'gloria').compte === 2, JSON.stringify(Rc.comptes));
-  exiger('hors du paquet, elle ne grandit pas', !Rc.comptes.longueroute);
+  exiger('hors du paquet, elle ne grandit pas', !Rc.comptes.batonchanceux);
   nourrirLaRun(Rc, { r: { ...v, gagne: false }, ceinture: {} });
   exiger('une défaite brise Gloria', !Rc.comptes.gloria);
   // LA CARTE MAUDITE (V35, mécanique 6) : le pacte signé se brise et fait entrer une maudite, qui va toujours au paquet de la run ; l'aumônier la sort.

@@ -39,7 +39,8 @@ gardes.forEach((R0, n) => {
       else muettes.push(`${o.nom} : aucune cible`);
     }
     const v = choisir(M, k), jouee = M.attente.m[M.humain].options.find(o => o.cle === v);
-    avant = main.filter(c => !jouee || c !== jouee.carte);
+    // Une carte quitte la main jouée, ou tournée (V36, tourner la page : la plus vieille qui n'est pas à son moment va à la défausse).
+    avant = main.filter(c => !jouee || (c !== jouee.carte && !(jouee.sorte === 'geste' && jouee.cle === `tourner:${c.id}`)));
     noterLeGeste(S, M, { carte: v }); avancer(M, v);
   }
   // La glace d'un trio depuis l'instant où l'effet est posé, à forces égales.

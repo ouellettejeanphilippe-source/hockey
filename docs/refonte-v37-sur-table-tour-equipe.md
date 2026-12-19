@@ -273,6 +273,7 @@ Chaque nom a été cherché dans le table.js, le plateau.js et la feuille de sty
 4. **Pourquoi le tour a fini** : revirement (le geste raté, et ce qui n'a pas joué), sifflet, but, ou « tu as fini ton tour ».
 5. **Le contact** : les soutiens comptés sur la cible avant le dé (« +2 : Lemaire et Shutt »), les trois issues et leurs chances.
 6. **Le tour de l'adversaire**, pièce par pièce, comme aujourd'hui (`tourAdverse`) ; on accélère au toucher.
+7. **Des cibles qu'on touche au pouce** (l'audit du 19 déc.) : une case du plateau fait aujourd'hui 26 à 29 px au téléphone (390 px), sous les 44 pt d'Apple et les 48 dp de Google, et le tour d'équipe fait toucher 3,6 pièces par tour au lieu de 2,1. Les trois maquettes le règlent chacune à sa façon, mesuré à 390 × 844 et à 360 × 640 : A et C choisissent la pièce hors de la glace (une tuile de 72 px, 48 sur un écran court ; un visage de 44 px) puis font une loupe de 7 colonnes sur sa portée (une case de 44 à 50 px) ; B recadre la glace en tout temps sur 7 colonnes autour du jeu (45 à 53 px), au prix des pièces loin du jeu, hors du cadre.
 
 ## 14. Les critères d'acceptation, et les juges
 
@@ -292,10 +293,16 @@ Chaque nom a été cherché dans le table.js, le plateau.js et la feuille de sty
 
 Redécoupées le 19 déc. 2026, après les décisions de JP.
 
-1. **Le moteur, le contact et l'IA** (D1 à D4) : js/table.js (le tour d'équipe, le revirement dur et le contact raté, les tours fixes, la prolongation en trois tours, le contact à soutiens et à trois issues, l'IA du tour qui joue le sûr d'abord et se place en soutien avant de frapper, la recrue au plus simple, les règles écrites), js/tournoi.js s'il le faut, et **l'écran au minimum** dans js/plateau.js : activer ses pièces, voir qui a joué, finir son tour, les chances avant le dé. Juges : check_tour (neuf), check_regles, check_table, smoke_table, check_refonte. En brouillon : JP l'essaie avant qu'elle parte.
-2. **L'écran du tour, sur maquettes** (docs/maquettes/v37-tour-*.html, trois partis pris, JP tranche) : qui a joué, le risque avant le dé, ce qu'un revirement ferait perdre, les soutiens du contact, le tour adverse. Juges : smoke_table, une vérification des tailles comme ssai_arret.
+1. **Le moteur, le contact et l'IA** (D1 à D4) : js/table.js (le tour d'équipe, le revirement dur et le contact raté, les tours fixes, la prolongation en quatre tours (mesurée : 3 tours règlent 42 % des prolongations avant la fusillade, 4 en règlent 51 %, 5 en règlent 53 % ; la vraie ligue, ~60 %), le contact à soutiens et à trois issues, l'IA du tour qui joue le sûr d'abord et se place en soutien avant de frapper, la recrue au plus simple, les règles écrites), js/tournoi.js s'il le faut, et **l'écran au minimum** dans js/plateau.js : activer ses pièces, voir qui a joué, finir son tour, les chances avant le dé. Juges : check_tour (neuf), check_regles, check_table, smoke_table, check_refonte. En brouillon : JP l'essaie avant qu'elle parte.
+2. **L'écran du tour, sur maquettes** (docs/maquettes/v37-tour-*.html, trois partis pris, JP tranche) : qui a joué, le risque avant le dé, ce qu'un revirement ferait perdre, les soutiens du contact, le tour adverse. Juges : smoke_table, une vérification des tailles comme essai_arret (les cibles de 44 px au moins au téléphone, partie 13).
 3. **La recrue remesurée**, si JP ne garde pas la forme simple de la tranche 1. Juges : check_table (sa partie « niveaux »), check_tour.
-4. *Plus tard* (D5) : l'esquive pour tous, avec une IA qui contourne le marquage.
+4. **La reprise d'un match** (l'audit du 19 déc. : un match ne se reprend pas au milieu, le défaut qu'on reproche à Blood Bowl 3, et il fera ~208 gestes de ton camp). Le moteur rejoue tout à partir de la graine : garder la graine, les deux alignements et la liste de tes gestes (chaque appel du plateau au moteur : activer, patiner, passer, tirer, frapper, la relance, le changement de trio, finir son tour) suffit ; le match se rouvre en les rejouant. Une tranche à part, pas dans la tranche 1 : le plateau appelle le moteur par une centaine de noms (`js/plateau.js` en importe 103 de `js/table.js`), et les faire tous passer par un journal, c'est toucher tout l'écran, que la tranche 2 refait de toute façon. Elle se fait sur l'écran de la tranche 2. Juge : `check_reprise_table` (neuf) — un match joué au hasard des gestes permis, quitté à un geste tiré au sort et rouvert, rend le même état (les pièces, la rondelle, le souffle, le pointage, le fil) que sans l'arrêt, sur 50 matchs ; et une sauvegarde faite par une autre version du moteur (la sauvegarde la note) se refuse proprement au lieu de rejouer un autre match.
+5. *Plus tard* (D5) : l'esquive pour tous, avec une IA qui contourne le marquage.
+
+## Les questions laissées à JP (l'audit du 19 déc., notées, pas tranchées)
+
+- **L'entrée du mode est longue** : le repêchage fait 23 cases avant le premier geste, et le match rapide est caché dans les réglages. Garder le repêchage en premier, ou ouvrir sur un match rapide avec deux vraies équipes et le repêchage pour le tournoi ?
+- **Rien ne survit d'un match à l'autre du tournoi** : ni le souffle, ni une blessure, ni un joueur qui progresse. Blood Bowl vit de sa ligue (les blessures, l'expérience). Faut-il qu'un tournoi de Sur table garde quelque chose d'un match à l'autre, et quoi ?
 
 ## Les risques
 
