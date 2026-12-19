@@ -2147,7 +2147,7 @@ export const receveursDe = (m, piece) =>
  */
 /** Un tour d'équipe neuf (V37) : personne d'activé, personne n'a patiné, le changement de trio encore permis. */
 const tourNeuf = () => ({ actif: null, activees: 0, mobiles: [], change: false, debute: false });
-export const enCourse = (m, piece) => m.encours.mobiles.includes(piece);
+const enCourse = (m, piece) => m.encours.mobiles.includes(piece);
 
 /*
  * UN COURT PATIN, PUIS LE CONTACT (1.0, oct.). JP : *frapper ou harponner
@@ -2158,7 +2158,7 @@ export const enCourse = (m, piece) => m.encours.mobiles.includes(piece);
  * et finit collée peut frapper ou harponner, à −1 (elle arrive en mouvement)
  * et un souffle de plus.
  */
-export const PATIN_CONTACT = 2, MOD_EN_COURSE = -1;
+const PATIN_CONTACT = 2, MOD_EN_COURSE = -1;
 const tropLoin = (m, piece) => enCourse(m, piece) && (piece.patine || 0) > PATIN_CONTACT;
 const enMouvement = (m, piece) => (enCourse(m, piece) ? MOD_EN_COURSE : 0);
 /** Les cibles d'une mise en échec : n'importe quel adversaire collé — pas avec la rondelle, pas vidé, pas après un long patin. */

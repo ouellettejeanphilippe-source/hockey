@@ -29,14 +29,14 @@
 import {
   COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, TOURS_PAR_PERIODE, TOURS_PROLONGATION, chancesDe,
   HABILETES, GABARITS, TIRS, nouveauMatch, surLaGlace, eqDe, porteur, libre, peutJouer,
-  deplacementsDe, cheminVers, receveursDe, enCourse, ciblesEchecDe, ciblesVolDe, ciblesFondDe, natureCase, dist, 
+  deplacementsDe, cheminVers, receveursDe, ciblesEchecDe, ciblesVolDe, ciblesFondDe, natureCase, dist, 
   duelTir, duelPasse, duelEchec, duelEsquive, duelVol, esquiveRequise, peutTirer, distanceAuFilet, PORTEE_TIR,
   deplacer, appliquerEsquive, passer, appliquerPasse, tirer, appliquerTir,
   mettreEnEchec, appliquerEchec, voler, appliquerVol,
-  souffleDe, essouffle, uniteDe, statsDeTable, AXE_MOT,
+  souffleDe, uniteDe, statsDeTable, AXE_MOT,
   ciblesDejouerDe, duelFeinte, dejouer, appliquerDejouer,
   receptionPossible, tirerSurReception,
-  repreneursDe, reprendreRetour, duelReprise, devieursDe, duelDevie, devier, appliquerDevie, PATIN_CONTACT,
+  repreneursDe, reprendreRetour, duelReprise, devieursDe, duelDevie, devier, appliquerDevie,
   relancer, activer, finirTour, iaTour, iaGeste, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau, chanceQuiCoupe, soutiensDe, issuesDe,
   patinLibre, actionLibre, souffleMax, etatSouffle, couvreurs, pressionDe, porteeDe,
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
@@ -1253,7 +1253,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const porte = porteur(m) === piece, action = actionLibre(m, piece);
     const coupe = o => chanceQuiCoupe(m, piece, o) !== null;
     const pari = (geste, nom, d, plus = {}) => out.push({
-      geste, nom, duel: d, chance: chancesDe(d), sur: false,
+      geste, nom, qui: plus.cible && plus.cible.p ? nomCourt(plus.cible.p) : '', duel: d, chance: chancesDe(d), sur: false,
       coupe: coupe({ type: plus.type || geste, cible: plus.cible, vers: plus.vers }), ...plus,
     });
     // LA REPRISE ET LE TIR SUR RÉCEPTION (1.0, S35) : en plus de l'activation, et ils se perdent au geste suivant.
@@ -1277,7 +1277,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (!porte && action) {
       for (const x of ciblesEchecDe(m, piece)) {
         const d = duelEchec(m, piece, x), issues = issuesDe(d);
-        out.push({ geste: 'echec', nom: `Frapper ${nomCourt(x.p)}`, cible: x, duel: d, chance: 1 - issues[2], issues, soutiens: soutiensDe(m, piece, x), sur: false, coupe: true });
+        out.push({ geste: 'echec', nom: `Frapper ${nomCourt(x.p)}`, qui: nomCourt(x.p), cible: x, duel: d, chance: 1 - issues[2], issues, soutiens: soutiensDe(m, piece, x), sur: false, coupe: true });
       }
       for (const x of ciblesVolDe(m, piece)) pari('vol', `Harponner ${nomCourt(x.p)}`, duelVol(m, piece, x), { cible: x, note: 'la rondelle' });
     }
@@ -1301,9 +1301,12 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const n = xs.map(x => nomCourt(x.p));
     return n.length <= 1 ? n.join('') : `${n.slice(0, -1).join(', ')} et ${n[n.length - 1]}`;
   };
+  // Deux noms au plus dans la ligne : au-delà, elle compte, et les tuiles rouges disent qui (la ligne tient sur deux lignes).
   const coutDuRate = piece => {
     const restent = enJeuSiRate(piece);
-    return restent.length ? `Raté : ton tour finit, ${noms(restent)} ne ${restent.length > 1 ? 'joueront' : 'jouera'} pas.` : 'Raté : ton tour finit (les autres ont joué).';
+    if (!restent.length) return 'Raté : ton tour finit (les autres ont joué).';
+    return restent.length > 2 ? `Raté : ton tour finit, les ${restent.length} en rouge ne joueront pas.`
+      : `Raté : ton tour finit, ${noms(restent)} ne ${restent.length > 1 ? 'joueront' : 'jouera'} pas.`;
   };
   /* Les soutiens d'un contact, comptés comme le moteur les compte : deux au plus de chaque bord. */
   const motSoutiens = s => {
@@ -1649,6 +1652,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       : gestesVus.length ? 'Sûr : rien ici ne peut finir ton tour.' : 'Plus rien à jouer pour lui.', ''];
   }
 
+  /* Sur un écran court, trois gestes de front : le verbe se dit court, la cible en entier. */
+  const VERBE_COURT = { passe: '↗', devie: '↪', dejouer: 'Feinte', vol: 'Harpon' };
   /* Un bouton de geste : son nom, sa note, « sûr » ou sa chance ; le contact, ses trois issues. */
   function boutonGeste(g, i) {
     const issues = g.issues ? (() => {
@@ -1657,7 +1662,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     })() : '';
     const prix = g.sur ? '<em class="t-sur">sûr</em>' : `<b>${pour(g.chance)} %</b>`;
     return `<button type="button" class="t-geste ${g.sur ? 'sur' : 'pari'}${g.issues ? ' contact' : ''}${g.geste === 'patin' && mode === 'deplacer' ? ' on' : ''}" data-geste="${g.geste}" data-i="${i}">`
-      + `<span class="t-geste-nom">${esc(g.nom)}</span>${prix}${g.note ? `<span class="t-geste-note">${esc(g.note)}</span>` : ''}${issues}</button>`;
+      + `<span class="t-geste-nom">${g.qui && VERBE_COURT[g.geste] ? `<span class="t-verbe">${esc(g.nom.slice(0, -g.qui.length))}</span><span class="t-verbe-court">${VERBE_COURT[g.geste]} </span>${esc(g.qui)}` : esc(g.nom)}</span>${prix}${g.note ? `<span class="t-geste-note">${esc(g.note)}</span>` : ''}${issues}</button>`;
   }
 
   /* La décision d'un jet : la relance d'équipe, ou accepter. Elle se révèle quand le dé s'arrête (feuille de style). */
