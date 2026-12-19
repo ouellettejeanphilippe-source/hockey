@@ -20,7 +20,7 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, enLisant, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, paquetDuMatch } from '../js/run.js';
 import { avancer, sauterAuMatch, elanDe, ELAN, REGLE, CARTES } from '../js/combat.js';
-import { lignesDeCartes, brancherLArret, feuilleHtml } from '../js/arret.js';
+import { lignesDeCartes, brancherLArret, feuilleHtml, GESTES_DE_L_ARRET } from '../js/arret.js';
 const X = { esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), mug: () => '', court: c => c, vif: () => '#000', E: null };
 brancherLArret(X);
 
@@ -144,8 +144,20 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
   const posees = s => (s.match(/<div class="cj-rangee"(.*)/s) || ['', ''])[1].split('aria-pressed="true"').length - 1, auBout = s => (s.match(/<div class="cj-groupe pas">(.*)/s) || ['', ''])[1];
   S.main.push({ id: 'jumelle', cle: o.carte.cle });
   const avant = html([]), apres = html([o.cle]);
-  exiger('deux exemplaires en main : un seul se pose, la jumelle attend au bout de la rangée, éteinte', posees(avant) === 0 && posees(apres) === 1 && !auBout(avant).includes('sa jumelle') && auBout(apres).includes('sa jumelle est déjà posée'),
+  exiger('deux exemplaires en main : un seul se choisit, la jumelle attend au bout de la rangée, éteinte', posees(avant) === 0 && posees(apres) === 1 && !auBout(avant).includes('sa jumelle') && auBout(apres).includes('sa jumelle est déjà choisie'),
     `${posees(apres)} carte posée, la jumelle ${auBout(apres).includes('sa jumelle') ? 'au bout' : 'ailleurs'}`);
+}
+
+/* APRÈS L'ARRÊT (V36, tranche 4) : la carte jouée reste en jeu jusqu'au prochain arrêt (son nom, sa face, la durée de son effet) ; jouer sans carte n'en garde aucune. */
+{
+  const M = ouvrir(gardes[1]), h = M.humain;
+  let k = 0; while (!M.fini && k++ < 60 && !M.attente.m[h].options.some(y => y.sorte === 'carte' && (y.effets || []).length)) avancer(M, 'coach');
+  const m = M.attente.m[h], o = m.options.find(y => y.sorte === 'carte' && (y.effets || []).length) || m.options.find(y => y.sorte === 'carte');
+  X.rendre = () => {}; X.E = { M, feuille: { sorte: 'moment', pris: o ? [o.cle] : [] } };
+  GESTES_DE_L_ARRET.jouer();
+  const J = X.E.enJeu, c = J && J.cartes[0], duree = o ? Math.max(0, ...(o.effets || []).map(x => x.min || 0), o.bulle || 0) : 0;
+  X.E.feuille = { sorte: 'moment', pris: [] }; if (M.attente) GESTES_DE_L_ARRET.jouer();
+  exiger('la carte jouée reste en jeu jusqu\'au prochain arrêt, sa durée avec elle ; sans carte, rien', !!o && !!c && c.nom === o.nom.replace(/ ★$/, '') && c.duree === duree && X.E.enJeu === null, o ? `${c ? `${c.nom}, ${c.duree} min` : 'rien gardé'} ; puis sans carte : ${X.E.enJeu ? 'encore en jeu' : 'rien'}` : 'aucune carte offerte');
 }
 
 /* La carte rendue ne se dédouble pas : déjà en main (la défausse rebrassée, la carte repigée avant l'expiration), elle n'est pas remise sur le paquet. */

@@ -345,8 +345,9 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    * sommaire). Sans conteneur (un autre écran), rien.
    */
   const zoneGlace = modal.querySelector('.live-glace');
-  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag, A).duel, B: ctx.band(B.tag, B).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes ? moteur.humain : null })) : null;
-  // Le match à cartes se joue sur une glace debout, le banc à côté (JP, 15 déc. 2026) ; les autres directs gardent la glace couchée.
+  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag, A).duel, B: ctx.band(B.tag, B).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes && !matchMedia('(max-height: 700px) and (max-width: 999px)').matches ? moteur.humain : null })) : null;
+  // Le match à cartes se joue sur une glace debout, le banc à côté (JP, 15 déc. 2026) ; les autres directs gardent la glace couchée. Sur un écran court (sous 700 px
+  // de haut, moins de 1000 de large ; V36, tranche 5), elle se couche aussi : debout, elle n'y gardait que 96 px à l'arrêt ; couchée, toute sa largeur. Décidé à l'ouverture.
   modal.querySelector('.live-sheet').classList.toggle('debout', cartes);
   /*
    * LES SONS DU DIRECT (S74b) : la sirène d'un but, le sifflet d'une punition
@@ -664,8 +665,8 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     // Le match à cartes : tout est joué jusqu'à cette seconde ; le moteur attend un choix, l'horloge s'arrête, la feuille d'arrêt monte.
     if (moteur && !fini && pause <= 0 && iEv >= ev.length && t >= borne() - 1e-9 && !moteur.fini()) {
       enArret = true; arret = borne(); t = arret; stop(); majBoard();
-      onglets.voir('glace');   // les cartes se déposent sur la glace : l'arrêt y ramène
-      moteur.onArret(reprendre);
+      onglets.voir('glace');   // l'arrêt se lit sur la glace : il y ramène
+      moteur.onArret(reprendre, glace);
       return;
     }
     if (!fini) { majBoard(); timer = requestAnimationFrame(tick); }
