@@ -145,9 +145,21 @@ function glace(e, parti) {
     const ombre = parti === 'b' && etatPiece && j.eq === e.a ? `<i class="socle" aria-hidden="true"><i class="p ${e.joue[k] || etatPiece === 'perdu' ? '' : 'on'}"></i><i class="a ${e.joue[k] || etatPiece === 'perdu' ? '' : 'on'}"></i></i>` : '';
     out.push(`<span class="${cl.filter(Boolean).join(' ')}" style="--r:${r};--c:${c}">${ombre}<img src="../../img/mugs/${j.id}.webp" alt="${j.n}"></span>`);
   }
-  return `<div class="glace-boite" style="--r0:${Math.max(0, Math.min(6, P[e.rondelle][0] - 8))};--r0c:${Math.max(0, Math.min(14, P[e.rondelle][0] - 4))}"><div class="glace" role="img" aria-label="La glace">
+    /*
+   * LES CIBLES DE TOUCHER (l'audit du 19 déc. : une case de 26 à 29 px au téléphone, sous les 44 pt et 48 dp publiés).
+   * Chaque parti pris les règle à sa façon : A et C font une LOUPE de 7 colonnes sur la portée de la pièce choisie
+   * (au téléphone, 9 rangées ; sur un écran court, 5) ; B RECADRE la glace en tout temps sur 7 colonnes autour du jeu
+   * (10 rangées ; 5 sur un écran court). À l'ordinateur, la patinoire entière.
+   */
+  const loupe = (parti === 'a' || parti === 'c') && e.actif && e.gestes;
+  const [cols, visT, visC] = parti === 'b' ? [7, 10, 5] : loupe ? [7, 9, 5] : [13, 17, 9];
+  const [rc, cc] = P[(loupe || parti === 'b') && e.actif ? e.actif : e.rondelle];
+  const borne = (x, a, b) => Math.max(a, Math.min(b, x));
+  const c0 = borne(cc - Math.floor(cols / 2), 0, 13 - cols);
+  const r0 = borne(rc - Math.floor(visT / 2), 0, 23 - visT), r0c = borne(rc - Math.floor(visC / 2), 0, 23 - visC);
+  return `<div class="glace-boite" style="--cols-t:${cols};--vis-t:${visT};--vis-c:${visC};--c0:${c0};--r0:${r0};--r0c:${r0c}"><div class="glace" role="img" aria-label="La glace">
     <i class="l g" style="--r:1"></i><i class="l g" style="--r:21"></i><i class="l b" style="--r:8.5"></i><i class="l b" style="--r:14.5"></i><i class="l rouge" style="--r:11.5"></i>
-    <i class="rond" style="--r:11.5;--c:6.5"></i><i class="filet" style="--r:1"></i><i class="filet" style="--r:21"></i>
+    <i class="rond" style="--r:11;--c:6"></i><i class="filet" style="--r:1;--c:6"></i><i class="filet" style="--r:21;--c:6"></i>
     <svg class="traits" viewBox="0 0 100 100" preserveAspectRatio="none">${svg.join('')}</svg>
     ${out.join('')}<i class="rondelle" style="--r:${P[e.rondelle][0]};--c:${P[e.rondelle][1]}"></i>
   </div></div>`;
@@ -216,7 +228,8 @@ function panneauC(e) {
   let corps = '';
   if (e.gestes) corps = `<div class="gestes">${e.gestes.map(gesteHtml).join('')}</div>${e.issues ? legendeIssues : ''}`;
   if (e === ETATS.trios) corps = trios();
-  const reste = e.a === 'A' && !e.gestes && e !== ETATS.trios ? `<p class="reste">${NOTRE.filter(k => etatDe(e, k) === 'ajouer').map(k => visage(k, 'mini')).join('')}<span>${e.perdus ? '' : 'à jouer'}</span></p>` : '';
+  // Choisir la pièce : une rangée de visages de 44 px sous le carnet, plutôt qu'un visage de 25 px sur la glace.
+  const reste = e.a === 'A' && !e.gestes && e !== ETATS.trios && !e.perdus ? `<p class="reste choisir">${NOTRE.filter(k => etatDe(e, k) === 'ajouer').map(k => `<button type="button" class="choix" aria-label="Jouer ${J[k].n}">${visage(k)}</button>`).join('')}<span>à jouer</span></p>` : '';
   return `<div class="panneau pc"><ol class="carnet${e.a === 'B' ? ' eux' : ''}" aria-label="${e.a === 'B' ? 'Leur tour' : 'Ton tour'}, dans l'ordre">${cases.join('')}</ol>${reste}${corps}${bas(e)}</div>`;
 }
 

@@ -32,9 +32,9 @@ figcaption { margin-top: 6px; font: 700 14px/1.3 var(--display); color: var(--en
 <div class="reco">
 <p><b>Lequel des trois, ou quel mélange ?</b></p>
 <ul>
-  <li><b>A · La porte du banc</b> (recommandée) : tes cinq en tuiles sous la glace, chacune dit à jouer, en cours, a joué, perdu, et « en jeu » en rouge quand un dé raté la ferait perdre. Elle coûte une rangée de 76 px sous la glace, et la glace y est la plus petite des trois au téléphone (320 × 418 avec une pièce choisie).</li>
-  <li><b>B · Le socle</b> : rien sous la glace que les gestes ; l'état vit sous chaque visage, deux crans (le patin, l'action) qui s'éteignent quand la pièce a joué. La plus grande glace (357 × 467), mais ses crans font 9 px : on lit « qui a joué » aux visages éteints plus qu'aux crans.</li>
-  <li><b>C · Le carnet du tour</b> : le tour s'écrit dans l'ordre, cinq cases numérotées ; avant un pari, les cases qui suivent virent au rouge. C'est elle qui montre le mieux la question de Blood Bowl (dans quel ordre ?), mais une case vide ne dit pas QUI reste : il faut une rangée de visages en plus.</li>
+  <li><b>A · La porte du banc</b> (recommandée) : tes cinq en tuiles sous la glace, chacune dit à jouer, en cours, a joué, perdu, et « en jeu » en rouge quand un dé raté la ferait perdre. On choisit la pièce sur sa tuile (72 px de côté, 48 sur un écran court), puis la glace devient une loupe de 7 colonnes sur sa portée : une case de 46 px. Elle coûte une rangée de 76 px sous la glace.</li>
+  <li><b>B · Le socle</b> : rien sous la glace que les gestes ; l'état vit sous chaque visage, deux crans (le patin, l'action) qui s'éteignent quand la pièce a joué. La glace est recadrée en tout temps sur 7 colonnes autour du jeu : des cases de 45 à 53 px, mais une pièce loin du jeu sort du cadre (on la retrouve en glissant la glace), et ses crans font 9 px.</li>
+  <li><b>C · Le carnet du tour</b> : le tour s'écrit dans l'ordre, cinq cases numérotées ; avant un pari, les cases qui suivent virent au rouge. C'est elle qui montre le mieux la question de Blood Bowl (dans quel ordre ?). On choisit la pièce dans une rangée de cinq visages de 44 px sous le carnet, puis la même loupe que A (case de 46 à 48 px).</li>
   <li><b>Un mélange</b> : par exemple A, avec le numéro d'ordre de C sur chaque tuile jouée.</li>
 </ul>
 </div>
@@ -43,7 +43,7 @@ figcaption { margin-top: 6px; font: 700 14px/1.3 var(--display); color: var(--en
 <ul>
   <li><b>Le même moment, vrai</b> : Canadiens 1976-77 contre Bruins 1976-77, 2e période, 1-1, tour 6 sur 14. Les premiers trios et les premières paires tels que le jeu les aligne (Shutt, Lafleur, Lemaire, Robinson, Lapointe, Dryden ; McNab, Ratelle, Schmautz, Park, R. Smith, Cheevers), leurs nombres de table tels que <code>statsDeTable</code> les donne, et chaque chance telle que le moteur la calcule sur ces positions (le prototype de la V37 pour le contact à soutiens) : Lapointe à Lafleur 83 %, à Lemaire 67 %, à Shutt 58 % ; l'esquive près de McNab 67 % ; Shutt frappe Ratelle avec Lemaire en soutien, 58 % au sol, 14 % poussé, 28 % raté ; Lemaire le frappe, Park collé à lui, 28 / 14 / 58 ; Lemaire le harponne 75 %.</li>
   <li><b>Rien d'écrit sur la glace</b> : des visages (le cercle à la couleur du club), la rondelle, des anneaux (l'or : la pièce choisie ; le vert : un soutien ; le pointillé d'or : la cible ; le rouge qui bat : en jeu si un dé rate ; le pointillé rouge : perdu), des cases teintées (où la pièce peut patiner ; hachurées : une esquive), des traits (une passe envisagée, d'autant plus épaisse qu'elle passe ; un geste joué). Les pièces qui ont joué sont éteintes, en gris. Aujourd'hui, la glace porte le pas de chaque case et trois lettres sur chaque pièce.</li>
-  <li><b>La glace suit la rondelle au téléphone</b> : 17 rangées sur 23 autour d'elle (9 sur un écran court), la patinoire entière dès 1000 px de large. Les visages y font 26 à 32 px au téléphone, 30 au 360 × 640, 38 à l'ordinateur ; les figurines d'aujourd'hui en font 23.</li>
+  <li><b>Une case qu'on touche fait 44 px au moins au téléphone</b> (l'audit du 19 déc. : aujourd'hui 26 à 29 px, sous les 44 pt d'Apple et les 48 dp de Google, et le tour d'équipe fait toucher 3,6 pièces par tour au lieu de 2,1). Chacune le règle à sa façon : la loupe sur la pièce choisie (A, C), le cadre serré permanent (B). La vue d'ensemble, quand rien n'est choisi, garde des cases de 29 px qu'on ne touche pas : on choisit par les tuiles (A) ou les visages (C). À l'ordinateur, la patinoire entière (case de 34 px, à la souris).</li>
   <li><b>La ligne de la glace</b>, sous elle, deux lignes : ce qui se passe et ce qu'un raté coûterait, nommé (<q>Raté : ton tour finit, Lafleur et Lemaire ne joueront pas.</q>).</li>
   <li><b>Les gestes</b> : un bouton chacun, le sûr d'abord avec le mot <q>sûr</q> en vert, les paris avec leur chance en orange ; le contact montre ses trois issues en une barre (au sol, poussé, raté). <b>Finir mon tour</b> remplace les deux « Passer la main ».</li>
   <li><b>Le compte des tours</b> dans l'en-tête : <q>Tour 6 / 14</q> et quatorze crans, ceux joués en gris, celui-ci en or.</li>
@@ -70,8 +70,10 @@ figcaption { margin-top: 6px; font: 700 14px/1.3 var(--display); color: var(--en
 <h3>Mesuré (Chromium, 30 rendus)</h3>
 <div class="boite"><table>
 <tr><th></th><th>390 × 844</th><th>360 × 640</th><th>1440 × 900</th></tr>
-<tr><td>La glace, une pièce choisie</td><td>A 320 × 418 · B 357 × 467 · C 333 × 435</td><td>352 × 244 (9 rangées)</td><td>439 × 776 (la patinoire entière)</td></tr>
-<tr><td>Un visage sur la glace</td><td>26 à 32 px</td><td>30 px</td><td>38 px</td></tr>
+<tr><td>La glace, une pièce choisie</td><td>A 325 × 418 · B 327 × 467 · C 338 × 435 (7 colonnes)</td><td>352 × 251 (7 colonnes, 5 rangées)</td><td>439 × 776 (la patinoire entière)</td></tr>
+<tr><td>Une case qu'on touche, une pièce choisie</td><td>A 46 px (44 au contact) · B 47 (45) · C 48 (46)</td><td>50 px, les trois</td><td>34 px (souris)</td></tr>
+<tr><td>Choisir la pièce</td><td>A tuile 72 px · B case 53 px · C visage 44 px</td><td>A tuile 48 px · B case 50 px · C visage 44 px</td><td>A tuile 78 px</td></tr>
+<tr><td>Aujourd'hui, pour comparer</td><td colspan="3">case de 26 à 29 px au téléphone (l'audit, à 390 px)</td></tr>
 <tr><td>Le plus petit texte</td><td colspan="3">12 px (aucun dessous)</td></tr>
 <tr><td>Les cibles</td><td colspan="3">44 × 44 au moins, toutes</td></tr>
 <tr><td>Rien hors de l'écran, aucune page qui défile, aucun texte sur la glace</td><td colspan="3">les 30 rendus (6 états au téléphone, 2 aux deux autres tailles, pour chacun des trois)</td></tr>
