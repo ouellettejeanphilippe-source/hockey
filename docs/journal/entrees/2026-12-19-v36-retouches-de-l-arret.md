@@ -1,4 +1,4 @@
-# 19 déc. 2026 - Les retouches de l'arrêt (V36 ; 4.123.0)
+# 19 déc. 2026 - Les retouches de l'arrêt (V36 ; 4.126.0)
 
 **Au match à cartes, une carte choisie se repose d'un toucher ailleurs ; une carte de tirs dit, finie, combien de tirs et de buts elle a vus ; la règle du dernier changement est dite juste.**
 
