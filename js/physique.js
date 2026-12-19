@@ -675,7 +675,15 @@ function patineurContreFilet(s) {
 }
 
 /* ---------- le patineur ---------- */
-const formeDe = s => 0.88 + 0.12 * clamp(s.jambes, 0, 100) / 100;   // la fatigue pèse peu (JP, 1er nov. : *ou pas de fatigue*) : au pire 12 % de moins
+/*
+ * LA FORME : ce que les jambes laissent (JP, 19 déc. 2026 : un trio fatigué devient *vraiment* moins bon, pour que changer paie ;
+ * le 1er nov., c'était *ou pas de fatigue* : au pire 12 % de vitesse, rien au tir). Au-dessus de `seuil` jambes, rien ; en
+ * dessous, la forme descend jusqu'à `plancher` à zéro jambe. Elle multiplie la pointe et la poussée, la vitesse du tir
+ * (puissance `tir`) ; elle étale le tir et la passe (divisés par la forme à la puissance `precision`). NHL 94 : l'énergie
+ * multiplie le plafond de vitesse et la puissance du tir.
+ */
+export const FORME = { seuil: 75, plancher: 0.78, tir: 1, precision: 2 };
+const formeDe = s => { const j = clamp(s.jambes, 0, 100); return j >= FORME.seuil ? 1 : FORME.plancher + (1 - FORME.plancher) * j / FORME.seuil; };
 /*
  * PATINER. Le bâton (le stick de la manette) dit où on VEUT aller ; le corps suit avec son inertie :
  *   - le cap tourne vers le bâton, au plus `pivot` rad/s à l'arrêt, et de moins en moins vite à mesure que la
@@ -1545,11 +1553,12 @@ export function coteOuvert(Gd, x, y, xb) {
 /* Un lancer : la rondelle part de la lame, dans la visée, à la vitesse dite plus une part de l'élan du corps. */
 function lancer(etat, s, vise, v, ecart, elan, montee = 0) {
   const R = etat.rondelle;
-  const ang = vise + gauss(etat.de) * ecart;
+  const f = formeDe(s);   // fatigué, il lance moins fort et moins juste (`FORME`)
+  const ang = vise + gauss(etat.de) * ecart / f ** FORME.precision;
   const lm = lame(s);
   R.x = lm.x; R.y = lm.y;
   const long = s.vx * Math.cos(ang) + s.vy * Math.sin(ang);
-  const vt = v + Math.max(0, long) * elan;
+  const vt = v * f ** FORME.tir + Math.max(0, long) * elan;
   R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt;
   R.z = 0.02; R.vz = Math.max(0, montee);
   R.porteur = null;
@@ -1641,7 +1650,7 @@ function passer(etat, s, baton, vise, ev) {
   // L'ARRIVÉE (`PASSE.etale`) : devant ou derrière le receveur qui patine, de côté s'il attend ; du revers, plus encore.
   const vm = hyp(meilleur.vx, meilleur.vy), ld = hyp(tx - lm.x, ty - lm.y) || 1;
   const ux = vm > 1 ? meilleur.vx / vm : -(ty - lm.y) / ld, uy = vm > 1 ? meilleur.vy / vm : (tx - lm.x) / ld;
-  const rv0 = auRevers(s, Math.atan2(ty - lm.y, tx - lm.x)), ecart = gauss(etat.de) * PASSE.etale * s.p.passe ** 2 * (rv0 ? REVERS.ecartPasse : 1);
+  const rv0 = auRevers(s, Math.atan2(ty - lm.y, tx - lm.x)), ecart = gauss(etat.de) * PASSE.etale * s.p.passe ** 2 * (rv0 ? REVERS.ecartPasse : 1) / formeDe(s) ** FORME.precision;
   tx += ux * ecart; ty += uy * ecart;
   // La ligne barrée par un bâton : la passe soulevée passe par-dessus et retombe. Du revers, elle part moins fort.
   const ang = Math.atan2(ty - lm.y, tx - lm.x), revers = auRevers(s, ang);
