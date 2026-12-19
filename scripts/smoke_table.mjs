@@ -112,7 +112,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   const titre = await lireTitre();
   const casesEx = await page.$$eval('#tableModal .t-case', l => l.length);
   console.log(`0. exhibition ouverte : « ${titre} », ${casesEx} cases`);
-  if (!/exhibition/i.test(titre)) errors.push(`le plateau d'exhibition titre « ${titre} »`);
+  if (!/match rapide/i.test(titre)) errors.push(`le plateau du match rapide titre « ${titre} »`);   // « exhibition » est le mot de Simulé (l'audit des modes, 19 déc. 2026)
   if (!/contre/.test(titre)) errors.push('l\'exhibition ne nomme pas ses deux clubs');
   if (casesEx !== COLS_ATTENDU * RANGS_ATTENDU) errors.push(`l'exhibition montre ${casesEx} cases au lieu de ${COLS_ATTENDU * RANGS_ATTENDU}`);
   const debordeEx = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
