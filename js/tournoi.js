@@ -20,7 +20,7 @@
  * joueur qui a déjà vu l'écran de saison n'a rien à réapprendre.
  */
 
-import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR } from './table.js';
+import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR, FIL_ABSENCE, HABILETES, alignementSans, joueurDuMatch, habileteGagnee } from './table.js';
 import { getPlayerKey } from './sim.js';
 import { ouvrirTable } from './plateau.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
@@ -64,11 +64,51 @@ export function nouveauTournoi(clubs, graine, periodes = PERIODES) {
     jour: 0,
     series: null,
     champion: null,
+    /*
+     * LE FIL (V38 ; JP, 19 déc. 2026 : *Habileté, blessure, etc*). Ce qui survit d'un match à l'autre, par CLÉ de
+     * joueur (la sauvegarde ne porte pas d'objets) : les matchs qu'il reste à un blessé, les morts, et l'habileté
+     * gagnée par le joueur du match. Il avance après chaque match, dans l'ordre du calendrier (`appliquerFil`).
+     */
+    fil: { blesses: new Map(), morts: new Set(), gagnees: new Map() },
   };
 }
 
-/** Une équipe de plateau à partir d'un club du tournoi. */
-const surTable = (club, cote) => equipeDeTable(club.nom, club.tag, club.roster, cote);
+/**
+ * Une équipe de plateau à partir d'un club du tournoi, avec son fil : ses absents (blessés et morts) remplacés par
+ * le joueur suivant du banc (`alignementSans`), ses habiletés gagnées, et la liste des absents que l'écran nomme.
+ */
+export function surTable(T, i, cote) {
+  const club = T.clubs[i], F = T.fil;
+  const absent = p => F.morts.has(getPlayerKey(p)) || (F.blesses.get(getPlayerKey(p)) || 0) > 0;
+  const joueurs = Object.values(club.roster).filter(Boolean);
+  const gagnees = new Map(joueurs.filter(p => F.gagnees.has(getPlayerKey(p))).map(p => [p, F.gagnees.get(getPlayerKey(p))]));
+  const absents = joueurs.filter(absent).map(p => ({ p, mort: F.morts.has(getPlayerKey(p)), revient: F.blesses.get(getPlayerKey(p)) || 0 }));
+  return equipeDeTable(club.nom, club.tag, alignementSans(club.roster, absent), cote, { gagnees, absents });
+}
+
+/*
+ * LE FIL AVANCE APRÈS CHAQUE MATCH (V38). Les deux clubs qui viennent de jouer purgent une absence ; puis ce que le
+ * match a cassé (un blessé rate le match suivant, un mort quitte le tournoi) ; puis le joueur du match gagne sa
+ * deuxième habileté, s'il n'en a pas déjà gagné une. Les six clubs vivent les mêmes règles (JP : *Oui, mêmes règles*).
+ */
+function appliquerFil(T, mt) {
+  const F = T.fil;
+  for (const i of [mt.a, mt.b]) for (const p of Object.values(T.clubs[i].roster)) {
+    if (!p) continue;
+    const k = getPlayerKey(p), n = F.blesses.get(k) || 0;
+    if (n > 0) F.blesses.set(k, n - 1);
+  }
+  for (const x of mt.r.casse || []) {
+    if (!x.p) continue;
+    const k = getPlayerKey(x.p);
+    if (x.mort) { F.morts.add(k); F.blesses.delete(k); } else if (!F.morts.has(k)) F.blesses.set(k, FIL_ABSENCE);
+  }
+  const mvp = joueurDuMatch(mt.r);
+  if (mvp && !F.gagnees.has(getPlayerKey(mvp)) && !F.morts.has(getPlayerKey(mvp))) {
+    const h = habileteGagnee(mvp);
+    if (h) F.gagnees.set(getPlayerKey(mvp), h);
+  }
+}
 
 /**
  * Joue un match à vide. `compte` dit s'il entre au classement : un match de
@@ -76,9 +116,10 @@ const surTable = (club, cote) => equipeDeTable(club.nom, club.tag, club.roster, 
  * calendrier de cinq matchs et le classement ne voulait plus rien dire.
  */
 function jouerAuto(T, match, compte = true) {
-  const A = surTable(T.clubs[match.a], 'A');
-  const B = surTable(T.clubs[match.b], 'B');
-  match.r = jouerMatchAuto(A, B, match.graine, { periodes: T.periodes });
+  const A = surTable(T, match.a, 'A');
+  const B = surTable(T, match.b, 'B');
+  match.r = jouerMatchAuto(A, B, match.graine, { periodes: T.periodes, fil: true });
+  appliquerFil(T, match);
   // CE MATCH SE REJOUE : même graine, mêmes clubs, même résultat. C'est ce
   // qui permet à la sauvegarde de ne porter QUE tes matchs (voir la reprise
   // en bas de fichier). Le marquer ici plutôt que de le deviner à la case :
@@ -176,6 +217,34 @@ function composerFinale(T) {
   return true;
 }
 
+/**
+ * TON MATCH EST FINI (sur table, ou quitté) : la feuille, écrite du point de vue du plateau (A = toi), se range dans
+ * l'ordre du calendrier ; le fil avance ; le classement compte, sauf en séries. L'écran et `check_fil` passent par ici.
+ */
+export function finirMonMatch(T, mt, r, moi = 0) {
+  mt.r = mt.a === moi ? r : { ...r, A: r.B, B: r.A, gfA: r.gfB, gfB: r.gfA };
+  appliquerFil(T, mt);
+  if (!T.series) inscrire(T, mt);
+}
+
+/**
+ * La journée finit : ses matchs qui ne sont pas joués se jouent à vide, et on passe à la suivante ; après la
+ * dernière, les séries s'ouvrent. Hors de l'écran, pour que `check_fil` joue un tournoi entier comme l'écran le joue.
+ */
+export function avancerJournee(T) {
+  for (const mt of T.journees[T.jour]) if (!mt.r) jouerAuto(T, mt);
+  T.jour++;
+  if (T.jour >= T.journees.length) ouvrirLesSeries(T);
+}
+
+/** La ronde des séries finit : la demi-finale compose la finale, la finale couronne. */
+export function avancerRonde(T) {
+  const r = T.series.rondes[T.series.ronde];
+  for (const mt of r) if (!mt.r) jouerAuto(T, mt, false);
+  if (T.series.ronde === 0) { composerFinale(T); T.series.ronde = 1; }
+  else T.champion = gagnantDe(r[0]);
+}
+
 /* ======================================================================
    LA REPRISE — ce qui se rejoue, et ce qui ne se rejoue pas
    ======================================================================
@@ -228,6 +297,8 @@ export function etatDuTournoi(T) {
       // La fusillade se garde en deux nombres (S75b) : ses tours portent des joueurs entiers, et le tournoi n'en lit que le compte.
       vainqueur: mt.r.vainqueur || null, fusillade: mt.r.fusillade ? { A: mt.r.fusillade.A, B: mt.r.fusillade.B } : null,
       A: compacterCote(mt.r.A), B: compacterCote(mt.r.B),
+      // Le fil de TON match (V38) : il ne se rejoue pas, il se garde. Les blessés et les morts, par clé.
+      casse: (mt.r.casse || []).filter(x => x.p).map(x => ({ k: getPlayerKey(x.p), mort: !!x.mort })),
     };
   }
   return {
@@ -282,8 +353,12 @@ export function relireTournoi(etat, clubs) {
       prolongation: !!v.prolongation,
       vainqueur: v.vainqueur || null, fusillade: v.fusillade || null,
       fil: [], graine: mt.graine,
+      casse: (v.casse || []).map(x => ({ p: (parCle[mt.a] && parCle[mt.a].get(x.k)) || (parCle[mt.b] && parCle[mt.b].get(x.k)) || null, mort: !!x.mort })),
     };
+    if (mt.r.casse.some(x => !x.p)) brise = true;
     mt.auto = false;
+    // LE FIL SE REJOUE DANS L'ORDRE DU CALENDRIER (V38) : tes matchs relus, les autres rejoués, chacun le fait avancer.
+    appliquerFil(T, mt);
     if (compte) inscrire(T, mt);
   };
 
@@ -480,10 +555,21 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
         : '<p class="tr-note">Aucun match joué pour l\'instant.</p>';
       return;
     }
-    // Les clubs : ce que chacun aligne sur le plateau.
+    // Les clubs : ce que chacun aligne sur le plateau, et son fil (V38) — l'infirmerie et les habiletés gagnées.
+    const F = T.fil;
+    const filDe = c => {
+      const js = Object.values(c.roster).filter(Boolean), k = getPlayerKey;
+      const nom = p => esc(p.n || 'Rappel');
+      const lignes = [
+        ...js.filter(p => F.morts.has(k(p))).map(p => `<li class="tr-mort">✝ ${nom(p)} — mort, il a quitté le tournoi</li>`),
+        ...js.filter(p => (F.blesses.get(k(p)) || 0) > 0).map(p => `<li class="tr-blesse">✚ ${nom(p)} — blessé, il rate le prochain match</li>`),
+        ...js.filter(p => F.gagnees.has(k(p))).map(p => { const h = HABILETES[F.gagnees.get(k(p))]; return `<li class="tr-gagne">★ ${nom(p)} — ${h.icon} ${esc(h.nom)}, gagnée au tournoi</li>`; }),
+      ];
+      return lignes.length ? `<ul class="tr-fil">${lignes.join('')}</ul>` : '';
+    };
     volet.innerHTML = T.clubs.map((c, i) => `
       <h3 class="tr-jour">${logo(c.tag, 20, c)} ${esc(c.nom)}${i === MOI ? ' · ta formation' : ''}</h3>
-      <div class="tr-club">${T.fiches[i].V}-${T.fiches[i].D}, ${T.fiches[i].BP} buts pour, ${T.fiches[i].BC} contre.</div>`).join('');
+      <div class="tr-club">${T.fiches[i].V}-${T.fiches[i].D}, ${T.fiches[i].BP} buts pour, ${T.fiches[i].BC} contre.</div>${filDe(c)}`).join('');
   }
 
   function rendre() {
@@ -506,20 +592,9 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
   /* ---------- avancer ---------- */
 
   /** Joue les matchs de la journée que tu ne joues pas, puis passe à la suite. */
-  function finirJournee() {
-    for (const mt of T.journees[T.jour]) if (!mt.r) jouerAuto(T, mt);
-    T.jour++;
-    if (T.jour >= T.journees.length) { ouvrirLesSeries(T); }
-    rendre();
-  }
+  function finirJournee() { avancerJournee(T); rendre(); }
 
-  function finirRonde() {
-    const r = T.series.rondes[T.series.ronde];
-    for (const mt of r) if (!mt.r) jouerAuto(T, mt, false);
-    if (T.series.ronde === 0) { composerFinale(T); T.series.ronde = 1; }
-    else T.champion = gagnantDe(r[0]);
-    rendre();
-  }
+  function finirRonde() { avancerRonde(T); rendre(); }
 
   /** Le match joué sur table, puis la suite de la journée ou de la ronde. */
   function jouerLeMien(mt) {
@@ -527,18 +602,15 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     // périodes. Un plateau qui se retourne, c'est un joueur qui se trompe de
     // filet à la deuxième.
     const advI = mt.a === MOI ? mt.b : mt.a;
-    const A = surTable(T.clubs[MOI], 'A');
-    const B = surTable(T.clubs[advI], 'B');
+    const A = surTable(T, MOI, 'A');
+    const B = surTable(T, advI, 'B');
     const serie = !!T.series;
     ouvrirTable({
-      A, B, graine: mt.graine, ctx, periodes: T.periodes,
+      A, B, graine: mt.graine, ctx, periodes: T.periodes, avecFil: true,
       titre: serie ? (T.series.ronde === 0 ? 'Demi-finale' : 'Finale') : `Journée ${mt.j + 1}`,
       sousTitre: `${T.clubs[MOI].nom} contre ${T.clubs[advI].nom}`,
       onTermine: r => {
-        // La feuille est écrite du point de vue du plateau (A = toi) ; le
-        // tournoi, lui, range les clubs dans l'ordre du calendrier.
-        mt.r = mt.a === MOI ? r : { ...r, A: r.B, B: r.A, gfA: r.gfB, gfB: r.gfA };
-        if (!serie) inscrire(T, mt);
+        finirMonMatch(T, mt, r, MOI);
         if (serie) finirRonde(); else finirJournee();
       },
     });
