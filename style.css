@@ -5170,7 +5170,8 @@ body.sur-glace { overflow: hidden; }
 .sg-puissance-plein { height: 100%; background: linear-gradient(90deg, var(--bon), var(--or) 60%, var(--mauvais)); }
 .sg-bas { position: absolute; left: var(--esp-2); right: var(--esp-2); bottom: calc(var(--esp-2) + var(--safe-bas)); display: flex; flex-direction: column; gap: var(--esp-1); pointer-events: none; }
 .sg-vitesse { align-self: flex-start; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); }
-.sg-invites { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); width: fit-content; max-width: 100%; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); }
+.sg-invites { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); width: fit-content; max-width: 100%; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); transition: opacity 0.4s ease-out, visibility 0.4s; }
+.sg-invites.sg-efface { opacity: 0; visibility: hidden; }
 .sg-invites kbd { min-width: 22px; padding: 2px 5px; border-radius: var(--r-1); text-align: center; font: 700 var(--t-1)/1 var(--display); color: var(--encre); background: var(--fond-2); border: 1px solid var(--filet); }
 /* Le doigt : quatre boutons en losange sous le pouce droit, comme une manette (JP, 16 déc. 2026) — Changer en haut, Échec à gauche, Tir à droite, Passe en bas ; le bâton se pose n'importe où sur la moitié gauche. Souris et clavier ne les voient pas. */
 .sg-doigt { display: none; position: absolute; right: var(--esp-4); bottom: calc(var(--esp-6) + var(--safe-bas)); grid-template: repeat(3, 56px) / repeat(3, 56px); place-items: center; }
@@ -5218,7 +5219,11 @@ body.sur-glace { overflow: hidden; }
 .sg-pointage b { display: grid; place-items: center; min-width: 28px; padding: 0 var(--esp-1); font: 400 var(--t-4)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
 .sg-temps { display: flex; align-items: center; gap: var(--esp-2); padding: 0 var(--esp-2); border-left: 1px solid var(--filet); font: 400 var(--t-3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
 .sg-temps small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
-.sg-tirs { display: grid; place-items: center; padding: 0 var(--esp-2); border-left: 1px solid var(--filet); font-size: var(--t-1); color: var(--encre-2); }
+.sg-tirs { display: grid; place-items: center; padding: 0 var(--esp-2); border-left: 1px solid var(--filet); font-size: var(--t-1); color: var(--encre-2); animation: sg-deploie 0.25s ease-out; }
+/* L'écran épuré (JP, 19 déc. 2026 : *pas de texte par dessus le jeu* ; *pense NHL 94*) : pendant le jeu, le tableau se replie au
+   pointage, à l'horloge et aux punitions, et les invites s'effacent ; aux arrêts, ils reviennent, en fondu, sans bouger la glace. */
+.sg-tableau.sg-replie .sg-tirs { display: none; }
+@keyframes sg-deploie { from { opacity: 0; } }
 @media (max-width: 480px) {
   .sg-club { min-width: 40px; padding: 0 var(--esp-1); font-size: var(--t-1); }
   .sg-pointage b { font-size: var(--t-3); }
