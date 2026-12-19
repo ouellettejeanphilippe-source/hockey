@@ -1,4 +1,4 @@
-# 19 déc. 2026 - Le budget qui monte : 2, 3, 3, 4 (V36 ; VERSION)
+# 19 déc. 2026 - Le budget qui monte : 2, 3, 3, 4 (V36 ; 4.126.0)
 
 **Dans la bêta, ton budget de cartes passe à 3 points au quart II et à 4 au quart IV (et en séries) ; la vue du quart et le premier arrêt le disent.**
 

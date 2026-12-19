@@ -33,7 +33,7 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
   - [x] L'écran : la carte à tourner se choisit dans « Pas à cet arrêt », et les règles de l'arrêt disent la main de départ, la pige à deux, la main à sept et la page tournée (tranche 4).
   - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
   - [x] **Les retouches de l'arrêt** (4.123.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
-  - [x] **Le budget qui monte** (VERSION) : 2, 3, 3, 4 par quart, les séries à 4 ; forme déléguée par JP le 19 déc., choisie sur mesure à 256 graines (la Coupe 30 sur 256) ; dit à la vue du quart et au premier arrêt.
+  - [x] **Le budget qui monte** (4.126.0) : 2, 3, 3, 4 par quart, les séries à 4 ; forme déléguée par JP le 19 déc., choisie sur mesure à 256 graines (la Coupe 30 sur 256) ; dit à la vue du quart et au premier arrêt.
   - [ ] Tranches 5 (l'étage par quart, `check_packs`), 6 (les familles ouvertes par les exploits).
 
 ## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
