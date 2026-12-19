@@ -20,7 +20,7 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, enLisant, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, paquetDuMatch } from '../js/run.js';
 import { avancer, sauterAuMatch, elanDe, ELAN, REGLE, CARTES } from '../js/combat.js';
-import { lignesDeCartes, brancherLArret, feuilleHtml, GESTES_DE_L_ARRET } from '../js/arret.js';
+import { lignesDeCartes, brancherLArret, feuilleHtml, GESTES_DE_L_ARRET, tirsPendant } from '../js/arret.js';
 const X = { esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), mug: () => '', court: c => c, vif: () => '#000', E: null };
 brancherLArret(X);
 
@@ -158,6 +158,21 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
   const J = X.E.enJeu, c = J && J.cartes[0], duree = o ? Math.max(0, ...(o.effets || []).map(x => x.min || 0), o.bulle || 0) : 0;
   X.E.feuille = { sorte: 'moment', pris: [] }; if (M.attente) GESTES_DE_L_ARRET.jouer();
   exiger('la carte jouée reste en jeu jusqu\'au prochain arrêt, sa durée avec elle ; sans carte, rien', !!o && !!c && c.nom === o.nom.replace(/ ★$/, '') && c.duree === duree && X.E.enJeu === null, o ? `${c ? `${c.nom}, ${c.duree} min` : 'rien gardé'} ; puis sans carte : ${X.E.enJeu ? 'encore en jeu' : 'rien'}` : 'aucune carte offerte');
+}
+
+/* LE VERDICT D'UNE CARTE DE TIRS (V36, les retouches de l'arrêt) : jouée, elle porte ses tirs ; finie, elle dit les tirs de chaque club et les buts pendant sa durée,
+   comptés au journal du match. */
+{
+  const tirsDe = M => M.attente && M.attente.m[M.humain].options.find(y => y.sorte === 'carte' && (y.effets || []).length && !y.part);
+  const M = (() => { for (const R0 of gardes) { const M = ouvrir(R0); for (let k = 0; !M.fini && k < 40 && !tirsDe(M); k++) avancer(M, 'coach'); if (tirsDe(M)) return M; } return ouvrir(gardes[0]); })(), h = M.humain, tirs = () => tirsDe(M);
+  const o = tirs(); X.rendre = () => {}; X.E = { M, feuille: { sorte: 'moment', pris: o ? [o.cle] : [] } };
+  if (o) GESTES_DE_L_ARRET.jouer();
+  const c = X.E.enJeu && X.E.enJeu.cartes[0], t0 = X.E.enJeu ? X.E.enJeu.t : 0;
+  for (let n = 0; !M.fini && n < 60 && M.horloge < t0 + (c ? c.duree : 0); n++) avancer(M, 'coach');
+  const L = M.journal.lancers.filter(l => l.instant >= t0 - 1e-9 && l.instant <= t0 + (c ? c.duree : 0) + 1e-9 && !l.retire);
+  const attendu = c ? `Tirs ${L.filter(l => l.cote === h).length}–${L.filter(l => l.cote !== h).length}${L.some(l => l.but) ? ` · ${L.filter(l => l.but).length} but${L.filter(l => l.but).length > 1 ? 's' : ''}` : ''}` : '';
+  const dit = c ? tirsPendant(M, h, t0, t0 + c.duree) : '';
+  exiger('une carte de tirs a son verdict : les tirs de chaque club et les buts pendant sa durée', !!o && !!c && c.tirs === true && dit === attendu && /^Tirs \d+–\d+/.test(dit), o ? `${o.nom} : « ${dit} » sur ${c ? c.duree : 0} min` : 'aucune carte de tirs offerte en 80 arrêts');
 }
 
 /* TOURNER LA PAGE SUR LA CARTE CHOISIE (V36, tranche 4) : une carte de « Pas à cet arrêt » touchée se choisit pour tourner la page — la sienne, pas

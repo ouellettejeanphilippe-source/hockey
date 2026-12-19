@@ -5,7 +5,7 @@
  *
  *   LE MATCH      roule tout seul, présence par présence, sur une seule horloge ; la rotation du coach.
  *   UN ARRÊT      un rendez-vous (la première présence de chaque période, la mi-période) ou un moment que le match amène.
- *                 Les DEUX clubs y jouent leurs cartes en même temps (un budget par arrêt) : deux cartes de base (dont « Laisser le coach faire »)
+ *                 Les DEUX clubs y jouent leurs cartes au dernier changement : le visiteur d'abord, le local voit sa carte (un budget par arrêt) : deux cartes de base (dont « Laisser le coach faire »)
  *                 et celles de la main qui conviennent. La paire change ce que le moteur tire (RENCONTRES).
  *   LES JAMBES    une seule barre, sur 100 : celles de chaque joueur dans sa saison (`p.energie`), lues par unité (`jambesDUnite`). La glace, les
  *                 cartes et les coups les usent ; rien ne remonte de soi dans le match (JP, 14 déc. 2026 : *une ressource sur tout le match*).
