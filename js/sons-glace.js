@@ -169,6 +169,17 @@ function voix(c, t, { n = 6, grave = 150, aigu = 250, formants = [[500, 6], [900
   r.connect(fr); fr.connect(gr); gr.connect(g); r.start(t); r.stop(fin);
   voixEnCours = { c, g };
 }
+/* Un tuyau d'orgue : la fondamentale, l'octave d'en dessous et trois harmoniques (les tirettes), un tremblement de 6 Hz, tenu `duree` s. */
+function tuyau(c, t, freq, duree, gain) {
+  const g = c.createGain(), trem = c.createOscillator(), prof = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012); g.gain.setValueAtTime(gain, t + duree); g.gain.exponentialRampToValueAtTime(0.0001, t + duree + 0.07);
+  trem.frequency.value = 6; prof.gain.value = gain * 0.18; trem.connect(prof); prof.connect(g.gain);
+  g.connect(sortie(c)); trem.start(t); trem.stop(t + duree + 0.1);
+  for (const [h, a] of [[0.5, 0.4], [1, 1], [2, 0.5], [3, 0.3], [4, 0.15]]) {
+    const o = c.createOscillator(), ga = c.createGain(); o.frequency.value = freq * h; ga.gain.value = a;
+    o.connect(ga); ga.connect(g); o.start(t); o.stop(t + duree + 0.1);
+  }
+}
 
 /* ---------- les coups ---------- */
 const COUPS = {
@@ -261,6 +272,19 @@ const COUPS = {
       for (let m = 0; m < mains; m++) bruit(c, t0 + Math.random() * 0.04, { gain: 0.07 * g * al(0.3), att: 0.001, dec: 0.03, type: 'bandpass', freq: 1000 + Math.random() * 1500, q: 1.5 });
     }
     if (fort) voix(c, t + 2.2, { n: 8, grave: 180, aigu: 300, formants: [[600, 5], [1700, 6]], att: 0.2, tenue: 0.6, rel: 0.9, gain: 0.22, etale: 0.3 });
+  },
+  // L'ORGUE DE L'ARÉNA (JP, 18 déc. 2026 : *comme NHL 94*) : deux airs écrits ici, aucun emprunté. `ouverture`, des accords
+  // majeurs qui montent d'un demi-ton en pressant, jusqu'à la tenue ; `but`, l'arpège qui grimpe et ses deux accords.
+  orgue(c, t, { air = 'ouverture' } = {}) {
+    const accord = (t0, base, duree, gain = 0.07) => { for (const demi of [0, 4, 7]) tuyau(c, t0, base * 2 ** (demi / 12), duree, gain); };
+    if (air === 'but') {
+      [0, 4, 7, 12].forEach((demi, k) => tuyau(c, t + k * 0.11, 523.25 * 2 ** (demi / 12), 0.16, 0.09));
+      accord(t + 0.5, 523.25, 0.3); accord(t + 0.88, 698.46, 0.22); accord(t + 1.16, 783.99, 0.8);
+    } else {
+      let t0 = t;
+      for (let k = 0; k < 6; k++) { const pas = 0.3 - k * 0.03; accord(t0, 261.63 * 2 ** (k / 12), pas * 0.8); t0 += pas; }
+      accord(t0, 392, 0.9, 0.08);
+    }
   },
   clameur(c, t) {
     const r = boucle(c, tamponRose || (tamponRose = rose(c, 7.1))), f = filtre(c, 'highpass', 2500, 0.7), g = enveloppe(c, t, 0.25, 0.3, 5); r.connect(f); f.connect(g); g.connect(sortie(c)); r.stop(t + 5.5);

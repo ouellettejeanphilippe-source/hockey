@@ -6,7 +6,8 @@
  *   la rondelle   une passe meurt où le frottement le dit, un rebond garde sa vitesse le long de la bande et rend
  *                 55 % en travers, le coin la garde dans la patinoire ;
  *   le patineur   une pointe autour de 38 km/h en moins de trois secondes, un arrêt en moins d'une seconde et
- *                 demie, la roue libre qui s'arrête, un virage à pleine vitesse qui fait des mètres de rayon ;
+ *                 demie, un virage à pleine vitesse qui fait des mètres de rayon ; depuis le 18 déc. 2026, la sensation
+ *                 de NHL 94 en rapports sans unité : l'erre, l'arrêt, le virage, la traversée, la passe et les tirs ;
  *   la lame       la rondelle reste à la lame en ligne droite, la passe et le tir partent à la vitesse dite, le
  *                 bâton droit vise le centre et à fond de côté rate le filet ;
  *   le filet      un but se compte quand la rondelle entière passe la ligne, le poteau se compte, le gardien gèle
@@ -137,12 +138,50 @@ function jouer(e, entrees, s) {
   while (toi.vx > 0.3 && e.t - tf < 5) avancer(e, { toi: { x: -1, y: 0 } }, DT);
   borne('le frein : de la pointe à l\'arrêt', e.t - tf, 0.3, 1.5, ' s');   // 0,4 avant le 17 déc. 2026 : le frein à 24 m/s² (JP : *pas assez snappy*)
   borne('… sur quelques mètres', toi.x - x0, 1, 8, ' m');
-  // La roue libre : le bâton lâché à pleine vitesse, on s'arrête vite (JP : *ça glisse trop*).
-  Object.assign(toi, { x: -(BOUT - 3.5), y: 9, cap: 0, vx: 0, vy: 0 });
-  jouer(e, { toi: { x: 1, y: 0 } }, 3);   // trois secondes d'élan : la pointe est atteinte, la bande du fond encore loin
-  const tr = e.t;
-  while (v(toi) > 0.3 && e.t - tr < 8) avancer(e, { toi: { x: 0, y: 0 } }, DT);
-  borne('la roue libre : le bâton lâché, l\'arrêt vient vite', e.t - tr, 1, 3.5, ' s');
+}
+/*
+ * LA SENSATION DE NHL 94 (JP, 18 déc. 2026 : *adapter physique style nhl 94*). Mesurée dans le jeu d'EA, en rapports sans
+ * unité (la glace, la pointe d'un patineur), et rejouée ici. Avant ce jour, la roue libre s'arrêtait « vite » (de 1 à 3,5 s,
+ * JP : *ça glisse trop*, mesuré 1,4 s) : c'est l'erre de NHL 94 qui la remplace, à sa demande.
+ */
+{
+  const lance = (y = 5) => {
+    const e = glaceVide('nhl94'), toi = e.patineurs[0];
+    Object.assign(toi, { x: -(BOUT - 2), y, cap: 0, vx: 0, vy: 0 });
+    jouer(e, { toi: { x: 1, y: 0 } }, 2.5);
+    return { e, toi };
+  };
+  {
+    const { e, toi } = lance(), v0 = v(toi), x0 = toi.x, t0 = e.t;
+    let demi = null;
+    while (v(toi) > 0.05 && e.t - t0 < 12) { avancer(e, { toi: { x: 0, y: 0 } }, DT); if (demi === null && v(toi) <= v0 / 2) demi = e.t - t0; }
+    borne('l\'erre : le bâton lâché à pleine vitesse, la moitié de sa vitesse en une seconde (NHL 94 : 1,0 s)', demi, 0.9, 1.15, ' s');
+    borne('… il glisse le tiers de la glace (NHL 94 : 31 % de sa longueur)', (toi.x - x0) / L, 0.25, 0.33);
+  }
+  {
+    const { e, toi } = lance(), x0 = toi.x, t0 = e.t;
+    while (toi.vx > 0.02 && e.t - t0 < 4) avancer(e, { toi: { x: -1, y: 0 } }, DT);
+    borne('l\'arrêt, le bâton à l\'envers, de la pointe à zéro (NHL 94 : 0,85 s)', e.t - t0, 0.77, 0.95, ' s');
+    borne('… sur 7 à 8 % de la glace (NHL 94 : 8,3 %)', (toi.x - x0) / L, 0.06, 0.09);
+  }
+  {
+    const { e, toi } = lance(-10), h = [];
+    for (let t = 0; t < 2; t += DT) { avancer(e, { toi: { x: 0, y: 1 } }, DT); h.push({ ang: Math.atan2(toi.vy, toi.vx), x: toi.x, y: toi.y }); }
+    const i60 = h.findIndex(p => p.ang >= Math.PI / 3);
+    let arc = 0; for (let i = 1; i <= i60; i++) arc += Math.hypot(h[i].x - h[i - 1].x, h[i].y - h[i - 1].y);
+    borne('le virage à pleine vitesse : son rayon, en part de la largeur de la glace (NHL 94 : 22 à 26 %)', arc / h[i60].ang / W, 0.21, 0.27);
+  }
+  {
+    const e = glaceVide('nhl94'), toi = e.patineurs[0];
+    Object.assign(toi, { x: -LIGNE_BUT, y: 5, cap: 0, vx: 0, vy: 0 });
+    let t = 0, t95 = null;
+    for (; toi.x < LIGNE_BUT && t < 8; t += DT) { avancer(e, { toi: { x: 1, y: 0 } }, DT); if (t95 === null && v(toi) >= 0.95 * PATIN.vMax) t95 = t; }
+    borne('d\'un but à l\'autre, départ arrêté (NHL 94 : 4,4 s pour le plus rapide, 5,0 pour un joueur moyen)', t, 4.4, 5.0, ' s');
+    borne('… le départ reste vif : 95 % de la pointe (JP, 17 déc. : *pas assez snappy* ; NHL 94 : 0,5 à 0,6 s)', t95, 0.5, 0.8, ' s');
+  }
+  borne('la passe, en multiples de la pointe (NHL 94 : 2,26)', BATON.passe / PATIN.vMax, 2.1, 2.35, '×');
+  borne('le tir du poignet, en multiples de la pointe (NHL 94 : 1,45 à 1,65, moins vite qu\'une passe)', BATON.tirMin / PATIN.vMax, 1.4, 1.65, '×');
+  borne('le lancer frappé chargé, en multiples de la pointe (NHL 94 : 2,98)', BATON.tirMax / PATIN.vMax, 2.85, 3.1, '×');
 }
 {
   // LA FOULÉE (1er nov. 2026) : on pousse par coups de patin, une jambe puis l'autre, au rythme que les règles disent ;
@@ -338,8 +377,10 @@ function jouer(e, entrees, s) {
   const lent = parametresDuPatineur({ cote: 1, poidsLb: 235 }), vite = parametresDuPatineur({ cote: 20, poidsLb: 165, vitesse: true });
   borne('le plus vite et le plus lent : leur pointe s\'écarte, sans rendre un club injouable', vite.vMax / lent.vMax, 1.2, 1.45, '×');
   const p4 = parametresDuPatineur({ cote: 4, tir: 4 }), p20 = parametresDuPatineur({ cote: 20, tir: 20 });
-  borne('… un 4 patine à 32 km/h, un 20 à 38 (34 pour un joueur du milieu)', p4.vMax * 3.6, 31, 33, ' km/h');
-  borne('… le 20, à 38 km/h', p20.vMax * 3.6, 37, 39, ' km/h');
+  // En part de la pointe du milieu depuis le 18 déc. 2026 (JP : *adapter physique style nhl 94* : la pointe 9,5 → 10,5 m/s) ;
+  // avant, en km/h : un 4 de 31 à 33, un 20 de 37 à 39 — les mêmes rapports, 0,94 et 1,105.
+  borne('… un 4 patine 6 % moins vite qu\'un joueur du milieu, un 20 10 % plus vite', p4.vMax / PATIN.vMax, 0.93, 0.945, '×');
+  borne('… le 20', p20.vMax / PATIN.vMax, 1.095, 1.115, '×');
   borne('… et le lancer d\'un 20 part 25 % plus vite que celui du milieu, celui d\'un 4 15 % moins vite', p20.tir - p4.tir, 0.39, 0.41);
   borne('… et leur virage aussi, le poids n\'y fait presque rien', vite.agilite / lent.agilite, 1, 1 + 2.2 * PATIN.agilite, '×');
   const d = parametresDuPatineur({ cote: 10, poidsLb: 215 }), f = parametresDuPatineur({ cote: 10, poidsLb: 180 });
@@ -825,6 +866,27 @@ const duel = (graine, point, appui, baton, clubs) => {
     if (g.rondelle.porteur === o.id) ramassees++;
   }
   exiger('une passe morte sur la glace n\'est plus une passe : l\'adversaire qui patine dessus la prend', ramassees === 40, `${ramassees} ramassées sur 40`);
+  // TU JOUES LE RECEVEUR (18 déc. 2026, *comme NHL 94*) : à la passe, le contrôle va à celui qu'elle vise ; son tir tenu
+  // pendant qu'elle arrive ne harponne pas, et part sur réception, du coup droit comme du revers.
+  const reception = (cote, tourne = 0) => {
+    const g = nouveauMatch({ graine: `receveur-${cote}-${tourne}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+    jouer(g, {}, 0.6); g.mej = null; g.enJeu = true;
+    const GA = surGlace(g, 'A'), GB = surGlace(g, 'B'), a = g.equipes.A.attaque;
+    for (const q of [...GA, ...GB]) { q.x = -a * 20; q.y = 10; q.vx = 0; q.vy = 0; }
+    const p = GA[0], v = GA[1];
+    // le passeur dans le coin, le receveur dans l'enclave, face au filet : la passe lui arrive de côté
+    Object.assign(p, { x: a * (LIGNE_BUT - 8), y: cote * 9, cap: -cote * Math.PI / 2 }); Object.assign(v, { x: a * (LIGNE_BUT - 8), y: 0, cap: (a > 0 ? 0 : Math.PI) + tourne });
+    Object.assign(g.rondelle, { x: p.x, y: p.y - cote, vx: 0, vy: 0, porteur: p.id });
+    g.controles.A = p.id;
+    const immobiles = Object.fromEntries([...GA, ...GB].filter(q => q !== v).map(q => [q.id, { x: 0, y: 0 }]));   // le receveur n'a d'entrée que lorsqu'on le joue
+    const evR = [...avancer(g, { ...immobiles, [p.id]: { x: 0, y: -cote, passe: true } }, DT)];
+    const apresLaPasse = g.controles.A;
+    for (let t = 0; t < 1.5; t += DT) evR.push(...avancer(g, { ...immobiles, [g.controles.A]: { x: 0, y: 0, tir: true, passe: t < 0.1 } }, DT));
+    return { v, apresLaPasse, harpon: v.harponT != null, tir: evR.find(x => x.type === 'tir' && x.qui === v.id) };
+  };
+  const rA = reception(1), rB = reception(-1), rC = reception(1, 1.7), rD = reception(1, -1.7);
+  exiger('à la passe, tu joues le receveur, et le bouton de la passe encore tenu ne te le reprend pas', rA.apresLaPasse === rA.v.id && rB.apresLaPasse === rB.v.id && !!rA.tir && !!rB.tir, `${rA.apresLaPasse === rA.v.id ? 'le receveur' : rA.apresLaPasse}`);
+  exiger('… son tir tenu pendant que la passe arrive ne harponne pas : il part sur réception, d\'un côté comme de l\'autre (le revers aussi)', !rA.harpon && !rB.harpon && [rA, rB, rC, rD].every(r => r.tir && r.tir.uneTemps) && !!rC.tir.revers !== !!rD.tir.revers, `tourné d'un côté, ${rC.tir ? (rC.tir.revers ? 'du revers' : 'du coup droit') : 'aucun tir'} ; de l'autre, ${rD.tir ? (rD.tir.revers ? 'du revers' : 'du coup droit') : 'aucun tir'}`);
 }
 
 /* ---------- le patin de plus : reculer, couper, sprinter ---------- */
@@ -848,7 +910,9 @@ const duel = (graine, point, appui, baton, clubs) => {
     return v(toi);
   };
   const droit = vitesseApres(false), coupe = vitesseApres(true);
-  exiger('couper sec coûte de la vitesse', coupe < droit * 0.9, `${(droit * 3.6).toFixed(0)} km/h tout droit, ${(coupe * 3.6).toFixed(0)} km/h en coupant`);
+  // 0,9 avant le 18 déc. 2026 : à l'adhérence de NHL 94 (le virage large), le cap tourne moins vite et la coupe coûte moins ;
+  // dans NHL 94, un virage à 90° ne coûte presque rien (mesuré : 11,0 → 10,8 m/s). Il coûte encore.
+  exiger('couper sec coûte de la vitesse', coupe < droit * 0.95, `${(droit * 3.6).toFixed(0)} km/h tout droit, ${(coupe * 3.6).toFixed(0)} km/h en coupant`);
 }
 {
   // LE TURBO EST PARTI (JP, 17 déc. 2026 : *fuck le boost*) : l'entrée `sprint` ne fait plus rien.
@@ -1122,7 +1186,7 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
     for (let i = 0; i < 80; i++) {
       remise(e, 'but');
       const y0 = -3 + (i % 8) * 0.75, x0 = LIGNE_BUT - 10;
-      const cible = { x: LIGNE_BUT, y: (i % 2 ? 1 : -1) * (0.65 + 0.05 * (i % 5)) };
+      const cible = { x: LIGNE_BUT, y: (i % 2 ? 1 : -1) * (GARDIEN.demi + 0.1 + 0.05 * (i % 5)) };   // hors de ce qu'il couvre sans bouger : il doit glisser, et le retard de l'écran se paie
       Object.assign(e.rondelle, { x: x0, y: y0, vx: 0, vy: 0, porteur: null });
       // le plot à 2 m devant le gardien, sur la ligne rondelle-gardien, décalé du côté opposé au tir (le tir passe à côté)
       const gx = LIGNE_BUT - GARDIEN.sortie, gdx = x0 - gx, gdy = y0, gd = Math.hypot(gdx, gdy), cote = cible.y > 0 ? 1 : -1;
@@ -1137,7 +1201,7 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
     return { arrets, buts, part: arrets / Math.max(1, arrets + buts) };
   };
   const sans = taux(false), avec = taux(true);
-  exiger('l\'écran : le même tir, du même point, à la même vitesse, est arrêté plus souvent sans écran qu\'avec', sans.part > avec.part + 0.08, `${(sans.part * 100).toFixed(0)} % d'arrêts sans écran (${sans.arrets} sur ${sans.arrets + sans.buts}), ${(avec.part * 100).toFixed(0)} % avec (${avec.arrets} sur ${avec.arrets + avec.buts}), le gardien ${Math.round(GARDIEN.ecran * 1000)} ms plus lent à voir`);
+  exiger('l\'écran : le même tir, du même point, à la même vitesse, est arrêté plus souvent sans écran qu\'avec', sans.part > avec.part + 0.05,   /* 0,08 avant le 18 déc. 2026 : le gardien couvre 0,50 m au lieu de 0,58 (JP : deux à trois buts par club), l'écran lui coûte 5 arrêts sur 78 au lieu de 7 sur 72 */ `${(sans.part * 100).toFixed(0)} % d'arrêts sans écran (${sans.arrets} sur ${sans.arrets + sans.buts}), ${(avec.part * 100).toFixed(0)} % avec (${avec.arrets} sur ${avec.arrets + avec.buts}), le gardien ${Math.round(GARDIEN.ecran * 1000)} ms plus lent à voir`);
 }
 {
   // LA DÉVIATION : un tir qui frappe une lame devant le filet change de route.

@@ -9,7 +9,8 @@
  *
  * Sans navigateur : le robot bâtisseur joue une run bêta, ses premiers soirs se rejouent au match à cartes.
  *
- *   LE VERDICT  ta carte revient sur la glace à la seconde où elle se règle, sa face et un mot (But, Arrêt, Bloquée, Pas partie…).
+ *   LE VERDICT  à la seconde où ta carte se règle, son mot (But, Arrêt, Bloquée, Pas partie…) et son nom, dans la ligne sous la glace
+ *               (V36 : rien d'écrit sur la glace ; essai_arret le voit à l'écran).
  *   ELLE REVIENT une carte qui a marqué ou fait son travail quitte la défausse pour le dessus du paquet.
  *   RÉGLÉ       en troisième période, à trois buts d'écart ou plus, plus aucun arrêt.
  *
@@ -26,7 +27,7 @@ brancherLArret(X);
 const SOIRS = Number(process.env.SOIRS || 8), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
 const gardes = [];
 try { await jouerLaRun('malin', GRAINE, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
-const ouvrir = R0 => { const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R, null)); return matchACartes(S); };
+const ouvrir = R0 => { const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {}); return matchACartes(S); };
 const empreinte = M => `${M.pointage.A}-${M.pointage.B}|${M.journal.lancers.length}|${M.des.length}|${M.arrets.length}`;
 
 /* ---------- qui saute ---------- */
@@ -85,8 +86,8 @@ exiger('plein, l\'élan paie un point de budget au prochain arrêt, puis retombe
 informer('jauges pleines', `${pleins} en ${gardes.length} soirs`);
 
 /* ---------- le verdict, la carte qui revient, le match réglé ---------- */
-let revenues = 0, doubles = 0, enRegle = 0, dits = 0, verdicts = 0, sansFace = 0, etrangers = 0;
-const mots = {};
+let revenues = 0, doubles = 0, enRegle = 0, dits = 0, verdicts = 0, sansNom = 0, etrangers = 0;
+const mots = {}, MOTS_DU_VERDICT = ['But', 'Arrêt', 'Bloquée', 'Pas partie', 'Gagnée', 'Ratée', 'Contré'], NOMS = new Set(Object.values(CARTES).map(d => d.nom));
 gardes.forEach((R0, n) => {
   const M = ouvrir(R0), h = M.humain, lire = enLisant(`suite:${n}`);
   for (let k = 0; !M.fini && k < 300; k++) {
@@ -100,13 +101,14 @@ gardes.forEach((R0, n) => {
     revenues += S.revenues; if (new Set(ids).size !== ids.length) doubles++;
   }
   for (const e of lignesDeCartes(M)) if (e.verdict) {
-    verdicts++; const mot = e.verdict.match(/<b>([^<]+)<\/b><\/div>$/); if (!mot || !e.verdict.includes('class="cj ')) sansFace++; else mots[mot[1]] = (mots[mot[1]] || 0) + 1;
+    // Un texte de la ligne sous la glace (V36) : un mot du jeu et le nom d'une vraie carte, jamais du HTML posé sur la patinoire.
+    const v = e.verdict; verdicts++; if (!MOTS_DU_VERDICT.includes(v.mot) || !NOMS.has(v.nom) || /</.test(`${v.mot}${v.nom}${v.texte}`)) sansNom++; else mots[v.mot] = (mots[v.mot] || 0) + 1;
     const l = M.lignes[Number(e.cle.slice(1))]; if (l.cote !== h && !(l.contre && l.par)) etrangers++;
   }
 });
 exiger('en troisième, à trois buts d\'écart, plus aucun arrêt', enRegle === 0, `${enRegle} arrêts offerts, ${dits} matchs réglés dits dans le fil`);
 exiger('une carte qui a servi revient sur le paquet, sans se dédoubler', revenues > 0 && doubles === 0, `${revenues} revenues en ${gardes.length} soirs, ${doubles} paquets à doublon`);
-exiger('le verdict porte la face de ta carte et son mot, jamais la carte d\'en face', verdicts > 5 && sansFace === 0 && etrangers === 0, `${verdicts} verdicts : ${Object.entries(mots).map(([m, q]) => `${m} ${q}`).join(', ')}`);
+exiger('le verdict dit le mot et le nom de ta carte, en texte de la ligne, jamais la carte d\'en face', verdicts > 5 && sansNom === 0 && etrangers === 0, `${verdicts} verdicts : ${Object.entries(mots).map(([m, q]) => `${m} ${q}`).join(', ')}`);
 
 /* ---------- le jeu qui n'a pas lieu : les jambes et la carte reviennent ---------- */
 // Chaque pose naît déjà expirée : elle ne se joue jamais, le premier arrêt la rend. Le grand livre dit si le coût d'une carte de jeu
@@ -130,16 +132,15 @@ gardes.forEach((R0, n) => {
 exiger('une carte de jeu dont la pose expire rend ses jambes avec elle', rendus >= 3 && jambesPerdues === 0, `${rendus} jeux non joués, ${jambesPerdues} sans leurs jambes ${nets.slice(0, 3).join(' ; ')}`);
 informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonnes}`);
 
-/* Deux exemplaires de la même carte en main : en déposer un n'en pose qu'un dans la zone de jeu, la jumelle reste en main, éteinte. */
+/* Deux exemplaires de la même carte en main : en poser un n'en pose qu'un, la jumelle attend au bout de la rangée (« Pas à cet arrêt »), éteinte, et dit pourquoi. */
 {
   const M = ouvrir(gardes[0]), h = M.humain, S = M[h], m = M.attente.m[h], o = m.options.find(y => y.sorte === 'carte' && y.carte);
   const html = pris => { X.E = { feuille: { sorte: 'moment', pris } }; return feuilleHtml(M); };
-  const posees = h => (h.match(/<div class="cj-posees">(.*?)<div class="cj-jouer">/s) || ['', ''])[1], enMain = h => (h.match(/<div class="cj-main"[^>]*>(.*)/s) || ['', ''])[1];
-  const compte = (s, mot) => s.split(mot).length - 1;
+  const posees = s => (s.match(/<div class="cj-rangee"(.*)/s) || ['', ''])[1].split('aria-pressed="true"').length - 1, auBout = s => (s.match(/<div class="cj-groupe pas">(.*)/s) || ['', ''])[1];
   S.main.push({ id: 'jumelle', cle: o.carte.cle });
   const avant = html([]), apres = html([o.cle]);
-  exiger('deux exemplaires en main : un seul tombe dans la zone de jeu, la jumelle reste éteinte en main', compte(posees(avant), '<button') === 0 && compte(posees(apres), '<button') === 1 && compte(enMain(apres), 'cj-morte') >= 1 && compte(enMain(apres), 'cj-carte') === compte(enMain(avant), 'cj-carte') - 1,
-    `${compte(posees(apres), '<button')} carte posée, ${compte(enMain(apres), 'cj-morte')} éteinte en main`);
+  exiger('deux exemplaires en main : un seul se pose, la jumelle attend au bout de la rangée, éteinte', posees(avant) === 0 && posees(apres) === 1 && !auBout(avant).includes('sa jumelle') && auBout(apres).includes('sa jumelle est déjà posée'),
+    `${posees(apres)} carte posée, la jumelle ${auBout(apres).includes('sa jumelle') ? 'au bout' : 'ailleurs'}`);
 }
 
 /* La carte rendue ne se dédouble pas : déjà en main (la défausse rebrassée, la carte repigée avant l'expiration), elle n'est pas remise sur le paquet. */

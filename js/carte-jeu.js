@@ -29,6 +29,35 @@ export function faceDeJeu(c) {
 }
 
 /*
+ * LE DOS LISIBLE, la face d'une carte dans la main de l'arrêt (V36, docs/refonte-v36-main-lisible.md ; JP, 18 déc. 2026, sur maquettes :
+ * *la rangée de A, le verso de C*). Le dos d'une carte de hockey : le carton brut, le cadre imprimé à la couleur de son genre ; en tête,
+ * le prix dans le rond du numéro et le nom, qui va à la ligne sans jamais rétrécir ; la ligne d'effet ; le tableau (vise, coûte, durée) ;
+ * la boîte (la condition remplie ou non, sa phase, ou pourquoi elle ne se joue pas ici) ; l'usage et le niveau au pied. On lit tout
+ * sans toucher ; l'illustration, elle, est au recto (`faceDeJeu`), en grand et quand la carte est jouée. Partout ailleurs, `faceDeJeu`.
+ * `d` : { fam (att, def, rob, jeu, base, adj, maudite), prix, nom, fx, vise, coute, duree, boite: { ton (oui, non ou rien), texte, court }, usage, niveau, morte }.
+ */
+export function dosLisible(d) {
+  const rang = (mot, v, cls = '') => (v ? `<span class="cjd-r${cls}"><i>${mot}</i><b>${esc(v)}</b></span>` : '');
+  const tab = rang('Vise', d.vise) + rang('Coûte', d.coute, ' cout') + rang('Durée', d.duree);
+  return `<span class="cj-dos fam-${d.fam}${d.morte ? ' morte' : ''}"><span class="cjd-tete"><span class="cjd-no" aria-hidden="true">${d.prix}</span><span class="cjd-nom">${esc(d.nom)}</span></span>`
+    + `${d.fx ? `<span class="cjd-fx">${esc(d.fx)}</span>` : ''}${tab ? `<span class="cjd-tab">${tab}</span>` : ''}${d.boite ? `<span class="cjd-boite${d.boite.ton ? ` ${d.boite.ton}` : ''}"><span class="cjd-long">${esc(d.boite.texte)}</span>${d.boite.court ? `<span class="cjd-court">${esc(d.boite.court)}</span>` : ''}</span>` : ''}`
+    + `<span class="cjd-pied"><span>${esc(d.usage)}</span><span aria-hidden="true">${'◆'.repeat(d.niveau || 0)}</span></span></span>`;
+}
+/*
+ * LE DOS TIENT DANS SON CARTON, QUEL QUE SOIT SON TEXTE (V36) : posé, il se mesure et cède dans l'ordre — son pied (l'usage et le niveau, qui restent sur la carte
+ * en grand), puis la forme courte de sa boîte (« ✓ Condition remplie » ; la phrase entière est en grand), puis sa rangée « Coûte » — jusqu'à ce que rien ne
+ * déborde. Mesuré, jamais deviné : un texte réécrit, une police qui casse ailleurs ne le font plus déborder (le 18 déc. 2026, une condition sur quatre lignes au
+ * CI, sur trois ici, sortait du carton : le pied se décidait au compte des lettres).
+ */
+const CEDE = ['sans-pied', 'boite-courte', 'sans-cout'];
+export function ajusterLesDos(racine) {
+  for (const d of racine.querySelectorAll('.cj-dos')) {
+    d.classList.remove(...CEDE);
+    for (const c of CEDE) { if (d.scrollHeight <= d.clientHeight + 1) break; d.classList.add(c); }
+  }
+}
+
+/*
  * CE QU'UNE CARTE A DONNÉ CE SOIR, en une ligne (JP, 14 déc. 2026 : *clairement identifier si carte effet, et si oui, impact, dans le
  * sommaire*) : ses buts, ses chances arrêtées, ce qu'elle a provoqué, les minutes où elle a changé les tirs. `d` est le compte du
  * moteur (`S.donne`, js/combat.js). `marque` : elle a fait un but ; `rien` : rien de tout cela ne s'est compté.
