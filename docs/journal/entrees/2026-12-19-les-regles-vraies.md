@@ -1,4 +1,4 @@
-# 19 déc. 2026 - Les règles vraies (4.113.0)
+# 19 déc. 2026 - Les règles vraies (4.118.0)
 
 **La page des règles ne ment plus. Pour La saison : l'entraîneur et deux pièces sont tirés pour toi, jusqu'à dix-sept joueurs viennent de ton cartable avant six tours de repêchage dans toute la ligue, on décide à Ce soir et on lit la vue du quart, et la bêta joue ses gros matchs aux cartes. Pour le 82-0 : la fiche montre les cotes sur 20. Trois sections courtes s'ajoutent, pour À cartes, Sur glace et Simulé. Le match au plateau sans repêchage s'appelle maintenant « match rapide » ; « exhibition » ne nomme plus que Simulé.**
 
