@@ -3947,9 +3947,11 @@ export function iaGeste(m) {
   };
   // LE UNE-DEUX : une passe vient de réussir, le receveur peut tirer tout de
   // suite. L'IA le prend dès que ses chances valent le tir qu'elle aurait
-  // pris elle-même de là.
+  // pris elle-même de là — lues sur le duel que le dé tirera, son Décoché
+  // compris (18 déc. 2026 : elle le lisait sans, et refusait des tirs à 25 %
+  // et plus).
   const x = receptionPossible(m);
-  if (x && chancesDe(modTir(m, x)) >= 0.25) return enPlus({ piece: x, type: 'reception' });
+  if (x && chancesDe(duelTir(m, x)) >= 0.25) return enPlus({ piece: x, type: 'reception' });
   // LA REPRISE DU RETOUR (1.0, oct.) : le meilleur tireur collé au retour, s'il a une vraie chance.
   const r = repreneursDe(m).map(x => ({ x, c: chancesDe(duelReprise(m, x)) })).sort((a, b) => b.c - a.c)[0];
   if (r && r.c >= 0.2) return enPlus({ piece: r.x, type: 'reprise' });
