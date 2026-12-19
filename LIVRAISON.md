@@ -11,7 +11,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 Le devis : `docs/refonte-v36-main-lisible.md` ; la maquette : `docs/maquettes/v36-main-ac.html`. Cinq tranches, une PR chacune.
 
 - [x] **1 · La glace sans texte, pour tous les directs** (18 déc., 4.82.0) : `.gl-mot`, `.gl-nom`, `verdictHtml` et `.gl-verdict` partis ; le mot du geste, le porteur et le sort de ta carte se disent dans la ligne sous la glace (deux lignes réservées), la bannière d'un but glisse sous la glace — `essai_arret` (écrit), `check_arret`.
-- [ ] **2 · Le dos lisible dans la rangée** : la face du dos, la rangée plate en trois groupes, « Pas à cet arrêt » au bout — `check_dos` (à écrire), `check_cible`, `essai_arret`.
+- [x] **2 · Le dos lisible dans la rangée** (18 déc., 4.83.0) : la face du dos (`dosLisible`), la rangée plate en trois groupes, « Pas à cet arrêt » au bout avec sa raison, le compteur et la tuile du retour ; `.cj-main`, `faceDeLOption`, `pastilleDePhase`, `.cj-ph`, `.cj-posees`, `.cj-morte` partis — `check_dos` (écrit : 193 cartes, 128 et 150 px), `check_cible`, `essai_arret`.
 - [ ] **3 · Les deux touchers, la ligne sous la glace, « Mise en jeu »** : la zone sur la glace part, « qui saute » sous la ligne — `essai_run` (`BETA=1`), `check_arret`, `check_pareil`.
 - [ ] **4 · Après l'arrêt** : les cartes jouées retournées, l'anneau des durées — `essai_arret`, `check_arret`.
 - [ ] **5 · Les tailles** : la colonne de gauche dès 1000 px, la glace couchée sous 700 px de haut — `essai_arret`, `check_hauteur`, `check_refonte`.
