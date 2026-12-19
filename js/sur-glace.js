@@ -50,7 +50,7 @@ const VIRAGE_VITESSE = 4.5;  // … et à partir de cette vitesse, m/s
 const DIRECTIONS = 8;    // cinq vues du patineur et trois reflets
 const GEL = 0.06;        // l'arrêt sur image d'une mise en échec qui renverse, s (le hit stop)
 const NOM = 1200;        // le nom du porteur se montre ça de temps à la prise, ms (JP : *nom apparaît une seconde à la possession*)
-const INVITES = 8;       // les invites de boutons restent ça de secondes de jeu au début d'un match, puis seulement aux arrêts
+export const INVITES = 8;   // les invites de boutons restent ça de secondes de jeu au début d'un match, puis seulement aux arrêts
 /*
  * LA REPRISE D'UN BUT (le lot 4) : l'écran garde ce qu'il a dessiné des `duree` dernières secondes (un tampon : les
  * positions, les poses, la rondelle — le moteur, lui, ne se rejoue pas : son hasard ne se garde pas) ; `attente` s après
@@ -1865,24 +1865,34 @@ function radar() {
 /* ---------- le tableau, la fin ---------- */
 // les secondes arrondies vers le haut d'abord (2:59,99 se lit 3:00, jamais 2:60)
 const horloge = s => { const t = Math.ceil(Math.max(0, s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+/*
+ * L'ÉCRAN ÉPURÉ, FAÇON NHL 94 (JP, 19 déc. 2026 : *pas de texte par dessus le jeu, visuel plus clean et lisible* ; *pense NHL
+ * 94*) : pendant le jeu d'un match, presque que la glace ; ce qui se lit à loisir attend l'arrêt de jeu (le sifflet, la mise en
+ * jeu, le tir de barrage, la bagarre, la reprise d'un but). `debut` : l'heure du match où le jeu a commencé (null avant).
+ * Rend `jeu` (le jeu court), `replie` (le tableau sans les tirs), `invites` (les invites de boutons visibles), `kmh` (la
+ * vitesse dans la barre du nom : à l'entraînement seulement, c'est là qu'on mesure). Pure : le juge la rejoue.
+ */
+export function ecranDuJeu(etat, { reprise = null, debut = null } = {}) {
+  const M = etat.match;
+  const jeu = !!M && !(etat.arret || etat.mej || M.fusillade || M.ronde || M.bagarre || reprise);
+  return { jeu, replie: jeu, invites: !jeu || debut == null || etat.t - debut < INVITES, kmh: !M };
+}
 function hud() {
   const M = etat.match;
   const T = el.querySelector('.sg-tableau');
-  // L'ÉCRAN ÉPURÉ, FAÇON NHL 94 (JP, 19 déc. 2026 : *pas de texte par dessus le jeu, visuel plus clean et lisible* ; *pense NHL
-  // 94*) : pendant le jeu, presque que la glace ; ce qui se lit à loisir attend l'arrêt de jeu (le sifflet, la mise en jeu).
-  const aLArret = !M || !!(etat.arret || etat.mej || M.fusillade || M.ronde || M.bagarre || reprise);
-  if (M && !aLArret && debutDuJeu == null) debutDuJeu = etat.t;
+  const vu = ecranDuJeu(etat, { reprise, debut: debutDuJeu });
+  if (vu.jeu && debutDuJeu == null) debutDuJeu = etat.t;
   if (M) {
     const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`;
     const punis = M.penalites.map(p => `<span class="sg-puni" style="--eq:${couleurs[p.equipe].bg}">${esc(nomDe(p.id))} ${horloge(p.reste)}</span>`).join('')
       + etat.gardiens.filter(g => g.retire).map(g => `<span class="sg-puni" style="--eq:${couleurs[g.equipe].bg}">Filet désert</span>`).join('');
     // LE TABLEAU COMME À LA TÉLÉ (JP, 17 déc. 2026 : *gameclock plus comme à la télé*) : chaque club sur sa couleur, son pointage collé
     // à lui ; puis la période et l'horloge dans leur case ; les tirs en petit ; les punitions à la suite. Pendant le jeu, il se
-    // replie (`sg-replie`) : les tirs partent, le pointage, l'horloge et les punitions restent ; il se déploie aux arrêts.
+    // replie (`ecranDuJeu`) : les tirs partent, le pointage, l'horloge et les punitions restent ; il se déploie aux arrêts.
     const cote = eq => `<span class="sg-pointage" style="--eq:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}"><span class="sg-club">${esc(etat.equipes[eq].tag)}</span><b>${M.pointage[eq]}</b></span>`;
     const html = `${cote('A')}${cote('B')}<span class="sg-temps"><small>${per}</small>${M.fusillade && !M.tirDePunition ? `Ronde ${M.fusillade.ronde}` : horloge(M.reste)}</span><span class="sg-tirs">Tirs ${M.tirs.A}–${M.tirs.B}</span>${punis}`;
     if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
-    T.classList.toggle('sg-replie', !aLArret);
+    T.classList.toggle('sg-replie', vu.replie);
   } else {
     const c = etat.compte;
     T.textContent = `Tirs ${c.tirs} · Buts ${c.buts} · Arrêts ${c.arrets}${c.poteaux ? ` · Poteaux ${c.poteaux}` : ''}`;
@@ -1893,7 +1903,7 @@ function hud() {
   const barres = etat.humains.map(eq => {
     const toi = etat.patineurs.find(p => p.id === etat.controles[eq]);
     if (!toi) return '';
-    return `<span class="sg-nom" style="--eq:${couleurs[eq].bg}">${mug(toi.visage)}<span>${esc(toi.nom)}${M ? '' : ` · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h`}${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < 60 ? ` · jambes ${Math.round(toi.jambes)}` : ''}</span></span>`;
+    return `<span class="sg-nom" style="--eq:${couleurs[eq].bg}">${mug(toi.visage)}<span>${esc(toi.nom)}${!vu.kmh ? '' : ` · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h`}${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < 60 ? ` · jambes ${Math.round(toi.jambes)}` : ''}</span></span>`;
   }).join('');
   if (V.dataset.html !== barres) { V.innerHTML = barres; V.dataset.html = barres; }
   const toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
@@ -1905,12 +1915,12 @@ function hud() {
   const f = el.querySelector('.sg-flash');
   const mot = flash.reste > 0 && !rideau ? flash.mot : '';
   if (f.textContent !== mot) f.textContent = mot;
-  // LES INVITES DE BOUTONS : en match, les `INVITES` premières secondes de jeu, puis seulement à l'arrêt, quand le geste
-  // change (la mise en jeu, le trio suivant, le tir de barrage, la bagarre, la reprise d'un but). À l'entraînement, toujours.
+  // LES INVITES DE BOUTONS (`ecranDuJeu`) : en match, les `INVITES` premières secondes de jeu, puis seulement à l'arrêt, quand le
+  // geste change (la mise en jeu, le trio suivant, le tir de barrage, la bagarre, la reprise d'un but). À l'entraînement, toujours.
   const inv = el.querySelector('.sg-invites');
   const html = invites();
   if (inv.dataset.html !== html) { inv.innerHTML = html; inv.dataset.html = html; }
-  inv.classList.toggle('sg-efface', !aLArret && etat.t - debutDuJeu >= INVITES);
+  inv.classList.toggle('sg-efface', !vu.invites);
   const dg = el.querySelector('.sg-doigt');
   const porte = toi && etat.rondelle.porteur === toi.id;
   dg.querySelector('[data-doigt="passe"]').textContent = porte ? 'Passe' : etat.mej ? 'Mise' : 'Passe';
