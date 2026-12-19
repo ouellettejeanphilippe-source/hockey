@@ -6,6 +6,14 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 - [x] **Les écrans du Rogue refaits à neuf** — *clos le 11 nov. 2026 : l'ancien Rogue et ses écrans sont partis, les scènes de la run en carte les remplacent (docs/refonte-v28.md). Ce qui suit est l'histoire de l'item.*, maquettes d'abord (M6 à M8 y passent) — le devis : docs/ecrans-rogue.md ; six maquettes à 390 × 844 (le Bureau en enveloppes, une enveloppe ouverte, Ce soir, le duel, la mise, la fin de saison). Faits : E1 à E3 (M6 à M8), E4 (le Bureau en enveloppes : 1,61 → 1,35 écran), E5 (Ce soir en trois chiffres, en barres). E6 (le pointage en tête du duel, les périodes en pastilles : 1,27 écran au plus). Restent Ce soir et le Bureau à un écran (1,5 à 1,8 écran selon le soir).
 
+## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
+
+Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
+
+- [x] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
+- [ ] **Les règles vraies** (4.106.0) : la page des règles corrigée pour le Rogue et le 82-0, le minimum vrai pour Sur glace, À cartes et Simulé ; un seul mot par mode de match.
+- [ ] **Les histoires jamais tirées** (4.107.0) : les six de gros match et les six de ronde, à leur moment ; les réponses qui ne se voient pas dans la feuille.
+
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
