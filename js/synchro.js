@@ -85,6 +85,8 @@ export function resumeDe(cles) {
   if (!mots.length && (json(cles.cap82_leaderboard) || []).length) mots.push('un palmarès');
   return mots.join(' · ');
 }
+/* Y a-t-il ici quelque chose à perdre (js/garde.js) : ce que le résumé d'une sauvegarde nomme. */
+export const aProteger = () => { try { return !!resumeDe(etatLocal().cles); } catch { return false; } };
 /* Le nom de cet appareil, pour le reconnaître de l'autre : ce que le navigateur dit de lui-même. */
 function nomDeLAppareil() {
   const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
