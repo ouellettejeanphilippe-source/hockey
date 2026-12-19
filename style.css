@@ -6133,7 +6133,7 @@ button.rn-carte-p { cursor: pointer; }
    le tableau indicateur celle des deux clubs (--t-a, --t-a-ink, --t-b, --t-b-ink). */
 
 /* La feuille : une colonne au téléphone, la glace de 72 px par case (648 px) doit y tenir. */
-.table-sheet { max-width: 720px; position: relative; overflow: hidden; }
+.table-sheet { max-width: 720px; position: relative; overflow: clip; }
 /* Le titre du match dans l'en-tête du direct : le match, puis les deux clubs. */
 .t-titre { flex-direction: column; align-items: flex-start; gap: 0; }
 .t-titre-1 { font: 800 var(--t-3)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
@@ -6163,7 +6163,7 @@ button.rn-carte-p { cursor: pointer; }
 .tb-etat .tb-cachot, .tb-etat .tb-relance { flex: none; }
 
 /* ---- La glace : la case se mesure sur la place que le panneau laisse (le plateau est un conteneur) ---- */
-.t-plateau { position: relative; display: flex; justify-content: center; align-items: flex-start; padding: 4px 4px 0; overflow: hidden; flex: 1 1 auto; min-height: 0; container-type: size; }
+.t-plateau { position: relative; display: flex; justify-content: center; align-items: flex-start; padding: 4px 4px 0; overflow: clip; flex: 1 1 auto; min-height: 0; container-type: size; }
 .t-glace {
   --tcell: min(calc((100cqw - 8px) / var(--tcols, 9)), calc((100cqh - 4px) / var(--trangs, 11)), 72px);
   display: grid; grid-template-columns: repeat(var(--tcols, 9), var(--tcell)); grid-auto-rows: var(--tcell);
@@ -6247,8 +6247,8 @@ button.rn-carte-p { cursor: pointer; }
 @keyframes t-vise { from { box-shadow: 0 0 0 2px var(--pl); } to { box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--mauvais); } }
 /* Le hors-jeu : un anneau rouge en tirets ; le souffle : un quart de cercle orange (fatigué) ou rouge (vidé). */
 .t-jeton.horsjeu::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px dashed var(--mauvais); }
-.t-jeton.fatigue::after, .t-jeton.vide::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--or); transform: rotate(-45deg); }
-.t-jeton.vide::after { border-top-color: var(--mauvais); border-right-color: var(--mauvais); }
+.t-jeton.t-essouffle::after, .t-jeton.t-sans-souffle::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--or); transform: rotate(-45deg); }
+.t-jeton.t-sans-souffle::after { border-top-color: var(--mauvais); border-right-color: var(--mauvais); }
 .t-piece.etourdi { opacity: 0.4; transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))) rotate(80deg); }
 .t-piece.jouee { filter: grayscale(0.9); opacity: 0.55; }   /* V37 : elle a joué ce tour-ci */
 .t-rondelle { position: absolute; right: -2px; bottom: -2px; width: clamp(7px, calc(var(--tcell) * 0.3), 12px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); z-index: 1; }

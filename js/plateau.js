@@ -674,8 +674,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       const rond = tenueVue && ici.r === tenueVue.r && ici.c === tenueVue.c && !pointRetenu(el) ? '<span class="t-rondelle"></span>' : '';
       // Le souffle et le hors-jeu sont des anneaux (la feuille de style), plus des signes posés sur le jeton.
       const etat = x.gardien ? 'frais' : etatSouffle(m, x);
-      el.classList.toggle('fatigue', etat === 'fatigue');
-      el.classList.toggle('vide', etat === 'vide');
+      el.classList.toggle('t-essouffle', etat === 'fatigue');
+      el.classList.toggle('t-sans-souffle', etat === 'vide');
       const dedans = `${visage(x.p)}${rond}`;
       if (el.dataset.contenu !== dedans) { el.innerHTML = dedans; el.dataset.contenu = dedans; }
     }
@@ -1676,7 +1676,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const la = `<div class="t-ligne${ton ? ` ton-${ton}` : ''}${brut ? ' t-ligne-jet' : ''}" role="status" aria-live="polite"><b>${html(haut)}</b><span>${html(bas)}</span></div>`;
     let milieu = '';
     if (m.fini) {
-      milieu = vu.fini ? `${m.fusillade ? `<div class="t-barrage">${barrageHtml()}</div>` : ''}<div class="t-gestes"><button type="button" class="t-resultat t-evident">Voir le résultat</button></div>` : '';
+      milieu = vu.fini ? `${m.fusillade ? `<div class="t-barrage">${barrageHtml()}</div>${barrageMot()}` : ''}<div class="t-gestes"><button type="button" class="t-resultat t-evident">Voir le résultat</button></div>` : '';
       return `${la}${tuiles()}${milieu}`;
     }
     if (attente) milieu = de();

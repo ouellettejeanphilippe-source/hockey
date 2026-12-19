@@ -117,24 +117,12 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   if (casesEx !== COLS_ATTENDU * RANGS_ATTENDU) errors.push(`l'exhibition montre ${casesEx} cases au lieu de ${COLS_ATTENDU * RANGS_ATTENDU}`);
   const debordeEx = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (debordeEx > 1) errors.push(`l'exhibition déborde de ${debordeEx} px à 390 px`);
-  // À 390 px, le poste doit tenir sur le chandail, au-dessus du nom.
-  const figurines = await page.$$eval('#tableModal .t-piece', pieces => pieces.map(piece => {
-    const dessin = piece.querySelector('.t-figurine');
-    const corps = dessin?.getBoundingClientRect();
-    const role = piece.querySelector('.t-role').getBoundingClientRect();
-    const nom = piece.querySelector('.t-nom').getBoundingClientRect();
-    return {
-      gardien: piece.classList.contains('gardien'),
-      silhouette: dessin?.innerHTML,
-      lisible: corps && corps.width > 0 && role.height > 0 && nom.height > 0
-        && role.top >= corps.top - 1 && role.bottom <= nom.top + 1
-    };
-  }));
-  const gardiens = figurines.filter(f => f.gardien);
-  const patineur = figurines.find(f => !f.gardien);
-  if (gardiens.length !== 2 || !patineur || gardiens.some(g => g.silhouette === patineur.silhouette))
-    errors.push('les deux gardiens doivent se distinguer des patineurs');
-  if (figurines.some(f => !f.lisible)) errors.push('figurine absente ou poste hors du chandail à 390 px');
+  // LE VISAGE (V37, tranche 2) : chaque pièce est un visage cerclé, sans un mot ; les deux gardiens portent leur anneau.
+  const pieces = await page.$$eval('#tableModal .t-piece', l => l.map(p => ({ gardien: p.classList.contains('gardien'), visage: !!p.querySelector('.t-visage'), texte: p.innerText.trim() })));
+  if (pieces.filter(p => p.gardien).length !== 2) errors.push('les deux gardiens doivent se distinguer des patineurs');
+  if (pieces.some(p => !p.visage)) errors.push('une pièce sans visage à 390 px');
+  const bavarde = pieces.find(p => p.texte);
+  if (bavarde) errors.push(`du texte sur une pièce : « ${bavarde.texte} »`);
   /* LE ✕ DEMANDE AVANT DE LAISSER FILER LE MATCH (S75). Un match pas fini ne
      se ferme plus d'un toucher : la question vient, « Non, je reste » garde
      le plateau ouvert, « Oui » le laisse se jouer. */
@@ -220,12 +208,12 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   const attendu = await page.evaluate(() => window.__tbAttendu);
   const panneau = attendu ? await page.waitForSelector('#tableModal .t-barrage:not([hidden])', { timeout: 5000 }).catch(() => null) : null;
   if (!attendu) errors.push('aucune des 600 graines ne va en fusillade entre la Floride et Toronto : la prolongation règle tout ?');
-  else if (!panneau) errors.push('un match réglé aux tirs de barrage ne montre pas la fusillade sur la glace');
+  else if (!panneau) errors.push('un match réglé aux tirs de barrage ne montre pas la fusillade sous la glace');
   else {
     const tb = await page.evaluate(() => ({
       tours: document.querySelectorAll('#tableModal .t-barrage-tours li').length,
       fin: document.querySelector('#tableModal .t-barrage-fin')?.textContent || '',
-      mot: document.querySelector('#tableModal .t-dock .t-barrage-mot')?.textContent || '',
+      mot: document.querySelector('#tableModal .t-panneau .t-barrage-mot')?.textContent || '',
       periode: document.querySelector('#tableModal .tb-periode')?.textContent || '',
     }));
     await page.click('#tableModal .t-barrage');   // toucher montre tout
@@ -425,7 +413,8 @@ await page.evaluate(({ haut, bas, col }) => {
   const score = () => [...tete.querySelectorAll('.tb-score b')].map(b => b.textContent).join('-');
   let avant = score();
   new MutationObserver(() => {
-    if (glace.offsetParent) { const h = Math.round(glace.getBoundingClientRect().top); if (!S.hauts.includes(h)) S.hauts.push(h); }
+    const plat = document.querySelector('#tableModal .t-plateau');
+    if (glace.offsetParent) { const h = Math.round(plat.getBoundingClientRect().top); if (!S.hauts.includes(h)) S.hauts.push(h); }
     const s = score();
     if (!s || s === avant) return;
     S.changements++;
@@ -460,7 +449,7 @@ await page.evaluate(({ haut, bas, col }) => {
         const a = rond.getBoundingClientRect(), b = point.closest('.t-jeton').getBoundingClientRect(), cote = cellule.getBoundingClientRect().width || 1;
         const d = Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) / cote;
         P.images++;
-        if (d > 1.5) { P.ecarts++; P.pire = Math.max(P.pire, d); }
+        if (d > 1.5) { P.ecarts++; P.pire = Math.max(P.pire, d); if (!P.ex) P.ex = `rondelle en ${rond.style.getPropertyValue('--tr')},${rond.style.getPropertyValue('--tc')} (${Math.round(a.left)},${Math.round(a.top)}), le point en ${point.closest('.t-jeton').style.getPropertyValue('--tr')},${point.closest('.t-jeton').style.getPropertyValue('--tc')} (${Math.round(b.left)},${Math.round(b.top)}), une case de ${cote.toFixed(0)} px ; jeton ${point.closest('.t-jeton').className} (${point.closest('.t-jeton').getAnimations().length} anim., transition ${point.closest('.t-jeton').style.transition || 'css'}), rondelle ${rond.className} (${rond.getAnimations().length} anim.)`; }
       }
     }
     requestAnimationFrame(regarder);
@@ -469,314 +458,150 @@ await page.evaluate(({ haut, bas, col }) => {
 }, { haut: FILET_HAUT, bas: FILET_BAS, col: BUT_COL });
 
 /*
- * Le joueur automatique : il fait ce qu'un pouce ferait, et il doit toucher à
- * TOUT — sinon il ne teste que la moitié du plateau. Il tire quand il peut,
- * joue une case allumée (patiner, passer, frapper), prend un geste de la
- * carte (se placer devant, tendre le bâton, l'épaule ou le bâton sur le
- * porteur), et passe à la pièce jouable SUIVANTE quand il ne reste rien —
- * c'est ce « suivante » qui empêche de retoucher éternellement la même pièce.
+ * LE JOUEUR AUTOMATIQUE DE L'ÉCRAN DU TOUR (V37, tranche 2 : la maquette A).
+ * Il fait ce qu'un pouce ferait, et il doit toucher à TOUT : une tuile choisit
+ * la pièce ; le porteur tire quand il peut, monte vers le filet, passe une
+ * fois sur trois ; les autres patinent, visent un adversaire collé (ses gestes
+ * passent sous les tuiles) ; une case hachurée s'arme puis se joue. Quand plus
+ * aucune tuile ne se touche, il finit son tour.
  */
-/* Le volet de la pièce (fiche, banc, fil) : fermé par défaut sur téléphone,
-   colonne de droite sur grand écran. On ne l'ouvre que si ce qu'on veut
-   toucher n'est pas visible. */
+/* Le volet (fiche, banc, fil) : fermé par défaut sur téléphone. On ne l'ouvre que pour changer de trio. */
 const ouvrirVolet = async () => {
-  // La CLASSE, pas la visibilité : en refermant les règles, le volet glisse
-  // encore pendant 220 ms et « paraît » visible — le premier jet s'y est pris.
   if (await page.$('#tableModal .t-bas.ouvert')) return;
   const b = await page.$('#tableModal .t-volet-btn');
-  if (b && await b.isVisible()) { await b.click(); await page.waitForTimeout(300); }   // sur grand écran il n'y a pas de bouton : le volet est là
+  if (b && await b.isVisible()) { await b.click(); await page.waitForTimeout(300); }
 };
 let gestes = 0, tours = 0, relances = 0, changements = 0, pieces = 0, occasionsDuel = 0;
-let sauts = 0, modesJoues = 0, degagements = 0, activationsFinies = 0;
-let activationsVues = 0;   // le une-deux ouvert à l'écran (S35) : le bouton « Tir sur réception » est là
-// UN DÉPLACEMENT ET UNE ACTION PAR MAIN (S36), puis la main passe. Ce qui
-// prouve l'alternance, c'est que l'ADVERSAIRE a joué entre deux de mes
-// gestes — on compte les fois où la main n'est plus à moi juste après.
+let sauts = 0, armees = 0, activationsFinies = 0;
+let activationsVues = 0;   // le une-deux ouvert à l'écran (S35) : le bouton « Tirer sur réception » est là
+// LES TOURS ALTERNENT : l'adversaire joue après mon tour ; on compte les fois où il a joué juste après un de mes gestes.
 let alternances = 0, gesteAvant = false;
 let captureModes = false;
 const vus = new Set();
-let dernierPorteur = null, essaisPorteur = 0;   // le porteur qu'on a choisi exprès (S75b)
-const modesVus = new Set();
 const motsFin = new Set();
 let passerMal = null;
+let texteSurGlace = null;      // V37, tranche 2 : rien d'écrit sur la glace (JP, 18 déc.)
+let enJeuVu = 0;               // des tuiles « en jeu » devant un pari
 const caseDe = (rc) => `#tableModal .t-case[data-r="${rc.split(',')[0]}"][data-c="${rc.split(',')[1]}"]`;
-/* Les cases allumées qu'un doigt atteint vraiment — même règle que dans
-   l'état, pour les endroits qui relisent la glace après un clic. */
-const casesTouchables = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter(e => {
-  const b = e.getBoundingClientRect();
-  if (!b.width || !b.height) return false;
-  const t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-  return !!t && (t === e || e.contains(t));
-}).map(e => `${e.dataset.r},${e.dataset.c}`), sel);
-let dernierDuel = null, duelsSecs = 0;
-/* LA BARRE DU BAS NE MORD PAS SUR LA GLACE (S75b). La consigne de la passe
-   faisait trois lignes et cachait la dernière rangée, là où sont les
-   coéquipiers derrière ton filet. Mesuré à chaque tour du joueur scripté. */
+/* LE PANNEAU NE MORD PAS SUR LE PLATEAU (S75b) : mesuré à chaque tour du joueur scripté. */
 const barreSurGlace = { n: 0, pire: 0, ou: '' };
-let menuMenti = null;          // la carte de commandes a-t-elle nommé la mauvaise pièce ?
-let carteSurGlace = false, sansIcone = 0;   // 1.0 (oct.) : les gestes sous la glace, chacun avec son icône
+const essaisCeTour = new Map();   // les touchers d'une même tuile dans ce tour : jamais en rond
+let tourVu = '';
 while (tours++ < 4000) {
   if (!(await page.$('#tableModal .t-glace'))) break;
+  // La loupe glisse (260 ms) : on vise quand la glace est posée, comme un pouce qui attend qu'elle s'arrête.
+  if (await page.evaluate(() => (document.querySelector('#tableModal .t-glace')?.getAnimations() || []).some(a => a.playState === 'running'))) { await page.waitForTimeout(80); continue; }
   const etat = await page.evaluate(() => {
-  /*
-   * UNE CASE QU'ON NE PEUT PAS TOUCHER N'EST PAS UNE OPTION (S46). La carte
-   * de commandes est posée SUR la glace, à côté de la pièce (S45), et elle
-   * couvre une trentaine de cases : ni le doigt ni le curseur ne les
-   * atteignent tant qu'elle est ouverte — c'est exactement pour ça qu'elle
-   * se ferme dès qu'on a choisi. Le joueur scripté, lui, visait au hasard
-   * parmi TOUTES les cases allumées, donc il tombait dessous et Playwright
-   * attendait trente secondes sur un clic impossible. Il ne vise plus que
-   * ce qu'un joueur pourrait toucher : l'élément au centre de la case doit
-   * être la case elle-même.
-   */
-  const touchable = e => {
-    const b = e.getBoundingClientRect();
-    if (!b.width || !b.height) return false;
-    const t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-    return !!t && (t === e || e.contains(t));
-  };
-  const cases = s => [...document.querySelectorAll(s)].filter(touchable).map(e => `${e.dataset.r},${e.dataset.c}`);
-  /*
-   * LA CARTE DE COMMANDES DIT LA PIÈCE CHOISIE, ET PAS LA PRÉCÉDENTE.
-   * `carte()` calcule `actions` et `majGlace` en dessine la carte : tant que
-   * la glace se dessinait AVANT, elle portait les gestes du rendu d'avant —
-   * au premier toucher il n'y avait aucun menu, au suivant c'était celui de
-   * la pièce d'avant, avec ses cotes et ses cibles. JP : *je suis incapable
-   * de passer, les menus sont fucked*. On compare donc ce que la carte
-   * NOMME à ce qui est CHOISI ; la carte se ferme légitimement pendant un
-   * jet ou une fois un mode pris, d'où `bloque`.
-   */
-  const nu = x => (x || '').replace(/[^A-Za-zÀ-ÿ]/g, '').toLowerCase();
-  // 1.0 (oct.) : les gestes vivent SOUS la glace (la barre, `.t-dock`), la pièce choisie nommée à leur tête.
-  const cmd = document.querySelector('#tableModal .t-dock .t-cmd-liste');
-  const jetonSel = document.querySelector('#tableModal .t-jeton.mienne.choisie');
-  return ({
-    suite: !!document.querySelector('#tableModal .t-suite'),
-    relance: !!document.querySelector('#tableModal .t-relancer'),
-    mien: !!document.querySelector('#tableModal .tb-tour.mien'),
-    sel: !!document.querySelector('#tableModal .t-case.t-sel'),
-    menu: jetonSel ? {
-      bloque: !!document.querySelector('#tableModal .t-annuler') || !!document.querySelector('#tableModal .t-suite') || !!document.querySelector('#tableModal .t-relancer'),
-      ouverte: !!cmd,
-      dit: nu((document.querySelector('#tableModal .t-dock .t-dock-nom') || {}).textContent || ''),
-      // Le rôle et le NOM ENTIER du jeton (S75) : dans une case étroite il n'en affiche que trois
-      // lettres, mais c'est toujours la même pièce que la carte doit nommer.
-      piece: nu(`${(jetonSel.querySelector('.t-role') || {}).textContent || ''}${(jetonSel.querySelector('.t-nom-long') || jetonSel).textContent}`),
-    } : null,
-    // La pièce choisie porte-t-elle la rondelle ? Le joueur scripté monte alors vers le filet.
-    porteur: !!document.querySelector('#tableModal .t-jeton.mienne.choisie .t-rondelle'),
-    // Mon porteur, s'il peut encore jouer et qu'il n'est pas la pièce choisie (S75b).
-    porteurJouable: (() => {
-      const j = [...document.querySelectorAll('#tableModal .t-jeton.mienne')].find(e => e.querySelector('.t-rondelle'));
-      if (!j || j.classList.contains('choisie')) return null;
-      const r = j.style.getPropertyValue('--tr'), c = j.style.getPropertyValue('--tc');
-      return document.querySelector(`#tableModal .t-case.t-jouable[data-r="${r}"][data-c="${c}"]`) ? `${r},${c}` : null;
-    })(),
-    // RIEN PAR-DESSUS LA GLACE (1.0, oct.) : aucune carte de commandes posée sur le plateau.
-    carteSurGlace: !!document.querySelector('#tableModal .t-glace .t-cmd, #tableModal .t-glace .t-cmd-liste'),
-    // Chaque geste porte son icône.
-    sansIcone: [...document.querySelectorAll('#tableModal .t-dock .t-cmd-liste :is(.t-geste, .t-mode)')].filter(b => !b.querySelector('.t-ico')).length,
-    jouablesCases: cases('#tableModal .t-case.t-jouable:not(.t-sel)'),
-    // MON PORTEUR, s'il est jouable : c'est lui qui offre le mode « Passer » (S80 — le prendre au
-    // hasard, c'était ne voir la passe que certains matchs, comme le duel avant S46).
-    porteurJouable: (() => {
-      const j = [...document.querySelectorAll('#tableModal .t-jeton.mienne')].find(e => e.querySelector('.t-rondelle'));
-      if (!j) return null;
-      const r = j.style.getPropertyValue('--tr'), c = j.style.getPropertyValue('--tc');
-      const e = document.querySelector(`#tableModal .t-case.t-jouable:not(.t-sel)[data-r="${r}"][data-c="${c}"]`);
-      return e && touchable(e) ? `${r},${c}` : null;
-    })(),
-    offresCases: cases('#tableModal .t-case.t-offre'),
-    contactsCases: cases('#tableModal .t-case.t-offre-echec'),
-    // La case d'un adversaire qui PORTE la rondelle et qu'on peut atteindre :
-    // c'est la seule qui ouvre le duel épaule / bâton sur la carte.
-    // LES PIÈCES VIVENT DANS UNE COUCHE PAR-DESSUS LA GRILLE, pas dans la
-    // case : le sélecteur « une pièce dans la case » ne matchait plus rien
-    // depuis que les pièces glissent, et « aucune occasion de duel » était
-    // vrai par construction. On lit la case du porteur dans la couche.
-    duel: (() => {
-      const j = [...document.querySelectorAll('#tableModal .t-jeton.sienne')].find(e => e.querySelector('.t-rondelle'));
-      if (!j) return null;
-      const r = j.style.getPropertyValue('--tr'), c = j.style.getPropertyValue('--tc');
-      const e = document.querySelector(`#tableModal .t-case.t-offre-echec[data-r="${r}"][data-c="${c}"]`);
-      return e && touchable(e) ? `${r},${c}` : null;
-    })(),
-    tir: !!document.querySelector('#tableModal [data-geste="tir"]'),
-    autres: [...document.querySelectorAll('#tableModal [data-geste]')].map(b => b.dataset.geste),
-    modes: [...document.querySelectorAll('#tableModal [data-mode]')].map(b => b.dataset.mode),
-    modeOn: document.querySelector('#tableModal [data-mode].on')?.dataset.mode || null,
-    // Le mot de la fin du tour, lu pendant le tour adverse (S42) ; et le libellé du bouton qui finit le tour (V37).
-    motFin: (document.querySelector('#tableModal .t-dock-attente b') || {}).textContent || '',
-    finir: (document.querySelector('#tableModal .t-finir') || {}).textContent || '',
-    fin: !!document.querySelector('#tableModal .t-resultat'),
-    unites: !!document.querySelector('#tableModal .t-seg button:not(.on):not([disabled])'),
-    // S75b : de combien la barre du bas mord sur la glace (0 attendu), et dans quel état.
-    recouvre: (() => {
-      const g = document.querySelector('#tableModal .t-glace'), d = document.querySelector('#tableModal .t-dock');
-      if (!g || !d || d.hidden) return 0;
-      return Math.round(g.getBoundingClientRect().bottom - d.getBoundingClientRect().top);
-    })(),
-    etatBarre: document.querySelector('#tableModal .t-dock-gestes .t-geste') ? 'duel' : document.querySelector('#tableModal .t-annuler') ? 'mode' : document.querySelector('#tableModal .t-suite') ? 'dé' : document.querySelector('#tableModal .t-dock-consigne') ? 'consigne' : 'main',
+    const q = s => document.querySelector(`#tableModal ${s}`), qa = s => [...document.querySelectorAll(`#tableModal ${s}`)];
+    // UNE CASE QU'ON NE PEUT PAS TOUCHER N'EST PAS UNE OPTION (S46) : l'élément au centre doit être la case elle-même.
+    const touchable = e => {
+      const b = e.getBoundingClientRect();
+      if (!b.width || !b.height) return false;
+      const t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return !!t && (t === e || e.contains(t));
+    };
+    const cases = s => qa(s).filter(touchable).map(e => `${e.dataset.r},${e.dataset.c}`);
+    const porte = qa('.t-jeton.mienne').find(e => e.querySelector('.t-rondelle'));
+    const sien = qa('.t-jeton.sienne').find(e => e.querySelector('.t-rondelle'));
+    const plat = q('.t-plateau'), pan = q('.t-panneau');
+    return {
+      suite: !!q('.t-suite'), relance: !!q('.t-relancer'), fin: !!q('.t-resultat'),
+      mien: !!q('.t-finir'),
+      tour: (q('.tb-tours') || {}).textContent || '',
+      tuiles: qa('.t-tuile[data-tuile]').map(b => b.dataset.tuile),
+      choisie: (q('.t-tuile.choisie') || {}).dataset?.tuile || null,
+      porteur: porte ? porte.dataset.jeton.slice(2) : null,
+      porteurAdverse: sien ? `${sien.style.getPropertyValue('--tr')},${sien.style.getPropertyValue('--tc')}` : null,
+      gestes: qa('[data-geste]').map(b => ({ g: b.dataset.geste, i: b.dataset.i || '' })),
+      offres: cases('.t-case.t-offre-deplacer'), paris: cases('.t-case.t-offre-pari'), cibles: cases('.t-case.t-offre-echec'),
+      arme: !!q('[data-geste="arme"]'), annuler: !!q('.t-annuler'), enJeu: qa('.t-tuile.etat-enjeu').length,
+      motFin: ((q('.t-ligne b') || {}).textContent || '').trim(),
+      finir: (q('.t-finir') || {}).textContent || '',
+      trios: !!q('.t-trios'),
+      texte: (q('.t-glace') || {}).innerText?.trim() || '',
+      recouvre: plat && pan ? Math.round(plat.getBoundingClientRect().bottom - pan.getBoundingClientRect().top) : 0,
+    };
   });
-  });
-  etat.offres = etat.offresCases.length;
-  if (etat.recouvre > 1) { barreSurGlace.n++; if (etat.recouvre > barreSurGlace.pire) { barreSurGlace.pire = etat.recouvre; barreSurGlace.ou = etat.etatBarre; } }
-  etat.contacts = etat.contactsCases.length;
-  etat.jouables = etat.jouablesCases.length;
-  if (etat.carteSurGlace && !carteSurGlace) carteSurGlace = true;
-  if (etat.sansIcone && !sansIcone) sansIcone = etat.sansIcone;
-  // La carte de commandes doit nommer la pièce choisie, pas la précédente.
-  if (!menuMenti && etat.menu && !etat.menu.bloque) {
-    if (!etat.menu.ouverte) menuMenti = `aucun menu alors que « ${etat.menu.piece} » est choisie`;
-    else if (etat.menu.dit !== etat.menu.piece) menuMenti = `le menu nomme « ${etat.menu.dit} » pendant que « ${etat.menu.piece} » est choisie`;
-  }
+  if (etat.recouvre > 1) { barreSurGlace.n++; barreSurGlace.pire = Math.max(barreSurGlace.pire, etat.recouvre); }
+  if (etat.texte && !texteSurGlace) texteSurGlace = etat.texte.slice(0, 60);
+  if (etat.enJeu) enJeuVu++;
   if (etat.fin) break;
   if (etat.suite) {
     if (etat.relance && relances < 3) { await page.click('#tableModal .t-relancer'); relances++; await page.waitForTimeout(50); }
-    /*
-     * LE VERDICT SE SAUTE EN TOUCHANT LA GLACE. JP : *skip automatique de
-     * message quand on clique après action réussie ou non*. Une fois sur
-     * deux on touche une case au lieu de « Continuer » : le jet doit être
-     * accepté et la boîte de décision disparue.
-     */
+    // LE VERDICT SE SAUTE EN TOUCHANT LA GLACE (JP : *skip automatique de message*) : une fois sur deux.
     if (sauts < 6 && dé() < 0.5) {
-      const cel = await page.$('#tableModal .t-case');
-      await cel.click(); await page.waitForTimeout(60);
-      const encore = await page.$('#tableModal .t-suite');
-      if (encore) errors.push('toucher la glace pendant un jet en attente ne l\'a pas accepté');
+      // Au centre du plateau, là où le doigt tombe : la loupe peut avoir poussé la première case hors de l'écran.
+      await page.click('#tableModal .t-plateau'); await page.waitForTimeout(60);
+      if (await page.$('#tableModal .t-suite')) errors.push('toucher la glace pendant un jet en attente ne l\'a pas accepté');
       sauts++;
       continue;
     }
     await page.click('#tableModal .t-suite'); await page.waitForTimeout(50); continue;
   }
-  if (!etat.mien) { if (gesteAvant) alternances++; gesteAvant = false; if (etat.motFin) motsFin.add(etat.motFin.trim()); await page.waitForTimeout(180); continue; }
-  for (const g of etat.autres) vus.add(g);
-  for (const g of etat.modes) modesVus.add(g);
-  if (etat.autres.includes('reception')) activationsVues++;
-  // Une capture en plein match, une pièce choisie et ses modes à l'écran :
-  // c'est ce que JP regarde, pas le pointage final.
-  if (etat.sel && etat.modes.length >= 2 && !captureModes) {
+  if (!etat.mien) { if (gesteAvant) alternances++; gesteAvant = false; if (etat.motFin) motsFin.add(etat.motFin); await page.waitForTimeout(180); continue; }
+  if (etat.tour !== tourVu) { tourVu = etat.tour; essaisCeTour.clear(); }
+  for (const g of etat.gestes) vus.add(g.g);
+  if (etat.gestes.some(g => g.g === 'reception')) activationsVues++;
+  const geste = async quoi => {
+    const g = etat.gestes.find(x => x.g === quoi);
+    await page.click(g.i ? `#tableModal [data-geste="${quoi}"][data-i="${g.i}"]` : `#tableModal [data-geste="${quoi}"]`);
+    gestes++; gesteAvant = true; await page.waitForTimeout(60);
+  };
+  // Une capture en plein match, une pièce choisie et ses gestes à l'écran : c'est ce que JP regarde.
+  if (etat.choisie && etat.gestes.length >= 2 && !captureModes) {
     await page.screenshot({ path: 'scripts/smoke-table-modes.png' });
-    // Et le volet ouvert : la fiche au deuxième clic (S34), puis refermé.
     await ouvrirVolet();
     await page.screenshot({ path: 'scripts/smoke-table-volet.png' });
     const fermer = await page.$('#tableModal .t-volet-fermer');
     if (fermer && await fermer.isVisible()) { await fermer.click(); await page.waitForTimeout(260); }
     captureModes = true;
+    continue;
   }
-  /*
-   * LES MODES : on choisit le geste, puis la case. Le dégagement n'existe
-   * QUE par son mode (ses cibles n'allument pas la glace autrement), donc
-   * c'est lui qu'on cherche exprès ; les autres modes se prennent au hasard.
-   */
-  if (etat.sel && !etat.modeOn && etat.modes.length && modesJoues < 4 && dé() < 0.3) {
-    const quoi = etat.modes[Math.floor(dé() * etat.modes.length)];
-    await page.click(`#tableModal [data-mode="${quoi}"]`); await page.waitForTimeout(50);
-    const n = await casesTouchables('#tableModal .t-case.t-offre');
-    if (n.length) { await page.click(caseDe(n[Math.floor(dé() * n.length)])); gestes++; }
-    // Rien à faire dans ce mode : on en ressort par « Annuler ». Le bouton
-    // du mode a disparu avec la carte, qui se ferme dès qu'on a choisi —
-    // le reclic tombait dans le vide, trente secondes durant.
-    else await page.click('#tableModal .t-annuler');
-    modesJoues++;
-    await page.waitForTimeout(50); continue;
+  // Changer de trio deux fois dans le match, au début d'un tour : c'est la mécanique de fatigue.
+  if (etat.trios && !etat.choisie && changements < 2 && dé() < 0.2) {
+    await page.click('#tableModal .t-trios'); await page.waitForTimeout(300);
+    const b = await page.$('#tableModal .t-seg button:not(.on):not([disabled])');
+    if (b) { await b.click(); changements++; await page.waitForTimeout(80); }
+    continue;
   }
-  // Changer de trio deux fois dans le match : c'est la mécanique de fatigue.
-  // Les trios sont dans le VOLET (S34) : on l'ouvre d'abord quand il est fermé.
-  if (etat.unites && changements < 2) { await ouvrirVolet(); await page.click('#tableModal .t-seg button:not(.on):not([disabled])'); changements++; await page.waitForTimeout(60); continue; }
-  /*
-   * LE DUEL SE CHERCHE EXPRÈS, IL NE SE TIRE PAS AU SORT. Première version :
-   * elle cliquait un contact au hasard une fois sur deux, donc elle tombait
-   * sur le porteur certains matchs et pas d'autres — et l'assertion « le
-   * geste vol a été offert » rougissait au hasard. Un test qui dépend du
-   * tirage n'est pas un test. On vise donc TOUJOURS le porteur adverse
-   * quand il est à portée, et on ne réclame les gestes du duel que si
-   * l'occasion s'est présentée au moins une fois dans le match.
-   */
-  /*
-   * LE DUEL SE RÉSOUT AVANT D'EN ROUVRIR UN AUTRE. Toucher le porteur ouvre
-   * le choix épaule / bâton sur la carte mais ne consomme rien — la case
-   * reste une offre. Le joueur automatique la retouchait donc en boucle :
-   * 1186 duels ouverts et le match encore à 0-0 en première période. Quand
-   * le choix est à l'écran, on tranche.
-   */
-  const duelOuvert = etat.autres.includes('echec') || etat.autres.includes('vol');
-  if (duelOuvert) {
-    // L'un ou l'autre : frapper n'est pas offert en pleine course ni vidé, harponner l'est.
-    const offerts = ['echec', 'vol'].filter(g => etat.autres.includes(g));
-    const quoi = offerts[Math.floor(dé() * offerts.length)];
-    await page.click(`#tableModal [data-geste="${quoi}"]`);
-    gestes++; await page.waitForTimeout(50); continue;
+  if (etat.arme) { await geste('arme'); armees++; continue; }
+  if (etat.gestes.some(g => g.g === 'tir' || g.g === 'reception' || g.g === 'reprise')) { await geste(['tir', 'reception', 'reprise'].find(q => etat.gestes.some(g => g.g === q))); continue; }
+  // Un adversaire visé : ses gestes (frapper, harponner, feinter) sont sous les tuiles ; on en joue un.
+  if (etat.annuler && etat.gestes.some(g => ['echec', 'vol', 'dejouer'].includes(g.g))) {
+    const choix = etat.gestes.filter(g => ['echec', 'vol', 'dejouer'].includes(g.g));
+    await geste(choix[Math.floor(dé() * choix.length)].g); continue;
   }
-  if (etat.duel) {
-    /*
-     * ET IL DOIT S'OUVRIR. Toucher le porteur ne consomme rien : si le choix
-     * n'apparaît jamais, le joueur scripté retouche la même case pour
-     * toujours — mesuré, 3 689 fois, le match encore à huit possessions en
-     * première période, et l'Action a mis sept minutes à mourir sur une
-     * assertion qui ne nommait pas la cause. Un test qui tourne en rond est
-     * aussi faux qu'un sélecteur qui ne matche rien : il doit DIRE que la
-     * case allumée ne fait rien, tout de suite.
-     */
-    if (etat.duel === dernierDuel && ++duelsSecs > 12) {
-      errors.push(`la case du porteur adverse (${etat.duel}) s'allume mais le duel ne s'ouvre jamais : ${duelsSecs} touchers, aucun geste offert`);
-      break;
+  if (etat.annuler) { await page.click('#tableModal .t-annuler'); await page.waitForTimeout(50); continue; }
+  if (etat.choisie) {
+    const n = (essaisCeTour.get(etat.choisie) || 0) + 1;
+    essaisCeTour.set(etat.choisie, n);
+    const porte = etat.choisie === etat.porteur;
+    if (n > 6) { await page.click('#tableModal .t-reposer'); await page.waitForTimeout(50); continue; }
+    if (porte && etat.gestes.some(g => g.g === 'passe') && dé() < 0.35) { await geste('passe'); continue; }
+    // LE DUEL SE CHERCHE EXPRÈS (S46) : le porteur adverse à portée, on le vise toujours ; un autre adversaire, une fois sur deux.
+    const surPorteur = !!etat.porteurAdverse && etat.cibles.includes(etat.porteurAdverse);
+    if (!porte && etat.cibles.length && (surPorteur || dé() < 0.5)) { if (surPorteur) occasionsDuel++; await page.click(caseDe(surPorteur ? etat.porteurAdverse : etat.cibles[0])); await page.waitForTimeout(50); continue; }
+    // Une case hachurée s'arme au premier toucher (sa chance se lit dans la ligne), et se joue au second.
+    if (etat.paris.length && dé() < 0.25) { await page.click(caseDe(etat.paris[Math.floor(dé() * etat.paris.length)])); await page.waitForTimeout(50); continue; }
+    if (etat.offres.length) {
+      // LE PORTEUR MONTE (S41) : la case la plus proche du filet du haut.
+      let quoi = etat.offres[Math.floor(dé() * etat.offres.length)];
+      if (porte) for (const rc of etat.offres) if (+rc.split(',')[0] < +quoi.split(',')[0]) quoi = rc;
+      await page.click(caseDe(quoi)); gestes++; gesteAvant = true; await page.waitForTimeout(60); continue;
     }
-    if (etat.duel !== dernierDuel) { dernierDuel = etat.duel; duelsSecs = 0; }
-    occasionsDuel++;
-    await page.click(caseDe(etat.duel));
-    gestes++; await page.waitForTimeout(50); continue;
+    const autres = etat.gestes.filter(g => g.g !== 'patin');
+    if (autres.length) { await geste(autres[Math.floor(dé() * autres.length)].g); continue; }
+    await page.click('#tableModal .t-reposer'); await page.waitForTimeout(50); continue;
   }
-  if (etat.contacts && dé() < 0.45) {
-    await page.click(caseDe(etat.contactsCases[Math.floor(dé() * etat.contacts)]));
-    gestes++; await page.waitForTimeout(50); continue;
+  // AVEC LA RONDELLE, ON PREND LE PORTEUR (S75b) ; sinon la première tuile qu'on n'a pas usée.
+  const libres = etat.tuiles.filter(r => (essaisCeTour.get(r) || 0) <= 6);
+  if (libres.length) {
+    const r = libres.includes(etat.porteur) ? etat.porteur : libres[0];
+    await page.click(`#tableModal .t-tuile[data-tuile="${r}"]`); pieces++; await page.waitForTimeout(320); continue;   // la loupe glisse 260 ms
   }
-  if (etat.tir) { await page.click('#tableModal [data-geste="tir"]'); gestes++; await page.waitForTimeout(50); continue; }
-  /*
-   * AVEC LA RONDELLE, ON PREND LE PORTEUR (S75b). Le joueur scripté prenait
-   * la première pièce jouable, rarement celle qui porte : sous certaines
-   * graines il ne tirait jamais, et l'assertion « le tir a été offert »
-   * tombait avec le tempo (treize possessions : trois graines sur sept sans
-   * un seul tir offert, pour une carte qui l'offre très bien). Un joueur
-   * qui a la rondelle la joue ; le test aussi. Trois essais au plus sur la
-   * même case, pour ne jamais tourner en rond.
-   */
-  if (etat.porteurJouable && !etat.modeOn) {
-    if (etat.porteurJouable !== dernierPorteur) { dernierPorteur = etat.porteurJouable; essaisPorteur = 0; }
-    if (++essaisPorteur <= 3) { await page.click(caseDe(etat.porteurJouable)); pieces++; await page.waitForTimeout(50); continue; }
-  }
-  if (etat.offres && dé() < 0.62) {
-    /*
-     * LE PORTEUR MONTE (S41). Un patin tiré au sort ne traverse jamais une
-     * glace de seize rangées : le joueur scripté ne tirait plus, et le
-     * chemin du tir humain restait sans test. Avec la rondelle, on prend la
-     * case allumée la plus proche du filet adverse (la rangée la plus basse).
-     */
-    let quoi = etat.offresCases[Math.floor(dé() * etat.offres)];
-    if (etat.porteur) {
-      for (const rc of etat.offresCases) if (+rc.split(',')[0] < +quoi.split(',')[0]) quoi = rc;
-    }
-    await page.click(caseDe(quoi));
-    gestes++; await page.waitForTimeout(50); continue;
-  }
-  if (etat.autres.length) {
-    const n = await page.$$('#tableModal [data-geste]');
-    await n[Math.floor(dé() * n.length)].click();
-    gestes++; gesteAvant = true; await page.waitForTimeout(50); continue;
-  }
-  if (etat.offres) {
-    await page.click(caseDe(etat.offresCases[Math.floor(dé() * etat.offres)]));
-    gestes++; gesteAvant = true; await page.waitForTimeout(50); continue;
-  }
-  if (etat.jouables) {
-    const piece = !modesVus.has('passe') && etat.porteurJouable ? etat.porteurJouable : etat.jouablesCases[0];
-    await page.click(caseDe(piece)); pieces++; await page.waitForTimeout(50); continue;
-  }
-  // LE TOUR D'ÉQUIPE (V37) : quand plus aucune pièce n'a rien à jouer, on finit son tour.
+  // LE TOUR D'ÉQUIPE (V37) : quand plus aucune tuile ne se touche, on finit son tour.
   if (etat.finir && etat.finir.trim() !== 'Finir mon tour') passerMal = etat.finir.trim();
-  const fa = await page.$('#tableModal .t-finir');
-  if (fa) { await fa.click(); activationsFinies++; await page.waitForTimeout(60); continue; }
-  break;
+  await page.click('#tableModal .t-finir'); activationsFinies++; await page.waitForTimeout(60);
 }
 
 const pointage = await page.textContent('#tableModal .tb-score').catch(() => '');
@@ -789,8 +614,10 @@ console.log(`   gestes offerts par la carte : ${[...vus].sort().join(', ') || 'a
 console.log(`   fins de tour lues pendant le tour adverse : ${[...motsFin].join(' · ') || 'aucune'}`);
 if (!motsFin.size) errors.push('la barre ne dit jamais pourquoi mon tour a fini pendant le tour adverse');
 if (passerMal) errors.push(`le bouton qui finit le tour dit « ${passerMal} » au lieu de « Finir mon tour »`);
-console.log(`   modes offerts : ${[...modesVus].sort().join(', ') || 'aucun'} · ${modesJoues} joués par mode, ${degagements} dégagement(s), ${sauts} verdict(s) sautés en touchant la glace`);
-if (!modesVus.has('deplacer') || !modesVus.has('passe')) errors.push(`les modes Patiner et Passer n'ont pas tous deux été offerts : ${[...modesVus].join(', ')}`);
+console.log(`   ${armees} case(s) hachurée(s) armée(s) puis jouée(s), ${sauts} verdict(s) sautés en touchant la glace, des tuiles « en jeu » ${enJeuVu} fois`);
+if (!vus.has('patin') || !vus.has('passe')) errors.push(`Patiner et Passer n'ont pas tous deux été offerts : ${[...vus].join(', ')}`);
+/* RIEN D'ÉCRIT SUR LA GLACE (V37, tranche 2 ; JP, 18 déc. : *pas de texte par dessus le jeu*) : lu à chaque tour du joueur scripté. */
+if (texteSurGlace) errors.push(`du texte sur la glace : « ${texteSurGlace} »`);
 /*
  * CE QU'ON AFFIRME, ET CE QU'ON SE CONTENTE DE RAPPORTER.
  *
@@ -848,12 +675,12 @@ if (gestes < 15) errors.push(`seulement ${gestes} gestes joués sur le plateau :
   console.log(`   le pointage suit la rondelle : ${P.changements} but(s) au tableau, ${P.enAvance.length} en avance · le haut de la glace : ${P.hauts.join(', ')} px`);
   if (P.enAvance.length) errors.push(`le pointage a changé avant que la rondelle arrive : ${P.enAvance.slice(0, 3).join(' ; ')}`);
   if (P.hauts.length > 1) errors.push(`la glace a sauté pendant le match : son haut a pris ${P.hauts.join(', ')} px`);
-  console.log(`   la barre du bas sur la glace : ${barreSurGlace.n} fois${barreSurGlace.n ? `, jusqu'à ${barreSurGlace.pire} px (${barreSurGlace.ou})` : ''}`);
-  if (barreSurGlace.n) errors.push(`la barre du bas a couvert la glace ${barreSurGlace.n} fois, jusqu'à ${barreSurGlace.pire} px (${barreSurGlace.ou})`);
+  console.log(`   le panneau sur le plateau : ${barreSurGlace.n} fois${barreSurGlace.n ? `, jusqu'à ${barreSurGlace.pire} px` : ''}`);
+  if (barreSurGlace.n) errors.push(`le panneau a couvert le plateau ${barreSurGlace.n} fois, jusqu'à ${barreSurGlace.pire} px`);
   const Q = await page.evaluate(() => window.__point);
   console.log(`   le point du porteur suit la rondelle : ${Q.images} images regardées, ${Q.ecarts} avec un écart de plus d'une case et demie${Q.ecarts ? ` (jusqu'à ${Q.pire.toFixed(1)})` : ''}`);
   if (!Q.images) errors.push('le point du porteur n\'a jamais été regardé : le contrôle ne contrôle rien');
-  if (Q.ecarts) errors.push(`le point du porteur a devancé la rondelle sur ${Q.ecarts} image(s), jusqu'à ${Q.pire.toFixed(1)} cases`);
+  if (Q.ecarts) errors.push(`le point du porteur a devancé la rondelle sur ${Q.ecarts} image(s), jusqu'à ${Q.pire.toFixed(1)} cases ; la première : ${Q.ex}`);
 }
 await page.screenshot({ path: 'scripts/smoke-table.png' });
 
@@ -1028,12 +855,6 @@ const rangees = await page.$$eval('#gameModal .tbl tbody tr', l => l.length);
 console.log(`5. bilan : « ${verdict} » · ${rangees} rangées de tableau`);
 if (!verdict) errors.push('le bilan du tournoi ne nomme pas de champion');
 await page.screenshot({ path: 'scripts/smoke-table-bilan.png' });
-
-if (menuMenti) errors.push(`la carte de commandes est en retard d'un rendu : ${menuMenti}`);
-else console.log('   la carte de commandes nomme toujours la pièce choisie');
-if (carteSurGlace) errors.push('une carte de commandes s\'est posée sur la glace : les gestes vivent sous le jeu');
-if (sansIcone) errors.push(`${sansIcone} geste(s) sans icône dans la barre`);
-if (!carteSurGlace && !sansIcone) console.log('   les gestes sous la glace, chacun avec son icône');
 
 console.log(errors.length ? `\n6. ÉCHEC — ${errors.length} erreur(s) :\n  ${errors.join('\n  ')}` : '\n6. zéro erreur console ✓');
 await browser.close();
