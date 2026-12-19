@@ -116,6 +116,7 @@ Dans `tout.mjs` (les rapides, moins de quinze secondes chacun ; le CI les encha�
 ```
 check_glace             la position d'un tir lue de la feuille, le danger, les icônes du tireur
 check_physique          Sur glace : la rondelle, la bande, le patineur, la lame, le filet, le gardien, le choc, la graine ; le match de l'IA, les règles sur des scènes
+check_glace_sauvegarde  Sur glace : un match gardé au sifflet et relu finit au bit près comme l'original ; le stockage de l'écran (cap82_glace_match)
 check_formation         La formation (js/formation.js) : la table rend ses postes, le miroir, rien ne saute à la bleue, le partage des postes, les zones ; puis des matchs de l'IA : l'ailier de son côté, les couloirs tenus, pas d'amas (≈ 20 s, FORMATION_MATCHS)
 check_prolongation      la prolongation, les tirs de barrage, la mort subite
 check_cotes             les cotes sur 20 : tranches, cloche, six axes, trois pour un gardien

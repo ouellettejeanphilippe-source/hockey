@@ -9,7 +9,9 @@
  * moins. Un navigateur sans `CompressionStream` écrit `cles` tel quel, et ne lit pas `gz` : il le dit, et ne touche à rien.
  *
  * CE QUI SUIT : la run du Rogue, ses médailles et son Club (`cap82_rogue`), le cartable, les parties du 82-0 et de Sur
- * table avec leur index, le palmarès. CE QUI RESTE À L'APPAREIL : les options (le son, la palette), les caches, le jeton.
+ * table avec leur index, le palmarès. CE QUI RESTE À L'APPAREIL : les options (le son, la palette), les caches, le jeton,
+ * l'affiche de Sur glace et son match qui attend (`cap82_glace`, `cap82_glace_match` : récrit à chaque sifflet, il
+ * mettrait les deux appareils en conflit pour un match qui ne compte pour aucune partie).
  *
  * QUI GAGNE (`decider`). Chaque appareil retient l'empreinte de la dernière sauvegarde qu'il a vue pareille des deux côtés
  * (`base`).
