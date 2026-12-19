@@ -32,7 +32,7 @@ const GEO = {
   CGS: ['Oakland', 'Californie', 37.75, -122.20, 10, 3],
 };
 /* Les seuils : un voisin est à une nuit d'autobus ; l'altitude, celle où les visiteurs manquent de souffle. */
-export const GEOGRAPHIE = { VOISIN_KM: 650, ALTITUDE_M: 1000 };
+const GEOGRAPHIE = { VOISIN_KM: 650, ALTITUDE_M: 1000 };
 
 /* Où joue un club : { ville, region, lat, lon, alt, fuseau }, ou null pour un club que la table ne connaît pas. */
 export function lieuDe(tag) {

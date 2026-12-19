@@ -117,6 +117,8 @@ let rendus = 0, rendusDonnes = 0, jambesPerdues = 0, nets = [];
 gardes.forEach((R0, n) => {
   const M = ouvrir(R0), h = M.humain, lire = enLisant(`rendu:${n}`);
   for (const c of ['A', 'B']) M[c].poses = Object.assign([], { push(...xs) { for (const x of xs) x.expire = -1; return Array.prototype.push.apply(this, xs); } });
+  // V36 : au lot épuré, seul le plombier coûte des jambes ; deux cartes qui en coûtent, en main, donnent de quoi juger.
+  M[h].main.push({ id: `cout1:${n}`, cle: 'plombier' }, { id: `cout2:${n}`, cle: 'contre' });
   for (let k = 0; !M.fini && k < 300; k++) {
     const m = M.attente.m[h], cartes = m.options.filter(o => o.sorte === 'carte' && o.unite && o.carte), o = cartes.length ? cartes[k % cartes.length] : null;
     if (!o) { avancer(M, lire(M)); continue; }
@@ -134,7 +136,10 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
 
 /* Deux exemplaires de la même carte en main : en poser un n'en pose qu'un, la jumelle attend au bout de la rangée (« Pas à cet arrêt »), éteinte, et dit pourquoi. */
 {
-  const M = ouvrir(gardes[0]), h = M.humain, S = M[h], m = M.attente.m[h], o = m.options.find(y => y.sorte === 'carte' && y.carte);
+  // Le premier arrêt où une carte s'offre (V36 : une carte a un seul moment, le premier arrêt n'en offre pas toujours).
+  const carteA = M => M.attente && M.attente.m[M.humain].options.find(y => y.sorte === 'carte' && y.carte);
+  const M = (() => { for (const R0 of gardes) { const M = ouvrir(R0), lire = enLisant('jumelle'); for (let k = 0; !M.fini && k < 300 && !carteA(M); k++) avancer(M, lire(M)); if (carteA(M)) return M; } return null; })();
+  const h = M.humain, S = M[h], m = M.attente.m[h], o = carteA(M);
   const html = pris => { X.E = { feuille: { sorte: 'moment', pris } }; return feuilleHtml(M); };
   const posees = s => (s.match(/<div class="cj-rangee"(.*)/s) || ['', ''])[1].split('aria-pressed="true"').length - 1, auBout = s => (s.match(/<div class="cj-groupe pas">(.*)/s) || ['', ''])[1];
   S.main.push({ id: 'jumelle', cle: o.carte.cle });
