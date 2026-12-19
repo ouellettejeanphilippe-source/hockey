@@ -18,7 +18,7 @@ import { actionsDisponibles } from './actions.js';
 import { avecHasardIsole, getPersonKey, getPlayerKey, nouvelleGraine } from './sim.js';
 import { leurJeuEnStats, poserClubLu } from './impact.js';
 import { chargerCoachs, lotoDesCoachs } from './coachs-reels.js';
-import { ecrireMeta, lireMeta, payerEcussons, rangDePrestige, voiesOuvertes, cranOuvert, ouvrirUneVoie, solderLesDeblocages, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, controleDuMeta } from './rogue.js';
+import { ecrireMeta, lireMeta, payerEcussons, rangDePrestige, voiesOuvertes, cranOuvert, ouvrirUneVoie, solderLesDeblocages, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, controleDuMeta, prochaineMarche } from './rogue.js';
 import { VOIES } from './coachs.js';
 import { rayonsDuClub, prendreAuClub, nomDuClub } from './club.js';
 import { ajouterAuCartable, albumDuCartable, coachAuCartable, coachsDuCartable, graverAuCartable, joueursDuCartable } from './cartable.js';
@@ -549,7 +549,11 @@ function finDeLaRun() {
   V.medailles = lireMeta().ecussons || 0;
   const meneur = effectifDe(S).filter(p => p.p !== 'G').map(p => [p, R.stats[getPlayerKey(p)] || [0, 0, 0]]).sort((a, b) => (b[1][1] + b[1][2]) - (a[1][1] + a[1][2]))[0];
   V.etoile = meneur && meneur[1][0] ? { p: meneur[0], mot: `${meneur[1][1]} buts, ${meneur[1][1] + meneur[1][2]} points en ${meneur[1][0]} matchs` } : null;
+  // Ce que la run vient d'acheter (l'audit des modes, 19 déc. 2026) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent.
+  const avant = joueursDuCartable().length;
   ajouterAuCartable(effectifDe(S).map(x => ({ cle: getPlayerKey(x), rar: 'commune' })), { doublons: false });
+  V.neufs = joueursDuCartable().length - avant;
+  V.approche = prochaineMarche(lireMeta());
   graverAuCartable(R.galons, R.graine);
   garder();
 }

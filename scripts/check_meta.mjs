@@ -24,7 +24,7 @@ globalThis.localStorage = {
   removeItem: k => { memoire.delete(k); },
 };
 const { lireMeta, ecrireMeta, PRESTIGES, EXIGENCES, PRIME_EXIGENCE, ecussonsAVie, rangDePrestige, voiesOuvertes, prixDeLaVoie, ouvrirUneVoie, payerEcussons,
-  exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta } = await import('../js/rogue.js');
+  exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta, prochaineMarche } = await import('../js/rogue.js');
 const { rayonsDuClub, prendreAuClub, nomDuClub } = await import('../js/club.js');
 const { LEGENDES, graverAuCartable, legendesDe, ajouterAuCartable, albumDuCartable, coachAuCartable } = await import('../js/cartable.js');
 const { lotoDesCoachs } = await import('../js/coachs-reels.js');
@@ -33,6 +33,20 @@ const { RUN, creerLaRun, reglesDe, medaillesDe } = await import('../js/run.js');
 const { jouerLaRun, DONNEES } = await import('./lib/run_robot.mjs');
 const COACHS = JSON.parse(fs.readFileSync(new URL('../data/coachs.json', import.meta.url), 'utf8'));
 const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), ...m }); return lireMeta(); };
+
+/*
+ * 0b. CE QUE TES MÉDAILLES APPROCHENT (l'audit des modes, 19 déc. 2026) : l'écran de fin dit la marche du Contrôle la moins
+ * chère qui reste, et ce qu'il manque ; rien quand tout est au bout.
+ */
+{
+  const moinsChere = m => Math.min(...Object.keys(AMELIORATIONS).map(k => prixDeLAmelioration(m, k)).filter(p => p != null));
+  const vide = { ecussons: 3 }, x = prochaineMarche(vide);
+  exiger('la fin dit la marche la moins chère qui reste, et ce qu\'il manque', !!x && x.prix === moinsChere(vide) && x.manque === x.prix - 3 && x.marche === 1 && x.nom === AMELIORATIONS[x.cle].nom, JSON.stringify(x));
+  const montee = { ecussons: 500, ameliorations: { [x.cle]: 1 } }, y = prochaineMarche(montee);
+  exiger('une marche prise, la suivante compte ; assez de médailles, il ne manque rien', !!y && y.prix === moinsChere(montee) && y.manque === 0 && (y.cle !== x.cle || y.marche === 2), JSON.stringify(y));
+  const tout = { ecussons: 0, ameliorations: Object.fromEntries(Object.entries(AMELIORATIONS).map(([k, a]) => [k, a.prix.length])) };
+  exiger('tout au bout : rien à approcher', prochaineMarche(tout) === null);
+}
 
 /* ---------- 0. le contrôle (V33) : la première run part pauvre, chaque marche s'achète ---------- */
 {
