@@ -1109,7 +1109,7 @@ body.menu-ouvert { overflow: hidden; }
 .menu-sous { margin-top: var(--esp-3); color: var(--encre-2); font-size: var(--t-3); }
 
 /* ---- Le titre tient en un écran : le nom, le rail des affiches, ses points, le pied ---- */
-.menu-ecran { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: 100dvh; padding-top: var(--safe-top); }
+.menu-ecran { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; min-height: 100dvh; padding-top: var(--safe-top); }
 /* Le rail : une affiche à la fois au téléphone, la suivante qui dépasse ; il s'arrête sur chacune. */
 .placards { display: flex; gap: var(--esp-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 max(var(--esp-4), calc(50% - 160px)); }
 .placards::-webkit-scrollbar { display: none; }
@@ -1150,6 +1150,12 @@ body.menu-ouvert { overflow: hidden; }
   .placard { width: min(340px, 30vw); grid-template-rows: minmax(340px, 620px) auto; align-content: center; }
   .placards-points { visibility: hidden; }
 }
+/* La consigne d'installation (js/garde.js) : une ligne discrète sous les points, quand il y a une partie à protéger ; le ✕
+   la ferme pour de bon. */
+.menu-consigne { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 0 var(--esp-2); max-width: 46ch; margin: var(--esp-3) auto 0; padding: 0 var(--esp-4); color: var(--encre-2); font-size: var(--t-2); line-height: 1.4; text-align: center; text-wrap: pretty; }
+.menu-consigne .btn { min-height: 44px; }
+.menu-consigne-x { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--encre-3); font-size: var(--t-3); }
+.menu-consigne-x:hover { color: var(--or-vif); }
 
 /* ---- Le pied : les parties, la synchro, Options, Règles, la version au bout ---- */
 .menu-pied { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 var(--esp-4); padding: var(--esp-2) var(--esp-4) calc(var(--esp-3) + var(--safe-bas)); }
