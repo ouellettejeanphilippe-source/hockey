@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V36 · La carte se lit dans la main — trois maquettes</title><style>
+<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V36 · La carte se lit dans la main — AC retenue</title><style>
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); }
 @font-face { font-family: "Manrope"; font-weight: 400 800; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); }
@@ -29,8 +29,38 @@ figcaption a { font-weight: 800; }
 .reco { padding: 16px 20px; border-left: 4px solid var(--or); background: var(--fond-2); border-radius: 0 12px 12px 0; max-width: 980px; }
 </style></head><body>
 <h1>V36 · La carte se lit dans la main</h1>
-<p>JP, 18 déc. 2026 : <q>Le UI pour les cartes, c'est épouvantable comme joueur.</q> Sa direction, tranchée sur carte : <b>la carte se lit dans la main</b> (un nom lisible, une ligne d'effet chiffrée, le prix, la cible ; un toucher choisit et montre l'aperçu sur la glace, un second joue). Puis, le même jour : <q>Pas de texte par dessus le jeu, visuel plus clean et lisible.</q> Trois maquettes, trois partis pris pour tenir les deux. Le devis : <a href="../refonte-v36-main-lisible.md">docs/refonte-v36-main-lisible.md</a>.</p>
+<p>JP, 18 déc. 2026 : <q>Le UI pour les cartes, c'est épouvantable comme joueur.</q> Sa direction, tranchée sur carte : <b>la carte se lit dans la main</b> (un nom lisible, une ligne d'effet chiffrée, le prix, la cible ; un toucher choisit et montre l'aperçu sur la glace, un second joue). Puis, le même jour : <q>Pas de texte par dessus le jeu, visuel plus clean et lisible.</q> Trois maquettes, trois partis pris pour tenir les deux ; JP a retenu un mélange, AC, ci-dessous. Le devis : <a href="../refonte-v36-main-lisible.md">docs/refonte-v36-main-lisible.md</a>.</p>
 
+<h2>AC · La rangée de A, le verso de C — retenue par JP, 18 déc. 2026</h2>
+<p>JP, sur carte, après avoir vu les trois : <q>la rangée de A, le verso de C</q>. La glace debout et la rangée de cartes debout (5:7, 128 px au téléphone) qui glisse sous elle, comme dans A ; chaque carte s'y montre par <b>son dos lisible</b>, comme dans C : le dos d'une carte de hockey (le carton brut et son grain, le cadre imprimé à la couleur du genre, le numéro dans son rond, qui est ici le prix), le nom en tête, la ligne d'effet chiffrée, le tableau (vise, coûte, durée), la boîte du bas (la condition, remplie ✓ ou non ✗, ou le moment), l'usage et le niveau au pied. On lit tout sans toucher. <b>C'est la cible du code.</b> <a href="v36-main-ac.html">Ouvrir AC</a>.</p>
+<ul>
+  <li><b>La carte choisie</b> se soulève de 10 px, son cadre s'allume d'or (un liseré et un halo), et son pied devient « Touche : jouer ». Sur la glace, rien d'écrit : Audette s'allume, son trio en halo, Roy cerclé de rouge, la flèche vers le filet ; la ligne sous la glace dit le chiffre.</li>
+  <li><b>« Pas à cet arrêt »</b> : au bout de la rangée, éteintes, leur raison dans la boîte du bas (on la lit sans toucher, et elles ne prennent jamais la place d'une carte jouable, qui sont devant) ; en tête de la rangée, un compteur « Pas à cet arrêt 2 › » (44 px) y mène d'un toucher, et une tuile « ‹ 6 jouables » ramène au début. Replier derrière un compteur aurait coûté un toucher pour lire la raison.</li>
+  <li><b>L'illustration</b> ne se voit plus dans la main. Elle se voit quand la carte est jouée (elle se retourne : son recto, son icône, son nom, jusqu'au prochain arrêt), en grand au toucher long, à l'ouverture d'une pochette, à Alignement › Paquet et à la collection.</li>
+</ul>
+<div class="boite"><table>
+<tr><th>Mesuré (Chromium)</th><th>390 × 844</th><th>360 × 640</th><th>1440 × 900</th></tr>
+<tr><td>Carte</td><td class="n">128 × 179</td><td class="n">128 × 179</td><td class="n">150 × 210</td></tr>
+<tr><td>Nom</td><td class="n">13 px, 3 lignes au plus (le pire, 39 lettres : 3)</td><td class="n">13 px, 3 lignes</td><td class="n">15 px, 3 lignes</td></tr>
+<tr><td>Ligne d'effet</td><td class="n">13 px, 1 ligne (2 pour « 80 % · très dangereuse »)</td><td class="n">13 px</td><td class="n">15 px</td></tr>
+<tr><td>Vise, coûte, durée, la boîte</td><td class="n">12 px</td><td class="n">12 px</td><td class="n">13 px</td></tr>
+<tr><td>Cartes entières à l'écran</td><td class="n">2, la 3e dépasse</td><td class="n">2, la 3e dépasse</td><td class="n">8 sur 8</td></tr>
+<tr><td>La glace</td><td class="n">debout 132 × 310</td><td class="n">couchée 344 × 146 (ce qui cède ; « qui saute » se plie)</td><td class="n">debout 142 × 335, la colonne de gauche</td></tr>
+<tr><td>Lire puis jouer une carte</td><td class="n" colspan="3">2 touchers jusqu'à la reprise (aujourd'hui 4) ; lire une carte, ou pourquoi elle ne joue pas : 0</td></tr>
+</table></div>
+<p>Aux 18 rendus (six états, trois tailles) : aucun texte sous 12 px, aucun nom coupé, aucune cible sous 44 × 44, rien hors de l'écran, aucune page qui défile, aucun texte sur la glace.</p>
+<div class="rang">
+  <figure><img src="v36/ac-repos-390x844.png" alt="AC au repos"><figcaption>Au repos · <a href="v36-main-ac.html#repos">en vrai</a></figcaption></figure>
+  <figure><img src="v36/ac-choisie-390x844.png" alt="AC, La réplique choisie, soulevée, cadre d'or"><figcaption>Choisie : elle se soulève, son cadre s'allume · <a href="v36-main-ac.html#choisie">en vrai</a></figcaption></figure>
+  <figure><img src="v36/ac-pas-390x844.png" alt="AC, le bout de la rangée : pas à cet arrêt"><figcaption>Le bout de la rangée : « Pas à cet arrêt » · <a href="v36-main-ac.html#pas">en vrai</a></figcaption></figure>
+  <figure><img src="v36/ac-jouee-390x844.png" alt="AC, jouée : les cartes se retournent"><figcaption>Jouée : la carte se retourne, son illustration · <a href="v36-main-ac.html#jouee">en vrai</a></figcaption></figure>
+  <figure><img src="v36/ac-duree-390x844.png" alt="AC, la durée"><figcaption>La durée court · <a href="v36-main-ac.html#duree">en vrai</a></figcaption></figure>
+  <figure><img src="v36/ac-vide-390x844.png" alt="AC, aucune carte jouable"><figcaption>Aucune carte jouable · <a href="v36-main-ac.html#vide">en vrai</a></figcaption></figure>
+  <figure class="court"><img src="v36/ac-choisie-360x640.png" alt="AC à 360 × 640"><figcaption>360 × 640</figcaption></figure>
+  <figure class="large"><img src="v36/ac-choisie-1440x900.png" alt="AC à 1440 × 900"><figcaption>1440 × 900</figcaption></figure>
+</div>
+
+<h2>Les trois maquettes d'avant le choix</h2>
 <h3>Le constat (l'écran d'aujourd'hui, js/arret.js <code>momentHtml</code>)</h3>
 <ul>
   <li>Une carte de la main fait 96 px de large (78 px sur écran court) ; son nom rétrécit avec sa longueur : environ 6 px en médiane, 150 noms sur 193 sous 8 px. La cible est cachée sous 220 px ; ni l'effet, ni le prix, ni le moment, ni la condition ne sont sur la face.</li>
@@ -121,7 +151,7 @@ figcaption a { font-weight: 800; }
 <tr><td><code>.cj-liens</code> (« Détail », « Paquet »), <code>.cj-detail</code></td><td>« Paquet » dans le bas ; « Détail » part : la situation est la ligne du haut, et en grand écran la colonne de gauche dit le reste</td></tr>
 </table></div>
 
-<h2>Ma recommandation</h2>
+<h2>Ma recommandation, avant le choix</h2>
 <div class="reco"><p><b>B, la carte couchée.</b> Mesurée, c'est elle qui se lit le mieux : le nom à 15 px sur deux lignes au plus (le pire nom du jeu compris), l'effet à 15 px sur une ligne, trois cartes entières à l'écran, et la plus grande glace debout au téléphone (163 × 383). Elle reste une vraie carte de hockey (le carton couché existe déjà pour les joueurs). Elle coûte deux règles à redemander : le carton 5:7 des cartes de jeu et la main du bas. Si JP tient à ces deux règles, A : elle les garde toutes, au prix d'un nom à 14 px sur trois lignes et d'une carte et demie de moins à l'écran. C est la plus dense (tout se compare d'un coup) mais la plus serrée à lire, et elle couche la glace au téléphone.</p>
-<p><b>La question à JP</b> : laquelle des trois pour la main de l'arrêt, ou quel mélange ?</p></div>
+<p><b>Tranché par JP, 18 déc. 2026</b> : un mélange, « la rangée de A, le verso de C » (AC, en tête de cette page).</p></div>
 </body></html>
