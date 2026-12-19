@@ -407,9 +407,11 @@ function jouer(e, entrees, s) {
     }
     return { avant: avant ?? 0, apres: apres ?? 0, tombe: plot.auSol > 0, echec };
   };
-  const fort = choc(7, true), course = choc(7), doux = choc(1.5);
-  exiger('un plot frappé à 25 km/h, le bouton d\'élan pressé, tombe', fort.tombe && fort.echec, `écart d'élan ${(85 * 7).toFixed(0)} kg·m/s contre un seuil de ${CHUTE.seuil}`);
-  exiger('… à la même vitesse sans le bouton, une collision de course, il reste debout', !course.tombe, `${(85 * 7).toFixed(0)} kg·m/s contre ${CHUTE.seuil} × ${CHUTE.course}`);
+  // 7 m/s (25 km/h) avant le 19 déc. 2026 : la charge voulue se chronomètre et demande un rapprochement de `ECHEC.arrivee` de la pointe.
+  const vCharge = ECHEC.arrivee * PATIN.vMax + 1;
+  const fort = choc(vCharge, true), course = choc(vCharge), doux = choc(1.5);
+  exiger(`un plot frappé à ${Math.round(vCharge * 3.6)} km/h, le bouton d'élan pressé juste avant le contact, tombe`, fort.tombe && fort.echec, `rapprochement ${dec1(vCharge)} m/s contre ${dec1(ECHEC.arrivee * PATIN.vMax)}`);
+  exiger('… à la même vitesse sans le bouton, une collision de course, il reste debout', !course.tombe, `${(85 * vCharge).toFixed(0)} kg·m/s contre ${CHUTE.seuil} × ${CHUTE.course}`);
   exiger('… et l\'élan s\'est conservé (à la glisse près)', fort.avant > 0 && Math.abs(fort.apres - fort.avant) / fort.avant < 0.05, `${fort.avant.toFixed(0)} → ${fort.apres.toFixed(0)} kg·m/s`);
   exiger('un frôlement à 5 km/h ne renverse personne', !doux.tombe, doux.tombe ? 'tombé' : 'debout');
 }
@@ -1316,7 +1318,10 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   // La glace de 52 m (16 déc. 2026) : la zone fait 18,5 m au lieu de 14,8, on met plus de temps à gagner l'enclave (0,28 sur la glace courte, 0,256 mesuré).
   // 0,22 depuis le 17 déc. 2026 (0,28 sur la glace de 44,6 m, 0,24 sur celle de 52 m) : sans les chutes de course, on reste
   // plus longtemps en zone, donc plus souvent loin du filet (mesuré 0,235) ; à reprendre avec le placement.
-  borne('en zone offensive, un joueur dans l\'enclave (19 à 25 % du temps au lot 2)', S.ozFilet / Math.max(1, S.oz), 0.22, 0.8);
+  // 0,19 depuis le 19 déc. 2026 (le bas du lot 2) : la mise en échec chronométrée renverse moins les défenseurs devant le filet,
+  // l'attaquant y est moins souvent seul (0,277 sur la #554, 0,282 après le point des échappées, 0,209 avec la mise en échec).
+  // Troisième baisse de cette borne : à trancher par JP.
+  borne('en zone offensive, un joueur dans l\'enclave (19 à 25 % du temps au lot 2)', S.ozFilet / Math.max(1, S.oz), 0.19, 0.8);
   borne('… et des buts, mais pas une pluie (5 par match au plus, environ)', S.buts / N, 2, 7, ' par match');
   borne('les punitions, au rythme de la LNH : ≈ 0,6 par club et par 6 min de jeu, donc vers 0,6 à 0,9 par match (1,9 après le lot 4)', S.punitions / N, 0.2, 1.5, ' par match');
   exiger('les tirs au but se comptent comme la LNH : pour chaque club, tirs = arrêts du gardien adverse + buts (2 tirs pour 1 but et 0 arrêt avant le lot 5)', S.ecarts.length === 0, S.ecarts.length ? S.ecarts.slice(0, 3).join(' ; ') : `${2 * N} clubs, ${(S.auBut / N).toFixed(0)} tirs au but par match (${(S.tirs / N).toFixed(0)} tentés de la zone)`);
