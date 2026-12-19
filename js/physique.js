@@ -79,7 +79,7 @@ export const PATIN = {
   croise: 1.25,     // les croisés : la poussée bonifiée quand on tourne à vitesse moyenne
   recul: 0.8,       // à reculons, la pointe et la poussée valent ça du droit
   bande: 0.15,      // ce que le patineur rend sur la bande
-  sol: 1.4,         // le temps au sol après une chute, s
+  sol: 2.0,         // le temps au sol après une chute, s (1,4 avant le 19 déc. 2026 ; NHL 94 : 2,3 à 2,5 s, mais le jeu court de 6 min ne doit pas se vider)
   // L'ÉCART ENTRE DEUX PATINEURS (JP, 1er nov. : *que les joueurs soient pas trop différents côté vitesse, pour éviter que
   // ça soit injouable, les défenseurs étant naturellement plus gros*) : la cote ne bouge la pointe et la poussée que de
   // ±`ecart` entre un 1 et un 20 (±17 % avant), le trait de vitesse en ajoute la moitié, et le poids ne change le virage
@@ -328,7 +328,7 @@ export const RUDESSE = { portee: 1.5, recul: 0.4, ia: 0.02 };
  */
 export const PLONGE = { duree: 1.1, long: 1.7, epais: 0.2, haut: 0.35 };
 export const BAGARRE = { gros: 3, chance: 0.75, robuste: 11, pim: 1.0, pimMin: 0.3, pimMax: 3, duree: 3.5, cadence: 5, minutes: 5 };
-const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0 };   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
+export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.15, arrivee: 0.7 };   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
 // La fatigue d'une présence : ce qu'elle coûte par seconde, ce que le banc rend, quand on change à l'arrêt ; À LA VOLÉE (le lot 3),
 // la ligne dont les jambes passent sous `volee` file au banc si une ligne du banc en a `frais` (js/glace-ia.js le décide).
 export const JAMBES = { usure: 1.8, repos: 6, changement: 55, presence: 45, volee: 60, frais: 80 };
@@ -864,8 +864,10 @@ function collisions(etat, ev) {
       b.vx += jn * nx / b.masse; b.vy += jn * ny / b.masse;
     }
     const ecart = qa - qb;
-    if (Math.abs(ecart) <= CHUTE.seuil * 0.8) continue;
-    const frappeur = ecart > 0 ? a : b, frappe = ecart > 0 ? b : a;
+    // Celui qui s'élance (le bouton d'élan, l'autre non) est le frappeur, quel que soit l'écart des élans (19 déc. 2026).
+    const lance = (a.elan > 0) !== (b.elan > 0) ? (a.elan > 0 ? a : b) : null;
+    if (!lance && Math.abs(ecart) <= CHUTE.seuil * 0.8) continue;
+    const frappeur = lance || (ecart > 0 ? a : b), frappe = frappeur === a ? b : a;
     if (frappeur.equipe === frappe.equipe && etat.mode === 'match') continue;   // deux coéquipiers qui se rentrent dedans : rien
     // Un même contact ne compte qu'une fois : une demi-seconde entre deux chocs des mêmes deux corps.
     if (frappeur.choc && frappeur.choc.sur === frappe.id && etat.t - frappeur.choc.t < 0.5) continue;
@@ -883,8 +885,17 @@ function collisions(etat, ev) {
     // bouton d'élan, il faut `CHUTE.course` fois le seuil pour tomber ; la mise en échec voulue garde le sien.
     // 17 déc. 2026 : `course` de 1,4 à 2,6. À 1,4, l'IA contre l'IA, 16,8 joueurs par minute tombaient sans que personne ait
     // pressé le bouton (le quart des possessions finissaient là) ; à 2,6, 0,9. Il reste le plein choc de face à pleine vitesse.
-    const fort = poids > CHUTE.seuil * frappe.p.equilibre * (frappeur.elan > 0 ? 1 : CHUTE.course) && vf > 4 && !mordu;
-    ev.push({ type: 'echec', fort, qui: frappeur.id, sur: frappe.id, poids: Math.round(poids), deuxMains });
+    // LA MISE EN ÉCHEC VOULUE SE CHRONOMÈTRE (NHL 94, mesuré le 18 déc. 2026 ; JP : *T'as la rom, reproduis au mieux les
+    // mécaniques, mais avec une twist 60 fps 2026*) : elle renverse si le contact tombe dans les `ECHEC.vif` premières secondes
+    // de l'élan et qu'on arrive vite — un rapprochement d'au moins `ECHEC.arrivee` de la pointe, plus pour un plus lourd que
+    // soi (la racine du rapport des masses) et un plus robuste (son équilibre), moins contre la bande et au double-échec.
+    // Plus tard dans l'élan, c'est une poussée. Avant, l'écart des élans décidait : une charge de face sur un porteur lancé
+    // rebondissait. La collision de course garde l'écart des élans, à `CHUTE.course` fois le seuil.
+    const voulue = frappeur.elan > 0;
+    const rapproche = Math.max(0, -vrel), chrono = ECHEC.duree - frappeur.elan;
+    const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
+    const fort = !mordu && (voulue ? chrono <= ECHEC.vif && rapproche >= seuilV : poids > CHUTE.seuil * frappe.p.equilibre * CHUTE.course && vf > 4);
+    ev.push({ type: 'echec', fort, voulue, qui: frappeur.id, sur: frappe.id, poids: Math.round(poids), deuxMains });
     etat.compte.echecs++;
     if (etat.match && fort) { etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++; }
     if (fort) {

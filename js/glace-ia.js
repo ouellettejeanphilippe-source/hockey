@@ -45,7 +45,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, distanceDArret, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, ECHEC, distanceDArret, W, JAMBES, PROTEGE, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -87,6 +87,7 @@ function espacer(s, miens, e, rayon = 2.2, adv = []) {
  * la distance d'arrêt des lames, `distanceDArret`, js/physique.js, avec `ARRET_IA` de marge ; `FREIN_BLEUE`, 12 m/s² en
  * dur, avant le 18 déc. 2026) : il freine à temps, sans entrer avant la rondelle.
  */
+const CHARGE_IA = 0.7;   // la part de la fenêtre de l'élan où l'IA presse le bouton d'échec
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
 // La marge, m, que garde à la bleue celui qui attend que la rondelle entre (0,8, et 0,3 pour `retenir`, avant le 19 déc. 2026 :
 // avec l'erre, 0,87 hors-jeu par match contre 0,47 avant la physique façon NHL 94, presque tous des avants qui glissaient dedans).
@@ -1043,7 +1044,10 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
         && ((q.x - s.x) * Math.cos(q.cap) + (q.y - s.y) * Math.sin(q.cap)) > 0);
       // Un club qui frappait (son style) s'élance de plus loin, et moins vite.
       const frappe = 1 + STYLE.charge * styleDe(etat, s.equipe).frappe;
-      if (d < 2.6 * frappe && devant && deFace && enFaceDeLui && vs > 3 / frappe && s.elanRepos <= 0 && !dosSurLeChemin) e.echec = true;
+      // LE BON MOMENT (`ECHEC`, js/physique.js ; 19 déc. 2026) : la charge ne renverse que si le contact tombe au début de l'élan et qu'on arrive vite ;
+      // elle presse quand le contact viendra dans `ECHEC.vif` (à `CHARGE_IA` près) et que son rapprochement suffit, sinon elle ne s'élance pas.
+      const vc = ((s.vx - porteur.vx) * dx + (s.vy - porteur.vy) * dy) / (d || 1), tc = (d - s.rayon - porteur.rayon) / Math.max(vc, 0.1);
+      if (d < 2.6 * frappe && devant && deFace && enFaceDeLui && vc >= ECHEC.arrivee * PATIN.vMax / frappe && tc <= ECHEC.vif * CHARGE_IA * frappe && s.elanRepos <= 0 && !dosSurLeChemin) e.echec = true;
     } else {
       const t = tempsVers(s);
       cible = { x: R.x + R.vx * Math.min(t, 2), y: R.y + R.vy * Math.min(t, 2) };
