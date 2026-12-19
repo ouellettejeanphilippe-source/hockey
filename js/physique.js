@@ -347,8 +347,10 @@ export const CELEBRATION = { duree: 2.5, vitesse: 5, rayon: 1.0, frein: 1.5 };
 export const porteDuBanc = eq => ({ x: (eq === 'A' ? -1 : 1) * BANC.x, y: W / 2 - PATIN.rayon - 0.1 });
 const TAMPON_VOL = 10;   // s : l'appui du receveur pendant le vol de la passe est daté d'aussi loin devant, il vaut jusqu'à la prise
 const TAMPON = 0.10;   // le tampon d'entrée, s : un appui de passe ou de tir dans cette fenêtre avant la prise compte quand même
+// `periode` : la durée par défaut, 2 min (JP, 19 déc. 2026, sur carte : « 2 minutes » ; 3 avant) ; l'affiche en offre 1, 2, 3 ou 5,
+// et un réglage déjà mémorisé (`cap82_glace`, js/sur-glace.js) reste celui du joueur.
 export const MATCH = {
-  periode: 180, prolongation: 120, surglace: 5, surglaceOT: 3, rondesFusillade: 3, retraitGardien: 90, tirDePunition: 12,
+  periode: 120, prolongation: 120, surglace: 5, surglaceOT: 3, rondesFusillade: 3, retraitGardien: 90, tirDePunition: 12,
   punition: 120, pauses: { but: 3.5, refuse: 2.5, gel: 1.2, horsjeu: 1.2, degagement: 1.2, punition: 1.5, bagarre: 1.5, periode: 3, fin: 0 },
 };
 
@@ -2607,6 +2609,45 @@ export function empreinte(etat) {
     etat.compte.tirs, etat.compte.buts, etat.compte.arrets, etat.compte.poteaux];
   if (etat.match) mots.push(etat.match.periode, r(etat.match.reste), etat.match.pointage.A, etat.match.pointage.B, etat.match.penalites.length);
   return entierDeGraine(mots.join(',')).toString(36);
+}
+
+/*
+ * LA SAUVEGARDE AU SIFFLET (19 déc. 2026). `figer` écrit l'état entier en texte, `degeler` le relit : la suite se rejoue
+ * au bit près, aux mêmes entrées et aux mêmes `dt` — check_glace_sauvegarde. Trois choses que JSON perdrait :
+ *   — le dé, une fonction : ses quatre mots (`generateur`, js/util.js) ; l'IA, une fonction aussi, se rebranche à la lecture ;
+ *   — les objets tenus à deux places (`memo.arret` de l'IA est `etat.arret`, comparé par identité) : chaque objet est
+ *     écrit une fois dans une table, et les deux places pointent la même case ;
+ *   — les nombres que JSON n'écrit pas (Infinity d'un arrêt de fin, NaN, −0, dont `atan2` tient compte) et `undefined`.
+ */
+export function figer(etat) {
+  const vus = new Map(), table = [];
+  const coder = v => {
+    if (typeof v === 'number') return Number.isFinite(v) && !Object.is(v, -0) ? v : { $n: Object.is(v, -0) ? '-0' : String(v) };
+    if (v === undefined) return { $u: 1 };
+    if (v === null || typeof v !== 'object') return v;
+    if (vus.has(v)) return { $r: vus.get(v) };
+    if (!Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype) throw new Error(`figer : ${Object.prototype.toString.call(v)} ne s'écrit pas`);
+    const i = table.push(null) - 1;
+    vus.set(v, i);
+    table[i] = Array.isArray(v) ? v.map(coder) : Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x !== 'function').map(([k, x]) => [k, coder(x)]));
+    return { $r: i };
+  };
+  coder(etat);
+  return JSON.stringify({ de: etat.de.etat(), ia: !!etat.ia, table });
+}
+export function degeler(texte, ia = null) {
+  const { de, ia: avecIA, table } = JSON.parse(texte);
+  const objets = table.map(x => (Array.isArray(x) ? [] : {}));
+  const lire = v => {
+    if (v === null || typeof v !== 'object') return v;
+    if ('$r' in v) return objets[v.$r];
+    return '$n' in v ? Number(v.$n) : undefined;
+  };
+  table.forEach((x, i) => { if (Array.isArray(x)) x.forEach(y => objets[i].push(lire(y))); else for (const k in x) objets[i][k] = lire(x[k]); });
+  const etat = objets[0];
+  etat.de = generateur(etat.graine, de);
+  etat.ia = avecIA ? ia : null;
+  return etat;
 }
 
 /* ---------- les règles, écrites de là ---------- */
