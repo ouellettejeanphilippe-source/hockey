@@ -184,7 +184,8 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
   // 2 600 jusqu'au 4 nov. 2026 ; le relais, le butin du gros match et leur coach en séries (V23 D et F) valent leurs trois phrases.
   // V27, tranche 3 (8 nov. 2026) : 2 710 — la boutique à ses nœuds (les sept nœuds, le prix remis à zéro, quatre achats, la pièce, les jetons perdus) vaut ses trois phrases.
   // V27, tranche 4 (8 nov. 2026) : 2 740 — le calendrier placé et son renfort, une phrase.
-  borne('la page des règles est courte', mots, 300, 2740, 'mots');
+  // L'audit des modes (19 déc. 2026) : 2 880 — les trois modes du titre que la page taisait (À cartes, Sur glace, Simulé), quelques lignes chacun.
+  borne('la page des règles est courte', mots, 300, 2880, 'mots');
   const taisait = [[/avantage numérique<\/strong> se joue avec tes unités spéciales/, 'l\'avantage numérique'], [/en <strong>prolongation<\/strong>, au premier but/, 'la prolongation'],
     [/le tour est dû/, 'le retrait au loto'], [/ne vivent qu'au Rogue/, 'ce qui ne vit qu\'au Rogue']];
   const encoreTu = taisait.filter(([re]) => !re.test(brut)).map(([, nom]) => nom);
@@ -254,7 +255,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     // V29 : une pièce compte et monte par marches (js/pieces.js `MARCHES`, `BORNE_DU_CANAL`, `BANC_DES_SERIES` ; js/run.js `RUN`).
     [`+${MARCHES[0]}, +${MARCHES[1]} et +${MARCHES[2]} %`, 'les marches d\'une pièce'],
     [`se multiplient, jusqu'à ${BORNE_DU_CANAL} fois`, 'le produit d\'un canal'],
-    [`tu en choisis ${RUN.PIECES_DU_DEPART} avant le repêchage`, 'les pièces du départ'],
+    [`et ${RUN.PIECES_DU_DEPART} autres sont tirées pour toi avant le repêchage`, 'les pièces du départ'],
     [`à partir de la ${BANC_DES_SERIES.findIndex(n => n > 0) + 1}e ronde, ${BANC_DES_SERIES.at(-1) === 1 ? 'une pièce' : `jusqu'à ${BANC_DES_SERIES.at(-1)} pièces`} de banc`, 'leur banc en séries'],
     [`${RUN.RELANCE} jetons puis le double à chaque relance du même soir, ${RUN.RELANCES_PAYEES} au plus`, 'la relance payée'],
     // V30 (js/run.js `RUN`) : la saison, son repêchage, sa ligue, ses quarts, ses cœurs, les étapes d'édition des clubs.
@@ -309,6 +310,68 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
   exiger('les séries de la run sont les vraies, comme la page le dit : seize clubs, quatre rondes en 4 de 7', /quatre rondes en 4 de 7/.test(brut) && RUN.SERIE === 4 && RUN.LIGUE.PLACES === 16 && /const RONDES = 4;/.test(lire('js/run.js')));
   const manquants = ecrits.filter(([t]) => !brut.includes(t)).map(([t, nom]) => `${nom} (« ${t.slice(0, 70)} »)`);
   exiger('chaque chiffre de la page vient de sa constante', manquants.length === 0, manquants.join(' · ') || `${ecrits.length} chiffres vérifiés`);
+
+  /*
+   * 3b. CHAQUE PHRASE QUI DIT UN FAIT LE DIT VRAI (l'audit des modes, 19 déc. 2026 : la page disait « Aucune cote ne
+   * s'affiche » deux mois après les cotes sur 20, « un loto de trois » d'un entraîneur tiré pour toi, « rien ne se décide
+   * aux entractes » sans la bêta, et taisait trois modes du titre). Un chiffre se recompte plus haut ; une phrase, ici :
+   * chacune est liée au fait du code qui la rend vraie, et chaque phrase partie l'est à celui qui la rend fausse. Si le
+   * code change, le fait cesse d'être vrai et le juge rougit sur la phrase.
+   */
+  const src = f => lire(f);
+  const { AXES } = await import('../js/niveaux.js');
+  const { MATCH } = await import('../js/physique.js');
+  const { REGLE } = await import('../js/combat.js');
+  const { COLLECTION } = await import('../js/collection.js');
+  const imposes = Object.values(RUN.IMPOSES).reduce((a, b) => a + b, 0), effectif = Number((src('js/run.js').match(/EFFECTIF = (\d+);/) || [])[1]);
+  const periodes = ((src('js/sur-glace.js').match(/\[([\d, ]+)\]\.map\(s => `<option value="\$\{s\}"/) || [])[1] || '').split(',').map(Number);
+  const ouvertes = Number((src('js/rogue.js').match(/VOIES_DE_DEPART = VOIES\.slice\(0, (\d)\)/) || [])[1]);
+  const clubsAuxCartes = ((src('js/match-cartes.js').match(/const CLUBS = \[([\s\S]*?)\]\.map/) || [])[1] || '').match(/\['\d{4}-\d{2}'/g) || [];
+  const faitsVrais = [
+    // Le 82-0 : la fiche montre les cotes sur 20 (`lesCotes`, js/repechage.js), six pour un patineur, trois pour un gardien.
+    [`(${AXES.F.length} pour un patineur, ${AXES.G.length} pour un gardien)`, /export const lesCotes/.test(src('js/repechage.js')) && AXES.D.length === AXES.F.length, 'les cotes sur 20 de la fiche'],
+    // La saison : l'entraîneur et deux pièces tirés pour toi (le Contrôle en offre plus), dix-sept imposés du cartable, le reste au repêchage, de toute la ligue.
+    ['tiré pour toi au départ de la run (le Club peut t\'en offrir plusieurs au choix)', /coachs: 1 \+ n\('coach'\)/.test(src('js/rogue.js')) && /'Tiré pour toi'/.test(src('js/run-scenes.js')), 'l\'entraîneur tiré'],
+    [`et ${RUN.PIECES_DU_DEPART} autres sont tirées pour toi avant le repêchage (le Club peut t'en laisser choisir une)`, /!k && o\.includes\(piece\) \? piece : o\[0\]/.test(src('js/run.js')), 'les pièces du départ, tirées'],
+    [`jusqu'à ${imposes} joueurs tirés de ton cartable`, imposes > 0, 'les imposés du cartable'],
+    [`${effectif - imposes} tours (jusqu'à ${effectif} si ton cartable est vide), à chacun le vestiaire d'un vrai club de toute la ligue`, JSON.stringify(RUN.REPECHAGE.BANDE) === '[0,1]', 'le repêchage de la run'],
+    [`${ouvertes} sont ouvertes, les autres s'ouvrent en médailles au Club`, ouvertes > 0 && ouvertes < Object.keys(COACHS).length, 'les philosophies ouvertes'],
+    ['rien ne se décide aux entractes. Dans la <strong>bêta à cartes</strong>, un gros match se joue au match à cartes', !/data-a="(plan|entracte)/.test(src('js/run-scenes.js')), 'les entractes de La saison, et la bêta'],
+    // À cartes : les clubs du mode, le budget d'un arrêt et l'élan, le dernier changement, le paquet.
+    [`deux des ${clubsAuxCartes.length} clubs-saisons du mode`, clubsAuxCartes.length > 1, 'les clubs du match à cartes'],
+    [`${REGLE.BUDGET} points au plus (un de plus quand l'élan est plein)`, /budget: REGLE\.BUDGET \+ \(S\.elanPlein \? 1 : 0\)/.test(src('js/combat.js')), 'le budget d\'un arrêt'],
+    ['Chez toi, tu vois ce qu\'ils jouent avant de choisir ; sur la route, leur coach lit le genre de ta carte', /function montrerLeurChoix/.test(src('js/combat.js')) && /LIT_CLASSE/.test(src('js/combat.js')), 'le dernier changement'],
+    [`${COLLECTION.PAQUET_MAX} cartes au plus`, true, 'le paquet de la bêta'],
+    // Sur glace : les périodes au choix, la prolongation, les tirs de barrage (js/physique.js `MATCH`).
+    [`Trois périodes de ${periodes[0] / 60} à ${periodes.at(-1) / 60} minutes (${MATCH.periode / 60} par défaut), puis ${MATCH.prolongation / 60} minutes de prolongation à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT} et ${MATCH.rondesFusillade} tirs de barrage`, periodes.length > 1 && /periode: m\.periode \|\| MATCH\.periode/.test(src('js/sur-glace.js')), 'les périodes de Sur glace'],
+    ['Rien ne compte pour ta partie', /Rien ne compte pour ta partie/.test(src('js/sur-glace.js')), 'Sur glace ne garde rien'],
+    // Simulé : un match, une série, cent matchs (js/exhibition.js).
+    [`une série 4 de 7, ou ${Number((src('js/exhibition.js').match(/jouerExhibition\(\[loc, vis\], graine, quoi, (\d+)\)/) || [])[1])} matchs`, />Série 4 de 7</.test(src('js/exhibition.js')), 'ce que Simulé joue'],
+    // Sur table : le match au plateau s'appelle « match rapide » ; « exhibition » est à Simulé.
+    ['« Jouer un match rapide », dans sa Nouvelle partie', />Jouer un match rapide</.test(html) && /titre: 'Match rapide'/.test(src('js/modes-table.js')), 'le match rapide'],
+  ];
+  const faux = faitsVrais.filter(([t, ok]) => !brut.includes(t) || !ok).map(([t, ok, nom]) => `${nom} (${!brut.includes(t) ? `la page ne dit pas « ${t.slice(0, 60)} »` : 'le code ne le fait plus'})`);
+  exiger('chaque phrase qui dit un fait est liée au code qui la rend vraie', faux.length === 0, faux.join(' · ') || `${faitsVrais.length} phrases`);
+  // Ce que la page disait de faux, et ce qui le rend faux : jamais redit tant que le code n'a pas changé.
+  const phrasesFausses = [
+    [/Aucune cote ne s'affiche/, 'les cotes sur 20 sont à la fiche (`lesCotes`)'],
+    [/loto de trois|ton coach, un parmi trois/, 'l\'entraîneur est tiré pour toi'],
+    [/tu en choisis \d+ avant le repêchage/, 'les pièces du départ sont tirées'],
+    [/vingt-trois tours|du bas de l'échelle/, 'dix-sept imposés, le repêchage dans toute la ligue'],
+    [/prestige en ouvre/, 'les philosophies s\'ouvrent en médailles'],
+    [/feuille du soir|la feuille :|ouverture du quart|feuille du duel/i, 'la feuille du soir et l\'ouverture du quart, parties à la V34'],
+    [/« Les raretés »/, 'la rareté n\'est plus un mot du jeu : l\'édition'],
+    [/<strong>Exhibition<\/strong>, dans le menu/, 'le match au plateau est le match rapide'],
+  ];
+  const redites = phrasesFausses.filter(([re]) => re.test(brut)).map(([, pourquoi]) => pourquoi);
+  exiger('la page ne redit aucune phrase devenue fausse', redites.length === 0, redites.join(' · ') || `${phrasesFausses.length} phrases gardées`);
+  // Chaque mode du titre a sa section : La saison, puis chaque façon de jouer un match (`FACONS`, js/menu.js) ; « exhibition » n'y nomme que Simulé.
+  const facons = [...(src('js/menu.js').match(/const FACONS = \{([\s\S]*?)\};/) || [])[1].matchAll(/: \['([^']+)'/g)].map(x => x[1]);
+  const titres = [...brut.matchAll(/<h3>([^<]+)<\/h3>/g)].map(x => x[1]);
+  const muets = ['La saison', ...facons].filter(f => !titres.some(t => t.startsWith(f)));
+  exiger('chaque mode du titre a sa section à la page des règles', facons.length >= 4 && muets.length === 0, muets.join(' · ') || `${facons.length + 1} modes`);
+  const exhibitions = [...texte.matchAll(/[^.]*exhibition[^.]*/gi)].map(x => x[0].trim()).filter(t => !/^Simulé, l'exhibition/.test(t));
+  exiger('« exhibition » ne nomme que Simulé, à la page et au bouton du plateau', exhibitions.length === 0 && !/>[^<]*exhibition[^<]*</i.test(html.replace(/<!--[\s\S]*?-->/g, '').replace(/<section id="pageRegles"[\s\S]*?<\/section>/, '')), exhibitions.join(' · ') || 'Simulé seul');
 }
 
 /*

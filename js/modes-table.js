@@ -168,9 +168,11 @@ function montrerBilanTournoi(T) {
 }
 
 /* ======================================================================
-   L'EXHIBITION : LE PLATEAU TOUT DE SUITE, SANS REPÊCHAGE
+   LE MATCH RAPIDE : LE PLATEAU TOUT DE SUITE, SANS REPÊCHAGE
    ======================================================================
    JP : *créer exhibition pour jeu de table pour plus facile de tester ?*.
+   À l'écran, « match rapide » : « exhibition » est le mot de Simulé, au
+   menu (l'audit des modes, 19 déc. 2026) ; le code garde son nom.
 
    Pour toucher le plateau, il fallait bâtir vingt-trois cases, lancer le
    tournoi, puis ouvrir son premier match : dix minutes avant le premier
@@ -214,7 +216,7 @@ export async function jouerExhibition({ memes = false } = {}) {
       if (!epoque) for (let i = 0; i < 2; i++) { try { await getShard(rnd(state.index.seasons)); } catch { /* on tire avec ce qu'on a */ } }
       let clubs = [];
       try { clubs = await buildOpponents(n, { epoque, tous: false }); } catch { clubs = []; }
-      if (clubs.length < n) { toast('Impossible de réunir deux clubs pour l\'exhibition.', 'bad'); return; }
+      if (clubs.length < n) { toast('Impossible de réunir deux clubs pour le match rapide.', 'bad'); return; }
       const club = t => ({ nom: t.name, tag: t.tag, roster: t.roster });
       A = mienne ? { nom: nomDuClub(), tag: 'YOU', roster: { ...G.roster } } : club(clubs[0]);
       B = club(clubs[n - 1]);
@@ -225,7 +227,7 @@ export async function jouerExhibition({ memes = false } = {}) {
       A: equipeDeTable(A.nom, A.tag, A.roster, 'A'),
       B: equipeDeTable(B.nom, B.tag, B.roster, 'B'),
       graine: nouvelleGraine(), ctx: ctxTable(), periodes: periodesTable(),
-      titre: 'Exhibition', sousTitre: `${A.nom} contre ${B.nom}`,
+      titre: 'Match rapide', sousTitre: `${A.nom} contre ${B.nom}`,
       onTermine: r => montrerFinExhibition(A, B, r),
     });
   } finally {
@@ -239,7 +241,7 @@ function montrerFinExhibition(A, B, r) {
   if (!r) return;
   const gagneA = gagnantDuMatch(r) === 'A';
   const mienne = A.tag === 'YOU';
-  $('gameModalTitle').textContent = 'Match d\'exhibition';
+  $('gameModalTitle').textContent = 'Match rapide';
   $('gameModalBody').innerHTML = `
     <p class="tr-verdict ${mienne && gagneA ? 'gagne' : ''}">${getTeamLogoHtml(A.tag, 22, A)} ${esc(A.nom)} ${r.gfA} – ${r.gfB} ${esc(B.nom)} ${getTeamLogoHtml(B.tag, 22, B)}${r.fusillade ? ` <i>TB ${r.fusillade.A}-${r.fusillade.B}</i>` : r.prolongation ? ' <i>PROL.</i>' : ''}</p>
     <p class="tr-note">${esc(gagneA ? A.nom : B.nom)} l'emporte${r.fusillade ? ' aux tirs de barrage' : ''}. Rien n'est écrit : la partie en cours et l'historique ne bougent pas.</p>
