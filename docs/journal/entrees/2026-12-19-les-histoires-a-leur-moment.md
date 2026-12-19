@@ -1,4 +1,4 @@
-# 19 déc. 2026 - Les histoires à leur moment (4.114.0)
+# 19 déc. 2026 - Les histoires à leur moment (4.119.0)
 
 **Le matin d'un rival ou d'une élite, quelqu'un du club peut venir te parler du gros match (les gradins pleins, ton gardien qui parle à ses poteaux, la garantie contre ta bête noire) ; le matin du premier match d'une ronde des séries, des séries (les billets, leur coach, le blessé, ton marqueur). Les histoires de la deuxième moitié de saison s'ouvrent enfin, et un blessé ne garde plus des matchs déjà purgés.**
 

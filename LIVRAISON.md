@@ -12,7 +12,7 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 
 - [x] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
 - [ ] **Les règles vraies** (4.106.0) : la page des règles corrigée pour le Rogue et le 82-0, le minimum vrai pour Sur glace, À cartes et Simulé ; un seul mot par mode de match.
-- [x] **Les histoires jamais tirées** (4.114.0) : les six de gros match et les six de ronde, à leur moment (momentsDuMatin) ; les histoires de la deuxième moitié de saison ouvertes (les faits comptaient les matchs sur un journal gardé à trente) — check_run, mesure_run.
+- [x] **Les histoires jamais tirées** (4.119.0) : les six de gros match et les six de ronde, à leur moment (momentsDuMatin) ; les histoires de la deuxième moitié de saison ouvertes (les faits comptaient les matchs sur un journal gardé à trente) — check_run, mesure_run.
 - [ ] Les six réponses qui ne se voient pas dans la feuille (check_effets) : un réglage de force, à trancher par JP ; et cinq histoires du lundi que la run ne sait pas jouer (une suite, une pièce, un échange).
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
