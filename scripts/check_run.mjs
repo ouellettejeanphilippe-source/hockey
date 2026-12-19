@@ -427,7 +427,7 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
 // Le paquet de la run · bêta (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre), sur la copie d'un soir ordinaire
 // passée en bêta : il part du lot de départ, une carte achetée y entre tant qu'il y a de la place (les autres attendent à
 // l'atelier), il ne passe jamais vingt, l'atelier sort une carte et la remet, et le match joue ce paquet-là. Une charge d'adjoint va à
-// la run, jamais à la collection (V36, tranche 2 : la force repart à zéro ; check_force).
+// la run, jamais à la collection (V36, tranche 2 : la force repart à zéro ; check_repart).
 {
   const G = A.vu.gardes;
   let ok = false, dit = 'aucun soir ordinaire gardé';

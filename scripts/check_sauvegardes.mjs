@@ -263,7 +263,7 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
  * entière à côté des joueurs, sous la même clé. Depuis le 18 déc. 2026 (V36, tranche 2 ; JP : *la force ne passe pas d'une run
  * à l'autre : tout repart à zéro*), elle n'est que l'album : une pochette y verse ses cartes (nouvelle, puis doublon), mais ses
  * charges d'adjoint et les bonus sont à la run ; une collection d'avant se relit sans sa force, qu'une run en cours reçoit une
- * fois ; au sifflet, la run nourrit sa force à elle (js/run.js `nourrirLaRun`). Les deux runs de suite : check_force.
+ * fois ; au sifflet, la run nourrit sa force à elle (js/run.js `nourrirLaRun`). Les deux runs de suite : check_repart.
  */
 {
   const { jeuDuCartable, garderLeJeu } = await import('../js/cartable.js');
