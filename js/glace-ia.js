@@ -1055,13 +1055,13 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   const chasse = desavantage ? (rang === 0 && (dansLeCarre || !porteur))
     : recul ? rang === 0 && !porteur && tempsVers(s) < AVANTAGE.libre
       : (rang === 0 || (!porteur && rang === 1 && !versLeFilet));
-  // LA LECTURE (LECTURE) : sur le porteur qui vient de la prendre, ou sur le receveur d'une passe qu'on ne coupera pas avant lui,
-  // le chasseur et ceux qui sont à portee m de lui tiennent leur écart : entre lui et notre filet, à la distance où l'on est.
+  // LA LECTURE (`LECTURE`) : sur le porteur qui vient de la prendre, ou sur le receveur d'une passe qu'on ne coupera pas avant lui,
+  // le chasseur et ceux qui sont à `portee` m de lui tiennent leur écart : entre lui et notre filet, à la distance où l'on est.
   const lu = !desavantage && lecture(etat, s, porteur, adv, tempsVers);
   if (lu && (chasse || hyp(lu.x - s.x, lu.y - s.y) < LECTURE.portee)) {
     const lx = monBut.x - lu.x, ly = monBut.y - lu.y, dl = hyp(lx, ly) || 1, d = hyp(lu.x - s.x, lu.y - s.y);
     const c = dansLaGlace(lu.x + lx / dl * d, lu.y + ly / dl * d);
-    // il se rapproche de lui plus vite que pproche m/s : le bâton à l'envers contre sa vitesse relative (l'erre le portait dessus)
+    // il se rapproche de lui plus vite que `approche` m/s : le bâton à l'envers contre sa vitesse relative (l'erre le portait dessus)
     const rx = s.vx - lu.vx, ry = s.vy - lu.vy, ferme = (rx * (lu.x - s.x) + ry * (lu.y - s.y)) / (d || 1), rv = hyp(rx, ry) || 1;
     if (ferme > LECTURE.approche) return { x: -rx / rv, y: -ry / rv };
     return retenir(s, a, R, espacer(s, miens, vers(s, c.x, c.y, 1.5, lu), 2.2, adv.filter(o => o !== lu)));
