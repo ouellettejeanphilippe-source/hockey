@@ -501,6 +501,31 @@ const chargeDuTir = dBut => clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.charge
  */
 const CHASSE_IA = { arrivee: 2.2, reculPres: 8, reculCap: 0.2, devant: 0.7, dos: 0.3, dosPres: 3.5, dosLent: 0.25, leve: 0.3, harponMarge: 0.3, harpon: 0.5, charge: 2.6 };
 /*
+ * LE TEMPS DE LECTURE (20 déc. 2026 ; JP, sur carte : *un court temps de lecture*, « moins arcade »). Mesuré avant : à la
+ * réception d'une passe, un adversaire était sur le receveur en 0,28 s, et une possession durait 2,4 s (≈ 4,8 s dans
+ * NHL 94). Pendant `duree` s après une prise (`s.priseT`, js/physique.js), le chasseur lit le jeu au lieu de foncer : il se
+ * place entre le porteur et son filet, à la distance où il était, sans fermer l'écart ; déjà à `pres` m de lui, il presse
+ * comme avant. Ni harpon ni mise en échec pendant la lecture — scripts/mesure_lecture.mjs.
+ */
+export const LECTURE = { duree: 0.45, pres: 1.6, portee: 6, approche: 1 };
+/*
+ * Celui qu'on lit, ou null : le porteur adverse qui l'a prise il y a moins de `duree` s ; ou, la passe en route, son receveur
+ * quand on n'y sera pas avant elle (la couper reste permis). Déjà à `pres` m de lui, on presse comme avant. Mesuré : le
+ * chasseur courait la passe et arrivait lancé à la réception (un adversaire à 2,5 m du receveur en 0,35 s, l'erre portant
+ * ~2 m même en freinant) — lire seulement à la prise ne changeait rien.
+ */
+function lecture(etat, s, porteur, adv, tempsVers) {
+  if (!LECTURE.duree) return null;
+  const R = etat.rondelle;
+  let lu = null;
+  if (porteur) lu = porteur.equipe !== s.equipe && etat.t - (porteur.priseT ?? -Infinity) < LECTURE.duree ? porteur : null;
+  else if (R.passeVers) {
+    const r = adv.find(o => o.id === R.passeVers), v = hyp(R.vx, R.vy);
+    if (r && v > 0.5 && tempsVers(s) > hyp(r.x - R.x, r.y - R.y) / v) lu = r;
+  }
+  return lu && hyp(lu.x - s.x, lu.y - s.y) > LECTURE.pres ? lu : null;
+}
+/*
  * PASSER ? (`PASSE_IA`) Chaque coéquipier debout, de `pres` à `loin` m, la ligne ouverte (`couloir` m) et sûre, pas hors-jeu,
  * reçoit une note : ouvert (personne à `ouvert` m), plus `avance` par mètre gagné vers le filet, moins `distance` par mètre de
  * passe, plus `presse` si le porteur est pressé à `pressePres` m, plus `enclave` dans l'enclave (à `enclaveD` m du filet)
@@ -1030,6 +1055,17 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   const chasse = desavantage ? (rang === 0 && (dansLeCarre || !porteur))
     : recul ? rang === 0 && !porteur && tempsVers(s) < AVANTAGE.libre
       : (rang === 0 || (!porteur && rang === 1 && !versLeFilet));
+  // LA LECTURE (LECTURE) : sur le porteur qui vient de la prendre, ou sur le receveur d'une passe qu'on ne coupera pas avant lui,
+  // le chasseur et ceux qui sont à portee m de lui tiennent leur écart : entre lui et notre filet, à la distance où l'on est.
+  const lu = !desavantage && lecture(etat, s, porteur, adv, tempsVers);
+  if (lu && (chasse || hyp(lu.x - s.x, lu.y - s.y) < LECTURE.portee)) {
+    const lx = monBut.x - lu.x, ly = monBut.y - lu.y, dl = hyp(lx, ly) || 1, d = hyp(lu.x - s.x, lu.y - s.y);
+    const c = dansLaGlace(lu.x + lx / dl * d, lu.y + ly / dl * d);
+    // il se rapproche de lui plus vite que pproche m/s : le bâton à l'envers contre sa vitesse relative (l'erre le portait dessus)
+    const rx = s.vx - lu.vx, ry = s.vy - lu.vy, ferme = (rx * (lu.x - s.x) + ry * (lu.y - s.y)) / (d || 1), rv = hyp(rx, ry) || 1;
+    if (ferme > LECTURE.approche) return { x: -rx / rv, y: -ry / rv };
+    return retenir(s, a, R, espacer(s, miens, vers(s, c.x, c.y, 1.5, lu), 2.2, adv.filter(o => o !== lu)));
+  }
   if (chasse) {
     let cible, e;
     if (porteur) {

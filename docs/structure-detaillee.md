@@ -181,7 +181,7 @@ check_packs             les deux pochettes du bureau selon le niveau des joueurs
 ```
 Dans tout.mjs depuis l'audit du 19 déc. : check_brouillard, check_cible, check_series_pas, check_banque (réparé).
 Au CI (travail juges-lents) : check_duel, check_suivis, check_chiffres, check_retours, check_jambes, check_paliers.
-Verts, à la main : check_possession (Sur glace ; GLACE_MATCHS), mesure_strategies (Sur glace : ce que chaque stratégie change, IA contre IA ; GLACE_MATCHS), check_pareil, mesure_rencontres, mesure_carriere.
+Verts, à la main : check_possession (Sur glace ; GLACE_MATCHS), mesure_strategies (Sur glace : ce que chaque stratégie change, IA contre IA ; GLACE_MATCHS), mesure_lecture (Sur glace : le temps de lecture à la réception, avant/après ; GLACE_MATCHS), check_pareil, mesure_rencontres, mesure_carriere.
 Rouges, à trancher par JP : check_situations (réparé, il redémarre ; la case vide et la force du club),
 check_force (LIGUES), check_monotonie (ESSAIS), check_affinite, check_robot (SAISONS, FILS), check_gardiens, check_effets
 (N, IDS, DETAIL=1). Rouge exprès : check_suppression (la défensive par joueur ne tient pas).
