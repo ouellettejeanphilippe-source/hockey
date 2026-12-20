@@ -1,0 +1,1 @@
+**Sur glace : quand ton joueur freine, ses lames crissent sur la glace ; le reste des patins se tait** (JP, 19 déc. 2026 : « Le frein seulement »). js/sons-glace.js `frein` ; js/sur-glace.js `crissementDuFrein` ; `essai_sons_glace` (−22 dB au téléphone).
