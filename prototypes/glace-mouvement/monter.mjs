@@ -17,7 +17,7 @@ const DPR = Number(process.env.DPR || 3), CADRE = Number(process.env.CADRE || 90
 fs.mkdirSync(SORTIE, { recursive: true });
 const images = fs.readdirSync(SOURCE).filter(f => f.endsWith('.png')).sort().map(f => P.load(path.join(SOURCE, f)));
 if (process.env.PLEIN) {   // PLEIN=1 : tout l'écran, ramené aux pixels CSS (un match, où rien ne suit ton joueur)
-  fs.writeFileSync(path.join(SORTIE, `-plein.gif`), P.gif(images.map(b => P.resize(b, Math.round(b.w / DPR), Math.round(b.h / DPR))), { delay: 120 }));
+  fs.writeFileSync(path.join(SORTIE, `${NOM}-plein.gif`), P.gif(images.map(b => P.resize(b, Math.round(b.w / DPR), Math.round(b.h / DPR))), { delay: 120 }));
   console.log(SORTIE, images.length, 'images (plein écran)'); process.exit(0);
 }
 /* L'arc du souffle : le jaune de `COULEURS.passe` (#ffe14d) ; son centre est sous les patins. */
