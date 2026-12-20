@@ -18,7 +18,7 @@ import { avancer, CARTES, choixDuRobot } from '../js/combat.js';
 
 // LE HASARD D'UNE RUN NE DÉCIDE PAS (19 déc. 2026) : cent matchs pris dans deux runs (7 et 11) faisaient de « 10 points au moins » une
 // loterie : 17 points sur main, 8 sur une branche qui ne touchait qu'aux histoires de la run. Les matchs pris dans huit runs, la
-// même borne, jugée sur toutes leurs attaques. GRAINES, SOIRS (par run).
+// même borne, jugée sur toutes leurs attaques. `GRAINES`, `SOIRS` (par run).
 const GRAINES = (process.env.GRAINES || '7,11,13,21,3,5,17,29').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 40), ASSEZ = new Error('assez'), REPONSES = ['ombre', 'bloc', 'ferme', 'unite'];
 const cles = Object.keys(CARTES).filter(k => CARTES[k].famille !== 'maudite');
 const vu = { dom: { arrets: 0, annonces: 0, faux: 0, att: 0, rep: 0, matchs: 0, pour: 0, contre: 0 }, route: { arrets: 0, annonces: 0, att: 0, rep: 0, matchs: 0, pour: 0, contre: 0 }, pareil: true, matchs: 0 };
