@@ -68,6 +68,7 @@ name: Vérifier
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
+#   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -370,6 +371,11 @@ jobs:
       # la caméra, le choix gardé. Une minute.
       - name: Les caméras de Sur glace
         run: node scripts/essai_glace_cameras.mjs http://localhost:8000
+
+      # Sur glace est fluide (JP, 20 déc. 2026, au téléphone : *visuellement c'est pas fluide*) : l'Entraînement, ton joueur lancé à
+      # sa pointe, au processeur ×1 puis ralenti ×4 et ×6 ; la saccade de sa vitesse à l'écran d'une image à l'autre. Une minute et demie.
+      - name: Sur glace est fluide
+        run: node scripts/essai_glace_fluide.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:
