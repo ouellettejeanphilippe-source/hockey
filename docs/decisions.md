@@ -4757,3 +4757,11 @@ Les buts par match restaient dans la cible de JP (2 à 3 par club) à toutes les
 Le choix fait à la place de JP : 14°, qui double les échecs réussis sans les rendre automatiques (plus de la moitié des élans de travers ratent encore). Sur 40 matchs joués par un robot au pouce imprécis, la différence ne se lisait pas (1,6 à 1,8 élan par match, 42 → 48 % qui renversent) : c'est la scène qui mesure.
 
 **Au passage** : la vibration de ton tir se perdait quand un coéquipier prenait le rebond dans la même image (il devenait ton joueur avant que l'écran ne lise l'événement). C'était le raté « pendant qu'une passe arrivait » d'`essai_glace_doigt` : le tir était parti, seul son retour manquait. L'écran compte maintenant aussi le joueur que tu tenais au début de l'image (`tenusAvant`, js/sur-glace.js).
+
+## L'étage par quart, la tranche 5 de la banque de cartes (19 déc. 2026)
+
+Le devis (docs/refonte-v36-banque-de-cartes.md § 3.6) fixe la table : la part de chaque étage dans une pochette, quart par quart (I 80/20/0, II 55/35/10, III 35/40/25, IV et séries 20/40/40), l'Époque un étage plus haut, La barbe au quart IV seulement. Codé tel quel (`ETAGES_DU_QUART`, js/collection.js ; `etageDeLaPochette`, js/run.js).
+
+**Choisi à la place de JP** : le niveau se tire comme avant (45, 30, 17, 6, 2 %), puis prend **le niveau le plus proche que l'étage a** (à égalité, le plus haut). Les pointues n'existent qu'à ◆◆◆ et ◆◆◆◆ : une pointue tirée à ◆ sort à ◆◆◆. Écarté : retirer le niveau jusqu'à tomber juste (il aurait rendu les pointues ◆◆◆◆ plus rares que le devis ne le dit).
+
+**Mesuré** (`BETA=1 GRAINES=256 FILS=2 ROBOTS=malin mesure_run`, toutes les familles ouvertes) : 116,1 points (115,9 avant), la Coupe 35 sur 256 (19 avant ; la borne 16 à 48), 20 congédiés (16), les séries sont le mur (10 sur 36). Les deux juges rouges avant le changement le restent : les galons (chapeau 94 %) et « dur, mais ça explose » (14 %). **Juge** : `check_packs` (2 000 cartes par quart, la table à 3 points près ; aucune pointue au quart I ; La barbe au quart IV ; l'Époque).
