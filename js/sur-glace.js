@@ -1108,7 +1108,7 @@ function entrees() {
   const out = {};
   for (const eq of etat.humains) {
     const p = manettes[eq];
-    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null;
+    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null, pouce = false;
     if (p) {
       const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
       if (Math.hypot(ax, ay) > 0.15) { sx = ax; sy = ay; }
@@ -1119,7 +1119,7 @@ function entrees() {
       if (!sx && !sy && doigt) {
         const dx = (doigt.x - doigt.x0) / 48, dy = (doigt.y - doigt.y0) / 48;
         const m = Math.hypot(dx, dy);
-        if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); }
+        if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); pouce = true; }   // `pouce` : la relance au doigt (`RELANCE`)
       }
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
       // un bouton touché compte jusqu'à ce qu'un pas du moteur l'ait vu (`appuis`), même levé avant l'image
@@ -1150,7 +1150,7 @@ function entrees() {
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.
     const arret = !!(etat.match && (etat.arret || etat.mej));
     const sC = etat.patineurs.find(p => p.id === ctl), pied = !!(changer && !porte && !arret && sC && dansLesPatins(etat, sC));
-    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0 };
+    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce };
   }
   return out;
 }
@@ -2000,6 +2000,25 @@ function imageDeFoulee(eq, vue, phase, miroir, dessin) {
   sprites.set(cle, im);
   return im;
 }
+/*
+ * LA NETTETÉ (JP, 19 déc. 2026, sur carte : « Réduit une fois, lissé » ; docs/etude-animations-glace.md) : une planche de
+ * 96 px se dessine en `cote` px CSS, soit 147 px d'appareil au téléphone (× 1,53). Au plus proche, à chaque image, des
+ * pixels du dessin doublaient et d'autres non : les contours et les lames scintillaient. Elle est mise UNE fois à sa taille
+ * en pixels de l'appareil, gardée, puis copiée un pour un : agrandie d'abord au plus proche jusqu'au multiple entier
+ * au-dessus (le pixel reste carré), puis ramenée lissée à la taille juste. Une seule taille gardée par planche.
+ */
+const reduites = new WeakMap();
+function reduite(im, cote) {
+  const n = Math.max(1, Math.round(cote * taille.dpr)), deja = reduites.get(im);
+  if (deja && deja.n === n) return deja.c;
+  const m = Math.max(1, Math.ceil(n / im.width)) * im.width;
+  const net = document.createElement('canvas'); net.width = net.height = m;
+  const gn = net.getContext('2d'); gn.imageSmoothingEnabled = false; gn.drawImage(im, 0, 0, m, m);
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(net, 0, 0, n, n);
+  reduites.set(im, { n, c });
+  return c;
+}
 // Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
 function gesteSurGlace(s, pose, dir, gardien = false) {
   const vue = VUES[dir], casePose = GESTES_GLACE[pose]?.[vue];
@@ -2021,7 +2040,7 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
   cx.ellipse(p.x, p.y, (auSol ? 24 : gardien ? 27 : 20) * k, (auSol ? 10 : 5) * k,
     auSol ? dir * Math.PI / 4 : 0, 0, Math.PI * 2);
   cx.fill();
-  cx.drawImage(im, Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
+  cx.drawImage(reduite(im, tailleCase), Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
 function dessinerFoulee(s, pose, dir) {
@@ -2050,7 +2069,7 @@ function dessinerFoulee(s, pose, dir) {
     cx.stroke();
   }
   if (phase < 6 && (vue === 1 || vue === 4)) baton();
-  cx.drawImage(imageDeFoulee(s.equipe, vue, phase, miroir), x, y, tailleCase, tailleCase);
+  cx.drawImage(reduite(imageDeFoulee(s.equipe, vue, phase, miroir), tailleCase), x, y, tailleCase, tailleCase);
   if (phase < 6 && vue !== 1 && vue !== 4) baton();
   cx.restore();
 }
