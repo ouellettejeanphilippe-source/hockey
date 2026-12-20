@@ -403,6 +403,11 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **Les sons** (JP, 19 déc. : *améliorer sfx*) : chaque coup s'entend au téléphone (la mise en échec, la réception, la passe qui claque, le refus, le poing, le tir) — `essai_sons_glace` ; les patins restent muets, la question posée à JP.
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
+## Sur glace · le joueur au doigt (JP, 19 déc. : *trop vite pour choisir* ; *Pas trop sec, juste plus facile de patiner dans une nouvelle direction*)
+
+- [x] **La relance au doigt** : les lames mordent quand ta direction s'écarte de plus de 60° de ta course (`RELANCE`), au doigt seulement — `check_physique`.
+- [ ] **Le temps de lire le jeu** (la pression à la réception, le changement de joueur automatique 26 fois par minute) : questions posées à JP.
+
 ## Après la 1.0 · idées notées
 
 - [ ] **Variété de mise en page des cartes** (JP, 28 sept. : *les cartes, ça manque de variété de mise en page*). Les 55 designs du S80 varient la couleur, la bande du nom et la finition, mais la structure reste la même partout : photo en haut, nom, salaire et points en bas. Pistes, comme les vraies séries : photo pleine carte avec le nom en surimpression (années 90), photo en médaillon sur un fond de club (années 70), cadre horizontal pour les cartes de série ou de trophée, photo d'action détourée qui déborde du cadre, dos de carte stylisé par époque. Contrainte : le poste, le salaire et le chiffre clé restent au même endroit sur toutes les cartes du vestiaire, sinon on ne compare plus d'un coup d'oeil.

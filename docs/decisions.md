@@ -4799,3 +4799,26 @@ Le devis (docs/refonte-v36-banque-de-cartes.md § 3.6) et JP, 18 déc. (*les exp
 **À l'écran.** La page Variété du Club : « Cartes pointues · bêta », chaque famille ouverte en gras, les autres avec l'exploit qui les ouvre (« La triche (jouer les séries) »).
 
 **Les juges.** `check_meta` : un méta neuf n'ouvre que le vestiaire ; chaque bilan passé par `payerEcussons` ouvre la famille suivante, dans l'ordre ; la run les reçoit. `check_packs` : le vestiaire seul, 2 000 cartes au quart IV, aucune pointue d'une autre famille ; toutes ouvertes, chaque famille sort ; les treize pointues ont leur famille.
+
+## Sur glace : « trop vite pour choisir », et la relance au doigt (19 déc. 2026, retours de JP)
+
+**Les mots de JP**, le 19 déc., après avoir joué au téléphone : *Le jeu est un peu trop vite, dans le sens d'intention et prise de décision* ; à la question de ce qui va trop vite : *C'est le choix d'action* ; puis *En fait, est-ce que le jeu est trop vite ou le mouvement trop mou donc je peux pas concrétiser mes intentions? Probablement plus les deux.* ; sa piste : *Breaker sec et changer plus souvent de direction aiderait* ; et sa nuance : *Pas trop sec, juste plus facile de patiner dans une nouvelle direction*.
+
+**Le temps de décider, mesuré** (12 matchs de 3 × 2 min ; ton joueur joué par un robot qui lit la décision de l'IA avec 0,25 s de retard, comme un pouce, sans demander de changement de joueur) : la possession de ton club dure 2,4 s en moyenne (NHL 94 : ≈ 4,8 s, 51 changements de possession par période de 4 min de jeu effectif) ; à la réception d'une passe, un adversaire est à portée de harpon ou d'échec (2,6 m) en 0,28 s en médiane, 63 % du temps en moins de 0,5 s ; une occasion de passe reste ouverte 0,28 s en médiane, un couloir de tir 0,42 s ; une passe vole 0,35 s ; **le jeu change ton joueur tout seul 26 fois par minute de jeu**, toutes les 1,6 s en médiane (une question à part, posée à JP). La caméra au téléphone (390 × 844) montre 75 % de la largeur et ≈ 90 % de la longueur, un joueur fait 36 px de haut (4 % de l'écran) ; NHL 94 montrait 37 % de la longueur et 93 % de la largeur, un joueur ≈ 10 % de l'écran : on voit plus loin, mais plus petit.
+
+**La réponse au doigt, mesurée** : le moteur prend la direction dès l'image suivante (aucun lissage, une zone morte de 5 px) ; le bâton virtuel pousse à proportion du pouce (48 px pour pousser à fond : à 20 px, 42 % de poussée et de frein), là où la croix de NHL 94 donnait toujours tout ; un virage de 90° à la pointe glissait 3,4 m de côté, repartir à 180° à la pointe prenait 1,2 s, l'arrêt 0,86 s et 3,9 m (NHL 94 : 0,85 s, 8,3 % de la longueur).
+
+**Ce qu'on fait** (la décision de JP, la famille « le joueur plus vif ») : **la relance** (`RELANCE`, `relancer`, js/physique.js). Quand ta direction s'écarte de plus de 60° de ta course, les lames mordent : la glisse de côté s'éteint à 3 par seconde de plus (plein effet à 90°), ce qui part à reculons à 0,2 fois ça (le bâton à l'envers reste un freinage), et la poussée dans la nouvelle direction est 30 % plus franche. En ligne droite, l'élan, la pointe et la passe ne changent pas.
+
+| Au doigt | Avant | Après |
+|---|---|---|
+| Glisse dans un virage de 90°, à la pointe | 3,4 m | 2,4 m |
+| … à mi-vitesse | 1,8 m | 1,5 m |
+| Repartir à 5 m/s à 180°, à la pointe | 1,19 s | 1,02 s |
+| … à mi-vitesse | 0,84 s | 0,78 s |
+| L'arrêt, le bâton à l'envers | 0,86 s, 3,9 m | 0,68 s, 3,0 m |
+| Le départ arrêté, 95 % de la pointe | 0,70 s | 0,70 s |
+
+**Au doigt seulement** (`e.doigt`, posé par js/sur-glace.js quand ta direction vient du pouce) : appliquée partout, l'IA en profitait aussi et ses défenseurs rattrapaient mieux — 4,77 → 3,50 buts par match (1,75 par club, sous la cible de 2 à 3), 6,6 → 4,3 échappées. La règle donnée par JP (partout si les buts, les échappées et l'écart tiennent, sinon au doigt) l'a donc mise au doigt ; la manette garde la croix nette de NHL 94, et l'IA ne change pas (60 matchs, mêmes empreintes). `check_physique` : « au doigt, un virage de 90° glisse moins loin », « l'arrêt un peu plus court, jamais sec ».
+
+**Pas fait, à proposer** : le bâton virtuel qui pousse à fond plus tôt (moins de 48 px), ou d'office au-delà d'une petite course ; et la lecture du jeu (la pression de l'IA à la réception, la caméra) — rien de codé sans JP.
