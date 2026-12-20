@@ -33,6 +33,7 @@
  *   CRANS=1 JUSQU_AU_CRAN=1 CRANS_REGLES='{"barre":{"cible":3}}' …   les premiers crans seulement, un cran réglé le temps d'une mesure
  *   CRANS=1 DEPUIS_LE_CRAN=2 …                     les derniers crans seulement (le premier mesuré sert de référence au suivant)
  *   BETA=1 …                                       la run · bêta : les gros matchs aux cartes, la pochette mixte (docs/refonte-v35-paquet.md)
+ *   DEPART=1 …                                     le cartable de départ d'un cartable vide (`PREMIERE=1` le pose de lui-même)
  * Mesure seulement : jamais lu par le jeu.
  */
 import { spawn } from 'node:child_process';
@@ -64,7 +65,7 @@ if (process.env.BRAS) {
   for (let g = Number(a); g < Number(b); g++) {
     let gains = 0;
     const espion = (m, S) => { if (m === 'match') gains += Math.max(0, S.R.apres.jetons) + S.R.apres.prime; };
-    const r = await jouerLaRun(robot, g0 + g, { espion, exigence, controle, beta: process.env.BETA === '1' });
+    const r = await jouerLaRun(robot, g0 + g, { espion, exigence, controle, beta: process.env.BETA === '1', depart: process.env.DEPART === '1' });
     const R = r.R, sortes = {};
     // Une gravure : un joueur, une sorte, une fois par run — ce que le cartable garde (js/cartable.js `graverAuCartable`).
     for (const cle of new Set((R.galons || []).filter(x => x.type !== 'coupe').map(x => `${x.type}:${x.k}`))) { const type = cle.split(':')[0]; sortes[type] = (sortes[type] || 0) + 1; }
@@ -132,7 +133,7 @@ if (process.env.CRANS) {
  * 10 à 40 % du temps, se fait congédier au plus une fois sur quatre et gagne la Coupe au plus 2 fois sur 64.
  */
 if (process.env.PREMIERE) {
-  const premiere = await mesurer(['malin'], { CONTROLE: JSON.stringify({ ...controleDuMeta({}), ...JSON.parse(process.env.CONTROLE_EN_PLUS || '{}') }) });
+  const premiere = await mesurer(['malin'], { DEPART: '1', CONTROLE: JSON.stringify({ ...controleDuMeta({}), ...JSON.parse(process.env.CONTROLE_EN_PLUS || '{}') }) });
   const series = premiere.filter(r => r.series).length, coupes = premiere.filter(r => r.coupe).length, n = premiere.length;
   informer('La première run du malin', `${un(moy(premiere.map(r => r.pts)))} points, ${un(moy(premiere.map(r => r.rang)))}e en moyenne, congédié ${premiere.filter(r => r.coeurs <= 0).length} fois sur ${n}`);
   if (GRAINES >= 32) {
