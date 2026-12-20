@@ -421,7 +421,12 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 ## Sur glace · le joueur au doigt (JP, 19 déc. : *trop vite pour choisir* ; *Pas trop sec, juste plus facile de patiner dans une nouvelle direction*)
 
 - [x] **La relance au doigt** : les lames mordent quand ta direction s'écarte de plus de 60° de ta course (`RELANCE`), au doigt seulement — `check_physique`.
-- [ ] **Le temps de lire le jeu** (la pression à la réception, le changement de joueur automatique 26 fois par minute) : questions posées à JP.
+- [x] **Ton joueur ne change que sur passe ou bouton** (JP, 20 déc. : « Sur passe ou bouton ») : plus de changement automatique en défense — `check_physique`.
+- [ ] **Un court temps de lecture à la réception** (JP, 20 déc.) : js/glace-ia.js, confié à l'agent des menus.
+
+## Sur glace · les tailles (JP, 19 déc. : *des tailles plus logiques, pour un jeu*)
+
+- [x] **Le filet à la taille d'un jeu** (2,74 m) et le gardien qui couvre ce qu'il dessine (2 m) ; les joueurs, déjà justes, ne changent pas — `check_physique`.
 
 ## Après la 1.0 · idées notées
 

@@ -279,9 +279,12 @@ function jouer(e, entrees, s) {
 }
 
 /* ---------- le filet et le gardien ---------- */
+// `KF` : le filet d'aujourd'hui rapporté à celui de la LNH (6 pi) pour lequel ces scènes ont été posées ; une fois et demie depuis
+// le 20 déc. 2026 (JP : *agrandir la sprite du but*). Les tirs visent la même part du filet.
+const KF = FILET.large / (6 * 0.3048);
 {
   const e = glaceVide();
-  Object.assign(e.rondelle, { x: LIGNE_BUT - 2, y: 0.78, vx: 30, vy: 0 });
+  Object.assign(e.rondelle, { x: LIGNE_BUT - 2, y: 0.78 * KF, vx: 30, vy: 0 });
   const ev = jouer(e, {}, 0.5);
   exiger('un tir au ras du poteau, trop vite pour le gardien, est un but', ev.some(x => x.type === 'but') && e.compte.buts === 1, ev.map(x => x.type).join(' ') || 'rien');
   const ev2 = jouer(e, {}, 2.1);
@@ -307,7 +310,7 @@ function jouer(e, entrees, s) {
     let buts = 0, arrets = 0;
     for (let i = 0; i < n; i++) {
       remise(e, 'but');
-      const y = (e.de() - 0.5) * 6, cible = (e.de() - 0.5) * 1.7;
+      const y = (e.de() - 0.5) * 6, cible = (e.de() - 0.5) * 1.7 * KF;
       const x = LIGNE_BUT - dist;
       const dx = LIGNE_BUT - x, dy = cible - y, d = Math.hypot(dx, dy);
       Object.assign(e.rondelle, { x, y, vx: 0, vy: 0, porteur: null });
@@ -339,7 +342,8 @@ function jouer(e, entrees, s) {
   Object.assign(toi, { x: LIGNE_BUT - 1, y: 7, cap: Math.PI / 2 });
   Object.assign(e.rondelle, { x: LIGNE_BUT - 0.3, y: 7, porteur: 'toi' });
   jouer(e, { toi: { x: 0, y: 0 } }, 1.5);
-  borne('à angle fermé, le gardien colle au poteau, sans le dépasser', e.gardien.y, FILET.large / 2 - 0.25, FILET.large / 2 + 0.05, ' m');
+  // son corps (`demi`) ferme le poteau, et lui ne passe pas au-delà
+  exiger('à angle fermé, le gardien colle au poteau, sans le dépasser', e.gardien.y + e.gardien.p.demi >= FILET.large / 2 && e.gardien.y <= FILET.large / 2 + 0.05, `centre à ${e.gardien.y.toFixed(2)} m, bord à ${(e.gardien.y + e.gardien.p.demi).toFixed(2)} m, le poteau à ${(FILET.large / 2).toFixed(2)} m`);
 }
 {
   // La rondelle libre et lente dans son demi-cercle, personne autour : il va la couvrir.
@@ -1091,17 +1095,16 @@ const duel = (graine, point, appui, baton, clubs) => {
     const ev = [];
     for (let t = 0; t < 0.2; t += DT) ev.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0, changer: true } }, DT));
     exiger('le bouton du changement tenu 0,2 s change de joueur une seule fois', ev.filter(x => x.type === 'changement').length === 1 && e.controles.A === autre.id, `${ev.filter(x => x.type === 'changement').length} changement(s)`);
-    // tout seul, le jeu ne te le reprend que pour un coéquipier nettement mieux placé (`ARRIVEE.marge`), pas avant `ARRIVEE.tenue` s
+    // SUR PASSE OU BOUTON (JP, 20 déc. 2026) : tout seul, le jeu ne te reprend jamais ton joueur, même loin du jeu
     const seul = [];
     for (let t = 0; t < 0.9; t += DT) seul.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0 } }, DT));
     exiger('en défense, à peu près aussi bien placé qu\'un autre, le jeu te laisse ton joueur', !seul.some(x => x.type === 'changement') && e.controles.A === autre.id, `${seul.filter(x => x.type === 'changement').length} changement(s)`);
     Object.assign(loin, { x: -a * 14, y: 9, vx: 0, vy: 0 });
     e.controles.A = loin.id; e.changeT.A = e.t;
     Object.assign(immobiles, Object.fromEntries(A.map(q => [q.id, { x: 0, y: 0 }])));   // personne ne va lui prendre la rondelle pendant qu'on compte
-    const tot = [], tard = [];
-    for (let t = 0; t < ARRIVEE.tenue - 0.2; t += DT) tot.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0 } }, DT));
-    for (let t = 0; t < 0.5; t += DT) tard.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0 } }, DT));
-    exiger(`… à 16 m du porteur, il te donne celui qui y sera le premier, mais pas avant ${ARRIVEE.tenue} s depuis ton dernier changement`, !tot.some(x => x.type === 'changement') && tard.filter(x => x.type === 'changement').length === 1 && e.controles.A !== loin.id, `${tot.filter(x => x.type === 'changement').length} trop tôt, ${tard.filter(x => x.type === 'changement').length} ensuite`);
+    const tot = [];
+    for (let t = 0; t < 3; t += DT) tot.push(...avancer(e, { ...immobiles, [e.controles.A]: { x: 0, y: 0 } }, DT));
+    exiger('… et à 16 m du porteur, 3 s sans toucher à rien, il te laisse ton joueur : il ne change que sur passe ou bouton (comme NHL 94 en manuel)', !tot.some(x => x.type === 'changement') && e.controles.A === loin.id, `${tot.filter(x => x.type === 'changement').length} changement(s)`);
   }
   {
     const { e, A, B, a } = scene('arrive', 1);
@@ -1197,7 +1200,7 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   // LA SORTIE DE ZONE : le défenseur derrière son filet, libre, attend que les siens se placent, puis passe à un avant.
   const e = enScene('sortie');
   const A = surGlace(e, 'A'), d = A.find(s => s.poste === 'D');
-  Object.assign(d, { x: -(LIGNE_BUT + 2), y: 0.4, cap: Math.PI / 2 });
+  Object.assign(d, { x: -(LIGNE_BUT + FILET.profond + 0.9), y: 0.4, cap: Math.PI / 2 });
   const lm = lame(d); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: d.id });
   let passe = null, prise = null;
   for (let t = 0; t < 4 && !prise; t += DT) for (const x of avancer(e, {}, DT)) { if (x.type === 'passe' && x.qui === d.id && !passe) passe = { ...x, t }; if (x.type === 'prise' && passe && !prise) prise = x; }
@@ -2077,7 +2080,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const tirAuCoin = (graine, yBut, y0 = 0.3) => {
     const e = enScene(graine, null, -18);
     const Gd = e.gardiens.find(g => g.equipe === 'B'), sg = Gd.sens, tireur = surGlace(e, 'A')[0];
-    Object.assign(Gd, { x: sg * (LIGNE_BUT - 0.4), y: -0.3, vx: 0, vy: 0, memoire: [] });
+    Object.assign(Gd, { x: sg * (LIGNE_BUT - 0.4), y: -0.3 * KF, vx: 0, vy: 0, memoire: [] });
     const x0 = sg * (LIGNE_BUT - 7), dx = sg * LIGNE_BUT - x0, dy = yBut - y0, d = Math.hypot(dx, dy);
     Object.assign(e.rondelle, { x: x0, y: y0, z: 0.1, vz: 0, vx: dx / d * 30, vy: dy / d * 30, porteur: null, dernier: { equipe: 'A', id: tireur.id, t: e.t, x: x0, lance: true, tir: true } });
     const ev = [];
@@ -2088,7 +2091,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     }
     return { plonge: ev.some(x => x.type === 'plongeon' && x.equipe === 'B'), but: ev.some(x => x.type === 'but'), gele: ev.some(x => (x.type === 'arret' && x.gele) || x.type === 'gel'), couche: yCouche != null, bouge };
   };
-  const NP = 30, ys = i => 0.62 + 0.2 * (i % 5) / 4;
+  const NP = 30, ys = i => (0.62 + 0.2 * (i % 5) / 4) * KF;
   const avec = Array.from({ length: NP }, (_, i) => tirAuCoin(`plongeon-${i}`, ys(i)));
   const portee = PLONGEON.portee; PLONGEON.portee = 0;
   const sans = Array.from({ length: NP }, (_, i) => tirAuCoin(`plongeon-${i}`, ys(i)));
@@ -2099,7 +2102,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   // Parmi les plongeons où le jeu continue (18 déc. 2026 : avant, parmi tous les tirs, 0,6 au moins) : le but ou le gel arrête le jeu, et lui avec.
   const continue_ = avec.filter(r => r.plonge && !r.but && !r.gele), couches = avec.filter(r => r.couche);
   exiger(`… puis il reste couché ${dec1(PLONGEON.sol)} s, glissant sur son élan sans se replacer`, couches.length >= continue_.length * 0.8 && couches.length >= 5 && couches.every(r => r.bouge < PLONGEON.elan / PLONGEON.frein + 0.05), `${couches.length} couchés, il glisse de ${dec1(Math.max(0, ...couches.map(r => r.bouge)))} m au plus`);
-  const centre = tirAuCoin('plongeon-centre', -0.3, -0.3);
+  const centre = tirAuCoin('plongeon-centre', -0.3 * KF, -0.3 * KF);
   exiger('… un tir droit sur lui : pas de plongeon', !centre.plonge, centre.plonge ? 'il plonge' : 'il reste debout');
 }
 
@@ -2418,6 +2421,15 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const v90 = essai(90, true), m90 = essai(90, false), a180 = essai(180, true), m180 = essai(180, false);
   exiger('au doigt, un virage de 90° à la pointe glisse moins loin qu\'à la manette (la relance), et repart', v90.d < 0.8 * m90.d && v90.t <= m90.t + 0.01, `glisse ${dec1(v90.d)} m au doigt, ${dec1(m90.d)} m à la manette`);
   exiger('… et le bâton à l\'envers s\'arrête un peu plus court au doigt, jamais sec (au moins 0,6 s, au moins les trois quarts de la distance de NHL 94)', a180.t < m180.t && a180.t >= 0.6 && a180.d >= 0.7 * m180.d, `${dec1(a180.t)} s et ${dec1(a180.d)} m au doigt, ${dec1(m180.t)} s et ${dec1(m180.d)} m à la manette`);
+}
+
+/* ---------- ce qu'on voit est ce qui compte : le filet et le gardien (JP, 19 déc. 2026 : *des tailles plus logiques*) ---------- */
+{
+  // La largeur dessinée d'une pose de gardien, vue de face : ses pixels pleins dans la case de 96, dessinée sur 3 m (js/sur-glace.js).
+  const large = pose => { const l = GESTES_GLACE[pose][0][2].split('|').map(x => x.replace(/\d+/g, n => '.'.repeat(+n))); let a = 96, b = -1; for (const x of l) [...x].forEach((c, i) => { if (c !== '.') { a = Math.min(a, i); b = Math.max(b, i); } }); return (b - a + 1) / 96 * 3; };
+  const garde = large('garde'), papillon = large('papillon');
+  exiger('le filet est plus large que le gardien dessiné, il se voit autour de lui', FILET.large > garde + 0.5, `filet ${dec1(FILET.large)} m, gardien ${dec1(garde)} m`);
+  exiger('… et le gardien couvre ce qu\'il dessine : entre sa garde et son papillon', 2 * GARDIEN.demi >= garde - 0.05 && 2 * GARDIEN.demi <= papillon + 0.05, `${dec1(2 * GARDIEN.demi)} m couverts, ${dec1(garde)} m en garde, ${dec1(papillon)} m en papillon`);
 }
 
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */
