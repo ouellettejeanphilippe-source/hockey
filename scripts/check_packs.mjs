@@ -27,6 +27,10 @@ import { NIVEAUX, ETOILE, PHENOMENE, niveauDe, niveauParDefense, joueursParNivea
 import { getPlayerKey, getPersonKey } from '../js/sim.js';
 import { EDITIONS, statureDe } from '../js/rarete.js';
 import { exiger, informer, verdict } from './verdict.mjs';
+import { tirerLesCartes, collectionNeuve, ETAGES, ETAGES_DU_QUART, etageDe, FAMILLES_POINTUES, familleDe } from '../js/collection.js';
+import { etageDeLaPochette } from '../js/run.js';
+import { generateur } from '../js/util.js';
+import { CARTES as CARTES_JEU } from '../js/combat.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIR = path.join(ROOT, 'data', 'seasons');
@@ -145,4 +149,34 @@ const toutes = [];
   exiger('ce que la run ne permet pas ne sort pas : personne qu\'elle a déjà vu', !interdits && cartes === 1200, `${cartes} cartes, ${interdits} interdite(s), ${vus.size} personnes écartées`);
 }
 
+/* L'ÉTAGE PAR QUART (V36, docs/refonte-v36-banque-de-cartes.md § 3.6 ; critère de la partie 9) : 2 000 cartes tirées à chaque quart suivent sa table
+   à 3 points près ; aucune pointue au quart I ; La barbe ne sort qu'au quart IV ; l'Époque tire un étage plus haut, les séries comme le quart IV. */
+{
+  const N = 2000, parts = [], ecarts = [], barbes = [];
+  ETAGES_DU_QUART.forEach((t, q) => {
+    const de = generateur(`check_packs:etage:${q}`), J = collectionNeuve(), vus = { generale: 0, club: 0, pointue: 0 }, barbe = q >= 3;
+    let n = 0, b = 0;
+    while (n < N) for (const x of tirerLesCartes(J, de, { etage: q, barbe })) if (x.cle) { vus[etageDe(x.cle)]++; n++; if (x.cle === 'barbe') b++; }
+    const p = ETAGES.map(e => (100 * vus[e]) / n);
+    parts.push(`quart ${q + 1} : ${p.map(Math.round).join('/')}`);
+    ETAGES.forEach((e, i) => { if (Math.abs(p[i] - 100 * t[i]) > 3) ecarts.push(`quart ${q + 1}, ${e} ${p[i].toFixed(1)} % pour ${100 * t[i]}`); });
+    if (q === 0 && vus.pointue) ecarts.push(`${vus.pointue} pointues au quart I`);
+    barbes.push(b);
+  });
+  exiger('le tirage suit l\'étage du quart : la table tenue à 3 points près sur 2 000 cartes, aucune pointue au quart I', ecarts.length === 0, ecarts.join(' ; ') || parts.join(' · '));
+  exiger('La barbe ne sort qu\'au quart IV', barbes.slice(0, 3).every(b => b === 0) && barbes[3] > 0, `${barbes.join(', ')} par quart`);
+  const R0 = n => ({ quart: { n }, series: null });
+  const E = [etageDeLaPochette(R0(0), 'j:bronze').etage, etageDeLaPochette(R0(0), 'j:epoque').etage, etageDeLaPochette(R0(3), 'j:epoque').etage, etageDeLaPochette({ quart: { n: 3 }, series: {} }, 'j:bronze').etage];
+  exiger('l\'Époque tire un étage plus haut que le quart, les séries comme le quart IV', E.join() === '0,1,3,3', `Bronze I ${E[0]}, Époque I ${E[1]}, Époque IV ${E[2]}, séries ${E[3]}`);
+}
+/* LES FAMILLES OUVERTES PAR LES EXPLOITS (V36, la tranche 6 ; critère de la partie 9) : une carrière sans séries (le vestiaire seul) ne tire aucune pointue d'une autre
+   famille, même au quart IV ; le vestiaire sort ; toutes ouvertes, chaque famille sort ; les treize pointues ont chacune leur famille. */
+{
+  const tirer = familles => { const de = generateur(`check_packs:familles:${familles ? familles.join() : 'toutes'}`), J = collectionNeuve(), vus = {}; let n = 0;
+    while (n < 2000) for (const x of tirerLesCartes(J, de, { etage: 3, barbe: true, familles })) if (x.cle) { n++; const f = familleDe(x.cle); if (f) vus[f] = (vus[f] || 0) + 1; }
+    return vus; };
+  const seul = tirer(['vestiaire']), toutes = tirer(null), pointues = Object.keys(CARTES_JEU).filter(k => CARTES_JEU[k].etage === 'pointue');
+  exiger('une carrière sans séries ne tire aucune pointue hors du vestiaire, et le vestiaire sort dès la première run', Object.keys(seul).join() === 'vestiaire' && seul.vestiaire > 0, `vestiaire seul, 2 000 cartes au quart IV : ${JSON.stringify(seul)}`);
+  exiger('toutes ouvertes, chaque famille sort ; les treize pointues ont leur famille', Object.keys(FAMILLES_POINTUES).every(f => toutes[f] > 0) && pointues.every(familleDe) && pointues.length === Object.values(FAMILLES_POINTUES).reduce((a, F) => a + F.cartes.length, 0), `${JSON.stringify(toutes)} ; ${pointues.length} pointues`);
+}
 verdict('Les pochettes');

@@ -47,6 +47,7 @@ La liste, une ligne par module, est dans `docs/structure.md`. Quelques-uns méri
 - `js/ratings.js` — partagé par le build et le navigateur. L'étage 1 (`rateSkaters`, `rateGoalies`) lit les lignes de l'API ; l'étage 2 (`rerateShard` : `glaceInferee` pour le temps de glace d'avant 1997-98, `finalizeSeason` pour la valeur, le salaire, l'archétype et le contrat d'entrée, `zonesDuDeploiement` pour la zone) ne lit que le shard. Toucher une formule, c'est monter `RATINGS_VERSION`.
 - `js/game.js` — le contrôleur : l'état `G`, `render()`, le démarrage, la sauvegarde (`VERSION_MOTEUR`, qui monte quand un match ne se rejoue plus pareil), les sections, l'historique.
 - `js/physique.js` — Sur glace, la physique et les règles (31 oct. 2026) : un pas fixe de 1/120 s, des mètres et des kilogrammes, un hasard semé ; la rondelle, la bande et ses coins, les poteaux et la maille, le patineur (poussée, frein, adhérence des lames, dérive, les jambes), la lame, la passe à un coéquipier, le tir chargé et le tir sur réception, le harpon, la mise en échec chronométrée et ses punitions, les gardiens à 60 ms de retard qui suivent en filtre ; le match (`nouveauMatch`) : les trios et les paires qui changent, la mise en jeu, le hors-jeu, le dégagement refusé, la punition et l'avantage numérique, l'horloge, la prolongation à trois, les tirs de barrage ; les vrais joueurs en paramètres (`parametresDuPatineur`, `parametresDuGardien`) ; `reglesDeLaGlace()` écrit chaque chiffre — `scripts/check_physique.mjs`. `js/glace-ia.js` joue les neuf autres (`decisionIA`, pure, reçue par le match). L'écran est `js/sur-glace.js` : l'affiche de deux clubs, un canevas vu de haut, la caméra sur la rondelle, le radar, les jetons à la vraie face, le tableau, la manette, le clavier et le doigt, les sons, la fin du match ; un lien du menu, comme l'exhibition.
+- `js/cotes-sur-100.js` - les cotes sur 100 de Sur glace (19 déc. 2026) : `lireLeJoueur` (ce que le moteur reçoit d'un vrai joueur), `joueurSur100`, `alignementDeGlace`, `lireLAlignement`, `brutesDuClub`, `ecartsDuClub`, `clubSur100`, `CALIBRE` (mesuré sur les 55 saisons).
 - `js/formation.js` — la formation (16 déc. 2026) : `FORMATIONS` (deux tables de rondelles de référence, triangulées), `postesDe`, `partager`, `cellules`, `lignes`, `proprietaire` ; en unités de zone, pour que Sur table puisse la lire à son tour.
 
 ## Les scripts, par famille
@@ -116,8 +117,11 @@ Dans `tout.mjs` (les rapides, moins de quinze secondes chacun ; le CI les encha�
 ```
 check_glace             la position d'un tir lue de la feuille, le danger, les icônes du tireur
 check_physique          Sur glace : la rondelle, la bande, le patineur, la lame, le filet, le gardien, le choc, la graine ; le match de l'IA, les règles sur des scènes
+essai_glace_doigt       Sur glace au téléphone (Chromium, 390 × 844) : chaque toucher court, aux boutons et à une main, fait son geste ou son refus se sent
+essai_sons_glace        Sur glace : chaque son rendu hors ligne s'entend au téléphone (au-dessus de 300 Hz)
 check_glace_sauvegarde  Sur glace : un match gardé au sifflet et relu finit au bit près comme l'original ; le stockage de l'écran (cap82_glace_match)
 check_formation         La formation (js/formation.js) : la table rend ses postes, le miroir, rien ne saute à la bleue, le partage des postes, les zones ; puis des matchs de l'IA : l'ailier de son côté, les couloirs tenus, pas d'amas (≈ 20 s, FORMATION_MATCHS)
+check_cotes100          Les cotes sur 100 de Sur glace : le calibrage remesuré sur les 55 saisons, les bornes, la monotonie, les Oilers de 1984-85 et le Canadien de 1976-77 en tête de leur saison, la source du PP
 check_prolongation      la prolongation, les tirs de barrage, la mort subite
 check_cotes             les cotes sur 20 : tranches, cloche, six axes, trois pour un gardien
 check_incidents         les incidents liés à des joueurs
@@ -177,7 +181,7 @@ check_packs             les deux pochettes du bureau selon le niveau des joueurs
 ```
 Dans tout.mjs depuis l'audit du 19 déc. : check_brouillard, check_cible, check_series_pas, check_banque (réparé).
 Au CI (travail juges-lents) : check_duel, check_suivis, check_chiffres, check_retours, check_jambes, check_paliers.
-Verts, à la main : check_possession (Sur glace ; GLACE_MATCHS), check_pareil, mesure_rencontres, mesure_carriere.
+Verts, à la main : check_possession (Sur glace ; GLACE_MATCHS), mesure_strategies (Sur glace : ce que chaque stratégie change, IA contre IA ; GLACE_MATCHS), check_pareil, mesure_rencontres, mesure_carriere.
 Rouges, à trancher par JP : check_situations (réparé, il redémarre ; la case vide et la force du club),
 check_force (LIGUES), check_monotonie (ESSAIS), check_affinite, check_robot (SAISONS, FILS), check_gardiens, check_effets
 (N, IDS, DETAIL=1). Rouge exprès : check_suppression (la défensive par joueur ne tient pas).

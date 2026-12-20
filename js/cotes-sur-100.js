@@ -1,0 +1,175 @@
+/**
+ * LES COTES SUR 100 (19 déc. 2026). JP : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF, etc* ; sur
+ * carte : pour chaque club OV, ATT, DEF, GAR, PP, PK, VIT et ROB, *sur 100, comme EA NHL* ; les cotes des joueurs se
+ * voient à l'alignement d'avant-match et dans la pause. Rien de neuf : tout se tire des cotes sur 20 (js/niveaux.js, le
+ * rang du joueur dans sa saison, à son poste) que Sur glace joue déjà, et des vraies stats d'équipe pour l'avantage.
+ *
+ * UN JOUEUR — `lireLeJoueur` lit ce que le moteur de Sur glace reçoit (js/physique.js `parametresDuPatineur` et
+ * `parametresDuGardien`) : sa cote générale (le patin : la pointe et le départ), Tir, Jeu, Défense, Robustesse, son poids,
+ * les Arrêts d'un gardien ; sans lecture (un joueur qui a peu joué), ce que le moteur prend aussi (8 pour la cote, 10
+ * ailleurs). Son OV sur 20 pèse ce que son poste fait :
+ *   un avant        0,30 Tir + 0,30 Jeu + 0,25 la cote (le patin) + 0,15 Défense
+ *   un défenseur    0,35 Défense + 0,25 la cote + 0,20 Jeu + 0,20 Robustesse
+ *   un gardien      ses Arrêts
+ * puis `surCent` : 48 + 2,6 × la cote sur 20, de 51 (un 1) à 99 (un 20) — un régulier ordinaire (10) vers 74, comme une
+ * carte de joueur d'EA, où un joueur de la LNH a rarement moins de 60. Ses cotes affichées passent par la même échelle.
+ *
+ * UN CLUB — l'alignement que Sur glace fait jouer (`alignementDeGlace` : trois trios, deux paires, le partant, comme la
+ * ligue bâtit ses adversaires, `autoRoster`), chaque trio et chaque paire pesé selon son temps de glace (`POIDS_TRIOS`,
+ * `POIDS_PAIRES`). Huit mesures sur 20 (`brutesDuClub`) :
+ *   ATT   l'attaque des avants ((Tir + Jeu + cote) / 3, ×0,85) et des défenseurs (×0,15)
+ *   DEF   l'OV des défenseurs (×0,65) et la Défense des avants (×0,35)
+ *   GAR   les Arrêts du partant
+ *   PP    LES VRAIES STATS DU CLUB quand le shard les a (de 1977-78 à aujourd'hui, `an` : ses buts en avantage sur ses
+ *         occasions), en écarts types autour des clubs de sa saison ; avant (1970-71 à 1976-77), l'Avantage de ses
+ *         joueurs (js/niveaux.js `AXES` : leurs points en avantage, ce que le moteur de la saison joue) : la moyenne de
+ *         ses six meilleurs avants (×0,7) et de ses deux meilleurs défenseurs (×0,3) à l'Avantage
+ *   PK    le Désavantage de ses joueurs (les données n'ont pas les buts accordés en désavantage d'un club) : ses quatre
+ *         meilleurs avants (×0,4), ses défenseurs (×0,35), et les Arrêts du partant (×0,25)
+ *   VIT   la cote (le patin) des treize, pesée par le temps de glace
+ *   ROB   la Robustesse des treize, plus un point par 4 lb au-dessus du patineur moyen de sa saison
+ *   OV    0,40 ATT + 0,35 DEF + 0,25 GAR, en écarts types
+ * Chacune devient un écart type par rapport aux 1396 clubs-saisons des 55 saisons (`CALIBRE`, mesuré par
+ * scripts/check_cotes100.mjs, qui refuse une constante périmée), puis une cote : 77 + 6,5 écarts types au-dessus, 4,3
+ * au-dessous (`ECHELLE`), bornée de 50 à 99. Le club médian vers 77, le 1 % du haut vers 91, le meilleur de l'histoire
+ * vers 98, le pire vers 61 : un club moyen vers 75-80, les meilleurs dans les 90, les pires dans les 60. Les cotes sur 20
+ * sont des rangs dans la saison : un club se lit contre son époque, et le meilleur d'une saison faible reste sous le
+ * meilleur d'une saison forte seulement par ce que ses joueurs sont, pas par l'écart de la ligue.
+ *
+ * Pur : les joueurs d'une saison (le tableau du shard) et ses stats d'équipe entrent, des nombres sortent ; le même
+ * module sert l'écran (js/sur-glace.js), le moteur de Sur glace (les paramètres de chaque joueur) et le juge.
+ */
+import { axes20, cote20 } from './niveaux.js';
+import { getTraits } from './traits.js';
+import { autoRoster, SLOTS } from './sim.js';
+import { borne, estD } from './util.js';
+
+/* ---------- un joueur ---------- */
+/** Ce que le moteur de Sur glace lit d'un vrai joueur (js/sur-glace.js le donne à `parametresDuPatineur`). */
+export function lireLeJoueur(p, tous) {
+  if (p.p === 'G') return { arrets: (axes20(p, tous) || {}).arrets || 10 };
+  const ax = axes20(p, tous) || {};
+  const traits = getTraits(p) || [];
+  return {
+    cote: cote20(p, tous) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10,
+    avantage: ax.avantage || 10, desavantage: ax.desavantage || 10, poidsLb: p.wgt || null,
+    // le trait tel que le moteur le cherche (une chaîne, ou `key`) : la cote VIT dit ce qu'il joue
+    vitesse: traits.some(t => t === 'VITESSE' || (t && t.key === 'VITESSE')),
+    // SA MAIN : la LNH la dit — un défenseur droitier est « RD », un avant lance de « R » ; sans donnée, gaucher.
+    main: p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G',
+    // SA RUDESSE : ses vraies minutes de punition par match à la LNH, si le shard les a (la bagarre).
+    pim: p.gp > 0 && p.pim != null ? p.pim / p.gp : null,
+  };
+}
+/** Une cote sur 20 (1 à 20) sur l'échelle de 100. */
+export const surCent = x => borne(Math.round(48 + 2.6 * x), 40, 99);
+const attaqueDe = j => (j.tir + j.jeu + j.cote) / 3;
+const ov20 = (j, poste) => (poste === 'G' ? j.arrets
+  : poste === 'D' ? 0.35 * j.defense + 0.25 * j.cote + 0.2 * j.jeu + 0.2 * j.robustesse
+    : 0.3 * j.tir + 0.3 * j.jeu + 0.25 * j.cote + 0.15 * j.defense);
+/*
+ * L'OV d'un joueur et les trois cotes qui comptent à son poste (`poste` : 'F', 'D' ou 'G') : { ov, cotes: [[mot, n]…] }.
+ * Un avant : Tir, Jeu, Vitesse ; un défenseur : Défense, Robustesse, Jeu ; un gardien : ses Arrêts.
+ */
+export function joueurSur100(j, poste) {
+  const cotes = poste === 'G' ? [['ARR', surCent(j.arrets)]]
+    : poste === 'D' ? [['DÉF', surCent(j.defense)], ['ROB', surCent(j.robustesse)], ['JEU', surCent(j.jeu)]]
+      : [['TIR', surCent(j.tir)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)]];
+  return { ov: surCent(ov20(j, poste)), cotes };
+}
+
+/* ---------- l'alignement de Sur glace ---------- */
+/*
+ * Trois trios (AG, C, AD), deux paires et le partant, comme la ligue bâtit ses adversaires (`autoRoster`, sur le `pool`
+ * déjà copié) ; le reste du vestiaire attend au banc, l'auxiliaire d'abord parmi les gardiens. Rend
+ * { trios: [[p, p, p]…], paires: [[p, p]…], gardien, banc: { F, D, G } }.
+ */
+export function alignementDeGlace(pool) {
+  const roster = autoRoster(pool);
+  const trios = [[], [], []], paires = [[], []], pris = new Set();
+  for (const s of SLOTS) {
+    const p = roster[s.i];
+    if (!p || s.scratch || s.group === 'G') continue;
+    if (s.group === 'F' && s.unit <= 2) { trios[s.unit].push(p); pris.add(p); }
+    if (s.group === 'D' && s.unit <= 1) { paires[s.unit].push(p); pris.add(p); }
+  }
+  const gardien = roster[SLOTS.find(s => s.group === 'G' && s.unit === 0).i] || pool.find(p => p.p === 'G') || null;
+  if (gardien) pris.add(gardien);
+  const reste = pool.filter(p => !pris.has(p));
+  return { trios, paires, gardien, banc: { F: reste.filter(p => p.p !== 'G' && !estD(p)), D: reste.filter(estD), G: reste.filter(p => p.p === 'G') } };
+}
+
+/* ---------- un club ---------- */
+const POIDS_TRIOS = [0.42, 0.33, 0.25];
+const POIDS_PAIRES = [0.58, 0.42];
+/* La moyenne de `f` sur des unités (trios ou paires), chacune à son poids. */
+const parUnite = (unites, poids, f) => unites.reduce((t, u, k) => t + (u.length ? poids[k] * u.reduce((s, j) => s + f(j), 0) / u.length : 0), 0) / poids.slice(0, unites.length).reduce((t, x, k) => t + (unites[k].length ? x : 0), 0);
+const meilleurs = (js, f, n) => { const v = js.map(f).sort((a, b) => b - a).slice(0, n); return v.reduce((t, x) => t + x, 0) / Math.max(1, v.length); };
+const POIDS_MOYEN = new WeakMap();
+function poidsMoyen(tous) {
+  if (!POIDS_MOYEN.has(tous)) { const w = tous.filter(p => p.p !== 'G' && p.wgt > 0); POIDS_MOYEN.set(tous, w.length ? w.reduce((t, p) => t + p.wgt, 0) / w.length : 190); }
+  return POIDS_MOYEN.get(tous);
+}
+/*
+ * L'AVANTAGE DE LA SAISON : chaque club, ses buts en avantage sur ses occasions (`an` du shard), et la moyenne et l'écart
+ * type des clubs de la saison ; null quand le shard ne les a pas (avant 1977-78).
+ */
+const AVANTAGES = new WeakMap();
+function avantagesDe(an) {
+  if (!an) return null;
+  if (!AVANTAGES.has(an)) {
+    const pct = Object.fromEntries(Object.entries(an).filter(([, x]) => x && x.occ > 0).map(([t, x]) => [t, x.but / x.occ]));
+    const v = Object.values(pct), m = v.reduce((t, x) => t + x, 0) / Math.max(1, v.length);
+    const et = Math.sqrt(v.reduce((t, x) => t + (x - m) ** 2, 0) / Math.max(1, v.length));
+    AVANTAGES.set(an, v.length >= 4 && et > 0 ? { pct, m, et } : null);
+  }
+  return AVANTAGES.get(an);
+}
+/*
+ * Les huit mesures d'un club sur 20 (ou en écarts types pour le PP réel), de l'alignement lu (`lu` : { trios, paires }
+ * de joueurs lus par `lireLeJoueur`, et `gardien`). `tag` et `an` : son code et les stats d'équipe de sa saison.
+ */
+export function brutesDuClub(lu, tous, tag = null, an = null) {
+  const F = lu.trios, D = lu.paires, tousF = F.flat(), tousD = D.flat(), g = lu.gardien ? lu.gardien.arrets : 10;
+  const att = 0.85 * parUnite(F, POIDS_TRIOS, attaqueDe) + 0.15 * parUnite(D, POIDS_PAIRES, attaqueDe);
+  const def = 0.65 * parUnite(D, POIDS_PAIRES, j => ov20(j, 'D')) + 0.35 * parUnite(F, POIDS_TRIOS, j => j.defense);
+  const patineurs = (f) => (9 * parUnite(F, POIDS_TRIOS, f) + 4 * parUnite(D, POIDS_PAIRES, f)) / 13;
+  const vit = patineurs(j => j.cote);
+  const lourds = [...tousF, ...tousD].map(j => j.poidsLb || poidsMoyen(tous));
+  const rob = patineurs(j => j.robustesse) + (lourds.reduce((t, x) => t + x, 0) / Math.max(1, lourds.length) - poidsMoyen(tous)) / 4;
+  const A = avantagesDe(an);
+  const ppReel = A && tag && A.pct[tag] != null ? (A.pct[tag] - A.m) / A.et : null;
+  const ppJoueurs = 0.7 * meilleurs(tousF, j => j.avantage, 6) + 0.3 * meilleurs(tousD, j => j.avantage, 2);
+  const pk = 0.4 * meilleurs(tousF, j => j.desavantage, 4) + 0.35 * meilleurs(tousD, j => j.desavantage, 4) + 0.25 * g;
+  return { att, def, gar: g, vit, rob, ppReel, ppJoueurs, pk };
+}
+/*
+ * LE CALIBRAGE : la moyenne et l'écart type de chaque mesure sur les 1396 clubs-saisons jouables de 1970-71 à 2025-26
+ * (au moins 9 avants, 4 défenseurs et un gardien), et ceux de l'OV en écarts types. scripts/check_cotes100.mjs les
+ * remesure et rougit s'ils ont dérivé (une saison neuve, une formule qui change).
+ */
+export const CALIBRE = {
+  att: [12.36, 1.076], def: [11.61, 1.313], gar: [11.45, 3.668], vit: [11.28, 1.188], rob: [10.17, 2.006], ppJoueurs: [14.31, 1.253], pk: [12.91, 1.918],
+  ov: [0, 0.779],
+};
+const ECHELLE = { milieu: 77, haut: 6.5, bas: 4.3, min: 50, max: 99 };
+const cote = z => borne(Math.round(ECHELLE.milieu + (z > 0 ? ECHELLE.haut : ECHELLE.bas) * z), ECHELLE.min, ECHELLE.max);
+const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];
+/** Les écarts types d'un club, de ses mesures brutes : { att, def, gar, vit, rob, pp, pk, ov }. */
+export function ecartsDuClub(b) {
+  const z = { att: ecart('att', b.att), def: ecart('def', b.def), gar: ecart('gar', b.gar), vit: ecart('vit', b.vit), rob: ecart('rob', b.rob), pk: ecart('pk', b.pk) };
+  z.pp = b.ppReel != null ? b.ppReel : ecart('ppJoueurs', b.ppJoueurs);
+  z.ov = ecart('ov', 0.4 * z.att + 0.35 * z.def + 0.25 * z.gar);
+  return z;
+}
+export const COTES_DU_CLUB = ['ov', 'att', 'def', 'gar', 'pp', 'pk', 'vit', 'rob'];
+/** Les huit cotes sur 100 d'un club, de son alignement lu ; `source.pp` dit d'où vient son PP ('club' ou 'joueurs'). */
+export function clubSur100(lu, tous, tag = null, an = null) {
+  const b = brutesDuClub(lu, tous, tag, an), z = ecartsDuClub(b);
+  return { ...Object.fromEntries(COTES_DU_CLUB.map(k => [k, cote(z[k])])), source: { pp: b.ppReel != null ? 'club' : 'joueurs' } };
+}
+/** L'alignement de Sur glace d'un club, lu : { trios, paires, gardien } de joueurs lus (chacun garde `p`, le joueur). */
+export function lireLAlignement(al, tous) {
+  const lire = p => ({ ...lireLeJoueur(p, tous), p });
+  return { trios: al.trios.map(t => t.map(lire)), paires: al.paires.map(t => t.map(lire)), gardien: al.gardien ? lire(al.gardien) : null };
+}

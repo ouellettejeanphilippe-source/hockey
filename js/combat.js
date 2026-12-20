@@ -5,7 +5,7 @@
  *
  *   LE MATCH      roule tout seul, présence par présence, sur une seule horloge ; la rotation du coach.
  *   UN ARRÊT      un rendez-vous (la première présence de chaque période, la mi-période) ou un moment que le match amène.
- *                 Les DEUX clubs y jouent leurs cartes en même temps (un budget par arrêt) : deux cartes de base (dont « Laisser le coach faire »)
+ *                 Les DEUX clubs y jouent leurs cartes au dernier changement : le visiteur d'abord, le local voit sa carte (un budget par arrêt) : deux cartes de base (dont « Laisser le coach faire »)
  *                 et celles de la main qui conviennent. La paire change ce que le moteur tire (RENCONTRES).
  *   LES JAMBES    une seule barre, sur 100 : celles de chaque joueur dans sa saison (`p.energie`), lues par unité (`jambesDUnite`). La glace, les
  *                 cartes et les coups les usent ; rien ne remonte de soi dans le match (JP, 14 déc. 2026 : *une ressource sur tout le match*).
@@ -49,7 +49,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1, VOL_P: 0.5, BUDGET: 2, MAIN_DEPART: 4, MAIN_MAX: 7, TOURNER: 1, TOURNER_ROBOT: 3, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8,
+  Q_JEU: 1, VOL_P: 0.5, BUDGET: 2, MAIN_DEPART: 4, MAIN_MAX: 7, TOURNER: 1, TOURNER_ROBOT: 3, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8, LIT_OFFICE: 0.3,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -1993,6 +1993,10 @@ function robotChoisit(M, m, de = MOTEUR.de, vu = null) {
     const sienne = office && !prises.some(contre) ? office : !office && base[0] && oui(base[0]) && (base[0].classe || CLASSE[base[0].cle]) !== 'ferme' ? base[0] : null;
     if (prises.length) return [...prises.map(y => y.cle), ...(sienne ? [sienne.cle] : [])];
   }
+  // LE DERNIER CHANGEMENT SE SENT (JP, 19 déc. 2026, sur carte : *renforcer leur robot*) : sur la route, il a lu ton attaque ; sans
+  // carte qui y réponde, son option d'office qui la gêne passe avant la page à tourner et l'adjoint (avant, il les jouait et laissait
+  // passer l'attaque : 0 à 7 points de réponses de plus que chez toi, pour 10 visés, `check_dernier`).
+  if (office && de() < REGLE.LIT_OFFICE) return office.cle;
   const page = m.options.find(x => x.sorte === 'geste');
   if (page && S.main.length >= REGLE.TOURNER_ROBOT) return page.cle;
   if (adj.length && (adj[0].cle === 'physio' || d <= 0)) return adj[0].cle;

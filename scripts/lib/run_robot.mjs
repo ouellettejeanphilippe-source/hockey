@@ -228,12 +228,16 @@ function jouer(S, robot, espion, beta = false) {
   espion('match', S, res);
 }
 /* Au bureau : une histoire à répondre ; pour les habiles, une pochette quand la caisse garde de quoi payer la pièce du marché. */
+/* L'histoire de ce matin, répondue : les habiles prennent la plus sûre, les autres la première (un lundi, un gros match, une ronde). */
+function repondreAuMatin(S, robot, espion) {
+  const h = histoireDuJour(S);
+  if (!h) return;
+  const sur = h.H.options.find(o => !o.pari || o.pari.chance >= 0.5) || h.H.options[0];
+  repondre(S, h, (habile(robot) ? sur : h.H.options[0]).cle); espion('histoire', S, h);
+}
 async function tenirLeBureau(S, robot, espion, collection = null) {
-  const R = S.R, h = histoireDuJour(S);
-  if (h) {
-    const sur = h.H.options.find(o => !o.pari || o.pari.chance >= 0.5) || h.H.options[0];
-    repondre(S, h, (habile(robot) ? sur : h.H.options[0]).cle); espion('histoire', S, h);
-  }
+  const R = S.R;
+  repondreAuMatin(S, robot, espion);
   if (!habile(robot)) return false;
   for (const cle of ['j:epoque', 'j:bronze']) {
     if (!pochetteLibre(S, cle) || R.jetons < prixDeLaPochette(S, cle) + PRIX_PIECE) continue;
@@ -252,11 +256,11 @@ async function tenirLeBureau(S, robot, espion, collection = null) {
  * de départ choisie, `numero` le rang de la run, `retirer(S)` dit si le club imposé se tire de nouveau (comme la coquille :
  * la même run recréée, `retire` posé).
  */
-export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false, saison = null, posee = null, collection = null, cedule = false } = {}) {
+export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false, saison = null, posee = null, collection = null, depart = false, cedule = false } = {}) {
   const t0 = Date.now();
   const coach = chef ? chef.cle : COACHS[Math.floor(COACHS.length * (Number(graine) * 0.6180339887 % 1))];
-  let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero, cartes: beta, saison, posee });
-  if (retirer && peutRetirer(S) && retirer(S)) S = creerLaRun(donnees, { graine: S.R.graine, numero, exigence, cartable, controle: { ...S.R.regles.controle, retire: true }, piece: S.R.banc[1], coach: S.R.coach, cartes: beta, saison, posee });
+  let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero, cartes: beta, saison, posee, depart });
+  if (retirer && peutRetirer(S) && retirer(S)) S = creerLaRun(donnees, { graine: S.R.graine, numero, exigence, cartable, controle: { ...S.R.regles.controle, retire: true }, piece: S.R.banc[1], coach: S.R.coach, cartes: beta, saison, posee, depart });
   const forces = [];
   let signatures = 0, relances = 0, payees = 0, montees = 0, pochettes = 0, relue = false, bancDuDepart = null, tenu = -1;
   const compte = (m, s, x) => { if (m === 'signe') signatures++; if (m === 'relance') { relances++; payees += x; } if (m === 'montee') montees += x; if (m === 'pochette') pochettes++; espion(m, s, x); };
@@ -293,7 +297,7 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
       if (robot !== 'premier' && !M.piece && R.jetons >= PRIX_PIECE) prendreUnePiece(S, robot, M.pieces, acheterLaPiece);
       if (habile(robot)) { const c = aMonter(S)[0]; if (c && monterAuMarche(S, c.p)) compte('montee', S, 1); }
       quitterLeMarche(S);
-    } else if (R.phase === 'series') { if (!R.series.moi.w && !R.series.moi.l) forces.push(forceDe(S)); allerAuMatchDeSerie(S); }
+    } else if (R.phase === 'series') { if (!R.series.moi.w && !R.series.moi.l) { forces.push(forceDe(S)); repondreAuMatin(S, robot, compte); } allerAuMatchDeSerie(S); }
     else throw new Error(`phase inconnue : ${R.phase}`);
   }
   if (S.R.phase !== 'fin') throw new Error(`la run ne finit pas (graine ${graine}, phase ${S.R.phase})`);

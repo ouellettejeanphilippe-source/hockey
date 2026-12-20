@@ -12,17 +12,16 @@
  *   ligne des buts et une rangée derrière lui. Tu attaques toujours vers le
  *   haut. La zone offensive fait `PORTEE_TIR` rangées : on ne tire que de là.
  *
- *   LA MAIN, PUIS LA SIENNE (S36, S38, S42). À ta main : UN patin, UNE action
- *   (passer, tirer, feinter, frapper, harponner) et UN placement (une pièce
- *   sans la rondelle) — la même pièce ou d'autres, dans l'ordre que tu veux
- *   (`m.main`, `peutBouger`, `peutAgir`). Puis l'adversaire joue la sienne :
- *   les mains alternent strictement, et deux mains font un tour. Un jet raté
- *   avec la rondelle est un REVIREMENT, le mot de Blood Bowl : ta main finit
- *   sur-le-champ (`revirement`).
+ *   LE TOUR D'ÉQUIPE, À LA BLOOD BOWL (V37). Chacun de tes patineurs
+ *   s'ACTIVE une fois par tour, dans l'ordre que tu choisis : il patine et
+ *   il agit (passer, tirer, feinter, frapper, harponner), une fois chacun
+ *   (`activer`, `patinLibre`, `actionLibre`). Puis l'autre camp joue le
+ *   sien ; deux tours font une ronde. Un REVIREMENT — la rondelle perdue sur
+ *   un jet raté, ou un contact raté — finit ton tour sur-le-champ, et ce que
+ *   tu n'avais pas joué est perdu (`revirement`, `couperLeTour`).
  *
- *   LE TEMPO EN POSSESSIONS (S41). Une période finit quand la rondelle a
- *   changé de camp `POSSESSIONS_PAR_PERIODE` fois (`donner` les compte) ;
- *   `PRESENCES_PAR_PERIODE` n'est qu'un garde-fou. Trois périodes, une en
+ *   QUATORZE TOURS PAR PÉRIODE (V37). Une période finit quand les deux camps
+ *   ont joué `TOURS_PAR_PERIODE` tours. Trois périodes, une en
  *   format Éclair ; à égalité, une prolongation à trois contre trois, puis
  *   les tirs de barrage.
  *
@@ -720,8 +719,6 @@ export const AXE_MOT = {
 export const duel = (a, b, opp, mots, rondelle = false, brut = null, loin = false) => ({ a, b, opp, mots, rondelle, brut, loin });
 /** Le même duel avec un bonus d'habileté sur l'attaquant. */
 export const avec = (d, n) => (n ? { ...d, a: d.a + n } : d);
-/** L'écart entre ce qu'on ajoute au dé et la stat brute : ce que la situation a donné ou retiré. */
-export const ecartDuel = d => (d.brut ? [d.a - d.brut[0], d.opp && d.brut[1] !== null ? d.b - d.brut[1] : 0] : [0, 0]);
 
 /*
  * UN 6 NATUREL GAGNE, UN 1 NATUREL PERD — DES DEUX CÔTÉS. La règle ne
@@ -761,7 +758,7 @@ function chances(a, b, opp = true, rondelle = false, loin = false) {
   return n / tot;
 }
 /* Un tir dont le but serait refusé (l'interférence, voir `gardienGene`) n'a aucune chance de compter. */
-export const chancesDe = d => (d.refuse ? 0 : chances(d.a, d.b, d.opp, d.rondelle, d.loin));
+export const chancesDe = d => (d.refuse ? 0 : d.contact ? 1 - issuesDe(d)[2] : chances(d.a, d.b, d.opp, d.rondelle, d.loin));
 
 /* ======================================================================
    LE MATCH
@@ -776,125 +773,37 @@ export const PERIODES = 3;
  */
 export const PERIODES_ECLAIR = 1;
 /*
- * CINQ PRÉSENCES PAR ÉQUIPE PAR PÉRIODE, quinze par match. Mesuré à six :
- * 2,78 buts au lieu de 2,53, mais le match s'allonge d'un cinquième et le
- * premier décile repasse à 97 victoires sur 100 contre le dixième. JP a
- * demandé « plus rapide » ; cinq est le réglage qui donne des pointages de
- * hockey (2-1, 3-2, 4-3, 1-0) dans le moins de tours possible.
+ * QUATORZE TOURS D'ÉQUIPE PAR PÉRIODE (V37, 19 déc. 2026). JP : *14 tours*.
+ *
+ * L'horloge a été des présences (S10), des tours en alternance (S32 à S39 :
+ * de 6 à 52 par période, remontés chaque fois qu'une règle faisait tomber les
+ * buts — « un bouchon »), puis des possessions (S41 à S75c : quatorze
+ * changements de camp par période). En tour d'équipe, les possessions
+ * allongeaient le match de 41 à 70 % (le prototype de la V37, 200 matchs) ;
+ * un compte de tours connu règle les buts ET la durée, et il se lit d'un
+ * coup d'œil (« Tour 6 / 14 »), comme les huit tours d'une demie de Blood
+ * Bowl. Mesuré au prototype, avec le contact raté qui finit le tour :
+ *
+ *   tours   buts   gestes de ton camp par match (la main d'avant : 181)
+ *    12     2,43   178
+ *    14     2,73   208
+ *    16     3,31   235
+ *
+ * Quatorze tient le 3-2 en tête sans allonger le match de plus d'un
+ * septième. Le compte est un réglage fixé UNE fois, pas un bouton qu'on
+ * remonte quand une règle fait tomber les buts : c'est la leçon de la S41.
+ * `TOURS` dans l'environnement ne sert qu'à la mesure.
  */
+export const TOURS_PAR_PERIODE = Number(MESURE.TOURS) || 14;
 /*
- * UN TOUR, C'EST UNE MAIN CHACUN (S38). JP : *le bouger et action, c'est pour
- * un tour ; un joueur peut être utilisé à nouveau, mais selon son souffle et
- * vitesse, ça change ce qu'il peut faire*. Plus de plafond de mains, plus de
- * pièce épuisée pour le tour : à ta main, un déplacement et une action ;
- * puis la sienne ; c'est un tour. La même pièce peut jouer à chaque tour —
- * et c'est son souffle qui la freine (voir `pasDe`).
+ * LA PROLONGATION EST COURTE, pour que la FUSILLADE existe : trois contre
+ * trois, mort subite, `TOURS_PROLONGATION` tours chacun. La vraie ligue règle
+ * environ 60 % de ses prolongations avant la fusillade ; c'est ce que
+ * `check_tour` lit. Mesuré (400 matchs, une soixantaine de prolongations) :
+ * trois tours, 42 % ; QUATRE, 51 % ; cinq, 53 %. `TOURS_PROL` dans
+ * l'environnement pour la mesure.
  */
-/*
- * QUARANTE-QUATRE TOURS (S39). L'alternance stricte donne à la défense une
- * main entre chaque main d'attaque, et une attaque doit aboutir en une main :
- * à 35 tours, 3,2 buts avant la montée, 4,4 après ; 40 → 5,0, 44 → 5,4,
- * 48 → 6,0. `TOURS` dans l'environnement ne sert qu'à la mesure.
- */
-/*
- * LE TEMPO VIENT DES POSSESSIONS (S41). Le nombre de tours par période est
- * passé de 6 à 52 au fil des chantiers : chaque fois qu'une règle faisait
- * tomber les buts, on remontait les tours au lieu de régler la règle. Une
- * période, c'est maintenant un nombre de fois que la rondelle CHANGE DE CAMP
- * (`donner` les compte), et elle finit au premier arrêt de jeu après. Les
- * buts viennent de ce qu'on fait de chaque possession — le tir qu'on crée,
- * le gardien qu'on affronte — jamais d'un bouchon de tours. Le plafond de
- * tours reste, comme garde-fou seulement : une possession qui n'en finit
- * pas ne bloque pas le match. `POSS` dans l'environnement ne sert qu'à la
- * mesure.
- */
-/*
- * VINGT-DEUX POSSESSIONS (S42). C'était 26, et chaque possession durait 3,3
- * mains ; elles en durent 4,0 depuis que la rondelle perdue tombe sur place
- * au lieu d'être donnée à celui qui te l'a enlevée. À 26 le match montait à
- * 256 mains ; à 22 il en fait 218 — un peu plus qu'avant (191), et c'est ce
- * que les possessions ont gagné en longueur, pas du remplissage.
- *
- * VINGT ET UNE (S43). L'esquive ne se demande plus qu'à un bâton COLLÉ, donc
- * une possession meurt moins souvent en chemin : à 23, le plateau lisait
- * 6,21 buts et 19,7 tirs, au-dessus de la cible arcade. Trois réglages
- * mesurés à 240 matchs — 23 : 6,21 · 22 : 5,86 · 21 : 5,64 — et c'est 21
- * qui est retenu, pas 22 : 5,86 est DANS la cible mais sur son bord, et le
- * dépôt a déjà payé cette erreur-là (S38 lisait 5,95 au banc d'essai et
- * l'Action pouvait le lire rouge). À 21, les tirs retombent à 17,5, tout
- * près des 18,1 d'avant la règle : le curseur rend le tempo, il ne change
- * pas ce qu'une possession vaut.
- */
-/*
- * QUATORZE (S45). JP : *les buts, ça devrait être 0-6 par équipe genre*. La
- * cible arcade était la MOYENNE, 5 à 6 — ce qui donne du 7-6 et du 8-6 tous
- * les soirs et jamais un blanchissage : une moyenne ne dit pas ce qu'un
- * pointage a l'air. Ce qu'il demande est une FOURCHETTE, et c'est elle que
- * `check_table` juge maintenant.
- *
- * Deux leviers mesurés à 240 matchs. LE GARDIEN (`GARDIEN_PLUS` à 2) garde
- * les tirs (16,6) mais ne descend qu'à 4,82, et il est DISQUALIFIÉ par sa
- * propre mesure : 62 % des tirs tombent au plancher du duel (−3 et moins),
- * là où les naturels décident seuls et où le TI du tireur ne change plus
- * rien — exactement le défaut que S26 avait corrigé. LES POSSESSIONS
- * descendent, et le plancher du duel reste à 46 % comme à 21 : c'est le
- * seul levier qui ne touche pas à ce qu'un duel VAUT.
- *
- *   possessions   buts   tirs   pointages les plus fréquents        blanchissages
- *        21       5,47   15,8   7-6 (8 %), 8-6, 6-5                      0 %
- *        14       3,71   10,8   4-3 (13 %), 3-2 (10 %), 5-4             2,9 %
- *        12       3,02    9,3   3-2 (18 %), 4-3 (12 %), 2-1 (11 %)      4,4 %
- *
- * DOUZE, parce que JP a précisé : *ça peut dépasser 6, je veux dire que on
- * devrait rester dans les classiques 3-2 de hockey en général*. À 12 le 3-2
- * est le pointage le plus fréquent du plateau, le blanchissage redevient
- * possible, et 4 % des fiches dépassent encore six — permis, pas ordinaire.
- * Le prix est la longueur du match : 9,3 tirs par équipe au lieu de 15,8.
- *
- * TREIZE (S75b). Les passages de S54 à S75 ont fait descendre douze à 2,81
- * buts par équipe (le moteur défend mieux qu'en S45). Proposé à JP — *go* —
- * et mesuré par `check_table` dans les mêmes conditions :
- *
- *   possessions   buts   pointages les plus fréquents           blanchissages   1er/10e
- *        12       2,81   3-2 (11 %), 4-2 (9 %), 4-1 (8 %)            6,5 %          77
- *        13       2,98   3-2 (12 %), 2-1 (10 %), 3-1 (9 %)           3,3 %          81
- *
- * Le 3-2 reste le pointage du plateau, et un cran de talent se voit un peu
- * plus (un match plus long est un plus gros échantillon).
- *
- * QUATORZE (S75c), parce que la zone neutre a grandi (`PORTEE_TIR` 8 → 7 :
- * on tire d'une rangée moins loin) et que les buts sont tombés à 2,77.
- * Mesuré dans les mêmes conditions :
- *
- *   zone   possessions   buts   tirs   pointages les plus fréquents
- *    8         13        2,98   9,25   3-2 (12 %), 2-1 (9 %), 3-1 (9 %)
- *    7         13        2,77   8,13   3-2 (12 %), 2-1 (10 %), 3-1 (9 %)
- *    7         14        2,83   8,59   3-2 (10 %), 4-2 (9 %), 2-1 (9 %)   (480 matchs)
- *
- * Le prix est un match 8 % plus long, pour une zone neutre de cinq rangées
- * au lieu de trois.
- */
-export const POSSESSIONS_PAR_PERIODE = Number(MESURE.POSS) || 14;
-/*
- * LA PROLONGATION EST COURTE, pour que la FUSILLADE existe. À huit
- * possessions et trois contre trois, la glace est si ouverte que quelqu'un
- * marque toujours : mesuré, 18 prolongations sur 120 matchs et ZÉRO
- * fusillade. Une règle qui ne se joue jamais est une règle qu'on casse sans
- * le savoir. Mesuré sur 160 matchs, 27 prolongations :
- *
- *   possessions   réglées en prolongation   allées en fusillade
- *        8                  18                       0
- *        3                  12                      15
- *        4                  16                      11
- *
- * QUATRE, parce que 59 % contre 41 % est le partage de la vraie ligue (la
- * LNH règle environ 60 % de ses prolongations avant la fusillade). On ne
- * règle pas un nombre sur un goût quand le hockey en donne un.
- * `POSS_PROL` dans l'environnement pour la mesure.
- */
-export const POSSESSIONS_PROLONGATION = Number(MESURE.POSS_PROL) || 4;
-export const PRESENCES_PAR_PERIODE = 60;   // le garde-fou : jamais plus de tours que ça dans une période
-export const PRESENCES_PROLONGATION = 30;
+export const TOURS_PROLONGATION = Number(MESURE.TOURS_PROL) || 4;
 /*
  * UNE SEULE PROLONGATION, PUIS LES TIRS DE BARRAGE (S46). Il y en avait
  * jusqu'à VINGT, et au-delà un bris d'égalité ÉCRIT — les lancers, puis les
@@ -1053,6 +962,7 @@ export function equipeDeTable(nom, tag, roster, cote) {
     tri: 0, pai: 0,              // l'unité qui saute : premier trio, première paire
     relance: true,               // la relance d'équipe de la période
     buts: 0, tirs: 0, revirements: 0, echecs: 0,
+    tours: 0, activations: 0, toursCoupes: 0, gestes: 0,   // V37 : ses tours d'équipe, ses pièces activées, ses tours coupés, les gestes de son IA
     /*
      * LA FICHE VIT SUR L'ÉQUIPE, PAS SUR LA PIÈCE. `poser()` reconstruit les
      * cinq pièces à CHAQUE mise au jeu — donc après chaque but et chaque
@@ -1197,15 +1107,16 @@ export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES 
     recrue,                // S75 : 'A', 'B' ou null — le camp que l'IA joue en recrue
     periodes,              // PERIODES, ou PERIODES_ECLAIR
     periode: 1,
-    presence: 1,           // 1 à PRESENCES_PAR_PERIODE × 2 : un TOUR (les dix pièces) en vaut deux
-    tour: 'A',             // à qui la main
+    presence: 1,           // les rondes de la période, deux à la fois (le fil les note)
+    tour: 'A',             // le camp dont c'est le tour
     premier: 'A',          // qui ouvre la période
-    dernier: null,         // le camp qui vient de jouer sa main : il ne rejoue jamais tout de suite (S39)
-    main: mainNeuve(),   // le BUDGET de la main (S42) : un patin, une action, un placement, qui a patiné, et si on a changé de ligne
-    mains: { A: 0, B: 0 },  // les mains jouées ce tour-ci : une chacune (S38)
+    dernier: null,         // le camp qui vient de jouer son tour : il ne rejoue jamais tout de suite (S39)
+    encours: tourNeuf(),   // le tour d'équipe en cours (V37) : la pièce activée, combien l'ont été, qui a patiné
+    joueCeTour: { A: false, B: false },   // la ronde : un tour chacun
+    toursJoues: { A: 0, B: 0 },           // les tours d'équipe de la période : c'est ce qu'elle compte (V37)
     rondelle: null,        // { piece } ou { libre: {r, c} }
     possesseur: null,      // le camp qui a eu la rondelle en dernier (S41)
-    possessions: 0,        // les changements de camp de la période : c'est ce qu'elle compte
+    possessions: 0,        // les changements de camp de la période (pour la mesure)
     fil: [],               // les événements, le plus récent en tête
     trajet: [],            // S74 : chaque déplacement de la rondelle, dans l'ordre, avec la règle qui l'a fait
     ici: null,             // S74 : où la rondelle est VRAIMENT (au fond du filet après un but, par exemple)
@@ -1237,15 +1148,8 @@ export const libre = m => (m.rondelle && m.rondelle.libre) || null;
 export const enJeu = (m, x) => !!x && (x.gardien ? eqDe(m, x.eq).piece_g === x : eqDe(m, x.eq).pieces.includes(x));
 const occupee =(m, r, c) => surLaGlace(m).find(x => x.r === r && x.c === c) || null;
 
-/*
- * UN GESTE DÉPENSE L'ACTION DU TOUR (S36). JP : *un tour, ça devrait être un
- * déplacement et une action, pas nécessairement du même joueur*. La pièce
- * a agi (elle n'agira plus ce tour-ci) et le budget d'action de l'équipe
- * est dépensé ; le déplacement du tour, lui, reste à qui ne l'a pas encore
- * pris. Une pièce peut donc patiner puis agir, ou agir puis patiner, dans
- * le même tour d'équipe — ou laisser l'un des deux à un coéquipier.
- */
-const agir = (m, piece) => { piece.agi = true; piece.libre = false; m.main.agi = true; depenser(m, piece); };
+/* Un geste dépense l'action de la pièce : elle n'agira plus ce tour-ci, son patin lui reste s'il n'est pas pris (V37). */
+const agir = (m, piece) => { piece.agi = true; piece.libre = false; };
 /** L'habileté du geste est dépensée : sur la pièce, et sur l'équipe pour le reste de la période (S74). */
 function userHabilete(m, piece, geste) {
   if (!bonusDe(piece, geste)) return;
@@ -1254,18 +1158,21 @@ function userHabilete(m, piece, geste) {
 }
 
 /*
- * CHAQUE GESTE COÛTE UN SOUFFLE (S38). Le souffle se payait par présence, quel
- * que soit ce qu'on y faisait ; maintenant qu'une pièce peut jouer à chaque
- * tour, c'est le GESTE qui coûte — patiner ou agir, un point chacun — et le
- * banc qui rend un point par tour. Une vedette qu'on fait jouer à tous les
- * tours se vide ; c'est là que les quatre trios servent.
+ * UNE ACTIVATION COÛTE UN SOUFFLE (V37). Il se payait par geste (S38), et le
+ * banc en rend un par ronde. En tour d'équipe, chaque pièce joue à chaque
+ * tour : un souffle par geste la vidait deux fois plus vite qu'avant, et les
+ * buts tombaient (2,16 au lieu de 2,54 à 12 tours, le prototype). Il se paie
+ * quand l'activation FINIT (une autre pièce activée, ou la fin du tour) :
+ * pendant l'activation, la cote affichée est celle que le dé tirera (1.0 ·
+ * J4-P5). Une pièce dont l'activation est finie ne joue plus ce tour-ci.
  */
-function depenser(m, piece) {
+function finirActivation(m, piece) {
+  if (!piece || piece.fait) return;
+  piece.fait = true;
   if (!piece.p || piece.gardien) return;
-  const eq = eqDe(m, piece.eq);
-  eq.souffle.set(piece.p, Math.max(0, souffleDe(m, piece) - 1));
+  eqDe(m, piece.eq).souffle.set(piece.p, Math.max(0, souffleDe(m, piece) - 1));
 }
-/** Le réservoir d'une pièce : deux gestes par point de SO. */
+/** Le réservoir d'une pièce : deux activations par point de SO. */
 export const souffleMax = st => st.SO * 2;
 /** Frais, fatigué (moins de la moitié), vide : ce que le souffle fait à la pièce. */
 export const etatSouffle = (m, piece) => {
@@ -1299,46 +1206,16 @@ const malusSouffle = (m, piece) => (essouffle(m, piece) ? -1 : 0);
  * l'environnement POUR LA MESURE seulement (comme POSS et TOURS) ; le
  * navigateur n'a pas de `process` et prend les valeurs écrites.
  */
-const PLACEMENT = MESURE.PLACEMENT !== '0';          // le deuxième déplacement de la main
 const POSTES = MESURE.POSTES !== '0';                // chaque pièce tient son poste
 const LIBRE_SUR_PERTE = MESURE.LIBRE_SUR_PERTE !== '0';   // la rondelle perdue tombe sur place
 const RELANCE_RAMASSAGE = MESURE.RAMASSE !== '0';         // qui ramasse repart avec
 const HORSJEU_FILTRE = MESURE.HJ_FILTRE === '1';          // S45 : 1 remet l'ancien filtre muet
 /*
- * LE BUDGET DE PAS PARTAGÉ (S42). JP : *et si un tour, c'est une action et
- * un nombre de déplacement x, utilisable sur plusieurs joueurs ? Ça serait
- * plus dynamique, mais peut-être ça casse le jeu*. La main achète UNE action
- * et `POOL` pas à répartir sur n'importe quelles pièces — chacune bornée par
- * son propre PA, une fois par main — au lieu d'un patin entier pour une
- * pièce et d'un placement pour une autre.
- *
- * ÇA NE CASSE PAS LE JEU, ET C'EST MESURÉ à 0, 4, 6, 8 et 10 pas (40
- * matchs chacun, puis check_table à 6 et 8). L'éventail ne bouge pas
- * (chaque pièce garde son plafond : 25 cases allumées à tous les crans), la
- * zone offensive monte de 19 % des mains à 26 (X=6) et 29 (X=10), les pièces
- * qui bougent par main de 1,73 à 2,14 et 2,88, la rondelle immobile tombe
- * de 41 % à 35, et le match RACCOURCIT (215 → 201 mains) parce qu'une main
- * fait plus. X=4 est un recul : deux patins entiers font déjà six à dix pas.
- * Le prix monte avec X, et c'est le jeu physique qui le paie — personne
- * n'attrape plus personne : 15,7 mises en échec par équipe aujourd'hui,
- * 14,8 à 6, 12,3 à 8, 9,9 à 10 ; et à 8 les buts passent à 6,56, hors cible
- * sans ramener les possessions à 21. SIX garde le jeu physique, tient les
- * buts (5,73) et la parité (89 / 67 / 68 / 52) sans rien retoucher d'autre.
- *
- * ET IL EST ÉTEINT (S44). JP, après l'avoir joué : *un seul joueur
- * finalement vu souffle et vitesse*. C'est la réponse exacte à son propre
- * « utilisable sur plusieurs joueurs » d'en haut, et la raison qu'il donne
- * est la bonne : depuis S38, ce qui règle ce qu'une pièce peut faire, c'est
- * SON souffle (un point par geste, un réservoir de deux fois son SO) et SA
- * vitesse (son PA en pas) — deux quantités qui appartiennent au joueur.
- * Répartir un budget d'équipe par-dessus mettait une troisième limite, qui
- * n'appartenait à personne, devant les deux qui portent déjà le talent.
- * La main achète donc de nouveau UN patin, UNE action, et le PLACEMENT.
- * Mesuré à 240 matchs : 5,39 buts, 16,7 tirs, 12,8 mises en échec, 2,60
- * gestes par main (c'était 5,64 / 17,5 / 13,3 / 3,20 à six pas partagés).
- * `POOL` reste dans l'environnement pour la MESURE : 6 rend la main partagée.
+ * LE BUDGET DE PAS PARTAGÉ (S42, éteint à la S44, parti à la V37) : POOL pas
+ * à répartir sur toutes les pièces au lieu d'un patin chacune. JP, l'ayant
+ * joué : *un seul joueur finalement vu souffle et vitesse* — ce qui règle ce
+ * qu'une pièce peut faire, c'est SON souffle et SA vitesse.
  */
-const POOL = MESURE.POOL !== undefined ? Number(MESURE.POOL) : 0;
 /*
  * Ce que la place du gardien vaut EN PLUS. À +2 le tir cessait d'être pile
  * ou face (33 % au lieu de 47), mais 43 % des tirs tombaient AU PLANCHER —
@@ -1407,7 +1284,7 @@ function tousLesPatineurs(roster) {
  * zéro et personne ne dépasse son maximum.
  */
 function respirer(eq) {
-  // Sur la glace, le geste a déjà coûté (`depenser`) ; au banc, on reprend
+  // Sur la glace, l'activation a déjà coûté (`finirActivation`) ; au banc, on reprend
   // un point par tour. Personne ne dépasse son maximum.
   const glace = new Set(eq.pieces.map(x => x.p).filter(Boolean));
   for (const p of tousLesPatineurs(eq.roster)) {
@@ -1677,20 +1554,6 @@ function arretDeJeu(m, mot, point) {
 export const nomJoueur = p => (p && p.n) || 'Rappel';
 export const nomDe = piece => nomJoueur(piece && piece.p);
 
-/*
- * LE « ? » D'UN GESTE (1.0 · J4). Toucher le point d'interrogation à côté
- * d'un geste écrit sa règle dans le fil — la même ligne que la page des
- * règles, au moment où l'on en a besoin, sans modale.
- */
-const MOTS_GESTES = { deplacer: 'Patiner', passe: 'Passer', tir: 'Tirer', dejouer: 'Feinter', echec: 'Frapper', vol: 'Harponner', bataille: 'Bataille' };
-export function expliquerGeste(m, geste) {
-  const mot = MOTS_GESTES[geste];
-  const rangee = mot && reglesDuPlateau().find(x => x.rangees).rangees.find(r => r[0] === mot);
-  if (!rangee) return false;
-  dire(m, `${rangee[0]} (${rangee[1]}) : ${rangee[2]}. Si ça rate : ${rangee[3]}.`, 'aide');
-  return true;
-}
-
 /* ======================================================================
    LES SIX GESTES
    ======================================================================
@@ -1879,17 +1742,42 @@ export function modTir(m, piece, ou = piece) {
 }
 
 /**
- * FRAPPER : force contre force sur n'importe quel adversaire collé. Sur le
- * porteur, la pression joue contre lui — tes coéquipiers qui le couvrent
- * lui retirent un chacun — et sur la bande il perd un de plus : c'est là
- * qu'on le coince. Un frappeur reconnu (mises en échec par match) a +1.
+ * FRAPPER : force contre force sur n'importe quel adversaire collé, À
+ * SOUTIENS (V37, JP : *Les soutiens oui*). Chaque coéquipier debout collé à
+ * la cible t'aide (+1), chaque adversaire debout collé à toi lui aide (+1),
+ * deux au plus de chaque bord : le plan de Blood Bowl, se placer avant de
+ * frapper. Sur la bande, le porteur perd un de plus : c'est là qu'on le
+ * coince. Un frappeur reconnu (mises en échec par match) a +1.
  */
 const surLaBande = (r, c) => c === 0 || c === COLS - 1 || r === RANG_MIN || r === RANG_MAX;
+const SOUTIENS_MAX = 2;
+const collesA = (m, cote, cible, sauf) => eqDe(m, cote).pieces.filter(x => x !== sauf && !x.gardien && !x.etourdi && dist(x, cible) === 1);
+/** Les soutiens d'un contact : tes coéquipiers collés à la cible, ses coéquipiers collés à toi. */
+export const soutiensDe = (m, piece, cible) => ({ pour: collesA(m, piece.eq, cible, piece), contre: collesA(m, cible.eq, piece, cible) });
 function modEchec(m, piece, cible) {
-  const porte = porteur(m) === cible;
-  const bande = porte && surLaBande(cible.r, cible.c) ? 1 : 0;
-  const pres = porte ? malusPression(pression(m, cible.eq, cible.r, cible.c).n) : 0;
-  return duel(piece.st.FO + (bonFrappeur(piece.p) ? 1 : 0) + malusSouffle(m, piece) + enMouvement(m, piece), cible.st.FO - pres - bande, true, ['FO', 'FO'], false, [piece.st.FO, cible.st.FO]);
+  const bande = porteur(m) === cible && surLaBande(cible.r, cible.c) ? 1 : 0;
+  const { pour, contre } = soutiensDe(m, piece, cible);
+  return duel(piece.st.FO + (bonFrappeur(piece.p) ? 1 : 0) + malusSouffle(m, piece) + enMouvement(m, piece) + Math.min(SOUTIENS_MAX, pour.length),
+    cible.st.FO + Math.min(SOUTIENS_MAX, contre.length) - bande, true, ['FO', 'FO'], false, [piece.st.FO, cible.st.FO]);
+}
+/*
+ * LES TROIS ISSUES DU CONTACT (V37). Gagné de deux ou plus : AU SOL ; de zéro
+ * ou un : POUSSÉ, il recule d'une case et reste debout, la rondelle avec lui ;
+ * perdu : RATÉ, le frappeur hors position — et son tour finit. Les naturels
+ * tranchent comme partout (`naturel`) : ton 6, au sol ; ton 1 ou son 6, raté.
+ * À force égale, sans soutien : 33 % au sol, 25 % poussé, 42 % raté ; avec
+ * deux soutiens, 58 / 14 / 28.
+ */
+const issueDe = (de, total, de2, total2) => {
+  const n = naturel(de, de2);
+  const ecart = total - total2;
+  return n === true ? 'sol' : n === false ? 'rate' : ecart >= 2 ? 'sol' : ecart >= 0 ? 'pousse' : 'rate';
+};
+/** Les chances des trois issues d'un contact, en parts de 1 : [au sol, poussé, raté]. L'écran et l'IA les lisent. */
+export function issuesDe(d) {
+  const n = { sol: 0, pousse: 0, rate: 0 };
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) n[issueDe(a, a + d.a, b, b + d.b)]++;
+  return [n.sol / 36, n.pousse / 36, n.rate / 36];
 }
 
 /**
@@ -1921,7 +1809,8 @@ export const duelEsquive = (m, piece, vers) => avec(modEsquive(m, piece, vers), 
 /** Au fond (une case, sans `st`), la Passe voilée ne sert pas : rien ne traverse de bâtons. */
 export const duelPasse = (m, piece, cible) => avec(modPasse(m, piece, cible), cible.st ? bonusDe(piece, 'passe') : 0);
 export const duelTir = (m, piece, ou = piece) => avec(modTir(m, piece, ou), bonusDe(piece, 'tir'));
-export const duelEchec = (m, piece, cible) => avec(modEchec(m, piece, cible), bonusDe(piece, 'echec'));
+/** Le contact a trois issues (V37) : ses chances, à l'écran comme à l'IA, sont celles de NE PAS le rater (au sol ou poussé). */
+export const duelEchec = (m, piece, cible) => ({ ...avec(modEchec(m, piece, cible), bonusDe(piece, 'echec')), contact: true });
 export const duelVol = (m, piece, cible) => avec(modVol(m, piece, cible), bonusDe(piece, 'vol'));
 export const duelFeinte = (m, piece, cible) => avec(modDejouer(m, piece, cible), bonusDe(piece, 'dejouer'));
 /** Une mise en échec ratée laisse debout le matador et le Coup d'épaule disponible. */
@@ -1938,8 +1827,10 @@ function jeter(m, quoi, d) {
   const de = d6(m);
   const de2 = d.opp ? d6(m) : null;
   const total = de + d.a, total2 = d.opp ? de2 + d.b : d.b;
-  return { de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi };
+  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
 }
+/* Un contact a trois issues : il « réussit » tant qu'il n'est pas raté (au sol ou poussé), et le jet dit laquelle. */
+const issueDuJet = j => (j.quoi === 'echec' ? { ...j, issue: issueDe(j.de, j.total, j.de2, j.total2), reussi: issueDe(j.de, j.total, j.de2, j.total2) !== 'rate' } : j);
 
 export function relancer(m, jet, cote) {
   const eq = eqDe(m, cote);
@@ -1947,7 +1838,7 @@ export function relancer(m, jet, cote) {
   eq.relance = false;
   // On relance SON dé ; celui de l'adversaire reste sur la table.
   const de = d6(m);
-  return { ...jet, de, total: de + jet.mod, reussi: gagneLeDuel(de, de + jet.mod, jet.de2, jet.total2, jet.rondelle, jet.loin), relance: true };
+  return issueDuJet({ ...jet, de, total: de + jet.mod, reussi: gagneLeDuel(de, de + jet.mod, jet.de2, jet.total2, jet.rondelle, jet.loin), relance: true });
 }
 
 /**
@@ -2035,12 +1926,12 @@ function glisser(m, pivot, dr, dc, n) {
 const passeManquee = (m, piece, cible, jet) =>
   glisser(m, { r: cible.r, c: cible.c }, ...sensVers(piece, cible), Math.min(MARGE_MAX, margeDe(jet)));
 
-/** Le revirement : la rondelle a changé de camp, la main passe sur-le-champ. */
+/** Le revirement : la rondelle a changé de camp, et ton tour finit sur-le-champ (V37). */
 function revirement(m, texte) {
   const eq = eqDe(m, m.tour);
   eq.revirements++;
   dire(m, `${texte} Revirement.`, 'revirement');
-  finirMain(m);
+  couperLeTour(m);
 }
 
 /* ======================================================================
@@ -2154,13 +2045,11 @@ function verifierHorsJeu(m, cote, avant) {
 const DEMI = 2;
 const COUT_DIAG = MESURE.DIAG !== undefined ? Number(MESURE.DIAG) : 3;
 /**
- * JUSQU'OÙ CETTE PIÈCE-LÀ PEUT PATINER, en demis : son PA, borné par ce
- * qu'il reste dans la réserve de la main — sauf l'échappée, qui est un élan
- * à part. C'est le nombre que le bouton « Patiner » affiche, et il n'a
- * qu'une définition : `deplacementsDe` la lit ici aussi.
+ * JUSQU'OÙ CETTE PIÈCE-LÀ PEUT PATINER, en demis : son pas (`pasDe`). C'est
+ * le nombre que le bouton « Patiner » affiche, et il n'a qu'une définition :
+ * `deplacementsDe` la lit ici aussi.
  */
-export const porteeDe = (m, piece) =>
-  (POOL && !piece.echappee ? Math.min(pasDe(m, piece) * DEMI, m.main.reserve) : pasDe(m, piece) * DEMI);
+export const porteeDe = (m, piece) => pasDe(m, piece) * DEMI;
 /*
  * LE CHEMIN EST CALCULÉ UNE FOIS, ET IL SERT DEUX FOIS (S44). JP : *ajouter
  * « ligne » qui montre déplacement*. Le losange dit OÙ l'on peut aller et
@@ -2256,12 +2145,9 @@ export const receveursDe = (m, piece) =>
  * (Essayé à « un pas de lui » : 18 mises en échec et 13 harponnages par
  * match finissaient les possessions, 3 tirs par équipe par match.)
  */
-/** Une main neuve : rien de dépensé, et la réserve de pas pleine en mode partagé. */
-const mainNeuve = () => ({ bouge: false, agi: false, place: false, mobiles: [], pas: 0, change: false, reserve: POOL * DEMI });
-/** Le budget de pas de la main, et ce qu'il en reste, en pas entiers : ce que la barre d'ancrage affiche. */
-export const PAS_PAR_MAIN = POOL;
-export const pasRestants = m => Math.ceil(m.main.reserve / DEMI);
-export const enCourse = (m, piece) => m.main.mobiles.includes(piece);
+/** Un tour d'équipe neuf (V37) : personne d'activé, personne n'a patiné, le changement de trio encore permis. */
+const tourNeuf = () => ({ actif: null, activees: 0, mobiles: [], change: false, debute: false });
+const enCourse = (m, piece) => m.encours.mobiles.includes(piece);
 
 /*
  * UN COURT PATIN, PUIS LE CONTACT (1.0, oct.). JP : *frapper ou harponner
@@ -2272,7 +2158,7 @@ export const enCourse = (m, piece) => m.main.mobiles.includes(piece);
  * et finit collée peut frapper ou harponner, à −1 (elle arrive en mouvement)
  * et un souffle de plus.
  */
-export const PATIN_CONTACT = 2, MOD_EN_COURSE = -1;
+const PATIN_CONTACT = 2, MOD_EN_COURSE = -1;
 const tropLoin = (m, piece) => enCourse(m, piece) && (piece.patine || 0) > PATIN_CONTACT;
 const enMouvement = (m, piece) => (enCourse(m, piece) ? MOD_EN_COURSE : 0);
 /** Les cibles d'une mise en échec : n'importe quel adversaire collé — pas avec la rondelle, pas vidé, pas après un long patin. */
@@ -2307,51 +2193,24 @@ export function deplacer(m, piece, vers) {
    */
   m.patin = { piece, de: { r: piece.r, c: piece.c }, vers: { r: vers.r, c: vers.c }, chemin: cheminVers(m, piece, vers) };
   piece.deplace = true;
-  // L'élan se lit AVANT de s'éteindre : c'est lui qui dispense la réserve partagée (`POOL`, la mesure).
-  const elan = !!piece.echappee;
   piece.echappee = false;
-  /*
-   * DANS L'ORDRE QUE TU VEUX (1.0 · J4-P4). Le premier patin de la main,
-   * peu importe la pièce, consommait le patin : placer un ailier d'abord
-   * privait le porteur de son patin. Une pièce SANS la rondelle prend
-   * d'abord le placement (s'il est permis et libre), le patin reste au
-   * porteur ; `peutBouger` juge avec les mêmes compteurs.
-   */
-  if (porteur(m) !== piece && !m.main.place && placementPermis(m, piece)) m.main.place = true;
-  else if (!m.main.bouge) m.main.bouge = true;
-  else m.main.place = true;
-  if (POOL && !elan) {
-    const opt = deplacementsDe(m, piece).find(v => v.r === vers.r && v.c === vers.c);
-    m.main.reserve = Math.max(0, m.main.reserve - (opt ? opt.demis : DEMI));
-  }
-  m.main.mobiles.push(piece);
-  m.main.pas = dist(piece, vers);
+  m.encours.mobiles.push(piece);
   piece.patine = (piece.patine || 0) + dist(piece, vers);
   m.reception = null;
   m.retour = null;
-  /*
-   * LE DUEL SE LIT AVANT DE DÉPENSER LE SOUFFLE (1.0 · J4-P5). L'écran
-   * calcule la cote avant le geste ; le moteur dépensait le souffle PUIS
-   * calculait : à un souffle, l'écran disait 58 % et le dé roulait avec le
-   * malus du vidé. Même ordre des deux côtés, maintenant.
-   */
   if (!avecRondelle && bataillePossible(m, piece, vers)) {
     const d = modBataille(m, piece, vers);
-    depenser(m, piece);
     piece.libre = false;
     return { ok: true, jet: jeter(m, 'bataille', d), bataille: true };
   }
   if (!esquiveRequise(m, piece, vers)) {
-    depenser(m, piece);
     piece.libre = false;
     const avant = avecRondelle ? devantLaRondelle(m, piece.eq) : null;
     deposer(m, piece, vers.r, vers.c);
     if (avecRondelle) verifierHorsJeu(m, piece.eq, avant);
     return { ok: true, jet: null };
   }
-  const d = duelEsquive(m, piece, vers);
-  depenser(m, piece);
-  return { ok: true, jet: jeter(m, 'esquive', d), vers, piece };
+  return { ok: true, jet: jeter(m, 'esquive', duelEsquive(m, piece, vers)), vers, piece };
 }
 
 /**
@@ -2666,10 +2525,14 @@ export function appliquerEchec(m, piece, cible, jet) {
   userHabilete(m, piece, 'echec');
   const eq = eqDe(m, piece.eq);
   const avaitLaRondelle = porteur(m) === cible;
-  if (enCourse(m, piece)) depenser(m, piece);   // arrivé en patinant : un souffle de plus
   agir(m, piece);
   eq.echecs++;
-  if (jet.reussi) {
+  if (jet.issue === 'pousse') {
+    pousser(m, piece, cible);
+    dire(m, `${nomDe(piece)} repousse ${nomDe(cible)}, qui reste debout.`, 'echec');
+    return true;
+  }
+  if (jet.issue === 'sol') {
     fiche(eq, piece.p).echecs++;
     // Le porteur frappé reste au sol un tour (deux pour un petit gabarit) ; un autre se relève à la fin du tour.
     cible.etourdi = avaitLaRondelle ? (cible.st.gb === GABARIT_PETIT ? 3 : 2) : 1;
@@ -2692,9 +2555,10 @@ export function appliquerEchec(m, piece, cible, jet) {
     return true;
   }
   if (punir(m, piece, jet)) return false;
-  // LE TARIF DE L'ÉCHEC : un contact raté te laisse hors position (le matador et le Coup d'épaule restent debout).
+  // LE TARIF DE L'ÉCHEC : un contact raté te laisse hors position (le matador et le Coup d'épaule restent debout), et il finit ton tour (V37).
   if (!solide) piece.etourdi = 1;
-  dire(m, `${nomDe(piece)} manque ${nomDe(cible)}${solide ? ', mais reste debout' : ' et se retrouve hors position'}.`, 'rate');
+  dire(m, `${nomDe(piece)} manque ${nomDe(cible)}${solide ? ', mais reste debout' : ' et se retrouve hors position'}. Ton tour finit.`, 'rate');
+  couperLeTour(m);
   return false;
 }
 
@@ -2718,7 +2582,6 @@ export function appliquerVol(m, piece, cible, jet) {
   if (!jet || !enJeu(m, piece) || !enJeu(m, cible)) return false;
   userHabilete(m, piece, 'vol');
   const eq = eqDe(m, piece.eq);
-  if (enCourse(m, piece)) depenser(m, piece);   // arrivé en patinant : un souffle de plus
   agir(m, piece);
   if (jet.reussi) {
     fiche(eq, piece.p).vols++;
@@ -2729,7 +2592,8 @@ export function appliquerVol(m, piece, cible, jet) {
   }
   if (punir(m, piece, jet)) return false;
   piece.etourdi = 1;
-  dire(m, `${nomDe(cible)} contourne le bâton de ${nomDe(piece)} — hors position.`, 'rate');
+  dire(m, `${nomDe(cible)} contourne le bâton de ${nomDe(piece)} — hors position. Ton tour finit.`, 'rate');
+  couperLeTour(m);
   return false;
 }
 
@@ -2756,7 +2620,7 @@ export const PUNITION_TOURS = 4;
  * naturel perdant. Le prix est symétrique et c'est ce qui en fait une
  * DÉCISION : l'autre camp tire aussi, dans un but ouvert.
  *
- * `DESERT_POSSESSIONS` : à combien de possessions de la fin on peut le
+ * `DESERT_TOURS` : à combien de tours de la fin on peut le
  * faire. `DESERT_ECART` : de combien de buts on doit tirer de l'arrière.
  */
 /*
@@ -2776,17 +2640,17 @@ export const PUNITION_TOURS = 4;
  * UNE : le retrait se paie encore — trois fois sur dix, comme dans la vraie
  * ligue — et l'écart d'un but redevient le plus fréquent.
  */
-const DESERT_POSSESSIONS = MESURE.DESERT !== undefined ? Number(MESURE.DESERT) : 1;
+const DESERT_TOURS = MESURE.DESERT !== undefined ? Number(MESURE.DESERT) : 1;   // V37 : ton dernier tour de la dernière période
 const DESERT_ECART = 2;
 /** Peut-on retirer son gardien maintenant ? (dernière période, mené, pas trop loin) */
 export function peutRetirerGardien(m, cote) {
   const eq = eqDe(m, cote);
-  if (!DESERT_POSSESSIONS) return false;   // DESERT=0 : le filet désert éteint, pour la mesure
+  if (!DESERT_TOURS) return false;   // DESERT=0 : le filet désert éteint, pour la mesure
   if (eq.desert || m.fini || m.prolongation) return false;
   if (m.periode < m.periodes) return false;
   const ecart = eqDe(m, adverse(cote)).buts - eq.buts;
   if (ecart <= 0 || ecart > DESERT_ECART) return false;
-  return POSSESSIONS_PAR_PERIODE - m.possessions <= DESERT_POSSESSIONS;
+  return TOURS_PAR_PERIODE - m.toursJoues[cote] <= DESERT_TOURS;
 }
 /*
  * LE SIXIÈME PATINEUR. Il vient d'un AUTRE trio — premier jet : on cherchait
@@ -2923,7 +2787,7 @@ function punir(m, piece, jet) {
   eq.penalites.push({ role: piece.role, tours: PUNITION_TOURS, p: piece.p });
   eq.pieces = eq.pieces.filter(x => x !== piece);
   if (porteur(m) === piece) rebondir(m, piece.r, piece.c, { genre: 'banc' });
-  m.main.mobiles = m.main.mobiles.filter(x => x !== piece);
+  m.encours.mobiles = m.encours.mobiles.filter(x => x !== piece);
   const autre = eqDe(m, adverse(eq.cote));
   dire(m, m.prolongation
     ? `PUNITION — ${nomDe(piece)} va au cachot pour ${PUNITION_TOURS} tours. En prolongation, ${autre.nom} ajoute un patineur : ${patineursEnJeu(m, autre)} contre ${patineursEnJeu(m, eq)}.`
@@ -3091,118 +2955,109 @@ export function appliquerDevie(m, piece, x, jet) {
    ====================================================================== */
 
 /*
- * UNE PIÈCE BOUGE UNE FOIS ET AGIT UNE FOIS PAR TOUR, comme un joueur de
- * Blood Bowl. Sans cette borne, l'IA repatinait la même pièce jusqu'à ce que
- * le garde-fou la coupe : seize gestes par présence (`check_table.mjs`), donc
- * un match qui n'en finissait plus. C'est la borne qui fait la vitesse.
- */
-export const peutJouer = x => !x.etourdi;   // S38 : une pièce sert à chaque tour ; seul le sol l'arrête
-/*
- * UN DÉPLACEMENT ET UNE ACTION PAR TOUR D'ÉQUIPE, EN ALTERNANCE (S36). JP
- * (S32) : *un joueur à la fois* ; puis (S36) : *je voulais dire qu'un tour, ça
- * devrait être un déplacement et une action, pas nécessairement du même
- * joueur*. À ta main, tu disposes d'UN déplacement et d'UNE action (`m.main`)
- * : n'importe laquelle de tes pièces patine, n'importe laquelle agit — la
- * même ou deux différentes, dans l'ordre que tu veux — puis la main passe.
- * Chaque pièce ne patine qu'une fois et n'agit qu'une fois par tour ; le
- * tour est fini quand plus personne n'a rien. C'est l'ailier qui va au filet
- * ET la passe qui le trouve, dans la même main — le une-deux devient un plan.
- */
-/*
- * L'ÉCHAPPÉE (S41) : qui enlève la rondelle REPART AVEC, même si le
- * déplacement de la main est déjà pris — un défenseur s'est approché, un
- * autre a frappé, et c'est lui qui part en contre-attaque. Sans ça, le
- * nouveau porteur restait planté collé à ceux qu'il venait de dépouiller et
- * se faisait frapper à la main d'après : la rondelle en ping-pong, une main
- * par possession, mesuré.
- */
-/*
- * À CHAQUE MAIN, UN JOUEUR SANS LA RONDELLE SE PLACE (S42). JP : *ya aucun
- * jeu de positionnement ou de stratégie, c'est up and down*.
+ * LE TOUR D'ÉQUIPE (V37, 19 déc. 2026). JP, le 18 déc. : *le mode sur table,
+ * comme une version plus simple de Blood Bowl* ; le 19, sur carte : *Oui,
+ * avec le revirement qui finit le tour*.
  *
- * Mesuré : UNE pièce sur dix changeait de case par main. Le budget était un
- * patin et une action, et les deux partaient sur le porteur — parce
- * qu'avancer la rondelle est toujours plus urgent que se placer. Il n'y
- * avait donc jamais de formation à bâtir : le porteur montait seul, et ses
- * quatre coéquipiers regardaient depuis la case où la mise au jeu les avait
- * posés.
+ * Chacun de tes patineurs s'ACTIVE une fois par tour, dans l'ordre que tu
+ * veux : il patine et il agit, une fois chacun, dans l'ordre qu'il veut.
+ * Activer une autre pièce finit l'activation de la première — on ne revient
+ * pas à un joueur. Puis l'autre camp joue son tour ; deux tours font une
+ * ronde. Un revirement finit ton tour sur-le-champ (`couperLeTour`) : ce que
+ * tu n'avais pas joué est perdu. D'où la question de Blood Bowl : le pari
+ * maintenant, ou le sûr d'abord ?
  *
- * La main achète maintenant un patin, une action, ET un PLACEMENT : un
- * deuxième déplacement, réservé à une pièce qui n'a PAS la rondelle. La
- * rondelle n'avance pas plus vite pour autant — c'est le seul geste de la
- * main qui ne peut pas la toucher — mais l'équipe, elle, se déploie. Le
- * une-deux, la présence au filet, la ligne de passe couverte, l'échec
- * avant : tout ça demande un joueur qui arrive AVANT la rondelle, et c'est
- * ce placement qui le paie.
+ * Ça défait la main de la S36 (*un déplacement et une action, pas
+ * nécessairement du même joueur*), et JP l'a voulu en le sachant. Ce qui
+ * avait cloché à la S32 (une pièce à la fois, en ALTERNANCE) : le revirement
+ * dur donnait 1,4 activation par présence, ou 3,0 buts, parce que chaque
+ * geste sûr donnait à l'adversaire une activation pour frapper le porteur.
+ * En tour d'équipe, personne ne joue entre tes activations : 3,6 par tour au
+ * prototype. Et ce qui avait cloché à la S36 (38 mises en échec par équipe :
+ * deux pièces coopéraient contre le porteur sans rien risquer) se paie
+ * maintenant : un contact raté finit le tour.
  */
-export const peutBouger = (m, x) => !x.etourdi && !x.deplace &&
-  (POOL ? (m.main.reserve >= DEMI || !!x.echappee)
-        : (!m.main.bouge || !!x.echappee || (placementPermis(m, x) && !m.main.place && porteur(m) !== x)));
-export const peutAgir = (m, x) => !x.etourdi && !x.agi && !m.main.agi;
-export const actives = m => eqDe(m, m.tour).pieces.filter(x => peutBouger(m, x) || peutAgir(m, x));
-
-/** Choisir une pièce : le une-deux ne survit qu'au receveur. */
-export function activer(m, piece) {
-  if (!m.reception || m.reception.receveur !== piece) m.reception = null;
-  if (m.retour && !repreneursDe(m).includes(piece)) m.retour = null;
-}
+export const peutJouer = x => !x.etourdi;   // une pièce au sol ne s'active pas
+/** Elle peut encore patiner ce tour-ci : debout, pas encore patiné (ou l'élan d'une rondelle prise), son activation pas finie. */
+export const patinLibre = (m, x) => !x.etourdi && !x.deplace && !x.fait;
+/** Elle peut encore agir ce tour-ci. */
+export const actionLibre = (m, x) => !x.etourdi && !x.agi && !x.fait;
+export const actives = m => eqDe(m, m.tour).pieces.filter(x => patinLibre(m, x) || actionLibre(m, x));
 
 /**
- * LA MAIN PASSE : à l'adversaire s'il lui reste une pièce qui peut jouer,
- * sinon elle reste ici ; quand plus personne n'a de pièce, le tour est fini
- * pour les deux. Le gardien qui a la rondelle la relance à chaque fois que
- * la main revient à son équipe (la sortie de zone).
+ * ACTIVER une pièce, juste avant son geste. La pièce activée avant elle finit
+ * la sienne (`finirActivation`). Le tir sur réception et la reprise sont des
+ * gestes EN PLUS : ils n'activent personne. Le une-deux ne survit qu'au
+ * receveur, la reprise qu'à qui est collé au retour.
  */
-/*
- * CINQ MAINS PAR TOUR, CHACUNE (S37). JP : *le cpu bypass encore tours
- * normaux*. L'IA dépense souvent un seul geste par main (1,7 mesuré), le
- * joueur deux : ses pièces s'épuisaient en cinq mains, celles de l'IA en
- * huit ou neuf, et l'IA finissait chaque tour SEULE, trois ou quatre mains
- * de suite — vu de l'écran, elle sautait les tours. Une main est une main :
- * cinq par tour, qu'on y dépense un geste ou deux. Ce qu'on n'a pas joué en
- * cinq mains est perdu, pour les deux camps.
+export function activer(m, piece) {
+  const enPlus = (m.reception && m.reception.receveur === piece) || (m.retour && repreneursDe(m).includes(piece));
+  if (!m.reception || m.reception.receveur !== piece) m.reception = null;
+  if (m.retour && !repreneursDe(m).includes(piece)) m.retour = null;
+  if (enPlus || piece.eq !== m.tour || m.encours.actif === piece) return;
+  finirActivation(m, m.encours.actif);
+  m.encours.actif = piece;
+  m.encours.activees++;
+  m.encours.debute = true;
+}
+
+/** Ce camp a joué son tour de la ronde : un tour de plus dans la période, et ce qu'il a fait. */
+function compterTour(m, cote) {
+  const eq = eqDe(m, cote);
+  m.joueCeTour[cote] = true;
+  m.toursJoues[cote]++;
+  eq.tours++;
+  eq.activations += m.encours.activees;
+}
+/** Le quota de la période : quatorze tours, trois en prolongation. */
+const quotaDe = m => (m.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE);
+
+/**
+ * LE TOUR FINIT : passé, joué jusqu'au bout, ou coupé par un revirement. Il
+ * compte, puis l'autre camp joue le sien s'il ne l'a pas joué cette ronde (et
+ * qu'il lui en reste), sinon la ronde finit (`finirPresence`).
  */
-/*
- * UNE MAIN CHACUN, ET C'EST UN TOUR (S38). Les cinq mains de S37 existaient
- * parce qu'une pièce ne jouait qu'une fois par tour ; maintenant qu'elle
- * rejoue à chaque tour, le tour est simplement : ta main, la sienne. Les
- * compteurs de la pièce se remettent à zéro à chaque main.
- */
-const aLaMain = (m, cote) => m.mains[cote] < 1 && eqDe(m, cote).pieces.some(peutJouer);
-export function finirMain(m) {
-  m.main = mainNeuve();
+export function finirTour(m) {
+  if (m.fini) return;
+  finirActivation(m, m.encours.actif);
+  compterTour(m, m.tour);
+  m.encours = tourNeuf();
   m.reception = null;
   m.retour = null;
-  if (m.fini) return;
-  m.mains[m.tour]++;
   m.dernier = m.tour;
-  for (const x of eqDe(m, m.tour).pieces) { x.agi = false; x.deplace = false; x.libre = false; x.echappee = false; x.patine = 0; }
+  for (const x of eqDe(m, m.tour).pieces) { x.agi = false; x.deplace = false; x.libre = false; x.echappee = false; x.patine = 0; x.fait = false; }
   const autre = adverse(m.tour);
-  if (aLaMain(m, autre)) { m.tour = autre; sortieDeZone(m); return; }
+  if (!m.joueCeTour[autre] && m.toursJoues[autre] < quotaDe(m) && eqDe(m, autre).pieces.some(peutJouer)) { m.tour = autre; sortieDeZone(m); return; }
   finirPresence(m);
 }
-/** Le budget de la main est-il vide, ou plus personne ne peut-il s'en servir ? */
-const mainEpuisee = m => !actives(m).length;
+/** Un tour coupé : un revirement, ou un contact raté (V37, JP : *Oui, il finit le tour*). */
+function couperLeTour(m) {
+  if (m.fini) return;
+  eqDe(m, m.tour).toursCoupes++;
+  finirTour(m);
+}
 
-/** Le tour est fini pour les DEUX équipes : souffle, compteurs, et l'autre ouvre le suivant. */
+/** La ronde est finie pour les DEUX équipes : souffle, compteurs, et l'autre ouvre la suivante. */
 export function finirPresence(m, butMarque = false) {
   /*
-   * QUI JOUAIT QUAND ÇA S'EST ARRÊTÉ (1.0 · J4-P1). `finirMain` posait
-   * `m.dernier` ; un sifflet (`arretDeJeu`) ou un but arrivaient ici sans
-   * passer par lui, donc `m.dernier` gardait l'AVANT-dernière main et le
-   * tour suivant rendait la main au camp interrompu : le CPU tirait, le
-   * gardien gelait, mise au jeu, le CPU rejouait. La règle « le camp qui
-   * n'a pas joué la dernière main ouvre » se lit maintenant ici, à la seule
-   * porte par où toute présence finit.
+   * UN SIFFLET OU UN BUT FINIT LE TOUR EN COURS, ET IL COMPTE. `finirTour` a
+   * déjà compté le sien ; un sifflet (`arretDeJeu`) ou un but arrivent ici
+   * sans passer par lui.
+   */
+  if (!m.joueCeTour[m.tour]) { finirActivation(m, m.encours.actif); compterTour(m, m.tour); }
+  /*
+   * QUI JOUAIT QUAND ÇA S'EST ARRÊTÉ (1.0 · J4-P1) : la règle « le camp qui
+   * n'a pas joué le dernier tour ouvre » se lit ici, à la seule porte par où
+   * toute ronde finit.
    */
   m.dernier = m.tour;
-  m.main = mainNeuve();
-  m.mains = { A: 0, B: 0 };
-  m.tours = (m.tours || 0) + 1;   // les tours joués : ce que les scripts comptent
+  m.encours = tourNeuf();
+  m.joueCeTour = { A: false, B: false };
+  m.tours = (m.tours || 0) + 1;   // les rondes jouées : ce que les scripts comptent
   for (const cote of ['A', 'B']) {
     const eq = eqDe(m, cote);
     respirer(eq);
-    for (const x of eq.pieces) { x.agi = false; x.deplace = false; x.libre = false; }
+    for (const x of eq.pieces) { x.agi = false; x.deplace = false; x.libre = false; x.echappee = false; x.patine = 0; x.fait = false; }
     /*
      * LE CACHOT SE VIDE avec le temps, jamais sur un but SAUF pour l'équipe
      * qui l'encaisse en désavantage — la règle de la vraie ligue, et elle ne
@@ -3221,32 +3076,18 @@ export function finirPresence(m, butMarque = false) {
   for (const x of surLaGlace(m)) { if (x.etourdi) x.etourdi--; }
 
   // MORT SUBITE : en prolongation, le premier but finit tout.
-  if (m.prolongation && butMarque) { m.fini = true; dire(m, `Fin du match. ${m.A.buts} \u2013 ${m.B.buts}`, 'fin'); return; }
+  if (m.prolongation && butMarque) { m.fini = true; dire(m, `Fin du match. ${m.A.buts} – ${m.B.buts}`, 'fin'); return; }
 
-  /*
-   * LE COMPTEUR NE DÉPASSE JAMAIS LA DERNIÈRE PRÉSENCE. Il montait AVANT de
-   * vérifier la fin de période, donc un match fini restait à « présence 13
-   * sur 12 » et le tableau indicateur calculait un nombre de présences
-   * restantes négatif. On vérifie d'abord, on avance ensuite.
-   */
-  // Une prolongation est courte : deux présences chacune, puis on recommence.
-  // Un tour vaut deux présences (une par équipe) : le compte de la période
-  // ne change pas, il avance de deux à la fois.
-  const parPeriode = (m.prolongation ? PRESENCES_PROLONGATION : PRESENCES_PAR_PERIODE) * 2;
-  // LA PÉRIODE FINIT AU PREMIER ARRÊT DE JEU après la dernière possession (S41) ; le plafond de tours n'est qu'un garde-fou.
-  const possessionsFaites = m.possessions >= (m.prolongation ? POSSESSIONS_PROLONGATION : POSSESSIONS_PAR_PERIODE);
-  if (possessionsFaites || m.presence + 1 >= parPeriode) {
+  // LA PÉRIODE FINIT QUAND LES DEUX CAMPS ONT JOUÉ LEURS TOURS (V37).
+  if (m.toursJoues.A >= quotaDe(m) && m.toursJoues.B >= quotaDe(m)) {
     if (m.prolongation) { finirMatch(m); return; }
     dire(m, `Fin de la ${ordP(m.periode)} période. ${m.A.buts} – ${m.B.buts}`, 'periode');
-    // LA PÉRIODE NE DÉPASSE JAMAIS LA TROISIÈME. Le compteur montait AVANT
-    // de vérifier la fin, donc un match réglé en temps normal se terminait à
-    // « période 4 » et le tableau indicateur affichait « 4e période ·
-    // Terminé ». `finirMatch` pose lui-même la période quand il ouvre une
-    // prolongation ; ici, on n'avance que s'il reste une période à jouer.
+    // LA PÉRIODE NE DÉPASSE JAMAIS LA TROISIÈME : `finirMatch` pose lui-même la période quand il ouvre une prolongation.
     if (m.periode >= m.periodes) { finirMatch(m); return; }
     m.periode++;
     m.presence = 1;
     m.possessions = 0;
+    m.toursJoues = { A: 0, B: 0 };
     m.A.relance = true; m.B.relance = true;
     m.A.habUsees.clear(); m.B.habUsees.clear();
     for (const x of surLaGlace(m)) { x.etourdi = 0; x.habDispo = true; }
@@ -3258,13 +3099,13 @@ export function finirPresence(m, butMarque = false) {
   }
   m.presence += 2;
   /*
-   * LES MAINS ALTERNENT STRICTEMENT (S39). JP : *je vois encore le cpu jouer
-   * plusieurs joueurs à la suite*. L'ouvreur du tour changeait à chaque tour
-   * — ce qui, à une main chacun, donnait A, B, B, A, A, B : le cpu jouait deux
-   * mains de suite un tour sur deux. Le tour suivant s'ouvre par le camp qui
-   * n'a PAS joué la dernière main, après un but comme après un tour plein.
+   * LES TOURS ALTERNENT STRICTEMENT (S39) : la ronde suivante s'ouvre par le
+   * camp qui n'a PAS joué le dernier tour, après un but comme après une ronde
+   * pleine. Un sifflet peut laisser un camp avec un tour de retard : c'est
+   * lui qui ouvre, pour que la période finisse à égalité de tours.
    */
   m.tour = adverse(m.dernier || adverse(m.premier));
+  if (m.toursJoues.A !== m.toursJoues.B) m.tour = m.toursJoues.A < m.toursJoues.B ? 'A' : 'B';
   // UN SIFFLET REPART D'UNE MISE AU JEU, à son point ; un but repart du centre.
   if (m.siffle) { const { mot, point } = m.siffle; m.siffle = null; miseAuJeu(m, mot, point); return; }
   if (butMarque) miseAuJeu(m, 'But', MJ_CENTRE);
@@ -3325,10 +3166,12 @@ function finirMatch(m) {
     m.periode = m.periodes + m.prolongation;
     m.presence = 1;
     m.possessions = 0;
+    m.toursJoues = { A: 0, B: 0 };
     m.A.relance = true; m.B.relance = true;
     m.A.habUsees.clear(); m.B.habUsees.clear();
     for (const x of surLaGlace(m)) { x.etourdi = 0; x.habDispo = true; }
-    m.main = mainNeuve();
+    m.encours = tourNeuf();
+    m.joueCeTour = { A: false, B: false };
     m.siffle = null;   // le sifflet de la fin de la période ne repart pas de la prolongation
     m.premier = m.prolongation % 2 === 1 ? 'A' : 'B';
     m.tour = m.premier;
@@ -3648,7 +3491,7 @@ function optionMontee(m, piece, eq) {
     const c = esquiveRequise(m, piece, v) ? chancesDe(duelEsquive(m, piece, v)) : 1;
     const contact = batons(m, piece.eq, v.r, v.c) > 0 ? 0.65 * COUT_RONDELLE : 0;
     const sortie = tenu ? 0.65 * COUT_RONDELLE : 0;
-    const tirOuvert = !m.main.agi && !piece.agi && peutTirerDe(v.r, v.c, eq.but, filetVide(m, piece))
+    const tirOuvert = actionLibre(m, piece) && peutTirerDe(v.r, v.c, eq.but, filetVide(m, piece))
       ? chancesDe(duelTir(m, piece, v)) * 9 : 0;
     const val = c * (2 + gain * 0.9 + tirOuvert + sortie - contact) - (1 - c) * COUT_RONDELLE;
     if (!mieux || val > mieux.val) mieux = { type: 'deplacer', vers: v, val };
@@ -3661,10 +3504,10 @@ function optionsContact(m, piece) {
   const p = porteur(m);
   const out = [];
   for (const cible of ciblesEchecDe(m, piece)) {
+    // Les trois issues (V37) : au sol vaut la rondelle, poussé vaut une case gagnée, raté coûte la position (et le tour, que `iaGeste` paie).
     const porte = p === cible;
-    const solide = resteDebout(piece);
-    const c = chancesDe(duelEchec(m, piece, cible));
-    out.push({ type: 'echec', cible, val: c * (porte ? 9 : 2.0) - (1 - c) * (solide ? 0.3 : COUT_POSITION) });
+    const [sol, pousse, rate] = issuesDe(duelEchec(m, piece, cible));
+    out.push({ type: 'echec', cible, val: sol * (porte ? 9 : 2.0) + pousse * (porte ? 1.2 : 0.4) - rate * (resteDebout(piece) ? 0.3 : COUT_POSITION) });
   }
   for (const cible of ciblesVolDe(m, piece)) {
     const c = chancesDe(duelVol(m, piece, cible));
@@ -3706,7 +3549,7 @@ function optionPlacement(m, piece, eq) {
     }
     const ouvert = pression(m, piece.eq, v.r, v.c).n === 0 ? 0.9 : 0;
     const tir = (poste ? notre : true) && peutTirerDe(v.r, v.c, eq.but, filetVide(m, piece)) ? 1.4 : 0;
-    const passe = (poste ? notre : true) && !m.main.agi && peutAgir(m, p) ? chancesDe(duelPasse(m, p, v)) * 1.2 : 0;
+    const passe = (poste ? notre : true) && p && actionLibre(m, p) ? chancesDe(duelPasse(m, p, v)) * 1.2 : 0;
     // L'écran vaut d'y aller ; le demi-cercle, quand un coéquipier peut tirer, coûte son but.
     const tireur = notre && p !== piece && peutTirer(m, p);
     const sv = profondeur(v.r, eq.but);
@@ -3743,7 +3586,7 @@ function optionChasse(m, piece) {
     if (d >= d0 && !(rondelleLibre && d === 0)) continue;
     const prise = rondelleLibre && d === 0 ? (bataillePossible(m, piece, v) ? 4 * chancesDe(modBataille(m, piece, v)) : 4) : 0;
     // Se coller au porteur vaut le contact qu'on pourra lui donner ensuite.
-    const contact = !rondelleLibre && d === 1 && !m.main.agi && peutAgir(m, piece) ? 1.5 : 0;
+    const contact = !rondelleLibre && d === 1 && actionLibre(m, piece) ? 1.5 : 0;
     const val = 3 - d * 0.6 + prise + contact + (rondelleLibre ? CHASSE_VAL : 0);
     if (!mieux || val > mieux.val) mieux = { type: 'deplacer', vers: v, val };
   }
@@ -3751,24 +3594,17 @@ function optionChasse(m, piece) {
 }
 
 /**
- * LE MEILLEUR GESTE : chaque famille propose, la plus grosse valeur gagne.
- * L'ordre des appels départage les égalités (`sort` est stable) — il fait
- * donc partie de la règle, et l'empreinte du moteur le vérifie.
+ * Tout ce qu'une pièce peut peser, dans l'ordre des familles. L'ordre des
+ * appels départage les égalités (le premier de deux gestes égaux gagne,
+ * `meilleurGeste`) — il fait donc partie de la règle.
  */
-function meilleurGeste(m, piece) {
-  const options = optionsDe(m, piece);
-  if (!options.length) return null;
-  return options.sort((a, b) => b.val - a.val)[0];
-}
-
-/** Tout ce qu'une pièce peut peser, dans l'ordre des familles (S75 : la recrue y pige). */
 function optionsDe(m, piece) {
   const eq = eqDe(m, piece.eq);
   const options = [];
   const pousser = liste => { for (const o of liste) options.push(o); };
 
   if (porteur(m) === piece) {
-    if (peutAgir(m, piece)) {
+    if (actionLibre(m, piece)) {
       pousser(optionTir(m, piece, eq));
       pousser(optionsPasse(m, piece, eq));
       // Le dégagement et la feinte ne se pèsent que SOUS PRESSION : sans
@@ -3779,10 +3615,10 @@ function optionsDe(m, piece) {
         pousser(optionsFeinte(m, piece, eq));
       }
     }
-    if (peutBouger(m, piece)) pousser(optionMontee(m, piece, eq));
+    if (patinLibre(m, piece)) pousser(optionMontee(m, piece, eq));
   } else {
-    if (peutAgir(m, piece)) pousser(optionsContact(m, piece));
-    if (peutBouger(m, piece)) {
+    if (actionLibre(m, piece)) pousser(optionsContact(m, piece));
+    if (patinLibre(m, piece)) {
       pousser(optionPlacement(m, piece, eq));
       pousser(optionChasse(m, piece));
     }
@@ -3791,234 +3627,145 @@ function optionsDe(m, piece) {
 }
 
 /* ======================================================================
-   LE NIVEAU RECRUE (S75)
+   LA RECRUE (V37)
    ======================================================================
-   Le passage du testeur : neuf matchs à 390 px, neuf défaites de 0-6 à
-   1-16, deux à quatre lancers pour, vingt à trente et un contre. L'IA ne
-   triche pas — elle joue au mieux, et contre elle-même elle prend 8,5
-   lancers par match ; contre quelqu'un qui apprend, elle en prend trois
-   fois plus. Un enfant n'apprend rien d'un 0-16.
-
-   LA RECRUE NE CHANGE PAS LES RÈGLES, ELLE CHANGE LA TÊTE. Mêmes dés, mêmes
-   cotes, même main pour les deux camps : ce qui est affiché reste vrai. La
-   recrue fait ce que la règle permet à n'importe qui — elle PASSE SA MAIN
-   après un seul geste (un patin OU une action), et elle garde sa relance
-   d'équipe au lieu de la dépenser. Rien n'est tiré au hasard pour ça :
-   un match Recrue se rejoue à l'identique avec sa graine, et un match Pro
-   ne passe jamais par ici — son empreinte ne bouge pas.
-
-   POURQUOI CETTE FORME ET PAS UNE AUTRE : mesuré, en paires (mêmes clubs,
-   mêmes graines, 200 matchs par case), contre trois joueurs. Le NAÏF est
-   celui du test de fumée (il tire dès qu'il peut, fonce au filet, frappe
-   ce qui passe, bouge au hasard) : il reproduit le testeur, 0,9 à 12,8
-   buts, 3 lancers contre 40. L'APPRENTI joue un geste sur deux comme l'IA,
-   l'autre comme le naïf : un enfant qui commence à comprendre. Le
-   COMPÉTENT est l'IA Pro elle-même.
-
-                     naïf                    apprenti               compétent
-     Pro             0,9–12,8, 3–40 lancers  2,0–5,4, 11 % gagnés   2,8–3,0, 51 %
-     hésite (40 %)   1,2–11,5, 4–37          2,4–4,5, 24 %          3,6–2,2, 71 %
-     alterne         0,9–10,6, 3–33          2,3–4,0, 23 %          3,9–1,9, 78 %
-     placement       1,1–11,0, 4–38          —                      4,2–2,0, 81 %
-     relance seule   0,9–12,3, 3–41          —                      3,0–2,7, 57 %
-     moitié (retenu) 0,5–5,0, 2–12           2,3–1,7, 59 %          4,2–0,6, 95 %
-
-   L'enseignement : contre quelqu'un qui apprend, l'IA ne gagne pas par sa
-   finesse, elle gagne par son TEMPO — le patin, l'action et le placement
-   de chaque main, contre une défense qui n'est pas encore là. Une IA qui
-   hésite (un geste au hasard 40 % du temps) garde son tempo et gagne
-   encore 11-1. Seule la main réduite ramène le naïf à des 0-5 et laisse
-   l'apprenti gagner plus d'un match sur deux.
-
-   LA RECRUE N'ATTAQUAIT PLUS (S75b). Le passage de vérification : quatre
-   lancers adverses en cinq matchs, aucun dans quatre d'entre eux, un
-   gardien à « 0 arrêt sur 0 ». Son seul geste de la main allait le plus
-   souvent à un coéquipier qui se place — la Pro le paie par sa main
-   entière, la recrue n'avait plus que ça. Mesuré à nouveau, mêmes paires,
-   200 matchs par case (buts pour–contre, puis les lancers de la recrue) :
-
-                         naïf               apprenti                   compétent
-     Pro                 0,9–12,8, 40 tirs  2,0–5,4, 11 % gagnés, 17   2,8–3,0, 51 %, 8
-     moitié (S75)        0,5–5,0, 12        2,4–1,5, 64 %, 3           4,3–0,6, 97 %, 1,2
-     avance              0,8–9,0, 29        2,8–3,0, 49 %, 10          4,7–1,2, 93 %, 4,7
-     tire                0,7–6,8, 23        2,5–2,6, 44 %, 9           4,6–1,4, 91 %, 4,9
-     porteur             0,4–9,1, 28        2,5–3,2, 39 %, 9           4,7–1,1, 91 %, 2,7
-     avance un tour sur deux 0,7–7,9, 25    2,9–2,7, 54 %, 9           4,5–1,3, 87 %, 4,4
-     ÉLASTIQUE (retenu)  0,5–5,4, 14        2,4–2,4, 47 %, 7           4,7–1,2, 92 %, 4,4
-
-   « Avance » : avec la rondelle, le seul geste est celui du PORTEUR — à
-   portée il tire, sinon il monte ou passe. Elle attaque pour de vrai, mais
-   contre le naïf, qui ne défend jamais, elle lance 29 fois. L'ÉLASTIQUE ne
-   fonce que tant qu'elle ne MÈNE pas ; en avance au pointage, elle reprend
-   la tête de la Pro et sa main d'un geste. Contre le naïf elle mène vite
-   et se calme (14 lancers, 5-0 environ) ; contre qui lui tient tête elle
-   attaque (7 lancers contre l'apprenti, qui gagne encore un match sur
-   deux ; 4,4 contre le compétent au lieu de 1,2). C'est la recrue qui
-   pousse quand elle est menée — le joueur, lui, garde ses règles.
-   `MESURE.RECRUE` rejoue toutes les formes (moitie, avance, avance2,
-   attaque, tire, porteur, avanceMi, elastiqueTire, hesite, alterne,
-   placement, relance ; `RECRUE_P` pour l'hésitation).
-
-   Les matchs que tu ne joues pas restent Pro : le classement du tournoi se
-   compare à règles et à tête égales.
+   La recrue de la S75 passait sa main après UN geste (un patin ou une
+   action) : mesuré alors, en paires, c'était la seule forme qui laissait un
+   apprenti gagner un match sur deux. En tour d'équipe, une main n'existe
+   plus. Choix fait à la place de JP, le plus simple, à remesurer (la
+   tranche 3 du devis) : la recrue n'active que `ACTIVATIONS_RECRUE` pièces
+   par tour et ne relance jamais ses dés. Mêmes règles, mêmes dés, même tête
+   que la Pro pour ce qu'elle joue : ce qui est affiché reste vrai, et un
+   match Recrue se rejoue à l'identique avec sa graine.
    ====================================================================== */
-const RECRUE = MESURE.RECRUE || 'elastique';
-const RECRUE_HESITE = MESURE.RECRUE_P !== undefined ? Number(MESURE.RECRUE_P) : 0.4;
+const ACTIVATIONS_RECRUE = 3;
 /** Ce que la recrue fait de différent, en mots — les règles écrites le lisent. */
-const NIVEAU_RECRUE_MOTS = 'passe sa main après un seul geste (un patin ou une action), ne relance jamais ses dés, et fonce au filet tant qu\'elle ne mène pas ; tes règles et les dés restent les mêmes';
-const placementPermis = (m, x) => PLACEMENT && !(RECRUE === 'placement' && m.recrue === x.eq);
-/** Combien de gestes la recrue joue dans cette main-ci (les formes mesurées ; `enAttaque` : elle avait la rondelle en l'ouvrant). */
-function gestesDeRecrue(m) {
-  const attaque = !!m.main.enAttaque;
-  if (['moitie', 'avance', 'tire', 'porteur', 'avanceMi', 'elastique', 'elastiqueTire'].includes(RECRUE)) return 1;
-  if (RECRUE === 'avance2') return attaque ? 2 : 1;
-  if (RECRUE === 'attaque') return attaque ? Infinity : 1;
-  if (RECRUE === 'alterne') return (m.tours || 0) % 2 === 1 ? 1 : Infinity;
-  return Infinity;
-}
-/** La recrue a joué ce que sa main lui donne : elle la passe. */
-const recrueAFini = (m, cote) => m.recrue === cote && (m.main.nRecrue || 0) >= gestesDeRecrue(m);
+const NIVEAU_RECRUE_MOTS = `n'active que ${ACTIVATIONS_RECRUE} pièces par tour et ne relance jamais ses dés ; tes règles et les dés restent les mêmes`;
 
-/** Le geste de la recrue quand sa tête n'est pas celle de la Pro — ou null, et c'est la décision de la Pro. */
-function gesteDeRecrue(m, cote) {
-  if (RECRUE === 'hesite') {
-    // L'hésitation (mesurée, écartée) : un geste qui vaut quelque chose, pris au hasard.
-    if (m.de() >= RECRUE_HESITE) return null;
-    const toutes = [];
-    for (const piece of actives(m)) for (const o of optionsDe(m, piece)) if (o.val > 0) toutes.push({ piece, ...o });
-    return toutes.length ? toutes[Math.floor(m.de() * toutes.length)] : null;
-  }
-  const mene = m.recrue && eqDe(m, m.recrue).buts > eqDe(m, adverse(m.recrue)).buts;
-  const forme = RECRUE === 'avanceMi' ? ((m.tours || 0) % 2 ? 'avance' : 'moitie')
-    : RECRUE === 'elastique' ? (mene ? 'moitie' : 'avance')
-    : RECRUE === 'elastiqueTire' ? (mene ? 'moitie' : 'tire') : RECRUE;
-  if (forme === 'avance' || forme === 'avance2' || forme === 'tire' || forme === 'porteur') {
-    // AVEC LA RONDELLE, SON GESTE EST CELUI DU PORTEUR : à portée, il tire ; sinon il monte ou passe.
-    const p = porteur(m);
-    if (p && p.eq === cote && !p.gardien) {
-      if (forme !== 'porteur' && peutAgir(m, p) && peutTirer(m, p)) return { piece: p, type: 'tir' };
-      if (forme === 'tire') return null;
-      const g = meilleurGeste(m, p);
-      if (g && g.val > 0) return { piece: p, ...g };
-    }
-  }
-  return null;
-}
-
-/**
- * LE PROCHAIN GESTE DE L'IA, sans le jouer : la décision séparée de
- * l'exécution, pour que l'écran joue la main adverse un geste à la fois.
+/*
+ * L'IA DU TOUR D'ÉQUIPE (V37). Elle garde la balance de toujours
+ * (`optionsDe` : ses chances fois ce que le geste rapporte, moins le prix de
+ * l'échec) et y ajoute ce que le tour d'équipe demande :
+ *
+ *   LE PRIX DU TOUR. Un raté qui finit le tour coûte aussi les activations
+ *   qui restent, `PRIX_ACTIVATION` chacune (`meilleurGeste`).
+ *   LE SÛR D'ABORD. Elle active d'abord la pièce dont le meilleur geste ne
+ *   demande pas de dé, puis ses paris, du plus rentable au moins rentable :
+ *   l'heuristique de Blood Bowl. En alternance (S32), elle livrait le
+ *   porteur à l'adversaire entre deux activations ; en tour d'équipe,
+ *   personne ne joue entre elles.
+ *   LE SOUTIEN AVANT LE CONTACT. Une pièce collée à la cible ne la frappe pas
+ *   si un coéquipier pas encore activé, collé lui aussi, la mettrait mieux au
+ *   sol avec elle en soutien : elle reste là, et c'est lui qui frappe
+ *   (`soutienPlutot`). L'IA du prototype ne le faisait pas.
+ *
+ * Mesuré au prototype (200 matchs) : 3,6 activations par tour, 18,4 mises en
+ * échec tentées par équipe, 28 % des tours coupés par un revirement.
  */
-function iaProchainGeste(m, cote) {
-  if (m.recrue === cote) { const h = gesteDeRecrue(m, cote); if (h) return h; }
-  let joue = null, sur = null;
-  const p = porteur(m);
-  for (const piece of actives(m)) {
-    const g = meilleurGeste(m, piece);
-    if (!g) continue;
-    if (!joue || g.val > joue.val) joue = { piece, ...g };
-    if (piece !== p && (!sur || g.val > sur.val)) sur = { piece, ...g };
-  }
-  // Le déplacement d'un coéquipier d'abord, quand la main a encore ses deux
-  // gestes et que le porteur ne tient pas une montée qui vaut mieux.
-  if (!m.main.bouge && !m.main.agi && sur && sur.type === 'deplacer' && sur.val > 2.5 && joue && joue.piece === p && joue.val < 4) return sur;
-  if (joue && joue.val > 0) return joue;
-  // Quand il ne reste rien de mieux, le porteur lance, s'il est à portée.
-  if (p && p.eq === cote && peutAgir(m, p) && peutTirer(m, p)) return { piece: p, type: 'tir' };
+const PRIX_ACTIVATION = 0.6;
+/** Les chances qu'un geste réussisse, s'il peut finir le tour en ratant ; null sinon. L'écran la lit aussi : « en jeu ». */
+export function chanceQuiCoupe(m, piece, o) {
+  if (o.type === 'deplacer') return porteur(m) === piece && esquiveRequise(m, piece, o.vers) ? chancesDe(duelEsquive(m, piece, o.vers)) : null;
+  if (o.type === 'passe') return o.cible.st ? chancesDe(duelPasse(m, piece, o.cible)) : null;
+  if (o.type === 'tir') return chancesDe(duelTir(m, piece));
+  if (o.type === 'devie') return chancesDe(duelDevie(m, piece, o.cible));
+  if (o.type === 'dejouer') return chancesDe(duelFeinte(m, piece, o.cible));
+  if (o.type === 'echec') return 1 - issuesDe(duelEchec(m, piece, o.cible))[2];
+  if (o.type === 'vol') return chancesDe(duelVol(m, piece, o.cible));
   return null;
 }
-
-export const GESTES_MAX = POOL ? 8 : 4;   // le garde-fou d'une main : une action, les patins du budget partagé, et ce qui les suit (réception)
+/** Le geste demande-t-il un dé ? Un patin sans esquive ni bataille, non. */
+const aUnDe = (m, piece, o) => (o.type === 'deplacer' ? esquiveRequise(m, piece, o.vers) || bataillePossible(m, piece, o.vers) : true);
+/** Le meilleur geste d'une pièce : la balance, moins ce qu'un raté coûterait au tour. */
+function meilleurGeste(m, piece) {
+  const restent = eqDe(m, piece.eq).pieces.filter(x => x !== piece && x !== m.encours.actif && !x.fait && !x.gardien && peutJouer(x)).length;
+  let mieux = null;
+  for (const o of optionsDe(m, piece)) {
+    const c = chanceQuiCoupe(m, piece, o);
+    const val = c === null ? o.val : o.val - (1 - c) * PRIX_ACTIVATION * restent;
+    if (!mieux || val > mieux.val) mieux = { ...o, val };
+  }
+  return mieux;
+}
+/** Un coéquipier pas encore activé, collé à la même cible, la mettrait-il mieux au sol ? Alors cette pièce reste en soutien. */
+function soutienPlutot(m, piece, o) {
+  if (o.type !== 'echec') return false;
+  const ici = issuesDe(duelEchec(m, piece, o.cible))[0];
+  return eqDe(m, piece.eq).pieces.some(x => x !== piece && x !== m.encours.actif && !x.fait && !x.gardien && actionLibre(m, x)
+    && ciblesEchecDe(m, x).includes(o.cible) && issuesDe(duelEchec(m, x, o.cible))[0] > ici + 0.05);
+}
 
 /**
- * L'IA joue UN geste de sa main courante, et rend `{ piece, type, jet }`.
- * Quand le budget est vide — ou que plus rien de bon ne reste — la main
- * passe (rend null). C'est ce que l'écran appelle sur une minuterie pour que
+ * L'IA joue UN geste de son tour, et rend `{ piece, type, jet }` ; null quand
+ * son tour est fini. C'est ce que l'écran appelle sur une minuterie pour que
  * le plateau et le fil avancent ensemble.
  */
 export function iaGeste(m) {
   if (m.fini) return null;
   const cote = m.tour;
   const eq = eqDe(m, cote);
-  /*
-   * LE FILET DÉSERT se décide AVANT de jouer : c'est un changement, pas un
-   * geste. L'IA retire son gardien dès que la règle le permet
-   * (`peutRetirerGardien` : menée d'un ou deux buts, à la dernière
-   * possession) : à ce moment-là, un patineur de plus vaut toujours mieux.
-   * C'est aussi ce qui rend la règle MESURABLE — une règle que seul un
-   * humain peut jouer est une règle qu'aucun script n'exerce.
-   */
-  retirerGardien(m, cote);
-  // Le une-deux et la reprise s'ajoutent à la main : joués, la main passe si son budget est vide.
-  const enPlus = joue => {
-    const jet = jouerGeste(m, joue.piece, joue, joue.piece.eq);
-    if (!m.fini && m.tour === cote && (mainEpuisee(m) || recrueAFini(m, cote))) finirMain(m);
-    return { ...joue, jet };
+  if (!m.encours.debute) {
+    m.encours.debute = true;
+    /*
+     * EN OUVRANT LE TOUR : le filet désert (un changement, pas un geste ;
+     * `peutRetirerGardien` : menée d'un ou deux buts, à son dernier tour —
+     * une règle que seul un humain jouerait, aucun script ne l'exercerait) et
+     * le changement de trio, permis au début du tour seulement.
+     */
+    retirerGardien(m, cote);
+    iaChanger(m, cote);
+  }
+  const joue = (piece, o) => {
+    activer(m, piece);
+    const jet = jouerGeste(m, piece, o, cote);
+    eq.gestes++;
+    return { piece, ...o, jet };
   };
-  // LE UNE-DEUX : une passe vient de réussir, le receveur peut tirer tout de
-  // suite. L'IA le prend dès que ses chances valent le tir qu'elle aurait
-  // pris elle-même de là — lues sur le duel que le dé tirera, son Décoché
-  // compris (18 déc. 2026 : elle le lisait sans, et refusait des tirs à 25 %
-  // et plus).
+  // LE UNE-DEUX ET LA REPRISE : des gestes en plus, pris dès que leurs chances valent le tir (le Décoché compris).
   const x = receptionPossible(m);
-  if (x && chancesDe(duelTir(m, x)) >= 0.25) return enPlus({ piece: x, type: 'reception' });
-  // LA REPRISE DU RETOUR (1.0, oct.) : le meilleur tireur collé au retour, s'il a une vraie chance.
-  const r = repreneursDe(m).map(x => ({ x, c: chancesDe(duelReprise(m, x)) })).sort((a, b) => b.c - a.c)[0];
-  if (r && r.c >= 0.2) return enPlus({ piece: r.x, type: 'reprise' });
-  const fraiche = !m.main.bouge && !m.main.agi;
-  // La recrue a déjà joué son geste, et elle n'a pas pris le une-deux : sa main passe (S75).
-  if (!fraiche && recrueAFini(m, cote)) { finirMain(m); return null; }
-  // Le changement de ligne est instantané (S38) : au début de chaque main.
-  if (fraiche && !m.main.change) iaChanger(m, cote);
-  // La recrue sait, en ouvrant sa main, si elle attaque : certaines formes mesurées en dépendent.
-  if (fraiche && m.recrue === cote && !m.main.nRecrue) { const p0 = porteur(m); m.main.enAttaque = !!p0 && p0.eq === cote; }
-  const joue = iaProchainGeste(m, cote);
-  if (!joue) {
-    // RIEN DE BON À JOUER. Une main entamée passe simplement (ses pièces
-    // gardent ce qu'il leur reste pour les mains suivantes) ; une main
-    // FRAÎCHE sans rien à jouer renonce à la présence — sans ça, deux
-    // équipes qui ont encore des pièces mais plus rien à en faire se
-    // renvoyaient la main pour toujours (sept matchs sur 120 ne finissaient
-    // pas, mesuré en S32).
-    if (fraiche) dire(m, `${eq.nom} n'a rien à jouer.`, 'fin-presence');
-    finirMain(m);
+  if (x && chancesDe(duelTir(m, x)) >= 0.25) return joue(x, { type: 'reception' });
+  const r = repreneursDe(m).map(y => ({ y, c: chancesDe(duelReprise(m, y)) })).sort((a, b) => b.c - a.c)[0];
+  if (r && r.c >= 0.2) return joue(r.y, { type: 'reprise' });
+  // La pièce activée continue tant qu'elle a un geste qui vaut quelque chose.
+  const a = m.encours.actif;
+  if (a && enJeu(m, a) && !a.fait) {
+    const g = meilleurGeste(m, a);
+    if (g && g.val > 0 && !soutienPlutot(m, a, g)) return joue(a, g);
+    finirActivation(m, a);
+  }
+  if (m.recrue === cote && m.encours.activees >= ACTIVATIONS_RECRUE) { finirTour(m); return null; }
+  const choix = actives(m).filter(p => !p.gardien && !p.fait).map(p => ({ p, g: meilleurGeste(m, p) }))
+    .filter(c => c.g && c.g.val > 0 && !soutienPlutot(m, c.p, c.g));
+  if (!choix.length) {
+    if (!m.encours.activees) dire(m, `${eq.nom} n'a rien à jouer.`, 'fin-presence');
+    finirTour(m);
     return null;
   }
-  activer(m, joue.piece);
-  const mainAvant = m.main;
-  const jet = jouerGeste(m, joue.piece, joue, cote);
-  if (m.recrue === cote && m.main === mainAvant) m.main.nRecrue = (m.main.nRecrue || 0) + 1;
-  // Le budget vide, la main passe — sauf si une passe vient d'ouvrir le
-  // une-deux : le receveur décide au prochain appel.
-  if (!m.fini && m.tour === cote && mainEpuisee(m) && !receptionPossible(m)) finirMain(m);
-  // LA RECRUE PASSE SA MAIN après un seul geste (S75) — sauf le une-deux qu'elle vient d'ouvrir.
-  else if (recrueAFini(m, cote) && !m.fini && m.tour === cote && !receptionPossible(m)) finirMain(m);
-  return { ...joue, jet };
+  const surs = choix.filter(c => !aUnDe(m, c.p, c.g));
+  const meilleur = (surs.length ? surs : choix).sort((u, v) => v.g.val - u.g.val)[0];
+  return joue(meilleur.p, meilleur.g);
 }
 
+/* Le garde-fou d'un tour de l'IA : cinq activations de quelques gestes, les une-deux et les reprises. */
+const GARDE_TOUR = 60;
 /**
- * L'IA joue UNE MAIN complète (jusqu'à GESTES_MAX gestes), puis rend la main.
- * C'est ce que les matchs joués à vide et les scripts appellent en boucle ;
- * l'écran, lui, passe par `iaGeste`.
- *
+ * L'IA joue SON TOUR D'ÉQUIPE en entier. C'est ce que les matchs joués à vide
+ * et les scripts appellent en boucle ; l'écran, lui, passe par `iaGeste`.
  * `surGeste` est appelé après CHAQUE geste : c'est la couture qui permet à
- * `check_regles.mjs` de vérifier l'état du plateau entre deux gestes — un
- * chevauchement ou une rondelle perdue peut naître et disparaître à
- * l'intérieur d'une même main.
+ * `check_regles.mjs` de vérifier l'état du plateau entre deux gestes.
  */
-export function iaPresence(m, surGeste = null) {
-  const cote = m.tour;
+export function iaTour(m, surGeste = null) {
+  const tour = m.encours;
   const gestes = [];
   let garde = 0;
-  while (m.tour === cote && !m.fini && garde++ < GESTES_MAX) {
+  while (m.encours === tour && !m.fini && garde++ < GARDE_TOUR) {
     const joue = iaGeste(m);
     if (!joue) break;
     gestes.push({ piece: joue.piece, type: joue.type, cible: joue.cible, jet: joue.jet });
     if (surGeste) surGeste(joue.type, joue.piece);
   }
-  // LE GARDE-FOU DOIT QUAND MÊME RENDRE LA MAIN : une main qui atteint la
-  // limite finit, sinon la boucle appelante ne s'arrête jamais.
-  if (!m.fini && m.tour === cote) finirMain(m);
+  // LE GARDE-FOU DOIT QUAND MÊME FINIR LE TOUR, sinon la boucle appelante ne s'arrête jamais.
+  if (!m.fini && m.encours === tour) finirTour(m);
   return gestes;
 }
 
@@ -4108,8 +3855,8 @@ export function relanceIA(m, cote, jet) {
 export function jouerMatchAuto(A, B, graine, { periodes = PERIODES } = {}) {
   const m = nouveauMatch(A, B, graine, { periodes });
   let garde = 0;
-  // Dix activations par tour, trente-six tours et la prolongation : 4000 est large.
-  while (!m.fini && garde++ < 4000) iaPresence(m);
+  // Quatorze tours chacun par période, trois périodes et la prolongation : 4000 est large.
+  while (!m.fini && garde++ < 4000) iaTour(m);
   return resultatDe(m);
 }
 
@@ -4196,6 +3943,7 @@ export function resultatDe(m) {
   const fiche = eq => ({
     nom: eq.nom, tag: eq.tag, buts: eq.buts, tirs: eq.tirs,
     revirements: eq.revirements, echecs: eq.echecs, punitions: eq.punitions, modsTir: eq.modsTir,
+    tours: eq.tours, activations: eq.activations, toursCoupes: eq.toursCoupes, gestes: eq.gestes,
     marqueurs: [...eq.fiches.values()].filter(f => f.buts || f.passes)
       .map(f => ({ p: f.p, buts: f.buts, passes: f.passes })),
     physique: [...eq.fiches.values()].filter(f => f.echecs || f.vols || f.punitions)
@@ -4224,9 +3972,9 @@ export function resultatDe(m) {
  * LE CHANGEMENT EST INSTANTANÉ, SUR LE PLATEAU (S38). JP : *changement
  * instantané de ligne sur le board*. Il se faisait au banc, avant le premier
  * geste, et les cinq rentraient de leur bout de glace : on payait sa
- * position pour des jambes fraîches. Maintenant on change À N'IMPORTE QUEL
- * MOMENT de sa main, sans dépenser ni le déplacement ni l'action, une fois
- * par main, et chaque pièce qui entre prend la CASE de celle qui sort — le
+ * position pour des jambes fraîches. Maintenant on change au début de son
+ * tour (V37), sans rien dépenser, une fois, et chaque pièce qui entre prend
+ * la CASE de celle qui sort — le
  * changement à la volée. Une seule limite, et c'est celle du hockey : on ne
  * change pas l'unité qui porte la rondelle. Le prix, c'est que les entrants
  * ont le souffle du banc et rien d'autre : la vedette qui sort, elle, ne
@@ -4238,10 +3986,10 @@ export function changerUnite(m, cote, tri, pai) {
   if (!roles.length) return false;
   const p = porteur(m);
   if (p && p.eq === cote && roles.includes(p.role)) return false;
-  // UN CHANGEMENT PAR MAIN, PAR LE CAMP QUI A LA MAIN (1.0 · J4-P3) : le
+  // UN CHANGEMENT PAR TOUR, AU DÉBUT DE TON TOUR (1.0 · J4-P3 ; V37 : avant ta première activation, sinon cinq pièces neuves s'activeraient une deuxième fois) : le
   // banc d'en face est fermé pendant qu'on joue, sinon on pose un défenseur
   // frais sur le chemin du porteur adverse autant de fois qu'on veut.
-  if (m.tour !== cote || m.main.change) return false;
+  if (m.tour !== cote || m.encours.change || m.encours.activees > 0) return false;
   eq.tri = tri; eq.pai = pai;
   const unite = uniteDe(eq.roster, tri, pai);
   const prises = new Set(surLaGlace(m).map(x => `${x.r},${x.c}`));
@@ -4277,7 +4025,7 @@ export function changerUnite(m, cote, tri, pai) {
   // `normaliserEffectif` qui tranche, et lui seul — il garde le rôle, jette
   // le sixième, et en renvoie un autre.
   normaliserEffectif(m, eq);
-  m.main.change = true;
+  m.encours.change = true;
   // Un des entrants peut se poser sur la rondelle libre : la même règle vaut
   // pour lui que pour celui qui patine dessus.
   for (const x of eq.pieces) if (deposer(m, x, x.r, x.c)) break;
@@ -4310,10 +4058,10 @@ export function changerUnite(m, cote, tri, pai) {
    quoi toucher. Le passage du testeur l'a dit en un mot : illisible. Chaque
    règle tient maintenant en une phrase qui dit QUOI, et le pourquoi reste
    là où il sert, dans les commentaires du code qui la fait : le placement à
-   `peutBouger`, la pression à `pression` et `modPasse`, le repli à
+   `activer`, la pression à `pression` et `modPasse`, le repli à
    `posteDe`, la diagonale à `COUT_DIAG`, le sifflet à `arretDeJeu` et
    `pointDeFond`, le naturel à `gagneLeDuel`, le filet désert à
-   `DESERT_POSSESSIONS`. `check_regles` vérifie toujours que chaque geste
+   `DESERT_TOURS`. `check_regles` vérifie toujours que chaque geste
    joué est écrit et que chaque geste écrit est joué.
    ====================================================================== */
 
@@ -4323,22 +4071,21 @@ export function reglesDuPlateau() {
     {
       titre: 'Le match',
       points: [
-        `Trois périodes — ${PERIODES_ECLAIR === 1 ? 'une seule' : PERIODES_ECLAIR} en format Éclair (aux options). Une période finit quand la rondelle a changé de camp ${POSSESSIONS_PAR_PERIODE} fois (le compte est sous le pointage).`,
-        `Égalité après trois périodes : prolongation à trois contre trois, ${POSSESSIONS_PROLONGATION} possessions, le premier but gagne. Une punition y fait jouer l'autre équipe à quatre contre trois, comme dans la LNH. Puis les tirs de barrage : ${TIREURS_FUSILLADE} tireurs chacun, puis un à la fois ; après quarante rondes égales, un dernier dé tranche, et il est écrit.`,
+        `Trois périodes — ${PERIODES_ECLAIR === 1 ? 'une seule' : PERIODES_ECLAIR} en format Éclair (aux options) — de ${TOURS_PAR_PERIODE} tours chacun (le compte est sous le pointage).`,
+        `Égalité après trois périodes : prolongation à trois contre trois, ${TOURS_PROLONGATION} tours chacun, le premier but gagne. Une punition y fait jouer l'autre équipe à quatre contre trois, comme dans la LNH. Puis les tirs de barrage : ${TIREURS_FUSILLADE} tireurs chacun, puis un à la fois ; après quarante rondes égales, un dernier dé tranche, et il est écrit.`,
         'Tu attaques toujours vers le HAUT.',
         `Deux niveaux. Recrue : l'adversaire ${NIVEAU_RECRUE_MOTS}. Pro : il joue au mieux, comme les matchs que tu ne joues pas.`,
       ],
     },
     {
-      titre: 'Ta main, puis la sienne',
+      titre: 'Ton tour, puis le sien',
       points: [
-        POOL
-          ? `À ta main : ${POOL} pas à répartir entre tes pièces, et UNE action (passer, tirer, feinter, frapper ou harponner).`
-          : 'À ta main : UNE pièce patine, UNE pièce agit (passer, tirer, feinter, frapper ou harponner) — la même ou une autre — et une pièce SANS la rondelle peut se placer. Dans l\'ordre que tu veux.',
-        'Ta main finit quand tu la passes, quand il ne te reste rien, ou quand un jet raté te fait perdre la rondelle : c\'est le revirement.',
-        'Puis l\'adversaire joue sa main. Touche la glace pour la voir plus vite.',
+        'À ton tour, chacun de tes patineurs joue une fois, dans l\'ordre que tu veux : il patine et il agit (passer, tirer, feinter, frapper ou harponner), une fois chacun. Toucher une autre pièce finit le jeu de la première.',
+        'Le REVIREMENT finit ton tour sur-le-champ : une passe interceptée ou manquée, une esquive ou une feinte ratée, un tir que le gardien garde, une mise en échec ou un harponnage ratés. Ce que tu n\'avais pas encore joué est perdu : le sûr d\'abord, le pari ensuite.',
+        'Un tir qui laisse un retour ne finit pas ton tour. Le tir sur réception et la reprise sont des gestes en plus.',
+        'Puis l\'adversaire joue son tour. Touche la glace pour le voir plus vite.',
         'Qui prend la rondelle repart avec : son patin lui est rendu. Une feinte réussie le rend aussi.',
-        'Après un sifflet ou un but, c\'est l\'autre camp qui ouvre. Mené d\'un ou deux buts en fin de dernière période, tu peux sortir ton gardien (le bouton 🥅 sous « Qui saute ? »).',
+        'Après un sifflet ou un but, c\'est l\'autre camp qui ouvre. Mené d\'un ou deux buts à ton dernier tour de la dernière période, tu peux sortir ton gardien (le bouton 🥅 sous « Qui saute ? »).',
       ],
     },
     {
@@ -4371,8 +4118,8 @@ export function reglesDuPlateau() {
         ['Reprendre', 'TI c. AR', `un patineur collé au retour le tire tout de suite, à −${-REPRISE_MOD}, une action de plus — une fois par tir`, 'le gardien l\'arrête'],
         ['Dévier', 'TI c. AR', `un tir de loin passe par un coéquipier dans l\'enclave, sur sa trajectoire : −${-DEVIATION_MOD}, mais de près ; le but est à lui`, 'le gardien l\'arrête'],
         ['Feinter', 'MA c. DE', 'le porteur déjoue un défenseur collé, qui reste hors jeu jusqu\'à la fin du tour', 'la rondelle tombe, libre'],
-        ['Frapper', 'FO c. FO', `un adversaire collé tombe et recule (un tour au sol ; le porteur, deux, trois s\'il est petit) ; si c\'est le porteur, tu prends la rondelle. Après ${PATIN_CONTACT} cases de patin au plus : −${-MOD_EN_COURSE} et un souffle de plus`, 'tu es hors position un tour'],
-        ['Harponner', 'DE c. MA', `le porteur collé perd la rondelle, et tu repars avec ; après un court patin, comme frapper`, 'tu es hors position un tour'],
+        ['Frapper', 'FO c. FO', `chaque coéquipier collé à la cible +1, chaque adversaire collé à toi −1 (${SOUTIENS_MAX} au plus). Gagné de 2 ou plus : il tombe et recule (un tour au sol ; le porteur, deux, trois s'il est petit), et si c'est le porteur, tu prends la rondelle ; de 0 ou 1 : il recule, debout. Après ${PATIN_CONTACT} cases de patin au plus : −${-MOD_EN_COURSE}`, 'tu es hors position un tour, et ton tour finit'],
+        ['Harponner', 'DE c. MA', `le porteur collé perd la rondelle, et tu repars avec ; après un court patin, comme frapper`, 'tu es hors position un tour, et ton tour finit'],
         ['Bataille', 'FO c. FO', 'patiner sur une rondelle libre qu\'un adversaire touche aussi', 'elle ricoche à côté'],
       ],
     },
@@ -4398,8 +4145,8 @@ export function reglesDuPlateau() {
     {
       titre: 'Le souffle et les trios',
       points: [
-        'Chaque geste coûte un souffle. Fatigué : une case de patin en moins. Vidé : deux cases de moins, −1 à tous ses jets, et il ne frappe ni ne harponne plus.',
-        'Changer de trio est gratuit, une fois par main, et seulement pendant TA main — sauf l\'unité qui porte la rondelle. Les entrants prennent la place des sortants.',
+        'Chaque pièce qui joue coûte un souffle. Fatigué : une case de patin en moins. Vidé : deux cases de moins, −1 à tous ses jets, et il ne frappe ni ne harponne plus.',
+        'Changer de trio est gratuit, une fois, au début de TON tour (avant de jouer une pièce) — sauf l\'unité qui porte la rondelle. Les entrants prennent la place des sortants.',
       ],
     },
     {

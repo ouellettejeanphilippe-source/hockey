@@ -19,7 +19,10 @@
  *                 cadence, trois fois trois coups ; chaque coup, des centaines de mains étalées sur 40 ms, dans les médiums
  *                 (1 à 2,5 kHz : un téléphone les rend) ; pour les visiteurs, une poignée de partisans, plus bas
  *   l'arbitre     le sifflet (deux sinus qui battent, du souffle, du plastique), la sirène de but (deux cornes)
- *   les patins    aucun son (JP, 1er nov. : *pas le bruit de patinage*) : le crissement, le coup de patin et le frein sont partis
+ *   au téléphone  chaque coup porte dans les médiums, au-dessus de 300 Hz, ce qu'un haut-parleur de téléphone rend ; le grave
+ *                 s'ajoute pour les écouteurs, il ne porte jamais un coup seul (19 déc. 2026, `essai_sons_glace`)
+ *   les patins    le frein seulement (JP, 19 déc. : « Le frein seulement ») : les lames de ton joueur qui raclent la glace quand
+ *                 il s'arrête ; le chuintement de la course et le coup de patin restent partis (JP, 1er nov. : *pas le bruit de patinage*)
  *
  * Tout passe par un compresseur de sortie : la foule et un coup de bande ne saturent jamais. Le hasard d'ici ne
  * touche pas au moteur : il ne fait que varier la hauteur et le gain d'un coup à l'autre.
@@ -189,12 +192,22 @@ const COUPS = {
     bruit(c, t, { gain: (frappe ? 0.5 : 0.3) * k * al(0.15), att: 0.001, dec: 0.025, type: 'highpass', freq: 1500 });
     note(c, t, { freq: 120 * al(), vers: 45, gain: (frappe ? 0.5 : 0.25) * k, att: 0.002, dec: 0.12 });
     bruit(c, t, { gain: 0.3 * k, att: 0.002, dec: 0.08, type: 'lowpass', freq: 300 });
+    // le corps que rend un téléphone : la lame qui fouette la rondelle, dans les médiums (19 déc. 2026, `essai_sons_glace`)
+    bruit(c, t, { gain: (frappe ? 0.6 : 0.35) * k * al(0.15), att: 0.001, dec: 0.055, freq: 520 * al(0.1), q: 1.2 });
   },
+  // LA PASSE QUI CLAQUE (19 déc. 2026, JP : *améliorer sfx*) : la lame frappe la rondelle, un claquement de bois — un éclat de
+  // souffle en passe-bande et deux modes inharmoniques qui s'éteignent vite ; le « piou » d'un triangle qui glissait de 1 800 à
+  // 900 Hz est parti (un bip d'interface plus qu'un bâton).
   passe(c, t) {
-    bruit(c, t, { gain: 0.25 * al(0.15), att: 0.001, dec: 0.015, type: 'highpass', freq: 2000 });
-    note(c, t, { forme: 'triangle', freq: 1800 * al(), vers: 900, gain: 0.08, att: 0.001, dec: 0.04 });
+    bruit(c, t, { gain: 0.45 * al(0.15), att: 0.0008, dec: 0.018, freq: 2300 * al(0.1), q: 1.2 });
+    note(c, t, { forme: 'triangle', freq: 760 * al(0.05), vers: 640, gain: 0.14, att: 0.001, dec: 0.045 });
+    note(c, t, { freq: 1180 * al(0.05), gain: 0.07, att: 0.001, dec: 0.03 });
   },
-  reception(c, t) { bruit(c, t, { gain: 0.15 * al(0.15), att: 0.001, dec: 0.02, type: 'lowpass', freq: 800 }); },
+  // la rondelle qui arrive sur la lame : un toc de bois mat (avant, un souffle sous 800 Hz, −40 dB au téléphone)
+  reception(c, t) {
+    bruit(c, t, { gain: 0.3 * al(0.15), att: 0.001, dec: 0.025, freq: 1500 * al(0.1), q: 1.4 });
+    note(c, t, { forme: 'triangle', freq: 520 * al(0.06), vers: 380, gain: 0.18, att: 0.001, dec: 0.05 });
+  },
   bande(c, t, { v = 8 } = {}) {
     const k = Math.min(1, 0.3 + v / 20);
     const ws = doux(c, 3); ws.connect(sortie(c));
@@ -212,10 +225,16 @@ const COUPS = {
     mode(c, t, 3000, 0.3, 0.5); mode(c, t, 3012, 0.3, 0.5); mode(c, t, 1000, 0.12, 0.3); mode(c, t, 1420, 0.08, 0.2);
     bruit(c, t, { gain: 0.3, att: 0.001, dec: 0.01, type: 'highpass', freq: 3000 });
   },
+  // LA MISE EN ÉCHEC : le grave du choc (pour les écouteurs et une télé), et ce qu'un téléphone rend — 98 % de son énergie
+  // était sous 300 Hz, un haut-parleur de téléphone ne la rendait presque pas (19 déc. 2026, `essai_sons_glace`) : l'épaulière
+  // contre le chandail, un choc mat dans les médiums, un corps qui tombe d'un demi-ton, le craquement de l'équipement.
   echec(c, t, { fort = true, bande = false } = {}) {
-    const k = fort ? 1 : 0.5;
-    note(c, t, { freq: 80 * al(), vers: 30, gain: 0.6 * k, att: 0.002, dec: 0.25 });
-    bruit(c, t, { gain: 0.5 * k, att: 0.002, dec: 0.2, type: 'lowpass', freq: 250 });
+    const k = fort ? 1 : 0.7;
+    note(c, t, { freq: 80 * al(), vers: 30, gain: 0.2 * k, att: 0.002, dec: 0.18 });
+    bruit(c, t, { gain: 0.12 * k, att: 0.002, dec: 0.12, type: 'lowpass', freq: 250 });
+    bruit(c, t, { gain: 0.8 * k * al(0.15), att: 0.002, dec: 0.1, freq: 420 * al(0.1), q: 1.1 });
+    note(c, t, { forme: 'triangle', freq: 210 * al(0.08), vers: 95, gain: 0.45 * k, att: 0.002, dec: 0.12, passeBas: 1600 });
+    bruit(c, t + 0.004, { gain: 0.3 * k, att: 0.001, dec: 0.035, freq: 1700 * al(0.15), q: 1.5 });
     if (bande) { COUPS.bande(c, t + 0.02, { v: 12 }); bruit(c, t + 0.02, { gain: 0.15, att: 0.005, dec: 0.15, freq: 2500, q: 4 }); }
   },
   sifflet(c, t, { duree = 0.35, coups = 1 } = {}) {
@@ -244,14 +263,25 @@ const COUPS = {
     }
   },
   miseEnJeu(c, t) {
-    bruit(c, t, { gain: 0.16, att: 0.002, dec: 0.025, type: 'lowpass', freq: 600 });
-    note(c, t, { freq: 200, vers: 110, gain: 0.12, att: 0.002, dec: 0.05 });
+    bruit(c, t, { gain: 0.22, att: 0.002, dec: 0.025, type: 'lowpass', freq: 600 });
+    note(c, t, { forme: 'triangle', freq: 240, vers: 140, gain: 0.16, att: 0.002, dec: 0.05, passeBas: 1500 });
     bruit(c, t + 0.05, { gain: 0.2, att: 0.001, dec: 0.02, type: 'highpass', freq: 2200 });
     bruit(c, t + 0.11, { gain: 0.18, att: 0.001, dec: 0.02, type: 'highpass', freq: 2600 });
   },
   poing(c, t) {   // la bagarre : un coup sourd, le gant sur l'épaule, dans les médiums (un petit haut-parleur ne rend pas les graves)
-    note(c, t, { freq: 140 * al(0.15), vers: 60, gain: 0.35, att: 0.002, dec: 0.09 });
-    bruit(c, t, { gain: 0.3 * al(0.2), att: 0.001, dec: 0.05, type: 'bandpass', freq: 700 * al(0.2), q: 1.2 });
+    note(c, t, { forme: 'triangle', freq: 180 * al(0.15), vers: 80, gain: 0.3, att: 0.002, dec: 0.09, passeBas: 1500 });
+    bruit(c, t, { gain: 0.65 * al(0.2), att: 0.001, dec: 0.055, type: 'bandpass', freq: 700 * al(0.2), q: 1.2 });
+  },
+  // LE FREIN : les lames en travers qui raclent la glace (« chhhk ») — un souffle aigu qui part fort et s'éteint en un quart de
+  // seconde, la neige qui gicle dessous, plus long et plus fort plus il allait vite ; tout au-dessus de 1 kHz, qu'un téléphone le rende.
+  frein(c, t, { v = 6 } = {}) {
+    const k = Math.min(1, 0.55 + v / 16);
+    bruit(c, t, { gain: 0.5 * k * al(0.15), att: 0.008, dec: 0.18 + 0.1 * k, freq: 2600 * al(0.12), q: 1.6 });
+    bruit(c, t + 0.03, { gain: 0.22 * k, att: 0.02, dec: 0.22 + 0.1 * k, freq: 1300 * al(0.1), q: 1.2 });
+    bruit(c, t, { gain: 0.12 * k, att: 0.005, dec: 0.12, type: 'highpass', freq: 5000 });
+  },
+  refus(c, t) {   // ton geste n'est pas permis à cet instant : un toc de bois mat, deux fois, court (jamais un bip d'interface) ; dans les médiums, qu'un téléphone le rende
+    for (const d of [0, 0.07]) { note(c, t + d, { forme: 'triangle', freq: 260 * al(0.04), vers: 190, gain: 0.28, att: 0.002, dec: 0.05, passeBas: 1200 }); bruit(c, t + d, { gain: 0.2, att: 0.001, dec: 0.025, freq: 650, q: 1.5 }); }
   },
   harpon(c, t) {
     bruit(c, t, { gain: 0.25 * al(0.15), att: 0.001, dec: 0.018, type: 'highpass', freq: 2400 });
