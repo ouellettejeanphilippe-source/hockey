@@ -5332,14 +5332,57 @@ body.sur-glace { overflow: hidden; }
 .sg-nom + .sg-nom { margin-top: var(--esp-1); }
 .sg-mug { position: relative; flex: none; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: var(--fond-2); }
 .sg-mug > * { position: absolute; inset: 0; width: 100%; height: 100%; font-size: var(--t-1); }
-/* La pause : un menu par-dessus la glace figée, au clavier, à la manette ou au doigt. */
-.sg-pause { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 60%, transparent); }
+/* La pause (19 déc. 2026 ; docs/maquettes/glace-menus.html) : une feuille par-dessus la glace figée, le pointage en haut, cinq
+   onglets, un seul défilement (le corps de l'onglet), « Reprendre » sous le pouce ; au clavier, à la manette ou au doigt. */
+.sg-pause { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; background: color-mix(in srgb, var(--noir-pur) 82%, transparent); backdrop-filter: blur(3px); }
 .sg-pause[hidden] { display: none; }
-.sg-pause-carte { display: grid; gap: var(--esp-2); width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--esp-4); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); }
-.sg-pause-carte h2 { margin: 0 0 var(--esp-2); font: 400 var(--t-5)/1 "Bungee", var(--display); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
-.sg-pause-carte .btn:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
-.sg-pause-carte .btn[aria-pressed="true"] { border-color: var(--or); color: var(--or); }
-.sg-pause .sg-regles { position: static; max-width: none; max-height: 40vh; margin: 0; }
+.sg-pause-feuille { width: 100%; max-width: 560px; height: 100%; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; padding-top: var(--safe-top); }
+.sg-pause :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.sg-pause-titre { margin: var(--esp-3) var(--esp-3) var(--esp-2); font: 400 var(--t-5)/1 "Bungee", var(--display); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+.sg-pause-score { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--esp-2); padding: var(--esp-3) var(--esp-3) var(--esp-2); }
+.sg-pause-eq { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--esp-3); border-radius: var(--r-1); background: var(--eq); color: var(--eq-ink); font: 800 var(--t-4)/1 var(--display); letter-spacing: 0.04em; }
+.sg-pause-eq b { font: 400 var(--t-5)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-pause-temps { display: grid; place-items: center; min-width: 56px; font: 400 var(--t-3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-pause-temps small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; color: var(--encre-3); }
+.sg-onglets { display: flex; gap: 2px; padding: 0 var(--esp-3); border-bottom: 1px solid var(--filet); overflow: hidden; }
+.sg-onglet { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--encre-3); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+.sg-onglet[aria-selected="true"] { color: var(--encre); border-bottom-color: var(--or); }
+.sg-pause-corps { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--esp-3); }
+.sg-panneau { display: flex; flex-direction: column; gap: var(--esp-3); }
+.sg-panneau[hidden] { display: none; }
+.sg-pause-bas { display: flex; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-top: 1px solid var(--filet); background: var(--fond-1); }
+.sg-pause-bas .btn { flex: 1 1 0; min-height: 52px; margin: 0; }
+.sg-pause-bas .go { flex-grow: 1.6; }
+.sg-pause-l { min-height: 48px; margin: 0; }
+/* Les stats côte à côte, les périodes, les joueurs : des chiffres tabulaires alignés, une ligne de 30 px. */
+.sg-cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sg-cmp td, .sg-cmp th { height: 30px; border-bottom: 1px solid var(--filet); }
+.sg-cmp td { width: 22%; text-align: center; font: 700 var(--t-4)/1 var(--display); }
+.sg-cmp th { font: 500 var(--t-2)/1.2 var(--corps); color: var(--encre-2); }
+.sg-per, .sg-joueurs { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sg-per th, .sg-per td, .sg-joueurs th, .sg-joueurs td { height: 30px; padding: 0 var(--esp-1); border-bottom: 1px solid var(--filet); text-align: right; font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); }
+.sg-per thead th, .sg-joueurs thead th { font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.08em; color: var(--encre-3); }
+.sg-per th:first-child, .sg-per td:first-child, .sg-joueurs th:first-child, .sg-joueurs td:first-child { text-align: left; color: var(--encre); white-space: nowrap; }
+.sg-joueurs abbr { text-decoration: none; }
+.sg-joueurs td small { font: 600 var(--t-1)/1 var(--corps); color: var(--encre-3); }
+.sg-tot, .sg-ov-c { color: var(--encre); }
+.sg-sep td { border-top: 2px solid var(--filet); }
+.sg-pastille { display: inline-block; width: 4px; height: 14px; margin-right: 6px; border-radius: var(--r-1); background: var(--eq); vertical-align: -2px; }
+/* Les trios en pause : sur la glace, en vert ; chacun ses jambes. */
+.sg-trio { display: grid; grid-template-columns: 64px repeat(3, minmax(0, 1fr)); gap: var(--esp-1); align-items: stretch; }
+.sg-trio-t { align-self: center; font: 800 var(--t-1)/1.1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
+.sg-trio-j { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-1) 6px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
+.sg-trio-j b { font: 800 var(--t-3)/1.1 var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.sg-trio-j small { font: 600 var(--t-1)/1.1 var(--corps); color: var(--encre-2); }
+.sg-trio-j.sg-sur { border-color: var(--bon); box-shadow: inset 3px 0 0 var(--bon); }
+/* La stratégie en pause : trois cartes, la choisie à l'or. */
+.sg-strats-p { display: grid; gap: var(--esp-2); }
+.sg-choix-strat { display: grid; gap: 2px; min-height: 64px; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); color: var(--encre); text-align: left; }
+.sg-choix-strat b { font: 800 var(--t-4)/1.1 var(--display); text-transform: uppercase; }
+.sg-choix-strat span { font-size: var(--t-2); color: var(--encre-2); }
+.sg-choix-strat.sg-ici { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.sg-pause .sg-regles { position: static; max-width: none; max-height: none; margin: 0; }
+.sg-reglage[aria-pressed="true"] > i { color: var(--or); }
 
 /* ---- Le match à cartes (js/match-cartes.js, #cartesModal) : un mode d'essai du menu. L'avant-match, la mini-saison (le comptoir, l'atelier),
    la fin ; pendant le match, la couche ne garde que ses feuilles (l'arrêt, les deux cartes, les fiches), par-dessus le direct du jeu. ---- */

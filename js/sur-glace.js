@@ -197,10 +197,11 @@ export function lireLeMatch() {
   try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return g && g.version === VERSION && g.etat ? g : null; } catch { return null; }
 }
 export function effacerLeMatch() { try { localStorage.removeItem(CLE_MATCH); } catch { /* rien à effacer */ } }
-export function garderLeMatch(e, reglages) {
+export function garderLeMatch(e, reglages, comptes = null) {
   if (!e || !e.match || e.match.fini) return;
   const resume = { tags: { A: e.equipes.A.tag, B: e.equipes.B.tag }, pointage: { ...e.match.pointage }, periode: e.match.periode, prolongation: e.match.prolongation, fusillade: !!e.match.fusillade };
-  try { localStorage.setItem(CLE_MATCH, JSON.stringify({ version: VERSION, reglages, resume, etat: figer(e) })); } catch { /* le stockage plein : le match ne se reprendra pas */ }
+  // `suivi` : les comptes de l'écran (les tirs par période, l'avantage numérique), qui ne sont pas au match
+  try { localStorage.setItem(CLE_MATCH, JSON.stringify({ version: VERSION, reglages, resume, etat: figer(e), suivi: comptes })); } catch { /* le stockage plein : le match ne se reprendra pas */ }
 }
 const reglagesDuMatch = () => Object.fromEntries(REGLAGES.map(k => [k, choix[k]]));
 
@@ -560,10 +561,10 @@ function geste(k) {
   else voisin(k);
 }
 /* Le voisin dans la direction : le plus près dans l'axe, trois fois l'écart dans l'autre (on reste dans sa rangée). */
-function voisin(dir) {
-  const items = [...el.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), select, [tabindex="0"]')].filter(x => x.getClientRects().length);
-  const ici = el.contains(document.activeElement) ? document.activeElement : null;
-  if (!ici) { (el.querySelector('[data-focus-premier]') || items[0])?.focus({ preventScroll: false }); return; }
+function voisin(dir, racine = el) {
+  const items = [...racine.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), select, [tabindex="0"]')].filter(x => x.getClientRects().length);
+  const ici = racine.contains(document.activeElement) ? document.activeElement : null;
+  if (!ici) { (racine.querySelector('[data-focus-premier]') || items[0])?.focus({ preventScroll: false }); return; }
   const r = ici.getBoundingClientRect(), cx0 = r.left + r.width / 2, cy0 = r.top + r.height / 2, H = dir === 'gauche' || dir === 'droite', s = dir === 'droite' || dir === 'bas' ? 1 : -1;
   let mieux = null, m = Infinity;
   for (const x of items) {
@@ -576,7 +577,16 @@ function voisin(dir) {
   if (mieux) mieux.focus({ preventScroll: false });
 }
 function surToucheDuMenu(ev) {
-  if (!el || etat || ev.defaultPrevented) return;
+  if (!el || ev.defaultPrevented) return;
+  // en pause, les flèches vont d'un bouton à l'autre, et tournent les onglets sur les onglets (Échap : js/pile.js reprend)
+  if (etat) {
+    const dirP = pause && { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' }[ev.key];
+    if (!dirP) return;
+    ev.preventDefault(); document.body.classList.add('nav-clavier');
+    const P = el.querySelector('.sg-pause'), ici = document.activeElement;
+    if ((dirP === 'gauche' || dirP === 'droite') && ici && ici.dataset.onglet) changerDOnglet(dirP === 'gauche' ? -1 : 1); else voisin(dirP, P);
+    return;
+  }
   const ici = el.contains(document.activeElement) ? document.activeElement : null;
   if (/^(Arrow|Tab$|Escape$)/.test(ev.key)) document.body.classList.add('nav-clavier');
   if (ev.key === 'Escape') { ev.preventDefault(); geste('b'); return; }
@@ -646,6 +656,9 @@ async function commencerLeMatch() {
   // la jouent, et l'IA de chaque club tire et charge comme son club le faisait.
   e.equipes.A.strategie = choix.strategie || A.style.strategie; e.equipes.B.strategie = choix.strategieB || B.style.strategie;
   e.equipes.A.style = A.style; e.equipes.B.style = B.style;
+  suivi = nouveauSuivi(); onglet = 'match'; vuJoueurs = 'A';
+  await lireLesCotesDuMatch();
+  if (!el) return;
   lancer(e);
 }
 /* Le match qui attend : ses réglages redeviennent ceux de l'affiche (« Rejouer » rejoue ces deux clubs), et il s'ouvre en pause. */
@@ -655,6 +668,9 @@ async function reprendreLeMatch() {
   Object.assign(choix, g.reglages);
   ecrire(choix);
   if (!await habillerLesClubs()) return;
+  suivi = g.suivi || nouveauSuivi(); onglet = 'match'; vuJoueurs = 'A';
+  await lireLesCotesDuMatch();
+  if (!el) return;
   lancer(degeler(g.etat, decisionIA), true);
 }
 function commencerLEntrainement() {
@@ -663,6 +679,7 @@ function commencerLEntrainement() {
   e.patineurs[0].visage = tonVisage; e.patineurs[1].visage = PLOT; e.gardiens[0].visage = GARDIEN_VISAGE;
   couleurs = chandails({ bg: COULEURS.toi, ink: COULEURS.blanc, stripe: COULEURS.encreBlanc }, { bg: COULEURS.plot, ink: COULEURS.blanc });
   noms = { A: 'Toi', B: 'Le plot' };
+  suivi = null; cotesDuMatch = {};
   lancer(e);
 }
 
@@ -698,22 +715,7 @@ function lancer(e, repris = false) {
       <button type="button" class="sg-rond sg-rond-tir" data-doigt="tir">Tir</button>
       <button type="button" class="sg-rond sg-rond-passe" data-doigt="passe">Passe</button>
     </div>
-    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden>
-      <div class="sg-pause-carte">
-        <h2>Pause</h2>
-        <button type="button" class="btn go" data-pause="reprendre">Reprendre</button>
-        ${etat.match ? etat.humains.map(eq => `<button type="button" class="btn" data-pause="gardien" data-eq="${eq}">Retirer le gardien${etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''}</button>`).join('') : ''}
-        <button type="button" class="btn" data-pause="mains" aria-pressed="${uneMain()}">${motDesMains()}</button>
-        <button type="button" class="btn" data-pause="regles" aria-expanded="false">Ce que la glace fait</button>
-        <button type="button" class="btn" data-pause="placement" aria-pressed="${voirPlacement}">Voir le placement</button>
-        <button type="button" class="btn" data-pause="quitter">Quitter</button>
-        <aside class="sg-regles" hidden>
-          <h3>Ce que la glace fait</h3>
-          <ul>${reglesDeLaGlace().map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-          <p class="sg-regles-mot">Le bâton gauche, les flèches ou WASD patinent ; à l'envers, c'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l'envoies (vers l'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir dans la pause : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Y ou E change de joueur ; avec la rondelle, c'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause. A passe la reprise d'un but.</p>
-        </aside>
-      </div>
-    </div>
+    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="sg-pause-feuille"></div></div>
     <div class="sg-rideau" hidden></div>
     <div class="sg-fin" hidden></div>`;
   canvas = el.querySelector('.sg-canvas');
@@ -726,22 +728,7 @@ function lancer(e, repris = false) {
     else if (quoi === 'centre') { remise(etat, 'but'); trace = []; coupDeGlace('miseEnJeu'); }
     else if (quoi === 'vue') { vueEntiere = !vueEntiere; b.setAttribute('aria-pressed', String(vueEntiere)); }
   });
-  el.querySelector('.sg-pause').addEventListener('click', ev => {
-    const b = ev.target.closest('[data-pause]');
-    if (!b) return;
-    const quoi = b.dataset.pause;
-    if (quoi === 'reprendre') basculerPause();
-    else if (quoi === 'quitter') fermerSurGlace();
-    else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); b.textContent = motDesMains(); b.setAttribute('aria-pressed', String(uneMain())); }
-    else if (quoi === 'placement') { voirPlacement = !voirPlacement; b.setAttribute('aria-pressed', String(voirPlacement)); }
-    else if (quoi === 'regles') { const a = el.querySelector('.sg-pause .sg-regles'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); }
-    else if (quoi === 'gardien') {
-      const Gd = etat.gardiens.find(g => g.equipe === b.dataset.eq);
-      retirerGardien(etat, b.dataset.eq, !Gd.retire);
-      b.textContent = `${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${etat.humains.length > 1 ? ` · ${etat.equipes[b.dataset.eq].tag}` : ''}`;
-      flash = { mot: Gd.retire ? `Filet désert, ${noms[b.dataset.eq]}` : `${nomDe(`G:${b.dataset.eq}`) || 'Le gardien'} revient au filet`, reste: 1.6 };
-    }
-  });
+  el.querySelector('.sg-pause').addEventListener('click', surLaPause);
   brancherDoigt();
   el.querySelector('.sg-rideau').addEventListener('click', ev => { if (ev.target.closest('[data-rideau]')) clique = true; });
   if (etat.match && !repris) ouvrirRideau('alignements');
@@ -760,8 +747,169 @@ function basculerPause() {
   pause = !pause;
   const P = el.querySelector('.sg-pause');
   P.hidden = !pause;
-  if (pause) { garderLeMatch(etat, reglagesDuMatch()); const b = P.querySelector('[data-pause]'); if (b) b.focus({ preventScroll: true }); }
-  else { const a = P.querySelector('.sg-regles'); if (a) a.hidden = true; dernier = performance.now(); }
+  if (pause) {
+    garderLeMatch(etat, reglagesDuMatch(), suivi);
+    touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };   // une touche lâchée en pause ne reste pas tenue
+    onglet = etat.match ? onglet : 'commandes'; remplirLaPause();
+  }
+  else dernier = performance.now();
+}
+/*
+ * LA PAUSE EN CINQ ONGLETS (19 déc. 2026 ; JP : *un vrai menu avant, pendant et après match* ; la maquette
+ * docs/maquettes/glace-menus.html) : le pointage en haut, puis Match (les stats des deux clubs, par période, l'avantage
+ * numérique ; retirer le gardien), Joueurs (chacun son OV et son match : buts, passes, tirs, mises en échec, tirs bloqués,
+ * temps de glace, ce que le moteur compte déjà), Trios (qui est sur la glace, les jambes de chacun), Stratégie (la tienne
+ * se change en plein match), Commandes (au doigt, la vibration, le placement, ce que la glace fait) ; « Reprendre » sous
+ * le pouce. Tous les onglets sont dans le DOM, un seul se voit. À l'entraînement, les commandes seulement.
+ */
+const ONGLETS = [['match', 'Match'], ['joueurs', 'Joueurs'], ['trios', 'Trios'], ['strategie', 'Stratégie'], ['commandes', 'Commandes']];
+let onglet = 'match', vuJoueurs = 'A';
+const ORDRE_DES_POSTES = ['AG', 'C', 'AD', 'D'];
+const parLigne = (a, b) => (a.poste === 'D') - (b.poste === 'D') || a.ligne - b.ligne || ORDRE_DES_POSTES.indexOf(a.poste) - ORDRE_DES_POSTES.indexOf(b.poste);
+const ovDe = id => (cotesDuMatch[id] ? cotesDuMatch[id].ov : '—');
+const pastille = eq => `<i class="sg-pastille" style="--eq:${couleurs[eq].club || couleurs[eq].bg}"></i>`;
+function remplirLaPause() {
+  const F = el.querySelector('.sg-pause-feuille'), M = etat.match;
+  const garde = el.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+  const onglets = M ? ONGLETS : ONGLETS.filter(([k]) => k === 'commandes');
+  const tete = M ? `<div class="sg-pause-score">${['A', 'B'].map(eq => `<span class="sg-pause-eq" style="--eq:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}">${esc(etat.equipes[eq].tag)}<b>${M.pointage[eq]}</b></span>`).join('')}<span class="sg-pause-temps">${M.fusillade ? 'Tirs de barrage' : horloge(M.reste)}<small>${M.fusillade ? '' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`}</small></span></div>` : '<h2 class="sg-pause-titre">Pause</h2>';
+  const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="sg-p-${k}" aria-labelledby="sg-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
+  F.innerHTML = `${tete}
+    <div class="sg-onglets" role="tablist">${onglets.map(([k, mot]) => `<button type="button" role="tab" id="sg-o-${k}" class="sg-onglet" data-onglet="${k}" data-focus="o-${k}" aria-selected="${k === onglet}" aria-controls="sg-p-${k}">${mot}</button>`).join('')}</div>
+    <div class="sg-pause-corps">
+      ${M ? panneau('match', ongletMatch()) + panneau('joueurs', ongletJoueurs()) + panneau('trios', ongletTrios()) + panneau('strategie', ongletStrategie()) : ''}
+      ${panneau('commandes', ongletCommandes())}
+    </div>
+    <div class="sg-pause-bas"><button type="button" class="btn" data-pause="quitter" data-focus="quitter">Quitter</button><button type="button" class="btn go" data-pause="reprendre" data-focus="reprendre">Reprendre</button></div>`;
+  const f = (garde && F.querySelector(`[data-focus="${garde}"]`)) || F.querySelector('[data-pause="reprendre"]');
+  if (f) f.focus({ preventScroll: true });
+}
+function montrerLOnglet(k) {
+  onglet = k;
+  el.querySelectorAll('.sg-pause [role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.onglet === k)));
+  el.querySelectorAll('.sg-pause [role="tabpanel"]').forEach(p => { p.hidden = p.id !== `sg-p-${k}`; });
+}
+/* MATCH : les stats des deux clubs côte à côte, l'avantage numérique, les buts et les tirs par période. */
+function ongletMatch() {
+  const M = etat.match, n = Math.max(3, M.periode), per = [...Array(n).keys()];
+  const motPer = i => (i < 3 ? `${i + 1}` : n > 4 ? `P${i - 2}` : 'Prol.');
+  const butsPer = (eq, i) => M.journal.filter(j => j.equipe === eq && !j.fusillade && j.periode === i + 1).length;
+  const ligne = (mot, eq, f, tot) => `<tr><td>${pastille(eq)}${mot} ${esc(etat.equipes[eq].tag)}</td>${per.map(i => `<td>${i < M.periode ? f(eq, i) : '–'}</td>`).join('')}<td class="sg-tot">${tot}</td></tr>`;
+  return `<table class="sg-cmp"><tbody>${lignesDeStats()}</tbody></table>
+    <table class="sg-per"><thead><tr><th>Par période</th>${per.map(i => `<th>${motPer(i)}</th>`).join('')}<th>T</th></tr></thead><tbody>
+      ${['A', 'B'].map(eq => ligne('Buts', eq, butsPer, M.pointage[eq])).join('')}
+      ${['A', 'B'].map(eq => ligne('Tirs', eq, (x, i) => tirsDeLaPeriode(x, i), M.tirs[eq])).join('')}
+    </tbody></table>
+    ${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq); return `<button type="button" class="btn sg-pause-l" data-pause="gardien" data-eq="${eq}" data-focus="gardien-${eq}">${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''}</button>`; }).join('')}`;
+}
+/* JOUEURS : chacun son OV et son match, les patineurs dans l'ordre de la glace, puis le gardien. */
+function ongletJoueurs() {
+  const table = eq => {
+    const S = etat.patineurs.filter(s => s.equipe === eq).sort(parLigne), g = etat.gardiens.find(x => x.equipe === eq);
+    const rang = s => `<tr${s.poste === 'D' && s.ligne === 0 && s === S.find(x => x.poste === 'D') ? ' class="sg-sep"' : ''}><td>${esc(s.nom)}</td><td class="sg-ov-c">${ovDe(s.id)}</td><td>${s.stats.buts}</td><td>${s.stats.aides}</td><td>${s.stats.tirs}</td><td>${s.stats.echecs}</td><td>${s.stats.blocs}</td><td>${horloge(s.stats.tg)}</td></tr>`;
+    return `<table class="sg-joueurs" data-eq="${eq}"${eq === vuJoueurs ? '' : ' hidden'}><thead><tr><th>Joueur</th><th>OV</th><th><abbr title="Buts">B</abbr></th><th><abbr title="Passes">A</abbr></th><th><abbr title="Tirs au but">T</abbr></th><th><abbr title="Mises en échec">MÉ</abbr></th><th><abbr title="Tirs bloqués">BL</abbr></th><th><abbr title="Temps de glace">TG</abbr></th></tr></thead>
+      <tbody>${S.map(rang).join('')}<tr class="sg-sep"><td>${esc(g.nom)} <small>${g.arrets} arrêt${g.arrets > 1 ? 's' : ''}</small></td><td class="sg-ov-c">${ovDe(`G:${eq}`)}</td><td colspan="6">${pctArrets(eq)}</td></tr></tbody></table>`;
+  };
+  return `<div class="sg-segs">${['A', 'B'].map(eq => `<button type="button" class="sg-seg${eq === vuJoueurs ? ' sg-ici' : ''}" data-pause="vu" data-v="${eq}" data-focus="vu-${eq}" aria-pressed="${eq === vuJoueurs}" style="--eq-bg:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}">${esc(noms[eq])}</button>`).join('')}</div>${table('A')}${table('B')}`;
+}
+/* TRIOS : les trios et les paires de chaque humain, qui est sur la glace, les jambes de chacun ; ils se changent à l'avant-match. */
+function ongletTrios() {
+  const club = eq => {
+    const S = etat.patineurs.filter(s => s.equipe === eq), sur = s => (s.surGlace ? ' sg-sur' : '');
+    const unite = (titre, L) => L.length ? `<div class="sg-trio"><span class="sg-trio-t">${titre}</span>${L.map(s => `<span class="sg-trio-j${sur(s)}"><b>${esc(s.nom)}</b><small>${ovDe(s.id)} · ${Math.round(s.jambes)}</small></span>`).join('')}</div>` : '';
+    return `<h3 class="sg-titre-u">${esc(noms[eq])}<small>OV · jambes</small></h3>
+      ${[0, 1, 2].map(l => unite(`${l + 1}${l ? 'e' : 'er'} trio`, S.filter(s => s.poste !== 'D' && s.ligne === l).sort(parLigne))).join('')}
+      ${[0, 1].map(l => unite(`${l + 1}${l ? 'e' : 're'} paire`, S.filter(s => s.poste === 'D' && s.ligne === l))).join('')}`;
+  };
+  return `${etat.humains.map(club).join('')}<p class="sg-dit">En vert, ceux qui sont sur la glace. Les trios se changent à l'avant-match ; à l'arrêt de jeu, Y (« Trio ») choisit celui qui saute.</p>`;
+}
+/* STRATÉGIE : la tienne se change en plein match (`STRATEGIES`, js/glace-ia.js) ; la leur se lit. */
+function ongletStrategie() {
+  const club = eq => {
+    const st = etat.equipes[eq].style || {}, ici = etat.equipes[eq].strategie, humain = etat.humains.includes(eq);
+    const choixDe = k => `<button type="button" class="sg-choix-strat${k === ici ? ' sg-ici' : ''}" data-pause="strategie" data-eq="${eq}" data-v="${k}" data-focus="strat-${eq}-${k}" aria-pressed="${k === ici}"${humain ? '' : ' disabled'}><b>${STRATEGIE_MOTS[k][0]}</b><span>${STRATEGIE_MOTS[k][1]}${k === st.strategie ? ` Son jeu de ${esc(choix[eq].saison)}.` : ''}</span></button>`;
+    return humain ? `<h3 class="sg-titre-u">${esc(noms[eq])}</h3><div class="sg-strats-p">${Object.keys(STRATEGIES).map(choixDe).join('')}</div>`
+      : `<p class="sg-dit">${esc(noms[eq])} : ${STRATEGIE_MOTS[ici] ? STRATEGIE_MOTS[ici][0].toLowerCase() : ''}${ici === st.strategie ? ', son vrai jeu' : ''}.</p>`;
+  };
+  return ['A', 'B'].map(club).join('');
+}
+/* COMMANDES : au doigt (à une main ou aux boutons), la vibration, le placement, ce que la glace fait. */
+function ongletCommandes() {
+  return `<div class="sg-reglages">
+      <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" aria-pressed="${uneMain()}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
+      <button type="button" class="sg-reglage" role="switch" data-pause="vibration" data-focus="vibration" aria-checked="${!!choix.vibration}"><span>Vibration<small>la manette ou le téléphone</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
+      <button type="button" class="sg-reglage" role="switch" data-pause="placement" data-focus="placement" aria-checked="${voirPlacement}"><span>Voir le placement<small>les zones et les lignes de chaque club (V)</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
+      <button type="button" class="sg-reglage" data-pause="regles" data-focus="regles" aria-expanded="false"><span>Ce que la glace fait</span><i aria-hidden="true">›</i></button>
+    </div>
+    <aside class="sg-regles" hidden>
+      <ul>${reglesDeLaGlace().map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      <p class="sg-regles-mot">${MOT_DES_COMMANDES}</p>
+    </aside>`;
+}
+const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
+function surLaPause(ev) {
+  const t = ev.target.closest('[data-onglet]');
+  if (t) { montrerLOnglet(t.dataset.onglet); return; }
+  const b = ev.target.closest('[data-pause]');
+  if (!b) return;
+  const quoi = b.dataset.pause;
+  if (quoi === 'reprendre') basculerPause();
+  else if (quoi === 'quitter') fermerSurGlace();
+  else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); remplirLaPause(); }
+  else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
+  else if (quoi === 'placement') { voirPlacement = !voirPlacement; remplirLaPause(); }
+  else if (quoi === 'regles') { const a = el.querySelector('.sg-pause .sg-regles'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); }
+  else if (quoi === 'vu') { vuJoueurs = b.dataset.v; remplirLaPause(); }
+  else if (quoi === 'strategie') {
+    const eq = b.dataset.eq, style = etat.equipes[eq].style || {};
+    etat.equipes[eq].strategie = b.dataset.v;
+    choix[CLE_STRATEGIE[eq]] = b.dataset.v === style.strategie ? null : b.dataset.v;
+    ecrire(choix); remplirLaPause();
+  } else if (quoi === 'gardien') {
+    const Gd = etat.gardiens.find(g => g.equipe === b.dataset.eq);
+    retirerGardien(etat, b.dataset.eq, !Gd.retire);
+    flash = { mot: Gd.retire ? `Filet désert, ${noms[b.dataset.eq]}` : `${nomDe(`G:${b.dataset.eq}`) || 'Le gardien'} revient au filet`, reste: 1.6 };
+    remplirLaPause();
+  }
+}
+function changerDOnglet(sens) {
+  const L = [...el.querySelectorAll('.sg-pause [role="tab"]')].map(b => b.dataset.onglet), i = L.indexOf(onglet);
+  if (L.length < 2) return;
+  montrerLOnglet(L[(i + sens + L.length) % L.length]);
+  el.querySelector(`.sg-pause [data-onglet="${onglet}"]`).focus({ preventScroll: true });
+}
+/*
+ * LES COMPTES DE L'ÉCRAN (19 déc. 2026) : ce que le moteur ne range pas par période ni par situation, l'écran le compte de
+ * ses événements, sans toucher au match — les tirs au but à la fin de chaque période (`tirs`, cumulés), et l'avantage
+ * numérique de chaque club, ses occasions (une punition de l'autre) et ses buts (marqués avec plus de punis chez l'autre).
+ * Ils se gardent avec le match qui attend (`garderLeMatch`).
+ */
+let suivi = null;
+const nouveauSuivi = () => ({ tirs: [], an: { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } } });
+/* Le club en avantage numérique à cet instant (plus de punis chez l'autre), ou null. */
+function enAvantage(M) {
+  const n = eq => M.penalites.filter(p => p.equipe === eq && p.avantage !== 0).length;
+  return n('A') > n('B') ? 'B' : n('B') > n('A') ? 'A' : null;
+}
+function compter(v, avantageAvant) {
+  if (!suivi || !etat.match) return;
+  if (v.type === 'punition') suivi.an[v.equipe === 'A' ? 'B' : 'A'].occ++;
+  else if (v.type === 'but' && v.equipe && avantageAvant === v.equipe) suivi.an[v.equipe].buts++;
+  else if (v.type === 'periode') suivi.tirs[v.periode - 1] = { ...etat.match.tirs };
+}
+function tirsDeLaPeriode(eq, i) {
+  const fin = suivi && suivi.tirs[i] ? suivi.tirs[i][eq] : etat.match.tirs[eq];
+  const debut = i && suivi && suivi.tirs[i - 1] ? suivi.tirs[i - 1][eq] : 0;
+  return suivi && (i === 0 || suivi.tirs[i - 1]) ? fin - debut : '—';
+}
+/* Les cotes sur 100 de chaque joueur du match (js/cotes-sur-100.js), par id du match (`A:8448208`, js/physique.js) ; le gardien, `G:A` ou `G:B`. */
+let cotesDuMatch = {};
+async function lireLesCotesDuMatch() {
+  cotesDuMatch = {};
+  for (const eq of ['A', 'B']) {
+    const { al, tous } = await alignementDuCote(eq);
+    placesDe(al).forEach((p, i) => { if (p) cotesDuMatch[sorteDeLaPlace(i) === 'G' ? `G:${eq}` : `${eq}:${p.id}`] = joueurSur100(lireLeJoueur(p, tous), sorteDeLaPlace(i)); });
+  }
 }
 
 /* Ton bouton à la mise en jeu, dit en millisecondes de la chute (JP : *une vraie mécanique de mise en jeu*). */
@@ -796,7 +944,7 @@ function trioSuivant() {
 /* ---------- les entrées ---------- */
 const CLAVIER = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', w: 'haut', s: 'bas', a: 'gauche', d: 'droite', ' ': 'passe', j: 'passe', Shift: 'tir', k: 'tir', Control: 'echec', l: 'echec', e: 'changer', i: 'changer', q: 'recul', u: 'recul' };
 function surTouche(ev) {
-  if (ev.key === 'Escape') return;
+  if (ev.key === 'Escape' || pause) return;   // en pause, les touches vont au menu (`surToucheDuMenu`)
   if (ev.key.toLowerCase() === 'v') { if (ev.type === 'keydown' && !ev.repeat) voirPlacement = !voirPlacement; return; }
   const k = CLAVIER[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
   if (!k) return;
@@ -1006,16 +1154,24 @@ function entrees() {
   }
   return out;
 }
-/* Le menu de pause à la manette : la croix (ou le bâton) va d'un bouton à l'autre, A choisit, B reprend. */
+/*
+ * La pause à la manette, comme les menus d'un jeu de la LNH : la croix (ou le bâton) va au voisin, gauche-droite sur les
+ * onglets les tourne, LB et RB aussi d'où qu'on soit, A choisit, B reprend.
+ */
 function menuPause(p) {
-  const boutonsP = [...el.querySelectorAll('.sg-pause [data-pause]')];
-  const haut = on(p, 12) || (p && (p.axes[1] || 0) < -0.5), bas = on(p, 13) || (p && (p.axes[1] || 0) > 0.5), a = on(p, 0), b = on(p, 1);
-  const i = boutonsP.indexOf(document.activeElement);
-  if (haut && !tenu.haut) boutonsP[(i <= 0 ? boutonsP.length : i) - 1].focus({ preventScroll: true });
-  if (bas && !tenu.bas) boutonsP[(i + 1) % boutonsP.length].focus({ preventScroll: true });
-  if (a && !tenu.a && i >= 0) boutonsP[i].click();
-  if (b && !tenu.b) basculerPause();
-  tenu.haut = haut; tenu.bas = bas; tenu.a = a; tenu.b = b;
+  if (!p) return;
+  const ax = (i, s) => (p.axes[i] || 0) * s > 0.5;
+  const now = { haut: on(p, 12) || ax(1, -1), bas: on(p, 13) || ax(1, 1), gauche: on(p, 14) || ax(0, -1), droite: on(p, 15) || ax(0, 1), a: on(p, 0), b: on(p, 1), lb: on(p, 4), rb: on(p, 5) };
+  const P = el.querySelector('.sg-pause'), ici = P.contains(document.activeElement) ? document.activeElement : null;
+  for (const [k, v] of Object.entries(now)) {
+    if (!v || tenu[k]) continue;
+    if (k === 'a') { if (ici) ici.click(); }
+    else if (k === 'b') basculerPause();
+    else if (k === 'lb' || k === 'rb') changerDOnglet(k === 'lb' ? -1 : 1);
+    else if ((k === 'gauche' || k === 'droite') && ici && ici.dataset.onglet) changerDOnglet(k === 'gauche' ? -1 : 1);
+    else voisin(k, P);
+  }
+  Object.assign(tenu, now);
 }
 /*
  * L'HAPTIQUE (JP, 1er nov. : *ajouter haptics*) : ce que tes mains sentent du match. À la manette, le dual-rumble du
@@ -1080,6 +1236,7 @@ function boucle(now) {
   // (comme pendant l'arrêt sur image) ; en pause, il ne vaut plus.
   const tAvant = etat.t;
   tenusAvant = Object.values(etat.controles).filter(Boolean);
+  const avantageAvant = etat.match ? enAvantage(etat.match) : null;   // le but en avantage numérique se lit avant le pas qui finit la punition
   const ev = pause || gel > 0 ? [] : avancer(etat, e, dt);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
@@ -1090,6 +1247,7 @@ function boucle(now) {
   for (const v of ev) {
     sonner(v);
     animer(v, now);
+    compter(v, avantageAvant);
     if (v.type === 'but') {
       secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
       // La reprise, sauf pour le but qui finit le match ou celui d'un tir de barrage, d'un tir de punition.
@@ -1126,7 +1284,7 @@ function boucle(now) {
     else if (v.type === 'fin') finDuMatch();
   }
   // LE SIFFLET garde le match, une fois par arrêt de jeu (`garderLeMatch`).
-  if (etat.match && !etat.match.fini && etat.arret && etat.arret !== sifflet) { sifflet = etat.arret; garderLeMatch(etat, reglagesDuMatch()); }
+  if (etat.match && !etat.match.fini && etat.arret && etat.arret !== sifflet) { sifflet = etat.arret; garderLeMatch(etat, reglagesDuMatch(), suivi); }
   if (flash.reste > 0 && !pause) flash.reste -= dt;
   if (!pause) {
     ambiance(dt);
@@ -2038,7 +2196,8 @@ function pctArrets(eq) {
 function lignesDeStats() {
   const M = etat.match;
   const ligne = (mot, a, b) => `<tr><td>${a}</td><th>${mot}</th><td>${b}</td></tr>`;
-  return ligne('Tirs', M.tirs.A, M.tirs.B) + ligne('Tirs bloqués', M.blocs.A, M.blocs.B) + ligne('Mises en échec', M.echecs.A, M.echecs.B)
+  const an = eq => (suivi ? `${suivi.an[eq].buts} en ${suivi.an[eq].occ}` : '—');
+  return ligne('Tirs', M.tirs.A, M.tirs.B) + ligne('Avantage numérique', an('A'), an('B')) + ligne('Tirs bloqués', M.blocs.A, M.blocs.B) + ligne('Mises en échec', M.echecs.A, M.echecs.B)
     + ligne('Mises en jeu gagnées', M.mej.A, M.mej.B) + ligne('% d\'arrêts', pctArrets('A'), pctArrets('B')) + ligne('Minutes de punition', M.pim.A, M.pim.B);
 }
 function ouvrirRideau(genre, periode = 0) {
