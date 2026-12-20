@@ -2110,10 +2110,11 @@ export function apresLesPortes(S) { S.R.portes = null; S.pochette = null; return
  * par quart : le prix monte (`prixDeLaPochette`). Ce qu'elle montre va à ta collection (l'album, `J`) ; une charge va au
  * banc de la run, et les bonus de la run s'y consomment (`R.bonus`).
  */
-/* L'étage d'une pochette (V36, § 3.6) : la table de ton quart, les séries comme le quart IV ; l'Époque tire un étage plus haut. La barbe, au quart IV et en séries. */
+/* L'étage d'une pochette (V36, § 3.6) : la table de ton quart, les séries comme le quart IV ; l'Époque tire un étage plus haut. La barbe, au quart IV et en séries.
+   Les familles pointues ouvertes : celles que ta carrière avait au départ de la run (la tranche 6) ; une run d'avant les a toutes. */
 export function etageDeLaPochette(R, cle) {
   const q = R.series || !R.quart ? 3 : R.quart.n;
-  return { etage: Math.min(3, q + (cle === 'j:epoque' ? 1 : 0)), barbe: q >= 3 };
+  return { etage: Math.min(3, q + (cle === 'j:epoque' ? 1 : 0)), barbe: q >= 3, familles: controleDe(R).familles || null };
 }
 export function prixDeLaPochette(S, cle) {
   const R = S.R, M = R.cartes && RUN.MIXTE[cle];

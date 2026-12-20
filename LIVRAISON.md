@@ -12,10 +12,19 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 
 - [x] **La sauvegarde protégée** (4.105.0) : au titre, le stockage persistant se demande quand il y a une partie à perdre, et une ligne dit comment poser le jeu sur l'écran d'accueil (iPhone : Partager, puis « Sur l'écran d'accueil » ; ailleurs, « Installer »), qu'on ferme pour de bon — js/garde.js, `check_garde`.
 - [x] **Les règles vraies** (4.127.0) : la page des règles corrigée pour La saison et le 82-0, le minimum vrai pour À cartes, Sur glace et Simulé ; le match au plateau s'appelle « match rapide », « exhibition » reste à Simulé — `check_clarte` (une phrase qui dit un fait est liée au code qui la rend vraie ; chaque mode du titre a sa section).
-- [x] **Les histoires jamais tirées** (4.148.0) : les six de gros match et les six de ronde, à leur moment (momentsDuMatin) ; les histoires de la deuxième moitié de saison ouvertes (les faits comptaient les matchs sur un journal gardé à trente) — check_run, mesure_run.
+- [x] **Les histoires jamais tirées** (4.167.0) : les six de gros match et les six de ronde, à leur moment (momentsDuMatin) ; les histoires de la deuxième moitié de saison ouvertes (les faits comptaient les matchs sur un journal gardé à trente) — check_run, mesure_run.
 - [x] Les réponses qui ne se voient pas dans la feuille, montées juste au-dessus du seuil, et les épisodes 2 branchés (JP, 19 déc.) : `check_effets` vert par morceaux ; à 256 graines, la Coupe du malin reste à 19 sur 256.
 - [x] `check_metiers` et `mesure_main` : deux juges à graine fixe ; JP (19 déc., (A)) : sur plusieurs runs, aux mêmes bornes (#586).
 - [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 d├®c. : la force des cartes repart ├á z├®ro, le Contr├┤le reste) : les joueurs neufs au cartable, la marche du Contr├┤le que tes m├®dailles approchent, et de combien une saison est rat├®e, dans les deux Rogues ÔÇö `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
+
+## Sur glace, les menus d'avant, de pendant et d'après (JP, 19 déc. : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un vrai menu avant, pendant et après match*)
+
+La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions.md`, « Sur glace : les cotes sur 100 et l'avant-match ».
+
+- [x] **Les cotes sur 100 et l'avant-match** (4.154.0) : les clubs face à face et leurs huit cotes, les trios où deux touchers échangent, le match ; la stratégie de leur vrai jeu - js/cotes-sur-100.js, `check_cotes100`.
+- [x] **La pause** (4.157.0) : cinq onglets, Match (les stats côte à côte, l'avantage numérique, par période), Joueurs (l'OV et le match de chacun), Trios (qui est sur la glace, les jambes ; ils se changent à l'avant-match), Stratégie (la tienne se change), Commandes - `essai_glace_doigt`, `check_glace_sauvegarde`.
+- [ ] **L'après-match** : le pointage par période, les tirs, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur ; rejouer, revanche, autres clubs, menu.
+- [ ] **Des stratégies neuves** : la question est à JP (mesuré : l'Offensive ne change rien qui sorte du bruit, la Défensive coupe 19 % des tirs contre - `mesure_strategies`).
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
@@ -41,7 +50,7 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
   - [x] **Les retouches de l'arrêt** (4.126.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
   - [ ] **À trancher par JP** : le budget qui monte dans la run (14 déc.), sa forme n'est écrite nulle part ; mesuré, la Coupe 9 à 13 sur 64 selon la forme (docs/decisions.md, « Les retouches de l'arrêt »).
   - [x] **Tranche 5, l'étage par quart** (4.138.0) : `ETAGES_DU_QUART`, le tirage par étage, l'Époque un étage plus haut, La barbe au quart IV — `check_packs`.
-  - [ ] Tranche 6 (les familles ouvertes par les exploits).
+  - [x] **Tranche 6, les familles ouvertes par les exploits** (4.167.0) : le vestiaire dès la première run, puis les séries, une ronde, la finale, la Coupe ; dit à la page Variété — `check_meta`, `check_packs`.
 
 ## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
 
@@ -399,11 +408,16 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
 - [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
 - [x] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté) : ton élan se courbe de 14° au plus vers l'adversaire visé, là où il sera (`VISEE_ECHEC`) ; un pouce imprécis renverse 42 % de ses élans au lieu de 20 % — `check_physique`.
-- [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
+- [x] **La rotation des lignes** (JP, 19 déc. : *les deux* ; « Les deux, plus serré ») : une présence ≈ 25 s (`JAMBES`), la forme qui pèse sous 75 jambes (`FORME`) ; les chutes de course tenues au niveau d'avant (`CHUTE.course` 2,7) — `check_physique`.
 - [x] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes* ; sur carte : « 24 s, 1/5 ») : une mineure dure 1/5 de la période (`PUNITION.part`), la bagarre 5/2 d'une mineure ; 31 % des avantages convertis (66 % avant) — `check_physique`.
-- [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).
-- [ ] **Les sons** (JP, 19 déc. : *améliorer sfx*).
+- [x] **Le badge à côté du nom du porteur** (JP, 19 déc.) : l'icône seule du badge au plus haut palier, devant le nom, à la prise (`iconeDuBadge`) — `check_physique` ; capture docs/captures/glace-badge-nom-390.png.
+- [x] **Les sons** (JP, 19 déc. : *améliorer sfx*) : chaque coup s'entend au téléphone (la mise en échec, la réception, la passe qui claque, le refus, le poing, le tir) — `essai_sons_glace` ; des patins, le frein seulement (JP, 19 déc. : « Le frein seulement »).
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
+
+## Sur glace · le joueur au doigt (JP, 19 déc. : *trop vite pour choisir* ; *Pas trop sec, juste plus facile de patiner dans une nouvelle direction*)
+
+- [x] **La relance au doigt** : les lames mordent quand ta direction s'écarte de plus de 60° de ta course (`RELANCE`), au doigt seulement — `check_physique`.
+- [ ] **Le temps de lire le jeu** (la pression à la réception, le changement de joueur automatique 26 fois par minute) : questions posées à JP.
 
 ## Après la 1.0 · idées notées
 

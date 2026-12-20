@@ -99,8 +99,10 @@ for (const f of ['js/sim.js', 'js/table.js', 'js/physique.js', 'js/direct.js']) 
   exiger(`${f} lit \`generateur\` dans js/util.js`, importeDe(f, 'util.js', 'generateur'), '');
 }
 // 5. Les cotes sur 20, la même source pour les trois modes.
-for (const f of ['js/table.js', 'js/sur-glace.js']) {
+for (const f of ['js/table.js', 'js/cotes-sur-100.js']) {
   exiger(`${f} lit ses cotes dans js/niveaux.js (axes20)`, importeDe(f, 'niveaux.js', 'axes20'), '');
 }
+// Sur glace lit chaque joueur par `lireLeJoueur` (19 déc. 2026) : ce que le moteur joue et ce que ses cotes sur 100 résument, une seule lecture.
+exiger('js/sur-glace.js lit ses joueurs par js/cotes-sur-100.js (lireLeJoueur)', importeDe('js/sur-glace.js', 'cotes-sur-100.js', 'lireLeJoueur'), '');
 
 verdict('Les couches du moteur (V25 A1, A2)');

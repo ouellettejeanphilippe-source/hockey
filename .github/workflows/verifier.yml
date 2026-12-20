@@ -66,6 +66,7 @@ name: Vérifier
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
+#   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -357,6 +358,11 @@ jobs:
       # geste fait son effet dans le moteur, ou son refus se sent. Quatre à cinq minutes.
       - name: Chaque toucher compte, Sur glace au doigt
         run: node scripts/essai_glace_doigt.mjs http://localhost:8000
+
+      # Les sons de Sur glace au téléphone (19 déc. 2026 ; JP : *améliorer sfx*) : chaque coup rendu hors ligne, sa crête et sa
+      # part d'énergie au-dessus de 300 Hz (ce qu'un haut-parleur de téléphone rend). Une quinzaine de secondes.
+      - name: Les sons de Sur glace s'entendent au téléphone
+        run: node scripts/essai_sons_glace.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:
