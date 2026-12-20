@@ -1521,15 +1521,16 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
 }
 {
   // LE STYLE D'UN VRAI CLUB (le lot 6), lu dans les joueurs de sa saison : trois clubs de dix patineurs et un gardien,
-  // pareils sauf un trait — LAN lance 30 % de plus, FRA frappe 30 % de plus, TIE reçoit 15 % de tirs de moins.
+  // pareils sauf un trait — LAN lance 30 % de plus, FRA frappe 30 % de plus, TIE reçoit 15 % de tirs de moins (et lance un
+  // peu plus), TRA reçoit 15 % de tirs de moins et lance 15 % de moins (la trappe, 20 déc. 2026).
   const saison = [];
-  for (const [t, sh, ht, sa] of [['LAN', 130, 2, 2000], ['FRA', 100, 2.6, 2000], ['TIE', 100, 2, 1700], ['MOY', 100, 2, 2000], ['AUT', 100, 2, 2000]]) {
+  for (const [t, sh, ht, sa] of [['LAN', 130, 2, 2000], ['FRA', 100, 2.6, 2000], ['TIE', 110, 2, 1700], ['TRA', 85, 2, 1700], ['MOY', 100, 2, 2000], ['AUT', 100, 2, 2000]]) {
     for (let i = 0; i < 10; i++) saison.push({ t, p: i < 6 ? 'F' : 'D', gp: 60, sh, ht, pim: 30 });
     saison.push({ t, p: 'G', gp: 60, sa });
   }
-  const sLan = styleDuClub('LAN', saison), sFra = styleDuClub('FRA', saison), sTie = styleDuClub('TIE', saison), sMoy = styleDuClub('MOY', saison);
-  exiger('le style d\'un vrai club se lit dans ses vraies stats : qui lance, qui frappe, qui tient sa zone', sLan.tir > 0.15 && sLan.strategie === 'offensive' && sFra.frappe > 0.15 && sFra.tir < 0 && sTie.contre < -0.07 && sTie.strategie === 'defensive' && sMoy.mots.length === 0 && sMoy.strategie === 'equilibree',
-    `LAN : tirs +${Math.round(sLan.tir * 100)} %, ${sLan.strategie} (${sLan.mots}) ; FRA : mises en échec +${Math.round(sFra.frappe * 100)} % (${sFra.mots}) ; TIE : tirs contre ${Math.round(sTie.contre * 100)} %, ${sTie.strategie} (${sTie.mots}) ; MOY : ${sMoy.strategie}`);
+  const sLan = styleDuClub('LAN', saison), sFra = styleDuClub('FRA', saison), sTie = styleDuClub('TIE', saison), sTra = styleDuClub('TRA', saison), sMoy = styleDuClub('MOY', saison);
+  exiger('le style d\'un vrai club se lit dans ses vraies stats : qui lance (l\'échec avant), qui frappe, qui tient sa zone (la défensive, ou la trappe s\'il lance peu)', sLan.tir > 0.15 && sLan.strategie === 'echecAvant' && sFra.frappe > 0.15 && sFra.tir < 0 && sTie.contre < -0.07 && sTie.strategie === 'defensive' && sTra.strategie === 'trappe' && sMoy.mots.length === 0 && sMoy.strategie === 'equilibree',
+    `LAN : tirs +${Math.round(sLan.tir * 100)} %, ${sLan.strategie} (${sLan.mots}) ; FRA : mises en échec +${Math.round(sFra.frappe * 100)} % (${sFra.mots}) ; TIE : tirs contre ${Math.round(sTie.contre * 100)} %, ${sTie.strategie} (${sTie.mots}) ; TRA : ${sTra.strategie} ; MOY : ${sMoy.strategie}`);
   // Le même porteur, à 11,2 m du filet, le couloir libre : le club qui lance tire, l'autre non.
   const tire = style => {
     const e = enScene('style-tir', null, -18);

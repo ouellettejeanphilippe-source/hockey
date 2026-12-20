@@ -25,7 +25,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **La pause** (4.157.0) : cinq onglets, Match (les stats côte à côte, l'avantage numérique, par période), Joueurs (l'OV et le match de chacun), Trios (qui est sur la glace, les jambes ; ils se changent à l'avant-match), Stratégie (la tienne se change), Commandes - `essai_glace_doigt`, `check_glace_sauvegarde`.
 - [ ] **L'après-match** : le pointage par période, les tirs, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur ; rejouer, revanche, autres clubs, menu.
 - [x] **Le temps de lecture de l'IA** (4.174.0 ; JP, 20 déc. : *un court temps de lecture*) : à la réception, la pression médiane de 0,55 à 0,92 s, la possession un peu plus longue - `mesure_lecture`.
-- [ ] **Les quatre stratégies** (JP, 20 déc. : Équilibrée, Défensive, Échec avant agressif, La trappe) : les deux placements neufs, mesurés IA contre IA et avec un humain simulé - `mesure_strategies`.
+- [x] **Les quatre stratégies** (4.179.0) (JP, 20 déc. : Équilibrée, Défensive, Échec avant agressif, La trappe) : les deux placements neufs codés, mesurés IA contre IA et avec un humain simulé - `mesure_strategies`.
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
