@@ -51,7 +51,10 @@ export const COIN = 28 * PIED;               // 8,53
 export const LIGNE_BUT = L / 2 - 11 * PIED;  // 22,65 : la ligne de but, à 3,35 m de la bande
 /* Les points de mise en jeu de la zone, ceux de la zone neutre, et le rayon des cercles. */
 export const POINT = { x: L / 2 - 31 * PIED, y: 22 * PIED, r: 15 * PIED, neutre: BLEUE - 5 * PIED };
-export const FILET = { large: 6 * PIED, profond: 44 / 12 * PIED, haut: 4 * PIED, poteau: 0.03, enclave: 6 * PIED };   // `haut` : la barre horizontale, 1,22 m
+// LE FILET À LA TAILLE D'UN JEU (JP, 19 déc. 2026 : *agrandir la sprite du but et faire que le gardien et le but aient des tailles
+// plus logiques*) : une fois et demie celui de la LNH (6 pi, 1,83 m, 7 % de la largeur de la glace ; NHL 94 : 12 %), 2,74 m, 10,6 % ;
+// le dessin et le moteur ont la même taille. Le gardien dessiné en garde fait 1,88 m de large : plus que l'ancien filet.
+export const FILET = { large: 9 * PIED, profond: 5.5 * PIED, haut: 6 * PIED, poteau: 0.03, enclave: 6 * PIED };   // `haut` : la barre horizontale, 1,83 m
 
 const PAS = 1 / 120;
 const G = 9.81;
@@ -217,7 +220,8 @@ function souffler(s, cout) {
 export const LAISSEE = { arriere: 2.2, cone: 1.0, portee: 6, suit: 2.5, vitesse: 1.5, lachee: 0.6 };
 export const GARDIEN = {
   reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
-  demi: 0.62,        // la demi-largeur qu'il couvre, à une cote de 10, m : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
+  demi: 1.0,         // la demi-largeur qu'il couvre, à une cote de 10, m : CE QU'IL DESSINE (20 déc. 2026 : 2 m, entre son dessin en garde, 1,88 m,
+                     // et en papillon, 2,2 m ; 73 % du filet de 2,74 m. Un pouce simulé encaisse 2,98 buts par match, 3,02 avant ; à 0,94, 3,83) ; avant le filet agrandi : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
   trous: { haut: 0.08, cinq: 0.05, corps: 0 },   // ce qui passe quand même, un dé par tir : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (0,30, 0,20 et 0,04 avant le 19 déc. 2026 : la géométrie décide, le dé presque plus)
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
   surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
@@ -279,9 +283,9 @@ export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse
  * sans se replacer : le retour est pour qui le prend.
  */
 export const PLONGEON = { portee: 0.45, elan: 3.5, duree: 0.35, sol: 0.7, frein: 8, trou: 0.6 };
-// `course` 2,7 depuis la rotation (19 déc. 2026) : des jambes plus fraîches patinent plus vite, et à 2,6 les collisions de course
-// renversaient 17,8 joueurs par match au lieu de 13,2 (JP, le même jour : *moins arcade*) ; 2,7 les ramène à 12,2.
-export const CHUTE = { seuil: 300, bande: 1.5, course: 2.7 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
+// `course` 2,6 : avec la rotation, les collisions de course renversent 17,8 joueurs par match (13,2 avant) ; à 2,7, 12,2, mais le
+// fort regagnait des points. JP, 20 déc. 2026, sur carte : « Plus serré ». (La collision de course qui ne renverse plus : le devis V39.)
+export const CHUTE = { seuil: 300, bande: 1.5, course: 2.6 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
 export const HARPON = { duree: 0.25, portee: 2.2, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
 /*
  * LE JEU PHYSIQUE ET LES FAUTES (2 nov. 2026, le lot 4 ; docs/revue-sur-glace-2026-11.md, la proposition 6).
@@ -1605,7 +1609,9 @@ function viseeAssistee(etat, s, vise, baton) {
  * 20, 1 pour un 10, 1,54 pour un 4), plus `charge` de ça au frappé chargé ; le poignet est le plus juste. Hors de la zone,
  * le tir part où pointe le bâton, à l'écart d'avant (`BATON.ecart`).
  */
-export const VISEE = { zone: 0.35, coin: 0.3, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+// `coin` 0,2 m en dedans du poteau (0,3 avant le filet agrandi du 20 déc. 2026 : avec un gardien plus large, le tireur d'élite ne
+// marquait plus que 34 coins sur 100 au lieu de 48 ; à 0,2, 56, et les tireurs de 10 et de 4 gardent leur rang).
+export const VISEE = { zone: 0.35, coin: 0.2, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /* L'écart, en angle, d'un tir de `s` qui vise `ang` : `facteur` fois l'étalement de son tir (`VISEE`) à la ligne des buts. */
 function ecartDuTir(etat, s, ang, facteur) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
@@ -2574,13 +2580,15 @@ function pas(etat, entrees, ev) {
     if (!s.tenaitTir) { s.charge = 0; s.leve = false; }
   }
   if (M && !M.ronde && etat.enJeu && !etat.arret) volee(etat, toutes, ev);
-  // Le changement de joueur de chaque humain : demandé, ou quand l'adversaire a la rondelle et que le contrôlé en est loin.
+  // Le changement de joueur de chaque humain : SUR PASSE OU BOUTON (JP, 20 déc. 2026, sur carte : « Sur passe ou bouton »,
+  // comme NHL 94 en manuel). Le jeu ne te change plus tout seul en défense : il le faisait 26 fois par minute de jeu, toutes
+  // les 1,6 s en médiane, et ton intention se perdait. Restent : ta demande (Changer, ou la passe sans la rondelle), la
+  // passe que tu donnes (tu joues le receveur), la rondelle prise par un des tiens, et ton joueur qui quitte la glace.
   if (M) for (const eq of etat.humains) {
     const ctl = etat.controles[eq];
     // Devenu le receveur à ce pas (`passer`) : le bouton de la passe, encore tenu, ne redemande pas un changement.
     if (etat.receveurAu && etat.receveurAu[eq] === etat.tic) { etat.changeTenu[eq] = true; continue; }
     const e = ctl ? entrees[ctl] : null;
-    const porteur = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null;
     // Sans la rondelle, le bouton de la passe change de joueur (comme à la console) ; `changer` le fait aussi.
     // LE BOUTON TENU NE CHANGE QU'UNE FOIS (18 déc. 2026). L'écran adresse tes boutons à celui que tu tenais au début de
     // l'image : après un changement, le nouveau n'avait pas d'entrée, le bouton passait pour relâché, et l'image d'après
@@ -2593,12 +2601,6 @@ function pas(etat, entrees, ev) {
     const demande = !!e && veut && !etat.changeTenu[eq] && !(e.passe && !e.changer && portait === ctl);
     etat.changeTenu[eq] = !!(brute && (brute.changer || brute.passe || brute.pied));   // Y tenu après le coup de patin ne change pas de joueur
     if (demande || !ctl || !parId(etat, ctl).surGlace) changerDeJoueur(etat, eq, demande, ev);
-    // Tout seul, en défense : seulement si un coéquipier y sera `marge` s avant celui que tu tiens, et pas avant `tenue` s
-    // depuis le dernier changement (une hystérésis : sans elle, le jeu te reprenait ton joueur toutes les deux secondes).
-    else if (porteur && porteur.equipe !== eq && (etat.tic & 15) === 0 && etat.t - (etat.changeT[eq] ?? -9) >= ARRIVEE.tenue) {
-      const ordre = arrivees(etat, eq), moi = ordre.find(x => x[0] === ctl);
-      if (ordre.length > 1 && moi && moi[1] - ordre[0][1] > ARRIVEE.marge) changerDeJoueur(etat, eq, false, ev);
-    }
   }
 }
 /*
@@ -2610,9 +2612,8 @@ function pas(etat, entrees, ev) {
  * porteur), par pas de `pas` s jusqu'à `horizon` s, et l'on rend le premier instant où le patineur peut y être — parti
  * d'où son élan le porte (`elan` s de sa vitesse), à `part` de sa pointe, sa lame longue de `lame` m. Celui qui est
  * couché se relève d'abord. Hors d'atteinte dans l'horizon : l'horizon, plus la distance qui reste.
- * `marge` et `tenue` : le changement que le jeu fait tout seul en défense (une hystérésis, voir `pas`).
  */
-export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0, marge: 0.8, tenue: 1 };
+export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0 };
 function tempsDArrivee(etat, s) {
   const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
   const o = p || R, v = hyp(o.vx, o.vy), ux = v ? o.vx / v : 0, uy = v ? o.vy / v : 0;
