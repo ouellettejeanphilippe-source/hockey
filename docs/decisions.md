@@ -4727,3 +4727,16 @@ JP, 19 déc. 2026, sur carte (« La première run ») : *cartable de départ* �
 Aussi : `mesure_main` passe à 42 % d'arrêts sans carte jouable au quart IV (borne 40 %) et 27 % à la mi-période (borne 25 %), parce que les runs du robot qu'il rejoue changent.
 
 **Tranché par JP le 19 déc. 2026, sur carte : « Fournis au plancher »** — les joueurs fournis entrent au salaire du plancher (`REPECHAGE.PLANCHER`, 0,8 M$ ; `estFourni`, `prixDe`, js/run.js). **Mesuré** (`PREMIERE=1`, 2 fils) : à 64 graines, 80,8 points, séries 25 sur 64, congédié 7 sur 64, Coupe 0 ; les séries tout près de la borne haute (40 %), d'où **256 graines** : 79,1 points, **séries 87 sur 256 (34 %)**, **congédié 25 sur 256 (10 %)**, Coupe 2 sur 256 — dans les bornes (avant le cartable de départ, à 64 graines : 76,6 points, séries 17, congédié 9). Dix-sept fournis à chaque graine essayée, six tours, et de 15 à 27 M$ pour eux. **Le cartable de départ est une option** (`depart`) : la coquille la demande à chaque run (elle ne joue que sur un cartable vide), `PREMIERE=1 mesure_run` et `mesure_carriere` aussi ; les robots par défaut, dont le cartable est toujours vide, repêchent encore vingt-trois — sans cela, toutes les bornes de `mesure_run`, `check_scene` et `mesure_main` bougeaient (le premier CI de la #576). `check_pareil` : la même saison qu'à `main` ; `mesure_main` vert.
+
+## Sur glace : la punition suit la période (19 déc. 2026, tranché par JP)
+
+**Une mineure dure un cinquième de la période : 24 s de jeu à des périodes de 2 min.** JP, le 19 déc., après avoir joué au téléphone : *Aussi, pénalités plus courtes*. Puis, sur carte, à la question avec les chiffres : « 24 s, 1/5 ». **Le constat** : une mineure durait 120 s de jeu, fixes (`MATCH.punition`) ; avec des périodes de 2 min (le défaut depuis le même jour), c'était une période entière, et la majeure de la bagarre (300 s) durait plus que le match. Les deux rapports de mesure de NHL 94 n'ont pas mesuré les punitions (désactivées dans l'état de test) ; ils disent seulement qu'une période de 10 min d'horloge y dure 4 min de jeu effectif. **Mesuré** (150 matchs de l'IA contre l'IA, 3 × 2 min, les mêmes graines pour chaque durée) :
+
+| Une mineure dure | Buts par club | Buts en avantage par match | Avantages convertis | À forces inégales, par match |
+|---|---|---|---|---|
+| 1/10 de période (12 s) | 2,26 | 0,16 | 16 % (la LNH : ≈ 20 %) | 11 s |
+| **1/5 (24 s), retenu** | 2,31 | 0,29 | 31 % | 18 s |
+| 1/3 (40 s) | 2,18 | 0,32 | 39 % | 24 s |
+| 120 s fixes (avant) | 2,34 | 0,53 | 66 % | 45 s |
+
+Les buts par match restaient dans la cible de JP (2 à 3 par club) à toutes les durées : la mesure ne départageait pas 1/10 et 1/5, c'était une question de goût (l'avantage de la LNH, ou un avantage qui pèse et le temps de s'installer). JP a pris 1/5. **Ce qu'on fait** : `PUNITION.part` 0,2 et `mineure(M)` (js/physique.js) pour toute mineure (le bâton, la rudesse, le gardien hors du trapèze) ; la majeure de la bagarre, `PUNITION.majeure` (5/2) fois une mineure, 60 s ; `MATCH.punition` est parti. Le tableau compte toujours les minutes de la LNH (2 et 5 minutes de punition) ; l'annonce de l'arbitre dit la durée en secondes de jeu (« accrochage · 24 s ») ; « Ce que la glace fait » dit la proportion. `check_physique` : « une mineure dure sa part de la période ».
