@@ -1,4 +1,4 @@
-# 19 déc. 2026 - Les familles pointues ouvertes par les exploits (V36, tranche 6 ; 4.147.0)
+# 19 déc. 2026 - Les familles pointues ouvertes par les exploits (V36, tranche 6 ; 4.148.0)
 
 **Dans la bêta, les cartes pointues s'ouvrent par famille avec ta carrière : le vestiaire dès la première run, puis la triche aux séries, les superstitions à une ronde gagnée, la violence à la finale, le pacte à la Coupe. La page Variété du Club le dit.**
 
