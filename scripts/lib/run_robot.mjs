@@ -15,6 +15,8 @@
  *   le DISTRAIT  le malin, à une seule différence : il oublie son gardien (le partant tous les soirs). C'est contre lui
  *                que « choisir son gardien paie » se juge.
  *
+ * `cedule` : chacun pose ses affiches d'avance, à la cédule, dès que le quart s'ouvre (`poserDAvance`) ; sans lui, le soir même.
+ *
  * `espion(moment, S, x)` : appelé aux moments d'une run ('repeche', 'quart' quand un quart s'ouvre, 'bureau' à chaque arrivée
  * au bureau, 'ballottage', 'soir' juste avant le match, 'match', 'portes', 'relance', 'signe', 'montee', 'pochette', 'histoire',
  * 'bilan', 'fin').
@@ -27,7 +29,7 @@ import { tirerJoueursDuPack } from '../../js/packs.js';
 import { getPersonKey } from '../../js/sim.js';
 import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
-  mettreLEnjeu, fixerLElite, poserLAffiche, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
+  mettreLEnjeu, fixerLElite, poserLAffiche, encercler, soirsAPoser, affichesLibres, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre,
   allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, entamerLeMatch, paquetDuMatch, prixDeLaPochette, garderLaCarte, placesDeRun, matchACartes, noterLeGeste, resDuMatchACartes,
 } from '../../js/run.js';
@@ -167,13 +169,26 @@ function choisirSonGardien(S) {
  */
 function veutLAffiche(S, robot) {
   const R = S.R, Q = R.quart, c = R.soir;
-  if (c.sorte !== 'match' || Q.affiches <= 0) return false;
+  if (c.sorte !== 'match' || affichesLibres(R) <= 0) return false;
   if (!habile(robot)) return true;
   const reste = [];
   for (let k = c.k; k < Q.fin; k++) if (!Q.gros[k]) reste.push(matchNo(S, k));
   if (reste.length <= Q.affiches) return true;
-  const moi = forceDe(S), note = m => { const club = clubNo(S, m.i); return (club.force <= moi ? 1 : 0) + club.rang * (club.force <= moi ? 1 : -1) - (m.dos ? 0.5 : 0) + (m.leurDos ? 0.05 : 0); };
+  const note = noteDAffiche(S);
   return reste.slice().sort((a, b) => note(b) - note(a)).slice(0, Q.affiches).some(m => m.k === c.k);
+}
+/* Ce qu'un soir vaut en affiche pour les habiles : un club qu'ils peuvent battre, le plus haut ; pas sur leur dos-à-dos. */
+const noteDAffiche = S => { const moi = forceDe(S); return m => { const club = clubNo(S, m.i); return (club.force <= moi ? 1 : 0) + club.rang * (club.force <= moi ? 1 : -1) - (m.dos ? 0.5 : 0) + (m.leurDos ? 0.05 : 0); }; };
+/*
+ * À LA CÉDULE (V34, tranche 2 bis ; `cedule`) : le quart ouvert, le robot pose d'avance toutes ses affiches, par la fonction
+ * de l'écran (`encercler`) — « premier » et le chiffre aux premiers soirs ordinaires, les habiles aux clubs les plus hauts
+ * qu'ils peuvent battre, la même note que le soir même, lue ce matin-là. Sans `cedule`, ils posent le soir même (le devis :
+ * leurs saisons ne bougent pas).
+ */
+function poserDAvance(S, robot) {
+  const R = S.R, soirs = soirsAPoser(S), note = noteDAffiche(S);
+  const choisis = habile(robot) ? soirs.slice().sort((a, b) => note(b) - note(a) || a.k - b.k) : soirs;
+  for (const m of choisis.slice(0, affichesLibres(R))) encercler(S, m.k, true);
 }
 /*
  * UN MATCH À CARTES DE LA BÊTA (V35), joué au doigt par les fonctions de l'écran : entamé, rejoué de `R.enCours`, chaque carte
@@ -241,7 +256,7 @@ async function tenirLeBureau(S, robot, espion, collection = null) {
  * de départ choisie, `numero` le rang de la run, `retirer(S)` dit si le club imposé se tire de nouveau (comme la coquille :
  * la même run recréée, `retire` posé).
  */
-export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false, saison = null, posee = null, collection = null, depart = false } = {}) {
+export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = DONNEES, relireA = null, exigence = 0, cartable = [], controle = null, chef = null, piece = null, numero = 1, retirer = null, beta = false, saison = null, posee = null, collection = null, depart = false, cedule = false } = {}) {
   const t0 = Date.now();
   const coach = chef ? chef.cle : COACHS[Math.floor(COACHS.length * (Number(graine) * 0.6180339887 % 1))];
   let S = creerLaRun(donnees, { graine: `v30:${graine}`, coach: chef || { cle: coach }, exigence, cartable, controle, piece, numero, cartes: beta, saison, posee, depart });
@@ -265,6 +280,7 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
       // Un quart s'ouvre : sa vue, lue.
       if (R.quart.n === 0) bancDuDepart = tonBanc(S).map(x => ({ cle: x.cle, n: x.n, marche: x.marche }));
       forces.push(forceDe(S)); compte('quart', S); lireLeQuart(S);
+      if (cedule) poserDAvance(S, robot);
     } else if (R.phase === 'bureau') {
       // Dans l'ordre d'un soir : l'histoire et les pochettes (une fois par soir), le ballottage s'il y a un trou, le match.
       compte('bureau', S);
