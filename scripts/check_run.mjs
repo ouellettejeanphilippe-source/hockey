@@ -127,6 +127,10 @@ function jouer(relireA) {
     } else if (m === 'soir') {
       vu.feuilles++;
       vu.leurG = leurFilet(S);
+      // Le renfort : au premier match d'une ronde après la première, il a eu lieu ; la caisse n'est jamais sous zéro.
+      const X = R.series;
+      if (X && X.ronde > 0 && !X.moi.w && !X.moi.l && X.renfort !== X.ronde) faute('renfort', `ronde ${X.ronde + 1} sans renfort`);
+      if (R.jetons < 0) faute('renfort', `caisse ${R.jetons}`);
       // En séries, leur numéro un garde chaque match (JP, 7 déc. 2026).
       if (R.soir.sorte === 'serie') { vu.numerosUn++; if (vu.leurG !== activeLineup(S.equipes[R.soir.i])[SLOTS.find(s => s.group === 'G' && !s.scratch).i]) faute('leurFilet', `en séries, ${vu.leurG ? vu.leurG.n : 'personne'} au lieu de leur numéro un`); }
       // Rien n'est joué d'avance : la ligue en est au plus au jour de ton match.
@@ -624,6 +628,12 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
     dit2 = e ? `${e.paires.map(([p, q]) => `${p.n} pour ${q.n}`).join(' · ')} ; +${RUN.SIECLE} jetons` : 'le plafond ne tient pas : la carte ne se joue pas';
   }
   exiger('l\'échange du siècle : ton meilleur sort, les trois tendus entrent, avec la caisse, une fois, sous le plafond', ok2, dit2);
+}
+{
+  // Le renfort entre les rondes (JP, 19 déc. 2026) : chaque ronde après la première a eu le sien, une fois, avant son premier match.
+  const X = A.r.R.series;
+  exiger('le renfort entre les rondes : une fois avant chaque ronde après la première, la caisse jamais sous zéro', !X || (X.ronde === 0 ? X.renfort == null : X.renfort === X.ronde) && ok('renfort'),
+    !X ? 'pas de séries' : X.ronde === 0 ? 'sorti à la première ronde, pas de renfort' : `${X.ronde} renfort(s) ; ${dit('renfort') || 'la caisse tient'}`);
 }
 exiger('les séries sont les vraies : seize clubs, quatre victoires, une série perdue finit la run', ok('series'), dit('series') || (A.r.R.series ? `${A.r.rondes} ronde(s) gagnée(s)` : `pas de séries (${A.r.fin.cause})`));
 exiger('les médailles et les galons se recomptent ; personne deux fois dans la run', ok('medailles') && ok('galons') && ok('vus') && A.vu.fin, dit('medailles') || dit('galons') || dit('vus') || `${A.r.fin.medailles} médailles`);
