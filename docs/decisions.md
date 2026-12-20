@@ -4715,3 +4715,45 @@ L'audit des modes (question 10) ; JP (19 déc. 2026, sur carte) : « Les cartes 
 Hors des seize, la cause dit l'écart au dernier club des séries : « Hors des séries · à 3 points des séries », ou « à égalité avec le 16e » (`R.fin.retard`, `retardDesSeries`, js/run.js). Un congédié hors des seize le dit aussi.
 
 **Choix faits à la place de JP** : la marche nommée est la moins chère, pas celle que le joueur viserait (il n'a jamais dit laquelle) ; à prix égal, l'ordre de la page Contrôle. Sous une règle de saison qui classe au pourcentage (la bêta), l'écart ne se dit pas : des points n'y diraient pas la distance. Une run rouverte après sa fin ne recompte pas ses joueurs neufs (ils sont déjà au cartable) : la ligne ne s'y montre pas.
+
+## Le cartable de départ, mesuré : en brouillon (19 déc. 2026)
+
+JP, 19 déc. 2026, sur carte (« La première run ») : *cartable de départ* — à la toute première run (cartable vide), dix-sept joueurs d'un club modeste fournis, six tours de repêchage au lieu de vingt-trois ; la direction reste *la première saison, peu de chances de gagner*.
+
+**Codé** : un cartable vide prend pour cartable un club-saison modeste, tiré de la graine sous la bande de la ligue (`RUN.DEPART.BANDE` [0 ; 0,25], `cartableDeDepart`, js/run.js) ; ses joueurs s'imposent comme ceux d'un cartable (`imposerLeCartable` : la rareté, les positions, l'édition Base, le plein salaire, le budget).
+
+**Mesuré** (`PREMIERE=1 GRAINES=64 FILS=2 mesure_run`, le malin, le contrôle d'une première run) : avant, 76,6 points, séries 17 sur 64, congédié 9 sur 64, Coupe 1 ; après, **43,9 points, séries 1 sur 64, congédié 34 sur 64, Coupe 0** — deux bornes rouges (séries 10 à 40 %, congédié au plus une fois sur quatre). Avec le bas de la bande de la ligue ([0,25 ; 0,5]) : 51,5 points, séries 6 sur 64, congédié 23 sur 64 — encore rouge. **La cause** : à la première run, le club poche a 50 M$ de moins (`RETENUE`) ; à plein salaire, seuls 10 à 13 des joueurs fournis tiennent sous le budget (17 à une graine sur six), et il reste 7 à 10 M$ pour 10 à 13 tours, des joueurs au plancher. Avant, le robot étalait le budget sur ses vingt-trois choix. Aucune borne n'a bougé ; la PR attend JP (la question est dans la PR).
+
+Aussi : `mesure_main` passe à 42 % d'arrêts sans carte jouable au quart IV (borne 40 %) et 27 % à la mi-période (borne 25 %), parce que les runs du robot qu'il rejoue changent.
+
+**Tranché par JP le 19 déc. 2026, sur carte : « Fournis au plancher »** — les joueurs fournis entrent au salaire du plancher (`REPECHAGE.PLANCHER`, 0,8 M$ ; `estFourni`, `prixDe`, js/run.js). **Mesuré** (`PREMIERE=1`, 2 fils) : à 64 graines, 80,8 points, séries 25 sur 64, congédié 7 sur 64, Coupe 0 ; les séries tout près de la borne haute (40 %), d'où **256 graines** : 79,1 points, **séries 87 sur 256 (34 %)**, **congédié 25 sur 256 (10 %)**, Coupe 2 sur 256 — dans les bornes (avant le cartable de départ, à 64 graines : 76,6 points, séries 17, congédié 9). Dix-sept fournis à chaque graine essayée, six tours, et de 15 à 27 M$ pour eux. **Le cartable de départ est une option** (`depart`) : la coquille la demande à chaque run (elle ne joue que sur un cartable vide), `PREMIERE=1 mesure_run` et `mesure_carriere` aussi ; les robots par défaut, dont le cartable est toujours vide, repêchent encore vingt-trois — sans cela, toutes les bornes de `mesure_run`, `check_scene` et `mesure_main` bougeaient (le premier CI de la #576). `check_pareil` : la même saison qu'à `main` ; `mesure_main` vert.
+
+## Sur glace : la punition suit la période (19 déc. 2026, tranché par JP)
+
+**Une mineure dure un cinquième de la période : 24 s de jeu à des périodes de 2 min.** JP, le 19 déc., après avoir joué au téléphone : *Aussi, pénalités plus courtes*. Puis, sur carte, à la question avec les chiffres : « 24 s, 1/5 ». **Le constat** : une mineure durait 120 s de jeu, fixes (`MATCH.punition`) ; avec des périodes de 2 min (le défaut depuis le même jour), c'était une période entière, et la majeure de la bagarre (300 s) durait plus que le match. Les deux rapports de mesure de NHL 94 n'ont pas mesuré les punitions (désactivées dans l'état de test) ; ils disent seulement qu'une période de 10 min d'horloge y dure 4 min de jeu effectif. **Mesuré** (150 matchs de l'IA contre l'IA, 3 × 2 min, les mêmes graines pour chaque durée) :
+
+| Une mineure dure | Buts par club | Buts en avantage par match | Avantages convertis | À forces inégales, par match |
+|---|---|---|---|---|
+| 1/10 de période (12 s) | 2,26 | 0,16 | 16 % (la LNH : ≈ 20 %) | 11 s |
+| **1/5 (24 s), retenu** | 2,31 | 0,29 | 31 % | 18 s |
+| 1/3 (40 s) | 2,18 | 0,32 | 39 % | 24 s |
+| 120 s fixes (avant) | 2,34 | 0,53 | 66 % | 45 s |
+
+Les buts par match restaient dans la cible de JP (2 à 3 par club) à toutes les durées : la mesure ne départageait pas 1/10 et 1/5, c'était une question de goût (l'avantage de la LNH, ou un avantage qui pèse et le temps de s'installer). JP a pris 1/5. **Ce qu'on fait** : `PUNITION.part` 0,2 et `mineure(M)` (js/physique.js) pour toute mineure (le bâton, la rudesse, le gardien hors du trapèze) ; la majeure de la bagarre, `PUNITION.majeure` (5/2) fois une mineure, 60 s ; `MATCH.punition` est parti. Le tableau compte toujours les minutes de la LNH (2 et 5 minutes de punition) ; l'annonce de l'arbitre dit la durée en secondes de jeu (« accrochage · 24 s ») ; « Ce que la glace fait » dit la proportion. `check_physique` : « une mineure dure sa part de la période ».
+
+## Sur glace : la visée de la mise en échec (19 déc. 2026, retours de JP)
+
+**Ton élan se courbe vers l'adversaire visé, un peu.** JP, le 19 déc., au téléphone : au doigt, l'élan part souvent à côté. **La cause, mesurée** : une scène (`check_physique`) où ton joueur s'élance vers un adversaire qui file de côté à 5 m/s, depuis 3 à 5,5 m, en visant là où il le voit : **sans aide, 0 élan sur 400 le touche** — le temps d'arriver, il n'est plus là. Il fallait viser devant lui, ce qu'un pouce au téléphone ne fait pas. **Ce qu'on fait** (`VISEE_ECHEC`, `viserLEchec`, js/physique.js), comme la visée des passes et des tirs : pendant l'élan, la direction que tu donnes se courbe vers l'adversaire le plus probable, dans un cône de 40° autour d'elle, à 6 m au plus, le porteur d'abord, visé là où il sera (0,3 s au plus) ; de 14° au plus. Sans direction donnée, rien ne se courbe ; un élan qui part à 60° de lui ne le rejoint pas. Pour toi seulement : l'IA vise d'elle-même, et ne change pas (IA contre IA à 3 × 2 min : 18,0 mises en échec qui renversent par match).
+
+**Mesuré sur 400 élans**, avec un pouce qui vise de travers (écart-type 0,4 rad, environ 23°) :
+
+| La courbe au plus | Élans qui touchent | Élans qui renversent |
+|---|---|---|
+| aucune (avant) | 31 % | 20 % |
+| 0,15 rad (9°) | 46 % | 34 % |
+| **0,25 rad (14°), retenue** | 55 % | **42 %** |
+| 0,4 rad (23°) | 63 % | 52 % |
+
+Le choix fait à la place de JP : 14°, qui double les échecs réussis sans les rendre automatiques (plus de la moitié des élans de travers ratent encore). Sur 40 matchs joués par un robot au pouce imprécis, la différence ne se lisait pas (1,6 à 1,8 élan par match, 42 → 48 % qui renversent) : c'est la scène qui mesure.
+
+**Au passage** : la vibration de ton tir se perdait quand un coéquipier prenait le rebond dans la même image (il devenait ton joueur avant que l'écran ne lise l'événement). C'était le raté « pendant qu'une passe arrivait » d'`essai_glace_doigt` : le tir était parti, seul son retour manquait. L'écran compte maintenant aussi le joueur que tu tenais au début de l'image (`tenusAvant`, js/sur-glace.js).
