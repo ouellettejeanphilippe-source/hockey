@@ -23,6 +23,8 @@
  *                  la feuille avec son affiche posée, à l'ouverture d'un quart, au bureau, au ballottage) ; le gardien que
  *                  « Leur alignement » nomme est celui que le match envoie (la feuille du match le dit) ; leur numéro un
  *                  garde sa vraie part des matchs en saison (jamais l'auxiliaire tous les soirs), et chaque match en séries ;
+ *                  à la cédule (tranche 2 bis), un soir du quart posé d'avance réserve une affiche, retiré il rend la même
+ *                  sauvegarde, jamais le rival, l'élite ni un autre quart, et le soir venu il est en affiche ;
  *   LE QUART       quatre quarts de 21, 20, 21 et 20 matchs ; trois objectifs, recomptés des matchs joués ; deux manqués coûtent
  *                  un cœur, sauf au dernier quart pour un club des seize ; jamais sous zéro cœur ;
  *   LES GROS       au plus trois affiches posées par quart ; un gros match gagné ouvre trois portes dont le club battu ;
@@ -39,9 +41,12 @@
 import { SLOTS, getPersonKey, getPlayerKey, getPositionPenalty, penaliteAdaptee, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, MISSIONS, missionDuMoment, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
+  garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, encercler, soirsAPoser, affichesLibres, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
+import { creerLaRun } from '../js/run.js';
+import { PIECE_DU_COACH } from '../js/pieces.js';
+import { controleDuMeta } from '../js/rogue.js';
 import { collectionNeuve, paquetDeDepart, COLLECTION } from '../js/collection.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 
@@ -56,7 +61,7 @@ const dit = k => (fautes[k] || []).slice(0, 3).join(' · ');
 const copie = x => JSON.parse(JSON.stringify(x));
 
 function jouer(relireA) {
-  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0, numerosUn: 0, filetsUn: null };
+  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0, numerosUn: 0, filetsUn: null, moments: {} };
   const garde = (nom, S, plus = {}) => { if (!vu.gardes[nom]) vu.gardes[nom] = { R: copie(figer(S)), ...plus }; };
   return jouerLaRun(ROBOT, GRAINE, { relireA, beta: BETA, posee: POSEE, espion: (m, S, x) => {
     const R = S.R;
@@ -89,6 +94,14 @@ function jouer(relireA) {
       R.plafond = plafond; if (avant) R.regles.posee = avant; else delete R.regles.posee;
       vu.ecole = [civils.length > 0 && Math.abs(moitie - attendu) < 1 && moitie < plein && !!hab && !!ref && !!ref.plafond && bouge === false && pareil,
         `${civils.length} réserviste(s) : ${Math.round(plein / 1e5) / 10} M$ puis ${Math.round(moitie / 1e5) / 10} M$ ; ${hab ? `remonter le plus cher au plafond plein : ${ref && ref.plafond ? 'refusé' : 'accepté'}${pareil ? ', rien ne bouge' : ''}` : 'aucune paire à essayer'}`];
+    }
+    // UNE HISTOIRE SORT À SON MOMENT (l'audit des modes, 19 déc. 2026) : celle d'un gros match le matin d'un gros match que le
+    // quart annonce, celle d'une ronde le matin du premier match d'une ronde, celle du lundi en saison.
+    if (m === 'histoire') {
+      const n = R.matchs.length, mo = x.H.moment;
+      vu.moments[mo] = (vu.moments[mo] || 0) + 1;
+      const juste = mo === 'ronde' ? !!R.series && !R.series.moi.w && !R.series.moi.l : mo === 'gros' ? !R.series && !!R.quart.gros[n] : !R.series;
+      if (!juste) faute('histoire', `« ${x.cle} » (${mo}) au match ${n + 1}`);
     }
     if (m === 'repeche') {
       if (vu.repeches === 0) vu.bancAuPremierTour = R.banc.length;
@@ -358,6 +371,22 @@ const V34 = {};
     const S6 = ouvrir(vieux);
     V34.avant = [['à la feuille, son affiche posée', S5.R.phase === 'bureau' && S5.R.soir.sorte === 'affiche' && S5.R.soir.k === S5.R.matchs.length && S5.R.quart.lu === true && estUnDuel(S5.R.soir)],
       ['au bureau', S6.R.phase === 'bureau' && S6.R.quart.lu === true && !!S6.R.soir && S6.R.soir.k === S6.R.matchs.length && S6.R.soir.sorte === 'match']];
+    // La cédule (V34, tranche 2 bis) : un soir du quart posé d'avance réserve une affiche, puis retiré rend la même sauvegarde ;
+    // ni le rival, ni l'élite, ni un match d'un autre quart, ni plus d'affiches que le quart n'en a ; gardé puis relu, il arrive
+    // en affiche le soir venu, et sa réserve devient ce soir-là.
+    const S7 = ouvrir(G.ordinaire.R), Q7 = S7.R.quart, k0 = S7.R.soir.k, avant = JSON.stringify(figer(S7)), libres = affichesLibres(S7.R);
+    const aPoser = soirsAPoser(S7).filter(m => m.k > k0), cible = aPoser[0];
+    const pose = !!cible && encercler(S7, cible.k, true) && affichesLibres(S7.R) === libres - 1, retire = !!cible && encercler(S7, cible.k, false) && JSON.stringify(figer(S7)) === avant;
+    const interdits = [...Object.keys(Q7.gros).map(Number).filter(k => k > k0), Q7.fin].every(k => !encercler(S7, k, true));
+    aPoser.slice(0, libres).forEach(m => encercler(S7, m.k, true));
+    const plein = affichesLibres(S7.R) === libres - Math.min(libres, aPoser.length) && (aPoser.length <= libres || (!poserLAffiche(S7, true) && !encercler(S7, aPoser[libres].k, true)));
+    const S8 = ouvrir(G.ordinaire.R);
+    if (cible) encercler(S8, cible.k, true);
+    const S9 = ouvrir(figer(S8));
+    for (let k = 0; S9.R.phase === 'bureau' && S9.R.soir && S9.R.soir.k < (cible ? cible.k : 0) && k < 30; k++) auMatin(S9);
+    const arrive = !!cible && S9.R.soir && S9.R.soir.k === cible.k && S9.R.soir.sorte === 'affiche' && estUnDuel(S9.R.soir) && !(S9.R.quart.encercles || []).includes(cible.k) && affichesLibres(S9.R) === S9.R.quart.affiches - 1;
+    V34.cedule = [pose && retire && interdits && plein && arrive,
+      cible ? `match ${cible.k + 1} : ${pose ? 'posé d\'avance' : 'pas posé'}, ${retire ? 'retiré, la même sauvegarde' : 'retiré, la sauvegarde a changé'} ; ${interdits ? 'le rival, l\'élite et le quart suivant refusés' : 'un soir interdit a été posé'} ; ${plein ? `${libres} au plus` : 'une affiche de trop'} ; ${arrive ? 'gardé, relu, arrivé en affiche' : `le soir venu : ${JSON.stringify(S9.R.soir && S9.R.soir.sorte)}`}` : 'aucun soir à poser d\'avance'];
   }
   if (G.quart && V34.avant) {
     // … à l'ouverture d'un quart (c'était une phase) : au bureau, la vue du quart pas encore lue, le soir né dessous.
@@ -391,7 +420,9 @@ const V34 = {};
     // Une histoire pas ouverte : là ce matin, tombée quand le match part ; la suivante attend son repos.
     const S = ouvrir(G.histoire.R), n0 = S.R.matchs.length, h = histoireDuJour(S), la = !!h && h.cle === G.histoire.cle;
     const matins = [];
-    for (let k = 0; k < RUN.REPOS_HISTOIRE && S.R.phase === 'bureau'; k++) { auMatin(S); if (S.R.phase === 'bureau') matins.push([S.R.matchs.length - n0, !!histoireDuJour(S)]); }
+    // Seule une histoire du lundi attend son repos : un matin de gros match a les siennes.
+    const duLundi = () => { const x = histoireDuJour(S); return !!x && x.H.moment === 'lundi'; };
+    for (let k = 0; k < RUN.REPOS_HISTOIRE && S.R.phase === 'bureau'; k++) { auMatin(S); if (S.R.phase === 'bureau') matins.push([S.R.matchs.length - n0, duLundi()]); }
     const tot = matins.filter(([d, x]) => x && d < RUN.REPOS_HISTOIRE);
     V34.histoire = [la && S.R.hRepos >= n0 && matins.length === RUN.REPOS_HISTOIRE && !tot.length && !S.R.histoires.includes(G.histoire.cle),
       `${la ? `« ${G.histoire.cle} » au match ${n0 + 1}` : 'pas d\'histoire ce matin-là'} ; les ${matins.length} matins d'après : ${matins.map(([d, x]) => `+${d} ${x ? 'une histoire' : 'rien'}`).join(', ')}`];
@@ -400,6 +431,15 @@ const V34 = {};
 const empreinte = ({ r }) => JSON.stringify([r.pts, r.rang, r.coeurs, r.fin, r.R.matchs, r.R.ligue && r.R.ligue.fiches, r.R.jetons, r.R.banc, r.R.joueurs.map(j => j.k), r.R.histoires]);
 
 exiger('le repêchage : trois pièces avant le premier tour, vingt-trois tours', A.vu.bancAuPremierTour === 3 && A.vu.repeches === 23, `${A.vu.bancAuPremierTour} pièces, ${A.vu.repeches} tours`);
+{
+  // Le cartable de départ (JP, 19 déc. 2026 : *cartable de départ*, *fournis au plancher*) : à la toute première run, sous la
+  // retenue du club poche, un club modeste fournit dix-sept joueurs, chacun au salaire du plancher ; six tours restent.
+  const D = creerLaRun(DONNEES, { graine: 'v30:depart', coach: { cle: Object.keys(PIECE_DU_COACH)[0] }, controle: controleDuMeta({}), depart: true });
+  const fournis = effectifDe(D), auPlancher = fournis.every(p => prixDe(D, p) === RUN.REPECHAGE.PLANCHER), club = D.R.depart && D.clubs.find(c => c.s === D.R.depart.s && c.t === D.R.depart.t);
+  exiger('le cartable de départ : un club modeste fournit dix-sept joueurs au plancher, six tours restent',
+    !!club && club.rang <= RUN.DEPART.BANDE[1] && fournis.length === 17 && D.R.imposes.length === 17 && auPlancher && 23 - fournis.length === 6,
+    club ? `${club.t} ${club.s} (rang ${Math.round(100 * club.rang)} %) : ${fournis.length} fournis${auPlancher ? ', tous au plancher' : ''}` : 'aucun club');
+}
 exiger('le repêchage tient ses cases et son plafond', ok('repechage'), dit('repechage') || 'vingt-trois joueurs, personne deux fois');
 exiger('au départ, chaque patineur habillé joue à sa position', ok('positions'), dit('positions') || 'dix-huit cases, aucune hors position');
 exiger('la ligue : trente et un clubs, 82 matchs chacun, en équilibre, ses stats aussi (les tirs, les unités spéciales, les gardiens, tes joueurs)', ok('ligue'), dit('ligue'));
@@ -424,10 +464,12 @@ exiger('« Leur alignement » nomme le gardien que le match envoie, en saison co
 exiger('leur filet : en saison, le numéro un de chaque club garde sa vraie part des matchs (de la moitié à 88 %), jamais l\'auxiliaire tous les soirs ; en séries, leur numéro un garde chaque match', ok('rotation') && !!A.vu.filetsUn && A.vu.filetsUn[2] >= 31 && A.vu.numerosUn > 0, dit('rotation') || `${A.vu.filetsUn ? `${A.vu.filetsUn[2]} clubs : de ${Math.round(100 * A.vu.filetsUn[0])} à ${Math.round(100 * A.vu.filetsUn[1])} % des matchs` : 'aucune saison finie'} ; ${A.vu.numerosUn} matchs de séries`);
 exiger('le soir porte ses gestes : une affiche posée, l\'auxiliaire et ta chance survivent à une pochette ouverte et à garder-relire', !!V34.gestes && V34.gestes[0], V34.gestes ? V34.gestes[1] : 'aucun soir ordinaire gardé');
 exiger('poser puis retirer une affiche laisse la sauvegarde identique', !!V34.affiche && V34.affiche[0], V34.affiche ? V34.affiche[1] : 'aucun soir ordinaire gardé');
+exiger('à la cédule, un soir du quart se pose d\'avance et se retire (la même sauvegarde), jamais le rival, l\'élite ni un autre quart, jamais plus que le quart n\'en a ; le soir venu, il est en affiche', !!V34.cedule && V34.cedule[0], V34.cedule ? V34.cedule[1] : 'aucun soir ordinaire gardé');
 exiger('ta chance s\'écrit une fois : ni le gardien, ni un échange de cases ne la changent ; le soir suivant naît sans elle', !!V34.chance && V34.chance[0], V34.chance ? V34.chance[1] : 'aucun soir ordinaire gardé');
 exiger('un soir de trou : « Au match » ouvre le ballottage et la réponse lance le match ; refusé, il ne se redemande pas ; de sa ligne rouge, la réponse ramène au bureau', !!V34.trou && V34.trou[0], V34.trou ? V34.trou[1] : 'aucun trou à éprouver');
 exiger('une histoire pas ouverte tombe quand le match part, et la suivante attend son repos', !!V34.histoire && V34.histoire[0], V34.histoire ? V34.histoire[1] : 'aucun matin d\'histoire gardé');
 exiger('une sauvegarde d\'avant la V34 se relit : à la feuille avec son affiche posée, au bureau, à l\'ouverture d\'un quart, au ballottage', !!V34.avant && V34.avant.length === 4 && V34.avant.every(x => x[1]), V34.avant ? V34.avant.map(([mot, bon]) => `${mot} : ${bon ? 'relue' : 'NON'}`).join(' · ') : 'aucun soir ordinaire gardé');
+exiger('une histoire sort à son moment : un gros match annoncé, le premier match d\'une ronde, sinon le lundi', ok('histoire'), dit('histoire') || Object.entries(A.vu.moments).map(([k, v]) => `${v} ${k}`).join(', ') || 'aucune histoire');
 exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonter ne fait jamais déborder le plafond', !!A.vu.ecole && A.vu.ecole[0], A.vu.ecole ? A.vu.ecole[1] : 'aucun match vu');
 // Le paquet de la run · bêta (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre), sur la copie d'un soir ordinaire
 // passée en bêta : il part du lot de départ, une carte achetée y entre tant qu'il y a de la place (les autres attendent à

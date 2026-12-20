@@ -1,0 +1,371 @@
+<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sur glace — les menus d'avant, de pendant et d'après le match</title><style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 400 800; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); }
+:root { --noir: #060507; --fond-1: #101015; --fond-2: #18181f; --filet: #2b2a33; --encre: #f2f4f7; --encre-2: #b6bdc8; --encre-3: #7d8594; --or: #d7b171; --bon: #46c98b; --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --a: #af1e2d; --a-ink: #fff; --a-2: #192168; --b: #fcb514; --b-ink: #111; --b-2: #111; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px clamp(12px, 3vw, 40px) 64px; background: #000; color: var(--encre); font: 500 15px/1.45 Manrope, system-ui, sans-serif; }
+.doc h1 { margin: 0 0 6px; font: 800 34px/1 var(--display); text-transform: uppercase; }
+.doc h2 { margin: 40px 0 6px; font: 800 24px/1.05 var(--display); text-transform: uppercase; color: var(--or); }
+.doc p, .doc li { max-width: 980px; color: var(--encre-2); } .doc b { color: var(--encre); }
+.rang { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; margin-top: 12px; }
+figure { margin: 0; } figcaption { margin-top: 8px; max-width: 390px; font: 700 14px/1.3 var(--display); color: var(--encre-2); }
+
+/* ---------- un téléphone ---------- */
+.tel { width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--noir); border-radius: 22px; outline: 1px solid var(--filet); display: grid; grid-template-rows: auto 1fr auto; }
+.tete { display: flex; align-items: center; gap: 8px; padding: 14px 12px 8px; }
+.x { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--filet); background: var(--fond-1); color: var(--encre); font-size: 18px; display: grid; place-items: center; flex: none; }
+.etapes { display: flex; gap: 4px; margin-left: auto; }
+.etapes span { font: 800 13px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 10px; border-radius: 999px; color: var(--encre-3); background: var(--fond-1); }
+.etapes span.ici { color: #111; background: var(--encre); }
+.milieu { min-height: 0; padding: 0 12px; display: flex; flex-direction: column; gap: var(--g, 10px); }
+.bas { display: flex; gap: 8px; padding: 10px 12px 22px; border-top: 1px solid var(--filet); background: var(--fond-1); }
+.btn { flex: 1; min-height: 52px; border-radius: 12px; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); font: 800 18px/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; display: grid; place-items: center; }
+.btn.go { background: var(--or); color: #191206; border-color: var(--or); flex: 1.6; }
+.btn small { display: block; font: 600 11px/1.2 Manrope; text-transform: none; letter-spacing: 0; opacity: 0.8; margin-top: 3px; }
+
+/* ---------- les clubs face à face ---------- */
+.face { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.club { border-radius: 14px; padding: 10px 8px 10px; text-align: center; position: relative; }
+.club.a { background: linear-gradient(160deg, var(--a), color-mix(in srgb, var(--a) 55%, #000)); color: var(--a-ink); box-shadow: inset 0 -4px 0 var(--a-2); }
+.club.b { background: linear-gradient(160deg, var(--b), color-mix(in srgb, var(--b) 60%, #000)); color: var(--b-ink); box-shadow: inset 0 -4px 0 var(--b-2); }
+.club .qui { font: 800 12px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+.club .ecu { width: 72px; height: 72px; margin: 6px auto 4px; border-radius: 50%; background: rgba(255,255,255,0.92); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+.club .ecu img { width: 58px; height: 58px; object-fit: contain; }
+.club .nom { font: 800 22px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.club .an { font: 700 14px/1.2 var(--display); opacity: 0.85; }
+.club .fl { position: absolute; top: 44px; width: 44px; height: 44px; display: grid; place-items: center; font: 800 26px/1 var(--display); opacity: 0.9; }
+.club .fl.g { left: 0; } .club .fl.d { right: 0; }
+.club .ov { margin: 8px auto 0; width: 76px; padding: 4px 0 2px; border-radius: 10px; background: rgba(0,0,0,0.28); }
+.club.b .ov { background: rgba(0,0,0,0.12); }
+.club .ov b { display: block; font: 800 40px/0.9 var(--display); }
+.club .ov small { font: 800 11px/1 var(--display); letter-spacing: 0.2em; }
+.saison { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.saison span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 10px; background: var(--fond-1); border: 1px solid var(--filet); font: 800 16px/1 var(--display); color: var(--encre-2); }
+.duel { border-radius: 14px; background: var(--fond-1); border: 1px solid var(--filet); padding: 6px 10px; }
+.ligne { display: grid; grid-template-columns: 30px 1fr 44px 1fr 30px; align-items: center; gap: 6px; height: 30px; }
+.ligne .n { font: 800 19px/1 var(--display); text-align: center; color: var(--encre-2); }
+.ligne .n.mieux { color: var(--encre); }
+.ligne .mot { font: 800 13px/1 var(--display); letter-spacing: 0.12em; text-align: center; color: var(--encre-3); }
+.barre { height: 8px; border-radius: 4px; background: #22222a; position: relative; overflow: hidden; }
+.barre i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.barre.g i { right: 0; background: var(--a); } .barre.d i { left: 0; background: var(--b); }
+.barre i.pale { opacity: 0.45; }
+.strat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.strat div { border-radius: 12px; border: 1px solid var(--filet); background: var(--fond-1); padding: 8px 10px; min-height: 60px; }
+.strat .t { font: 800 11px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--encre-3); }
+.strat .v { display: flex; align-items: center; justify-content: space-between; font: 800 20px/1.2 var(--display); text-transform: uppercase; margin-top: 4px; }
+.strat .v em { font-style: normal; color: var(--encre-3); font-size: 22px; }
+.strat .s { font-size: 12px; color: var(--encre-2); }
+
+/* ---------- les trios ---------- */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--fond-1); }
+.seg span { min-height: 40px; display: grid; place-items: center; border-radius: 9px; font: 800 15px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); }
+.seg span.ici { background: var(--a); color: #fff; }
+.titre { font: 800 12px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--encre-3); display: flex; justify-content: space-between; margin-top: 2px; }
+.unite { display: grid; gap: 6px; }
+.unite.t3 { grid-template-columns: 1fr 1fr 1fr; } .unite.t2 { grid-template-columns: 1fr 1fr; } .unite.t1 { grid-template-columns: 1fr; }
+.j { position: relative; min-height: 58px; border-radius: 10px; background: var(--fond-2); border: 1px solid var(--filet); padding: 5px 7px 4px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: 4px; }
+.j .p { font: 800 11px/1 var(--display); letter-spacing: 0.1em; color: var(--encre-3); }
+.j .nm { grid-column: 1 / 3; font: 800 16px/1.1 var(--display); text-transform: uppercase; white-space: nowrap; letter-spacing: -0.01em; }
+.j .o { grid-row: 1; grid-column: 2; justify-self: end; font: 800 24px/0.9 var(--display); }
+.j .c { grid-column: 1 / 3; display: flex; gap: 8px; font: 700 14px/1.2 var(--display); color: var(--encre-2); letter-spacing: 0.02em; }
+.j .c b { color: var(--encre); }
+.j.tenu { border-color: var(--or); box-shadow: 0 0 0 2px var(--or) inset; }
+.j.tenu::after { content: "⇄"; position: absolute; top: -9px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--or); color: #191206; font: 800 14px/22px var(--display); text-align: center; }
+.j.g { min-height: 52px; }
+.banc { display: flex; flex-wrap: wrap; gap: 6px; }
+.banc span { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: var(--fond-1); border: 1px solid var(--filet); font: 800 15px/1 var(--display); text-transform: uppercase; }
+.banc span b { color: var(--encre-2); font-size: 14px; }
+.aide { font-size: 13px; color: var(--encre-2); text-align: center; margin: 0; }
+
+/* ---------- les réglages ---------- */
+.reg { border-radius: 14px; background: var(--fond-1); border: 1px solid var(--filet); }
+.reg > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 6px 12px; border-top: 1px solid var(--filet); }
+.reg > div:first-child { border-top: 0; }
+.reg .l { font-weight: 700; } .reg .l small { display: block; font-weight: 500; font-size: 12px; color: var(--encre-3); }
+.pas { display: flex; gap: 4px; }
+.pas span { min-width: 44px; min-height: 40px; padding: 0 8px; display: grid; place-items: center; border-radius: 9px; background: var(--fond-2); font: 800 15px/1 var(--display); color: var(--encre-2); }
+.pas span.ici { background: var(--encre); color: #111; }
+.bascule { width: 52px; height: 30px; border-radius: 15px; background: #2a2a33; position: relative; flex: none; }
+.bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #777; }
+.bascule.oui { background: var(--bon); } .bascule.oui::after { left: 25px; background: #fff; }
+
+/* ---------- la pause, sur la glace figée ---------- */
+.gele { background: radial-gradient(ellipse at 50% 40%, #cfe3ef 0, #b9d2e2 40%, #8fb0c6 100%); }
+.gele::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 120px, rgba(190,40,50,0.5) 120px 124px), linear-gradient(transparent 0 46%, rgba(30,60,160,0.55) 46% 47%, transparent 47% 63%, rgba(30,60,160,0.55) 63% 64%, transparent 64%); }
+.voile { position: absolute; inset: 0; background: rgba(6,5,7,0.86); backdrop-filter: blur(3px); }
+.tel.gele > * { position: relative; } .tel.gele > .voile { position: absolute; } .tel.gele > .voile { position: absolute; }
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 12px 12px 6px; }
+.score .eq { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font: 800 20px/1 var(--display); }
+.score .eq.a { background: var(--a); color: #fff; } .score .eq.b { background: var(--b); color: #111; justify-content: flex-end; }
+.score .eq b { font-size: 30px; margin-left: auto; } .score .eq.b b { margin: 0 auto 0 0; }
+.score .h { text-align: center; font: 800 18px/1 var(--display); } .score .h small { display: block; font-size: 12px; color: var(--encre-3); letter-spacing: 0.1em; }
+.onglets { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--filet); }
+.onglets span { flex: 1; min-height: 44px; display: grid; place-items: center; font: 800 13px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); border-bottom: 3px solid transparent; }
+.onglets span.ici { color: var(--encre); border-color: var(--or); }
+table.st { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.st th, table.st td { height: 30px; padding: 0 4px; border-bottom: 1px solid var(--filet); }
+table.st thead th { font: 800 11px/1 var(--display); letter-spacing: 0.08em; color: var(--encre-3); text-align: right; }
+table.st thead th:first-child { text-align: left; }
+table.st td { text-align: right; font: 700 15px/1 var(--display); color: var(--encre-2); }
+table.st td:first-child { text-align: left; color: var(--encre); white-space: nowrap; }
+table.st td.ov { color: var(--encre); }
+table.st tr.sep td { border-top: 2px solid var(--filet); }
+table.st td i { font-style: normal; display: inline-block; width: 4px; height: 14px; border-radius: 2px; margin-right: 6px; vertical-align: -2px; }
+table.cmp td { text-align: center; font-size: 18px; color: var(--encre); } table.cmp th { font: 700 13px/1 Manrope; color: var(--encre-2); text-align: center; letter-spacing: 0; }
+table.cmp td.m { color: var(--encre-3); }
+.choix3 { display: grid; gap: 8px; }
+.choix3 div { border-radius: 12px; border: 1px solid var(--filet); background: var(--fond-1); padding: 10px 12px; min-height: 64px; }
+.choix3 div.ici { border-color: var(--or); box-shadow: 0 0 0 1px var(--or) inset; }
+.choix3 b { font: 800 19px/1.1 var(--display); text-transform: uppercase; } .choix3 p { margin: 2px 0 0; font-size: 13px; color: var(--encre-2); }
+
+/* ---------- l'après-match ---------- */
+.final { text-align: center; padding: 8px 12px 0; }
+.final .mot { font: 800 13px/1 var(--display); letter-spacing: 0.2em; color: var(--or); text-transform: uppercase; }
+.final .gros { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-top: 8px; }
+.final .gros .ecu { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.92); display: grid; place-items: center; margin: 0 auto; }
+.final .gros .ecu img { width: 50px; height: 50px; }
+.final .gros b { font: 800 56px/0.9 var(--display); }
+.final .gros b span { color: var(--encre-3); margin: 0 6px; }
+.etoiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.etoiles div { border-radius: 10px; background: var(--fond-2); padding: 6px 6px; text-align: center; border-top: 3px solid var(--or); }
+.etoiles i { font-style: normal; color: var(--or); font-size: 12px; letter-spacing: 2px; }
+.etoiles b { display: block; font: 800 16px/1.1 var(--display); text-transform: uppercase; }
+.etoiles small { font: 700 12px/1.2 var(--display); color: var(--encre-2); }
+.bas.quatre { display: grid; grid-template-columns: 1fr 1fr; }
+.bas.quatre .btn { min-height: 48px; }
+
+/* ---------- l'ordinateur ---------- */
+.ecran { width: 1440px; height: 900px; background: var(--noir); border-radius: 12px; outline: 1px solid var(--filet); display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+.ecran .milieu { padding: 0 48px; display: grid; grid-template-columns: 340px 1fr 340px; gap: 32px; align-items: start; }
+.ecran .club { padding: 20px; } .ecran .club .ecu { width: 140px; height: 140px; } .ecran .club .ecu img { width: 112px; height: 112px; }
+.ecran .club .nom { font-size: 34px; } .ecran .club .fl { top: 90px; font-size: 36px; }
+.ecran .duel { padding: 14px 24px; } .ecran .ligne { height: 46px; grid-template-columns: 44px 1fr 64px 1fr 44px; } .ecran .ligne .n { font-size: 26px; } .ecran .ligne .mot { font-size: 16px; } .ecran .barre { height: 12px; }
+.ecran .bas { padding: 14px 48px 22px; justify-content: flex-end; } .ecran .bas .btn { flex: 0 0 220px; }
+</style></head><body>
+<div class="doc">
+<h1>Sur glace — les menus d'avant, de pendant et d'après</h1>
+<p>JP, 19 déc. 2026 : <i>faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF</i> ; <i>voir avoir stratégies selon équipes. En gros, faire un vrai menu avant, pendant et après match</i>. Le feel de NHL 94 (les deux clubs face à face, gauche-droite pour changer de club, les lignes), une twist 2026 : du noir, les couleurs des clubs, des chiffres gros, rien par-dessus le jeu. Rien n'est copié de NHL 94 : ni image, ni mise en page.</p>
+<p>Les chiffres sont les vrais : le Canadien de 1976-77 contre les Bruins de 1970-71, tirés par <code>js/cotes-sur-100.js</code>. Les stratégies et les stats du match sont des exemples.</p>
+</div>
+
+<h2>Avant le match : trois pas, un bouton en bas</h2>
+<div class="rang">
+
+<figure><div class="tel" id="m-clubs">
+  <div class="tete"><span class="x">✕</span><div class="etapes"><span class="ici">Clubs</span><span>Trios</span><span>Match</span></div></div>
+  <div class="milieu">
+    <div class="face">
+      <div class="club a"><div class="qui">Toi</div><span class="fl g">‹</span><span class="fl d">›</span><div class="ecu"><img src="../../img/logos/MTL.svg" alt=""></div><div class="nom">Canadiens</div><div class="an">Montréal</div><div class="ov"><b>94</b><small>OV</small></div></div>
+      <div class="club b"><div class="qui">Eux</div><span class="fl g">‹</span><span class="fl d">›</span><div class="ecu"><img src="../../img/logos/BOS.svg" alt=""></div><div class="nom">Bruins</div><div class="an">Boston</div><div class="ov"><b>98</b><small>OV</small></div></div>
+    </div>
+    <div class="saison"><span>‹ 1976-77 ›</span><span>‹ 1970-71 ›</span></div>
+    <div class="duel">
+      <div class="ligne"><span class="n">91</span><span class="barre g"><i class="pale" style="width:91%"></i></span><span class="mot">ATT</span><span class="barre d"><i style="width:99%"></i></span><span class="n mieux">99</span></div>
+      <div class="ligne"><span class="n">89</span><span class="barre g"><i class="pale" style="width:89%"></i></span><span class="mot">DEF</span><span class="barre d"><i style="width:95%"></i></span><span class="n mieux">95</span></div>
+      <div class="ligne"><span class="n mieux">90</span><span class="barre g"><i style="width:90%"></i></span><span class="mot">GAR</span><span class="barre d"><i class="pale" style="width:80%"></i></span><span class="n">80</span></div>
+      <div class="ligne"><span class="n">86</span><span class="barre g"><i class="pale" style="width:86%"></i></span><span class="mot">PP</span><span class="barre d"><i style="width:93%"></i></span><span class="n mieux">93</span></div>
+      <div class="ligne"><span class="n mieux">91</span><span class="barre g"><i style="width:91%"></i></span><span class="mot">PK</span><span class="barre d"><i class="pale" style="width:90%"></i></span><span class="n">90</span></div>
+      <div class="ligne"><span class="n">96</span><span class="barre g"><i class="pale" style="width:96%"></i></span><span class="mot">VIT</span><span class="barre d"><i style="width:99%"></i></span><span class="n mieux">99</span></div>
+      <div class="ligne"><span class="n">87</span><span class="barre g"><i class="pale" style="width:87%"></i></span><span class="mot">ROB</span><span class="barre d"><i style="width:99%"></i></span><span class="n mieux">99</span></div>
+    </div>
+    <div class="strat">
+      <div><span class="t">Ta stratégie</span><span class="v"><em>‹</em>Équilibrée<em>›</em></span><span class="s">son jeu de 1976-77</span></div>
+      <div><span class="t">Leur stratégie</span><span class="v">Offensive</span><span class="s">lance, frappe</span></div>
+    </div>
+  </div>
+  <div class="bas"><span class="btn">🎲</span><span class="btn go">Les trios ›</span></div>
+</div><figcaption>1 · Les clubs. Gauche-droite change de club (la croix ou le bâton, ou ‹ › au doigt), haut-bas va de Toi à Eux ; la saison au-dessous. Huit cotes face à face, la meilleure allumée. Chaque club arrive avec la stratégie de son vrai jeu ; la tienne se change.</figcaption></figure>
+
+<figure><div class="tel" id="m-trios" style="--g:5px">
+  <div class="tete"><span class="x">‹</span><div class="etapes"><span>Clubs</span><span class="ici">Trios</span><span>Match</span></div></div>
+  <div class="milieu">
+    <div class="seg"><span class="ici">Canadiens</span><span>Bruins</span></div>
+    <div class="titre"><span>1er trio</span><span>OV · TIR · JEU · VIT</span></div>
+    <div class="unite t3">
+      <div class="j"><span class="p">AG</span><span class="o">92</span><span class="nm">Shutt</span><span class="c"><b>97</b>82<span>99</span></span></div>
+      <div class="j"><span class="p">C</span><span class="o">98</span><span class="nm">Lafleur</span><span class="c"><b>99</b>97<span>99</span></span></div>
+      <div class="j"><span class="p">AD</span><span class="o">89</span><span class="nm">Lemaire</span><span class="c"><b>92</b>84<span>87</span></span></div>
+    </div>
+    <div class="titre"><span>2e trio</span></div>
+    <div class="unite t3">
+      <div class="j"><span class="p">AG</span><span class="o">80</span><span class="nm">Houle</span><span class="c"><b>82</b>79<span>79</span></span></div>
+      <div class="j tenu"><span class="p">C</span><span class="o">82</span><span class="nm">Mahovlich</span><span class="c">71<b>95</b><span>82</span></span></div>
+      <div class="j"><span class="p">AD</span><span class="o">83</span><span class="nm">Cournoyer</span><span class="c"><b>92</b>79<span>82</span></span></div>
+    </div>
+    <div class="titre"><span>3e trio</span></div>
+    <div class="unite t3">
+      <div class="j"><span class="p">AG</span><span class="o">77</span><span class="nm">Lambert</span><span class="c"><b>82</b>77<span>74</span></span></div>
+      <div class="j"><span class="p">C</span><span class="o">80</span><span class="nm">Risebrough</span><span class="c">77<b>82</b><span>79</span></span></div>
+      <div class="j"><span class="p">AD</span><span class="o">75</span><span class="nm">Tremblay</span><span class="c">74<b>77</b><span>71</span></span></div>
+    </div>
+    <div class="titre"><span>Paires</span><span>OV · DÉF · ROB · JEU</span></div>
+    <div class="unite t2">
+      <div class="j"><span class="p">D</span><span class="o">94</span><span class="nm">Robinson</span><span class="c"><b>99</b>74<span>97</span></span></div>
+      <div class="j"><span class="p">D</span><span class="o">91</span><span class="nm">Lapointe</span><span class="c"><b>95</b>77<span>95</span></span></div>
+      <div class="j"><span class="p">D</span><span class="o">81</span><span class="nm">Savard</span><span class="c"><b>84</b>74<span>82</span></span></div>
+      <div class="j"><span class="p">D</span><span class="o">72</span><span class="nm">Nyrop</span><span class="c"><b>74</b>69<span>74</span></span></div>
+    </div>
+    <div class="unite t1"><div class="j g"><span class="p">Gardien · ARR</span><span class="o">97</span><span class="nm">Dryden</span><span class="c"><b>97</b></span></div></div>
+    <div class="titre"><span>Au banc</span></div>
+    <div class="banc"><span>Gainey <b>79</b></span><span>Jarvis <b>76</b></span><span>Roberts <b>74</b></span><span>Wilson <b>73</b></span><span>Bouchard <b>75</b></span><span>Larocque <b>84</b></span></div>
+  </div>
+  <div class="bas"><span class="btn">‹ Clubs</span><span class="btn go">Le match ›</span></div>
+</div><figcaption>2 · Les trios. Chaque joueur, son OV et les trois cotes de son poste. Touche un joueur (il s'allume), puis un autre : ils s'échangent, aussi avec le banc. Leur alignement se lit à « Bruins », sans s'échanger.</figcaption></figure>
+
+<figure><div class="tel" id="m-match">
+  <div class="tete"><span class="x">‹</span><div class="etapes"><span>Clubs</span><span>Trios</span><span class="ici">Match</span></div></div>
+  <div class="milieu">
+    <div class="titre"><span>Le match</span></div>
+    <div class="reg">
+      <div><span class="l">Périodes</span><span class="pas"><span>1</span><span class="ici">2</span><span>3</span><span>5</span></span></div>
+      <div><span class="l">Difficulté</span><span class="pas"><span>Facile</span><span class="ici">Normale</span><span>Difficile</span></span></div>
+      <div><span class="l">Deux joueurs<small>la deuxième manette joue Eux</small></span><span class="bascule"></span></div>
+    </div>
+    <div class="titre"><span>Les règles</span></div>
+    <div class="reg">
+      <div><span class="l">Hors-jeu</span><span class="bascule oui"></span></div>
+      <div><span class="l">Dégagement refusé</span><span class="bascule oui"></span></div>
+      <div><span class="l">Séries<small>la prolongation à cinq, autant qu'il en faut</small></span><span class="bascule"></span></div>
+    </div>
+    <div class="titre"><span>Tes commandes</span></div>
+    <div class="reg">
+      <div><span class="l">Au doigt</span><span class="pas"><span class="ici">Une main</span><span>Boutons</span></span></div>
+      <div><span class="l">Vibration</span><span class="bascule oui"></span></div>
+    </div>
+  </div>
+  <div class="bas"><span class="btn">‹ Trios</span><span class="btn go">Mise au jeu</span></div>
+</div><figcaption>3 · Le match. La durée, la difficulté, les règles et tes commandes ; la façon de jouer au doigt, qui n'était que dans la pause, se choisit avant. « Mise au jeu » ouvre la glace.</figcaption></figure>
+</div>
+
+<h2>Pendant : la pause</h2>
+<div class="rang">
+<figure><div class="tel gele" id="m-pause">
+  <div class="voile"></div>
+  <div style="display:grid;grid-template-rows:auto auto 1fr auto;height:844px">
+  <div class="score"><span class="eq a">MTL <b>2</b></span><span class="h">1:12<small>2e</small></span><span class="eq b"><b>1</b> BOS</span></div>
+  <div class="onglets"><span class="ici">Match</span><span>Joueurs</span><span>Trios</span><span>Stratégie</span><span>Commandes</span></div>
+  <div class="milieu" style="padding-top:12px">
+    <table class="st cmp"><tbody>
+      <tr><td>11</td><th>Tirs</th><td>8</td></tr>
+      <tr><td>1 en 2</td><th>Avantage numérique</th><td>0 en 1</td></tr>
+      <tr><td>9</td><th>Mises en échec</th><td>14</td></tr>
+      <tr><td>4</td><th>Tirs bloqués</th><td>2</td></tr>
+      <tr><td>6</td><th>Mises en jeu gagnées</th><td>5</td></tr>
+      <tr><td>87,5 %</td><th>% d'arrêts</th><td>81,8 %</td></tr>
+      <tr><td>2</td><th>Minutes de punition</th><td>4</td></tr>
+    </tbody></table>
+    <table class="st" style="margin-top:6px"><thead><tr><th>Par période</th><th>1</th><th>2</th><th>3</th><th>T</th></tr></thead><tbody>
+      <tr><td><i style="background:var(--a)"></i>Buts MTL</td><td>1</td><td>1</td><td>–</td><td class="ov">2</td></tr>
+      <tr><td><i style="background:var(--b)"></i>Buts BOS</td><td>1</td><td>0</td><td>–</td><td class="ov">1</td></tr>
+      <tr class="sep"><td><i style="background:var(--a)"></i>Tirs MTL</td><td>6</td><td>5</td><td>–</td><td class="ov">11</td></tr>
+      <tr><td><i style="background:var(--b)"></i>Tirs BOS</td><td>5</td><td>3</td><td>–</td><td class="ov">8</td></tr>
+    </tbody></table>
+    <span class="btn" style="flex:none;min-height:48px">Retirer le gardien</span>
+  </div>
+  <div class="bas"><span class="btn">Quitter</span><span class="btn go">Reprendre</span></div>
+  </div>
+</div><figcaption>4 · La pause, « Match ». Le pointage reste en haut, cinq onglets en dessous (la gâchette gauche-droite les tourne, comme les pages d'un jeu de la LNH). Reprendre sous le pouce.</figcaption></figure>
+
+<figure><div class="tel gele" id="m-joueurs">
+  <div class="voile"></div>
+  <div style="display:grid;grid-template-rows:auto auto 1fr auto;height:844px">
+  <div class="score"><span class="eq a">MTL <b>2</b></span><span class="h">1:12<small>2e</small></span><span class="eq b"><b>1</b> BOS</span></div>
+  <div class="onglets"><span>Match</span><span class="ici">Joueurs</span><span>Trios</span><span>Stratégie</span><span>Commandes</span></div>
+  <div class="milieu" style="padding-top:8px">
+    <div class="seg"><span class="ici">Canadiens</span><span>Bruins</span></div>
+    <table class="st"><thead><tr><th>Joueur</th><th>OV</th><th>B</th><th>A</th><th>T</th><th>MÉ</th><th>BL</th><th>TG</th></tr></thead><tbody>
+      <tr><td>Lafleur</td><td class="ov">98</td><td>1</td><td>1</td><td>4</td><td>0</td><td>0</td><td>1:31</td></tr>
+      <tr><td>Shutt</td><td class="ov">92</td><td>1</td><td>0</td><td>3</td><td>1</td><td>0</td><td>1:28</td></tr>
+      <tr><td>Lemaire</td><td class="ov">89</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1:29</td></tr>
+      <tr><td>Houle</td><td class="ov">80</td><td>0</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1:12</td></tr>
+      <tr><td>Mahovlich</td><td class="ov">82</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1:15</td></tr>
+      <tr><td>Cournoyer</td><td class="ov">83</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1:10</td></tr>
+      <tr><td>Lambert</td><td class="ov">77</td><td>0</td><td>0</td><td>0</td><td>2</td><td>0</td><td>0:54</td></tr>
+      <tr><td>Risebrough</td><td class="ov">80</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0:56</td></tr>
+      <tr><td>Tremblay</td><td class="ov">75</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0:52</td></tr>
+      <tr class="sep"><td>Robinson</td><td class="ov">94</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2:10</td></tr>
+      <tr><td>Lapointe</td><td class="ov">91</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>2:06</td></tr>
+      <tr><td>Savard</td><td class="ov">81</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1:41</td></tr>
+      <tr><td>Nyrop</td><td class="ov">72</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1:38</td></tr>
+      <tr class="sep"><td>Dryden <small style="color:var(--encre-3)">7 arrêts</small></td><td class="ov">97</td><td colspan="6">87,5 %</td></tr>
+    </tbody></table>
+  </div>
+  <div class="bas"><span class="btn">Quitter</span><span class="btn go">Reprendre</span></div>
+  </div>
+</div><figcaption>5 · La pause, « Joueurs ». Chacun son OV et son match : buts, passes, tirs, mises en échec, tirs bloqués, temps de glace (le moteur les compte déjà). Toucher un nom ne fait rien de plus : tout est là.</figcaption></figure>
+
+<figure><div class="tel gele" id="m-strategie">
+  <div class="voile"></div>
+  <div style="display:grid;grid-template-rows:auto auto 1fr auto;height:844px">
+  <div class="score"><span class="eq a">MTL <b>2</b></span><span class="h">1:12<small>2e</small></span><span class="eq b"><b>1</b> BOS</span></div>
+  <div class="onglets"><span>Match</span><span>Joueurs</span><span>Trios</span><span class="ici">Stratégie</span><span>Commandes</span></div>
+  <div class="milieu" style="padding-top:12px">
+    <div class="choix3">
+      <div><b>Offensive</b><p>Deux avants au filet, les défenseurs pincent à la bleue.</p></div>
+      <div class="ici"><b>Équilibrée</b><p>La surcharge du côté de la rondelle ; un défenseur pince un peu. Ton jeu de 1976-77.</p></div>
+      <div><b>Défensive</b><p>Un seul avant presse chez eux ; chez nous, tout le monde serré devant le filet.</p></div>
+    </div>
+    <p class="aide" style="text-align:left">Eux : Offensive, leur jeu de 1970-71.</p>
+  </div>
+  <div class="bas"><span class="btn">Quitter</span><span class="btn go">Reprendre</span></div>
+  </div>
+</div><figcaption>6 · La pause, « Stratégie ». La tienne se change en plein match ; la leur se lit. (Ce que chacune change au jeu est mesuré à part : voir la PR.)</figcaption></figure>
+</div>
+
+<h2>Après : le sommaire</h2>
+<div class="rang">
+<figure><div class="tel" id="m-fin">
+  <div class="final">
+    <div class="mot">Final · les Canadiens l'emportent</div>
+    <div class="gros"><span class="ecu"><img src="../../img/logos/MTL.svg" alt=""></span><b>4<span>–</span>2</b><span class="ecu"><img src="../../img/logos/BOS.svg" alt=""></span></div>
+  </div>
+  <div class="milieu" style="padding-top:10px">
+    <div class="onglets" style="padding:0"><span class="ici">Sommaire</span><span>Joueurs</span><span>Buts</span></div>
+    <table class="st"><thead><tr><th></th><th>1</th><th>2</th><th>3</th><th>T</th><th>Tirs</th></tr></thead><tbody>
+      <tr><td><i style="background:var(--a)"></i>MTL</td><td>1</td><td>1</td><td>2</td><td class="ov">4</td><td>17</td></tr>
+      <tr><td><i style="background:var(--b)"></i>BOS</td><td>1</td><td>0</td><td>1</td><td class="ov">2</td><td>13</td></tr>
+    </tbody></table>
+    <table class="st cmp"><tbody>
+      <tr><td>2 en 3</td><th>Avantage numérique</th><td>0 en 2</td></tr>
+      <tr><td>15</td><th>Mises en échec</th><td>21</td></tr>
+      <tr><td>9</td><th>Mises en jeu gagnées</th><td>8</td></tr>
+      <tr><td>84,6 %</td><th>% d'arrêts</th><td>76,5 %</td></tr>
+      <tr><td>4</td><th>Minutes de punition</th><td>6</td></tr>
+    </tbody></table>
+    <div class="titre"><span>Les trois étoiles</span></div>
+    <div class="etoiles">
+      <div><i>★</i><b>Lafleur</b><small>2 B · 1 A</small></div>
+      <div><i>★★</i><b>Dryden</b><small>11 arrêts</small></div>
+      <div><i>★★★</i><b>Esposito</b><small>1 B · 5 tirs</small></div>
+    </div>
+  </div>
+  <div class="bas quatre"><span class="btn go">Rejouer<small>les mêmes, même glace</small></span><span class="btn">Revanche<small>chez eux</small></span><span class="btn">Autres clubs</span><span class="btn">Menu</span></div>
+</div><figcaption>7 · Le sommaire. Le pointage par période et les tirs, l'avantage numérique, les mises en échec, les trois étoiles ; « Joueurs » est le tableau de la pause, « Buts » la liste. Rejouer, la revanche (les mêmes clubs, l'autre glace), d'autres clubs, le menu.</figcaption></figure>
+</div>
+
+<h2>À l'ordinateur</h2>
+<div class="rang">
+<figure><div class="ecran" id="m-large">
+  <div class="tete" style="padding:20px 48px"><span class="x">✕</span><div class="etapes"><span class="ici">Clubs</span><span>Trios</span><span>Match</span></div></div>
+  <div class="milieu">
+    <div><div class="club a"><div class="qui">Toi</div><span class="fl g">‹</span><span class="fl d">›</span><div class="ecu"><img src="../../img/logos/MTL.svg" alt=""></div><div class="nom">Canadiens</div><div class="an">Montréal · 1976-77</div><div class="ov"><b>94</b><small>OV</small></div></div>
+      <div class="strat" style="grid-template-columns:1fr;margin-top:12px"><div><span class="t">Ta stratégie</span><span class="v"><em>‹</em>Équilibrée<em>›</em></span></div></div></div>
+    <div class="duel">
+      <div class="ligne"><span class="n">91</span><span class="barre g"><i class="pale" style="width:91%"></i></span><span class="mot">ATT</span><span class="barre d"><i style="width:99%"></i></span><span class="n mieux">99</span></div>
+      <div class="ligne"><span class="n">89</span><span class="barre g"><i class="pale" style="width:89%"></i></span><span class="mot">DEF</span><span class="barre d"><i style="width:95%"></i></span><span class="n mieux">95</span></div>
+      <div class="ligne"><span class="n mieux">90</span><span class="barre g"><i style="width:90%"></i></span><span class="mot">GAR</span><span class="barre d"><i class="pale" style="width:80%"></i></span><span class="n">80</span></div>
+      <div class="ligne"><span class="n">86</span><span class="barre g"><i class="pale" style="width:86%"></i></span><span class="mot">PP</span><span class="barre d"><i style="width:93%"></i></span><span class="n mieux">93</span></div>
+      <div class="ligne"><span class="n mieux">91</span><span class="barre g"><i style="width:91%"></i></span><span class="mot">PK</span><span class="barre d"><i class="pale" style="width:90%"></i></span><span class="n">90</span></div>
+      <div class="ligne"><span class="n">96</span><span class="barre g"><i class="pale" style="width:96%"></i></span><span class="mot">VIT</span><span class="barre d"><i style="width:99%"></i></span><span class="n mieux">99</span></div>
+      <div class="ligne"><span class="n">87</span><span class="barre g"><i class="pale" style="width:87%"></i></span><span class="mot">ROB</span><span class="barre d"><i style="width:99%"></i></span><span class="n mieux">99</span></div>
+    </div>
+    <div><div class="club b"><div class="qui">Eux</div><span class="fl g">‹</span><span class="fl d">›</span><div class="ecu"><img src="../../img/logos/BOS.svg" alt=""></div><div class="nom">Bruins</div><div class="an">Boston · 1970-71</div><div class="ov"><b>98</b><small>OV</small></div></div>
+      <div class="strat" style="grid-template-columns:1fr;margin-top:12px"><div><span class="t">Leur stratégie</span><span class="v">Offensive</span><span class="s">lance, frappe</span></div></div></div>
+  </div>
+  <div class="bas"><span class="btn" style="flex:0 0 120px">🎲</span><span class="btn go">Les trios ›</span></div>
+</div><figcaption>À 1440 × 900 : les deux clubs aux bouts, les cotes au milieu.</figcaption></figure>
+</div>
+</body></html>

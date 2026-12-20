@@ -131,6 +131,8 @@ async function ouvrirLeMatch(uneMain) {
   await clic('[data-menu="glace"]');
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await attendre(300);
+  // l'avant-match en trois pas (19 déc. 2026) : les clubs, les trios, puis « Mise au jeu »
+  for (const pas of ['trios', 'match']) { await clic('[data-sg="avance"]'); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
   await clic('[data-sg="match"]');
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
   await clic('.sg-rideau [data-rideau]');

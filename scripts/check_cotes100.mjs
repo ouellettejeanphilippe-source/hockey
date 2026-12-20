@@ -1,0 +1,107 @@
+/*
+ * LES COTES SUR 100 SE JUGENT (19 déc. 2026 ; js/cotes-sur-100.js). Sur les 55 saisons, chaque club jouable à Sur glace
+ * (9 avants, 4 défenseurs, un gardien au moins) :
+ *
+ *   le calibrage    la moyenne et l'écart type de chaque mesure, remesurés, sont ceux de `CALIBRE` (à un dixième
+ *                   d'écart type près, l'écart type à 5 % près) : une saison neuve ou une formule changée le rougit,
+ *                   et le juge imprime les constantes à recopier ;
+ *   l'échelle       chaque cote entre 50 et 99 ; le club médian entre 75 et 80, le meilleur dans les 90, le pire
+ *                   sous 70 ; un joueur entre 40 et 99 ;
+ *   monotones       une cote sur 20 de plus chez un joueur ne baisse jamais ce qu'elle résume (l'attaque, la défense,
+ *                   le gardien, la vitesse, la robustesse, le désavantage, l'OV du club et du joueur) ;
+ *   les connus      les Oilers de 1984-85 et le Canadien de 1976-77 sont les premiers de leur saison et parmi les cinq
+ *                   premiers de leur décennie ; le PP vient des vraies stats du club dès 1977-78, de ses joueurs avant.
+ *
+ *   node scripts/check_cotes100.mjs      (trois secondes)
+ */
+import { exiger, borne, informer, verdict } from './verdict.mjs';
+import { shard, SAISONS } from './lib/shards.mjs';
+import { copieDeJoueur } from '../js/sim.js';
+import { estD } from '../js/util.js';
+import { alignementDeGlace, lireLAlignement, brutesDuClub, ecartsDuClub, clubSur100, joueurSur100, surCent, CALIBRE, COTES_DU_CLUB } from '../js/cotes-sur-100.js';
+
+const jouable = pool => pool.filter(p => p.p === 'F').length >= 9 && pool.filter(estD).length >= 4 && pool.some(p => p.p === 'G');
+const clubs = [];
+for (const s of SAISONS) {
+  const e = shard(s);
+  for (const [t, pool] of Object.entries(e.byTeam)) {
+    if (!jouable(pool)) continue;
+    const lu = lireLAlignement(alignementDeGlace(pool.map(copieDeJoueur)), e.players);
+    clubs.push({ s, t, lu, tous: e.players, an: e.an || null, b: brutesDuClub(lu, e.players, t, e.an || null), c: clubSur100(lu, e.players, t, e.an || null) });
+  }
+}
+informer('les clubs-saisons jouables', `${clubs.length} sur ${SAISONS.length} saisons`);
+
+// LE CALIBRAGE
+const stat = v => { const m = v.reduce((t, x) => t + x, 0) / v.length; return [m, Math.sqrt(v.reduce((t, x) => t + (x - m) ** 2, 0) / v.length)]; };
+const mesure = {};
+for (const k of ['att', 'def', 'gar', 'vit', 'rob', 'ppJoueurs', 'pk']) mesure[k] = stat(clubs.map(c => c.b[k]));
+// l'OV se combine des écarts types aux constantes remesurées
+const zs = clubs.map(c => { const z = k => (c.b[k] - mesure[k][0]) / mesure[k][1]; return 0.4 * z('att') + 0.35 * z('def') + 0.25 * z('gar'); });
+mesure.ov = stat(zs);
+const arrondi = ([m, et]) => `[${+m.toFixed(2)}, ${+et.toFixed(3)}]`;
+informer('le calibrage remesuré (à recopier dans `CALIBRE` s\'il a dérivé)', Object.entries(mesure).map(([k, v]) => `${k}: ${arrondi(v)}`).join(', '));
+for (const [k, [m, et]] of Object.entries(mesure)) {
+  const [m0, et0] = CALIBRE[k];
+  exiger(`le calibrage de ${k} est à jour`, Math.abs(m - m0) <= 0.1 * et && Math.abs(et - et0) <= 0.05 * et, `${arrondi([m, et])} mesuré, ${arrondi([m0, et0])} écrit`);
+}
+
+// L'ÉCHELLE
+const toutes = clubs.flatMap(c => COTES_DU_CLUB.map(k => c.c[k]));
+exiger('chaque cote d\'un club est entre 50 et 99', toutes.every(x => Number.isInteger(x) && x >= 50 && x <= 99), `${Math.min(...toutes)} à ${Math.max(...toutes)}`);
+const ov = clubs.map(c => c.c.ov).sort((a, b) => a - b);
+const q = p => ov[Math.min(ov.length - 1, Math.floor(ov.length * p))];
+informer('l\'OV des clubs : le pire, 10 %, 25 %, la médiane, 75 %, 90 %, 99 %, le meilleur', [ov[0], q(0.1), q(0.25), q(0.5), q(0.75), q(0.9), q(0.99), ov[ov.length - 1]].join(' · '));
+borne('le club médian', q(0.5), 75, 80);
+borne('le meilleur club de l\'histoire', ov[ov.length - 1], 90, 99);
+borne('le pire club de l\'histoire', ov[0], 55, 69);
+borne('le 1 % du haut', q(0.99), 88, 96);
+const joueurs = clubs.flatMap(c => [...c.lu.trios.flat().map(j => joueurSur100(j, 'F')), ...c.lu.paires.flat().map(j => joueurSur100(j, 'D')), ...(c.lu.gardien ? [joueurSur100(c.lu.gardien, 'G')] : [])]);
+const ovJ = joueurs.map(j => j.ov), cotesJ = joueurs.flatMap(j => j.cotes.map(x => x[1]));
+exiger('chaque cote d\'un joueur est entre 40 et 99', [...ovJ, ...cotesJ].every(x => x >= 40 && x <= 99), `${Math.min(...ovJ, ...cotesJ)} à ${Math.max(...ovJ, ...cotesJ)}`);
+const ovJt = ovJ.slice().sort((a, b) => a - b);
+informer('l\'OV des joueurs alignés : 10 %, la médiane, 90 %, le meilleur', [ovJt[Math.floor(ovJt.length * 0.1)], ovJt[Math.floor(ovJt.length / 2)], ovJt[Math.floor(ovJt.length * 0.9)], ovJt[ovJt.length - 1]].join(' · '));
+
+// MONOTONES : un cran de plus chez un joueur, jamais une cote de moins
+let fautes = 0, essais = 0;
+const copie = lu => ({ trios: lu.trios.map(t => t.map(j => ({ ...j }))), paires: lu.paires.map(t => t.map(j => ({ ...j }))), gardien: lu.gardien && { ...lu.gardien } });
+// [qui (un avant du 2e trio, le défenseur de la 1re paire, le gardien, l'avant au meilleur Désavantage), l'axe, ce qu'il monte]
+const RESUME = [['F', 'tir', ['att']], ['F', 'jeu', ['att']], ['F', 'cote', ['att', 'vit']], ['F', 'defense', ['def']], ['D', 'defense', ['def']], ['D', 'jeu', ['att', 'def']], ['D', 'cote', ['att', 'def', 'vit']], ['D', 'robustesse', ['def', 'rob']], ['PK', 'desavantage', ['pk']], ['G', 'arrets', ['gar', 'pk', 'ov']]];
+for (const c of clubs.filter((_, i) => i % 7 === 0)) {
+  const avant = ecartsDuClub(brutesDuClub(c.lu, c.tous, c.t, c.an));
+  for (const [qui, axe, ks] of RESUME) {
+    const lu = copie(c.lu);
+    const j = qui === 'G' ? lu.gardien : qui === 'D' ? lu.paires[0][0] : qui === 'PK' ? lu.trios.flat().sort((a, b) => b.desavantage - a.desavantage)[0] : lu.trios[1][1];
+    if (!j || j[axe] >= 20) continue;
+    const poste = qui === 'PK' ? 'F' : qui;
+    const ovAvant = joueurSur100(j, poste).ov;
+    j[axe]++;
+    const apres = ecartsDuClub(brutesDuClub(lu, c.tous, c.t, c.an));
+    const ovApres = joueurSur100(j, poste).ov;
+    essais++;
+    if (ks.some(k => apres[k] < avant[k] - 1e-12) || apres.ov < avant.ov - 1e-12 || ovApres < ovAvant) fautes++;
+    if (!ks.every(k => apres[k] > avant[k])) fautes++;
+  }
+}
+exiger('un cran de plus chez un joueur monte ce qu\'il résume et ne baisse rien', fautes === 0, `${fautes} faute(s) sur ${essais} essais`);
+exiger('l\'échelle d\'un joueur monte d\'un cran à l\'autre', Array.from({ length: 20 }, (_, i) => surCent(i + 1)).every((x, i, a) => !i || x > a[i - 1]), Array.from({ length: 20 }, (_, i) => surCent(i + 1)).join(' '));
+
+// LES CONNUS
+const an = s => parseInt(s, 10);
+const rangs = (c, L) => 1 + L.filter(x => x.c.ov > c.c.ov).length;
+const dire = c => `${c.s} ${c.t} : ${COTES_DU_CLUB.map(k => `${k.toUpperCase()} ${c.c[k]}`).join(', ')}`;
+for (const [s, t, d0] of [['1984-85', 'EDM', 1980], ['1976-77', 'MTL', 1970]]) {
+  const c = clubs.find(x => x.s === s && x.t === t);
+  if (!c) { exiger(`${s} ${t} existe`, false); continue; }
+  const saison = rangs(c, clubs.filter(x => x.s === s)), decennie = rangs(c, clubs.filter(x => an(x.s) >= d0 && an(x.s) < d0 + 10));
+  informer(`${s} ${t}`, `${dire(c)} — ${saison}e de sa saison, ${decennie}e de sa décennie`);
+  exiger(`${s} ${t} est le premier de sa saison`, saison === 1, `${saison}e`);
+  exiger(`${s} ${t} est parmi les cinq premiers de sa décennie`, decennie <= 5, `${decennie}e`);
+}
+const source = (s, t) => (clubs.find(x => x.s === s && x.t === t) || { c: { source: {} } }).c.source.pp;
+exiger('le PP vient des vraies stats du club dès 1977-78, des joueurs avant', source('1984-85', 'EDM') === 'club' && source('1976-77', 'MTL') === 'joueurs', `${source('1984-85', 'EDM')}, ${source('1976-77', 'MTL')}`);
+const tri = clubs.slice().sort((a, b) => b.c.ov - a.c.ov);
+informer('les cinq premiers de l\'histoire', tri.slice(0, 5).map(dire).join(' | '));
+informer('les trois derniers', tri.slice(-3).map(dire).join(' | '));
+for (const [s, t] of [['1995-96', 'DET'], ['2023-24', 'SJS'], ['1981-82', 'NYI']]) { const c = clubs.find(x => x.s === s && x.t === t); if (c) informer(`${s} ${t}`, dire(c)); }
+verdict('Les cotes sur 100');
