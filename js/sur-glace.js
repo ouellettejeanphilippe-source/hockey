@@ -1616,6 +1616,25 @@ function imageDeFoulee(eq, vue, phase, miroir, dessin) {
   sprites.set(cle, im);
   return im;
 }
+/*
+ * LA NETTETÉ (JP, 19 déc. 2026, sur carte : « Réduit une fois, lissé » ; docs/etude-animations-glace.md) : une planche de
+ * 96 px se dessine en `cote` px CSS, soit 147 px d'appareil au téléphone (× 1,53). Au plus proche, à chaque image, des
+ * pixels du dessin doublaient et d'autres non : les contours et les lames scintillaient. Elle est mise UNE fois à sa taille
+ * en pixels de l'appareil, gardée, puis copiée un pour un : agrandie d'abord au plus proche jusqu'au multiple entier
+ * au-dessus (le pixel reste carré), puis ramenée lissée à la taille juste. Une seule taille gardée par planche.
+ */
+const reduites = new WeakMap();
+function reduite(im, cote) {
+  const n = Math.max(1, Math.round(cote * taille.dpr)), deja = reduites.get(im);
+  if (deja && deja.n === n) return deja.c;
+  const m = Math.max(1, Math.ceil(n / im.width)) * im.width;
+  const net = document.createElement('canvas'); net.width = net.height = m;
+  const gn = net.getContext('2d'); gn.imageSmoothingEnabled = false; gn.drawImage(im, 0, 0, m, m);
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(net, 0, 0, n, n);
+  reduites.set(im, { n, c });
+  return c;
+}
 // Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
 function gesteSurGlace(s, pose, dir, gardien = false) {
   const vue = VUES[dir], casePose = GESTES_GLACE[pose]?.[vue];
@@ -1637,7 +1656,7 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
   cx.ellipse(p.x, p.y, (auSol ? 24 : gardien ? 27 : 20) * k, (auSol ? 10 : 5) * k,
     auSol ? dir * Math.PI / 4 : 0, 0, Math.PI * 2);
   cx.fill();
-  cx.drawImage(im, Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
+  cx.drawImage(reduite(im, tailleCase), Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
 function dessinerFoulee(s, pose, dir) {
@@ -1666,7 +1685,7 @@ function dessinerFoulee(s, pose, dir) {
     cx.stroke();
   }
   if (phase < 6 && (vue === 1 || vue === 4)) baton();
-  cx.drawImage(imageDeFoulee(s.equipe, vue, phase, miroir), x, y, tailleCase, tailleCase);
+  cx.drawImage(reduite(imageDeFoulee(s.equipe, vue, phase, miroir), tailleCase), x, y, tailleCase, tailleCase);
   if (phase < 6 && vue !== 1 && vue !== 4) baton();
   cx.restore();
 }
