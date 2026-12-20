@@ -1383,7 +1383,10 @@ function animer(v, now) {
     a.tir = now; a.frappe = (a.armee || 0) > TIR_FRAPPE * BATON.charge && now - (a.armeeA || 0) < 200; a.armee = 0;
   }
   else if (v.type === 'passe' && s) (s.anim || (s.anim = {})).passe = now;
-  else if (v.type === 'prise' && s && etat.match) {
+  else if (v.type === 'prise' && s && v.passe) {   // la prise d'une passe : l'amorti (`RECEPTION`), puis le nom en match
+    (s.anim || (s.anim = {})).recu = now;
+    if (etat.match) { const deja = anims.find(a => a.type === 'nom' && a.id === s.id); if (deja) deja.t0 = now; else anims.push({ type: 'nom', id: s.id, t0: now, dur: NOM }); }
+  } else if (v.type === 'prise' && s && etat.match) {
     const deja = anims.find(a => a.type === 'nom' && a.id === s.id);
     if (deja) deja.t0 = now; else anims.push({ type: 'nom', id: s.id, t0: now, dur: NOM });
   } else if (v.type === 'coup' && s) {
@@ -1978,7 +1981,7 @@ function reduite(im, cote) {
   return c;
 }
 // Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
-function gesteSurGlace(s, pose, dir, gardien = false) {
+function gesteSurGlace(s, pose, dir, gardien = false, penche = null) {
   const vue = VUES[dir], casePose = GESTES_GLACE[pose]?.[vue];
   if (!casePose) {
     // Une ancienne reprise peut encore demander une pose de la première planche.
@@ -1998,6 +2001,8 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
   cx.ellipse(p.x, p.y, (auSol ? 24 : gardien ? 27 : 20) * k, (auSol ? 10 : 5) * k,
     auSol ? dir * Math.PI / 4 : 0, 0, Math.PI * 2);
   cx.fill();
+  // `penche` { rot, tasse, dx } : le geste en temps (le lot 3 et suivants), autour des patins, comme `dessinerFoulee`
+  if (penche) { cx.translate(p.x + (penche.dx || 0) * k, p.y); cx.rotate(penche.rot || 0); cx.scale(1, 1 - (penche.tasse || 0)); cx.translate(-p.x, -p.y); cx.imageSmoothingEnabled = true; }
   cx.drawImage(reduite(im, tailleCase), Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
@@ -2085,9 +2090,25 @@ function patineur(s, now) {
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
   const dir = directionDe(cap);
-  if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir);
+  const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
+  if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1));
+  else if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir);
   else dessinerFoulee(s, pose, dir);
 }
+/*
+ * LES GESTES EN TEMPS sur une planche de `GESTES_GLACE` (le lot 3 ; JP, 20 déc. 2026) : la pose dit le geste et son temps
+ * (`recoit1`), `planche` l'image, `penche(s, temps)` la penche et le tassement autour des patins.
+ *   LA RÉCEPTION : 1, l'attente (la passe vient à lui : la lame ouverte sur la glace, le corps penché vers la rondelle) ;
+ *   2, l'amorti (`RECEPTION.amorti` ms après la prise d'une passe : tassé, un peu retenu).
+ */
+const RECEPTION = { loin: 7, penche: 0.09, amorti: 160 };   // m ; rad ; ms
+const GESTE_EN_TEMPS = {
+  recoit: { planche: 'passe', penche(s, t) {
+    if (t === 2) return { rot: -0.06 * Math.cos(angleEcran(s.cap)), tasse: 0.06 };
+    const R = etat.rondelle, dx = ecran(R.x, R.y).x - ecran(s.x, s.y).x;   // vers la rondelle qui vient, à l'écran
+    return { rot: RECEPTION.penche * Math.sign(dx) * Math.min(1, Math.abs(dx) / 40), tasse: 0.02 };
+  } },
+};
 /* Le côté de sa lame, celui du moteur (`s.lat`, + à sa droite) : sa main, ou l'autre côté quand il protège ou feinte. */
 const coteDeLame = s => Math.sign(s.lat || (s.p && s.p.main) || -1);
 function poseDe(s, now) {
@@ -2111,6 +2132,8 @@ function poseDe(s, now) {
     pose = `charge${1 + Math.min(2, Math.floor(3 * s.charge / BATON.charge))}`;
   }
   else if (anim.passe && now - anim.passe < 240) pose = 'passe';
+  else if (anim.recu && now - anim.recu < RECEPTION.amorti) pose = 'recoit2';   // LA RÉCEPTION : l'amorti, puis l'attente
+  else if (etat.rondelle.passeVers === s.id && etat.rondelle.porteur !== s.id && Math.hypot(etat.rondelle.x - s.x, etat.rondelle.y - s.y) < RECEPTION.loin) pose = 'recoit1';
   else if (s.elan > 0) pose = 'echec';
   else if (s.protege) pose = 'protege';   // la lame loin de côté, là où le moteur tient la rondelle
   else if (s.freine && v > 1.5) {   // L'ARRÊT HOCKEY : les lames en travers, en trois temps (`PENCHE`)
