@@ -129,6 +129,18 @@ export const AMELIORATIONS = {
   voir: { nom: 'Voir d\'avance', dit: 'À la feuille du soir, le meilleur joueur que ce club te tendrait s\'il tombe.', prix: [40] },
 };
 export const marcheDeLAmelioration = (m, k) => Math.min(AMELIORATIONS[k].prix.length, Math.max(0, (m.ameliorations || {})[k] || 0));
+/*
+ * CE QUE TES MÉDAILLES APPROCHENT AU CONTRÔLE (l'audit des modes, 19 déc. 2026 : la fin d'une run disait ce qu'elle
+ * rapporte, jamais à quoi ça sert) : la marche la moins chère qui reste — { cle, nom, marche (de 1), prix, manque } —, ou
+ * null quand tout est au bout. Entre deux marches au même prix, l'ordre d'`AMELIORATIONS`.
+ */
+export function prochaineMarche(m) {
+  const reste = Object.keys(AMELIORATIONS).filter(k => prixDeLAmelioration(m, k) != null);
+  if (!reste.length) return null;
+  const k = reste.reduce((a, b) => (prixDeLAmelioration(m, b) < prixDeLAmelioration(m, a) ? b : a));
+  const prix = prixDeLAmelioration(m, k);
+  return { cle: k, nom: AMELIORATIONS[k].nom, marche: marcheDeLAmelioration(m, k) + 1, prix, manque: Math.max(0, prix - (m.ecussons || 0)) };
+}
 /* Le prix de sa prochaine marche, ou null quand elle est au bout. */
 export const prixDeLAmelioration = (m, k) => AMELIORATIONS[k].prix[marcheDeLAmelioration(m, k)] ?? null;
 export function acheterUneAmelioration(k) {
