@@ -39,9 +39,12 @@
 import { SLOTS, getPersonKey, getPlayerKey, getPositionPenalty, penaliteAdaptee, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle } from '../js/run.js';
+  garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
+import { creerLaRun } from '../js/run.js';
+import { PIECE_DU_COACH } from '../js/pieces.js';
+import { controleDuMeta } from '../js/rogue.js';
 import { collectionNeuve, paquetDeDepart, COLLECTION } from '../js/collection.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 
@@ -395,6 +398,15 @@ const V34 = {};
 const empreinte = ({ r }) => JSON.stringify([r.pts, r.rang, r.coeurs, r.fin, r.R.matchs, r.R.ligue && r.R.ligue.fiches, r.R.jetons, r.R.banc, r.R.joueurs.map(j => j.k), r.R.histoires]);
 
 exiger('le repêchage : trois pièces avant le premier tour, vingt-trois tours', A.vu.bancAuPremierTour === 3 && A.vu.repeches === 23, `${A.vu.bancAuPremierTour} pièces, ${A.vu.repeches} tours`);
+{
+  // Le cartable de départ (JP, 19 déc. 2026 : *cartable de départ*, *fournis au plancher*) : à la toute première run, sous la
+  // retenue du club poche, un club modeste fournit dix-sept joueurs, chacun au salaire du plancher ; six tours restent.
+  const D = creerLaRun(DONNEES, { graine: 'v30:depart', coach: { cle: Object.keys(PIECE_DU_COACH)[0] }, controle: controleDuMeta({}), depart: true });
+  const fournis = effectifDe(D), auPlancher = fournis.every(p => prixDe(D, p) === RUN.REPECHAGE.PLANCHER), club = D.R.depart && D.clubs.find(c => c.s === D.R.depart.s && c.t === D.R.depart.t);
+  exiger('le cartable de départ : un club modeste fournit dix-sept joueurs au plancher, six tours restent',
+    !!club && club.rang <= RUN.DEPART.BANDE[1] && fournis.length === 17 && D.R.imposes.length === 17 && auPlancher && 23 - fournis.length === 6,
+    club ? `${club.t} ${club.s} (rang ${Math.round(100 * club.rang)} %) : ${fournis.length} fournis${auPlancher ? ', tous au plancher' : ''}` : 'aucun club');
+}
 exiger('le repêchage tient ses cases et son plafond', ok('repechage'), dit('repechage') || 'vingt-trois joueurs, personne deux fois');
 exiger('au départ, chaque patineur habillé joue à sa position', ok('positions'), dit('positions') || 'dix-huit cases, aucune hors position');
 exiger('la ligue : trente et un clubs, 82 matchs chacun, en équilibre, ses stats aussi (les tirs, les unités spéciales, les gardiens, tes joueurs)', ok('ligue'), dit('ligue'));
@@ -497,6 +509,21 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
     dit = fautesP.slice(0, 3).join(' · ') || dits.join(' ; ');
   }
   exiger('le pont des jetons : le boni, l\'adoucissant, le gars des bonis et l\'avance allègent ou retiennent, et le plafond ne bouge pas', !!G.siecle && !fautesP.length, dit);
+}
+// LA SAISON RATÉE DIT DE COMBIEN (l'audit des modes, 19 déc. 2026) : sur une copie d'un soir ordinaire, la run finie à son
+// rang ne dit rien de plus ; vidée de ses points, hors des seize, elle dit l'écart au dernier club des séries.
+{
+  const G = A.vu.gardes, ouvrir = R => ouvrirSeance(DONNEES, copie(R));
+  if (G.ordinaire) {
+    const S1 = ouvrir(G.ordinaire.R), dedans = classement(S1).indexOf(0) < RUN.LIGUE.PLACES;
+    finir(S1, 'quitte');
+    const S2 = ouvrir(G.ordinaire.R), F = S2.R.ligue.fiches[0];
+    F[1] += F[0] + F[2]; F[0] = 0; F[2] = 0; if (F[CLUB.VP]) F[CLUB.VP] = 0;
+    const seizieme = S2.R.ligue.fiches[classement(S2)[RUN.LIGUE.PLACES - 1]];
+    finir(S2, 'saison');
+    exiger('une saison ratée dit de combien : l\'écart au dernier club des séries ; dedans, rien', (dedans ? S1.R.fin.retard === null : S1.R.fin.retard >= 0) && S2.R.fin.retard === pointsDe(seizieme, S2.R) && S2.R.fin.retard > 0,
+      `${dedans ? 'dedans : rien' : `dehors : ${S1.R.fin.retard}`} ; vidée : à ${S2.R.fin.retard} points`);
+  } else exiger('une saison ratée dit de combien', false, 'aucun soir ordinaire gardé');
 }
 // Le destin, petit (V35, mécanique 12) : sur une copie, en bêta, sa chance forcée chaque matin. Chaque tuile se pose sans
 // briser la cédule (82 matchs par club, personne deux fois le même jour), fait ce qu'elle dit, et la run gardée puis relue

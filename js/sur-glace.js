@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -810,7 +810,10 @@ function vibrer(eq, quoi) {
   // Au doigt, c'est le premier humain qui tient le téléphone.
   if (!p && auDoigt && etat && eq === etat.humains[0] && navigator.vibrate) { try { navigator.vibrate(motif); } catch { /* un appareil sans vibreur */ } }
 }
-const tonJoueur = id => !!etat && Object.values(etat.controles).includes(id);
+// ton joueur : celui que tu tiens, ou que tu tenais au début de l'image — un coéquipier qui prend le rebond de ton tir dans la même
+// image devient ton joueur, et la vibration de ton tir se perdait (le raté « pendant qu'une passe arrivait » de `essai_glace_doigt`)
+let tenusAvant = [];
+const tonJoueur = id => !!etat && (Object.values(etat.controles).includes(id) || tenusAvant.includes(id));
 const equipeDe = id => { const s = etat.patineurs.find(p => p.id === id); return s ? s.equipe : null; };
 
 /* ---------- la boucle ---------- */
@@ -836,6 +839,7 @@ function boucle(now) {
   // Le coup de doigt attend un pas du moteur : à 120 Hz, une image sur quatre n'en fait aucun, et le geste s'y perdait
   // (comme pendant l'arrêt sur image) ; en pause, il ne vaut plus.
   const tAvant = etat.t;
+  tenusAvant = Object.values(etat.controles).filter(Boolean);
   const ev = pause || gel > 0 ? [] : avancer(etat, e, dt);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
@@ -857,13 +861,13 @@ function boucle(now) {
     else if (v.type === 'degagement') flash = { mot: 'Dégagement refusé', reste: 1.2 };
     else if (v.type === 'butRefuse') { flash = { mot: `But refusé · ${nomDe(v.qui)} ${v.genre === 'poussée du patin' ? 'l\'a poussée du patin' : 'a gêné le gardien'}`, reste: 2.6 }; secousse = { t0: now, dur: 200, amp: 2 }; }
     else if (v.type === 'vitre') flash = { mot: 'Par-dessus la vitre', reste: 1.2 };
-    else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · 2 min${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
+    else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · ${Math.round(mineure(etat.match))} s${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
     else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'bloc' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecRecu');
     else if (v.type === 'rudesse') secousse = { t0: now, dur: 120, amp: 2 };
     else if (v.type === 'gants') { secousse = { t0: now, dur: 250, amp: 3 }; for (const eq of etat.humains) vibrer(eq, 'echecRecu'); }
     else if (v.type === 'coup') { secousse = { t0: now, dur: 90, amp: 2 }; if (tonJoueur(v.qui)) vibrer(v.equipe, 'echecDonne'); }
-    else if (v.type === 'bagarre') flash = { mot: `${v.gagnant ? `${nomDe(v[v.gagnant])} gagne la bagarre` : 'Bagarre nulle'} · ${BAGARRE.minutes} min chacun`, reste: 2.4 };
+    else if (v.type === 'bagarre') flash = { mot: `${v.gagnant ? `${nomDe(v[v.gagnant])} gagne la bagarre` : 'Bagarre nulle'} · ${Math.round(mineure(etat.match) * PUNITION.majeure)} s chacun`, reste: 2.4 };
     else if (v.type === 'tirpunition') flash = { mot: `Tir de punition, ${nomDe(v.qui)}`, reste: 2.2 };
     else if (v.type === 'botte' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'periode') { flash = { mot: etat.match.prolongation ? (etat.match.series ? 'Prolongation' : 'Prolongation, 3 contre 3') : `Fin de la ${v.periode}${v.periode === 1 ? 're' : 'e'} période`, reste: 2.5 }; if (!etat.match.fini) ouvrirRideau('entracte', v.periode); }
