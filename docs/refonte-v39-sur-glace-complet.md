@@ -1,6 +1,21 @@
 # V39 — Sur glace au complet : moins arcade, des caméras au choix, un jeu de hockey entier
 
-Le devis, pas le code. Rien ne se code avant les réponses de JP (§ 11). Gabarit : `docs/gabarits/devis.md`. Le prototype et ses mesures : `prototypes/glace-cameras/` et `prototypes/glace-arcade/`.
+Le devis. **JP a tranché les douze questions, sur carte, les 19 et 20 déc. 2026 : ses réponses sont au § 0, et elles priment sur le reste du devis.** Gabarit : `docs/gabarits/devis.md`. Le prototype et ses mesures : `prototypes/glace-cameras/` et `prototypes/glace-arcade/`.
+
+## 0. Les décisions de JP (19 et 20 déc. 2026, sur carte)
+
+1. **L'ordre :** les caméras tout de suite, puis moins arcade (tranches 2, 3, 4, dans cet ordre).
+2. **La caméra par défaut au téléphone debout :** La 94 un cran plus loin (des joueurs de 53 px), sur son ressort, qu'il jugera à l'essai.
+3. **La télé :** en option, à l'ordinateur et au téléphone couché seulement.
+4. **Attaquer vers le haut :** un réglage, éteint par défaut.
+5. **Le principe :** oui, les mains de NHL 94, les résultats de la LNH.
+6. **Les échappées :** viser environ 1 par club et par match.
+7. **Les chutes :** l'échec voulu renverse environ 20 % du temps, et la collision de course ne renverse plus.
+8. **Les passes, et le principe de tout le pilier :** *Honnêtement, c'est pas 93 % des passes quand c'est un humain, vise pas trop la perfection, ça doit feel right, pas l'être.* On ne calibre ni sur l'IA contre l'IA, ni sur un chiffre de la LNH à atteindre. **On mesure avec un joueur humain simulé, on vise une fourchette crédible, et le dernier mot est au feel de JP à l'essai.** Les cibles du § 3.2 deviennent des fourchettes d'ordre de grandeur, jamais des bornes à atteindre au chiffre près.
+9. **Les modes :** *fully featured* lève la règle « exhibition seulement ». Tout vient : les tirs de barrage, l'entraînement guidé, la série 4 de 7, puis les séries et une saison courte.
+10. **Le look :** garder le pixel art, calmer les effets un à un.
+11. **L'annonceur :** non.
+12. **La reprise :** à la demande, plus les faits saillants.
 
 ## En bref
 
@@ -340,7 +355,7 @@ Classées par effet sur le plaisir. Chacune est une PR, son juge et ce qu'elle d
 - **Les menus** (les cotes sur 100, les trios, les stratégies par équipe, la pause et ses stats par joueur, le sommaire) : ils couvrent les stats et une part des options. La tranche 8 s'appuie dessus, sans les refaire.
 - **Les animations** (code, sprites générés, 3D) : la tranche 7 se fait avec elles. La télé (tranche 1) demande aux sprites des vues de côté : elle se fait avec les huit directions existantes, et l'agent dira si ses planches neuves en ajoutent.
 
-## 11. Les questions pour JP
+## 11. Les questions pour JP (tranchées : § 0)
 
 Chacune se suffit, avec le chiffre dont elle dépend. L'option recommandée vient en premier.
 
