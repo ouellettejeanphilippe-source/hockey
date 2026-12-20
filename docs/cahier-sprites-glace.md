@@ -290,3 +290,40 @@ Pas de tramage : des tons de plus. Toujours ≈ 0,8 Ko gzip par image.
 - À 46 px, l'écart se voit encore. On lit le visage et le casque du dessin actuel ; l'essai reste une forme voûtée, plus massive, presque vectorielle.
 - Le dessin par code fait bien **la charpente** : les poses, les proportions, les directions, le masque du club, la taille, la cohérence d'une image à l'autre. **Le détail**, lui, demande une main : un pixel artiste, ou le générateur qui repasse sur ces poses (l'invite (d) du § 8).
 - Mon avis : ne pas pousser le code plus loin sur le détail. Chaque ajout donne un gain plus petit que le précédent, et le résultat ne rejoindra pas un dessin fait à la main.
+
+## 10. La méthode retenue : partir des dessins actuels (Codixel)
+
+JP, 20 déc. 2026, sur carte : **« Partir de tes dessins actuels »**. Les planches de 96 px d'aujourd'hui sont à lui (il les a générées) et ont déjà le détail. Pas de photos, pas de pack, pas de générateur. La méthode suit le skill `codixel` : partir d'une référence, la monter à la taille voulue, poser des os, animer, **une étape à la fois, montrée et validée par JP**.
+
+1. **La glisse vers la droite**, refaite à partir de la planche actuelle (`FOULEES_GLACE`, la vue E, le temps 0). Faite, ci-dessous, en attente de JP.
+2. La foulée en 4 temps : la même planche, reposée sur le squelette de `pixel.mjs` pour les temps qui manquent.
+3. Le gardien en garde : la planche `GESTES_GLACE.garde`.
+4. Les autres directions.
+
+### Étape 1 : la glisse refaite (`prototypes/glace-sprites/retrace.mjs`)
+
+**Comment** :
+1. **Scale2x (EPX)** sur les lettres de la planche. Chaque pixel devient quatre, les diagonales s'affinent au lieu de faire des marches, aucune couleur n'est inventée. Les lettres restent des lettres : le masque du club tient.
+2. **La passe à la main**, à la nouvelle résolution :
+   - le contour noir, doublé par Scale2x, revient à 1 px ;
+   - le contour du chandail et du casque est teinté de sa matière, ailleurs c'est un brun très foncé plutôt que du noir ;
+   - un liseré de lumière en haut à gauche sur le chandail, le casque et la bande ;
+   - les tons isolés sont rangés.
+3. **La palette sobre** d'époque, aux couleurs du club ternies.
+
+**Les mesures (Codixel)** :
+- la case : 128 × 192, les patins à (52, 152) ;
+- le joueur : ≈ 110 px de haut ;
+- 19 couleurs ;
+- le contour : 0 bosse, 0 bande d'un pixel, 0 trou.
+
+**Les images** :
+- [cote-a-cote-x4.png](cahier-sprites-glace/etape1/cote-a-cote-x4.png) : la planche d'aujourd'hui grossie 4 fois, Scale2x seul, puis la retracée grossie 2 fois (la même taille à l'écran), et les deux à 1:1.
+- [telephone-390.png](cahier-sprites-glace/etape1/telephone-390.png) : au téléphone, La 94, à 46 px. De gauche à droite : aujourd'hui, la glisse refaite, puis aujourd'hui aux couleurs sobres.
+- [ordi-1440.png](cahier-sprites-glace/etape1/ordi-1440.png) : la même chose à l'ordinateur.
+
+**Le verdict, honnête : le détail tient, parce que c'est le même dessin ; il n'y en a pas plus.**
+- Le visage, le casque modelé, les plis, les gants et les patins sont tous là. À 1:1 et grossis, le trait est plus fin : 1 px au lieu de 2 à l'échelle, les diagonales sans marches.
+- **À 46 px au téléphone, les trois se ressemblent presque** : le gain du double de résolution ne se voit qu'en grand (à l'ordinateur avec La 94, ou grossi).
+- **Les proportions restent celles d'aujourd'hui** : trapues, la tête grosse. Le style sobre du cahier (≈ 6 têtes) demande de reposer le corps sur le squelette, à l'étape de la foulée ; c'est là que le détail devra se redessiner.
+- **Le bâton** n'est pas dans le dessin, comme aujourd'hui : pendant la foulée, le jeu le trace en code jusqu'à la lame du moteur. Les captures ne le montrent donc pas.

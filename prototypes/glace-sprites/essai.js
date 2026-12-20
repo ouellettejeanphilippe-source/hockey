@@ -90,5 +90,24 @@ async function comparer() {
   trois.forEach(([im, ancre, k], i) => poser(im, ancre, i * col + col * 0.3, y0 + 20 + haut, k));
   texte('Même hauteur de joueur, mêmes couleurs de club.', 6, y0 + haut + 50, 11, '#9aa3b5');
 }
+/* ?etape1 : Codixel, l'étape 1 (la glisse refaite à partir de la planche d'aujourd'hui, retrace.mjs) : dans le jeu, le
+   dessin d'aujourd'hui puis le nouveau, à la même hauteur ; le nouveau en brique, puis en marine (le masque tient). */
+async function etape1() {
+  const [c1, p1] = await Promise.all([fetch('./etape1/glisse-E.json').then(r => r.json()), fetch('./etape1/palette-brique.json').then(r => r.json())]);
+  const neuf = { im: grille(c1.lignes, p1, c1.largeur, c1.hauteur), ancre: c1.ancre }, kNeuf = haut / (neuf.im.y1 - neuf.im.y0);
+  // aujourd'hui avec la palette sobre aussi : seule la montée en taille change entre les deux
+  const ajSobre = grille(FOULEES_GLACE[2][0].split('|').map(l => l.replace(/\d+/g, n => '.'.repeat(+n))), p1, 96, 96);
+  cx.imageSmoothingEnabled = true; cx.drawImage(fond, 0, 0, W, H);
+  const sol = ORDI ? 226 : 222, xs = ORDI ? [420, 560, 700] : [80, 190, 300];
+  poser(auj, [39, 76], xs[0], sol, kAuj);
+  poser(neuf.im, neuf.ancre, xs[1], sol, kNeuf);
+  poser(ajSobre, [39, 76], xs[2], sol, kAuj);
+  const y = ORDI ? 858 : 716, x0 = ORDI ? 400 : 10;
+  if (ORDI) { cx.fillStyle = 'rgba(10,11,14,0.85)'; cx.fillRect(x0 - 10, y - 8, 600, 44); }
+  texte(ORDI ? 'En haut : aujourd’hui (96 px, couleurs du jeu), la glisse refaite (128 × 192),' : 'En haut : aujourd’hui (96 px), la glisse', x0, y);
+  texte(ORDI ? 'puis aujourd’hui aux couleurs sobres. Même hauteur de joueur.' : 'refaite (128 × 192), puis aujourd’hui aux', x0, y + 16);
+  if (!ORDI) { texte('couleurs sobres. Même hauteur de joueur.', x0, y + 32); texte(`Le joueur fait ${Math.round(haut)} px de haut (La 94).`, x0, y + 52, 12, '#9aa3b5'); }
+}
 if (q.has('compare')) comparer();
+else if (q.has('etape1')) etape1();
 else { const tour = t => { dessiner(t); requestAnimationFrame(tour); }; requestAnimationFrame(tour); }
