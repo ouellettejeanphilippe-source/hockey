@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -35,7 +35,7 @@ import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
 import { cellules, lignes } from './formation.js';
 import { nouvelleGraine, copieDeJoueur, badgesDe } from './sim.js';
-import { alignementDeGlace, lireLAlignement, lireLeJoueur, joueurSur100, clubSur100 } from './cotes-sur-100.js';
+import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN } from './util.js';
@@ -309,21 +309,22 @@ const STRATEGIE_MOTS = {
 };
 /*
  * L'ALIGNEMENT D'UN CÔTÉ (`alignementDeGlace`, js/cotes-sur-100.js), lu une fois par club-saison, puis tes échanges
- * (`choix.lignes[k]` : la clé du club et les quatorze places, trios, paires, gardien, dans l'ordre) ; un échange d'un
- * autre club, ou qui ne tient plus, ne s'applique pas.
+ * (`choix.lignes[k]` : la clé du club, les vingt places — quatre trios, trois paires, le partant et l'auxiliaire, dans
+ * l'ordre — et les unités spéciales) ; un échange d'un autre club, ou qui ne tient plus, ne s'applique pas.
  */
 const ALIGNES = new Map();
 const cleJ = p => String(p.id ?? p.n);
-const PLACES = 14;   // 3 trios de 3, 2 paires de 2, le gardien
-const sorteDeLaPlace = i => (i < 9 ? 'F' : i < 13 ? 'D' : 'G');
+const DEBUT_D = NB_TRIOS * 3, DEBUT_G = DEBUT_D + NB_PAIRES * 2, PLACES = DEBUT_G + 2;   // 4 trios de 3, 3 paires de 2, le partant et l'auxiliaire
+const sorteDeLaPlace = i => (i < DEBUT_D ? 'F' : i < DEBUT_G ? 'D' : 'G');
 const sorteDuJoueur = p => (p.p === 'G' ? 'G' : estD(p) ? 'D' : 'F');
-const placesDe = al => [...al.trios.flat(), ...al.paires.flat(), al.gardien];
+// une place vide reste une place (null) : l'ordre des places ne glisse jamais
+const placesDe = al => [...al.trios.flatMap(t => [0, 1, 2].map(i => t[i] || null)), ...al.paires.flatMap(t => [0, 1].map(i => t[i] || null)), al.gardien || null, al.auxiliaire || null];
 function reordonner(base, ids) {
   const tous = [...placesDe(base), ...base.banc.F, ...base.banc.D, ...base.banc.G].filter(Boolean);
   const par = new Map(tous.map(p => [cleJ(p), p]));
   if (!ids || ids.length !== PLACES || new Set(ids).size !== PLACES || !ids.every(i => par.has(i))) return null;
   const pris = ids.map(i => par.get(i)), reste = tous.filter(p => !pris.includes(p));
-  return { trios: [pris.slice(0, 3), pris.slice(3, 6), pris.slice(6, 9)], paires: [pris.slice(9, 11), pris.slice(11, 13)], gardien: pris[13], banc: { F: reste.filter(p => sorteDuJoueur(p) === 'F'), D: reste.filter(p => sorteDuJoueur(p) === 'D'), G: reste.filter(p => sorteDuJoueur(p) === 'G') } };
+  return { trios: Array.from({ length: NB_TRIOS }, (_, l) => pris.slice(l * 3, l * 3 + 3)), paires: Array.from({ length: NB_PAIRES }, (_, l) => pris.slice(DEBUT_D + l * 2, DEBUT_D + l * 2 + 2)), gardien: pris[DEBUT_G], auxiliaire: pris[DEBUT_G + 1], banc: { F: reste.filter(p => sorteDuJoueur(p) === 'F'), D: reste.filter(p => sorteDuJoueur(p) === 'D'), G: reste.filter(p => sorteDuJoueur(p) === 'G') } };
 }
 async function alignementDuCote(k) {
   const { saison, club: code } = choix[k], cle = `${saison}|${code}`;
@@ -334,7 +335,11 @@ async function alignementDuCote(k) {
   }
   const A = ALIGNES.get(cle), l = choix.lignes && choix.lignes[k];
   const al = (l && l.cle === cle && reordonner(A.base, l.ids)) || A.base;
-  return { ...A, cle, al, cotes: al === A.base ? A.cotes : clubSur100(lireLAlignement(al, A.tous), A.tous, code, A.an) };
+  // LES UNITÉS : les tiennes si chacun y est habillé, sinon celles des cotes (`unitesParDefaut`)
+  const habilles = new Map([...al.trios.flat(), ...al.paires.flat()].filter(Boolean).map(p => [cleJ(p), p]));
+  const tiennes = l && l.cle === cle && l.unites && ['an', 'dn'].every(g => (l.unites[g] || []).every(u => u.every(id => habilles.has(id))));
+  const unites = tiennes ? { an: l.unites.an.map(u => u.map(id => habilles.get(id))), dn: l.unites.dn.map(u => u.map(id => habilles.get(id))) } : unitesParDefaut(al, A.tous);
+  return { ...A, cle, al, unites, cotes: al === A.base ? A.cotes : clubSur100(lireLAlignement(al, A.tous), A.tous, code, A.an) };
 }
 const strategieDuCote = (k, style) => choix[CLE_STRATEGIE[k]] || style.strategie;
 /* Qui joue ce côté : toi, le joueur 2, ou eux. */
@@ -415,32 +420,60 @@ async function pasDesClubs(cotes) {
     <div class="sg-duel" role="table" aria-label="Les cotes sur 100">${lignes}</div>
     <div class="sg-strats">${strat('A')}${strat('B')}</div>`;
 }
-/* LES TRIOS : chaque joueur, son OV et les trois cotes de son poste ; deux touchers échangent. */
+/*
+ * LES TRIOS, EN TROIS ONGLETS (20 déc. 2026 ; JP, sur carte : *4 trios, 3 paires, 2 gardiens* et *unités spéciales*) :
+ *   Avants      les quatre trios, chaque joueur son OV et les trois cotes de son poste, le banc des avants
+ *   Défense     les trois paires, le partant et l'auxiliaire, le banc des défenseurs et des gardiens
+ *   Unités      deux unités d'avantage numérique (5) et deux de désavantage (4), chacune sa cote AN ou DN sur 100
+ * Deux touchers échangent deux joueurs de la même sorte, aussi avec le banc ; aux unités, touche une place puis le joueur
+ * habillé qui la prend (ou une autre place : elles s'échangent). Leur alignement se lit, sans se changer.
+ */
+const ONGLETS_TRIOS = [['avants', 'Avants'], ['defense', 'Défense'], ['unites', 'Unités']];
+let ongletDesTrios = 'avants';
 function pasDesTrios(cotes) {
-  const k = vuTrios, { al, tous } = cotes[k], change = peutChanger(k);
+  const k = vuTrios, { al, tous, unites } = cotes[k], change = peutChanger(k);
   const tuile = (p, i) => {
     if (!p) return '<span class="sg-j sg-j-vide"></span>';
     const sorte = sorteDeLaPlace(i), c = joueurSur100(lireLeJoueur(p, tous), sorte);
-    const poste = sorte === 'F' ? ['AG', 'C', 'AD'][i % 3] : sorte === 'D' ? 'D' : 'G';
+    const poste = sorte === 'F' ? ['AG', 'C', 'AD'][i % 3] : sorte === 'D' ? 'D' : i === DEBUT_G ? 'Partant' : 'Auxiliaire';
     const tenuIci = tenuTrio && tenuTrio.k === k && tenuTrio.place === i;
-    return `<button type="button" class="sg-j${tenuIci ? ' sg-tenu' : ''}" data-sg="place" data-v="${i}" data-focus="place-${i}"${i === 0 ? ' data-focus-premier' : ''}${change ? '' : ' disabled'} aria-label="${esc(poste)} ${esc(p.n)}, OV ${c.ov}${c.cotes.map(([m, n]) => `, ${m} ${n}`).join('')}"><span class="sg-j-p">${poste}</span><b class="sg-j-ov">${c.ov}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span><span class="sg-j-c">${c.cotes.map(([, n]) => `<span>${n}</span>`).join('')}</span></button>`;
+    return `<button type="button" class="sg-j${tenuIci ? ' sg-tenu' : ''}" data-sg="place" data-v="${i}" data-focus="place-${i}"${i === 0 || i === DEBUT_D ? ' data-focus-premier' : ''}${change ? '' : ' disabled'} aria-label="${esc(poste)} ${esc(p.n)}, OV ${c.ov}${c.cotes.map(([m, n]) => `, ${m} ${n}`).join('')}"><span class="sg-j-p">${poste}</span><b class="sg-j-ov">${c.ov}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span><span class="sg-j-c">${c.cotes.map(([, n]) => `<span>${n}</span>`).join('')}</span></button>`;
   };
   const places = placesDe(al);
-  const trio = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 'er'} trio${l ? '' : '<small>OV · TIR · JEU · VIT</small>'}</h3><div class="sg-unite sg-u3">${[0, 1, 2].map(j => tuile(places[l * 3 + j], l * 3 + j)).join('')}</div>`;
-  const banc = [...al.banc.F, ...al.banc.D, ...al.banc.G];
   const auBanc = p => {
     const s = sorteDuJoueur(p), c = joueurSur100(lireLeJoueur(p, tous), s), cle = `b:${cleJ(p)}`;
     const tenuIci = tenuTrio && tenuTrio.k === k && tenuTrio.place === cle;
     return `<button type="button" class="sg-banc-j${tenuIci ? ' sg-tenu' : ''}" data-sg="place" data-v="${esc(cle)}" data-focus="${esc(cle)}"${change ? '' : ' disabled'} aria-label="Au banc : ${esc(p.n)}, ${s === 'G' ? 'gardien' : s === 'D' ? 'défenseur' : 'avant'}, OV ${c.ov}">${esc(nomCourt(p.n))}<small>${s === 'F' ? '' : s} ${c.ov}</small></button>`;
   };
+  const banc = L => (L.length ? `<h3 class="sg-titre-u">Au banc</h3><div class="sg-banc">${L.map(auBanc).join('')}</div>` : '');
+  let corps;
+  if (ongletDesTrios === 'avants') {
+    const trio = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 'er'} trio${l ? '' : '<small>OV · TIR · JEU · VIT</small>'}</h3><div class="sg-unite sg-u3">${[0, 1, 2].map(j => tuile(places[l * 3 + j], l * 3 + j)).join('')}</div>`;
+    corps = Array.from({ length: NB_TRIOS }, (_, l) => trio(l)).join('') + banc(al.banc.F);
+  } else if (ongletDesTrios === 'defense') {
+    const paire = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 're'} paire${l ? '' : '<small>OV · DÉF · ROB · JEU</small>'}</h3><div class="sg-unite sg-u2">${[0, 1].map(j => tuile(places[DEBUT_D + l * 2 + j], DEBUT_D + l * 2 + j)).join('')}</div>`;
+    corps = Array.from({ length: NB_PAIRES }, (_, l) => paire(l)).join('')
+      + `<h3 class="sg-titre-u">Les gardiens<small>OV · ARR</small></h3><div class="sg-unite sg-u2">${tuile(places[DEBUT_G], DEBUT_G)}${tuile(places[DEBUT_G + 1], DEBUT_G + 1)}</div>`
+      + banc([...al.banc.D, ...al.banc.G]);
+  } else {
+    const coteU = (p, genre) => surCent(lireLeJoueur(p, tous)[genre === 'an' ? 'avantage' : 'desavantage']);
+    const unite = (genre, u, n) => `<h3 class="sg-titre-u">${genre === 'an' ? 'Avantage numérique' : 'Désavantage numérique'} · ${n + 1}${n ? 'e' : 're'} unité${n ? '' : `<small>${genre === 'an' ? 'AN' : 'DN'} sur 100</small>`}</h3>
+      <div class="sg-unite sg-u${u.length}">${u.map((p, j) => {
+        const v = `${genre}:${n}:${j}`, tenuIci = tenuUnite && tenuUnite.k === k && tenuUnite.v === v, s = sorteDuJoueur(p);
+        return `<button type="button" class="sg-ju${tenuIci ? ' sg-tenu' : ''}" data-sg="unite" data-v="${v}" data-focus="u-${v}"${change ? '' : ' disabled'} aria-label="${esc(p.n)}, ${s === 'D' ? 'défenseur' : 'avant'}, ${genre === 'an' ? 'Avantage' : 'Désavantage'} ${coteU(p, genre)}"><span class="sg-j-p">${s === 'D' ? 'D' : 'A'}</span><b class="sg-j-ov">${coteU(p, genre)}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span></button>`;
+      }).join('')}</div>`;
+    const habilles = tenuUnite && tenuUnite.k === k ? [...al.trios.flat(), ...al.paires.flat()].filter(Boolean) : [];
+    const genre = tenuUnite && tenuUnite.v.split(':')[0];
+    // une place tenue : seulement les unités de son genre, puis qui peut la prendre (tout tient à 390 × 844)
+    corps = (genre !== 'dn' ? unites.an.map((u, n) => unite('an', u, n)).join('') : '') + (genre !== 'an' ? unites.dn.map((u, n) => unite('dn', u, n)).join('') : '')
+      + (habilles.length ? `<h3 class="sg-titre-u">Qui prend la place</h3><div class="sg-banc">${habilles.map(p => `<button type="button" class="sg-banc-j" data-sg="habille" data-v="${esc(cleJ(p))}" data-focus="h-${esc(cleJ(p))}">${esc(nomCourt(p.n))}<small>${sorteDuJoueur(p) === 'D' ? 'D ' : ''}${coteU(p, genre)}</small></button>`).join('')}</div>` : '');
+  }
   const segment = ['A', 'B'].map(x => `<button type="button" class="sg-seg${x === k ? ' sg-ici' : ''}" data-sg="vu" data-v="${x}" data-focus="vu-${x}" aria-pressed="${x === k}" style="--eq-bg:${ctxJeu.band(choix[x].club, choix[x].saison).bg};--eq-ink:${ctxJeu.band(choix[x].club, choix[x].saison).ink}">${esc(ctxJeu.nom(choix[x].club))}</button>`).join('');
-  const dit = motTrios || (change ? (tenuTrio ? 'Touche celui avec qui il change de place.' : 'Touche un joueur, puis un autre : ils changent de place.') : 'Leur alignement : il se lit, il ne se change pas.');
-  return `<div class="sg-segs">${segment}</div>
-    ${[0, 1, 2].map(trio).join('')}
-    <h3 class="sg-titre-u">Paires et gardien<small>OV · DÉF · ROB · JEU</small></h3>
-    <div class="sg-unite sg-u3 sg-arriere">${[9, 10, 13, 11, 12].map(i => tuile(places[i], i)).join('')}</div>
-    ${banc.length ? `<h3 class="sg-titre-u">Au banc</h3><div class="sg-banc">${banc.map(auBanc).join('')}</div>` : ''}
-    <p class="sg-dit" aria-live="polite">${esc(dit)}</p>`;
+  const onglets = ONGLETS_TRIOS.map(([o, m]) => `<button type="button" class="sg-seg${o === ongletDesTrios ? ' sg-ici sg-ici-neutre' : ''}" data-sg="ongletT" data-v="${o}" data-focus="ot-${o}" aria-pressed="${o === ongletDesTrios}">${m}</button>`).join('');
+  const dit = motTrios || (!change ? 'Leur alignement : il se lit, il ne se change pas.'
+    : ongletDesTrios === 'unites' ? (tenuUnite ? 'Touche le joueur qui prend cette place, ou une autre place.' : 'Touche une place, puis le joueur qui la prend.')
+      : tenuTrio ? 'Touche celui avec qui il change de place.' : 'Touche un joueur, puis un autre : ils changent de place.');
+  return `<div class="sg-segs">${segment}</div><div class="sg-segs sg-segs3">${onglets}</div>${corps}<p class="sg-dit" aria-live="polite">${esc(dit)}</p>`;
 }
 /* Un toucher aux trios : le premier tient un joueur, le second l'échange avec lui (les avants entre eux, les défenseurs, les gardiens). */
 async function toucherUnePlace(v) {
@@ -459,7 +492,35 @@ async function toucherUnePlace(v) {
   if (typeof a === 'number' && typeof b === 'number') [ids[a], ids[b]] = [ids[b], ids[a]];
   else { const i = typeof a === 'number' ? a : b, j = typeof a === 'number' ? b : a; ids[i] = j.slice(2); }
   if (ids.some(x => !x)) { motTrios = 'Cet alignement a une place vide : il ne se change pas.'; return; }
-  choix.lignes = { ...(choix.lignes || {}), [k]: { cle, ids } };
+  const avant = choix.lignes && choix.lignes[k];
+  choix.lignes = { ...(choix.lignes || {}), [k]: { cle, ids, unites: avant && avant.cle === cle ? avant.unites : null } };
+  ecrire(choix);
+}
+/*
+ * Un toucher aux unités spéciales : une place (« an:0:2 »), puis un joueur habillé qui la prend, ou une autre place de la
+ * même sorte d'unité (elles s'échangent). Un joueur déjà dans l'unité y change de place avec celui qu'il remplace.
+ */
+let tenuUnite = null;     // { k, v } : la place d'unité touchée en premier
+async function toucherUneUnite(quoi, v) {
+  const k = vuTrios;
+  motTrios = '';
+  const { al, cle, unites } = await alignementDuCote(k);
+  const ids = { an: unites.an.map(u => u.map(cleJ)), dn: unites.dn.map(u => u.map(cleJ)) };
+  if (quoi === 'unite') {
+    if (!tenuUnite || tenuUnite.k !== k) { tenuUnite = { k, v }; return; }
+    if (tenuUnite.v === v) { tenuUnite = null; return; }
+    const [g1, n1, j1] = tenuUnite.v.split(':'), [g2, n2, j2] = v.split(':');
+    tenuUnite = null;
+    if (g1 !== g2) { motTrios = 'Une place d\'avantage ne s\'échange qu\'avec une place d\'avantage (de même au désavantage).'; return; }
+    [ids[g1][n1][j1], ids[g2][n2][j2]] = [ids[g2][n2][j2], ids[g1][n1][j1]];
+  } else {
+    if (!tenuUnite || tenuUnite.k !== k) return;
+    const [g, n, j] = tenuUnite.v.split(':');
+    tenuUnite = null;
+    const u = ids[g][n], deja = u.indexOf(v);
+    if (deja >= 0) [u[deja], u[j]] = [u[j], u[deja]]; else u[j] = v;
+  }
+  choix.lignes = { ...(choix.lignes || {}), [k]: { cle, ids: placesDe(al).map(p => (p ? cleJ(p) : '')), unites: ids } };
   ecrire(choix);
 }
 /* LE MATCH : la durée, la difficulté, les règles, tes commandes. */
@@ -496,8 +557,10 @@ function brancherLAccueil() {
       if (q === 'avance' || q === 'recule') { pas = PAS[Math.max(0, Math.min(PAS.length - 1, PAS.indexOf(pas) + (q === 'avance' ? 1 : -1)))]; tenuTrio = null; motTrios = ''; }
       else if (q === 'hasard') await tirer('B');
       else if (q === 'club' || q === 'saison' || q === 'strat') await tourner(q, k, Number(v));
-      else if (q === 'vu') { vuTrios = v; tenuTrio = null; motTrios = ''; }
+      else if (q === 'vu') { vuTrios = v; tenuTrio = null; tenuUnite = null; motTrios = ''; }
       else if (q === 'place') await toucherUnePlace(v);
+      else if (q === 'unite' || q === 'habille') await toucherUneUnite(q, v);
+      else if (q === 'ongletT') { ongletDesTrios = v; tenuTrio = null; tenuUnite = null; motTrios = ''; }
       else if (q === 'reglage') choix[b.dataset.cle] = b.dataset.cle === 'uneMain' ? v === 'true' : b.dataset.cle === 'periode' ? Number(v) : v;
       else if (q === 'bascule') choix[b.dataset.cle] = !choix[b.dataset.cle];
       ecrire(choix);
@@ -608,20 +671,22 @@ function iconeDuBadge(p) {
   return b ? b.ico : null;
 }
 /*
- * L'alignement de l'avant-match (`alignementDuCote` : celui que la ligue bâtirait, `autoRoster`, et tes échanges) : trois
- * trios, deux paires, le partant. Ce que le moteur lit de chacun (`lireLeJoueur`, js/cotes-sur-100.js : les cotes sur 20
+ * L'alignement de l'avant-match (`alignementDuCote` : celui que la ligue bâtirait, `autoRoster`, et tes échanges) : quatre
+ * trios, trois paires, le partant et l'auxiliaire, et les unités spéciales. Ce que le moteur lit de chacun (`lireLeJoueur`, js/cotes-sur-100.js : les cotes sur 20
  * de js/niveaux.js, son poids, sa main, sa rudesse) devient ses paramètres physiques (js/physique.js) — les mêmes que ses
  * cotes sur 100 résument.
  */
 async function club(cote) {
   const { saison, club: code } = choix[cote];
-  const { al, tous, style } = await alignementDuCote(cote);
+  const { al, tous, style, unites } = await alignementDuCote(cote);
   const patineurs = [];
   const aligner = (p, poste, ligne) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), visage: p.id, badge: iconeDuBadge(p), poste, ligne, p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
   al.trios.forEach((t, l) => t.forEach((p, i) => aligner(p, ['AG', 'C', 'AD'][i], l)));
   al.paires.forEach((t, l) => t.forEach(p => aligner(p, 'D', l)));
-  const g = al.gardien;
-  return { nom: ctxJeu.nom(code), tag: code, annee: parseInt(saison, 10) || null, patineurs, style, gardien: g ? { nom: nomCourt(g.n), visage: g.id, p: parametresDuGardien({ arrets: lireLeJoueur(g, tous).arrets }) } : { nom: 'le gardien', p: parametresDuGardien() } };
+  const g = al.gardien, x = al.auxiliaire;
+  const gardien = q => ({ nom: nomCourt(q.n), visage: q.id, p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets }) });
+  return { nom: ctxJeu.nom(code), tag: code, annee: parseInt(saison, 10) || null, patineurs, style, gardien: g ? gardien(g) : { nom: 'le gardien', p: parametresDuGardien() }, auxiliaire: x ? gardien(x) : null,
+    unites: { an: unites.an.map(u => u.map(p => p.id)), dn: unites.dn.map(u => u.map(p => p.id)) } };
 }
 
 /* Les chandails, les écussons et les noms des deux clubs de `choix` ; faux si l'écran s'est fermé entre-temps. */
@@ -795,7 +860,7 @@ function montrerLOnglet(k) {
 /* MATCH : les stats des deux clubs côte à côte, l'avantage numérique, les buts et les tirs par période. */
 function ongletMatch() {
   return `<table class="sg-cmp"><tbody>${lignesDeStats()}</tbody></table>${tableauDesPeriodes()}
-    ${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq); return `<button type="button" class="btn sg-pause-l" data-pause="gardien" data-eq="${eq}" data-focus="gardien-${eq}">${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''}</button>`; }).join('')}`;
+    ${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq), aux = etat.equipes[eq].auxiliaire, de = etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''; return `<button type="button" class="btn sg-pause-l" data-pause="gardien" data-eq="${eq}" data-focus="gardien-${eq}">${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${de}</button>${aux ? `<button type="button" class="btn sg-pause-l" data-pause="releve" data-eq="${eq}" data-focus="releve-${eq}">${esc(aux.nom)} au filet${de}</button>` : ''}`; }).join('')}`;
 }
 /* Les buts et les tirs de chaque club, période par période (les tirs comptés par l'écran, `suivi`). */
 function tableauDesPeriodes() {
@@ -811,10 +876,10 @@ function tableauDesPeriodes() {
 /* JOUEURS : chacun son OV et son match, les patineurs dans l'ordre de la glace, puis le gardien. */
 function ongletJoueurs() {
   const table = eq => {
-    const S = etat.patineurs.filter(s => s.equipe === eq).sort(parLigne), g = etat.gardiens.find(x => x.equipe === eq);
+    const S = etat.patineurs.filter(s => s.equipe === eq).sort(parLigne), g = etat.gardiens.find(x => x.equipe === eq), aux = etat.equipes[eq].auxiliaire;
     const rang = s => `<tr${s.poste === 'D' && s.ligne === 0 && s === S.find(x => x.poste === 'D') ? ' class="sg-sep"' : ''}><td>${esc(s.nom)}</td><td class="sg-ov-c">${ovDe(s.id)}</td><td>${s.stats.buts}</td><td>${s.stats.aides}</td><td>${s.stats.tirs}</td><td>${s.stats.echecs}</td><td>${s.stats.blocs}</td><td>${horloge(s.stats.tg)}</td></tr>`;
     return `<table class="sg-joueurs" data-eq="${eq}"${eq === vuJoueurs ? '' : ' hidden'}><thead><tr><th>Joueur</th><th>OV</th><th><abbr title="Buts">B</abbr></th><th><abbr title="Passes">A</abbr></th><th><abbr title="Tirs au but">T</abbr></th><th><abbr title="Mises en échec">MÉ</abbr></th><th><abbr title="Tirs bloqués">BL</abbr></th><th><abbr title="Temps de glace">TG</abbr></th></tr></thead>
-      <tbody>${S.map(rang).join('')}<tr class="sg-sep"><td>${esc(g.nom)} <small>${g.arrets} arrêt${g.arrets > 1 ? 's' : ''}</small></td><td class="sg-ov-c">${ovDe(`G:${eq}`)}</td><td colspan="6">${pctArrets(eq)}</td></tr></tbody></table>`;
+      <tbody>${S.map(rang).join('')}<tr class="sg-sep"><td>${esc(g.nom)} <small>${g.arrets} arrêt${g.arrets > 1 ? 's' : ''}</small></td><td class="sg-ov-c">${ovDe(`G:${g.visage}`)}</td><td colspan="6">${pctArrets(eq)}</td></tr>${aux ? `<tr><td>${esc(aux.nom)} <small>${aux.arrets || aux.contre ? `${aux.arrets} arrêt${aux.arrets > 1 ? 's' : ''}, ${aux.contre} but${aux.contre > 1 ? 's' : ''}, ` : ''}au banc</small></td><td class="sg-ov-c">${ovDe(`G:${aux.visage}`)}</td><td colspan="6"></td></tr>` : ''}</tbody></table>`;
   };
   return `<div class="sg-segs">${['A', 'B'].map(eq => `<button type="button" class="sg-seg${eq === vuJoueurs ? ' sg-ici' : ''}" data-pause="vu" data-v="${eq}" data-focus="vu-${eq}" aria-pressed="${eq === vuJoueurs}" style="--eq-bg:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}">${esc(noms[eq])}</button>`).join('')}</div>${table('A')}${table('B')}`;
 }
@@ -824,8 +889,8 @@ function ongletTrios() {
     const S = etat.patineurs.filter(s => s.equipe === eq), sur = s => (s.surGlace ? ' sg-sur' : '');
     const unite = (titre, L) => L.length ? `<div class="sg-trio"><span class="sg-trio-t">${titre}</span>${L.map(s => `<span class="sg-trio-j${sur(s)}"><b>${esc(s.nom)}</b><small>${ovDe(s.id)} · ${Math.round(s.jambes)}</small></span>`).join('')}</div>` : '';
     return `<h3 class="sg-titre-u">${esc(noms[eq])}<small>OV · jambes</small></h3>
-      ${[0, 1, 2].map(l => unite(`${l + 1}${l ? 'e' : 'er'} trio`, S.filter(s => s.poste !== 'D' && s.ligne === l).sort(parLigne))).join('')}
-      ${[0, 1].map(l => unite(`${l + 1}${l ? 'e' : 're'} paire`, S.filter(s => s.poste === 'D' && s.ligne === l))).join('')}`;
+      ${etat.equipes[eq].lignes.F.map((_, l) => unite(`${l + 1}${l ? 'e' : 'er'} trio`, S.filter(s => s.poste !== 'D' && s.ligne === l).sort(parLigne))).join('')}
+      ${etat.equipes[eq].lignes.D.map((_, l) => unite(`${l + 1}${l ? 'e' : 're'} paire`, S.filter(s => s.poste === 'D' && s.ligne === l))).join('')}`;
   };
   return `${etat.humains.map(club).join('')}<p class="sg-dit">En vert, ceux qui sont sur la glace. Les trios se changent à l'avant-match ; à l'arrêt de jeu, Y (« Trio ») choisit celui qui saute.</p>`;
 }
@@ -879,6 +944,10 @@ function surLaPause(ev) {
     etat.equipes[eq].strategie = b.dataset.v;
     choix[CLE_STRATEGIE[eq]] = b.dataset.v === style.strategie ? null : b.dataset.v;
     ecrire(choix); remplirLaPause();
+  } else if (quoi === 'releve') {
+    const sort = etat.gardiens.find(g => g.equipe === b.dataset.eq).nom;
+    if (changerDeGardien(etat, b.dataset.eq)) flash = { mot: `${nomDe(`G:${b.dataset.eq}`)} remplace ${sort}`, reste: 1.8 };
+    remplirLaPause();
   } else if (quoi === 'gardien') {
     const Gd = etat.gardiens.find(g => g.equipe === b.dataset.eq);
     retirerGardien(etat, b.dataset.eq, !Gd.retire);
@@ -922,7 +991,7 @@ async function lireLesCotesDuMatch() {
   cotesDuMatch = {};
   for (const eq of ['A', 'B']) {
     const { al, tous } = await alignementDuCote(eq);
-    placesDe(al).forEach((p, i) => { if (p) cotesDuMatch[sorteDeLaPlace(i) === 'G' ? `G:${eq}` : `${eq}:${p.id}`] = joueurSur100(lireLeJoueur(p, tous), sorteDeLaPlace(i)); });
+    placesDe(al).forEach((p, i) => { if (p) cotesDuMatch[sorteDeLaPlace(i) === 'G' ? `G:${p.id}` : `${eq}:${p.id}`] = joueurSur100(lireLeJoueur(p, tous), sorteDeLaPlace(i)); });
   }
 }
 
