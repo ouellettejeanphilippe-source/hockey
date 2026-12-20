@@ -734,7 +734,7 @@ function entrees() {
   const out = {};
   for (const eq of etat.humains) {
     const p = manettes[eq];
-    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null;
+    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null, pouce = false;
     if (p) {
       const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
       if (Math.hypot(ax, ay) > 0.15) { sx = ax; sy = ay; }
@@ -745,7 +745,7 @@ function entrees() {
       if (!sx && !sy && doigt) {
         const dx = (doigt.x - doigt.x0) / 48, dy = (doigt.y - doigt.y0) / 48;
         const m = Math.hypot(dx, dy);
-        if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); }
+        if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); pouce = true; }   // `pouce` : la relance au doigt (`RELANCE`)
       }
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
       // un bouton touché compte jusqu'à ce qu'un pas du moteur l'ait vu (`appuis`), même levé avant l'image
@@ -776,7 +776,7 @@ function entrees() {
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.
     const arret = !!(etat.match && (etat.arret || etat.mej));
     const sC = etat.patineurs.find(p => p.id === ctl), pied = !!(changer && !porte && !arret && sC && dansLesPatins(etat, sC));
-    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0 };
+    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce };
   }
   return out;
 }
