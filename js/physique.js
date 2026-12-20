@@ -293,8 +293,9 @@ export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse
  * sans se replacer : le retour est pour qui le prend.
  */
 export const PLONGEON = { portee: 0.45, elan: 3.5, duree: 0.35, sol: 0.7, frein: 8, trou: 0.6 };
-// `course` 2,7 depuis la rotation (19 déc. 2026) : des jambes plus fraîches patinent plus vite, et à 2,6 les collisions de course
-// renversaient 17,8 joueurs par match au lieu de 13,2 (JP, le même jour : *moins arcade*) ; 2,7 les ramène à 12,2.
+// `course` (parti le 20 déc. 2026, V39 tranche 4 ; JP, sur carte : *la collision de course ne renverse plus*) : 2,6 et 2,7 avant
+// (avec la rotation, 17,8 et 12,2 joueurs renversés par match sans le bouton ; JP, le même jour : « Plus serré », #607). Une
+// collision de course ne renverse plus jamais (`renverse`) : seul l'échec voulu renverse.
 export const CHUTE = { seuil: 300, bande: 1.5 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
 export const HARPON = { duree: 0.25, portee: 2.2, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
 /*
