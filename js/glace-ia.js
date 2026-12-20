@@ -127,7 +127,7 @@ function couloirOuvert(x0, y0, x1, y1, adv, marge = 1.2, jusqua = 1, depuis = 0.
  * avec la vitesse de l'attaquant (il recule avant qu'on le dépasse, pas après) ; quand la règle le tire en arrière, il
  * glisse aussi vers le couloir de cet attaquant. `marge` : la profondeur qu'il peut laisser de plus (pincer en zone).
  */
-export const ECART_D = { base: 3, parVitesse: 1.2, couloir: 0.5 };
+export const ECART_D = { base: 5, parVitesse: 1.6, couloir: 0.5 };
 /*
  * LES STRATÉGIES D'ÉQUIPE (JP, 2 nov. : *des joueurs qui se positionnent à de vrais endroits de systèmes défensifs, avec
  * des stratégies à la NHL*) : trois réglages d'un club, comme dans les jeux de la LNH — l'échec avant (1-2-2, 2-1-2),
@@ -136,7 +136,7 @@ export const ECART_D = { base: 3, parVitesse: 1.2, couloir: 0.5 };
  * l'attaque (la surcharge du côté de la rondelle, ou deux au filet), et combien les défenseurs pincent à la bleue.
  */
 export const STRATEGIES = {
-  equilibree: { echecAvant: '2-1-2', zone: 'essaim', attaque: 'surcharge', pince: 3 },
+  equilibree: { echecAvant: '2-1-2', zone: 'essaim', attaque: 'surcharge', pince: 1 },
   offensive: { echecAvant: '2-1-2', zone: 'essaim', attaque: 'filet', pince: 6 },
   defensive: { echecAvant: '1-2-2', zone: 'boite', attaque: 'surcharge', pince: 0.5 },
 };
@@ -196,7 +196,7 @@ export function styleDuClub(tag, joueurs) {
  * passés, à 8,9 m/s contre 5,4 : ils reculaient à reculons. Le porteur qui vient à `RECULONS` m/s ou plus, le défenseur se
  * retourne et patine de face. Essayé par-dessus et écarté : un écart plus grand (`ECART_D` 4 et 1,7), sans effet mesuré.
  */
-const RECULONS = 0.68 * PATIN.vMax;   // m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
+const RECULONS = 0.5 * PATIN.vMax;   // m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
 const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défenseur qui contient le porteur, m (et par m/s du porteur)
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
@@ -206,6 +206,8 @@ const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défe
  * de l'axe au plus. (Le turbo, qu'il pressait distancé, est parti le 17 déc. 2026.)
  */
 const REPLI = { depuis: LIGNE_BUT, marge: 0.5, devant: 2.5, couloir: 0.5, large: 8 };
+// LE DÉFENSEUR PRUDENT (V39) : la rondelle libre à plus de `libre` m dans leur zone, il ne la chasse pas.
+const PRUDENT = { libre: 4 };
 function duBonCote(cible, a, u, adv, marge = 0) {
   let plusLoin = null;
   for (const o of adv) if (!plusLoin || u(o.x) < u(plusLoin.x)) plusLoin = o;
@@ -1027,9 +1029,13 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // y va plutôt (le retour, l'écran) ; le premier chasse toujours.
   const attaqueLibre = !porteur && R.dernier && R.dernier.equipe === s.equipe && u(R.x) > BLEUE;
   const versLeFilet = attaqueLibre && rang === 1 && s.poste !== 'D' && plusPresDuFilet(etat, s, miens, a);
+  // LE DÉFENSEUR PRUDENT (V39, tranche 2 ; JP, 20 déc. 2026 : *environ une échappée par club et par match*) : la rondelle
+  // libre au fond de leur zone (un retour, un tir dévié), il la laisse aux avants et tient la bleue. Mesuré : les échappées
+  // naissaient d'abord d'un tir ou d'un vol chez eux, les défenseurs encore lancés vers leur filet à eux, à 5 m/s.
+  const prudent = s.poste === 'D' && !porteur && u(R.x) > BLEUE + PRUDENT.libre && miens.some(m => m.poste !== 'D' && m.auSol <= 0);
   const chasse = desavantage ? (rang === 0 && (dansLeCarre || !porteur))
     : recul ? rang === 0 && !porteur && tempsVers(s) < AVANTAGE.libre
-      : (rang === 0 || (!porteur && rang === 1 && !versLeFilet));
+      : !prudent && (rang === 0 || (!porteur && rang === 1 && !versLeFilet));
   if (chasse) {
     let cible, e;
     if (porteur) {
