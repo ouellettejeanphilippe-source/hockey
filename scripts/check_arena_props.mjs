@@ -6,7 +6,7 @@ const n=14,cos=Math.cos(.45),sin=Math.sin(.45);
 exiger('arbitre : neuf poses, ancre et palette fixes', ATLAS_ARBITRE.length===9 && ANCRE_ARBITRE.join(',')==='24,52' && ATLAS_ARBITRE.every(s=>s.length===56&&s.every(r=>r.length===48&&[...r].every(c=>c==='.'||/^#[\da-f]{6}$/i.test(PALETTE_ARBITRE[c]||'')))));
 exiger('arbitre : neuf silhouettes réellement distinctes', new Set(ATLAS_ARBITRE.map(s=>s.join(''))).size===9 && ATLAS_ARBITRE.every(s=>s.join('').replaceAll('.','').length>300));
 for(const sg of [1,-1]){
- const f=filetIndexe(FILET,sg,n,cos,sin), [ax,ay]=f.ancre;
+ const f=filetIndexe(FILET,sg,n,(dx,dy,z)=>[dy,dx*cos+z*sin]), [ax,ay]=f.ancre;
  const w=Math.round(FILET.large/2*n);
  exiger('filet '+sg+' : les deux poteaux reposent sur la ligne', f.poteaux[0].join(',')===(-w+',0') && f.poteaux[1].join(',')===(w+',0') && f.rangs[ay][ax-w]==='r' && f.rangs[ay][ax+w]==='r');
  exiger('filet '+sg+' : mailles, cadre et transparence', ['.','m','w','r','d'].every(k=>f.rangs.join('').includes(k)));

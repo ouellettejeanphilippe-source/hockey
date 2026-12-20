@@ -18,9 +18,10 @@ export const ATLAS_ARBITRE = [
  * Les deux poteaux et la barre sont placés par FILET et la projection, pas à l’œil.
  * Les pixels transparents de la maille laissent réellement voir la glace.
  */
-export function filetIndexe(filet, sg, n, cos, sin) {
+export function filetIndexe(filet, sg, n, vers) {
+  // `vers(dx, dy, z)` : un point à (dx, dy, z) m de la bouche, à l'écran (à droite, en haut, m) — la vue de la caméra (js/glace-camera.js)
   const d = filet.profond, h = filet.haut, w = filet.large / 2;
-  const P = (x, y, z) => [Math.round(y * n), Math.round(-(sg * x * cos + z * sin) * n)];
+  const P = (x, y, z) => { const [a, b] = vers(sg * x, y, z); return [Math.round(a * n), Math.round(-b * n)]; };
   const poteaux = [P(0, -w, 0), P(0, w, 0)], barre = [P(0, -w, h), P(0, w, h)];
   const base = s => [P(0, s * w, 0), P(d * .35, s * w, 0), P(d * .8, s * (w - .12), 0), P(d, s * (w - .4), 0), P(d, 0, 0)];
   const haut = s => P(d * .45, s * (w - .05), h * .9);
