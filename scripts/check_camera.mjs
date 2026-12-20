@@ -19,7 +19,7 @@
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, premiersArrives, L } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { geometrie, cadrer, poser, travers, enLong, versGlace, angleEcran, auSol, pouces, cameraPour, champ, CAMERAS } from '../js/glace-camera.js';
+import { geometrie, cadrer, poser, travers, enLong, versGlace, angleEcran, auSol, pouces, cameraPour, zoomPour, champ, CAMERAS } from '../js/glace-camera.js';
 
 const DT = 1 / 60, N = +(process.env.CAMERA_MATCHS || 2);
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
@@ -69,7 +69,7 @@ for (let g = 0; g < N; g++) {
     const enJeu = e.enJeu && !e.arret && !e.mej && !(e.match.bagarre || e.match.ronde);
     for (const o of cams) {
       const { v, G, c } = o, r = R[o.cle];
-      cadrer(c, G, e, v, DT, o.nom, { toi, zoom: v.h > v.w ? 1.35 : 1 });
+      cadrer(c, G, e, v, DT, o.nom, { toi, zoom: zoomPour(v) });
       r.k = c.k; r.champ = champ(c, G, v);
       const px = G.axe === 'debout' ? v.h : v.w, ici = { x: c.y * c.k, y: c.x * c.k };
       if (o.avant) {
@@ -106,7 +106,11 @@ for (const [cle, r] of Object.entries(R)) {
 }
 const R94 = s => R[`${s}|94|1`], RL = s => R[`${s}|large|1`];
 borne('au téléphone couché, La 94 : m devant le porteur, médiane (La large : 7,1 le 19 déc.)', centile(R94('téléphone couché').devant, 0.5), 12, 40);
-borne('au téléphone debout, La 94 : le défilement à la pointe, écran/s (La large : 0,20)', 9.5 * R94('téléphone debout').k * geometrie('debout', 1).cos / 844, 0.3, 0.6);
+// JP, 20 déc. 2026, après avoir joué : *caméra moins proche NHL 94* — des joueurs de 44 à 48 px (53 avant, La large 36), et au
+// moins autant de glace devant le porteur qu'avant (15,7 m à 53 px) ; le défilement baisse avec (0,30 à 53 px, La large 0,20).
+borne('au téléphone debout, La 94 : un joueur de 1,8 m, en px', 1.8 * R94('téléphone debout').k, 44, 48);
+borne('au téléphone debout, La 94 : m devant le porteur, médiane (15,7 à 53 px)', centile(R94('téléphone debout').devant, 0.5), 15.7, 40);
+borne('au téléphone debout, La 94 : le défilement à la pointe, écran/s (La large : 0,20)', 9.5 * R94('téléphone debout').k * geometrie('debout', 1).cos / 844, 0.22, 0.6);
 exiger('au téléphone debout, La 94 a moins d\'à-coups que La large', centile(R94('téléphone debout').acc, 0.99) <= centile(RL('téléphone debout').acc, 0.99), `${f1(centile(R94('téléphone debout').acc, 0.99))} contre ${f1(centile(RL('téléphone debout').acc, 0.99))}`);
 exiger('au téléphone debout, La télé n\'est pas offerte', cameraPour('tele', VUES['téléphone debout']) === '94', '');
 verdict('Sur glace - les caméras');

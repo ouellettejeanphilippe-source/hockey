@@ -40,7 +40,7 @@ import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN } from './util.js';
 import { VERSION } from './version.js';
-import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
+import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
 
 const FOULEES = 8;       // les temps de la foulée du moteur (`s.foulee`)
 const VIRAGE_PENCHE = 1.3;   // à partir de ce virage (rad/s), à vitesse, le patineur se couche dans la courbe
@@ -1438,7 +1438,7 @@ function camera(dt) {
   const B = etat.match && etat.match.bagarre;
   const deux = B && [B.A, B.B].map(id => etat.patineurs.find(s => s.id === id));
   const toi = !deux && etat.humains.length === 1 && etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
-  cadrer(cam, G, etat, v, dt, nom, { toi, deux, entiere: vueEntiere, zoom: v.h > v.w ? 1.35 : 1 });
+  cadrer(cam, G, etat, v, dt, nom, { toi, deux, entiere: vueEntiere, zoom: zoomPour(v) });
 }
 /* L'origine de la glace à l'écran, arrondie au pixel : la glace et les sprites tombent sur la même grille, sans scintiller. */
 const origine = () => ({ e: Math.round(taille.w / 2 - cam.y * cam.k + tremble.x), f: Math.round(taille.h / 2 + cam.x * cam.k + tremble.y) });
