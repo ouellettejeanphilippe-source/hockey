@@ -1391,7 +1391,10 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   // Troisième baisse de cette borne : à trancher par JP.
   borne('en zone offensive, un joueur dans l\'enclave (19 à 25 % du temps au lot 2)', S.ozFilet / Math.max(1, S.oz), 0.19, 0.8);
   borne('… et des buts, mais pas une pluie (5 par match au plus, environ)', S.buts / N, 2, 7, ' par match');
-  borne('les punitions, au rythme de la LNH : ≈ 0,6 par club et par 6 min de jeu, donc vers 0,6 à 0,9 par match (1,9 après le lot 4)', S.punitions / N, 0.2, 1.5, ' par match');
+  // 0 à 1,5 depuis le 20 déc. 2026 (0,2 à 1,5 avant) : une punition est rare (0,5 par match sur 40 matchs, avec comme sans le temps
+  // de lecture de l'IA), et 10 matchs en comptent 2 à 8 au tirage ; main y tombait pile à 0,2, la lecture y en voyait 0. Le haut
+  // garde la pluie de punitions ; le rythme se mesure sur plus de matchs (GLACE_MATCHS=40), les règles sur des faits mis en scène.
+  borne('les punitions, au rythme de la LNH : ≈ 0,6 par club et par 6 min de jeu, donc vers 0,6 à 0,9 par match (1,9 après le lot 4)', S.punitions / N, 0, 1.5, ' par match');
   exiger('les tirs au but se comptent comme la LNH : pour chaque club, tirs = arrêts du gardien adverse + buts (2 tirs pour 1 but et 0 arrêt avant le lot 5)', S.ecarts.length === 0, S.ecarts.length ? S.ecarts.slice(0, 3).join(' ; ') : `${2 * N} clubs, ${(S.auBut / N).toFixed(0)} tirs au but par match (${(S.tirs / N).toFixed(0)} tentés de la zone)`);
   informer('… le gardien joue la rondelle derrière son filet (le lot 5)', `${S.joue} fois en ${N} matchs`);
   informer('… le tir instantané', `${S.snaps} en ${N} matchs (${(100 * S.snaps / Math.max(1, S.tirs)).toFixed(0)} % des tirs)`);

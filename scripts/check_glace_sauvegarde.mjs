@@ -57,7 +57,8 @@ function rejouer(nom, original) {
     let n = 0; puni = false; deuxieme = false; graine = g ? `sauve-sifflet-${g}` : 'sauve-sifflet';
     m = jouer(nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA }), e => {
       n++;
-      if (!puni && e.match.penalites.length) { puni = true; return `la première punition en cours (${e.match.penalites.map(p => p.genre).join(', ')}, au sifflet ${n})`; }
+      // un sifflet qui n'est pas une fin de période (20 déc. 2026) : au début d'une période, les jambes viennent d'être remises à 100
+      if (!puni && e.match.penalites.length && e.arret.genre !== 'periode') { puni = true; return `la première punition en cours (${e.match.penalites.map(p => p.genre).join(', ')}, au sifflet ${n})`; }
       if (!deuxieme && e.match.periode >= 2 && e.arret.genre !== 'periode') { deuxieme = true; return `le premier sifflet de la ${e.match.periode}e période (le ${n}e)`; }
       return n === 3 ? 'le troisième sifflet' : null;
     });
