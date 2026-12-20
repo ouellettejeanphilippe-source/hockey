@@ -1,4 +1,4 @@
-# 20 déc. 2026 - Un renfort entre les rondes
+# 20 déc. 2026 - Un renfort entre les rondes (4.171.0)
 
 **Au Rogue et dans sa bêta, avant le premier match de chaque ronde des séries après la première (après l'histoire de ronde), le marché du quart se rouvre une fois : une pièce de banc parmi trois, une carte à monter, avec les jetons qui restent.**
 
