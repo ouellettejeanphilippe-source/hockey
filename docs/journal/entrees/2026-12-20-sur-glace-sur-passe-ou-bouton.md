@@ -1,0 +1,1 @@
+**Sur glace : ton joueur ne change plus tout seul en défense ; il change quand tu appuies, quand tu passes ou quand un des tiens prend la rondelle, comme NHL 94 en manuel** (JP, 20 déc. 2026 : « Sur passe ou bouton »). js/physique.js (le changement automatique et `ARRIVEE.marge`, `tenue`, partis) ; `check_physique`. Avant : 26 changements tout seuls par minute de jeu.

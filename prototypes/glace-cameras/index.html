@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sur glace · les caméras (prototype V39)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #10131b; color: #e8ecf3; font: 15px/1.3 system-ui, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
+  /* le choix de la caméra : une rangée en haut, hors de la glace du prototype (?nu=1 l'enlève, pour les captures) */
+  .choix { position: fixed; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+  .choix button { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a4256; background: #1b2030e6; color: inherit; font: inherit; }
+  .choix button[aria-pressed="true"] { background: #f2b632; color: #111; border-color: #f2b632; }
+  .nu .choix { display: none; }
+</style>
+</head>
+<body>
+<div class="choix" role="group" aria-label="La caméra">
+  <button data-cam="actuelle">L'actuelle</button>
+  <button data-cam="94">La 94</button>
+  <button data-cam="94-loin">La 94, plus loin</button>
+  <button data-cam="tele">La télé</button>
+  <button data-sens>Vers le haut</button>
+</div>
+<canvas></canvas>
+<script type="module">
+/*
+ * LE PROTOTYPE DES CAMÉRAS (V39). Un vrai match du moteur (js/physique.js, l'IA des deux côtés, la même graine), cadré par
+ * une des caméras de cameras.mjs ; le dessin est sommaire (des jetons, les lignes, les filets) : on juge le CADRAGE, pas le
+ * rendu. ?cam=actuelle|94|94-loin|tele, ?t=secondes (le match avancé d'autant avant de s'afficher), ?sens=haut (ton club
+ * attaque toujours vers le haut ou vers la droite), ?nu=1 (sans la rangée des choix), ?gel=1 (l'image arrêtée).
+ */
+import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, premiersArrives, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET } from '../../js/physique.js';
+import { decisionIA } from '../../js/glace-ia.js';
+import { nouvelleCamera, cadrer, versEcran, GRADINS } from './cameras.mjs';
+
+const Q = new URLSearchParams(location.search);
+if (Q.get('nu')) document.body.classList.add('nu');
+const ZOOM = { actuelle: ['actuelle', 1], 94: ['94', 1], '94-loin': ['94', 1.35], tele: ['tele', 1] };
+let nomCam = ZOOM[Q.get('cam')] ? Q.get('cam') : '94';
+let versLeHaut = Q.get('sens') === 'haut';
+
+const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
+  ...[0, 1, 2].flatMap(l => ['AG', 'C', 'AD'].map((poste, i) => ({ id: k0 + l * 3 + i, nom: `${tag} ${poste}${l}`, poste, ligne: l, p: parametresDuPatineur({ cote: 8 + ((l * 3 + i) % 7), tir: 9 + (i * 3) % 8, jeu: 8 + (l * 5) % 9 }) }))),
+  ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 14, poidsLb: 210 }) }))),
+], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
+const e = nouveauMatch({ graine: Q.get('graine') || 'cameras-0', A: club('TOI', 100), B: club('EUX', 200), periode: 120, humain: null, ia: decisionIA });
+const DT = 1 / 120;
+for (let t = 0; t < +(Q.get('t') || 0); t += DT) avancer(e, {}, DT);
+
+const canvas = document.querySelector('canvas'), cx = canvas.getContext('2d');
+let vue, cam;
+const tactile = matchMedia('(pointer: coarse)').matches || Q.get('doigt') === '1';
+function mesurer() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  vue = { w: innerWidth, h: innerHeight, dpr, tactile };
+  canvas.width = Math.round(vue.w * dpr); canvas.height = Math.round(vue.h * dpr);
+}
+const sens = () => (versLeHaut ? e.equipes.A.attaque : 1);
+function prendre(nom) {
+  nomCam = nom;
+  cam = nouvelleCamera(ZOOM[nom][0], e, { zoom: ZOOM[nom][1], sens: sens() });
+  for (let i = 0; i < 240; i++) cadrer(cam, e, vue, 1 / 60, toi());   // posée, pas en route
+  document.querySelectorAll('[data-cam]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cam === nom)));
+  document.querySelector('[data-sens]').setAttribute('aria-pressed', String(versLeHaut));
+}
+function toi() {
+  const P = e.rondelle, porteur = P.porteur && e.patineurs.find(s => s.id === P.porteur);
+  const id = porteur && porteur.equipe === 'A' ? porteur.id : premiersArrives(e, 'A')[0];
+  return e.patineurs.find(s => s.id === id);
+}
+
+/* ---------- le dessin, sommaire ---------- */
+const E = (x, y, z) => versEcran(cam, vue, x, y, z);
+function chemin(pts) { cx.beginPath(); pts.forEach((p, i) => { const s = E(p[0], p[1], p[2] || 0); i ? cx.lineTo(s.x, s.y) : cx.moveTo(s.x, s.y); }); }
+function contour(marge, z = 0) {
+  const hl = L / 2 + marge, hw = W / 2 + marge, r = COIN + marge, pts = [];
+  for (const [cxx, cyy, a0] of [[hl - r, hw - r, 0], [-(hl - r), hw - r, Math.PI / 2], [-(hl - r), -(hw - r), Math.PI], [hl - r, -(hw - r), 1.5 * Math.PI]])
+    for (let i = 0; i <= 8; i++) { const a = a0 + (i / 8) * Math.PI / 2; pts.push([cxx + r * Math.cos(a), cyy + r * Math.sin(a), z]); }
+  return pts;
+}
+function ligneEnTravers(x, couleur, large) { chemin([[x, -W / 2 + 0.3], [x, W / 2 - 0.3]]); cx.strokeStyle = couleur; cx.lineWidth = large * cam.k; cx.stroke(); }
+function rond(x, y, r, trait, plein, large = 0.08) {
+  const pts = []; for (let i = 0; i <= 32; i++) { const a = i / 32 * 2 * Math.PI; pts.push([x + r * Math.cos(a), y + r * Math.sin(a)]); }
+  chemin(pts); if (plein) { cx.fillStyle = plein; cx.fill(); } if (trait) { cx.strokeStyle = trait; cx.lineWidth = large * cam.k; cx.stroke(); }
+}
+function dessiner() {
+  cx.setTransform(vue.dpr, 0, 0, vue.dpr, 0, 0);
+  cx.fillStyle = '#1a1e2b'; cx.fillRect(0, 0, vue.w, vue.h);
+  chemin(contour(GRADINS)); cx.fillStyle = '#2b3245'; cx.fill();          // les gradins
+  chemin(contour(0.25)); cx.fillStyle = '#e9bb1c'; cx.fill();              // la bande
+  chemin(contour(0)); cx.fillStyle = '#eef4f9'; cx.fill();                 // la glace
+  ligneEnTravers(0, '#c8102e', 0.3);
+  ligneEnTravers(BLEUE, '#1c4db5', 0.3); ligneEnTravers(-BLEUE, '#1c4db5', 0.3);
+  ligneEnTravers(LIGNE_BUT, '#c8102e', 0.06); ligneEnTravers(-LIGNE_BUT, '#c8102e', 0.06);
+  rond(0, 0, POINT.r, '#1c4db5');
+  for (const sx of [1, -1]) for (const sy of [1, -1]) rond(sx * POINT.x, sy * POINT.y, POINT.r, '#c8102e');
+  for (const sx of [1, -1]) {
+    rond(sx * LIGNE_BUT, 0, 1.83, null, '#8fc1ec');
+    const g = sx * LIGNE_BUT, d = sx * (LIGNE_BUT + FILET.profond);
+    chemin([[g, -FILET.large / 2], [d, -FILET.large / 2], [d, FILET.large / 2], [g, FILET.large / 2]]);
+    cx.strokeStyle = '#c8102e'; cx.lineWidth = 0.12 * cam.k; cx.stroke();
+  }
+  const P = e.rondelle, moi = toi();
+  const jetons = [...e.patineurs.filter(s => s.surGlace), ...e.gardiens];
+  jetons.sort((a, b) => E(a.x, a.y).y - E(b.x, b.y).y);
+  for (const s of jetons) {
+    // debout comme les sprites du jeu : un joueur de 1,8 m fait 1,8 m à l'écran, quelle que soit la plongée
+    const pied = E(s.x, s.y), tete = { x: pied.x, y: pied.y - 1.6 * cam.k }, r = 0.42 * cam.k;
+    if (s === moi) { cx.beginPath(); cx.ellipse(pied.x, pied.y, r * 1.5, r * 0.8, 0, 0, 2 * Math.PI); cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.stroke(); }
+    cx.fillStyle = s.equipe === 'A' ? '#c8102e' : '#1c4db5';
+    cx.beginPath(); cx.roundRect(tete.x - r, tete.y, 2 * r, pied.y - tete.y, r); cx.fill();
+    if (P.porteur === s.id) { cx.strokeStyle = '#f2b632'; cx.lineWidth = 3; cx.stroke(); }
+  }
+  const r = E(P.x, P.y, P.z || 0);
+  cx.beginPath(); cx.arc(r.x, r.y, Math.max(3, 0.6 * cam.k * 0.5), 0, 2 * Math.PI); cx.fillStyle = '#ffe14d88'; cx.fill();
+  cx.beginPath(); cx.arc(r.x, r.y, Math.max(2, 0.12 * cam.k), 0, 2 * Math.PI); cx.fillStyle = '#000'; cx.fill();
+  if (vue.tactile && vue.h > vue.w) { cx.fillStyle = '#ffffff10'; cx.fillRect(0, vue.h - 150, vue.w, 150); }   // sous les pouces
+}
+
+let avant = performance.now(), reste = 0;
+function boucle(now) {
+  const dt = Math.min(0.1, (now - avant) / 1000); avant = now;
+  if (!Q.get('gel')) {
+    reste += dt;
+    while (reste >= DT) { avancer(e, {}, DT); reste -= DT; }
+    if (versLeHaut && cam.sens !== sens()) prendre(nomCam);   // les clubs changent de bout : la glace se retourne à l'entracte
+    cadrer(cam, e, vue, dt, toi());
+  }
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+mesurer(); prendre(nomCam);
+addEventListener('resize', () => { mesurer(); prendre(nomCam); });
+document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => prendre(b.dataset.cam)));
+document.querySelector('[data-sens]').addEventListener('click', () => { versLeHaut = !versLeHaut; prendre(nomCam); });
+requestAnimationFrame(boucle);
+</script>
+</body>
+</html>
