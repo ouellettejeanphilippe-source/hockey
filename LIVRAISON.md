@@ -25,9 +25,9 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **La pause** (4.157.0) : cinq onglets, Match (les stats côte à côte, l'avantage numérique, par période), Joueurs (l'OV et le match de chacun), Trios (qui est sur la glace, les jambes ; ils se changent à l'avant-match), Stratégie (la tienne se change), Commandes - `essai_glace_doigt`, `check_glace_sauvegarde`.
 - [x] **Le temps de lecture de l'IA** (4.174.0 ; JP, 20 déc. : *un court temps de lecture*) : à la réception, la pression médiane de 0,55 à 0,92 s, la possession un peu plus longue - `mesure_lecture`.
 - [x] **Les quatre stratégies** (4.179.0) (JP, 20 déc. : Équilibrée, Défensive, Échec avant agressif, La trappe) : les deux placements neufs codés, mesurés IA contre IA et avec un humain simulé - `mesure_strategies`.
-- [x] **L'après-match** (4.194.0) : le pointage final entre les écussons, les buts et les tirs par période, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur, les buts (« AN ») ; rejouer, revanche (tu prends le leur), autres clubs, menu.
+- [x] **L'après-match** (4.200.0) : le pointage final entre les écussons, les buts et les tirs par période, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur, les buts (« AN ») ; rejouer, revanche (tu prends le leur), autres clubs, menu.
 
-- [x] **L'alignement d'un vrai match** (4.195.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
+- [x] **L'alignement d'un vrai match** (4.200.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
 - [ ] **Les modes, 1** : l'écran des modes et les tirs de barrage.
 - [ ] **Les modes, 2** : l'entraînement guidé.
 - [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.

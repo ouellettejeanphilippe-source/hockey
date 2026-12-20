@@ -2779,7 +2779,9 @@ function changerDeJoueur(etat, eq, demande, ev) {
     // ton geste en attente (`TAMPON_GESTE`) te suit : tes boutons sont à toi, pas à un joueur
     const avant = etat.controles[eq] ? parId(etat, etat.controles[eq]) : null, apres = parId(etat, vers);
     if (avant && (avant.tamponEchec > 0 || avant.tamponHarpon > 0)) { apres.tamponEchec = avant.tamponEchec; apres.tamponHarpon = avant.tamponHarpon; avant.tamponEchec = avant.tamponHarpon = -1; }
-    etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq });
+    etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq, demande });
+    // les changements que TU as demandés, comptés : `essai_glace_doigt` les distingue de ceux que le jeu fait tout seul
+    if (demande) (etat.changesDemandes ||= {})[eq] = (etat.changesDemandes[eq] || 0) + 1;
   }
 }
 
