@@ -2396,6 +2396,26 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('le badge d\'un vrai joueur entre au patineur du match (son nom l\'affiche à la prise) ; sans badge, rien', s.badge === '🎯' && sans.badge === null, `${s.badge} · ${sans.badge}`);
 }
 
+/* ---------- la relance au doigt (JP, 19 déc. 2026 : *Pas trop sec, juste plus facile de patiner dans une nouvelle direction*) ---------- */
+{
+  // Lancé à la pointe vers +x, le bâton tourne d'un coup de `deg` ; au doigt (`doigt`) ou à la manette.
+  const essai = (deg, doigt) => {
+    const e = nouvelleGlace('relance'), [toi, plot] = e.patineurs;
+    plot.surGlace = false; plot.x = 99; e.gardiens.forEach(g => { g.x = 99; }); e.rondelle.x = 40; e.rondelle.y = 12;
+    Object.assign(toi, { x: -20, y: 0, vx: 0, vy: 0, cap: 0, jambes: 100, souffle: 100 });
+    const PAS = 1 / 120, pousse = a => avancer(e, { toi: { x: Math.cos(a), y: Math.sin(a), doigt } }, PAS);
+    for (let t = 0; Math.hypot(toi.vx, toi.vy) < 0.97 * PATIN.vMax && t < 6; t += PAS) pousse(0);
+    const a = deg * Math.PI / 180, x0 = toi.x;
+    let t = 0;
+    if (deg === 180) { while (toi.vx > 0.3 && t < 5) { pousse(a); t += PAS; } return { t, d: toi.x - x0 }; }
+    while (toi.vx * Math.cos(a) + toi.vy * Math.sin(a) < 5 && t < 5) { pousse(a); t += PAS; }
+    return { t, d: toi.x - x0 };
+  };
+  const v90 = essai(90, true), m90 = essai(90, false), a180 = essai(180, true), m180 = essai(180, false);
+  exiger('au doigt, un virage de 90° à la pointe glisse moins loin qu\'à la manette (la relance), et repart', v90.d < 0.8 * m90.d && v90.t <= m90.t + 0.01, `glisse ${dec1(v90.d)} m au doigt, ${dec1(m90.d)} m à la manette`);
+  exiger('… et le bâton à l\'envers s\'arrête un peu plus court au doigt, jamais sec (au moins 0,6 s, au moins les trois quarts de la distance de NHL 94)', a180.t < m180.t && a180.t >= 0.6 && a180.d >= 0.7 * m180.d, `${dec1(a180.t)} s et ${dec1(a180.d)} m au doigt, ${dec1(m180.t)} s et ${dec1(m180.d)} m à la manette`);
+}
+
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */
 {
   const neuf = choixDeLAffiche(null, ['1993-94']), garde = choixDeLAffiche({ periode: 180 }, ['1993-94']), e = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), humain: null, ia: decisionIA });
