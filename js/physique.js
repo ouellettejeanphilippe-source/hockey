@@ -1863,6 +1863,12 @@ function gardien(etat, Gd, ev) {
   // Sorti de son demi-cercle (derrière ou à côté du filet), le filet l'arrête comme un patineur.
   if (Gd.x * s > LIGNE_BUT - 0.1 || Math.abs(Gd.y) > FILET.large / 2) { Gd.rayon = 0.4; patineurContreFilet(Gd); }
   if (Gd.harponRepos > 0) Gd.harponRepos -= PAS;
+  // LA RONDELLE PORTÉE DANS SES JAMBIÈRES (20 déc. 2026 : le porteur qui fonçait au filet sans tirer marquait 145 fois sur
+  // 200, la rondelle passait à travers lui) : elle s'arrête contre lui, libre ; lente dans ses jambières, il la gèle.
+  if (R.porteur && !etat.arret && Gd.x * s < LIGNE_BUT && Math.abs(R.y - Gd.y) < Gd.p.demi + RONDELLE.rayon && Math.abs(R.x - Gd.x) < GARDIEN.profondeur + RONDELLE.rayon) {
+    const p = parId(etat, R.porteur);
+    if (p && p.equipe !== Gd.equipe) { R.porteur = null; p.lachee = BATON.lachee; R.vx = Gd.vx; R.vy = Gd.vy; R.x = Gd.x - s * (GARDIEN.profondeur + RONDELLE.rayon); ev.push({ type: 'jambieres', equipe: Gd.equipe, qui: p.id }); }
+  }
   if (R.porteur && !etat.arret) { harponDuGardien(etat, Gd, ev); return; }
   if (R.porteur || etat.arret) return;
   if (Gd.joue && R.z < 0.3 && hyp(R.x - Gd.x, R.y - Gd.y) < GARDIEN.jouer.portee) { jouerLaRondelle(etat, Gd, ev); return; }
