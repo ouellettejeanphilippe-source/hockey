@@ -18,8 +18,9 @@
  *
  * `run` : ce que la run sait et que le moteur ne porte pas — { jetons, masse, coach, mandat: { mot, top }, anciens (un Set
  * des clés laissées partir), sorties (les histoires sorties, { cle, choix, joueur, joueurs, j }), places (16), club(t),
- * nomDuClub(code), shard(saison) } ; `series` : { k (la ronde, 1 = la première), s (ta série, { A, B, feuilles }), precedente } le matin du
- * premier match d'une ronde. Un joueur absent des faits : null.
+ * nomDuClub(code), shard(saison), joues (les matchs joués, quand le journal n'en garde qu'une partie) } ; `series` : { k (la
+ * ronde, 1 = la première), s (ta série, { A, B, feuilles }), precedente ({ matchs } ou { feuilles }), po(p) (ses chiffres de
+ * séries, { PTS, GP, SA, GA }) } le matin du premier match d'une ronde. Un joueur absent des faits : null.
  */
 import { SLOTS, getPlayerKey, energieDe, jambesGardien, dosADos, joueursDeLaSaison } from './sim.js';
 import { seasonGames, ageAtSeason } from './ratings.js';
@@ -81,7 +82,10 @@ export function faitsDe({ ligue, you, jour, run = {}, series = null }) {
   const journal = (you.journal || []).filter(e => e.feuille && (!Number.isFinite(e.jour) || e.jour < jour));
   const coteDe = (e, t = you) => (e.feuille.alignes && (e.feuille.alignes.A || []).some(p => Object.values(t.roster || {}).includes(p)) ? 'A' : 'B');
   const feuilles = journal.map(e => ({ e, f: e.feuille, cote: coteDe(e), j: e.jour }));
-  const n = feuilles.length;
+  // LES MATCHS JOUÉS : ceux que la run a comptés (`run.joues`), sinon le journal. La run ne garde que ses trente derniers
+  // (js/run.js `GARDES`) : compté sur le journal, son 60e match se lisait « après 30 matchs », les histoires de la
+  // deuxième moitié ne s'ouvraient jamais et un blessé gardait des matchs qu'il avait déjà purgés (l'audit des modes, 19 déc. 2026).
+  const nLus = feuilles.length, n = Number.isFinite(run.joues) ? run.joues : nLus;
   const dernieres = feuilles.slice(-FENETRE_JOUEUR);
   const qui = p => ({ n: p.n, cle: cle(p) });
   const estDeMoi = (x, p) => ((x.f.alignes && x.f.alignes[x.cote]) || []).includes(p);
@@ -103,8 +107,8 @@ export function faitsDe({ ligue, you, jour, run = {}, series = null }) {
   const retard = rang > places ? Math.max(0, pts(ordre[places - 1]) - pts(you)) : 0;
   const avance = rang === 1 && ordre.length > 1 ? pts(you) - pts(ordre[1]) : null;
   // LE DERNIER MATCH, les séquences.
-  const der = feuilles[n - 1] || null;
-  const deSuite = ok => { let k = 0; for (let i = n - 1; i >= 0 && ok(feuilles[i].e); i--) k++; return k; };
+  const der = feuilles[nLus - 1] || null;
+  const deSuite = ok => { let k = 0; for (let i = nLus - 1; i >= 0 && ok(feuilles[i].e); i--) k++; return k; };
   // QUI PORTE LA SEMAINE (V19) : ton meilleur pointeur des dix derniers, le gardien du dernier soir (`joueurDuFait`).
   const porte = sorte => { const x = joueurDuFait(sorte, dernieres.map(({ f, cote }) => ({ f, cote })), habilles); return x ? { ...qui(x.p), fait: x.fait, m: dernieres.length } : null; };
   const vedette0 = porte('vedette');
@@ -223,13 +227,14 @@ export function faitsDe({ ligue, you, jour, run = {}, series = null }) {
     const s = series.s, adv = s.A === you ? s.B : s.A, perso = adv.perso || adv.persoSeries;
     const P = perso ? PIECES[(perso.banc || [])[0]] || null : null;
     const contre = feuilles.filter(x => x.e.adv === adv);
-    const po = p => (p && p.po) || {};
+    // Ses chiffres de séries : ceux que la run a comptés (`series.po`), sinon ceux du joueur.
+    const po = series.po || (p => (p && p.po) || {});
     const meneur = patineurs.map(x => x.p).filter(p => (po(p).PTS || 0) > 0).sort((a, b) => (po(b).PTS || 0) - (po(a).PTS || 0))[0] || null;
     ronde = {
       k: series.k, adv: club(adv), domicile: s.A === you,
       leurCoach: perso && COACHS[perso.cle] ? { nom: COACHS[perso.cle].nom, ico: COACHS[perso.cle].ico, pouvoir: P ? P.nom : '' } : null,
       ficheSaison: { v: contre.filter(x => x.e.win).length, d: contre.filter(x => !x.e.win).length },
-      precedente: series.precedente ? { matchs: (series.precedente.feuilles || []).length } : null,
+      precedente: series.precedente ? { matchs: series.precedente.matchs ?? (series.precedente.feuilles || []).length } : null,
       meneur: meneur ? { ...qui(meneur), pts: po(meneur).PTS || 0, m: po(meneur).GP || 0, vraie: vraieDe(meneur, shard, nomDuClub) } : null,
       gardien: partant ? { ...qui(partant), pctArr: po(partant).SA ? 1 - (po(partant).GA || 0) / po(partant).SA : null, departs: po(partant).GP || 0 } : null,
     };

@@ -59,7 +59,7 @@ const dit = k => (fautes[k] || []).slice(0, 3).join(' · ');
 const copie = x => JSON.parse(JSON.stringify(x));
 
 function jouer(relireA) {
-  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0, numerosUn: 0, filetsUn: null };
+  const vu = { repeches: 0, bancAuPremierTour: null, portes: 0, grosGagnes: 0, pochettes: {}, feuilles: 0, coeurs: RUN.COEURS, galons: 0, stats: {}, glace: [0, 0], cles: {}, jeu: 0, subs: 0, retours: 0, cloche: {}, marques: 0, soirs: 0, lancees: [0, 0], echanges: 0, gardes: {}, filets: [0, 0], leurG: null, leursFilets: 0, numerosUn: 0, filetsUn: null, moments: {} };
   const garde = (nom, S, plus = {}) => { if (!vu.gardes[nom]) vu.gardes[nom] = { R: copie(figer(S)), ...plus }; };
   return jouerLaRun(ROBOT, GRAINE, { relireA, beta: BETA, posee: POSEE, espion: (m, S, x) => {
     const R = S.R;
@@ -87,6 +87,14 @@ function jouer(relireA) {
       R.plafond = plafond; if (avant) R.regles.posee = avant; else delete R.regles.posee;
       vu.ecole = [civils.length > 0 && Math.abs(moitie - attendu) < 1 && moitie < plein && !!hab && !!ref && !!ref.plafond && bouge === false && pareil,
         `${civils.length} réserviste(s) : ${Math.round(plein / 1e5) / 10} M$ puis ${Math.round(moitie / 1e5) / 10} M$ ; ${hab ? `remonter le plus cher au plafond plein : ${ref && ref.plafond ? 'refusé' : 'accepté'}${pareil ? ', rien ne bouge' : ''}` : 'aucune paire à essayer'}`];
+    }
+    // UNE HISTOIRE SORT À SON MOMENT (l'audit des modes, 19 déc. 2026) : celle d'un gros match le matin d'un gros match que le
+    // quart annonce, celle d'une ronde le matin du premier match d'une ronde, celle du lundi en saison.
+    if (m === 'histoire') {
+      const n = R.matchs.length, mo = x.H.moment;
+      vu.moments[mo] = (vu.moments[mo] || 0) + 1;
+      const juste = mo === 'ronde' ? !!R.series && !R.series.moi.w && !R.series.moi.l : mo === 'gros' ? !R.series && !!R.quart.gros[n] : !R.series;
+      if (!juste) faute('histoire', `« ${x.cle} » (${mo}) au match ${n + 1}`);
     }
     if (m === 'repeche') {
       if (vu.repeches === 0) vu.bancAuPremierTour = R.banc.length;
@@ -389,7 +397,9 @@ const V34 = {};
     // Une histoire pas ouverte : là ce matin, tombée quand le match part ; la suivante attend son repos.
     const S = ouvrir(G.histoire.R), n0 = S.R.matchs.length, h = histoireDuJour(S), la = !!h && h.cle === G.histoire.cle;
     const matins = [];
-    for (let k = 0; k < RUN.REPOS_HISTOIRE && S.R.phase === 'bureau'; k++) { auMatin(S); if (S.R.phase === 'bureau') matins.push([S.R.matchs.length - n0, !!histoireDuJour(S)]); }
+    // Seule une histoire du lundi attend son repos : un matin de gros match a les siennes.
+    const duLundi = () => { const x = histoireDuJour(S); return !!x && x.H.moment === 'lundi'; };
+    for (let k = 0; k < RUN.REPOS_HISTOIRE && S.R.phase === 'bureau'; k++) { auMatin(S); if (S.R.phase === 'bureau') matins.push([S.R.matchs.length - n0, duLundi()]); }
     const tot = matins.filter(([d, x]) => x && d < RUN.REPOS_HISTOIRE);
     V34.histoire = [la && S.R.hRepos >= n0 && matins.length === RUN.REPOS_HISTOIRE && !tot.length && !S.R.histoires.includes(G.histoire.cle),
       `${la ? `« ${G.histoire.cle} » au match ${n0 + 1}` : 'pas d\'histoire ce matin-là'} ; les ${matins.length} matins d'après : ${matins.map(([d, x]) => `+${d} ${x ? 'une histoire' : 'rien'}`).join(', ')}`];
@@ -435,6 +445,7 @@ exiger('ta chance s\'écrit une fois : ni le gardien, ni un échange de cases ne
 exiger('un soir de trou : « Au match » ouvre le ballottage et la réponse lance le match ; refusé, il ne se redemande pas ; de sa ligne rouge, la réponse ramène au bureau', !!V34.trou && V34.trou[0], V34.trou ? V34.trou[1] : 'aucun trou à éprouver');
 exiger('une histoire pas ouverte tombe quand le match part, et la suivante attend son repos', !!V34.histoire && V34.histoire[0], V34.histoire ? V34.histoire[1] : 'aucun matin d\'histoire gardé');
 exiger('une sauvegarde d\'avant la V34 se relit : à la feuille avec son affiche posée, au bureau, à l\'ouverture d\'un quart, au ballottage', !!V34.avant && V34.avant.length === 4 && V34.avant.every(x => x[1]), V34.avant ? V34.avant.map(([mot, bon]) => `${mot} : ${bon ? 'relue' : 'NON'}`).join(' · ') : 'aucun soir ordinaire gardé');
+exiger('une histoire sort à son moment : un gros match annoncé, le premier match d\'une ronde, sinon le lundi', ok('histoire'), dit('histoire') || Object.entries(A.vu.moments).map(([k, v]) => `${v} ${k}`).join(', ') || 'aucune histoire');
 exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonter ne fait jamais déborder le plafond', !!A.vu.ecole && A.vu.ecole[0], A.vu.ecole ? A.vu.ecole[1] : 'aucun match vu');
 // Le paquet de la run · bêta (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre), sur la copie d'un soir ordinaire
 // passée en bêta : il part du lot de départ, une carte achetée y entre tant qu'il y a de la place (les autres attendent à

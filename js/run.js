@@ -1302,7 +1302,7 @@ export function jouerLeMatch(S) {
   return apresLeSifflet(S, res, habilles);
 }
 /* Une histoire pas ouverte tombe quand le match part, et la suivante attend son repos comme si on avait répondu (V34 : elle revenait chaque matin). */
-function laisserTomberLHistoire(S) { const R = S.R; if (R.soir.sorte !== 'serie' && histoireDuJour(S)) R.hRepos = R.matchs.length; }
+function laisserTomberLHistoire(S) { const R = S.R, h = histoireDuJour(S); if (h && h.H.moment === 'lundi') R.hRepos = R.matchs.length; }
 /* Au sifflet, quel que soit le moteur : chacun se fait à sa case, les buts nourrissent la lancée ; rend le résultat que `conclure` compte. */
 function apresLeSifflet(S, res, habilles) {
   const c = S.R.soir;
@@ -2403,36 +2403,73 @@ function rendreLesPrets(S) {
 /* ---------- les histoires du bureau (§ 3.7) ---------- */
 /* La ligue, comme les faits la lisent (js/faits.js) : les équipes et leur fiche, tes soirs à venir par numéro de match, le gros match du soir. */
 function ligueLue(S) {
-  const R = S.R, calendrier = [], grosAnnonces = {};
+  const R = S.R, calendrier = [], grosAnnonces = {}, bete = beteNoireDe(R);
   for (let k = R.matchs.length; k < Math.min(RUN.LIGUE.MATCHS, R.matchs.length + 7); k++) {
     const m = matchNo(S, k), adv = S.equipes[m.i];
     calendrier[k] = [m.visiteur ? { A: adv, B: S.toi } : { A: S.toi, B: adv }];
-    if (R.quart.gros[k]) grosAnnonces[k] = { adv, raison: R.quart.gros[k] === 'rival' ? 'rival' : 'gros' };
+    // Un gros match contre ta bête noire se dit (« La garantie ») ; sinon le rival, ou un gros match.
+    if (R.quart.gros[k]) grosAnnonces[k] = { adv, raison: bete && bete === cleDuClub(clubNo(S, m.i)) ? 'nemesis' : R.quart.gros[k] === 'rival' ? 'rival' : 'gros' };
   }
   return { teams: S.equipes, calendrier, grosAnnonces };
 }
-/* Ce que la run sait jouer d'une histoire : les jetons, ce qui va au joueur nommé, le dé, les gestes du jour ; ni échange, ni pièce, ni canal de club. */
-const GESTES_JOUES = ['soin', 'absents', 'energie', 'energieTous', 'gardienAux'];
-const jouable = k => HISTOIRES[k].options.every(o => !o.canaux && !o.adv && !o.suite && Object.keys(o.gestes || {}).every(g => GESTES_JOUES.includes(g)));
 /*
- * L'HISTOIRE DU JOUR (js/histoires.js `tirer`) : au bureau, `REPOS_HISTOIRE` matchs après la dernière, la vraie qui tire le
- * plus haut, ou null. Rend { cle, H, f, joueur, joueurs } ; `joueur` est celui de ton club qu'elle nomme. Lue une fois par
+ * Ce que la run sait jouer d'une histoire : les jetons, ce qui va au joueur nommé, le dé, les gestes du jour, et les canaux
+ * du club au gros match et à la ronde (la porte du jeu les pose pour le soir ou la série), et la suite qu'une réponse plante
+ * (son épisode 2 se lit dans les faits, `suites` ; JP, 19 déc. 2026 : *brancher les épisodes 2*) ; ni échange, ni pièce
+ * (JP, même jour : elles restent hors de la run). Trois histoires du lundi en tombent : la pièce du petit arrivé et de la
+ * pièce qui fait gagner, l'échange de la date limite.
+ */
+const GESTES_JOUES = ['soin', 'absents', 'energie', 'energieTous', 'gardienAux'];
+const jouable = k => HISTOIRES[k].options.every(o => (!o.canaux || HISTOIRES[k].moment !== 'lundi') && !o.adv && Object.keys(o.gestes || {}).every(g => GESTES_JOUES.includes(g)));
+/*
+ * LE MOMENT DE CE MATIN (l'audit des modes, 19 déc. 2026 : les douze histoires de gros match et de ronde, écrites, ne
+ * sortaient jamais) : 'ronde' le matin du premier match d'une ronde des séries ; 'gros' le matin du rival (une affiche se
+ * pose à Ce soir, après les nouvelles) ; sinon 'lundi', `REPOS_HISTOIRE` matchs après la dernière du lundi. Un matin de
+ * rival sans histoire vraie retombe sur le lundi. Le matin d'une élite n'a pas d'histoire : il porte déjà l'enjeu, et avec
+ * une nouvelle de plus Ce soir ne tient plus à 390 × 844 (`check_scene`) ; celle du lundi attend le lendemain.
+ */
+function momentsDuMatin(S) {
+  const R = S.R, n = R.matchs.length, lundi = n >= RUN.REPOS_HISTOIRE && n - R.hRepos >= RUN.REPOS_HISTOIRE, gros = R.quart && R.quart.gros[n];
+  if (R.series) return R.series.moi && !R.series.moi.w && !R.series.moi.l ? ['ronde'] : [];
+  if (gros === 'elite') return [];
+  return [...(gros === 'rival' ? ['gros'] : []), ...(lundi ? ['lundi'] : [])];
+}
+/* Ta série, comme les faits de la ronde la lisent : l'adversaire et ta ronde ; la ronde d'avant ; tes chiffres de séries, lus dans le journal. */
+function serieLue(S) {
+  const R = S.R, X = R.series, adv = S.equipes[X.moi.adv], avant = X.faites.at(-1), po = new Map();
+  for (const e of S.journal) {
+    if (!R.matchs[e.jour] || R.matchs[e.jour].sorte !== 'serie') continue;
+    for (const p of (e.feuille.alignes && e.feuille.alignes[e.cote]) || []) { const x = po.get(p) || { PTS: 0, GP: 0 }; x.GP++; po.set(p, x); }
+    for (const b of e.feuille.buts || []) if (b.cote === e.cote && !b.fusillade) for (const p of [b.marqueur, ...(b.passeurs || [])]) if (p && po.has(p)) po.get(p).PTS++;
+  }
+  return { k: X.ronde + 1, s: { A: S.toi, B: adv }, precedente: avant ? { matchs: avant.w + avant.l } : null, po: p => po.get(p) || {} };
+}
+/*
+ * L'HISTOIRE DU JOUR (js/histoires.js `tirer`) : au bureau, celle du moment de ce matin (`momentsDuMatin`), la vraie qui tire
+ * le plus haut, ou null. Rend { cle, H, f, joueur, joueurs } ; `joueur` est celui de ton club qu'elle nomme. Lue une fois par
  * soir (`S.histoire`) ; pas ouverte, elle tombe au prochain match.
  */
 export function histoireDuJour(S) {
   const R = S.R, n = R.matchs.length;
-  if (R.series || !R.ligue || n < RUN.REPOS_HISTOIRE || n - R.hRepos < RUN.REPOS_HISTOIRE || R.hVue === n) return null;
+  if (!R.ligue || R.hVue === n) return null;
   if (S.histoire !== undefined && S.histoire.n === n) return S.histoire.h;
-  const toi = S.toi;
+  const moments = momentsDuMatin(S);
+  if (!moments.length) return null;
+  const toi = S.toi, serie = R.series ? serieLue(S) : null;
+  // Leur coach en séries, le temps de la lecture : ses pièces, quand il en porte (`BANC_DES_SERIES`).
+  const perso = serie && persoAdverse(serie.s.B, R.series.ronde);
+  if (perso && (perso.banc || []).length) serie.s.B.persoSeries = perso;
   toi._jours = S.jours[0].slice(n).map((d, k) => n + k).filter((k, j, l) => j > 0 && S.jours[0][k] - S.jours[0][l[j - 1]] === 1).flatMap(k => [k - 1, k]);
-  const f = faitsDe({ ligue: ligueLue(S), you: toi, jour: n, run: { jetons: R.jetons, coach: R.coach.cle, sorties: R.histoires, places: RUN.LIGUE.PLACES, shard: s => S.donnees.shard(s) } });
+  const f = faitsDe({ ligue: ligueLue(S), you: toi, jour: n, series: serie, run: { jetons: R.jetons, coach: R.coach.cle, sorties: R.histoires, places: RUN.LIGUE.PLACES, joues: n, shard: s => S.donnees.shard(s) } });
   delete toi._jours;
-  const cle = tirer(R.graine, 'lundi', f, R.histoires, { permis: jouable });
+  if (serie) serie.s.B.persoSeries = null;
   let h = null;
-  if (cle) {
+  for (const moment of moments) {
+    const cle = tirer(R.graine, moment, f, R.histoires, { permis: jouable });
+    if (!cle) continue;
     const H = HISTOIRES[cle], cles = (H.joueurs ? H.joueurs(f) : [H.joueur(f)]).filter(Boolean).map(x => x.cle);
     const auClub = k => effectifDe(S).find(p => getPlayerKey(p) === k) || null;
-    if (auClub(cles[0])) h = { cle, H, f, joueur: auClub(cles[0]), joueurs: cles };
+    if (auClub(cles[0])) { h = { cle, H, f, joueur: auClub(cles[0]), joueurs: cles }; break; }
   }
   S.histoire = { n, h };
   return h;
@@ -2448,7 +2485,9 @@ export function repondre(S, h, choix) {
   appliquerChoix(S.toi, d, R.graine);
   R.jetons = Math.max(0, R.jetons + (o.jetons || 0));
   R.histoires.push({ cle: h.cle, choix, joueur: h.joueurs[0], joueurs: h.joueurs, j: n });
-  R.hRepos = n; R.hVue = n; S.histoire = { n, h: null };
+  // Seule une histoire du lundi fait attendre la suivante : un gros match et une ronde ont leurs matins à eux.
+  if (h.H.moment === 'lundi') R.hRepos = n;
+  R.hVue = n; S.histoire = { n, h: null };
   const de = o.pari ? deDuChoix(d, R.graine) : null;
   figer(S);
   return de ? { gagne: de.gagne, face: de.face } : null;

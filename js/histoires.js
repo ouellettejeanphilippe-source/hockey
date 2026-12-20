@@ -245,7 +245,7 @@ export const HISTOIRES = {
     mots: (f, j) => `La date limite est vendredi, et on est à ${f.masse.libre} du plafond. J'ai une offre pour ${court(j)} : ${f.masse.lourd.sal}. ${avecVraie(f, j, '. ') || ''}Je l'écoute ou je raccroche ?`,
     options: [
       { cle: 'echanger', nom: 'L\'échanger', niveau: 2, gestes: { echange: 'lui', offres: 2 } },
-      { cle: 'garder', nom: 'On garde le groupe', niveau: 1, jetons: 8, duree: 10, lui: { lancers: 1.5 } },
+      { cle: 'garder', nom: 'On garde le groupe', niveau: 1, jetons: 8, duree: 10, lui: { lancers: 1.9 } },
     ],
   },
   laPieceGagnante: {
@@ -276,7 +276,7 @@ export const HISTOIRES = {
     options: [
       { cle: 'coffre', nom: 'Il ouvre le coffre', niveau: 1, jetons: 25 },
       { cle: 'mois', nom: 'Un mois de {nom}', niveau: 1,
-        pari: { chance: 4 / 6, gagne: { duree: 12, lui: { lancers: 1.4, finition: 1.25 } }, perd: { duree: 12, lui: { finition: 0.7 } } } },
+        pari: { chance: 4 / 6, gagne: { duree: 12, lui: { lancers: 1.4, finition: 1.25 } }, perd: { duree: 12, lui: { lancers: 0.25, finition: 0.7 } } } },
     ],
   },
   leMurEnVue: {
@@ -286,7 +286,7 @@ export const HISTOIRES = {
     mots: (f, j) => `${court(j)} en a ${f.murEnVue.v}. Les gradins comptent à voix haute à chaque arrêt, et on veut le trentième à la maison. Tu le lances jusqu'à ce qu'il l'ait, ou tu le laisses respirer un soir ?`,
     options: [
       { cle: 'jusquau', nom: 'Tous les départs jusqu\'au trentième', niveau: 1,
-        pari: { chance: 4 / 6, gagne: { duree: 4, lui: { arrets: 0.85 } }, perd: { duree: 4, lui: { arrets: 1.1 } } } },
+        pari: { chance: 4 / 6, gagne: { duree: 4, lui: { arrets: 0.85 } }, perd: { duree: 4, lui: { arrets: 1.15 } } } },
       { cle: 'respire', nom: 'Un soir à l\'auxiliaire, puis frais', niveau: 0, gestes: { gardienAux: 1 }, duree: 3, lui: { arrets: 0.85 } },
     ],
   },
@@ -297,7 +297,7 @@ export const HISTOIRES = {
     mots: (f, j) => `${court(j)} et ${nomCourt(f.duo.passeur.n)} : ${f.duo.buts} buts ensemble en ${f.duo.m} matchs, un sur passe de l'autre. Ces deux-là se trouvent sans se regarder. Je les soude pour la saison, ou je garde la liberté de brasser les trios ?`,
     options: [
       { cle: 'souder', nom: 'Les garder ensemble', niveau: 2,
-        pari: { chance: 4 / 6, gagne: { duree: 20, lui: { finition: 1.4, creation: 1.3 } }, perd: { duree: 8, lui: { finition: 0.7 } } }, suite: SUITE_DUO },
+        pari: { chance: 4 / 6, gagne: { duree: 20, lui: { finition: 1.4, creation: 1.3 } }, perd: { duree: 8, lui: { lancers: 0.3, finition: 0.7 } } }, suite: SUITE_DUO },
       { cle: 'libre', nom: 'Garder les trios libres', niveau: 0, jetons: 10 },
     ],
   },
@@ -319,7 +319,7 @@ export const HISTOIRES = {
     mots: (f, j) => `${court(j)}, ${pts(f.recrue.pts, f.recrue.m)}, à son âge. ${avecVraie(f, j, '. ') || ''}Le réseau veut le match des recrues, les commanditaires veulent sa face. Tu le laisses dans le cirque, ou tu fermes la porte ?`,
     options: [
       { cle: 'cirque', nom: 'Le match des recrues à la télé', niveau: 1, jetons: 20 },
-      { cle: 'porte', nom: 'Fermer la porte aux caméras', niveau: 1, duree: 10, lui: { lancers: 1.5, creation: 1.2 } },
+      { cle: 'porte', nom: 'Fermer la porte aux caméras', niveau: 1, duree: 10, lui: { lancers: 1.8, creation: 1.2 } },
     ],
   },
   leVieux: {
@@ -328,7 +328,7 @@ export const HISTOIRES = {
     fait: f => `${f.veteran.n} : ${f.veteran.age} ans · ${pts(f.veteran.pts, f.veteran.m)}${vraieMot(f.vraie(f.veteran.cle)) ? ` · ${vraieMot(f.vraie(f.veteran.cle))}` : ''}`,
     mots: (f, j) => `Ça fait trente ans que j'ai mon siège, et ${court(j)}, à ${f.veteran.age} ans, c'est le seul qui joue encore comme quand j'ai commencé. ${pts(f.veteran.pts, f.veteran.m)}. Faites-lui une soirée avant qu'il parte.`,
     options: [
-      { cle: 'soiree', nom: 'Une soirée en son honneur', niveau: 1, jetons: 15, duree: 6, lui: { finition: 1.2 } },
+      { cle: 'soiree', nom: 'Une soirée en son honneur', niveau: 1, jetons: 15, duree: 6, lui: { lancers: 1.8, finition: 1.2 } },
       { cle: 'tranquille', nom: 'Le laisser tranquille, il joue', niveau: 1, jetons: 10 },
     ],
   },
@@ -349,7 +349,7 @@ export const HISTOIRES = {
     mots: (f, j) => `La ligue a revu le geste de ${court(j)} contre ${f.coup.adv}, ${f.coup.min} minutes au cachot. Deux matchs, ou vous plaidez sa cause par téléphone et il joue mercredi.`,
     options: [
       { cle: 'accepter', nom: 'Accepter la suspension', niveau: 0, jetons: 8, gestes: { absents: 2 } },
-      { cle: 'plaider', nom: 'Plaider sa cause', niveau: 1, jetons: -8, duree: 6, lui: { lancers: 1.5 } },
+      { cle: 'plaider', nom: 'Plaider sa cause', niveau: 1, jetons: -8, duree: 6, lui: { lancers: 1.7 } },
     ],
   },
 
@@ -444,7 +444,7 @@ export const HISTOIRES = {
     mots: (f, j) => `${f.ronde.adv} nous a battus ${f.ronde.ficheSaison.d} fois cette saison. Les gars veulent la leur rendre, et ils regardent ${court(j)}. Il parle au vestiaire avant le premier, ou tu fermes la porte aux médias et c'est le coach qui parle.`,
     options: [
       { cle: 'parle', nom: '{nom} parle au vestiaire', niveau: 2,
-        pari: { chance: 4 / 6, gagne: { duree: 7, lui: { lancers: 1.3, finition: 1.2 } }, perd: { duree: 7, lui: { finition: 0.7 } } } },
+        pari: { chance: 4 / 6, gagne: { duree: 7, lui: { lancers: 1.3, finition: 1.2 } }, perd: { duree: 7, lui: { lancers: 0.3, finition: 0.7 } } } },
       { cle: 'coach', nom: 'Le coach ferme le vestiaire', niveau: 1, jetons: 12 },
     ],
   },
@@ -466,7 +466,7 @@ export const HISTOIRES = {
     options: [
       { cle: 'legere', nom: 'Deux jours de glace légère', niveau: 1, gestes: { energieTous: 12 } },
       { cle: 'rythme', nom: 'Il garde le rythme', niveau: 1,
-        pari: { chance: 4 / 6, gagne: { duree: 7, lui: { lancers: 1.3 } }, perd: { duree: 7, lui: { finition: 0.7, blessure: 1.5 } } } },
+        pari: { chance: 4 / 6, gagne: { duree: 7, lui: { lancers: 1.7 } }, perd: { duree: 7, lui: { finition: 0.7, blessure: 1.5 } } } },
     ],
   },
   leMarqueurDesSeries: {
