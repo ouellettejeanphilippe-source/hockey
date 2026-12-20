@@ -320,6 +320,8 @@ function rendre() {
   if (!S) return montrer(V.ecran === 'depart' ? sceneDepart(V) : sceneAttente('Un instant…'));
   const R = S.R;
   if (R.cartes) V.J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
+  // Le carnet (V34, tranche 4) : les invites vues, au méta du Rogue, d'une run à l'autre.
+  V.carnet = lireMeta().carnet || [];
   ouvrirCeQuiSort();
   const dessous = () => {
     if (V.ouverture) return [sceneOuverture(S, V), false, 'ouverture'];
@@ -598,6 +600,9 @@ const GESTES = {
   // la pause
   pause: () => { V.pause = true; },
   reprendre: () => { V.pause = false; },
+  // Le carnet, à la pause ; « Compris » range une invite au carnet, et ce soir n'en montre pas d'autre.
+  carnet: v => { V.pause = v ? 'carnet' : true; },
+  compris: v => { const m = lireMeta(); ecrireMeta({ ...m, carnet: [...new Set([...(m.carnet || []), v])] }); if (S.R.phase === 'bureau') V.compris = S.R.matchs.length; jouerSon('tap'); },
   menu: () => { garder(); fermer(); return false; },
   abandonner: () => {
     if (!V.sur) { V.sur = true; return; }
