@@ -4997,3 +4997,12 @@ Le devis : docs/refonte-v39-sur-glace-complet.md (§ 0). JP (19 déc.) : *Camér
 **Le principe du pilier, de sa main.** Aux passes (93 % réussies, environ 73 % à la LNH), JP : *Honnêtement, c'est pas 93 % des passes quand c'est un humain, vise pas trop la perfection, ça doit feel right, pas l'être.* Le 93 % était celui de l'IA contre l'IA. Donc : on ne calibre ni sur l'IA contre l'IA ni sur un chiffre de la LNH ; on mesure avec un joueur humain simulé, on vise une fourchette crédible, et JP a le dernier mot à l'essai. Écrit dans .claude/rules/sur-glace.md.
 
 **Ce qui frottait avec ses choix d'avant, et qu'il a tranché en connaissance de cause** : la passe plus sûre (17 déc.), la rondelle prise qui tient (16 déc.), la glace couchée retirée (1er nov.), la caméra sur la rondelle *trop brusque* (16 déc. ; La 94 suit la rondelle sur un ressort amorti, avec 40 % d'à-coups de moins au téléphone que celle d'avant, mesuré).
+
+## Sur glace : les réponses de JP du 20 déc. 2026 (la rotation, le changement de joueur, la pression, un principe)
+
+JP, le 20 déc., sur carte :
+
+1. **La rotation : « Plus serré ».** Entre moins de chutes (`CHUTE.course` 2,7 : 12,2 joueurs renversés par match, le fort gagne 77 %) et plus serré (2,6 : 17,8 renversés, 74 %), il prend plus serré : `CHUTE.course` revient à 2,6. Au devis V39, il a aussi tranché que *la collision de course ne renverse plus* et que l'échec voulu renverse ≈ 20 % : c'est la tranche 4 du devis, codée par l'agent du devis. Ce qui reste du resserrement de la rotation quand la course ne renverse plus est mesuré ci-dessous.
+2. **Le changement de joueur automatique : « Sur passe ou bouton ».** Ton joueur ne change que quand tu reçois une passe ou que tu appuies, comme NHL 94 en manuel (le jeu le changeait tout seul 26 fois par minute de jeu, toutes les 1,6 s en médiane).
+3. **La pression de l'IA : « Un court temps de lecture ».** L'IA te laisse un instant à la réception d'une passe ; js/glace-ia.js est confié à l'agent des menus (les stratégies).
+4. **Un principe, pour tout réglage** : *vise pas trop la perfection, ça doit feel right, pas l'être*. On mesure avec un joueur humain simulé, pas seulement l'IA contre l'IA, et l'on ne vise pas un chiffre exact.
