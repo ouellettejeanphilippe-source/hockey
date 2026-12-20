@@ -1192,6 +1192,9 @@ function rondelle(etat, entrees, ev) {
     if (a > BATON.maniement) { ax *= BATON.maniement / a; ay *= BATON.maniement / a; }
     R.vx += ax * PAS; R.vy += ay * PAS;
     R.x += R.vx * PAS; R.y += R.vy * PAS;
+    // portée, elle reste en dedans de la bande : la lame d'un porteur collé à elle passait au travers (20 déc. 2026, `check_camera` :
+    // la rondelle à 0,7 m au-delà, hors de l'écran) ; trop loin de la lame, elle se perd, comme la rondelle coincée
+    bander(R, RONDELLE.rayon, 0);
     if (hyp(lm.x - R.x, lm.y - R.y) > PATIN.portee * PATIN.tenue) { R.porteur = null; porteur.lachee = BATON.lachee; toucher(etat, porteur, false); ev.push({ type: 'perdue' }); }
     if (but(etat, avantX, ev)) return;
     const e = entrees[porteur.id];
