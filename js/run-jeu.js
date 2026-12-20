@@ -40,7 +40,7 @@ import { VERSION } from './version.js';
 import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
-  ouvrirLeBallottage, retourAuTableau, poserLAffiche, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
+  ouvrirLeBallottage, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
@@ -705,6 +705,8 @@ const GESTES = {
   // Ce soir : tes deux gestes (ta chance ne se recompte pas), le match, le résultat
   filet: v => { choisirLeFilet(S, v); garder(); },
   affiche: v => { if (poserLAffiche(S, !!v)) { jouerSon(v ? 'valide' : 'tap'); garder(); preparerLeSoir(); } else jouerSon('refus'); },
+  // La cédule (V34, tranche 2 bis) : un soir du quart posé d'avance, ou retiré ; ce soir-là, comme à l'accueil.
+  'poser-soir': v => { const [k, oui] = String(v).split(':'); if (encercler(S, Number(k), !!oui)) { jouerSon(oui ? 'valide' : 'tap'); garder(); if (Number(k) === S.R.soir.k) preparerLeSoir(); } else jouerSon('refus'); },
   enjeu: v => { mettreLEnjeu(S, !!v); jouerSon(v ? 'valide' : 'tap'); garder(); preparerLeSoir(); },
   'retour-tableau': () => { retourAuTableau(S); return suivre(); },
   // « Au match » : éteint tant que ta chance n'est pas écrite ; un trou sans réponse, le ballottage d'abord.
