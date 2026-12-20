@@ -6133,6 +6133,8 @@ button.rn-carte-p { cursor: pointer; }
 .rn-album .rn-vide { aspect-ratio: 5 / 7; border: 1px dashed var(--filet); border-radius: var(--r-1); filter: none; }
 .rn-album .rn-tag { position: absolute; top: 4px; right: 4px; }
 .rn-racine .rn-bande { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-2); font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.02em; }
+/* À la fin d'une run, ce que tes médailles approchent au Contrôle, sur la ligne du Club qui y mène. */
+.rn-bande > span > small { margin-left: 8px; font: 600 var(--t-1)/1 var(--display); color: var(--encre-2); }
 
 /* == 10. SUR TABLE : le plateau, le tournoi, la feuille de match du plateau == */
 /* Le bloc est gardé, dédoublonné et ramené aux jetons : la glace garde ses
