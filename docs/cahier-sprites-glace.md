@@ -189,6 +189,19 @@ A single adult male ice hockey goaltender in the ready stance, facing straight d
 Original pixel art sprite for a top-down ice hockey video game, drawn on a strict 128 × 192 pixel grid where every art pixel is an exact 8 × 8 block of identical color (no sub-pixel detail, no anti-aliasing, crisp square pixels). Restrained, believable, sober look of a 1980s television broadcast, not arcade: adult proportions about six heads tall, head to scale, no chibi, no big head, no exaggerated muscles. Three-quarter top-down view, camera looking down at the player from about 40 degrees above the ice. Muted, slightly desaturated period colors; four flat tones per material with hue-shifted shading; one light from the upper left. A 1-pixel outline that is a darker shade of the material it borders, never a uniform black outline. No dithering, no gradients, no glow, no blur, no motion lines, no shadow on the ground, no ice, no floor. Plain flat solid pure green background (#00FF00) everywhere around the character. No text, no letters, no numbers, no logo, no crest, no brand, no watermark, no border, no other characters. Not a 3D render, not anime, not chibi.
 ```
 
+### (d) La glisse, repassée en détail à partir de nos poses
+
+Pour comparer au dessin par code (§ 9) : la même pose et les mêmes couleurs que notre glisse, avec le détail d'un pixel artiste.
+
+- **Taille à demander** : 1024 × 1536 (portrait, 2:3).
+- **À joindre en référence** : [reference-glisse.png](https://github.com/ouellettejeanphilippe-source/hockey/blob/claude/etude-animations-glace/docs/cahier-sprites-glace/essai/reference-glisse.png?raw=true) (notre glisse grossie 8 fois, aux couleurs du masque, sur le vert). Au téléphone : ouvrir le lien, garder l'image, la joindre.
+
+```text
+Using the attached reference image as the exact pose, silhouette, proportions, camera angle, size and color layout, redraw this same ice hockey skater as a finished, detailed pixel art sprite, as a skilled pixel artist would repaint a rough blockout. Keep his position, his pose and his outline on the canvas exactly where they are; keep the skate blades on the same line. Add detail: two or three cloth folds on the jersey that follow the leaning pose, a shadow under the shoulder yoke and under the arms; leather gloves with visible fingers and a ribbed cuff; a helmet with its brim over the eyes, a couple of vents on top and a chin strap; a readable face in profile (the nose, the eye in the shadow of the brim, the jaw); shin pads bulging under the socks; skates with a black boot, white laces, a light blade holder and a bright steel blade; a wooden stick with a taped knob and a black-taped blade at an angle; hockey pants with a side seam and a hem. Team-color mask: keep the jersey, sleeves, helmet and socks ONLY in the four exact magentas #FF66FF, #FF00FF, #B000B0, #660066, and the shoulder yoke, hem stripe and sock stripes ONLY in the two exact cyans #66FFFF and #00B0B0. Prefer an extra tone over dithering.
+
+Original pixel art sprite for a top-down ice hockey video game, drawn on a strict 128 × 192 pixel grid where every art pixel is an exact 8 × 8 block of identical color (no sub-pixel detail, no anti-aliasing, crisp square pixels). Restrained, believable, sober look of a 1980s television broadcast, not arcade: adult proportions about six heads tall, head to scale, no chibi, no big head, no exaggerated muscles. Three-quarter top-down view, camera looking down at the player from about 40 degrees above the ice. Muted, slightly desaturated period colors; four flat tones per material with hue-shifted shading; one light from the upper left. A 1-pixel outline that is a darker shade of the material it borders, never a uniform black outline. No dithering, no gradients, no glow, no blur, no motion lines, no shadow on the ground, no ice, no floor. Plain flat solid pure green background (#00FF00) everywhere around the character. No text, no letters, no numbers, no logo, no crest, no brand, no watermark, no border, no other characters. Not a 3D render, not anime, not chibi.
+```
+
 ### Le style commun, seul
 
 ```text
@@ -248,3 +261,32 @@ Ce sont des maquettes posées sur une capture (`prototypes/glace-sprites/essai.h
 - **Ce que ça dit pour la méthode** : le dessin par code donne **la charpente** juste et cohérente (les poses, les directions, le masque, la taille). Pour atteindre le niveau de détail d'un sprite fait à la main, il faut une passe à la main par-dessus, ou le générateur à partir de ces poses. Le générateur reste en option si JP lance les invites du § 8.
 
 **Ce qui suit, si JP dit que le style tient** : les 4 autres vues (SE, S, NE, N) par le même squelette, puis la même foulée dans le jeu pour de vrai, derrière un interrupteur.
+
+### La passe de détail (20 déc. 2026 ; JP : *Plus de détail d'abord*)
+
+Sur la même charpente, à la main du code, comme un pixel artiste repasse :
+- le chandail : deux plis courbes qui suivent la torsion, l'ombre sous l'empiècement, l'ombre portée sous les bras et sous le menton ;
+- les gants : du cuir, les doigts, la manchette côtelée ;
+- le casque : le rebord au-dessus des yeux, les aérations, l'oreillette, la mentonnière ;
+- le visage : de profil, le nez, l'œil dans l'ombre du rebord, la bouche ; la tête relevée, qui regarde devant ;
+- les jambières : la rotule et le tibia bombés sous le bas ;
+- les patins : la botte, le lacet clair, le support, la lame d'acier ;
+- le bâton : le pommeau au ruban, l'arête claire du manche, la lame en angle ;
+- la culotte : la couture, l'ourlet, le pli de l'aine.
+
+Pas de tramage : des tons de plus. Toujours ≈ 0,8 Ko gzip par image.
+
+**Les images** :
+- [comparaison-390.png](cahier-sprites-glace/essai/comparaison-390.png) : l'essai d'avant, la passe de détail et le dessin actuel du générateur, grossis puis à la taille du jeu.
+- [planche-x4-detail.png](cahier-sprites-glace/essai/planche-x4-detail.png) : la glisse et les 4 temps, grossis 4 fois.
+- [foulee-E-detail.gif](cahier-sprites-glace/essai/foulee-E-detail.gif) : la foulée qui tourne.
+- [clubs-x4-detail.png](cahier-sprites-glace/essai/clubs-x4-detail.png) : le teint par club.
+- [telephone-390-detail.png](cahier-sprites-glace/essai/telephone-390-detail.png) et [ordi-1440-detail.png](cahier-sprites-glace/essai/ordi-1440-detail.png) : dans le jeu, avec La 94.
+
+**Le verdict, honnête : non, le détail n'atteint pas celui des dessins actuels.**
+
+- Grossi, la passe ajoute bien les gants, les lacets, le rebord, le nez et des plis. Mais la forme reste faite de tubes : le dos est un boudin, les bras des cylindres, la culotte deux saucisses.
+- Le dessin du générateur a ce que le code ne fait pas : un visage dessiné, un casque modelé, des plis qui tombent, des mains qui tiennent le bâton, une silhouette qui a du caractère.
+- À 46 px, l'écart se voit encore. On lit le visage et le casque du dessin actuel ; l'essai reste une forme voûtée, plus massive, presque vectorielle.
+- Le dessin par code fait bien **la charpente** : les poses, les proportions, les directions, le masque du club, la taille, la cohérence d'une image à l'autre. **Le détail**, lui, demande une main : un pixel artiste, ou le générateur qui repasse sur ces poses (l'invite (d) du § 8).
+- Mon avis : ne pas pousser le code plus loin sur le détail. Chaque ajout donne un gain plus petit que le précédent, et le résultat ne rejoindra pas un dessin fait à la main.

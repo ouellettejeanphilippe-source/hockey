@@ -73,5 +73,22 @@ function dessiner(t) {
   texte(ORDI ? 'la glisse et les quatre temps de la foulée. Même taille, mêmes couleurs.' : 'd’aujourd’hui, puis l’essai : la glisse, et deux', x0, y + 16);
   if (!ORDI) { texte('temps de la foulée. Même taille, mêmes couleurs.', x0, y + 32); texte(`Le joueur fait ${Math.round(haut)} px de haut (La 94).`, x0, y + 52, 12, '#9aa3b5'); }
 }
-const tour = t => { dessiner(t); requestAnimationFrame(tour); };
-requestAnimationFrame(tour);
+/* ?compare : l'essai d'avant (essai-v1), le nouveau (la passe de détail), le dessin actuel du générateur ; grossis × 3,
+   puis à la taille du jeu (46 px au téléphone, La 94). */
+async function comparer() {
+  const v1 = await fetch('./essai-v1/glisse-E.json').then(r => r.json()), avant = { im: grille(v1.lignes, pals.brique, v1.largeur, v1.hauteur), ancre: v1.ancre };
+  cx.fillStyle = '#0a0b0e'; cx.fillRect(0, 0, W, H);
+  const col = W / 3, titres = ['l’essai d’avant', 'la passe de détail', 'aujourd’hui (générateur)'];
+  const trois = [[avant.im, avant.ancre, kNos], [nos[0].im, nos[0].ancre, kNos], [auj, [39, 76], kAuj]];
+  // grossis : la boîte du joueur à 3 px CSS par pixel dessiné pour les essais ; le dessin d'aujourd'hui à la même hauteur
+  const hGros = (nos[0].im.y1 - nos[0].im.y0) * 1.0;
+  cx.fillStyle = '#eef3f7'; cx.fillRect(0, 26, W, hGros + 40);
+  trois.forEach(([im, ancre, k], i) => { const kk = hGros / (im.y1 - im.y0); poser(im, ancre, i * col + col * 0.3, 26 + 20 + hGros, kk); texte(titres[i], i * col + 6, 8, 11); });
+  // à la taille du jeu, sur la glace
+  const y0 = 26 + hGros + 60; cx.fillStyle = '#eef3f7'; cx.fillRect(0, y0, W, haut + 40);
+  texte('À la taille du jeu (La 94, téléphone) :', 6, y0 - 18, 11);
+  trois.forEach(([im, ancre, k], i) => poser(im, ancre, i * col + col * 0.3, y0 + 20 + haut, k));
+  texte('Même hauteur de joueur, mêmes couleurs de club.', 6, y0 + haut + 50, 11, '#9aa3b5');
+}
+if (q.has('compare')) comparer();
+else { const tour = t => { dessiner(t); requestAnimationFrame(tour); }; requestAnimationFrame(tour); }

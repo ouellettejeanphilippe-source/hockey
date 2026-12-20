@@ -57,21 +57,27 @@ export const MATIERES = {
   ruban: { lettres: ['X', 'X', 'X', 'X'], contour: 'k', couleur: '#1d1d22' },
   grille: { lettres: ['m', 'm', 'm', 'm'], contour: 'k', couleur: '#8b9098' },
   oreillette: { lettres: ['A', 'A', 'Y', 'Y'], contour: 'Z', club: 'casque' },
+  rebord: { lettres: ['Y', 'Y', 'Y', 'Y'], contour: 'Z', club: 'casque' },
+  ombre: { lettres: ['s', 's', 's', 's'], contour: 'x', couleur: '#d8a47c', vive: true },
+  oeil: { lettres: ['l', 'l', 'l', 'l'], contour: 'x', couleur: '#2a2420', vive: true },
+  sangle: { lettres: ['z', 'z', 'z', 'z'], contour: 'k', couleur: '#2c2c30', vive: true },
+  lacet: { lettres: ['C', 'C', 'C', 'C'], contour: 'k', couleur: '#d9d2c0', vive: true },
+  support: { lettres: ['D', 'D', 'F', 'F'], contour: 'k', couleur: '#d7d9dc', vive: true },
 };
 
 /* ---------- la pose : un squelette en mètres ---------- */
 const OS = { cuisse: 0.46, tibia: 0.45, bras: 0.31, avantBras: 0.29 };
 /* La glisse : les genoux pliés, le tronc penché de 45°, les deux lames sur la glace, la gauche un peu devant. */
 const GLISSE = {
-  bassin: [0, 0, 0.8], penche: 0.8, torsion: 0, cheville: { D: [-0.02, -0.15, 0.1], G: [0.14, 0.14, 0.1] }, pied: { D: -0.15, G: 0.1 },
+  bassin: [0, 0, 0.8], penche: 0.72, torsion: 0, cheville: { D: [-0.02, -0.15, 0.1], G: [0.14, 0.14, 0.1] }, pied: { D: -0.15, G: 0.1 },
   lame: [0.78, -0.27], pommeau: [0.46, 0.04, 0.92], basDeLaMain: 0.36,
 };
 /* La foulée en quatre temps : la droite pousse (dehors et derrière, tendue), revient ; la gauche pousse, revient. */
 const FOULEE = [
-  { bassin: [0.02, 0.05, 0.76], penche: 0.86, torsion: 0.1, cheville: { D: [-0.3, -0.3, 0.1], G: [0.14, 0.1, 0.1] }, pied: { D: -0.6, G: 0.05 }, lame: [0.78, -0.22], pommeau: [0.46, 0.06, 0.9], basDeLaMain: 0.36 },
-  { bassin: [0, 0.01, 0.83], penche: 0.78, torsion: 0.03, cheville: { D: [0.06, -0.16, 0.24], G: [0.06, 0.12, 0.1] }, pied: { D: -0.2, G: 0.1 }, lame: [0.78, -0.27], pommeau: [0.46, 0.04, 0.93], basDeLaMain: 0.36 },
-  { bassin: [0.02, -0.05, 0.76], penche: 0.86, torsion: -0.1, cheville: { D: [0.14, -0.1, 0.1], G: [-0.3, 0.3, 0.1] }, pied: { D: -0.05, G: 0.6 }, lame: [0.78, -0.32], pommeau: [0.46, 0.02, 0.9], basDeLaMain: 0.36 },
-  { bassin: [0, -0.01, 0.83], penche: 0.78, torsion: -0.03, cheville: { D: [0.06, -0.12, 0.1], G: [0.06, 0.16, 0.24] }, pied: { D: -0.1, G: 0.2 }, lame: [0.78, -0.28], pommeau: [0.46, 0.04, 0.93], basDeLaMain: 0.36 },
+  { bassin: [0.02, 0.05, 0.76], penche: 0.78, torsion: 0.1, cheville: { D: [-0.3, -0.3, 0.1], G: [0.14, 0.1, 0.1] }, pied: { D: -0.6, G: 0.05 }, lame: [0.78, -0.22], pommeau: [0.46, 0.06, 0.9], basDeLaMain: 0.36 },
+  { bassin: [0, 0.01, 0.83], penche: 0.7, torsion: 0.03, cheville: { D: [0.06, -0.16, 0.24], G: [0.06, 0.12, 0.1] }, pied: { D: -0.2, G: 0.1 }, lame: [0.78, -0.27], pommeau: [0.46, 0.04, 0.93], basDeLaMain: 0.36 },
+  { bassin: [0.02, -0.05, 0.76], penche: 0.78, torsion: -0.1, cheville: { D: [0.14, -0.1, 0.1], G: [-0.3, 0.3, 0.1] }, pied: { D: -0.05, G: 0.6 }, lame: [0.78, -0.32], pommeau: [0.46, 0.02, 0.9], basDeLaMain: 0.36 },
+  { bassin: [0, -0.01, 0.83], penche: 0.7, torsion: -0.03, cheville: { D: [0.06, -0.12, 0.1], G: [0.06, 0.16, 0.24] }, pied: { D: -0.1, G: 0.2 }, lame: [0.78, -0.28], pommeau: [0.46, 0.04, 0.93], basDeLaMain: 0.36 },
 ];
 /* Le squelette d'une pose : chaque articulation en mètres. Le joueur est droitier : la lame à sa droite (vers nous). */
 function squelette(P) {
@@ -79,14 +85,14 @@ function squelette(P) {
   const cou = add(b, mul(dir, 0.56));
   const cote = (k, t) => [-Math.sin(t) * k * 0, k * Math.cos(t), 0];   // la torsion des épaules : y à gauche
   const epD = add(add(cou, [-0.02 + 0.06 * P.torsion, -0.21, -0.04]), cote(0, P.torsion)), epG = add(cou, [-0.02 - 0.06 * P.torsion, 0.21, -0.02]);
-  const tete = add(cou, [0.12, 0, 0.11]);
+  const tete = add(cou, [0.1, -0.02, 0.15]);   // la tête relevée : il regarde devant, pas la glace
   const hanche = { D: add(b, [0, -0.11, -0.02]), G: add(b, [0, 0.11, -0.02]) };
   const genou = {}, cheville = P.cheville;
   for (const c of ['D', 'G']) genou[c] = ik(hanche[c], cheville[c], OS.cuisse, OS.tibia, [1, c === 'D' ? -0.25 : 0.25, 0.3]);
   const talon = [P.lame[0], P.lame[1], 0.03], bout = [P.lame[0] + 0.2, P.lame[1] + 0.03, 0.03];
   const pommeau = P.pommeau, mainHaut = lerp(pommeau, talon, 0.04), mainBas = lerp(pommeau, talon, P.basDeLaMain);
   const coude = { G: ik(epG, mainHaut, OS.bras, OS.avantBras, [-0.2, 0.6, -0.6]), D: ik(epD, mainBas, OS.bras, OS.avantBras, [-0.3, -0.7, -0.4]) };
-  return { bassin: b, cou, tete, epD, epG, hanche, genou, cheville, pied: P.pied, pommeau, talon, bout, main: { G: mainHaut, D: mainBas }, coude, penche: P.penche };
+  return { bassin: b, cou, tete, epD, epG, hanche, genou, cheville, pied: P.pied, pommeau, talon, bout, main: { G: mainHaut, D: mainBas }, coude, penche: P.penche, torsion: P.torsion };
 }
 
 /* ---------- la projection : trois quarts du dessus, la direction `face` (0 : vers la droite de l'écran) ---------- */
@@ -97,49 +103,85 @@ function projeter(p, face, ancre) {
 }
 
 /* ---------- l'habillage : les pièces ---------- */
-/* Une capsule entre deux points de l'écran, rayons r1 → r2 en mètres ; `matiere(t, u)` : t de 0 (a) à 1 (b), u en travers. */
-const capsule = (a, b, r1, r2, matiere, groupe) => ({ a, b, r1: r1 * S, r2: r2 * S, matiere, groupe, prof: (a.prof + b.prof) / 2 });
+/*
+ * Une capsule entre deux points de l'écran, rayons r1 → r2 en mètres ; `matiere(t, u)` : t de 0 (a) à 1 (b), u en travers.
+ * `detail(p)` (la passe de détail, 20 déc. 2026 ; JP : *plus de détail d'abord*) : ce qu'un pixel artiste repasse sur la
+ * charpente ; il reçoit { t, u, nx, ny, ton, m } (nx, ny : la normale à l'écran, de -1 à 1) et rend { m, ton } à changer.
+ */
+const capsule = (a, b, r1, r2, matiere, groupe, detail) => ({ a, b, r1: r1 * S, r2: r2 * S, matiere, groupe, detail, prof: (a.prof + b.prof) / 2 });
+const plus = (ton, k = 1) => Math.max(0, Math.min(3, ton + k));
+const frac = x => x - Math.floor(x);
 function pieces(sq, face, ancre) {
   const p = q => projeter(q, face, ancre), L = [];
   const bas = (t) => (t > 0.24 && t < 0.34) || (t > 0.4 && t < 0.46) ? 'bande' : 'chandail';
   for (const c of ['G', 'D']) {
     const h = p(sq.hanche[c]), g = p(sq.genou[c]), ch = p(sq.cheville[c]);
     const yaw = sq.pied[c], av = [Math.cos(yaw), Math.sin(yaw), 0], sol = [sq.cheville[c][0], sq.cheville[c][1], 0];
-    L.push(capsule(h, g, 0.105, 0.085, () => 'culotte', 'jambe' + c));
-    L.push(capsule(g, ch, 0.07, 0.055, t => bas(t), 'jambe' + c));
-    const talon = p(add(sol, add(mul(av, -0.08), [0, 0, 0.07]))), orteil = p(add(sol, add(mul(av, 0.2), [0, 0, 0.05])));
-    L.push(capsule(talon, orteil, 0.06, 0.05, () => 'patin', 'jambe' + c));
-    const l1 = p(add(sol, add(mul(av, -0.13), [0, 0, 0.0]))), l2 = p(add(sol, add(mul(av, 0.24), [0, 0, 0.0])));
-    L.push(capsule(l1, l2, 0.012, 0.012, () => 'lame', 'jambe' + c));
+    // la culotte : la couture sur le côté, l'ourlet au genou, un pli à l'aine
+    L.push(capsule(h, g, 0.105, 0.088, () => 'culotte', 'jambe' + c, ({ t, u, ton }) => (Math.abs(u + 0.15) < 0.09 ? { ton: plus(ton) } : t > 0.88 ? { ton: plus(ton) } : t < 0.12 && u > 0.3 ? { ton: plus(ton) } : null)));
+    // le bas, et la jambière dessous : la rotule, le tibia bombé devant
+    L.push(capsule(g, ch, 0.07, 0.055, t => bas(t), 'jambe' + c, ({ u, ton }) => (u < -0.55 ? { ton: plus(ton) } : null)));
+    const devant = q => add(q, mul(av, 0.03));
+    L.push(capsule(p(devant(lerp(sq.genou[c], sq.cheville[c], 0.15))), p(devant(lerp(sq.genou[c], sq.cheville[c], 0.7))), 0.058, 0.05, t => bas(0.15 + t * 0.55), 'jambe' + c));
+    L.push(capsule(g, g, 0.082, 0.082, () => 'chandail', 'jambe' + c, ({ nx, ny, ton }) => (nx * 0.6 - ny * 0.8 > 0.55 ? { ton: Math.max(0, ton - 1) } : null)));
+    // le patin : la botte et son lacet, le support clair, la lame d'acier
+    const talon = p(add(sol, add(mul(av, -0.08), [0, 0, 0.09]))), orteil = p(add(sol, add(mul(av, 0.19), [0, 0, 0.07])));
+    L.push(capsule(talon, orteil, 0.058, 0.046, () => 'patin', 'jambe' + c, ({ t, ny, ton }) => (ny < -0.35 && t > 0.3 && t < 0.85 ? { m: frac(t * 7) < 0.55 ? 'lacet' : 'patin', ton: 1 } : t < 0.15 && ny < 0 ? { ton: plus(ton) } : null)));
+    const s1 = p(add(sol, add(mul(av, -0.08), [0, 0, 0.03]))), s2 = p(add(sol, add(mul(av, 0.16), [0, 0, 0.03])));
+    L.push(capsule(s1, s2, 0.02, 0.02, () => 'support', 'jambe' + c));
+    const l1 = p(add(sol, add(mul(av, -0.13), [0, 0, 0.0]))), l2 = p(add(sol, add(mul(av, 0.23), [0, 0, 0.005])));
+    L.push(capsule(l1, l2, 0.011, 0.011, () => 'lame', 'jambe' + c));
   }
-  // le bassin et la culotte, le tronc et son chandail (l'ourlet rayé, l'empiècement des épaules)
+  // le bassin et la culotte (la ceinture), le tronc et son chandail : des plis qui suivent la torsion, l'ombre sous l'empiècement
   const hG = p(sq.hanche.G), hD = p(sq.hanche.D);
-  L.push(capsule(hG, hD, 0.145, 0.145, () => 'culotte', 'tronc'));
-  const bas0 = p(add(sq.bassin, [0.03, 0, 0.12])), cou = p(sq.cou);
-  L.push(capsule(bas0, cou, 0.175, 0.19, t => (t > 0.1 && t < 0.15 ? 'bande' : 'chandail'), 'tronc'));
-  L.push(capsule(p(sq.epG), p(sq.epD), 0.095, 0.095, (t, u) => (Math.abs(u) < 0.22 ? 'bande' : 'chandail'), 'tronc'));
-  // les bras (la rayure de la manche), les gants
+  L.push(capsule(hG, hD, 0.145, 0.145, () => 'culotte', 'tronc', ({ ny, ton }) => (ny < -0.7 ? { ton: plus(ton) } : null)));
+  const bas0 = p(add(sq.bassin, [0.03, 0, 0.12])), cou = p(sq.cou), phase = 0.35 + (sq.torsion || 0) * 2;
+  L.push(capsule(bas0, cou, 0.175, 0.19, t => (t > 0.1 && t < 0.15 ? 'bande' : 'chandail'), 'tronc', ({ t, u, m, ton }) => {
+    if (m !== 'chandail') return null;
+    if (t > 0.76 && t < 0.84) return { ton: plus(ton) };                                    // l'ombre sous l'empiècement
+    if (t > 0.22 && t < 0.7 && Math.abs(u) < 0.55) {                                       // deux plis courbes, en biais, qui s'effacent vers les côtés
+      const f = frac(t * 2.2 + u * u * 1.2 + u * 0.5 + phase);
+      if (f < 0.07) return { ton: plus(ton) };
+      if (f < 0.12 && ton > 0) return { ton: ton - 1 };
+    }
+    if (t < 0.1) return { ton: plus(ton) };                                                  // le bas du chandail, rentré
+    return null;
+  }));
+  L.push(capsule(p(sq.epG), p(sq.epD), 0.095, 0.095, (t, u) => (Math.abs(u) < 0.22 ? 'bande' : 'chandail'), 'epaules'));
+  // les bras (le pli du coude, la rayure de la manche), la manchette côtelée, le gant de cuir et ses doigts
   for (const c of ['G', 'D']) {
-    const e = p(c === 'G' ? sq.epG : sq.epD), co = p(sq.coude[c]), m = p(sq.main[c]);
-    L.push(capsule(e, co, 0.068, 0.06, () => 'chandail', 'bras' + c));
-    L.push(capsule(co, m, 0.06, 0.062, t => (t > 0.45 && t < 0.62 ? 'bande' : t > 0.8 ? 'revers' : 'chandail'), 'bras' + c));
-    L.push(capsule(m, m, 0.068, 0.068, () => 'gant', 'bras' + c));
+    const e = p(c === 'G' ? sq.epG : sq.epD), co = p(sq.coude[c]), m = p(sq.main[c]), poignet = p(lerp(sq.coude[c], sq.main[c], 0.78));
+    L.push(capsule(e, co, 0.068, 0.06, () => 'chandail', 'bras' + c, ({ t, ton }) => (t > 0.82 ? { ton: plus(ton) } : null)));
+    L.push(capsule(co, m, 0.06, 0.062, t => (t > 0.4 && t < 0.56 ? 'bande' : 'chandail'), 'bras' + c));
+    L.push({ ...capsule(poignet, m, 0.074, 0.07, () => 'gant', 'bras' + c, ({ t, ton }) => (frac(t * 3.2) < 0.35 ? { ton: plus(ton) } : null)), prof: Math.min(m.prof, co.prof, e.prof) - 0.02 });
+    L.push({ ...capsule(m, m, 0.074, 0.074, () => 'gant', 'bras' + c, ({ nx, ny, ton }) => (nx > -0.1 && Math.abs(ny) < 0.75 && frac((ny + 1) * 1.6) < 0.22 ? { ton: 3 } : nx < -0.55 ? { ton: plus(ton) } : null)), prof: Math.min(m.prof, co.prof, e.prof) - 0.03 });
   }
-  // le bâton : le manche, la lame au ruban
-  L.push(capsule(p(sq.pommeau), p(sq.talon), 0.02, 0.018, t => (t < 0.05 ? 'ruban' : 'baton'), 'baton'));
-  L.push(capsule(p(sq.talon), p(sq.bout), 0.024, 0.022, () => 'ruban', 'baton'));
-  // le casque : la coque, la visière, le visage de profil (le nez, le menton), l'oreillette
+  // le bâton : le pommeau au ruban, le manche et son arête claire, la lame en angle au ruban noir
+  L.push(capsule(p(sq.pommeau), p(sq.talon), 0.02, 0.018, t => (t < 0.06 ? 'ruban' : 'baton'), 'baton', ({ u, ton }) => (u < -0.3 ? { ton: 0 } : u > 0.4 ? { ton: plus(ton) } : null)));
+  const coude = add(sq.talon, [0.03, 0, 0.0]), bout = [sq.bout[0], sq.bout[1], 0.05];
+  L.push(capsule(p(sq.talon), p(coude), 0.03, 0.03, () => 'ruban', 'baton'));
+  L.push(capsule(p(coude), p(bout), 0.03, 0.026, () => 'ruban', 'baton', ({ ny }) => (ny < -0.5 ? { m: 'baton', ton: 2 } : null)));
+  // le casque : la coque, son rebord, l'oreillette, la mentonnière ; le visage de profil, son nez, l'ombre des yeux
   const t = p(sq.tete);
-  L.push({ ...capsule(t, t, 0.118, 0.118, null, 'tete'), tete: true, prof: t.prof - 0.05 });
+  L.push({ ...capsule(t, t, 0.122, 0.122, null, 'tete'), tete: true, prof: t.prof - 0.05 });
+  const nez = p(add(sq.tete, [0.12, -0.01, -0.025]));
+  L.push({ ...capsule(nez, nez, 0.02, 0.02, () => 'peau', 'tete'), prof: t.prof - 0.06 });
   return L;
 }
-/* La matière d'un pixel du casque : la coque, le visage devant et en bas (de profil vers la droite), l'oreillette. */
+/* La matière d'un pixel du casque : la coque, son rebord, l'oreillette, la mentonnière ; le visage de profil vers la droite. */
 function matiereDeTete(dx, dy, r) {
   const u = dx / r, v = dy / r;
-  if (u > 0.42 && v > -0.02 && v < 0.72) return 'peau';                  // le visage, de profil : le front, le nez, la joue
-  if (u > 0.28 && v > 0.2 && v < 0.62) return 'peau';                    // la joue sous l'oreillette
-  if (u > 0.0 && u < 0.3 && v > 0.02 && v < 0.5) return 'oreillette';    // l'oreillette, plus sombre
-  if (v > -0.14 && v < -0.02 && u > 0.2) return 'grille';                // le rebord du casque au-dessus des yeux
+  if (u > 0.22 && v > -0.04 && v < 0.74) {
+    if (v > 0.56 && u < 0.7) return 'sangle';                             // la mentonnière
+    if (u > 0.5 && u < 0.78 && v > 0.04 && v < 0.2) return u > 0.62 && u < 0.74 && v > 0.08 ? 'oeil' : 'ombre';   // l'œil, dans l'ombre du rebord
+    if (u > 0.6 && v > 0.44 && v < 0.52) return 'ombre';                  // la bouche
+    if (v < 0.06) return 'ombre';                                          // l'ombre du rebord sur le front
+    return 'peau';
+  }
+  if (u > 0.0 && u < 0.22 && v > 0.05 && v < 0.45) return 'oreillette';
+  if (u > 0.0 && u < 0.3 && v > 0.02 && v < 0.5) return 'oreillette';
+  if (v > -0.16 && v < -0.02 && u > 0.05) return 'rebord';                // le rebord du casque, qui avance au-dessus des yeux
+  if (v < -0.35 && Math.abs(frac((u + 1) * 2.5) - 0.5) < 0.1) return 'rebord';   // les aérations sur le dessus
   return 'casque';
 }/* ---------- le dessin ---------- */
 export function dessiner(pose, face = 0, ancre = [36, 152]) {
@@ -158,9 +200,11 @@ export function dessiner(pose, face = 0, ancre = [36, 152]) {
       const nz = Math.sqrt(Math.max(0, 1 - d2 / (r * r))), n = [dx / r, dy / r, nz];
       const lum = 0.15 + 0.85 * Math.max(0, dot(n, LUMIERE));
       const u = ab2 > 1e-6 ? (dx * -ab[1] + dy * ab[0]) / Math.sqrt(ab2) / r : 0;
-      const m = q.tete ? matiereDeTete(dx, dy, r) : q.matiere(t, u);
+      let m = q.tete ? matiereDeTete(dx, dy, r) : q.matiere(t, u), ton = lum > SEUILS[0] ? 0 : lum > SEUILS[1] ? 1 : lum > SEUILS[2] ? 2 : 3;
+      const d = q.detail && q.detail({ t, u, nx: dx / r, ny: dy / r, ton, m });
+      if (d) { if (d.m) m = d.m; if (d.ton !== undefined) ton = d.ton; }
       const i = y * LARGEUR + x;
-      mat[i] = m; partie[i] = k; tonDe[i] = lum > SEUILS[0] ? 0 : lum > SEUILS[1] ? 1 : lum > SEUILS[2] ? 2 : 3;
+      mat[i] = m; partie[i] = k; tonDe[i] = ton;
     }
   });
   return finir(mat, tonDe, partie, L, sq, face, ancre);
@@ -174,6 +218,14 @@ function finir(mat, tonDe, partie, L, sq, face, ancre) {
     const vs = V4.map(([a, b]) => at(x + a, y + b)).filter(j => j >= 0 && mat[j] === mat[i]);
     if (vs.length >= 2 && !vs.some(j => tonDe[j] === tonDe[i])) { const n = [0, 0, 0, 0]; vs.forEach(j => n[tonDe[j]]++); tonDe[i] = n.indexOf(Math.max(...n)); }
   }
+  // l'ombre portée (la lumière d'en haut à gauche) : sous un bras, sous l'empiècement, sous le menton, un ton plus sombre
+  const porte = new Int8Array(mat.length);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = at(x, y); if (!mat[i] || ['patin', 'lame', 'support', 'lacet', 'baton', 'ruban'].includes(mat[i])) continue;
+    const g = L[partie[i]].groupe;
+    if ([[-1, -1], [0, -1], [-1, -2], [0, -2]].some(([a, b]) => { const j = at(x + a, y + b); return j >= 0 && mat[j] && partie[j] > partie[i] && L[partie[j]].groupe !== g && L[partie[j]].groupe !== 'baton'; })) porte[i] = 1;
+  }
+  for (let i = 0; i < mat.length; i++) if (porte[i]) tonDe[i] = Math.min(3, tonDe[i] + 1);
   const sortie = mat.map((m, i) => (m ? MATIERES[m].lettres[tonDe[i]] : '.'));
   // le trait entre deux membres : le pixel de derrière, au bord d'une pièce d'un autre groupe posée devant, prend son contour
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
