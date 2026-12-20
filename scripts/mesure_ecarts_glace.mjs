@@ -16,7 +16,10 @@ import { shard } from './lib/shards.mjs';
 import { copieDeJoueur } from '../js/sim.js';
 import { estD } from '../js/util.js';
 import { alignementDeGlace, lireLAlignement } from '../js/cotes-sur-100.js';
-import { nouvelleGlace, avancer, parametresDuPatineur, PATIN, BATON, VISEE, FILET, PASSE, CHUTE, ECHEC } from '../js/physique.js';
+import * as PH from '../js/physique.js';
+import { nouvelleGlace, avancer, parametresDuPatineur, PATIN, BATON, VISEE } from '../js/physique.js';
+// `REGLE` : des constantes du moteur essayées sans toucher au code, en JSON ({ "PATIN": { "ecart": 0.16 } })
+for (const [k, v] of Object.entries(JSON.parse(process.env.REGLE || '{}'))) Object.assign(PH[k], v);
 
 const saisons = process.argv.slice(2).length ? process.argv.slice(2) : ['1979-80', '1993-94', '2023-24'];
 const jouable = pool => pool.filter(p => p.p === 'F').length >= 9 && pool.filter(estD).length >= 4 && pool.some(p => p.p === 'G');
@@ -61,4 +64,7 @@ for (const s of saisons) {
   lignes.push(`  le corps : ${q(v('masse'), 0.05).toFixed(0)} → ${q(v('masse'), 0.95).toFixed(0)} kg ; l'élan qu'il faut pour le renverser ×${q(seuil, 0.05).toFixed(2)} → ×${q(seuil, 0.95).toFixed(2)} (+${pc(q(seuil, 0.05), q(seuil, 0.95))})`);
   lignes.push(`  le harpon (Défense / 20) : ${q(v('defense'), 0.05).toFixed(2)} → ${q(v('defense'), 0.95).toFixed(2)}`);
 }
+// les profils, à cote égale (10) : le léger et le lourd, le patineur au trait Vitesse, le sniper et le tireur ordinaire
+const profil = (nom, o) => { const p = parametresDuPatineur({ cote: 10, ...o }), m = patin(p); return `${nom} ${(p.vMax * 3.6).toFixed(1)} km/h, 30 m en ${m.t30.toFixed(2)} s, tir ${(p.tir * BATON.tirMax * 3.6).toFixed(0)} km/h écart ${(p.precision * VISEE.etale * 100).toFixed(0)} %`; };
+lignes.push('\nà cote générale égale (10) :', '  ' + profil('léger (170 lb) :', { poidsLb: 170 }), '  ' + profil('lourd (230 lb) :', { poidsLb: 230 }), '  ' + profil('trait Vitesse :', { vitesse: true }), '  ' + profil('sniper (Tir 19) :', { tir: 19 }), '  ' + profil('Tir 8 :', { tir: 8 }));
 console.log(lignes.join('\n'));

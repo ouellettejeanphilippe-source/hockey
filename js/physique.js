@@ -86,6 +86,10 @@ export const PATIN = {
   // mise en échec : un gros frappe plus fort, il ne patine pas moins vite.
   ecart: 0.105, ecartDepart: 0.2, milieu: 10,   // 16 déc. 2026 : la pointe et la poussée s'écartent autour de la cote du milieu, +10,5 % et +20 % à 20 (±6 % avant ; JP a rouvert sa consigne du 1er nov.)
   agilite: 0.05,
+  // LE PROFIL FAIT LE PATIN (JP, 20 déc. 2026, sur carte : « Par le profil ») : à cote égale, le léger file, le lourd est plus lent
+  // (`ecartPoids` : ±6 % à 20 kg de `masse`, au plus ; 170 lb, 38,7 km/h, 230 lb, 35,6) ; le trait Vitesse, `trait` de plus (5 % avant,
+  // et il ne jouait pas : le bogue de `cle`). Le poids et le trait ne suivent pas le niveau du club : l'écart fort/faible tient.
+  ecartPoids: 0.06, trait: 0.1,
 };
 /*
  * LA FOULÉE (1er nov. 2026 ; JP : *patin pas le fun, ça feel zéro comme patiner*). On ne pousse pas comme un moteur :
@@ -419,7 +423,7 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
   const f = 1 + PATIN.ecart * rang(cote, PATIN.milieu), fd = 1 + PATIN.ecartDepart * rang(cote, PATIN.milieu);
   const masse = poidsLb ? poidsLb * 0.4536 : PATIN.masse;
   return {
-    vMax: PATIN.vMax * f * (vitesse ? 1 + PATIN.ecart / 2 : 1),
+    vMax: PATIN.vMax * f * (vitesse ? 1 + PATIN.trait : 1) * (1 + PATIN.ecartPoids * clamp((PATIN.masse - masse) / 20, -1, 1)),
     accel: PATIN.accel * fd,
     tir: 1 + BATON.ecartTir * rang(tir, PATIN.milieu),   // × la vitesse du lancer
     precision: 1.4 - 0.04 * tir,          // × l'écart de la visée

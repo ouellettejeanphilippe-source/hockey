@@ -381,7 +381,8 @@ function jouer(e, entrees, s) {
 /* ---------- la vitesse : des joueurs différenciés (JP, 16 déc. 2026, sur carte : *le patin et les mains* ; le 1er nov. : *pas trop différents côté vitesse*) ---------- */
 {
   const lent = parametresDuPatineur({ cote: 1, poidsLb: 235 }), vite = parametresDuPatineur({ cote: 20, poidsLb: 165, vitesse: true });
-  borne('le plus vite et le plus lent : leur pointe s\'écarte, sans rendre un club injouable', vite.vMax / lent.vMax, 1.2, 1.45, '×');
+  // 1,45 au plus jusqu'au 20 déc. 2026 ; depuis, le profil fait le patin (JP : « Par le profil ») : le poids et le trait Vitesse s'ajoutent
+  borne('le plus vite et le plus lent : leur pointe s\'écarte, sans rendre un club injouable', vite.vMax / lent.vMax, 1.2, 1.55, '×');
   const p4 = parametresDuPatineur({ cote: 4, tir: 4 }), p20 = parametresDuPatineur({ cote: 20, tir: 20 });
   // En part de la pointe du milieu depuis le 18 déc. 2026 (JP : *adapter physique style nhl 94* : la pointe 9,5 → 10,5 m/s) ;
   // avant, en km/h : un 4 de 31 à 33, un 20 de 37 à 39 — les mêmes rapports, 0,94 et 1,105.
@@ -390,7 +391,8 @@ function jouer(e, entrees, s) {
   borne('… et le lancer d\'un 20 part 25 % plus vite que celui du milieu, celui d\'un 4 15 % moins vite', p20.tir - p4.tir, 0.39, 0.41);
   borne('… et leur virage aussi, le poids n\'y fait presque rien', vite.agilite / lent.agilite, 1, 1 + 2.2 * PATIN.agilite, '×');
   const d = parametresDuPatineur({ cote: 10, poidsLb: 215 }), f = parametresDuPatineur({ cote: 10, poidsLb: 180 });
-  exiger('un défenseur plus lourd, à la même cote, patine aussi vite qu\'un avant, et frappe plus fort', d.vMax === f.vMax && d.accel === f.accel && d.masse > f.masse, `${(d.vMax * 3.6).toFixed(1)} et ${(f.vMax * 3.6).toFixed(1)} km/h, ${d.masse.toFixed(0)} et ${f.masse.toFixed(0)} kg`);
+  // JP, 20 déc. 2026, sur carte : « Par le profil » (avant : *aussi vite*)
+  exiger('un défenseur plus lourd, à la même cote, patine un peu moins vite qu\'un avant (le même départ), et frappe plus fort', d.vMax < f.vMax && f.vMax / d.vMax <= 1 + 2 * PATIN.ecartPoids + 1e-9 && d.accel === f.accel && d.masse > f.masse, `${(d.vMax * 3.6).toFixed(1)} et ${(f.vMax * 3.6).toFixed(1)} km/h, ${d.masse.toFixed(0)} et ${f.masse.toFixed(0)} kg`);
 }
 
 /* ---------- la mise en échec ---------- */
@@ -2414,6 +2416,14 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const v90 = essai(90, true), m90 = essai(90, false), a180 = essai(180, true), m180 = essai(180, false);
   exiger('au doigt, un virage de 90° à la pointe glisse moins loin qu\'à la manette (la relance), et repart', v90.d < 0.8 * m90.d && v90.t <= m90.t + 0.01, `glisse ${dec1(v90.d)} m au doigt, ${dec1(m90.d)} m à la manette`);
   exiger('… et le bâton à l\'envers s\'arrête un peu plus court au doigt, jamais sec (au moins 0,6 s, au moins les trois quarts de la distance de NHL 94)', a180.t < m180.t && a180.t >= 0.6 && a180.d >= 0.7 * m180.d, `${dec1(a180.t)} s et ${dec1(a180.d)} m au doigt, ${dec1(m180.t)} s et ${dec1(m180.d)} m à la manette`);
+}
+
+/* ---------- le profil fait le patin (JP, 20 déc. 2026, sur carte : « Par le profil ») ---------- */
+{
+  const leger = parametresDuPatineur({ cote: 10, poidsLb: 170 }), lourd = parametresDuPatineur({ cote: 10, poidsLb: 230 }), trait = parametresDuPatineur({ cote: 10, vitesse: true }), moyen = parametresDuPatineur({ cote: 10 });
+  const kmh = p => (p.vMax * 3.6).toFixed(1);
+  exiger('à cote égale, le léger file plus vite que le lourd, d\'au moins 6 % (le lourd, plus dur à renverser)', leger.vMax >= 1.06 * lourd.vMax && lourd.masse > leger.masse && leger.tir === lourd.tir, `${kmh(leger)} km/h à 170 lb, ${kmh(lourd)} à 230`);
+  exiger(`… le trait Vitesse ajoute ${Math.round(PATIN.trait * 100)} % à la pointe, et le tir ne change pas`, Math.abs(trait.vMax / moyen.vMax - 1 - PATIN.trait) < 1e-9 && trait.tir === moyen.tir, `${kmh(trait)} km/h contre ${kmh(moyen)}`);
 }
 
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */
