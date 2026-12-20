@@ -11,7 +11,7 @@
  *   node scripts/check_glace_sauvegarde.mjs
  */
 import { exiger, informer, verdict } from './verdict.mjs';
-import { nouveauMatch, avancer, figer, degeler, parametresDuPatineur, parametresDuGardien } from '../js/physique.js';
+import { nouveauMatch, avancer, figer, degeler, parametresDuPatineur, parametresDuGardien, MATCH } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 
 const memoire = new Map();
@@ -68,7 +68,7 @@ function rejouer(nom, original) {
   if (t) {
     const r = degeler(t.texte, decisionIA), M = r.match;
     exiger('relu au sifflet : le pointage, l\'horloge, la période, les punitions, les jambes, les stats, les clubs et les règles y sont',
-      M.penalites.length > 0 && M.reste > 0 && M.reste < M.duree + 1e-9 && r.patineurs.some(s => s.jambes < 100) && r.patineurs.some(s => s.stats.tirs > 0) && r.equipes.A.tag === 'AAA' && r.regles.horsjeu === true && r.graine === graine,
+      M.penalites.length > 0 && M.reste > 0 && M.reste < Math.max(M.duree, M.prolongation ? MATCH.prolongation : 0) + 1e-9 && r.patineurs.some(s => s.jambes < 100) && r.patineurs.some(s => s.stats.tirs > 0) && r.equipes.A.tag === 'AAA' && r.regles.horsjeu === true && r.graine === graine,
       `${M.pointage.A}–${M.pointage.B}, P${M.periode} ${M.reste.toFixed(1)} s, ${M.penalites.length} puni(s), jambes ${Math.min(...r.patineurs.map(s => Math.round(s.jambes)))} au plus bas`);
   }
   rejouer('Le match', m);
