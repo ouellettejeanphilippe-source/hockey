@@ -1289,6 +1289,7 @@ function boucle(now) {
   if (!pause) {
     ambiance(dt);
     for (const s of etat.patineurs) neige(s, now);
+    crissementDuFrein(now);
   }
   // L'INTERPOLATION : le moteur avance en pas fixes (1/120 s) mais l'écran dessine à la cadence du moniteur ;
   // sans lissage, les sprites sautent d'un pas à l'autre et le patinage paraît haché. On extrapole chaque
@@ -2109,6 +2110,17 @@ function poseDe(s, now) {
 /* LA NEIGE (JP : *ça feel zéro comme patiner*) : un arrêt hockey, ou un virage sec à vitesse, fait gicler la glace
    des lames devant le patineur, en grains blancs qui s'éteignent. Rien que de l'image : le moteur n'en sait rien. */
 const NEIGE = { duree: 0.35, vitesse: 4.5 };
+/* LE FREIN QUI CRISSE (JP, 19 déc. 2026 : « Le frein seulement ») : quand TON joueur plante ses lames (le bâton à l'envers,
+   au-dessus de `FREIN.v` m/s), un crissement, une fois par freinage, pas plus d'un par `FREIN.ecart` s ; le coup de patin et
+   le chuintement de la course restent muets (JP, 1er nov. : *pas le bruit de patinage*). */
+const FREIN = { v: 3, ecart: 0.45 };
+let freinait = false, dernierFrein = -Infinity;
+function crissementDuFrein(now) {
+  const toi = etat.humains.length && etat.patineurs.find(q => q.id === etat.controles[etat.humains[0]]);
+  const v = toi ? Math.hypot(toi.vx, toi.vy) : 0, freine = !!toi && toi.surGlace && !toi.auSol && toi.freine && v > FREIN.v;
+  if (freine && !freinait && now - dernierFrein > FREIN.ecart * 1000) { dernierFrein = now; coupDeGlace('frein', 0, { v }); }
+  freinait = freine;
+}
 function neige(s, now) {
   const v = Math.hypot(s.vx, s.vy);
   const fort = s.surGlace && !s.auSol && (s.freine && v > 3 ? 1 : Math.abs(s.virage) > 2.2 && v > 6 ? 0.5 : 0);
