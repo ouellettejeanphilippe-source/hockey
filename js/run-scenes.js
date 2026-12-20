@@ -24,7 +24,7 @@ import { INTENTIONS, ditDeLIntention } from './greffes.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, apportDe, compteDe, marcheDe, seuilSuivant, forceDeLaPiece } from './pieces.js';
 import { COACHS, REGLES_DU_COACH, VOIES } from './coachs.js';
 import { sceneDe } from './histoires.js';
-import { PRESTIGES, EXIGENCES, voiesOuvertes, prixDeLaVoie, ecussonsAVie, cranOuvert, AMELIORATIONS, marcheDeLAmelioration, prixDeLAmelioration, controleDuMeta, casesDe, activesDe, prochaineCase, verrousDe } from './rogue.js';
+import { PRESTIGES, EXIGENCES, voiesOuvertes, prixDeLaVoie, ecussonsAVie, cranOuvert, AMELIORATIONS, marcheDeLAmelioration, prixDeLAmelioration, controleDuMeta, casesDe, activesDe, prochaineCase, verrousDe, famillesOuvertes } from './rogue.js';
 import { LEGENDES } from './cartable.js';
 import { motDuRang, niveauDuCoach } from './coachs-reels.js';
 import { NIVEAUX, nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './niveaux.js';
@@ -47,7 +47,7 @@ import {
   trouDuSoir, jetonsDeLAffiche, etatDuFilet, leurFilet, prixDeLaPochette,
   porteurChezToi,
 } from './run.js';
-import { BONUS as BONUS_JEU, COLLECTION as COL_JEU } from './collection.js';
+import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
 import { faceDeJeu, usageDeLaFace, USAGES, bilanDeLaCarte } from './carte-jeu.js';
 
@@ -1284,7 +1284,10 @@ function pageVariete(C) {
   const piece = PIECE_DU_COACH[v], x = C.coachs && C.coachs[v], manque = ouverte || prix == null ? 0 : Math.max(0, prix - (m.ecussons || 0));
   const carte = k => `<button type="button" class="${k === v ? 'rn-on' : ''}${ouvertes.includes(k) ? '' : ' rn-fermee'}" aria-pressed="${k === v}" data-a="voir-voie" data-v="${k}" aria-label="${esc(COACHS[k].nom)}${ouvertes.includes(k) ? '' : ', à ouvrir'}"><span class="rn-c">${
     carteHtml({ cle: k, niveau: 0, genreCarte: 'synergie', ico: COACHS[k].ico, nomHtml: esc(COACHS[k].nom), typeHtml: 'Philosophie', lecture: true, statique: true })}</span></button>`;
-  return [`<div class="rn-k">${ouvertes.length} de ${VOIES.length} philosophies${prix != null ? ` · la prochaine : ${prix}` : ''}</div><div class="rn-voies">${VOIES.map(carte).join('')}</div>`,
+  // Les familles pointues de la bêta (V36, la tranche 6) : ouvertes en gras, les autres avec l'exploit qui les ouvre.
+  const fam = famillesOuvertes(m), familles = Object.entries(FAMILLES_POINTUES).map(([k, F]) => (fam.includes(k) ? `<b>${esc(F.nom)}</b>` : `${esc(F.nom)} <span class="rn-gris">(${esc(F.dit)})</span>`)).join(' · ');
+  return [`<div class="rn-k">${ouvertes.length} de ${VOIES.length} philosophies${prix != null ? ` · la prochaine : ${prix}` : ''}</div><div class="rn-voies">${VOIES.map(carte).join('')}</div>
+    <div class="rn-t rn-familles"><span class="rn-k">Cartes pointues · bêta</span> ${familles}</div>`,
     `<section class="rn-panneau rn-on">
     <div class="rn-entete"><b class="rn-h">${P.ico} ${esc(P.nom)}</b><span class="rn-puce ${ouverte ? 'rn-v' : 'rn-o'}">${ouverte ? (m.nouvelle === v ? 'Nouvelle' : 'Ouverte') : `À ouvrir · ${prix}`}</span></div>
     <div class="rn-t rn-gris">${esc(P.mot)}</div>

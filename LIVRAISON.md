@@ -39,7 +39,7 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
   - [x] **Les retouches de l'arrêt** (4.126.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
   - [ ] **À trancher par JP** : le budget qui monte dans la run (14 déc.), sa forme n'est écrite nulle part ; mesuré, la Coupe 9 à 13 sur 64 selon la forme (docs/decisions.md, « Les retouches de l'arrêt »).
   - [x] **Tranche 5, l'étage par quart** (4.138.0) : `ETAGES_DU_QUART`, le tirage par étage, l'Époque un étage plus haut, La barbe au quart IV — `check_packs`.
-  - [ ] Tranche 6 (les familles ouvertes par les exploits).
+  - [x] **Tranche 6, les familles ouvertes par les exploits** (4.148.0) : le vestiaire dès la première run, puis les séries, une ronde, la finale, la Coupe ; dit à la page Variété — `check_meta`, `check_packs`.
 
 ## Refonte · V36, la carte se lit dans la main (JP, 18 déc. : *Le UI pour les cartes, c'est épouvantable comme joueur* ; *Pas de texte par dessus le jeu, visuel plus clean et lisible* ; sur maquettes, AC : *la rangée de A, le verso de C*, puis *Oui, on code*)
 

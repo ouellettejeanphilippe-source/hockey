@@ -266,4 +266,16 @@ const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), .
   exiger('la même graine joue la même run, le méta vide ou plein : les médailles n\'achètent aucune force', !!vide && vide === plein, vide === plein ? `${JSON.parse(vide)[1].length} matchs identiques` : 'la run change avec le méta');
 }
 
+/* ---------- 9. les familles pointues s'ouvrent par les exploits (V36, la tranche 6 ; JP, 18 déc. 2026 : dans l'ordre) ---------- */
+{
+  const { famillesOuvertes } = await import('../js/rogue.js');
+  neuf(null);
+  const etapes = [famillesOuvertes(lireMeta()).join()];
+  const bilans = [{ series: false, ronde: 0 }, { series: true, ronde: 0 }, { series: true, ronde: 1 }, { series: true, ronde: 2, finale: true }, { series: true, ronde: 4, finale: true, coupe: true }];
+  bilans.forEach((b, i) => { payerEcussons(`familles${i}`, 'run', 10, { bilan: { pts: 90, exigence: 0, ...b } }); etapes.push(famillesOuvertes(lireMeta()).join()); });
+  const attendu = ['vestiaire', 'vestiaire', 'vestiaire,triche', 'vestiaire,triche,superstitions', 'vestiaire,triche,superstitions,violence', 'vestiaire,triche,superstitions,violence,pacte'];
+  exiger('les familles pointues s\'ouvrent par les exploits, dans l\'ordre : le vestiaire dès la première run, puis les séries, une ronde, la finale, la Coupe ; la run les reçoit',
+    JSON.stringify(etapes) === JSON.stringify(attendu) && controleDuMeta(lireMeta()).familles.length === 5 && controleDuMeta({}).familles.join() === 'vestiaire', etapes.map(x => x.split(',').length).join(' → '));
+}
+
 verdict();

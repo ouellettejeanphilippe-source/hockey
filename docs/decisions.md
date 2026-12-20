@@ -4787,3 +4787,15 @@ Le devis (docs/refonte-v36-banque-de-cartes.md § 3.6) fixe la table : la part d
 - Pas touchés, déjà forts : le poteau, le sifflet, la bande, le harpon, la sirène, l'orgue, la foule.
 
 **Les patins restent muets** : JP les avait fait taire le 1er nov. 2026 (*pas le bruit de patinage*) ; la demande « améliorer sfx » les nomme dans la liste, mais un interdit d'avant se redemande (CLAUDE.md) : la question lui est posée, rien n'est ajouté.
+
+## Les familles pointues ouvertes par les exploits, la tranche 6 de la banque de cartes (19 déc. 2026)
+
+Le devis (docs/refonte-v36-banque-de-cartes.md § 3.6) et JP, 18 déc. (*les exploits, dans l'ordre*) : les treize pointues en cinq familles — le vestiaire (le polissage, l'oxygène) ouvert dès la première run ; la triche (la palette, les jambières, le chrono, la mesure) par les séries jouées ; les superstitions (Gloria, le bâton chanceux, la barbe) par une ronde gagnée ; la violence (le coude, par-derrière) par la finale ; le pacte (le pacte, l'aumônier) par la Coupe. Ce que la run lit : les exploits que `payerEcussons` écrit au méta (`jalons`, `coupes`), figés au départ de la run (`controleDuMeta`, `familles`). Une run d'avant, sans la liste, les a toutes. Les maudites du pacte ne sortent d'aucune pochette (elles viennent de ses cartes).
+
+**La part des pointues quand peu de familles sont ouvertes.** Lue à la lettre, la table de l'étage tient : à la première run, au quart IV, les deux cartes du vestiaire font 40 % du tirage (une carte par pochette environ). Rendu à JP, avec l'autre forme (la part des familles fermées passe aux autres étages). **JP, 19 déc., sur carte : « Tel que le devis ».**
+
+**Mesuré** (`BETA=1 GRAINES=256 ROBOTS=malin mesure_run`) : toutes les familles ouvertes, 116,1 points, la Coupe 35 sur 256, 20 congédiés ; une première carrière (`CONTROLE={"familles":["vestiaire"]}`), 115,8 points, la Coupe 30 sur 256, 19 congédiés. De la variété, pas de la force : les deux dans les bornes (la Coupe 16 à 48). Les deux juges rouges avant le changement le restent (les galons, « dur, mais ça explose »).
+
+**À l'écran.** La page Variété du Club : « Cartes pointues · bêta », chaque famille ouverte en gras, les autres avec l'exploit qui les ouvre (« La triche (jouer les séries) »).
+
+**Les juges.** `check_meta` : un méta neuf n'ouvre que le vestiaire ; chaque bilan passé par `payerEcussons` ouvre la famille suivante, dans l'ordre ; la run les reçoit. `check_packs` : le vestiaire seul, 2 000 cartes au quart IV, aucune pointue d'une autre famille ; toutes ouvertes, chaque famille sort ; les treize pointues ont leur famille.
