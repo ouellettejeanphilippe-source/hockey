@@ -2574,13 +2574,15 @@ function pas(etat, entrees, ev) {
     if (!s.tenaitTir) { s.charge = 0; s.leve = false; }
   }
   if (M && !M.ronde && etat.enJeu && !etat.arret) volee(etat, toutes, ev);
-  // Le changement de joueur de chaque humain : demandé, ou quand l'adversaire a la rondelle et que le contrôlé en est loin.
+  // Le changement de joueur de chaque humain : SUR PASSE OU BOUTON (JP, 20 déc. 2026, sur carte : « Sur passe ou bouton »,
+  // comme NHL 94 en manuel). Le jeu ne te change plus tout seul en défense : il le faisait 26 fois par minute de jeu, toutes
+  // les 1,6 s en médiane, et ton intention se perdait. Restent : ta demande (Changer, ou la passe sans la rondelle), la
+  // passe que tu donnes (tu joues le receveur), la rondelle prise par un des tiens, et ton joueur qui quitte la glace.
   if (M) for (const eq of etat.humains) {
     const ctl = etat.controles[eq];
     // Devenu le receveur à ce pas (`passer`) : le bouton de la passe, encore tenu, ne redemande pas un changement.
     if (etat.receveurAu && etat.receveurAu[eq] === etat.tic) { etat.changeTenu[eq] = true; continue; }
     const e = ctl ? entrees[ctl] : null;
-    const porteur = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null;
     // Sans la rondelle, le bouton de la passe change de joueur (comme à la console) ; `changer` le fait aussi.
     // LE BOUTON TENU NE CHANGE QU'UNE FOIS (18 déc. 2026). L'écran adresse tes boutons à celui que tu tenais au début de
     // l'image : après un changement, le nouveau n'avait pas d'entrée, le bouton passait pour relâché, et l'image d'après
@@ -2593,12 +2595,6 @@ function pas(etat, entrees, ev) {
     const demande = !!e && veut && !etat.changeTenu[eq] && !(e.passe && !e.changer && portait === ctl);
     etat.changeTenu[eq] = !!(brute && (brute.changer || brute.passe || brute.pied));   // Y tenu après le coup de patin ne change pas de joueur
     if (demande || !ctl || !parId(etat, ctl).surGlace) changerDeJoueur(etat, eq, demande, ev);
-    // Tout seul, en défense : seulement si un coéquipier y sera `marge` s avant celui que tu tiens, et pas avant `tenue` s
-    // depuis le dernier changement (une hystérésis : sans elle, le jeu te reprenait ton joueur toutes les deux secondes).
-    else if (porteur && porteur.equipe !== eq && (etat.tic & 15) === 0 && etat.t - (etat.changeT[eq] ?? -9) >= ARRIVEE.tenue) {
-      const ordre = arrivees(etat, eq), moi = ordre.find(x => x[0] === ctl);
-      if (ordre.length > 1 && moi && moi[1] - ordre[0][1] > ARRIVEE.marge) changerDeJoueur(etat, eq, false, ev);
-    }
   }
 }
 /*
@@ -2610,9 +2606,8 @@ function pas(etat, entrees, ev) {
  * porteur), par pas de `pas` s jusqu'à `horizon` s, et l'on rend le premier instant où le patineur peut y être — parti
  * d'où son élan le porte (`elan` s de sa vitesse), à `part` de sa pointe, sa lame longue de `lame` m. Celui qui est
  * couché se relève d'abord. Hors d'atteinte dans l'horizon : l'horizon, plus la distance qui reste.
- * `marge` et `tenue` : le changement que le jeu fait tout seul en défense (une hystérésis, voir `pas`).
  */
-export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0, marge: 0.8, tenue: 1 };
+export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0 };
 function tempsDArrivee(etat, s) {
   const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
   const o = p || R, v = hyp(o.vx, o.vy), ux = v ? o.vx / v : 0, uy = v ? o.vy / v : 0;
