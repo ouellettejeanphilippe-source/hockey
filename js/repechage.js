@@ -58,7 +58,8 @@ export async function getShard(label) {
   }
   // Les deux mesures que la carte ne disait pas (défensive, robustesse),
   // rangées parmi les réguliers de la saison : voir `mesuresDeSaison`.
-  const entry = { players: shard.players, byTeam, mesures: mesuresDeSaison(shard.players) };
+  // `an` : l'avantage numérique de chaque club, ses vraies stats (dès 1977-78) ; Sur glace en tire le PP sur 100 (js/cotes-sur-100.js).
+  const entry = { players: shard.players, byTeam, mesures: mesuresDeSaison(shard.players), an: shard.an || null };
   G.shards.set(label, entry);
   return entry;
 }

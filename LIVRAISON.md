@@ -15,6 +15,15 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [ ] **Les histoires jamais tirées** (4.107.0) : les six de gros match et les six de ronde, à leur moment ; les réponses qui ne se voient pas dans la feuille.
 - [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 déc. : la force des cartes repart à zéro, le Contrôle reste) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent, et de combien une saison est ratée, dans les deux Rogues — `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
 
+## Sur glace, les menus d'avant, de pendant et d'après (JP, 19 déc. : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un vrai menu avant, pendant et après match*)
+
+La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions.md`, « Sur glace : les cotes sur 100 et l'avant-match ».
+
+- [x] **Les cotes sur 100 et l'avant-match** (4.154.0) : les clubs face à face et leurs huit cotes, les trios où deux touchers échangent, le match ; la stratégie de leur vrai jeu - js/cotes-sur-100.js, `check_cotes100`.
+- [x] **La pause** (4.157.0) : cinq onglets, Match (les stats côte à côte, l'avantage numérique, par période), Joueurs (l'OV et le match de chacun), Trios (qui est sur la glace, les jambes ; ils se changent à l'avant-match), Stratégie (la tienne se change), Commandes - `essai_glace_doigt`, `check_glace_sauvegarde`.
+- [ ] **L'après-match** : le pointage par période, les tirs, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur ; rejouer, revanche, autres clubs, menu.
+- [ ] **Des stratégies neuves** : la question est à JP (mesuré : l'Offensive ne change rien qui sorte du bruit, la Défensive coupe 19 % des tirs contre - `mesure_strategies`).
+
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
