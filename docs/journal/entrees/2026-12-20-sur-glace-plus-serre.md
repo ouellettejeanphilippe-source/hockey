@@ -1,0 +1,1 @@
+**Sur glace : la course qui renverse revient à son seuil d'avant, les matchs restent plus serrés** (JP, 20 déc. 2026 : « Plus serré »). js/physique.js `CHUTE.course` 2,6. Mesuré : le fort gagne 74 % (2,7 : 77 %) ; quand la course ne renversera plus (le devis V39), la rotation garde 73 % et un écart de 1,98 but, contre 76 % et 2,54 sans elle.
