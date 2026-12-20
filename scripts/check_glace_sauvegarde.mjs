@@ -62,7 +62,7 @@ function rejouer(nom, original) {
       return n === 3 ? 'le troisième sifflet' : null;
     });
   }
-  exiger('le match se finit, et ses copies couvrent une punition en cours et une deuxième période', m.e.match.fini && puni && deuxieme && m.copies.length === 3,
+  exiger('le match se finit, et ses copies couvrent une punition en cours et une deuxième période', m.e.match.fini && puni && deuxieme && m.copies.length >= 2,   // le 3e sifflet peut être le premier de la 2e période : une copie pour les deux
     `${graine} : ${m.copies.map(c => c.quoi).join(' · ')}`);
   const t = m.copies.find(c => /punition/.test(c.quoi));
   if (t) {
