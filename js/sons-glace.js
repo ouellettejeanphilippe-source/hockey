@@ -21,7 +21,8 @@
  *   l'arbitre     le sifflet (deux sinus qui battent, du souffle, du plastique), la sirène de but (deux cornes)
  *   au téléphone  chaque coup porte dans les médiums, au-dessus de 300 Hz, ce qu'un haut-parleur de téléphone rend ; le grave
  *                 s'ajoute pour les écouteurs, il ne porte jamais un coup seul (19 déc. 2026, `essai_sons_glace`)
- *   les patins    aucun son (JP, 1er nov. : *pas le bruit de patinage*) : le crissement, le coup de patin et le frein sont partis
+ *   les patins    le frein seulement (JP, 19 déc. : « Le frein seulement ») : les lames de ton joueur qui raclent la glace quand
+ *                 il s'arrête ; le chuintement de la course et le coup de patin restent partis (JP, 1er nov. : *pas le bruit de patinage*)
  *
  * Tout passe par un compresseur de sortie : la foule et un coup de bande ne saturent jamais. Le hasard d'ici ne
  * touche pas au moteur : il ne fait que varier la hauteur et le gain d'un coup à l'autre.
@@ -270,6 +271,14 @@ const COUPS = {
   poing(c, t) {   // la bagarre : un coup sourd, le gant sur l'épaule, dans les médiums (un petit haut-parleur ne rend pas les graves)
     note(c, t, { forme: 'triangle', freq: 180 * al(0.15), vers: 80, gain: 0.3, att: 0.002, dec: 0.09, passeBas: 1500 });
     bruit(c, t, { gain: 0.65 * al(0.2), att: 0.001, dec: 0.055, type: 'bandpass', freq: 700 * al(0.2), q: 1.2 });
+  },
+  // LE FREIN : les lames en travers qui raclent la glace (« chhhk ») — un souffle aigu qui part fort et s'éteint en un quart de
+  // seconde, la neige qui gicle dessous, plus long et plus fort plus il allait vite ; tout au-dessus de 1 kHz, qu'un téléphone le rende.
+  frein(c, t, { v = 6 } = {}) {
+    const k = Math.min(1, 0.55 + v / 16);
+    bruit(c, t, { gain: 0.5 * k * al(0.15), att: 0.008, dec: 0.18 + 0.1 * k, freq: 2600 * al(0.12), q: 1.6 });
+    bruit(c, t + 0.03, { gain: 0.22 * k, att: 0.02, dec: 0.22 + 0.1 * k, freq: 1300 * al(0.1), q: 1.2 });
+    bruit(c, t, { gain: 0.12 * k, att: 0.005, dec: 0.12, type: 'highpass', freq: 5000 });
   },
   refus(c, t) {   // ton geste n'est pas permis à cet instant : un toc de bois mat, deux fois, court (jamais un bip d'interface) ; dans les médiums, qu'un téléphone le rende
     for (const d of [0, 0.07]) { note(c, t + d, { forme: 'triangle', freq: 260 * al(0.04), vers: 190, gain: 0.28, att: 0.002, dec: 0.05, passeBas: 1200 }); bruit(c, t + d, { gain: 0.2, att: 0.001, dec: 0.025, freq: 650, q: 1.5 }); }

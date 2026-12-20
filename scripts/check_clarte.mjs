@@ -324,7 +324,8 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
   const { REGLE } = await import('../js/combat.js');
   const { COLLECTION } = await import('../js/collection.js');
   const imposes = Object.values(RUN.IMPOSES).reduce((a, b) => a + b, 0), effectif = Number((src('js/run.js').match(/EFFECTIF = (\d+);/) || [])[1]);
-  const periodes = ((src('js/sur-glace.js').match(/\[([\d, ]+)\]\.map\(s => `<option value="\$\{s\}"/) || [])[1] || '').split(',').map(Number);
+  // les durées offertes à l'avant-match (le pas « Le match », 19 déc. 2026 : `pas_('periode', [60, 120, 180, 300].map(s => [s, …`)
+  const periodes = ((src('js/sur-glace.js').match(/pas_\('periode', \[([\d, ]+)\]\.map\(s => \[s, /) || [])[1] || '').split(',').map(Number);
   const ouvertes = Number((src('js/rogue.js').match(/VOIES_DE_DEPART = VOIES\.slice\(0, (\d)\)/) || [])[1]);
   const clubsAuxCartes = ((src('js/match-cartes.js').match(/const CLUBS = \[([\s\S]*?)\]\.map/) || [])[1] || '').match(/\['\d{4}-\d{2}'/g) || [];
   const faitsVrais = [
@@ -345,7 +346,8 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     [`${COLLECTION.PAQUET_MAX} cartes au plus`, true, 'le paquet de la bêta'],
     // Sur glace : les périodes au choix, la prolongation, les tirs de barrage (js/physique.js `MATCH`).
     [`Trois périodes de ${periodes[0] / 60} à ${periodes.at(-1) / 60} minutes (${MATCH.periode / 60} par défaut), puis ${MATCH.prolongation / 60} minutes de prolongation à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT} et ${MATCH.rondesFusillade} tirs de barrage`, periodes.length > 1 && /periode: m\.periode \|\| MATCH\.periode/.test(src('js/sur-glace.js')), 'les périodes de Sur glace'],
-    ['Rien ne compte pour ta partie', /Rien ne compte pour ta partie/.test(src('js/sur-glace.js')), 'Sur glace ne garde rien'],
+    // Rien ne compte pour ta partie : Sur glace n'écrit que ses deux clés (l'affiche, le match qui attend), et n'importe ni la partie ni la run.
+    ['Rien ne compte pour ta partie', [...src('js/sur-glace.js').matchAll(/localStorage\.setItem\((\w+)/g)].every(m => ['CLE', 'CLE_MATCH'].includes(m[1])) && !/from '\.\/(partie|sauvegardes|run|game)\.js'/.test(src('js/sur-glace.js')), 'Sur glace ne garde rien'],
     // Simulé : un match, une série, cent matchs (js/exhibition.js).
     [`une série 4 de 7, ou ${Number((src('js/exhibition.js').match(/jouerExhibition\(\[loc, vis\], graine, quoi, (\d+)\)/) || [])[1])} matchs`, />Série 4 de 7</.test(src('js/exhibition.js')), 'ce que Simulé joue'],
     // Sur table : le match au plateau s'appelle « match rapide » ; « exhibition » est à Simulé.

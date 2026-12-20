@@ -818,8 +818,9 @@ function gesteDuMatch(S) {
   if (c.sorte === 'serie') return '';
   if (c.sorte === 'rival') return `<div class="rn-geste rn-fixe"><span><b class="rn-rg">Le rival du quart</b><small>Battu : une pièce de banc parmi trois, puis trois portes</small>${avance}</span></div>`;
   if (c.sorte === 'elite') {
-    const J = c.J != null ? `${c.J} jetons` : 'des jetons', perte = c.J != null ? `${Math.round(c.J / 2)} jetons de moins` : 'des jetons de moins';
-    return `<button type="button" class="rn-geste${c.enjeu ? ' rn-on' : ''}" aria-pressed="${!!c.enjeu}" data-a="enjeu" data-v="${c.enjeu ? '' : '1'}"><i>◆</i><span><b>${c.enjeu ? 'L\'enjeu est mis' : 'Mettre l\'enjeu'}</b><small>Gagné : une pièce parmi trois et ${J}</small><small>Perdu : sonnés 5 matchs, ${perte}${c.enjeu ? ' · <b>le retirer</b>' : ''}</small>${avance}</span></button>`;
+    // Ce qui se gagne et ce qui se perd, sur une ligne : avec une nouvelle du matin, Ce soir d'élite doit tenir à 390 × 844 (`check_scene`).
+    const J = c.J != null ? `${c.J} jetons` : 'des jetons', perte = c.J != null ? `−${Math.round(c.J / 2)}` : 'des jetons de moins';
+    return `<button type="button" class="rn-geste${c.enjeu ? ' rn-on' : ''}" aria-pressed="${!!c.enjeu}" data-a="enjeu" data-v="${c.enjeu ? '' : '1'}"><i>◆</i><span><b>${c.enjeu ? 'L\'enjeu est mis' : 'Mettre l\'enjeu'}${c.enjeu ? ' · <small>le retirer</small>' : ''}</b><small>Gagné : une pièce, ${J} · perdu : ${perte}, sonnés 5 matchs</small>${avance}</span></button>`;
   }
   // « 2 pour 14 soirs » : tes affiches qui restent, et les soirs ordinaires qui restent au quart, ce soir compris (ni le rival ni l'élite).
   const posee = c.sorte === 'affiche', reste = Q.affiches - (posee ? 1 : 0), soirs = Array.from({ length: Q.fin - n }, (_, j) => n + j).filter(k => !Q.gros[k]).length;
@@ -1230,15 +1231,16 @@ export function sceneFin(S, V) {
   // De combien la saison est ratée (`F.retard`) : la défaite dit « presque ».
   const presque = F.retard == null ? '' : F.retard ? ` · à ${pluriel(F.retard, 'point')} des séries` : ` · à égalité avec le ${RUN.LIGUE.PLACES}e`;
   // Ce que la run vient d'acheter (l'audit des modes, 19 déc. 2026) : ses joueurs neufs au cartable, et ce que tes médailles approchent au Contrôle.
-  const A = V.approche, achete = `${V.neufs ? `<div class="rn-t"><span class="rn-vert">${pluriel(V.neufs, 'joueur')} ${V.neufs > 1 ? 'entrent' : 'entre'} à ton cartable</span></div>` : ''}${A ? `<div class="rn-t rn-gris">Au Contrôle : ${A.manque ? `il te manque ${pluriel(A.manque, 'médaille')} pour` : 'de quoi prendre'} <b>${esc(A.nom)}</b>${A.marche > 1 ? `, marche ${A.marche}` : ''}</div>` : ''}`;
+  // Sans une ligne de plus (la page tient à 390 × 844, `check_scene`) : les joueurs neufs à la place de « Sa carte entre », le Contrôle dans la bande du Club, qui y mène.
+  const A = V.approche, cartable = V.neufs > 1 ? `${pluriel(V.neufs, 'joueur')} entrent à ton cartable` : 'Sa carte entre à ton cartable';
+  const controle = A ? `<small>${esc(A.nom)}${A.marche > 1 ? ` ${A.marche}` : ''} · ${A.manque ? `encore ${A.manque}` : 'à prendre'}</small>` : '';
   // Ce qu'on te tend : le verdict de la run et son récit, quart par quart. Ton côté : ce qu'elle te laisse — ton joueur de la saison, tes trois chiffres, ce qu'ils achètent, le Club où les dépenser.
   return `${entete('La fin', `Run ${R.numero} · ${esc(R.coach.n || COACHS[R.coach.cle].nom)}`)}${comptoir('fin',
     `${chapeau(`<span class="${F.coupe ? 'rn-vert' : 'rn-rg'}">${F.coupe ? 'Tu as gagné' : 'La run est finie'}</span>`, `${CAUSES[F.cause]}${presque}`, 'rn-grand rn-centre')}
     <section class="rn-panneau">${quarts}${series}${caisse}${!quarts && !series && !caisse ? '<div class="rn-t rn-gris">La saison n\'avait pas commencé.</div>' : ''}</section>`,
-    `${etoile ? `<div class="rn-vignette">${carteJ(etoile.p)}<div><div class="rn-k">Ton joueur de la saison</div><div class="rn-h">${esc(etoile.p.n)}</div><div class="rn-t rn-gris rn-pied">${etoile.mot}<br><span class="rn-vert">Sa carte entre à ton cartable</span>${(R.galons || []).length ? `<br><span class="rn-or">🏵 ${R.galons.length} galon${R.galons.length > 1 ? 's gravés' : ' gravé'} cette saison</span>` : ''}</div></div></div>` : ''}
+    `${etoile ? `<div class="rn-vignette">${carteJ(etoile.p)}<div><div class="rn-k">Ton joueur de la saison</div><div class="rn-h">${esc(etoile.p.n)}</div><div class="rn-t rn-gris rn-pied">${etoile.mot}<br><span class="rn-vert">${cartable}</span>${(R.galons || []).length ? `<br><span class="rn-or">🏵 ${R.galons.length} galon${R.galons.length > 1 ? 's gravés' : ' gravé'} cette saison</span>` : ''}</div></div></div>` : ''}
     <div class="rn-cellules"><div><b class="rn-or">${F.medailles}</b><small>Médailles${reglesDe(R).prime > 1 ? ` · ×${String(reglesDe(R).prime).replace('.', ',')}` : ''}</small></div><div><b>${F.rang ? rangTxt(F.rang) : '—'}</b><small>${F.pts} points</small></div><div><b>${F.matchs}</b><small>Matchs joués</small></div></div>
-    ${achete}
-    <button type="button" class="rn-bande" data-a="club">Le Club${medailles(V.medailles)}</button>`)}
+    <button type="button" class="rn-bande" data-a="club"><span>Le Club${controle}</span>${medailles(V.medailles)}</button>`)}
   ${bas(bt('Menu', 'quitter'), bt('Une run neuve', 'run-neuve', { cls: 'go' }))}`;
 }
 export function scenePause(S, V) {

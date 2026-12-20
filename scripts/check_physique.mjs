@@ -1942,12 +1942,14 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
 {
   // L'OBSTRUCTION SUR LE GARDIEN ET LE BUT REFUSÉ (7 nov. 2026 ; JP : *l'obstruction sur le gardien*). Un attaquant de A
   // entre dans le gardien de B, dans son enclave ; `apres` s plus tard, un coéquipier marque dans ce filet.
-  const obstruer = (graine, { v = 3, pousse = false, apres = 0.3 } = {}) => {
+  const obstruer = (graine, { v = 3, pousse = false, apres = 0.3, vientDeTirer = false, elan = false } = {}) => {
     const e = enScene(graine, null, -18);
     const Gd = e.gardiens.find(g => g.equipe === 'B'), sg = Gd.sens, A = surGlace(e, 'A'), fonceur = A[0], tireur = A[1];
     Object.assign(Gd, { x: sg * (LIGNE_BUT - 0.6), y: 0, vx: 0, vy: 0, memoire: [] });
     Object.assign(fonceur, { x: Gd.x - sg * 1.3, y: 0, vx: sg * v, vy: 0, cap: sg > 0 ? 0 : Math.PI });
     if (pousse) surGlace(e, 'B')[0].choc = { sur: fonceur.id, t: e.t };   // un défenseur de B vient de le pousser
+    if (vientDeTirer) fonceur.tirT = e.t;   // il vient de lancer : son erre le porte au filet
+    if (elan) fonceur.elan = ECHEC.duree;   // une mise en échec lancée sur le gardien
     const ev = jouer(e, { [fonceur.id]: { x: sg, y: 0 } }, 0.35);
     ev.push(...jouer(e, { [fonceur.id]: { x: 0, y: 0 } }, apres));
     // le tir : le fonceur ressorti de l'enclave, le gardien de côté, la rondelle lancée au filet
@@ -1968,6 +1970,11 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger(`… le but marqué plus de ${dec1(OBSTRUCTION.fenetre)} s après le contact compte`, tard.but && !tard.refuse, tard.refuse ? 'refusé' : 'compté');
   const fort = obstruer('obstruction-forte', { v: 6.5 });
   exiger(`… entré à plus de ${Math.round(OBSTRUCTION.fort * 3.6)} km/h : deux minutes pour obstruction sur le gardien`, !!fort.punition && fort.punition.genre === 'obstruction sur le gardien' && fort.punition.qui === fort.fonceur.id, fort.punition ? fort.punition.genre : fort.ev.filter(x => x.type === 'obstrue').map(x => `contact à ${x.v} m/s`).join(' ') || 'aucun contact');
+  // JP, 19 déc. 2026 : *Éviter pénalités sur gardien après tir, que ça pense qu'on veut le frapper*. Le contact voulu seulement.
+  const erre = obstruer('obstruction-erre', { v: 6.5, vientDeTirer: true });
+  exiger(`… mais le tireur sur son erre, moins de ${dec1(OBSTRUCTION.grace)} s après son tir, n'est pas puni (le but refusé suffit)`, !erre.punition && erre.ev.some(x => x.type === 'obstrue'), erre.punition ? erre.punition.genre : 'aucune punition');
+  const charge = obstruer('obstruction-charge', { v: 3, elan: true });
+  exiger('… une mise en échec lancée sur le gardien, même lente, est punie', !!charge.punition && charge.punition.genre === 'obstruction sur le gardien' && charge.punition.qui === charge.fonceur.id, charge.punition ? charge.punition.genre : 'aucune punition');
 }
 
 {
