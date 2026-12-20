@@ -4740,3 +4740,20 @@ Aussi : `mesure_main` passe à 42 % d'arrêts sans carte jouable au quart IV (bo
 | 120 s fixes (avant) | 2,34 | 0,53 | 66 % | 45 s |
 
 Les buts par match restaient dans la cible de JP (2 à 3 par club) à toutes les durées : la mesure ne départageait pas 1/10 et 1/5, c'était une question de goût (l'avantage de la LNH, ou un avantage qui pèse et le temps de s'installer). JP a pris 1/5. **Ce qu'on fait** : `PUNITION.part` 0,2 et `mineure(M)` (js/physique.js) pour toute mineure (le bâton, la rudesse, le gardien hors du trapèze) ; la majeure de la bagarre, `PUNITION.majeure` (5/2) fois une mineure, 60 s ; `MATCH.punition` est parti. Le tableau compte toujours les minutes de la LNH (2 et 5 minutes de punition) ; l'annonce de l'arbitre dit la durée en secondes de jeu (« accrochage · 24 s ») ; « Ce que la glace fait » dit la proportion. `check_physique` : « une mineure dure sa part de la période ».
+
+## Sur glace : la visée de la mise en échec (19 déc. 2026, retours de JP)
+
+**Ton élan se courbe vers l'adversaire visé, un peu.** JP, le 19 déc., au téléphone : au doigt, l'élan part souvent à côté. **La cause, mesurée** : une scène (`check_physique`) où ton joueur s'élance vers un adversaire qui file de côté à 5 m/s, depuis 3 à 5,5 m, en visant là où il le voit : **sans aide, 0 élan sur 400 le touche** — le temps d'arriver, il n'est plus là. Il fallait viser devant lui, ce qu'un pouce au téléphone ne fait pas. **Ce qu'on fait** (`VISEE_ECHEC`, `viserLEchec`, js/physique.js), comme la visée des passes et des tirs : pendant l'élan, la direction que tu donnes se courbe vers l'adversaire le plus probable, dans un cône de 40° autour d'elle, à 6 m au plus, le porteur d'abord, visé là où il sera (0,3 s au plus) ; de 14° au plus. Sans direction donnée, rien ne se courbe ; un élan qui part à 60° de lui ne le rejoint pas. Pour toi seulement : l'IA vise d'elle-même, et ne change pas (IA contre IA à 3 × 2 min : 18,0 mises en échec qui renversent par match).
+
+**Mesuré sur 400 élans**, avec un pouce qui vise de travers (écart-type 0,4 rad, environ 23°) :
+
+| La courbe au plus | Élans qui touchent | Élans qui renversent |
+|---|---|---|
+| aucune (avant) | 31 % | 20 % |
+| 0,15 rad (9°) | 46 % | 34 % |
+| **0,25 rad (14°), retenue** | 55 % | **42 %** |
+| 0,4 rad (23°) | 63 % | 52 % |
+
+Le choix fait à la place de JP : 14°, qui double les échecs réussis sans les rendre automatiques (plus de la moitié des élans de travers ratent encore). Sur 40 matchs joués par un robot au pouce imprécis, la différence ne se lisait pas (1,6 à 1,8 élan par match, 42 → 48 % qui renversent) : c'est la scène qui mesure.
+
+**Au passage** : la vibration de ton tir se perdait quand un coéquipier prenait le rebond dans la même image (il devenait ton joueur avant que l'écran ne lise l'événement). C'était le raté « pendant qu'une passe arrivait » d'`essai_glace_doigt` : le tir était parti, seul son retour manquait. L'écran compte maintenant aussi le joueur que tu tenais au début de l'image (`tenusAvant`, js/sur-glace.js).

@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -2357,6 +2357,28 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('. au sifflet, le tableau se déploie et les invites reviennent', arret && !arret.replie && arret.invites, JSON.stringify(arret));
   const g = ecranDuJeu(nouvelleGlace());
   exiger('. à l\'entraînement, tout reste : les km/h (c\'est là qu\'on mesure) et les invites', g.kmh && g.invites && !g.replie, JSON.stringify(g));
+}
+
+/* ---------- la visée de la mise en échec (JP, 19 déc. 2026 : au doigt, l'élan part souvent à côté) ---------- */
+{
+  // Toi à 4 m d'un adversaire qui file de côté à 5 m/s ; tu vises là où tu le vois (`dev` rad de travers), l'élan pressé.
+  const scene = (dev, courbe = VISEE_ECHEC.courbe) => {
+    const garde = VISEE_ECHEC.courbe; VISEE_ECHEC.courbe = courbe;
+    const e = nouvelleGlace('visee-echec'), [toi, plot] = e.patineurs;
+    plot.poste0 = null; Object.assign(plot, { x: 0, y: 0, vx: 0, vy: 5, cap: Math.PI / 2 });
+    Object.assign(toi, { x: -4, y: -0.5, vx: 0, vy: 0, cap: 0, souffle: 100, jambes: 100 });
+    e.rondelle.x = 20; e.rondelle.y = 10;
+    let touche = false;
+    for (let k = 0; k < 45 && !touche; k++) {
+      plot.vy = 5; plot.vx = 0;
+      const ang = Math.atan2(plot.y - toi.y, plot.x - toi.x) + dev;
+      for (const x of avancer(e, { toi: { x: Math.cos(ang), y: Math.sin(ang), echec: k >= 2 && k < 6 } }, DT)) if (x.type === 'echec' && x.qui === 'toi') touche = true;
+    }
+    VISEE_ECHEC.courbe = garde;
+    return touche;
+  };
+  exiger('la mise en échec visée là où on voit l\'adversaire qui file : sans l\'aide elle le manque, avec elle elle le touche', !scene(0, 0) && scene(0), `sans l'aide ${scene(0, 0) ? 'touche' : 'manque'}, avec ${scene(0) ? 'touche' : 'manque'}`);
+  exiger('… mais l\'élan qui part à 60° de lui ne se courbe pas jusqu\'à lui : l\'échec n\'est jamais automatique', !scene(1.05), scene(1.05) ? 'touche' : 'manque');
 }
 
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */
