@@ -117,7 +117,11 @@ Rien ne sort du jeu : les stats et la narration restent, rangées en quatre couc
 - [ ] La difficulté d'une première run, à reprendre à la tranche 4 (la sienne) : depuis que leur numéro un garde, le robot naïf se fait congédier 39 fois sur 64.
 - [x] La page des règles (`index.html`, « un loto de trois », « le prestige en ouvre plus ») a périmé pour le Rogue : corrigée phrase par phrase le 19 déc. 2026 (4.127.0), chaque phrase liée au code par `check_clarte` ; le carnet des maquettes la remplacerait encore, s'il se fait.
 - [x] **Le cartable de départ** (JP, 19 déc., sur carte : *cartable de départ*, *fournis au plancher*) : à la toute première run, dix-sept joueurs d'un club modeste, au salaire du plancher, six tours de repêchage au lieu de vingt-trois — `check_run`, `PREMIERE=1 mesure_run` (256 graines : séries 34 %, congédié 10 %).
+<<<<<<< HEAD
 - [x] **Un renfort entre les rondes** (JP, 19 déc., sur carte) : avant le premier match de chaque ronde des séries après la première, après l'histoire de ronde, le marché du quart se rouvre une fois — `check_run`, `mesure_run` (la Coupe du malin 7 → 6 sur 64).
+=======
+- [x] **La tranche 4, la première run** (19 déc.) : les missions du proprio, une à la fois ; l'invite, une fois, près de ce qu'elle présente ; le carnet à la pause — `docs/refonte-v34-4.md`, `check_run`, `check_pareil`. JP a tranché ses quatre questions le 19 déc. (rien ne paie, rien ne se cache, une invite au repêchage, la page des règles reste).
+>>>>>>> origin/main
 
 ## Refonte · V25, la suite pour aujourd'hui (JP, 5 nov. : *une suite complète, pour aujourd'hui, c'est pour penser une refonte* ; *les modes de jeux doivent être séparés encore, c'est le moteur et les cartes et interface, événements et cie qui doivent changer*)
 
