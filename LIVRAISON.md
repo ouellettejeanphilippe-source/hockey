@@ -411,7 +411,7 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
 - [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
 - [x] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté) : ton élan se courbe de 14° au plus vers l'adversaire visé, là où il sera (`VISEE_ECHEC`) ; un pouce imprécis renverse 42 % de ses élans au lieu de 20 % — `check_physique`.
-- [x] **La rotation des lignes** (JP, 19 déc. : *les deux* ; « Les deux, plus serré ») : une présence ≈ 25 s (`JAMBES`), la forme qui pèse sous 75 jambes (`FORME`) ; les chutes de course tenues au niveau d'avant (`CHUTE.course` 2,7) — `check_physique`.
+- [x] **La rotation des lignes** (JP, 19 déc. : *les deux* ; « Les deux, plus serré ») : une présence ≈ 25 s (`JAMBES`), la forme qui pèse sous 75 jambes (`FORME`) ; `CHUTE.course` 2,6, plus serré plutôt que moins de chutes (JP, 20 déc. : « Plus serré ») — `check_physique`.
 - [x] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes* ; sur carte : « 24 s, 1/5 ») : une mineure dure 1/5 de la période (`PUNITION.part`), la bagarre 5/2 d'une mineure ; 31 % des avantages convertis (66 % avant) — `check_physique`.
 - [x] **Le badge à côté du nom du porteur** (JP, 19 déc.) : l'icône seule du badge au plus haut palier, devant le nom, à la prise (`iconeDuBadge`) — `check_physique` ; capture docs/captures/glace-badge-nom-390.png.
 - [x] **Les sons** (JP, 19 déc. : *améliorer sfx*) : chaque coup s'entend au téléphone (la mise en échec, la réception, la passe qui claque, le refus, le poing, le tir) — `essai_sons_glace` ; des patins, le frein seulement (JP, 19 déc. : « Le frein seulement »).
@@ -420,7 +420,8 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 ## Sur glace · le joueur au doigt (JP, 19 déc. : *trop vite pour choisir* ; *Pas trop sec, juste plus facile de patiner dans une nouvelle direction*)
 
 - [x] **La relance au doigt** : les lames mordent quand ta direction s'écarte de plus de 60° de ta course (`RELANCE`), au doigt seulement — `check_physique`.
-- [ ] **Le temps de lire le jeu** (la pression à la réception, le changement de joueur automatique 26 fois par minute) : questions posées à JP.
+- [x] **Ton joueur ne change que sur passe ou bouton** (JP, 20 déc. : « Sur passe ou bouton ») : plus de changement automatique en défense — `check_physique`.
+- [ ] **Un court temps de lecture à la réception** (JP, 20 déc.) : js/glace-ia.js, confié à l'agent des menus.
 
 ## Sur glace · les tailles (JP, 19 déc. : *des tailles plus logiques, pour un jeu*)
 

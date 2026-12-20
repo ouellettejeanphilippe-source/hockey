@@ -283,9 +283,9 @@ export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse
  * sans se replacer : le retour est pour qui le prend.
  */
 export const PLONGEON = { portee: 0.45, elan: 3.5, duree: 0.35, sol: 0.7, frein: 8, trou: 0.6 };
-// `course` 2,7 depuis la rotation (19 déc. 2026) : des jambes plus fraîches patinent plus vite, et à 2,6 les collisions de course
-// renversaient 17,8 joueurs par match au lieu de 13,2 (JP, le même jour : *moins arcade*) ; 2,7 les ramène à 12,2.
-export const CHUTE = { seuil: 300, bande: 1.5, course: 2.7 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
+// `course` 2,6 : avec la rotation, les collisions de course renversent 17,8 joueurs par match (13,2 avant) ; à 2,7, 12,2, mais le
+// fort regagnait des points. JP, 20 déc. 2026, sur carte : « Plus serré ». (La collision de course qui ne renverse plus : le devis V39.)
+export const CHUTE = { seuil: 300, bande: 1.5, course: 2.6 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
 export const HARPON = { duree: 0.25, portee: 2.2, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
 /*
  * LE JEU PHYSIQUE ET LES FAUTES (2 nov. 2026, le lot 4 ; docs/revue-sur-glace-2026-11.md, la proposition 6).
@@ -2580,13 +2580,15 @@ function pas(etat, entrees, ev) {
     if (!s.tenaitTir) { s.charge = 0; s.leve = false; }
   }
   if (M && !M.ronde && etat.enJeu && !etat.arret) volee(etat, toutes, ev);
-  // Le changement de joueur de chaque humain : demandé, ou quand l'adversaire a la rondelle et que le contrôlé en est loin.
+  // Le changement de joueur de chaque humain : SUR PASSE OU BOUTON (JP, 20 déc. 2026, sur carte : « Sur passe ou bouton »,
+  // comme NHL 94 en manuel). Le jeu ne te change plus tout seul en défense : il le faisait 26 fois par minute de jeu, toutes
+  // les 1,6 s en médiane, et ton intention se perdait. Restent : ta demande (Changer, ou la passe sans la rondelle), la
+  // passe que tu donnes (tu joues le receveur), la rondelle prise par un des tiens, et ton joueur qui quitte la glace.
   if (M) for (const eq of etat.humains) {
     const ctl = etat.controles[eq];
     // Devenu le receveur à ce pas (`passer`) : le bouton de la passe, encore tenu, ne redemande pas un changement.
     if (etat.receveurAu && etat.receveurAu[eq] === etat.tic) { etat.changeTenu[eq] = true; continue; }
     const e = ctl ? entrees[ctl] : null;
-    const porteur = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null;
     // Sans la rondelle, le bouton de la passe change de joueur (comme à la console) ; `changer` le fait aussi.
     // LE BOUTON TENU NE CHANGE QU'UNE FOIS (18 déc. 2026). L'écran adresse tes boutons à celui que tu tenais au début de
     // l'image : après un changement, le nouveau n'avait pas d'entrée, le bouton passait pour relâché, et l'image d'après
@@ -2599,12 +2601,6 @@ function pas(etat, entrees, ev) {
     const demande = !!e && veut && !etat.changeTenu[eq] && !(e.passe && !e.changer && portait === ctl);
     etat.changeTenu[eq] = !!(brute && (brute.changer || brute.passe || brute.pied));   // Y tenu après le coup de patin ne change pas de joueur
     if (demande || !ctl || !parId(etat, ctl).surGlace) changerDeJoueur(etat, eq, demande, ev);
-    // Tout seul, en défense : seulement si un coéquipier y sera `marge` s avant celui que tu tiens, et pas avant `tenue` s
-    // depuis le dernier changement (une hystérésis : sans elle, le jeu te reprenait ton joueur toutes les deux secondes).
-    else if (porteur && porteur.equipe !== eq && (etat.tic & 15) === 0 && etat.t - (etat.changeT[eq] ?? -9) >= ARRIVEE.tenue) {
-      const ordre = arrivees(etat, eq), moi = ordre.find(x => x[0] === ctl);
-      if (ordre.length > 1 && moi && moi[1] - ordre[0][1] > ARRIVEE.marge) changerDeJoueur(etat, eq, false, ev);
-    }
   }
 }
 /*
@@ -2616,9 +2612,8 @@ function pas(etat, entrees, ev) {
  * porteur), par pas de `pas` s jusqu'à `horizon` s, et l'on rend le premier instant où le patineur peut y être — parti
  * d'où son élan le porte (`elan` s de sa vitesse), à `part` de sa pointe, sa lame longue de `lame` m. Celui qui est
  * couché se relève d'abord. Hors d'atteinte dans l'horizon : l'horizon, plus la distance qui reste.
- * `marge` et `tenue` : le changement que le jeu fait tout seul en défense (une hystérésis, voir `pas`).
  */
-export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0, marge: 0.8, tenue: 1 };
+export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0 };
 function tempsDArrivee(etat, s) {
   const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
   const o = p || R, v = hyp(o.vx, o.vy), ux = v ? o.vx / v : 0, uy = v ? o.vy / v : 0;
