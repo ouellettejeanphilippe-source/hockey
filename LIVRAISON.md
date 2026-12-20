@@ -399,7 +399,7 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté) : ton élan se courbe de 14° au plus vers l'adversaire visé, là où il sera (`VISEE_ECHEC`) ; un pouce imprécis renverse 42 % de ses élans au lieu de 20 % — `check_physique`.
 - [ ] **La rotation des lignes** (JP, 19 déc. : *les deux* — plus de changements tout seuls, et un trio fatigué vraiment moins bon).
 - [x] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes* ; sur carte : « 24 s, 1/5 ») : une mineure dure 1/5 de la période (`PUNITION.part`), la bagarre 5/2 d'une mineure ; 31 % des avantages convertis (66 % avant) — `check_physique`.
-- [ ] **Le badge à côté du nom du porteur** (JP, 19 déc.).
+- [x] **Le badge à côté du nom du porteur** (JP, 19 déc.) : l'icône seule du badge au plus haut palier, devant le nom, à la prise (`iconeDuBadge`) — `check_physique` ; capture docs/captures/glace-badge-nom-390.png.
 - [ ] **Les sons** (JP, 19 déc. : *améliorer sfx*).
 - [ ] **Joué à la main** : quitter un match par un rechargement, au téléphone et à la manette, et le reprendre (seul un essai au navigateur hors du dépôt l'a fait).
 
