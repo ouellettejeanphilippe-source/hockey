@@ -80,28 +80,49 @@ export function joueurSur100(j, poste) {
 
 /* ---------- l'alignement de Sur glace ---------- */
 /*
- * Trois trios (AG, C, AD), deux paires et le partant, comme la ligue bâtit ses adversaires (`autoRoster`, sur le `pool`
- * déjà copié) ; le reste du vestiaire attend au banc, l'auxiliaire d'abord parmi les gardiens. Rend
- * { trios: [[p, p, p]…], paires: [[p, p]…], gardien, banc: { F, D, G } }.
+ * L'ALIGNEMENT D'UN VRAI MATCH (20 déc. 2026 ; JP, sur carte : *4 trios, 3 paires, 2 gardiens*) : quatre trios (AG, C, AD),
+ * trois paires, le partant et l'auxiliaire, comme la ligue bâtit ses adversaires (`autoRoster`, sur le `pool` déjà
+ * copié) ; le reste du vestiaire attend au banc. Rend { trios: [[p, p, p]…], paires: [[p, p]…], gardien, auxiliaire,
+ * banc: { F, D, G } }. (Avant : trois trios, deux paires, le partant.)
  */
+export const NB_TRIOS = 4, NB_PAIRES = 3;
 export function alignementDeGlace(pool) {
   const roster = autoRoster(pool);
-  const trios = [[], [], []], paires = [[], []], pris = new Set();
+  const trios = Array.from({ length: NB_TRIOS }, () => []), paires = Array.from({ length: NB_PAIRES }, () => []), pris = new Set();
   for (const s of SLOTS) {
     const p = roster[s.i];
     if (!p || s.scratch || s.group === 'G') continue;
-    if (s.group === 'F' && s.unit <= 2) { trios[s.unit].push(p); pris.add(p); }
-    if (s.group === 'D' && s.unit <= 1) { paires[s.unit].push(p); pris.add(p); }
+    if (s.group === 'F' && s.unit < NB_TRIOS) { trios[s.unit].push(p); pris.add(p); }
+    if (s.group === 'D' && s.unit < NB_PAIRES) { paires[s.unit].push(p); pris.add(p); }
   }
   const gardien = roster[SLOTS.find(s => s.group === 'G' && s.unit === 0).i] || pool.find(p => p.p === 'G') || null;
   if (gardien) pris.add(gardien);
+  const auxiliaire = roster[SLOTS.find(s => s.group === 'G' && s.unit === 1).i] || pool.find(p => p.p === 'G' && !pris.has(p)) || null;
+  if (auxiliaire) pris.add(auxiliaire);
   const reste = pool.filter(p => !pris.has(p));
-  return { trios, paires, gardien, banc: { F: reste.filter(p => p.p !== 'G' && !estD(p)), D: reste.filter(estD), G: reste.filter(p => p.p === 'G') } };
+  return { trios, paires, gardien, auxiliaire, banc: { F: reste.filter(p => p.p !== 'G' && !estD(p)), D: reste.filter(estD), G: reste.filter(p => p.p === 'G') } };
+}
+/*
+ * LES UNITÉS SPÉCIALES PAR DÉFAUT (JP : *unités spéciales*, comme NHL 94 ; *formées par défaut des meilleurs selon les
+ * cotes*) : parmi les habillés, deux unités d'avantage numérique (`UNITES.an` : 3 avants et 2 défenseurs), les meilleurs
+ * à l'Avantage, puis les suivants ; deux de désavantage (`UNITES.dn` : 2 et 2), les meilleurs au Désavantage. Un joueur
+ * peut être des deux. Rend { an: [[p…], [p…]], dn: [[p…], [p…]] } (des joueurs ; `lireLeJoueur` donne les cotes).
+ */
+const UNITES = { an: { F: 3, D: 2 }, dn: { F: 2, D: 2 }, nombre: 2 };
+export function unitesParDefaut(al, tous) {
+  const F = al.trios.flat(), D = al.paires.flat(), lu = new Map([...F, ...D].map(p => [p, lireLeJoueur(p, tous)]));
+  const rang = (js, k) => js.slice().sort((p, q) => lu.get(q)[k] - lu.get(p)[k]);
+  const unites = (k, axe) => {
+    const f = rang(F, axe), d = rang(D, axe), n = UNITES[k];
+    return Array.from({ length: UNITES.nombre }, (_, i) => [...f.slice(i * n.F, (i + 1) * n.F), ...d.slice(i * n.D, (i + 1) * n.D)]).filter(u => u.length);
+  };
+  return { an: unites('an', 'avantage'), dn: unites('dn', 'desavantage') };
 }
 
 /* ---------- un club ---------- */
-const POIDS_TRIOS = [0.42, 0.33, 0.25];
-const POIDS_PAIRES = [0.58, 0.42];
+// Le poids de chaque trio et de chaque paire, selon son temps de glace (le 4e trio et la 3e paire jouent moins : js/physique.js `ROTATION`).
+const POIDS_TRIOS = [0.34, 0.28, 0.23, 0.15];
+const POIDS_PAIRES = [0.42, 0.34, 0.24];
 /* La moyenne de `f` sur des unités (trios ou paires), chacune à son poids. */
 const parUnite = (unites, poids, f) => unites.reduce((t, u, k) => t + (u.length ? poids[k] * u.reduce((s, j) => s + f(j), 0) / u.length : 0), 0) / poids.slice(0, unites.length).reduce((t, x, k) => t + (unites[k].length ? x : 0), 0);
 const meilleurs = (js, f, n) => { const v = js.map(f).sort((a, b) => b - a).slice(0, n); return v.reduce((t, x) => t + x, 0) / Math.max(1, v.length); };
@@ -133,7 +154,7 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
   const F = lu.trios, D = lu.paires, tousF = F.flat(), tousD = D.flat(), g = lu.gardien ? lu.gardien.arrets : 10;
   const att = 0.85 * parUnite(F, POIDS_TRIOS, attaqueDe) + 0.15 * parUnite(D, POIDS_PAIRES, attaqueDe);
   const def = 0.65 * parUnite(D, POIDS_PAIRES, j => ov20(j, 'D')) + 0.35 * parUnite(F, POIDS_TRIOS, j => j.defense);
-  const patineurs = (f) => (9 * parUnite(F, POIDS_TRIOS, f) + 4 * parUnite(D, POIDS_PAIRES, f)) / 13;
+  const patineurs = (f) => (tousF.length * parUnite(F, POIDS_TRIOS, f) + tousD.length * parUnite(D, POIDS_PAIRES, f)) / Math.max(1, tousF.length + tousD.length);
   const vit = patineurs(j => j.cote);
   const lourds = [...tousF, ...tousD].map(j => j.poidsLb || poidsMoyen(tous));
   const rob = patineurs(j => j.robustesse) + (lourds.reduce((t, x) => t + x, 0) / Math.max(1, lourds.length) - poidsMoyen(tous)) / 4;
@@ -149,8 +170,8 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  * remesure et rougit s'ils ont dérivé (une saison neuve, une formule qui change).
  */
 export const CALIBRE = {
-  att: [12.36, 1.076], def: [11.61, 1.313], gar: [11.45, 3.668], vit: [11.28, 1.188], rob: [10.17, 2.006], ppJoueurs: [14.31, 1.253], pk: [12.91, 1.918],
-  ov: [0, 0.779],
+  att: [11.53, 0.938], def: [10.93, 1.095], gar: [11.45, 3.668], vit: [10.41, 0.985], rob: [10.09, 1.72], ppJoueurs: [14.4, 1.224], pk: [13.36, 1.852],
+  ov: [0, 0.775],
 };
 const ECHELLE = { milieu: 77, haut: 6.5, bas: 4.3, min: 50, max: 99 };
 const cote = z => borne(Math.round(ECHELLE.milieu + (z > 0 ? ECHELLE.haut : ECHELLE.bas) * z), ECHELLE.min, ECHELLE.max);
@@ -171,5 +192,5 @@ export function clubSur100(lu, tous, tag = null, an = null) {
 /** L'alignement de Sur glace d'un club, lu : { trios, paires, gardien } de joueurs lus (chacun garde `p`, le joueur). */
 export function lireLAlignement(al, tous) {
   const lire = p => ({ ...lireLeJoueur(p, tous), p });
-  return { trios: al.trios.map(t => t.map(lire)), paires: al.paires.map(t => t.map(lire)), gardien: al.gardien ? lire(al.gardien) : null };
+  return { trios: al.trios.map(t => t.map(lire)), paires: al.paires.map(t => t.map(lire)), gardien: al.gardien ? lire(al.gardien) : null, auxiliaire: al.auxiliaire ? lire(al.auxiliaire) : null };
 }

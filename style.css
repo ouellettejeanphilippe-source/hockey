@@ -5249,7 +5249,15 @@ body.sur-glace { overflow: hidden; }
 .sg-titre-u small { font: inherit; }
 .sg-unite { display: grid; gap: 6px; }
 .sg-u3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.sg-arriere > :nth-child(3) { grid-row: span 2; }
+.sg-u2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sg-u4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sg-u5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sg-segs3 { grid-template-columns: repeat(3, 1fr); }
+.sg-segs .sg-seg.sg-ici-neutre { background: var(--encre); color: var(--noir-pur); }
+/* Une place d'unité spéciale : plus étroite qu'une tuile de trio (cinq de front), son poste, sa cote AN ou DN, son nom. */
+.sg-ju { position: relative; min-width: 0; min-height: 52px; display: grid; grid-template: auto auto / 1fr auto; column-gap: 2px; padding: 4px 5px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); text-align: left; }
+.sg-ju .sg-j-ov { font-size: var(--t-4); }
+.sg-ju .sg-j-nom { font-size: var(--t-2); }
 .sg-j { position: relative; min-width: 0; min-height: 58px; display: grid; grid-template: auto auto auto / 1fr auto; column-gap: var(--esp-1); padding: 5px 7px 4px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-2); color: var(--encre); text-align: left; }
 .sg-j:disabled { opacity: 1; }
 .sg-j-vide { border-style: dashed; background: none; }

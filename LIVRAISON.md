@@ -27,6 +27,11 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **Les quatre stratégies** (4.179.0) (JP, 20 déc. : Équilibrée, Défensive, Échec avant agressif, La trappe) : les deux placements neufs codés, mesurés IA contre IA et avec un humain simulé - `mesure_strategies`.
 - [x] **L'après-match** (4.194.0) : le pointage final entre les écussons, les buts et les tirs par période, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur, les buts (« AN ») ; rejouer, revanche (tu prends le leur), autres clubs, menu.
 
+- [x] **L'alignement d'un vrai match** (4.195.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
+- [ ] **Les modes, 1** : l'écran des modes et les tirs de barrage.
+- [ ] **Les modes, 2** : l'entraînement guidé.
+- [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.
+- [ ] **Les modes, 4** : les séries et la saison courte (10, 20 ou 82 matchs), les autres matchs simulés par `js/sim.js`.
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
