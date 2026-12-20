@@ -2418,9 +2418,11 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
 
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */
 {
-  const neuf = choixDeLAffiche(null, ['1993-94']), garde = choixDeLAffiche({ periode: 180 }, ['1993-94']), e = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), humain: null, ia: decisionIA });
+  const neuf = choixDeLAffiche(null, ['1993-94']), garde = choixDeLAffiche({ periode: 180, deuxMinutes: true }, ['1993-94']), vieux = choixDeLAffiche({ periode: 300 }, ['1993-94']), e = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), humain: null, ia: decisionIA });
   exiger('un joueur neuf joue des périodes de 2 min, le moteur aussi par défaut', neuf.periode === 120 && MATCH.periode === 120 && e.match.duree === 120 && e.match.reste === 120, `l'affiche ${neuf.periode} s, le moteur ${e.match.duree} s`);
-  exiger('… et un réglage déjà mémorisé reste celui du joueur', garde.periode === 180, `${garde.periode} s`);
+  // JP, 19 déc. 2026, sur carte : « Oui, une fois » — tout le monde passe une fois à 2 min, chacun peut remonter ensuite.
+  exiger('… une affiche gardée d\'avant la bascule (5 min) passe une fois à 2 min, et le retient', vieux.periode === 120 && vieux.deuxMinutes === true, `${vieux.periode} s, drapeau ${vieux.deuxMinutes}`);
+  exiger('… et un réglage remonté après la bascule reste celui du joueur', garde.periode === 180 && choixDeLAffiche(garde, ['1993-94']).periode === 180, `${garde.periode} s`);
   // LA PUNITION SUIT LA PÉRIODE (JP, 19 déc. 2026 : *pénalités plus courtes*) : une mineure est `PUNITION.part` de la période.
   const court = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA });
   exiger('une mineure dure sa part de la période (moins qu\'une période), la majeure 5/2 de plus', mineure(e.match) === 120 * PUNITION.part && mineure(court.match) === 60 * PUNITION.part && mineure(e.match) < e.match.duree / 2 && PUNITION.majeure === 2.5,

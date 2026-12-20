@@ -221,12 +221,14 @@ export function ouvrirSurGlace(ctx) {
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
   accueil();
 }
-/* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min). */
+/* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min).
+   LA BASCULE À 2 MIN, UNE FOIS (JP, 19 déc. 2026, sur carte : « Oui, une fois ») : une affiche gardée avant (sans `deuxMinutes`)
+   repart à `MATCH.periode`, quelle que soit la durée qu'elle avait ; le drapeau gardé ensuite, la durée qu'il remonte reste la sienne. */
 export function choixDeLAffiche(memo, saisons) {
   const m = memo || {};
   const valide = x => x && saisons.includes(x.saison) && typeof x.club === 'string';
   return {
-    A: valide(m.A) ? m.A : null, B: valide(m.B) ? m.B : null, periode: m.periode || MATCH.periode,
+    A: valide(m.A) ? m.A : null, B: valide(m.B) ? m.B : null, periode: m.deuxMinutes && m.periode || MATCH.periode, deuxMinutes: true,
     horsjeu: m.horsjeu !== false, degagement: m.degagement !== false, series: !!m.series, deux: !!m.deux,
     difficulte: DIFFICULTES[m.difficulte] ? m.difficulte : 'normal', vibration: m.vibration !== false,
     // LA STRATÉGIE DE CHAQUE CÔTÉ : null, celle du jeu de son club (`styleDuClub`) ; une autre, celle que le joueur a
