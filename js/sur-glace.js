@@ -302,8 +302,9 @@ const motDuMatch = r => `${r.tags.A} ${r.pointage.A} – ${r.pointage.B} ${r.tag
 const DIFFICULTE_MOTS = { facile: 'Facile', normal: 'Normale', difficile: 'Difficile' };
 /* Chaque stratégie, son nom et ce qu'elle fait au jeu (`STRATEGIES`, js/glace-ia.js), en mots. */
 const STRATEGIE_MOTS = {
-  equilibree: ['Équilibrée', 'La surcharge du côté de la rondelle ; un défenseur pince un peu à la bleue.'],
-  offensive: ['Offensive', 'Deux avants au filet ; le défenseur du côté fort pince à la bleue.'],
+  equilibree: ['Équilibrée', 'Un avant presse chez eux, deux suivent ; un défenseur pince un peu à la bleue.'],
+  echecAvant: ['Échec avant agressif', 'Deux avants pressent jusque dans le coin ; les défenseurs pincent à la bleue.'],
+  trappe: ['La trappe', 'Un avant ralentit le porteur ; les quatre autres bouchent la zone neutre.'],
   defensive: ['Défensive', 'Un seul avant presse chez eux ; chez nous, tout le monde serré devant le filet.'],
 };
 /*
@@ -1997,13 +1998,36 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
   cx.drawImage(reduite(im, tailleCase), Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
+/*
+ * LE MOUVEMENT D'ABORD (JP, 20 déc. 2026, sur carte : « Le mouvement d'abord » ; docs/cahier-sprites-glace.md § 11) : les
+ * planches de 96 px gardent leur taille et leur détail ; ce qui change, ce sont les temps.
+ *   LE VIRAGE (`virageD1`…`8`, `virageG0`…) : la foulée continue (les croisés) et le corps se couche vers le centre de la
+ *   courbe, de `PENCHE.virage` rad au plus, autour des patins ; à l'écran, la penche se voit d'autant plus que le patineur
+ *   monte ou descend la glace (de profil, elle se fait vers nous et ne se voit pas).
+ *   LE FREINAGE (`freinage1` l'entrée, `2` en travers, `3` la sortie) : les lames en travers, le corps retenu en arrière,
+ *   contre le sens de la glisse, un peu tassé à l'entrée.
+ * Rien que de l'image : le moteur n'en sait rien (`s.virage`, `s.freine`, `s.foulee` sont ce qu'il écrit déjà).
+ */
+const PENCHE = { virage: 0.2, frein: [0.1, 0.17, 0.07], tasse: [0.06, 0.03, 0], entree: 0.14, sortie: 3 };   // rad ; la part tassée ; s ; m/s
 function dessinerFoulee(s, pose, dir) {
   const vue = VUES[dir], cote = s.cote ?? coteDeLame(s);
   const miroir = dir === 2 ? cote < 0 : dir === 6 ? cote > 0 : dir > 2 && dir < 6;
-  const phase = pose.startsWith('patin') ? CYCLE[Number(pose.slice(5)) - 1] : GESTES[pose] ?? 0;
+  const virage = pose.startsWith('virage'), temps = Number(pose.replace(/\D/g, '')) || 0;
+  const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : GESTES[pose.replace(/\d+$/, '')] ?? 0;
   const [ax, ay, gx, gy] = REPERES[vue], p = ecran(s.x, s.y);
   const tailleCase = Math.round(cam.k * 2.45), k = tailleCase / 96;
   const x = Math.round(p.x - (miroir ? 96 - ax : ax) * k), y = Math.round(p.y - ay * k);
+  // la penche, en radians à l'écran (horaire positif), et le tassement, autour des patins
+  let rot = 0, tasse = 0;
+  if (virage) {
+    // le sens du virage À L'ÉCRAN (la glace peut y être tournée) : horaire, le centre de la courbe est à droite du cap
+    const a = angleEcran(s.cap), tourne = Math.sin(angleEcran(s.cap + 0.01 * (pose[6] === 'D' ? 1 : -1)) - a);
+    rot = PENCHE.virage * -Math.sin(a) * Math.sign(tourne);
+  } else if (pose.startsWith('freinage') && temps) {
+    const a = angleEcran(Math.atan2(s.vy, s.vx));
+    rot = -PENCHE.frein[temps - 1] * Math.cos(a); tasse = PENCHE.tasse[temps - 1];
+  }
+  const tourner = (qx, qy) => [p.x + (qx - p.x) * Math.cos(rot) - (qy - p.y) * (1 - tasse) * Math.sin(rot), p.y + (qx - p.x) * Math.sin(rot) + (qy - p.y) * (1 - tasse) * Math.cos(rot)];
   cx.save();
   cx.imageSmoothingEnabled = false;
   cx.fillStyle = COULEURS.ombreSprite;
@@ -2017,14 +2041,18 @@ function dessinerFoulee(s, pose, dir) {
     cx.lineWidth = Math.max(1, k * 2.6);
     cx.lineCap = 'round';
     cx.beginPath();
-    cx.moveTo(x + (miroir ? 96 - gx : gx) * k, y + gy * k);
+    cx.moveTo(...tourner(x + (miroir ? 96 - gx : gx) * k, y + gy * k));
     const vu = angleEcran(s.cap) + Math.PI / 2;   // le crochet de la lame, tourné comme le patineur à l'écran
     cx.lineTo(b.x + Math.cos(vu) * cote * 6 * k, b.y + Math.sin(vu) * cote * 6 * k);
     cx.lineTo(b.x, b.y);
     cx.stroke();
   }
   if (phase < 6 && (vue === 1 || vue === 4)) baton();
-  cx.drawImage(reduite(imageDeFoulee(s.equipe, vue, phase, miroir), tailleCase), x, y, tailleCase, tailleCase);
+  const im = reduite(imageDeFoulee(s.equipe, vue, phase, miroir), tailleCase);
+  if (rot || tasse) {   // penché : l'image (déjà à la taille de l'appareil) tourne autour des patins, lissée
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(rot); cx.scale(1, 1 - tasse); cx.translate(-p.x, -p.y);
+    cx.imageSmoothingEnabled = true; cx.drawImage(im, x, y, tailleCase, tailleCase); cx.restore();
+  } else cx.drawImage(im, x, y, tailleCase, tailleCase);
   if (phase < 6 && vue !== 1 && vue !== 4) baton();
   cx.restore();
 }
@@ -2046,6 +2074,7 @@ function poseDe(s, now) {
   const anim = s.anim || (s.anim = {});
   const B = etat.match && etat.match.bagarre;
   let pose = 'repos';
+  if (!(s.freine && v > 1.5)) anim.frein = 0;   // un freinage fini : le prochain recommence par son entrée
   if (s.auSol > 0) pose = s.auSol <= 0.24 && !(s.couche > 0) ? 'releve' : 'chute';
   else if (etat.arret?.fete?.qui === s.id) pose = 'fete';
   else if (B && (B.A === s.id || B.B === s.id)) pose = anim.coup && now - anim.coup < 140 ? 'echec' : 'repos';   // LA BAGARRE : l'épaule à chaque coup
@@ -2055,15 +2084,19 @@ function poseDe(s, now) {
   else if (anim.passe && now - anim.passe < 240) pose = 'passe';
   else if (s.elan > 0) pose = 'echec';
   else if (s.protege) pose = 'protege';   // la lame loin de côté, là où le moteur tient la rondelle
-  else if (s.freine && v > 1.5) pose = 'freinage';   // L'ARRÊT HOCKEY : les lames en travers
-  else if (Math.abs(s.virage) > VIRAGE_PENCHE && v > VIRAGE_VITESSE) pose = s.virage > 0 ? 'virageD' : 'virageG';   // couché dans la courbe
+  else if (s.freine && v > 1.5) {   // L'ARRÊT HOCKEY : les lames en travers, en trois temps (`PENCHE`)
+    if (!anim.frein) anim.frein = now;
+    pose = `freinage${now - anim.frein < PENCHE.entree * 1000 ? 1 : v > PENCHE.sortie ? 2 : 3}`;
+  }
+  else if (Math.abs(s.virage) > VIRAGE_PENCHE && v > VIRAGE_VITESSE)   // couché dans la courbe, la foulée qui continue (les croisés)
+    pose = `virage${s.virage > 0 ? 'D' : 'G'}${s.pousse > 0.1 ? 1 + Math.floor(s.foulee * FOULEES) % FOULEES : 0}`;
   else if (s.pousse > 0.1 && v > 0.3) pose = `patin${1 + Math.floor(s.foulee * FOULEES) % FOULEES}`;   // LA FOULÉE : la phase du moteur, la jambe tendue au coup de patin
   else if (v > 1.2 || etat.rondelle.porteur === s.id) pose = 'glisse';   // il ne pousse plus : les deux lames sur la glace
   return pose;
 }
 /* LA NEIGE (JP : *ça feel zéro comme patiner*) : un arrêt hockey, ou un virage sec à vitesse, fait gicler la glace
    des lames devant le patineur, en grains blancs qui s'éteignent. Rien que de l'image : le moteur n'en sait rien. */
-const NEIGE = { duree: 0.35, vitesse: 4.5 };
+const NEIGE = { duree: 0.35, vitesse: 4.5, grains: 2, alpha: 0.65 };   // discrète (JP, 20 déc. 2026 : le style sobre, des effets discrets) : 3 grains à 0,9 avant
 /* LE FREIN QUI CRISSE (JP, 19 déc. 2026 : « Le frein seulement ») : quand TON joueur plante ses lames (le bâton à l'envers,
    au-dessus de `FREIN.v` m/s), un crissement, une fois par freinage, pas plus d'un par `FREIN.ecart` s ; le coup de patin et
    le chuintement de la course restent muets (JP, 1er nov. : *pas le bruit de patinage*). */
@@ -2080,7 +2113,7 @@ function neige(s, now) {
   const fort = s.surGlace && !s.auSol && (s.freine && v > 3 ? 1 : Math.abs(s.virage) > 2.2 && v > 6 ? 0.5 : 0);
   if (!fort) return;
   const a0 = Math.atan2(s.vy, s.vx);
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < NEIGE.grains; k++) {
     const a = a0 + (Math.random() - 0.5) * 1.6, w = NEIGE.vitesse * fort * (0.5 + Math.random());
     anims.push({ type: 'neige', t0: now, dur: NEIGE.duree * 1000 * (0.6 + 0.6 * Math.random()), x: s.x + Math.cos(a0) * 0.3, y: s.y + Math.sin(a0) * 0.3, vx: Math.cos(a) * w + s.vx * 0.3, vy: Math.sin(a) * w + s.vy * 0.3 });
   }
@@ -2254,7 +2287,7 @@ function dessiner(now) {
     const t = (now - a.t0) / 1000, f = 1 - (now - a.t0) / a.dur;
     if (f <= 0) continue;
     const p = ecran(a.x + a.vx * t, a.y + a.vy * t), d = pasNeige * 3;
-    cx.globalAlpha = 0.9 * f;
+    cx.globalAlpha = NEIGE.alpha * f;
     cx.drawImage(flocon, Math.round(p.x - d / 2), Math.round(p.y - d / 2), d, d);
   }
   cx.globalAlpha = 1;

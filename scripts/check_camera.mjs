@@ -47,6 +47,7 @@ for (const axe of ['debout', 'couchee']) for (const sens of [1, -1]) {
   exiger(`la vue ${axe} ${sens > 0 ? '' : 'retournée '}: le bâton pousse là où on le voit à l'écran`, ok, '');
 }
 
+const BORD_PX = 0.5;   // ce qui dépasse le bord de moins d'un demi-pixel est encore à l'écran (un écart de flottant)
 const R = {};
 for (let g = 0; g < N; g++) {
   const e = nouveauMatch({ graine: `camera-${g}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
@@ -82,7 +83,8 @@ for (let g = 0; g < N; g++) {
       r.jeu++;
       // la rondelle à l'écran (son point au sol)
       const sx = v.w / 2 + (travers(G, P.x, P.y) - c.y) * c.k, sy = v.h / 2 - (enLong(G, P.x, P.y) * G.cos - c.x) * c.k;
-      if (sx < 0 || sx > v.w || sy < 0 || sy > v.h) r.hors++;
+      // un demi-pixel au bord (20 déc. 2026) : la rondelle qui longe la bande, la caméra arrêtée à la bande, tombait à 390,0001 px sur 390
+      if (sx < -BORD_PX || sx > v.w + BORD_PX || sy < -BORD_PX || sy > v.h + BORD_PX) r.hors++;
       if (porteur && Math.hypot(porteur.vx, porteur.vy) > 3) {
         const att = e.equipes[porteur.equipe].attaque;
         if (Math.sign(porteur.vx) !== att) continue;

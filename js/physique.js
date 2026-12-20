@@ -51,7 +51,10 @@ export const COIN = 28 * PIED;               // 8,53
 export const LIGNE_BUT = L / 2 - 11 * PIED;  // 22,65 : la ligne de but, à 3,35 m de la bande
 /* Les points de mise en jeu de la zone, ceux de la zone neutre, et le rayon des cercles. */
 export const POINT = { x: L / 2 - 31 * PIED, y: 22 * PIED, r: 15 * PIED, neutre: BLEUE - 5 * PIED };
-export const FILET = { large: 6 * PIED, profond: 44 / 12 * PIED, haut: 4 * PIED, poteau: 0.03, enclave: 6 * PIED };   // `haut` : la barre horizontale, 1,22 m
+// LE FILET À LA TAILLE D'UN JEU (JP, 19 déc. 2026 : *agrandir la sprite du but et faire que le gardien et le but aient des tailles
+// plus logiques*) : une fois et demie celui de la LNH (6 pi, 1,83 m, 7 % de la largeur de la glace ; NHL 94 : 12 %), 2,74 m, 10,6 % ;
+// le dessin et le moteur ont la même taille. Le gardien dessiné en garde fait 1,88 m de large : plus que l'ancien filet.
+export const FILET = { large: 9 * PIED, profond: 5.5 * PIED, haut: 6 * PIED, poteau: 0.03, enclave: 6 * PIED };   // `haut` : la barre horizontale, 1,83 m
 
 const PAS = 1 / 120;
 const G = 9.81;
@@ -217,7 +220,8 @@ function souffler(s, cout) {
 export const LAISSEE = { arriere: 2.2, cone: 1.0, portee: 6, suit: 2.5, vitesse: 1.5, lachee: 0.6 };
 export const GARDIEN = {
   reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
-  demi: 0.62,        // la demi-largeur qu'il couvre, à une cote de 10, m : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
+  demi: 1.0,         // la demi-largeur qu'il couvre, à une cote de 10, m : CE QU'IL DESSINE (20 déc. 2026 : 2 m, entre son dessin en garde, 1,88 m,
+                     // et en papillon, 2,2 m ; 73 % du filet de 2,74 m. Un pouce simulé encaisse 2,98 buts par match, 3,02 avant ; à 0,94, 3,83) ; avant le filet agrandi : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
   trous: { haut: 0.08, cinq: 0.05, corps: 0 },   // ce qui passe quand même, un dé par tir : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (0,30, 0,20 et 0,04 avant le 19 déc. 2026 : la géométrie décide, le dé presque plus)
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
   surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
@@ -1605,7 +1609,9 @@ function viseeAssistee(etat, s, vise, baton) {
  * 20, 1 pour un 10, 1,54 pour un 4), plus `charge` de ça au frappé chargé ; le poignet est le plus juste. Hors de la zone,
  * le tir part où pointe le bâton, à l'écart d'avant (`BATON.ecart`).
  */
-export const VISEE = { zone: 0.35, coin: 0.3, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+// `coin` 0,2 m en dedans du poteau (0,3 avant le filet agrandi du 20 déc. 2026 : avec un gardien plus large, le tireur d'élite ne
+// marquait plus que 34 coins sur 100 au lieu de 48 ; à 0,2, 56, et les tireurs de 10 et de 4 gardent leur rang).
+export const VISEE = { zone: 0.35, coin: 0.2, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /* L'écart, en angle, d'un tir de `s` qui vise `ang` : `facteur` fois l'étalement de son tir (`VISEE`) à la ligne des buts. */
 function ecartDuTir(etat, s, ang, facteur) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
@@ -2683,7 +2689,9 @@ function changerDeJoueur(etat, eq, demande, ev) {
     // ton geste en attente (`TAMPON_GESTE`) te suit : tes boutons sont à toi, pas à un joueur
     const avant = etat.controles[eq] ? parId(etat, etat.controles[eq]) : null, apres = parId(etat, vers);
     if (avant && (avant.tamponEchec > 0 || avant.tamponHarpon > 0)) { apres.tamponEchec = avant.tamponEchec; apres.tamponHarpon = avant.tamponHarpon; avant.tamponEchec = avant.tamponHarpon = -1; }
-    etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq });
+    etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq, demande });
+    // les changements que TU as demandés, comptés : `essai_glace_doigt` les distingue de ceux que le jeu fait tout seul
+    if (demande) (etat.changesDemandes ||= {})[eq] = (etat.changesDemandes[eq] || 0) + 1;
   }
 }
 
