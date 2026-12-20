@@ -580,10 +580,10 @@ function surToucheDuMenu(ev) {
   if (!el || ev.defaultPrevented) return;
   // en pause, les flèches vont d'un bouton à l'autre, et tournent les onglets sur les onglets (Échap : js/pile.js reprend)
   if (etat) {
-    const dirP = pause && { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' }[ev.key];
+    const dirP = (pause || enfin) && { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' }[ev.key];
     if (!dirP) return;
     ev.preventDefault(); document.body.classList.add('nav-clavier');
-    const P = el.querySelector('.sg-pause'), ici = document.activeElement;
+    const P = feuille(), ici = document.activeElement;
     if ((dirP === 'gauche' || dirP === 'droite') && ici && ici.dataset.onglet) changerDOnglet(dirP === 'gauche' ? -1 : 1); else voisin(dirP, P);
     return;
   }
@@ -715,7 +715,7 @@ function lancer(e, repris = false) {
       <button type="button" class="sg-rond sg-rond-tir" data-doigt="tir">Tir</button>
       <button type="button" class="sg-rond sg-rond-passe" data-doigt="passe">Passe</button>
     </div>
-    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="sg-pause-feuille"></div></div>
+    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="sg-feuille"></div></div>
     <div class="sg-rideau" hidden></div>
     <div class="sg-fin" hidden></div>`;
   canvas = el.querySelector('.sg-canvas');
@@ -769,14 +769,14 @@ const parLigne = (a, b) => (a.poste === 'D') - (b.poste === 'D') || a.ligne - b.
 const ovDe = id => (cotesDuMatch[id] ? cotesDuMatch[id].ov : '—');
 const pastille = eq => `<i class="sg-pastille" style="--eq:${couleurs[eq].club || couleurs[eq].bg}"></i>`;
 function remplirLaPause() {
-  const F = el.querySelector('.sg-pause-feuille'), M = etat.match;
+  const F = el.querySelector('.sg-pause .sg-feuille'), M = etat.match;
   const garde = el.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   const onglets = M ? ONGLETS : ONGLETS.filter(([k]) => k === 'commandes');
   const tete = M ? `<div class="sg-pause-score">${['A', 'B'].map(eq => `<span class="sg-pause-eq" style="--eq:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}">${esc(etat.equipes[eq].tag)}<b>${M.pointage[eq]}</b></span>`).join('')}<span class="sg-pause-temps">${M.fusillade ? 'Tirs de barrage' : horloge(M.reste)}<small>${M.fusillade ? '' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`}</small></span></div>` : '<h2 class="sg-pause-titre">Pause</h2>';
   const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="sg-p-${k}" aria-labelledby="sg-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
   F.innerHTML = `${tete}
     <div class="sg-onglets" role="tablist">${onglets.map(([k, mot]) => `<button type="button" role="tab" id="sg-o-${k}" class="sg-onglet" data-onglet="${k}" data-focus="o-${k}" aria-selected="${k === onglet}" aria-controls="sg-p-${k}">${mot}</button>`).join('')}</div>
-    <div class="sg-pause-corps">
+    <div class="sg-corps">
       ${M ? panneau('match', ongletMatch()) + panneau('joueurs', ongletJoueurs()) + panneau('trios', ongletTrios()) + panneau('strategie', ongletStrategie()) : ''}
       ${panneau('commandes', ongletCommandes())}
     </div>
@@ -784,23 +784,27 @@ function remplirLaPause() {
   const f = (garde && F.querySelector(`[data-focus="${garde}"]`)) || F.querySelector('[data-pause="reprendre"]');
   if (f) f.focus({ preventScroll: true });
 }
+const feuille = () => el.querySelector(enfin ? '.sg-fin' : '.sg-pause');
 function montrerLOnglet(k) {
   onglet = k;
-  el.querySelectorAll('.sg-pause [role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.onglet === k)));
-  el.querySelectorAll('.sg-pause [role="tabpanel"]').forEach(p => { p.hidden = p.id !== `sg-p-${k}`; });
+  feuille().querySelectorAll('[role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.onglet === k)));
+  feuille().querySelectorAll('[role="tabpanel"]').forEach(p => { p.hidden = p.id !== `sg-p-${k}`; });
 }
 /* MATCH : les stats des deux clubs côte à côte, l'avantage numérique, les buts et les tirs par période. */
 function ongletMatch() {
+  return `<table class="sg-cmp"><tbody>${lignesDeStats()}</tbody></table>${tableauDesPeriodes()}
+    ${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq); return `<button type="button" class="btn sg-pause-l" data-pause="gardien" data-eq="${eq}" data-focus="gardien-${eq}">${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''}</button>`; }).join('')}`;
+}
+/* Les buts et les tirs de chaque club, période par période (les tirs comptés par l'écran, `suivi`). */
+function tableauDesPeriodes() {
   const M = etat.match, n = Math.max(3, M.periode), per = [...Array(n).keys()];
   const motPer = i => (i < 3 ? `${i + 1}` : n > 4 ? `P${i - 2}` : 'Prol.');
   const butsPer = (eq, i) => M.journal.filter(j => j.equipe === eq && !j.fusillade && j.periode === i + 1).length;
   const ligne = (mot, eq, f, tot) => `<tr><td>${pastille(eq)}${mot} ${esc(etat.equipes[eq].tag)}</td>${per.map(i => `<td>${i < M.periode ? f(eq, i) : '–'}</td>`).join('')}<td class="sg-tot">${tot}</td></tr>`;
-  return `<table class="sg-cmp"><tbody>${lignesDeStats()}</tbody></table>
-    <table class="sg-per"><thead><tr><th>Par période</th>${per.map(i => `<th>${motPer(i)}</th>`).join('')}<th>T</th></tr></thead><tbody>
+  return `<table class="sg-per"><thead><tr><th>Par période</th>${per.map(i => `<th>${motPer(i)}</th>`).join('')}<th>T</th></tr></thead><tbody>
       ${['A', 'B'].map(eq => ligne('Buts', eq, butsPer, M.pointage[eq])).join('')}
       ${['A', 'B'].map(eq => ligne('Tirs', eq, (x, i) => tirsDeLaPeriode(x, i), M.tirs[eq])).join('')}
-    </tbody></table>
-    ${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq); return `<button type="button" class="btn sg-pause-l" data-pause="gardien" data-eq="${eq}" data-focus="gardien-${eq}">${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''}</button>`; }).join('')}`;
+    </tbody></table>`;
 }
 /* JOUEURS : chacun son OV et son match, les patineurs dans l'ordre de la glace, puis le gardien. */
 function ongletJoueurs() {
@@ -873,10 +877,10 @@ function surLaPause(ev) {
   }
 }
 function changerDOnglet(sens) {
-  const L = [...el.querySelectorAll('.sg-pause [role="tab"]')].map(b => b.dataset.onglet), i = L.indexOf(onglet);
+  const L = [...feuille().querySelectorAll('[role="tab"]')].map(b => b.dataset.onglet), i = L.indexOf(onglet);
   if (L.length < 2) return;
   montrerLOnglet(L[(i + sens + L.length) % L.length]);
-  el.querySelector(`.sg-pause [data-onglet="${onglet}"]`).focus({ preventScroll: true });
+  feuille().querySelector(`[data-onglet="${onglet}"]`).focus({ preventScroll: true });
 }
 /*
  * LES COMPTES DE L'ÉCRAN (19 déc. 2026) : ce que le moteur ne range pas par période ni par situation, l'écran le compte de
@@ -885,7 +889,7 @@ function changerDOnglet(sens) {
  * Ils se gardent avec le match qui attend (`garderLeMatch`).
  */
 let suivi = null;
-const nouveauSuivi = () => ({ tirs: [], an: { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } } });
+const nouveauSuivi = () => ({ tirs: [], an: { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } }, anButs: [] });
 /* Le club en avantage numérique à cet instant (plus de punis chez l'autre), ou null. */
 function enAvantage(M) {
   const n = eq => M.penalites.filter(p => p.equipe === eq && p.avantage !== 0).length;
@@ -894,7 +898,7 @@ function enAvantage(M) {
 function compter(v, avantageAvant) {
   if (!suivi || !etat.match) return;
   if (v.type === 'punition') suivi.an[v.equipe === 'A' ? 'B' : 'A'].occ++;
-  else if (v.type === 'but' && v.equipe && avantageAvant === v.equipe) suivi.an[v.equipe].buts++;
+  else if (v.type === 'but' && v.equipe && avantageAvant === v.equipe) { suivi.an[v.equipe].buts++; (suivi.anButs ||= []).push(etat.match.journal.length - 1); }
   else if (v.type === 'periode') suivi.tirs[v.periode - 1] = { ...etat.match.tirs };
 }
 function tirsDeLaPeriode(eq, i) {
@@ -944,7 +948,7 @@ function trioSuivant() {
 /* ---------- les entrées ---------- */
 const CLAVIER = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', w: 'haut', s: 'bas', a: 'gauche', d: 'droite', ' ': 'passe', j: 'passe', Shift: 'tir', k: 'tir', Control: 'echec', l: 'echec', e: 'changer', i: 'changer', q: 'recul', u: 'recul' };
 function surTouche(ev) {
-  if (ev.key === 'Escape' || pause) return;   // en pause, les touches vont au menu (`surToucheDuMenu`)
+  if (ev.key === 'Escape' || pause || enfin) return;   // en pause et au sommaire, les touches vont au menu (`surToucheDuMenu`)
   if (ev.key.toLowerCase() === 'v') { if (ev.type === 'keydown' && !ev.repeat) voirPlacement = !voirPlacement; return; }
   const k = CLAVIER[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
   if (!k) return;
@@ -1105,6 +1109,7 @@ function entrees() {
   if (start && !tenu.start) { if (rideau || (reprise && reprise.attente <= 0)) clique = true; else basculerPause(); }
   tenu.start = start;
   if (pause) { menuPause(liste[0]); return {}; }
+  if (enfin) { menuPause(liste[0], el.querySelector('.sg-fin'), null); return {}; }
   const out = {};
   for (const eq of etat.humains) {
     const p = manettes[eq];
@@ -1158,15 +1163,15 @@ function entrees() {
  * La pause à la manette, comme les menus d'un jeu de la LNH : la croix (ou le bâton) va au voisin, gauche-droite sur les
  * onglets les tourne, LB et RB aussi d'où qu'on soit, A choisit, B reprend.
  */
-function menuPause(p) {
+function menuPause(p, P = el.querySelector('.sg-pause'), surB = basculerPause) {
   if (!p) return;
   const ax = (i, s) => (p.axes[i] || 0) * s > 0.5;
   const now = { haut: on(p, 12) || ax(1, -1), bas: on(p, 13) || ax(1, 1), gauche: on(p, 14) || ax(0, -1), droite: on(p, 15) || ax(0, 1), a: on(p, 0), b: on(p, 1), lb: on(p, 4), rb: on(p, 5) };
-  const P = el.querySelector('.sg-pause'), ici = P.contains(document.activeElement) ? document.activeElement : null;
+  const ici = P.contains(document.activeElement) ? document.activeElement : null;
   for (const [k, v] of Object.entries(now)) {
     if (!v || tenu[k]) continue;
     if (k === 'a') { if (ici) ici.click(); }
-    else if (k === 'b') basculerPause();
+    else if (k === 'b') { if (surB) surB(); }
     else if (k === 'lb' || k === 'rb') changerDOnglet(k === 'lb' ? -1 : 1);
     else if ((k === 'gauche' || k === 'droite') && ici && ici.dataset.onglet) changerDOnglet(k === 'gauche' ? -1 : 1);
     else voisin(k, P);
@@ -2470,32 +2475,73 @@ function hud() {
   if (dg.hidden !== uneMain()) dg.hidden = uneMain();
   poser(H.b.changer, porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer');
 }
+/*
+ * LE SOMMAIRE D'APRÈS-MATCH (20 déc. 2026 ; JP : *un vrai menu avant, pendant et après match* ; la maquette
+ * docs/maquettes/glace-menus.html) : le pointage final entre les deux écussons, puis trois onglets — Sommaire (les buts et
+ * les tirs par période, les stats côte à côte et l'avantage numérique, les trois étoiles), Joueurs (le tableau de la
+ * pause, les deux clubs), Buts (chacun, sa période et son heure, ses passes, en avantage numérique) ; en bas, Rejouer,
+ * Revanche (les mêmes clubs, tu prends le leur), Autres clubs, Menu. À la manette, la croix va d'un bouton à l'autre, LB
+ * et RB tournent les onglets, A choisit.
+ */
+const ONGLETS_FIN = [['sommaire', 'Sommaire'], ['joueurs', 'Joueurs'], ['buts', 'Buts']];
 function finDuMatch() {
   if (enfin || !etat.match) return;
   enfin = true;
   effacerLeMatch();
-  const M = etat.match;
-  const F = el.querySelector('.sg-fin');
-  const quand = j => j.fusillade ? 'tirs de barrage' : `${j.punition ? 'tir de punition · ' : ''}${j.periode > 3 ? 'prol.' : `P${j.periode}`} ${horloge(j.reste)}`;
-  const buts = M.journal.map(j => `<li><span style="--eq:${couleurs[j.equipe].bg}">${esc(etat.equipes[j.equipe].tag)}</span> ${esc(j.qui ? nomDe(j.qui) : 'but')}${j.aides && j.aides.length ? ` <small>(${esc(j.aides.map(nomDe).join(', '))})</small>` : ''} · ${quand(j)}</li>`).join('');
-  const statsDe = e => e.gardien ? `${e.stats.arrets} arrêts` : [e.stats.buts ? `${e.stats.buts} B` : '', e.stats.aides ? `${e.stats.aides} A` : '', `${e.stats.tirs} tirs`, e.stats.echecs ? `${e.stats.echecs} MÉ` : ''].filter(Boolean).join(' · ');
-  const etoiles = M.etoiles.map((e, i) => `<li><b>${'★'.repeat(i + 1)}</b>${mug(e.visage)}<span style="--eq:${couleurs[e.equipe].bg}">${esc(etat.equipes[e.equipe].tag)}</span> ${esc(e.nom)} <small>${esc(statsDe(e))}</small></li>`).join('');
-  F.innerHTML = `<div class="sg-fin-carte">
-    <h2>${esc(noms[M.vainqueur])} l'emporte</h2>
-    <div class="sg-fin-score"><span style="--eq:${couleurs.A.bg};--eq-ink:${couleurs.A.ink}">${esc(etat.equipes.A.tag)}</span><b>${M.pointage.A} – ${M.pointage.B}</b><span style="--eq:${couleurs.B.bg};--eq-ink:${couleurs.B.ink}">${esc(etat.equipes.B.tag)}</span></div>
-    <table class="sg-fin-stats"><tbody>${lignesDeStats()}</tbody></table>
-    ${etoiles ? `<h3 class="sg-fin-t">Les trois étoiles</h3><ol class="sg-fin-etoiles">${etoiles}</ol>` : ''}
-    ${buts ? `<ul class="sg-fin-buts">${buts}</ul>` : ''}
-    <div class="sg-fin-actions"><button type="button" class="btn go" data-fin="rejouer">Rejouer</button><button type="button" class="btn" data-fin="accueil">Deux autres clubs</button><button type="button" class="btn" data-fin="menu">Menu</button></div>
+  const M = etat.match, F = el.querySelector('.sg-fin');
+  onglet = 'sommaire';
+  const mot = `Final${M.fusillade ? ' · tirs de barrage' : M.prolongation ? ' · prolongation' : ''}`;
+  const ecu = eq => `<span class="sg-ecu" aria-hidden="true">${ctxJeu.logo(choix[eq].club, 52, choix[eq].saison)}</span>`;
+  const quand = j => (j.fusillade ? 'tirs de barrage' : `${j.periode > 3 ? 'prol.' : `${j.periode}${j.periode === 1 ? 're' : 'e'}`} · ${horloge((j.periode > 3 && !M.series ? M.dureeOT : M.duree) - j.reste)}${j.punition ? ' · tir de punition' : ''}`);
+  const anButs = new Set((suivi && suivi.anButs) || []);
+  const buts = M.journal.map((j, i) => `<li>${pastille(j.equipe)}<b>${esc(j.qui ? nomDe(j.qui) : 'But')}</b>${anButs.has(i) ? ' <span class="sg-an">AN</span>' : ''}${j.aides && j.aides.length ? ` <small>${esc(j.aides.map(nomDe).join(', '))}</small>` : ''}<span class="sg-quand">${esc(quand(j))}</span></li>`).join('');
+  const statsDe = e => (e.gardien ? `${e.stats.arrets} arrêt${e.stats.arrets > 1 ? 's' : ''}` : [e.stats.buts ? `${e.stats.buts} B` : '', e.stats.aides ? `${e.stats.aides} A` : '', `${e.stats.tirs} tir${e.stats.tirs > 1 ? 's' : ''}`].filter(Boolean).join(' · '));
+  const etoiles = M.etoiles.map((e, i) => `<li class="sg-etoile">${mug(e.visage)}<i aria-label="${i + 1}e étoile">${'★'.repeat(i + 1)}</i><b>${esc(e.nom)}</b><small>${pastille(e.equipe)}${esc(etat.equipes[e.equipe].tag)} · ${esc(statsDe(e))}</small></li>`).join('');
+  const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="sg-p-${k}" aria-labelledby="sg-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
+  F.innerHTML = `<div class="sg-feuille">
+    <header class="sg-final">
+      <span class="sg-final-mot">${mot} · ${esc(noms[M.vainqueur])} l'emporte</span>
+      <div class="sg-final-score">${ecu('A')}<b aria-label="${esc(etat.equipes.A.tag)} ${M.pointage.A}, ${esc(etat.equipes.B.tag)} ${M.pointage.B}">${M.pointage.A}<span>–</span>${M.pointage.B}</b>${ecu('B')}</div>
+    </header>
+    <div class="sg-onglets" role="tablist">${ONGLETS_FIN.map(([k, m]) => `<button type="button" role="tab" id="sg-o-${k}" class="sg-onglet" data-onglet="${k}" aria-selected="${k === onglet}" aria-controls="sg-p-${k}">${m}</button>`).join('')}</div>
+    <div class="sg-corps">
+      ${panneau('sommaire', `${tableauDesPeriodes()}<table class="sg-cmp"><tbody>${lignesDeStats()}</tbody></table>${etoiles ? `<h3 class="sg-titre-u">Les trois étoiles</h3><ol class="sg-etoiles">${etoiles}</ol>` : ''}`)}
+      ${panneau('joueurs', ongletJoueurs())}
+      ${panneau('buts', buts ? `<ul class="sg-buts">${buts}</ul>` : '<p class="sg-dit">Aucun but.</p>')}
+    </div>
+    <div class="sg-fin-bas">
+      <button type="button" class="btn go" data-fin="rejouer">Rejouer<small>les mêmes clubs</small></button>
+      <button type="button" class="btn" data-fin="revanche">Revanche<small>tu prends le leur</small></button>
+      <button type="button" class="btn" data-fin="accueil">Autres clubs</button>
+      <button type="button" class="btn" data-fin="menu">Menu</button>
+    </div>
   </div>`;
   F.hidden = false;
-  F.querySelectorAll('[data-fin]').forEach(b => {
-    b.onclick = async () => {
-      const q = b.dataset.fin;
-      if (q === 'menu') { fermerSurGlace(); return; }
-      arreterLaBoucle();
-      if (q === 'rejouer') await commencerLeMatch(); else { pas = 'clubs'; accueil(); }
-    };
-  });
+  F.onclick = async ev => {
+    const t = ev.target.closest('[data-onglet]');
+    if (t) { montrerLOnglet(t.dataset.onglet); return; }
+    const vu = ev.target.closest('[data-pause="vu"]');
+    if (vu) {
+      vuJoueurs = vu.dataset.v;
+      F.querySelectorAll('.sg-joueurs').forEach(x => { x.hidden = x.dataset.eq !== vuJoueurs; });
+      F.querySelectorAll('[data-pause="vu"]').forEach(x => { x.classList.toggle('sg-ici', x === vu); x.setAttribute('aria-pressed', String(x === vu)); });
+      return;
+    }
+    const b = ev.target.closest('[data-fin]');
+    if (!b) return;
+    const q = b.dataset.fin;
+    if (q === 'menu') { fermerSurGlace(); return; }
+    arreterLaBoucle();
+    if (q === 'revanche') {
+      // LA REVANCHE : les mêmes deux clubs, les côtés échangés — tu prends leur club, avec sa stratégie et ses trios.
+      [choix.A, choix.B] = [choix.B, choix.A];
+      [choix.strategie, choix.strategieB] = [choix.strategieB, choix.strategie];
+      choix.lignes = { A: (choix.lignes || {}).B, B: (choix.lignes || {}).A };
+      ecrire(choix);
+    }
+    if (q === 'rejouer' || q === 'revanche') await commencerLeMatch(); else { pas = 'clubs'; accueil(); }
+  };
+  const go = F.querySelector('.go');
+  if (go && document.body.classList.contains('nav-clavier')) go.focus({ preventScroll: true });
 }
 

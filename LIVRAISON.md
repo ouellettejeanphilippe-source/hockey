@@ -21,7 +21,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 
 - [x] **Les cotes sur 100 et l'avant-match** (4.154.0) : les clubs face à face et leurs huit cotes, les trios où deux touchers échangent, le match ; la stratégie de leur vrai jeu - js/cotes-sur-100.js, `check_cotes100`.
 - [x] **La pause** (4.157.0) : cinq onglets, Match (les stats côte à côte, l'avantage numérique, par période), Joueurs (l'OV et le match de chacun), Trios (qui est sur la glace, les jambes ; ils se changent à l'avant-match), Stratégie (la tienne se change), Commandes - `essai_glace_doigt`, `check_glace_sauvegarde`.
-- [ ] **L'après-match** : le pointage par période, les tirs, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur ; rejouer, revanche, autres clubs, menu.
+- [x] **L'après-match** (4.159.0) : le pointage final entre les écussons, les buts et les tirs par période, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur, les buts (« AN ») ; rejouer, revanche (tu prends le leur), autres clubs, menu.
 - [ ] **Des stratégies neuves** : la question est à JP (mesuré : l'Offensive ne change rien qui sorte du bruit, la Défensive coupe 19 % des tirs contre - `mesure_strategies`).
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)

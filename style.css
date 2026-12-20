@@ -5307,8 +5307,8 @@ body.sur-glace { overflow: hidden; }
 }
 .sg-puni { padding: 2px 6px; border-left: 3px solid var(--eq); font-size: var(--t-1); color: var(--encre-2); text-transform: none; }
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
-.sg-fin, .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
-.sg-fin[hidden], .sg-rideau[hidden] { display: none; }
+.sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
+.sg-rideau[hidden] { display: none; }
 .sg-fin-carte { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: var(--esp-4); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); }
 .sg-fin-carte h2 { margin: 0 0 var(--esp-3); font: 800 var(--t-5)/1.1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
 .sg-fin-score { display: flex; align-items: center; justify-content: center; gap: var(--esp-3); margin-bottom: var(--esp-3); font: 800 var(--t-6)/1 var(--display); }
@@ -5321,11 +5321,6 @@ body.sur-glace { overflow: hidden; }
 .sg-fin-buts span { display: inline-block; padding: 1px 6px; margin-right: 6px; border-radius: var(--r-0); background: var(--eq); color: var(--blanc); font: 700 var(--t-1)/1.3 var(--display); }
 .sg-fin-actions { display: grid; gap: var(--esp-2); margin-top: var(--esp-4); }
 .sg-fin-t { margin: var(--esp-3) 0 var(--esp-1); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-2); }
-.sg-fin-etoiles { margin: 0; padding: 0; list-style: none; font-size: var(--t-2); }
-.sg-fin-etoiles li { display: flex; align-items: center; gap: var(--esp-2); min-height: 36px; border-top: 1px solid var(--filet); }
-.sg-fin-etoiles b { flex: none; min-width: 42px; color: var(--or); letter-spacing: -0.1em; }
-.sg-fin-etoiles span { padding: 1px 6px; border-radius: var(--r-0); background: var(--eq); color: var(--blanc); font: 700 var(--t-1)/1.3 var(--display); }
-.sg-fin-etoiles small { margin-left: auto; color: var(--encre-3); white-space: nowrap; }
 /* La barre du nom : la face du patineur contrôlé (img/mugs) et son nom, rangés par humain. */
 .sg-vitesse:empty { display: none; }
 .sg-nom { display: flex; align-items: center; gap: var(--esp-2); box-shadow: inset 3px 0 0 var(--eq); padding-left: var(--esp-2); }
@@ -5336,7 +5331,7 @@ body.sur-glace { overflow: hidden; }
    onglets, un seul défilement (le corps de l'onglet), « Reprendre » sous le pouce ; au clavier, à la manette ou au doigt. */
 .sg-pause { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; background: color-mix(in srgb, var(--noir-pur) 82%, transparent); backdrop-filter: blur(3px); }
 .sg-pause[hidden] { display: none; }
-.sg-pause-feuille { width: 100%; max-width: 560px; height: 100%; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; padding-top: var(--safe-top); }
+.sg-feuille { width: 100%; max-width: 560px; height: 100%; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; padding-top: var(--safe-top); }
 .sg-pause :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .sg-pause-titre { margin: var(--esp-3) var(--esp-3) var(--esp-2); font: 400 var(--t-5)/1 "Bungee", var(--display); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
 .sg-pause-score { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--esp-2); padding: var(--esp-3) var(--esp-3) var(--esp-2); }
@@ -5347,7 +5342,7 @@ body.sur-glace { overflow: hidden; }
 .sg-onglets { display: flex; gap: 2px; padding: 0 var(--esp-3); border-bottom: 1px solid var(--filet); overflow: hidden; }
 .sg-onglet { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--encre-3); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 .sg-onglet[aria-selected="true"] { color: var(--encre); border-bottom-color: var(--or); }
-.sg-pause-corps { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--esp-3); }
+.sg-corps { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--esp-3); }
 .sg-panneau { display: flex; flex-direction: column; gap: var(--esp-3); }
 .sg-panneau[hidden] { display: none; }
 .sg-pause-bas { display: flex; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-top: 1px solid var(--filet); background: var(--fond-1); }
@@ -5383,6 +5378,30 @@ body.sur-glace { overflow: hidden; }
 .sg-choix-strat.sg-ici { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
 .sg-pause .sg-regles { position: static; max-width: none; max-height: none; margin: 0; }
 .sg-reglage[aria-pressed="true"] > i { color: var(--or); }
+/* Le sommaire d'après-match (20 déc. 2026 ; docs/maquettes/glace-menus.html) : la même feuille que la pause ; le pointage final
+   entre les écussons, trois onglets, quatre boutons en bas. */
+.sg-fin { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; background: color-mix(in srgb, var(--noir-pur) 88%, transparent); }
+.sg-fin[hidden] { display: none; }
+.sg-fin :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.sg-final { display: grid; gap: var(--esp-2); padding: var(--esp-3) var(--esp-3) var(--esp-2); text-align: center; }
+.sg-final-mot { font: 800 var(--t-2)/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--or); }
+.sg-final-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: var(--esp-3); }
+.sg-final-score b { font: 800 var(--t-7)/0.9 var(--display); font-variant-numeric: tabular-nums; }
+.sg-final-score b span { margin: 0 var(--esp-2); color: var(--encre-3); }
+.sg-etoiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
+.sg-etoile { min-width: 0; display: grid; justify-items: center; gap: 2px; padding: var(--esp-2) var(--esp-1); border-top: 3px solid var(--or); border-radius: var(--r-1); background: var(--fond-2); text-align: center; }
+.sg-etoile i { font-style: normal; font-size: var(--t-1); letter-spacing: 2px; color: var(--or); }
+.sg-etoile b { max-width: 100%; font: 800 var(--t-3)/1.1 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+.sg-etoile small { font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); }
+.sg-buts { margin: 0; padding: 0; list-style: none; }
+.sg-buts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--esp-2); min-height: 30px; padding: var(--esp-1) 0; border-bottom: 1px solid var(--filet); font-size: var(--t-2); }
+.sg-buts b { font: 800 var(--t-3)/1.2 var(--display); text-transform: uppercase; }
+.sg-buts small { color: var(--encre-2); }
+.sg-quand { margin-left: auto; font: 700 var(--t-2)/1.2 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-3); }
+.sg-an { padding: 1px 5px; border-radius: var(--r-1); background: var(--or); color: var(--sur-or); font: 800 var(--t-1)/1.2 var(--display); }
+.sg-fin-bas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-top: 1px solid var(--filet); background: var(--fond-1); }
+.sg-fin-bas .btn { min-height: 48px; margin: 0; flex-direction: column; justify-content: center; gap: 2px; }
+.sg-fin-bas .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
 
 /* ---- Le match à cartes (js/match-cartes.js, #cartesModal) : un mode d'essai du menu. L'avant-match, la mini-saison (le comptoir, l'atelier),
    la fin ; pendant le match, la couche ne garde que ses feuilles (l'arrêt, les deux cartes, les fiches), par-dessus le direct du jeu. ---- */
