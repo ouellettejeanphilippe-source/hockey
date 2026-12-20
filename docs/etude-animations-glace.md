@@ -2,6 +2,8 @@
 
 JP, 19 déc. 2026 : *voir comment mieux animations, soit créer des sprites supplémentaires à créer avec générateur d'image ou bien, modèles 3D*. Sa direction pour le mode : *faut vraiment que ça feel comme NHL 94*, *une twist 60 fps 2026*, *pas de texte par dessus le jeu, visuel plus clean et lisible*. Règle ferme : de NHL 94, le feel et l'idée seulement, jamais ses sprites, son code ni sa musique.
 
+**Les réponses de JP (19 déc., docs/decisions.md)** : décider d'abord ce qu'on veut, puis la méthode ; *moins arcade* (les échos, les traînées et les éclats de la voie A partent) ; le dessin réduit une fois et lissé (#593) ; de NHL 94 le niveau, jamais les sprites. **La suite est le cahier des sprites : [docs/cahier-sprites-glace.md](cahier-sprites-glace.md).**
+
 **C'est une étude : rien ne change dans le jeu.** Les essais sont dans `prototypes/glace-animations/`, les captures (390 × 844, 3 px par point) dans `docs/etude-animations-glace/`. Un autre chantier touche en même temps la physique et les tailles du filet, du gardien et des joueurs : cette étude n'y touche pas, et ses chiffres de taille sont ceux de `main` au 19 déc.
 
 ## 1. L'état aujourd'hui
