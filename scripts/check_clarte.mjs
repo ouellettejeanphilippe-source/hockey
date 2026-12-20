@@ -324,7 +324,8 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
   const { REGLE } = await import('../js/combat.js');
   const { COLLECTION } = await import('../js/collection.js');
   const imposes = Object.values(RUN.IMPOSES).reduce((a, b) => a + b, 0), effectif = Number((src('js/run.js').match(/EFFECTIF = (\d+);/) || [])[1]);
-  const periodes = ((src('js/sur-glace.js').match(/\[([\d, ]+)\]\.map\(s => `<option value="\$\{s\}"/) || [])[1] || '').split(',').map(Number);
+  // les durées offertes à l'avant-match (le pas « Le match », 19 déc. 2026 : `pas_('periode', [60, 120, 180, 300].map(s => [s, …`)
+  const periodes = ((src('js/sur-glace.js').match(/pas_\('periode', \[([\d, ]+)\]\.map\(s => \[s, /) || [])[1] || '').split(',').map(Number);
   const ouvertes = Number((src('js/rogue.js').match(/VOIES_DE_DEPART = VOIES\.slice\(0, (\d)\)/) || [])[1]);
   const clubsAuxCartes = ((src('js/match-cartes.js').match(/const CLUBS = \[([\s\S]*?)\]\.map/) || [])[1] || '').match(/\['\d{4}-\d{2}'/g) || [];
   const faitsVrais = [
@@ -339,7 +340,8 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     ['rien ne se décide aux entractes. Dans la <strong>bêta à cartes</strong>, un gros match se joue au match à cartes', !/data-a="(plan|entracte)/.test(src('js/run-scenes.js')), 'les entractes de La saison, et la bêta'],
     // À cartes : les clubs du mode, le budget d'un arrêt et l'élan, le dernier changement, le paquet.
     [`deux des ${clubsAuxCartes.length} clubs-saisons du mode`, clubsAuxCartes.length > 1, 'les clubs du match à cartes'],
-    [`${REGLE.BUDGET} points au plus (un de plus quand l'élan est plein)`, /budget: \(S\.budget \?\? REGLE\.BUDGET\) \+ \(S\.elanPlein \? 1 : 0\)/.test(src('js/combat.js')), 'le budget d\'un arrêt'],
+    [`${REGLE.BUDGET} points au plus (un de plus quand l'élan est plein)`, // Le mode À cartes ne passe pas de budget de run : l'arrêt garde `REGLE.BUDGET`, plus un à l'élan plein (la bêta peut le monter, #581).
+      /budget: (REGLE\.BUDGET|\(S\.budget \?\? REGLE\.BUDGET\)) \+ \(S\.elanPlein \? 1 : 0\)/.test(src('js/combat.js')) && !/budgets/.test((src('js/match-cartes.js').match(/creerMatch\(\{[^}]*\}/) || [''])[0]), 'le budget d\'un arrêt'],
     // La bêta : le budget qui monte (RUN.BUDGET_DU_QUART), donné au club du joueur par la run, et la pige qui le suit (`pigeDe`).
     [`et un budget de ${RUN.BUDGET_DU_QUART.join(', ')} points par quart, autant de pigées`,
       RUN.BUDGET_DU_QUART[0] === REGLE.BUDGET && REGLE.PIGE === REGLE.BUDGET && /budgets: R\.cartes \? \{ \[h\]: budgetDuQuart\(R\) \}/.test(src('js/run.js')) && /export const pigeDe = S => REGLE\.PIGE \+ Math\.max\(0, \(S\.budget \?\? REGLE\.BUDGET\) - REGLE\.BUDGET\)/.test(src('js/combat.js')) && /k < pigeDe\(S\)/.test(src('js/combat.js')), 'le budget qui monte dans la bêta'],
@@ -347,7 +349,8 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     [`${COLLECTION.PAQUET_MAX} cartes au plus`, true, 'le paquet de la bêta'],
     // Sur glace : les périodes au choix, la prolongation, les tirs de barrage (js/physique.js `MATCH`).
     [`Trois périodes de ${periodes[0] / 60} à ${periodes.at(-1) / 60} minutes (${MATCH.periode / 60} par défaut), puis ${MATCH.prolongation / 60} minutes de prolongation à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT} et ${MATCH.rondesFusillade} tirs de barrage`, periodes.length > 1 && /periode: m\.periode \|\| MATCH\.periode/.test(src('js/sur-glace.js')), 'les périodes de Sur glace'],
-    ['Rien ne compte pour ta partie', /Rien ne compte pour ta partie/.test(src('js/sur-glace.js')), 'Sur glace ne garde rien'],
+    // Rien ne compte pour ta partie : Sur glace n'écrit que ses deux clés (l'affiche, le match qui attend), et n'importe ni la partie ni la run.
+    ['Rien ne compte pour ta partie', [...src('js/sur-glace.js').matchAll(/localStorage\.setItem\((\w+)/g)].every(m => ['CLE', 'CLE_MATCH'].includes(m[1])) && !/from '\.\/(partie|sauvegardes|run|game)\.js'/.test(src('js/sur-glace.js')), 'Sur glace ne garde rien'],
     // Simulé : un match, une série, cent matchs (js/exhibition.js).
     [`une série 4 de 7, ou ${Number((src('js/exhibition.js').match(/jouerExhibition\(\[loc, vis\], graine, quoi, (\d+)\)/) || [])[1])} matchs`, />Série 4 de 7</.test(src('js/exhibition.js')), 'ce que Simulé joue'],
     // Sur table : le match au plateau s'appelle « match rapide » ; « exhibition » est à Simulé.

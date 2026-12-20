@@ -5194,30 +5194,98 @@ body.sur-glace { overflow: hidden; }
 .sg-regles ul { margin: 0; padding-left: 1.1em; }
 .sg-regles li + li { margin-top: var(--esp-1); }
 .sg-regles-mot { margin: var(--esp-2) 0 0; color: var(--encre-3); }
-/* L'accueil : l'affiche de deux clubs, les options, le match ou l'entraînement. */
-.sg-accueil { height: 100%; overflow-y: auto; overscroll-behavior: contain; max-width: 760px; margin: 0 auto; padding: calc(var(--esp-3) + var(--safe-top)) var(--esp-4) calc(var(--esp-6) + var(--safe-bas)); }
-.sg-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-2) 0 var(--esp-4); border-bottom: 1px solid var(--filet); margin-bottom: var(--esp-4); }
-.sg-tete .close-btn { position: static; flex: none; }
-.sg-titre { margin: 0; font: 800 var(--t-6)/1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
-.sg-sous { margin: var(--esp-2) 0 0; font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
-.sg-affiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); align-items: start; }
-@media (min-width: 640px) { .sg-affiche { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } }
-.sg-vs { justify-self: center; align-self: center; font: 800 var(--t-4)/1 var(--display); color: var(--encre-3); }
-.sg-cote { min-width: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
-.sg-cote-t { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
-.sg-bandeau { display: flex; align-items: center; gap: var(--esp-3); min-height: 56px; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: var(--eq-bg, var(--fond-2)); color: var(--eq-ink, var(--encre)); box-shadow: inset 4px 0 0 var(--eq-stripe, transparent); }
-.sg-bandeau b { font: 800 var(--t-4)/1.1 var(--display); letter-spacing: 0.02em; min-width: 0; }
-.sg-bandeau small { margin-left: auto; font-size: var(--t-1); opacity: 0.85; }
-.sg-choix { display: flex; gap: var(--esp-2); align-items: center; }
-.sg-choix .opt-select { flex: 1 1 0; min-width: 0; margin: 0; }
-.sg-choix .btn { flex: none; }
-.sg-options { display: flex; flex-wrap: wrap; gap: var(--esp-3) var(--esp-4); align-items: center; margin: var(--esp-4) 0; font-size: var(--t-2); color: var(--encre-2); }
-.sg-options label { display: flex; align-items: center; gap: var(--esp-2); min-height: 44px; }
-.sg-options .opt-select { margin: 0; }
-.sg-options input { width: 22px; height: 22px; accent-color: var(--club-vif); }
-.sg-actions { display: grid; gap: var(--esp-2); margin: var(--esp-4) 0; }
-.sg-actions .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
+/* L'avant-match (19 déc. 2026 ; docs/maquettes/glace-menus.html) : trois pas, les clubs, les trios, le match ; la tête, un milieu
+   qui ne défile que sur un écran trop court, le bas sous le pouce. Le noir, les couleurs des clubs, les chiffres en gros. */
+.sg-accueil { height: 100%; max-width: 760px; margin: 0 auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.sg-tete { display: flex; align-items: center; gap: var(--esp-2); padding: calc(var(--esp-2) + var(--safe-top)) var(--esp-3) var(--esp-2); }
+.sg-pas { display: flex; gap: var(--esp-1); margin: 0 0 0 auto; padding: 0; list-style: none; }
+.sg-pas li { padding: var(--esp-2) 10px; border-radius: var(--r-2); background: var(--fond-1); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
+.sg-pas li[aria-current] { background: var(--encre); color: var(--noir-pur); }
+.sg-milieu { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--esp-3) var(--esp-2); display: flex; flex-direction: column; gap: var(--esp-2); }
+.sg-bas-menu { display: flex; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-top: 1px solid var(--filet); background: var(--fond-1); }
+.sg-bas-menu .btn { flex: 1 1 0; min-height: 52px; margin: 0; }
+.sg-bas-menu .go { flex-grow: 1.6; }
+.sg-bas-menu .sg-de { flex: 0 0 72px; font-size: var(--t-5); }
+.sg-bas-menu .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
+.sg-accueil :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+/* Les clubs face à face : la plaque à la couleur du club, son écusson, son OV ; gauche-droite le change. */
+.sg-face { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }
+.sg-plaque { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); padding: var(--esp-2) var(--esp-1) var(--esp-3); border-radius: var(--r-2); background: linear-gradient(160deg, var(--eq-bg), color-mix(in srgb, var(--eq-bg) 55%, var(--noir-pur))); color: var(--eq-ink); box-shadow: inset 0 -4px 0 var(--eq-stripe); text-align: center; }
+.sg-plaque-qui { font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+.sg-ecu { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: color-mix(in srgb, var(--blanc) 92%, transparent); }
+.sg-plaque-nom { max-width: 100%; font: 800 var(--t-5)/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.sg-ov { display: grid; width: 76px; padding: var(--esp-1) 0 2px; border-radius: var(--r-2); background: color-mix(in srgb, var(--noir-pur) 25%, transparent); }
+.sg-ov b { font: 800 var(--t-6)/0.95 var(--display); }
+.sg-ov small { font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.2em; }
+.sg-fleche { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 800 var(--t-5)/1 var(--display); }
+.sg-plaque .sg-fleche { position: absolute; top: 46px; }
+.sg-plaque .sg-fleche.g { left: 0; }
+.sg-plaque .sg-fleche.d { right: 0; }
+.sg-saison { display: flex; align-items: center; min-width: 0; border-radius: var(--r-2); border: 1px solid var(--filet); background: var(--fond-1); color: var(--encre-2); }
+.sg-saison-choix { flex: 1 1 0; min-width: 0; min-height: 44px; border: 0; background: none; color: var(--encre); font: 800 var(--t-4)/1 var(--display); text-align: center; text-align-last: center; appearance: none; }
+.sg-saison-choix option { background: var(--fond-1); }
+/* Le papillon : les sept cotes, la valeur du club de gauche, sa barre, le mot, la barre et la valeur de droite. */
+.sg-duel { padding: var(--esp-1) 10px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
+.sg-duel-ligne { display: grid; grid-template-columns: 30px 1fr 40px 1fr 30px; align-items: center; gap: 6px; height: 30px; }
+.sg-n { font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; text-align: center; color: var(--encre-3); }
+.sg-n.sg-mieux { color: var(--encre); }
+.sg-mot { font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.12em; text-align: center; color: var(--encre-3); }
+.sg-barre { position: relative; height: 8px; border-radius: var(--r-1); background: var(--fond-2); overflow: hidden; }
+.sg-barre i { position: absolute; top: 0; bottom: 0; width: calc((var(--v) - 40) / 59 * 100%); border-radius: var(--r-1); }
+.sg-barre.g i { right: 0; background: var(--club-a); }
+.sg-barre.d i { left: 0; background: var(--club-b); }
+.sg-barre i.sg-pale { opacity: 0.45; }
+.sg-strats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }
+.sg-strat { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) 10px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
+.sg-strat-t { font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--encre-3); }
+.sg-strat-v { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font: 800 var(--t-4)/1 var(--display); text-transform: uppercase; }
+.sg-strat-v .sg-fleche { width: 36px; color: var(--encre-3); }
+.sg-strat small { font-size: var(--t-1); color: var(--encre-2); }
+/* Les trios : une tuile par joueur, son poste, son OV, son nom, les trois cotes de son poste ; touchée, elle s'allume. */
+.sg-segs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--r-2); background: var(--fond-1); }
+.sg-seg { min-height: 40px; padding: 0 var(--esp-2); border: 0; border-radius: var(--r-1); background: none; color: var(--encre-3); font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.sg-segs .sg-seg.sg-ici { background: var(--eq-bg); color: var(--eq-ink); }
+.sg-titre-u { display: flex; justify-content: space-between; margin: 2px 0 0; font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--encre-3); }
+.sg-titre-u small { font: inherit; }
+.sg-unite { display: grid; gap: 6px; }
+.sg-u3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sg-arriere > :nth-child(3) { grid-row: span 2; }
+.sg-j { position: relative; min-width: 0; min-height: 58px; display: grid; grid-template: auto auto auto / 1fr auto; column-gap: var(--esp-1); padding: 5px 7px 4px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-2); color: var(--encre); text-align: left; }
+.sg-j:disabled { opacity: 1; }
+.sg-j-vide { border-style: dashed; background: none; }
+.sg-j-p { align-self: end; font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; color: var(--encre-3); }
+.sg-j-ov { grid-area: 1 / 2; justify-self: end; font: 800 var(--t-5)/0.9 var(--display); }
+.sg-j-nom { grid-column: 1 / 3; font: 800 var(--t-3)/1.15 var(--display); letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.sg-j-c { grid-column: 1 / 3; display: flex; gap: var(--esp-2); font: 700 var(--t-2)/1.2 var(--display); color: var(--encre-2); }
+.sg-j-c span:first-child { color: var(--encre); }
+.sg-tenu { border-color: var(--or); box-shadow: inset 0 0 0 2px var(--or); }
+.sg-banc { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
+.sg-banc-j { min-height: 44px; display: inline-flex; align-items: center; gap: var(--esp-1); padding: 0 var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); color: var(--encre); font: 800 var(--t-3)/1 var(--display); text-transform: uppercase; }
+.sg-banc-j small { font: inherit; color: var(--encre-2); }
+.sg-dit { margin: 0; text-align: center; font-size: var(--t-2); color: var(--encre-2); }
+/* Le match : des réglages en rangées de 56 px, des pas et des bascules. */
+.sg-reglages { border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
+.sg-reglage, .sg-reglage-l { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: 6px var(--esp-3); border: 0; border-top: 1px solid var(--filet); background: none; color: var(--encre); font: 700 var(--t-3)/1.2 var(--corps); text-align: left; }
+.sg-reglages > :first-child { border-top: 0; }
+.sg-reglage small { display: block; font-size: var(--t-1); font-weight: 500; color: var(--encre-3); }
+.sg-reglage > i { flex: none; font-style: normal; color: var(--encre-3); }
+.sg-pas-choix { display: flex; gap: var(--esp-1); }
+.sg-pas-choix .sg-seg { min-width: 44px; background: var(--fond-2); color: var(--encre-2); }
+.sg-pas-choix .sg-seg.sg-ici { background: var(--encre); color: var(--noir-pur); }
+.sg-bascule { position: relative; width: 52px; height: 30px; border-radius: var(--r-2); background: var(--fond-2); }
+.sg-bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--encre-3); transition: left 0.15s; }
+.sg-reglage[aria-checked="true"] .sg-bascule { background: var(--bon); }
+.sg-reglage[aria-checked="true"] .sg-bascule::after { left: 25px; background: var(--blanc); }
 .sg-regles-accueil { position: static; max-width: none; margin: 0; max-height: none; }
+/* À l'ordinateur, le même ordre, plus grand : les cotes se lisent de loin. */
+@media (min-width: 900px) and (min-height: 760px) {
+  .sg-milieu { gap: var(--esp-3); }
+  .sg-duel { padding: var(--esp-2) var(--esp-5); }
+  .sg-duel-ligne { height: 40px; grid-template-columns: 44px 1fr 64px 1fr 44px; }
+  .sg-duel .sg-n { font-size: var(--t-5); }
+  .sg-duel .sg-mot { font-size: var(--t-3); }
+  .sg-barre { height: 10px; }
+}
 /* Le tableau indicateur du match, en haut : les deux clubs, le pointage, l'horloge, les punis. */
 .sg-tableau { flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; height: 44px; border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); white-space: nowrap; overflow: hidden; }
 .sg-tableau:not(:has(.sg-pointage)) { align-items: center; padding: 0 var(--esp-3); }
@@ -5264,15 +5332,57 @@ body.sur-glace { overflow: hidden; }
 .sg-nom + .sg-nom { margin-top: var(--esp-1); }
 .sg-mug { position: relative; flex: none; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: var(--fond-2); }
 .sg-mug > * { position: absolute; inset: 0; width: 100%; height: 100%; font-size: var(--t-1); }
-/* La pause : un menu par-dessus la glace figée, au clavier, à la manette ou au doigt. */
-.sg-pause { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 60%, transparent); }
+/* La pause (19 déc. 2026 ; docs/maquettes/glace-menus.html) : une feuille par-dessus la glace figée, le pointage en haut, cinq
+   onglets, un seul défilement (le corps de l'onglet), « Reprendre » sous le pouce ; au clavier, à la manette ou au doigt. */
+.sg-pause { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; background: color-mix(in srgb, var(--noir-pur) 82%, transparent); backdrop-filter: blur(3px); }
 .sg-pause[hidden] { display: none; }
-.sg-pause-carte { display: grid; gap: var(--esp-2); width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--esp-4); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); }
-.sg-pause-carte h2 { margin: 0 0 var(--esp-2); font: 400 var(--t-5)/1 "Bungee", var(--display); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
-.sg-pause-carte .btn:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
-.sg-pause-carte .btn[aria-pressed="true"] { border-color: var(--or); color: var(--or); }
-.sg-pause .sg-regles { position: static; max-width: none; max-height: 40vh; margin: 0; }
-.sg-options label small { color: var(--encre-3); font-size: var(--t-1); }
+.sg-pause-feuille { width: 100%; max-width: 560px; height: 100%; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; padding-top: var(--safe-top); }
+.sg-pause :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.sg-pause-titre { margin: var(--esp-3) var(--esp-3) var(--esp-2); font: 400 var(--t-5)/1 "Bungee", var(--display); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+.sg-pause-score { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--esp-2); padding: var(--esp-3) var(--esp-3) var(--esp-2); }
+.sg-pause-eq { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--esp-3); border-radius: var(--r-1); background: var(--eq); color: var(--eq-ink); font: 800 var(--t-4)/1 var(--display); letter-spacing: 0.04em; }
+.sg-pause-eq b { font: 400 var(--t-5)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-pause-temps { display: grid; place-items: center; min-width: 56px; font: 400 var(--t-3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-pause-temps small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; color: var(--encre-3); }
+.sg-onglets { display: flex; gap: 2px; padding: 0 var(--esp-3); border-bottom: 1px solid var(--filet); overflow: hidden; }
+.sg-onglet { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--encre-3); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+.sg-onglet[aria-selected="true"] { color: var(--encre); border-bottom-color: var(--or); }
+.sg-pause-corps { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--esp-3); }
+.sg-panneau { display: flex; flex-direction: column; gap: var(--esp-3); }
+.sg-panneau[hidden] { display: none; }
+.sg-pause-bas { display: flex; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-top: 1px solid var(--filet); background: var(--fond-1); }
+.sg-pause-bas .btn { flex: 1 1 0; min-height: 52px; margin: 0; }
+.sg-pause-bas .go { flex-grow: 1.6; }
+.sg-pause-l { min-height: 48px; margin: 0; }
+/* Les stats côte à côte, les périodes, les joueurs : des chiffres tabulaires alignés, une ligne de 30 px. */
+.sg-cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sg-cmp td, .sg-cmp th { height: 30px; border-bottom: 1px solid var(--filet); }
+.sg-cmp td { width: 22%; text-align: center; font: 700 var(--t-4)/1 var(--display); }
+.sg-cmp th { font: 500 var(--t-2)/1.2 var(--corps); color: var(--encre-2); }
+.sg-per, .sg-joueurs { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sg-per th, .sg-per td, .sg-joueurs th, .sg-joueurs td { height: 30px; padding: 0 var(--esp-1); border-bottom: 1px solid var(--filet); text-align: right; font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); }
+.sg-per thead th, .sg-joueurs thead th { font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.08em; color: var(--encre-3); }
+.sg-per th:first-child, .sg-per td:first-child, .sg-joueurs th:first-child, .sg-joueurs td:first-child { text-align: left; color: var(--encre); white-space: nowrap; }
+.sg-joueurs abbr { text-decoration: none; }
+.sg-joueurs td small { font: 600 var(--t-1)/1 var(--corps); color: var(--encre-3); }
+.sg-tot, .sg-ov-c { color: var(--encre); }
+.sg-sep td { border-top: 2px solid var(--filet); }
+.sg-pastille { display: inline-block; width: 4px; height: 14px; margin-right: 6px; border-radius: var(--r-1); background: var(--eq); vertical-align: -2px; }
+/* Les trios en pause : sur la glace, en vert ; chacun ses jambes. */
+.sg-trio { display: grid; grid-template-columns: 64px repeat(3, minmax(0, 1fr)); gap: var(--esp-1); align-items: stretch; }
+.sg-trio-t { align-self: center; font: 800 var(--t-1)/1.1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
+.sg-trio-j { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-1) 6px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
+.sg-trio-j b { font: 800 var(--t-3)/1.1 var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.sg-trio-j small { font: 600 var(--t-1)/1.1 var(--corps); color: var(--encre-2); }
+.sg-trio-j.sg-sur { border-color: var(--bon); box-shadow: inset 3px 0 0 var(--bon); }
+/* La stratégie en pause : trois cartes, la choisie à l'or. */
+.sg-strats-p { display: grid; gap: var(--esp-2); }
+.sg-choix-strat { display: grid; gap: 2px; min-height: 64px; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); color: var(--encre); text-align: left; }
+.sg-choix-strat b { font: 800 var(--t-4)/1.1 var(--display); text-transform: uppercase; }
+.sg-choix-strat span { font-size: var(--t-2); color: var(--encre-2); }
+.sg-choix-strat.sg-ici { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.sg-pause .sg-regles { position: static; max-width: none; max-height: none; margin: 0; }
+.sg-reglage[aria-pressed="true"] > i { color: var(--or); }
 
 /* ---- Le match à cartes (js/match-cartes.js, #cartesModal) : un mode d'essai du menu. L'avant-match, la mini-saison (le comptoir, l'atelier),
    la fin ; pendant le match, la couche ne garde que ses feuilles (l'arrêt, les deux cartes, les fiches), par-dessus le direct du jeu. ---- */
@@ -6133,6 +6243,8 @@ button.rn-carte-p { cursor: pointer; }
 .rn-album .rn-vide { aspect-ratio: 5 / 7; border: 1px dashed var(--filet); border-radius: var(--r-1); filter: none; }
 .rn-album .rn-tag { position: absolute; top: 4px; right: 4px; }
 .rn-racine .rn-bande { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-2); font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.02em; }
+/* À la fin d'une run, ce que tes médailles approchent au Contrôle, sur la ligne du Club qui y mène. */
+.rn-bande > span > small { margin-left: 8px; font: 600 var(--t-1)/1 var(--display); color: var(--encre-2); }
 
 /* == 10. SUR TABLE : le plateau, le tournoi, la feuille de match du plateau == */
 /* Le bloc est gardé, dédoublonné et ramené aux jetons : la glace garde ses
@@ -6141,7 +6253,7 @@ button.rn-carte-p { cursor: pointer; }
    le tableau indicateur celle des deux clubs (--t-a, --t-a-ink, --t-b, --t-b-ink). */
 
 /* La feuille : une colonne au téléphone, la glace de 72 px par case (648 px) doit y tenir. */
-.table-sheet { max-width: 720px; position: relative; overflow: hidden; }
+.table-sheet { max-width: 720px; position: relative; overflow: clip; }
 /* Le titre du match dans l'en-tête du direct : le match, puis les deux clubs. */
 .t-titre { flex-direction: column; align-items: flex-start; gap: 0; }
 .t-titre-1 { font: 800 var(--t-3)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
@@ -6160,7 +6272,7 @@ button.rn-carte-p { cursor: pointer; }
 .tb-b b { color: var(--t-b-ink, var(--encre)); background: var(--t-b, var(--fond-2)); padding: 2px 9px; border-radius: var(--r-1); }
 .tb-milieu { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .tb-periode { font: 800 var(--t-1)/1.3 var(--display); letter-spacing: 0.09em; text-transform: uppercase; color: var(--or); }
-.tb-presence { font-size: var(--t-1); color: var(--encre-3); white-space: nowrap; }
+.tb-tours { font-size: var(--t-1); color: var(--encre-3); white-space: nowrap; }
 /* La ligne d'état tient sur UNE ligne : ce qui ne tient pas se coupe, la bannière d'un but se pose par-dessus. */
 .tb-etat { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-2); padding: 5px 12px 7px; border-top: 1px solid var(--filet-2); flex-wrap: nowrap; white-space: nowrap; min-height: 31px; }
 .tb-tour { font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -6170,12 +6282,12 @@ button.rn-carte-p { cursor: pointer; }
 .tb-cachot { font: 700 var(--t-1)/1.3 var(--display); color: var(--mauvais); letter-spacing: 0.04em; }
 .tb-etat .tb-cachot, .tb-etat .tb-relance { flex: none; }
 
-/* ---- La glace : la case se mesure sur la largeur ET la hauteur qui reste (la barre du bas ne se coupe jamais) ---- */
-.t-plateau { display: flex; justify-content: center; align-items: flex-start; padding: 4px 4px 0; overflow: auto; flex: 1 1 auto; min-height: 0; }
+/* ---- La glace : la case se mesure sur la place que le panneau laisse (le plateau est un conteneur) ---- */
+.t-plateau { position: relative; display: flex; justify-content: center; align-items: flex-start; padding: 4px 4px 0; overflow: clip; flex: 1 1 auto; min-height: 0; container-type: size; }
 .t-glace {
-  --tcell: min(calc((100vw - 8px) / var(--tcols, 9)), calc((100dvh - var(--safe-top) - var(--safe-bas) - 290px) / var(--trangs, 11)), 72px);
+  --tcell: min(calc((100cqw - 8px) / var(--tcols, 9)), calc((100cqh - 4px) / var(--trangs, 11)), 72px);
   display: grid; grid-template-columns: repeat(var(--tcols, 9), var(--tcell)); grid-auto-rows: var(--tcell);
-  position: relative;
+  position: relative; transform-origin: 0 0; transition: transform 260ms cubic-bezier(0.3, 0.9, 0.4, 1);
 }
 /* La patinoire est un SVG sous la grille : bande, glace, lignes, cercles, demi-lunes, filets. */
 .t-rink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
@@ -6194,39 +6306,22 @@ button.rn-carte-p { cursor: pointer; }
 .t-rk-maille { fill: url(#t-rk-mailles); }
 .t-rk-fil { stroke: var(--glace-encre); stroke-width: 0.012; opacity: 0.45; }
 .t-rk-filet { fill: none; stroke: var(--glace-rouge); stroke-width: 0.08; }
-/* Une case : transparente par-dessus le SVG ; l'enclave porte une pointe de bleu. */
-.t-case { position: relative; padding: 0; border: 0; background: transparent; cursor: default; display: flex; align-items: center; justify-content: center; z-index: 1; }
+/* Une case : transparente par-dessus le SVG, et RIEN D'ÉCRIT dedans (V37, tranche 2) : des teintes et des anneaux. */
+.t-case { position: relative; padding: 0; border: 0; background: transparent; cursor: default; z-index: 1; }
 .t-enclave { background: color-mix(in srgb, var(--glace-bleu) 8%, transparent); }
 .t-jouable { cursor: pointer; }
-.t-jouable::after { content: ''; position: absolute; inset: 2px; border: 1px dashed var(--glace-encre); border-radius: var(--r-1); opacity: 0.5; }
-.t-sel::after { opacity: 1; border-style: solid; border-width: 2px; }
-/* Ce qu'une case propose à la pièce choisie : quatre couleurs, quatre gestes. */
+.t-jouable::after { content: ''; position: absolute; inset: 2px; border: 1px dashed var(--glace-encre); border-radius: 50%; opacity: 0.45; }
+.t-sel::after { opacity: 1; border-style: solid; border-width: 2px; border-color: var(--or); }
 .t-offre { cursor: pointer; }
-.t-offre-deplacer { background: color-mix(in srgb, var(--bon) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bon) 22%, transparent); }
-.t-offre-passe { box-shadow: inset 0 0 0 2px var(--bleu); }
-.t-offre-echec { box-shadow: inset 0 0 0 2px var(--mauvais); }
-.t-offre-dejouer { box-shadow: inset 0 0 0 2px var(--or); background: color-mix(in srgb, var(--or) 12%, transparent); }
-/* Le rayon adverse : une case couverte par un bâton est hachurée, deux plus sombre. */
+/* Patiner sans dé : une teinte verte. Avec un dé (l'esquive, la bataille) : hachurée. Viser : un anneau rouge. */
+.t-offre-deplacer { background: color-mix(in srgb, var(--bon) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bon) 40%, transparent); }
+.t-case.t-offre-pari { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--or) 42%, transparent) 0 3px, color-mix(in srgb, var(--bon) 14%, transparent) 3px 8px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--or) 55%, transparent); }
+.t-offre-echec::before { content: ''; position: absolute; inset: 1px; border-radius: 50%; box-shadow: 0 0 0 2px var(--mauvais); z-index: 3; }
+.t-case.t-arme { box-shadow: inset 0 0 0 3px var(--or); animation: t-arme 900ms ease-in-out 4 alternate; }
+@keyframes t-arme { to { box-shadow: inset 0 0 0 1px var(--or); } }
+/* Le rayon adverse, tant que rien n'est choisi : une case couverte par un bâton est hachurée, deux plus sombre. */
 .t-case.t-rayon, .t-case.t-rayon-2 { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--glace-encre) 13%, transparent) 0 1px, transparent 1px 5px); }
 .t-case.t-rayon-2 { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--glace-encre) 20%, transparent) 0 1.5px, transparent 1.5px 4px); }
-/* Le prix d'un déplacement en haut à gauche, le risque en bas à droite : deux coins, jamais l'un sur l'autre. */
-.t-pas { position: absolute; left: 2px; top: 0; font-family: var(--display); font-size: clamp(10px, calc(var(--tcell) * 0.27), 15px); font-weight: 700; line-height: 1.25; color: color-mix(in srgb, var(--glace-encre) 62%, transparent); letter-spacing: -0.01em; }
-.t-risque:empty { display: none; }
-.t-risque { position: absolute; right: 1px; bottom: 0; font-family: var(--display); font-size: clamp(11px, calc(var(--tcell) * 0.27), 15px); font-weight: 800; color: var(--encre); background: var(--noir); padding: 0 3px; border-radius: var(--r-1); white-space: nowrap; z-index: 1; }
-/* La cote d'une pièce se lit au-dessus du jeton, dans une couche à elle. */
-.t-cotes { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
-.t-cote-piece {
-  position: absolute; top: 0; left: 0;
-  transform: translate(calc((var(--tc) + 0.5) * var(--tcell) - 50%), calc(var(--tr) * var(--tcell) - 58%));
-  font-family: var(--display); font-size: clamp(11px, calc(var(--tcell) * 0.27), 15px); font-weight: 800; line-height: 1.15; white-space: nowrap;
-  color: var(--encre); background: var(--noir); padding: 0 4px; border-radius: var(--r-1); box-shadow: 0 0 0 1px var(--glace-blanc);
-}
-.t-cote-piece.dessous { transform: translate(calc((var(--tc) + 0.5) * var(--tcell) - 50%), calc((var(--tr) + 1) * var(--tcell) - 42%)); }
-.t-cote-piece.dedans { transform: translate(calc((var(--tc) + 0.5) * var(--tcell) - 50%), calc((var(--tr) + 1) * var(--tcell) - 100% - 2px)); }
-/* Trois lettres dans une case étroite : c'est la glace mesurée qui pose t-etroite. */
-.t-glace.t-etroite .t-nom-long, .t-glace:not(.t-etroite) .t-nom-court { display: none; }
-.t-nom-court { letter-spacing: 0.02em; }
-.t-glace.t-etroite .t-nom { text-overflow: clip; padding: 0; }
 
 /* ---- La route d'un déplacement : entre la glace et les jetons, en unités de case ---- */
 .t-trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
@@ -6256,69 +6351,87 @@ button.rn-carte-p { cursor: pointer; }
 .t-rondelle-libre-jeton::after { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--glace-encre); transition: box-shadow 200ms, width 200ms, height 200ms; }
 .t-rondelle-libre-jeton.libre::after { width: 13px; height: 13px; box-shadow: 0 0 0 2px var(--or); }
 .t-rondelle-libre-jeton.saute { transition: none; }
-/* Une pièce qui entre paraît sur place (jamais par transform, qui porte sa case). */
 .t-jeton[data-neuf] { animation: t-jeton-entre 420ms ease-out; }
 @keyframes t-jeton-entre { from { opacity: 0; } }
+/* LE VISAGE (V37, tranche 2) : la photo dans un cercle à la couleur du club, cerné de sa couleur vive. */
+.t-piece { border-radius: 50%; background: var(--pf); box-shadow: 0 0 0 2px var(--pl); }
+.t-visage { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: block; }
+.t-visage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.t-visage .headshot-fallback { display: none; }
+.t-piece.gardien { box-shadow: 0 0 0 2px var(--pl), 0 0 0 4px var(--pf); }
 /* Qui peut jouer, qui est choisi, qui agit, qui est visé : un anneau chacun. */
-.t-jeton.jouable { box-shadow: 0 0 0 1px var(--or); }
-.t-jeton.choisie { z-index: 4; box-shadow: 0 0 0 2px var(--or); }
-.t-jeton.agit { z-index: 5; box-shadow: 0 0 0 2px var(--choisi); }
+.t-jeton.jouable { box-shadow: 0 0 0 2px var(--pl), 0 0 0 4px color-mix(in srgb, var(--or) 55%, transparent); }
+.t-jeton.choisie { z-index: 4; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--or); }
+.t-jeton.agit { z-index: 5; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--choisi); }
 .t-jeton.visee { z-index: 5; animation: t-vise 560ms ease-in-out infinite alternate; }
-@keyframes t-vise { from { box-shadow: 0 0 0 0 var(--mauvais); } to { box-shadow: 0 0 0 3px var(--mauvais); } }
-.t-jeton.horsjeu { box-shadow: 0 0 0 2px var(--mauvais); }
-/* La figurine glisse avec le jeton. Les anneaux et les marques restent sur la case. */
-.t-piece {
-  --t-hauteur-nom: clamp(7px, calc(var(--tcell) * 0.32), 17px);
-  --t-hauteur-joueur: calc(100% + 2px - var(--t-hauteur-nom));
-  border-radius: var(--r-1); color: var(--pi); font-family: var(--display); line-height: 1; text-align: center;
-}
-.t-piece.etourdi { opacity: 0.38; }
-.t-figurine { position: absolute; top: -1px; left: 0; width: 100%; height: var(--t-hauteur-joueur); }
-.t-piece.sienne .t-figurine { transform: scaleX(-1); }
-.t-role { position: absolute; left: 0; width: 100%; top: calc(var(--t-hauteur-joueur) * 0.56 - 1px); transform: translateY(-50%); font-size: min(var(--t-hauteur-nom), 15px); font-weight: 800; }
-.t-nom { position: absolute; bottom: -1px; left: 0; width: 100%; border-radius: calc(var(--r-1) / 4); background: var(--pf); box-shadow: 0 0 0 1px var(--pl); font-size: var(--t-hauteur-nom); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 1px; }
-.t-rondelle { position: absolute; top: -1px; right: -1px; width: clamp(5px, calc(var(--tcell) * 0.23), 10px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); }
-/* Les marques du coin sortent du jeton : le souffle en haut à gauche, le hors-jeu en bas à gauche. */
-.t-hj { position: absolute; top: -2px; left: -2px; font-size: clamp(8px, calc(var(--tcell) * 0.3), 13px); line-height: 1; color: var(--mauvais); }
-.t-piece .t-hj { top: auto; bottom: -5px; left: -4px; }
-.t-vide-air { position: absolute; bottom: 0; left: 1px; font-size: var(--t-1); line-height: 1; }
-.t-piece .t-vide-air { top: -5px; left: -5px; bottom: auto; color: var(--glace-encre); }
-.t-fatigue-air { opacity: 0.7; }
+@keyframes t-vise { from { box-shadow: 0 0 0 2px var(--pl); } to { box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--mauvais); } }
+/* Le hors-jeu : un anneau rouge en tirets ; le souffle : un quart de cercle orange (fatigué) ou rouge (vidé). */
+.t-jeton.horsjeu::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px dashed var(--mauvais); }
+.t-jeton.t-essouffle::after, .t-jeton.t-sans-souffle::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--or); transform: rotate(-45deg); }
+.t-jeton.t-sans-souffle::after { border-top-color: var(--mauvais); border-right-color: var(--mauvais); }
+.t-piece.etourdi { opacity: 0.4; transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))) rotate(80deg); }
+.t-piece.jouee { filter: grayscale(0.9); opacity: 0.55; }   /* V37 : elle a joué ce tour-ci */
+.t-rondelle { position: absolute; right: -2px; bottom: -2px; width: clamp(7px, calc(var(--tcell) * 0.3), 12px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); z-index: 1; }
 
-/* ---- La barre d'ancrage sous la glace : qui est choisi, le budget de la main, les gestes, la fin ---- */
-.t-dock { display: flex; flex-direction: column; border-top: 1px solid var(--filet-2); padding: 5px 10px 6px; gap: 5px; flex: none; }
-/* Deux lignes de 32 px tiennent dans ce que la glace réserve. */
-.t-dock-ligne { display: flex; align-items: center; gap: 6px; min-height: 32px; }
-.t-dock-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 var(--t-3)/1.2 var(--display); letter-spacing: 0.02em; }
-.t-dock-nom .t-fiche-role { margin-right: 4px; }
-.t-dock-nom i { font-style: normal; font-size: var(--t-1); font-weight: 600; color: var(--encre-3); margin-left: 6px; }
-/* La consigne dit la main ; elle peut faire deux lignes, le mot de la fin de main en or. */
-.t-dock-attente { font-size: var(--t-2); font-weight: 600; color: var(--encre-2); white-space: normal; line-height: 1.2; }
-.t-dock-attente b { color: var(--or); font-weight: 800; }
-.t-dock-consigne { font-size: var(--t-2); font-weight: 600; color: var(--encre-2); line-height: 1.25; }
-.t-dock-consigne i { font-style: normal; font-size: var(--t-1); color: var(--encre-3); margin-left: 4px; }
-.t-dock-regle { color: var(--encre); }
-.t-dock-sans .t-budget { margin-right: auto; }
-.t-dock-aide { font-family: inherit; font-size: var(--t-1); font-weight: 600; color: var(--or); white-space: normal; line-height: 1.25; }
-.t-dock-ligne button { flex: 0 0 auto; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; padding: 0 11px; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); border-radius: var(--r-1); cursor: pointer; white-space: nowrap; min-height: 32px; display: inline-flex; align-items: center; }
-.t-volet-btn i { font-style: normal; color: var(--encre-3); }
-/* Le budget de la main se lit, il ne se touche pas : un point d'or qui s'éteint une fois dépensé. */
-.t-budget { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 9px; margin-right: auto; padding-left: 2px; }
-.t-budget i { font-style: normal; font: 700 var(--t-1)/1.3 var(--display); text-transform: uppercase; border: 0; border-radius: 0; padding: 0; color: var(--encre-2); display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.08em; }
-.t-budget i::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--or); flex: 0 0 auto; }
-.t-budget i.fait { border-color: var(--filet-2); color: var(--encre-3); text-decoration: none; }
-.t-budget i.fait::before { background: transparent; box-shadow: inset 0 0 0 1px var(--filet); }
-.t-budget b { font: 700 var(--t-1)/1.3 var(--display); letter-spacing: 0.04em; color: var(--encre-2); align-self: center; margin-right: 2px; }
-.t-budget i b { color: inherit; font-size: inherit; margin-right: 3px; }
-/* Le duel prend la barre : la question et Annuler sur la première ligne, les gestes se replient au lieu de déborder. */
-.t-dock-duel .t-dock-aide { flex: 1 1 auto; min-width: 0; }
-.t-dock-duel .t-annuler { flex: none; margin-left: auto; color: var(--encre-2); }
-.t-dock-gestes { flex-wrap: wrap; row-gap: 6px; }
-.t-dock-gestes:empty { display: none; }
-.t-dock-gestes .t-geste { flex: 0 0 auto; white-space: nowrap; }
-.t-dock-gestes .t-geste i { display: none; }
-.t-dock-gestes .t-fin-tour, .t-dock-gestes .t-passer { margin-left: auto; }
-.t-dock .t-de { margin: 0; padding: 6px 8px; width: 100%; }
+/* ---- LE PANNEAU SOUS LA GLACE : la porte du banc (V37, tranche 2 ; docs/maquettes/v37-tour-a.html) ---- */
+.t-panneau { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 8px; border-top: 1px solid var(--filet-2); flex: none; }
+/* La ligne : deux lignes réservées, pour que la glace ne saute pas d'un geste à l'autre. */
+.t-ligne { display: flex; flex-direction: column; gap: 1px; min-height: 38px; padding: 0 4px; }
+.t-ligne b { font: 800 var(--t-3)/1.25 var(--display); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-ligne span { font-size: var(--t-2); line-height: 1.3; color: var(--encre-2); }
+.t-ligne.ton-or b { color: var(--or); }
+.t-ligne.ton-chaud b { color: var(--bon); }
+.t-ligne.ton-froid b { color: var(--bleu); }
+.t-ligne.ton-rouge b, .t-ligne.ton-rouge span { color: var(--mauvais); }
+/* Le dé roule 540 ms : ce qu'il dit attend qu'il s'arrête. */
+.t-ligne-jet .t-ligne-de { animation: t-de-attend 0s linear 540ms backwards; }
+/* Les tuiles : tes cinq, comme à la porte du banc. */
+.t-tuiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.t-tuile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 72px; padding: 4px 2px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); font: inherit; }
+button.t-tuile { cursor: pointer; }
+.t-tuile .t-visage { position: relative; inset: auto; width: 34px; height: 34px; flex: none; background: var(--pf); box-shadow: 0 0 0 2px var(--pl); }
+.t-tuile b { font: 700 var(--t-1)/1.2 var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-tuile i { font-style: normal; font-size: var(--t-1); line-height: 1.2; color: var(--encre-3); white-space: nowrap; }
+.t-tuile.choisie, .t-tuile.etat-encours { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.t-tuile.etat-encours i { color: var(--or); }
+.t-tuile.etat-ajouer i { color: var(--bon); }
+.t-tuile.etat-joue, .t-tuile.etat-rien, .t-tuile.etat-sol { opacity: 0.55; }
+.t-tuile.etat-joue .t-visage, .t-tuile.etat-perdu .t-visage, .t-tuile.etat-sol .t-visage { filter: grayscale(1); }
+.t-tuile.etat-enjeu { border-color: var(--mauvais); animation: t-enjeu 900ms ease-in-out 4 alternate; }
+.t-tuile.etat-enjeu i, .t-tuile.etat-perdu i { color: var(--mauvais); font-weight: 700; }
+.t-tuile.etat-perdu { border: 1px dashed var(--mauvais); opacity: 0.75; }
+@keyframes t-enjeu { to { box-shadow: inset 0 0 0 2px var(--mauvais); } }
+.t-tuiles.siennes .t-tuile { background: var(--fond-1); }
+/* Les gestes de la pièce choisie : deux colonnes, le sûr d'abord, chaque cible de 44 px au moins. */
+.t-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.t-geste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; min-height: 44px; padding: 4px 10px; text-align: left; border: 1px solid var(--filet); border-left: 3px solid var(--or); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); font: inherit; cursor: pointer; }
+.t-geste.sur { border-left-color: var(--bon); }
+.t-geste.on { background: var(--choisi); color: var(--sur-choisi); }
+.t-geste-nom { font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-geste b { font: 800 var(--t-3)/1 var(--display); color: var(--or); }
+.t-geste .t-sur { font: 800 var(--t-1)/1 var(--display); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bon); }
+.t-verbe-court { display: none; }
+.t-geste-note { grid-column: 1 / -1; font-size: var(--t-1); line-height: 1.25; color: var(--encre-3); }
+.t-geste.on .t-geste-note, .t-geste.on b { color: inherit; }
+/* Le contact prend la rangée : ses trois issues en une barre, et ses soutiens. */
+.t-geste.contact { grid-column: 1 / -1; border-left-color: var(--mauvais); }
+.t-issues { grid-column: 1 / -1; display: flex; height: 8px; margin: 3px 0 1px; border-radius: var(--r-1); overflow: hidden; }
+.t-issues i { flex: 1 1 0; min-width: 2px; }
+.t-issues .sol { background: var(--bon); }
+.t-issues .pousse { background: var(--or); }
+.t-issues .rate { background: var(--mauvais); }
+.t-gestes .t-annuler, .t-gestes .t-resultat { min-height: 44px; border: 1px solid var(--filet); border-radius: var(--r-1); background: transparent; color: var(--encre-2); font: 700 var(--t-2)/1 var(--display); cursor: pointer; }
+.t-gestes .t-resultat { grid-column: 1 / -1; }
+/* La décision d'un jet : elle se révèle quand le tambour s'arrête (540 ms). */
+.t-de { display: flex; gap: 6px; }
+.t-de button { flex: 1; min-height: 44px; font: 700 var(--t-2)/1 var(--display); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); cursor: pointer; animation: t-de-attend 0s linear 540ms backwards; }
+@keyframes t-de-attend { from, to { visibility: hidden; } }
+/* Le pied : les trios au début du tour, la fiche, et Finir mon tour, loin des gestes. */
+.t-pied { display: flex; gap: 5px; }
+.t-pied button { min-height: 44px; min-width: 44px; padding: 0 12px; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.03em; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); cursor: pointer; white-space: nowrap; }
+.t-pied .t-finir { flex: 1; }
+.t-pied .t-reposer { color: var(--encre-2); }
+.t-evident, .t-pied .t-evident, .t-de .t-evident, .t-de .t-relancer { border-color: var(--or); color: var(--or); }
 
 /* ---- Le volet : la fiche, le banc des trios et le fil ; au téléphone il glisse par-dessus le bas de la glace ---- */
 .t-bas {
@@ -6332,30 +6445,6 @@ button.rn-carte-p { cursor: pointer; }
 .t-volet-tete { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 4px; }
 .t-volet-tete span { font: 800 var(--t-1)/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--or); }
 .t-volet-fermer { border: 0; background: transparent; color: var(--encre-2); font-size: var(--t-4); line-height: 1; padding: 4px 6px; cursor: pointer; }
-
-/* ---- Les gestes de la pièce choisie, sous la glace (1.0, oct.) : une rangée de tuiles emoji, jamais par-dessus le jeu ---- */
-.t-cmd-fermer { flex: 0 0 auto; background: none; border: 0; color: var(--encre-3); font-size: var(--t-3); line-height: 1; padding: 0 4px; cursor: pointer; }
-.t-cmd-fermer:hover { color: var(--encre); }
-/* Une rangée, toujours la même hauteur : la glace se mesure sur elle (.t-glace, --tcell). Elle se balaie s'il y a trop de tuiles. */
-.t-dock-ligne.t-cmd-liste { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(56px, 1fr); gap: 5px; overflow-x: auto; scrollbar-width: none; }
-.t-cmd-liste::-webkit-scrollbar { display: none; }
-/* Une tuile : l'icône, le nom, la cote. La raison d'un geste éteint se lit en la touchant, à la place du nom. */
-.t-cmd-liste .t-geste, .t-cmd-liste .t-mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; height: 52px; padding: 3px 2px; font: 700 var(--t-1)/1.15 var(--display); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.t-cmd-liste .t-mode b, .t-cmd-liste .t-geste b { font-size: var(--t-2); line-height: 1.1; }
-.t-cmd-liste.t-dock-gestes :is(.t-mode, .t-geste) i { display: none; }
-.t-cmd-liste .t-mode.on { background: var(--choisi); color: var(--sur-choisi); }
-.t-cmd-liste .t-mode.on b { color: inherit; }
-.t-cmd-liste .t-tir { background: var(--or); color: var(--sur-or); border-color: var(--or); }
-.t-cmd-liste .t-tir b { color: inherit; opacity: 0.85; }
-.t-ico { font-size: var(--t-4); line-height: 1; }
-.t-trios { gap: 4px; }
-/* Éteint, mais là : touché, il dit pourquoi. */
-.t-mode-non { opacity: 0.55; cursor: not-allowed; }
-.t-cmd-liste .t-mode-non { color: var(--encre-3); }
-@media (hover: hover) {
-  .t-cmd-liste .t-geste:hover, .t-cmd-liste .t-mode:hover:not(.t-mode-non) { background: var(--fond-2); }
-  .t-cmd-liste .t-tir:hover { background: color-mix(in srgb, var(--or) 90%, var(--encre)); }
-}
 
 /* ---- Le banc des trios et des paires ---- */
 .t-unites { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--filet-2); }
@@ -6371,23 +6460,6 @@ button.rn-carte-p { cursor: pointer; }
 /* Sortir le gardien : sous « Qui saute ? », seulement quand la règle le permet. */
 .t-desert { border: 1px solid var(--or); background: transparent; color: var(--or); font: 700 var(--t-1)/1.3 var(--display); padding: 4px 10px; border-radius: var(--r-1); cursor: pointer; }
 .t-desert:hover, .t-desert:focus-visible { background: var(--or); color: var(--sur-or); }
-
-/* ---- Le dé dans la barre du bas : le verdict attend la fin du tambour (540 ms) ---- */
-.t-de { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: 8px 0; padding: 8px 10px; background: var(--fond-2); border-left: 3px solid var(--encre-3); position: relative; }
-.t-de.ok, .t-de.rate { animation: t-de-teinte 0s linear 540ms backwards; }
-.t-de.ok { border-left-color: var(--bon); }
-.t-de.rate { border-left-color: var(--mauvais); }
-.t-de-verdict { font: 800 var(--t-2)/1.3 var(--display); letter-spacing: 0.07em; text-transform: uppercase; }
-.t-de-verdict em { font-style: normal; }
-.t-de.ok .t-de-verdict { color: var(--bon); }
-.t-de.rate .t-de-verdict { color: var(--mauvais); }
-.t-de-boutons { margin-left: auto; display: flex; gap: 6px; }
-.t-de-boutons button { font: 700 var(--t-2)/1.3 var(--display); padding: 5px 10px; border: 1px solid var(--filet); background: var(--fond-1); color: var(--encre); border-radius: var(--r-1); cursor: pointer; }
-.t-de .t-de-verdict, .t-de .t-de-boutons { animation: t-de-attend 0s linear 540ms backwards; }
-.t-de-roule { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.04em; color: var(--encre-2); visibility: hidden; animation: t-de-roule 0s linear 540ms backwards; }
-@keyframes t-de-attend { from, to { visibility: hidden; } }
-@keyframes t-de-teinte { from, to { border-left-color: var(--encre-3); } }
-@keyframes t-de-roule { from, to { visibility: visible; } }
 
 /* ---- La fiche de la pièce choisie : rôle, nom, pression, les cinq axes, le souffle, les étiquettes ---- */
 .t-carte { padding: 8px 0; border-bottom: 1px solid var(--filet-2); }
@@ -6418,21 +6490,6 @@ button.rn-carte-p { cursor: pointer; }
 .t-tag.usee { color: var(--encre-3); opacity: 0.7; }
 .t-tag.alerte { color: var(--mauvais); border-color: var(--mauvais); }
 
-/* ---- Les modes et les gestes : un bouton par geste, sa cote en or, l'actif en blanc cassé ---- */
-.t-mode { display: inline-flex; align-items: baseline; gap: 5px; font: 700 var(--t-2)/1.3 var(--display); padding: 6px 11px; border: 1px solid var(--filet); background: var(--fond-1); color: var(--encre-2); border-radius: var(--r-1); cursor: pointer; }
-.t-mode b { font-size: var(--t-3); color: var(--or); }
-.t-mode i { font-style: normal; font-size: var(--t-1); color: var(--encre-3); }
-.t-mode.on { background: var(--choisi); color: var(--sur-choisi); border-color: var(--choisi); }
-.t-mode.on b, .t-mode.on i { color: var(--sur-choisi); }
-.t-geste { display: inline-flex; align-items: baseline; gap: 5px; font: 700 var(--t-2)/1.3 var(--display); padding: 6px 11px; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); border-radius: var(--r-1); cursor: pointer; }
-.t-geste b { font-size: var(--t-3); color: var(--or); }
-.t-geste i { font-style: normal; font-size: var(--t-1); color: var(--encre-3); }
-.t-tir { border-color: var(--or); }
-/* Le geste qu'on cherche est cerclé d'or ; la mise en échec de rouge, le harponnage de bleu — dans la barre comme dans la carte. */
-.t-evident, .t-dock-ligne .t-evident, .t-de-boutons .t-evident, .t-de-boutons .t-relancer { border-color: var(--or); color: var(--or); }
-.t-echec, .t-dock-ligne .t-echec, .t-cmd-liste .t-echec { border-color: var(--mauvais); }
-.t-vol, .t-dock-ligne .t-vol, .t-cmd-liste .t-vol { border-color: var(--bleu); }
-
 /* ---- Le fil : ce que l'écran a montré, le plus récent en tête ---- */
 .t-fil { border-top: 1px solid var(--filet-2); padding-top: 7px; }
 .t-evt { font-size: var(--t-1); color: var(--encre-2); padding: 3px 0; border-bottom: 1px solid var(--filet-2); }
@@ -6453,69 +6510,42 @@ button.rn-carte-p { cursor: pointer; }
 .t-eclat-B { background: var(--t-b); color: var(--t-b-ink); }
 @keyframes t-eclat-e { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
-/* ---- Le dé sur la glace, le verdict et le sifflet : placés comme les pièces, par --tr et --tc, sans un clic ---- */
+/* ---- Le dé, l'éclat du verdict et le sifflet sur la glace : des formes, jamais des mots (V37, tranche 2) ---- */
 .t-de-glace, .t-flash, .t-sifflet { position: absolute; top: 0; left: 0; width: var(--tcell); height: var(--tcell); transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))); pointer-events: none; z-index: 9; }
 .t-de-glace { z-index: 8; }
 /* Le dé se pose au-dessus de sa case, dessous tout en haut de la glace ; --dx (garderDedans) le ramène dans la glace aux bords. */
 .t-dg {
-  position: absolute; left: 50%; bottom: calc(100% - 6px); transform: translateX(-50%); margin-left: var(--dx, 0px);
-  display: flex; align-items: center; gap: 5px; white-space: nowrap; padding: 3px 7px; border-radius: var(--r-1);
-  background: var(--fond-1); border: 1px solid var(--filet); border-left: 3px solid var(--filet);
-  animation: t-dg-tombe 200ms cubic-bezier(0.2, 1.4, 0.5, 1);
+  position: absolute; left: 50%; bottom: calc(100% - 4px); transform: translateX(-50%); margin-left: var(--dx, 0px);
+  display: block; padding: 3px; border-radius: var(--r-1); background: var(--glace-blanc); border: 2px solid var(--glace-encre);
+  box-shadow: var(--ombre); animation: t-dg-tombe 200ms cubic-bezier(0.2, 1.4, 0.5, 1);
 }
-.t-de-glace.dessous .t-dg { bottom: auto; top: calc(100% - 6px); }
-/* La teinte et le verdict attendent la fin du tambour (520 ms) ; l'entrée passe par translate et scale, jamais transform. */
+.t-de-glace.dessous .t-dg { bottom: auto; top: calc(100% - 4px); }
+/* La teinte attend la fin du tambour (540 ms) : vert si ça t'arrange, rouge sinon. */
 .t-dg.ok, .t-dg.rate { animation: t-dg-tombe 200ms cubic-bezier(0.2, 1.4, 0.5, 1), t-dg-teinte 0s linear 540ms backwards; }
-.t-dg.ok { border-left-color: var(--bon); }
-.t-dg.rate { border-left-color: var(--mauvais); }
+.t-dg.ok { border-color: var(--bon); }
+.t-dg.rate { border-color: var(--mauvais); }
 @keyframes t-dg-tombe { from { opacity: 0; translate: 0 -8px; scale: 0.9; } }
-@keyframes t-dg-teinte { from, to { border-left-color: var(--filet); } }
-.t-dg-texte { display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
-.t-dg-calcul b, .t-dg-mot em { animation: t-de-attend 0s linear 540ms backwards; }
-.t-dg-mot { font-size: var(--t-1); color: var(--encre-3); }
-.t-dg-mot em { font-style: normal; font-weight: 700; }
-.t-dg.ok .t-dg-mot em { color: var(--bon); }
-.t-dg.rate .t-dg-mot em { color: var(--mauvais); }
-/* Le tambour : trois fois les six faces, une fenêtre d'un chiffre de haut. */
-.t-dg-fenetre { --fh: 21px; display: block; width: 15px; height: var(--fh); overflow: hidden; font: 800 var(--t-4)/1 var(--display); text-align: center; }
+@keyframes t-dg-teinte { from, to { border-color: var(--glace-encre); } }
+/* Le tambour : trois fois les six faces en points, une fenêtre d'une face. */
+.t-dg-fenetre { --fh: 22px; display: block; width: var(--fh); height: var(--fh); overflow: hidden; }
 .t-dg-tambour { display: block; transform: translateY(calc((12 + var(--face)) * -1 * var(--fh))); animation: t-dg-roule 520ms cubic-bezier(0.15, 0.85, 0.25, 1); }
-.t-dg-tambour b { display: block; height: var(--fh); line-height: var(--fh); font-weight: 800; }
+.t-face { display: block; width: var(--fh); height: var(--fh); fill: var(--glace-encre); }
 @keyframes t-dg-roule { from { transform: translateY(0); } }
-.t-dg-calcul { font: 700 var(--t-2)/1.3 var(--display); color: var(--encre-2); }
-.t-dg-calcul b { font-size: var(--t-3); color: var(--encre); }
-.t-dg.ok .t-dg-calcul b { color: var(--bon); }
-.t-dg.rate .t-dg-calcul b { color: var(--mauvais); }
-.t-dg-calcul i { font-style: normal; font-size: var(--t-1); color: var(--encre-3); margin-left: 3px; }
-/* Le verdict : un mot plein cadre sur la case, qui grossit et s'efface. */
-.t-flash-mot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin-left: var(--dx, 0px); font: 800 var(--t-4)/1.2 var(--display); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; padding: 2px 7px; border-radius: var(--r-1); animation: t-flash-e 1200ms ease-out forwards; }
-.t-flash-or { background: var(--or); color: var(--sur-or); }
-.t-flash-chaud { background: var(--bon); color: var(--noir); }
-.t-flash-froid { background: var(--bleu); color: var(--noir); }
-.t-flash-rouge { background: var(--mauvais); color: var(--noir); }
-@keyframes t-flash-e {
-  0% { opacity: 0; scale: 0.6; }
-  18% { opacity: 1; scale: 1.12; }
-  30% { scale: 1; }
-  75% { opacity: 1; translate: 0 0; scale: 1; }
-  100% { opacity: 0; translate: 0 -14px; scale: 1; }
-}
+/* L'éclat du verdict : un anneau qui s'ouvre sur la case, à la couleur de ce qu'il vaut pour toi. */
+.t-eclair { position: absolute; inset: -20%; border-radius: 50%; border: 4px solid; animation: t-eclair-e 1200ms ease-out forwards; }
+.t-flash-or { border-color: var(--or); }
+.t-flash-chaud { border-color: var(--bon); }
+.t-flash-froid { border-color: var(--bleu); }
+.t-flash-rouge { border-color: var(--mauvais); }
 @keyframes t-flash-fixe { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
-/* Le sifflet : le point de mise au jeu bat, le mot de l'arbitre saute la rangée des centres. */
-.t-sifflet::before { content: ''; position: absolute; inset: -35%; border-radius: 50%; border: 2px solid var(--or); animation: t-sifflet-point 900ms ease-out infinite; }
+@keyframes t-eclair-e { 0% { opacity: 0; scale: 0.4; } 20% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 1.8; } }
+/* Le sifflet : le point de mise au jeu bat ; le mot de l'arbitre est dans la ligne. */
+.t-sifflet::before { content: ''; position: absolute; inset: -35%; border-radius: 50%; border: 3px solid var(--or); animation: t-sifflet-point 900ms ease-out infinite; }
 @keyframes t-sifflet-point { from { opacity: 0.95; scale: 0.55; } to { opacity: 0; scale: 1.35; } }
-.t-sifflet-mot {
-  position: absolute; left: 50%; bottom: calc(100% + var(--tcell) + 2px); transform: translateX(-50%); margin-left: var(--dx, 0px);
-  display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: nowrap; padding: 3px 9px; border-radius: var(--r-1);
-  background: var(--fond-1); border: 1px solid var(--or); box-shadow: var(--ombre);
-  animation: t-dg-tombe 200ms cubic-bezier(0.2, 1.4, 0.5, 1);
-}
-.t-sifflet-mot b { font: 800 var(--t-3)/1.2 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--encre); }
-.t-sifflet-mot i { font-style: normal; font-size: var(--t-1); color: var(--encre-2); }
-.t-sifflet.dessous .t-sifflet-mot { bottom: auto; top: calc(100% + var(--tcell) + 2px); }
 
-/* ---- Les tirs de barrage : au milieu de la glace, un tir toutes les 0,8 s (--k), le vainqueur en dernier (--fin) ---- */
-.t-barrage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 11; width: min(320px, calc(100% - 16px)); cursor: pointer; }
-.t-barrage-boite { background: var(--fond-1); border: 1px solid var(--or); border-radius: var(--r-1); padding: 8px 10px 10px; box-shadow: var(--ombre); }
+/* ---- Les tirs de barrage : dans le panneau, un tir toutes les 0,8 s (--k), le vainqueur en dernier (--fin) ---- */
+.t-barrage { cursor: pointer; max-height: 40dvh; overflow: auto; }
+.t-barrage-boite { background: var(--fond-1); border: 1px solid var(--or); border-radius: var(--r-1); padding: 8px 10px 10px; }
 .t-barrage-titre { font: 800 var(--t-3)/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--or); text-align: center; }
 .t-barrage-camps, .t-barrage-tours li { display: grid; grid-template-columns: 18px 1fr 1fr; gap: 6px; align-items: center; }
 .t-barrage-camps { margin: 4px 0 2px; font: 700 var(--t-1)/1.3 var(--display); color: var(--encre-2); }
@@ -6617,8 +6647,21 @@ button.rn-carte-p { cursor: pointer; }
 .fiche-table-tags { margin-top: var(--esp-2); }
 
 /* ---- Les points de rupture ---- */
-@media (min-width: 640px) {
-  .t-dock-gestes .t-geste i { display: inline; }
+
+@media (max-height: 700px) {
+  .t-panneau { gap: 4px; padding-top: 4px; padding-bottom: 6px; }
+  .t-ligne { min-height: 34px; }
+  .t-tuile { min-height: 48px; padding: 2px; gap: 1px; }
+  .t-tuile .t-visage { width: 26px; height: 26px; }
+  .t-tuile b { display: none; }
+  .t-gestes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Le nom sur sa ligne, la chance dessous : trois de front, le nom entier. */
+  .t-geste { padding: 3px 6px; grid-template-columns: minmax(0, 1fr); row-gap: 1px; }
+  .t-geste b, .t-geste .t-sur { font-size: var(--t-2); }
+  .t-geste-note { display: none; }
+  .t-geste.contact .t-geste-note { display: block; }
+  .t-verbe { display: none; }
+  .t-verbe-court { display: inline; }
 }
 @media (min-width: 680px) {
   .tf-cotes { grid-template-columns: 1fr 1fr; }
@@ -6630,18 +6673,17 @@ button.rn-carte-p { cursor: pointer; }
   .table-sheet { max-width: 1500px; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 480px); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 12px; padding: 0 12px; }
   .table-sheet .live-top { grid-column: 2; grid-row: 1; }
   .table-sheet .t-tete { grid-column: 2; grid-row: 2; }
-  .table-sheet .t-dock { grid-column: 2; grid-row: 3; border-top: 0; padding-left: 0; padding-right: 0; }
+  .table-sheet .t-panneau { grid-column: 2; grid-row: 3; border-top: 0; padding-left: 0; padding-right: 0; }
   .table-sheet .t-bas { grid-column: 2; grid-row: 4; position: static; transform: none; visibility: visible; max-height: none; min-height: 0; border-top: 1px solid var(--filet-2); background: transparent; padding: 0 0 14px; }
   .table-sheet .t-plateau { grid-column: 1; grid-row: 1 / 5; align-items: center; padding: 8px 0; }
   .table-sheet .t-plateau[hidden] ~ .t-bas { grid-column: 1 / 3; }
   .t-volet-btn, .t-volet-fermer { display: none; }
-  .t-glace { --tcell: min(calc((100vw - 560px) / var(--tcols, 9)), calc((100dvh - 24px) / var(--trangs, 11)), 80px); }
 }
 /* Qui préfère l'immobilité la garde : rien ici ne porte d'information, le bon chiffre est déjà à sa place. */
 @media (prefers-reduced-motion: reduce) {
-  .t-trace .jouee, .t-jeton[data-neuf], .t-eclat, .t-dg, .t-dg-tambour, .t-sifflet::before, .t-sifflet-mot, .tbg-tir, .t-barrage-fin, .t-barrage-mot { animation: none; }
-  .t-dg.ok, .t-dg.rate, .t-de.ok, .t-de.rate, .t-dg-calcul b, .t-dg-mot em, .t-de .t-de-verdict, .t-de .t-de-boutons, .t-de-roule { animation: none; }
-  .t-jeton, .t-rondelle-libre-jeton, .t-bas { transition: none; }
-  .t-jeton.visee { animation: none; box-shadow: 0 0 0 3px var(--mauvais); }
-  .t-flash-mot { animation: t-flash-fixe 1200ms steps(1) forwards; }
+  .t-trace .jouee, .t-jeton[data-neuf], .t-eclat, .t-dg, .t-dg-tambour, .t-sifflet::before, .tbg-tir, .t-barrage-fin, .t-barrage-mot, .t-case.t-arme, .t-tuile.etat-enjeu { animation: none; }
+  .t-dg.ok, .t-dg.rate, .t-ligne-jet .t-ligne-de, .t-de button { animation: none; }
+  .t-jeton, .t-rondelle-libre-jeton, .t-bas, .t-glace { transition: none; }
+  .t-jeton.visee { animation: none; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--mauvais); }
+  .t-eclair { animation: t-flash-fixe 1200ms steps(1) forwards; }
 }

@@ -54,13 +54,19 @@ name: Vérifier
 #                   et une carte sans photo qui garde son portrait
 #   smoke           le parcours complet à 390 px dans Chromium : vestiaire,
 #                   loto, saison, séries, zéro erreur console
+#   check_tour      le tour d'équipe de Sur table (V37) : chacun une fois, le
+#                   revirement qui coupe, le contact à soutiens ; et ses
+#                   chiffres sur 400 matchs, les côtés échangés
 #   smoke_table     le même, en mode bonus : le tournoi, le plateau, un match
 #                   joué geste par geste, le bilan
 #   check_hauteur   un choix en cartes (ton identité) tient en un écran
 #   essai_arret     l'arrêt du match à cartes et sa glace (V36) : rien d'écrit sur le jeu
+#   essai_tour      l'écran du tour de Sur table (V37, la maquette A) : rien d'écrit sur la
+#                   glace, des cibles de 44 px au téléphone, le contact avant le dé
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
+#   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -255,6 +261,10 @@ jobs:
       - name: Les règles du plateau tiennent
         run: MATCHS=80 node scripts/check_regles.mjs
 
+      # Le tour d'équipe (V37) : 400 matchs, les côtés échangés, ~80 s ; les activations, le contact, le revirement, l'ouvreur, la durée.
+      - name: Le tour d'équipe tient
+        run: node scripts/check_tour.mjs
+
   # LES JUGES QUI NE TOURNAIENT NULLE PART (l'audit du 19 déc. 2026) : verts, semés, trop lents pour tout.mjs. À côté du
   # moteur, ils n'allongent pas le mur (~10 min ici, ~20 pour le moteur). Ce qu'ils prouvent : .claude/rules/tests.md.
   juges-lents:
@@ -328,6 +338,11 @@ jobs:
       - name: L'arrêt et la glace, à l'écran
         run: node scripts/essai_arret.mjs http://localhost:8000
 
+      # L'écran du tour de Sur table (V37, tranche 2 : la maquette A ; JP, 19 déc. 2026) : trois tailles, trois états, rien d'écrit
+      # sur la glace, chaque cible de 44 px au téléphone, le contact et ses soutiens avant le dé. Une demi-minute.
+      - name: L'écran du tour de Sur table
+        run: node scripts/essai_tour.mjs http://localhost:8000
+
       # Le dos lisible (V36, tranche 2) : chaque carte du jeu et chaque adjoint offert, à 128 et à 150 px — rien sous 12 px, rien de coupé. Un quart de minute.
       - name: Le dos lisible, carte par carte
         run: node scripts/check_dos.mjs http://localhost:8000
@@ -343,6 +358,11 @@ jobs:
       # geste fait son effet dans le moteur, ou son refus se sent. Quatre à cinq minutes.
       - name: Chaque toucher compte, Sur glace au doigt
         run: node scripts/essai_glace_doigt.mjs http://localhost:8000
+
+      # Les sons de Sur glace au téléphone (19 déc. 2026 ; JP : *améliorer sfx*) : chaque coup rendu hors ligne, sa crête et sa
+      # part d'énergie au-dessus de 300 Hz (ce qu'un haut-parleur de téléphone rend). Une quinzaine de secondes.
+      - name: Les sons de Sur glace s'entendent au téléphone
+        run: node scripts/essai_sons_glace.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

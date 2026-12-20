@@ -149,7 +149,8 @@ await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, posee: 
   vu.dette = apres;
 } });
 exiger('le compte tient : chaque soir habillé, la dette bouge de ses buts moins son vrai rythme', vu.comptes >= N - 1 && vu.ecart < 1e-9, `${vu.comptes} soirs lus, écart ${vu.ecart.toExponential(1)}`);
-exiger('l\'avance dure ses dix matchs habillés, puis la dette prend le relais ou s\'éteint', !vu.melange && vu.etats.has('avance') && vu.etats.has('dette'), `${[...vu.etats].join(' puis ')}${vu.dette ? ` · doit encore ${d(vu.dette.du)}` : ' · éteinte'}`);
+// La dette prend le relais, ou l'avance s'éteint (il a tout rendu) : la règle dit les deux (l'audit des modes, 19 déc. 2026 : le code exigeait la dette).
+exiger('l\'avance dure ses dix matchs habillés, puis la dette prend le relais ou s\'éteint', !vu.melange && vu.etats.has('avance') && (vu.etats.has('dette') || !vu.dette), `${[...vu.etats].join(' puis ')}${vu.dette ? ` · doit encore ${d(vu.dette.du)}` : ' · éteinte'}`);
 exiger('la sauvegarde porte la dette tant qu\'elle dure, et aucune sans carte', vu.avant && vu.garde, `avant ${vu.avant ? 'aucune' : 'une clé dt'} · posée ${vu.garde ? 'gardée' : 'perdue'}`);
 exiger('la carte de run se pose une fois, sur un patineur à qui elle sert, jamais sur un gardien', vu.offerte && vu.posee && !vu.encore && !vu.gardien, `offerte ${vu.offerte ? 'oui' : 'non'} · posée ${vu.posee ? 'oui' : 'non'} · une deuxième ${vu.encore ? 'oui' : 'non'} · au gardien ${vu.gardien ? 'oui' : 'non'}`);
 verdict('La dette : une carte avance des buts, elle n\'en ajoute pas');

@@ -20,6 +20,7 @@
 import { retirerLesRuns } from './sauvegardes.js';
 import { VOIES } from './coachs.js';
 import { EDITIONS } from './rarete.js';
+import { FAMILLES_POINTUES } from './collection.js';
 
 const CLE_META = 'cap82_rogue';
 
@@ -128,6 +129,18 @@ export const AMELIORATIONS = {
   voir: { nom: 'Voir d\'avance', dit: 'À la feuille du soir, le meilleur joueur que ce club te tendrait s\'il tombe.', prix: [40] },
 };
 export const marcheDeLAmelioration = (m, k) => Math.min(AMELIORATIONS[k].prix.length, Math.max(0, (m.ameliorations || {})[k] || 0));
+/*
+ * CE QUE TES MÉDAILLES APPROCHENT AU CONTRÔLE (l'audit des modes, 19 déc. 2026 : la fin d'une run disait ce qu'elle
+ * rapporte, jamais à quoi ça sert) : la marche la moins chère qui reste — { cle, nom, marche (de 1), prix, manque } —, ou
+ * null quand tout est au bout. Entre deux marches au même prix, l'ordre d'`AMELIORATIONS`.
+ */
+export function prochaineMarche(m) {
+  const reste = Object.keys(AMELIORATIONS).filter(k => prixDeLAmelioration(m, k) != null);
+  if (!reste.length) return null;
+  const k = reste.reduce((a, b) => (prixDeLAmelioration(m, b) < prixDeLAmelioration(m, a) ? b : a));
+  const prix = prixDeLAmelioration(m, k);
+  return { cle: k, nom: AMELIORATIONS[k].nom, marche: marcheDeLAmelioration(m, k) + 1, prix, manque: Math.max(0, prix - (m.ecussons || 0)) };
+}
 /* Le prix de sa prochaine marche, ou null quand elle est au bout. */
 export const prixDeLAmelioration = (m, k) => AMELIORATIONS[k].prix[marcheDeLAmelioration(m, k)] ?? null;
 export function acheterUneAmelioration(k) {
@@ -166,6 +179,8 @@ export function activerUneAmelioration(k) {
   ecrireMeta({ ...m, actives: actives.includes(k) ? actives.filter(x => x !== k) : [...actives, k] });
   return { ok: true };
 }
+/* Les familles pointues que ta carrière a ouvertes (V36, la tranche 6) : le vestiaire toujours ; les autres, par leur exploit (les séries jouées, une ronde gagnée, la finale, la Coupe). */
+export const famillesOuvertes = m => Object.keys(FAMILLES_POINTUES).filter(f => { const x = FAMILLES_POINTUES[f].exploit; return !x || (x === 'coupe' ? (m.coupes || 0) > 0 : !!(m.jalons || {})[x]); });
 /* Ce que la prochaine run reçoit (`controleDe`, js/run.js). */
 export const controleDuMeta = m => {
   const n = k => (activesDe(m).includes(k) ? marcheDeLAmelioration(m, k) : 0), poche = n('budget') < AMELIORATIONS.budget.prix.length;
@@ -176,6 +191,7 @@ export const controleDuMeta = m => {
     // et il garde trois cœurs (JP, 30 nov. 2026 : mesuré, la deuxième run congédiait 4 fois sur 12, la première 1 fois).
     tenir: poche ? 1 : 2,
     verrous: verrousDe(m).slice(0, n('verrou')), coachs: 1 + n('coach'), piece: n('piece') > 0, retirage: n('retirage') > 0, voir: n('voir') > 0,
+    familles: famillesOuvertes(m),
   };
 };
 
