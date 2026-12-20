@@ -50,21 +50,25 @@ function rejouer(nom, original) {
 }
 
 {
-  // Un match de trois périodes d'une minute : le troisième sifflet, la première punition en cours, la deuxième période.
-  let n = 0, puni = false, deuxieme = false;
-  const m = jouer(nouveauMatch({ graine: 'sauve-sifflet', A: club('AAA', 100), B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA }), e => {
-    n++;
-    if (!puni && e.match.penalites.length) { puni = true; return `la première punition en cours (${e.match.penalites.map(p => p.genre).join(', ')}, au sifflet ${n})`; }
-    if (!deuxieme && e.match.periode >= 2 && e.arret.genre !== 'periode') { deuxieme = true; return `le premier sifflet de la ${e.match.periode}e période (le ${n}e)`; }
-    return n === 3 ? 'le troisième sifflet' : null;
-  });
+  // Un match de trois périodes d'une minute : le troisième sifflet, la première punition en cours, la deuxième période. Une
+  // punition en cours à un sifflet dépend du match : la première de quelques graines fixes qui en a une (la même à chaque fois).
+  let m = null, graine = null, puni = false, deuxieme = false;
+  for (let g = 0; g < 12 && !(m && puni && deuxieme); g++) {
+    let n = 0; puni = false; deuxieme = false; graine = g ? `sauve-sifflet-${g}` : 'sauve-sifflet';
+    m = jouer(nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA }), e => {
+      n++;
+      if (!puni && e.match.penalites.length) { puni = true; return `la première punition en cours (${e.match.penalites.map(p => p.genre).join(', ')}, au sifflet ${n})`; }
+      if (!deuxieme && e.match.periode >= 2 && e.arret.genre !== 'periode') { deuxieme = true; return `le premier sifflet de la ${e.match.periode}e période (le ${n}e)`; }
+      return n === 3 ? 'le troisième sifflet' : null;
+    });
+  }
   exiger('le match se finit, et ses copies couvrent une punition en cours et une deuxième période', m.e.match.fini && puni && deuxieme && m.copies.length === 3,
-    m.copies.map(c => c.quoi).join(' · '));
+    `${graine} : ${m.copies.map(c => c.quoi).join(' · ')}`);
   const t = m.copies.find(c => /punition/.test(c.quoi));
   if (t) {
     const r = degeler(t.texte, decisionIA), M = r.match;
     exiger('relu au sifflet : le pointage, l\'horloge, la période, les punitions, les jambes, les stats, les clubs et les règles y sont',
-      M.penalites.length > 0 && M.reste > 0 && M.reste < M.duree + 1e-9 && r.patineurs.some(s => s.jambes < 100) && r.patineurs.some(s => s.stats.tirs > 0) && r.equipes.A.tag === 'AAA' && r.regles.horsjeu === true && r.graine === 'sauve-sifflet',
+      M.penalites.length > 0 && M.reste > 0 && M.reste < M.duree + 1e-9 && r.patineurs.some(s => s.jambes < 100) && r.patineurs.some(s => s.stats.tirs > 0) && r.equipes.A.tag === 'AAA' && r.regles.horsjeu === true && r.graine === graine,
       `${M.pointage.A}–${M.pointage.B}, P${M.periode} ${M.reste.toFixed(1)} s, ${M.penalites.length} puni(s), jambes ${Math.min(...r.patineurs.map(s => Math.round(s.jambes)))} au plus bas`);
   }
   rejouer('Le match', m);

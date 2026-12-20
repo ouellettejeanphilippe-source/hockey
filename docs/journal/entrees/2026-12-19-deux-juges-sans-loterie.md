@@ -1,0 +1,6 @@
+# 19 déc. 2026 - Deux juges qui ne tirent plus au sort
+
+**`mesure_main` et `check_metiers` jugeaient une borne au bord sur une ou deux runs à graine fixe. Vert aux graines 7 et 11, rouge aux graines 13 et 21, sans rien changer aux cartes : un changement ailleurs dans la run (les histoires de la #571) les faisait rougir. Ils jugent maintenant, aux mêmes bornes, le même nombre de matchs pris sur plusieurs runs : huit runs pour `mesure_main`, la moyenne de trois échantillons de quatre runs pour `check_metiers`.** JP, 19 déc. 2026 : *la méthode d'un juge, les bornes ne bougent pas*.
+
+- scripts/mesure_main.mjs (huit graines, dix soirs par run : 70 s au lieu de 35), scripts/check_metiers.mjs (trois groupes de quatre graines, quatre soirs par run : 15 s au lieu de 5). Sur trois jeux de graines disjoints, sur main : `mesure_main` est vert à chaque fois (au quart IV, 35 à 37 % sans carte jouable pour 40 %, 21 à 23 % à la mi-période pour 25 %) ; `check_metiers` donne 5,7, 6 et 5,7 cartes offertes sur 8 en moyenne (borne 5 ; un échantillon seul va de 4 à 7).
+- scripts/check_clarte.mjs : la phrase du budget d'un arrêt (le mode À cartes) se lie à `(S.budget ?? REGLE.BUDGET)` comme à l'ancienne écriture ; À cartes ne passe aucun budget de run. Sans ça, la #581 (le budget qui monte en bêta) était rouge sur une phrase restée vraie.

@@ -78,7 +78,7 @@ if (process.env.BRAS) {
     let retire = false;
     const retirer = S => { const l = clubs.slice().sort((a, b) => a - b); retire = l.length > 0 && moyenne(S) < l[Math.floor(l.length / 2)]; if (!retire) clubs.push(moyenne(S)); return retire; };
     const signes = [];
-    const r = await jouerLaRun('malin', graine, { controle, cartable, chef, piece, numero: n, retirer, espion: (m, S, y) => { if (m === 'signe') signes.push(y.p, y.sortant); } });
+    const r = await jouerLaRun('malin', graine, { controle, cartable, depart: true, chef, piece, numero: n, retirer, espion: (m, S, y) => { if (m === 'signe') signes.push(y.p, y.sortant); } });
     // La fin, comme la coquille : les médailles une fois, l'effectif et les signés au cartable, les galons gravés.
     const R = r.R, F = R.fin, joueurs = [...effectifDe(r.S), ...signes];
     for (const p of joueurs) cotes.set(getPlayerKey(p), getHiddenRatings(p).v);

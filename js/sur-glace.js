@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -34,7 +34,7 @@ import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
 import { cellules, lignes } from './formation.js';
-import { nouvelleGraine, autoRoster, copieDeJoueur, SLOTS } from './sim.js';
+import { nouvelleGraine, autoRoster, copieDeJoueur, SLOTS, badgesDe } from './sim.js';
 import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { nomCourt } from './recit.js';
@@ -50,6 +50,7 @@ const VIRAGE_PENCHE = 1.3;   // à partir de ce virage (rad/s), à vitesse, le p
 const VIRAGE_VITESSE = 4.5;  // … et à partir de cette vitesse, m/s
 const DIRECTIONS = 8;    // cinq vues du patineur et trois reflets
 const GEL = 0.06;        // l'arrêt sur image d'une mise en échec qui renverse, s (le hit stop)
+const BADGE_POLICE = '600 12px "Noto Emoji"';   // l'icône du badge devant le nom du porteur, en pictogramme monochrome
 const NOM = 1200;        // le nom du porteur se montre ça de temps à la prise, ms (JP : *nom apparaît une seconde à la possession*)
 export const INVITES = 8;   // les invites de boutons restent ça de secondes de jeu au début d'un match, puis seulement aux arrêts
 /*
@@ -346,6 +347,16 @@ async function accueil() {
 
 /* ---------- un club de vrais joueurs ---------- */
 /*
+ * SON BADGE À CÔTÉ DE SON NOM (JP, 19 déc. 2026 : la seule chose sur la glace avec le nom du porteur). L'icône du badge le
+ * plus haut (js/sim.js `badgesDe` : 🎯 Sniper, 🅰 Passeur…, le même que sa carte au Rogue) ; à égalité de palier, son badge
+ * principal ; sans badge, rien.
+ */
+function iconeDuBadge(p) {
+  const bs = badgesDe(p) || [];
+  const b = bs.slice().sort((x, y) => (y.palier || 0) - (x.palier || 0))[0];
+  return b ? b.ico : null;
+}
+/*
  * L'alignement comme la ligue bâtit ses adversaires (`autoRoster`, sur des copies) : trois trios, deux paires, le
  * partant. Les cotes sur 20 de chacun (js/niveaux.js) deviennent ses paramètres physiques (js/physique.js).
  */
@@ -365,7 +376,7 @@ async function club(cote) {
     // SA MAIN (le lot 3) : la LNH la dit — un défenseur droitier est « RD », un avant lance de « R » ; sans donnée, gaucher.
     const main = p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G';
     patineurs.push({
-      id: p.id, nom: nomCourt(p.n), visage: p.id, poste: s.group === 'D' ? 'D' : s.role, ligne: s.unit,
+      id: p.id, nom: nomCourt(p.n), visage: p.id, badge: iconeDuBadge(p), poste: s.group === 'D' ? 'D' : s.role, ligne: s.unit,
       // SA RUDESSE (le lot 4) : ses vraies minutes de punition par match à la LNH, si le shard les a (la bagarre).
       p: parametresDuPatineur({ cote: cote20(p, tous) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10, poidsLb: p.wgt || null, vitesse: traits.some(t => t === 'VITESSE' || (t && t.key === 'VITESSE')), main, pim: p.gp > 0 && p.pim != null ? p.pim / p.gp : null }),
     });
@@ -437,6 +448,9 @@ function lancer(e, repris = false) {
   trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null;
   if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
+  // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
+  const icones = [...new Set(e.patineurs.map(s => s.badge).filter(Boolean))].join('');
+  if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
   sprites.clear();
   el.innerHTML = `
     <canvas class="sg-canvas" role="img" aria-label="La patinoire"></canvas>
@@ -810,7 +824,10 @@ function vibrer(eq, quoi) {
   // Au doigt, c'est le premier humain qui tient le téléphone.
   if (!p && auDoigt && etat && eq === etat.humains[0] && navigator.vibrate) { try { navigator.vibrate(motif); } catch { /* un appareil sans vibreur */ } }
 }
-const tonJoueur = id => !!etat && Object.values(etat.controles).includes(id);
+// ton joueur : celui que tu tiens, ou que tu tenais au début de l'image — un coéquipier qui prend le rebond de ton tir dans la même
+// image devient ton joueur, et la vibration de ton tir se perdait (le raté « pendant qu'une passe arrivait » de `essai_glace_doigt`)
+let tenusAvant = [];
+const tonJoueur = id => !!etat && (Object.values(etat.controles).includes(id) || tenusAvant.includes(id));
 const equipeDe = id => { const s = etat.patineurs.find(p => p.id === id); return s ? s.equipe : null; };
 
 /* ---------- la boucle ---------- */
@@ -836,6 +853,7 @@ function boucle(now) {
   // Le coup de doigt attend un pas du moteur : à 120 Hz, une image sur quatre n'en fait aucun, et le geste s'y perdait
   // (comme pendant l'arrêt sur image) ; en pause, il ne vaut plus.
   const tAvant = etat.t;
+  tenusAvant = Object.values(etat.controles).filter(Boolean);
   const ev = pause || gel > 0 ? [] : avancer(etat, e, dt);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
@@ -857,13 +875,13 @@ function boucle(now) {
     else if (v.type === 'degagement') flash = { mot: 'Dégagement refusé', reste: 1.2 };
     else if (v.type === 'butRefuse') { flash = { mot: `But refusé · ${nomDe(v.qui)} ${v.genre === 'poussée du patin' ? 'l\'a poussée du patin' : 'a gêné le gardien'}`, reste: 2.6 }; secousse = { t0: now, dur: 200, amp: 2 }; }
     else if (v.type === 'vitre') flash = { mot: 'Par-dessus la vitre', reste: 1.2 };
-    else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · 2 min${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
+    else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · ${Math.round(mineure(etat.match))} s${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
     else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'bloc' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecRecu');
     else if (v.type === 'rudesse') secousse = { t0: now, dur: 120, amp: 2 };
     else if (v.type === 'gants') { secousse = { t0: now, dur: 250, amp: 3 }; for (const eq of etat.humains) vibrer(eq, 'echecRecu'); }
     else if (v.type === 'coup') { secousse = { t0: now, dur: 90, amp: 2 }; if (tonJoueur(v.qui)) vibrer(v.equipe, 'echecDonne'); }
-    else if (v.type === 'bagarre') flash = { mot: `${v.gagnant ? `${nomDe(v[v.gagnant])} gagne la bagarre` : 'Bagarre nulle'} · ${BAGARRE.minutes} min chacun`, reste: 2.4 };
+    else if (v.type === 'bagarre') flash = { mot: `${v.gagnant ? `${nomDe(v[v.gagnant])} gagne la bagarre` : 'Bagarre nulle'} · ${Math.round(mineure(etat.match) * PUNITION.majeure)} s chacun`, reste: 2.4 };
     else if (v.type === 'tirpunition') flash = { mot: `Tir de punition, ${nomDe(v.qui)}`, reste: 2.2 };
     else if (v.type === 'botte' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'periode') { flash = { mot: etat.match.prolongation ? (etat.match.series ? 'Prolongation' : 'Prolongation, 3 contre 3') : `Fin de la ${v.periode}${v.periode === 1 ? 're' : 'e'} période`, reste: 2.5 }; if (!etat.match.fini) ouvrirRideau('entracte', v.periode); }
@@ -1932,12 +1950,18 @@ function dessiner(now) {
     if (!s || !s.surGlace) continue;
     const f = Math.min(1, (a.dur - (now - a.t0)) / 250);
     const p = ecran(s.x, s.y);
-    cx.font = `400 11px "Bungee", monospace`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    const mot = s.nom.toUpperCase(), lw = cx.measureText(mot).width + 10;
+    cx.textAlign = 'left'; cx.textBaseline = 'middle';
+    // son badge, l'icône seule, devant le nom (`iconeDuBadge`), à l'encre de l'étiquette
+    cx.font = BADGE_POLICE; const bw = s.badge ? cx.measureText(s.badge).width + 4 : 0;
+    cx.font = `400 11px "Bungee", monospace`;
+    const mot = s.nom.toUpperCase(), lw = cx.measureText(mot).width + 10 + bw;
     const nx = Math.max(lw / 2 + 8, Math.min(w - lw / 2 - 8, p.x));   // l'étiquette reste dans l'écran, à 8 px des bords
+    const gx = Math.round(nx - lw / 2), ty = Math.round(p.y - s.rayon * cam.k - 16);
     cx.globalAlpha = f;
-    cx.fillStyle = couleurs[s.equipe].bg; cx.fillRect(Math.round(nx - lw / 2), Math.round(p.y - s.rayon * cam.k - 24), Math.round(lw), 16);
-    cx.fillStyle = couleurs[s.equipe].ink; cx.fillText(mot, Math.round(nx), Math.round(p.y - s.rayon * cam.k - 16));
+    cx.fillStyle = couleurs[s.equipe].bg; cx.fillRect(gx, Math.round(p.y - s.rayon * cam.k - 24), Math.round(lw), 16);
+    cx.fillStyle = couleurs[s.equipe].ink;
+    if (s.badge) { cx.font = BADGE_POLICE; cx.fillText(s.badge, gx + 5, ty + 1); cx.font = `400 11px "Bungee", monospace`; }
+    cx.fillText(mot, gx + 5 + bw, ty);
     cx.globalAlpha = 1;
   }
   // LE FLASH DU BUT, sur tout l'écran.

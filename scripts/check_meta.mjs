@@ -24,7 +24,7 @@ globalThis.localStorage = {
   removeItem: k => { memoire.delete(k); },
 };
 const { lireMeta, ecrireMeta, PRESTIGES, EXIGENCES, PRIME_EXIGENCE, ecussonsAVie, rangDePrestige, voiesOuvertes, prixDeLaVoie, ouvrirUneVoie, payerEcussons,
-  exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta } = await import('../js/rogue.js');
+  exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta, prochaineMarche } = await import('../js/rogue.js');
 const { rayonsDuClub, prendreAuClub, nomDuClub } = await import('../js/club.js');
 const { LEGENDES, graverAuCartable, legendesDe, ajouterAuCartable, albumDuCartable, coachAuCartable } = await import('../js/cartable.js');
 const { lotoDesCoachs } = await import('../js/coachs-reels.js');
@@ -33,6 +33,20 @@ const { RUN, creerLaRun, reglesDe, medaillesDe } = await import('../js/run.js');
 const { jouerLaRun, DONNEES } = await import('./lib/run_robot.mjs');
 const COACHS = JSON.parse(fs.readFileSync(new URL('../data/coachs.json', import.meta.url), 'utf8'));
 const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), ...m }); return lireMeta(); };
+
+/*
+ * 0b. CE QUE TES MÉDAILLES APPROCHENT (l'audit des modes, 19 déc. 2026) : l'écran de fin dit la marche du Contrôle la moins
+ * chère qui reste, et ce qu'il manque ; rien quand tout est au bout.
+ */
+{
+  const moinsChere = m => Math.min(...Object.keys(AMELIORATIONS).map(k => prixDeLAmelioration(m, k)).filter(p => p != null));
+  const vide = { ecussons: 3 }, x = prochaineMarche(vide);
+  exiger('la fin dit la marche la moins chère qui reste, et ce qu\'il manque', !!x && x.prix === moinsChere(vide) && x.manque === x.prix - 3 && x.marche === 1 && x.nom === AMELIORATIONS[x.cle].nom, JSON.stringify(x));
+  const montee = { ecussons: 500, ameliorations: { [x.cle]: 1 } }, y = prochaineMarche(montee);
+  exiger('une marche prise, la suivante compte ; assez de médailles, il ne manque rien', !!y && y.prix === moinsChere(montee) && y.manque === 0 && (y.cle !== x.cle || y.marche === 2), JSON.stringify(y));
+  const tout = { ecussons: 0, ameliorations: Object.fromEntries(Object.entries(AMELIORATIONS).map(([k, a]) => [k, a.prix.length])) };
+  exiger('tout au bout : rien à approcher', prochaineMarche(tout) === null);
+}
 
 /* ---------- 0. le contrôle (V33) : la première run part pauvre, chaque marche s'achète ---------- */
 {
@@ -250,6 +264,18 @@ const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), .
   neuf({ ecussons: 5000, ecussonsAVie: 9000, voies: VOIES.slice(3), nouvelle: VOIES[7], coupes: 4, exigence: 3, jalons: { series: true, ronde: true, finale: true }, club: { club: 'royaux', palette: 'etoiles', pris: ['club:royaux'] }, solde: { vu: true } });
   const plein = await quart();
   exiger('la même graine joue la même run, le méta vide ou plein : les médailles n\'achètent aucune force', !!vide && vide === plein, vide === plein ? `${JSON.parse(vide)[1].length} matchs identiques` : 'la run change avec le méta');
+}
+
+/* ---------- 9. les familles pointues s'ouvrent par les exploits (V36, la tranche 6 ; JP, 18 déc. 2026 : dans l'ordre) ---------- */
+{
+  const { famillesOuvertes } = await import('../js/rogue.js');
+  neuf(null);
+  const etapes = [famillesOuvertes(lireMeta()).join()];
+  const bilans = [{ series: false, ronde: 0 }, { series: true, ronde: 0 }, { series: true, ronde: 1 }, { series: true, ronde: 2, finale: true }, { series: true, ronde: 4, finale: true, coupe: true }];
+  bilans.forEach((b, i) => { payerEcussons(`familles${i}`, 'run', 10, { bilan: { pts: 90, exigence: 0, ...b } }); etapes.push(famillesOuvertes(lireMeta()).join()); });
+  const attendu = ['vestiaire', 'vestiaire', 'vestiaire,triche', 'vestiaire,triche,superstitions', 'vestiaire,triche,superstitions,violence', 'vestiaire,triche,superstitions,violence,pacte'];
+  exiger('les familles pointues s\'ouvrent par les exploits, dans l\'ordre : le vestiaire dès la première run, puis les séries, une ronde, la finale, la Coupe ; la run les reçoit',
+    JSON.stringify(etapes) === JSON.stringify(attendu) && controleDuMeta(lireMeta()).familles.length === 5 && controleDuMeta({}).familles.join() === 'vestiaire', etapes.map(x => x.split(',').length).join(' → '));
 }
 
 verdict();
