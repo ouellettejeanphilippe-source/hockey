@@ -327,3 +327,14 @@ JP, 20 déc. 2026, sur carte : **« Partir de tes dessins actuels »**. Les plan
 - **À 46 px au téléphone, les trois se ressemblent presque** : le gain du double de résolution ne se voit qu'en grand (à l'ordinateur avec La 94, ou grossi).
 - **Les proportions restent celles d'aujourd'hui** : trapues, la tête grosse. Le style sobre du cahier (≈ 6 têtes) demande de reposer le corps sur le squelette, à l'étape de la foulée ; c'est là que le détail devra se redessiner.
 - **Le bâton** n'est pas dans le dessin, comme aujourd'hui : pendant la foulée, le jeu le trace en code jusqu'à la lame du moteur. Les captures ne le montrent donc pas.
+
+## 11. Le mouvement d'abord (20 déc. 2026, JP sur carte)
+
+JP, après l'étape 1 : **« Le mouvement d'abord »**. Le détail en plus ne se voit pas à 46 px au téléphone. On **garde la taille et le détail des planches de 96 px** et on vise ce qui se voit : les poses qui manquent et les animations en plusieurs temps. **La taille × 4 de ce cahier (§ 1, § 9, § 10) est mise de côté.** Le style sobre d'époque reste pour la palette et pour des effets discrets. Les outils de ce cahier restent comme référence : `pixel.mjs` (le squelette), `retrace.mjs` (Scale2x sur les lettres). La décision est dans `docs/decisions.md`.
+
+L'ordre des lots, chacun dans le jeu pour de vrai, jugé à 46 px, une PR prête par lot :
+1. le virage penché et ses croisés, le freinage, le corps en arrière : **lot 1, PR #617** (4.191.0) ;
+2. le tir en temps, du poignet et frappé ;
+3. la réception d'une passe ;
+4. le gardien : la glisse latérale, le papillon qui descend et remonte, la mitaine ;
+5. la mise en échec donnée et reçue, la chute, le relevé.
