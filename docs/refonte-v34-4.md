@@ -28,7 +28,7 @@ Mesuré à la V34 : 57 notions avant la première mise au jeu d'une première ru
 
 - **Une fois, à côté du bouton qu'elle présente, au moment où il sert** : deux phrases et un vrai chiffre, tiré de la constante que le jeu lit (`INVITES`, js/run.js, pur). « Compris » la range au carnet (`m.carnet`, cap82_rogue) ; elle ne revient plus, à aucune run.
 - **Une seule invite par écran, une seule par soir** : la première dans l'ordre de lecture (`inviteDe`) ; « Compris » touché, ce soir n'en montre pas d'autre (pas de tutoriel en bulles, la maquette).
-- **Au téléphone, elle prend la place de ce qui se lit sans décider**, pour que l'écran ne défile pas : à Ce soir, celle de la porte de l'analyste et de ton banc, ce soir-là ; au repêchage, celle de la liste de ton club. Dès deux colonnes, elle est à côté de ce qu'elle présente.
+- **Elle prend la place de ce qui se lit sans décider**, pour qu'aucun écran ne défile (`check_scene`, à toutes ses tailles) : à Ce soir, celle de ton banc, ce soir-là (la porte de l'analyste reste : un soir de duel, elle mène au duel) ; aux trois joueurs, celle de ton plafond et de ton banc (l'échange les redit) ; au marché, celle de son en-tête ; au repêchage, celle de la liste de ton club. La mission, aux trois joueurs et au marché, prend la place de l'en-tête.
 - Les onze notions : le repêchage, le proprio et tes cœurs, devant le filet, les affiches, les pochettes, le ballottage, le rival, l'élite et son enjeu, les trois joueurs, le marché du quart, ton banc.
 - Dès la run 2 : aucune mission ; les invites déjà vues ne reviennent pas, celles jamais vues viennent encore (le devis : « les invites déjà vues ne reviennent pas »).
 
