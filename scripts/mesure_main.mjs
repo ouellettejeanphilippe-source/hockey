@@ -1,8 +1,8 @@
 /*
  * LES ARRÊTS SANS CARTE JOUABLE (V36, tranche 3, docs/refonte-v36-banque-de-cartes.md, partie 9). Le harnais de l'inventaire du
- * 18 déc. 2026 : le robot bâtisseur joue deux runs · bêta (graines 7 et 11, scripts/lib/run_robot.mjs) ; ses soirs se
- * rejouent au match à cartes avec le paquet de la run à ce soir-là, deux fois : ses quarante premiers soirs (le lot de départ,
- * à peine nourri) et quarante soirs du quart IV (le paquet bâti). À chaque arrêt : ta main offre-t-elle au moins une carte
+ * 18 déc. 2026 : le robot bâtisseur joue des runs · bêta (huit graines depuis le 19 déc., deux avant ; scripts/lib/run_robot.mjs) ;
+ * leurs soirs se rejouent au match à cartes avec le paquet de la run à ce soir-là, deux fois : les dix premiers soirs de chacune
+ * (le lot de départ, à peine nourri) et dix soirs de son quart IV (le paquet bâti) ; 80 matchs par période. À chaque arrêt : ta main offre-t-elle au moins une carte
  * jouable (une option `carte`), une décision (une carte jouable, ou un geste : tourner la page ; les options de base et le coach
  * sont toujours là, elles n'en sont pas), et à quel moment de hockey (le genre de l'arrêt) ?
  *
@@ -10,7 +10,7 @@
  * arrêts sans carte jouable (37 % avant elle). Les bornes, jugées au lot de départ et au quart IV : 25 % au plus des arrêts sans
  * décision, 40 % au plus sans carte jouable, 50 % au plus sans carte jouable en désavantage, 25 % à la mi-période.
  *
- *   node scripts/mesure_main.mjs              # une minute, dans tout.mjs ; ROBOT=lit (le robot qui lit, celui du devis) ou hasard
+ *   node scripts/mesure_main.mjs              # GRAINES (huit), SOIRS (dix par run) ; dans tout.mjs ; ROBOT=lit (le robot qui lit, celui du devis) ou hasard
  *   REGLAGE='{"PIGE":1}' LOT='deuxun,…' node scripts/mesure_main.mjs      # une combinaison, sans toucher au code
  */
 import { exiger, informer, verdict } from './verdict.mjs';
@@ -31,7 +31,10 @@ function autreLot(R0) {
   return { ...R0, paquet: p, achetees: { ...(R0.achetees || {}), ...Object.fromEntries(Object.entries(compte(LOT)).map(([k, n]) => [k, Math.max(n, (R0.achetees || {})[k] || 0)])) } };
 }
 
-const GRAINES = (process.env.GRAINES || '7,11').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 40), ROBOT = process.env.ROBOT || 'lit', FINI = new Error('fini');
+// LE HASARD D'UNE RUN NE DÉCIDE PAS (19 déc. 2026) : le paquet du quart IV dépend de tout ce que la run a vécu, et deux runs
+// (7 et 11) faisaient d'une borne au bord une loterie : vert à 7 et 11, rouge à 13 et 21 ou à 3 et 5, sans rien changer aux cartes.
+// Les mêmes 80 matchs par période, pris sur huit runs (dix soirs chacune) ; les mêmes bornes, jugées sur la part de tous leurs arrêts.
+const GRAINES = (process.env.GRAINES || '7,11,13,21,3,5,17,29').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 10), ROBOT = process.env.ROBOT || 'lit', FINI = new Error('fini');
 const BORNES = { decision: 0.25, tout: 0.4, desavantage: 0.5, mi: 0.25 };
 const NOMS = { ouverture: 'Ouverture', mi: 'Mi-période', avantage: 'Avantage', desavantage: 'Désavantage', reponse: 'Réponse', clou: 'Après ton but', zone: 'Zone adverse', tenir: 'Ta zone', garder: 'Tenir la dernière minute', coup: 'Coup', finserree: 'Fin serrée', derniere: 'Dernière minute', prolongation: 'Prolongation', echappee: 'Échappée' };
 
@@ -71,7 +74,7 @@ function mesurer(liste) {
   return { par, tout, matchs, main: mains / Math.max(1, tout.n), jouees: jouees / Math.max(1, matchs), tournees: tournees / Math.max(1, matchs) };
 }
 const pc = x => `${Math.round(100 * x)} %`, un = x => x.toFixed(2).replace('.', ',');
-for (const [cle, mot] of [['depart', 'Au lot de départ (les quarante premiers soirs)'], ['quart4', 'Au paquet du quart IV']]) {
+for (const [cle, mot] of [['depart', 'Au lot de départ (les premiers soirs de chaque run)'], ['quart4', 'Au paquet du quart IV']]) {
   const r = mesurer(soirs[cle]), part = c => (c && c.n ? c.vides / c.n : 0), sans = c => (c && c.n ? c.sans / c.n : 0);
   informer(mot, `${r.matchs} matchs · ${un(r.tout.n / Math.max(1, r.matchs))} arrêts par match · ${pc(sans(r.tout))} sans décision · ${pc(part(r.tout))} sans carte jouable · ${un(r.tout.jouables / Math.max(1, r.tout.n))} cartes jouables par arrêt · ${un(r.jouees)} jouées et ${un(r.tournees)} pages tournées par match · ${un(r.main)} cartes en main (robot ${ROBOT})`);
   for (const [g, c] of Object.entries(r.par).sort((a, b) => b[1].n - a[1].n)) informer(`  ${NOMS[g] || g}`, `${un(c.n / Math.max(1, r.matchs))} par match · ${pc(sans(c))} sans décision · ${pc(part(c))} sans carte jouable`);

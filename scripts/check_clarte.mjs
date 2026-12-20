@@ -339,7 +339,8 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     ['rien ne se décide aux entractes. Dans la <strong>bêta à cartes</strong>, un gros match se joue au match à cartes', !/data-a="(plan|entracte)/.test(src('js/run-scenes.js')), 'les entractes de La saison, et la bêta'],
     // À cartes : les clubs du mode, le budget d'un arrêt et l'élan, le dernier changement, le paquet.
     [`deux des ${clubsAuxCartes.length} clubs-saisons du mode`, clubsAuxCartes.length > 1, 'les clubs du match à cartes'],
-    [`${REGLE.BUDGET} points au plus (un de plus quand l'élan est plein)`, /budget: REGLE\.BUDGET \+ \(S\.elanPlein \? 1 : 0\)/.test(src('js/combat.js')), 'le budget d\'un arrêt'],
+    [`${REGLE.BUDGET} points au plus (un de plus quand l'élan est plein)`, // Le mode À cartes ne passe pas de budget de run : l'arrêt garde `REGLE.BUDGET`, plus un à l'élan plein (la bêta peut le monter, #581).
+      /budget: (REGLE\.BUDGET|\(S\.budget \?\? REGLE\.BUDGET\)) \+ \(S\.elanPlein \? 1 : 0\)/.test(src('js/combat.js')) && !/budgets/.test((src('js/match-cartes.js').match(/creerMatch\(\{[^}]*\}/) || [''])[0]), 'le budget d\'un arrêt'],
     ['Chez toi, tu vois ce qu\'ils jouent avant de choisir ; sur la route, leur coach lit le genre de ta carte', /function montrerLeurChoix/.test(src('js/combat.js')) && /LIT_CLASSE/.test(src('js/combat.js')), 'le dernier changement'],
     [`${COLLECTION.PAQUET_MAX} cartes au plus`, true, 'le paquet de la bêta'],
     // Sur glace : les périodes au choix, la prolongation, les tirs de barrage (js/physique.js `MATCH`).
