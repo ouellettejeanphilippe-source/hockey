@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, PAS as PAS_MOTEUR, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -737,7 +737,7 @@ function lancer(e, repris = false) {
   window.addEventListener('keyup', surTouche, true);
   window.addEventListener('resize', mesurer);
   mesurer();
-  vueDuMoment(); poserLaCamera(cam, G, etat);
+  vueDuMoment(); poserLaCamera(cam, G, etat); avant.pret = false;
   dernier = performance.now();
   if (repris) basculerPause();
   raf = requestAnimationFrame(boucle);
@@ -1246,7 +1246,7 @@ function boucle(now) {
   const tAvant = etat.t;
   tenusAvant = Object.values(etat.controles).filter(Boolean);
   const avantageAvant = etat.match ? enAvantage(etat.match) : null;   // le but en avantage numérique se lit avant le pas qui finit la punition
-  const ev = pause || gel > 0 ? [] : avancer(etat, e, dt);
+  const ev = pause || gel > 0 ? [] : avancerPasAPas(e, dt);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
     arbitreVisuel = placerArbitre(arbitreVisuel, etat.rondelle, corpsDeGlace(etat), { L, W, COIN }, dt);
@@ -1300,16 +1300,12 @@ function boucle(now) {
     for (const s of etat.patineurs) neige(s, now);
     crissementDuFrein(now);
   }
-  // L'INTERPOLATION : le moteur avance en pas fixes (1/120 s) mais l'écran dessine à la cadence du moniteur ;
-  // sans lissage, les sprites sautent d'un pas à l'autre et le patinage paraît haché. On extrapole chaque
-  // position du reste de l'accumulateur (au plus 8 ms) pour que le mouvement soit continu entre les pas.
-  const r = !pause && etat.reste > 0 ? etat.reste : 0;
-  if (r > 0) {
-    for (const s of etat.patineurs) { s._ox = s.x; s._oy = s.y; s.x += s.vx * r; s.y += s.vy * r; }
-    for (const g of etat.gardiens) { g._ox = g.x; g._oy = g.y; g.x += g.vx * r; g.y += g.vy * r; }
-    etat.rondelle._ox = etat.rondelle.x; etat.rondelle._oy = etat.rondelle.y;
-    etat.rondelle.x += etat.rondelle.vx * r; etat.rondelle.y += etat.rondelle.vy * r;
-  }
+  // L'INTERPOLATION (JP, 20 déc. 2026, au téléphone : *visuellement c'est pas fluide*) : le moteur avance en pas fixes de
+  // 1/120 s, l'écran à sa cadence (60, 90, 120 Hz) ; l'image se dessine ENTRE les deux derniers pas, à la part du pas que le
+  // temps a déjà mangée (`etat.reste`). Avant, elle extrapolait chaque position par sa vitesse : une rondelle qui rebondit, un
+  // patineur qui freine ou la rondelle tirée par la lame dépassaient puis revenaient — mesuré (`essai_glace_fluide`).
+  const r = !pause && gel <= 0 && avant.pret ? Math.min(1, etat.reste / PAS_MOTEUR) : 1;
+  if (r < 1) entreLesPas(r);
   if (!pause) {
     trace.push({ x: etat.rondelle.x, y: etat.rondelle.y });
     if (trace.length > 14) trace.shift();
@@ -1317,12 +1313,48 @@ function boucle(now) {
   }
   dessiner(now);
   hud();
-  if (r > 0) {
-    for (const s of etat.patineurs) { s.x = s._ox; s.y = s._oy; }
-    for (const g of etat.gardiens) { g.x = g._ox; g.y = g._oy; }
-    etat.rondelle.x = etat.rondelle._ox; etat.rondelle.y = etat.rondelle._oy;
-  }
+  if (r < 1) remettreLesPas();
   raf = requestAnimationFrame(boucle);
+}
+/*
+ * LE PAS D'AVANT : le moteur avance d'un pas à la fois (les mêmes pas qu'`avancer` en un coup, aux mêmes entrées : le match
+ * ne change pas), et l'écran garde les positions d'avant le dernier — de quoi dessiner entre les deux. Rien n'entre dans
+ * l'état du match : les positions gardées vivent dans un tableau de l'écran, réutilisé d'une image à l'autre.
+ */
+const avant = { pret: false, xy: new Float64Array(0), ici: new Float64Array(0) };
+const SAUT = 3;   // m : plus loin que ça en un pas (un changement de trio, une mise en jeu placée), on ne glisse pas : il y est
+const objetsDuDessin = () => [...etat.patineurs, ...etat.gardiens, etat.rondelle];
+function garderLePas() {
+  const o = objetsDuDessin();
+  if (avant.xy.length !== 2 * o.length) { avant.xy = new Float64Array(2 * o.length); avant.ici = new Float64Array(2 * o.length); }
+  for (let i = 0; i < o.length; i++) { avant.xy[2 * i] = o[i].x; avant.xy[2 * i + 1] = o[i].y; }
+  avant.pret = true;
+}
+function avancerPasAPas(e, dt) {
+  const total = etat.reste + Math.min(0.1, Math.max(0, dt)), n = Math.floor(total / PAS_MOTEUR + 1e-9);
+  const ev = [];
+  for (let i = 0; i < n; i++) {
+    if (i === n - 1) garderLePas();
+    etat.reste = 0;
+    for (const v of avancer(etat, e, PAS_MOTEUR)) ev.push(v);
+  }
+  etat.reste = Math.max(0, total - n * PAS_MOTEUR);
+  return ev;
+}
+function entreLesPas(r) {
+  const o = objetsDuDessin();
+  if (avant.xy.length !== 2 * o.length) return;
+  for (let i = 0; i < o.length; i++) {
+    const q = o[i], x0 = avant.xy[2 * i], y0 = avant.xy[2 * i + 1];
+    avant.ici[2 * i] = q.x; avant.ici[2 * i + 1] = q.y;
+    if (Math.abs(q.x - x0) > SAUT || Math.abs(q.y - y0) > SAUT) continue;
+    q.x = x0 + (q.x - x0) * r; q.y = y0 + (q.y - y0) * r;
+  }
+}
+function remettreLesPas() {
+  const o = objetsDuDessin();
+  if (avant.ici.length !== 2 * o.length) return;
+  for (let i = 0; i < o.length; i++) { o[i].x = avant.ici[2 * i]; o[i].y = avant.ici[2 * i + 1]; }
 }
 /*
  * LES SONS DU MATCH (js/sons-glace.js) : chaque événement du moteur a son coup, la foule réagit, l'arbitre siffle.
@@ -1441,7 +1473,10 @@ function camera(dt) {
   cadrer(cam, G, etat, v, dt, nom, { toi, deux, entiere: vueEntiere, zoom: v.h > v.w ? 1.35 : 1 });
 }
 /* L'origine de la glace à l'écran, arrondie au pixel : la glace et les sprites tombent sur la même grille, sans scintiller. */
-const origine = () => ({ e: Math.round(taille.w / 2 - cam.y * cam.k + tremble.x), f: Math.round(taille.h / 2 + cam.x * cam.k + tremble.y) });
+// … au pixel de L'APPAREIL (`auPixel`), pas au pixel CSS : à deux pixels d'appareil par pixel CSS, la glace avançait d'un ou de
+// deux pixels CSS par image en défilant lentement, une saccade mesurée (`essai_glace_fluide`, 20 déc. 2026).
+const auPixel = v => Math.round(v * taille.dpr) / taille.dpr;
+const origine = () => ({ e: auPixel(taille.w / 2 - cam.y * cam.k + tremble.x), f: auPixel(taille.h / 2 + cam.x * cam.k + tremble.y) });
 /* Un point de la glace (et sa hauteur) à l'écran, en pixels CSS. */
 const ecran = (x, y, z = 0) => { const o = origine(); return { x: o.e + travers(G, x, y) * cam.k, y: o.f - (enLong(G, x, y) * G.cos + z * G.sin) * cam.k }; };
 /* Le repère du plan de la glace sur le canevas : la projection, l'échelle, la caméra, la vue. */
@@ -1820,7 +1855,7 @@ function dessinerBancs() {
       const x = sens * (banc ? 2.7 + 10.6 * (i+.5)/q : 1.3 + 3.4 * (i+.5)/q);
       const p = ecran(x, y, hauteurAutour(enLong(G, x, y), horsGlace(x, y)));
       const w = Math.round(64*k), h = Math.round(39*k);
-      cx.drawImage(im, 16, 7, 64, 39, Math.round(p.x-w/2), Math.round(p.y-h), w,h);
+      cx.drawImage(im, 16, 7, 64, 39, auPixel(p.x-w/2), auPixel(p.y-h), w,h);
     }
   }
 }
@@ -1869,7 +1904,7 @@ function dessinerArbitre(a, now) {
   cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
   cx.imageSmoothingEnabled = false; cx.fillStyle = COULEURS.ombreSprite;
   cx.beginPath(); cx.ellipse(p.x, p.y, k * 10, k * 3, 0, 0, 2 * Math.PI); cx.fill();
-  cx.translate(Math.round(p.x), Math.round(p.y)); if (miroir) cx.scale(-1,1);
+  cx.translate(auPixel(p.x), auPixel(p.y)); if (miroir) cx.scale(-1,1);
   cx.drawImage(im, -Math.round(ANCRE_ARBITRE[0] * k), -Math.round(ANCRE_ARBITRE[1] * k), Math.round(im.width * k), Math.round(im.height * k));
   cx.restore();
 }
@@ -1878,7 +1913,7 @@ function corps(x, y, eq, genre, pose, dir, cote) {
   const im = spriteDe(eq, genre, pose, dir, cote);
   const S = echelle(), p = ecran(x, y);
   cx.imageSmoothingEnabled = false;
-  cx.drawImage(im, Math.round(p.x) - ANCRE[0] * S, Math.round(p.y) - ANCRE[1] * S, LARGEUR * S, HAUTEUR * S);
+  cx.drawImage(im, auPixel(p.x) - ANCRE[0] * S, auPixel(p.y) - ANCRE[1] * S, LARGEUR * S, HAUTEUR * S);
 }
 
 /*
@@ -1994,7 +2029,7 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
   cx.ellipse(p.x, p.y, (auSol ? 24 : gardien ? 27 : 20) * k, (auSol ? 10 : 5) * k,
     auSol ? dir * Math.PI / 4 : 0, 0, Math.PI * 2);
   cx.fill();
-  cx.drawImage(reduite(im, tailleCase), Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
+  cx.drawImage(reduite(im, tailleCase), auPixel(p.x - (miroir ? 96 - ax : ax) * k), auPixel(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
 function dessinerFoulee(s, pose, dir) {
@@ -2003,7 +2038,7 @@ function dessinerFoulee(s, pose, dir) {
   const phase = pose.startsWith('patin') ? CYCLE[Number(pose.slice(5)) - 1] : GESTES[pose] ?? 0;
   const [ax, ay, gx, gy] = REPERES[vue], p = ecran(s.x, s.y);
   const tailleCase = Math.round(cam.k * 2.45), k = tailleCase / 96;
-  const x = Math.round(p.x - (miroir ? 96 - ax : ax) * k), y = Math.round(p.y - ay * k);
+  const x = auPixel(p.x - (miroir ? 96 - ax : ax) * k), y = auPixel(p.y - ay * k);
   cx.save();
   cx.imageSmoothingEnabled = false;
   cx.fillStyle = COULEURS.ombreSprite;
@@ -2255,7 +2290,7 @@ function dessiner(now) {
     if (f <= 0) continue;
     const p = ecran(a.x + a.vx * t, a.y + a.vy * t), d = pasNeige * 3;
     cx.globalAlpha = 0.9 * f;
-    cx.drawImage(flocon, Math.round(p.x - d / 2), Math.round(p.y - d / 2), d, d);
+    cx.drawImage(flocon, auPixel(p.x - d / 2), auPixel(p.y - d / 2), d, d);
   }
   cx.globalAlpha = 1;
   repereGlace();
@@ -2272,8 +2307,8 @@ function dessiner(now) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const S = echelle(), sol = ecran(R.x, R.y), haut = ecran(R.x, R.y, z);
   const lw = S * (4 + Math.round(z * 2)), lh = S * (3 + Math.round(z * 2));
-  if (z > 0) { cx.fillStyle = COULEURS.ombre; cx.fillRect(Math.round(sol.x - lw / 2), Math.round(sol.y - lh / 2), lw, lh); }
-  const px = Math.round(haut.x - lw / 2), py = Math.round(haut.y - lh / 2);
+  if (z > 0) { cx.fillStyle = COULEURS.ombre; cx.fillRect(auPixel(sol.x - lw / 2), auPixel(sol.y - lh / 2), lw, lh); }
+  const px = auPixel(haut.x - lw / 2), py = auPixel(haut.y - lh / 2);
   // Trois valeurs : tranche noire, caoutchouc sombre et reflet de la glace. Coins transparents.
   const tons = { r: COULEURS.reflet, c: COULEURS.rondelle, n: COULEURS.noir };
   for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) {
