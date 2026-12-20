@@ -1378,7 +1378,10 @@ const nomDe = id => { const s = etat.patineurs.find(p => p.id === id); if (s) re
 /* Un événement du moteur devient une animation : le fouetté du tir, la poussée de la passe, l'impact, le papillon, la lumière, le nom du porteur. */
 function animer(v, now) {
   const s = v.qui ? etat.patineurs.find(p => p.id === v.qui) : null;
-  if (v.type === 'tir' && s) (s.anim || (s.anim = {})).tir = now;
+  if (v.type === 'tir' && s) {   // un tir lâché après une charge est un frappé (`TIR_FRAPPE`), sinon un poignet
+    const a = s.anim || (s.anim = {});
+    a.tir = now; a.frappe = (a.armee || 0) > TIR_FRAPPE * BATON.charge && now - (a.armeeA || 0) < 200; a.armee = 0;
+  }
   else if (v.type === 'passe' && s) (s.anim || (s.anim = {})).passe = now;
   else if (v.type === 'prise' && s && etat.match) {
     const deja = anims.find(a => a.type === 'nom' && a.id === s.id);
@@ -2009,11 +2012,25 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
  * Rien que de l'image : le moteur n'en sait rien (`s.virage`, `s.freine`, `s.foulee` sont ce qu'il écrit déjà).
  */
 const PENCHE = { virage: 0.2, frein: [0.1, 0.17, 0.07], tasse: [0.06, 0.03, 0], entree: 0.14, sortie: 3 };   // rad ; la part tassée ; s ; m/s
+/*
+ * LE TIR EN TEMPS (le lot 2 ; JP, 20 déc. 2026 : « Ça tient, lot 2 ») : armer, frapper, suivre. Chaque temps : l'image de la
+ * planche (6 l'armé, 7 le fouetté), la penche vers l'avant du patineur (négative : vers l'arrière), le tassement, sa durée en
+ * ms. Le poignet (`tir1`…`3`) part vite d'un armé court ; le frappé (`frappe1`…`3`) frappe plus fort et suit plus loin, après
+ * une charge qui se tasse et recule en trois temps (`charge1`…`3`, la part de `BATON.charge`). Les durées font 320 ms, comme
+ * l'ancien `tir` d'une seule image.
+ */
+const TEMPS_TIR = {
+  tir: [[6, -0.08, 0.03, 70], [7, 0.1, 0, 100], [7, 0.16, 0, 150]],
+  frappe: [[6, -0.06, 0.02, 40], [7, 0.16, 0, 110], [7, 0.24, 0, 170]],
+  charge: [[6, -0.06, 0.03], [6, -0.12, 0.05], [6, -0.18, 0.07]],
+};
+const TIR_FRAPPE = 0.25;   // la part de `BATON.charge` au-delà de laquelle un tir lâché est un frappé
 function dessinerFoulee(s, pose, dir) {
   const vue = VUES[dir], cote = s.cote ?? coteDeLame(s);
   const miroir = dir === 2 ? cote < 0 : dir === 6 ? cote > 0 : dir > 2 && dir < 6;
   const virage = pose.startsWith('virage'), temps = Number(pose.replace(/\D/g, '')) || 0;
-  const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : GESTES[pose.replace(/\d+$/, '')] ?? 0;
+  const geste = TEMPS_TIR[pose.replace(/\d+$/, '')]?.[temps - 1];
+  const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : geste ? geste[0] : GESTES[pose.replace(/\d+$/, '')] ?? 0;
   const [ax, ay, gx, gy] = REPERES[vue], p = ecran(s.x, s.y);
   const tailleCase = Math.round(cam.k * 2.45), k = tailleCase / 96;
   const x = Math.round(p.x - (miroir ? 96 - ax : ax) * k), y = Math.round(p.y - ay * k);
@@ -2026,6 +2043,10 @@ function dessinerFoulee(s, pose, dir) {
   } else if (pose.startsWith('freinage') && temps) {
     const a = angleEcran(Math.atan2(s.vy, s.vx));
     rot = -PENCHE.frein[temps - 1] * Math.cos(a); tasse = PENCHE.tasse[temps - 1];
+  } else if (geste) {   // le tir : penché vers l'avant du patineur (son cap à l'écran), ou vers l'arrière à l'armé
+    const a = angleEcran(s.cap);
+    // de profil, la penche se voit ; de face ou de dos, elle se ferait vers nous : le fouetté s'étire, l'armé se tasse
+    rot = geste[1] * Math.cos(a); tasse = geste[2] - 0.25 * geste[1] * Math.abs(Math.sin(a));
   }
   const tourner = (qx, qy) => [p.x + (qx - p.x) * Math.cos(rot) - (qy - p.y) * (1 - tasse) * Math.sin(rot), p.y + (qx - p.x) * Math.sin(rot) + (qy - p.y) * (1 - tasse) * Math.cos(rot)];
   cx.save();
@@ -2079,8 +2100,16 @@ function poseDe(s, now) {
   else if (etat.arret?.fete?.qui === s.id) pose = 'fete';
   else if (B && (B.A === s.id || B.B === s.id)) pose = anim.coup && now - anim.coup < 140 ? 'echec' : 'repos';   // LA BAGARRE : l'épaule à chaque coup
   else if (s.harpon > 0) pose = 'harpon';
-  else if (anim.tir && now - anim.tir < 320) pose = 'tir';
-  else if (s.charge > 0 && etat.rondelle.porteur === s.id) pose = 'charge';
+  else if (anim.tir && now - anim.tir < 320) {   // LE TIR EN TEMPS : armer, frapper, suivre (`TEMPS_TIR`)
+    const T = TEMPS_TIR[anim.frappe ? 'frappe' : 'tir'];
+    let t = now - anim.tir, k = 0;
+    while (k < T.length - 1 && t >= T[k][3]) t -= T[k++][3];
+    pose = `${anim.frappe ? 'frappe' : 'tir'}${k + 1}`;
+  }
+  else if (s.charge > 0 && etat.rondelle.porteur === s.id) {   // la charge du frappé, en trois temps
+    anim.armee = s.charge; anim.armeeA = now;
+    pose = `charge${1 + Math.min(2, Math.floor(3 * s.charge / BATON.charge))}`;
+  }
   else if (anim.passe && now - anim.passe < 240) pose = 'passe';
   else if (s.elan > 0) pose = 'echec';
   else if (s.protege) pose = 'protege';   // la lame loin de côté, là où le moteur tient la rondelle
