@@ -2,21 +2,24 @@
  * LE DERNIER CHANGEMENT (V35, docs/refonte-v35-maths-a.md, la règle 3 ; Stackelberg, 1934 : celui qui choisit en second voit
  * le coup de l'autre). Au match à cartes, le visiteur choisit d'abord. Chez toi, l'arrêt te montre ce qu'ils jouent avant
  * ton choix ; sur la route, leur robot lit la classe de ta carte (attaque, fermé, dur), jamais la carte. Sans navigateur :
- * des matchs à cartes pris dans deux runs en bêta, ton côté joué par le robot qui lit, un paquet de vingt tiré à la graine.
+ * des matchs à cartes pris dans huit runs en bêta (deux avant le 19 déc.), ton côté joué par le robot qui lit, un paquet de vingt tiré à la graine.
  *
  *   1. chez toi, ce que l'arrêt annonce d'eux est ce qu'ils jouent, à chaque arrêt ;
  *   2. sur la route, l'arrêt n'annonce rien d'eux ;
  *   3. sur la route, quand tu attaques, ils y répondent plus souvent que chez toi, où ils ont choisi avant toi ;
  *   4. le même match rejoué donne le même pointage (leur second choix ne tire pas sur les dés du match).
  *
- *   node scripts/check_dernier.mjs          # trente secondes
+ *   node scripts/check_dernier.mjs          # GRAINES (huit), SOIRS (quarante par run)
  */
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, noterLeGeste } from '../js/run.js';
 import { avancer, CARTES, choixDuRobot } from '../js/combat.js';
 
-const SOIRS = Number(process.env.SOIRS || 100), ASSEZ = new Error('assez'), REPONSES = ['ombre', 'bloc', 'ferme', 'unite'];
+// LE HASARD D'UNE RUN NE DÉCIDE PAS (19 déc. 2026) : cent matchs pris dans deux runs (7 et 11) faisaient de « 10 points au moins » une
+// loterie : 17 points sur main, 8 sur une branche qui ne touchait qu'aux histoires de la run. Les matchs pris dans huit runs, la
+// même borne, jugée sur toutes leurs attaques. GRAINES, SOIRS (par run).
+const GRAINES = (process.env.GRAINES || '7,11,13,21,3,5,17,29').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 40), ASSEZ = new Error('assez'), REPONSES = ['ombre', 'bloc', 'ferme', 'unite'];
 const cles = Object.keys(CARTES).filter(k => CARTES[k].famille !== 'maudite');
 const vu = { dom: { arrets: 0, annonces: 0, faux: 0, att: 0, rep: 0, matchs: 0, pour: 0, contre: 0 }, route: { arrets: 0, annonces: 0, att: 0, rep: 0, matchs: 0, pour: 0, contre: 0 }, pareil: true, matchs: 0 };
 function jouer(R0, graine) {
@@ -38,9 +41,9 @@ function jouer(R0, graine) {
   w.matchs++; w.pour += pour; w.contre += contre;
   return `${pour}-${contre}`;
 }
-for (const GR of [7, 11]) {
+for (const GR of GRAINES) {
   const gardes = [];
-  try { await jouerLaRun('malin', GR, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS / 2) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
+  try { await jouerLaRun('malin', GR, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
   gardes.forEach((R0, n) => {
     const a = jouer(R0, GR * 1000 + n); vu.matchs++;
     if (n < 3) { const garde = JSON.parse(JSON.stringify(vu)); const b = jouer(R0, GR * 1000 + n); Object.assign(vu, garde); if (a !== b) vu.pareil = false; }
