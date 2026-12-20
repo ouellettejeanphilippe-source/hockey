@@ -302,8 +302,9 @@ const motDuMatch = r => `${r.tags.A} ${r.pointage.A} – ${r.pointage.B} ${r.tag
 const DIFFICULTE_MOTS = { facile: 'Facile', normal: 'Normale', difficile: 'Difficile' };
 /* Chaque stratégie, son nom et ce qu'elle fait au jeu (`STRATEGIES`, js/glace-ia.js), en mots. */
 const STRATEGIE_MOTS = {
-  equilibree: ['Équilibrée', 'La surcharge du côté de la rondelle ; un défenseur pince un peu à la bleue.'],
-  offensive: ['Offensive', 'Deux avants au filet ; le défenseur du côté fort pince à la bleue.'],
+  equilibree: ['Équilibrée', 'Un avant presse chez eux, deux suivent ; un défenseur pince un peu à la bleue.'],
+  echecAvant: ['Échec avant agressif', 'Deux avants pressent jusque dans le coin ; les défenseurs pincent à la bleue.'],
+  trappe: ['La trappe', 'Un avant ralentit le porteur ; les quatre autres bouchent la zone neutre.'],
   defensive: ['Défensive', 'Un seul avant presse chez eux ; chez nous, tout le monde serré devant le filet.'],
 };
 /*
