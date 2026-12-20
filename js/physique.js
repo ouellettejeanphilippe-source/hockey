@@ -270,7 +270,7 @@ export const GARDIEN = {
  * rondelle et elle à plus de `loin` m du gardien (il ne la cherchait pas) : deux minutes, l'obstruction sur le gardien
  * (à retardement si le club du gardien a la rondelle).
  */
-export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse: 0.6, masse: 90 };
+export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse: 0.6, masse: 90, grace: 1.5, rebond: 6 };   // `grace` : s après son propre tir où l'erre vers le filet n'est pas punie ; `rebond` : une rondelle libre à ça du gardien, la course au retour ne l'est pas
 /*
  * LE PLONGEON DÉSESPÉRÉ DU GARDIEN (7 nov. 2026) : un tir adverse (jamais une passe) qu'il voit venir (avec son retard) vers le filet, là où il
  * n'arrivera pas en glissant (sa vitesse de pointe le temps qui reste), mais à `portee` m de plus : il plonge de ce côté
@@ -970,10 +970,15 @@ function contreLeGardien(etat, s, g, vn, ev) {
   if (etat.patineurs.some(q => q.equipe !== s.equipe && q.choc && q.choc.sur === s.id && etat.t - q.choc.t < OBSTRUCTION.pousse)) return;   // un adversaire l'a poussé dedans
   g.obstrue = { t: etat.t, qui: s.id, equipe: s.equipe };
   ev.push({ type: 'obstrue', qui: s.id, equipe: s.equipe, gardien: g.equipe, v: Math.round(vn * 10) / 10 });
-  // la punition : entré fort, sans la rondelle et la rondelle loin du gardien (il ne la cherchait pas) ; le porteur qui
-  // file au filet, ou qui court au retour, le heurte sans le vouloir : le but refusé suffit
-  const R = etat.rondelle;
-  if (vn > OBSTRUCTION.fort && !etat.match.ronde && R.porteur !== s.id && hyp(R.x - g.x, R.y - g.y) > OBSTRUCTION.loin) punir(etat, s, 'obstruction sur le gardien', ev);
+  // LA PUNITION, SEULEMENT POUR LE CONTACT VOULU (JP, 19 déc. 2026 : *Éviter pénalités sur gardien après tir, que ça pense qu'on
+  // veut le frapper* ; mesuré : un tireur au doigt, 4,9 punitions par match dont 4,0 moins d'1 s après son propre tir ; l'IA,
+  // qui le contourne, jamais). Comme la LNH : une mise en échec lancée sur lui ; ou foncer dans lui sans la rondelle et sans
+  // rondelle libre à jouer près de lui, hors des `grace` s qui suivent son propre tir (l'erre de son lancer). Le porteur qui
+  // file au filet, celui qui court au retour, le tireur sur son erre le heurtent sans le vouloir : le but refusé suffit.
+  const R = etat.rondelle, libre = !R.porteur && hyp(R.x - g.x, R.y - g.y) < OBSTRUCTION.rebond;
+  const charge = s.elan > 0, erre = etat.t - (s.tirT ?? -Infinity) < OBSTRUCTION.grace;
+  const fonce = vn > OBSTRUCTION.fort && R.porteur !== s.id && hyp(R.x - g.x, R.y - g.y) > OBSTRUCTION.loin && !libre && !erre;
+  if (!etat.match.ronde && (charge || fonce)) punir(etat, s, 'obstruction sur le gardien', ev);
 }
 
 /* ---------- le harpon ---------- */
@@ -1342,6 +1347,7 @@ function tirer(etat, s, ev, part, uneTemps = false, revers = false, snap = false
   // Lancée de hors de la zone d'attaque, c'est un lancer au fond (ou un dégagement) : pas un tir au but.
   const fond = etat.rondelle.dernier.x * etat.equipes[s.equipe].attaque <= BLEUE;
   etat.dernierTir = hyp(etat.rondelle.vx, etat.rondelle.vy);
+  s.tirT = etat.t;   // la grâce de son erre vers le filet (`OBSTRUCTION.grace`)
   const Gd = gardienDe(etat, autre(s.equipe));
   ev.push({ type: 'tir', v: etat.dernierTir, charge: part, qui: s.id, uneTemps, snap, fond, revers, contour: !fond && auContour(lame(s), etat.equipes[s.equipe].attaque), ecran: !fond && !Gd.retire && !!masque(etat, Gd) });
   if (fond) return;
