@@ -279,7 +279,9 @@ export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse
  * sans se replacer : le retour est pour qui le prend.
  */
 export const PLONGEON = { portee: 0.45, elan: 3.5, duree: 0.35, sol: 0.7, frein: 8, trou: 0.6 };
-export const CHUTE = { seuil: 300, bande: 1.5, course: 2.6 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
+// `course` 2,7 depuis la rotation (19 déc. 2026) : des jambes plus fraîches patinent plus vite, et à 2,6 les collisions de course
+// renversaient 17,8 joueurs par match au lieu de 13,2 (JP, le même jour : *moins arcade*) ; 2,7 les ramène à 12,2.
+export const CHUTE = { seuil: 300, bande: 1.5, course: 2.7 };   // l'écart d'élan, kg·m/s, au-delà duquel le moins lancé des deux tombe ; contre la bande, le coup pèse plus
 export const HARPON = { duree: 0.25, portee: 2.2, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
 /*
  * LE JEU PHYSIQUE ET LES FAUTES (2 nov. 2026, le lot 4 ; docs/revue-sur-glace-2026-11.md, la proposition 6).
@@ -357,7 +359,9 @@ function viserLEchec(etat, s, e) {
 export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.15, arrivee: 0.7 };   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
 // La fatigue d'une présence : ce qu'elle coûte par seconde, ce que le banc rend, quand on change à l'arrêt ; À LA VOLÉE (le lot 3),
 // la ligne dont les jambes passent sous `volee` file au banc si une ligne du banc en a `frais` (js/glace-ia.js le décide).
-export const JAMBES = { usure: 1.8, repos: 6, changement: 55, presence: 45, volee: 60, frais: 80 };
+// LA ROTATION (JP, 19 déc. 2026, sur carte : « Les deux, plus serré ») : les lignes changent plus souvent (une présence ≈ 25 s de jeu
+// au lieu de 29 ; NHL 94, ramené à une période de 2 min, ≈ 24) et la forme pèse (`FORME`). Avant : 55, 45, 60, 80.
+export const JAMBES = { usure: 1.8, repos: 6, changement: 65, presence: 25, volee: 70, frais: 85 };
 /*
  * LE BANC (le lot 3) : chaque club a sa porte sur la bande du haut (+y), à `x` m du centre, du côté de son filet de la
  * première période (les clubs changent de bout, pas de banc : en deuxième, la longue présence). Un patineur qui arrive à
@@ -710,7 +714,15 @@ function patineurContreFilet(s) {
 }
 
 /* ---------- le patineur ---------- */
-const formeDe = s => 0.88 + 0.12 * clamp(s.jambes, 0, 100) / 100;   // la fatigue pèse peu (JP, 1er nov. : *ou pas de fatigue*) : au pire 12 % de moins
+/*
+ * LA FORME : ce que les jambes laissent (JP, 19 déc. 2026 : un trio fatigué devient *vraiment* moins bon, pour que changer paie ;
+ * le 1er nov., c'était *ou pas de fatigue* : au pire 12 % de vitesse, rien au tir). Au-dessus de `seuil` jambes, rien ; en
+ * dessous, la forme descend jusqu'à `plancher` à zéro jambe. Elle multiplie la pointe et la poussée, la vitesse du tir
+ * (puissance `tir`) ; elle étale le tir et la passe (divisés par la forme à la puissance `precision`). NHL 94 : l'énergie
+ * multiplie le plafond de vitesse et la puissance du tir.
+ */
+export const FORME = { seuil: 75, plancher: 0.78, tir: 1, precision: 2 };
+const formeDe = s => { const j = clamp(s.jambes, 0, 100); return j >= FORME.seuil ? 1 : FORME.plancher + (1 - FORME.plancher) * j / FORME.seuil; };
 /*
  * PATINER. Le bâton (le stick de la manette) dit où on VEUT aller ; le corps suit avec son inertie :
  *   - le cap tourne vers le bâton, au plus `pivot` rad/s à l'arrêt, et de moins en moins vite à mesure que la
@@ -1610,11 +1622,12 @@ export function coteOuvert(Gd, x, y, xb) {
 /* Un lancer : la rondelle part de la lame, dans la visée, à la vitesse dite plus une part de l'élan du corps. */
 function lancer(etat, s, vise, v, ecart, elan, montee = 0) {
   const R = etat.rondelle;
-  const ang = vise + gauss(etat.de) * ecart;
+  const f = formeDe(s);   // fatigué, il lance moins fort et moins juste (`FORME`)
+  const ang = vise + gauss(etat.de) * ecart / f ** FORME.precision;
   const lm = lame(s);
   R.x = lm.x; R.y = lm.y;
   const long = s.vx * Math.cos(ang) + s.vy * Math.sin(ang);
-  const vt = v + Math.max(0, long) * elan;
+  const vt = v * f ** FORME.tir + Math.max(0, long) * elan;
   R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt;
   R.z = 0.02; R.vz = Math.max(0, montee);
   R.porteur = null;
@@ -1706,7 +1719,7 @@ function passer(etat, s, baton, vise, ev) {
   // L'ARRIVÉE (`PASSE.etale`) : devant ou derrière le receveur qui patine, de côté s'il attend ; du revers, plus encore.
   const vm = hyp(meilleur.vx, meilleur.vy), ld = hyp(tx - lm.x, ty - lm.y) || 1;
   const ux = vm > 1 ? meilleur.vx / vm : -(ty - lm.y) / ld, uy = vm > 1 ? meilleur.vy / vm : (tx - lm.x) / ld;
-  const rv0 = auRevers(s, Math.atan2(ty - lm.y, tx - lm.x)), ecart = gauss(etat.de) * PASSE.etale * s.p.passe ** 2 * (rv0 ? REVERS.ecartPasse : 1);
+  const rv0 = auRevers(s, Math.atan2(ty - lm.y, tx - lm.x)), ecart = gauss(etat.de) * PASSE.etale * s.p.passe ** 2 * (rv0 ? REVERS.ecartPasse : 1) / formeDe(s) ** FORME.precision;
   tx += ux * ecart; ty += uy * ecart;
   // La ligne barrée par un bâton : la passe soulevée passe par-dessus et retombe. Du revers, elle part moins fort.
   const ang = Math.atan2(ty - lm.y, tx - lm.x), revers = auRevers(s, ang);
@@ -2755,7 +2768,7 @@ export function reglesDeLaGlace() {
     `La bande rend ${Math.round(RONDELLE.bande * 100)} % de la vitesse qui la frappe, le poteau ${Math.round(RONDELLE.poteau * 100)} %, la maille du filet ${Math.round(RONDELLE.filet * 100)} %. Le long de la bande, elle perd ${Math.round(RONDELLE.longe * 100)} % de la poussée qui la frappe ; celle qui la frôle à moins de ${kmh(RONDELLE.colle)} km/h en travers ne rebondit pas : elle la longe, collée.`,
     `Un patineur ordinaire pèse ${PATIN.masse} kg (un vrai joueur, son poids à la LNH), pousse à ${dec(PATIN.accel)} m/s² jusqu'à ${kmh(PATIN.vMax)} km/h, et garde son erre : le bâton lâché, il ne perd que la moitié de sa vitesse en ${dec(Math.LN2 / PATIN.glisse)} s et glisse ${Math.round(distanceDErre(PATIN.vMax))} m de sa pointe ; le bâton à l'envers, il freine à ${PATIN.frein} m/s² de plus et s'arrête en ${dec(distanceDArret(PATIN.vMax))} m ; sa cote sur 20 fait sa pointe, à ±${Math.round(PATIN.ecart * 100)} % d'un 1 à un 20 (deux patineurs ne sont jamais loin l'un de l'autre), ses cotes Tir, Jeu, Défense et Robustesse son lancer, sa passe, son harpon et son équilibre.`,
     `Il pousse par coups de patin, une jambe puis l'autre : ${dec(2 * FOULEE.cadence)} par seconde au départ, ${dec(2 * (FOULEE.cadence + FOULEE.parVitesse * PATIN.vMax))} à pleine vitesse ; le coup pousse ${Math.round(FOULEE.coup * 100)} % plus fort que la moyenne, et l'entre-deux d'autant moins.`,
-    `Ses lames tiennent ${PATIN.adherence} m/s² de côté : à pleine vitesse, le virage le plus serré fait ${dec(PATIN.vMax ** 2 / PATIN.adherence, 0)} m de rayon ; à l'arrêt, il pivote à ${PATIN.pivot} rad/s. Au doigt, ta direction à plus de ${Math.round(RELANCE.seuil * 57.3)}° de ta course fait mordre ses lames : sa glisse de côté se mange et il repart ${Math.round(RELANCE.accel * 100)} % plus franc dans la nouvelle direction (la manette garde la croix de NHL 94). Une présence coûte ${dec(JAMBES.usure)} jambes par seconde à fond, le banc en rend ${JAMBES.repos} ; sous ${JAMBES.changement}, ou après ${JAMBES.presence} s, la ligne change à l'arrêt de jeu.`,
+    `Ses lames tiennent ${PATIN.adherence} m/s² de côté : à pleine vitesse, le virage le plus serré fait ${dec(PATIN.vMax ** 2 / PATIN.adherence, 0)} m de rayon ; à l'arrêt, il pivote à ${PATIN.pivot} rad/s. Au doigt, ta direction à plus de ${Math.round(RELANCE.seuil * 57.3)}° de ta course fait mordre ses lames : sa glisse de côté se mange et il repart ${Math.round(RELANCE.accel * 100)} % plus franc dans la nouvelle direction (la manette garde la croix de NHL 94). Une présence coûte ${dec(JAMBES.usure)} jambes par seconde à fond, le banc en rend ${JAMBES.repos} ; sous ${JAMBES.changement}, ou après ${JAMBES.presence} s, la ligne change à l'arrêt de jeu. Sous ${FORME.seuil} jambes, il faiblit (la barre du nom le dit) : jusqu'à ${Math.round((1 - FORME.plancher) * 100)} % moins vite et moins fort au tir, son tir et sa passe plus écartés.`,
     `La lame tient la rondelle à ${dec(BATON.lame[0])} m devant ; plus loin que ${dec(PATIN.portee * PATIN.tenue)} m, elle est perdue. Une rondelle qui arrive à plus de ${kmh(BATON.reception)} km/h ne se prend pas : elle dévie. Le harpon porte à ${dec(HARPON.portee)} m devant, ${dec(HARPON.duree, 2)} s, et repose ${dec(HARPON.repos)} s.`,
     `La passe part à ${kmh(BATON.passe)} km/h, plus ${dec(BATON.passeLoin)} m/s par mètre de plus, menée là où le coéquipier sera : celui que le bâton pointe à ${Math.round(PASSE.pointe * 57.3)}° près, sinon le mieux placé, jamais dans le vide. Elle arrive sur la lame d'un grand passeur, devant ou derrière le receveur pour un passeur ordinaire (±${dec(PASSE.etale * parametresDuPatineur({ jeu: 20 }).passe ** 2, 1)} m pour un Jeu de 20, ±${dec(PASSE.etale * parametresDuPatineur({ jeu: 4 }).passe ** 2, 1)} pour un 4). Elle part à l'appui du bouton. À travers un adversaire, un duel : quand elle touche sa lame ou son corps, il la coupe une fois sur deux à cotes égales, ${Math.round(PASSE.duel * 100)} % de plus ou de moins par point d'écart entre sa Défense et le Jeu du passeur (de ${Math.round(PASSE.duelMin * 100)} à ${Math.round(PASSE.duelMax * 100)} %). Le joueur visé présente sa lame : il la prend à ${dec(PASSE.tendue)} m d'elle, de tous les côtés ; un autre coéquipier sur sa route la laisse passer tant qu'elle file à plus de ${BATON.laisse} m/s ; le tir du poignet à ${kmh(BATON.tirMin)} km/h, le lancer frappé chargé ${dec(BATON.charge, 2)} s à ${kmh(BATON.tirMax)} km/h, le tir sur réception à ${Math.round(BATON.uneTemps * 100)} % du frappé sans charger ; dans la zone, le tir part toujours vers le filet attaqué et le bâton choisit à peu près où : penché, ce coin ; droit, le milieu du côté que le gardien ouvre. Où il va vraiment, c'est le tir du joueur : il s'étale de ±${Math.round(VISEE.etale * parametresDuPatineur({ tir: 20 }).precision ** 2 * 100)} cm pour un Tir de 20, ±${Math.round(VISEE.etale * 100)} pour un 10, ±${Math.round(VISEE.etale * parametresDuPatineur({ tir: 4 }).precision ** 2 * 100)} pour un 4, ${Math.round(VISEE.charge * 100)} % de plus au frappé chargé ; hors de la zone, il part où pointe le bâton.`,
     `Une mise en échec se chronomètre : le bouton d'élan pressé, elle renverse si le contact tombe dans ses ${Math.round(ECHEC.vif * 1000)} premières millisecondes et qu'on arrive à ${kmh(ECHEC.arrivee * PATIN.vMax)} km/h ou plus l'un vers l'autre (plus contre un plus lourd et un plus robuste, ${dec(CHUTE.bande)} fois moins contre la bande) ; plus tard, c'est une poussée. Le renversé reste ${dec(PATIN.sol)} s au sol et lâche la rondelle. Sans le bouton, une collision de course ne renverse que si l'écart des élans (masse × vitesse) dépasse ${CHUTE.seuil} × ${dec(CHUTE.course)} kg·m/s (× son équilibre). L'élan du bouton pousse ${ECHEC.accel} fois plus fort pendant ${dec(ECHEC.duree, 2)} s. Ton élan se courbe vers l'adversaire visé, à ${Math.round(VISEE_ECHEC.cone * 57.3)}° près de ta direction et à ${VISEE_ECHEC.portee} m au plus, le porteur d'abord, là où il sera : de ${Math.round(VISEE_ECHEC.courbe * 57.3)}° au plus — sans direction, rien ne se courbe. Frapper qui n'a pas la rondelle depuis ${dec(ECHEC.recent)} s, ou par-derrière (qui te montrait déjà le dos quand tu t'es élancé) : deux minutes.`,
