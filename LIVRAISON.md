@@ -422,6 +422,10 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **La relance au doigt** : les lames mordent quand ta direction s'écarte de plus de 60° de ta course (`RELANCE`), au doigt seulement — `check_physique`.
 - [ ] **Le temps de lire le jeu** (la pression à la réception, le changement de joueur automatique 26 fois par minute) : questions posées à JP.
 
+## Sur glace · les tailles (JP, 19 déc. : *des tailles plus logiques, pour un jeu*)
+
+- [x] **Le filet à la taille d'un jeu** (2,74 m) et le gardien qui couvre ce qu'il dessine (2 m) ; les joueurs, déjà justes, ne changent pas — `check_physique`.
+
 ## Après la 1.0 · idées notées
 
 - [ ] **Variété de mise en page des cartes** (JP, 28 sept. : *les cartes, ça manque de variété de mise en page*). Les 55 designs du S80 varient la couleur, la bande du nom et la finition, mais la structure reste la même partout : photo en haut, nom, salaire et points en bas. Pistes, comme les vraies séries : photo pleine carte avec le nom en surimpression (années 90), photo en médaillon sur un fond de club (années 70), cadre horizontal pour les cartes de série ou de trophée, photo d'action détourée qui déborde du cadre, dos de carte stylisé par époque. Contrainte : le poste, le salaire et le chiffre clé restent au même endroit sur toutes les cartes du vestiaire, sinon on ne compare plus d'un coup d'oeil.
