@@ -2292,6 +2292,23 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('… de loin, le même jeu ne rapporte presque rien', jeuLoin <= 5, `${jeuLoin} buts sur 100`);
   exiger('… et un grand gardien (Arrêts 18) s\'y laisse moins prendre qu\'un ordinaire (8)', jeu18 + 8 <= jeu8 && b18 + 8 <= b8, `le bâton : ${jeu18} contre ${jeu8} ; le bouton : ${b18} contre ${b8}`);
   exiger('le bouton de feinte, le grand pas de côté, le trompe aussi, par la même physique (plus d\'image figée)', bouton >= face + 15, `${bouton} contre ${face}`);
+  // FONCER AU FILET AVEC LA RONDELLE, SANS TIRER (20 déc. 2026) : elle traversait le gardien, 145 « buts » sur 200 ; elle
+  // s'arrête maintenant dans ses jambières. De la bleue, lancé, de −1 à 1 m de l'axe, Arrêts 8 à 16.
+  {
+    let buts = 0, jambieres = 0;
+    for (let i = 0; i < 200; i++) {
+      const e = glaceVide(`foncer-${i}`), [toi, plot] = e.patineurs;
+      e.gardien.p = parametresDuGardien({ arrets: 8 + (i % 9) });
+      const y0 = ((i * 37) % 21 - 10) / 10;
+      Object.assign(toi, { x: BLEUE + 1, y: y0, cap: 0, vx: 7, vy: 0 }); Object.assign(plot, { x: -(BOUT - 4.5), y: -10, poste0: null });
+      const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 7, vy: 0, porteur: 'toi' });
+      const ev = [];
+      for (let t = 0; t < 5 && !ev.some(x => x.type === 'but'); t += DT) ev.push(...avancer(e, { toi: { x: 1, y: (y0 * 0.3 - toi.y) * 0.3 } }, DT));
+      if (ev.some(x => x.type === 'but')) buts++;
+      if (ev.some(x => x.type === 'jambieres')) jambieres++;
+    }
+    exiger('foncer au filet avec la rondelle sans tirer ne marque pas : elle s\'arrête dans ses jambières (145 sur 200 avant le 20 déc. 2026)', buts === 0, `${buts} buts sur 200 ; ${jambieres} fois dans ses jambières`);
+  }
   // LA TRANSVERSALE : la passe d'un côté à l'autre, le tir sur réception du côté qu'il doit traverser ; contre le tir du même point.
   const transversale = (avecPasse, arrets = 10) => {
     let buts = 0;
