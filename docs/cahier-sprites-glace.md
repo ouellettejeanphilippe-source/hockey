@@ -194,3 +194,57 @@ Original pixel art sprite for a top-down ice hockey video game, drawn on a stric
 ```text
 Original pixel art sprite for a top-down ice hockey video game, drawn on a strict 128 × 192 pixel grid where every art pixel is an exact 8 × 8 block of identical color (no sub-pixel detail, no anti-aliasing, crisp square pixels). Restrained, believable, sober look of a 1980s television broadcast, not arcade: adult proportions about six heads tall, head to scale, no chibi, no big head, no exaggerated muscles. Three-quarter top-down view, camera looking down at the player from about 40 degrees above the ice. Muted, slightly desaturated period colors; four flat tones per material with hue-shifted shading; one light from the upper left. A 1-pixel outline that is a darker shade of the material it borders, never a uniform black outline. No dithering, no gradients, no glow, no blur, no motion lines, no shadow on the ground, no ice, no floor. Plain flat solid pure green background (#00FF00) everywhere around the character. No text, no letters, no numbers, no logo, no crest, no brand, no watermark, no border, no other characters. Not a 3D render, not anime, not chibi.
 ```
+
+## 9. L'essai de style, dessiné en pixels (sans générateur)
+
+JP, 20 déc. : *C'est des pixels, t'as besoin de générer comme image?* Non. L'essai est dessiné directement dans la grille du jeu (une lettre par couleur), par un petit outil : `prototypes/glace-sprites/pixel.mjs`.
+
+**Comment il dessine** :
+1. **La pose** : un squelette en mètres par temps (le bassin, le tronc penché, les épaules, la tête, les hanches, les chevilles, la lame), les genoux et les coudes par cinématique inverse, aux proportions d'un adulte. Il est projeté en trois quarts du dessus (la caméra à 40° de la glace). Le même squelette sert aux autres directions : une rotation (`face`).
+2. **L'habillage**, du fond vers l'avant : les patins et leurs lames, les bas rayés, la culotte, le chandail avec son ourlet et son empiècement, les manches rayées, les revers et les gants de cuir, le casque avec son oreillette, le visage de profil, le bâton et son ruban. Chaque pièce est ombrée en quatre tons, la lumière en haut à gauche.
+3. **La finition** : les tons isolés rangés, un trait sombre où un membre passe devant un autre, le contour teinté de la matière qu'il borde, l'ombre au sol.
+
+La sortie se fait en lettres (`essai/*.json`) et en PNG. Les lettres du club sont le masque : chandail `j J d c i`, bande `T a y`, casque `h H A Y Z`, culotte `p P R Q r`.
+
+**Les mesures** :
+- la case : 128 × 192 ;
+- le joueur qui glisse : ≈ 90 px de haut (penché ; debout, il ferait ≈ 105) ;
+- la foulée : 4 temps, tenus 125 ms chacun ;
+- le poids : ≈ 0,8 Ko gzip par image ;
+- le temps de dessin : moins d'une seconde pour les cinq cases.
+
+**Les images** :
+- [planche-x4.png](cahier-sprites-glace/essai/planche-x4.png) : la glisse et les 4 temps, grossis 4 fois.
+- [clubs-x4.png](cahier-sprites-glace/essai/clubs-x4.png) : la même glisse en brique, en marine et en blanc, à partir des mêmes lettres (le teint par club).
+- [foulee-E.gif](cahier-sprites-glace/essai/foulee-E.gif) : la foulée qui tourne, grossie 3 fois.
+- [telephone-390.png](cahier-sprites-glace/essai/telephone-390.png) : au téléphone (390 × 844), La 94. Sur la glace d'une vraie capture : le joueur d'aujourd'hui, puis l'essai (la glisse et deux temps), à la même taille (46 px) et aux mêmes couleurs.
+- [ordi-1440.png](cahier-sprites-glace/essai/ordi-1440.png) : à l'ordinateur (1440 × 900), La 94 : le joueur d'aujourd'hui, la glisse et les quatre temps.
+
+Ce sont des maquettes posées sur une capture (`prototypes/glace-sprites/essai.html`, `?ordi`, `?anime`). Le jeu, lui, n'a pas changé.
+
+**Regardé à ×4 et refait avant de montrer** :
+- la tête était trop grosse (3,7 têtes) : ramenée à un rayon de 0,118 m ;
+- le visage était trop large et grisâtre ;
+- l'empiècement blanc couvrait tout le dos ;
+- l'ourlet faisait une tache blanche au bas du dos ;
+- l'oreillette était une tache grise ;
+- la culotte était trop massive ;
+- la jambe qui pousse sortait de la case ;
+- la lame du bâton dépassait le bord.
+
+**Le verdict, honnête : à la hauteur pour le style, pas encore pour le détail.**
+
+- **Ce qui tient** :
+  - le style sobre d'époque : des couleurs ternies, un contour teinté et pas noir, des proportions d'adulte ;
+  - la lecture à 46 px : on voit un hockeyeur penché qui patine, le bâton, les bas rayés ;
+  - le teint par club, sans une image de plus ;
+  - la foulée, qui se lit (la jambe qui pousse dehors et derrière, puis revient) ;
+  - le squelette, que les quatre autres vues reprendront sans redessiner.
+- **Ce qui ne tient pas encore** :
+  - à ×4, on voit que tout est fait de tubes : le chandail est un boudin sans pli, les bras des cylindres, les gants des boules, le visage trois pixels ;
+  - les dessins d'aujourd'hui, venus du générateur, ont plus de détail (le visage, les plis, les mains) ;
+  - à la taille du jeu, l'essai paraît plus massif et plus « propre » que ses voisins, presque vectoriel ;
+  - un pixel artiste ferait mieux les plis, les mains, le visage et le rythme de la foulée (6 temps plutôt que 4).
+- **Ce que ça dit pour la méthode** : le dessin par code donne **la charpente** juste et cohérente (les poses, les directions, le masque, la taille). Pour atteindre le niveau de détail d'un sprite fait à la main, il faut une passe à la main par-dessus, ou le générateur à partir de ces poses. Le générateur reste en option si JP lance les invites du § 8.
+
+**Ce qui suit, si JP dit que le style tient** : les 4 autres vues (SE, S, NE, N) par le même squelette, puis la même foulée dans le jeu pour de vrai, derrière un interrupteur.

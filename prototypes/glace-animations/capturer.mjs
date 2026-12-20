@@ -35,8 +35,9 @@ ws.addEventListener('message', e => {
 const envoyer = (method, params = {}) => new Promise(r => { const id = ++n; attente.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
 const evaluer = async expr => (await envoyer('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
 
-await envoyer('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
-await envoyer('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+const ORDI = process.env.ORDI;   // ORDI=1 : un écran d'ordinateur de 1440 × 900, sans le doigt
+await envoyer('Emulation.setDeviceMetricsOverride', ORDI ? { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false } : { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
+if (!ORDI) await envoyer('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 await envoyer('Page.enable');
 await envoyer('Runtime.enable');
 await envoyer('Page.navigate', { url: URL_ });
@@ -48,6 +49,8 @@ if (MODE === 'jeu') {
   await evaluer(`localStorage.removeItem('cap82_glace_match')`);
   await clic('[data-menu="glace"]');
   await attendre('.sg-accueil'); await dormir(300);
+  // l'avant-match en trois pas (19 déc. 2026) : les clubs, les trios, puis « Mise au jeu »
+  for (const pas of ['trios', 'match']) { if (await evaluer(`!!document.querySelector('[data-sg="avance"]')`)) { await clic('[data-sg="avance"]'); await attendre(`.sg-accueil[data-pas="${pas}"]`); } }
   await clic('[data-sg="match"]');
   await attendre('.sg-rideau:not([hidden]) [data-rideau]');
   await clic('.sg-rideau [data-rideau]');
