@@ -133,3 +133,43 @@ Les prototypes : `prototypes/glace-sprites/preuve.html` (`?styles`, `?poses`, `?
 4. **Les directions** : (a) 8 dessinées, sans miroir (recommandé : le bâton et la mitaine ont un côté) · (b) 5 et 3 miroirs, comme aujourd'hui (≈ 40 % d'images en moins, la main qui change au miroir).
 5. **La caméra « la télé »** du devis V39 : (a) pas de second jeu de dessins tant qu'elle n'est pas choisie (recommandé) · (b) la prévoir dans le cahier (≈ 864 images de plus, ou une méthode qui re-rend l'angle).
 6. **La méthode** (ouverte) : (a) d'abord un essai de style, une animation, puis décider (recommandé) · (b) un pixel artiste · (c) un modèle 3D sculpté rendu en dessins · (d) l'hybride · (e) le générateur comme aide. Et : **d'où viennent les planches de 96 px d'aujourd'hui, et la même source peut-elle faire la suite ?**
+
+## 7. Les réponses de JP (20 déc. 2026, sur carte) et l'essai de style
+
+**Ses réponses** : (1) la taille × 4, ≈ 100 px dans une case de 128 × 192 ; (2) le style **sobre d'époque** ; (3) les 27 animations, la priorité 1 d'abord ; (4) **5 directions dessinées et 3 en miroir**, comme aujourd'hui ; (5) pas de second jeu de dessins pour la caméra « la télé » maintenant ; (6) **un essai de style d'abord** : une animation dans le jeu, JP juge, puis on choisit la méthode de la série ; (7) les planches de 96 px d'aujourd'hui viennent d'**un générateur** (JP les avait générées). Son verdict après avoir joué : *La sprite aussi et tout est pas super.*
+
+**L'essai** : la foulée du patineur dans une direction (vers la droite, de trois quarts du dessus), puis, si elle tient, dans les 5 vues dessinées. Par le générateur, que JP lance lui-même (l'outil de cette session refuse) ; les images reviennent ici pour être nettoyées (découpées, mises à 128 × 192, ramenées à la palette, le masque converti en lettres), posées dans le jeu et capturées à 390 × 844 dans la PR #590.
+
+### Le masque : quatre magentas, deux cyans, au lieu d'un magenta plat
+
+Un chandail en **un seul** magenta plat perdrait ses plis et ses ombres, que le style sobre veut (quatre tons). Le chandail est donc demandé en **quatre magentas exacts**, du clair au foncé (`#FF66FF`, `#FF00FF`, `#B000B0`, `#660066`), et la bande du club (les épaules, l'ourlet, la rayure des bas) en **deux cyans exacts** (`#66FFFF`, `#00B0B0`). Au nettoyage, chaque magenta devient une lettre du chandail (`j`, `J`, `d`, `c`) et chaque cyan une lettre de la bande (`T`, `a`) : le club pose ses couleurs au jeu, comme aujourd'hui. Le fond est un vert pur plat (`#00FF00`), qu'aucune matière n'utilise.
+
+### La taille demandée au générateur
+
+Une grille de pixel art **128 × 192**, chaque pixel dessiné en carré de 8 × 8 : une image de **1024 × 1536** (2:3). Le patineur fait ≈ 100 pixels de grille de haut (≈ 52 % de la hauteur), ses patins aux deux tiers de la hauteur. Au nettoyage, l'image se ramène à 128 × 192 par blocs de 8 × 8 (la couleur la plus présente de chaque bloc). Si le générateur n'offre pas 2:3, prendre le plus proche (portrait) ; le nettoyage recadre.
+
+### Le style commun (à ajouter à la fin de chaque invite)
+
+> Original pixel art sprite for a top-down ice hockey video game, drawn on a strict 128 × 192 pixel grid where every art pixel is an exact 8 × 8 block of identical color (no sub-pixel detail, no anti-aliasing, crisp square pixels). Restrained, believable, sober look of a 1980s television broadcast, not arcade: adult proportions about six heads tall, head to scale, no chibi, no big head, no exaggerated muscles. Three-quarter top-down view, camera looking down at the player from about 40 degrees above the ice. Muted, slightly desaturated period colors; four flat tones per material with hue-shifted shading; one light from the upper left. A 1-pixel outline that is a darker shade of the material it borders, never a uniform black outline. No dithering, no gradients, no glow, no blur, no motion lines, no shadow on the ground, no ice, no floor. Plain flat solid pure green background (#00FF00) everywhere around the character. No text, no letters, no numbers, no logo, no crest, no brand, no watermark, no border, no other characters. Not a 3D render, not anime, not chibi.
+
+### (a) La référence : le patineur qui glisse vers la droite
+
+> A single adult male ice hockey skater gliding toward the right side of the image, seen from above at a three-quarter angle, so we see his right side, the top of his helmet and a little of his back. Knees bent, upper body leaning forward, both gloves on the stick, the stick blade flat on the ice about one stride in front of him, slightly to his left. Both skates on the ice, the left skate a little ahead of the right. He is centered in the image, about 100 grid pixels tall from helmet to skate blades, skate blades at two thirds of the image height. Team-color mask: his jersey, sleeves, helmet and socks use ONLY these four exact magenta colors for their light, mid, shadow and dark tones: #FF66FF, #FF00FF, #B000B0, #660066, keeping the hue exactly magenta. The shoulder yoke, the hem stripe and one stripe around each sock use ONLY these two exact cyan colors: #66FFFF and #00B0B0. Hockey pants in dark charcoal grey, gloves in worn brown leather, skates black with steel blades, a plain light wooden stick with black tape on the blade, skin in natural tones, a plain visor-less helmet. No number, no logo, no crest on the jersey.
+
+Taille : 1024 × 1536 (2:3).
+
+### (b) La foulée, avec (a) en image de référence
+
+> Using the attached reference image, draw the exact same skater (same proportions, same head size, same palette including the exact magenta and cyan mask colors, same outline thickness, same camera angle, same size) in a skating stride toward the right of the image, as a horizontal strip of four animation frames of equal size, side by side, each frame on its own 128 × 192 grid cell, with the skate blades on the same baseline in every frame and the body at the same horizontal position in each cell. Frame 1: the right leg fully extended, pushing out to the side and back, the left skate gliding under the body, body low. Frame 2: the right leg lifting and returning under the body, both knees bent, body at its highest. Frame 3: the left leg fully extended, pushing out to the side and back, the right skate gliding under the body, body low. Frame 4: the left leg lifting and returning under the body, body at its highest. The stick blade stays on the ice in front, swaying slightly with the stride. The four frames must look like one character, only the legs, hips and arms move.
+
+Taille : 4096 × 1536 (une bande de quatre cases de 1024 × 1536, 8:3). Si le générateur ne fait pas 8:3 : la même invite, mais « as a 2 × 2 grid of four frames, read left to right, top to bottom », en 2048 × 3072 (2:3). Pour six temps : ajouter « Frame 2 and frame 5 are the passing positions » et demander six cases.
+
+### (c) Le gardien en garde
+
+> A single adult male ice hockey goaltender in the ready stance, facing straight down toward the camera, seen from above at a three-quarter angle. Crouched, knees bent and together, large leg pads touching at the knees, the catching glove open and held out on the left side of the image, the blocker on the right side of the image holding the goalie stick, its wide paddle flat on the ice in front of the pads. Period 1980s equipment: brown and tan leather leg pads and blocker, a brown leather catching glove, a plain white fiberglass mask with a simple cage. He is centered, about 100 grid pixels tall, skates at two thirds of the image height. Team-color mask: his jersey, sleeves and socks use ONLY these four exact magenta colors: #FF66FF, #FF00FF, #B000B0, #660066; the shoulder yoke and the hem stripe use ONLY #66FFFF and #00B0B0. No number, no logo, no crest.
+
+Taille : 1280 × 1536 (une grille de 160 × 192, 5:6) ; sinon 1024 × 1536.
+
+### Ce qui sera regardé au retour
+
+La taille de la tête et l'épaisseur du contour d'une case à l'autre ; si les magentas et les cyans sont exacts (sinon le masque bave) ; la ligne du sol d'un temps à l'autre ; ce qui ressemble trop à un jeu existant (aucune invite n'en nomme un). Puis, posé dans le jeu à 36 px et à 72 px, à côté des joueurs d'aujourd'hui, à 390 × 844.
