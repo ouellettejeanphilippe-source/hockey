@@ -45,7 +45,7 @@ import {
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
-  porteurChezToi,
+  porteurChezToi, renfortDu,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
@@ -864,7 +864,7 @@ const VUES_DES_CLUBS = [['clubs', 'Les clubs'], ['surveiller', 'À surveiller']]
 function pageCeSoir(S, V) {
   const R = S.R, c = R.soir, serie = c.sorte === 'serie', duel = estDuel(c), club = S.clubs.find(x => x.s === c.s && x.t === c.t), jeu = styleDe(S, c), T = faitsDuSoir(S), vedette = vedettesDe(club)[0];
   const trou = !serie && trouDuSoir(S), jetons = c.sorte === 'elite' && c.enjeu ? (c.J != null ? `${c.J} jetons` : 'des jetons') : `${c.jetons} jetons`;
-  const paie = serie ? 'Quatre victoires pour passer' : `Gagné : 2 points, ${jetons}${c.sorte === 'rival' || (c.sorte === 'elite' && c.enjeu) ? ', une pièce' : ''}${duel ? ', trois portes' : ''}`;
+  const paie = serie ? (renfortDu(S) ? 'D\'abord le renfort' : 'Quatre victoires pour passer') : `Gagné : 2 points, ${jetons}${c.sorte === 'rival' || (c.sorte === 'elite' && c.enjeu) ? ', une pièce' : ''}${duel ? ', trois portes' : ''}`;
   const petit = p => (!c.chance ? 'Ta chance se calcule…' : trou ? `D'abord le ballottage · 2 points, ${jetons}` : p);
   // LA BÊTA (V35, § 3.3) : un soir ordinaire au choix, « Simuler » (le match d'aujourd'hui) ou « Au match » aux cartes ; un gros match, aux cartes seulement.
   const jouer = !R.cartes ? [bt(duel ? 'Au combat' : 'Au match', 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: petit(paie) })]
@@ -1109,7 +1109,7 @@ export function sceneMarche(S, V) {
   const monter = cm ? `<section class="rn-panneau rn-monter"><button type="button" data-a="voir-montee" aria-label="Une autre carte"${peut ? '' : ' disabled'}>${carteJ(cm.p)}</button><b class="rn-h rn-or">›</b><span class="rn-c rn-cj" style="${varsEquipe(cm.p)}">${cartonDe(cm.p, { rar: apres })}</span>
       <div class="rn-t"><b>${esc(court(cm.p))}</b><br><span class="rn-gris">${esc(NOM_VARIANTE[editionDe(cm.p)])} › </span><span class="rn-vert">${esc(NOM_VARIANTE[apres])}</span><br>${gains}<span class="rn-prix${peut ? '' : ' rn-non'}">${M.montee ? 'Montée' : `<i class="rn-piece"></i>${RUN.MONTER}`}</span></div></section>`
     : '<section class="rn-panneau"><div class="rn-t rn-gris">Toutes tes cartes sont au sommet.</div></section>';
-  return `${hud(S, { titre: 'Le marché', petit: `Quart ${ROMAINS[R.quart.n]}` })}${comptoir('marche',
+  return `${hud(S, M.ronde != null ? { titre: 'Le renfort', petit: `Avant : ${RONDES[M.ronde]}` } : { titre: 'Le marché', petit: `Quart ${ROMAINS[R.quart.n]}` })}${comptoir('marche',
     `<div class="rn-k">Une pièce de banc · une seule</div><div class="rn-etal">${M.pieces.map(piece).join('')}</div>${bancQuiRecoit(S, V, !!M.piece)}`,
     `<div class="rn-k">Une carte à monter${candidats.length > 1 ? ` · ${candidats.indexOf(cm) + 1} de ${candidats.length} · toucher la carte : la suivante` : ''}</div>${monter}`)}
   ${bas(bt('Continuer', 'quitter-marche', peutMonter || peutPrendre ? {} : { cls: 'go' }),

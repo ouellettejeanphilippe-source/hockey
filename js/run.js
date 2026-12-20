@@ -1870,9 +1870,25 @@ export function monterAuMarche(S, p) {
   rebatir(S); figer(S);
   return true;
 }
-/* Quitter le marché : le quart suivant s'ouvre ; après le quatrième, les séries si tu es des seize, sinon la run finit. */
+/*
+ * LE RENFORT ENTRE LES RONDES (JP, 19 déc. 2026, sur carte : *un renfort entre les rondes*) : à la feuille du premier match
+ * de chaque ronde après la première, après l'histoire de ronde, le marché du quart se rouvre une fois — une pièce de banc
+ * parmi trois, une carte à monter, payées des jetons qui restent (ceux qui restent encore à la fin deviennent des médailles,
+ * comme avant). « Au combat » l'ouvre d'abord ; le quitter ramène à la feuille.
+ */
+export const renfortDu = S => { const R = S.R, X = R.series; return !!X && R.phase === 'feuille' && X.ronde > 0 && !X.moi.w && !X.moi.l && X.renfort !== X.ronde; };
+export function ouvrirLeRenfort(S) {
+  const R = S.R, X = R.series;
+  if (!renfortDu(S)) return false;
+  R.marche = { pieces: piecesOffertes(S.toi.perso, R.graine, `renfort${X.ronde}`), piece: false, montee: false, ronde: X.ronde };
+  R.phase = 'marche';
+  figer(S);
+  return true;
+}
+/* Quitter le marché : le quart suivant s'ouvre ; après le quatrième, les séries si tu es des seize, sinon la run finit. Le renfort, lui, ramène au match. */
 export function quitterLeMarche(S) {
   const R = S.R, n = R.quart.n;
+  if (R.marche && R.marche.ronde != null) { R.series.renfort = R.marche.ronde; R.marche = null; allerAuMatchDeSerie(S); return R.phase; }
   R.marche = null;
   if (n < RUN.QUARTS.length - 1) ouvrirLeQuart(S, n + 1);
   else if (rangDe(S, 0) <= RUN.LIGUE.PLACES) ouvrirLeTableauDesSeries(S);

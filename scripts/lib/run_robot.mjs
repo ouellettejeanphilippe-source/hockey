@@ -30,7 +30,7 @@ import { getPersonKey } from '../../js/sim.js';
 import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, encercler, soirsAPoser, affichesLibres, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
-  prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre,
+  prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre, ouvrirLeRenfort,
   allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, entamerLeMatch, paquetDuMatch, prixDeLaPochette, garderLaCarte, placesDeRun, matchACartes, noterLeGeste, resDuMatchACartes,
 } from '../../js/run.js';
 import { avancer, choixDuRobot } from '../../js/combat.js';
@@ -288,7 +288,7 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
       tenu = R.matchs.length;
       if (!ouvrirLeBallottage(S)) { compte('soir', S); jouer(S, robot, compte, beta); }
     } else if (R.phase === 'ballottage') { compte('ballottage', S); reclamer(S, offresVues(S).slice().sort((a, b) => v(b) - v(a))[0] || null); }
-    else if (R.phase === 'feuille') { compte('soir', S); jouer(S, robot, compte, beta); }
+    else if (R.phase === 'feuille') { if (!ouvrirLeRenfort(S)) { compte('soir', S); jouer(S, robot, compte, beta); } }
     else if (R.phase === 'resultat') continuer(S);
     else if (R.phase === 'portes') reglerLesPortes(S, robot, compte);
     else if (R.phase === 'bilan') { compte('bilan', S, R.quarts.at(-1)); apresLeBilan(S); }
