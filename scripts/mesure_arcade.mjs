@@ -86,9 +86,14 @@ informer('le rythme : une possession, en moyenne ; changements de possession par
 // celles que ton club accorde, 5,3 → 3,2 : le joueur simulé chasse et ne se replie jamais, comme beaucoup d'humains.
 const T = { A: S.A, B: S.B };
 borne('les échappées que l\'IA accorde à ton club, par match (JP : environ 1 ; 3,6 avant la V39)', m(T.A.echappees), 0, 2.6);
-borne('les échappées que ton club accorde (tes coéquipiers à l\'IA, toi qui chasses), par match (5,3 avant)', m(T.B.echappees), 0, 4.5);
+// celles que ton club accorde se lisent sans borne : c'est le joueur simulé qui ne se replie jamais, pas le jeu (3 à 5 par match)
+informer('les échappées que ton club accorde (tes coéquipiers à l\'IA, toi qui chasses), par match (5,3 avant la V39)', f1(m(T.B.echappees)));
 borne('les buts de chaque club, par match (JP, 18 déc. : deux à trois)', (m(T.A.buts) + m(T.B.buts)) / 2, 1.5, 3.5);
 // La tranche 3 (20 déc. 2026, 24 matchs) : les passes réussies, toi 89 → 79 %, l'IA 92 → 88 % (la LNH : environ 73 % ; JP : *pas 93 %*).
 borne('les passes réussies de ton club (le joueur simulé)', T.A.passesOk / Math.max(1, T.A.passes), 0.7, 0.88);
 borne('les passes réussies de l\'IA', T.B.passesOk / Math.max(1, T.B.passes), 0.72, 0.9);
+// La tranche 4 (20 déc. 2026) : la collision de course ne renverse plus ; l'échec voulu renverse environ 20 % du temps (JP).
+const voul = T.A.voulues + T.B.voulues, renv = T.A.voulRenv + T.B.voulRenv;
+borne('les joueurs renversés sans le bouton d\'élan (une collision de course), par match', m(T.A.renverses - T.A.voulRenv + T.B.renverses - T.B.voulRenv), 0, 0);
+borne('les échecs voulus qui renversent, les deux clubs (JP : environ 20 %)', renv / Math.max(1, voul), 0.12, 0.32);
 verdict(`Sur glace - moins arcade (${IA ? 'IA contre IA' : 'avec un joueur simulé'})`);

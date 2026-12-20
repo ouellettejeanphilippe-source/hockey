@@ -46,7 +46,7 @@ import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
 import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
-import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE } from '../js/glace-ia.js';
+import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE, ECHEC_IA } from '../js/glace-ia.js';
 
 const t0 = Date.now();
 const G = 9.81;
@@ -413,7 +413,7 @@ function jouer(e, entrees, s) {
   const vCharge = ECHEC.arrivee * PATIN.vMax + 1;
   const fort = choc(vCharge, true), course = choc(vCharge), doux = choc(1.5);
   exiger(`un plot frappé à ${Math.round(vCharge * 3.6)} km/h, le bouton d'élan pressé juste avant le contact, tombe`, fort.tombe && fort.echec, `rapprochement ${dec1(vCharge)} m/s contre ${dec1(ECHEC.arrivee * PATIN.vMax)}`);
-  exiger('… à la même vitesse sans le bouton, une collision de course, il reste debout', !course.tombe, `${(85 * vCharge).toFixed(0)} kg·m/s contre ${CHUTE.seuil} × ${CHUTE.course}`);
+  exiger('… à la même vitesse sans le bouton, une collision de course, il reste debout', !course.tombe, `${(85 * vCharge).toFixed(0)} kg·m/s, sans le bouton (V39 : jamais)`);
   exiger('… et l\'élan s\'est conservé (à la glisse près)', fort.avant > 0 && Math.abs(fort.apres - fort.avant) / fort.avant < 0.05, `${fort.avant.toFixed(0)} → ${fort.apres.toFixed(0)} kg·m/s`);
   exiger('un frôlement à 5 km/h ne renverse personne', !doux.tombe, doux.tombe ? 'tombé' : 'debout');
 }
@@ -1553,8 +1553,8 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   exiger('… le porteur d\'un club qui lance tire de plus loin', tire(sLan) && !tire(sMoy), `à 11,2 m du filet : le club qui lance ${tire(sLan) ? 'tire' : 'ne tire pas'}, le club ordinaire ${tire(sMoy) ? 'tire' : 'ne tire pas'}`);
   // Le même chasseur, de face, à 2 m du porteur qui vient sur lui : le club qui frappe s'élance, l'autre non (à 3,2 m avant le 19 déc.
   // 2026 : la charge se chronomètre, `ECHEC.vif` ; le club qui frappe presse plus tôt dans la fenêtre).
-  const charge = style => {
-    const e = enScene('style-charge', null, 18);
+  const charge = (style, k = '') => {
+    const e = enScene(`style-charge${k}`, null, 18);
     const A = surGlace(e, 'A'), B = surGlace(e, 'B'), s = A.find(q => q.poste === 'C'), porteur = B.find(q => q.poste === 'C');
     e.equipes.A.style = style;
     for (const q of [...A, ...B]) Object.assign(q, { x: 15, y: 10 + [...A, ...B].indexOf(q) % 3, vx: 0, vy: 0 });
@@ -1563,7 +1563,14 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
     const lm = lame(porteur); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: -4, vy: 0, porteur: porteur.id });
     return !!decisionIA(e, s).echec;
   };
-  exiger('… et le chasseur d\'un club qui frappe s\'élance de plus loin', charge(sFra) && !charge(sMoy), `à 2 m, de face : le club qui frappe ${charge(sFra) ? "s'élance" : "ne s'élance pas"}, le club ordinaire ${charge(sMoy) ? "s'élance" : "ne s'élance pas"}`);
+  // la scène juge le style, pas l'erreur de l'IA (`ECHEC_IA`, V39) : elle presse au bon moment
+  const erreur = { ...ECHEC_IA }; Object.assign(ECHEC_IA, { avance: 0, vitesse: 1 });
+  const fra = charge(sFra), moy = charge(sMoy);
+  Object.assign(ECHEC_IA, erreur);
+  // … et l'IA se trompe comme un humain (V39, tranche 4 ; JP : *l'échec voulu renverse environ 20 %*) : le club ordinaire, à 2 m, s'élance parfois trop tôt
+  let tot = 0; for (let k = 0; k < 40; k++) if (charge(sMoy, `-${k}`)) tot++;
+  exiger('… l\'IA s\'élance parfois trop tôt, comme un humain (son erreur tirée une fois par élan)', tot > 0 && tot < 40, `${tot} fois sur 40 à 2 m`);
+  exiger('… et le chasseur d\'un club qui frappe s\'élance de plus loin', fra && !moy, `à 2 m, de face : le club qui frappe ${charge(sFra) ? "s'élance" : "ne s'élance pas"}, le club ordinaire ${charge(sMoy) ? "s'élance" : "ne s'élance pas"}`);
 }
 {
   // L'AVANTAGE NUMÉRIQUE ET LE DÉSAVANTAGE (le lot 6 ; mesuré, l'avantage ne valait rien : le club à cinq marquait 0,9 fois
@@ -1791,10 +1798,13 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     const victime = surGlace(e, 'A').find(s => s.poste === 'D'), frappeur = surGlace(e, 'B').find(s => s.poste === 'D');
     for (const s of [victime, frappeur]) s.p = { ...s.p, robuste: dur ? 0.9 : 0.5, pim: dur ? 3 : 0.5 };
     e.controles.A = victime.id;
-    Object.assign(victime, { x: 0, y: W / 2 - 1.2, cap: 0, vx: 0, vy: 0 });
+    Object.assign(victime, { x: 0, y: W / 2 - 1.2, cap: Math.PI, vx: 0, vy: 0 });   // de face : par-derrière, c'est deux minutes de plus
     Object.assign(frappeur, { x: -1.3, y: W / 2 - 1.2, cap: 0, vx: 10, vy: 0, masse: 110 });
+    // la victime porte la rondelle : la mise en échec est permise (sans elle, deux minutes de plus au frappeur)
+    const lmV = lame(victime); Object.assign(e.rondelle, { x: lmV.x, y: lmV.y, vx: 0, vy: 0, porteur: victime.id });
     const im = immobilesDe(e);
-    const ev = jouer(e, { ...im, [frappeur.id]: { x: 1, y: 0 } }, 0.2);
+    // une mise en échec voulue (le bouton d'élan) : sans lui, une collision de course ne renverse plus (V39)
+    const ev = [...avancer(e, { ...im, [frappeur.id]: { x: 1, y: 0, echec: true } }, DT), ...jouer(e, { ...im, [frappeur.id]: { x: 1, y: 0 } }, 0.2)];
     const g = ev.find(x => x.type === 'gants');
     if (!g) return { g, ev, e, poids: Math.max(0, ...ev.filter(x => x.type === 'echec').map(x => x.poids || 0)) };
     let k = 0;
