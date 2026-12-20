@@ -4766,6 +4766,28 @@ Le devis (docs/refonte-v36-banque-de-cartes.md § 3.6) fixe la table : la part d
 
 **Mesuré** (`BETA=1 GRAINES=256 FILS=2 ROBOTS=malin mesure_run`, toutes les familles ouvertes) : 116,1 points (115,9 avant), la Coupe 35 sur 256 (19 avant ; la borne 16 à 48), 20 congédiés (16), les séries sont le mur (10 sur 36). Les deux juges rouges avant le changement le restent : les galons (chapeau 94 %) et « dur, mais ça explose » (14 %). **Juge** : `check_packs` (2 000 cartes par quart, la table à 3 points près ; aucune pointue au quart I ; La barbe au quart IV ; l'Époque).
 
+## Sur glace : le badge à côté du nom du porteur (19 déc. 2026, retours de JP)
+
+**Au-dessus du porteur, à la prise, son badge à côté de son nom.** JP, le 19 déc., au téléphone : une petite icône du badge du joueur (Sniper, Passeur…) à côté du nom déjà affiché ; rien d'autre sur la glace — l'exception qu'il demande lui-même à *pas de texte par-dessus le jeu*. **Ce qu'on fait** : le badge vient de `badgesDe` (js/sim.js), le même que sa carte au Rogue et à l'alignement (🎯 Sniper, 🅰 Passeur, ☯ Two-way, 🦍 Power, 🔧 Checker, 🪠 Plombier, 👊 Bagarreur ; chez les défenseurs 🛑 Défensif, 🚀 Offensif, 🏒 Manieur, 💪 Physique, ☯ Two-way) ; il entre au patineur du match (`badge`, js/physique.js, une donnée : la sauvegarde le garde) et se dessine dans l'étiquette du nom (js/sur-glace.js `iconeDuBadge`, `BADGE_POLICE`), le temps que le nom se montre (1,2 s à la prise).
+
+**Les choix faits à la place de JP** : l'icône seule, sans le nom du badge ni son palier (en mots ou en couleur), en pictogramme monochrome à l'encre de l'étiquette (Noto Emoji, la police des pictogrammes du jeu) : à 390 px, « 🅰 GIROUX » se lit d'un coup d'œil ; plusieurs badges, **le plus haut palier**, à égalité **son badge principal** (son rôle) ; sans badge, le nom seul, comme avant.
+
+## Sur glace : les sons qu'un téléphone rend (19 déc. 2026, retours de JP)
+
+**Chaque coup s'entend au téléphone.** JP, le 19 déc., après avoir joué au téléphone : *améliorer sfx*, le plus faible d'abord ; jamais un échantillon de NHL 94 (sa règle : le feel, pas les sons). **La mesure** (`essai_sons_glace`, neuf, au CI) : chaque coup de js/sons-glace.js est rendu hors ligne dans Chromium, le hasard semé, puis mesuré au-dessus de 300 Hz — ce qu'un haut-parleur de téléphone rend : sa crête sur 10 ms et la part de son énergie. **Le plus faible, mesuré** : la mise en échec gardait 1 % de son énergie au-dessus de 300 Hz (une note de 80 → 30 Hz et un souffle sous 250 Hz : presque muette au téléphone ; la douce, −32 dB) ; la réception d'une passe, −48 dB ; le refus, −33 dB ; le coup de poing, 8 %. La barre : au moins −26 dB et 15 % au-dessus de 300 Hz (le sifflet y fait −16 dB, le poteau −9). Sur main : six coups sous la barre ; après : les quatorze au-dessus.
+
+**Son par son** (js/sons-glace.js) :
+- **La mise en échec** : le grave baissé de moitié (il reste pour les écouteurs), et ce qu'un téléphone rend : un choc mat d'épaulière à 420 Hz, un corps en triangle qui tombe de 210 à 95 Hz (ses harmoniques passent), le craquement de l'équipement à 1,7 kHz. 1 % → 17 % au-dessus de 300 Hz ; −24,6 → −19 dB, la douce −32,4 → −23 dB.
+- **La réception** : un toc de bois mat (un souffle à 1,5 kHz et un triangle de 520 → 380 Hz) au lieu d'un souffle sous 800 Hz : −47,6 → −24,4 dB.
+- **La passe qui claque** : un claquement de bois (un éclat à 2,3 kHz, deux modes inharmoniques à 760 et 1 180 Hz) au lieu du « piou » d'un triangle qui glissait de 1 800 à 900 Hz, un bip d'interface plus qu'un bâton ; le même niveau (−24 dB).
+- **Le refus** : deux tocs en triangle à 260 → 190 Hz et un souffle à 650 Hz : −32,6 → −24,6 dB.
+- **Le coup de poing** : le corps en triangle (ses harmoniques passent) et le souffle à 700 Hz plus fort : 8 → 21 %.
+- **Le tir** : la lame qui fouette la rondelle à 520 Hz s'ajoute au clic et au grave : le poignet garde 20 % au-dessus de 300 Hz.
+- **La mise en jeu** : son corps en triangle (240 → 140 Hz).
+- Pas touchés, déjà forts : le poteau, le sifflet, la bande, le harpon, la sirène, l'orgue, la foule.
+
+**Les patins restent muets** : JP les avait fait taire le 1er nov. 2026 (*pas le bruit de patinage*) ; la demande « améliorer sfx » les nomme dans la liste, mais un interdit d'avant se redemande (CLAUDE.md) : la question lui est posée, rien n'est ajouté.
+
 ## Les familles pointues ouvertes par les exploits, la tranche 6 de la banque de cartes (19 déc. 2026)
 
 Le devis (docs/refonte-v36-banque-de-cartes.md § 3.6) et JP, 18 déc. (*les exploits, dans l'ordre*) : les treize pointues en cinq familles — le vestiaire (le polissage, l'oxygène) ouvert dès la première run ; la triche (la palette, les jambières, le chrono, la mesure) par les séries jouées ; les superstitions (Gloria, le bâton chanceux, la barbe) par une ronde gagnée ; la violence (le coude, par-derrière) par la finale ; le pacte (le pacte, l'aumônier) par la Coupe. Ce que la run lit : les exploits que `payerEcussons` écrit au méta (`jalons`, `coupes`), figés au départ de la run (`controleDuMeta`, `familles`). Une run d'avant, sans la liste, les a toutes. Les maudites du pacte ne sortent d'aucune pochette (elles viennent de ses cartes).

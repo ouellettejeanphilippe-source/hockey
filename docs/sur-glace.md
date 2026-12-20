@@ -249,7 +249,7 @@ Le compte, le 18 déc. 2026 : 31 ✅, 0 🟡, 5 ⬜ (le 7 nov. : 31 ✅, 0 🟡,
 
 ## L'ordre de travail proposé
 
-Le 1er nov. 2026 (JP : *applique ce que tu peux*), les points 1 à 5 et l'essentiel des 7 et 8 sont faits ; ce qui reste est dans les tableaux, en ⬜ et 🟡. Les pitons sont ceux des NHL classiques (A passe, X tir, B mise en échec (le turbo est parti le 17 déc. 2026), Y change, LB recule, Start pause), le nom du porteur se montre une seconde à la prise, et les sprites sont rastérisés en seize directions (JP : *16-bit, c'est plus beau que ça*) ; huit depuis le 16 déc. 2026, avec les planches de 96 pixels.
+Le 1er nov. 2026 (JP : *applique ce que tu peux*), les points 1 à 5 et l'essentiel des 7 et 8 sont faits ; ce qui reste est dans les tableaux, en ⬜ et 🟡. Les pitons sont ceux des NHL classiques (A passe, X tir, B mise en échec (le turbo est parti le 17 déc. 2026), Y change, LB recule, Start pause), le nom du porteur se montre une seconde à la prise (avec l'icône de son badge depuis le 19 déc. 2026, `iconeDuBadge`), et les sprites sont rastérisés en seize directions (JP : *16-bit, c'est plus beau que ça*) ; huit depuis le 16 déc. 2026, avec les planches de 96 pixels.
 
 **Cet ordre est celui du 1er nov. 2026** (propriétaire : JP) ; on n'y a rien décidé de neuf. Remis à jour le 18 déc. 2026 : les points livrés sont rayés, les restes sont nommés. Ce qui est arrivé depuis sans y figurer (le tir calmé, la glace de 52 m, la formation, la passe et sa feinte, le doigt à une main, l'aréna en sprites…) est dans les lignes datées des tableaux.
 
