@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -2062,7 +2062,7 @@ function hud() {
   const tenus = etat.humains.map(eq => etat.patineurs.find(p => p.id === etat.controles[eq])).filter(Boolean);
   const barres = tenus.map(toi => `<span class="sg-nom" style="--eq:${couleurs[toi.equipe].bg}">${mug(toi.visage)}<span>${esc(toi.nom)}<span data-chiffres></span></span></span>`).join('');
   if (V.dataset.html !== barres) { V.innerHTML = barres; V.dataset.html = barres; H.chiffres = [...V.querySelectorAll('[data-chiffres]')]; }
-  tenus.forEach((toi, i) => poser(H.chiffres[i], `${!vu.kmh ? '' : ` · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h`}${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < 60 ? ` · jambes ${Math.round(toi.jambes)}` : ''}`));
+  tenus.forEach((toi, i) => poser(H.chiffres[i], `${!vu.kmh ? '' : ` · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h`}${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < FORME.seuil ? ` · jambes ${Math.round(toi.jambes)}` : ''}`));
   const toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
   const barre = H.barre;
   const charge = toi ? Math.min(1, toi.charge / BATON.charge) : 0;
