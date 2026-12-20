@@ -18,7 +18,7 @@ import { actionsDisponibles } from './actions.js';
 import { avecHasardIsole, getPersonKey, getPlayerKey, nouvelleGraine } from './sim.js';
 import { leurJeuEnStats, poserClubLu } from './impact.js';
 import { chargerCoachs, lotoDesCoachs } from './coachs-reels.js';
-import { ecrireMeta, lireMeta, payerEcussons, rangDePrestige, voiesOuvertes, cranOuvert, ouvrirUneVoie, solderLesDeblocages, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, controleDuMeta } from './rogue.js';
+import { ecrireMeta, lireMeta, payerEcussons, rangDePrestige, voiesOuvertes, cranOuvert, ouvrirUneVoie, solderLesDeblocages, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, controleDuMeta, prochaineMarche } from './rogue.js';
 import { VOIES } from './coachs.js';
 import { rayonsDuClub, prendreAuClub, nomDuClub } from './club.js';
 import { ajouterAuCartable, albumDuCartable, coachAuCartable, coachsDuCartable, graverAuCartable, joueursDuCartable } from './cartable.js';
@@ -297,7 +297,7 @@ async function commencer() {
   const c = V.loto[V.coach] || V.loto[0], { graine, numero, cran } = V, piece = V.controle && V.controle.piece ? V.piece || piecesDuDepart(c.cle, graine)[0] : null;
   montrer(sceneAttente('On ouvre les vestiaires…'));
   await charger('On ouvre les vestiaires :');
-  S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null, posee: cle === CLE_BETA ? V.posee : null });
+  S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), depart: true, controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null, posee: cle === CLE_BETA ? V.posee : null });
   garderLesForces();
   poserClubLu(() => (S ? { team: S.toi } : null));
   coachAuCartable(c, numero);
@@ -547,7 +547,11 @@ function finDeLaRun() {
   V.medailles = lireMeta().ecussons || 0;
   const meneur = effectifDe(S).filter(p => p.p !== 'G').map(p => [p, R.stats[getPlayerKey(p)] || [0, 0, 0]]).sort((a, b) => (b[1][1] + b[1][2]) - (a[1][1] + a[1][2]))[0];
   V.etoile = meneur && meneur[1][0] ? { p: meneur[0], mot: `${meneur[1][1]} buts, ${meneur[1][1] + meneur[1][2]} points en ${meneur[1][0]} matchs` } : null;
+  // Ce que la run vient d'acheter (l'audit des modes, 19 déc. 2026) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent.
+  const avant = joueursDuCartable().length;
   ajouterAuCartable(effectifDe(S).map(x => ({ cle: getPlayerKey(x), rar: 'commune' })), { doublons: false });
+  V.neufs = joueursDuCartable().length - avant;
+  V.approche = prochaineMarche(lireMeta());
   graverAuCartable(R.galons, R.graine);
   garder();
 }
@@ -567,7 +571,7 @@ const GESTES = {
     if (!peutRetirer(S)) return;
     const R = S.R;
     // La règle de saison et la carte de la run restent : refaire le tirage ne retire que ton club imposé.
-    S = creerLaRun(donnees(), { graine: R.graine, numero: R.numero, exigence: R.regles.exigence, cartable: joueursDuCartable(), controle: { ...R.regles.controle, retire: true }, piece: R.banc[1], coach: R.coach, cartes: !!R.cartes, saison: R.regles.saison || null, posee: R.regles.posee || null });
+    S = creerLaRun(donnees(), { graine: R.graine, numero: R.numero, exigence: R.regles.exigence, cartable: joueursDuCartable(), depart: true, controle: { ...R.regles.controle, retire: true }, piece: R.banc[1], coach: R.coach, cartes: !!R.cartes, saison: R.regles.saison || null, posee: R.regles.posee || null });
     V = {}; garder(); jouerSon('valide');
   },
   verrou: v => { if (verrouillerUneCarte(v).ok) { jouerSon('valide'); relireLeClub(); } else jouerSon('refus'); },

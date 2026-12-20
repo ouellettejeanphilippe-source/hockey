@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, BAGARRE, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -248,7 +248,7 @@ function arreterLaBoucle() {
   images = []; reprise = null; rideau = null;
   couperLaGlace();
   touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };
-  doigt = null; boutons = { passe: false, tir: false, echec: false, changer: false };
+  doigt = null; second = null; boutons = { passe: false, tir: false, echec: false, changer: false }; appuis = {}; pressions.clear();
 }
 
 /* ---------- l'accueil : l'affiche ---------- */
@@ -581,53 +581,121 @@ function surTouche(ev) {
 const UNE_MAIN = { fenetre: 100, fort: 1.2, pres: 5 };
 const uneMain = () => !!(choix && choix.uneMain);
 const motDesMains = () => (uneMain() ? 'Au doigt : à une main (lever le doigt agit)' : 'Au doigt : aux boutons');
+/*
+ * CHAQUE TOUCHER COMPTE (JP, 19 déc. 2026, au téléphone : *les contrôles register pas toujours*). Trois fuites à l'écran,
+ * mesurées au navigateur (`essai_glace_doigt`) — et trois au moteur, pour toi seulement (js/physique.js `TAMPON_GESTE`,
+ * le tir armé qui suit la passe, la passe qui ne vient plus) :
+ *   — un bouton n'était qu'un état « tenu », lu une fois par image : un toucher posé et levé entre deux images (16 ms)
+ *     n'existait pas. Un appui est maintenant gardé (`appuis`) jusqu'à ce qu'un pas du moteur l'ait vu ;
+ *   — le pouce qui tombe à côté du rond dessiné touchait la glace, que le bâton tenait déjà : perdu. À `PRES_DU_ROND` px
+ *     d'un rond, la glace le lui rend ;
+ *   — à une main, un deuxième doigt était ignoré pendant que le premier patine : son toucher agit maintenant comme lever
+ *     le doigt, vers où le bâton du premier pointe.
+ * Et ce que le moteur refuse à cet instant (l'élan qui repose, l'échec la rondelle sur ta lame, un toucher sans rien à faire)
+ * se sent : la vibration et le son sourd du refus (`refus`), jamais rien.
+ */
+const PRES_DU_ROND = 24;
+const TOUCHER = { ms: 250, px: 12 };   // un toucher délibéré, à une main : court et presque immobile (lever le doigt après avoir patiné n'en est pas un)
+let appuis = {};                       // les boutons touchés qu'aucun pas du moteur n'a encore vus
+const pressions = new Map();           // quel doigt tient quel bouton (un pointeur, un rond)
+let second = null;                     // à une main, le deuxième doigt posé : { id, trace }
+function presser(quoi, id, doigte) {
+  boutons[quoi] = true; appuis[quoi] = true; pressions.set(id, quoi);
+  if (!doigte || !etat) return;
+  auDoigt = true;
+  const eq = etat.humains[0], ctl = etat.controles[eq];
+  // l'échec la rondelle sur ta lame : le rond est vide, et le toucher se sent refusé
+  vibrer(eq, quoi === 'echec' && ctl && etat.rondelle.porteur === ctl && !(etat.match && (etat.arret || etat.mej)) ? 'refus' : 'bouton');
+}
+function relacherLeBouton(id) {
+  const q = pressions.get(id);
+  if (!q) return false;
+  pressions.delete(id);
+  boutons[q] = [...pressions.values()].includes(q);
+  return true;
+}
+/* Le rond dessiné le plus près du doigt, à `PRES_DU_ROND` px de son bord au plus (aux boutons). */
+function rondProche(x, y) {
+  let mieux = null, dm = Infinity;
+  for (const b of el.querySelectorAll('.sg-doigt:not([hidden]) [data-doigt]')) {
+    const r = b.getBoundingClientRect();
+    if (!r.width) continue;
+    const d = Math.hypot(x - (r.x + r.width / 2), y - (r.y + r.height / 2)) - r.width / 2;
+    if (d < dm) { dm = d; mieux = b.dataset.doigt; }
+  }
+  return dm <= PRES_DU_ROND ? mieux : null;
+}
+/* À une main, ce que fait un doigt qui se lève : `d` porte le bâton (`x0`, `y0`, `x`, `y`) et la trace du doigt levé. */
+function gesteAuLever(d, ev) {
+  const eq = etat && etat.humains[0], ctl = etat && etat.controles[eq], moi = ctl && etat.patineurs.find(q => q.id === ctl);
+  if (!moi || pause) return null;
+  // À la mise en jeu, lever le doigt (ou toucher l'écran) prend la rondelle à la chute.
+  if (etat.mej) return { passe: true, g: null };
+  if (etat.match && etat.arret) return null;
+  const R = etat.rondelle, a = etat.equipes[eq].attaque;
+  // où pointait le bâton en quittant l'écran (posé sans glisser : nulle part), et à quelle vitesse filait le doigt
+  const bx = (d.x - d.x0) / 48, by = (d.y - d.y0) / 48, mb = Math.hypot(bx, by);
+  const g = mb > 0.3 ? versGlace(bx / mb, by / mb) : null;
+  if (R.porteur === ctl) {
+    const lm = lame(moi), ang = g ? Math.atan2(g.y, g.x) : 0;
+    const allie = !!g && etat.patineurs.some(q => q.surGlace && q.equipe === eq && q.id !== ctl && q.auSol <= 0 && Math.abs(plier(Math.atan2(q.y - lm.y, q.x - lm.x) - ang)) <= PASSE.pointe);
+    const d0 = d.trace.find(q => ev.timeStamp - q.t <= UNE_MAIN.fenetre) || d.trace[d.trace.length - 1];
+    const file = Math.hypot(ev.clientX - d0.x, ev.clientY - d0.y) / Math.max(1, ev.timeStamp - d0.t);
+    return g && g.x * a > 0.3 && moi.x * a > 0 && !allie ? { tir: true, force: Math.min(1, file / UNE_MAIN.fort), g } : { passe: true, g };
+  }
+  const p = R.porteur ? etat.patineurs.find(q => q.id === R.porteur) : null, dp = p ? Math.hypot(p.x - moi.x, p.y - moi.y) : 0;
+  // la passe roule vers celui que tu tiens (`recoitUnePasse`) : chez eux, le tir sur réception ; ailleurs, elle repart aussitôt (le une-deux)
+  if (recoitUnePasse(etat, moi)) return moi.x * a > BLEUE ? { tir: true, force: 1, g } : { passe: true, g };
+  if (p && p.equipe !== eq && dp < UNE_MAIN.pres) return { echec: true, vers: p.id, g: { x: (p.x - moi.x) / (dp || 1), y: (p.y - moi.y) / (dp || 1) } };
+  // déjà celui qui y sera le premier : le pouce qui se replace ne te donne pas un moins bien placé (17 fois sur 27 avant) ;
+  // un toucher voulu (court, presque immobile) qui n'a rien à faire se sent refusé
+  if (premiersArrives(etat, eq)[0] === ctl) {
+    const t0 = d.trace[0];
+    if (ev.timeStamp - t0.t < TOUCHER.ms && Math.hypot(ev.clientX - t0.x, ev.clientY - t0.y) < TOUCHER.px) vibrer(eq, 'refus');
+    return null;
+  }
+  return { changer: true, g: null };
+}
 /* Le bâton du doigt : la moitié gauche de l'écran ; là où le doigt se pose, c'est le centre. */
 function brancherDoigt() {
+  const point = ev => ({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY });
   canvas.addEventListener('pointerdown', ev => {
     if (reprise && reprise.attente <= 0) { clique = true; return; }
     if (ev.pointerType === 'mouse') return;
     auDoigt = true;
-    if (doigt) return;
-    doigt = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, trace: [{ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }] };
-    canvas.setPointerCapture(ev.pointerId);
+    if (!uneMain()) { const q = rondProche(ev.clientX, ev.clientY); if (q) { presser(q, ev.pointerId, true); return; } }
+    if (doigt) { if (uneMain() && !second) second = { id: ev.pointerId, trace: [point(ev)] }; return; }
+    doigt = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, trace: [point(ev)] };
+    try { canvas.setPointerCapture(ev.pointerId); } catch { /* un pointeur déjà levé */ }
   });
-  canvas.addEventListener('pointermove', ev => { if (doigt && ev.pointerId === doigt.id) { doigt.x = ev.clientX; doigt.y = ev.clientY; doigt.trace.push({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }); if (doigt.trace.length > 12) doigt.trace.shift(); } });
-  const lacher = ev => {
-    if (!doigt || ev.pointerId !== doigt.id) return;
-    const eq = etat && etat.humains[0], ctl = etat && etat.controles[eq], moi = ctl && etat.patineurs.find(q => q.id === ctl);
-    // À la mise en jeu, lever le doigt (ou toucher l'écran) prend la rondelle à la chute.
-    if (moi && uneMain() && !pause && etat.mej) relachement = { passe: true, g: null };
-    else if (moi && uneMain() && !pause && !(etat.match && etat.arret)) {
-      const R = etat.rondelle, a = etat.equipes[eq].attaque;
-      // où pointait le bâton en quittant l'écran (posé sans glisser : nulle part), et à quelle vitesse filait le doigt
-      const bx = (doigt.x - doigt.x0) / 48, by = (doigt.y - doigt.y0) / 48, mb = Math.hypot(bx, by);
-      const g = mb > 0.3 ? versGlace(bx / mb, by / mb) : null;
-      if (R.porteur === ctl) {
-        const lm = lame(moi), ang = g ? Math.atan2(g.y, g.x) : 0;
-        const allie = !!g && etat.patineurs.some(q => q.surGlace && q.equipe === eq && q.id !== ctl && q.auSol <= 0 && Math.abs(plier(Math.atan2(q.y - lm.y, q.x - lm.x) - ang)) <= PASSE.pointe);
-        const d0 = doigt.trace.find(q => ev.timeStamp - q.t <= UNE_MAIN.fenetre) || doigt.trace[doigt.trace.length - 1];
-        const file = Math.hypot(ev.clientX - d0.x, ev.clientY - d0.y) / Math.max(1, ev.timeStamp - d0.t);
-        relachement = g && g.x * a > 0.3 && moi.x * a > 0 && !allie ? { tir: true, force: Math.min(1, file / UNE_MAIN.fort), g } : { passe: true, g };
-      } else {
-        const p = R.porteur ? etat.patineurs.find(q => q.id === R.porteur) : null, d = p ? Math.hypot(p.x - moi.x, p.y - moi.y) : 0;
-        // la passe roule vers celui que tu tiens (`recoitUnePasse`) : chez eux, le tir sur réception ; ailleurs, elle repart aussitôt (le une-deux)
-        relachement = recoitUnePasse(etat, moi) ? (moi.x * a > BLEUE ? { tir: true, force: 1, g } : { passe: true, g })
-          : p && p.equipe !== eq && d < UNE_MAIN.pres ? { echec: true, vers: p.id, g: { x: (p.x - moi.x) / (d || 1), y: (p.y - moi.y) / (d || 1) } }
-          // déjà celui qui y sera le premier : le pouce qui se replace ne te donne pas un moins bien placé (17 fois sur 27 avant)
-          : premiersArrives(etat, eq)[0] === ctl ? null : { changer: true, g: null };
-      }
+  canvas.addEventListener('pointermove', ev => {
+    const d = doigt && ev.pointerId === doigt.id ? doigt : second && ev.pointerId === second.id ? second : null;
+    if (!d) return;
+    if (d === doigt) { doigt.x = ev.clientX; doigt.y = ev.clientY; }
+    d.trace.push(point(ev)); if (d.trace.length > 12) d.trace.shift();
+  });
+  canvas.addEventListener('pointerup', ev => {
+    if (relacherLeBouton(ev.pointerId)) return;
+    if (second && ev.pointerId === second.id) {
+      // le deuxième doigt : son toucher agit vers où le bâton du premier pointe ; le premier patine encore
+      if (uneMain() && doigt) relachement = gesteAuLever({ x0: doigt.x0, y0: doigt.y0, x: doigt.x, y: doigt.y, trace: second.trace }, ev);
+      second = null;
+      return;
     }
+    if (!doigt || ev.pointerId !== doigt.id) return;
+    if (uneMain()) relachement = gesteAuLever(doigt, ev);
     doigt = null;
-  };
-  canvas.addEventListener('pointerup', lacher);
-  canvas.addEventListener('pointercancel', lacher);
+  });
+  // un doigt que le système reprend (un geste du téléphone) ne joue rien
+  canvas.addEventListener('pointercancel', ev => {
+    relacherLeBouton(ev.pointerId);
+    if (second && ev.pointerId === second.id) second = null;
+    if (doigt && ev.pointerId === doigt.id) doigt = null;
+  });
   for (const b of el.querySelectorAll('[data-doigt]')) {
     const quoi = b.dataset.doigt;
-    b.addEventListener('pointerdown', ev => { boutons[quoi] = true; ev.preventDefault(); if (ev.pointerType !== 'mouse' && etat) { auDoigt = true; vibrer(etat.humains[0], 'bouton'); } });
-    const fin = () => { boutons[quoi] = false; };
-    b.addEventListener('pointerup', fin);
-    b.addEventListener('pointercancel', fin);
-    b.addEventListener('pointerleave', fin);
+    b.addEventListener('pointerdown', ev => { ev.preventDefault(); presser(quoi, ev.pointerId, ev.pointerType !== 'mouse'); });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, ev => relacherLeBouton(ev.pointerId));
   }
 }
 
@@ -666,8 +734,9 @@ function entrees() {
         if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); }
       }
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
-      passe = passe || touche.passe || boutons.passe; tir = tir || touche.tir || boutons.tir; echec = echec || touche.echec || boutons.echec;
-      changer = changer || touche.changer || boutons.changer; recul = recul || touche.recul;
+      // un bouton touché compte jusqu'à ce qu'un pas du moteur l'ait vu (`appuis`), même levé avant l'image
+      passe = passe || touche.passe || boutons.passe || !!appuis.passe; tir = tir || touche.tir || boutons.tir || !!appuis.tir; echec = echec || touche.echec || boutons.echec || !!appuis.echec;
+      changer = changer || touche.changer || boutons.changer || !!appuis.changer; recul = recul || touche.recul;
       // le coup de doigt : le geste part au premier pas du moteur (la boucle l'efface alors)
       if (relachement) {
         tir = tir || !!relachement.tir; passe = passe || !!relachement.passe; echec = echec || !!relachement.echec; changer = changer || !!relachement.changer;
@@ -725,6 +794,8 @@ const HAPTIQUE = {
   butPour: [1, 0.8, 420, [60, 50, 60, 50, 140]],
   butContre: [0.4, 0.8, 300, 50],
   bouton: [0, 0, 0, 6],                     // un piton du doigt sous ton pouce
+  elan: [0.2, 0.3, 40, 12],                 // ton élan de mise en échec part
+  refus: [0.35, 0.1, 60, [10, 40, 10]],     // ton geste n'est pas permis à cet instant : deux coups courts et sourds, jamais rien
 };
 let auDoigt = false;      // le téléphone vibre seulement quand on joue au doigt
 function vibrer(eq, quoi) {
@@ -739,7 +810,10 @@ function vibrer(eq, quoi) {
   // Au doigt, c'est le premier humain qui tient le téléphone.
   if (!p && auDoigt && etat && eq === etat.humains[0] && navigator.vibrate) { try { navigator.vibrate(motif); } catch { /* un appareil sans vibreur */ } }
 }
-const tonJoueur = id => !!etat && Object.values(etat.controles).includes(id);
+// ton joueur : celui que tu tiens, ou que tu tenais au début de l'image — un coéquipier qui prend le rebond de ton tir dans la même
+// image devient ton joueur, et la vibration de ton tir se perdait (le raté « pendant qu'une passe arrivait » de `essai_glace_doigt`)
+let tenusAvant = [];
+const tonJoueur = id => !!etat && (Object.values(etat.controles).includes(id) || tenusAvant.includes(id));
 const equipeDe = id => { const s = etat.patineurs.find(p => p.id === id); return s ? s.equipe : null; };
 
 /* ---------- la boucle ---------- */
@@ -765,8 +839,9 @@ function boucle(now) {
   // Le coup de doigt attend un pas du moteur : à 120 Hz, une image sur quatre n'en fait aucun, et le geste s'y perdait
   // (comme pendant l'arrêt sur image) ; en pause, il ne vaut plus.
   const tAvant = etat.t;
+  tenusAvant = Object.values(etat.controles).filter(Boolean);
   const ev = pause || gel > 0 ? [] : avancer(etat, e, dt);
-  if (pause || etat.t !== tAvant) relachement = null;
+  if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
     arbitreVisuel = placerArbitre(arbitreVisuel, etat.rondelle, corpsDeGlace(etat), { L, W, COIN }, dt);
     garderImage(now);
@@ -786,13 +861,13 @@ function boucle(now) {
     else if (v.type === 'degagement') flash = { mot: 'Dégagement refusé', reste: 1.2 };
     else if (v.type === 'butRefuse') { flash = { mot: `But refusé · ${nomDe(v.qui)} ${v.genre === 'poussée du patin' ? 'l\'a poussée du patin' : 'a gêné le gardien'}`, reste: 2.6 }; secousse = { t0: now, dur: 200, amp: 2 }; }
     else if (v.type === 'vitre') flash = { mot: 'Par-dessus la vitre', reste: 1.2 };
-    else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · 2 min${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
+    else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · ${Math.round(mineure(etat.match))} s${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
     else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'bloc' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecRecu');
     else if (v.type === 'rudesse') secousse = { t0: now, dur: 120, amp: 2 };
     else if (v.type === 'gants') { secousse = { t0: now, dur: 250, amp: 3 }; for (const eq of etat.humains) vibrer(eq, 'echecRecu'); }
     else if (v.type === 'coup') { secousse = { t0: now, dur: 90, amp: 2 }; if (tonJoueur(v.qui)) vibrer(v.equipe, 'echecDonne'); }
-    else if (v.type === 'bagarre') flash = { mot: `${v.gagnant ? `${nomDe(v[v.gagnant])} gagne la bagarre` : 'Bagarre nulle'} · ${BAGARRE.minutes} min chacun`, reste: 2.4 };
+    else if (v.type === 'bagarre') flash = { mot: `${v.gagnant ? `${nomDe(v[v.gagnant])} gagne la bagarre` : 'Bagarre nulle'} · ${Math.round(mineure(etat.match) * PUNITION.majeure)} s chacun`, reste: 2.4 };
     else if (v.type === 'tirpunition') flash = { mot: `Tir de punition, ${nomDe(v.qui)}`, reste: 2.2 };
     else if (v.type === 'botte' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'periode') { flash = { mot: etat.match.prolongation ? (etat.match.series ? 'Prolongation' : 'Prolongation, 3 contre 3') : `Fin de la ${v.periode}${v.periode === 1 ? 're' : 'e'} période`, reste: 2.5 }; if (!etat.match.fini) ouvrirRideau('entracte', v.periode); }
@@ -805,6 +880,8 @@ function boucle(now) {
     else if (v.type === 'passe' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'passe');
     else if (v.type === 'trio') flash = { mot: `Trio ${v.ligne + 1} · jambes ${v.jambes}`, reste: 1.2 };
     else if (v.type === 'harpon' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
+    else if (v.type === 'elan' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'elan');
+    else if (v.type === 'refus' && tonJoueur(v.qui)) { vibrer(equipeDe(v.qui), 'refus'); coupDeGlace('refus'); }
     else if (v.type === 'remise') trace = [];
     else if (v.type === 'fin') finDuMatch();
   }

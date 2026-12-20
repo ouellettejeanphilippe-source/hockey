@@ -70,7 +70,8 @@ export const RUN = {
   BONIS: { PART: 0.5, JETONS: 3 },  // le gars des bonis : ton mieux payé compte cette part ; chacun de ses buts coûte ces jetons
   AVANCE: { JETONS: 40, RETENUE: 3_000_000 }, // l'avance sur salaire : ces jetons au départ, cet espace retenu toute la saison                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
-  REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
+  REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },
+  DEPART: { BANDE: [0, 0.25] },   // le cartable de départ d'un cartable vide : un club-saison modeste, sous la bande de la ligue (JP, 19 déc. 2026)   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
   ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
@@ -144,9 +145,12 @@ function rangDeSalaire(donnees, p) {
   while (fin < t.length && t[fin] === x) fin++;
   return t.length > 1 ? Math.min(1, ((bas + Math.max(bas, fin - 1)) / 2) / (t.length - 1)) : 0.5;
 }
+/* Un joueur fourni par le cartable de départ (JP, 19 déc. 2026 : *fournis au plancher*) : avant le repêchage, tout son club ; ensuite, ceux qui sont entrés. */
+const estFourni = (R, k) => !!R.depart && (R.imposes.includes(k) || (!R.rep && R.depart.cles.includes(k)));
 export function prixDe(S, p) {
   if (!p) return 0;
   const k = getPlayerKey(p);
+  if (estFourni(S.R, k)) return RUN.REPECHAGE.PLANCHER;
   if (!S.prix.has(k)) {
     const r = rangDeSalaire(S.donnees, p), i = Math.max(1, ECHELLE.findIndex(([q]) => q >= r));
     const [q0, m0] = ECHELLE[i - 1], [q1, m1] = ECHELLE[i];
@@ -312,11 +316,23 @@ function imposerLeCartable(S, cles) {
   }
   rebatir(S);
 }
+/*
+ * LE CARTABLE DE DÉPART (JP, 19 déc. 2026, sur carte : *cartable de départ*). Un cartable vide (la toute première run) ne fait
+ * plus repêcher vingt-trois joueurs : un club-saison modeste, tiré de la graine sous la bande de la ligue (`RUN.DEPART`), sert
+ * de cartable, et ses joueurs s'imposent comme ceux d'un cartable, à l'édition Base, **au salaire du plancher** (JP, 19 déc.
+ * 2026 : *fournis au plancher* ; à plein salaire, sous la retenue du club poche, dix à treize tenaient et la première run
+ * faisait les séries 1 fois sur 64 : `estFourni`, `prixDe`). Six tours restent.
+ */
+function cartableDeDepart(S) {
+  const c = pigeDans(dansLaBande(S.clubs, RUN.DEPART.BANDE), S.R.graine, 'depart'), cles = c.pool.map(getPlayerKey);
+  S.R.depart = { s: c.s, t: c.t, cles };
+  return cles;
+}
 /* Les trois pièces parmi lesquelles la première du départ se choisit (V33 : « Une pièce de départ au choix »), avant la run. */
 export const piecesDuDepart = (coach, graine) => piecesOffertes({ banc: [PIECE_DU_COACH[coach]] }, String(graine), 'depart:0');
 /* Refaire le tirage (V33) : une fois par run, avant le premier tour repêché. La coquille recrée la run, `retire` posé. */
 export const peutRetirer = S => { const R = S.R, X = controleDe(R); return X.retirage && !X.retire && R.phase === 'repechage' && R.imposes.length > 0 && R.rep.tour === R.rep.debut; };
-export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false, saison = null, posee = null }) {
+export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, numero = 1, exigence = 0, cartable = [], controle = null, piece = null, cartes = false, saison = null, posee = null, depart = false }) {
   if (posee === 'avance') jetons += RUN.AVANCE.JETONS;
   const E = exigencesDe(exigence);
   const S = seanceVide(donnees, {
@@ -331,7 +347,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
   rebatir(S);
   // Ses deux pièces de banc, tirées pour toi : la première offerte de chaque tirage ; la première, choisie parmi trois quand le contrôle le permet.
   for (let k = 0; k < RUN.PIECES_DU_DEPART; k++) { const o = piecesOffertes(S.toi.perso, S.R.graine, `depart:${k}`); S.R.banc = poserLaPiece(S.R.banc, !k && o.includes(piece) ? piece : o[0]); rebatir(S); }
-  imposerLeCartable(S, cartable);
+  imposerLeCartable(S, cartable.length ? cartable : depart ? cartableDeDepart(S) : []);
   const n = effectifDe(S).length;
   S.R.rep = { tour: n, debut: n, relances: controleDe(S.R).relances, k: 0 };
   tirerLeVestiaire(S);
@@ -2536,6 +2552,16 @@ function conclureLeMatchDeSerie(S, res) {
 const medaillesDeLaCaisse = R => Math.floor(Math.max(0, R.jetons || 0) / RUN.JETONS_PAR_MEDAILLE);
 export const medaillesDe = (R, rondes = R.series ? R.series.faites.length : 0, coupe = false) => Math.round(((R.quarts || R.actes || []).reduce((a, x) => a + (x.medailles || 0), 0) + ecussonsDesSeries(rondes, coupe)) * reglesDe(R).prime) + medaillesDeLaCaisse(R);
 /*
+ * DE COMBIEN LA SAISON EST RATÉE (l'audit des modes, 19 déc. 2026 : la défaite ne disait jamais « presque ») : hors des
+ * seize, les points qui te séparent du dernier club des séries (0 : à égalité, battu au bris) ; null en séries, dedans, ou
+ * quand la règle de saison classe au pourcentage (des points n'y diraient pas l'écart).
+ */
+function retardDesSeries(S) {
+  const R = S.R;
+  if (!R.ligue || R.series || regleDeSaison(R).tri === 'pourcentage' || rangDe(S, 0) <= RUN.LIGUE.PLACES) return null;
+  return Math.max(0, pointsDe(R.ligue.fiches[classement(S)[RUN.LIGUE.PLACES - 1]], R) - pointsDe(R.ligue.fiches[0], R));
+}
+/*
  * LA FIN DE LA RUN : sa cause ('congedie' — plus de cœur —, 'saison' — hors des seize —, 'serie', 'coupe', 'quitte'), ses
  * médailles. `garder` : la fin arrive pendant qu'un match se conclut ; son résultat se montre d'abord.
  */
@@ -2543,7 +2569,7 @@ export function finir(S, cause, { garder = false } = {}) {
   const R = S.R, rondes = R.series ? R.series.faites.length : 0, coupe = cause === 'coupe';
   // La Coupe se grave sur chaque carte de l'effectif qui la gagne.
   if (coupe) R.galons = [...(R.galons || []), ...effectifDe(S).map(j => ({ k: getPlayerKey(j), n: j.n, type: 'coupe' }))];
-  R.fin = { cause, rondes, coupe, medailles: medaillesDe(R, rondes, coupe), caisse: medaillesDeLaCaisse(R), matchs: R.matchs.length, rang: R.ligue ? rangDe(S, 0) : null, pts: R.ligue ? pointsDe(R.ligue.fiches[0], R) : 0 };
+  R.fin = { cause, rondes, coupe, medailles: medaillesDe(R, rondes, coupe), caisse: medaillesDeLaCaisse(R), matchs: R.matchs.length, rang: R.ligue ? rangDe(S, 0) : null, pts: R.ligue ? pointsDe(R.ligue.fiches[0], R) : 0, retard: retardDesSeries(S) };
   if (!garder) R.phase = 'fin';
   figer(S);
   return R.phase;

@@ -219,7 +219,7 @@ export function sceneRepechage(S, V) {
   return `${entete('Le repêchage', `Tour ${rep.tour - debut + 1} de ${23 - debut}`, `<span class="rn-cible"><b>${money(Math.max(0, R.plafond - RUN.ESPACE - masseDe(S)))}</b><small>À dépenser</small></span>`)}${comptoir('repechage',
     `<div class="rn-plaque">${rep.secours ? '' : logo(rep.club.t, 46, rep.club)}<div class="rn-nom">${rep.secours ? 'Les joueurs autonomes' : esc(clubMot(rep.club))}<small>Ce tour : ${money(Math.max(0, budgetDuTour(S)))} au plus</small></div></div>${grille}`,
     `${leChoisi(S, choisi, 'Personne ici ne tient dans le budget de ce tour. Relance la roulette.')}
-    <section class="rn-panneau rn-tonclub">${R.banc.length ? `<div class="rn-enlignes">${bancEnLignes(S)}</div>` : ''}<div class="rn-k">Ton club${R.imposes.length ? ` · ${R.imposes.length} de ton cartable` : ''}</div>
+    <section class="rn-panneau rn-tonclub">${R.banc.length ? `<div class="rn-enlignes">${bancEnLignes(S)}</div>` : ''}<div class="rn-k">Ton club${R.imposes.length ? ` · ${R.imposes.length} ${R.depart ? `fournis par ${esc(clubMot(R.depart))}` : 'de ton cartable'}` : ''}</div>
       ${miens.length ? [['F', 'Avants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([g, mot]) => `<div class="rn-t"><span class="rn-gris">${mot} ${n[g]} ·</span> ${miens.filter(p => groupeDe(p) === g).map(p => esc(court(p))).join(', ') || '—'}</div>`).join('') : '<div class="rn-t rn-gris">Ton cartable est vide : cette run, tu repêches tout ton club.</div>'}</section>`)}
   ${bas(peutRetirer(S) ? bt('Refaire le tirage', 'retirer', { petit: 'Une fois par run' }) : '', bt('Relancer', 'relancer-roulette', { petit: rep.secours ? 'Plus de vestiaire' : `Il t'en reste ${rep.relances}`, off: rep.relances <= 0 || !!rep.secours }), bt(choisi ? `Repêcher ${esc(court(choisi.p))}` : 'Repêcher', 'repecher', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
 }
@@ -859,7 +859,7 @@ function pageCeSoir(S, V) {
   // LA BÊTA (V35, § 3.3) : un soir ordinaire au choix, « Simuler » (le match d'aujourd'hui) ou « Au match » aux cartes ; un gros match, aux cartes seulement.
   const jouer = !R.cartes ? [bt(duel ? 'Au combat' : 'Au match', 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: petit(paie) })]
     : duel ? [bt('Au combat', 'jouer-cartes', { cls: 'rn-combat', off: !c.chance, petit: petit(paie) })]
-      : [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · 8 à 11 arrêts') })];
+      : [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · environ 9 arrêts') })];
   const pied = bas(...(serie ? [bt('Le tableau', 'retour-tableau')] : []), ...jouer);
   const vues = duel ? [...VUES_DES_CLUBS, ['duel', 'Le duel']] : VUES_DES_CLUBS, vue = vues.some(x => x[0] === V.vue) ? V.vue : null;
   const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle), surveiller = surveillerHtml(S, T, vedette), leurs = leurAlignement(S, club, jeu);
@@ -1018,7 +1018,7 @@ function cartesDeLaPochette(S, J) {
     const C = CARTES_JEU[c.cle], g = P.gardees.includes(i), q = porteurChezToi(S, c.cle);
     return `<button type="button" class="rn-carte-p${g ? ' rn-on' : ''}" aria-pressed="${g}" data-a="garder-carte" data-v="${i}"><span class="rn-entete"><b>${C.ico} ${esc(C.nom)}</b><span class="rn-or">${'◆'.repeat(C.niveau || 1)}</span></span><span class="rn-t">${esc(C.texte)}</span>${q ? `<span class="rn-t ${q.personne ? 'rn-gris' : 'rn-vert'}">Chez toi : ${esc(q.texte)}</span>` : ''}<em class="${g ? 'rn-vert' : 'rn-gris'}">${g ? (c.auPaquet ? 'Gardée · au paquet' : 'Gardée · à l\'atelier, ton paquet est plein') : 'Touche pour la garder'}</em></button>`;
   };
-  return `<div class="rn-k rn-entete"><span>Ses cartes</span><span>Paquet : ${placesDeRun(S.R)} / ${COL_JEU.PAQUET_MAX}</span></div><div class="rn-cartes-p">${P.cartes.map(une).join('')}</div>`;
+  return `<div class="rn-k rn-entete"><span>Ses cartes</span><span>Paquet : ${placesDeRun(S.R)} / ${COL_JEU.PAQUET_MAX}</span></div><div class="rn-cartes-p" data-defile="cartes-p">${P.cartes.map(une).join('')}</div>`;
 }
 const statsDuJoueur = p => (p.p === 'G' ? [['Victoires', p.w || 0, x => x], ['% d\'arrêts', p.sv || 0, pct3], ['Matchs', p.gp || 0, x => x]]
   : [['Points / match', (p.pt ?? (p.g || 0) + (p.a || 0)) / Math.max(1, p.gp), x => x.toFixed(2).replace('.', ',')], ['Tirs / match', (p.sh || 0) / Math.max(1, p.gp), x => x.toFixed(1).replace('.', ',')], ['% au tir', p.sh ? (100 * (p.g || 0)) / p.sh : 0, x => `${x.toFixed(1).replace('.', ',')} %`]]);
@@ -1227,12 +1227,17 @@ export function sceneFin(S, V) {
   const series = x ? `<div class="rn-recap"><span>Séries</span><span>${F.coupe ? 'La Coupe' : F.rondes ? `${F.rondes} ronde${F.rondes > 1 ? 's gagnées' : ' gagnée'}` : 'Aucune ronde gagnée'}<small>${x.faites.map(f => `${esc(surnom(f.t))} ${f.w}-${f.l}`).join(', ') || esc(clubMot(clubNo(S, x.moi.adv)))}</small></span><span class="rn-or">+${F.medailles - (F.caisse || 0) - R.quarts.reduce((a, y) => a + y.medailles, 0)}</span></div>` : '';
   const caisse = F.caisse ? `<div class="rn-recap"><span>Caisse</span><span>${R.jetons} jetons qui restent<small>${RUN.JETONS_PAR_MEDAILLE} jetons, une médaille</small></span><span class="rn-or">+${F.caisse}</span></div>` : '';
   const etoile = V.etoile;
-  // Ce qu'on te tend : le verdict de la run et son récit, quart par quart. Ton côté : ce qu'elle te laisse — ton joueur de la saison, tes trois chiffres, le Club où les dépenser.
+  // De combien la saison est ratée (`F.retard`) : la défaite dit « presque ».
+  const presque = F.retard == null ? '' : F.retard ? ` · à ${pluriel(F.retard, 'point')} des séries` : ` · à égalité avec le ${RUN.LIGUE.PLACES}e`;
+  // Ce que la run vient d'acheter (l'audit des modes, 19 déc. 2026) : ses joueurs neufs au cartable, et ce que tes médailles approchent au Contrôle.
+  const A = V.approche, achete = `${V.neufs ? `<div class="rn-t"><span class="rn-vert">${pluriel(V.neufs, 'joueur')} ${V.neufs > 1 ? 'entrent' : 'entre'} à ton cartable</span></div>` : ''}${A ? `<div class="rn-t rn-gris">Au Contrôle : ${A.manque ? `il te manque ${pluriel(A.manque, 'médaille')} pour` : 'de quoi prendre'} <b>${esc(A.nom)}</b>${A.marche > 1 ? `, marche ${A.marche}` : ''}</div>` : ''}`;
+  // Ce qu'on te tend : le verdict de la run et son récit, quart par quart. Ton côté : ce qu'elle te laisse — ton joueur de la saison, tes trois chiffres, ce qu'ils achètent, le Club où les dépenser.
   return `${entete('La fin', `Run ${R.numero} · ${esc(R.coach.n || COACHS[R.coach.cle].nom)}`)}${comptoir('fin',
-    `${chapeau(`<span class="${F.coupe ? 'rn-vert' : 'rn-rg'}">${F.coupe ? 'Tu as gagné' : 'La run est finie'}</span>`, CAUSES[F.cause], 'rn-grand rn-centre')}
+    `${chapeau(`<span class="${F.coupe ? 'rn-vert' : 'rn-rg'}">${F.coupe ? 'Tu as gagné' : 'La run est finie'}</span>`, `${CAUSES[F.cause]}${presque}`, 'rn-grand rn-centre')}
     <section class="rn-panneau">${quarts}${series}${caisse}${!quarts && !series && !caisse ? '<div class="rn-t rn-gris">La saison n\'avait pas commencé.</div>' : ''}</section>`,
     `${etoile ? `<div class="rn-vignette">${carteJ(etoile.p)}<div><div class="rn-k">Ton joueur de la saison</div><div class="rn-h">${esc(etoile.p.n)}</div><div class="rn-t rn-gris rn-pied">${etoile.mot}<br><span class="rn-vert">Sa carte entre à ton cartable</span>${(R.galons || []).length ? `<br><span class="rn-or">🏵 ${R.galons.length} galon${R.galons.length > 1 ? 's gravés' : ' gravé'} cette saison</span>` : ''}</div></div></div>` : ''}
     <div class="rn-cellules"><div><b class="rn-or">${F.medailles}</b><small>Médailles${reglesDe(R).prime > 1 ? ` · ×${String(reglesDe(R).prime).replace('.', ',')}` : ''}</small></div><div><b>${F.rang ? rangTxt(F.rang) : '—'}</b><small>${F.pts} points</small></div><div><b>${F.matchs}</b><small>Matchs joués</small></div></div>
+    ${achete}
     <button type="button" class="rn-bande" data-a="club">Le Club${medailles(V.medailles)}</button>`)}
   ${bas(bt('Menu', 'quitter'), bt('Une run neuve', 'run-neuve', { cls: 'go' }))}`;
 }
