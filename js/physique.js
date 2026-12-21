@@ -471,7 +471,7 @@ export function lame(s) {
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
  * un patineur ordinaire (10).
  */
-export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null } = {}) {
+export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, finition = null, creation = null } = {}) {
   // DES JOUEURS DIFFÉRENCIÉS (JP, 16 déc. 2026, sur carte : *le patin et les mains*) : entre un 4 et un 20, la pointe va de
   // 32 à 38 km/h (`PATIN.ecart`, autour de la cote `PATIN.milieu`), le départ s'écarte du double (`PATIN.ecartDepart`), et
   // le lancer de 15 % de moins à 25 % de plus (`BATON.ecartTir`). Avant : 37 à 40 km/h, le lancer de −12 % à +20 %.
@@ -482,8 +482,10 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     vMax: PATIN.vMax * f * (vitesse ? 1 + PATIN.trait : 1) * (1 + PATIN.ecartPoids * clamp((PATIN.masse - masse) / 20, -1, 1)),
     accel: PATIN.accel * fd,
     tir: 1 + BATON.ecartTir * rang(tir, PATIN.milieu),   // × la vitesse du lancer
-    precision: 1.4 - 0.04 * tir,          // × l'écart de la visée
-    passe: 1.5 - 0.04 * jeu,              // × l'écart de la passe
+    // la précision du lancer et de la passe : la finition et la création du moteur de saison, sur 20 (js/cotes-sur-100.js,
+    // JP, 21 déc. 2026) ; un joueur sans elles (une scène, un robot) garde Tir et Jeu — les mêmes formules
+    precision: 1.4 - 0.04 * (finition ?? tir),   // × l'écart de la visée
+    passe: 1.5 - 0.04 * (creation ?? jeu),       // × l'écart de la passe
     mej: clamp(jeu, 1, 20) / 20,          // la mise en jeu : sa cote Jeu, sur 20 (`MEJ.jeu`)
     maniement: clamp(jeu, 1, 20) / 20,    // la lame qui part avant le corps (`MANIEMENT`) : sa cote Jeu, sur 20
     defense: defense / 20,                // le harpon

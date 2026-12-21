@@ -2857,7 +2857,7 @@ function lancersRel(p) {
  * Finition d'un joueur, en écart au % de tir de sa ligue. Sous 20 lancers
  * dans sa saison, le rapport ne veut rien dire et on le prend pour moyen.
  */
-function finitionDeSaison(p) {
+export function finitionDeSaison(p) {
   const lancers = p.sh || 0;
   if (lancers < 20) return null;
   const ligue = seasonLancers(p.s)[1];
