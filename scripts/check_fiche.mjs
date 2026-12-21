@@ -15,13 +15,15 @@ import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { shard } from './lib/shards.mjs';
 import { parametresDuPatineur, parametresDuGardien } from '../js/physique.js';
-import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur } from '../js/cotes-sur-100.js';
+import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur, surVingt } from '../js/cotes-sur-100.js';
+import { finitionDeSaison } from '../js/sim.js';
+import { passesRelatives } from '../js/ratings.js';
 
 const source = fs.readFileSync(new URL('../js/physique.js', import.meta.url), 'utf8');
 const lu = new Set([...source.matchAll(/\.p\.(\w+)/g)].map(m => m[1]));
 lu.add('masse');   // la masse passe du paramètre au patineur (`patineur`, js/physique.js : `masse: p.masse`), lue en échec
-const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1 };
-const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15 };
+const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1, finition: 10, creation: 10 };
+const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15 };
 const bouge = (param, cle, ligne) => {
   const fautes = [];
   for (const p of ligne.params) {
@@ -59,4 +61,16 @@ if (wg) informer('Wayne Gretzky, 1984-85', dire(wg));
 if (pr) informer('Patrick Roy, 1993-94', dire(pr));
 exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits dits', !!wg && !!pr && [...wg.cotes, ...pr.cotes].every(c => Number.isInteger(c.n) && c.n >= 40 && c.n <= 99) && wg.faits.some(f => f.mot === 'Poids') && pr.faits.length === 0,
   wg && pr ? `${wg.cotes.length} cotes et ${wg.faits.length} faits ; ${pr.cotes.length} cote de gardien` : 'introuvables');
-verdict('Sur glace — une cote affichée est jouée');
+// LES COTES DU MOTEUR DE SAISON (JP, 21 déc. 2026 : la même cote pour le même geste dans les trois modes) : la précision vient de
+// la finition (`finitionDeSaison`), la passe de la création (`passesRelatives`) — et, chez de vrais joueurs d'une même saison, le
+// meilleur finisseur vise plus juste que le pire, le meilleur passeur passe plus juste que le pire
+{
+  const e = shard('2003-04'), J = e.players.filter(p => p.p !== 'G' && (p.gp || 0) >= 40 && (p.sh || 0) >= 60), lus = J.map(p => ({ p, j: lireLeJoueur(p, e.players) }));
+  const par = (k, f) => lus.slice().sort((a, b) => a.j[k] - b.j[k]).filter((x, i, l) => i === 0 || i === l.length - 1).map(x => ({ ...x, q: parametresDuPatineur(x.j)[f] }));
+  const [pf, mf] = par('finition', 'precision'), [pc, mc] = par('creation', 'passe');
+  const memes = lus.every(({ p, j }) => j.finition === surVingt(finitionDeSaison(p)) && j.creation === surVingt(passesRelatives(p)));
+  exiger('la précision et la passe viennent du moteur de saison (sa finition, sa création), et le meilleur vise et passe plus juste que le pire',
+    memes && mf.q < pf.q && mc.q < pc.q,
+    `${mf.p.n} ${mf.j.finition} sur 20, écart ×${mf.q.toFixed(2)} contre ${pf.p.n} ${pf.j.finition}, ×${pf.q.toFixed(2)} ; ${mc.p.n} ${mc.j.creation}, passe ×${mc.q.toFixed(2)} contre ${pc.p.n} ${pc.j.creation}, ×${pc.q.toFixed(2)}`);
+}
+verdict('Sur glace - une cote affichée est jouée');

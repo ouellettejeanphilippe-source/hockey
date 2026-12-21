@@ -32,7 +32,8 @@ function ligue(seed, n = 32) {
     if (un[0].length < 12 || un[1].length < 6 || un[2].length < 2) continue;
     vus.add(`${sh.season}|${tag}`);
     const p = un.flat().map(y => ({ ...y })); p.forEach(registerHiddenRatings);
-    out.push(createTeam(`${tag} ${sh.season}`, tag, autoRoster(p), { season: sh.season }));
+    // un club du Rogue, bâti comme le Rogue le bâtit (`batir`, js/run.js) : sans la règle des matchs au club (JP, 20 déc. 2026 : « Non, pas dans le Rogue »)
+    const t = createTeam(`${tag} ${sh.season}`, tag, autoRoster(p, new Set(), { parClub: false }), { season: sh.season }); t.sansParClub = true; out.push(t);
   }
   return out;
 }
