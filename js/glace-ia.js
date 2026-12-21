@@ -128,7 +128,9 @@ function couloirOuvert(x0, y0, x1, y1, adv, marge = 1.2, jusqua = 1, depuis = 0.
  * avec la vitesse de l'attaquant (il recule avant qu'on le dépasse, pas après) ; quand la règle le tire en arrière, il
  * glisse aussi vers le couloir de cet attaquant. `marge` : la profondeur qu'il peut laisser de plus (pincer en zone).
  */
-export const ECART_D = { base: 3, parVitesse: 1.2, couloir: 0.5 };
+// 8 et 2 depuis le 21 déc. 2026 (5 et 1,6 à la tranche 2 de la V39 ; 3 et 1,2 avant) : refusionnée avec les stratégies de #609, les
+// échappées accordées à l'humain simulé, 60 matchs, l'Équilibrée 2,8 sur main, 1,7 à 7 et 1,6, 1,5 à 8 et 2.
+export const ECART_D = { base: 8, parVitesse: 2, couloir: 0.5 };
 /*
  * LES STRATÉGIES D'ÉQUIPE (JP, 2 nov. : *des joueurs qui se positionnent à de vrais endroits de systèmes défensifs, avec
  * des stratégies à la NHL* ; le 20 déc. 2026, sur carte : *4 stratégies*). Trois réglages d'un club : l'échec avant —
@@ -140,7 +142,7 @@ export const ECART_D = { base: 3, parVitesse: 1.2, couloir: 0.5 };
  * L'Offensive (deux avants au filet) est partie le 20 déc. 2026 : mesurée, elle ne changeait rien qui sorte du bruit.
  */
 export const STRATEGIES = {
-  equilibree: { echecAvant: '2-1-2', zone: 'essaim', pince: 3 },
+  equilibree: { echecAvant: '2-1-2', zone: 'essaim', pince: 1 },   // 3 avant la V39 (tranche 2) : ses défenseurs pinçaient, et les échappées en naissaient
   echecAvant: { echecAvant: 'agressif', zone: 'essaim', pince: 3 },
   trappe: { echecAvant: 'trappe', zone: 'essaim', pince: 0.5 },
   defensive: { echecAvant: '1-2-2', zone: 'boite', pince: 0.5 },
@@ -210,7 +212,7 @@ export function styleDuClub(tag, joueurs) {
  * passés, à 8,9 m/s contre 5,4 : ils reculaient à reculons. Le porteur qui vient à `RECULONS` m/s ou plus, le défenseur se
  * retourne et patine de face. Essayé par-dessus et écarté : un écart plus grand (`ECART_D` 4 et 1,7), sans effet mesuré.
  */
-const RECULONS = 0.68 * PATIN.vMax;   // m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
+const RECULONS = 0.4 * PATIN.vMax;   // 0,4 depuis le 21 déc. 2026 (0,5 à la tranche 2 de la V39, 0,68 avant) ; m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
 const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défenseur qui contient le porteur, m (et par m/s du porteur)
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
@@ -220,6 +222,9 @@ const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défe
  * de l'axe au plus. (Le turbo, qu'il pressait distancé, est parti le 17 déc. 2026.)
  */
 const REPLI = { depuis: LIGNE_BUT, marge: 0.5, devant: 2.5, couloir: 0.5, large: 8 };
+// LE DÉFENSEUR PRUDENT (V39) : la rondelle libre à plus de `libre` m dans leur zone, il ne la chasse pas (4 à la tranche 2 ; 0, dès
+// leur bleue, depuis le 21 déc. 2026 : refusionné avec #609, 4 laissait 2,5 échappées par match à l'Équilibrée).
+const PRUDENT = { libre: 0 };
 function duBonCote(cible, a, u, adv, marge = 0) {
   let plusLoin = null;
   for (const o of adv) if (!plusLoin || u(o.x) < u(plusLoin.x)) plusLoin = o;
@@ -1080,10 +1085,16 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   const trappe = leurs && st.echecAvant === 'trappe' && !notreZone;
   const deuxieme = agressif ? ordre.find(m => m !== ordre[0] && m.poste !== 'D') : null;
   const ralentit = trappe ? ordre.find(m => m.poste !== 'D') || ordre[0] : null;
+  // LE DÉFENSEUR PRUDENT (V39, tranche 2 ; JP, 20 déc. 2026 : *environ une échappée par club et par match*) : la rondelle
+  // libre au fond de leur zone (un retour, un tir dévié), il la laisse aux avants et tient la bleue. Mesuré : les échappées
+  // naissaient d'abord d'un tir ou d'un vol chez eux, les défenseurs encore lancés vers leur filet à eux, à 5 m/s.
+  const prudent = s.poste === 'D' && !porteur && u(R.x) > BLEUE + PRUDENT.libre && miens.some(m => m.poste !== 'D' && m.auSol <= 0);
+  // Il vaut dans chaque stratégie : il ne joue que sur la rondelle LIBRE ; l'échec avant agressif et la trappe, eux, sur un PORTEUR
+  // adverse (le deuxième qui presse est un avant) : l'agressif reste agressif sur le porteur, ses défenseurs pincent (`pince`).
   const chasse = desavantage ? (rang === 0 && (dansLeCarre || !porteur))
     : recul ? rang === 0 && !porteur && tempsVers(s) < AVANTAGE.libre
       : trappe ? s === ralentit
-        : (rang === 0 || (!porteur && rang === 1 && !versLeFilet) || s === deuxieme);
+        : !prudent && (rang === 0 || (!porteur && rang === 1 && !versLeFilet) || s === deuxieme);
   // LA LECTURE (`LECTURE`) : sur le porteur qui vient de la prendre, ou sur le receveur d'une passe qu'on ne coupera pas avant lui,
   // le chasseur et ceux qui sont à `portee` m de lui tiennent leur écart : entre lui et notre filet, à la distance où l'on est.
   const lu = !desavantage && lecture(etat, s, porteur, adv, tempsVers);
