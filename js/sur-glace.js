@@ -2263,9 +2263,38 @@ function gardien(Gd, now) {
   if (Gd.retire) return;
   const R = etat.rondelle;
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
-  gesteSurGlace(Gd, Gd.pose || poseDuGardien(Gd, now), 2 * directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4), true);
+  const pose = Gd.pose || poseDuGardien(Gd, now), dir = 2 * directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4);
+  const g = GESTE_GARDIEN[pose.replace(/\d+$/, '')], t = Number(pose.replace(/\D/g, '')) || 1;
+  if (g) gesteSurGlace(Gd, g.planche(t), dir, true, g.penche(Gd, t)); else gesteSurGlace(Gd, pose, dir, true);
 }
-const poseDuGardien = (Gd, now) => (Gd.plonge > 0 || Gd.auSol > 0 ? (Gd.plongeCote * Gd.sens > 0 ? 'mitaine' : 'bloqueur') : Gd.papillon > 0 ? 'papillon' : Gd.anim && now - Gd.anim < 450 ? Gd.animPose || 'papillon' : 'garde');
+/*
+ * LE GARDIEN EN TEMPS (le lot 4 ; JP, 20 déc. 2026 : « Le mouvement d'abord ») : la glisse latérale (`gglisse` : la garde
+ * penchée vers où il glisse, au-delà de `GARDIEN_TEMPS.glisse` m/s) ; le papillon qui descend (`papillon1` : la garde
+ * tassée, les `descente` premières s), tient (`2`), remonte (`3`, les `remontee` dernières s de `Gd.papillon`) ; l'arrêt
+ * (`mitaine1`… et `bloqueur1`…) : l'élan vers la rondelle sur la garde, l'extension, puis le retour. Tout se lit de ce que
+ * le moteur écrit déjà (`Gd.papillon` décompte `GARDIEN.papillon.duree`, `Gd.anim` date l'arrêt).
+ */
+const GARDIEN_TEMPS = { glisse: 0.5, penche: 0.07, descente: 0.09, remontee: 0.12, elan: 70, extension: 200 };   // m/s ; rad ; s ; ms
+const versLaRondelle = Gd => Math.sign(ecran(etat.rondelle.x, etat.rondelle.y).x - ecran(Gd.x, Gd.y).x) || 1;
+const GESTE_GARDIEN = {
+  gglisse: { planche: () => 'garde', penche: Gd => {
+    const a = ecran(Gd.x, Gd.y), b = ecran(Gd.x + Gd.vx * 0.1, Gd.y + Gd.vy * 0.1);
+    return { rot: GARDIEN_TEMPS.penche * Math.sign(b.x - a.x), tasse: 0.03 };
+  } },
+  papillon: { planche: t => (t === 2 ? 'papillon' : 'garde'), penche: (Gd, t) => (t === 1 ? { tasse: 0.12 } : t === 3 ? { tasse: 0.07 } : null) },
+  mitaine: { planche: t => (t === 1 ? 'garde' : 'mitaine'), penche: (Gd, t) => ({ rot: [0.06, 0.1, 0.03][t - 1] * versLaRondelle(Gd), tasse: t === 1 ? 0.03 : 0 }) },
+  bloqueur: { planche: t => (t === 1 ? 'garde' : 'bloqueur'), penche: (Gd, t) => ({ rot: [0.06, 0.1, 0.03][t - 1] * versLaRondelle(Gd), tasse: t === 1 ? 0.03 : 0 }) },
+};
+function poseDuGardien(Gd, now) {
+  const P = GARDIEN.papillon, T = GARDIEN_TEMPS;
+  if (Gd.plonge > 0 || Gd.auSol > 0) return Gd.plongeCote * Gd.sens > 0 ? 'mitaine2' : 'bloqueur2';
+  if (Gd.papillon > 0) return `papillon${P.duree - Gd.papillon < T.descente ? 1 : Gd.papillon < T.remontee ? 3 : 2}`;
+  if (Gd.anim && now - Gd.anim < 450) {
+    const quoi = Gd.animPose || 'papillon', t = now - Gd.anim;
+    return quoi === 'papillon' ? 'papillon2' : `${quoi}${t < T.elan ? 1 : t < T.extension ? 2 : 3}`;
+  }
+  return Math.hypot(Gd.vx, Gd.vy) > T.glisse ? 'gglisse' : 'garde';
+}
 
 /* ---------- la reprise d'un but (le lot 4, `REPRISE`) ---------- */
 /* Ce qu'on vient de dessiner, gardé : les patineurs sur la glace (leur pose), les gardiens, la rondelle. */
