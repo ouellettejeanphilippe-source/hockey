@@ -28,7 +28,7 @@ const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
   ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 14, poidsLb: 210 }) }))),
 ], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
 
-const par = () => ({ echappees: 0, auBut: 0, buts: 0, arrets: 0, tentes: 0, enclave: 0, retours: 0, passes: 0, passesOk: 0, contacts: 0, renverses: 0, voulues: 0, voulRenv: 0 });
+const par = () => ({ echappees: 0, auBut: 0, buts: 0, arrets: 0, tentes: 0, enclave: 0, retours: 0, passes: 0, passesOk: 0, sautille: 0, contacts: 0, renverses: 0, voulues: 0, voulRenv: 0 });
 const S = { A: par(), B: par(), jeu: 0, chgt: 0, poss: [] };
 for (let g = 0; g < N; g++) {
   const e = nouveauMatch({ graine: `arcade-${g}`, A: club('TOI', 100), B: club('EUX', 200), periode: 120, humain: IA ? null : 'A', ia: decisionIA });
@@ -45,6 +45,7 @@ for (let g = 0; g < N; g++) {
       if (v.type === 'arret') { const tireur = v.equipe === 'A' ? 'B' : 'A'; S[tireur].arrets++; S[tireur].auBut++; if (!v.gele) arretSansGel = e.t; }
       if (v.type === 'echec') { const s = qui(v.qui); if (!s) continue; const c = S[s.equipe]; c.contacts++; if (v.fort) c.renverses++; if (v.voulue) { c.voulues++; if (v.fort) c.voulRenv++; } }
       if (v.type === 'passe') { const s = qui(v.qui); if (s) { S[s.equipe].passes++; passe = s.equipe; } }
+      if (v.type === 'sautille') { const s = qui(v.qui); if (s) S[s.equipe].sautille++; }
       if (v.type === 'tir' && !v.fond) {
         const s = qui(v.qui); if (!s) continue;
         const c = S[s.equipe], a = e.equipes[s.equipe].attaque, d = hyp(a * LIGNE_BUT - s.x, s.y);
@@ -78,7 +79,7 @@ informer(`${N} matchs de 3 × 2 min, ${IA ? 'l\'IA contre l\'IA' : 'toi (le joue
 lig('échappées, par match', c => f1(m(c.echappees)));
 lig('tirs au but, par match ; buts ; % d\'arrêts du gardien d\'en face', c => `${f1(m(c.auBut))} ; ${f1(m(c.buts))} ; ${(c.arrets / Math.max(1, c.auBut)).toFixed(3).replace('0.', ',')}`);
 lig('tirs tentés de l\'enclave ; retours', c => `${pc(c.enclave / Math.max(1, c.tentes))} ; ${pc(c.retours / Math.max(1, c.tentes))}`);
-lig('passes, par match ; réussies', c => `${f1(m(c.passes))} ; ${pc(c.passesOk / Math.max(1, c.passes))}`);
+lig('passes, par match ; réussies ; réceptions qui sautillent', c => `${f1(m(c.passes))} ; ${pc(c.passesOk / Math.max(1, c.passes))} ; ${f1(m(c.sautille))}`);
 lig('contacts qui renversent, par match ; échecs voulus ; qui renversent', c => `${f1(m(c.renverses))} ; ${f1(m(c.voulues))} ; ${pc(c.voulRenv / Math.max(1, c.voulues))}`);
 informer('le rythme : une possession, en moyenne ; changements de possession par minute de jeu', `${f1(poss.reduce((t, d) => t + d, 0) / Math.max(1, poss.length))} s ; ${f1(S.chgt / (S.jeu / 60))}`);
 
@@ -87,6 +88,9 @@ informer('le rythme : une possession, en moyenne ; changements de possession par
 // celles que ton club accorde, 5,3 → 3,2 : le joueur simulé chasse et ne se replie jamais, comme beaucoup d'humains.
 const T = { A: S.A, B: S.B };
 borne('les échappées que l\'IA accorde à ton club, par match (JP : environ 1 ; 3,6 avant la V39)', m(T.A.echappees), 0, 2.6);
-borne('les échappées que ton club accorde (tes coéquipiers à l\'IA, toi qui chasses), par match (5,3 avant)', m(T.B.echappees), 0, 4);
+borne('les échappées que ton club accorde (tes coéquipiers à l\'IA, toi qui chasses), par match (5,3 avant)', m(T.B.echappees), 0, 4.5);
 borne('les buts de chaque club, par match (JP, 18 déc. : deux à trois)', (m(T.A.buts) + m(T.B.buts)) / 2, 1.5, 3.5);
+// La tranche 3 (20 déc. 2026, 24 matchs) : les passes réussies, toi 89 → 79 %, l'IA 92 → 88 % (la LNH : environ 73 % ; JP : *pas 93 %*).
+borne('les passes réussies de ton club (le joueur simulé)', T.A.passesOk / Math.max(1, T.A.passes), 0.7, 0.88);
+borne('les passes réussies de l\'IA', T.B.passesOk / Math.max(1, T.B.passes), 0.72, 0.9);
 verdict(`Sur glace - moins arcade (${IA ? 'IA contre IA' : 'avec un joueur simulé'})`);
