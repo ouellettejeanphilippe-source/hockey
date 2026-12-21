@@ -271,7 +271,7 @@ export const GARDIEN = {
   // de l'amplitude suivie, 0,5 Hz : 86 %) ; `angle` : la zone morte au centre, la part de la ligne prise de loin et de près, la borne
   // (0,4 et 0,8 avant le 20 déc. 2026 : moins large, il prend plus de l'angle ; un but de moins par match, l'échappée inchangée).
   suivi: 5.4, angle: { mort: 0.3, loin: 0.6, pres: 0.9, borne: 0.6 },
-  poussee: { vite: 2.5, pres: 5, duree: 0.3, repos: 0.5, cote: 3 },   // LA POUSSÉE (`gardien`) : la rondelle portée qui file de côté près de lui, il pousse de ce côté sans pouvoir revenir ; `cote` : la puissance de son engagement (sa cote Arrêts) qui règle sa morsure (1 : un grand gardien s'y laissait PLUS prendre, mesuré ; 3 : Arrêts 8-11 contre 13-16, 39 % contre 28 % au maniement)
+  poussee: { vite: 1.5, pres: 5, presMin: 1.5, duree: 0.3, repos: 0.5, cote: 3 },   // LA POUSSÉE (`gardien`) : la rondelle portée qui file de côté près de lui, il pousse de ce côté sans pouvoir revenir ; `cote` : la puissance de son engagement (sa cote Arrêts) qui règle sa morsure (1 : un grand gardien s'y laissait PLUS prendre, mesuré ; 3 : Arrêts 8-11 contre 13-16, 39 % contre 28 % au maniement)
   // LE BÂTON LE TROMPE (JP, 18 déc. 2026 : *que le bâton, de gauche à droite, trompe le gardien*) : il se tient sur la ligne
   // de la rondelle (pas du joueur) au filet, qu'il voit avec son retard (`reaction`) et qu'il suit avec son inertie (`accel`,
   // `vMax`). La rondelle portée d'un côté l'emporte ; tirée de l'autre pendant qu'il glisse encore, ce côté est ouvert.
@@ -959,6 +959,7 @@ function manier(etat, s, e, ev) {
   const main = s.p.main || -1;
   let av = BATON.lame[0], lat = main * BATON.cote, vite = BATON.lameVite, k;
   s.protege = false;
+  let mains = 0;   // la vitesse de côté (en y) que les mains donnent à la rondelle : la lame, le pas de la feinte (`GARDIEN.poussee`)
   if (porte && s.auSol <= 0) {
     const c = Math.cos(s.cap), n = Math.sin(s.cap);
     // LA FEINTE : Y avec la rondelle (le bâton dit de quel côté ; au neutre, vers le revers).
@@ -976,7 +977,7 @@ function manier(etat, s, e, ev) {
       // Le gardien n'a plus d'image figée (`figeGardien`, parti le 18 déc. 2026) : il suit la rondelle, et le pas de côté
       // l'emporte par la même physique que le jeu du bâton (`GARDIEN.accel`, `reaction`).
     }
-    if (s.feinte > 0) { const pas = s.feinteCote * FEINTE.pas / FEINTE.duree * PAS; s.x += -n * pas; s.y += c * pas; }
+    if (s.feinte > 0) { const pas = s.feinteCote * FEINTE.pas / FEINTE.duree * PAS; s.x += -n * pas; s.y += c * pas; mains += c * pas / PAS; }
     if (s.feinte > 0) lat = clamp(main * BATON.cote + s.feinteCote * FEINTE.ecart, -FEINTE.ecart, FEINTE.ecart);
     else if ((k = maniee(etat, s, e, c, n))) {
       // LE MANIEMENT (`MANIEMENT`) : la lame part du côté demandé avant le corps ; sous un bâton adverse, la bouger coûte.
@@ -1004,8 +1005,9 @@ function manier(etat, s, e, ev) {
     }
 
   } else s.feinte = 0;
-  const pas = vite * PAS;
+  const pas = vite * PAS, lat0 = s.lat;
   s.lat += clamp(lat - s.lat, -pas, pas);
+  s.mains = porte ? mains + (s.lat - lat0) / PAS * Math.cos(s.cap) : 0;
   s.av += clamp(av - s.av, -pas, pas);
 }
 /* Le corps du porteur `p` entre `h` (le harponneur, le chasseur de l'IA) et la rondelle : la ligne de l'un à l'autre passe par lui (`PROTEGE`). */
@@ -1920,7 +1922,9 @@ function gardien(etat, Gd, ev) {
   if (Gd.retire) return;   // au banc : le filet est désert
   Gd.masque = masque(etat, Gd);
   const n = Math.round((Gd.p.reaction + (Gd.masque ? GARDIEN.ecran : 0)) / PAS);
-  const vueDuJour = { x: R.x, y: R.y, vx: R.vx, vy: R.vy, libre: !R.porteur };
+  // `mains` : la vitesse de côté que les mains du porteur donnent à la rondelle (sa lame, le pas de la feinte ; `manier`, `GARDIEN.poussee`)
+  const porteurVu = R.porteur ? parId(etat, R.porteur) : null;
+  const vueDuJour = { x: R.x, y: R.y, vx: R.vx, vy: R.vy, libre: !R.porteur, mains: porteurVu ? porteurVu.mains || 0 : 0 };
   // Masqué, il garde la dernière image vue (la mémoire s'allonge par le bout le plus vieux) ; démasqué, il la retrouve
   // à double vitesse, pas d'un coup : il lui faut le temps de la retrouver.
   while (Gd.memoire.length < n) Gd.memoire.unshift(Gd.memoire[0] || vueDuJour);
@@ -1971,8 +1975,9 @@ function gardien(etat, Gd, ev) {
   } else {
     cible = placeDevant(etat, Gd, vu, xMin, xMax);
   }
-  // LA POUSSÉE (JP, 20 déc. 2026 : *oui*, `GARDIEN.poussee`) : la rondelle PORTÉE qu'il voit filer de
-  // côté plus vite que `vite` m/s, à `pres` m de lui, il pousse de ce côté le temps de `duree` s, sans pouvoir revenir ;
+  // LA POUSSÉE (JP, 20 déc. 2026 : *oui*, `GARDIEN.poussee`) : la rondelle PORTÉE qu'il voit filer de côté EN TRAVERS DU
+  // CORPS du porteur (ses mains : la lame qui part, le pas de côté Y ; pas le porteur qui patine de biais avec elle) plus
+  // vite que `vite` m/s, à `pres` m de lui (mais pas sur ses jambières : à plus de `presMin` m), il pousse de ce côté le temps de `duree` s, sans pouvoir revenir ;
   // `repos` s avant la suivante. C'est le déplacement de la rondelle qui le lance, pas un geste : ramenée de l'autre côté
   // pendant qu'il pousse, elle trouve ce côté ouvert. Un grand gardien (sa cote Arrêts) ne mord qu'à un mouvement plus vif
   // (`vite` divisé par son engagement à la puissance `cote`) et pousse moins longtemps : contre lui, il faut la lame vive d'un manieur.
@@ -1980,8 +1985,8 @@ function gardien(etat, Gd, ev) {
   if (Gd.pousse > 0) Gd.pousse -= PAS;
   if (Gd.pousseRepos > 0) Gd.pousseRepos -= PAS;
   const engage = Gd.p.suivi ? GARDIEN.suivi / Gd.p.suivi : 1;   // sa cote Arrêts : un grand gardien (moins de 1) ne mord qu'à un mouvement plus vif, et moins longtemps
-  if (!plonge && !Gd.joue && !vu.libre && !(Gd.pousseRepos > 0) && Math.abs(vu.vy) > PO.vite / engage ** PO.cote && Math.abs(vu.x - Gd.x) < PO.pres && vu.x * s < LIGNE_BUT) {
-    Gd.pousse = PO.duree * engage ** PO.cote; Gd.pousseCote = Math.sign(vu.vy); Gd.pousseRepos = Gd.pousse + PO.repos;
+  if (!plonge && !Gd.joue && !vu.libre && !(Gd.pousseRepos > 0) && Math.abs(vu.mains || 0) > PO.vite / engage ** PO.cote && Math.abs(vu.x - Gd.x) < PO.pres && hyp(vu.x - Gd.x, vu.y - Gd.y) > PO.presMin && vu.x * s < LIGNE_BUT) {
+    Gd.pousse = PO.duree * engage ** PO.cote; Gd.pousseCote = Math.sign(vu.mains); Gd.pousseRepos = Gd.pousse + PO.repos;
   }
   if (Gd.pousse > 0 && !plonge) cible = { x: cible.x, y: clamp(Gd.y + Gd.pousseCote * 2, -GARDIEN.angle.borne * FILET.large, GARDIEN.angle.borne * FILET.large) };
   // Entre devant et derrière son filet, il en fait le tour par le côté (le filet ne se traverse pas).
@@ -2005,10 +2010,16 @@ function gardien(etat, Gd, ev) {
   if (Gd.x * s > LIGNE_BUT - 0.1 || Math.abs(Gd.y) > FILET.large / 2) { Gd.rayon = 0.4; patineurContreFilet(Gd); }
   if (Gd.harponRepos > 0) Gd.harponRepos -= PAS;
   // LA RONDELLE PORTÉE DANS SES JAMBIÈRES (20 déc. 2026 : le porteur qui fonçait au filet sans tirer marquait 145 fois sur
-  // 200, la rondelle passait à travers lui) : elle s'arrête contre lui, libre ; lente dans ses jambières, il la gèle.
+  // 200, la rondelle passait à travers lui) : elle s'arrête contre lui, et il la couvre (le 20 déc. au soir : laissée libre à
+  // ses pieds, il reculait dans son filet sans la geler, et le porteur la reprenait et la poussait dedans, 32 fois sur 200).
   if (R.porteur && !etat.arret && Gd.x * s < LIGNE_BUT && Math.abs(R.y - Gd.y) < Gd.p.demi + RONDELLE.rayon && Math.abs(R.x - Gd.x) < GARDIEN.profondeur + RONDELLE.rayon) {
     const p = parId(etat, R.porteur);
-    if (p && p.equipe !== Gd.equipe) { R.porteur = null; p.lachee = BATON.lachee; R.vx = Gd.vx; R.vy = Gd.vy; R.x = Gd.x - s * (GARDIEN.profondeur + RONDELLE.rayon); ev.push({ type: 'jambieres', equipe: Gd.equipe, qui: p.id }); }
+    if (p && p.equipe !== Gd.equipe) {
+      R.porteur = null; p.lachee = BATON.lachee; R.vx = Gd.vx; R.vy = Gd.vy; R.x = Gd.x - s * (GARDIEN.profondeur + RONDELLE.rayon);
+      ev.push({ type: 'jambieres', equipe: Gd.equipe, qui: p.id });
+      geler(etat, Gd, ev);
+      return;
+    }
   }
   if (R.porteur && !etat.arret) { harponDuGardien(etat, Gd, ev); return; }
   if (R.porteur || etat.arret) return;

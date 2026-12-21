@@ -2309,11 +2309,12 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
       Object.assign(toi, { x: BLEUE + 1, y: y0, cap: 0, vx: 7, vy: 0 }); Object.assign(plot, { x: -(BOUT - 4.5), y: -10, poste0: null });
       const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 7, vy: 0, porteur: 'toi' });
       const ev = [];
-      for (let t = 0; t < 5 && !ev.some(x => x.type === 'but'); t += DT) ev.push(...avancer(e, { toi: { x: 1, y: (y0 * 0.3 - toi.y) * 0.3 } }, DT));
+      // jusqu'au but ou au sifflet (le gel : dans un match, la mise en jeu ; ici, à l'Entraînement, le jeu reprendrait)
+      for (let t = 0; t < 5 && !ev.some(x => x.type === 'but' || x.type === 'gel'); t += DT) ev.push(...avancer(e, { toi: { x: 1, y: (y0 * 0.3 - toi.y) * 0.3 } }, DT));
       if (ev.some(x => x.type === 'but')) buts++;
       if (ev.some(x => x.type === 'jambieres')) jambieres++;
     }
-    exiger('foncer au filet avec la rondelle sans tirer ne marque pas : elle s\'arrête dans ses jambières (145 sur 200 avant le 20 déc. 2026)', buts === 0, `${buts} buts sur 200 ; ${jambieres} fois dans ses jambières`);
+    exiger('foncer au filet avec la rondelle sans tirer ne marque pas : elle s\'arrête dans ses jambières, il la couvre (145 sur 200 avant le 20 déc. 2026)', buts === 0, `${buts} buts sur 200 ; ${jambieres} fois dans ses jambières`);
   }
   // LA TRANSVERSALE : la passe d'un côté à l'autre, le tir sur réception du côté qu'il doit traverser ; contre le tir du même point.
   const transversale = (avecPasse, arrets = 10) => {

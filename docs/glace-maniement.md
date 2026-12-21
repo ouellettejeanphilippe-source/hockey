@@ -3,21 +3,21 @@
 ## 0. Les réponses de JP (le 20 déc. 2026, sur carte) et ce qui est livré
 
 - **Les commandes : aucune neuve.** À la manette *Non, sur stick principal* ; au clavier, aux boutons, à une main *stick gauche*. Le maniement se fait avec LA DIRECTION elle-même, sur tous les supports : avec la rondelle, quand tu changes de direction, la lame (et la rondelle) part tout de suite du côté demandé, jusqu'à 0,7 m, pendant que le corps suit avec son erre de NHL 94. Un aller-retour vif de la direction fait la feinte. Y garde son pas de côté. Le prototype `?baton` (le stick droit, N et M) est parti.
-- **Le gardien qui pousse : oui.** Allumé ; sa cote Arrêts règle sa morsure (au cube de son engagement : à la puissance 1, un grand gardien s'y laissait plus prendre).
-- **Le tir droit en échappée : gardien un peu moins large.** 0,88 m de demi-largeur (19 % au tir droit ; 0,85 donnait 23 % avec la poussée), et il prend plus de l'angle (0,6/0,9) pour rendre un but par match.
+- **Le gardien qui pousse : oui.** Allumé ; il mord sur ce que les MAINS font de la rondelle (la lame, le pas de Y), pas sur un porteur qui patine de biais ; sa cote Arrêts règle sa morsure.
+- **Le tir droit en échappée : gardien un peu moins large.** 0,88 m de demi-largeur (17 % au tir droit), et il prend plus de l'angle (0,6/0,9). La rondelle portée dans ses jambières, il la gèle.
 
-| L'échappée (300 essais) | Avant | Livré |
+| L'échappée (300 essais, l'humain simulé) | Avant | Livré |
 |---|---|---|
-| droit | 0 % | 19 % |
-| la feinte Y | 2 % | 32 % |
-| au maniement (la direction d'un côté puis de l'autre) | 4 % | 34 % |
+| droit, le tir à un coin | 0 % | 17 % |
+| la feinte Y, le tir de l'autre côté | 2 % | 33 % |
+| au maniement (la direction d'un côté puis de l'autre) | 3 % | 24 % |
 
-| Buts par match de 6 min (40 matchs) | Avant | Livré |
+| Buts par match de 6 min (`mesure_arcade` de #606, 40 matchs) | `main` | Livré |
 |---|---|---|
-| l'humain simulé contre l'IA | 3,6 (arrêts ,92) | 7,3 (,82) |
-| l'IA contre l'IA | 4,1 (,91) | 5,9 (,83) |
+| l'IA contre l'IA | 4,1 (arrêts ,89 / ,93) | 6,2 (,82 / ,82) |
+| l'humain simulé contre l'IA | 3,6 (,93 / ,92) | 7,1 (,83 / ,83) |
 
-La conduite : tout droit, la lame ne bouge pas ; au virage, le corps tourne exactement aussi vite qu'avant, et la rondelle part de côté plus tôt (183 ms contre 217). Sous un bâton collé : 9 % de rondelles perdues pour un Jeu 6-11, 2 % pour un 13-18. **Au feel de JP** : si le match est trop ouvert, le levier est la largeur du gardien (docs/decisions.md).
+La conduite : tout droit, la lame ne bouge pas ; au virage, le corps tourne exactement aussi vite qu'avant, et la rondelle part de côté plus tôt (183 ms contre 217). Sous un bâton collé : 9 % de rondelles perdues pour un Jeu 6-11, 2 % pour un 13-18. **Au feel de JP** : le match est plus ouvert (deux à trois buts de plus, presque tous de la largeur) ; si c'est trop, le levier est la largeur du gardien (docs/decisions.md).
 
 Ce qui suit est le devis d'avant les réponses.
 
