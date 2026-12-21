@@ -21,7 +21,8 @@ function centre(b) {
   let sx = 0, sy = 0, n = 0;
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
     const c = b.px[y * b.w + x], r = c & 255, g = (c >> 8) & 255, bl = (c >> 16) & 255;
-    if (r > 235 && g > 205 && g < 240 && bl < 120) { sx += x; sy += y; n++; }
+    // le jaune de l'arc, ou son rouge à bout de souffle (#ff2a2a, plus vif que le rouge des lignes de la glace, #d0021b)
+    if ((r > 235 && g > 205 && g < 240 && bl < 120) || (r > 245 && g > 25 && g < 70 && bl > 25 && bl < 70)) { sx += x; sy += y; n++; }
   }
   return n > 20 ? [sx / n, sy / n] : null;
 }
