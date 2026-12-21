@@ -170,7 +170,8 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  * remesure et rougit s'ils ont dérivé (une saison neuve, une formule qui change).
  */
 export const CALIBRE = {
-  att: [11.53, 0.938], def: [10.93, 1.095], gar: [11.45, 3.668], vit: [10.41, 0.985], rob: [10.09, 1.72], ppJoueurs: [14.4, 1.224], pk: [13.36, 1.852],
+  // remesuré le 20 déc. 2026 : les arrivés tard au banc (`PART_DU_CLUB`, js/sim.js) changent les alignements de 957 clubs-saisons
+  att: [11.36, 0.903], def: [10.85, 1.068], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [14.31, 1.205], pk: [13.28, 1.898],
   ov: [0, 0.775],
 };
 const ECHELLE = { milieu: 77, haut: 6.5, bas: 4.3, min: 50, max: 99 };

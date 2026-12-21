@@ -4457,7 +4457,11 @@ export const PART_AUX_MAX = 0.50;   // un vrai tandem, jamais plus que la moiti�
 
 function partAuxiliaire(starter, backup) {
   if (!starter || !backup) return 0;
-  const gs = gpShare(starter), gb = gpShare(backup);
+  // deux gardiens du même club-saison se partagent le filet comme ils l'ont fait dans CE club (`gsc`, `gc` : leurs départs
+  // et leurs matchs avec lui), pas selon leurs totaux de la saison (`PART_DU_CLUB`)
+  const meme = starter.t && starter.t === backup.t && starter.s === backup.s;
+  const part = p => (meme ? Math.max(0, Math.min(1, (p.gsc ?? p.gc ?? p.gp ?? 0) / matchsDeSaSaison(p))) : gpShare(p));
+  const gs = part(starter), gb = part(backup);
   if (gs + gb <= 0) return 1 / 6;
   return Math.max(PART_AUX_MIN, Math.min(PART_AUX_MAX, gb / (gs + gb)));
 }
@@ -6230,15 +6234,34 @@ export function jouerExhibition(clubs, graine, quoi = 'match', n = 100) {
 const ORDRE_AUTO = CASES_DE_BASE.slice().sort((a, b) => cleAuto(a) - cleAuto(b));
 function cleAuto(s) { return s.i + (s.group === 'F' && !s.scratch && s.role === 'C' ? -1.5 : 0); }
 
+/*
+ * LES MATCHS AVEC CE CLUB (JP, 20 déc. 2026, sur carte : *Oui, selon ses matchs avec ce club* ; *un patineur arrivé tard
+ * prend un trio selon sa cote s'il a joué au moins le quart des matchs du club, sinon il va au banc*). Un joueur échangé
+ * (`x`) a une entrée par club, chacune avec les totaux de sa saison entière (les cotes, JP : *sur la saison entière*) et ses
+ * matchs avec CE club (`gc`, `gsc` d'un gardien : scripts/build_shards.py --clubs-only). Dans le vestiaire d'UN club-saison,
+ * celui qui y a joué moins de `PART_DU_CLUB` des matchs du club n'est habillé que faute d'un autre : Essensa, 13 matchs à
+ * Detroit en 1993-94, n'en est plus le partant ; Plante, 8 à Boston en 1972-73, non plus. Ailleurs (ton club du Rogue, fait
+ * de clubs et de saisons mêlés), rien ne change.
+ */
+const PART_DU_CLUB = 0.25;
+const matchsAuClub = p => p.gc ?? p.gp ?? 0;
+const unSeulClub = pool => pool.length > 0 && pool.every(p => p.t && p.t === pool[0].t && p.s === pool[0].s);
+function arrivesTard(pool) {
+  if (!unSeulClub(pool)) return new Set();
+  const club = Math.max(...pool.map(matchsAuClub));
+  return new Set(pool.filter(p => p.x && matchsAuClub(p) < PART_DU_CLUB * club).map(getPersonKey));
+}
+const TARD = 1000;   // ce qu'un arrivé tard perd pour une case habillée : il ne la prend que s'il est seul à y aller
 export function autoRoster(pool, exclude = new Set()) {
   const avail = pool.filter(p => !exclude.has(getPersonKey(p)));
   const roster = {};
   const used = new Set();
+  const tard = arrivesTard(pool);
   for (const s of ORDRE_AUTO) {
     let best = null, bestScore = -Infinity;
     for (const p of avail) {
       if (used.has(getPersonKey(p)) || !fits(p, s)) continue;
-      const score = getHiddenRatings(p).v - getPositionPenalty(p, s);
+      const score = getHiddenRatings(p).v - getPositionPenalty(p, s) - (tard.has(getPersonKey(p)) && !s.scratch ? TARD : 0);
       if (score > bestScore) { best = p; bestScore = score; }
     }
     if (best) { roster[s.i] = best; used.add(getPersonKey(best)); }
