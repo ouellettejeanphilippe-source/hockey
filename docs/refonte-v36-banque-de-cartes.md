@@ -10,7 +10,7 @@ JP, 18 déc. 2026 : *revoir la database de cartes pour le rogue et faire que la 
 2. **Chaque carte à sa vraie situation** : la mi-période seulement pour les cartes générales ; une carte d'avantage numérique se joue en avantage, une carte de fin de match en fin de match, une carte de tir de pénalité seulement s'il y en a un.
 3. **Une carte, un jeu, et son texte le dit** : chaque texte est réécrit pour le seul jeu gardé ; quand le jeu gardé nuit au joueur, on change le jeu.
 4. **Le tirage** : la pochette reste au hasard (pas de « une parmi trois »), mais la carte dit qui la porte chez toi, et les cartes deviennent plus pointues d'un quart à l'autre (les tranches 3 et 4 de `docs/refonte-v35-paquet.md`).
-5. **La force ne passe pas d'une run à l'autre** : tout repart à zéro (les charges d'adjoint, les maudites, le compte des cartes qui grandissent).
+5. **La force ne passe pas d'une run à l'autre** : tout repart à zéro (les charges d'adjoint, les maudites, le compte des cartes qui grandissent). *Précisé par JP le 19 déc. 2026 : « Les cartes seulement » — le Contrôle de la carrière reste.*
 6. **« Simuler » reste les soirs ordinaires** : le paquet joue aux gros matchs et aux séries ; le rythme d'une saison ne bouge pas.
 7. **L'interface** : la carte se lit dans la main (un autre fil fait les maquettes) ; ce devis garantit seulement que chaque carte tient sur une face lisible — un nom court, une ligne d'effet chiffrée, sa cible, son prix, son moment.
 
@@ -292,6 +292,8 @@ Les tranches 3 et 4 de `docs/refonte-v35-paquet.md`, reprises telles quelles sur
 - **Les familles pointues s'ouvrent par les exploits** (la tranche 4) : la triche (la palette, les jambières, le chrono, la mesure), les superstitions (Gloria, le bâton chanceux, la barbe), la violence (le coude, par-derrière), le pacte (le pacte, l'aumônier, les maudites) et le vestiaire (le polissage, l'oxygène). **Tranché par JP le 18 déc. (« Les exploits, dans l'ordre »)** : le vestiaire est ouvert dès la première run ; jouer les séries ouvre la triche, une ronde gagnée les superstitions, la finale la violence, la Coupe le pacte. Ce que la run lit : les exploits que `payerEcussons` écrit déjà (le `bilan` de la fin d'une run) et la Coupe ; une famille fermée ne sort pas des pochettes, et la collection la montre avec l'exploit qui l'ouvre. Ouvrir une famille est de la variété, pas de la force : elle se mesure comme les philosophies (`check_meta`).
 
 ### 3.7 La force repart à zéro
+
+*Les cartes seulement (JP, 19 déc. 2026) : le Contrôle de la carrière, lui, passe d'une run à l'autre.*
 
 Aujourd'hui, la collection (`cap82_cartable`, la clé `jeu`, `garderLeJeu`) porte d'une run à l'autre quatre choses qui sont de la force :
 

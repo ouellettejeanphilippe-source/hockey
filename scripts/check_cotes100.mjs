@@ -60,7 +60,7 @@ borne('le pire club de l\'histoire', ov[0], 55, 69);
 borne('le 1 % du haut', q(0.99), 88, 96);
 const joueurs = clubs.flatMap(c => [...c.lu.trios.flat().map(j => joueurSur100(j, 'F')), ...c.lu.paires.flat().map(j => joueurSur100(j, 'D')), ...(c.lu.gardien ? [joueurSur100(c.lu.gardien, 'G')] : [])]);
 const ovJ = joueurs.map(j => j.ov), cotesJ = joueurs.flatMap(j => j.cotes.map(x => x[1]));
-exiger('chaque cote d\'un joueur est entre 40 et 99', [...ovJ, ...cotesJ].every(x => x >= 40 && x <= 99), `${Math.min(...ovJ, ...cotesJ)} à ${Math.max(...ovJ, ...cotesJ)}`);
+exiger('chaque cote d\'un joueur est entre 40 et 99', [...ovJ, ...cotesJ].every(x => x >= 40 && x <= 99), `${[...ovJ, ...cotesJ].reduce((a, x) => Math.min(a, x), 99)} à ${[...ovJ, ...cotesJ].reduce((a, x) => Math.max(a, x), 40)}`);   // reduce : un étalement de toutes les cotes dépasse la pile
 const ovJt = ovJ.slice().sort((a, b) => a - b);
 informer('l\'OV des joueurs alignés : 10 %, la médiane, 90 %, le meilleur', [ovJt[Math.floor(ovJt.length * 0.1)], ovJt[Math.floor(ovJt.length / 2)], ovJt[Math.floor(ovJt.length * 0.9)], ovJt[ovJt.length - 1]].join(' · '));
 
