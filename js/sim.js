@@ -5693,7 +5693,8 @@ export function creerLigue(teams, games = 82, { graine = null, decisions = [], s
    * d'où qu'il vienne (check_graine).
    */
   for (const t of teams) if (!t.isPlayer) for (const p of Object.values(t.roster)) if (p) remettreAZero(p);
-  for (const t of teams) if (!t.isPlayer) t.roster = trioAuMieux(Object.values(t.roster).filter(Boolean).sort((a, b) => (getPlayerKey(a) < getPlayerKey(b) ? -1 : 1)));
+  // un club du Rogue (`sansParClub`) se réaligne sans la règle des matchs au club (JP, 20 déc. 2026 : « Non, pas dans le Rogue »)
+  for (const t of teams) if (!t.isPlayer) t.roster = trioAuMieux(Object.values(t.roster).filter(Boolean).sort((a, b) => (getPlayerKey(a) < getPlayerKey(b) ? -1 : 1)), { parClub: !t.sansParClub });
   const L = {
     teams, games, graine, decisions,
     // LES DÉS DE CHAQUE JOURNÉE (1.0, oct.), { matins, soirs }, voir `deDuJour`. Absents (un script de mesure), la graine décide de tout.
