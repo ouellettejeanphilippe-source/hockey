@@ -34,6 +34,7 @@ import { decisionIA } from '../js/glace-ia.js';
 const PAS = 1 / 120, NP = +(process.env.PAIRES || 30), MATCHS = +(process.env.MATCHS || 2);
 const CAS = process.env.CAS ? [process.env.CAS] : ['ia', 'humain'], MODES = process.env.MODES ? process.env.MODES.split(',') : ['cotes', 'neutres'];
 const [ici, parts] = (process.env.PARTIE || '0/1').split('/').map(Number);
+const TIRAGE = process.env.TIRAGE || '';   // TIRAGE=b : d'autres paires et d'autres graines (une réplique)
 const hyp = Math.hypot;
 const tiers = c => (c <= 8 ? 0 : c <= 12 ? 1 : 2);
 // ses vraies cotes (en mode neutre, l'IA lit 10, mais on le range par ce qu'il est)
@@ -55,7 +56,7 @@ if (process.env.RELIRE) {
     }
   }
 } else {
-  const de = generateur('ia-cotes'), pas = (SAISONS.length - 1) / Math.max(1, NP - 1), paires = [];
+  const de = generateur('ia-cotes' + TIRAGE), pas = (SAISONS.length - 1) / Math.max(1, NP - 1), paires = [];
   for (let i = 0; i < NP; i++) {
     const s = SAISONS[Math.round(i * pas)], e = shard(s);
     const clubs = Object.keys(e.byTeam).filter(t => habilleUnMatch(e.byTeam[t])).sort();
@@ -69,7 +70,7 @@ if (process.env.RELIRE) {
     const e = shard(s), A0 = clubDeGlace(a, e.byTeam[a], e.players), B0 = clubDeGlace(b, e.byTeam[b], e.players);
     for (const cas of CAS) for (const mode of MODES) {
       const A1 = mode === 'neutres' ? neutre(A0) : A0, B1 = mode === 'neutres' ? neutre(B0) : B0;
-      for (let m = 0; m < MATCHS; m++) jouerUn(C[`${cas}/${mode}`], m % 2 ? B1 : A1, m % 2 ? A1 : B1, `iac-${i}-${m}`, cas === 'humain');
+      for (let m = 0; m < MATCHS; m++) jouerUn(C[`${cas}/${mode}`], m % 2 ? B1 : A1, m % 2 ? A1 : B1, `iac${TIRAGE}-${i}-${m}`, cas === 'humain');
     }
   }
   if (process.env.SORTIE) fs.writeFileSync(process.env.SORTIE, JSON.stringify(C));
