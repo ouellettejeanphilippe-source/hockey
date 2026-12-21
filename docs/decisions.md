@@ -5196,3 +5196,29 @@ Avec plus de points, le robot joue plus de cartes (10,1 par match au quart IV, 8
 - **La règle des matchs avec le club : « Non, pas dans le Rogue »** — elle vaut pour le moteur de saison, le 82-0, Simulé et Sur glace ; les clubs du Rogue (`batir`, js/run.js) et le tien gardent leurs vestiaires d'avant (`autoRoster(…, { parClub: false })`, `team.sansParClub` pour le partage des départs). Avec elle, le Rogue devenait plus dur (le malin : 6 Coupes sur 64 → 1, ses galons 5,2 → 3,9) sans qu'on en isole la cause.
 
 **1984-85 EDM dans les deux premiers (21 déc. 2026, JP sur carte : « Dans les deux premiers »)** : avec la règle du quart, Dave Lumley (12 matchs sur 80 à Edmonton, 48 à Hartford) va au banc et Dave Semenko prend le 12e poste d'attaquant ; Philadelphie (les mêmes 19 joueurs, Lindbergh au Vezina) passe devant, 91,07 contre 90,14 (déjà devant sur main avant l'arrondi, 90,45 contre 89,92, depuis que le gardien pèse 50 % de l'OV de glace, #627). Le juge (`check_cotes100`) suit la vraie LNH, où Philadelphie a fini 1er (113 points contre 109) : les Oilers de 1984-85 sont dans les deux premiers de leur saison ; la règle du quart reste telle quelle ; Montréal 1976-77 reste le premier.
+
+## Sur glace : la fiche complète branche les cotes qui existent déjà (21 déc. 2026, JP sur carte)
+
+**Les réponses de JP.** (1) À la stat absente d'une époque : *T'as littéralement déjà des cotes pour ça qui existent* — on ne recalcule rien des stats brutes, on n'invente aucune estimation : le moteur de glace lit, pour chaque geste, **la cote que le moteur de saison et Sur table lisent déjà pour le même geste**, pour que les trois modes disent la même chose d'un joueur. (2) L'accélération : *Par le profil* — la taille et le poids font le départ. (3) L'endurance : *On a pas déjà des calculs pour ça?* — réutiliser ce qui existe, n'en créer aucun autre.
+
+**La table** (relevée le 21 déc. 2026 ; « toutes » : 1970-71 à 2025-26) :
+
+| Geste de la fiche | La cote qui existe | Qui la lit déjà | Époques |
+|---|---|---|---|
+| Puissance du tir | Tir sur 20 (`axes20`, js/niveaux.js) | glace (`tir`), Sur table (TI) | toutes |
+| **Précision du tir** | la finition (`finitionDeSaison`, js/sim.js : buts sur tirs, rapportés à sa ligue, le trait Lancer compris) | le moteur de saison (`pctTirRel`) | toutes |
+| **La passe** | la création (`passesRelatives`, js/ratings.js : ses passes par match, rapportées à sa position et sa saison) | le moteur de saison (`passesRel`), l'étage 2 des cotes | toutes |
+| Le maniement | Jeu sur 20 (`axes20`) | glace, Sur table (MA) | toutes |
+| **La mise en échec** | ses coups par match (`coupsDe`, js/sim.js : `ht` compté dès 2005-06, estimé avant par `zGeste` de ses punitions, ses minutes et son gabarit) | le moteur de saison (les coups d'un alignement) | toutes |
+| Encaisser un coup | la carrure (`physiqueDe`, js/sim.js) ; Robustesse sur 20 | le moteur de saison (`coutDuCoup`), glace (`equilibre`), Sur table (FO) | toutes |
+| **Le départ (l'accélération)** | le gabarit (`gb`, js/ratings.js : la taille et le poids, en tiers de sa saison) | Sur table (PA, FO, SO) | toutes (taille et poids : 100 %) |
+| **L'endurance** | le souffle de Sur table (SO, js/table.js : l'usure `r` et le gabarit) ; le temps de glace par joueur (`toi`, mesuré dès 1997-98, inféré avant : `toiE`, js/ratings.js) | Sur table (SO) ; le moteur de saison (les rôles) | toutes |
+| Défense, couper une passe | Défense sur 20 (`axes20`) ; la mesure défensive `md` | glace, Sur table (DE) | toutes |
+| Les tirs bloqués | `blocsDe` (`zGeste('bl')`, js/sim.js) | le moteur de saison | toutes |
+| AN, DN (les unités) | `avantage`, `desavantage` sur 20 (`clesSpeciales`, js/sim.js) | le moteur de saison (les unités spéciales) | toutes |
+| PP, PK du club | js/cotes-sur-100.js (`ppReel` des vraies stats du club dès 1977-78, des joueurs avant) | les écrans de Sur glace | toutes |
+| Le jeu offensif et défensif (l'IA) | Tir, Jeu, Défense sur 20 ; `md` | glace (les gestes), Sur table | toutes |
+
+**Ce qui manque vraiment** : (a) **les mises au jeu** — aucun mode ne lit une cote de mise au jeu : le vrai pourcentage (`fo`) n'existe que depuis 1997-98, aucune cote ne le porte, et Sur table joue la mise au jeu avec FO (la force) quand la glace la joue avec Jeu ; (b) **les takeaways** (`tk`) : comptés dès 2005-06, aucune estimation ni cote avant ; (c) chez le gardien, rien d'autre qu'Arrêts.
+
+**Ce qui manquait, tranché par JP (21 déc. 2026, sur carte)** : les mises au jeu se jouent par **« La force (FO) » de Sur table**, que la glace lit aussi — la fiche ne leur donne pas de ligne à part : la ligne de la force dit qu'elle joue aussi les mises au jeu (une cote qui joue plusieurs gestes reste une seule ligne, la règle de la fiche, #632) ; l'endurance par **« le souffle de Sur table »** (SO) ; les takeaways **« pas sur la fiche »**. L'ordre des lots : 1 la précision et la passe, 2 le départ, 3 la mise en échec, 4 AN/DN et PP/PK, puis les mises au jeu et l'endurance, 5 le jeu offensif et défensif lu par l'IA ; une PR prête par lot, mesurée, partie de main à jour, l'empreinte de Sur glace selon sur-glace.md à chaque lot.
