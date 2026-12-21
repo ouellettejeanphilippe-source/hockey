@@ -385,7 +385,8 @@ const KF = FILET.large / (6 * 0.3048);
 /* ---------- la vitesse : des joueurs différenciés (JP, 16 déc. 2026, sur carte : *le patin et les mains* ; le 1er nov. : *pas trop différents côté vitesse*) ---------- */
 {
   const lent = parametresDuPatineur({ cote: 1, poidsLb: 235 }), vite = parametresDuPatineur({ cote: 20, poidsLb: 165, vitesse: true });
-  borne('le plus vite et le plus lent : leur pointe s\'écarte, sans rendre un club injouable', vite.vMax / lent.vMax, 1.2, 1.45, '×');
+  // 1,45 au plus jusqu'au 20 déc. 2026 ; depuis, le profil fait le patin (JP : « Par le profil ») : le poids et le trait Vitesse s'ajoutent
+  borne('le plus vite et le plus lent : leur pointe s\'écarte, sans rendre un club injouable', vite.vMax / lent.vMax, 1.2, 1.55, '×');
   const p4 = parametresDuPatineur({ cote: 4, tir: 4 }), p20 = parametresDuPatineur({ cote: 20, tir: 20 });
   // En part de la pointe du milieu depuis le 18 déc. 2026 (JP : *adapter physique style nhl 94* : la pointe 9,5 → 10,5 m/s) ;
   // avant, en km/h : un 4 de 31 à 33, un 20 de 37 à 39 — les mêmes rapports, 0,94 et 1,105.
@@ -394,7 +395,8 @@ const KF = FILET.large / (6 * 0.3048);
   borne('… et le lancer d\'un 20 part 25 % plus vite que celui du milieu, celui d\'un 4 15 % moins vite', p20.tir - p4.tir, 0.39, 0.41);
   borne('… et leur virage aussi, le poids n\'y fait presque rien', vite.agilite / lent.agilite, 1, 1 + 2.2 * PATIN.agilite, '×');
   const d = parametresDuPatineur({ cote: 10, poidsLb: 215 }), f = parametresDuPatineur({ cote: 10, poidsLb: 180 });
-  exiger('un défenseur plus lourd, à la même cote, patine aussi vite qu\'un avant, et frappe plus fort', d.vMax === f.vMax && d.accel === f.accel && d.masse > f.masse, `${(d.vMax * 3.6).toFixed(1)} et ${(f.vMax * 3.6).toFixed(1)} km/h, ${d.masse.toFixed(0)} et ${f.masse.toFixed(0)} kg`);
+  // JP, 20 déc. 2026, sur carte : « Par le profil » (avant : *aussi vite*)
+  exiger('un défenseur plus lourd, à la même cote, patine un peu moins vite qu\'un avant (le même départ), et frappe plus fort', d.vMax < f.vMax && f.vMax / d.vMax <= 1 + 2 * PATIN.ecartPoids + 1e-9 && d.accel === f.accel && d.masse > f.masse, `${(d.vMax * 3.6).toFixed(1)} et ${(f.vMax * 3.6).toFixed(1)} km/h, ${d.masse.toFixed(0)} et ${f.masse.toFixed(0)} kg`);
 }
 
 /* ---------- la mise en échec ---------- */
@@ -1394,7 +1396,10 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   // Troisième baisse de cette borne : à trancher par JP.
   borne('en zone offensive, un joueur dans l\'enclave (19 à 25 % du temps au lot 2)', S.ozFilet / Math.max(1, S.oz), 0.19, 0.8);
   borne('… et des buts, mais pas une pluie (5 par match au plus, environ)', S.buts / N, 2, 7, ' par match');
-  borne('les punitions, au rythme de la LNH : ≈ 0,6 par club et par 6 min de jeu, donc vers 0,6 à 0,9 par match (1,9 après le lot 4)', S.punitions / N, 0.2, 1.5, ' par match');
+  // 0 à 1,5 depuis le 20 déc. 2026 (0,2 à 1,5 avant) : une punition est rare (0,5 par match sur 40 matchs, avec comme sans le temps
+  // de lecture de l'IA), et 10 matchs en comptent 2 à 8 au tirage ; main y tombait pile à 0,2, la lecture y en voyait 0. Le haut
+  // garde la pluie de punitions ; le rythme se mesure sur plus de matchs (GLACE_MATCHS=40), les règles sur des faits mis en scène.
+  borne('les punitions, au rythme de la LNH : ≈ 0,6 par club et par 6 min de jeu, donc vers 0,6 à 0,9 par match (1,9 après le lot 4)', S.punitions / N, 0, 1.5, ' par match');
   exiger('les tirs au but se comptent comme la LNH : pour chaque club, tirs = arrêts du gardien adverse + buts (2 tirs pour 1 but et 0 arrêt avant le lot 5)', S.ecarts.length === 0, S.ecarts.length ? S.ecarts.slice(0, 3).join(' ; ') : `${2 * N} clubs, ${(S.auBut / N).toFixed(0)} tirs au but par match (${(S.tirs / N).toFixed(0)} tentés de la zone)`);
   informer('… le gardien joue la rondelle derrière son filet (le lot 5)', `${S.joue} fois en ${N} matchs`);
   informer('… le tir instantané', `${S.snaps} en ${N} matchs (${(100 * S.snaps / Math.max(1, S.tirs)).toFixed(0)} % des tirs)`);
@@ -1524,15 +1529,16 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
 }
 {
   // LE STYLE D'UN VRAI CLUB (le lot 6), lu dans les joueurs de sa saison : trois clubs de dix patineurs et un gardien,
-  // pareils sauf un trait — LAN lance 30 % de plus, FRA frappe 30 % de plus, TIE reçoit 15 % de tirs de moins.
+  // pareils sauf un trait — LAN lance 30 % de plus, FRA frappe 30 % de plus, TIE reçoit 15 % de tirs de moins (et lance un
+  // peu plus), TRA reçoit 15 % de tirs de moins et lance 15 % de moins (la trappe, 20 déc. 2026).
   const saison = [];
-  for (const [t, sh, ht, sa] of [['LAN', 130, 2, 2000], ['FRA', 100, 2.6, 2000], ['TIE', 100, 2, 1700], ['MOY', 100, 2, 2000], ['AUT', 100, 2, 2000]]) {
+  for (const [t, sh, ht, sa] of [['LAN', 130, 2, 2000], ['FRA', 100, 2.6, 2000], ['TIE', 110, 2, 1700], ['TRA', 85, 2, 1700], ['MOY', 100, 2, 2000], ['AUT', 100, 2, 2000]]) {
     for (let i = 0; i < 10; i++) saison.push({ t, p: i < 6 ? 'F' : 'D', gp: 60, sh, ht, pim: 30 });
     saison.push({ t, p: 'G', gp: 60, sa });
   }
-  const sLan = styleDuClub('LAN', saison), sFra = styleDuClub('FRA', saison), sTie = styleDuClub('TIE', saison), sMoy = styleDuClub('MOY', saison);
-  exiger('le style d\'un vrai club se lit dans ses vraies stats : qui lance, qui frappe, qui tient sa zone', sLan.tir > 0.15 && sLan.strategie === 'offensive' && sFra.frappe > 0.15 && sFra.tir < 0 && sTie.contre < -0.07 && sTie.strategie === 'defensive' && sMoy.mots.length === 0 && sMoy.strategie === 'equilibree',
-    `LAN : tirs +${Math.round(sLan.tir * 100)} %, ${sLan.strategie} (${sLan.mots}) ; FRA : mises en échec +${Math.round(sFra.frappe * 100)} % (${sFra.mots}) ; TIE : tirs contre ${Math.round(sTie.contre * 100)} %, ${sTie.strategie} (${sTie.mots}) ; MOY : ${sMoy.strategie}`);
+  const sLan = styleDuClub('LAN', saison), sFra = styleDuClub('FRA', saison), sTie = styleDuClub('TIE', saison), sTra = styleDuClub('TRA', saison), sMoy = styleDuClub('MOY', saison);
+  exiger('le style d\'un vrai club se lit dans ses vraies stats : qui lance (l\'échec avant), qui frappe, qui tient sa zone (la défensive, ou la trappe s\'il lance peu)', sLan.tir > 0.15 && sLan.strategie === 'echecAvant' && sFra.frappe > 0.15 && sFra.tir < 0 && sTie.contre < -0.07 && sTie.strategie === 'defensive' && sTra.strategie === 'trappe' && sMoy.mots.length === 0 && sMoy.strategie === 'equilibree',
+    `LAN : tirs +${Math.round(sLan.tir * 100)} %, ${sLan.strategie} (${sLan.mots}) ; FRA : mises en échec +${Math.round(sFra.frappe * 100)} % (${sFra.mots}) ; TIE : tirs contre ${Math.round(sTie.contre * 100)} %, ${sTie.strategie} (${sTie.mots}) ; TRA : ${sTra.strategie} ; MOY : ${sMoy.strategie}`);
   // Le même porteur, à 11,2 m du filet, le couloir libre : le club qui lance tire, l'autre non.
   const tire = style => {
     const e = enScene('style-tir', null, -18);
@@ -2288,6 +2294,23 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('… de loin, le même jeu ne rapporte presque rien', jeuLoin <= 5, `${jeuLoin} buts sur 100`);
   exiger('… et un grand gardien (Arrêts 18) s\'y laisse moins prendre qu\'un ordinaire (8)', jeu18 + 8 <= jeu8 && b18 + 8 <= b8, `le bâton : ${jeu18} contre ${jeu8} ; le bouton : ${b18} contre ${b8}`);
   exiger('le bouton de feinte, le grand pas de côté, le trompe aussi, par la même physique (plus d\'image figée)', bouton >= face + 15, `${bouton} contre ${face}`);
+  // FONCER AU FILET AVEC LA RONDELLE, SANS TIRER (20 déc. 2026) : elle traversait le gardien, 145 « buts » sur 200 ; elle
+  // s'arrête maintenant dans ses jambières. De la bleue, lancé, de −1 à 1 m de l'axe, Arrêts 8 à 16.
+  {
+    let buts = 0, jambieres = 0;
+    for (let i = 0; i < 200; i++) {
+      const e = glaceVide(`foncer-${i}`), [toi, plot] = e.patineurs;
+      e.gardien.p = parametresDuGardien({ arrets: 8 + (i % 9) });
+      const y0 = ((i * 37) % 21 - 10) / 10;
+      Object.assign(toi, { x: BLEUE + 1, y: y0, cap: 0, vx: 7, vy: 0 }); Object.assign(plot, { x: -(BOUT - 4.5), y: -10, poste0: null });
+      const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 7, vy: 0, porteur: 'toi' });
+      const ev = [];
+      for (let t = 0; t < 5 && !ev.some(x => x.type === 'but'); t += DT) ev.push(...avancer(e, { toi: { x: 1, y: (y0 * 0.3 - toi.y) * 0.3 } }, DT));
+      if (ev.some(x => x.type === 'but')) buts++;
+      if (ev.some(x => x.type === 'jambieres')) jambieres++;
+    }
+    exiger('foncer au filet avec la rondelle sans tirer ne marque pas : elle s\'arrête dans ses jambières (145 sur 200 avant le 20 déc. 2026)', buts === 0, `${buts} buts sur 200 ; ${jambieres} fois dans ses jambières`);
+  }
   // LA TRANSVERSALE : la passe d'un côté à l'autre, le tir sur réception du côté qu'il doit traverser ; contre le tir du même point.
   const transversale = (avecPasse, arrets = 10) => {
     let buts = 0;
@@ -2426,6 +2449,14 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const garde = large('garde'), papillon = large('papillon');
   exiger('le filet est plus large que le gardien dessiné, il se voit autour de lui', FILET.large > garde + 0.5, `filet ${dec1(FILET.large)} m, gardien ${dec1(garde)} m`);
   exiger('… et le gardien couvre ce qu\'il dessine : entre sa garde et son papillon', 2 * GARDIEN.demi >= garde - 0.05 && 2 * GARDIEN.demi <= papillon + 0.05, `${dec1(2 * GARDIEN.demi)} m couverts, ${dec1(garde)} m en garde, ${dec1(papillon)} m en papillon`);
+}
+
+/* ---------- le profil fait le patin (JP, 20 déc. 2026, sur carte : « Par le profil ») ---------- */
+{
+  const leger = parametresDuPatineur({ cote: 10, poidsLb: 170 }), lourd = parametresDuPatineur({ cote: 10, poidsLb: 230 }), trait = parametresDuPatineur({ cote: 10, vitesse: true }), moyen = parametresDuPatineur({ cote: 10 });
+  const kmh = p => (p.vMax * 3.6).toFixed(1);
+  exiger('à cote égale, le léger file plus vite que le lourd, d\'au moins 6 % (le lourd, plus dur à renverser)', leger.vMax >= 1.06 * lourd.vMax && lourd.masse > leger.masse && leger.tir === lourd.tir, `${kmh(leger)} km/h à 170 lb, ${kmh(lourd)} à 230`);
+  exiger(`… le trait Vitesse ajoute ${Math.round(PATIN.trait * 100)} % à la pointe, et le tir ne change pas`, Math.abs(trait.vMax / moyen.vMax - 1 - PATIN.trait) < 1e-9 && trait.tir === moyen.tir, `${kmh(trait)} km/h contre ${kmh(moyen)}`);
 }
 
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */
