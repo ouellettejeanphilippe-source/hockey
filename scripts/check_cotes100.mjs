@@ -128,4 +128,9 @@ for (const [s, t] of [['1995-96', 'DET'], ['2023-24', 'SJS'], ['1981-82', 'NYI']
   const D = L.find(q => q.s === '1993-94' && q.a === 'DET' && q.b === 'MTL');
   borne(`Detroit 1993-94 contre Montréal se lit comme un duel serré (Detroit gagne ${Math.round(100 * D.p)} % à Sur glace ; l'écart d'OV, ${D.A.c.ov} contre ${D.B.c.ov})`, D.A.c.ov - D.B.c.ov, -3, 3);
 }
+// LE TRAIT VITESSE SE LIT (20 déc. 2026) : js/traits.js rend { cle, niveau } ; cherché sous `key`, il n'avait jamais joué à Sur glace.
+{
+  const vites = clubs.filter(c => c.s === '2023-24').flatMap(c => [...c.lu.trios.flat(), ...c.lu.paires.flat()]).filter(j => j.vitesse).length;
+  exiger('le trait Vitesse se lit chez les patineurs alignés (2023-24)', vites >= 5, `${vites} patineurs`);
+}
 verdict('Les cotes sur 100');
