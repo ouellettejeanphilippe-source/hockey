@@ -180,7 +180,8 @@ export const CALIBRE = {
  * vrais clubs, 24 matchs chacune) : la victoire à Sur glace pèse ses écarts d'ATT, de DEF et de GAR 28, 21 et 51 % ;
  * l'agent de la physique, sur ses 33 paires, 29, 21 et 50 — ses poids. Avant (0,40, 0,35, 0,25), l'écart d'OV prédisait
  * la victoire à 0,84 ; maintenant à 0,90. Detroit 1993-94 (Essensa) contre Montréal (Roy) se lisait 89 contre 80, et
- * Detroit gagne 50 % ; il se lit 82 contre 84. UNE SEULE OV : seul js/sur-glace.js importe ce module ;
+ * Detroit gagne 50 % ; il se lit 82 contre 84. Remesuré après #620 (le gardien qui pousse, un peu moins large) : 59, −3 et
+ * 44 % ; le gardien pèse encore près de la moitié, l'ATT prend la place de la DEF ; 0,82 → 0,86, et Detroit gagne 67 %. UNE SEULE OV : seul js/sur-glace.js importe ce module ;
  * le Rogue, le 82-0 et Sur table jouent le moteur de saison (js/sim.js, où le gardien pèse environ 30 %) avec ses
  * propres cotes, que ce changement ne touche pas).
  */

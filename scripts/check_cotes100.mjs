@@ -117,8 +117,8 @@ for (const [s, t] of [['1995-96', 'DET'], ['2023-24', 'SJS'], ['1981-82', 'NYI']
 // L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP : un grand gardien vole les matchs, *Oui, comme NHL 94* ; c'est
 // l'OV qui doit le dire, `POIDS_OV`). Les 33 paires de scripts/mesure_ov_glace.mjs, jouées 24 fois chacune (gardées dans
 // scripts/lib/paires_ov_glace.json : 792 matchs, quarante minutes, trop pour le CI ; à remesurer quand le moteur bouge) :
-// l'écart d'OV sur 100 prédit la part des victoires mieux que l'OV d'avant (0,40 ATT, 0,35 DEF, 0,25 GAR : 0,84 ; 0,90
-// maintenant), et Detroit 1993-94 contre Montréal (Patrick Roy), que Detroit gagne 50 % à Sur glace, se lit comme un duel serré.
+// l'écart d'OV sur 100 prédit la part des victoires mieux que l'OV d'avant (0,40 ATT, 0,35 DEF, 0,25 GAR : 0,82 ; 0,86
+// maintenant, sur le moteur de #620), et Detroit 1993-94 contre Montréal (Patrick Roy) se lit comme un duel serré.
 {
   const M = JSON.parse(fs.readFileSync(new URL('./lib/paires_ov_glace.json', import.meta.url), 'utf8'));
   const de = (s, t) => clubs.find(x => x.s === s && x.t === t);
