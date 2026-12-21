@@ -236,12 +236,12 @@ const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défe
  *                        point de `selon`) ;
  *   l'homme dangereux    dans notre zone, l'adversaire au meilleur Tir passe avant un plus proche et se prend de plus loin.
  */
-export const SELON = { haut: 0.05, bas: 0.4 / 6 };
+const SELON = { haut: 0.05, bas: 0.4 / 6 };
 export const selon = c => (c >= 10 ? 1 + SELON.haut * (c - 10) : 1 - SELON.bas * (10 - c));
 // s par point de `selon` : un 20 (× 1,5) « arrive » 0,25 s plus tôt pour choisir qui chasse, un 4, 0,2 s plus tard
-export const CHASSE_COTE = 0.5;
+const CHASSE_COTE = 0.5;
 // la boîte du désavantage, ÷ la DN de chacun : un 20 la serre à × 0,7 (et pas plus), un 4 et moins l'ouvre à × 1,4
-export const BOITE_DN = { min: 0.7, max: 1.4 };
+const BOITE_DN = { min: 0.7, max: 1.4 };
 const coteDe = (s, k) => (s && s.p && s.p.cotes && s.p.cotes[k]) || 10;
 // en désavantage numérique (`s.situ`, js/physique.js `enSituation`), sa DN tient lieu de sa Défense (JP, 21 déc. 2026, sur carte :
 // *L'ordinateur place selon la DN*)
