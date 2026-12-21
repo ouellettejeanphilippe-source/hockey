@@ -1,0 +1,129 @@
+/*
+ * SUR GLACE - L'IA QUI LIT LES COTES, MESURÉE SUR DE VRAIS CLUBS (le lot 5 du branchement des cotes, la défense ; JP, 21 déc.
+ * 2026 : *améliorer le AI et positionnement, selon les côtés off et def* ; sur carte : « Les six, défense d'abord »,
+ * « Modérée », la moyenne « à part, après son essai »). Des paires de vrais clubs (une par saison tirée, bâtis comme l'écran
+ * les bâtit : scripts/lib/clubs_glace.mjs), chacune jouée deux fois sur les mêmes graines :
+ *
+ *   les cotes    l'IA lit les cotes de chacun (`s.p.cotes`, js/physique.js) ;
+ *   neutres      toutes les cotes que l'IA lit à 10 : l'IA d'avant le lot 5, à l'identique (un 10 joue comme avant).
+ *
+ * Deux cas : l'IA contre l'IA, et l'humain simulé (scripts/lib/joueur_glace.mjs) qui tient le club A, ses coéquipiers à l'IA.
+ * On lit, par cas :
+ *
+ *   les buts      par club et par match ; avec l'humain, les siens et ceux de l'IA ;
+ *   les échappées celles que chaque club accorde (la définition de mesure_arcade) ;
+ *   revenir       la part du temps où un avant de l'IA est entre le porteur adverse et son filet, le porteur dans sa moitié,
+ *                 par tiers de Défense de l'avant (≤ 8, 9 à 12, ≥ 13) ;
+ *   contenir      les tirs de l'enclave accordés par match, selon la Défense moyenne des défenseurs du club (tiers) ;
+ *   l'homme       la part des tirs de l'enclave dans les tirs d'un tireur, par tiers de son Tir.
+ *
+ *   node scripts/mesure_ia_cotes.mjs      (PAIRES 30, MATCHS 2 par paire, cas et mode ; CAS=ia ou humain ; PARTIE=0/2 ;
+ *                                          SORTIE=f.json garde les comptes, RELIRE=a.json,b.json les additionne)
+ */
+import fs from 'node:fs';
+import { informer, verdict } from './verdict.mjs';
+import { shard, SAISONS, generateur } from './lib/shards.mjs';
+import { clubDeGlace, habilleUnMatch } from './lib/clubs_glace.mjs';
+import { joueurHumain } from './lib/joueur_glace.mjs';
+import { nouveauMatch, avancer, surGlace, LIGNE_BUT, BLEUE } from '../js/physique.js';
+import { decisionIA } from '../js/glace-ia.js';
+
+const PAS = 1 / 120, NP = +(process.env.PAIRES || 30), MATCHS = +(process.env.MATCHS || 2);
+const CAS = process.env.CAS ? [process.env.CAS] : ['ia', 'humain'], MODES = ['cotes', 'neutres'];
+const [ici, parts] = (process.env.PARTIE || '0/1').split('/').map(Number);
+const hyp = Math.hypot;
+const tiers = c => (c <= 8 ? 0 : c <= 12 ? 1 : 2);
+// ses vraies cotes (en mode neutre, l'IA lit 10, mais on le range par ce qu'il est)
+const vraie = (s, k) => ((s.p.vraies || s.p.cotes) || {})[k] ?? 10;
+const neutre = club => ({ ...club, patineurs: club.patineurs.map(s => ({ ...s, p: { ...s.p, cotes: { tir: 10, jeu: 10, defense: 10 }, vraies: s.p.cotes } })) });
+const vide = () => ({ matchs: 0, buts: { A: 0, B: 0 }, echappees: { A: 0, B: 0 }, revenir: [[0, 0], [0, 0], [0, 0]], contenir: [[0, 0], [0, 0], [0, 0]], homme: [[0, 0], [0, 0], [0, 0]] });
+
+let C;
+if (process.env.RELIRE) {
+  C = {};
+  for (const f of process.env.RELIRE.split(',')) {
+    const x = JSON.parse(fs.readFileSync(f, 'utf8'));
+    for (const [k, v] of Object.entries(x)) {
+      if (!C[k]) { C[k] = v; continue; }
+      const c = C[k]; c.matchs += v.matchs;
+      for (const eq of ['A', 'B']) { c.buts[eq] += v.buts[eq]; c.echappees[eq] += v.echappees[eq]; }
+      for (const m of ['revenir', 'contenir', 'homme']) for (let t = 0; t < 3; t++) for (let j = 0; j < 2; j++) c[m][t][j] += v[m][t][j];
+    }
+  }
+} else {
+  const de = generateur('ia-cotes'), pas = (SAISONS.length - 1) / Math.max(1, NP - 1), paires = [];
+  for (let i = 0; i < NP; i++) {
+    const s = SAISONS[Math.round(i * pas)], e = shard(s);
+    const clubs = Object.keys(e.byTeam).filter(t => habilleUnMatch(e.byTeam[t])).sort();
+    const a = clubs[Math.floor(de() * clubs.length)];
+    let b = a; while (b === a) b = clubs[Math.floor(de() * clubs.length)];
+    paires.push([s, a, b, i]);
+  }
+  C = {};
+  for (const cas of CAS) for (const mode of MODES) C[`${cas}/${mode}`] = vide();
+  for (const [s, a, b, i] of paires.filter(p => p[3] % parts === ici)) {
+    const e = shard(s), A0 = clubDeGlace(a, e.byTeam[a], e.players), B0 = clubDeGlace(b, e.byTeam[b], e.players);
+    for (const cas of CAS) for (const mode of MODES) {
+      const A1 = mode === 'neutres' ? neutre(A0) : A0, B1 = mode === 'neutres' ? neutre(B0) : B0;
+      for (let m = 0; m < MATCHS; m++) jouerUn(C[`${cas}/${mode}`], m % 2 ? B1 : A1, m % 2 ? A1 : B1, `iac-${i}-${m}`, cas === 'humain');
+    }
+  }
+  if (process.env.SORTIE) fs.writeFileSync(process.env.SORTIE, JSON.stringify(C));
+}
+
+function jouerUn(c, A, B, graine, humain) {
+  const x = nouveauMatch({ graine, A, B, periode: 120, humain: humain ? 'A' : null, ia: decisionIA });
+  const robot = humain ? joueurHumain(`h-${graine}`) : null;
+  const qui = id => x.patineurs.find(p => p.id === id);
+  const defMoy = {};
+  for (const eq of ['A', 'B']) { const D = x.patineurs.filter(p => p.equipe === eq && p.poste === 'D'); defMoy[eq] = D.reduce((t, p) => t + vraie(p, 'defense'), 0) / Math.max(1, D.length); }
+  const enclaveContre = { A: 0, B: 0 };
+  let P = null, echappee = false, k = 0;
+  while (!x.match.fini && k++ < 120 * 60 * 25) {
+    const ev = avancer(x, robot ? robot(x, 'A') : {}, PAS);
+    for (const v of ev) {
+      if (v.type === 'but' && v.equipe) c.buts[v.equipe]++;
+      if (v.type === 'tir' && !v.fond) {
+        const t = qui(v.qui); if (!t) continue;
+        const a = x.equipes[t.equipe].attaque, enclave = hyp(a * LIGNE_BUT - t.x, t.y) < 9 && Math.abs(t.y) < 4.5;
+        const h = c.homme[tiers(vraie(t, 'tir'))]; h[1]++; if (enclave) { h[0]++; enclaveContre[t.equipe === 'A' ? 'B' : 'A']++; }
+      }
+      if (v.type === 'prise') { const t = qui(v.qui); if (t && (!P || P.eq !== t.equipe)) { P = { eq: t.equipe }; echappee = false; } }
+      if (['but', 'gel', 'horsjeu', 'degagement', 'vitre', 'punition', 'periode', 'fin', 'butRefuse'].includes(v.type)) P = null;
+    }
+    if (!x.enJeu || x.mej || x.arret || x.match.ronde) continue;
+    const R = x.rondelle, porteur = R.porteur ? qui(R.porteur) : null;
+    if (P && porteur && porteur.equipe === P.eq && !echappee) {
+      const a = x.equipes[P.eq].attaque;
+      if (porteur.x * a > 0 && porteur.x * a < LIGNE_BUT - 3) {
+        const adv = surGlace(x, P.eq === 'A' ? 'B' : 'A');
+        if (!adv.some(o => o.x * a > porteur.x * a - 0.5) && Math.min(...adv.map(o => hyp(o.x - porteur.x, o.y - porteur.y))) > 3) { echappee = true; c.echappees[P.eq === 'A' ? 'B' : 'A']++; }
+      }
+    }
+    // REVENIR : un pas sur douze, les avants de l'IA du club qui défend, le porteur adverse dans leur moitié
+    if (porteur && k % 12 === 0) {
+      const eq = porteur.equipe === 'A' ? 'B' : 'A', a = x.equipes[eq].attaque, tenu = x.controles[eq];
+      if (porteur.x * a < 0) for (const f of surGlace(x, eq)) {
+        if (f.poste === 'D' || f.id === tenu) continue;
+        const r = c.revenir[tiers(vraie(f, 'defense'))]; r[1]++; if (f.x * a < porteur.x * a) r[0]++;
+      }
+    }
+  }
+  for (const eq of ['A', 'B']) { const t = c.contenir[tiers(Math.round(defMoy[eq]))]; t[0] += enclaveContre[eq]; t[1]++; }
+  c.matchs++;
+}
+
+const f1 = x => (Math.round(x * 10) / 10).toLocaleString('fr-CA'), pc = ([a, n]) => (n ? `${Math.round(100 * a / n)} %` : '-');
+const parMatch = ([a, n]) => (n ? f1(a / n) : '-');
+const MOTS = ['bas', 'milieu', 'haut'];
+for (const cas of CAS) {
+  const K = MODES.map(m => C[`${cas}/${m}`]);
+  if (!K[0] || !K[0].matchs) continue;
+  const lig = (mot, f) => informer(`${cas === 'ia' ? 'IA contre IA' : 'l\'humain simulé (A) contre l\'IA'} : ${mot}`, MODES.map((m, i) => `${m} ${f(K[i])}`).join(' · '));
+  lig(`${K[0].matchs} matchs, les buts par match (A ; B)`, c => `${f1(c.buts.A / c.matchs)} ; ${f1(c.buts.B / c.matchs)}`);
+  lig('les échappées accordées par match (A ; B)', c => `${f1(c.echappees.A / c.matchs)} ; ${f1(c.echappees.B / c.matchs)}`);
+  lig('revenir : un avant entre le porteur et son filet, par tiers de Défense (bas, milieu, haut)', c => c.revenir.map(pc).join(', '));
+  lig('contenir : les tirs de l\'enclave accordés par match, selon la Défense de ses défenseurs (bas, milieu, haut)', c => c.contenir.map(parMatch).join(', '));
+  lig('l\'homme : la part de ses tirs prise de l\'enclave, par tiers de Tir du tireur (bas, milieu, haut)', c => c.homme.map(pc).join(', '));
+}
+verdict('Sur glace - l\'IA qui lit les cotes, de vrais clubs');

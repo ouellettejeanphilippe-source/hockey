@@ -217,6 +217,26 @@ export function styleDuClub(tag, joueurs) {
 const RECULONS = 0.4 * PATIN.vMax;   // 0,4 depuis le 21 déc. 2026 (0,5 à la tranche 2 de la V39, 0,68 avant) ; m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
 const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défenseur qui contient le porteur, m (et par m/s du porteur)
 /*
+ * LE JEU DÉFENSIF LU PAR L'IA (le lot 5 du branchement des cotes, la défense ; JP, 21 déc. 2026 : *améliorer le AI et
+ * positionnement, selon les côtés off et def* ; sur carte : « Les six, défense d'abord », « Modérée », la moyenne « à part,
+ * après son essai », ses coéquipiers aussi). Chaque patineur joué par l'IA lit sa Défense sur 20 (`s.p.cotes`, js/physique.js),
+ * et celle de l'adversaire qu'il couvre, son Tir. `selon(c)` : ce qu'une cote fait d'un comportement, × 1 à 10 (le jeu
+ * d'avant), × 1,5 à 20, × 0,6 à 4, droit de chaque côté de 10. Ce qu'elle règle :
+ *
+ *   lire le porteur      le temps de lecture (`LECTURE.duree`) ÷ sa Défense : un bon défenseur presse plus tôt ;
+ *   le contenir          l'écart du défenseur qui le contient (`CONTENIR`) × sa Défense : le bon garde son écart, le faible
+ *                        se laisse prendre de près (un grand écart protège : à l'envers, ÷, le faible accordait MOINS de
+ *                        tirs de l'enclave, 18 par match contre 24,5, scripts/mesure_ia_cotes.mjs) ;
+ *   revenir              l'avant qui revient (`REPLI`) : sa marge et l'avance qu'il prend, × sa Défense ;
+ *   couvrir son homme    la part dont il glisse sur l'adversaire de sa zone (`COUVRIR.part`), × sa Défense et × le Tir de
+ *                        l'adversaire, et la portée × ce Tir : l'homme dangereux se prend de plus loin et de plus près.
+ */
+export const SELON = { haut: 0.05, bas: 0.4 / 6 };
+export const selon = c => (c >= 10 ? 1 + SELON.haut * (c - 10) : 1 - SELON.bas * (10 - c));
+const coteDe = (s, k) => (s && s.p && s.p.cotes && s.p.cotes[k]) || 10;
+const defenseDe = s => selon(coteDe(s, 'defense'));
+const tirDe = s => selon(coteDe(s, 'tir'));
+/*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
  * depuis 2 s dans notre zone, 61 % de nos patineurs étaient encore dehors, et 10 % des possessions finissaient en
  * échappée - personne ne revenait. Un patineur sans la rondelle qui n'est plus à `marge` m entre le porteur adverse et
@@ -539,7 +559,7 @@ function lecture(etat, s, porteur, adv, tempsVers) {
   if (!LECTURE.duree) return null;
   const R = etat.rondelle;
   let lu = null;
-  if (porteur) lu = porteur.equipe !== s.equipe && etat.t - (porteur.priseT ?? -Infinity) < LECTURE.duree ? porteur : null;
+  if (porteur) lu = porteur.equipe !== s.equipe && etat.t - (porteur.priseT ?? -Infinity) < LECTURE.duree / defenseDe(s) ? porteur : null;   // un bon défenseur lit plus vite (le lot 5)
   else if (R.passeVers) {
     const r = adv.find(o => o.id === R.passeVers), v = hyp(R.vx, R.vy);
     if (r && v > 0.5 && tempsVers(s) > hyp(r.x - R.x, r.y - R.y) / v) lu = r;
@@ -968,18 +988,21 @@ function souvrir(cible, tous, porteur, adv) {
  * COUVRIR DANS SA ZONE : l'adversaire sans la rondelle qui est dans la cellule de mon poste (plus près du mien que de
  * celui d'un coéquipier), à `portee` m au plus, est le mien ; je glisse de `part` vers le point entre lui et notre filet.
  */
-const COUVRIR = { portee: 6, part: 0.45, versFilet: 0.3 };
-function couvrir(cible, tous, adv, porteur, monBut) {
-  const postes = Object.values(tous), moi = postes.indexOf(cible);
+// LE LOT 5 : l'homme dangereux (son Tir), dans notre zone, se prend de plus loin (`portee`) et passe avant un plus proche (en
+// zone neutre, loin du filet, son Tir ne menace rien : chacun tient son couloir) ; `part` suit aussi la Défense de celui qui
+// couvre, jusqu'à `max`.
+const COUVRIR = { portee: 6, part: 0.45, versFilet: 0.3, max: 0.85 };
+function couvrir(s, cible, tous, adv, porteur, monBut) {
+  const postes = Object.values(tous), moi = postes.indexOf(cible), chezNous = Math.sign(monBut.x);
   let proche = null;
   for (const o of adv) {
     if (o === porteur || proprietaire(postes, o) !== moi) continue;
-    const d = hyp(o.x - cible.x, o.y - cible.y);
-    if (d < COUVRIR.portee && (!proche || d < proche.d)) proche = { o, d };
+    const d = hyp(o.x - cible.x, o.y - cible.y), danger = o.x * chezNous > BLEUE ? tirDe(o) : 1;
+    if (d < COUVRIR.portee * danger && (!proche || d / danger < proche.d)) proche = { o, d: d / danger, danger };
   }
   if (!proche) return cible;
-  const o = proche.o, f = COUVRIR.versFilet;
-  return { x: cible.x + ((o.x * (1 - f) + monBut.x * f) - cible.x) * COUVRIR.part, y: cible.y + ((o.y * (1 - f * 0.7)) - cible.y) * COUVRIR.part };
+  const o = proche.o, f = COUVRIR.versFilet, part = Math.min(COUVRIR.max, COUVRIR.part * defenseDe(s) * proche.danger);
+  return { x: cible.x + ((o.x * (1 - f) + monBut.x * f) - cible.x) * part, y: cible.y + ((o.y * (1 - f * 0.7)) - cible.y) * part };
 }
 
 /* ---------- les coéquipiers du porteur ---------- */
@@ -1118,7 +1141,8 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       const contient = (s.poste === 'D' || s === ralentit) && u(s.x) < u(porteur.x) && u(porteur.x) > -(LIGNE_BUT - 9);
       if (contient) {
         const fonce = Math.max(0, -(porteur.vx * a));
-        const ecart = clamp(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.base, CONTENIR.max);
+        // le bon défenseur garde son écart, le faible se laisse prendre de près (le lot 5 ; un grand écart protège)
+        const ecart = clamp((CONTENIR.base + CONTENIR.parVitesse * fonce) * defenseDe(s), CONTENIR.base * defenseDe(s), CONTENIR.max);
         cible = { x: porteur.x + ligne.x / dl * ecart, y: porteur.y + ligne.y / dl * ecart };
       }
       e = vers(s, cible.x, cible.y, contient ? 1 : CHASSE_IA.arrivee, porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
@@ -1182,7 +1206,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
     const fixes = porteur ? [[ralentit || ordre[0], R], [deuxieme, R]] : [[ordre[0], R], [ordre[1], R]];
     const tous = formationDe(s, a, porteur ? 'defense' : 'libre', R, fixes, miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2', trappe, agressif });
     cible = tous[s.id] || { x: s.x, y: s.y };
-    if (!leurZone) cible = couvrir(cible, tous, adv, porteur, monBut);
+    if (!leurZone) cible = couvrir(s, cible, tous, adv, porteur, monBut);
     else {
       cible = { x: cible.x, y: cible.y };
       // LA RONDELLE LIBRE, À NOUS EN DERNIER (un tir, un retour, une passe ratée) : on attaque encore, un avant qui ne
@@ -1199,8 +1223,10 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // LES DÉFENSEURS ne se laissent pas déborder : entre l'attaquant le plus avancé et notre filet, l'écart selon sa vitesse.
   if (iD >= 0 && !desavantage) cible = duBonCote(cible, a, u, adv, agressif ? st.pince : 0);   // à l'échec avant agressif, ils pincent
   // LE REPLI : le porteur adverse nous a dépassés, on revient entre lui et notre filet avant de reprendre son poste.
-  const repli = porteur && porteur.equipe !== s.equipe && !desavantage && u(porteur.x) < REPLI.depuis && u(s.x) > u(porteur.x) - REPLI.marge;
-  if (repli) cible = { x: a * Math.max(-(LIGNE_BUT - 2), Math.min(u(cible.x), u(porteur.x) - REPLI.devant)), y: clamp(porteur.y * REPLI.couloir + s.y * (1 - REPLI.couloir), -REPLI.large, REPLI.large) };
+  // Un avant défensif revient plus tôt et prend plus d'avance sur le porteur ; un marqueur pur, moins (le lot 5).
+  const fRepli = s.poste !== 'D' ? defenseDe(s) : 1;
+  const repli = porteur && porteur.equipe !== s.equipe && !desavantage && u(porteur.x) < REPLI.depuis && u(s.x) > u(porteur.x) - REPLI.marge * fRepli;
+  if (repli) cible = { x: a * Math.max(-(LIGNE_BUT - 2), Math.min(u(cible.x), u(porteur.x) - REPLI.devant * fRepli)), y: clamp(porteur.y * REPLI.couloir + s.y * (1 - REPLI.couloir), -REPLI.large, REPLI.large) };
   cible = dansLaGlace(cible.x, cible.y);
   const e = retenir(s, a, R, espacer(s, miens, vers(s, cible.x, cible.y, 1), 2.2, memo.auFilet === etat.t ? [] : adv.filter(o => o !== porteur)));
   if (memo.auFilet === etat.t && hyp(but.x - s.x, but.y - s.y) < 5) e.tir = true;   // le bâton sur la glace : la déviation

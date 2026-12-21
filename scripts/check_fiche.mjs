@@ -7,25 +7,37 @@
  *   le moteur les lit    chacun de ces paramètres est lu par le moteur (`.p.<paramètre>` dans js/physique.js), ou la masse ;
  *   rien n'est caché     chaque paramètre que le moteur lit d'un joueur vient d'une ligne de la fiche ;
  *   les tuiles aussi     les cotes des tuiles (`joueurSur100` : TIR, JEU, VIT, DÉF, ROB, ARR) sont des lignes de la fiche ;
- *   une vraie fiche      un vrai joueur (Wayne Gretzky, 1984-85 ; Patrick Roy, 1993-94) : ses cotes sur 100, ses faits.
+ *   une vraie fiche      un vrai joueur (Wayne Gretzky, 1984-85 ; Patrick Roy, 1993-94) : ses cotes sur 100, ses faits ;
+ *   l'IA aussi           ce que l'IA lit d'un joueur (js/glace-ia.js `coteDe(s, '<clé>')`, le paramètre `cotes.<clé>` ; le lot 5,
+ *                        21 déc. 2026) est sur la fiche, sa ligne dit « le placement », et la décision de l'IA bouge pour vrai :
+ *                        une scène par cote lue, la même rejouée à 6 et à 16.
  *
  *   node scripts/check_fiche.mjs      (une seconde)
  */
 import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { shard } from './lib/shards.mjs';
-import { parametresDuPatineur, parametresDuGardien } from '../js/physique.js';
+import { parametresDuPatineur, parametresDuGardien, nouveauMatch, avancer, surGlace } from '../js/physique.js';
+import { decisionIA } from '../js/glace-ia.js';
 import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur } from '../js/cotes-sur-100.js';
 
 const source = fs.readFileSync(new URL('../js/physique.js', import.meta.url), 'utf8');
 const lu = new Set([...source.matchAll(/\.p\.(\w+)/g)].map(m => m[1]));
 lu.add('masse');   // la masse passe du paramètre au patineur (`patineur`, js/physique.js : `masse: p.masse`), lue en échec
+// ce que l'IA lit d'un joueur : ses cotes sur 20 (`cotes.<clé>`)
+const sourceIA = fs.readFileSync(new URL('../js/glace-ia.js', import.meta.url), 'utf8');
+const luIA = new Set([...sourceIA.matchAll(/coteDe\(\w+, '(\w+)'\)/g)].map(m => `cotes.${m[1]}`));
+for (const p of luIA) lu.add(p);
+// un paramètre, ou un chemin dans un paramètre (`cotes.defense`)
+const val = (o, p) => p.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
+// les paramètres d'un joueur, les objets dépliés (`cotes` → `cotes.tir`, `cotes.jeu`, `cotes.defense`)
+const chemins = o => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? Object.keys(v).map(j => `${k}.${j}`) : [k]));
 const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1 };
 const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15 };
 const bouge = (param, cle, ligne) => {
   const fautes = [];
   for (const p of ligne.params) {
-    const a = param({ ...base, arrets: 10 })[p], b = param({ ...base, arrets: 10, [cle]: autre[cle] })[p];
+    const a = val(param({ ...base, arrets: 10 }), p), b = val(param({ ...base, arrets: 10, [cle]: autre[cle] }), p);
     if (a === b) fautes.push(`${ligne.mot} ne bouge pas ${p}`);
     if (!lu.has(p)) fautes.push(`${p} (${ligne.mot}) n'est lu nulle part`);
   }
@@ -40,10 +52,57 @@ exiger('chaque ligne de la fiche fait bouger ce qu\'elle annonce, et le moteur l
 
 // rien de caché : ce que le moteur lit d'un joueur vient d'une ligne
 const annonces = new Set([...FICHE.patineur, ...FICHE.faits, ...FICHE.gardien].flatMap(l => l.params));
-const caches = [...Object.keys(parametresDuPatineur()), ...Object.keys(parametresDuGardien())].filter(p => lu.has(p) && !annonces.has(p))
+const caches = [...chemins(parametresDuPatineur()), ...chemins(parametresDuGardien())].filter(p => lu.has(p) && !annonces.has(p))
   // ce qui ne dépend d'aucun joueur (le même pour tous) n'a rien à montrer
-  .filter(p => [parametresDuPatineur, parametresDuGardien].some(f => { const k = Object.keys(f()); return k.includes(p) && f({ ...base, arrets: 10 })[p] !== f({ ...autre })[p]; }));
-exiger('rien de ce que le moteur lit d\'un joueur n\'est caché', !caches.length, caches.join(', ') || 'chaque paramètre lu vient d\'une ligne');
+  .filter(p => [parametresDuPatineur, parametresDuGardien].some(f => { const k = chemins(f()); return k.includes(p) && val(f({ ...base, arrets: 10 }), p) !== val(f({ ...autre }), p); }));
+exiger('rien de ce que le moteur ou l\'IA lit d\'un joueur n\'est caché', !caches.length, caches.join(', ') || 'chaque paramètre lu vient d\'une ligne');
+
+// L'IA AUSSI (le lot 5) : chaque cote qu'elle lit a sa ligne, qui dit « le placement », et la décision de l'IA bouge pour vrai.
+const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
+  ...['AG', 'C', 'AD'].map((poste, i) => ({ id: k0 + i, nom: `${tag} ${poste}`, poste, ligne: 0, p: parametresDuPatineur() })),
+  ...[0, 1].map(i => ({ id: k0 + 20 + i, nom: `${tag} D${i}`, poste: 'D', ligne: 0, p: parametresDuPatineur() })),
+], gardien: { nom: `${tag} G`, p: parametresDuGardien() } });
+// Une scène de l'IA : A défend son filet (u < 0) ; `placer(e, a, A, B)` met chacun à sa place et rend [qui décide, qui reçoit la cote].
+function scene(placer, cle, c) {
+  const e = nouveauMatch({ graine: `fiche-${cle}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, ia: decisionIA });
+  for (let t = 0; t < 0.6; t += 1 / 60) avancer(e, {}, 1 / 60);
+  e.mej = null; e.enJeu = true;
+  const a = e.equipes.A.attaque, A = surGlace(e, 'A'), B = surGlace(e, 'B');
+  for (const s of [...A, ...B]) Object.assign(s, { x: a * 20, y: -8 + 3 * (A.includes(s) ? A.indexOf(s) : B.indexOf(s)), vx: 0, vy: 0, cap: 0, priseT: -10 });
+  const [qui, lu2] = placer(e, a, A, B);
+  lu2.p = { ...lu2.p, cotes: { ...lu2.p.cotes, [cle]: c } };
+  const d = decisionIA(e, qui);
+  return { x: Math.round(d.x * 1000) / 1000, y: Math.round(d.y * 1000) / 1000 };
+}
+const porter = (e, s) => Object.assign(e.rondelle, { x: s.x + Math.cos(s.cap) * 0.9, y: s.y + Math.sin(s.cap) * 0.9, vx: s.vx, vy: s.vy, z: 0, vz: 0, porteur: s.id, dernier: { equipe: s.equipe, id: s.id, t: e.t } });
+const SCENES = {
+  // un contre un : le porteur adverse descend sur notre défenseur ; sa Défense règle l'écart où il le contient
+  defense: (e, a, A, B) => {
+    const D = A.find(s => s.poste === 'D'), P = B.find(s => s.poste === 'C');
+    Object.assign(P, { x: -a * 8, y: 0, vx: -a * 5, cap: a > 0 ? Math.PI : 0 }); porter(e, P);
+    Object.assign(D, { x: -a * 20, y: 3 });
+    return [D, D];
+  },
+  // l'homme dangereux : un tireur adverse sans la rondelle près de notre ailier ; son Tir règle de combien l'ailier le serre
+  tir: (e, a, A, B) => {
+    const C = A.find(s => s.poste === 'C'), AG = A.find(s => s.poste === 'AG'), P = B.find(s => s.poste === 'C'), T = B.find(s => s.poste === 'AG');
+    Object.assign(P, { x: -a * 5, y: -8, cap: a > 0 ? Math.PI : 0 }); porter(e, P);
+    Object.assign(C, { x: -a * 6, y: -6 });
+    Object.assign(AG, { x: -a * 12, y: 8 });
+    Object.assign(T, { x: -a * 10, y: 8 });   // dans sa zone, deux mètres devant lui
+    return [AG, T];
+  },
+};
+const fautesIA = [...luIA].flatMap(p => {
+  const k = p.split('.')[1], ligne = FICHE.patineur.find(l => l.params.includes(p));
+  if (!ligne) return [`${p} : aucune ligne de la fiche`];
+  if (!/placement/.test(ligne.joue)) return [`${ligne.mot} ne dit pas « le placement »`];
+  if (!SCENES[k]) return [`${p} : aucune scène`];
+  const bas = scene(SCENES[k], k, 6), haut = scene(SCENES[k], k, 16);
+  informer(`l'IA, ${ligne.mot} à 6 puis à 16 : sa décision`, `(${bas.x}, ${bas.y}) puis (${haut.x}, ${haut.y})`);
+  return bas.x === haut.x && bas.y === haut.y ? [`${ligne.mot} : la décision de l'IA ne bouge pas`] : [];
+});
+exiger('chaque cote que l\'IA lit est sur la fiche, sa ligne dit « le placement », et sa décision bouge pour vrai (une scène à 6 et à 16)', luIA.size > 0 && !fautesIA.length, fautesIA.join(' ; ') || [...luIA].join(', '));
 
 // les tuiles des trios et de la pause
 const MOTS = { TIR: 'tir', JEU: 'jeu', VIT: 'cote', 'DÉF': 'defense', ROB: 'robustesse', ARR: 'arrets' };

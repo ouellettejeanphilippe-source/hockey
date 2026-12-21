@@ -90,9 +90,10 @@ export function joueurSur100(j, poste) {
 export const FICHE = {
   patineur: [
     { cle: 'cote', mot: 'Vitesse', joue: 'la pointe et le départ', params: ['vMax', 'accel'] },
-    { cle: 'tir', mot: 'Tir', joue: 'la force et la précision du lancer', params: ['tir', 'precision'] },
+    // `cotes.<clé>` : ce que l'IA lit du joueur (js/glace-ia.js, le lot 5 : le placement) ; check_fiche le cherche là
+    { cle: 'tir', mot: 'Tir', joue: 'la force et la précision du lancer ; le placement d\'en face : on le couvre de plus près', params: ['tir', 'precision', 'cotes.tir'] },
     { cle: 'jeu', mot: 'Jeu', joue: 'la passe, le maniement, les mises au jeu', params: ['passe', 'maniement', 'mej'] },
-    { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe', params: ['defense'] },
+    { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe ; le placement : lire le porteur, le contenir, revenir, couvrir son homme', params: ['defense', 'cotes.defense'] },
     { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
   ],
   gardien: [

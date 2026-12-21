@@ -508,6 +508,7 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     main: main === 'D' ? 1 : -1,          // sa main (le côté de sa lame, + à sa droite) : un droitier, un gaucher (la LNH le dit)
     robuste: clamp(robustesse, 1, 20) / 20,          // la bagarre : sa Robustesse sur 20 (le lot 4)
     pim: pim == null ? null : Math.max(0, pim),      // … et ses vraies minutes de punition par match à la LNH, si le shard les a
+    cotes: { tir: clamp(tir, 1, 20), jeu: clamp(jeu, 1, 20), defense: clamp(defense, 1, 20) },   // l'IA (js/glace-ia.js) : le placement selon les cotes (le lot 5) ; le moteur ne la lit pas
   };
 }
 /*
