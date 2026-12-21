@@ -109,11 +109,11 @@ export const FICHE = {
   patineur: [
     { cle: 'cote', mot: 'Vitesse', joue: 'sa pointe', params: ['vMax'] },
     // `cotes.<clé>` : ce que l'IA lit du joueur (js/glace-ia.js, le lot 5 : le placement) ; check_fiche le cherche là
-    { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; le placement d\'en face : on le couvre de plus près', params: ['tir', 'cotes.tir'] },
+    { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; le placement d\'en face : chez nous, on le prend en premier', params: ['tir', 'cotes.tir'] },
     { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs', params: ['precision'] },
     { cle: 'creation', mot: 'Passe', joue: 'ses passes par match', params: ['passe'] },
     { cle: 'jeu', mot: 'Jeu', joue: 'le maniement', params: ['maniement'] },
-    { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe ; le placement : la profondeur du dernier défenseur, lire le porteur, qui chasse', params: ['defense', 'cotes.defense'] },
+    { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe ; le placement : faible, il se fait prendre de vitesse', params: ['defense', 'cotes.defense'] },
     { cle: 'coups', mot: 'Mise en échec', joue: 'ses mises en échec par match', params: ['echec'] },
     { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
     { cle: 'avantage', mot: 'Avantage', joue: 'sa passe, son lancer en avantage', params: ['an'] },
