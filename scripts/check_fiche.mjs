@@ -1,0 +1,62 @@
+/*
+ * SUR GLACE — UNE COTE AFFICHÉE EST JOUÉE (20 déc. 2026 ; JP, règle ferme, avec la fiche du joueur : *n'affiche que ce que
+ * le moteur de glace lit vraiment*). La fiche (js/cotes-sur-100.js `FICHE`, `ficheDuJoueur`) :
+ *
+ *   chaque ligne bouge   la cote sur 20 (ou le fait : le poids, la main, le trait, les punitions) changée, chacun des
+ *                        paramètres qu'elle annonce change (js/physique.js `parametresDuPatineur`, `parametresDuGardien`) ;
+ *   le moteur les lit    chacun de ces paramètres est lu par le moteur (`.p.<paramètre>` dans js/physique.js), ou la masse ;
+ *   rien n'est caché     chaque paramètre que le moteur lit d'un joueur vient d'une ligne de la fiche ;
+ *   les tuiles aussi     les cotes des tuiles (`joueurSur100` : TIR, JEU, VIT, DÉF, ROB, ARR) sont des lignes de la fiche ;
+ *   une vraie fiche      un vrai joueur (Wayne Gretzky, 1984-85 ; Patrick Roy, 1993-94) : ses cotes sur 100, ses faits.
+ *
+ *   node scripts/check_fiche.mjs      (une seconde)
+ */
+import fs from 'node:fs';
+import { exiger, informer, verdict } from './verdict.mjs';
+import { shard } from './lib/shards.mjs';
+import { parametresDuPatineur, parametresDuGardien } from '../js/physique.js';
+import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur } from '../js/cotes-sur-100.js';
+
+const source = fs.readFileSync(new URL('../js/physique.js', import.meta.url), 'utf8');
+const lu = new Set([...source.matchAll(/\.p\.(\w+)/g)].map(m => m[1]));
+lu.add('masse');   // la masse passe du paramètre au patineur (`patineur`, js/physique.js : `masse: p.masse`), lue en échec
+const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1 };
+const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15 };
+const bouge = (param, cle, ligne) => {
+  const fautes = [];
+  for (const p of ligne.params) {
+    const a = param({ ...base, arrets: 10 })[p], b = param({ ...base, arrets: 10, [cle]: autre[cle] })[p];
+    if (a === b) fautes.push(`${ligne.mot} ne bouge pas ${p}`);
+    if (!lu.has(p)) fautes.push(`${p} (${ligne.mot}) n'est lu nulle part`);
+  }
+  return fautes;
+};
+const fautes = [
+  ...FICHE.patineur.flatMap(l => bouge(parametresDuPatineur, l.cle, l)),
+  ...FICHE.faits.flatMap(l => bouge(parametresDuPatineur, l.cle, l)),
+  ...FICHE.gardien.flatMap(l => bouge(parametresDuGardien, l.cle, l)),
+];
+exiger('chaque ligne de la fiche fait bouger ce qu\'elle annonce, et le moteur le lit', !fautes.length, fautes.join(' ; ') || `${FICHE.patineur.length} cotes de patineur, ${FICHE.faits.length} faits, ${FICHE.gardien.length} de gardien`);
+
+// rien de caché : ce que le moteur lit d'un joueur vient d'une ligne
+const annonces = new Set([...FICHE.patineur, ...FICHE.faits, ...FICHE.gardien].flatMap(l => l.params));
+const caches = [...Object.keys(parametresDuPatineur()), ...Object.keys(parametresDuGardien())].filter(p => lu.has(p) && !annonces.has(p))
+  // ce qui ne dépend d'aucun joueur (le même pour tous) n'a rien à montrer
+  .filter(p => [parametresDuPatineur, parametresDuGardien].some(f => { const k = Object.keys(f()); return k.includes(p) && f({ ...base, arrets: 10 })[p] !== f({ ...autre })[p]; }));
+exiger('rien de ce que le moteur lit d\'un joueur n\'est caché', !caches.length, caches.join(', ') || 'chaque paramètre lu vient d\'une ligne');
+
+// les tuiles des trios et de la pause
+const MOTS = { TIR: 'tir', JEU: 'jeu', VIT: 'cote', 'DÉF': 'defense', ROB: 'robustesse', ARR: 'arrets' };
+const tuiles = ['F', 'D', 'G'].flatMap(p => joueurSur100({ ...base, arrets: 10 }, p).cotes.map(([m]) => m));
+const cles = new Set([...FICHE.patineur, ...FICHE.gardien].map(l => l.cle));
+exiger('les cotes des tuiles sont des lignes de la fiche', tuiles.every(m => cles.has(MOTS[m])), [...new Set(tuiles)].join(', '));
+
+// deux vrais joueurs
+const vrai = (s, nom, poste) => { const e = shard(s), p = e.players.find(x => x.n === nom); return p ? ficheDuJoueur(lireLeJoueur(p, e.players), poste) : null; };
+const wg = vrai('1984-85', 'Wayne Gretzky', 'F'), pr = vrai('1993-94', 'Patrick Roy', 'G');
+const dire = f => `OV ${f.ov} · ${f.cotes.map(c => `${c.mot} ${c.n}`).join(', ')}${f.faits.length ? ` · ${f.faits.map(x => `${x.mot} ${x.v}`).join(', ')}` : ''}`;
+if (wg) informer('Wayne Gretzky, 1984-85', dire(wg));
+if (pr) informer('Patrick Roy, 1993-94', dire(pr));
+exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits dits', !!wg && !!pr && [...wg.cotes, ...pr.cotes].every(c => Number.isInteger(c.n) && c.n >= 40 && c.n <= 99) && wg.faits.some(f => f.mot === 'Poids') && pr.faits.length === 0,
+  wg && pr ? `${wg.cotes.length} cotes et ${wg.faits.length} faits ; ${pr.cotes.length} cote de gardien` : 'introuvables');
+verdict('Sur glace — une cote affichée est jouée');

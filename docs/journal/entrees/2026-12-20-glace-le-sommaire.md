@@ -1,0 +1,2 @@
+**Sur glace : le sommaire d'après-match — le pointage final entre les écussons, les buts et les tirs par période, l'avantage numérique, les trois étoiles, les joueurs, les buts ; rejouer, revanche (tu prends le leur), autres clubs, menu** (JP, 19 déc. 2026 : *un vrai menu avant, pendant et après match*).
+js/sur-glace.js (`finDuMatch`, la feuille partagée avec la pause, `tableauDesPeriodes`), style.css, sw.js et js/version.js 4.159.0 — `check_mort`, `check_css`, `check_glace_sauvegarde` ; un match entier joué au navigateur jusqu'au sommaire, à 390 × 844 et 1440 × 900.

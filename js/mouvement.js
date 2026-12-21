@@ -29,7 +29,7 @@
  *     `data-compte-depart` la première fois.
  */
 
-import { mouvementReduit as reduit } from './util.js';
+import { mouvementReduit as reduit, vibrer as vibrerLeTelephone } from './util.js';
 
 const DUREE = 400;
 
@@ -156,13 +156,14 @@ if (typeof document !== 'undefined') {
  * chiffre : le jus se pose par-dessus, il ne remplace rien.
  * Les durées sont celles de style.css (`--t-secousse`, `--t-eclat`) : le module ne fait que retirer ce qu'il a posé.
  */
-const VIBRATION = { notable: [20], pic: [30, 40, 60] };
+// la vibration ne dépend plus de `prefers-reduced-motion` (JP, 20 déc. 2026 : « Vibration marche pas sur mobile » ; Android
+// allume ce réglage avec « Supprimer les animations ») : elle ne bouge rien à l'écran ; elle passe par `vibrer` (js/util.js)
+const VIBRATION = { notable: [30], pic: [30, 40, 60] };
 const SECOUSSE_MS = 420, ECLAT_MS = 900, PARTICULES = 12;
 
 /* Vibre au palier (`notable`, `pic`) ; l'ordinaire et le mouvement réduit ne vibrent pas. */
 function vibrer(palier) {
-  if (reduit() || !VIBRATION[palier] || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
-  try { navigator.vibrate(VIBRATION[palier]); } catch { /* un téléphone qui refuse ne casse rien */ }
+  if (VIBRATION[palier]) vibrerLeTelephone(VIBRATION[palier]);
 }
 
 /** Le notable : un coup court, et c'est tout. */

@@ -11,7 +11,7 @@
  *   node scripts/check_glace_sauvegarde.mjs
  */
 import { exiger, informer, verdict } from './verdict.mjs';
-import { nouveauMatch, avancer, figer, degeler, parametresDuPatineur, parametresDuGardien } from '../js/physique.js';
+import { nouveauMatch, avancer, figer, degeler, parametresDuPatineur, parametresDuGardien, MATCH } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 
 const memoire = new Map();
@@ -57,18 +57,20 @@ function rejouer(nom, original) {
     let n = 0; puni = false; deuxieme = false; graine = g ? `sauve-sifflet-${g}` : 'sauve-sifflet';
     m = jouer(nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA }), e => {
       n++;
-      if (!puni && e.match.penalites.length) { puni = true; return `la première punition en cours (${e.match.penalites.map(p => p.genre).join(', ')}, au sifflet ${n})`; }
+      // un sifflet qui n'est pas une fin de période (20 déc. 2026) : au début d'une période, les jambes viennent d'être remises à 100
+      // ni à l'horloge à zéro (la fin du temps réglementaire siffle sous un autre genre)
+      if (!puni && e.match.penalites.length && e.arret.genre !== 'periode' && e.match.reste > 0) { puni = true; return `la première punition en cours (${e.match.penalites.map(p => p.genre).join(', ')}, au sifflet ${n})`; }
       if (!deuxieme && e.match.periode >= 2 && e.arret.genre !== 'periode') { deuxieme = true; return `le premier sifflet de la ${e.match.periode}e période (le ${n}e)`; }
       return n === 3 ? 'le troisième sifflet' : null;
     });
   }
-  exiger('le match se finit, et ses copies couvrent une punition en cours et une deuxième période', m.e.match.fini && puni && deuxieme && m.copies.length === 3,
+  exiger('le match se finit, et ses copies couvrent une punition en cours et une deuxième période', m.e.match.fini && puni && deuxieme && m.copies.length >= 2,   // le 3e sifflet peut être le premier de la 2e période : une copie pour les deux
     `${graine} : ${m.copies.map(c => c.quoi).join(' · ')}`);
   const t = m.copies.find(c => /punition/.test(c.quoi));
   if (t) {
     const r = degeler(t.texte, decisionIA), M = r.match;
     exiger('relu au sifflet : le pointage, l\'horloge, la période, les punitions, les jambes, les stats, les clubs et les règles y sont',
-      M.penalites.length > 0 && M.reste > 0 && M.reste < M.duree + 1e-9 && r.patineurs.some(s => s.jambes < 100) && r.patineurs.some(s => s.stats.tirs > 0) && r.equipes.A.tag === 'AAA' && r.regles.horsjeu === true && r.graine === graine,
+      M.penalites.length > 0 && M.reste > 0 && M.reste < Math.max(M.duree, M.prolongation ? MATCH.prolongation : 0) + 1e-9 && r.patineurs.some(s => s.jambes < 100) && r.patineurs.some(s => s.stats.tirs > 0) && r.equipes.A.tag === 'AAA' && r.regles.horsjeu === true && r.graine === graine,
       `${M.pointage.A}–${M.pointage.B}, P${M.periode} ${M.reste.toFixed(1)} s, ${M.penalites.length} puni(s), jambes ${Math.min(...r.patineurs.map(s => Math.round(s.jambes)))} au plus bas`);
   }
   rejouer('Le match', m);
