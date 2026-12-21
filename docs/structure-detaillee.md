@@ -121,6 +121,7 @@ essai_glace_doigt       Sur glace au téléphone (Chromium, 390 × 844) : chaque
 essai_sons_glace        Sur glace : chaque son rendu hors ligne s'entend au téléphone (au-dessus de 300 Hz)
 check_glace_sauvegarde  Sur glace : un match gardé au sifflet et relu finit au bit près comme l'original ; le stockage de l'écran (cap82_glace_match)
 check_formation         La formation (js/formation.js) : la table rend ses postes, le miroir, rien ne saute à la bleue, le partage des postes, les zones ; puis des matchs de l'IA : l'ailier de son côté, les couloirs tenus, pas d'amas (≈ 20 s, FORMATION_MATCHS)
+check_fiche             Sur glace, une cote affichée est jouée : chaque ligne de la fiche du joueur fait bouger les paramètres qu'elle annonce, le moteur les lit, rien de ce qu'il lit n'est caché
 check_effectifs         Sur glace, l'alignement d'un vrai match : 4 trios, 3 paires, l'auxiliaire, les unités sur la glace en avantage et en désavantage, la relève de l'IA, le temps de glace du 4e trio et de la 3e paire
 check_cotes100          Les cotes sur 100 de Sur glace : le calibrage remesuré sur les 55 saisons, les bornes, la monotonie, les Oilers de 1984-85 et le Canadien de 1976-77 en tête de leur saison, la source du PP
 check_prolongation      la prolongation, les tirs de barrage, la mort subite

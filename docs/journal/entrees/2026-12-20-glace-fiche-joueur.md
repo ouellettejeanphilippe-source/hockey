@@ -1,0 +1,2 @@
+**Sur glace : la fiche du joueur — d'un toucher aux trios, dans la pause et au sommaire, ses cotes sur 100 et ce que chacune joue, son poids, sa main, ses punitions ; seulement ce que le moteur de glace lit** (JP, 20 déc. 2026 : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc* ; règle ferme : une cote affichée est jouée).
+js/cotes-sur-100.js (`FICHE`, `ficheDuJoueur`, une 4e cote aux tuiles), js/sur-glace.js (la fiche, l'échange par elle), style.css, sw.js et js/version.js 4.219.0 — `check_fiche` (neuf, dans `tout.mjs`).
