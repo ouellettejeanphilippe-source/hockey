@@ -5042,6 +5042,33 @@ L'ordre, par ce qui se voit le plus : (1) le virage penché et ses croisés, le 
 
 **Le sommaire d'après-match** (4.201.0, le 20 déc.) : la même feuille que la pause — le pointage final entre les deux écussons, Sommaire (les buts et les tirs par période, les stats côte à côte et l'avantage numérique, les trois étoiles), Joueurs (le tableau de la pause), Buts (chacun, sa période et son heure, ses passes, « AN » quand il est venu en avantage numérique : l'écran retient lesquels, `suivi.anButs`). **Choisi à la place de JP** : « Revanche » prend les mêmes clubs et échange les côtés (tu prends le leur, avec sa stratégie et ses trios) — « Rejouer » rejouait déjà les mêmes, et la glace des locaux (l'écusson du centre, la foule, les chandails) est celle du club B partout dans le dessin du match, l'affaire de l'autre chantier : « chez toi » ne se fait pas sans y toucher.
 
+## Sur glace : le bâton qui feinte le gardien, à la direction (20 déc. 2026, JP sur carte)
+
+**La lame part avant le corps, avec la direction elle-même ; le gardien pousse sur ce que les mains font de la rondelle ; il est un peu moins large.** JP, le 20 déc. : *séparer bâton et patinage légèrement* ; *je veux pouvoir feinter le gardien avec mouvement du stick*. Devant le devis (docs/glace-maniement.md), sur carte : aucune commande neuve (*Non, sur stick principal* ; au clavier, aux boutons, à une main : *stick gauche*) ; le gardien qui pousse, *oui* ; le tir droit en échappée, *gardien un peu moins large*.
+
+**Le maniement** (`MANIEMENT`, `maniee`, `manier`, js/physique.js) : ton porteur (un humain ; l'IA garde sa lame, comme la relance) qui demande une direction en travers de son patin voit la lame, et la rondelle, partir tout de suite de ce côté, jusqu'à 0,7 m, pendant que le corps suit avec son erre de NHL 94 ; le corps tourné, la lame revient. Tout droit, rien ne bouge (la part en travers sous 0,15 est morte). La lame va de 3 m/s (Jeu 1) à 9 m/s (Jeu 20) ; la bouger à 1,2 m d'un adversaire debout perd la rondelle 3 fois par seconde fois (1 − Jeu/20)² : collé, 9 % pour un Jeu 6-11, 2 % pour un 13-18. **Pas de prix en vitesse** : le virage, mesuré, est le même au millième (le corps à 45° en 517 ms avec et sans la lame, 10,85 m/s après une seconde), et la rondelle part de côté plus tôt (183 ms contre 217) : la conduite est plus vive, pas plus molle. Y garde son pas de côté.
+
+**Le gardien qui pousse** (`GARDIEN.poussee`) : la rondelle portée que les MAINS du porteur envoient de côté (la lame qui part, le pas de la feinte : `s.mains`, sans le ressort ni le patin) à plus de 1,5 m/s, de 1,5 à 5 m de lui, il pousse de ce côté 0,3 s sans pouvoir revenir. Sur la vitesse de la rondelle elle-même, les porteurs de l'IA qui coupent de biais le faisaient mordre sans feinte (9,1 buts par match dans `check_physique`), et le ressort, qui tremble, aussi. Sa cote Arrêts règle sa morsure : le seuil divisé par son engagement au cube, et il pousse d'autant moins longtemps (à la puissance 1, mesuré, un grand gardien s'y laissait PLUS prendre). Pas sur ses jambières : à moins de 1,5 m, il ne pousse pas.
+
+**Le gardien un peu moins large** : `GARDIEN.demi` 1,0 → **0,88** (JP disait ~0,85 pour un tir droit à ~17 % ; avec la poussée, 0,85 donnait 23 %, 0,88 donne 17 à 19 %, 0,92 12 %) ; et `GARDIEN.angle` 0,4/0,8 → **0,6/0,9** (il prend plus de l'angle). Il couvre 1,76 m, un peu moins que sa garde dessinée (1,88). **La rondelle portée dans ses jambières, il la gèle** (#624 la laissait libre à ses pieds : il reculait dans son filet sans la couvrir, et le porteur la reprenait).
+
+**Mesuré.**
+
+| L'échappée (300 essais, l'humain simulé) | Avant | Livré |
+|---|---|---|
+| droit, le tir à un coin | 0 % | 17 % |
+| la feinte Y, le tir de l'autre côté | 2 % | 33 % |
+| au maniement (la direction d'un côté puis de l'autre) | 3 % | 24 % |
+
+| Buts par match de 6 min (`mesure_arcade` de #606, 40 matchs) | `main` | Livré |
+|---|---|---|
+| l'IA contre l'IA | 4,1 (arrêts ,89 / ,93) | 6,2 (,82 / ,82) |
+| l'humain simulé contre l'IA | 3,6 (,93 / ,92) | 7,1 (,83 / ,83) |
+
+Un grand gardien (Arrêts 13-16) se laisse moins prendre qu'un ordinaire (8-11) : à la feinte Y 23 % contre 39 %, au maniement 20 % contre 26 %. **Le match est plus ouvert** : deux à trois buts de plus par match, presque tous de la largeur (sans la poussée, l'IA contre l'IA en était déjà à 6,4). Essayés pour les rendre sans toucher l'échappée : une sortie plus longue ou plus courte, les trous à zéro, la glisse sur un tir (rien de net). **Le levier, au feel de JP : la largeur** (1,0 avec la poussée : l'IA contre l'IA à 5,3, mais le tir droit en échappée ne passe plus, 3 %).
+
+**Les juges mis à jour** : `check_physique` (la feinte se juge à l'aller-retour, de 7 m : de face 5 buts sur 100, à la direction 35, de loin 0, Arrêts 18 17 contre Arrêts 8 49, le bouton Y 30 ; le gardien couvre un peu moins que sa garde ; le hors-jeu des mêlées borné à 2, 1,6 lu ; « foncer au filet » s'arrête au sifflet, 0 sur 200) ; `check_effectifs` (la relève : le partant sort avec ses buts, le but qui arrête le jeu compris ; les unités : jusqu'à douze matchs pour voir deux mises en jeu à forces inégales) ; `mesure_maniement`.
+
 ## Sur glace : l'alignement d'un vrai match, et les modes (20 déc. 2026, décisions de JP)
 
 **Ses réponses, sur carte, le 20 déc.** (A) LES EFFECTIFS : *4 trios, 3 paires, 2 gardiens* et *unités spéciales* — l'alignement d'un vrai match, 12 avants, 6 défenseurs, un partant et un auxiliaire (qu'on peut faire entrer, et que l'IA fait entrer après un mauvais début, selon une règle simple) ; des unités d'avantage (5) et de désavantage (4) à part, comme NHL 94, formées par défaut des meilleurs selon les cotes et modifiables à l'avant-match ; le 4e trio et la 3e paire jouent moins, comme un vrai entraîneur ; les cotes sur 100 cotent cet alignement-là ; l'écran des trios montre tout sans défiler à 390 × 844. (B) LES MODES, dans l'ordre : l'écran des modes avec les tirs de barrage, l'entraînement guidé, la série 4 de 7, puis les séries et la saison courte. La série alterne la glace des locaux en 2-2-1-1-1 (*Oui* : l'écusson du centre, la foule et les chandails, à faire dans le dessin, en coordonnant avec l'agent V39 des caméras) ; les séries et la saison courte simulent les autres matchs avec le moteur de saison (`js/sim.js`) ; la saison courte se joue AU CHOIX en 10, 20 ou 82 matchs (le reste simulé si moins de 82). Les stratégies par défaut : *les stats seulement*, pas de règle à la main pour les Devils. Une PR prête par étape. Son principe : *ça doit feel right, pas l'être*.
