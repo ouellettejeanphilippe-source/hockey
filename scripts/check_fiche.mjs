@@ -72,6 +72,7 @@ exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits
   exiger('la précision et la passe viennent du moteur de saison (sa finition, sa création), et le meilleur vise et passe plus juste que le pire',
     memes && mf.q < pf.q && mc.q < pc.q,
     `${mf.p.n} ${mf.j.finition} sur 20, écart ×${mf.q.toFixed(2)} contre ${pf.p.n} ${pf.j.finition}, ×${pf.q.toFixed(2)} ; ${mc.p.n} ${mc.j.creation}, passe ×${mc.q.toFixed(2)} contre ${pc.p.n} ${pc.j.creation}, ×${pc.q.toFixed(2)}`);
+}
 // LE DÉPART PAR LE PROFIL (JP, 21 déc. 2026, sur carte : *Par le profil*) : le gabarit que Sur table lit (`gb`, sa taille et son
 // poids en tiers de sa saison) fait le départ ; chez de vrais patineurs d'une même saison, chaque petit part plus vite que
 // chaque matador, quelle que soit sa cote
