@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -2176,7 +2176,18 @@ function patineur(s, now) {
  *   2, l'amorti (`RECEPTION.amorti` ms après la prise d'une passe : tassé, un peu retenu).
  */
 const RECEPTION = { loin: 7, penche: 0.09, amorti: 160 };   // m ; rad ; ms
+/* LA MISE EN ÉCHEC ET LA CHUTE EN TEMPS (le lot 5) : la bascule dure `bascule` ms avant la planche couchée ; le redressement, `redresse` ms. */
+const CHUTE_TEMPS = { bascule: 140, redresse: 160, penche: 0.4 };
 const GESTE_EN_TEMPS = {
+  epaule: { planche: 'echec', penche(s, t) {   // l'armé (un peu en arrière, tassé), l'impact (couché vers l'avant), le suivi
+    const a = angleEcran(s.cap), k = [-0.05, 0.16, 0.08][t - 1];
+    return { rot: k * Math.cos(a), tasse: (t === 1 ? 0.04 : 0) - 0.25 * k * Math.abs(Math.sin(a)) };
+  } },
+  tombe: { planche: 'repos', penche(s) {   // il bascule dans le sens où il glisse, avant d'être couché
+    const a = ecran(s.x, s.y), b = ecran(s.x + s.vx * 0.1, s.y + s.vy * 0.1);
+    return { rot: CHUTE_TEMPS.penche * (Math.sign(b.x - a.x) || 1), tasse: 0.08 };
+  } },
+  leve: { planche: 'repos', penche: () => ({ tasse: 0.08 }) },
   recoit: { planche: 'passe', penche(s, t) {
     if (t === 2) return { rot: -0.06 * Math.cos(angleEcran(s.cap)), tasse: 0.06 };
     const R = etat.rondelle, dx = ecran(R.x, R.y).x - ecran(s.x, s.y).x;   // vers la rondelle qui vient, à l'écran
@@ -2191,7 +2202,10 @@ function poseDe(s, now) {
   const B = etat.match && etat.match.bagarre;
   let pose = 'repos';
   if (!(s.freine && v > 1.5)) anim.frein = 0;   // un freinage fini : le prochain recommence par son entrée
-  if (s.auSol > 0) pose = s.auSol <= 0.24 && !(s.couche > 0) ? 'releve' : 'chute';
+  if (s.auSol > 0 && !anim.tombe) anim.tombe = now;   // LA CHUTE EN TEMPS : il bascule (	ombe1), couché, se relève, se redresse (leve1)
+  if (s.auSol <= 0 && anim.tombe) { anim.tombe = 0; anim.leve = now; }
+  if (s.auSol > 0) pose = !(s.couche > 0) && now - anim.tombe < CHUTE_TEMPS.bascule ? 'tombe1' : s.auSol <= 0.24 && !(s.couche > 0) ? 'releve' : 'chute';
+  else if (anim.leve && now - anim.leve < CHUTE_TEMPS.redresse) pose = 'leve1';
   else if (etat.arret?.fete?.qui === s.id) pose = 'fete';
   else if (B && (B.A === s.id || B.B === s.id)) pose = anim.coup && now - anim.coup < 140 ? 'echec' : 'repos';   // LA BAGARRE : l'épaule à chaque coup
   else if (s.harpon > 0) pose = 'harpon';
@@ -2208,7 +2222,7 @@ function poseDe(s, now) {
   else if (anim.passe && now - anim.passe < 240) pose = 'passe';
   else if (anim.recu && now - anim.recu < RECEPTION.amorti) pose = 'recoit2';   // LA RÉCEPTION : l'amorti, puis l'attente
   else if (etat.rondelle.passeVers === s.id && etat.rondelle.porteur !== s.id && Math.hypot(etat.rondelle.x - s.x, etat.rondelle.y - s.y) < RECEPTION.loin) pose = 'recoit1';
-  else if (s.elan > 0) pose = 'echec';
+  else if (s.elan > 0) { const t = ECHEC.duree - s.elan; pose = `epaule${t < 0.08 ? 1 : t < 0.2 ? 2 : 3}`; }   // LA MISE EN ÉCHEC EN TEMPS : l'armé, l'impact, le suivi
   else if (s.protege) pose = 'protege';   // la lame loin de côté, là où le moteur tient la rondelle
   else if (s.freine && v > 1.5) {   // L'ARRÊT HOCKEY : les lames en travers, en trois temps (`PENCHE`)
     if (!anim.frein) anim.frein = now;
