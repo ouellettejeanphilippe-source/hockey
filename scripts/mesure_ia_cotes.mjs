@@ -15,7 +15,10 @@
  *   revenir       la part du temps où un avant de l'IA est entre le porteur adverse et son filet, le porteur dans sa moitié,
  *                 par tiers de Défense de l'avant (≤ 8, 9 à 12, ≥ 13) ;
  *   contenir      les tirs de l'enclave accordés par match, selon la Défense moyenne des défenseurs du club (tiers) ;
- *   l'homme       la part des tirs de l'enclave dans les tirs d'un tireur, par tiers de son Tir.
+ *   l'homme       la part des tirs de l'enclave dans les tirs d'un tireur, par tiers de son Tir ;
+ *   les clubs     chaque club, par match : la Défense moyenne de ses patineurs, et ce qu'il accorde (les tirs de l'enclave,
+ *                 les échappées, les buts) ; rangés en trois tiers de clubs (les moins défensifs, le milieu, les plus
+ *                 défensifs). Avec l'humain, ses buts contre chaque tiers de clubs de l'IA.
  *
  *   node scripts/mesure_ia_cotes.mjs      (PAIRES 30, MATCHS 2 par paire, cas et mode ; CAS=ia ou humain ; PARTIE=0/2 ;
  *                                          SORTIE=f.json garde les comptes, RELIRE=a.json,b.json les additionne)
@@ -36,7 +39,7 @@ const tiers = c => (c <= 8 ? 0 : c <= 12 ? 1 : 2);
 // ses vraies cotes (en mode neutre, l'IA lit 10, mais on le range par ce qu'il est)
 const vraie = (s, k) => ((s.p.vraies || s.p.cotes) || {})[k] ?? 10;
 const neutre = club => ({ ...club, patineurs: club.patineurs.map(s => ({ ...s, p: { ...s.p, cotes: { tir: 10, jeu: 10, defense: 10 }, vraies: s.p.cotes } })) });
-const vide = () => ({ matchs: 0, buts: { A: 0, B: 0 }, echappees: { A: 0, B: 0 }, enclave: { A: 0, B: 0 }, revenir: [[0, 0], [0, 0], [0, 0]], contenir: [[0, 0], [0, 0], [0, 0]], homme: [[0, 0], [0, 0], [0, 0]] });
+const vide = () => ({ matchs: 0, buts: { A: 0, B: 0 }, echappees: { A: 0, B: 0 }, enclave: { A: 0, B: 0 }, revenir: [[0, 0], [0, 0], [0, 0]], contenir: [[0, 0], [0, 0], [0, 0]], homme: [[0, 0], [0, 0], [0, 0]], clubs: [] });
 
 let C;
 if (process.env.RELIRE) {
@@ -48,6 +51,7 @@ if (process.env.RELIRE) {
       const c = C[k]; c.matchs += v.matchs;
       for (const eq of ['A', 'B']) { c.buts[eq] += v.buts[eq]; c.echappees[eq] += v.echappees[eq]; c.enclave[eq] += v.enclave[eq]; }
       for (const m of ['revenir', 'contenir', 'homme']) for (let t = 0; t < 3; t++) for (let j = 0; j < 2; j++) c[m][t][j] += v[m][t][j];
+      c.clubs.push(...v.clubs);
     }
   }
 } else {
@@ -75,14 +79,15 @@ function jouerUn(c, A, B, graine, humain) {
   const x = nouveauMatch({ graine, A, B, periode: 120, humain: humain ? 'A' : null, ia: decisionIA });
   const robot = humain ? joueurHumain(`h-${graine}`) : null;
   const qui = id => x.patineurs.find(p => p.id === id);
-  const defMoy = {};
+  const defMoy = {}, defClub = {}, echC = { A: 0, B: 0 }, butsC = { A: 0, B: 0 };
+  for (const eq of ['A', 'B']) { const T = x.patineurs.filter(p => p.equipe === eq); defClub[eq] = T.reduce((t, p) => t + vraie(p, 'defense'), 0) / Math.max(1, T.length); }
   for (const eq of ['A', 'B']) { const D = x.patineurs.filter(p => p.equipe === eq && p.poste === 'D'); defMoy[eq] = D.reduce((t, p) => t + vraie(p, 'defense'), 0) / Math.max(1, D.length); }
   const enclaveContre = { A: 0, B: 0 };
   let P = null, echappee = false, k = 0;
   while (!x.match.fini && k++ < 120 * 60 * 25) {
     const ev = avancer(x, robot ? robot(x, 'A') : {}, PAS);
     for (const v of ev) {
-      if (v.type === 'but' && v.equipe) c.buts[v.equipe]++;
+      if (v.type === 'but' && v.equipe) { c.buts[v.equipe]++; butsC[v.equipe === 'A' ? 'B' : 'A']++; }
       if (v.type === 'tir' && !v.fond) {
         const t = qui(v.qui); if (!t) continue;
         const a = x.equipes[t.equipe].attaque, enclave = hyp(a * LIGNE_BUT - t.x, t.y) < 9 && Math.abs(t.y) < 4.5;
@@ -97,7 +102,7 @@ function jouerUn(c, A, B, graine, humain) {
       const a = x.equipes[P.eq].attaque;
       if (porteur.x * a > 0 && porteur.x * a < LIGNE_BUT - 3) {
         const adv = surGlace(x, P.eq === 'A' ? 'B' : 'A');
-        if (!adv.some(o => o.x * a > porteur.x * a - 0.5) && Math.min(...adv.map(o => hyp(o.x - porteur.x, o.y - porteur.y))) > 3) { echappee = true; c.echappees[P.eq === 'A' ? 'B' : 'A']++; }
+        if (!adv.some(o => o.x * a > porteur.x * a - 0.5) && Math.min(...adv.map(o => hyp(o.x - porteur.x, o.y - porteur.y))) > 3) { echappee = true; c.echappees[P.eq === 'A' ? 'B' : 'A']++; echC[P.eq === 'A' ? 'B' : 'A']++; }
       }
     }
     // REVENIR : un pas sur douze, les avants de l'IA du club qui défend, le porteur adverse dans leur moitié
@@ -110,6 +115,8 @@ function jouerUn(c, A, B, graine, humain) {
     }
   }
   for (const eq of ['A', 'B']) { const t = c.contenir[tiers(Math.round(defMoy[eq]))]; t[0] += enclaveContre[eq]; t[1]++; c.enclave[eq] += enclaveContre[eq]; }
+  // chaque club : sa Défense moyenne, ce qu'il accorde ; `ia` : joué par l'IA (avec l'humain, le club B)
+  for (const eq of ['A', 'B']) c.clubs.push({ def: Math.round(defClub[eq] * 100) / 100, enclave: enclaveContre[eq], echappees: echC[eq], buts: butsC[eq], ia: !humain || eq === 'B' });
   c.matchs++;
 }
 
@@ -126,5 +133,9 @@ for (const cas of CAS) {
   lig('revenir : un avant entre le porteur et son filet, par tiers de Défense (bas, milieu, haut)', c => c.revenir.map(pc).join(', '));
   lig('contenir : les tirs de l\'enclave accordés par match, selon la Défense de ses défenseurs (bas, milieu, haut)', c => c.contenir.map(parMatch).join(', '));
   lig('l\'homme : la part de ses tirs prise de l\'enclave, par tiers de Tir du tireur (bas, milieu, haut)', c => c.homme.map(pc).join(', '));
+  // les clubs de l'IA en trois tiers de leur Défense moyenne (les mêmes clubs dans les deux modes : les tiers se coupent sur le premier)
+  const ia = K.map(c => c.clubs.filter(q => q.ia)), coupe = ia[0].map(q => q.def).sort((p, q) => p - q), c1 = coupe[Math.floor(coupe.length / 3)], c2 = coupe[Math.floor(2 * coupe.length / 3)];
+  const tierC = q => (q.def < c1 ? 0 : q.def < c2 ? 1 : 2), moy = (l, k) => l.length ? f1(l.reduce((t, q) => t + q[k], 0) / l.length) : '-';
+  for (const k of ['enclave', 'echappees', 'buts']) lig(`les clubs de l'IA, ${{ enclave: 'les tirs de l\'enclave accordés', echappees: 'les échappées accordées', buts: 'les buts accordés' }[k]} par match, par tiers de leur Défense moyenne (< ${c1.toFixed(1)}, ${c1.toFixed(1)} à ${c2.toFixed(1)}, ≥ ${c2.toFixed(1)})`, c => [0, 1, 2].map(i => moy(ia[K.indexOf(c)].filter(q => tierC(q) === i), k)).join(', '));
 }
 verdict('Sur glace - l\'IA qui lit les cotes, de vrais clubs');

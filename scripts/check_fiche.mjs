@@ -78,21 +78,26 @@ function scene(placer, cle, c) {
 }
 const porter = (e, s) => Object.assign(e.rondelle, { x: s.x + Math.cos(s.cap) * 0.9, y: s.y + Math.sin(s.cap) * 0.9, vx: s.vx, vy: s.vy, z: 0, vz: 0, porteur: s.id, dernier: { equipe: s.equipe, id: s.id, t: e.t } });
 const SCENES = {
-  // un contre un : le porteur adverse descend sur notre défenseur ; sa Défense règle l'écart où il le contient
+  // le dernier défenseur : l'attaquant le plus avancé descend vers notre filet, un coéquipier chasse le porteur ; sa Défense règle
+  // la profondeur qu'il garde (`ECART_D`)
   defense: (e, a, A, B) => {
-    const D = A.find(s => s.poste === 'D'), P = B.find(s => s.poste === 'C');
-    Object.assign(P, { x: -a * 8, y: 0, vx: -a * 5, cap: a > 0 ? Math.PI : 0 }); porter(e, P);
-    Object.assign(D, { x: -a * 20, y: 3 });
+    const D = A.find(s => s.poste === 'D'), C = A.find(s => s.poste === 'C'), P = B.find(s => s.poste === 'C'), X = B.find(s => s.poste === 'AG');
+    Object.assign(P, { x: a * 2, y: 0, cap: a > 0 ? Math.PI : 0 }); porter(e, P);
+    Object.assign(C, { x: a * 1, y: 1 });
+    Object.assign(X, { x: -a * 6, y: 5, vx: -a * 4 });
+    Object.assign(D, { x: -a * 10, y: -3 });
     return [D, D];
   },
-  // l'homme dangereux : un tireur adverse sans la rondelle près de notre ailier ; son Tir règle de combien l'ailier le serre
+  // l'homme dangereux : deux adversaires sans la rondelle dans la zone de notre ailier, chez nous ; le plus proche coté 10, l'autre
+  // un peu plus loin : son Tir dit lequel l'ailier couvre
   tir: (e, a, A, B) => {
-    const C = A.find(s => s.poste === 'C'), AG = A.find(s => s.poste === 'AG'), P = B.find(s => s.poste === 'C'), T = B.find(s => s.poste === 'AG');
+    const C = A.find(s => s.poste === 'C'), AG = A.find(s => s.poste === 'AG'), P = B.find(s => s.poste === 'C'), T1 = B.find(s => s.poste === 'AG'), T2 = B.find(s => s.poste === 'AD');
     Object.assign(P, { x: -a * 5, y: -8, cap: a > 0 ? Math.PI : 0 }); porter(e, P);
     Object.assign(C, { x: -a * 6, y: -6 });
     Object.assign(AG, { x: -a * 12, y: 8 });
-    Object.assign(T, { x: -a * 10, y: 8 });   // dans sa zone, deux mètres devant lui
-    return [AG, T];
+    Object.assign(T1, { x: -a * 10, y: 8 });
+    Object.assign(T2, { x: -a * 11, y: 5 });
+    return [AG, T2];
   },
 };
 const fautesIA = [...luIA].flatMap(p => {

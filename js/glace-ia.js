@@ -223,16 +223,23 @@ const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défe
  * et celle de l'adversaire qu'il couvre, son Tir. `selon(c)` : ce qu'une cote fait d'un comportement, × 1 à 10 (le jeu
  * d'avant), × 1,5 à 20, × 0,6 à 4, droit de chaque côté de 10. Ce qu'elle règle :
  *
- *   lire le porteur      le temps de lecture (`LECTURE.duree`) ÷ sa Défense : un bon défenseur presse plus tôt ;
- *   le contenir          l'écart du défenseur qui le contient (`CONTENIR`) × sa Défense : le bon garde son écart, le faible
- *                        se laisse prendre de près (un grand écart protège : à l'envers, ÷, le faible accordait MOINS de
- *                        tirs de l'enclave, 18 par match contre 24,5, scripts/mesure_ia_cotes.mjs) ;
+ * Les leviers sont ceux qui comptent dans ce moteur (JP, sur carte : *Modérée, d'autres leviers* ; chacun poussé à fond, un à
+ * la fois, 80 matchs de vrais clubs : l'écart du dernier défenseur fait 1,18 à 1,84 échappée par match, la lecture à 0 fait
+ * 23,8 tirs de l'enclave accordés au lieu de 21,2, le repli × 2,5 fait 1,25 échappée et 2,2 buts au lieu de 2,65 ; contenir,
+ * la part dont on couvre son homme et le harpon ne bougeaient presque rien et ne lisent pas la cote) :
+ *
+ *   l'écart du dernier   l'écart du défenseur entre l'attaquant le plus avancé et son filet (`ECART_D`, `duBonCote`) × sa
+ *                        Défense : le bon garde sa profondeur, le faible se laisse prendre de vitesse ;
+ *   lire le porteur      le temps de lecture (`LECTURE.duree`) × sa Défense : le bon lit au lieu de se jeter sur lui ;
  *   revenir              l'avant qui revient (`REPLI`) : sa marge et l'avance qu'il prend, × sa Défense ;
- *   couvrir son homme    la part dont il glisse sur l'adversaire de sa zone (`COUVRIR.part`), × sa Défense et × le Tir de
- *                        l'adversaire, et la portée × ce Tir : l'homme dangereux se prend de plus loin et de plus près.
+ *   qui chasse           entre deux qui arrivent presque ensemble, le meilleur défenseur (`CHASSE_COTE` s d'avance par
+ *                        point de `selon`) ;
+ *   l'homme dangereux    dans notre zone, l'adversaire au meilleur Tir passe avant un plus proche et se prend de plus loin.
  */
 export const SELON = { haut: 0.05, bas: 0.4 / 6 };
 export const selon = c => (c >= 10 ? 1 + SELON.haut * (c - 10) : 1 - SELON.bas * (10 - c));
+// s par point de `selon` : un 20 (× 1,5) « arrive » 0,25 s plus tôt pour choisir qui chasse, un 4, 0,2 s plus tard
+export const CHASSE_COTE = 0.5;
 const coteDe = (s, k) => (s && s.p && s.p.cotes && s.p.cotes[k]) || 10;
 const defenseDe = s => selon(coteDe(s, 'defense'));
 const tirDe = s => selon(coteDe(s, 'tir'));
@@ -247,12 +254,13 @@ const REPLI = { depuis: LIGNE_BUT, marge: 0.5, devant: 2.5, couloir: 0.5, large:
 // LE DÉFENSEUR PRUDENT (V39) : la rondelle libre à plus de `libre` m dans leur zone, il ne la chasse pas (4 à la tranche 2 ; 0, dès
 // leur bleue, depuis le 21 déc. 2026 : refusionné avec #609, 4 laissait 2,5 échappées par match à l'Équilibrée).
 const PRUDENT = { libre: 0 };
-function duBonCote(cible, a, u, adv, marge = 0) {
+function duBonCote(cible, a, u, adv, marge = 0, s = null) {
   let plusLoin = null;
   for (const o of adv) if (!plusLoin || u(o.x) < u(plusLoin.x)) plusLoin = o;
   if (!plusLoin) return cible;
   const fonce = Math.max(0, -(plusLoin.vx * a));   // sa vitesse vers notre filet
-  const limite = Math.max(-(LIGNE_BUT - 2.5), u(plusLoin.x) - ECART_D.base - ECART_D.parVitesse * fonce + marge);
+  const f = defenseDe(s);   // le lot 5 : le bon défenseur garde plus de profondeur
+  const limite = Math.max(-(LIGNE_BUT - 2.5), u(plusLoin.x) - ECART_D.base * f - ECART_D.parVitesse * fonce * f + marge);
   if (u(cible.x) <= limite) return cible;
   const tire = Math.min(1, (u(cible.x) - limite) / 6);
   return { x: a * limite, y: cible.y + (plusLoin.y * 0.8 - cible.y) * ECART_D.couloir * tire };
@@ -559,7 +567,7 @@ function lecture(etat, s, porteur, adv, tempsVers) {
   if (!LECTURE.duree) return null;
   const R = etat.rondelle;
   let lu = null;
-  if (porteur) lu = porteur.equipe !== s.equipe && etat.t - (porteur.priseT ?? -Infinity) < LECTURE.duree / defenseDe(s) ? porteur : null;   // un bon défenseur lit plus vite (le lot 5)
+  if (porteur) lu = porteur.equipe !== s.equipe && etat.t - (porteur.priseT ?? -Infinity) < LECTURE.duree * defenseDe(s) ? porteur : null;   // le bon défenseur lit, le faible se jette (le lot 5)
   else if (R.passeVers) {
     const r = adv.find(o => o.id === R.passeVers), v = hyp(R.vx, R.vy);
     if (r && v > 0.5 && tempsVers(s) > hyp(r.x - R.x, r.y - R.y) / v) lu = r;
@@ -989,19 +997,18 @@ function souvrir(cible, tous, porteur, adv) {
  * celui d'un coéquipier), à `portee` m au plus, est le mien ; je glisse de `part` vers le point entre lui et notre filet.
  */
 // LE LOT 5 : l'homme dangereux (son Tir), dans notre zone, se prend de plus loin (`portee`) et passe avant un plus proche (en
-// zone neutre, loin du filet, son Tir ne menace rien : chacun tient son couloir) ; `part` suit aussi la Défense de celui qui
-// couvre, jusqu'à `max`.
-const COUVRIR = { portee: 6, part: 0.45, versFilet: 0.3, max: 0.85 };
-function couvrir(s, cible, tous, adv, porteur, monBut) {
+// zone neutre, loin du filet, son Tir ne menace rien : chacun tient son couloir).
+const COUVRIR = { portee: 6, part: 0.45, versFilet: 0.3 };
+function couvrir(cible, tous, adv, porteur, monBut) {
   const postes = Object.values(tous), moi = postes.indexOf(cible), chezNous = Math.sign(monBut.x);
   let proche = null;
   for (const o of adv) {
     if (o === porteur || proprietaire(postes, o) !== moi) continue;
     const d = hyp(o.x - cible.x, o.y - cible.y), danger = o.x * chezNous > BLEUE ? tirDe(o) : 1;
-    if (d < COUVRIR.portee * danger && (!proche || d / danger < proche.d)) proche = { o, d: d / danger, danger };
+    if (d < COUVRIR.portee * danger && (!proche || d / danger < proche.d)) proche = { o, d: d / danger };
   }
   if (!proche) return cible;
-  const o = proche.o, f = COUVRIR.versFilet, part = Math.min(COUVRIR.max, COUVRIR.part * defenseDe(s) * proche.danger);
+  const o = proche.o, f = COUVRIR.versFilet, part = COUVRIR.part;
   return { x: cible.x + ((o.x * (1 - f) + monBut.x * f) - cible.x) * part, y: cible.y + ((o.y * (1 - f * 0.7)) - cible.y) * part };
 }
 
@@ -1048,7 +1055,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   if (s.poste === 'D') {
     const D = miens.filter(m => m.poste === 'D' && m !== porteur);
     const fort = D.slice().sort((p, q) => hyp(p.x - R.x, p.y - R.y) - hyp(q.x - R.x, q.y - R.y))[0] === s && D.length > 1;
-    cible = duBonCote(cible, a, u, adv, fort ? strategieDe(etat, s.equipe).pince : 1);
+    cible = duBonCote(cible, a, u, adv, fort ? strategieDe(etat, s.equipe).pince : 1, s);
   }
   if (s.poste !== 'D' && F.length <= 2 && s.poste === 'C' && enZone) cible = { x: but.x - a * 6, y: 0 };
   const auFilet = !!ecran && cible === ecran;
@@ -1090,7 +1097,9 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
     }
     return meilleur;
   };
-  const ordre = miens.slice().sort((p, q) => tempsVers(p) - tempsVers(q));
+  // QUI CHASSE (le lot 5) : par le temps pour y arriver, le meilleur défenseur avec `CHASSE_COTE` s d'avance par point de `selon`
+  const tempsCote = m => tempsVers(m) - CHASSE_COTE * (defenseDe(m) - 1);
+  const ordre = miens.slice().sort((p, q) => tempsCote(p) - tempsCote(q));
   const rang = ordre.indexOf(s);
   const notreZone = u(R.x) < -BLEUE;
   // LE DÉSAVANTAGE, en zone : la boîte devant notre gardien ; le plus proche ne sort que si le porteur entre dans le carré.
@@ -1141,8 +1150,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       const contient = (s.poste === 'D' || s === ralentit) && u(s.x) < u(porteur.x) && u(porteur.x) > -(LIGNE_BUT - 9);
       if (contient) {
         const fonce = Math.max(0, -(porteur.vx * a));
-        // le bon défenseur garde son écart, le faible se laisse prendre de près (le lot 5 ; un grand écart protège)
-        const ecart = clamp((CONTENIR.base + CONTENIR.parVitesse * fonce) * defenseDe(s), CONTENIR.base * defenseDe(s), CONTENIR.max);
+        const ecart = clamp(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.base, CONTENIR.max);
         cible = { x: porteur.x + ligne.x / dl * ecart, y: porteur.y + ligne.y / dl * ecart };
       }
       e = vers(s, cible.x, cible.y, contient ? 1 : CHASSE_IA.arrivee, porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
@@ -1206,7 +1214,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
     const fixes = porteur ? [[ralentit || ordre[0], R], [deuxieme, R]] : [[ordre[0], R], [ordre[1], R]];
     const tous = formationDe(s, a, porteur ? 'defense' : 'libre', R, fixes, miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2', trappe, agressif });
     cible = tous[s.id] || { x: s.x, y: s.y };
-    if (!leurZone) cible = couvrir(s, cible, tous, adv, porteur, monBut);
+    if (!leurZone) cible = couvrir(cible, tous, adv, porteur, monBut);
     else {
       cible = { x: cible.x, y: cible.y };
       // LA RONDELLE LIBRE, À NOUS EN DERNIER (un tir, un retour, une passe ratée) : on attaque encore, un avant qui ne
@@ -1221,7 +1229,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // pouvoir y revenir avec elle ; sinon, la reprendre à la bleue, c'est un hors-jeu.
   if (u(R.x) <= BLEUE) { const lim = avantLaBleue(s, a, MARGE_BLEUE); if (u(cible.x) > lim) cible = { x: a * lim, y: cible.y }; }
   // LES DÉFENSEURS ne se laissent pas déborder : entre l'attaquant le plus avancé et notre filet, l'écart selon sa vitesse.
-  if (iD >= 0 && !desavantage) cible = duBonCote(cible, a, u, adv, agressif ? st.pince : 0);   // à l'échec avant agressif, ils pincent
+  if (iD >= 0 && !desavantage) cible = duBonCote(cible, a, u, adv, agressif ? st.pince : 0, s);   // à l'échec avant agressif, ils pincent
   // LE REPLI : le porteur adverse nous a dépassés, on revient entre lui et notre filet avant de reprendre son poste.
   // Un avant défensif revient plus tôt et prend plus d'avance sur le porteur ; un marqueur pur, moins (le lot 5).
   const fRepli = s.poste !== 'D' ? defenseDe(s) : 1;
