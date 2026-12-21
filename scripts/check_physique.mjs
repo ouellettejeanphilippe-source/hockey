@@ -1012,7 +1012,7 @@ const duel = (graine, point, appui, baton, clubs) => {
     const ev = jouer(e, {}, 3);
     exiger('… joué seul devant le gardien, comme une ronde', ev.some(x => x.type === 'remise') && e.match.ronde && e.match.ronde.genre === 'punition' && surGlace(e, 'A').length === 1 && surGlace(e, 'B').length === 0, e.match.ronde ? `ronde ${e.match.ronde.genre}, ${surGlace(e, 'A').length} A sur la glace` : 'pas de ronde');
     const ev2 = jouer(e, {}, MATCH.tirDePunition + 4);
-    exiger('… puis le match reprend', ev2.some(x => x.type === 'ronde' && x.genre === 'punition') && !e.match.ronde && !e.match.tirDePunition && !e.match.fini && surGlace(e, 'A').length === 5, `${surGlace(e, 'A').length} A, ronde ${e.match.ronde ? 'encore' : 'finie'}`);
+    exiger('… puis le match reprend', ev2.some(x => x.type === 'ronde' && x.genre === 'punition') && !e.match.ronde && !e.match.tirDePunition && !e.match.fini && surGlace(e, 'A').length === droitSurGlace(e, 'A'), `${surGlace(e, 'A').length} A sur ${droitSurGlace(e, 'A')} permis (une punition après la reprise en ôte un ; 20 déc. 2026), ronde ${e.match.ronde ? 'encore' : 'finie'}`);
   }
 }
 {
@@ -2453,8 +2453,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const large = pose => { const l = GESTES_GLACE[pose][0][2].split('|').map(x => x.replace(/\d+/g, n => '.'.repeat(+n))); let a = 96, b = -1; for (const x of l) [...x].forEach((c, i) => { if (c !== '.') { a = Math.min(a, i); b = Math.max(b, i); } }); return (b - a + 1) / 96 * 3; };
   const garde = large('garde'), papillon = large('papillon');
   exiger('le filet est plus large que le gardien dessiné, il se voit autour de lui', FILET.large > garde + 0.5, `filet ${dec1(FILET.large)} m, gardien ${dec1(garde)} m`);
-  // JP, 20 déc. 2026, sur carte : *gardien un peu moins large* : il couvre un peu moins que sa garde dessinée (1,76 m contre 1,88).
-  exiger('… et le gardien couvre à peu près ce qu\'il dessine : un peu moins que sa garde (JP, 20 déc. 2026), pas plus que son papillon', 2 * GARDIEN.demi >= garde - 0.15 && 2 * GARDIEN.demi <= papillon + 0.05, `${dec1(2 * GARDIEN.demi)} m couverts, ${dec1(garde)} m en garde, ${dec1(papillon)} m en papillon`);
+  exiger('… et le gardien couvre ce qu\'il dessine : entre sa garde et son papillon (JP, 20 déc. 2026 : *large comme avant*)', 2 * GARDIEN.demi >= garde - 0.05 && 2 * GARDIEN.demi <= papillon + 0.05, `${dec1(2 * GARDIEN.demi)} m couverts, ${dec1(garde)} m en garde, ${dec1(papillon)} m en papillon`);
 }
 
 /* ---------- le profil fait le patin (JP, 20 déc. 2026, sur carte : « Par le profil ») ---------- */

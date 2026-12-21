@@ -238,8 +238,8 @@ function souffler(s, cout) {
 export const LAISSEE = { arriere: 2.2, cone: 1.0, portee: 6, suit: 2.5, vitesse: 1.5, lachee: 0.6 };
 export const GARDIEN = {
   reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
-  demi: 0.88,        // la demi-largeur qu'il couvre, à une cote de 10, m. JP, 20 déc. 2026, sur carte : *gardien un peu moins large*, le tir droit
-                     // en échappée à ~17 % (1,0 avant : il ne passait jamais ; mesuré avec la poussée, 0,85 donne 23 %, 0,88 19 %, 0,92 12 %). Avant, CE QU'IL DESSINE (20 déc. 2026 : 2 m, entre son dessin en garde, 1,88 m,
+  demi: 1.0,         // la demi-largeur qu'il couvre, à une cote de 10, m. JP, 20 déc. 2026, sur carte : *gardien large comme avant* (essayé à 0,88 le
+                     // même jour : le tir droit en échappée à 17 %, mais deux à trois buts de plus par match ; à 1,0, c'est la feinte qui le bat). CE QU'IL DESSINE (20 déc. 2026 : 2 m, entre son dessin en garde, 1,88 m,
                      // et en papillon, 2,2 m ; 73 % du filet de 2,74 m. Un pouce simulé encaisse 2,98 buts par match, 3,02 avant ; à 0,94, 3,83) ; avant le filet agrandi : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
   trous: { haut: 0.08, cinq: 0.05, corps: 0 },   // ce qui passe quand même, un dé par tir : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (0,30, 0,20 et 0,04 avant le 19 déc. 2026 : la géométrie décide, le dé presque plus)
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
@@ -269,8 +269,8 @@ export const GARDIEN = {
   defi: { sortie: 2.0 },
   // LE SUIVI ET L'ANGLE (NHL 94, mesuré le 18 déc. 2026 ; `gardien`) : `suivi` par seconde, la constante du filtre (4 Hz : 21 %
   // de l'amplitude suivie, 0,5 Hz : 86 %) ; `angle` : la zone morte au centre, la part de la ligne prise de loin et de près, la borne
-  // (0,4 et 0,8 avant le 20 déc. 2026 : moins large, il prend plus de l'angle ; un but de moins par match, l'échappée inchangée).
-  suivi: 5.4, angle: { mort: 0.3, loin: 0.6, pres: 0.9, borne: 0.6 },
+  // (essayé à 0,6 et 0,9 le 20 déc. 2026 avec le gardien de 0,88 m ; large comme avant, il arrêtait tout de l'enclave : remis).
+  suivi: 5.4, angle: { mort: 0.3, loin: 0.4, pres: 0.8, borne: 0.6 },
   poussee: { vite: 1.5, pres: 5, presMin: 1.5, duree: 0.3, repos: 0.5, cote: 3 },   // LA POUSSÉE (`gardien`) : la rondelle portée qui file de côté près de lui, il pousse de ce côté sans pouvoir revenir ; `cote` : la puissance de son engagement (sa cote Arrêts) qui règle sa morsure (1 : un grand gardien s'y laissait PLUS prendre, mesuré ; 3 : Arrêts 8-11 contre 13-16, 39 % contre 28 % au maniement)
   // LE BÂTON LE TROMPE (JP, 18 déc. 2026 : *que le bâton, de gauche à droite, trompe le gardien*) : il se tient sur la ligne
   // de la rondelle (pas du joueur) au filet, qu'il voit avec son retard (`reaction`) et qu'il suit avec son inertie (`accel`,
