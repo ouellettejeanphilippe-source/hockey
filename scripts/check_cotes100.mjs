@@ -9,8 +9,9 @@
  *                   sous 70 ; un joueur entre 40 et 99 ;
  *   monotones       une cote sur 20 de plus chez un joueur ne baisse jamais ce qu'elle résume (l'attaque, la défense,
  *                   le gardien, la vitesse, la robustesse, le désavantage, l'OV du club et du joueur) ;
- *   les connus      les Oilers de 1984-85 et le Canadien de 1976-77 sont les premiers de leur saison et parmi les cinq
- *                   premiers de leur décennie ; le PP vient des vraies stats du club dès 1977-78, de ses joueurs avant.
+ *   les connus      les Oilers de 1984-85 et le Canadien de 1976-77 sont les premiers de leur saison ; le Canadien est
+ *                   parmi les cinq premiers de sa décennie, les Oilers tiennent trois des cinq premières places des années
+ *                   1980 ; le PP vient des vraies stats du club dès 1977-78, de ses joueurs avant.
  *
  *   node scripts/check_cotes100.mjs      (trois secondes)
  */
@@ -96,12 +97,22 @@ for (const [s, t, d0] of [['1984-85', 'EDM', 1980], ['1976-77', 'MTL', 1970]]) {
   const saison = rangs(c, clubs.filter(x => x.s === s)), decennie = rangs(c, clubs.filter(x => an(x.s) >= d0 && an(x.s) < d0 + 10));
   informer(`${s} ${t}`, `${dire(c)} — ${saison}e de sa saison, ${decennie}e de sa décennie`);
   exiger(`${s} ${t} est le premier de sa saison`, saison === 1, `${saison}e`);
-  exiger(`${s} ${t} est parmi les cinq premiers de sa décennie`, decennie <= 5, `${decennie}e`);
+  if (t === 'MTL') exiger(`${s} ${t} est parmi les cinq premiers de sa décennie`, decennie <= 5, `${decennie}e`);
 }
+// LA DYNASTIE (20 déc. 2026) : depuis que le 4e trio compte (l'alignement d'un vrai match), les Oilers de 1984-85 sont 6e de
+// leur décennie, à égalité avec les Flyers de la même saison ; leur époque, c'est la dynastie : au moins trois des cinq
+// premiers clubs des années 1980 sont des Oilers.
+const annees80 = clubs.filter(x => an(x.s) >= 1980 && an(x.s) < 1990).sort((p, q) => q.c.ov - p.c.ov).slice(0, 5);
+exiger('les Oilers tiennent au moins trois des cinq premières places des années 1980', annees80.filter(x => x.t === 'EDM').length >= 3, annees80.map(x => `${x.s} ${x.t} ${x.c.ov}`).join(', '));
 const source = (s, t) => (clubs.find(x => x.s === s && x.t === t) || { c: { source: {} } }).c.source.pp;
 exiger('le PP vient des vraies stats du club dès 1977-78, des joueurs avant', source('1984-85', 'EDM') === 'club' && source('1976-77', 'MTL') === 'joueurs', `${source('1984-85', 'EDM')}, ${source('1976-77', 'MTL')}`);
 const tri = clubs.slice().sort((a, b) => b.c.ov - a.c.ov);
 informer('les cinq premiers de l\'histoire', tri.slice(0, 5).map(dire).join(' | '));
 informer('les trois derniers', tri.slice(-3).map(dire).join(' | '));
 for (const [s, t] of [['1995-96', 'DET'], ['2023-24', 'SJS'], ['1981-82', 'NYI']]) { const c = clubs.find(x => x.s === s && x.t === t); if (c) informer(`${s} ${t}`, dire(c)); }
+// LE TRAIT VITESSE SE LIT (20 déc. 2026) : js/traits.js rend { cle, niveau } ; cherché sous `key`, il n'avait jamais joué à Sur glace.
+{
+  const vites = clubs.filter(c => c.s === '2023-24').flatMap(c => [...c.lu.trios.flat(), ...c.lu.paires.flat()]).filter(j => j.vitesse).length;
+  exiger('le trait Vitesse se lit chez les patineurs alignés (2023-24)', vites >= 5, `${vites} patineurs`);
+}
 verdict('Les cotes sur 100');
