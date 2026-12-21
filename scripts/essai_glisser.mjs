@@ -132,12 +132,15 @@ const telephone = (o) => page.evaluate(async ({ dx: d0, ms, pas, file }) => {
   const box = r.getBoundingClientRect(), mid = (box.left + box.right) / 2;
   const sous = (x, y) => document.elementFromPoint(x, y);
   const entieres = s => [...r.querySelectorAll(s)].map(b => [b, b.getBoundingClientRect()]).filter(([, q]) => q.left >= box.left && q.right <= box.right);
-  // La carte choisie s'il y en a une (le second glissement, qui la jouerait), sinon la jouable la plus au centre.
-  const jouables = entieres('.cj-groupe.main .cj-carte, .cj-groupe.office .cj-carte'), choisie = entieres('.cj-rang > .cj-carte[aria-pressed="true"]');
-  const carte = choisie[0] || (jouables.length ? jouables : entieres('.cj-rang > .cj-carte')).sort((a, b) => Math.abs((a[1].left + a[1].right) / 2 - mid) - Math.abs((b[1].left + b[1].right) / 2 - mid))[0];
+  const attendre = t => new Promise(f => setTimeout(f, t));
+  // La carte choisie s'il y en a une (le second glissement, qui la jouerait), ramenée au centre de la rangée puis la rangée au repos ; sinon la jouable la plus au centre.
+  const choisie = r.querySelector('.cj-rang > .cj-carte[aria-pressed="true"]');
+  if (choisie) { const c = choisie.getBoundingClientRect(); r.scrollLeft += (c.left + c.right) / 2 - mid; await attendre(400); }
+  const jouables = entieres('.cj-groupe.main .cj-carte, .cj-groupe.office .cj-carte');
+  const carte = choisie ? [choisie, choisie.getBoundingClientRect()] : (jouables.length ? jouables : entieres('.cj-rang > .cj-carte')).sort((a, b) => Math.abs((a[1].left + a[1].right) / 2 - mid) - Math.abs((b[1].left + b[1].right) / 2 - mid))[0];
   if (!carte) return 'aucune carte';
   // La rangée suit le doigt : posé au centre d'une carte, il s'y lève encore.
-  const q = carte[1], y = q.top + q.height * 0.55, x0 = (q.left + q.right) / 2, attendre = t => new Promise(f => setTimeout(f, t));
+  const q = carte[1], y = q.top + q.height * 0.55, x0 = (q.left + q.right) / 2;
   // Le doigt reste à l'écran : il glisse vers la gauche si la droite n'a pas la place.
   const dx = (q.left + q.right) / 2 + d0 > box.right - 10 ? -d0 : d0;
   const ptr = (type, x, cible) => cible.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1 }));
@@ -148,7 +151,8 @@ const telephone = (o) => page.evaluate(async ({ dx: d0, ms, pas, file }) => {
   // Sur un téléphone, la rangée suit le doigt au pixel près : il se lève sur la carte où il s'est posé.
   const x1 = x0 + dx, fin = (depart && depart.closest('.cj-carte')) || sous(x1, y) || depart; ptr('pointerup', x1, fin);
   fin.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1, clientX: x1, clientY: y }));
-  return fin.closest('.cj-carte') ? 'levé sur une carte' : 'levé ailleurs';
+  const levee = fin.closest('.cj-carte');
+  return levee ? `levé sur ${levee.dataset.v}${choisie ? ', la choisie' : ''}` : 'levé ailleurs';
 }, o);
 const fautesT = [], vusT = [];
 for (const dist of [20, 60, 150]) for (const [vitesse, ms] of [['vite', 60], ['lent', 600]]) for (const fois of [1, 2]) {
