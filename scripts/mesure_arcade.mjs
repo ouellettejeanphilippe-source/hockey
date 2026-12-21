@@ -32,6 +32,8 @@ const par = () => ({ echappees: 0, auBut: 0, buts: 0, arrets: 0, tentes: 0, encl
 const S = { A: par(), B: par(), jeu: 0, chgt: 0, poss: [] };
 for (let g = 0; g < N; g++) {
   const e = nouveauMatch({ graine: `arcade-${g}`, A: club('TOI', 100), B: club('EUX', 200), periode: 120, humain: IA ? null : 'A', ia: decisionIA });
+  // STRATEGIE=trappe (ou equilibree, defensive, echecAvant ; js/glace-ia.js `STRATEGIES`) : celle des deux clubs, l'Équilibrée sinon
+  if (process.env.STRATEGIE) for (const eq of ['A', 'B']) e.equipes[eq].strategie = process.env.STRATEGIE;
   const robot = joueurHumain(`humain-${g}`);
   const qui = id => e.patineurs.find(p => p.id === id);
   let P = null, echappee = false, arretSansGel = -9, passe = null, k = 0;

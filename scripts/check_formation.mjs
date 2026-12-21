@@ -113,7 +113,10 @@ for (const [nom, tab] of Object.entries(FORMATIONS)) {
 // 0,55 avant le 18 déc. 2026 (JP : *adapter physique style nhl 94*) : le virage large de NHL 94 (un quart de la largeur à
 // pleine vitesse) coûte des couloirs, 0,596 → 0,55 sur 24 matchs (0,58 à l'ancienne adhérence) ; l'IA qui freine pour
 // tourner, qui freine plus tôt ou qui amortit à l'arrivée n'en rendait rien (0,552 à 0,559).
-  borne('… en zone neutre, les trois couloirs sont tenus (48 % avant)', S.couloirs / Math.max(1, S.neutre), 0.52, 1);
+// 0,52 avant le 20 déc. 2026 (JP : *4 trios, 3 paires*) : les lignes tournent selon leur part du temps de glace
+// (`ROTATION`, js/physique.js), plus égales (38, 34, 29 % au lieu de 52, 32, 17) ; 23 % de changements à la volée de
+// plus, chacun entrant par la porte du banc : 0,530 → 0,519 sur 24 matchs (l'ailier de son côté 0,606 → 0,588).
+  borne('… en zone neutre, les trois couloirs sont tenus (48 % avant)', S.couloirs / Math.max(1, S.neutre), 0.51, 1);
   borne('… chez soi, pas d\'amas : trois coéquipiers ou plus à 5 m de la rondelle (37 % avant)', S.amas / Math.max(1, S.chezSoi), 0, 0.36);
   borne('… les défenseurs jouent derrière les avants', S.dDerriere / Math.max(1, S.dN), 0.85, 1);
 }
