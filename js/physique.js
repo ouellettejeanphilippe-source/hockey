@@ -667,6 +667,10 @@ function enSituation(s, situ) {
   s.p = situ === 'an' ? { ...b, precision: b.precision / s.an, passe: b.passe / s.an } : situ === 'dn' ? { ...b, defense: b.defense * s.dn } : b;
   s.pSitu = s.p; s.situ = situ;
 }
+/* CE QU'IL COUVRE EN DÉSAVANTAGE (JP, 21 déc. 2026, sur carte : « La DN règle aussi la couverture ») : la portée de son bâton
+ * dans les couloirs de passe et la largeur de son corps devant un tir se multiplient par son `dn` ; ailleurs, 1. Ses collisions,
+ * elles, ne changent pas. */
+export const couvre = s => (s.situ === 'dn' ? s.p.dn ?? 1 : 1);
 export const penalisesDe = (etat, eq) => etat.match.penalites.filter(p => p.equipe === eq && p.avantage > 0).length;
 /* Combien de patineurs une équipe a droit sur la glace : cinq, trois en prolongation, moins ses punis, trois au moins. */
 export function droitSurGlace(etat, eq) {
@@ -1448,7 +1452,7 @@ function rondelle(etat, entrees, ev) {
     if (vise && hyp(R.vx, R.vy) > BATON.laisse && (vise.x - R.x) * R.vx + (vise.y - R.y) * R.vy > 0) continue;
     // LE DUEL DE LA PASSE (`chanceDeCouper`) : elle touche la lame ou le corps d'un adversaire ; le dé, une fois, dit s'il la coupe.
     const passeur = aCouper && R.passeDe ? parId(etat, R.passeDe) : null;
-    if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon + RONDELLE.rayon))) {
+    if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe * couvre(s) && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon * couvre(s) + RONDELLE.rayon))) {
       R.duels ||= {};
       if (R.duels[s.id] == null) {
         R.duels[s.id] = etat.de() < chanceDeCouper(s, passeur);
@@ -1456,11 +1460,11 @@ function rondelle(etat, entrees, ev) {
       }
       if (!R.duels[s.id]) continue;
     }
-    if (aCouper ? dl < BATON.coupe && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
+    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
       if (hj === 'ramene' || (hj === 'differe' && !viseLaRondelle(s, entrees[s.id], R))) {
-        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon, 0.3) > 0) bloquer(etat, s, vol, ev);
+        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s), 0.3) > 0) bloquer(etat, s, vol, ev);
         continue;
       }
       // Le joueur visé rabat la passe soulevée jusqu'à son sommet (`BATON.soulevee`) : à la passe vive (18 déc. 2026), elle vole
@@ -1552,7 +1556,7 @@ function rondelle(etat, entrees, ev) {
     // Le corps (les patins, les jambières, le tronc jusqu'à un mètre) la dévie ; un lancer adverse, c'est un bloc. Celle
     // que son patin ramène sur sa lame passe entre ses patins.
     if (R.patin && R.patin.id === s.id && etat.t - R.patin.t < BOTTE.repos) continue;
-    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon, 0.3) > 0) bloquer(etat, s, vol, ev);
+    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s), 0.3) > 0) bloquer(etat, s, vol, ev);
   }
 }
 /* Le corps couché (`PLONGE`) : un segment en travers de son cap, que la rondelle basse frappe. */
@@ -1561,7 +1565,7 @@ function bloquerCouche(etat, s, vol, ev) {
   if (R.z > PLONGE.haut) return;
   const tx = -Math.sin(s.coucheCap), ty = Math.cos(s.coucheCap), h = PLONGE.long / 2;
   const t = clamp((R.x - s.x) * tx + (R.y - s.y) * ty, -h, h);
-  if (contreCercle(R, RONDELLE.rayon, s.x + tx * t, s.y + ty * t, PLONGE.epais, 0.25) > 0) bloquer(etat, s, vol, ev);
+  if (contreCercle(R, RONDELLE.rayon, s.x + tx * t, s.y + ty * t, PLONGE.epais * couvre(s), 0.25) > 0) bloquer(etat, s, vol, ev);
 }
 function bloquer(etat, s, vol, ev) {
   const d = etat.rondelle.dernier;

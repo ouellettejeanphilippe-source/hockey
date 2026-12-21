@@ -116,7 +116,7 @@ export const FICHE = {
     { cle: 'coups', mot: 'Mise en échec', joue: 'ses mises en échec par match', params: ['echec'] },
     { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
     { cle: 'avantage', mot: 'Avantage', joue: 'sa passe, son lancer en avantage', params: ['an'] },
-    { cle: 'desavantage', mot: 'Désavantage', joue: 'son harpon, ses passes coupées', params: ['dn'] },
+    { cle: 'desavantage', mot: 'Désavantage', joue: 'harpon, passes coupées, tirs bloqués', params: ['dn'] },
   ],
   gardien: [
     { cle: 'arrets', mot: 'Arrêts', joue: 'la réaction, la largeur, les rebonds, le harpon, les sorties', params: ['reaction', 'demi', 'controle', 'harpon', 'defi', 'suivi'] },

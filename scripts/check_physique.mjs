@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, SPECIALES, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -2518,12 +2518,12 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const a = surGlace(e, 'A')[0], b = surGlace(e, 'B')[0], base = { a: a.p, b: b.p };
   e.match.penalites.push({ id: surGlace(e, 'B')[1].id, equipe: 'B', genre: 'accrochage', reste: 5, avantage: 5 });
   avancer(e, {}, DT);
-  const enAN = a.p.precision / base.a.precision, passeAN = a.p.passe / base.a.passe, enDN = b.p.defense / base.b.defense;
+  const enAN = a.p.precision / base.a.precision, passeAN = a.p.passe / base.a.passe, enDN = b.p.defense / base.b.defense, couvreDN = couvre(b), couvreAN = couvre(a);
   e.match.penalites.length = 0;
   avancer(e, {}, DT);
-  const revient = a.p === base.a && b.p === base.b;
-  exiger('en avantage, l\'écart de la passe et du lancer se divise par son Avantage ; en désavantage, sa Défense se multiplie par son Désavantage ; à forces égales, tout revient',
-    Math.abs(enAN - 1 / (1 + SPECIALES.ecart)) < 1e-9 && Math.abs(passeAN - enAN) < 1e-9 && Math.abs(enDN - (1 + SPECIALES.ecart)) < 1e-9 && revient,
-    `lancer ×${enAN.toFixed(3)}, passe ×${passeAN.toFixed(3)} ; Défense ×${enDN.toFixed(3)} ; ${revient ? 'revenus' : 'pas revenus'}`);
+  const revient = a.p === base.a && b.p === base.b && couvre(b) === 1;
+  exiger('en avantage, l\'écart de la passe et du lancer se divise par son Avantage ; en désavantage, sa Défense et ce qu\'il couvre (la portée de son bâton, la largeur de son corps) se multiplient par son Désavantage ; à forces égales, tout revient',
+    Math.abs(enAN - 1 / (1 + SPECIALES.ecart)) < 1e-9 && Math.abs(passeAN - enAN) < 1e-9 && Math.abs(enDN - (1 + SPECIALES.ecart)) < 1e-9 && Math.abs(couvreDN - (1 + SPECIALES.ecart)) < 1e-9 && couvreAN === 1 && revient,
+    `lancer ×${enAN.toFixed(3)}, passe ×${passeAN.toFixed(3)} ; Défense ×${enDN.toFixed(3)}, couverture ×${couvreDN.toFixed(3)} (en avantage ×${couvreAN}) ; ${revient ? 'revenus' : 'pas revenus'}`);
 }
 verdict(`La physique de Sur glace · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
