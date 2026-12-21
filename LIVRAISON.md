@@ -433,6 +433,11 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 
 - [x] **Le filet à la taille d'un jeu** (2,74 m) et le gardien qui couvre ce qu'il dessine (2 m) ; les joueurs, déjà justes, ne changent pas — `check_physique`.
 
+## Sur glace · les joueurs selon leurs stats (JP, 19 déc. : *je veux que les joueurs feelent et jouent différemment*)
+
+- [x] **Le profil fait le patin** (JP, 20 déc. : « Par le profil ») : le poids (±6 %) et le trait Vitesse (+10 %, le bogue de `cle` corrigé) — `check_physique`, `check_cotes100`.
+- [ ] **La vitesse de la passe selon la cote Jeu** : une idée, non mesurée.
+
 ## Les données · les joueurs échangés (JP, 20 déc. : *selon ses matchs avec ce club*)
 
 - [x] **L'API réparée** (`api`, scripts/build_shards.py) : la pagination, le tri en JSON, la saison bornée ; un refus arrête le build.
