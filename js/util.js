@@ -79,7 +79,7 @@ export const mouvementReduit = () => typeof matchMedia === 'function' && matchMe
  *     on ne retient que les vibrations acceptées, et la suivante réessaie.
  * Rend vrai si le téléphone a accepté, ou si elle est en attente.
  */
-export const VIBRE = { coup: 25, pause: 40 };
+const VIBRE = { coup: 25, pause: 40 };
 let finDeVibration = 0, enAttente = null;
 export function vibrer(motif) {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return false;
