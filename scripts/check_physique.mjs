@@ -2329,7 +2329,8 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   }
   // LA TRANSVERSALE : la passe d'un côté à l'autre, le tir sur réception du côté qu'il doit traverser ; contre le tir du même point.
   const transversale = (avecPasse, arrets = 10) => {
-    let buts = 0;
+    // la réception qui sautille (tranche 3) n'est pas le gardien : ces essais-là ne comptent pas ; des buts pour 100 tirs reçus
+    let buts = 0, n = 0;
     for (let i = 0; i < 100; i++) {
       const e = glaceVide(`trans-${avecPasse}-${arrets}-${i}`), [toi, plot] = e.patineurs;
       e.gardien.p = parametresDuGardien({ arrets });
@@ -2340,9 +2341,11 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
       const vise = { x: 1, y: 0.8 }, ev = jouer(e, { toi: { x: 0, y: 0 }, plot: { x: 0, y: 0 } }, 1.0);
       if (avecPasse) { ev.push(...jouer(e, { toi: { x: 0, y: 1, passe: true }, plot: { ...vise, tir: true } }, DT), ...jouer(e, { toi: { x: 0, y: 0 }, plot: { ...vise, tir: true } }, 1.2)); }
       else ev.push(...jouer(e, { plot: { ...vise, tir: true } }, DT), ...jouer(e, { plot: { ...vise, tir: false } }, 1.2));
+      if (ev.some(x => x.type === 'sautille')) continue;
+      n++;
       if (ev.some(x => x.type === 'but')) buts++;
     }
-    return buts;
+    return Math.round(buts / Math.max(1, n) * 100);
   };
   const tr = transversale(true), sans = transversale(false), tr18 = transversale(true, 18), tr8 = transversale(true, 8);
   exiger('la transversale et le tir sur réception le prennent à contre-pied : nettement plus de buts que le même tir sans passe (NHL 94 : 3 sur 30 contre 0 sur 10)', tr >= sans + 20, `${tr} contre ${sans} sur 100`);
