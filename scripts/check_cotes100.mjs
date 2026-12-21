@@ -16,10 +16,11 @@
  *   node scripts/check_cotes100.mjs      (trois secondes)
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
+import fs from 'node:fs';
 import { shard, SAISONS } from './lib/shards.mjs';
 import { copieDeJoueur } from '../js/sim.js';
 import { estD } from '../js/util.js';
-import { alignementDeGlace, lireLAlignement, brutesDuClub, ecartsDuClub, clubSur100, joueurSur100, surCent, CALIBRE, COTES_DU_CLUB } from '../js/cotes-sur-100.js';
+import { alignementDeGlace, lireLAlignement, brutesDuClub, ecartsDuClub, clubSur100, joueurSur100, surCent, CALIBRE, COTES_DU_CLUB, POIDS_OV } from '../js/cotes-sur-100.js';
 
 const jouable = pool => pool.filter(p => p.p === 'F').length >= 9 && pool.filter(estD).length >= 4 && pool.some(p => p.p === 'G');
 const clubs = [];
@@ -38,7 +39,7 @@ const stat = v => { const m = v.reduce((t, x) => t + x, 0) / v.length; return [m
 const mesure = {};
 for (const k of ['att', 'def', 'gar', 'vit', 'rob', 'ppJoueurs', 'pk']) mesure[k] = stat(clubs.map(c => c.b[k]));
 // l'OV se combine des écarts types aux constantes remesurées
-const zs = clubs.map(c => { const z = k => (c.b[k] - mesure[k][0]) / mesure[k][1]; return 0.4 * z('att') + 0.35 * z('def') + 0.25 * z('gar'); });
+const zs = clubs.map(c => { const z = k => (c.b[k] - mesure[k][0]) / mesure[k][1]; return POIDS_OV.att * z('att') + POIDS_OV.def * z('def') + POIDS_OV.gar * z('gar'); });
 mesure.ov = stat(zs);
 const arrondi = ([m, et]) => `[${+m.toFixed(2)}, ${+et.toFixed(3)}]`;
 informer('le calibrage remesuré (à recopier dans `CALIBRE` s\'il a dérivé)', Object.entries(mesure).map(([k, v]) => `${k}: ${arrondi(v)}`).join(', '));
@@ -110,4 +111,21 @@ const tri = clubs.slice().sort((a, b) => b.c.ov - a.c.ov);
 informer('les cinq premiers de l\'histoire', tri.slice(0, 5).map(dire).join(' | '));
 informer('les trois derniers', tri.slice(-3).map(dire).join(' | '));
 for (const [s, t] of [['1995-96', 'DET'], ['2023-24', 'SJS'], ['1981-82', 'NYI']]) { const c = clubs.find(x => x.s === s && x.t === t); if (c) informer(`${s} ${t}`, dire(c)); }
+// L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP : un grand gardien vole les matchs, *Oui, comme NHL 94* ; c'est
+// l'OV qui doit le dire, `POIDS_OV`). Les 33 paires de scripts/mesure_ov_glace.mjs, jouées 24 fois chacune (gardées dans
+// scripts/lib/paires_ov_glace.json : 792 matchs, quarante minutes, trop pour le CI ; à remesurer quand le moteur bouge) :
+// l'écart d'OV sur 100 prédit la part des victoires mieux que l'OV d'avant (0,40 ATT, 0,35 DEF, 0,25 GAR : 0,80), et
+// Detroit 1993-94 contre Montréal (Patrick Roy), que Detroit gagne 38 % à Sur glace, se lit comme un duel serré.
+{
+  const M = JSON.parse(fs.readFileSync(new URL('./lib/paires_ov_glace.json', import.meta.url), 'utf8'));
+  const de = (s, t) => clubs.find(x => x.s === s && x.t === t);
+  const L = M.paires.map(q => ({ ...q, A: de(q.s, q.a), B: de(q.s, q.b) })).filter(q => q.A && q.B);
+  const correl = (x, y) => { const n = x.length, mx = x.reduce((t, v) => t + v, 0) / n, my = y.reduce((t, v) => t + v, 0) / n; let sxy = 0, sx = 0, sy = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sx += (x[i] - mx) ** 2; sy += (y[i] - my) ** 2; } return sxy / Math.sqrt(sx * sy); };
+  const avant = c => { const z = ecartsDuClub(c.b); return 0.4 * z.att + 0.35 * z.def + 0.25 * z.gar; };
+  const p = L.map(q => q.p), rAvant = correl(L.map(q => avant(q.A) - avant(q.B)), p), rIci = correl(L.map(q => q.A.c.ov - q.B.c.ov), p);
+  exiger('les 33 paires de la mesure sont toutes des clubs jouables', L.length === 33, `${L.length} sur ${M.paires.length}`);
+  borne(`l'écart d'OV sur 100 prédit la victoire à Sur glace (${M.paires.length} paires, ${M.matchs} matchs chacune ; l'OV d'avant : ${rAvant.toFixed(3)})`, rIci, 0.85, 1);
+  const D = L.find(q => q.s === '1993-94' && q.a === 'DET' && q.b === 'MTL');
+  borne(`Detroit 1993-94 contre Montréal se lit comme un duel serré (Detroit gagne ${Math.round(100 * D.p)} % à Sur glace ; l'écart d'OV, ${D.A.c.ov} contre ${D.B.c.ov})`, D.A.c.ov - D.B.c.ov, -3, 3);
+}
 verdict('Les cotes sur 100');
