@@ -68,6 +68,34 @@ export const pige = (liste, g) => liste[Math.floor(g * liste.length) % liste.len
 /** Le joueur a demandé moins de mouvement (`prefers-reduced-motion`) ; faux hors du navigateur. */
 export const mouvementReduit = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/*
+ * LA VIBRATION DU TÉLÉPHONE (JP, 20 déc. 2026 : « Vibration marche pas sur mobile », sur Android, dans tous les navigateurs).
+ * Le seul passage vers `navigator.vibrate`, pour tout le jeu :
+ *   — une durée qui se sent : chaque coup d'au moins `VIBRE.coup` ms, chaque pause d'au moins `VIBRE.pause` (sous ~20 ms, le
+ *     vibreur de beaucoup d'Android ne bouge pas : le piton à 6 ms, la prise à 8, la passe à 10 ne se sentaient jamais) ;
+ *   — jamais annulée : un `vibrate` coupe celui qui joue encore. Une vibration qui arrive pendant une autre attend sa fin
+ *     (une seule en attente : la plus longue) ; le piton du toucher ne mange plus le tir qui le suit ;
+ *   — un refus du navigateur (Chrome ignore un `vibrate` avant le premier toucher de la page, et rend faux) ne coupe rien :
+ *     on ne retient que les vibrations acceptées, et la suivante réessaie.
+ * Rend vrai si le téléphone a accepté, ou si elle est en attente.
+ */
+const VIBRE = { coup: 25, pause: 40 };
+let finDeVibration = 0, enAttente = null;
+export function vibrer(motif) {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return false;
+  const m = (Array.isArray(motif) ? motif : [motif]).map((d, i) => Math.max(i % 2 ? VIBRE.pause : VIBRE.coup, Math.round(d)));
+  const total = m.reduce((a, b) => a + b, 0), now = performance.now();
+  if (now < finDeVibration) {   // une autre joue encore : celle-ci attend sa fin, la plus longue des deux si une attendait déjà
+    if (!enAttente || total > enAttente.total) {
+      if (enAttente) clearTimeout(enAttente.minuterie);
+      enAttente = { total, minuterie: setTimeout(() => { enAttente = null; vibrer(m); }, finDeVibration - now + 1) };
+    }
+    return true;
+  }
+  try { if (navigator.vibrate(m.length === 1 ? m[0] : m)) { finDeVibration = now + total; return true; } } catch { /* un appareil sans vibreur */ }
+  return false;
+}
+
 /** L'ordre d'empilement calculé d'un élément (0 sans z-index). */
 /* Écrire un mot dans un nœud seulement s'il change : une boucle d'image qui réécrit le même mot refait le nœud 60 fois par seconde. */
 export const poser = (n, mot) => { if (n.textContent !== String(mot)) n.textContent = mot; };

@@ -25,10 +25,12 @@ exiger('un club complet : 12 avants en 4 trios, 6 défenseurs en 3 paires, un au
   && A.unites.an.length === 2 && A.unites.an.every(u => u.length === 5) && A.unites.dn.length === 2 && A.unites.dn.every(u => u.length === 4),
   `${A.patineurs.length} patineurs, ${A.unites.an.map(u => u.length).join('+')} en avantage, ${A.unites.dn.map(u => u.length).join('+')} en désavantage`);
 
-// LES UNITÉS, sur quatre matchs : chaque mise en jeu jouée à forces inégales
+// LES UNITÉS, sur quatre matchs au moins (jusqu'à douze, tant qu'aucune punition n'a donné deux mises en jeu à forces inégales :
+// le 20 déc. 2026, les quatre premiers matchs n'en avaient plus aucune) : chaque mise en jeu jouée à forces inégales
 let vues = 0, fautes = [];
 const tg = { F: [0, 0, 0, 0], D: [0, 0, 0] };
-for (let g = 0; g < 4; g++) {
+let g = 0;
+for (; g < 4 || (vues < 2 && g < 12); g++) {
   const e = nouveauMatch({ graine: `effectifs-${g}`, A, B, periode: 120, humain: null, ia: decisionIA });
   let mej = null, k = 0;
   while (!e.match.fini && k++ < 120 * 60 * 20) {
@@ -51,7 +53,7 @@ for (let g = 0; g < 4; g++) {
 exiger('à forces inégales, l\'unité spéciale en poste est sur la glace à la mise en jeu', vues > 0 && !fautes.length, `${vues} mises en jeu vues${fautes.length ? ` ; ${fautes.slice(0, 3).join(' ; ')}` : ''}`);
 const part = L => { const t = L.reduce((a, x) => a + x, 0) || 1; return L.map(x => x / t); };
 const pF = part(tg.F), pD = part(tg.D);
-informer('le temps de glace : les trios, les paires (4 matchs)', `${pF.map(x => `${Math.round(100 * x)} %`).join(' · ')} ; ${pD.map(x => `${Math.round(100 * x)} %`).join(' · ')}`);
+informer(`le temps de glace : les trios, les paires (${g} matchs)`, `${pF.map(x => `${Math.round(100 * x)} %`).join(' · ')} ; ${pD.map(x => `${Math.round(100 * x)} %`).join(' · ')}`);
 borne('le 4e trio joue, moins que les trois autres (part du temps des avants)', pF[3], 0.08, Math.min(...pF.slice(0, 3)));
 borne('la 3e paire joue, moins que les deux autres (part du temps des défenseurs)', pD[2], 0.15, Math.min(...pD.slice(0, 2)));
 
@@ -64,7 +66,7 @@ borne('la 3e paire joue, moins que les deux autres (part du temps des défenseur
   let k = 0, vu = false;
   while (!vu && k++ < 120 * 60 * 3) { avancer(e, {}, DT); vu = !!e.mej && e.equipes.B.releve; }
   exiger('la relève : après un mauvais début, l\'IA envoie l\'auxiliaire au filet au prochain arrêt de jeu, et le partant au banc avec ses chiffres',
-    vu && Gd.nom === aux && e.equipes.B.auxiliaire.nom === partant && e.equipes.B.auxiliaire.contre === RELEVE.buts && Gd.contre === 0,
-    `${partant} (${RELEVE.buts} buts) → ${Gd.nom} au filet`);
+    vu && Gd.nom === aux && e.equipes.B.auxiliaire.nom === partant && e.equipes.B.auxiliaire.contre >= RELEVE.buts && Gd.contre === 0,
+    `${partant} (${e.equipes.B.auxiliaire.contre} buts, le but qui a arrêté le jeu compris s'il y en a un) → ${Gd.nom} au filet`);
 }
 verdict('Sur glace — l\'alignement d\'un vrai match');

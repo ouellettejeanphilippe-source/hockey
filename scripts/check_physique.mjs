@@ -1012,7 +1012,7 @@ const duel = (graine, point, appui, baton, clubs) => {
     const ev = jouer(e, {}, 3);
     exiger('… joué seul devant le gardien, comme une ronde', ev.some(x => x.type === 'remise') && e.match.ronde && e.match.ronde.genre === 'punition' && surGlace(e, 'A').length === 1 && surGlace(e, 'B').length === 0, e.match.ronde ? `ronde ${e.match.ronde.genre}, ${surGlace(e, 'A').length} A sur la glace` : 'pas de ronde');
     const ev2 = jouer(e, {}, MATCH.tirDePunition + 4);
-    exiger('… puis le match reprend', ev2.some(x => x.type === 'ronde' && x.genre === 'punition') && !e.match.ronde && !e.match.tirDePunition && !e.match.fini && surGlace(e, 'A').length === 5, `${surGlace(e, 'A').length} A, ronde ${e.match.ronde ? 'encore' : 'finie'}`);
+    exiger('… puis le match reprend', ev2.some(x => x.type === 'ronde' && x.genre === 'punition') && !e.match.ronde && !e.match.tirDePunition && !e.match.fini && surGlace(e, 'A').length === droitSurGlace(e, 'A'), `${surGlace(e, 'A').length} A sur ${droitSurGlace(e, 'A')} permis (une punition après la reprise en ôte un ; 20 déc. 2026), ronde ${e.match.ronde ? 'encore' : 'finie'}`);
   }
 }
 {
@@ -1384,7 +1384,9 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
     }
   }
   informer(`${N} matchs de l'IA contre l'IA (3 × 2 min)`, `${(S.buts / N).toFixed(1)} buts, ${(S.tirs / N).toFixed(0)} tirs (${(100 * S.masques / Math.max(1, S.tirs)).toFixed(0)} % masqués), ${(S.fonds / N).toFixed(0)} lancers au fond par match`);
-  borne('le hors-jeu des mêlées : au plus un et demi par match de 6 min (4,3 à 5,9 avant)', S.hj / N, 0, 1.5, ' par match');
+  // Au plus deux (1,5 avant le 20 déc. 2026 : le gardien un peu moins large et qui pousse fait un peu plus de mêlées, 16 contre 13
+// en dix matchs, dans le bruit) ; le défaut que la borne garde, c'était 4,3 à 5,9.
+borne('le hors-jeu des mêlées : au plus deux par match de 6 min (4,3 à 5,9 avant)', S.hj / N, 0, 2, ' par match');
   borne('… et la passe réussit plus souvent (64 % au lot 2 ; JP, 16 déc. 2026, sur carte : *passe plus sûre*)', S.passesOk / Math.max(1, S.passes), 0.7, 0.94);   // 0,9 jusqu'au 18 déc. : l'ailier lancé offre une passe devant, 89,5 → 92,1 %
   // 0,17 depuis le 7 nov. 2026 (0,22 avant) : l'adversaire revient en zone neutre (`REPLI`, js/glace-ia.js), et une sortie qui y est reprise se compte ratée ; check_possession mesure ce que la défensive y gagne.
   borne('la sortie de zone réussie : la rondelle sortie et reprise dehors (13 à 15 % avant)', S.sortOk / Math.max(1, S.sortT), 0.17, 0.6);
@@ -2093,7 +2095,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     }
     return { plonge: ev.some(x => x.type === 'plongeon' && x.equipe === 'B'), but: ev.some(x => x.type === 'but'), gele: ev.some(x => (x.type === 'arret' && x.gele) || x.type === 'gel'), couche: yCouche != null, bouge };
   };
-  const NP = 30, ys = i => (0.62 + 0.2 * (i % 5) / 4) * KF;
+  const NP = 40, ys = i => (0.62 + 0.2 * (i % 5) / 4) * KF;
   const avec = Array.from({ length: NP }, (_, i) => tirAuCoin(`plongeon-${i}`, ys(i)));
   const portee = PLONGEON.portee; PLONGEON.portee = 0;
   const sans = Array.from({ length: NP }, (_, i) => tirAuCoin(`plongeon-${i}`, ys(i)));
@@ -2271,8 +2273,10 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   borne('… à 1 par seconde, les deux tiers (NHL 94 : 65 %)', v1, 0.55, 0.75);
   borne('… à 2 par seconde, moins de la moitié (NHL 94 : 30 à 50 %)', v2, 0.3, 0.5);
   borne('… et à 4 par seconde, à peine (NHL 94 : 12 à 30 %) : le côté quitté reste ouvert', v4, 0.12, 0.3);
-  // LE PORTEUR ARRIVE SUR LUI (à 5 m, le tir au coin des +y) : de face ; la rondelle portée vers les −y le temps qu'il suive ; de loin.
-  const scene = ({ D = 5, jeu = 0, arrets = 10, bouton = false }) => {
+  // LE PORTEUR ARRIVE SUR LUI (à 7 m, le tir au coin des +y) : de face ; LA FEINTE À LA DIRECTION (JP, 20 déc. 2026, sur carte : la
+  // direction elle-même, `MANIEMENT`) : la direction poussée vers les −y `jeu` s, la lame y part avant le corps et le gardien pousse
+  // (`GARDIEN.poussee`), puis ramenée vers les +y 0,2 s, et le tir de ce côté ; de loin ; le bouton Y.
+  const scene = ({ D = 7, jeu = 0, arrets = 10, bouton = false }) => {
     let buts = 0;
     for (let i = 0; i < 100; i++) {
       const e = glaceVide(`deke-${D}-${jeu}-${arrets}-${bouton}-${i}`), toi = e.patineurs[0];
@@ -2280,17 +2284,17 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
       Object.assign(toi, { x: LIGNE_BUT - D - 3, y: 0, cap: 0, vx: 0, vy: 0 });
       const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: 'toi' });
       const ev = [...jouer(e, { toi: { x: 0, y: 0 } }, 0.6), ...jouer(e, { toi: { x: 1, y: 0 } }, 0.5)];
-      if (jeu) ev.push(...jouer(e, { toi: { x: 1, y: -0.8 } }, jeu));
-      if (bouton) { ev.push(...jouer(e, { toi: { x: 1, y: -0.6, feinte: true } }, DT)); ev.push(...jouer(e, { toi: { x: 1, y: 0 } }, FEINTE.duree)); }
+      if (jeu) { ev.push(...jouer(e, { toi: { x: 0.45, y: -0.9 } }, jeu)); ev.push(...jouer(e, { toi: { x: 0.45, y: 0.9 } }, 0.2)); }
+      if (bouton) { ev.push(...jouer(e, { toi: { x: 1, y: -0.6, feinte: true } }, DT)); ev.push(...jouer(e, { toi: { x: 1, y: 0 } }, FEINTE.duree + 0.2)); }
       ev.push(...jouer(e, { toi: { x: 1, y: 0.8, tir: true } }, DT), ...jouer(e, { toi: { x: 1, y: 0.8, tir: false } }, 1.2));
       if (ev.some(x => x.type === 'but')) buts++;
     }
     return buts;
   };
-  const face = scene({}), jeu = scene({ jeu: 0.4 }), jeuLoin = scene({ D: 14, jeu: 0.4 }), jeu18 = scene({ jeu: 0.4, arrets: 18 }), jeu8 = scene({ jeu: 0.4, arrets: 8 }), bouton = scene({ bouton: true }), b18 = scene({ bouton: true, arrets: 18 }), b8 = scene({ bouton: true, arrets: 8 });
+  const face = scene({}), jeu = scene({ jeu: 0.3 }), jeuLoin = scene({ D: 16, jeu: 0.3 }), jeu18 = scene({ jeu: 0.3, arrets: 18 }), jeu8 = scene({ jeu: 0.3, arrets: 8 }), bouton = scene({ bouton: true }), b18 = scene({ bouton: true, arrets: 18 }), b8 = scene({ bouton: true, arrets: 8 });
   informer('seul devant le gardien, 100 tirs au coin chaque fois', `de face ${face} buts ; la rondelle portée de l'autre côté d'abord ${jeu} (de loin ${jeuLoin}) ; Arrêts 18 ${jeu18}, Arrêts 8 ${jeu8} ; le bouton de feinte ${bouton} (18 : ${b18}, 8 : ${b8})`);
   borne('de face, la rondelle immobile, un gardien placé arrête presque tout', face, 0, 25, ' buts sur 100');
-  exiger('le bâton le trompe : la rondelle portée d\'un côté le temps qu\'il suive, le tir de l\'autre, nettement plus de buts', jeu >= face + 8, `${jeu} contre ${face} de face`);
+  exiger('le bâton le trompe : la rondelle portée d\'un côté, il y pousse, ramenée de l\'autre, le tir de ce côté : nettement plus de buts', jeu >= face + 8, `${jeu} contre ${face} de face`);
   exiger('… de loin, le même jeu ne rapporte presque rien', jeuLoin <= 5, `${jeuLoin} buts sur 100`);
   exiger('… et un grand gardien (Arrêts 18) s\'y laisse moins prendre qu\'un ordinaire (8)', jeu18 + 8 <= jeu8 && b18 + 8 <= b8, `le bâton : ${jeu18} contre ${jeu8} ; le bouton : ${b18} contre ${b8}`);
   exiger('le bouton de feinte, le grand pas de côté, le trompe aussi, par la même physique (plus d\'image figée)', bouton >= face + 15, `${bouton} contre ${face}`);
@@ -2305,11 +2309,12 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
       Object.assign(toi, { x: BLEUE + 1, y: y0, cap: 0, vx: 7, vy: 0 }); Object.assign(plot, { x: -(BOUT - 4.5), y: -10, poste0: null });
       const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 7, vy: 0, porteur: 'toi' });
       const ev = [];
-      for (let t = 0; t < 5 && !ev.some(x => x.type === 'but'); t += DT) ev.push(...avancer(e, { toi: { x: 1, y: (y0 * 0.3 - toi.y) * 0.3 } }, DT));
+      // jusqu'au but ou au sifflet (le gel : dans un match, la mise en jeu ; ici, à l'Entraînement, le jeu reprendrait)
+      for (let t = 0; t < 5 && !ev.some(x => x.type === 'but' || x.type === 'gel'); t += DT) ev.push(...avancer(e, { toi: { x: 1, y: (y0 * 0.3 - toi.y) * 0.3 } }, DT));
       if (ev.some(x => x.type === 'but')) buts++;
       if (ev.some(x => x.type === 'jambieres')) jambieres++;
     }
-    exiger('foncer au filet avec la rondelle sans tirer ne marque pas : elle s\'arrête dans ses jambières (145 sur 200 avant le 20 déc. 2026)', buts === 0, `${buts} buts sur 200 ; ${jambieres} fois dans ses jambières`);
+    exiger('foncer au filet avec la rondelle sans tirer ne marque pas : elle s\'arrête dans ses jambières, il la couvre (145 sur 200 avant le 20 déc. 2026)', buts === 0, `${buts} buts sur 200 ; ${jambieres} fois dans ses jambières`);
   }
   // LA TRANSVERSALE : la passe d'un côté à l'autre, le tir sur réception du côté qu'il doit traverser ; contre le tir du même point.
   const transversale = (avecPasse, arrets = 10) => {
@@ -2448,7 +2453,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const large = pose => { const l = GESTES_GLACE[pose][0][2].split('|').map(x => x.replace(/\d+/g, n => '.'.repeat(+n))); let a = 96, b = -1; for (const x of l) [...x].forEach((c, i) => { if (c !== '.') { a = Math.min(a, i); b = Math.max(b, i); } }); return (b - a + 1) / 96 * 3; };
   const garde = large('garde'), papillon = large('papillon');
   exiger('le filet est plus large que le gardien dessiné, il se voit autour de lui', FILET.large > garde + 0.5, `filet ${dec1(FILET.large)} m, gardien ${dec1(garde)} m`);
-  exiger('… et le gardien couvre ce qu\'il dessine : entre sa garde et son papillon', 2 * GARDIEN.demi >= garde - 0.05 && 2 * GARDIEN.demi <= papillon + 0.05, `${dec1(2 * GARDIEN.demi)} m couverts, ${dec1(garde)} m en garde, ${dec1(papillon)} m en papillon`);
+  exiger('… et le gardien couvre ce qu\'il dessine : entre sa garde et son papillon (JP, 20 déc. 2026 : *large comme avant*)', 2 * GARDIEN.demi >= garde - 0.05 && 2 * GARDIEN.demi <= papillon + 0.05, `${dec1(2 * GARDIEN.demi)} m couverts, ${dec1(garde)} m en garde, ${dec1(papillon)} m en papillon`);
 }
 
 /* ---------- le profil fait le patin (JP, 20 déc. 2026, sur carte : « Par le profil ») ---------- */
@@ -2461,9 +2466,11 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
 
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */
 {
-  const neuf = choixDeLAffiche(null, ['1993-94']), garde = choixDeLAffiche({ periode: 180 }, ['1993-94']), e = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), humain: null, ia: decisionIA });
+  const neuf = choixDeLAffiche(null, ['1993-94']), garde = choixDeLAffiche({ periode: 180, deuxMinutes: true }, ['1993-94']), vieux = choixDeLAffiche({ periode: 300 }, ['1993-94']), e = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), humain: null, ia: decisionIA });
   exiger('un joueur neuf joue des périodes de 2 min, le moteur aussi par défaut', neuf.periode === 120 && MATCH.periode === 120 && e.match.duree === 120 && e.match.reste === 120, `l'affiche ${neuf.periode} s, le moteur ${e.match.duree} s`);
-  exiger('… et un réglage déjà mémorisé reste celui du joueur', garde.periode === 180, `${garde.periode} s`);
+  // JP, 19 déc. 2026, sur carte : « Oui, une fois » — tout le monde passe une fois à 2 min, chacun peut remonter ensuite.
+  exiger('… une affiche gardée d\'avant la bascule (5 min) passe une fois à 2 min, et le retient', vieux.periode === 120 && vieux.deuxMinutes === true, `${vieux.periode} s, drapeau ${vieux.deuxMinutes}`);
+  exiger('… et un réglage remonté après la bascule reste celui du joueur', garde.periode === 180 && choixDeLAffiche(garde, ['1993-94']).periode === 180, `${garde.periode} s`);
   // LA PUNITION SUIT LA PÉRIODE (JP, 19 déc. 2026 : *pénalités plus courtes*) : une mineure est `PUNITION.part` de la période.
   const court = nouveauMatch({ A: club('AAA', 100), B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA });
   exiger('une mineure dure sa part de la période (moins qu\'une période), la majeure 5/2 de plus', mineure(e.match) === 120 * PUNITION.part && mineure(court.match) === 60 * PUNITION.part && mineure(e.match) < e.match.duree / 2 && PUNITION.majeure === 2.5,

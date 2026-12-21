@@ -5,8 +5,8 @@
   "lang": "fr-CA",
   "start_url": ".",
   "scope": ".",
-  "display": "standalone",
-  "orientation": "portrait",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "background_color": "#060c14",
   "theme_color": "#070e17",
   "icons": [

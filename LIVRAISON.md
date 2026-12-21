@@ -28,6 +28,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **L'après-match** (4.201.0) : le pointage final entre les écussons, les buts et les tirs par période, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur, les buts (« AN ») ; rejouer, revanche (tu prends le leur), autres clubs, menu.
 
 - [x] **L'alignement d'un vrai match** (4.201.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
+- [x] **La fiche du joueur** (4.220.0 ; JP, 20 déc. : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*) : d'un toucher aux trios, dans la pause et au sommaire, ses cotes sur 100 et ce que chacune joue, ses faits ; seulement ce que le moteur lit - `check_fiche`.
 - [ ] **Les modes, 1** : l'écran des modes et les tirs de barrage.
 - [ ] **Les modes, 2** : l'entraînement guidé.
 - [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.
@@ -414,6 +415,7 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 
 - [x] **La sauvegarde au sifflet** : l'état entier à chaque sifflet et à la pause, « Reprendre le match » à l'affiche, effacée par un match fini ou un autre commencé ; relu, le match finit au bit près comme s'il n'avait jamais été arrêté. js/physique.js `figer` `degeler`, js/util.js `generateur`, js/sur-glace.js `cap82_glace_match` — `check_glace_sauvegarde`. Les choix faits sans JP et ce qu'une série 4 de 7 demanderait de plus : docs/decisions.md.
 - [x] **Les périodes de 2 minutes par défaut** (JP, 19 déc., sur carte : « 2 minutes ») : `MATCH.periode` 120, un réglage mémorisé reste celui du joueur ; 2,10 buts par club au nouveau format — `check_physique`, `check_possession`.
+- [x] **La bascule à 2 minutes, une fois** (JP, 19 déc., sur carte : « Oui, une fois ») : une affiche gardée d'avant repart à 2 min, une fois ; remonter ensuite reste permis (`deuxMinutes`) — `check_physique`.
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
 - [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
 - [x] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté) : ton élan se courbe de 14° au plus vers l'adversaire visé, là où il sera (`VISEE_ECHEC`) ; un pouce imprécis renverse 42 % de ses élans au lieu de 20 % — `check_physique`.
@@ -437,6 +439,11 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 
 - [x] **Le profil fait le patin** (JP, 20 déc. : « Par le profil ») : le poids (±6 %) et le trait Vitesse (+10 %, le bogue de `cle` corrigé) — `check_physique`, `check_cotes100`.
 - [ ] **La vitesse de la passe selon la cote Jeu** : une idée, non mesurée.
+
+## Les données · les joueurs échangés (JP, 20 déc. : *selon ses matchs avec ce club*)
+
+- [x] **L'API réparée** (`api`, scripts/build_shards.py) : la pagination, le tri en JSON, la saison bornée ; un refus arrête le build.
+- [ ] **Les stats par club** (`club-stats`) dans les shards, le partant, les rôles et l'alignement selon les matchs avec le club (le quart des matchs pour un trio), les 55 saisons rebâties.
 
 ## Après la 1.0 · idées notées
 

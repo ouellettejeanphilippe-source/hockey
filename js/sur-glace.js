@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, PAS as PAS_MOTEUR } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -35,10 +35,10 @@ import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
 import { cellules, lignes } from './formation.js';
 import { nouvelleGraine, copieDeJoueur, badgesDe } from './sim.js';
-import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
+import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
-import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN } from './util.js';
+import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone } from './util.js';
 import { VERSION } from './version.js';
 import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
 
@@ -220,12 +220,14 @@ export function ouvrirSurGlace(ctx) {
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
   accueil();
 }
-/* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min). */
+/* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min).
+   LA BASCULE À 2 MIN, UNE FOIS (JP, 19 déc. 2026, sur carte : « Oui, une fois ») : une affiche gardée avant (sans `deuxMinutes`)
+   repart à `MATCH.periode`, quelle que soit la durée qu'elle avait ; le drapeau gardé ensuite, la durée qu'il remonte reste la sienne. */
 export function choixDeLAffiche(memo, saisons) {
   const m = memo || {};
   const valide = x => x && saisons.includes(x.saison) && typeof x.club === 'string';
   return {
-    A: valide(m.A) ? m.A : null, B: valide(m.B) ? m.B : null, periode: m.periode || MATCH.periode,
+    A: valide(m.A) ? m.A : null, B: valide(m.B) ? m.B : null, periode: m.deuxMinutes && m.periode || MATCH.periode, deuxMinutes: true,
     horsjeu: m.horsjeu !== false, degagement: m.degagement !== false, series: !!m.series, deux: !!m.deux,
     difficulte: DIFFICULTES[m.difficulte] ? m.difficulte : 'normal', vibration: m.vibration !== false,
     // LA STRATÉGIE DE CHAQUE CÔTÉ : null, celle du jeu de son club (`styleDuClub`) ; une autre, celle que le joueur a
@@ -368,7 +370,7 @@ async function accueil() {
   const vif = k => ctxJeu.band(choix[k].club, choix[k].saison).bouton;
   el.innerHTML = `<div class="sg-accueil" data-pas="${pas}" style="--club-a:${vif('A')};--club-b:${vif('B')}">
     <header class="sg-tete">
-      <button type="button" class="sg-btn" data-sg="${i ? 'recule' : 'fermer'}" aria-label="${i ? 'Le pas d\'avant' : 'Retour au menu'}" data-focus="recule">${i ? '‹' : '✕'}</button>
+      ${ficheTrios ? '<button type="button" class="sg-btn" data-sg="fiche-fermer" aria-label="Fermer la fiche" data-focus="recule">‹</button>' : `<button type="button" class="sg-btn" data-sg="${i ? 'recule' : 'fermer'}" aria-label="${i ? 'Le pas d\'avant' : 'Retour au menu'}" data-focus="recule">${i ? '‹' : '✕'}</button>`}
       ${pas === 'clubs' ? '<button type="button" class="btn small sg-entrainement" data-sg="entrainement" data-focus="entrainement">Entraînement</button>' : ''}
       <ol class="sg-pas" aria-label="L'avant-match">${PAS.map(p => `<li${p === pas ? ' aria-current="step"' : ''}>${MOTS_DES_PAS[p]}</li>`).join('')}</ol>
     </header>
@@ -430,8 +432,37 @@ async function pasDesClubs(cotes) {
  */
 const ONGLETS_TRIOS = [['avants', 'Avants'], ['defense', 'Défense'], ['unites', 'Unités']];
 let ongletDesTrios = 'avants';
+/*
+ * LA FICHE D'UN JOUEUR (20 déc. 2026 ; JP : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*,
+ * comme NHL 94 et EA NHL). Ses cotes sur 100, chacune avec ce qu'elle joue, puis ses faits (le poids, la main, le trait,
+ * ses punitions à la LNH) : seulement ce que le moteur de glace lit (js/cotes-sur-100.js `FICHE`, scripts/check_fiche.mjs).
+ * Elle prend la place de la liste (aux trios, dans la pause, au sommaire) : tout se lit à 390 × 844 sans défiler.
+ */
+function vueDeLaFiche({ nom, poste, club, fiche }, boutons) {
+  const barre = n => `<span class="sg-fiche-barre" aria-hidden="true"><i style="--v:${Math.round((n - 40) / 59 * 100)}%"></i></span>`;
+  return `<section class="sg-fiche" aria-label="La fiche de ${esc(nom)}">
+    <header class="sg-fiche-tete"><span><small>${esc(poste)}${club ? ` · ${esc(club)}` : ''}</small><b>${esc(nom)}</b></span><b class="sg-fiche-ov">${fiche.ov}<small>OV</small></b></header>
+    <ul class="sg-fiche-cotes">${fiche.cotes.map(c => `<li><span class="sg-fiche-m">${esc(c.mot)}<small>${esc(c.joue)}</small></span>${barre(c.n)}<b>${c.n}</b></li>`).join('')}</ul>
+    ${fiche.faits.length ? `<ul class="sg-fiche-faits">${fiche.faits.map(x => `<li><span class="sg-fiche-m">${esc(x.mot)}<small>${esc(x.joue)}</small></span><b>${esc(x.v)}</b></li>`).join('')}</ul>` : ''}
+    <div class="sg-fiche-bas">${boutons}</div>
+  </section>`;
+}
+const MOT_DU_POSTE = { AG: 'Ailier gauche', C: 'Centre', AD: 'Ailier droit', D: 'Défenseur', G: 'Gardien' };
+let ficheTrios = null;    // { k, place } : le joueur des trios dont la fiche est ouverte
 function pasDesTrios(cotes) {
   const k = vuTrios, { al, tous, unites } = cotes[k], change = peutChanger(k);
+  if (ficheTrios && ficheTrios.k === k) {
+    const places = placesDe(al), place = ficheTrios.place;
+    const p = typeof place === 'number' ? places[place] : [...al.banc.F, ...al.banc.D, ...al.banc.G].find(x => `b:${cleJ(x)}` === place);
+    if (p) {
+      const sorte = typeof place === 'number' ? sorteDeLaPlace(place) : sorteDuJoueur(p);
+      const poste = typeof place === 'number' && sorte === 'F' ? ['AG', 'C', 'AD'][place % 3] : sorte;
+      const ou = typeof place !== 'number' ? 'au banc' : place === DEBUT_G ? 'partant' : place === DEBUT_G + 1 ? 'auxiliaire' : '';
+      return vueDeLaFiche({ nom: p.n, poste: `${MOT_DU_POSTE[poste]}${ou ? ` · ${ou}` : ''}`, club: ctxJeu.nom(choix[k].club), fiche: ficheDuJoueur(lireLeJoueur(p, tous), sorte) },
+        `${change ? '<button type="button" class="btn go" data-sg="fiche-echange" data-focus="fiche-echange" data-focus-premier>Changer de place</button>' : ''}<button type="button" class="btn" data-sg="fiche-fermer" data-focus="fiche-fermer"${change ? '' : ' data-focus-premier'}>Retour</button>`);
+    }
+    ficheTrios = null;
+  }
   const tuile = (p, i) => {
     if (!p) return '<span class="sg-j sg-j-vide"></span>';
     const sorte = sorteDeLaPlace(i), c = joueurSur100(lireLeJoueur(p, tous), sorte);
@@ -448,10 +479,10 @@ function pasDesTrios(cotes) {
   const banc = L => (L.length ? `<h3 class="sg-titre-u">Au banc</h3><div class="sg-banc">${L.map(auBanc).join('')}</div>` : '');
   let corps;
   if (ongletDesTrios === 'avants') {
-    const trio = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 'er'} trio${l ? '' : '<small>OV · TIR · JEU · VIT</small>'}</h3><div class="sg-unite sg-u3">${[0, 1, 2].map(j => tuile(places[l * 3 + j], l * 3 + j)).join('')}</div>`;
+    const trio = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 'er'} trio${l ? '' : '<small>OV · TIR · JEU · VIT · DÉF</small>'}</h3><div class="sg-unite sg-u3">${[0, 1, 2].map(j => tuile(places[l * 3 + j], l * 3 + j)).join('')}</div>`;
     corps = Array.from({ length: NB_TRIOS }, (_, l) => trio(l)).join('') + banc(al.banc.F);
   } else if (ongletDesTrios === 'defense') {
-    const paire = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 're'} paire${l ? '' : '<small>OV · DÉF · ROB · JEU</small>'}</h3><div class="sg-unite sg-u2">${[0, 1].map(j => tuile(places[DEBUT_D + l * 2 + j], DEBUT_D + l * 2 + j)).join('')}</div>`;
+    const paire = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 're'} paire${l ? '' : '<small>OV · DÉF · ROB · JEU · VIT</small>'}</h3><div class="sg-unite sg-u2">${[0, 1].map(j => tuile(places[DEBUT_D + l * 2 + j], DEBUT_D + l * 2 + j)).join('')}</div>`;
     corps = Array.from({ length: NB_PAIRES }, (_, l) => paire(l)).join('')
       + `<h3 class="sg-titre-u">Les gardiens<small>OV · ARR</small></h3><div class="sg-unite sg-u2">${tuile(places[DEBUT_G], DEBUT_G)}${tuile(places[DEBUT_G + 1], DEBUT_G + 1)}</div>`
       + banc([...al.banc.D, ...al.banc.G]);
@@ -472,10 +503,24 @@ function pasDesTrios(cotes) {
   const onglets = ONGLETS_TRIOS.map(([o, m]) => `<button type="button" class="sg-seg${o === ongletDesTrios ? ' sg-ici sg-ici-neutre' : ''}" data-sg="ongletT" data-v="${o}" data-focus="ot-${o}" aria-pressed="${o === ongletDesTrios}">${m}</button>`).join('');
   const dit = motTrios || (!change ? 'Leur alignement : il se lit, il ne se change pas.'
     : ongletDesTrios === 'unites' ? (tenuUnite ? 'Touche le joueur qui prend cette place, ou une autre place.' : 'Touche une place, puis le joueur qui la prend.')
-      : tenuTrio ? 'Touche celui avec qui il change de place.' : 'Touche un joueur, puis un autre : ils changent de place.');
+      : tenuTrio ? 'Touche celui avec qui il change de place.' : 'Touche un joueur, puis un autre : ils changent de place. Un appui long (F, Y) : sa fiche.');
   return `<div class="sg-segs">${segment}</div><div class="sg-segs sg-segs3">${onglets}</div>${corps}<p class="sg-dit" aria-live="polite">${esc(dit)}</p>`;
 }
-/* Un toucher aux trios : le premier tient un joueur, le second l'échange avec lui (les avants entre eux, les défenseurs, les gardiens). */
+/*
+ * Un toucher aux trios : le premier tient un joueur, le second l'échange avec lui (les avants entre eux, les défenseurs, les
+ * gardiens). L'APPUI LONG ouvre sa fiche (JP, 20 déc. 2026 : *appui long pour la fiche* ; l'échange reste à deux touchers) ;
+ * au clavier, F ; à la manette, Y (`ouvrirLaFiche`).
+ */
+const APPUI_LONG = 450;   // ms : un doigt tenu sur un joueur des trios ouvre sa fiche
+let appuiLong = 0;        // l'heure du dernier appui long : le clic qui le suit au lever ne compte pas
+async function ouvrirLaFiche(v) {
+  ficheTrios = { k: vuTrios, place: /^\d+$/.test(v) ? Number(v) : v };
+  tenuTrio = null; motTrios = '';
+  await accueil();
+  // le focus dans la fiche : Échap (B) la referme, comme le reste de l'avant-match
+  const f = el && el.querySelector('.sg-fiche [data-focus-premier]');
+  if (f) f.focus({ preventScroll: true });
+}
 async function toucherUnePlace(v) {
   const k = vuTrios, place = /^\d+$/.test(v) ? Number(v) : v;
   motTrios = '';
@@ -549,23 +594,33 @@ function brancherLAccueil() {
   el.querySelectorAll('[data-sg]').forEach(b => {
     b.onclick = async () => {
       const q = b.dataset.sg, k = b.dataset.cote, v = b.dataset.v;
+      if (q === 'place' && Date.now() - appuiLong < 800) return;
       if (q === 'fermer') { fermerSurGlace(); return; }
       if (q === 'match') { ecrire(choix); await commencerLeMatch(); return; }
       if (q === 'reprendre') { await reprendreLeMatch(); return; }
       if (q === 'entrainement') { commencerLEntrainement(); return; }
       if (q === 'regles-accueil') { const a = el.querySelector('.sg-regles-accueil'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); return; }
-      if (q === 'avance' || q === 'recule') { pas = PAS[Math.max(0, Math.min(PAS.length - 1, PAS.indexOf(pas) + (q === 'avance' ? 1 : -1)))]; tenuTrio = null; motTrios = ''; }
+      if (q === 'avance' || q === 'recule') { pas = PAS[Math.max(0, Math.min(PAS.length - 1, PAS.indexOf(pas) + (q === 'avance' ? 1 : -1)))]; tenuTrio = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'hasard') await tirer('B');
       else if (q === 'club' || q === 'saison' || q === 'strat') await tourner(q, k, Number(v));
-      else if (q === 'vu') { vuTrios = v; tenuTrio = null; tenuUnite = null; motTrios = ''; }
+      else if (q === 'vu') { vuTrios = v; tenuTrio = null; tenuUnite = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'place') await toucherUnePlace(v);
+      else if (q === 'fiche-echange') { tenuTrio = ficheTrios; ficheTrios = null; }
+      else if (q === 'fiche-fermer') ficheTrios = null;
       else if (q === 'unite' || q === 'habille') await toucherUneUnite(q, v);
-      else if (q === 'ongletT') { ongletDesTrios = v; tenuTrio = null; tenuUnite = null; motTrios = ''; }
+      else if (q === 'ongletT') { ongletDesTrios = v; tenuTrio = null; tenuUnite = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'reglage') choix[b.dataset.cle] = b.dataset.cle === 'uneMain' ? v === 'true' : b.dataset.cle === 'periode' ? Number(v) : v;
       else if (q === 'bascule') choix[b.dataset.cle] = !choix[b.dataset.cle];
       ecrire(choix);
       accueil();
     };
+  });
+  el.querySelectorAll('[data-sg="place"]').forEach(b => {
+    let minuterie = null;
+    const lache = () => { clearTimeout(minuterie); minuterie = null; };
+    b.onpointerdown = () => { lache(); minuterie = setTimeout(() => { minuterie = null; appuiLong = Date.now(); ouvrirLaFiche(b.dataset.v); }, APPUI_LONG); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = lache;
+    b.oncontextmenu = ev => ev.preventDefault();   // le doigt tenu n'ouvre pas le menu du navigateur
   });
   el.querySelectorAll('[data-saison]').forEach(s => { s.onchange = async () => { await allerALaSaison(s.dataset.saison, s.value); ecrire(choix); accueil(); }; });
 }
@@ -620,7 +675,7 @@ function geste(k) {
   const clic = s => { const b = el.querySelector(s); if (b) b.click(); };
   if (k === 'a') { if (ici && ici.matches('button')) ici.click(); else if (!ici) voisin('bas'); }
   else if (k === 'b') clic('.sg-tete [data-sg]');
-  else if (k === 'y') clic('[data-sg="hasard"]');
+  else if (k === 'y') { if (pas === 'trios' && ici && ici.dataset.sg === 'place') ouvrirLaFiche(ici.dataset.v); else clic('[data-sg="hasard"]'); }
   else if (k === 'start') clic('.sg-bas-menu .go');
   else if ((k === 'gauche' || k === 'droite') && ici && ici.dataset.gd) tourner(ici.dataset.gd, ici.dataset.cote, k === 'gauche' ? -1 : 1).then(() => { ecrire(choix); accueil(); });
   else voisin(k);
@@ -655,6 +710,7 @@ function surToucheDuMenu(ev) {
   const ici = el.contains(document.activeElement) ? document.activeElement : null;
   if (/^(Arrow|Tab$|Escape$)/.test(ev.key)) document.body.classList.add('nav-clavier');
   if (ev.key === 'Escape') { ev.preventDefault(); geste('b'); return; }
+  if ((ev.key === 'f' || ev.key === 'F') && pas === 'trios' && ici && ici.dataset.sg === 'place') { ev.preventDefault(); ouvrirLaFiche(ici.dataset.v); return; }
   const dir = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' }[ev.key];
   if (dir && !(ici && ici.matches('select'))) { ev.preventDefault(); geste(dir); }
 }
@@ -836,6 +892,7 @@ const parLigne = (a, b) => (a.poste === 'D') - (b.poste === 'D') || a.ligne - b.
 const ovDe = id => (cotesDuMatch[id] ? cotesDuMatch[id].ov : '—');
 const pastille = eq => `<i class="sg-pastille" style="--eq:${couleurs[eq].club || couleurs[eq].bg}"></i>`;
 function remplirLaPause() {
+  ficheMatch = null;   // la feuille se refait : une fiche ouverte se referme
   const F = el.querySelector('.sg-pause .sg-feuille'), M = etat.match;
   const garde = el.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   const onglets = M ? ONGLETS : ONGLETS.filter(([k]) => k === 'commandes');
@@ -877,9 +934,9 @@ function tableauDesPeriodes() {
 function ongletJoueurs() {
   const table = eq => {
     const S = etat.patineurs.filter(s => s.equipe === eq).sort(parLigne), g = etat.gardiens.find(x => x.equipe === eq), aux = etat.equipes[eq].auxiliaire;
-    const rang = s => `<tr${s.poste === 'D' && s.ligne === 0 && s === S.find(x => x.poste === 'D') ? ' class="sg-sep"' : ''}><td>${esc(s.nom)}</td><td class="sg-ov-c">${ovDe(s.id)}</td><td>${s.stats.buts}</td><td>${s.stats.aides}</td><td>${s.stats.tirs}</td><td>${s.stats.echecs}</td><td>${s.stats.blocs}</td><td>${horloge(s.stats.tg)}</td></tr>`;
+    const rang = s => `<tr${s.poste === 'D' && s.ligne === 0 && s === S.find(x => x.poste === 'D') ? ' class="sg-sep"' : ''}><td>${nomFiche(s.id, s.nom)}</td><td class="sg-ov-c">${ovDe(s.id)}</td><td>${s.stats.buts}</td><td>${s.stats.aides}</td><td>${s.stats.tirs}</td><td>${s.stats.echecs}</td><td>${s.stats.blocs}</td><td>${horloge(s.stats.tg)}</td></tr>`;
     return `<table class="sg-joueurs" data-eq="${eq}"${eq === vuJoueurs ? '' : ' hidden'}><thead><tr><th>Joueur</th><th>OV</th><th><abbr title="Buts">B</abbr></th><th><abbr title="Passes">A</abbr></th><th><abbr title="Tirs au but">T</abbr></th><th><abbr title="Mises en échec">MÉ</abbr></th><th><abbr title="Tirs bloqués">BL</abbr></th><th><abbr title="Temps de glace">TG</abbr></th></tr></thead>
-      <tbody>${S.map(rang).join('')}<tr class="sg-sep"><td>${esc(g.nom)} <small>${g.arrets} arrêt${g.arrets > 1 ? 's' : ''}</small></td><td class="sg-ov-c">${ovDe(`G:${g.visage}`)}</td><td colspan="6">${pctArrets(eq)}</td></tr>${aux ? `<tr><td>${esc(aux.nom)} <small>${aux.arrets || aux.contre ? `${aux.arrets} arrêt${aux.arrets > 1 ? 's' : ''}, ${aux.contre} but${aux.contre > 1 ? 's' : ''}, ` : ''}au banc</small></td><td class="sg-ov-c">${ovDe(`G:${aux.visage}`)}</td><td colspan="6"></td></tr>` : ''}</tbody></table>`;
+      <tbody>${S.map(rang).join('')}<tr class="sg-sep"><td>${nomFiche(`G:${g.visage}`, g.nom)} <small>${g.arrets} arrêt${g.arrets > 1 ? 's' : ''}</small></td><td class="sg-ov-c">${ovDe(`G:${g.visage}`)}</td><td colspan="6">${pctArrets(eq)}</td></tr>${aux ? `<tr><td>${nomFiche(`G:${aux.visage}`, aux.nom)} <small>${aux.arrets || aux.contre ? `${aux.arrets} arrêt${aux.arrets > 1 ? 's' : ''}, ${aux.contre} but${aux.contre > 1 ? 's' : ''}, ` : ''}au banc</small></td><td class="sg-ov-c">${ovDe(`G:${aux.visage}`)}</td><td colspan="6"></td></tr>` : ''}</tbody></table>`;
   };
   return `<div class="sg-segs">${['A', 'B'].map(eq => `<button type="button" class="sg-seg${eq === vuJoueurs ? ' sg-ici' : ''}" data-pause="vu" data-v="${eq}" data-focus="vu-${eq}" aria-pressed="${eq === vuJoueurs}" style="--eq-bg:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}">${esc(noms[eq])}</button>`).join('')}</div>${table('A')}${table('B')}`;
 }
@@ -887,12 +944,12 @@ function ongletJoueurs() {
 function ongletTrios() {
   const club = eq => {
     const S = etat.patineurs.filter(s => s.equipe === eq), sur = s => (s.surGlace ? ' sg-sur' : '');
-    const unite = (titre, L) => L.length ? `<div class="sg-trio"><span class="sg-trio-t">${titre}</span>${L.map(s => `<span class="sg-trio-j${sur(s)}"><b>${esc(s.nom)}</b><small>${ovDe(s.id)} · ${Math.round(s.jambes)}</small></span>`).join('')}</div>` : '';
+    const unite = (titre, L) => L.length ? `<div class="sg-trio"><span class="sg-trio-t">${titre}</span>${L.map(s => `<button type="button" class="sg-trio-j${sur(s)}" data-pause="fiche" data-id="${esc(s.id)}" data-focus="f-${esc(s.id)}"><b>${esc(s.nom)}</b><small>${ovDe(s.id)} · ${Math.round(s.jambes)}</small></button>`).join('')}</div>` : '';
     return `<h3 class="sg-titre-u">${esc(noms[eq])}<small>OV · jambes</small></h3>
       ${etat.equipes[eq].lignes.F.map((_, l) => unite(`${l + 1}${l ? 'e' : 'er'} trio`, S.filter(s => s.poste !== 'D' && s.ligne === l).sort(parLigne))).join('')}
       ${etat.equipes[eq].lignes.D.map((_, l) => unite(`${l + 1}${l ? 'e' : 're'} paire`, S.filter(s => s.poste === 'D' && s.ligne === l))).join('')}`;
   };
-  return `${etat.humains.map(club).join('')}<p class="sg-dit">En vert, ceux qui sont sur la glace. Les trios se changent à l'avant-match ; à l'arrêt de jeu, Y (« Trio ») choisit celui qui saute.</p>`;
+  return `${etat.humains.map(club).join('')}<p class="sg-dit">En vert, ceux qui sont sur la glace ; touche un joueur, sa fiche. Les trios se changent à l'avant-match ; à l'arrêt de jeu, Y (« Trio ») choisit celui qui saute.</p>`;
 }
 /* STRATÉGIE : la tienne se change en plein match (`STRATEGIES`, js/glace-ia.js) ; la leur se lit. */
 function ongletStrategie() {
@@ -923,13 +980,14 @@ function ongletCommandes() {
       <p class="sg-regles-mot">${MOT_DES_COMMANDES}</p>
     </aside>`;
 }
-const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
+const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Avec la rondelle, change de direction : la lame part de ce côté avant ton corps, et un aller-retour vif de la direction feinte le gardien. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
 function surLaPause(ev) {
   const t = ev.target.closest('[data-onglet]');
-  if (t) { montrerLOnglet(t.dataset.onglet); return; }
+  if (t) { if (ficheMatch) toucherUneFiche({ dataset: {} }, feuille()); montrerLOnglet(t.dataset.onglet); return; }
   const b = ev.target.closest('[data-pause]');
   if (!b) return;
   const quoi = b.dataset.pause;
+  if (quoi === 'fiche' || quoi === 'fiche-fermer') { toucherUneFiche(b, feuille()); return; }
   if (quoi === 'reprendre') basculerPause();
   else if (quoi === 'quitter') fermerSurGlace();
   else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); remplirLaPause(); }
@@ -987,11 +1045,27 @@ function tirsDeLaPeriode(eq, i) {
 }
 /* Les cotes sur 100 de chaque joueur du match (js/cotes-sur-100.js), par id du match (`A:8448208`, js/physique.js) ; le gardien, `G:A` ou `G:B`. */
 let cotesDuMatch = {};
+/* La fiche d'un joueur du match (`id` : `A:8448208`, ou `G:` et son visage), à la place de la feuille ; « Retour » la referme. */
+const ficheDuMatch = id => { const c = cotesDuMatch[id]; return c ? vueDeLaFiche({ nom: c.nom, poste: c.poste, club: noms[c.eq], fiche: c.fiche }, '<button type="button" class="btn go" data-pause="fiche-fermer" data-focus="fiche-fermer">Retour</button>') : ''; };
+const nomFiche = (id, nom) => (cotesDuMatch[id] ? `<button type="button" class="sg-nom-fiche" data-pause="fiche" data-id="${esc(id)}" data-focus="f-${esc(id)}">${esc(nom)}</button>` : esc(nom));
+let ficheMatch = null, corpsAvantLaFiche = '';
+/* La fiche dans la pause ou au sommaire : elle prend la place des onglets ; « Retour » les rend tels qu'ils étaient. */
+function toucherUneFiche(b, F) {
+  const c = F.querySelector('.sg-corps');
+  if (b.dataset.pause === 'fiche') { ficheMatch = b.dataset.id; corpsAvantLaFiche = c.innerHTML; c.innerHTML = ficheDuMatch(ficheMatch); }
+  else { const id = ficheMatch; ficheMatch = null; c.innerHTML = corpsAvantLaFiche; const r = id && c.querySelector(`[data-id="${CSS.escape(id)}"]`); if (r) { r.focus({ preventScroll: true }); return; } }
+  const f = c.querySelector('[data-focus="fiche-fermer"]');
+  if (f) f.focus({ preventScroll: true });
+}
 async function lireLesCotesDuMatch() {
   cotesDuMatch = {};
   for (const eq of ['A', 'B']) {
     const { al, tous } = await alignementDuCote(eq);
-    placesDe(al).forEach((p, i) => { if (p) cotesDuMatch[sorteDeLaPlace(i) === 'G' ? `G:${p.id}` : `${eq}:${p.id}`] = joueurSur100(lireLeJoueur(p, tous), sorteDeLaPlace(i)); });
+    placesDe(al).forEach((p, i) => {
+      if (!p) return;
+      const sorte = sorteDeLaPlace(i), j = lireLeJoueur(p, tous), poste = sorte === 'F' ? ['AG', 'C', 'AD'][i % 3] : sorte;
+      cotesDuMatch[sorte === 'G' ? `G:${p.id}` : `${eq}:${p.id}`] = { ...joueurSur100(j, sorte), fiche: ficheDuJoueur(j, sorte), nom: p.n, poste: MOT_DU_POSTE[poste], eq };
+    });
   }
 }
 
@@ -1260,22 +1334,25 @@ function menuPause(p, P = el.querySelector('.sg-pause'), surB = basculerPause) {
 /*
  * L'HAPTIQUE (JP, 1er nov. : *ajouter haptics*) : ce que tes mains sentent du match. À la manette, le dual-rumble du
  * Gamepad API (le moteur fort pour les coups, le faible pour la rondelle) ; au doigt, le vibreur du téléphone
- * (`navigator.vibrate`), des impulsions courtes, plus brèves qu'à la manette — un
- * téléphone vibre fort. Chaque sensation : [fort, faible, durée à la manette (ms), motif au téléphone (ms)].
+ * (`navigator.vibrate`, par `vibrer` de js/util.js), des impulsions courtes, plus brèves qu'à la manette. Chaque sensation :
+ * [fort, faible, durée à la manette (ms), motif au téléphone (ms)].
+ * LES MOTIFS QUI SE SENTENT (JP, 20 déc. 2026 : « Vibration marche pas sur mobile ») : au moins 25 ms par coup (`VIBRE`,
+ * js/util.js) ; avant, le piton (6 ms), la prise (8), la passe (10), l'élan (12), le refus (10-40-10) ne faisaient pas bouger
+ * le vibreur d'un Android, et le piton coupait le tir qui le suivait.
  */
 const HAPTIQUE = {
-  prise: [0, 0.25, 35, 8],                  // la rondelle arrive sur ta lame
-  passe: [0, 0.3, 40, 10],
-  tir: [0.15, 0.6, 70, 18],
-  poteau: [0.3, 0.6, 110, [14, 40, 14]],
-  harpon: [0.2, 0.5, 60, 14],               // ton harpon qui sort la rondelle
-  echecDonne: [0.45, 0.7, 110, 25],
-  echecRecu: [0.9, 0.5, 170, [45, 30, 20]],
-  butPour: [1, 0.8, 420, [60, 50, 60, 50, 140]],
-  butContre: [0.4, 0.8, 300, 50],
-  bouton: [0, 0, 0, 6],                     // un piton du doigt sous ton pouce
-  elan: [0.2, 0.3, 40, 12],                 // ton élan de mise en échec part
-  refus: [0.35, 0.1, 60, [10, 40, 10]],     // ton geste n'est pas permis à cet instant : deux coups courts et sourds, jamais rien
+  prise: [0, 0.25, 35, 25],                 // la rondelle arrive sur ta lame
+  passe: [0, 0.3, 40, 28],
+  tir: [0.15, 0.6, 70, 40],
+  poteau: [0.3, 0.6, 110, [30, 50, 30]],
+  harpon: [0.2, 0.5, 60, 30],               // ton harpon qui sort la rondelle
+  echecDonne: [0.45, 0.7, 110, 50],
+  echecRecu: [0.9, 0.5, 170, [70, 40, 40]],
+  butPour: [1, 0.8, 420, [80, 60, 80, 60, 160]],
+  butContre: [0.4, 0.8, 300, 70],
+  bouton: [0, 0, 0, 25],                    // un piton du doigt sous ton pouce
+  elan: [0.2, 0.3, 40, 30],                 // ton élan de mise en échec part
+  refus: [0.35, 0.1, 60, [30, 50, 30]],     // ton geste n'est pas permis à cet instant : deux coups courts et sourds, jamais rien
 };
 let auDoigt = false;      // le téléphone vibre seulement quand on joue au doigt
 function vibrer(eq, quoi) {
@@ -1288,7 +1365,7 @@ function vibrer(eq, quoi) {
     return;
   }
   // Au doigt, c'est le premier humain qui tient le téléphone.
-  if (!p && auDoigt && etat && eq === etat.humains[0] && navigator.vibrate) { try { navigator.vibrate(motif); } catch { /* un appareil sans vibreur */ } }
+  if (!p && auDoigt && etat && eq === etat.humains[0]) vibrerLeTelephone(motif);
 }
 // ton joueur : celui que tu tiens, ou que tu tenais au début de l'image — un coéquipier qui prend le rebond de ton tir dans la même
 // image devient ton joueur, et la vibration de ton tir se perdait (le raté « pendant qu'une passe arrivait » de `essai_glace_doigt`)
@@ -1484,9 +1561,15 @@ const nomDe = id => { const s = etat.patineurs.find(p => p.id === id); if (s) re
 /* Un événement du moteur devient une animation : le fouetté du tir, la poussée de la passe, l'impact, le papillon, la lumière, le nom du porteur. */
 function animer(v, now) {
   const s = v.qui ? etat.patineurs.find(p => p.id === v.qui) : null;
-  if (v.type === 'tir' && s) (s.anim || (s.anim = {})).tir = now;
+  if (v.type === 'tir' && s) {   // un tir lâché après une charge est un frappé (`TIR_FRAPPE`), sinon un poignet
+    const a = s.anim || (s.anim = {});
+    a.tir = now; a.frappe = (a.armee || 0) > TIR_FRAPPE * BATON.charge && now - (a.armeeA || 0) < 200; a.armee = 0;
+  }
   else if (v.type === 'passe' && s) (s.anim || (s.anim = {})).passe = now;
-  else if (v.type === 'prise' && s && etat.match) {
+  else if (v.type === 'prise' && s && v.passe) {   // la prise d'une passe : l'amorti (`RECEPTION`), puis le nom en match
+    (s.anim || (s.anim = {})).recu = now;
+    if (etat.match) { const deja = anims.find(a => a.type === 'nom' && a.id === s.id); if (deja) deja.t0 = now; else anims.push({ type: 'nom', id: s.id, t0: now, dur: NOM }); }
+  } else if (v.type === 'prise' && s && etat.match) {
     const deja = anims.find(a => a.type === 'nom' && a.id === s.id);
     if (deja) deja.t0 = now; else anims.push({ type: 'nom', id: s.id, t0: now, dur: NOM });
   } else if (v.type === 'coup' && s) {
@@ -2084,7 +2167,7 @@ function reduite(im, cote) {
   return c;
 }
 // Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
-function gesteSurGlace(s, pose, dir, gardien = false) {
+function gesteSurGlace(s, pose, dir, gardien = false, penche = null) {
   const vue = VUES[dir], casePose = GESTES_GLACE[pose]?.[vue];
   if (!casePose) {
     // Une ancienne reprise peut encore demander une pose de la première planche.
@@ -2104,6 +2187,8 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
   cx.ellipse(p.x, p.y, (auSol ? 24 : gardien ? 27 : 20) * k, (auSol ? 10 : 5) * k,
     auSol ? dir * Math.PI / 4 : 0, 0, Math.PI * 2);
   cx.fill();
+  // `penche` { rot, tasse, dx } : le geste en temps (le lot 3 et suivants), autour des patins, comme `dessinerFoulee`
+  if (penche) { cx.translate(p.x + (penche.dx || 0) * k, p.y); cx.rotate(penche.rot || 0); cx.scale(1, 1 - (penche.tasse || 0)); cx.translate(-p.x, -p.y); cx.imageSmoothingEnabled = true; }
   cx.drawImage(reduite(im, tailleCase), auPixel(p.x - (miroir ? 96 - ax : ax) * k), auPixel(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
@@ -2118,11 +2203,25 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
  * Rien que de l'image : le moteur n'en sait rien (`s.virage`, `s.freine`, `s.foulee` sont ce qu'il écrit déjà).
  */
 const PENCHE = { virage: 0.2, frein: [0.1, 0.17, 0.07], tasse: [0.06, 0.03, 0], entree: 0.14, sortie: 3 };   // rad ; la part tassée ; s ; m/s
+/*
+ * LE TIR EN TEMPS (le lot 2 ; JP, 20 déc. 2026 : « Ça tient, lot 2 ») : armer, frapper, suivre. Chaque temps : l'image de la
+ * planche (6 l'armé, 7 le fouetté), la penche vers l'avant du patineur (négative : vers l'arrière), le tassement, sa durée en
+ * ms. Le poignet (`tir1`…`3`) part vite d'un armé court ; le frappé (`frappe1`…`3`) frappe plus fort et suit plus loin, après
+ * une charge qui se tasse et recule en trois temps (`charge1`…`3`, la part de `BATON.charge`). Les durées font 320 ms, comme
+ * l'ancien `tir` d'une seule image.
+ */
+const TEMPS_TIR = {
+  tir: [[6, -0.08, 0.03, 70], [7, 0.1, 0, 100], [7, 0.16, 0, 150]],
+  frappe: [[6, -0.06, 0.02, 40], [7, 0.16, 0, 110], [7, 0.24, 0, 170]],
+  charge: [[6, -0.06, 0.03], [6, -0.12, 0.05], [6, -0.18, 0.07]],
+};
+const TIR_FRAPPE = 0.25;   // la part de `BATON.charge` au-delà de laquelle un tir lâché est un frappé
 function dessinerFoulee(s, pose, dir) {
   const vue = VUES[dir], cote = s.cote ?? coteDeLame(s);
   const miroir = dir === 2 ? cote < 0 : dir === 6 ? cote > 0 : dir > 2 && dir < 6;
   const virage = pose.startsWith('virage'), temps = Number(pose.replace(/\D/g, '')) || 0;
-  const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : GESTES[pose.replace(/\d+$/, '')] ?? 0;
+  const geste = TEMPS_TIR[pose.replace(/\d+$/, '')]?.[temps - 1];
+  const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : geste ? geste[0] : GESTES[pose.replace(/\d+$/, '')] ?? 0;
   const [ax, ay, gx, gy] = REPERES[vue], p = ecran(s.x, s.y);
   const tailleCase = Math.round(cam.k * 2.45), k = tailleCase / 96;
   const x = auPixel(p.x - (miroir ? 96 - ax : ax) * k), y = auPixel(p.y - ay * k);
@@ -2135,6 +2234,10 @@ function dessinerFoulee(s, pose, dir) {
   } else if (pose.startsWith('freinage') && temps) {
     const a = angleEcran(Math.atan2(s.vy, s.vx));
     rot = -PENCHE.frein[temps - 1] * Math.cos(a); tasse = PENCHE.tasse[temps - 1];
+  } else if (geste) {   // le tir : penché vers l'avant du patineur (son cap à l'écran), ou vers l'arrière à l'armé
+    const a = angleEcran(s.cap);
+    // de profil, la penche se voit ; de face ou de dos, elle se ferait vers nous : le fouetté s'étire, l'armé se tasse
+    rot = geste[1] * Math.cos(a); tasse = geste[2] - 0.25 * geste[1] * Math.abs(Math.sin(a));
   }
   const tourner = (qx, qy) => [p.x + (qx - p.x) * Math.cos(rot) - (qy - p.y) * (1 - tasse) * Math.sin(rot), p.y + (qx - p.x) * Math.sin(rot) + (qy - p.y) * (1 - tasse) * Math.cos(rot)];
   cx.save();
@@ -2173,9 +2276,36 @@ function patineur(s, now) {
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
   const dir = directionDe(cap);
-  if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir);
+  const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
+  if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1));
+  else if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir);
   else dessinerFoulee(s, pose, dir);
 }
+/*
+ * LES GESTES EN TEMPS sur une planche de `GESTES_GLACE` (le lot 3 ; JP, 20 déc. 2026) : la pose dit le geste et son temps
+ * (`recoit1`), `planche` l'image, `penche(s, temps)` la penche et le tassement autour des patins.
+ *   LA RÉCEPTION : 1, l'attente (la passe vient à lui : la lame ouverte sur la glace, le corps penché vers la rondelle) ;
+ *   2, l'amorti (`RECEPTION.amorti` ms après la prise d'une passe : tassé, un peu retenu).
+ */
+const RECEPTION = { loin: 7, penche: 0.09, amorti: 160 };   // m ; rad ; ms
+/* LA MISE EN ÉCHEC ET LA CHUTE EN TEMPS (le lot 5) : la bascule dure `bascule` ms avant la planche couchée ; le redressement, `redresse` ms. */
+const CHUTE_TEMPS = { bascule: 140, redresse: 160, penche: 0.4 };
+const GESTE_EN_TEMPS = {
+  epaule: { planche: 'echec', penche(s, t) {   // l'armé (un peu en arrière, tassé), l'impact (couché vers l'avant), le suivi
+    const a = angleEcran(s.cap), k = [-0.05, 0.16, 0.08][t - 1];
+    return { rot: k * Math.cos(a), tasse: (t === 1 ? 0.04 : 0) - 0.25 * k * Math.abs(Math.sin(a)) };
+  } },
+  tombe: { planche: 'repos', penche(s) {   // il bascule dans le sens où il glisse, avant d'être couché
+    const a = ecran(s.x, s.y), b = ecran(s.x + s.vx * 0.1, s.y + s.vy * 0.1);
+    return { rot: CHUTE_TEMPS.penche * (Math.sign(b.x - a.x) || 1), tasse: 0.08 };
+  } },
+  leve: { planche: 'repos', penche: () => ({ tasse: 0.08 }) },
+  recoit: { planche: 'passe', penche(s, t) {
+    if (t === 2) return { rot: -0.06 * Math.cos(angleEcran(s.cap)), tasse: 0.06 };
+    const R = etat.rondelle, dx = ecran(R.x, R.y).x - ecran(s.x, s.y).x;   // vers la rondelle qui vient, à l'écran
+    return { rot: RECEPTION.penche * Math.sign(dx) * Math.min(1, Math.abs(dx) / 40), tasse: 0.02 };
+  } },
+};
 /* Le côté de sa lame, celui du moteur (`s.lat`, + à sa droite) : sa main, ou l'autre côté quand il protège ou feinte. */
 const coteDeLame = s => Math.sign(s.lat || (s.p && s.p.main) || -1);
 function poseDe(s, now) {
@@ -2184,14 +2314,27 @@ function poseDe(s, now) {
   const B = etat.match && etat.match.bagarre;
   let pose = 'repos';
   if (!(s.freine && v > 1.5)) anim.frein = 0;   // un freinage fini : le prochain recommence par son entrée
-  if (s.auSol > 0) pose = s.auSol <= 0.24 && !(s.couche > 0) ? 'releve' : 'chute';
+  if (s.auSol > 0 && !anim.tombe) anim.tombe = now;   // LA CHUTE EN TEMPS : il bascule (	ombe1), couché, se relève, se redresse (leve1)
+  if (s.auSol <= 0 && anim.tombe) { anim.tombe = 0; anim.leve = now; }
+  if (s.auSol > 0) pose = !(s.couche > 0) && now - anim.tombe < CHUTE_TEMPS.bascule ? 'tombe1' : s.auSol <= 0.24 && !(s.couche > 0) ? 'releve' : 'chute';
+  else if (anim.leve && now - anim.leve < CHUTE_TEMPS.redresse) pose = 'leve1';
   else if (etat.arret?.fete?.qui === s.id) pose = 'fete';
   else if (B && (B.A === s.id || B.B === s.id)) pose = anim.coup && now - anim.coup < 140 ? 'echec' : 'repos';   // LA BAGARRE : l'épaule à chaque coup
   else if (s.harpon > 0) pose = 'harpon';
-  else if (anim.tir && now - anim.tir < 320) pose = 'tir';
-  else if (s.charge > 0 && etat.rondelle.porteur === s.id) pose = 'charge';
+  else if (anim.tir && now - anim.tir < 320) {   // LE TIR EN TEMPS : armer, frapper, suivre (`TEMPS_TIR`)
+    const T = TEMPS_TIR[anim.frappe ? 'frappe' : 'tir'];
+    let t = now - anim.tir, k = 0;
+    while (k < T.length - 1 && t >= T[k][3]) t -= T[k++][3];
+    pose = `${anim.frappe ? 'frappe' : 'tir'}${k + 1}`;
+  }
+  else if (s.charge > 0 && etat.rondelle.porteur === s.id) {   // la charge du frappé, en trois temps
+    anim.armee = s.charge; anim.armeeA = now;
+    pose = `charge${1 + Math.min(2, Math.floor(3 * s.charge / BATON.charge))}`;
+  }
   else if (anim.passe && now - anim.passe < 240) pose = 'passe';
-  else if (s.elan > 0) pose = 'echec';
+  else if (anim.recu && now - anim.recu < RECEPTION.amorti) pose = 'recoit2';   // LA RÉCEPTION : l'amorti, puis l'attente
+  else if (etat.rondelle.passeVers === s.id && etat.rondelle.porteur !== s.id && Math.hypot(etat.rondelle.x - s.x, etat.rondelle.y - s.y) < RECEPTION.loin) pose = 'recoit1';
+  else if (s.elan > 0) { const t = ECHEC.duree - s.elan; pose = `epaule${t < 0.08 ? 1 : t < 0.2 ? 2 : 3}`; }   // LA MISE EN ÉCHEC EN TEMPS : l'armé, l'impact, le suivi
   else if (s.protege) pose = 'protege';   // la lame loin de côté, là où le moteur tient la rondelle
   else if (s.freine && v > 1.5) {   // L'ARRÊT HOCKEY : les lames en travers, en trois temps (`PENCHE`)
     if (!anim.frein) anim.frein = now;
@@ -2246,9 +2389,38 @@ function gardien(Gd, now) {
   if (Gd.retire) return;
   const R = etat.rondelle;
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
-  gesteSurGlace(Gd, Gd.pose || poseDuGardien(Gd, now), 2 * directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4), true);
+  const pose = Gd.pose || poseDuGardien(Gd, now), dir = 2 * directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4);
+  const g = GESTE_GARDIEN[pose.replace(/\d+$/, '')], t = Number(pose.replace(/\D/g, '')) || 1;
+  if (g) gesteSurGlace(Gd, g.planche(t), dir, true, g.penche(Gd, t)); else gesteSurGlace(Gd, pose, dir, true);
 }
-const poseDuGardien = (Gd, now) => (Gd.plonge > 0 || Gd.auSol > 0 ? (Gd.plongeCote * Gd.sens > 0 ? 'mitaine' : 'bloqueur') : Gd.papillon > 0 ? 'papillon' : Gd.anim && now - Gd.anim < 450 ? Gd.animPose || 'papillon' : 'garde');
+/*
+ * LE GARDIEN EN TEMPS (le lot 4 ; JP, 20 déc. 2026 : « Le mouvement d'abord ») : la glisse latérale (`gglisse` : la garde
+ * penchée vers où il glisse, au-delà de `GARDIEN_TEMPS.glisse` m/s) ; le papillon qui descend (`papillon1` : la garde
+ * tassée, les `descente` premières s), tient (`2`), remonte (`3`, les `remontee` dernières s de `Gd.papillon`) ; l'arrêt
+ * (`mitaine1`… et `bloqueur1`…) : l'élan vers la rondelle sur la garde, l'extension, puis le retour. Tout se lit de ce que
+ * le moteur écrit déjà (`Gd.papillon` décompte `GARDIEN.papillon.duree`, `Gd.anim` date l'arrêt).
+ */
+const GARDIEN_TEMPS = { glisse: 0.5, penche: 0.07, descente: 0.09, remontee: 0.12, elan: 70, extension: 200 };   // m/s ; rad ; s ; ms
+const versLaRondelle = Gd => Math.sign(ecran(etat.rondelle.x, etat.rondelle.y).x - ecran(Gd.x, Gd.y).x) || 1;
+const GESTE_GARDIEN = {
+  gglisse: { planche: () => 'garde', penche: Gd => {
+    const a = ecran(Gd.x, Gd.y), b = ecran(Gd.x + Gd.vx * 0.1, Gd.y + Gd.vy * 0.1);
+    return { rot: GARDIEN_TEMPS.penche * Math.sign(b.x - a.x), tasse: 0.03 };
+  } },
+  papillon: { planche: t => (t === 2 ? 'papillon' : 'garde'), penche: (Gd, t) => (t === 1 ? { tasse: 0.12 } : t === 3 ? { tasse: 0.07 } : null) },
+  mitaine: { planche: t => (t === 1 ? 'garde' : 'mitaine'), penche: (Gd, t) => ({ rot: [0.06, 0.1, 0.03][t - 1] * versLaRondelle(Gd), tasse: t === 1 ? 0.03 : 0 }) },
+  bloqueur: { planche: t => (t === 1 ? 'garde' : 'bloqueur'), penche: (Gd, t) => ({ rot: [0.06, 0.1, 0.03][t - 1] * versLaRondelle(Gd), tasse: t === 1 ? 0.03 : 0 }) },
+};
+function poseDuGardien(Gd, now) {
+  const P = GARDIEN.papillon, T = GARDIEN_TEMPS;
+  if (Gd.plonge > 0 || Gd.auSol > 0) return Gd.plongeCote * Gd.sens > 0 ? 'mitaine2' : 'bloqueur2';
+  if (Gd.papillon > 0) return `papillon${P.duree - Gd.papillon < T.descente ? 1 : Gd.papillon < T.remontee ? 3 : 2}`;
+  if (Gd.anim && now - Gd.anim < 450) {
+    const quoi = Gd.animPose || 'papillon', t = now - Gd.anim;
+    return quoi === 'papillon' ? 'papillon2' : `${quoi}${t < T.elan ? 1 : t < T.extension ? 2 : 3}`;
+  }
+  return Math.hypot(Gd.vx, Gd.vy) > T.glisse ? 'gglisse' : 'garde';
+}
 
 /* ---------- la reprise d'un but (le lot 4, `REPRISE`) ---------- */
 /* Ce qu'on vient de dessiner, gardé : les patineurs sur la glace (leur pose), les gardiens, la rondelle. */
@@ -2618,7 +2790,7 @@ function finDuMatch() {
   const anButs = new Set((suivi && suivi.anButs) || []);
   const buts = M.journal.map((j, i) => `<li>${pastille(j.equipe)}<b>${esc(j.qui ? nomDe(j.qui) : 'But')}</b>${anButs.has(i) ? ' <span class="sg-an">AN</span>' : ''}${j.aides && j.aides.length ? ` <small>${esc(j.aides.map(nomDe).join(', '))}</small>` : ''}<span class="sg-quand">${esc(quand(j))}</span></li>`).join('');
   const statsDe = e => (e.gardien ? `${e.stats.arrets} arrêt${e.stats.arrets > 1 ? 's' : ''}` : [e.stats.buts ? `${e.stats.buts} B` : '', e.stats.aides ? `${e.stats.aides} A` : '', `${e.stats.tirs} tir${e.stats.tirs > 1 ? 's' : ''}`].filter(Boolean).join(' · '));
-  const etoiles = M.etoiles.map((e, i) => `<li class="sg-etoile">${mug(e.visage)}<i aria-label="${i + 1}e étoile">${'★'.repeat(i + 1)}</i><b>${esc(e.nom)}</b><small>${pastille(e.equipe)}${esc(etat.equipes[e.equipe].tag)} · ${esc(statsDe(e))}</small></li>`).join('');
+  const etoiles = M.etoiles.map((e, i) => `<li class="sg-etoile">${mug(e.visage)}<i aria-label="${i + 1}e étoile">${'★'.repeat(i + 1)}</i><b>${nomFiche(e.gardien ? `G:${e.visage}` : e.id, e.nom)}</b><small>${pastille(e.equipe)}${esc(etat.equipes[e.equipe].tag)} · ${esc(statsDe(e))}</small></li>`).join('');
   const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="sg-p-${k}" aria-labelledby="sg-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
   F.innerHTML = `<div class="sg-feuille">
     <header class="sg-final">
@@ -2641,7 +2813,9 @@ function finDuMatch() {
   F.hidden = false;
   F.onclick = async ev => {
     const t = ev.target.closest('[data-onglet]');
-    if (t) { montrerLOnglet(t.dataset.onglet); return; }
+    if (t) { if (ficheMatch) toucherUneFiche({ dataset: {} }, F); montrerLOnglet(t.dataset.onglet); return; }
+    const fi = ev.target.closest('[data-pause="fiche"], [data-pause="fiche-fermer"]');
+    if (fi) { toucherUneFiche(fi, F); return; }
     const vu = ev.target.closest('[data-pause="vu"]');
     if (vu) {
       vuJoueurs = vu.dataset.v;
