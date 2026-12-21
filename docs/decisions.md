@@ -5147,3 +5147,27 @@ JP joue sur Android. **Installé, le jeu s'ouvre en plein écran** : `site.webma
 ## Sur glace : tout le monde passe une fois à 2 minutes (19 déc. 2026, tranché par JP)
 
 **Une affiche gardée d'avant repart une fois à 2 minutes.** Les périodes de 2 min par défaut (« 2 minutes ») ne touchaient pas un réglage déjà mémorisé : qui avait joué à 5 min y restait, loin de la cible de buts. À la question, sur carte, JP a répondu « Oui, une fois ». **Ce qu'on fait** (`choixDeLAffiche`, js/sur-glace.js) : une affiche sans le drapeau `deuxMinutes` prend `MATCH.periode` (120 s), quelle que soit sa durée ; le drapeau gardé avec elle, la durée que le joueur remonte ensuite reste la sienne. `check_physique` : « une affiche gardée d'avant la bascule (5 min) passe une fois à 2 min », « un réglage remonté après la bascule reste celui du joueur ».
+
+## Sur glace : la fiche complète branche les cotes qui existent déjà (21 déc. 2026, JP sur carte)
+
+**Les réponses de JP.** (1) À la stat absente d'une époque : *T'as littéralement déjà des cotes pour ça qui existent* — on ne recalcule rien des stats brutes, on n'invente aucune estimation : le moteur de glace lit, pour chaque geste, **la cote que le moteur de saison et Sur table lisent déjà pour le même geste**, pour que les trois modes disent la même chose d'un joueur. (2) L'accélération : *Par le profil* — la taille et le poids font le départ. (3) L'endurance : *On a pas déjà des calculs pour ça?* — réutiliser ce qui existe, n'en créer aucun autre.
+
+**La table** (relevée le 21 déc. 2026 ; « toutes » : 1970-71 à 2025-26) :
+
+| Geste de la fiche | La cote qui existe | Qui la lit déjà | Époques |
+|---|---|---|---|
+| Puissance du tir | Tir sur 20 (`axes20`, js/niveaux.js) | glace (`tir`), Sur table (TI) | toutes |
+| **Précision du tir** | la finition (`finitionDeSaison`, js/sim.js : buts sur tirs, rapportés à sa ligue, le trait Lancer compris) | le moteur de saison (`pctTirRel`) | toutes |
+| **La passe** | la création (`passesRelatives`, js/ratings.js : ses passes par match, rapportées à sa position et sa saison) | le moteur de saison (`passesRel`), l'étage 2 des cotes | toutes |
+| Le maniement | Jeu sur 20 (`axes20`) | glace, Sur table (MA) | toutes |
+| **La mise en échec** | ses coups par match (`coupsDe`, js/sim.js : `ht` compté dès 2005-06, estimé avant par `zGeste` de ses punitions, ses minutes et son gabarit) | le moteur de saison (les coups d'un alignement) | toutes |
+| Encaisser un coup | la carrure (`physiqueDe`, js/sim.js) ; Robustesse sur 20 | le moteur de saison (`coutDuCoup`), glace (`equilibre`), Sur table (FO) | toutes |
+| **Le départ (l'accélération)** | le gabarit (`gb`, js/ratings.js : la taille et le poids, en tiers de sa saison) | Sur table (PA, FO, SO) | toutes (taille et poids : 100 %) |
+| **L'endurance** | le souffle de Sur table (SO, js/table.js : l'usure `r` et le gabarit) ; le temps de glace par joueur (`toi`, mesuré dès 1997-98, inféré avant : `toiE`, js/ratings.js) | Sur table (SO) ; le moteur de saison (les rôles) | toutes |
+| Défense, couper une passe | Défense sur 20 (`axes20`) ; la mesure défensive `md` | glace, Sur table (DE) | toutes |
+| Les tirs bloqués | `blocsDe` (`zGeste('bl')`, js/sim.js) | le moteur de saison | toutes |
+| AN, DN (les unités) | `avantage`, `desavantage` sur 20 (`clesSpeciales`, js/sim.js) | le moteur de saison (les unités spéciales) | toutes |
+| PP, PK du club | js/cotes-sur-100.js (`ppReel` des vraies stats du club dès 1977-78, des joueurs avant) | les écrans de Sur glace | toutes |
+| Le jeu offensif et défensif (l'IA) | Tir, Jeu, Défense sur 20 ; `md` | glace (les gestes), Sur table | toutes |
+
+**Ce qui manque vraiment** : (a) **les mises au jeu** — aucun mode ne lit une cote de mise au jeu : le vrai pourcentage (`fo`) n'existe que depuis 1997-98, aucune cote ne le porte, et Sur table joue la mise au jeu avec FO (la force) quand la glace la joue avec Jeu ; (b) **les takeaways** (`tk`) : comptés dès 2005-06, aucune estimation ni cote avant ; (c) chez le gardien, rien d'autre qu'Arrêts.
