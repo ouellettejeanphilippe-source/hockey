@@ -20,12 +20,11 @@
  *   ATT   l'attaque des avants ((Tir + Jeu + cote) / 3, ×0,85) et des défenseurs (×0,15)
  *   DEF   l'OV des défenseurs (×0,65) et la Défense des avants (×0,35)
  *   GAR   les Arrêts du partant
- *   PP    LES VRAIES STATS DU CLUB quand le shard les a (de 1977-78 à aujourd'hui, `an` : ses buts en avantage sur ses
- *         occasions), en écarts types autour des clubs de sa saison ; avant (1970-71 à 1976-77), l'Avantage de ses
- *         joueurs (js/niveaux.js `AXES` : leurs points en avantage, ce que le moteur de la saison joue) : la moyenne de
- *         ses six meilleurs avants (×0,7) et de ses deux meilleurs défenseurs (×0,3) à l'Avantage
- *   PK    le Désavantage de ses joueurs (les données n'ont pas les buts accordés en désavantage d'un club) : ses quatre
- *         meilleurs avants (×0,4), ses défenseurs (×0,35), et les Arrêts du partant (×0,25)
+ *   PP    CELUI DES JOUEURS (JP, 21 déc. 2026, sur carte : « Celui des joueurs ») : la moyenne de l'Avantage de ses deux
+ *         unités d'avantage, ses six meilleurs avants et ses quatre meilleurs défenseurs à l'Avantage — ce que la glace joue
+ *         (`enSituation`, js/physique.js) ; avant, les vraies stats du club dès 1977-78, qui ne se jouaient pas
+ *   PK    de même, la moyenne du Désavantage de ses deux unités de désavantage : ses quatre meilleurs avants et ses
+ *         quatre meilleurs défenseurs au Désavantage (avant, les Arrêts du partant y pesaient 25 %)
  *   VIT   la cote (le patin) des treize, pesée par le temps de glace
  *   ROB   la Robustesse des treize, plus un point par 4 lb au-dessus du patineur moyen de sa saison
  *   OV    0,29 ATT + 0,21 DEF + 0,50 GAR, en écarts types (`POIDS_OV`) : ce que pèse chaque cote dans un match de Sur glace
@@ -43,6 +42,7 @@ import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN } from './sim.js';
 import { passesRelatives } from './ratings.js';
+import { statsDeTable } from './table.js';
 import { borne, estD } from './util.js';
 
 /* ---------- un joueur ---------- */
@@ -72,6 +72,10 @@ export function lireLeJoueur(p, tous) {
     // de saison (`coupsDe`, js/sim.js : comptés dès 2005-06, estimés avant de ses punitions, ses minutes et son gabarit), rapportés à
     // la moyenne de la ligue (`COUP_MOYEN`), sur 20 : 10 à la moyenne, 5 points par doublement.
     coups: surVingt(coupsDe(p) / COUP_MOYEN),
+    // LES MISES AU JEU ET LE SOUFFLE DE SUR TABLE (JP, 21 déc. 2026, sur carte : « La force (FO) », « le souffle de Sur table ») :
+    // les mêmes chiffres que son pion (`statsDeTable`, js/table.js) ; FO, 1 à 6 (sa Robustesse, son gabarit, le trait Colosse),
+    // fait ses mises au jeu ; SO, 2 à 6 (l'usure `r` du moteur de saison, son gabarit), l'usure de ses jambes.
+    ...(() => { const t = statsDeTable(p); return { fo: t.FO, so: t.SO }; })(),
   };
 }
 /** Un rapport à la ligue (1 = la moyenne) sur 20 : 10 à la moyenne, 5 points par doublement, de 1 à 20. */
@@ -107,20 +111,24 @@ export const FICHE = {
     { cle: 'tir', mot: 'Tir', joue: 'la force du lancer', params: ['tir'] },
     { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs', params: ['precision'] },
     { cle: 'creation', mot: 'Passe', joue: 'ses passes par match', params: ['passe'] },
-    { cle: 'jeu', mot: 'Jeu', joue: 'le maniement, les mises au jeu', params: ['maniement', 'mej'] },
+    { cle: 'jeu', mot: 'Jeu', joue: 'le maniement', params: ['maniement'] },
     { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe', params: ['defense'] },
     { cle: 'coups', mot: 'Mise en échec', joue: 'ses mises en échec par match', params: ['echec'] },
     { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
+    { cle: 'avantage', mot: 'Avantage', joue: 'sa passe, son lancer en avantage', params: ['an'] },
+    { cle: 'desavantage', mot: 'Désavantage', joue: 'son harpon, ses passes coupées', params: ['dn'] },
   ],
   gardien: [
     { cle: 'arrets', mot: 'Arrêts', joue: 'la réaction, la largeur, les rebonds, le harpon, les sorties', params: ['reaction', 'demi', 'controle', 'harpon', 'defi', 'suivi'] },
   ],
   faits: [
-    { cle: 'poidsLb', mot: 'Poids', joue: 'sa masse en échec, sa pointe, son virage', params: ['masse', 'vMax', 'agilite'] },
-    { cle: 'gabarit', mot: 'Gabarit', joue: 'son départ : sa taille et son poids', params: ['accel'] },
+    { cle: 'poidsLb', mot: 'Poids', joue: 'masse, pointe, virage', params: ['masse', 'vMax', 'agilite'] },
+    { cle: 'gabarit', mot: 'Gabarit', joue: 'son départ', params: ['accel'] },
     { cle: 'main', mot: 'Main', joue: 'le côté de sa lame', params: ['main'] },
     { cle: 'vitesse', mot: 'Trait', joue: 'plus de pointe', params: ['vMax'] },
-    { cle: 'pim', mot: 'Punitions', joue: 'sa rudesse à la LNH : la bagarre', params: ['pim'] },
+    { cle: 'pim', mot: 'Punitions', joue: 'la bagarre', params: ['pim'] },
+    { cle: 'fo', mot: 'Mises au jeu', joue: 'la force de Sur table', params: ['mej'] },
+    { cle: 'so', mot: 'Souffle', joue: 'ses jambes', params: ['usure'] },
   ],
 };
 const texteDuFait = {
@@ -128,7 +136,9 @@ const texteDuFait = {
   gabarit: j => (j.gabarit == null ? null : ['Petit', 'Moyen', 'Matador'][j.gabarit]),
   main: j => (j.main === 'D' ? 'Droitier' : 'Gaucher'),
   vitesse: j => (j.vitesse ? 'Vitesse' : null),
-  pim: j => (j.pim == null ? null : `${j.pim.toFixed(1).replace('.', ',')} min par match`),
+  pim: j => (j.pim == null ? null : `${j.pim.toFixed(1).replace('.', ',')} par match`),
+  fo: j => (j.fo == null ? null : `FO ${j.fo}`),
+  so: j => (j.so == null ? null : `SO ${j.so}`),
 };
 /** La fiche d'un joueur lu (`lireLeJoueur`) à son poste : { ov, cotes: [{ mot, n, joue }…], faits: [{ mot, v, joue }…] }. */
 export function ficheDuJoueur(j, poste) {
@@ -191,21 +201,6 @@ function poidsMoyen(tous) {
   return POIDS_MOYEN.get(tous);
 }
 /*
- * L'AVANTAGE DE LA SAISON : chaque club, ses buts en avantage sur ses occasions (`an` du shard), et la moyenne et l'écart
- * type des clubs de la saison ; null quand le shard ne les a pas (avant 1977-78).
- */
-const AVANTAGES = new WeakMap();
-function avantagesDe(an) {
-  if (!an) return null;
-  if (!AVANTAGES.has(an)) {
-    const pct = Object.fromEntries(Object.entries(an).filter(([, x]) => x && x.occ > 0).map(([t, x]) => [t, x.but / x.occ]));
-    const v = Object.values(pct), m = v.reduce((t, x) => t + x, 0) / Math.max(1, v.length);
-    const et = Math.sqrt(v.reduce((t, x) => t + (x - m) ** 2, 0) / Math.max(1, v.length));
-    AVANTAGES.set(an, v.length >= 4 && et > 0 ? { pct, m, et } : null);
-  }
-  return AVANTAGES.get(an);
-}
-/*
  * Les huit mesures d'un club sur 20 (ou en écarts types pour le PP réel), de l'alignement lu (`lu` : { trios, paires }
  * de joueurs lus par `lireLeJoueur`, et `gardien`). `tag` et `an` : son code et les stats d'équipe de sa saison.
  */
@@ -217,11 +212,10 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
   const vit = patineurs(j => j.cote);
   const lourds = [...tousF, ...tousD].map(j => j.poidsLb || poidsMoyen(tous));
   const rob = patineurs(j => j.robustesse) + (lourds.reduce((t, x) => t + x, 0) / Math.max(1, lourds.length) - poidsMoyen(tous)) / 4;
-  const A = avantagesDe(an);
-  const ppReel = A && tag && A.pct[tag] != null ? (A.pct[tag] - A.m) / A.et : null;
-  const ppJoueurs = 0.7 * meilleurs(tousF, j => j.avantage, 6) + 0.3 * meilleurs(tousD, j => j.avantage, 2);
-  const pk = 0.4 * meilleurs(tousF, j => j.desavantage, 4) + 0.35 * meilleurs(tousD, j => j.desavantage, 4) + 0.25 * g;
-  return { att, def, gar: g, vit, rob, ppReel, ppJoueurs, pk };
+  // le PP et le PK des joueurs (JP, 21 déc. 2026) : la moyenne de leurs deux unités (`UNITES` : 3 avants et 2 défenseurs, puis 2 et 2)
+  const ppJoueurs = (6 * meilleurs(tousF, j => j.avantage, 6) + 4 * meilleurs(tousD, j => j.avantage, 4)) / 10;
+  const pk = (meilleurs(tousF, j => j.desavantage, 4) + meilleurs(tousD, j => j.desavantage, 4)) / 2;
+  return { att, def, gar: g, vit, rob, ppJoueurs, pk };
 }
 /*
  * LE CALIBRAGE : la moyenne et l'écart type de chaque mesure sur les 1396 clubs-saisons jouables de 1970-71 à 2025-26
@@ -230,7 +224,7 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  */
 export const CALIBRE = {
   // remesuré le 20 déc. 2026 : les arrivés tard au banc (`PART_DU_CLUB`, js/sim.js) changent les alignements de 957 clubs-saisons
-  att: [11.36, 0.903], def: [10.85, 1.068], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [14.31, 1.205], pk: [13.28, 1.898],
+  att: [11.36, 0.903], def: [10.85, 1.068], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
   ov: [0, 0.741],
 };
 /*
@@ -251,15 +245,15 @@ const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];
 /** Les écarts types d'un club, de ses mesures brutes : { att, def, gar, vit, rob, pp, pk, ov }. */
 export function ecartsDuClub(b) {
   const z = { att: ecart('att', b.att), def: ecart('def', b.def), gar: ecart('gar', b.gar), vit: ecart('vit', b.vit), rob: ecart('rob', b.rob), pk: ecart('pk', b.pk) };
-  z.pp = b.ppReel != null ? b.ppReel : ecart('ppJoueurs', b.ppJoueurs);
+  z.pp = ecart('ppJoueurs', b.ppJoueurs);
   z.ov = ecart('ov', POIDS_OV.att * z.att + POIDS_OV.def * z.def + POIDS_OV.gar * z.gar);
   return z;
 }
 export const COTES_DU_CLUB = ['ov', 'att', 'def', 'gar', 'pp', 'pk', 'vit', 'rob'];
-/** Les huit cotes sur 100 d'un club, de son alignement lu ; `source.pp` dit d'où vient son PP ('club' ou 'joueurs'). */
+/** Les huit cotes sur 100 d'un club, de son alignement lu. */
 export function clubSur100(lu, tous, tag = null, an = null) {
   const b = brutesDuClub(lu, tous, tag, an), z = ecartsDuClub(b);
-  return { ...Object.fromEntries(COTES_DU_CLUB.map(k => [k, cote(z[k])])), source: { pp: b.ppReel != null ? 'club' : 'joueurs' } };
+  return Object.fromEntries(COTES_DU_CLUB.map(k => [k, cote(z[k])]));
 }
 /** L'alignement de Sur glace d'un club, lu : { trios, paires, gardien } de joueurs lus (chacun garde `p`, le joueur). */
 export function lireLAlignement(al, tous) {

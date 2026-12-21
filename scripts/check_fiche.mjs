@@ -18,12 +18,13 @@ import { parametresDuPatineur, parametresDuGardien } from '../js/physique.js';
 import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur, surVingt } from '../js/cotes-sur-100.js';
 import { finitionDeSaison, coupsDe, COUP_MOYEN } from '../js/sim.js';
 import { passesRelatives } from '../js/ratings.js';
+import { statsDeTable } from '../js/table.js';
 
 const source = fs.readFileSync(new URL('../js/physique.js', import.meta.url), 'utf8');
 const lu = new Set([...source.matchAll(/\.p\.(\w+)/g)].map(m => m[1]));
 lu.add('masse');   // la masse passe du paramètre au patineur (`patineur`, js/physique.js : `masse: p.masse`), lue en échec
-const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1, finition: 10, creation: 10, gabarit: 1, coups: 10 };
-const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15, gabarit: 0, coups: 15 };
+const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1, finition: 10, creation: 10, gabarit: 1, coups: 10, avantage: 10, desavantage: 10, fo: 3, so: 4 };
+const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15, gabarit: 0, coups: 15, avantage: 15, desavantage: 15, fo: 5, so: 6 };
 const bouge = (param, cle, ligne) => {
   const fautes = [];
   for (const p of ligne.params) {
@@ -96,5 +97,16 @@ exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits
     dire.push(`${s} : ${dur.p.n} ${dur.j.coups} sur 20, ×${eu.toFixed(2)} contre ${doux.p.n} ${doux.j.coups}, ×${ed.toFixed(2)}`);
   }
   exiger('la mise en échec vient du moteur de saison (ses coups par match), et le plus gros frappeur renverse plus facilement', ok, dire.join(' ; '));
+}
+// LES MISES AU JEU ET LE SOUFFLE DE SUR TABLE (JP, 21 déc. 2026) : FO et SO sont les chiffres de son pion (`statsDeTable`) ; le plus
+// fort aux mises au jeu y gagne, le meilleur souffle s'use moins
+{
+  const e = shard('2003-04'), J = e.players.filter(p => p.p !== 'G' && (p.gp || 0) >= 40).map(p => ({ p, j: lireLeJoueur(p, e.players) }));
+  const memes = J.every(x => { const t = statsDeTable(x.p); return x.j.fo === t.FO && x.j.so === t.SO; });
+  const par = k => J.slice().sort((a, b) => a.j[k] - b.j[k]), fo = par('fo'), so = par('so');
+  const [fb, fh, sb, sh] = [fo[0], fo[fo.length - 1], so[0], so[so.length - 1]].map(x => ({ ...x, q: parametresDuPatineur(x.j) }));
+  exiger('les mises au jeu viennent de FO, le souffle de SO (le pion de Sur table) : le plus fort gagne plus de mises au jeu, le meilleur souffle s\'use moins',
+    memes && fh.q.mej > fb.q.mej && sh.q.usure < sb.q.usure,
+    `${fh.p.n} FO ${fh.j.fo} (×${fh.q.mej.toFixed(2)}) contre ${fb.p.n} FO ${fb.j.fo} (×${fb.q.mej.toFixed(2)}) ; ${sh.p.n} SO ${sh.j.so} (usure ×${sh.q.usure.toFixed(2)}) contre ${sb.p.n} SO ${sb.j.so} (×${sb.q.usure.toFixed(2)})`);
 }
 verdict('Sur glace - une cote affichée est jouée');
