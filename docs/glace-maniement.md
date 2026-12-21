@@ -1,5 +1,27 @@
 # Sur glace : le bâton qui feinte le gardien (devis, 20 déc. 2026)
 
+## 0. Les réponses de JP (le 20 déc. 2026, sur carte) et ce qui est livré
+
+- **Les commandes : aucune neuve.** À la manette *Non, sur stick principal* ; au clavier, aux boutons, à une main *stick gauche*. Le maniement se fait avec LA DIRECTION elle-même, sur tous les supports : avec la rondelle, quand tu changes de direction, la lame (et la rondelle) part tout de suite du côté demandé, jusqu'à 0,7 m, pendant que le corps suit avec son erre de NHL 94. Un aller-retour vif de la direction fait la feinte. Y garde son pas de côté. Le prototype `?baton` (le stick droit, N et M) est parti.
+- **Le gardien qui pousse : oui.** Allumé ; sa cote Arrêts règle sa morsure (au cube de son engagement : à la puissance 1, un grand gardien s'y laissait plus prendre).
+- **Le tir droit en échappée : gardien un peu moins large.** 0,88 m de demi-largeur (19 % au tir droit ; 0,85 donnait 23 % avec la poussée), et il prend plus de l'angle (0,6/0,9) pour rendre un but par match.
+
+| L'échappée (300 essais) | Avant | Livré |
+|---|---|---|
+| droit | 0 % | 19 % |
+| la feinte Y | 2 % | 32 % |
+| au maniement (la direction d'un côté puis de l'autre) | 4 % | 34 % |
+
+| Buts par match de 6 min (40 matchs) | Avant | Livré |
+|---|---|---|
+| l'humain simulé contre l'IA | 3,6 (arrêts ,92) | 7,3 (,82) |
+| l'IA contre l'IA | 4,1 (,91) | 5,9 (,83) |
+
+La conduite : tout droit, la lame ne bouge pas ; au virage, le corps tourne exactement aussi vite qu'avant, et la rondelle part de côté plus tôt (183 ms contre 217). Sous un bâton collé : 9 % de rondelles perdues pour un Jeu 6-11, 2 % pour un 13-18. **Au feel de JP** : si le match est trop ouvert, le levier est la largeur du gardien (docs/decisions.md).
+
+Ce qui suit est le devis d'avant les réponses.
+
+
 JP, le 20 déc. 2026 : *séparer bâton et patinage légèrement* ; puis *je veux pouvoir feinter le gardien avec mouvement du stick*. Donc : pendant que ton joueur patine dans une direction, la rondelle va d'un côté à l'autre de la lame (coup droit, revers), quelle que soit la direction du patin, et c'est ce déplacement qui trompe le gardien. Les décisions du 18 déc. tiennent : le gardien réagit vite et suit lentement, et c'est le déplacement de la rondelle qui le trompe, pas un geste détecté (`docs/decisions.md`).
 
 Mesuré par `scripts/mesure_maniement.mjs` : une échappée seule depuis la bleue, 300 essais par façon, un humain simulé (il voit en retard, il vise au jugé), des cotes tirées au sort (Arrêts 8 à 16, Tir et Jeu 6 à 18).

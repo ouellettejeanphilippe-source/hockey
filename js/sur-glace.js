@@ -854,7 +854,7 @@ function ongletCommandes() {
       <p class="sg-regles-mot">${MOT_DES_COMMANDES}</p>
     </aside>`;
 }
-const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
+const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Avec la rondelle, change de direction : la lame part de ce côté avant ton corps, et un aller-retour vif de la direction feinte le gardien. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
 function surLaPause(ev) {
   const t = ev.target.closest('[data-onglet]');
   if (t) { montrerLOnglet(t.dataset.onglet); return; }
@@ -952,15 +952,7 @@ function trioSuivant() {
 }
 
 /* ---------- les entrées ---------- */
-const CLAVIER = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', w: 'haut', s: 'bas', a: 'gauche', d: 'droite', ' ': 'passe', j: 'passe', Shift: 'tir', k: 'tir', Control: 'echec', l: 'echec', e: 'changer', i: 'changer', q: 'recul', u: 'recul', n: 'lameG', m: 'lameD' };
-/*
- * LE MANIEMENT, PROTOTYPE (JP, 20 déc. 2026 : *je veux pouvoir feinter le gardien avec mouvement du stick* ; `?baton` dans
- * l'adresse, rien sans lui) : le bâton droit de la manette, ou N et M au clavier (vers la gauche, vers la droite de l'écran),
- * porte la rondelle de côté sur la lame (`MANIEMENT`), et le gardien pousse sur le premier mouvement (`GARDIEN.poussee`).
- * Les commandes définitives attendent la réponse de JP.
- */
-const BATON_PROTO = typeof location !== 'undefined' && /[?&]baton\b/.test(location.search);
-if (BATON_PROTO) GARDIEN.poussee.actif = true;
+const CLAVIER = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', w: 'haut', s: 'bas', a: 'gauche', d: 'droite', ' ': 'passe', j: 'passe', Shift: 'tir', k: 'tir', Control: 'echec', l: 'echec', e: 'changer', i: 'changer', q: 'recul', u: 'recul' };
 function surTouche(ev) {
   if (ev.key === 'Escape' || pause) return;   // en pause, les touches vont au menu (`surToucheDuMenu`)
   if (ev.key.toLowerCase() === 'v') { if (ev.type === 'keydown' && !ev.repeat) voirPlacement = !voirPlacement; return; }
@@ -1126,15 +1118,13 @@ function entrees() {
   const out = {};
   for (const eq of etat.humains) {
     const p = manettes[eq];
-    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null, pouce = false, mx = 0, my = 0;
+    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null, pouce = false;
     if (p) {
       const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
       if (Math.hypot(ax, ay) > 0.15) { sx = ax; sy = ay; }
       if (on(p, 12)) sy = -1; if (on(p, 13)) sy = 1; if (on(p, 14)) sx = -1; if (on(p, 15)) sx = 1;
       passe = on(p, 0); tir = on(p, 2) || on(p, 7); echec = on(p, 1) || on(p, 5); changer = on(p, 3); recul = on(p, 4) || on(p, 6);
-      if (BATON_PROTO && Math.hypot(p.axes[2] || 0, p.axes[3] || 0) > 0.2) { mx = p.axes[2] || 0; my = p.axes[3] || 0; }
     }
-    if (BATON_PROTO && eq === etat.humains[0] && !mx && !my) mx = (touche.lameD ? 1 : 0) - (touche.lameG ? 1 : 0);
     if (eq === etat.humains[0]) {
       if (!sx && !sy && doigt) {
         const dx = (doigt.x - doigt.x0) / 48, dy = (doigt.y - doigt.y0) / 48;
@@ -1170,10 +1160,7 @@ function entrees() {
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.
     const arret = !!(etat.match && (etat.arret || etat.mej));
     const sC = etat.patineurs.find(p => p.id === ctl), pied = !!(changer && !porte && !arret && sC && dansLesPatins(etat, sC));
-    // le maniement (prototype) : le bâton droit, à l'écran, ramené au travers de ton porteur (+ à sa gauche)
-    let lame;
-    if (BATON_PROTO && porte && sC && (mx || my)) { const gm = versGlace(mx, my), mm = Math.min(1, Math.hypot(mx, my)), dg = Math.hypot(gm.x, gm.y) || 1; lame = mm * (-gm.x * Math.sin(sC.cap) + gm.y * Math.cos(sC.cap)) / dg; }
-    out[ctl] = { lame, x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce };
+    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce };
   }
   return out;
 }
