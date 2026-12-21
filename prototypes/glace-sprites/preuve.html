@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le cahier des sprites — la preuve (prototype)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0b0e; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<!--
+  docs/cahier-sprites-glace.md. Des poses rendues 4 × plus grandes par notre modèle en volumes (rendu-x4.mjs, une copie de
+  scripts/sprites/rendu.mjs), dans trois directions de style, à côté de la même pose dessinée aujourd'hui (js/foulees.js).
+  Rien de NHL 94 ici : aucune image, aucune palette, aucune forme de sa ROM.
+    ?styles   les trois directions côte à côte (défaut)
+    ?poses    la planche en style sobre : 8 directions, la foulée, les gestes, le gardien
+    ?jeu      la pose posée dans une capture du jeu, à l'échelle du téléphone
+-->
+<canvas id="c"></canvas>
+<script type="module" src="./preuve.js"></script>
+</body>
+</html>

@@ -136,8 +136,11 @@ function large(c, G, etat, v, dt, { toi, deux, entiere }) {
  */
 const REGARD = { avance: 4, parVitesse: 0.35, max: 7, travers: 0.3, lisse: 0.5, vMax: 12 };
 // La 94 : `part` de la longueur de la glace à l'écran (NHL 94 : 37 %, sur un écran presque carré) ; au téléphone debout, un
-// cran plus loin (`loin`, JP, 20 déc. 2026 : des joueurs de 53 px au lieu de 36).
-const C94 = { part: 0.45, loin: 1.35, ressort: 7, travers: 0.8 };
+// cran plus loin (`loin`) : 1,35 le 20 déc. 2026 (des joueurs de 53 px au lieu de 36) ; JP, le même jour, après avoir joué au
+// téléphone : *caméra moins proche NHL 94* — 1,6, entre La 94 d'avant et La large.
+const C94 = { part: 0.45, loin: 1.6, ressort: 7, travers: 0.8 };
+/* La part de La 94 multipliée : au téléphone debout (un écran plus haut que large), un cran plus loin. */
+export const zoomPour = v => (v.h > v.w ? C94.loin : 1);
 // La télé : `part` de la longueur de la glace dans la largeur de l'écran, toute sa largeur et ses gradins dans la hauteur.
 const TELE = { part: 0.33, ressort: 4.5 };
 const pas = (x, vx, cible, w, dt) => { const a = w * w * (cible - x) - 2 * w * vx; vx += a * dt; return [x + vx * dt, vx]; };
