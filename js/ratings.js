@@ -21,7 +21,9 @@
 
 import { estD, borne as clamp, parMatch } from './util.js';
 
-export const RATINGS_VERSION = 31;
+// 32 (20 déc. 2026) : les shards portent les matchs de chaque joueur échangé avec chacun de ses clubs (`gc`, `gsc`) ; le calcul des cotes ne change pas,
+// la version vide le cache des navigateurs, qui garderaient des shards sans eux.
+export const RATINGS_VERSION = 32;
 
 /** Plafond de référence du jeu (2025-26), en dollars. */
 const CAP_REF = 95_500_000;
@@ -1519,9 +1521,10 @@ function finalizeSeason(players, season, opts = {}) {
 function expandByTeam(players, label) {
   const entries = [];
   for (const rec of players) {
-    const { teams, ...base } = rec;
+    const { teams, matchsParClub, ...base } = rec;
     for (const t of teams) {
-      entries.push({ ...base, t, s: label, x: teams.length > 1 ? 1 : 0 });
+      // LES MATCHS AVEC CE CLUB (`gc`, `gsc` d'un gardien ; scripts/build_shards.py --clubs-only) : à chacun les siens
+      entries.push({ ...base, t, s: label, x: teams.length > 1 ? 1 : 0, ...(matchsParClub && matchsParClub[t]) });
     }
   }
   return entries;
@@ -1537,11 +1540,13 @@ function collapseByTeam(entries) {
     const key = e.id != null ? `id:${e.id}` : `n:${e.n}|${e.p}`;
     let rec = byKey.get(key);
     if (!rec) {
-      const { t, s, x, zd, dc, ...base } = e;
+      const { t, s, x, zd, dc, gc, gsc, ...base } = e;
       rec = { ...base, teams: [] };
       byKey.set(key, rec);
     }
     if (e.t && !rec.teams.includes(e.t)) rec.teams.push(e.t);
+    // ses matchs avec CE club restent à ce club (`expandByTeam` les rend)
+    if (e.t && (e.gc != null || e.gsc != null)) (rec.matchsParClub ||= {})[e.t] = { ...(e.gc != null ? { gc: e.gc } : {}), ...(e.gsc != null ? { gsc: e.gsc } : {}) };
   }
   return [...byKey.values()];
 }

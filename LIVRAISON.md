@@ -445,7 +445,7 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 ## Les données · les joueurs échangés (JP, 20 déc. : *selon ses matchs avec ce club*)
 
 - [x] **L'API réparée** (`api`, scripts/build_shards.py) : la pagination, le tri en JSON, la saison bornée ; un refus arrête le build.
-- [ ] **Les stats par club** (`club-stats`) dans les shards, le partant, les rôles et l'alignement selon les matchs avec le club (le quart des matchs pour un trio), les 55 saisons rebâties.
+- [x] **Les stats par club** (`club-stats`) dans les shards ; le partant et l'alignement d'un club-saison selon les matchs avec lui (le quart des matchs pour être habillé), pas dans le Rogue — `check_cotes100`, `check_empreinte`.
 
 ## Après la 1.0 · idées notées
 

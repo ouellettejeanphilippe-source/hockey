@@ -530,7 +530,7 @@ export const maxForPick = () => capLeft() - Math.max(0, slotsLeft() - 1) * MIN_S
  * partie en cours se rejoue autrement, journées déjà vues comprises. On ne
  * peut pas l'empêcher sans garder deux moteurs ; on peut le DIRE.
  */
-const VERSION_MOTEUR = 'S148';  // S148 (8 nov. 2026) : la V27 sort (la run en actes, le banc de cinq, le duel à un choix) ; l'historique des versions : docs/moteur-recalibrer.md.
+const VERSION_MOTEUR = 'S149';  // S149 (20 déc. 2026) : les joueurs échangés jouent selon leurs matchs avec ce club (`PART_DU_CLUB`, js/sim.js) ; S148 (8 nov. 2026) : la V27 sort (la run en actes, le banc de cinq, le duel à un choix) ; l'historique des versions : docs/moteur-recalibrer.md.
 export function saveGame() {
   try {
     // S77 : la partie ACTIVE de l'index (js/sauvegardes.js), avec son résumé pour le menu.

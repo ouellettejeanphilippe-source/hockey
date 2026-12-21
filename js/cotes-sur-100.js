@@ -41,7 +41,8 @@
  */
 import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
-import { autoRoster, SLOTS } from './sim.js';
+import { autoRoster, SLOTS, finitionDeSaison } from './sim.js';
+import { passesRelatives } from './ratings.js';
 import { borne, estD } from './util.js';
 
 /* ---------- un joueur ---------- */
@@ -60,8 +61,15 @@ export function lireLeJoueur(p, tous) {
     main: p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G',
     // SA RUDESSE : ses vraies minutes de punition par match à la LNH, si le shard les a (la bagarre).
     pim: p.gp > 0 && p.pim != null ? p.pim / p.gp : null,
+    // LES COTES DU MOTEUR DE SAISON (JP, 21 déc. 2026 : *T'as littéralement déjà des cotes pour ça*) : la même cote pour le même
+    // geste dans les trois modes. La finition (`finitionDeSaison`, js/sim.js : ses buts sur ses tirs, rapportés à sa ligue) fait la
+    // précision du lancer ; la création (`passesRelatives`, js/ratings.js : ses passes par match, rapportées à son poste et sa
+    // saison) fait la précision de la passe. Sur 20 par `surVingt` ; sans mesure (moins de 20 tirs), la moyenne de la ligue.
+    finition: surVingt(finitionDeSaison(p)), creation: surVingt(passesRelatives(p)),
   };
 }
+/** Un rapport à la ligue (1 = la moyenne) sur 20 : 10 à la moyenne, 5 points par doublement, de 1 à 20. */
+export const surVingt = r => (r > 0 ? Math.round(Math.max(1, Math.min(20, 10 + 5 * Math.log2(r))) * 10) / 10 : 10);
 /** Une cote sur 20 (1 à 20) sur l'échelle de 100. */
 export const surCent = x => borne(Math.round(48 + 2.6 * x), 40, 99);
 const attaqueDe = j => (j.tir + j.jeu + j.cote) / 3;
@@ -91,8 +99,10 @@ export const FICHE = {
   patineur: [
     { cle: 'cote', mot: 'Vitesse', joue: 'la pointe et le départ', params: ['vMax', 'accel'] },
     // `cotes.<clé>` : ce que l'IA lit du joueur (js/glace-ia.js, le lot 5 : le placement) ; check_fiche le cherche là
-    { cle: 'tir', mot: 'Tir', joue: 'la force et la précision du lancer ; le placement d\'en face : on le couvre de plus près', params: ['tir', 'precision', 'cotes.tir'] },
-    { cle: 'jeu', mot: 'Jeu', joue: 'la passe, le maniement, les mises au jeu', params: ['passe', 'maniement', 'mej'] },
+    { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; le placement d\'en face : on le couvre de plus près', params: ['tir', 'cotes.tir'] },
+    { cle: 'finition', mot: 'Précision', joue: 'où va le lancer : ses buts sur ses tirs', params: ['precision'] },
+    { cle: 'creation', mot: 'Passe', joue: 'où va la passe : ses passes par match', params: ['passe'] },
+    { cle: 'jeu', mot: 'Jeu', joue: 'le maniement, les mises au jeu', params: ['maniement', 'mej'] },
     { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe ; le placement : lire le porteur, le contenir, revenir, couvrir son homme', params: ['defense', 'cotes.defense'] },
     { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
   ],
@@ -211,7 +221,8 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  * remesure et rougit s'ils ont dérivé (une saison neuve, une formule qui change).
  */
 export const CALIBRE = {
-  att: [11.53, 0.938], def: [10.93, 1.095], gar: [11.45, 3.668], vit: [10.41, 0.985], rob: [10.09, 1.72], ppJoueurs: [14.4, 1.224], pk: [13.36, 1.852],
+  // remesuré le 20 déc. 2026 : les arrivés tard au banc (`PART_DU_CLUB`, js/sim.js) changent les alignements de 957 clubs-saisons
+  att: [11.36, 0.903], def: [10.85, 1.068], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [14.31, 1.205], pk: [13.28, 1.898],
   ov: [0, 0.741],
 };
 /*

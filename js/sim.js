@@ -2857,7 +2857,7 @@ function lancersRel(p) {
  * Finition d'un joueur, en écart au % de tir de sa ligue. Sous 20 lancers
  * dans sa saison, le rapport ne veut rien dire et on le prend pour moyen.
  */
-function finitionDeSaison(p) {
+export function finitionDeSaison(p) {
   const lancers = p.sh || 0;
   if (lancers < 20) return null;
   const ligue = seasonLancers(p.s)[1];
@@ -4455,9 +4455,13 @@ const goalieRating = g => g ? (0.6 * getHiddenRatings(g).o + 0.4 * getHiddenRati
 export const PART_AUX_MIN = 0.12;   // au moins ~10 départs : le corps a ses limites
 export const PART_AUX_MAX = 0.50;   // un vrai tandem, jamais plus que la moitié
 
-function partAuxiliaire(starter, backup) {
+function partAuxiliaire(starter, backup, parClub = true) {
   if (!starter || !backup) return 0;
-  const gs = gpShare(starter), gb = gpShare(backup);
+  // deux gardiens du même club-saison se partagent le filet comme ils l'ont fait dans CE club (`gsc`, `gc` : leurs départs
+  // et leurs matchs avec lui), pas selon leurs totaux de la saison (`PART_DU_CLUB`)
+  const meme = parClub && starter.t && starter.t === backup.t && starter.s === backup.s;
+  const part = p => (meme ? Math.max(0, Math.min(1, (p.gsc ?? p.gc ?? p.gp ?? 0) / matchsDeSaSaison(p))) : gpShare(p));
+  const gs = part(starter), gb = part(backup);
   if (gs + gb <= 0) return 1 / 6;
   return Math.max(PART_AUX_MIN, Math.min(PART_AUX_MAX, gb / (gs + gb)));
 }
@@ -4525,7 +4529,7 @@ const auxImpose = team => (team.gardienAux || 0) > (team.jourCourant ?? 0);
 function gardienDeRotation(lineup, gameIdx, team = null) {
   const [starter, backup] = gardiensDuSoir(lineup);
   if (team && auxImpose(team)) return backup || starter || null;
-  const part = backup ? partAuxiliaire(starter, backup) : (starter ? PART_SANS_AUX : 1);
+  const part = backup ? partAuxiliaire(starter, backup, !(team && team.sansParClub)) : (starter ? PART_SANS_AUX : 1);
   const useBackup = Math.floor((gameIdx + 1) * part) > Math.floor(gameIdx * part);
   return (useBackup ? backup : starter) || starter || backup || null;
 }
@@ -4551,7 +4555,7 @@ function pickGoalie(lineup, gameIdx, team = null) {
   if (soir === 'partant' && starter) return starter;
   if (soir === 'aux') return backup || gardienDeRappel(team, starter) || starter || null;
   if (team && (auxImpose(team) || team._gardienAuxMatch)) return backup || gardienDeRappel(team, starter) || starter || null;
-  const part = backup ? partAuxiliaire(starter, backup) : (starter ? PART_SANS_AUX : 1);
+  const part = backup ? partAuxiliaire(starter, backup, !(team && team.sansParClub)) : (starter ? PART_SANS_AUX : 1);
   const useBackup = Math.floor((gameIdx + 1) * part) > Math.floor(gameIdx * part);
   const g = (useBackup ? backup : starter) || null;
   if (g) return g;
@@ -5038,7 +5042,7 @@ export function lectureDuMatch(team, lineup = null, adv = null, { aVenir = [], e
       const gMut = mutation && MUTATIONS[mutation.cle] && MUTATIONS[mutation.cle].gardien ? joueurDeMutation(team, lineup, mutation.cle, mutation.joueur) : null;
       const gA = gMut || pickGoalie(lu, team.games, team);
       let partDuFilet = 1;
-      if (gMut) { const [st, bk] = gardiensDuSoir(lu), aux = bk ? partAuxiliaire(st, bk) : 0; partDuFilet = gMut === st ? 1 - aux : aux; }
+      if (gMut) { const [st, bk] = gardiensDuSoir(lu), aux = bk ? partAuxiliaire(st, bk, !team.sansParClub) : 0; partDuFilet = gMut === st ? 1 - aux : aux; }
       const occasions = A.occasions && B.occasions ? (A.occasions + B.occasions) / 2 : (A.occasions || B.occasions || occasionsEpoque(A.annee || B.annee));
       const lire = (off, def, g, mode, joueurs = null, unites = null) => pMoyenDuLancer(off, def, g, mode, { heavy, series, ronde, n, joueurs, unites });
       const p = { pour: {}, contre: {} }, joueurs = {};
@@ -5689,7 +5693,8 @@ export function creerLigue(teams, games = 82, { graine = null, decisions = [], s
    * d'où qu'il vienne (check_graine).
    */
   for (const t of teams) if (!t.isPlayer) for (const p of Object.values(t.roster)) if (p) remettreAZero(p);
-  for (const t of teams) if (!t.isPlayer) t.roster = trioAuMieux(Object.values(t.roster).filter(Boolean).sort((a, b) => (getPlayerKey(a) < getPlayerKey(b) ? -1 : 1)));
+  // un club du Rogue (`sansParClub`) se réaligne sans la règle des matchs au club (JP, 20 déc. 2026 : « Non, pas dans le Rogue »)
+  for (const t of teams) if (!t.isPlayer) t.roster = trioAuMieux(Object.values(t.roster).filter(Boolean).sort((a, b) => (getPlayerKey(a) < getPlayerKey(b) ? -1 : 1)), { parClub: !t.sansParClub });
   const L = {
     teams, games, graine, decisions,
     // LES DÉS DE CHAQUE JOURNÉE (1.0, oct.), { matins, soirs }, voir `deDuJour`. Absents (un script de mesure), la graine décide de tout.
@@ -6230,15 +6235,36 @@ export function jouerExhibition(clubs, graine, quoi = 'match', n = 100) {
 const ORDRE_AUTO = CASES_DE_BASE.slice().sort((a, b) => cleAuto(a) - cleAuto(b));
 function cleAuto(s) { return s.i + (s.group === 'F' && !s.scratch && s.role === 'C' ? -1.5 : 0); }
 
-export function autoRoster(pool, exclude = new Set()) {
+/*
+ * LES MATCHS AVEC CE CLUB (JP, 20 déc. 2026, sur carte : *Oui, selon ses matchs avec ce club* ; *un patineur arrivé tard
+ * prend un trio selon sa cote s'il a joué au moins le quart des matchs du club, sinon il va au banc*). Un joueur échangé
+ * (`x`) a une entrée par club, chacune avec les totaux de sa saison entière (les cotes, JP : *sur la saison entière*) et ses
+ * matchs avec CE club (`gc`, `gsc` d'un gardien : scripts/build_shards.py --clubs-only). Dans le vestiaire d'UN club-saison,
+ * celui qui y a joué moins de `PART_DU_CLUB` des matchs du club n'est habillé que faute d'un autre : Essensa, 13 matchs à
+ * Detroit en 1993-94, n'en est plus le partant ; Plante, 8 à Boston en 1972-73, non plus. Ailleurs (ton club du Rogue, fait
+ * de clubs et de saisons mêlés), rien ne change. PAS DANS LE ROGUE (JP, 20 déc. 2026, sur carte : « Non, pas dans le Rogue ») :
+ * ses clubs (`batir`, js/run.js) et le tien gardent leurs vestiaires d'avant (`{ parClub: false }`, `team.sansParClub`) ; la règle
+ * vaut pour le moteur de saison, le 82-0, Simulé et Sur glace.
+ */
+const PART_DU_CLUB = 0.25;
+const matchsAuClub = p => p.gc ?? p.gp ?? 0;
+const unSeulClub = pool => pool.length > 0 && pool.every(p => p.t && p.t === pool[0].t && p.s === pool[0].s);
+function arrivesTard(pool) {
+  if (!unSeulClub(pool)) return new Set();
+  const club = Math.max(...pool.map(matchsAuClub));
+  return new Set(pool.filter(p => p.x && matchsAuClub(p) < PART_DU_CLUB * club).map(getPersonKey));
+}
+const TARD = 1000;   // ce qu'un arrivé tard perd pour une case habillée : il ne la prend que s'il est seul à y aller
+export function autoRoster(pool, exclude = new Set(), { parClub = true } = {}) {
   const avail = pool.filter(p => !exclude.has(getPersonKey(p)));
   const roster = {};
   const used = new Set();
+  const tard = parClub ? arrivesTard(pool) : new Set();
   for (const s of ORDRE_AUTO) {
     let best = null, bestScore = -Infinity;
     for (const p of avail) {
       if (used.has(getPersonKey(p)) || !fits(p, s)) continue;
-      const score = getHiddenRatings(p).v - getPositionPenalty(p, s);
+      const score = getHiddenRatings(p).v - getPositionPenalty(p, s) - (tard.has(getPersonKey(p)) && !s.scratch ? TARD : 0);
       if (score > bestScore) { best = p; bestScore = score; }
     }
     if (best) { roster[s.i] = best; used.add(getPersonKey(best)); }
@@ -6288,7 +6314,7 @@ function gainDeLEchange(roster, sa, sb, val) {
   return { gain: neuves.reduce((x, v, k) => x + v - val[lignes[k]], 0), lignes, neuves };
 }
 /* Les meilleurs trios : le glouton de l'IA, puis les échanges qui rendent la ligne meilleure. */
-export const trioAuMieux = joueurs => echangerAuMieux(autoRoster(joueurs));
+export const trioAuMieux = (joueurs, opts) => echangerAuMieux(autoRoster(joueurs, new Set(), opts));
 /* Les mêmes échanges depuis un alignement donné, sans jamais mettre un habillé hors position (le départ d'une run, js/run.js). */
 export const trioAuMieuxASaPosition = roster => echangerAuMieux({ ...roster }, (p, s) => s.scratch || !getPositionPenalty(p, s));
 function echangerAuMieux(roster, permis = null) {
