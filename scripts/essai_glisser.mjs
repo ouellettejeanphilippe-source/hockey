@@ -9,7 +9,8 @@
  *      choisie, aucune jouée ;
  *   2. ARRÊTE L'INERTIE : un glissement rapide lance la rangée, un toucher pendant qu'elle file l'arrête — il ne choisit rien ;
  *   3. UN VRAI TOUCHER CHOISIT, UN SECOND JOUE : sur une carte jouable, un toucher la choisit (et rien d'autre), un second la joue ;
- *   4. aucune erreur de page.
+ *   4. LE LANCER EST NETTEMENT VERTICAL : une diagonale qui monte (30/70, 60/80) ou un doigt parti de côté défile ; 10/60 joue la carte ;
+ *   5. aucune erreur de page.
  *
  *   node scripts/essai_glisser.mjs http://localhost:8000 [dossier]     (une minute ; `GRAINE` essai-glisser)
  */
