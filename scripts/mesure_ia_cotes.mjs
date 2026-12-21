@@ -29,14 +29,14 @@ import { nouveauMatch, avancer, surGlace, LIGNE_BUT, BLEUE } from '../js/physiqu
 import { decisionIA } from '../js/glace-ia.js';
 
 const PAS = 1 / 120, NP = +(process.env.PAIRES || 30), MATCHS = +(process.env.MATCHS || 2);
-const CAS = process.env.CAS ? [process.env.CAS] : ['ia', 'humain'], MODES = ['cotes', 'neutres'];
+const CAS = process.env.CAS ? [process.env.CAS] : ['ia', 'humain'], MODES = process.env.MODES ? process.env.MODES.split(',') : ['cotes', 'neutres'];
 const [ici, parts] = (process.env.PARTIE || '0/1').split('/').map(Number);
 const hyp = Math.hypot;
 const tiers = c => (c <= 8 ? 0 : c <= 12 ? 1 : 2);
 // ses vraies cotes (en mode neutre, l'IA lit 10, mais on le range par ce qu'il est)
 const vraie = (s, k) => ((s.p.vraies || s.p.cotes) || {})[k] ?? 10;
 const neutre = club => ({ ...club, patineurs: club.patineurs.map(s => ({ ...s, p: { ...s.p, cotes: { tir: 10, jeu: 10, defense: 10 }, vraies: s.p.cotes } })) });
-const vide = () => ({ matchs: 0, buts: { A: 0, B: 0 }, echappees: { A: 0, B: 0 }, revenir: [[0, 0], [0, 0], [0, 0]], contenir: [[0, 0], [0, 0], [0, 0]], homme: [[0, 0], [0, 0], [0, 0]] });
+const vide = () => ({ matchs: 0, buts: { A: 0, B: 0 }, echappees: { A: 0, B: 0 }, enclave: { A: 0, B: 0 }, revenir: [[0, 0], [0, 0], [0, 0]], contenir: [[0, 0], [0, 0], [0, 0]], homme: [[0, 0], [0, 0], [0, 0]] });
 
 let C;
 if (process.env.RELIRE) {
@@ -46,7 +46,7 @@ if (process.env.RELIRE) {
     for (const [k, v] of Object.entries(x)) {
       if (!C[k]) { C[k] = v; continue; }
       const c = C[k]; c.matchs += v.matchs;
-      for (const eq of ['A', 'B']) { c.buts[eq] += v.buts[eq]; c.echappees[eq] += v.echappees[eq]; }
+      for (const eq of ['A', 'B']) { c.buts[eq] += v.buts[eq]; c.echappees[eq] += v.echappees[eq]; c.enclave[eq] += v.enclave[eq]; }
       for (const m of ['revenir', 'contenir', 'homme']) for (let t = 0; t < 3; t++) for (let j = 0; j < 2; j++) c[m][t][j] += v[m][t][j];
     }
   }
@@ -109,7 +109,7 @@ function jouerUn(c, A, B, graine, humain) {
       }
     }
   }
-  for (const eq of ['A', 'B']) { const t = c.contenir[tiers(Math.round(defMoy[eq]))]; t[0] += enclaveContre[eq]; t[1]++; }
+  for (const eq of ['A', 'B']) { const t = c.contenir[tiers(Math.round(defMoy[eq]))]; t[0] += enclaveContre[eq]; t[1]++; c.enclave[eq] += enclaveContre[eq]; }
   c.matchs++;
 }
 
@@ -122,6 +122,7 @@ for (const cas of CAS) {
   const lig = (mot, f) => informer(`${cas === 'ia' ? 'IA contre IA' : 'l\'humain simulé (A) contre l\'IA'} : ${mot}`, MODES.map((m, i) => `${m} ${f(K[i])}`).join(' · '));
   lig(`${K[0].matchs} matchs, les buts par match (A ; B)`, c => `${f1(c.buts.A / c.matchs)} ; ${f1(c.buts.B / c.matchs)}`);
   lig('les échappées accordées par match (A ; B)', c => `${f1(c.echappees.A / c.matchs)} ; ${f1(c.echappees.B / c.matchs)}`);
+  lig('les tirs de l\'enclave accordés par match (A ; B)', c => `${f1(c.enclave.A / c.matchs)} ; ${f1(c.enclave.B / c.matchs)}`);
   lig('revenir : un avant entre le porteur et son filet, par tiers de Défense (bas, milieu, haut)', c => c.revenir.map(pc).join(', '));
   lig('contenir : les tirs de l\'enclave accordés par match, selon la Défense de ses défenseurs (bas, milieu, haut)', c => c.contenir.map(parMatch).join(', '));
   lig('l\'homme : la part de ses tirs prise de l\'enclave, par tiers de Tir du tireur (bas, milieu, haut)', c => c.homme.map(pc).join(', '));
