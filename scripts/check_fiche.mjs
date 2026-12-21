@@ -22,8 +22,8 @@ import { passesRelatives } from '../js/ratings.js';
 const source = fs.readFileSync(new URL('../js/physique.js', import.meta.url), 'utf8');
 const lu = new Set([...source.matchAll(/\.p\.(\w+)/g)].map(m => m[1]));
 lu.add('masse');   // la masse passe du paramètre au patineur (`patineur`, js/physique.js : `masse: p.masse`), lue en échec
-const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1, finition: 10, creation: 10 };
-const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15 };
+const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1, finition: 10, creation: 10, gabarit: 1 };
+const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15, gabarit: 0 };
 const bouge = (param, cle, ligne) => {
   const fautes = [];
   for (const p of ligne.params) {
@@ -72,5 +72,16 @@ exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits
   exiger('la précision et la passe viennent du moteur de saison (sa finition, sa création), et le meilleur vise et passe plus juste que le pire',
     memes && mf.q < pf.q && mc.q < pc.q,
     `${mf.p.n} ${mf.j.finition} sur 20, écart ×${mf.q.toFixed(2)} contre ${pf.p.n} ${pf.j.finition}, ×${pf.q.toFixed(2)} ; ${mc.p.n} ${mc.j.creation}, passe ×${mc.q.toFixed(2)} contre ${pc.p.n} ${pc.j.creation}, ×${pc.q.toFixed(2)}`);
+}
+// LE DÉPART PAR LE PROFIL (JP, 21 déc. 2026, sur carte : *Par le profil*) : le gabarit que Sur table lit (`gb`, sa taille et son
+// poids en tiers de sa saison) fait le départ ; chez de vrais patineurs d'une même saison, chaque petit part plus vite que
+// chaque matador, quelle que soit sa cote
+{
+  const e = shard('2003-04'), J = e.players.filter(p => p.p !== 'G' && (p.gp || 0) >= 40).map(p => ({ p, j: lireLeJoueur(p, e.players) }));
+  const accel = g => J.filter(x => x.j.gabarit === g).map(x => parametresDuPatineur(x.j).accel);
+  const [pe, mo, ma] = [0, 1, 2].map(accel), memes = J.every(x => x.j.gabarit === x.p.gb);
+  exiger('le départ vient du gabarit (sa taille et son poids) : le petit part plus vite que le matador',
+    memes && pe.length && ma.length && Math.min(...pe) > Math.max(...mo) && Math.min(...mo) > Math.max(...ma),
+    `${pe.length} petits ×${(Math.min(...pe) / 27).toFixed(2)}, ${mo.length} moyens ×${(mo[0] / 27).toFixed(2)}, ${ma.length} matadors ×${(Math.max(...ma) / 27).toFixed(2)}`);
 }
 verdict('Sur glace - une cote affichée est jouée');

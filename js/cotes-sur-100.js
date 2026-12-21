@@ -66,6 +66,8 @@ export function lireLeJoueur(p, tous) {
     // précision du lancer ; la création (`passesRelatives`, js/ratings.js : ses passes par match, rapportées à son poste et sa
     // saison) fait la précision de la passe. Sur 20 par `surVingt` ; sans mesure (moins de 20 tirs), la moyenne de la ligue.
     finition: surVingt(finitionDeSaison(p)), creation: surVingt(passesRelatives(p)),
+    // SON GABARIT (`gb`, js/ratings.js : sa taille et son poids, en tiers de sa saison ; JP, 21 déc. 2026 : *Par le profil*) : son départ.
+    gabarit: p.gb === 0 || p.gb === 1 || p.gb === 2 ? p.gb : null,
   };
 }
 /** Un rapport à la ligue (1 = la moyenne) sur 20 : 10 à la moyenne, 5 points par doublement, de 1 à 20. */
@@ -97,7 +99,7 @@ export function joueurSur100(j, poste) {
  */
 export const FICHE = {
   patineur: [
-    { cle: 'cote', mot: 'Vitesse', joue: 'la pointe et le départ', params: ['vMax', 'accel'] },
+    { cle: 'cote', mot: 'Vitesse', joue: 'sa pointe', params: ['vMax'] },
     { cle: 'tir', mot: 'Tir', joue: 'la force du lancer', params: ['tir'] },
     { cle: 'finition', mot: 'Précision', joue: 'où va le lancer : ses buts sur ses tirs', params: ['precision'] },
     { cle: 'creation', mot: 'Passe', joue: 'où va la passe : ses passes par match', params: ['passe'] },
@@ -110,6 +112,7 @@ export const FICHE = {
   ],
   faits: [
     { cle: 'poidsLb', mot: 'Poids', joue: 'sa masse en échec, sa pointe, son virage', params: ['masse', 'vMax', 'agilite'] },
+    { cle: 'gabarit', mot: 'Gabarit', joue: 'son départ : sa taille et son poids', params: ['accel'] },
     { cle: 'main', mot: 'Main', joue: 'le côté de sa lame', params: ['main'] },
     { cle: 'vitesse', mot: 'Trait', joue: 'plus de pointe', params: ['vMax'] },
     { cle: 'pim', mot: 'Punitions', joue: 'sa rudesse à la LNH : la bagarre', params: ['pim'] },
@@ -117,6 +120,7 @@ export const FICHE = {
 };
 const texteDuFait = {
   poidsLb: j => (j.poidsLb ? `${j.poidsLb} lb` : null),
+  gabarit: j => (j.gabarit == null ? null : ['Petit', 'Moyen', 'Matador'][j.gabarit]),
   main: j => (j.main === 'D' ? 'Droitier' : 'Gaucher'),
   vitesse: j => (j.vitesse ? 'Vitesse' : null),
   pim: j => (j.pim == null ? null : `${j.pim.toFixed(1).replace('.', ',')} min par match`),
