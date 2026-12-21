@@ -13,6 +13,8 @@
  * s'ouvre par `ouvrir` (un toucher, par défaut) : un écran qui se redessine au toucher passe une façon qui ne remplace
  * pas la carte qu'on porte.
  */
+import { vibrer } from './util.js';
+
 const APPUI = 260;   // ms : l'appui tenu du doigt avant que la carte se soulève
 const SEUIL = 6;     // px : la souris glisse au-delà ; le doigt qui bouge avant l'appui fait défiler
 const BORD = 56;     // px : à moins de ça du bord de ce qui défile, la liste défile sous la carte
@@ -53,7 +55,7 @@ export function glisserDeposer({ prise, cible, deposer, permis = () => true, fan
       geste.minOnglet = setTimeout(() => {
         if (!geste || geste.onglet !== o) return;
         ouvrir(o);
-        if (geste.doigt && navigator.vibrate) navigator.vibrate(8);
+        if (geste.doigt) vibrer(8);   // au moins 25 ms par coup (`VIBRE`, js/util.js) : 8 et 12 ms ne se sentaient pas sur Android
       }, PASSE);
     }
   };
@@ -84,7 +86,7 @@ export function glisserDeposer({ prise, cible, deposer, permis = () => true, fan
     document.dispatchEvent(new Event('carte-soulevee'));
     bouger(geste.x, geste.y);
     geste.raf = requestAnimationFrame(defiler);
-    if (geste.doigt && navigator.vibrate) navigator.vibrate(12);
+    if (geste.doigt) vibrer(12);
   };
   const bouger = (x, y) => {
     geste.fantome.style.left = `${x - geste.dx}px`;

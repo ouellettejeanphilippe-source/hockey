@@ -36,7 +36,7 @@ const { chromium } = pw;
 const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] || null;
 const ESSAIS = Number(process.env.ESSAIS || 4);
-const REFUS = JSON.stringify([10, 40, 10]), TIR = '18';   // les motifs de la vibration du refus et du tir (js/sur-glace.js `HAPTIQUE`)
+const REFUS = JSON.stringify([30, 50, 30]), TIR = '40';   // les motifs de la vibration du refus et du tir (js/sur-glace.js `HAPTIQUE`)
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });

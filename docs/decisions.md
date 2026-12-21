@@ -5144,6 +5144,10 @@ JP joue sur Android. **Installé, le jeu s'ouvre en plein écran** : `site.webma
 
 **Vérifié** à 390 × 844 avec une encoche de 48 px et une barre de gestes de 24 px, le plein écran accordé par un espion (Edge piloté refuse tout plein écran, même à une page vide) : le titre, Ce soir du Rogue et un match de Sur glace ne défilent ni ne débordent, rien qu'on touche n'est sous l'encoche ni la barre ; couché (844 × 390, l'encoche à gauche), le haut et le losange de Sur glace commencent à 56 px. Le réglage entre au toucher de « Oui », pas avant un toucher au chargement, au premier toucher après, et revient après une sortie. **Pas vérifié** sur un vrai Android.
 
+## Sur glace : tout le monde passe une fois à 2 minutes (19 déc. 2026, tranché par JP)
+
+**Une affiche gardée d'avant repart une fois à 2 minutes.** Les périodes de 2 min par défaut (« 2 minutes ») ne touchaient pas un réglage déjà mémorisé : qui avait joué à 5 min y restait, loin de la cible de buts. À la question, sur carte, JP a répondu « Oui, une fois ». **Ce qu'on fait** (`choixDeLAffiche`, js/sur-glace.js) : une affiche sans le drapeau `deuxMinutes` prend `MATCH.periode` (120 s), quelle que soit sa durée ; le drapeau gardé avec elle, la durée que le joueur remonte ensuite reste la sienne. `check_physique` : « une affiche gardée d'avant la bascule (5 min) passe une fois à 2 min », « un réglage remonté après la bascule reste celui du joueur ».
+
 ## Sur glace : la fiche à l'appui long, et ce qui reste à brancher (20 déc. 2026, réponses de JP sur #632)
 
 **L'appui long pour la fiche** (JP : *appui long pour la fiche* ; 4.223.0). Aux trios, l'échange reste à deux touchers (un joueur, puis un autre) ; un appui long (450 ms) ouvre la fiche ; au clavier, **F** sur le joueur sélectionné ; à la manette, **Y** (le dé de l'étape des clubs ; aux trios, Y ne servait à rien). Le focus entre dans la fiche, pour qu'Échap ou B la referme. Dans la pause et au sommaire, rien ne s'échange : un toucher ouvre toujours la fiche.
