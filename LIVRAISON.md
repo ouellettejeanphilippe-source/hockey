@@ -438,6 +438,11 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 - [x] **Le profil fait le patin** (JP, 20 déc. : « Par le profil ») : le poids (±6 %) et le trait Vitesse (+10 %, le bogue de `cle` corrigé) — `check_physique`, `check_cotes100`.
 - [ ] **La vitesse de la passe selon la cote Jeu** : une idée, non mesurée.
 
+## Les données · les joueurs échangés (JP, 20 déc. : *selon ses matchs avec ce club*)
+
+- [x] **L'API réparée** (`api`, scripts/build_shards.py) : la pagination, le tri en JSON, la saison bornée ; un refus arrête le build.
+- [ ] **Les stats par club** (`club-stats`) dans les shards, le partant, les rôles et l'alignement selon les matchs avec le club (le quart des matchs pour un trio), les 55 saisons rebâties.
+
 ## Après la 1.0 · idées notées
 
 - [ ] **Variété de mise en page des cartes** (JP, 28 sept. : *les cartes, ça manque de variété de mise en page*). Les 55 designs du S80 varient la couleur, la bande du nom et la finition, mais la structure reste la même partout : photo en haut, nom, salaire et points en bas. Pistes, comme les vraies séries : photo pleine carte avec le nom en surimpression (années 90), photo en médaillon sur un fond de club (années 70), cadre horizontal pour les cartes de série ou de trophée, photo d'action détourée qui déborde du cadre, dos de carte stylisé par époque. Contrainte : le poste, le salaire et le chiffre clé restent au même endroit sur toutes les cartes du vestiaire, sinon on ne compare plus d'un coup d'oeil.
