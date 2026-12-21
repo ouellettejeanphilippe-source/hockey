@@ -228,10 +228,10 @@ const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défe
  * 23,8 tirs de l'enclave accordés au lieu de 21,2, le repli × 2,5 fait 1,25 échappée et 2,2 buts au lieu de 2,65 ; contenir,
  * la part dont on couvre son homme et le harpon ne bougeaient presque rien et ne lisent pas la cote) :
  *
- *   l'écart du dernier   l'écart du défenseur entre l'attaquant le plus avancé et son filet (`ECART_D`, `duBonCote`) × sa
- *                        Défense : le bon garde sa profondeur, le faible se laisse prendre de vitesse ;
+ *   l'écart du dernier   l'écart du défenseur entre l'attaquant le plus avancé et son filet (`ECART_D`, `duBonCote`) : le
+ *                        faible (× sa Défense) se laisse prendre de vitesse ; le bon garde sa profondeur (× sa Défense)
+ *                        devant un attaquant lancé, sinon il ferme l'enclave (÷ sa Défense) ;
  *   lire le porteur      le temps de lecture (`LECTURE.duree`) × sa Défense : le bon lit au lieu de se jeter sur lui ;
- *   revenir              l'avant qui revient (`REPLI`) : sa marge et l'avance qu'il prend, × sa Défense ;
  *   qui chasse           entre deux qui arrivent presque ensemble, le meilleur défenseur (`CHASSE_COTE` s d'avance par
  *                        point de `selon`) ;
  *   l'homme dangereux    dans notre zone, l'adversaire au meilleur Tir passe avant un plus proche et se prend de plus loin.
@@ -240,8 +240,12 @@ export const SELON = { haut: 0.05, bas: 0.4 / 6 };
 export const selon = c => (c >= 10 ? 1 + SELON.haut * (c - 10) : 1 - SELON.bas * (10 - c));
 // s par point de `selon` : un 20 (× 1,5) « arrive » 0,25 s plus tôt pour choisir qui chasse, un 4, 0,2 s plus tard
 export const CHASSE_COTE = 0.5;
+// la boîte du désavantage, ÷ la DN de chacun : un 20 la serre à × 0,7 (et pas plus), un 4 et moins l'ouvre à × 1,4
+export const BOITE_DN = { min: 0.7, max: 1.4 };
 const coteDe = (s, k) => (s && s.p && s.p.cotes && s.p.cotes[k]) || 10;
-const defenseDe = s => selon(coteDe(s, 'defense'));
+// en désavantage numérique (`s.situ`, js/physique.js `enSituation`), sa DN tient lieu de sa Défense (JP, 21 déc. 2026, sur carte :
+// *L'ordinateur place selon la DN*)
+const defenseDe = s => selon(s && s.situ === 'dn' ? coteDe(s, 'dn') : coteDe(s, 'defense'));
 const tirDe = s => selon(coteDe(s, 'tir'));
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
@@ -259,7 +263,9 @@ function duBonCote(cible, a, u, adv, marge = 0, s = null) {
   for (const o of adv) if (!plusLoin || u(o.x) < u(plusLoin.x)) plusLoin = o;
   if (!plusLoin) return cible;
   const fonce = Math.max(0, -(plusLoin.vx * a));   // sa vitesse vers notre filet
-  const f = defenseDe(s);   // le lot 5 : le bon défenseur garde plus de profondeur
+  // le lot 5 : le faible se laisse prendre de vitesse (moins de profondeur) ; le bon garde la sienne devant un attaquant lancé
+  // (`RECULONS`), sinon il ferme l'enclave (JP, 21 déc. 2026 : *Corriger le haut* ; à 20, la profondeur partout ouvrait l'enclave)
+  const d = defenseDe(s), f = d < 1 || fonce >= RECULONS ? d : 1 / d;
   const limite = Math.max(-(LIGNE_BUT - 2.5), u(plusLoin.x) - ECART_D.base * f - ECART_D.parVitesse * fonce * f + marge);
   if (u(cible.x) <= limite) return cible;
   const tire = Math.min(1, (u(cible.x) - limite) / 6);
@@ -1199,7 +1205,11 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   const D = miens.filter(m => m.poste === 'D'), iD = D.indexOf(s);
   let cible;
   if (desavantage) {
-    const coins = [{ x: monBut.x + a * 3.5, y: -2.8 }, { x: monBut.x + a * 3.5, y: 2.8 }, { x: monBut.x + a * 8.5, y: -3.5 }, { x: monBut.x + a * 8.5, y: 3.5 }];
+    // LA BOÎTE SUIT SA DN (le lot 5 ; JP, 21 déc. 2026, sur carte : *L'ordinateur place selon la DN*) : la bonne unité la serre,
+    // la faible l'ouvre, ÷ sa DN entre `BOITE_DN` (poussée à fond, tous à 10, 1 500 punitions de 24 s : × 0,7, 22,5 % d'avantages
+    // réussis ; × 1,4, 32,3 % ; 27,3 % telle quelle ; le carré où l'on sort, × 1,5 ou jamais, restait dans le bruit)
+    const k = clamp(1 / defenseDe(s), BOITE_DN.min, BOITE_DN.max);
+    const coins = [{ x: monBut.x + a * 3.5 * k, y: -2.8 * k }, { x: monBut.x + a * 3.5 * k, y: 2.8 * k }, { x: monBut.x + a * 8.5 * k, y: -3.5 * k }, { x: monBut.x + a * 8.5 * k, y: 3.5 * k }];
     const ordreBoite = miens.slice().sort((p, q) => (p.poste === 'D' ? 0 : 1) - (q.poste === 'D' ? 0 : 1) || p.id.localeCompare(q.id));
     cible = coins[Math.min(ordreBoite.indexOf(s), coins.length - 1)];
     // Le carré glisse vers le côté de la rondelle.
@@ -1233,10 +1243,8 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // LES DÉFENSEURS ne se laissent pas déborder : entre l'attaquant le plus avancé et notre filet, l'écart selon sa vitesse.
   if (iD >= 0 && !desavantage) cible = duBonCote(cible, a, u, adv, agressif ? st.pince : 0, s);   // à l'échec avant agressif, ils pincent
   // LE REPLI : le porteur adverse nous a dépassés, on revient entre lui et notre filet avant de reprendre son poste.
-  // Un avant défensif revient plus tôt et prend plus d'avance sur le porteur ; un marqueur pur, moins (le lot 5).
-  const fRepli = s.poste !== 'D' ? defenseDe(s) : 1;
-  const repli = porteur && porteur.equipe !== s.equipe && !desavantage && u(porteur.x) < REPLI.depuis && u(s.x) > u(porteur.x) - REPLI.marge * fRepli;
-  if (repli) cible = { x: a * Math.max(-(LIGNE_BUT - 2), Math.min(u(cible.x), u(porteur.x) - REPLI.devant * fRepli)), y: clamp(porteur.y * REPLI.couloir + s.y * (1 - REPLI.couloir), -REPLI.large, REPLI.large) };
+  const repli = porteur && porteur.equipe !== s.equipe && !desavantage && u(porteur.x) < REPLI.depuis && u(s.x) > u(porteur.x) - REPLI.marge;
+  if (repli) cible = { x: a * Math.max(-(LIGNE_BUT - 2), Math.min(u(cible.x), u(porteur.x) - REPLI.devant)), y: clamp(porteur.y * REPLI.couloir + s.y * (1 - REPLI.couloir), -REPLI.large, REPLI.large) };
   cible = dansLaGlace(cible.x, cible.y);
   const e = retenir(s, a, R, espacer(s, miens, vers(s, cible.x, cible.y, 1), 2.2, memo.auFilet === etat.t ? [] : adv.filter(o => o !== porteur)));
   if (memo.auFilet === etat.t && hyp(but.x - s.x, but.y - s.y) < 5) e.tir = true;   // le bâton sur la glace : la déviation
