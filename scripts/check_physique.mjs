@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -2508,4 +2508,22 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('… et disent les constantes', r.some(l => l.includes(`${Math.round(RONDELLE.masse * 1000)} g`)) && r.some(l => l.includes(`${Math.round(GARDIEN.reaction * 1000)} ms`)) && r.some(l => l.includes(`${PATIN.masse} kg`)) && r.some(l => l.includes('deux minutes')) && r.some(l => l.includes(`${Math.round(MATCH.periode * PUNITION.part)} s de jeu`)) && r.some(l => l.includes(`${Math.round(GARDIEN.trous.haut * 100)} %`)) && r.some(l => l.includes(`${MATCH.retraitGardien} s`)), 'la masse, la réaction, le poids, la punition, les trous, le retrait');
 }
 
+/* ---------- AN et DN en situation (JP, 21 déc. 2026, sur carte : « En situation ») ---------- */
+{
+  // B est puni : A est en avantage, sa passe et son lancer prennent son Avantage ; B, en désavantage, sa Défense prend son
+  // Désavantage ; la punition finie, chacun reprend ses paramètres. Tous à 20 : ±15 % (`SPECIALES.ecart`).
+  const e = nouveauMatch({ graine: 'en-situation', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  for (const s of e.patineurs) s.p = parametresDuPatineur({ avantage: 20, desavantage: 20 });
+  jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+  const a = surGlace(e, 'A')[0], b = surGlace(e, 'B')[0], base = { a: a.p, b: b.p };
+  e.match.penalites.push({ id: surGlace(e, 'B')[1].id, equipe: 'B', genre: 'accrochage', reste: 5, avantage: 5 });
+  avancer(e, {}, DT);
+  const enAN = a.p.precision / base.a.precision, passeAN = a.p.passe / base.a.passe, enDN = b.p.defense / base.b.defense, couvreDN = couvre(b), couvreAN = couvre(a);
+  e.match.penalites.length = 0;
+  avancer(e, {}, DT);
+  const revient = a.p === base.a && b.p === base.b && couvre(b) === 1;
+  exiger('en avantage, l\'écart de la passe et du lancer se divise par son Avantage ; en désavantage, sa Défense et ce qu\'il couvre (la portée de son bâton, la largeur de son corps) se multiplient par son Désavantage ; à forces égales, tout revient',
+    Math.abs(enAN - 1 / (1 + SPECIALES.ecart)) < 1e-9 && Math.abs(passeAN - enAN) < 1e-9 && Math.abs(enDN - (1 + SPECIALES.ecart)) < 1e-9 && Math.abs(couvreDN - (1 + SPECIALES.ecart)) < 1e-9 && couvreAN === 1 && revient,
+    `lancer ×${enAN.toFixed(3)}, passe ×${passeAN.toFixed(3)} ; Défense ×${enDN.toFixed(3)}, couverture ×${couvreDN.toFixed(3)} (en avantage ×${couvreAN}) ; ${revient ? 'revenus' : 'pas revenus'}`);
+}
 verdict(`La physique de Sur glace · ${((Date.now() - t0) / 1000).toFixed(1)} s`);

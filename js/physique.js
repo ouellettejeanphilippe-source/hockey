@@ -401,7 +401,11 @@ export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 
 // la ligne dont les jambes passent sous `volee` file au banc si une ligne du banc en a `frais` (js/glace-ia.js le décide).
 // LA ROTATION (JP, 19 déc. 2026, sur carte : « Les deux, plus serré ») : les lignes changent plus souvent (une présence ≈ 25 s de jeu
 // au lieu de 29 ; NHL 94, ramené à une période de 2 min, ≈ 24) et la forme pèse (`FORME`). Avant : 55, 45, 60, 80.
-export const JAMBES = { usure: 1.8, repos: 6, changement: 65, presence: 25, volee: 70, frais: 85 };
+export const JAMBES = { usure: 1.8, repos: 6, changement: 65, presence: 25, volee: 70, frais: 85, souffle: 0.15 };   // `souffle` : ce que le SO de Sur table (2 à 6) ôte ou ajoute à l'usure, ±15 % (21 déc. 2026)
+/* AN, DN EN SITUATION (JP, 21 déc. 2026, sur carte : « En situation ») : ce que l'Avantage et le Désavantage sur 20 ôtent ou ajoutent,
+ * ±15 % de 1 à 20, un 10 jouant comme avant ; en avantage numérique, à l'écart de sa passe et de son lancer ; en désavantage, à son
+ * harpon et aux passes qu'il coupe (sa Défense). */
+export const SPECIALES = { ecart: 0.15 };
 /*
  * LES LIGNES TOURNENT DANS L'ORDRE, COMME UN VRAI ENTRAÎNEUR (20 déc. 2026 ; JP, sur carte : *4 trios, 3 paires, 2
  * gardiens* ; le 4e trio et la 3e paire jouent moins). Mesuré avant : un joueur au banc reprend `JAMBES.repos` jambes par
@@ -486,7 +490,7 @@ export function lame(s) {
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
  * un patineur ordinaire (10).
  */
-export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, finition = null, creation = null, gabarit = null, coups = null } = {}) {
+export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, finition = null, creation = null, gabarit = null, coups = null, avantage = null, desavantage = null, fo = null, so = null } = {}) {
   // DES JOUEURS DIFFÉRENCIÉS (JP, 16 déc. 2026, sur carte : *le patin et les mains*) : entre un 4 et un 20, la pointe va de
   // 32 à 38 km/h (`PATIN.ecart`, autour de la cote `PATIN.milieu`), le départ s'écarte du double (`PATIN.ecartDepart`), et
   // le lancer de 15 % de moins à 25 % de plus (`BATON.ecartTir`). Avant : 37 à 40 km/h, le lancer de −12 % à +20 %.
@@ -504,7 +508,14 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     // JP, 21 déc. 2026) ; un joueur sans elles (une scène, un robot) garde Tir et Jeu — les mêmes formules
     precision: 1.4 - 0.04 * (finition ?? tir),   // × l'écart de la visée
     passe: 1.5 - 0.04 * (creation ?? jeu),       // × l'écart de la passe
-    mej: clamp(jeu, 1, 20) / 20,          // la mise en jeu : sa cote Jeu, sur 20 (`MEJ.jeu`)
+    // la mise en jeu : la force de Sur table (FO, 1 à 6 : sa Robustesse, son gabarit, le trait Colosse ; JP, 21 déc. 2026), que la
+    // glace lit aussi ; un joueur sans elle (une scène, un robot) prend sa cote Jeu sur 20, comme avant (`MEJ.jeu`)
+    mej: fo != null ? clamp(fo, 1, 6) / 6 : clamp(jeu, 1, 20) / 20,
+    // l'usure de ses jambes : le souffle de Sur table (SO, 2 à 6 : l'usure `r` du moteur de saison et son gabarit ; JP, 21 déc. 2026)
+    usure: so != null ? 1 + JAMBES.souffle * (4 - clamp(so, 2, 6)) / 2 : 1,
+    // en avantage et en désavantage numérique (`enSituation`) : son Avantage et son Désavantage sur 20
+    an: 1 + SPECIALES.ecart * (clamp(avantage ?? 10, 1, 20) - 10) / 10,
+    dn: 1 + SPECIALES.ecart * (clamp(desavantage ?? 10, 1, 20) - 10) / 10,
     maniement: clamp(jeu, 1, 20) / 20,    // la lame qui part avant le corps (`MANIEMENT`) : sa cote Jeu, sur 20
     defense: defense / 20,                // le harpon
     masse,
@@ -642,6 +653,24 @@ const gardienDe = (etat, eq) => etat.gardiens.find(g => g.equipe === eq) || etat
 export const surGlace = (etat, eq) => etat.patineurs.filter(s => s.equipe === eq && s.surGlace);
 const parId = (etat, id) => etat.patineurs.find(s => s.id === id);
 /* Les punis qui comptent pour l'avantage numérique : une majeure de bagarre est coïncidente (`avantage`, les secondes qui comptent encore). */
+/* Le club `eq` en avantage numérique ('an'), en désavantage ('dn') ou à forces égales (null) : les punis qui comptent. */
+const situationDe = (etat, eq) => { const n = penalisesDe(etat, eq), m = penalisesDe(etat, autre(eq)); return m > n ? 'an' : n > m ? 'dn' : null; };
+/*
+ * SES PARAMÈTRES EN SITUATION (JP, 21 déc. 2026) : en avantage, l'écart de sa passe et de son lancer se divise par son `an` ; en
+ * désavantage, sa Défense (le harpon, la passe coupée : `chanceDeCouper`) se multiplie par son `dn`. Ses paramètres de base se
+ * gardent (`pBase`) ; des paramètres posés ailleurs (une scène, la difficulté) deviennent la base.
+ */
+function enSituation(s, situ) {
+  if (s.p !== s.pSitu) { s.pBase = s.p; s.situ = null; s.an = s.p.an ?? 1; s.dn = s.p.dn ?? 1; }
+  if (s.situ === situ) return;
+  const b = s.pBase;
+  s.p = situ === 'an' ? { ...b, precision: b.precision / s.an, passe: b.passe / s.an } : situ === 'dn' ? { ...b, defense: b.defense * s.dn } : b;
+  s.pSitu = s.p; s.situ = situ;
+}
+/* CE QU'IL COUVRE EN DÉSAVANTAGE (JP, 21 déc. 2026, sur carte : « La DN règle aussi la couverture ») : la portée de son bâton
+ * dans les couloirs de passe et la largeur de son corps devant un tir se multiplient par son `dn` ; ailleurs, 1. Ses collisions,
+ * elles, ne changent pas. */
+export const couvre = s => (s.situ === 'dn' ? s.p.dn ?? 1 : 1);
 export const penalisesDe = (etat, eq) => etat.match.penalites.filter(p => p.equipe === eq && p.avantage > 0).length;
 /* Combien de patineurs une équipe a droit sur la glace : cinq, trois en prolongation, moins ses punis, trois au moins. */
 export function droitSurGlace(etat, eq) {
@@ -955,7 +984,7 @@ function patiner(s, e, enJeu) {
   s.cap = plier(s.cap);
   s.x += s.vx * PAS; s.y += s.vy * PAS;
   // Les jambes : une présence coûte, d'autant plus qu'on pousse. Le temps de glace se compte.
-  if (enJeu) { s.jambes = Math.max(0, s.jambes - JAMBES.usure * (0.4 + 0.6 * m) * PAS); s.stats.tg += PAS; }
+  if (enJeu) { s.jambes = Math.max(0, s.jambes - JAMBES.usure * (s.p.usure ?? 1) * (0.4 + 0.6 * m) * PAS); s.stats.tg += PAS; }
   // LE SOUFFLE : il remonte `delai` s après une charge ou une feinte, jusqu'au plafond que lui laissent les jambes.
   const plafond = Math.max(SOUFFLE.plancher, s.jambes);
   if (s.souffleRepos > 0) s.souffleRepos -= PAS;
@@ -1423,7 +1452,7 @@ function rondelle(etat, entrees, ev) {
     if (vise && hyp(R.vx, R.vy) > BATON.laisse && (vise.x - R.x) * R.vx + (vise.y - R.y) * R.vy > 0) continue;
     // LE DUEL DE LA PASSE (`chanceDeCouper`) : elle touche la lame ou le corps d'un adversaire ; le dé, une fois, dit s'il la coupe.
     const passeur = aCouper && R.passeDe ? parId(etat, R.passeDe) : null;
-    if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon + RONDELLE.rayon))) {
+    if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe * couvre(s) && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon * couvre(s) + RONDELLE.rayon))) {
       R.duels ||= {};
       if (R.duels[s.id] == null) {
         R.duels[s.id] = etat.de() < chanceDeCouper(s, passeur);
@@ -1431,11 +1460,11 @@ function rondelle(etat, entrees, ev) {
       }
       if (!R.duels[s.id]) continue;
     }
-    if (aCouper ? dl < BATON.coupe && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
+    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
       if (hj === 'ramene' || (hj === 'differe' && !viseLaRondelle(s, entrees[s.id], R))) {
-        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon, 0.3) > 0) bloquer(etat, s, vol, ev);
+        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s), 0.3) > 0) bloquer(etat, s, vol, ev);
         continue;
       }
       // Le joueur visé rabat la passe soulevée jusqu'à son sommet (`BATON.soulevee`) : à la passe vive (18 déc. 2026), elle vole
@@ -1527,7 +1556,7 @@ function rondelle(etat, entrees, ev) {
     // Le corps (les patins, les jambières, le tronc jusqu'à un mètre) la dévie ; un lancer adverse, c'est un bloc. Celle
     // que son patin ramène sur sa lame passe entre ses patins.
     if (R.patin && R.patin.id === s.id && etat.t - R.patin.t < BOTTE.repos) continue;
-    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon, 0.3) > 0) bloquer(etat, s, vol, ev);
+    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s), 0.3) > 0) bloquer(etat, s, vol, ev);
   }
 }
 /* Le corps couché (`PLONGE`) : un segment en travers de son cap, que la rondelle basse frappe. */
@@ -1536,7 +1565,7 @@ function bloquerCouche(etat, s, vol, ev) {
   if (R.z > PLONGE.haut) return;
   const tx = -Math.sin(s.coucheCap), ty = Math.cos(s.coucheCap), h = PLONGE.long / 2;
   const t = clamp((R.x - s.x) * tx + (R.y - s.y) * ty, -h, h);
-  if (contreCercle(R, RONDELLE.rayon, s.x + tx * t, s.y + ty * t, PLONGE.epais, 0.25) > 0) bloquer(etat, s, vol, ev);
+  if (contreCercle(R, RONDELLE.rayon, s.x + tx * t, s.y + ty * t, PLONGE.epais * couvre(s), 0.25) > 0) bloquer(etat, s, vol, ev);
 }
 function bloquer(etat, s, vol, ev) {
   const d = etat.rondelle.dernier;
@@ -2664,6 +2693,7 @@ function pas(etat, entrees, ev) {
     for (const s of etat.patineurs) if (!s.surGlace && !s.boxe) { s.jambes = Math.min(100, s.jambes + JAMBES.repos * PAS); s.souffle = s.jambes; s.aBout = false; }
     if (M.reste <= 0) { M.reste = 0; finDePeriode(etat, ev); return; }
   }
+  if (M) for (const s of etat.patineurs) enSituation(s, situationDe(etat, s.equipe));
   if (M && M.ronde) {
     M.ronde.reste -= PAS;
     const s = etat.equipes[M.ronde.eq].attaque, R = etat.rondelle, tireur = parId(etat, M.ronde.tireur);
