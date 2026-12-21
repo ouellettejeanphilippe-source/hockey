@@ -4,7 +4,7 @@
  * (PNG) vont dans le dossier ; `monter.mjs` en fait les GIF. Aucune porte de test dans le jeu : le clavier, comme un joueur.
  *
  *   node prototypes/glace-mouvement/filmer.mjs <url> <dossier> [scenario]     ORDI=1 : 1440 × 900 ; sinon 390 × 844 à 3 ×
- *   scénarios : virage (monte, puis vire à droite), frein (monte, puis plante les lames)
+ *   scénarios : virage (monte, puis vire à droite), frein (monte, puis plante les lames), poignet, frappe (le tir)
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -35,8 +35,8 @@ await attendre('[data-menu="glace"]');
 await clic('[data-menu="glace"]'); await attendre('.sg-accueil'); await dormir(300);
 await attendre('[data-sg="entrainement"]'); await clic('[data-sg="entrainement"]');
 await dormir(2500);
-const TOUCHES = { haut: ['ArrowUp', 38], bas: ['ArrowDown', 40], gauche: ['ArrowLeft', 37], droite: ['ArrowRight', 39] };
-const touche = (t, bas) => envoyer('Input.dispatchKeyEvent', { type: bas ? 'keyDown' : 'keyUp', key: TOUCHES[t][0], code: TOUCHES[t][0], windowsVirtualKeyCode: TOUCHES[t][1] });
+const TOUCHES = { haut: ['ArrowUp', 38], bas: ['ArrowDown', 40], gauche: ['ArrowLeft', 37], droite: ['ArrowRight', 39], tir: ['k', 75, 'KeyK'] };
+const touche = (t, bas) => envoyer('Input.dispatchKeyEvent', { type: bas ? 'keyDown' : 'keyUp', key: TOUCHES[t][0], code: TOUCHES[t][2] || TOUCHES[t][0], windowsVirtualKeyCode: TOUCHES[t][1] });
 let k = 0;
 const filmer = async ms => {
   const fin = Date.now() + ms;
@@ -46,12 +46,19 @@ const filmer = async ms => {
     await dormir(PAS);
   }
 };
-// le scénario : monter la glace, puis virer (ou freiner)
-await touche('haut', true); await filmer(1600);
-if (SCENARIO === 'virage') { await touche('droite', true); await filmer(1400); await touche('droite', false); await filmer(400); }
-else { await touche('haut', false); await touche('bas', true); await filmer(1400); await touche('bas', false); await filmer(300); }
-await touche('haut', false);
-console.log(DOSSIER, k, 'images');
+// le scénario : monter la glace, puis virer (ou freiner) ; ou tirer, du poignet (un appui bref) ou frappé (tenu)
+if (SCENARIO === 'poignet' || SCENARIO === 'frappe') {
+  const axe = process.env.AXE || 'haut';   // AXE=droite : de profil
+  await touche(axe, true); await filmer(Number(process.env.ELAN || 500)); await touche(axe, false);   // ELAN : la durée de l'élan, ms
+  await touche('tir', true);
+  if (SCENARIO === 'frappe') await filmer(800); else await dormir(60);
+  await touche('tir', false); await filmer(1100);
+} else {
+  await touche('haut', true); await filmer(1600);
+  if (SCENARIO === 'virage') { await touche('droite', true); await filmer(1400); await touche('droite', false); await filmer(400); }
+  else { await touche('haut', false); await touche('bas', true); await filmer(1400); await touche('bas', false); await filmer(300); }
+  await touche('haut', false);
+}console.log(DOSSIER, k, 'images');
 ws.close(); nav.kill(); await dormir(300);
 try { fs.rmSync(profil, { recursive: true, force: true }); } catch { /* verrou d'Edge */ }
 process.exit(0);
