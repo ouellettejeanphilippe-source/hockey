@@ -1539,7 +1539,7 @@ export function maitrise(p, role) {
 /* Les badges d'une unité s'ADDITIONNENT : chaque joueur rend le sien pendant ses présences. */
 const maitriseUnite = (joueurs, role) => joueurs.reduce((a, p) => a + maitrise(p, role), 0);
 /* Les mises en échec d'un joueur par match : comptées dès 2005-06, estimées de sa carrure avant. */
-function coupsDe(p) {
+export function coupsDe(p) {
   if (!p || p.p === 'G') return 0;
   if (p.ht != null) return p.ht;
   // Avant 2005-06 : l'estimation du geste (oct. 2026), qui lit aussi ses punitions, ses minutes et son gabarit ; la carrure seule rangeait moins bien qui frappe.

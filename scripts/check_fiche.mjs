@@ -16,14 +16,14 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { shard } from './lib/shards.mjs';
 import { parametresDuPatineur, parametresDuGardien } from '../js/physique.js';
 import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur, surVingt } from '../js/cotes-sur-100.js';
-import { finitionDeSaison } from '../js/sim.js';
+import { finitionDeSaison, coupsDe, COUP_MOYEN } from '../js/sim.js';
 import { passesRelatives } from '../js/ratings.js';
 
 const source = fs.readFileSync(new URL('../js/physique.js', import.meta.url), 'utf8');
 const lu = new Set([...source.matchAll(/\.p\.(\w+)/g)].map(m => m[1]));
 lu.add('masse');   // la masse passe du paramètre au patineur (`patineur`, js/physique.js : `masse: p.masse`), lue en échec
-const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1, finition: 10, creation: 10, gabarit: 1 };
-const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15, gabarit: 0 };
+const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1, finition: 10, creation: 10, gabarit: 1, coups: 10 };
+const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15, gabarit: 0, coups: 15 };
 const bouge = (param, cle, ligne) => {
   const fautes = [];
   for (const p of ligne.params) {
@@ -83,5 +83,18 @@ exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits
   exiger('le départ vient du gabarit (sa taille et son poids) : le petit part plus vite que le matador',
     memes && pe.length && ma.length && Math.min(...pe) > Math.max(...mo) && Math.min(...mo) > Math.max(...ma),
     `${pe.length} petits ×${(Math.min(...pe) / 27).toFixed(2)}, ${mo.length} moyens ×${(mo[0] / 27).toFixed(2)}, ${ma.length} matadors ×${(Math.max(...ma) / 27).toFixed(2)}`);
+}
+// LA MISE EN ÉCHEC (JP, 21 déc. 2026 : les cotes qui existent) : ses coups par match, la cote du moteur de saison (`coupsDe` :
+// comptés dès 2005-06, estimés avant) ; aux deux époques, le plus gros frappeur renverse à une arrivée plus lente que le plus doux
+{
+  const dire = [];
+  let ok = true;
+  for (const s of ['1984-85', '2015-16']) {
+    const e = shard(s), J = e.players.filter(p => p.p !== 'G' && (p.gp || 0) >= 40).map(p => ({ p, j: lireLeJoueur(p, e.players) })).sort((a, b) => a.j.coups - b.j.coups);
+    const [doux, dur] = [J[0], J[J.length - 1]], ed = parametresDuPatineur(doux.j).echec, eu = parametresDuPatineur(dur.j).echec;
+    ok = ok && eu > ed && J.every(x => x.j.coups === Math.round(Math.max(1, Math.min(20, 10 + 5 * Math.log2(coupsDe(x.p) / COUP_MOYEN))) * 10) / 10);
+    dire.push(`${s} : ${dur.p.n} ${dur.j.coups} sur 20, ×${eu.toFixed(2)} contre ${doux.p.n} ${doux.j.coups}, ×${ed.toFixed(2)}`);
+  }
+  exiger('la mise en échec vient du moteur de saison (ses coups par match), et le plus gros frappeur renverse plus facilement', ok, dire.join(' ; '));
 }
 verdict('Sur glace - une cote affichée est jouée');

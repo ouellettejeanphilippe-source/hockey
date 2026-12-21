@@ -41,7 +41,7 @@
  */
 import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
-import { autoRoster, SLOTS, finitionDeSaison } from './sim.js';
+import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN } from './sim.js';
 import { passesRelatives } from './ratings.js';
 import { borne, estD } from './util.js';
 
@@ -68,6 +68,10 @@ export function lireLeJoueur(p, tous) {
     finition: surVingt(finitionDeSaison(p)), creation: surVingt(passesRelatives(p)),
     // SON GABARIT (`gb`, js/ratings.js : sa taille et son poids, en tiers de sa saison ; JP, 21 déc. 2026 : *Par le profil*) : son départ.
     gabarit: p.gb === 0 || p.gb === 1 || p.gb === 2 ? p.gb : null,
+    // SES MISES EN ÉCHEC (JP, 21 déc. 2026 : *T'as littéralement déjà des cotes pour ça*) : ses coups par match, la cote du moteur
+    // de saison (`coupsDe`, js/sim.js : comptés dès 2005-06, estimés avant de ses punitions, ses minutes et son gabarit), rapportés à
+    // la moyenne de la ligue (`COUP_MOYEN`), sur 20 : 10 à la moyenne, 5 points par doublement.
+    coups: surVingt(coupsDe(p) / COUP_MOYEN),
   };
 }
 /** Un rapport à la ligue (1 = la moyenne) sur 20 : 10 à la moyenne, 5 points par doublement, de 1 à 20. */
@@ -101,10 +105,11 @@ export const FICHE = {
   patineur: [
     { cle: 'cote', mot: 'Vitesse', joue: 'sa pointe', params: ['vMax'] },
     { cle: 'tir', mot: 'Tir', joue: 'la force du lancer', params: ['tir'] },
-    { cle: 'finition', mot: 'Précision', joue: 'où va le lancer : ses buts sur ses tirs', params: ['precision'] },
-    { cle: 'creation', mot: 'Passe', joue: 'où va la passe : ses passes par match', params: ['passe'] },
+    { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs', params: ['precision'] },
+    { cle: 'creation', mot: 'Passe', joue: 'ses passes par match', params: ['passe'] },
     { cle: 'jeu', mot: 'Jeu', joue: 'le maniement, les mises au jeu', params: ['maniement', 'mej'] },
     { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe', params: ['defense'] },
+    { cle: 'coups', mot: 'Mise en échec', joue: 'ses mises en échec par match', params: ['echec'] },
     { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
   ],
   gardien: [
