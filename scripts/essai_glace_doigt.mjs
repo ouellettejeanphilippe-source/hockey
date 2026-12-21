@@ -49,6 +49,10 @@ const p = await ctx.newPage();
 const erreurs = [];
 p.on('pageerror', e => erreurs.push(String(e)));
 const cdp = await ctx.newCDPSession(p);
+// `LENT=4` : le processeur ralenti d'autant, comme une machine de CI chargée
+if (process.env.LENT) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.LENT) });
+/* `n` images dessinées : le moteur avance à chaque image, une machine lente en dessine moins en un même temps. */
+const images = n => p.evaluate(k => new Promise(r => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 const attendre = ms => p.waitForTimeout(ms);
 
 /* Les doigts, au protocole : `touchStart` et `touchMove` portent les doigts posés ; `touchEnd` nomme celui qui se lève. */
@@ -88,7 +92,7 @@ async function lireEtat() {
     const porteur = R.porteur ? e.patineurs.find(s => s.id === R.porteur) : null;
     const nous = Object.fromEntries(e.patineurs.filter(s => s.equipe === eq).map(s => [s.id, { elanRepos: s.elanRepos, harponRepos: s.harponRepos, arme: s.tamponTir > e.t || s.tamponPasse > e.t }]));
     const tirs = e.patineurs.filter(q => q.equipe === eq).reduce((n, q) => n + q.stats.tirs, 0);
-    return { t: e.t, tirs, jeu: e.enJeu && !e.arret && !e.mej && !(e.match && (e.match.bagarre || e.match.ronde)), ctl, porteur: R.porteur, passeDe: R.passeDe,
+    return { t: e.t, tirs, demandes: (e.changesDemandes || {})[eq] || 0, jeu: e.enJeu && !e.arret && !e.mej && !(e.match && (e.match.bagarre || e.match.ronde)), ctl, porteur: R.porteur, passeDe: R.passeDe,
       monPorteur: !!porteur && porteur.equipe === eq, leurPres: !!porteur && porteur.equipe !== eq && moi && Math.hypot(porteur.x - moi.x, porteur.y - moi.y) < 5,
       recoit: R.passeVers === ctl, auSol: moi ? Math.round(moi.auSol * 100) / 100 : null, harponRepos: moi ? Math.round(moi.harponRepos * 100) / 100 : null,
       libre: !!moi && moi.elanRepos <= 0 && moi.harponRepos <= 0 && moi.auSol <= 0 && !moi.aBout, premier: premiersArrives(e, eq)[0] === ctl, nous, vib: window.__vib.length };
@@ -112,7 +116,9 @@ async function enJeu(cond = () => true) {
 function effet(avant, apres, vibsDepuis) {
   const elan = Object.entries(apres.nous).some(([id, x]) => x.elanRepos > ((avant.nous[id] || {}).elanRepos ?? 0) + 0.001);
   const harpon = Object.entries(apres.nous).some(([id, x]) => x.harponRepos > ((avant.nous[id] || {}).harponRepos ?? 0) + 0.001);
-  const change = apres.ctl !== avant.ctl;
+  // UN CHANGEMENT DEMANDÉ, pas un autre joueur : entre la lecture et le geste, le jeu peut te changer tout seul (en défense) ; ton
+  // « Changer » rendait alors parfois le joueur de départ, et l'essai passait pour raté (3 sur 4 au CI, 20 déc. 2026)
+  const change = apres.demandes > avant.demandes;
   const partie = avant.porteur === avant.ctl && (apres.porteur !== avant.ctl || !!apres.passeDe);
   // la rondelle qui roulait vers toi : poussée du patin sur ta lame (Changer), ou le tir armé pour la réception (Tir)
   const prise = avant.porteur !== avant.ctl && apres.porteur === apres.ctl, arme = Object.values(apres.nous).some(x => x.arme);
@@ -155,7 +161,7 @@ async function essai(nom, cond, geste, attendu) {
     await reprendre();
     await geste();
     // une passe en route vers toi : le geste armé pour la prise se joue à la prise, ou se dit refusé un peu après
-    await attendre(avant.recoit ? 600 : 180);
+    await attendre(avant.recoit ? 600 : 180); await images(4);
     const apres = await lireEtat();
     const vibs = await vibsDepuis(avant.vib), f = effet(avant, apres, vibs);
     // un sifflet entre le geste et la lecture : l'essai ne compte pas, il se refait
