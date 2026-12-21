@@ -177,12 +177,10 @@ export const CALIBRE = {
 /*
  * L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP, sur carte : un grand gardien vole les matchs, *Oui, comme
  * NHL 94* ; le moteur ne change pas, c'est l'OV qui doit le dire). Mesuré (scripts/mesure_ov_glace.mjs, 33 paires de
- * vrais clubs, 24 matchs chacune) : la victoire à Sur glace pèse ses écarts d'ATT, de DEF et de GAR 19, 30 et 51 % ;
- * l'agent de la physique, sur ses 33 paires, 29, 21 et 50. Le gardien fait la moitié d'un match dans les deux mesures ;
- * le partage de l'ATT et de la DEF bouge d'une mesure à l'autre (un club fort l'est souvent des deux), et sur nos 792
- * matchs les deux partages prédisent la victoire à 0,002 près : on garde celui de l'agent. Avant (0,40, 0,35, 0,25),
- * l'écart d'OV prédisait la victoire à 0,80 ; maintenant à 0,87. Detroit 1993-94 (Essensa) contre Montréal (Roy) se lisait
- * 89 contre 80, que Detroit gagne 38 % ; il se lit 82 contre 84. UNE SEULE OV : seul js/sur-glace.js importe ce module ;
+ * vrais clubs, 24 matchs chacune) : la victoire à Sur glace pèse ses écarts d'ATT, de DEF et de GAR 28, 21 et 51 % ;
+ * l'agent de la physique, sur ses 33 paires, 29, 21 et 50 — ses poids. Avant (0,40, 0,35, 0,25), l'écart d'OV prédisait
+ * la victoire à 0,84 ; maintenant à 0,90. Detroit 1993-94 (Essensa) contre Montréal (Roy) se lisait 89 contre 80, et
+ * Detroit gagne 50 % ; il se lit 82 contre 84. UNE SEULE OV : seul js/sur-glace.js importe ce module ;
  * le Rogue, le 82-0 et Sur table jouent le moteur de saison (js/sim.js, où le gardien pèse environ 30 %) avec ses
  * propres cotes, que ce changement ne touche pas).
  */
