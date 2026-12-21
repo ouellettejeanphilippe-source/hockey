@@ -105,11 +105,11 @@ export const FICHE = {
   patineur: [
     { cle: 'cote', mot: 'Vitesse', joue: 'sa pointe', params: ['vMax'] },
     { cle: 'tir', mot: 'Tir', joue: 'la force du lancer', params: ['tir'] },
-    { cle: 'finition', mot: 'Précision', joue: 'où va le lancer : ses buts sur ses tirs', params: ['precision'] },
-    { cle: 'creation', mot: 'Passe', joue: 'où va la passe : ses passes par match', params: ['passe'] },
+    { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs', params: ['precision'] },
+    { cle: 'creation', mot: 'Passe', joue: 'ses passes par match', params: ['passe'] },
     { cle: 'jeu', mot: 'Jeu', joue: 'le maniement, les mises au jeu', params: ['maniement', 'mej'] },
     { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe', params: ['defense'] },
-    { cle: 'coups', mot: 'Mise en échec', joue: 'renverser : ses mises en échec par match', params: ['echec'] },
+    { cle: 'coups', mot: 'Mise en échec', joue: 'ses mises en échec par match', params: ['echec'] },
     { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
   ],
   gardien: [
