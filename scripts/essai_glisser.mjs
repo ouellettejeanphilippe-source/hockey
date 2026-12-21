@@ -196,6 +196,44 @@ if ((await lire()).ouvert) {
   propre = `un toucher : ${un.ouvert ? `${un.choisies} choisie(s)` : 'jouée d\'un coup'} ; le second : ${deux.ouvert ? `${deux.choisies} choisie(s), l'arrêt ouvert` : 'jouée'}`;
   exiger('un vrai toucher choisit la carte, un second la joue', un.ouvert && un.choisies === 1 && !deux.ouvert, propre);
 }
+/*
+ * 4. LE LANCER EST NETTEMENT VERTICAL (JP, 21 déc. 2026 : « Ça devrait juste la mettre en jeu sans confirmer ») : à l'arrêt suivant, au doigt, une
+ * diagonale qui monte (30 de côté pour 70, 60 pour 80, des deux côtés) et un doigt parti de 20 px de côté avant de monter de 70 défilent : rien de
+ * choisi, rien de joué ; 10 de côté pour 60 de montée joue la carte d'un geste.
+ */
+async function trajet(x, y, points, ms = 12) {
+  const t = ([px, py]) => [{ x: x + px, y: y + py, radiusX: 4, radiusY: 4, force: 1, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: t([0, 0]) });
+  for (const p of points) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: t(p) }); await attendre(ms); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+const droite = (dx, dy, n = 6) => Array.from({ length: n }, (_, i) => [(dx * (i + 1)) / n, (dy * (i + 1)) / n]);
+let lancers = 'pas fait';
+await page.waitForSelector('#cartesModal .feuille.moment .cj-rangee', { timeout: 120000 }).catch(() => {});
+await attendre(500);
+if ((await lire()).ouvert) {
+  const fautesL = [], vusL = [];
+  for (const [nom, pts] of [['30/70 →', droite(30, -70)], ['30/70 ←', droite(-30, -70)], ['60/80 →', droite(60, -80)], ['60/80 ←', droite(-60, -80)],
+    ['20 de côté, puis 70 vers le haut', [...droite(20, 0, 3), ...droite(0, -70, 6).map(([, y]) => [20, y])]]]) {
+    await placer(Math.round((await lire()).max / 2)); await attendre(300);
+    const l = await lire(); if (!l.ouvert) break;
+    await trajet(l.x, l.y, pts); await attendre(700);
+    const apres = await lire();
+    vusL.push(`${nom} : ${apres.ouvert ? `${apres.choisies} choisie(s)` : 'JOUÉE'}`);
+    if (!apres.ouvert || apres.choisies) fautesL.push(`${nom} : ${apres.ouvert ? 'une carte choisie' : 'une carte jouée'}`);
+    if (!apres.ouvert) break;
+    if (apres.choisies) { await page.keyboard.press('Escape'); await attendre(200); }
+  }
+  exiger('au doigt, une diagonale qui monte défile la rangée : ni choisie ni jouée (30/70, 60/80, partie de côté)', fautesL.length === 0 && vusL.length === 5, fautesL.join(' ; ') || vusL.join(' ; '));
+  if ((await lire()).ouvert) {
+    const l = await lire();
+    await trajet(l.x, l.y, droite(10, -60)); await attendre(900);
+    const fin = await lire();
+    lancers = `${vusL.join(' ; ')} ; 10/60 : ${fin.ouvert ? `${fin.choisies} choisie(s), l'arrêt ouvert` : 'jouée'}`;
+    exiger('au doigt, un lancer nettement vertical (10 de côté pour 60) joue la carte d\'un geste', !fin.ouvert, lancers);
+  }
+} else exiger('un second arrêt s\'ouvre pour les lancers', false, 'pas d\'arrêt');
+informer('les lancers', lancers);
 exiger('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 2).join(' ; '));
 if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/glisser-390.png` });
 await browser.close();
