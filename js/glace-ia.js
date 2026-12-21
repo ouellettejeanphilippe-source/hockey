@@ -91,6 +91,8 @@ function espacer(s, miens, e, rayon = 2.2, adv = []) {
  * cents. La limite qu'il vise recule de sa distance d'arrêt (celle des lames, `distanceDArret`, js/physique.js, avec
  * `ARRET_IA` de marge), et il garde `MARGE_BLEUE` m devant la ligne : il freine à temps, sans entrer avant la rondelle.
  */
+export const ECHEC_IA = { avance: 0.35, vitesse: 0.75 };   // l'erreur de l'IA à la mise en échec : trop tôt de `avance` s au plus (tirée une fois par élan), ou à `vitesse` du rapprochement qui renverse
+const erreurDEchec = (etat, memo) => (memo.erreurEchec ??= ECHEC_IA.avance * etat.de());
 const CHARGE_IA = 0.7;   // la part de la fenêtre de l'élan où l'IA presse le bouton d'échec
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
 // La marge, m, que garde à la bleue celui qui attend que la rondelle entre (0,8, et 0,3 pour `retenir`, avant le 19 déc. 2026 :
@@ -1145,7 +1147,10 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       // LE BON MOMENT (`ECHEC`, js/physique.js ; 19 déc. 2026) : la charge ne renverse que si le contact tombe au début de l'élan et qu'on arrive vite ;
       // elle presse quand le contact viendra dans `ECHEC.vif` (à `CHARGE_IA` près) et que son rapprochement suffit, sinon elle ne s'élance pas.
       const vc = ((s.vx - porteur.vx) * dx + (s.vy - porteur.vy) * dy) / (d || 1), tc = (d - s.rayon - porteur.rayon) / Math.max(vc, 0.1);
-      if (d < CHASSE_IA.charge * frappe && devant && deFace && enFaceDeLui && vc >= ECHEC.arrivee * PATIN.vMax / frappe && tc <= ECHEC.vif * CHARGE_IA * frappe && s.elanRepos <= 0 && !dosSurLeChemin) e.echec = true;
+      // … ET SE TROMPE COMME UN HUMAIN (V39, tranche 4 ; JP, 20 déc. 2026 : *l'échec voulu renverse environ 20 %*) : elle presse
+      // parfois trop tôt (jusqu'à `ECHEC_IA.avance` s), et parfois sans arriver assez vite (`ECHEC_IA.vitesse` du rapprochement voulu) :
+      // c'est alors une poussée. Parfaite, elle renversait 50 à 69 % de ses élans ; un humain simulé, 20 %.
+      if (d < CHASSE_IA.charge * frappe && devant && deFace && enFaceDeLui && vc >= ECHEC.arrivee * PATIN.vMax / frappe * ECHEC_IA.vitesse && tc <= ECHEC.vif * CHARGE_IA * frappe + erreurDEchec(etat, memo) && s.elanRepos <= 0 && !dosSurLeChemin) { e.echec = true; memo.erreurEchec = null; }
     } else {
       const t = tempsVers(s);
       cible = { x: R.x + R.vx * Math.min(t, 2), y: R.y + R.vy * Math.min(t, 2) };
