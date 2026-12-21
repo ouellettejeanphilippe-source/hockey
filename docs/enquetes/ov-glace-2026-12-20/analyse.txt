@@ -1,0 +1,25 @@
+33 paires, 100 matchs de glace chacune (┬▒5.0 points), 400 de saison (┬▒2,5)
+la glace : un ├®cart d'OV de 5 ÔåÆ 65 %, de 10 ÔåÆ 77 %, de 20 ÔåÆ 92 %
+la saison : 5 ÔåÆ 66 %, 10 ÔåÆ 79 %, 20 ÔåÆ 93 %
+corr├®lation des logits : glaceÔÇôOV 0.82, saisonÔÇôOV 0.84, glaceÔÇôsaison 0.78
+  r├®sidu de la glace contre l'├®cart de ATT : r = -0.21
+  r├®sidu de la glace contre l'├®cart de DEF : r = -0.10
+  r├®sidu de la glace contre l'├®cart de GAR : r = 0.73
+  r├®sidu de la glace contre l'├®cart de PP : r = -0.01
+  r├®sidu de la glace contre l'├®cart de PK : r = 0.32
+  r├®sidu de la glace contre l'├®cart de VIT : r = -0.30
+  r├®sidu de la glace contre l'├®cart de ROB : r = 0.13
+  r├®sidu de la saison contre l'├®cart de ATT : r = -0.08
+  r├®sidu de la saison contre l'├®cart de DEF : r = 0.11
+  r├®sidu de la saison contre l'├®cart de GAR : r = 0.23
+le poids de ATT, DEF, GAR ÔÇö l'OV : 40 %, 35 %, 25 % (en ├®carts types) ; la glace : 29 %, 21 %, 50 % ; la saison : 28 %, 42 %, 30 %
+
+les plus grands d├®saccords (glace ÔêÆ attendu de l'OV) :
+  DET 1993-94 (88 : ATT 91 DEF 91 GAR 72, Arr├¬ts 7) ÔÇô MTL 1993-94 (79 : ATT 77 DEF 75 GAR 87, Arr├¬ts 17) : glace 45 % (-30), saison 66 % (-11), buts glace 2.78ÔÇô2.57
+  DAL 2006-07 (77 : ATT 75 DEF 80 GAR 76, Arr├¬ts 11) ÔÇô KCS 1974-75 (65 : ATT 63 DEF 68 GAR 75, Arr├¬ts 10) : glace 63 % (-18), saison 86 % (+3), buts glace 2.80ÔÇô1.68
+  WSH 1983-84 (78 : ATT 74 DEF 79 GAR 83, Arr├¬ts 15) ÔÇô WSH 2022-23 (76 : ATT 76 DEF 76 GAR 76, Arr├¬ts 11) : glace 43 % (-13), saison 60 % (+3), buts glace 1.88ÔÇô2.08
+  PHI 1975-76 (86 : ATT 85 DEF 85 GAR 82, Arr├¬ts 14) ÔÇô BOS 2023-24 (80 : ATT 77 DEF 77 GAR 87, Arr├¬ts 17) : glace 55 % (-13), saison 56 % (-13), buts glace 2.63ÔÇô2.08
+  TBL 2019-20 (85 : ATT 85 DEF 86 GAR 78, Arr├¬ts 12) ÔÇô FLA 2010-11 (71 : ATT 70 DEF 70 GAR 82, Arr├¬ts 14) : glace 74 % (-11), saison 86 % (-0), buts glace 3.66ÔÇô1.41
+  MNS 1972-73 (76 : ATT 74 DEF 77 GAR 80, Arr├¬ts 13) ÔÇô DET 1980-81 (68 : ATT 67 DEF 72 GAR 72, Arr├¬ts 7) : glace 83 % (+10), saison 75 % (+1), buts glace 3.80ÔÇô1.31
+  NJD 1985-86 (69 : ATT 70 DEF 71 GAR 71, Arr├¬ts 6) ÔÇô WSH 1975-76 (67 : ATT 68 DEF 68 GAR 74, Arr├¬ts 9) : glace 46 % (-10), saison 80 % (+24), buts glace 2.38ÔÇô2.20
+  DET 1997-98 (86 : ATT 83 DEF 89 GAR 78, Arr├¬ts 12) ÔÇô AFM 1972-73 (66 : ATT 65 DEF 68 GAR 75, Arr├¬ts 10) : glace 83 % (-9), saison 90 % (-4), buts glace 3.91ÔÇô1.05
