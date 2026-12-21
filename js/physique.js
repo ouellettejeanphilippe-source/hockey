@@ -87,7 +87,7 @@ export const PATIN = {
   // ±`ecart` entre un 1 et un 20 (±17 % avant), le trait de vitesse en ajoute la moitié, et le poids ne change le virage
   // que de ±`agilite` (un défenseur de 100 kg tournait 10 % moins court qu'un ailier de 75). Le poids reste la masse d'une
   // mise en échec : un gros frappe plus fort, il ne patine pas moins vite.
-  ecart: 0.105, ecartDepart: 0.2, milieu: 10,   // 16 déc. 2026 : la pointe et la poussée s'écartent autour de la cote du milieu, +10,5 % et +20 % à 20 (±6 % avant ; JP a rouvert sa consigne du 1er nov.)
+  ecart: 0.105, ecartDepart: 0.2, milieu: 10, ecartGabarit: 0.12,   // `ecartGabarit` : le départ d'un petit (+12 %) et d'un matador (−12 %), 21 déc. 2026 ;   // 16 déc. 2026 : la pointe et la poussée s'écartent autour de la cote du milieu, +10,5 % et +20 % à 20 (±6 % avant ; JP a rouvert sa consigne du 1er nov.)
   agilite: 0.05,
   // LE PROFIL FAIT LE PATIN (JP, 20 déc. 2026, sur carte : « Par le profil ») : à cote égale, le léger file, le lourd est plus lent
   // (`ecartPoids` : ±6 % à 20 kg de `masse`, au plus ; 170 lb, 38,7 km/h, 230 lb, 35,6) ; le trait Vitesse, `trait` de plus (5 % avant,
@@ -471,7 +471,7 @@ export function lame(s) {
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
  * un patineur ordinaire (10).
  */
-export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null } = {}) {
+export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, gabarit = null } = {}) {
   // DES JOUEURS DIFFÉRENCIÉS (JP, 16 déc. 2026, sur carte : *le patin et les mains*) : entre un 4 et un 20, la pointe va de
   // 32 à 38 km/h (`PATIN.ecart`, autour de la cote `PATIN.milieu`), le départ s'écarte du double (`PATIN.ecartDepart`), et
   // le lancer de 15 % de moins à 25 % de plus (`BATON.ecartTir`). Avant : 37 à 40 km/h, le lancer de −12 % à +20 %.
@@ -480,7 +480,10 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
   const masse = poidsLb ? poidsLb * 0.4536 : PATIN.masse;
   return {
     vMax: PATIN.vMax * f * (vitesse ? 1 + PATIN.trait : 1) * (1 + PATIN.ecartPoids * clamp((PATIN.masse - masse) / 20, -1, 1)),
-    accel: PATIN.accel * fd,
+    // LE DÉPART PAR LE PROFIL (JP, 21 déc. 2026, sur carte : *Par le profil*) : son gabarit (`gb`, js/ratings.js : sa taille et son
+    // poids, en tiers de sa saison), le même que Sur table lit (le petit y gagne un cran de patin, le matador en perd un) ; un
+    // joueur sans gabarit (une scène, un robot) part encore de sa cote, comme avant
+    accel: PATIN.accel * (gabarit === 0 || gabarit === 1 || gabarit === 2 ? 1 + PATIN.ecartGabarit * (1 - gabarit) : fd),
     tir: 1 + BATON.ecartTir * rang(tir, PATIN.milieu),   // × la vitesse du lancer
     precision: 1.4 - 0.04 * tir,          // × l'écart de la visée
     passe: 1.5 - 0.04 * jeu,              // × l'écart de la passe
