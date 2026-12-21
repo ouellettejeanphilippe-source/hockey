@@ -9,6 +9,8 @@ Bâtit les shards de saison a partir de l'API officielle de la LNH.
     python3 scripts/build_shards.py --seed-only              # juste data/seed.json
     python3 scripts/build_shards.py --bios-only              # ~110 requetes : ajoute les
         # dates de naissance (bd) aux shards existants, puis --rerate
+    python3 scripts/build_shards.py --clubs-only             # ~1 400 requetes : les matchs de chaque
+        # joueur echange avec chacun de ses clubs (gc, gsc), puis --rerate
     python3 scripts/build_shards.py --rerate                 # sans API : refaire
         # cote globale, salaires, archetypes, zones et contrats d'entree
         # sur les shards existants (scripts/rerate.mjs), puis index et seed
@@ -298,6 +300,69 @@ def verifier_dates(labels):
             sys.exit(f"{label} : {len(mauvaises)} dates de naissance illisibles (ex. {mauvaises[0]!r})")
 
 
+# LES MATCHS AVEC CE CLUB (JP, 20 dec. 2026 : *selon ses matchs avec ce club*). Le point summary ne donne que les totaux de
+# la saison, et un joueur echange avait dans chaque club les totaux de toute sa saison (Essensa, 69 matchs a Winnipeg comme a
+# Detroit, ou il en a joue 13). L'autre API publique de la LNH les donne par club : une requete par club-saison.
+WEB = "https://api-web.nhle.com/v1"
+
+
+def fetch_club_stats(year, clubs):
+    """{ (playerId, club): {"gc": matchs avec ce club, "gsc": departs (gardien)} } ; un club qui ne repond pas est saute."""
+    sid = f"{year}{year + 1}"
+    par = {}
+    for club in sorted(clubs):
+        req = urllib.request.Request(f"{WEB}/club-stats/{club}/{sid}/2", headers=UA)
+        d = None
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    d = json.loads(r.read().decode("utf-8"))
+                break
+            except Exception as e:
+                if attempt == 2:
+                    print(f"    echec club-stats {club} {sid}: {e}", file=sys.stderr)
+                time.sleep(1 + attempt)
+        time.sleep(PAUSE)
+        if not d:
+            continue
+        for r in d.get("skaters", []):
+            if r.get("playerId"):
+                par[(r["playerId"], club)] = {"gc": r.get("gamesPlayed") or 0}
+        for r in d.get("goalies", []):
+            if r.get("playerId"):
+                par[(r["playerId"], club)] = {"gc": r.get("gamesPlayed") or 0, "gsc": r.get("gamesStarted") if r.get("gamesStarted") is not None else r.get("gamesPlayed") or 0}
+    return par
+
+
+def patch_par_club(labels):
+    """Pose `gc` (et `gsc` pour un gardien) sur les entrees des joueurs echanges (x:1) : leurs matchs avec CE club."""
+    for label in labels:
+        path = os.path.join(SEASONS_DIR, f"{label}.json")
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            shard = json.load(f)
+        echanges = [p for p in shard["players"] if p.get("x")]
+        print(f"{label}  par club ...", end=" ", flush=True)
+        if not echanges:
+            print("aucun joueur echange")
+            continue
+        par = fetch_club_stats(int(label[:4]), {p["t"] for p in echanges})
+        n, absents = 0, 0
+        for p in echanges:
+            m = par.get((p.get("id"), p["t"]))
+            if m is None:
+                absents += 1
+                continue
+            p["gc"] = m["gc"]
+            if p.get("p") == "G" and "gsc" in m:
+                p["gsc"] = m["gsc"]
+            n += 1
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(shard, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"{n} entrees d'echanges sur {len(echanges)}" + (f", {absents} sans ligne au club" if absents else ""))
+
+
 def patch_bios(labels):
     """Ajoute date de naissance (bd), taille (hgt) et poids (wgt) aux shards."""
     for label in labels:
@@ -537,6 +602,8 @@ def main():
                     help="ajouter dates de naissance, tailles et poids aux shards, puis --rerate")
     ap.add_argument("--gestes-only", action="store_true",
                     help="ajouter blocs, vols, revirements, punitions tirees et type de tir aux shards (2005-06+), puis --rerate")
+    ap.add_argument("--clubs-only", action="store_true",
+                    help="ajouter aux joueurs echanges leurs matchs avec chacun de leurs clubs (gc, gsc), puis --rerate")
     args = ap.parse_args()
 
     os.makedirs(SEASONS_DIR, exist_ok=True)
@@ -549,6 +616,11 @@ def main():
     if args.gestes_only:
         labels = args.only or sorted(f[:-5] for f in os.listdir(SEASONS_DIR) if f.endswith(".json"))
         patch_actions(labels)
+        args.rerate = True
+
+    if args.clubs_only:
+        labels = args.only or sorted(f[:-5] for f in os.listdir(SEASONS_DIR) if f.endswith(".json"))
+        patch_par_club(labels)
         args.rerate = True
 
     if args.rerate or args.index_only:
@@ -629,6 +701,7 @@ def main():
     if rebuilt and not args.seed_only:
         patch_bios(rebuilt)
         patch_actions(rebuilt)
+        patch_par_club(rebuilt)
         verifier_dates(rebuilt)
 
     # ---- etage 2 : contrats d'entree et salaires reels, sur tous les shards ----

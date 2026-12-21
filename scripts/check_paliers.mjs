@@ -22,7 +22,8 @@ const SAISONS = fs.readdirSync(DIR).filter(f => f.endsWith('.json')).sort();
 const LIGUES = Number(process.env.LIGUES ?? 4);
 const C = new Map();
 const shard = f => { if (!C.has(f)) C.set(f, JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))); return C.get(f); };
-const eq = (nom, tag, un, s) => { const p = un.flat().map(x => ({ ...x })); p.forEach(registerHiddenRatings); return createTeam(nom, tag, autoRoster(p), { season: s }); };
+// Des clubs du Rogue, bâtis comme le Rogue les bâtit (`batir`, js/run.js) : sans la règle des matchs au club (JP, 20 déc. 2026 : « Non, pas dans le Rogue »).
+const eq = (nom, tag, un, s) => { const p = un.flat().map(x => ({ ...x })); p.forEach(registerHiddenRatings); const t = createTeam(nom, tag, autoRoster(p, new Set(), { parClub: false }), { season: s }); t.sansParClub = true; return t; };
 function ligue(seed) {
   let x = seed; const rnd = () => (x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const out = [], vus = new Set();

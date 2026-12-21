@@ -196,7 +196,7 @@ async function pas({ affiches = true } = {}) {
   }
   // Le premier soir d'un quart : sa vue s'est ouverte toute seule, « Ce soir » mène au match.
   if (await la('vue', null, BAS)) { vu.quarts++; await photo(`quart-${vu.quarts}`); soir = { debut: D.n, quart: true }; return (await toucher('vue', null, 300, BAS)) && 'quart'; }
-  if (await la('reclamer')) { vu.ballottages++; if (soir) soir.ballottage = true; await D.reclamer(); return 'ballottage'; }
+  if (await la('reclamer')) { vu.ballottages++; if (soir) { soir.ballottage = true; soir.reclames = (soir.reclames || 0) + 1; } await D.reclamer(); return 'ballottage'; }
   if (await la('continuer')) {
     vu.pointages.push([await pointageVu(page), pointageGarde(await run())]);
     await toucher('continuer', null, 0);
@@ -206,7 +206,7 @@ async function pas({ affiches = true } = {}) {
     await page.waitForTimeout(300);
     if (soir) {
       const suite = !!(await page.$(`#runModal ${BAS} [data-a="jouer"], #runModal ${BAS} [data-a="vue"]`));
-      if (suite && !soir.autre) vu.soirs.push({ n: D.n - soir.debut, sorte: soir.ballottage ? 'trou' : soir.quart ? 'quart' : 'ordinaire' });
+      if (suite && !soir.autre) vu.soirs.push({ n: D.n - soir.debut, sorte: soir.ballottage ? 'trou' : soir.quart ? 'quart' : 'ordinaire', reclames: soir.reclames || 0 });
       soir = null;
     }
     return 'résultat';
@@ -254,8 +254,8 @@ const debut = await run();
 const deuxieme = !!(await la('vue', null, BAS));
 const ordinaires = vu.soirs.filter(s => s.sorte === 'ordinaire').map(s => s.n), autres = vu.soirs.filter(s => s.sorte !== 'ordinaire');
 exiger('le repêchage donne vingt-trois joueurs, trois pièces, et ouvre la vue du quart ; « Ce soir » la lit et mène au match', !!apresRepechage && apresRepechage.joueurs === 23 && apresRepechage.banc === 3 && apresRepechage.phase === 'bureau' && apresRepechage.lu === true && apresRepechage.soir, JSON.stringify(apresRepechage));
-exiger(`mouvement réduit, un soir ordinaire tient en ${TOUCHERS_MAX - 1} touchers (« Au match », « Continuer ») ; ${TOUCHERS_MAX} le premier soir d'un quart et un soir de trou`, ordinaires.length >= 5 && Math.max(...ordinaires) <= TOUCHERS_MAX - 1 && autres.every(s => s.n <= TOUCHERS_MAX),
-  `${ordinaires.length} soirs ordinaires, de ${Math.min(...ordinaires)} à ${Math.max(...ordinaires)} touchers${autres.length ? ` ; ${autres.map(s => `${s.sorte} ${s.n}`).join(', ')}` : ''}`);
+exiger(`mouvement réduit, un soir ordinaire tient en ${TOUCHERS_MAX - 1} touchers (« Au match », « Continuer ») ; ${TOUCHERS_MAX} le premier soir d'un quart et un soir de trou, un de plus par trou de plus`, ordinaires.length >= 5 && Math.max(...ordinaires) <= TOUCHERS_MAX - 1 && autres.every(s => s.n <= TOUCHERS_MAX + Math.max(0, s.reclames - 1)),   // un toucher de plus par trou de plus (JP, 20 déc. 2026 : « Un toucher par trou »)
+  `${ordinaires.length} soirs ordinaires, de ${Math.min(...ordinaires)} à ${Math.max(...ordinaires)} touchers${autres.length ? ` ; ${autres.map(s => `${s.sorte} ${s.n}${s.reclames > 1 ? ` (${s.reclames} trous)` : ''}`).join(', ')}` : ''}`);
 exiger('« Au match » naît éteint et le dit (« Ta chance se calcule… ») ; allumé, ta chance est dans la sauvegarde', vu.eteints.length >= 5 && vu.eteints.every(Boolean) && vu.allumes.length >= 15 && vu.allumes.every(Boolean), `${vu.eteints.filter(Boolean).length} fois éteint sur ${vu.eteints.length} soirs pris sans chance ; ${vu.allumes.filter(Boolean).length} fois écrite sur ${vu.allumes.length} « Au match » allumés`);
 exiger('une affiche posée à Ce soir est jouée en affiche', vu.affiches >= 2 && debut.matchs.filter(m => m.sorte === 'affiche').length === vu.affiches, `${vu.affiches} posées, ${debut.matchs.filter(m => m.sorte === 'affiche').length} jouées`);
 exiger('le soir porte ses gestes : l\'affiche posée et l\'auxiliaire tiennent, à la sauvegarde comme à l\'écran', !!gestes && gestes.pose && gestes.aux, gestes ? `au match ${gestes.matchs}${gestes.aux ? '' : ' ; l\'auxiliaire ne se touchait pas'}` : 'jamais essayé');
