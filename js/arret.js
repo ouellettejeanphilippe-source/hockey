@@ -410,8 +410,26 @@ export const relancer = () => { const E = X.E; if (E.reprendre && !E.feuille) { 
  * glace prend la hauteur qui reste au-dessus de la feuille.
  */
 const SEUIL = 8, GLISSE = 56, LONG = 520;
+/*
+ * UN GLISSEMENT N'EST JAMAIS UN TOUCHER (JP, 21 déc. 2026, au téléphone : *je joue des cartes par accident en swipant dans les matchs du Rogue
+ * bêta*). Un téléphone envoie un clic à la carte où le doigt s'est levé, même après avoir fait défiler la rangée, ou après avoir arrêté son
+ * inertie. Un toucher n'est un toucher que si le doigt a bougé de moins de `TOUCHER.PX`, est resté posé moins de `TOUCHER.MS`, que la rangée
+ * n'a pas défilé pendant ce temps ni dans les `TOUCHER.INERTIE` d'avant (elle filait encore), et que le clic tombe sur ce qu'il a touché en
+ * se posant. Sinon le clic est avalé : rien n'est choisi, rien n'est joué, rien n'est reposé. Un clic sans doigt (detail 0 : le clavier, un .click() du code) passe. Le doigt se suit sur tout le document : le toucher qui repose une carte se fait sur la glace.
+ */
+export const TOUCHER = { PX: 10, MS: 350, INERTIE: 150 };
 export function brancherLaMain(racine, rendre) {
   let d = null, avale = false, long = null, tenu = null;
+  // Le doigt du toucher en cours ou du dernier (`doigt`), et le dernier défilement de la rangée (`defileAu`).
+  let doigt = null, defileAu = -1e9;
+  const net = e => e.detail === 0 || (!!doigt && !doigt.sale && doigt.max < TOUCHER.PX && (doigt.fin ?? performance.now()) - doigt.t < TOUCHER.MS && (!doigt.cible || doigt.cible.contains(e.target) || e.target.contains(doigt.cible)));
+  racine.addEventListener('scroll', e => { if (e.target.closest && e.target.closest('.cj-rangee')) { defileAu = performance.now(); if (doigt && doigt.fin == null) doigt.sale = true; } }, true);
+  document.addEventListener('pointerdown', e => { doigt = { x: e.clientX, y: e.clientY, t: performance.now(), max: 0, fin: null, cible: e.target.closest ? e.target.closest('[data-a]') : null, sale: performance.now() - defileAu < TOUCHER.INERTIE }; }, true);
+  document.addEventListener('pointermove', e => { if (doigt && doigt.fin == null) doigt.max = Math.max(doigt.max, Math.hypot(e.clientX - doigt.x, e.clientY - doigt.y)); }, true);
+  document.addEventListener('pointerup', e => { if (doigt && doigt.fin == null) { doigt.max = Math.max(doigt.max, Math.hypot(e.clientX - doigt.x, e.clientY - doigt.y)); doigt.fin = performance.now(); } }, true);
+  document.addEventListener('pointercancel', () => { if (doigt) { doigt.sale = true; doigt.fin = performance.now(); } }, true);
+  // Le clic d'un glissement, sur une carte de la rangée ou dans la feuille : avalé avant que le geste ne le lise.
+  racine.addEventListener('click', e => { if (e.target.closest && e.target.closest('.feuille.moment') && !net(e)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   const carteDe = e => (e.target.closest ? e.target.closest('.feuille.moment .cj-carte[data-v]') : null);
   // Le dos tient dans son carton : mesuré à chaque dessin, quand ses polices arrivent et quand l'écran change de largeur ; le direct se range.
   const ajuster = () => ajusterLesDos(racine);
@@ -445,6 +463,7 @@ export function brancherLaMain(racine, rendre) {
   // hors de tout bouton — sur la glace, dans un vide de la feuille, sur un titre de groupe — la repose ; rien n'est joué. Le second toucher sur la carte la joue toujours.
   document.addEventListener('click', e => {
     const f = X.E && X.E.feuille; if (!f || f.sorte !== 'moment' || !(f.pris || []).length || f.grand || !racine.querySelector('.feuille.moment')) return;
+    if (!net(e)) return;
     if (e.target.closest && e.target.closest('[data-a], button, a, input, select, .cj-grand')) return;
     GESTES_DE_L_ARRET.defaire(); rendre();
   });
