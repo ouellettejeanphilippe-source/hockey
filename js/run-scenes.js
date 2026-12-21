@@ -45,10 +45,10 @@ import {
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
-  porteurChezToi, missionDuMoment, INVITES, inviteDe, renfortDu,
+  porteurChezToi, missionDuMoment, INVITES, inviteDe, renfortDu, budgetDuQuart,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
-import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
+import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU, REGLE } from './combat.js';
 import { faceDeJeu, usageDeLaFace, USAGES, bilanDeLaCarte } from './carte-jeu.js';
 
 /* ---------- les petites briques ---------- */
@@ -245,6 +245,13 @@ const retour = droite => `<div class="rn-retour"><button type="button" data-a="v
  * elle s'ouvre d'elle-même le premier soir d'un quart (c'est le moment où le proprio parle), puis de la rangée du proprio,
  * quand on veut. « Ce soir » ramène au match.
  */
+/* LE BUDGET DU QUART (la bêta ; RUN.BUDGET_DU_QUART) : ses points de cartes et ses cartes pigées à chaque arrêt (un point de plus, une carte de plus),
+   « passe à » quand il vient de monter, et sa marche suivante. */
+function budgetDuQuartHtml(R) {
+  const b = RUN.BUDGET_DU_QUART, n = R.quart.n, ici = budgetDuQuart(R), k = b.findIndex((x, i) => i > n && x > ici), monte = n && ici > b[n - 1], pige = REGLE.PIGE + ici - REGLE.BUDGET;
+  return `<section class="rn-panneau"><div class="rn-k">Ton budget de cartes</div>
+    <div class="rn-t">${monte ? `<b>Ton budget passe à ${ici}</b> : tu joues un point de plus et tu piges une carte de plus.` : `<b>${pluriel(ici, 'point')}</b> à jouer à chaque arrêt.`} <span class="rn-gris">${pige} cartes pigées par arrêt, ta main à ${REGLE.MAIN_MAX} au plus. ${k >= 0 ? `Il passe à ${b[k]} au quart ${ROMAINS[k]}.` : 'Il le reste jusqu\'au bout des séries.'}</span></div></section>`;
+}
 function vueDuQuart(S) {
   const R = S.R, Q = R.quart, c = R.soir, rival = clubNo(S, Q.rival), kRival = Number(Object.keys(Q.gros).find(k => Q.gros[k] === 'rival')), mRival = matchNo(S, kRival), jeu = jeuDe(S, rival), I = INTENTIONS[jeu.dominante];
   const kElite = Object.keys(Q.gros).find(k => Q.gros[k] === 'elite'), mElite = kElite != null ? matchNo(S, Number(kElite)) : null, elite = mElite ? clubNo(S, mElite.i) : null;
@@ -260,6 +267,7 @@ function vueDuQuart(S) {
   ${elite ? `<section class="rn-panneau rn-vignette">${logo(elite.t, 84, elite)}
     <div><div class="rn-k rn-or">◆ L'élite</div><div class="rn-h">${esc(clubMot(elite))}</div>
       <div class="rn-t rn-gris rn-pied">Match ${Number(kElite) + 1}, ${chez(mElite)} · ${rangTxt(rangDe(S, mElite.i))}<br>Tu y mets l'enjeu, ou non.</div></div></section>` : ''}
+  ${R.cartes ? budgetDuQuartHtml(R) : ''}
   <section class="rn-panneau"><div class="rn-k">Tes affiches</div>
     <div class="rn-t"><b>${Q.affiches} à poser ce quart</b>, ce soir ou à la cédule. <span class="rn-gris">Gagnée : plus de jetons et trois portes. Non posées, elles se perdent à la fin du quart.</span></div></section>`, 'rn-lecture', 'quart')}
   ${bas(bt('Ce soir', 'vue', { cls: 'go', petit: `Match ${c.k + 1} · ${lieuDe(c)}` }))}`;
@@ -762,7 +770,8 @@ const inviteHtml = (S, k) => `<div class="rn-invite" role="note"><b>Nouveau · $
  * L'AFFRONTEMENT : les deux écussons, leurs fiches, et TA CHANCE, le seul gros chiffre de l'écran. Elle s'écrit une fois par
  * soir et ne bouge plus (`ecrireLaChance`, js/run.js). Sous chaque écusson, sa porte : tes lignes à l'Alignement ; les leurs
  * à « Les deux clubs » au téléphone, et à la page du club dès que « Les deux clubs » est déjà ouvert à côté. La page d'un
- * match de série n'a pas d'onglets : aucune porte n'y mène à l'un d'eux.
+ * match de série n'a pas d'onglets : aucune porte n'y mène à l'un d'eux. Leur saison va sous leur nom, avec leur rang (20 déc. 2026 :
+ * « Golden Knights 21-22 » prenait deux lignes, et Ce soir d'une élite défilait de 5 px à 390 × 844).
  */
 function affrontement(S, V) {
   const R = S.R, c = R.soir, serie = c.sorte === 'serie', F = R.ligue.fiches, pc = c.chance ? Math.round((100 * c.chance.v) / c.chance.n) : null;
@@ -772,7 +781,7 @@ function affrontement(S, V) {
   return `<section class="rn-affront"><div class="rn-k">${marque}${c.visiteur ? 'Chez eux' : 'Chez toi'}${dos}</div>
     <div class="rn-vs">${club('YOU', 'Ton club', ficheMot(F[0]), serie ? null : ['onglet', 'alignement', 'Tes lignes'])}
       <div class="rn-chance" role="img" aria-label="${pc == null ? 'Ta chance se calcule' : `Ta chance : ${pc} %`}"><b>${pc == null ? '…' : pc}<span>%</span></b><small>Ta chance</small></div>
-      ${club(c.t, esc(clubCourt(c)), `${serie ? '' : `${rangTxt(rangDe(S, c.i))} · `}${ficheMot(F[c.i])}`, etroit(V) ? ['vue', 'clubs', 'Leurs lignes'] : serie ? null : ['club-vu', c.i, 'Leur page'])}</div></section>`;
+      ${club(c.t, esc(surnom(c.t)), `${esc(`${c.s.slice(2, 4)}-${c.s.slice(5)}`)} · ${serie ? '' : `${rangTxt(rangDe(S, c.i))} · `}${ficheMot(F[c.i])}`, etroit(V) ? ['vue', 'clubs', 'Leurs lignes'] : serie ? null : ['club-vu', c.i, 'Leur page'])}</div></section>`;
 }
 /*
  * LES NOUVELLES (JP, 7 déc. 2026 : *une ligne s'il y a du neuf*) : une ligne par nouvelle, le matin où elle est neuve — une

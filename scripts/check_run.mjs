@@ -180,14 +180,19 @@ function jouer(relireA) {
       }
       // Ce qui cloche : une marque sur un habillé en santé, à son seuil ; le réserviste qui le dépasse est en civil, en santé, du même groupe, et jouerait sa case à sa position.
       vu.soirs++;
+      // LES NOUVELLES SEULEMENT (JP, 20 déc. 2026, sur carte : « Compter les nouvelles ») : une marque qui persiste — la même case, la
+      // même sorte, le même joueur — compte une fois tant qu'elle dure ; ce robot ne corrige rien, elle revenait chaque soir.
+      const hier = vu.hier || new Set(), ce = new Set();
       for (const [i, c] of ceQuiCloche(S)) {
-        const p = S.roster[i];
-        vu.cloche[c.sorte] = (vu.cloche[c.sorte] || 0) + 1; vu.marques++;
+        const p = S.roster[i], cle = `${i}|${c.sorte}|${p ? getPlayerKey(p) : ''}`;
+        ce.add(cle);
+        vu.cloche[c.sorte] = (vu.cloche[c.sorte] || 0) + 1; if (!hier.has(cle)) vu.marques++;
         if (!p || S.toi.injured.has(p) || SLOTS[i].scratch) faute('cloche', `la case ${i}`);
         if (c.sorte === 'jambes' && !(c.n < CLOCHE.JAMBES)) faute('cloche', `des jambes à ${c.n}`);
         if (c.sorte === 'panne' && derniersMatchsDe(S, p, 10).some(m => m.b)) faute('cloche', `${p.n} en panne, un but à ses dix derniers`);
         if (c.sorte === 'mieux' && (S.toi.injured.has(c.p) || groupeDe(c.p) !== groupeDe(p) || coteDe(S, c.p) - coteDe(S, p) < CLOCHE.MIEUX || penaliteAdaptee(c.p, SLOTS[i]) >= CLOCHE.POSITION || !SLOTS.some(x => x.scratch && S.roster[x.i] === c.p))) faute('cloche', `${c.p.n} meilleur que ${p.n}`);
       }
+      vu.hier = ce;
     } else if (m === 'match') {
       // Leur gardien (V34) : celui que « Leur alignement » nommait avant le match est celui de la feuille du match.
       const gEux = x.feuille[x.cote === 'A' ? 'gardienB' : 'gardienA'];
@@ -453,7 +458,7 @@ exiger('les stats de chacun se recomptent des feuilles, et chaque but hors de l\
 exiger('la saison et les séries à part : les séries se recomptent de leurs feuilles de match, la saison est ce qui reste', ok('parts') && A.vu.parts > 0, dit('parts') || `${A.vu.parts} matchs de séries`);
 exiger('les faits du soir se recomptent de ce qui est joué ; une à trois clés, au moins six sortes dans la saison', ok('soir') && Object.keys(A.vu.cles).length >= 6, dit('soir') || Object.entries(A.vu.cles).map(([k, n]) => `${k} ${n}`).join(' · '));
 exiger('la lancée joue des deux côtés : des joueurs sur leur lancée chez toi et en face, dans la saison', A.vu.lancees[0] > 0 && A.vu.lancees[1] > 0, `${A.vu.lancees[0]} soirs-joueurs chez toi, ${A.vu.lancees[1]} en face`);
-exiger('ce qui cloche : une marque par habillé en santé, à son seuil, deux sortes au moins dans la saison, trois marques par soir au plus chez un robot qui ne corrige rien', ok('cloche') && Object.keys(A.vu.cloche).length >= 2 && A.vu.marques / A.vu.soirs <= 3, dit('cloche') || `${Object.entries(A.vu.cloche).map(([k, n]) => `${k} ${n}`).join(' · ')} ; ${(A.vu.marques / A.vu.soirs).toFixed(1)} par soir`);
+exiger('ce qui cloche : une marque par habillé en santé, à son seuil, deux sortes au moins dans la saison, trois marques nouvelles par soir au plus chez un robot qui ne corrige rien (une marque qui persiste compte une fois)', ok('cloche') && Object.keys(A.vu.cloche).length >= 2 && A.vu.marques / A.vu.soirs <= 3, dit('cloche') || `${Object.entries(A.vu.cloche).map(([k, n]) => `${k} ${n}`).join(' · ')} ; ${(A.vu.marques / A.vu.soirs).toFixed(1)} par soir`);
 exiger('les lignes : dire où un arrivant jouerait ne bouge rien ; un échange ne bouge que ses deux cases et se défait ; qui joue pour un blessé est un des tiens, en santé ; un blessé revient', ok('lignes') && A.vu.subs > 0 && A.vu.retours > 0 && A.vu.echanges > 0, dit('lignes') || `${A.vu.subs} soirs avec un remplaçant, ${A.vu.retours} retours, ${A.vu.echanges} échanges de deux cases défaits`);
 exiger('quatre quarts, un rival chacun', ok('quart'), dit('quart'));
 exiger('les trois objectifs se recomptent des matchs joués', ok('objectifs'), dit('objectifs') || `${A.r.quarts.length} bilans`);

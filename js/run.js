@@ -73,6 +73,11 @@ export const RUN = {
   REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },
   DEPART: { BANDE: [0, 0.25] },   // le cartable de départ d'un cartable vide : un club-saison modeste, sous la bande de la ligue (JP, 19 déc. 2026)   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
+  // LE BUDGET QUI MONTE (JP, 14 déc. 2026 : *un budget de 2 points au départ, qui monte dans la run* ; 19 déc. : *à choisir pour progression naturelle
+  // pas brisée*, la forme déléguée, choisie sur mesure à 256 graines ; *budget + une carte à la pige*, le même soir : docs/decisions.md) : les points de cartes
+  // du joueur à chaque arrêt, quart par quart, et autant de cartes pigées (`pigeDe`, js/combat.js) ; les séries gardent ceux du dernier quart. Le club d'en
+  // face garde REGLE.BUDGET. Les robots le lisent comme toi (`m.budget`).
+  BUDGET_DU_QUART: [2, 3, 3, 4],
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
   ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
   PORTES_AUTOUR: [-0.3, 0.1],     // les vestiaires des portes : autour de la hauteur du club battu, en rang centile (JP, 17 nov.)
@@ -194,7 +199,8 @@ const saisonFinie = (s, joueurs) => joueurs.reduce((m, p) => (p.x ? m : Math.max
  * (`forcesDuMonde`), pour ne pas rebâtir 1 400 clubs.
  */
 const MONDES = new WeakMap();
-const batir = (s, t, pool) => { const team = createTeam(t, t, autoRoster(pool), { season: s }); team.courbe = true; team.luck = 0; return team; };
+// Les clubs du Rogue gardent leurs vestiaires d'avant les matchs par club (JP, 20 déc. 2026 : « Non, pas dans le Rogue » ; `PART_DU_CLUB`, js/sim.js).
+const batir = (s, t, pool) => { const team = createTeam(t, t, autoRoster(pool, new Set(), { parClub: false }), { season: s }); team.courbe = true; team.luck = 0; team.sansParClub = true; return team; };
 function classerLesClubs(donnees) {
   let monde = MONDES.get(donnees.shard);
   if (!monde || monde.n !== donnees.saisons.length) {
@@ -545,6 +551,7 @@ function relire(e, mien, autre, club) {
 function rebatir(S) {
   const R = S.R, avant = S.toi;
   const toi = createTeam('Ton club', 'YOU', S.roster, { isPlayer: true });
+  toi.sansParClub = true;   // pas dans le Rogue (`PART_DU_CLUB`, js/sim.js)
   toi.courbe = true;
   toi.luck = 0;
   toi.perso = { cle: R.coach.cle, banc: R.banc.slice(), maitrise: R.coach.maitrise || 1, ...(R.coach.n ? { chef: R.coach } : {}) };
@@ -704,7 +711,7 @@ export function repecher(S, p) {
   asseoir(S, p);
   R.rep.tour++; R.rep.k = 0;
   if (R.rep.tour < EFFECTIF) { rebatir(S); tirerLeVestiaire(S); figer(S); return true; }
-  const range = trioAuMieux(effectifDe(S));
+  const range = trioAuMieux(effectifDe(S), { parClub: false });
   for (const s of CASES) S.roster[s.i] = range[s.i] || null;
   if (rangerAuxPositions(S)) { const mieux = trioAuMieuxASaPosition(S.roster); for (const s of CASES) S.roster[s.i] = mieux[s.i] || null; }
   R.rep = null;
@@ -1470,6 +1477,8 @@ function ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie }) {
  * devient leur carte d'ouverture de chaque période (`intentionDeLaPeriode`). Puis chaque geste gardé se rejoue ; si un
  * arrêt ne retombe pas sur son empreinte, la reprise s'arrête au dernier qui y retombe (`M.ecart`).
  */
+/* Le budget de cartes du joueur ce soir : celui de son quart, le dernier en séries (RUN.BUDGET_DU_QUART). */
+export const budgetDuQuart = R => { const b = RUN.BUDGET_DU_QUART; return b[R.series || !R.quart ? b.length - 1 : Math.min(R.quart.n, b.length - 1)]; };
 export function matchACartes(S) {
   const R = S.R, c = R.soir, E = R.enCours, h = c.visiteur ? 'B' : 'A';
   const adv = adversaireDuSoir(S), copies = new Map();
@@ -1539,7 +1548,7 @@ export function matchACartes(S) {
   // LE SOIR DE RIVALITÉ (V36, la carte Le rival) : contre ton rival du quart, hors des séries ; il allonge aussi la bagarre gagnée du policier (SOIRS.rivalite).
   const rivalite = !serie && R.quart && R.quart.rival === c.i ? 'rivalite' : null;
   const deja = R.matchs.filter(m => m.i === c.i).length, brouillard = { connu: !deja ? 0 : R.quart && R.quart.rival === c.i ? 2 : 1, coach: (R.coach && R.coach.cle) || null };
-  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: rivalite, humain: h, mortSubite: serie, ereintant, brouillard,
+  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine: E.graine, aMort: false, local: 'A', soir: rivalite, humain: h, mortSubite: serie, ereintant, brouillard, budgets: R.cartes ? { [h]: budgetDuQuart(R) } : null,
     equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
     // Ton paquet : tes cartes choisies, puis celles de ton club (ses badges, la mise en place, le temps d'arrêt, le réservoir), hors du plafond ;
     // avant le 12 déc. 2026, le tout coupé à vingt chassait les cartes du club, et les dernières choisies quand une maudite entrait.
@@ -2129,7 +2138,7 @@ export function caseApresSignature(S, p, sortant) {
 }
 /* Tout l'alignement refait, sauf si le club-école ferait alors déborder le plafond : on garde l'alignement d'avant. */
 function rangerSousLePlafond(S) {
-  const avant = CASES.map(s => S.roster[s.i]), r = autoRoster(effectifDe(S));
+  const avant = CASES.map(s => S.roster[s.i]), r = autoRoster(effectifDe(S), new Set(), { parClub: false });
   for (const s of CASES) S.roster[s.i] = r[s.i] || null;
   if (masseDe(S) <= S.R.plafond) return true;
   CASES.forEach((s, n) => { S.roster[s.i] = avant[n]; });

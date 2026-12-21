@@ -55,7 +55,8 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
   - [x] L'écran : la carte à tourner se choisit dans « Pas à cet arrêt », et les règles de l'arrêt disent la main de départ, la pige à deux, la main à sept et la page tournée (tranche 4).
   - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
   - [x] **Les retouches de l'arrêt** (4.126.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
-  - [ ] **À trancher par JP** : le budget qui monte dans la run (14 déc.), sa forme n'est écrite nulle part ; mesuré, la Coupe 9 à 13 sur 64 selon la forme (docs/decisions.md, « Les retouches de l'arrêt »).
+  - [x] **Le budget qui monte** (4.136.0) : 2, 3, 3, 4 points par quart, et autant de cartes pigées (JP, 19 déc. : *budget + une carte à la pige*), les séries à 4 ; la Coupe 37 sur 256 ; dit à la vue du quart et au premier arrêt.
+  - [ ] **Rouges avant ces changements, en bêta sur main** (`BETA=1 GRAINES=256 mesure_run`, bornes inchangées) : les galons (chapeau 94 à 96 % des runs, la borne 85 %) et « dur, mais ça explose » (9 à 11 %, la borne 15 à 35 %).
   - [x] **Tranche 5, l'étage par quart** (4.138.0) : `ETAGES_DU_QUART`, le tirage par étage, l'Époque un étage plus haut, La barbe au quart IV — `check_packs`.
   - [x] **Tranche 6, les familles ouvertes par les exploits** (4.167.0) : le vestiaire dès la première run, puis les séries, une ronde, la finale, la Coupe ; dit à la page Variété — `check_meta`, `check_packs`.
 
@@ -68,6 +69,7 @@ Le devis : `docs/refonte-v36-main-lisible.md` ; la maquette : `docs/maquettes/v3
 - [x] **3 · Les deux touchers, la ligne sous la glace, « Mise en jeu »** (18 déc., 4.93.0) : un toucher choisit (soulevée, cadre d'or, l'aperçu sur la glace, le chiffre dans la ligne), un second joue ; la situation au-dessus de la glace ; « qui saute » en une rangée sous la ligne ; « Paquet », les points, « Mise en jeu » / « Jouer · mise en jeu » ; la zone sur la glace, « Détail », la fiche de la carte, le double du glisser et « Les deux cartes » partis — `essai_arret` (deux touchers comptés, à trois tailles), `check_arret`, `check_dos`, `check_pareil`. `essai_run` (`BETA=1`) n'est pas écrit : le compte des touchers vit dans `essai_arret`.
 - [x] **4 · Après l'arrêt** (19 déc., 4.93.0) : à la place du banc jusqu'au prochain arrêt, les cartes jouées retournées (leur recto), leur sort sous chacune ou l'anneau de leur durée qui suit l'horloge du direct, tes patineurs cerclés de vert tant qu'une durée court ; « Les deux cartes » (`retourHtml`) était déjà parti à la tranche 3 — `essai_arret` (l'anneau 2:57 → 0:57), `check_arret`.
 - [x] **5 · Les tailles** (19 déc., 4.93.0) : sous 700 px de haut, la glace du match à cartes couchée et « Saute T1 · P1 » au bas, qui déplie les jetons à la place de la rangée ; dès 1000 px, la feuille en largeur, les dos de 150 px, la ligne centrée et la colonne de gauche (l'arrêt, eux, ton paquet et les liens vers les unités, ou la carte choisie en entier) — `essai_arret` (24), `check_hauteur`, `check_refonte`.
+- [x] **Un glissement n'est jamais un toucher** (21 déc., 4.228.0 ; JP, au téléphone : *je joue des cartes par accident en swipant dans les matchs du Rogue bêta*) : à l'arrêt, le clic d'un doigt qui a glissé, est resté posé, ou a arrêté la rangée qui filait est avalé (`TOUCHER`, js/arret.js) ; le lancer vers le haut ne part que d'un glissement nettement vertical (`LANCER` ; JP : « Ça devrait juste la mettre en jeu sans confirmer ») — `essai_glisser` (neuf, dans `verifier.yml` ; rouge sur le js/arret.js d'avant : un glissement choisit, le second joue, une diagonale qui monte joue).
 
 ## Refonte · V35, le Rogue à la FM (JP, 9 déc. : *faut vraiment avoir une interface qui est plus proche d'une FM mobile […] où les infos sont toutes là, que la navigation est claire, que l'impact des choix est vraiment claire* ; *FM PC et mobile en fait […] interface qui marche avec les deux*)
 
@@ -443,7 +445,7 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 ## Les données · les joueurs échangés (JP, 20 déc. : *selon ses matchs avec ce club*)
 
 - [x] **L'API réparée** (`api`, scripts/build_shards.py) : la pagination, le tri en JSON, la saison bornée ; un refus arrête le build.
-- [ ] **Les stats par club** (`club-stats`) dans les shards, le partant, les rôles et l'alignement selon les matchs avec le club (le quart des matchs pour un trio), les 55 saisons rebâties.
+- [x] **Les stats par club** (`club-stats`) dans les shards ; le partant et l'alignement d'un club-saison selon les matchs avec lui (le quart des matchs pour être habillé), pas dans le Rogue — `check_cotes100`, `check_empreinte`.
 
 ## Après la 1.0 · idées notées
 

@@ -9,7 +9,7 @@
  *                   sous 70 ; un joueur entre 40 et 99 ;
  *   monotones       une cote sur 20 de plus chez un joueur ne baisse jamais ce qu'elle résume (l'attaque, la défense,
  *                   le gardien, la vitesse, la robustesse, le désavantage, l'OV du club et du joueur) ;
- *   les connus      les Oilers de 1984-85 et le Canadien de 1976-77 sont les premiers de leur saison ; le Canadien est
+ *   les connus      le Canadien de 1976-77 est le premier de sa saison, les Oilers de 1984-85 dans les deux premiers (JP, 21 déc. 2026) ; le Canadien est
  *                   parmi les cinq premiers de sa décennie, les Oilers tiennent trois des cinq premières places des années
  *                   1980 ; le PP vient des vraies stats du club dès 1977-78, de ses joueurs avant.
  *
@@ -97,7 +97,11 @@ for (const [s, t, d0] of [['1984-85', 'EDM', 1980], ['1976-77', 'MTL', 1970]]) {
   if (!c) { exiger(`${s} ${t} existe`, false); continue; }
   const saison = rangs(c, clubs.filter(x => x.s === s)), decennie = rangs(c, clubs.filter(x => an(x.s) >= d0 && an(x.s) < d0 + 10));
   informer(`${s} ${t}`, `${dire(c)} — ${saison}e de sa saison, ${decennie}e de sa décennie`);
-  exiger(`${s} ${t} est le premier de sa saison`, saison === 1, `${saison}e`);
+  // 1984-85 EDM DANS LES DEUX PREMIERS (JP, 21 déc. 2026, sur carte : « Dans les deux premiers ») : le juge suit la vraie LNH,
+  // où Philadelphie a fini 1er (113 points contre 109). Avec la règle du quart, Lumley (12 matchs sur 80 à Edmonton) va au
+  // banc ; Philadelphie (Lindbergh, le Vezina) passe devant, à 91 contre 90. Montréal 1976-77 reste le premier.
+  const borne = t === 'EDM' ? 2 : 1;
+  exiger(`${s} ${t} est ${borne === 1 ? 'le premier' : 'dans les deux premiers'} de sa saison`, saison <= borne, `${saison}e`);
   if (t === 'MTL') exiger(`${s} ${t} est parmi les cinq premiers de sa décennie`, decennie <= 5, `${decennie}e`);
 }
 // LA DYNASTIE (20 déc. 2026) : depuis que le 4e trio compte (l'alignement d'un vrai match), les Oilers de 1984-85 sont 6e de

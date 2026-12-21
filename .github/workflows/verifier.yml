@@ -61,6 +61,7 @@ name: Vérifier
 #                   joué geste par geste, le bilan
 #   check_hauteur   un choix en cartes (ton identité) tient en un écran
 #   essai_arret     l'arrêt du match à cartes et sa glace (V36) : rien d'écrit sur le jeu
+#   essai_glisser   l'arrêt au doigt : un glissement sur la rangée ne choisit ni ne joue une carte
 #   essai_tour      l'écran du tour de Sur table (V37, la maquette A) : rien d'écrit sur la
 #                   glace, des cibles de 44 px au téléphone, le contact avant le dé
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
@@ -68,6 +69,7 @@ name: Vérifier
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
+#   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -339,6 +341,12 @@ jobs:
       - name: L'arrêt et la glace, à l'écran
         run: node scripts/essai_arret.mjs http://localhost:8000
 
+      # Un glissement n'est jamais un toucher (JP, 21 déc. 2026 : *je joue des cartes par accident en swipant*) : à 390 × 844, au doigt,
+      # des glissements de 20 à 150 px sur la rangée, vite et lentement, et le toucher qui arrête son inertie ne choisissent ni ne jouent rien ;
+      # un vrai toucher choisit, un second joue. Une minute.
+      - name: Un glissement n'est jamais un toucher
+        run: node scripts/essai_glisser.mjs http://localhost:8000
+
       # L'écran du tour de Sur table (V37, tranche 2 : la maquette A ; JP, 19 déc. 2026) : trois tailles, trois états, rien d'écrit
       # sur la glace, chaque cible de 44 px au téléphone, le contact et ses soutiens avant le dé. Une demi-minute.
       - name: L'écran du tour de Sur table
@@ -375,6 +383,11 @@ jobs:
       # la caméra, le choix gardé. Une minute.
       - name: Les caméras de Sur glace
         run: node scripts/essai_glace_cameras.mjs http://localhost:8000
+
+      # Sur glace est fluide (JP, 20 déc. 2026, au téléphone : *visuellement c'est pas fluide*) : l'Entraînement, ton joueur lancé à
+      # sa pointe, au processeur ×1 puis ralenti ×4 et ×6 ; la saccade de sa vitesse à l'écran d'une image à l'autre. Une minute et demie.
+      - name: Sur glace est fluide
+        run: node scripts/essai_glace_fluide.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

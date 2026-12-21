@@ -41,12 +41,12 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
 import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
-import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE } from '../js/glace-ia.js';
+import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE, ECHEC_IA } from '../js/glace-ia.js';
 
 const t0 = Date.now();
 const G = 9.81;
@@ -419,7 +419,7 @@ const KF = FILET.large / (6 * 0.3048);
   const vCharge = ECHEC.arrivee * PATIN.vMax + 1;
   const fort = choc(vCharge, true), course = choc(vCharge), doux = choc(1.5);
   exiger(`un plot frappé à ${Math.round(vCharge * 3.6)} km/h, le bouton d'élan pressé juste avant le contact, tombe`, fort.tombe && fort.echec, `rapprochement ${dec1(vCharge)} m/s contre ${dec1(ECHEC.arrivee * PATIN.vMax)}`);
-  exiger('… à la même vitesse sans le bouton, une collision de course, il reste debout', !course.tombe, `${(85 * vCharge).toFixed(0)} kg·m/s contre ${CHUTE.seuil} × ${CHUTE.course}`);
+  exiger('… à la même vitesse sans le bouton, une collision de course, il reste debout', !course.tombe, `${(85 * vCharge).toFixed(0)} kg·m/s, sans le bouton (V39 : jamais)`);
   exiger('… et l\'élan s\'est conservé (à la glisse près)', fort.avant > 0 && Math.abs(fort.apres - fort.avant) / fort.avant < 0.05, `${fort.avant.toFixed(0)} → ${fort.apres.toFixed(0)} kg·m/s`);
   exiger('un frôlement à 5 km/h ne renverse personne', !doux.tombe, doux.tombe ? 'tombé' : 'debout');
 }
@@ -860,9 +860,10 @@ const duel = (graine, point, appui, baton, clubs) => {
     return { arrivees, traversees };
   };
   // L'arrivée de la passe s'étale selon le passeur (`PASSE.etale`, 18 déc. 2026) : la scène juge le duel, la passe va droit sur le défenseur.
-  const etale = PASSE.etale; PASSE.etale = 0;
+  // … et la réception ne sautille pas (`SAUTILLE`, V39) : la scène juge le duel, pas la lame du receveur.
+  const etale = PASSE.etale, sautille = SAUTILLE.part; PASSE.etale = 0; SAUTILLE.part = 0;
   const bonPasseur = duel(20, 4), egal = duel(10, 10), bonDefenseur = duel(4, 20);
-  PASSE.etale = etale;
+  PASSE.etale = etale; SAUTILLE.part = sautille;
   const attendu = (jeu, defense) => Math.round(chanceDeCouper({ p: parametresDuPatineur({ defense }) }, { p: parametresDuPatineur({ jeu }) }) * 100);
   exiger('le duel de la passe : un grand passeur (Jeu 20) traverse presque toujours un défenseur faible (Défense 4) planté sur la ligne', bonPasseur.arrivees >= 48, `${bonPasseur.arrivees} passes rendues sur 60 (${attendu(20, 4)} % de coupe au dé)`);
   exiger('… à cotes égales (10 contre 10), une fois sur deux', egal.arrivees >= 20 && egal.arrivees <= 40, `${egal.arrivees} rendues sur 60 (${attendu(10, 10)} %)`);
@@ -902,7 +903,15 @@ const duel = (graine, point, appui, baton, clubs) => {
     for (let t = 0; t < 1.5; t += DT) evR.push(...avancer(g, { ...immobiles, [g.controles.A]: { x: 0, y: 0, tir: true, passe: t < 0.1 } }, DT));
     return { v, apresLaPasse, harpon: v.harponT != null, tir: evR.find(x => x.type === 'tir' && x.qui === v.id) };
   };
+  const sautilleR = SAUTILLE.part; SAUTILLE.part = 0;   // la scène juge le contrôle et le tir sur réception, pas la lame qui sautille
   const rA = reception(1), rB = reception(-1), rC = reception(1, 1.7), rD = reception(1, -1.7);
+  SAUTILLE.part = sautilleR;
+  // LA RÉCEPTION QUI SAUTILLE (V39, tranche 3 ; JP, 20 déc. 2026 : *c'est pas 93 % des passes quand c'est un humain*) : une
+  // passe vive saute parfois de la lame, plus souvent pressé, du revers, et chez qui a peu de Jeu ; lente, jamais.
+  const seul = { equipe: 'A', x: 0, y: 0, cap: 0, lat: -1, p: parametresDuPatineur({ jeu: 10 }) };
+  const glace = (moi, o) => ({ patineurs: [moi, ...(o ? [{ ...o, surGlace: true }] : [])], rondelle: { x: 1, y: 0 } });
+  const c = (jeu, presse, v) => { const moi = { ...seul, surGlace: true, p: parametresDuPatineur({ jeu }) }; return chanceDeSautiller(glace(moi, presse ? { equipe: 'B', x: 1.5, y: 0 } : null), moi, v); };
+  exiger('la réception qui sautille : lente, jamais ; vive, plus souvent pressé, et chez qui a peu de Jeu', c(10, false, 10) === 0 && c(10, true, 22) > c(10, false, 22) && c(4, false, 22) > c(18, false, 22) && c(4, true, 30) <= SAUTILLE.max, `${Math.round(c(10, false, 22) * 100)} % seul, ${Math.round(c(10, true, 22) * 100)} % pressé ; Jeu 4 ${Math.round(c(4, false, 22) * 100)} %, Jeu 18 ${Math.round(c(18, false, 22) * 100)} %`);
   exiger('à la passe, tu joues le receveur, et le bouton de la passe encore tenu ne te le reprend pas', rA.apresLaPasse === rA.v.id && rB.apresLaPasse === rB.v.id && !!rA.tir && !!rB.tir, `${rA.apresLaPasse === rA.v.id ? 'le receveur' : rA.apresLaPasse}`);
   exiger('… son tir tenu pendant que la passe arrive ne harponne pas : il part sur réception, d\'un côté comme de l\'autre (le revers aussi)', !rA.harpon && !rB.harpon && [rA, rB, rC, rD].every(r => r.tir && r.tir.uneTemps) && !!rC.tir.revers !== !!rD.tir.revers, `tourné d'un côté, ${rC.tir ? (rC.tir.revers ? 'du revers' : 'du coup droit') : 'aucun tir'} ; de l'autre, ${rD.tir ? (rD.tir.revers ? 'du revers' : 'du coup droit') : 'aucun tir'}`);
 }
@@ -1195,7 +1204,9 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   Object.assign(e.rondelle, { vx: BATON.passe, vy: 0, porteur: null, passeDe: p.id, passeVers: vise.id }); p.lachee = BATON.lachee;
   const im = Object.fromEntries(e.patineurs.map(q => [q.id, { x: 0, y: 0 }]));
   let prise = null;
+  const sautille = SAUTILLE.part; SAUTILLE.part = 0;   // la scène juge le troisième, pas la lame du joueur visé (V39)
   for (let t = 0; t < 1.5 && !prise; t += DT) prise = avancer(e, im, DT).find(x => x.type === 'prise') || null;
+  SAUTILLE.part = sautille;
   exiger('une passe visée à un coéquipier ne s\'arrête pas sur la lame d\'un troisième qui croise sa route', !!prise && prise.qui === vise.id, prise ? (prise.qui === vise.id ? 'le joueur visé la prend' : 'le troisième l\'a prise') : 'personne');
 }
 {
@@ -1553,8 +1564,8 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   exiger('… le porteur d\'un club qui lance tire de plus loin', tire(sLan) && !tire(sMoy), `à 11,2 m du filet : le club qui lance ${tire(sLan) ? 'tire' : 'ne tire pas'}, le club ordinaire ${tire(sMoy) ? 'tire' : 'ne tire pas'}`);
   // Le même chasseur, de face, à 2 m du porteur qui vient sur lui : le club qui frappe s'élance, l'autre non (à 3,2 m avant le 19 déc.
   // 2026 : la charge se chronomètre, `ECHEC.vif` ; le club qui frappe presse plus tôt dans la fenêtre).
-  const charge = style => {
-    const e = enScene('style-charge', null, 18);
+  const charge = (style, k = '') => {
+    const e = enScene(`style-charge${k}`, null, 18);
     const A = surGlace(e, 'A'), B = surGlace(e, 'B'), s = A.find(q => q.poste === 'C'), porteur = B.find(q => q.poste === 'C');
     e.equipes.A.style = style;
     for (const q of [...A, ...B]) Object.assign(q, { x: 15, y: 10 + [...A, ...B].indexOf(q) % 3, vx: 0, vy: 0 });
@@ -1563,7 +1574,14 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
     const lm = lame(porteur); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: -4, vy: 0, porteur: porteur.id });
     return !!decisionIA(e, s).echec;
   };
-  exiger('… et le chasseur d\'un club qui frappe s\'élance de plus loin', charge(sFra) && !charge(sMoy), `à 2 m, de face : le club qui frappe ${charge(sFra) ? "s'élance" : "ne s'élance pas"}, le club ordinaire ${charge(sMoy) ? "s'élance" : "ne s'élance pas"}`);
+  // la scène juge le style, pas l'erreur de l'IA (`ECHEC_IA`, V39) : elle presse au bon moment
+  const erreur = { ...ECHEC_IA }; Object.assign(ECHEC_IA, { avance: 0, vitesse: 1 });
+  const fra = charge(sFra), moy = charge(sMoy);
+  Object.assign(ECHEC_IA, erreur);
+  // … et l'IA se trompe comme un humain (V39, tranche 4 ; JP : *l'échec voulu renverse environ 20 %*) : le club ordinaire, à 2 m, s'élance parfois trop tôt
+  let tot = 0; for (let k = 0; k < 40; k++) if (charge(sMoy, `-${k}`)) tot++;
+  exiger('… l\'IA s\'élance parfois trop tôt, comme un humain (son erreur tirée une fois par élan)', tot > 0 && tot < 40, `${tot} fois sur 40 à 2 m`);
+  exiger('… et le chasseur d\'un club qui frappe s\'élance de plus loin', fra && !moy, `à 2 m, de face : le club qui frappe ${charge(sFra) ? "s'élance" : "ne s'élance pas"}, le club ordinaire ${charge(sMoy) ? "s'élance" : "ne s'élance pas"}`);
 }
 {
   // L'AVANTAGE NUMÉRIQUE ET LE DÉSAVANTAGE (le lot 6 ; mesuré, l'avantage ne valait rien : le club à cinq marquait 0,9 fois
@@ -1791,10 +1809,13 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     const victime = surGlace(e, 'A').find(s => s.poste === 'D'), frappeur = surGlace(e, 'B').find(s => s.poste === 'D');
     for (const s of [victime, frappeur]) s.p = { ...s.p, robuste: dur ? 0.9 : 0.5, pim: dur ? 3 : 0.5 };
     e.controles.A = victime.id;
-    Object.assign(victime, { x: 0, y: W / 2 - 1.2, cap: 0, vx: 0, vy: 0 });
+    Object.assign(victime, { x: 0, y: W / 2 - 1.2, cap: Math.PI, vx: 0, vy: 0 });   // de face : par-derrière, c'est deux minutes de plus
     Object.assign(frappeur, { x: -1.3, y: W / 2 - 1.2, cap: 0, vx: 10, vy: 0, masse: 110 });
+    // la victime porte la rondelle : la mise en échec est permise (sans elle, deux minutes de plus au frappeur)
+    const lmV = lame(victime); Object.assign(e.rondelle, { x: lmV.x, y: lmV.y, vx: 0, vy: 0, porteur: victime.id });
     const im = immobilesDe(e);
-    const ev = jouer(e, { ...im, [frappeur.id]: { x: 1, y: 0 } }, 0.2);
+    // une mise en échec voulue (le bouton d'élan) : sans lui, une collision de course ne renverse plus (V39)
+    const ev = [...avancer(e, { ...im, [frappeur.id]: { x: 1, y: 0, echec: true } }, DT), ...jouer(e, { ...im, [frappeur.id]: { x: 1, y: 0 } }, 0.2)];
     const g = ev.find(x => x.type === 'gants');
     if (!g) return { g, ev, e, poids: Math.max(0, ...ev.filter(x => x.type === 'echec').map(x => x.poids || 0)) };
     let k = 0;
@@ -2318,7 +2339,8 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   }
   // LA TRANSVERSALE : la passe d'un côté à l'autre, le tir sur réception du côté qu'il doit traverser ; contre le tir du même point.
   const transversale = (avecPasse, arrets = 10) => {
-    let buts = 0;
+    // la réception qui sautille (tranche 3) n'est pas le gardien : ces essais-là ne comptent pas ; des buts pour 100 tirs reçus
+    let buts = 0, n = 0;
     for (let i = 0; i < 100; i++) {
       const e = glaceVide(`trans-${avecPasse}-${arrets}-${i}`), [toi, plot] = e.patineurs;
       e.gardien.p = parametresDuGardien({ arrets });
@@ -2329,9 +2351,11 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
       const vise = { x: 1, y: 0.8 }, ev = jouer(e, { toi: { x: 0, y: 0 }, plot: { x: 0, y: 0 } }, 1.0);
       if (avecPasse) { ev.push(...jouer(e, { toi: { x: 0, y: 1, passe: true }, plot: { ...vise, tir: true } }, DT), ...jouer(e, { toi: { x: 0, y: 0 }, plot: { ...vise, tir: true } }, 1.2)); }
       else ev.push(...jouer(e, { plot: { ...vise, tir: true } }, DT), ...jouer(e, { plot: { ...vise, tir: false } }, 1.2));
+      if (ev.some(x => x.type === 'sautille')) continue;
+      n++;
       if (ev.some(x => x.type === 'but')) buts++;
     }
-    return buts;
+    return Math.round(buts / Math.max(1, n) * 100);
   };
   const tr = transversale(true), sans = transversale(false), tr18 = transversale(true, 18), tr8 = transversale(true, 8);
   exiger('la transversale et le tir sur réception le prennent à contre-pied : nettement plus de buts que le même tir sans passe (NHL 94 : 3 sur 30 contre 0 sur 10)', tr >= sans + 20, `${tr} contre ${sans} sur 100`);
