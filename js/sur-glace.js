@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -1452,9 +1452,15 @@ const nomDe = id => { const s = etat.patineurs.find(p => p.id === id); if (s) re
 /* Un événement du moteur devient une animation : le fouetté du tir, la poussée de la passe, l'impact, le papillon, la lumière, le nom du porteur. */
 function animer(v, now) {
   const s = v.qui ? etat.patineurs.find(p => p.id === v.qui) : null;
-  if (v.type === 'tir' && s) (s.anim || (s.anim = {})).tir = now;
+  if (v.type === 'tir' && s) {   // un tir lâché après une charge est un frappé (`TIR_FRAPPE`), sinon un poignet
+    const a = s.anim || (s.anim = {});
+    a.tir = now; a.frappe = (a.armee || 0) > TIR_FRAPPE * BATON.charge && now - (a.armeeA || 0) < 200; a.armee = 0;
+  }
   else if (v.type === 'passe' && s) (s.anim || (s.anim = {})).passe = now;
-  else if (v.type === 'prise' && s && etat.match) {
+  else if (v.type === 'prise' && s && v.passe) {   // la prise d'une passe : l'amorti (`RECEPTION`), puis le nom en match
+    (s.anim || (s.anim = {})).recu = now;
+    if (etat.match) { const deja = anims.find(a => a.type === 'nom' && a.id === s.id); if (deja) deja.t0 = now; else anims.push({ type: 'nom', id: s.id, t0: now, dur: NOM }); }
+  } else if (v.type === 'prise' && s && etat.match) {
     const deja = anims.find(a => a.type === 'nom' && a.id === s.id);
     if (deja) deja.t0 = now; else anims.push({ type: 'nom', id: s.id, t0: now, dur: NOM });
   } else if (v.type === 'coup' && s) {
@@ -2049,7 +2055,7 @@ function reduite(im, cote) {
   return c;
 }
 // Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
-function gesteSurGlace(s, pose, dir, gardien = false) {
+function gesteSurGlace(s, pose, dir, gardien = false, penche = null) {
   const vue = VUES[dir], casePose = GESTES_GLACE[pose]?.[vue];
   if (!casePose) {
     // Une ancienne reprise peut encore demander une pose de la première planche.
@@ -2069,6 +2075,8 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
   cx.ellipse(p.x, p.y, (auSol ? 24 : gardien ? 27 : 20) * k, (auSol ? 10 : 5) * k,
     auSol ? dir * Math.PI / 4 : 0, 0, Math.PI * 2);
   cx.fill();
+  // `penche` { rot, tasse, dx } : le geste en temps (le lot 3 et suivants), autour des patins, comme `dessinerFoulee`
+  if (penche) { cx.translate(p.x + (penche.dx || 0) * k, p.y); cx.rotate(penche.rot || 0); cx.scale(1, 1 - (penche.tasse || 0)); cx.translate(-p.x, -p.y); cx.imageSmoothingEnabled = true; }
   cx.drawImage(reduite(im, tailleCase), Math.round(p.x - (miroir ? 96 - ax : ax) * k), Math.round(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
@@ -2083,11 +2091,25 @@ function gesteSurGlace(s, pose, dir, gardien = false) {
  * Rien que de l'image : le moteur n'en sait rien (`s.virage`, `s.freine`, `s.foulee` sont ce qu'il écrit déjà).
  */
 const PENCHE = { virage: 0.2, frein: [0.1, 0.17, 0.07], tasse: [0.06, 0.03, 0], entree: 0.14, sortie: 3 };   // rad ; la part tassée ; s ; m/s
+/*
+ * LE TIR EN TEMPS (le lot 2 ; JP, 20 déc. 2026 : « Ça tient, lot 2 ») : armer, frapper, suivre. Chaque temps : l'image de la
+ * planche (6 l'armé, 7 le fouetté), la penche vers l'avant du patineur (négative : vers l'arrière), le tassement, sa durée en
+ * ms. Le poignet (`tir1`…`3`) part vite d'un armé court ; le frappé (`frappe1`…`3`) frappe plus fort et suit plus loin, après
+ * une charge qui se tasse et recule en trois temps (`charge1`…`3`, la part de `BATON.charge`). Les durées font 320 ms, comme
+ * l'ancien `tir` d'une seule image.
+ */
+const TEMPS_TIR = {
+  tir: [[6, -0.08, 0.03, 70], [7, 0.1, 0, 100], [7, 0.16, 0, 150]],
+  frappe: [[6, -0.06, 0.02, 40], [7, 0.16, 0, 110], [7, 0.24, 0, 170]],
+  charge: [[6, -0.06, 0.03], [6, -0.12, 0.05], [6, -0.18, 0.07]],
+};
+const TIR_FRAPPE = 0.25;   // la part de `BATON.charge` au-delà de laquelle un tir lâché est un frappé
 function dessinerFoulee(s, pose, dir) {
   const vue = VUES[dir], cote = s.cote ?? coteDeLame(s);
   const miroir = dir === 2 ? cote < 0 : dir === 6 ? cote > 0 : dir > 2 && dir < 6;
   const virage = pose.startsWith('virage'), temps = Number(pose.replace(/\D/g, '')) || 0;
-  const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : GESTES[pose.replace(/\d+$/, '')] ?? 0;
+  const geste = TEMPS_TIR[pose.replace(/\d+$/, '')]?.[temps - 1];
+  const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : geste ? geste[0] : GESTES[pose.replace(/\d+$/, '')] ?? 0;
   const [ax, ay, gx, gy] = REPERES[vue], p = ecran(s.x, s.y);
   const tailleCase = Math.round(cam.k * 2.45), k = tailleCase / 96;
   const x = Math.round(p.x - (miroir ? 96 - ax : ax) * k), y = Math.round(p.y - ay * k);
@@ -2100,6 +2122,10 @@ function dessinerFoulee(s, pose, dir) {
   } else if (pose.startsWith('freinage') && temps) {
     const a = angleEcran(Math.atan2(s.vy, s.vx));
     rot = -PENCHE.frein[temps - 1] * Math.cos(a); tasse = PENCHE.tasse[temps - 1];
+  } else if (geste) {   // le tir : penché vers l'avant du patineur (son cap à l'écran), ou vers l'arrière à l'armé
+    const a = angleEcran(s.cap);
+    // de profil, la penche se voit ; de face ou de dos, elle se ferait vers nous : le fouetté s'étire, l'armé se tasse
+    rot = geste[1] * Math.cos(a); tasse = geste[2] - 0.25 * geste[1] * Math.abs(Math.sin(a));
   }
   const tourner = (qx, qy) => [p.x + (qx - p.x) * Math.cos(rot) - (qy - p.y) * (1 - tasse) * Math.sin(rot), p.y + (qx - p.x) * Math.sin(rot) + (qy - p.y) * (1 - tasse) * Math.cos(rot)];
   cx.save();
@@ -2138,9 +2164,36 @@ function patineur(s, now) {
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
   const dir = directionDe(cap);
-  if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir);
+  const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
+  if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1));
+  else if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir);
   else dessinerFoulee(s, pose, dir);
 }
+/*
+ * LES GESTES EN TEMPS sur une planche de `GESTES_GLACE` (le lot 3 ; JP, 20 déc. 2026) : la pose dit le geste et son temps
+ * (`recoit1`), `planche` l'image, `penche(s, temps)` la penche et le tassement autour des patins.
+ *   LA RÉCEPTION : 1, l'attente (la passe vient à lui : la lame ouverte sur la glace, le corps penché vers la rondelle) ;
+ *   2, l'amorti (`RECEPTION.amorti` ms après la prise d'une passe : tassé, un peu retenu).
+ */
+const RECEPTION = { loin: 7, penche: 0.09, amorti: 160 };   // m ; rad ; ms
+/* LA MISE EN ÉCHEC ET LA CHUTE EN TEMPS (le lot 5) : la bascule dure `bascule` ms avant la planche couchée ; le redressement, `redresse` ms. */
+const CHUTE_TEMPS = { bascule: 140, redresse: 160, penche: 0.4 };
+const GESTE_EN_TEMPS = {
+  epaule: { planche: 'echec', penche(s, t) {   // l'armé (un peu en arrière, tassé), l'impact (couché vers l'avant), le suivi
+    const a = angleEcran(s.cap), k = [-0.05, 0.16, 0.08][t - 1];
+    return { rot: k * Math.cos(a), tasse: (t === 1 ? 0.04 : 0) - 0.25 * k * Math.abs(Math.sin(a)) };
+  } },
+  tombe: { planche: 'repos', penche(s) {   // il bascule dans le sens où il glisse, avant d'être couché
+    const a = ecran(s.x, s.y), b = ecran(s.x + s.vx * 0.1, s.y + s.vy * 0.1);
+    return { rot: CHUTE_TEMPS.penche * (Math.sign(b.x - a.x) || 1), tasse: 0.08 };
+  } },
+  leve: { planche: 'repos', penche: () => ({ tasse: 0.08 }) },
+  recoit: { planche: 'passe', penche(s, t) {
+    if (t === 2) return { rot: -0.06 * Math.cos(angleEcran(s.cap)), tasse: 0.06 };
+    const R = etat.rondelle, dx = ecran(R.x, R.y).x - ecran(s.x, s.y).x;   // vers la rondelle qui vient, à l'écran
+    return { rot: RECEPTION.penche * Math.sign(dx) * Math.min(1, Math.abs(dx) / 40), tasse: 0.02 };
+  } },
+};
 /* Le côté de sa lame, celui du moteur (`s.lat`, + à sa droite) : sa main, ou l'autre côté quand il protège ou feinte. */
 const coteDeLame = s => Math.sign(s.lat || (s.p && s.p.main) || -1);
 function poseDe(s, now) {
@@ -2149,14 +2202,27 @@ function poseDe(s, now) {
   const B = etat.match && etat.match.bagarre;
   let pose = 'repos';
   if (!(s.freine && v > 1.5)) anim.frein = 0;   // un freinage fini : le prochain recommence par son entrée
-  if (s.auSol > 0) pose = s.auSol <= 0.24 && !(s.couche > 0) ? 'releve' : 'chute';
+  if (s.auSol > 0 && !anim.tombe) anim.tombe = now;   // LA CHUTE EN TEMPS : il bascule (	ombe1), couché, se relève, se redresse (leve1)
+  if (s.auSol <= 0 && anim.tombe) { anim.tombe = 0; anim.leve = now; }
+  if (s.auSol > 0) pose = !(s.couche > 0) && now - anim.tombe < CHUTE_TEMPS.bascule ? 'tombe1' : s.auSol <= 0.24 && !(s.couche > 0) ? 'releve' : 'chute';
+  else if (anim.leve && now - anim.leve < CHUTE_TEMPS.redresse) pose = 'leve1';
   else if (etat.arret?.fete?.qui === s.id) pose = 'fete';
   else if (B && (B.A === s.id || B.B === s.id)) pose = anim.coup && now - anim.coup < 140 ? 'echec' : 'repos';   // LA BAGARRE : l'épaule à chaque coup
   else if (s.harpon > 0) pose = 'harpon';
-  else if (anim.tir && now - anim.tir < 320) pose = 'tir';
-  else if (s.charge > 0 && etat.rondelle.porteur === s.id) pose = 'charge';
+  else if (anim.tir && now - anim.tir < 320) {   // LE TIR EN TEMPS : armer, frapper, suivre (`TEMPS_TIR`)
+    const T = TEMPS_TIR[anim.frappe ? 'frappe' : 'tir'];
+    let t = now - anim.tir, k = 0;
+    while (k < T.length - 1 && t >= T[k][3]) t -= T[k++][3];
+    pose = `${anim.frappe ? 'frappe' : 'tir'}${k + 1}`;
+  }
+  else if (s.charge > 0 && etat.rondelle.porteur === s.id) {   // la charge du frappé, en trois temps
+    anim.armee = s.charge; anim.armeeA = now;
+    pose = `charge${1 + Math.min(2, Math.floor(3 * s.charge / BATON.charge))}`;
+  }
   else if (anim.passe && now - anim.passe < 240) pose = 'passe';
-  else if (s.elan > 0) pose = 'echec';
+  else if (anim.recu && now - anim.recu < RECEPTION.amorti) pose = 'recoit2';   // LA RÉCEPTION : l'amorti, puis l'attente
+  else if (etat.rondelle.passeVers === s.id && etat.rondelle.porteur !== s.id && Math.hypot(etat.rondelle.x - s.x, etat.rondelle.y - s.y) < RECEPTION.loin) pose = 'recoit1';
+  else if (s.elan > 0) { const t = ECHEC.duree - s.elan; pose = `epaule${t < 0.08 ? 1 : t < 0.2 ? 2 : 3}`; }   // LA MISE EN ÉCHEC EN TEMPS : l'armé, l'impact, le suivi
   else if (s.protege) pose = 'protege';   // la lame loin de côté, là où le moteur tient la rondelle
   else if (s.freine && v > 1.5) {   // L'ARRÊT HOCKEY : les lames en travers, en trois temps (`PENCHE`)
     if (!anim.frein) anim.frein = now;
@@ -2211,9 +2277,38 @@ function gardien(Gd, now) {
   if (Gd.retire) return;
   const R = etat.rondelle;
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
-  gesteSurGlace(Gd, Gd.pose || poseDuGardien(Gd, now), 2 * directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4), true);
+  const pose = Gd.pose || poseDuGardien(Gd, now), dir = 2 * directionDe(Math.atan2(R.y - Gd.y, R.x - Gd.x), 4);
+  const g = GESTE_GARDIEN[pose.replace(/\d+$/, '')], t = Number(pose.replace(/\D/g, '')) || 1;
+  if (g) gesteSurGlace(Gd, g.planche(t), dir, true, g.penche(Gd, t)); else gesteSurGlace(Gd, pose, dir, true);
 }
-const poseDuGardien = (Gd, now) => (Gd.plonge > 0 || Gd.auSol > 0 ? (Gd.plongeCote * Gd.sens > 0 ? 'mitaine' : 'bloqueur') : Gd.papillon > 0 ? 'papillon' : Gd.anim && now - Gd.anim < 450 ? Gd.animPose || 'papillon' : 'garde');
+/*
+ * LE GARDIEN EN TEMPS (le lot 4 ; JP, 20 déc. 2026 : « Le mouvement d'abord ») : la glisse latérale (`gglisse` : la garde
+ * penchée vers où il glisse, au-delà de `GARDIEN_TEMPS.glisse` m/s) ; le papillon qui descend (`papillon1` : la garde
+ * tassée, les `descente` premières s), tient (`2`), remonte (`3`, les `remontee` dernières s de `Gd.papillon`) ; l'arrêt
+ * (`mitaine1`… et `bloqueur1`…) : l'élan vers la rondelle sur la garde, l'extension, puis le retour. Tout se lit de ce que
+ * le moteur écrit déjà (`Gd.papillon` décompte `GARDIEN.papillon.duree`, `Gd.anim` date l'arrêt).
+ */
+const GARDIEN_TEMPS = { glisse: 0.5, penche: 0.07, descente: 0.09, remontee: 0.12, elan: 70, extension: 200 };   // m/s ; rad ; s ; ms
+const versLaRondelle = Gd => Math.sign(ecran(etat.rondelle.x, etat.rondelle.y).x - ecran(Gd.x, Gd.y).x) || 1;
+const GESTE_GARDIEN = {
+  gglisse: { planche: () => 'garde', penche: Gd => {
+    const a = ecran(Gd.x, Gd.y), b = ecran(Gd.x + Gd.vx * 0.1, Gd.y + Gd.vy * 0.1);
+    return { rot: GARDIEN_TEMPS.penche * Math.sign(b.x - a.x), tasse: 0.03 };
+  } },
+  papillon: { planche: t => (t === 2 ? 'papillon' : 'garde'), penche: (Gd, t) => (t === 1 ? { tasse: 0.12 } : t === 3 ? { tasse: 0.07 } : null) },
+  mitaine: { planche: t => (t === 1 ? 'garde' : 'mitaine'), penche: (Gd, t) => ({ rot: [0.06, 0.1, 0.03][t - 1] * versLaRondelle(Gd), tasse: t === 1 ? 0.03 : 0 }) },
+  bloqueur: { planche: t => (t === 1 ? 'garde' : 'bloqueur'), penche: (Gd, t) => ({ rot: [0.06, 0.1, 0.03][t - 1] * versLaRondelle(Gd), tasse: t === 1 ? 0.03 : 0 }) },
+};
+function poseDuGardien(Gd, now) {
+  const P = GARDIEN.papillon, T = GARDIEN_TEMPS;
+  if (Gd.plonge > 0 || Gd.auSol > 0) return Gd.plongeCote * Gd.sens > 0 ? 'mitaine2' : 'bloqueur2';
+  if (Gd.papillon > 0) return `papillon${P.duree - Gd.papillon < T.descente ? 1 : Gd.papillon < T.remontee ? 3 : 2}`;
+  if (Gd.anim && now - Gd.anim < 450) {
+    const quoi = Gd.animPose || 'papillon', t = now - Gd.anim;
+    return quoi === 'papillon' ? 'papillon2' : `${quoi}${t < T.elan ? 1 : t < T.extension ? 2 : 3}`;
+  }
+  return Math.hypot(Gd.vx, Gd.vy) > T.glisse ? 'gglisse' : 'garde';
+}
 
 /* ---------- la reprise d'un but (le lot 4, `REPRISE`) ---------- */
 /* Ce qu'on vient de dessiner, gardé : les patineurs sur la glace (leur pose), les gardiens, la rondelle. */

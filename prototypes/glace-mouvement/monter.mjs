@@ -16,12 +16,17 @@ const P = createRequire(import.meta.url)(process.env.CODIXEL || path.join(os.hom
 const DPR = Number(process.env.DPR || 3), CADRE = Number(process.env.CADRE || 90);   // le cadre, en px CSS
 fs.mkdirSync(SORTIE, { recursive: true });
 const images = fs.readdirSync(SOURCE).filter(f => f.endsWith('.png')).sort().map(f => P.load(path.join(SOURCE, f)));
+if (process.env.PLEIN) {   // PLEIN=1 : tout l'écran, ramené aux pixels CSS (un match, où rien ne suit ton joueur)
+  fs.writeFileSync(path.join(SORTIE, `${NOM}-plein.gif`), P.gif(images.map(b => P.resize(b, Math.round(b.w / DPR), Math.round(b.h / DPR))), { delay: 120 }));
+  console.log(SORTIE, images.length, 'images (plein écran)'); process.exit(0);
+}
 /* L'arc du souffle : le jaune de `COULEURS.passe` (#ffe14d) ; son centre est sous les patins. */
 function centre(b) {
   let sx = 0, sy = 0, n = 0;
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
     const c = b.px[y * b.w + x], r = c & 255, g = (c >> 8) & 255, bl = (c >> 16) & 255;
-    if (r > 235 && g > 205 && g < 240 && bl < 120) { sx += x; sy += y; n++; }
+    // le jaune de l'arc, ou son rouge à bout de souffle (#ff2a2a, plus vif que le rouge des lignes de la glace, #d0021b)
+    if ((r > 235 && g > 205 && g < 240 && bl < 120) || (r > 245 && g > 25 && g < 70 && bl > 25 && bl < 70)) { sx += x; sy += y; n++; }
   }
   return n > 20 ? [sx / n, sy / n] : null;
 }
