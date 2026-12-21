@@ -69,14 +69,53 @@ const ov20 = (j, poste) => (poste === 'G' ? j.arrets
   : poste === 'D' ? 0.35 * j.defense + 0.25 * j.cote + 0.2 * j.jeu + 0.2 * j.robustesse
     : 0.3 * j.tir + 0.3 * j.jeu + 0.25 * j.cote + 0.15 * j.defense);
 /*
- * L'OV d'un joueur et les trois cotes qui comptent à son poste (`poste` : 'F', 'D' ou 'G') : { ov, cotes: [[mot, n]…] }.
- * Un avant : Tir, Jeu, Vitesse ; un défenseur : Défense, Robustesse, Jeu ; un gardien : ses Arrêts.
+ * L'OV d'un joueur et les cotes qui comptent à son poste (`poste` : 'F', 'D' ou 'G') : { ov, cotes: [[mot, n]…] }. Un avant :
+ * Tir, Jeu, Vitesse, Défense ; un défenseur : Défense, Robustesse, Jeu, Vitesse ; un gardien : ses Arrêts (sa fiche : `ficheDuJoueur`).
  */
 export function joueurSur100(j, poste) {
   const cotes = poste === 'G' ? [['ARR', surCent(j.arrets)]]
-    : poste === 'D' ? [['DÉF', surCent(j.defense)], ['ROB', surCent(j.robustesse)], ['JEU', surCent(j.jeu)]]
-      : [['TIR', surCent(j.tir)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)]];
+    : poste === 'D' ? [['DÉF', surCent(j.defense)], ['ROB', surCent(j.robustesse)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)]]
+      : [['TIR', surCent(j.tir)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)], ['DÉF', surCent(j.defense)]];
   return { ov: surCent(ov20(j, poste)), cotes };
+}
+/*
+ * LA FICHE D'UN JOUEUR (20 déc. 2026 ; JP : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*,
+ * comme les cotes de NHL 94 et d'EA NHL). RÈGLE FERME : une cote affichée est jouée. Chaque ligne dit ce qu'elle joue et
+ * les paramètres du moteur qu'elle fait bouger (`params` : js/physique.js `parametresDuPatineur`, `parametresDuGardien`) ;
+ * scripts/check_fiche.mjs vérifie qu'ils bougent, que le moteur les lit, et que rien de ce qu'il lit n'est caché. Une cote
+ * sur 20 qui joue plusieurs gestes est UNE ligne (Jeu : la passe, le maniement, les mises au jeu) : trois lignes au même
+ * chiffre feraient croire à trois cotes. Les faits (le poids, la main, le trait, les punitions) jouent aussi, sans être
+ * des cotes sur 100.
+ */
+export const FICHE = {
+  patineur: [
+    { cle: 'cote', mot: 'Vitesse', joue: 'la pointe et le départ', params: ['vMax', 'accel'] },
+    { cle: 'tir', mot: 'Tir', joue: 'la force et la précision du lancer', params: ['tir', 'precision'] },
+    { cle: 'jeu', mot: 'Jeu', joue: 'la passe, le maniement, les mises au jeu', params: ['passe', 'maniement', 'mej'] },
+    { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe', params: ['defense'] },
+    { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
+  ],
+  gardien: [
+    { cle: 'arrets', mot: 'Arrêts', joue: 'la réaction, la largeur, les rebonds, le harpon, les sorties', params: ['reaction', 'demi', 'controle', 'harpon', 'defi', 'suivi'] },
+  ],
+  faits: [
+    { cle: 'poidsLb', mot: 'Poids', joue: 'sa masse en échec, sa pointe, son virage', params: ['masse', 'vMax', 'agilite'] },
+    { cle: 'main', mot: 'Main', joue: 'le côté de sa lame', params: ['main'] },
+    { cle: 'vitesse', mot: 'Trait', joue: 'plus de pointe', params: ['vMax'] },
+    { cle: 'pim', mot: 'Punitions', joue: 'sa rudesse à la LNH : la bagarre', params: ['pim'] },
+  ],
+};
+const texteDuFait = {
+  poidsLb: j => (j.poidsLb ? `${j.poidsLb} lb` : null),
+  main: j => (j.main === 'D' ? 'Droitier' : 'Gaucher'),
+  vitesse: j => (j.vitesse ? 'Vitesse' : null),
+  pim: j => (j.pim == null ? null : `${j.pim.toFixed(1).replace('.', ',')} min par match`),
+};
+/** La fiche d'un joueur lu (`lireLeJoueur`) à son poste : { ov, cotes: [{ mot, n, joue }…], faits: [{ mot, v, joue }…] }. */
+export function ficheDuJoueur(j, poste) {
+  const cotes = (poste === 'G' ? FICHE.gardien : FICHE.patineur).map(l => ({ mot: l.mot, n: surCent(j[l.cle]), joue: l.joue }));
+  const faits = poste === 'G' ? [] : FICHE.faits.map(f => ({ mot: f.mot, v: texteDuFait[f.cle](j), joue: f.joue })).filter(f => f.v);
+  return { ov: joueurSur100(j, poste).ov, cotes, faits };
 }
 
 /* ---------- l'alignement de Sur glace ---------- */

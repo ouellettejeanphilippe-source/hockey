@@ -5271,6 +5271,26 @@ body.sur-glace { overflow: hidden; }
 .sg-banc-j { min-height: 44px; display: inline-flex; align-items: center; gap: var(--esp-1); padding: 0 var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); color: var(--encre); font: 800 var(--t-3)/1 var(--display); text-transform: uppercase; }
 .sg-banc-j small { font: inherit; color: var(--encre-2); }
 .sg-dit { margin: 0; text-align: center; font-size: var(--t-2); color: var(--encre-2); }
+/* LA FICHE D'UN JOUEUR (20 déc. 2026) : ses cotes sur 100 et ce que chacune joue, une barre de 40 à 99, puis ses faits. */
+.sg-fiche { display: grid; gap: var(--esp-2); }
+.sg-fiche-tete { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding-bottom: var(--esp-2); border-bottom: 1px solid var(--filet); }
+.sg-fiche-tete span { display: grid; min-width: 0; }
+.sg-fiche-tete small { font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.sg-fiche-tete b { font: 800 var(--t-5)/1.05 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+.sg-fiche-tete .sg-fiche-ov { display: grid; justify-items: center; font: 800 var(--t-6)/0.9 var(--display); color: var(--or); }
+.sg-fiche-tete .sg-fiche-ov small { color: var(--encre-2); }
+.sg-fiche-cotes, .sg-fiche-faits { display: grid; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
+.sg-fiche-cotes li { display: grid; grid-template-columns: minmax(0, 1fr) 30% 2.4em; align-items: center; gap: var(--esp-2); min-height: 44px; padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: var(--fond-2); }
+.sg-fiche-faits li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--esp-2); padding: var(--esp-1) var(--esp-2); border-bottom: 1px solid var(--filet-2); }
+.sg-fiche-m { display: grid; min-width: 0; font: 800 var(--t-3)/1.15 var(--display); text-transform: uppercase; }
+.sg-fiche-m small { font: 400 var(--t-1)/1.25 var(--corps); text-transform: none; color: var(--encre-2); }
+.sg-fiche-cotes b { justify-self: end; font: 800 var(--t-5)/1 var(--display); }
+.sg-fiche-faits b { font: 700 var(--t-3)/1.2 var(--corps); text-align: right; }
+.sg-fiche-barre { height: 6px; border-radius: var(--r-1); background: var(--fond-3); overflow: hidden; }
+.sg-fiche-barre i { display: block; width: var(--v); height: 100%; background: var(--or); }
+.sg-fiche-bas { display: flex; gap: var(--esp-2); }
+.sg-fiche-bas .btn { flex: 1 1 0; min-height: 48px; margin: 0; }
+.sg-nom-fiche { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: underline dotted var(--encre-3); text-underline-offset: 3px; cursor: pointer; }
 /* Le match : des réglages en rangées de 56 px, des pas et des bascules. */
 .sg-reglages { border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
 .sg-reglage, .sg-reglage-l { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: 6px var(--esp-3); border: 0; border-top: 1px solid var(--filet); background: none; color: var(--encre); font: 700 var(--t-3)/1.2 var(--corps); text-align: left; }
@@ -5374,7 +5394,7 @@ body.sur-glace { overflow: hidden; }
 /* Les trios en pause : sur la glace, en vert ; chacun ses jambes. */
 .sg-trio { display: grid; grid-template-columns: 64px repeat(3, minmax(0, 1fr)); gap: var(--esp-1); align-items: stretch; }
 .sg-trio-t { align-self: center; font: 800 var(--t-1)/1.1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
-.sg-trio-j { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-1) 6px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
+.sg-trio-j { min-width: 0; font: inherit; color: var(--encre); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-1) 6px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
 .sg-trio-j b { font: 800 var(--t-3)/1.1 var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 .sg-trio-j small { font: 600 var(--t-1)/1.1 var(--corps); color: var(--encre-2); }
 .sg-trio-j.sg-sur { border-color: var(--bon); box-shadow: inset 3px 0 0 var(--bon); }
