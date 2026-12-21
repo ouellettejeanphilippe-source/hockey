@@ -61,6 +61,7 @@ name: Vérifier
 #                   joué geste par geste, le bilan
 #   check_hauteur   un choix en cartes (ton identité) tient en un écran
 #   essai_arret     l'arrêt du match à cartes et sa glace (V36) : rien d'écrit sur le jeu
+#   essai_glisser   l'arrêt au doigt : un glissement sur la rangée ne choisit ni ne joue une carte
 #   essai_tour      l'écran du tour de Sur table (V37, la maquette A) : rien d'écrit sur la
 #                   glace, des cibles de 44 px au téléphone, le contact avant le dé
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
@@ -339,6 +340,12 @@ jobs:
       # le direct suivi d'un arrêt à l'autre à trois tailles, rien d'écrit sur la patinoire ni par-dessus, la ligne dessous qui parle. Une minute.
       - name: L'arrêt et la glace, à l'écran
         run: node scripts/essai_arret.mjs http://localhost:8000
+
+      # Un glissement n'est jamais un toucher (JP, 21 déc. 2026 : *je joue des cartes par accident en swipant*) : à 390 × 844, au doigt,
+      # des glissements de 20 à 150 px sur la rangée, vite et lentement, et le toucher qui arrête son inertie ne choisissent ni ne jouent rien ;
+      # un vrai toucher choisit, un second joue. Une minute.
+      - name: Un glissement n'est jamais un toucher
+        run: node scripts/essai_glisser.mjs http://localhost:8000
 
       # L'écran du tour de Sur table (V37, tranche 2 : la maquette A ; JP, 19 déc. 2026) : trois tailles, trois états, rien d'écrit
       # sur la glace, chaque cible de 44 px au téléphone, le contact et ses soutiens avant le dé. Une demi-minute.

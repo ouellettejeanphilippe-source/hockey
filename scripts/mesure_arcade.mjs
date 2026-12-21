@@ -1,0 +1,92 @@
+/*
+ * MOINS ARCADE, MESURÉ AVEC UN JOUEUR HUMAIN SIMULÉ (V39 ; docs/refonte-v39-sur-glace-complet.md, § 0 et § 3). JP, 20 déc.
+ * 2026 : *c'est pas 93 % des passes quand c'est un humain, vise pas trop la perfection, ça doit feel right, pas l'être*.
+ * Des matchs de 3 × 2 min, les clubs égaux de check_possession : TOI (le club A, tenu par le joueur simulé de
+ * scripts/lib/joueur_glace.mjs ; ses quatre coéquipiers à l'IA) contre EUX (l'IA). Chaque compte est PAR CLUB ET PAR MATCH :
+ * un match de Sur glace joue un match entier (§ 3.1). Les fourchettes sont crédibles, pas des cibles au chiffre près (§ 0) ;
+ * le dernier mot est au feel de JP.
+ *
+ *   les échappées      le porteur passé le centre, personne entre lui et le gardien, le plus près à 3 m dans son dos (une
+ *                      par possession) ; ACCORDÉES par chaque club : celles de l'IA en défense sont ce que la tranche 2 juge
+ *   les tirs           au but, % d'arrêts, buts ; la part des tirs tentés de l'enclave ; les retours (un tir dans les 2 s
+ *                      d'un arrêt sans gel)
+ *   les passes         réussies (reprises par un coéquipier), de chaque club
+ *   les chutes         les contacts qui renversent ; les mises en échec voulues et la part qui renverse
+ *   le rythme          la durée d'une possession, les changements de possession par minute de jeu
+ *
+ *   node scripts/mesure_arcade.mjs        (ARCADE_MATCHS, 10 par défaut ; une minute et demie ; IA=1 : l'IA contre l'IA)
+ */
+import { borne, informer, verdict } from './verdict.mjs';
+import { nouveauMatch, avancer, surGlace, parametresDuPatineur, parametresDuGardien, LIGNE_BUT, BLEUE } from '../js/physique.js';
+import { decisionIA } from '../js/glace-ia.js';
+import { joueurHumain } from './lib/joueur_glace.mjs';
+
+const N = +(process.env.ARCADE_MATCHS || 10), IA = process.env.IA === '1', PAS = 1 / 120;
+const hyp = Math.hypot;
+const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
+  ...[0, 1, 2].flatMap(l => ['AG', 'C', 'AD'].map((poste, i) => ({ id: k0 + l * 3 + i, nom: `${tag} ${poste}${l}`, poste, ligne: l, p: parametresDuPatineur({ cote: 8 + ((l * 3 + i) % 7), tir: 9 + (i * 3) % 8, jeu: 8 + (l * 5) % 9 }) }))),
+  ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 14, poidsLb: 210 }) }))),
+], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
+
+const par = () => ({ echappees: 0, auBut: 0, buts: 0, arrets: 0, tentes: 0, enclave: 0, retours: 0, passes: 0, passesOk: 0, contacts: 0, renverses: 0, voulues: 0, voulRenv: 0 });
+const S = { A: par(), B: par(), jeu: 0, chgt: 0, poss: [] };
+for (let g = 0; g < N; g++) {
+  const e = nouveauMatch({ graine: `arcade-${g}`, A: club('TOI', 100), B: club('EUX', 200), periode: 120, humain: IA ? null : 'A', ia: decisionIA });
+  // STRATEGIE=trappe (ou equilibree, defensive, echecAvant ; js/glace-ia.js `STRATEGIES`) : celle des deux clubs, l'Équilibrée sinon
+  if (process.env.STRATEGIE) for (const eq of ['A', 'B']) e.equipes[eq].strategie = process.env.STRATEGIE;
+  const robot = joueurHumain(`humain-${g}`);
+  const qui = id => e.patineurs.find(p => p.id === id);
+  let P = null, echappee = false, arretSansGel = -9, passe = null, k = 0;
+  while (!e.match.fini && k < 120 * 60 * 25) {
+    k++;
+    const ev = avancer(e, IA ? {} : robot(e, 'A'), PAS);
+    for (const v of ev) {
+      if (v.type === 'but' && v.equipe) { S[v.equipe].buts++; S[v.equipe].auBut++; }
+      if (v.type === 'arret') { const tireur = v.equipe === 'A' ? 'B' : 'A'; S[tireur].arrets++; S[tireur].auBut++; if (!v.gele) arretSansGel = e.t; }
+      if (v.type === 'echec') { const s = qui(v.qui); if (!s) continue; const c = S[s.equipe]; c.contacts++; if (v.fort) c.renverses++; if (v.voulue) { c.voulues++; if (v.fort) c.voulRenv++; } }
+      if (v.type === 'passe') { const s = qui(v.qui); if (s) { S[s.equipe].passes++; passe = s.equipe; } }
+      if (v.type === 'tir' && !v.fond) {
+        const s = qui(v.qui); if (!s) continue;
+        const c = S[s.equipe], a = e.equipes[s.equipe].attaque, d = hyp(a * LIGNE_BUT - s.x, s.y);
+        c.tentes++; if (d < 9 && Math.abs(s.y) < 4.5) c.enclave++; if (e.t - arretSansGel < 2) c.retours++;
+      }
+      if (v.type === 'prise') {
+        const s = qui(v.qui); if (!s) continue;
+        if (passe) { if (passe === s.equipe) S[s.equipe].passesOk++; passe = null; }
+        if (P && P.eq !== s.equipe) { S.chgt++; S.poss.push(e.t - P.t); P = null; }
+        if (!P) { P = { eq: s.equipe, t: e.t }; echappee = false; }
+      }
+      if (['but', 'gel', 'horsjeu', 'degagement', 'vitre', 'punition', 'periode', 'fin', 'butRefuse'].includes(v.type)) { if (P) S.poss.push(e.t - P.t); P = null; passe = null; }
+    }
+    if (!e.enJeu || e.mej || e.arret || e.match.ronde) continue;
+    S.jeu += PAS;
+    const R = e.rondelle, porteur = R.porteur ? qui(R.porteur) : null;
+    if (P && porteur && porteur.equipe === P.eq && !echappee) {
+      const a = e.equipes[P.eq].attaque;
+      if (porteur.x * a > 0 && porteur.x * a < LIGNE_BUT - 3) {
+        const adv = surGlace(e, P.eq === 'A' ? 'B' : 'A');
+        if (!adv.some(o => o.x * a > porteur.x * a - 0.5) && Math.min(...adv.map(o => hyp(o.x - porteur.x, o.y - porteur.y))) > 3) { echappee = true; S[P.eq].echappees++; }
+      }
+    }
+  }
+}
+
+const m = x => x / N, f1 = x => (Math.round(x * 10) / 10).toLocaleString('fr-CA'), pc = x => `${Math.round(100 * x)} %`;
+const poss = S.poss.filter(d => d > 0.05);
+const lig = (mot, f) => informer(mot, `toi ${f(S.A)} · eux ${f(S.B)}`);
+informer(`${N} matchs de 3 × 2 min, ${IA ? 'l\'IA contre l\'IA' : 'toi (le joueur simulé) contre l\'IA'}`, `${f1(S.jeu / 60)} min de jeu`);
+lig('échappées, par match', c => f1(m(c.echappees)));
+lig('tirs au but, par match ; buts ; % d\'arrêts du gardien d\'en face', c => `${f1(m(c.auBut))} ; ${f1(m(c.buts))} ; ${(c.arrets / Math.max(1, c.auBut)).toFixed(3).replace('0.', ',')}`);
+lig('tirs tentés de l\'enclave ; retours', c => `${pc(c.enclave / Math.max(1, c.tentes))} ; ${pc(c.retours / Math.max(1, c.tentes))}`);
+lig('passes, par match ; réussies', c => `${f1(m(c.passes))} ; ${pc(c.passesOk / Math.max(1, c.passes))}`);
+lig('contacts qui renversent, par match ; échecs voulus ; qui renversent', c => `${f1(m(c.renverses))} ; ${f1(m(c.voulues))} ; ${pc(c.voulRenv / Math.max(1, c.voulues))}`);
+informer('le rythme : une possession, en moyenne ; changements de possession par minute de jeu', `${f1(poss.reduce((t, d) => t + d, 0) / Math.max(1, poss.length))} s ; ${f1(S.chgt / (S.jeu / 60))}`);
+
+// LES FOURCHETTES (§ 0 : crédibles, jamais au chiffre près). La tranche 2 (20 déc. 2026, 24 matchs) : les échappées que
+// l'IA accorde à ton club, 3,6 → 2,2 par match (JP : *environ 1* ; le reste attend le patin de l'agent de la physique) ;
+// celles que ton club accorde, 5,3 → 3,2 : le joueur simulé chasse et ne se replie jamais, comme beaucoup d'humains.
+const T = { A: S.A, B: S.B };
+borne('les échappées que l\'IA accorde à ton club, par match (JP : environ 1 ; 3,6 avant la V39)', m(T.A.echappees), 0, 2.6);
+borne('les échappées que ton club accorde (tes coéquipiers à l\'IA, toi qui chasses), par match (5,3 avant)', m(T.B.echappees), 0, 4);
+borne('les buts de chaque club, par match (JP, 18 déc. : deux à trois)', (m(T.A.buts) + m(T.B.buts)) / 2, 1.5, 3.5);
+verdict(`Sur glace - moins arcade (${IA ? 'IA contre IA' : 'avec un joueur simulé'})`);
