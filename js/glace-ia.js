@@ -1098,7 +1098,9 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
     return meilleur;
   };
   // QUI CHASSE (le lot 5) : par le temps pour y arriver, le meilleur défenseur avec `CHASSE_COTE` s d'avance par point de `selon`
-  const tempsCote = m => tempsVers(m) - CHASSE_COTE * (defenseDe(m) - 1);
+  // entre avants seulement : le défenseur qui chassait à leur place quittait l'enclave (tous : 23 tirs de l'enclave accordés par
+  // match au lieu de 21,3, et l'humain simulé marquait 3,4 au lieu de 2,8)
+  const tempsCote = m => tempsVers(m) - (m.poste !== 'D' ? CHASSE_COTE * (defenseDe(m) - 1) : 0);
   const ordre = miens.slice().sort((p, q) => tempsCote(p) - tempsCote(q));
   const rang = ordre.indexOf(s);
   const notreZone = u(R.x) < -BLEUE;
