@@ -770,7 +770,8 @@ const inviteHtml = (S, k) => `<div class="rn-invite" role="note"><b>Nouveau · $
  * L'AFFRONTEMENT : les deux écussons, leurs fiches, et TA CHANCE, le seul gros chiffre de l'écran. Elle s'écrit une fois par
  * soir et ne bouge plus (`ecrireLaChance`, js/run.js). Sous chaque écusson, sa porte : tes lignes à l'Alignement ; les leurs
  * à « Les deux clubs » au téléphone, et à la page du club dès que « Les deux clubs » est déjà ouvert à côté. La page d'un
- * match de série n'a pas d'onglets : aucune porte n'y mène à l'un d'eux.
+ * match de série n'a pas d'onglets : aucune porte n'y mène à l'un d'eux. Leur saison va sous leur nom, avec leur rang (20 déc. 2026 :
+ * « Golden Knights 21-22 » prenait deux lignes, et Ce soir d'une élite défilait de 5 px à 390 × 844).
  */
 function affrontement(S, V) {
   const R = S.R, c = R.soir, serie = c.sorte === 'serie', F = R.ligue.fiches, pc = c.chance ? Math.round((100 * c.chance.v) / c.chance.n) : null;
@@ -780,7 +781,7 @@ function affrontement(S, V) {
   return `<section class="rn-affront"><div class="rn-k">${marque}${c.visiteur ? 'Chez eux' : 'Chez toi'}${dos}</div>
     <div class="rn-vs">${club('YOU', 'Ton club', ficheMot(F[0]), serie ? null : ['onglet', 'alignement', 'Tes lignes'])}
       <div class="rn-chance" role="img" aria-label="${pc == null ? 'Ta chance se calcule' : `Ta chance : ${pc} %`}"><b>${pc == null ? '…' : pc}<span>%</span></b><small>Ta chance</small></div>
-      ${club(c.t, esc(clubCourt(c)), `${serie ? '' : `${rangTxt(rangDe(S, c.i))} · `}${ficheMot(F[c.i])}`, etroit(V) ? ['vue', 'clubs', 'Leurs lignes'] : serie ? null : ['club-vu', c.i, 'Leur page'])}</div></section>`;
+      ${club(c.t, esc(surnom(c.t)), `${esc(`${c.s.slice(2, 4)}-${c.s.slice(5)}`)} · ${serie ? '' : `${rangTxt(rangDe(S, c.i))} · `}${ficheMot(F[c.i])}`, etroit(V) ? ['vue', 'clubs', 'Leurs lignes'] : serie ? null : ['club-vu', c.i, 'Leur page'])}</div></section>`;
 }
 /*
  * LES NOUVELLES (JP, 7 déc. 2026 : *une ligne s'il y a du neuf*) : une ligne par nouvelle, le matin où elle est neuve — une
