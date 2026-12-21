@@ -56,7 +56,7 @@ export const POINT = { x: L / 2 - 31 * PIED, y: 22 * PIED, r: 15 * PIED, neutre:
 // le dessin et le moteur ont la même taille. Le gardien dessiné en garde fait 1,88 m de large : plus que l'ancien filet.
 export const FILET = { large: 9 * PIED, profond: 5.5 * PIED, haut: 6 * PIED, poteau: 0.03, enclave: 6 * PIED };   // `haut` : la barre horizontale, 1,83 m
 
-const PAS = 1 / 120;
+export const PAS = 1 / 120;
 const G = 9.81;
 
 export const RONDELLE = { masse: 0.17, rayon: 0.038, frottement: 0.15, bande: 0.35, poteau: 0.70, filet: 0.10, rebondSol: 0.35, vitre: 2.3, longe: 0.15, colle: 1.5 };   // `frottement` à 0.15 : la rondelle roule moins loin, les passes ne glissent pas à l'infini (JP : *snappy*) ; `vitre` : plus haut que ça contre la bande, la rondelle sort du jeu
