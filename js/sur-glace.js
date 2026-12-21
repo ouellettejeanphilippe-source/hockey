@@ -38,7 +38,7 @@ import { nouvelleGraine, copieDeJoueur, badgesDe } from './sim.js';
 import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
-import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN } from './util.js';
+import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone } from './util.js';
 import { VERSION } from './version.js';
 import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
 
@@ -220,12 +220,14 @@ export function ouvrirSurGlace(ctx) {
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
   accueil();
 }
-/* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min). */
+/* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min).
+   LA BASCULE À 2 MIN, UNE FOIS (JP, 19 déc. 2026, sur carte : « Oui, une fois ») : une affiche gardée avant (sans `deuxMinutes`)
+   repart à `MATCH.periode`, quelle que soit la durée qu'elle avait ; le drapeau gardé ensuite, la durée qu'il remonte reste la sienne. */
 export function choixDeLAffiche(memo, saisons) {
   const m = memo || {};
   const valide = x => x && saisons.includes(x.saison) && typeof x.club === 'string';
   return {
-    A: valide(m.A) ? m.A : null, B: valide(m.B) ? m.B : null, periode: m.periode || MATCH.periode,
+    A: valide(m.A) ? m.A : null, B: valide(m.B) ? m.B : null, periode: m.deuxMinutes && m.periode || MATCH.periode, deuxMinutes: true,
     horsjeu: m.horsjeu !== false, degagement: m.degagement !== false, series: !!m.series, deux: !!m.deux,
     difficulte: DIFFICULTES[m.difficulte] ? m.difficulte : 'normal', vibration: m.vibration !== false,
     // LA STRATÉGIE DE CHAQUE CÔTÉ : null, celle du jeu de son club (`styleDuClub`) ; une autre, celle que le joueur a
@@ -1312,22 +1314,25 @@ function menuPause(p, P = el.querySelector('.sg-pause'), surB = basculerPause) {
 /*
  * L'HAPTIQUE (JP, 1er nov. : *ajouter haptics*) : ce que tes mains sentent du match. À la manette, le dual-rumble du
  * Gamepad API (le moteur fort pour les coups, le faible pour la rondelle) ; au doigt, le vibreur du téléphone
- * (`navigator.vibrate`), des impulsions courtes, plus brèves qu'à la manette — un
- * téléphone vibre fort. Chaque sensation : [fort, faible, durée à la manette (ms), motif au téléphone (ms)].
+ * (`navigator.vibrate`, par `vibrer` de js/util.js), des impulsions courtes, plus brèves qu'à la manette. Chaque sensation :
+ * [fort, faible, durée à la manette (ms), motif au téléphone (ms)].
+ * LES MOTIFS QUI SE SENTENT (JP, 20 déc. 2026 : « Vibration marche pas sur mobile ») : au moins 25 ms par coup (`VIBRE`,
+ * js/util.js) ; avant, le piton (6 ms), la prise (8), la passe (10), l'élan (12), le refus (10-40-10) ne faisaient pas bouger
+ * le vibreur d'un Android, et le piton coupait le tir qui le suivait.
  */
 const HAPTIQUE = {
-  prise: [0, 0.25, 35, 8],                  // la rondelle arrive sur ta lame
-  passe: [0, 0.3, 40, 10],
-  tir: [0.15, 0.6, 70, 18],
-  poteau: [0.3, 0.6, 110, [14, 40, 14]],
-  harpon: [0.2, 0.5, 60, 14],               // ton harpon qui sort la rondelle
-  echecDonne: [0.45, 0.7, 110, 25],
-  echecRecu: [0.9, 0.5, 170, [45, 30, 20]],
-  butPour: [1, 0.8, 420, [60, 50, 60, 50, 140]],
-  butContre: [0.4, 0.8, 300, 50],
-  bouton: [0, 0, 0, 6],                     // un piton du doigt sous ton pouce
-  elan: [0.2, 0.3, 40, 12],                 // ton élan de mise en échec part
-  refus: [0.35, 0.1, 60, [10, 40, 10]],     // ton geste n'est pas permis à cet instant : deux coups courts et sourds, jamais rien
+  prise: [0, 0.25, 35, 25],                 // la rondelle arrive sur ta lame
+  passe: [0, 0.3, 40, 28],
+  tir: [0.15, 0.6, 70, 40],
+  poteau: [0.3, 0.6, 110, [30, 50, 30]],
+  harpon: [0.2, 0.5, 60, 30],               // ton harpon qui sort la rondelle
+  echecDonne: [0.45, 0.7, 110, 50],
+  echecRecu: [0.9, 0.5, 170, [70, 40, 40]],
+  butPour: [1, 0.8, 420, [80, 60, 80, 60, 160]],
+  butContre: [0.4, 0.8, 300, 70],
+  bouton: [0, 0, 0, 25],                    // un piton du doigt sous ton pouce
+  elan: [0.2, 0.3, 40, 30],                 // ton élan de mise en échec part
+  refus: [0.35, 0.1, 60, [30, 50, 30]],     // ton geste n'est pas permis à cet instant : deux coups courts et sourds, jamais rien
 };
 let auDoigt = false;      // le téléphone vibre seulement quand on joue au doigt
 function vibrer(eq, quoi) {
@@ -1340,7 +1345,7 @@ function vibrer(eq, quoi) {
     return;
   }
   // Au doigt, c'est le premier humain qui tient le téléphone.
-  if (!p && auDoigt && etat && eq === etat.humains[0] && navigator.vibrate) { try { navigator.vibrate(motif); } catch { /* un appareil sans vibreur */ } }
+  if (!p && auDoigt && etat && eq === etat.humains[0]) vibrerLeTelephone(motif);
 }
 // ton joueur : celui que tu tiens, ou que tu tenais au début de l'image — un coéquipier qui prend le rebond de ton tir dans la même
 // image devient ton joueur, et la vibration de ton tir se perdait (le raté « pendant qu'une passe arrivait » de `essai_glace_doigt`)
