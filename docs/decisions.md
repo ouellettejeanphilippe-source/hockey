@@ -5096,3 +5096,22 @@ La méthode suit le skill `codixel` : la planche actuelle est la référence. Sa
 **JP, le 20 déc., sur carte** : *Oui, selon ses matchs avec ce club* — le partant, les rôles et l'alignement d'un club-saison se choisissent selon les matchs qu'un joueur a joués pour ce club ; **un patineur arrivé tard prend un trio selon sa cote s'il a joué au moins le quart des matchs du club, sinon il va au banc** ; **les cotes restent calculées sur la saison entière** (la cote mesure le joueur, pas son passage dans un club).
 
 **D'abord, l'API réparée** (`api`, scripts/build_shards.py). L'API stats/rest refuse depuis la mi-décembre les requêtes d'avant (HTTP 400, « Unsupported request ») : elle veut `isAggregate` et `isGame`, la saison bornée (`gameTypeId=2 and seasonId<=X and seasonId>=X`, dans cet ordre), des pages de 100 lignes avec `start`, un tri en JSON compact qui finit par l'identifiant, et ses paramètres dans un ordre fixe. `api` traduit les appels d'avant, page par page (0,25 s entre deux). Sans ça, l'Action du lundi restait verte sans rien recevoir : un résumé de saison refusé arrête maintenant le build. **Preuve** : 1993-94 rebâtie de l'API, les mêmes 820 entrées, les mêmes cotes et salaires ; seuls `md` (64 entrées) et `mr` (5) bougent de ±0,01 — des centiles à égalité, qui suivent l'ordre des lignes que l'API rend — et un nom que la LNH a corrigé (Burakovsky).
+
+## Sur glace : le gardien large comme avant (20 déc. 2026, JP sur carte)
+
+**Le gardien reprend sa largeur : `GARDIEN.demi` 0,88 → 1,0 m, et `GARDIEN.angle` revient à 0,4/0,8.** JP, devant les chiffres de #620 (le gardien un peu moins large : le tir droit en échappée à 17 %, mais deux à trois buts de plus par match) : *gardien large comme avant*. Tout le reste de #620 reste : la lame part avant le corps, à la direction ; le gardien pousse sur ce que font les mains ; la rondelle portée dans ses jambières, il la gèle. L'angle élargi n'était là que pour compenser le gardien étroit ; large, il arrêtait tout de l'enclave (`check_physique` : 100 % des tirs de l'enclave, la bleue pas plus facile, la visée sans ordre), donc il repart avec lui.
+
+| L'échappée (300 essais, l'humain simulé) | Le gardien de 0,88 m (#620) | Large comme avant |
+|---|---|---|
+| droit, le tir à un coin | 17 % | **2 %** |
+| la feinte Y, le tir de l'autre côté | 33 % | **29 %** |
+| au maniement (la direction d'un côté puis de l'autre) | 24 % | **24 %** |
+
+| Buts par match de 6 min, par club (`mesure_arcade` de #606, 40 matchs) | Le gardien de 0,88 m (#620) | Large comme avant |
+|---|---|---|
+| l'IA contre l'IA | 3,1 et 3,1 (arrêts ,82) | **2,9 et 2,4** (,86 / ,88) |
+| l'humain simulé (toi) contre l'IA (eux) | 3,8 et 3,3 (,83) | **4,0 et 2,0** (,81 / ,91) |
+
+C'est la feinte qui bat le gardien, plus le tir droit : 2 % tiré droit, 29 % après Y, 24 % au bâton ; un grand gardien (Arrêts 13-16) s'y laisse moins prendre qu'un ordinaire (16 % contre 38 % à Y, 20 % contre 25 % au bâton). **Les buts par club** : l'IA contre l'IA à 2,9 et 2,4, dans la cible de JP (2 à 3) ; l'humain simulé en marque 4,0, un peu au-dessus (il fonce, change de direction à chaque relecture, et la lame part avec : la poussée mord), et l'IA 2,0 contre lui.
+
+**Deux juges rendus robustes** (`check_physique`) : le tir de punition, « puis le match reprend », compare les joueurs de A sur la glace à ceux qu'il a le DROIT d'avoir (une punition tombée dans les quatre secondes après la reprise en ôtait un) ; le gardien couvre de nouveau ce qu'il dessine, entre sa garde et son papillon. `mesure_maniement` : le tir droit en échappée, rarement (au plus la moitié du maniement).
