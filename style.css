@@ -5285,8 +5285,13 @@ body.sur-glace { overflow: hidden; }
 .sg-fiche-tete .sg-fiche-ov { display: grid; justify-items: center; font: 800 var(--t-6)/0.9 var(--display); color: var(--or); }
 .sg-fiche-tete .sg-fiche-ov small { color: var(--encre-2); }
 .sg-fiche-cotes, .sg-fiche-faits { display: grid; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
-.sg-fiche-cotes li { display: grid; grid-template-columns: minmax(0, 1fr) 30% 2.4em; align-items: center; gap: var(--esp-2); min-height: 44px; padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: var(--fond-2); }
-.sg-fiche-faits li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--esp-2); padding: var(--esp-1) var(--esp-2); border-bottom: 1px solid var(--filet-2); }
+.sg-fiche-cotes li { display: grid; grid-template-columns: minmax(0, 1fr) 30% 2.4em; align-items: center; gap: var(--esp-2); min-height: 36px; padding: 2px var(--esp-2); border-radius: var(--r-1); background: var(--fond-2); }
+/* Les faits en deux colonnes (JP, 21 déc. 2026, sur carte : « Faits en deux colonnes ») : le mot et la valeur, puis ce qu'il joue */
+.sg-fiche-cotes { gap: 2px; }
+.sg-fiche-faits { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--esp-2); }
+.sg-fiche-faits li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--esp-1); padding: var(--esp-1) var(--esp-2); border-bottom: 1px solid var(--filet-2); }
+.sg-fiche-faits li .sg-fiche-m { display: contents; }
+.sg-fiche-faits li .sg-fiche-m small { grid-column: 1 / -1; grid-row: 2; }
 .sg-fiche-m { display: grid; min-width: 0; font: 800 var(--t-3)/1.15 var(--display); text-transform: uppercase; }
 .sg-fiche-m small { font: 400 var(--t-1)/1.25 var(--corps); text-transform: none; color: var(--encre-2); }
 .sg-fiche-cotes b { justify-self: end; font: 800 var(--t-5)/1 var(--display); }

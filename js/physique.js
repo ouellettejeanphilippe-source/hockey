@@ -87,7 +87,7 @@ export const PATIN = {
   // ±`ecart` entre un 1 et un 20 (±17 % avant), le trait de vitesse en ajoute la moitié, et le poids ne change le virage
   // que de ±`agilite` (un défenseur de 100 kg tournait 10 % moins court qu'un ailier de 75). Le poids reste la masse d'une
   // mise en échec : un gros frappe plus fort, il ne patine pas moins vite.
-  ecart: 0.105, ecartDepart: 0.2, milieu: 10,   // 16 déc. 2026 : la pointe et la poussée s'écartent autour de la cote du milieu, +10,5 % et +20 % à 20 (±6 % avant ; JP a rouvert sa consigne du 1er nov.)
+  ecart: 0.105, ecartDepart: 0.2, milieu: 10, ecartGabarit: 0.12,   // `ecartGabarit` : le départ d'un petit (+12 %) et d'un matador (−12 %), 21 déc. 2026 ;   // 16 déc. 2026 : la pointe et la poussée s'écartent autour de la cote du milieu, +10,5 % et +20 % à 20 (±6 % avant ; JP a rouvert sa consigne du 1er nov.)
   agilite: 0.05,
   // LE PROFIL FAIT LE PATIN (JP, 20 déc. 2026, sur carte : « Par le profil ») : à cote égale, le léger file, le lourd est plus lent
   // (`ecartPoids` : ±6 % à 20 kg de `masse`, au plus ; 170 lb, 38,7 km/h, 230 lb, 35,6) ; le trait Vitesse, `trait` de plus (5 % avant,
@@ -396,12 +396,16 @@ function viserLEchec(etat, s, e) {
   const v = phi + clamp(mieux, -VISEE_ECHEC.courbe, VISEE_ECHEC.courbe);
   return { ...e, x: Math.cos(v) * m, y: Math.sin(v) * m };
 }
-export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.15, arrivee: 0.8 };   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
+export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.15, arrivee: 0.8, cote: 0.3 };   // `cote` : ce que ses mises en échec par match ôtent à la vitesse d'arrivée qu'il faut (±30 % de 1 à 20 sur 20 ; 21 déc. 2026 : ±15 % ne se voyait pas en match)   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
 // La fatigue d'une présence : ce qu'elle coûte par seconde, ce que le banc rend, quand on change à l'arrêt ; À LA VOLÉE (le lot 3),
 // la ligne dont les jambes passent sous `volee` file au banc si une ligne du banc en a `frais` (js/glace-ia.js le décide).
 // LA ROTATION (JP, 19 déc. 2026, sur carte : « Les deux, plus serré ») : les lignes changent plus souvent (une présence ≈ 25 s de jeu
 // au lieu de 29 ; NHL 94, ramené à une période de 2 min, ≈ 24) et la forme pèse (`FORME`). Avant : 55, 45, 60, 80.
-export const JAMBES = { usure: 1.8, repos: 6, changement: 65, presence: 25, volee: 70, frais: 85 };
+export const JAMBES = { usure: 1.8, repos: 6, changement: 65, presence: 25, volee: 70, frais: 85, souffle: 0.15 };   // `souffle` : ce que le SO de Sur table (2 à 6) ôte ou ajoute à l'usure, ±15 % (21 déc. 2026)
+/* AN, DN EN SITUATION (JP, 21 déc. 2026, sur carte : « En situation ») : ce que l'Avantage et le Désavantage sur 20 ôtent ou ajoutent,
+ * ±15 % de 1 à 20, un 10 jouant comme avant ; en avantage numérique, à l'écart de sa passe et de son lancer ; en désavantage, à son
+ * harpon et aux passes qu'il coupe (sa Défense). */
+export const SPECIALES = { ecart: 0.15 };
 /*
  * LES LIGNES TOURNENT DANS L'ORDRE, COMME UN VRAI ENTRAÎNEUR (20 déc. 2026 ; JP, sur carte : *4 trios, 3 paires, 2
  * gardiens* ; le 4e trio et la 3e paire jouent moins). Mesuré avant : un joueur au banc reprend `JAMBES.repos` jambes par
@@ -486,7 +490,7 @@ export function lame(s) {
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
  * un patineur ordinaire (10).
  */
-export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, finition = null, creation = null } = {}) {
+export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, finition = null, creation = null, gabarit = null, coups = null, avantage = null, desavantage = null, fo = null, so = null } = {}) {
   // DES JOUEURS DIFFÉRENCIÉS (JP, 16 déc. 2026, sur carte : *le patin et les mains*) : entre un 4 et un 20, la pointe va de
   // 32 à 38 km/h (`PATIN.ecart`, autour de la cote `PATIN.milieu`), le départ s'écarte du double (`PATIN.ecartDepart`), et
   // le lancer de 15 % de moins à 25 % de plus (`BATON.ecartTir`). Avant : 37 à 40 km/h, le lancer de −12 % à +20 %.
@@ -495,17 +499,31 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
   const masse = poidsLb ? poidsLb * 0.4536 : PATIN.masse;
   return {
     vMax: PATIN.vMax * f * (vitesse ? 1 + PATIN.trait : 1) * (1 + PATIN.ecartPoids * clamp((PATIN.masse - masse) / 20, -1, 1)),
-    accel: PATIN.accel * fd,
+    // LE DÉPART PAR LE PROFIL (JP, 21 déc. 2026, sur carte : *Par le profil*) : son gabarit (`gb`, js/ratings.js : sa taille et son
+    // poids, en tiers de sa saison), le même que Sur table lit (le petit y gagne un cran de patin, le matador en perd un) ; un
+    // joueur sans gabarit (une scène, un robot) part encore de sa cote, comme avant
+    accel: PATIN.accel * (gabarit === 0 || gabarit === 1 || gabarit === 2 ? 1 + PATIN.ecartGabarit * (1 - gabarit) : fd),
     tir: 1 + BATON.ecartTir * rang(tir, PATIN.milieu),   // × la vitesse du lancer
     // la précision du lancer et de la passe : la finition et la création du moteur de saison, sur 20 (js/cotes-sur-100.js,
     // JP, 21 déc. 2026) ; un joueur sans elles (une scène, un robot) garde Tir et Jeu — les mêmes formules
     precision: 1.4 - 0.04 * (finition ?? tir),   // × l'écart de la visée
     passe: 1.5 - 0.04 * (creation ?? jeu),       // × l'écart de la passe
-    mej: clamp(jeu, 1, 20) / 20,          // la mise en jeu : sa cote Jeu, sur 20 (`MEJ.jeu`)
+    // la mise en jeu : la force de Sur table (FO, 1 à 6 : sa Robustesse, son gabarit, le trait Colosse ; JP, 21 déc. 2026), que la
+    // glace lit aussi ; un joueur sans elle (une scène, un robot) prend sa cote Jeu sur 20, comme avant (`MEJ.jeu`)
+    mej: fo != null ? clamp(fo, 1, 6) / 6 : clamp(jeu, 1, 20) / 20,
+    // l'usure de ses jambes : le souffle de Sur table (SO, 2 à 6 : l'usure `r` du moteur de saison et son gabarit ; JP, 21 déc. 2026)
+    usure: so != null ? 1 + JAMBES.souffle * (4 - clamp(so, 2, 6)) / 2 : 1,
+    // en avantage et en désavantage numérique (`enSituation`) : son Avantage et son Désavantage sur 20
+    an: 1 + SPECIALES.ecart * (clamp(avantage ?? 10, 1, 20) - 10) / 10,
+    dn: 1 + SPECIALES.ecart * (clamp(desavantage ?? 10, 1, 20) - 10) / 10,
     maniement: clamp(jeu, 1, 20) / 20,    // la lame qui part avant le corps (`MANIEMENT`) : sa cote Jeu, sur 20
     defense: defense / 20,                // le harpon
     masse,
     equilibre: 0.7 + 0.03 * robustesse,   // × le seuil de chute
+    // LA MISE EN ÉCHEC (JP, 21 déc. 2026 : les cotes qui existent) : ses mises en échec par match, la cote que le moteur de saison
+    // lit (`coupsDe`, js/sim.js : comptées dès 2005-06, estimées avant), sur 20 ; un frappeur renverse en arrivant moins vite.
+    // Sans elle (une scène, un robot), la moyenne
+    echec: 1 + ECHEC.cote * (clamp(coups ?? 10, 1, 20) - 10) / 10,
     agilite: 1 + clamp((PATIN.masse - masse) / 300, -PATIN.agilite, PATIN.agilite),   // un petit tourne un peu plus court : × l'adhérence et le pivot
     main: main === 'D' ? 1 : -1,          // sa main (le côté de sa lame, + à sa droite) : un droitier, un gaucher (la LNH le dit)
     robuste: clamp(robustesse, 1, 20) / 20,          // la bagarre : sa Robustesse sur 20 (le lot 4)
@@ -636,6 +654,24 @@ const gardienDe = (etat, eq) => etat.gardiens.find(g => g.equipe === eq) || etat
 export const surGlace = (etat, eq) => etat.patineurs.filter(s => s.equipe === eq && s.surGlace);
 const parId = (etat, id) => etat.patineurs.find(s => s.id === id);
 /* Les punis qui comptent pour l'avantage numérique : une majeure de bagarre est coïncidente (`avantage`, les secondes qui comptent encore). */
+/* Le club `eq` en avantage numérique ('an'), en désavantage ('dn') ou à forces égales (null) : les punis qui comptent. */
+const situationDe = (etat, eq) => { const n = penalisesDe(etat, eq), m = penalisesDe(etat, autre(eq)); return m > n ? 'an' : n > m ? 'dn' : null; };
+/*
+ * SES PARAMÈTRES EN SITUATION (JP, 21 déc. 2026) : en avantage, l'écart de sa passe et de son lancer se divise par son `an` ; en
+ * désavantage, sa Défense (le harpon, la passe coupée : `chanceDeCouper`) se multiplie par son `dn`. Ses paramètres de base se
+ * gardent (`pBase`) ; des paramètres posés ailleurs (une scène, la difficulté) deviennent la base.
+ */
+function enSituation(s, situ) {
+  if (s.p !== s.pSitu) { s.pBase = s.p; s.situ = null; s.an = s.p.an ?? 1; s.dn = s.p.dn ?? 1; }
+  if (s.situ === situ) return;
+  const b = s.pBase;
+  s.p = situ === 'an' ? { ...b, precision: b.precision / s.an, passe: b.passe / s.an } : situ === 'dn' ? { ...b, defense: b.defense * s.dn } : b;
+  s.pSitu = s.p; s.situ = situ;
+}
+/* CE QU'IL COUVRE EN DÉSAVANTAGE (JP, 21 déc. 2026, sur carte : « La DN règle aussi la couverture ») : la portée de son bâton
+ * dans les couloirs de passe et la largeur de son corps devant un tir se multiplient par son `dn` ; ailleurs, 1. Ses collisions,
+ * elles, ne changent pas. */
+export const couvre = s => (s.situ === 'dn' ? s.p.dn ?? 1 : 1);
 export const penalisesDe = (etat, eq) => etat.match.penalites.filter(p => p.equipe === eq && p.avantage > 0).length;
 /* Combien de patineurs une équipe a droit sur la glace : cinq, trois en prolongation, moins ses punis, trois au moins. */
 export function droitSurGlace(etat, eq) {
@@ -949,7 +985,7 @@ function patiner(s, e, enJeu) {
   s.cap = plier(s.cap);
   s.x += s.vx * PAS; s.y += s.vy * PAS;
   // Les jambes : une présence coûte, d'autant plus qu'on pousse. Le temps de glace se compte.
-  if (enJeu) { s.jambes = Math.max(0, s.jambes - JAMBES.usure * (0.4 + 0.6 * m) * PAS); s.stats.tg += PAS; }
+  if (enJeu) { s.jambes = Math.max(0, s.jambes - JAMBES.usure * (s.p.usure ?? 1) * (0.4 + 0.6 * m) * PAS); s.stats.tg += PAS; }
   // LE SOUFFLE : il remonte `delai` s après une charge ou une feinte, jusqu'au plafond que lui laissent les jambes.
   const plafond = Math.max(SOUFFLE.plancher, s.jambes);
   if (s.souffleRepos > 0) s.souffleRepos -= PAS;
@@ -1068,7 +1104,7 @@ function dosTourne(s, q) {
  */
 function renverse(frappeur, frappe, vrel, poids, vf, contreLaBande, deuxMains) {
   if (!(frappeur.elan > 0)) return false;
-  const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
+  const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (frappeur.p.echec ?? 1) / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
   return ECHEC.duree - frappeur.elan <= ECHEC.vif && Math.max(0, -vrel) >= seuilV;
 }
 function collisions(etat, ev) {
@@ -1417,7 +1453,7 @@ function rondelle(etat, entrees, ev) {
     if (vise && hyp(R.vx, R.vy) > BATON.laisse && (vise.x - R.x) * R.vx + (vise.y - R.y) * R.vy > 0) continue;
     // LE DUEL DE LA PASSE (`chanceDeCouper`) : elle touche la lame ou le corps d'un adversaire ; le dé, une fois, dit s'il la coupe.
     const passeur = aCouper && R.passeDe ? parId(etat, R.passeDe) : null;
-    if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon + RONDELLE.rayon))) {
+    if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe * couvre(s) && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon * couvre(s) + RONDELLE.rayon))) {
       R.duels ||= {};
       if (R.duels[s.id] == null) {
         R.duels[s.id] = etat.de() < chanceDeCouper(s, passeur);
@@ -1425,11 +1461,11 @@ function rondelle(etat, entrees, ev) {
       }
       if (!R.duels[s.id]) continue;
     }
-    if (aCouper ? dl < BATON.coupe && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
+    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
       if (hj === 'ramene' || (hj === 'differe' && !viseLaRondelle(s, entrees[s.id], R))) {
-        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon, 0.3) > 0) bloquer(etat, s, vol, ev);
+        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s), 0.3) > 0) bloquer(etat, s, vol, ev);
         continue;
       }
       // Le joueur visé rabat la passe soulevée jusqu'à son sommet (`BATON.soulevee`) : à la passe vive (18 déc. 2026), elle vole
@@ -1521,7 +1557,7 @@ function rondelle(etat, entrees, ev) {
     // Le corps (les patins, les jambières, le tronc jusqu'à un mètre) la dévie ; un lancer adverse, c'est un bloc. Celle
     // que son patin ramène sur sa lame passe entre ses patins.
     if (R.patin && R.patin.id === s.id && etat.t - R.patin.t < BOTTE.repos) continue;
-    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon, 0.3) > 0) bloquer(etat, s, vol, ev);
+    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s), 0.3) > 0) bloquer(etat, s, vol, ev);
   }
 }
 /* Le corps couché (`PLONGE`) : un segment en travers de son cap, que la rondelle basse frappe. */
@@ -1530,7 +1566,7 @@ function bloquerCouche(etat, s, vol, ev) {
   if (R.z > PLONGE.haut) return;
   const tx = -Math.sin(s.coucheCap), ty = Math.cos(s.coucheCap), h = PLONGE.long / 2;
   const t = clamp((R.x - s.x) * tx + (R.y - s.y) * ty, -h, h);
-  if (contreCercle(R, RONDELLE.rayon, s.x + tx * t, s.y + ty * t, PLONGE.epais, 0.25) > 0) bloquer(etat, s, vol, ev);
+  if (contreCercle(R, RONDELLE.rayon, s.x + tx * t, s.y + ty * t, PLONGE.epais * couvre(s), 0.25) > 0) bloquer(etat, s, vol, ev);
 }
 function bloquer(etat, s, vol, ev) {
   const d = etat.rondelle.dernier;
@@ -2658,6 +2694,7 @@ function pas(etat, entrees, ev) {
     for (const s of etat.patineurs) if (!s.surGlace && !s.boxe) { s.jambes = Math.min(100, s.jambes + JAMBES.repos * PAS); s.souffle = s.jambes; s.aBout = false; }
     if (M.reste <= 0) { M.reste = 0; finDePeriode(etat, ev); return; }
   }
+  if (M) for (const s of etat.patineurs) enSituation(s, situationDe(etat, s.equipe));
   if (M && M.ronde) {
     M.ronde.reste -= PAS;
     const s = etat.equipes[M.ronde.eq].attaque, R = etat.rondelle, tireur = parId(etat, M.ronde.tireur);

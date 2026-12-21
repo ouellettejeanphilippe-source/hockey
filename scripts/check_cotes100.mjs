@@ -11,7 +11,7 @@
  *                   le gardien, la vitesse, la robustesse, le désavantage, l'OV du club et du joueur) ;
  *   les connus      le Canadien de 1976-77 est le premier de sa saison, les Oilers de 1984-85 dans les deux premiers (JP, 21 déc. 2026) ; le Canadien est
  *                   parmi les cinq premiers de sa décennie, les Oilers tiennent trois des cinq premières places des années
- *                   1980 ; le PP vient des vraies stats du club dès 1977-78, de ses joueurs avant.
+ *                   1980 ; le PP et le PK viennent des unités de ses joueurs (JP, 21 déc. 2026).
  *
  *   node scripts/check_cotes100.mjs      (trois secondes)
  */
@@ -68,7 +68,7 @@ informer('l\'OV des joueurs alignés : 10 %, la médiane, 90 %, le meilleur', [o
 let fautes = 0, essais = 0;
 const copie = lu => ({ trios: lu.trios.map(t => t.map(j => ({ ...j }))), paires: lu.paires.map(t => t.map(j => ({ ...j }))), gardien: lu.gardien && { ...lu.gardien } });
 // [qui (un avant du 2e trio, le défenseur de la 1re paire, le gardien, l'avant au meilleur Désavantage), l'axe, ce qu'il monte]
-const RESUME = [['F', 'tir', ['att']], ['F', 'jeu', ['att']], ['F', 'cote', ['att', 'vit']], ['F', 'defense', ['def']], ['D', 'defense', ['def']], ['D', 'jeu', ['att', 'def']], ['D', 'cote', ['att', 'def', 'vit']], ['D', 'robustesse', ['def', 'rob']], ['PK', 'desavantage', ['pk']], ['G', 'arrets', ['gar', 'pk', 'ov']]];
+const RESUME = [['F', 'tir', ['att']], ['F', 'jeu', ['att']], ['F', 'cote', ['att', 'vit']], ['F', 'defense', ['def']], ['D', 'defense', ['def']], ['D', 'jeu', ['att', 'def']], ['D', 'cote', ['att', 'def', 'vit']], ['D', 'robustesse', ['def', 'rob']], ['PK', 'desavantage', ['pk']], ['G', 'arrets', ['gar', 'ov']]];   // le PK ne lit plus le gardien : la moyenne du Désavantage de ses unités (JP, 21 déc. 2026)
 for (const c of clubs.filter((_, i) => i % 7 === 0)) {
   const avant = ecartsDuClub(brutesDuClub(c.lu, c.tous, c.t, c.an));
   for (const [qui, axe, ks] of RESUME) {
@@ -112,8 +112,18 @@ for (const [s, t, d0] of [['1984-85', 'EDM', 1980], ['1976-77', 'MTL', 1970]]) {
 const annees80 = clubs.filter(x => an(x.s) >= 1980 && an(x.s) < 1990);
 const cinqPremiers = annees80.filter(c => rangs(c, annees80) <= 5).sort((p, q) => q.c.ov - p.c.ov);
 exiger('les Oilers tiennent au moins trois des cinq premières places des années 1980 (les égalités comptées comme les rangs)', cinqPremiers.filter(x => x.t === 'EDM').length >= 3, cinqPremiers.map(x => `${x.s} ${x.t} ${x.c.ov} (${rangs(x, annees80)}e)`).join(', '));
-const source = (s, t) => (clubs.find(x => x.s === s && x.t === t) || { c: { source: {} } }).c.source.pp;
-exiger('le PP vient des vraies stats du club dès 1977-78, des joueurs avant', source('1984-85', 'EDM') === 'club' && source('1976-77', 'MTL') === 'joueurs', `${source('1984-85', 'EDM')}, ${source('1976-77', 'MTL')}`);
+// LE PP ET LE PK DES JOUEURS (JP, 21 déc. 2026, sur carte : « Celui des joueurs ») : la moyenne de l'Avantage (le Désavantage) de
+// ses unités, ce que la glace joue ; plus de vraies stats du club, qui ne se jouaient pas. Le club aux meilleures unités d'avantage
+// de chaque saison a son meilleur PP, aux meilleures unités de désavantage son meilleur PK
+{
+  let ok = 0, n = 0;
+  for (const s of SAISONS) {
+    const L = clubs.filter(x => x.s === s); if (L.length < 4) continue; n++;
+    const max = (f, g) => { const m = Math.max(...L.map(f)); return L.filter(x => f(x) === m).some(x => g(x) === Math.max(...L.map(g))); };
+    if (max(x => x.b.ppJoueurs, x => x.c.pp) && max(x => x.b.pk, x => x.c.pk)) ok++;
+  }
+  exiger('le PP et le PK viennent des joueurs : le club aux meilleures unités a le meilleur PP et le meilleur PK de sa saison', ok === n, `${ok} saisons sur ${n}`);
+}
 const tri = clubs.slice().sort((a, b) => b.c.ov - a.c.ov);
 informer('les cinq premiers de l\'histoire', tri.slice(0, 5).map(dire).join(' | '));
 informer('les trois derniers', tri.slice(-3).map(dire).join(' | '));
