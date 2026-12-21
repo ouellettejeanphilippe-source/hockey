@@ -498,9 +498,11 @@ function batirLePaquet(S, de) {
  * 19 déc. 2026 : une carte à sa seule situation laissait 65 % des arrêts sans carte jouable) : la pige à deux, la main de départ et la
  * main à sept au plus défont *freiner pige à une* et la *main infinie* de JP (14 déc. 2026) — à lui de les retrancher.
  */
+/* LA PIGE SUIT LE BUDGET (JP, 19 déc. 2026, sur carte : *budget + une carte à la pige*) : chaque point de budget au-dessus de REGLE.BUDGET pige une carte de plus. */
+export const pigeDe = S => REGLE.PIGE + Math.max(0, (S.budget ?? REGLE.BUDGET) - REGLE.BUDGET);
 function pigerLArret(M, c) {
   const S = M[c];
-  for (let k = 0; k < REGLE.PIGE && !(REGLE.MAIN_MAX > 0 && S.main.length >= REGLE.MAIN_MAX); k++) {
+  for (let k = 0; k < pigeDe(S) && !(REGLE.MAIN_MAX > 0 && S.main.length >= REGLE.MAIN_MAX); k++) {
     if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; }
     if (S.pioche.length) S.main.push(S.pioche.pop());
   }
@@ -564,7 +566,7 @@ function voiler(M, c, lecture) {
     return f ? [l[0], l[1], f] : l;
   });
 }
-export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, local = 'A', soir = soirDeLaGraine(graine), humain = null, cartes = true, coachs = null, frais = false, leger = false, paquets = null, ceintures = null, equipes = null, intentions = null, mortSubite = false, ereintant = false, brouillard = null }) {
+export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, local = 'A', soir = soirDeLaGraine(graine), humain = null, cartes = true, coachs = null, frais = false, leger = false, paquets = null, ceintures = null, equipes = null, intentions = null, mortSubite = false, ereintant = false, brouillard = null, budgets = null }) {
   const de = generateur(`${graine}:avant`);
   const A = preparer(clubA, 'A', de, graine, frais, equipes && equipes.A), B = preparer(clubB, 'B', de, graine, frais, equipes && equipes.B);
   const fatiguer = S => { for (const p of [...S.U.F.flat(), ...S.U.D.flat()]) p.energie = Math.max(40, energieDe(p) - 8); };
@@ -579,6 +581,8 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
     if (ce) S.ceinture = { ...S.ceinture, ...ce };
   }
   for (const S of [A, B]) for (let k = 0; k < REGLE.MAIN_DEPART && S.pioche.length; k++) S.main.push(S.pioche.pop());
+  // LE BUDGET D'UN CLUB (JP, 14 et 19 déc. 2026 : le budget monte dans la run) : la run le donne au club du joueur (`budgetDuQuart`, js/run.js) ; sinon REGLE.BUDGET.
+  for (const S of [A, B]) S.budget = budgets && budgets[S.c] != null ? budgets[S.c] : REGLE.BUDGET;
   const M = { local, soir, humain, cartes, leger, intentions, brouillard: humain ? brouillard : null, intention: null, mortSubite, ereintant, elans: [], sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], attente: null, mi: {}, vus: {}, dyn: 0, dernierArret: -9, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
     pointage: { A: 0, B: 0 }, journal: feuilleVierge(), des: [], attendu: { tirs: { A: 0, B: 0 }, punitions: 0 }, A, B, blessures: [], dernierBut: { A: null, B: null },
     chance: { A: Math.exp(gauss(de) * MOTEUR.LUCK_GAME), B: Math.exp(gauss(de) * MOTEUR.LUCK_GAME) } };
@@ -1820,7 +1824,7 @@ function construire(M, x, c) {
   for (const y of options) if (y.sorte === 'carte') { const k = forceDePhase(y.carte.cle, phase); y.phase = { sienne: phaseDeCarte(y.carte.cle), k }; if (y.part && k !== 1) y.part = Math.min(0.95, y.part * k); }
   for (const y of options) if (y.sorte === 'carte' && (!y.condition || y.condition.ok)) { if (CARTES[y.carte.cle].elan) y.elan = ELAN.CARTE; else if (y.carte.cle === 'arret' && signe(c) * elanDe(M, t) < 0) y.elan = 'coupe'; }
   for (const y of options) if (y.lecture) y.lecture = voiler(M, c, y.lecture);
-  return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, budget: REGLE.BUDGET + (S.elanPlein ? 1 : 0), elan: Math.round(signe(c) * elanDe(M, t)), phase, etat: etatDuChoix(M), options, main,
+  return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, budget: (S.budget ?? REGLE.BUDGET) + (S.elanPlein ? 1 : 0), elan: Math.round(signe(c) * elanDe(M, t)), phase, etat: etatDuChoix(M), options, main,
     brassage: genre === 'ouverture' && per > 0 && S.echanges > 0, toi: { trio: sien.trio, paire: sien.paire }, coach: sansVoulu(S, () => { const v = uniteSuivante(M, S); return { trio: v.trio, paire: v.paire }; }), eux: { paquet: O.paquet.length, defausse, unite: leur ? { trio: leur.trio, paire: leur.paire } : null, intention: Ieux ? { nom: Ieux.nom, ico: Ieux.ico, texte: Ieux.texte } : null }, mineure: m ? { cote: m.cote, reste: m.entree.fin - t } : null };
 }
 /* Leur intention a pesé sa période : ses effets se lèvent, et le profil du moteur se refait sans elle. */
@@ -1941,7 +1945,7 @@ function appliquerLaPaire(M, x, cles) {
   for (const c of ordre) {
     const S = M[c];
     if (x.genres[c] === 'ouverture' && c !== M.humain && per > 0 && S.robot !== 'coach') brasserAuto(M, S);
-    if (S.elanPlein && x.m[c].budget > REGLE.BUDGET) { S.elanPlein = false; M.elans.push({ t, v: 0 }); }
+    if (S.elanPlein && x.m[c].budget > (S.budget ?? REGLE.BUDGET)) { S.elanPlein = false; M.elans.push({ t, v: 0 }); }
     S.suivante = null;
   }
   M.dernierArret = t;
