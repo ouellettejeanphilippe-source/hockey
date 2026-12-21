@@ -5272,6 +5272,8 @@ body.sur-glace { overflow: hidden; }
 .sg-tenu { border-color: var(--or); box-shadow: inset 0 0 0 2px var(--or); }
 .sg-banc { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
 .sg-banc-j { min-height: 44px; display: inline-flex; align-items: center; gap: var(--esp-1); padding: 0 var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); color: var(--encre); font: 800 var(--t-3)/1 var(--display); text-transform: uppercase; }
+/* L'appui long ouvre la fiche (20 déc. 2026) : ni sélection du texte, ni menu du navigateur sous le doigt tenu. */
+.sg-j, .sg-banc-j { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .sg-banc-j small { font: inherit; color: var(--encre-2); }
 .sg-dit { margin: 0; text-align: center; font-size: var(--t-2); color: var(--encre-2); }
 /* LA FICHE D'UN JOUEUR (20 déc. 2026) : ses cotes sur 100 et ce que chacune joue, une barre de 40 à 99, puis ses faits. */
