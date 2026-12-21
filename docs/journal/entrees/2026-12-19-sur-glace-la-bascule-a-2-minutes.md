@@ -1,0 +1,1 @@
+**Sur glace : qui avait gardé des périodes plus longues repart une fois à 2 minutes ; il peut remonter ensuite, et son choix reste** (JP, 19 déc. 2026 : « Oui, une fois »). js/sur-glace.js `choixDeLAffiche` (le drapeau `deuxMinutes`) ; `check_physique`.
