@@ -10,13 +10,15 @@
  *   À UNE MAIN    un toucher seul (posé et levé dans la même image, 16 ms, 30 ms), et un deuxième doigt qui touche pendant
  *                 que le premier patine.
  *
- * Chaque geste doit produire son effet dans le moteur — l'élan d'une mise en échec, le harpon, un autre joueur à toi, la
- * rondelle qui part — ou, s'il est refusé à cet instant (l'élan qui repose, la rondelle sur ta lame…), un retour que le
- * joueur sent : la vibration du refus. Jamais rien. L'état se lit dans la sauvegarde que la pause écrit (js/physique.js
+ * Chaque geste doit produire son effet dans le moteur — l'élan d'une mise en échec, le harpon, un autre joueur à toi (la
+ * rondelle dans tes patins : le coup de patin qui la pousse), la rondelle qui part — ou, s'il est refusé à cet instant
+ * (l'élan qui repose, la rondelle sur ta lame…), un retour que le joueur sent : la vibration du refus. Jamais rien. L'état se lit dans la sauvegarde que la pause écrit (js/physique.js
  * `figer`) : aucune porte de test dans le jeu. Un essai dont la situation ne permet pas le geste (la rondelle sur ta lame
  * pour une mise en échec aux boutons, un arrêt de jeu) se refait plus tard ; il ne compte pas. Un raté pendant qu'une passe
  * roule vers ton joueur s'imprime à part sans se juger : la prise, le tir sur réception et le une-deux s'y croisent au même
- * instant (un sur une trentaine d'essais le 19 déc. 2026, une prise perdue puis reprise pendant le toucher).
+ * instant (un sur une trentaine d'essais le 19 déc. 2026, une prise perdue puis reprise pendant le toucher). Un raté après que
+ * le jeu t'a changé de joueur sans que tu le demandes (un coéquipier prend la rondelle, la mise en jeu) se refait aussi : le
+ * geste est parti du nouveau joueur, pas de celui qu'on avait lu.
  *
  * Mesuré le 19 déc. 2026 (6 essais par ligne), sur main avant la correction : Échec et Tir touchés dans la même image 0 sur 3
  * et 0 sur 5, Changer 1 sur 6, le rond touché à 8 px 0 sur 5, à une main 4 et 5 sur 6, le deuxième doigt 3 sur 6. Après : tous.
@@ -94,7 +96,7 @@ async function lireEtat() {
     const tirs = e.patineurs.filter(q => q.equipe === eq).reduce((n, q) => n + q.stats.tirs, 0);
     return { t: e.t, tirs, demandes: (e.changesDemandes || {})[eq] || 0, jeu: e.enJeu && !e.arret && !e.mej && !(e.match && (e.match.bagarre || e.match.ronde)), ctl, porteur: R.porteur, passeDe: R.passeDe,
       monPorteur: !!porteur && porteur.equipe === eq, leurPres: !!porteur && porteur.equipe !== eq && moi && Math.hypot(porteur.x - moi.x, porteur.y - moi.y) < 5,
-      recoit: R.passeVers === ctl, auSol: moi ? Math.round(moi.auSol * 100) / 100 : null, harponRepos: moi ? Math.round(moi.harponRepos * 100) / 100 : null,
+      recoit: R.passeVers === ctl, botte: R.patin && R.patin.equipe === eq ? { t: R.patin.t, id: R.patin.id } : null, auSol: moi ? Math.round(moi.auSol * 100) / 100 : null, harponRepos: moi ? Math.round(moi.harponRepos * 100) / 100 : null,
       libre: !!moi && moi.elanRepos <= 0 && moi.harponRepos <= 0 && moi.auSol <= 0 && !moi.aBout, premier: premiersArrives(e, eq)[0] === ctl, nous, vib: window.__vib.length };
   });
 }
@@ -122,10 +124,13 @@ function effet(avant, apres, vibsDepuis) {
   const partie = avant.porteur === avant.ctl && (apres.porteur !== avant.ctl || !!apres.passeDe);
   // la rondelle qui roulait vers toi : poussée du patin sur ta lame (Changer), ou le tir armé pour la réception (Tir)
   const prise = avant.porteur !== avant.ctl && apres.porteur === apres.ctl, arme = Object.values(apres.nous).some(x => x.arme);
+  // LE COUP DE PATIN : la rondelle dans tes patins, Changer la pousse du patin au lieu de changer (`dansLesPatins`, js/sur-glace.js) ;
+  // le juge ne le comptait pas, et le geste fait passait pour raté (Changer dans la même image 3 sur 4, 21 déc. 2026)
+  const pied = !!apres.botte && apres.botte.t > avant.t && (apres.botte.id === avant.ctl || apres.botte.id === apres.ctl);
   const refus = vibsDepuis.includes(REFUS);
   // le tir parti à la prise (le tir sur réception armé pendant le vol) : compté au but, ou la vibration du tir (`HAPTIQUE.tir`) pour un tir d'ailleurs
   const tir = apres.tirs > avant.tirs || vibsDepuis.includes(TIR);
-  return { elan, harpon, change, partie, prise, arme, tir, refus };
+  return { elan, harpon, change, partie, prise, pied, arme, tir, refus };
 }
 const vibsDepuis = n => p.evaluate(k => window.__vib.slice(k), n);
 
@@ -151,7 +156,7 @@ async function ouvrirLeMatch(uneMain) {
 }
 const rond = q => p.evaluate(s => { const r = document.querySelector(`[data-doigt="${s}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q);
 
-const bilan = [], enVol = [];
+const bilan = [], enVol = [], changes = [], patins = [];
 /* Un essai : la situation voulue, le geste, puis ce qu'il a fait. */
 async function essai(nom, cond, geste, attendu) {
   let faits = 0, ok = 0, rate = [], reprises = 0;
@@ -169,7 +174,12 @@ async function essai(nom, cond, geste, attendu) {
     // une passe en route vers toi avant ou après : la prise, le tir sur réception et le une-deux se croisent au même instant ;
     // un raté là s'imprime à part (`enVol`), il ne juge pas la lecture des touchers
     if (!attendu(f, avant) && (avant.recoit || apres.recoit)) { enVol.push(`${nom} : ${JSON.stringify({ ...f, vibs })}`); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
+    // LE JEU T'A CHANGÉ DE JOUEUR entre la lecture et le geste, sans que tu le demandes (un coéquipier prend la rondelle, la
+    // mise en jeu, ton joueur au banc : ce que #608 permet) : le geste est parti du nouveau, et on le lisait sur l'ancien
+    // (à une main, la passe du nouveau porteur passait pour rien, 3 sur 4 au CI, 21 déc. 2026). L'essai se refait.
+    if (!attendu(f, avant) && apres.ctl !== avant.ctl && apres.demandes === avant.demandes && reprises++ < 8) { i--; changes.push(`${nom} : ${avant.ctl} puis ${apres.ctl}`); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     faits++;
+    if (attendu(f, avant) && f.pied && !f.change && !f.prise) patins.push(nom);
     if (attendu(f, avant)) ok++; else rate.push(JSON.stringify({ ...f, avant: { ctl: avant.ctl, recoit: avant.recoit, auSol: avant.auSol }, apres: { ctl: apres.ctl, recoit: apres.recoit, auSol: apres.auSol, harponRepos: apres.harponRepos, porteur: apres.porteur, jeu: apres.jeu, t: +(apres.t - avant.t).toFixed(2) }, vibs }));
     await reprendre();
     for (const id of [...poses.keys()]) await lever(id);
@@ -187,7 +197,7 @@ const sansRondelle = s => !s.monPorteur && s.libre;
 for (const [ms, mot] of [[0, 'dans la même image'], [16, 'en 16 ms'], [30, 'en 30 ms']]) {
   await essai(`Aux boutons, Échec ${mot}, le pouce gauche sur le bâton`, sansRondelle, async () => { await tenirLeBaton(); const r = await rond('echec'); await toucher(2, r.x, r.y, ms); }, f => f.elan || f.refus);
   await essai(`Aux boutons, Tir sans la rondelle (le harpon) ${mot}`, sansRondelle, async () => { await tenirLeBaton(); const r = await rond('tir'); await toucher(2, r.x, r.y, ms); }, f => f.harpon || f.arme || f.tir || f.refus);
-  await essai(`Aux boutons, Changer ${mot}`, s => !s.monPorteur, async () => { await tenirLeBaton(); const r = await rond('changer'); await toucher(2, r.x, r.y, ms); }, f => f.change || f.prise || f.refus);
+  await essai(`Aux boutons, Changer ${mot}`, s => !s.monPorteur, async () => { await tenirLeBaton(); const r = await rond('changer'); await toucher(2, r.x, r.y, ms); }, f => f.change || f.prise || f.pied || f.refus);
 }
 {
   // Le pouce qui tombe juste à côté du rond dessiné (8 px hors du cercle, vers l'extérieur du losange).
@@ -197,7 +207,7 @@ if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-boutons.pn
 
 /* ---------- à une main ---------- */
 await ouvrirLeMatch(true);
-const unGeste = f => f.elan || f.change || f.partie || f.prise || f.arme || f.tir || f.harpon || f.refus;
+const unGeste = f => f.elan || f.change || f.partie || f.prise || f.pied || f.arme || f.tir || f.harpon || f.refus;
 for (const [ms, mot] of [[0, 'dans la même image'], [16, 'en 16 ms'], [30, 'en 30 ms']]) {
   await essai(`À une main, un toucher ${mot}`, () => true, () => toucher(1, 200, 520, ms), unGeste);
 }
@@ -206,6 +216,8 @@ await essai('À une main, un deuxième doigt touche pendant que le premier patin
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.png` });
 
 informer('Les ratés pendant une passe en route vers toi (à part, pas jugés)', enVol.length ? enVol.join(' | ') : 'aucun');
+informer('Les essais refaits : le jeu t\'a changé de joueur entre la lecture et le geste', changes.length ? changes.join(' | ') : 'aucun');
+informer('Les gestes lus comme le coup de patin (la rondelle dans tes patins)', patins.length ? patins.join(' | ') : 'aucun');
 informer('Les essais', bilan.map(x => `${x.nom.replace(/^(Aux boutons|À une main), /, '')} ${x.ok}/${x.faits}`).join(' · '));
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 2).join(' | '));
 await b.close();
