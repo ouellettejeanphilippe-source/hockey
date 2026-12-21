@@ -98,7 +98,7 @@ const mesurer = () => {
 };
 regler(true); const avant = mesurer();
 regler(false); const apres = mesurer();
-informer('la lame (`MANIEMENT`) : sa portée de côté ; sa vitesse, Jeu 1 à 20 ; le gardien : sa demi-largeur', `${MANIEMENT.portee} m ; ${MANIEMENT.vite[0]} à ${MANIEMENT.vite[1]} m/s ; ${GARDIEN.demi} m (1,0 avant)`);
+informer('la lame (`MANIEMENT`) : sa portée de côté ; sa vitesse, Jeu 1 à 20 ; le gardien : sa demi-largeur', `${MANIEMENT.portee} m ; ${MANIEMENT.vite[0]} à ${MANIEMENT.vite[1]} m/s ; ${GARDIEN.demi} m`);
 for (const facon of Object.keys(NOMS)) informer(`l'échappée finie ${NOMS[facon]} : avant ; aujourd'hui`, `${pc(avant[facon].buts)} ; ${pc(apres[facon].buts)} (${apres[facon].tirs} tirs sur ${N})`);
 const m = apres.maniement;
 informer('. Arrêts 8-11 contre 13-16 : droit ; feinte (Y) ; maniement', ['droit', 'feinte', 'maniement'].map(k => `${pc(apres[k].arrets[0])} contre ${pc(apres[k].arrets[1])}`).join(' ; '));
@@ -130,9 +130,10 @@ informer('la conduite, au virage de 90° : le corps à 45° ; la rondelle à 0,3
 
 // Les fourchettes (crédibles, pas des cibles ; JP : *moins arcade*, *feel right*) : une échappée à la LNH finit au but de 25
 // à 35 % du temps (tirs de pénalité et fusillades). Le maniement RAPPORTE, jamais un but sûr ; le tir droit marque parfois
-// (JP : *gardien un peu moins large*), moins qu'au maniement ; un grand gardien et un manieur s'y sentent.
+// (JP : *gardien large comme avant*), bien moins qu'au maniement ; un grand gardien et un manieur s'y sentent.
 borne('l\'échappée finie au maniement', m.buts, 0.2, 0.45);
-borne('. finie droit : parfois, et moins qu\'au maniement', apres.droit.buts, 0.08, m.buts);
+// JP, 20 déc. 2026, sur carte : *gardien large comme avant* : le tir droit passe rarement, c'est la feinte qui le bat
+borne('. finie droit : rarement, bien moins qu\'à la feinte', apres.droit.buts, 0, m.buts / 2);
 borne('. finie par la feinte (Y), jamais un but sûr', apres.feinte.buts, 0, 0.5);
 exiger('. un grand gardien (Arrêts 13 et plus) s\'y laisse moins prendre', m.arrets[1] < m.arrets[0], `${pc(m.arrets[0])} → ${pc(m.arrets[1])}`);
 borne('sous un bâton collé, le maniement coûte parfois la rondelle', apres.perdue, 0.03, 0.25);

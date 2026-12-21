@@ -16,10 +16,11 @@
  *   node scripts/check_cotes100.mjs      (trois secondes)
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
+import fs from 'node:fs';
 import { shard, SAISONS } from './lib/shards.mjs';
 import { copieDeJoueur } from '../js/sim.js';
 import { estD } from '../js/util.js';
-import { alignementDeGlace, lireLAlignement, brutesDuClub, ecartsDuClub, clubSur100, joueurSur100, surCent, CALIBRE, COTES_DU_CLUB } from '../js/cotes-sur-100.js';
+import { alignementDeGlace, lireLAlignement, brutesDuClub, ecartsDuClub, clubSur100, joueurSur100, surCent, CALIBRE, COTES_DU_CLUB, POIDS_OV } from '../js/cotes-sur-100.js';
 
 const jouable = pool => pool.filter(p => p.p === 'F').length >= 9 && pool.filter(estD).length >= 4 && pool.some(p => p.p === 'G');
 const clubs = [];
@@ -38,7 +39,7 @@ const stat = v => { const m = v.reduce((t, x) => t + x, 0) / v.length; return [m
 const mesure = {};
 for (const k of ['att', 'def', 'gar', 'vit', 'rob', 'ppJoueurs', 'pk']) mesure[k] = stat(clubs.map(c => c.b[k]));
 // l'OV se combine des écarts types aux constantes remesurées
-const zs = clubs.map(c => { const z = k => (c.b[k] - mesure[k][0]) / mesure[k][1]; return 0.4 * z('att') + 0.35 * z('def') + 0.25 * z('gar'); });
+const zs = clubs.map(c => { const z = k => (c.b[k] - mesure[k][0]) / mesure[k][1]; return POIDS_OV.att * z('att') + POIDS_OV.def * z('def') + POIDS_OV.gar * z('gar'); });
 mesure.ov = stat(zs);
 const arrondi = ([m, et]) => `[${+m.toFixed(2)}, ${+et.toFixed(3)}]`;
 informer('le calibrage remesuré (à recopier dans `CALIBRE` s\'il a dérivé)', Object.entries(mesure).map(([k, v]) => `${k}: ${arrondi(v)}`).join(', '));
@@ -59,7 +60,7 @@ borne('le pire club de l\'histoire', ov[0], 55, 69);
 borne('le 1 % du haut', q(0.99), 88, 96);
 const joueurs = clubs.flatMap(c => [...c.lu.trios.flat().map(j => joueurSur100(j, 'F')), ...c.lu.paires.flat().map(j => joueurSur100(j, 'D')), ...(c.lu.gardien ? [joueurSur100(c.lu.gardien, 'G')] : [])]);
 const ovJ = joueurs.map(j => j.ov), cotesJ = joueurs.flatMap(j => j.cotes.map(x => x[1]));
-exiger('chaque cote d\'un joueur est entre 40 et 99', [...ovJ, ...cotesJ].every(x => x >= 40 && x <= 99), `${Math.min(...ovJ, ...cotesJ)} à ${Math.max(...ovJ, ...cotesJ)}`);
+exiger('chaque cote d\'un joueur est entre 40 et 99', [...ovJ, ...cotesJ].every(x => x >= 40 && x <= 99), `${[...ovJ, ...cotesJ].reduce((a, x) => Math.min(a, x), 99)} à ${[...ovJ, ...cotesJ].reduce((a, x) => Math.max(a, x), 40)}`);   // reduce : un étalement de toutes les cotes dépasse la pile
 const ovJt = ovJ.slice().sort((a, b) => a - b);
 informer('l\'OV des joueurs alignés : 10 %, la médiane, 90 %, le meilleur', [ovJt[Math.floor(ovJt.length * 0.1)], ovJt[Math.floor(ovJt.length / 2)], ovJt[Math.floor(ovJt.length * 0.9)], ovJt[ovJt.length - 1]].join(' · '));
 
@@ -105,15 +106,35 @@ for (const [s, t, d0] of [['1984-85', 'EDM', 1980], ['1976-77', 'MTL', 1970]]) {
 }
 // LA DYNASTIE (20 déc. 2026) : depuis que le 4e trio compte (l'alignement d'un vrai match), les Oilers de 1984-85 sont 6e de
 // leur décennie, à égalité avec les Flyers de la même saison ; leur époque, c'est la dynastie : au moins trois des cinq
-// premiers clubs des années 1980 sont des Oilers.
-const annees80 = clubs.filter(x => an(x.s) >= 1980 && an(x.s) < 1990).sort((p, q) => q.c.ov - p.c.ov).slice(0, 5);
-exiger('les Oilers tiennent au moins trois des cinq premières places des années 1980', annees80.filter(x => x.t === 'EDM').length >= 3, annees80.map(x => `${x.s} ${x.t} ${x.c.ov}`).join(', '));
+// premiers clubs des années 1980 sont des Oilers. LES ÉGALITÉS (JP, 20 déc. 2026 : *compter les égalités*) : une place se
+// compte comme `rangs` la compte ailleurs dans ce script, 1 + les clubs strictement meilleurs ; couper la liste à cinq
+// tirait au sort dans une égalité (le gardien à la moitié de l'OV : quatre clubs à 90, dont deux Oilers, derrière deux à 91).
+const annees80 = clubs.filter(x => an(x.s) >= 1980 && an(x.s) < 1990);
+const cinqPremiers = annees80.filter(c => rangs(c, annees80) <= 5).sort((p, q) => q.c.ov - p.c.ov);
+exiger('les Oilers tiennent au moins trois des cinq premières places des années 1980 (les égalités comptées comme les rangs)', cinqPremiers.filter(x => x.t === 'EDM').length >= 3, cinqPremiers.map(x => `${x.s} ${x.t} ${x.c.ov} (${rangs(x, annees80)}e)`).join(', '));
 const source = (s, t) => (clubs.find(x => x.s === s && x.t === t) || { c: { source: {} } }).c.source.pp;
 exiger('le PP vient des vraies stats du club dès 1977-78, des joueurs avant', source('1984-85', 'EDM') === 'club' && source('1976-77', 'MTL') === 'joueurs', `${source('1984-85', 'EDM')}, ${source('1976-77', 'MTL')}`);
 const tri = clubs.slice().sort((a, b) => b.c.ov - a.c.ov);
 informer('les cinq premiers de l\'histoire', tri.slice(0, 5).map(dire).join(' | '));
 informer('les trois derniers', tri.slice(-3).map(dire).join(' | '));
 for (const [s, t] of [['1995-96', 'DET'], ['2023-24', 'SJS'], ['1981-82', 'NYI']]) { const c = clubs.find(x => x.s === s && x.t === t); if (c) informer(`${s} ${t}`, dire(c)); }
+// L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP : un grand gardien vole les matchs, *Oui, comme NHL 94* ; c'est
+// l'OV qui doit le dire, `POIDS_OV`). Les 33 paires de scripts/mesure_ov_glace.mjs, jouées 24 fois chacune (gardées dans
+// scripts/lib/paires_ov_glace.json : 792 matchs, quarante minutes, trop pour le CI ; à remesurer quand le moteur bouge) :
+// l'écart d'OV sur 100 prédit la part des victoires mieux que l'OV d'avant (0,40 ATT, 0,35 DEF, 0,25 GAR : 0,82 ; 0,86
+// maintenant, sur le moteur de #620), et Detroit 1993-94 contre Montréal (Patrick Roy) se lit comme un duel serré.
+{
+  const M = JSON.parse(fs.readFileSync(new URL('./lib/paires_ov_glace.json', import.meta.url), 'utf8'));
+  const de = (s, t) => clubs.find(x => x.s === s && x.t === t);
+  const L = M.paires.map(q => ({ ...q, A: de(q.s, q.a), B: de(q.s, q.b) })).filter(q => q.A && q.B);
+  const correl = (x, y) => { const n = x.length, mx = x.reduce((t, v) => t + v, 0) / n, my = y.reduce((t, v) => t + v, 0) / n; let sxy = 0, sx = 0, sy = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sx += (x[i] - mx) ** 2; sy += (y[i] - my) ** 2; } return sxy / Math.sqrt(sx * sy); };
+  const avant = c => { const z = ecartsDuClub(c.b); return 0.4 * z.att + 0.35 * z.def + 0.25 * z.gar; };
+  const p = L.map(q => q.p), rAvant = correl(L.map(q => avant(q.A) - avant(q.B)), p), rIci = correl(L.map(q => q.A.c.ov - q.B.c.ov), p);
+  exiger('les 33 paires de la mesure sont toutes des clubs jouables', L.length === 33, `${L.length} sur ${M.paires.length}`);
+  borne(`l'écart d'OV sur 100 prédit la victoire à Sur glace mieux qu'avant (${M.paires.length} paires, ${M.matchs} matchs chacune ; l'OV d'avant : ${rAvant.toFixed(3)})`, rIci, rAvant + 0.03, 1);
+  const D = L.find(q => q.s === '1993-94' && q.a === 'DET' && q.b === 'MTL');
+  borne(`Detroit 1993-94 contre Montréal se lit comme un duel serré (Detroit gagne ${Math.round(100 * D.p)} % à Sur glace ; l'écart d'OV, ${D.A.c.ov} contre ${D.B.c.ov})`, D.A.c.ov - D.B.c.ov, -3, 3);
+}
 // LE TRAIT VITESSE SE LIT (20 déc. 2026) : js/traits.js rend { cle, niveau } ; cherché sous `key`, il n'avait jamais joué à Sur glace.
 {
   const vites = clubs.filter(c => c.s === '2023-24').flatMap(c => [...c.lu.trios.flat(), ...c.lu.paires.flat()]).filter(j => j.vitesse).length;

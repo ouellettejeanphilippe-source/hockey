@@ -38,6 +38,7 @@ import { actionsDisponibles, photoDeFond } from './actions.js';
 import { appliquerClub, nomDuClub } from './club.js';
 import { brancherBilan, teamLabel, teamShort, tagCourt } from './bilan.js';
 import { activerSons, jouerSon } from './sons.js';
+import { pleinEcran } from './plein-ecran.js';
 import { brancherRetour } from './pile.js';
 import { brancherGlisser } from './glisser.js';
 import { brancherManette } from './manette.js';
@@ -130,6 +131,8 @@ export const G = {
   /* Les effets sonores du plateau (js/sons.js). Une préférence d'affichage,
      pas un réglage de partie : couper le son ne change rien à ce qui est joué. */
   sons: true,
+  /* Le plein écran dans le navigateur (js/plein-ecran.js ; JP, 20 déc. 2026). Éteint tant qu'on ne l'a pas demandé. */
+  pleinEcran: false,
   /*
    * LE NIVEAU DE L'ADVERSAIRE SUR TABLE (S75). Une préférence, comme les sons :
    * elle ne touche ni au repêchage ni au tournoi déjà joué, seulement à la
@@ -625,7 +628,7 @@ export function saveOpts() {
   try {
     localStorage.setItem('cap82_opts', JSON.stringify({
       statsProrata: G.statsProrata, salaryMode: G.salaryMode, mode: G.mode, epoque: G.epoque,
-      repechage: G.repechage, franchise: G.franchise, palette: G.palette, bonus: G.bonus, sons: G.sons, niveauTable: G.niveauTable, formatTable: G.formatTable,
+      repechage: G.repechage, franchise: G.franchise, palette: G.palette, bonus: G.bonus, sons: G.sons, pleinEcran: G.pleinEcran, niveauTable: G.niveauTable, formatTable: G.formatTable,
       onlyFit: G.onlyFit, sortBy: G.sortBy, poolView: G.poolView,
     }));
   } catch { /* ignore */ }
@@ -641,6 +644,7 @@ function loadOpts() {
     if (o.poolView === 'POS' || o.poolView === 'LIST') G.poolView = o.poolView;
     if (PALETTES.includes(o.palette)) G.palette = o.palette;
     if (typeof o.sons === 'boolean') G.sons = o.sons;
+    if (typeof o.pleinEcran === 'boolean') G.pleinEcran = o.pleinEcran;
     if (o.niveauTable === 'RECRUE' || o.niveauTable === 'PRO') G.niveauTable = o.niveauTable;
     if (o.formatTable === 'COMPLET' || o.formatTable === 'ECLAIR') G.formatTable = o.formatTable;
     // Un mode disparu (l'ancien « Par unité ») retombe sur le classique.
@@ -1154,6 +1158,7 @@ async function boot() {
     appliquerPalette();
     poserLeClub();
     activerSons(G.sons);
+    pleinEcran(G.pleinEcran);
     // LA SAUVEGARDE EN LIGNE (js/synchro.js) : ce qu'un autre appareil a envoyé se reçoit avant le menu, et la page se recharge
     // sur elle. GitHub lent ne retient pas le jeu : trois secondes au plus, puis la passe finit derrière.
     // Ouvert par le lien d'un code QR (js/synchro.js `lienPourBrancher`) : le jeton s'efface de l'adresse avant tout, puis
@@ -1576,6 +1581,7 @@ export function setOption(key, val) {
     return;
   }
   else if (key === 'sons') { G.sons = val === 'on'; activerSons(G.sons); }
+  else if (key === 'pleinEcran') { G.pleinEcran = val === 'on'; pleinEcran(G.pleinEcran, true); }
   else if (key === 'niveauTable') G.niveauTable = val === 'PRO' ? 'PRO' : 'RECRUE';
   else if (key === 'formatTable') G.formatTable = val === 'ECLAIR' ? 'ECLAIR' : 'COMPLET';
   else if (key === 'stats') G.statsProrata = val === 'prorata';
