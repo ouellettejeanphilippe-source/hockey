@@ -89,19 +89,77 @@ SEED_SEASONS = [
 ]
 
 
-def api(path, params, tries=4):
+# L'API stats/rest refuse depuis decembre 2026 les requetes d'avant (HTTP 400, « Unsupported request ») : elle veut
+# isAggregate et isGame, la saison bornee (seasonId<=X and seasonId>=X : « SEASON » sinon), des pages de PAGE lignes au
+# plus avec start (« PARAM » sinon, limit -1 compris) et un tri en JSON compact qui finit par l'identifiant (« SORT »
+# sinon). Les appels gardent leur forme d'avant (limit -1, sort="points", seasonId=X) : `api` les traduit.
+PAGE = 100
+PAUSE = 0.25   # s entre deux pages : l'API est publique, on ne la martele pas
+ECHECS = []    # les points qui ont echoue (refus ou reseau) : un resume de saison refuse arrete le build
+
+
+def _saison_bornee(exp):
+    """« seasonId=X and gameTypeId=2 » -> « gameTypeId=2 and seasonId<=X and seasonId>=X » : l'ordre compte aussi ici."""
+    parts = [s.strip() for s in (exp or "").split(" and ") if s.strip()]
+    saisons = [m.group(1) for s in parts for m in [re.fullmatch(r"seasonId=(\d{8})", s)] if m]
+    types = [s for s in parts if s.startswith("gameTypeId")]
+    reste = [s for s in parts if s not in types and not re.fullmatch(r"seasonId=\d{8}", s)]
+    bornes = [f"seasonId<={x} and seasonId>={x}" for x in saisons]
+    return " and ".join(types + bornes + reste)
+
+
+def _tri(path, sort):
+    """Le tri en JSON compact : la propriete demandee, croissante, puis l'identifiant (le joueur, ou le club pour team/*)."""
+    cle = "teamId" if path.startswith("team/") else "playerId"
+    # croissant, comme le tri simple d'avant (l'ordre des lignes fait les rangs a egalite : `md`, `mr`, js/ratings.js)
+    ordre = [] if not sort or sort == cle else [{"property": sort, "direction": "ASC"}]
+    ordre.append({"property": cle, "direction": "ASC"})
+    return json.dumps(ordre, separators=(",", ":"))
+
+
+def _page(path, params, tries):
     url = f"{BASE}/{path}?" + urllib.parse.urlencode(params)
     for attempt in range(tries):
         try:
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=90) as r:
-                return json.loads(r.read().decode("utf-8")).get("data", [])
+                return json.loads(r.read().decode("utf-8"))
         except Exception as e:
             if attempt == tries - 1:
-                print(f"    echec {path}: {e}", file=sys.stderr)
-                return []
+                corps = ""
+                if isinstance(e, urllib.error.HTTPError):
+                    try:
+                        corps = " " + e.read()[:120].decode("utf-8", "replace")
+                    except Exception:
+                        pass
+                print(f"    echec {path}: {e}{corps}", file=sys.stderr)
+                ECHECS.append(path)
+                return None
             time.sleep(2 * (attempt + 1))
-    return []
+    return None
+
+
+def api(path, params, tries=4):
+    """Les lignes `data` d'un point de l'API ; toutes les pages, si `limit` vaut -1."""
+    if path == "team":
+        d = _page(path, params, tries)
+        return (d or {}).get("data", [])
+    # l'ordre compte (« CANONICAL_ORDER » sinon) : isAggregate, isGame, start, limit, sort, puis les filtres
+    tout = params.get("limit", -1) == -1
+    limite = PAGE if tout else min(int(params["limit"]), PAGE)
+    filtres = {k: (_saison_bornee(v) if k == "cayenneExp" else v) for k, v in params.items() if k not in ("limit", "sort", "start")}
+    lignes, start = [], int(params.get("start", 0))
+    while True:
+        p = {"isAggregate": "false", "isGame": "false", "start": start, "limit": limite, "sort": _tri(path, params.get("sort")), **filtres}
+        d = _page(path, p, tries)
+        if d is None:
+            return []
+        data = d.get("data", [])
+        lignes.extend(data)
+        start += len(data)
+        if not tout or not data or start >= (d.get("total") or 0):
+            return lignes
+        time.sleep(PAUSE)
 
 
 def fetch_season(year, min_gp):
@@ -534,6 +592,10 @@ def main():
 
         print(f"{label}  ...", end=" ", flush=True)
         skaters, goalies, realtime, avantages = fetch_season(year, args.min_gp)
+        # L'API QUI REFUSE N'EST PAS UNE SAISON VIDE (20 dec. 2026) : ses requetes d'avant rendaient 400, le build lisait
+        # « aucune donnee » et l'Action du lundi restait verte sans rien recevoir.
+        if not skaters and not goalies and {"skater/summary", "goalie/summary"} & set(ECHECS):
+            sys.exit(f"\n{label} : l'API a refuse les resumes de la saison ({', '.join(sorted(set(ECHECS)))}). Rien n'est ecrit.")
         if not skaters and not goalies:
             print("aucune donnee (saison annulee ou a venir)")
             continue

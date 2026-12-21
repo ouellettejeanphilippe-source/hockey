@@ -9,6 +9,7 @@ import { MODES, modeDe, casesDuMode, REROLLS } from './sim.js';
 import { ouvrirChoix } from './gerant.js';
 import { identitesOffertes, IDENTITES } from './identites.js';
 import { esc, auHasard as rnd } from './util.js';
+import { pleinEcranPossible, installeEnPleinEcran } from './plein-ecran.js';
 import { $, G, normRepechage, openModal, signes } from './game.js';
 
 /* =====================================================================
@@ -172,6 +173,7 @@ export function syncOptionsUI() {
     poolView: G.poolView,
     palette: G.palette,
     sons: G.sons ? 'on' : 'off',
+    pleinEcran: G.pleinEcran ? 'on' : 'off',
     niveauTable: G.niveauTable,
     formatTable: G.formatTable,
     format: M.format,
@@ -184,6 +186,9 @@ export function syncOptionsUI() {
     effectif: document.body.dataset.effectif || 'F',
   };
   // L'essai sur table ouvre le plateau : il n'a de sens que dans Sur table (le menu a sa propre exhibition, au vrai moteur).
+  // Le plein écran ne se montre que là où le navigateur le sait faire, et pas dans le jeu installé qui s'y ouvre déjà (js/plein-ecran.js).
+  const pe = document.querySelector('#optionsModal [data-opt="pleinEcran"]');
+  if (pe) pe.closest('.opt-row').hidden = !pleinEcranPossible() || installeEnPleinEcran();
   const ex = $('npExhibition');
   if (ex) ex.closest('.opt-row').hidden = src.bonus !== 'TABLE';
   const format = document.querySelector('#partieModal .np-format');

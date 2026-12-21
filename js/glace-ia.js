@@ -15,8 +15,9 @@
  *   l'équipe sans elle    la même formation, sa table de défense : qui chasse tient le poste de la rondelle, les
  *                         autres se partagent le reste (chez nous l'essaim ou la boîte, chez eux le 2-1-2 ou le
  *                         1-2-2, selon la stratégie) et chacun couvre l'adversaire qui est dans la zone de son poste
- *   les stratégies        `STRATEGIES` : équilibrée, offensive, défensive — l'échec avant, la défense de zone, l'attaque
- *                         (la surcharge ou deux au filet), combien les défenseurs pincent
+ *   les stratégies        `STRATEGIES` : équilibrée, échec avant agressif, la trappe, défensive — l'échec avant (deux qui
+ *                         pressent, un qui ralentit devant quatre en zone neutre), la défense de zone, combien les
+ *                         défenseurs pincent
  *   la mise en jeu        le centre presse le bouton autour de la chute, à un hasard près (`MISE`), le bâton vers le
  *                         coéquipier où il veut l'envoyer : son défenseur le plus souvent, sinon l'ailier de la bande
  *   les tirs de barrage   le tireur fonce et lance de l'enclave (le tir de punition pareil)
@@ -127,19 +128,34 @@ function couloirOuvert(x0, y0, x1, y1, adv, marge = 1.2, jusqua = 1, depuis = 0.
  * avec la vitesse de l'attaquant (il recule avant qu'on le dépasse, pas après) ; quand la règle le tire en arrière, il
  * glisse aussi vers le couloir de cet attaquant. `marge` : la profondeur qu'il peut laisser de plus (pincer en zone).
  */
-export const ECART_D = { base: 5, parVitesse: 1.6, couloir: 0.5 };
+// 8 et 2 depuis le 21 déc. 2026 (5 et 1,6 à la tranche 2 de la V39 ; 3 et 1,2 avant) : refusionnée avec les stratégies de #609, les
+// échappées accordées à l'humain simulé, 60 matchs, l'Équilibrée 2,8 sur main, 1,7 à 7 et 1,6, 1,5 à 8 et 2.
+export const ECART_D = { base: 8, parVitesse: 2, couloir: 0.5 };
 /*
  * LES STRATÉGIES D'ÉQUIPE (JP, 2 nov. : *des joueurs qui se positionnent à de vrais endroits de systèmes défensifs, avec
- * des stratégies à la NHL*) : trois réglages d'un club, comme dans les jeux de la LNH — l'échec avant (1-2-2, 2-1-2),
- * la défense de zone (l'essaim : le défenseur fort au coin, l'autre devant le filet, le centre bas,
- * l'ailier fort à la pointe, le faible dans l'enclave haute ; la boîte : tout le monde serré devant le filet),
- * l'attaque (la surcharge du côté de la rondelle, ou deux au filet), et combien les défenseurs pincent à la bleue.
+ * des stratégies à la NHL* ; le 20 déc. 2026, sur carte : *4 stratégies*). Trois réglages d'un club : l'échec avant —
+ * le 2-1-2 ; le 1-2-2 (un seul presse chez eux) ; **agressif** (deux avants pressent le porteur jusque dans son coin, les
+ * défenseurs pincent à leur bleue, `AGRESSIF`) ; **la trappe** (hors de notre zone, l'avant le plus près ralentit le
+ * porteur en le contenant, les quatre autres bouchent la zone neutre, `TRAPPE`) —, la défense de zone (l'essaim : le
+ * défenseur fort au coin, l'autre devant le filet, le centre bas, l'ailier fort à la pointe, le faible dans l'enclave
+ * haute ; la boîte : tout le monde serré devant le filet), et combien les défenseurs pincent à la bleue en attaque.
+ * L'Offensive (deux avants au filet) est partie le 20 déc. 2026 : mesurée, elle ne changeait rien qui sorte du bruit.
  */
 export const STRATEGIES = {
-  equilibree: { echecAvant: '2-1-2', zone: 'essaim', attaque: 'surcharge', pince: 1 },
-  offensive: { echecAvant: '2-1-2', zone: 'essaim', attaque: 'filet', pince: 6 },
-  defensive: { echecAvant: '1-2-2', zone: 'boite', attaque: 'surcharge', pince: 0.5 },
+  equilibree: { echecAvant: '2-1-2', zone: 'essaim', pince: 1 },   // 3 avant la V39 (tranche 2) : ses défenseurs pinçaient, et les échappées en naissaient
+  echecAvant: { echecAvant: 'agressif', zone: 'essaim', pince: 3 },
+  trappe: { echecAvant: 'trappe', zone: 'essaim', pince: 0.5 },
+  defensive: { echecAvant: '1-2-2', zone: 'boite', pince: 0.5 },
 };
+/*
+ * LA TRAPPE (`TRAPPE`, en unités de zone, js/formation.js) : la rondelle hors de notre zone et à eux, les deux avants qui
+ * ne ralentissent pas se tiennent à `avants` (près du centre), à `large` de l'axe, ou au milieu un peu plus bas
+ * (`centre`) ; les deux défenseurs juste devant notre bleue (`defenseurs`), à `dLarge` de l'axe.
+ * L'ÉCHEC AVANT AGRESSIF (`AGRESSIF`) : la rondelle à eux dans leur zone, les défenseurs tiennent leur bleue en dedans
+ * (`bleue`), le deuxième avant presse aussi, le troisième reste haut, à `haut` au plus (le 2-1-2 qui presse).
+ */
+const TRAPPE = { avants: -0.05, large: 0.6, centre: -0.22, defenseurs: -0.52, dLarge: 0.32 };
+const AGRESSIF = { bleue: 0, haut: 0.75 };
 /*
  * LA SORTIE DE ZONE (2 nov. 2026 ; JP : *dix joueurs qui courent*) : le défenseur qui reprend la rondelle derrière son
  * filet, sans personne sur lui à `attenteLibre` m, l'y garde `attente` s, le temps que les siens se placent ; il passe
@@ -164,10 +180,10 @@ const strategieDe = (etat, eq) => STRATEGIES[etat.equipes[eq].strategie] || STRA
  * minutes de punition), les tirs que ses gardiens recevaient par match. Chacun un écart à la moyenne des clubs, borné à
  * ±`borne`. Il déplace des seuils de décision, jamais une cote : un club qui lançait tire de plus loin (la distance du
  * bon tir et du tir pressé, × 1 + `tir` × son écart), un club qui frappait s'élance de plus loin et moins vite
- * (`charge`) ; un club qui accordait `defensif` de tirs de moins que la moyenne joue la stratégie défensive (il tient sa
- * zone), un qui lançait `offensif` de plus, l'offensive. `mots` : à `net` de la moyenne, le style se dit sur l'affiche.
+ * (`charge`) ; un club qui accordait `defensif` de tirs de moins que la moyenne joue la défensive (il tient sa zone), ou la
+ * trappe s'il lançait aussi `trappe` de moins (il attendait l'erreur) ; un qui lançait `offensif` de plus, l'échec avant. `mots` : à `net` de la moyenne, le style se dit sur l'affiche.
  */
-const STYLE = { borne: 0.3, tir: 2, charge: 1.2, defensif: -0.07, offensif: 0.07, net: 0.07 };
+const STYLE = { borne: 0.3, tir: 2, charge: 1.2, defensif: -0.07, offensif: 0.07, trappe: -0.03, net: 0.07 };
 const SANS_STYLE = { tir: 0, frappe: 0, contre: 0 };
 const styleDe = (etat, eq) => etat.equipes[eq].style || SANS_STYLE;
 /** Le style du club `tag` lu dans les joueurs de sa saison (le shard) : { tir, frappe, contre, strategie, mots }. */
@@ -186,7 +202,7 @@ export function styleDuClub(tag, joueurs) {
   };
   const tir = ecart('tirs'), contre = ecart('contre');
   const frappe = clubs.some(c => c.frappe > 0) ? ecart('frappe') : ecart('pim');
-  const strategie = contre <= STYLE.defensif ? 'defensive' : tir >= STYLE.offensif ? 'offensive' : 'equilibree';
+  const strategie = contre <= STYLE.defensif ? (tir <= STYLE.trappe ? 'trappe' : 'defensive') : tir >= STYLE.offensif ? 'echecAvant' : 'equilibree';
   const mots = [tir >= STYLE.net && 'lance', frappe >= STYLE.net && 'frappe', contre <= -STYLE.net && 'tient sa zone'].filter(Boolean);
   return { tir, frappe, contre, strategie, mots };
 }
@@ -196,7 +212,7 @@ export function styleDuClub(tag, joueurs) {
  * passés, à 8,9 m/s contre 5,4 : ils reculaient à reculons. Le porteur qui vient à `RECULONS` m/s ou plus, le défenseur se
  * retourne et patine de face. Essayé par-dessus et écarté : un écart plus grand (`ECART_D` 4 et 1,7), sans effet mesuré.
  */
-const RECULONS = 0.5 * PATIN.vMax;   // m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
+const RECULONS = 0.4 * PATIN.vMax;   // 0,4 depuis le 21 déc. 2026 (0,5 à la tranche 2 de la V39, 0,68 avant) ; m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
 const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défenseur qui contient le porteur, m (et par m/s du porteur)
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
@@ -206,8 +222,9 @@ const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défe
  * de l'axe au plus. (Le turbo, qu'il pressait distancé, est parti le 17 déc. 2026.)
  */
 const REPLI = { depuis: LIGNE_BUT, marge: 0.5, devant: 2.5, couloir: 0.5, large: 8 };
-// LE DÉFENSEUR PRUDENT (V39) : la rondelle libre à plus de `libre` m dans leur zone, il ne la chasse pas.
-const PRUDENT = { libre: 4 };
+// LE DÉFENSEUR PRUDENT (V39) : la rondelle libre à plus de `libre` m dans leur zone, il ne la chasse pas (4 à la tranche 2 ; 0, dès
+// leur bleue, depuis le 21 déc. 2026 : refusionné avec #609, 4 laissait 2,5 échappées par match à l'Équilibrée).
+const PRUDENT = { libre: 0 };
 function duBonCote(cible, a, u, adv, marge = 0) {
   let plusLoin = null;
   for (const o of adv) if (!plusLoin || u(o.x) < u(plusLoin.x)) plusLoin = o;
@@ -502,6 +519,31 @@ const chargeDuTir = dBut => clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.charge
  * `harponMarge` m `harpon` fois sur un, et s'élance à `charge` m au plus (un club qui frappe, plus loin).
  */
 const CHASSE_IA = { arrivee: 2.2, reculPres: 8, reculCap: 0.2, devant: 0.7, dos: 0.3, dosPres: 3.5, dosLent: 0.25, leve: 0.3, harponMarge: 0.3, harpon: 0.5, charge: 2.6 };
+/*
+ * LE TEMPS DE LECTURE (20 déc. 2026 ; JP, sur carte : *un court temps de lecture*, « moins arcade »). Mesuré avant : à la
+ * réception d'une passe, un adversaire était sur le receveur en 0,28 s, et une possession durait 2,4 s (≈ 4,8 s dans
+ * NHL 94). Pendant `duree` s après une prise (`s.priseT`, js/physique.js), le chasseur lit le jeu au lieu de foncer : il se
+ * place entre le porteur et son filet, à la distance où il était, sans fermer l'écart ; déjà à `pres` m de lui, il presse
+ * comme avant. Ni harpon ni mise en échec pendant la lecture — scripts/mesure_lecture.mjs.
+ */
+export const LECTURE = { duree: 0.45, pres: 1.6, portee: 6, approche: 1 };
+/*
+ * Celui qu'on lit, ou null : le porteur adverse qui l'a prise il y a moins de `duree` s ; ou, la passe en route, son receveur
+ * quand on n'y sera pas avant elle (la couper reste permis). Déjà à `pres` m de lui, on presse comme avant. Mesuré : le
+ * chasseur courait la passe et arrivait lancé à la réception (un adversaire à 2,5 m du receveur en 0,35 s, l'erre portant
+ * ~2 m même en freinant) — lire seulement à la prise ne changeait rien.
+ */
+function lecture(etat, s, porteur, adv, tempsVers) {
+  if (!LECTURE.duree) return null;
+  const R = etat.rondelle;
+  let lu = null;
+  if (porteur) lu = porteur.equipe !== s.equipe && etat.t - (porteur.priseT ?? -Infinity) < LECTURE.duree ? porteur : null;
+  else if (R.passeVers) {
+    const r = adv.find(o => o.id === R.passeVers), v = hyp(R.vx, R.vy);
+    if (r && v > 0.5 && tempsVers(s) > hyp(r.x - R.x, r.y - R.y) / v) lu = r;
+  }
+  return lu && hyp(lu.x - s.x, lu.y - s.y) > LECTURE.pres ? lu : null;
+}
 /*
  * PASSER ? (`PASSE_IA`) Chaque coéquipier debout, de `pres` à `loin` m, la ligne ouverte (`couloir` m) et sûre, pas hors-jeu,
  * reçoit une note : ouvert (personne à `ouvert` m), plus `avance` par mètre gagné vers le filet, moins `distance` par mètre de
@@ -862,10 +904,22 @@ function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
     if (forme.serre && ru < -0.5) { pc *= FORME.serre; pu = Math.max(-1.42, pu - FORME.serreProf); }
     return { role: r, u: pu, c: pc };
   });
+  const pres = postes.slice().sort((p, q) => hyp(p.u - ru, (p.c - rc) * 0.6) - hyp(q.u - ru, (q.c - rc) * 0.6))[0];
   if (forme.prudent && ru > 0.5) {
-    const pres = postes.slice().sort((p, q) => hyp(p.u - ru, (p.c - rc) * 0.6) - hyp(q.u - ru, (q.c - rc) * 0.6))[0];
     for (const p of postes) if (p !== pres) p.u = p.role[0] === 'D' ? p.u - FORME.prudentD : Math.min(p.u, FORME.prudentF);
   }
+  // LA TRAPPE : le poste de la rondelle ralentit ; les quatre autres bouchent la zone neutre.
+  if (forme.trappe && ru > -0.5) {
+    for (const p of postes) {
+      if (p === pres) continue;
+      const cote = p.role === 'AG' || p.role === 'DG' ? -1 : p.role === 'AD' || p.role === 'DD' ? 1 : 0;
+      if (p.role[0] === 'D') { p.u = TRAPPE.defenseurs; p.c = cote * TRAPPE.dLarge; }
+      else if (cote) { p.u = TRAPPE.avants; p.c = cote * TRAPPE.large; }
+      else { p.u = TRAPPE.centre; p.c = 0; }
+    }
+  }
+  // L'ÉCHEC AVANT AGRESSIF : les défenseurs tiennent leur bleue en dedans, le troisième avant reste haut (`haut`).
+  if (forme.agressif && ru > 0.5) for (const p of postes) if (p !== pres) p.u = p.role[0] === 'D' ? Math.max(p.u, AGRESSIF.bleue) : Math.min(p.u, AGRESSIF.haut);
   postes = postes.map(p => ({ role: p.role, x: a * enMetres(p.u), y: a * p.c * (W / 2) }));
   // Six patineurs (le gardien retiré) : le sixième devant leur filet.
   if (miens.length > postes.length) postes.push({ role: 'X', x: a * enMetres(FORME.sixieme), y: 0 });
@@ -956,11 +1010,6 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
       const tous = formationDe(s, a, 'attaque', porteur, [[porteur, porteur], [auFiletF, E], [lance, ouLance]], miens);
       cible = lance === s ? ouLance : tous[s.id] || { x: s.x, y: s.y };
       if (auFiletF === s) cible = ecran = E;
-      else if (E && strategieDe(etat, s.equipe).attaque === 'filet' && s.poste !== 'D') {
-        // À l'attaque « filet », un deuxième avant devant le gardien : celui dont le poste en est le plus près.
-        const second = miens.filter(m => m !== porteur && m !== auFiletF && m.poste !== 'D' && tous[m.id]).sort((p, q) => hyp(tous[p.id].x - E.x, tous[p.id].y - E.y) - hyp(tous[q.id].x - E.x, tous[q.id].y - E.y))[0];
-        if (second === s) cible = { x: but.x - a * 2.2, y: -Math.sign(E.y || porteur.y || 1) * 1.4 };
-      }
       // Celui dont le poste est devant le filet y reste (le retour, la déviation) ; les autres s'ouvrent dans leur zone.
       const devantLeFilet = hyp(but.x - cible.x, but.y - cible.y) < OUVRIR.filet;
       if (cible !== ecran && tous[s.id] === cible && !devantLeFilet) cible = souvrir(cible, tous, porteur, adv);
@@ -1029,13 +1078,34 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // y va plutôt (le retour, l'écran) ; le premier chasse toujours.
   const attaqueLibre = !porteur && R.dernier && R.dernier.equipe === s.equipe && u(R.x) > BLEUE;
   const versLeFilet = attaqueLibre && rang === 1 && s.poste !== 'D' && plusPresDuFilet(etat, s, miens, a);
+  // L'ÉCHEC AVANT (`STRATEGIES`) : agressif, le porteur dans sa zone, le deuxième avant presse aussi ; la trappe, le porteur
+  // hors de notre zone, l'avant le plus près le ralentit (il le contient) et les autres bouchent la zone neutre.
+  const st = strategieDe(etat, s.equipe), leurs = porteur && porteur.equipe !== s.equipe && !desavantage && !recul;
+  const agressif = leurs && st.echecAvant === 'agressif' && u(R.x) > BLEUE;
+  const trappe = leurs && st.echecAvant === 'trappe' && !notreZone;
+  const deuxieme = agressif ? ordre.find(m => m !== ordre[0] && m.poste !== 'D') : null;
+  const ralentit = trappe ? ordre.find(m => m.poste !== 'D') || ordre[0] : null;
   // LE DÉFENSEUR PRUDENT (V39, tranche 2 ; JP, 20 déc. 2026 : *environ une échappée par club et par match*) : la rondelle
   // libre au fond de leur zone (un retour, un tir dévié), il la laisse aux avants et tient la bleue. Mesuré : les échappées
   // naissaient d'abord d'un tir ou d'un vol chez eux, les défenseurs encore lancés vers leur filet à eux, à 5 m/s.
   const prudent = s.poste === 'D' && !porteur && u(R.x) > BLEUE + PRUDENT.libre && miens.some(m => m.poste !== 'D' && m.auSol <= 0);
+  // Il vaut dans chaque stratégie : il ne joue que sur la rondelle LIBRE ; l'échec avant agressif et la trappe, eux, sur un PORTEUR
+  // adverse (le deuxième qui presse est un avant) : l'agressif reste agressif sur le porteur, ses défenseurs pincent (`pince`).
   const chasse = desavantage ? (rang === 0 && (dansLeCarre || !porteur))
     : recul ? rang === 0 && !porteur && tempsVers(s) < AVANTAGE.libre
-      : !prudent && (rang === 0 || (!porteur && rang === 1 && !versLeFilet));
+      : trappe ? s === ralentit
+        : !prudent && (rang === 0 || (!porteur && rang === 1 && !versLeFilet) || s === deuxieme);
+  // LA LECTURE (`LECTURE`) : sur le porteur qui vient de la prendre, ou sur le receveur d'une passe qu'on ne coupera pas avant lui,
+  // le chasseur et ceux qui sont à `portee` m de lui tiennent leur écart : entre lui et notre filet, à la distance où l'on est.
+  const lu = !desavantage && lecture(etat, s, porteur, adv, tempsVers);
+  if (lu && (chasse || hyp(lu.x - s.x, lu.y - s.y) < LECTURE.portee)) {
+    const lx = monBut.x - lu.x, ly = monBut.y - lu.y, dl = hyp(lx, ly) || 1, d = hyp(lu.x - s.x, lu.y - s.y);
+    const c = dansLaGlace(lu.x + lx / dl * d, lu.y + ly / dl * d);
+    // il se rapproche de lui plus vite que `approche` m/s : le bâton à l'envers contre sa vitesse relative (l'erre le portait dessus)
+    const rx = s.vx - lu.vx, ry = s.vy - lu.vy, ferme = (rx * (lu.x - s.x) + ry * (lu.y - s.y)) / (d || 1), rv = hyp(rx, ry) || 1;
+    if (ferme > LECTURE.approche) return { x: -rx / rv, y: -ry / rv };
+    return retenir(s, a, R, espacer(s, miens, vers(s, c.x, c.y, 1.5, lu), 2.2, adv.filter(o => o !== lu)));
+  }
   if (chasse) {
     let cible, e;
     if (porteur) {
@@ -1043,7 +1113,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       // LE DÉFENSEUR CONTIENT au lieu de foncer : encore du bon côté du porteur qui monte, hors de notre fond de zone, il
       // se place devant lui sur sa ligne vers notre filet, à un écart qui suit sa vitesse, et l'attend.
       const ligne = { x: monBut.x - porteur.x, y: monBut.y - porteur.y }, dl = hyp(ligne.x, ligne.y) || 1;
-      const contient = s.poste === 'D' && u(s.x) < u(porteur.x) && u(porteur.x) > -(LIGNE_BUT - 9);
+      const contient = (s.poste === 'D' || s === ralentit) && u(s.x) < u(porteur.x) && u(porteur.x) > -(LIGNE_BUT - 9);
       if (contient) {
         const fonce = Math.max(0, -(porteur.vx * a));
         const ecart = clamp(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.base, CONTENIR.max);
@@ -1103,8 +1173,9 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   } else {
     // LA FORMATION : qui chasse tient le poste de la rondelle, les autres se partagent le reste ; chez nous l'essaim ou
     // la boîte, chez eux le 2-1-2 ou le 1-2-2, selon la stratégie. De son poste, chacun couvre l'adversaire de sa zone.
-    const leurZone = u(R.x) > BLEUE, st = strategieDe(etat, s.equipe);
-    const tous = formationDe(s, a, porteur ? 'defense' : 'libre', R, porteur ? [[ordre[0], R]] : [[ordre[0], R], [ordre[1], R]], miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2' });
+    const leurZone = u(R.x) > BLEUE;
+    const fixes = porteur ? [[ralentit || ordre[0], R], [deuxieme, R]] : [[ordre[0], R], [ordre[1], R]];
+    const tous = formationDe(s, a, porteur ? 'defense' : 'libre', R, fixes, miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2', trappe, agressif });
     cible = tous[s.id] || { x: s.x, y: s.y };
     if (!leurZone) cible = couvrir(cible, tous, adv, porteur, monBut);
     else {
@@ -1121,7 +1192,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // pouvoir y revenir avec elle ; sinon, la reprendre à la bleue, c'est un hors-jeu.
   if (u(R.x) <= BLEUE) { const lim = avantLaBleue(s, a, MARGE_BLEUE); if (u(cible.x) > lim) cible = { x: a * lim, y: cible.y }; }
   // LES DÉFENSEURS ne se laissent pas déborder : entre l'attaquant le plus avancé et notre filet, l'écart selon sa vitesse.
-  if (iD >= 0 && !desavantage) cible = duBonCote(cible, a, u, adv);
+  if (iD >= 0 && !desavantage) cible = duBonCote(cible, a, u, adv, agressif ? st.pince : 0);   // à l'échec avant agressif, ils pincent
   // LE REPLI : le porteur adverse nous a dépassés, on revient entre lui et notre filet avant de reprendre son poste.
   const repli = porteur && porteur.equipe !== s.equipe && !desavantage && u(porteur.x) < REPLI.depuis && u(s.x) > u(porteur.x) - REPLI.marge;
   if (repli) cible = { x: a * Math.max(-(LIGNE_BUT - 2), Math.min(u(cible.x), u(porteur.x) - REPLI.devant)), y: clamp(porteur.y * REPLI.couloir + s.y * (1 - REPLI.couloir), -REPLI.large, REPLI.large) };

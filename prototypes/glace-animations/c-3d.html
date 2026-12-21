@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voie C — joueurs en 3D (prototype)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0b0e; overflow: hidden; }
+  canvas { display: block; width: 100vw !important; height: 100vh !important; image-rendering: pixelated; }
+</style>
+<!-- ÉTUDE SEULEMENT : three.js vient d'un CDN ici. Dans le jeu, il faudrait le copier dans le dépôt (≈ 690 Ko, 172 Ko gzip)
+     pour la PWA hors ligne, et l'ajouter à sw.js. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+</head>
+<body>
+<!--
+  docs/etude-animations-glace.md, voie C. Douze joueurs faits de primitives (aucun modèle téléchargé, aucune animation
+  de Mixamo), animés en code, rendus en 3D temps réel à basse définition puis agrandis au plus proche : le « pixel » vient
+  du rendu, pas d'un dessin.
+    (rien)        la glace, 10 patineurs et 2 gardiens qui patinent en rond ; la mesure des images par seconde
+    ?planche      un joueur en 8 directions, 4 temps de la foulée : ce que donnerait la voie « précalculée »
+    ?fin=2        un pixel de rendu pour 2 pixels CSS (par défaut 1,5)
+-->
+<script type="module" src="./c-3d.js"></script>
+</body>
+</html>

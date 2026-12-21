@@ -19,7 +19,7 @@
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, premiersArrives, L } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { geometrie, cadrer, poser, travers, enLong, versGlace, angleEcran, auSol, pouces, cameraPour, champ, CAMERAS } from '../js/glace-camera.js';
+import { geometrie, cadrer, poser, travers, enLong, versGlace, angleEcran, auSol, pouces, cameraPour, zoomPour, champ, CAMERAS } from '../js/glace-camera.js';
 
 const DT = 1 / 60, N = +(process.env.CAMERA_MATCHS || 2);
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
@@ -47,6 +47,7 @@ for (const axe of ['debout', 'couchee']) for (const sens of [1, -1]) {
   exiger(`la vue ${axe} ${sens > 0 ? '' : 'retournée '}: le bâton pousse là où on le voit à l'écran`, ok, '');
 }
 
+const BORD_PX = 0.5;   // ce qui dépasse le bord de moins d'un demi-pixel est encore à l'écran (un écart de flottant)
 const R = {};
 for (let g = 0; g < N; g++) {
   const e = nouveauMatch({ graine: `camera-${g}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
@@ -69,7 +70,7 @@ for (let g = 0; g < N; g++) {
     const enJeu = e.enJeu && !e.arret && !e.mej && !(e.match.bagarre || e.match.ronde);
     for (const o of cams) {
       const { v, G, c } = o, r = R[o.cle];
-      cadrer(c, G, e, v, DT, o.nom, { toi, zoom: v.h > v.w ? 1.35 : 1 });
+      cadrer(c, G, e, v, DT, o.nom, { toi, zoom: zoomPour(v) });
       r.k = c.k; r.champ = champ(c, G, v);
       const px = G.axe === 'debout' ? v.h : v.w, ici = { x: c.y * c.k, y: c.x * c.k };
       if (o.avant) {
@@ -82,7 +83,8 @@ for (let g = 0; g < N; g++) {
       r.jeu++;
       // la rondelle à l'écran (son point au sol)
       const sx = v.w / 2 + (travers(G, P.x, P.y) - c.y) * c.k, sy = v.h / 2 - (enLong(G, P.x, P.y) * G.cos - c.x) * c.k;
-      if (sx < 0 || sx > v.w || sy < 0 || sy > v.h) r.hors++;
+      // un demi-pixel au bord (20 déc. 2026) : la rondelle qui longe la bande, la caméra arrêtée à la bande, tombait à 390,0001 px sur 390
+      if (sx < -BORD_PX || sx > v.w + BORD_PX || sy < -BORD_PX || sy > v.h + BORD_PX) r.hors++;
       if (porteur && Math.hypot(porteur.vx, porteur.vy) > 3) {
         const att = e.equipes[porteur.equipe].attaque;
         if (Math.sign(porteur.vx) !== att) continue;
@@ -106,7 +108,11 @@ for (const [cle, r] of Object.entries(R)) {
 }
 const R94 = s => R[`${s}|94|1`], RL = s => R[`${s}|large|1`];
 borne('au téléphone couché, La 94 : m devant le porteur, médiane (La large : 7,1 le 19 déc.)', centile(R94('téléphone couché').devant, 0.5), 12, 40);
-borne('au téléphone debout, La 94 : le défilement à la pointe, écran/s (La large : 0,20)', 9.5 * R94('téléphone debout').k * geometrie('debout', 1).cos / 844, 0.3, 0.6);
+// JP, 20 déc. 2026, après avoir joué : *caméra moins proche NHL 94* — des joueurs de 44 à 48 px (53 avant, La large 36), et au
+// moins autant de glace devant le porteur qu'avant (15,7 m à 53 px) ; le défilement baisse avec (0,30 à 53 px, La large 0,20).
+borne('au téléphone debout, La 94 : un joueur de 1,8 m, en px', 1.8 * R94('téléphone debout').k, 44, 48);
+borne('au téléphone debout, La 94 : m devant le porteur, médiane (15,7 à 53 px)', centile(R94('téléphone debout').devant, 0.5), 15.7, 40);
+borne('au téléphone debout, La 94 : le défilement à la pointe, écran/s (La large : 0,20)', 9.5 * R94('téléphone debout').k * geometrie('debout', 1).cos / 844, 0.22, 0.6);
 exiger('au téléphone debout, La 94 a moins d\'à-coups que La large', centile(R94('téléphone debout').acc, 0.99) <= centile(RL('téléphone debout').acc, 0.99), `${f1(centile(R94('téléphone debout').acc, 0.99))} contre ${f1(centile(RL('téléphone debout').acc, 0.99))}`);
 exiger('au téléphone debout, La télé n\'est pas offerte', cameraPour('tele', VUES['téléphone debout']) === '94', '');
 verdict('Sur glace - les caméras');

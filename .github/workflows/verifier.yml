@@ -365,6 +365,11 @@ jobs:
       - name: Les sons de Sur glace s'entendent au téléphone
         run: node scripts/essai_sons_glace.mjs http://localhost:8000
 
+      # La vibration se sent (20 déc. 2026 ; JP : « Vibration marche pas sur mobile ») : le refus, le tir et l'élan d'une mise
+      # en échec appellent `navigator.vibrate`, chaque coup d'au moins 20 ms, aucun annulé par le suivant. Une demi-minute.
+      - name: La vibration se sent, Sur glace au doigt
+        run: node scripts/essai_vibration.mjs http://localhost:8000
+
       # Les caméras de Sur glace dans le vrai jeu (V39, tranche 1 ; JP, 20 déc. 2026) : La 94, La large, La télé (couché
       # seulement) et « vers le haut », au téléphone debout, couché et à l'ordinateur ; la glace dessinée, la pause qui dit
       # la caméra, le choix gardé. Une minute.

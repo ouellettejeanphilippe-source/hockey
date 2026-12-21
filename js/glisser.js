@@ -18,6 +18,7 @@
  * bouton d'Android (`retour`, js/pile.js) — un choix qui doit se régler reste, et remonte.
  */
 import { retour } from './pile.js';
+import { vibrer } from './util.js';
 
 const SEUIL = 60;
 const VIF = { px: 28, ms: 250 };     // un coup vif : au moins 28 px en moins de 250 ms
@@ -84,7 +85,7 @@ function montrerIndice(geste, dx) {
   geste.indice.style.transform = `translate(${(sens > 0 ? 1 : -1) * (1 - p) * 100}%, -50%)`;
   if ((p >= 1) !== geste.indice.classList.contains('pret')) {
     geste.indice.classList.toggle('pret', p >= 1);
-    if (p >= 1 && navigator.vibrate) navigator.vibrate(6);
+    if (p >= 1) vibrer(6);   // au moins 25 ms par coup (`VIBRE`, js/util.js) : 6 ms ne se sentait pas sur Android
   }
 }
 /* Le haut du contenu sous le doigt : rien entre lui et la feuille n'est défilé. */

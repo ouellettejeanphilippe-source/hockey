@@ -28,7 +28,7 @@
  *         meilleurs avants (×0,4), ses défenseurs (×0,35), et les Arrêts du partant (×0,25)
  *   VIT   la cote (le patin) des treize, pesée par le temps de glace
  *   ROB   la Robustesse des treize, plus un point par 4 lb au-dessus du patineur moyen de sa saison
- *   OV    0,40 ATT + 0,35 DEF + 0,25 GAR, en écarts types
+ *   OV    0,29 ATT + 0,21 DEF + 0,50 GAR, en écarts types (`POIDS_OV`) : ce que pèse chaque cote dans un match de Sur glace
  * Chacune devient un écart type par rapport aux 1396 clubs-saisons des 55 saisons (`CALIBRE`, mesuré par
  * scripts/check_cotes100.mjs, qui refuse une constante périmée), puis une cote : 77 + 6,5 écarts types au-dessus, 4,3
  * au-dessous (`ECHELLE`), bornée de 50 à 99. Le club médian vers 77, le 1 % du haut vers 91, le meilleur de l'histoire
@@ -53,8 +53,9 @@ export function lireLeJoueur(p, tous) {
   return {
     cote: cote20(p, tous) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10,
     avantage: ax.avantage || 10, desavantage: ax.desavantage || 10, poidsLb: p.wgt || null,
-    // le trait tel que le moteur le cherche (une chaîne, ou `key`) : la cote VIT dit ce qu'il joue
-    vitesse: traits.some(t => t === 'VITESSE' || (t && t.key === 'VITESSE')),
+    // LE TRAIT VITESSE : js/traits.js rend { cle, niveau } ; on le cherchait sous `key` jusqu'au 20 déc. 2026, et il n'avait jamais
+    // joué à Sur glace (trouvé par l'agent des menus). La cote VIT dit ce qu'il joue.
+    vitesse: traits.some(t => t === 'VITESSE' || (t && (t.cle ?? t.key) === 'VITESSE')),
     // SA MAIN : la LNH la dit — un défenseur droitier est « RD », un avant lance de « R » ; sans donnée, gaucher.
     main: p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G',
     // SA RUDESSE : ses vraies minutes de punition par match à la LNH, si le shard les a (la bagarre).
@@ -68,40 +69,100 @@ const ov20 = (j, poste) => (poste === 'G' ? j.arrets
   : poste === 'D' ? 0.35 * j.defense + 0.25 * j.cote + 0.2 * j.jeu + 0.2 * j.robustesse
     : 0.3 * j.tir + 0.3 * j.jeu + 0.25 * j.cote + 0.15 * j.defense);
 /*
- * L'OV d'un joueur et les trois cotes qui comptent à son poste (`poste` : 'F', 'D' ou 'G') : { ov, cotes: [[mot, n]…] }.
- * Un avant : Tir, Jeu, Vitesse ; un défenseur : Défense, Robustesse, Jeu ; un gardien : ses Arrêts.
+ * L'OV d'un joueur et les cotes qui comptent à son poste (`poste` : 'F', 'D' ou 'G') : { ov, cotes: [[mot, n]…] }. Un avant :
+ * Tir, Jeu, Vitesse, Défense ; un défenseur : Défense, Robustesse, Jeu, Vitesse ; un gardien : ses Arrêts (sa fiche : `ficheDuJoueur`).
  */
 export function joueurSur100(j, poste) {
   const cotes = poste === 'G' ? [['ARR', surCent(j.arrets)]]
-    : poste === 'D' ? [['DÉF', surCent(j.defense)], ['ROB', surCent(j.robustesse)], ['JEU', surCent(j.jeu)]]
-      : [['TIR', surCent(j.tir)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)]];
+    : poste === 'D' ? [['DÉF', surCent(j.defense)], ['ROB', surCent(j.robustesse)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)]]
+      : [['TIR', surCent(j.tir)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)], ['DÉF', surCent(j.defense)]];
   return { ov: surCent(ov20(j, poste)), cotes };
+}
+/*
+ * LA FICHE D'UN JOUEUR (20 déc. 2026 ; JP : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*,
+ * comme les cotes de NHL 94 et d'EA NHL). RÈGLE FERME : une cote affichée est jouée. Chaque ligne dit ce qu'elle joue et
+ * les paramètres du moteur qu'elle fait bouger (`params` : js/physique.js `parametresDuPatineur`, `parametresDuGardien`) ;
+ * scripts/check_fiche.mjs vérifie qu'ils bougent, que le moteur les lit, et que rien de ce qu'il lit n'est caché. Une cote
+ * sur 20 qui joue plusieurs gestes est UNE ligne (Jeu : la passe, le maniement, les mises au jeu) : trois lignes au même
+ * chiffre feraient croire à trois cotes. Les faits (le poids, la main, le trait, les punitions) jouent aussi, sans être
+ * des cotes sur 100.
+ */
+export const FICHE = {
+  patineur: [
+    { cle: 'cote', mot: 'Vitesse', joue: 'la pointe et le départ', params: ['vMax', 'accel'] },
+    { cle: 'tir', mot: 'Tir', joue: 'la force et la précision du lancer', params: ['tir', 'precision'] },
+    { cle: 'jeu', mot: 'Jeu', joue: 'la passe, le maniement, les mises au jeu', params: ['passe', 'maniement', 'mej'] },
+    { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe', params: ['defense'] },
+    { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
+  ],
+  gardien: [
+    { cle: 'arrets', mot: 'Arrêts', joue: 'la réaction, la largeur, les rebonds, le harpon, les sorties', params: ['reaction', 'demi', 'controle', 'harpon', 'defi', 'suivi'] },
+  ],
+  faits: [
+    { cle: 'poidsLb', mot: 'Poids', joue: 'sa masse en échec, sa pointe, son virage', params: ['masse', 'vMax', 'agilite'] },
+    { cle: 'main', mot: 'Main', joue: 'le côté de sa lame', params: ['main'] },
+    { cle: 'vitesse', mot: 'Trait', joue: 'plus de pointe', params: ['vMax'] },
+    { cle: 'pim', mot: 'Punitions', joue: 'sa rudesse à la LNH : la bagarre', params: ['pim'] },
+  ],
+};
+const texteDuFait = {
+  poidsLb: j => (j.poidsLb ? `${j.poidsLb} lb` : null),
+  main: j => (j.main === 'D' ? 'Droitier' : 'Gaucher'),
+  vitesse: j => (j.vitesse ? 'Vitesse' : null),
+  pim: j => (j.pim == null ? null : `${j.pim.toFixed(1).replace('.', ',')} min par match`),
+};
+/** La fiche d'un joueur lu (`lireLeJoueur`) à son poste : { ov, cotes: [{ mot, n, joue }…], faits: [{ mot, v, joue }…] }. */
+export function ficheDuJoueur(j, poste) {
+  const cotes = (poste === 'G' ? FICHE.gardien : FICHE.patineur).map(l => ({ mot: l.mot, n: surCent(j[l.cle]), joue: l.joue }));
+  const faits = poste === 'G' ? [] : FICHE.faits.map(f => ({ mot: f.mot, v: texteDuFait[f.cle](j), joue: f.joue })).filter(f => f.v);
+  return { ov: joueurSur100(j, poste).ov, cotes, faits };
 }
 
 /* ---------- l'alignement de Sur glace ---------- */
 /*
- * Trois trios (AG, C, AD), deux paires et le partant, comme la ligue bâtit ses adversaires (`autoRoster`, sur le `pool`
- * déjà copié) ; le reste du vestiaire attend au banc, l'auxiliaire d'abord parmi les gardiens. Rend
- * { trios: [[p, p, p]…], paires: [[p, p]…], gardien, banc: { F, D, G } }.
+ * L'ALIGNEMENT D'UN VRAI MATCH (20 déc. 2026 ; JP, sur carte : *4 trios, 3 paires, 2 gardiens*) : quatre trios (AG, C, AD),
+ * trois paires, le partant et l'auxiliaire, comme la ligue bâtit ses adversaires (`autoRoster`, sur le `pool` déjà
+ * copié) ; le reste du vestiaire attend au banc. Rend { trios: [[p, p, p]…], paires: [[p, p]…], gardien, auxiliaire,
+ * banc: { F, D, G } }. (Avant : trois trios, deux paires, le partant.)
  */
+export const NB_TRIOS = 4, NB_PAIRES = 3;
 export function alignementDeGlace(pool) {
   const roster = autoRoster(pool);
-  const trios = [[], [], []], paires = [[], []], pris = new Set();
+  const trios = Array.from({ length: NB_TRIOS }, () => []), paires = Array.from({ length: NB_PAIRES }, () => []), pris = new Set();
   for (const s of SLOTS) {
     const p = roster[s.i];
     if (!p || s.scratch || s.group === 'G') continue;
-    if (s.group === 'F' && s.unit <= 2) { trios[s.unit].push(p); pris.add(p); }
-    if (s.group === 'D' && s.unit <= 1) { paires[s.unit].push(p); pris.add(p); }
+    if (s.group === 'F' && s.unit < NB_TRIOS) { trios[s.unit].push(p); pris.add(p); }
+    if (s.group === 'D' && s.unit < NB_PAIRES) { paires[s.unit].push(p); pris.add(p); }
   }
   const gardien = roster[SLOTS.find(s => s.group === 'G' && s.unit === 0).i] || pool.find(p => p.p === 'G') || null;
   if (gardien) pris.add(gardien);
+  const auxiliaire = roster[SLOTS.find(s => s.group === 'G' && s.unit === 1).i] || pool.find(p => p.p === 'G' && !pris.has(p)) || null;
+  if (auxiliaire) pris.add(auxiliaire);
   const reste = pool.filter(p => !pris.has(p));
-  return { trios, paires, gardien, banc: { F: reste.filter(p => p.p !== 'G' && !estD(p)), D: reste.filter(estD), G: reste.filter(p => p.p === 'G') } };
+  return { trios, paires, gardien, auxiliaire, banc: { F: reste.filter(p => p.p !== 'G' && !estD(p)), D: reste.filter(estD), G: reste.filter(p => p.p === 'G') } };
+}
+/*
+ * LES UNITÉS SPÉCIALES PAR DÉFAUT (JP : *unités spéciales*, comme NHL 94 ; *formées par défaut des meilleurs selon les
+ * cotes*) : parmi les habillés, deux unités d'avantage numérique (`UNITES.an` : 3 avants et 2 défenseurs), les meilleurs
+ * à l'Avantage, puis les suivants ; deux de désavantage (`UNITES.dn` : 2 et 2), les meilleurs au Désavantage. Un joueur
+ * peut être des deux. Rend { an: [[p…], [p…]], dn: [[p…], [p…]] } (des joueurs ; `lireLeJoueur` donne les cotes).
+ */
+const UNITES = { an: { F: 3, D: 2 }, dn: { F: 2, D: 2 }, nombre: 2 };
+export function unitesParDefaut(al, tous) {
+  const F = al.trios.flat(), D = al.paires.flat(), lu = new Map([...F, ...D].map(p => [p, lireLeJoueur(p, tous)]));
+  const rang = (js, k) => js.slice().sort((p, q) => lu.get(q)[k] - lu.get(p)[k]);
+  const unites = (k, axe) => {
+    const f = rang(F, axe), d = rang(D, axe), n = UNITES[k];
+    return Array.from({ length: UNITES.nombre }, (_, i) => [...f.slice(i * n.F, (i + 1) * n.F), ...d.slice(i * n.D, (i + 1) * n.D)]).filter(u => u.length);
+  };
+  return { an: unites('an', 'avantage'), dn: unites('dn', 'desavantage') };
 }
 
 /* ---------- un club ---------- */
-const POIDS_TRIOS = [0.42, 0.33, 0.25];
-const POIDS_PAIRES = [0.58, 0.42];
+// Le poids de chaque trio et de chaque paire, selon son temps de glace (le 4e trio et la 3e paire jouent moins : js/physique.js `ROTATION`).
+const POIDS_TRIOS = [0.34, 0.28, 0.23, 0.15];
+const POIDS_PAIRES = [0.42, 0.34, 0.24];
 /* La moyenne de `f` sur des unités (trios ou paires), chacune à son poids. */
 const parUnite = (unites, poids, f) => unites.reduce((t, u, k) => t + (u.length ? poids[k] * u.reduce((s, j) => s + f(j), 0) / u.length : 0), 0) / poids.slice(0, unites.length).reduce((t, x, k) => t + (unites[k].length ? x : 0), 0);
 const meilleurs = (js, f, n) => { const v = js.map(f).sort((a, b) => b - a).slice(0, n); return v.reduce((t, x) => t + x, 0) / Math.max(1, v.length); };
@@ -133,7 +194,7 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
   const F = lu.trios, D = lu.paires, tousF = F.flat(), tousD = D.flat(), g = lu.gardien ? lu.gardien.arrets : 10;
   const att = 0.85 * parUnite(F, POIDS_TRIOS, attaqueDe) + 0.15 * parUnite(D, POIDS_PAIRES, attaqueDe);
   const def = 0.65 * parUnite(D, POIDS_PAIRES, j => ov20(j, 'D')) + 0.35 * parUnite(F, POIDS_TRIOS, j => j.defense);
-  const patineurs = (f) => (9 * parUnite(F, POIDS_TRIOS, f) + 4 * parUnite(D, POIDS_PAIRES, f)) / 13;
+  const patineurs = (f) => (tousF.length * parUnite(F, POIDS_TRIOS, f) + tousD.length * parUnite(D, POIDS_PAIRES, f)) / Math.max(1, tousF.length + tousD.length);
   const vit = patineurs(j => j.cote);
   const lourds = [...tousF, ...tousD].map(j => j.poidsLb || poidsMoyen(tous));
   const rob = patineurs(j => j.robustesse) + (lourds.reduce((t, x) => t + x, 0) / Math.max(1, lourds.length) - poidsMoyen(tous)) / 4;
@@ -149,9 +210,21 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  * remesure et rougit s'ils ont dérivé (une saison neuve, une formule qui change).
  */
 export const CALIBRE = {
-  att: [12.36, 1.076], def: [11.61, 1.313], gar: [11.45, 3.668], vit: [11.28, 1.188], rob: [10.17, 2.006], ppJoueurs: [14.31, 1.253], pk: [12.91, 1.918],
-  ov: [0, 0.779],
+  att: [11.53, 0.938], def: [10.93, 1.095], gar: [11.45, 3.668], vit: [10.41, 0.985], rob: [10.09, 1.72], ppJoueurs: [14.4, 1.224], pk: [13.36, 1.852],
+  ov: [0, 0.741],
 };
+/*
+ * L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP, sur carte : un grand gardien vole les matchs, *Oui, comme
+ * NHL 94* ; le moteur ne change pas, c'est l'OV qui doit le dire). Mesuré (scripts/mesure_ov_glace.mjs, 33 paires de
+ * vrais clubs, 24 matchs chacune) : la victoire à Sur glace pèse ses écarts d'ATT, de DEF et de GAR 28, 21 et 51 % ;
+ * l'agent de la physique, sur ses 33 paires, 29, 21 et 50 — ses poids. Avant (0,40, 0,35, 0,25), l'écart d'OV prédisait
+ * la victoire à 0,84 ; maintenant à 0,90. Detroit 1993-94 (Essensa) contre Montréal (Roy) se lisait 89 contre 80, et
+ * Detroit gagne 50 % ; il se lit 82 contre 84. Remesuré après #620 (le gardien qui pousse, un peu moins large) : 59, −3 et
+ * 44 % ; le gardien pèse encore près de la moitié, l'ATT prend la place de la DEF ; 0,82 → 0,86, et Detroit gagne 67 %. UNE SEULE OV : seul js/sur-glace.js importe ce module ;
+ * le Rogue, le 82-0 et Sur table jouent le moteur de saison (js/sim.js, où le gardien pèse environ 30 %) avec ses
+ * propres cotes, que ce changement ne touche pas).
+ */
+export const POIDS_OV = { att: 0.29, def: 0.21, gar: 0.5 };
 const ECHELLE = { milieu: 77, haut: 6.5, bas: 4.3, min: 50, max: 99 };
 const cote = z => borne(Math.round(ECHELLE.milieu + (z > 0 ? ECHELLE.haut : ECHELLE.bas) * z), ECHELLE.min, ECHELLE.max);
 const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];
@@ -159,7 +232,7 @@ const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];
 export function ecartsDuClub(b) {
   const z = { att: ecart('att', b.att), def: ecart('def', b.def), gar: ecart('gar', b.gar), vit: ecart('vit', b.vit), rob: ecart('rob', b.rob), pk: ecart('pk', b.pk) };
   z.pp = b.ppReel != null ? b.ppReel : ecart('ppJoueurs', b.ppJoueurs);
-  z.ov = ecart('ov', 0.4 * z.att + 0.35 * z.def + 0.25 * z.gar);
+  z.ov = ecart('ov', POIDS_OV.att * z.att + POIDS_OV.def * z.def + POIDS_OV.gar * z.gar);
   return z;
 }
 export const COTES_DU_CLUB = ['ov', 'att', 'def', 'gar', 'pp', 'pk', 'vit', 'rob'];
@@ -171,5 +244,5 @@ export function clubSur100(lu, tous, tag = null, an = null) {
 /** L'alignement de Sur glace d'un club, lu : { trios, paires, gardien } de joueurs lus (chacun garde `p`, le joueur). */
 export function lireLAlignement(al, tous) {
   const lire = p => ({ ...lireLeJoueur(p, tous), p });
-  return { trios: al.trios.map(t => t.map(lire)), paires: al.paires.map(t => t.map(lire)), gardien: al.gardien ? lire(al.gardien) : null };
+  return { trios: al.trios.map(t => t.map(lire)), paires: al.paires.map(t => t.map(lire)), gardien: al.gardien ? lire(al.gardien) : null, auxiliaire: al.auxiliaire ? lire(al.auxiliaire) : null };
 }
