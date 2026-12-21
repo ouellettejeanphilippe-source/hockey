@@ -226,6 +226,9 @@
   --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   --safe-bas: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
   --bas-coquille: calc(var(--navbar-h) + var(--safe-bas));
+  /* Les côtés : le téléphone couché en plein écran met la caméra à gauche ou à droite (JP, 20 déc. 2026 : le plein écran). */
+  --safe-g: env(safe-area-inset-left, 0px);
+  --safe-d: env(safe-area-inset-right, 0px);
 
   /* ---- Les anciens noms, gardés comme alias : le carton de collection, le plateau
      Sur table et les styles que js/ pose en ligne les lisent encore. ---- */
@@ -5164,24 +5167,24 @@ body.sur-glace { overflow: hidden; }
 .sg { position: fixed; inset: 0; z-index: 420; overflow: hidden; background: var(--noir); touch-action: none; user-select: none; -webkit-user-select: none; }
 /* OLD SCHOOL (JP : *feel plus old school*) : le canevas est dessiné en gros pixels et agrandi sans lissage, sous des lignes de balayage. */
 .sg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; }
-.sg-haut { position: absolute; top: calc(var(--esp-2) + var(--safe-top)); left: var(--esp-2); right: var(--esp-2); display: flex; align-items: center; gap: var(--esp-2); pointer-events: none; }
+.sg-haut { position: absolute; top: calc(var(--esp-2) + var(--safe-top)); left: calc(var(--esp-2) + var(--safe-g)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; align-items: center; gap: var(--esp-2); pointer-events: none; }
 .sg-haut > * { pointer-events: auto; }
 .sg-btn { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); color: var(--encre); font: 700 var(--t-3)/1 var(--display); }
 .sg-btn[aria-pressed="true"], .sg-btn[aria-expanded="true"] { border-color: var(--or); color: var(--or); }
 .sg-haut .sg-btn[data-sg="vue"] { margin-left: auto; }
 /* L'annonce de l'arbitre (JP, 18 déc. 2026 : *pas de texte par dessus le jeu*) : une ligne sous le tableau, plus un mot en travers de la glace. */
-.sg-flash { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1)); left: var(--esp-2); max-width: calc(100% - 2 * var(--esp-2)); padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); pointer-events: none; }
+.sg-flash { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1)); left: calc(var(--esp-2) + var(--safe-g)); max-width: calc(100% - 2 * var(--esp-2)); padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); pointer-events: none; }
 .sg-flash:empty { display: none; }
 /* La barre de puissance du tir, comme dans les jeux de soccer : elle monte tant qu'on tient, le tir part quand on lâche. */
 .sg-puissance { position: absolute; left: 50%; bottom: calc(var(--esp-6) + var(--safe-bas) + 52px); width: 160px; height: 10px; transform: translateX(-50%); border: 1px solid var(--encre); background: color-mix(in srgb, var(--noir) 70%, transparent); }
 .sg-puissance-plein { height: 100%; background: linear-gradient(90deg, var(--bon), var(--or) 60%, var(--mauvais)); }
-.sg-bas { position: absolute; left: var(--esp-2); right: var(--esp-2); bottom: calc(var(--esp-2) + var(--safe-bas)); display: flex; flex-direction: column; gap: var(--esp-1); pointer-events: none; }
+.sg-bas { position: absolute; left: calc(var(--esp-2) + var(--safe-g)); right: calc(var(--esp-2) + var(--safe-d)); bottom: calc(var(--esp-2) + var(--safe-bas)); display: flex; flex-direction: column; gap: var(--esp-1); pointer-events: none; }
 .sg-vitesse { align-self: flex-start; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); }
 .sg-invites { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); width: fit-content; max-width: 100%; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); transition: opacity 0.4s ease-out, visibility 0.4s; }
 .sg-invites.sg-efface { opacity: 0; visibility: hidden; }
 .sg-invites kbd { min-width: 22px; padding: 2px 5px; border-radius: var(--r-1); text-align: center; font: 700 var(--t-1)/1 var(--display); color: var(--encre); background: var(--fond-2); border: 1px solid var(--filet); }
 /* Le doigt : quatre boutons en losange sous le pouce droit, comme une manette (JP, 16 déc. 2026) — Changer en haut, Échec à gauche, Tir à droite, Passe en bas ; le bâton se pose n'importe où sur la moitié gauche. Souris et clavier ne les voient pas. */
-.sg-doigt { display: none; position: absolute; right: var(--esp-4); bottom: calc(var(--esp-6) + var(--safe-bas)); grid-template: repeat(3, 56px) / repeat(3, 56px); place-items: center; }
+.sg-doigt { display: none; position: absolute; right: calc(var(--esp-4) + var(--safe-d)); bottom: calc(var(--esp-6) + var(--safe-bas)); grid-template: repeat(3, 56px) / repeat(3, 56px); place-items: center; }
 @media (pointer: coarse) { .sg-doigt:not([hidden]) { display: grid; } .sg-invites { display: none; } }
 .sg-rond { width: 72px; height: 72px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 45%, transparent); color: var(--encre); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; touch-action: none; }
 .sg-rond:active { background: var(--encre); color: var(--noir-pur); }

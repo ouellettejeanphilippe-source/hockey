@@ -1,5 +1,20 @@
 # Sur glace : le bâton qui feinte le gardien (devis, 20 déc. 2026)
 
+## 0 bis. Le gardien large comme avant (JP, le 20 déc. 2026, sur carte, après #620)
+
+*Gardien large comme avant* : `demi` revient à 1,0 m et `angle` à 0,4/0,8 ; le reste de #620 reste.
+
+| L'échappée (300 essais, l'humain simulé) | Le gardien de 0,88 m (#620) | Large comme avant |
+|---|---|---|
+| droit, le tir à un coin | 17 % | **2 %** |
+| la feinte Y, le tir de l'autre côté | 33 % | **29 %** |
+| au maniement (la direction d'un côté puis de l'autre) | 24 % | **24 %** |
+
+| Buts par match de 6 min, par club (`mesure_arcade` de #606, 40 matchs) | Le gardien de 0,88 m (#620) | Large comme avant |
+|---|---|---|
+| l'IA contre l'IA | 3,1 et 3,1 (arrêts ,82) | **2,9 et 2,4** (,86 / ,88) |
+| l'humain simulé (toi) contre l'IA (eux) | 3,8 et 3,3 (,83) | **4,0 et 2,0** (,81 / ,91) |
+
 ## 0. Les réponses de JP (le 20 déc. 2026, sur carte) et ce qui est livré
 
 - **Les commandes : aucune neuve.** À la manette *Non, sur stick principal* ; au clavier, aux boutons, à une main *stick gauche*. Le maniement se fait avec LA DIRECTION elle-même, sur tous les supports : avec la rondelle, quand tu changes de direction, la lame (et la rondelle) part tout de suite du côté demandé, jusqu'à 0,7 m, pendant que le corps suit avec son erre de NHL 94. Un aller-retour vif de la direction fait la feinte. Y garde son pas de côté. Le prototype `?baton` (le stick droit, N et M) est parti.
