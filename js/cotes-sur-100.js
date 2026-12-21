@@ -53,8 +53,9 @@ export function lireLeJoueur(p, tous) {
   return {
     cote: cote20(p, tous) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10,
     avantage: ax.avantage || 10, desavantage: ax.desavantage || 10, poidsLb: p.wgt || null,
-    // le trait tel que le moteur le cherche (une chaîne, ou `key`) : la cote VIT dit ce qu'il joue
-    vitesse: traits.some(t => t === 'VITESSE' || (t && t.key === 'VITESSE')),
+    // LE TRAIT VITESSE : js/traits.js rend { cle, niveau } ; on le cherchait sous `key` jusqu'au 20 déc. 2026, et il n'avait jamais
+    // joué à Sur glace (trouvé par l'agent des menus). La cote VIT dit ce qu'il joue.
+    vitesse: traits.some(t => t === 'VITESSE' || (t && (t.cle ?? t.key) === 'VITESSE')),
     // SA MAIN : la LNH la dit — un défenseur droitier est « RD », un avant lance de « R » ; sans donnée, gaucher.
     main: p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G',
     // SA RUDESSE : ses vraies minutes de punition par match à la LNH, si le shard les a (la bagarre).
