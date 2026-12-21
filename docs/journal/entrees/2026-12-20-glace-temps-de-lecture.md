@@ -1,0 +1,2 @@
+**Sur glace : l'IA prend un court temps de lecture à la réception d'une passe au lieu de foncer — un adversaire sur toi en ≈ 1 s au lieu de ≈ 0,6 s** (JP, 20 déc. 2026, sur carte : *un court temps de lecture*).
+js/glace-ia.js (`LECTURE`, `lecture`), sw.js et js/version.js 4.174.0 ; la pression médiane 0,55 → 0,92 s IA contre IA, 0,62 → 1,05 s avec un humain simulé, les buts stables — `mesure_lecture` (neuf, à la main), `check_possession`, `tout.mjs`.

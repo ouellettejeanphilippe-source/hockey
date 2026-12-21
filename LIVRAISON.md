@@ -23,9 +23,16 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 
 - [x] **Les cotes sur 100 et l'avant-match** (4.154.0) : les clubs face à face et leurs huit cotes, les trios où deux touchers échangent, le match ; la stratégie de leur vrai jeu - js/cotes-sur-100.js, `check_cotes100`.
 - [x] **La pause** (4.157.0) : cinq onglets, Match (les stats côte à côte, l'avantage numérique, par période), Joueurs (l'OV et le match de chacun), Trios (qui est sur la glace, les jambes ; ils se changent à l'avant-match), Stratégie (la tienne se change), Commandes - `essai_glace_doigt`, `check_glace_sauvegarde`.
-- [ ] **L'après-match** : le pointage par période, les tirs, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur ; rejouer, revanche, autres clubs, menu.
-- [ ] **Des stratégies neuves** : la question est à JP (mesuré : l'Offensive ne change rien qui sorte du bruit, la Défensive coupe 19 % des tirs contre - `mesure_strategies`).
+- [x] **Le temps de lecture de l'IA** (4.174.0 ; JP, 20 déc. : *un court temps de lecture*) : à la réception, la pression médiane de 0,55 à 0,92 s, la possession un peu plus longue - `mesure_lecture`.
+- [x] **Les quatre stratégies** (4.179.0) (JP, 20 déc. : Équilibrée, Défensive, Échec avant agressif, La trappe) : les deux placements neufs codés, mesurés IA contre IA et avec un humain simulé - `mesure_strategies`.
+- [x] **L'après-match** (4.201.0) : le pointage final entre les écussons, les buts et les tirs par période, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur, les buts (« AN ») ; rejouer, revanche (tu prends le leur), autres clubs, menu.
 
+- [x] **L'alignement d'un vrai match** (4.201.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
+- [x] **La fiche du joueur** (4.220.0 ; JP, 20 déc. : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*) : d'un toucher aux trios, dans la pause et au sommaire, ses cotes sur 100 et ce que chacune joue, ses faits ; seulement ce que le moteur lit - `check_fiche`.
+- [ ] **Les modes, 1** : l'écran des modes et les tirs de barrage.
+- [ ] **Les modes, 2** : l'entraînement guidé.
+- [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.
+- [ ] **Les modes, 4** : les séries et la saison courte (10, 20 ou 82 matchs), les autres matchs simulés par `js/sim.js`.
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
@@ -118,6 +125,8 @@ Rien ne sort du jeu : les stats et la narration restent, rangées en quatre couc
 - [ ] La difficulté d'une première run, à reprendre à la tranche 4 (la sienne) : depuis que leur numéro un garde, le robot naïf se fait congédier 39 fois sur 64.
 - [x] La page des règles (`index.html`, « un loto de trois », « le prestige en ouvre plus ») a périmé pour le Rogue : corrigée phrase par phrase le 19 déc. 2026 (4.127.0), chaque phrase liée au code par `check_clarte` ; le carnet des maquettes la remplacerait encore, s'il se fait.
 - [x] **Le cartable de départ** (JP, 19 déc., sur carte : *cartable de départ*, *fournis au plancher*) : à la toute première run, dix-sept joueurs d'un club modeste, au salaire du plancher, six tours de repêchage au lieu de vingt-trois — `check_run`, `PREMIERE=1 mesure_run` (256 graines : séries 34 %, congédié 10 %).
+- [x] **La tranche 4, la première run** (19 déc.) : les missions du proprio, une à la fois ; l'invite, une fois, près de ce qu'elle présente ; le carnet à la pause — `docs/refonte-v34-4.md`, `check_run`, `check_pareil`. JP a tranché ses quatre questions le 19 déc. (rien ne paie, rien ne se cache, une invite au repêchage, la page des règles reste).
+- [x] **Un renfort entre les rondes** (JP, 19 déc., sur carte) : avant le premier match de chaque ronde des séries après la première, après l'histoire de ronde, le marché du quart se rouvre une fois — `check_run`, `mesure_run` (la Coupe du malin 7 → 6 sur 64).
 
 ## Refonte · V25, la suite pour aujourd'hui (JP, 5 nov. : *une suite complète, pour aujourd'hui, c'est pour penser une refonte* ; *les modes de jeux doivent être séparés encore, c'est le moteur et les cartes et interface, événements et cie qui doivent changer*)
 
@@ -407,10 +416,11 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 
 - [x] **La sauvegarde au sifflet** : l'état entier à chaque sifflet et à la pause, « Reprendre le match » à l'affiche, effacée par un match fini ou un autre commencé ; relu, le match finit au bit près comme s'il n'avait jamais été arrêté. js/physique.js `figer` `degeler`, js/util.js `generateur`, js/sur-glace.js `cap82_glace_match` — `check_glace_sauvegarde`. Les choix faits sans JP et ce qu'une série 4 de 7 demanderait de plus : docs/decisions.md.
 - [x] **Les périodes de 2 minutes par défaut** (JP, 19 déc., sur carte : « 2 minutes ») : `MATCH.periode` 120, un réglage mémorisé reste celui du joueur ; 2,10 buts par club au nouveau format — `check_physique`, `check_possession`.
+- [x] **La bascule à 2 minutes, une fois** (JP, 19 déc., sur carte : « Oui, une fois ») : une affiche gardée d'avant repart à 2 min, une fois ; remonter ensuite reste permis (`deuxMinutes`) — `check_physique`.
 - [x] **La suite du mode, écrite** (JP, 19 déc. : *Éventuellement, tous les modes d'un jeu de hockey, pour l'instant exhibition*) : rien à coder ; la direction et ce que la sauvegarde rend possible dans docs/decisions.md et docs/sur-glace.md.
 - [x] **Les contrôles au téléphone, chaque toucher compte** (JP, 19 déc. : *les contrôles register pas toujours*) : le bouton gardé jusqu'au pas du moteur, le pouce à côté du rond, le deuxième doigt à une main, le refus qui se sent ; les causes dans docs/decisions.md — `essai_glace_doigt`.
 - [x] **L'aide à la visée des mises en échec** (JP, 19 déc. : au doigt, l'élan part à côté) : ton élan se courbe de 14° au plus vers l'adversaire visé, là où il sera (`VISEE_ECHEC`) ; un pouce imprécis renverse 42 % de ses élans au lieu de 20 % — `check_physique`.
-- [x] **La rotation des lignes** (JP, 19 déc. : *les deux* ; « Les deux, plus serré ») : une présence ≈ 25 s (`JAMBES`), la forme qui pèse sous 75 jambes (`FORME`) ; les chutes de course tenues au niveau d'avant (`CHUTE.course` 2,7) — `check_physique`.
+- [x] **La rotation des lignes** (JP, 19 déc. : *les deux* ; « Les deux, plus serré ») : une présence ≈ 25 s (`JAMBES`), la forme qui pèse sous 75 jambes (`FORME`) ; `CHUTE.course` 2,6, plus serré plutôt que moins de chutes (JP, 20 déc. : « Plus serré ») — `check_physique`.
 - [x] **Les punitions plus courtes** (JP, 19 déc. : *Aussi, pénalités plus courtes* ; sur carte : « 24 s, 1/5 ») : une mineure dure 1/5 de la période (`PUNITION.part`), la bagarre 5/2 d'une mineure ; 31 % des avantages convertis (66 % avant) — `check_physique`.
 - [x] **Le badge à côté du nom du porteur** (JP, 19 déc.) : l'icône seule du badge au plus haut palier, devant le nom, à la prise (`iconeDuBadge`) — `check_physique` ; capture docs/captures/glace-badge-nom-390.png.
 - [x] **Les sons** (JP, 19 déc. : *améliorer sfx*) : chaque coup s'entend au téléphone (la mise en échec, la réception, la passe qui claque, le refus, le poing, le tir) — `essai_sons_glace` ; des patins, le frein seulement (JP, 19 déc. : « Le frein seulement »).
@@ -419,7 +429,22 @@ Le devis : docs/propositions-coachs-cartes-evenements.md (le code : le modèle C
 ## Sur glace · le joueur au doigt (JP, 19 déc. : *trop vite pour choisir* ; *Pas trop sec, juste plus facile de patiner dans une nouvelle direction*)
 
 - [x] **La relance au doigt** : les lames mordent quand ta direction s'écarte de plus de 60° de ta course (`RELANCE`), au doigt seulement — `check_physique`.
-- [ ] **Le temps de lire le jeu** (la pression à la réception, le changement de joueur automatique 26 fois par minute) : questions posées à JP.
+- [x] **Ton joueur ne change que sur passe ou bouton** (JP, 20 déc. : « Sur passe ou bouton ») : plus de changement automatique en défense — `check_physique`.
+- [ ] **Un court temps de lecture à la réception** (JP, 20 déc.) : js/glace-ia.js, confié à l'agent des menus.
+
+## Sur glace · les tailles (JP, 19 déc. : *des tailles plus logiques, pour un jeu*)
+
+- [x] **Le filet à la taille d'un jeu** (2,74 m) et le gardien qui couvre ce qu'il dessine (2 m) ; les joueurs, déjà justes, ne changent pas — `check_physique`.
+
+## Sur glace · les joueurs selon leurs stats (JP, 19 déc. : *je veux que les joueurs feelent et jouent différemment*)
+
+- [x] **Le profil fait le patin** (JP, 20 déc. : « Par le profil ») : le poids (±6 %) et le trait Vitesse (+10 %, le bogue de `cle` corrigé) — `check_physique`, `check_cotes100`.
+- [ ] **La vitesse de la passe selon la cote Jeu** : une idée, non mesurée.
+
+## Les données · les joueurs échangés (JP, 20 déc. : *selon ses matchs avec ce club*)
+
+- [x] **L'API réparée** (`api`, scripts/build_shards.py) : la pagination, le tri en JSON, la saison bornée ; un refus arrête le build.
+- [ ] **Les stats par club** (`club-stats`) dans les shards, le partant, les rôles et l'alignement selon les matchs avec le club (le quart des matchs pour un trio), les 55 saisons rebâties.
 
 ## Après la 1.0 · idées notées
 

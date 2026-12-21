@@ -40,7 +40,7 @@
  */
 import { SLOTS, getPersonKey, getPlayerKey, getPositionPenalty, penaliteAdaptee, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
-import { RUN, GALONS, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
+import { RUN, GALONS, MISSIONS, missionDuMoment, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
   garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, encercler, soirsAPoser, affichesLibres, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
@@ -65,6 +65,11 @@ function jouer(relireA) {
   const garde = (nom, S, plus = {}) => { if (!vu.gardes[nom]) vu.gardes[nom] = { R: copie(figer(S)), ...plus }; };
   return jouerLaRun(ROBOT, GRAINE, { relireA, beta: BETA, posee: POSEE, espion: (m, S, x) => {
     const R = S.R;
+    // La première run (V34, tranche 4) : la mission du moment est pas encore faite, et sa fonction sert là ; signer aux trois
+    // joueurs la fait.
+    const mi = missionDuMoment(S);
+    if (mi) { if (R.missions.includes(mi.cle) || !mi.sert(S)) faute('missions', `${mi.cle} au match ${R.matchs.length}`); if ((vu.missions = vu.missions || []).at(-1) !== mi.cle) vu.missions.push(mi.cle); }
+    if (m === 'signe' && R.missions && R.phase === 'portes' && !R.portes.pochette && !R.missions.includes('signer')) faute('missions', 'signer sans la mission');
     // Le club-école (V35) : posée pour un instant, la navette retranche la moitié de chaque réserviste ; remonter un réserviste
     // qui ferait déborder le plafond est refusé, et refusé, l'échange ne bouge rien.
     if (m === 'match' && !vu.ecole && R.phase !== 'repechage' && R.matchs.length >= 10) {
@@ -122,6 +127,10 @@ function jouer(relireA) {
     } else if (m === 'soir') {
       vu.feuilles++;
       vu.leurG = leurFilet(S);
+      // Le renfort : au premier match d'une ronde après la première, il a eu lieu ; la caisse n'est jamais sous zéro.
+      const X = R.series;
+      if (X && X.ronde > 0 && !X.moi.w && !X.moi.l && X.renfort !== X.ronde) faute('renfort', `ronde ${X.ronde + 1} sans renfort`);
+      if (R.jetons < 0) faute('renfort', `caisse ${R.jetons}`);
       // En séries, leur numéro un garde chaque match (JP, 7 déc. 2026).
       if (R.soir.sorte === 'serie') { vu.numerosUn++; if (vu.leurG !== activeLineup(S.equipes[R.soir.i])[SLOTS.find(s => s.group === 'G' && !s.scratch).i]) faute('leurFilet', `en séries, ${vu.leurG ? vu.leurG.n : 'personne'} au lieu de leur numéro un`); }
       // Rien n'est joué d'avance : la ligue en est au plus au jour de ton match.
@@ -620,6 +629,12 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
   }
   exiger('l\'échange du siècle : ton meilleur sort, les trois tendus entrent, avec la caisse, une fois, sous le plafond', ok2, dit2);
 }
+{
+  // Le renfort entre les rondes (JP, 19 déc. 2026) : chaque ronde après la première a eu le sien, une fois, avant son premier match.
+  const X = A.r.R.series;
+  exiger('le renfort entre les rondes : une fois avant chaque ronde après la première, la caisse jamais sous zéro', !X || (X.ronde === 0 ? X.renfort == null : X.renfort === X.ronde) && ok('renfort'),
+    !X ? 'pas de séries' : X.ronde === 0 ? 'sorti à la première ronde, pas de renfort' : `${X.ronde} renfort(s) ; ${dit('renfort') || 'la caisse tient'}`);
+}
 exiger('les séries sont les vraies : seize clubs, quatre victoires, une série perdue finit la run', ok('series'), dit('series') || (A.r.R.series ? `${A.r.rondes} ronde(s) gagnée(s)` : `pas de séries (${A.r.fin.cause})`));
 exiger('les médailles et les galons se recomptent ; personne deux fois dans la run', ok('medailles') && ok('galons') && ok('vus') && A.vu.fin, dit('medailles') || dit('galons') || dit('vus') || `${A.r.fin.medailles} médailles`);
 {
@@ -630,6 +645,12 @@ exiger('les médailles et les galons se recomptent ; personne deux fois dans la 
   // commotions d'avant), que la sauvegarde ne garde pas pour les autres clubs ; elle ne change ni un match ni un classement.
   const sansDuree = r => JSON.stringify(r.R.archives.map(a => ({ ...a, b: { ...a.b, i: a.b.i.map(x => x.slice(0, 3)) } })));
   exiger('… et gardée puis relue au trentième match, la run a les mêmes archives', sansDuree(A.r) === sansDuree(B.r) && JSON.stringify(A.r.R.cles) === JSON.stringify(B.r.R.cles));
+}
+{
+  const faites = A.r.R.missions || [], cles = MISSIONS.map(m => m.cle), montrees = A.vu.missions || [];
+  exiger('la première run : une mission à la fois, pas encore faite, au moment où sa fonction sert ; chacune se fait par son geste (V34, tranche 4)',
+    ok('missions') && A.r.R.numero === 1 && faites.includes('gagner') && faites.every(k => cles.includes(k)) && new Set(faites).size === faites.length && montrees.length >= 3,
+    ok('missions') ? `${montrees.length} montrées (${montrees.join(', ')}) ; ${faites.length} faites sur ${cles.length}` : dit('missions'));
 }
 exiger('la même graine rejoue la même run, gardée et relue au trentième match ou non', empreinte(A) === empreinte(B), empreinte(A) === empreinte(B) ? `${A.r.pts} points, ${A.r.fin.cause}` : `${A.r.pts} points puis ${B.r.pts}`);
 informer('la run', `${ROBOT}, graine ${GRAINE} : ${A.r.pts} points, ${A.r.rang}e, ${A.r.fin.cause}, ${A.r.fin.matchs} matchs, ${A.r.signatures} signatures ; ${Math.round((Date.now() - t0) / 1000)} s`);

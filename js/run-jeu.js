@@ -40,7 +40,7 @@ import { VERSION } from './version.js';
 import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
-  ouvrirLeBallottage, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
+  ouvrirLeBallottage, ouvrirLeRenfort, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
@@ -320,6 +320,8 @@ function rendre() {
   if (!S) return montrer(V.ecran === 'depart' ? sceneDepart(V) : sceneAttente('Un instant…'));
   const R = S.R;
   if (R.cartes) V.J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
+  // Le carnet (V34, tranche 4) : les invites vues, au méta du Rogue, d'une run à l'autre.
+  V.carnet = lireMeta().carnet || [];
   ouvrirCeQuiSort();
   const dessous = () => {
     if (V.ouverture) return [sceneOuverture(S, V), false, 'ouverture'];
@@ -356,7 +358,7 @@ function rendre() {
  * `prefers-reduced-motion`, pas de rituel : les cartes sont là, dans la scène qui les tend.
  */
 let revele = null;
-const aReveler = S => { const R = S.R; return R.phase === 'portes' && R.portes ? `portes:${R.portes.cle}:${R.portes.tour}` : R.phase === 'piece' && R.apres ? `piece:${R.matchs.length}` : R.phase === 'marche' && R.marche ? `marche:${R.quart.n}` : null; };
+const aReveler = S => { const R = S.R; return R.phase === 'portes' && R.portes ? `portes:${R.portes.cle}:${R.portes.tour}` : R.phase === 'piece' && R.apres ? `piece:${R.matchs.length}` : R.phase === 'marche' && R.marche ? `marche:${R.marche.ronde != null ? `r${R.marche.ronde}` : R.quart.n}` : null; };
 function ouvrirCeQuiSort() {
   const k = aReveler(S);
   if (k === revele) return;
@@ -598,6 +600,9 @@ const GESTES = {
   // la pause
   pause: () => { V.pause = true; },
   reprendre: () => { V.pause = false; },
+  // Le carnet, à la pause ; « Compris » range une invite au carnet, et ce soir n'en montre pas d'autre.
+  carnet: v => { V.pause = v ? 'carnet' : true; },
+  compris: v => { const m = lireMeta(); ecrireMeta({ ...m, carnet: [...new Set([...(m.carnet || []), v])] }); if (S.R.phase === 'bureau') V.compris = S.R.matchs.length; jouerSon('tap'); },
   menu: () => { garder(); fermer(); return false; },
   abandonner: () => {
     if (!V.sur) { V.sur = true; return; }
@@ -715,6 +720,8 @@ const GESTES = {
     if (!R.soir || !R.soir.chance || R.enCours || V.ecran === 'direct' || (R.phase !== 'bureau' && R.phase !== 'feuille') || (R.cartes && enDuel(R.soir))) return false;
     modeDuMatch = 'jouer';
     if (R.phase === 'bureau' && ouvrirLeBallottage(S, { match: true })) return suivre();
+    // Le renfort entre les rondes : au premier match d'une ronde, « Au combat » l'ouvre d'abord.
+    if (ouvrirLeRenfort(S)) return suivre();
     lancerLeMatch();
     return false;
   },
@@ -724,6 +731,7 @@ const GESTES = {
     if (!R.cartes || !R.soir || !R.soir.chance || R.enCours || V.ecran === 'direct' || (R.phase !== 'bureau' && R.phase !== 'feuille')) return false;
     modeDuMatch = 'jouer-cartes';
     if (R.phase === 'bureau' && ouvrirLeBallottage(S, { match: true })) return suivre();
+    if (ouvrirLeRenfort(S)) return suivre();
     lancerAuxCartes();
     return false;
   },

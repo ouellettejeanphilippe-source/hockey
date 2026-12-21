@@ -67,6 +67,7 @@ name: Vérifier
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
+#   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -363,6 +364,17 @@ jobs:
       # part d'énergie au-dessus de 300 Hz (ce qu'un haut-parleur de téléphone rend). Une quinzaine de secondes.
       - name: Les sons de Sur glace s'entendent au téléphone
         run: node scripts/essai_sons_glace.mjs http://localhost:8000
+
+      # La vibration se sent (20 déc. 2026 ; JP : « Vibration marche pas sur mobile ») : le refus, le tir et l'élan d'une mise
+      # en échec appellent `navigator.vibrate`, chaque coup d'au moins 20 ms, aucun annulé par le suivant. Une demi-minute.
+      - name: La vibration se sent, Sur glace au doigt
+        run: node scripts/essai_vibration.mjs http://localhost:8000
+
+      # Les caméras de Sur glace dans le vrai jeu (V39, tranche 1 ; JP, 20 déc. 2026) : La 94, La large, La télé (couché
+      # seulement) et « vers le haut », au téléphone debout, couché et à l'ordinateur ; la glace dessinée, la pause qui dit
+      # la caméra, le choix gardé. Une minute.
+      - name: Les caméras de Sur glace
+        run: node scripts/essai_glace_cameras.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:
