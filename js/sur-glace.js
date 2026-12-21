@@ -503,17 +503,28 @@ function pasDesTrios(cotes) {
   const onglets = ONGLETS_TRIOS.map(([o, m]) => `<button type="button" class="sg-seg${o === ongletDesTrios ? ' sg-ici sg-ici-neutre' : ''}" data-sg="ongletT" data-v="${o}" data-focus="ot-${o}" aria-pressed="${o === ongletDesTrios}">${m}</button>`).join('');
   const dit = motTrios || (!change ? 'Leur alignement : il se lit, il ne se change pas.'
     : ongletDesTrios === 'unites' ? (tenuUnite ? 'Touche le joueur qui prend cette place, ou une autre place.' : 'Touche une place, puis le joueur qui la prend.')
-      : tenuTrio ? 'Touche celui avec qui il change de place.' : 'Touche un joueur : sa fiche, et changer de place.');
+      : tenuTrio ? 'Touche celui avec qui il change de place.' : 'Touche un joueur, puis un autre : ils changent de place. Un appui long (F, Y) : sa fiche.');
   return `<div class="sg-segs">${segment}</div><div class="sg-segs sg-segs3">${onglets}</div>${corps}<p class="sg-dit" aria-live="polite">${esc(dit)}</p>`;
 }
 /*
- * Un toucher aux trios ouvre la fiche du joueur ; « Changer de place » le tient, et le toucher suivant l'échange avec un
- * autre (les avants entre eux, les défenseurs, les gardiens).
+ * Un toucher aux trios : le premier tient un joueur, le second l'échange avec lui (les avants entre eux, les défenseurs, les
+ * gardiens). L'APPUI LONG ouvre sa fiche (JP, 20 déc. 2026 : *appui long pour la fiche* ; l'échange reste à deux touchers) ;
+ * au clavier, F ; à la manette, Y (`ouvrirLaFiche`).
  */
+const APPUI_LONG = 450;   // ms : un doigt tenu sur un joueur des trios ouvre sa fiche
+let appuiLong = 0;        // l'heure du dernier appui long : le clic qui le suit au lever ne compte pas
+async function ouvrirLaFiche(v) {
+  ficheTrios = { k: vuTrios, place: /^\d+$/.test(v) ? Number(v) : v };
+  tenuTrio = null; motTrios = '';
+  await accueil();
+  // le focus dans la fiche : Échap (B) la referme, comme le reste de l'avant-match
+  const f = el && el.querySelector('.sg-fiche [data-focus-premier]');
+  if (f) f.focus({ preventScroll: true });
+}
 async function toucherUnePlace(v) {
   const k = vuTrios, place = /^\d+$/.test(v) ? Number(v) : v;
   motTrios = '';
-  if (!tenuTrio || tenuTrio.k !== k) { tenuTrio = null; ficheTrios = { k, place }; return; }
+  if (!tenuTrio || tenuTrio.k !== k) { tenuTrio = { k, place }; return; }
   if (tenuTrio.place === place) { tenuTrio = null; return; }
   const { al, cle } = await alignementDuCote(k);
   const ids = placesDe(al).map(p => (p ? cleJ(p) : ''));
@@ -583,6 +594,7 @@ function brancherLAccueil() {
   el.querySelectorAll('[data-sg]').forEach(b => {
     b.onclick = async () => {
       const q = b.dataset.sg, k = b.dataset.cote, v = b.dataset.v;
+      if (q === 'place' && Date.now() - appuiLong < 800) return;
       if (q === 'fermer') { fermerSurGlace(); return; }
       if (q === 'match') { ecrire(choix); await commencerLeMatch(); return; }
       if (q === 'reprendre') { await reprendreLeMatch(); return; }
@@ -602,6 +614,13 @@ function brancherLAccueil() {
       ecrire(choix);
       accueil();
     };
+  });
+  el.querySelectorAll('[data-sg="place"]').forEach(b => {
+    let minuterie = null;
+    const lache = () => { clearTimeout(minuterie); minuterie = null; };
+    b.onpointerdown = () => { lache(); minuterie = setTimeout(() => { minuterie = null; appuiLong = Date.now(); ouvrirLaFiche(b.dataset.v); }, APPUI_LONG); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = lache;
+    b.oncontextmenu = ev => ev.preventDefault();   // le doigt tenu n'ouvre pas le menu du navigateur
   });
   el.querySelectorAll('[data-saison]').forEach(s => { s.onchange = async () => { await allerALaSaison(s.dataset.saison, s.value); ecrire(choix); accueil(); }; });
 }
@@ -656,7 +675,7 @@ function geste(k) {
   const clic = s => { const b = el.querySelector(s); if (b) b.click(); };
   if (k === 'a') { if (ici && ici.matches('button')) ici.click(); else if (!ici) voisin('bas'); }
   else if (k === 'b') clic('.sg-tete [data-sg]');
-  else if (k === 'y') clic('[data-sg="hasard"]');
+  else if (k === 'y') { if (pas === 'trios' && ici && ici.dataset.sg === 'place') ouvrirLaFiche(ici.dataset.v); else clic('[data-sg="hasard"]'); }
   else if (k === 'start') clic('.sg-bas-menu .go');
   else if ((k === 'gauche' || k === 'droite') && ici && ici.dataset.gd) tourner(ici.dataset.gd, ici.dataset.cote, k === 'gauche' ? -1 : 1).then(() => { ecrire(choix); accueil(); });
   else voisin(k);
@@ -691,6 +710,7 @@ function surToucheDuMenu(ev) {
   const ici = el.contains(document.activeElement) ? document.activeElement : null;
   if (/^(Arrow|Tab$|Escape$)/.test(ev.key)) document.body.classList.add('nav-clavier');
   if (ev.key === 'Escape') { ev.preventDefault(); geste('b'); return; }
+  if ((ev.key === 'f' || ev.key === 'F') && pas === 'trios' && ici && ici.dataset.sg === 'place') { ev.preventDefault(); ouvrirLaFiche(ici.dataset.v); return; }
   const dir = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' }[ev.key];
   if (dir && !(ici && ici.matches('select'))) { ev.preventDefault(); geste(dir); }
 }
