@@ -28,7 +28,7 @@
  *         meilleurs avants (×0,4), ses défenseurs (×0,35), et les Arrêts du partant (×0,25)
  *   VIT   la cote (le patin) des treize, pesée par le temps de glace
  *   ROB   la Robustesse des treize, plus un point par 4 lb au-dessus du patineur moyen de sa saison
- *   OV    0,40 ATT + 0,35 DEF + 0,25 GAR, en écarts types
+ *   OV    0,29 ATT + 0,21 DEF + 0,50 GAR, en écarts types (`POIDS_OV`) : ce que pèse chaque cote dans un match de Sur glace
  * Chacune devient un écart type par rapport aux 1396 clubs-saisons des 55 saisons (`CALIBRE`, mesuré par
  * scripts/check_cotes100.mjs, qui refuse une constante périmée), puis une cote : 77 + 6,5 écarts types au-dessus, 4,3
  * au-dessous (`ECHELLE`), bornée de 50 à 99. Le club médian vers 77, le 1 % du haut vers 91, le meilleur de l'histoire
@@ -211,8 +211,20 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  */
 export const CALIBRE = {
   att: [11.53, 0.938], def: [10.93, 1.095], gar: [11.45, 3.668], vit: [10.41, 0.985], rob: [10.09, 1.72], ppJoueurs: [14.4, 1.224], pk: [13.36, 1.852],
-  ov: [0, 0.775],
+  ov: [0, 0.741],
 };
+/*
+ * L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP, sur carte : un grand gardien vole les matchs, *Oui, comme
+ * NHL 94* ; le moteur ne change pas, c'est l'OV qui doit le dire). Mesuré (scripts/mesure_ov_glace.mjs, 33 paires de
+ * vrais clubs, 24 matchs chacune) : la victoire à Sur glace pèse ses écarts d'ATT, de DEF et de GAR 28, 21 et 51 % ;
+ * l'agent de la physique, sur ses 33 paires, 29, 21 et 50 — ses poids. Avant (0,40, 0,35, 0,25), l'écart d'OV prédisait
+ * la victoire à 0,84 ; maintenant à 0,90. Detroit 1993-94 (Essensa) contre Montréal (Roy) se lisait 89 contre 80, et
+ * Detroit gagne 50 % ; il se lit 82 contre 84. Remesuré après #620 (le gardien qui pousse, un peu moins large) : 59, −3 et
+ * 44 % ; le gardien pèse encore près de la moitié, l'ATT prend la place de la DEF ; 0,82 → 0,86, et Detroit gagne 67 %. UNE SEULE OV : seul js/sur-glace.js importe ce module ;
+ * le Rogue, le 82-0 et Sur table jouent le moteur de saison (js/sim.js, où le gardien pèse environ 30 %) avec ses
+ * propres cotes, que ce changement ne touche pas).
+ */
+export const POIDS_OV = { att: 0.29, def: 0.21, gar: 0.5 };
 const ECHELLE = { milieu: 77, haut: 6.5, bas: 4.3, min: 50, max: 99 };
 const cote = z => borne(Math.round(ECHELLE.milieu + (z > 0 ? ECHELLE.haut : ECHELLE.bas) * z), ECHELLE.min, ECHELLE.max);
 const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];
@@ -220,7 +232,7 @@ const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];
 export function ecartsDuClub(b) {
   const z = { att: ecart('att', b.att), def: ecart('def', b.def), gar: ecart('gar', b.gar), vit: ecart('vit', b.vit), rob: ecart('rob', b.rob), pk: ecart('pk', b.pk) };
   z.pp = b.ppReel != null ? b.ppReel : ecart('ppJoueurs', b.ppJoueurs);
-  z.ov = ecart('ov', 0.4 * z.att + 0.35 * z.def + 0.25 * z.gar);
+  z.ov = ecart('ov', POIDS_OV.att * z.att + POIDS_OV.def * z.def + POIDS_OV.gar * z.gar);
   return z;
 }
 export const COTES_DU_CLUB = ['ov', 'att', 'def', 'gar', 'pp', 'pk', 'vit', 'rob'];

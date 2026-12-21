@@ -28,7 +28,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **L'après-match** (4.201.0) : le pointage final entre les écussons, les buts et les tirs par période, l'avantage numérique, les mises en échec, les trois étoiles, les stats par joueur, les buts (« AN ») ; rejouer, revanche (tu prends le leur), autres clubs, menu.
 
 - [x] **L'alignement d'un vrai match** (4.201.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
-- [x] **La fiche du joueur** (4.219.0 ; JP, 20 déc. : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*) : d'un toucher aux trios, dans la pause et au sommaire, ses cotes sur 100 et ce que chacune joue, ses faits ; seulement ce que le moteur lit - `check_fiche`.
+- [x] **La fiche du joueur** (4.220.0 ; JP, 20 déc. : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*) : d'un toucher aux trios, dans la pause et au sommaire, ses cotes sur 100 et ce que chacune joue, ses faits ; seulement ce que le moteur lit - `check_fiche`.
 - [ ] **Les modes, 1** : l'écran des modes et les tirs de barrage.
 - [ ] **Les modes, 2** : l'entraînement guidé.
 - [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.
