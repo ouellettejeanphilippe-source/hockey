@@ -55,7 +55,8 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
   - [x] L'écran : la carte à tourner se choisit dans « Pas à cet arrêt », et les règles de l'arrêt disent la main de départ, la pige à deux, la main à sept et la page tournée (tranche 4).
   - [x] **Tranche 4, qui la porte chez toi** (4.99.0) : la ligne « Chez toi » à la pochette et au paquet, le porteur nommé à l'arrêt, le dos qui lit `siCourt`, `quand` et `duree`, la carte à tourner qu'on choisit.
   - [x] **Les retouches de l'arrêt** (4.126.0) : reposer une carte d'un toucher ailleurs, le verdict des cartes de tirs, les textes du dernier changement et des arrêts ; une scène de la bêta dans `check_scene`.
-  - [ ] **À trancher par JP** : le budget qui monte dans la run (14 déc.), sa forme n'est écrite nulle part ; mesuré, la Coupe 9 à 13 sur 64 selon la forme (docs/decisions.md, « Les retouches de l'arrêt »).
+  - [x] **Le budget qui monte** (4.136.0) : 2, 3, 3, 4 points par quart, et autant de cartes pigées (JP, 19 déc. : *budget + une carte à la pige*), les séries à 4 ; la Coupe 37 sur 256 ; dit à la vue du quart et au premier arrêt.
+  - [ ] **Rouges avant ces changements, en bêta sur main** (`BETA=1 GRAINES=256 mesure_run`, bornes inchangées) : les galons (chapeau 94 à 96 % des runs, la borne 85 %) et « dur, mais ça explose » (9 à 11 %, la borne 15 à 35 %).
   - [x] **Tranche 5, l'étage par quart** (4.138.0) : `ETAGES_DU_QUART`, le tirage par étage, l'Époque un étage plus haut, La barbe au quart IV — `check_packs`.
   - [x] **Tranche 6, les familles ouvertes par les exploits** (4.167.0) : le vestiaire dès la première run, puis les séries, une ronde, la finale, la Coupe ; dit à la page Variété — `check_meta`, `check_packs`.
 
