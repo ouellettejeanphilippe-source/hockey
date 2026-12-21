@@ -396,7 +396,7 @@ function viserLEchec(etat, s, e) {
   const v = phi + clamp(mieux, -VISEE_ECHEC.courbe, VISEE_ECHEC.courbe);
   return { ...e, x: Math.cos(v) * m, y: Math.sin(v) * m };
 }
-export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.15, arrivee: 0.8 };   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
+export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.15, arrivee: 0.8, cote: 0.3 };   // `cote` : ce que ses mises en échec par match ôtent à la vitesse d'arrivée qu'il faut (±30 % de 1 à 20 sur 20 ; 21 déc. 2026 : ±15 % ne se voyait pas en match)   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
 // La fatigue d'une présence : ce qu'elle coûte par seconde, ce que le banc rend, quand on change à l'arrêt ; À LA VOLÉE (le lot 3),
 // la ligne dont les jambes passent sous `volee` file au banc si une ligne du banc en a `frais` (js/glace-ia.js le décide).
 // LA ROTATION (JP, 19 déc. 2026, sur carte : « Les deux, plus serré ») : les lignes changent plus souvent (une présence ≈ 25 s de jeu
@@ -486,7 +486,7 @@ export function lame(s) {
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
  * un patineur ordinaire (10).
  */
-export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, finition = null, creation = null, gabarit = null } = {}) {
+export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, finition = null, creation = null, gabarit = null, coups = null } = {}) {
   // DES JOUEURS DIFFÉRENCIÉS (JP, 16 déc. 2026, sur carte : *le patin et les mains*) : entre un 4 et un 20, la pointe va de
   // 32 à 38 km/h (`PATIN.ecart`, autour de la cote `PATIN.milieu`), le départ s'écarte du double (`PATIN.ecartDepart`), et
   // le lancer de 15 % de moins à 25 % de plus (`BATON.ecartTir`). Avant : 37 à 40 km/h, le lancer de −12 % à +20 %.
@@ -509,6 +509,10 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     defense: defense / 20,                // le harpon
     masse,
     equilibre: 0.7 + 0.03 * robustesse,   // × le seuil de chute
+    // LA MISE EN ÉCHEC (JP, 21 déc. 2026 : les cotes qui existent) : ses mises en échec par match, la cote que le moteur de saison
+    // lit (`coupsDe`, js/sim.js : comptées dès 2005-06, estimées avant), sur 20 ; un frappeur renverse en arrivant moins vite.
+    // Sans elle (une scène, un robot), la moyenne
+    echec: 1 + ECHEC.cote * (clamp(coups ?? 10, 1, 20) - 10) / 10,
     agilite: 1 + clamp((PATIN.masse - masse) / 300, -PATIN.agilite, PATIN.agilite),   // un petit tourne un peu plus court : × l'adhérence et le pivot
     main: main === 'D' ? 1 : -1,          // sa main (le côté de sa lame, + à sa droite) : un droitier, un gaucher (la LNH le dit)
     robuste: clamp(robustesse, 1, 20) / 20,          // la bagarre : sa Robustesse sur 20 (le lot 4)
@@ -1070,7 +1074,7 @@ function dosTourne(s, q) {
  */
 function renverse(frappeur, frappe, vrel, poids, vf, contreLaBande, deuxMains) {
   if (!(frappeur.elan > 0)) return false;
-  const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
+  const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (frappeur.p.echec ?? 1) / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
   return ECHEC.duree - frappeur.elan <= ECHEC.vif && Math.max(0, -vrel) >= seuilV;
 }
 function collisions(etat, ev) {
