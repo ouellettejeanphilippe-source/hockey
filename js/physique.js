@@ -51,7 +51,10 @@ export const COIN = 28 * PIED;               // 8,53
 export const LIGNE_BUT = L / 2 - 11 * PIED;  // 22,65 : la ligne de but, à 3,35 m de la bande
 /* Les points de mise en jeu de la zone, ceux de la zone neutre, et le rayon des cercles. */
 export const POINT = { x: L / 2 - 31 * PIED, y: 22 * PIED, r: 15 * PIED, neutre: BLEUE - 5 * PIED };
-export const FILET = { large: 6 * PIED, profond: 44 / 12 * PIED, haut: 4 * PIED, poteau: 0.03, enclave: 6 * PIED };   // `haut` : la barre horizontale, 1,22 m
+// LE FILET À LA TAILLE D'UN JEU (JP, 19 déc. 2026 : *agrandir la sprite du but et faire que le gardien et le but aient des tailles
+// plus logiques*) : une fois et demie celui de la LNH (6 pi, 1,83 m, 7 % de la largeur de la glace ; NHL 94 : 12 %), 2,74 m, 10,6 % ;
+// le dessin et le moteur ont la même taille. Le gardien dessiné en garde fait 1,88 m de large : plus que l'ancien filet.
+export const FILET = { large: 9 * PIED, profond: 5.5 * PIED, haut: 6 * PIED, poteau: 0.03, enclave: 6 * PIED };   // `haut` : la barre horizontale, 1,83 m
 
 const PAS = 1 / 120;
 const G = 9.81;
@@ -221,7 +224,8 @@ function souffler(s, cout) {
 export const LAISSEE = { arriere: 2.2, cone: 1.0, portee: 6, suit: 2.5, vitesse: 1.5, lachee: 0.6 };
 export const GARDIEN = {
   reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
-  demi: 0.62,        // la demi-largeur qu'il couvre, à une cote de 10, m : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
+  demi: 1.0,         // la demi-largeur qu'il couvre, à une cote de 10, m : CE QU'IL DESSINE (20 déc. 2026 : 2 m, entre son dessin en garde, 1,88 m,
+                     // et en papillon, 2,2 m ; 73 % du filet de 2,74 m. Un pouce simulé encaisse 2,98 buts par match, 3,02 avant ; à 0,94, 3,83) ; avant le filet agrandi : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
   trous: { haut: 0.08, cinq: 0.05, corps: 0 },   // ce qui passe quand même, un dé par tir : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (0,30, 0,20 et 0,04 avant le 19 déc. 2026 : la géométrie décide, le dé presque plus)
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
   surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
@@ -367,6 +371,41 @@ export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 
 // au lieu de 29 ; NHL 94, ramené à une période de 2 min, ≈ 24) et la forme pèse (`FORME`). Avant : 55, 45, 60, 80.
 export const JAMBES = { usure: 1.8, repos: 6, changement: 65, presence: 25, volee: 70, frais: 85 };
 /*
+ * LES LIGNES TOURNENT DANS L'ORDRE, COMME UN VRAI ENTRAÎNEUR (20 déc. 2026 ; JP, sur carte : *4 trios, 3 paires, 2
+ * gardiens* ; le 4e trio et la 3e paire jouent moins). Mesuré avant : un joueur au banc reprend `JAMBES.repos` jambes par
+ * seconde, toutes les lignes revenaient vite à 100, et à égalité la plus reposée était toujours la première — le 1er trio
+ * jouait 52 % du temps, le 3e 17 % ; avec un 4e trio, il ne jouait plus (2 %). Maintenant l'entraîneur vise des minutes :
+ * à l'arrêt comme à la volée, entre la ligne qui a ses jambes (`JAMBES.frais`) et qui est le plus en retard sur sa part du
+ * temps de glace (`part`, selon son rang ; sinon la plus reposée, comme avant), et une présence dure `presence` fois la
+ * présence ordinaire. Un tableau par groupe, une case par ligne ; au-delà, la dernière vaut.
+ */
+export const ROTATION = { part: { F: [0.32, 0.28, 0.24, 0.16], D: [0.38, 0.35, 0.27] }, presence: { F: [1, 1, 1, 0.75], D: [1, 1, 0.8] } };
+const caseDe = (t, k) => t[Math.min(k, t.length - 1)];
+const presenceDe = (g, k) => caseDe(ROTATION.presence[g], k);
+/*
+ * La ligne qui entre (`g` : 'F' ou 'D') : parmi celles qui ont leurs jambes (`m(k)`, la moyenne de la ligne k ; −1 si
+ * personne), sauf celle en poste, la plus en retard sur sa part (`tg(k)`, son temps de glace) ; sinon la plus reposée.
+ */
+function ligneSuivante(g, lignes, enPoste, m, tg) {
+  const parts = lignes.map((l, k) => (l.length ? caseDe(ROTATION.part[g], k) : 0)), somme = parts.reduce((a, x) => a + x, 0) || 1;
+  const total = lignes.reduce((a, l, k) => a + (l.length ? tg(k) : 0), 0);
+  let mieux = -1, retard = -Infinity;
+  for (let k = 0; k < lignes.length; k++) {
+    if (k === enPoste || !lignes[k].length || m(k) < JAMBES.frais) continue;
+    const r = parts[k] / somme * total - tg(k);
+    if (r > retard) { retard = r; mieux = k; }
+  }
+  if (mieux >= 0) return mieux;
+  for (let k = 0; k < lignes.length; k++) if (lignes[k].length && m(k) >= 0 && (mieux < 0 || m(k) > m(mieux))) mieux = k;
+  return mieux;
+}
+/*
+ * LE GARDIEN QUI SORT (20 déc. 2026 ; JP : *un gardien partant et un auxiliaire, qu'on peut faire entrer, et que l'IA fait
+ * entrer après un mauvais début*). La règle de l'IA, à un arrêt de jeu, une fois par match : son partant a accordé
+ * `buts` buts ou plus avant la fin de la `avant`e période, à moins de `pct` d'arrêts.
+ */
+export const RELEVE = { buts: 3, avant: 2, pct: 0.8 };
+/*
  * LE BANC (le lot 3) : chaque club a sa porte sur la bande du haut (+y), à `x` m du centre, du côté de son filet de la
  * première période (les clubs changent de bout, pas de banc : en deuxième, la longue présence). Un patineur qui arrive à
  * `porte` m de sa porte en demandant le banc sort ; le plus reposé de son groupe saute sur la glace par la même porte,
@@ -497,7 +536,9 @@ export function nouvelleGlace(graine = 'glace') {
 
 /**
  * UN MATCH : deux clubs. `club` = { nom, tag, patineurs: [{ id, nom, visage, poste: 'AG'|'C'|'AD'|'D', ligne, p }],
- * gardien: { nom, visage, p } }. Les trois trios et les deux paires, dans l'ordre des lignes. `humain` : 'A' (toi),
+ * gardien: { nom, visage, p }, auxiliaire?: { nom, visage, p }, unites?: { an: [[id…]…], dn: [[id…]…] } }. Les trios et les
+ * paires dans l'ordre des lignes (autant qu'il y en a : 4 et 3 pour un vrai club, 3 et 2 pour les clubs des juges) ; les
+ * unités d'avantage (5 joueurs) et de désavantage (4), par les ids du club. `humain` : 'A' (toi),
  * ou null (deux IA, pour mesurer). `ia` : la fonction de js/glace-ia.js. `regles` : { horsjeu, degagement }.
  */
 export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, prolongation = MATCH.prolongation, humain = 'A', humains = null, ia = null, regles = {}, series = false, difficulte = 'normal' } = {}) {
@@ -520,7 +561,9 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
   for (const [eq, club] of [['A', A], ['B', B]]) {
     const attaque = eq === 'A' ? 1 : -1;
     // LES PUNITIONS À L'ÉPOQUE DU CLUB (V25 A2) : les fautes de bâton se sifflent au rythme de sa saison, lu dans le moteur.
-    const E = { attaque, nom: club.nom || eq, tag: club.tag || eq, lignes: { F: [[], [], []], D: [[], []] }, enPoste: { F: 0, D: 0 }, presence: 0, punitions: facteurPunitionsEpoque(club.annee) };
+    // Autant de trios et de paires que le club en a (au moins 3 et 2, comme avant).
+    const nLignes = g => Math.max(g === 'F' ? 3 : 2, 1 + Math.max(0, ...club.patineurs.filter(j => (j.poste === 'D') === (g === 'D')).map(j => j.ligne || 0)));
+    const E = { attaque, nom: club.nom || eq, tag: club.tag || eq, lignes: { F: Array.from({ length: nLignes('F') }, () => []), D: Array.from({ length: nLignes('D') }, () => []) }, enPoste: { F: 0, D: 0, an: 0, dn: 0 }, special: null, presence: 0, punitions: facteurPunitionsEpoque(club.annee) };
     // La difficulté pèse sur le club que l'IA joue seule.
     const force = quiJoue.includes(eq) ? 1 : f;
     club.patineurs.forEach((j, k) => {
@@ -534,10 +577,17 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
       const li = E.lignes[groupe][Math.min(j.ligne || 0, E.lignes[groupe].length - 1)];
       li.push(s.id);
     });
+    // LES UNITÉS SPÉCIALES (JP : *unités spéciales*, comme NHL 94) : leurs ids du club, en ids du match ; une unité vide part.
+    const idDe = id => `${eq}:${id}`, connus = new Set(etat.patineurs.filter(p => p.equipe === eq).map(p => p.id));
+    const unites = k => ((club.unites && club.unites[k]) || []).map(u => u.map(idDe).filter(id => connus.has(id))).filter(u => u.length);
+    E.unites = { an: unites('an'), dn: unites('dn') };
     etat.equipes[eq] = E;
-    const pg0 = (club.gardien && club.gardien.p) || parametresDuGardien();
-    const pg = force === 1 ? pg0 : { ...pg0, reaction: pg0.reaction / (force * force), demi: pg0.demi * force };
+    const forcer = p0 => (force === 1 ? p0 : { ...p0, reaction: p0.reaction / (force * force), demi: p0.demi * force });
+    const pg = forcer((club.gardien && club.gardien.p) || parametresDuGardien());
     etat.gardiens.push(gardienNeuf(eq, -attaque, { nom: club.gardien && club.gardien.nom, visage: club.gardien && club.gardien.visage, p: pg }));
+    // L'AUXILIAIRE attend au banc : son nom, son visage, ses paramètres, ses arrêts et ses buts accordés (`changerDeGardien`).
+    E.auxiliaire = club.auxiliaire ? { nom: club.auxiliaire.nom || 'l\'auxiliaire', visage: club.auxiliaire.visage || null, p: forcer(club.auxiliaire.p || parametresDuGardien()), arrets: 0, contre: 0 } : null;
+    E.releve = false;
   }
   for (const eq of ['A', 'B']) habiller(etat, eq);
   // Placés dès le coup de sifflet du début (ils attendaient, les cinq empilés au même point, la première mise en jeu).
@@ -575,6 +625,21 @@ export function retirerGardien(etat, eq, oui) {
   if (banc) { const porte = porteDuBanc(eq); banc.surGlace = true; banc.x = porte.x; banc.y = porte.y; banc.vx = 0; banc.vy = 0; banc.cap = -Math.PI / 2; }
 }
 
+/*
+ * CHANGER DE GARDIEN : l'auxiliaire entre, le partant va au banc (son nom, son visage, ses paramètres, ses arrêts et
+ * ses buts accordés s'échangent ; le gardien sur la glace reste le même objet, à la même place). Une fois par club et par
+ * match pour l'IA (`E.releve`) ; toi, autant que tu veux, de la pause.
+ */
+export function changerDeGardien(etat, eq) {
+  const E = etat.equipes[eq], Gd = gardienDe(etat, eq);
+  if (!etat.match || !E.auxiliaire) return false;
+  const banc = E.auxiliaire;
+  E.auxiliaire = { nom: Gd.nom, visage: Gd.visage, p: Gd.p, arrets: Gd.arrets, contre: Gd.contre || 0 };
+  Object.assign(Gd, { nom: banc.nom, visage: banc.visage, p: banc.p, arrets: banc.arrets, contre: banc.contre });
+  E.releve = true;
+  return true;
+}
+
 /* ---------- l'alignement : qui est sur la glace ---------- */
 /*
  * HABILLER à un arrêt de jeu : le trio et la paire en poste, moins les punis, au nombre permis. Le changement de
@@ -584,29 +649,51 @@ export function retirerGardien(etat, eq, oui) {
 function habiller(etat, eq) {
   const E = etat.equipes[eq];
   const moyenne = ids => ids.reduce((a, id) => a + parId(etat, id).jambes, 0) / Math.max(1, ids.length);
+  const tgDe = ids => ids.reduce((a, id) => a + parId(etat, id).stats.tg, 0) / Math.max(1, ids.length);
   let change = false;
   // LE TRIO QUE TU CHOISIS (Y à l'arrêt de jeu, comme NHL 94) : c'est lui qui joue, les jambes n'y changent rien.
   if (E.choix != null && E.lignes.F[E.choix] && E.lignes.F[E.choix].length) { if (E.choix !== E.enPoste.F) { E.enPoste.F = E.choix; change = true; } }
+  // LA RELÈVE (`RELEVE`) : l'IA sort son partant après un mauvais début, à un arrêt de jeu, une fois.
+  const Gd = gardienDe(etat, eq);
+  if (!etat.humains.includes(eq) && E.auxiliaire && !E.releve && !Gd.retire && etat.match.periode <= RELEVE.avant && (Gd.contre || 0) >= RELEVE.buts && Gd.arrets / Math.max(1, Gd.arrets + Gd.contre) < RELEVE.pct) changerDeGardien(etat, eq);
+  // LES UNITÉS SPÉCIALES : en avantage numérique (l'autre a plus de punis), l'unité d'avantage ; en désavantage, celle du
+  // désavantage ; la plus reposée prend la relève quand celle en poste a assez joué ou fatigue, comme une ligne.
+  const nous = penalisesDe(etat, eq), eux = penalisesDe(etat, eq === 'A' ? 'B' : 'A');
+  const special = etat.match.prolongation && !etat.match.series ? null : eux > nous && E.unites.an.length ? 'an' : nous > eux && E.unites.dn.length ? 'dn' : null;
+  if (special !== E.special) { E.special = special; change = true; }
+  if (special) {
+    const us = E.unites[special];
+    if (E.enPoste[special] >= us.length) E.enPoste[special] = 0;
+    if (us.length > 1 && (moyenne(us[E.enPoste[special]]) < JAMBES.changement || E.presence > JAMBES.presence)) {
+      const k = us.map((u, i) => i).sort((p, q) => moyenne(us[q]) - moyenne(us[p]))[0];
+      if (k !== E.enPoste[special]) { E.enPoste[special] = k; change = true; }
+    }
+  }
   for (const g of ['F', 'D']) {
     const lignes = E.lignes[g].filter(l => l.length);
     if (lignes.length < 2 || (g === 'F' && E.choix != null)) continue;
     const actuelle = E.lignes[g][E.enPoste[g]];
-    if (moyenne(actuelle) < JAMBES.changement || E.presence > JAMBES.presence) {
-      let meilleure = E.enPoste[g];
-      for (let k = 0; k < E.lignes[g].length; k++) if (E.lignes[g][k].length && moyenne(E.lignes[g][k]) > moyenne(E.lignes[g][meilleure])) meilleure = k;
-      if (meilleure !== E.enPoste[g]) { E.enPoste[g] = meilleure; change = true; }
+    // La ligne en poste a assez joué (sa présence selon son rang, `ROTATION`) ou fatigue : la suivante entre, si elle a ses
+    // jambes ; sinon la plus reposée, si elle l'est plus que celle en poste.
+    if (moyenne(actuelle) < JAMBES.changement || E.presence > JAMBES.presence * presenceDe(g, E.enPoste[g])) {
+      const k = ligneSuivante(g, E.lignes[g], E.enPoste[g], j => moyenne(E.lignes[g][j]), j => tgDe(E.lignes[g][j]));
+      if (k >= 0 && k !== E.enPoste[g] && (moyenne(E.lignes[g][k]) >= JAMBES.frais || moyenne(E.lignes[g][k]) > moyenne(actuelle))) { E.enPoste[g] = k; change = true; }
     }
   }
   const droit = droitSurGlace(etat, eq);
   const boxe = new Set(etat.match.penalites.map(p => p.id));
-  const F = E.lignes.F[E.enPoste.F].filter(id => !boxe.has(id)), D = E.lignes.D[E.enPoste.D].filter(id => !boxe.has(id));
-  // Le nombre permis : à cinq, 3 F + 2 D ; à quatre, 2 F + 2 D ; à trois, 2 F + 1 D.
-  const nF = droit >= 5 ? 3 : 2, nD = droit - nF;
   const ordreF = ['C', 'AG', 'AD'];
-  const choisis = [
-    ...F.slice().sort((a, b) => ordreF.indexOf(parId(etat, a).poste) - ordreF.indexOf(parId(etat, b).poste)).slice(0, nF),
-    ...D.slice(0, nD),
-  ];
+  let choisis;
+  if (special) choisis = E.unites[special][E.enPoste[special]].filter(id => !boxe.has(id)).slice(0, droit);
+  else {
+    const F = E.lignes.F[E.enPoste.F].filter(id => !boxe.has(id)), D = E.lignes.D[E.enPoste.D].filter(id => !boxe.has(id));
+    // Le nombre permis : à cinq, 3 F + 2 D ; à quatre, 2 F + 2 D ; à trois, 2 F + 1 D.
+    const nF = droit >= 5 ? 3 : 2, nD = droit - nF;
+    choisis = [
+      ...F.slice().sort((a, b) => ordreF.indexOf(parId(etat, a).poste) - ordreF.indexOf(parId(etat, b).poste)).slice(0, nF),
+      ...D.slice(0, nD),
+    ];
+  }
   // Il manque du monde (les lignes trop courtes, les punis) : on complète avec les plus reposés du banc.
   if (choisis.length < droit) {
     const banc = etat.patineurs.filter(s => s.equipe === eq && !choisis.includes(s.id) && !boxe.has(s.id)).sort((a, b) => b.jambes - a.jambes);
@@ -1192,8 +1279,7 @@ function rondelle(etat, entrees, ev) {
     if (a > BATON.maniement) { ax *= BATON.maniement / a; ay *= BATON.maniement / a; }
     R.vx += ax * PAS; R.vy += ay * PAS;
     R.x += R.vx * PAS; R.y += R.vy * PAS;
-    // portée, elle reste en dedans de la bande : la lame d'un porteur collé à elle passait au travers (20 déc. 2026, `check_camera` :
-    // la rondelle à 0,7 m au-delà, hors de l'écran) ; trop loin de la lame, elle se perd, comme la rondelle coincée
+    // la lame peut passer la bande, la rondelle non (20 déc. 2026 : portée le long de la bande, elle sortait de 0,9 m)
     bander(R, RONDELLE.rayon, 0);
     if (hyp(lm.x - R.x, lm.y - R.y) > PATIN.portee * PATIN.tenue) { R.porteur = null; porteur.lachee = BATON.lachee; toucher(etat, porteur, false); ev.push({ type: 'perdue' }); }
     if (but(etat, avantX, ev)) return;
@@ -1459,6 +1545,7 @@ function marquer(etat, pour, marqueur, ev) {
     ? M.touches[pour].filter(t => t.id !== marqueur && etat.t - t.t < 15).map(t => t.id).filter((id, i, l) => l.indexOf(id) === i).slice(-2).reverse()
     : [];
   M.journal.push({ t: etat.t, periode: M.periode, reste: M.reste, equipe: pour, qui: marqueur, aides, fusillade: !!M.fusillade, punition: !!M.tirDePunition });
+  if (!M.fusillade) { const g = gardienDe(etat, autre(pour)); if (!g.retire) g.contre = (g.contre || 0) + 1; }
   if (marqueur && !M.fusillade) { parId(etat, marqueur).stats.buts++; for (const a of aides) parId(etat, a).stats.aides++; }
   tirAuBut(etat, pour, marqueur);
   ev.push({ type: 'but', equipe: pour, qui: marqueur, aides });
@@ -1612,7 +1699,9 @@ function viseeAssistee(etat, s, vise, baton) {
  * 20, 1 pour un 10, 1,54 pour un 4), plus `charge` de ça au frappé chargé ; le poignet est le plus juste. Hors de la zone,
  * le tir part où pointe le bâton, à l'écart d'avant (`BATON.ecart`).
  */
-export const VISEE = { zone: 0.35, coin: 0.3, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+// `coin` 0,2 m en dedans du poteau (0,3 avant le filet agrandi du 20 déc. 2026 : avec un gardien plus large, le tireur d'élite ne
+// marquait plus que 34 coins sur 100 au lieu de 48 ; à 0,2, 56, et les tireurs de 10 et de 4 gardent leur rang).
+export const VISEE = { zone: 0.35, coin: 0.2, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /* L'écart, en angle, d'un tir de `s` qui vise `ang` : `facteur` fois l'étalement de son tir (`VISEE`) à la ligne des buts. */
 function ecartDuTir(etat, s, ang, facteur) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
@@ -1864,6 +1953,12 @@ function gardien(etat, Gd, ev) {
   // Sorti de son demi-cercle (derrière ou à côté du filet), le filet l'arrête comme un patineur.
   if (Gd.x * s > LIGNE_BUT - 0.1 || Math.abs(Gd.y) > FILET.large / 2) { Gd.rayon = 0.4; patineurContreFilet(Gd); }
   if (Gd.harponRepos > 0) Gd.harponRepos -= PAS;
+  // LA RONDELLE PORTÉE DANS SES JAMBIÈRES (20 déc. 2026 : le porteur qui fonçait au filet sans tirer marquait 145 fois sur
+  // 200, la rondelle passait à travers lui) : elle s'arrête contre lui, libre ; lente dans ses jambières, il la gèle.
+  if (R.porteur && !etat.arret && Gd.x * s < LIGNE_BUT && Math.abs(R.y - Gd.y) < Gd.p.demi + RONDELLE.rayon && Math.abs(R.x - Gd.x) < GARDIEN.profondeur + RONDELLE.rayon) {
+    const p = parId(etat, R.porteur);
+    if (p && p.equipe !== Gd.equipe) { R.porteur = null; p.lachee = BATON.lachee; R.vx = Gd.vx; R.vy = Gd.vy; R.x = Gd.x - s * (GARDIEN.profondeur + RONDELLE.rayon); ev.push({ type: 'jambieres', equipe: Gd.equipe, qui: p.id }); }
+  }
   if (R.porteur && !etat.arret) { harponDuGardien(etat, Gd, ev); return; }
   if (R.porteur || etat.arret) return;
   if (Gd.joue && R.z < 0.3 && hyp(R.x - Gd.x, R.y - Gd.y) < GARDIEN.jouer.portee) { jouerLaRondelle(etat, Gd, ev); return; }
@@ -2581,13 +2676,15 @@ function pas(etat, entrees, ev) {
     if (!s.tenaitTir) { s.charge = 0; s.leve = false; }
   }
   if (M && !M.ronde && etat.enJeu && !etat.arret) volee(etat, toutes, ev);
-  // Le changement de joueur de chaque humain : demandé, ou quand l'adversaire a la rondelle et que le contrôlé en est loin.
+  // Le changement de joueur de chaque humain : SUR PASSE OU BOUTON (JP, 20 déc. 2026, sur carte : « Sur passe ou bouton »,
+  // comme NHL 94 en manuel). Le jeu ne te change plus tout seul en défense : il le faisait 26 fois par minute de jeu, toutes
+  // les 1,6 s en médiane, et ton intention se perdait. Restent : ta demande (Changer, ou la passe sans la rondelle), la
+  // passe que tu donnes (tu joues le receveur), la rondelle prise par un des tiens, et ton joueur qui quitte la glace.
   if (M) for (const eq of etat.humains) {
     const ctl = etat.controles[eq];
     // Devenu le receveur à ce pas (`passer`) : le bouton de la passe, encore tenu, ne redemande pas un changement.
     if (etat.receveurAu && etat.receveurAu[eq] === etat.tic) { etat.changeTenu[eq] = true; continue; }
     const e = ctl ? entrees[ctl] : null;
-    const porteur = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null;
     // Sans la rondelle, le bouton de la passe change de joueur (comme à la console) ; `changer` le fait aussi.
     // LE BOUTON TENU NE CHANGE QU'UNE FOIS (18 déc. 2026). L'écran adresse tes boutons à celui que tu tenais au début de
     // l'image : après un changement, le nouveau n'avait pas d'entrée, le bouton passait pour relâché, et l'image d'après
@@ -2600,12 +2697,6 @@ function pas(etat, entrees, ev) {
     const demande = !!e && veut && !etat.changeTenu[eq] && !(e.passe && !e.changer && portait === ctl);
     etat.changeTenu[eq] = !!(brute && (brute.changer || brute.passe || brute.pied));   // Y tenu après le coup de patin ne change pas de joueur
     if (demande || !ctl || !parId(etat, ctl).surGlace) changerDeJoueur(etat, eq, demande, ev);
-    // Tout seul, en défense : seulement si un coéquipier y sera `marge` s avant celui que tu tiens, et pas avant `tenue` s
-    // depuis le dernier changement (une hystérésis : sans elle, le jeu te reprenait ton joueur toutes les deux secondes).
-    else if (porteur && porteur.equipe !== eq && (etat.tic & 15) === 0 && etat.t - (etat.changeT[eq] ?? -9) >= ARRIVEE.tenue) {
-      const ordre = arrivees(etat, eq), moi = ordre.find(x => x[0] === ctl);
-      if (ordre.length > 1 && moi && moi[1] - ordre[0][1] > ARRIVEE.marge) changerDeJoueur(etat, eq, false, ev);
-    }
   }
 }
 /*
@@ -2617,9 +2708,8 @@ function pas(etat, entrees, ev) {
  * porteur), par pas de `pas` s jusqu'à `horizon` s, et l'on rend le premier instant où le patineur peut y être — parti
  * d'où son élan le porte (`elan` s de sa vitesse), à `part` de sa pointe, sa lame longue de `lame` m. Celui qui est
  * couché se relève d'abord. Hors d'atteinte dans l'horizon : l'horizon, plus la distance qui reste.
- * `marge` et `tenue` : le changement que le jeu fait tout seul en défense (une hystérésis, voir `pas`).
  */
-export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0, marge: 0.8, tenue: 1 };
+export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0 };
 function tempsDArrivee(etat, s) {
   const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
   const o = p || R, v = hyp(o.vx, o.vy), ux = v ? o.vx / v : 0, uy = v ? o.vy / v : 0;
@@ -2663,8 +2753,12 @@ function volee(etat, entrees, ev) {
         if (!banc.length) continue;
         // la ligne la plus reposée du banc, puis le même poste, puis les jambes
         const moyenne = l => { const b = l.map(id => parId(etat, id)).filter(p => banc.includes(p)); return b.length ? b.reduce((a, p) => a + p.jambes, 0) / b.length : -1; };
-        const lignes = E.lignes[g].map((l, k) => ({ k, m: moyenne(l) })).filter(x => x.m >= 0).sort((a, b) => b.m - a.m);
-        const ligne = new Set(E.lignes[g][lignes[0].k]);
+        // la ligne suivante dans l'ordre si elle a ses jambes, sinon la plus reposée du banc ; puis le même poste, puis les jambes
+        const tgDe = l => l.reduce((a, id) => a + parId(etat, id).stats.tg, 0) / Math.max(1, l.length);
+        // une ligne a déjà commencé d'entrer (un des siens sur la glace, un autre au banc) : elle finit d'entrer
+        const commencee = E.lignes[g].findIndex((l, j) => j !== E.enPoste[g] && l.some(id => parId(etat, id).surGlace) && l.some(id => banc.includes(parId(etat, id))));
+        const entre = commencee >= 0 ? commencee : ligneSuivante(g, E.lignes[g], E.enPoste[g], j => moyenne(E.lignes[g][j]), j => tgDe(E.lignes[g][j]));
+        const ligne = new Set(E.lignes[g][entre]);
         const r = banc.slice().sort((a, b) => (ligne.has(b.id) - ligne.has(a.id)) || ((b.poste === s.poste) - (a.poste === s.poste)) || (b.jambes - a.jambes))[0];
         sortir(s);
         r.surGlace = true;
@@ -2695,7 +2789,9 @@ function changerDeJoueur(etat, eq, demande, ev) {
     // ton geste en attente (`TAMPON_GESTE`) te suit : tes boutons sont à toi, pas à un joueur
     const avant = etat.controles[eq] ? parId(etat, etat.controles[eq]) : null, apres = parId(etat, vers);
     if (avant && (avant.tamponEchec > 0 || avant.tamponHarpon > 0)) { apres.tamponEchec = avant.tamponEchec; apres.tamponHarpon = avant.tamponHarpon; avant.tamponEchec = avant.tamponHarpon = -1; }
-    etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq });
+    etat.controles[eq] = vers; etat.changeT[eq] = etat.t; ev.push({ type: 'changement', qui: vers, equipe: eq, demande });
+    // les changements que TU as demandés, comptés : `essai_glace_doigt` les distingue de ceux que le jeu fait tout seul
+    if (demande) (etat.changesDemandes ||= {})[eq] = (etat.changesDemandes[eq] || 0) + 1;
   }
 }
 
