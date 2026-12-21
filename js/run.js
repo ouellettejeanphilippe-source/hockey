@@ -194,7 +194,8 @@ const saisonFinie = (s, joueurs) => joueurs.reduce((m, p) => (p.x ? m : Math.max
  * (`forcesDuMonde`), pour ne pas rebâtir 1 400 clubs.
  */
 const MONDES = new WeakMap();
-const batir = (s, t, pool) => { const team = createTeam(t, t, autoRoster(pool), { season: s }); team.courbe = true; team.luck = 0; return team; };
+// Les clubs du Rogue gardent leurs vestiaires d'avant les matchs par club (JP, 20 déc. 2026 : « Non, pas dans le Rogue » ; `PART_DU_CLUB`, js/sim.js).
+const batir = (s, t, pool) => { const team = createTeam(t, t, autoRoster(pool, new Set(), { parClub: false }), { season: s }); team.courbe = true; team.luck = 0; team.sansParClub = true; return team; };
 function classerLesClubs(donnees) {
   let monde = MONDES.get(donnees.shard);
   if (!monde || monde.n !== donnees.saisons.length) {
@@ -545,6 +546,7 @@ function relire(e, mien, autre, club) {
 function rebatir(S) {
   const R = S.R, avant = S.toi;
   const toi = createTeam('Ton club', 'YOU', S.roster, { isPlayer: true });
+  toi.sansParClub = true;   // pas dans le Rogue (`PART_DU_CLUB`, js/sim.js)
   toi.courbe = true;
   toi.luck = 0;
   toi.perso = { cle: R.coach.cle, banc: R.banc.slice(), maitrise: R.coach.maitrise || 1, ...(R.coach.n ? { chef: R.coach } : {}) };
@@ -704,7 +706,7 @@ export function repecher(S, p) {
   asseoir(S, p);
   R.rep.tour++; R.rep.k = 0;
   if (R.rep.tour < EFFECTIF) { rebatir(S); tirerLeVestiaire(S); figer(S); return true; }
-  const range = trioAuMieux(effectifDe(S));
+  const range = trioAuMieux(effectifDe(S), { parClub: false });
   for (const s of CASES) S.roster[s.i] = range[s.i] || null;
   if (rangerAuxPositions(S)) { const mieux = trioAuMieuxASaPosition(S.roster); for (const s of CASES) S.roster[s.i] = mieux[s.i] || null; }
   R.rep = null;
@@ -2129,7 +2131,7 @@ export function caseApresSignature(S, p, sortant) {
 }
 /* Tout l'alignement refait, sauf si le club-école ferait alors déborder le plafond : on garde l'alignement d'avant. */
 function rangerSousLePlafond(S) {
-  const avant = CASES.map(s => S.roster[s.i]), r = autoRoster(effectifDe(S));
+  const avant = CASES.map(s => S.roster[s.i]), r = autoRoster(effectifDe(S), new Set(), { parClub: false });
   for (const s of CASES) S.roster[s.i] = r[s.i] || null;
   if (masseDe(S) <= S.R.plafond) return true;
   CASES.forEach((s, n) => { S.roster[s.i] = avant[n]; });
