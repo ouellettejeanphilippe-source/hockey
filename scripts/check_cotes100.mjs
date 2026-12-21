@@ -102,9 +102,12 @@ for (const [s, t, d0] of [['1984-85', 'EDM', 1980], ['1976-77', 'MTL', 1970]]) {
 }
 // LA DYNASTIE (20 déc. 2026) : depuis que le 4e trio compte (l'alignement d'un vrai match), les Oilers de 1984-85 sont 6e de
 // leur décennie, à égalité avec les Flyers de la même saison ; leur époque, c'est la dynastie : au moins trois des cinq
-// premiers clubs des années 1980 sont des Oilers.
-const annees80 = clubs.filter(x => an(x.s) >= 1980 && an(x.s) < 1990).sort((p, q) => q.c.ov - p.c.ov).slice(0, 5);
-exiger('les Oilers tiennent au moins trois des cinq premières places des années 1980', annees80.filter(x => x.t === 'EDM').length >= 3, annees80.map(x => `${x.s} ${x.t} ${x.c.ov}`).join(', '));
+// premiers clubs des années 1980 sont des Oilers. LES ÉGALITÉS (JP, 20 déc. 2026 : *compter les égalités*) : une place se
+// compte comme `rangs` la compte ailleurs dans ce script, 1 + les clubs strictement meilleurs ; couper la liste à cinq
+// tirait au sort dans une égalité (le gardien à la moitié de l'OV : quatre clubs à 90, dont deux Oilers, derrière deux à 91).
+const annees80 = clubs.filter(x => an(x.s) >= 1980 && an(x.s) < 1990);
+const cinqPremiers = annees80.filter(c => rangs(c, annees80) <= 5).sort((p, q) => q.c.ov - p.c.ov);
+exiger('les Oilers tiennent au moins trois des cinq premières places des années 1980 (les égalités comptées comme les rangs)', cinqPremiers.filter(x => x.t === 'EDM').length >= 3, cinqPremiers.map(x => `${x.s} ${x.t} ${x.c.ov} (${rangs(x, annees80)}e)`).join(', '));
 const source = (s, t) => (clubs.find(x => x.s === s && x.t === t) || { c: { source: {} } }).c.source.pp;
 exiger('le PP vient des vraies stats du club dès 1977-78, des joueurs avant', source('1984-85', 'EDM') === 'club' && source('1976-77', 'MTL') === 'joueurs', `${source('1984-85', 'EDM')}, ${source('1976-77', 'MTL')}`);
 const tri = clubs.slice().sort((a, b) => b.c.ov - a.c.ov);
