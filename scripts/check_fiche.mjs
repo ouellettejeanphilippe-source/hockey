@@ -17,7 +17,7 @@
 import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { shard } from './lib/shards.mjs';
-import { parametresDuPatineur, parametresDuGardien, nouveauMatch, avancer, surGlace } from '../js/physique.js';
+import { parametresDuPatineur, parametresDuGardien, nouveauMatch, avancer, surGlace, BLEUE, LIGNE_BUT } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur, surVingt } from '../js/cotes-sur-100.js';
 import { finitionDeSaison, coupsDe, COUP_MOYEN } from '../js/sim.js';
@@ -99,6 +99,19 @@ const SCENES = {
     Object.assign(T1, { x: -a * 10, y: 8 });
     Object.assign(T2, { x: -a * 11, y: 5 });
     return [AG, T2];
+  },
+  // la boîte du désavantage : A joue à quatre (son ailier droit au cachot), B a la rondelle à la pointe de notre zone ; un
+  // défenseur de la boîte, loin du porteur, ne chasse pas : sa DN dit où il se tient (`BOITE_DN`). La situation, comme
+  // `enSituation` (js/physique.js) la pose à chaque pas.
+  dn: (e, a, A, B) => {
+    const AD = A.find(s => s.poste === 'AD'), AG = A.find(s => s.poste === 'AG'), D = A.find(s => s.poste === 'D'), P = B.find(s => s.poste === 'D');
+    Object.assign(AD, { surGlace: false, boxe: true, x: 3, y: -20 });
+    e.match.penalites.push({ id: AD.id, equipe: 'A', genre: 'accrochage', reste: 20, avantage: 20 });
+    Object.assign(P, { x: -a * (BLEUE + 1.5), y: 6, cap: a > 0 ? Math.PI : 0 }); porter(e, P);
+    Object.assign(AG, { x: -a * (BLEUE + 4), y: 5 });
+    Object.assign(D, { x: -a * (LIGNE_BUT - 4), y: -3 });
+    for (const s of surGlace(e, 'A')) s.situ = 'dn';
+    return [D, D];
   },
 };
 const fautesIA = [...luIA].flatMap(p => {
