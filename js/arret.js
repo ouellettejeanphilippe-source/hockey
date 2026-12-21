@@ -412,8 +412,33 @@ export const relancer = () => { const E = X.E; if (E.reprendre && !E.feuille) { 
  * glace prend la hauteur qui reste au-dessus de la feuille.
  */
 const SEUIL = 8, GLISSE = 56, LONG = 520;
+/*
+ * UN GLISSEMENT N'EST JAMAIS UN TOUCHER (JP, 21 déc. 2026, au téléphone : *je joue des cartes par accident en swipant dans les matchs du Rogue
+ * bêta*). Un téléphone envoie un clic à la carte où le doigt s'est levé, même après avoir fait défiler la rangée, ou après avoir arrêté son
+ * inertie. Un toucher n'est un toucher que si le doigt a bougé de moins de `TOUCHER.PX`, est resté posé moins de `TOUCHER.MS`, que la rangée
+ * n'a pas défilé pendant ce temps ni dans les `TOUCHER.INERTIE` d'avant (elle filait encore), et que le clic tombe sur ce qu'il a touché en
+ * se posant. Sinon le clic est avalé : rien n'est choisi, rien n'est joué, rien n'est reposé. Un clic sans doigt (detail 0 : le clavier, un .click() du code) passe. Le doigt se suit sur tout le document : le toucher qui repose une carte se fait sur la glace.
+ */
+const TOUCHER = { PX: 10, MS: 350, INERTIE: 150 };
+/*
+ * LE LANCER EST NETTEMENT VERTICAL (JP, 21 déc. 2026, sur carte : « Ça devrait juste la mettre en jeu sans confirmer ») : glisser une carte vers le
+ * haut la joue d'un geste, mais le défilement de la rangée ne doit jamais le déclencher. Il ne compte que si le doigt n'est pas parti de côté de plus
+ * de `LANCER.COTE` avant de monter, et finit à moins de `LANCER.ANGLE` de la verticale (30 px de côté pour 70 de montée, 23°, défile ; 10 pour 60 joue).
+ */
+const LANCER = { COTE: 12, ANGLE: 20 };
+const droit = (d, dx, dy) => !d.cote && dy < 0 && Math.abs(dx) <= -dy * Math.tan(LANCER.ANGLE * Math.PI / 180);
 export function brancherLaMain(racine, rendre) {
   let d = null, avale = false, long = null, tenu = null;
+  // Le doigt du toucher en cours ou du dernier (`doigt`), et le dernier défilement de la rangée (`defileAu`).
+  let doigt = null, defileAu = -1e9;
+  const net = e => e.detail === 0 || (!!doigt && !doigt.sale && doigt.max < TOUCHER.PX && (doigt.fin ?? performance.now()) - doigt.t < TOUCHER.MS && (!doigt.cible || doigt.cible.contains(e.target) || e.target.contains(doigt.cible)));
+  racine.addEventListener('scroll', e => { if (e.target.closest && e.target.closest('.cj-rangee')) { defileAu = performance.now(); if (doigt && doigt.fin == null) doigt.sale = true; } }, true);
+  document.addEventListener('pointerdown', e => { doigt = { x: e.clientX, y: e.clientY, t: performance.now(), max: 0, fin: null, cible: e.target.closest ? e.target.closest('[data-a]') : null, sale: performance.now() - defileAu < TOUCHER.INERTIE }; }, true);
+  document.addEventListener('pointermove', e => { if (doigt && doigt.fin == null) doigt.max = Math.max(doigt.max, Math.hypot(e.clientX - doigt.x, e.clientY - doigt.y)); }, true);
+  document.addEventListener('pointerup', e => { if (doigt && doigt.fin == null) { doigt.max = Math.max(doigt.max, Math.hypot(e.clientX - doigt.x, e.clientY - doigt.y)); doigt.fin = performance.now(); } }, true);
+  document.addEventListener('pointercancel', () => { if (doigt) { doigt.sale = true; doigt.fin = performance.now(); } }, true);
+  // Le clic d'un glissement, sur une carte de la rangée ou dans la feuille : avalé avant que le geste ne le lise.
+  racine.addEventListener('click', e => { if (e.target.closest && e.target.closest('.feuille.moment') && !net(e)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   const carteDe = e => (e.target.closest ? e.target.closest('.feuille.moment .cj-carte[data-v]') : null);
   // Le dos tient dans son carton : mesuré à chaque dessin, quand ses polices arrivent et quand l'écran change de largeur ; le direct se range.
   const ajuster = () => ajusterLesDos(racine);
@@ -432,12 +457,15 @@ export function brancherLaMain(racine, rendre) {
     if (!d) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (Math.hypot(dx, dy) > SEUIL) clearTimeout(long);
-    d.b.classList.toggle('leve', dy < -SEUIL && Math.abs(dy) > Math.abs(dx));
+    // Parti de côté avant de monter : c'est un défilement de la rangée, jamais un lancer.
+    if (!d.monte && Math.abs(dx) > LANCER.COTE) d.cote = true;
+    if (dy < -SEUIL && !d.cote) d.monte = true;
+    d.b.classList.toggle('leve', droit(d, dx, dy) && dy < -SEUIL);
   });
   racine.addEventListener('pointerup', e => {
     clearTimeout(long); if (!d) return;
-    const { b } = d, dx = e.clientX - d.x, dy = e.clientY - d.y; d = null; b.classList.remove('leve');
-    if (dy < -GLISSE && Math.abs(dy) > Math.abs(dx)) { avale = true; if (GESTES_DE_L_ARRET.lancer(b.dataset.v) !== true) rendre(); }
+    const dx = e.clientX - d.x, dy = e.clientY - d.y, lance = droit(d, dx, dy) && dy < -GLISSE, { b } = d; d = null; b.classList.remove('leve');
+    if (lance) { avale = true; if (GESTES_DE_L_ARRET.lancer(b.dataset.v) !== true) rendre(); }
   });
   racine.addEventListener('pointercancel', () => { clearTimeout(long); if (d) d.b.classList.remove('leve'); d = null; });
   racine.addEventListener('contextmenu', e => { const b = carteDe(e); if (b) { e.preventDefault(); grand(b.dataset.v); } });
@@ -447,6 +475,7 @@ export function brancherLaMain(racine, rendre) {
   // hors de tout bouton — sur la glace, dans un vide de la feuille, sur un titre de groupe — la repose ; rien n'est joué. Le second toucher sur la carte la joue toujours.
   document.addEventListener('click', e => {
     const f = X.E && X.E.feuille; if (!f || f.sorte !== 'moment' || !(f.pris || []).length || f.grand || !racine.querySelector('.feuille.moment')) return;
+    if (!net(e)) return;
     if (e.target.closest && e.target.closest('[data-a], button, a, input, select, .cj-grand')) return;
     GESTES_DE_L_ARRET.defaire(); rendre();
   });

@@ -1,0 +1,127 @@
+/*
+ * SUR GLACE EST-IL FLUIDE ? (JP, 20 déc. 2026, au téléphone : *visuellement c'est pas fluide*). Un vrai Chromium en téléphone
+ * (390 × 844, deux pixels d'appareil par pixel CSS), le processeur ralenti comme un téléphone (`RALENTI`, ×1, ×4 et ×6), et
+ * une scène qui se rejoue pareille : l'Entraînement, ton joueur lancé au clavier vers le haut puis vers le bas, à sa pointe.
+ * Ce qu'on lit de dehors, sans porte de test dans le jeu (on enveloppe `requestAnimationFrame` et `drawImage`) :
+ *
+ *   la régularité   à sa pointe (de 1,2 à 2,8 s de chaque lancée), la vitesse À L'ÉCRAN de ton joueur — sa position sur la
+ *                   glace dessinée, d'une image à l'autre, divisée par le temps entre les deux images — et celle du défilement
+ *                   de la glace : leur coefficient de variation (l'écart-type sur la moyenne). Une vitesse constante, dessinée
+ *                   sans saccade, donne près de 0 ;
+ *   les images      l'écart entre deux rappels de `requestAnimationFrame` ; « ratée » au-delà de 25 ms ; par minute ;
+ *   le dessin       le temps d'un rappel (le moteur, la caméra, le dessin, le tableau), médiane et 95e centile ;
+ *   le fil          le temps du fil principal, par seconde : les tâches, notre script.
+ *
+ *   node scripts/essai_glace_fluide.mjs http://localhost:8000      (RALENTI=1,4,6 ; une minute et demie)
+ */
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import { informer, borne, verdict } from './verdict.mjs';
+
+const require = createRequire(import.meta.url);
+let pw;
+try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const BASE = process.argv[2] || 'http://localhost:8000';
+const RALENTIS = (process.env.RALENTI || '1,4,6').split(',').map(Number);
+const LANCEE = 3.2, FENETRE = [1.2, 2.8];   // s : chaque lancée, et sa part à la pointe
+const f = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k).replace('.', ',') : '-');
+// la saccade : d'une image à l'autre, l'écart d'une vitesse à la moyenne de ses deux voisines, sur la vitesse moyenne (la foulée,
+// lente, n'y entre pas ; un pas du moteur de plus ou de moins dans une image, si)
+const saccade = series => { let s = 0, n = 0, m = 0; for (const v of series) for (let i = 1; i < v.length - 1; i++) { if (v[i - 1] == null || v[i] == null || v[i + 1] == null) continue; s += Math.abs(v[i] - (v[i - 1] + v[i + 1]) / 2); m += v[i]; n++; } return n ? s / m : NaN; };
+const cv = a => { if (a.length < 5) return NaN; const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length) / Math.abs(m); };
+
+const b = await pw.chromium.launch();
+const resultats = {};
+for (const ralenti of RALENTIS) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => {
+    const M = window.__fluide = { images: [], actif: false };
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = fn => raf(t => {
+      if (!M.actif) return fn(t);
+      // l'heure de l'image : celle que le navigateur donne au rappel (le début de l'image, calé sur l'écran), la même que le jeu lit
+      const im = { t, fond: null, sprites: [] }, t0 = performance.now();
+      M.courante = im; fn(t); im.duree = performance.now() - t0; M.courante = null;
+      if (im.fond) M.images.push(im);
+    });
+    const di = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...a) {
+      const im = M.courante;
+      if (im && this.canvas.isConnected) {
+        const [src] = a, x = a.length >= 9 ? a[5] : a[1], y = a.length >= 9 ? a[6] : a[2], w = a.length >= 9 ? a[7] : a.length >= 5 ? a[3] : src.width;
+        const h = a.length >= 9 ? a[8] : a.length >= 5 ? a[4] : src.height;
+        // en pixels de l'appareil, pour tous : la glace, son coin ; un sprite, son centre, par la transformation entière (le patineur
+        // penché tourne autour de ses patins depuis les lots « le mouvement d'abord » : son coin, lu à l'échelle seule, sautait de 300 px)
+        const T = this.getTransform(), cx = src.width > 600 ? x : x + w / 2, cy = src.width > 600 ? y : y + h / 2;
+        const q = { x: T.a * cx + T.c * cy + T.e, y: T.b * cx + T.d * cy + T.f };
+        if (!im.fond && src.width > 600) im.fond = q;
+        else if (w > 20 && w < 400) im.sprites.push({ x: q.x, y: q.y, w });
+      }
+      return di.apply(this, a);
+    };
+  });
+  const p = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(p);
+  await p.goto(BASE);
+  await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
+  await p.evaluate(() => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: '94' })); document.querySelector('[data-menu="glace"]').click(); });
+  await p.waitForSelector('.sg-accueil', { timeout: 30000 });
+  await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('[data-sg="entrainement"]').click());
+  await p.waitForTimeout(1500);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: ralenti });
+  await cdp.send('Performance.enable');
+  const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
+  // on recule d'abord tout en bas, puis les lancées mesurées : vers le haut, vers le bas
+  await p.keyboard.down('ArrowDown'); await p.waitForTimeout(2500); await p.keyboard.up('ArrowDown'); await p.waitForTimeout(800);
+  const m0 = await met(), lancees = [];
+  for (const touche of ['ArrowUp', 'ArrowDown', 'ArrowUp']) {
+    await p.evaluate(() => { window.__fluide.images = []; window.__fluide.actif = true; });
+    await p.keyboard.down(touche); await p.waitForTimeout(LANCEE * 1000); await p.keyboard.up(touche);
+    lancees.push(await p.evaluate(() => { window.__fluide.actif = false; return window.__fluide.images; }));
+    await p.waitForTimeout(600);
+  }
+  const m1 = await met(), duree = (m1.Timestamp - m0.Timestamp), md = k => (m1[k] - m0[k]) / duree * 1000;
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await ctx.close();
+
+  const toutes = lancees.flat(), dts = [], vJoueur = [], vFond = [], seriesJ = [];
+  for (const images of lancees) {
+    const t0 = images[0].t;
+    // ton joueur : la chaîne de sprites qui bouge le plus sur la glace dessinée (sa position moins celle du fond)
+    let meilleure = null;
+    for (let k = 0; k < images[0].sprites.length; k++) {
+      let q = images[0].sprites[k]; const pts = [q];
+      for (let i = 1; i < images.length; i++) {
+        if (!q) { pts.push(null); continue; }
+        const c = images[i].sprites.map(s => ({ s, d: Math.hypot(s.x - q.x, s.y - q.y) })).sort((x, y) => x.d - y.d)[0];
+        q = c && c.d < 60 ? c.s : null; pts.push(q);
+      }
+      const rel = pts.map((s, i) => (s ? { x: s.x - images[i].fond.x, y: s.y - images[i].fond.y } : null));
+      const ok = rel.filter(Boolean), course = ok.length > 1 ? Math.hypot(ok.at(-1).x - ok[0].x, ok.at(-1).y - ok[0].y) : 0;
+      if (!meilleure || course > meilleure.course) meilleure = { course, rel };
+    }
+    const serie = []; seriesJ.push(serie);
+    for (let i = 1; i < images.length; i++) {
+      const dt = images[i].t - images[i - 1].t, t = (images[i].t - t0) / 1000;
+      dts.push(dt);
+      if (t < FENETRE[0] || t > FENETRE[1]) continue;
+      const a = meilleure.rel[i - 1], c = meilleure.rel[i];
+      const v = a && c ? Math.hypot(c.x - a.x, c.y - a.y) / dt : null;
+      serie.push(v); if (v != null) vJoueur.push(v);
+      vFond.push(Math.hypot(images[i].fond.x - images[i - 1].fond.x, images[i].fond.y - images[i - 1].fond.y) / dt);
+    }
+  }
+  const tri = [...dts].sort((x, y) => x - y), durees = toutes.map(im => im.duree).sort((x, y) => x - y);
+  const R = { saccade: saccade(seriesJ), joueur: cv(vJoueur), fond: cv(vFond), pas: tri[Math.floor(tri.length / 2)], ratees: dts.filter(d => d > 25).length / (dts.reduce((s, d) => s + d, 0) / 60000), med: durees[Math.floor(durees.length / 2)], p95: durees[Math.floor(durees.length * 0.95)] };
+  resultats[ralenti] = R;
+  informer(`processeur ×${ralenti} : ton joueur à sa pointe, à l'écran : la saccade d'une image à l'autre ; la variation de sa vitesse`, `${f(R.saccade, 3)} ; ${f(R.joueur, 3)}`);
+  informer(`. les images : intervalle médian ; ratées par minute`, `${f(R.pas)} ms ; ${f(R.ratees, 0)}`);
+  informer(`. le temps d'un rappel (médiane, 95e centile) ; le fil principal (tâches, script), ms par seconde`, `${f(R.med)} ms, ${f(R.p95)} ms ; ${f(md('TaskDuration'), 0)}, ${f(md('ScriptDuration'), 0)}`);
+}
+// La borne : au processeur d'un ordinateur, ton joueur à sa pointe avance d'une image à l'autre d'un pas régulier, à un pixel
+// de l'appareil près. Mesuré le 20 déc. 2026 : 0,119 avant (la glace et les sprites calés au pixel CSS, deux pixels d'appareil :
+// des pas de 8 ou de 10 px), 0,068 après (calés au pixel de l'appareil : 9 ou 10 px ; le reste est la foulée et le pixel).
+if (resultats[1]) borne('au processeur ×1, la saccade de ton joueur à sa pointe, d\'une image à l\'autre (0,119 avant le 20 déc. 2026)', resultats[1].saccade, 0, 0.09);
+await b.close();
+verdict('Sur glace - fluide');
