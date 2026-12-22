@@ -496,16 +496,11 @@ function auBanc(etat, s, memo, a, miens, porteur) {
     return pres === s ? allerA() : null;
   }
   const danger = porteur && porteur.equipe !== s.equipe && porteur.x * a < 0;
-  // LE SOUTIEN (21 déc. 2026) : notre porteur dans leur moitié, on ne part pas changer (sauf à bout de jambes), et celui qui y
-  // allait revient quand elle entre chez eux avec nous — la sonde : ton porteur chez eux depuis 1 s, 20 % de tes avants filaient
-  // au banc, 32 % étaient dans la zone
-  const aBout = s.jambes <= JAMBES.volee - VOLEE_IA.attaque;
-  const notreAttaque = porteur && porteur.equipe === s.equipe && R.x * a > 0;
-  if (memo.banc && (danger || s.jambes >= JAMBES.frais || (notreAttaque && R.x * a > BLEUE && !aBout))) memo.banc = false;
+  if (memo.banc && (danger || s.jambes >= JAMBES.frais)) memo.banc = false;
   if (!memo.banc) {
     if (s.jambes >= JAMBES.frais || R.x * a <= 0 || (porteur && porteur.equipe !== s.equipe)) return null;
-    // La rondelle dans leur zone, ou portée par nous vers elle : on y reste (l'attaque, le retour), sauf à bout de jambes.
-    if ((R.x * a > BLEUE || notreAttaque) && !aBout) return null;
+    // La rondelle dans leur zone : on y reste (l'attaque, le retour), sauf à bout de jambes.
+    if (R.x * a > BLEUE && s.jambes > JAMBES.volee - VOLEE_IA.attaque) return null;
     const d = s.poste === 'D', groupe = miens.filter(m => (m.poste === 'D') === d);
     if (groupe.reduce((t, m) => t + m.jambes, 0) / Math.max(1, groupe.length) >= JAMBES.volee) return null;
     const E = etat.equipes[s.equipe], boxe = new Set(M.penalites.map(p => p.id));
@@ -991,7 +986,8 @@ function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
  * LE SOUTIEN DU PORTEUR (21 déc. 2026 ; la revue au doigt, cinq matchs : le porteur chez eux avait 0,4 à 0,9 coéquipier dans la
  * zone, aucun démarqué 67 à 84 % du temps, et chaque hors-jeu sifflé avait un coéquipier de l'IA passé avant lui). Le porteur à `porteur` m dans
  * leur zone, un deuxième avant s'offre dans l'enclave (à `enclave` m du filet, à `large` m de l'axe, de l'autre côté). (Les défenseurs qui tenaient la bleue offensive, installés chez eux,
- * sont retirés : les échappées accordées à l'humain simulé montaient de 1,55 à 2,2 — JP, 21 déc. 2026.) La rondelle entrée, les avants qui ne la
+ * sont retirés, et le trio retenu sur la glace pendant notre attaque aussi : les échappées accordées à l'humain simulé montaient
+ * de 1,55 à 2,35 — JP, 21 déc. 2026 : « Les échappées d'abord ».) La rondelle entrée, les avants qui ne la
  * portent pas vont `devant` m plus loin que le porteur au moins (ils restaient à la bleue : 8,4 m de la rouge en moyenne).
  */
 const SOUTIEN = { porteur: 0, enclave: 7, large: 2.5, devant: 3 };
