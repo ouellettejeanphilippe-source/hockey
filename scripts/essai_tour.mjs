@@ -11,7 +11,9 @@
  *      doigt peut toucher dans la loupe ; à l'ordinateur, la patinoire entière, mesurée sans être jugée (la souris) ;
  *   3. RIEN NE DÉFILE, RIEN NE SORT : la page ne défile pas, le panneau finit dans l'écran, aucun texte sous 12 px ;
  *   4. LE CONTACT se lit avant le dé : ses trois issues et ses soutiens, sous les tuiles ; et les autres tuiles sont « en jeu » ;
- *   5. aucune erreur de page.
+ *   5. aucune erreur de page ;
+ *   6. LA PIÈCE RESTE OUVERTE (JP, 21 déc. : *Elle reste ouverte*) : à 390 × 844, le porteur patine, un coéquipier
+ *      patine, la tuile du porteur dit encore « en cours » et se touche ; son geste ferme le coéquipier.
  *
  *   node scripts/essai_tour.mjs http://localhost:8000 [dossier des captures]     (une demi-minute)
  */
@@ -187,6 +189,59 @@ for (const [w, h] of TAILLES) {
   exiger(`${nom} · le contact : rien d'écrit sur la glace, aucun texte sous 12 px, chaque bouton de ${CIBLE} px`, !v.dedans.length && !v.dessus.length && v.plusPetit >= 12 && v.boutonsMin >= CIBLE, `${[...v.dedans, ...v.dessus].slice(0, 3).join(' · ')} · ${v.plusPetit} px · ${v.boutonsMin} px`);
 
   exiger(`${nom} · aucune erreur de page`, !erreurs.length, erreurs.slice(0, 2).join(' · '));
+  await page.close();
+}
+
+/*
+ * LA PIÈCE RESTE OUVERTE, ET LA TUILE LE DIT (JP, 21 déc. 2026 : *Elle reste ouverte*). À 390 × 844 : le porteur
+ * patine (une case sûre), puis un coéquipier patine. Le porteur garde sa passe : sa tuile dit « en cours » et se
+ * touche encore. Puis il fait son geste : le coéquipier ouvert est fermé (« a joué »), le porteur aussi.
+ */
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  await ouvrir(page, false);
+  const q = await page.evaluate(() => { const j = [...document.querySelectorAll('#tableModal .t-jeton.mienne')].find(e => e.querySelector('.t-rondelle')); return j ? j.dataset.jeton.slice(2) : null; });
+  const autres = (await page.$$eval('#tableModal .t-tuile[data-tuile]', bs => bs.map(b => b.dataset.tuile))).filter(r => r !== q);
+  const ordre = await page.$$eval('#tableModal .t-tuile', bs => bs.map(b => b.dataset.tuile || ''));
+  // L'état d'une tuile par sa place (une tuile qui ne se touche plus perd son `data-tuile`).
+  const etat = r => page.$$eval('#tableModal .t-tuile', (bs, n) => { const b = bs[n]; return b ? `${(b.className.match(/etat-(\w+)/) || [])[1] || ''}${b.dataset.tuile ? '' : ' (pas touchable)'}` : '?'; }, ordre.indexOf(r));
+  // Patiner une pièce : sa tuile, puis une case offerte sans dé (ni hachurée, ni un contact) qu'un doigt touche vraiment.
+  const patiner = async r => {
+    await page.click(`#tableModal .t-tuile[data-tuile="${r}"]`); await page.waitForTimeout(250);
+    const ok = await page.evaluate(() => {
+      const c = [...document.querySelectorAll('#tableModal .t-case.t-offre-deplacer:not(.t-offre-pari)')].find(e => { const b = e.getBoundingClientRect(); const t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return b.width && (t === e || e.contains(t)); });
+      if (!c) return false; c.click(); return true;
+    });
+    await page.waitForTimeout(800);
+    return ok;
+  };
+  const p1 = autres[0];
+  const a1 = q && await patiner(q), a2 = await patiner(p1);
+  const apres = await etat(q);
+  if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/ouverte-390x844.png` });
+  exiger('la pièce ouverte · le porteur a patiné, un coéquipier a patiné : le porteur garde son geste, sa tuile dit « en cours » et se touche',
+    !!q && a1 && a2 && apres === 'encours', `${q} : ${apres} (patins ${a1}/${a2})`);
+  // Le porteur fait son geste : le plus sûr qu'on lui offre.
+  let fait = false, ferme = '', porteurApres = '';
+  if (apres === 'encours') {
+    await page.click(`#tableModal .t-tuile[data-tuile="${q}"]`); await page.waitForTimeout(300);
+    const best = await page.$$eval('#tableModal .t-geste[data-geste]:not([data-geste="patin"])', bs => {
+      const v = bs.map((b, i) => ({ i, p: Number((b.innerText.match(/(\d+)\s*%/) || [])[1] || 100) })).sort((x, y) => y.p - x.p)[0];
+      return v ? v.i : -1;
+    });
+    if (best >= 0) {
+      await (await page.$$('#tableModal .t-geste[data-geste]:not([data-geste="patin"])'))[best].click();
+      await page.waitForTimeout(1400);
+      fait = true;
+      ferme = await etat(p1); porteurApres = await etat(q);
+    }
+  }
+  const mien = await page.$('#tableModal .tb-tour.mien');
+  exiger('la pièce ouverte · le porteur a fait son geste : le coéquipier ouvert est fermé (« a joué »)',
+    fait && (!mien || /^joue/.test(ferme)), !fait ? 'aucun geste joué' : mien ? `${p1} : ${ferme} · ${q} : ${porteurApres}` : 'le geste a fini le tour');
+  exiger('la pièce ouverte · aucune erreur de page', !erreurs.length, erreurs.slice(0, 2).join(' · '));
   await page.close();
 }
 await browser.close();

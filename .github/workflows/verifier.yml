@@ -79,6 +79,7 @@ name: Vérifier
 #   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
 #   essai_glace_feuille Sur glace au doigt : la pause sans touches, les homonymes distincts, le bâton au pixel
 #   check_glace_feuille Sur glace : chaque but a son marqueur, la première étoile d'un gardien qui a volé le match
+#   essai_glace_ecran   Sur glace au doigt : rien ne cache le jeu (radar, reprise, punition, sommaire, nom du porteur)
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -437,6 +438,11 @@ jobs:
       # clavier ni de manette), deux homonymes s'écrivent autrement (les Sedin, les Niedermayer), le bâton est au pixel. Une minute.
       - name: Sur glace dit vrai au doigt
         run: node scripts/essai_glace_feuille.mjs http://localhost:8000
+      # Rien ne cache le jeu de Sur glace au téléphone (la revue du 21 déc. 2026) : un match entier debout, puis La télé couchée ;
+      # le radar hors des filets et de la rondelle, la reprise d'un but seule, la punition lisible, le sommaire opaque, le nom
+      # du porteur dans la barre du bas (JP, sur carte) et plus jamais sur la glace. Sept minutes.
+      - name: Rien ne cache le jeu, Sur glace au doigt
+        run: node scripts/essai_glace_ecran.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

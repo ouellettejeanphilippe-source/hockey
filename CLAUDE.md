@@ -110,6 +110,7 @@ Chaque script, son temps et ses variables : `.claude/rules/tests.md`.
 ## Ce qu'il ne faut pas faire
 
 - Ne scrape pas hockey-reference ni hockeydb. Leurs conditions l'interdisent. L'API de la LNH est publique et couvre 1917 à aujourd'hui.
+- N'écris jamais un fichier suivi par un tuyau PowerShell (`git show … | Set-Content`, `> fichier`, `Out-File`, `Set-Content` sans `-Encoding utf8NoBOM`) : la console relit l'UTF-8 en CP850 et réécrit « `├®` » pour « é » (sw.js, #649, 22 déc. 2026). Écris par Node, `[IO.File]::WriteAllText`, `git checkout <réf> -- fichier` ou l'outil d'édition ; `check_encodage` le juge.
 - N'ajoute pas de dépendance npm sans une bonne raison écrite dans `PLAN.md`.
 - Ne commite pas `data/seasons/*.json` à la main — c'est le job du script et de l'Action.
 - Ne montre pas une valeur brute du coffre privé `RATINGS_VAULT` (js/sim.js : `o d r c v sp`) : une cote qui s'affiche vient d'une fonction de `js/ratings.js` qui la dérive (la cote sur 20), la même que le moteur lit, jamais d'un champ interne copié dans un gabarit. (L'ancienne règle « aucune cote dans le DOM » est partie le 27 octobre 2026.)
