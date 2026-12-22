@@ -5368,6 +5368,18 @@ Un critique a joué la bêta à cartes en ligne (4.243.0/4.244.0) à 390 × 844 
 
 **Règles voulues, rendues à JP, rien de changé.** Un avantage numérique n'arrête pas le match quand le match a déjà amené trois moments (`MOMENTS_DU_MATCH: 3`, depuis l'entrée du match à cartes, 10 déc.) : c'est la règle, mais les règles du mode ne la disent pas. Une pochette peut tirer deux fois la même carte (« L'hymne » deux fois) : le tirage est avec remise (`tirerLesCartes`).
 
+## Sur table : quatre réponses de JP après la revue jouée (21 déc. 2026, sur carte)
+
+Un critique a joué Sur table à 390 × 844 (4.243.0 et 4.244.0 en ligne) ; ses bogues et sa lecture sont corrigés (#642, #647). Quatre questions restaient à JP. Ses réponses, et ce sur quoi chacune revient :
+
+**1. La pièce qui se ferme : « Elle reste ouverte ».** Une pièce qui n'a pas fait son geste reste jouable tant que la suivante n'a pas agi : patiner une autre pièce ne la ferme plus ; un geste d'action d'une autre (passer, tirer, frapper, harponner, feinter, dévier, dégager) la ferme. *Revient sur* la règle du tour d'équipe de V37 (19 déc., tranche 1) : « activer une autre pièce finit l'activation de la première — on ne revient pas à un joueur », où un simple patin fermait la pièce d'avant. Le patin reste unique et le geste aussi ; ce qui change, c'est l'ordre : on peut patiner le porteur, placer un coéquipier, puis revenir au porteur pour la passe. L'IA ne change rien à son jeu (elle ferme sa pièce elle-même avant d'en prendre une autre).
+
+**2. La durée au tournoi : « Éclair par défaut ».** Une période par match au tournoi ; Complet reste au choix, et le choix se garde. *Revient sur* le format Éclair d'octobre 2026, qui était une préférence offerte avec Complet par défaut (`formatTable`, js/game.js) : le tournoi de sept matchs complets durait une soirée, et l'Éclair devient le chemin normal.
+
+**3. Les lancers : « Trois réglages, 14 tours gardés ».** Le tir plus tentant pour l'ordinateur, un seul poursuivant au lieu de deux (`FORECHECK` 2 → 1), une case de portée de tir de plus (`PORTEE_TIR` 7 → 8) ; mesuré avant la décision : 5,5 → 7,6 lancers et 2,9 → 3,2 buts par club (Pro contre Pro). *Revient sur* la vraie zone neutre de S75c (`PORTEE_TIR` passé de 8 à 7 pour ouvrir le neutre) et sur le poursuivant double de S42 (`FORECHECK`). *Garde* les quatorze tours par période de V37 : seize tours menaient à 8,7 lancers, et JP ne l'a pas pris.
+
+**4. Entre deux matchs : « Une récompense parmi trois ».** Après chaque match du tournoi, le joueur choisit UNE chose : la 2e habileté du joueur du match, guérir un blessé, ou un réserviste. *Revient sur* le devis du fil du tournoi (V38, #577), où la 2e habileté du joueur du match venait d'office ; elle devient l'une des trois offres. Les blessures du fil restent telles que décidées. L'écran du choix et ce que fait l'adversaire à l'ordinateur sont montrés à JP en maquette avant d'être codés.
+
 ## 22 déc. 2026 — Le texte réencodé de travers, réparé et jugé
 
 **Ce qui s'est passé.** Avec #649 (commit 0a48e4b9), la ligne `const VERSION` de `sw.js` et son historique ont été réécrits avec le français abîmé : 198 entrées sur 261 portaient « `├®` » pour « é », « `├á` » pour « à », « `┬½` » pour « « », 689 séquences en tout. La ligne 18 de `LIVRAISON.md` l'est aussi (8 séquences). Les deux `mesures.md` de `prototypes/glace-arcade` et `prototypes/glace-cameras` sont plus anciens : ils sont nés abîmés avec #596 (20 déc. 2026 ; 21 et 78 séquences). C'est de l'UTF-8 relu en **CP850**, la page de code de la console Windows en français : la sortie de `git` passée dans un tuyau PowerShell (`git show … | Set-Content`, `>`), puis réécrite.

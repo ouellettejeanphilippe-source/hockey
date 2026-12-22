@@ -513,7 +513,9 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const mj = siffle(m, 'Dégagement refusé');
     juger('forcée quand même : DÉGAGEMENT REFUSÉ, mise au jeu dans SA zone', !!mj && mj.point.r === MJ_FOND[1], `${dernieres(m, 2)}${mj ? ` · point ${mj.point.r},${mj.point.c}` : ''}`);
   }
-  // 12. Le tour d'équipe (V37) : l'ailier patine d'abord, puis le porteur ; l'ailier, dont l'activation est finie, n'a plus rien.
+  // 12. Le tour d'équipe (V37) : l'ailier patine d'abord, puis le porteur ; l'ailier ne repatine pas.
+  //     ELLE RESTE OUVERTE (JP, 21 déc. 2026, sur carte) : l'ailier entamé reste ouvert pendant que le porteur patine ;
+  //     il se ferme quand le porteur AGIT (un geste : `activer(m, piece, true)`, comme l'écran et l'IA).
   {
     const { m, p, piece } = scene({ 'A-C': [Z + 2, 6], 'A-AG': [Z + 4, 2] }, 'A-C');
     const ailier = piece('A-AG');
@@ -521,8 +523,10 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const d = deplacer(m, ailier, { r: Z + 3, c: 2 });
     const porteurLibre = patinLibre(m, p);
     activer(m, p);
-    juger('à ton tour, chacun joue une fois : l\'ailier patine, puis le porteur ; l\'ailier activé avant lui a fini',
-      d.ok && porteurLibre && ailier.fait && !patinLibre(m, ailier) && m.encours.activees === 2, `porteur libre=${porteurLibre} · ailier fini=${!!ailier.fait} · ${m.encours.activees} activées`);
+    const ouvert = !ailier.fait && !patinLibre(m, ailier);
+    activer(m, p, true);
+    juger('à ton tour, chacun joue une fois : l\'ailier patine, puis le porteur ; l\'ailier reste ouvert pendant que le porteur patine, et se ferme à son geste',
+      d.ok && porteurLibre && ouvert && ailier.fait && m.encours.activees === 2, `porteur libre=${porteurLibre} · ailier ouvert puis fermé=${ouvert}/${!!ailier.fait} · ${m.encours.activees} activées`);
   }
   // 13. La feinte rend l'élan (1.0 · J4-P6) : le patin de la main dépensé, une feinte réussie remet le porteur en route.
   {
