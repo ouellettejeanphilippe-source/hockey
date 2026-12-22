@@ -29,7 +29,7 @@ exiger('le tour du chapeau : au troisième but d\'un local, une fois', J.map((_,
 const club = (tag, points) => ({ tag, points, ecusson: '' });
 const E = plus => ecranDuBut({ tag: 'MTL', bg: 'red', ink: 'white', stripe: 'blue', ecusson: '', quand: '2e · 4:12', pile: [club('SJS', 1), club('MTL', 2)], total: 1, marqueur: 'Lafleur', passes: [], ...plus });
 exiger('un but : « 1 but ce match », « Sans aide »', E().includes('>1</b> <span>but ce match') && E().includes('Sans aide'));
-exiger('deux buts, deux passeurs, au pluriel', /buts ce match/.test(E({ total: 2 })) && /Passes : <b>Shutt<\/b>, <b>Lemaire/.test(E({ passes: ['Shutt', 'Lemaire'] })));
+exiger('deux buts, deux passeurs, au pluriel', /buts ce match/.test(E({ total: 2 })) && /Passes : Shutt Jacques Lemaire</.test(E({ passes: ['Shutt', 'Jacques Lemaire'] }).replace(/<\/?(b|span)>/g, '')));
 exiger('sans marqueur connu : ni total, ni « Sans aide »', !/ce match|Sans aide/.test(E({ total: 0, marqueur: null })));
 exiger('un nom ne s\'écrit jamais en HTML', !E({ passes: ['<img>'] }).includes('<img>'));
 

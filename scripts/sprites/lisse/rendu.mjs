@@ -13,7 +13,7 @@ const N = T * SS, SE = Math.sin(PLONGEE), CE = Math.cos(PLONGEE), D = [0, CE, -S
 const DEHORS = 3.6 * SS / 2, DEDANS = 2.2 * SS / 2;   // demi-largeurs
 const IM = new Map([...MATIERES, ...MATIERES.map(n => n + ':loin')].map((n, i) => [n, i]));
 const { encre: I_ENCRE, fonce: I_FONCE, traine: TR } = INDICES;
-const ROUGE = new Set(['chandail', 'bas', 'blanc', 'bas:loin', 'blanc:loin'].map(n => IM.get(n)));
+const ROUGE = new Set(['chandail', 'epaule', 'ecusson', 'bas', 'blanc', 'lisere', 'bas:loin', 'blanc:loin', 'lisere:loin'].map(n => IM.get(n)));
 /* Rend le corps (indices de matière), ce qui passe devant le bâton quand il est libre, et les deux gants, en px de la case. */
 function rendre(P, cap, nom) {
   const cf = Math.cos(cap), sf = Math.sin(cap), M = modele(P, nom, cf > 0.3 ? 0 : cf < -0.3 ? 1 : -1);   // cap : 0 = E, π/2 = N
@@ -100,15 +100,16 @@ function rogner(o) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y + b) * N + x + a; px[y * w + x] = o.corps[k] | (o.devant && o.devant[k] ? 128 : 0); }
   return { t: [a, b, w, h, ...(o.devant ? [...o.haut, ...o.bas] : [])], px };
 }
+const dessin = (P, v, nom) => rogner(rendre(P, CAPS[v] + (P.tourne || 0), nom + '-' + v));   // `tourne` : par terre, il est couché de travers
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [motif, voir] = process.argv.slice(2), re = new RegExp(motif || '.'), images = {}, pixels = [], rangs = VUES.map(() => []);
   for (const [nom, pose] of Object.entries(GESTES)) for (const [r, v] of VUES.entries()) {
     if (!re.test(nom)) continue;
-    const i = rogner(rendre(pose(v), CAPS[v], nom + '-' + v)); images[nom + '-' + v] = i.t; pixels.push(i.px); rangs[r].push(i);
+    const i = dessin(pose(v), v, nom); images[nom + '-' + v] = i.t; pixels.push(i.px); rangs[r].push(i);
   }
   console.log([...new Set(alertes)].join(' | ') || 'aucune alerte');
   if (voir) {
-    const L = 190, H = 190, w = rangs[0].length * L, h = 8 * H, out = Buffer.alloc(w * h * 4, 255), P = paletteLisse({ bg: '#c8102e', epaule: '#003087', casque: '#003087', pantalon: '#1a2c66', encre: '#ffffff' });
+    const L = 190, H = 190, w = rangs[0].length * L, h = 8 * H, out = Buffer.alloc(w * h * 4, 255), P = paletteLisse({ bg: '#c8102e', epaule: '#ffffff', casque: '#c8102e', pantalon: '#1a2c66', seconde: '#192168' });
     for (let k = 0; k < w * h; k++) out.set([230, 238, 246, 255], k * 4);
     rangs.forEach((l, r) => l.forEach((im, c) => { const [x0, y0, W, HH, ...g] = im.t; for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const v = im.px[y * W + x] & 127, X = c * L + x + x0 - 65, Y = r * H + y + y0 - 56; if (!v || X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = (Y * w + X) * 4, A = P[v * 4 + 3] / 255; for (let a = 0; a < 3; a++) out[q + a] = P[v * 4 + a] * A + out[q + a] * (1 - A); } }));
     fs.writeFileSync(voir, png(w, h, out));

@@ -105,8 +105,8 @@ const LOCAUX = c => (c && c.domicile === 'eux' ? 'B' : 'A');
  * sinon son encre (Toronto : un liseré marine sur du marine). Le casque porte la vraie couleur, le pantalon son ombre.
  */
 const tranche = (fond, b) => (b.stripe && Math.abs(clarte(b.stripe) - clarte(fond)) >= 0.2 ? b.stripe : b.ink);
-const enCouleur = b => ({ bg: b.bg, ink: b.ink, epaule: tranche(b.bg, b), casque: b.bg, pantalon: ton(b.bg, clarte(b.bg) < FONCE ? -0.35 : -0.5), tribune: [b.bg, b.stripe || b.ink] });
-const enBlanc = b => ({ bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: b.bg, club: b.bg, casque: b.bg, pantalon: ton(b.bg, -0.3), tribune: [b.bg, b.stripe || b.ink] });
+const enCouleur = b => ({ seconde: b.stripe, bg: b.bg, ink: b.ink, epaule: tranche(b.bg, b), casque: b.bg, pantalon: ton(b.bg, clarte(b.bg) < FONCE ? -0.35 : -0.5), tribune: [b.bg, b.stripe || b.ink] });
+const enBlanc = b => ({ seconde: b.stripe, bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: b.bg, club: b.bg, casque: b.bg, pantalon: ton(b.bg, -0.3), tribune: [b.bg, b.stripe || b.ink] });
 const chandails = (bandA, bandB, loc = 'B') => ({ A: loc === 'A' ? enBlanc(bandA) : enCouleur(bandA), B: loc === 'B' ? enBlanc(bandB) : enCouleur(bandB) });
 const CLE = 'cap82_glace';
 // Les planches de 96 pixels et les anciennes poses de secours partagent les teintes du club.
@@ -899,6 +899,7 @@ function sansHomonymes(...clubs) {
 async function habillerLesClubs() {
   locaux = LOCAUX(choix);
   couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison), locaux);
+  for (const eq of ['A', 'B']) couleurs[eq].code = choix[eq].club;
   for (const eq of ['A', 'B']) {
     const fichier = ctxJeu.ecusson(choix[eq].club, choix[eq].saison);
     if (!fichier) continue;
@@ -1013,6 +1014,8 @@ function lancer(e, repris = false) {
   el.querySelector('.sg-pause').addEventListener('click', surLaPause);
   brancherDoigt();
   el.querySelector('.sg-but').addEventListener('pointerdown', () => { clique = true; });
+  // le doigt qui passe la carte ne clique pas, en se levant, le bouton revenu dessous (॥, la vue)
+  for (const n of [canvas, el.querySelector('.sg-but')]) n.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
   el.querySelector('.sg-rideau').addEventListener('click', ev => { if (ev.target.closest('[data-rideau]')) clique = true; });
   if (etat.match && !repris) ouvrirRideau('alignements');
   window.addEventListener('keydown', surTouche, true);
@@ -1635,7 +1638,7 @@ function boucle(now) {
     camera(dt);
   }
   dessiner(now);
-  hud(); mesurerLEcran();
+  hud(); mesurerLEcran(e);
   if (r < 1) remettreLesPas();
   raf = requestAnimationFrame(boucle);
 }
@@ -1748,9 +1751,10 @@ function animer(v, now) {
   } else if (v.type === 'coup' && s) {
     s.anim.coup = now;
     anims.push({ type: 'impact', x: s.x + Math.cos(s.cap) * 0.5, y: s.y + Math.sin(s.cap) * 0.5, t0: now, dur: 160, equipe: s.equipe });
-  } else if (v.type === 'echec' && v.fort && s) {
+  } else if (v.type === 'echec' && (v.fort || v.voulue) && s) {
     const o = etat.patineurs.find(p => p.id === v.sur);
-    anims.push({ type: 'impact', x: o ? (s.x + o.x) / 2 : s.x, y: o ? (s.y + o.y) / 2 : s.y, t0: now, dur: 260, equipe: s.equipe });
+    (s.anim || (s.anim = {})).contact = now; if (o) (o.anim || (o.anim = {})).encaisse = now;   // qui frappe, qui est frappé : le dessin lisse seul s'en sert
+    if (v.fort) anims.push({ type: 'impact', x: o ? (s.x + o.x) / 2 : s.x, y: o ? (s.y + o.y) / 2 : s.y, t0: now, dur: 260, equipe: s.equipe });
   } else if (v.type === 'arret' || v.type === 'gel') {
     const Gd = etat.gardiens.find(g => g.equipe === v.equipe) || etat.gardiens[0];
     // L'ARRÊT se voit (JP : *gardiens qui bougent et font des saves*) : la mitaine ou le bloqueur en haut, le papillon en bas.
@@ -2492,7 +2496,7 @@ function patineur(s, now) {
   const pose = s.pose || poseDe(s, now);
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
-    : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
+    : (pose === 'chute' || (lisse && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
   if (lisse) { lisse.dessiner(cx, s, pose, now, { k: cam.k, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lame(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
@@ -2849,11 +2853,14 @@ function dessiner(now) {
     cx.fillStyle = tons[RONDELLE_PIXELS[y][x]];
     cx.fillRect(px + Math.round(x * lw / 4), py + Math.round(y * lh / 3), Math.round((x + 1) * lw / 4) - Math.round(x * lw / 4), Math.round((y + 1) * lh / 3) - Math.round(y * lh / 3));
   }
+  if (lisse) for (const a of anims) if (a.type === 'impact' && now - a.t0 < a.dur) lisse.choc(cx, ecran(a.x, a.y), clampN((now - a.t0) / a.dur, 0, 1), cam.k, couleurs[a.equipe]?.club || couleurs[a.equipe]?.bg || '#e7b344');
   // LES CORPS, en pixels d'écran, du fond de l'écran vers l'avant (le plus bas à l'écran par-dessus).
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const corpsAVoir = [...etat.gardiens.filter(g => !g.retire).map(g => ({ y: ecran(g.x, g.y).y, g })), ...etat.patineurs.filter(s => s.surGlace).map(s => ({ y: ecran(s.x, s.y).y, s }))];
   const officiel = reprise?.images ? arbitreReprise : arbitreVisuel;
   if (officiel) corpsAVoir.push({ y: ecran(officiel.x, officiel.y).y, officiel });
+  // Au contact, en lisse : celui qui frappe passe devant celui qu'il frappe.
+  if (lisse) for (const c of corpsAVoir) if (c.s && !c.s.auSol && c.s.anim) c.y += now - c.s.anim.contact < 250 ? 0.6 * cam.k : now - c.s.anim.encaisse < 250 ? -0.3 * cam.k : 0;
   corpsAVoir.sort((a, b) => a.y - b.y);
   for (const c of corpsAVoir) {
     if (c.g) gardien(c.g, now); else if (c.officiel) dessinerArbitre(c.officiel, now); else patineur(c.s, now);
@@ -2870,7 +2877,7 @@ function dessiner(now) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.imageSmoothingEnabled = false;
   for (const a of anims) {
-    if (a.type !== 'impact') continue;
+    if (a.type !== 'impact' || lisse) continue;
     const t = clampN((now - a.t0) / a.dur, 0, 1);
     if (t >= 1) continue;
     const phase = Math.min(2, Math.floor(t * 3)), accent = couleurs[a.equipe]?.club || couleurs[a.equipe]?.bg || '#e7b344';
@@ -3005,10 +3012,10 @@ function carreDuRadar() {
 /*
  * CE QUE L'ÉCRAN A POSÉ, POUR LES JUGES (scripts/essai_glace_ecran.mjs) : seulement quand un juge le demande
  * (`globalThis.__sgMesure`, un tableau), une ligne par image — le cadre du radar s'il est dessiné, les filets, la rondelle, le
- * bout de la glace dessinée, les boutons du doigt s'ils se voient, la reprise. Jamais en jeu.
+ * bout de la glace dessinée, les boutons du doigt s'ils se voient, la reprise, les gestes donnés au moteur. Jamais en jeu.
  */
 let aMesurer = null;
-function mesurerLEcran() {
+function mesurerLEcran(entrees = null) {
   if (!aMesurer || !etat) return;
   const { carre: radarDessine, res } = aMesurer;
   aMesurer = null;
@@ -3017,7 +3024,7 @@ function mesurerLEcran() {
   const dg = el.querySelector('.sg-doigt'), voit = dg && getComputedStyle(dg).display !== 'none' && getComputedStyle(dg).visibility !== 'hidden';
   const m = globalThis.__sgMesure;
   const M = etat.match;
-  m.push({ camera: nomDeCamera(), w, h, res, reprise: enReprise(), carte: enReprise() ? reprise.carte : null, casquettes: casquettes ? casquettes.l.length : 0, horloge: M ? `P${M.periode} ${Math.round(M.reste)} s, ${M.pointage.A}-${M.pointage.B}${etat.arret ? `, arrêt ${etat.arret.genre || ''}` : ''}${etat.mej ? ', mise en jeu' : ''}${pause ? ', pause' : ''}${rideau ? ', rideau' : ''}` : '', radar: radarDessine, filets: zonesDesFilets(), foule: { pose: fondEcran.pose, prets: fondEcran.prets.size, locaux, but: anims.find(a => a.type === 'lumiere')?.equipe || null }, rondelle: ecran(R.x, R.y, R.z || 0),
+  m.push({ gestes: Object.values(entrees || {}).flatMap(q => ['passe', 'tir', 'echec', 'changer', 'feinte', 'ligne', 'recul', 'pied', 'vif'].filter(k => q[k])), camera: nomDeCamera(), w, h, res, reprise: enReprise(), carte: enReprise() ? reprise.carte : null, casquettes: casquettes ? casquettes.l.length : 0, horloge: M ? `P${M.periode} ${Math.round(M.reste)} s, ${M.pointage.A}-${M.pointage.B}${etat.arret ? `, arrêt ${etat.arret.genre || ''}` : ''}${etat.mej ? ', mise en jeu' : ''}${pause ? ', pause' : ''}${rideau ? ', rideau' : ''}` : '', radar: radarDessine, filets: zonesDesFilets(), foule: { pose: fondEcran.pose, prets: fondEcran.prets.size, locaux, but: anims.find(a => a.type === 'lumiere')?.equipe || null }, rondelle: ecran(R.x, R.y, R.z || 0),
     glace: { x0: Math.max(0, Math.min(...coins.map(p => p.x))), x1: Math.min(w - res, Math.max(...coins.map(p => p.x))) },
     boutons: voit ? [...dg.querySelectorAll('.sg-rond')].map(rect) : [], pouce: !doigt && TACTILE && !rideau && !enReprise(),
     anneau: { x0: POUCE.x - 48, y0: h - POUCE.bas - 48, x1: POUCE.x + 48, y1: h - POUCE.bas + 48 },

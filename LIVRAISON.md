@@ -17,7 +17,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 - [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
 - [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
 - [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
-- [ ] **Sur glace, le dessin lisse des joueurs, en essai** (4.305.0 ; JP : *Essaie b*) : le réglage aux commandes de la pause, Pixels d'office — js/glace-lisse.js ; `check_glace_lisse`. JP l'essaie au téléphone, puis tranche : le garder, le mettre d'office (il faudra alors un gardien et un arbitre lisses), ou l'enlever.
+- [ ] **Sur glace, le dessin lisse des joueurs, en essai** (4.305.0, corrigé en 4.315.0 ; JP : *Essaie b*, puis *Fusionne, puis corrige*) : le réglage aux commandes de la pause, Pixels d'office — js/glace-lisse.js ; `check_glace_lisse`. JP l'essaie au téléphone, puis tranche : le garder, le mettre d'office (il faudra alors un gardien et un arbitre lisses), ou l'enlever.
 
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 
@@ -56,7 +56,8 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 
 - [x] **La foule** (4.301.0) : aux couleurs des locaux, une poche de visiteurs, debout, figée ou tendue selon le match, les serviettes en séries, les flashs des photos — js/glace-foule.js, `check_foule`, `essai_glace_ecran`.
 - [x] **Trois maquettes d'un habillage télé** (docs/glace-immersion.md) : JP prend le tableau de A et les menus de C, plus carrés ; la planche finale est faite, avec la vraie carte du joueur.
-- [x] **Le tableau et le but** (4.307.0) : une rangée par club, son écusson ; au but, l'image recule et montre la vraie carte du marqueur, son total, ses passeurs, le pointage ; la reprise plus courte ; les casquettes au tour du chapeau d'un local — js/glace-tele.js, `check_tele`, `essai_glace_but`.
+- [x] **Les cartes sans numéro** (4.326.0) : le « Nº » inventé est parti du recto et du verso, la saison reste seule ; `check_css`.
+- [x] **Le tableau et le but** (4.307.0) : une rangée par club, son écusson ; au but, l'image recule et montre la vraie carte du marqueur, son total, ses passeurs, le pointage ; la reprise plus courte ; les casquettes au tour du chapeau d'un local — js/glace-tele.js, `check_tele`, `essai_glace_but`. Corrigé en 4.310.0 : le toucher qui passe la carte ne met plus le match en pause, les noms longs tiennent.
 - [ ] **La télé** : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés (au but refusé et à la fin d'une période seulement : les autres arrêts durent 1,2 s).
 - [ ] **Les écrans autour** (avant-match, entracte, pause, sommaire), après #657.
 - [ ] Un défaut de la carte, dans tout le jeu : « Van Boxmeer » s'y coupe en « John Van / BOXMEER » (`cartonDe`, js/repechage.js, prend le dernier mot pour le nom de famille).
