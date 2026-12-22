@@ -1604,7 +1604,7 @@ function boucle(now) {
     else if (v.type === 'prise' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'passe' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'passe');
     else if (v.type === 'trio') flash = { mot: `Trio ${v.ligne + 1} · jambes ${v.jambes}`, reste: 1.2 };
-    else if (v.type === 'harpon' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
+    else if (v.type === 'harpon' && (!v.main || v.ok) && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'elan' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'elan');
     else if (v.type === 'refus' && tonJoueur(v.qui)) { vibrer(equipeDe(v.qui), 'refus'); coupDeGlace('refus'); }
     else if (v.type === 'remise') trace = [];
@@ -1706,6 +1706,7 @@ function sonner(v) {
   else if (v.type === 'periode') { coupDeGlace('sifflet', 0, { duree: 1.2 }); coupDeGlace('orgue', 1.6); }
   else if (v.type === 'fin') coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 });
   else if (v.type === 'mej') coupDeGlace('miseEnJeu');
+  else if (v.type === 'harpon' && v.main) coupDeGlace('harpon', 0, { doux: true });   // le petit harpon : discret, réussi ou non
   else if (v.type === 'harpon' || (v.type === 'leve' && v.ok)) coupDeGlace('harpon');
   else if (v.type === 'gants') { coupDeGlace('sifflet', 0, { duree: 0.6, coups: 2 }); coupDeGlace('clameur', 0.2); fouleReagit('bagarre'); }
   else if (v.type === 'coup') coupDeGlace('poing');
@@ -2505,7 +2506,7 @@ function poseDe(s, now) {
   else if (anim.leve && now - anim.leve < CHUTE_TEMPS.redresse) pose = 'leve1';
   else if (etat.arret?.fete?.qui === s.id) pose = 'fete';
   else if (B && (B.A === s.id || B.B === s.id)) pose = anim.coup && now - anim.coup < 140 ? 'echec' : 'repos';   // LA BAGARRE : l'épaule à chaque coup
-  else if (s.harpon > 0) pose = 'harpon';
+  else if (s.harpon > 0 || s.petit > 0) pose = 'harpon';
   else if (anim.tir && now - anim.tir < 320) {   // LE TIR EN TEMPS : armer, frapper, suivre (`TEMPS_TIR`)
     const T = TEMPS_TIR[anim.frappe ? 'frappe' : 'tir'];
     let t = now - anim.tir, k = 0;

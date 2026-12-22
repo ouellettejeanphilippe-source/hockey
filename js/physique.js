@@ -1261,6 +1261,35 @@ function harponner(etat, s, ev) {
   }
 }
 /*
+ * LE PETIT HARPON (JP, 22 déc. 2026, après avoir joué : *harponnage automatique en une main, sans trop abuser* ; sur carte :
+ * « Un petit harpon seul »). Le joueur que tient un humain (`entrees` ; à deux humains, les deux) tente de lui-même un coup
+ * de bâton sur le porteur adverse dont la rondelle passe dans son couloir de harpon (`HARPON.portee` sur `largeur`, devant
+ * lui) : un essai aux `repos` s, `chance` fois le harpon du bouton (`duelDeBaton`, la Défense contre le Jeu ; la rondelle
+ * protégée, `PROTEGE.harpon` fois moins). Jamais de faute ni de trébuchement ; il ne fige pas le joueur, ne le ralentit pas,
+ * ne prend pas le repos du bouton. Le porteur qui feinte (`FEINTE`) le fait rater, sans figer. Ni pendant un élan, une chute,
+ * un arrêt de jeu, ni quand une passe s'en vient vers lui, ni sur une rondelle libre (le ramassage le fait) ; un appui sur le
+ * harpon ou l'échec passe devant. L'IA n'en a pas : ses harpons restent les siens. Le bouton reste le vrai coup.
+ */
+export const PETIT_HARPON = { repos: 2, chance: 0.5 };
+function petitHarpon(etat, s, ev) {
+  if (s.petitRepos > 0 || s.auSol > 0 || s.elan > 0 || s.harpon > 0 || s.fige > 0 || etat.arret) return;
+  const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
+  if (!p || p.equipe === s.equipe || R.z >= 0.4) return;
+  const c = Math.cos(s.cap), n = Math.sin(s.cap);
+  const u = (R.x - s.x) * c + (R.y - s.y) * n, v = -(R.x - s.x) * n + (R.y - s.y) * c;
+  if (u <= 0.3 || u >= HARPON.portee || Math.abs(v) >= HARPON.largeur) return;
+  s.petitRepos = PETIT_HARPON.repos; s.petit = HARPON.duree;   // `petit` : la pose du harpon, pour le dessin seulement
+  const mordu = p.feinte > 0;
+  const ok = !mordu && etat.de() < duelDeBaton(s, p) * (corpsEntre(s, p, R) ? PROTEGE.harpon : 1) * PETIT_HARPON.chance;
+  if (ok) {
+    R.porteur = null; p.lachee = 0.4;
+    R.vx = c * HARPON.pousse + (etat.de() - 0.5) * 3; R.vy = n * HARPON.pousse + (etat.de() - 0.5) * 3;
+    toucher(etat, s, false);
+    s.lachee = 0.2;
+  }
+  ev.push(mordu ? { type: 'harpon', qui: s.id, sur: p.id, main: 1, ok, mordu: true } : { type: 'harpon', qui: s.id, sur: p.id, main: 1, ok });
+}
+/*
  * LE HARPON RATÉ SUR LE PORTEUR, ses fautes (`HARPON.trebuche`, `FAUTES`) : par-derrière, il trébuche (sur une échappée,
  * un tir de punition) ; par-derrière sur un porteur lancé, l'accrochage ; en fonçant sur lui, le cinglage ; à travers
  * son corps, le bâton élevé.
@@ -2797,6 +2826,8 @@ function pas(etat, entrees, ev) {
         s.harponRepos = HARPON.repos;
         s.tamponHarpon = -1;
       } else if (toi && e && e.tir && !s.tenaitTir && !attend) s.tamponHarpon = etat.t + TAMPON_GESTE;
+      // LE PETIT HARPON (`PETIT_HARPON`) : le tien seulement ; ton appui sur le harpon ou l'échec passe devant lui.
+      if (toi && !(e && (e.tir || e.echec)) && !(s.tamponHarpon > etat.t) && !(s.tamponEchec > etat.t) && !attend) petitHarpon(etat, s, ev);
       // POUSSER DU PATIN (`BOTTE`) : Y sans la rondelle, elle dans ses patins.
       if (e && e.pied && !s.tenaitPied && dansLesPatins(etat, s)) botter(etat, s, e, ev);
       if (e && e.echec && e.recul && !s.tenaitEchec && s.elanRepos <= 0 && s.auSol <= 0) {
@@ -2832,6 +2863,8 @@ function pas(etat, entrees, ev) {
     }
     if (s.harpon > 0) { harponner(etat, s, ev); s.harpon -= PAS; }
     if (s.harponRepos > 0) s.harponRepos -= PAS;
+    if (s.petitRepos > 0) s.petitRepos -= PAS;
+    if (s.petit > 0) s.petit -= PAS;
     if (s.elan > 0) s.elan -= PAS;
     if (s.elanRepos > 0) s.elanRepos -= PAS;
     patiner(s, toi && s.elan > 0 ? viserLEchec(etat, s, e) : e, etat.enJeu);   // ta direction seulement, jamais celle de l'IA
