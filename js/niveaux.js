@@ -55,7 +55,7 @@
 
 import { mesuresDeSaison } from './ratings.js';
 import { estD, points } from './util.js';
-import { famillesBrutes, FAMILLES, clesSpeciales, joueursDeLaSaison } from './sim.js';
+import { famillesBrutes, FAMILLES, clesSpeciales, joueursDeLaSaison, getPlayerKey, estUneListeDeSaison } from './sim.js';
 
 /*
  * UNE SEULE ÉCHELLE DE RANG (V25 B1, docs/refonte-v25.md § 4 B) : le joueur, le coach, l'adjoint et la carte de jeu se rangent
@@ -145,7 +145,10 @@ function saisonDe(joueurs) {
   // Le seuil de chaque niveau, par groupe : la mesure du dernier joueur de sa part du haut — aux points
   // (`seuils`), et à la défense (`seuilsDef`, les patineurs seulement).
   const mes = mesuresDeSaison(joueurs);
-  const defDe = p => { const m = mes.get(p); return m && m.def != null ? m.def : null; };
+  // Une copie (un joueur de ta run) n'est plus dans la liste de sa saison : elle y lit la mesure de sa fiche, mêmes stats. Une liste
+  // passée à la main (un shard : Sur glace, ses calibrages) garde la lecture d'avant, par l'objet seulement.
+  const parCle = estUneListeDeSaison(joueurs) ? new Map(joueurs.map(x => [getPlayerKey(x), x])) : null;
+  const defDe = p => { const m = mes.get(p) || (parCle && mes.get(parCle.get(getPlayerKey(p)))); return m && m.def != null ? m.def : null; };
   const seuilsSur = (g, f) => {
     const r = uniques.filter(p => groupeDuJoueur(p) === g && regulier(p)).map(f).filter(x => x != null).sort((a, b) => b - a);
     return NIVEAUX.map(N => (r.length ? r[Math.max(0, Math.ceil(r.length * N.haut) - 1)] : Infinity));
