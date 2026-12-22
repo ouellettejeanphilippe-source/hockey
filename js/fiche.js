@@ -139,7 +139,7 @@ function surLaGlaceHtml(p) {
   const lignes = [];
   // FRAGILE (V2.2) : ce que sa vraie saison a de matchs manqués pèse sur ses blessures — le moteur le lit, la fiche le dit.
   const fr = fragiliteDe(p);
-  if (fr >= FRAGILE_DES) lignes.push(li(`Il n'a joué que ${p.gp || 0} matchs sur ${matchsDeSaSaison(p)} dans sa vraie saison : il se blesse environ ${Math.round(fr)} fois plus qu'un joueur qui les a tous joués.`, 'prix'));
+  if (fr >= FRAGILE_DES) lignes.push(li(`Il n'a joué que ${p.gp || 0} match${(p.gp || 0) > 1 ? 's' : ''} sur ${matchsDeSaSaison(p)} dans sa vraie saison : il se blesse environ ${Math.round(fr)} fois plus qu'un joueur qui les a tous joués.`, 'prix'));
   if (p.p === 'G') {
     // SON BADGE (V2.3) : le canal que son % d'arrêts ne porte pas, avec le chiffre net que le moteur joue (`netBadgeGardien`).
     const b = badgesDe(p)[0], n = suiteLibreDe(p);

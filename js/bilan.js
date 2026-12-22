@@ -509,7 +509,7 @@ function forcesHtml(you, calendrier) {
     ['Attaque', x => x.GF / x.n, 1, x => `${v(x.GF / x.n, 2)} buts par match`],
     ['Défense', x => x.GA / x.n, -1, x => `${v(x.GA / x.n, 2)} buts accordés par match`],
     ['Devant le filet', x => (x.SA ? 1 - x.GA / x.SA : 0), 1, x => `${pct3(x.SA ? 1 - x.GA / x.SA : 0)} d'arrêts`],
-    ['Avantage numérique', x => (x.ANO ? x.ANB / x.ANO : 0), 1, x => `${x.ANB} buts en ${x.ANO} avantages (${pctEntier(x.ANB, x.ANO)})`],
+    ['Avantage numérique', x => (x.ANO ? x.ANB / x.ANO : 0), 1, x => `${x.ANB} but${x.ANB > 1 ? 's' : ''} en ${x.ANO} avantage${x.ANO > 1 ? 's' : ''} (${pctEntier(x.ANB, x.ANO)})`],
     ['Infériorité numérique', x => (x.PKO ? 1 - x.INB / x.PKO : 0), 1, x => `${x.PKO - x.INB} punitions tuées sur ${x.PKO} (${pctEntier(x.PKO - x.INB, x.PKO)})`],
     ['Robustesse', x => x.CO / x.n, 1, x => `${v(x.CO / x.n, 1)} mises en échec par match`],
     ['Clutch', x => x.serresV / Math.max(1, x.serresV + x.serresD), 1, x => `${x.serresV}-${x.serresD} dans les matchs d'un but`],
@@ -1268,7 +1268,7 @@ function buildDuSoirHtml(f, A, B, jour) {
   const lignes = ecartsDuSoir(f, A.isPlayer ? 'A' : 'B', moi, lig).map(r => ({
     k: r.nom, v: `${dire(r.soir, 0)}${r.moyenne != null ? ` · toi ${dire(r.moyenne)}` : ''}${r.ligue != null ? ` · ligue ${dire(r.ligue)}` : ''}`,
   }));
-  return `<div class="som-build"><div class="som-per-head"><span>Tes choix ce soir</span>${moi ? `<span class="som-tirs">moyenne : ${moi.n} matchs d'avant</span>` : ''}</div>
+  return `<div class="som-build"><div class="som-per-head"><span>Tes choix ce soir</span>${moi ? `<span class="som-tirs">moyenne : ${moi.n} match${moi.n > 1 ? 's' : ''} d'avant</span>` : ''}</div>
     ${buildVide(b) ? '<p>Rien de réglé de ta part ce soir.</p>' : groupes}${liste(lignes)}
     </div>`;
 }
