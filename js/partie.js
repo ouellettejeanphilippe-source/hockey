@@ -132,10 +132,23 @@ export function majPiedPartie() {
   $('npGo').classList.toggle('efface', efface);
 }
 
+/*
+ * LE FORMAT D'UN MODE NE DÉTEINT PAS SUR L'AUTRE (la revue du 82-0, 21 déc. 2026 : la Nouvelle partie du 82-0 s'ouvrait en Express, hérité
+ * d'un tournoi de Sur table). Le 82-0 et Sur table partagent `G.mode` ; chacun garde ici le sien (format et tirage), lu de la partie vivante
+ * à chaque ouverture, et l'autre mode part du sien, ou de Complet · Vestiaire s'il n'a jamais été joué.
+ */
+const CLE_MODES = 'cap82_mode_par_bonus';
+const lireModes = () => { try { return JSON.parse(localStorage.getItem(CLE_MODES)) || {}; } catch { return {}; } };
+function modePour(bonus) {
+  const m = lireModes(), vivant = G.bonus === 'TABLE' ? 'TABLE' : 'SAISON';
+  if (G.tirage.length || G.done) { m[vivant] = G.mode; try { localStorage.setItem(CLE_MODES, JSON.stringify(m)); } catch { /* le stockage est plein */ } }
+  return bonus === vivant ? G.mode : (MODES[m[bonus]] ? m[bonus] : 'CLASSIQUE');
+}
+
 export function ouvrirNouvellePartie(bonus = null) {
   semerBrouillon();
-  // Du menu (S77) : la carte « Sur table » ouvre l'écran déjà réglé sur table.
-  if (bonus && G.brouillon) { G.brouillon.bonus = bonus; syncOptionsUI(); majPiedPartie(); }
+  // Du menu (S77) : la carte « Sur table » ouvre l'écran déjà réglé sur table, avec son propre format.
+  if (bonus && G.brouillon) { G.brouillon.bonus = bonus; G.brouillon.mode = modePour(bonus); syncOptionsUI(); majPiedPartie(); }
   // Le titre dit le mode qu'on prépare.
   const t = $('npTitre');
   if (t) t.textContent = G.brouillon && G.brouillon.bonus === 'TABLE' ? 'Sur table' : 'Le 82-0';

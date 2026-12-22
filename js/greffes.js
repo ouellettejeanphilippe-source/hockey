@@ -162,7 +162,7 @@ function texteDuVerdict(t, s, depuis, avant) {
   const x = mesureDuSuivi(s, depuis), y = mesureDuSuivi(s, avant);
   const apres = motDeMesure(s, x, reblesseDepuis(t, s, s.matchs0 + depuis.length));
   const unite = s.mesure === 'arrets' ? 'départ' : 'match';
-  return `${nomCourt(s.joueur.n)} : ${apres} depuis « ${nomDOption(HISTOIRES[s.cle].options.find(o => o.cle === s.choix) || { nom: s.choix }, s.joueur)} » ; ${s.mesure === 'sante' ? `${y.m} ${unite}${y.m > 1 ? 's' : ''} joués avant` : `${motDeMesure(s, y)} avant`}.`;
+  return `${nomCourt(s.joueur.n)} : ${apres} depuis « ${nomDOption(HISTOIRES[s.cle].options.find(o => o.cle === s.choix) || { nom: s.choix }, s.joueur)} » ; ${s.mesure === 'sante' ? `${y.m} ${unite}${y.m > 1 ? 's joués' : ' joué'} avant` : `${motDeMesure(s, y)} avant`}.`;
 }
 /* Le joueur d'une promesse est-il encore à toi ? Échangé, relâché, réclamé : la promesse ne peut plus se tenir. */
 const encoreChezToi = (t, p) => Object.values(t.roster || {}).some(x => x && getPlayerKey(x) === getPlayerKey(p));

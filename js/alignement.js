@@ -586,7 +586,7 @@ export function renderTeamSummary() {
     // le plateau va lire — le tir des attaquants, la force des patineurs,
     // l'arrêt du partant. Des moyennes de nombres qui existent, rien de neuf.
     const habilles = SLOTS.filter(s => !s.scratch && G.roster[s.i]).map(s => [s, G.roster[s.i]]);
-    const moy = (xs, k) => (xs.length ? (xs.reduce((a, p) => a + tableStats(p)[k], 0) / xs.length).toFixed(1) : '—');
+    const moy = (xs, k) => (xs.length ? (xs.reduce((a, p) => a + tableStats(p)[k], 0) / xs.length).toFixed(1).replace('.', ',') : '—');
     const att = habilles.filter(([s, p]) => s.group === 'F' && p.p !== 'G').map(([, p]) => p);
     const pat = habilles.filter(([, p]) => p.p !== 'G').map(([, p]) => p);
     const partant = habilles.find(([s]) => s.group === 'G')?.[1];

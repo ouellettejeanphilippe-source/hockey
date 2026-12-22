@@ -60,6 +60,8 @@ name: Vérifier
 #   smoke_table     le même, en mode bonus : le tournoi, le plateau, un match
 #                   joué geste par geste, le bilan
 #   check_hauteur   un choix en cartes (ton identité) tient en un écran
+#   essai_820       le 82-0 relu : le format d'un mode ne déteint pas sur l'autre, « Ce choix … au plus »,
+#                   les sigles de la fiche au toucher, la virgule
 #   essai_arret     l'arrêt du match à cartes et sa glace (V36) : rien d'écrit sur le jeu
 #   essai_glisser   l'arrêt au doigt : un glissement sur la rangée ne choisit ni ne joue une carte
 #   essai_tour      l'écran du tour de Sur table (V37, la maquette A) : rien d'écrit sur la
@@ -347,6 +349,12 @@ jobs:
       # chaque nom lisible, la carte retournée qui se rapproche, « Prendre » qui rend la carte. Une dizaine de secondes.
       - name: Un choix tient en un écran
         run: node scripts/check_hauteur.mjs http://localhost:8000
+
+      # Le 82-0 relu (la revue du 21 déc. 2026) : un Sur table en Express n'ouvre plus le 82-0 en Express, « Ce choix » dit « au plus »,
+      # chaque sigle de la fiche se touche, aucun nombre à point. Une demi-minute.
+      - name: Le 82-0 relu
+        if: needs.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/essai_820.mjs http://localhost:8000
 
       # L'arrêt et la glace du match à cartes (V36, docs/refonte-v36-main-lisible.md ; JP, 18 déc. 2026 : *pas de texte par dessus le jeu*) :
       # le direct suivi d'un arrêt à l'autre à trois tailles, rien d'écrit sur la patinoire ni par-dessus, la ligne dessous qui parle. Une minute.
