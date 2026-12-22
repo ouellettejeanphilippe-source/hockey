@@ -37,7 +37,7 @@ const P = lirePalmares([
   { id: '3', mode: 'CLASSIQUE', points: 131, series: { coupe: true } },   // d'avant la règle : peut-être rejouée
 ]);
 exiger('la « meilleure » se compte sous la règle, par format', P.estMeilleure({ regle: 1, mode: 'CLASSIQUE', points: 98 }) && P.estMeilleure({ regle: 1, mode: 'EXPRESS', points: 110 }) && !P.estMeilleure({ mode: 'CLASSIQUE', points: 131 }));
-exiger('les Coupes se comptent sous la règle ; les entrées d\'avant restent, comptées à part', P.coupes === 1 && P.davant === 1, `${P.coupes} Coupe · ${P.davant} d'avant`);
+exiger('les Coupes se comptent sous la règle ; les entrées d\'avant restent, comptées à part', P.coupes === 1 && P.davant === 1 && P.coupesDavant === 1, `${P.coupes} Coupe · ${P.davant} d'avant`);
 
 // Le câblage : le bilan n'écrit pas une saison rejouée, « Rejouer la saison » le dit, la partie le garde, le partage dit la première.
 const lire = f => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');

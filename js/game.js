@@ -2146,7 +2146,7 @@ function showLeaderboard() {
   const P = lirePalmares(list), coupes = P.coupes;
   const tete = `<div class="lb-tete">${list.length} saison${list.length > 1 ? 's' : ''}`
     + (coupes ? ` · <strong>${coupes} Coupe${coupes > 1 ? 's' : ''}</strong> 🏆` : ' · aucune Coupe')
-    + (P.davant ? ` · ${P.davant} d'avant la règle de la première saison` : '')
+    + (P.davant ? ` · ${P.davant} d'avant la règle de la première saison${P.coupesDavant ? `, dont ${P.coupesDavant} Coupe${P.coupesDavant > 1 ? 's' : ''}` : ''}` : '')
     + `</div>`;
 
   body.innerHTML = tete + list.map((i, idx) => {

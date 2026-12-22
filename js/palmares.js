@@ -54,5 +54,6 @@ export function lirePalmares(liste) {
     estMeilleure: e => !!(e && e.regle && e.points === meilleur[e.mode || 'CLASSIQUE']),
     coupes: sous.filter(e => e.series && e.series.coupe).length,
     davant: (liste || []).filter(e => e && !e.regle).length,
+    coupesDavant: (liste || []).filter(e => e && !e.regle && e.series && e.series.coupe).length,
   };
 }
