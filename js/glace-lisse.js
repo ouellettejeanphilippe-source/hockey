@@ -175,6 +175,8 @@ export function peintreLisse(images, pleineCharge) {
       const m = memo(s);
       let dir = tour(o.angle / (2 * Math.PI)) * 8;
       if (m.dir !== undefined && Math.abs(((dir - m.dir + 12) % 8) - 4) < 0.6) dir = m.dir;   // un cap au bord de deux vues ne clignote pas
+      if (m.dir !== undefined && m.bas && /^(tombe|couche|releve)/.test(image.nom)) dir = m.dir;   // par terre, il garde la vue de sa chute : elle sautait d'un côté à l'autre
+      m.bas = /^(tombe|couche|releve)/.test(image.nom);
       dir = m.dir = Math.round(dir) % 8;
       const miroir = image.main < 0, vue = VUES[miroir ? (12 - dir) % 8 : dir];
       const nom = image.nom + '-' + vue, im = images.get(nom), t = teinte(s.equipe, nom), p = o.ecran(s.x, s.y);
