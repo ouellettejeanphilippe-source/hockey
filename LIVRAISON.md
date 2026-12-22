@@ -17,6 +17,12 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [x] `check_metiers` et `mesure_main` : deux juges à graine fixe ; JP (19 déc., (A)) : sur plusieurs runs, aux mêmes bornes (#586).
 - [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 d├®c. : la force des cartes repart ├á z├®ro, le Contr├┤le reste) : les joueurs neufs au cartable, la marche du Contr├┤le que tes m├®dailles approchent, et de combien une saison est rat├®e, dans les deux Rogues ÔÇö `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
 
+## La revue jouée du Rogue à cartes (21 déc. 2026)
+
+- [x] **Les bogues** : un seul chiffre au repêchage, la phase de l'arrêt qui ne prend plus les mots de La mise en jeu, le titre des tirs de barrage, « TOI », les invites vraies, le rang d'une victoire, les textes, la cédule, le nombre de cartes d'une pochette — `check_revue_jouee` (13 rouges sur `main`).
+- [ ] **Dire vrai et dire plus** : le cran de la ligue, la chance de marquer, « simulé », le premier arrêt, le carton de fin.
+- [ ] **Les mesures pour JP** : les arrêts sans carte jouable et la main pleine ; la chance affichée en run 2.
+
 ## Sur glace, les menus d'avant, de pendant et d'après (JP, 19 déc. : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un vrai menu avant, pendant et après match*)
 
 La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions.md`, « Sur glace : les cotes sur 100 et l'avant-match ».
