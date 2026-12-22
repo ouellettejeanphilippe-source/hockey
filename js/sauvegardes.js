@@ -45,8 +45,25 @@ export function lireIndex() {
 }
 function ecrireIndex(ix) { ecrire(INDEX, ix); }
 
+/*
+ * UN TOURNOI SUR TABLE FINI SE DIT FINI (la revue du 21 déc. 2026 : le menu offrait « Continuer » à un tournoi qui avait son
+ * champion). `resumePartie` (js/game.js) le marque désormais ; un tournoi fini avant, chez le joueur, garde son vieux
+ * résumé : on le relit une fois au démarrage, de sa sauvegarde (son champion, 0 étant toi), sans toucher au reste.
+ */
+function marquerLesTournoisFinis(ix) {
+  let change = false;
+  for (const p of ix.parties) {
+    if (p.genre !== 'table' || (p.resume && p.resume.fini)) continue;
+    const d = lirePartie(p.id), c = d && d.tournoi ? d.tournoi.champion : null;   // `tournoi` ne s'écrit qu'une fois le repêchage fini
+    if (!Number.isInteger(c)) continue;
+    p.resume = { ...(p.resume || {}), etape: `Tournoi fini · ${c === 0 ? 'gagné' : 'perdu'}`, fini: true };
+    change = true;
+  }
+  if (change) ecrireIndex(ix);
+}
 export function migrer() {
   const ix = lireIndex();
+  marquerLesTournoisFinis(ix);
   if (ix.parties.length) return;
   const vieille = lire(ANCIENNE);
   if (!vieille) return;

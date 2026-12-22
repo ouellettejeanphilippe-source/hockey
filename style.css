@@ -733,6 +733,9 @@ body:not(.hub-docke) .hub-flottant, body.hub-cache .hub-flottant, body.choix-ouv
 
 /* ---- Le chargement et le voile ---- */
 .boot { display: flex; flex-direction: column; align-items: center; gap: var(--esp-4); padding: 80px var(--esp-5); color: var(--encre-2); text-align: center; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
+/* Tant que le chargement tourne, rien du 82-0 (la revue du 21 déc. 2026 : en 4G lente, l'en-tête « 0 / 23 signés » et les
+   onglets du vestiaire paraissaient deux secondes avant le titre). Le menu les couvre ensuite ; une partie les montre. */
+body:has(> #boot:not([style*="none"])) :is(#topbar, #navbar) { visibility: hidden; }
 .boot-puck { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--filet); border-top-color: var(--or); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .boot .err { color: var(--mauvais); background: color-mix(in srgb, var(--mauvais) 12%, transparent); border: 1px solid var(--mauvais); border-radius: var(--r-2); padding: var(--esp-4); max-width: 520px; line-height: 1.6; font: 500 var(--t-2)/1.6 var(--corps); text-transform: none; letter-spacing: 0; }
@@ -1147,6 +1150,19 @@ body.menu-ouvert { overflow: hidden; }
 .placards-points { display: flex; justify-content: center; gap: var(--esp-2); padding: var(--esp-4) 0 0; }
 .placards-points i { width: 22px; height: 3px; background: var(--filet); }
 .placards-points i.on { background: var(--or-vif); }
+/* LES AFFICHES À LA HAUTEUR DE L'ÉCRAN (la revue du 21 déc. 2026). Une tablette debout : l'affiche s'étirait sur 950 px et le
+   mur des visages n'en couvrait que le haut ; elle s'arrête à 620, au milieu. Un téléphone couché (390 px de haut) : l'affiche
+   gardait 340 px et « Continuer » ou « Jouer » tombait sous l'écran ; elle se fait basse, sans sa phrase, et son bouton se voit. */
+@media (min-height: 900px) { .placard { grid-template-rows: minmax(340px, 620px) auto; align-content: center; } }
+@media (max-height: 560px) {
+  .menu-tete { padding-block: var(--esp-2); }
+  .placard { grid-template-rows: minmax(150px, 1fr) auto; gap: var(--esp-2); }
+  .placard-mot { display: none; }
+  .placard-nom { font-size: var(--t-6); }
+  .placard-bas { bottom: var(--esp-3); }
+  .placard-no { top: var(--esp-3); }
+  .placards-points { padding-top: var(--esp-2); }
+}
 /* À l'ordinateur, les trois affiches se voient d'un coup : plus de rail, plus de points. */
 @media (min-width: 900px) {
   .placards { justify-content: center; overflow: visible; padding: 0 var(--esp-5); }
@@ -4984,6 +5000,9 @@ body[data-zone="joueurs"] .actionbar { display: none; }
 .lb-verdict { margin-top: var(--esp-1); font: 700 var(--t-1)/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre-2); font-variant-numeric: tabular-nums; }
 .lb-coupe { color: var(--or); }
 .lb-sortie { color: var(--encre-2); }
+/* Seule la première saison compte (js/palmares.js) : une entrée d'avant la règle, et une saison rejouée au bilan. */
+.lb-avant { color: var(--encre-3); }
+.hero-rejouee { margin: var(--esp-2) auto 0; max-width: 46ch; color: var(--encre-2); font: 600 var(--t-2)/1.35 var(--corps); text-align: center; }
 .lb-details { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; font-size: var(--t-1); color: var(--encre-2); font-variant-numeric: tabular-nums; }
 .lb-details .lb-replay { margin-top: var(--esp-2); }
 
@@ -5223,7 +5242,9 @@ body.sur-glace { overflow: hidden; }
 /* L'avant-match (19 déc. 2026 ; docs/maquettes/glace-menus.html) : trois pas, les clubs, les trios, le match ; la tête, un milieu
    qui ne défile que sur un écran trop court, le bas sous le pouce. Le noir, les couleurs des clubs, les chiffres en gros. */
 .sg-accueil { height: 100%; max-width: 760px; margin: 0 auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.sg-tete { display: flex; align-items: center; gap: var(--esp-2); padding: calc(var(--esp-2) + var(--safe-top)) var(--esp-3) var(--esp-2); }
+/* `flex-wrap` : sous 354 px, les trois pas passent sous ✕ et « Entraînement » au lieu d'élargir tout l'avant-match (la revue du
+   21 déc. 2026 : à 320 px, « Les trios › » et les flèches des clubs sortaient de l'écran). */
+.sg-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); padding: calc(var(--esp-2) + var(--safe-top)) var(--esp-3) var(--esp-2); }
 .sg-pas { display: flex; gap: var(--esp-1); margin: 0 0 0 auto; padding: 0; list-style: none; }
 .sg-pas li { padding: var(--esp-2) 10px; border-radius: var(--r-2); background: var(--fond-1); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
 .sg-pas li[aria-current] { background: var(--encre); color: var(--noir-pur); }
@@ -5245,6 +5266,14 @@ body.sur-glace { overflow: hidden; }
 .sg-accueil[data-pas="clubs"] .sg-duel-ligne { height: 28px; }
 .sg-tete .sg-entrainement { min-height: 44px; }
 .sg-bas-menu .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
+/* « Reprendre » sur une ligne, le pointage dessous (la revue du 21 déc. 2026 : à 390 px, le bouton cassait en quatre lignes). */
+.sg-bas-menu .sg-reprendre { flex-direction: column; gap: 2px; min-width: 0; padding-block: var(--esp-1); }
+.sg-reprendre b { white-space: nowrap; font: inherit; }
+.sg-reprendre small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-bas-menu:has(.sg-reprendre) .go, .sg-bas-menu:has(.sg-avertir) .go { flex-grow: 1; }
+/* Une mise au jeu qui effacerait le match gardé : le mot au-dessus des deux boutons. */
+.sg-bas-menu:has(.sg-avertir) { flex-wrap: wrap; }
+.sg-avertir { flex: 1 0 100%; margin: 0; font: 500 var(--t-2)/1.35 var(--corps); text-align: center; }
 .sg-accueil :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 /* Les clubs face à face : la plaque à la couleur du club, son écusson, son OV ; gauche-droite le change. */
 .sg-face { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }
@@ -5909,6 +5938,14 @@ body.run-ouverte { overflow: hidden; }
   .rn-racine .rn-plie:hover { border-color: var(--or); }
 }
 .rn-attente { display: grid; place-items: center; align-content: center; gap: var(--esp-4); font: 800 var(--t-4)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }
+.rn-hors-reseau { text-transform: none; letter-spacing: 0; padding-inline: var(--esp-4); }
+.rn-hors-reseau small { font: 500 var(--t-2)/1.4 var(--corps, inherit); }
+/* Un mode qui ne s'est pas chargé, sans réseau (js/game.js `ouvrirLeMode`) : au milieu, deux portes. */
+.hors-reseau { position: fixed; inset: 0; z-index: 450; display: grid; place-content: center; gap: var(--esp-3); padding: var(--esp-5); background: var(--noir); text-align: center; }
+.hors-reseau p { margin: 0; font-size: var(--t-4); }
+.hors-reseau small { color: var(--muted); }
+.hors-reseau-bas { display: flex; gap: var(--esp-3); justify-content: center; margin-top: var(--esp-3); }
+.hors-reseau-bas .btn { min-height: 48px; min-width: 120px; }
 .rn-attente i { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--filet); border-top-color: var(--or); animation: spin 0.9s linear infinite; }
 .rn-k { font: 800 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--or); }
 .rn-t { font: 600 var(--t-2)/1.4 var(--corps); }
@@ -5930,6 +5967,17 @@ body.run-ouverte { overflow: hidden; }
 .rn-co.rn-vide { fill: color-mix(in srgb, var(--live) 24%, var(--fond-1)); }
 .rn-acte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 800 var(--t-4)/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
 .rn-acte small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
+/* Le plus étroit des téléphones (la revue du 21 déc. 2026 : « QUA… MATCH … » à 320 px) : l'écusson cède sa place, les
+   cellules se serrent, et l'en-tête dit « Quart I · Match 2 de 82 » en entier. */
+@media (max-width: 379.98px) {
+  .rn-hud { gap: 5px; padding-left: max(8px, env(safe-area-inset-left, 0px)); }
+  .rn-plan > .rn-hud { padding-left: max(8px, env(safe-area-inset-left, 0px)); }
+  .rn-hud > :is(img, svg) { display: none; }
+  .rn-hud > :is(.rn-cible, .rn-jt, .rn-coeurs) { padding-left: 5px; }
+  .rn-coeurs { gap: 1px; }
+  .rn-acte { letter-spacing: 0.02em; }
+  .rn-acte small { letter-spacing: 0.03em; }
+}
 .rn-cible { display: grid; align-content: center; gap: 2px; font: 800 var(--t-4)/1 var(--display); white-space: nowrap; }
 .rn-cible small { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
 .rn-cible.rn-on b { color: var(--bon); }

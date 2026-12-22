@@ -6,6 +6,11 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 - [x] **Les écrans du Rogue refaits à neuf** — *clos le 11 nov. 2026 : l'ancien Rogue et ses écrans sont partis, les scènes de la run en carte les remplacent (docs/refonte-v28.md). Ce qui suit est l'histoire de l'item.*, maquettes d'abord (M6 à M8 y passent) — le devis : docs/ecrans-rogue.md ; six maquettes à 390 × 844 (le Bureau en enveloppes, une enveloppe ouverte, Ce soir, le duel, la mise, la fin de saison). Faits : E1 à E3 (M6 à M8), E4 (le Bureau en enveloppes : 1,61 → 1,35 écran), E5 (Ce soir en trois chiffres, en barres). E6 (le pointage en tête du duel, les périodes en pastilles : 1,27 écran au plus). Restent Ce soir et le Bureau à un écran (1,5 à 1,8 écran selon le soir).
 
+## Le 82-0 : seule la première saison compte (JP, 21 déc. 2026)
+
+- [x] **Le palmarès ne garde que la première saison d'une équipe** ; une saison rejouée est dite « Rejouée, hors palmarès », les entrées d'avant restent « d'avant la règle », le partage dit la première — js/palmares.js, js/bilan.js ; `check_palmares`, le smoke.
+- [x] **« Ta vraie force » au bilan** (la moyenne sur 20 saisons en arrière-plan) — *abandonnée, décision du 21 déc. 2026 (JP : « On la laisse tomber ») : 38 s par saison au téléphone bridé 4×, 13 min pour 20 (docs/decisions.md).*
+
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 
 Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.

@@ -23,6 +23,7 @@ import { nomDuClub, courtDuClub } from './club.js';
 import { ouvrirSeries, saisonDesFeuilles } from './saison.js';
 import { hubActif } from './coquille.js';
 import { sensRarete } from './cartes.js';
+import { cleDEquipe, premiereSaison, estRejouee, entreeDeLaSaison } from './palmares.js';
 import { animerComptes } from './mouvement.js';
 import { jouerSon } from './sons.js';
 // La fiche RECONSTITUÉE d'un club : la même méthode que l'écran des équipes
@@ -31,10 +32,10 @@ import { ficheDeClub, tauxDeClub } from './equipes.js';
 import { cap, ord, ordF, pct3, pmMatch, pythagore, varsEquipe, estD } from './util.js';
 
 /* Ce que le contrôleur branche au démarrage (voir `brancherBilan`). */
-let $, G, TEAMFULL, capMax, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele, money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain, saveLeaderboard, majLeaderboard, lireSeriesHistorique, saveGame, montrerPage, statsSim, toast, getShard;
+let $, G, TEAMFULL, capMax, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele, money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain, saveLeaderboard, majLeaderboard, lireSeriesHistorique, lireHistorique, saveGame, montrerPage, statsSim, toast, getShard;
 
 export function brancherBilan(c) {
-  ({ $, G, TEAMFULL, capMax, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele, money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain, saveLeaderboard, majLeaderboard, lireSeriesHistorique, saveGame, montrerPage, statsSim, toast, getShard } = c);
+  ({ $, G, TEAMFULL, capMax, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele, money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain, saveLeaderboard, majLeaderboard, lireSeriesHistorique, lireHistorique, saveGame, montrerPage, statsSim, toast, getShard } = c);
 }
 
 /* =====================================================================
@@ -761,7 +762,18 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     ? `<ul class="inj-list">${you.injuriesLog.map(i => `<li><strong>${lienJoueur(i.player, you, 'saison', esc(i.player.n))}</strong> — ${esc(motDeBlessure(i.genre))} · ${i.games} match${i.games > 1 ? 's ratés' : ' raté'} à partir du match ${i.at}</li>`).join('')}</ul>`
     : `<div class="dash-note">Aucune blessure de la saison. Le physio a eu la paix.</div>`;
 
-  G.lbId = saveLeaderboard({
+  /*
+   * SEULE LA PREMIÈRE SAISON COMPTE (JP, 21 déc. 2026, js/palmares.js). Une saison rejouée (« Rejouer la saison », ou une
+   * équipe déjà au palmarès sous une autre entrée) ne s'y écrit pas : le bilan la dit « rejouée, hors palmarès ». La
+   * première s'écrit avec la clé de son équipe (son alignement de départ, ses 31 clubs) et sous la règle.
+   */
+  const equipe = cleDEquipe(G.ligue && G.ligue.decisions && G.ligue.decisions[0] ? G.ligue.decisions[0].cases : null, G.ligue && G.ligue.cles);
+  if (!G.lbId && !(G.ligue && G.ligue.rejouee)) { const ici = entreeDeLaSaison(lireHistorique(), equipe, G.ligue && G.ligue.graine); if (ici) G.lbId = ici.id; }
+  const rejouee = estRejouee({ rejouee: G.ligue && G.ligue.rejouee, liste: lireHistorique(), equipe, idCourant: G.lbId });
+  const premiere = rejouee ? premiereSaison(lireHistorique(), equipe, G.lbId) : null;
+  if (rejouee) G.lbId = null;
+  else G.lbId = saveLeaderboard({
+    equipe, regle: 1,
     W: r.W, L: r.L, OTL: r.OTL, points: r.points, GF: r.GF, GA: r.GA,
     capUsed: capUsed(), rank, nTeams, date: new Date().toLocaleDateString('fr-CA'),
     // De quoi rouvrir et rejouer cette équipe : la clé de chaque joueur-
@@ -847,6 +859,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
         <div class="hero-band ${rank === 1 ? 'or' : rank <= enSeries ? '' : 'out'}">
           ${rank === 1 ? '1er de la ligue' : rank <= enSeries ? `${rank}e de ${nTeams} · en séries` : `${rank}e de ${nTeams} · éliminé`}
         </div>
+        ${rejouee ? `<div class="hero-rejouee" data-rejouee>Rejouée, hors palmarès${premiere ? ` · ta première saison avec cette équipe : ${premiere.W}-${premiere.L}-${premiere.OTL}, ${premiere.points} pts` : ''}</div>` : ''}
         <div class="score ${perfect ? 'perfect' : ''}"><span data-compte="bilan-v" data-compte-depart="0">${r.W}</span>-<span data-compte="bilan-d" data-compte-depart="0">${r.L}</span>-<span data-compte="bilan-dp" data-compte-depart="0">${r.OTL}</span></div>
         <div class="result-strip">
           <div class="rs-cell"><span class="k">PTS</span><b data-compte="bilan-pts" data-compte-depart="0">${r.points}</b></div>
@@ -904,10 +917,13 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     const top = picked().slice().sort((a, b) => (b.pt ?? b.w ?? 0) - (a.pt ?? a.w ?? 0))[0];
     // Le texte se compose à l'INSTANT du clic, pas au rendu du bilan : les
     // séries se jouent après, et il dirait sinon toujours « pas de séries ».
-    const po = G.lbId ? (lireSeriesHistorique(G.lbId)) : null;
+    // LE PARTAGE DIT LA PREMIÈRE SAISON (JP, 21 déc. 2026) : sur une saison rejouée, la fiche de la première, si le
+    // palmarès la garde encore ; sinon celle-ci, dite rejouée.
+    const f = premiere || { W: r.W, L: r.L, OTL: r.OTL, points: r.points, rank, nTeams, series: null };
+    const po = premiere ? (premiere.series || null) : G.lbId ? (lireSeriesHistorique(G.lbId)) : null;
     const txt = `🏒 Cap 82-0\n`
-      + `Fiche : ${r.W}-${r.L}-${r.OTL} (${r.points} pts)\n`
-      + `Rang : ${rank === 1 ? '1er' : `${rank}e`} de ${nTeams}\n`
+      + `Fiche : ${f.W}-${f.L}-${f.OTL} (${f.points} pts)${premiere ? ' · première saison de cette équipe' : rejouee ? ' · saison rejouée, hors palmarès' : ''}\n`
+      + `Rang : ${f.rank === 1 ? '1er' : `${f.rank}e`} de ${f.nTeams}\n`
       + (po ? (po.coupe ? `🏆 Coupe Stanley — séries ${po.V}-${po.D}\n` : `Séries : ${po.ronde} (${po.V}-${po.D})\n`) : '')
       + (G.ligue && G.ligue.epoque ? `Saison : ${G.ligue.epoque}\n` : '')
       + `Masse salariale : ${money(capUsed())} / ${money(capMax())}\n`

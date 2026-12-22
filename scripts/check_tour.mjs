@@ -27,7 +27,7 @@ import { autoRoster, registerHiddenRatings, getHiddenRatings } from '../js/sim.j
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import {
   equipeDeTable, nouveauMatch, iaTour, resultatDe, gagnantDuMatch, eqDe, porteur, surLaGlace,
-  activer, deplacer, deplacementsDe, finirTour, actives, TOURS_PAR_PERIODE, issuesDe, duelEchec, soutiensDe,
+  activer, deplacer, deplacementsDe, finirTour, actives, TOURS_PAR_PERIODE, TOURS_PROLONGATION, MJ_CENTRE, issuesDe, duelEchec, soutiensDe,
   mettreEnEchec, appliquerEchec, passer, appliquerPasse, receveursDe,
 } from '../js/table.js';
 
@@ -79,10 +79,36 @@ const match = (a, b, graine) => nouveauMatch(equipeDeTable(a.nom, a.tag, a.roste
   finirTour(m);
   exiger('finir son tour le compte, et l\'autre camp joue', m.toursJoues[cote] === avant + 1 && m.tour !== cote);
 }
+/*
+ * LE CONTACT RATÉ FINIT LE TOUR, jugé dans ses deux cas (JP, V37 : *Oui, il finit le tour*) :
+ *   - dans la même période, le compte des tours du camp vaut +1, et la main passe à l'autre club (sauf si ce camp
+ *     est en retard de tours : il rouvre la ronde suivante, la règle des tours qui alternent, S39) ;
+ *   - au dernier tour de la période (14e, ou 4e en prolongation), la période vaut +1, les deux comptes sont à 0,
+ *     la main revient au club qui ouvre les périodes et la période s'ouvre par une mise au jeu au centre.
+ * Le second cas était écarté (la scène s'arrêtait au premier match, qui n'en avait pas sur main) : il est jugé.
+ * `avant` : le camp, son compte de tours, la période et la prolongation, lus juste avant le raté.
+ */
+function raterFinitLeTour(avant, m) {
+  const { cote, tours, periode, prolongation } = avant, autre = cote === 'A' ? 'B' : 'A';
+  if (m.periode === periode) {
+    if (m.toursJoues[cote] !== tours + 1) return `même période, compte ${tours} -> ${m.toursJoues[cote]}`;
+    if (m.tour === cote && !(m.toursJoues[cote] < m.toursJoues[autre])) return 'même période, la main reste au camp qui a raté';
+    return null;
+  }
+  const quota = prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
+  if (tours + 1 !== quota) return `la période change au tour ${tours + 1}, pas au dernier (${quota})`;
+  if (m.periode !== periode + 1) return `période ${periode} -> ${m.periode}`;
+  if (m.toursJoues.A !== 0 || m.toursJoues.B !== 0) return `période neuve, comptes ${m.toursJoues.A}-${m.toursJoues.B}`;
+  if (m.tour !== m.premier) return 'période neuve, la main n\'est pas au club qui ouvre';
+  const mj = (m.fil || []).find(x => x.genre === 'mj');
+  if (!mj || mj.periode !== m.periode || m.pointMJ !== MJ_CENTRE) return 'période neuve sans mise au jeu au centre';
+  return null;
+}
 {
   // Le contact raté finit le tour ; les soutiens comptent ; les trois issues font cent.
-  let vu = { rate: false, soutien: false, somme: true, pousse: false };
-  for (let g = 0; g < 400 && !(vu.rate && vu.soutien && vu.pousse); g++) {
+  // La scène joue jusqu'à avoir jugé cinq ratés au dernier tour d'une période (TOUT=1 : ses 400 matchs, sans s'arrêter).
+  let vu = { rate: false, soutien: false, somme: true, pousse: false, rates: 0, finPeriode: 0, mauvais: [], force: null };
+  for (let g = 0; g < 400 && (process.env.TOUT || !(vu.rate && vu.soutien && vu.pousse && vu.finPeriode >= 5)); g++) {
     const m = match(clubs[g % clubs.length], clubs[(g * 7 + 3) % clubs.length], `regle-c${g}`);
     for (let i = 0; i < 200 && !m.fini; i++) {
       const cote = m.tour;
@@ -95,16 +121,32 @@ const match = (a, b, graine) => nouveauMatch(equipeDeTable(a.nom, a.tag, a.roste
       if (soutiensDe(m, frappeur, cible).pour.length) vu.soutien = true;
       activer(m, frappeur);
       const jet = mettreEnEchec(m, frappeur, cible);
-      const tours = m.toursJoues[cote];
+      const avant = { cote, tours: m.toursJoues[cote], periode: m.periode, prolongation: m.prolongation || 0 };
       appliquerEchec(m, frappeur, cible, jet);
       if (jet.issue === 'pousse') vu.pousse = true;
-      if (jet.issue === 'rate' && !m.fini && (m.toursJoues[cote] !== tours + 1 && !m.siffle)) vu.rateMauvais = true;
+      if (jet.issue === 'rate' && !m.fini) {
+        vu.rates++;
+        if (m.periode !== avant.periode) {
+          vu.finPeriode++;
+          // LE JUGE MORD : la même scène, la période laissée telle quelle (ou le compte pas remis à zéro), doit être refusée.
+          if (!vu.force) vu.force = [
+            raterFinitLeTour(avant, { ...m, periode: avant.periode, toursJoues: { ...m.toursJoues, [cote]: 0 } }),
+            raterFinitLeTour(avant, { ...m, toursJoues: { A: avant.tours, B: avant.tours } }),
+          ];
+        }
+        const faute = raterFinitLeTour(avant, m);
+        if (faute) vu.mauvais.push(faute);
+      }
       if (jet.issue === 'rate') vu.rate = true;
       if (m.tour === cote && !m.fini) iaTour(m);
     }
   }
   exiger('un contact a trois issues, et leurs chances font cent', vu.somme && vu.pousse);
-  exiger('un contact raté finit le tour', vu.rate && !vu.rateMauvais);
+  exiger('un contact raté finit le tour (même période : +1 et la main passe ; dernier tour : période +1, comptes à 0, mise au jeu au centre)',
+    vu.rate && vu.finPeriode > 0 && !vu.mauvais.length,
+    `${vu.rates} ratés, dont ${vu.finPeriode} au dernier tour d'une période ; ${vu.mauvais.length} faux${vu.mauvais.length ? ' : ' + vu.mauvais[0] : ''}`);
+  exiger('un raté au dernier tour qui ne change pas la période est refusé (le juge mord)',
+    !!vu.force && vu.force.every(Boolean), vu.force ? vu.force.join(' / ') : 'aucun raté au dernier tour vu');
   exiger('un coéquipier collé à la cible soutient le contact', vu.soutien);
 }
 {
@@ -155,8 +197,10 @@ exiger('une période ne dépasse jamais ses quatorze tours', S.periodes);
 const top = [...S.pointages.entries()].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, v]) => `${k} (${Math.round(100 * v / S.n)} %)`).join(', ');
 informer('les matchs', `${S.n} (${PAIRES} paires, les côtés échangés)`);
 informer('pointages les plus fréquents', top);
-informer('tirs par équipe par match', (S.tirs / e).toFixed(2));
 const juger = PAIRES >= 100 ? borne : (nom, v, a, b) => informer(nom, `${v.toFixed(2)} (attendu ${a} à ${b} ; ${PAIRES} paires, trop peu pour juger)`);
+// TROIS RÉGLAGES, 14 TOURS GARDÉS (JP, 21 déc. 2026, sur carte) : le tir plus tentant pour l'IA, un seul poursuivant, une case
+// de plus pour tirer. Avant : 5,5 tirs par équipe ; avec : 7,6 (200 matchs Pro). Le plancher garde ce que JP a demandé.
+juger('tirs par équipe par match (avant les trois réglages : 5,5)', S.tirs / e, 7, 12);
 juger('buts par équipe par match', S.buts / e, 2.6, 4.2);
 juger('activations par tour d\'équipe (la S32 : 1,4)', S.activations / S.tours, 3.0, 5);
 juger('mises en échec tentées par équipe (la S36 : 38)', S.echecs / e, 0, 22);

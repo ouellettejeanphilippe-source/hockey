@@ -164,6 +164,8 @@ export async function runSeason(opts = {}) {
     mode: G.mode, repechage: G.repechage, franchise: G.franchise, bonus: G.bonus,
     // De quoi rejouer : les mêmes 31 clubs, à partir des mêmes alignements.
     adversaires: opponents.map(t => ({ name: t.name, tag: t.tag, roster: t.roster, season: t.season, ecole: t.ecole || [] })),
+    // « Rejouer la saison » : la même équipe, d'autres dés, hors palmarès (js/palmares.js).
+    rejouee: !!opts.rejouee,
   };
 
   if (!moteur) {

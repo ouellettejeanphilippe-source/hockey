@@ -307,7 +307,11 @@ export const GARDIEN = {
  * point de la zone neutre le plus près, et le tir ne compte pas. Poussé dedans par un adversaire (une mise en échec
  * reçue moins de `pousse` s plus tôt), ou glissant au sol, il n'y est pour rien. Entré à plus de `fort` m/s, sans la
  * rondelle et elle à plus de `loin` m du gardien (il ne la cherchait pas) : deux minutes, l'obstruction sur le gardien
- * (à retardement si le club du gardien a la rondelle).
+ * (à retardement si le club du gardien a la rondelle). Une mise en échec qui VISE le gardien (`chargeVise`) aussi, lente
+ * ou non, même la rondelle près de lui ou juste après son tir ; celle qui visait un autre (le défenseur à côté de lui, le
+ * porteur) et dont l'erre le touche ne punit pas : le but refusé suffit (21 déc. 2026, la règle de JP du 19 déc. :
+ * *une mise en échec lancée sur lui* ; mesuré, 114 des 131 obstructions de l'humain simulé en 180 matchs étaient des
+ * charges sur un autre, souvent à moins de 2 m/s).
  */
 export const OBSTRUCTION = { touche: 0.5, fort: 5, loin: 3, fenetre: 1.0, pousse: 0.6, masse: 90, grace: 1.5, rebond: 6 };   // `grace` : s après son propre tir où l'erre vers le filet n'est pas punie ; `rebond` : une rondelle libre à ça du gardien, la course au retour ne l'est pas
 /*
@@ -1111,8 +1115,8 @@ function collisions(etat, ev) {
   const P = etat.patineurs.filter(s => s.surGlace);
   for (const s of P) for (const g of etat.gardiens) {
     if (g.retire) continue;
-    const vn = contreCercle(s, s.rayon, g.x, g.y, 0.45, 0.1);
-    if (vn >= OBSTRUCTION.touche) contreLeGardien(etat, s, g, vn, ev);
+    const vx = s.vx, vy = s.vy, vn = contreCercle(s, s.rayon, g.x, g.y, 0.45, 0.1);   // sa course d'avant le rebond : l'axe de sa charge
+    if (vn >= OBSTRUCTION.touche) contreLeGardien(etat, s, g, vn, ev, vx, vy);
   }
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     const a = P[i], b = P[j];
@@ -1153,6 +1157,7 @@ function collisions(etat, ev) {
     const mordu = frappeur.elan > 0 && frappeur.mordu === frappe.id;
     const voulue = frappeur.elan > 0, fort = !mordu && renverse(frappeur, frappe, vrel, poids, vf, contreLaBande, deuxMains);
     ev.push({ type: 'echec', fort, voulue, qui: frappeur.id, sur: frappe.id, poids: Math.round(poids), deuxMains });
+    if (voulue) frappeur.elanSur = frappe.id;   // sa charge a trouvé quelqu'un : elle ne visait pas le gardien (`chargeVise`)
     etat.compte.echecs++;
     if (etat.match && fort) { etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++; }
     if (fort) {
@@ -1179,8 +1184,25 @@ function collisions(etat, ev) {
   }
 }
 
+/*
+ * QUI SA CHARGE VISE, AU CONTACT : dans l'axe de son élan (sa course juste avant le contact, `vx`, `vy` ; son cap s'il est arrêté), dans le cône et la portée
+ * de la visée de l'échec (`VISEE_ECHEC`), le plus près de l'axe (l'angle, plus un vingtième de la distance) parmi les
+ * patineurs adverses debout et le gardien `g`. Vrai si c'est le gardien. Sans la faveur au porteur de la visée : au contact,
+ * le gardien droit devant reste la cible même si le porteur est à côté. Une charge qui a déjà frappé un patineur (`elanSur`)
+ * le visait lui : l'erre qui la porte ensuite dans le gardien ne le vise pas.
+ */
+export function chargeVise(etat, s, g, vx = s.vx, vy = s.vy) {
+  if (s.elanSur != null) return false;
+  const phi = hyp(vx, vy) > 0.5 ? Math.atan2(vy, vx) : s.cap;
+  const note = q => {
+    const d = hyp(q.x - s.x, q.y - s.y), a = plier(Math.atan2(q.y - s.y, q.x - s.x) - phi);
+    return d > VISEE_ECHEC.portee || Math.abs(a) > VISEE_ECHEC.cone ? Infinity : Math.abs(a) + d * 0.05;
+  };
+  const ng = note(g);
+  return ng < Infinity && etat.patineurs.every(q => !q.surGlace || q.equipe === s.equipe || q.auSol > 0 || note(q) >= ng);
+}
 /* L'OBSTRUCTION SUR LE GARDIEN (`OBSTRUCTION`) : le patineur `s` vient d'entrer dans le gardien `g` à `vn` m/s. */
-function contreLeGardien(etat, s, g, vn, ev) {
+function contreLeGardien(etat, s, g, vn, ev, vx = s.vx, vy = s.vy) {
   const xb = g.sens * LIGNE_BUT, dansLEnclave = q => q.x * g.sens <= LIGNE_BUT && hyp(q.x - xb, q.y) < FILET.enclave + (q.rayon || 0);
   // le gardien reçoit l'élan que le patineur perd (son rebond à 0,1), dans la direction du choc
   const dx = g.x - s.x, dy = g.y - s.y, d = hyp(dx, dy) || 1e-9, dv = 1.1 * vn * s.masse / OBSTRUCTION.masse;
@@ -1195,8 +1217,10 @@ function contreLeGardien(etat, s, g, vn, ev) {
   // qui le contourne, jamais). Comme la LNH : une mise en échec lancée sur lui ; ou foncer dans lui sans la rondelle et sans
   // rondelle libre à jouer près de lui, hors des `grace` s qui suivent son propre tir (l'erre de son lancer). Le porteur qui
   // file au filet, celui qui court au retour, le tireur sur son erre le heurtent sans le vouloir : le but refusé suffit.
+  // La mise en échec (21 déc. 2026) : seulement celle qui le vise, lente ou non (la règle de JP du 19 déc.), sans la grâce
+  // d'après-tir (elle rouvrirait la charge voulue) ; celle qui visait un autre et dont l'erre le touche, le but refusé suffit.
   const R = etat.rondelle, libre = !R.porteur && hyp(R.x - g.x, R.y - g.y) < OBSTRUCTION.rebond;
-  const charge = s.elan > 0, erre = etat.t - (s.tirT ?? -Infinity) < OBSTRUCTION.grace;
+  const charge = s.elan > 0 && chargeVise(etat, s, g, vx, vy), erre = etat.t - (s.tirT ?? -Infinity) < OBSTRUCTION.grace;
   const fonce = vn > OBSTRUCTION.fort && R.porteur !== s.id && hyp(R.x - g.x, R.y - g.y) > OBSTRUCTION.loin && !libre && !erre;
   if (!etat.match.ronde && (charge || fonce)) punir(etat, s, 'obstruction sur le gardien', ev);
 }
@@ -2776,7 +2800,7 @@ function pas(etat, entrees, ev) {
         s.auSol = s.couche = PLONGE.duree; s.coucheCap = s.cap; s.elanRepos = ECHEC.repos;
         ev.push({ type: 'plonge', qui: s.id });
       } else if ((!!(e && e.echec && !s.tenaitEchec) || (tenu && s.tamponEchec > etat.t)) && s.elanRepos <= 0 && s.auSol <= 0 && !s.aBout) {
-        s.elan = ECHEC.duree; s.elanRepos = ECHEC.repos; s.tamponEchec = -1; ev.push({ type: 'elan', qui: s.id });
+        s.elan = ECHEC.duree; s.elanRepos = ECHEC.repos; s.tamponEchec = -1; s.elanSur = null; ev.push({ type: 'elan', qui: s.id });
         souffler(s, SOUFFLE.charge);
         // Qui lui montre déjà le dos quand il s'élance (le lot 5) : la charge par-derrière ne se siffle que sur eux.
         s.elanDos = etat.patineurs.filter(q => q.surGlace && q.equipe !== s.equipe && dosTourne(s, q)).map(q => q.id);
@@ -3043,7 +3067,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `Se jeter devant un tir : sans la rondelle, ${T.recul ? `${T.echec} en reculant (${T.recul})` : 'à la manette ou au clavier, la mise en échec en reculant'} te couche ${dec(PLONGE.duree)} s en travers de ton cap ; ton corps bloque sur ${dec(PLONGE.long)} m les tirs plus bas que ${Math.round(PLONGE.haut * 100)} cm, puis tu te relèves.`,
     `La bagarre : après une mise en échec de plus de ${Math.round(CHUTE.seuil * BAGARRE.gros)} kg·m/s ou une punition, deux joueurs de Robustesse ${BAGARRE.robuste + 1} ou plus sur 20 peuvent laisser tomber les gants, plus souvent s'ils passaient du temps au cachot à la LNH (jusqu'à ${BAGARRE.pimMax} fois pour ${BAGARRE.pimMax * BAGARRE.pim} minutes par match) ; une par joueur, jamais en prolongation. ${dec(BAGARRE.duree)} s de duel : martèle ${T.passe} ou ${T.tir}, chaque coup pèse ta Robustesse et ta masse ; l'IA frappe ${BAGARRE.cadence} fois par seconde. ${BAGARRE.minutes} minutes chacun, coïncidentes : les deux clubs restent à cinq.`,
     `À l'arrêt de jeu, ${T.trio} choisit ton trio : il joue, quelles que soient ses jambes. À la volée, la rondelle loin, la ligne qui passe sous ${JAMBES.volee} jambes file à la porte de son banc, s'il y en a une à ${JAMBES.frais} au banc (l'IA comme tes coéquipiers ; toi, fatigué, tu y patines) ; à ${dec(BANC.porte)} m de la porte, l'un sort et le plus reposé entre, au même instant : jamais un patineur de trop. Les bancs sont à ${BANC.x} m du centre, chacun du côté de son filet de la première période : en deuxième, la présence est plus longue. Le gardien remis en jeu revient quand un patineur sort.`,
-    `L'obstruction sur le gardien : un attaquant debout qui entre dans le gardien dans son enclave (${dec(FILET.enclave, 2)} m) le bouscule ; un but dans ce filet moins de ${dec(OBSTRUCTION.fenetre)} s après est refusé, et la mise en jeu va à la zone neutre ; entré à plus de ${kmh(OBSTRUCTION.fort)} km/h sans aller à la rondelle, deux minutes. Poussé dedans par un adversaire, ou au sol, il n'y est pour rien.`,
+    `L'obstruction sur le gardien : un attaquant debout qui entre dans le gardien dans son enclave (${dec(FILET.enclave, 2)} m) le bouscule ; un but dans ce filet moins de ${dec(OBSTRUCTION.fenetre)} s après est refusé, et la mise en jeu va à la zone neutre ; entré à plus de ${kmh(OBSTRUCTION.fort)} km/h sans aller à la rondelle, ou une mise en échec qui le vise, deux minutes ; celle qui visait un autre et dont l'erre le touche ne coûte que le but. Poussé dedans par un adversaire, ou au sol, il n'y est pour rien.`,
     `Le contournement du filet : sorti de derrière, la lame à côté du poteau (${dec(CONTOUR.avant)} m devant la ligne des buts au plus, ${dec(CONTOUR.cote)} m du poteau au plus), le tir la glisse au ras du poteau ; le gardien qui le couvre l'arrête, celui resté à l'autre arrive trop tard.`,
     `Le plongeon désespéré : un tir qu'il n'atteindra pas en glissant, mais à ${dec(PLONGEON.portee, 2)} m de plus, le gardien plonge de ce côté ; tendu de tout son long, il en laisse passer ${Math.round(PLONGEON.trou * 100)} % et ne gèle rien, puis il reste couché ${dec(PLONGEON.sol)} s.`,
     `La passe par la bande : le bâton pointé vers la bande droite, là où la rondelle rebondie trouvera un coéquipier ; elle vise son reflet, la bande ne rendant que ${Math.round(RONDELLE.bande * 100)} % de la vitesse en travers. Celui que le bâton pointe droit la reçoit d'abord.`,

@@ -224,7 +224,12 @@ export function ouvrirSurGlace(ctx) {
   el.addEventListener('keydown', surToucheDuMenu);
   choix = choixDeLAffiche(lire(), ctx.saisons);
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
-  accueil();
+  // Sans réseau, une saison qui ne vient pas (la revue du 21 déc. 2026 : l'écran restait noir) : Sur glace se retire sans
+  // rien rappeler, et l'échec remonte à `ouvrirLeMode` (js/game.js), qui dit le réseau et offre « Réessayer » et « Menu ».
+  return accueil().catch(e => {
+    if (el) { arreterLaBoucle(); el.remove(); el = null; document.body.classList.remove('sur-glace'); }
+    throw e;
+  });
 }
 /* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min).
    LA BASCULE À 2 MIN, UNE FOIS (JP, 19 déc. 2026, sur carte : « Oui, une fois ») : une affiche gardée avant (sans `deuxMinutes`)
@@ -431,6 +436,7 @@ const peutChanger = k => k === 'A' || !!choix.deux;
 let pas = 'clubs';        // le pas de l'avant-match : 'clubs', 'trios', 'match'
 let vuTrios = 'A';        // l'alignement qu'on lit aux trios
 let tenuTrio = null;      // aux trios, le premier joueur touché : { k, place } (une place de 0 à 13, ou 'b:' et sa clé au banc)
+let avertirLeGarde = false;   // « Mise au jeu » touchée une fois avec un match gardé : le mot qui le dit, avant d'effacer
 let motTrios = '';        // aux trios, ce que le dernier toucher a fait (ou pourquoi il n'a rien fait)
 const PAS = ['clubs', 'trios', 'match'];
 const MOTS_DES_PAS = { clubs: 'Clubs', trios: 'Trios', match: 'Match' };
@@ -465,9 +471,12 @@ async function accueil() {
 }
 function basDuPas() {
   const garde = pas === 'clubs' ? lireLeMatch() : null;
-  if (pas === 'clubs') return `${garde ? `<button type="button" class="btn sg-reprendre" data-sg="reprendre" data-focus="reprendre">▶ Reprendre <small>${esc(motDuMatch(garde.resume))}</small></button>` : ''}
+  if (pas === 'clubs') return `${garde ? `<button type="button" class="btn sg-reprendre" data-sg="reprendre" data-focus="reprendre"><b>▶ Reprendre</b><small>${esc(motDuMatch(garde.resume))}</small></button>` : ''}
     <button type="button" class="btn go" data-sg="avance" data-focus="avance">Les trios ›</button>`;
   if (pas === 'trios') return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Clubs</button><button type="button" class="btn go" data-sg="avance" data-focus="avance">Le match ›</button>';
+  // Un match gardé que la mise au jeu effacerait : on le dit d'abord, et « Le garder » ramène aux clubs, où « Reprendre » attend.
+  const efface = avertirLeGarde && lireLeMatch();
+  if (efface) return `<p class="sg-avertir" role="alert">La mise au jeu efface ton match gardé : <b>${esc(motDuMatch(efface.resume))}</b>.</p><button type="button" class="btn" data-sg="garder" data-focus="recule-bas">Le garder</button><button type="button" class="btn go" data-sg="match" data-v="efface" data-focus="avance">Effacer et jouer</button>`;
   return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Trios</button><button type="button" class="btn go" data-sg="match" data-focus="avance">Mise au jeu</button>';
 }
 /* LES CLUBS : face à face, leurs cotes en papillon, leur stratégie. */
@@ -690,10 +699,13 @@ function brancherLAccueil() {
       const q = b.dataset.sg, k = b.dataset.cote, v = b.dataset.v;
       if (q === 'place' && Date.now() - appuiLong < 800) return;
       if (q === 'fermer') { fermerSurGlace(); return; }
-      if (q === 'match') { ecrire(choix); await commencerLeMatch(); return; }
+      if (q === 'match' && v !== 'efface' && lireLeMatch()) { avertirLeGarde = true; accueil(); return; }
+      if (q === 'match') { avertirLeGarde = false; ecrire(choix); await commencerLeMatch(); return; }
+      if (q === 'garder') { avertirLeGarde = false; pas = 'clubs'; accueil(); return; }
       if (q === 'reprendre') { await reprendreLeMatch(); return; }
       if (q === 'entrainement') { commencerLEntrainement(); return; }
       if (q === 'regles-accueil') { const a = el.querySelector('.sg-regles-accueil'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); return; }
+      avertirLeGarde = false;
       if (q === 'avance' || q === 'recule') { pas = PAS[Math.max(0, Math.min(PAS.length - 1, PAS.indexOf(pas) + (q === 'avance' ? 1 : -1)))]; tenuTrio = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'hasard') await tirerLesDeux();
       else if (q === 'de') await tirer(k);
