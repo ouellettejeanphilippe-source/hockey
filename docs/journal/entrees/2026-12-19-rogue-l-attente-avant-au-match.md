@@ -15,3 +15,7 @@ robot, dans le bruit.
 
 **Posé à JP** (une décision de jeu : la précision de la chance affichée) : 60 matchs au lieu de 120 (1,2 s, la chance à 6
 points près au lieu de 5), garder 120, ou 40 (0,8 s, 8 points).
+
+**22 déc., l'onglet Lignes** (main à 4.263.0) : sa première ouverture coûte 0,5 à 0,8 s au téléphone, les suivantes 0,05 à
+0,13 s. Le profil : `saisonDe` (js/niveaux.js) bâtit une fois l'échelle de chaque saison de ton effectif pour `ceQuiCloche`,
+puis la garde. Un coût payé une fois par visite : rien de changé (le préparer d'avance le déplacerait sur « Au match »).
