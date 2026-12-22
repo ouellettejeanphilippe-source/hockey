@@ -5542,6 +5542,28 @@ Les juges :
 
 **La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
 
+## Le CI mesure la bêta sans bloquer (22 déc. 2026, V40 tranche 1)
+
+Un travail `rogue-beta` (verifier.yml) mesure la bêta à cartes, comme `rogue-mesure` mesure La saison, aux mêmes bornes : aucune ne bouge. Trois ne tiennent pas, ou de justesse, en bêta : les Coupes, les galons, « ça explose ». Tant que JP ne les a pas tranchées, le travail reste hors des `needs` de `verifier` et de `fusionner`. Il est rouge et se lit, mais ne bloque personne. Il devient bloquant, dans les `needs` de `verifier`, le jour où ses bornes sont vertes. Écarté : le mettre dans `verifier` (tout le CI rougirait pour une question ouverte) ; marquer ses bornes « en attente » dans `mesure_run` (ce serait les desserrer).
+
+## La run 2 : garder le handicap, rendre le choix (22 déc. 2026, JP sur carte)
+
+**Le constat** (la revue jouée du Rogue à cartes, mesure b, 21 déc.) : à la run 2, le cartable de la run 1 s'impose à plein salaire, et le budget de chaque tour de repêchage tombe au plancher. Sur 32 graines du malin, 67 % des tours n'offraient qu'un joueur payable. JP : *garder le handicap, rendre le choix* ; chaque tour offre au moins deux joueurs que tu peux payer, et la run 2 reste plus dure.
+
+**Trois façons, mesurées sur 32 graines** (le malin en bêta, run 1 puis run 2 ; chaque variante jouée dans une copie jetable du jeu). « Vrai choix » : la part des tours avec au moins deux joueurs vraiment sous le budget du tour.
+
+| Façon | Vrai choix, run 2 | Au secours | Ta chance, 5 premiers soirs (run 1 → run 2) | Victoires, run 2 | Séries, run 2 |
+|---|---|---|---|---|---|
+| aujourd'hui | 33 % | 2 % | 50 → 43 % | 37,3 | 13 sur 32 |
+| A : le cartable garde 1,0 M$ par case qui reste (au lieu du plancher, 0,8) | 61 % | — | → 46 % | 38,0 | 15 |
+| A : 1,2 M$ | 51 % | — | → 48 % | 41,0 | 14 |
+| **B : la roulette veut deux joueurs payables** | **100 %** | 11 % | 51 → **44 %** | 35,8 | 13 |
+| C : l'étal de deux vestiaires | 51 % | — | 52 → 46 % | 36,5 | 10 |
+
+Le plancher relevé (A) ne garantit rien : le budget du tour reste au plancher, il ne fait qu'imposer d'autres joueurs du cartable. L'étal élargi (C) double les joueurs, pas les payables. **B s'impose** : chaque tour a son choix, et « Ta chance » reste sous celle de la run 1 (le handicap se garde). Le secours (les douze moins chers de la bande, quand quarante vestiaires n'ont pas deux payables) sert un tour sur neuf de la run 2, et offre lui aussi deux joueurs payables. B vaut aussi à la run 1 (88 → 100 %) : la règle de JP est celle du repêchage, pas d'une run.
+
+**Ce qui change :** `RUN.REPECHAGE.CHOIX` (2) ; `tirerLeVestiaire` (js/run.js) le lit. Le juge : `check_repechage_choix` (neuf, La saison et la bêta, run 1 puis run 2 : chaque tour offre deux joueurs payables ; rouge sur `main` avant : 8 tours sur 25 et 7 sur 18 à la run 2).
+
 ## Sur glace : l'immersion, la foule d'abord (22 déc. 2026, JP)
 
 **Ses demandes, telles quelles** : « ajouter plus d'éléments qui renforcent l'immersion, genre foule principalement couleur domicile, logos dans gameclock, visage et nom lors de but, effets télé, etc », puis « Interface plus télécast pour ce mode » : toute l'interface de Sur glace, d'un seul système graphique. **Ses choix, sur carte** : les effets télé sont la présentation d'avant-match, le balayage au logo, la reprise habillée et les encadrés aux arrêts ; la foule réagit, agite des serviettes en séries, lance des casquettes au tour du chapeau, prend des photos.
@@ -5712,7 +5734,7 @@ JP, au téléphone, sur la première version (il n'avait pas encore vu les corre
 - **Où.** La foulée passe à vingt-quatre images ; un départ à petits pas sous 3 m/s ; la courbe à douze, avec une courbe à demi couchée à l'entrée et à la sortie ; l'arrêt à six, une fois les hanches à gauche, une fois à droite ; le repos et la glisse à quatre ; la marche arrière à seize. Le tir, la passe, la réception, le harpon, le coup d'épaule, la chute et le relevé ont leur élan et leur suivi. Trois fêtes au lieu d'une.
 - **Seize vues pour ce qui patine**, huit pour le reste. Un patineur change de vue environ deux fois par seconde : à huit vues, chaque changement tourne le corps de 45 degrés d'un coup ; à seize, de 22.
 - **Pas tous pareils.** Le numéro du patineur décale son repos et choisit sa fête. Le dessin seulement : rien n'est tiré au hasard, et la foulée suit toujours celle du moteur.
-- **Le poids.** 2,7 Mo, chargés seulement en Lisse. Les images restent en plages et ne se déplient qu'à la teinte ; les images teintes se gardent jusqu'à 64 Mo, la plus vieille part la première. À 32, le match en jetait pour les refaire : 86 par seconde, contre 19 à 64 et 16 à 96 (mesuré sur des matchs entre clones, écran de téléphone).
+- **Le poids.** 2,7 Mo, chargés seulement en Lisse. Les images restent en plages et ne se déplient qu'à la teinte ; les images teintes se gardent jusqu'à 128 Mo (64 avant les joueurs plus gros, 4.338.0), la plus vieille part la première. À 32, le match en jetait pour les refaire : 86 par seconde, contre 19 à 64 et 16 à 96 (mesuré sur des matchs entre clones, écran de téléphone).
 - **Le harpon à une main** (`pique`) est dessiné, aucun geste du moteur ne l'appelle encore.
 
 ### Sur glace, un écusson n'est jamais étiré (22 déc. 2026)

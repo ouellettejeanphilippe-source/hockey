@@ -34,11 +34,20 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [x] `check_metiers` et `mesure_main` : deux juges à graine fixe ; JP (19 déc., (A)) : sur plusieurs runs, aux mêmes bornes (#586).
 - [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 déc. : la force des cartes repart à zéro, le Contrôle reste) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent, et de combien une saison est ratée, dans les deux Rogues — `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
 
+## V40, la bêta devient La saison (JP, 22 déc. 2026 ; docs/refonte-v40-bascule.md)
+
+- [x] **Tranche 1, le CI mesure la bêta** (4.298.0) : le travail `rogue-beta`, `BETA=1 GRAINES=64 FILS=4 mesure_run`, aux bornes d'aujourd'hui, hors des needs de `verifier` et de `fusionner` : lisible, non bloquant.
+- [ ] Tranches 2 à 4 : quand JP aura tranché les Coupes et les galons.
+
 ## La revue jouée du Rogue à cartes (21 déc. 2026)
 
 - [x] **Les bogues** : un seul chiffre au repêchage, la phase de l'arrêt qui ne prend plus les mots de La mise en jeu, le titre des tirs de barrage, « TOI », les invites vraies, le rang d'une victoire, les textes, la cédule, le nombre de cartes d'une pochette — `check_revue_jouee` (13 rouges sur `main`).
 - [x] **Dire vrai et dire plus** : le cran de la ligue, « part 91 % · but 1 sur 6 », « simulée » et ta fiche aux cartes, le rang à la cédule, le bouton des premiers matchs, le carton de fin, les trois moments dans les règles — `check_dire_plus`, `check_chance_dite`.
 - [x] **Les mesures pour JP** (`mesure_revue_jouee`) : 34 % des arrêts sans carte jouable, et la règle à l'essai les monte à 41 % ; « Ta chance » des cinq premiers soirs, 50 % en run 1, 43 % en run 2.
+
+## La run 2 : garder le handicap, rendre le choix (JP, 22 déc. 2026, sur carte)
+
+- [x] **Chaque tour du repêchage offre au moins deux joueurs que tu peux payer** ((4.297.0)) : la roulette veut deux joueurs sous le budget du tour (`RUN.REPECHAGE.CHOIX`) ; à la run 2, 33 % → 100 % des tours, « Ta chance » reste sous celle de la run 1 (44 % contre 51 %) — `check_repechage_choix`.
 
 ## Sur glace, les menus d'avant, de pendant et d'après (JP, 19 déc. : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un vrai menu avant, pendant et après match*)
 
