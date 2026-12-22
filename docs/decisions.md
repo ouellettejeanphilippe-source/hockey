@@ -5268,6 +5268,30 @@ Avec plus de points, le robot joue plus de cartes (10,1 par match au quart IV, 8
 
 **JP accepte** que ces échappées se lisent sans borne : elles mesurent surtout le joueur simulé. Rien d'autre ne change. **La règle, redite** : une borne qui se desserre, même dans sa propre PR, se dit à JP avant de pousser.
 
+## Sur glace : toi à domicile, apprendre les gestes (21 déc. 2026, réponses de JP après une revue jouée)
+
+Une revue jouée de Sur glace (un critique, cinq matchs au doigt) a posé trois questions ; JP a répondu sur carte, le 21 déc.
+
+**1. Toi à domicile, d'office** (JP : *toi à domicile par défaut*), avec une bascule Domicile / Visiteur à l'avant-match (4.245.0). Avant, le joueur était toujours visiteur : à son but la foule gémissait, sans orgue, l'écusson adverse au centre, et la foule montait quand eux attaquaient. Le moteur ne sait rien du domicile ; `locaux` (js/sur-glace.js) dit qui reçoit, et le rendu et le son le suivent : les chandails blancs, l'écusson du centre, les gradins à leur couleur, la plus grande part de la foule, l'ambiance qui monte quand ils attaquent, la clameur et l'orgue à leur but. La bascule est au pas du match (« Toi : Domicile · Visiteur ») ; les plaques des clubs disent « domicile » ou « visiteur ». L'entraînement garde le plot en blanc. La série 4 de 7 alternera la glace 2-2-1-1-1, comme déjà décidé.
+
+**2. Apprendre les gestes : des leçons à l'entraînement, et un rappel** (JP : *leçons à l'entraînement + rappel*). L'entraînement devient cinq leçons de 20 s : patiner, passer, tirer (et le tir sur réception), la mise en échec, la mise au jeu. Chacune se réussit par le geste lui-même. Elles sont offertes au tout premier match (« Apprendre d'abord » / « Jouer ») : c'est l'« entraînement guidé » déjà décidé. Au premier match, trois gestes **dessinés** sur la glace à la première mise au jeu : des pictogrammes, pas des phrases (JP ne veut pas de texte par-dessus le jeu), effacés au premier geste réussi, pour les deux façons de jouer au doigt (boutons, une main). La revue avait trouvé : à une main, ni bouton ni invite ; sans toucher, on lit « MISE EN JEU · TROP TARD » ; l'explication des commandes était à 5 899 px de défilement dans la pause, sous une fiche de physique. Le mot des commandes monte en tête de l'onglet, selon l'appareil.
+
+**La foule au but des visiteurs** (JP, 21 déc. 2026, sur #641 : *au but de l'équipe qui visite, la foule de l'équipe qui reçoit ne se lève pas* ; 4.247.0). La glace garde trois foules : assise ; au but des locaux, eux et les neutres debout ; au but des visiteurs, leurs seuls partisans debout, les locaux restent assis. Le gémissement, au son, existait déjà. Avant, la foule des locaux sautait à tous les buts.
+
+**3. Confié à un autre agent** : le nom du porteur dans la barre du bas, plus sur la glace ; le radar ; les boutons en La télé ; le sommaire ; les textes de clavier au téléphone ; les homonymes.
+
+**L'ordre** : ce qui est prêt, le domicile, les leçons et les gestes dessinés, puis la série et la saison courte ; une PR prête chacun, avec captures 390 × 844, et ce qui n'a pas été joué à la main, dit.
+
+## Le 82-0 relu : le conseil du bilan, le format de chaque mode, le plafond qu'on ne montre plus (21 déc. 2026, une revue jouée)
+
+**Le cadre.** JP dit le 82-0 « fait » : un critique l'a rejoué à 390 × 844, et on n'a corrigé que des fautes et la lisibilité. Aucune règle ni aucun chiffre du moteur n'a changé.
+
+**Le conseil du bilan était un défaut, pas un hasard.** La phrase d'en-tête (`conseilDuBilan`, js/recit.js) nommait le trio au plus bas % de conversion à forces égales parmi les trios 1 à 3. Mesuré sur 32 saisons (8 vrais clubs, 4 graines, 82 matchs), elle nommait le 1er, le 2e et le 3e trio 2, 7 et 23 fois, même un 3e trio au-dessus de la ligue (COL 10,3 % contre 7,7 % pour les 3es trios de la ligue) : un 3e trio tire moins bien qu'un 1er, et la règle le lui reprochait. **La règle :** on nomme le trio qui a coûté le plus de buts par rapport à un trio de la ligue au même rang sur autant de tirs, et on dit l'écart. Comparée à la ligue au même rang, la répartition devient 11, 10 et 11. Il faut 30 tirs et au moins un but d'écart ; le 4e trio n'est pas jugé. Le juge : `check_fiches`.
+
+**Le format d'un mode ne déteint pas sur l'autre.** Le 82-0 et Sur table partagent `G.mode`. Après un tournoi de Sur table en Express, la Nouvelle partie du 82-0 s'ouvrait donc en Express. Maintenant chaque mode garde son format et son tirage (`cap82_mode_par_bonus`, js/partie.js `modePour`). Un mode jamais joué part de Complet · Vestiaire. Le juge : `essai_820`.
+
+**Le plafond de finition ne se montre plus.** « Le plafond de finition du jeu » et celui des gardiens (`plafond`, `plafondG`) sont des garde-fous du moteur, pas des choix du joueur : un joueur n'y peut rien et ne sait pas quoi en faire. Ils sont retirés de « Ton impact », des causes d'un match, d'un tir et d'un but. `causesDuMatch` et `causesDeSaison` les rendent avec `{ duJeu: true }`, pour une mesure ; le jeu n'a pas de vue de mise au point.
+
 ## Sur glace : le soutien du porteur, avant la lecture des cotes en attaque (21 déc. 2026, JP par l'utilisateur, après la revue au doigt)
 
 **Le constat.** Un critique a joué cinq matchs au doigt (4.243.0) : quand il portait la rondelle chez eux, 0,4 à 0,9 coéquipier dans la zone, aucun démarqué 67 à 84 % du temps, et ses 10 hors-jeu avaient tous un coéquipier de l'IA passé la bleue avant lui. La demande : pour tout joueur, cote 10 comprise (un défaut, pas une affaire de cote), le coéquipier lancé attend et entre avec le porteur, un deuxième avant s'offre dans l'enclave, les défenseurs tiennent la bleue quand le club est installé et reculent quand la possession est disputée ; mesuré avec l'humain simulé, avant et après, avec des bornes neuves dans `mesure_arcade`. Puis : un humain simulé qui tire 0,67 s après l'entrée ne peut pas mesurer le soutien — un deuxième profil, **patient**, choisi par `HUMAIN=patient`, sans toucher au fonceur ni à ses bornes.

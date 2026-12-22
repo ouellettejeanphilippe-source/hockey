@@ -16,7 +16,7 @@
  * la liste. Dessous, « D'un appareil à l'autre » : la sauvegarde qui suit
  * toute seule, par GitHub (js/synchro.js).
  */
-import { lireIndex, partieActive, partiesDuGenre, derniereDuGenre, GENRES, copier, supprimer, exporter, importer } from './sauvegardes.js';
+import { lireIndex, partieActive, partiesDuGenre, GENRES, copier, supprimer, exporter, importer, estVide } from './sauvegardes.js';
 import { esc } from './util.js';
 import { appliquerAuTitre } from './mise-a-jour.js';
 import { VERSION } from './version.js';
@@ -137,7 +137,8 @@ const FACONS = {
 };
 let facon = 'glace';
 
-const repriseDe = g => { const d = derniereDuGenre(g); return d && !(d.resume && d.resume.vierge) ? d : null; };
+// La dernière partie VRAIE du genre : une vide plus récente (un « Commencer » sans pige) ne cache plus celle qu'on jouait.
+const repriseDe = g => partiesDuGenre(g).find(p => !estVide(p)) || null;
 const boutonsDePartie = g => {
   const r = repriseDe(g);
   return r
@@ -233,7 +234,7 @@ export function afficherMenu(ctx) {
   dessiner(m);
   // On arrive devant l'affiche de la partie en cours (le 82-0, Sur table), sinon devant La saison ; le focus sur son bouton.
   const active = !ctx.enJeu && partieActive();
-  const devant = m.querySelector(`.placard[data-affiche="${active && !(active.resume && active.resume.vierge) ? (active.genre === 'table' ? 'match' : active.genre) : 'rogue'}"]`);
+  const devant = m.querySelector(`.placard[data-affiche="${active && !estVide(active) ? (active.genre === 'table' ? 'match' : active.genre) : 'rogue'}"]`);
   if (devant) devant.scrollIntoView({ inline: 'center', block: 'nearest' });
   const h = m.querySelector('.menu-continuer') || (devant && devant.querySelector('.btn.gold'));
   if (h) h.focus({ preventScroll: true });
@@ -264,10 +265,10 @@ function partiesHtml(ctx) {
     </div>`;
   };
   const groupes = Object.keys(GENRES).map(g => {
-    const ps = partiesDuGenre(g);
+    const ps = partiesDuGenre(g).filter(p => !estVide(p));   // une partie vide (rien de pigé) n'est pas une partie à reprendre
     return ps.length ? `<div class="menu-groupe"><div class="menu-groupe-t">${GENRES[g].ico} ${esc(GENRES[g].nom)} · ${ps.length}</div>${ps.map(ligne).join('')}</div>` : '';
   }).join('');
-  return `<section class="menu-parties" tabindex="-1" aria-labelledby="menuPartiesT"><h2 id="menuPartiesT" class="menu-parties-t">Parties · ${ix.parties.length}</h2>${groupes}
+  return `<section class="menu-parties" tabindex="-1" aria-labelledby="menuPartiesT"><h2 id="menuPartiesT" class="menu-parties-t">Parties · ${ix.parties.filter(p => !estVide(p)).length}</h2>${groupes}
       <div class="menu-transfert">
         <button type="button" class="btn small" data-menu="importer" title="Une partie exportée d'un autre appareil">📁 Importer une partie</button>
         <input type="file" class="menu-fichier" accept=".json,application/json" hidden>
@@ -311,7 +312,7 @@ function dessiner(m) {
       <section class="placards" aria-label="Modes">${affiches.map((a, i) => afficheHtml(a, i, affiches.length)).join('')}</section>
       <div class="placards-points" aria-hidden="true">${affiches.map(() => '<i></i>').join('')}</div>
       ${consigneHtml(aProteger())}
-      ${pied(`<button type="button" class="menu-pied-lien" data-menu="parties">Parties · ${lireIndex().parties.length}</button>`, '<button type="button" class="menu-pied-lien" data-menu="synchro">Synchro</button>')}
+      ${pied(`<button type="button" class="menu-pied-lien" data-menu="parties">Parties · ${lireIndex().parties.filter(p => !estVide(p)).length}</button>`, '<button type="button" class="menu-pied-lien" data-menu="synchro">Synchro</button>')}
     </div>
     <div class="menu-feuille">${partiesHtml(ctx)}</div>`;
   suivreLeRail(m);

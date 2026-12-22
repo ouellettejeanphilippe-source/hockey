@@ -228,7 +228,11 @@ export async function ouvrirRun(c = {}) {
 async function versLeDepart(arret = null) {
   S = null; V = {};
   montrer(sceneAttente('On sort les dossiers des coachs…'));
-  const solde = soldeAMontrer(), meta = lireMeta(), coachs = await chargerCoachs().catch(() => null), graine = nouvelleGraine(), cranMax = cranOuvert(meta);
+  // LE TIRAGE DU DÉPART SE GARDE (la revue du 21 déc. 2026 : quitter « Le départ » et revenir retirait l'entraîneur « tiré pour
+  // toi », gratis, quand « Refaire le tirage » s'achète au Club) : la graine du départ attend dans le méta jusqu'à `commencer`.
+  const solde = soldeAMontrer(), coachs = await chargerCoachs().catch(() => null), tires = { ...(lireMeta().tirageDuDepart || {}) };
+  if (!tires[cle]) { tires[cle] = nouvelleGraine(); ecrireMeta({ ...lireMeta(), tirageDuDepart: tires }); }
+  const meta = lireMeta(), graine = tires[cle], cranMax = cranOuvert(meta);
   V = { ecran: solde ? 'solde' : 'depart', solde, arret, graine, numero: (meta.runs || 0) + 1, medailles: meta.ecussons || 0, cranMax, cran: Math.min(meta.cran || 0, cranMax),
     controle: controleDuMeta(meta), coach: 0, piece: null, beta: cle === CLE_BETA, saison: null, posee: null,
     loto: lotoDesCoachs(coachs, voiesOuvertes(meta), `${graine}:chef`, controleDuMeta(meta).coachs, coachsDuCartable(), meta.nouvelle || null) };
@@ -302,7 +306,9 @@ async function commencer() {
   poserClubLu(() => (S ? { team: S.toi } : null));
   coachAuCartable(c, numero);
   // La run compte ; son cran est celui qu'on proposera la prochaine fois ; la philosophie neuve a eu sa case au loto.
-  ecrireMeta({ ...lireMeta(), runs: numero, cran: cran || 0, nouvelle: null });
+  const tires = { ...(lireMeta().tirageDuDepart || {}) };
+  delete tires[cle];   // la run part : le prochain départ tirera neuf
+  ecrireMeta({ ...lireMeta(), runs: numero, cran: cran || 0, nouvelle: null, tirageDuDepart: tires });
   V = {};
   garder();
   rendre();
@@ -548,7 +554,7 @@ function finDeLaRun() {
   payerEcussons(R.graine, 'run', F.medailles, { bilan: { ronde: F.rondes, coupe: F.coupe, series: !!R.series, finale: F.rondes >= 3, exigence: reglesDe(R).exigence, pts: F.pts } });
   V.medailles = lireMeta().ecussons || 0;
   const meneur = effectifDe(S).filter(p => p.p !== 'G').map(p => [p, R.stats[getPlayerKey(p)] || [0, 0, 0]]).sort((a, b) => (b[1][1] + b[1][2]) - (a[1][1] + a[1][2]))[0];
-  V.etoile = meneur && meneur[1][0] ? { p: meneur[0], mot: `${meneur[1][1]} buts, ${meneur[1][1] + meneur[1][2]} points en ${meneur[1][0]} matchs` } : null;
+  V.etoile = meneur && meneur[1][0] ? { p: meneur[0], mot: `${meneur[1][1]} but${meneur[1][1] > 1 ? 's' : ''}, ${meneur[1][1] + meneur[1][2]} point${(meneur[1][1] + meneur[1][2]) > 1 ? 's' : ''} en ${meneur[1][0]} match${meneur[1][0] > 1 ? 's' : ''}` } : null;
   // Ce que la run vient d'acheter (l'audit des modes, 19 déc. 2026) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent.
   const avant = joueursDuCartable().length;
   ajouterAuCartable(effectifDe(S).map(x => ({ cle: getPlayerKey(x), rar: 'commune' })), { doublons: false });

@@ -1359,8 +1359,10 @@ a.spin-club:hover { background: var(--fond-2); }
   .spin-ext { width: 40px; height: 40px; }
   .reroll { flex-direction: row; gap: var(--esp-2); min-height: 44px; font-size: var(--t-1); }
   /* Deux chiffres : la case qu'on comble et le budget du choix ; les signables sont le badge de l'onglet Marché. */
+  /* L'étiquette AU-DESSUS de son chiffre : côte à côte, trois cartes (le Renfort de l'Express) coupaient tout
+     en « À COMB… », « CE CH… », « RENFO… » (la revue de Sur table, 21 déc.). */
   .dash { padding: var(--esp-1) var(--esp-3); justify-content: space-between; gap: var(--esp-3); }
-  .dash-card { flex: 0 1 auto; display: flex; align-items: baseline; gap: var(--esp-2); padding: 0; border-left: 0; }
+  .dash-card { flex: 0 1 auto; display: grid; gap: 2px; padding: 0; border-left: 0; }
   .dash-card:nth-child(3) { display: none; }
   .dash-big, .dash-big.sm { font-size: var(--t-3); }
   .pool-tools .seg-view { display: none; }
@@ -4673,6 +4675,15 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .result:has(> .result-pane[data-volet="bilan"][hidden]) .result-actions .btn { min-height: 40px; }
 /* Les chapitres du Bilan : la barre de l'alignement, collée en haut du volet. */
 .bl-sauts { top: 0; margin: var(--esp-3) calc(-1 * var(--esp-3)) 0; padding-inline: var(--esp-3); }
+/* Le fond collé vit sur un conteneur : le fondu de la barre (un masque) rendrait sinon son fond transparent, et le volet transparaîtrait. */
+.bl-sauts-fond { position: sticky; top: 0; z-index: 2; margin: var(--esp-3) calc(-1 * var(--esp-3)) 0; background: var(--fond-1); border-bottom: 1px solid var(--filet); }
+.bl-sauts-fond > .bl-sauts { position: static; margin: 0; background: none; border-bottom: 0; }
+/* Sept chapitres ne tiennent pas à 390 px : la barre défile, et le montre (la revue du 82-0, 21 déc. 2026 : « Ton im… » coupé) — un fondu du côté
+   où il en reste, et le chapitre qu'on lit allumé, ramené à l'écran (js/bilan.js, `suivreLesChapitres`). */
+.bl-sauts.plus-d { -webkit-mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); }
+.bl-sauts.plus-g { -webkit-mask-image: linear-gradient(to left, black calc(100% - 40px), transparent); mask-image: linear-gradient(to left, black calc(100% - 40px), transparent); }
+.bl-sauts.plus-g.plus-d { -webkit-mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent); }
+.bl-sauts .aln-saut[aria-current="true"] { color: var(--encre); border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 18%, var(--fond-2)); }
 [data-bl] { scroll-margin-top: 60px; }
 .bl-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
 @media (min-width: 600px) { .bl-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -6636,7 +6647,9 @@ button.t-tuile { cursor: pointer; }
 
 /* ---- La feuille du match sur table : une tête collante, des blocs séparés d'un filet, les trois étoiles en tête ---- */
 .t-feuille { padding: 4px 0 20px; }
-.t-feuille-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; position: sticky; top: 0; background: var(--noir); padding: 8px 0; border-bottom: 1px solid var(--filet); z-index: 2; }
+.t-feuille-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; background: var(--noir); padding: 8px 0; border-bottom: 1px solid var(--filet); z-index: 2; }
+/* « Continuer » est la cible qui avance : 44 px comme les boutons du pied (elle en faisait 28). */
+.t-feuille-suite { min-height: 44px; min-width: 44px; padding: 0 18px; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.03em; border: 1px solid var(--or); border-radius: var(--r-1); background: var(--fond-2); color: var(--or); cursor: pointer; white-space: nowrap; }
 .t-feuille h3 { margin: 0; font: 800 var(--t-4)/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--or); }
 .tf-etoiles { display: grid; gap: 1px; background: var(--filet); border: 1px solid var(--filet); margin: 12px 0; }
 .tf-etoile { display: flex; align-items: center; gap: var(--esp-2); background: var(--fond-1); padding: 7px 9px; }
@@ -6707,6 +6720,11 @@ button.t-tuile { cursor: pointer; }
 .pcard-axes .t-axe { min-width: 22px; padding: 0 2px; }
 .pcard-axes .t-axe i { font-size: var(--t-1); }
 .pcard-axes .t-axe b { font-size: var(--t-2); line-height: 1.1; }
+/* Au téléphone, les six nombres prennent la place du nom (« MARIO LE… ») : le prix et les nombres passent sous lui. */
+@media (max-width: 679.98px) {
+  .pcard:has(.pcard-axes) { grid-template-areas: "mug qui qui" "ligne ligne ligne" "mid mid sign" "dest dest sign"; }
+  .pcard:has(.pcard-axes) .pcard-ligne { justify-content: space-between; }
+}
 .slot-tags .tag-table { font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .profil-cell.majore .v { color: var(--or); }
 .profil-sur { font-size: var(--t-1); font-weight: 600; color: var(--encre-3); margin-left: 1px; }

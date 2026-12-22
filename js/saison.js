@@ -194,7 +194,7 @@ const COL_GAR = [
   { cle: 'gp', t: 'PJ', v: c => c.gp },
   { cle: 'v', t: 'V', v: c => c.w, heros: true },
   { cle: 'arr', t: '%ARR', v: c => c.sv / Math.max(1, c.sa), fmt: pct3 },
-  { cle: 'mba', t: 'MBA', v: c => c.ga / Math.max(1, c.gp), fmt: x => x.toFixed(2), bas: true },
+  { cle: 'mba', t: 'MBA', v: c => c.ga / Math.max(1, c.gp), fmt: x => x.toFixed(2).replace('.', ','), bas: true },
 ];
 /** Le tri par défaut d'une colonne : du plus grand au plus petit, sauf la MBA. */
 const triDe = (colonnes, cle) => ({ cle, asc: !!(colonnes.find(c => c.cle === cle) || {}).bas });
@@ -497,6 +497,8 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
   const feuillesRevelees = () => series.flatMap(s => s.feuilles.slice(0, revele.get(s)));
   const nomRonde = r => rondes[r] || `Ronde ${r + 1}`;
   const nomRondeCourt = r => nomRonde(r).replace('Finale de la Coupe Stanley', 'Finale');
+  // « au premier tour », « aux demi-finales », « en finale de la Coupe Stanley » : la préposition suit la ronde.
+  const auRonde = r => { const m = nomRonde(r), n = m[0].toLowerCase() + m.slice(1); return /^finale/.test(n) ? `en ${n}` : /^ronde/.test(n) ? `à la ${n}` : /s$|s de /.test(n) ? `aux ${n}` : `au ${n}`; };
 
   /* Un match de plus dans chaque série encore ouverte de la ronde. */
   const matchSuivant = () => {
@@ -566,11 +568,11 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       <div class="boss-vies"><span title="Victoires qu'il te reste à gagner">Toi ${vies(4 - moi, 'toi')}</span><span title="Victoires qu'il lui reste à gagner">${vies(4 - lui, 'lui')} ${ctx.esc(ctx.teamShort(boss))}</span></div>
       <div class="boss-eclaireur">
         <div class="gl-k">Rapport d'éclaireur</div>
-        <div class="boss-lignes">${[0, 1, 2, 3].map(u => { const a = accordsDeLigne(boss.roster, u); return `<span title="Sa ${u + 1}${u ? 'e' : 're'} ligne : ${a.length ? ctx.esc(a.map(x => x.aff.nom).join(', ')) : 'aucun accord'}">${u + 1}. ${a.length ? `${ctx.esc(a[0].aff.nom)}${a.length > 1 ? ` <small>+${a.length - 1}</small>` : ''}` : '—'}</span>`; }).join('')}</div>
+        <div class="boss-lignes">${[0, 1, 2, 3].map(u => { const a = accordsDeLigne(boss.roster, u); return `<span title="Sa ${u + 1}${u ? 'e' : 're'} ligne : ${a.length ? ctx.esc(a.map(x => x.aff.nom).join(', ')) : 'aucun accord'}">${u + 1}. ${a.length ? `${ctx.esc(a[0].aff.nom)}${a.length > 1 ? ` <small>+ ${a.length - 1} accord${a.length > 2 ? 's' : ''}</small>` : ''}` : '—'}</span>`; }).join('')}</div>
         ${ved ? `<div>⭐ Sa vedette : <b>${ctx.esc(ved.n)}</b> · ${ved.simPTS || 0} pts en saison</div>` : ''}
-        ${gar ? `<div>🥅 Son gardien : <b>${ctx.esc(gar.n)}</b>${gar.simSA ? ` · ${pct3((gar.simSV || 0) / gar.simSA)} en saison` : ''}</div>` : ''}
+        ${gar ? `<div>🥅 Son gardien : <b>${ctx.esc(gar.n)}</b>${gar.simSA ? ` · ${pct3((gar.simSV || 0) / gar.simSA)} d'arrêts en saison` : ''}</div>` : ''}
       </div>
-      <div class="hub-lignes"><span class="gl-k">Tes lignes</span> ${resumeLignes(you.roster, chim)}</div>
+      <div class="hub-lignes"><span class="gl-k" title="Un point : une chimie naissante ; trois : excellente. Touche une ligne pour ses accords.">La chimie de tes lignes</span> ${resumeLignes(you.roster, chim)}</div>
     </div>`;
   }
   const carteSerie = (s, grande) => {
@@ -594,7 +596,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       const r = elimination();
       // Une fois la Coupe remise, plus rien « ne se joue » (QA S74b).
       const tout = ronde === nRondes - 1 && rondeComplete(ronde);
-      return `<div class="hub-note">${r >= 0 ? `Ta formation est tombée au ${nomRonde(r).toLowerCase()}. ${tout ? 'Les séries sont finies.' : 'La ronde se joue sans elle.'}` : 'Ta formation ne joue pas cette ronde.'}</div>`;
+      return `<div class="hub-note">${r >= 0 ? `Ta formation est tombée ${auRonde(r)}. ${tout ? 'Les séries sont finies.' : 'La ronde se joue sans elle.'}` : 'Ta formation ne joue pas cette ronde.'}</div>`;
     }
     const jeux = s.feuilles.slice(0, revele.get(s)).map((f, k) => ligneMatch(s, k)).reverse().join('');
     // La carte du haut porte déjà la série ; le volet liste ses matchs.
@@ -732,7 +734,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     const toutFini = ronde === nRondes - 1 && rondeComplete(ronde);
     // Le ✕ ne saute pas tes matchs (S79) : il n'apparaît que lorsqu'il a quelque chose à faire.
     ui.close.hidden = !(toutFini || !you || elimination() >= 0);
-    const etat = s ? cap(revele.get(s) ? etatDeSerie(ctx, s, gains(s).wA, gains(s).wB) : `contre ${ctx.teamShort(s.A === you ? s.B : s.A)}`) : (elimination() >= 0 ? `Éliminé au ${nomRonde(elimination()).toLowerCase()}` : '');
+    const etat = s ? cap(revele.get(s) ? etatDeSerie(ctx, s, gains(s).wA, gains(s).wB) : `contre ${ctx.teamShort(s.A === you ? s.B : s.A)}`) : (elimination() >= 0 ? `Éliminé ${auRonde(elimination())}` : '');
     head.innerHTML = `<span class="live-ronde">Séries éliminatoires</span>
       <span class="live-match">${ctx.esc(nomRondeCourt(ronde))}${s && !complete(s) ? ` · match ${revele.get(s) + 1}` : ''}</span>
       <span class="live-serie">${ctx.esc(etat)}</span>`;
@@ -758,7 +760,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       }
     } else {
       const r = elimination();
-      carte.innerHTML = `<div class="hub-match"><div class="hub-match-titre">${ctx.esc(nomRonde(ronde))}</div><div class="hub-match-note">${r >= 0 ? `Ta formation est tombée au ${ctx.esc(nomRonde(r).toLowerCase())}. ` : ''}${deRonde(ronde).length} série${deRonde(ronde).length > 1 ? 's' : ''} : ${rondeComplete(ronde) ? 'la ronde est finie.' : 'la ronde se joue.'}</div></div>`;
+      carte.innerHTML = `<div class="hub-match"><div class="hub-match-titre">${ctx.esc(nomRonde(ronde))}</div><div class="hub-match-note">${r >= 0 ? `Ta formation est tombée ${ctx.esc(auRonde(r))}. ` : ''}${deRonde(ronde).length} série${deRonde(ronde).length > 1 ? 's' : ''} : ${rondeComplete(ronde) ? 'la ronde est finie.' : 'la ronde se joue.'}</div></div>`;
     }
 
     const boutons = [];
