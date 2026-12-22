@@ -5,7 +5,7 @@
  *
  *   node scripts/check_tele.mjs      (instantané ; dans tout.mjs)
  */
-import { DUREE_CARTE, recul, fenetre, totalDuMarqueur, ecranDuBut, CASQUETTES, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA } from '../js/glace-tele.js';
+import { DUREE_CARTE, recul, fenetre, totalDuMarqueur, ecranDuBut, CASQUETTES, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandesDeReprise, PRESENTATION, presentation } from '../js/glace-tele.js';
 import { horsGlace } from '../js/glace-foule.js';
 import { MATCH, CELEBRATION, LIGNE_BUT } from '../js/physique.js';
 import { exiger, verdict } from './verdict.mjs';
@@ -32,6 +32,17 @@ exiger('un but : « 1 but ce match », « Sans aide »', E().includes('>1</b> <s
 exiger('deux buts, deux passeurs, au pluriel', /buts ce match/.test(E({ total: 2 })) && /Passes : Shutt Jacques Lemaire</.test(E({ passes: ['Shutt', 'Jacques Lemaire'] }).replace(/<\/?(b|span)>/g, '')));
 exiger('sans marqueur connu : ni total, ni « Sans aide »', !/ce match|Sans aide/.test(E({ total: 0, marqueur: null })));
 exiger('un nom ne s\'écrit jamais en HTML', !E({ passes: ['<img>'] }).includes('<img>'));
+
+/* ---------- la reprise habillée, la présentation ---------- */
+const zs = Array.from({ length: 401 }, (_, i) => approche(i / 400));
+exiger('la caméra se rapproche du tir : sans saut, jamais en reculant, le plus près au but', zs[0] === 1 && zs.every((z, i) => !i || (z >= zs[i - 1] && z - zs[i - 1] < 0.004)) && zs[400] > 1.2 && approche(1.4) === zs[400], String(zs[400]));
+exiger('le mouvement réduit : elle ne bouge pas', [0, 0.5, 1].every(k => approche(k, true) === 1));
+exiger('le balayage couvre au milieu de sa course', BALAI.couvre * 2 === BALAI.duree && BALAI.couvre < DUREE_CARTE / 4);
+exiger('la reprise se nomme, avec le marqueur et l\'heure', /Reprise.*Lafleur · 2e · 4:12/.test(bandesDeReprise({ bg: 'red', ecusson: '', marqueur: 'Lafleur', quand: '2e · 4:12' })) && !/ · 2e/.test(bandesDeReprise({ bg: 'red', marqueur: null, quand: '2e' })));
+const duClub = plus => ({ nom: 'Montréal', saison: '1976-77', bg: 'red', ink: 'white', ecusson: '', tag: 'MTL', gardien: 'Ken Dryden', visage: '', arr: 91, trio: 'Shutt – Lemaire – Lafleur', ...plus });
+const pres = presentation({ A: duClub(), B: duClub({ nom: 'San Jose', gardien: '<b>', arr: '' }) });
+exiger('la présentation : courte, puis très courte ; les gardiens, un bouton pour passer', PRESENTATION.pleine <= 5 && PRESENTATION.courte <= 2 && pres.includes('Ken Dryden') && pres.includes('Arrêts 91') && pres.split('Arrêts').length === 2 && pres.includes('data-rideau') && pres.includes('&lt;b&gt;'));
+exiger('le balayage porte l\'écusson, ou la couleur seule', balai({ bg: 'red', stripe: 'blue', ecusson: 'x.svg' }).includes('x.svg') && !balai({ bg: 'red', stripe: 'blue', ecusson: '' }).includes('<img'));
 
 /* ---------- les casquettes ---------- */
 exiger('le dessin tient dans son cadre', CASQUETTE.every(l => l.length === CASQUETTE[0].length));

@@ -95,6 +95,7 @@ name: Vérifier
 #   essai_glace_ecran   Sur glace au doigt : rien ne cache le jeu (radar, reprise, punition, sommaire, nom du porteur)
 #   essai_glace_nom     Sur glace : le nom d'une seconde à la prise et au changement, jamais sur la rondelle, un filet, un gardien, un curseur
 #   essai_glace_but     Sur glace au doigt : le tableau aux écussons, la carte du marqueur, la reprise, les casquettes
+#   essai_glace_encadres Sur glace au doigt : la présentation, les encadrés ; rien de couvert, rien de coupé, le réglage
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -562,6 +563,9 @@ jobs:
       # palette, le gardien pas plus large que ce qu'il couvre. Une minute.
       - name: La taille des joueurs de Sur glace
         run: node scripts/essai_glace_grosseur.mjs http://localhost:8000
+      # Les encadrés et la présentation (JP, 22 déc. 2026) : à chaque image, ni joueur, ni rondelle, ni bouton couverts. Deux minutes.
+      - name: Les encadrés de la télé, Sur glace au doigt
+        run: node scripts/essai_glace_encadres.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

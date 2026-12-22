@@ -724,10 +724,26 @@ export function changerDeGardien(etat, eq) {
  * ligne se fait ici, quand la ligne en poste est fatiguée (`JAMBES.changement`) ou a assez joué (`presence`) :
  * la suivante entre, la plus reposée d'abord.
  */
-function habiller(etat, eq) {
+const jambesDe = etat => ids => ids.reduce((a, id) => a + parId(etat, id).jambes, 0) / Math.max(1, ids.length);
+const glaceDe = etat => ids => ids.reduce((a, id) => a + parId(etat, id).stats.tg, 0) / Math.max(1, ids.length);
+/* La ligne du groupe `g` à la prochaine mise en jeu. Celle en poste a assez joué (sa présence selon son rang, `ROTATION`) ou
+   fatigue : la suivante entre, si elle a ses jambes ; sinon la plus reposée, si elle l'est plus que celle en poste. */
+function ligneALaRemise(E, g, moyenne, tgDe) {
+  const l = E.lignes[g], ici = E.enPoste[g];
+  if (!(moyenne(l[ici]) < JAMBES.changement || E.presence > JAMBES.presence * presenceDe(g, ici))) return ici;
+  const k = ligneSuivante(g, l, ici, j => moyenne(l[j]), j => tgDe(l[j]));
+  return k >= 0 && (moyenne(l[k]) >= JAMBES.frais || moyenne(l[k]) > moyenne(l[ici])) ? k : ici;
+}
+/* Le trio qui sautera sur la glace à la mise en jeu, lu d'avance pendant l'arrêt pour l'annoncer (js/glace-encadres.js) : la
+   règle même d'`habiller`, sans rien changer. À forces inégales, les unités spéciales jouent : null. */
+export function trioALaRemise(etat, eq) {
   const E = etat.equipes[eq];
-  const moyenne = ids => ids.reduce((a, id) => a + parId(etat, id).jambes, 0) / Math.max(1, ids.length);
-  const tgDe = ids => ids.reduce((a, id) => a + parId(etat, id).stats.tg, 0) / Math.max(1, ids.length);
+  if (penalisesDe(etat, 'A') !== penalisesDe(etat, 'B')) return null;
+  if (E.choix != null) return E.choix;
+  return E.lignes.F.filter(l => l.length).length < 2 ? E.enPoste.F : ligneALaRemise(E, 'F', jambesDe(etat), glaceDe(etat));
+}
+function habiller(etat, eq) {
+  const E = etat.equipes[eq], moyenne = jambesDe(etat), tgDe = glaceDe(etat);
   let change = false;
   // LE TRIO QUE TU CHOISIS (Y à l'arrêt de jeu, comme NHL 94) : c'est lui qui joue, les jambes n'y changent rien.
   if (E.choix != null && E.lignes.F[E.choix] && E.lignes.F[E.choix].length) { if (E.choix !== E.enPoste.F) { E.enPoste.F = E.choix; change = true; } }
@@ -750,13 +766,8 @@ function habiller(etat, eq) {
   for (const g of ['F', 'D']) {
     const lignes = E.lignes[g].filter(l => l.length);
     if (lignes.length < 2 || (g === 'F' && E.choix != null)) continue;
-    const actuelle = E.lignes[g][E.enPoste[g]];
-    // La ligne en poste a assez joué (sa présence selon son rang, `ROTATION`) ou fatigue : la suivante entre, si elle a ses
-    // jambes ; sinon la plus reposée, si elle l'est plus que celle en poste.
-    if (moyenne(actuelle) < JAMBES.changement || E.presence > JAMBES.presence * presenceDe(g, E.enPoste[g])) {
-      const k = ligneSuivante(g, E.lignes[g], E.enPoste[g], j => moyenne(E.lignes[g][j]), j => tgDe(E.lignes[g][j]));
-      if (k >= 0 && k !== E.enPoste[g] && (moyenne(E.lignes[g][k]) >= JAMBES.frais || moyenne(E.lignes[g][k]) > moyenne(actuelle))) { E.enPoste[g] = k; change = true; }
-    }
+    const k = ligneALaRemise(E, g, moyenne, tgDe);
+    if (k !== E.enPoste[g]) { E.enPoste[g] = k; change = true; }
   }
   const droit = droitSurGlace(etat, eq);
   const boxe = new Set(etat.match.penalites.map(p => p.id));
@@ -1405,7 +1416,7 @@ function soulever(etat, s, p, ev) {
   ev.push({ type: 'prise', qui: s.id, passe: false });
 }
 /* Une échappée : le porteur dans la moitié adverse, aucun adversaire entre lui et le filet (le gardien à part). */
-function enEchappee(etat, porteur) {
+export function enEchappee(etat, porteur) {
   const a = etat.equipes[porteur.equipe].attaque;
   if (porteur.x * a < 0) return false;
   return !etat.patineurs.some(o => o.surGlace && o.equipe !== porteur.equipe && o.x * a > porteur.x * a - 1);

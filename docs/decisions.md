@@ -5628,6 +5628,7 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
+
 ## La main qui se bloque : la règle de JP du 21 déc. contredite, la règle A acceptée sous condition (22 déc. 2026, JP, sur carte)
 
 **Le constat** (la revue jouée du Rogue bêta, 21 déc.) : à un arrêt sur trois, ta main n'a aucune carte jouable. La main à 7 se remplit de cartes hors moment et ne pige plus (js/combat.js `pigerLArret`). JP avait choisi, le 21 déc., qu'à la fin d'un arrêt les cartes hors moment retournent sous le paquet, sauf deux que le joueur garde. C'était un retour sur la « main gardée » du 14 déc.
@@ -5860,6 +5861,28 @@ L'image longue n'a pas disparu : elle fait environ 190 ms, dans la demi-seconde 
 **Ce que ça ne prouve pas.** Un Chromium sans carte graphique sur un PC occupé n'est pas le téléphone de JP. Le Lisse n'a pas bougé : ses images se travaillent dans une autre PR.
 
 **Le juge** : `essai_glace_travail` compte les rectangles, les canevas neufs et les pixels copiés. Il ne chronomètre rien.
+
+## Sur glace, la télé autour du jeu : la présentation, la reprise habillée, les encadrés (22 déc. 2026)
+
+**Demandé** (JP) : *avoir plus de package style télé, genre pop up des trios ou de stats sur la gameclock ou en bas* ; puis *choisis à ma place*.
+
+**Choix de l'intégrateur, par délégation de JP, réversible** : la planche des encadrés est prise telle quelle, places, contenus et rythme (`docs/captures/glace-tele/encadres.png`).
+
+- **La ligne**, en jeu, contre le tableau : le trio qui vient de sauter, un joueur en feu, trois mises en échec, dix arrêts sans but, le rappel du dernier but. Trois secondes.
+- **Le gros**, à l'arrêt : le trio qui s'en vient et ses visages, l'avantage numérique, les tirs de la période, les gardiens, les tirs et les mises en jeu. Parti avant que la rondelle tombe.
+- **Le rythme** : un à la fois, 15 s de jeu entre deux, deux de chaque forme par 2 min, jamais le même genre deux fois de suite.
+- **La place** : calculée d'après la vraie position du manche et des boutons. Si elle n'est pas libre, rien ne sort. Une ligne se ferme quand un joueur ou la rondelle approche.
+- **Le réglage** : « Encadrés », dans Commandes, ouvert d'office. Pour revenir en arrière, on le ferme d'office (`choixDeLAffiche`).
+
+**Choix de l'assistant, par délégation** : la même PR porte aussi la présentation d'avant-match et la reprise habillée.
+
+- **La présentation** remplace « Les partants » : l'aréna dans le noir, deux projecteurs, les écussons, les gardiens et le trio qui commence. 4,5 s la première fois, 1,6 s ensuite. Un toucher la passe. La paire de défense n'y est plus.
+- **La reprise** : deux bandes noires, « Reprise », le marqueur et l'heure du but. L'image se rapproche du tir. L'écusson balaie l'écran avant et après. Aucun arrêt n'est plus long : la reprise commence un peu plus tard.
+- **La série 4 de 7** est écartée : le jeu n'en a pas.
+
+**Ce qui ne change pas** : aucun dé, aucune durée de jeu, aucun geste. L'empreinte est la même, et un match avec ses encadrés est identique au même match sans.
+
+**Les juges** : `check_encadres` (le rythme, la vérité des chiffres, la place), `check_tele`, `essai_glace_encadres` (rien de couvert ni de coupé, à chaque image) et `essai_glace_but` (la reprise).
 
 ### Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne
 
