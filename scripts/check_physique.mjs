@@ -1771,6 +1771,81 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   exiger('… relâché puis repesé en jeu, il change de joueur', l.some(v => v.type === 'changement' && v.demande), l.map(v => v.type).join(' ') || 'rien');
 }
 {
+  // LE BOUTON DÉJÀ TENU NE FAIT RIEN (JP, 22 déc. 2026) : ton joueur change, le jeu s'arrête ou repart, il attend d'être relâché.
+  const ouvrir = graine => {
+    const e = nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA }), ev = [];
+    // une image comme js/sur-glace.js `entrees` : deux pas, tes boutons à celui que tu tiens au début, aucune entrée sans joueur
+    const image = (b = {}, n = 1) => {
+      const debut = ev.length;
+      for (let k = 0; k < n; k++) {
+        const ctl = e.controles.A, porte = e.rondelle.porteur === ctl, arret = !!(e.arret || e.mej), s = e.patineurs.find(p => p.id === ctl);
+        const pied = !!b.y && !porte && !arret && !!s && dansLesPatins(e, s);
+        ev.push(...avancer(e, ctl ? { [ctl]: { x: 0, y: 0, passe: !!b.passe, tir: !!b.tir, echec: !!b.echec && !porte, ligne: !!b.y && arret, feinte: !!b.y && porte, pied, changer: !!b.y && !porte && !arret && !pied } } : {}, 1 / 60));
+      }
+      return ev.slice(debut);
+    };
+    return { e, ev, image };
+  };
+  const compte = (l, type) => l.filter(v => v.type === type && (v.equipe === 'A' || String(v.qui || '').startsWith('A'))).length;
+  const demandes = l => l.filter(v => v.type === 'changement' && v.demande).length;
+  // la mise en jeu, la passe pesée juste avant la chute et encore tenue : perdue, puis gagnée
+  const auPoint = (graine, mej) => {
+    const o = ouvrir(graine); while (!o.e.mej) o.image();
+    o.e.patineurs.find(s => s.id === o.e.mej.centres.A).p.mej = mej;
+    while (o.e.mej.reste > 0.05) o.image();
+    while (o.e.mej) o.image({ passe: true });
+    return o;
+  };
+  {
+    const { e, ev, image } = auPoint('tenu-perdue', -20), avant = ev.find(v => v.type === 'mej');
+    image({ passe: true }, 24); const l = ev.slice(ev.indexOf(avant));   // dès le pas de la chute
+    image(); const l2 = e.rondelle.porteur === e.controles.A ? null : image({ passe: true }, 2);
+    exiger('la passe tenue quand la rondelle tombe, la mise en jeu perdue : tu gardes ton joueur ; relâchée puis repesée, elle en change', avant.equipe === 'B' && demandes(l) === 0 && !!l2 && demandes(l2) === 1, `${demandes(l)} changement(s) demandé(s), puis ${l2 ? demandes(l2) : 'la rondelle est à toi'}`);
+  }
+  {
+    const { e, ev, image } = auPoint('tenu-gagnee', 20), avant = ev.find(v => v.type === 'mej');
+    let k = 0; while (k++ < 90 && !(e.rondelle.porteur && e.rondelle.porteur === e.controles.A)) image({ passe: true });
+    const aToi = e.rondelle.porteur === e.controles.A && !demandes(ev.slice(ev.indexOf(avant))); image(); const l = image({ passe: true }, 2);
+    exiger('… gagnée : elle va au coéquipier, que tu joues ; relâchée puis repesée, il passe', avant.equipe === 'A' && aToi && compte(l, 'passe') === 1, `${avant.equipe}, à toi : ${aToi}, ${compte(l, 'passe')} passe(s)`);
+  }
+  // en jeu, loin de tout : le bouton tenu, puis ton joueur changé
+  for (const [bouton, nom, geste] of [['echec', 'Échec', s => s.elan > 0], ['tir', 'Tir', s => s.harponT != null]]) {
+    const { e, image } = ouvrir(`tenu-${bouton}`); while (!e.mej) image(); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), B = surGlace(e, 'B'), a = e.equipes.A.attaque;
+    A.forEach((s, i) => Object.assign(s, { x: -a * (8 + 2 * i), y: -8 + 4 * i })); B.forEach((s, i) => Object.assign(s, { x: a * 20, y: -8 + 4 * i }));
+    Object.assign(e.rondelle, { x: a * 21, y: -8, vx: 0, vy: 0, porteur: B[0].id }); e.controles.A = A[0].id;
+    image(); image({ [bouton]: true }, 3); const premier = geste(A[0]);
+    image({ [bouton]: true, y: true }); const neuf = e.patineurs.find(s => s.id === e.controles.A);
+    let parti = false; for (let k = 0; k < 20; k++) { image({ [bouton]: true }); parti ||= geste(neuf); }
+    image(); image({ [bouton]: true });
+    exiger(`${nom} tenu quand ton joueur change : le nouveau ne part pas ; relâché puis repesé, il part`, premier && neuf !== A[0] && !parti && geste(neuf), `le premier ${premier ? 'parti' : 'non'}, le nouveau ${parti ? 'parti aussi' : 'non'}, repesé ${geste(neuf) ? 'parti' : 'non'}`);
+  }
+  // le même joueur, sans arrêt : le tir qui se charge part au relâchement
+  {
+    const { e, image } = ouvrir('tenu-charge'); while (!e.mej) image(); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), a = e.equipes.A.attaque;
+    surGlace(e, 'B').forEach((s, i) => Object.assign(s, { x: -a * 20, y: -8 + 4 * i })); Object.assign(A[0], { x: a * 15, y: 0, cap: a > 0 ? 0 : Math.PI });
+    Object.assign(e.rondelle, { x: a * 16, y: 0, vx: 0, vy: 0, porteur: A[0].id }); e.controles.A = A[0].id;
+    const l = image({ tir: true }, 18), charge = A[0].charge; const t = image().find(v => v.type === 'tir');
+    exiger('… le même joueur garde son action : le tir qui se charge part au relâchement', !compte(l, 'tir') && charge > 0.2 && !!t && t.qui === A[0].id, `charge ${charge.toFixed(2)} s, ${t ? 'parti' : 'rien'}`);
+  }
+  // après le sifflet : ton joueur bouscule, puni ; Échec encore tenu, celui que tu reçois ne frappe pas
+  const siffler = o => { while (!o.e.mej) o.image(); o.e.mej = null; o.e.enJeu = true; o.image(); o.e.rondelle.porteur = null; o.e.arret = { genre: 'gel', reste: 1.2, point: { x: POINT.x, y: POINT.y } }; };
+  {
+    const o = ouvrir('tenu-rudesse'), { e, image } = o; siffler(o); image();
+    const s = e.patineurs.find(p => p.id === e.controles.A), q = surGlace(e, 'B')[0]; Object.assign(q, { x: s.x + 1, y: s.y, auSol: 0 });
+    const l = image({ echec: true }), elans = []; const encore = () => { const toi = e.controles.A, x = image({ echec: true }); l.push(...x); elans.push(...x.filter(v => v.type === 'elan' && (v.qui === toi || v.qui === e.controles.A))); };
+    while (e.arret || e.mej) encore(); for (let k = 0; k < 20; k++) encore();
+    exiger('Échec tenu après le sifflet : une seule punition, et ton nouveau joueur ne s\'élance pas à la reprise', compte(l, 'punition') === 1 && !elans.length, `${compte(l, 'punition')} punition(s), ${elans.length} élan(s) de ton joueur`);
+  }
+  {
+    const o = ouvrir('tenu-trio'), { e, image } = o; while (!e.mej) image(); e.mej = null; e.enJeu = true;
+    image({ y: true }, 2); e.arret = { genre: 'gel', reste: 1.2, point: { x: POINT.x, y: POINT.y } };
+    const l = image({ y: true }, 12); image(); const l2 = image({ y: true }, 3);
+    exiger('Changer tenu au sifflet : aucun trio choisi ; relâché puis repesé, un seul', compte(l, 'trio') === 0 && compte(l2, 'trio') === 1, `${compte(l, 'trio')}, puis ${compte(l2, 'trio')}`);
+  }
+}
+{
   // LE CHANGEMENT À LA VOLÉE : les trois avants de A à 45 jambes, un trio frais au banc, la rondelle à leur défenseur
   // au-delà du centre ; B se tient loin, immobile.
   const e = enScene('volee', null, 16);

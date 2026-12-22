@@ -811,13 +811,31 @@ function lireLesTrios(etat, entrees, ev) {
     etat.ligneTenue[eq] = veut;
   }
 }
-/* Y qui a choisi ton trio, encore tenu quand le jeu reprend : ni changement, ni feinte, ni coup de patin avant qu'on le relâche. */
-function sansLeTrioTenu(etat, entrees) {
+/*
+ * LE BOUTON DÉJÀ TENU NE FAIT RIEN (JP, 22 déc. 2026) quand ton joueur change, ou quand le jeu s'arrête ou repart : il attend
+ * d'être relâché. Le même joueur, sans arrêt, garde ce qu'il a commencé (le tir qui se charge) ; et ta passe partie, le tir tenu
+ * suit chez celui qu'elle vise : c'est le tir sur réception. `aveugles` : les clubs sans joueur au début de l'image, dont l'écran
+ * n'a pas pu donner les boutons ; on ne les croit pas relâchés.
+ */
+const GESTES = { passe: ['passe'], tir: ['tir'], echec: ['echec'], y: ['changer', 'feinte', 'pied', 'ligne'] };
+function sansLesTenus(etat, entrees, aveugles) {
+  const phase = etat.match.bagarre ? 'bagarre' : etat.arret ? 'arret' : etat.mej ? 'mej' : 'jeu', R = etat.rondelle;
   for (const eq of etat.humains) {
-    if (!etat.ligneTenue[eq]) continue;
+    const ctl = etat.controles[eq], T = (etat.mains ||= {})[eq] ||= { ctl, phase, tenus: {}, morts: {} };
+    const passee = T.phase === phase && !R.porteur && R.passeVers === ctl && R.passeDe === T.ctl;
+    if (T.ctl !== ctl || T.phase !== phase) for (const k in GESTES) if (T.tenus[k] && !(passee && k === 'tir')) T.morts[k] = true;
+    T.ctl = ctl; T.phase = phase;
     const [id, e] = tesBoutons(etat, entrees, eq) || [];
-    if (e && (e.ligne || e.changer || e.feinte || e.pied)) entrees = { ...entrees, [id]: { ...e, changer: false, feinte: false, pied: false } };
-    else etat.ligneTenue[eq] = false;
+    if (!e) { if (!aveugles.includes(eq)) { T.tenus = {}; T.morts = {}; } continue; }
+    let vus = e;
+    for (const k in GESTES) {
+      T.tenus[k] = GESTES[k].some(g => e[g]);
+      if (!T.tenus[k]) T.morts[k] = false;
+      if (T.morts[k]) vus = { ...vus, ...Object.fromEntries(GESTES[k].map(g => [g, false])) };
+    }
+    // éteint, le tir n'est pas « relâché » : il ne part pas
+    if (T.morts.tir && ctl) { const s = parId(etat, ctl); s.tenaitTir = false; s.charge = 0; }
+    if (vus !== e) entrees = { ...entrees, [id]: vus };
   }
   return entrees;
 }
@@ -2724,9 +2742,10 @@ export function remise(etat, genre = 'but') {
 }
 
 /* ---------- un pas ---------- */
-function pas(etat, entrees, ev) {
+function pas(etat, entrees, ev, aveugles) {
   etat.t += PAS;
   const M = etat.match;
+  if (M) entrees = sansLesTenus(etat, entrees, aveugles);
   if (M && M.bagarre) { duel(etat, entrees, ev); return; }
   if (M && !M.ronde && !M.fusillade && !M.tirDePunition && (etat.arret || etat.mej) && !(etat.arret && etat.arret.reste === Infinity)) lireLesTrios(etat, entrees, ev);
   if (etat.arret) {
@@ -2766,7 +2785,6 @@ function pas(etat, entrees, ev) {
     if (Mj.reste <= -MEJ.tard || (Mj.reste <= 0 && Mj.appuis.A && Mj.appuis.B)) tomber(etat, ev);
     return;
   }
-  if (M && etat.ligneTenue) entrees = sansLeTrioTenu(etat, entrees);
   // L'horloge.
   if (M && etat.enJeu && !M.fusillade) {
     M.reste -= PAS;
@@ -3013,9 +3031,9 @@ function changerDeJoueur(etat, eq, demande, ev) {
  * événements du laps (le son, l'écran). Au plus un dixième de seconde d'un coup.
  */
 export function avancer(etat, entrees, dt) {
-  const ev = [];
+  const ev = [], aveugles = etat.humains.filter(eq => !etat.controles[eq]);
   etat.reste += Math.min(0.1, Math.max(0, dt));
-  while (etat.reste >= PAS - 1e-9) { etat.reste -= PAS; pas(etat, entrees, ev); }
+  while (etat.reste >= PAS - 1e-9) { etat.reste -= PAS; pas(etat, entrees, ev, aveugles); }
   return ev;
 }
 
