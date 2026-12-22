@@ -1,0 +1,2 @@
+**Sur glace : le nom revient sur la glace, une seconde, à la prise et quand ton joueur change, l'icône du badge devant** (JP, 22 déc. 2026 : « Une seconde » ; la barre du bas reste) ; il ne tombe plus sur la rondelle, un filet, un gardien ni ton curseur, et part au sifflet.
+js/sur-glace.js (`nomsSurLaGlace`, `montrerLeNom`), scripts/essai_glace_nom.mjs (nouveau, dans verifier.yml), scripts/essai_glace_ecran.mjs (un point), sw.js et js/version.js 4.302.0.
