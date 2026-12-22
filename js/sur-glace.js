@@ -105,8 +105,8 @@ const LOCAUX = c => (c && c.domicile === 'eux' ? 'B' : 'A');
  * sinon son encre (Toronto : un liseré marine sur du marine). Le casque porte la vraie couleur, le pantalon son ombre.
  */
 const tranche = (fond, b) => (b.stripe && Math.abs(clarte(b.stripe) - clarte(fond)) >= 0.2 ? b.stripe : b.ink);
-const enCouleur = b => ({ bg: b.bg, ink: b.ink, epaule: tranche(b.bg, b), casque: b.bg, pantalon: ton(b.bg, clarte(b.bg) < FONCE ? -0.35 : -0.5), tribune: [b.bg, b.stripe || b.ink] });
-const enBlanc = b => ({ bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: b.bg, club: b.bg, casque: b.bg, pantalon: ton(b.bg, -0.3), tribune: [b.bg, b.stripe || b.ink] });
+const enCouleur = b => ({ seconde: b.stripe, bg: b.bg, ink: b.ink, epaule: tranche(b.bg, b), casque: b.bg, pantalon: ton(b.bg, clarte(b.bg) < FONCE ? -0.35 : -0.5), tribune: [b.bg, b.stripe || b.ink] });
+const enBlanc = b => ({ seconde: b.stripe, bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: b.bg, club: b.bg, casque: b.bg, pantalon: ton(b.bg, -0.3), tribune: [b.bg, b.stripe || b.ink] });
 const chandails = (bandA, bandB, loc = 'B') => ({ A: loc === 'A' ? enBlanc(bandA) : enCouleur(bandA), B: loc === 'B' ? enBlanc(bandB) : enCouleur(bandB) });
 const CLE = 'cap82_glace';
 // Les planches de 96 pixels et les anciennes poses de secours partagent les teintes du club.
@@ -899,6 +899,7 @@ function sansHomonymes(...clubs) {
 async function habillerLesClubs() {
   locaux = LOCAUX(choix);
   couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison), locaux);
+  for (const eq of ['A', 'B']) couleurs[eq].code = choix[eq].club;
   for (const eq of ['A', 'B']) {
     const fichier = ctxJeu.ecusson(choix[eq].club, choix[eq].saison);
     if (!fichier) continue;
@@ -964,9 +965,12 @@ function lancer(e, repris = false) {
   etat = e; sifflet = null;
   arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
   arbitreReprise = bancsReprise = null; accessoires.clear();
-  trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
+  trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null; casquettes = null;
   if (e.match) preparerLaCarte();
+  // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
+  const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
+  if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
   chargerLeDessin();
   if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
   sprites.clear();
@@ -1572,10 +1576,12 @@ function boucle(now) {
     garderImage(now);
   }
   if (reprise && reprise.attente > 0 && !pause && (reprise.attente -= dt) <= 0) commencerReprise();
+  prisesDeLImage = ev.filter(v => v.type === 'prise').map(v => ({ id: v.qui, passe: !!v.passe }));
   for (const v of ev) {
     sonner(v);
     animer(v, now);
     compter(v, avantageAvant);
+    if (v.type === 'but') nomsAMontrer.clear();   // au but, plus un nom sur la glace
     if (v.type === 'but') {
       secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
       // La reprise, sauf pour le but qui finit le match ou celui d'un tir de barrage, d'un tir de punition.
@@ -1726,6 +1732,11 @@ function ambiance(dt) {
   ambianceFoule(base, dt);
 }
 const nomDe = id => { const s = etat.patineurs.find(p => p.id === id); if (s) return s.nom; const g = etat.gardiens.find(x => `G:${x.equipe}` === id); return g ? g.nom : ''; };
+/* Le nom d'un joueur, une seconde (`NOM`) : pas à l'arrêt de jeu, ni pendant la reprise d'un but ; une seule étiquette par joueur. */
+function montrerLeNom(id, now) {
+  if (!etat.match || etat.arret || enReprise()) return;
+  nomsAMontrer.set(id, now);
+}
 /* Un événement du moteur devient une animation : le fouetté du tir, la poussée de la passe, l'impact, le papillon, la lumière, le nom du porteur. */
 function animer(v, now) {
   const s = v.qui ? etat.patineurs.find(p => p.id === v.qui) : null;
@@ -1734,13 +1745,16 @@ function animer(v, now) {
     a.tir = now; a.frappe = (a.armee || 0) > TIR_FRAPPE * BATON.charge && now - (a.armeeA || 0) < 200; a.armee = 0;
   }
   else if (v.type === 'passe' && s) (s.anim || (s.anim = {})).passe = now;
-  else if (v.type === 'prise' && s && v.passe) (s.anim || (s.anim = {})).recu = now;   // la prise d'une passe : l'amorti (`RECEPTION`)
-  else if (v.type === 'coup' && s) {
+  else if (v.type === 'prise' && s) {   // la prise d'une passe : l'amorti (`RECEPTION`) ; toute prise : le nom
+    if (v.passe) (s.anim || (s.anim = {})).recu = now;
+    montrerLeNom(s.id, now);
+  } else if (v.type === 'coup' && s) {
     s.anim.coup = now;
     anims.push({ type: 'impact', x: s.x + Math.cos(s.cap) * 0.5, y: s.y + Math.sin(s.cap) * 0.5, t0: now, dur: 160, equipe: s.equipe });
-  } else if (v.type === 'echec' && v.fort && s) {
+  } else if (v.type === 'echec' && (v.fort || v.voulue) && s) {
     const o = etat.patineurs.find(p => p.id === v.sur);
-    anims.push({ type: 'impact', x: o ? (s.x + o.x) / 2 : s.x, y: o ? (s.y + o.y) / 2 : s.y, t0: now, dur: 260, equipe: s.equipe });
+    (s.anim || (s.anim = {})).contact = now; if (o) (o.anim || (o.anim = {})).encaisse = now;   // qui frappe, qui est frappé : le dessin lisse seul s'en sert
+    if (v.fort) anims.push({ type: 'impact', x: o ? (s.x + o.x) / 2 : s.x, y: o ? (s.y + o.y) / 2 : s.y, t0: now, dur: 260, equipe: s.equipe });
   } else if (v.type === 'arret' || v.type === 'gel') {
     const Gd = etat.gardiens.find(g => g.equipe === v.equipe) || etat.gardiens[0];
     // L'ARRÊT se voit (JP : *gardiens qui bougent et font des saves*) : la mitaine ou le bloqueur en haut, le papillon en bas.
@@ -2240,6 +2254,28 @@ function corps(x, y, eq, genre, pose, dir, cote) {
  * le flash, la rondelle qui tombe à la mise en jeu, le nom du porteur à la prise.
  */
 /* Sous les patineurs, sur la glace (en mètres) : l'anneau de celui que tu contrôles, l'arc de la charge. */
+/*
+ * LE NOM SUR LA GLACE, UNE SECONDE (JP, 22 déc. 2026 : « Remettre le nom du porteur de rondelles et joueur actif et les
+ * badges » ; sur carte : « Une seconde »). À la prise de la rondelle (les deux clubs, une passe reçue aussi) et quand le
+ * joueur que tu diriges change, son nom, l'icône de son badge devant, `NOM` ms. Il revient après son retrait du 21 déc. (il
+ * tombait sur ton curseur ou sur le gardien à l'instant d'un but) avec une place choisie (`nomsSurLaGlace`) : jamais sur la
+ * rondelle, un filet, un gardien ni un curseur, jamais sur un autre nom, dans l'écran ; il part au but et au coup de sifflet.
+ */
+const NOM = 1200;        // ms
+const BADGE_POLICE = '600 12px "Noto Emoji"';   // l'icône du badge devant le nom, en pictogramme monochrome
+const NOM_POLICE = '400 11px "Bungee", monospace';
+/*
+ * LE JOUEUR DESSINÉ, en mètres à l'échelle de la caméra (le sprite : 32 pixels au-dessus des patins, `ANCRE` de js/sprites.js ;
+ * une constante, pas le sprite lui-même : un autre dessin des patineurs garde la même place) : le haut du casque, la
+ * demi-largeur du corps, le casque, les patins.
+ */
+const DESSIN = { tete: 32 * PIXEL, demi: 10 * PIXEL, casque: 12 * PIXEL, pied: 4 * PIXEL };
+/* Le corps d'un patineur à l'écran (px CSS), et son casque. */
+function silhouette(s) {
+  const p = ecran(s.x, s.y), k = cam.k, haut = p.y - DESSIN.tete * k;
+  return { x0: p.x - DESSIN.demi * k, y0: haut, x1: p.x + DESSIN.demi * k, y1: p.y + DESSIN.pied * k,
+    tete: { x0: p.x - DESSIN.demi * k * 0.7, y0: haut, x1: p.x + DESSIN.demi * k * 0.7, y1: haut + DESSIN.casque * k } };
+}
 const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1, souffle: 0.3 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
   const toi = Object.values(etat.controles).includes(s.id);
@@ -2460,7 +2496,7 @@ function patineur(s, now) {
   const pose = s.pose || poseDe(s, now);
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
-    : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
+    : (pose === 'chute' || (lisse && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
   if (lisse) { lisse.dessiner(cx, s, pose, now, { k: cam.k, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lame(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
@@ -2817,11 +2853,14 @@ function dessiner(now) {
     cx.fillStyle = tons[RONDELLE_PIXELS[y][x]];
     cx.fillRect(px + Math.round(x * lw / 4), py + Math.round(y * lh / 3), Math.round((x + 1) * lw / 4) - Math.round(x * lw / 4), Math.round((y + 1) * lh / 3) - Math.round(y * lh / 3));
   }
+  if (lisse) for (const a of anims) if (a.type === 'impact' && now - a.t0 < a.dur) lisse.choc(cx, ecran(a.x, a.y), clampN((now - a.t0) / a.dur, 0, 1), cam.k, couleurs[a.equipe]?.club || couleurs[a.equipe]?.bg || '#e7b344');
   // LES CORPS, en pixels d'écran, du fond de l'écran vers l'avant (le plus bas à l'écran par-dessus).
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const corpsAVoir = [...etat.gardiens.filter(g => !g.retire).map(g => ({ y: ecran(g.x, g.y).y, g })), ...etat.patineurs.filter(s => s.surGlace).map(s => ({ y: ecran(s.x, s.y).y, s }))];
   const officiel = reprise?.images ? arbitreReprise : arbitreVisuel;
   if (officiel) corpsAVoir.push({ y: ecran(officiel.x, officiel.y).y, officiel });
+  // Au contact, en lisse : celui qui frappe passe devant celui qu'il frappe.
+  if (lisse) for (const c of corpsAVoir) if (c.s && !c.s.auSol && c.s.anim) c.y += now - c.s.anim.contact < 250 ? 0.6 * cam.k : now - c.s.anim.encaisse < 250 ? -0.3 * cam.k : 0;
   corpsAVoir.sort((a, b) => a.y - b.y);
   for (const c of corpsAVoir) {
     if (c.g) gardien(c.g, now); else if (c.officiel) dessinerArbitre(c.officiel, now); else patineur(c.s, now);
@@ -2838,7 +2877,7 @@ function dessiner(now) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.imageSmoothingEnabled = false;
   for (const a of anims) {
-    if (a.type !== 'impact') continue;
+    if (a.type !== 'impact' || lisse) continue;
     const t = clampN((now - a.t0) / a.dur, 0, 1);
     if (t >= 1) continue;
     const phase = Math.min(2, Math.floor(t * 3)), accent = couleurs[a.equipe]?.club || couleurs[a.equipe]?.bg || '#e7b344';
@@ -2849,8 +2888,7 @@ function dessiner(now) {
   }
   cx.globalAlpha = 1;
   dessinerLesCasquettes(true);
-  // LE NOM DU PORTEUR n'est plus sur la glace (JP, 21 déc. 2026, sur carte : « dans la barre du bas ») : il tombait sur ton
-  // curseur ou sur le gardien à l'instant d'un but. Il est dans la barre du bas (`hud`, `.sg-porteur`).
+  nomsSurLaGlace(now);
   // LE FLASH DU BUT, sur tout l'écran.
   const flashBut = anims.find(a => a.type === 'flash');
   if (flashBut) {
@@ -2862,7 +2900,11 @@ function dessiner(now) {
   const res = reserveDroite();
   if (res) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = COULEURS.colonne; cx.fillRect(w - res, 0, res, h); }
   const carre = vueEntiere ? null : radar(now);
-  if (globalThis.__sgMesure) aMesurer = { carre, res };   // mesuré au bout de l'image, après `hud` : ce que le navigateur peindra
+  if (globalThis.__sgMesure) aMesurer = { carre, res };
+  // ton joueur qui change (à la main, tout seul, au début d'une présence) : son nom ; à la même image que sa prise, une seule étiquette
+  if (etat.arret) nomsAMontrer.clear();
+  // (à l'arrêt, le changement attend : le nom du nouveau se montre quand le jeu reprend, au début de sa présence)
+  if (!etat.arret && !enReprise()) for (const eq of etat.humains) { const c = etat.controles[eq]; if (c !== actifsVus[eq]) { actifsVus[eq] = c; if (c) montrerLeNom(c, now); } }   // mesuré au bout de l'image, après `hud` : ce que le navigateur peindra
   // LE BÂTON AU REPOS (JP, 16 déc. 2026 : *les boutons… pas utilisables efficacement*) : au doigt, un anneau pâle dit où poser le pouce gauche.
   if (!doigt && TACTILE && !rideau && !enReprise()) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cercle(POUCE.x, h - POUCE.bas, 48, COULEURS.doigt, COULEURS.doigtTrait, 2); cercle(POUCE.x, h - POUCE.bas, 18, COULEURS.doigtTrait); }
   if (doigt) {
@@ -2873,6 +2915,71 @@ function dessiner(now) {
     cercle(doigt.x0 - r.left + dx * cc, doigt.y0 - r.top + dy * cc, 18, COULEURS.doigtPlein);
   }
   if (!pause) anims = anims.filter(a => now - a.t0 < a.dur);
+}
+/* Un volume de la glace (x, y, z de chaque coin) à l'écran : son rectangle en px CSS. */
+function boite(xs, ys, zs) {
+  const pts = [];
+  for (const x of xs) for (const y of ys) for (const z of zs) pts.push(ecran(x, y, z));
+  return { x0: Math.min(...pts.map(p => p.x)), y0: Math.min(...pts.map(p => p.y)), x1: Math.max(...pts.map(p => p.x)), y1: Math.max(...pts.map(p => p.y)) };
+}
+/*
+ * LES NOMS SUR LA GLACE (`NOM`), placés d'après la position du joueur sur la glace et la hauteur dessinée (`DESSIN`), pas
+ * d'après son sprite (un autre dessin des patineurs ne les déplace pas). Pour chacun, du plus ancien au plus récent : les
+ * places au-dessus de son casque, au-dessus de ta flèche, à sa droite, à sa gauche, sous ses patins, plus haut ; ramenées dans
+ * l'écran (à 8 px des bords, hors de la colonne des boutons). Interdit : la rondelle, les filets, les gardiens, les curseurs,
+ * les noms déjà posés (à 2 px près) et le casque du joueur nommé. Parmi les places permises, celle qui couvre le moins les
+ * autres joueurs (JP, 22 déc. 2026, sur #671 : une étiquette cachait presque tout un joueur) ; à égalité, la première. Couvrir
+ * un joueur reste permis en dernier recours, sinon le nom manquerait dans une mêlée. Sans place permise, il attend l'image
+ * suivante.
+ */
+function nomsSurLaGlace(now) {
+  nomsPoses = []; nomsSansPlace = []; obstaclesDesNoms = null;
+  if (!nomsAMontrer.size || etat.arret || enReprise()) return;
+  const { w, h, dpr } = taille, res = reserveDroite(), R = etat.rondelle, r = ecran(R.x, R.y, R.z || 0);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const curseurs = etat.humains.map(eq => etat.patineurs.find(q => q.id === etat.controles[eq])).filter(q => q && q.surGlace).map(q => {
+    const p = ecran(q.x, q.y), fl = MARQUE.fleche, y = Math.round(p.y - q.rayon * cam.k - 42), x = Math.round(p.x);   // la flèche (`dessiner`)
+    return { x0: x - fl - 1, y0: y - fl - 1, x1: x + fl + 1, y1: y + 1 };
+  });
+  const O = {
+    rondelle: { x0: r.x - 7, y0: r.y - 7, x1: r.x + 7, y1: r.y + 7 },
+    filets: [1, -1].map(sg => boite([sg * LIGNE_BUT, sg * (LIGNE_BUT + FILET.profond)], [-FILET.large / 2, FILET.large / 2], [0, FILET.haut])),
+    gardiens: etat.gardiens.filter(g => !g.retire).map(g => boite([g.x - 0.7, g.x + 0.7], [g.y - 0.9, g.y + 0.9], [0, 1.6])),
+    curseurs,
+  };
+  obstaclesDesNoms = O;
+  O.joueurs = etat.patineurs.filter(q => q.surGlace).map(q => ({ id: q.id, ...silhouette(q) }));
+  const pris = [O.rondelle, ...O.filets, ...O.gardiens, ...O.curseurs];
+  const libre = b => !pris.some(o => seCroisent({ x0: b.x0 - 2, y0: b.y0 - 2, x1: b.x1 + 2, y1: b.y1 + 2 }, o)) && !nomsPoses.some(o => seCroisent(b, o));
+  cx.textAlign = 'left'; cx.textBaseline = 'middle';
+  for (const [id, t0] of [...nomsAMontrer].sort((a, b) => a[1] - b[1])) {
+    if (now - t0 >= NOM) { nomsAMontrer.delete(id); continue; }
+    const s = etat.patineurs.find(q => q.id === id);
+    if (!s || !s.surGlace) continue;
+    cx.font = BADGE_POLICE; const bw = s.badge ? cx.measureText(s.badge).width + 4 : 0;
+    cx.font = NOM_POLICE;
+    const mot = s.nom.toUpperCase(), lw = Math.ceil(cx.measureText(mot).width + 10 + bw), lh = 16;
+    const p = ecran(s.x, s.y), lui = O.joueurs.find(j => j.id === id), haut = lui.y0, fleche = p.y - s.rayon * cam.k - 42 - MARQUE.fleche;
+    const places = [[p.x - lw / 2, haut - 3 - lh], [p.x - lw / 2, fleche - 3 - lh], [lui.x1 + 4, haut + 2], [lui.x0 - 4 - lw, haut + 2], [p.x - lw / 2, lui.y1 + 2], [p.x - lw / 2, haut - 3 - 2 * lh - 6]];
+    let b = null, moins = Infinity;
+    for (const [x, y] of places) {
+      const x0 = Math.round(clampN(x, 8, w - res - 8 - lw)), y0 = Math.round(clampN(y, 8, h - 8 - lh));
+      const c = { x0, y0, x1: x0 + lw, y1: y0 + lh };
+      if (x0 < 8 || !libre(c) || seCroisent(c, lui.tete)) continue;
+      const couvre = O.joueurs.reduce((n, j) => n + (j.id === id ? 0 : Math.max(0, Math.min(c.x1, j.x1) - Math.max(c.x0, j.x0)) * Math.max(0, Math.min(c.y1, j.y1) - Math.max(c.y0, j.y0))), 0);
+      if (couvre < moins) { moins = couvre; b = c; }
+      if (!couvre) break;
+    }
+    if (!b) { nomsSansPlace.push(id); continue; }
+    nomsPoses.push({ ...b, id, mot, badge: s.badge || '' });
+    cx.globalAlpha = Math.min(1, (NOM - (now - t0)) / 250);
+    cx.fillStyle = couleurs[s.equipe].bg; cx.fillRect(b.x0, b.y0, lw, lh);
+    cx.strokeStyle = COULEURS.contour; cx.lineWidth = 1; cx.strokeRect(b.x0 + 0.5, b.y0 + 0.5, lw - 1, lh - 1);   // cerné : le chandail blanc se lit sur la glace
+    cx.fillStyle = couleurs[s.equipe].ink;
+    if (s.badge) { cx.font = BADGE_POLICE; cx.fillText(s.badge, b.x0 + 5, b.y0 + 9); cx.font = NOM_POLICE; }
+    cx.fillText(mot, b.x0 + 5 + bw, b.y0 + 8);
+    cx.globalAlpha = 1;
+  }
 }
 /* Le radar : toute la glace, en petit, dans le coin du bas à droite (du haut, au doigt) ; debout ou couchée, comme l'écran. */
 const RADAR_VOIT = 0.85;   // l'écran montre déjà cette part de la longueur de la glace : le radar ne dirait rien de plus, il cacherait un coin
@@ -2921,6 +3028,9 @@ function mesurerLEcran(entrees = null) {
     glace: { x0: Math.max(0, Math.min(...coins.map(p => p.x))), x1: Math.min(w - res, Math.max(...coins.map(p => p.x))) },
     boutons: voit ? [...dg.querySelectorAll('.sg-rond')].map(rect) : [], pouce: !doigt && TACTILE && !rideau && !enReprise(),
     anneau: { x0: POUCE.x - 48, y0: h - POUCE.bas - 48, x1: POUCE.x + 48, y1: h - POUCE.bas + 48 },
+    arret: !!etat.arret, actif: etat.controles[etat.humains[0]] || null, porteurId: R.porteur || null, prises: prisesDeLImage,
+    noms: nomsPoses, sansPlace: nomsSansPlace, attendus: [...nomsAMontrer.keys()], obstacles: obstaclesDesNoms,
+    pres: (() => { const q = nomsPoses.map(n => etat.patineurs.find(p => p.id === n.id)).filter(Boolean); return q.some(p => Math.abs(p.x) > LIGNE_BUT - 8 && Math.abs(p.y) < 8); })(),
     porteur: (etat.patineurs.find(p => p.id === R.porteur) || {}).nom || null, barre: (() => { const b = el.querySelector('.sg-porteur'); return b && b.textContent ? { mot: b.textContent, ...rect(b.firstElementChild || b) } : null; })() });
   if (m.length > 4000) m.splice(0, m.length - 4000);
 }
@@ -2982,6 +3092,9 @@ export function ecranDuJeu(etat, { reprise = null, debut = null } = {}) {
  */
 let H = null;
 let porteurVu = null;   // le dernier porteur de la rondelle, pour la barre du bas
+const nomsAMontrer = new Map();   // les noms à montrer sur la glace : id → l'heure de la prise ou du changement
+let actifsVus = {};       // le joueur que chaque humain dirigeait à l'image d'avant
+let nomsPoses = [], nomsSansPlace = [], obstaclesDesNoms = null, prisesDeLImage = [];   // pour les juges (`mesurerLEcran`)
 function hud() {
   const M = etat.match;
   if (!H || H.el !== el || !H.T.isConnected) {
