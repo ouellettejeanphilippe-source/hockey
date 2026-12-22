@@ -44,7 +44,7 @@ export function lignesADire(F, f) {
   return l;
 }
 export function grosADire(F, f) {
-  const M = f.etat.match, S = f.suivi, l = [], deux = (genre, cle, titre, rangs) => l.push({ genre, cle: `${genre}:${cle}`, titre, rangs });
+  const M = f.etat.match, S = f.suivi, l = [], deux = (genre, cle, titre, rangs) => { if (rangs.some(([, a, b]) => a || b)) l.push({ genre, cle: `${genre}:${cle}`, titre, rangs }); };   // tout à zéro ne dit rien
   const genre = f.etat.arret ? f.etat.arret.genre : '', punis = eq => M.penalites.filter(p => p.equipe === eq && p.avantage !== 0).length;
   if (genre === 'punition' && S && punis('A') !== punis('B')) deux('an', `${S.an.A.occ}-${S.an.B.occ}`, 'Avantage numérique', [['Buts', S.an.A.buts, S.an.B.buts], ['Occasions', S.an.A.occ, S.an.B.occ]]);
   if (genre === 'periode' && S && S.tirs.length) {

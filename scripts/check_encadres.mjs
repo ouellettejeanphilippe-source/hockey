@@ -17,7 +17,7 @@ import { shard } from './lib/shards.mjs';
 import { clubDeGlace } from './lib/clubs_glace.mjs';
 import { nouveauMatch, avancer, figer, surGlace, enEchappee, penalisesDe, trioALaRemise } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { RYTHME, nouvelleFile, choisir, montrer, placeDe, seTouchent, encadre } from '../js/glace-encadres.js';
+import { RYTHME, nouvelleFile, grosADire, choisir, montrer, placeDe, seTouchent, encadre } from '../js/glace-encadres.js';
 
 const DT = 1 / 60;
 const club = (saison, tag) => { const e = shard(saison); return clubDeGlace(tag, e.byTeam[tag], e.players); };
@@ -81,6 +81,16 @@ exiger('le gros est parti quand la rondelle tombe', !fautes.chute.length, fautes
 exiger('rien pendant une échappée, une bagarre, les tirs de barrage', !fautes.ailleurs.length, fautes.ailleurs.slice(0, 3).join(' ; '));
 exiger('le trio annoncé est celui qui saute sur la glace', trios > 0 && !fautes.verite.some(x => /promis/.test(x)), `${trios} annoncés ; ${fautes.verite.filter(x => /promis/.test(x)).slice(0, 2).join(' ; ')}`);
 exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.test(x)), fautes.verite.slice(0, 3).join(' ; '));
+
+/* ---------- tout à zéro, rien à dire (JP, 22 déc. 2026) ---------- */
+{
+  const e = match('zero'), zero = { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } };
+  e.arret = { genre: 'punition', reste: 3 }; e.match.penalites = [{ equipe: 'A', avantage: 120, reste: 120 }];
+  const dire = (an, trio) => grosADire(nouvelleFile(), { etat: e, suivi: { tirs: [], an }, nom: id => id, quand: () => '', trio }).map(c => c.genre);
+  exiger('un encadré tout à zéro ne sort pas : rien', !dire(zero, () => null).length, dire(zero, () => null).join());
+  exiger('… ou un autre prend sa place', dire(zero, eq => (eq === 'A' ? 1 : null)).join() === 'trio', dire(zero, eq => (eq === 'A' ? 1 : null)).join());
+  exiger('une seule valeur au-dessus de zéro, il sort', dire({ ...zero, B: { occ: 1, buts: 0 } }, () => null).join() === 'an');
+}
 
 /* ---------- la place ---------- */
 const rond = (x, y) => ({ x0: x - 36, y0: y - 36, x1: x + 36, y1: y + 36 });
