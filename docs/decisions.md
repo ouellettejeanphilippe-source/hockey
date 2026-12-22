@@ -5276,6 +5276,61 @@ Une revue jouée de Sur glace (un critique, cinq matchs au doigt) a posé trois 
 
 **2. Apprendre les gestes : des leçons à l'entraînement, et un rappel** (JP : *leçons à l'entraînement + rappel*). L'entraînement devient cinq leçons de 20 s : patiner, passer, tirer (et le tir sur réception), la mise en échec, la mise au jeu. Chacune se réussit par le geste lui-même. Elles sont offertes au tout premier match (« Apprendre d'abord » / « Jouer ») : c'est l'« entraînement guidé » déjà décidé. Au premier match, trois gestes **dessinés** sur la glace à la première mise au jeu : des pictogrammes, pas des phrases (JP ne veut pas de texte par-dessus le jeu), effacés au premier geste réussi, pour les deux façons de jouer au doigt (boutons, une main). La revue avait trouvé : à une main, ni bouton ni invite ; sans toucher, on lit « MISE EN JEU · TROP TARD » ; l'explication des commandes était à 5 899 px de défilement dans la pause, sous une fiche de physique. Le mot des commandes monte en tête de l'onglet, selon l'appareil.
 
+**La foule au but des visiteurs** (JP, 21 déc. 2026, sur #641 : *au but de l'équipe qui visite, la foule de l'équipe qui reçoit ne se lève pas* ; 4.247.0). La glace garde trois foules : assise ; au but des locaux, eux et les neutres debout ; au but des visiteurs, leurs seuls partisans debout, les locaux restent assis. Le gémissement, au son, existait déjà. Avant, la foule des locaux sautait à tous les buts.
+
 **3. Confié à un autre agent** : le nom du porteur dans la barre du bas, plus sur la glace ; le radar ; les boutons en La télé ; le sommaire ; les textes de clavier au téléphone ; les homonymes.
 
 **L'ordre** : ce qui est prêt, le domicile, les leçons et les gestes dessinés, puis la série et la saison courte ; une PR prête chacun, avec captures 390 × 844, et ce qui n'a pas été joué à la main, dit.
+
+## Sur glace : le dé des deux, le dé de chaque club, ses verrous, et choisir son côté (21 déc. 2026, demandes de JP)
+
+JP : *« Sur glace possible de random les deux ou juste un et choisir side »*, puis *« Pouvoir bloquer année, club, décennie »*.
+
+**Avant** (4.252.0), un seul dé, en bas du pas des clubs (Y à la manette), et il ne tirait que l'adversaire. **Maintenant**, au pas des clubs :
+
+- **un dé au coin de chaque plaque**, pour n'en tirer qu'un en gardant l'autre ;
+- **le dé des deux** (« Les deux »), qui tire les deux clubs d'un coup ;
+- **« Côté »** : comme dans NHL 94, « Toi » passe à l'autre club sans qu'on rechoisisse les clubs. Ta stratégie, tes trios et tes verrous suivent le club. La bascule Domicile / Visiteur (#641) reste et vaut pour toi ;
+- **trois verrous sous chaque saison** : Année, Club, Décennie. Le cadenas se voit sur ce qui est tenu. Un toucher pose ou enlève le verrou, et il se garde d'un match à l'autre ;
+- **« Même année »** : les deux clubs dans une saison commune. C'est le match d'époque. Le dé des deux tire une saison commune, le dé d'un club tire dans la saison de l'autre, et la saison qui tourne d'un côté fait tourner l'autre.
+
+**Le tirage, honnête** : une saison au hasard parmi celles que les verrous laissent, chacune à chances égales (pas de poids par époque), puis un club au hasard parmi les clubs complets de cette saison, chacun à chances égales. Jamais le club-saison d'en face, et un dé change toujours quelque chose. Les verrous ne contraignent que le club qui les porte, au dé de ce club comme au dé des deux :
+
+- **l'année tenue** : un autre club de cette saison ;
+- **le club tenu** : une autre saison de cette franchise, sous le nom qu'elle portait (js/franchises.js). Les Nordiques de 1985 et l'Avalanche de 2001 sont une même franchise, comme les Golden Seals et les Barons. Un code hors des franchises reste lui-même. Tourner la saison d'un club suit aussi sa franchise : avant, Québec devenait le premier club de la liste en 1995-96 ; maintenant, c'est le Colorado ;
+- **la décennie tenue** : n'importe quel club de ces dix saisons (neuf dans les années 2000, sans le lock-out) ;
+- **l'année et la décennie** ne se tiennent pas ensemble : poser l'une enlève l'autre ;
+- **l'année et le club tenus** (ou le club et « même année ») : il n'y a rien à tirer. Le dé de ce club s'éteint et le dit.
+
+**Les touches.** Clavier : D tire le club où l'on est (sa plaque, sa saison, ses verrous), sinon les deux ; X change de côté. Manette : Y fait ce que fait D, X change de côté. Chaque pas tient sans défiler à 390 × 844, et chaque cible fait 44 px. Il a fallu grandir deux cibles qui ne les faisaient pas déjà : le bouton Entraînement (36 px de haut) et les flèches de la stratégie (36 px de large). Il a aussi fallu resserrer d'un cheveu les lignes du papillon (30 → 28 px).
+
+**« Side », le bout de glace qu'on attaque en première période** : faisable, mais pas en une ligne sûre. Il faut retourner les deux sens d'attaque, puis replacer la mise en jeu d'ouverture, que le moteur a déjà posée. C'est le terrain de l'agent de la physique et de celui des caméras (V39), et le réglage « Vers le haut » décide déjà comment on la voit. Pas codé : JP décide.
+
+Juges : `scripts/check_glace_des.mjs` (dans `tout.mjs` : les saisons que chaque verrou laisse, les franchises, le dé éteint) et `scripts/essai_glace_des.mjs` (dans un navigateur : la place, chaque dé, chaque verrou, le côté, « même année », les touches, la garde).
+## Le 82-0 relu : le conseil du bilan, le format de chaque mode, le plafond qu'on ne montre plus (21 déc. 2026, une revue jouée)
+
+**Le cadre.** JP dit le 82-0 « fait » : un critique l'a rejoué à 390 × 844, et on n'a corrigé que des fautes et la lisibilité. Aucune règle ni aucun chiffre du moteur n'a changé.
+
+**Le conseil du bilan était un défaut, pas un hasard.** La phrase d'en-tête (`conseilDuBilan`, js/recit.js) nommait le trio au plus bas % de conversion à forces égales parmi les trios 1 à 3. Mesuré sur 32 saisons (8 vrais clubs, 4 graines, 82 matchs), elle nommait le 1er, le 2e et le 3e trio 2, 7 et 23 fois, même un 3e trio au-dessus de la ligue (COL 10,3 % contre 7,7 % pour les 3es trios de la ligue) : un 3e trio tire moins bien qu'un 1er, et la règle le lui reprochait. **La règle :** on nomme le trio qui a coûté le plus de buts par rapport à un trio de la ligue au même rang sur autant de tirs, et on dit l'écart. Comparée à la ligue au même rang, la répartition devient 11, 10 et 11. Il faut 30 tirs et au moins un but d'écart ; le 4e trio n'est pas jugé. Le juge : `check_fiches`.
+
+**Le format d'un mode ne déteint pas sur l'autre.** Le 82-0 et Sur table partagent `G.mode`. Après un tournoi de Sur table en Express, la Nouvelle partie du 82-0 s'ouvrait donc en Express. Maintenant chaque mode garde son format et son tirage (`cap82_mode_par_bonus`, js/partie.js `modePour`). Un mode jamais joué part de Complet · Vestiaire. Le juge : `essai_820`.
+
+**Le plafond de finition ne se montre plus.** « Le plafond de finition du jeu » et celui des gardiens (`plafond`, `plafondG`) sont des garde-fous du moteur, pas des choix du joueur : un joueur n'y peut rien et ne sait pas quoi en faire. Ils sont retirés de « Ton impact », des causes d'un match, d'un tir et d'un but. `causesDuMatch` et `causesDeSaison` les rendent avec `{ duJeu: true }`, pour une mesure ; le jeu n'a pas de vue de mise au point.
+
+## Sur glace : ce qui est faux à l'écran, le marqueur, les étoiles, la caméra, les mots, les homonymes, le bâton (21 déc. 2026, la revue au doigt)
+
+**D'où ça vient.** La même revue de Sur glace en ligne (4.243.0), cinq matchs au doigt. Six défauts de cet ordre, tous reproduits et jugés rouges sur main.
+
+**Le marqueur.** Un but dont le dernier toucher était un défenseur (une déviation, un but dans son propre filet) n'avait pas de marqueur : 4 buts sur 9 dans la revue, 5 sur 59 dans douze matchs de l'IA. Comme au hockey, il va au dernier attaquant qui a touché la rondelle depuis la mise en jeu (`parEquipe`, js/physique.js), sans passe : le fil des passes est coupé quand l'autre club touche la rondelle.
+
+**Les trois étoiles : le gardien qui vole le match.** Un arrêt valait 0,5 et un but 3 : six arrêts valaient un but, et un gardien prenait la première étoile dans 9 matchs sur 12, même le perdant qui en accordait trois. **La formule** (`ETOILES`, js/physique.js) : un but 3, une passe 2, un tir 0,3, une mise en échec 0,2, un tir bloqué 0,2 ; un arrêt 0,15. Le gardien qui **vole le match**, vainqueur, et un jeu blanc (+5) ou au moins 93 % d'arrêts sur 20 tirs ou plus (+4). Sans vol, il peut être deuxième ou troisième, jamais premier. Douze matchs de l'IA : 3 premières étoiles à un gardien, trois jeux blancs. Les seuils (93 %, 20 tirs) sont les miens : JP peut les régler.
+
+**La caméra La large.** Sa pause disait « Toute la largeur, presque toute la glace ». Debout, elle montre 19,5 m sur 25,9 de large, et nulle part presque toute la glace (21,7 à 38,5 m sur 52). L'intention est écrite (js/glace-camera.js, JP les 1er et 2 nov.) : toute la largeur, *sauf* si un joueur y ferait moins de 36 px (JP, 17 déc.) ; au téléphone debout, la lisibilité l'emporte. La caméra fait ce qui a été décidé ; c'est le texte qui était faux. Elle dit maintenant « Elle suit ton joueur autant que la rondelle » (`LARGE.toi`, 0,6), vrai partout : 8,6 m de déplacement d'un bout à l'autre. `check_camera` mesure désormais chaque promesse de `MOTS_CAMERA`.
+
+**Les mots au téléphone.** La pause disait « (V) », « Y (« Trio ») », et les règles de la glace « X », « B », « Y », « LB » : des touches qu'un téléphone n'a pas. Au doigt sans manette, la pause nomme les boutons à l'écran (Passe, Tir, Harpon, Échec, Changer, Trio) ; les règles prennent leurs mots de l'appareil (`reglesDeLaGlace(TOUCHES_DU_DOIGT)`). Au doigt, on ne patine pas à reculons : la règle du plongeon le dit.
+
+**Les homonymes.** Deux Anderson, deux Smith, deux Howe qu'on ne distinguait ni à la pause ni au sommaire. Quand deux joueurs du match (les deux clubs) ont le même nom de famille, chacun prend l'initiale de son prénom : « D. Sedin », « H. Sedin ». 63 clubs-saisons de la base du CI en ont.
+
+**Le bâton.** Un trait vectoriel noir arrondi, posé sur un dessin au pixel. Il se trace maintenant sur la grille du dessin (un pixel du dessin = `k` px), dans les couleurs du bâton que tiennent les poses dessinées (la garde, la mise en jeu) : le manche bleu nuit et son contour, la lame au trait. Le bois de la planche (`B`), essayé d'abord, faisait changer de bâton un joueur qui passe de la foulée à la garde.
+
+**Les juges.** `check_glace_feuille` (le marqueur, les étoiles ; douze matchs, deux minutes), `check_camera` (les mots des caméras), `essai_glace_feuille` (les mots au doigt, les homonymes, le bâton ; une minute dans Chromium).

@@ -1225,7 +1225,8 @@ if (enabled) {
       const n = await page.evaluate(() => {
         const v = document.querySelector('#resultHost .result-pane[data-volet="ligue"]');
         if (!v) return null;
-        const ec = [...v.querySelectorAll('.niv-table tbody tr td.heros')].map(x => parseFloat(x.textContent));
+        // La virgule (la revue du 82-0, 21 déc. 2026) : « +1,5 » se lit 1,5, pas 1.
+        const ec = [...v.querySelectorAll('.niv-table tbody tr td.heros')].map(x => parseFloat(x.textContent.replace(/\s/g, '').replace('−', '-').replace(',', '.')));
         return {
           rangs: v.querySelectorAll('.niv-table tbody tr').length,
           somme: ec.reduce((a, x) => a + x, 0),

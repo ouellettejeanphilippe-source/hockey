@@ -133,13 +133,24 @@ function lignesGagnees(p, li) {
     return li(`<b>${glyphe(b.ico)} ${esc(b.nom)} ${avant ? `monté : ${avant.nom} →` : 'gagné :'} ${PALIERS[b.palier].nom}</b>${mot}.`, 'bon');
   });
 }
+/*
+ * LES SIGLES SE TOUCHENT (la revue du 82-0, 21 déc. 2026 : « MÉ/M » sans explication) : chaque en-tête des tableaux de la
+ * fiche porte son mot entier en `title`, que le toucher montre (« Un mot se touche », js/game.js).
+ */
+const MOT_DU_SIGLE = {
+  PJ: 'Parties jouées', B: 'Buts', A: 'Passes', PTS: 'Points', '+/M': 'Plus-moins par match', PUN: 'Minutes de punition',
+  'MÉ/M': 'Mises en échec par match', 'TB/M': 'Tirs bloqués par match', 'PTS/M': 'Points par match', 'TG/M': 'Temps de glace par match, en minutes',
+  'BL/M': 'Tirs bloqués par match', 'VOL/M': 'Vols de rondelle par match', 'REV/M': 'Revirements par match', 'PT/M': 'Punitions tirées par match',
+  V: 'Victoires', D: 'Défaites', BL: 'Blanchissages', '%ARR': 'Pourcentage d\'arrêts', MBA: 'Moyenne de buts accordés par match',
+};
+const teteSigle = (k, cls = '') => `<th scope="col"${cls}${MOT_DU_SIGLE[k] ? ` title="${esc(MOT_DU_SIGLE[k])}"` : ''}>${k}</th>`;
 function surLaGlaceHtml(p) {
   if (surTable()) return '';
   const li = (txt, cls = '') => `<li${cls ? ` class="${cls}"` : ''}>${txt}</li>`;
   const lignes = [];
   // FRAGILE (V2.2) : ce que sa vraie saison a de matchs manqués pèse sur ses blessures — le moteur le lit, la fiche le dit.
   const fr = fragiliteDe(p);
-  if (fr >= FRAGILE_DES) lignes.push(li(`Il n'a joué que ${p.gp || 0} matchs sur ${matchsDeSaSaison(p)} dans sa vraie saison : il se blesse environ ${Math.round(fr)} fois plus qu'un joueur qui les a tous joués.`, 'prix'));
+  if (fr >= FRAGILE_DES) lignes.push(li(`Il n'a joué que ${p.gp || 0} match${(p.gp || 0) > 1 ? 's' : ''} sur ${matchsDeSaSaison(p)} dans sa vraie saison : il se blesse environ ${Math.round(fr)} fois plus qu'un joueur qui les a tous joués.`, 'prix'));
   if (p.p === 'G') {
     // SON BADGE (V2.3) : le canal que son % d'arrêts ne porte pas, avec le chiffre net que le moteur joue (`netBadgeGardien`).
     const b = badgesDe(p)[0], n = suiteLibreDe(p);
@@ -170,7 +181,7 @@ function surLaGlaceHtml(p) {
     const cout = coutDuCoup(p).toFixed(2).replace('.', ',');
     // SES BLESSURES AUSSI (V2.3) : le moteur les lit sur cette même carrure (`blessureDuPhysique`).
     const bl = Math.round(Math.abs(blessureDuPhysique(p) - 1) * 100);
-    lignes.push(li(c.ico === '🪨' ? `<b>${c.ico} ${c.mot}</b> : un coup reçu ne lui coûte que ${cout} jambe (${String(COUP_JAMBES).replace('.', ',')} à un joueur moyen), il se blesse ${bl} % moins, et le jeu physique de sa ligne rapporte.` : `<b>${c.ico} ${c.mot}</b> : un coup reçu lui coûte ${cout} jambes (${String(COUP_JAMBES).replace('.', ',')} à un joueur moyen), il se blesse ${bl} % plus, et sa ligne prend des punitions en rentre-dedans.`, c.ico === '🪨' ? 'bon' : 'prix'));
+    lignes.push(li(c.ico === '🪨' ? `<b>${c.ico} ${c.mot}</b> : un coup reçu ne lui retire que ${cout} point${coutDuCoup(p) >= 2 ? 's' : ''} de jambes sur 100 (${String(COUP_JAMBES).replace('.', ',')} à un joueur moyen), il se blesse ${bl} % moins, et le jeu physique de sa ligne rapporte.` : `<b>${c.ico} ${c.mot}</b> : un coup reçu lui retire ${cout} point${coutDuCoup(p) >= 2 ? 's' : ''} de jambes sur 100 (${String(COUP_JAMBES).replace('.', ',')} à un joueur moyen), il se blesse ${bl} % plus, et sa ligne prend des punitions en rentre-dedans.`, c.ico === '🪨' ? 'bon' : 'prix'));
   }
   return lignes.length ? `<ul class="glace">${lignes.join('')}</ul>` : '';
 }
@@ -185,14 +196,14 @@ function profilMesure(p) {
     const svLigue = 1 - (pctTir || 10.5) / 100;
     const ecart = ((p.sv ?? svLigue) - svLigue) * 1000;
     return `<div class="profil-grid">
-      ${cell('ARRÊTS', (ecart >= 0 ? '+' : '') + ecart.toFixed(1), `Millièmes d'arrêts au-dessus de sa ligue en ${p.s} (${(svLigue * 1000).toFixed(0)}).`)}
-      ${cell('CHARGE', ((p.sa || 0) / gp).toFixed(1), 'Lancers vus par match.')}
+      ${cell('ARRÊTS', (ecart >= 0 ? '+' : '') + ecart.toFixed(1).replace('.', ','), `Millièmes d'arrêts au-dessus de sa ligue en ${p.s} (${(svLigue * 1000).toFixed(0)}).`)}
+      ${cell('CHARGE', ((p.sa || 0) / gp).toFixed(1).replace('.', ','), 'Lancers vus par match.')}
       ${cell('DÉPARTS', p.gp, 'Matchs joués — un partant se reconnaît autant à sa charge qu\'à son pourcentage.')}
     </div>`;
   }
 
   const est_D = p.p === 'D';
-  const r = (x) => x.toFixed(2);
+  const r = (x) => x.toFixed(2).replace('.', ',');
   const vol = (p.sh || 0) / gp / (est_D ? (shD || 1.35) : (shF || 1.75));
   const dur = (p.pim || 0) / gp / (pimF || 0.90);
 
@@ -209,7 +220,7 @@ function profilMesure(p) {
   <div class="profil-grid">
     ${m ? cell('DIFFÉRENTIEL', pmMatch(m.diff82, 82), `Son +/- par match, corrigé à moitié de celui de son club — un bon joueur d'un mauvais club n'est pas puni deux fois.`) : ''}
     ${m && m.dn82 != null ? cell('DÉSAVANTAGE', Math.round(m.dn82), `Points en désavantage numérique par 82 matchs : qui tue les punitions.`) : ''}
-    ${p.toi ? cell('MINUTES', `${p.toiE ? '≈ ' : ''}${Number(p.toi).toFixed(1)}`, p.toiE ? 'Temps de glace par match, en minutes, estimé : la ligue ne le comptait pas avant 1997-98.' : 'Temps de glace par match, en minutes.') : ''}
+    ${p.toi ? cell('MINUTES', `${p.toiE ? '≈ ' : ''}${Number(p.toi).toFixed(1).replace('.', ',')}`, p.toiE ? 'Temps de glace par match, en minutes, estimé : la ligue ne le comptait pas avant 1997-98.' : 'Temps de glace par match, en minutes.') : ''}
     ${cell('PUN / MATCH', r(dur), `Minutes de punition par match, sur le régulier moyen de ${p.s} : c'est ce qui décide de ses punitions${p.ht != null ? ` · ${p.ht} mises en échec par match` : ''}.`)}
   </div>`;
 }
@@ -370,8 +381,8 @@ function grilleSim(p, S) {
       + cellStat('ARR', S.SV || 0) + cellStat('TIRS', S.SA || 0) + (S.DQ === undefined ? '' : cellStat('DQ', S.DQ));
   }
   return cellStat('PJ', S.GP || 0) + cellStat('B', S.G || 0) + cellStat('A', S.A || 0) + cellStat('PTS', S.PTS || 0, true)
-    + cellStat('PTS/M', S.GP ? ((S.PTS || 0) / S.GP).toFixed(2) : '—') + cellStat('+/M', pmMatch(S.PM || 0, S.GP || 0))
-    + cellStat('PUN', S.PIM || 0) + cellStat('L', S.SH || 0) + cellStat('%', S.SH ? (100 * (S.G || 0) / S.SH).toFixed(1) : '—')
+    + cellStat('PTS/M', S.GP ? ((S.PTS || 0) / S.GP).toFixed(2).replace('.', ',') : '—') + cellStat('+/M', pmMatch(S.PM || 0, S.GP || 0))
+    + cellStat('PUN', S.PIM || 0) + cellStat('L', S.SH || 0) + cellStat('%', S.SH ? (100 * (S.G || 0) / S.SH).toFixed(1).replace('.', ',') : '—')
     + (S.PPG === undefined ? '' : cellStat('BAN', S.PPG)) + (S.Inj ? cellStat('RATÉS', S.Inj) : '')
     // Oct. 2026 : ce que les feuilles comptent de plus (les compteurs sim* d'une saison d'un coup ne les ont pas).
     + (S.TOI === undefined ? '' : cellStat('TG/M', S.GP && S.TOI ? virgule((S.TOI / S.GP).toFixed(1)) : '—'))
@@ -431,9 +442,9 @@ export function showPlayerModal(p, opts = {}) {
   // LE DÉTAIL SE REPLIE (S71) : le profil mesuré, le temps de glace, les
   // mises en échec, les mises au jeu — là pour qui les cherche.
   // Le reste de sa vraie saison (1.0, C2 : le MJ % ne joue pas dans la saison ; il est parti), au verso avec ses saisons.
-  const reste = p.p === 'G' ? [] : [['PTS/M', st.ppgStr], ['TG/M', p.toi ? `${p.toiE ? '≈ ' : ''}${Number(p.toi).toFixed(1)}` : '—'], ...(p.ht != null ? [['MÉ/M', p.ht]] : []),
+  const reste = p.p === 'G' ? [] : [['PTS/M', virgule(st.ppgStr)], ['TG/M', p.toi ? `${p.toiE ? '≈ ' : ''}${virgule(Number(p.toi).toFixed(1))}` : '—'], ...(p.ht != null ? [['MÉ/M', virgule(p.ht)]] : []),
     // Ce que la ligue compte depuis 2005-06 (les blocs, les vols, les revirements) et 2009-10 (les punitions tirées) ; rien avant, jamais l'estimation du moteur.
-    ...(p.bl != null ? [['BL/M', p.bl]] : []), ...(p.tk != null ? [['VOL/M', p.tk]] : []), ...(p.gv != null ? [['REV/M', p.gv]] : []), ...(p.pd != null ? [['PT/M', virgule(Number(p.pd).toFixed(2))]] : [])];
+    ...(p.bl != null ? [['BL/M', virgule(p.bl)]] : []), ...(p.tk != null ? [['VOL/M', virgule(p.tk)]] : []), ...(p.gv != null ? [['REV/M', virgule(p.gv)]] : []), ...(p.pd != null ? [['PT/M', virgule(Number(p.pd).toFixed(2))]] : [])];
   // 1.0 (J2-5) : au bureau, la colonne de droite était vide sous deux lignes ; le détail s'y ouvre de lui-même.
   const cotes = lesCotes(p);
   const coteHtml = cotes ? `<div class="section-label">Ses cotes sur 20, dans sa saison</div><div class="radar-boite">${radarHtml(cotes)}</div>` : '';
@@ -534,10 +545,10 @@ export function showPlayerModal(p, opts = {}) {
     : [sim.GP || 0, sim.G || 0, sim.A || 0, sim.PTS || 0, sixieme === '+/M' ? pmMatch(sim.PM || 0, sim.GP || 0) : '—', sim.PIM || 0];
   const enOr = G_ ? 1 : tetes.indexOf(cle.u);
   const td = (v, i) => `<td${i === enOr ? ' class="hl"' : ''}>${v}</td>`;
-  const statsCarte = `<div class="cjv-table-wrap"><table class="cjv-table cjv-saisons"><thead><tr><th scope="col">Saison</th>${tetes.map((t, i) => `<th scope="col"${i === enOr ? ' class="hl"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>
+  const statsCarte = `<div class="cjv-table-wrap"><table class="cjv-table cjv-saisons"><thead><tr><th scope="col">Saison</th>${tetes.map((t, i) => teteSigle(t, i === enOr ? ' class="hl"' : '')).join('')}</tr></thead><tbody>
     <tr><th scope="row">${esc([p.s, p.t].filter(Boolean).join(' '))}</th>${vraie.map(td).join('')}</tr>
     ${chezToi ? `<tr><th scope="row">${esc(opts.team ? teamLabel(opts.team) : opts.sim === 'series' ? 'Séries' : 'Chez toi')}</th>${chezToi.map(td).join('')}</tr>` : ''}
-  </tbody></table></div>${reste.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${reste.map(([k]) => `<th scope="col">${k}</th>`).join('')}</tr></thead><tbody><tr>${reste.map(([, v]) => `<td>${v}</td>`).join('')}</tr></tbody></table></div>` : ''}`;
+  </tbody></table></div>${reste.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${reste.map(([k]) => teteSigle(k)).join('')}</tr></thead><tbody><tr>${reste.map(([, v]) => `<td>${v}</td>`).join('')}</tr></tbody></table></div>` : ''}`;
   const etiquettes = `${traitTags(p, true)}${surTable() && !apres ? '' : identiteTag(p, true) + zoneTag(p) + coachTag(p)}${realTag(p)}`;
   const milieuVerso = `${statsCarte}
     ${roles ? `<div class="fc-sec">Ce qu'il sait faire</div><div class="fiche-profils">${roles}</div>` : ''}
@@ -660,6 +671,8 @@ function brancherRetournement(carte) {
   // Toucher la carte, l'une ou l'autre face, ou « ↻ » : elle tourne.
   carte.addEventListener('click', ev => {
     if (ev.target.closest('a, details, summary') || (ev.target.closest('button') && !ev.target.closest('.cj-retourner'))) return;
+    // Un sigle du verso se touche pour son mot (« Un mot se touche », js/game.js) : la carte ne tourne pas sous le doigt.
+    if (ev.target.closest('.cjv-table th[title]')) return;
     if (!ev.target.closest('.fc-face, .cj-retourner')) return;
     retourner();
   });
@@ -784,7 +797,7 @@ function showTeamModal(t, mode = 'saison') {
     <td class="left"><div class="team-cell">${lienJoueur(p, t, mode, `<span>${esc(p.n)}</span>`)}</div></td>
     <td class="sub-cell">G</td>
     <td class="stat">${S.GP || 0}</td><td class="stat heros">${S.W || 0}</td><td class="stat">${S.L || 0}</td><td class="stat">${S.OTL || 0}</td>
-    <td class="stat">${((S.GA || 0) / Math.max(1, S.GP || 1)).toFixed(2)}</td><td class="stat">${S.SA ? pct3(S.SV / S.SA) : '—'}</td>
+    <td class="stat">${((S.GA || 0) / Math.max(1, S.GP || 1)).toFixed(2).replace('.', ',')}</td><td class="stat">${S.SA ? pct3(S.SV / S.SA) : '—'}</td>
     <td class="stat">${S.SO || 0}</td></tr>`;
 
   const journal = mode === 'series' ? (t.poJournal || []) : (t.journal || []);

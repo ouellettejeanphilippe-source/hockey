@@ -532,7 +532,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
         ? table('Pointeurs', M.pointeurs, ['B', 'A', 'PTS'], x => [x.B, x.A, `<b>${x.B + x.A}</b>`])
           + table('Sans la rondelle', M.physiques, ['MÉ', 'Vols'], x => [x['MÉ'], x.vols])
           + table('Gardiens', M.gardiens, ['ARR', 'BA'], x => [`<b>${x.arrets}</b>`, x.alloues])
-          + `<p class="tr-note">Cumulé sur les ${M.matchs} match${M.matchs > 1 ? 's' : ''} joués, séries comprises.</p>`
+          + `<p class="tr-note">Cumulé sur ${M.matchs > 1 ? `les ${M.matchs} matchs joués` : 'le match joué'}, séries comprises.</p>`
         : '<p class="tr-note">Aucun match joué pour l\'instant.</p>';
       return;
     }

@@ -62,7 +62,32 @@ export function migrer() {
 export const partieActive = () => { const ix = lireIndex(); return ix.parties.find(p => p.id === ix.actif) || null; };
 const lirePartie = id => (id ? lire(cle(id)) : null);
 export const lirePartieActive = () => { const a = partieActive(); return a ? lirePartie(a.id) : null; };
-export const derniereDuGenre = g => lireIndex().parties.filter(p => p.genre === g).sort((a, b) => b.maj - a.maj)[0] || null;
+
+/*
+ * UNE PARTIE VIDE (la revue du 21 déc. 2026 : quatre ouvertures de Sur table, « Parties · 5 », et au-delà de 24 la plus
+ * vieille VRAIE partie effacée). Vide : rien n'y est pigé, ni saison ni tournoi joués ; le renfort de l'Express, posé par le
+ * jeu, n'est pas une pige. Une telle partie ne compte pas : elle se réutilise, elle n'en chasse jamais une vraie, et une
+ * vieille, qui n'est ni l'active ni une copie, se nettoie au démarrage (`nettoyerLesFantomes`).
+ */
+const sansPige = data => !!data && typeof data === 'object' && !data.partie && !data.tournoi
+  && !Object.values(data.roster || {}).some(p => p && !p._renfort);
+export function estVide(p) {
+  if (!p || p.copie || p.importee || p.genre === 'rogue') return false;
+  if (p.resume && p.resume.vierge) return true;
+  const data = lirePartie(p.id);
+  return !data || sansPige(data);
+}
+/* Le plafond de l'index : les vides partent d'abord ; une vraie ne part que pour faire place à une vraie (`garde`). */
+function tenirLePlafond(ix, garde, pourUneVraie) {
+  while (ix.parties.length > MAX_PARTIES) {
+    const autres = ix.parties.filter(p => p.id !== garde).sort((x, y) => x.maj - y.maj);
+    const v = autres.find(estVide) || (pourUneVraie ? autres.find(p => !p.copie) || autres[0] : null);
+    if (!v) break;
+    ix.parties = ix.parties.filter(p => p.id !== v.id);
+    if (ix.actif === v.id) ix.actif = garde;
+    try { localStorage.removeItem(cle(v.id)); } catch { /* ignore */ }
+  }
+}
 
 export function ecrirePartieActive(data, resume = null) {
   const ix = lireIndex();
@@ -77,31 +102,42 @@ export function ecrirePartieActive(data, resume = null) {
   a.maj = Date.now();
   if (resume) a.resume = resume;
   ecrire(cle(a.id), data);
+  // La partie devient vraie (une première pige) : c'est là, et là seulement, qu'elle peut pousser une vieille vraie dehors.
+  tenirLePlafond(ix, a.id, !sansPige(data));
   ecrireIndex(ix);
 }
 
 export function nouvellePartie(genre, titre = null) {
   const ix = lireIndex();
-  const a = ix.parties.find(p => p.id === ix.actif);
-  let rien = false; try { rien = !localStorage.getItem(cle(a ? a.id : '')); } catch { /* ignore */ }
-  if (a && ((a.resume && a.resume.vierge) || rien)) {
+  // Une partie vide se réutilise, l'active d'abord, sinon n'importe laquelle : commencer ne fait jamais naître une deuxième vide.
+  const a = [ix.parties.find(p => p.id === ix.actif), ...ix.parties].find(p => p && estVide(p));
+  if (a) {
     try { localStorage.removeItem(cle(a.id)); } catch { /* ignore */ }
-    a.genre = genre; a.titre = titre || GENRES[genre].nom; a.maj = Date.now(); a.resume = null;
+    a.genre = genre; a.titre = titre || GENRES[genre].nom; a.maj = Date.now(); a.resume = { vierge: true };
+    ix.actif = a.id;
     ecrireIndex(ix);
     return a.id;
   }
   const id = idNeuf();
-  ix.parties.push({ id, genre, titre: titre || GENRES[genre].nom, cree: Date.now(), maj: Date.now(), resume: null });
+  ix.parties.push({ id, genre, titre: titre || GENRES[genre].nom, cree: Date.now(), maj: Date.now(), resume: { vierge: true } });
   ix.actif = id;
-  while (ix.parties.length > MAX_PARTIES) {
-    const vieilles = ix.parties.filter(p => p.id !== id && !p.copie).sort((x, y) => x.maj - y.maj);
-    const v = vieilles[0] || ix.parties.filter(p => p.id !== id).sort((x, y) => x.maj - y.maj)[0];
-    if (!v) break;
-    ix.parties = ix.parties.filter(p => p.id !== v.id);
-    try { localStorage.removeItem(cle(v.id)); } catch { /* ignore */ }
-  }
+  // Une partie neuve est vide : elle ne chasse aucune vraie (au-delà du plafond, l'index attend sa première pige).
+  tenirLePlafond(ix, id, false);
   ecrireIndex(ix);
   return id;
+}
+
+/*
+ * LES FANTÔMES DÉJÀ NÉS (avant le 21 déc. 2026, chaque « Commencer » de Sur table en laissait un) : au démarrage, chaque
+ * partie vide qui n'est ni l'active ni une copie quitte l'index. Une partie où l'on a pigé ne bouge pas. Rend combien.
+ */
+export function nettoyerLesFantomes() {
+  const ix = lireIndex(), partent = ix.parties.filter(p => p.id !== ix.actif && estVide(p));
+  if (!partent.length) return 0;
+  ix.parties = ix.parties.filter(p => !partent.includes(p));
+  for (const p of partent) { try { localStorage.removeItem(cle(p.id)); } catch { /* ignore */ } }
+  ecrireIndex(ix);
+  return partent.length;
 }
 
 export function activer(id) {
