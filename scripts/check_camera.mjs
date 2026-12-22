@@ -16,8 +16,9 @@
  *
  *   node scripts/check_camera.mjs        (CAMERA_MATCHS, 2 par défaut ; vingt secondes)
  */
+import { readFileSync } from 'node:fs';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, premiersArrives, L } from '../js/physique.js';
+import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, premiersArrives, L, W } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { geometrie, cadrer, poser, travers, enLong, versGlace, angleEcran, auSol, pouces, cameraPour, zoomPour, champ, CAMERAS } from '../js/glace-camera.js';
 
@@ -115,4 +116,29 @@ borne('au téléphone debout, La 94 : m devant le porteur, médiane (15,7 à 53 
 borne('au téléphone debout, La 94 : le défilement à la pointe, écran/s (La large : 0,20)', 9.5 * R94('téléphone debout').k * geometrie('debout', 1).cos / 844, 0.22, 0.6);
 exiger('au téléphone debout, La 94 a moins d\'à-coups que La large', centile(R94('téléphone debout').acc, 0.99) <= centile(RL('téléphone debout').acc, 0.99), `${f1(centile(R94('téléphone debout').acc, 0.99))} contre ${f1(centile(RL('téléphone debout').acc, 0.99))}`);
 exiger('au téléphone debout, La télé n\'est pas offerte', cameraPour('tele', VUES['téléphone debout']) === '94', '');
+
+// CE QUE LA PAUSE DIT DE CHAQUE CAMÉRA EST VRAI (la revue du 21 déc. 2026 : « La large : toute la largeur », 19,5 m sur 25,9
+// debout). Le mot de js/sur-glace.js (`MOTS_CAMERA`), lu dans la source ; chaque promesse qu'il fait, mesurée dans chaque vue.
+const source = readFileSync(new URL('../js/sur-glace.js', import.meta.url), 'utf8');
+const MOTS = Object.fromEntries([...source.match(/const MOTS_CAMERA = \{([^}]*)\}/)[1].matchAll(/(\w+): '((?:[^'\\]|\\.)*)'/g)].map(m => [m[1], m[2]]));
+const PROMESSES = [
+  [/toute la largeur/i, 'montre toute la largeur de la glace', (nom, vn) => RL(vn) && R[`${vn}|${nom}|1`].champ.large >= W - 0.1, (nom, vn) => `${f1(R[`${vn}|${nom}|1`].champ.large)} m sur ${f1(W)}`],
+  [/(?<!presque )toute la (glace|longueur)/i, 'montre toute la longueur', (nom, vn) => R[`${vn}|${nom}|1`].champ.long >= L - 0.1, (nom, vn) => `${f1(R[`${vn}|${nom}|1`].champ.long)} m sur ${f1(L)}`],
+  [/presque toute la (glace|longueur)/i, 'montre presque toute la longueur (85 % au moins)', (nom, vn) => R[`${vn}|${nom}|1`].champ.long >= 0.85 * L, (nom, vn) => `${f1(R[`${vn}|${nom}|1`].champ.long)} m sur ${f1(L)}`],
+  [/suit ton joueur/i, 'suit ton joueur', (nom, vn) => suitTonJoueur(nom, VUES[vn]) >= 2, (nom, vn) => `elle bouge de ${f1(suitTonJoueur(nom, VUES[vn]))} m quand ton joueur passe d'un bout à l'autre`],
+];
+/* La caméra, la rondelle immobile au centre, ton joueur à 8 m d'un bout puis de l'autre (en long : en travers, la glace
+ * tient déjà toute à l'écran couché) : de combien elle se déplace, en m. */
+function suitTonJoueur(nom, v) {
+  const e = nouveauMatch({ graine: 'camera-toi', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  e.mej = null; Object.assign(e.rondelle, { x: 0, y: 0, vx: 0, vy: 0, porteur: null });
+  const ou = x => { const G = geometrie(CAMERAS[nom].axe, 1), c = { k: 20, x: 0, y: 0, vx: 0, vy: 0, vp: 0, vq: 0 }; poser(c, G, e); for (let i = 0; i < 300; i++) cadrer(c, G, e, v, DT, nom, { toi: { x, y: 0, vx: 0, vy: 0 }, zoom: zoomPour(v) }); return [c.x, c.y]; };
+  const [a, b] = [ou(8), ou(-8)];
+  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+for (const [nom, mot] of Object.entries(MOTS)) for (const [re, quoi, vrai, dit] of PROMESSES) {
+  if (!re.test(mot)) continue;
+  for (const vn of Object.keys(VUES)) if (cameraPour(nom, VUES[vn]) === nom) exiger(`${CAMERAS[nom].nom} (« ${mot} ») ${quoi}, ${vn}`, vrai(nom, vn), dit(nom, vn));
+}
+informer('les mots des caméras', Object.entries(MOTS).map(([k, m]) => `${CAMERAS[k].nom} : ${m}`).join(' · '));
 verdict('Sur glace - les caméras');

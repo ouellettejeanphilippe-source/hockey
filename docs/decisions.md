@@ -5279,3 +5279,20 @@ Une revue jouée de Sur glace (un critique, cinq matchs au doigt) a posé trois 
 **3. Confié à un autre agent** : le nom du porteur dans la barre du bas, plus sur la glace ; le radar ; les boutons en La télé ; le sommaire ; les textes de clavier au téléphone ; les homonymes.
 
 **L'ordre** : ce qui est prêt, le domicile, les leçons et les gestes dessinés, puis la série et la saison courte ; une PR prête chacun, avec captures 390 × 844, et ce qui n'a pas été joué à la main, dit.
+## Sur glace : ce qui est faux à l'écran, le marqueur, les étoiles, la caméra, les mots, les homonymes, le bâton (21 déc. 2026, la revue au doigt)
+
+**D'où ça vient.** La même revue de Sur glace en ligne (4.243.0), cinq matchs au doigt. Six défauts de cet ordre, tous reproduits et jugés rouges sur main.
+
+**Le marqueur.** Un but dont le dernier toucher était un défenseur (une déviation, un but dans son propre filet) n'avait pas de marqueur : 4 buts sur 9 dans la revue, 5 sur 59 dans douze matchs de l'IA. Comme au hockey, il va au dernier attaquant qui a touché la rondelle depuis la mise en jeu (`parEquipe`, js/physique.js), sans passe : le fil des passes est coupé quand l'autre club touche la rondelle.
+
+**Les trois étoiles : le gardien qui vole le match.** Un arrêt valait 0,5 et un but 3 : six arrêts valaient un but, et un gardien prenait la première étoile dans 9 matchs sur 12, même le perdant qui en accordait trois. **La formule** (`ETOILES`, js/physique.js) : un but 3, une passe 2, un tir 0,3, une mise en échec 0,2, un tir bloqué 0,2 ; un arrêt 0,15. Le gardien qui **vole le match**, vainqueur, et un jeu blanc (+5) ou au moins 93 % d'arrêts sur 20 tirs ou plus (+4). Sans vol, il peut être deuxième ou troisième, jamais premier. Douze matchs de l'IA : 3 premières étoiles à un gardien, trois jeux blancs. Les seuils (93 %, 20 tirs) sont les miens : JP peut les régler.
+
+**La caméra La large.** Sa pause disait « Toute la largeur, presque toute la glace ». Debout, elle montre 19,5 m sur 25,9 de large, et nulle part presque toute la glace (21,7 à 38,5 m sur 52). L'intention est écrite (js/glace-camera.js, JP les 1er et 2 nov.) : toute la largeur, *sauf* si un joueur y ferait moins de 36 px (JP, 17 déc.) ; au téléphone debout, la lisibilité l'emporte. La caméra fait ce qui a été décidé ; c'est le texte qui était faux. Elle dit maintenant « Elle suit ton joueur autant que la rondelle » (`LARGE.toi`, 0,6), vrai partout : 8,6 m de déplacement d'un bout à l'autre. `check_camera` mesure désormais chaque promesse de `MOTS_CAMERA`.
+
+**Les mots au téléphone.** La pause disait « (V) », « Y (« Trio ») », et les règles de la glace « X », « B », « Y », « LB » : des touches qu'un téléphone n'a pas. Au doigt sans manette, la pause nomme les boutons à l'écran (Passe, Tir, Harpon, Échec, Changer, Trio) ; les règles prennent leurs mots de l'appareil (`reglesDeLaGlace(TOUCHES_DU_DOIGT)`). Au doigt, on ne patine pas à reculons : la règle du plongeon le dit.
+
+**Les homonymes.** Deux Anderson, deux Smith, deux Howe qu'on ne distinguait ni à la pause ni au sommaire. Quand deux joueurs du match (les deux clubs) ont le même nom de famille, chacun prend l'initiale de son prénom : « D. Sedin », « H. Sedin ». 63 clubs-saisons de la base du CI en ont.
+
+**Le bâton.** Un trait vectoriel noir arrondi, posé sur un dessin au pixel. Il se trace maintenant sur la grille du dessin (un pixel du dessin = `k` px), dans les couleurs que le dessin donne à son propre bâton : le manche en bois et son trait, la lame au ruban.
+
+**Les juges.** `check_glace_feuille` (le marqueur, les étoiles ; douze matchs, deux minutes), `check_camera` (les mots des caméras), `essai_glace_feuille` (les mots au doigt, les homonymes, le bâton ; une minute dans Chromium).
