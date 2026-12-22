@@ -39,12 +39,12 @@ const foulees = (u, v) => { const P = foulee(u, v), p = P.baton.pom; return libr
 const revers = (u, v) => { const P = foulee(u, v); return libre({ ...P, lacet: P.lacet + 0.45, roulis: P.roulis - 0.08, calme: 0.7 }, v, POM_REVERS, REVERS); };
 /* LE VIRAGE : couché vers l'intérieur (`s` : +1 à sa droite), les deux jambes poussent vers l'extérieur ; celle de dehors passe par-dessus. */
 function virage(u, v, s) {
-  const P = foulee(u, v), dehors = s > 0 ? 0 : 1;
+  const P = foulee(u, v), dehors = s > 0 ? 0 : 1, face = Math.min(1, Math.max(0, s * Math.cos(CAPS[v])) * (/S/.test(v) ? 1.8 : 1)), bas = /S/.test(v) ? 0.6 : 0.38;   // `face` : il se couche vers la caméra ; couché autant qu'ailleurs, il n'était plus qu'une boule
   const pieds = P.pieds.map((f, i) => {
     const c = i ? 1 : -1, ecart = Math.abs(f.p[0]), [, y, z] = f.p;
     return { ...f, p: i === dehors ? [c * ecart + s * (0.06 + 0.9 * z), y, z * 1.5] : [s * (0.1 - 0.75 * Math.max(0, ecart - 0.08)), y, z], carre: c * s * 0.3 };
   });
-  return libre({ ...P, bassin: [s * 0.2, 0, P.bassin[2] - 0.05], roulis: s * 0.42, lacet: P.lacet - s * 0.25, tete: [-s * 0.25, 0], calme: 1, pieds }, v, [P.baton.pom[0] + s * 0.17, 0.42, 0.78], { ferme: 0.5 });
+  return libre({ ...P, penche: P.penche * (1 - bas * face), bassin: [s * 0.2 * (1 - 0.4 * face), 0, P.bassin[2] - 0.05 + (/S/.test(v) ? 0.1 : 0.03) * face], roulis: s * 0.42 * (1 - 0.7 * face), lacet: P.lacet - s * 0.25, tete: [-s * 0.25, 0], calme: 1, pieds }, v, [P.baton.pom[0] + s * 0.17, 0.42, 0.78], { ferme: 0.5 });
 }
 /* À RECULONS : assis, le torse droit ; une lame à la fois dessine son C, de devant vers le côté. */
 function recule(u, v) {
@@ -67,6 +67,9 @@ const SUIVI = [4.75, 5.5, 6];
 const elanDe = pieds => ({ pieds, lacetBassin: 0.1 });
 const POUSSE = [pied(-0.13, 0.42), pied(0.16, -0.42, 0, 0.5, 0.2)];
 
+/* PAR TERRE : les jambes allongées ; vu de dos ou de face, il est couché de travers. De dos, dans l'axe, les jambes repliées sous lui, on lisait un joueur assis. */
+const PLAT = [pied(-0.17, -0.78, 0.09, 0.3, 1.35), pied(0.27, -0.72, 0.09, 0.5, 1.35)];
+const TRAVERS = { E: 0.12, SE: 0.3, S: 0.6, SO: -0.3, O: -0.12, NO: 0.4, N: 0.8, NE: -0.4 };
 const GESTES_DE = {
   foulee: [16, (k, v) => foulees(k / 16, v)],
   revers: [8, (k, v) => revers(k / 8, v)],
@@ -90,15 +93,20 @@ const GESTES_DE = {
     return gant(pose(0.74, 0.62, POUSSE, { bassin: [0, 0.12, 0.74], lacet: 0.3 }), [-0.04, 0.62, 0.88], [0.06, 1.62, 0.2], 0.4, [1, 0, 0.4]);
   }],
   recoit: [2, (k, v) => libre(pose(k ? 0.68 : 0.72, k ? 0.6 : 0.68, [pied(-0.22, 0.2, 0, 0.2), pied(0.24, -0.1, 0, 0.35)], { lacet: -0.1 }), v, [-0.04, 0.42 - 0.06 * k, 0.8], { bas: 0.42, ferme: 0.2 })],
-  epaule: [3, k => gant(pose([0.66, 0.7, 0.76][k], [0.5, 0.8, 0.6][k], [pied(-0.16, 0.3), pied(0.2, [-0.2, -0.42, -0.4][k], [0, 0, 0.08][k], 0.5, [0, 0.2, 0.4][k])], { bassin: [0, [-0.1, 0.22, 0.2][k], [0.66, 0.7, 0.76][k]], lacet: [-0.35, 0.95, 0.6][k], roulis: [0.1, -0.1, 0][k], tete: [0.1, 0] }),
-    [[-0.12, 0.3, 0.92], [-0.12, 0.52, 0.98], [-0.14, 0.5, 1.05]][k], [[0.75, 0.55, 0.35], [0.72, 0.95, 0.5], [0.72, 0.9, 0.62]][k], 0.42, [0.3, 0.2, 1])],
+  /* LA MISE EN ÉCHEC : ramassé, l'épaule rentrée ; le contact, tout le corps allongé derrière l'épaule ; il se redresse au travers. */
+  epaule: [3, (k, v) => gant(pose([0.56, 0.62, 0.8][k], [0.75, /S/.test(v) ? 0.68 : 0.92, 0.35][k], [[pied(-0.2, 0.26), pied(0.24, -0.22, 0, 0.5)], [pied(-0.14, 0.42), pied(0.22, -0.56, 0.02, 0.5, 0.35)], [pied(-0.16, 0.34), pied(0.22, -0.4, 0.1, 0.5, 0.5)]][k], { bassin: [0, [-0.12, 0.16, 0.16][k], [0.56, 0.62, 0.8][k]], lacet: [-0.6, 1.0, 0.75][k], roulis: [0.2, -0.1, -0.15][k], tete: [[0.3, 0.1], [-0.35, 0.1], [-0.3, 0]][k] }),
+    [[-0.2, 0.34, 0.74], [-0.34, 0.5, 0.82], [-0.38, 0.52, 1.08]][k], [[0.7, 0.6, 0.6], [0.66, 0.9, 0.72], [0.66, 0.78, 1.14]][k], 0.42, [0.3, 0.2, 1])],
+  /* CELUI QUI L'ENCAISSE debout : le torse part en arrière, un patin lève, le bâton vole. */
+  encaisse: [2, k => gant(pose(k ? 0.74 : 0.8, k ? 0 : -0.5, [pied(-0.2, k ? 0.1 : 0.34, k ? 0 : 0.2, 0.2, k ? 0 : -0.5), pied(0.22, -0.24, 0, 0.5)], { bassin: [0, -0.06, k ? 0.74 : 0.8], roulis: 0.25, lacet: -0.3, tete: [0.2, 0.3] }), [-0.4, 0.24, k ? 1.05 : 1.2], [0.66, 0.4, k ? 1.15 : 1.5], 0.42, [0, 0.3, 1])],
   /* LA CHUTE : frappé, il part la tête la première ; couché ; un genou, puis debout. */
-  tombe: [3, k => gant(pose([0.68, 0.45, 0.28][k], [0.95, 1.25, 1.42][k], [pied(-0.16, [-0.42, -0.6, -0.72][k], [0.3, 0.42, 0.3][k], 0.2, 0.9), pied(0.2, [-0.1, -0.42, -0.66][k], [0, 0.16, 0.16][k], 0.4, 0.6)], { bassin: [0, 0.1, [0.68, 0.45, 0.28][k]], roulis: [0.35, 0.25, 0.1][k], tete: [0.15, 0.1] }),
-    [[-0.42, 0.72, 0.85], [-0.42, 0.9, 0.48], [-0.42, 0.95, 0.16]][k], [[0.6, 1.0, 0.62], [0.62, 1.05, 0.3], [0.62, 1.1, 0.06]][k], 0.45, [0, 1, 0.4])],
-  couche: [1, () => gant(pose(0.2, 1.5, [pied(-0.2, -0.74, 0.07, 0.5, 1.2), pied(0.24, -0.66, 0.07, 0.6, 1.2)], { bassin: [0, 0.02, 0.2], roulis: 0, tete: [0.15, -0.1] }), [-0.44, 0.88, 0.1], [0.6, 1.0, 0.04], 0.45, [0, 1, 0.3])],
+  tombe: [3, (k, v) => ({ ...gant(pose([0.74, 0.5, 0.17][k], [/S/.test(v) ? 0.3 : 0.7, 1.3, 1.5][k], [[pied(-0.3, -0.45, 0.5, 0.2, 0.9), pied(0.26, -0.3, 0.16, 0.4, 0.5)], [pied(-0.26, -0.66, 0.66, 0.2, 1.3), pied(0.3, -0.7, 0.42, 0.4, 1.2)], PLAT][k], { bassin: [0, 0.05, [0.74, 0.5, 0.17][k]], roulis: [0.45, 0.25, 0][k], tete: [0.15, [0.1, 0.1, -0.25][k]], ouvre: 0.12 }),
+    [[-0.5, 0.55, 1.25], [-0.5, 0.82, 0.75], [-0.44, 0.92, 0.09]][k], [[0.62, 0.75, 1.55], [0.62, 1.05, 0.7], [0.62, 1.08, 0.05]][k], 0.5, [0, 1, 0.4]), tourne: TRAVERS[v] })],
+  couche: [1, (_, v) => ({ ...gant(pose(0.16, 1.52, PLAT, { bassin: [0, 0.02, 0.16], roulis: 0, tete: [0.25, -0.3], ouvre: 0.12 }), [-0.46, 0.9, 0.08], [0.62, 1.02, 0.04], 0.48, [0, 1, 0.3]), tourne: TRAVERS[v] })],
+  /* LE RELEVÉ : à quatre pattes, un genou, puis debout. */
   releve: [3, (k, v) => (k === 0
-    ? gant(pose(0.42, 1.05, [pied(-0.16, -0.42, 0.07, 0.2, 1), pied(0.18, -0.42, 0.07, 0.3, 1)], { tete: [0, 0] }), [-0.36, 0.78, 0.2], [0.68, 0.95, 0.04], 0.45, [0, 1, 0.3])
-    : libre(k === 1 ? pose(0.54, 0.8, [pied(-0.14, 0.26), pied(0.18, -0.42, 0.06, 0.3, 0.9)]) : pose(0.68, 0.65, [pied(-0.16, 0.2), pied(0.2, -0.2, 0, 0.3)]), v, k === 1 ? [-0.02, 0.44, 0.68] : [0, 0.42, 0.78], { bas: 0.36 }))],
+    ? { ...gant(pose(0.47, 1.12, [pied(-0.16, -0.42, 0.07, 0.1, 1.3), pied(0.16, -0.46, 0.07, 0.1, 1.3)], { tete: [0, -0.2], ouvre: 0 }), [-0.32, 0.66, 0.08], [0.72, 0.86, 0.04], 0.5, [0, 1, 0.3]), tourne: TRAVERS[v] * 0.7 }
+    : k === 1 ? { ...libre(pose(0.5, 0.62, [pied(-0.16, 0.3), pied(0.16, -0.46, 0.07, 0.1, 1.3)], { ouvre: 0.05 }), v, [-0.02, 0.4, 0.74], { bas: 0.36 }), tourne: 0 }
+    : libre(pose(0.68, 0.65, [pied(-0.16, 0.2), pied(0.2, -0.2, 0, 0.3)]), v, [0, 0.42, 0.78], { bas: 0.36 }))],
   harpon: [2, (k, v) => gant(pose(k ? 0.72 : 0.64, k ? 0.7 : 0.9, [pied(-0.14, 0.4), pied(0.2, k ? -0.35 : -0.6, 0, 0.5, 0.25)], { bassin: [0, 0.12, k ? 0.72 : 0.64], lacet: k ? 0 : -0.3 }), k ? [0, 0.62, 0.78] : [0.08, 0.95, 0.68], k ? [0.2, 1.5, 0.03] : [0.15, 1.78, 0.03], 0.16)],
   protege: [2, (k, v) => libre(pose(0.68, 0.75, [pied(-0.24, 0.15, 0, 0.3), pied(0.26, -0.08, 0, 0.4)], { lacet: k ? 0.6 : -0.5, roulis: k ? -0.12 : 0.18 }), v, k ? [0.1, 0.42, 0.82] : [-0.02, 0.34, 0.84], { av: 0.55, lat: k ? -0.75 : 0.75, ferme: k ? 0.9 : 0.3 })],
   fete: [2, k => gant(pose(k ? 0.84 : 0.8, 0.05, [pied(-0.13, 0.05), k ? pied(0.16, 0.18, 0.3, 0.2, 0.4) : pied(0.17, -0.1, 0, 0.4)], { bassin: [0, 0, k ? 0.84 : 0.8], tete: [0.1, -0.15] }), [-0.38, 0.12, k ? 1.66 : 1.6], [0.72, 0.16, k ? 1.84 : 1.7], 0.6, [0, 0, 1])],
