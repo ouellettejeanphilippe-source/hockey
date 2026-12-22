@@ -30,6 +30,7 @@ import { IDENTITES, scoreIdentite } from './identites.js';
 import { state, loadIndex, cacheClear } from './data.js';
 import { plafondDe } from './banque.js';
 import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer, partieActive, estVide, nettoyerLesFantomes } from './sauvegardes.js';
+import { lirePalmares } from './palmares.js';
 import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, ecussonDe, fichiersDesEcussons, teamSeasonUrl } from './logos.js';
 import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z } from './util.js';
 import { getEraFactor, getEraSalary, getLineZone, nomDeFenetre, getArchetype } from './ratings.js';
@@ -552,6 +553,8 @@ export function saveGame() {
         // Les dés déjà tirés, journée par journée et soir de séries par soir (`deDuJour`, js/sim.js).
         des: G.ligue.des || null,
         lbId: G.lbId || null,
+        // Une saison rejouée (js/palmares.js) le reste à la reprise : elle n'entre jamais au palmarès.
+        rejouee: !!G.ligue.rejouee,
       } : null,
       /*
        * LE TOURNOI SUR TABLE. Mêmes clés de clubs que la ligue, mais la
@@ -733,7 +736,7 @@ async function restoreSave() {
       return { reprise: async () => { await (await chargerTable()).reprendreTournoi(etat); } };
     }
     if (data.partie && data.partie.graine) {
-      const { graine, adversaires = [], journee = 0, decisions = [], series = null, lbId = null, decisionsSeries = [], des = null } = data.partie;
+      const { graine, adversaires = [], journee = 0, decisions = [], series = null, lbId = null, decisionsSeries = [], des = null, rejouee = false } = data.partie;
       if (data.moteur !== VERSION_MOTEUR) setTimeout(() => toast('Le jeu a changé depuis ta dernière visite : ta saison en cours se rejoue avec les nouvelles règles, et des matchs déjà vus peuvent finir autrement.'), 1500);
       G.lbId = lbId;
       G.dsReprise = decisionsSeries;
@@ -752,7 +755,7 @@ async function restoreSave() {
         // nombre écrit à la main rouvrirait l'écran de saison sur ses trois
         // dernières au lieu d'aller au bilan.
         await sousVoile(series ? 'On retrouve tes séries…' : 'On retrouve ta saison…', async () => {
-          await runSeason({ adversaires: clubs, graine, depuis: series ? Infinity : journee, decisions, reprise: true });
+          await runSeason({ adversaires: clubs, graine, depuis: series ? Infinity : journee, decisions, reprise: true, rejouee });
           if (series) reprendreSeries(series);
         });
       } };
@@ -1143,7 +1146,7 @@ async function boot() {
     $, G, TEAMFULL, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele,
     capMax: () => plafondDeJauge(),
     money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain,
-    saveLeaderboard, majLeaderboard, lireSeriesHistorique, saveGame, montrerPage, statsSim, toast,
+    saveLeaderboard, majLeaderboard, lireSeriesHistorique, lireHistorique, saveGame, montrerPage, statsSim, toast,
     // L'onglet « La ligue » reconstitue la VRAIE fiche des 31 adversaires :
     // il lui faut le shard de leur saison, et le chargeur le met en cache.
     getShard,
@@ -2072,9 +2075,9 @@ export function render() {
    Historique
    ===================================================================== */
 
-const lireHistorique = () => {
+function lireHistorique() {
   try { return JSON.parse(localStorage.getItem('cap82_leaderboard') || '[]'); } catch { return []; }
-};
+}
 const ecrireHistorique = list => {
   try { localStorage.setItem('cap82_leaderboard', JSON.stringify(list.slice(0, 20))); } catch { /* ignore */ }
 };
@@ -2138,14 +2141,12 @@ function showLeaderboard() {
    * calculé tous formats confondus, donc une seule partie express suffisait à
    * couronner ou à écraser tout le reste.
    */
-  const meilleur = {};
-  for (const i of list) {
-    const k = i.mode || 'CLASSIQUE';
-    meilleur[k] = Math.max(meilleur[k] || 0, i.points || 0);
-  }
-  const coupes = list.filter(i => i.series && i.series.coupe).length;
+  // SEULE LA PREMIÈRE SAISON COMPTE (JP, 21 déc. 2026, js/palmares.js) : la « meilleure » et les Coupes se comptent sous la
+  // règle ; les entrées d'avant restent, dites telles (on ne sait plus lesquelles étaient rejouées).
+  const P = lirePalmares(list), coupes = P.coupes;
   const tete = `<div class="lb-tete">${list.length} saison${list.length > 1 ? 's' : ''}`
     + (coupes ? ` · <strong>${coupes} Coupe${coupes > 1 ? 's' : ''}</strong> 🏆` : ' · aucune Coupe')
+    + (P.davant ? ` · ${P.davant} d'avant la règle de la première saison` : '')
     + `</div>`;
 
   body.innerHTML = tete + list.map((i, idx) => {
@@ -2161,7 +2162,7 @@ function showLeaderboard() {
     <div class="lb-item${po && po.coupe ? ' champion' : ''}">
       <div>
         <div class="lb-score ${i.W === 82 ? 'perfect' : ''}">${i.W}-${i.L}-${i.OTL}</div>
-        <div class="dash-note">${i.points} pts · différentiel ${i.GF - i.GA > 0 ? '+' : ''}${i.GF - i.GA}${i.points === meilleur[i.mode || 'CLASSIQUE'] ? ' · <span class="dash-warn">meilleure</span>' : ''}</div>
+        <div class="dash-note">${i.points} pts · différentiel ${i.GF - i.GA > 0 ? '+' : ''}${i.GF - i.GA}${P.estMeilleure(i) ? ' · <span class="dash-warn">meilleure</span>' : ''}${i.regle ? '' : ' · <span class="lb-avant">d\'avant la règle</span>'}</div>
         ${verdict ? `<div class="lb-verdict">${verdict}${fiche}</div>` : ''}
       </div>
       <div class="lb-details">
@@ -2324,7 +2325,8 @@ async function rejouerSaison() {
   // dans `#game`, et c'est la classe qui décide lequel occupe l'écran.
   $('game').classList.remove('bilan');
   renderMain();
-  await runSeason(adversaires.length ? { adversaires } : {});
+  // SEULE LA PREMIÈRE SAISON COMPTE (JP, 21 déc. 2026, js/palmares.js) : on rejoue pour voir, hors palmarès.
+  await runSeason(adversaires.length ? { adversaires, rejouee: true } : { rejouee: true });
 }
 
 /**

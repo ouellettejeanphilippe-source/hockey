@@ -5309,3 +5309,21 @@ Une revue jouée de Sur glace (un critique, cinq matchs au doigt) a posé trois 
 **Le bâton.** Un trait vectoriel noir arrondi, posé sur un dessin au pixel. Il se trace maintenant sur la grille du dessin (un pixel du dessin = `k` px), dans les couleurs du bâton que tiennent les poses dessinées (la garde, la mise en jeu) : le manche bleu nuit et son contour, la lame au trait. Le bois de la planche (`B`), essayé d'abord, faisait changer de bâton un joueur qui passe de la foulée à la garde.
 
 **Les juges.** `check_glace_feuille` (le marqueur, les étoiles ; douze matchs, deux minutes), `check_camera` (les mots des caméras), `essai_glace_feuille` (les mots au doigt, les homonymes, le bâton ; une minute dans Chromium).
+
+## 21 déc. 2026 — Le 82-0 : seule la première saison compte
+
+**La demande** (JP, sur carte, 21 déc. 2026 : « Seule la première saison compte »). Elle rouvre le 82-0 sur ce point seulement : aucune règle ni aucun chiffre du moteur ne change, `VERSION_MOTEUR` ne bouge pas.
+
+**Pourquoi.** Une même équipe varie d'environ ±10 points d'une saison à l'autre (200 saisons par équipe contre la même ligue : écart-type de 7,3 à 10,9 points selon la force, de 70 à 120 points pour l'équipe moyenne). « Rejouer la saison » est gratuit et sans limite, et chaque saison rejouée entrait au palmarès (`G.lbId` remis à null). On relançait jusqu'à la bonne, qui restait la « meilleure » ; dix rejeux poussaient aussi les vraies saisons hors des 20 entrées gardées.
+
+**La règle** (js/palmares.js). On peut toujours rejouer pour voir. Le palmarès (l'historique, la « meilleure », le compte des Coupes) ne garde que la PREMIÈRE saison d'une équipe : le même alignement de départ (la décision 0) contre les mêmes 31 clubs. Une saison rejouée ne s'écrit pas au palmarès, ses séries non plus. Le bilan la dit « Rejouée, hors palmarès », avec la fiche de la première saison si le palmarès la garde encore.
+
+**La synchro.** L'entrée porte la clé de son équipe (`equipe`, une empreinte FNV-1a de l'alignement et des clubs triés, la même d'un appareil à l'autre) et la marque de la règle (`regle: 1`). Une saison dont l'équipe est déjà au palmarès sous une autre entrée est une saison rejouée, même si la partie l'a oublié (un autre appareil, une vieille sauvegarde). Une reprise qui aurait perdu son `lbId` retrouve son entrée par la clé et la graine, au lieu de se croire rejouée.
+
+**Les entrées d'avant.** Elles restent, sans rien effacer, marquées « d'avant la règle » à l'historique. On ne sait plus lesquelles étaient rejouées : elles ne comptent ni pour la « meilleure » ni pour les Coupes. La tête de l'historique dit combien il y en a.
+
+**Le partage** dit la première saison : sur une saison rejouée, la fiche de la première, « première saison de cette équipe » ; si le palmarès ne la garde plus, celle-ci, « saison rejouée, hors palmarès ».
+
+**« Ta vraie force » : pas codée, mesurée.** La moyenne de l'équipe sur 20 saisons simulées en arrière-plan. Une saison de 82 matchs à 32 clubs (le moteur seul, ce qu'un worker paierait) coûte 3,7 s dans Chromium, et 38,4 s le processeur bridé 4× (un téléphone moyen). Vingt saisons feraient 12 à 13 minutes au téléphone, huit 5 minutes, dix 6 minutes ; une seule dépasse déjà la limite de 30 s. La précision de la moyenne (écart-type d'environ 10 points, divisé par la racine du nombre de saisons) serait de ±2,3 points sur 20 saisons, ±3,2 sur 10, ±3,6 sur 8. La décision revient à JP.
+
+**Les juges.** `check_palmares` (neuf, dans `tout.mjs`) juge la règle sans navigateur ; le smoke éprouve qu'un rejeu n'ajoute rien au palmarès et que le bilan le dit.
