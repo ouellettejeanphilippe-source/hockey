@@ -7,6 +7,12 @@
  * le réseau, « Réessayer » et « Menu » ; « Menu » ramène au menu ; et, rouvert hors réseau, le mode repart SEUL quand le
  * réseau revient.
  *
+ * DEUX ISSUES, CHACUNE FORCÉE (22 déc. 2026). Le service worker garde les modules quelques instants après le premier
+ * chargement. S'il finissait avant la coupure et que les saisons tirées au sort étaient parmi les dix de data/seed.json, Sur
+ * glace s'ouvrait normalement, et ce juge, qui attendait « Pas de réseau », rougissait au hasard. Le module absent se juge
+ * donc sans service worker (`module`) ; l'autre issue a son propre cas : le module et toutes les saisons gardés, on coupe, et
+ * le mode doit s'ouvrir. Le Rogue garde son service worker : ce sont les saisons qui lui manquent, et il ne les garde jamais.
+ *
  *   node scripts/essai_hors_reseau.mjs http://localhost:8000 [dossier]      (une à deux minutes)
  */
 import { createRequire } from 'node:module';
@@ -30,11 +36,11 @@ const CAS = [
   { nom: 'Sur glace', cle: 'glace',
     avant: async p => { await p.click('#menuDepart [data-facon="glace"]'); },
     geste: p => p.click('#menuDepart .placard[data-affiche="match"] [data-menu="glace"]'),
-    reprise: '#glaceModal', sansMot: '#horsReseau' },
+    reprise: '#glaceModal', sansMot: '#horsReseau', module: 'js/sur-glace.js' },
   { nom: 'Simulé', cle: 'simule',
     avant: async p => { await p.click('#menuDepart [data-facon="exhibition"]'); },
     geste: p => p.click('#menuDepart .placard[data-affiche="match"] [data-menu="exhibition"]'),
-    reprise: '#exhibitionModal', sansMot: '#horsReseau' },
+    reprise: '#exhibitionModal', sansMot: '#horsReseau', module: 'js/exhibition.js' },
 ];
 /* La fenêtre du réseau (sansMot, ou le Rogue entier) : visible, elle dit le réseau et porte ses deux boutons. */
 const lireMot = (p, sel) => p.evaluate(s => {
@@ -71,8 +77,8 @@ const ouvrirLeMenu = async p => { await p.goto(BASE + '/'); await p.waitForSelec
 }
 
 for (const c of CAS) {
-  // 1. coupé : le mot, Réessayer, Menu ; Menu ramène au menu
-  let ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  // 1. coupé : le mot, Réessayer, Menu ; Menu ramène au menu. Un module absent : sans service worker, qui l'aurait peut-être gardé
+  let ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: c.module ? 'block' : 'allow' });
   let p = await ctx.newPage();
   await ouvrirLeMenu(p); await c.avant(p);
   await ctx.setOffline(true);
@@ -100,6 +106,35 @@ for (const c of CAS) {
   await ctx.setOffline(false);
   const repart = await p.waitForFunction(([sel, sans]) => !!document.querySelector(sel) && !document.querySelector(sans) && ![...document.querySelectorAll('button')].some(x => x.checkVisibility() && x.textContent.trim() === 'Réessayer'), [c.reprise, c.sansMot], { timeout: 90000 }).then(() => true).catch(() => false);
   exiger(`${c.nom} : le réseau revenu, ça repart seul`, repart);
+  await ctx.close();
+
+  // 3. le module et les saisons déjà gardés, puis coupé : le mode s'ouvre, sans le mot du réseau
+  if (!c.module) continue;
+  ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  p = await ctx.newPage();
+  await ouvrirLeMenu(p);
+  // le service worker n'est actif qu'une fois tous ses fichiers demandés (sw.js, `install`) ; il tient la page, et le module est là
+  const garde = await p.waitForFunction(async m => navigator.serviceWorker.controller?.state === 'activated' && !!(await caches.match(m)), c.module, { timeout: 60000, polling: 250 }).then(() => true).catch(() => false);
+  exiger(`${c.nom} : le service worker garde ${c.module}`, garde);
+  // toutes les saisons, par le chargeur du jeu (le mode en tire au sort) ; la seconde passe les relit, donc attend leur écriture
+  const lesSaisons = () => p.evaluate(async () => {
+    const { loadSeason, state } = await import(new URL('js/data.js', document.baseURI).href), s = state.index.seasons;
+    let n = 0; for (const x of s) n += await loadSeason(x).then(() => 1, () => 0);
+    return { n, sur: s.length };
+  });
+  await lesSaisons(); await lesSaisons();
+  await c.avant(p);
+  await ctx.setOffline(true);
+  const saisons = await lesSaisons();
+  exiger(`${c.nom} : réseau coupé, toutes les saisons se relisent de l'appareil`, saisons.n > 0 && saisons.n === saisons.sur, `${saisons.n} sur ${saisons.sur}`);
+  // une adresse que rien ne garde passe par le service worker : si elle répond, même 404, le réseau n'est pas coupé
+  const coupe = await p.evaluate(() => fetch('rien-ici-hors-reseau').then(() => false, () => true));
+  await c.geste(p);
+  const ouvert = await p.waitForFunction(sel => { const x = document.querySelector(sel); return !!x && x.checkVisibility() && [...x.querySelectorAll('button')].filter(y => y.checkVisibility()).length > 1; }, c.reprise, { timeout: 10000 }).then(() => true).catch(() => false);
+  await p.waitForTimeout(500);
+  const dit = (await lireMot(p, c.sansMot)).fenetre;
+  if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/hors-reseau-${c.cle}-garde.png` });
+  exiger(`${c.nom}, module et saisons gardés, réseau coupé : le mode s'ouvre, sans le mot du réseau`, garde && coupe && ouvert && !dit, JSON.stringify({ coupe, ouvert, motDuReseau: dit }));
   await ctx.close();
 }
 await b.close();
