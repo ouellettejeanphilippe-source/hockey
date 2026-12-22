@@ -26,7 +26,7 @@ export const LECONS = [
   { cle: 'echec', titre: 'La mise en échec', but: 'Frappe le porteur' },
   { cle: 'mej', titre: 'La mise au jeu', but: 'Appuie à la chute de la rondelle' },
 ];
-const MEJ_LECON = 0.1;        // s : l'appui à la mise au jeu, au plus à ça de la chute
+export const MEJ_LECON = 0.1;        // s : l'appui à la mise au jeu, au plus à ça de la chute
 export const CERCLE_LECON = 2;       // m : le rayon d'un cercle de la leçon de patinage
 
 const hyp = (x, y) => Math.sqrt(x * x + y * y);

@@ -43,6 +43,7 @@ import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-g
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone } from './util.js';
 import { VERSION } from './version.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';
+import { premiersGestes, gesteUtile, suivreLesGestes, poserLeGeste } from './glace-premiers-gestes.js';
 import { LECONS, CERCLE_LECON, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon, dejaJoueDe } from './glace-lecons.js';
 import { franchiseDuCode, codeDeFranchise } from './franchises.js';
 import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
@@ -297,7 +298,7 @@ function arreterLaBoucle() {
   window.removeEventListener('keydown', surTouche, true);
   window.removeEventListener('keyup', surTouche, true);
   window.removeEventListener('resize', mesurer);
-  canvas = null; cx = null; etat = null; arbitreVisuel = arbitreReprise = bancsReprise = null; pause = false; gel = 0; secousse = null; lecon = null;
+  canvas = null; cx = null; etat = null; arbitreVisuel = arbitreReprise = bancsReprise = null; pause = false; gel = 0; secousse = null; lecon = null; premiers = null;
   images = []; reprise = null; rideau = null;
   couperLaGlace();
   touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };
@@ -764,7 +765,7 @@ function brancherLAccueil() {
       if (q === 'match' && v !== 'efface' && lireLeMatch()) { avertirLeGarde = true; accueil(); return; }
       if (q === 'match') { avertirLeGarde = false; ecrire(choix); await commencerLeMatch(); return; }
       if (q === 'garder') { avertirLeGarde = false; pas = 'clubs'; accueil(); return; }
-      if (q === 'jouer-premier') { choix.dejaJoue = true; ecrire(choix); await commencerLeMatch(); return; }
+      if (q === 'jouer-premier') { choix.dejaJoue = true; ecrire(choix); premierMatch = true; await commencerLeMatch(); return; }
       if (q === 'lecon') { choix.dejaJoue = true; ecrire(choix); await lancerLaLecon(Number(v), !!b.dataset.serie); return; }
       if (q === 'glace-libre') { commencerLEntrainement(); return; }
       if (q === 'lecons') { pas = 'lecons'; finDeLecon = null; accueil(); return; }
@@ -972,6 +973,7 @@ async function habillerLesClubs() {
 async function commencerLeMatch() {
   effacerLeMatch();
   if (!choix.dejaJoue) { choix.dejaJoue = true; ecrire(choix); }
+  premiers = premierMatch && TACTILE ? premiersGestes() : null; premierMatch = false;
   const A = await club('A'), B = await club('B');
   sansHomonymes(A, B);
   if (!el || !await habillerLesClubs()) return;
@@ -990,6 +992,7 @@ async function commencerLeMatch() {
 }
 /* Le match qui attend : ses réglages redeviennent ceux de l'affiche (« Rejouer » rejoue ces deux clubs), et il s'ouvre en pause. */
 async function reprendreLeMatch() {
+  premiers = null;
   const g = lireLeMatch();
   if (!g) { accueil(); return; }
   Object.assign(choix, g.reglages);
@@ -1006,7 +1009,27 @@ async function reprendreLeMatch() {
  * la leçon de patinage se dessinent sur la glace. Rien ne se garde comme un match (ni sauvegarde, ni reprise de but).
  */
 let lecon = null;   // { i, serie, L, A, B, fini, sortie }
+/* LES TROIS GESTES DESSINÉS (js/glace-premiers-gestes.js) : au premier match lancé de « Ton premier match » (« Jouer »), au doigt. */
+let premiers = null, premierMatch = false;
+function montrerLeGeste() {
+  if (!premiers || !el) return;
+  const eq = etat.humains[0], main = uneMain();
+  const quoi = pause || reprise || rideau ? null : gesteUtile(premiers, etat, eq);
+  let ou = null;
+  if (quoi) {
+    const r = el.getBoundingClientRect();
+    if (main) ou = quoi === 'patiner' ? { x: r.width * 0.28, y: r.height * 0.7, d: 150 } : { x: r.width * 0.5, y: r.height * 0.64, d: quoi === 'tir' ? 140 : 120 };
+    else if (quoi === 'patiner') { const pc = pouce(); ou = { x: pc.x, y: taille.h - pc.bas, d: 150 }; }
+    else {
+      // le vrai rond de l'action, où qu'il soit (js/glace-boutons.js : déplacé, échangé)
+      const b = el.querySelector(`.sg-doigt [data-doigt="${quoi === 'mej' ? 'passe' : 'tir'}"]`), q = b && b.getBoundingClientRect();
+      if (q && q.width) ou = { x: q.left - r.left + q.width / 2, y: q.top - r.top + q.height / 2, d: q.width + 44 };
+    }
+  }
+  poserLeGeste(el, quoi, ou, main);
+}
 async function lancerLaLecon(i, serie = false, reste = null) {
+  premiers = null;
   const A = lecon && lecon.A ? lecon.A : await club('A'), B = lecon && lecon.B ? lecon.B : await club('B');
   if (!el || !await habillerLesClubs()) return;
   const e = nouveauMatch({ graine: nouvelleGraine(), A, B, periode: 1200, humains: ['A'], ia: null, regles: { horsjeu: false, degagement: false } });
@@ -1678,7 +1701,9 @@ function boucle(now) {
   const tAvant = etat.t;
   tenusAvant = Object.values(etat.controles).filter(Boolean);
   const avantageAvant = etat.match ? enAvantage(etat.match) : null;   // le but en avantage numérique se lit avant le pas qui finit la punition
+  const ctlAvant = etat.controles[etat.humains[0]];
   const ev = pause || gel > 0 ? [] : avancerPasAPas(e, dt);
+  if (premiers && !pause && etat.match) suivreLesGestes(premiers, etat.humains[0], ev, ctlAvant && e[ctlAvant], etat.t - tAvant, tonJoueur);
   if (lecon && lecon.L && !pause) suivreLaLeconDuJeu(ev, now);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
@@ -3136,7 +3161,8 @@ function hud() {
     H = { el, tableau: M && tableauDeTele(q('.sg-tableau'), { A: club('A'), B: club('B') }), T: q('.sg-tableau'), P: q('.sg-punis'), Po: q('.sg-porteur'), V: q('.sg-vitesse'), barre: q('.sg-puissance'), f: q('.sg-flash'), inv: q('.sg-invites'), dg: q('.sg-doigt'), b: Object.fromEntries(['passe', 'tir', 'echec', 'changer'].map(k => [k, q(`[data-doigt="${k}"]`)])) };
   }
   const T = H.T;
-  const vu = ecranDuJeu(etat, { reprise, debut: lecon ? null : debutDuJeu });   // à la leçon, les invites restent
+  const vu = ecranDuJeu(etat, { reprise, debut: lecon ? null : debutDuJeu });
+  montrerLeGeste();   // à la leçon, les invites restent
   if (vu.jeu && debutDuJeu == null) debutDuJeu = etat.t;
   if (lecon && lecon.L) {
     // LE BANDEAU DE LA LEÇON, à la place du pointage : son numéro, son nom, ce qui la réussit, les secondes qui restent

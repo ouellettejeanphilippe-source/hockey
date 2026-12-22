@@ -5235,6 +5235,15 @@ body.sur-glace { overflow: hidden; }
 .sg-rond-tir { grid-area: 2 / 3; border-color: var(--club-vif); }
 .sg-rond-passe { grid-area: 3 / 2; }
 /* LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js). Placés : chaque rond à sa place et sa taille (en ligne), le losange ne tient plus que le cadre. */
+/* LES TROIS GESTES DESSINÉS du premier match (js/glace-premiers-gestes.js) : un trait d'or posé sur le vrai rond, ou sur la glace à une main ; il ne prend aucun doigt. */
+.sgp-geste { position: absolute; pointer-events: none; color: var(--or); filter: drop-shadow(0 0 2px var(--noir-pur)); }
+.sgp-geste[hidden] { display: none; }
+.sgp-geste svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sgp-pouls { transform-origin: center; animation: sgp-pouls 1.1s ease-in-out 3; }
+.sgp-glisse { animation: sgp-glisse 1.4s ease-in-out 3; }
+@keyframes sgp-pouls { 50% { opacity: 0.35; transform: scale(1.12); } }
+@keyframes sgp-glisse { 50% { transform: translate(10px, -10px); } }
+@media (prefers-reduced-motion: reduce) { .sgp-pouls, .sgp-glisse { animation: none; } }
 .sg-doigt.sgb-libre { inset: 0; pointer-events: none; }
 @media (pointer: coarse) { .sg-doigt.sgb-libre:not([hidden]) { display: block; } }
 .sg-doigt.sgb-libre .sg-rond { position: absolute; pointer-events: auto; }

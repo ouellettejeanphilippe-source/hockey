@@ -14,6 +14,7 @@ import { shard } from './lib/shards.mjs';
 import { clubDeGlace } from './lib/clubs_glace.mjs';
 import { nouveauMatch, avancer, LIGNE_BUT } from '../js/physique.js';
 import { LECONS, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon, dejaJoueDe } from '../js/glace-lecons.js';
+import { premiersGestes, gesteUtile, suivreLesGestes } from '../js/glace-premiers-gestes.js';
 
 const PAS = 1 / 120;
 const club = (saison, tag) => { const e = shard(saison); return clubDeGlace(tag, e.byTeam[tag], e.players); };
@@ -80,4 +81,24 @@ const CAS = [
 ];
 const fautifs = CAS.filter(([, m, g, att]) => dejaJoueDe(m, g) !== att).map(([mot]) => mot);
 exiger('« Ton premier match » : offert à qui est neuf, jamais à qui a déjà joué (match gardé, leçon, affiche d\'avant)', !fautifs.length, fautifs.join(' · ') || `${CAS.length} cas`);
+// LES TROIS GESTES DESSINÉS DU PREMIER MATCH (js/glace-premiers-gestes.js) : un seul, celui de l'instant ; chacun part à sa réussite
+{
+  const E = (o = {}) => ({ mej: null, enJeu: true, arret: null, controles: { A: 'a1' }, rondelle: { porteur: null }, ...o });
+  const P = premiersGestes(), tiens = id => id === 'a1';
+  const vus = [gesteUtile(P, E({ mej: { reste: 1 } }), 'A'), gesteUtile(P, E(), 'A'), gesteUtile(P, E({ rondelle: { porteur: 'a1' } }), 'A'), gesteUtile(P, E({ arret: {} }), 'A')];
+  exiger('un seul geste, celui de l\'instant : la mise au jeu avant la chute, patiner sans la rondelle, le tir avec elle, rien à l\'arrêt', vus.join(',') === 'mej,patiner,tir,', vus.join(','));
+  suivreLesGestes(P, 'A', [{ type: 'mej', timing: { A: -0.6, B: null } }], null, 0.01, tiens);
+  const tot = P.mej;
+  suivreLesGestes(P, 'A', [{ type: 'mej', timing: { A: null, B: 0.02 } }], null, 0.01, tiens);
+  const sans = P.mej;
+  suivreLesGestes(P, 'A', [{ type: 'mej', timing: { A: 0.05, B: null } }], null, 0.01, tiens);
+  exiger('la mise au jeu se réussit comme la leçon : à 50 ms oui ; à 600 ms trop tôt ou sans appui, non', !tot && !sans && P.mej, `600 ms ${tot}, sans appui ${sans}, 50 ms ${P.mej}`);
+  for (let k = 0; k < 50; k++) suivreLesGestes(P, 'A', [], { doigt: true }, 0.01, tiens);
+  const peu = P.patiner;
+  for (let k = 0; k < 20; k++) suivreLesGestes(P, 'A', [], { doigt: true }, 0.01, tiens);
+  suivreLesGestes(P, 'A', [{ type: 'tir', qui: 'b9' }], null, 0.01, tiens);
+  const leurTir = P.tir;
+  suivreLesGestes(P, 'A', [{ type: 'tir', qui: 'a1' }], null, 0.01, tiens);
+  exiger('patiner après 0,6 s de pouce (pas 0,5) ; le tir au tir de ton joueur, pas d\'un autre ; réussis, plus rien', !peu && P.patiner && !leurTir && P.tir && gesteUtile(P, E({ rondelle: { porteur: 'a1' } }), 'A') === null && gesteUtile(P, E({ mej: { reste: 1 } }), 'A') === null);
+}
 verdict('Les leçons de Sur glace');

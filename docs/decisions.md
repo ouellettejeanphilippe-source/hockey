@@ -5603,3 +5603,26 @@ JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en d
 **Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
 
 **Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
+
+## Sur glace : les trois gestes dessinés du premier match (22 déc. 2026)
+
+La source : « Apprendre les gestes » plus haut (JP, 21 déc. : *leçons à l'entraînement + rappel*). Au premier match, à la première mise au jeu, des pictogrammes et pas de phrases, pour les deux façons de jouer au doigt. **Elle ne nomme pas les trois : c'est le choix de l'assistant**, accepté par l'intégrateur le 22 déc. : la mise au jeu, patiner, le tir, chacun effacé à sa première réussite.
+
+**Ce qui est livré** (version à la PR, après #657 et #677). Le module neuf est js/glace-premiers-gestes.js.
+- **Un seul dessin à la fois, celui de l'instant** : la mise au jeu avant la chute, patiner ensuite, le tir quand ton joueur a la rondelle ; rien à l'arrêt, en pause, ni à la reprise d'un but.
+- **Où** : aux boutons, le dessin se pose sur le vrai rond (Passe pour la mise au jeu, Tir pour le tir) et sur l'anneau du manche. Déplacés ou échangés par « Placer les boutons », il les suit. À une main, il se pose sur la glace, là où le doigt fait le geste.
+- **Qui** : seulement au match lancé par « Jouer » à « Ton premier match », sur un écran qu'on touche. Qui a fait les leçons ou déjà joué ne les voit pas. Un match repris ne les montre plus.
+- **La réussite** :
+  - la mise au jeu, comme la leçon : ton appui à 0,1 s au plus de la chute (`MEJ_LECON`). L'écran dit « trop tôt » au-delà de 40 ms ; un appui à 600 ms trop tôt n'efface donc pas le dessin, qui revient à la mise au jeu suivante ;
+  - patiner : 0,6 s de pouce sur le bâton ;
+  - le tir : un tir de ton joueur.
+
+**Choisi à la place de JP** :
+- les trois gestes ;
+- la réussite de la mise au jeu, au critère de la leçon plutôt qu'à n'importe quel appui ;
+- le dessin seulement au doigt (la manette et le clavier n'en ont pas) ;
+- un trait d'or qui pulse trois fois puis reste, comme l'anneau des leçons.
+
+**Les preuves** :
+- `essai_glace_premiers_gestes` (neuf), de vrais touchers à 390 × 844, Passe et Tir déplacés d'avance : chaque dessin sur le vrai rond ou l'anneau, au bon moment ; patiner et le tir effacés par leur geste ; à une main, le dessin sur la glace ; déjà joué, rien.
+- `check_lecons` : un seul geste à l'instant, et la réussite de chacun (la mise au jeu à 50 ms oui, à 600 ms trop tôt ou sans appui non ; patiner à 0,6 s ; le tir de ton joueur, pas d'un autre).
