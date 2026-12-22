@@ -40,7 +40,7 @@ import { nouvelleGraine, copieDeJoueur, badgesDe } from './sim.js';
 import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
-import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone } from './util.js';
+import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration } from './util.js';
 import { VERSION } from './version.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';
 import { franchiseDuCode, codeDeFranchise } from './franchises.js';
@@ -691,10 +691,13 @@ async function toucherUneUnite(quoi, v) {
   choix.lignes = { ...(choix.lignes || {}), [k]: { cle, ids: placesDe(al).map(p => (p ? cleJ(p) : '')), unites: ids } };
   ecrire(choix);
 }
+/* Le réglage Vibration et son bouton « Essayer », la réponse dessous : à l'accueil (`data-sg`) et dans la pause (`data-pause`). */
+const avecEssayer = (reglage, attr) => `<div class="sg-vibration">${reglage}<button type="button" class="sg-seg sg-essayer" ${attr}="essayer" data-focus="essayer" aria-label="Essayer la vibration">Essayer</button><p class="sg-essai-dit" role="status"></p></div>`;
+const direLEssai = b => { const p = b.parentNode.querySelector('.sg-essai-dit'); p.textContent = essayerLaVibration(); p.scrollIntoView({ block: 'center' }); };
 /* LE MATCH : la durée, la difficulté, les règles, tes commandes. */
 function pasDuMatch() {
   const pas_ = (cle, valeurs, mot) => `<span class="sg-pas-choix" role="group">${valeurs.map(([v, m]) => `<button type="button" class="sg-seg${choix[cle] === v ? ' sg-ici' : ''}" data-sg="reglage" data-cle="${cle}" data-v="${v}" data-focus="${cle}-${v}" aria-pressed="${choix[cle] === v}" aria-label="${esc(mot)} : ${esc(m)}">${esc(m)}</button>`).join('')}</span>`;
-  const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglage" role="switch" aria-checked="${!!choix[cle]}" data-sg="bascule" data-cle="${cle}" data-focus="${cle}"><span>${esc(mot)}${sous ? `<small>${esc(sous)}</small>` : ''}</span><i class="sg-bascule" aria-hidden="true"></i></button>`;
+const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglage" role="switch" aria-checked="${!!choix[cle]}" data-sg="bascule" data-cle="${cle}" data-focus="${cle}"><span>${esc(mot)}${sous ? `<small>${esc(sous)}</small>` : ''}</span><i class="sg-bascule" aria-hidden="true"></i></button>`;
   return `<h3 class="sg-titre-u">Le match</h3>
     <div class="sg-reglages">
       <div class="sg-reglage-l"><span>Toi</span>${pas_('domicile', [['toi', 'Domicile'], ['eux', 'Visiteur']], 'Toi')}</div>
@@ -712,7 +715,7 @@ function pasDuMatch() {
     <div class="sg-reglages">
       <div class="sg-reglage-l"><span>Au doigt</span>${pas_('uneMain', [[true, 'Une main'], [false, 'Boutons']], 'Au doigt')}</div>
       ${TACTILE ? '<button type="button" class="sg-reglage" data-sg="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
-      ${bascule('vibration', 'Vibration', 'la manette ou le téléphone')}
+      ${avecEssayer(bascule('vibration', 'Vibration', 'la manette ou le téléphone'), 'data-sg')}
     </div>`;
 }
 function brancherLAccueil() {
@@ -721,6 +724,7 @@ function brancherLAccueil() {
       const q = b.dataset.sg, k = b.dataset.cote, v = b.dataset.v;
       if (q === 'place' && Date.now() - appuiLong < 800) return;
       if (q === 'fermer') { fermerSurGlace(); return; }
+      if (q === 'essayer') { direLEssai(b); return; }
       if (q === 'placer') { placerLesBoutons(); return; }
       if (q === 'match' && v !== 'efface' && lireLeMatch()) { avertirLeGarde = true; accueil(); return; }
       if (q === 'match') { avertirLeGarde = false; ecrire(choix); await commencerLeMatch(); return; }
@@ -1143,7 +1147,7 @@ function ongletCommandes() {
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" aria-pressed="${uneMain()}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
       ${TACTILE ? '<button type="button" class="sg-reglage" data-pause="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
-      <button type="button" class="sg-reglage" role="switch" data-pause="vibration" data-focus="vibration" aria-checked="${!!choix.vibration}"><span>Vibration<small>la manette ou le téléphone</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
+      ${avecEssayer(`<button type="button" class="sg-reglage" role="switch" data-pause="vibration" data-focus="vibration" aria-checked="${!!choix.vibration}"><span>Vibration<small>la manette ou le téléphone</small></span><i class="sg-bascule" aria-hidden="true"></i></button>`, 'data-pause')}
       <button type="button" class="sg-reglage" role="switch" data-pause="placement" data-focus="placement" aria-checked="${voirPlacement}"><span>Voir le placement<small>les zones et les lignes de chaque club${auDoigtSeul() ? '' : ' (V)'}</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="regles" data-focus="regles" aria-expanded="false"><span>Ce que la glace fait</span><i aria-hidden="true">›</i></button>
     </div>
@@ -1170,6 +1174,7 @@ function surLaPause(ev) {
   else if (quoi === 'quitter') fermerSurGlace();
   else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'placer') placerLesBoutons();
+  else if (quoi === 'essayer') direLEssai(b);
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'dessin') { choix.lisse = !choix.lisse; ecrire(choix); chargerLeDessin().then(() => { if (pause) remplirLaPause(); }); remplirLaPause(); }
   else if (quoi === 'camera') { const o = camerasOffertes(); choix.camera = o[(o.indexOf(nomDeCamera()) + 1) % o.length]; ecrire(choix); camera(0); remplirLaPause(); }
@@ -1452,6 +1457,7 @@ function entrees() {
       if (Math.hypot(ax, ay) > 0.15) { sx = ax; sy = ay; }
       if (on(p, 12)) sy = -1; if (on(p, 13)) sy = 1; if (on(p, 14)) sx = -1; if (on(p, 15)) sx = 1;
       passe = on(p, 0); tir = on(p, 2) || on(p, 7); echec = on(p, 1) || on(p, 5); changer = on(p, 3); recul = on(p, 4) || on(p, 6);
+      if (eq === etat.humains[0] && (sx || sy || passe || tir || echec || changer || recul)) auDoigt = false;   // la manette joue : c'est elle qui vibre
     }
     if (eq === etat.humains[0]) {
       if (!sx && !sy && doigt) {
@@ -1534,11 +1540,13 @@ const HAPTIQUE = {
   elan: [0.2, 0.3, 40, 30],                 // ton élan de mise en échec part
   refus: [0.35, 0.1, 60, [30, 50, 30]],     // ton geste n'est pas permis à cet instant : deux coups courts et sourds, jamais rien
 };
-let auDoigt = false;      // le téléphone vibre seulement quand on joue au doigt
+// le dernier à avoir joué, le doigt ou la manette : c'est lui qui vibre. Une manette seulement présente dans `getGamepads()`
+// (un appareil Bluetooth, un capteur qu'Android y range) faisait taire le téléphone pour de bon (JP, 22 déc. 2026).
+let auDoigt = false;
 function vibrer(eq, quoi) {
   if (!choix || !choix.vibration || !eq || !HAPTIQUE[quoi]) return;
   const [fort, faible, duree, motif] = HAPTIQUE[quoi];
-  const p = manettes[eq];
+  const p = auDoigt && etat && eq === etat.humains[0] ? null : manettes[eq];
   const v = p && p.vibrationActuator;
   if (v && typeof v.playEffect === 'function' && duree) {
     try { v.playEffect('dual-rumble', { startDelay: 0, duration: duree, strongMagnitude: fort, weakMagnitude: faible }).catch(() => {}); } catch { /* une manette sans moteur */ }
