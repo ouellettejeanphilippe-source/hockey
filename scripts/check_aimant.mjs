@@ -18,7 +18,7 @@ import { nouveauMatch, avancer, surGlace, lame, parametresDuPatineur, parametres
 import { decisionIA } from '../js/glace-ia.js';
 import { joueurHumain } from './lib/joueur_glace.mjs';
 
-const AIMANT_MAX = 0.6;   // m : ce que le réglage du jeu ne dépasse jamais (le léger, mesuré au plus à ... m sur 60 matchs)
+const AIMANT_MAX = AIMANT.max + 0.02;   // m : un épisode s'arrête à `AIMANT.max` (au dernier pas, un peu plus)
 const PAS = 1 / 120, hyp = Math.hypot, JEU = { passe: AIMANT.passe, libre: AIMANT.libre };
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
   ...['AG', 'C', 'AD'].map((poste, i) => ({ id: k0 + i, nom: `${tag} ${poste}`, poste, ligne: 0, p: parametresDuPatineur() })),

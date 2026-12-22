@@ -1901,7 +1901,8 @@ const BANDE_PASSE = { prix: 0.4, couvre: 1.3, fort: 1.3 };
  *     joueur qui la prendrait hors-jeu.
  * `passe` et `libre` : la force à la lame, m/s², qui s'éteint au bord du rayon ; à 0, rien. `tourne` borne la courbe (rad/s).
  */
-export const AIMANT = { passe: 30, libre: 3, rayonPasse: 4, rayonLibre: 3.5, vLibre: 8, egalite: 0.5, tourne: 4, vGain: 1.5, mej: 1 };
+// `max` : un épisode ne la déplace jamais plus que ça de sa route (24 matchs du fonceur, sans lui : une passe lente tirée 1,7 m)
+export const AIMANT = { passe: 30, libre: 3, rayonPasse: 4, rayonLibre: 3.5, vLibre: 8, egalite: 0.5, tourne: 4, vGain: 1.5, mej: 1, max: 0.5 };
 // ce que l'aimant a fait : par épisode (de l'entrée dans le rayon à la prise ou à la sortie), de combien il a déplacé la rondelle
 // de la route qu'elle aurait eue sans lui (lu par les mesures, jamais par le jeu)
 export const AIMANT_MESURE = { passe: { n: 0, somme: 0, max: 0 }, libre: { n: 0, somme: 0, max: 0, A: 0, B: 0 } };
@@ -1933,12 +1934,13 @@ function aimanter(etat, R) {
   }
   const l = s && lame(s), dx = s ? l.x - R.x : 0, dy = s ? l.y - R.y : 0, d = hyp(dx, dy);
   // dans son rayon, et la rondelle et lui qui se rapprochent
-  if (!s || d > rayon || d < 0.05 || dx * (R.vx - s.vx) + dy * (R.vy - s.vy) <= 0) { finAimant(R); return; }
+  if (!s || d > rayon || d < 0.05 || v < 0.05 || dx * (R.vx - s.vx) + dy * (R.vy - s.vy) <= 0) { finAimant(R); return; }
   if (R.aim && R.aim.genre !== genre) finAimant(R);
+  if (R.aim && hyp(R.aim.ox, R.aim.oy) >= AIMANT.max) { R.aim.tic = etat.tic; return; }   // assez : elle garde sa route
   const k = force * (1 - d / rayon), tx = dx / d, ty = dy / d;
   let ax, ay;
-  if (v > 1.5) {
-    // elle tourne vers la palette, sans aller plus vite : la part de la direction de la lame en travers de sa route
+  if (v > 1.5 || genre === 'passe') {
+    // elle tourne vers la palette (une passe, toujours : lente, elle n'est jamais tirée), sans aller plus vite : la part de la direction de la lame en travers de sa route
     const ux = R.vx / v, uy = R.vy / v, p = tx * ux + ty * uy;
     ax = (tx - p * ux) * k; ay = (ty - p * uy) * k;
     const am = hyp(ax, ay), lim = AIMANT.tourne * v;
