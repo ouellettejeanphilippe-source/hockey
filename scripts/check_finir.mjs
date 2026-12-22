@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import {
   RUN, CLUB, ouvrirSeance, figer, seriesPerdues, finirLaSaison, pasDuSaut, lireLeQuart, chanceCeSoir, ecrireLaChance, ouvrirLeBallottage, reclamer,
-  jouerLeMatch, conclure, continuer, pieceReglee, passerLesPortes, apresLesPortes, apresLeBilan, quitterLeMarche, estUnDuel,
+  jouerLeMatch, conclure, continuer, pieceReglee, passerLesPortes, apresLesPortes, apresLeBilan, quitterLeMarche, quitterLeComptoir, estUnDuel,
   entamerLeMatch, paquetDuMatch, matchACartes, noterLeGeste, resDuMatchACartes,
 } from '../js/run.js';
 import { avancer } from '../js/combat.js';
@@ -59,6 +59,7 @@ function auxGestes(S) {
     else if (R.phase === 'portes') { if (!R.portes.pochette) passerLesPortes(S); apresLesPortes(S); }   // `passer`, `rien-signer`
     else if (R.phase === 'bilan') apresLeBilan(S);              // `apres-bilan`
     else if (R.phase === 'marche') quitterLeMarche(S);          // `quitter-marche`
+    else if (R.phase === 'comptoir') quitterLeComptoir(S);      // `quitter-comptoir`
     else throw new Error(`phase ${R.phase}`);
   }
   throw new Error('les gestes ne finissent pas');

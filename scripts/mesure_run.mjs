@@ -38,6 +38,7 @@
  * Mesure seulement : jamais lu par le jeu.
  */
 import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { RUN } from '../js/run.js';
 import { EXIGENCES, controleDuMeta } from '../js/rogue.js';
@@ -63,9 +64,14 @@ for (const [cle, x] of Object.entries(JSON.parse(process.env.CRANS_REGLES || '{}
 if (process.env.BRAS) {
   const [robot, a, b] = process.env.BRAS.split(':');
   const g0 = Number(process.env.GRAINE0 ?? 0), exigence = Number(process.env.EXIGENCE ?? 0), controle = process.env.CONTROLE ? JSON.parse(process.env.CONTROLE) : null;
-  for (let g = Number(a); g < Number(b); g++) {
+  for (let g = Number(a), avant = 0; g < Number(b); g++, avant++) {
     let gains = 0;
-    const espion = (m, S) => { if (m === 'match') gains += Math.max(0, S.R.apres.jetons) + S.R.apres.prime; };
+    // Le comptoir d'après-match (V42) : ouvert après quelle sorte de gros match, et ce qui s'y achète.
+    const comptoir = { ouverts: 0, cartes: 0, maudites: 0, parSorte: {} };
+    const espion = (m, S, x) => {
+      if (m === 'match') gains += Math.max(0, S.R.apres.jetons) + S.R.apres.prime;
+      if (m === 'comptoir') { comptoir.ouverts++; const so = (S.R.apres || {}).sorte || '?'; comptoir.parSorte[so] = (comptoir.parSorte[so] || 0) + 1; if (x === 'carte') comptoir.cartes++; if (x === 'maudite') comptoir.maudites++; }
+    };
     const r = await jouerLaRun(robot, g0 + g, { espion, exigence, controle, beta: process.env.BETA === '1', depart: process.env.DEPART === '1', cedule: process.env.CEDULE === '1' });
     const R = r.R, sortes = {};
     // Une gravure : un joueur, une sorte, une fois par run — ce que le cartable garde (js/cartable.js `graverAuCartable`).
@@ -73,7 +79,7 @@ if (process.env.BRAS) {
     console.log(JSON.stringify({ robot, graine: r.graine, coach: r.coach, pts: r.pts, rang: r.rang, coeurs: r.coeurs, series: !!R.series, cause: r.fin.cause, rondes: r.rondes, coupe: r.coupe, matchs: r.fin.matchs,
       quarts: r.quarts.map(q => ({ tenus: q.tenus, tenu: q.tenu, pts: q.pts, rang: q.rang, rival: q.rival, o: q.objectifs.map(o => [o.sorte, o.cible, o.valeur, o.tenu ? 1 : 0]) })),
       signatures: r.signatures, relances: r.relances, payees: r.payees, montees: r.montees, pochettes: r.pochettes, forces: r.forces, banc: r.banc, banc0: r.bancDuDepart, jetons: r.jetons, gains, galons: sortes,
-      medailles: r.fin.medailles, s: r.s }));
+      medailles: r.fin.medailles, s: r.s, avant, comptoir }));
   }
   process.exit(0);
 }
@@ -83,12 +89,21 @@ const lancer = (robot, a, b, env = {}) => new Promise((ok, non) => {
   p.stdout.on('data', d => { s += d; });
   p.on('close', c => (c ? non(new Error(`${robot} ${a}-${b} : code ${c}`)) : ok(s.trim().split('\n').filter(Boolean).map(x => JSON.parse(x)))));
 });
-/* Les tranches de graines de chaque robot, `FILS` à la fois. */
+/*
+ * UNE GRAINE, UN PROCESSUS NEUF (22 déc. 2026). Une run laisse sa trace dans l'état partagé du processus : les copies de tes
+ * joueurs signés s'ajoutent à la liste de leur saison (js/sim.js `joueursDeLaSaison`, que lisent le classement sur 20 et les
+ * étoiles du match à cartes), le cache des étoiles (js/combat.js `ETOILES`) garde ce qu'il a vu, et les joueurs des saisons
+ * gardent les stats et les jambes de la ligue jouée. La graine suivante du même processus en héritait : un découpage
+ * 0:32 + 32:64 ne rendait pas, sur les graines 32 à 63, ce que rendait 0:64 (12 graines sur 32 changeaient). Chaque graine se
+ * joue donc dans son processus, `FILS` à la fois : l'issue ne dépend plus ni de `FILS` ni de l'ordre.
+ */
 async function mesurer(robots, env = {}) {
-  const pas = Math.ceil(GRAINES / FILS), taches = [];
-  for (const robot of robots) for (let a = 0; a < GRAINES; a += pas) taches.push([robot, a, Math.min(GRAINES, a + pas)]);
+  const taches = [];
+  for (const robot of robots) for (let g = 0; g < GRAINES; g++) taches.push([robot, g, g + 1]);
   const out = [];
-  for (let i = 0; i < taches.length; i += FILS) out.push(...(await Promise.all(taches.slice(i, i + FILS).map(t => lancer(...t, env)))).flat());
+  let i = 0;
+  const fil = async () => { while (i < taches.length) { const t = taches[i++]; out.push(...(await lancer(...t, env))); } };
+  await Promise.all(Array.from({ length: Math.min(FILS, taches.length) }, fil));
   return out;
 }
 
@@ -149,6 +164,14 @@ if (process.env.PREMIERE) {
 /* ---------- la mesure ---------- */
 const t0 = Date.now();
 const runs = await mesurer(ROBOTS);
+// SORTIE=fichier : les lignes de chaque run, pour une lecture à part (le comptoir, graine par graine).
+if (process.env.SORTIE) writeFileSync(process.env.SORTIE, JSON.stringify(runs));
+{
+  const sansTemps = r => JSON.stringify({ ...r, s: 0 });
+  const [r1] = await lancer(ROBOTS[0], 0, 1), r0 = runs.find(r => r.robot === ROBOTS[0] && r.graine === r1.graine);
+  exiger('Une graine, un processus neuf : aucune run n\'hérite d\'une autre, et la même graine rejouée rend la même ligne',
+    runs.every(r => r.avant === 0) && !!r0 && sansTemps(r0) === sansTemps(r1), `${runs.filter(r => r.avant !== 0).length} runs jouées après une autre ; la graine ${r0 ? r0.graine : '?'} de « ${ROBOTS[0]} » rejouée : ${r0 && sansTemps(r0) === sansTemps(r1) ? 'la même ligne' : 'une autre ligne'}`);
+}
 const de = robot => runs.filter(r => r.robot === robot).sort((a, b) => a.graine - b.graine);
 for (const robot of ROBOTS) {
   const l = de(robot), causes = {};

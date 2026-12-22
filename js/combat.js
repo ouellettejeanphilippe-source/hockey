@@ -535,6 +535,9 @@ function couvrirLesMoments(S, de) {
     S.pioche.splice(Math.floor(de() * (S.pioche.length + 1)), 0, k);
   });
 }
+/* Les moments de hockey qu'aucune de ces cartes (des clés) ne couvre : le comptoir d'après-match (js/run.js) en propose une. */
+export const momentsSansCarte = cles => MOMENTS_DU_PAQUET.filter(g => CARTE_DU_MOMENT[g] && !cles.some(k => couvreLeMoment(k, g)));
+export const couvreUnDe = (cle, moments) => moments.some(g => couvreLeMoment(cle, g));
 /* La pige ciblée : rend vrai si une carte est entrée en main (les options du club sont alors à refaire). */
 function pigerCeQuiSeJoue(M, x, c) {
   const S = M[c];
@@ -548,7 +551,9 @@ function pigerCeQuiSeJoue(M, x, c) {
       if (REGLE.MAIN_MAX > 0 && S.main.length > REGLE.MAIN_MAX) {
         const ici = new Set(construire(M, x, c).options.filter(o => o.sorte === 'carte').map(o => o.carte));
         const j = S.main.findIndex(y => y !== k && !ici.has(y) && CARTES[y.cle].sorte !== 'maudite');
-        if (j >= 0) { S.defausse.push(S.main.splice(j, 1)[0]); S.cedees = (S.cedees || 0) + 1; }
+        // La carte cédée s'annonce (`S.cedee`) : elle, la carte piochée, la main d'avant la pige et ce qui s'y jouait à cet
+        // arrêt. scripts/check_cible.mjs relit chaque cession.
+        if (j >= 0) { const avant = S.main.filter(z => z !== k).map(z => z.id), y = S.main.splice(j, 1)[0]; S.defausse.push(y); S.cedees = (S.cedees || 0) + 1; S.cedee = { carte: y.id, piochee: k.id, avant, jouables: [...ici].map(z => z.id) }; }
       }
       return true;
     }

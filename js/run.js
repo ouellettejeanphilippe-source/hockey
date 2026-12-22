@@ -31,7 +31,7 @@ import {
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, surveilleDe, compterLaDette, compterLaDetteDuGardien, avanceDuGardien, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE, CARTES, ADJOINTS, porteursDe, tenantsDe, lettresDe, nomDuBadge } from './combat.js';
+import { creerMatch, avancer, brasserAuMatch, sauterAuMatch, nomCourt, REGLE, CARTES, ADJOINTS, porteursDe, tenantsDe, lettresDe, nomDuBadge, momentsSansCarte, couvreUnDe } from './combat.js';
 import { badgesDe } from './sim.js';
 import { origineDe, europeen } from './origines.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart, resumeDuMatch, grandir } from './collection.js';
@@ -100,6 +100,10 @@ export const RUN = {
   // prix monte de `PAS` à chaque pochette de la même sorte ouverte dans le quart. `plancher` : le niveau le plus bas de ses cartes.
   MIXTE: { 'j:bronze': { base: 25, joueurs: 2, plancher: 1 }, 'j:epoque': { base: 40, joueurs: 1, plancher: 2 }, PAS: 0.5 },
   MONTER: 20,                     // une carte montée au marché du quart (JP, 14 nov.)
+  // LE COMPTOIR D'APRÈS-MATCH (V42, docs/refonte-v42-petit-marche.md ; JP, 21 déc. 2026 : un petit marché après chaque gros match gagné ;
+  // les prix et la forme, l'assistant, par délégation de JP le 22 déc.) : deux cartes à `CARTE` jetons, ou une maudite chassée à `MAUDITE`.
+  // `AFFICHES` : une affiche gagnée l'ouvre aussi (sinon le rival et l'élite à enjeu seulement, environ trois par run).
+  COMPTOIR: { CARTE: 14, MAUDITE: 20, CARTES: 2, TIRAGE: 6, AFFICHES: false },
   JETONS_PAR_MEDAILLE: 10,
   MEDAILLES_QUART_JOUE: 5,
   REPOS_HISTOIRE: 5,              // les matchs entre deux histoires du bureau
@@ -1806,6 +1810,7 @@ export function conclure(S, res) {
       ouvrirLesPortes(S, { bande: c.sorte === 'rival' ? RUN.PORTES_HAUTES : bandeAutourDe(res.adv), affronte: c, cle: `m${c.k}` });
       R.suite.push('portes');
     }
+    if (R.cartes && gros && res.gagne && (RUN.COMPTOIR.AFFICHES || c.sorte !== 'affiche')) { R.comptoir = offreDuComptoir(S); R.suite.push('comptoir'); }
     if (R.matchs.length >= Q.fin) { faireLeBilan(S); R.suite.push('bilan'); }
   }
   // LA BÊTA (V35, question 15) : « Une carte de plus » pour un gros match gagné aux cartes ; à la run, jamais à la collection.
@@ -1873,7 +1878,11 @@ export function derniersMatchsDe(S, p, n = 10) {
 export function continuer(S) {
   const R = S.R;
   if (R.fin) R.phase = 'fin';
-  else if (R.suite.length) { R.phase = R.suite.shift(); if (R.phase === 'piece' && !(R.apres.offertes || []).length) return continuer(S); }
+  else if (R.suite.length) {
+    R.phase = R.suite.shift();
+    if (R.phase === 'piece' && !(R.apres.offertes || []).length) return continuer(S);
+    if (R.phase === 'comptoir' && !comptoirPayable(R)) { R.comptoir = null; return continuer(S); }
+  }
   else R.phase = R.series ? 'series' : 'bureau';
   naitreLeSoir(S);
   figer(S);
@@ -1958,6 +1967,50 @@ export function ouvrirLeRenfort(S) {
   figer(S);
   return true;
 }
+/*
+ * LE COMPTOIR D'APRÈS-MATCH (V42, docs/refonte-v42-petit-marche.md ; JP, 21 déc. 2026 : *un petit marché après chaque gros match
+ * gagné* ; le choix 1 du devis, retenu par l'assistant par délégation de JP le 22 déc.). Dans la bêta, après un gros match gagné
+ * en saison (le rival, une affiche, l'élite jouée avec son enjeu), après les portes : deux cartes de la banque au niveau de ton
+ * quart (le tirage de la pochette Bronze, `etageDeLaPochette`), la première couvrant un moment de hockey que ton paquet n'a pas
+ * quand le tirage en a une, à `COMPTOIR.CARTE` jetons ; ou une maudite de ton paquet chassée, à `COMPTOIR.MAUDITE`. Un seul
+ * achat, facultatif : « Continuer » ne coûte rien. La carte achetée est à la run (`R.achetees`), au paquet s'il a de la place.
+ * Rien ne va à la collection : le tirage passe par une collection jetable, et aucun bonus de la run ne s'y consomme.
+ */
+function offreDuComptoir(S) {
+  const R = S.R, C = RUN.COMPTOIR, p = paquetDe(R);
+  const tires = tirerLesCartes(collectionNeuve(), generateur(`run:${R.graine}:comptoir:${R.matchs.length}`), { n: C.TIRAGE, plancher: 1, ...etageDeLaPochette(R, 'j:bronze') });
+  // Une carte que la run a déjà en deux exemplaires ne s'achète pas : elle ne pourrait pas entrer au paquet.
+  const cles = [...new Set(tires.filter(x => x.cle).map(x => x.cle))].filter(k => (p[k] || 0) < COLLECTION.PAR_CARTE);
+  const vides = momentsSansCarte(cartesAuPaquet(R)), couvre = cles.find(k => couvreUnDe(k, vides));
+  const cartes = [...(couvre ? [couvre] : []), ...cles.filter(k => k !== couvre)].slice(0, C.CARTES);
+  const maudite = Object.keys(R.maudites || {}).find(k => R.maudites[k] > 0) || null;
+  return { cartes, maudite, pris: null };
+}
+/* Le comptoir s'ouvre-t-il ? Un article à vendre, et tes jetons paient le moins cher (jamais un écran à fermer pour rien). */
+const comptoirPayable = R => { const O = R.comptoir, C = RUN.COMPTOIR; if (!O) return false; const prix = [...(O.cartes.length ? [C.CARTE] : []), ...(O.maudite ? [C.MAUDITE] : [])]; return prix.length > 0 && R.jetons >= Math.min(...prix); };
+/* Acheter au comptoir : `quoi`, l'indice d'une carte offerte, ou 'maudite'. Un seul achat. */
+export function acheterAuComptoir(S, quoi) {
+  const R = S.R, O = R.comptoir, C = RUN.COMPTOIR;
+  if (R.phase !== 'comptoir' || !O || O.pris) return false;
+  if (quoi === 'maudite') {
+    if (!O.maudite || !(R.maudites || {})[O.maudite] || R.jetons < C.MAUDITE) return false;
+    const m = { ...R.maudites }; if (--m[O.maudite] <= 0) delete m[O.maudite]; R.maudites = m;
+    R.jetons -= C.MAUDITE; O.pris = 'maudite';
+  } else {
+    const cle = O.cartes[Number(quoi)];
+    if (!cle || R.jetons < C.CARTE) return false;
+    const A = { ...(R.achetees || {}) }; A[cle] = (A[cle] || 0) + 1; R.achetees = A;
+    O.auPaquet = ajouterAuPaquet(R, cle);
+    R.jetons -= C.CARTE; O.pris = cle;
+  }
+  figer(S);
+  return true;
+}
+/* Quitter le comptoir : la suite d'après-match reprend (le bilan, ou le bureau). */
+export function quitterLeComptoir(S) {
+  S.R.comptoir = null;
+  return continuer(S);
+}
 /* Quitter le marché : le quart suivant s'ouvre ; après le quatrième, les séries si tu es des seize, sinon la run finit. Le renfort, lui, ramène au match. */
 export function quitterLeMarche(S) {
   const R = S.R, n = R.quart.n;
@@ -2022,6 +2075,7 @@ export function pasDuSaut(S) {
     case 'portes': if (!R.portes.pochette) passerLesPortes(S); apresLesPortes(S); return true;
     case 'bilan': apresLeBilan(S); return true;
     case 'marche': quitterLeMarche(S); return true;
+    case 'comptoir': quitterLeComptoir(S); return true;
     default: return false;
   }
 }

@@ -41,7 +41,7 @@ import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
   ouvrirLeBallottage, ouvrirLeRenfort, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
-  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
+  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterAuComptoir, quitterLeComptoir, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
   garderLaCarte, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, heriterDeLaCollection, convertirLaRun,
@@ -54,7 +54,7 @@ import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
-  scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
+  scenePieceGagnee, sceneBilan, sceneMarche, sceneComptoir, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
   sceneOuverture, ceQuiSort, sceneFinir,
 } from './run-scenes.js';
 
@@ -369,6 +369,7 @@ function rendre() {
       case 'portes': return R.portes.pochette ? [scenePorte(S, V), false, `pochette:${V.page || 0}`] : [scenePortes(S, V), false, `portes:${R.portes.tour}`];
       case 'bilan': return [sceneBilan(S)];
       case 'marche': return [sceneMarche(S, V), false, 'marche'];
+      case 'comptoir': return [sceneComptoir(S, V), false, 'comptoir'];
       default: return [sceneFin(S, V)];
     }
   };
@@ -837,6 +838,10 @@ const GESTES = {
   'monter-au-marche': v => { const p = joueurDe(v); if (p && monterAuMarche(S, p)) { jouerSon('recompense'); V.montee = null; garder(); } else jouerSon('refus'); },
   'acheter-piece': v => { if (acheterLaPiece(S, v, V.sort || null)) { jouerSon('recompense'); V.piece = null; V.sort = null; garder(); } else jouerSon('refus'); },
   'quitter-marche': () => { quitterLeMarche(S); return suivre(); },
+  // le comptoir d'après-match (V42) : toucher un article le choisit (ou le lâche), le bouton d'or l'achète
+  'voir-comptoir': v => { V.comptoir = V.comptoir === v ? null : v; },
+  'acheter-comptoir': () => { if (V.comptoir != null && acheterAuComptoir(S, V.comptoir)) { jouerSon('recompense'); V.comptoir = null; garder(); } else jouerSon('refus'); },
+  'quitter-comptoir': () => { V.comptoir = null; quitterLeComptoir(S); return suivre(); },
 };
 async function ouvrirLaPochette(cle) {
   const R = S.R, vus = new Set(R.vus);

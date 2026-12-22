@@ -14,13 +14,14 @@
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun, auHasard, DONNEES } from './lib/run_robot.mjs';
 import { ouvrirSeance, figer, entamerLeMatch, matchACartes, noterLeGeste, paquetDuMatch } from '../js/run.js';
-import { avancer, prixDe } from '../js/combat.js';
+import { avancer, prixDe, CARTES } from '../js/combat.js';
 
 const SOIRS = Number(process.env.SOIRS || 14), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
 const gardes = [];
 try { await jouerLaRun('malin', GRAINE, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
 
-const vues = { joueur: 0, unite: 0, club: 0 }, muettes = [], comptes = [], horsMain = [], perdues = [];
+const vues = { joueur: 0, unite: 0, club: 0 }, muettes = [], comptes = [], horsMain = [], perdues = [], cessions = [];
+let cessionsLues = 0;
 let gardees = 0, arrets = 0, cedeesVues = 0;
 let effets = 0, depenses = 0;
 gardes.forEach((R0, n) => {
@@ -33,7 +34,24 @@ gardes.forEach((R0, n) => {
     // Sauf une (JP, 22 déc. 2026, la règle A) : la main à sept, la pige ciblée cède à la défausse une carte qui ne se joue pas (`S.cedees`).
     const S0 = M[M.humain], main = S0.main; arrets++;
     let cedees = (S0.cedees || 0) - cedeesAvant; cedeesAvant = S0.cedees || 0;
-    if (avant) for (const c of avant) { if (main.includes(c)) gardees++; else if (cedees > 0 && S0.defausse.includes(c)) { cedees--; cedeesVues++; } else perdues.push(`${c.cle} a quitté la main sans être jouée`); }
+    // LA CARTE CÉDÉE (la règle A) : le moteur l'annonce (`S.cedee`), le juge la relit. Une seule par arrêt ; à la défausse ;
+    // la plus vieille de la main d'avant la pige qui n'est ni maudite ni jouable à cet arrêt ; la piochée est en main ; et ce
+    // que le moteur dit jouable est ce que l'arrêt offre (les cartes de la main, offertes si et seulement si jouables).
+    const C = S0.cedee, ici = M.attente.m[M.humain].options;
+    if (cedees > 1) cessions.push(`${cedees} cartes cédées au même arrêt`);
+    if (cedees === 1) {
+      cessionsLues++;
+      const de = new Map([...main, ...S0.defausse, ...S0.pioche].map(c => [c.id, c])), y = de.get(C.carte), jou = new Set(C.jouables);
+      const i = C.avant.indexOf(C.carte), plusVieilles = C.avant.slice(0, i).map(id => de.get(id));
+      if (!y || !S0.defausse.includes(y)) cessions.push(`la carte cédée ${C.carte} n'est pas à la défausse`);
+      else if (CARTES[y.cle].sorte === 'maudite') cessions.push(`${y.cle} cédée : une maudite`);
+      else if (jou.has(C.carte)) cessions.push(`${y.cle} cédée : elle se jouait à cet arrêt`);
+      else if (i < 0) cessions.push(`${y.cle} cédée : elle n'était pas dans la main d'avant la pige`);
+      else if (plusVieilles.some(c => !c || (CARTES[c.cle].sorte !== 'maudite' && !jou.has(c.id)))) cessions.push(`${y.cle} cédée : une plus vieille ne se jouait pas non plus`);
+      if (!main.some(c => c.id === C.piochee)) cessions.push(`la carte piochée ${C.piochee} n'est pas en main`);
+      for (const c of main) if (ici.some(o => o.sorte === 'carte' && o.carte === c) !== jou.has(c.id)) cessions.push(`${c.cle} : ${jou.has(c.id) ? 'dite jouable, pas offerte' : 'offerte, dite injouable'}`);
+    }
+    if (avant) for (const c of avant) { if (main.includes(c)) gardees++; else if (cedees === 1 && c.id === C.carte) cedeesVues++; else perdues.push(`${c.cle} a quitté la main sans être jouée`); }
     for (const o of M.attente.m[M.humain].options) {
       if (o.sorte !== 'carte') continue;
       if (!main.includes(o.carte)) horsMain.push(o.nom);
@@ -59,6 +77,7 @@ exiger('chaque carte offerte dit sa cible', muettes.length === 0, muettes.slice(
 exiger('les trois cibles se voient : un joueur, une unité, tout le club', vues.joueur > 0 && vues.unite > 0 && vues.club > 0, `joueur ${vues.joueur} · unité ${vues.unite} · club ${vues.club}`);
 exiger('un effet d\'unité ne se dépense que sur la glace de son unité, jamais plus que ses minutes', comptes.length === 0 && depenses > 0, comptes.slice(0, 4).join(' ; ') || `${effets} effets d'unité posés, ${depenses} dépensés`);
 exiger('tout se pige : aucune carte du paquet ne s\'offre sans être dans ta main', horsMain.length === 0, horsMain.slice(0, 4).join(' ; ') || `${arrets} arrêts lus`);
+exiger('la carte cédée est celle que le moteur annonce : à la défausse, la plus vieille de la main qui ne se joue pas, jamais une maudite', cessions.length === 0 && cessionsLues > 0, cessions.slice(0, 4).join(' ; ') || `${cessionsLues} cessions relues`);
 exiger('la main se garde d\'un arrêt à l\'autre', perdues.length === 0 && gardees > 0, perdues.slice(0, 4).join(' ; ') || `${gardees} cartes gardées d'un arrêt au suivant, ${cedeesVues} cédées par la pige ciblée`);
 // LE BUDGET DE L'ARRÊT (JP, 14 déc. 2026 : *un budget par arrêt* ; *2 points*) : on tend TOUTES ses cartes jouables à chaque arrêt ;
 // le moteur n'en joue que ce que le budget paie, une option par carte, et les autres restent en main.

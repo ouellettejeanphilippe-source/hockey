@@ -30,7 +30,7 @@ import { getPersonKey } from '../../js/sim.js';
 import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, encercler, soirsAPoser, affichesLibres, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
-  prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre, ouvrirLeRenfort,
+  prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterAuComptoir, quitterLeComptoir, pochetteLibre, acheterLaPochette, histoireDuJour, repondre, ouvrirLeRenfort,
   allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, entamerLeMatch, paquetDuMatch, prixDeLaPochette, garderLaCarte, placesDeRun, matchACartes, noterLeGeste, resDuMatchACartes,
 } from '../../js/run.js';
 import { avancer, choixDuRobot } from '../../js/combat.js';
@@ -292,7 +292,19 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
     else if (R.phase === 'resultat') continuer(S);
     else if (R.phase === 'portes') reglerLesPortes(S, robot, compte);
     else if (R.phase === 'bilan') { compte('bilan', S, R.quarts.at(-1)); apresLeBilan(S); }
-    else if (R.phase === 'marche') {
+    else if (R.phase === 'comptoir') {
+      // LE COMPTOIR (V42) : les habiles chassent la maudite, sinon prennent la première carte (celle d'un moment que leur paquet
+      // n'a pas, quand il y en a une), s'il leur reste de quoi payer une pièce au marché du quart ; les autres passent.
+      // `SANS_COMPTOIR=1` : personne n'achète (la mesure de référence).
+      const O = R.comptoir, C = RUN.COMPTOIR;
+      let pris = null;
+      if (O && !O.pris && habile(robot) && process.env.SANS_COMPTOIR !== '1') {
+        if (O.maudite && R.jetons - C.MAUDITE >= PRIX_PIECE) pris = acheterAuComptoir(S, 'maudite') ? 'maudite' : null;
+        else if (O.cartes.length && R.jetons - C.CARTE >= PRIX_PIECE) pris = acheterAuComptoir(S, 0) ? 'carte' : null;
+      }
+      compte('comptoir', S, pris);
+      quitterLeComptoir(S);
+    } else if (R.phase === 'marche') {
       const M = R.marche;
       if (robot !== 'premier' && !M.piece && R.jetons >= PRIX_PIECE) prendreUnePiece(S, robot, M.pieces, acheterLaPiece);
       if (habile(robot)) { const c = aMonter(S)[0]; if (c && monterAuMarche(S, c.p)) compte('montee', S, 1); }

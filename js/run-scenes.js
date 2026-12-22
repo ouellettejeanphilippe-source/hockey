@@ -1154,6 +1154,28 @@ export function sceneMarche(S, V) {
     bt('Prendre la pièce', 'acheter-piece', { cls: 'gold', v: choisie || '', off: !peutPrendre, petit: M.piece ? 'Déjà prise' : R.jetons < PRIX_PIECE ? manque(PRIX_PIECE) : !choisie ? 'Touche une pièce' : plein && !V.sort ? 'Touche celle qui sort' : manque(PRIX_PIECE) }))}`;
 }
 /*
+ * LE COMPTOIR D'APRÈS-MATCH (V42, docs/refonte-v42-petit-marche.md, la maquette docs/maquettes/v42-comptoir.html ; JP : des
+ * interfaces plus simples) : les articles en vraies cartes (`faceDeJeu`), leur prix, ton paquet en une ligne ; en bas,
+ * « Continuer », qui ne coûte rien, et l'achat de l'article touché. Un seul achat.
+ */
+export function sceneComptoir(S, V) {
+  const R = S.R, O = R.comptoir, C = RUN.COMPTOIR, a = R.apres || {};
+  const choix = O.pris ? null : V.comptoir != null && (V.comptoir === 'maudite' ? !!O.maudite : !!O.cartes[Number(V.comptoir)]) ? V.comptoir : null;
+  const article = (quoi, cle, prix, dit) => {
+    const pris = quoi === 'maudite' ? O.pris === 'maudite' : O.pris === cle, ok = !O.pris && R.jetons >= prix, on = choix === quoi || pris;
+    return `<button type="button" class="${on ? 'rn-on' : ''}" aria-pressed="${on}" data-a="voir-comptoir" data-v="${quoi}"${ok ? '' : ' disabled'}><span class="rn-c">${faceDeJeu({ cle, sorte: 'carte' })}</span><span class="rn-prix${ok || pris ? '' : ' rn-non'}">${pris ? (quoi === 'maudite' ? 'Chassée' : 'Prise') : `<i class="rn-piece"></i>${prix}`}</span><p>${dit}</p></button>`;
+  };
+  const articles = [...O.cartes.map((k, i) => article(String(i), k, C.CARTE, 'Au paquet')), ...(O.maudite ? [article('maudite', O.maudite, C.MAUDITE, 'La chasser')] : [])];
+  const cle = choix === 'maudite' ? O.maudite : choix != null ? O.cartes[Number(choix)] : null, prix = choix === 'maudite' ? C.MAUDITE : C.CARTE;
+  const nom = cle ? esc((CARTES_JEU[cle] || {}).nom || cle) : '';
+  const titre = a.t ? `${esc(surnom(a.t))} battus` : 'Gros match gagné';
+  return `${hud(S, { titre: 'Le comptoir', petit: a.sorte === 'rival' ? 'Après le rival battu' : a.sorte === 'affiche' ? "Après l'affiche gagnée" : "Après l'élite battue" })}${comptoir('comptoir',
+    `<div class="rn-k">${titre} · un achat, si tu veux</div><div class="rn-etal">${articles.join('')}</div>`,
+    `<div class="rn-k">Ton paquet · ${placesDeRun(R)} cartes sur ${COL_JEU.PAQUET_MAX}</div>`)}
+  ${bas(bt('Continuer', 'quitter-comptoir', cle ? {} : { cls: 'go' }),
+    bt(cle ? `${choix === 'maudite' ? 'Chasser' : 'Prendre'} ${nom}` : 'Prendre', 'acheter-comptoir', { cls: 'gold', off: !cle || R.jetons < prix, petit: O.pris ? 'Déjà fait' : !cle ? 'Touche un article' : R.jetons < prix ? `Il te manque ${prix - R.jetons}` : `${prix} jetons` }))}`;
+}
+/*
  * LES POCHETTES, au bureau : le Bronze et l'Époque, une de chaque par quart. Ce qu'on te tend : les deux pochettes, leur prix,
  * ce qu'elles donnent ; toucher l'une la paie et l'ouvre. Ton côté : ce qu'est une pochette, ton plafond (ce qu'on y signe doit
  * tenir dans ton espace). Sans rail, comme la pochette qu'on y ouvre : d'ici à « Signer », rien ne saute.
