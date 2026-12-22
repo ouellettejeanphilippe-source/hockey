@@ -5391,20 +5391,22 @@ body.sur-glace { overflow: hidden; }
 /* Le tableau indicateur du match, en haut : les deux clubs, le pointage, l'horloge, les punis. */
 .sg-tableau { flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; height: 44px; border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); white-space: nowrap; overflow: hidden; }
 .sg-tableau:not(:has(.sg-pointage)) { align-items: center; padding: 0 var(--esp-3); }
-.sg-pointage { display: flex; align-items: stretch; }
-.sg-club { display: grid; place-items: center; min-width: 44px; padding: 0 var(--esp-2); background: var(--eq); color: var(--eq-ink, var(--blanc)); }
-.sg-pointage b { display: grid; place-items: center; min-width: 28px; padding: 0 var(--esp-1); font: 400 var(--t-4)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
-.sg-temps { display: flex; align-items: center; gap: var(--esp-2); padding: 0 var(--esp-2); border-left: 1px solid var(--filet); font: 400 var(--t-3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
-.sg-temps small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
+/* Une rangée par club (JP, 22 déc. 2026 : « logos dans gameclock », celui de la maquette A) : le bord à sa couleur, l'écusson sur blanc. */
+.sg-clubs { display: grid; grid-template-rows: 1fr 1fr; width: 92px; }
+.sg-pointage { display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 3px; border-left: 5px solid var(--eq); font: 800 var(--t-3)/1 var(--display); }
+.sg-pointage + .sg-pointage { border-top: 1px solid var(--filet); }
+.sg-pointage img { width: 22px; height: 18px; padding: 1px; object-fit: contain; border-radius: var(--r-0); background: var(--blanc); }
+.sg-club { flex: 1; }
+.sg-pointage b { min-width: 24px; padding: 0 2px; text-align: center; font: 400 var(--t-4)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-temps { min-width: 60px; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 0 2px; border-left: 1px solid var(--filet); }
+.sg-temps b { font: 400 var(--t-3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-temps small { font: 700 var(--t-2)/1 var(--display); letter-spacing: 0; text-transform: none; color: var(--encre-2); }
 .sg-tirs { display: grid; place-items: center; padding: 0 var(--esp-2); border-left: 1px solid var(--filet); font-size: var(--t-1); color: var(--encre-2); animation: sg-deploie 0.25s ease-out; }
 /* L'écran épuré (JP, 19 déc. 2026 : *pas de texte par dessus le jeu* ; *pense NHL 94*) : pendant le jeu, le tableau se replie au
    pointage, à l'horloge et aux punitions, et les invites s'effacent ; aux arrêts, ils reviennent, en fondu, sans bouger la glace. */
 .sg-tableau.sg-replie .sg-tirs { display: none; }
 @keyframes sg-deploie { from { opacity: 0; } }
 @media (max-width: 480px) {
-  .sg-club { min-width: 40px; padding: 0 var(--esp-1); font-size: var(--t-1); }
-  .sg-pointage b { font-size: var(--t-3); }
-  .sg-temps { gap: var(--esp-1); padding: 0 var(--esp-1); font-size: var(--t-2); }
   .sg-tirs { display: none; }
 }
 /* Les punitions, sur leur ligne sous le tableau (la revue du 21 déc. 2026 : debout, elles étaient coupées sous ⤢) ; l'annonce descend d'autant. */
@@ -5412,6 +5414,42 @@ body.sur-glace { overflow: hidden; }
 .sg-punis:empty { display: none; }
 .sg-punis:not(:empty) + .sg-flash { top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1) + 26px + var(--esp-1)); }
 .sg-puni { padding: 4px 8px; border-left: 3px solid var(--eq); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* L'ÉCRAN DU BUT (JP, 22 déc. 2026 : « Oui, code-la » ; js/glace-tele.js) : l'image recule vers le coin du haut à gauche
+   (`FENETRE`, js/glace-tele.js), et ce qu'elle découvre dit le but ; le canevas passe par-dessus. Tout se mesure sur l'écran. */
+.sg-but { --f: 60%; position: absolute; inset: 0; overflow: hidden; background: var(--noir); color: var(--blanc); }
+.sg-but[hidden] { display: none; }
+.sg.sg-recule .sg-canvas { transform-origin: 0 0; will-change: transform; image-rendering: auto; }
+.sg.sg-recule :is(.sg-haut, .sg-punis, .sg-flash, .sg-bas, .sg-doigt, .sg-puissance) { visibility: hidden; }
+.sg-but-bande { position: absolute; top: 0; left: calc(var(--f) + 2px); right: 0; height: var(--f); display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--esp-5) + var(--safe-top)) calc(var(--esp-3) + var(--safe-d)) 60px var(--esp-3); background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--noir-pur) 8%, transparent) 2px 3px), linear-gradient(var(--eq-stripe) 0 25%, var(--eq-ink) 25% 40%, var(--eq) 40% 60%, var(--eq-ink) 60% 75%, var(--eq-stripe) 75%) bottom / 100% 44px no-repeat, var(--eq); color: var(--eq-ink); }
+.sg-but-bande strong { display: block; font: 800 calc(var(--t-7) * 1.5)/0.9 var(--display); text-transform: none; white-space: nowrap; }
+.sg-but-bande span { font: 700 var(--t-4)/1.2 var(--display); }
+.sg-but-pile { display: grid; gap: 2px; }
+.sg-but-pile > span { display: flex; align-items: center; background: var(--noir); color: var(--blanc); }
+.sg-but-pile img { width: 52px; height: 52px; padding: 6px; object-fit: contain; background: var(--blanc); }
+.sg-but-pile i { width: 52px; height: 52px; display: grid; place-items: center; font: 800 var(--t-3)/1 var(--display); }
+.sg-but-pile b { flex: 1; text-align: center; font: 400 calc(var(--t-6) * 1.3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-but-carte { position: absolute; top: calc(var(--f) + 2.4%); left: 14px; width: min(54%, 25vh); aspect-ratio: 5 / 7; }
+.sg-but-carton { width: 100%; }
+.sg-but-carton .carton-photo.carton-photo:not(:has(> img)) { background: radial-gradient(90% 70% at 50% 25%, color-mix(in srgb, var(--band) 45%, var(--blanc)), var(--band)); }
+.sg-but-carton .carton-photo > .headshot-fallback { opacity: 0.6; }
+.sg-but-ecu { display: grid; place-items: center; width: 100%; height: 100%; background: var(--blanc); }
+.sg-but-ecu img { width: 76%; height: 76%; object-fit: contain; }
+.sg-but-ecu i { color: var(--noir); font: 800 var(--t-6)/1 var(--display); }
+.sg-but-dit { position: absolute; top: calc(var(--f) + 3.2%); left: calc(14px + min(54%, 25vh) + 16px); right: calc(var(--esp-3) + var(--safe-d)); font: 700 var(--t-3)/1.3 var(--corps); }
+.sg-but-dit p { margin: 0 0 var(--esp-4); }
+.sg-but-total { display: block; font: 400 calc(var(--t-7) * 2.2)/0.95 "Graduate", var(--display); }
+.sg-but-passes { color: var(--encre-2); font-size: var(--t-2); }
+.sg-but-passes b { display: inline-block; font: 800 var(--t-4)/1.15 var(--display); color: var(--blanc); }
+@media (orientation: landscape) {
+  .sg-but { --f: 68.25%; }
+  .sg-but-carte { top: 50%; left: auto; right: calc((100% - var(--f) - 2px) / 2 + var(--safe-d) / 2); width: min(28%, 60.5vh); transform: translate(50%, -50%); }
+  .sg-but-bande { top: calc(var(--f) + 2px); left: 0; right: auto; width: var(--f); height: auto; bottom: 0; flex-direction: row; justify-content: flex-start; align-items: flex-start; gap: var(--esp-4); padding: var(--esp-3) var(--esp-4) 0 calc(var(--esp-4) + var(--safe-g)); background-size: auto, 100% 22px, auto; }
+  .sg-but-bande strong { font-size: calc(var(--t-7) * 1.3); }
+  .sg-but-pile { grid-auto-flow: column; width: 216px; }
+  .sg-but-dit { top: calc(var(--f) + 2px + var(--esp-3)); left: calc(var(--safe-g) + 400px); right: calc(100% - var(--f) + var(--esp-3)); }
+  .sg-but-dit p { margin: 0 0 var(--esp-1); }
+  .sg-but-total { display: inline; font-size: var(--t-5); }
+}
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
 .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
 .sg-rideau[hidden] { display: none; }
