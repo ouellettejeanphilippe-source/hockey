@@ -5367,6 +5367,12 @@ body.sur-glace { overflow: hidden; }
 .sg-reglages > :first-child { border-top: 0; }
 .sg-reglage small { display: block; font-size: var(--t-1); font-weight: 500; color: var(--encre-3); }
 .sg-reglage > i { flex: none; font-style: normal; color: var(--encre-3); }
+/* Vibration et « Essayer » : la bascule et le bouton côte à côte, la réponse dessous */
+.sg-vibration { display: flex; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--filet); }
+.sg-vibration .sg-reglage { flex: 1; width: auto; border-top: 0; }
+.sg-essayer { flex: none; min-height: 44px; margin-right: var(--esp-3); padding: 0 var(--esp-3); background: var(--fond-2); color: var(--encre); }
+.sg-essai-dit { flex: 1 0 100%; margin: 0; padding: 0 var(--esp-3) var(--esp-2); font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
+.sg-essai-dit:empty { display: none; }
 .sg-pas-choix { display: flex; gap: var(--esp-1); }
 .sg-pas-choix .sg-seg { min-width: 44px; background: var(--fond-2); color: var(--encre-2); }
 .sg-pas-choix .sg-seg.sg-ici { background: var(--encre); color: var(--noir-pur); }
