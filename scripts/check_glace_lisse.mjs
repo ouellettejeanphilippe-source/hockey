@@ -126,7 +126,9 @@ exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', 
   /* Clair contre foncé, pour un club sans source : au foncé, la part de clair reste loin de celle du blanc. Un vrai chandail peut avoir de larges épaules blanches (Philadelphie) : lui se juge à l'affiche, plus bas. */
   const tenues = [...lignes.map(({ code, l }) => [code, saisonDe(l[0])]), ...Object.keys(TEAM_COLORS).filter(c => !chandailDe(c, '2025-26')).map(c => [c, '2025-26'])];
   const parts = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { code: '???', saison: '2025-26', bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe }, f = tenueLisse(o), w = tenueLisse({ ...o, bg: '#f4f4f4', club: b.bg }), oui = c => loin(c, CLAIR) < 0.36; return VUES.map(v => ({ qui: code, v, f: part(f, v, oui), r: part(f, v, oui) / part(w, v, oui) })); }).sort((a, b) => b.r - a.r);
-  exiger('sans source, au foncé, la part de clair reste sous les deux tiers de celle du blanc, dans les huit vues', parts.length > 300 && parts[0].r < 2 / 3, `au pire ${parts[0].qui} en ${parts[0].v} : ${Math.round(parts[0].f * 100)} % de clair, ${Math.round(parts[0].r * 100)} % de celui du blanc`);
+  exiger('sans source, au foncé, la part de clair reste sous la moitié de celle du blanc, dans les huit vues', parts.length === Object.keys(TEAM_COLORS).length * 8 && parts[0].r < 1 / 2, `au pire ${parts[0].qui} en ${parts[0].v} : ${Math.round(parts[0].f * 100)} % de clair, ${Math.round(parts[0].r * 100)} % de celui du blanc`);
+  const BANDE = ['raie2', 'manche2', 'bas2'], etroite = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), t = tenueLisse({ code: '???', saison: '2025-26', bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe }); return VUES.map(v => { const n = zones(t).reduce((a, z) => a + (compte[v][z] || 0), 0); return { code, v, p: BANDE.reduce((a, z) => a + (compte[v][z] || 0), 0) / n }; }); }).sort((a, b) => a.p - b.p)[0];
+  exiger('sans source, les bandes se voient dans les huit vues', etroite.p > 0.06, `au moins ${(etroite.p * 100).toFixed(1)} % de la tenue, ${etroite.code} en ${etroite.v}`);
   /* Deux clubs d'un même match, chaque saison : le chandail des locaux et celui des visiteurs ne se confondent jamais. */
   const colles = []; let matchs = 0;
   for (let a = 1970; a <= 2025; a++) { const an = saisonDe(a), codes = Object.keys(CHANDAILS).filter(c => chandailDe(c, an)); for (const A of codes) for (const B of codes) if (A !== B) { matchs++; const t = tenuesDuMatch({ A: club(A, an, true), B: club(B, an) }); if (loin(t.A.chandail, t.B.chandail) < 0.3) colles.push(`${A}-${B} ${an}`); } }
@@ -134,20 +136,31 @@ exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', 
   /* Et vus de partout : la part des couleurs communes, dans la vue où les deux se ressemblent le plus. */
   const couleursVues = t => VUES.map(v => { const m = new Map(); let n = 0; for (const z of zones(t)) { const c = compte[v][z] || 0; n += c; m.set(t[z], (m.get(t[z]) || 0) + c); } return [...m].map(([c, q]) => [c, q / n]); });
   const gardees = new Map(), vues = (cle, t) => { cle += t.chandail + t.epaule + t.bras; if (!gardees.has(cle)) gardees.set(cle, couleursVues(t)); return gardees.get(cle); };
-  let pire = [0, ''], proches = 0;
+  let pire = [0, ''], proches = 0; const serrees = [];
   for (let a = 1970; a <= 2025; a++) { const an = saisonDe(a), codes = Object.keys(CHANDAILS).filter(c => chandailDe(c, an)); for (const A of codes) for (const B of codes) if (A !== B) {
-    const t = tenuesDuMatch({ A: club(A, an, true), B: club(B, an) }), x = vues(A + an + 'clair', t.A), y = vues(B + an + 'fonce', t.B); let k = 0;
-    x.forEach((X, i) => { const reste = y[i].map(q => [...q]); let commun = 0; for (let [c, q] of X) for (const r of reste) if (loin(c, r[0]) < 0.2) { const p = Math.min(q, r[1]); commun += p; q -= p; r[1] -= p; } k = Math.max(k, commun); });
-    if (k > 0.7) proches++; if (k > pire[0]) pire = [k, `${A} contre ${B} ${an}`];
+    const t = tenuesDuMatch({ A: club(A, an, true), B: club(B, an) }), x = vues(A + an + 'clair', t.A), y = vues(B + an + 'fonce', t.B); let k = 0, ou = '';
+    x.forEach((X, i) => { const reste = y[i].map(q => [...q]); let commun = 0; for (let [c, q] of X) for (const r of reste) if (loin(c, r[0]) < 0.2) { const p = Math.min(q, r[1]); commun += p; q -= p; r[1] -= p; } if (commun > k) { k = commun; ou = VUES[i]; } });
+    if (k > 0.7) { proches++; serrees.push([k, `${A}|${B}|${an}|${ou}`]); } if (k > pire[0]) pire = [k, `${A} contre ${B} ${an}`];
   } }
   exiger('deux tenues d\'un match ne partagent pas leurs couleurs, dans aucune des huit vues', pire[0] < 0.85 && proches < matchs / 1000, `au pire ${Math.round(100 * pire[0])} % en commun, ${pire[1]} ; plus de 70 % : ${proches} affiches sur ${matchs}`);
   /* Ce qui n'est pas la couleur du chandail se voit d'au moins trois vues : un vrai chandail peut n'avoir presque rien devant (Atlanta, le Colorado en 2007). */
-  const mince = tenues.flatMap(([code, an]) => [false, true].map(b => { const t = tenueLisse(club(code, an, b)); return { qui: `${code} ${an}${b ? ' blanc' : ''}`, p: VUES.map(v => part(t, v, c => loin(c, t.chandail) > 0.15)).sort((x, y) => y - x)[2] }; })).sort((x, y) => x.p - y.p)[0];
-  exiger('les bandes se voient d\'au moins trois des huit vues', mince.p > 0.04, `au moins ${Math.round(mince.p * 100)} % de la tenue, ${mince.qui}`);
+  const minces = tenues.flatMap(([code, an]) => [false, true].map(b => { const t = tenueLisse(club(code, an, b)); return { qui: `${code} ${an}${b ? ' blanc' : ''}`, p: VUES.map(v => part(t, v, c => loin(c, t.chandail) > 0.15)).sort((x, y) => y - x)[2] }; })).sort((x, y) => x.p - y.p), mince = minces[0];
+  exiger('un vrai chandail : les bandes se voient d\'au moins trois des huit vues', mince.p > 0.06, `au moins ${(mince.p * 100).toFixed(1)} % de la tenue, ${mince.qui}`);
   /* Un club sans source garde la règle d'avant : deux masses de couleur nettes, la bande détachée de tout chandail. */
   const inconnu = (o, blanc) => tenueLisse({ code: '???', saison: '2025-26', ...o, ...(blanc ? { bg: '#f4f4f4', club: o.bg } : {}) });
-  const ternes = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe }; return [false, true].filter(w => { const t = inconnu(o, w); return loin(t.chandail, t.manche2) < 0.2; }).map(w => code + (w ? ' blanc' : '')); });
+  const ternes = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe }; return [false, true].filter(w => { const t = inconnu(o, w); return loin(t.chandail, t.manche2) < 0.2 || [...ZONES, 'pantalon', 'casque', 'gant', 'filet'].some(z => !/^#[0-9a-f]{6}$/i.test(t[z])); }).map(w => code + (w ? ' blanc' : '')); });
   exiger('sans source, un club a deux masses de couleur nettes : le chandail et ses bandes', !ternes.length, ternes.join(' ') || `${Object.keys(TEAM_COLORS).length} clubs, en blanc et en couleur`);
+  if (process.env.LISTE) {   // les vrais chandails qui rateraient les règles des clubs sans source : ce que JP tranche
+    const t2 = lignes.map(({ code, l }) => { const an = saisonDe(l[0]), k = CHANDAILS[code].indexOf(l), fin = CHANDAILS[code][k + 1]; return { qui: `${code}|${an}|${fin ? 'à ' + saisonDe(fin[0] - 1) : 'et après'}`, f: tenueLisse(club(code, an)), w: tenueLisse(club(code, an, true)) }; }), clairs = c => loin(c, CLAIR) < 0.36;
+    const pc = x => (100 * x).toFixed(1), dire = (nom, l) => l.forEach(x => console.log(`${nom}|${x}`));
+    dire('AFFICHE', serrees.sort((a, b) => b[0] - a[0]).map(([k, q]) => `${q}|${pc(k)}`));
+    dire('CLAIR', t2.map(({ qui, f, w }) => [qui, VUES.map(v => [part(f, v, clairs) / part(w, v, clairs), v, part(f, v, clairs)]).sort((a, b) => b[0] - a[0])]).filter(([, l]) => l[0][0] >= 0.5).sort((a, b) => b[1][0][0] - a[1][0][0]).map(([q, l]) => `${q}|${pc(l[0][0])}|${l[0][1]}|${pc(l[0][2])}|${l.filter(x => x[0] >= 0.5).length}`));
+    const bande = (t, v) => part(t, v, c => loin(c, t.chandail) > 0.15);
+    for (const [nom, cle] of [['foncé', 'f'], ['clair', 'w']]) {
+      dire('BANDES', t2.map(x => [x.qui, VUES.map(v => [bande(x[cle], v), v]).sort((a, b) => a[0] - b[0])]).filter(([, l]) => l[0][0] <= 0.06).sort((a, b) => a[1][0][0] - b[1][0][0]).map(([q, l]) => `${q}|${nom}|${pc(l[0][0])}|${l[0][1]}|${l.filter(x => x[0] <= 0.06).length}|${pc(l[5][0])}`));
+      dire('MASSES', t2.filter(x => loin(x[cle].chandail, x[cle].manche2) < 0.2).map(x => `${x.qui}|${nom}|${pc(loin(x[cle].chandail, x[cle].manche2))}`));
+    }
+  }
   const fautes = [['#001f5b', '#001f5b'], ['#000000', '#111111'], ['#ffffff', '#f4f4f4'], ['#c8102e', '#003087'], ['#fcb514', '#ffffff']].filter(([bg, epaule]) => { const o = { bg, epaule, casque: bg, pantalon: bg }, p = paletteLisse(o), c = m => '#' + [0, 1, 2].map(i => p[(1 + MATIERES.indexOf(m) * 3 + 1) * 4 + i].toString(16).padStart(2, '0')).join(''); return loin(c('chandail'), c('manche2')) < 0.15; });
   exiger('la bande se détache de tout chandail', !fautes.length, fautes.join(' | '));
 }

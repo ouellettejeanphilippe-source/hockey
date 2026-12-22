@@ -5607,3 +5607,14 @@ JP : « plusieurs styles de jersey possibles selon équipes », puis, à la ques
 - **Deux tenues qui se confondent.** Vu de haut, l'empiècement couvre le tiers d'un patineur : un blanc aux épaules orange contre un orange aux épaules blanches, c'étaient les mêmes couleurs. Quand une affiche dépasse la moitié de couleurs communes, l'empiècement de l'un ou des deux prend la couleur de son chandail ; dans les autres matchs, le chandail reste le vrai. Des manches entières de la couleur des épaules (Philadelphie) cèdent toujours leur haut. Deux chandails trop proches : les locaux passent au blanc.
 - **L'écusson** (JP : « pas squish le logo dans le milieu »). Trois de large pour deux de haut sur le torse, le logo entier, à ses proportions. Avant, il s'écrasait avec le torse penché, à quatre pour un. Les bras et le casque en cachent environ la moitié en patinage ; il se voit au complet dans les fêtes. Un logo d'une seule couleur, celle du chandail (la feuille de Toronto en bleu), devient blanc ; les autres prennent un filet.
 - **Simplifié.** Le grand V de Vancouver (1978) est rendu par des bandes, sans écusson ; le mot en diagonale des Rangers, par une bande en diagonale.
+- **Les bornes du juge** (`check_glace_lisse`), à trancher par JP. Un club sans source garde toutes celles de la 4.315.0. De vrais chandails en ratent trois ; la liste, avec chaque valeur, est dans [glace-lisse-chandails-regles.md](glace-lisse-chandails-regles.md).
+
+| Vérification | Avant (`main`, 4.315.0) | Club sans source | Vrai chandail (4.319.0) |
+|---|---|---|---|
+| Part de clair au foncé, contre celle du blanc | moins de 1/2, huit vues | **pareil** (au pire 28 %) | **ne s'applique plus** : 35 époques la ratent |
+| Bandes visibles, surface | plus de 0,06 | **pareil** (au moins 12,2 %) | plus de 0,06 (au moins 7,8 %) |
+| Bandes visibles, nombre de vues | huit | **pareil** | **trois** : 17 tenues la ratent sur huit |
+| Bandes visibles, ce qu'on compte | les bandes | **pareil** : `raie2`, `manche2`, `bas2` | **toute couleur autre que celle du chandail** |
+| Deux masses de couleur nettes, chandail contre bandes | écart d'au moins 0,2 | **pareil** | **ne s'applique plus** : 112 tenues la ratent |
+| Couleurs communes des deux tenues d'un match | rien | rien | **neuf** : moins de 85 % dans la pire vue, et moins d'une affiche sur mille à plus de 70 % |
+| Écart entre les deux chandails d'un match | rien | rien | **neuf** : au moins 0,3 |
