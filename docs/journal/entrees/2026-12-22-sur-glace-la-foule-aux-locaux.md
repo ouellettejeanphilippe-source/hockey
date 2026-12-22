@@ -1,0 +1,2 @@
+**Sur glace : la foule est aux couleurs du club qui reçoit, avec une poche de visiteurs ; elle saute au but des siens, fige à celui des autres, se lève à la fin d'un match serré, agite des serviettes en séries et prend des photos à la mise en jeu** (JP : *foule principalement couleur domicile*).
+js/glace-foule.js (neuf), js/sur-glace.js, sw.js 4.301.0 ; `check_foule` (neuf, dans `tout.mjs`), `essai_glace_ecran` (la pose à chaque but, trois canevas d'écran au plus). Le pourquoi : docs/decisions.md, « l'immersion, la foule d'abord ».
