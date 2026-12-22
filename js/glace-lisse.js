@@ -192,7 +192,7 @@ export async function ouvrirLeDessin(pleineCharge) {
   }
   return peintreLisse(planches, pleineCharge);
 }
-const MEMOIRE = 32e6;   // octets d'images teintes gardées, au plus
+const MEMOIRE = 64e6;   // octets d'images teintes gardées, au plus : à 32, un match en refaisait 86 par seconde ; à 64, 19 ; à 96, 16
 function peintreLisse(images, pleineCharge) {
   let palettes = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
