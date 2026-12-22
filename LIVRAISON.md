@@ -44,6 +44,8 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [ ] **4 · La reprise d'un match au milieu** (l'audit du 19 déc.) : la graine et la liste de tes gestes, rejouées ; juge `check_reprise_table`. Sur l'écran de la tranche 2.
 - [ ] À poser à JP (l'audit, devis « Les questions laissées à JP ») : l'entrée du mode (23 cases de repêchage avant le premier geste) ; rien ne survit d'un match à l'autre du tournoi.
 - [ ] *Plus tard* : l'esquive pour tous.
+- [x] **La revue jouée (21 déc., 390 × 844, deux matchs rapides et un tournoi), les bogues** : le tour qui finit dit le bon camp, la bataille armée ne peint plus les tuiles « en jeu », « 1 lancer », « FRAPPÉ ! » au lieu de « ÉCHEC ! », « Continuer » de la feuille à 44 px, le repêchage sans nom ni bandeau coupé, « Finir mon tour » ne finit que le tien — `essai_revue_table`. Le compteur « Tour 3 / 14 » était juste (le deuxième tour avait été fini d'un toucher).
+- [ ] Le tournoi fini offre encore « Continuer » au menu : la cause est `resumePartie` (js/game.js), laissé à l'agent qui y corrige les parties fantômes.
 
 ## Refonte · V36, la banque de cartes (JP, 18 déc. : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*)
 
