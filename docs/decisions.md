@@ -5574,3 +5574,14 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **La chute.** Couché, il a les jambes allongées et le corps de travers ; dans l'axe, vu de dos, on lisait un joueur assis.
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
+
+### Plus d'images au dessin lisse (22 déc. 2026, 4.310.0)
+
+JP, au téléphone, sur la première version (il n'avait pas encore vu les corrections) : « pas pire le lisse, mais ça manque de frames différentes, aussi avoir plusieurs styles de jersey possibles selon équipes ». Les chandails par club viennent à part.
+
+- **Mesurer d'abord.** `mesure_gestes_lisse` dit, dans de vrais matchs des clones, les images dessinées et vues de chaque geste et leur temps à l'écran. La foulée prenait 46 % du temps avec seize images, le virage 25 % avec huit, l'arrêt 12 % avec trois, le repos 10 % avec une seule, figée jusqu'à une seconde. Les images neuves sont allées là.
+- **Où.** La foulée passe à vingt-quatre images ; un départ à petits pas sous 3 m/s ; la courbe à douze, avec une courbe à demi couchée à l'entrée et à la sortie ; l'arrêt à six, une fois les hanches à gauche, une fois à droite ; le repos et la glisse à quatre ; la marche arrière à seize. Le tir, la passe, la réception, le harpon, le coup d'épaule, la chute et le relevé ont leur élan et leur suivi. Trois fêtes au lieu d'une.
+- **Seize vues pour ce qui patine**, huit pour le reste. Un patineur change de vue environ deux fois par seconde : à huit vues, chaque changement tourne le corps de 45 degrés d'un coup ; à seize, de 22.
+- **Pas tous pareils.** Le numéro du patineur décale son repos et choisit sa fête. Le dessin seulement : rien n'est tiré au hasard, et la foulée suit toujours celle du moteur.
+- **Le poids.** 2,7 Mo, chargés seulement en Lisse. Les images restent en plages et ne se déplient qu'à la teinte ; les images teintes se gardent jusqu'à 32 Mo, la plus vieille part la première.
+- **Le harpon à une main** (`pique`) est dessiné, aucun geste du moteur ne l'appelle encore.
