@@ -4995,6 +4995,9 @@ body[data-zone="joueurs"] .actionbar { display: none; }
 .lb-verdict { margin-top: var(--esp-1); font: 700 var(--t-1)/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre-2); font-variant-numeric: tabular-nums; }
 .lb-coupe { color: var(--or); }
 .lb-sortie { color: var(--encre-2); }
+/* Seule la première saison compte (js/palmares.js) : une entrée d'avant la règle, et une saison rejouée au bilan. */
+.lb-avant { color: var(--encre-3); }
+.hero-rejouee { margin: var(--esp-2) auto 0; max-width: 46ch; color: var(--encre-2); font: 600 var(--t-2)/1.35 var(--corps); text-align: center; }
 .lb-details { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; font-size: var(--t-1); color: var(--encre-2); font-variant-numeric: tabular-nums; }
 .lb-details .lb-replay { margin-top: var(--esp-2); }
 
