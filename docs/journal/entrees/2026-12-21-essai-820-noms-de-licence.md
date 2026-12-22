@@ -1,2 +1,2 @@
 **Le juge du 82-0 relu ne rougit plus au hasard : le nom de licence d'une photo (« CC BY-SA 2.0 ») n'est plus pris pour un nombre à point (JP, 21 déc. 2026 : « Oui, il ignore les noms de licence »).** Tout autre nombre à point reste une faute, même dans un crédit.
-scripts/essai_820.mjs (`nombresAPoint`, vérifications 4a et 4b : « 3.5 M$ · CC BY-SA 2.0 » rend exactement le 3.5). Aucun changement au jeu. sw.js et js/version.js 4.264.0.
+scripts/essai_820.mjs (`nombresAPoint`, vérifications 4a et 4b : « 3.5 M$ · CC BY-SA 2.0 » rend exactement le 3.5). Aucun changement au jeu. sw.js et js/version.js 4.265.0.
