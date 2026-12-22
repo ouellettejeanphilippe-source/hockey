@@ -5279,3 +5279,13 @@ Une revue jouée de Sur glace (un critique, cinq matchs au doigt) a posé trois 
 **3. Confié à un autre agent** : le nom du porteur dans la barre du bas, plus sur la glace ; le radar ; les boutons en La télé ; le sommaire ; les textes de clavier au téléphone ; les homonymes.
 
 **L'ordre** : ce qui est prêt, le domicile, les leçons et les gestes dessinés, puis la série et la saison courte ; une PR prête chacun, avec captures 390 × 844, et ce qui n'a pas été joué à la main, dit.
+
+## Le visiteur sans réseau, la mise au jeu qui efface, le retour sur table, le tournoi fini (21 déc. 2026, la revue jouée en ligne)
+
+Des choix pris en corrigeant la revue (PR 2), à défaire si JP le veut :
+
+- **Sans réseau, on le dit et on attend le réseau.** Un mode chargé au clic (Sur glace, Simulé, le match à cartes, le Rogue) ou une saison qui ne vient pas : « Pas de réseau », « Réessayer », « Menu ». Le réseau revenu (`online`), ça repart seul. Rien n'est mis en cache de plus pour le premier lancement : c'est au service worker de décider ce qu'il garde.
+- **La mise au jeu demande avant d'effacer un match gardé** : au premier toucher, « La mise au jeu efface ton match gardé : ANA 0 – 0 VGK · 1re période », avec « Le garder » (qui ramène aux clubs, où « Reprendre » attend) et « Effacer et jouer ». La revue accusait « Les trios › », qui n'efface rien : c'est la mise au jeu (`commencerLeMatch`) qui efface.
+- **Le retour d'Android dans un match sur table fait ce que fait ✕** : il ferme les règles ou le volet ouverts, sinon il pose « Quitter le match ? » ; un second retour referme la question (« Rester »). Avant, il était avalé exprès (« un match sur table ne s'abandonne pas d'une touche ») ; la question garde cette intention.
+- **Un tournoi sur table fini se dit « Tournoi fini · gagné / perdu » et offre « Revoir »**, au front et dans la liste ; les tournois finis d'avant se marquent une fois au démarrage, de leur sauvegarde. Le 82-0 n'a pas d'état « fini » : il garde « Continuer ».
+- **Sous 380 px, l'en-tête du Rogue cède l'écusson** pour dire « Quart I · Match 2 de 82 » en entier ; **sous 354 px, les pas de l'avant-match de Sur glace passent à la ligne** ; **au téléphone, les cartes du tableau de bord du repêchage passent à la ligne** plutôt que de se couper ; **les affiches du titre** s'arrêtent à 620 px sur un écran haut et se font basses, sans leur phrase, sous 560 px de haut.

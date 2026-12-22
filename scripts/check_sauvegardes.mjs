@@ -347,4 +347,26 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   nourrirLaRun(Rm, { r: { ...v, collection: { entrees: ['mauvaisbond'], sorties: [], brisees: [] } }, ceinture: {} });
   exiger('une maudite dans un paquet plein prend la place de la dernière carte : vingt places, jamais plus', placesDeRun(Rm) === COLLECTION.PAQUET_MAX && Rm.paquet[dernier] === 1 && Rm.achetees[dernier] === 2, `${placesDeRun(Rm)} places`);
 }
+/*
+ * UN TOURNOI SUR TABLE FINI SE DIT FINI (la revue du 21 déc. 2026 : le menu offrait « Continuer » à un tournoi qui avait son
+ * champion). Un fini d'avant, au résumé « Le tournoi sur table », se marque au démarrage (`migrer`) ; un tournoi en cours et
+ * un 82-0 ne bougent pas. Le menu lit `fini` et offre « Revoir » (js/menu.js).
+ */
+{
+  memoire.clear();
+  const { migrer } = await import('../js/sauvegardes.js');
+  const poser = (id, genre, resume, data) => { memoire.set(`cap82_partie_${id}`, JSON.stringify(data)); return { id, genre, titre: genre, cree: 1, maj: 1, resume }; };
+  memoire.set('cap82_parties', JSON.stringify({ actif: 'a', parties: [
+    poser('a', 'table', { etape: 'Le tournoi sur table', qui: 'Express' }, { bonus: 'TABLE', tournoi: { champion: 3, series: {} } }),
+    poser('b', 'table', { etape: 'Le tournoi sur table', qui: 'Express' }, { bonus: 'TABLE', tournoi: { champion: null, series: null } }),
+    poser('c', 'table', { etape: 'Le tournoi sur table', qui: 'Express' }, { bonus: 'TABLE', tournoi: { champion: 0, series: {} } }),
+    poser('d', 'saison', { etape: 'Bilan · 50-25-7', qui: 'Vestiaire' }, { bonus: 'SAISON', partie: { graine: 1 } }),
+  ] }));
+  migrer();
+  const r = Object.fromEntries(lireIndex().parties.map(x => [x.id, x.resume]));
+  exiger('un tournoi sur table fini d\'avant se marque fini au démarrage, perdu ou gagné', r.a.fini === true && r.a.etape === 'Tournoi fini · perdu' && r.c.fini === true && r.c.etape === 'Tournoi fini · gagné', `${r.a.etape} · ${r.c.etape}`);
+  exiger('un tournoi en cours et un 82-0 ne bougent pas', !r.b.fini && r.b.etape === 'Le tournoi sur table' && !r.d.fini && r.d.etape === 'Bilan · 50-25-7');
+  const menu = (await import('node:fs')).readFileSync(new URL('../js/menu.js', import.meta.url), 'utf8');
+  exiger('le menu offre « Revoir » à une partie finie, au front et dans la liste', (menu.match(/resume\.fini \? 'Revoir'/g) || []).length === 2);
+}
 verdict('Le fichier transférable');

@@ -602,7 +602,11 @@ function resumePartie() {
   const total = casesDuMode(G.mode).length;
   const L = G.ligue;
   let etape = `Repêchage · ${signes}/${total} signés`;
-  if (G.bonus === 'TABLE' && G.done && G.tournoi) etape = 'Le tournoi sur table';
+  // Un tournoi sur table qui a son champion est FINI (la revue du 21 déc. 2026 : le menu offrait encore « Continuer ») : le
+  // résumé le dit, et le menu offre « Revoir » (js/menu.js).
+  const fini = !!(G.bonus === 'TABLE' && G.done && G.tournoi && G.tournoi.champion != null);
+  if (fini) etape = `Tournoi fini · ${G.tournoi.champion === 0 ? 'gagné' : 'perdu'}`;
+  else if (G.bonus === 'TABLE' && G.done && G.tournoi) etape = 'Le tournoi sur table';
   else if (L && G.done && Array.isArray(L.calendrier)) {
     const toi = (L.teams || []).find(t => t.isPlayer);
     const j = Math.min(G.journee || 0, L.calendrier.length);
@@ -615,7 +619,7 @@ function resumePartie() {
     etape = G.seriesVues ? `Les séries · saison ${W}-${D}-${P}` : j >= L.calendrier.length ? `Bilan · ${W}-${D}-${P}` : `Journée ${j} / ${L.calendrier.length} · ${W}-${D}-${P}`;
   }
   const qui = [MODES[G.mode] ? MODES[G.mode].nom : '', G.repechage === 'FRANCHISE' && FRANCHISES[G.franchise] ? FRANCHISES[G.franchise].nom : '', G.epoque || ''].filter(Boolean).join(' · ');
-  return { etape, qui, vierge: !signes && !L };
+  return { etape, qui, vierge: !signes && !L, ...(fini ? { fini: true } : {}) };
 }
 
 const PALETTES = ['graphite', 'oled', 'glace'];
@@ -987,7 +991,7 @@ export function fragileTag(p) {
   const x = fragiliteDe(p);
   if (x < FRAGILE_DES) return '';
   const n = Math.round(x);
-  return `<span class="tag tag-fragile" title="${p.gp || 0} matchs sur ${matchsDeSaSaison(p)} dans sa vraie saison : il se blesse environ ${n} fois plus qu'un joueur qui les a tous joués.">Fragile ×${n}</span>`;
+  return `<span class="tag tag-fragile" title="${p.gp || 0} match${(p.gp || 0) > 1 ? 's' : ''} sur ${matchsDeSaSaison(p)} dans sa vraie saison : il se blesse environ ${n} fois plus qu'un joueur qui les a tous joués.">Fragile ×${n}</span>`;
 }
 export function roleTag(p) {
   const marques = clesDesMods(p).map(k => MUTATIONS[k] ? `<span class="tag tag-mut" title="${esc(MUTATIONS[k].nom)} — ${esc(MUTATIONS[k].quoi)}">${MUTATIONS[k].ico} ${esc(MUTATIONS[k].nom)}</span>` : '').join('');
@@ -1451,9 +1455,20 @@ function setupEvents() {
   brancherGlisser();
   brancherRetour([
     fermerCoucheDuDessus,
-    // Le direct et le plateau ont leur propre sortie : la saison ne se laisse
-    // pas à moitié révélée, et un match sur table ne s'abandonne pas d'une touche.
-    () => ['liveModal', 'tableModal'].some(id => $(id) && $(id).style.display === 'flex'),
+    // Le direct a sa propre sortie : la saison ne se laisse pas à moitié révélée.
+    () => !!($('liveModal') && $('liveModal').style.display === 'flex'),
+    // UN MATCH SUR TABLE (la revue du 21 déc. 2026 : le retour d'Android n'y faisait rien). Comme ailleurs, il remonte d'un
+    // niveau : les règles ou le volet ouverts se ferment ; sinon il fait ce que fait ✕, qui DEMANDE avant de laisser filer
+    // le match (js/plateau.js `demanderFermer`) ; la question, couche du dessus, se ferme au retour suivant (« Rester »).
+    () => {
+      const t = $('tableModal');
+      if (!t || t.style.display !== 'flex') return false;
+      // (le volet est toujours dans la page, son ✕ aussi : il ne compte que déplié, `aria-expanded` de son bouton)
+      const deplie = !!t.querySelector('.t-volet-btn[aria-expanded="true"]');
+      const b = ['.t-regles-fermer', ...(deplie ? ['.t-volet-fermer'] : []), '.table-close'].map(s => t.querySelector(s)).find(x => x && x.checkVisibility());
+      if (b) b.click();
+      return true;
+    },
     // L'exhibition, ouverte du Menu, se referme sur lui.
     () => { const b = document.querySelector('#exhibitionModal .exh-fermer'); if (!b) return false; b.click(); return true; },
     // Sur glace, pareil.

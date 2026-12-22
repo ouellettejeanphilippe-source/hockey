@@ -1150,6 +1150,19 @@ body.menu-ouvert { overflow: hidden; }
 .placards-points { display: flex; justify-content: center; gap: var(--esp-2); padding: var(--esp-4) 0 0; }
 .placards-points i { width: 22px; height: 3px; background: var(--filet); }
 .placards-points i.on { background: var(--or-vif); }
+/* LES AFFICHES À LA HAUTEUR DE L'ÉCRAN (la revue du 21 déc. 2026). Une tablette debout : l'affiche s'étirait sur 950 px et le
+   mur des visages n'en couvrait que le haut ; elle s'arrête à 620, au milieu. Un téléphone couché (390 px de haut) : l'affiche
+   gardait 340 px et « Continuer » ou « Jouer » tombait sous l'écran ; elle se fait basse, sans sa phrase, et son bouton se voit. */
+@media (min-height: 900px) { .placard { grid-template-rows: minmax(340px, 620px) auto; align-content: center; } }
+@media (max-height: 560px) {
+  .menu-tete { padding-block: var(--esp-2); }
+  .placard { grid-template-rows: minmax(150px, 1fr) auto; gap: var(--esp-2); }
+  .placard-mot { display: none; }
+  .placard-nom { font-size: var(--t-6); }
+  .placard-bas { bottom: var(--esp-3); }
+  .placard-no { top: var(--esp-3); }
+  .placards-points { padding-top: var(--esp-2); }
+}
 /* À l'ordinateur, les trois affiches se voient d'un coup : plus de rail, plus de points. */
 @media (min-width: 900px) {
   .placards { justify-content: center; overflow: visible; padding: 0 var(--esp-5); }
@@ -1362,8 +1375,10 @@ a.spin-club:hover { background: var(--fond-2); }
   .spin-ext { width: 40px; height: 40px; }
   .reroll { flex-direction: row; gap: var(--esp-2); min-height: 44px; font-size: var(--t-1); }
   /* Deux chiffres : la case qu'on comble et le budget du choix ; les signables sont le badge de l'onglet Marché. */
-  .dash { padding: var(--esp-1) var(--esp-3); justify-content: space-between; gap: var(--esp-3); }
-  .dash-card { flex: 0 1 auto; display: flex; align-items: baseline; gap: var(--esp-2); padding: 0; border-left: 0; }
+  /* Les cartes passent à la ligne plutôt que de se couper (la revue du 21 déc. 2026 : en Express, le renfort faisait trois
+     cartes, et « 1er trio · AG », « 30,1 M$ », « NYR 1993-94 » finissaient en « … » à 390 px). */
+  .dash { padding: var(--esp-1) var(--esp-3); justify-content: space-between; gap: var(--esp-1) var(--esp-3); flex-wrap: wrap; }
+  .dash-card { flex: 0 0 auto; max-width: 100%; display: flex; align-items: baseline; gap: var(--esp-2); padding: 0; border-left: 0; }
   .dash-card:nth-child(3) { display: none; }
   .dash-big, .dash-big.sm { font-size: var(--t-3); }
   .pool-tools .seg-view { display: none; }
@@ -5203,7 +5218,9 @@ body.sur-glace { overflow: hidden; }
 /* L'avant-match (19 déc. 2026 ; docs/maquettes/glace-menus.html) : trois pas, les clubs, les trios, le match ; la tête, un milieu
    qui ne défile que sur un écran trop court, le bas sous le pouce. Le noir, les couleurs des clubs, les chiffres en gros. */
 .sg-accueil { height: 100%; max-width: 760px; margin: 0 auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.sg-tete { display: flex; align-items: center; gap: var(--esp-2); padding: calc(var(--esp-2) + var(--safe-top)) var(--esp-3) var(--esp-2); }
+/* `flex-wrap` : sous 354 px, les trois pas passent sous ✕ et « Entraînement » au lieu d'élargir tout l'avant-match (la revue du
+   21 déc. 2026 : à 320 px, « Les trios › » et les flèches des clubs sortaient de l'écran). */
+.sg-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); padding: calc(var(--esp-2) + var(--safe-top)) var(--esp-3) var(--esp-2); }
 .sg-pas { display: flex; gap: var(--esp-1); margin: 0 0 0 auto; padding: 0; list-style: none; }
 .sg-pas li { padding: var(--esp-2) 10px; border-radius: var(--r-2); background: var(--fond-1); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
 .sg-pas li[aria-current] { background: var(--encre); color: var(--noir-pur); }
@@ -5213,6 +5230,14 @@ body.sur-glace { overflow: hidden; }
 .sg-bas-menu .go { flex-grow: 1.6; }
 .sg-bas-menu .sg-de { flex: 0 0 72px; font-size: var(--t-5); }
 .sg-bas-menu .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
+/* « Reprendre » sur une ligne, le pointage dessous (la revue du 21 déc. 2026 : à 390 px, le bouton cassait en quatre lignes). */
+.sg-bas-menu .sg-reprendre { flex-direction: column; gap: 2px; min-width: 0; padding-block: var(--esp-1); }
+.sg-reprendre b { white-space: nowrap; font: inherit; }
+.sg-reprendre small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-bas-menu:has(.sg-reprendre) .go, .sg-bas-menu:has(.sg-avertir) .go { flex-grow: 1; }
+/* Une mise au jeu qui effacerait le match gardé : le mot au-dessus des deux boutons. */
+.sg-bas-menu:has(.sg-avertir) { flex-wrap: wrap; }
+.sg-avertir { flex: 1 0 100%; margin: 0; font: 500 var(--t-2)/1.35 var(--corps); text-align: center; }
 .sg-accueil :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 /* Les clubs face à face : la plaque à la couleur du club, son écusson, son OV ; gauche-droite le change. */
 .sg-face { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }
@@ -5890,6 +5915,17 @@ body.run-ouverte { overflow: hidden; }
 .rn-co.rn-vide { fill: color-mix(in srgb, var(--live) 24%, var(--fond-1)); }
 .rn-acte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 800 var(--t-4)/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
 .rn-acte small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
+/* Le plus étroit des téléphones (la revue du 21 déc. 2026 : « QUA… MATCH … » à 320 px) : l'écusson cède sa place, les
+   cellules se serrent, et l'en-tête dit « Quart I · Match 2 de 82 » en entier. */
+@media (max-width: 379.98px) {
+  .rn-hud { gap: 5px; padding-left: max(8px, env(safe-area-inset-left, 0px)); }
+  .rn-plan > .rn-hud { padding-left: max(8px, env(safe-area-inset-left, 0px)); }
+  .rn-hud > :is(img, svg) { display: none; }
+  .rn-hud > :is(.rn-cible, .rn-jt, .rn-coeurs) { padding-left: 5px; }
+  .rn-coeurs { gap: 1px; }
+  .rn-acte { letter-spacing: 0.02em; }
+  .rn-acte small { letter-spacing: 0.03em; }
+}
 .rn-cible { display: grid; align-content: center; gap: 2px; font: 800 var(--t-4)/1 var(--display); white-space: nowrap; }
 .rn-cible small { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
 .rn-cible.rn-on b { color: var(--bon); }
