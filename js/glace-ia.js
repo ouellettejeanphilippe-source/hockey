@@ -982,6 +982,15 @@ function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
  * un joueur, en zone offensive : un anneau de 2,4 m pour les avants seuls laissait 1,0 coéquipier ouvert sur 4, aucun
  * 51 % du temps ; deux anneaux de 3,5 m, tous : 1,4 et 23 %. Desserrer la couverture adverse n'ajoutait rien.)
  */
+/*
+ * LE SOUTIEN DU PORTEUR (21 déc. 2026 ; la revue au doigt, cinq matchs : le porteur chez eux avait 0,4 à 0,9 coéquipier dans la
+ * zone, aucun démarqué 67 à 84 % du temps, et chaque hors-jeu sifflé avait un coéquipier de l'IA passé avant lui). Le porteur à `porteur` m dans
+ * leur zone, un deuxième avant s'offre dans l'enclave (à `enclave` m du filet, à `large` m de l'axe, de l'autre côté). (Les défenseurs qui tenaient la bleue offensive, installés chez eux,
+ * sont retirés, et le trio retenu sur la glace pendant notre attaque aussi : les échappées accordées à l'humain simulé montaient
+ * de 1,55 à 2,35 — JP, 21 déc. 2026 : « Les échappées d'abord ».) La rondelle entrée, les avants qui ne la
+ * portent pas vont `devant` m plus loin que le porteur au moins (ils restaient à la bleue : 8,4 m de la rouge en moyenne).
+ */
+const SOUTIEN = { porteur: 0, enclave: 7, large: 2.5, devant: 3 };
 const LANCE = { marge: 1, couloir: 0.3 };   // l'ailier qui part en avance : à `marge` m de leur bleue, dans son couloir (part de la largeur)
 const OUVRIR = { rayon: 3.5, loin: 6, ligne: 3, libre: 0.35, reste: 0.3, filet: 4.5 };
 function souvrir(cible, tous, porteur, adv) {
@@ -1045,9 +1054,15 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
       const coteDe = m => { const r = (m.memo && m.memo.role) || m.poste; return r === 'AG' ? -1 : r === 'AD' ? 1 : 0; };
       const lance = enZone ? null : miens.filter(m => m !== porteur && coteDe(m) && !(m.memo && m.memo.banc)).sort((p, q) => u(q.x) - u(p.x))[0];
       const ouLance = lance && { x: a * (BLEUE - LANCE.marge), y: a * coteDe(lance) * W * LANCE.couloir };
-      const tous = formationDe(s, a, 'attaque', porteur, [[porteur, porteur], [auFiletF, E], [lance, ouLance]], miens);
+      // L'ENCLAVE (le soutien) : le porteur dans leur zone, un deuxième avant (le plus près, hors de l'écran) va s'y offrir, du
+      // côté opposé au porteur ; la revue au doigt : 0,3 passe reçue dans l'enclave par match pour ton club, 2,2 pour l'IA
+      const enclaveP = enZone && u(porteur.x) > BLEUE + SOUTIEN.porteur ? { x: but.x - a * SOUTIEN.enclave, y: -Math.sign(porteur.y || 1) * SOUTIEN.large } : null;
+      const auSlot = enclaveP ? miens.filter(m => m !== porteur && m !== auFiletF && m.poste !== 'D' && !(m.memo && m.memo.banc)).sort((p, q) => hyp(p.x - enclaveP.x, p.y - enclaveP.y) - hyp(q.x - enclaveP.x, q.y - enclaveP.y))[0] : null;
+      const tous = formationDe(s, a, 'attaque', porteur, [[porteur, porteur], [auFiletF, E], [lance, ouLance], [auSlot, enclaveP]], miens);
       cible = lance === s ? ouLance : tous[s.id] || { x: s.x, y: s.y };
       if (auFiletF === s) cible = ecran = E;
+      if (auSlot === s) cible = { x: enclaveP.x, y: enclaveP.y };
+      else if (enZone && s.poste !== 'D' && cible !== ecran) cible = { x: a * Math.max(u(cible.x), Math.min(LIGNE_BUT - 3, u(porteur.x) + SOUTIEN.devant)), y: cible.y };
       // Celui dont le poste est devant le filet y reste (le retour, la déviation) ; les autres s'ouvrent dans leur zone.
       const devantLeFilet = hyp(but.x - cible.x, but.y - cible.y) < OUVRIR.filet;
       if (cible !== ecran && tous[s.id] === cible && !devantLeFilet) cible = souvrir(cible, tous, porteur, adv);
@@ -1197,7 +1212,10 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       // À notre bleue d'attaque, un coéquipier encore dedans : on la cueille du dehors, sans la ramener dans la zone.
       if (u(R.x) <= BLEUE && u(cible.x) > BLEUE - 4 && unDesNotresDedans(s, miens, a)) cible.x = a * Math.min(u(cible.x), BLEUE - 1.2);
       cible = dansLaGlace(cible.x, cible.y);
-      e = vers(s, cible.x, cible.y, 0.5);
+      // LE SOUTIEN (21 déc. 2026, la revue au doigt) : la rondelle libre hors de leur zone, on la chasse sans glisser dedans
+      // avant elle (`retenir`) — elle se décolle un instant de la lame du porteur près de la bleue, et le coéquipier qui la
+      // chassait lancé y entrait : 12 des 17 hors-jeu de tes coéquipiers sur 20 matchs
+      e = retenir(s, a, R, vers(s, cible.x, cible.y, 0.5));
     }
     return e;
   }
