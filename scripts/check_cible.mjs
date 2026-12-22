@@ -21,17 +21,19 @@ const gardes = [];
 try { await jouerLaRun('malin', GRAINE, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
 
 const vues = { joueur: 0, unite: 0, club: 0 }, muettes = [], comptes = [], horsMain = [], perdues = [];
-let gardees = 0, arrets = 0;
+let gardees = 0, arrets = 0, cedeesVues = 0;
 let effets = 0, depenses = 0;
 gardes.forEach((R0, n) => {
   const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))), choisir = auHasard(`cible:${GRAINE}:${n}`);
   entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {});
   const M = matchACartes(S);
-  let avant = null;
+  let avant = null, cedeesAvant = 0;
   for (let k = 0; !M.fini && k < 300; k++) {
     // TOUT SE PIGE, ET LA MAIN SE GARDE (JP, 14 déc. 2026) : une carte offerte est dans ta main ; ce que tu n'as pas joué y est encore à l'arrêt suivant.
-    const main = M[M.humain].main; arrets++;
-    if (avant) for (const c of avant) { if (main.includes(c)) gardees++; else perdues.push(`${c.cle} a quitté la main sans être jouée`); }
+    // Sauf une (JP, 22 déc. 2026, la règle A) : la main à sept, la pige ciblée cède à la défausse une carte qui ne se joue pas (`S.cedees`).
+    const S0 = M[M.humain], main = S0.main; arrets++;
+    let cedees = (S0.cedees || 0) - cedeesAvant; cedeesAvant = S0.cedees || 0;
+    if (avant) for (const c of avant) { if (main.includes(c)) gardees++; else if (cedees > 0 && S0.defausse.includes(c)) { cedees--; cedeesVues++; } else perdues.push(`${c.cle} a quitté la main sans être jouée`); }
     for (const o of M.attente.m[M.humain].options) {
       if (o.sorte !== 'carte') continue;
       if (!main.includes(o.carte)) horsMain.push(o.nom);
@@ -57,7 +59,7 @@ exiger('chaque carte offerte dit sa cible', muettes.length === 0, muettes.slice(
 exiger('les trois cibles se voient : un joueur, une unité, tout le club', vues.joueur > 0 && vues.unite > 0 && vues.club > 0, `joueur ${vues.joueur} · unité ${vues.unite} · club ${vues.club}`);
 exiger('un effet d\'unité ne se dépense que sur la glace de son unité, jamais plus que ses minutes', comptes.length === 0 && depenses > 0, comptes.slice(0, 4).join(' ; ') || `${effets} effets d'unité posés, ${depenses} dépensés`);
 exiger('tout se pige : aucune carte du paquet ne s\'offre sans être dans ta main', horsMain.length === 0, horsMain.slice(0, 4).join(' ; ') || `${arrets} arrêts lus`);
-exiger('la main se garde d\'un arrêt à l\'autre', perdues.length === 0 && gardees > 0, perdues.slice(0, 4).join(' ; ') || `${gardees} cartes gardées d'un arrêt au suivant`);
+exiger('la main se garde d\'un arrêt à l\'autre', perdues.length === 0 && gardees > 0, perdues.slice(0, 4).join(' ; ') || `${gardees} cartes gardées d'un arrêt au suivant, ${cedeesVues} cédées par la pige ciblée`);
 // LE BUDGET DE L'ARRÊT (JP, 14 déc. 2026 : *un budget par arrêt* ; *2 points*) : on tend TOUTES ses cartes jouables à chaque arrêt ;
 // le moteur n'en joue que ce que le budget paie, une option par carte, et les autres restent en main.
 { const depasse = []; let deux = 0, soirs = 0, croisees = 0;
