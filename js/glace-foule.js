@@ -16,7 +16,7 @@ const CASE = { large: 10, profond: 13 };   // un partisan, en pixels de sprite
 const RANGS = 0.62 * 6.6;                  // jusqu'où vont les rangs, m derrière la vitre
 /* Hors de la poche : les neutres, le reste est aux locaux (`seconde` : la part d'entre eux dans la seconde couleur). La poche :
    un arc autour d'un coin (`centre`, `demi` : en tours du pourtour), où presque tout le monde est aux visiteurs. */
-export const PARTS = { vide: 0.05, neutres: 0.09, seconde: 0.32, poche: { centre: -0.125, demi: 0.03, visiteurs: 0.92 } };
+const PARTS = { vide: 0.05, neutres: 0.09, seconde: 0.32, poche: { centre: -0.125, demi: 0.03, visiteurs: 0.92 } };
 /* Jamais plus voyante que les joueurs : tout ce qui est assis dans l'ombre de l'aréna perd cette part de sa clarté. */
 const OMBRE = 0.8;
 const NEUTRES = [[44, 49, 64], [74, 79, 92], [122, 116, 102], [150, 143, 130]];
