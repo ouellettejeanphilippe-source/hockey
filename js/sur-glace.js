@@ -1022,7 +1022,7 @@ function lancer(e, repris = false) {
   el.querySelector('.sg-but').addEventListener('pointerdown', () => { clique = true; });
   // le doigt qui passe la carte ne clique pas, en se levant, le bouton revenu dessous (॥, la vue)
   for (const n of [canvas, el.querySelector('.sg-but')]) n.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
-  el.querySelector('.sg-rideau').addEventListener('click', ev => { if (ev.target.closest('[data-rideau]')) clique = true; });
+  el.querySelector('.sg-rideau').addEventListener('click', ev => { if (rideau === 'alignements' || ev.target.closest('[data-rideau]')) clique = true; });
   el.querySelector('.sg-balai').addEventListener('animationend', ev => { ev.currentTarget.hidden = true; });
   if (etat.match && !repris) ouvrirRideau('alignements');
   window.addEventListener('keydown', surTouche, true);

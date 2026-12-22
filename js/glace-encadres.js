@@ -20,7 +20,7 @@ const ASSEZ = { gardiens: 8, tirs: 4, echecs: 3, arrets: 10 };
 const CLUBS = ['A', 'B'];
 const rang = n => `${n}${n === 1 ? 're' : 'e'}`;
 
-export const nouvelleFile = () => ({ jeu: 0, fin: 0, tranche: '', vus: { ligne: 0, gros: 0 }, genre: '', dits: new Set(), actif: null, trios: null });
+export const nouvelleFile = () => ({ jeu: 0, fin: -RYTHME.ecart, tranche: '', vus: { ligne: 0, gros: 0 }, genre: '', dits: new Set(), actif: null, trios: null });
 
 /* ---------- ce qui peut se dire ---------- */
 /*

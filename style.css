@@ -5485,7 +5485,7 @@ body.sur-glace { overflow: hidden; }
 .sg-encadre.ligne { padding: 0 10px 0 3px; font-size: 16px; }
 .sg-encadre.gros:not(.plat) { display: block; }
 .sg-enc-ecu { flex: none; width: 20px; height: 20px; }
-.sg-enc-ecu img { width: 100%; height: 100%; padding: 1px; object-fit: contain; background: var(--blanc); }
+.sg-enc-ecu img { display: block; width: 100%; height: 100%; padding: 1px; object-fit: contain; background: var(--blanc); }
 .sg-encadre.plat .sg-enc-ecu { width: 44px; height: 44px; }
 .sg-encadre.plat .sg-enc-ecu img { padding: 3px; }
 .sg-encadre h4 { height: 26px; margin: 0; padding: 0 var(--esp-2) 0 4px; display: flex; align-items: center; gap: 7px; background: var(--eq); color: var(--eq-ink); font: 800 16px/1 var(--display); }
@@ -5509,6 +5509,7 @@ body.sur-glace { overflow: hidden; }
 .sg-encadre.plat .sg-enc-rangs b { font-size: 16px; }
 /* LA PRÉSENTATION D'AVANT-MATCH : l'aréna dans le noir, deux projecteurs, les écussons et les gardiens partants. */
 .sg-rideau.sg-presente { grid-template-rows: 1fr auto; gap: var(--esp-3); overflow: hidden; background: color-mix(in srgb, var(--noir-pur) 86%, transparent); padding-top: calc(var(--esp-4) + var(--safe-top)); padding-bottom: calc(var(--esp-4) + var(--safe-bas)); }
+.sg:has(.sg-presente:not([hidden])) :is(.sg-haut, .sg-bas, .sg-doigt) { visibility: hidden; }
 .sg-projo { position: absolute; top: -12%; left: 50%; width: 46vmax; height: 130%; margin-left: -23vmax; background: linear-gradient(color-mix(in srgb, var(--blanc) 34%, transparent), transparent 85%); clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); transform-origin: 50% 0; transform: rotate(-24deg); animation: sg-projette 2.2s ease-in-out infinite alternate; }
 .sg-projo + .sg-projo { transform: rotate(24deg); animation-direction: alternate-reverse; }
 @keyframes sg-projette { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
