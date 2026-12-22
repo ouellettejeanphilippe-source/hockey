@@ -199,7 +199,9 @@ export const FEINTE = { ecart: 1.0, duree: 0.3, repos: 1.0, pousse: 0.9, pas: 1.
  * LA PASSE (JP, 17 déc. 2026 : *les passes doivent être plus précises et attrapées facilement*). Elle part à l'appui du
  * bouton (la passe dosée, tenue pour partir plus fort au relâchement, n'a vécu que la 4.69.0 : *pas assez snappy*, le
  * relâchement la retardait d'un dixième de seconde). Le joueur visé présente sa lame : il la prend à `tendue` m d'elle,
- * de tous les côtés. Le bâton pointé à `pointe` rad d'un coéquipier décide ; sinon elle va au mieux placé.
+ * devant lui ou de côté, jamais dans son dos (`dos` m derrière son corps au plus ; JP, 22 déc. 2026 : *les passes se ramassent
+ * toujours dans le dos du joueur* — mesuré au pouce figé : 54 à 62 % des passes reçues l'étaient derrière son corps, à 2,3 m
+ * de sa lame, puis le ressort la ramenait autour de lui). Le bâton pointé à `pointe` rad d'un coéquipier décide ; sinon elle va au mieux placé.
  *
  * LA PASSE À TRAVERS UN ADVERSAIRE (JP, 17 déc. 2026 : *devrait pas toujours être interceptée, selon le niveau de passeur
  * du passeur et le niveau défensif du joueur devant* ; sur carte : *un duel passeur contre défenseur*). Quand elle touche
@@ -222,7 +224,7 @@ export function chanceDeSautiller(etat, s, vrel) {
   return clamp(SAUTILLE.part * Math.max(0, 1 - SAUTILLE.jeu * (jeu - 10)) * presse * revers * Math.min(1, (vrel - SAUTILLE.vive) / SAUTILLE.plage), 0, SAUTILLE.max);
 }
 export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - (1.5 - passeur.p.passe) / 0.04), PASSE.duelMin, PASSE.duelMax);
-export const PASSE = { tendue: 2.3, pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
+export const PASSE = { tendue: 2.3, dos: 0.2, pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
 /*
  * LA PASSE LÉGÈREMENT ASSISTÉE (JP, 18 déc. 2026 : *léger autoaim à la nhl […] et passes*). Le bâton pointé à `pointe` rad
  * d'un coéquipier : elle se cale sur lui et le mène. Ailleurs, elle va au mieux placé, jamais dans le vide (JP, 17 déc. : *passe
@@ -1488,7 +1490,9 @@ function rondelle(etat, entrees, ev) {
       }
       if (!R.duels[s.id]) continue;
     }
-    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
+    // la passe tendue, devant lui ou de côté : pas dans son dos (`PASSE.dos`)
+    const tendue = passePourMoi && dl < PASSE.tendue && (R.x - s.x) * Math.cos(s.cap) + (R.y - s.y) * Math.sin(s.cap) > -PASSE.dos;
+    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || tendue || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
       if (hj === 'ramene' || (hj === 'differe' && !viseLaRondelle(s, entrees[s.id], R))) {
@@ -1932,15 +1936,19 @@ function passer(etat, s, baton, vise, ev) {
     ev.push({ type: 'passe', qui: s.id, vers: null });
     return;
   }
-  // La passe menée : là où il sera quand elle arrivera.
+  // La passe menée : sur SA PALETTE, là où elle sera quand la rondelle arrivera (JP, 22 déc. 2026 : *dans le dos du joueur*).
+  // Avant : vers son corps, un mètre derrière la lame, menée à 80 % de sa course - elle arrivait derrière lui. Le temps de vol
+  // est celui de la rondelle qui ralentit (`RONDELLE.frottement`).
   // Par la bande, on vise son reflet (`miroirDeBande`), et la route est plus longue.
   const viser = (x, y) => (bande ? miroirDeBande(lm.x, lm.y, { x, y }, bande) : { x, y });
-  let P = viser(meilleur.x, meilleur.y), d = hyp(P.x - lm.x, P.y - lm.y);
+  const pal = lame(meilleur), frein = RONDELLE.frottement * G;
+  const vol = (d, v) => (v * v > 2 * frein * d ? (v - Math.sqrt(v * v - 2 * frein * d)) / frein : d / v);
+  let P = viser(pal.x, pal.y), d = hyp(P.x - lm.x, P.y - lm.y);
   let v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
   let tx = P.x, ty = P.y;
-  for (let k = 0; k < 2; k++) {
-    const t = d / v;
-    P = viser(meilleur.x + meilleur.vx * t * 0.8, meilleur.y + meilleur.vy * t * 0.8); tx = P.x; ty = P.y;
+  for (let k = 0; k < 3; k++) {
+    const t = vol(d, v);
+    P = viser(pal.x + meilleur.vx * t, pal.y + meilleur.vy * t); tx = P.x; ty = P.y;
     d = hyp(tx - lm.x, ty - lm.y);
     v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
   }
@@ -1958,6 +1966,7 @@ function passer(etat, s, baton, vise, ev) {
   // c'est le tir sur réception. Le bouton de la passe encore tenu ne redemande pas un changement.
   if (etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id) {
     etat.controles[s.equipe] = meilleur.id; (etat.receveurAu ||= {})[s.equipe] = etat.tic;
+    (etat.batonDePasse ||= {})[s.equipe] = baton ? { x: baton.x, y: baton.y } : null;
     ev.push({ type: 'changement', qui: meilleur.id, equipe: s.equipe, passe: true });
   }
   ev.push({ type: 'passe', qui: s.id, vers: meilleur.id, soulevee: barree, revers, bande: !!bande });
@@ -2762,7 +2771,14 @@ function pas(etat, entrees, ev) {
   // Les entrées de chacun : l'humain, sinon l'IA.
   const entreesDe = s => {
     const h = entrees[s.id];
-    if (h) return h;   // le receveur que tu tiens aussi : tu le patines (main, 19 déc. 2026, comme NHL 94 : se tourner choisit le revers)
+    // le receveur que tu tiens aussi : tu le patines (main, 19 déc. 2026, comme NHL 94 : se tourner choisit le revers) ; mais tant que
+    // la passe roule vers lui et que ton pouce n'a pas bougé depuis qu'elle est partie, il garde sa course (JP, 22 déc. 2026 : *dans le
+    // dos du joueur* ; le pouce pointait encore le receveur, il tournait et filait sur la ligne de la passe)
+    if (h) {
+      const b = etat.batonDePasse && etat.batonDePasse[s.equipe], mh = hyp(h.x || 0, h.y || 0), v = hyp(s.vx, s.vy);
+      if (b && mh > 0.3 && v > 1 && recoitUnePasse(etat, s) && Math.abs(plier(Math.atan2(h.y, h.x) - Math.atan2(b.y, b.x))) < 0.35) return { ...h, x: s.vx / v * mh, y: s.vy / v * mh };
+      return h;
+    }
     if (etat.mode === 'entrainement') return entreeDuPlot(s);
     if (!etat.ia) return h || null;
     if (!s.ia || (etat.tic & 3) === 0) s.ia = etat.ia(etat, s);
