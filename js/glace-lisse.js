@@ -8,7 +8,12 @@
  * octet par pixel : un seul fichier pour tous les clubs, teint ici. Tout y est dessiné droitier, en huit vues (seize pour ce qui patine) ; un gaucher est
  * le miroir de la vue d'en face. Le bâton n'y est pas dans la plupart des gestes : on le trace des gants à la lame DU MOTEUR.
  */
-export const MATIERES = ['peau', 'visiere', 'botte', 'event', 'porte', 'acier', 'manche', 'ruban', 'pli', 'chandail', 'bas', 'blanc', 'pantalon', 'casque', 'gant', 'lisere', 'epaule', 'ecusson'];
+import { chandailDe, ZONES } from './chandails.js';
+
+export const MATIERES = ['peau', 'visiere', 'botte', 'event', 'porte', 'acier', 'manche', 'ruban', 'pli', 'pantalon', 'casque', 'gant', 'bas', 'bas1', 'bas2',
+  // le chandail, par zones : ce que chaque club y met est dans js/chandails.js
+  'chandail', 'epaule', 'poitrine', 'poitrineL', 'diag', 'ecu', 'ecuD', 'raie1', 'raie2', 'raie3', 'ourlet', 'bras', 'manche1', 'manche2', 'manche3', 'poignet', 'filet'];
+export const LOIN = ['botte', 'pantalon', 'bas', 'bas1', 'bas2'];   // ce que porte la jambe du fond, peint plus foncé
 export const INDICES = { encre: 120, fonce: 121, traine: [122, 123] };
 export const VUES16 = ['E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO', 'N', 'NNE', 'NE', 'ENE'];   // ce qui patine en a seize : un virage saute de 22°, plus de 45
 export const VUES = ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'];   // dans l'ordre des directions de l'écran (0 = la droite, puis horaire)
@@ -26,31 +31,59 @@ const lum = ([r, v, b]) => (0.3 * r + 0.59 * v + 0.11 * b) / 255;
    chandail presque noir monte : l'encre du contour et les bras s'y perdaient. */
 const tons = h => { let c = rvb(h), l = lum(c); if (l < 0.2) { c = vers(c, [122, 134, 170], 0.3 * (1 - l / 0.2) + 0.06); l = lum(c); } return [vers(c, l > 0.75 ? [96, 116, 170] : [16, 12, 44], l > 0.75 ? 0.42 : 0.38), c, vers(c, [255, 255, 255], l < 0.24 ? 0.3 : 0.22)]; };
 /*
- * LA TENUE (JP, 22 déc. 2026 : « Fusionne, puis corrige » ; Boston était presque tout jaune). Le club a une couleur et une
- * SECONDE couleur (`club.seconde`, le liseré du bandeau) : elle prend les larges bandes et l'écusson ; pâle, elle
- * prend aussi les épaules ; foncée, la culotte, le casque et les gants, comme sur la glace (Boston, Chicago, Montréal). Une seconde trop proche de la
- * première (Toronto, Detroit) cède au blanc. Blanche ou presque (Detroit,
- * Toronto, Los Angeles), elle reste en bandes : aux épaules, le chandail foncé passait pour le blanc. En blanc, le
- * chandail et ses épaules sont blancs (des épaules de couleur, vues de face et penchées, cachaient tout le blanc : Edmonton en
- * blanc passait pour Vancouver) et les deux couleurs font le reste.
+ * LA TENUE (JP, 22 déc. 2026 : « Selon l'équipe et l'époque ») : le vrai chandail du club cette saison-là, zone par zone, dans
+ * js/chandails.js ; les locaux en clair, les visiteurs en foncé. Un club qui n'y est pas (les NHL Stars, un club créé) garde la
+ * règle d'avant : sa couleur, sa SECONDE couleur (`club.seconde`, le liseré du bandeau) en larges bandes, un filet entre les deux ;
+ * en blanc, chandail et épaules blancs. Une seconde trop proche de la première cède au blanc.
  */
 const BLANC = '#f6f5f2', NUIT = '#26304e';
-const loin = (a, b) => Math.hypot(...rvb(a).map((v, i) => v - rvb(b)[i])) / 441;   // 0 pareil, 1 noir contre blanc
-const CULOTTE_VIVE = new Set(['NYR', 'COL']);   // leur culotte est de la seconde couleur, même plus pâle que le chandail
-export function tenueLisse(club) {
+export const loin = (a, b) => Math.hypot(...rvb(a).map((v, i) => v - rvb(b)[i])) / 441;   // 0 pareil, 1 noir contre blanc
+function tenueSansSource(club) {
   const enBlanc = !!club.club, une = club.club || club.bg, dite = club.seconde || club.epaule, deux = dite && loin(une, dite) > 0.22 ? dite : lum(rvb(une)) > 0.6 ? NUIT : BLANC;
-  const sombre = lum(rvb(deux)) < 0.2, culotte = sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon;
-  const bande = enBlanc ? une : deux, fond = enBlanc ? club.bg : une;
+  const sombre = lum(rvb(deux)) < 0.2, bande = enBlanc ? une : deux, fond = enBlanc ? club.bg : une;
   const filet = [enBlanc ? deux : BLANC, BLANC].find(c => loin(c, bande) > 0.36 && loin(c, fond) > 0.15) || une;
-  return { chandail: fond, bas: fond, blanc: bande, lisere: filet, epaule: !enBlanc && !sombre && loin(deux, BLANC) > 0.36 ? bande : fond, ecusson: bande, pantalon: culotte, casque: sombre ? deux : une, gant: sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon };
+  return {
+    ...Object.fromEntries(ZONES.map(z => [z, fond])), epaule: !enBlanc && !sombre && loin(deux, BLANC) > 0.36 ? bande : fond,
+    raie1: filet, raie2: bande, raie3: filet, manche1: filet, manche2: bande, manche3: filet, bas1: filet, bas2: bande,
+    pantalon: sombre ? deux : club.pantalon, casque: sombre ? deux : une, gant: sombre ? deux : club.pantalon, filet,
+  };
 }
-/* La palette d'un club : quatre octets par numéro. `club` : { bg, epaule, casque, pantalon, seconde, club, code }, en hexadécimal. */
-export function paletteLisse(club) {
+export function tenueLisse(club) {
+  const t = chandailDe(club.code, club.saison, !!club.club) || tenueSansSource(club);
+  // Vu de haut, un empiècement et des manches de même couleur couvrent la moitié du corps : les Flyers en orange passaient pour les blancs, et l'inverse. Le haut du bras cède.
+  if (t.bras === t.epaule && lum(rvb(t.bras)) > 0.7 !== lum(rvb(t.chandail)) > 0.7) t.bras = t.chandail;
+  return { ...t, ecu: t.poitrine, diag: t.diagonale || t.poitrine, ecuD: t.diagonale || t.poitrine };
+}
+/* Les deux tenues d'un match. Un chandail clair n'est pas toujours blanc (Vancouver en 1980, Los Angeles en 1975 : jaunes) ; contre
+   un club doré, on ne s'y retrouvait plus : les locaux passent alors au blanc. */
+const DE_HAUT = { epaule: 32, bas: 13, manche2: 11, bras: 12, manche3: 7, poignet: 6, manche1: 5, chandail: 5, poitrine: 3, bas2: 3, bas1: 2, raie2: 2 };   // la surface de chaque zone d'un patineur qui vient vers nous
+/* La part des deux tenues qui porte les mêmes couleurs, de 0 à 1. */
+function semblables(A, B) {
+  const compte = t => { const m = new Map(); for (const z in DE_HAUT) m.set(t[z], (m.get(t[z]) || 0) + DE_HAUT[z]); return [...m]; };
+  const b = compte(B); let commun = 0;
+  for (let [c, q] of compte(A)) for (const r of b) if (loin(c, r[0]) < 0.2) { const p = Math.min(q, r[1]); commun += p; q -= p; r[1] -= p; }
+  return commun / Object.values(DE_HAUT).reduce((x, y) => x + y);
+}
+const SEMBLABLES = 0.5;
+export function tenuesDuMatch(couleurs) {
+  const t = Object.fromEntries(Object.entries(couleurs).map(([eq, c]) => [eq, tenueLisse(c)])), { A, B } = t;
+  if (A && B && loin(A.chandail, B.chandail) < 0.3) {
+    const eq = couleurs.A.club ? 'A' : 'B', fond = t[eq].chandail;
+    for (const z in t[eq]) if (t[eq][z] === fond && !/^(pantalon|casque|gant)$/.test(z)) t[eq][z] = BLANC;
+  }
+  /* Blanc aux épaules orange contre orange aux épaules blanches : vus de haut, les mêmes couleurs. L'empiècement rejoint alors le chandail, chez l'un, chez l'autre ou chez les deux : ce qui les sépare le mieux. */
+  if (A && B && semblables(A, B) > SEMBLABLES) {
+    const uni = x => ({ ...x, epaule: x.chandail, bras: x.chandail }), [a, b] = [[A, B], [uni(A), B], [A, uni(B)], [uni(A), uni(B)]].sort((p, q) => semblables(...p) - semblables(...q))[0];
+    t.A = a; t.B = b;
+  }
+  return t;
+}
+/* La palette d'un club : quatre octets par numéro. `club` : { bg, epaule, casque, pantalon, seconde, club, code, saison }, en hexadécimal. */
+export function paletteLisse(club, eq = tenueLisse(club)) {
   const p = new Uint8ClampedArray(128 * 4), met = (i, c, a = 255) => p.set([...c, a], i * 4);
-  const eq = tenueLisse(club);
   MATIERES.forEach((m, i) => {
-    const t = eq[m] ? tons(eq[m]) : COMMUNES[m].map(rvb);
-    t.forEach((c, k) => { met(1 + i * 3 + k, c); met(1 + (i + MATIERES.length) * 3 + k, vers(c, [24, 24, 56], 0.44)); });   // la jambe du fond, enfoncée
+    const t = eq[m] ? tons(eq[m]) : COMMUNES[m].map(rvb), fond = LOIN.indexOf(m);
+    t.forEach((c, k) => { met(1 + i * 3 + k, c); if (fond >= 0) met(1 + (fond + MATIERES.length) * 3 + k, vers(c, [24, 24, 56], 0.44)); });   // la jambe du fond, enfoncée
   });
   tons(eq.casque).forEach((c, k) => met(1 + MATIERES.indexOf('event') * 3 + k, vers(c, [16, 12, 44], 0.45)));   // les évents : l'ombre du casque (noirs sur un casque jaune, on lisait des yeux)
   met(INDICES.encre, rvb(ENCRE)); met(INDICES.fonce, vers(rvb(eq.chandail), [16, 12, 44], 0.62));
@@ -58,7 +91,7 @@ export function paletteLisse(club) {
   return p;
 }
 
-/* Le fichier des planches : { nom-vue : [plages, x, y, largeur, hauteur, gants…] }, puis les valeurs de toutes les plages, puis leurs
+/* Le fichier des planches : { nom-vue : [plages, x, y, largeur, hauteur, gants…, écusson…] }, puis les valeurs de toutes les plages, puis leurs
    longueurs. Une image reste en plages, cinq fois plus petite en mémoire : elle ne se déplie qu'en la teignant. */
 export async function lirePlanches(reponse) {
   const o = new Uint8Array(await new Response(reponse.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -66,7 +99,7 @@ export async function lirePlanches(reponse) {
   let ou = 4 + n;
   const dites = Object.entries(JSON.parse(new TextDecoder().decode(o.subarray(4, ou)))), loin = dites.reduce((a, [, t]) => a + t[0], 0);
   for (const [nom, [q, x, y, w, h, ...g]] of dites) {
-    images.set(nom, { x, y, w, h, gants: g.length ? [[g[0], g[1]], [g[2], g[3]]] : null, v: o.subarray(ou, ou + q), n: o.subarray(ou + loin, ou + loin + q) });
+    images.set(nom, { x, y, w, h, gants: g[0] || g[1] ? [[g[0], g[1]], [g[2], g[3]]] : null, ecu: g.length > 4 ? g.slice(4) : null, v: o.subarray(ou, ou + q), n: o.subarray(ou + loin, ou + loin + q) });
     ou += q;
   }
   return images;
@@ -181,6 +214,39 @@ export function imageLisse(s, pose, now, pleineCharge) {
 }
 const cote = (sens, main) => (main > 0 ? sens : sens === 'D' ? 'G' : 'D');   // le miroir d'un gaucher retourne aussi son virage
 
+/* ---------- l'écusson ---------- */
+/*
+ * L'écusson sur le torse (JP, 22 déc. 2026 : « pas squish le logo dans le milieu »). `ecu` : le centre de sa place, puis sa droite et
+ * son haut, en px de la planche. Un patineur penché, vu de haut, aplatit cette place à quatre de large pour un de haut : on n'en garde que
+ * la largeur et le penchant, et la hauteur se refait, trois pour deux. Le logo y entre en entier, à SES proportions. Rend la matrice de son
+ * image (de -0,5 à 0,5 des deux côtés) vers la planche, jamais lue à l'envers.
+ */
+export function placeEcusson(ecu, proportion, miroir) {
+  const [x, y, dx, dy, sx, sy] = ecu, l = Math.min(1, proportion / 1.5), h = Math.min(1, 1.5 / proportion);
+  const cote = (sx * dy - sy * dx > 0 ? 1 : -1) / 1.5, hx = dy * cote, hy = -dx * cote;   // d'équerre avec sa droite, du bord du haut
+  const s = (dx * hy - dy * hx < 0 ? 1 : -1) * (miroir ? -1 : 1);   // vu de face, sa gauche est à notre droite ; en miroir, tout se retourne encore une fois
+  return [2 * s * l * dx, 2 * s * l * dy, -2 * h * hx, -2 * h * hy, x, y];
+}
+const ECUS = ['ecu', 'ecuD', 'diag', 'poitrine', 'poitrineL', 'epaule', 'chandail', 'raie1', 'raie2', 'raie3', 'ourlet'].flatMap(n => [0, 1, 2].map(k => 1 + MATIERES.indexOf(n) * 3 + k));
+const MASQUE = new Uint8ClampedArray(128 * 4); ECUS.forEach((i, k) => MASQUE.set([0, 0, 0, k % 3 ? 255 : 190], i * 4));   // dans l'ombre, il laisse voir un peu du chandail
+/*
+ * L'écusson prêt à poser : un logo presque tout de la couleur du chandail (la feuille de Toronto, l'éclair de Tampa, la baleine de Hartford, en
+ * foncé) devient blanc, comme sur le vrai ; les autres prennent un filet clair ou foncé qui les détache.
+ */
+function preparerEcusson(logo, fond) {
+  const w = logo.naturalWidth || 300, h = logo.naturalHeight || 200, f = 240 / Math.max(w, h), L = Math.round(w * f), H = Math.round(h * f);
+  const toile = () => { const c = document.createElement('canvas'); c.width = L + 12; c.height = H + 12; return c; };
+  const net = toile(), g = net.getContext('2d', { willReadFrequently: true }); g.drawImage(logo, 6, 6, L, H);
+  const d = g.getImageData(0, 0, net.width, net.height).data, F = rvb(fond); let pareil = 0, tout = 0;
+  for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 128) { tout++; if (Math.hypot(d[i] - F[0], d[i + 1] - F[1], d[i + 2] - F[2]) < 110) pareil++; }
+  const ombre = toile(), o = ombre.getContext('2d'); o.drawImage(net, 0, 0); o.globalCompositeOperation = 'source-in'; o.fillStyle = lum(F) > 0.6 ? NUIT : BLANC; o.fillRect(0, 0, L + 12, H + 12);
+  if (tout && pareil / tout > 0.78) return { c: ombre, proportion: (L + 12) / (H + 12) };
+  const fini = toile(), q = fini.getContext('2d');
+  if (lum(F) <= 0.6) for (let k = 0; k < 8; k++) q.drawImage(ombre, 4 * Math.cos(k * Math.PI / 4), 4 * Math.sin(k * Math.PI / 4));
+  q.drawImage(net, 0, 0);
+  return { c: fini, proportion: (L + 12) / (H + 12) };
+}
+
 /* ---------- le dessin ---------- */
 let planches = null;   // le fichier déplié, gardé d'un match à l'autre
 /* Le peintre : les planches d'un match, teintes à la demande et gardées à la taille de l'écran. `pleineCharge` : `BATON.charge`, s. */
@@ -194,7 +260,7 @@ export async function ouvrirLeDessin(pleineCharge) {
 }
 const MEMOIRE = 64e6;   // octets d'images teintes gardées, au plus : à 32, un match en refaisait 86 par seconde ; à 64, 19 ; à 96, 16
 function peintreLisse(images, pleineCharge) {
-  let palettes = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0;
+  let palettes = {}, clubs = {}, tenues = {}, ecussons = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   let somme = new Float32Array(0);
   /*
@@ -250,6 +316,21 @@ function peintreLisse(images, pleineCharge) {
     teintes.set(cle, t);
     return t;
   }
+  /* L'écusson d'une image, là où le bras ni le gant ne le cachent : [sous le bâton, devant lui]. Un mot en diagonale (New York) le remplace. */
+  function ecussonDe(eq, im, t, miroir) {
+    const logo = clubs[eq].ecusson;
+    if (!im.ecu || !logo || !logo.complete || !logo.naturalWidth || tenues[eq].sansEcusson) return [];
+    const garde = miroir ? 'ecuM' : 'ecu';
+    if (t[garde]) return t[garde];
+    const { c: dessin, proportion } = ecussons[eq] ||= preparerEcusson(logo, tenues[eq].poitrine), n = taille, f = n / CASE;
+    return t[garde] = [false, ...(im.gants ? [true] : [])].map(devant => {
+      const m = couche(im, MASQUE, n, devant); if (!m) return null;
+      const g = m.c.getContext('2d'), [a, b, c, d, x, y] = placeEcusson(im.ecu, proportion, miroir);
+      g.globalCompositeOperation = 'source-in'; g.imageSmoothingQuality = 'high';
+      g.setTransform(a * f, b * f, c * f, d * f, (x - m.x) * f, (y - m.y) * f); g.drawImage(dessin, -0.5, -0.5, 1, 1);
+      return m;
+    });
+  }
   /* D'avance, dans les temps morts : la foulée, le virage et la glisse des deux clubs. */
   function chauffer(reste) {
     attente = 0;
@@ -266,7 +347,10 @@ function peintreLisse(images, pleineCharge) {
     if (!attente) attente = requestIdleCallback(chauffer);
   }
   return {
-    habiller(couleurs) { palettes = Object.fromEntries(Object.entries(couleurs).map(([eq, c]) => [eq, paletteLisse(c)])); taille = 0; },
+    habiller(couleurs) {
+      clubs = couleurs; tenues = tenuesDuMatch(couleurs); ecussons = {};   // le logo arrive plus tard : on le lit au dessin
+      palettes = Object.fromEntries(Object.entries(couleurs).map(([eq, c]) => [eq, paletteLisse(c, tenues[eq])])); taille = 0;
+    },
     /*
      * Un patineur. `o` : { k (px CSS par m), dpr, angle (son cap à l'écran), ecran (x, y → px), lame }. `s.lisse` : l'image
      * gardée par la reprise ; elle revoit ce qu'on a vu.
@@ -291,7 +375,8 @@ function peintreLisse(images, pleineCharge) {
       cx.beginPath(); cx.ellipse(p.x, p.y, (couche ? 62 : 44) * f, (couche ? 26 : 13) * f, 0, 0, 2 * Math.PI); cx.fill();
       cx.imageSmoothingEnabled = true;
       const poser = ({ c, x, y }) => { cx.save(); cx.translate(p.x, p.y); cx.scale(sens, 1); cx.drawImage(c, (x - APPUI[0]) * f, (y - APPUI[1]) * f, c.width * PAR_METRE * o.k / taille, c.height * PAR_METRE * o.k / taille); cx.restore(); };
-      poser(t.corps);
+      const [ecu, ecuDevant] = ecussonDe(s.equipe, im, t, miroir);
+      poser(t.corps); if (ecu) poser(ecu);
       if (im.gants) {
         // LE BÂTON : du gant du haut à celui du bas, puis jusqu'au talon ; la lame autour du point où le moteur tient la rondelle
         const [haut, bas] = im.gants.map(([x, y]) => ({ x: X(x), y: Y(y) }));
@@ -301,7 +386,7 @@ function peintreLisse(images, pleineCharge) {
         cx.lineCap = cx.lineJoin = 'round';
         trait(9, ENCRE, haut, bas, talon); trait(11, ENCRE, talon, bout);
         trait(4, BATON.manche, haut, bas, talon); trait(6, BATON.lame, talon, bout);
-        if (t.devant) poser(t.devant);
+        if (t.devant) { poser(t.devant); if (ecuDevant) poser(ecuDevant); }
       }
       cx.restore();
     },

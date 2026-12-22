@@ -5596,3 +5596,14 @@ JP, au téléphone, sur la première version (il n'avait pas encore vu les corre
 - **Pas tous pareils.** Le numéro du patineur décale son repos et choisit sa fête. Le dessin seulement : rien n'est tiré au hasard, et la foulée suit toujours celle du moteur.
 - **Le poids.** 2,7 Mo, chargés seulement en Lisse. Les images restent en plages et ne se déplient qu'à la teinte ; les images teintes se gardent jusqu'à 64 Mo, la plus vieille part la première. À 32, le match en jetait pour les refaire : 86 par seconde, contre 19 à 64 et 16 à 96 (mesuré sur des matchs entre clones, écran de téléphone).
 - **Le harpon à une main** (`pique`) est dessiné, aucun geste du moteur ne l'appelle encore.
+
+### Les chandails au dessin lisse, par club et par époque (22 déc. 2026, 4.319.0)
+
+JP : « plusieurs styles de jersey possibles selon équipes », puis, à la question du choix : « Selon l'équipe et l'époque ». Le patron et les couleurs suivent la saison jouée ; il n'y a rien à choisir. Les patrons et la palette sont un choix de l'assistant, par délégation (JP : « Pour cette fois, choisis à ma place »).
+
+- **La table.** js/chandails.js : 43 clubs, 209 époques de 1970 à aujourd'hui, clubs disparus compris. Seize zones par chandail (l'empiècement, la poitrine, trois raies, le bas, le bras, trois bandes de manche, le poignet, les bas), en foncé et en clair, la culotte et les casques.
+- **La source.** Les descriptions et les schémas datés de nhluniforms.com, une page par club : l'ordre des rayures y a été relevé, puis relu à l'œil. Aucune image n'est copiée, aucun numéro n'est dessiné. Les saisons que la source ne montre pas sont dites en tête du fichier ; l'époque d'avant y continue. Une retouche invisible à cette taille n'a pas sa ligne.
+- **Un club sans source** (les NHL Stars, un club créé) garde la règle de la 4.315.0.
+- **Deux tenues qui se confondent.** Vu de haut, l'empiècement couvre le tiers d'un patineur : un blanc aux épaules orange contre un orange aux épaules blanches, c'étaient les mêmes couleurs. Quand une affiche dépasse la moitié de couleurs communes, l'empiècement de l'un ou des deux prend la couleur de son chandail ; dans les autres matchs, le chandail reste le vrai. Des manches entières de la couleur des épaules (Philadelphie) cèdent toujours leur haut. Deux chandails trop proches : les locaux passent au blanc.
+- **L'écusson** (JP : « pas squish le logo dans le milieu »). Trois de large pour deux de haut sur le torse, le logo entier, à ses proportions. Avant, il s'écrasait avec le torse penché, à quatre pour un. Les bras et le casque en cachent environ la moitié en patinage ; il se voit au complet dans les fêtes. Un logo d'une seule couleur, celle du chandail (la feuille de Toronto en bleu), devient blanc ; les autres prennent un filet.
+- **Simplifié.** Le grand V de Vancouver (1978) est rendu par des bandes, sans écusson ; le mot en diagonale des Rangers, par une bande en diagonale.

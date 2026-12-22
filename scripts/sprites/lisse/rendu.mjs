@@ -7,13 +7,13 @@
  */
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 import { modele, alertes, dot, norm } from './modele.mjs'; import { GESTES, CAPS, SEIZE } from './gestes.mjs'; import { png } from './images.mjs';
-import { MATIERES, INDICES, VUES, VUES16, paletteLisse } from '../../../js/glace-lisse.js';
+import { MATIERES, LOIN, INDICES, VUES, VUES16, paletteLisse } from '../../../js/glace-lisse.js';
 const BORD = 40, T = 320 + 2 * BORD, SS = 1, ECH = 87, ANCRE = [160 + BORD, 200 + BORD], PLONGEE = 0.72;   // px par m ; les patins ; l'élévation de la caméra (rad)
 const N = T * SS, SE = Math.sin(PLONGEE), CE = Math.cos(PLONGEE), D = [0, CE, -SE], U = [0, SE, CE], LUM = norm([-0.55, -0.42, 0.8]);
 const DEHORS = 3.6 * SS / 2, DEDANS = 2.2 * SS / 2;   // demi-largeurs
-const IM = new Map([...MATIERES, ...MATIERES.map(n => n + ':loin')].map((n, i) => [n, i]));
+const IM = new Map([...MATIERES, ...LOIN.map(n => n + ':loin')].map((n, i) => [n, i]));
 const { encre: I_ENCRE, fonce: I_FONCE, traine: TR } = INDICES;
-const ROUGE = new Set(['chandail', 'epaule', 'ecusson', 'bas', 'blanc', 'lisere', 'bas:loin', 'blanc:loin', 'lisere:loin'].map(n => IM.get(n)));
+const ROUGE = new Set([...IM].filter(([n]) => /^bas/.test(n) || MATIERES.indexOf(n) >= MATIERES.indexOf('chandail')).map(([, i]) => i));
 /* Rend le corps (indices de matière), ce qui passe devant le bâton quand il est libre, et les deux gants, en px de la case. */
 function rendre(P, cap, nom) {
   const cf = Math.cos(cap), sf = Math.sin(cap), M = modele(P, nom, cf > 0.3 ? 0 : cf < -0.3 ? 1 : -1);   // cap : 0 = E, π/2 = N
@@ -89,17 +89,19 @@ function rendre(P, cap, nom) {
   if (bord) alertes.push(`${nom} touche le bord`);
   const px = p => ecran(p).map(v => Math.round(v / SS * 10) / 10);
   if (!P.libre) for (let k = 0; k < N * N; k++) if (baton[k] && !devant[k]) corps[k] = baton[k];   // le bâton cuit dans le dessin ; libre, le jeu le trace jusqu'à la lame du moteur
-  return { corps, devant: P.libre ? devant : null, haut: px(M.g0), bas: px(M.g1) };
+  return { corps, devant: P.libre ? devant : null, haut: px(M.g0), bas: px(M.g1), ecu: M.ecu.map(px) };
 }
 
-/* L'image rognée : [x, y, largeur, hauteur, gant du haut, gant du bas] ; le bit 7 d'un pixel dit « devant le bâton ». */
+const ECUSSON = new Set(['ecu', 'ecuD'].flatMap(n => [0, 1, 2].map(k => 1 + IM.get(n) * 3 + k)));
+/* L'image rognée : [x, y, largeur, hauteur, gant du haut, gant du bas (des zéros si le bâton est cuit), puis, l'écusson vu, son centre, sa droite et son haut] ; le bit 7 d'un pixel dit « devant le bâton ». */
 function rogner(o) {
   let a = N, b = N, c = -1, d = -1;
   for (let k = 0; k < N * N; k++) if (o.corps[k]) { const x = k % N, y = k / N | 0; a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); }
   if (o.haut) for (const p of [o.haut, o.bas]) { p[0] = Math.round((p[0] - BORD) * 10) / 10; p[1] = Math.round((p[1] - BORD) * 10) / 10; }   // la case du jeu fait 320 : le bord n'est là que pour ce qui en dépasse
+  const [e, dr, ht] = o.ecu, vu = o.corps.some(v => ECUSSON.has(v)), ecu = [e[0] - BORD, e[1] - BORD, dr[0] - e[0], dr[1] - e[1], ht[0] - e[0], ht[1] - e[1]].map(v => Math.round(v * 10) / 10);
   const w = c - a + 1, h = d - b + 1, px = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y + b) * N + x + a; px[y * w + x] = o.corps[k] | (o.devant && o.devant[k] ? 128 : 0); }
-  return { t: [a - BORD, b - BORD, w, h, ...(o.devant ? [...o.haut, ...o.bas] : [])], px };
+  return { t: [a - BORD, b - BORD, w, h, ...(o.devant || vu ? (o.devant ? [...o.haut, ...o.bas] : [0, 0, 0, 0]) : []), ...(vu ? ecu : [])], px };
 }
 /* Les octets d'une image, par plages : ce qui se répète, puis combien de fois (une image pèse un cinquième de moins, et reste petite en mémoire). */
 function plages(px) {

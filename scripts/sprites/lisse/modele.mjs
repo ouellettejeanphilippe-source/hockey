@@ -9,6 +9,7 @@ const rotZ = t => [[Math.cos(t), Math.sin(t), 0], [-Math.sin(t), Math.cos(t), 0]
 const rotY = t => [[Math.cos(t), 0, -Math.sin(t)], [0, 1, 0], [Math.sin(t), 0, Math.cos(t)]];    // + : penche vers sa droite
 const app = (R, v) => [R[0][0] * v[0] + R[1][0] * v[1] + R[2][0] * v[2], R[0][1] * v[0] + R[1][1] * v[1] + R[2][1] * v[2], R[0][2] * v[0] + R[1][2] * v[1] + R[2][2] * v[2]];
 const comp = (A, B) => B.map(c => app(A, c));
+export const ECU = { z: 0.235, l: 0.135, h: 0.09 };   // l'écusson sur le torse : sa hauteur, sa demi-largeur, sa demi-hauteur (m)
 export const OS = { cuisse: 0.42, tibia: 0.4, bras: 0.31, avant: 0.31, baton: 1.16 };
 function ik(a, t, l1, l2, pole) {
   const d = sub(t, a), n0 = len(d), u = mul(d, 1 / n0), n = clamp(n0, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.999);
@@ -49,7 +50,7 @@ export function modele(P, nom = '', loin = -1) {   // loin : la jambe du fond (0
     if (ext > 1.02) alertes.push(`${nom} jambe ${i ? 'D' : 'G'} trop loin ${ext.toFixed(2)}`);
     const g = 'jambe' + i, f0 = x => (i === loin ? x + ':loin' : x);
     S(cone(han, lerp(han, gen, 0.8), 0.132, 0.11), f0('pantalon'), g + 'h', 0.04, i === loin ? 'pantalonL' : 'pantalon');
-    const mol = cone(gen, chev, 0.092, 0.064), raye = p => { const t = mol.t(p); return f0(t < 0.2 || t > 0.68 ? 'bas' : t < 0.27 || t > 0.61 ? 'lisere' : 'blanc'); };
+    const mol = cone(gen, chev, 0.092, 0.064), raye = p => { const t = mol.t(p); return f0(t < 0.2 || t > 0.68 ? 'bas' : t < 0.3 || t > 0.58 ? 'bas1' : 'bas2'); };
     S(cone(gen, lerp(gen, chev, 0.45), 0.096, 0.092), raye, g, 0.03, 'bas' + i);
     S(mol, raye, g, 0.03, 'bas' + i);
     /* le patin : la tige, le pied, la coque, le porte-lame, la lame */
@@ -63,16 +64,18 @@ export function modele(P, nom = '', loin = -1) {   // loin : la jambe du fond (0
   const T = tronc(b, Rt, -0.1, 0.42, 0.235, 0.225, 0.8, 0.07);
   const corps = p => {
     const l = T.L(p);
-    if (l[2] < 0.045) return l[2] > -0.04 ? 'blanc' : 'chandail';   // la bande du bas, large, et son filet
-    if (l[2] < 0.075) return 'lisere';
-    const r = Math.hypot(l[0], l[2] - 0.235);
-    if (l[1] > 0 && r < 0.1) return r < 0.074 ? 'ecusson' : 'lisere';   // l'écusson, une pastille : à la taille du jeu, un vrai dessin ne se lisait pas
+    if (l[2] < 0.06) return l[2] < -0.055 ? 'ourlet' : l[2] < -0.025 ? 'raie3' : l[2] < 0.03 ? 'raie2' : 'raie1';   // les rayures du bas, de l'ourlet vers la poitrine
+    const z = l[2] - ECU.z, diag = l[1] > 0 && Math.abs(z - l[0] * 0.55) < 0.042 && Math.abs(l[0]) < 0.19;
+    if (l[1] > 0 && Math.abs(l[0]) < ECU.l && Math.abs(z) < ECU.h) return diag ? 'ecuD' : 'ecu';   // la place de l'écusson : trois de large, deux de haut
+    if (diag) return 'diag';
+    if (Math.abs(z) < 0.125) return Math.abs(z) < 0.095 ? 'poitrine' : 'poitrineL';
     return l[2] > 0.385 ? 'epaule' : 'chandail';
   };
+  const ecu = [[0, 0], [ECU.l, 0], [0, ECU.h]].map(([x, z]) => h([x, 0.185, ECU.z + z]));   // son centre, sa droite, son haut
   S(T, corps, 'torse', 0.06, 'chandail');
   S(ell(h([0, 0.01, 0.36]), Rt, [0.25, 0.18, 0.15]), corps, 'torse', 0.06, 'chandail');
   const eps = [-1, 1].map(c => h([c * 0.225, 0.01, 0.41]));
-  eps.forEach(e => S(ell(e, Rt, [0.115, 0.12, 0.1]), 'epaule', 'torse', 0.06, 'chandail'));
+  eps.forEach(e => S(ell(e, Rt, [0.115, 0.12, 0.1]), p => (Math.abs(T.L(p)[0]) < 0.235 ? 'epaule' : 'bras'), 'torse', 0.06, 'chandail'));   // l'empiècement s'arrête au haut du bras : vu de haut, plus large, il cachait la couleur du chandail
   /* la tête */
   const [tl, tt] = P.tete || [0, 0], Rh = comp(rotZ(tl), rotX(tt)), nq = h([0, 0.05, 0.52]), cou = [nq[0] * (P.calme ?? 1), nq[1], nq[2]], th = add(cou, app(Rh, [0, 0.05, 0.13]));
   const H = v => add(th, app(Rh, v));
@@ -101,18 +104,18 @@ export function modele(P, nom = '', loin = -1) {   // loin : la jambe du fond (0
     const [co, ext] = ik(e, m, OS.bras, OS.avant, P.coudes?.[i] ? app(Rt, P.coudes[i]) : add(app(Rt, [c * 1, -0.45, -0.3]), [0, 0, -0.35]));
     if (ext > 1.03) alertes.push(`${nom} bras ${i ? 'D' : 'G'} trop court ${ext.toFixed(2)}`);
     const haut = cone(e, co, 0.094, 0.082);
-    S(haut, p => { const t = haut.t(p); return t < 0.3 ? 'epaule' : t > 0.93 ? 'lisere' : t > 0.55 ? 'blanc' : t > 0.48 ? 'lisere' : 'chandail'; }, 'bras' + i, 0.05, 'chandail');
+    S(haut, p => { const t = haut.t(p); return t < 0.52 ? 'bras' : t < 0.64 ? 'manche1' : t < 0.94 ? 'manche2' : 'manche3'; }, 'bras' + i, 0.05, 'chandail');
     const av = cone(co, lerp(co, m, 0.62), 0.082, 0.072);
-    S(av, p => { const t = av.t(p); return t < 0.3 ? 'chandail' : t < 0.78 ? 'blanc' : t < 0.88 ? 'lisere' : 'chandail'; }, 'bras' + i, 0.05, 'chandail');
+    S(av, p => { const t = av.t(p); return t < 0.2 ? 'manche3' : 'poignet'; }, 'bras' + i, 0.05, 'chandail');
     gant(S, m, norm(sub(m, co)), d, i);
   });
-  return { V: corpsV, VB, pom, fin, talon: B.talon, g0, g1, pieds: P.pieds.map(f => f.p), plie };
+  return { V: corpsV, VB, ecu, pom, fin, talon: B.talon, g0, g1, pieds: P.pieds.map(f => f.p), plie };
 }
 /* Le gant : la manchette évasée à liséré, le poing carré à boudins refermé sur le manche, le pouce qui descend le long. */
 function gant(S, m, ax, d, i) {
   const lat = norm(cross(d, ax)), a2 = norm(cross(lat, d)), g = 'gant' + i;
   const man = cone(add(m, mul(ax, -0.165)), add(m, mul(ax, -0.05)), 0.094, 0.062);
-  S(man, p => (man.t(p) < 0.3 ? 'lisere' : 'gant'), g, 0.012, g);
+  S(man, p => (man.t(p) < 0.3 ? 'filet' : 'gant'), g, 0.012, g);
   const po = boite(add(m, mul(a2, -0.004)), [lat, d, a2], [0.042, 0.052, 0.044], 0.026);
   S(po, p => { const l = po.L(p); return l[1] > -0.07 && Math.min(Math.abs(l[1] + 0.028), Math.abs(l[1]), Math.abs(l[1] - 0.028)) < 0.0055 && l[2] > -0.045 ? 'pli' : 'gant'; }, g, 0.012, g);
   S(cone(add(m, mul(lat, 0.055)), add(add(m, mul(lat, 0.035)), mul(d, 0.105)), 0.03, 0.026), 'gant', g, 0.01, g);
