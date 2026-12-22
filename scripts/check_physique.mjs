@@ -1735,6 +1735,42 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   exiger('… encore Y pendant la mise en jeu : le trio suivant saute sur la glace, la mise en jeu se replace', trois, `le trio 3 : ${trois ? 'oui' : 'non'}`);
 }
 {
+  // UN TOUCHER, UN TRIO, MÊME TENU (22 déc. 2026) : l'écran adresse tes boutons à celui que tu tenais au début de l'image ; le
+  // trio changé, le nouveau centre n'avait pas d'entrée au deuxième pas, et chaque image passait au trio suivant.
+  const DEUX_PAS = 1 / 60;
+  const ouvrir = () => {
+    const e = nouveauMatch({ graine: 'un trio', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA }), ev = [];
+    // une image comme js/sur-glace.js `entrees` : Y est le trio à l'arrêt et à la mise en jeu, sinon la feinte, le patin ou le changement
+    const image = (y, plus = {}) => {
+      const ctl = e.controles.A, R = e.rondelle, porte = R.porteur === ctl, arret = !!(e.arret || e.mej), s = e.patineurs.find(p => p.id === ctl);
+      const pied = y && !porte && !arret && !!s && dansLesPatins(e, s);
+      const l = avancer(e, ctl ? { [ctl]: { x: 0, y: 0, ligne: y && arret, feinte: y && porte && !arret, pied, changer: y && !porte && !arret && !pied, ...plus } } : {}, DEUX_PAS);
+      ev.push(...l); return l;
+    };
+    for (let k = 0; k < 600 && !e.mej; k++) image(false);
+    ev.length = 0;
+    return { e, ev, image };
+  };
+  const trios = ev => ev.filter(v => v.type === 'trio').length;
+  for (const [ms, n] of [[80, 5], [400, 24]]) {
+    const { ev, image } = ouvrir();
+    for (let k = 0; k < n; k++) image(true);
+    const un = trios(ev);
+    image(false); for (let k = 0; k < n; k++) image(true);
+    exiger(`à la mise en jeu, Y tenu ${ms} ms : un seul trio ; relâché puis repesé, encore un`, un === 1 && trios(ev) === 2, `${un}, puis ${trios(ev) - un}`);
+  }
+  // tenu jusqu'en jeu : ni changement demandé, ni feinte, ni coup de patin, qu'importe où tombe la rondelle ; relâché puis repesé, il agit
+  const { e, ev, image } = ouvrir();
+  while (e.mej && ev.length < 999) image(true);
+  const aMoi = v => (v.type === 'changement' && v.demande) || ((v.type === 'feinte' || v.type === 'botte') && v.qui.startsWith('A'));
+  let gestes = 0, feintes = 0;
+  for (let k = 0; k < 90 && !e.arret; k++) { gestes += image(true).filter(aMoi).length; feintes += surGlace(e, 'A').filter(s => s.feinte > 0).length; }
+  exiger('Y tenu de la mise en jeu jusqu\'en jeu : un seul trio, puis rien', trios(ev) === 1 && !gestes && !feintes, `${trios(ev)} trio(s), ${gestes} geste(s), ${feintes} image(s) de feinte`);
+  let k = 0; image(false); while (k++ < 600 && (e.arret || e.mej || e.rondelle.porteur === e.controles.A || dansLesPatins(e, e.patineurs.find(p => p.id === e.controles.A)))) image(false);
+  const l = image(true);
+  exiger('… relâché puis repesé en jeu, il change de joueur', l.some(v => v.type === 'changement' && v.demande), l.map(v => v.type).join(' ') || 'rien');
+}
+{
   // LE CHANGEMENT À LA VOLÉE : les trois avants de A à 45 jambes, un trio frais au banc, la rondelle à leur défenseur
   // au-delà du centre ; B se tient loin, immobile.
   const e = enScene('volee', null, 16);
