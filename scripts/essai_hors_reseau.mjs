@@ -13,7 +13,7 @@
  * donc sans service worker (`module`) ; l'autre issue a son propre cas : le module et toutes les saisons gardés, on coupe, et
  * le mode doit s'ouvrir. Le Rogue garde son service worker : ce sont les saisons qui lui manquent, et il ne les garde jamais.
  *
- *   node scripts/essai_hors_reseau.mjs http://localhost:8000 [dossier]      (une à deux minutes)
+ *   node scripts/essai_hors_reseau.mjs http://localhost:8000 [dossier]      (deux à cinq minutes)
  */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -135,6 +135,56 @@ for (const c of CAS) {
   const dit = (await lireMot(p, c.sansMot)).fenetre;
   if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/hors-reseau-${c.cle}-garde.png` });
   exiger(`${c.nom}, module et saisons gardés, réseau coupé : le mode s'ouvre, sans le mot du réseau`, garde && coupe && ouvert && !dit, JSON.stringify({ coupe, ouvert, motDuReseau: dit }));
+  await ctx.close();
+}
+/*
+ * 4. LE MODULE N'ÉTAIT PAS VENU, LE RÉSEAU REVIENT (22 déc. 2026). Le navigateur garde l'échec d'un `import()` : « Réessayer » et le
+ * retour du réseau ne faisaient rien, il fallait recharger la page à la main. Sans service worker, qui cachait le défaut une
+ * fois sur deux, chaque mode chargé à la demande doit s'ouvrir, et rien de gardé ne doit bouger. `seul` : par l'évènement du
+ * réseau ; sinon par « Réessayer », l'évènement tu ; touché une fois encore hors réseau, il ne perd pas la page.
+ */
+const A_LA_DEMANDE = [
+  { nom: 'Sur glace', facon: 'glace', module: 'sur-glace.js', la: '#glaceModal', deuxFois: true },
+  { nom: 'Simulé', facon: 'exhibition', module: 'exhibition.js', la: '#exhibitionModal' },
+  { nom: 'À cartes', facon: 'cartes', module: 'match-cartes.js', la: '#cartesModal' },
+  { nom: 'le Rogue', bouton: '#menuDepart [data-menu="rogue"]', module: 'run-jeu.js', la: '#runModal' },
+  { nom: 'le Rogue bêta', bouton: '#menuDepart [data-menu="beta"]', module: 'run-jeu.js', la: '#runModal' },
+  // Sur table : l'écran « Nouvelle partie » d'abord, le réseau là ; c'est ensuite que ses modules se demandent
+  { nom: 'Sur table, le match rapide', facon: 'table', module: 'table.js', la: '#tableModal .t-finir',
+    dabord: async p => { await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]'); await p.waitForSelector('#partieModal', { state: 'visible', timeout: 60000 }); }, bouton: '#npExhibition' },
+  // le repêchage demande une saison avant ses modules : eux seuls manquent (`coupe`)
+  { nom: 'Sur table, le repêchage', facon: 'table', module: 'table.js', la: '.btn-sign', coupe: /\/js\/(table|tournoi|modes-table)\.js/,
+    dabord: async p => { await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]'); await p.waitForSelector('#partieModal', { state: 'visible', timeout: 60000 }); await p.click('#npGo'); await p.waitForSelector('.choix-fermer[aria-label="Pas de préférence"]', { timeout: 60000 }); }, bouton: '.choix-fermer[aria-label="Pas de préférence"]' },
+];
+for (const c of A_LA_DEMANDE) for (const seul of c.deuxFois ? [true, false] : [!/table|exhibition/.test(c.facon)]) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  if (!seul) await ctx.addInitScript(() => window.addEventListener('online', e => e.stopImmediatePropagation(), true));
+  const p = await ctx.newPage(), dit = `${c.nom}, module absent, ${seul ? 'le réseau revient' : '« Réessayer »'}`;
+  await ouvrirLeMenu(p);
+  // une partie du 82-0 commencée, gardée : elle doit se retrouver telle quelle
+  await p.evaluate(async () => {
+    const s = await import(new URL('js/sauvegardes.js', document.baseURI).href);
+    s.nouvellePartie('saison'); s.ecrirePartieActive({ bonus: 'SAISON', roster: { C1: { id: 1, name: 'Témoin' } }, tirage: [] }, { etape: 'Repêchage 1/23' });
+    globalThis.__premiere = true;
+  });
+  const parties = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k, v]) => /Témoin/.test(v)).sort()));
+  const avant = await parties();
+  if (c.facon) await p.click(`#menuDepart [data-facon="${c.facon}"]`);
+  if (c.dabord) await c.dabord(p);
+  if (c.coupe) await ctx.route(c.coupe, r => r.abort()); else await ctx.setOffline(true);
+  await p.click(c.bouton || `#menuDepart .placard[data-affiche="match"] [data-menu="${c.facon}"]`);
+  const mot = await p.waitForSelector('#horsReseau [data-hr="encore"]', { timeout: 10000 }).then(() => true).catch(() => false);
+  exiger(`${dit} : le mot du réseau d'abord`, mot);
+  let reste = true;
+  if (!seul && mot && !c.coupe) { await p.click('#horsReseau [data-hr="encore"]'); await p.waitForTimeout(1500); reste = await p.evaluate(() => !!globalThis.__premiere && !!document.querySelector('#horsReseau [data-hr="encore"]')).catch(() => false); }
+  if (!seul && !c.coupe) exiger(`${dit} : touché encore hors réseau, la page et le mot restent`, reste);
+  if (c.coupe) await ctx.unroute(c.coupe); else await ctx.setOffline(false);
+  if (!seul && mot && reste) await p.click('#horsReseau [data-hr="encore"]');
+  const ouvert = await p.waitForFunction(sel => !document.querySelector('#horsReseau') && [...document.querySelectorAll(sel)].some(x => x.checkVisibility()), c.la, { timeout: 45000 }).then(() => true).catch(() => false);
+  if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/hors-reseau-absent-${c.nom.replace(/\W+/g, '-')}-${seul ? 'seul' : 'bouton'}.png` });
+  const copies = await p.evaluate(m => new Set(performance.getEntriesByType('resource').map(x => x.name).filter(x => x.includes('/js/' + m))).size, c.module);
+  exiger(`${dit} : le mode s'ouvre, son module une seule fois`, ouvert && copies === 1, JSON.stringify({ ouvert, copies }));
+  exiger(`${dit} : la partie commencée n'a pas bougé`, avant.length > 10 && await parties() === avant);
   await ctx.close();
 }
 await b.close();

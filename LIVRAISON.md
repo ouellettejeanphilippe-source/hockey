@@ -56,9 +56,10 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 
 - [x] **La foule** (4.301.0) : aux couleurs des locaux, une poche de visiteurs, debout, figée ou tendue selon le match, les serviettes en séries, les flashs des photos — js/glace-foule.js, `check_foule`, `essai_glace_ecran`.
 - [x] **Trois maquettes d'un habillage télé** (docs/glace-immersion.md) : JP prend le tableau de A et les menus de C, plus carrés ; la planche finale est faite, avec la vraie carte du joueur.
-- [ ] **Le tableau et le but** : les écussons au tableau, le bandeau du but (visage, nom, total, passeurs), les casquettes au tour du chapeau d'un local.
-- [ ] **La télé** : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés aux arrêts.
+- [x] **Le tableau et le but** (4.307.0) : une rangée par club, son écusson ; au but, l'image recule et montre la vraie carte du marqueur, son total, ses passeurs, le pointage ; la reprise plus courte ; les casquettes au tour du chapeau d'un local — js/glace-tele.js, `check_tele`, `essai_glace_but`.
+- [ ] **La télé** : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés (au but refusé et à la fin d'une période seulement : les autres arrêts durent 1,2 s).
 - [ ] **Les écrans autour** (avant-match, entracte, pause, sommaire), après #657.
+- [ ] Un défaut de la carte, dans tout le jeu : « Van Boxmeer » s'y coupe en « John Van / BOXMEER » (`cartonDe`, js/repechage.js, prend le dernier mot pour le nom de famille).
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
