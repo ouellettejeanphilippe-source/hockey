@@ -2878,7 +2878,7 @@ function boite(xs, ys, zs) {
  * libre, le nom attend l'image suivante.
  */
 function nomsSurLaGlace(now) {
-  nomsPoses = []; obstaclesDesNoms = null;
+  nomsPoses = []; nomsSansPlace = []; obstaclesDesNoms = null;
   if (!nomsAMontrer.size || etat.arret || enReprise()) return;
   const { w, h, dpr } = taille, res = reserveDroite(), R = etat.rondelle, r = ecran(R.x, R.y, R.z || 0);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2911,10 +2911,11 @@ function nomsSurLaGlace(now) {
       const c = { x0, y0, x1: x0 + lw, y1: y0 + lh };
       if (x0 >= 8 && libre(c)) { b = c; break; }
     }
-    if (!b) continue;
+    if (!b) { nomsSansPlace.push(id); continue; }
     nomsPoses.push({ ...b, id, mot, badge: s.badge || '' });
     cx.globalAlpha = Math.min(1, (NOM - (now - t0)) / 250);
     cx.fillStyle = couleurs[s.equipe].bg; cx.fillRect(b.x0, b.y0, lw, lh);
+    cx.strokeStyle = COULEURS.contour; cx.lineWidth = 1; cx.strokeRect(b.x0 + 0.5, b.y0 + 0.5, lw - 1, lh - 1);   // cerné : le chandail blanc se lit sur la glace
     cx.fillStyle = couleurs[s.equipe].ink;
     if (s.badge) { cx.font = BADGE_POLICE; cx.fillText(s.badge, b.x0 + 5, b.y0 + 9); cx.font = NOM_POLICE; }
     cx.fillText(mot, b.x0 + 5 + bw, b.y0 + 8);
@@ -2969,7 +2970,7 @@ function mesurerLEcran() {
     boutons: voit ? [...dg.querySelectorAll('.sg-rond')].map(rect) : [], pouce: !doigt && TACTILE && !rideau && !enReprise(),
     anneau: { x0: POUCE.x - 48, y0: h - POUCE.bas - 48, x1: POUCE.x + 48, y1: h - POUCE.bas + 48 },
     arret: !!etat.arret, actif: etat.controles[etat.humains[0]] || null, porteurId: R.porteur || null, prises: prisesDeLImage,
-    noms: nomsPoses, obstacles: obstaclesDesNoms,
+    noms: nomsPoses, sansPlace: nomsSansPlace, attendus: [...nomsAMontrer.keys()], obstacles: obstaclesDesNoms,
     pres: (() => { const q = nomsPoses.map(n => etat.patineurs.find(p => p.id === n.id)).filter(Boolean); return q.some(p => Math.abs(p.x) > LIGNE_BUT - 8 && Math.abs(p.y) < 8); })(),
     porteur: (etat.patineurs.find(p => p.id === R.porteur) || {}).nom || null, barre: (() => { const b = el.querySelector('.sg-porteur'); return b && b.textContent ? { mot: b.textContent, ...rect(b.firstElementChild || b) } : null; })() });
   if (m.length > 4000) m.splice(0, m.length - 4000);
@@ -3034,7 +3035,7 @@ let H = null;
 let porteurVu = null;   // le dernier porteur de la rondelle, pour la barre du bas
 const nomsAMontrer = new Map();   // les noms à montrer sur la glace : id → l'heure de la prise ou du changement
 let actifsVus = {};       // le joueur que chaque humain dirigeait à l'image d'avant
-let nomsPoses = [], obstaclesDesNoms = null, prisesDeLImage = [];   // pour les juges (`mesurerLEcran`)
+let nomsPoses = [], nomsSansPlace = [], obstaclesDesNoms = null, prisesDeLImage = [];   // pour les juges (`mesurerLEcran`)
 function hud() {
   const M = etat.match;
   if (!H || H.el !== el || !H.T.isConnected) {

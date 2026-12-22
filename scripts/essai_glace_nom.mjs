@@ -64,7 +64,7 @@ async function lire(p) {
     return { images: globalThis.__sgMesure.splice(0), textes: globalThis.__textes.splice(0) };
   });
 }
-const bilanNeuf = () => ({ n: 0, attente: [], prises: 0, prisesNommees: 0, passes: 0, passesNommees: 0, changements: 0, changementsNommees: 0, doubles: 0,
+const bilanNeuf = () => ({ manques: [], n: 0, attente: [], prises: 0, prisesNommees: 0, passes: 0, passesNommees: 0, changements: 0, changementsNommees: 0, doubles: 0,
   avecNom: 0, sur: { rondelle: 0, filet: 0, gardien: 0, curseur: 0 }, chevauche: 0, dehors: 0, arretNomme: 0, arrets: 0, pres: 0, presFautes: 0, textes: new Set(), permis: new Set(), actif: undefined });
 function juger({ images, textes }, B) {
   for (const t of textes) B.textes.add(t);
@@ -75,7 +75,10 @@ function juger({ images, textes }, B) {
     // ce qui attend son nom : vu, il sort ; trop vieux, il compte comme manqué
     B.attente = B.attente.filter(a => {
       if (m.noms.some(n => n.id === a.id)) { B[a.quoi + 'Nommees'] = (B[a.quoi + 'Nommees'] || 0) + 1; return false; }
-      return i - a.i <= DELAI && !m.arret && !m.reprise;   // un sifflet ou un but avant la place : il ne se montre plus, et ne compte pas
+      a.sansPlace = (a.sansPlace || 0) + ((m.sansPlace || []).includes(a.id) ? 1 : 0); a.attendu = (a.attendu || 0) + ((m.attendus || []).includes(a.id) ? 1 : 0);
+      const garde = i - a.i <= DELAI && !m.arret && !m.reprise;
+      if (!garde && i - a.i > DELAI) B.manques.push(` : ${a.attendu} images attendu, ${a.sansPlace} sans place`);
+      return garde;   // un sifflet ou un but avant la place : il ne se montre plus, et ne compte pas
     });
     if (!m.arret && !m.reprise) {
       for (const q of m.prises || []) { const quoi = q.passe ? 'passes' : 'prises'; B[quoi]++; B.attente.push({ id: q.id, i, quoi }); }
@@ -100,6 +103,9 @@ function juger({ images, textes }, B) {
 }
 function conclure(ou, B) {
   const part = (a, t) => (t ? a / t : 0), pc = x => `${Math.round(100 * x)} %`;
+  // ce qui attendait encore son nom quand l'essai s'arrête (moins de `DELAI` images avant la fin) n'est pas jugé
+  for (const a of B.attente) B[a.quoi]--;
+  B.attente = [];
   informer(`${ou} : les images`, `${B.n} ; un nom posé dans ${B.avecNom}, près d'un filet dans ${B.pres} ; ${B.arrets} à l'arrêt ou en reprise`);
   exiger(`${ou} : à la prise, le nom de celui qui la prend (au moins ${pc(PART)})`, B.prises > 0 && part(B.prisesNommees, B.prises) >= PART, `${B.prisesNommees} sur ${B.prises}`);
   exiger(`${ou} : à la passe reçue, le nom de celui qui la reçoit (au moins ${pc(PART)})`, B.passes > 0 && part(B.passesNommees, B.passes) >= PART, `${B.passesNommees} sur ${B.passes}`);
@@ -123,7 +129,6 @@ async function jouer(viewport, camera, ou, duree, prefixe) {
     if (DOSSIER && der && der.noms && der.noms.length && !der.arret) {
       if (der.pres && !vuPres++) await p.screenshot({ path: `${DOSSIER}/${prefixe}-filet.png` });
       else if (!vu++) await p.screenshot({ path: `${DOSSIER}/${prefixe}-nom.png` });
-      else if (der.noms.length > 1 && vu < 100) { vu = 100; await p.screenshot({ path: `${DOSSIER}/${prefixe}-deux.png` }); }
     }
   }
   conclure(ou, B);

@@ -32,7 +32,7 @@ async function ouvrir(viewport, camera) {
   const ctx = await b.newContext({ viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => {
     globalThis.__sgMesure = [];
-    // tout texte écrit sur la glace (le canevas) : le nom du porteur y était le seul
+    // tout texte écrit sur la glace (le canevas) : seuls les noms d'une seconde y ont droit (`essai_glace_nom` juge leur place)
     globalThis.__textes = [];
     const ft = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { globalThis.__textes.push(String(t)); return ft.call(this, t, ...r); };
@@ -67,6 +67,7 @@ function juger({ images, textes }, bilan) {
   for (const t of textes) bilan.textes.add(t);
   for (const m of images) {
     bilan.n++; bilan.horloge = m.horloge;
+    for (const n of m.noms || []) { bilan.permis.add(n.mot); if (n.badge) bilan.permis.add(n.badge); }
     // le porteur dans la barre du bas : son nom (une image de retard permise au changement), hors du losange et de l'anneau du pouce
     if (m.porteur && m.porteur === bilan.avant && !m.reprise) {
       bilan.porteur++;
@@ -92,11 +93,16 @@ function juger({ images, textes }, bilan) {
     }
   }
 }
-const bilanNeuf = () => ({ textes: new Set(), avant: null, porteur: 0, porteurAbsent: 0, barreCache: [], n: 0, reprise: 0, repriseCouverte: [], radar: 0, sansRadar: 0, radarFilet: 0, radarRondelle: 0, tele: 0, boutonsSurGlace: [] });
+const bilanNeuf = () => ({ textes: new Set(), permis: new Set(), avant: null, porteur: 0, porteurAbsent: 0, barreCache: [], n: 0, reprise: 0, repriseCouverte: [], radar: 0, sansRadar: 0, radarFilet: 0, radarRondelle: 0, tele: 0, boutonsSurGlace: [] });
 
-/* Le nom du porteur (JP, 21 déc. 2026 : « dans la barre du bas ») : jamais écrit sur la glace, toujours dans la barre, sans rien cacher. */
+/*
+ * Le nom du porteur dans la barre du bas (JP, 21 déc. 2026 : « dans la barre du bas » ; le 22 déc. : « On les garde aussi »),
+ * sans rien cacher. Sur la glace, rien d'écrit sauf le nom d'une seconde et son badge (JP, 22 déc. 2026 : « Remettre le nom du
+ * porteur de rondelles et joueur actif et les badges », « Une seconde ») ; sa place est jugée par scripts/essai_glace_nom.mjs.
+ */
 function porteur(ou, B) {
-  exiger(`${ou} : aucun nom écrit sur la glace`, !B.textes.size, [...B.textes].slice(0, 4).join(', '));
+  const autres = [...B.textes].filter(t => !B.permis.has(t));
+  exiger(`${ou} : rien d'écrit sur la glace sauf le nom d'une seconde et son badge`, !autres.length, autres.slice(0, 4).join(', '));
   exiger(`${ou} : le nom du porteur est dans la barre du bas`, B.porteur > 0 && !B.porteurAbsent, `absent de ${B.porteurAbsent} images sur ${B.porteur}`);
   exiger(`${ou} : la barre du porteur ne cache ni le losange ni l'anneau du pouce`, !B.barreCache.length, `${B.barreCache.length} images (${B.barreCache[0] || ''})`);
 }
