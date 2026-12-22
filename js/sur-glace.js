@@ -40,6 +40,7 @@ import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone } from './util.js';
 import { VERSION } from './version.js';
+import { franchiseDuCode, codeDeFranchise } from './franchises.js';
 import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
 
 const FOULEES = 8;       // les temps de la foulée du moteur (`s.foulee`)
@@ -242,7 +243,10 @@ export function choixDeLAffiche(memo, saisons) {
     strategieB: STRATEGIES[m.strategieB] ? m.strategieB : null,
     lignes: m.lignes && typeof m.lignes === 'object' ? m.lignes : {},
     uneMain: m.uneMain !== false,
-    domicile: m.domicile === 'eux' ? 'eux' : 'toi',   // toi à domicile, d'office (JP, 21 déc. 2026)
+    domicile: m.domicile === 'eux' ? 'eux' : 'toi',
+    // LES VERROUS DU DÉ (JP, 21 déc. 2026 : *pouvoir bloquer année, club, décennie*), par club ; « même année » pour les deux
+    verrous: Object.fromEntries(['A', 'B'].map(k => [k, Object.fromEntries(VERROUS.map(([v]) => [v, !!(m.verrous && m.verrous[k] && m.verrous[k][v])]))])),
+    memeAnnee: !!m.memeAnnee,   // toi à domicile, d'office (JP, 21 déc. 2026)
     // LA CAMÉRA (V39 ; JP, 20 déc. 2026) : La 94 par défaut ; « vers le haut », éteint
     camera: CAMERAS[m.camera] ? m.camera : CAMERA_DEFAUT, versLeHaut: !!m.versLeHaut,
   };
@@ -290,14 +294,84 @@ async function clubsDe(saison) {
   CLUBS.set(saison, codes);
   return codes;
 }
-async function tirer(cote) {
-  const autreC = choix[cote === 'A' ? 'B' : 'A'];
-  for (let k = 0; k < 8; k++) {
-    const saison = ctxJeu.saisons[Math.floor(Math.random() * ctxJeu.saisons.length)];
-    const codes = await clubsDe(saison);
-    const club = codes[Math.floor(Math.random() * codes.length)];
-    if (club && !(autreC && autreC.saison === saison && autreC.club === club)) { changerDeClub(cote, { saison, club }); return; }
+/*
+ * LE DÉ (JP, 21 déc. 2026 : *possible de random les deux ou juste un et choisir side* ; *pouvoir bloquer année, club,
+ * décennie*). Un dé sur chaque club, un pour les deux. Le tirage est honnête et le même partout : une saison au hasard,
+ * chacune à chances égales parmi celles que les verrous laissent, puis un club au hasard, chacun à chances égales parmi
+ * ceux de cette saison (un club complet : `clubsDe`). Jamais le club-saison d'en face ; un dé change toujours quelque chose.
+ *   l'année tenue      un autre club de cette saison
+ *   le club tenu       une autre saison de cette franchise, sous le nom qu'elle portait (js/franchises.js : les Nordiques
+ *                      de 1985 et l'Avalanche de 2001 sont une franchise) ; un code hors des franchises reste lui-même
+ *   la décennie tenue  n'importe quel club de ces dix saisons (1980-81 à 1989-90)
+ *   l'année et le club rien à tirer : le dé de ce club s'éteint et le dit
+ * L'année et la décennie ne se tiennent pas ensemble : poser l'une enlève l'autre. « Même année » : les deux clubs dans une
+ * saison commune (le match d'époque) ; le dé d'un club tire dans la saison de l'autre.
+ */
+const VERROUS = [['annee', 'Année'], ['club', 'Club'], ['decennie', 'Décennie']];
+const enFace = k => (k === 'A' ? 'B' : 'A');
+const auHasard = L => L[Math.floor(Math.random() * L.length)];
+const anDe = saison => parseInt(String(saison).slice(0, 4), 10);
+const decennieDe = saison => Math.floor(anDe(saison) / 10) * 10;
+const verrousDe = k => (choix.verrous && choix.verrous[k]) || {};
+const pareil = (a, b) => !!(a && b && a.saison === b.saison && a.club === b.club);
+// le code de la franchise de ce club, cette saison-là (null si elle n'existait pas)
+const codeDuClub = (club, saison) => { const fr = franchiseDuCode(club); return fr ? codeDeFranchise(fr, saison) : club; };
+export function rienATirer(c, v, memeAnnee) { return !!(c && v.club && (v.annee || memeAnnee)); }
+// les saisons que les verrous de ce club laissent
+export function saisonsDuDe(c, v, saisons) {
+  if (!c) return saisons.slice();
+  let L = v.annee ? [c.saison] : v.decennie ? saisons.filter(x => decennieDe(x) === decennieDe(c.saison)) : saisons.slice();
+  if (v.club) L = L.filter(x => !!codeDuClub(c.club, x));
+  return L;
+}
+async function candidats(k, saison) {
+  const codes = await clubsDe(saison), c = choix[k];
+  if (c && verrousDe(k).club) { const x = codeDuClub(c.club, saison); return x && codes.includes(x) ? [x] : []; }
+  return codes;
+}
+const deEteint = k => rienATirer(choix[k], verrousDe(k), choix.memeAnnee);
+async function tirer(k) {
+  if (deEteint(k)) return false;
+  const autre = choix[enFace(k)];
+  const saisons = choix.memeAnnee && autre && choix[k] ? [autre.saison] : saisonsDuDe(choix[k], verrousDe(k), ctxJeu.saisons);
+  for (let i = 0; i < 40 && saisons.length; i++) {
+    const saison = auHasard(saisons);
+    const cs = (await candidats(k, saison)).filter(club => !pareil({ saison, club }, choix[k]) && !pareil({ saison, club }, autre));
+    if (cs.length) { changerDeClub(k, { saison, club: auHasard(cs) }); return true; }
+    if (saisons.length === 1) return false;
   }
+  return false;
+}
+async function tirerLesDeux() {
+  if (!choix.memeAnnee) { const a = await tirer('A'), b = await tirer('B'); return a || b; }
+  // le match d'époque : une saison que les verrous des deux laissent, puis un club chacun
+  const deB = new Set(saisonsDuDe(choix.B, verrousDe('B'), ctxJeu.saisons));
+  const communes = saisonsDuDe(choix.A, verrousDe('A'), ctxJeu.saisons).filter(x => deB.has(x));
+  for (let i = 0; i < 40 && communes.length; i++) {
+    const saison = auHasard(communes);
+    const ca = await candidats('A', saison), a = auHasard(ca);
+    const b = auHasard((await candidats('B', saison)).filter(c => c !== a));
+    if (!a || !b || (pareil({ saison, club: a }, choix.A) && pareil({ saison, club: b }, choix.B))) continue;
+    if (!pareil({ saison, club: a }, choix.A)) changerDeClub('A', { saison, club: a });
+    if (!pareil({ saison, club: b }, choix.B)) changerDeClub('B', { saison, club: b });
+    return true;
+  }
+  return false;
+}
+/* CHOISIR SON CÔTÉ (NHL 94) : « Toi » passe à l'autre club, sans rechoisir les clubs ; sa stratégie, ses trios et ses
+   verrous le suivent. Le domicile reste à toi (la bascule du pas du match). */
+function changerDeCote() {
+  [choix.A, choix.B] = [choix.B, choix.A];
+  [choix.strategie, choix.strategieB] = [choix.strategieB, choix.strategie];
+  choix.lignes = { A: (choix.lignes || {}).B, B: (choix.lignes || {}).A };
+  choix.verrous = { A: verrousDe('B'), B: verrousDe('A') };
+}
+function poserUnVerrou(k, v) {
+  const x = { ...verrousDe(k) };
+  x[v] = !x[v];
+  if (x[v] && v === 'annee') x.decennie = false;   // l'année et la décennie ne se tiennent pas ensemble
+  if (x[v] && v === 'decennie') x.annee = false;
+  choix.verrous = { ...choix.verrous, [k]: x };
 }
 /* Un club neuf d'un côté : il arrive avec la stratégie de son jeu, et son alignement d'origine. */
 function changerDeClub(k, c) {
@@ -392,12 +466,15 @@ async function accueil() {
 }
 function basDuPas() {
   const garde = pas === 'clubs' ? lireLeMatch() : null;
-  if (pas === 'clubs') return `${garde ? `<button type="button" class="btn sg-reprendre" data-sg="reprendre" data-focus="reprendre">▶ Reprendre <small>${esc(motDuMatch(garde.resume))}</small></button>` : `<button type="button" class="btn sg-de" data-sg="hasard" data-focus="hasard" aria-label="${choix.deux ? 'Un club au hasard pour le joueur 2' : 'Un adversaire au hasard'}">🎲</button>`}
+  if (pas === 'clubs') return `${garde ? `<button type="button" class="btn sg-reprendre" data-sg="reprendre" data-focus="reprendre">▶ Reprendre <small>${esc(motDuMatch(garde.resume))}</small></button>` : ''}
     <button type="button" class="btn go" data-sg="avance" data-focus="avance">Les trios ›</button>`;
   if (pas === 'trios') return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Clubs</button><button type="button" class="btn go" data-sg="avance" data-focus="avance">Le match ›</button>';
   return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Trios</button><button type="button" class="btn go" data-sg="match" data-focus="avance">Mise au jeu</button>';
 }
 /* LES CLUBS : face à face, leurs cotes en papillon, leur stratégie. */
+const DE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
+const CADENAS_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const eteint = k => deEteint(k);
 async function pasDesClubs(cotes) {
   const plaque = k => {
     const c = choix[k], b = ctxJeu.band(c.club, c.saison);
@@ -406,6 +483,7 @@ async function pasDesClubs(cotes) {
       <button type="button" class="sg-fleche g" data-sg="club" data-cote="${k}" data-v="-1" tabindex="-1" aria-label="Le club d'avant">‹</button>
       <button type="button" class="sg-fleche d" data-sg="club" data-cote="${k}" data-v="1" tabindex="-1" aria-label="Le club suivant">›</button>
       <span class="sg-ecu">${ctxJeu.logo(c.club, 56, c.saison)}</span>
+      <button type="button" class="sg-de-club" data-sg="de" data-cote="${k}" data-focus="de-${k}" aria-label="${esc(eteint(k) ? `Le dé de ${quiJoue(k)} est éteint : l'année et le club sont tenus` : `Un autre club pour ${quiJoue(k)}`)}"${eteint(k) ? ' disabled' : ''}>${DE_SVG}</button>
       <b class="sg-plaque-nom">${esc(ctxJeu.nom(c.club))}</b>
       <span class="sg-ov"><b>${cotes[k].cotes.ov}</b><small>OV</small></span>
     </section>`;
@@ -414,6 +492,15 @@ async function pasDesClubs(cotes) {
       <button type="button" class="sg-fleche" data-sg="saison" data-cote="${k}" data-v="-1" tabindex="-1" aria-label="La saison d'avant">‹</button>
       <select class="sg-saison-choix" data-saison="${k}" data-gd="saison" data-cote="${k}" data-focus="saison-${k}" aria-label="La saison de ${esc(quiJoue(k))}">${ctxJeu.saisons.map(x => `<option value="${x}"${x === choix[k].saison ? ' selected' : ''}>${x}</option>`).join('')}</select>
       <button type="button" class="sg-fleche" data-sg="saison" data-cote="${k}" data-v="1" tabindex="-1" aria-label="La saison suivante">›</button>
+    </div>`;
+  const verrous = k => `<div class="sg-verrous" role="group" aria-label="Ce que le dé de ${esc(quiJoue(k))} garde">${VERROUS.map(([v, mot]) => {
+    const tenu = !!verrousDe(k)[v];
+    return `<button type="button" class="sg-verrou${tenu ? ' sg-clos' : ''}" data-sg="verrou" data-cote="${k}" data-v="${v}" data-focus="verrou-${k}-${v}" aria-pressed="${tenu}">${tenu ? CADENAS_SVG : ''}<span>${mot}</span></button>`;
+  }).join('')}</div>`;
+  const lesDeux = `<div class="sg-des">
+      <button type="button" class="sg-de-rangee" data-sg="cote" data-focus="cote" aria-label="Changer de côté : Toi passe à l'autre club">⇄ <span>Côté</span></button>
+      <button type="button" class="sg-de-rangee" data-sg="hasard" data-focus="hasard" aria-label="Tirer les deux clubs"${eteint('A') && eteint('B') ? ' disabled' : ''}>${DE_SVG}<span>Les deux</span></button>
+      <button type="button" class="sg-de-rangee${choix.memeAnnee ? ' sg-clos' : ''}" data-sg="meme-annee" data-focus="meme-annee" aria-pressed="${choix.memeAnnee}">${choix.memeAnnee ? CADENAS_SVG : ''}<span>Même année</span></button>
     </div>`;
   const MOTS = { att: 'ATT', def: 'DEF', gar: 'GAR', pp: 'PP', pk: 'PK', vit: 'VIT', rob: 'ROB' };
   const a = cotes.A.cotes, b = cotes.B.cotes;
@@ -425,7 +512,7 @@ async function pasDesClubs(cotes) {
       ? `<div class="sg-strat" tabindex="0" data-gd="strat" data-cote="${k}" data-focus="strat-${k}"><span class="sg-strat-t">${k === 'A' ? 'Ta stratégie' : 'Sa stratégie'}</span><span class="sg-strat-v"><button type="button" class="sg-fleche" data-sg="strat" data-cote="${k}" data-v="-1" tabindex="-1" aria-label="La stratégie d'avant">‹</button><b>${STRATEGIE_MOTS[s][0]}</b><button type="button" class="sg-fleche" data-sg="strat" data-cote="${k}" data-v="1" tabindex="-1" aria-label="La stratégie suivante">›</button></span><small>${esc(dit)}</small></div>`
       : `<div class="sg-strat"><span class="sg-strat-t">Leur stratégie</span><span class="sg-strat-v"><b>${STRATEGIE_MOTS[s][0]}</b></span><small>${esc(dit)}</small></div>`;
   };
-  return `<div class="sg-face">${plaque('A')}${plaque('B')}${saison('A')}${saison('B')}</div>
+  return `<div class="sg-face">${plaque('A')}${plaque('B')}${saison('A')}${saison('B')}${verrous('A')}${verrous('B')}</div>${lesDeux}
     <div class="sg-duel" role="table" aria-label="Les cotes sur 100">${lignes}</div>
     <div class="sg-strats">${strat('A')}${strat('B')}</div>`;
 }
@@ -609,7 +696,11 @@ function brancherLAccueil() {
       if (q === 'entrainement') { commencerLEntrainement(); return; }
       if (q === 'regles-accueil') { const a = el.querySelector('.sg-regles-accueil'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); return; }
       if (q === 'avance' || q === 'recule') { pas = PAS[Math.max(0, Math.min(PAS.length - 1, PAS.indexOf(pas) + (q === 'avance' ? 1 : -1)))]; tenuTrio = null; ficheTrios = null; motTrios = ''; }
-      else if (q === 'hasard') await tirer('B');
+      else if (q === 'hasard') await tirerLesDeux();
+      else if (q === 'de') await tirer(k);
+      else if (q === 'cote') changerDeCote();
+      else if (q === 'verrou') poserUnVerrou(k, v);
+      else if (q === 'meme-annee') { choix.memeAnnee = !choix.memeAnnee; if (choix.memeAnnee && choix.B.saison !== choix.A.saison) await allerALaSaison('B', choix.A.saison, false); }
       else if (q === 'club' || q === 'saison' || q === 'strat') await tourner(q, k, Number(v));
       else if (q === 'vu') { vuTrios = v; tenuTrio = null; tenuUnite = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'place') await toucherUnePlace(v);
@@ -649,10 +740,12 @@ async function tourner(quoi, k, sens) {
     choix[CLE_STRATEGIE[k]] = s === style.strategie ? null : s;
   }
 }
-async function allerALaSaison(k, saison) {
+async function allerALaSaison(k, saison, suivre = true) {
   if (saison === choix[k].saison) return;
-  const codes = await clubsDe(saison);
-  changerDeClub(k, { saison, club: codes.includes(choix[k].club) ? choix[k].club : codes[0] });
+  const codes = await clubsDe(saison), sien = codeDuClub(choix[k].club, saison);
+  changerDeClub(k, { saison, club: codes.includes(sien) ? sien : codes.includes(choix[k].club) ? choix[k].club : codes[0] });
+  if (suivre && choix.memeAnnee && choix[enFace(k)].saison !== saison) await allerALaSaison(enFace(k), saison, false);
+  if (pareil(choix.A, choix.B)) await tirer(enFace(k));   // jamais le même club-saison des deux côtés
 }
 /*
  * LA MANETTE ET LES FLÈCHES À L'AVANT-MATCH : js/manette.js ne navigue pas quand Sur glace est ouvert (il lit la
@@ -669,7 +762,7 @@ function lireLeMenu() {
     const p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
     if (p) {
       const ax = (i, s) => (p.axes[i] || 0) * s > 0.6;
-      const now = { haut: on(p, 12) || ax(1, -1), bas: on(p, 13) || ax(1, 1), gauche: on(p, 14) || ax(0, -1), droite: on(p, 15) || ax(0, 1), a: on(p, 0), b: on(p, 1), y: on(p, 3), start: on(p, 9) };
+      const now = { haut: on(p, 12) || ax(1, -1), bas: on(p, 13) || ax(1, 1), gauche: on(p, 14) || ax(0, -1), droite: on(p, 15) || ax(0, 1), a: on(p, 0), b: on(p, 1), x: on(p, 2), y: on(p, 3), start: on(p, 9) };
       for (const [k, v] of Object.entries(now)) if (v && !menuTenu[k]) { document.body.classList.add('nav-clavier'); geste(k); }
       menuTenu = now;
     }
@@ -683,10 +776,17 @@ function geste(k) {
   const clic = s => { const b = el.querySelector(s); if (b) b.click(); };
   if (k === 'a') { if (ici && ici.matches('button')) ici.click(); else if (!ici) voisin('bas'); }
   else if (k === 'b') clic('.sg-tete [data-sg]');
-  else if (k === 'y') { if (pas === 'trios' && ici && ici.dataset.sg === 'place') ouvrirLaFiche(ici.dataset.v); else clic('[data-sg="hasard"]'); }
+  else if (k === 'y') { if (pas === 'trios' && ici && ici.dataset.sg === 'place') ouvrirLaFiche(ici.dataset.v); else if (pas === 'clubs') deDuMenu(ici); }
+  else if (k === 'x' && pas === 'clubs') clic('[data-sg="cote"]');
   else if (k === 'start') clic('.sg-bas-menu .go');
   else if ((k === 'gauche' || k === 'droite') && ici && ici.dataset.gd) tourner(ici.dataset.gd, ici.dataset.cote, k === 'gauche' ? -1 : 1).then(() => { ecrire(choix); accueil(); });
   else voisin(k);
+}
+/* Y (D au clavier) aux clubs : le dé du club où l'on est (sa plaque, sa saison, ses verrous), sinon celui des deux. */
+function deDuMenu(ici) {
+  const k = ici && ici.dataset.cote;
+  const b = el.querySelector(k ? `[data-sg="de"][data-cote="${k}"]` : '[data-sg="hasard"]');
+  if (b && !b.disabled) b.click();
 }
 /* Le voisin dans la direction : le plus près dans l'axe, trois fois l'écart dans l'autre (on reste dans sa rangée). */
 function voisin(dir, racine = el) {
@@ -718,6 +818,7 @@ function surToucheDuMenu(ev) {
   const ici = el.contains(document.activeElement) ? document.activeElement : null;
   if (/^(Arrow|Tab$|Escape$)/.test(ev.key)) document.body.classList.add('nav-clavier');
   if (ev.key === 'Escape') { ev.preventDefault(); geste('b'); return; }
+  if (pas === 'clubs' && !(ici && ici.matches('select')) && /^[dDxX]$/.test(ev.key)) { ev.preventDefault(); geste(/[dD]/.test(ev.key) ? 'y' : 'x'); return; }
   if ((ev.key === 'f' || ev.key === 'F') && pas === 'trios' && ici && ici.dataset.sg === 'place') { ev.preventDefault(); ouvrirLaFiche(ici.dataset.v); return; }
   const dir = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' }[ev.key];
   if (dir && !(ici && ici.matches('select'))) { ev.preventDefault(); geste(dir); }
