@@ -523,6 +523,11 @@ jobs:
       - name: La saison du Rogue, mesurée
         run: GRAINES=64 FILS=4 node scripts/mesure_run.mjs
 
+      # Le choix au repêchage (JP, 22 déc. 2026 : *garder le handicap, rendre le choix*) : une run 1 puis une run 2, dans La saison
+      # et dans la bêta ; chaque tour offre au moins deux joueurs que tu peux payer. Trois minutes.
+      - name: Le choix au repêchage, run 1 et run 2
+        run: node scripts/check_repechage_choix.mjs
+
   # Le verdict : vert si les six le sont (sur-table sauté, pour une PR du Rogue seulement, compte comme vert). Il tourne
   # même quand l'un échoue, pour que l'échec se lise ici aussi.
   verifier:

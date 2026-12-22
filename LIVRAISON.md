@@ -35,6 +35,10 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [x] **Dire vrai et dire plus** : le cran de la ligue, « part 91 % · but 1 sur 6 », « simulée » et ta fiche aux cartes, le rang à la cédule, le bouton des premiers matchs, le carton de fin, les trois moments dans les règles — `check_dire_plus`, `check_chance_dite`.
 - [x] **Les mesures pour JP** (`mesure_revue_jouee`) : 34 % des arrêts sans carte jouable, et la règle à l'essai les monte à 41 % ; « Ta chance » des cinq premiers soirs, 50 % en run 1, 43 % en run 2.
 
+## La run 2 : garder le handicap, rendre le choix (JP, 22 déc. 2026, sur carte)
+
+- [x] **Chaque tour du repêchage offre au moins deux joueurs que tu peux payer** ((4.297.0)) : la roulette veut deux joueurs sous le budget du tour (`RUN.REPECHAGE.CHOIX`) ; à la run 2, 33 % → 100 % des tours, « Ta chance » reste sous celle de la run 1 (44 % contre 51 %) — `check_repechage_choix`.
+
 ## Sur glace, les menus d'avant, de pendant et d'après (JP, 19 déc. : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un vrai menu avant, pendant et après match*)
 
 La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions.md`, « Sur glace : les cotes sur 100 et l'avant-match ».

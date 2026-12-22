@@ -5516,3 +5516,21 @@ Les juges :
 **Le chapeau : « Attendre les chiffres ».** Rien ne se code. Le tableau des galons (le chapeau à 4 buts, le chapeau seulement en séries, le jeu blanc) revient à JP.
 
 **La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
+
+## La run 2 : garder le handicap, rendre le choix (22 déc. 2026, JP sur carte)
+
+**Le constat** (la revue jouée du Rogue à cartes, mesure b, 21 déc.) : à la run 2, le cartable de la run 1 s'impose à plein salaire, et le budget de chaque tour de repêchage tombe au plancher. Sur 32 graines du malin, 67 % des tours n'offraient qu'un joueur payable. JP : *garder le handicap, rendre le choix* ; chaque tour offre au moins deux joueurs que tu peux payer, et la run 2 reste plus dure.
+
+**Trois façons, mesurées sur 32 graines** (le malin en bêta, run 1 puis run 2 ; chaque variante jouée dans une copie jetable du jeu). « Vrai choix » : la part des tours avec au moins deux joueurs vraiment sous le budget du tour.
+
+| Façon | Vrai choix, run 2 | Au secours | Ta chance, 5 premiers soirs (run 1 → run 2) | Victoires, run 2 | Séries, run 2 |
+|---|---|---|---|---|---|
+| aujourd'hui | 33 % | 2 % | 50 → 43 % | 37,3 | 13 sur 32 |
+| A : le cartable garde 1,0 M$ par case qui reste (au lieu du plancher, 0,8) | 61 % | — | → 46 % | 38,0 | 15 |
+| A : 1,2 M$ | 51 % | — | → 48 % | 41,0 | 14 |
+| **B : la roulette veut deux joueurs payables** | **100 %** | 11 % | 51 → **44 %** | 35,8 | 13 |
+| C : l'étal de deux vestiaires | 51 % | — | 52 → 46 % | 36,5 | 10 |
+
+Le plancher relevé (A) ne garantit rien : le budget du tour reste au plancher, il ne fait qu'imposer d'autres joueurs du cartable. L'étal élargi (C) double les joueurs, pas les payables. **B s'impose** : chaque tour a son choix, et « Ta chance » reste sous celle de la run 1 (le handicap se garde). Le secours (les douze moins chers de la bande, quand quarante vestiaires n'ont pas deux payables) sert un tour sur neuf de la run 2, et offre lui aussi deux joueurs payables. B vaut aussi à la run 1 (88 → 100 %) : la règle de JP est celle du repêchage, pas d'une run.
+
+**Ce qui change :** `RUN.REPECHAGE.CHOIX` (2) ; `tirerLeVestiaire` (js/run.js) le lit. Le juge : `check_repechage_choix` (neuf, La saison et la bêta, run 1 puis run 2 : chaque tour offre deux joueurs payables ; rouge sur `main` avant : 8 tours sur 25 et 7 sur 18 à la run 2).
