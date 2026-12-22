@@ -66,9 +66,9 @@ export function vraieMot(v) {
   const quand = 'cette année-là';
   if (v.victoires != null) {
     const pct = v.arrets ? `, ${pct3(v.arrets)} d'efficacité` : '';
-    return `${quand}, ${v.victoires} victoire${v.victoires > 1 ? 's' : ''} en ${v.gp} matchs${pct}${avec}`;
+    return `${quand}, ${v.victoires} victoire${v.victoires > 1 ? 's' : ''} en ${v.gp} match${v.gp > 1 ? 's' : ''}${pct}${avec}`;
   }
-  return `${quand}, ${v.buts} but${v.buts > 1 ? 's' : ''} en ${v.gp} matchs${avec}`;
+  return `${quand}, ${v.buts} but${v.buts > 1 ? 's' : ''} en ${v.gp} match${v.gp > 1 ? 's' : ''}${avec}`;
 }
 
 export function faitsDe({ ligue, you, jour, run = {}, series = null }) {

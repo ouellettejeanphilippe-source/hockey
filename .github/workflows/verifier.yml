@@ -77,6 +77,8 @@ name: Vérifier
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
 #   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
+#   essai_glace_feuille Sur glace au doigt : la pause sans touches, les homonymes distincts, le bâton au pixel
+#   check_glace_feuille Sur glace : chaque but a son marqueur, la première étoile d'un gardien qui a volé le match
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -223,6 +225,13 @@ jobs:
       - name: La glace des tirs
         if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_glace.mjs
+
+      # La feuille de match de Sur glace dit vrai (la revue du 21 déc. 2026) : douze matchs de l'IA ; chaque but a son marqueur
+      # (dans son propre filet, le dernier attaquant qui l'a touchée), la première étoile ne va à un gardien que s'il a volé le
+      # match. Deux minutes.
+      - name: La feuille de match de Sur glace
+        if: needs.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/check_glace_feuille.mjs
 
       # Le banc qui compte (V29, tranche 1) : les tables des pièces, le compte de tes signés, la marche et son
       # facteur, le produit borné par canal, le banc adverse des séries, puis chaque pièce en paires sur les mêmes
@@ -423,6 +432,11 @@ jobs:
       # sa pointe, au processeur ×1 puis ralenti ×4 et ×6 ; la saccade de sa vitesse à l'écran d'une image à l'autre. Une minute et demie.
       - name: Sur glace est fluide
         run: node scripts/essai_glace_fluide.mjs http://localhost:8000
+
+      # Ce qui est faux à l'écran de Sur glace, au doigt (la revue du 21 déc. 2026) : la pause parle au doigt (aucune touche de
+      # clavier ni de manette), deux homonymes s'écrivent autrement (les Sedin, les Niedermayer), le bâton est au pixel. Une minute.
+      - name: Sur glace dit vrai au doigt
+        run: node scripts/essai_glace_feuille.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

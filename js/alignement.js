@@ -194,7 +194,7 @@ function celluleJoueur(p, s, { ecart, penTag }) {
   // SA PART DES DÉPARTS (V2.2) : la rotation suit les vrais matchs joués des deux gardiens ; la case le dit.
   const departs = s.group === 'G' && !s.scratch ? (() => {
     const d = partDesDeparts(G.roster), part = s.unit === 0 ? d.partant : d.aux;
-    return part > 0 ? `<span class="cell-departs" title="La rotation lui donne cette part des départs : sa vraie saison (${p.gp || 0} matchs) contre celle de l'autre gardien.">${Math.round(part * 82)} départs</span>` : '';
+    return part > 0 ? `<span class="cell-departs" title="La rotation lui donne cette part des départs : sa vraie saison (${p.gp || 0} match${(p.gp || 0) > 1 ? 's' : ''}) contre celle de l'autre gardien.">${Math.round(part * 82)} départs</span>` : '';
   })() : '';
   const c = lesCotes(p);
   const cle = chiffreCle(p);
