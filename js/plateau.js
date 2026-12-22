@@ -244,6 +244,18 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const chandailClair = ecartCouleur(bA.bg, bB.bg) < PROCHES;
   const pB = chandailClair ? { bg: melange(bB.bg, '#ffffff', 0.86), ink: bB.bg } : bB;
   const lB = chandailClair ? bB.bg : vB;
+  /*
+   * ET UN CONTOUR FORCÉ QUAND ÇA NE SUFFIT PAS (la revue du 21 déc. 2026) :
+   * Tampa contre Los Angeles 1997-98, deux anneaux gris autour de visages
+   * gris. Le chandail clair change l'aplat, mais sur la glace on ne voit que
+   * l'anneau. Quand les aplats OU les anneaux sont proches, les pièces du
+   * visiteur portent un contour en tirets : une forme, pas une couleur.
+   */
+  // L'anneau a son seuil à lui : sur une glace blanche, Tampa (blanc) et Los Angeles 1997-98 (#a2aaad) sont à ΔE76 31,
+  // juste au-dessus des 30 des aplats, et l'œil ne les sépare pas (m2-01 de la revue).
+  const ANNEAUX_PROCHES = 45;
+  const campsProches = chandailClair || ecartCouleur(vA, lB) < ANNEAUX_PROCHES;
+  modal.classList.toggle('t-camps-proches', campsProches);
   modal.style.setProperty('--t-a', bA.bg);
   modal.style.setProperty('--t-a-ink', bA.ink);
   modal.style.setProperty('--t-b', bB.bg);
@@ -821,9 +833,23 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       if (j.opp && j.de2 === 6 && !j.reussi) return moi ? `6 ${tien} : ${ok}` : `${tien} 6 : ${ok}`;
       if (j.opp && j.de2 === 1 && j.reussi) return moi ? `1 ${tien} : ${ok}` : `${tien} 1 : ${ok}`;
     }
-    if (j.opp && j.total === j.total2) return `égalité : ${ok}`;
+    // L'ÉGALITÉ DIT QUI LA GAGNE ET POURQUOI (la revue du 21 déc.) : la règle `gagneAuxTotaux` — à qui joue la rondelle, sinon à qui défend.
+    if (j.opp && j.total === j.total2) return `égalité, ${j.rondelle ? 'elle va à qui joue la rondelle' : 'elle va à qui défend'} : ${ok}`;
     return ok;
   }
+  /*
+   * LE DÉ SE DÉCOMPOSE, DES DEUX CÔTÉS (la revue du 21 déc. 2026). « Toi 7
+   * contre 11 » ne montrait qu'un total, jamais le dé d'en face : on ne
+   * savait pas si l'on avait perdu au dé ou à la fiche. La ligne dit
+   * maintenant « dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » : le dé, le nombre
+   * de la fiche (`brut`), ce qui s'y ajoute (soutiens, habileté, souffle, la
+   * place du gardien) en un seul « + 1 », et le total — après une relance
+   * aussi, puisque le jet relancé garde le reste.
+   */
+  const partDuDe = (de, mod, mot, base) => {
+    const b = Number.isFinite(base) ? base : mod, plus = mod - b;
+    return `dé ${de} + ${mot ? `${mot} ` : ''}${b}${plus ? ` ${plus > 0 ? '+' : '−'} ${Math.abs(plus)}` : ''} = ${de + mod}`;
+  };
   /*
    * UNE FACE DE DÉ, EN POINTS (V37, tranche 2) : le dé reste sur la glace, mais
    * ses faces sont des points comme sur une table, pas des chiffres.
@@ -840,8 +866,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   /* Ce que le dé dit, en mots, dans la ligne sous la glace : qui contre qui, le geste, et le verdict. */
   function motsDuDe(d) {
     const j = d.jet, moi = d.cote === 'A';
-    const face = j.opp ? `contre ${moi ? '' : 'toi '}${j.total2}` : `· il faut ${j.rondelle ? j.total2 : j.total2 + 1}`;
-    return { calcul: `${moi ? 'Toi' : B.tag} ${j.total} ${face}`, mot: `${MOT_JET[j.quoi] || 'Jet'}${j.relance ? ' relancé' : ''} · ${motDuJet(j, moi)}`, bon: moi ? j.reussi : !j.reussi };
+    const mots = j.mots || [], brut = j.brut || [];
+    const face = j.opp ? `contre ${moi ? '' : 'toi : '}${partDuDe(j.de2, j.mod2, mots[1], brut[1])}` : `· il faut ${j.rondelle ? j.total2 : j.total2 + 1}`;
+    return { calcul: `${moi ? 'Toi' : B.tag} : ${partDuDe(j.de, j.mod, mots[0], brut[0])} ${face}`, total: j.opp ? `${j.total} contre ${j.total2}` : `${j.total}, il faut ${j.rondelle ? j.total2 : j.total2 + 1}`, mot: `${MOT_JET[j.quoi] || 'Jet'}${j.relance ? ' relancé' : ''} · ${motDuJet(j, moi)}`, bon: moi ? j.reussi : !j.reussi };
   }
 
   // L'éclat du verdict : un anneau à la couleur de ce qu'il vaut pour toi ; le mot est dans la ligne.
@@ -1632,11 +1659,27 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const total = vu.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
     const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
     if (coupDeSifflet) return [`🔔 ${coupDeSifflet.mot}`, `Mise au jeu ${coupDeSifflet.ou}`, 'or'];
+    /*
+     * LE TOUR ADVERSE PARLE (la revue du 21 déc. 2026) : il ne disait que
+     * « MANQUÉ » ou « VOLÉE ! ». Chaque geste de l'adversaire dit maintenant
+     * qui fait quoi à qui et le compte du dé — « Huselius frappe Murray : 9
+     * contre 6 » —, puis le dé décomposé ; la couleur reste celle du verdict.
+     */
+    if (iaEnCours && dernier && dernier.lignes && dernier.lignes.length) {
+      // Les noms au court, comme sur les tuiles : « Stumpel », pas « Jozef Stumpel » (la ligne tient au téléphone).
+      const phrase = surLaGlace(m).reduce((t, x) => (x.p && x.p.n ? t.split(x.p.n).join(nomCourt(x.p)) : t), dernier.lignes[0].texte).replace(/\.$/, '');
+      const d = dernier.jet ? motsDuDe({ jet: dernier.jet, cote: 'B' }) : null;
+      const ton = flash ? flash.ton : d ? (d.bon ? 'chaud' : 'rouge') : '';
+      const suite = dernier.lignes.length > 1 ? texteDuFil(dernier.lignes[dernier.lignes.length - 1]) : '';
+      return [`${phrase}${d ? ` : ${d.total}` : '.'}`, perdusTexte || (d ? d.calcul : suite), ton];
+    }
     if (flash) return [flash.texte, flash.ton === 'rouge' && perdusTexte ? perdusTexte : '', flash.ton];
     if (deGlace) {
       const d = motsDuDe(deGlace);
+      // Un 1 naturel perd à 7 contre 6 : la ligne dit pourquoi avant ce que ça coûte (la revue du 21 déc.).
+      const pourquoi = /naturel|[16] d'en face|son [16]|ton [16]|égalité/.test(motDuJet(deGlace.jet, deGlace.cote === 'A')) ? `${motDuJet(deGlace.jet, deGlace.cote === 'A').split(' : ')[0]}. ` : '';
       const suite = attente && attente.coupe && !deGlace.jet.reussi
-        ? (attente.cote === 'A' && !deGlace.jet.relance && A.relance ? `${coutDuRate(attente.piece).replace('Raté : ', 'Accepter : ')} Ou ta relance.` : coutDuRate(attente.piece).replace('Raté : ', ''))
+        ? pourquoi + (attente.cote === 'A' && !deGlace.jet.relance && A.relance ? `${coutDuRate(attente.piece).replace('Raté : ', 'Accepter : ')} Ou ta relance.` : coutDuRate(attente.piece).replace('Raté : ', ''))
         : d.mot;
       return [`<span class="t-ligne-de">${esc(d.calcul)}</span>`, `<span class="t-ligne-de">${esc(suite)}</span>`, d.bon ? 'chaud' : 'rouge', true];
     }
@@ -1938,7 +1981,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         if (!m.fini && m.tour === cote) { minuteurIA = setTimeout(pas, 200); return; }
         fin(); return;
       }
-      dernier = { piece: joue.piece, cible: joue.cible || null };
+      // Ce que le moteur vient d'écrire pour CE geste (le plus ancien d'abord) : la ligne le dit (la revue du 21 déc.).
+      dernier = { piece: joue.piece, cible: joue.cible || null, jet: joue.jet || null, lignes: m.fil.slice(0, Math.max(0, m.fil.length - avant)).reverse().filter(e => !['mj', 'fin', 'periode'].includes(e.genre)) };
       // Le dé de l'adversaire tombe sur SA case, comme le tien sur la tienne,
       // et son verdict éclate au même endroit que le tien l'aurait fait.
       // Un patin avec esquive : le dé tombe là d'où il PART (S74) — la pièce y

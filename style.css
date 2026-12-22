@@ -6439,13 +6439,17 @@ button.rn-carte-p { cursor: pointer; }
 .t-jeton.t-sans-souffle::after { border-top-color: var(--mauvais); border-right-color: var(--mauvais); }
 .t-piece.etourdi { opacity: 0.4; transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))) rotate(80deg); }
 .t-piece.jouee { filter: grayscale(0.9); opacity: 0.55; }   /* V37 : elle a joué ce tour-ci */
-.t-rondelle { position: absolute; right: -2px; bottom: -2px; width: clamp(7px, calc(var(--tcell) * 0.3), 12px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); z-index: 1; }
+/* Le visiteur, quand les deux clubs se ressemblent : un contour en tirets, une forme et pas une couleur (la revue du 21 déc.). */
+.t-camps-proches .t-jeton.sienne { outline: 2px dashed var(--glace-encre); outline-offset: 2px; }
+/* La rondelle se voit en vue entière (la revue du 21 déc. : « un point ») : 11 px au moins, la moitié de plus qu'avant. */
+.t-rondelle { position: absolute; right: -3px; bottom: -3px; width: clamp(11px, calc(var(--tcell) * 0.42), 15px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); z-index: 1; }
 
 /* ---- LE PANNEAU SOUS LA GLACE : la porte du banc (V37, tranche 2 ; docs/maquettes/v37-tour-a.html) ---- */
 .t-panneau { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 8px; border-top: 1px solid var(--filet-2); flex: none; }
 /* La ligne : deux lignes réservées, pour que la glace ne saute pas d'un geste à l'autre. */
 .t-ligne { display: flex; flex-direction: column; gap: 1px; min-height: 38px; padding: 0 4px; }
-.t-ligne b { font: 800 var(--t-3)/1.25 var(--display); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Deux lignes au plus, jamais coupée au milieu d'un mot : le dé décomposé et la phrase du tour adverse (la revue du 21 déc.). */
+.t-ligne b { font: 800 var(--t-3)/1.25 var(--display); letter-spacing: 0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .t-ligne span { font-size: var(--t-2); line-height: 1.3; color: var(--encre-2); }
 .t-ligne.ton-or b { color: var(--or); }
 .t-ligne.ton-chaud b { color: var(--bon); }
@@ -6465,6 +6469,8 @@ button.t-tuile { cursor: pointer; }
 .t-tuile.etat-ajouer i { color: var(--bon); }
 .t-tuile.etat-joue, .t-tuile.etat-rien, .t-tuile.etat-sol { opacity: 0.55; }
 .t-tuile.etat-joue .t-visage, .t-tuile.etat-perdu .t-visage, .t-tuile.etat-sol .t-visage { filter: grayscale(1); }
+/* « a joué » se lit aussi sans couleur : un ✓ sur le visage (la revue du 21 déc.). */
+.t-tuile.etat-joue::after { content: '✓'; position: absolute; top: 3px; right: 5px; font: 800 var(--t-2)/1 var(--display); color: var(--encre); }
 .t-tuile.etat-enjeu { border-color: var(--mauvais); animation: t-enjeu 900ms ease-in-out 4 alternate; }
 .t-tuile.etat-enjeu i, .t-tuile.etat-perdu i { color: var(--mauvais); font-weight: 700; }
 .t-tuile.etat-perdu { border: 1px dashed var(--mauvais); opacity: 0.75; }
@@ -6692,6 +6698,10 @@ button.t-tuile { cursor: pointer; }
 .tr-p i { font-style: normal; display: block; font-size: var(--t-1); color: var(--mauvais); letter-spacing: 0.08em; }
 .tr-attente { color: var(--encre-3); font-size: var(--t-1); display: block; text-align: center; }
 .tr-note { font-size: var(--t-1); color: var(--encre-3); margin: 6px 0 0; }
+/* Ton parcours en une phrase, et l'enjeu du jour au hub (la revue du 21 déc.). */
+.tr-parcours { font-size: var(--t-2); line-height: 1.45; color: var(--encre); margin: 6px 0 0; }
+.hub-enjeu { font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); margin-top: 4px; }
+.hub-eclaireur { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--filet-2); }
 .tr-club { font-size: var(--t-1); color: var(--encre-2); padding-bottom: 6px; }
 /* Le classement du tournoi : ta rangée en or sourd, le trait de coupure des séries. */
 .tbl tr.coupure td { border-bottom: 2px solid var(--or); }
