@@ -1014,6 +1014,8 @@ function lancer(e, repris = false) {
   el.querySelector('.sg-pause').addEventListener('click', surLaPause);
   brancherDoigt();
   el.querySelector('.sg-but').addEventListener('pointerdown', () => { clique = true; });
+  // le doigt qui passe la carte ne clique pas, en se levant, le bouton revenu dessous (॥, la vue)
+  for (const n of [canvas, el.querySelector('.sg-but')]) n.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
   el.querySelector('.sg-rideau').addEventListener('click', ev => { if (ev.target.closest('[data-rideau]')) clique = true; });
   if (etat.match && !repris) ouvrirRideau('alignements');
   window.addEventListener('keydown', surTouche, true);
@@ -1636,7 +1638,7 @@ function boucle(now) {
     camera(dt);
   }
   dessiner(now);
-  hud(); mesurerLEcran();
+  hud(); mesurerLEcran(e);
   if (r < 1) remettreLesPas();
   raf = requestAnimationFrame(boucle);
 }
@@ -3010,10 +3012,10 @@ function carreDuRadar() {
 /*
  * CE QUE L'ÉCRAN A POSÉ, POUR LES JUGES (scripts/essai_glace_ecran.mjs) : seulement quand un juge le demande
  * (`globalThis.__sgMesure`, un tableau), une ligne par image — le cadre du radar s'il est dessiné, les filets, la rondelle, le
- * bout de la glace dessinée, les boutons du doigt s'ils se voient, la reprise. Jamais en jeu.
+ * bout de la glace dessinée, les boutons du doigt s'ils se voient, la reprise, les gestes donnés au moteur. Jamais en jeu.
  */
 let aMesurer = null;
-function mesurerLEcran() {
+function mesurerLEcran(entrees = null) {
   if (!aMesurer || !etat) return;
   const { carre: radarDessine, res } = aMesurer;
   aMesurer = null;
@@ -3022,7 +3024,7 @@ function mesurerLEcran() {
   const dg = el.querySelector('.sg-doigt'), voit = dg && getComputedStyle(dg).display !== 'none' && getComputedStyle(dg).visibility !== 'hidden';
   const m = globalThis.__sgMesure;
   const M = etat.match;
-  m.push({ camera: nomDeCamera(), w, h, res, reprise: enReprise(), carte: enReprise() ? reprise.carte : null, casquettes: casquettes ? casquettes.l.length : 0, horloge: M ? `P${M.periode} ${Math.round(M.reste)} s, ${M.pointage.A}-${M.pointage.B}${etat.arret ? `, arrêt ${etat.arret.genre || ''}` : ''}${etat.mej ? ', mise en jeu' : ''}${pause ? ', pause' : ''}${rideau ? ', rideau' : ''}` : '', radar: radarDessine, filets: zonesDesFilets(), foule: { pose: fondEcran.pose, prets: fondEcran.prets.size, locaux, but: anims.find(a => a.type === 'lumiere')?.equipe || null }, rondelle: ecran(R.x, R.y, R.z || 0),
+  m.push({ gestes: Object.values(entrees || {}).flatMap(q => ['passe', 'tir', 'echec', 'changer', 'feinte', 'ligne', 'recul', 'pied', 'vif'].filter(k => q[k])), camera: nomDeCamera(), w, h, res, reprise: enReprise(), carte: enReprise() ? reprise.carte : null, casquettes: casquettes ? casquettes.l.length : 0, horloge: M ? `P${M.periode} ${Math.round(M.reste)} s, ${M.pointage.A}-${M.pointage.B}${etat.arret ? `, arrêt ${etat.arret.genre || ''}` : ''}${etat.mej ? ', mise en jeu' : ''}${pause ? ', pause' : ''}${rideau ? ', rideau' : ''}` : '', radar: radarDessine, filets: zonesDesFilets(), foule: { pose: fondEcran.pose, prets: fondEcran.prets.size, locaux, but: anims.find(a => a.type === 'lumiere')?.equipe || null }, rondelle: ecran(R.x, R.y, R.z || 0),
     glace: { x0: Math.max(0, Math.min(...coins.map(p => p.x))), x1: Math.min(w - res, Math.max(...coins.map(p => p.x))) },
     boutons: voit ? [...dg.querySelectorAll('.sg-rond')].map(rect) : [], pouce: !doigt && TACTILE && !rideau && !enReprise(),
     anneau: { x0: POUCE.x - 48, y0: h - POUCE.bas - 48, x1: POUCE.x + 48, y1: h - POUCE.bas + 48 },
