@@ -307,9 +307,9 @@ export const GARDIEN = {
  * point de la zone neutre le plus près, et le tir ne compte pas. Poussé dedans par un adversaire (une mise en échec
  * reçue moins de `pousse` s plus tôt), ou glissant au sol, il n'y est pour rien. Entré à plus de `fort` m/s, sans la
  * rondelle et elle à plus de `loin` m du gardien (il ne la cherchait pas) : deux minutes, l'obstruction sur le gardien
- * (à retardement si le club du gardien a la rondelle). Une mise en échec qui VISE le gardien (`chargeVise`) et l'atteint à
- * plus de `fort` m/s aussi, même la rondelle près de lui ou juste après son tir ; celle qui visait un autre (le défenseur
- * à côté de lui, le porteur) et le frôle ne punit pas : le but refusé suffit (21 déc. 2026, la règle de JP du 19 déc. :
+ * (à retardement si le club du gardien a la rondelle). Une mise en échec qui VISE le gardien (`chargeVise`) aussi, lente
+ * ou non, même la rondelle près de lui ou juste après son tir ; celle qui visait un autre (le défenseur à côté de lui, le
+ * porteur) et dont l'erre le touche ne punit pas : le but refusé suffit (21 déc. 2026, la règle de JP du 19 déc. :
  * *une mise en échec lancée sur lui* ; mesuré, 114 des 131 obstructions de l'humain simulé en 180 matchs étaient des
  * charges sur un autre, souvent à moins de 2 m/s).
  */
@@ -1217,10 +1217,10 @@ function contreLeGardien(etat, s, g, vn, ev, vx = s.vx, vy = s.vy) {
   // qui le contourne, jamais). Comme la LNH : une mise en échec lancée sur lui ; ou foncer dans lui sans la rondelle et sans
   // rondelle libre à jouer près de lui, hors des `grace` s qui suivent son propre tir (l'erre de son lancer). Le porteur qui
   // file au filet, celui qui court au retour, le tireur sur son erre le heurtent sans le vouloir : le but refusé suffit.
-  // La mise en échec (21 déc. 2026) : seulement celle qui le vise et l'atteint à plus de `fort` m/s, sans la grâce d'après-tir
-  // (elle rouvrirait la charge voulue) ; celle qui visait un autre et le frôle, le but refusé suffit.
+  // La mise en échec (21 déc. 2026) : seulement celle qui le vise, lente ou non (la règle de JP du 19 déc.), sans la grâce
+  // d'après-tir (elle rouvrirait la charge voulue) ; celle qui visait un autre et dont l'erre le touche, le but refusé suffit.
   const R = etat.rondelle, libre = !R.porteur && hyp(R.x - g.x, R.y - g.y) < OBSTRUCTION.rebond;
-  const charge = s.elan > 0 && vn > OBSTRUCTION.fort && chargeVise(etat, s, g, vx, vy), erre = etat.t - (s.tirT ?? -Infinity) < OBSTRUCTION.grace;
+  const charge = s.elan > 0 && chargeVise(etat, s, g, vx, vy), erre = etat.t - (s.tirT ?? -Infinity) < OBSTRUCTION.grace;
   const fonce = vn > OBSTRUCTION.fort && R.porteur !== s.id && hyp(R.x - g.x, R.y - g.y) > OBSTRUCTION.loin && !libre && !erre;
   if (!etat.match.ronde && (charge || fonce)) punir(etat, s, 'obstruction sur le gardien', ev);
 }
@@ -3067,7 +3067,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `Se jeter devant un tir : sans la rondelle, ${T.recul ? `${T.echec} en reculant (${T.recul})` : 'à la manette ou au clavier, la mise en échec en reculant'} te couche ${dec(PLONGE.duree)} s en travers de ton cap ; ton corps bloque sur ${dec(PLONGE.long)} m les tirs plus bas que ${Math.round(PLONGE.haut * 100)} cm, puis tu te relèves.`,
     `La bagarre : après une mise en échec de plus de ${Math.round(CHUTE.seuil * BAGARRE.gros)} kg·m/s ou une punition, deux joueurs de Robustesse ${BAGARRE.robuste + 1} ou plus sur 20 peuvent laisser tomber les gants, plus souvent s'ils passaient du temps au cachot à la LNH (jusqu'à ${BAGARRE.pimMax} fois pour ${BAGARRE.pimMax * BAGARRE.pim} minutes par match) ; une par joueur, jamais en prolongation. ${dec(BAGARRE.duree)} s de duel : martèle ${T.passe} ou ${T.tir}, chaque coup pèse ta Robustesse et ta masse ; l'IA frappe ${BAGARRE.cadence} fois par seconde. ${BAGARRE.minutes} minutes chacun, coïncidentes : les deux clubs restent à cinq.`,
     `À l'arrêt de jeu, ${T.trio} choisit ton trio : il joue, quelles que soient ses jambes. À la volée, la rondelle loin, la ligne qui passe sous ${JAMBES.volee} jambes file à la porte de son banc, s'il y en a une à ${JAMBES.frais} au banc (l'IA comme tes coéquipiers ; toi, fatigué, tu y patines) ; à ${dec(BANC.porte)} m de la porte, l'un sort et le plus reposé entre, au même instant : jamais un patineur de trop. Les bancs sont à ${BANC.x} m du centre, chacun du côté de son filet de la première période : en deuxième, la présence est plus longue. Le gardien remis en jeu revient quand un patineur sort.`,
-    `L'obstruction sur le gardien : un attaquant debout qui entre dans le gardien dans son enclave (${dec(FILET.enclave, 2)} m) le bouscule ; un but dans ce filet moins de ${dec(OBSTRUCTION.fenetre)} s après est refusé, et la mise en jeu va à la zone neutre ; entré à plus de ${kmh(OBSTRUCTION.fort)} km/h sans aller à la rondelle, ou une mise en échec qui le vise à plus de ${kmh(OBSTRUCTION.fort)} km/h, deux minutes ; celle qui visait un autre et le frôle ne coûte que le but. Poussé dedans par un adversaire, ou au sol, il n'y est pour rien.`,
+    `L'obstruction sur le gardien : un attaquant debout qui entre dans le gardien dans son enclave (${dec(FILET.enclave, 2)} m) le bouscule ; un but dans ce filet moins de ${dec(OBSTRUCTION.fenetre)} s après est refusé, et la mise en jeu va à la zone neutre ; entré à plus de ${kmh(OBSTRUCTION.fort)} km/h sans aller à la rondelle, ou une mise en échec qui le vise, deux minutes ; celle qui visait un autre et dont l'erre le touche ne coûte que le but. Poussé dedans par un adversaire, ou au sol, il n'y est pour rien.`,
     `Le contournement du filet : sorti de derrière, la lame à côté du poteau (${dec(CONTOUR.avant)} m devant la ligne des buts au plus, ${dec(CONTOUR.cote)} m du poteau au plus), le tir la glisse au ras du poteau ; le gardien qui le couvre l'arrête, celui resté à l'autre arrive trop tard.`,
     `Le plongeon désespéré : un tir qu'il n'atteindra pas en glissant, mais à ${dec(PLONGEON.portee, 2)} m de plus, le gardien plonge de ce côté ; tendu de tout son long, il en laisse passer ${Math.round(PLONGEON.trou * 100)} % et ne gèle rien, puis il reste couché ${dec(PLONGEON.sol)} s.`,
     `La passe par la bande : le bâton pointé vers la bande droite, là où la rondelle rebondie trouvera un coéquipier ; elle vise son reflet, la bande ne rendant que ${Math.round(RONDELLE.bande * 100)} % de la vitesse en travers. Celui que le bâton pointe droit la reçoit d'abord.`,
