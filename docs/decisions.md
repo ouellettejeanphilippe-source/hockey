@@ -5491,6 +5491,32 @@ Deux réponses de JP après la revue jouée de la bêta à cartes.
 
 **Le juge** suit maintenant aussi `import('…')` et `import '…'`. Il exige qu'aucun `import()` ne prenne un chemin calculé, et il garde la règle « aucun chemin mort dans `FICHIERS` ». Il est vert sur main (97 modules) et rouge sur #657 (`js/glace-lecons.js`), là où l'ancien était vert. `sw.js` ne change que de version.
 
+## Finir la saison, la bascule, le chapeau, la run 2 (22 déc. 2026, les réponses de JP sur carte)
+
+**Finir la saison : « Comme "Simuler" chaque soir ».** Le bouton ne paraît qu'une fois les séries hors d'atteinte, et alors chaque soir qui reste se joue comme si on touchait, soir après soir, le bouton qui ne prend rien. Hors d'atteinte (`seriesPerdues`, js/run.js) veut dire : seize clubs ont déjà plus de points que tout ce que ton club peut encore faire en gagnant chaque match qui lui reste. Les points d'un club ne descendent jamais, donc ce test ne se trompe pas dans ce sens. Une égalité ne compte pas, puisque le bris pourrait te sourire ; à la règle du pourcentage, chacun est lu sur ses 82 matchs. Ce que le saut fait, phase par phase (`pasDuSaut`) :
+- la vue du quart est lue ;
+- ta chance se compte comme Ce soir la compte, en 4 tranches de 30 (`CHANCE_DU_SOIR`, la même constante pour l'écran et pour le saut) ;
+- le match est simulé (« Simuler », « Au combat ») ;
+- dans la bêta, un gros match ne se simule pas : il se joue aux cartes, laissé au coach à chaque arrêt, comme « Mise en jeu » sans carte ;
+- un trou au ballottage : « Personne » ; la pièce : « Passer » ; les portes : « Passer » (ses jetons), et une pochette : « Ne rien garder » ;
+- le bilan du proprio compte tel quel : un cœur peut tomber, et un congédiement finit la run, donc le saut ;
+- le marché : « Continuer » ;
+- les affiches posées d'avance se jouent, puisque le soir naît en affiche.
+
+La « réponse par défaut » d'une histoire, c'est celle de « Simuler » : aucune. L'histoire du matin tombe quand le match part (`laisserTomberLHistoire`), comme quand on ne l'ouvre pas. L'écran : une ligne du proprio en tête des nouvelles de Ce soir, « Les séries sont hors d'atteinte · Finir la saison ». Elle ouvre ce que le saut fera, puis « Finir la saison » avance un pas à la fois, garde la run après chaque match, grave les galons et montre la fin.
+
+Les juges :
+- `check_finir`. De la mi-saison au bout, le saut pas à pas donne la même sauvegarde, octet pour octet, que les gestes de l'écran écrits d'après `GESTES` (pas d'après le saut). Hors d'atteinte, le saut entier donne aussi la même sauvegarde. Une place encore possible, il ne fait rien. Jamais il n'est offert à une run que le robot mène ensuite dans les seize. Tout cela dans La saison et dans la bêta.
+- `essai_finir`. Au doigt, à 390 × 844 : la ligne est absente au match 42, présente au match 67 quand ta fiche est à zéro. Le saut touché dans la page garde la sauvegarde que `finirLaSaison` rend en Node. Dans la bêta, un nombre du journal à cartes diffère au dernier bit entre Chromium et Node ; il est compté, pas jugé.
+
+**Ce qui est mesuré :** le cas est rare. Sur 256 runs du malin en bêta (le 22 déc.), 2 finissent hors des séries sans avoir été congédiées. Un club faible est congédié aux bilans des matchs 41 et 62, bien avant d'être éliminé ; l'élimination mathématique arrive au dernier quart, et le bouton sert surtout à un club moyen qui a raté son dernier quart.
+
+**La bascule : « Elle se finit avec ses règles ».** Une run de l'ancienne Saison en cours va au bout comme elle a commencé ; les nouvelles sont à cartes. Le devis : docs/refonte-v40-bascule.md. La tranche 1 (le CI mesure la bêta) peut se coder si elle ne desserre aucune borne ; les tranches 2 à 4 attendent les juges rouges.
+
+**Le chapeau : « Attendre les chiffres ».** Rien ne se code. Le tableau des galons (le chapeau à 4 buts, le chapeau seulement en séries, le jeu blanc) revient à JP.
+
+**La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
+
 ## Sur glace : l'immersion, la foule d'abord (22 déc. 2026, JP)
 
 **Ses demandes, telles quelles** : « ajouter plus d'éléments qui renforcent l'immersion, genre foule principalement couleur domicile, logos dans gameclock, visage et nom lors de but, effets télé, etc », puis « Interface plus télécast pour ce mode » : toute l'interface de Sur glace, d'un seul système graphique. **Ses choix, sur carte** : les effets télé sont la présentation d'avant-match, le balayage au logo, la reprise habillée et les encadrés aux arrêts ; la foule réagit, agite des serviettes en séries, lance des casquettes au tour du chapeau, prend des photos.

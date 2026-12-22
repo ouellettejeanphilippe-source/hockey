@@ -45,7 +45,7 @@ import {
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
-  porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, budgetDuQuart,
+  porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, budgetDuQuart, seriesPerdues,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU, REGLE } from './combat.js';
@@ -810,6 +810,8 @@ function nouvelles(S) {
   const l = (cls, a, v, k, dit, agir = '') => { const dedans = `<small>${k}</small><span>${dit}</span>${agir ? `<em>${agir}</em>` : ''}`, c = `rn-nouv${cls ? ` ${cls}` : ''}`; return a === 'onglet' && R.series ? `<div class="${c}">${dedans}</div>` : `<button type="button" class="${c}" data-a="${a}"${v ? ` data-v="${v}"` : ''}>${dedans}<i>›</i></button>`; };
   const qui = ps => (ps.length > 3 ? `${ps.slice(0, 2).map(p => esc(court(p))).join(', ')} et ${ps.length - 2} autres` : ps.map(p => esc(court(p))).join(', '));
   const lignes = [], tuile = R.series ? null : destinDuJour(S);
+  // Les séries hors d'atteinte (JP, 22 déc. 2026) : la saison peut se finir d'un trait ; la ligne y mène, en premier.
+  if (!R.series && R.phase === 'bureau' && seriesPerdues(S)) lignes.push(l('rn-n-trou', 'voir-finir', '', 'Le proprio', '<b>Les séries sont hors d\'atteinte</b>', 'Finir la saison'));
   // Le destin (V35) : sa tuile de ce matin, dite par sa voix ; elle mène à la cédule.
   if (tuile) { const T = DESTIN.TUILES[tuile.cle]; lignes.push(l('rn-n-trou', 'onglet', 'ligue', esc(T.voix), `${T.ico} <b>${esc(T.nom)}</b> · ${esc(T.texte(clubCourt(tuile)))}`)); }
   // L'ÉPURATION (V36, § 3.8) : la run rouverte dit une fois ce que ses cartes parties sont devenues ; elle mène au paquet.
@@ -1210,6 +1212,19 @@ export function sceneOuverture(S, V) {
   const x = ceQuiSort(S, V), O = V.ouverture, n = x.cartes.length, reste = n - O.vues.length;
   return `${hud(S, { titre: x.titre, petit: '' })}${milieu(`${x.quoi}${ouvertureHtml(O, x.cartes, { pochette: x.pochette, dit: 'Tout est retourné' })}`, 'rn-ouverture', 'ouverture')}
   ${bas(ouvertureFinie(O, n) ? bt(x.suite, 'ouvrir-suite', { cls: 'go' }) : bt('Tout retourner', 'ouvrir-tout', { petit: O.dechiree ? pluriel(reste, 'carte') : 'La pochette aussi' }))}`;
+}
+
+/* ---------- finir la saison ---------- */
+/*
+ * FINIR LA SAISON (JP, 22 déc. 2026) : ce que le saut fera, dit avant qu'on le touche — chaque soir qui reste comme
+ * « Simuler » sans un geste, et ce que ça veut dire pour le proprio, les jetons, les affiches, les histoires, les portes.
+ */
+export function sceneFinir(S) {
+  const R = S.R, reste = RUN.LIGUE.MATCHS - R.matchs.length, cartes = R.cartes ? ' Un gros match se joue aux cartes, laissé au coach à chaque arrêt.' : '';
+  return `${hud(S, { titre: 'Finir la saison', petit: '' })}${comptoir('finir',
+    `<section class="rn-panneau"><div class="rn-t"><b>Les séries sont hors d'atteinte.</b><br><span class="rn-gris">Seize clubs ont déjà plus de points que tu ne peux en faire en gagnant ${pluriel(reste, 'match')}.</span></div></section>`,
+    `<section class="rn-panneau"><div class="rn-t">Chaque soir qui reste se joue comme si tu touchais ${R.cartes ? '« Simuler »' : '« Au match » (« Au combat » un gros match)'}, sans un geste.${cartes}</div><div class="rn-t rn-gris rn-pied">Le proprio fait ses bilans : un cœur peut tomber, et un congédiement finit la run. Les jetons s'accumulent, tes affiches posées se jouent. Les histoires tombent sans réponse ; les portes, les pièces et le marché ne prennent rien.</div></section>`)}
+  ${bas(bt('Retour', 'fermer-finir'), bt('Finir la saison', 'finir-saison', { cls: 'go', petit: `${pluriel(reste, 'match')} à jouer` }))}`;
 }
 
 /* ---------- le ballottage, une histoire ---------- */
