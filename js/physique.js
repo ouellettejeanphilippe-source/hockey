@@ -561,7 +561,7 @@ function patineur(id, equipe, x, y, cap, extra = {}) {
     auSol: 0, foulee: 0, pousse: 0, virage: 0, freine: false, charge: 0, lachee: 0, tenaitTir: false, tenaitPasse: false, tenaitEchec: false,
     harpon: 0, harponRepos: 0, elan: 0, elanRepos: 0, jambes: 100, surGlace: true, boxe: false, touche: -10, tamponPasse: -1, tamponTir: -1,
     av: BATON.lame[0], lat: (p.main || -1) * BATON.cote, protege: false, feinte: 0, feinteRepos: 0, feinteCote: 0, feinteT: -99, tenaitFeinte: false, mordu: null, souffle: 100, souffleRepos: 0, aBout: false,
-    poste0: extra.poste0 || null, ia: null, stats: { buts: 0, aides: 0, tirs: 0, echecs: 0, blocs: 0, tg: 0 },
+    poste0: extra.poste0 || null, ia: null, stats: { buts: 0, aides: 0, tirs: 0, echecs: 0, renverses: 0, vols: 0, blocs: 0, tg: 0 },
   };
 }
 function gardienNeuf(equipe, sens, extra = {}) {
@@ -610,7 +610,7 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
     regles: { horsjeu: regles.horsjeu !== false, degagement: regles.degagement !== false },
     match: {
       periode: 1, duree: periode, reste: periode, dureeOT: prolongation, prolongation: false, series: !!series, fini: false, vainqueur: null,
-      pointage: { A: 0, B: 0 }, refuses: { A: 0, B: 0 }, tirs: { A: 0, B: 0 }, echecs: { A: 0, B: 0 }, mej: { A: 0, B: 0 }, pim: { A: 0, B: 0 }, blocs: { A: 0, B: 0 },
+      pointage: { A: 0, B: 0 }, refuses: { A: 0, B: 0 }, tirs: { A: 0, B: 0 }, echecs: { A: 0, B: 0 }, renverses: { A: 0, B: 0 }, vols: { A: 0, B: 0 }, mej: { A: 0, B: 0 }, pim: { A: 0, B: 0 }, blocs: { A: 0, B: 0 },
       penalites: [], enAttente: null, horsJeuDiffere: null, fusillade: null, ronde: null, tirDePunition: null, journal: [], touches: { A: [], B: [] }, etoiles: [],
       bagarre: null, bagarres: [],
     },
@@ -1159,7 +1159,14 @@ function collisions(etat, ev) {
     ev.push({ type: 'echec', fort, voulue, qui: frappeur.id, sur: frappe.id, poids: Math.round(poids), deuxMains });
     if (voulue) frappeur.elanSur = frappe.id;   // sa charge a trouvé quelqu'un : elle ne visait pas le gardien (`chargeVise`)
     etat.compte.echecs++;
-    if (etat.match && fort) { etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++; }
+    // LE COMPTE (22 déc. 2026, JP au sommaire : « Je suis sûr que ya eu plus de checks que ça ») : la mise en échec voulue (le
+    // bouton d'élan) qui touche un adversaire et n'a pas mordu sur sa feinte compte, renversée ou non ; avant, seulement celle qui
+    // le renversait. Le verrou du contact (`choc`, 0,5 s, plus long que l'élan) la compte une fois. `renverses` garde celles qui
+    // le jettent par terre : les étoiles s'y tiennent (`ETOILES.echec`). Une collision de course ne compte toujours pas.
+    if (etat.match && voulue && !mordu && frappeur.equipe !== frappe.equipe) {
+      etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++;
+      if (fort) { (etat.match.renverses ||= { A: 0, B: 0 })[frappeur.equipe]++; frappeur.stats.renverses = (frappeur.stats.renverses || 0) + 1; }
+    }
     if (fort) {
       if (frappe.auSol <= 0) frappe.auSol = PATIN.sol * (contreLaBande ? 1.3 : 1);
       if (etat.rondelle.porteur === frappe.id) { etat.rondelle.porteur = null; frappe.lachee = BATON.lachee; etat.rondelle.dernier = { equipe: frappe.equipe, id: frappe.id, t: etat.t, x: etat.rondelle.x, lance: false }; dernierDuClub(etat.rondelle, frappe); }
@@ -1233,6 +1240,17 @@ function contreLeGardien(etat, s, g, vn, ev, vx = s.vx, vy = s.vy) {
  */
 /* Le Jeu du porteur contre la Défense de celui qui lui prend la rondelle : la chance d'un harpon ouvert. */
 const duelDeBaton = (s, p) => clamp(0.5 + (s.p.defense - (1.4 - p.p.passe) / 0.03 / 20) * 0.6, 0.25, 0.85);
+/*
+ * LES RONDELLES VOLÉES (22 déc. 2026, JP : « Oui » à la ligne du sommaire ; « Mais juste le bâton ») : le harpon qui enlève la
+ * rondelle au porteur adverse (elle saute, le vol compte dès qu'il la perd, qu'importe qui la reprend) et le bâton soulevé qui la
+ * lui prend, le même bouton. Ni la passe coupée, ni la rondelle perdue sur une mise en échec, ni le harpon du gardien. Un compte
+ * pour l'écran : rien du jeu ni des étoiles ne le lit.
+ */
+function compterLeVol(etat, s) {
+  if (!etat.match) return;
+  (etat.match.vols ||= { A: 0, B: 0 })[s.equipe]++;
+  s.stats.vols = (s.stats.vols || 0) + 1;
+}
 function harponner(etat, s, ev) {
   const R = etat.rondelle;
   const c = Math.cos(s.cap), n = Math.sin(s.cap);
@@ -1250,7 +1268,7 @@ function harponner(etat, s, ev) {
     const chance = !porteur ? 1 : mordu ? 0 : duelDeBaton(s, porteur) * (protege ? PROTEGE.harpon : 1);
     if (mordu) { s.fige = FEINTE.fige; ev.push({ type: 'mordu', qui: s.id, sur: porteur.id, geste: 'harpon' }); }
     if (etat.de() < chance) {
-      if (porteur) { R.porteur = null; porteur.lachee = 0.4; }
+      if (porteur) { R.porteur = null; porteur.lachee = 0.4; compterLeVol(etat, s); }
       else { R.passeDe = null; R.passeVers = null; R.duels = null; }   // une passe harponnée en route n'en est plus une
       R.vx = c * HARPON.pousse + (etat.de() - 0.5) * 3; R.vy = n * HARPON.pousse + (etat.de() - 0.5) * 3;
       toucher(etat, s, false);
@@ -1306,6 +1324,7 @@ function soulever(etat, s, p, ev) {
   ev.push({ type: 'leve', qui: s.id, sur: p.id, ok });
   if (!ok) return;
   R.porteur = s.id; s.priseT = etat.t; p.lachee = LEVE.lachee;
+  compterLeVol(etat, s);
   s.leve = true;   // X encore tenu : le lâcher ne tirera pas
   toucher(etat, s, false);
   if (etat.humains.includes(s.equipe)) etat.controles[s.equipe] = s.id;
@@ -2587,7 +2606,7 @@ export function volDuGardien(g, accordes, gagne) {
 }
 function etoilesDu(etat) {
   const M = etat.match, E = ETOILES;
-  const notes = etat.patineurs.map(s => ({ id: s.id, nom: s.nom, equipe: s.equipe, visage: s.visage, note: s.stats.buts * E.but + s.stats.aides * E.aide + s.stats.tirs * E.tir + s.stats.echecs * E.echec + s.stats.blocs * E.bloc, stats: s.stats }));
+  const notes = etat.patineurs.map(s => ({ id: s.id, nom: s.nom, equipe: s.equipe, visage: s.visage, note: s.stats.buts * E.but + s.stats.aides * E.aide + s.stats.tirs * E.tir + (s.stats.renverses || 0) * E.echec + s.stats.blocs * E.bloc, stats: s.stats }));
   for (const g of etat.gardiens) {
     const accordes = M.pointage[autre(g.equipe)], vole = volDuGardien(g, accordes, M.vainqueur === g.equipe);
     notes.push({ id: `G:${g.equipe}`, nom: g.nom, equipe: g.equipe, visage: g.visage, gardien: true, vole, note: g.arrets * E.arret + (vole ? (accordes === 0 ? E.vol.blanc : E.vol.bonus) : 0), stats: { arrets: g.arrets } });
