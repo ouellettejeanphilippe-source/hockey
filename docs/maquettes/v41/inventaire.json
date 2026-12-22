@@ -1,0 +1,1501 @@
+{
+ "accueil-1-saison": {
+  "nom": "Accueil · La saison",
+  "actions": 6,
+  "petites": 0,
+  "blocs": 5,
+  "mots": 28,
+  "tailles": {
+   "15": 19,
+   "17": 3,
+   "20": 1,
+   "26": 2,
+   "38": 2,
+   "13.5": 1
+  },
+  "min": 13.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "COMMENCER",
+    "bas": 767,
+    "y": 88,
+    "h": 54
+   }
+  ],
+  "defile": 275,
+  "ronds": 2
+ },
+ "accueil-2-820": {
+  "nom": "Accueil · Le 82-0",
+  "actions": 5,
+  "petites": 0,
+  "blocs": 7,
+  "mots": 28,
+  "tailles": {
+   "15": 22,
+   "20": 1,
+   "26": 2,
+   "38": 2,
+   "13.5": 1
+  },
+  "min": 13.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "COMMENCER",
+    "bas": 767,
+    "y": 88,
+    "h": 54
+   }
+  ],
+  "defile": 275,
+  "ronds": 1
+ },
+ "accueil-3-match": {
+  "nom": "Accueil · Un match",
+  "actions": 9,
+  "petites": 0,
+  "blocs": 7,
+  "mots": 37,
+  "tailles": {
+   "15": 24,
+   "20": 1,
+   "26": 2,
+   "38": 2,
+   "13.5": 8
+  },
+  "min": 13.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "JOUER",
+    "bas": 767,
+    "y": 88,
+    "h": 54
+   }
+  ],
+  "defile": 275,
+  "ronds": 1
+ },
+ "accueil-4-options": {
+  "nom": "Réglages",
+  "actions": 16,
+  "petites": 3,
+  "blocs": 9,
+  "mots": 78,
+  "tailles": {
+   "17": 2,
+   "12.5": 40,
+   "13.5": 36
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 3,
+  "principal": [],
+  "defile": 19,
+  "ronds": 16
+ },
+ "accueil-4-regles": {
+  "nom": "Règles",
+  "actions": 1,
+  "petites": 0,
+  "blocs": 1,
+  "mots": 261,
+  "tailles": {
+   "15": 250,
+   "20": 11
+  },
+  "min": 15,
+  "sous12": 0,
+  "nTailles": 2,
+  "principal": [],
+  "defile": 11760,
+  "ronds": 1
+ },
+ "accueil-4-parties": {
+  "nom": "Parties gardées",
+  "actions": 8,
+  "petites": 0,
+  "blocs": 7,
+  "mots": 54,
+  "tailles": {
+   "15": 28,
+   "17": 3,
+   "20": 1,
+   "38": 2,
+   "13.5": 20
+  },
+  "min": 13.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "COMMENCER",
+    "bas": 492,
+    "y": 55,
+    "h": 54
+   }
+  ],
+  "defile": 275,
+  "ronds": 4
+ },
+ "accueil-4-synchro": {
+  "nom": "Synchro",
+  "actions": 8,
+  "petites": 0,
+  "blocs": 7,
+  "mots": 54,
+  "tailles": {
+   "15": 28,
+   "17": 3,
+   "20": 1,
+   "38": 2,
+   "13.5": 20
+  },
+  "min": 13.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "COMMENCER",
+    "bas": 492,
+    "y": 55,
+    "h": 54
+   }
+  ],
+  "defile": 275,
+  "ronds": 4
+ },
+ "simule-1-avant": {
+  "nom": "Simulé · l'affiche",
+  "actions": 6,
+  "petites": 0,
+  "blocs": 5,
+  "mots": 53,
+  "tailles": {
+   "15": 3,
+   "17": 13,
+   "26": 1,
+   "13.5": 18,
+   "12.5": 18
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "▶ Jouer le match",
+    "bas": 396,
+    "y": 44,
+    "h": 48
+   }
+  ],
+  "defile": 0,
+  "ronds": 6
+ },
+ "simule-2-apres": {
+  "nom": "Simulé · le résultat",
+  "actions": 4,
+  "petites": 0,
+  "blocs": 7,
+  "mots": 92,
+  "tailles": {
+   "15": 9,
+   "17": 11,
+   "26": 2,
+   "13.5": 31,
+   "12.5": 35,
+   "11.3": 4
+  },
+  "min": 11.3,
+  "sous12": 4,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "📺 Regarder le match en direct",
+    "bas": 279,
+    "y": 30,
+    "h": 48
+   }
+  ],
+  "defile": 425,
+  "ronds": 4
+ },
+ "glace-1-clubs": {
+  "nom": "Sur glace · les clubs",
+  "actions": 26,
+  "petites": 0,
+  "blocs": 19,
+  "mots": 73,
+  "tailles": {
+   "15": 3,
+   "17": 16,
+   "20": 6,
+   "26": 2,
+   "13.5": 10,
+   "12.5": 36
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Les trios ›",
+    "bas": 834,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 0,
+  "ronds": 14
+ },
+ "glace-2-trios": {
+  "nom": "Sur glace · les trios",
+  "actions": 21,
+  "petites": 5,
+  "blocs": 20,
+  "mots": 133,
+  "tailles": {
+   "15": 25,
+   "17": 1,
+   "20": 12,
+   "13.5": 68,
+   "12.5": 27
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Le match ›",
+    "bas": 834,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 0,
+  "ronds": 21
+ },
+ "glace-3-match": {
+  "nom": "Sur glace · le match",
+  "actions": 20,
+  "petites": 11,
+  "blocs": 12,
+  "mots": 60,
+  "tailles": {
+   "15": 32,
+   "17": 1,
+   "13.5": 3,
+   "12.5": 24
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Mise au jeu",
+    "bas": 834,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 0,
+  "ronds": 14
+ },
+ "glace-4-partants": {
+  "nom": "Sur glace · les partants",
+  "actions": 1,
+  "petites": 0,
+  "blocs": 2,
+  "mots": 30,
+  "tailles": {
+   "15": 4,
+   "20": 2,
+   "26": 1,
+   "12.5": 4,
+   "13.5": 8,
+   "11.3": 11
+  },
+  "min": 11.3,
+  "sous12": 11,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "▶ Au jeu",
+    "bas": 543,
+    "y": 62,
+    "h": 48
+   }
+  ],
+  "defile": 0,
+  "ronds": 1
+ },
+ "glace-5-jeu": {
+  "nom": "Sur glace · le jeu",
+  "actions": 6,
+  "petites": 0,
+  "blocs": 5,
+  "mots": 10,
+  "tailles": {
+   "15": 3,
+   "17": 2,
+   "13.5": 1,
+   "12.5": 4
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 0,
+  "ronds": 6
+ },
+ "glace-6-pause-match": {
+  "nom": "Sur glace · la pause, match",
+  "actions": 9,
+  "petites": 0,
+  "blocs": 7,
+  "mots": 73,
+  "tailles": {
+   "15": 18,
+   "17": 25,
+   "20": 2,
+   "12.5": 7,
+   "13.5": 21
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Reprendre",
+    "bas": 834,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 0,
+  "ronds": 4
+ },
+ "glace-6-pause-joueurs": {
+  "nom": "Sur glace · la pause, joueurs",
+  "actions": 28,
+  "petites": 21,
+  "blocs": 10,
+  "mots": 175,
+  "tailles": {
+   "15": 154,
+   "17": 3,
+   "20": 2,
+   "12.5": 11,
+   "13.5": 5
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Reprendre",
+    "bas": 834,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 43,
+  "ronds": 4
+ },
+ "glace-6-pause-trios": {
+  "nom": "Sur glace · la pause, trios",
+  "actions": 25,
+  "petites": 18,
+  "blocs": 23,
+  "mots": 116,
+  "tailles": {
+   "15": 20,
+   "17": 3,
+   "20": 2,
+   "12.5": 56,
+   "13.5": 35
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Reprendre",
+    "bas": 834,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 0,
+  "ronds": 20
+ },
+ "glace-6-pause-strategie": {
+  "nom": "Sur glace · la pause, strategie",
+  "actions": 11,
+  "petites": 0,
+  "blocs": 9,
+  "mots": 89,
+  "tailles": {
+   "15": 2,
+   "17": 10,
+   "20": 2,
+   "12.5": 4,
+   "13.5": 71
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Reprendre",
+    "bas": 834,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 0,
+  "ronds": 6
+ },
+ "glace-6-pause-commandes": {
+  "nom": "Sur glace · la pause, commandes",
+  "actions": 14,
+  "petites": 0,
+  "blocs": 6,
+  "mots": 71,
+  "tailles": {
+   "15": 23,
+   "17": 3,
+   "20": 2,
+   "12.5": 38,
+   "13.5": 5
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Reprendre",
+    "bas": 834,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 0,
+  "ronds": 2
+ },
+ "glace-7-entracte": {
+  "nom": "Sur glace · l'entracte",
+  "actions": 1,
+  "petites": 0,
+  "blocs": 2,
+  "mots": 44,
+  "tailles": {
+   "15": 21,
+   "20": 5,
+   "26": 2,
+   "13.5": 16
+  },
+  "min": 13.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "▶ La 2e période",
+    "bas": 567,
+    "y": 64,
+    "h": 48
+   }
+  ],
+  "defile": 0,
+  "ronds": 1
+ },
+ "glace-8-sommaire": {
+  "nom": "Sur glace · le sommaire",
+  "actions": 10,
+  "petites": 3,
+  "blocs": 10,
+  "mots": 104,
+  "tailles": {
+   "15": 28,
+   "17": 21,
+   "38": 2,
+   "13.5": 24,
+   "12.5": 29
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Rejouer les mêmes clubs",
+    "bas": 778,
+    "y": 89,
+    "h": 48
+   }
+  ],
+  "defile": 0,
+  "ronds": 4
+ },
+ "table-1-nouvelle": {
+  "nom": "Sur table · Nouvelle partie",
+  "actions": 12,
+  "petites": 0,
+  "blocs": 13,
+  "mots": 93,
+  "tailles": {
+   "17": 7,
+   "13.5": 26,
+   "12.5": 60
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 3,
+  "principal": [],
+  "defile": 71,
+  "ronds": 12
+ },
+ "table-2-identite": {
+  "nom": "Sur table · l'identité",
+  "actions": 7,
+  "petites": 0,
+  "blocs": 3,
+  "mots": 34,
+  "tailles": {
+   "15": 32,
+   "17": 2
+  },
+  "min": 15,
+  "sous12": 0,
+  "nTailles": 2,
+  "principal": [],
+  "defile": 0,
+  "ronds": 7
+ },
+ "table-3-repechage": {
+  "nom": "Sur table · le repêchage",
+  "actions": 20,
+  "petites": 2,
+  "blocs": 12,
+  "mots": 112,
+  "tailles": {
+   "15": 19,
+   "20": 5,
+   "13.5": 26,
+   "12.5": 62
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 3113,
+  "ronds": 12
+ },
+ "table-4-pret-bureau": {
+  "nom": "Sur table, prêt · Bureau",
+  "actions": 6,
+  "petites": 0,
+  "blocs": 3,
+  "mots": 27,
+  "tailles": {
+   "15": 9,
+   "20": 3,
+   "13.5": 2,
+   "12.5": 13
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Lancer le tournoi",
+    "bas": 332,
+    "y": 37,
+    "h": 48
+   }
+  ],
+  "defile": 0,
+  "ronds": 2
+ },
+ "table-4-pret-joueurs": {
+  "nom": "Sur table, prêt · Joueurs\n0",
+  "actions": 16,
+  "petites": 2,
+  "blocs": 12,
+  "mots": 107,
+  "tailles": {
+   "15": 15,
+   "17": 6,
+   "20": 4,
+   "13.5": 31,
+   "12.5": 51
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Au tournoi sur table · 6 clubs",
+    "bas": 780,
+    "y": 89,
+    "h": 56
+   }
+  ],
+  "defile": 4939,
+  "ronds": 11
+ },
+ "table-4-pret-lignes": {
+  "nom": "Sur table, prêt · Lignes\n23/23",
+  "actions": 21,
+  "petites": 11,
+  "blocs": 21,
+  "mots": 85,
+  "tailles": {
+   "15": 8,
+   "17": 10,
+   "20": 2,
+   "13.5": 17,
+   "12.5": 48
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Au tournoi sur table · 6 clubs",
+    "bas": 780,
+    "y": 89,
+    "h": 56
+   }
+  ],
+  "defile": 637,
+  "ronds": 17
+ },
+ "table-5-tournoi-bureau": {
+  "nom": "Sur table, le tournoi · Bureau",
+  "actions": 10,
+  "petites": 2,
+  "blocs": 12,
+  "mots": 90,
+  "tailles": {
+   "15": 11,
+   "17": 8,
+   "13.5": 43,
+   "12.5": 27,
+   "11.3": 1
+  },
+  "min": 11.3,
+  "sous12": 1,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Jouer le match sur table",
+    "bas": 386,
+    "y": 43,
+    "h": 48
+   }
+  ],
+  "defile": 0,
+  "ronds": 6
+ },
+ "table-5-tournoi-joueurs": {
+  "nom": "Sur table, le tournoi · Joueurs",
+  "actions": 28,
+  "petites": 22,
+  "blocs": 6,
+  "mots": 169,
+  "tailles": {
+   "15": 26,
+   "17": 12,
+   "13.5": 74,
+   "12.5": 57
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 95,
+  "ronds": 4
+ },
+ "table-5-tournoi-lignes": {
+  "nom": "Sur table, le tournoi · Lignes",
+  "actions": 6,
+  "petites": 0,
+  "blocs": 3,
+  "mots": 28,
+  "tailles": {
+   "15": 17,
+   "20": 1,
+   "13.5": 2,
+   "12.5": 8
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Au bureau",
+    "bas": 303,
+    "y": 33,
+    "h": 48
+   }
+  ],
+  "defile": 0,
+  "ronds": 2
+ },
+ "table-5-tournoi-ligue": {
+  "nom": "Sur table, le tournoi · Ligue",
+  "actions": 10,
+  "petites": 0,
+  "blocs": 6,
+  "mots": 96,
+  "tailles": {
+   "15": 8,
+   "17": 3,
+   "13.5": 63,
+   "12.5": 21,
+   "11.3": 1
+  },
+  "min": 11.3,
+  "sous12": 1,
+  "nTailles": 5,
+  "principal": [],
+  "defile": 0,
+  "ronds": 5
+ },
+ "table-6-match": {
+  "nom": "Sur table · le match",
+  "actions": 11,
+  "petites": 0,
+  "blocs": 8,
+  "mots": 70,
+  "tailles": {
+   "15": 9,
+   "20": 2,
+   "12.5": 27,
+   "13.5": 32
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 0,
+  "ronds": 11
+ },
+ "table-6b-geste": {
+  "nom": "Sur table · un joueur choisi",
+  "actions": 13,
+  "petites": 0,
+  "blocs": 9,
+  "mots": 70,
+  "tailles": {
+   "15": 9,
+   "20": 2,
+   "12.5": 33,
+   "13.5": 26
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 0,
+  "ronds": 13
+ },
+ "table-7-regles": {
+  "nom": "Sur table · les règles",
+  "actions": 4,
+  "petites": 1,
+  "blocs": 3,
+  "mots": 294,
+  "tailles": {
+   "15": 11,
+   "17": 4,
+   "12.5": 5,
+   "13.5": 274
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 2520,
+  "ronds": 4
+ },
+ "820-1-nouvelle": {
+  "nom": "Le 82-0 · Nouvelle partie",
+  "actions": 11,
+  "petites": 0,
+  "blocs": 13,
+  "mots": 71,
+  "tailles": {
+   "17": 3,
+   "13.5": 12,
+   "12.5": 56
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 3,
+  "principal": [],
+  "defile": 0,
+  "ronds": 11
+ },
+ "820-3-repechage": {
+  "nom": "Le 82-0 · le repêchage",
+  "actions": 21,
+  "petites": 2,
+  "blocs": 13,
+  "mots": 103,
+  "tailles": {
+   "15": 23,
+   "17": 4,
+   "20": 5,
+   "13.5": 21,
+   "12.5": 50
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [],
+  "defile": 3046,
+  "ronds": 13
+ },
+ "820-3b-fiche": {
+  "nom": "La fiche d'un joueur",
+  "actions": 3,
+  "petites": 0,
+  "blocs": 3,
+  "mots": 37,
+  "tailles": {
+   "17": 4,
+   "20": 2,
+   "12.5": 13,
+   "13.5": 18
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Signer · C",
+    "bas": 836,
+    "y": 96,
+    "h": 52
+   }
+  ],
+  "defile": 801,
+  "ronds": 3
+ },
+ "820-4-pret-bureau": {
+  "nom": "Le 82-0, prêt · Bureau",
+  "actions": 6,
+  "petites": 0,
+  "blocs": 3,
+  "mots": 27,
+  "tailles": {
+   "15": 9,
+   "20": 3,
+   "13.5": 2,
+   "12.5": 13
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Lancer la saison",
+    "bas": 332,
+    "y": 37,
+    "h": 48
+   }
+  ],
+  "defile": 0,
+  "ronds": 2
+ },
+ "820-4-pret-joueurs": {
+  "nom": "Le 82-0, prêt · Joueurs\n0",
+  "actions": 16,
+  "petites": 2,
+  "blocs": 14,
+  "mots": 97,
+  "tailles": {
+   "15": 17,
+   "17": 8,
+   "20": 5,
+   "13.5": 24,
+   "12.5": 43
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Lancer la saison · 82 matchs",
+    "bas": 780,
+    "y": 89,
+    "h": 56
+   }
+  ],
+  "defile": 3825,
+  "ronds": 11
+ },
+ "820-4-pret-lignes": {
+  "nom": "Le 82-0, prêt · Lignes\n23/23",
+  "actions": 19,
+  "petites": 8,
+  "blocs": 16,
+  "mots": 117,
+  "tailles": {
+   "15": 6,
+   "17": 16,
+   "20": 2,
+   "13.5": 18,
+   "12.5": 69,
+   "10.4": 6
+  },
+  "min": 10.4,
+  "sous12": 6,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Lancer la saison · 82 matchs",
+    "bas": 780,
+    "y": 89,
+    "h": 56
+   }
+  ],
+  "defile": 1077,
+  "ronds": 15
+ },
+ "820-5-saison": {
+  "nom": "Le 82-0 · la saison",
+  "actions": 15,
+  "petites": 0,
+  "blocs": 19,
+  "mots": 123,
+  "tailles": {
+   "15": 5,
+   "17": 8,
+   "20": 9,
+   "38": 3,
+   "13.5": 69,
+   "12.5": 29
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Jouer les séries",
+    "bas": 401,
+    "y": 45,
+    "h": 48
+   }
+  ],
+  "defile": 3152,
+  "ronds": 11
+ },
+ "820-6-saison-joueurs": {
+  "nom": "Le 82-0, la saison · Joueurs",
+  "actions": 29,
+  "petites": 23,
+  "blocs": 8,
+  "mots": 173,
+  "tailles": {
+   "15": 24,
+   "17": 11,
+   "13.5": 79,
+   "12.5": 59
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 190,
+  "ronds": 6
+ },
+ "820-6-saison-lignes": {
+  "nom": "Le 82-0, la saison · Lignes",
+  "actions": 16,
+  "petites": 10,
+  "blocs": 3,
+  "mots": 121,
+  "tailles": {
+   "15": 22,
+   "20": 3,
+   "13.5": 78,
+   "12.5": 18
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Jouer les séries",
+    "bas": 176,
+    "y": 18,
+    "h": 44
+   }
+  ],
+  "defile": 887,
+  "ronds": 12
+ },
+ "820-6-saison-ligue": {
+  "nom": "Le 82-0, la saison · Ligue",
+  "actions": 28,
+  "petites": 18,
+  "blocs": 8,
+  "mots": 132,
+  "tailles": {
+   "15": 2,
+   "20": 6,
+   "13.5": 100,
+   "12.5": 24
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Jouer les séries",
+    "bas": 220,
+    "y": 23,
+    "h": 44
+   }
+  ],
+  "defile": 864,
+  "ronds": 14
+ },
+ "820-7-pause": {
+  "nom": "Le 82-0 · la pause",
+  "actions": 9,
+  "petites": 0,
+  "blocs": 8,
+  "mots": 65,
+  "tailles": {
+   "15": 20,
+   "17": 4,
+   "20": 4,
+   "26": 2,
+   "13.5": 30,
+   "12.5": 5
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Y retourner",
+    "bas": 441,
+    "y": 50,
+    "h": 44
+   }
+  ],
+  "defile": 0,
+  "ronds": 7
+ },
+ "rogue-0-depart": {
+  "nom": "Rogue · le départ",
+  "actions": 11,
+  "petites": 0,
+  "blocs": 13,
+  "mots": 140,
+  "tailles": {
+   "15": 2,
+   "17": 5,
+   "20": 13,
+   "13.5": 61,
+   "12.5": 59
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Commencer",
+    "bas": 830,
+    "y": 95,
+    "h": 54
+   }
+  ],
+  "defile": 96,
+  "ronds": 11
+ },
+ "rogue-9-club": {
+  "nom": "Rogue · le Club",
+  "actions": 15,
+  "petites": 0,
+  "blocs": 17,
+  "mots": 101,
+  "tailles": {
+   "17": 8,
+   "20": 4,
+   "13.5": 66,
+   "12.5": 23
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 0,
+  "ronds": 15
+ },
+ "rogue-9-album": {
+  "nom": "Collection · l'Album",
+  "actions": 9,
+  "petites": 0,
+  "blocs": 12,
+  "mots": 47,
+  "tailles": {
+   "17": 6,
+   "13.5": 31,
+   "12.5": 10
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 3,
+  "principal": [],
+  "defile": 0,
+  "ronds": 9
+ },
+ "rogue-3-repechage": {
+  "nom": "Rogue · le repêchage",
+  "actions": 9,
+  "petites": 0,
+  "blocs": 6,
+  "mots": 100,
+  "tailles": {
+   "15": 1,
+   "17": 7,
+   "20": 6,
+   "13.5": 67,
+   "12.5": 19
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Repêcher Murray",
+    "bas": 830,
+    "y": 95,
+    "h": 54
+   }
+  ],
+  "defile": 0,
+  "ronds": 4
+ },
+ "rogue-3-quart": {
+  "nom": "Rogue · la vue du quart",
+  "actions": 9,
+  "petites": 1,
+  "blocs": 7,
+  "mots": 155,
+  "tailles": {
+   "15": 2,
+   "17": 13,
+   "20": 4,
+   "13.5": 90,
+   "12.5": 46
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 5,
+  "principal": [
+   {
+    "mot": "Ce soir MATCH 22 · À ANAHEIM",
+    "bas": 777,
+    "y": 89,
+    "h": 54
+   }
+  ],
+  "defile": 93,
+  "ronds": 1
+ },
+ "rogue-3-resultat": {
+  "nom": "Rogue · le résultat",
+  "actions": 6,
+  "petites": 1,
+  "blocs": 11,
+  "mots": 128,
+  "tailles": {
+   "15": 27,
+   "17": 25,
+   "20": 4,
+   "26": 3,
+   "13.5": 44,
+   "12.5": 25
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Le bilan du proprio",
+    "bas": 830,
+    "y": 95,
+    "h": 54
+   }
+  ],
+  "defile": 1004,
+  "ronds": 4
+ },
+ "rogue-3-portes": {
+  "nom": "Rogue · les portes",
+  "actions": 8,
+  "petites": 0,
+  "blocs": 11,
+  "mots": 120,
+  "tailles": {
+   "15": 6,
+   "17": 15,
+   "20": 4,
+   "26": 1,
+   "13.5": 63,
+   "12.5": 31
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Voir l'échange",
+    "bas": 830,
+    "y": 95,
+    "h": 54
+   }
+  ],
+  "defile": 0,
+  "ronds": 4
+ },
+ "rogue-3-bilan": {
+  "nom": "Rogue · le bilan du quart",
+  "actions": 2,
+  "petites": 0,
+  "blocs": 5,
+  "mots": 67,
+  "tailles": {
+   "17": 14,
+   "26": 6,
+   "13.5": 26,
+   "12.5": 21
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Le marché du quart",
+    "bas": 830,
+    "y": 95,
+    "h": 54
+   }
+  ],
+  "defile": 0,
+  "ronds": 1
+ },
+ "rogue-4-marche": {
+  "nom": "Rogue · le marché",
+  "actions": 8,
+  "petites": 0,
+  "blocs": 11,
+  "mots": 107,
+  "tailles": {
+   "15": 1,
+   "17": 15,
+   "13.5": 35,
+   "12.5": 56
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [
+   {
+    "mot": "Monter Fraser 20 JETONS",
+    "bas": 830,
+    "y": 95,
+    "h": 54
+   }
+  ],
+  "defile": 0,
+  "ronds": 3
+ },
+ "rogue-3-fin": {
+  "nom": "Rogue · la fin de run",
+  "actions": 3,
+  "petites": 0,
+  "blocs": 7,
+  "mots": 125,
+  "tailles": {
+   "15": 44,
+   "17": 7,
+   "20": 2,
+   "26": 5,
+   "13.5": 20,
+   "12.5": 47
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Une run neuve",
+    "bas": 830,
+    "y": 95,
+    "h": 54
+   }
+  ],
+  "defile": 0,
+  "ronds": 3
+ },
+ "rogue-1-bureau": {
+  "nom": "Rogue · le bureau, Ce soir",
+  "actions": 18,
+  "petites": 2,
+  "blocs": 11,
+  "mots": 166,
+  "tailles": {
+   "15": 4,
+   "17": 23,
+   "20": 1,
+   "38": 1,
+   "13.5": 45,
+   "12.5": 92
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Au match AUX CARTES · ENVIRON 9 ARRÊTS",
+    "bas": 777,
+    "y": 89,
+    "h": 54
+   }
+  ],
+  "defile": 0,
+  "ronds": 6
+ },
+ "rogue-2-alignement": {
+  "nom": "Rogue · alignement",
+  "actions": 36,
+  "petites": 1,
+  "blocs": 10,
+  "mots": 156,
+  "tailles": {
+   "17": 5,
+   "13.5": 89,
+   "12.5": 62
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 3,
+  "principal": [],
+  "defile": 661,
+  "ronds": 18
+ },
+ "rogue-2-masse": {
+  "nom": "Rogue · masse",
+  "actions": 21,
+  "petites": 2,
+  "blocs": 4,
+  "mots": 109,
+  "tailles": {
+   "15": 2,
+   "17": 5,
+   "13.5": 81,
+   "12.5": 21
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 463,
+  "ronds": 0
+ },
+ "rogue-2-ligue": {
+  "nom": "Rogue · ligue",
+  "actions": 25,
+  "petites": 1,
+  "blocs": 22,
+  "mots": 137,
+  "tailles": {
+   "17": 5,
+   "13.5": 109,
+   "12.5": 23
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 3,
+  "principal": [],
+  "defile": 791,
+  "ronds": 4
+ },
+ "rogue-2-club": {
+  "nom": "Rogue · club",
+  "actions": 16,
+  "petites": 7,
+  "blocs": 22,
+  "mots": 113,
+  "tailles": {
+   "17": 5,
+   "13.5": 89,
+   "12.5": 19
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 3,
+  "principal": [],
+  "defile": 306,
+  "ronds": 3
+ },
+ "rogue-8-pause": {
+  "nom": "Rogue · la pause",
+  "actions": 4,
+  "petites": 0,
+  "blocs": 4,
+  "mots": 30,
+  "tailles": {
+   "17": 10,
+   "26": 2,
+   "12.5": 12,
+   "13.5": 6
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 4,
+  "principal": [],
+  "defile": 0,
+  "ronds": 4
+ },
+ "rogue-5-cartes": {
+  "nom": "Rogue · le match à cartes",
+  "actions": 13,
+  "petites": 0,
+  "blocs": 14,
+  "mots": 144,
+  "tailles": {
+   "15": 29,
+   "17": 2,
+   "20": 1,
+   "26": 2,
+   "13.5": 56,
+   "12.5": 54
+  },
+  "min": 12.5,
+  "sous12": 0,
+  "nTailles": 6,
+  "principal": [
+   {
+    "mot": "Mise en jeu sans carte : le coach décide",
+    "bas": 834,
+    "y": 96,
+    "h": 49
+   }
+  ],
+  "defile": 0,
+  "ronds": 13
+ }
+}

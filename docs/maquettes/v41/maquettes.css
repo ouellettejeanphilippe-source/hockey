@@ -1,0 +1,95 @@
+/* Les maquettes V41 (docs/refonte-v41-interfaces-simples.md) : les jetons du jeu (style.css), le reste ici. Rien n'est lu par le jeu. */
+html, body { height: auto; overflow: visible; }
+body { background: #2b2e34; margin: 0; padding: 0; user-select: text; }
+.planche { width: max-content; padding: 28px; display: grid; gap: 22px; }
+.planche h1 { font: 800 44px/1.05 var(--display); color: #fff; }
+.planche > p { margin: 0; max-width: 1180px; color: #e3e6ea; font: 500 22px/1.4 var(--corps); }
+.colonnes { display: flex; gap: 26px; }
+.colonne { width: 390px; }
+.colonne h2 { font: 800 28px/1.1 var(--display); color: #fff; margin-bottom: 4px; }
+.colonne h2 + p { margin: 0 0 10px; color: #d2d6dc; font: 600 17px/1.3 var(--corps); min-height: 44px; }
+.auj { display: block; width: 390px; height: 844px; }
+
+.ecran { position: relative; width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #0a0b0e; color: #fff; font: 500 16px/1.35 var(--corps); }
+.ecran * { box-sizing: border-box; }
+.ecran :is(b, h3, .t, .n) { font-family: var(--display); }
+.ecran small { font: 500 14px/1.3 var(--corps); color: #b9c0cb; }
+.haut { height: 56px; flex: none; display: flex; align-items: center; gap: 4px; }
+.haut .t { flex: 1; font-size: 22px; font-weight: 800; padding-left: 16px; }
+.haut .carre + .t { padding-left: 6px; }
+.haut .droite { padding: 0 16px; font: 700 18px/1 var(--display); color: #dfe3e9; }
+.carre { width: 56px; height: 56px; display: grid; place-items: center; font: 700 26px/1 var(--display); background: none; }
+.menu { padding: 0 16px; height: 56px; display: flex; align-items: center; font: 700 18px/1 var(--display); }
+.band { background: var(--bg); color: var(--ink); }
+.band small { color: inherit; opacity: 1; }
+.raies { height: 14px; flex: none; background: linear-gradient(var(--st) 0 5px, #fff 5px 9px, var(--st) 9px); }
+.ecu { background: #fff; display: grid; place-items: center; flex: none; }
+.ecu img { width: 74%; height: 74%; object-fit: contain; }
+.principal { flex: none; min-height: 72px; background: #fff; color: #0a0b0e; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 26px/1.1 var(--display); }
+.principal small { color: #3d434c; font-weight: 600; }
+.pied { flex: none; display: flex; }
+.pied > * { min-height: 72px; flex: 1; }
+.second { flex: 0 0 132px; background: #232830; color: #fff; display: grid; place-items: center; font: 700 21px/1 var(--display); }
+.pousse { flex: 1; min-height: 0; }
+
+/* A : une image, une phrase, une liste. */
+.ligne { flex: none; min-height: 60px; padding: 8px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #2c323b; }
+.ligne b { font-size: 21px; font-weight: 700; line-height: 1.1; flex: none; }
+.ligne span { flex: 1; text-align: right; color: #c5cbd4; font-size: 16px; }
+.ligne::after { content: '›'; font: 700 24px/1 var(--display); color: #8d96a3; }
+.ligne.rouge::after { content: none; }
+.une { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.une > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.une .titre { position: absolute; left: 0; bottom: 0; background: #0a0b0e; padding: 14px 18px 12px 16px; }
+.une .titre b { font-size: 46px; font-weight: 800; line-height: 1; display: block; }
+.duel { display: flex; flex: none; }
+.duel > div { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 18px 10px 16px; text-align: center; }
+.duel .ecu { width: 104px; height: 104px; }
+.duel .n { font-size: 76px; font-weight: 700; line-height: 1; margin-top: 12px; }
+.duel b { font-size: 24px; font-weight: 800; line-height: 1.05; margin-top: 4px; }
+.cartes { display: flex; justify-content: center; gap: 22px; padding: 16px 0; }
+.carte { width: 128px; }
+.carte > small { display: block; text-align: center; margin-top: 6px; color: #fff; }
+
+/* B : des cases, chacune une destination et sa valeur. */
+.cases { flex: 1; min-height: 0; display: grid; gap: 3px; background: #0a0b0e; grid-template-columns: 1fr 1fr; padding: 3px 0; }
+.case { background: #1d2128; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; overflow: hidden; position: relative; }
+.case .q { font: 700 19px/1.1 var(--display); color: #fff; }
+.case .v { font: 800 44px/0.95 var(--display); }
+.case .v.mot { font-size: 30px; line-height: 1.02; }
+.case small { display: block; margin-top: 4px; }
+.case.large { grid-column: 1 / -1; }
+.case.band small, .case.band .q { color: var(--ink); }
+.case > img.fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.case .sur { position: absolute; left: 0; bottom: 0; background: #0a0b0e; padding: 10px 16px 10px; }
+.case .rang { display: flex; align-items: center; gap: 14px; }
+.case .rang .ecu { width: 84px; height: 84px; }
+.case .rang .n { margin-left: auto; font-size: 66px; font-weight: 700; line-height: 1; }
+.case .rang b { font-size: 27px; font-weight: 800; line-height: 1.05; display: block; }
+
+/* Le pointage, commun à toutes les pauses et au sommaire. */
+.pointage { display: flex; flex: none; }
+.pointage > div { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; }
+.pointage > div:last-child { flex-direction: row-reverse; }
+.pointage .ecu { width: 76px; height: 76px; }
+.pointage .n { font-size: 68px; font-weight: 800; line-height: 1; }
+
+/* Les retouches après la première planche : la couleur du club gagne sur la case, l'écusson dessiné, les cases remplies. */
+.case.band { background: var(--bg); color: var(--ink); }
+.ecu { display: grid; place-items: center; }
+.ecu > * { margin: 0; }
+.ecu svg { width: 82%; height: 82%; display: block; margin: auto; }
+.demandes b:nth-of-type(even) { text-align: right; }
+.duel .ov { font: 700 16px/1 var(--display); margin-top: 2px; }
+.ligne::after { font-size: 30px; }
+.ligne.fin::after { content: none; }
+.case .visages { position: absolute; right: 0; bottom: 0; display: flex; }
+.case .visages img { width: 74px; height: 92px; object-fit: cover; object-position: 50% 15%; display: block; }
+.jauge { height: 8px; background: #3a414c; margin-top: 8px; } .jauge i { display: block; height: 100%; background: #fff; }
+.chiffres { display: grid; grid-template-columns: 64px 1fr 64px; align-content: center; row-gap: 14px; padding: 0 16px; text-align: center; }
+.chiffres b { font-size: 24px; font-weight: 800; line-height: 1; } .chiffres span { color: #e3e6ea; }
+.demandes { display: grid; grid-template-columns: 1fr auto; align-content: center; row-gap: 14px; padding: 0 16px; }
+.demandes b { font-size: 24px; font-weight: 800; line-height: 1; } .demandes span { color: #e3e6ea; }
+.clubcase { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.clubcase > span .n { font-size: 60px; font-weight: 700; line-height: 1; } .clubcase > span b { font-size: 25px; font-weight: 800; line-height: 1.05; display: block; }
+.clubcase .carte { width: 116px; flex: none; }
