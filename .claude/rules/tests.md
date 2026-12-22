@@ -130,3 +130,5 @@ Un juge qui ne tourne nulle part pourrit en silence : `check_banque` et `check_s
 | `check_pm`, `check_plafond`, `check_tireurs`, `check_builds`, `check_lancers`, `check_neutre` | 15 s, 1,4 min, 3 s, 15 s, 0,3 s, 2 s | à la main | des rapports, sans borne, par décision (docs/decisions.md, « Un chiffre qu'on imprime sans le juger ») |
 | `check_refonte` | 1 s | à la main | juge une branche contre main, pas le dépôt |
 | `essai_exhibition`, `essai_poids`, `mesure_defilement` | | à la main, Chromium | pas lancés à l'audit (pas de Playwright sur la machine) |
+
+Depuis le 22 déc. 2026 : `node scripts/essai_glace_travail.mjs http://localhost:8000` (une minute, `verifier.yml`) — le travail d'une image de Sur glace, compté sur un match semé : les rectangles, les canevas neufs, les pixels copiés ; Pixels et Lisse, debout et couché. Aucune milliseconde : le même résultat sur un PC lent.
