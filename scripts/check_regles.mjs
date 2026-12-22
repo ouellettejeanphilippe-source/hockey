@@ -26,7 +26,7 @@ import {
   COLS, RANGS, RANG_MIN, RANG_MAX, BUT_COL, PERIODES, TOURS_PAR_PERIODE, TOURS_PROLONGATION, activer,
   equipeDeTable, nouveauMatch, iaTour, iaGeste, finirTour, resultatDe, surLaGlace, porteur, libre, eqDe,
   statsDeTable, uniteDe, changerUnite, souffleDe, souffleMax, PUNITION_TOURS, peutJouer, deplacementsDe, ciblesEchecDe,
-  reglesDuPlateau, peutTirerDe, distanceAuFilet, PORTEE_TIR, caseJouable, estFilet, ROLES_PROLONGATION,
+  reglesDuPlateau, peutTirerDe, distanceAuFilet, PORTEE_TIR, ZONE, caseJouable, estFilet, ROLES_PROLONGATION,
   TRAJETS, caseDeLaRondelle, PORTEE_RELANCE, FILET_HAUT, MJ_FOND, MJ_NEUTRE,
   deplacer, appliquerPasse, appliquerTir, appliquerDevie, appliquerEchec, ciblesFondDe,
   enJeu, passer, tirer, mettreEnEchec, voler,
@@ -343,7 +343,7 @@ for (let i = 0; i < MATCHS; i++) {
         const vide = !!(mods.length && mods[mods.length - 1].vide);
         if (!peutTirerDe(piece.r, piece.c, eqDe(m, piece.eq).but, vide)) {
           tirsHorsPortee++;
-          ajouter('on ne tire que de la zone offensive (ou dans un but vide)', `match ${i} : tir à ${distanceAuFilet(m, piece)} cases du filet (portée ${PORTEE_TIR})`);
+          ajouter('on ne tire que de sa portée, la zone offensive et la première rangée neutre (ou dans un but vide)', `match ${i} : tir à ${distanceAuFilet(m, piece)} cases du filet (portée ${PORTEE_TIR})`);
         }
       }
       verifier();
@@ -469,7 +469,7 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
    * zone offensive de A (qui attaque vers le haut) ; le porteur part de deux
    * rangées dehors, dans le neutre.
    */
-  const Z = FILET_HAUT + PORTEE_TIR;
+  const Z = FILET_HAUT + ZONE;   // la ligne bleue (la portée de tir est une rangée plus loin depuis le 21 déc. 2026)
   // 1. Le porteur entre en zone pendant qu'un coéquipier l'attend dedans : hors-jeu.
   {
     const { m, p } = scene({ 'A-C': [Z + 2, 6], 'A-AG': [Z - 1, 2] }, 'A-C');

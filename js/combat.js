@@ -1435,20 +1435,22 @@ function optionDeCarte(M, S, carte, genres, x) {
   const autres = (S.U.F[trio] || []).filter(p => p !== por && !estAssis(M, p, t + EPS));
   const pose = (sorte, plus) => S.poses.push({ S, sorte, acteur: por, origine: 'carte', nom: def.nom, carte, forte: forte, expire: t + 2.5, an, paye: def.cout ? { g, u, n: def.cout } : null, ...plus });
   const partir = () => { if (an) { if (por) m.plus.push(por); } else envoi(S, [{ trio, paire, nom: def.nom }]); };
-  let lecture, fx, texte = forte && def.fort ? def.fort : def.texte, cible = null, dit = {};   // `dit` : ce que le dos de la carte en lit (V36)
+  let lecture, fx, texte = forte && def.fort ? def.fort : def.texte, cible = null, dit = {}, lu = null;   // `dit` : ce que le dos de la carte en lit (V36) ; `lu`, le lancer de sa chance
+  const glaceDe = () => (an ? M.cours.profil[c].avantage.F[0].joueurs : S.U.F[trio] || []).filter(p => !estAssis(M, p, t + EPS));
   // Ce qu'elle vise (§ 3.8) : son tireur, l'unité de son porteur (jouée pour vrai, hors d'une punition), ou tout le club.
   const sonUnite = por && !m ? { cote: c, g, u } : null, viseUnite = { sorte: sonUnite ? 'unite' : 'club', nom: sonUnite ? `${g === 'F' ? 'ton' : 'ta'} ${unite}` : 'tout ton club' }, viseClub = { sorte: 'club', nom: 'tout ton club' };
   let vise = por ? { sorte: 'joueur', nom: nomCourt(por) } : viseClub;
   switch (carte.cle) {
-    case 'tir': lecture = tirVs(por); fx = () => { partir(); pose('chance', { cq: { tireur: por, q, pMax: REGLE.P_MAX_CQ, cle: 'tir' } }); }; break;
+    case 'tir': lecture = tirVs(por); lu = { tireur: por, q, pMax: REGLE.P_MAX_CQ }; fx = () => { partir(); pose('chance', { cq: { tireur: por, q, pMax: REGLE.P_MAX_CQ, cle: 'tir' } }); }; break;
     case 'passe': case 'ecran': case 'mise': {
       cible = meilleursFinisseurs(an ? M.cours.profil[c].avantage.F[0].joueurs.filter(p => p !== por && !estAssis(M, p, t + EPS)) : autres)[0] || null;
       if (!cible) return { raison: 'aucun tireur libre' };
       lecture = tirVs(cible); vise = { sorte: 'joueur', nom: nomCourt(cible) };
+      lu = { tireur: cible, passeur: carte.cle === 'passe' ? por : null, q: carte.cle === 'mise' ? REGLE.Q_MISE : carte.cle === 'ecran' ? q * REGLE.Q_ECRAN_SEUL : q, pMax: REGLE.P_MAX_CQ };
       fx = () => { partir(); if (an) m.plus.push(cible); pose('chance', { acteur: cible, cq: { tireur: cible, passeur: carte.cle === 'passe' ? por : null, devant: carte.cle === 'ecran' ? por : null, q: carte.cle === 'mise' ? REGLE.Q_MISE : carte.cle === 'ecran' ? q * REGLE.Q_ECRAN_SEUL : q, pMax: REGLE.P_MAX_CQ, cle: carte.cle } }); };
       break;
     }
-    case 'echappee': lecture = tirVs(por); fx = () => { partir(); pose('chance', { cq: { tireur: por, q: forte ? REGLE.Q_ECHAPPEE_FORTE : REGLE.Q_ECHAPPEE, pMax: REGLE.P_MAX_ECHAPPEE, cle: 'echappee', echappee: true, seul: true } }); }; break;
+    case 'echappee': lecture = tirVs(por); lu = { tireur: por, q: forte ? REGLE.Q_ECHAPPEE_FORTE : REGLE.Q_ECHAPPEE, pMax: REGLE.P_MAX_ECHAPPEE, seul: true }; fx = () => { partir(); pose('chance', { cq: { tireur: por, q: forte ? REGLE.Q_ECHAPPEE_FORTE : REGLE.Q_ECHAPPEE, pMax: REGLE.P_MAX_ECHAPPEE, cle: 'echappee', echappee: true, seul: true } }); }; break;
     case 'coin': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur avantage à craindre', moyenne(M.cours.profil[o].avantage.F[0].joueurs.map(p => axeDe(p, 'avantage')))]]; vise = viseUnite; fx = () => { partir(); pose('coin', {}); }; break;
     case 'policier': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur plus dur', Math.max(...O.U.F.flat().map(p => axeDe(p, 'robustesse') ?? 0))]]; vise = viseClub; fx = () => { partir(); pose('policier', {}); }; break;
     case 'bloc': lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], ['leur attaque', attaqueDe(O.U.F[0])]];
@@ -1461,12 +1463,14 @@ function optionDeCarte(M, S, carte, genres, x) {
     case 'arret': vise = viseClub; dit = { jambes: REGLE.JAMBES_CRAN, elan: 'coupe' }; lecture = [['tes jambes les plus basses', Math.min(...jb(S, 'F'))], ['les leurs', (e => (e >= 75 ? 'fraîches' : e >= 50 ? 'bonnes' : e >= REGLE.SEUIL_A_BOUT ? 'fatiguées' : 'à bout'))(Math.min(...jb(O, 'F')))]]; fx = () => { for (const gg of ['F', 'D']) S.U[gg].forEach((_, k) => payer(M, S, gg, k, 1, 'Le temps d\'arrêt')); S.echanges = Math.max(S.echanges, 1); if (c !== M.humain) brasserAuto(M, S); }; break;
     case 'reservoir': { const T = meilleursTrios(S), u1 = T[0], tireurs = meilleursFinisseurs(S.U.F[u1].filter(p => !estAssis(M, p, t + EPS)), 2); if (!tireurs.length) return { raison: 'aucun tireur libre' };
       lecture = tirVs(tireurs[0]);
-      return { cle: `carte:${carte.id}`, sorte: 'carte', carte, nom: def.nom, ico: def.ico, texte, cout: `−${2 * REGLE.JAMBES_CRAN} de jambes à ton ${ORD[u1]} trio, qui joue deux présences de suite`, porteur: null, risque: null, lecture, aBout: false, part: REGLE.P_DEPART, vise: { sorte: 'joueur', nom: nomCourt(tireurs[0]) },
+      const gl = S.U.F[u1].filter(p => !estAssis(M, p, t + EPS)), but = c === M.humain ? tireurs.reduce((a, p) => { const b = butDeLaChance(M, c, { tireur: p, q: REGLE.Q_CQ, pMax: REGLE.P_MAX_CQ }, gl, REGLE.P_DEPART); return a == null || b == null ? null : a + b; }, 0) : null;
+      return { cle: `carte:${carte.id}`, sorte: 'carte', carte, nom: def.nom, ico: def.ico, texte, but, cout: `−${2 * REGLE.JAMBES_CRAN} de jambes à ton ${ORD[u1]} trio, qui joue deux présences de suite`, porteur: null, risque: null, lecture, aBout: false, part: REGLE.P_DEPART, vise: { sorte: 'joueur', nom: nomCourt(tireurs[0]) },
         fx: () => { payer(M, S, 'F', u1, -2, def.nom); envoi(S, [{ trio: u1, nom: def.nom }, { trio: u1, nom: def.nom }]); tireurs.forEach((p, i) => S.poses.push({ S, sorte: 'chance', acteur: p, origine: 'carte', nom: def.nom, carte: i === 0 ? carte : null, expire: t + 2.5, paye: i === 0 ? { g: 'F', u: u1, n: 2 } : null, cq: { tireur: p, q: REGLE.Q_CQ, pMax: REGLE.P_MAX_CQ, cle: 'reservoir' } })); } }; }
     default: return { raison: 'pas à ce moment' };
   }
   const part = ['tir', 'passe', 'ecran', 'mise'].includes(carte.cle) ? REGLE.P_DEPART : carte.cle === 'echappee' ? REGLE.P_DEPART_ECHAPPEE : carte.cle === 'coin' && REGLE.P_COIN < 1 ? REGLE.P_COIN : null;
-  return { cle: `carte:${carte.id}`, sorte: 'carte', carte, forte, nom: def.nom + (forte ? ' ★' : ''), ico: def.ico, texte, porteur: por, cible, risque, lecture, aBout, unite: { g, u }, part, vise, ...dit,
+  const but = lu && part && lu.tireur && c === M.humain ? butDeLaChance(M, c, lu, glaceDe(), part) : null;
+  return { cle: `carte:${carte.id}`, sorte: 'carte', carte, forte, nom: def.nom + (forte ? ' ★' : ''), ico: def.ico, texte, porteur: por, cible, risque, lecture, aBout, unite: { g, u }, part, vise, but, ...dit,
     cout: def.cout ? `−${def.cout * REGLE.JAMBES_CRAN} de jambes ${g === 'F' ? 'au' : 'à la'} ${unite}${aBout ? ' · à bout' : ''}` : 'sans coût',
     fx: () => { if (habile) S.habiletes = false; if (def.cout) payer(M, S, g, u, -def.cout, def.nom); if (aBout) { for (const p of S.U[g][u]) perdreJambes(p, REGLE.JAMBES_CARTE_A_BOUT); if (por && carte.cle !== 'bloc') deDeBlessure(M, S, por, { jambes: true }, t); } if (!por || !S.blesses.some(b => b.joueur === por)) fx(); } };
 }
@@ -1627,7 +1631,7 @@ function optionsDeJeu(M, S, carte, genres) {
       // Pendant une punition, le tireur (et son passeur) entrent dans l'unité spéciale qui saute.
       if (mm && !dn) mm.plus.push(tireur, ...(plus.passeur ? [plus.passeur] : []));
       if (dn) (mm.plusDN ||= []).push(tireur);
-      S.poses.push({ S, sorte: 'chance', acteur: tireur, origine: 'carte', nom, carte: plus.sans ? null : carte, expire: t + 2.5, paye: null, p, ...(dn ? { dn: true } : {}), cq: { tireur, passeur: plus.passeur || null, q: q * REGLE.Q_JEU * kM, pMax: plus.seul ? REGLE.P_MAX_ECHAPPEE : REGLE.P_MAX_CQ, cle: carte.cle, seul: !!plus.seul, dit: plus.dit || null } }); }, { v: p * q * kM, joueur: tireur, q: q * kM }),
+      S.poses.push({ S, sorte: 'chance', acteur: tireur, origine: 'carte', nom, carte: plus.sans ? null : carte, expire: t + 2.5, paye: null, p, ...(dn ? { dn: true } : {}), cq: { tireur, passeur: plus.passeur || null, q: q * REGLE.Q_JEU * kM, pMax: plus.seul ? REGLE.P_MAX_ECHAPPEE : REGLE.P_MAX_CQ, cle: carte.cle, seul: !!plus.seul, dit: plus.dit || null } }); }, { v: p * q * kM, joueur: tireur, q: q * kM, lancer: { tireur, passeur: plus.passeur || null, q: q * REGLE.Q_JEU * kM, pMax: plus.seul ? REGLE.P_MAX_ECHAPPEE : REGLE.P_MAX_CQ, seul: !!plus.seul } }),
     // `X.vers` : l'unité visée par l'option qui se joue (posée par son `fx`, juste avant `go`) ; rien : tout le club.
     // Chaque geste dit aussi ce qu'il joue, pour le dos de la carte (V36) : `effets` (qui lance plus ou moins, de combien, combien de minutes), `q` (le danger d'une chance), `bulle`.
     vers: null, moins: (k, min) => Object.assign(() => effet(M, o, fortM(k), min, nom, X.vers), { tirs: true, effets: [{ qui: 'eux', k: fortM(k), min }] }), plus: (k, min) => Object.assign(() => effet(M, c, fortM(k), min, nom, X.vers), { tirs: true, effets: [{ qui: 'toi', k: fortM(k), min }] }),
@@ -1674,7 +1678,7 @@ function optionsDeJeu(M, S, carte, genres) {
     const surUnite = !!y.go.tirs && !m && (y.vise ? y.vise === 'unite' : !!y.porteur && y.porteur !== S.G);
     const vise = y.go.tirs ? (surUnite ? { sorte: 'unite', nom: `ton ${nomUnite('F', cu)}` } : { sorte: 'club', nom: 'tout ton club' }) : y.go.joueur ? { sorte: 'joueur', nom: nomCourt(y.go.joueur) } : { sorte: 'club', nom: 'tout ton club' };
     return { cle: `carte:${carte.id}:${k}`, sorte: 'carte', carte, nom, ico: def.ico, texte: y.texte, forte: !!tenant, metier: tenant ? { joueur: tenant, badge: def.metier.find(b => badgesDe(tenant).some(x => x.cle === b)) } : null, porteur: y.porteur || null, cible: y.cible || null, risque: null, lecture: y.lecture, aBout, unite: { g: 'F', u: cu }, part: y.part || null, vise, classe: y.classe, condition: y.condition || null, niveau: def.niveau, mesure: y.go.mesure ?? null, vuDit: y.vuDit || null, sanction: y.go.mesure ? (y.prix || y.go.prix) : null,
-      danger: y.go.q ?? null, effets: y.go.effets || [], bulle: y.go.bulle ?? null, mineure: !!y.go.mineure,
+      danger: y.go.q ?? null, but: c === M.humain && y.go.lancer && y.part ? butDeLaChance(M, c, y.go.lancer, F, y.part) : null, effets: y.go.effets || [], bulle: y.go.bulle ?? null, mineure: !!y.go.mineure,
       cout: cout ? `${cout > 0 ? '−' : '+'}${Math.abs(cout) * REGLE.JAMBES_CRAN} de jambes au ${nomUnite('F', cu)}${aBout ? ' · à bout' : ''}` : 'sans coût',
       // Ce que la carte a payé suit la pose qui la porte : si le jeu n'a pas lieu, `rembourser` rend les jambes (ou les reprend, d'une carte qui en donnait).
       fx: () => { if (cout) payer(M, S, 'F', cu, -cout, nom); if (aBout) for (const p of S.U.F[cu]) perdreJambes(p, REGLE.JAMBES_CARTE_A_BOUT); if ((y.classe === 'att' || surUnite) && !y.unite && !m) envoi(S, [{ trio: u, paire: pd, nom }]); X.vers = surUnite ? { cote: c, g: 'F', u: cu } : null;
@@ -1682,6 +1686,18 @@ function optionsDeJeu(M, S, carte, genres) {
         const neuves = S.poses.slice(avant), porte = neuves.find(it => it.carte) || neuves[0];
         if (cout && porte && !porte.paye) porte.paye = { g: 'F', u: cu, n: cout }; } };
   }) };
+}
+/*
+ * LA CHANCE DE BUT D'UNE CARTE (la revue jouée, 21 déc. 2026) : qu'elle parte (`part`, la chance sur la carte), puis que son lancer
+ * entre, lu par le moteur avec les mêmes pièces que `jouerLaPose` : le tireur, ceux qui sautent avec lui, leur gardien, la
+ * glace molle. Sans dé du match (`lireChance`, js/sim.js). Ce qu'elle ne compte pas : un tir bloqué, un gardien volé.
+ */
+function butDeLaChance(M, c, x, F, part) {
+  const o = autre(c), C = M.cours, O = M[o];
+  if (!C || !C.profil || !MOTEUR.lireChance || !x.tireur || !O.G) return null;
+  const glace = x.seul ? [x.tireur] : [x.tireur, ...F.filter(p => p !== x.tireur)];
+  const p = MOTEUR.lireChance(C.profil[c], C.profil[o], O.G, M.chance[c], c, { tireur: x.tireur, glace, passeur: x.passeur, qualite: x.q * (M.soir === 'glace' ? REGLE.Q_GLACE : 1), pMax: x.pMax, instant: M.horloge, heavy: M.ereintant });
+  return p == null ? null : Math.min(0.95, part) * p;
 }
 /* L'ARRÊT VU D'UN CLUB, construit à l'horloge arrêtée : { genre, nom, t, situation, etat, options (ses cartes : 2 de base, puis celles de la main qui conviennent ; 4 au plus), main (les autres, avec la raison), eux (ce qu'on sait de lui) }. */
 function construire(M, x, c) {

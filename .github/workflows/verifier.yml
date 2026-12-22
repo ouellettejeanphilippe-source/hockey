@@ -2,6 +2,7 @@ name: Vérifier
 
 # Ce que protège cette Action, à chaque PR et à chaque poussée sur main :
 #
+#   check_version_pr  sur une PR, sa version dépasse celle de main (sinon rien ne tourne, rien ne se fusionne)
 #   check_coquille  sw.js liste-t-il tout ce que la page charge ? (le filet
 #                   `data/seed.json` était servi au réseau SEULEMENT)
 #   check_graine    la même graine rejoue la même saison (un `Math.random`
@@ -70,6 +71,8 @@ name: Vérifier
 #                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
+#   essai_hors_reseau  sans réseau, le Rogue, Sur glace et Simulé ne coincent jamais ; rien du 82-0 avant le titre
+#   essai_ecrans    le titre couché et à la tablette, Sur glace étroit, la bande du repêchage, le retour sur table
 #   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
@@ -107,10 +110,26 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       rogue_seulement: ${{ steps.terrain.outputs.rogue_seulement }}
+      version_jugee: ${{ steps.version.outputs.jugee }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # LA VERSION D'UNE PR DÉPASSE CELLE DE MAIN (21 déc. 2026, une faille trouvée par l'intégrateur) : une PR verte au numéro
+      # périmé se fusionnait seule, et les téléphones ne voyaient pas la mise à jour. Sur une PR seulement : une poussée dans
+      # main (et l'Action des données du lundi, qui y pousse) n'a rien à dépasser. Ici, au premier travail, dont tous les autres
+      # dépendent : rouge, rien ne tourne, `verifier` rougit. `jugee` dit qu'elle a tourné et passé ; `fusionner` l'exige.
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'pull_request'
+        with:
+          node-version: "20"
+      - name: La version de la PR dépasse celle de main
+        id: version
+        if: github.event_name == 'pull_request'
+        run: |
+          node scripts/check_version_pr.mjs "origin/${{ github.base_ref }}"
+          echo "jugee=true" >> "$GITHUB_OUTPUT"
 
       # CE QUE LA PR TOUCHE (JP, 27 nov. 2026 : *trop de tests de CI, dont certains peut-être même plus pertinents*). Une PR
       # qui ne touche que le Rogue et les docs ne relance pas les juges du moteur du 82-0 ni ceux de Sur table, deux terrains
@@ -389,6 +408,16 @@ jobs:
       - name: La sauvegarde d'un appareil à l'autre
         run: node scripts/essai_synchro.mjs http://localhost:8000
 
+      # Sans réseau, le visiteur neuf n'est jamais coincé (la revue du 21 déc. 2026) : le Rogue, Sur glace et Simulé disent le
+      # réseau, offrent « Réessayer » et « Menu », repartent seuls ; et le chargement lent ne montre rien du 82-0 avant le titre.
+      - name: Sans réseau, jamais coincé
+        run: node scripts/essai_hors_reseau.mjs http://localhost:8000
+
+      # Les écrans de la revue (21 déc. 2026) : le titre couché et à la tablette, Sur glace sous 354 px et son match gardé,
+      # la bande du repêchage à 390 px, le retour d'Android dans un match sur table.
+      - name: Les écrans de la revue tiennent
+        run: node scripts/essai_ecrans.mjs http://localhost:8000
+
       # Les parties ne naissent pas toutes seules (la revue du 21 déc. 2026) : quatre « Commencer » de Sur table sans piger
       # ne laissent aucune partie au menu ; le résumé compte tes cases, pas le renfort ; rechargé en plein match rapide, le
       # menu ; le tirage du départ du Rogue se garde. Une minute.
@@ -522,12 +551,15 @@ jobs:
   # UN TERRAIN SAUTÉ N'EST PAS UN ÉCHEC (19 déc. 2026). Sans fonction d'état, `if` sous-entend `success()`, qui exige
   # que TOUTE la chaîne des travaux en amont ait réussi : une PR de docs seulement saute `sur-table`, et `fusionner`
   # sautait avec lui, `verifier` vert ou non (#561 et #562, fusionnées à la main). C'est `verifier` qui juge les six
-  # travaux — un échec le rend rouge, seul `sur-table` peut être sauté ; `fusionner` ne lit donc que son verdict.
+  # travaux — un échec le rend rouge, seul `sur-table` peut être sauté ; `fusionner` ne lit donc que son verdict,
+  # et la preuve que la version de la PR a été jugée et dépasse main (`terrain`, `version_jugee`, 21 déc. 2026) : une
+  # PR dont ce juge n'a pas tourné (ou a rougi) ne se fusionne jamais seule.
   fusionner:
-    needs: verifier
+    needs: [terrain, verifier]
     if: >-
       always() && !cancelled() &&
       needs.verifier.result == 'success' &&
+      needs.terrain.outputs.version_jugee == 'true' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !github.event.pull_request.draft &&
