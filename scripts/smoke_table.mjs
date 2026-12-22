@@ -34,17 +34,20 @@ const { COLS: COLS_ATTENDU, RANGS: RANGS_ATTENDU, FILET_HAUT, FILET_BAS, BUT_COL
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 /*
- * LENT=n : LES PIÈCES GLISSENT n FOIS PLUS LENTEMENT, la rondelle et les minuteurs du jeu à leur vitesse — ce qu'une machine
+ * LENT=n : TOUT CE QUI GLISSE (les pièces, la rondelle) n FOIS PLUS LENTEMENT, les minuteurs du jeu à leur vitesse — ce qu'une machine
  * chargée fait au hasard. Une pièce qui patine vers une rondelle libre arrive alors au pas qui la lui donne encore deux
  * cases en arrière ; l'image rare du CI (le point du porteur à 2,1 cases de la rondelle, une fois en cinq passages, sur
  * main comme ailleurs, déc. 2026) se montre à chaque match. C'est la reproduction de « le point du porteur suit la rondelle ».
- * Toutes les glissades des pièces passent par `style.transition` (js/plateau.js) : on en multiplie la durée au vol.
+ * Une rondelle libre qui ne bouge pas n'a pas de glissade : la pièce qui l'atteint arrive en retard sur le pas qui la lui donne.
+ * Toutes les glissades passent par `style.transition` (js/plateau.js) : on en multiplie la durée au vol.
  */
 const LENT = Number(process.env.LENT || 1);
 if (LENT > 1) await page.addInitScript(n => {
   new MutationObserver(ms => {
     for (const { target: el } of ms) {
-      if (!el.classList || !el.classList.contains('t-jeton') || el.style.transition === el.dataset.lent) continue;
+      // Les pièces ET la rondelle : un porteur qui patine avec elle glisse au même pas qu'elle, ralentis ensemble. Ne
+      // ralentir que les pièces les séparait (1,9 case au CI de #674) : un écart que le jeu ne fait pas.
+      if (!el.classList || !(el.classList.contains('t-jeton') || el.classList.contains('t-rondelle-libre-jeton')) || el.style.transition === el.dataset.lent) continue;
       const t = el.style.transition.replace(/transform (\d+)ms/, (_, d) => `transform ${d * n}ms`);
       el.dataset.lent = t;
       el.style.transition = t;
@@ -476,6 +479,31 @@ await page.evaluate(({ haut, bas, col }) => {
    * la rondelle dessinée (js/plateau.js, `pointRetenu`) ; relu avec le processeur freiné quatre fois (CDP
    * `Emulation.setCPUThrottlingRate`) : 17 963 images, aucun écart.
    */
+  /*
+   * LA RONDELLE PORTÉE GLISSE AVEC SON PORTEUR (déc. 2026). Le patin d'un porteur pose sa pièce et la rondelle sur la même
+   * case, au même instant, avec la même glissade : c'est ce qui les garde ensemble à l'écran, et c'est l'hypothèse de
+   * `LENT` (qui ralentit les deux pareil). Chaque glissade de la rondelle est notée, avec les pièces posées sur sa case
+   * dans la même milliseconde ; le compte se lit après le match.
+   */
+  // « Voir le résultat » ne se remplace pas : chaque bouton posé est compté ; un seul par match (déc. 2026).
+  const R = window.__resultat = { poses: 0 };
+  new MutationObserver(ms => {
+    for (const x of ms) for (const n of x.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      R.poses += (n.matches('.t-resultat') ? 1 : 0) + n.querySelectorAll('.t-resultat').length;
+    }
+  }).observe(document.getElementById('tableModal'), { subtree: true, childList: true });
+  const G = window.__glisse = { rondelle: [], pieces: [] };
+  new MutationObserver(ms => {
+    const t = performance.now();
+    for (const { target: el } of ms) {
+      if (!el.classList) continue;
+      const rond = el.classList.contains('t-rondelle-libre-jeton');
+      if (!rond && !el.classList.contains('t-jeton')) continue;
+      const x = { t, cell: `${el.style.getPropertyValue('--tr')},${el.style.getPropertyValue('--tc')}`, tr: el.style.transition || '' };
+      (rond ? G.rondelle : G.pieces).push(x);
+    }
+  }).observe(document.getElementById('tableModal'), { subtree: true, attributes: true, attributeFilter: ['style'] });
   const P = window.__point = { images: 0, ecarts: 0, pire: 0 };
   const cellule = document.querySelector('#tableModal .t-case');
   const regarder = () => {
@@ -715,6 +743,23 @@ if (gestes < 15) errors.push(`seulement ${gestes} gestes joués sur le plateau :
   if (P.hauts.length > 1) errors.push(`la glace a sauté pendant le match : son haut a pris ${P.hauts.join(', ')} px`);
   console.log(`   le panneau sur le plateau : ${barreSurGlace.n} fois${barreSurGlace.n ? `, jusqu'à ${barreSurGlace.pire} px` : ''}`);
   if (barreSurGlace.n) errors.push(`le panneau a couvert le plateau ${barreSurGlace.n} fois, jusqu'à ${barreSurGlace.pire} px`);
+  {
+    const g = await page.evaluate(() => {
+      const G = window.__glisse; let jumeaux = 0, differents = 0; let ex = '';
+      for (const r of G.rondelle.filter(x => /ms linear/.test(x.tr))) {
+        const memeCase = G.pieces.filter(p => Math.abs(p.t - r.t) <= 1 && p.cell === r.cell);
+        if (!memeCase.length) continue;   // une passe, un tir, un rebond : la rondelle voyage seule
+        if (memeCase.some(p => p.tr === r.tr)) jumeaux++;
+        else { differents++; if (!ex) ex = `rondelle en ${r.cell} « ${r.tr} », pièce « ${memeCase[0].tr} »`; }
+      }
+      return { jumeaux, differents, ex };
+    });
+    // À vitesse normale seulement : sous LENT, le ralenti réécrit les transitions après le jeu, et ce qu'on lit n'est plus
+    // ce que le jeu a posé. C'est l'hypothèse de LENT qu'on vérifie ici, sur ce que le jeu fait.
+    console.log(`   la rondelle portée glisse avec son porteur : ${g.jumeaux} glissade(s) jumelles, ${g.differents} différente(s)${LENT > 1 ? ' (sous LENT : rapporté, pas exigé)' : ''}`);
+    if (LENT > 1) { /* rapporté */ } else if (g.differents) errors.push(`la rondelle portée et son porteur n'ont pas la même glissade ${g.differents} fois ; la première : ${g.ex}`);
+    if (g.jumeaux < 10) errors.push(`seulement ${g.jumeaux} glissade(s) d'un porteur avec sa rondelle vue(s) : le contrôle ne contrôle rien`);
+  }
   const Q = await page.evaluate(() => window.__point);
   console.log(`   le point du porteur suit la rondelle : ${Q.images} images regardées, ${Q.ecarts} avec un écart de plus d'une case et demie${Q.ecarts ? ` (jusqu'à ${Q.pire.toFixed(1)})` : ''}`);
   if (!Q.images) errors.push('le point du porteur n\'a jamais été regardé : le contrôle ne contrôle rien');
@@ -735,6 +780,19 @@ if (deborde > 1) errors.push(`le plateau déborde de ${deborde} px à 390 px`);
  */
 const fin = await page.$('#tableModal .t-resultat');
 if (fin) {
+  /*
+   * LE BOUTON NE SE REMPLACE PAS (déc. 2026 ; le CI de #679 : « Element is not attached to the DOM »). Quand le tour
+   * adverse finissait le match, la ligne changeait juste après que le bouton était apparu, et le réécrivait avec elle.
+   * Une seconde et demie d'attente : le redessin, s'il vient, vient avant ; le bouton doit être le même, posé une fois.
+   */
+  await page.waitForTimeout(1500);
+  const stable = await page.evaluate(b => ({ la: b.isConnected, poses: window.__resultat ? window.__resultat.poses : -1 }), fin);
+  console.log(`   « Voir le résultat » : posé ${stable.poses} fois, ${stable.la ? 'toujours le même' : 'REMPLACÉ'}`);
+  if (!stable.la || stable.poses !== 1) {
+    console.log(`\n✗ « Voir le résultat » a été remplacé après être apparu (posé ${stable.poses} fois) : un doigt perdrait son toucher.`);
+    await browser.close();
+    process.exit(1);
+  }
   await fin.click();
   // On DIT ce qui manque plutôt que de laisser expirer une attente : une
   // régression qui referme le match au lieu d'ouvrir la feuille rendait un

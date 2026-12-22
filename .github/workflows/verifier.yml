@@ -60,7 +60,9 @@ name: Vérifier
 #                   chiffres sur 400 matchs, les côtés échangés
 #   smoke_table     le même, en mode bonus : le tournoi, le plateau, un match
 #                   joué geste par geste, le bilan ; une seconde fois les
-#                   pièces ralenties (LENT=4) : le point suit la rondelle
+#                   glissades ralenties (LENT=4) : le point suit la rondelle
+#   check_rondelle_vue  le point d'or vaut la case de la rondelle dessinée ou rien
+#   essai_redimension   la glace qui change de taille ne fait rien glisser
 #   check_hauteur   un choix en cartes (ton identité) tient en un écran
 #   essai_820       le 82-0 relu : le format d'un mode ne déteint pas sur l'autre, « Ce choix … au plus »,
 #                   les sigles de la fiche au toucher, la virgule
@@ -312,6 +314,11 @@ jobs:
       - name: Le tournoi tient en Éclair
         run: node scripts/check_tournoi.mjs
 
+      # Une seule rondelle à l'écran (déc. 2026) : 200 matchs au moteur, le point d'or jamais ailleurs que sur la rondelle
+      # dessinée (`rondelleVue`) ; sur main, un but qui finit le match laissait le point sur le tireur. Quelques minutes.
+      - name: Une seule rondelle à l'écran
+        run: node scripts/check_rondelle_vue.mjs
+
   # LES JUGES QUI NE TOURNAIENT NULLE PART (l'audit du 19 déc. 2026) : verts, semés, trop lents pour tout.mjs. À côté du
   # moteur, ils n'allongent pas le mur (~10 min ici, ~20 pour le moteur). Ce qu'ils prouvent : .claude/rules/tests.md.
   juges-lents:
@@ -375,11 +382,18 @@ jobs:
         if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/smoke_table.mjs http://localhost:8000
 
-      # Le même, les pièces quatre fois plus lentes (LENT=4) : une pièce encore en route vers une rondelle libre ne porte
-      # pas son point avant d'arriver. L'image rare d'une machine chargée devient l'image de chaque match (déc. 2026).
-      - name: Test de fumée de « Sur table », les pièces ralenties
+      # Le même, tout ce qui glisse quatre fois plus lent (LENT=4 : les pièces ET la rondelle, comme le jeu leur donne la
+      # même glissade) : une pièce encore en route vers une rondelle libre ne porte pas son point avant d'arriver. L'image
+      # rare d'une machine chargée devient l'image de chaque match (déc. 2026).
+      - name: Test de fumée de « Sur table », les glissades ralenties
         if: needs.terrain.outputs.rogue_seulement != 'true'
         run: LENT=4 node scripts/smoke_table.mjs http://localhost:8000
+
+      # Un redimensionnement ne fait rien glisser (déc. 2026) : la glace qui rapetisse puis grandit, aucune pièce ni la
+      # rondelle ne part dans une glissade (placées en pour cent de leur boîte). Une quinzaine de secondes.
+      - name: Un redimensionnement ne fait rien glisser
+        if: needs.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/essai_redimension.mjs http://localhost:8000
 
       # Un choix tient en un écran (V25 B2, 6 nov. 2026) : ton identité, trois cartes de jeu de front à 390 × 844,
       # chaque nom lisible, la carte retournée qui se rapproche, « Prendre » qui rend la carte. Une dizaine de secondes.

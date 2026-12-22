@@ -69,6 +69,25 @@ const melange = (a, b, t) => `#${rvb(a).map((v, i) => Math.round(v * (1 - t) + r
 /* La chance d'un geste, en pour cent : elle se lit sous la glace, jamais dessus. */
 const pour = x => Math.round(x * 100);
 const cote = d => `${pour(chancesDe(d))} %`;
+/*
+ * UNE SEULE RONDELLE À L'ÉCRAN, PAR CONSTRUCTION (déc. 2026). La rondelle dessinée (le jeton) et le point d'or sur son
+ * porteur se lisaient à deux sources : le jeton où le trajet l'a laissée (`m.ici`), le point sur le porteur du moteur.
+ * Un but qui finit le match ne passe par aucune mise au jeu : le tireur reste porteur pendant que la rondelle est au fond
+ * du filet, et l'écran montrait deux rondelles jusqu'à la feuille du match — à la fin d'un match sur cinq (200 matchs,
+ * main compris), jusqu'à 5,4 cases l'une de l'autre au smoke de Sur table.
+ *
+ * La règle : le point ne se pose QUE sur la case où la rondelle est dessinée. `tenue` vaut `pos` ou rien, jamais une
+ * autre case. Pendant une lecture, la rondelle montrée (`pilote`) dit si quelqu'un la tient ; hors lecture, le porteur du
+ * moteur ne la tient à l'écran que s'il est sur sa case. Ce qui reste — une glissade en cours, entre deux images — c'est
+ * `pointRetenu` qui l'attend. `check_rondelle_vue` juge la règle sur le moteur, sans navigateur.
+ */
+export function rondelleVue(m, pilote = null) {
+  const p = porteur(m), l = libre(m);
+  const pos = pilote || m.ici || l || (p ? { r: p.r, c: p.c } : null);
+  if (!pos) return { pos: null, tenue: null };
+  const tient = pilote ? !!pilote.tenue : !!p && p.r === pos.r && p.c === pos.c;
+  return { pos, tenue: tient ? { r: pos.r, c: pos.c } : null };
+}
 /**
  * Ouvre un match sur table. `A` est TON équipe (elle attaque toujours vers le
  * haut) et `B` l'adversaire ; `onTermine(resultat)` reçoit la feuille à la
@@ -593,7 +612,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      */
     const jeton = grille.querySelector('.t-rondelle-libre-jeton');
     const pilote = pilotes.get('rondelle');
-    const pos = pilote || m.ici || (l || (p ? { r: p.r, c: p.c } : null));
+    // La rondelle dessinée et la case du point : UNE source, `rondelleVue` (plus bas, hors de l'écran, pour le juge).
+    const { pos, tenue: tenueVue } = rondelleVue(m, pilote);
     // Le second toucher pose tout sans glisser (S75) : la position est prise, pas animée.
     const coupe = sansTransition;
     sansTransition = false;
@@ -610,8 +630,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * une lecture, il va à la pièce MONTRÉE sur la case de la rondelle
      * montrée, si quelqu'un la tient (`tenue`) — le gardien qui l'a gelée,
      * le porteur pris hors-jeu —, et à personne pendant qu'elle voyage.
+     * Hors lecture aussi, il ne se pose que LÀ où la rondelle est dessinée (`rondelleVue`, déc. 2026).
      */
-    const tenueVue = pilote ? (pilote.tenue ? pilote : null) : p;
     if (pos) {
       jeton.style.setProperty('--tr', pos.r);
       jeton.style.setProperty('--tc', pos.c);
@@ -1607,7 +1627,18 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     gestesVus = sel && aMoi() && !attente ? gestesDe(sel) : [];
     majGlace();
     // LE PANNEAU de la maquette A sous la glace ; le VOLET (la fiche, le banc des trios, le fil) au deuxième toucher.
-    ecrire($('.t-panneau'), panneau());
+    /*
+     * LA LIGNE NE REMPLACE PLUS LES BOUTONS (déc. 2026). Le panneau s'écrivait d'un bloc : quand le tour adverse finissait
+     * le match, la lecture finie montrait « Voir le résultat » sous la phrase de l'adversaire, puis la fin du tour
+     * remettait la ligne à « Match terminé » — et réécrivait le bouton avec elle, un instant après qu'il était apparu
+     * (le smoke au CI : « Element is not attached to the DOM »). Un doigt qui le touchait à ce moment perdait son toucher.
+     * Deux zones maintenant, chacune réécrite seulement quand SON contenu change : la ligne n'y touche plus.
+     */
+    const pan = $('.t-panneau');
+    if (!pan.querySelector(':scope > .t-pan-jeu')) pan.innerHTML = '<div class="t-pan-ligne"></div><div class="t-pan-jeu"></div>';
+    const [laLigne, leJeu] = panneau();
+    ecrire(pan.querySelector(':scope > .t-pan-ligne'), laLigne);
+    ecrire(pan.querySelector(':scope > .t-pan-jeu'), leJeu);
     $('.t-bas').classList.toggle('ouvert', volet);
     ecrire($('.t-bas'), unites() + fiche() + fil());
     cadrer();
@@ -1756,7 +1787,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     let milieu = '';
     if (m.fini) {
       milieu = vu.fini ? `${m.fusillade ? `<div class="t-barrage">${barrageHtml()}</div>${barrageMot()}` : ''}<div class="t-gestes"><button type="button" class="t-resultat t-evident">Voir le résultat</button></div>` : '';
-      return `${la}${tuiles()}${milieu}`;
+      return [la, `${tuiles()}${milieu}`];
     }
     if (attente) milieu = de();
     else if (aMoi() && sel) {
@@ -1773,7 +1804,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         <button type="button" class="t-volet-btn" aria-expanded="${volet ? 'true' : 'false'}">${sel ? 'Fiche' : 'Banc'}</button>
         <button type="button" class="t-finir${mienEntame ? ' t-evident' : ''}" title="Finir ton tour : ce que tu n'as pas joué est perdu, l'adversaire joue le sien.">Finir mon tour</button>
       </div>`;
-    return `${la}${tuiles()}${milieu}${pied}`;
+    return [la, `${tuiles()}${milieu}${pied}`];
   }
 
   /*

@@ -6555,15 +6555,20 @@ button.rn-carte-p { cursor: pointer; }
 
 /* ---- Les pièces glissent (--tr, --tc), elles ne se téléportent pas ---- */
 .t-pieces { position: absolute; inset: 0; pointer-events: none; }
+/* EN POUR CENT DE LEUR BOÎTE, PAS EN PIXELS DE CASE (déc. 2026). Placées à --tc × --tcell, chacune repartait dans une
+   glissade à SA durée quand la case changeait de taille (le panneau sous la glace qui grandit) : la pièce à 85 ms, la
+   rondelle à 240 ms, et le point du porteur à deux cases de la rondelle. En pour cent, la valeur ne dépend plus de la
+   case : un redimensionnement les déplace d'un coup, ensemble. La boîte d'une pièce fait une case moins 4 px
+   (100 % + 4px = une case) ; celle de la rondelle, une case. `essai_redimension`. */
 .t-jeton {
   position: absolute; top: 2px; left: 2px; width: calc(var(--tcell) - 4px); height: calc(var(--tcell) - 4px);
-  transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell)));
+  transform: translate(calc(var(--tc) * (100% + 4px)), calc(var(--tr) * (100% + 4px)));
   transition: transform 240ms cubic-bezier(0.34, 0.9, 0.4, 1); pointer-events: none; z-index: 2;
 }
 /* La rondelle est là en permanence : cerclée d'or quand elle est libre ; un sifflet la repose d'un coup (.saute). */
 .t-rondelle-libre-jeton {
   position: absolute; top: 0; left: 0; width: var(--tcell); height: var(--tcell);
-  transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell)));
+  transform: translate(calc(var(--tc) * 100%), calc(var(--tr) * 100%));
   transition: transform 240ms cubic-bezier(0.34, 0.9, 0.4, 1); pointer-events: none; z-index: 1;
   display: flex; align-items: center; justify-content: center;
 }
@@ -6588,7 +6593,7 @@ button.rn-carte-p { cursor: pointer; }
 .t-jeton.horsjeu::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px dashed var(--mauvais); }
 .t-jeton.t-essouffle::after, .t-jeton.t-sans-souffle::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--or); transform: rotate(-45deg); }
 .t-jeton.t-sans-souffle::after { border-top-color: var(--mauvais); border-right-color: var(--mauvais); }
-.t-piece.etourdi { opacity: 0.4; transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))) rotate(80deg); }
+.t-piece.etourdi { opacity: 0.4; transform: translate(calc(var(--tc) * (100% + 4px)), calc(var(--tr) * (100% + 4px))) rotate(80deg); }
 .t-piece.jouee { filter: grayscale(0.9); opacity: 0.55; }   /* V37 : elle a joué ce tour-ci */
 /* Le visiteur, quand les deux clubs se ressemblent : un contour en tirets, une forme et pas une couleur (la revue du 21 déc.). */
 .t-camps-proches .t-jeton.sienne { outline: 2px dashed var(--glace-encre); outline-offset: 2px; }
@@ -6597,6 +6602,8 @@ button.rn-carte-p { cursor: pointer; }
 
 /* ---- LE PANNEAU SOUS LA GLACE : la porte du banc (V37, tranche 2 ; docs/maquettes/v37-tour-a.html) ---- */
 .t-panneau { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 8px; border-top: 1px solid var(--filet-2); flex: none; }
+/* La ligne et les boutons s'écrivent à part (la ligne ne remplace plus un bouton) ; la mise en page ne voit pas ces deux zones. */
+.t-pan-ligne, .t-pan-jeu { display: contents; }
 /* La ligne : deux lignes réservées, pour que la glace ne saute pas d'un geste à l'autre. */
 .t-ligne { display: flex; flex-direction: column; gap: 1px; min-height: 38px; padding: 0 4px; }
 /* Deux lignes au plus, jamais coupée au milieu d'un mot : le dé décomposé et la phrase du tour adverse (la revue du 21 déc.). */

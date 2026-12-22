@@ -1,7 +1,9 @@
-# 22 déc. 2026 - Sur table : le point du porteur attend aussi la pièce
+# 22 déc. 2026 — Sur table : une seule rondelle à l'écran
 
-**Une seule rondelle à l'écran à chaque image. Une pièce qui patine vers une rondelle libre la recevait quand le pas tombait, pendant que sa glissade courait encore : son point voyageait avec elle, jusqu'à deux cases de la rondelle (le smoke de Sur table, une fois en cinq, main compris). Le point attend maintenant la glissade de la pièce comme celle de la rondelle.**
+**Une seule rondelle à l'écran, à chaque image. Le point d'or du porteur se séparait de la rondelle pour trois raisons, maintenant fermées : une pièce encore en route vers une rondelle libre, un but qui finit le match (le point restait sur le tireur, la rondelle au fond du filet, main compris), et la glace qui change de taille pendant une glissade.**
 
-- js/plateau.js : `pointRetenu` attend aussi les transitions de la pièce qui porte le point (pas une animation sans fin).
-- La reproduction : `LENT=4 node scripts/smoke_table.mjs` fait glisser les pièces quatre fois plus lentement, la rondelle et les minuteurs à leur vitesse. Rouge sur main (73 images, jusqu'à 6 cases), vert ici (0 écart) ; le CI la passe. La vérification (une case et demie au plus) ne bouge pas.
-- Dix passages du smoke de suite, verts, 0 écart ; deux de plus ralentis, verts. Version 4.300.0.
+- js/plateau.js : `rondelleVue` donne la rondelle dessinée ET la case du point, d'une seule source : le point vaut la case de la rondelle ou rien. `check_rondelle_vue` (200 matchs au moteur) : rouge sur main, 28 fins de match avec le point ailleurs ; vert ici.
+- js/plateau.js : `pointRetenu` attend aussi la glissade de la pièce qui porte le point.
+- style.css : les pièces et la rondelle placées en pour cent de leur boîte, plus en pixels de case ; un redimensionnement les déplace d'un coup, ensemble, au lieu de lancer chacune dans sa glissade (la pièce à 85 ms, la rondelle à 240). `essai_redimension` : rouge avant (13 sur 13 en glissade), vert après (0).
+- js/plateau.js, « Voir le résultat » ne se remplace plus : quand le tour adverse finissait le match, la ligne changeait juste après l'apparition du bouton et le réécrivait avec elle (le CI de #679 : « Element is not attached to the DOM ») ; un doigt pouvait perdre son toucher. La ligne et les boutons s'écrivent maintenant chacun dans sa zone. Le smoke attend une seconde et demie et exige le même bouton, posé une fois.
+- scripts/smoke_table.mjs : `LENT=4` ralentit les glissades des pièces ET de la rondelle (le jeu leur donne la même), les minuteurs à leur vitesse ; rouge sur main sur le défaut d'origine. À vitesse normale, le smoke exige que la rondelle portée et son porteur aient la même glissade, au même instant (l'hypothèse de `LENT`). La vérification (une case et demie au plus) ne bouge pas. Version 4.318.0.
