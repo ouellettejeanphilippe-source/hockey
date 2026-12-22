@@ -31,7 +31,9 @@ const RAPIDES = ['check_glace', 'check_arena_art', 'check_arena_props', 'check_c
   // Les arrêts jouables (V36, tranche 3, docs/refonte-v36-banque-de-cartes.md partie 11), une minute.
   'mesure_main',
   // Le bâton qui feinte le gardien (20 déc. 2026), l'échappée à l'humain simulé, six secondes.
-  'mesure_maniement'];
+  'mesure_maniement',
+  // Les accords que la revue du 82-0 a relevés (21 déc. 2026), une seconde.
+  'check_accords'];
 const liste = process.argv.slice(2).length ? process.argv.slice(2) : RAPIDES;
 let echecs = 0;
 for (const nom of liste) {

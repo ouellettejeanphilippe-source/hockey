@@ -60,6 +60,8 @@ name: Vérifier
 #   smoke_table     le même, en mode bonus : le tournoi, le plateau, un match
 #                   joué geste par geste, le bilan
 #   check_hauteur   un choix en cartes (ton identité) tient en un écran
+#   essai_820       le 82-0 relu : le format d'un mode ne déteint pas sur l'autre, « Ce choix … au plus »,
+#                   les sigles de la fiche au toucher, la virgule
 #   essai_arret     l'arrêt du match à cartes et sa glace (V36) : rien d'écrit sur le jeu
 #   essai_glisser   l'arrêt au doigt : un glissement sur la rangée ne choisit ni ne joue une carte
 #   essai_tour      l'écran du tour de Sur table (V37, la maquette A) : rien d'écrit sur la
@@ -73,6 +75,8 @@ name: Vérifier
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
 #   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
+#   essai_glace_feuille Sur glace au doigt : la pause sans touches, les homonymes distincts, le bâton au pixel
+#   check_glace_feuille Sur glace : chaque but a son marqueur, la première étoile d'un gardien qui a volé le match
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -220,6 +224,13 @@ jobs:
         if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_glace.mjs
 
+      # La feuille de match de Sur glace dit vrai (la revue du 21 déc. 2026) : douze matchs de l'IA ; chaque but a son marqueur
+      # (dans son propre filet, le dernier attaquant qui l'a touchée), la première étoile ne va à un gardien que s'il a volé le
+      # match. Deux minutes.
+      - name: La feuille de match de Sur glace
+        if: needs.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/check_glace_feuille.mjs
+
       # Le banc qui compte (V29, tranche 1) : les tables des pièces, le compte de tes signés, la marche et son
       # facteur, le produit borné par canal, le banc adverse des séries, puis chaque pièce en paires sur les mêmes
       # dés (rien sous son premier seuil, notée aux trois périodes). Sans la valeur de chaque marche (quelques
@@ -339,6 +350,12 @@ jobs:
       - name: Un choix tient en un écran
         run: node scripts/check_hauteur.mjs http://localhost:8000
 
+      # Le 82-0 relu (la revue du 21 déc. 2026) : un Sur table en Express n'ouvre plus le 82-0 en Express, « Ce choix » dit « au plus »,
+      # chaque sigle de la fiche se touche, aucun nombre à point. Une demi-minute.
+      - name: Le 82-0 relu
+        if: needs.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/essai_820.mjs http://localhost:8000
+
       # L'arrêt et la glace du match à cartes (V36, docs/refonte-v36-main-lisible.md ; JP, 18 déc. 2026 : *pas de texte par dessus le jeu*) :
       # le direct suivi d'un arrêt à l'autre à trois tailles, rien d'écrit sur la patinoire ni par-dessus, la ligne dessous qui parle. Une minute.
       - name: L'arrêt et la glace, à l'écran
@@ -403,6 +420,11 @@ jobs:
       # sa pointe, au processeur ×1 puis ralenti ×4 et ×6 ; la saccade de sa vitesse à l'écran d'une image à l'autre. Une minute et demie.
       - name: Sur glace est fluide
         run: node scripts/essai_glace_fluide.mjs http://localhost:8000
+
+      # Ce qui est faux à l'écran de Sur glace, au doigt (la revue du 21 déc. 2026) : la pause parle au doigt (aucune touche de
+      # clavier ni de manette), deux homonymes s'écrivent autrement (les Sedin, les Niedermayer), le bâton est au pixel. Une minute.
+      - name: Sur glace dit vrai au doigt
+        run: node scripts/essai_glace_feuille.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

@@ -422,5 +422,5 @@ export function glaceDuMatchHtml(f, { couleurs }) {
   const pts = evs.map(e => ({ e, pos: positionDuTir(e) }));
   const dot = ({ e, pos }) => `<circle class="gl-pt fixe ${e.cote === 'A' ? 'a' : 'b'}${e.type === 'but' ? ' but' : ''}" cx="${pos.x}" cy="${pos.y}" r="${rayon(e)}"/>`;
   const svg = patinoireSvg().replace('<g class="gl-tirs"></g>', `<g class="gl-tirs">${pts.map(dot).join('')}</g>`);
-  return `<div class="som-glace" style="--gl-a:${couleurs.A};--gl-b:${couleurs.B}">${svg}<div class="gl-dit">${evs.length} tirs · un gros point est un but · emplacements illustratifs</div></div>`;
+  return `<div class="som-glace" style="--gl-a:${couleurs.A};--gl-b:${couleurs.B}">${svg}<div class="gl-dit">${evs.length} tir${evs.length > 1 ? 's' : ''} · un gros point est un but · emplacements illustratifs</div></div>`;
 }
