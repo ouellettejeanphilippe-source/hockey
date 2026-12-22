@@ -5566,3 +5566,20 @@ JP : *boutons deplacables et peuvent changer d'action, redimensionnable*, avant 
 **Pas fait, à demander à JP : les deux contextes séparément.** Donner à un même rond une action avec la rondelle et une autre sans elle se ferait (une table par contexte plutôt qu'un échange de places), mais l'écran demanderait une deuxième rangée d'actions. Surtout, un Tir tenu dont le contexte change en cours d'appui (la rondelle arrive pendant le harpon) deviendrait ambigu. Le reste en attend sa réponse.
 
 **Les preuves.** `essai_glace_boutons` (neuf, dans `verifier.yml`) envoie de vrais touchers au protocole de l'appareil, à 390 × 844 puis 844 × 390. Rouge sur main (« Placer les boutons » n'existe pas), vert après : 22 vérifications. Il couvre le glisser, la taille et sa borne de 44 px, l'échange, les limites (un autre rond, hors de l'écran, la pause, le radar, la barre du nom), le match figé, la rotation, le rechargement, une valeur abîmée, et un toucher sur le rond Tir déplacé puis réassigné qui fait son geste. Sur cette machine, un rouge sur l'échange en huit passages, pas reproduit ; l'essai dit ce qu'il y avait sous le doigt, pour qu'un rouge s'explique seul.
+## Sur glace, le dessin lisse des joueurs, en essai (22 déc. 2026)
+
+JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en dessin animé lisse, D en 3D) : *Le b est le mieux à date*. Sur le contraste avec la glace, qui reste en pixels : *je préfère que ça jure et que ça anime clair*. Puis : *Essaie b*. Le critère est donc la clarté du mouvement à la taille du téléphone, pas l'accord avec le décor.
+
+**Ce qui est fait.** Un réglage aux commandes de la pause, « Dessin des joueurs : Pixels / Lisse (essai) », gardé dans `choix.lisse`. Pixels reste d'office, et rien du dessin lisse ne se charge sans le réglage. Le module js/glace-lisse.js choisit l'image d'après la pose que l'écran demande déjà (`poseDe`) ; il ne touche ni à la physique, ni à l'IA, ni au hasard, ni à la durée d'un geste.
+
+**Les choix.**
+- Un seul fichier de planches pour tous les clubs (`data/glace-lisse.bin`, des numéros de matière), teint par club dans la page. Un club presque noir est éclairci : ses bras se perdaient dans le contour.
+- Huit vues dessinées en droitier ; un gaucher est le miroir de la vue d'en face.
+- Le bâton n'est pas dans l'image quand la lame compte : il se trace des gants à la lame du moteur. L'élan, le suivi, la chute et la fête ont le leur dessiné.
+- La foulée a seize images et suit `s.foulee` du moteur. L'image du contact tombe à l'instant où la rondelle part.
+- Un coup de frein de moins de 60 ms ne casse pas la foulée ; par terre, il garde la vue de sa chute. Les deux clignotaient.
+- Le gardien et l'arbitre restent en pixels.
+
+**Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
+
+**Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
