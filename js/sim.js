@@ -6014,6 +6014,16 @@ export function bilanLigue(L) {
  * Le générateur de la ligue reste ensuite en place — les séries jouées par un
  * script de mesure continuent la même suite, comme avant.
  */
+/*
+ * LES BUTS D'UN MATCH JOUÉ, TELS QUE LE CLASSEMENT LES COMPTE : sans le but des tirs de barrage, qui fait gagner sans
+ * qu'aucun joueur ne l'ait marqué (`playGame`, `sansTB`). L'en-tête du 82-0 lisait le pointage brut : « +87 buts » au-dessus
+ * d'un bilan « Diff +88 » (la revue du 21 déc. 2026). Une seule règle, pour l'en-tête comme pour le bilan.
+ */
+export function butsAuClassement(m) {
+  const tb = m && m.feuille && m.feuille.fusillade ? m.feuille.fusillade.gagnant : null;
+  return { A: m.gfA - (tb === 'A' ? 1 : 0), B: m.gfB - (tb === 'B' ? 1 : 0) };
+}
+
 export function simulateLeague(teams, games = 82, opts = {}) {
   const L = jouerJusqua(creerLigue(teams, games, opts), Infinity);
   hasard = L.rng;
