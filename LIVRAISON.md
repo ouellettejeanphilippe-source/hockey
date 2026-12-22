@@ -58,7 +58,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **Trois maquettes d'un habillage télé** (docs/glace-immersion.md) : JP prend le tableau de A et les menus de C, plus carrés ; la planche finale est faite, avec la vraie carte du joueur.
 - [x] **Le tableau et le but** (4.307.0) : une rangée par club, son écusson ; au but, l'image recule et montre la vraie carte du marqueur, son total, ses passeurs, le pointage ; la reprise plus courte ; les casquettes au tour du chapeau d'un local — js/glace-tele.js, `check_tele`, `essai_glace_but`. Corrigé en 4.310.0 : le toucher qui passe la carte ne met plus le match en pause, les noms longs tiennent.
 - [x] **Le travail d'une image** (4.321.0) : en Pixels, 217 rectangles au lieu de 1 159 debout, presque plus de canevas fabriqué en plein jeu, la carte du but prête sous la glace — js/sur-glace.js, `essai_glace_travail`.
-- [x] **La télé** (4.324.0) : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés et leur réglage — js/glace-encadres.js, js/glace-tele.js ; `check_encadres`, `essai_glace_encadres`. JP les juge au téléphone.
+- [x] **La télé** (4.327.0) : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés et leur réglage — js/glace-encadres.js, js/glace-tele.js ; `check_encadres`, `essai_glace_encadres`. JP les juge au téléphone.
 - [ ] **Les écrans autour** (avant-match, entracte, pause, sommaire), après #657.
 - [ ] Un défaut de la carte, dans tout le jeu : « Van Boxmeer » s'y coupe en « John Van / BOXMEER » (`cartonDe`, js/repechage.js, prend le dernier mot pour le nom de famille).
 
