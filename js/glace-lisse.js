@@ -8,7 +8,7 @@
  * octet par pixel : un seul fichier pour tous les clubs, teint ici. Tout y est dessiné droitier, en huit vues ; un gaucher est
  * le miroir de la vue d'en face. Le bâton n'y est pas dans la plupart des gestes : on le trace des gants à la lame DU MOTEUR.
  */
-export const MATIERES = ['peau', 'visiere', 'botte', 'event', 'porte', 'acier', 'manche', 'ruban', 'pli', 'chandail', 'bas', 'blanc', 'pantalon', 'casque', 'gant', 'lisere'];
+export const MATIERES = ['peau', 'visiere', 'botte', 'event', 'porte', 'acier', 'manche', 'ruban', 'pli', 'chandail', 'bas', 'blanc', 'pantalon', 'casque', 'gant', 'lisere', 'epaule', 'ecusson'];
 export const INDICES = { encre: 120, fonce: 121, traine: [122, 123] };
 export const VUES = ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'];   // dans l'ordre des directions de l'écran (0 = la droite, puis horaire)
 const CASE = 320, APPUI = [160, 200], PAR_METRE = 3.9;   // la case d'une planche, les patins dedans, sa taille en m de glace
@@ -24,18 +24,34 @@ const lum = ([r, v, b]) => (0.3 * r + 0.59 * v + 0.11 * b) / 255;
 /* Une couleur de club en trois tons : l'ombre tire vers le bleu nuit, le clair vers le blanc ; un blanc s'ombre plus pâle. Un
    chandail presque noir monte : l'encre du contour et les bras s'y perdaient. */
 const tons = h => { let c = rvb(h), l = lum(c); if (l < 0.2) { c = vers(c, [122, 134, 170], 0.3 * (1 - l / 0.2) + 0.06); l = lum(c); } return [vers(c, l > 0.75 ? [96, 116, 170] : [16, 12, 44], l > 0.75 ? 0.42 : 0.38), c, vers(c, [255, 255, 255], l < 0.24 ? 0.3 : 0.22)]; };
-/* La palette d'un club : quatre octets par numéro. `club` : { bg, epaule, casque, pantalon } en hexadécimal. */
+/*
+ * LA TENUE (JP, 22 déc. 2026 : « Fusionne, puis corrige » ; Boston était presque tout jaune). Le club a une couleur et une
+ * SECONDE couleur (`club.seconde`, le liseré du bandeau) : elle prend les larges bandes et l'écusson ; pâle, elle
+ * prend aussi les épaules ; foncée, la culotte, le casque et les gants, comme sur la glace (Boston, Chicago, Montréal). Une seconde trop proche de la
+ * première (Toronto, Detroit) cède au blanc. En blanc, le
+ * chandail et ses épaules sont blancs (des épaules de couleur, vues de face et penchées, cachaient tout le blanc : Edmonton en
+ * blanc passait pour Vancouver) et les deux couleurs font le reste.
+ */
+const BLANC = '#f6f5f2', NUIT = '#26304e';
+const loin = (a, b) => Math.hypot(...rvb(a).map((v, i) => v - rvb(b)[i])) / 441;   // 0 pareil, 1 noir contre blanc
+const CULOTTE_VIVE = new Set(['NYR', 'COL']);   // leur culotte est de la seconde couleur, même plus pâle que le chandail
+export function tenueLisse(club) {
+  const enBlanc = !!club.club, une = club.club || club.bg, dite = club.seconde || club.epaule, deux = dite && loin(une, dite) > 0.22 ? dite : lum(rvb(une)) > 0.6 ? NUIT : BLANC;
+  const sombre = lum(rvb(deux)) < 0.2, culotte = sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon;
+  const bande = enBlanc ? une : deux, fond = enBlanc ? club.bg : une;
+  const filet = [enBlanc ? deux : BLANC, BLANC, NUIT, une].find(c => loin(c, bande) > 0.22 && loin(c, fond) > 0.15) || une;
+  return { chandail: fond, bas: fond, blanc: bande, lisere: filet, epaule: !enBlanc && !sombre ? bande : fond, ecusson: bande, pantalon: culotte, casque: sombre ? deux : une, gant: sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon };
+}
+/* La palette d'un club : quatre octets par numéro. `club` : { bg, epaule, casque, pantalon, seconde, club, code }, en hexadécimal. */
 export function paletteLisse(club) {
   const p = new Uint8ClampedArray(128 * 4), met = (i, c, a = 255) => p.set([...c, a], i * 4);
-  const ecart = Math.abs(lum(rvb(club.epaule)) - lum(rvb(club.bg)));
-  const bande = ecart > 0.18 ? club.epaule : lum(rvb(club.bg)) > 0.5 ? '#26304e' : '#f6f5f2';   // la bande se détache toujours du chandail
-  const eq = { chandail: club.bg, bas: club.bg, blanc: bande, pantalon: club.pantalon, casque: club.casque, gant: club.casque, lisere: bande };
+  const eq = tenueLisse(club);
   MATIERES.forEach((m, i) => {
     const t = eq[m] ? tons(eq[m]) : COMMUNES[m].map(rvb);
     t.forEach((c, k) => { met(1 + i * 3 + k, c); met(1 + (i + MATIERES.length) * 3 + k, vers(c, [24, 24, 56], 0.44)); });   // la jambe du fond, enfoncée
   });
-  tons(club.casque).forEach((c, k) => met(1 + MATIERES.indexOf('event') * 3 + k, vers(c, [16, 12, 44], 0.45)));   // les évents : l'ombre du casque (noirs sur un casque jaune, on lisait des yeux)
-  met(INDICES.encre, rvb(ENCRE)); met(INDICES.fonce, vers(rvb(club.bg), [16, 12, 44], 0.62));
+  tons(eq.casque).forEach((c, k) => met(1 + MATIERES.indexOf('event') * 3 + k, vers(c, [16, 12, 44], 0.45)));   // les évents : l'ombre du casque (noirs sur un casque jaune, on lisait des yeux)
+  met(INDICES.encre, rvb(ENCRE)); met(INDICES.fonce, vers(rvb(eq.chandail), [16, 12, 44], 0.62));
   met(INDICES.traine[0], [150, 182, 220], 130); met(INDICES.traine[1], [200, 220, 244], 190);
   return p;
 }
@@ -55,7 +71,7 @@ export async function lirePlanches(reponse) {
 
 /* ---------- quelle image ---------- */
 export const TEMPS = {   // ms, chaque image ; la première commence à l'instant où la rondelle part
-  frappe: [60, 45, 60, 85], poignet: [50, 65, 105], passe: [60, 100], tombe: [70, 70],
+  frappe: [60, 45, 60, 85], poignet: [50, 65, 105], passe: [60, 100], tombe: [90, 80], contact: [120, 130], encaisse: [110, 110],
 };
 const CHARGE = [0.1, 0.25, 0.42, 0.65];   // la part de la charge où l'élan change d'image
 const dansLeTemps = (T, t) => { let k = 0; while (k < T.length && t >= T[k]) t -= T[k++]; return k; };
@@ -66,6 +82,19 @@ const CADENCE = 1.3;   // les tours par seconde de la foulée qui se finit, quan
 const memoire = new WeakMap();   // ce que le dessin retient d'un patineur : la phase montrée, sa direction (le moteur n'en sait rien)
 const memo = s => { let m = memoire.get(s); if (!m) memoire.set(s, m = { u: null, t: 0 }); return m; };
 /*
+ * LE SENS DU VIRAGE MONTRÉ ('D', 'G', '' tout droit). Le moteur hésite au bord d'un virage, d'une image à l'autre : le dessin
+ * attend `TENUE` ms avant de se coucher, un peu plus avant de se redresser, et repasse debout entre deux virages contraires.
+ */
+const TENUE = { couche: 70, redresse: 130, frein: 100 };
+function sensMontre(m, veut, now) {
+  if (m.sens === undefined || now - m.vu > 250) { m.sens = m.veut = veut; m.depuis = now; }
+  m.vu = now;
+  if (veut !== m.veut) { m.veut = veut; m.depuis = now; }
+  if (m.sens && veut && veut !== m.sens && now - m.depuis >= TENUE.couche) { m.sens = ''; m.depuis = now; }
+  if (veut !== m.sens && now - m.depuis >= (veut ? TENUE.couche : TENUE.redresse)) m.sens = veut;
+  return m.sens;
+}
+/*
  * L'image d'un patineur : { nom, main }. `pose` est celle du dessin en pixels (`poseDe`), qui dit le geste ; les temps fins
  * se lisent de `s`. Un geste qu'on ne connaît pas prend le repos : jamais un trou.
  */
@@ -75,12 +104,23 @@ export function imageLisse(s, pose, now, pleineCharge) {
   const foulee = s.foulee ?? (temps - 0.5) / 8, depuis = t0 => (t0 ? now - t0 : (temps - 1) * 100);   // une reprise gardée sans ces temps : ceux de la pose
   const envers = (s.lat ?? 0) * main < -0.1, coule = v > 1 && s.vx * Math.cos(s.cap) + s.vy * Math.sin(s.cap) < -0.3 * v;
   const nom = (() => {
-    if (geste === 'freinage' && m.u !== null && a.frein && now - a.frein < 60) return envers ? 'revers' + Math.floor(m.u * 8) : 'foulee' + Math.floor(m.u * 16);   // un coup de frein d'une image ou deux ne fait pas sauter la foulée
-    if (geste === 'patin' || geste.startsWith('virage')) {
-      if (geste !== 'patin' && !temps) return 'virage' + cote(geste[6], main) + '2';   // il tourne sans pousser : la courbe tenue
+    if (!s.auSol && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse) return 'encaisse' + Math.min(1, dansLeTemps(TEMPS.encaisse, now - a.encaisse));   // frappé, resté debout
+    if (!s.auSol && a.contact && now - a.contact < 250 && now >= a.contact) return 'epaule' + (now - a.contact < TEMPS.contact[0] ? 1 : 2);   // le coup se lit au vrai contact, tenu
+    if (geste === 'freinage' && m.u !== null && a.frein && now - a.frein < 60) return m.sens ? 'virage' + cote(m.sens, main) + Math.floor(m.u * 8 + 1e-6) % 8 : envers ? 'revers' + Math.floor(m.u * 8) : 'foulee' + Math.floor(m.u * 16);   // un coup de frein d'une image ou deux ne fait pas sauter la foulée, ni la courbe
+    if (geste !== 'freinage' && m.freinDe) {   // montré, l'arrêt se tient `TENUE.frein` ms : une image ou deux ne faisaient qu'un tressaut
+      if (now - m.freinDe < TENUE.frein && now >= m.freinDe && /^(patin|virage|glisse)/.test(geste)) return m.frein;
+      m.freinDe = 0;
+    }
+    const enCourbe = geste.startsWith('virage'), coulee = geste === 'glisse' || (geste === 'repos' && v > 0.5), sens = enCourbe || geste === 'patin' || coulee ? sensMontre(m, enCourbe ? geste[6] : '', now) : '';
+    if (sens && !coule && (coulee || (enCourbe && !temps))) {   // il tourne sans pousser : la jambe finit son geste, puis la courbe tenue
+      const u = m.u ?? 0.25, but = Math.ceil((u - 0.25) * 2 - 1e-6) / 2 + 0.25;
+      m.u = tour(Math.min(but, u + Math.min(0.1, Math.max(0, now - m.t) / 1000) * CADENCE)); m.t = now;
+      return 'virage' + cote(sens, main) + Math.floor(m.u * 8 + 1e-6) % 8;
+    }
+    if (geste === 'patin' || enCourbe) {
       const u = m.u = tour(foulee + PHASE), huit = Math.floor(u * 8 + 0.5) % 8;
       m.t = now;
-      return coule ? 'recule' + huit : geste !== 'patin' ? 'virage' + cote(geste[6], main) + huit : envers ? 'revers' + huit : 'foulee' + Math.floor(u * 16 + 0.5) % 16;
+      return coule ? 'recule' + huit : sens ? 'virage' + cote(sens, main) + huit : envers ? 'revers' + huit : 'foulee' + Math.floor(u * 16 + 0.5) % 16;
     }
     const u = m.u; m.u = null;
     if (geste === 'glisse' || geste === 'repos') {
@@ -96,11 +136,11 @@ export function imageLisse(s, pose, now, pleineCharge) {
     if (geste === 'recoit') return 'recoit' + (temps - 1);
     if (geste === 'epaule') return 'epaule' + (temps - 1);
     if (geste === 'echec') return 'epaule1';
-    if (geste === 'freinage') return 'freine' + (temps - 1);
+    if (geste === 'freinage') { if (!m.freinDe) m.freinDe = now; return m.frein = 'freine' + (temps - 1); }
     if (geste === 'tombe' || geste === 'chute' || geste === 'releve') {
       if (s.couche > 0) return 'couche0';
       const k = a.tombe ? dansLeTemps(TEMPS.tombe, now - a.tombe) : 2;
-      return k < 2 ? 'tombe' + k : now - (a.tombe || 0) < 210 ? 'tombe2' : s.auSol < 0.2 ? 'releve1' : s.auSol < 0.45 ? 'releve0' : 'couche0';
+      return k < 2 ? 'tombe' + k : now - (a.tombe || 0) < 240 ? 'tombe2' : s.auSol < 0.2 ? 'releve1' : s.auSol < 0.45 ? 'releve0' : 'couche0';
     }
     if (geste === 'leve') return 'releve2';
     if (geste === 'harpon') return 'harpon' + (s.harpon > 0.08 ? 0 : 1);
@@ -198,6 +238,20 @@ function peintreLisse(images, pleineCharge) {
         trait(9, ENCRE, haut, bas, talon); trait(11, ENCRE, talon, bout);
         trait(4, BATON.manche, haut, bas, talon); trait(6, BATON.lame, talon, bout);
         if (t.devant) poser(t.devant);
+      }
+      cx.restore();
+    },
+    /* Le choc : des traits d'encre autour des deux corps, dessinés AVANT eux ; en pixels, l'éclat cachait le contact. `t` : 0 à 1. */
+    choc(cx, p, t, k, accent) {
+      cx.save(); cx.lineCap = 'round'; cx.globalAlpha = Math.min(1, 2 * (1 - t));
+      for (const [l, c] of [[0.17, ENCRE], [0.09, accent]]) {
+        cx.strokeStyle = c; cx.lineWidth = l * k * (1 - 0.6 * t);
+        cx.beginPath();
+        for (let i = 0; i < 9; i++) {
+          const a = i * 2 * Math.PI / 9 + 0.2, long = i % 2 ? 0.3 : 0.55, r = (1.05 + 0.45 * t) * k, R = r + long * k * (1 - t);
+          cx.moveTo(p.x + Math.cos(a) * r, p.y - 0.5 * k + Math.sin(a) * r * 0.85); cx.lineTo(p.x + Math.cos(a) * R, p.y - 0.5 * k + Math.sin(a) * R * 0.85);
+        }
+        cx.stroke();
       }
       cx.restore();
     },
