@@ -185,14 +185,14 @@ function profilMesure(p) {
     const svLigue = 1 - (pctTir || 10.5) / 100;
     const ecart = ((p.sv ?? svLigue) - svLigue) * 1000;
     return `<div class="profil-grid">
-      ${cell('ARRÊTS', (ecart >= 0 ? '+' : '') + ecart.toFixed(1), `Millièmes d'arrêts au-dessus de sa ligue en ${p.s} (${(svLigue * 1000).toFixed(0)}).`)}
-      ${cell('CHARGE', ((p.sa || 0) / gp).toFixed(1), 'Lancers vus par match.')}
+      ${cell('ARRÊTS', (ecart >= 0 ? '+' : '') + ecart.toFixed(1).replace('.', ','), `Millièmes d'arrêts au-dessus de sa ligue en ${p.s} (${(svLigue * 1000).toFixed(0)}).`)}
+      ${cell('CHARGE', ((p.sa || 0) / gp).toFixed(1).replace('.', ','), 'Lancers vus par match.')}
       ${cell('DÉPARTS', p.gp, 'Matchs joués — un partant se reconnaît autant à sa charge qu\'à son pourcentage.')}
     </div>`;
   }
 
   const est_D = p.p === 'D';
-  const r = (x) => x.toFixed(2);
+  const r = (x) => x.toFixed(2).replace('.', ',');
   const vol = (p.sh || 0) / gp / (est_D ? (shD || 1.35) : (shF || 1.75));
   const dur = (p.pim || 0) / gp / (pimF || 0.90);
 
@@ -209,7 +209,7 @@ function profilMesure(p) {
   <div class="profil-grid">
     ${m ? cell('DIFFÉRENTIEL', pmMatch(m.diff82, 82), `Son +/- par match, corrigé à moitié de celui de son club — un bon joueur d'un mauvais club n'est pas puni deux fois.`) : ''}
     ${m && m.dn82 != null ? cell('DÉSAVANTAGE', Math.round(m.dn82), `Points en désavantage numérique par 82 matchs : qui tue les punitions.`) : ''}
-    ${p.toi ? cell('MINUTES', `${p.toiE ? '≈ ' : ''}${Number(p.toi).toFixed(1)}`, p.toiE ? 'Temps de glace par match, en minutes, estimé : la ligue ne le comptait pas avant 1997-98.' : 'Temps de glace par match, en minutes.') : ''}
+    ${p.toi ? cell('MINUTES', `${p.toiE ? '≈ ' : ''}${Number(p.toi).toFixed(1).replace('.', ',')}`, p.toiE ? 'Temps de glace par match, en minutes, estimé : la ligue ne le comptait pas avant 1997-98.' : 'Temps de glace par match, en minutes.') : ''}
     ${cell('PUN / MATCH', r(dur), `Minutes de punition par match, sur le régulier moyen de ${p.s} : c'est ce qui décide de ses punitions${p.ht != null ? ` · ${p.ht} mises en échec par match` : ''}.`)}
   </div>`;
 }
@@ -370,7 +370,7 @@ function grilleSim(p, S) {
       + cellStat('ARR', S.SV || 0) + cellStat('TIRS', S.SA || 0) + (S.DQ === undefined ? '' : cellStat('DQ', S.DQ));
   }
   return cellStat('PJ', S.GP || 0) + cellStat('B', S.G || 0) + cellStat('A', S.A || 0) + cellStat('PTS', S.PTS || 0, true)
-    + cellStat('PTS/M', S.GP ? ((S.PTS || 0) / S.GP).toFixed(2) : '—') + cellStat('+/M', pmMatch(S.PM || 0, S.GP || 0))
+    + cellStat('PTS/M', S.GP ? ((S.PTS || 0) / S.GP).toFixed(2).replace('.', ',') : '—') + cellStat('+/M', pmMatch(S.PM || 0, S.GP || 0))
     + cellStat('PUN', S.PIM || 0) + cellStat('L', S.SH || 0) + cellStat('%', S.SH ? (100 * (S.G || 0) / S.SH).toFixed(1) : '—')
     + (S.PPG === undefined ? '' : cellStat('BAN', S.PPG)) + (S.Inj ? cellStat('RATÉS', S.Inj) : '')
     // Oct. 2026 : ce que les feuilles comptent de plus (les compteurs sim* d'une saison d'un coup ne les ont pas).
@@ -431,9 +431,9 @@ export function showPlayerModal(p, opts = {}) {
   // LE DÉTAIL SE REPLIE (S71) : le profil mesuré, le temps de glace, les
   // mises en échec, les mises au jeu — là pour qui les cherche.
   // Le reste de sa vraie saison (1.0, C2 : le MJ % ne joue pas dans la saison ; il est parti), au verso avec ses saisons.
-  const reste = p.p === 'G' ? [] : [['PTS/M', st.ppgStr], ['TG/M', p.toi ? `${p.toiE ? '≈ ' : ''}${Number(p.toi).toFixed(1)}` : '—'], ...(p.ht != null ? [['MÉ/M', p.ht]] : []),
+  const reste = p.p === 'G' ? [] : [['PTS/M', virgule(st.ppgStr)], ['TG/M', p.toi ? `${p.toiE ? '≈ ' : ''}${virgule(Number(p.toi).toFixed(1))}` : '—'], ...(p.ht != null ? [['MÉ/M', virgule(p.ht)]] : []),
     // Ce que la ligue compte depuis 2005-06 (les blocs, les vols, les revirements) et 2009-10 (les punitions tirées) ; rien avant, jamais l'estimation du moteur.
-    ...(p.bl != null ? [['BL/M', p.bl]] : []), ...(p.tk != null ? [['VOL/M', p.tk]] : []), ...(p.gv != null ? [['REV/M', p.gv]] : []), ...(p.pd != null ? [['PT/M', virgule(Number(p.pd).toFixed(2))]] : [])];
+    ...(p.bl != null ? [['BL/M', virgule(p.bl)]] : []), ...(p.tk != null ? [['VOL/M', virgule(p.tk)]] : []), ...(p.gv != null ? [['REV/M', virgule(p.gv)]] : []), ...(p.pd != null ? [['PT/M', virgule(Number(p.pd).toFixed(2))]] : [])];
   // 1.0 (J2-5) : au bureau, la colonne de droite était vide sous deux lignes ; le détail s'y ouvre de lui-même.
   const cotes = lesCotes(p);
   const coteHtml = cotes ? `<div class="section-label">Ses cotes sur 20, dans sa saison</div><div class="radar-boite">${radarHtml(cotes)}</div>` : '';
@@ -784,7 +784,7 @@ function showTeamModal(t, mode = 'saison') {
     <td class="left"><div class="team-cell">${lienJoueur(p, t, mode, `<span>${esc(p.n)}</span>`)}</div></td>
     <td class="sub-cell">G</td>
     <td class="stat">${S.GP || 0}</td><td class="stat heros">${S.W || 0}</td><td class="stat">${S.L || 0}</td><td class="stat">${S.OTL || 0}</td>
-    <td class="stat">${((S.GA || 0) / Math.max(1, S.GP || 1)).toFixed(2)}</td><td class="stat">${S.SA ? pct3(S.SV / S.SA) : '—'}</td>
+    <td class="stat">${((S.GA || 0) / Math.max(1, S.GP || 1)).toFixed(2).replace('.', ',')}</td><td class="stat">${S.SA ? pct3(S.SV / S.SA) : '—'}</td>
     <td class="stat">${S.SO || 0}</td></tr>`;
 
   const journal = mode === 'series' ? (t.poJournal || []) : (t.journal || []);

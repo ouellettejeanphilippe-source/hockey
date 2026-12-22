@@ -227,7 +227,7 @@ const PALMARES = [
   { cle: 'points', titre: 'Pointeurs', cols: ['PJ', 'B', 'A', 'PTS'], heros: 3,
     vals: S => [S.GP, S.G, S.A, `<b>${S.PTS}</b>`] },
   { cle: 'buts', titre: 'Buteurs', cols: ['PJ', 'B', 'L', '%'], heros: 1,
-    vals: S => [S.GP, `<b>${S.G}</b>`, S.SH || 0, S.SH ? (100 * S.G / S.SH).toFixed(1) : '—'] },
+    vals: S => [S.GP, `<b>${S.G}</b>`, S.SH || 0, S.SH ? (100 * S.G / S.SH).toFixed(1).replace('.', ',') : '—'] },
   { cle: 'passes', titre: 'Passeurs', cols: ['PJ', 'A', 'PTS'], heros: 1,
     vals: S => [S.GP, `<b>${S.A}</b>`, S.PTS] },
   { cle: 'plusmoins', titre: 'Différentiel', cols: ['PJ', 'PTS', '+/M'], heros: 2,
@@ -237,7 +237,7 @@ const PALMARES = [
   { cle: 'punitions', titre: 'Punitions', cols: ['PJ', 'PTS', 'PUN'], heros: 2,
     vals: S => [S.GP, S.PTS, `<b>${S.PIM || 0}</b>`] },
   { cle: 'moyenne', titre: 'Gardiens · MBA', cols: ['PJ', 'V', 'BL', 'MBA'], heros: 3,
-    vals: S => [S.GP, S.W, S.SO, `<b>${(S.GA / Math.max(1, S.GP)).toFixed(2)}</b>`] },
+    vals: S => [S.GP, S.W, S.SO, `<b>${(S.GA / Math.max(1, S.GP)).toFixed(2).replace('.', ',')}</b>`] },
   { cle: 'arrets', titre: 'Gardiens · %ARR', cols: ['PJ', 'ARR', 'TIRS', '%ARR'], heros: 3,
     vals: S => [S.GP, S.SV || 0, S.SA || 0, `<b>${S.SA ? pct3(S.SV / S.SA) : '—'}</b>`] },
   { cle: 'victoires', titre: 'Gardiens · victoires', cols: ['PJ', 'V', 'D', 'BL'], heros: 1,
@@ -445,7 +445,7 @@ function voletNiveau(teams, reelles) {
     : nivMoyen >= 0.48 ? 'Une ligue ordinaire : tes adversaires valaient la moyenne de leur époque.'
     : 'Une ligue TENDRE : beaucoup de tes adversaires perdaient pour vrai.';
 
-  const signe = x => `${x >= 0 ? '+' : ''}${x.toFixed(1)}`;
+  const signe = x => `${x >= 0 ? '+' : ''}${x.toFixed(1).replace('.', ',')}`;
   const parEcart = lignes.slice().sort((a, b) => b.ecart - a.ecart);
 
   return `
@@ -462,8 +462,8 @@ function voletNiveau(teams, reelles) {
     <div class="result-section">
       <h3>Ton calendrier</h3>
       <div class="niv-tuiles">
-        <div class="niv-tuile"><span class="k">Points moyens de tes adversaires</span><b>${moi.sos.toFixed(1)}</b></div>
-        <div class="niv-tuile"><span class="k">La ligue</span><b>${sosMoyen.toFixed(1)}</b></div>
+        <div class="niv-tuile"><span class="k">Points moyens de tes adversaires</span><b>${moi.sos.toFixed(1).replace('.', ',')}</b></div>
+        <div class="niv-tuile"><span class="k">La ligue</span><b>${sosMoyen.toFixed(1).replace('.', ',')}</b></div>
         <div class="niv-tuile"><span class="k">Calendrier le plus dur</span><b>${rangSos}<small>/${lignes.length}</small></b></div>
       </div>
       <p class="series-legende">La moyenne des points des clubs que tu as <strong>vraiment rencontrés</strong> — dans une ligue de ${lignes.length}, personne ne joue le même calendrier.</p>
@@ -473,7 +473,7 @@ function voletNiveau(teams, reelles) {
       <h3>Ce que tes buts méritaient</h3>
       <div class="niv-tuiles">
         <div class="niv-tuile"><span class="k">Points obtenus</span><b>${moi.t.PTS}</b></div>
-        <div class="niv-tuile"><span class="k">Points attendus</span><b>${moi.attendu.toFixed(1)}</b></div>
+        <div class="niv-tuile"><span class="k">Points attendus</span><b>${moi.attendu.toFixed(1).replace('.', ',')}</b></div>
         <div class="niv-tuile"><span class="k">Écart</span><b class="${moi.ecart >= 0 ? 'pm-pos' : 'pm-neg'}">${signe(moi.ecart)}</b></div>
       </div>
       <p class="series-legende">Pythagore : ce que ton différentiel de buts annonçait. Au-dessus, tu as gagné tes matchs serrés ; en dessous, tu as perdu des matchs que tes buts méritaient.</p>
@@ -482,9 +482,9 @@ function voletNiveau(teams, reelles) {
         <tbody>${parEcart.map(x => `<tr class="${x.t.isPlayer ? 'you' : ''}">
           <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 15, x.t)}${lienEquipe(x.t, 'saison', `<span>${esc(teamLabel(x.t))}</span>`)}</div></td>
           <td>${x.t.PTS}</td>
-          <td>${x.attendu.toFixed(1)}</td>
+          <td>${x.attendu.toFixed(1).replace('.', ',')}</td>
           <td class="heros ${x.ecart >= 0 ? 'pm-pos' : 'pm-neg'}">${signe(x.ecart)}</td>
-          <td>${x.sos.toFixed(1)}</td>
+          <td>${x.sos.toFixed(1).replace('.', ',')}</td>
           <td>${x.vrai == null ? (x.t.isPlayer ? '—' : '…') : (100 * x.vrai).toFixed(0) + ' %'}</td>
         </tr>`).join('')}</tbody>
       </table></div>
@@ -657,7 +657,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     const pmStr = pmMatch(p.simPM || 0, p.simGP || 0);
     const inj = p.simInj ? ` · <span class="inj">🩹 ${p.simInj} PJ ratés</span>` : '';
     const stats = p.p === 'G'
-      ? `${p.simGP || 0} PJ · ${p.simW || 0}-${p.simL || 0}-${p.simOTL || 0} · ${((p.simGA || 0) / Math.max(1, p.simGP || 1)).toFixed(2)} MBA · ${p.simSO || 0} BL${inj}`
+      ? `${p.simGP || 0} PJ · ${p.simW || 0}-${p.simL || 0}-${p.simOTL || 0} · ${((p.simGA || 0) / Math.max(1, p.simGP || 1)).toFixed(2).replace('.', ',')} MBA · ${p.simSO || 0} BL${inj}`
       : `${p.simGP || 0} PJ · <b>${p.simG || 0} B</b> ${p.simA || 0} A · <b>${p.simPTS || 0} PTS</b> · <span class="${pmCls}">${pmStr}</span>${inj}`;
     // LA FEUILLE DE MATCH EST UN CARTABLE (S76) : chaque rangée commence par la
     // carte du joueur en vignette — son visage, le métal de sa variante (S78,
@@ -1430,7 +1430,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
       return `<div class="som-feuille-club" style="${varsEquipe(getTeamBand(t.tag, t))}">${getTeamLogoHtml(t.tag, 15, t)} <b>${esc(teamShort(t))}</b></div>
         <div class="jr-scroll"><table class="jr-table som-feuille-table">
           <thead><tr><th class="jr-col-nom">Joueur</th><th>TG</th><th>B</th><th>A</th><th>PTS</th>${avecPM ? '<th>+/−</th>' : ''}<th>T</th><th>MÉ</th><th>BL</th><th>PUN</th></tr></thead>
-          <tbody>${rangs.map(({ p, c, tg }) => `<tr${estD(p) ? ' class="som-feuille-def"' : ''}><td class="jr-col-nom">${nomLie(p, t, formatName(p.n))}</td>${td(tg ? tg.toFixed(1) : '—')}${td(c.g || 0)}${td(c.a || 0)}${td(c.pts || 0)}${avecPM ? td(pmMatch(c.pm || 0, 1)) : ''}${td(c.sh || 0)}${td(c.coups || 0)}${td(c.blocs || 0)}${td(c.pim || 0)}</tr>`).join('')}</tbody>
+          <tbody>${rangs.map(({ p, c, tg }) => `<tr${estD(p) ? ' class="som-feuille-def"' : ''}><td class="jr-col-nom">${nomLie(p, t, formatName(p.n))}</td>${td(tg ? tg.toFixed(1).replace('.', ',') : '—')}${td(c.g || 0)}${td(c.a || 0)}${td(c.pts || 0)}${avecPM ? td(pmMatch(c.pm || 0, 1)) : ''}${td(c.sh || 0)}${td(c.coups || 0)}${td(c.blocs || 0)}${td(c.pim || 0)}</tr>`).join('')}</tbody>
         </table></div>`;
     };
     return `<div class="som-per som-feuille">

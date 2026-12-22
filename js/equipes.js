@@ -53,14 +53,14 @@ const COL_PAT = [
   { cle: 'sh', t: 'T', titre: 'Lancers', v: p => p.sh || 0 },
   { cle: 'pct', t: '%T', titre: 'Pourcentage de tir', v: p => (p.sh ? 100 * (p.g || 0) / p.sh : 0), fmt: x => (x ? x.toFixed(1) : '—') },
   { cle: 'pim', t: 'PUN', titre: 'Minutes de punition', v: p => p.pim || 0 },
-  { cle: 'toi', t: 'TG', titre: 'Temps de glace par match', v: p => p.toi || 0, fmt: (x, p) => (x ? `${p && p.toiE ? '≈ ' : ''}${x.toFixed(1)}` : '—') },
+  { cle: 'toi', t: 'TG', titre: 'Temps de glace par match', v: p => p.toi || 0, fmt: (x, p) => (x ? `${p && p.toiE ? '≈ ' : ''}${x.toFixed(1).replace('.', ',')}` : '—') },
 ];
 const COL_GAR = [
   { cle: 'gp', t: 'PJ', titre: 'Matchs joués', v: p => p.gp || 0 },
   { cle: 'w', t: 'V', titre: 'Victoires', v: p => p.w || 0, heros: true },
   { cle: 'l', t: 'D', titre: 'Défaites', v: p => p.l || 0 },
   { cle: 'sv', t: '%ARR', titre: "Pourcentage d'arrêts", v: p => p.sv || 0, fmt: x => (x ? pct3(x) : '—') },
-  { cle: 'ga', t: 'MBA', titre: 'Moyenne de buts alloués', v: p => p.ga || 0, fmt: x => (x ? x.toFixed(2) : '—'), petit: true },
+  { cle: 'ga', t: 'MBA', titre: 'Moyenne de buts alloués', v: p => p.ga || 0, fmt: x => (x ? x.toFixed(2).replace('.', ',') : '—'), petit: true },
   { cle: 'sa', t: 'LC', titre: 'Lancers contre', v: p => p.sa || 0 },
   { cle: 'so', t: 'BL', titre: 'Blanchissages', v: p => p.so || 0 },
 ];

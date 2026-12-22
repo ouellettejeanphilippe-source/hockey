@@ -194,7 +194,7 @@ const COL_GAR = [
   { cle: 'gp', t: 'PJ', v: c => c.gp },
   { cle: 'v', t: 'V', v: c => c.w, heros: true },
   { cle: 'arr', t: '%ARR', v: c => c.sv / Math.max(1, c.sa), fmt: pct3 },
-  { cle: 'mba', t: 'MBA', v: c => c.ga / Math.max(1, c.gp), fmt: x => x.toFixed(2), bas: true },
+  { cle: 'mba', t: 'MBA', v: c => c.ga / Math.max(1, c.gp), fmt: x => x.toFixed(2).replace('.', ','), bas: true },
 ];
 /** Le tri par défaut d'une colonne : du plus grand au plus petit, sauf la MBA. */
 const triDe = (colonnes, cle) => ({ cle, asc: !!(colonnes.find(c => c.cle === cle) || {}).bas });
