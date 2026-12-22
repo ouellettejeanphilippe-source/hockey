@@ -2401,7 +2401,7 @@ function viderLesPoses() { sprites.clear(); aCuire = null; }
 const BATON_DESSINE = { manche: '#374063', contour: COULEURS.trait, lame: COULEURS.trait };
 function batonAuPixel(gant, talon, pointe, x0, y0, k) {
   const vers = ([px, py]) => [Math.round((px - x0) / k), Math.round((py - y0) / k)];
-  const pixels = new Map();   // la rangée et la colonne en un seul nombre → sa couleur
+  let pixels = new Map();   // la rangée et la colonne en un seul nombre → sa couleur
   const la = (i, j) => (j + 4096) * 8192 + i + 4096;
   const tracer = ([ax, ay], [bx, by], coeur, bord) => {
     const dx = Math.abs(bx - ax), dy = -Math.abs(by - ay), sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
@@ -2420,6 +2420,12 @@ function batonAuPixel(gant, talon, pointe, x0, y0, k) {
   tracer(g, t, BATON_DESSINE.manche, BATON_DESSINE.contour);
   tracer(t, p, BATON_DESSINE.lame, BATON_DESSINE.lame);
   const d = taille.dpr, cale = v => Math.round(v * d) / d;
+  // un grain plus fin que l'appareil : plusieurs tombent sur le même pixel, le dernier posé reste
+  if (k * d < 1) {
+    const vus = new Map();
+    for (const [cle, couleur] of pixels) vus.set(la(Math.round((x0 + (cle % 8192 - 4096) * k) * d), Math.round((y0 + (Math.floor(cle / 8192) - 4096) * k) * d)), couleur);
+    pixels = vus; x0 = y0 = 0; k = 1 / d;
+  }
   // les voisins d'une même couleur, sur une rangée, en une seule bande
   const suite = [...pixels.keys()].sort((a, b) => a - b);
   for (let q = 0, n; q < suite.length; q += n) {
@@ -2694,17 +2700,19 @@ function garderImage(now) {
 }
 function commencerReprise() {
   const I = images.filter(f => f.t >= reprise.tBut - REPRISE.duree && f.t <= reprise.tBut);
-  if (I.length < 10) { reprise = null; return; }
+  if (I.length < 10) { rangerLaCarte(); reprise = null; return; }
   reprise.images = I; reprise.t = 0; reprise.carte = 0; tenuPasser = true;
-  el.querySelector('.sg-but').hidden = false; el.classList.add('sg-recule');
+  el.classList.add('sg-recule');
 }
-/* L'écran du but, bâti dès le but : la célébration laisse à la photo le temps d'arriver. */
+/* L'écran du but, bâti et montré dès le but, SOUS la glace qui le couvre en entier : sa photo arrive et sa mise en page se fait
+   pendant la célébration ; quand l'image recule, il ne reste qu'à la reculer. */
 const bandeDe = eq => ctxJeu.band(choix[eq].club, choix[eq].saison);
 const ecussonDe = eq => { const f = ctxJeu.ecusson(choix[eq].club, choix[eq].saison); return f ? `img/logos/${f}.svg` : ''; };
 function preparerLEcranDuBut(j) {
   const M = etat.match, q = cotesDuMatch[j.qui], B = el.querySelector('.sg-but'), club = eq => ({ tag: etat.equipes[eq].tag, ecusson: ecussonDe(eq), points: M.pointage[eq] });
   B.innerHTML = ecranDuBut({ ...bandeDe(j.equipe), ...club(j.equipe), quand: quandLeBut(j), pile: ['A', 'B'].map(club), total: totalDuMarqueur(M.journal, M.journal.indexOf(j)), marqueur: j.qui && nomDe(j.qui), passes: j.aides.map(id => (cotesDuMatch[id] ? cotesDuMatch[id].nom : nomDe(id))) });
   if (q) poserLaCarte(B.querySelector('.sg-but-carte'), q.p);
+  B.hidden = false;
 }
 /* L'image recule, la carte se lit, l'image revient ; le match, gelé, se dessine encore. Puis la reprise. */
 function montrerLaCarte(dt, now) {
