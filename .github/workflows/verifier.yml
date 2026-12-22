@@ -439,6 +439,28 @@ jobs:
       - name: Les parties ne naissent pas toutes seules
         run: node scripts/essai_parties.mjs http://localhost:8000
 
+  # Sur glace à l'écran, dans Chromium (~17 min) : à part de `navigateur`, qui dépassait ses trente minutes (22 déc. 2026).
+  glace-ecran:
+    needs: terrain
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Installer Playwright (Chromium)
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.47.2
+          npx playwright install --with-deps chromium
+
+      - name: Servir la page
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://localhost:8000/ >/dev/null && break; sleep 0.5; done
+
       # Chaque toucher compte (Sur glace au téléphone, 19 déc. 2026 ; JP : *les contrôles register pas toujours*) : des
       # touchers courts (la même image, 16 ms, 30 ms), à côté d'un rond, un deuxième doigt, aux boutons et à une main ; chaque
       # geste fait son effet dans le moteur, ou son refus se sent. Quatre à cinq minutes.
@@ -549,24 +571,25 @@ jobs:
       - name: La saison du Rogue, mesurée
         run: GRAINES=64 FILS=4 node scripts/mesure_run.mjs
 
-  # Le verdict : vert si les six le sont (sur-table sauté, pour une PR du Rogue seulement, compte comme vert). Il tourne
+  # Le verdict : vert si les sept le sont (sur-table sauté, pour une PR du Rogue seulement, compte comme vert). Il tourne
   # même quand l'un échoue, pour que l'échec se lise ici aussi.
   verifier:
-    needs: [moteur, sur-table, juges-lents, navigateur, rogue-ecran, rogue-mesure]
+    needs: [moteur, sur-table, juges-lents, navigateur, glace-ecran, rogue-ecran, rogue-mesure]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Les six travaux sont verts
+      - name: Les sept travaux sont verts
         env:
           MOTEUR: ${{ needs.moteur.result }}
           SUR_TABLE: ${{ needs.sur-table.result }}
           JUGES_LENTS: ${{ needs.juges-lents.result }}
           NAVIGATEUR: ${{ needs.navigateur.result }}
+          GLACE_ECRAN: ${{ needs.glace-ecran.result }}
           ROGUE_ECRAN: ${{ needs.rogue-ecran.result }}
           ROGUE_MESURE: ${{ needs.rogue-mesure.result }}
         run: |
-          echo "moteur $MOTEUR · sur-table $SUR_TABLE · juges-lents $JUGES_LENTS · navigateur $NAVIGATEUR · rogue-ecran $ROGUE_ECRAN · rogue-mesure $ROGUE_MESURE"
-          for r in "$MOTEUR" "$JUGES_LENTS" "$NAVIGATEUR" "$ROGUE_ECRAN" "$ROGUE_MESURE"; do [ "$r" = success ] || exit 1; done
+          echo "moteur $MOTEUR · sur-table $SUR_TABLE · juges-lents $JUGES_LENTS · navigateur $NAVIGATEUR · glace-ecran $GLACE_ECRAN · rogue-ecran $ROGUE_ECRAN · rogue-mesure $ROGUE_MESURE"
+          for r in "$MOTEUR" "$JUGES_LENTS" "$NAVIGATEUR" "$GLACE_ECRAN" "$ROGUE_ECRAN" "$ROGUE_MESURE"; do [ "$r" = success ] || exit 1; done
           [ "$SUR_TABLE" = success ] || [ "$SUR_TABLE" = skipped -a "$MOTEUR" = success ] || exit 1
 
   # La fusion par le CI (JP, 7 nov. 2026) : une PR verte se fusionne seule, comme l'auto-merge de GitHub.
@@ -576,7 +599,7 @@ jobs:
   #
   # UN TERRAIN SAUTÉ N'EST PAS UN ÉCHEC (19 déc. 2026). Sans fonction d'état, `if` sous-entend `success()`, qui exige
   # que TOUTE la chaîne des travaux en amont ait réussi : une PR de docs seulement saute `sur-table`, et `fusionner`
-  # sautait avec lui, `verifier` vert ou non (#561 et #562, fusionnées à la main). C'est `verifier` qui juge les six
+  # sautait avec lui, `verifier` vert ou non (#561 et #562, fusionnées à la main). C'est `verifier` qui juge les sept
   # travaux — un échec le rend rouge, seul `sur-table` peut être sauté ; `fusionner` ne lit donc que son verdict,
   # et la preuve que la version de la PR a été jugée et dépasse main (`terrain`, `version_jugee`, 21 déc. 2026) : une
   # PR dont ce juge n'a pas tourné (ou a rougi) ne se fusionne jamais seule.
