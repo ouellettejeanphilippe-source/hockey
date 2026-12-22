@@ -493,7 +493,7 @@ await page.evaluate(({ haut, bas, col }) => {
       R.poses += (n.matches('.t-resultat') ? 1 : 0) + n.querySelectorAll('.t-resultat').length;
     }
   }).observe(document.getElementById('tableModal'), { subtree: true, childList: true });
-  const G = window.__glisse = { rondelle: [], pieces: [] };
+  const G = window.__glisse = { rondelle: [], pieces: [], vu: new WeakMap() };
   new MutationObserver(ms => {
     const t = performance.now();
     for (const { target: el } of ms) {
@@ -501,6 +501,16 @@ await page.evaluate(({ haut, bas, col }) => {
       const rond = el.classList.contains('t-rondelle-libre-jeton');
       if (!rond && !el.classList.contains('t-jeton')) continue;
       const x = { t, cell: `${el.style.getPropertyValue('--tr')},${el.style.getPropertyValue('--tc')}`, tr: el.style.transition || '' };
+      /*
+       * SEULEMENT CE QUI CHANGE (le CI de #674, 22 déc. 2026). Chaque redessin réécrit le style de chaque pièce ; le
+       * Chromium du CI (129, Playwright 1.47.2) en fait une mutation même quand rien ne change, celui d'ici (151) non. Le
+       * receveur immobile d'une passe passait alors pour un porteur « à la glissade différente », 333 fois dans un match.
+       * Une pièce n'est notée que si sa case ou sa glissade change : sans ça, rien n'a glissé. Un porteur qui part avec
+       * une autre glissade que sa rondelle change de case, il est noté et il rougit comme avant.
+       */
+      const avant = G.vu.get(el);
+      if (avant && avant.cell === x.cell && avant.tr === x.tr) continue;
+      G.vu.set(el, x);
       (rond ? G.rondelle : G.pieces).push(x);
     }
   }).observe(document.getElementById('tableModal'), { subtree: true, attributes: true, attributeFilter: ['style'] });
