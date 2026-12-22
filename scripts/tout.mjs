@@ -41,7 +41,10 @@ const RAPIDES = ['check_glace', 'check_arena_art', 'check_arena_props', 'check_c
   // La version d'une PR dépasse celle de main (21 déc. 2026).
   'check_version_pr',
   // Le 82-0 : seule la première saison compte (21 déc. 2026).
-  'check_palmares'];
+  'check_palmares',
+  // Dire vrai et dire plus (21 déc. 2026) : le cran, ta fiche aux cartes, le bouton des premiers matchs, le carton de fin ; la chance de but au dos d'une carte (deux minutes).
+  'check_dire_plus', 'check_chance_dite'];
+
 const liste = process.argv.slice(2).length ? process.argv.slice(2) : RAPIDES;
 let echecs = 0;
 for (const nom of liste) {

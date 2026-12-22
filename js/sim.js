@@ -7291,6 +7291,19 @@ function chanceDeQualite(off, def, gardien, chance, journal, cote, { tireur, gla
   if (lancer) lancer.cq = true;
   return { but: b > 0, lancer };
 }
+/*
+ * LA CHANCE LUE D'AVANCE (la revue jouée, 21 déc. 2026 : « 91 % · très dangereuse » ne disait pas combien elle marque). Le même
+ * lancer que `chanceDeQualite`, lu comme la lecture (`espP` : la chance du lancer, sans tirer le but, sans journal, sans
+ * rien écrire sur les joueurs), sous un hasard à part : le match ne voit passer aucun dé. Rend la chance que le lancer entre.
+ */
+function lireLaChance(off, def, gardien, chance, cote, { tireur, glace = null, passeur = null, qualite, pMax, instant, heavy = false }) {
+  return avecHasardIsole(`lire:${cote}:${Math.round(instant * 100)}`, () => {
+    const espP = { s: 0, n: 0 };
+    const st = { mode: 'FE', exact: 1, plancher: 0, plage: [instant, instant], instantImpose: instant, tireurImpose: tireur, glaceImposee: glace, passeurImpose: passeur, qualite, pMax, espP };
+    jouerCote(off, def, gardien, chance, heavy, false, false, null, cote, st, 0);
+    return espP.n ? espP.s / espP.n : null;
+  });
+}
 const forceAuxPoings = p => scoreBagarreur(p) + 0.6 * physiqueDe(p) + 0.2 * ((p.gb == null ? 1 : Number(p.gb)) - 1);
 function bagarreNommee(pMoi, pLui, a, b, t, journal, cote, avantage = 0) {
   const fa = forceAuxPoings(a) + avantage + gauss(hasard) * 0.35, fb = forceAuxPoings(b) + gauss(hasard) * 0.35;
@@ -7341,7 +7354,7 @@ const coupableDeCombat = joueurs => (joueurs.length ? weightedPick(joueurs, p =>
 const tireeDeCombat = joueurs => (joueurs.length ? weightedPick(joueurs, p => Math.exp(0.7 * zGeste(p, 'pd')) + 0.05) : null);
 const batailleurDeCombat = (joueurs, melee) => (joueurs.length ? weightedPick(joueurs, melee ? p => 0.5 * scoreBagarreur(p) + physiqueDe(p) + 0.02 : p => Math.pow(scoreBagarreur(p), 3) + 0.02) : null);
 export const COMBAT_MOTEUR = {
-  taux: tauxDeCombat, lancer: lancerDeCombat, chance: chanceDeQualite, bagarre: bagarreNommee, barrage: barrageDeCombat,
+  taux: tauxDeCombat, lancer: lancerDeCombat, chance: chanceDeQualite, lireChance: lireLaChance, bagarre: bagarreNommee, barrage: barrageDeCombat,
   coupable: coupableDeCombat, tiree: tireeDeCombat, batailleur: batailleurDeCombat, genreDeBlessure, remettreANeuf,
   poisson: x => poisson(x), de: () => hasard(), finition: p => pctTirRel(p),
   AN_MINUTES, MELEE_MINUTES, BAGARRE_MINUTES, CIBLE_PCT_TIR, AN_QUALITE, LUCK_GAME, BLESSURE_EREINTANT,
