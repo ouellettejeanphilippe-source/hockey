@@ -43,13 +43,14 @@ export const totalDuMarqueur = (journal, i) => (journal[i] && journal[i].qui ? j
  */
 export function ecranDuBut(b) {
   const ec = c => (c.ecusson ? `<img src="${esc(c.ecusson)}" alt="${esc(c.tag)}">` : `<i>${esc(c.tag)}</i>`);
-  const passes = b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : <b>${b.passes.map(esc).join('</b>, <b>')}</b>` : b.marqueur ? 'Sans aide' : '';
+  const nom = n => `<b>${esc(n).split(' ').map(m => `<span>${m}</span>`).join(' ')}</b>`;   // un nom composé change de ligne en entier, jamais à son trait d'union
+  const passes = b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(nom).join(' ')}` : b.marqueur ? 'Sans aide' : '';
   return `<div class="sg-but-bande" style="--eq:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
       <div><strong>But !</strong><span>${esc(b.quand)}</span></div>
       <div class="sg-but-pile">${b.pile.map(c => `<span>${ec(c)}<b>${c.points}</b></span>`).join('')}</div>
     </div>
     <div class="sg-but-carte"><span class="sg-but-ecu">${ec(b)}</span></div>
-    <div class="sg-but-dit">${b.total ? `<p><b class="sg-but-total">${b.total}</b> <span>but${b.total > 1 ? 's' : ''} ce match</span></p>` : ''}<p class="sg-but-passes">${passes}</p></div>`;
+    <div class="sg-but-dit" style="--eq-ink:${b.ink}">${b.total ? `<p><b class="sg-but-total">${b.total}</b> <span>but${b.total > 1 ? 's' : ''} ce match</span></p>` : ''}<p class="sg-but-passes">${passes}</p></div>`;
 }
 /*
  * LA VRAIE CARTE (`cartonDe`, édition de base : aucune cote, rien qui contredise Sur glace), posée quand ses images sont là ;
