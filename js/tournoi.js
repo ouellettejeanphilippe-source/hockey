@@ -20,8 +20,8 @@
  * joueur qui a déjà vu l'écran de saison n'a rien à réapprendre.
  */
 
-import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR, TOURS_PAR_PERIODE, toursDuFormat, FIL_ABSENCE, HABILETES, alignementSans, joueurDuMatch, habileteGagnee } from './table.js';
-import { getPlayerKey } from './sim.js';
+import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR, TOURS_PAR_PERIODE, toursDuFormat, FIL_ABSENCE, HABILETES, alignementSans, habileteGagnee, habileteDe, statsDeTable } from './table.js';
+import { getPlayerKey, SLOTS } from './sim.js';
 import { ouvrirTable } from './plateau.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 
@@ -72,8 +72,134 @@ export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null)
      * joueur (la sauvegarde ne porte pas d'objets) : les matchs qu'il reste à un blessé, les morts, et l'habileté
      * gagnée par le joueur du match. Il avance après chaque match, dans l'ordre du calendrier (`appliquerFil`).
      */
-    fil: { blesses: new Map(), morts: new Set(), gagnees: new Map() },
+    fil: { blesses: new Map(), morts: new Set(), gagnees: new Map(), pris: [], choix: new Map() },
   };
+}
+
+/* ======================================================================
+   UNE RÉCOMPENSE PARMI TROIS (JP, 21 déc. 2026, sur carte : *Une récompense parmi trois*)
+   ======================================================================
+   Après chaque match du tournoi, un club prend UNE chose : la 2e habileté de son meilleur du match (gagné ou perdu :
+   JP, *Oui, ton meilleur du match*), guérir un blessé (jamais un mort), ou le meilleur réserviste du club qu'il vient
+   d'affronter, que ce club perd (JP, *du club que tu viens d'affronter*). Ça remplace la 2e habileté d'office du fil.
+
+   Rien ne se mute : le fil garde les récompenses prises (`F.pris`, dans l'ordre), et l'alignement d'un club se
+   reconstruit à partir d'elles (`rosterDe`). La reprise rejoue donc tout à l'identique : les clubs de l'ordinateur
+   choisissent par une règle fixe (`regleDeLOrdinateur`), sans dé, et ton choix se garde en une lettre (`F.choix`).
+   ====================================================================== */
+
+/** La valeur d'un patineur au plateau : la somme de ses cinq nombres (ce qui sert à dire « le meilleur »). */
+const valeurDe = p => { const s = statsDeTable(p); return s.PA + s.MA + s.TI + s.DE + s.FO; };
+const groupeDe = p => (p.p === 'D' ? 'D' : 'F');
+const RESERVES = SLOTS.map((s, i) => (s.scratch ? i : -1)).filter(i => i >= 0);
+const placesPour = p => RESERVES.filter(i => SLOTS[i].group === groupeDe(p) || SLOTS[i].group === 'ANY');
+const titulaire = i => !SLOTS[i].scratch && SLOTS[i].group !== 'G' && SLOTS[i].unit <= 1;
+
+/** L'alignement d'un club tel que le tournoi l'a fait : ses réservistes partis, ceux venus d'ailleurs. */
+export function rosterDe(T, i) {
+  const r = { ...T.clubs[i].roster };
+  for (const x of T.fil.pris) {
+    if (x.quoi !== 'reserviste') continue;
+    if (x.de === i) for (const [s, p] of Object.entries(r)) if (p && getPlayerKey(p) === x.k) delete r[s];
+    if (x.club === i) r[x.place] = x.p;
+  }
+  return r;
+}
+
+const estMort = (T, p) => T.fil.morts.has(getPlayerKey(p));
+const estBlesse = (T, p) => (T.fil.blesses.get(getPlayerKey(p)) || 0) > 0;
+
+/** Le meilleur d'un club dans ce match (deux par but, un par passe ; à défaut, le plus de mises en échec), parmi ceux que `ok` garde. */
+function meilleurDuMatch(r, cote, ok) {
+  const f = r[cote];
+  const pts = (f.marqueurs || []).filter(x => x.p && x.p.p !== 'G' && ok(x.p)).map(x => ({ p: x.p, v: 2 * x.buts + x.passes }));
+  if (pts.length) return pts.sort((a, b) => b.v - a.v || valeurDe(b.p) - valeurDe(a.p))[0].p;
+  const ph = (f.physique || []).filter(x => x.p && x.p.p !== 'G' && ok(x.p)).sort((a, b) => b.echecs - a.echecs || valeurDe(b.p) - valeurDe(a.p))[0];
+  return ph ? ph.p : null;
+}
+
+/**
+ * Les trois cartes d'un club après ce match. Chacune est une offre précise (qui, quoi) ou `null` avec sa raison :
+ * une carte sans objet s'éteint et dit pourquoi.
+ */
+function offresApres(T, i, mt) {
+  const F = T.fil, cote = mt.a === i ? 'A' : 'B', adv = mt.a === i ? mt.b : mt.a;
+  const roster = rosterDe(T, i);
+  const miens = Object.values(roster).filter(Boolean);
+  // ★ La 2e habileté : ton meilleur du match qui peut encore en gagner une.
+  const peut = p => !estMort(T, p) && !F.gagnees.has(getPlayerKey(p)) && !!habileteGagnee(p) && miens.includes(p);
+  const star = meilleurDuMatch(mt.r, cote, peut);
+  const habilete = star ? { quoi: 'habilete', p: star, h: habileteGagnee(star) } : null;
+  // ✚ Guérir : le meilleur de tes blessés. Un mort ne se guérit pas (JP, Q3).
+  const blesses = miens.filter(p => estBlesse(T, p) && !estMort(T, p)).sort((a, b) => valeurDe(b) - valeurDe(a));
+  const guerir = blesses.length ? { quoi: 'guerir', p: blesses[0] } : null;
+  // ⇄ Le réserviste : le meilleur réserviste en santé du club d'en face, s'il a une place chez toi (libre, ou celle
+  // d'un réserviste plus faible, qui s'en va).
+  const rAdv = rosterDe(T, adv);
+  // Un joueur passé d'un club à l'autre dans CE match ne repart pas aussitôt.
+  const cle = cleDe(T, mt), venus = new Set(F.pris.filter(x => x.cle === cle && x.quoi === 'reserviste').map(x => x.k));
+  const sien = RESERVES.map(s => rAdv[s]).filter(p => p && !estMort(T, p) && !estBlesse(T, p) && !venus.has(getPlayerKey(p))).sort((a, b) => valeurDe(b) - valeurDe(a));
+  let reserviste = null, raisonR = sien.length ? 'Ton banc est plein de joueurs meilleurs.' : `${T.clubs[adv].nom} n'a personne en santé au banc.`;
+  for (const p of sien) {
+    const libre = placesPour(p).find(s => !roster[s]);
+    if (libre != null) { reserviste = { quoi: 'reserviste', p, de: adv, place: libre, remplace: null }; break; }
+    const faible = placesPour(p).filter(s => roster[s]).sort((a, b) => valeurDe(roster[a]) - valeurDe(roster[b]))[0];
+    if (faible != null && valeurDe(p) > valeurDe(roster[faible])) { reserviste = { quoi: 'reserviste', p, de: adv, place: faible, remplace: roster[faible] }; break; }
+  }
+  return {
+    habilete, raisonH: habilete ? '' : 'Personne de ton match ne peut gagner une 2e habileté.',
+    guerir, raisonG: guerir ? '' : 'Personne à guérir.',
+    reserviste, raisonR: reserviste ? '' : raisonR,
+    nombre: [habilete, guerir, reserviste].filter(Boolean).length,
+  };
+}
+
+/** Prend une offre : le fil la garde, et l'alignement suit. */
+function prendre(T, i, offre, cle) {
+  if (!offre) return;
+  const F = T.fil, k = getPlayerKey(offre.p);
+  if (offre.quoi === 'habilete') F.gagnees.set(k, offre.h);
+  if (offre.quoi === 'guerir') F.blesses.delete(k);
+  F.pris.push({ club: i, cle, quoi: offre.quoi, k, p: offre.p, h: offre.h || null, de: offre.de ?? null, place: offre.place ?? null, remplace: offre.remplace ? getPlayerKey(offre.remplace) : null });
+}
+
+/*
+ * LA RÈGLE DE L'ORDINATEUR, FIXE ET SANS DÉ (la maquette V38, acceptée par JP le 21 déc.) : guérir un titulaire blessé
+ * (un des deux premiers trios, une des deux premières paires) ; sinon la 2e habileté ; sinon le réserviste, s'il est
+ * meilleur ; sinon rien. Une règle qu'on peut lire est une règle qu'on peut battre.
+ */
+export function regleDeLOrdinateur(T, i, o) {
+  const roster = rosterDe(T, i);
+  if (o.guerir) {
+    const s = Object.keys(roster).find(x => roster[x] === o.guerir.p);
+    if (s != null && titulaire(+s)) return o.guerir;
+  }
+  return o.habilete || o.reserviste || null;
+}
+
+/** La clé d'un match (le suffixe de sa graine) : la sauvegarde et le fil la partagent. */
+const cleDe = (T, mt) => String(mt.graine).slice(String(T.graine).length + 1);
+
+/** Ton choix en attente : ton dernier match joué, sans choix, quand il te reste un match à jouer. */
+export function choixEnAttente(T, moi = 0) {
+  if (T.champion != null) return null;
+  const miens = tousLesMatchs(T).filter(mt => mt.a === moi || mt.b === moi);
+  const prochain = miens.find(mt => !mt.r && mt.a != null);
+  if (!prochain) return null;
+  const dernier = miens.filter(mt => mt.r).pop();
+  if (!dernier || T.fil.choix.has(cleDe(T, dernier))) return null;
+  const o = offresApres(T, moi, dernier);
+  if (!o.nombre) { T.fil.choix.set(cleDe(T, dernier), '0'); return null; }
+  return { mt: dernier, cle: cleDe(T, dernier), offres: o };
+}
+
+/** Tu prends une carte ('habilete', 'guerir', 'reserviste'). */
+export function choisir(T, quoi, moi = 0) {
+  const a = choixEnAttente(T, moi);
+  if (!a || !a.offres[quoi]) return false;
+  prendre(T, moi, a.offres[quoi], a.cle);
+  T.fil.choix.set(a.cle, quoi);
+  return true;
 }
 
 /**
@@ -81,22 +207,23 @@ export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null)
  * le joueur suivant du banc (`alignementSans`), ses habiletés gagnées, et la liste des absents que l'écran nomme.
  */
 export function surTable(T, i, cote) {
-  const club = T.clubs[i], F = T.fil;
+  const club = T.clubs[i], F = T.fil, roster = rosterDe(T, i);
   const absent = p => F.morts.has(getPlayerKey(p)) || (F.blesses.get(getPlayerKey(p)) || 0) > 0;
-  const joueurs = Object.values(club.roster).filter(Boolean);
+  const joueurs = Object.values(roster).filter(Boolean);
   const gagnees = new Map(joueurs.filter(p => F.gagnees.has(getPlayerKey(p))).map(p => [p, F.gagnees.get(getPlayerKey(p))]));
   const absents = joueurs.filter(absent).map(p => ({ p, mort: F.morts.has(getPlayerKey(p)), revient: F.blesses.get(getPlayerKey(p)) || 0 }));
-  return equipeDeTable(club.nom, club.tag, alignementSans(club.roster, absent), cote, { gagnees, absents });
+  return equipeDeTable(club.nom, club.tag, alignementSans(roster, absent), cote, { gagnees, absents });
 }
 
 /*
  * LE FIL AVANCE APRÈS CHAQUE MATCH (V38). Les deux clubs qui viennent de jouer purgent une absence ; puis ce que le
- * match a cassé (un blessé rate le match suivant, un mort quitte le tournoi) ; puis le joueur du match gagne sa
- * deuxième habileté, s'il n'en a pas déjà gagné une. Les six clubs vivent les mêmes règles (JP : *Oui, mêmes règles*).
+ * match a cassé (un blessé rate le match suivant, un mort quitte le tournoi) ; puis chaque club de l'ordinateur prend
+ * sa récompense (la 2e habileté ne vient plus d'office : JP, 21 déc. 2026). Toi, tu choisis entre deux matchs
+ * (`choisir`). Les six clubs vivent les mêmes règles (JP : *Oui, mêmes règles*).
  */
-function appliquerFil(T, mt) {
+function appliquerFil(T, mt, moi = 0) {
   const F = T.fil;
-  for (const i of [mt.a, mt.b]) for (const p of Object.values(T.clubs[i].roster)) {
+  for (const i of [mt.a, mt.b]) for (const p of Object.values(rosterDe(T, i))) {
     if (!p) continue;
     const k = getPlayerKey(p), n = F.blesses.get(k) || 0;
     if (n > 0) F.blesses.set(k, n - 1);
@@ -106,11 +233,7 @@ function appliquerFil(T, mt) {
     const k = getPlayerKey(x.p);
     if (x.mort) { F.morts.add(k); F.blesses.delete(k); } else if (!F.morts.has(k)) F.blesses.set(k, FIL_ABSENCE);
   }
-  const mvp = joueurDuMatch(mt.r);
-  if (mvp && !F.gagnees.has(getPlayerKey(mvp)) && !F.morts.has(getPlayerKey(mvp))) {
-    const h = habileteGagnee(mvp);
-    if (h) F.gagnees.set(getPlayerKey(mvp), h);
-  }
+  for (const i of [mt.a, mt.b]) if (i !== moi) prendre(T, i, regleDeLOrdinateur(T, i, offresApres(T, i, mt)), cleDe(T, mt));
 }
 
 /**
@@ -341,6 +464,8 @@ export function etatDuTournoi(T) {
     champion: T.champion,
     ronde: T.series ? T.series.ronde : 0,
     matchs,
+    // Tes récompenses (V38, le choix) : une lettre par match ; celles de l'ordinateur se rejouent par sa règle.
+    choix: Object.fromEntries(T.fil.choix),
   };
 }
 
@@ -361,8 +486,10 @@ export function relireTournoi(etat, clubs) {
     return m;
   });
   let brise = false;
+  // Un réserviste passé chez un autre club (V38, le choix) joue sous ses nouvelles couleurs : sa clé se cherche partout.
+  const partout = new Map(parCle.flatMap(m => [...m]));
   const joueur = (club, k) => {
-    const p = parCle[club] && parCle[club].get(k);
+    const p = (parCle[club] && parCle[club].get(k)) || partout.get(k);
     if (!p) brise = true;
     return p || null;
   };
@@ -387,7 +514,7 @@ export function relireTournoi(etat, clubs) {
       prolongation: !!v.prolongation,
       vainqueur: v.vainqueur || null, fusillade: v.fusillade || null,
       fil: [], graine: mt.graine,
-      casse: (v.casse || []).map(x => ({ p: (parCle[mt.a] && parCle[mt.a].get(x.k)) || (parCle[mt.b] && parCle[mt.b].get(x.k)) || null, mort: !!x.mort })),
+      casse: (v.casse || []).map(x => ({ p: (parCle[mt.a] && parCle[mt.a].get(x.k)) || (parCle[mt.b] && parCle[mt.b].get(x.k)) || partout.get(x.k) || null, mort: !!x.mort })),
     };
     if (mt.r.casse.some(x => !x.p)) brise = true;
     mt.auto = false;
@@ -396,15 +523,29 @@ export function relireTournoi(etat, clubs) {
     if (compte) inscrire(T, mt);
   };
 
-  for (const mt of T.journees.flat()) poser(mt, true);
+  /* Ton choix se reprend là où tu l'as fait : la journée (ou la ronde) finie, avant la suivante. */
+  const choixSauves = etat.choix || {};
+  const reprendre = () => {
+    const a = choixEnAttente(T);
+    if (!a || !choixSauves[a.cle]) return;
+    if (choixSauves[a.cle] === '0') T.fil.choix.set(a.cle, '0');
+    else if (!choisir(T, choixSauves[a.cle])) brise = true;
+  };
+  // Le choix d'après la dernière journée se reprend une fois les séries ouvertes (ton prochain match est une demi-finale).
+  T.journees.forEach((journee, j) => {
+    for (const mt of journee) poser(mt, true);
+    if (j < T.journees.length - 1 && journee.every(mt => mt.r)) reprendre();
+  });
   T.jour = Math.max(0, Math.min(etat.jour || 0, T.journees.length));
   // LE BARÈME SE DÉRIVE DU CLASSEMENT, il ne se relit pas : même condition
   // que `finirJournee`, donc la même façon d'ouvrir les séries.
   if (T.jour >= T.journees.length) {
     ouvrirLesSeries(T);
+    reprendre();
     for (const mt of T.series.rondes[0]) poser(mt, false);
     if (T.series.rondes[0].every(x => x.r)) {
       composerFinale(T);
+      reprendre();
       poser(T.series.rondes[1][0], false);
     }
     T.series.ronde = Math.max(0, Math.min(etat.ronde || 0, T.series.rondes.length - 1));
@@ -456,6 +597,94 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
       <div class="hub-sous">${T.series
         ? (T.champion != null ? `Champion : ${esc(nomDe(T.champion))}` : `Séries — ${T.series.ronde === 0 ? 'demi-finales' : 'finale'}`)
         : `Journée ${Math.min(T.jour + 1, T.journees.length)} sur ${T.journees.length} · ${f.V}-${f.D} · ${rang}<sup>${rang === 1 ? 're' : 'e'}</sup> place`}</div>`;
+  }
+
+  /* ---------- le choix entre deux matchs (V38 ; JP, 21 déc. 2026 : *Une récompense parmi trois*) ---------- */
+  let choisie = null;   // la carte touchée, avant « Prendre »
+  const initiales = p => esc(String((p && p.n) || '?').split(/\s+/).map(x => x[0] || '').join('').slice(0, 2).toUpperCase());
+  const habTxt = h => (h && HABILETES[h] ? `${HABILETES[h].icon} ${esc(HABILETES[h].nom)}` : '');
+  const ligneDuMatch = (r, cote, p) => {
+    const m = (r[cote].marqueurs || []).find(x => x.p === p), ph = (r[cote].physique || []).find(x => x.p === p);
+    const bits = [];
+    if (m && m.buts) bits.push(`${m.buts} but${m.buts > 1 ? 's' : ''}`);
+    if (m && m.passes) bits.push(`${m.passes} passe${m.passes > 1 ? 's' : ''}`);
+    if (!bits.length && ph && ph.echecs) bits.push(`${ph.echecs} mise${ph.echecs > 1 ? 's' : ''} en échec`);
+    return bits.length ? `${bits.join(', ')}. ` : '';
+  };
+  const ceQuilAPris = (x, adv) => {
+    if (!x) return `${esc(nomDe(adv))} n'a rien pris.`;
+    const n = esc(x.p.n || 'Rappel');
+    if (x.quoi === 'habilete') return `${esc(nomDe(adv))} a pris : <b>la 2e habileté de ${n}</b> (${habTxt(x.h)}).`;
+    if (x.quoi === 'guerir') return `${esc(nomDe(adv))} a pris : <b>guérir ${n}</b>.`;
+    return `${esc(nomDe(adv))} a pris : <b>${n}</b>, ${x.de === MOI ? 'un de tes réservistes' : `un réserviste de ${esc(nomDe(x.de))}`}.`;
+  };
+  function fermerChoix() {
+    const el = document.getElementById('trChoix');
+    if (el) el.remove();
+    document.body.classList.remove('choix-ouvert');
+  }
+  function ouvrirChoix() {
+    const a = choixEnAttente(T, MOI);
+    if (!a) { fermerChoix(); return; }
+    const { mt, offres: o } = a;
+    const cote = mt.a === MOI ? 'A' : 'B', adv = mt.a === MOI ? mt.b : mt.a;
+    const ordre = ['habilete', 'guerir', 'reserviste'];
+    if (!choisie || !o[choisie]) choisie = ordre.find(q => o[q]);
+    const gagne = gagnantDuMatch(mt.r) === cote;
+    const gf = cote === 'A' ? mt.r.gfA : mt.r.gfB, ga = cote === 'A' ? mt.r.gfB : mt.r.gfA;
+    const quand = mt.j != null ? `Journée ${mt.j + 1} sur ${T.journees.length}` : 'Séries';
+    const carte = (q, ico, quoi, qui, dit, raison, p) => {
+      const off = !o[q];
+      return `<button type="button" class="tr-carte" data-choix="${q}" aria-pressed="${choisie === q}" ${off ? 'disabled' : ''}>
+        <span class="tr-visage" aria-hidden="true">${off ? '' : initiales(p)}<i>${ico}</i></span>
+        <span class="tr-quoi">${quoi}</span>
+        <span class="tr-qui">${off ? '—' : esc(qui)}</span>
+        <span class="tr-dit">${off ? esc(raison) : dit}</span>
+      </button>`;
+    };
+    const h = o.habilete, g = o.guerir, rv = o.reserviste;
+    const cartes = [
+      carte('habilete', '★', 'Une 2e habileté · ton meilleur du match', h && h.p.n,
+        h ? `${ligneDuMatch(mt.r, cote, h.p)}Il garde <b>${habTxt(habileteDe(h.p))}</b> et gagne <b>${habTxt(h.h)}</b> : ${esc(HABILETES[h.h].desc)}` : '', o.raisonH, h && h.p),
+      carte('guerir', '✚', 'Guérir un blessé', g && g.p.n,
+        g ? 'Blessé, il raterait ton prochain match. Guéri, il le joue.' : '', o.raisonG, g && g.p),
+      carte('reserviste', '⇄', `Un réserviste · de ${esc(T.clubs[adv].tag)}`, rv && rv.p.n,
+        rv ? (() => { const s = statsDeTable(rv.p); return `Le meilleur de leur réserve rejoint ton banc${rv.remplace ? `, à la place de <b>${esc(rv.remplace.n || 'Rappel')}</b>, qui s'en va` : ', sur une place libre'} ; ${esc(nomDe(adv))} le perd. PA ${s.PA} · MA ${s.MA} · TI ${s.TI} · DE ${s.DE} · FO ${s.FO} · <b>${habTxt(habileteDe(rv.p))}</b>.`; })() : '', o.raisonR, rv && rv.p),
+    ].join('');
+    const pris = T.fil.pris.filter(x => x.cle === a.cle && x.club === adv).pop();
+    const bouton = choisie === 'habilete' ? ['Prendre la 2e habileté', `${esc(h.p.n)} · ${habTxt(h.h)}`]
+      : choisie === 'guerir' ? ['Guérir', esc(g.p.n)] : ['Prendre le réserviste', esc(rv.p.n)];
+    let el = document.getElementById('trChoix');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'trChoix'; el.className = 'tr-choix';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'trChoixTitre');
+      el.addEventListener('click', clicChoix);
+      document.body.appendChild(el);
+      document.body.classList.add('choix-ouvert');
+    }
+    el.innerHTML = `
+      <div class="tr-choix-tete"><div><div class="tr-choix-t1">Tournoi sur table · ${quand}</div><div class="tr-choix-t2" id="trChoixTitre">Entre deux matchs</div></div>
+        <button type="button" class="tr-choix-plustard" aria-label="Plus tard">✕</button></div>
+      <div class="tr-choix-score">${logo(T.clubs[MOI].tag, 22, T.clubs[MOI])} Toi ${gf} – ${ga} ${logo(T.clubs[adv].tag, 22, T.clubs[adv])} ${esc(T.clubs[adv].tag)}
+        <span class="v ${gagne ? '' : 'perdu'}">${gagne ? 'Victoire' : 'Défaite'}</span></div>
+      <div class="tr-choix-consigne">Choisis une chose<small>Une seule, pour le reste du tournoi. ${esc(nomDe(adv))} a choisi aussi.</small></div>
+      <div class="tr-choix-cartes">${cartes}</div>
+      <div class="tr-choix-pied">
+        <div class="tr-choix-eux">${ceQuilAPris(pris, adv)}</div>
+        <button type="button" class="tr-choix-prendre">${bouton[0]}<small>${bouton[1]}</small></button>
+      </div>`;
+    const cible = el.querySelector('.tr-carte[aria-pressed="true"]') || el.querySelector('.tr-choix-prendre');
+    if (cible) cible.focus({ preventScroll: true });
+  }
+  function clicChoix(ev) {
+    const t = ev.target;
+    const c = t.closest('[data-choix]');
+    if (c && !c.disabled) { choisie = c.dataset.choix; ouvrirChoix(); return; }
+    if (t.closest('.tr-choix-plustard')) { fermerChoix(); rendre(false); return; }
+    if (t.closest('.tr-choix-prendre') && choisie) {
+      if (choisir(T, choisie, MOI)) { choisie = null; fermerChoix(); rendre(false); }
+    }
   }
 
   /* ---------- la carte du prochain match ---------- */
@@ -533,6 +762,11 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
          <span class="hub-niveau-t">Adversaire</span>
          <span class="seg"><button type="button" data-niveau="RECRUE" class="${niveau === 'RECRUE' ? 'on' : ''}" aria-pressed="${niveau === 'RECRUE'}">Recrue</button><button type="button" data-niveau="PRO" class="${niveau === 'PRO' ? 'on' : ''}" aria-pressed="${niveau === 'PRO'}">Pro</button></span>
        </div>` : '';
+    // Une récompense t'attend : on ne joue pas le match suivant sans avoir choisi (JP, Q4 : jamais au hasard).
+    if (mt && choixEnAttente(T, MOI)) {
+      actions.innerHTML = '<button type="button" class="btn go hub-choisir">Choisir ta récompense</button>';
+      return;
+    }
     actions.innerHTML = mt
       ? `<button type="button" class="btn go hub-jouer">Jouer le match sur table</button>
          <button type="button" class="btn hub-sauter">Le laisser se jouer</button>${choixNiveau}`
@@ -618,22 +852,27 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     }
     // Les clubs : ce que chacun aligne sur le plateau, et son fil (V38) — l'infirmerie et les habiletés gagnées.
     const F = T.fil;
-    const filDe = c => {
-      const js = Object.values(c.roster).filter(Boolean), k = getPlayerKey;
+    // Les récompenses (V38, le choix) : ce que chacun a pris, dans l'ordre — on voit au hub ce que l'ordinateur fait.
+    const filDe = i => {
+      const js = Object.values(rosterDe(T, i)).filter(Boolean), k = getPlayerKey;
       const nom = p => esc(p.n || 'Rappel');
       const lignes = [
         ...js.filter(p => F.morts.has(k(p))).map(p => `<li class="tr-mort">† ${nom(p)} — mort, il a quitté le tournoi</li>`),
         ...js.filter(p => (F.blesses.get(k(p)) || 0) > 0).map(p => `<li class="tr-blesse">✚ ${nom(p)} — blessé, il rate le prochain match</li>`),
         ...js.filter(p => F.gagnees.has(k(p))).map(p => { const h = HABILETES[F.gagnees.get(k(p))]; return `<li class="tr-gagne">★ ${nom(p)} — ${h.icon} ${esc(h.nom)}, gagnée au tournoi</li>`; }),
+        ...F.pris.filter(x => x.club === i && x.quoi === 'guerir').map(x => `<li class="tr-gagne">✚ ${nom(x.p)} — guéri</li>`),
+        ...F.pris.filter(x => x.club === i && x.quoi === 'reserviste').map(x => `<li class="tr-venu">⇄ ${nom(x.p)} — venu de ${esc(T.clubs[x.de].tag)}</li>`),
+        ...F.pris.filter(x => x.de === i).map(x => `<li class="tr-venu">⇄ ${nom(x.p)} — parti chez ${esc(T.clubs[x.club].tag)}</li>`),
       ];
       return lignes.length ? `<ul class="tr-fil">${lignes.join('')}</ul>` : '';
     };
     volet.innerHTML = T.clubs.map((c, i) => `
       <h3 class="tr-jour">${logo(c.tag, 20, c)} ${esc(c.nom)}${i === MOI ? ' · ta formation' : ''}</h3>
-      <div class="tr-club">${T.fiches[i].V}-${T.fiches[i].D}, ${T.fiches[i].BP} buts pour, ${T.fiches[i].BC} contre.</div>${filDe(c)}`).join('');
+      <div class="tr-club">${T.fiches[i].V}-${T.fiches[i].D}, ${T.fiches[i].BP} buts pour, ${T.fiches[i].BC} contre.</div>${filDe(i)}`).join('');
   }
 
-  function rendre() {
+  let enFermeture = false;
+  function rendre(ouvrir = true) {
     // LA SAUVEGARDE SUIT LE RENDU, et c'est le seul endroit qui l'appelle :
     // rien ne bouge dans un tournoi sans redessiner, alors que semer l'appel
     // dans `finirJournee`, `finirRonde` et la fin d'un match sur table ferait
@@ -644,6 +883,8 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const sheet = modal.querySelector('.hub-sheet');
     if (sheet) sheet.dataset.vue = vue;
     signalerVue();
+    // Une récompense t'attend après ton match : l'écran du choix s'ouvre de lui-même (le ✕ le remet à plus tard).
+    if (ouvrir && !enFermeture && choixEnAttente(T, MOI)) ouvrirChoix();
   }
 
   // LA COQUILLE (S67) : la barre du jeu ouvre les volets du tournoi.
@@ -684,6 +925,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     if (o) { onglet = o.dataset.onglet; rendre(); return; }
     const nv = t.closest('[data-niveau]');
     if (nv && ctx.choisirNiveau) { ctx.choisirNiveau(nv.dataset.niveau); dessinerActions(); return; }
+    if (t.closest('.hub-choisir')) { ouvrirChoix(); return; }
     if (t.closest('.hub-jouer')) { const mt = monMatch(); if (mt) jouerLeMien(mt); return; }
     if (t.closest('.hub-sauter')) {
       const mt = monMatch();
@@ -695,7 +937,10 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
   modal.addEventListener('click', clic);
 
   function fermer() {
-    // Fermer, c'est jouer le reste : le tournoi va au bout, comme une saison.
+    // Fermer, c'est jouer le reste : le tournoi va au bout, comme une saison. Tes récompenses restantes ne se prennent
+    // pas pour toi (jamais au hasard, JP, Q4) : qui laisse jouer le reste laisse aussi les choix.
+    enFermeture = true;
+    fermerChoix();
     let garde = 0;
     while (T.champion == null && garde++ < 40) {
       if (!T.series) finirJournee(); else finirRonde();

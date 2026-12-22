@@ -3804,15 +3804,6 @@ export function habileteGagnee(p) {
   return Object.keys(HAB_DU_NOMBRE).sort((a, b) => st[b] - st[a]).map(k => HAB_DU_NOMBRE[k]).find(h => h !== sienne) || null;
 }
 
-/** Le joueur du match : le plus de points (deux par but, un par passe) chez le gagnant ; à défaut, le plus de mises en échec. */
-export function joueurDuMatch(r) {
-  const cote = gagnantDuMatch(r) === 'A' ? r.A : r.B;
-  const pts = (cote.marqueurs || []).filter(x => x.p && x.p.p !== 'G').map(x => ({ p: x.p, v: 2 * x.buts + x.passes }));
-  if (pts.length) return pts.sort((a, b) => b.v - a.v)[0].p;
-  const ph = (cote.physique || []).filter(x => x.p).sort((a, b) => b.echecs - a.echecs)[0];
-  return ph ? ph.p : null;
-}
-
 /*
  * LE JOUEUR SUIVANT DU BANC (le choix fait pour JP : le plus sobre). Un absent — blessé ou mort — laisse sa case au
  * réserviste de sa position, sinon au réserviste au choix ; sans personne, la case reste vide et un rappel la tient.

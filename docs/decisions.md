@@ -5626,3 +5626,19 @@ L'IA monte de 2 à 6-10 par match : pas absurde (la LNH en compte une vingtaine 
 **Pas encore tranché** : la forme du fil (ce qui se gagne et comment, la blessure et sa durée, le cachot reporté, ce que vivent les matchs entre adversaires, comment l'écran le montre). Le devis court mesure deux ou trois variantes de chaque forme et rend les questions à JP (docs/refonte-v38-sur-table-le-fil.md) ; rien ne se code avant ses réponses.
 
 **Les réponses de JP au devis du fil (19 déc. 2026, sur carte).** Q1 : *Une 2e habileté*, au joueur du match. Q2 : *1 sur 12, 1 match*. Q3, le cachot reporté : *Non*. Q4, les matchs entre adversaires : *Oui, mêmes règles* pour les six clubs. Q5, le « etc » : *La mort d'un joueur* — rare, à la Blood Bowl : il quitte le tournoi. Le remplaçant d'un blessé ou d'un mort est le joueur suivant du banc (choisi pour JP : le plus sobre, le même pour les deux). **La blessure selon les matchs joués** (JP, le même jour : *Blessures selon matchs joués par le joueur*) : solide (90 % de sa saison ou plus) 1 sur 16, fragile (moins de 60 %) 1 sur 6, 1 sur 10 entre les deux — 1 sur 12,02 en moyenne sur les joueurs mis au sol, mesuré ; le gardien n'est jamais mis au sol. **La mort** : une blessure sur 72 est mortelle (1 sur 864 par contact en moyenne, la plus rare des trois fréquences mesurées qui se produit encore : un tournoi sur trois), et elle suit donc la fragilité. Le fil complet tient la cible (2,71 buts par équipe) sans boule de neige (le plus fort : 63,2 % au début, 62,4 % à la fin). Une droite et deux autres fréquences de mort (1 sur 72 : cinq morts par tournoi ; 1 sur 288 : un par tournoi) ont été écartées.
+
+## Sur table : le choix entre deux matchs, tranché (21 déc. 2026, sur carte, sur #655)
+
+La maquette (docs/maquettes/v38-choix.html) posait cinq questions. JP a répondu aux deux premières ; les trois autres sont tranchées selon les recommandations de la maquette, et JP en est avisé.
+
+**Q1, le joueur du match après une défaite : « Oui, ton meilleur du match ».** La carte ★ nomme ton meilleur du match, gagné ou perdu : le plus de points chez toi (deux par but, un par passe), à défaut le plus de mises en échec, parmi ceux qui peuvent encore gagner une 2e habileté. *Revient sur* le joueur du match du fil (V38), pris chez le gagnant seulement.
+
+**Q2, d'où vient le réserviste : « du club que tu viens d'affronter ».** Son meilleur réserviste en santé, que ce club perd ; il rejoint ton banc sur une place libre, sinon à la place de ton réserviste le plus faible, qui s'en va (seulement s'il est meilleur que lui).
+
+**Q3 (recommandation) : on ne guérit pas un mort.** La carte ✚ ne nomme que les blessés.
+
+**Q4 (recommandation) : le ✕ remet à plus tard, jamais au hasard.** On ne joue pas le match suivant sans avoir choisi : le hub n'offre alors que « Choisir ta récompense ». Qui laisse jouer le reste du tournoi laisse aussi ses choix.
+
+**Q5 (recommandation) : le fil tel quel en Éclair.** La carte ✚ s'éteint et dit pourquoi quand personne n'est blessé. Mesuré, comme JP l'a demandé, sur 60 tournois en Éclair : un vrai choix (deux cartes ou plus) à 99 % des moments de choix (293 sur 297 ; JP voulait la question de retour sous deux fois sur trois). `check_fil` le garde au-dessus de deux sur trois.
+
+**L'ordinateur** choisit après chacun de ses matchs par une règle fixe, sans dé (la reprise rejoue tout) : guérir un titulaire blessé, sinon la 2e habileté, sinon le réserviste s'il est meilleur, sinon rien. **Pas de boule de neige** : la part des récompenses qui va aux deux clubs les plus forts est de 33,9 % en Éclair (60 tournois) et 34,9 % en Complet (20), le tiers qu'on aurait si rien ne penchait ; `check_fil` la borne entre 25 et 42 %.

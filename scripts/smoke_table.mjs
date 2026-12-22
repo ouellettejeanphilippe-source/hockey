@@ -841,6 +841,48 @@ await page.waitForTimeout(400);
 await page.waitForSelector('#hubModal', { state: 'visible', timeout: 20000 });
 
 /*
+ * UNE RÉCOMPENSE PARMI TROIS (V38 ; JP, 21 déc. 2026, sur carte). Après ton match, l'écran du choix s'ouvre de lui-même :
+ * trois cartes dans le même ordre (★ ✚ ⇄), au moins une offerte, des cibles de 44 px, rien qui déborde à 390 px. Le ✕
+ * le remet à plus tard et le hub n'offre alors que « Choisir ta récompense » (on ne joue pas sans avoir choisi) ;
+ * « Prendre » le ferme pour de bon, et le reste du tournoi s'en souvient (la reprise plus bas le relit).
+ */
+{
+  let vu = true;
+  try { await page.waitForSelector('#trChoix .tr-carte', { state: 'visible', timeout: 15000 }); } catch { vu = false; }
+  if (!vu) errors.push('après ton match, l\'écran du choix (une récompense parmi trois) ne s\'ouvre pas');
+  else {
+    const c = await page.evaluate(() => {
+      const cs = [...document.querySelectorAll('#trChoix .tr-carte')];
+      const petites = [...document.querySelectorAll('#trChoix button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).length;
+      return { ordre: cs.map(x => x.dataset.choix).join(','), offertes: cs.filter(x => !x.disabled).length, petites,
+        deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        eux: (document.querySelector('#trChoix .tr-choix-eux') || {}).textContent || '' };
+    });
+    console.log(`   le choix : ${c.offertes} carte(s) offerte(s) sur 3 · ${c.eux.trim()}`);
+    if (c.ordre !== 'habilete,guerir,reserviste') errors.push(`les cartes du choix ne sont pas dans l'ordre ★ ✚ ⇄ : ${c.ordre}`);
+    if (c.offertes < 1) errors.push('l\'écran du choix n\'offre aucune carte');
+    if (c.petites) errors.push(`${c.petites} bouton(s) du choix sous 44 px`);
+    if (c.deborde > 1) errors.push(`l'écran du choix déborde de ${c.deborde} px à 390 px`);
+    if (!/a pris|rien pris/.test(c.eux)) errors.push('l\'écran du choix ne dit pas ce que l\'adversaire a pris');
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/choix-390x844.png` });
+    await page.click('#trChoix .tr-choix-plustard');
+    await page.waitForTimeout(250);
+    const plusTard = await page.evaluate(() => ({ ouvert: !!document.getElementById('trChoix'), choisir: !!document.querySelector('#hubModal .hub-choisir'), jouer: !!document.querySelector('#hubModal .hub-jouer') }));
+    if (plusTard.ouvert || !plusTard.choisir || plusTard.jouer) errors.push(`le ✕ du choix ne remet pas à plus tard (on pourrait jouer sans choisir) : ${JSON.stringify(plusTard)}`);
+    await page.click('#hubModal .hub-choisir');
+    await page.waitForSelector('#trChoix .tr-carte', { state: 'visible', timeout: 5000 });
+    const offerte = await page.$('#trChoix .tr-carte:not([disabled])');
+    await offerte.click();
+    await page.waitForTimeout(150);
+    await page.click('#trChoix .tr-choix-prendre');
+    await page.waitForTimeout(300);
+    const apres = await page.evaluate(() => ({ ouvert: !!document.getElementById('trChoix'), jouer: !!document.querySelector('#hubModal .hub-jouer, #hubModal .hub-suite') }));
+    if (apres.ouvert || !apres.jouer) errors.push(`« Prendre » ne ferme pas le choix ou ne rend pas le match suivant : ${JSON.stringify(apres)}`);
+    else console.log('   le choix : remis à plus tard, rouvert, pris');
+  }
+}
+
+/*
  * UN TOURNOI EN COURS SURVIT À UN RAFRAÎCHISSEMENT. Sept matchs sur table,
  * c'est une soirée, et elle se perdait au premier rechargement.
  *
@@ -896,6 +938,8 @@ if (!reprisT) {
   process.exit(1);
 }
 await page.waitForTimeout(700);
+// Ton choix pris avant le rafraîchissement est gardé : l'écran du choix ne revient pas le redemander.
+if (await page.$('#trChoix')) errors.push('après un rafraîchissement, l\'écran du choix redemande une récompense déjà prise : la sauvegarde ne garde pas ton choix');
 const apresT = await litTournoi();
 if (avantT.tete !== apresT.tete) errors.push(`le tournoi ne reprend pas au même endroit : « ${avantT.tete} » puis « ${apresT.tete} »`);
 else if (avantT.classement !== apresT.classement) errors.push('le classement du tournoi change après un rafraîchissement : les matchs joués à vide ne rejouent pas à l\'identique');
@@ -944,14 +988,25 @@ const lireEgalites = async () => {
     if (!/TB/.test(r.p) || r.g !== 1) egalites.fausses.push(`${r.p.trim()} (${r.g} en gras)`);
   }
 };
-while (tour++ < 20) {
+let recompenses = 0;
+while (tour++ < 30) {
+  // V38 : entre deux matchs, une récompense ; on prend la première carte offerte.
+  if (await page.$('#trChoix')) {
+    await page.click('#trChoix .tr-carte:not([disabled])');
+    await page.click('#trChoix .tr-choix-prendre');
+    recompenses++;
+    await page.waitForTimeout(200);
+    continue;
+  }
+  const choisirB = await page.$('#hubModal .hub-choisir');
+  if (choisirB) { await choisirB.click(); await page.waitForTimeout(200); continue; }
   await lireEgalites();
   const sauter = await page.$('#hubModal .hub-sauter');
   if (!sauter) break;
   await sauter.click();
   await page.waitForTimeout(220);
 }
-console.log(`   égalités au tableau du tournoi : ${egalites.vues} vue(s), ${egalites.fausses.length} sans « TB » ou sans gagnant`);
+console.log(`   égalités au tableau du tournoi : ${egalites.vues} vue(s), ${egalites.fausses.length} sans « TB » ou sans gagnant ; ${recompenses} récompense(s) prise(s) en chemin`);
 if (egalites.fausses.length) errors.push(`une égalité au tableau ne dit pas sa fusillade : ${egalites.fausses.slice(0, 3).join(' ; ')}`);
 const suite = await page.$('#hubModal .hub-suite');
 if (suite) await suite.click(); else await page.click('#hubModal .hub-close');

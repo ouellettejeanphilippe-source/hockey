@@ -65,7 +65,8 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 
 - [x] **Le devis court et ses mesures** : docs/refonte-v38-sur-table-le-fil.md ; neuf variantes sur les mêmes 100 tournois (prototypes/sur-table-fil/) : aucune boule de neige mesurable, la blessure dure fait tomber les buts sous la cible.
 - [x] **JP a tranché** (19 déc., sur carte) : une 2e habileté ; 1 sur 12, 1 match, selon les matchs joués par le joueur ; pas de cachot reporté ; les mêmes règles pour les six clubs ; la mort d'un joueur (une blessure sur 72).
-- [ ] **Le fil codé** (`claude/v38-fil-code`, `check_fil`) : le moteur, le tournoi, la sauvegarde ; l'étoile sur la tuile, « gagnée », « Solide » ou « Fragile » sur la fiche, les absents au banc, l'infirmerie aux clubs. En brouillon : JP l'essaie.
+- [x] **Le fil codé** (repris de `claude/v38-fil-code` sur main à jour, #655, `check_fil`) : le moteur, le tournoi, la sauvegarde ; l'étoile sur la tuile, « gagnée », « Solide » ou « Fragile » sur la fiche, les absents au banc, l'infirmerie aux clubs. En brouillon : JP l'essaie.
+- [x] **Une récompense parmi trois** (JP, 21 déc., sur carte ; #655, §VERSION) : après chaque match, ★ la 2e habileté de ton meilleur du match (gagné ou perdu), ✚ guérir un blessé, ⇄ le meilleur réserviste du club que tu viens d'affronter ; l'ordinateur choisit par une règle fixe ; la 2e habileté ne vient plus d'office. Un vrai choix à 99 % des moments en Éclair, 34 % des récompenses aux deux clubs les plus forts (`check_fil`, `smoke_table`). Deux bogues du fil corrigés (`alignementSans`).
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
