@@ -103,7 +103,7 @@ exiger('il ne se couche pas dans un virage pour une image ou deux quand le moteu
 const libres = ['foulee0', 'foulee12', 'depart2', 'glisse0', 'repos0', 'frappe0', 'poignet0', 'passe0', 'recoit2', 'protege0', 'freine1', 'freinG2', 'virageD3', 'miG2', 'recule2', 'revers2'];
 const colles = libres.filter(n => VUES.some(v => !planches.get(`${n}-${v}`)?.gants));
 exiger('avec la rondelle et au contact, le bâton va des gants à la lame du moteur (l\'élan et le suivi la lèvent)', !colles.length, colles.join(' '));
-{ const s = { x: 3, y: 4, cap: 1, av: 1.2, lat: 0.5 }, l = lame(s); exiger('la lame demandée est celle du moteur', /lame: lame\(s\)/.test(ecran) && Number.isFinite(l.x)); }
+{ const s = { x: 3, y: 4, cap: 1, av: 1.2, lat: 0.5 }, l = lame(s); exiger('la lame demandée est celle du moteur, sauf pendant le geste de la prise (`lameVue` : elle part de `lame(s)` et y revient)', /lame: lameVue\(s\)/.test(ecran) && /function lameVue\(s\) \{\s+const l = lame\(s\)/.test(ecran) && Number.isFinite(l.x)); }
 { const t = TEMPS.frappe.reduce((a, b) => a + b, 0), p = TEMPS.poignet.reduce((a, b) => a + b, 0); exiger('le suivi du tir tient dans les 320 ms du geste', t < 320 && p < 320, `frappé ${t} ms, poignet ${p} ms, puis la dernière image`); }
 
 /* ---------- 4. les teintes ---------- */
