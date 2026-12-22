@@ -80,6 +80,32 @@ export async function poserLaCarte(ou, p) {
   } catch { /* le gabarit ne s'est pas chargé : l'écusson reste */ }
 }
 
+/* ---------- la reprise habillée ---------- */
+/* LE BALAYAGE À L'ÉCUSSON, avant et après la reprise : un panneau à la couleur du club traverse l'écran et le couvre en entier
+   `couvre` s après son départ ; l'image change dessous. La reprise commence d'autant plus tard : l'arrêt ne s'allonge pas. */
+export const BALAI = { couvre: 0.3, duree: 0.6 };
+export const balai = b => `<div style="--eq:${b.bg};--eq-stripe:${b.stripe};animation-duration:${BALAI.duree}s">${b.ecusson ? `<span><img src="${esc(b.ecusson)}" alt=""></span>` : ''}</div>`;
+/* LA CAMÉRA SE RAPPROCHE du tir : le grossissement de l'image, `k` de 0 (le début de la reprise) à 1 (le but). C'est le
+   canevas déjà peint qu'on agrandit autour de la rondelle : aucun dessin de plus. */
+const APPROCHE = { des: 0.35, plus: 0.3 };
+export function approche(k, sansMouvement = false) {
+  const u = sansMouvement ? 0 : Math.min(1, Math.max(0, (k - APPROCHE.des) / (1 - APPROCHE.des)));
+  return 1 + APPROCHE.plus * u * u * (3 - 2 * u);
+}
+export const bandesDeReprise = b => `<div style="--eq:${b.bg}">${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}<b>Reprise</b><span>${esc([b.marqueur, b.quand].filter(Boolean).join(' · '))}</span></div><i></i>`;
+
+/* ---------- la présentation d'avant-match ---------- */
+/* L'aréna dans le noir, deux projecteurs, les deux écussons et les gardiens partants, en secondes ; ensuite, la courte. Un
+   toucher la passe ; sinon elle se ferme seule et le match commence. */
+export const PRESENTATION = { pleine: 4.5, courte: 1.6 };
+/* `clubs` : { A, B }, chacun { nom, saison, bg, ink, ecusson, tag, gardien, visage (html), arr : sa cote, trio }. */
+export function presentation(clubs) {
+  const un = c => `<section style="--eq:${c.bg};--eq-ink:${c.ink}"><span class="sg-pres-ecu">${c.ecusson ? `<img src="${esc(c.ecusson)}" alt="">` : `<b>${esc(c.tag)}</b>`}</span>
+      <div><h2>${esc(c.nom)}</h2><small>${esc(c.saison)}</small>
+      <p class="sg-pres-g">${c.visage}<span><b>${esc(c.gardien)}</b><small>Gardien partant${c.arr ? ` · Arrêts ${c.arr}` : ''}</small></span></p><p class="sg-pres-trio">${esc(c.trio)}</p></div></section>`;
+  return `<i class="sg-projo"></i><i class="sg-projo"></i><div class="sg-pres">${un(clubs.A)}${un(clubs.B)}</div><button type="button" class="btn go" data-rideau>▶ Au jeu</button>`;
+}
+
 /* ---------- les casquettes ---------- */
 /*
  * LE TOUR DU CHAPEAU D'UN LOCAL : à son troisième but, la foule lance ses casquettes autour du filet où il a compté. Elles
