@@ -899,7 +899,7 @@ function sansHomonymes(...clubs) {
 async function habillerLesClubs() {
   locaux = LOCAUX(choix);
   couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison), locaux);
-  for (const eq of ['A', 'B']) couleurs[eq].code = choix[eq].club;
+  for (const eq of ['A', 'B']) { couleurs[eq].code = choix[eq].club; couleurs[eq].saison = choix[eq].saison; }
   for (const eq of ['A', 'B']) {
     const fichier = ctxJeu.ecusson(choix[eq].club, choix[eq].saison);
     if (!fichier) continue;

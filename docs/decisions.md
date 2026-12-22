@@ -5585,3 +5585,36 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **La chute.** Couché, il a les jambes allongées et le corps de travers ; dans l'axe, vu de dos, on lisait un joueur assis.
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
+
+### Plus d'images au dessin lisse (22 déc. 2026, 4.317.0)
+
+JP, au téléphone, sur la première version (il n'avait pas encore vu les corrections) : « pas pire le lisse, mais ça manque de frames différentes, aussi avoir plusieurs styles de jersey possibles selon équipes ». Les chandails par club viennent à part.
+
+- **Mesurer d'abord.** `mesure_gestes_lisse` dit, dans de vrais matchs des clones, les images dessinées et vues de chaque geste et leur temps à l'écran. La foulée prenait 46 % du temps avec seize images, le virage 25 % avec huit, l'arrêt 12 % avec trois, le repos 10 % avec une seule, figée jusqu'à une seconde. Les images neuves sont allées là.
+- **Où.** La foulée passe à vingt-quatre images ; un départ à petits pas sous 3 m/s ; la courbe à douze, avec une courbe à demi couchée à l'entrée et à la sortie ; l'arrêt à six, une fois les hanches à gauche, une fois à droite ; le repos et la glisse à quatre ; la marche arrière à seize. Le tir, la passe, la réception, le harpon, le coup d'épaule, la chute et le relevé ont leur élan et leur suivi. Trois fêtes au lieu d'une.
+- **Seize vues pour ce qui patine**, huit pour le reste. Un patineur change de vue environ deux fois par seconde : à huit vues, chaque changement tourne le corps de 45 degrés d'un coup ; à seize, de 22.
+- **Pas tous pareils.** Le numéro du patineur décale son repos et choisit sa fête. Le dessin seulement : rien n'est tiré au hasard, et la foulée suit toujours celle du moteur.
+- **Le poids.** 2,7 Mo, chargés seulement en Lisse. Les images restent en plages et ne se déplient qu'à la teinte ; les images teintes se gardent jusqu'à 64 Mo, la plus vieille part la première. À 32, le match en jetait pour les refaire : 86 par seconde, contre 19 à 64 et 16 à 96 (mesuré sur des matchs entre clones, écran de téléphone).
+- **Le harpon à une main** (`pique`) est dessiné, aucun geste du moteur ne l'appelle encore.
+
+### Les chandails au dessin lisse, par club et par époque (22 déc. 2026, 4.319.0)
+
+JP : « plusieurs styles de jersey possibles selon équipes », puis, à la question du choix : « Selon l'équipe et l'époque ». Le patron et les couleurs suivent la saison jouée ; il n'y a rien à choisir. Les patrons et la palette sont un choix de l'assistant, par délégation (JP : « Pour cette fois, choisis à ma place »).
+
+- **La table.** js/chandails.js : 43 clubs, 209 époques de 1970 à aujourd'hui, clubs disparus compris. Seize zones par chandail (l'empiècement, la poitrine, trois raies, le bas, le bras, trois bandes de manche, le poignet, les bas), en foncé et en clair, la culotte et les casques.
+- **La source.** Les descriptions et les schémas datés de nhluniforms.com, une page par club : l'ordre des rayures y a été relevé, puis relu à l'œil. Aucune image n'est copiée, aucun numéro n'est dessiné. Les saisons que la source ne montre pas sont dites en tête du fichier ; l'époque d'avant y continue. Une retouche invisible à cette taille n'a pas sa ligne.
+- **Un club sans source** (les NHL Stars, un club créé) garde la règle de la 4.315.0.
+- **Deux tenues qui se confondent.** Vu de haut, l'empiècement couvre le tiers d'un patineur : un blanc aux épaules orange contre un orange aux épaules blanches, c'étaient les mêmes couleurs. Quand une affiche dépasse la moitié de couleurs communes, l'empiècement de l'un ou des deux prend la couleur de son chandail ; dans les autres matchs, le chandail reste le vrai. Des manches entières de la couleur des épaules (Philadelphie) cèdent toujours leur haut. Deux chandails trop proches : les locaux passent au blanc.
+- **L'écusson** (JP : « pas squish le logo dans le milieu »). Trois de large pour deux de haut sur le torse, le logo entier, à ses proportions. Avant, il s'écrasait avec le torse penché, à quatre pour un. Les bras et le casque en cachent environ la moitié en patinage ; il se voit au complet dans les fêtes. Un logo d'une seule couleur, celle du chandail (la feuille de Toronto en bleu), devient blanc ; les autres prennent un filet.
+- **Simplifié.** Le grand V de Vancouver (1978) est rendu par des bandes, sans écusson ; le mot en diagonale des Rangers, par une bande en diagonale.
+- **Les bornes du juge** (`check_glace_lisse`), à trancher par JP. Un club sans source garde toutes celles de la 4.315.0. De vrais chandails en ratent trois ; la liste, avec chaque valeur, est dans [glace-lisse-chandails-regles.md](glace-lisse-chandails-regles.md).
+
+| Vérification | Avant (`main`, 4.315.0) | Club sans source | Vrai chandail (4.319.0) |
+|---|---|---|---|
+| Part de clair au foncé, contre celle du blanc | moins de 1/2, huit vues | **pareil** (au pire 28 %) | **ne s'applique plus** : 35 époques la ratent |
+| Bandes visibles, surface | plus de 0,06 | **pareil** (au moins 12,2 %) | plus de 0,06 (au moins 7,8 %) |
+| Bandes visibles, nombre de vues | huit | **pareil** | **trois** : 17 tenues la ratent sur huit |
+| Bandes visibles, ce qu'on compte | les bandes | **pareil** : `raie2`, `manche2`, `bas2` | **toute couleur autre que celle du chandail** |
+| Deux masses de couleur nettes, chandail contre bandes | écart d'au moins 0,2 | **pareil** | **ne s'applique plus** : 112 tenues la ratent |
+| Couleurs communes des deux tenues d'un match | rien | rien | **neuf** : moins de 85 % dans la pire vue, et moins d'une affiche sur mille à plus de 70 % |
+| Écart entre les deux chandails d'un match | rien | rien | **neuf** : au moins 0,3 |
