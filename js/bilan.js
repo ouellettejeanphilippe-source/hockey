@@ -227,7 +227,7 @@ const PALMARES = [
   { cle: 'points', titre: 'Pointeurs', cols: ['PJ', 'B', 'A', 'PTS'], heros: 3,
     vals: S => [S.GP, S.G, S.A, `<b>${S.PTS}</b>`] },
   { cle: 'buts', titre: 'Buteurs', cols: ['PJ', 'B', 'L', '%'], heros: 1,
-    vals: S => [S.GP, `<b>${S.G}</b>`, S.SH || 0, S.SH ? (100 * S.G / S.SH).toFixed(1) : '—'] },
+    vals: S => [S.GP, `<b>${S.G}</b>`, S.SH || 0, S.SH ? (100 * S.G / S.SH).toFixed(1).replace('.', ',') : '—'] },
   { cle: 'passes', titre: 'Passeurs', cols: ['PJ', 'A', 'PTS'], heros: 1,
     vals: S => [S.GP, `<b>${S.A}</b>`, S.PTS] },
   { cle: 'plusmoins', titre: 'Différentiel', cols: ['PJ', 'PTS', '+/M'], heros: 2,
@@ -237,7 +237,7 @@ const PALMARES = [
   { cle: 'punitions', titre: 'Punitions', cols: ['PJ', 'PTS', 'PUN'], heros: 2,
     vals: S => [S.GP, S.PTS, `<b>${S.PIM || 0}</b>`] },
   { cle: 'moyenne', titre: 'Gardiens · MBA', cols: ['PJ', 'V', 'BL', 'MBA'], heros: 3,
-    vals: S => [S.GP, S.W, S.SO, `<b>${(S.GA / Math.max(1, S.GP)).toFixed(2)}</b>`] },
+    vals: S => [S.GP, S.W, S.SO, `<b>${(S.GA / Math.max(1, S.GP)).toFixed(2).replace('.', ',')}</b>`] },
   { cle: 'arrets', titre: 'Gardiens · %ARR', cols: ['PJ', 'ARR', 'TIRS', '%ARR'], heros: 3,
     vals: S => [S.GP, S.SV || 0, S.SA || 0, `<b>${S.SA ? pct3(S.SV / S.SA) : '—'}</b>`] },
   { cle: 'victoires', titre: 'Gardiens · victoires', cols: ['PJ', 'V', 'D', 'BL'], heros: 1,
@@ -309,7 +309,8 @@ function calendrierHtml(calendrier, jour) {
  * tant que son volet est vide, et c'est le DOM qui le dit (`ongletsCourants`,
  * js/game.js) — un drapeau de plus serait une deuxième vérité.
  */
-const BILAN_SAUTS = [['resume', 'Résumé'], ['histoire', 'Histoire'], ['chiffres', 'Chiffres'], ['rythme', 'Rythme'], ['forces', 'Forces'], ['impact', 'Ton impact'], ['vestiaire', 'Vestiaire']];
+// L'histoire d'abord, juste sous la fiche (la revue du 82-0, 21 déc. 2026 : son meilleur morceau était sous le rapport de saison, au 2e écran).
+const BILAN_SAUTS = [['histoire', 'Histoire'], ['resume', 'Résumé'], ['chiffres', 'Chiffres'], ['rythme', 'Rythme'], ['forces', 'Forces'], ['impact', 'Ton impact'], ['vestiaire', 'Vestiaire']];
 const ONGLETS_BILAN = [
   { cle: 'bilan', ico: 'i-target', titre: 'Bilan' },
   { cle: 'classement', ico: 'i-chart', titre: 'Classement' },
@@ -445,14 +446,14 @@ function voletNiveau(teams, reelles) {
     : nivMoyen >= 0.48 ? 'Une ligue ordinaire : tes adversaires valaient la moyenne de leur époque.'
     : 'Une ligue TENDRE : beaucoup de tes adversaires perdaient pour vrai.';
 
-  const signe = x => `${x >= 0 ? '+' : ''}${x.toFixed(1)}`;
+  const signe = x => `${x >= 0 ? '+' : ''}${x.toFixed(1).replace('.', ',')}`;
   const parEcart = lignes.slice().sort((a, b) => b.ecart - a.ecart);
 
   return `
     <div class="result-section">
       <h3>Le niveau de ta ligue</h3>
       <div class="niv-tuiles">
-        <div class="niv-tuile"><span class="k">Vrai % de victoires des 31</span><b>${nivMoyen == null ? '…' : (100 * nivMoyen).toFixed(1) + ' %'}</b></div>
+        <div class="niv-tuile"><span class="k">Vrai % de victoires des 31</span><b>${nivMoyen == null ? '…' : (100 * nivMoyen).toFixed(1).replace('.', ',') + ' %'}</b></div>
         <div class="niv-tuile"><span class="k">Clubs à 60 % et plus</span><b>${nivMoyen == null ? '…' : gros}</b></div>
         <div class="niv-tuile"><span class="k">Clubs sous 45 %</span><b>${nivMoyen == null ? '…' : petits}</b></div>
       </div>
@@ -462,8 +463,8 @@ function voletNiveau(teams, reelles) {
     <div class="result-section">
       <h3>Ton calendrier</h3>
       <div class="niv-tuiles">
-        <div class="niv-tuile"><span class="k">Points moyens de tes adversaires</span><b>${moi.sos.toFixed(1)}</b></div>
-        <div class="niv-tuile"><span class="k">La ligue</span><b>${sosMoyen.toFixed(1)}</b></div>
+        <div class="niv-tuile"><span class="k">Points moyens de tes adversaires</span><b>${moi.sos.toFixed(1).replace('.', ',')}</b></div>
+        <div class="niv-tuile"><span class="k">La ligue</span><b>${sosMoyen.toFixed(1).replace('.', ',')}</b></div>
         <div class="niv-tuile"><span class="k">Calendrier le plus dur</span><b>${rangSos}<small>/${lignes.length}</small></b></div>
       </div>
       <p class="series-legende">La moyenne des points des clubs que tu as <strong>vraiment rencontrés</strong> — dans une ligue de ${lignes.length}, personne ne joue le même calendrier.</p>
@@ -473,7 +474,7 @@ function voletNiveau(teams, reelles) {
       <h3>Ce que tes buts méritaient</h3>
       <div class="niv-tuiles">
         <div class="niv-tuile"><span class="k">Points obtenus</span><b>${moi.t.PTS}</b></div>
-        <div class="niv-tuile"><span class="k">Points attendus</span><b>${moi.attendu.toFixed(1)}</b></div>
+        <div class="niv-tuile"><span class="k">Points attendus</span><b>${moi.attendu.toFixed(1).replace('.', ',')}</b></div>
         <div class="niv-tuile"><span class="k">Écart</span><b class="${moi.ecart >= 0 ? 'pm-pos' : 'pm-neg'}">${signe(moi.ecart)}</b></div>
       </div>
       <p class="series-legende">Pythagore : ce que ton différentiel de buts annonçait. Au-dessus, tu as gagné tes matchs serrés ; en dessous, tu as perdu des matchs que tes buts méritaient.</p>
@@ -482,9 +483,9 @@ function voletNiveau(teams, reelles) {
         <tbody>${parEcart.map(x => `<tr class="${x.t.isPlayer ? 'you' : ''}">
           <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 15, x.t)}${lienEquipe(x.t, 'saison', `<span>${esc(teamLabel(x.t))}</span>`)}</div></td>
           <td>${x.t.PTS}</td>
-          <td>${x.attendu.toFixed(1)}</td>
+          <td>${x.attendu.toFixed(1).replace('.', ',')}</td>
           <td class="heros ${x.ecart >= 0 ? 'pm-pos' : 'pm-neg'}">${signe(x.ecart)}</td>
-          <td>${x.sos.toFixed(1)}</td>
+          <td>${x.sos.toFixed(1).replace('.', ',')}</td>
           <td>${x.vrai == null ? (x.t.isPlayer ? '—' : '…') : (100 * x.vrai).toFixed(0) + ' %'}</td>
         </tr>`).join('')}</tbody>
       </table></div>
@@ -509,7 +510,7 @@ function forcesHtml(you, calendrier) {
     ['Attaque', x => x.GF / x.n, 1, x => `${v(x.GF / x.n, 2)} buts par match`],
     ['Défense', x => x.GA / x.n, -1, x => `${v(x.GA / x.n, 2)} buts accordés par match`],
     ['Devant le filet', x => (x.SA ? 1 - x.GA / x.SA : 0), 1, x => `${pct3(x.SA ? 1 - x.GA / x.SA : 0)} d'arrêts`],
-    ['Avantage numérique', x => (x.ANO ? x.ANB / x.ANO : 0), 1, x => `${x.ANB} buts en ${x.ANO} avantages (${pctEntier(x.ANB, x.ANO)})`],
+    ['Avantage numérique', x => (x.ANO ? x.ANB / x.ANO : 0), 1, x => `${x.ANB} but${x.ANB > 1 ? 's' : ''} en ${x.ANO} avantage${x.ANO > 1 ? 's' : ''} (${pctEntier(x.ANB, x.ANO)})`],
     ['Infériorité numérique', x => (x.PKO ? 1 - x.INB / x.PKO : 0), 1, x => `${x.PKO - x.INB} punitions tuées sur ${x.PKO} (${pctEntier(x.PKO - x.INB, x.PKO)})`],
     ['Robustesse', x => x.CO / x.n, 1, x => `${v(x.CO / x.n, 1)} mises en échec par match`],
     ['Clutch', x => x.serresV / Math.max(1, x.serresV + x.serresD), 1, x => `${x.serresV}-${x.serresD} dans les matchs d'un but`],
@@ -525,6 +526,35 @@ function forcesHtml(you, calendrier) {
  * TON IMPACT (oct., js/causes.js). Ce que tes choix ont fait de ta saison, lancer par lancer : l'écart de buts de
  * chaque groupe à toi, les résultats qu'il a fait tourner, et ce qui a le plus souvent décidé pour toi ou contre toi.
  */
+/*
+ * LA BARRE DES CHAPITRES MONTRE QU'ELLE DÉFILE (la revue du 82-0, 21 déc. 2026 : sept chapitres, deux hors de l'écran, « Ton im… » coupé) :
+ * un fondu du côté où il en reste (`plus-g`, `plus-d`), et le chapitre qu'on lit allumé (`aria-current`) et ramené dans la barre.
+ */
+function suivreLesChapitres(nav) {
+  if (!nav) return;
+  const bords = () => { nav.classList.toggle('plus-g', nav.scrollLeft > 2); nav.classList.toggle('plus-d', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2); };
+  nav.addEventListener('scroll', bords, { passive: true });
+  requestAnimationFrame(bords);
+  const boutons = [...nav.querySelectorAll('[data-bl-saut]')], hote = nav.parentElement.parentElement;
+  const allumer = k => {
+    const b = boutons.find(x => x.dataset.blSaut === k);
+    if (!b || b.getAttribute('aria-current') === 'true') return;
+    boutons.forEach(x => x.setAttribute('aria-current', String(x === b)));
+    const g = b.offsetLeft - nav.offsetLeft, d = g + b.offsetWidth;
+    if (g < nav.scrollLeft + 8 || d > nav.scrollLeft + nav.clientWidth - 40) nav.scrollTo({ left: Math.max(0, g - 16), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  allumer(boutons[0] && boutons[0].dataset.blSaut);
+  // Le chapitre lu : le dernier dont le haut a passé le bas de la barre, à chaque défilement (en capture : la page ou le volet qui défile).
+  const lire = e => {
+    if (!nav.isConnected) { document.removeEventListener('scroll', lire, true); return; }
+    if (e && e.target === nav) return;
+    const haut = nav.getBoundingClientRect().bottom + 80;
+    const lu = [...hote.querySelectorAll('[data-bl]')].filter(x => x.getBoundingClientRect().top <= haut).pop();
+    if (lu) allumer(lu.dataset.bl);
+  };
+  document.addEventListener('scroll', lire, { capture: true, passive: true });
+}
+
 function impactHtml(you, calendrier) {
   const r = causesDeSaison(calendrier, you);
   if (!r) return '';
@@ -657,7 +687,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     const pmStr = pmMatch(p.simPM || 0, p.simGP || 0);
     const inj = p.simInj ? ` · <span class="inj">🩹 ${p.simInj} PJ ratés</span>` : '';
     const stats = p.p === 'G'
-      ? `${p.simGP || 0} PJ · ${p.simW || 0}-${p.simL || 0}-${p.simOTL || 0} · ${((p.simGA || 0) / Math.max(1, p.simGP || 1)).toFixed(2)} MBA · ${p.simSO || 0} BL${inj}`
+      ? `${p.simGP || 0} PJ · ${p.simW || 0}-${p.simL || 0}-${p.simOTL || 0} · ${((p.simGA || 0) / Math.max(1, p.simGP || 1)).toFixed(2).replace('.', ',')} MBA · ${p.simSO || 0} BL${inj}`
       : `${p.simGP || 0} PJ · <b>${p.simG || 0} B</b> ${p.simA || 0} A · <b>${p.simPTS || 0} PTS</b> · <span class="${pmCls}">${pmStr}</span>${inj}`;
     // LA FEUILLE DE MATCH EST UN CARTABLE (S76) : chaque rangée commence par la
     // carte du joueur en vignette — son visage, le métal de sa variante (S78,
@@ -728,7 +758,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     : '';
 
   const injuries = you.injuriesLog && you.injuriesLog.length
-    ? `<ul class="inj-list">${you.injuriesLog.map(i => `<li><strong>${lienJoueur(i.player, you, 'saison', esc(i.player.n))}</strong> — ${esc(motDeBlessure(i.genre))} · ${i.games} match${i.games > 1 ? 's' : ''} ratés à partir du match ${i.at}</li>`).join('')}</ul>`
+    ? `<ul class="inj-list">${you.injuriesLog.map(i => `<li><strong>${lienJoueur(i.player, you, 'saison', esc(i.player.n))}</strong> — ${esc(motDeBlessure(i.genre))} · ${i.games} match${i.games > 1 ? 's ratés' : ' raté'} à partir du match ${i.at}</li>`).join('')}</ul>`
     : `<div class="dash-note">Aucune blessure de la saison. Le physio a eu la paix.</div>`;
 
   G.lbId = saveLeaderboard({
@@ -768,7 +798,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     vestiaire: `<div data-bl="vestiaire">${vestiaire}<div class="result-section"><h3>Infirmerie</h3>${injuries}</div></div>`,
   };
   const volets = {
-    bilan: `<nav class="aln-sauts bl-sauts" aria-label="Le bilan">${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k, mot]) => `<button type="button" class="aln-saut" data-bl-saut="${k}">${mot}</button>`).join('')}</nav>
+    bilan: `<div class="bl-sauts-fond"><nav class="aln-sauts bl-sauts" aria-label="Le bilan">${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k, mot]) => `<button type="button" class="aln-saut" data-bl-saut="${k}">${mot}</button>`).join('')}</nav></div>
       ${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k]) => sections[k]).join('')}`,
     classement: `<div class="result-section">
         <h3>Classement général · ${nTeams} équipes, ${(nTeams * 82 / 2).toLocaleString('fr-CA')} matchs</h3>
@@ -851,6 +881,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
   // fiche finale, le rang du dernier au sien. Le texte du DOM est déjà le
   // vrai (js/mouvement.js) — seul ce qu'on voit roule.
   animerComptes($('resultHost'));
+  suivreLesChapitres($('resultHost').querySelector('.bl-sauts'));
   // Les vraies fiches des adversaires arrivent des shards : le volet « La
   // ligue » se complète tout seul.
   if (teams.length > 1) chargerNiveau(teams);
@@ -1268,7 +1299,7 @@ function buildDuSoirHtml(f, A, B, jour) {
   const lignes = ecartsDuSoir(f, A.isPlayer ? 'A' : 'B', moi, lig).map(r => ({
     k: r.nom, v: `${dire(r.soir, 0)}${r.moyenne != null ? ` · toi ${dire(r.moyenne)}` : ''}${r.ligue != null ? ` · ligue ${dire(r.ligue)}` : ''}`,
   }));
-  return `<div class="som-build"><div class="som-per-head"><span>Tes choix ce soir</span>${moi ? `<span class="som-tirs">moyenne : ${moi.n} matchs d'avant</span>` : ''}</div>
+  return `<div class="som-build"><div class="som-per-head"><span>Tes choix ce soir</span>${moi ? `<span class="som-tirs">moyenne : ${moi.n} match${moi.n > 1 ? 's' : ''} d'avant</span>` : ''}</div>
     ${buildVide(b) ? '<p>Rien de réglé de ta part ce soir.</p>' : groupes}${liste(lignes)}
     </div>`;
 }
@@ -1430,7 +1461,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
       return `<div class="som-feuille-club" style="${varsEquipe(getTeamBand(t.tag, t))}">${getTeamLogoHtml(t.tag, 15, t)} <b>${esc(teamShort(t))}</b></div>
         <div class="jr-scroll"><table class="jr-table som-feuille-table">
           <thead><tr><th class="jr-col-nom">Joueur</th><th>TG</th><th>B</th><th>A</th><th>PTS</th>${avecPM ? '<th>+/−</th>' : ''}<th>T</th><th>MÉ</th><th>BL</th><th>PUN</th></tr></thead>
-          <tbody>${rangs.map(({ p, c, tg }) => `<tr${estD(p) ? ' class="som-feuille-def"' : ''}><td class="jr-col-nom">${nomLie(p, t, formatName(p.n))}</td>${td(tg ? tg.toFixed(1) : '—')}${td(c.g || 0)}${td(c.a || 0)}${td(c.pts || 0)}${avecPM ? td(pmMatch(c.pm || 0, 1)) : ''}${td(c.sh || 0)}${td(c.coups || 0)}${td(c.blocs || 0)}${td(c.pim || 0)}</tr>`).join('')}</tbody>
+          <tbody>${rangs.map(({ p, c, tg }) => `<tr${estD(p) ? ' class="som-feuille-def"' : ''}><td class="jr-col-nom">${nomLie(p, t, formatName(p.n))}</td>${td(tg ? tg.toFixed(1).replace('.', ',') : '—')}${td(c.g || 0)}${td(c.a || 0)}${td(c.pts || 0)}${avecPM ? td(pmMatch(c.pm || 0, 1)) : ''}${td(c.sh || 0)}${td(c.coups || 0)}${td(c.blocs || 0)}${td(c.pim || 0)}</tr>`).join('')}</tbody>
         </table></div>`;
     };
     return `<div class="som-per som-feuille">

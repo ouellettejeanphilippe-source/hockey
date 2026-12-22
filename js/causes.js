@@ -37,7 +37,7 @@ const SUJET = {
   special: c => `l'action spéciale : ${uniteDe(c.qui)}`,
   carrure: c => `la carrure en défense : ${uniteDe(c.qui)}`,
   power: () => 'le power forward devant le filet',
-  badges: c => `les badges qui étouffent : ${uniteDe(c.qui)}`,
+  badges: c => `les badges qui étouffent ${uniteDe(c.qui)}`,
   badgeG: c => `le badge de ${nomDe(c.qui)}`,
   jambes: c => `les jambes de ${nomDe(c.qui)}`,
   // Le gardien et la défense se jugent contre la moyenne de la ligue : le sujet le dit.
@@ -54,6 +54,12 @@ const SUJET = {
   robustesse: () => 'la robustesse',
   chance: () => 'la chance du soir',
 };
+/*
+ * LES CAUSES DU JEU (la revue du 82-0, 21 déc. 2026 : « Le plafond de finition du jeu a fait rater 34 buts », première cause contre toi) : les
+ * bornes du moteur décident de vrais lancers, mais rien de ce que le joueur a fait ; l'écran ne les dit pas. La feuille les garde (`f.lancers`),
+ * et `{ duJeu: true }` les rend (check_causes).
+ */
+const DU_JEU = new Set(['plafond', 'plafondG']);
 /* Les groupes que TU règles, dans l'ordre où l'écran les dit. */
 const GROUPES_A_TOI = [['cartes', 'tes cartes'], ['affinite', 'tes affinités'], ['badges', 'tes badges'], ['gardien', 'ton gardien'], ['jambes', 'les jambes']];
 
@@ -69,17 +75,24 @@ const MOTS = {
   rate: (n, pl) => `${pl ? 'ont' : 'a'} fait rater ${plur(n, 'but')}`,
   passe: (n, pl) => `${pl ? 'ont' : 'a'} laissé passer ${plur(n, 'but')}`,
 };
-const pluriel = sujet => /^les /.test(sujet);
+// « les jambes de Getzlaf ont », « « Le mur » et « La relance » (Roy) ont » : deux cartes nommées font un sujet pluriel.
+const pluriel = sujet => /^les |» et «/.test(sujet);
 const phrase = (sujet, mot, n) => `${sujet} ${MOTS[mot](n, pluriel(sujet))}`;
 /* « X, Y et Z ». */
 const enListe = xs => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} et ${xs[xs.length - 1]}`);
 const PERIODE_COURTE = ['1re', '2e', '3e', 'Prol.'];
 /* Un tir que tes causes ont changé, dit à ton club : quand, qui, ce qui est arrivé, et ce qui l'a décidé. */
+/* « grâce aux jambes de Penner et au power forward », « à cause du plafond » : à et de se contractent devant le et les, sujet par sujet. */
+const contracte = (prep, xs) => {
+  const mot = / à$/.test(prep) ? 'à' : 'de', tete = prep.slice(0, -mot.length - 1);
+  const un = x => { const m = /^(le|les) (.*)$/.exec(x); if (m) return `${mot === 'à' ? (m[1] === 'le' ? 'au' : 'aux') : (m[1] === 'le' ? 'du' : 'des')} ${m[2]}`; return mot === 'de' && /^une? /.test(x) ? `d'${x}` : `${mot} ${x}`; };
+  return `${tete} ${enListe(xs.map(un))}`;
+};
 function phraseDuTir(t) {
-  const qui = t.tireur, par = enListe(t.sujets);
+  const qui = t.tireur;
   const quoi = t.attaque
-    ? (t.but ? `Ton but (${qui}) : il entre grâce à ${par}` : `Tir de ${qui} arrêté, à cause de ${par}`)
-    : (t.but ? `But de ${qui} contre toi : il entre à cause de ${par}` : `Tir de ${qui} arrêté grâce à ${par}`);
+    ? (t.but ? `Ton but (${qui}) : il entre ${contracte('grâce à', t.sujets)}` : `Tir de ${qui} arrêté, ${contracte('à cause de', t.sujets)}`)
+    : (t.but ? `But de ${qui} contre toi : il entre ${contracte('à cause de', t.sujets)}` : `Tir de ${qui} arrêté ${contracte('grâce à', t.sujets)}`);
   return `${t.quand} · ${quoi}`;
 }
 const cleDe = c => `${c.k}|${c.qui && c.qui.n ? c.qui.n : c.qui && c.qui.nom ? c.qui.nom : c.qui && c.qui.rang != null ? `${c.qui.d ? 'D' : 'F'}${c.qui.rang}` : ''}`;
@@ -91,14 +104,14 @@ const cleDe = c => `${c.k}|${c.qui && c.qui.n ? c.qui.n : c.qui && c.qui.nom ? c
  * `tirs` : chaque tir que tes causes ont changé, dans l'ordre du match, avec ce qui l'a décidé — un tir, une ligne :
  * deux causes du même tir ne s'additionnent pas. La chance seule ne fait pas une ligne : elle n'est à personne.
  */
-export function causesDuMatch(f, moi) {
-  const lancers = (f && f.lancers) || [];
+export function causesDuMatch(f, moi, { duJeu = false } = {}) {
+  const lancers = (f && f.lancers) || [], dite = c => SUJET[c.k] && (duJeu || !DU_JEU.has(c.k));
   if (!lancers.some(l => l.causes)) return null;
   const tas = new Map();
   for (const l of lancers) {
     if (!l.causes) continue;
     for (const c of l.causes.liste) {
-      if (c.c !== moi || !SUJET[c.k]) continue;
+      if (c.c !== moi || !dite(c)) continue;
       const e = effet(c, l.cote === c.c);
       const k = `${cleDe(c)}|${e.mot}`;
       const x = tas.get(k) || { c, e, n: 0 };
@@ -110,7 +123,7 @@ export function causesDuMatch(f, moi) {
     .sort((a, b) => b.n - a.n);
   const tirs = [];
   for (const l of lancers) {
-    const mes = l.causes ? l.causes.liste.filter(c => c.c === moi && SUJET[c.k]) : [];
+    const mes = l.causes ? l.causes.liste.filter(c => c.c === moi && dite(c)) : [];
     if (!mes.some(c => c.k !== 'chance')) continue;
     // Tes causes d'un même lancer vont toutes du même bord : le dé est tombé entre la chance avec et sans chacune.
     const t = { instant: l.instant, quand: `${PERIODE_COURTE[Math.min(4, periodeDe(l.instant)) - 1]} ${tempsRestant(l.instant, f.otLongue)}`, attaque: l.cote === moi, but: !!l.but, tireur: nomDe(l.tireur), sujets: [...new Set(mes.map(c => SUJET[c.k](c)))] };
@@ -143,7 +156,7 @@ export function causeDuBut(but) {
   const liste = but && but.causes && but.causes.liste;
   if (!liste || !liste.length) return null;
   // Celles du club qui marque d'abord (ce qu'il a fait), puis ce que l'autre a laissé passer.
-  const tri = liste.filter(c => SUJET[c.k] && c.k !== 'chance').sort((a, b) => (b.c === but.cote) - (a.c === but.cote) || Math.abs(Math.log(b.f)) - Math.abs(Math.log(a.f)));
+  const tri = liste.filter(c => SUJET[c.k] && c.k !== 'chance' && !DU_JEU.has(c.k)).sort((a, b) => (b.c === but.cote) - (a.c === but.cote) || Math.abs(Math.log(b.f)) - Math.abs(Math.log(a.f)));
   const c = tri[0];
   if (!c) return null;
   const sujet = SUJET[c.k](c), pl = pluriel(sujet) ? 'ont' : 'a';
@@ -155,13 +168,13 @@ export function causeDuBut(but) {
  * qu'il a fait tourner ; puis les causes qui ont le plus souvent décidé pour toi, et contre toi. Les matchs de `club`
  * seulement, ceux qui portent leurs causes ; null s'il n'y en a aucun.
  */
-export function causesDeSaison(calendrier, club) {
+export function causesDeSaison(calendrier, club, { duJeu = false } = {}) {
   const groupes = GROUPES_A_TOI.map(([g, mot]) => ({ g, mot, ecart: 0, tournes: 0, perdus: 0 }));
   const tas = new Map();
   let n = 0;
   for (const m of (calendrier || []).flat()) {
     if (!m || !m.joue || !m.feuille || (m.A !== club && m.B !== club)) continue;
-    const r = causesDuMatch(m.feuille, m.A === club ? 'A' : 'B');
+    const r = causesDuMatch(m.feuille, m.A === club ? 'A' : 'B', { duJeu });
     if (!r) continue;
     n++;
     for (const x of r.sans) {
