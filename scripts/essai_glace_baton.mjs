@@ -1,57 +1,72 @@
 /*
  * SUR GLACE - LE BÂTON QUI VA CHERCHER LA RONDELLE (JP, 22 déc. 2026, « oui » ; js/sur-glace.js `lameVue`). Un vrai Chromium
- * au téléphone debout (390 × 844, deux pixels d'appareil par pixel CSS), un match que l'IA joue des deux côtés de ton joueur,
- * en Pixels puis en Lisse ; chacun sans le geste (`__sgSansCherche`, l'avant) puis avec. Pour chaque prise, image par image
- * pendant 0,5 s (`globalThis.__sgMesure`, `lameVue`) : la distance à l'écran, en px CSS, entre la lame dessinée du porteur et
- * la rondelle. On juge :
+ * au téléphone debout (390 × 844, deux pixels d'appareil par pixel CSS), un match que l'IA joue, en Pixels puis en Lisse ;
+ * chacun sans le geste (`__sgSansCherche`, l'avant) puis avec.
  *
- *   l'écart        sa moyenne sur les 0,2 s après la prise, avec le geste, contre sans : au plus `BAISSE` de celle d'avant ;
- *   le bâton       la lame dessinée jamais à plus de `CHERCHE.bras` du corps (ni élastique) : lu comme la distance au plus ;
- *   la planche     douze images successives, 90 px autour de la rondelle, à la première prise de loin (plus de 30 px) hors
- *                  reprise vidéo, le cadre entre la lame et la rondelle, tant qu'il la porte, avant et après.
+ * LA MÊME PRISE AVANT ET APRÈS (JP : *avant/après ne sont pas la même prise, donc on ne compare rien*). Le hasard est à graine
+ * fixe (`Math.random`) et l'horloge est virtuelle (1/60 s par image, `performance.now` et `requestAnimationFrame`) : le match
+ * se rejoue pareil, et le geste, au dessin seulement, ne le change pas. On le vérifie : les prises des deux passages, même
+ * instant, même joueur. Les prises « de loin » se choisissent par la lame DU MOTEUR (la même dans les deux passages).
  *
- *   node scripts/essai_glace_baton.mjs http://localhost:8000 [dossier des images]     (deux minutes environ)
+ *   l'écart        la distance à l'écran, en px CSS, entre la lame dessinée du porteur et la rondelle, en moyenne sur les
+ *                  0,2 s après chaque prise de loin, avec le geste contre sans : au plus `BAISSE` ;
+ *   le diagnostic  pour les prises montrées : la rondelle, la lame du moteur et la lame dessinée, par rapport au joueur ;
+ *   la planche     une passe reçue de face ou de côté, et une rondelle libre : six images, 100 px CSS entre le joueur et
+ *                  la rondelle, qui suivent la caméra, sans le halo jaune (`__sgSansHalo`), avant et après.
+ *
+ *   node scripts/essai_glace_baton.mjs http://localhost:8000 [dossier]     (quatre parties de JEU_S s, cinq minutes environ)
  */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { informer, borne, verdict } from './verdict.mjs';
+import { informer, borne, exiger, verdict } from './verdict.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const BASE = process.argv[2] || 'http://localhost:8000', DOSSIER = process.argv[3] || null;
 if (DOSSIER) mkdirSync(DOSSIER, { recursive: true });
-const JEU = +(process.env.JEU_S || 35) * 1000, BAISSE = 0.7, IMAGES = 12, COTE = 90;
+const JEU = +(process.env.JEU_S || 45), GRAINE = +(process.env.GRAINE || 7), BAISSE = 0.7, LOIN = 30;
+const IMAGES = [0, 2, 4, 6, 9, 12], COTE = 100, AGRANDI = 2.5;
 const b = await pw.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const erreurs = [];
 
 async function jouer(lisse, sans) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-  await ctx.addInitScript(({ sans, IMAGES, COTE }) => {
-    globalThis.__sgMesure = []; globalThis.__sgSansCherche = sans; globalThis.__planche = [];
-    // la planche : à la première prise de loin, les dix images d'après, découpées autour de la rondelle (en pixels de l'appareil)
-    let suit = null;
+  await ctx.addInitScript(({ sans, GRAINE, IMAGES, COTE, LOIN }) => {
+    let g = GRAINE >>> 0;
+    Math.random = () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    let v = 0, vu = null;
+    performance.now = () => v;
     const raf = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = fn => raf(t => {
-      fn(t);
+    globalThis.__sgMesure = []; globalThis.__sgSansCherche = sans; globalThis.__sgSansHalo = true; globalThis.__images = {};
+    const suivies = [];
+    window.requestAnimationFrame = fn => raf(reel => {
+      if (reel !== vu) { vu = reel; v += 1000 / 60; }
+      fn(v);
       const m = globalThis.__sgMesure, d = m[m.length - 1];
-      if (!d || globalThis.__planche.length >= IMAGES) return;
-      if (!suit && d.lameVue && !d.arret && !d.reprise && d.t - d.lameVue.priseT < 0.02 && Math.hypot(d.lameVue.x - d.lameVue.rx, d.lameVue.y - d.lameVue.ry) > 30) suit = { id: d.porteurId };
-      if (suit && (d.porteurId !== suit.id || !d.lameVue || d.reprise)) { if (globalThis.__planche.length < 8) globalThis.__planche = []; else globalThis.__planche.length = IMAGES; suit = null; return; }
-      if (suit) {
-        suit.x = (d.lameVue.rx + d.lameVue.x) / 2; suit.y = (d.lameVue.ry + d.lameVue.y) / 2;   // le cadre suit, entre la lame et la rondelle
-        const c = document.querySelector('.sg-canvas canvas, canvas.sg-canvas, canvas'), r = window.devicePixelRatio;
-        const o = document.createElement('canvas'); o.width = o.height = COTE * r;
-        o.getContext('2d').drawImage(c, (suit.x - COTE / 2) * r, (suit.y - COTE / 2) * r, COTE * r, COTE * r, 0, 0, COTE * r, COTE * r);
-        globalThis.__planche.push(o.toDataURL('image/png'));
+      if (!d || d.__vu) return;
+      d.__vu = true;
+      const L = d.lameVue;
+      if (L && !d.arret && !d.reprise && d.t - L.priseT < 0.02 && Math.hypot(L.mx - L.rx, L.my - L.ry) > LOIN && !suivies.some(s => s.cle === d.porteurId + '@' + L.priseT.toFixed(3)))
+        suivies.push({ id: d.porteurId, cle: d.porteurId + '@' + L.priseT.toFixed(3), x: (L.px + L.rx) / 2, y: (L.py + L.ry) / 2, n: 0 });
+      for (const s of suivies) {
+        if (s.n > IMAGES[IMAGES.length - 1]) continue;
+        if (L && d.porteurId === s.id) { s.x = (L.px + L.rx) / 2; s.y = (L.py + L.ry) / 2; }   // le cadre suit le joueur et la rondelle (la caméra bouge)
+        if (IMAGES.includes(s.n)) {
+          const c = document.querySelector('canvas.sg-canvas'), r = window.devicePixelRatio, o = document.createElement('canvas');
+          o.width = o.height = COTE * r;
+          o.getContext('2d').drawImage(c, (s.x - COTE / 2) * r, (s.y - COTE / 2) * r, COTE * r, COTE * r, 0, 0, COTE * r, COTE * r);
+          (globalThis.__images[s.cle] ||= []).push(o.toDataURL('image/png'));
+        }
+        s.n++;
       }
     });
-  }, { sans, IMAGES, COTE });
+  }, { sans, GRAINE, IMAGES, COTE, LOIN });
   const p = await ctx.newPage();
   p.on('pageerror', e => erreurs.push(String(e)));
   await p.goto(BASE);
-  await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
+  await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 60000 });
   await p.evaluate(l => {
     localStorage.removeItem('cap82_glace_match');
     localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), versLeHaut: false, periode: 300, uneMain: false, difficulte: 'difficile', lisse: l,
@@ -65,52 +80,74 @@ async function jouer(lisse, sans) {
   await p.waitForSelector('[data-sg="jouer-premier"], .sg-canvas', { timeout: 30000 });
   await p.evaluate(() => { const j = document.querySelector('[data-sg="jouer-premier"]'); if (j) j.click(); });
   const images = [];
-  for (let t = 0; t < JEU; t += 2000) {
-    await p.waitForTimeout(2000);
-    images.push(...await p.evaluate(() => { const r = document.querySelector('.sg-rideau:not([hidden]) [data-rideau]'); if (r) r.click(); return globalThis.__sgMesure.splice(0); }));
+  // jusqu'à JEU s de jeu (le temps du moteur), le rideau d'un but levé
+  for (let fin = false; !fin;) {
+    await p.waitForTimeout(1000);
+    const lot = await p.evaluate(() => { const r = document.querySelector('.sg-rideau:not([hidden]) [data-rideau]'); if (r) r.click(); return globalThis.__sgMesure.splice(0); });
+    images.push(...lot);
+    fin = images.length && images[images.length - 1].t >= JEU;
   }
-  const planche = await p.evaluate(() => globalThis.__planche);
+  const planche = await p.evaluate(() => globalThis.__images);
   await ctx.close();
-  return { images, planche };
+  return { images: images.filter(m => m.t <= JEU), planche };
 }
 
-// chaque prise : la distance lame-rondelle à l'écran, image par image, tant qu'il la porte et pendant 0,5 s
+// chaque prise de loin : la clé (le joueur, l'instant), passe ou libre, le cap à l'écran, puis image par image pendant 0,5 s
 function prises(images) {
-  const out = [];
+  const out = new Map();
   for (let i = 0; i < images.length; i++) {
-    const m = images[i];
-    if (!m.lameVue || m.arret || m.reprise || m.t - m.lameVue.priseT > 0.02 || (i > 0 && images[i - 1].porteurId === m.porteurId && images[i - 1].lameVue && images[i - 1].lameVue.priseT === m.lameVue.priseT)) continue;
-    const id = m.porteurId, t0 = m.lameVue.priseT, suite = [];
-    for (let j = i; j < images.length && images[j].t - t0 <= 0.5; j++) {
-      const q = images[j];
-      if (q.porteurId !== id || !q.lameVue || q.arret || q.reprise) break;
-      suite.push({ dt: q.t - t0, d: Math.hypot(q.lameVue.x - q.lameVue.rx, q.lameVue.y - q.lameVue.ry), k: q.lameVue.k });
+    const m = images[i], L = m.lameVue;
+    if (!L || m.arret || m.reprise || m.t - L.priseT > 0.02 || Math.hypot(L.mx - L.rx, L.my - L.ry) <= LOIN) continue;
+    const cle = m.porteurId + '@' + L.priseT.toFixed(3);
+    if (out.has(cle)) continue;
+    const suite = [];
+    for (let j = i; j < images.length && images[j].t - L.priseT <= 0.5; j++) {
+      const q = images[j], Q = q.lameVue;
+      if (q.porteurId !== m.porteurId || !Q || q.arret || q.reprise) break;
+      suite.push({ dt: q.t - L.priseT, d: Math.hypot(Q.x - Q.rx, Q.y - Q.ry), dm: Math.hypot(Q.mx - Q.rx, Q.my - Q.ry),
+        lame: [Q.x - Q.px, Q.y - Q.py], moteur: [Q.mx - Q.px, Q.my - Q.py], rondelle: [Q.rx - Q.px, Q.ry - Q.py] });
     }
-    if (suite.length >= 3) out.push(suite);
+    const passe = (m.prises || []).find(p => p.id === m.porteurId)?.passe ?? false;
+    if (suite.length >= 3) out.set(cle, { cle, passe, cap: L.cap, equipe: L.equipe, suite });
   }
   return out;
 }
 const moy = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
-const resultats = {};
-for (const lisse of [false, true]) for (const sans of [true, false]) {
-  const nom = `${lisse ? 'Lisse' : 'Pixels'}, ${sans ? 'sans le geste (avant)' : 'avec le geste'}`;
-  const { images, planche } = await jouer(lisse, sans);
-  const P = prises(images), loin = P.filter(s => s[0].d > 30);
-  const tot = loin.map(s => moy(s.filter(x => x.dt <= 0.2).map(x => x.d)));
-  const pas = loin.flatMap(s => s.slice(1).map((x, i) => Math.abs(x.d - s[i].d)));
-  resultats[nom] = { n: P.length, loin: loin.length, d0: moy(loin.map(s => s[0].d)), d02: moy(tot), d01: moy(loin.map(s => (s.find(x => x.dt >= 0.1) || s[s.length - 1]).d)), d03: moy(loin.map(s => (s.find(x => x.dt >= 0.3) || s[s.length - 1]).d)), pas: Math.max(0, ...pas), images: moy(loin.map(s => s.findIndex(x => x.d < 8)).filter(x => x >= 0)) };
-  const r = resultats[nom];
-  informer(`${nom} : prises ; dont de loin (> 30 px) ; à la prise, à 0,1 s, à 0,3 s (px CSS) ; images jusqu'à 8 px ; le plus grand bond d'une image`, `${r.n} ; ${r.loin} ; ${r.d0.toFixed(0)}, ${r.d01.toFixed(0)}, ${r.d03.toFixed(0)} ; ${r.images.toFixed(1)} ; ${r.pas.toFixed(0)} px`);
-  if (DOSSIER && planche.length) {
-    const html = `<body style="margin:0;background:#222;display:flex;gap:4px;padding:4px">${planche.map((u, i) => `<div style="color:#fff;font:12px sans-serif;text-align:center"><img src="${u}" width="${COTE}" height="${COTE}"><br>${Math.round(i * 1000 / 60)} ms</div>`).join('')}</body>`;
-    writeFileSync(`${DOSSIER}/${lisse ? 'lisse' : 'pixels'}-${sans ? 'avant' : 'apres'}.html`, html);
+const r0 = v => v.map(x => Math.round(x)).join(', ');
+// de face (vers le bas de l'écran) ou de côté : pas de dos
+const deFaceOuCote = c => Math.sin(c) > -0.35;
+const lignes = [];
+for (const lisse of [false, true]) {
+  const nom = lisse ? 'Lisse' : 'Pixels';
+  const avant = await jouer(lisse, true), apres = await jouer(lisse, false);
+  const A = prises(avant.images), B = prises(apres.images);
+  const communes = [...A.keys()].filter(k => B.has(k));
+  exiger(`${nom} : le match se rejoue pareil (les mêmes prises de loin, au même instant, au même joueur)`, communes.length >= 3 && communes.length === A.size && A.size === B.size, `${A.size} avant, ${B.size} après, ${communes.length} communes`);
+  const moyenne = (M, k) => moy(M.get(k).suite.filter(x => x.dt <= 0.2).map(x => x.d));
+  const ra = moy(communes.map(k => moyenne(A, k))), rb = moy(communes.map(k => moyenne(B, k)));
+  const a01 = moy(communes.map(k => (A.get(k).suite.find(x => x.dt >= 0.1) || A.get(k).suite.at(-1)).d)), b01 = moy(communes.map(k => (B.get(k).suite.find(x => x.dt >= 0.1) || B.get(k).suite.at(-1)).d));
+  informer(`${nom} : ${communes.length} prises de loin, les mêmes ; lame dessinée - rondelle, en moyenne sur 0,2 s ; à 0,1 s`, `sans ${ra.toFixed(0)} px, avec ${rb.toFixed(0)} px ; sans ${a01.toFixed(0)}, avec ${b01.toFixed(0)}`);
+  borne(`${nom} : l'écart lame-rondelle à l'écran sur les 0,2 s après une prise de loin, avec le geste contre sans (au plus ${BAISSE})`, rb / ra, 0, BAISSE);
+  // les deux prises montrées : une passe reçue de face ou de côté, une rondelle libre ; la plus loin de chaque sorte
+  const choisir = passe => communes.map(k => B.get(k)).filter(p => p.passe === passe && (!passe || deFaceOuCote(p.cap)) && avant.planche[p.cle]?.length === IMAGES.length && apres.planche[p.cle]?.length === IMAGES.length)
+    .sort((x, y) => y.suite[0].dm - x.suite[0].dm)[0];
+  for (const [genre, p] of [['Passe reçue', choisir(true)], ['Rondelle libre', choisir(false)]]) {
+    if (!p) { informer(`${nom}, ${genre}`, 'aucune prise de loin de cette sorte'); continue; }
+    const pa = A.get(p.cle);
+    informer(`${nom}, ${genre} (${p.cle}, club ${p.equipe}, cap à l'écran ${Math.round(p.cap * 180 / Math.PI)}°) : px CSS par rapport au joueur, [x, y]`, '');
+    for (const n of IMAGES) {
+      const x = p.suite[n], y = pa.suite[n];
+      if (!x || !y) continue;
+      informer(`  ${Math.round(x.dt * 1000)} ms`, `rondelle [${r0(x.rondelle)}] ; lame du moteur [${r0(x.moteur)}] ; dessinée avant [${r0(y.lame)}], après [${r0(x.lame)}] ; écart après ${x.d.toFixed(0)} px`);
+    }
+    lignes.push({ titre: `${nom}, ${genre.toLowerCase()} (club ${p.equipe})`, avant: avant.planche[p.cle], apres: apres.planche[p.cle], ms: IMAGES.map(n => Math.round(n * 1000 / 60)) });
   }
-}
-for (const d of ['Pixels', 'Lisse']) {
-  const a = resultats[`${d}, sans le geste (avant)`], c = resultats[`${d}, avec le geste`];
-  borne(`${d} : l'écart lame-rondelle à l'écran, en moyenne sur les 0,2 s après une prise de loin, contre sans le geste (au plus ${BAISSE})`, c.d02 / a.d02, 0, BAISSE);
 }
 borne('aucune erreur de page', erreurs.length, 0, 0);
 if (erreurs.length) informer('erreurs', erreurs.slice(0, 3).join(' | '));
+if (DOSSIER && lignes.length) {
+  const T = COTE * AGRANDI, rang = (t, u, ms) => `<div style="font:bold 15px sans-serif;color:#fff;margin:8px 4px 2px">${t}</div><div style="display:flex;gap:4px">${u.map((x, i) => `<div style="color:#ccc;font:12px sans-serif;text-align:center"><img src="${x}" width="${T}" height="${T}" style="image-rendering:pixelated"><br>${ms[i]} ms</div>`).join('')}</div>`;
+  writeFileSync(`${DOSSIER}/planche.html`, `<body style="margin:0;background:#222;padding:6px;width:max-content">${lignes.map(l => rang(l.titre + ' - main : le bâton ne bouge pas', l.avant, l.ms) + rang(l.titre + ' - le geste, la même prise', l.apres, l.ms)).join('')}<div style="color:#aaa;font:12px sans-serif;margin:8px 4px">390 × 844, deux pixels d'appareil par pixel CSS ; ${COTE} px CSS autour du joueur et de la rondelle, montrés ${AGRANDI} fois plus grands ; le match rejoué pareil (graine ${GRAINE}, horloge virtuelle) ; sans le halo jaune de la rondelle.</div></body>`);
+}
 await b.close();
 verdict('Sur glace - le bâton qui va chercher la rondelle');

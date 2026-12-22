@@ -2973,10 +2973,12 @@ function dessiner(now) {
   repereGlace();
   for (const s of etat.patineurs) if (s.surGlace) marques(s);
   // LE HALO DE LA RONDELLE (JP, 16 déc. 2026 : *visibilité… rondelles*) : un rond jaune au sol sous elle, plein quand elle n'est à personne.
+  if (!globalThis.__sgSansHalo) {   // (l'essai du bâton, scripts/essai_glace_baton.mjs, le retire pour voir la lame)
   cx.beginPath(); cx.ellipse(R.x, R.y, ...rayonsAuSol(MARQUE.halo, MARQUE.sol), 0, 0, Math.PI * 2);
   cx.globalAlpha = R.porteur ? 0.4 : 0.75; cx.fillStyle = COULEURS.passe; cx.fill();
   // … cerné d'une ombre plus large (JP, 17 déc. 2026 : *grossir ombre autour du puck*) : on la retrouve d'un coup d'œil.
   cx.globalAlpha = 1; cx.strokeStyle = COULEURS.contour; cx.lineWidth = MARQUE.ombre; cx.stroke();
+  }
   // LA RONDELLE : à la mise en jeu, elle tombe ; en l'air, elle grossit et laisse son ombre au sol.
   const chute = etat.mej ? Math.max(0, etat.mej.reste / MEJ.chute) : 0;
   const z = Math.max(chute * 0.6, Math.min(1.5, R.z || 0));
@@ -3169,7 +3171,7 @@ function mesurerLEcran(entrees = null) {
     boutons: voit ? [...dg.querySelectorAll('.sg-rond')].map(rect) : [], pouce: !doigt && TACTILE && !rideau && !enReprise(),
     anneau: (pc => ({ x0: pc.x - 48, y0: h - pc.bas - 48, x1: pc.x + 48, y1: h - pc.bas + 48 }))(pouce()),
     arret: !!etat.arret, actif: etat.controles[etat.humains[0]] || null, porteurId: R.porteur || null, prises: prisesDeLImage, t: etat.t,
-    lameVue: (() => { const s = R.porteur && etat.patineurs.find(p => p.id === R.porteur); if (!s) return null; const a = ecran(lameVue(s).x, lameVue(s).y), r = ecran(R.x, R.y); return { x: a.x, y: a.y, rx: r.x, ry: r.y, priseT: s.priseT, k: cam.k }; })(),
+    lameVue: (() => { const s = R.porteur && etat.patineurs.find(p => p.id === R.porteur); if (!s) return null; const a = ecran(lameVue(s).x, lameVue(s).y), r = ecran(R.x, R.y), m = ecran(lame(s).x, lame(s).y), c = ecran(s.x, s.y); return { x: a.x, y: a.y, rx: r.x, ry: r.y, mx: m.x, my: m.y, px: c.x, py: c.y, cap: angleEcran(s.cap), equipe: s.equipe, priseT: s.priseT, k: cam.k }; })(),
     noms: nomsPoses, sansPlace: nomsSansPlace, attendus: [...nomsAMontrer.keys()], obstacles: obstaclesDesNoms,
     pres: (() => { const q = nomsPoses.map(n => etat.patineurs.find(p => p.id === n.id)).filter(Boolean); return q.some(p => Math.abs(p.x) > LIGNE_BUT - 8 && Math.abs(p.y) < 8); })(),
     porteur: (etat.patineurs.find(p => p.id === R.porteur) || {}).nom || null, barre: (() => { const b = el.querySelector('.sg-porteur'); return b && b.textContent ? { mot: b.textContent, ...rect(b.firstElementChild || b) } : null; })() });
