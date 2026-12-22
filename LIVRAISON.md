@@ -6,6 +6,13 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 - [x] **Les écrans du Rogue refaits à neuf** — *clos le 11 nov. 2026 : l'ancien Rogue et ses écrans sont partis, les scènes de la run en carte les remplacent (docs/refonte-v28.md). Ce qui suit est l'histoire de l'item.*, maquettes d'abord (M6 à M8 y passent) — le devis : docs/ecrans-rogue.md ; six maquettes à 390 × 844 (le Bureau en enveloppes, une enveloppe ouverte, Ce soir, le duel, la mise, la fin de saison). Faits : E1 à E3 (M6 à M8), E4 (le Bureau en enveloppes : 1,61 → 1,35 écran), E5 (Ce soir en trois chiffres, en barres). E6 (le pointage en tête du duel, les périodes en pastilles : 1,27 écran au plus). Restent Ce soir et le Bureau à un écran (1,5 à 1,8 écran selon le soir).
 
+## Les réponses de JP du 22 déc. 2026, sur carte (après la revue jouée du Rogue à cartes)
+
+- [x] **Finir la saison** (4.280.0 ; JP : *comme « Simuler » chaque soir*) : les séries hors d'atteinte, une ligne du proprio en tête de Ce soir mène au saut ; chaque soir qui reste se joue comme le bouton qui ne prend rien, le proprio compte, les jetons s'accumulent, les affiches posées se jouent — js/run.js `seriesPerdues`, `pasDuSaut`, `finirLaSaison` ; `check_finir`, `essai_finir`.
+- [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
+- [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
+- [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
+
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 
 Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.

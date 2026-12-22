@@ -5389,3 +5389,29 @@ Un critique a joué Sur table à 390 × 844 (4.243.0 et 4.244.0 en ligne) ; ses 
 **La réparation, segment par segment.** `scripts/lib/mojibake.mjs` reconnaît une séquence : une tête d'octet UTF-8 du français (C2 « ┬ », C3 « ├ », C5 « ┼ », E2 « Ô » ou « Γ ») suivie de ses octets de suite, lus en CP850 ou en CP437, qui forment de l'UTF-8 valide. Il ne redécode que ces séquences, pas la ligne entière : les segments sains ne bougent pas. Les traits d'arbre de dossiers (« ├── », « ─┐ ») ne sont pas des séquences, puisque « ─ » n'est pas un octet de suite et que C4 n'est pas une tête retenue. **La preuve :** les 206 entrées d'historique qui existaient avant #649 (`git show 0a48e4b9~1:sw.js`) se retrouvent octet pour octet dans le texte réparé. Dans `sw.js`, rien d'autre ne change que ce commentaire et la version.
 
 **Le juge.** `check_encodage` (dans `tout.mjs`, une seconde) lit chaque fichier texte suivi (js, mjs, md, html, css, json, yml) : aucune séquence de ce genre. Il est rouge sur main et vert après. Il empêche aussi qu'une PR ouverte qui porte encore le texte abîmé le ramène à la fusion : à sa remise à niveau, elle reprend la ligne de main, ou elle lance `node scripts/repare_encodage.mjs`.
+
+## Finir la saison, la bascule, le chapeau, la run 2 (22 déc. 2026, les réponses de JP sur carte)
+
+**Finir la saison : « Comme "Simuler" chaque soir ».** Le bouton ne paraît qu'une fois les séries hors d'atteinte, et alors chaque soir qui reste se joue comme si on touchait, soir après soir, le bouton qui ne prend rien. Hors d'atteinte (`seriesPerdues`, js/run.js) veut dire : seize clubs ont déjà plus de points que tout ce que ton club peut encore faire en gagnant chaque match qui lui reste. Les points d'un club ne descendent jamais, donc ce test ne se trompe pas dans ce sens. Une égalité ne compte pas, puisque le bris pourrait te sourire ; à la règle du pourcentage, chacun est lu sur ses 82 matchs. Ce que le saut fait, phase par phase (`pasDuSaut`) :
+- la vue du quart est lue ;
+- ta chance se compte comme Ce soir la compte, en 4 tranches de 30 (`CHANCE_DU_SOIR`, la même constante pour l'écran et pour le saut) ;
+- le match est simulé (« Simuler », « Au combat ») ;
+- dans la bêta, un gros match ne se simule pas : il se joue aux cartes, laissé au coach à chaque arrêt, comme « Mise en jeu » sans carte ;
+- un trou au ballottage : « Personne » ; la pièce : « Passer » ; les portes : « Passer » (ses jetons), et une pochette : « Ne rien garder » ;
+- le bilan du proprio compte tel quel : un cœur peut tomber, et un congédiement finit la run, donc le saut ;
+- le marché : « Continuer » ;
+- les affiches posées d'avance se jouent, puisque le soir naît en affiche.
+
+La « réponse par défaut » d'une histoire, c'est celle de « Simuler » : aucune. L'histoire du matin tombe quand le match part (`laisserTomberLHistoire`), comme quand on ne l'ouvre pas. L'écran : une ligne du proprio en tête des nouvelles de Ce soir, « Les séries sont hors d'atteinte · Finir la saison ». Elle ouvre ce que le saut fera, puis « Finir la saison » avance un pas à la fois, garde la run après chaque match, grave les galons et montre la fin.
+
+Les juges :
+- `check_finir`. De la mi-saison au bout, le saut pas à pas donne la même sauvegarde, octet pour octet, que les gestes de l'écran écrits d'après `GESTES` (pas d'après le saut). Hors d'atteinte, le saut entier donne aussi la même sauvegarde. Une place encore possible, il ne fait rien. Jamais il n'est offert à une run que le robot mène ensuite dans les seize. Tout cela dans La saison et dans la bêta.
+- `essai_finir`. Au doigt, à 390 × 844 : la ligne est absente au match 42, présente au match 67 quand ta fiche est à zéro. Le saut touché dans la page garde la sauvegarde que `finirLaSaison` rend en Node. Dans la bêta, un nombre du journal à cartes diffère au dernier bit entre Chromium et Node ; il est compté, pas jugé.
+
+**Ce qui est mesuré :** le cas est rare. Sur 256 runs du malin en bêta (le 22 déc.), 2 finissent hors des séries sans avoir été congédiées. Un club faible est congédié aux bilans des matchs 41 et 62, bien avant d'être éliminé ; l'élimination mathématique arrive au dernier quart, et le bouton sert surtout à un club moyen qui a raté son dernier quart.
+
+**La bascule : « Elle se finit avec ses règles ».** Une run de l'ancienne Saison en cours va au bout comme elle a commencé ; les nouvelles sont à cartes. Le devis : docs/refonte-v40-bascule.md. La tranche 1 (le CI mesure la bêta) peut se coder si elle ne desserre aucune borne ; les tranches 2 à 4 attendent les juges rouges.
+
+**Le chapeau : « Attendre les chiffres ».** Rien ne se code. Le tableau des galons (le chapeau à 4 buts, le chapeau seulement en séries, le jeu blanc) revient à JP.
+
+**La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
