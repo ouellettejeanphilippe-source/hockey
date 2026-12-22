@@ -480,6 +480,10 @@ jobs:
       # le chandail et les images, mesurés en pixels, debout, couché et le téléphone tourné. Trois à quatre minutes.
       - name: Les écussons de Sur glace gardent leurs proportions
         run: node scripts/essai_glace_ecussons.mjs http://localhost:8000
+      # Les joueurs plus gros sur la patinoire (JP, 22 déc. 2026) : la même taille en Pixels et en Lisse, la rondelle sur la
+      # palette, le gardien pas plus large que ce qu'il couvre. Une minute.
+      - name: La taille des joueurs de Sur glace
+        run: node scripts/essai_glace_grosseur.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

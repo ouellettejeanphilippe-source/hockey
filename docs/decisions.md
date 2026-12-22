@@ -5576,3 +5576,26 @@ JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en d
 **Ce qui reste à JP.** Le cercle du centre, lui, est tassé par la plongée de la caméra : un dixième debout, un tiers à La télé. C'est la perspective, comme les autres cercles ; l'écusson posé droit dedans peut paraître écrasé. Rien n'est changé sans son choix.
 
 **Où ça se règle.** `ECUSSON` et `ecussonDuChandail`, js/sur-glace.js. Le juge : `essai_glace_ecussons`. Les captures : docs/captures/glace-logo/.
+
+### Sur glace, les joueurs plus gros que la patinoire (22 déc. 2026)
+
+**La demande.** JP : « Joueurs plus gros », puis « Grossir Les joueurs sur la taille de patinoire ».
+
+**Ce qui est fait.** Seul le dessin des patineurs et de l'arbitre grossit, de 25 %, en Pixels comme en Lisse. La glace, la caméra et le moteur ne bougent pas : on voit autant de jeu, et un match se rejoue pareil. Rapprocher la caméra est écarté : ça grossit la glace aussi, et on voit moins loin.
+
+**Pourquoi 25 %.** Les images gardent la même netteté à toutes ces tailles : elles sont déjà mises une fois à la taille de l'écran, sans échelle entière à respecter. C'est l'encombrement qui tranche. Mesuré sur six matchs de l'IA, caméra La 94 ; « couvert » : au moins le quart d'un joueur caché par un autre, quelque part à l'écran (des boîtes, pas l'encre exacte) :
+
+| Taille | Hauteur, debout | Hauteur, couché | Images où un joueur est couvert, debout | couché |
+|---|---|---|---|---|
+| avant | 47 px | 34 px | 24 % | 24 % |
+| +15 % | 54 px | 40 px | 35 % | 35 % |
+| **+25 %** | 58 px | 43 px | 44 % | 45 % |
+| +40 % | 65 px | 48 px | 52 % | 53 % |
+
+À La télé, plus loin et plus basse : 40 % avant, 61 % à +25 %, 70 % à +40 %.
+
+**Le gardien garde sa taille.** Il couvre 2 m et son dessin en garde en fait presque autant. Dès 9 % de plus, il aurait l'air de boucher du filet qui est ouvert. À +25 %, un patineur est à peu près de sa hauteur ; à +40 %, il le dépasse.
+
+**La rondelle.** Elle reste sur la palette : le bâton se trace du gant à la lame du moteur. Il paraît donc un peu plus court sur un joueur plus gros.
+
+**Où ça se règle.** `GROSSEUR`, js/sur-glace.js : un chiffre pour les joueurs, un pour le gardien. Les joueurs assis au banc gardent leur taille. Le juge : `essai_glace_grosseur`. La planche : docs/captures/glace-joueurs-gros/.
