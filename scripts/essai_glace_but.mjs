@@ -87,6 +87,7 @@ const photo = (p, nom) => (DOSSIER ? p.screenshot({ path: `${DOSSIER}/${nom}.png
 /* Ce que l'écran du but montre, et ce qui déborde ou passe sous l'image reculée. */
 const lireLEcran = p => p.evaluate(() => {
   const r = n => n.getBoundingClientRect(), B = document.querySelector('.sg-but'), c = r(document.querySelector('.sg-canvas')), fautes = [];
+  if (!B || B.hidden) return { fautes: ['aucun écran du but'], canevas: [], texte: '', carte: null, photos: 0, silhouette: false, ecu: false, pile: [], habillage: [] };
   for (const s of ['.sg-but-bande strong', '.sg-but-bande div span', '.sg-but-pile', '.sg-but-carte', '.sg-but-dit p', '.sg-but-passes b']) for (const n of B.querySelectorAll(s)) {
     if (!n.textContent && !n.querySelector('img')) continue;
     const q = r(n);
@@ -125,7 +126,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
   exiger(`${ou} : le total du match, le passeur, le pointage à jour`, /3 buts ce match/.test(E.texte) && majuscules(E.texte).includes(majuscules(aide)) && E.pile.join('-') === '0-3', `${aide} : ${E.texte}`);
   exiger(`${ou} : ni tableau, ni nom, ni boutons par-dessus`, !E.habillage.length, E.habillage.join(', '));
   await phase(p, 'reprise'); await p.waitForTimeout(400); await photo(p, `${ou}-reprise`);
-  const R = await p.evaluate(() => { const c = document.querySelector('.sg-canvas').getBoundingClientRect(); return { plein: Math.abs(c.width - innerWidth) < 1, cache: document.querySelector('.sg-but').hidden }; });
+  const R = await p.evaluate(() => { const c = document.querySelector('.sg-canvas').getBoundingClientRect(); return { plein: Math.abs(c.width - innerWidth) < 1, cache: !!document.querySelector('.sg-but')?.hidden }; });
   exiger(`${ou} : la reprise se joue en grand`, R.plein && R.cache);
   await phase(p, 'fete'); await p.waitForTimeout(100); await photo(p, `${ou}-casquettes`);
   await phase(p, 'mej'); await p.waitForTimeout(200);
@@ -144,7 +145,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
   exiger('le but d\'un visiteur : son écran, lisible', !E.fautes.length && E.pile.join('-') === '3-0', E.fautes.join(' ; ') || E.texte);
   await p.touchscreen.tap(200, 700);
   await p.waitForTimeout(150);
-  const S = await p.evaluate(() => ({ phase: globalThis.__phases.at(-1).phase, reprises: globalThis.__phases.filter(q => q.phase === 'reprise').length, casquettes: Math.max(...globalThis.__phases.map(q => q.casquettes || 0)), cache: document.querySelector('.sg-but').hidden, tenus: document.querySelectorAll('.sg-rond:active').length }));
+  const S = await p.evaluate(() => ({ phase: globalThis.__phases.at(-1).phase, reprises: globalThis.__phases.filter(q => q.phase === 'reprise').length, casquettes: Math.max(...globalThis.__phases.map(q => q.casquettes || 0)), cache: !!document.querySelector('.sg-but')?.hidden, tenus: document.querySelectorAll('.sg-rond:active').length }));
   exiger('un toucher passe la carte et la reprise d\'un coup', S.phase === 'fete' && !S.reprises && S.cache, JSON.stringify(S));
   exiger('le troisième but d\'un visiteur : aucune casquette', !S.casquettes);
   await ctx.close();
