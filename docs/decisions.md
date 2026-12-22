@@ -5586,7 +5586,7 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
-## Sur glace : la passe menée là où il va, l'entrée de zone, l'aimant (22 déc. 2026, JP sur son Android, 4.305.0 ou 4.307.0 ; les choix de l'assistant, par délégation)
+## Sur glace : la passe menée là où il va, l'entrée de zone, l'aimant retiré (22 déc. 2026, JP sur son Android, 4.305.0 ou 4.307.0 ; les choix de l'assistant, par délégation)
 
 **Ce que JP a dit, tel quel.** L'exigence première : « Les passes doivent aller où le joueur va, pas où il est, c'est pour ça que ça marche juste quand on passe vers un joueur qui va dans la direction de la passe ». Avant elle : « Les passes se ramassent toujours dans le dos du joueur sauf si vers l'avant » et « Passer en zone offensive réussi jamais ». Puis : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Et, devant le choix de jeu que la cause demandait : « Pour cette fois, choisis à ma place » (l'option la plus proche de NHL 94 qui règle ses plaintes sans sortir des bornes).
 
@@ -5614,16 +5614,10 @@ Trois causes :
 
 **Le juge de l'entrée, changé en route (dit ici, et dans la PR).** `check_passe` jugeait d'abord la réussite des passes d'entrée de zone, avec un minimum de 0,7. La v5 l'a ratée : 0,689 sur 12 matchs. Sur 24 matchs, main faisait déjà 73 % et la v5 75 %, dans le bruit : la borne ne séparait pas main de la correction. Elle a été remplacée par la part **sifflée hors-jeu** : 12 % sur main pour 24 matchs, 16 % sur 20 matchs de la sonde, au plus 9 % après. C'est ce qui séparait. La réussite s'affiche toujours. Le juge n'existait pas sur main : aucune borne de main n'est desserrée. Mais la plainte « réussi jamais » n'est pas prouvée réglée par la réussite : elle l'est par les hors-jeu, et par les entrées que tu tiens toi-même.
 
-**L'aimant (choix de JP pour le départ, réglage de l'assistant).** Avant lui, rien n'attirait la rondelle en route. Elle était prise d'un coup :
-- à 1 m de la lame, de tous les côtés ;
-- à 1,9 m devant (`PATIN.portee`), si elle n'arrivait pas trop vite ;
-- à 2,3 m devant pour le receveur visé (`PASSE.tendue`).
+**L'aimant : essayé, puis retiré.** JP demandait « légèrement s'aimanter ». Un aimant a été codé (`AIMANT`) : la route de la rondelle courbait vers la palette, sans aller plus vite, plafonnée à 0,5 m par épisode, jamais sur un tir, un dégagement ni une mise au jeu. Il a été retiré de cette PR, pour deux raisons.
+- **Il ne se sentait pas.** Quand il agissait, une passe déviait de 1 cm en moyenne. Il changeait 0,4 % des prises : les prises existantes, à 1,9 et 2,3 m, font déjà l'essentiel.
+- **Il coûtait.** Sur 60 matchs, mêmes graines, avec le fonceur : l'IA recevait 2,50 passes par match dans l'enclave avec lui, 2,87 sans lui (la borne est 2,6). Ses passes réussies montaient à 89,3 % avec lui, 88,8 % sans (90,2 et 88,9 avec le profil `jp`).
 
-Le ressort de la lame la ramenait ensuite. L'aimant (`AIMANT`, ses propres constantes, coupé à `passe: 0, libre: 0`) agit avant ces prises, plus loin (`rayonPasse`, `rayonLibre`), et seulement en courbant : la route tourne vers la **palette**, sans aller plus vite.
-- La passe : seul le receveur visé l'attire, à la fin du trajet. L'adversaire sur la ligne coupe comme avant.
-- La rondelle libre et lente : le plus proche l'attire, toi comme l'IA. Si deux adversaires sont à moins de `egalite` m, personne.
-- Jamais : un tir, un retour encore rapide, un lancer de chez soi (le dégagement), la mise au jeu, un gardien, un joueur tombé, un joueur qui vient de la perdre ou de tirer, ni un joueur qui la prendrait hors-jeu.
+**La décision de JP : le geste du bâton.** JP a répondu « oui » au bâton qui va chercher la rondelle à la prise : c'est ce qu'il voulait par « s'aimanter ». À la prise, la rondelle glisse déjà jusqu'à la palette en environ 0,3 s (le ressort de la lame), mais le bâton dessiné ne va pas vers elle. Le geste se fera au dessin seulement, dans une PR à part, sans toucher au moteur.
 
-Les cotes jouent comme avant : l'écart de la passe se tire avant l'aimant, et la réception trop vive sautille encore.
-
-Les chiffres, sur 24 matchs (au pouce figé, puis le fonceur et le patient de l'humain simulé, des robots : pas ce que JP vit au doigt), sont dans la PR. Au léger (30 et 3 m/s², rayons 4 et 3,5 m), la rondelle dévie de 1 cm en moyenne, 0,51 m au plus : elle ne se sentira peut-être pas. À JP de le dire au doigt, AIMANT.passe et AIMANT.libre le dosent seuls.
+Les chiffres, sur 60 matchs (l'humain simulé, des robots : pas ce que JP vit au doigt), sont dans la PR.

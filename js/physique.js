@@ -1433,7 +1433,6 @@ function rondelle(etat, entrees, ev) {
   // Libre : le frottement au sol, la gravité en l'air, la bande (et la vitre), le filet.
   const v = hyp(R.vx, R.vy);
   if (v > 0 && R.z <= 0) { const f = Math.max(0, v - RONDELLE.frottement * G * PAS) / v; R.vx *= f; R.vy *= f; }
-  aimanter(etat, R);   // `AIMANT`
   if (R.z > 0 || R.vz > 0) {
     R.vz -= G * PAS; R.z += R.vz * PAS;
     if (R.z <= 0) { R.z = 0; R.vz = R.vz < -0.6 ? -R.vz * RONDELLE.rebondSol : 0; if (R.vz === 0) { R.vx *= RONDELLE.pose; R.vy *= RONDELLE.pose; } }
@@ -1886,77 +1885,6 @@ const PASSE_VISEE = 2.5;   // le prix d'un radian d'écart entre la poussée du 
  * bâton tenu ; elle vaut `BANDE_PASSE.prix` de moins qu'une passe directe : celui que le bâton pointe droit la reçoit d'abord.
  */
 const BANDE_PASSE = { prix: 0.4, couvre: 1.3, fort: 1.3 };
-/*
- * L'AIMANT (JP, 22 déc. 2026, tel quel : *Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans
- * trop le faire*). Avant lui, rien n'attirait la rondelle en route : elle était prise d'un coup, à 1 m de la lame de tous les
- * côtés, à `PATIN.portee` (1,9 m) devant si elle n'arrivait pas trop vite, à `PASSE.tendue` (2,3 m) devant le receveur visé, et
- * le ressort de la lame (`BATON.ressort`) la ramenait ensuite. L'aimant agit avant, un peu plus loin, et seulement en courbant :
- *   - la passe : seul celui à qui elle va l'attire, à `rayonPasse` m de sa lame, à la fin du trajet ; sa route tourne vers la
- *     palette, sa vitesse ne change pas. Un adversaire sur la ligne coupe comme avant (il n'attire rien) ;
- *   - la rondelle libre, lente (sous `vLibre` m/s) : le joueur le plus proche l'attire, les deux clubs pareil, à `rayonLibre` m de
- *     sa lame. Deux adversaires à moins de `egalite` m l'un de l'autre : personne, la bataille reste. Sous 1,5 m/s, elle glisse
- *     vers la palette, sans dépasser `vGain` m/s ;
- *   - jamais : un tir (`dernier.tir`), un retour encore rapide, un lancer de chez soi (le dégagement), la mise au jeu
- *     (`MEJ_SANS` s après), un gardien, un joueur tombé, un joueur qui vient de la perdre, de passer ou de tirer (`lachee`), un
- *     joueur qui la prendrait hors-jeu.
- * `passe` et `libre` : la force à la lame, m/s², qui s'éteint au bord du rayon ; à 0, rien. `tourne` borne la courbe (rad/s).
- */
-// `max` : un épisode ne la déplace jamais plus que ça de sa route (24 matchs du fonceur, sans lui : une passe lente tirée 1,7 m)
-export const AIMANT = { passe: 30, libre: 3, rayonPasse: 4, rayonLibre: 3.5, vLibre: 8, egalite: 0.5, tourne: 4, vGain: 1.5, mej: 1, max: 0.5 };
-// ce que l'aimant a fait : par épisode (de l'entrée dans le rayon à la prise ou à la sortie), de combien il a déplacé la rondelle
-// de la route qu'elle aurait eue sans lui ; `pris` : l'épisode fini dans la lame de celui qui attirait, `change` : … après l'avoir
-// déplacée d'au moins `CHANGE` m (une prise que l'aimant a pu changer) ; `devs` : chaque déviation (lu par les mesures, jamais par le jeu)
-export const AIMANT_MESURE = { passe: { n: 0, somme: 0, max: 0, pris: 0, change: 0, devs: [] }, libre: { n: 0, somme: 0, max: 0, A: 0, B: 0, pris: 0, change: 0, devs: [] } };
-const CHANGE = 0.1;
-function finAimant(R) {
-  const a = R.aim; if (!a) return;
-  const d = hyp(a.ox, a.oy), M = AIMANT_MESURE[a.genre];
-  M.n++; M.somme += d; M.max = Math.max(M.max, d); if (a.genre === 'libre') M[a.equipe]++;
-  if (M.devs) M.devs.push(d);
-  if (R.dernier && R.dernier.id === a.qui && R.dernier.t >= a.t - 0.02) { M.pris++; if (d >= CHANGE) M.change++; }
-  R.aim = null;
-}
-function aimanter(etat, R) {
-  if (R.aim && R.aim.tic !== etat.tic - 1) finAimant(R);
-  const v = hyp(R.vx, R.vy);
-  let s = null, rayon = 0, force = 0, genre = null;
-  const permis = q => q.surGlace && !(q.auSol > 0) && !(q.lachee > 0) && !prendraitHorsJeu(etat, q);
-  if ((AIMANT.passe || AIMANT.libre) && !R.porteur && R.z <= 0.05 && etat.enJeu && !etat.mej && !(etat.match && etat.match.ronde) && etat.t - (etat.apresMej ?? -99) > AIMANT.mej) {
-    if (R.passeVers) {
-      const m = parId(etat, R.passeVers);
-      if (AIMANT.passe && m && permis(m)) { s = m; rayon = AIMANT.rayonPasse; force = AIMANT.passe; genre = 'passe'; }
-    } else if (AIMANT.libre && v < AIMANT.vLibre && !(R.dernier && (R.dernier.tir || (R.dernier.lance && R.dernier.x * etat.equipes[R.dernier.equipe].attaque < 0)))) {
-      let d1 = Infinity, d2 = Infinity, p1 = null;
-      for (const q of etat.patineurs) {
-        if (!permis(q)) continue;
-        const l = lame(q), d = hyp(l.x - R.x, l.y - R.y);
-        if (d < d1) { if (p1 && p1.equipe !== q.equipe) d2 = Math.min(d2, d1); d1 = d; p1 = q; }
-        else if (p1 && q.equipe !== p1.equipe) d2 = Math.min(d2, d);
-      }
-      if (p1 && d2 - d1 > AIMANT.egalite) { s = p1; rayon = AIMANT.rayonLibre; force = AIMANT.libre; genre = 'libre'; }
-    }
-  }
-  const l = s && lame(s), dx = s ? l.x - R.x : 0, dy = s ? l.y - R.y : 0, d = hyp(dx, dy);
-  // dans son rayon, et la rondelle et lui qui se rapprochent
-  if (!s || d > rayon || d < 0.05 || v < 0.05 || dx * (R.vx - s.vx) + dy * (R.vy - s.vy) <= 0) { finAimant(R); return; }
-  if (R.aim && R.aim.genre !== genre) finAimant(R);
-  if (R.aim && hyp(R.aim.ox, R.aim.oy) >= AIMANT.max) { R.aim.tic = etat.tic; R.aim.t = etat.t; return; }   // assez : elle garde sa route
-  const k = force * (1 - d / rayon), tx = dx / d, ty = dy / d;
-  let ax, ay;
-  if (v > 1.5 || genre === 'passe') {
-    // elle tourne vers la palette (une passe, toujours : lente, elle n'est jamais tirée), sans aller plus vite : la part de la direction de la lame en travers de sa route
-    const ux = R.vx / v, uy = R.vy / v, p = tx * ux + ty * uy;
-    ax = (tx - p * ux) * k; ay = (ty - p * uy) * k;
-    const am = hyp(ax, ay), lim = AIMANT.tourne * v;
-    if (am > lim) { ax *= lim / am; ay *= lim / am; }
-  } else { ax = tx * k; ay = ty * k; }
-  const vx0 = R.vx, vy0 = R.vy;
-  R.vx += ax * PAS; R.vy += ay * PAS;
-  const v1 = hyp(R.vx, R.vy), vMax = v > 1.5 ? v : Math.max(v, Math.min(AIMANT.vGain, v1));
-  if (v1 > vMax) { R.vx *= vMax / v1; R.vy *= vMax / v1; }
-  const a = R.aim ||= { genre, equipe: s.equipe, qui: s.id, ox: 0, oy: 0, dvx: 0, dvy: 0, tic: 0, t: 0 };
-  a.dvx += R.vx - vx0; a.dvy += R.vy - vy0; a.ox += a.dvx * PAS; a.oy += a.dvy * PAS; a.tic = etat.tic; a.equipe = s.equipe; a.qui = s.id; a.t = etat.t;
-}
 const ENTREE = { marge: 0.1 };   // m en deçà de leur bleue : là où la passe menée s'arrête quand le receveur y serait avant elle   // `fort` : par la bande, la passe part plus fort (la bande ne rend que 35 % depuis le 16 déc. 2026)
 export function miroirDeBande(x0, y0, m, b) {
   const ym = b + Math.sign(b) * Math.abs(b - m.y) / RONDELLE.bande;
@@ -2505,7 +2433,7 @@ const bonusDeMej = appui => (appui ? MEJ.timing * Math.max(0, 1 - Math.abs(appui
 /* Le duel : le Jeu, le dé, le bouton ; net, la rondelle va où le bâton du gagnant pointe ; serré, elle reste libre. */
 function tomber(etat, ev) {
   const M = etat.mej, R = etat.rondelle;
-  etat.mej = null; etat.apresMej = etat.t;   // l'aimant attend AIMANT.mej s
+  etat.mej = null;
   etat.enJeu = true;
   const score = {}, c = {};
   for (const eq of ['A', 'B']) {
