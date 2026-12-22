@@ -1,0 +1,8 @@
+# 21 déc. 2026 — Sur table : la pièce reste ouverte
+
+**Sur table, une pièce que tu as fait patiner garde son geste pendant que tu en patines une autre : tu peux avancer le porteur, placer un coéquipier, puis revenir au porteur pour la passe ou le tir (JP, sur carte : *Elle reste ouverte*). Elle se ferme quand une autre pièce passe, tire, frappe, harponne, feinte, dévie ou dégage. Sa tuile dit « en cours » tant qu'elle a un geste, « a joué » sinon ; le porteur choisi, la ligne dit qui reste ouvert et qu'un geste le fermera ; les règles et la page « ? » le disent.**
+
+- js/table.js `activer(m, piece, ferme)` (les pièces ouvertes, `m.encours.ouvertes`), `fermerOuvertes` à la fin du tour et de la ronde ; js/plateau.js (`jouerGeste` ferme, `agir` non ; `etatTuile`, la ligne, `enJeuSiRate`) ; `reglesDuPlateau`.
+- Tranché : une pièce qui a patiné sans faire son geste reste ouverte ; sans rien à faire (sans la rondelle, aucun adversaire collé), elle « a joué ». Le porteur qui gagne une bataille garde son geste, comme tout porteur qui a patiné. Le une-deux et la reprise ne ferment rien (des gestes en plus).
+- L'IA ferme sa pièce avant d'en prendre une autre : `check_tour` rend les mêmes chiffres à la décimale (2,885 buts, 17,861 mises en échec, 3,626 activations). Un robot côté joueur qui patine le porteur puis place deux coéquipiers avant la passe : 5,43 lancers, 2,92 buts, 52,0 % contre l'IA Pro (le témoin IA : 5,42, 2,90, 52,5 %) ; le même robot sous la règle d'avant : 3,98, 2,10, 44,5 %.
+- Juges : `check_tour` (la règle au moteur, rouge sur main), `essai_tour` (la tuile du porteur, rouge sur main), `tout.mjs`, `check_mort`, `check_regles`, `smoke_table`, `essai_revue_table`. Version §VERSION.

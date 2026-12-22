@@ -55,14 +55,26 @@ const match = (a, b, graine) => nouveauMatch(equipeDeTable(a.nom, a.tag, a.roste
 
 /* ---------- les règles, en scènes posées sans tirage ---------- */
 {
-  // Une pièce s'active une fois : jouée, puis une autre activée, la première n'a plus rien.
+  /*
+   * LA PIÈCE RESTE OUVERTE (JP, 21 déc. 2026 : *Elle reste ouverte*). Une pièce patine, une autre patine : la
+   * première garde son geste. Puis la seconde agit (`activer(…, true)`, ce que fait tout geste d'action) : la
+   * première est fermée, son geste perdu, et elle ne joue plus ce tour-ci. Un toucher de plus ne la rouvre pas.
+   */
   const m = match(clubs[3], clubs[40], 'regle-1');
   const cote = m.tour;
-  const [p1, p2] = eqDe(m, cote).pieces.filter(x => x !== porteur(m));
+  const q = porteur(m) && porteur(m).eq === cote ? porteur(m) : null;
+  const [p1, p2] = eqDe(m, cote).pieces.filter(x => x !== q && !x.gardien);
   const v1 = deplacementsDe(m, p1)[0], v2 = deplacementsDe(m, p2)[0];
   activer(m, p1); deplacer(m, p1, v1);
   activer(m, p2); deplacer(m, p2, v2);
-  exiger('une pièce dont l\'activation est finie ne joue plus ce tour-ci', !actives(m).includes(p1) && m.encours.activees === 2, `${m.encours.activees} activées`);
+  const ouverte = actives(m).includes(p1) && !p1.fait && !p1.agi;
+  exiger('une pièce qui a patiné reste ouverte quand une autre patine (son geste lui reste)', ouverte && m.encours.activees === 2,
+    `${p1.fait ? 'fermée' : 'ouverte'} · ${m.encours.activees} activées`);
+  activer(m, p2, true);
+  exiger('une pièce dont une autre a agi est fermée : elle ne joue plus ce tour-ci', p1.fait && !actives(m).includes(p1) && m.encours.activees === 2,
+    `${p1.fait ? 'fermée' : 'encore ouverte'} · ${m.encours.activees} activées`);
+  activer(m, p2);
+  exiger('retoucher une pièce ouverte ne la compte pas deux fois', m.encours.activees === 2, `${m.encours.activees} activées`);
   const avant = m.toursJoues[cote];
   finirTour(m);
   exiger('finir son tour le compte, et l\'autre camp joue', m.toursJoues[cote] === avant + 1 && m.tour !== cote);
