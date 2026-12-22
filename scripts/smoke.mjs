@@ -1423,7 +1423,8 @@ if (enabled) {
     const poApres = (await page.textContent('#hubModal .hub-head')).replace(/\s+/g, ' ').trim();
     if (poAvant !== poApres) errors.push(`les séries ne reprennent pas au même endroit : « ${poAvant} » puis « ${poApres} »`);
     if (poSauve.vus < 1) errors.push('la sauvegarde ne porte pas les matchs de séries révélés');
-    if (!poSauve.lbId) errors.push('la sauvegarde ne porte pas l\'entrée d\'historique de la saison');
+    // Une saison rejouée pour atteindre les séries n'a pas d'entrée (seule la première saison compte, js/palmares.js).
+    if (!poSauve.lbId && !essais) errors.push('la sauvegarde ne porte pas l\'entrée d\'historique de la saison');
     /*
      * UNE SAISON, UNE ENTRÉE. Le bilan se redessine à chaque reprise, et
      * `saveLeaderboard` empilait une entrée neuve à chaque appel : trois
@@ -1470,14 +1471,17 @@ if (enabled) {
       try { return JSON.parse(localStorage.getItem('cap82_leaderboard') || '[]')[0] || null; }
       catch { return null; }
     });
-    if (!po2 || !po2.series) errors.push('les séries ne sont pas enregistrées dans l\'historique');
+    // SEULE LA PREMIÈRE SAISON COMPTE (JP, 21 déc. 2026, js/palmares.js) : une saison REJOUÉE pour atteindre les séries
+    // n'entre pas au palmarès, ses séries non plus ; c'est la première, si elle les avait atteintes, qui les porte.
+    if (essais) { if (po2 && po2.series) errors.push('des séries d\'une saison rejouée sont entrées au palmarès'); else console.log('   séries d\'une saison rejouée : hors palmarès, comme voulu'); }
+    else if (!po2 || !po2.series) errors.push('les séries ne sont pas enregistrées dans l\'historique');
     else if (!Number.isFinite(po2.series.V) || !po2.series.rondes) errors.push(`le verdict des séries est incomplet : ${JSON.stringify(po2.series)}`);
     else console.log(`   historique : ${po2.series.coupe ? '🏆 Coupe' : po2.series.ronde} · séries ${po2.series.V}-${po2.series.D} · format ${po2.mode}`);
     // Et l'écran de l'historique le montre, avec le compte des Coupes en tête.
     await aller('historique');
     await page.waitForSelector('#pageHistorique:not([hidden])', { timeout: 10000 });
     const tete = ((await page.textContent('#leaderboardBody .lb-tete')) || '').replace(/\s+/g, ' ').trim();
-    if (!/Coupe/.test(tete)) errors.push(`l'historique ne dit pas les Coupes : « ${tete} »`);
+    if (!/Coupe/.test(tete) && !essais) errors.push(`l'historique ne dit pas les Coupes : « ${tete} »`);
     else console.log(`   l'historique en tête : ${tete}`);
     // LA BARRE NE PERD RIEN (S67) : les Joueurs restent là ; le vestiaire fini, ils montrent l'effectif en tableau (V7).
     if (!(await page.$('#navbar .navtab[data-section="joueurs"]'))) errors.push("la barre a perdu l'onglet des joueurs une fois la saison jouée");
@@ -1488,10 +1492,19 @@ if (enabled) {
     await page.waitForTimeout(250);
   }
 
-  // Rejouer la saison : même alignement, mêmes clubs, d'autres dés.
+  // Rejouer la saison : même alignement, mêmes clubs, d'autres dés. SEULE LA PREMIÈRE SAISON COMPTE (JP, 21 déc. 2026) :
+  // la saison rejouée n'ajoute rien au palmarès, et le bilan la dit « rejouée, hors palmarès ».
+  const lb = () => page.evaluate(() => JSON.parse(localStorage.getItem('cap82_leaderboard') || '[]'));
+  const avantRejeu = await lb();
   await page.click('#replayBtn');
   await saisonDunCoup('rejouée');
   console.log(`   rejouée : fiche ${(await page.textContent('.result .score')).trim()}`);
+  const apresRejeu = await lb(), motRejeu = ((await page.textContent('#resultHost .hero-rejouee').catch(() => '')) || '').trim();
+  if (apresRejeu.length !== avantRejeu.length) errors.push(`une saison rejouée est entrée au palmarès : ${avantRejeu.length} entrées avant, ${apresRejeu.length} après`);
+  if (!/Rejouée, hors palmarès/.test(motRejeu)) errors.push(`le bilan d'une saison rejouée ne le dit pas : « ${motRejeu} »`);
+  if (!avantRejeu.length || !avantRejeu.every(e => e.regle && e.equipe)) errors.push('une première saison s\'écrit au palmarès sans sa clé d\'équipe ni la règle');
+  else console.log(`   palmarès : ${apresRejeu.length} entrée(s), la rejouée hors palmarès (« ${motRejeu.slice(0, 60)} »)`);
+  await deuxCaptures('rejouee', '#resultHost .hero-rejouee');
 
   // L'historique garde l'alignement : « Reprendre l'alignement » relit les 23 joueurs et
   // repart une saison.

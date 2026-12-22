@@ -25,7 +25,7 @@
  * Un trou de ce genre ne se voit ni à l'écran ni dans une console en ligne,
  * et il revient à chaque fichier ajouté. Il se VÉRIFIE donc, comme les 44
  * codes d'équipe de `TEAM_COLORS`. Ce script part de `index.html`, suit les
- * `import` de proche en proche (aucun n'est dynamique — vérifié), ramasse
+ * `import` de proche en proche (les `import()` dynamiques aussi depuis le 22 déc. 2026 : les modes s'ouvrent ainsi), ramasse
  * aussi ce que la page et la feuille de style demandent, et compare au
  * tableau.
  *
@@ -34,7 +34,7 @@
  * coûterait des mégaoctets à la première visite.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 
 const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -57,7 +57,15 @@ function graphe() {
     if (vus.has(f)) continue;
     vus.add(f);
     const dossier = f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '';
-    for (const m of lire(f).matchAll(/from\s+'([^']+)'/g)) {
+    /*
+     * LES IMPORTS DYNAMIQUES AUSSI (22 déc. 2026). Le graphe ne suivait que `from '…'` : un mode ouvert par `import()`
+     * (Sur glace, le simulé, le match à cartes, le Rogue, Sur table) n'y entrait pas, ni rien de ce qu'il importe. Sur la
+     * branche des leçons (#657), `js/glace-lecons.js`, importé par `js/sur-glace.js`, manquait à FICHIERS et le juge
+     * restait vert ; dans Chromium, le travailleur installé puis le réseau coupé, Sur glace ne s'ouvrait plus (« Failed to
+     * fetch dynamically imported module »). Un `import './x.js'` sans `from` compte aussi.
+     */
+    const t = lire(f);
+    for (const m of [...t.matchAll(/from\s+'([^']+)'/g), ...t.matchAll(/\bimport\(\s*'([^']+)'\s*\)/g), ...t.matchAll(/^\s*import\s+'([^']+)'/gm)]) {
       const spec = m[1];
       if (!spec.startsWith('.')) continue;   // aucun paquet externe, mais au cas où
       const abs = new URL(spec, `file:///${dossier}/`).pathname.slice(1);
@@ -67,10 +75,24 @@ function graphe() {
   return [...vus].sort();
 }
 
+/* Un `import()` à chemin calculé échapperait au graphe : il n'y en a aucun, et ça se vérifie. */
+function importsCalcules() {
+  const r = [];
+  for (const f of readdirSync(new URL('../js/', import.meta.url))) {
+    if (!f.endsWith('.js')) continue;
+    for (const m of lire(`js/${f}`).matchAll(/\bimport\(\s*([^'\s)][^)]*)\)/g)) r.push(`js/${f} : import(${m[1].slice(0, 30)})`);
+  }
+  return r;
+}
+
 const modules = graphe();
 const manquants = modules.filter(f => !FICHIERS.has(f));
-exiger('tous les modules du graphe sont dans FICHIERS', !manquants.length,
+exiger('tous les modules du graphe (imports statiques et import() dynamiques) sont dans FICHIERS', !manquants.length,
   manquants.length ? manquants.join(', ') : `${modules.length} modules`);
+const calcules = importsCalcules();
+exiger('aucun import() à chemin calculé, que le graphe ne saurait suivre', !calcules.length, calcules.join(' ; ') || 'aucun');
+// Ce que js/ garde hors du graphe : lu par des scripts Node seulement (check_lexique, les photos d'action), jamais par la page.
+informer('js/ hors du graphe (la page ne les charge pas)', readdirSync(new URL('../js/', import.meta.url)).filter(f => f.endsWith('.js') && !modules.includes(`js/${f}`)).join(', ') || 'aucun');
 
 // Ce que la page et la feuille de style demandent d'autre, et qui doit
 // survivre à une coupure : styles, manifeste, icônes, police.

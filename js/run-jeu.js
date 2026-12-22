@@ -45,16 +45,17 @@ import {
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
   garderLaCarte, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, heriterDeLaCollection, convertirLaRun,
+  seriesPerdues, pasDuSaut, CHANCE_DU_SOIR,
 } from './run.js';
 import { avancer, lectureDuJeu } from './combat.js';
-import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
+import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET, cartonDeFin } from './arret.js';
 import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
-  sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
+  sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
-  sceneOuverture, ceQuiSort,
+  sceneOuverture, ceQuiSort, sceneFinir,
 } from './run-scenes.js';
 
 const CLE = 'cap82_run';
@@ -66,7 +67,7 @@ let cle = CLE;
  * ne s'allume jamais plus tôt après l'arrivée sur Ce soir — il est à la place du « Continuer » du résultat, et un double
  * toucher lancerait un match qui se compte tout de suite.
  */
-const TRANCHES = 4, TRANCHE = 30, PLANCHER = 400;
+const { TRANCHES, TRANCHE } = CHANCE_DU_SOIR, PLANCHER = 400;
 
 let racine = null, plan = null, S = null, V = {}, ctx = null, minuterie = null, pageVue = null;
 /* Le soir dont la chance se compte ; un doigt posé sur l'écran, et la scène à refaire quand il se lève. */
@@ -149,7 +150,24 @@ function montrer(html, { rouge = false, page = null } = {}) {
   pageVue = page;
 }
 /* Charger chaque saison, `LOT` à la fois (IndexedDB les garde après la première visite) ; l'attente dit où on en est. */
+/*
+ * SANS RÉSEAU (la revue du 21 déc. 2026 : un visiteur neuf qui perd le réseau restait sur « 6 saisons sur 55… », sans bouton,
+ * le retour sans effet, et rien ne repartait au retour du réseau). Une saison qui ne vient pas : un mot court, « Réessayer »
+ * et « Menu » ; le réseau revenu, le chargement repart seul. Rend faux si le Rogue s'est fermé entre-temps.
+ */
+let reessai = null;
 async function charger(mot) {
+  for (;;) {
+    try { await chargerUneFois(mot); return true; } catch { /* une saison n'est pas venue */ }
+    if (!racine) return false;
+    montrer(sceneHorsReseau());
+    await new Promise(r => { reessai = r; window.addEventListener('online', r, { once: true }); });
+    window.removeEventListener('online', reessai);
+    reessai = null;
+    if (!racine) return false;
+  }
+}
+async function chargerUneFois(mot) {
   const saisons = state.index.seasons.filter(s => !SHARDS.has(s));
   // Les photos d'action des cartes (js/actions.js) : sans leur liste, chaque carton sort sans photo.
   await Promise.resolve(actionsDisponibles()).catch(() => null);
@@ -162,6 +180,7 @@ async function charger(mot) {
 let teinteDAvant = null;
 function fermer() {
   clearTimeout(minuterie);
+  if (reessai) setTimeout(reessai);   // le chargement qui attendait le réseau se libère, et voit le Rogue fermé
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).removeEventListener('change', surLaLargeur);
   document.removeEventListener('click', nomDuDirect);
   for (const fin of ['pointerup', 'pointercancel']) window.removeEventListener(fin, doigtLeve, true);
@@ -197,7 +216,7 @@ export async function ouvrirRun(c = {}) {
   const R = lire();
   if (R && R.v === VERSION_DE_LA_RUN) {
     montrer(sceneAttente('On rouvre ta saison…'));
-    await charger('On rouvre ta saison :');
+    if (!(await charger('On rouvre ta saison :'))) return;
     // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent ; sans
     // la table (une coquille d'avant, hors ligne), une carte partie quitte la run, comme celle qu'aucune n'absorbe.
     if (R.cartes && convertirLaRun(R, await fetch('data/cartes-absorbees.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})))) { try { localStorage.setItem(cle, JSON.stringify(R)); } catch { /* le stockage plein : la run continue en mémoire */ } }
@@ -300,7 +319,7 @@ function fermerLeClub() {
 async function commencer() {
   const c = V.loto[V.coach] || V.loto[0], { graine, numero, cran } = V, piece = V.controle && V.controle.piece ? V.piece || piecesDuDepart(c.cle, graine)[0] : null;
   montrer(sceneAttente('On ouvre les vestiaires…'));
-  await charger('On ouvre les vestiaires :');
+  if (!(await charger('On ouvre les vestiaires :'))) return;
   S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), depart: true, controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null, posee: cle === CLE_BETA ? V.posee : null });
   garderLesForces();
   poserClubLu(() => (S ? { team: S.toi } : null));
@@ -335,6 +354,7 @@ function rendre() {
     if (V.ecran === 'echange') return [sceneEchange(S, V), false, 'echange'];
     if (V.ecran === 'etal') return [sceneEtal(S), false, 'etal'];
     if (V.ecran === 'histoire') return [sceneHistoire(S, V), false, 'histoire'];
+    if (V.ecran === 'finir') return [sceneFinir(S), false, 'finir'];
     if (V.ecran === 'club-vu') return [sceneClubVu(S, V), false, `club-vu:${V.clubVu}`];
     if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), false, `match-vu:${V.matchVu}:${V.segM || ''}`];
     switch (R.phase) {
@@ -514,7 +534,7 @@ function ouvrirLeMatchACartes() {
   brancherLaMain(couche, rendreLaCouche);
   C = { M, feuille: null, bulle: '', pres: null, tVu: 0, retour: null, reprendre: null, res: null };
   brancherLArret({ esc, mug: headshotHtml, court: c => teamShort(M[c].T), vif: c => couleurVive(M[c].T.tag, M[c].T), E: C, rendre: rendreLaCouche,
-    noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler });
+    noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler, premiers: R.matchs.length < 3 });
   if (M.fini) { siffler(); const res = C.res; fermerLaCouche(); return apresLeMatch(res); }
   V = { ecran: 'direct' };
   rendre();
@@ -522,12 +542,37 @@ function ouvrirLeMatchACartes() {
     graine: `direct:${R.graine}:${R.enCours.cle}`, ctx: CTX_DU_DIRECT, sansSortie: true, passeFerme: ordinaire, depuis: M.horloge,
     onTermine: () => { if (S !== seance || !C) return; siffler(); const res = C.res; fermerLaCouche(); apresLeMatch(res); },
     moteur: {
+      carton: () => { siffler(); return C ? cartonDeFin(S.R.apres, C.M, S.R.apres && S.R.apres.sorte === 'serie' && S.R.series ? S.R.series.moi : null) : ''; },
       borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t), humain: M.humain || 'A',
       onArret: (reprendre, glace) => { C.reprendre = reprendre; C.glace = glace; C.feuille = { sorte: 'moment' }; rendreLaCouche(); },
       // Un soir ordinaire, le coach joue chaque arrêt qui reste (gardés comme les tiens) ; un gros match n'a pas de « Passer à la fin ».
       auBout: ordinaire ? () => { let garde = 0; while (!M.fini && garde++ < 80) { noterLeGeste(S, M, { carte: 'coach' }); avancer(M, 'coach'); } garder(); C.feuille = null; C.reprendre = null; rendreLaCouche(); siffler(); } : null,
     } });
   brancherLeBanc(surLaCouche);
+}
+
+/* ---------- finir la saison ---------- */
+/*
+ * FINIR LA SAISON (JP, 22 déc. 2026, sur carte : *comme « Simuler » chaque soir*) : les séries hors d'atteinte, chaque soir
+ * qui reste se joue comme si on touchait le bouton qui ne prend rien (js/run.js `pasDuSaut`), un pas à la fois pour que
+ * l'écran respire ; la run est gardée après chaque match, ses galons gravés, et la fin se montre. Quitter en route reprend
+ * au soir où le saut en était.
+ */
+async function finirEnSautant() {
+  const seance = S, n0 = S.R.matchs.length;
+  if (S.R.phase !== 'bureau' || S.R.enCours || !seriesPerdues(S)) return;
+  V = { ecran: 'saut' };
+  montrer(sceneAttente('On finit la saison…'));
+  if (S.R.cartes) await chargerOrigines();
+  for (let garde = 0; garde < 4000 && S === seance; garde++) {
+    const avant = S.R.matchs.length;
+    if (!pasDuSaut(S)) break;
+    if (S.R.matchs.length !== avant) { graverAuCartable(S.R.galons, S.R.graine); garder(); montrer(sceneAttente(`On finit la saison… ${S.R.matchs.length - n0} match${S.R.matchs.length - n0 > 1 ? 's' : ''} joué${S.R.matchs.length - n0 > 1 ? 's' : ''}`)); await pause(0); }
+  }
+  if (S !== seance) return;
+  garder();
+  jouerSon('arriere');
+  entrer();
 }
 
 /* ---------- la fiche d'un joueur ---------- */
@@ -584,6 +629,7 @@ const GESTES = {
   },
   verrou: v => { if (verrouillerUneCarte(v).ok) { jouerSon('valide'); relireLeClub(); } else jouerSon('refus'); },
   quitter: () => { fermer(); return false; },
+  reessayer: () => { if (reessai) { montrer(sceneAttente('On réessaie…')); reessai(); } return false; },
   cran: v => { V.cran = Math.min(Number(v) || 0, V.cranMax || 0); },
   // le Club, entre deux runs
   club: () => { versLeClub(S ? 'fin' : 'depart'); },
@@ -696,6 +742,10 @@ const GESTES = {
   pochette: v => { ouvrirLaPochette(v); return false; },
   'ouvrir-histoire': () => { const h = histoireDuJour(S); if (h) { V.ecran = 'histoire'; V.histoire = histoireVue(h); } },
   'fermer-histoire': () => { V.ecran = null; V.histoire = null; },
+  // Finir la saison (JP, 22 déc. 2026) : offert une fois les séries hors d'atteinte ; d'abord ce que le saut fera, puis le saut.
+  'voir-finir': () => { if (S.R.phase === 'bureau' && seriesPerdues(S)) V.ecran = 'finir'; },
+  'fermer-finir': () => { V.ecran = null; },
+  'finir-saison': () => { finirEnSautant(); return false; },
   reponse: v => {
     const h = V.histoire.h, o = h.H.options[Number(v)], de = repondre(S, h, o.cle);
     garder();
@@ -801,7 +851,7 @@ async function ouvrirLaPochette(cle) {
   entrer();
 }
 /* Les gestes qui se jouent sans run : le départ, le Club, le solde. */
-const SANS_RUN = new Set(['coach', 'prendre-coach', 'quitter', 'cran', 'club', 'fermer-club', 'page', 'album-seg', 'album-page', 'voir-carte', 'voir-voie', 'ouvrir-voie', 'voir-atout', 'prendre-atout', 'activer-atout', 'choisir-coach', 'piece-depart', 'saison', 'posee', 'verrou', 'rayon', 'voir-objet', 'prendre-objet', 'solde-depart', 'solde-club', 'run-neuve']);
+const SANS_RUN = new Set(['coach', 'prendre-coach', 'quitter', 'reessayer', 'cran', 'club', 'fermer-club', 'page', 'album-seg', 'album-page', 'voir-carte', 'voir-voie', 'ouvrir-voie', 'voir-atout', 'prendre-atout', 'activer-atout', 'choisir-coach', 'piece-depart', 'saison', 'posee', 'verrou', 'rayon', 'voir-objet', 'prendre-objet', 'solde-depart', 'solde-club', 'run-neuve']);
 function geste(a, v) {
   if (!GESTES[a] || (!S && !SANS_RUN.has(a))) return;
   jouerSon('tap');

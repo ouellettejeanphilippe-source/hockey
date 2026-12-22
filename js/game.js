@@ -30,6 +30,7 @@ import { IDENTITES, scoreIdentite } from './identites.js';
 import { state, loadIndex, cacheClear } from './data.js';
 import { plafondDe } from './banque.js';
 import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer, partieActive, estVide, nettoyerLesFantomes } from './sauvegardes.js';
+import { lirePalmares } from './palmares.js';
 import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, ecussonDe, fichiersDesEcussons, teamSeasonUrl } from './logos.js';
 import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z } from './util.js';
 import { getEraFactor, getEraSalary, getLineZone, nomDeFenetre, getArchetype } from './ratings.js';
@@ -555,6 +556,8 @@ export function saveGame() {
         // Les dés déjà tirés, journée par journée et soir de séries par soir (`deDuJour`, js/sim.js).
         des: G.ligue.des || null,
         lbId: G.lbId || null,
+        // Une saison rejouée (js/palmares.js) le reste à la reprise : elle n'entre jamais au palmarès.
+        rejouee: !!G.ligue.rejouee,
       } : null,
       /*
        * LE TOURNOI SUR TABLE. Mêmes clés de clubs que la ligue, mais la
@@ -608,7 +611,11 @@ function resumePartie() {
   const total = cases.length;
   const L = G.ligue;
   let etape = `Repêchage · ${signes}/${total} signés`;
-  if (G.bonus === 'TABLE' && G.done && G.tournoi) etape = 'Le tournoi sur table';
+  // Un tournoi sur table qui a son champion est FINI (la revue du 21 déc. 2026 : le menu offrait encore « Continuer ») : le
+  // résumé le dit, et le menu offre « Revoir » (js/menu.js).
+  const fini = !!(G.bonus === 'TABLE' && G.done && G.tournoi && G.tournoi.champion != null);
+  if (fini) etape = `Tournoi fini · ${G.tournoi.champion === 0 ? 'gagné' : 'perdu'}`;
+  else if (G.bonus === 'TABLE' && G.done && G.tournoi) etape = 'Le tournoi sur table';
   else if (L && G.done && Array.isArray(L.calendrier)) {
     const toi = (L.teams || []).find(t => t.isPlayer);
     const j = Math.min(G.journee || 0, L.calendrier.length);
@@ -621,7 +628,7 @@ function resumePartie() {
     etape = G.seriesVues ? `Les séries · saison ${W}-${D}-${P}` : j >= L.calendrier.length ? `Bilan · ${W}-${D}-${P}` : `Journée ${j} / ${L.calendrier.length} · ${W}-${D}-${P}`;
   }
   const qui = [MODES[G.mode] ? MODES[G.mode].nom : '', G.repechage === 'FRANCHISE' && FRANCHISES[G.franchise] ? FRANCHISES[G.franchise].nom : '', G.epoque || ''].filter(Boolean).join(' · ');
-  return { etape, qui, vierge: !signes && !L };
+  return { etape, qui, vierge: !signes && !L, ...(fini ? { fini: true } : {}) };
 }
 
 const PALETTES = ['graphite', 'oled', 'glace'];
@@ -737,7 +744,7 @@ async function restoreSave() {
       return { reprise: async () => { await (await chargerTable()).reprendreTournoi(etat); } };
     }
     if (data.partie && data.partie.graine) {
-      const { graine, adversaires = [], journee = 0, decisions = [], series = null, lbId = null, decisionsSeries = [], des = null } = data.partie;
+      const { graine, adversaires = [], journee = 0, decisions = [], series = null, lbId = null, decisionsSeries = [], des = null, rejouee = false } = data.partie;
       if (data.moteur !== VERSION_MOTEUR) setTimeout(() => toast('Le jeu a changé depuis ta dernière visite : ta saison en cours se rejoue avec les nouvelles règles, et des matchs déjà vus peuvent finir autrement.'), 1500);
       G.lbId = lbId;
       G.dsReprise = decisionsSeries;
@@ -756,7 +763,7 @@ async function restoreSave() {
         // nombre écrit à la main rouvrirait l'écran de saison sur ses trois
         // dernières au lieu d'aller au bilan.
         await sousVoile(series ? 'On retrouve tes séries…' : 'On retrouve ta saison…', async () => {
-          await runSeason({ adversaires: clubs, graine, depuis: series ? Infinity : journee, decisions, reprise: true });
+          await runSeason({ adversaires: clubs, graine, depuis: series ? Infinity : journee, decisions, reprise: true, rejouee });
           if (series) reprendreSeries(series);
         });
       } };
@@ -994,7 +1001,7 @@ export function fragileTag(p) {
   const x = fragiliteDe(p);
   if (x < FRAGILE_DES) return '';
   const n = Math.round(x);
-  return `<span class="tag tag-fragile" title="${p.gp || 0} matchs sur ${matchsDeSaSaison(p)} dans sa vraie saison : il se blesse environ ${n} fois plus qu'un joueur qui les a tous joués.">Fragile ×${n}</span>`;
+  return `<span class="tag tag-fragile" title="${p.gp || 0} match${(p.gp || 0) > 1 ? 's' : ''} sur ${matchsDeSaSaison(p)} dans sa vraie saison : il se blesse environ ${n} fois plus qu'un joueur qui les a tous joués.">Fragile ×${n}</span>`;
 }
 export function roleTag(p) {
   const marques = clesDesMods(p).map(k => MUTATIONS[k] ? `<span class="tag tag-mut" title="${esc(MUTATIONS[k].nom)} — ${esc(MUTATIONS[k].quoi)}">${MUTATIONS[k].ico} ${esc(MUTATIONS[k].nom)}</span>` : '').join('');
@@ -1147,7 +1154,7 @@ async function boot() {
     $, G, TEAMFULL, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele,
     capMax: () => plafondDeJauge(),
     money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain,
-    saveLeaderboard, majLeaderboard, lireSeriesHistorique, saveGame, montrerPage, statsSim, toast,
+    saveLeaderboard, majLeaderboard, lireSeriesHistorique, lireHistorique, saveGame, montrerPage, statsSim, toast,
     // L'onglet « La ligue » reconstitue la VRAIE fiche des 31 adversaires :
     // il lui faut le shard de leur saison, et le chargeur le met en cache.
     getShard,
@@ -1257,6 +1264,28 @@ function motDesVieillesRuns() {
  * rien garder de la précédente en mémoire (la ligue, les séries, le tournoi,
  * les cotes déjà connues).
  */
+/*
+ * UN MODE QUI NE S'OUVRE PAS (la revue du 21 déc. 2026 : un visiteur neuf qui perd le réseau touchait Sur glace ou Simulé, et
+ * l'écran restait noir ; le module, chargé au clic, n'était jamais venu). Un mot court, « Réessayer » et « Menu » ; le réseau
+ * revenu, ça repart seul.
+ */
+function ouvrirLeMode(charge, retour) {
+  fermerMenu();
+  charge().catch(() => {
+    document.getElementById('horsReseau')?.remove();
+    const el = document.createElement('div');
+    el.id = 'horsReseau'; el.className = 'hors-reseau'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'horsReseauMot');
+    el.innerHTML = `<p id="horsReseauMot"><b>Pas de réseau.</b> Ce mode ne s'est pas chargé.</p><small>Ça repart seul quand le réseau revient.</small>
+      <div class="hors-reseau-bas"><button type="button" class="btn" data-hr="menu">Menu</button><button type="button" class="btn go" data-hr="encore">Réessayer</button></div>`;
+    document.body.append(el);
+    const fin = () => { window.removeEventListener('online', encore); el.remove(); };
+    const encore = () => { fin(); ouvrirLeMode(charge, retour); };
+    window.addEventListener('online', encore, { once: true });
+    el.querySelector('[data-hr="encore"]').onclick = encore;
+    el.querySelector('[data-hr="menu"]').onclick = () => { fin(); retour(); };
+    el.querySelector('[data-hr="encore"]').focus({ preventScroll: true });
+  });
+}
 function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
   const ailleurs = (apres = null) => {
     if (!demarre) { fermerMenu(); continuerBoot(apres).catch(() => toast('Impossible de reprendre cette partie.', 'bad')); return; }
@@ -1276,21 +1305,21 @@ function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
     qr: { ouvrir: () => openModal('synchroQrModal') },
     // L'EXHIBITION (S78, js/exhibition.js) : aucune partie, on revient au menu en la fermant.
     // 1.0 (J3-6) : l'écran d'exhibition se charge au clic, pas avec le premier écran.
-    exhibition: () => { fermerMenu(); import('./exhibition.js').then(({ ouvrirExhibition }) => ouvrirExhibition(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))); },
+    exhibition: () => { ouvrirLeMode(() => import('./exhibition.js').then(({ ouvrirExhibition }) => ouvrirExhibition(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
     // SUR GLACE (31 oct. 2026, js/sur-glace.js) : la physique à la manette, chargée au clic ; aucune partie, retour au menu.
-    glace: () => { fermerMenu(); import('./sur-glace.js').then(({ ouvrirSurGlace }) => ouvrirSurGlace(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))); },
+    glace: () => { ouvrirLeMode(() => import('./sur-glace.js').then(({ ouvrirSurGlace }) => ouvrirSurGlace(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
     // LE MATCH À CARTES (10 déc. 2026, js/match-cartes.js) : un mode d'essai, chargé au clic ; aucune partie, retour au menu.
-    cartes: () => { fermerMenu(); import('./match-cartes.js').then(({ ouvrirMatchCartes }) => ouvrirMatchCartes(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))); },
+    cartes: () => { ouvrirLeMode(() => import('./match-cartes.js').then(({ ouvrirMatchCartes }) => ouvrirMatchCartes(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
     // LE ROGUE · BÊTA (V35, js/run-jeu.js) : la même saison au match à cartes, sa run à part (`cap82_beta`) ; retour au menu.
     beta: {
       enCours: (() => { try { const r = JSON.parse(localStorage.getItem('cap82_beta') || 'null'); return !!r && r.phase !== 'fin'; } catch { return false; } })(),
-      ouvrir: () => { fermerMenu(); import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ beta: true, onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })); },
+      ouvrir: () => { ouvrirLeMode(() => import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ beta: true, onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
     },
     // LE ROGUE (V30, js/run-jeu.js) : la saison dont tu es le DG, chargée à la demande, sans partie de l'index ; elle se referme sur le
     // Menu, sa run gardée (`cap82_run`). La dernière ligne de son carton : rien à la première visite (1.0, R8).
     rogue: {
       enCours: (() => { try { const r = JSON.parse(localStorage.getItem('cap82_run') || 'null'); return !!r && r.phase !== 'fin'; } catch { return false; } })(),
-      ouvrir: () => { fermerMenu(); import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })); },
+      ouvrir: () => { ouvrirLeMode(() => import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
       resume: () => {
         const m = lireMeta();
         return m.runs > 0 ? `${m.runs} run${m.runs > 1 ? 's' : ''} · 🏅 ${m.ecussons || 0}${m.coupes ? ` · 🏆 ${m.coupes}` : ''}` : '';
@@ -1442,9 +1471,20 @@ function setupEvents() {
   brancherGlisser();
   brancherRetour([
     fermerCoucheDuDessus,
-    // Le direct et le plateau ont leur propre sortie : la saison ne se laisse
-    // pas à moitié révélée, et un match sur table ne s'abandonne pas d'une touche.
-    () => ['liveModal', 'tableModal'].some(id => $(id) && $(id).style.display === 'flex'),
+    // Le direct a sa propre sortie : la saison ne se laisse pas à moitié révélée.
+    () => !!($('liveModal') && $('liveModal').style.display === 'flex'),
+    // UN MATCH SUR TABLE (la revue du 21 déc. 2026 : le retour d'Android n'y faisait rien). Comme ailleurs, il remonte d'un
+    // niveau : les règles ou le volet ouverts se ferment ; sinon il fait ce que fait ✕, qui DEMANDE avant de laisser filer
+    // le match (js/plateau.js `demanderFermer`) ; la question, couche du dessus, se ferme au retour suivant (« Rester »).
+    () => {
+      const t = $('tableModal');
+      if (!t || t.style.display !== 'flex') return false;
+      // (le volet est toujours dans la page, son ✕ aussi : il ne compte que déplié, `aria-expanded` de son bouton)
+      const deplie = !!t.querySelector('.t-volet-btn[aria-expanded="true"]');
+      const b = ['.t-regles-fermer', ...(deplie ? ['.t-volet-fermer'] : []), '.table-close'].map(s => t.querySelector(s)).find(x => x && x.checkVisibility());
+      if (b) b.click();
+      return true;
+    },
     // L'exhibition, ouverte du Menu, se referme sur lui.
     () => { const b = document.querySelector('#exhibitionModal .exh-fermer'); if (!b) return false; b.click(); return true; },
     // Sur glace, pareil.
@@ -2076,9 +2116,9 @@ export function render() {
    Historique
    ===================================================================== */
 
-const lireHistorique = () => {
+function lireHistorique() {
   try { return JSON.parse(localStorage.getItem('cap82_leaderboard') || '[]'); } catch { return []; }
-};
+}
 const ecrireHistorique = list => {
   try { localStorage.setItem('cap82_leaderboard', JSON.stringify(list.slice(0, 20))); } catch { /* ignore */ }
 };
@@ -2142,14 +2182,12 @@ function showLeaderboard() {
    * calculé tous formats confondus, donc une seule partie express suffisait à
    * couronner ou à écraser tout le reste.
    */
-  const meilleur = {};
-  for (const i of list) {
-    const k = i.mode || 'CLASSIQUE';
-    meilleur[k] = Math.max(meilleur[k] || 0, i.points || 0);
-  }
-  const coupes = list.filter(i => i.series && i.series.coupe).length;
+  // SEULE LA PREMIÈRE SAISON COMPTE (JP, 21 déc. 2026, js/palmares.js) : la « meilleure » et les Coupes se comptent sous la
+  // règle ; les entrées d'avant restent, dites telles (on ne sait plus lesquelles étaient rejouées).
+  const P = lirePalmares(list), coupes = P.coupes;
   const tete = `<div class="lb-tete">${list.length} saison${list.length > 1 ? 's' : ''}`
     + (coupes ? ` · <strong>${coupes} Coupe${coupes > 1 ? 's' : ''}</strong> 🏆` : ' · aucune Coupe')
+    + (P.davant ? ` · ${P.davant} d'avant la règle de la première saison${P.coupesDavant ? `, dont ${P.coupesDavant} Coupe${P.coupesDavant > 1 ? 's' : ''}` : ''}` : '')
     + `</div>`;
 
   body.innerHTML = tete + list.map((i, idx) => {
@@ -2165,7 +2203,7 @@ function showLeaderboard() {
     <div class="lb-item${po && po.coupe ? ' champion' : ''}">
       <div>
         <div class="lb-score ${i.W === 82 ? 'perfect' : ''}">${i.W}-${i.L}-${i.OTL}</div>
-        <div class="dash-note">${i.points} pts · différentiel ${i.GF - i.GA > 0 ? '+' : ''}${i.GF - i.GA}${i.points === meilleur[i.mode || 'CLASSIQUE'] ? ' · <span class="dash-warn">meilleure</span>' : ''}</div>
+        <div class="dash-note">${i.points} pts · différentiel ${i.GF - i.GA > 0 ? '+' : ''}${i.GF - i.GA}${P.estMeilleure(i) ? ' · <span class="dash-warn">meilleure</span>' : ''}${i.regle ? '' : ' · <span class="lb-avant">d\'avant la règle</span>'}</div>
         ${verdict ? `<div class="lb-verdict">${verdict}${fiche}</div>` : ''}
       </div>
       <div class="lb-details">
@@ -2328,7 +2366,8 @@ async function rejouerSaison() {
   // dans `#game`, et c'est la classe qui décide lequel occupe l'écran.
   $('game').classList.remove('bilan');
   renderMain();
-  await runSeason(adversaires.length ? { adversaires } : {});
+  // SEULE LA PREMIÈRE SAISON COMPTE (JP, 21 déc. 2026, js/palmares.js) : on rejoue pour voir, hors palmarès.
+  await runSeason(adversaires.length ? { adversaires, rejouee: true } : { rejouee: true });
 }
 
 /**

@@ -131,7 +131,7 @@ informer('les scènes facultatives', FACULTATIVES.map(k => `${k} : ${saves[k] ? 
 
 /* ---------- le navigateur ---------- */
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
-const erreurs = [], fautes = { defile: [], dehors: [], hud: [], cibles: [], bord: [], couvert: [], cadre: [], neuf: [], ecrans: [] }, vues = [];
+const erreurs = [], fautes = { defile: [], dehors: [], hud: [], acte: [], cibles: [], bord: [], couvert: [], cadre: [], neuf: [], ecrans: [] }, vues = [];
 // L'en-tête de chaque écran (son écusson, ses cœurs), et les écrans où un milieu doit tenir sans défiler.
 const huds = new Map(), ecussons = new Map(), HAUTS = ['390 × 844', '820 × 1180', '1440 × 900'];
 // Ce soir (V34) : ce que l'accueil porte à chaque écran (« la scène à l'écran » → ses nouvelles, ce qui est au-dessus du pli), et les scènes où ta chance se montre.
@@ -183,7 +183,9 @@ async function mesurer(page, nom, { garde = true } = {}) {
     // Une scène neuve ne pose rien au pixel (la jauge du plafond exceptée : sa place vient des données), et son bouton qui avance est dans le bas, à l'écran.
     const coords = fluide ? [...plan.querySelectorAll('[style]')].filter(el => !el.closest('.rn-plaf') && /(^|;)\s*(left|right|top|bottom|inset)\s*:/.test(el.getAttribute('style'))).length : 0;
     const avance = fluide ? [...plan.querySelectorAll('.rn-bt:is(.go, .rn-combat)')].filter(b => { const x = boite(b); return !b.closest('.rn-bas') || x.bottom > H + 0.5 || x.top < 0 || x.right > L + 0.5; }).length : 0;
-    return { fluide, couverts, horsPlace, imbriquees, coupe, coords, avance, lecture, accueil, chance: !!plan.querySelector('.rn-chance'),
+    // L'en-tête dit où tu en es en entier : « Quart I », « Match 2 de 82 » (la revue du 21 déc. 2026 : « QUA… MATCH … » à 320 px).
+    const acte = [...plan.querySelectorAll('.rn-hud .rn-acte, .rn-hud .rn-acte small')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim().slice(0, 30));
+    return { acte, fluide, couverts, horsPlace, imbriquees, coupe, coords, avance, lecture, accueil, chance: !!plan.querySelector('.rn-chance'),
       defile: de.scrollHeight > H + 1 || de.scrollWidth > L + 1 || racine.scrollHeight > racine.clientHeight + 1 || plan.scrollHeight > plan.clientHeight + 1,
       plan: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], dehors, bords,
       ecusson: (() => { const e = plan.querySelector('.rn-hud > :first-child'); return e ? [Math.round(boite(e).left), Math.round(boite(e).top)] : null; })(),
@@ -210,6 +212,7 @@ async function mesurer(page, nom, { garde = true } = {}) {
   // … et l'écusson, avec ou sans run (le départ, le repêchage, la fin, le Club, le solde).
   if (m.ecusson) { const e0 = ecussons.get(ecran); if (!e0) ecussons.set(ecran, m.ecusson); else if (m.ecusson.join() !== e0.join()) fautes.hud.push(`${ici} : l'écusson à ${m.ecusson.join(',')} au lieu de ${e0.join(',')}`); }
   if (m.hud && (m.fluide || garde)) { const h0 = huds.get(ecran); if (!h0) huds.set(ecran, m.hud); else if (m.hud.join() !== h0.join()) fautes.hud.push(`${ici} : ${m.hud.join(',')} au lieu de ${h0.join(',')}`); }
+  if (m.acte.length) fautes.acte.push(`${ici} : l'en-tête coupe « ${m.acte[0]} »`);
   if (m.bords.length) fautes.bord.push(`${ici} : ${m.bords.slice(0, 3).join(', ')}`);
   const petites = await ciblesTropPetites(page);
   if (petites.length) fautes.cibles.push(`${ici} : ${petites.slice(0, 3).join(' | ')}`);
@@ -470,6 +473,19 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     await p2.close();
   }
 }
+/* LE PLUS ÉTROIT DES TÉLÉPHONES (320 × 568) : l'en-tête seul, au résultat et à Ce soir — il dit où tu en es sans le couper. */
+const etroit = { vu: 0, coupe: [] };
+if (saves.resultat) {
+  const page = await ouvrir(saves.resultat, null, null, [320, 568]);
+  for (const [nom, gestes] of [['le résultat', []], ['Ce soir', [['continuer']]]]) {
+    for (const [a, v] of gestes) await geste(page, a, v);
+    await page.waitForTimeout(350);
+    const c = await page.evaluate(() => { const h = document.querySelector('#runModal .rn-plan .rn-hud'); return h ? [...h.querySelectorAll('.rn-acte, .rn-acte small')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim().slice(0, 30)) : null; });
+    if (c) { etroit.vu++; if (c.length) etroit.coupe.push(`${nom} : « ${c[0]} »`); }
+  }
+  if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/ecran-320x568-en-tete.png` });
+  await page.close();
+}
 /* LA BÊTA À CARTES : la pochette ouverte et la fiche d'une carte du paquet disent qui la porte chez toi. */
 const beta = { pochette: null, fiche: null };
 {
@@ -524,6 +540,7 @@ const MP = tableaux['un match passé, sa feuille'], MM = tableaux['mes matchs'];
 exiger('un match passé se rouvre de Mon club : sa feuille de match gardée dit encore les patineurs des deux clubs', !!MP && MP.patineurs.length === 2 && MP.patineurs.every(n => n >= 15) && !!MM && MM.lignes >= 1, MP ? `${MP.patineurs.join(' et ')} patineurs` : 'pas de feuille');
 exiger('l\'alignement montre tes vingt-trois', !!tableaux['l\'alignement'] && tableaux['l\'alignement'].lignes >= 23, tableaux['l\'alignement'] ? `${tableaux['l\'alignement'].lignes} lignes` : 'pas de tableau');
 exiger('aucun bloc ni aucune cible ne passe sous les boutons du bas ni sous les onglets, aucune réponse d\'histoire n\'est coupée', !fautes.couvert.length, fautes.couvert.slice(0, 4).join(' · '));
+exiger('l\'en-tête dit où tu en es sans le couper, à chaque écran et à 320 × 568', !fautes.acte.length && !etroit.coupe.length && etroit.vu === 2, [...etroit.coupe, ...fautes.acte].slice(0, 4).join(' · ') || `à 320 × 568 : ${etroit.vu} scène(s) lue(s)`);
 exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs au même pixel, à chaque écran', !fautes.hud.length && huds.size === ECRANS.length + ECRANS_DU_SOIR.length + 1, fautes.hud.slice(0, 4).join(' · ') || [...huds].map(([e, h]) => `${e} : ${h.slice(0, 2).join(',')}`).join(' · '));
 // ---- Ce soir (V34, docs/refonte-v34.md § 9) ----
 {

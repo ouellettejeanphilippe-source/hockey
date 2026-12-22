@@ -38,13 +38,13 @@ import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeD
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant, MARCHES } from './pieces.js';
-import { JETONS, habillerLaLigue, chiffresDuSoirDe, ecussonsDesSeries, exigencesDe } from './rogue.js';
+import { JETONS, habillerLaLigue, editionDansLaLigue, chiffresDuSoirDe, ecussonsDesSeries, exigencesDe } from './rogue.js';
 import { REGLES_DU_COACH } from './coachs.js';
 import { MEDAILLES_ACTE, PRIX_PIECE, jeuDuRival, dominanteDe, recompenseDeLElite, perteDeLElite } from './actes.js';
 import { chanceDUnSoir } from './pronostic.js';
 import { seasonGames } from './ratings.js';
 import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
-import { EDITIONS } from './rarete.js';
+import { EDITIONS, NOM_VARIANTE } from './rarete.js';
 import { hache, borne, generateur, money } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
@@ -1251,6 +1251,18 @@ export function choisirLeFilet(S, qui) { if (S.R.enCours) return; S.toi._filetMa
  */
 export const etatDuFilet = g => ({ depart: (g._suite || 0) + 1, use: suiteLibreDe(g) + 1, jambes: Math.round(jambesGardien(g)) });
 export const estUnDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
+/*
+ * LE CRAN DE LA LIGUE (la revue jouée, 21 déc. 2026 : la ligue montait sans que rien ne le dise). L'étape d'édition des
+ * adversaires d'un quart (`n` : 0 à 3, ou 4 pour les séries ; RUN.ETAPES, plus l'exigence), dite en éditions du haut de
+ * chaque club à son bas (js/rogue.js `editionDansLaLigue`, celle que `habillerLaLigue` leur met). `court` tient sous Ce soir.
+ */
+export function cranDeLaLigue(R, n = R.series ? RUN.QUARTS.length : R.quart.n) {
+  const e = reglesDe(R).etapes[n] ?? 0, [h, m, b] = [0, 1, 2].map(k => NOM_VARIANTE[editionDansLaLigue(e, k, 3)]);
+  const court = h === b ? `tous en ${h}` : h === m ? `deux tiers en ${h}, le reste en ${b}` : m === b ? `leur tiers du haut en ${h}, le reste en ${m}` : `en ${h}, ${m} et ${b}, du haut au bas`;
+  return { e, n, court, dit: h === b ? `tous leurs joueurs en ${h}` : `dans chaque club, ${court}` };
+}
+/* Ta fiche aux cartes (la bêta) : les matchs de la run joués au match à cartes, gagnés et perdus. */
+export const ficheAuxCartes = R => { const l = (R.matchs || []).filter(m => m.cartes); return { v: l.filter(m => m.gagne).length, d: l.filter(m => !m.gagne).length, n: l.length }; };
 /* Les étapes d'édition de l'adversaire de ce soir : celles du quart, ou des séries. */
 const etapeDe = R => reglesDe(R).etapes[R.series ? RUN.QUARTS.length : R.quart.n];
 const habiller = (t, e) => { if (e > 0) habillerLaLigue([t], e, v); };
@@ -1763,7 +1775,7 @@ export function conclure(S, res) {
   if (carteDeRun(R) === 'bonis' && !serie) { const g = gars(S), n = g ? [...marqueurs].filter(([p]) => getPlayerKey(p) === getPlayerKey(g)).reduce((t, [, b]) => t + b, 0) : 0; if (n) R.jetons = Math.max(0, R.jetons - n * RUN.BONIS.JETONS); }
   S.journal.push({ feuille: f, jour: n, n: n + 1, cote: res.cote, win: res.gagne, gf: res.gf, ga: res.ga, adv: res.adv.team, gardien });
   if (S.journal.length > GARDES) S.journal.splice(0, S.journal.length - GARDES);
-  R.matchs.push({ s: c.s, t: c.t, i: c.i, sorte: c.sorte, q: serie ? RUN.QUARTS.length : Q.n, gagne: res.gagne, ot: res.ot, gf: res.gf, ga: res.ga, visiteur: !!c.visiteur, ...(enjeu ? { enjeu: true } : {}) });
+  R.matchs.push({ s: c.s, t: c.t, i: c.i, sorte: c.sorte, q: serie ? RUN.QUARTS.length : Q.n, gagne: res.gagne, ot: res.ot, gf: res.gf, ga: res.ga, visiteur: !!c.visiteur, ...(enjeu ? { enjeu: true } : {}), ...(res.force ? { cartes: true } : {}) });
   // Une blessure de ce soir se date en matchs de la run : les faits d'une histoire la lisent.
   for (const b of S.toi.injuriesLog || []) if (!b.run) { b.at = R.matchs.length; b.run = true; }
   const galons = galonsDuSoir(S, res, avant);
@@ -1956,6 +1968,69 @@ export function quitterLeMarche(S) {
   else return finir(S, 'saison');
   figer(S);
   return R.phase;
+}
+
+/* ---------- finir la saison (JP, 22 déc. 2026) ---------- */
+/*
+ * LES SÉRIES PERDUES D'AVANCE : seize clubs ont déjà plus que tout ce que tu peux encore faire, chaque match qui te reste
+ * gagné au meilleur prix. Les points d'un club ne descendent jamais : ce qu'il a ce soir, il l'aura au bout. Une égalité
+ * ne compte pas (le bris pourrait te sourire) ; au pourcentage, chacun est lu sur ses 82 matchs. Pur.
+ */
+export function seriesPerdues(S) {
+  const R = S.R;
+  if (!R.ligue || R.series || R.fin) return false;
+  const F = R.ligue.fiches, N = RUN.LIGUE.MATCHS, regle = regleDeSaison(R), [v, vp] = regle.points, sur = regle.tri === 'pourcentage' ? N : 1;
+  const joues = F[0][0] + F[0][1] + F[0][2], max = (pointsDe(F[0], R) + Math.max(v, vp) * (N - joues)) / sur;
+  return F.slice(1).filter(f => pointsDe(f, R) / sur > max).length >= RUN.LIGUE.PLACES;
+}
+/* Ta chance de ce soir telle que « Ce soir » la compte (js/run-jeu.js `compterLaChance`) : `TRANCHES` tranches de `TRANCHE` matchs. */
+export const CHANCE_DU_SOIR = { TRANCHES: 4, TRANCHE: 30 };
+function chanceComptee(S) {
+  let v = 0, n = 0;
+  for (let k = 0; k < CHANCE_DU_SOIR.TRANCHES; k++) { const r = chanceCeSoir(S, { n: CHANCE_DU_SOIR.TRANCHE, tranche: k }); v += r.v; n += r.n; }
+  return { v, n };
+}
+/*
+ * UN PAS DU SAUT (JP, 22 déc. 2026, sur carte : *comme « Simuler » chaque soir*) : ce que l'écran ferait si on touchait,
+ * soir après soir, le bouton qui ne prend rien. La vue du quart, lue ; ta chance, comptée comme Ce soir la compte ; le
+ * match simulé (« Simuler », « Au combat » ; un gros match de la bêta, aux cartes, laissé au coach à chaque arrêt, comme
+ * « Mise en jeu » sans carte) — l'histoire du matin tombe sans réponse, comme quand le match part sans qu'on l'ouvre ; un
+ * trou, « Personne » au ballottage ; la pièce, « Passer » ; les portes, « Passer » (ses jetons), une pochette « Ne rien
+ * garder » ; le bilan du proprio, tel quel (un cœur peut tomber, le congédiement finit la run) ; le marché, « Continuer ».
+ * Les affiches posées d'avance se jouent, puisque le soir naît en affiche. Rend faux quand il n'y a plus rien à sauter.
+ */
+export function pasDuSaut(S) {
+  const R = S.R;
+  if (R.phase === 'fin' || R.series || R.enCours) return false;
+  switch (R.phase) {
+    case 'bureau': {
+      if (R.quart && !R.quart.lu) { lireLeQuart(S); return true; }
+      if (!R.soir) return false;
+      if (!R.soir.chance) ecrireLaChance(S, chanceComptee(S));
+      if (ouvrirLeBallottage(S, { match: true })) return true;
+      if (R.cartes && estUnDuel(R.soir)) {
+        if (!entamerLeMatch(S, paquetDuMatch(R), R.charges || {})) return false;
+        const M = matchACartes(S);
+        for (let garde = 0; !M.fini && garde < 200; garde++) { noterLeGeste(S, M, { carte: 'coach' }); avancer(M, 'coach'); }
+        conclure(S, resDuMatchACartes(S, M));
+      } else conclure(S, jouerLeMatch(S));
+      return true;
+    }
+    case 'ballottage': reclamer(S, null); return true;
+    case 'resultat': continuer(S); return true;
+    case 'piece': pieceReglee(S); return true;
+    case 'portes': if (!R.portes.pochette) passerLesPortes(S); apresLesPortes(S); return true;
+    case 'bilan': apresLeBilan(S); return true;
+    case 'marche': quitterLeMarche(S); return true;
+    default: return false;
+  }
+}
+/* Tout le saut, d'un trait (les juges ; l'écran, lui, avance pas à pas pour se redessiner). Rend le nombre de pas. */
+export function finirLaSaison(S) {
+  if (!seriesPerdues(S)) return 0;
+  let n = 0;
+  while (n < 4000 && pasDuSaut(S)) n++;
+  return n;
 }
 
 /* ---------- les portes et la signature (§ 3.4, § 3.5) ---------- */
