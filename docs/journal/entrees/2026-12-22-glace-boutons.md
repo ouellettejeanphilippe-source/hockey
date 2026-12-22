@@ -1,2 +1,2 @@
 **Sur glace : les boutons où tu les veux.** Au doigt, « Placer les boutons » (Commandes à la pause, l'avant-match) déplace les quatre ronds et l'anneau du manche, change leur taille (44 à 120 px) et échange leurs actions ; une disposition debout, une couchée (JP : *boutons deplacables et peuvent changer d'action, redimensionnable*).
-js/glace-boutons.js (neuf), js/sur-glace.js, style.css, sw.js 4.307.0 ; `essai_glace_boutons` (neuf, dans `verifier.yml`). Le pourquoi : docs/decisions.md, « les boutons où tu les veux ».
+js/glace-boutons.js (neuf), js/sur-glace.js, style.css, sw.js 4.309.0 ; `essai_glace_boutons` (neuf, dans `verifier.yml`). Le pourquoi : docs/decisions.md, « les boutons où tu les veux ».
