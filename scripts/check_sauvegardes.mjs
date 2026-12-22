@@ -259,6 +259,50 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
     !!a && !!b && a !== b && lireIndex().parties.length === 2 && memoire.get(`cap82_partie_${a}`) === texteA, `${a} · ${b}`);
 }
 /*
+ * UNE PARTIE NE NAÎT PAS SANS UNE PIGE (la revue du 21 déc. 2026 : quatre « Commencer » de Sur table, « Parties · 5 » ; au-delà
+ * de 24, la plus vieille VRAIE partie effacée). Ce que `saveGame` écrit d'une partie qu'on n'a pas touchée : l'Express pose
+ * son renfort (17 cases), aucune case n'est à toi, et son résumé le disait « 17/6 signés », pas vierge. Ce qu'on exige :
+ *   — commencer quatre fois sans piger laisse UNE partie vide, et le menu n'en compte aucune ;
+ *   — 24 vraies parties, puis commencer : les 24 restent, au caractère près ;
+ *   — la première pige fait de la vide une vraie : c'est elle, alors, qui pousse la plus vieille (le plafond d'avant) ;
+ *   — les fantômes déjà nés (un résumé « 17/6 signés », aucune pige) partent au démarrage ; une vraie, une copie, l'active restent.
+ */
+{
+  const S = await import('../js/sauvegardes.js');
+  const pret = ['estVide', 'nettoyerLesFantomes'].every(k => typeof S[k] === 'function');
+  const renfort = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 6, { n: `Renfort ${i}`, s: '1993-94', _renfort: true }]));
+  const fantome = { moteur: 'S148', bonus: 'SAISON', mode: 'EXPRESS', tirage: [{ season: '2018-19', team: 'NSH' }], roster: { ...renfort }, partie: null };
+  const vraie = n => ({ ...fantome, roster: { ...renfort, 0: { n, s: '2018-19' } } });
+  const RESUME_D_AVANT = { etape: 'Repêchage · 17/6 signés', qui: 'Express', vierge: false };   // ce que js/game.js écrivait
+  const vides = () => S.lireIndex().parties.filter(p => pret && S.estVide(p)).length;
+  const aMontrer = () => S.lireIndex().parties.filter(p => !pret || !S.estVide(p)).length;
+
+  memoire.clear();
+  for (let k = 0; k < 4; k++) { S.nouvellePartie('table'); S.ecrirePartieActive(fantome, RESUME_D_AVANT); }
+  exiger('commencer quatre fois sans piger laisse une seule partie, vide, et le menu n\'en compte aucune', pret && S.lireIndex().parties.length === 1 && vides() === 1 && aMontrer() === 0, `${S.lireIndex().parties.length} partie(s) · ${aMontrer()} au menu`);
+
+  memoire.clear();
+  for (let k = 0; k < 24; k++) { S.nouvellePartie('saison'); S.ecrirePartieActive(vraie(`Joueur ${k}`), { etape: 'Repêchage · 1/6 signés', qui: 'Express', vierge: false }); }
+  const vraies = S.lireIndex().parties.map(p => [p.id, memoire.get(`cap82_partie_${p.id}`)]);
+  S.nouvellePartie('table'); S.ecrirePartieActive(fantome, RESUME_D_AVANT);
+  const restees = vraies.filter(([id, txt]) => memoire.get(`cap82_partie_${id}`) === txt).length;
+  exiger('24 vraies parties, puis commencer sans piger : les 24 restent, au caractère près', restees === 24, `${restees} sur 24`);
+  S.ecrirePartieActive(vraie('La première pige'), { etape: 'Repêchage · 1/6 signés', qui: 'Express', vierge: false });
+  const ix = S.lireIndex();
+  exiger('la première pige en fait une vraie : alors seulement, la plus vieille part (24 au plus)', ix.parties.length === 24 && !memoire.has(`cap82_partie_${vraies[0][0]}`) && memoire.has(`cap82_partie_${vraies[1][0]}`), `${ix.parties.length} parties`);
+
+  memoire.clear();
+  S.nouvellePartie('saison'); S.ecrirePartieActive(vraie('Gardée'), { etape: 'Journée 12', qui: 'Express', vierge: false });
+  const idVraie = S.lireIndex().actif, texteVraie = memoire.get(`cap82_partie_${idVraie}`);
+  const idCopie = S.copier(idVraie);
+  for (let k = 0; k < 3; k++) { S.activer(idVraie); const ixF = S.lireIndex(), id = `fantome${k}`; memoire.set(`cap82_partie_${id}`, JSON.stringify(fantome)); ixF.parties.push({ id, genre: 'saison', titre: 'Le 82-0', cree: k, maj: k, resume: RESUME_D_AVANT }); ixF.actif = id; memoire.set('cap82_parties', JSON.stringify(ixF)); }
+  const partis = pret ? S.nettoyerLesFantomes() : 0, apres = S.lireIndex();
+  exiger('les fantômes déjà nés partent au démarrage ; la vraie, sa copie et l\'active restent, au caractère près',
+    partis === 2 && apres.parties.length === 3 && memoire.get(`cap82_partie_${idVraie}`) === texteVraie && apres.parties.some(p => p.id === idCopie) && apres.actif === 'fantome2' && !memoire.has('cap82_partie_fantome0'),
+    `${partis} partis · ${apres.parties.map(p => p.id === idVraie ? 'la vraie' : p.id === idCopie ? 'la copie' : p.id).join(', ')}`);
+}
+
+/*
  * LA COLLECTION DU MATCH À CARTES, AU CARTABLE (V35 ; JP, 10 déc. 2026 : *la collection vit dans ton cartable*). Un cartable
  * d'avant, sans elle, se relit tel quel et la lire n'écrit rien (la synchro croirait l'appareil changé) ; gardée, elle revient
  * entière à côté des joueurs, sous la même clé. Depuis le 18 déc. 2026 (V36, tranche 2 ; JP : *la force ne passe pas d'une run
