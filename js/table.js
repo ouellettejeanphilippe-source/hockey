@@ -3819,12 +3819,16 @@ export function joueurDuMatch(r) {
  */
 export function alignementSans(roster, absent) {
   const r = { ...roster };
-  const reserve = g => SLOTS.findIndex(x => x.scratch && x.group === g);
+  // Un absent au banc quitte le banc aussi : un réserviste entré pour un blessé, puis mort, ne revenait pas sur la glace
+  // mais restait assis au banc (check_fil, « un mort ne revient jamais », 21 déc. 2026).
+  for (const [i, s] of SLOTS.entries()) if (s.scratch && r[i] && absent(r[i])) delete r[i];
+  // Toutes les places de réserve de la position, puis toutes celles « au choix » (il y en a trois, pas une).
+  const reserves = g => SLOTS.map((x, j) => (x.scratch && x.group === g ? j : -1)).filter(j => j >= 0);
   for (const [i, s] of SLOTS.entries()) {
     if (s.scratch || s.group === 'G' || !r[i] || !absent(r[i])) continue;
     delete r[i];
-    for (const j of [reserve(s.group), reserve('ANY')]) {
-      if (j >= 0 && r[j] && !absent(r[j])) { r[i] = r[j]; delete r[j]; break; }
+    for (const j of [...reserves(s.group), ...reserves('ANY')]) {
+      if (r[j]) { r[i] = r[j]; delete r[j]; break; }
     }
   }
   return r;

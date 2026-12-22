@@ -59,6 +59,16 @@ th { font: 800 13px/1.2 var(--display); text-transform: uppercase; letter-spacin
 <p><b>Q3. Guérir un mort.</b> Recommandé : <b>non</b> — la mort reste la mort (1 blessure sur 72), et la carte ✚ ne nomme que les blessés.</p>
 <p><b>Q4. Plus tard, sans choisir.</b> Recommandé : le ✕ remet le choix à plus tard, jamais au hasard ; on ne joue pas le match suivant sans avoir choisi.</p>
 
+<p><b>Q5. En Éclair, la carte ✚ sera souvent vide.</b> Le tournoi se joue maintenant d'office en une période (ta réponse du 21 déc.) : le fil y tient (un blessé rate exactement un match, un mort ne revient jamais), mais il y a trois fois moins de contacts. Mesuré avec <code>check_fil</code>, le fil tel que décidé :</p>
+<table><tr><th></th><th>Complet (8 tournois)</th><th>Éclair (20 tournois)</th></tr>
+<tr><td>blessés par tournoi (six clubs)</td><td>20,5</td><td>7,3</td></tr>
+<tr><td>morts par tournoi</td><td>0,75</td><td>0,20</td></tr>
+<tr><td>habiletés gagnées par tournoi</td><td>12,1</td><td>12,8</td></tr></table>
+<ul>
+<li><b>(a) Garder le fil tel quel (recommandée)</b> : en Éclair, la blessure est rare et la carte ✚ s'éteint souvent (« Personne à guérir ») ; le choix se joue alors entre ★ et ⇄. Rien à remesurer.</li>
+<li>(b) La blessure par match plutôt que par contact : en Éclair, le dé de la blessure triple (1 sur 4 au lieu de 1 sur 12) pour garder 20 blessés par tournoi. À mesurer au prototype avant.</li>
+</ul>
+
 <h2>Ce qui suit, une fois répondu</h2>
 <p>Le fil V38 repris de <code>claude/v38-fil-code</code> (abde9a4d) sur main à jour ; le choix codé (js/tournoi.js, l'écran), la règle de l'ordinateur mesurée au prototype puis dans <code>check_fil</code> ; la sauvegarde garde ce que tu as pris ; captures 390 × 844.</p>
 </body></html>
