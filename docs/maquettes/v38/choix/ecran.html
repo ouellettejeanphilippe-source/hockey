@@ -1,0 +1,55 @@
+<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=390, initial-scale=1"><title>V38 · Entre deux matchs — l'écran du choix (maquette, 390 × 844)</title><style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../../../fonts/BarlowCondensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 400 800; src: url("../../../../fonts/Manrope-latin.woff2") format("woff2"); }
+:root { --noir: #060507; --panneau: #121116; --fond-2: #18171c; --filet: #2e2b31; --filet-2: #24222a; --encre: #f2f4f7; --encre-2: #b6bdc8; --encre-3: #8a909b; --or: #d7b171; --bon: #45c486; --mauvais: #e0545a; --display: "Barlow Condensed", "Arial Narrow", sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { width: 390px; height: 844px; overflow: hidden; background: var(--noir); color: var(--encre); font: 500 14px/1.45 Manrope, system-ui, sans-serif; display: flex; flex-direction: column; }
+.tete { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid var(--filet); }
+.tete .t1 { font: 800 13px/1.1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
+.tete .t2 { font: 700 18px/1.15 var(--display); text-transform: uppercase; }
+.tete .x { margin-left: auto; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--filet); display: grid; place-items: center; color: var(--encre-3); font-size: 18px; }
+.score { margin: 12px 16px 0; padding: 10px 12px; border-radius: 12px; background: var(--fond-2); display: flex; align-items: center; gap: 10px; font: 800 16px/1 var(--display); text-transform: uppercase; }
+.score .v { margin-left: auto; color: var(--bon); font-size: 14px; letter-spacing: 0.06em; }
+.ecu { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 800 11px/1 var(--display); }
+.consigne { margin: 16px 16px 4px; font: 800 24px/1.05 var(--display); text-transform: uppercase; }
+.consigne small { display: block; margin-top: 4px; font: 500 13px/1.4 Manrope, sans-serif; text-transform: none; color: var(--encre-2); }
+.cartes { display: flex; flex-direction: column; gap: 10px; padding: 10px 16px 0; }
+.carte { display: grid; grid-template-columns: 52px 1fr; gap: 4px 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--filet); background: var(--panneau); }
+.carte.on { border-color: var(--or); box-shadow: 0 0 0 1px var(--or) inset; }
+.carte.eteinte { opacity: 0.45; }
+.visage { grid-row: span 3; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 800 18px/1 var(--display); background: #2a2d36; color: var(--encre); position: relative; box-shadow: 0 0 0 2px var(--pl, #c8102e); }
+.visage i { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; background: var(--noir); box-shadow: 0 0 0 1px var(--filet); }
+.quoi { font: 800 12px/1.1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
+.qui { font: 800 18px/1.1 var(--display); text-transform: uppercase; }
+.dit { color: var(--encre-2); font-size: 13px; line-height: 1.4; }
+.dit b { color: var(--encre); }
+.pied { margin-top: auto; padding: 12px 16px 16px; border-top: 1px solid var(--filet); display: flex; flex-direction: column; gap: 10px; }
+.eux { font-size: 13px; color: var(--encre-2); }
+.eux b { color: var(--encre); }
+.prendre { height: 52px; border-radius: 14px; border: 0; background: var(--or); color: #1a1408; font: 800 18px/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; display: grid; place-items: center; }
+.prendre small { display: block; font: 600 12px/1 Manrope, sans-serif; text-transform: none; letter-spacing: 0; margin-top: 2px; }
+</style></head><body>
+<div class="tete"><div><div class="t1">Tournoi sur table · Journée 2 sur 5</div><div class="t2">Entre deux matchs</div></div><div class="x" aria-label="Plus tard">✕</div></div>
+<div class="score"><span class="ecu" style="background:#c8102e">MTL</span> Toi 4 – 2 <span class="ecu" style="background:#fcb514;color:#111">BOS</span> Boston <span class="v">Victoire · 2-0</span></div>
+<div class="consigne">Choisis une chose<small>Une seule, pour le reste du tournoi. Boston a choisi aussi.</small></div>
+<div class="cartes">
+  <div class="carte on"><div class="visage" style="--pl:#d7b171">GL<i>★</i></div>
+    <div class="quoi">Une 2e habileté · ton joueur du match</div>
+    <div class="qui">Guy Lafleur</div>
+    <div class="dit">2 buts, 1 passe. Il garde <b>⚡ Coup de patin</b> et gagne <b>🎯 Décoché</b> (son meilleur nombre, TI 6) : +2 au tir, une fois par période.</div></div>
+  <div class="carte"><div class="visage" style="--pl:#45c486">LR<i>✚</i></div>
+    <div class="quoi">Guérir un blessé</div>
+    <div class="qui">Larry Robinson</div>
+    <div class="dit">Mis au sol par Cashman, il rate le match 3. Guéri, il joue : <b>John Van Boxmeer</b> retourne au banc.</div></div>
+  <div class="carte"><div class="visage" style="--pl:#fcb514">DF<i>⇄</i></div>
+    <div class="quoi">Un réserviste · de Boston</div>
+    <div class="qui">Dave Forbes</div>
+    <div class="dit">Le meilleur de leur réserve rejoint ton banc, sur une place libre. PA 5 · DE 4 · <b>🧊 Bâton actif</b>.</div></div>
+</div>
+<div class="pied">
+  <div class="eux">Boston a pris : <b>guérir Wayne Cashman</b>.</div>
+  <div class="prendre">Prendre la 2e habileté<small>Guy Lafleur · 🎯 Décoché</small></div>
+</div>
+</body></html>

@@ -5739,6 +5739,44 @@ JP, au téléphone, sur la première version (il n'avait pas encore vu les corre
 | patient | 4,63 ; 1,88 | 22,85 ; 8,05 | 4,63 | 6,10 ; 8,28 ; 2,03 |
 
 L'IA monte de 2 à 6-10 par match : pas absurde (la LNH en compte une vingtaine par club et par match de 60 min).
+
+## Sur table : une période plus longue en Éclair, 24 tours (22 déc. 2026, sur carte)
+**La question.** En Éclair (une période de 14 tours), la Recrue lançait 1,85 fois par match, moins de 3 fois dans 69 % des matchs et jamais dans 24 % (200 matchs contre la Pro). Elle n'attaque presque plus quand la période est courte.
+**JP : « Une période plus longue »**, puis, devant la mesure de 14, 18, 20, 22 et 24 tours (200 matchs par longueur, les mêmes graines, contre la Recrue, la Pro et le robot côté humain) : **« 24 tours »**. Le Complet garde ses 14 tours par période ; l'IA de la Recrue ne change pas ; la punition reste à 4 tours.
+| tours en Éclair | lancers de la Recrue | jamais un lancer | moins de 3 | prolongations | gestes de ton côté |
+|---|---|---|---|---|---|
+| 14 | 1,80 | 24 % | 68,5 % | 28,5 % | 72 |
+| 24 | 2,79 | 8,5 % | 50,5 % | 15,5 % | 118 |
+(contre l'IA Pro de ton côté ; contre le robot côté humain, la Recrue à 24 tours lance 2,06 fois, moins de 3 fois dans 64 % des matchs. Le Complet : 4,68 lancers, moins de 3 dans 20,5 %, environ 215 gestes.)
+**Ce que ça règle, et ce que ça ne règle pas.** Les matchs où la Recrue ne lance jamais passent du quart au douzième ; la Pro double ses lancers (2,3 → 4,2). Mais **la Recrue lance encore moins de 3 fois dans un match sur deux** : pour la plupart des matchs, il faudrait 28 à 30 tours, et le format ne serait plus court ; son frein, ce sont ses trois activations, que JP garde.
+**Comment.** La longueur appartient au MATCH (`m.toursParPeriode`, à côté de `m.periodes` ; `toursDuFormat`, js/table.js) : le quota d'une période, le gardien retiré au dernier tour, le compte des tours à l'écran et les règles la lisent. Le tournoi la garde à son tirage (`T.tours`) ; **une sauvegarde d'avant, sans longueur, vaut 14** : un tournoi commencé avant finit à 14 tours et ses matchs passés se rejouent pareil. La punition, fixe à 4 tours, pèse donc moins en Éclair (un sixième de la période au lieu de près d'un tiers). `check_longueur`.
+
+## Sur table : un fil entre les matchs du tournoi, à la Blood Bowl (19 déc. 2026, JP)
+
+**Ce qui survit d'un match à l'autre du tournoi : l'habileté, la blessure, et ce qui va avec.** L'audit des modes (19 déc. 2026) notait que rien ne survit d'un match à l'autre du tournoi de Sur table : chaque match repart d'un `nouveauMatch`, souffle plein, aucune blessure, aucun cachot reporté, les relances et les habiletés remises ; seuls le classement et les feuilles restent. Or ce qui fait vivre Blood Bowl, c'est sa ligue (les Star Player Points qui achètent des compétences, les blessures qui font manquer des matchs). La question posée à JP, sur carte : *rien ne survit d'un match à l'autre du tournoi de Sur table : on met un fil ?* Sa réponse : *Habileté, blessure, etc*. Il veut donc un fil à la Blood Bowl : la progression des joueurs ET les blessures, et ce qui va avec.
+
+**Ce qu'il accepte de défaire, pour ce mode-ci seulement.** « Aucune cote neuve » (V25 A2 : les nombres d'une pièce viennent des cotes sur 20 de la fiche, aucune conversion à part) et « les cartes restent telles quelles » (JP, deux fois) : un joueur qui progresse ou qui revient blessé porte, le temps du tournoi, autre chose que sa fiche. Les deux règles restent vraies ailleurs, et dans Sur table hors du fil.
+
+**Pas encore tranché** : la forme du fil (ce qui se gagne et comment, la blessure et sa durée, le cachot reporté, ce que vivent les matchs entre adversaires, comment l'écran le montre). Le devis court mesure deux ou trois variantes de chaque forme et rend les questions à JP (docs/refonte-v38-sur-table-le-fil.md) ; rien ne se code avant ses réponses.
+
+**Les réponses de JP au devis du fil (19 déc. 2026, sur carte).** Q1 : *Une 2e habileté*, au joueur du match. Q2 : *1 sur 12, 1 match*. Q3, le cachot reporté : *Non*. Q4, les matchs entre adversaires : *Oui, mêmes règles* pour les six clubs. Q5, le « etc » : *La mort d'un joueur* — rare, à la Blood Bowl : il quitte le tournoi. Le remplaçant d'un blessé ou d'un mort est le joueur suivant du banc (choisi pour JP : le plus sobre, le même pour les deux). **La blessure selon les matchs joués** (JP, le même jour : *Blessures selon matchs joués par le joueur*) : solide (90 % de sa saison ou plus) 1 sur 16, fragile (moins de 60 %) 1 sur 6, 1 sur 10 entre les deux — 1 sur 12,02 en moyenne sur les joueurs mis au sol, mesuré ; le gardien n'est jamais mis au sol. **La mort** : une blessure sur 72 est mortelle (1 sur 864 par contact en moyenne, la plus rare des trois fréquences mesurées qui se produit encore : un tournoi sur trois), et elle suit donc la fragilité. Le fil complet tient la cible (2,71 buts par équipe) sans boule de neige (le plus fort : 63,2 % au début, 62,4 % à la fin). Une droite et deux autres fréquences de mort (1 sur 72 : cinq morts par tournoi ; 1 sur 288 : un par tournoi) ont été écartées.
+
+## Sur table : le choix entre deux matchs, tranché (21 déc. 2026, sur carte, sur #655)
+
+La maquette (docs/maquettes/v38-choix.html) posait cinq questions. JP a répondu aux deux premières ; les trois autres sont tranchées selon les recommandations de la maquette, et JP en est avisé.
+
+**Q1, le joueur du match après une défaite : « Oui, ton meilleur du match ».** La carte ★ nomme ton meilleur du match, gagné ou perdu : le plus de points chez toi (deux par but, un par passe), à défaut le plus de mises en échec, parmi ceux qui peuvent encore gagner une 2e habileté. *Revient sur* le joueur du match du fil (V38), pris chez le gagnant seulement.
+
+**Q2, d'où vient le réserviste : « du club que tu viens d'affronter ».** Son meilleur réserviste en santé, que ce club perd ; il rejoint ton banc sur une place libre, sinon à la place de ton réserviste le plus faible, qui s'en va (seulement s'il est meilleur que lui).
+
+**Q3 (recommandation) : on ne guérit pas un mort.** La carte ✚ ne nomme que les blessés.
+
+**Q4 (recommandation) : le ✕ remet à plus tard, jamais au hasard.** On ne joue pas le match suivant sans avoir choisi : le hub n'offre alors que « Choisir ta récompense ». Qui laisse jouer le reste du tournoi laisse aussi ses choix.
+
+**Q5 (recommandation) : le fil tel quel en Éclair.** La carte ✚ s'éteint et dit pourquoi quand personne n'est blessé. Mesuré, comme JP l'a demandé, sur 60 tournois en Éclair : un vrai choix (deux cartes ou plus) à 99 % des moments de choix (293 sur 297 ; JP voulait la question de retour sous deux fois sur trois). `check_fil` le garde au-dessus de deux sur trois.
+
+**L'ordinateur** choisit après chacun de ses matchs par une règle fixe, sans dé (la reprise rejoue tout) : guérir un titulaire blessé, sinon la 2e habileté, sinon le réserviste s'il est meilleur, sinon rien. **Pas de boule de neige** : la part des récompenses qui va aux deux clubs les plus forts est de 33,9 % en Éclair (60 tournois) et 34,9 % en Complet (20), le tiers qu'on aurait si rien ne penchait ; `check_fil` la borne entre 25 et 42 %.
+
 ## Sur glace : le petit harpon, le bâton du joueur que tu tiens y va de lui-même (22 déc. 2026, JP : *harponnage automatique en une main, sans trop abuser* ; sur carte : « Un petit harpon seul »)
 
 **Ce que JP a dit.** Après avoir joué, le 22 déc. : *harponnage automatique en une main, sans trop abuser*. Sur carte : « Un petit harpon seul » : un essai aux 2 secondes environ, moins efficace que le bouton, sans risque de punition ; le bouton Harpon reste le vrai coup.

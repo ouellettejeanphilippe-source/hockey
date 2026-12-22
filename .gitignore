@@ -18,3 +18,4 @@ production/session-logs/
 production/session-state/
 .claude/agent-memory/
 .claude/worktrees/
+prototypes/sur-table-fil/table-fil.mjs

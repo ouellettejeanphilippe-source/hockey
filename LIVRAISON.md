@@ -66,6 +66,13 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [ ] **Les écrans autour** (avant-match, entracte, pause, sommaire), après #657.
 - [ ] Un défaut de la carte, dans tout le jeu : « Van Boxmeer » s'y coupe en « John Van / BOXMEER » (`cartonDe`, js/repechage.js, prend le dernier mot pour le nom de famille).
 
+## Refonte · V38, Sur table : le fil du tournoi (JP, 19 déc. : *Habileté, blessure, etc*)
+
+- [x] **Le devis court et ses mesures** : docs/refonte-v38-sur-table-le-fil.md ; neuf variantes sur les mêmes 100 tournois (prototypes/sur-table-fil/) : aucune boule de neige mesurable, la blessure dure fait tomber les buts sous la cible.
+- [x] **JP a tranché** (19 déc., sur carte) : une 2e habileté ; 1 sur 12, 1 match, selon les matchs joués par le joueur ; pas de cachot reporté ; les mêmes règles pour les six clubs ; la mort d'un joueur (une blessure sur 72).
+- [x] **Le fil codé** (repris de `claude/v38-fil-code` sur main à jour, #655, `check_fil`) : le moteur, le tournoi, la sauvegarde ; l'étoile sur la tuile, « gagnée », « Solide » ou « Fragile » sur la fiche, les absents au banc, l'infirmerie aux clubs. En brouillon : JP l'essaie.
+- [x] **Une récompense parmi trois** (JP, 21 déc., sur carte ; #655, 4.333.0) : après chaque match, ★ la 2e habileté de ton meilleur du match (gagné ou perdu), ✚ guérir un blessé, ⇄ le meilleur réserviste du club que tu viens d'affronter ; l'ordinateur choisit par une règle fixe ; la 2e habileté ne vient plus d'office. Un vrai choix à 99 % des moments en Éclair, 34 % des récompenses aux deux clubs les plus forts (`check_fil`, `smoke_table`). Deux bogues du fil corrigés (`alignementSans`).
+
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
@@ -84,6 +91,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
   - [x] **La pièce reste ouverte** : patiner une autre pièce ne ferme plus la première, un geste d'action d'une autre la ferme ; la tuile, la ligne, les règles suivent ; l'IA ne joue pas autrement — `check_tour`, `essai_tour`.
   - [ ] **Éclair par défaut au tournoi**, Complet au choix et gardé ; le classement, les séries et le fil tiennent ; la durée d'un Éclair en touchers.
   - [ ] **Les lancers : trois réglages, 14 tours gardés** ; remesuré par niveau, Recrue comprise, et avec un robot côté humain.
+  - [x] **Une période plus longue en Éclair : 24 tours** (JP, 22 déc., sur carte ; 4.332.0) : la longueur appartient au match (14 en Complet), le tournoi la garde, un tournoi d'avant finit à 14 ; la Recrue ne lance jamais dans 8,5 % des matchs au lieu de 24 %, mais moins de 3 fois dans un sur deux - `check_longueur`.
   - [ ] **Une récompense parmi trois entre deux matchs** (le fil V38 repris de `claude/v38-fil-code`) : la maquette de l'écran du choix et ce que fait l'adversaire, d'abord.
 
 ## Refonte · V36, la banque de cartes (JP, 18 déc. : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*)
