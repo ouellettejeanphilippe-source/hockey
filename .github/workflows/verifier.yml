@@ -84,6 +84,7 @@ name: Vérifier
 #   check_glace_feuille Sur glace : chaque but a son marqueur, la première étoile d'un gardien qui a volé le match
 #   essai_glace_ecran   Sur glace au doigt : rien ne cache le jeu (radar, reprise, punition, sommaire, nom du porteur)
 #   essai_glace_nom     Sur glace : le nom d'une seconde à la prise et au changement, jamais sur la rondelle, un filet, un gardien, un curseur
+#   essai_glace_but     Sur glace au doigt : le tableau aux écussons, la carte du marqueur, la reprise, les casquettes
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -477,6 +478,9 @@ jobs:
       # jamais sur la rondelle, un filet, un gardien ni un curseur, ni sur un autre nom ; parti au sifflet. Quatre minutes.
       - name: Le nom sur la glace, une seconde
         run: node scripts/essai_glace_nom.mjs http://localhost:8000
+      # Le but à la télé (JP, 22 déc. 2026) : la carte du marqueur sans rien couvrir, un toucher qui passe tout. Deux minutes.
+      - name: Le but à la télé, Sur glace au doigt
+        run: node scripts/essai_glace_but.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

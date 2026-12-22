@@ -35,9 +35,9 @@ Le tableau de A pendant le jeu ; les menus de C, coins droits ; au but et à l'e
 
 Pendant le jeu, rien de l'habillage ne se touche et rien ne se place par rapport aux boutons au doigt : ils pourront être n'importe où, et ils passent par-dessus.
 
-### Le minutage proposé
+### Le minutage (JP, 22 déc. : « Reprise plus courte »)
 
-Au but, aujourd'hui : 2,5 s de célébration, la reprise (4,6 s de jeu au ralenti, 11,5 s à l'écran), puis 1 s avant la mise en jeu.
+Au but, avant : 2,5 s de célébration, la reprise (4,6 s de jeu au ralenti, 11,5 s à l'écran), puis 1 s avant la mise en jeu.
 
 | Moment | Durée |
 |---|---|
@@ -48,7 +48,7 @@ Au but, aujourd'hui : 2,5 s de célébration, la reprise (4,6 s de jeu au ralent
 
 Le total ne bouge pas : les 3,5 s de la carte sont prises au début de la reprise, et le match attend déjà pendant ce temps-là. Un toucher passe la carte et la reprise. Sans reprise (tirs de barrage), pas de carte.
 
-L'encadré, lui, ne tient pas partout : un gel, un hors-jeu ou un dégagement dure 1,2 s, trop court pour reculer, lire et revenir. Proposé : seulement au but refusé (2,5 s) et à la fin d'une période (3 s).
+L'encadré, lui, ne tient pas partout : un gel, un hors-jeu ou un dégagement dure 1,2 s, trop court pour reculer, lire et revenir. Il ira seulement au but refusé (2,5 s) et à la fin d'une période (3 s).
 
 ## Les trois habillages montrés à JP
 
