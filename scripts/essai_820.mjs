@@ -74,19 +74,25 @@ const sigles = await page.$$eval('#hockeyCardModal .cjv-table th[scope="col"]', 
 const muets = sigles.filter(s => !s.mot).map(s => s.k);
 exiger('3. chaque sigle des tableaux de la fiche porte son mot entier', sigles.length >= 6 && muets.length === 0, muets.length ? `sans mot : ${muets.join(', ')}` : `${sigles.length} sigles : ${sigles.map(s => s.k).join(' ')}`);
 // Le toucher montre la bulle (« Un mot se touche », js/game.js) : on retourne la carte pour voir le verso, puis on touche un sigle.
-const verso = await page.$('#hockeyCardModal [data-verso], #hockeyCardModal .cj-retourner, #hockeyCardModal button:has-text("VERSO")');
+const verso = await page.$('#hockeyCardModal .cj-retourner');
 if (verso) { await verso.click(); await attendre(700); }
 const pt = await page.evaluate(() => {
   const t = [...document.querySelectorAll('#hockeyCardModal .cjv-table th[title]')].find(x => x.getBoundingClientRect().width > 0);
   if (!t) return null;
   t.scrollIntoView({ block: 'center' });
   const q = t.getBoundingClientRect();
-  return { x: q.left + q.width / 2, y: q.top + q.height / 2, k: t.textContent.trim(), mot: t.title };
+  const x = q.left + q.width / 2, y = q.top + q.height / 2;
+  // Le sigle est à l'écran, pas sous une face cachée de la carte : c'est lui que le doigt touche.
+  const dessus = document.elementFromPoint(x, y);
+  return { x, y, k: t.textContent.trim(), mot: t.title, vu: !!dessus && t.contains(dessus) };
 });
 if (pt) { await page.touchscreen.tap(pt.x, pt.y); await attendre(400); }
 const bulle = await page.evaluate(() => document.querySelector('.bulle-def')?.textContent || '');
+// La carte n'a pas tourné sous le doigt : le sigle touché est encore à l'écran.
+await attendre(900);
+const resteVu = pt ? await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('.cjv-table'); }, pt) : false;
 await capture('3-sigle-touche');
-exiger('3. toucher un sigle en montre le mot', !!pt && bulle.includes(pt.mot), pt ? `« ${pt.k} » → « ${bulle} »` : 'aucun sigle à l\'écran');
+exiger('3. toucher un sigle en montre le mot, et la carte ne tourne pas sous le doigt', !!pt && pt.vu && bulle.includes(pt.mot) && resteVu, pt ? `« ${pt.k} » → « ${bulle} »${resteVu ? '' : ', mais la carte a tourné'}` : 'aucun sigle à l\'écran');
 
 /* ---------- 4. la virgule ---------- */
 const aPoint = await page.evaluate(() => {

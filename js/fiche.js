@@ -671,6 +671,8 @@ function brancherRetournement(carte) {
   // Toucher la carte, l'une ou l'autre face, ou « ↻ » : elle tourne.
   carte.addEventListener('click', ev => {
     if (ev.target.closest('a, details, summary') || (ev.target.closest('button') && !ev.target.closest('.cj-retourner'))) return;
+    // Un sigle du verso se touche pour son mot (« Un mot se touche », js/game.js) : la carte ne tourne pas sous le doigt.
+    if (ev.target.closest('.cjv-table th[title]')) return;
     if (!ev.target.closest('.fc-face, .cj-retourner')) return;
     retourner();
   });
