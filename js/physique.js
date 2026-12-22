@@ -59,7 +59,7 @@ export const FILET = { large: 9 * PIED, profond: 5.5 * PIED, haut: 6 * PIED, pot
 export const PAS = 1 / 120;
 const G = 9.81;
 
-export const RONDELLE = { masse: 0.17, rayon: 0.038, frottement: 0.15, bande: 0.35, poteau: 0.70, filet: 0.10, rebondSol: 0.35, vitre: 2.3, longe: 0.15, colle: 1.5 };   // `frottement` à 0.15 : la rondelle roule moins loin, les passes ne glissent pas à l'infini (JP : *snappy*) ; `vitre` : plus haut que ça contre la bande, la rondelle sort du jeu
+export const RONDELLE = { masse: 0.17, rayon: 0.038, frottement: 0.15, bande: 0.35, poteau: 0.70, filet: 0.10, rebondSol: 0.35, pose: 0.85, vitre: 2.3, longe: 0.15, colle: 1.5 };   // `frottement` à 0.15 : la rondelle roule moins loin, les passes ne glissent pas à l'infini (JP : *snappy*) ; `vitre` : plus haut que ça contre la bande, la rondelle sort du jeu
 export const PATIN = {
   masse: 85, rayon: 0.55,   // un peu plus gros que nature (JP : *joueur plus gros un peu*) : il se voit, il se frappe
   // LA SENSATION DE NHL 94 (JP, 18 déc. 2026 : *adapter physique style nhl 94*). Mesurée dans le jeu d'EA en rapports sans
@@ -224,7 +224,7 @@ export function chanceDeSautiller(etat, s, vrel) {
   return clamp(SAUTILLE.part * Math.max(0, 1 - SAUTILLE.jeu * (jeu - 10)) * presse * revers * Math.min(1, (vrel - SAUTILLE.vive) / SAUTILLE.plage), 0, SAUTILLE.max);
 }
 export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - (1.5 - passeur.p.passe) / 0.04), PASSE.duelMin, PASSE.duelMax);
-export const PASSE = { tendue: 2.3, devant: 0.3, pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
+export const PASSE = { tendue: 2.3, devant: 0.3, corps: 0.15, devants: [0, 0.5, 1, 1.5, 2], cotes: [0, 0.4, 0.8, 1.2], pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
 /*
  * LA PASSE LÉGÈREMENT ASSISTÉE (JP, 18 déc. 2026 : *léger autoaim à la nhl […] et passes*). Le bâton pointé à `pointe` rad
  * d'un coéquipier : elle se cale sur lui et le mène. Ailleurs, elle va au mieux placé, jamais dans le vide (JP, 17 déc. : *passe
@@ -1435,7 +1435,7 @@ function rondelle(etat, entrees, ev) {
   if (v > 0 && R.z <= 0) { const f = Math.max(0, v - RONDELLE.frottement * G * PAS) / v; R.vx *= f; R.vy *= f; }
   if (R.z > 0 || R.vz > 0) {
     R.vz -= G * PAS; R.z += R.vz * PAS;
-    if (R.z <= 0) { R.z = 0; R.vz = R.vz < -0.6 ? -R.vz * RONDELLE.rebondSol : 0; if (R.vz === 0) { R.vx *= 0.85; R.vy *= 0.85; } }
+    if (R.z <= 0) { R.z = 0; R.vz = R.vz < -0.6 ? -R.vz * RONDELLE.rebondSol : 0; if (R.vz === 0) { R.vx *= RONDELLE.pose; R.vy *= RONDELLE.pose; } }
   }
   R.x += R.vx * PAS; R.y += R.vy * PAS;
   const choc = bander(R, RONDELLE.rayon, RONDELLE.bande, RONDELLE.longe, RONDELLE.colle);
@@ -1491,7 +1491,9 @@ function rondelle(etat, entrees, ev) {
       if (!R.duels[s.id]) continue;
     }
     // la passe tendue, devant lui (`PASSE.devant`) : pas à côté ni dans son dos
-    const tendue = passePourMoi && dl < PASSE.tendue && (R.x - s.x) * Math.cos(s.cap) + (R.y - s.y) * Math.sin(s.cap) > PASSE.devant;
+    // … la tienne seulement (`R.passeToi`) : l'IA reçoit comme avant (réservé à toi, sinon les passes que l'IA reçoit dans
+    // l'enclave tombaient de 3,3 à 2,35 par match - son receveur y fait face au filet, la passe lui arrive de côté)
+    const tendue = passePourMoi && dl < PASSE.tendue && (!(R.passeToi && R.passeToi === R.passeDe) || (R.x - s.x) * Math.cos(s.cap) + (R.y - s.y) * Math.sin(s.cap) > PASSE.devant);
     if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || tendue || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
@@ -1942,22 +1944,59 @@ function passer(etat, s, baton, vise, ev) {
   // est celui de la rondelle qui ralentit (`RONDELLE.frottement`).
   // Par la bande, on vise son reflet (`miroirDeBande`), et la route est plus longue.
   const viser = (x, y) => (bande ? miroirDeBande(lm.x, lm.y, { x, y }, bande) : { x, y });
-  const pal = lame(meilleur), frein = RONDELLE.frottement * G;
-  const vol = (d, v) => (v * v > 2 * frein * d ? (v - Math.sqrt(v * v - 2 * frein * d)) / frein : d / v);
+  // La tienne seulement (toi qui passes) : l'IA mène comme avant, vers son corps à 80 % (`toi`).
+  const toi = etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
+  const pal = toi ? lame(meilleur) : { x: meilleur.x, y: meilleur.y }, frein = RONDELLE.frottement * G, mene = toi ? 1 : 0.8;
+  // le vol : elle part à `v`, perd `RONDELLE.pose` en se posant sur la glace (`lancer` la lève de 2 cm), puis ralentit
+  const vol = (d, v) => { if (!toi) return d / v; const u = v * RONDELLE.pose; return u * u > 2 * frein * d ? (u - Math.sqrt(u * u - 2 * frein * d)) / frein : d / u; };
   let P = viser(pal.x, pal.y), d = hyp(P.x - lm.x, P.y - lm.y);
   let v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
   let tx = P.x, ty = P.y;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < (toi ? 3 : 2); k++) {
     const t = vol(d, v);
     // L'ENTRÉE DE ZONE (JP, 22 déc. 2026 : *passer en zone offensive réussi jamais*) : la rondelle hors de leur zone, le receveur
     // dehors, la passe ne le mène pas au-delà de leur bleue (il y serait avant elle : hors-jeu) ; elle arrive sur la ligne, il la
     // prend en entrant (l'IA s'y retient, `retenir` ; toi, `entreesDe`)
     const aa = etat.equipes[s.equipe].attaque;
-    let px = pal.x + meilleur.vx * t;
-    if (etat.regles.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE && px * aa > BLEUE - ENTREE.marge) px = aa * Math.max(lm.x * aa, BLEUE - ENTREE.marge);
-    P = viser(px, pal.y + meilleur.vy * t); tx = P.x; ty = P.y;
+    let px = pal.x + meilleur.vx * t * mene;
+    if (toi && etat.regles.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE && px * aa > BLEUE - ENTREE.marge) px = aa * Math.max(lm.x * aa, BLEUE - ENTREE.marge);
+    P = viser(px, pal.y + meilleur.vy * t * mene); tx = P.x; ty = P.y;
     d = hyp(tx - lm.x, ty - lm.y);
     v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
+  }
+  // PAS À TRAVERS LUI (la tienne) : sa palette est un mètre devant lui, dans l'axe. Quand il s'éloigne de toi (dans ton sens, ou
+  // en diagonale), la ligne droite vers elle traverse son corps : la rondelle frappait son dos ou ses patins. On rejoue le vol
+  // (la rondelle qui ralentit, lui sur sa course) et l'on prend, du plus près de sa palette au plus loin, le premier point qu'elle
+  // atteint sans le toucher en route : plus devant lui (il patine dessus), ou de côté, celui de son coup droit d'abord.
+  if (toi) {
+    const vm0 = hyp(meilleur.vx, meilleur.vy), cu = vm0 > 1 ? meilleur.vx / vm0 : Math.cos(meilleur.cap), su = vm0 > 1 ? meilleur.vy / vm0 : Math.sin(meilleur.cap);
+    const libre = meilleur.rayon + RONDELLE.rayon + PASSE.corps, main = meilleur.p.main || -1;
+    const touche = (x, y) => {
+      const dd = hyp(x - lm.x, y - lm.y) || 1, vv = clamp(BATON.passe + (dd - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax), tt = vol(dd, vv);
+      const u = vv * RONDELLE.pose;
+      let ax = lm.x - meilleur.x, ay = lm.y - meilleur.y;
+      for (let q = 1; q <= 12; q++) {
+        const tau = tt * q / 12, sd = Math.min(dd, u * tau - frein * tau * tau / 2);
+        const bx = lm.x + (x - lm.x) / dd * sd - meilleur.x - meilleur.vx * tau, by = lm.y + (y - lm.y) / dd * sd - meilleur.y - meilleur.vy * tau;
+        // au plus près de son corps entre les deux instants (la rondelle relative à lui, en ligne droite)
+        const sx = bx - ax, sy = by - ay, k = clamp(-(ax * sx + ay * sy) / (sx * sx + sy * sy || 1), 0, 1);
+        if (hyp(ax + sx * k, ay + sy * k) < libre) return true;
+        ax = bx; ay = by;
+      }
+      return false;
+    };
+    if (touche(tx, ty)) {
+      // l'entree de zone : pas au-dela de leur bleue (ENTREE), ou le pas de cote le menerait hors-jeu
+      const aa = etat.equipes[s.equipe].attaque, ligne = etat.regles.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE ? BLEUE - ENTREE.marge : Infinity;
+      let mieux = null;
+      for (const av of PASSE.devants) for (const lat of PASSE.cotes) for (const sg of [main, -main]) {
+        if (lat === 0 && sg !== main) continue;
+        // devant lui (`av`) et de côté (`lat`), en repère de sa course
+        const x = tx + cu * av - su * lat * sg, y = ty + su * av + cu * lat * sg, cout = hyp(av, lat) + (sg !== main ? 0.3 : 0);
+        if ((!mieux || cout < mieux.cout) && (x * aa <= ligne || x * aa <= tx * aa) && !touche(x, y)) mieux = { x, y, cout };
+      }
+      if (mieux) { tx = mieux.x; ty = mieux.y; d = hyp(tx - lm.x, ty - lm.y); v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax); }
+    }
   }
   // L'ARRIVÉE (`PASSE.etale`) : devant ou derrière le receveur qui patine, de côté s'il attend ; du revers, plus encore.
   const vm = hyp(meilleur.vx, meilleur.vy), ld = hyp(tx - lm.x, ty - lm.y) || 1;
@@ -1968,7 +2007,7 @@ function passer(etat, s, baton, vise, ev) {
   const ang = Math.atan2(ty - lm.y, tx - lm.x), revers = auRevers(s, ang);
   if (bande) v = Math.min(BATON.passeMax, v * BANDE_PASSE.fort);
   lancer(etat, s, ang, v * (revers ? REVERS.passe : 1), 0, 0.5, barree ? BATON.soulevee : 0);
-  R.passeDe = s.id; R.passeVers = meilleur.id;
+  R.passeDe = s.id; R.passeVers = meilleur.id; R.passeToi = toi ? s.id : null;
   // TU JOUES LE RECEVEUR dès que la passe part (JP, 18 déc. 2026 : *comme NHL 94*) : le tir tenu avant qu'elle arrive,
   // c'est le tir sur réception. Le bouton de la passe encore tenu ne redemande pas un changement.
   if (etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id) {
@@ -2786,10 +2825,13 @@ function pas(etat, entrees, ev) {
       if (b && mh > 0.3 && v > 1 && recoitUnePasse(etat, s) && Math.abs(plier(Math.atan2(h.y, h.x) - Math.atan2(b.y, b.x))) < 0.35) {
         // … et il ne passe pas leur bleue avant elle : il glisse le long de la ligne (on « tague » la bleue, comme l'IA)
         const a = etat.equipes[s.equipe].attaque, R = etat.rondelle;
-        let x = 0, y = 0;   // sur son erre : sa vitesse reste celle que la passe a menee
+        // il tient sa vitesse et sa course : la poussee qui paie juste la glisse (patiner) - la passe menee la ou il va le trouve
+        const fo = formeDe(s), vM = s.p.vMax * fo, ac = s.p.accel * fo, gl = PATIN.glisse * v + PATIN.erre;
+        const tient = clamp(gl / (ac * Math.max(0.05, 1 - (v / vM) ** 2) + gl), 0.11, 1);   // patiner ne pousse qu'au-dessus de 0,1 : lent, il gagne un peu plutot que de s'arreter
+        let x = s.vx / v * tient, y = s.vy / v * tient;
         // il y serait avant elle (`tc`, `tp` : le temps de chacun jusqu'à la ligne) : il freine contre son élan
         const vu = s.vx * a, ru = R.vx * a, tc = vu > 0.1 ? (BLEUE - s.x * a) / vu : Infinity, tp = ru > 0.1 ? (BLEUE - R.x * a) / ru : Infinity;
-        if (etat.regles.horsjeu && R.x * a < BLEUE && s.x * a < BLEUE && tc < tp + 0.15) { x = -a * mh; y = 0; }
+        if (etat.regles.horsjeu && R.x * a < BLEUE && s.x * a < BLEUE && tp < Infinity && tc < tp + 0.15) { x = -a * mh; y = 0; }   // la rondelle qui file vers leur zone seulement : qui s'en eloigne, il la prend en deca
         return { ...h, x, y };
       }
       return h;
