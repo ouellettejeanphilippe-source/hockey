@@ -26,6 +26,8 @@ const RAPIDES = ['check_glace', 'check_arena_art', 'check_foule', 'check_tele', 
   // Vertes, semées, et qui ne tournaient nulle part (l'audit du 19 déc. 2026) : le brouillard 5 s, la cible 6 s, les séries au match le match 15 s,
   // la banque 10 s (rouge depuis la V25 A1 sans que personne le voie : elle jouait le coach, les pièces et le soin sans les greffes).
   'check_brouillard', 'check_cible', 'check_series_pas', 'check_banque',
+  // Une fiche par joueur-saison (22 déc. 2026) : une run du robot, puis les listes de saison et leurs cotes relues, une minute.
+  'check_saison_unique',
   // La sauvegarde au sifflet de Sur glace (19 déc. 2026), sept secondes.
   'check_glace_sauvegarde',
   // Le dessin lisse de Sur glace (22 déc. 2026, un essai) : chaque geste a son image, le contact à l'instant du tir, Pixels d'office.
