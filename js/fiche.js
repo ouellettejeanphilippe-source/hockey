@@ -382,7 +382,7 @@ function grilleSim(p, S) {
   }
   return cellStat('PJ', S.GP || 0) + cellStat('B', S.G || 0) + cellStat('A', S.A || 0) + cellStat('PTS', S.PTS || 0, true)
     + cellStat('PTS/M', S.GP ? ((S.PTS || 0) / S.GP).toFixed(2).replace('.', ',') : '—') + cellStat('+/M', pmMatch(S.PM || 0, S.GP || 0))
-    + cellStat('PUN', S.PIM || 0) + cellStat('L', S.SH || 0) + cellStat('%', S.SH ? (100 * (S.G || 0) / S.SH).toFixed(1) : '—')
+    + cellStat('PUN', S.PIM || 0) + cellStat('L', S.SH || 0) + cellStat('%', S.SH ? (100 * (S.G || 0) / S.SH).toFixed(1).replace('.', ',') : '—')
     + (S.PPG === undefined ? '' : cellStat('BAN', S.PPG)) + (S.Inj ? cellStat('RATÉS', S.Inj) : '')
     // Oct. 2026 : ce que les feuilles comptent de plus (les compteurs sim* d'une saison d'un coup ne les ont pas).
     + (S.TOI === undefined ? '' : cellStat('TG/M', S.GP && S.TOI ? virgule((S.TOI / S.GP).toFixed(1)) : '—'))

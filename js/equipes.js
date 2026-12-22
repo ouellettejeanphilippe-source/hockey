@@ -51,7 +51,7 @@ const COL_PAT = [
   { cle: 'pt', t: 'PTS', titre: 'Points', v: p => p.pt || 0, heros: true },
   { cle: 'pm', t: '+/M', titre: 'Différentiel par match', v: p => ((p.gp || 0) ? (p.pm || 0) / p.gp : 0), fmt: x => pmMatch(x, 1) },
   { cle: 'sh', t: 'T', titre: 'Lancers', v: p => p.sh || 0 },
-  { cle: 'pct', t: '%T', titre: 'Pourcentage de tir', v: p => (p.sh ? 100 * (p.g || 0) / p.sh : 0), fmt: x => (x ? x.toFixed(1) : '—') },
+  { cle: 'pct', t: '%T', titre: 'Pourcentage de tir', v: p => (p.sh ? 100 * (p.g || 0) / p.sh : 0), fmt: x => (x ? x.toFixed(1).replace('.', ',') : '—') },
   { cle: 'pim', t: 'PUN', titre: 'Minutes de punition', v: p => p.pim || 0 },
   { cle: 'toi', t: 'TG', titre: 'Temps de glace par match', v: p => p.toi || 0, fmt: (x, p) => (x ? `${p && p.toiE ? '≈ ' : ''}${x.toFixed(1).replace('.', ',')}` : '—') },
 ];

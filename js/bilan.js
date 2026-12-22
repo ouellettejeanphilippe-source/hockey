@@ -453,7 +453,7 @@ function voletNiveau(teams, reelles) {
     <div class="result-section">
       <h3>Le niveau de ta ligue</h3>
       <div class="niv-tuiles">
-        <div class="niv-tuile"><span class="k">Vrai % de victoires des 31</span><b>${nivMoyen == null ? '…' : (100 * nivMoyen).toFixed(1) + ' %'}</b></div>
+        <div class="niv-tuile"><span class="k">Vrai % de victoires des 31</span><b>${nivMoyen == null ? '…' : (100 * nivMoyen).toFixed(1).replace('.', ',') + ' %'}</b></div>
         <div class="niv-tuile"><span class="k">Clubs à 60 % et plus</span><b>${nivMoyen == null ? '…' : gros}</b></div>
         <div class="niv-tuile"><span class="k">Clubs sous 45 %</span><b>${nivMoyen == null ? '…' : petits}</b></div>
       </div>
