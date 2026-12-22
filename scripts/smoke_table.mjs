@@ -33,6 +33,24 @@ const { COLS: COLS_ATTENDU, RANGS: RANGS_ATTENDU, FILET_HAUT, FILET_BAS, BUT_COL
    l'Action, qui installe le sien. */
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+/*
+ * LENT=n : LES PIÈCES GLISSENT n FOIS PLUS LENTEMENT, la rondelle et les minuteurs du jeu à leur vitesse — ce qu'une machine
+ * chargée fait au hasard. Une pièce qui patine vers une rondelle libre arrive alors au pas qui la lui donne encore deux
+ * cases en arrière ; l'image rare du CI (le point du porteur à 2,1 cases de la rondelle, une fois en cinq passages, sur
+ * main comme ailleurs, déc. 2026) se montre à chaque match. C'est la reproduction de « le point du porteur suit la rondelle ».
+ * Toutes les glissades des pièces passent par `style.transition` (js/plateau.js) : on en multiplie la durée au vol.
+ */
+const LENT = Number(process.env.LENT || 1);
+if (LENT > 1) await page.addInitScript(n => {
+  new MutationObserver(ms => {
+    for (const { target: el } of ms) {
+      if (!el.classList || !el.classList.contains('t-jeton') || el.style.transition === el.dataset.lent) continue;
+      const t = el.style.transition.replace(/transform (\d+)ms/, (_, d) => `transform ${d * n}ms`);
+      el.dataset.lent = t;
+      el.style.transition = t;
+    }
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+}, LENT);
 const errors = [];
 page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
 page.on('console', m => {

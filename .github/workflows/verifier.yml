@@ -59,7 +59,8 @@ name: Vérifier
 #                   revirement qui coupe, le contact à soutiens ; et ses
 #                   chiffres sur 400 matchs, les côtés échangés
 #   smoke_table     le même, en mode bonus : le tournoi, le plateau, un match
-#                   joué geste par geste, le bilan
+#                   joué geste par geste, le bilan ; une seconde fois les
+#                   pièces ralenties (LENT=4) : le point suit la rondelle
 #   check_hauteur   un choix en cartes (ton identité) tient en un écran
 #   essai_820       le 82-0 relu : le format d'un mode ne déteint pas sur l'autre, « Ce choix … au plus »,
 #                   les sigles de la fiche au toucher, la virgule
@@ -373,6 +374,12 @@ jobs:
       - name: Test de fumée du mode bonus « Sur table »
         if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/smoke_table.mjs http://localhost:8000
+
+      # Le même, les pièces quatre fois plus lentes (LENT=4) : une pièce encore en route vers une rondelle libre ne porte
+      # pas son point avant d'arriver. L'image rare d'une machine chargée devient l'image de chaque match (déc. 2026).
+      - name: Test de fumée de « Sur table », les pièces ralenties
+        if: needs.terrain.outputs.rogue_seulement != 'true'
+        run: LENT=4 node scripts/smoke_table.mjs http://localhost:8000
 
       # Un choix tient en un écran (V25 B2, 6 nov. 2026) : ton identité, trois cartes de jeu de front à 390 × 844,
       # chaque nom lisible, la carte retournée qui se rapproche, « Prendre » qui rend la carte. Une dizaine de secondes.

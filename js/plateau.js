@@ -623,8 +623,16 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * cases plus loin (le smoke de Sur table, une fois en CI). Le point attend donc que la rondelle DESSINÉE soit à moins
      * d'une case du jeton qui la tient ; sinon, la glace se redessine quand sa glissade finit.
      */
+    /*
+     * ET LA PIÈCE AUSSI (déc. 2026). Une pièce qui patine vers une rondelle LIBRE la reçoit au pas qui l'y pose, pendant que
+     * sa glissade court encore : la rondelle, elle, ne bouge pas, et rien ne retenait le point — il voyageait sur la pièce,
+     * jusqu'à deux cases de la rondelle sur une machine chargée (le smoke de Sur table, une fois en cinq, main compris ;
+     * six cases, à chaque match, les pièces ralenties : `LENT=4`). On attend donc aussi la glissade de la pièce (ses
+     * transitions seulement : une animation sans fin, l'anneau de la pièce visée, ne finirait jamais).
+     */
     const pointRetenu = el => {
-      const vol = coupe || !jeton.getAnimations ? [] : jeton.getAnimations().filter(a => a.playState === 'running');
+      const quiGlisse = x => (x.getAnimations ? x.getAnimations() : []).filter(a => a.playState === 'running');
+      const vol = coupe ? [] : [...quiGlisse(jeton), ...quiGlisse(el).filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)];
       if (!vol.length) return false;
       const a = jeton.getBoundingClientRect(), b = el.getBoundingClientRect(), cote = a.width || 1;
       if (Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) / cote <= 1) return false;
