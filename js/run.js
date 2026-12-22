@@ -547,6 +547,8 @@ function relire(e, mien, autre, club) {
       // Les lancers d'une run gardée avant le 25 nov. 2026 (son dernier match seulement : qui gardait).
       lancers: (f.lancers || []).map(([cote, g]) => ({ cote, gardien: contre(cote)(g) })) } };
 }
+/* Le sigle de ton club à l'écran (le code « YOU » ne sert qu'aux couleurs et au logo). */
+export const SIGLE_DU_CLUB = 'TOI';
 /* Ton club, rebâti de l'effectif : la même infirmerie, le même journal, ton coach et son banc, sa fiche au classement. */
 function rebatir(S) {
   const R = S.R, avant = S.toi;
@@ -603,6 +605,12 @@ function groupeOuvert(S, g) {
   return Object.keys(COMPOSITION).reduce((a, k) => a + Math.max(0, COMPOSITION[k][0] - n[k]), 0) <= EFFECTIF - total - 1;
 }
 /* Ce qu'un tour peut dépenser : ce qui reste sous le plafond moins l'espace gardé, moins le plancher de chaque case encore à remplir. */
+/*
+ * LA COULEUR DU RANG au résultat : vert s'il monte ; rouge s'il descend après une défaite ; neutre autrement — après une victoire, un
+ * rang qui glisse vient des autres soirs (les clubs à égalité, ceux qui ont joué plus), pas de ton match. Sans rang d'hier (le premier
+ * match : tous à égalité), rien.
+ */
+export const tonDuRang = (rang, gagne) => (!rang || rang[0] == null ? '' : rang[1] < rang[0] ? 'vert' : rang[1] > rang[0] && !gagne ? 'rouge' : '');
 export function budgetDuTour(S) {
   const R = S.R, reste = R.plafond - RUN.ESPACE - controleDe(R).retenue - masseDe(S);
   return reste - RUN.REPECHAGE.PLANCHER * (EFFECTIF - R.rep.tour - 1);
@@ -1088,10 +1096,10 @@ function faireLaMission(R, cle) { if (R.missions && !R.missions.includes(cle)) R
  */
 export const INVITES = {
   repechage: { nom: 'Le repêchage', texte: () => `Ton club fait vingt-trois joueurs sous le plafond de ${money(CAP)}, moins ${money(RUN.ESPACE)} d'espace gardé ; chaque tour, tu en repêches un d'un vestiaire. Ton banc compte leurs badges : un joueur qu'il compte le fait monter.` },
-  proprio: { nom: 'Le proprio et tes cœurs', texte: R => `Chaque quart, il pose trois demandes et veut en voir ${controleDe(R).tenir} tenues. Sinon il te retire un cœur ; à zéro, il te congédie.` },
+  proprio: { nom: 'Le proprio et tes cœurs', texte: R => `Chaque quart, il pose trois demandes et veut en voir ${controleDe(R).tenir} tenue${controleDe(R).tenir > 1 ? 's' : ''}. Sinon il te retire un cœur ; à zéro, il te congédie.` },
   filet: { nom: 'Devant le filet', texte: () => `Ton partant garde ses jambes trois départs de suite ; ensuite, il en perd à chaque départ. Le reposer le bon soir vaut de 2,6 à 5,4 points sur la saison.` },
-  affiche: { nom: 'Les affiches', texte: () => `${RUN.AFFICHES} par quart : un soir que tu veux gagner devient un duel. Gagnée, elle paie de ${RUN.JETONS_DE_L_AFFICHE[0]} à ${RUN.JETONS_DE_L_AFFICHE[1]} jetons au lieu de ${RUN.JETONS_DU_MATCH[0]} à ${RUN.JETONS_DU_MATCH[1]}, et trois clubs te tendent un joueur.` },
-  pochettes: { nom: 'Les pochettes', texte: () => `Une pochette tend des joueurs ; tu en signes un par l'échange, sous ton plafond. Le Bronze coûte ${RUN.POCHETTES['j:bronze']} jetons, l'Époque ${RUN.POCHETTES['j:epoque']}.` },
+  affiche: { nom: 'Les affiches', texte: R => `${controleDe(R).affiches} par quart : un soir que tu veux gagner devient un duel. Gagnée, elle paie de ${RUN.JETONS_DE_L_AFFICHE[0]} à ${RUN.JETONS_DE_L_AFFICHE[1]} jetons au lieu de ${RUN.JETONS_DU_MATCH[0]} à ${RUN.JETONS_DU_MATCH[1]}, et trois clubs te tendent un joueur.` },
+  pochettes: { nom: 'Les pochettes', texte: R => `Une pochette tend des joueurs ; tu en signes un par l'échange, sous ton plafond. Le Bronze coûte ${prixDeBase(R, 'j:bronze')} jetons, l'Époque ${prixDeBase(R, 'j:epoque')}${R && R.cartes ? ', un peu plus à chaque pochette de la même sorte dans le quart' : ''}.` },
   ballottage: { nom: 'Le ballottage', texte: () => 'Personne chez toi ne peut tenir la case d\'un blessé : tu réclames un des trois joueurs offerts, ou personne. Il joue sans salaire au plafond, le temps de la blessure.' },
   rival: { nom: 'Le rival du quart', texte: () => `Le battre est une des trois demandes du proprio, et un duel en trois périodes. Battu, il paie ${RUN.JETONS_DU_RIVAL} jetons, une pièce de banc parmi trois et trois joueurs tendus.` },
   elite: { nom: 'L\'élite et son enjeu', texte: () => `Avec l'enjeu, l'élite se joue en duel : gagnée, une pièce et de ${recompenseDeLElite(0.99)} à ${recompenseDeLElite(0.01)} jetons ; perdue, ${SONNES_ELITE} matchs sonnés et la moitié en moins, jamais un cœur. Sans l'enjeu, un soir ordinaire.` },
@@ -1541,7 +1549,7 @@ export function matchACartes(S) {
     const J = INTENTIONS[x.I.cle];
     return { nom: J.nom, ico: J.ico, texte: `${ditDeLIntention(x.I.cle, x.I.cible ? x.I.cible.n : 'ta vedette')}, toute la période.`, poser: x.poser };
   } } : null;
-  const clubs = { toi: { nom: toi.name, tag: toi.tag, saison: toi.season || null, chef: (R.coach && R.coach.saison) || null, ville: (R.coach && R.coach.tag) || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
+  const clubs = { toi: { nom: toi.name, tag: SIGLE_DU_CLUB, saison: toi.season || null, chef: (R.coach && R.coach.saison) || null, ville: (R.coach && R.coach.tag) || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
   // Un soir ordinaire de dos-à-dos est éreintant, comme au moteur (`soirEreintant` : ton dos-à-dos, lu dans la cédule ; jamais un gros match).
   const ereintant = !duel && !!c.dos;
   // Le brouillard : un club déjà affronté cette saison se lit plus net ; ton rival du quart, en clair après un premier match.
@@ -1718,7 +1726,7 @@ const piecesJouees = (f, cote) => [...new Set((f.pieces || []).filter(x => x.cot
  */
 export function conclure(S, res) {
   const R = S.R, c = R.soir, f = res.feuille, serie = c.sorte === 'serie', Q = R.quart, gros = res.duel && !serie;
-  const rangAvant = serie ? null : rangDe(S, 0), n = R.matchs.length;
+  const rangAvant = serie || !R.matchs.length ? null : rangDe(S, 0), n = R.matchs.length;
   const pts = serie ? 0 : pointsDuMatch(R, res.gagne, res.ot);
   let jetons = serie ? 0 : res.gagne ? c.jetons : RUN.JETONS_PERDU[res.ot ? 1 : 0];
   // L'élite jouée avec son enjeu (js/actes.js) : gagnée, sa récompense ; perdue, la moitié en jetons et les sonnés.
@@ -2235,6 +2243,10 @@ export function etageDeLaPochette(R, cle) {
   const q = R.series || !R.quart ? 3 : R.quart.n;
   return { etage: Math.min(3, q + (cle === 'j:epoque' ? 1 : 0)), barbe: q >= 3, familles: controleDe(R).familles || null };
 }
+/* Le prix d'une pochette à la première du quart, celui de la run (la bêta : `MIXTE`). */
+export const prixDeBase = (R, cle) => (R && R.cartes && RUN.MIXTE[cle] ? RUN.MIXTE[cle].base : RUN.POCHETTES[cle]);
+/* Combien de cartes la prochaine pochette tire : `PAR_POCHETTE`, une de plus tant qu'un bonus de duel gagné attend (`tirerLesCartes`). */
+export const cartesDUnePochette = R => COLLECTION.PAR_POCHETTE + ((R && R.bonus && R.bonus.plus) > 0 ? 1 : 0);
 export function prixDeLaPochette(S, cle) {
   const R = S.R, M = R.cartes && RUN.MIXTE[cle];
   return M ? Math.round(M.base * (1 + RUN.MIXTE.PAS * R.quart.pochettes.filter(k => k === cle).length)) : RUN.POCHETTES[cle];

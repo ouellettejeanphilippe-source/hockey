@@ -180,7 +180,7 @@ export const CARTES = {
   crampe: { sorte: 'maudite', famille: 'maudite', etage: null, niveau: 1, usage: 'maudite', moments: [], nom: 'La crampe', ico: '🦿', cout: 0, badges: null, vise: 'personne', duree: '—', si: 'joue deux cartes de suite : elle quitte le match', texte: 'Ne se joue pas' },
 };
 /* Le moment en clair de chaque carte, sa condition comprise : la boîte du bas du dos lisible, la fiche, la page Paquet. */
-const MOMENT_DIT = { mi: 'À la mi-période', ouverture: 'À l\'ouverture d\'une période', zone: 'Mise en jeu dans leur zone', tenir: 'Mise en jeu dans ta zone', avantage: 'En avantage numérique', desavantage: 'En désavantage numérique', coup: 'Après un coup', clou: 'Après ton but', reponse: 'Après leur but', 'finserree-': 'Fin de match, de l\'arrière', 'finserree+': 'Fin de match, en avant', prolongation: 'En prolongation' };
+const MOMENT_DIT = { mi: 'À la mi-période', ouverture: 'À l\'ouverture d\'une période', zone: 'Leur gardien gèle la rondelle', tenir: 'Ton gardien gèle la rondelle', avantage: 'En avantage numérique', desavantage: 'En désavantage numérique', coup: 'Après un coup', clou: 'Après ton but', reponse: 'Après leur but', 'finserree-': 'Fin de match, de l\'arrière', 'finserree+': 'Fin de match, en avant', prolongation: 'En prolongation' };
 for (const d of Object.values(CARTES)) d.quand = d.moments.length ? `${d.moments.map(g => MOMENT_DIT[g]).filter(Boolean).map((m, i) => (i ? m[0].toLowerCase() + m.slice(1) : m)).join(' ou ')}${d.si ? ` · ${d.si}` : ''}` : 'Jamais';
 /* La famille d'une carte : sa couleur à l'écran (l'attaque, la défense, le jeu robuste, le jeu d'équipe). */
 export const FAMILLE = Object.fromEntries(Object.entries(CARTES).map(([k, d]) => [k, d.famille]));
@@ -1337,7 +1337,7 @@ const GENRES = {
   ouverture: { nom: 'La première présence', rdv: true },
   mi: { nom: 'La mi-période', rdv: true },
   avantage: { nom: 'L\'avantage' }, desavantage: { nom: 'Le désavantage' }, reponse: { nom: 'La réponse' }, clou: { nom: 'Après ton but' },
-  zone: { nom: 'La mise en jeu en zone adverse' }, tenir: { nom: 'La mise en jeu dans ta zone' }, garder: { nom: 'Tenir la dernière minute' }, coup: { nom: 'Le coup' }, finserree: { nom: 'Les cinq dernières minutes' },
+  zone: { nom: 'Leur gardien gèle la rondelle' }, tenir: { nom: 'Ton gardien gèle la rondelle' }, garder: { nom: 'Tenir la dernière minute' }, coup: { nom: 'Le coup' }, finserree: { nom: 'Les cinq dernières minutes' },
   derniere: { nom: 'La dernière minute' }, prolongation: { nom: 'La prolongation' }, echappee: { nom: 'L\'échappée' },
 };
 /* Le choix de base d'un genre (hors « laisser le coach faire ») : { cle, nom, texte, cout, lecture, fx } ou null. */

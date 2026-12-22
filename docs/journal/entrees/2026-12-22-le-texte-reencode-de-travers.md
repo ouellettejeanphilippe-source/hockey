@@ -1,0 +1,2 @@
+**Le texte français réencodé de travers est réparé (« `├®` » redevient « é ») dans sw.js, LIVRAISON.md et deux mesures de prototypes, et un juge l'empêche de revenir.** Aucun effet sur le jeu.
+scripts/lib/mojibake.mjs (CP850 et CP437, segment par segment), scripts/repare_encodage.mjs, `check_encodage` (neuf, dans `tout.mjs` : rouge sur main, vert après ; l'historique d'avant #649 retrouvé octet pour octet). CLAUDE.md : jamais un fichier suivi écrit par un tuyau PowerShell. sw.js et js/version.js 4.276.0.
