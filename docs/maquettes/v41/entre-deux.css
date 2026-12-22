@@ -1,0 +1,84 @@
+/* L'ENTRE-DEUX (V41) : posé sur le VRAI écran, après le style du jeu. Que du ménage : quatre tailles, moins de cadres, des petites
+ * étiquettes sans capitales espacées. Rien ne change de place. */
+/* ---------- Sur glace, l'avant-match ---------- */
+.sg-accueil { --t-1: 15px; --t-2: 15px; --t-4: 15px; }
+.sg-accueil *, .sg-pause .sg-feuille *, .ed-feuille * { border-radius: 0 !important; letter-spacing: 0 !important; }
+.sg-accueil .sg-tete .sg-btn, .sg-accueil .sg-entrainement { border-color: transparent !important; background: none !important; }
+.sg-accueil .sg-entrainement { color: var(--encre-2); font-size: 15px; }
+.sg-pas li { background: none; text-transform: none; font-size: 15px; padding: 10px 6px; border-bottom: 3px solid transparent; }
+.sg-pas li[aria-current] { background: none; color: var(--encre); border-bottom-color: var(--or); }
+.sg-accueil .sg-milieu { gap: 12px; justify-content: space-between; }
+.sg-plaque-qui, .sg-strat-t { text-transform: none !important; font-size: 15px !important; }
+.sg-plaque .sg-ov { background: none; width: auto; display: flex; align-items: baseline; gap: 6px; }
+.sg-plaque .sg-ov b { font-size: 26px; } .sg-plaque .sg-ov small { font-size: 15px; }
+.sg-plaque .sg-plaque-nom { min-height: 40px; display: grid; place-content: center; }
+.sg-face { gap: 12px 8px; }
+.sg-saison { border-color: transparent; background: none; }
+.sg-saison-choix { font-size: 20px; }
+.sg-des .sg-de-rangee { font-size: 15px; font-weight: 600; border-color: transparent; background: var(--fond-1); }
+.sg-duel { border: 0 !important; background: none !important; padding: 0 10px !important; }
+.sg-accueil[data-pas="clubs"] .sg-duel-ligne { height: 34px; }
+.sg-duel .sg-n { font-size: 20px !important; } .sg-duel .sg-mot { font-size: 15px !important; }
+.sg-strat { border-color: transparent !important; background: none !important; padding-block: 0 !important; }
+.sg-strat-v b { font-size: 20px !important; text-transform: none !important; } .sg-strat small { font-size: 15px !important; }
+.sg-bas-menu { border-top: 0 !important; background: none !important; }
+.sg-accueil .btn.go, .sg-pause .btn.go { font-size: 20px; min-height: 60px; }
+/* ---------- Sur glace, la pause ---------- */
+.sg-pause { background: color-mix(in srgb, var(--noir-pur) 94%, transparent) !important; }
+.sg-pause .sg-feuille { --t-1: 15px; --t-2: 15px; --t-4: 15px; }
+.sg-pause .sg-pause-eq { font-size: 20px; } .sg-pause .sg-pause-temps { font-size: 15px; } .sg-pause .sg-pause-temps small { font-size: 15px; }
+.sg-pause .sg-onglet { text-transform: none; font-size: 15px; }
+.sg-pause .sg-cmp td, .sg-pause .sg-cmp th { border-bottom: 0; height: 34px; } .sg-pause .sg-cmp td { font-size: 20px; } .sg-pause .sg-cmp th { font-size: 15px; }
+.sg-pause .sg-per :is(td, th) { border-bottom: 0 !important; font-size: 15px !important; height: 30px; }
+.sg-pause .sg-per thead th { border-bottom: 1px solid var(--filet) !important; }
+.ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ed-deux .btn { min-height: 48px; margin: 0; font-size: 15px; border-color: transparent; padding: 0 4px; }
+.sg-pause .sg-pause-bas { border-top: 0; background: none; }
+.sg-pause .sg-pause-bas .btn:not(.go) { border-color: transparent; background: none; color: var(--encre-2); font-size: 15px; flex-grow: 0.5; }
+.sg-pause .sg-segs, .sg-pause .sg-seg { border-color: transparent !important; } .sg-pause .sg-seg { text-transform: none; font-size: 15px; }
+.sg-pause .sg-joueurs :is(td, th) { border-bottom: 0 !important; font-size: 15px !important; height: 44px; }
+.sg-pause .sg-joueurs thead th { height: 32px; border-bottom: 1px solid var(--filet) !important; }
+.sg-pause .sg-nom-fiche { min-height: 44px; min-width: 100px; text-align: left; text-decoration: none !important; border: 0 !important; }
+.ed-zero { color: var(--encre-3); opacity: 0.55; }
+.sg-pause .sg-titre-u, .sg-pause .sg-titre-u small, .sg-pause .sg-trio-t { text-transform: none; font-size: 15px; }
+.sg-pause .sg-trio-j { min-height: 48px; border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; background: var(--fond-1); }
+.sg-pause .sg-trio-j:not(.sg-sur) { border-color: transparent; } .sg-pause .sg-trio-j b { text-transform: none; font-size: 15px; } .sg-pause .sg-trio-j small { font-size: 15px; }
+.sg-pause .sg-choix-strat { border-color: transparent; min-height: 64px; } .sg-pause .sg-choix-strat.sg-ici { border-color: var(--or); }
+.sg-pause .sg-choix-strat b { text-transform: none; font-size: 20px; } .sg-pause .sg-choix-strat span { font-size: 15px; } .sg-pause .sg-dit { font-size: 15px; }
+.sg-pause .sg-reglages, .ed-feuille .sg-reglages { border: 0; background: none; }
+:is(.sg-pause, .ed-feuille) .sg-reglage { font-size: 15px; min-height: 56px; }
+:is(.sg-pause, .ed-feuille) .sg-reglage > i:not(.sg-bascule) { color: var(--encre); font: 600 15px/1 var(--corps); }
+:is(.sg-pause, .ed-feuille) .sg-reglage > i:not(.sg-bascule)::after { content: " ›"; color: var(--encre-3); }
+/* ---------- Une feuille « Plus » ou une question : par-dessus l'écran, au bas ---------- */
+.ed-voile { position: fixed; inset: 0; z-index: 9999; display: grid; align-items: end; background: rgb(0 0 0 / 0.72); }
+.ed-feuille { padding: 20px 16px 24px; background: #12151c; color: var(--encre); display: grid; gap: 12px; }
+.ed-feuille h3 { margin: 0; font: 800 20px/1.1 var(--display); } .ed-feuille p { margin: 0; font-size: 15px; color: var(--encre-2); }
+.ed-feuille .sg-verrou, .ed-feuille .sg-de-rangee { font-size: 15px; border-color: transparent; background: #1f232c; }
+.ed-feuille .btn { min-height: 56px; margin: 0; font-size: 20px; } .ed-feuille .btn:not(.go) { font-size: 15px; border-color: transparent; background: none; }
+.ed-cote { display: grid; gap: 6px; }
+/* ---------- Le bureau du Rogue ---------- */
+#runModal { --t-1: 15px; --t-2: 15px; --t-3: 15px; --t-4: 20px; --t-5: 20px; --t-6: 20px; }
+#runModal .rn-plan :is(small, .rn-k, em, .rn-acte, .rn-bt, .rn-onglets span) { letter-spacing: 0 !important; text-transform: none !important; }
+#runModal .rn-proprio b { font-size: 15px !important; }
+#runModal .rn-invite b, #runModal .rn-invite p { letter-spacing: 0 !important; text-transform: none !important; }
+#runModal .rn-plan :is(.rn-jt, .rn-geste, .rn-poch) { min-height: 44px !important; }
+#runModal .rn-pause, #runModal .rn-pause i { border-color: transparent; background: none; }
+#runModal .rn-hud > * { border-left-color: transparent !important; }
+#runModal .rn-milieu { justify-content: space-between; }
+#runModal .rn-vs > button > span { border-color: transparent !important; background: none !important; padding: 0 !important; color: var(--encre) !important; }
+#runModal .rn-filet button { border-color: transparent; } #runModal .rn-filet button.rn-on { border-color: var(--club-vif); }
+#runModal .rn-porte { border-color: transparent !important; background: none !important; }
+#runModal .rn-invite { border-color: transparent; }
+#runModal .rn-geste[disabled] { min-height: 0; padding-block: 0; border-color: transparent; background: none; }
+#runModal .rn-geste[disabled] :is(.rn-rond, em) { display: none; } #runModal .rn-geste[disabled] small { display: none; }
+#runModal .rn-geste[disabled] b { font: 500 15px/1.3 var(--corps); color: var(--encre-2); } #runModal .rn-geste[disabled] { opacity: 1; }
+#runModal .rn-bt { font-size: 20px !important; } #runModal .rn-bt small { font-size: 15px !important; }
+#runModal .rn-bas .btn:not(.go) { border-color: transparent; }
+/* ---------- L'accueil ---------- */
+#menuDepart .placard-no { display: none; }
+#menuDepart .placard-carton { border-color: transparent; box-shadow: none; }
+#menuDepart .placard-facon { border-color: transparent; font-size: 15px; letter-spacing: 0; text-transform: none; background: var(--fond-3); }
+#menuDepart .placard-facon[aria-pressed="true"] { background: var(--encre); color: var(--noir-pur); }
+#menuDepart .placard-etat { letter-spacing: 0; text-transform: none; font: 500 15px/1.4 var(--corps); color: var(--encre-2); }
+#menuDepart .btn.gold { background-image: none; background: var(--or); text-transform: none; letter-spacing: 0; font-size: 20px; box-shadow: none; }
+#menuDepart .menu-pied-lien { letter-spacing: 0; text-transform: none; font-size: 15px; } #menuDepart .menu-version { font-size: 15px; }

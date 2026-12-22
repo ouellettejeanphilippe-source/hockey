@@ -5575,3 +5575,13 @@ JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en d
 **Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
 
 **Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
+
+## Des interfaces plus propres, sans tout changer : l'entre-deux (22 déc. 2026, JP)
+
+JP, le matin : *Aussi, interfaces, tous modes, plus simples, a la nhl 26*, puis *Pour cette fois, choisis à ma place*. L'assistant avait choisi la direction A, « La une » : une grande image et des lignes à la place des onglets. JP, ensuite : *Je veux une entre deux, plus clean, mais pas nécessairement tout différent le ui*. **Ça remplace A.**
+
+**Notre interprétation, pas ses mots :** l'interface d'aujourd'hui, nettoyée. La disposition, la navigation et l'identité de chaque écran restent, dont les cinq onglets de la pause de Sur glace, ceux du Rogue et les affiches de l'accueil. Dedans : moins de mots, un seul bouton principal évident, moins de cadres, des espacements réguliers, quatre tailles de texte au plus, 44 px à toucher, et les réglages rares sous « Plus », qui ouvre une feuille (pas un accordéon). Rien n'est supprimé.
+
+**Écartées :** A et B, parce qu'elles refaisaient la navigation. Neuf choix et soixante mots deviennent des repères. Les cinq retraits proposés restent sans code.
+
+**État :** des planches faites sur le vrai jeu, aucun code. JP les regarde avant. Le devis : `docs/refonte-v41-interfaces-simples.md`.

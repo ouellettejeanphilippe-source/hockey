@@ -4,11 +4,19 @@ Aucun code du jeu n'est touché ici. Les planches sont dans `docs/maquettes/v41/
 
 ## 1. Ce que JP a dit
 
-JP, 22 déc. 2026 : *Aussi, interfaces, tous modes, plus simples, a la nhl 26*. Le même jour : *Pour cette fois, choisis à ma place*. Avant, sur l'habillage de Sur glace : *j'aime la gameclock de A, mais les menus de C avec le côté plus carré* (`docs/captures/glace-habillage/final.png`). Les deux directions partent de ce choix.
+JP, 22 déc. 2026, dans l'ordre :
+
+1. *Aussi, interfaces, tous modes, plus simples, a la nhl 26*
+2. *Pour cette fois, choisis à ma place*. La direction A, « La une », avait été choisie pour lui.
+3. *Je veux une entre deux, plus clean, mais pas nécessairement tout différent le ui*. **C'est la direction maintenant.** Elle remplace A.
+
+Avant, sur l'habillage de Sur glace : *j'aime la gameclock de A, mais les menus de C avec le côté plus carré* (`docs/captures/glace-habillage/final.png`). Ce choix tient : les coins droits de Sur glace viennent de là.
+
+**Notre interprétation du point 3, à confirmer par JP sur les planches :** l'écran d'aujourd'hui, nettoyé. Chaque chose reste où un joueur la cherche déjà.
 
 ## 2. Ce que le joueur ressent
 
-« J'ouvre, je vois mon match, je joue. » Le pic reste sur la glace, à l'ouverture d'une pochette et au but ; un menu est le jour ordinaire, donc rapide. Le détail existe encore, un toucher plus loin.
+« C'est mon écran, en plus clair. » Le pic reste sur la glace, à l'ouverture d'une pochette et au but ; un menu est le jour ordinaire, donc rapide. Le détail existe encore, un toucher plus loin.
 
 ### L'inventaire d'aujourd'hui
 
@@ -99,149 +107,87 @@ JP, 22 déc. 2026 : *Aussi, interfaces, tous modes, plus simples, a la nhl 26*. 
 
 **On prend** la hiérarchie : une image, une action, le reste derrière. **On laisse** leurs logos, leurs images, leur police, leur disposition exacte et leur lenteur.
 
-## 3. Les règles du jeu
+## 3. L'entre-deux
 
-Aucune règle du jeu ne change. Voici les règles des écrans, avec ceux qui les brisent aujourd'hui, sur 58 :
+Aucune règle du jeu ne change. Rien n'est supprimé.
 
-| | La règle | Brisée par |
-|---|---|---|
-| 1 | Une action principale, blanche, dans le bas (à 80 % de la hauteur ou plus) | 32 : 18 n'en ont pas, 14 l'ont trop haute |
-| 2 | Neuf choix au plus à l'écran ; une liste de joueurs a son écran à elle | 31 |
-| 3 | Soixante mots au plus | 42 |
-| 4 | Tout ce qu'on touche fait 44 × 44 px | 25 |
-| 5 | Aucun texte sous 14 px | 56 |
-| 6 | Coins droits ; seules les vraies cartes gardent les leurs | 57 |
-| 7 | Tout tient sans défiler | 30 |
+**On garde :** la disposition, la navigation et l'identité de chaque écran. Les trois pas de l'avant-match, les cinq onglets de la pause, les cinq onglets du Rogue, les trois affiches de l'accueil.
 
-**Les exceptions, nommées :** une liste (joueurs, classement, règles, album) peut dépasser les règles 2, 3 et 7, et un écran qu'on consulte n'a pas besoin d'action principale : son retour suffit. Les comptes incluent ces écrans ; le nombre de vrais fautifs est donc plus petit pour les règles 1, 2, 3 et 7.
+**On nettoie dedans :**
+- un seul bouton a l'air du bouton principal, et il reste où il est ;
+- moins de cadres et de traits, des espacements réguliers ;
+- quatre tailles de texte au plus, rien sous 14 px, 44 px pour ce qu'on touche ;
+- des étiquettes sans capitales espacées ; les noms des clubs gardent leurs capitales ;
+- des phrases plus courtes ;
+- les réglages rares sous une ligne « Plus », qui ouvre une feuille. Jamais un accordéon : JP les déteste (28 oct. 2026).
 
-La couleur de l'action principale n'est pas comptée : on l'a vue or à l'accueil et verte ailleurs.
+### Les planches
 
-### Les deux directions
+Les deux images de chaque paire sont le vrai jeu (4.309.0, 390 × 844). `entre-deux.mjs` ouvre l'écran, en prend l'image, puis retouche la même page sur place. Les retouches sont dans `entre-deux.css` et `entre-deux-retouches.mjs`.
 
-- **A, La une.** Une grande image ou les deux clubs, une phrase, deux à six lignes (le nom à gauche, la valeur à droite), une barre blanche en bas.
-- **B, Les cases.** Une mosaïque : chaque case est une porte et montre sa valeur en gros. La même barre blanche.
-
-| Écran | Aujourd'hui | A | B |
+| Écran | Choix, avant et après | Mots, avant et après | Ce qui bouge |
 |---|---|---|---|
-| [Accueil](maquettes/v41/planche-1-accueil.png) | 9 choix, 37 mots | 4 choix, 31 mots | 5 choix, 24 mots |
-| [Sur glace, avant-match](maquettes/v41/planche-2-glace.png) | 26 choix, 73 mots, sur 1 de 3 écrans | 7 et 32, un seul écran | 9 et 37, un seul écran |
-| [Rogue, Ce soir](maquettes/v41/planche-3-rogue.png) | 18 et 166 | 9 et 50 | 8 et 49 |
-| [Sur table, tournoi](maquettes/v41/planche-4-table.png) | 10 et 90 | 8 et 42 | 8 et 42 |
-| [Pause](maquettes/v41/planche-5-pause.png) | 28 et 175 (onglet Joueurs) | 7 et 38 | 7 et 38 |
+| [Sur glace, avant-match](maquettes/v41/entre-deux-avant.png) | 26, 20 | 73, 58 | « Année, Club, Décennie » et « Même année » sous « Plus » ; « son jeu de 1976-77 » enlevé devant la stratégie |
+| [Pause, Match](maquettes/v41/entre-deux-pause.png) | 9, 9 | 73, 71 | Les deux gestes du gardien côte à côte ; « Quitter » plus discret, et il demande avant de partir |
+| [Pause, Commandes](maquettes/v41/entre-deux-pause.png) | 14, 12 | 71, 26 | La valeur à droite, sans phrase ; dessin, placement et « Ce que la glace fait » sous « Plus » |
+| [Pause, Joueurs](maquettes/v41/entre-deux-pause-2.png) | 28, 22 | 175, 131 | Des rangées de 44 px ; les zéros pâlis. Aucun joueur ne part : le compte baisse parce que la fin de la liste est plus bas |
+| [Pause, Trios](maquettes/v41/entre-deux-pause-2.png) | 25, 25 | 116, 107 | Des cases sans contour ; le vert reste à ceux qui sont sur la glace |
+| [Pause, Stratégie](maquettes/v41/entre-deux-pause-2.png) | 11, 11 | 89, 56 | Une ligne par stratégie |
+| [Rogue, Ce soir](maquettes/v41/entre-deux-bureau.png) | 18, 18 | 166, 147 | L'affiche épuisée en une ligne ; l'aide du proprio plus courte ; « aux cartes 1-2, ligue au cran 1 » passe à « Leurs lignes » |
+| [Accueil](maquettes/v41/entre-deux-accueil.png) | 9, 9 | 37, 29 | « 03 / 03 » enlevé, les trois traits le disent ; « Choisis comment tu le joues » aussi |
 
-Sur les maquettes, `planches.mjs` mesure : aucune cible sous 44 px, aucun texte qui déborde, aucun contraste sous 4,5 pour 1 (sur les fonds unis), aucun texte sous 14 px. Elles ont encore de 6 à 10 tailles de texte : les fondations les ramènent à une échelle.
+[Ce qui s'ouvre d'un toucher](maquettes/v41/entre-deux-derriere.png) : les deux « Plus » et la question de « Quitter ».
 
-**La recommandation : A.** Elle répond à « plus simple » : l'œil a un seul point de départ, puis une liste qui se lit de haut en bas. B montre bien des chiffres, mais ses cases sont à moitié vides quand la valeur est courte (« 1 », « Recrue »), et tout y a le même poids. Une ligne de A accepte aussi une option de plus sans refaire l'écran. De B, on peut garder l'accueil, où les trois images aident à choisir un mode.
+### Exigences et repères
 
-![La même pause dans tous les modes](maquettes/v41/planche-6-pauses.png)
-
-### Visible, un toucher plus loin, parti
-
-**Rien ne part cette fois.**
-
-| Écran | Visible | Un toucher plus loin |
+| | | |
 |---|---|---|
-| Accueil | La partie en cours, Un match, Le 82-0, Continuer | Les quatre façons de jouer un match (sous Un match) ; parties, synchro, réglages, règles, version (sous Menu) |
-| Avant-match | Les clubs, leur cote, les gardiens, la stratégie, les périodes, la difficulté, Au hasard | Changer de club ou d'année (toucher le club) ; les sept cotes ; les hasards précis ; les trios ; les règles ; l'entraînement ; deux joueurs |
-| Ce soir | Les clubs, ta chance, ton gardien, tes cœurs, ton rang, tes jetons, le proprio, Simuler, Au match | L'auxiliaire et sa fatigue (Gardien) ; la masse (Alignement et masse) ; prix et cartes (Pochettes et paquet) ; les trois demandes (Le proprio) ; leurs lignes, l'analyste et l'affiche (toucher leur club) ; Ligue, Mon club, le carnet (Menu) |
-| Tournoi | L'adversaire, son joueur à surveiller, ton rang, la difficulté, Simuler, Jouer | Son gardien (toucher le club) ; les autres matchs et le classement (Le tournoi) ; joueurs et lignes (Ton équipe) |
-| Pause | Le pointage, trois chiffres, les choix, Reprendre | Le tableau complet des chiffres (toucher le pointage) ; retirer ou changer le gardien (Gardien) ; dupliquer, exporter, importer (Mes parties) |
+| Exigence | Un seul bouton principal, dans le bas | Là où l'écran en a un aujourd'hui |
+| Exigence | 44 px pour ce qu'on touche | |
+| Exigence | Rien sous 14 px, quatre tailles au plus | |
+| Exigence | Aucun texte coupé ; tout ce qui passe sous « Plus » s'ouvre | |
+| Exigence | Jamais plus de choix ni de mots qu'avant | |
+| Repère | 9 choix, 60 mots | On les vise. On ne refait pas un écran pour les atteindre : Ce soir reste à 18 et 147 |
+| Repère | Tout tient sans défiler | Sauf une liste |
+| Repère | Coins droits | Sur glace seulement, le choix de JP |
 
-**Les retraits proposés à JP, pour plus tard :**
-1. Sur glace : les boutons Année, Club et Décennie en double ; « Au hasard » suffirait.
-2. Ce soir : l'affiche éteinte, quand il n'en reste plus ce quart.
-3. Le tournoi : l'onglet Lignes, qui dit seulement que l'alignement est figé.
-4. L'accueil : Parties et Synchro, deux boutons pour le même écran.
-5. Le bilan du 82-0 : la fiche et le rang, écrits deux fois.
+## 4. Les pistes écartées
 
-### Le parcours
+- **A, « La une »** : une grande image ou les deux clubs, puis des lignes. Choisie par délégation, puis écartée.
+- **B, « Les cases »** : une mosaïque. Écartée aussi.
 
-- **Jouer sur glace :** Accueil, Un match, Au jeu, avec les derniers réglages. Trois touchers, plus l'écran des partants.
-- **Un soir du Rogue :** Continuer, puis Au match ou Simuler. Le soir ordinaire garde ses trois touchers.
-- **Changer de gardien :** deux touchers au lieu d'un. C'est le prix de A.
+La raison de JP : *plus clean, mais pas nécessairement tout différent le ui*. Les deux refaisaient la navigation. Leurs planches restent : [accueil](maquettes/v41/planche-1-accueil.png), [avant-match](maquettes/v41/planche-2-glace.png), [Ce soir](maquettes/v41/planche-3-rogue.png), [tournoi](maquettes/v41/planche-4-table.png), [pause](maquettes/v41/planche-5-pause.png).
 
-## 4. Les chiffres
+Un début de code de A est sur `claude/inacheve-glace-pause-une`, marqué INACHEVÉ, sans PR. Réutilisable : `scripts/check_simple.mjs` (ses mesures ; ses seuils et ses chemins sont à changer) et la question avant de quitter.
 
-Aucune formule du jeu ne change. Les seuils sont ceux de la partie 3 : 80 %, 9, 60, 44, 14, 0, 0.
+**Les cinq retraits proposés attendent JP, sans code :** les six boutons du dé de Sur glace, l'affiche éteinte de Ce soir, l'onglet Lignes du tournoi, Parties et Synchro en double, la fiche écrite deux fois au bilan du 82-0.
 
-## 5. Les cas limites
+## 5. Les cas limites, à voir au code
 
-- **Aucune partie en cours :** l'accueil dit « Commencer », et n'invente pas d'état.
-- **Un gros match du Rogue :** « Simuler » n'est pas offert ; « Au match » prend toute la barre.
-- **Une explication de première fois :** elle prend la place de l'image, une seule fois, au lieu de s'ajouter.
-- **Un nom long, un club disparu, un club aux couleurs pâles :** l'encre vient de `getTeamBand` ; à juger sur tous les clubs, pas seulement ceux des planches.
-- **Une photo absente :** la vraie carte ou l'écusson, jamais un cadre vide.
-- **Le grand écran :** rien n'est dessiné au-delà de 390 px. À maquetter dans l'étape 1, la règle du Rogue exige toutes les tailles.
-- **Une ancienne run :** elle se finit avec ses règles et passe par le même bureau (V40).
-- **Hors réseau, clavier, manette, retour :** inchangés ; le focus arrive sur l'action principale.
+- **Couché et grand écran :** aucune planche. À capturer avant d'ouvrir chaque PR.
+- **« Plus » cache un réglage actif :** la ligne le dit (« Plus · 1 actif »), sinon un dé verrouillé surprend.
+- **La première fois :** l'aide du Rogue s'ajoute à l'écran, comme aujourd'hui.
+- **Un nom long, un club pâle :** à juger sur tous les clubs ; l'encre vient de `getTeamBand`.
+- **Manette et clavier :** le focus et l'ordre restent les mêmes ; B ou Échap ferme « Plus ».
+- **#657 et #677** ajoutent des lignes à Commandes : elles gardent leur place, celles de tous les jours en haut.
 
 ## 6. Ce qu'il touche
 
-**Fichiers :** `style.css`, `js/menu.js`, `js/sur-glace.js`, `js/run-scenes.js`, `js/run-jeu.js`, `js/tournoi.js`, `js/table.js`, `index.html`. Aucune clé de sauvegarde, aucune formule, ni `js/sim.js` ni `VERSION_MOTEUR`.
+`style.css` surtout, puis des gabarits dans `js/sur-glace.js`, `js/run-scenes.js` et `js/menu.js`. Aucune sauvegarde, aucune formule, ni `js/sim.js` ni `VERSION_MOTEUR`.
 
-**Respectées :** la vraie carte jamais redessinée, ta chance à un seul endroit, le bouton qui avance dans le bas, aucun accordéon, les vraies couleurs, 44 px.
+**Aucun choix de JP n'est défait :** les cinq onglets de la pause (20 déc.), ceux du Rogue (7 déc.), les affiches (17 déc.) et le gardien à un toucher (5 déc.) restent.
 
-**Défaites, des choix de JP à lui faire confirmer :**
-- « Un seul jeu, trois affiches » et le rail qui glisse (17 déc. 2026).
-- « L'accueil est le match, en cinq onglets » du Rogue (7 déc. 2026) : la barre d'onglets du téléphone devient des lignes et Menu.
-- « Ce soir porte tes deux gestes » (5 déc. 2026) : le choix du gardien passe un toucher plus loin.
-- « La pause en cinq onglets » de Sur glace (20 déc. 2026).
+## 7. Les critères d'acceptation
 
-Chacune aura son entrée dans `docs/decisions.md` et sa ligne dans `.claude/rules/`, dans la PR qui la défait.
+- [ ] JP reconnaît chaque écran et le trouve plus clair : à juger sur les planches, puis à l'essai
+- [ ] Les exigences de la partie 3 tiennent, à quatre tailles d'écran : `check_simple`, à réécrire pour l'entre-deux
+- [ ] Les essais d'aujourd'hui passent, avec un pas de plus seulement là où « Plus » cache un réglage : `essai_glace_*`, `check_scene`, `essai_run`, `smoke`
+- [ ] Rien n'est perdu : chaque `data-*` d'avant s'atteint encore
 
-**Ce qui casserait dans les juges et les essais** (repéré par recherche dans `scripts/`, pas en les faisant tourner) :
+## Les tranches, une PR chacune, après l'accord de JP
 
-| Étape | À adapter |
-|---|---|
-| Accueil et pause du site | `smoke`, `essai_parties`, `essai_synchro`, `essai_glisser`, `essai_hors_reseau`, `check_lisibilite` ; tous ceux qui entrent par `data-menu` (23 scripts) |
-| Sur glace | `essai_glace_ecran`, `essai_glace_feuille`, `essai_glace_cameras`, `essai_glace_doigt`, `essai_ecrans`, `essai_vibration`, `check_glace_sauvegarde` |
-| Rogue | `check_scene`, `essai_run`, `check_garde`, `check_clarte`, `essai_finir` |
-| Sur table | `smoke_table`, `essai_revue_table`, `essai_tour` |
-| 82-0 et simulé | `essai_820`, `essai_exhibition`, `essai_arret`, `smoke` |
-
-Garder les attributs `data-menu` là où le geste reste le même épargne la plupart des 23 scripts.
-
-## 7. Ce qui part
-
-Aucune fonction du jeu ne part. Le code de ces écrans, lui, se réécrit. Noms relevés dans le code, à confirmer à l'ouverture de chaque PR :
-
-| Ce qui part | Ce qui le remplace |
-|---|---|
-| `afficheHtml` et `.placard` (js/menu.js, style.css) | la une de l'accueil et ses lignes |
-| `pasDesClubs` et `pasDesTrios` comme étapes obligées (js/sur-glace.js) | un seul avant-match ; les trios derrière leur ligne |
-| `montrerLOnglet` (js/sur-glace.js) | la pause commune |
-| `pageCeSoir` (js/run-scenes.js) | la une du soir |
-
-**Ce qui reste :** les vraies cartes, les tableaux de joueurs (derrière une ligne), le pointage pendant le jeu, les scènes qui se révèlent (pochettes, récompenses), le match à cartes, le moteur.
-
-## 8. Les réglages
-
-| Réglage | Valeur | Plage sûre |
-|---|---|---|
-| Hauteur d'une ligne | 60 px | 52 à 64 ; plus haut, six lignes ne tiennent plus à la pause |
-| Barre principale | 72 px | 60 à 80 |
-| Lignes par écran | 2 à 6 | 6 au plus |
-| Texte le plus petit | 14 px | 14 et plus |
-
-## 9. Les critères d'acceptation
-
-- [ ] Les sept règles tiennent sur chaque écran refait, exceptions nommées - `check_simple` (à écrire, à partir de `inventaire.mjs`)
-- [ ] Rien ne déborde, tout est atteignable, 44 px - `smoke`, `check_scene`
-- [ ] Un soir ordinaire garde ses trois touchers - `essai_run`
-- [ ] Une partie de Sur glace part avec les derniers réglages, en un toucher depuis l'avant-match - `essai_glace_ecran`
-- [ ] Tout ce qui est « un toucher plus loin » s'ouvre vraiment - `check_simple`
-- [ ] Les anciennes parties s'ouvrent - `check_sauvegardes`
-- [ ] Pas une couche de peinture - `check_refonte`
-- [ ] À juger par JP à l'essai : est-ce que le gardien à deux touchers dérange ?
-
-## Les tranches
-
-Une PR chacune, dans l'ordre. Chacune livre un mode au complet.
-
-1. **Les fondations et la pause commune.** L'échelle de texte, la barre principale, la ligne, le duel, la une, à la source dans `style.css` ; la même pause pour Sur glace, Sur table, le Rogue et le 82-0 ; les maquettes du grand écran. Juges : `check_simple` (neuf), `check_css`, `smoke`, `essai_glace_ecran`, `check_scene`.
-2. **L'accueil.** Juges : `smoke`, `essai_parties`, `essai_synchro`, `essai_hors_reseau`.
-3. **Sur glace :** l'avant-match, les partants, l'entracte, le sommaire. La PR brouillon #589 touche les mêmes menus : la fermer ou la fondre ici. Juges : les `essai_glace_*`.
-4. **Le Rogue :** Ce soir, puis les tableaux. **Après la tranche 2 de V40**, pour ne dessiner que la run à cartes. Juges : `check_scene`, `essai_run`, `check_garde`.
-5. **Sur table :** la nouvelle partie, le tournoi. Juges : `smoke_table`, `essai_revue_table`, `essai_tour`.
-6. **Le 82-0 et le match simulé :** la nouvelle partie, le bureau, le bilan. Juges : `essai_820`, `essai_exhibition`, `smoke`.
+1. **Sur glace, la pause.** Les tailles et les cadres à la source, « Plus », la question de « Quitter ».
+2. **Sur glace, l'avant-match,** ses trois pas.
+3. **Le Rogue, Ce soir,** puis ses autres onglets. Après la tranche 2 de V40.
+4. **L'accueil.** Une nouvelle image sans texte du jeu réglerait aussi « Déviée, Lemaire ».
+5. **Sur table, le 82-0 et le match simulé,** avec leurs propres planches d'abord.

@@ -1,0 +1,34 @@
+/* Les gestes de l'entre-deux, posés sur le vrai écran par entre-deux.mjs : raccourcir, replier sous « Plus », jamais déplacer. */
+const PAUSE = `const T = (s, t) => { const e = F.querySelector(s); if (e) e.textContent = t; };`;
+const f = corps => `F => { ${PAUSE} ${corps} }`;
+const LIGNE = `const L = (s, mot, val) => { const e = F.querySelector('[data-pause="' + s + '"]'); if (!e) return; e.querySelector('span').textContent = mot; const i = e.querySelector('i'); if (val && !i.classList.contains('sg-bascule')) i.textContent = val; };
+  L('camera', 'Caméra', 'La 94'); L('haut', "Attaquer vers le haut"); L('mains', 'Au doigt', 'Aux boutons'); L('vibration', 'Vibration');
+  L('dessin', 'Dessin des joueurs', 'Pixels'); L('placement', 'Voir le placement'); L('regles', 'Ce que la glace fait', ' ');`;
+const FEUILLE = `const V = document.createElement('div'); V.className = 'ed-voile'; const f = document.createElement('div'); f.className = 'ed-feuille'; V.append(f); document.body.append(V);`;
+const bas = `T('[data-pause="quitter"]', 'Quitter');`;
+export const RETOUCHES = {
+  avant: f(`F.querySelectorAll('.sg-verrous').forEach(e => e.remove()); const m = F.querySelector('[data-sg="meme-annee"]'); m.innerHTML = '<span>Plus ›</span>';
+    F.querySelectorAll('.sg-strat small').forEach(e => { const t = e.textContent.replace(/^son jeu de [^:]+: /, ''); e.textContent = t[0].toUpperCase() + t.slice(1); });`),
+  'pause-match': f(`const P = F.querySelector('#sg-p-match'), b = [...P.querySelectorAll('.sg-pause-l')], d = document.createElement('div'); d.className = 'ed-deux'; b[0].before(d); d.append(...b); T('.sg-cmp tr:nth-child(5) th', 'Mises en jeu'); T('.sg-cmp tr:nth-child(7) th', 'Punitions (min)'); ${bas}`),
+  'pause-joueurs': f(`F.querySelectorAll('.sg-joueurs td').forEach(e => { if (/^0(:00)?$/.test(e.textContent)) e.classList.add('ed-zero'); });`),
+  'pause-trios': f(`T('#sg-p-trios p', "En vert, sur la glace. À l'arrêt de jeu, le bouton Trio choisit qui saute ; les trios se changent à l'avant-match.");`),
+  'pause-strategie': f(`['Un avant presse, deux suivent.', 'Deux avants pressent, les défenseurs pincent.', 'Un avant ralentit, quatre bouchent le centre.', 'Tous serrés devant le filet. Son vrai jeu.'].forEach((t, i) => T('.sg-choix-strat:nth-child(' + (i + 1) + ') span', t));`),
+  'pause-commandes': f(`${LIGNE} for (const k of ['dessin', 'placement']) F.querySelector('[data-pause="' + k + '"]').remove(); L('regles', 'Plus', ' ');`),
+  bureau: f(`T('.rn-chance-sous', 'simulée'); T('.rn-geste b', "Plus d'affiche ce quart, 0 pour 8 soirs"); T('.rn-invite p', 'Chaque quart, tiens 2 de ses 3 demandes. Sinon, un cœur de moins ; à zéro, congédié.'); T('.rn-bt small', '2 points, 2 jetons'); T('.rn-bt.go small', 'Aux cartes, environ 9 arrêts');`),
+  accueil: f(`const A = F.querySelector('[data-affiche="match"]'); A.querySelector('.placard-mot').textContent = 'Deux vrais clubs, ce soir.'; const p = F.querySelector('[data-menu="parties"]'); if (/· 0$/.test(p.textContent)) p.textContent = 'Parties';`),
+};
+/* Ce qui s'ouvre d'un toucher : fait avec les vrais boutons de l'écran. */
+export const DERRIERE = {
+  avant: f(`${FEUILLE} const c = k => '<div class="ed-cote"><p>' + k + '</p></div>'; f.innerHTML = '<h3>Plus</h3>' + c('Ton dé garde') + c('Leur dé garde');
+    [...F.querySelectorAll('.sg-verrous')].forEach((e, i) => f.querySelectorAll('.ed-cote')[i].append(e)); const m = F.querySelector('[data-sg="meme-annee"]'), k = m.cloneNode(); k.innerHTML = '<span>Plus ›</span>'; m.before(k); f.append(m); f.insertAdjacentHTML('beforeend', '<button class="btn go">Fermer</button>');`),
+  'pause-commandes': f(`${LIGNE} ${FEUILLE} f.innerHTML = '<h3>Plus</h3><div class="sg-reglages"></div><button class="btn go">Fermer</button>'; const g = F.querySelector('[data-pause="regles"]').cloneNode(true); g.querySelector('span').textContent = 'Plus'; F.querySelector('.sg-panneau:not([hidden]) .sg-reglages').append(g); for (const k of ['dessin', 'placement', 'regles']) f.querySelector('.sg-reglages').append(F.querySelector('[data-pause="' + k + '"]'));`),
+  'pause-match': f(`${FEUILLE} f.innerHTML = '<h3>Quitter le match ?</h3><p>Il est gardé : tu le reprendras à l\\'avant-match.</p><button class="btn go">Continuer le match</button><button class="btn">Quitter</button>';`),
+};
+/* Les listes des planches. */
+export const LISTES = {
+  avant: ['Sur glace, l\'avant-match', ['avant'], ['Reste en place : les deux clubs, les dés, les saisons, les sept cotes, les stratégies, les trois pas, « Les trios ».', 'Se replie sous « Plus » : ce que chaque dé garde (année, club, décennie) et « Même année ».', 'Se raccourcit : « son jeu de 1976-77 : » devant chaque stratégie.', 'S\'efface : les cadres des saisons, des cotes et des stratégies ; les capitales espacées ; les coins ronds (ton choix pour Sur glace).']],
+  pause: ['Sur glace, la pause', ['pause-match', 'pause-commandes'], ['Reste en place : le pointage, les cinq onglets, toutes les stats, « Quitter » à gauche, « Reprendre » à droite.', 'Match : les deux gestes du gardien passent côte à côte ; les traits entre les lignes partent ; le fond est plus noir, la glace ne passe plus sous les chiffres.', 'Commandes : la valeur est à droite, sans phrase dessous. Sous « Plus » : le dessin, le placement, « Ce que la glace fait ».', '« Quitter » n\'a plus l\'air d\'un bouton principal et demande avant de partir.']],
+  'pause-2': ['Sur glace, la pause : les trois autres onglets', ['pause-joueurs', 'pause-trios', 'pause-strategie'], ['Joueurs : des rangées de 44 px, plus faciles à toucher ; la liste défile donc plus. Les zéros pâlissent. Aucun joueur ne part : le compte baisse parce que la fin de la liste est plus bas.', 'Trios : mêmes cases, sans contour ; le vert reste pour ceux qui sont sur la glace. La note est plus courte.', 'Stratégie : une ligne par stratégie au lieu de deux.']],
+  bureau: ['Rogue, Ce soir', ['bureau'], ['Reste en place : tout, dans le même ordre, et les cinq onglets.', 'Se raccourcit : l\'affiche quand il n\'y en a plus (une ligne au lieu d\'une boîte), l\'aide du proprio, le prix sous « Simuler » (il débordait).', 'Passe à un toucher : « aux cartes 1-2, ligue au cran 1 », sous « Leurs lignes ».', 'S\'efface : les capsules autour de « Tes lignes », le cadre de l\'analyste, les capitales espacées.']],
+  accueil: ['L\'accueil', ['accueil'], ['Reste en place : les trois affiches, les quatre façons de jouer, « Jouer », le pied de page.', 'Se raccourcit : « Choisis comment tu le joues » (les boutons le disent), « Parties · 0 » quand il n\'y en a pas.', 'S\'efface : « 03 / 03 » (les trois traits le disent déjà), les contours des façons, l\'ombre sur le bouton. L\'or reste au seul bouton « Jouer ».', 'Pas corrigé ici : l\'image a du texte du jeu dedans (« Déviée, Lemaire »). Une capture sans texte réglerait ça.']],
+};
