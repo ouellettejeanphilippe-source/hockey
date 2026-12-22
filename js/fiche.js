@@ -11,7 +11,7 @@ import { compterFeuilles, getPlayerKey, getPositionPenalty, SLOTS, badgesDe, EFF
 import { teamLabel, cleDeSommaire, ficheReelleDe } from './bilan.js';
 import { nhlPlayerUrl, getTeamLogoHtml, teamSeasonUrl } from './logos.js';
 import { barresProfils, motDuBadge, raisonDuBadge, carrureDe, courbeJambes, courbeJambesHtml } from './gerant.js';
-import { numeroDeCarte, sensRarete, tirageLimite, TAILLE_SERIE, serieDe, SERIES, photoAction, photoCouchee, dosDeCarton } from './cartes.js';
+import { sensRarete, tirageLimite, TAILLE_SERIE, serieDe, SERIES, photoAction, photoCouchee, dosDeCarton } from './cartes.js';
 import { creditPhoto } from './actions.js';
 import { NOM_VARIANTE, numeroEdition } from './rarete.js';
 import { motDeClub } from './equipes.js';
@@ -508,7 +508,7 @@ export function showPlayerModal(p, opts = {}) {
    *     club, les petits caractères).
    *   SOUS LA CARTE — la plaque : la vraie saison (six nombres), le salaire,
    *     et « ↻ », qui la retourne ; elle reste là sur les deux faces.
-   *   VERSO — le numéro de la carte, le nom et le poste ; les mensurations ;
+   *   VERSO — le nom et le poste ; les mensurations ;
    *     ce qu'il sait faire ; les traits, les mesures et la zone ; ce que sa
    *     carte JOUE (la variante et son bonus, en toutes lettres) ; l'échange
    *     et le tirage d'une or.
@@ -518,7 +518,6 @@ export function showPlayerModal(p, opts = {}) {
    */
   // Un joueur offert (un pack) se montre à l'édition tirée, celle qu'on signerait (`opts.rar`, `opts.num`).
   const rarete = opts.rar || rareteJoueur(p);
-  const numero = numeroDeCarte(getPlayerKey(p));
   const serie = serieDe(p.s);
   const joue = traitsAEdition(p, opts.rar);
   const roles = p.p === 'G' ? '' : barresProfils(p);
@@ -555,7 +554,7 @@ export function showPlayerModal(p, opts = {}) {
     ${etiquettes.trim() ? `<div class="tags fc-tags">${etiquettes}</div>` : ''}
     ${saCarte}
     ${sectionMods(p)}`;
-  const verso = versoDeCarte(p, numero, rarete, milieuVerso, serie, opts.num);
+  const verso = versoDeCarte(p, rarete, milieuVerso, serie, opts.num);
   const liens = `<div class="ext-links">
           <a class="ext-link" href="${nhlUrl}" target="_blank" rel="noopener">Fiche LNH ${ico('i-ext')}</a>
           <a class="ext-link" href="${hdbUrl}" target="_blank" rel="noopener">HockeyDB ${ico('i-ext')}</a>
@@ -689,7 +688,7 @@ const POSTE_MOT = { AG: 'Ailier gauche', AD: 'Ailier droit', C: 'Centre', DG: 'D
  * traduction anglaise. Chaque fait a maintenant UNE place :
  *   — au recto et dans la fiche, ce qui DÉCIDE : la production (les tuiles),
  *     les traits, les mesures, la zone, le salaire, ce que la carte joue ;
- *   — au verso, ce qui dit QUI il est : le numéro de la carte, son nom et son
+ *   — au verso, ce qui dit QUI il est : son nom et son
  *     poste en toutes lettres, la taille, le poids, la naissance et l'âge (qui
  *     ont quitté les étiquettes du recto), l'échange de la saison, et le
  *     tirage d'une légendaire (qui a quitté sa photo : « 71/99 » s'y lisait
@@ -734,7 +733,7 @@ const ANECDOTES = {
   8449545: [{ s: '1995-96', texte: 'Il tue un rat d\'un coup de bâton dans le vestiaire, marque deux buts — le « rat trick » — et les partisans en lancent des centaines en plastique.' }],
 };
 const anecdotesDe = p => (ANECDOTES[p.id] || []).filter(a => !a.s || a.s === p.s).map(a => a.texte);
-function versoDeCarte(p, numero, rarete, milieu, serie, num = null) {
+function versoDeCarte(p, rarete, milieu, serie, num = null) {
   const prim = positionLabel(p).split(' / ')[0];
   const vit = [];
   if (p.hgt) vit.push(['Taille', `${Math.floor(p.hgt / 12)}′${p.hgt % 12}″`]);
@@ -764,7 +763,7 @@ function versoDeCarte(p, numero, rarete, milieu, serie, num = null) {
   return `<div class="fc-face fc-verso cj-verso cs-${serie} ${couchee ? 'couchee' : SERIES[serie].dos || ''} tc-${rarete} ${dosDeLEpoque(p.s)} fc-cachee" aria-hidden="true">
     ${dosDeCarton(serie, rarete, couchee)}
     <div class="cjv-panneau">
-    <div class="cjv-tete"><span class="cjv-no" title="Numéro de la carte dans la série"><small aria-hidden="true">Nº</small>${numero}</span><span class="cjv-nom">${esc(p.n)}</span><span class="cjv-pos">${esc(POSTE_MOT[prim] || 'Joueur')}</span><span class="cjv-logo">${getTeamLogoHtml(p.t, 22, p)}</span></div>
+    <div class="cjv-tete"><span class="cjv-nom">${esc(p.n)}</span><span class="cjv-pos">${esc(POSTE_MOT[prim] || 'Joueur')}</span><span class="cjv-logo">${getTeamLogoHtml(p.t, 22, p)}</span></div>
     ${vit.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${vit.map(([k]) => `<th scope="col">${k}</th>`).join('')}</tr></thead><tbody><tr>${vit.map(([, v]) => `<td>${esc(v)}</td>`).join('')}</tr></tbody></table></div>` : ''}
     ${milieu}
     ${faits.map(f => `<p class="cjv-bio">${esc(f)}</p>`).join('')}

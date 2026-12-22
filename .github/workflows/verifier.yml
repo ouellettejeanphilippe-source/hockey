@@ -77,11 +77,14 @@ name: Vérifier
 #   essai_ecrans    le titre couché et à la tablette, Sur glace étroit, la bande du repêchage, le retour sur table
 #   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
+#   essai_glace_boutons Sur glace au téléphone : les boutons se placent, se redimensionnent, échangent leur action
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
 #   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
+#   essai_glace_travail Sur glace : le travail d'une image (rectangles, canevas neufs, pixels copiés), compté, jamais chronométré
 #   essai_glace_feuille Sur glace au doigt : la pause sans touches, les homonymes distincts, le bâton au pixel
 #   check_glace_feuille Sur glace : chaque but a son marqueur, la première étoile d'un gardien qui a volé le match
+#   check_passe         Sur glace au pouce figé : la passe menée là où il va, jamais dans son dos, l'entrée de zone sans hors-jeu
 #   essai_glace_ecran   Sur glace au doigt : rien ne cache le jeu (radar, reprise, punition, sommaire, nom du porteur)
 #   essai_glace_nom     Sur glace : le nom d'une seconde à la prise et au changement, jamais sur la rondelle, un filet, un gardien, un curseur
 #   essai_glace_but     Sur glace au doigt : le tableau aux écussons, la carte du marqueur, la reprise, les casquettes
@@ -254,6 +257,13 @@ jobs:
       - name: La feuille de match de Sur glace
         if: needs.terrain.outputs.rogue_seulement != 'true'
         run: node scripts/check_glace_feuille.mjs
+
+      # La passe au pouce figé (JP, 22 déc. 2026 : *les passes doivent aller où le joueur va*) : 24 matchs de l'humain simulé, son
+      # pouce immobile pendant le vol ; puis la passe réglée en travers et à contresens, et l'effet de la cote Passe. Six minutes.
+      - name: La passe menée là où il va
+        if: needs.terrain.outputs.rogue_seulement != 'true'
+        run: node scripts/check_passe.mjs
+
 
       # Le banc qui compte (V29, tranche 1) : les tables des pièces, le compte de tes signés, la marche et son
       # facteur, le produit borné par canal, le banc adverse des séries, puis chaque pièce en paires sur les mêmes
@@ -465,6 +475,10 @@ jobs:
       # geste fait son effet dans le moteur, ou son refus se sent. Quatre à cinq minutes.
       - name: Chaque toucher compte, Sur glace au doigt
         run: node scripts/essai_glace_doigt.mjs http://localhost:8000
+      # Les boutons où tu les veux (22 déc. 2026 ; JP : *boutons deplacables et peuvent changer d'action, redimensionnable*) :
+      # de vrais touchers placent, redimensionnent et échangent les ronds, debout et couché ; les limites tiennent. Trois minutes.
+      - name: Les boutons se placent, Sur glace au doigt
+        run: node scripts/essai_glace_boutons.mjs http://localhost:8000
 
       # Les sons de Sur glace au téléphone (19 déc. 2026 ; JP : *améliorer sfx*) : chaque coup rendu hors ligne, sa crête et sa
       # part d'énergie au-dessus de 300 Hz (ce qu'un haut-parleur de téléphone rend). Une quinzaine de secondes.
@@ -486,6 +500,10 @@ jobs:
       # sa pointe, au processeur ×1 puis ralenti ×4 et ×6 ; la saccade de sa vitesse à l'écran d'une image à l'autre. Une minute et demie.
       - name: Sur glace est fluide
         run: node scripts/essai_glace_fluide.mjs http://localhost:8000
+      # le travail d'une image (JP, 22 déc. 2026 : 60 images par seconde) : compté sur le même match semé, Pixels et Lisse,
+      # debout et couché. Des nombres, jamais des millisecondes. Une minute.
+      - name: Le travail d'une image, Sur glace
+        run: node scripts/essai_glace_travail.mjs http://localhost:8000
 
       # Ce qui est faux à l'écran de Sur glace, au doigt (la revue du 21 déc. 2026) : la pause parle au doigt (aucune touche de
       # clavier ni de manette), deux homonymes s'écrivent autrement (les Sedin, les Niedermayer), le bâton est au pixel. Une minute.
@@ -503,6 +521,14 @@ jobs:
       # Le but à la télé (JP, 22 déc. 2026) : la carte du marqueur sans rien couvrir, un toucher qui passe tout. Deux minutes.
       - name: Le but à la télé, Sur glace au doigt
         run: node scripts/essai_glace_but.mjs http://localhost:8000
+      # Les écussons de Sur glace gardent leurs proportions (JP, 22 déc. 2026 : *pas squish le logo dans le milieu*) : le centre,
+      # le chandail et les images, mesurés en pixels, debout, couché et le téléphone tourné. Trois à quatre minutes.
+      - name: Les écussons de Sur glace gardent leurs proportions
+        run: node scripts/essai_glace_ecussons.mjs http://localhost:8000
+      # Les joueurs plus gros sur la patinoire (JP, 22 déc. 2026) : la même taille en Pixels et en Lisse, la rondelle sur la
+      # palette, le gardien pas plus large que ce qu'il couvre. Une minute.
+      - name: La taille des joueurs de Sur glace
+        run: node scripts/essai_glace_grosseur.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:

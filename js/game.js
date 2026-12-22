@@ -1202,6 +1202,15 @@ async function boot() {
      * continuer, un mode, une partie. Recharger la page pendant qu'on joue
      * reste un rechargement — on retombe dans la partie, pas au menu.
      */
+    // UN MODE DONT LE MODULE N'ÉTAIT PAS VENU (`direHorsReseau`) : la page vient de se recharger pour lui, il s'ouvre.
+    let demande = null;
+    try { demande = JSON.parse(sessionStorage.getItem('cap82_mode')); sessionStorage.removeItem('cap82_mode'); } catch { /* stockage indisponible */ }
+    if (demande) {
+      const ctx = contexteDuMenu({ vierge: demande.vierge, enJeu: false }), m = ctx[demande.nom];
+      $('boot').style.display = 'none';
+      (m.ouvrir || m)();
+      return;
+    }
     let dejaVu = true, suite = null;
     try { dejaVu = sessionStorage.getItem('cap82_session') === '1'; suite = sessionStorage.getItem('cap82_apres'); } catch { /* stockage indisponible */ }
     // RECHARGER SANS RIEN À REPRENDRE (la revue du 21 déc. 2026 : rechargé en plein match rapide de Sur table, on tombait dans
@@ -1247,6 +1256,7 @@ async function continuerBoot(apres = null) {
   if (restored && restored.reprise) await restored.reprise();
   if (suite === 'nouvelle-saison') ouvrirNouvellePartie('SAISON');
   else if (suite === 'nouvelle-table') ouvrirNouvellePartie('TABLE');
+  else if (suite === 'rapide-table') { ouvrirNouvellePartie('TABLE'); (await chargerTable(suite)).jouerExhibition(); }
 }
 /*
  * LES RUNS DE L'ANCIEN ROGUE (V28, tranche 4 ; JP, 9 nov. 2026 : *les runs en cours perdues, les médailles et le cartable
@@ -1269,29 +1279,72 @@ function motDesVieillesRuns() {
  * l'écran restait noir ; le module, chargé au clic, n'était jamais venu). Un mot court, « Réessayer » et « Menu » ; le réseau
  * revenu, ça repart seul.
  */
-function ouvrirLeMode(charge, retour) {
+function ouvrirLeMode(nom, charger, ouvrir, { retour, vierge }) {
   fermerMenu();
-  charge().catch(() => {
-    document.getElementById('horsReseau')?.remove();
-    const el = document.createElement('div');
-    el.id = 'horsReseau'; el.className = 'hors-reseau'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'horsReseauMot');
-    el.innerHTML = `<p id="horsReseauMot"><b>Pas de réseau.</b> Ce mode ne s'est pas chargé.</p><small>Ça repart seul quand le réseau revient.</small>
-      <div class="hors-reseau-bas"><button type="button" class="btn" data-hr="menu">Menu</button><button type="button" class="btn go" data-hr="encore">Réessayer</button></div>`;
-    document.body.append(el);
-    const fin = () => { window.removeEventListener('online', encore); el.remove(); };
-    const encore = () => { fin(); ouvrirLeMode(charge, retour); };
-    window.addEventListener('online', encore, { once: true });
-    el.querySelector('[data-hr="encore"]').onclick = encore;
-    el.querySelector('[data-hr="menu"]').onclick = () => { fin(); retour(); };
-    el.querySelector('[data-hr="encore"]').focus({ preventScroll: true });
-  });
+  let venu = false;
+  charger().then(m => { venu = true; return ouvrir(m); }).catch(() => direHorsReseau(venu
+    ? { encore: () => ouvrirLeMode(nom, charger, ouvrir, { retour, vierge }), retour }
+    : { apres: ['cap82_mode', JSON.stringify({ nom, vierge })], retour }));
 }
+/*
+ * UN MODULE QUI N'EST PAS VENU NE REVIENT PLUS (22 déc. 2026) : le navigateur garde l'échec d'un `import()` jusqu'au prochain
+ * chargement de la page. « Réessayer » et le retour du réseau n'y faisaient rien ; il fallait recharger à la main. Alors la page
+ * se recharge, et le démarrage rouvre ce qu'on demandait (`apres` : la clé de session et sa valeur) ; mais seulement quand le
+ * serveur répond : hors réseau, recharger perdrait la page. (L'adresse du module avec un numéro au bout en ferait deux copies.)
+ * `encore` : le module est là, c'est une saison qui manque ; elle se redemande sur place.
+ */
+function direHorsReseau({ encore = null, apres = null, retour }) {
+  const vieux = document.getElementById('horsReseau');
+  if (vieux) vieux.fin();
+  const el = document.createElement('div');
+  el.id = 'horsReseau'; el.className = 'hors-reseau'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'horsReseauMot');
+  el.innerHTML = `<p id="horsReseauMot"><b>Pas de réseau.</b> Ce mode ne s'est pas chargé.</p><small role="status">Ça repart seul quand le réseau revient.</small>
+    <div class="hors-reseau-bas"><button type="button" class="btn" data-hr="menu">Menu</button><button type="button" class="btn go" data-hr="encore">Réessayer</button></div>`;
+  document.body.append(el);
+  const bouton = el.querySelector('[data-hr="encore"]'), mot = el.querySelector('small');
+  let occupe = false, revenu = false;
+  const fin = el.fin = () => { window.removeEventListener('online', auRetour); el.remove(); };
+  const essayer = async attentes => {
+    if (encore) { fin(); encore(); return; }
+    if (occupe) return;
+    occupe = true; revenu = false; mot.textContent = 'On réessaie…';
+    const repond = await leServeurRepond(attentes);
+    occupe = false;
+    if (!el.isConnected) return;   // « Menu » entre-temps
+    if (!repond && revenu) { auRetour(); return; }   // le réseau est revenu pendant l'essai
+    if (!repond) { mot.textContent = 'Toujours pas de réseau. Ça repart seul quand il revient.'; return; }
+    try { sessionStorage.setItem(...apres); } catch { /* sans stockage : la page neuve s'ouvre au menu */ }
+    location.reload();
+  };
+  const auRetour = () => { revenu = true; return essayer([0, 500, 1500, 4000]); };   // ms : le réseau se dit revenu un peu avant de répondre
+  window.addEventListener('online', auRetour);
+  bouton.onclick = () => essayer([0]);
+  el.querySelector('[data-hr="menu"]').onclick = () => { fin(); retour(); };
+  bouton.focus({ preventScroll: true });
+}
+/* Le serveur du jeu répond-il ? sw.js, que le travailleur de service ne garde jamais ; le numéro passe les autres caches. */
+async function leServeurRepond(attentes) {
+  for (const ms of attentes) {
+    if (ms) await new Promise(r => setTimeout(r, ms));
+    try { if ((await fetch(`sw.js?v=${Date.now()}`, { cache: 'no-store' })).ok) return true; } catch { /* pas encore */ }
+  }
+  return false;
+}
+/* Sur table (js/charge-table.js) : son module manque ; la partie se garde, et la page rechargée la reprend
+   (`suite` : `table`), ou relance le match rapide (`rapide-table`). */
+MT.absente = suite => {
+  if (document.getElementById('horsReseau')) return;   // un second rendu, le mot est déjà là
+  if (demarre) saveGame();
+  direHorsReseau({ apres: ['cap82_apres', suite], retour: () => afficherMenu(contexteDuMenu({ enJeu: false })) });
+};
 function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
   const ailleurs = (apres = null) => {
     if (!demarre) { fermerMenu(); continuerBoot(apres).catch(() => toast('Impossible de reprendre cette partie.', 'bad')); return; }
     try { sessionStorage.setItem('cap82_session', '1'); if (apres) sessionStorage.setItem('cap82_apres', apres); } catch { /* ignore */ }
     location.reload();
   };
+  const fini = () => afficherMenu(contexteDuMenu({ vierge, enJeu }));
+  const mode = (nom, charger, ouvrir) => () => ouvrirLeMode(nom, charger, ouvrir, { retour: fini, vierge });
   return {
     vierge, enJeu,
     continuer: () => { if (demarre) fermerMenu(); else ailleurs(); },
@@ -1305,21 +1358,21 @@ function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
     qr: { ouvrir: () => openModal('synchroQrModal') },
     // L'EXHIBITION (S78, js/exhibition.js) : aucune partie, on revient au menu en la fermant.
     // 1.0 (J3-6) : l'écran d'exhibition se charge au clic, pas avec le premier écran.
-    exhibition: () => { ouvrirLeMode(() => import('./exhibition.js').then(({ ouvrirExhibition }) => ouvrirExhibition(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
+    exhibition: mode('exhibition', () => import('./exhibition.js'), ({ ouvrirExhibition }) => ouvrirExhibition(ctxExhibition(fini))),
     // SUR GLACE (31 oct. 2026, js/sur-glace.js) : la physique à la manette, chargée au clic ; aucune partie, retour au menu.
-    glace: () => { ouvrirLeMode(() => import('./sur-glace.js').then(({ ouvrirSurGlace }) => ouvrirSurGlace(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
+    glace: mode('glace', () => import('./sur-glace.js'), ({ ouvrirSurGlace }) => ouvrirSurGlace(ctxExhibition(fini))),
     // LE MATCH À CARTES (10 déc. 2026, js/match-cartes.js) : un mode d'essai, chargé au clic ; aucune partie, retour au menu.
-    cartes: () => { ouvrirLeMode(() => import('./match-cartes.js').then(({ ouvrirMatchCartes }) => ouvrirMatchCartes(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
+    cartes: mode('cartes', () => import('./match-cartes.js'), ({ ouvrirMatchCartes }) => ouvrirMatchCartes(ctxExhibition(fini))),
     // LE ROGUE · BÊTA (V35, js/run-jeu.js) : la même saison au match à cartes, sa run à part (`cap82_beta`) ; retour au menu.
     beta: {
       enCours: (() => { try { const r = JSON.parse(localStorage.getItem('cap82_beta') || 'null'); return !!r && r.phase !== 'fin'; } catch { return false; } })(),
-      ouvrir: () => { ouvrirLeMode(() => import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ beta: true, onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
+      ouvrir: mode('beta', () => import('./run-jeu.js'), ({ ouvrirRun }) => ouvrirRun({ beta: true, onFerme: fini })),
     },
     // LE ROGUE (V30, js/run-jeu.js) : la saison dont tu es le DG, chargée à la demande, sans partie de l'index ; elle se referme sur le
     // Menu, sa run gardée (`cap82_run`). La dernière ligne de son carton : rien à la première visite (1.0, R8).
     rogue: {
       enCours: (() => { try { const r = JSON.parse(localStorage.getItem('cap82_run') || 'null'); return !!r && r.phase !== 'fin'; } catch { return false; } })(),
-      ouvrir: () => { ouvrirLeMode(() => import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
+      ouvrir: mode('rogue', () => import('./run-jeu.js'), ({ ouvrirRun }) => ouvrirRun({ onFerme: fini })),
       resume: () => {
         const m = lireMeta();
         return m.runs > 0 ? `${m.runs} run${m.runs > 1 ? 's' : ''} · 🏅 ${m.ecussons || 0}${m.coupes ? ` · 🏆 ${m.coupes}` : ''}` : '';
@@ -1397,7 +1450,7 @@ function setupEvents() {
   // L'exhibition ne passe PAS par le pied : elle n'applique rien, elle ouvre
   // un match. C'est un deuxième bouton, avec sa propre porte.
   const ex = $('npExhibition');
-  if (ex) ex.onclick = () => chargerTable().then(m => m.jouerExhibition());
+  if (ex) ex.onclick = () => chargerTable('rapide-table').then(m => m.jouerExhibition());
   /*
    * COMMENT ON JOUE, EN CINQ CARTES (S74). Pour un kid qui ouvre le jeu : la
    * boucle entière, une carte par étape, en plein écran — à lire, pas à
@@ -1977,7 +2030,7 @@ function ouvrirRegles() {
   if (!p) return;
   p.hidden = false;
   document.body.classList.add('regles-ouvertes');
-  chargerTable().then(m => m.remplirReglesDuPlateau());
+  chargerTable('').then(m => m.remplirReglesDuPlateau(), () => {});   // hors réseau, les règles s'ouvrent quand même, sans celles du plateau
   const b = p.querySelector('[data-retour]');
   if (b) b.focus({ preventScroll: true });
 }

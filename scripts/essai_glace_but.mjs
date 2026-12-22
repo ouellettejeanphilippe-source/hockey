@@ -124,6 +124,8 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
   exiger(`${ou} : le tableau tient dans sa boîte, 44 px de haut`, !T.deborde && T.h === 44 && T.w <= 240, `${T.w} × ${T.h}`);
   await phase(p, 'fete');
   await p.waitForTimeout(1500); await photo(p, `${ou}-fete`);
+  const pret = await p.evaluate(() => { const c = document.querySelector('.sg-but .carton'), t = document.elementFromPoint(innerWidth / 2, innerHeight * 0.8); return { phase: globalThis.__phases.at(-1).phase, haut: c ? c.getBoundingClientRect().height : 0, dessus: !!t && !!t.closest('.sg-but') }; });
+  exiger(`${ou} : pendant la célébration, la carte est déjà mise en page, sous la glace`, pret.phase === 'fete' && pret.haut > 50 && !pret.dessus, JSON.stringify(pret));
   const vue = await phase(p, 'carte');
   exiger(`${ou} : après la célébration, l'image recule`, vue);
   if (!vue) { await ctx.close(); continue; }

@@ -31,7 +31,8 @@ export const alertes = [];
 /*
  * Une pose : bassin [x,y,z], penche (avant), lacet (+ : épaules vers sa gauche), roulis (+ : vers sa droite), tete [lacet, tangage],
  * pieds [gauche, droit] : { p: le milieu de la lame [x,y,z], ext: pointe vers l'extérieur (rad), pique: pointe vers le bas, carre: roulis },
- * baton : { talon, vers (direction du talon vers le pommeau) | haut (le gant du haut), bas (part du manche où tient la main du bas), lame? }
+ * baton : { talon, vers (direction du talon vers le pommeau) | haut (le gant du haut), bas (part du manche où tient la main du bas), lame?,
+ * seule? : la main du bas lâche le manche ; où elle va, dans le repère du torse }
  */
 export function modele(P, nom = '', loin = -1) {   // loin : la jambe du fond (0 gauche, 1 droite), peinte plus foncée
   const corpsV = [], VB = []; let V = corpsV; const S = (v, mat, gr, k = 0, fam = gr) => V.push({ ...v, mat, gr, k, fam });
@@ -95,7 +96,7 @@ export function modele(P, nom = '', loin = -1) {   // loin : la jambe du fond (0
   S(boite(lerp(B.talon, fin, 0.5), mm, [0.135, 0.004, 0.03], 0.012), 'ruban', 'lameB');
   /* les bras et les gants */
   V = corpsV;
-  const g0 = add(pom, mul(d, 0.06)), g1 = plie ? lerp(pom, plie, Math.min(1, B.bas / 0.62)) : lerp(pom, B.talon, B.bas);
+  const g0 = add(pom, mul(d, 0.06)), g1 = B.seule ? add(b, app(Rt, B.seule)) : plie ? lerp(pom, plie, Math.min(1, B.bas / 0.62)) : lerp(pom, B.talon, B.bas);
   [[eps[0], g0, -1], [eps[1], g1, 1]].forEach(([e, m, c], i) => {
     const [co, ext] = ik(e, m, OS.bras, OS.avant, P.coudes?.[i] ? app(Rt, P.coudes[i]) : add(app(Rt, [c * 1, -0.45, -0.3]), [0, 0, -0.35]));
     if (ext > 1.03) alertes.push(`${nom} bras ${i ? 'D' : 'G'} trop court ${ext.toFixed(2)}`);

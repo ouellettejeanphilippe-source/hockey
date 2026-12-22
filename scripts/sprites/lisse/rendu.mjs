@@ -6,9 +6,9 @@
  *   node scripts/sprites/lisse/rendu.mjs foulee voir.png  dessine une planche de contrôle, une rangée par vue
  */
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
-import { modele, alertes, dot, norm } from './modele.mjs'; import { GESTES, CAPS } from './gestes.mjs'; import { png } from './images.mjs';
-import { MATIERES, INDICES, VUES, paletteLisse } from '../../../js/glace-lisse.js';
-const T = 320, SS = 1, ECH = 87, ANCRE = [160, 200], PLONGEE = 0.72;   // px par m ; les patins ; l'élévation de la caméra (rad)
+import { modele, alertes, dot, norm } from './modele.mjs'; import { GESTES, CAPS, SEIZE } from './gestes.mjs'; import { png } from './images.mjs';
+import { MATIERES, INDICES, VUES, VUES16, paletteLisse } from '../../../js/glace-lisse.js';
+const BORD = 40, T = 320 + 2 * BORD, SS = 1, ECH = 87, ANCRE = [160 + BORD, 200 + BORD], PLONGEE = 0.72;   // px par m ; les patins ; l'élévation de la caméra (rad)
 const N = T * SS, SE = Math.sin(PLONGEE), CE = Math.cos(PLONGEE), D = [0, CE, -SE], U = [0, SE, CE], LUM = norm([-0.55, -0.42, 0.8]);
 const DEHORS = 3.6 * SS / 2, DEDANS = 2.2 * SS / 2;   // demi-largeurs
 const IM = new Map([...MATIERES, ...MATIERES.map(n => n + ':loin')].map((n, i) => [n, i]));
@@ -96,26 +96,33 @@ function rendre(P, cap, nom) {
 function rogner(o) {
   let a = N, b = N, c = -1, d = -1;
   for (let k = 0; k < N * N; k++) if (o.corps[k]) { const x = k % N, y = k / N | 0; a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); }
+  if (o.haut) for (const p of [o.haut, o.bas]) { p[0] = Math.round((p[0] - BORD) * 10) / 10; p[1] = Math.round((p[1] - BORD) * 10) / 10; }   // la case du jeu fait 320 : le bord n'est là que pour ce qui en dépasse
   const w = c - a + 1, h = d - b + 1, px = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y + b) * N + x + a; px[y * w + x] = o.corps[k] | (o.devant && o.devant[k] ? 128 : 0); }
-  return { t: [a, b, w, h, ...(o.devant ? [...o.haut, ...o.bas] : [])], px };
+  return { t: [a - BORD, b - BORD, w, h, ...(o.devant ? [...o.haut, ...o.bas] : [])], px };
+}
+/* Les octets d'une image, par plages : ce qui se répète, puis combien de fois (une image pèse un cinquième de moins, et reste petite en mémoire). */
+function plages(px) {
+  const v = [], n = [];
+  for (let k = 0; k < px.length;) { let q = 1; while (k + q < px.length && q < 255 && px[k + q] === px[k]) q++; v.push(px[k]); n.push(q); k += q; }
+  return [Buffer.from(v), Buffer.from(n)];
 }
 const dessin = (P, v, nom) => rogner(rendre(P, CAPS[v] + (P.tourne || 0), nom + '-' + v));   // `tourne` : par terre, il est couché de travers
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [motif, voir] = process.argv.slice(2), re = new RegExp(motif || '.'), images = {}, pixels = [], rangs = VUES.map(() => []);
-  for (const [nom, pose] of Object.entries(GESTES)) for (const [r, v] of VUES.entries()) {
+  const [motif, voir] = process.argv.slice(2), re = new RegExp(motif || '.'), images = {}, valeurs = [], longueurs = [], rangs = VUES16.map(() => []);
+  for (const [nom, pose] of Object.entries(GESTES)) for (const v of SEIZE.test(nom) ? VUES16 : VUES) {
     if (!re.test(nom)) continue;
-    const i = dessin(pose(v), v, nom); images[nom + '-' + v] = i.t; pixels.push(i.px); rangs[r].push(i);
+    const i = dessin(pose(v), v, nom), [a, n] = plages(i.px); images[nom + '-' + v] = [a.length, ...i.t]; valeurs.push(a); longueurs.push(n); rangs[VUES16.indexOf(v)].push(i);
   }
   console.log([...new Set(alertes)].join(' | ') || 'aucune alerte');
   if (voir) {
-    const L = 190, H = 190, w = rangs[0].length * L, h = 8 * H, out = Buffer.alloc(w * h * 4, 255), P = paletteLisse({ bg: '#c8102e', epaule: '#ffffff', casque: '#c8102e', pantalon: '#1a2c66', seconde: '#192168' });
+    const L = 190, H = 190, w = rangs[0].length * L, h = rangs.filter(l => l.length).length * H, out = Buffer.alloc(w * h * 4, 255), P = paletteLisse({ bg: '#c8102e', epaule: '#ffffff', casque: '#c8102e', pantalon: '#1a2c66', seconde: '#192168' });
     for (let k = 0; k < w * h; k++) out.set([230, 238, 246, 255], k * 4);
-    rangs.forEach((l, r) => l.forEach((im, c) => { const [x0, y0, W, HH, ...g] = im.t; for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const v = im.px[y * W + x] & 127, X = c * L + x + x0 - 65, Y = r * H + y + y0 - 56; if (!v || X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = (Y * w + X) * 4, A = P[v * 4 + 3] / 255; for (let a = 0; a < 3; a++) out[q + a] = P[v * 4 + a] * A + out[q + a] * (1 - A); } }));
+    rangs.filter(l => l.length).forEach((l, r) => l.forEach((im, c) => { const [x0, y0, W, HH, ...g] = im.t; for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const v = im.px[y * W + x] & 127, X = c * L + x + x0 - 65, Y = r * H + y + y0 - 56; if (!v || X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = (Y * w + X) * 4, A = P[v * 4 + 3] / 255; for (let a = 0; a < 3; a++) out[q + a] = P[v * 4 + a] * A + out[q + a] * (1 - A); } }));
     fs.writeFileSync(voir, png(w, h, out));
   } else {
     const t = Buffer.from(JSON.stringify(images)), n = Buffer.alloc(4); n.writeUInt32LE(t.length);
-    const brut = Buffer.concat([n, t, ...pixels]), gz = zlib.gzipSync(brut, { level: 9 });
+    const brut = Buffer.concat([n, t, ...valeurs, ...longueurs]), gz = zlib.gzipSync(brut, { level: 9 });
     fs.writeFileSync(new URL('../../../data/glace-lisse.bin', import.meta.url), gz);
     console.log(Object.keys(images).length, 'images', Math.round(brut.length / 1024), 'Ko dépliées', Math.round(gz.length / 1024), 'Ko');
   }

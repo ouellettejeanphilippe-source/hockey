@@ -2,8 +2,8 @@
  * SUR GLACE : LE DESSIN LISSE (22 déc. 2026, un essai ; JP : « Essaie b », « je préfère que ça jure et que ça anime clair »).
  * Ce que le réglage « Dessin des joueurs : Lisse » doit tenir, sans navigateur :
  *
- *   1. chaque geste que l'écran peut demander (les poses de `poseDe`, lues dans js/sur-glace.js) a son image dans les huit
- *      vues, droitier et gaucher ; un geste neuf qu'on n'a pas dessiné fait échouer ;
+ *   1. chaque geste que l'écran peut demander (les poses de `poseDe`, lues dans js/sur-glace.js) a son image dans toutes ses
+ *      vues (seize pour ce qui patine, huit pour le reste), droitier et gaucher ; un geste neuf qu'on n'a pas dessiné fait échouer ;
  *   2. dans un vrai match des clones, le vrai `poseDe` et le vrai moteur : jamais une image absente, et l'état n'est pas touché ;
  *   3. l'image du contact tombe à l'instant où la rondelle part, et la lame dessinée suit celle du moteur ;
  *   4. la foulée avance avec celle du moteur, dans l'ordre, sans sauter ;
@@ -15,20 +15,21 @@ import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, lame, parametresDuPatineur, parametresDuGardien, BATON, ECHEC } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { lirePlanches, imageLisse, paletteLisse, tenueLisse, VUES, TEMPS, MATIERES, INDICES } from '../js/glace-lisse.js';
+import { lirePlanches, imageLisse, paletteLisse, tenueLisse, VUES, VUES16, TEMPS, MATIERES, INDICES } from '../js/glace-lisse.js';
 import { choixDeLAffiche } from '../js/sur-glace.js';
 import { TEAM_COLORS, getTeamBand } from '../js/logos.js';
+import { SEIZE } from './sprites/lisse/gestes.mjs';
 
 const lire = f => fs.readFileSync(new URL(`../${f}`, import.meta.url));
 const ecran = lire('js/sur-glace.js').toString('utf8').replace(/\r\n/g, '\n');
 const planches = await lirePlanches(new Response(lire('data/glace-lisse.bin')));
-const sans = nom => VUES.filter(v => !planches.has(`${nom}-${v}`));
+const sans = nom => (SEIZE.test(nom) ? VUES16 : VUES).filter(v => !planches.has(`${nom}-${v}`));
 
 /* ---------- 1. chaque pose a son image ---------- */
 const debut = ecran.indexOf('\nfunction poseDe('), texte = ecran.slice(debut, ecran.indexOf('\n}\n', debut) + 3);
 const POSES = {   // le geste, ses temps, l'image attendue
-  repos: [[''], /^repos/], glisse: [[''], /^glisse/], patin: [[1, 2, 3, 4, 5, 6, 7, 8], /^foulee/], virage: [['D', 'G'].flatMap(c => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => c + k)), /^virage/],
-  freinage: [[1, 2, 3], /^freine/], charge: [[1, 2, 3], /^charge/], tir: [[1, 2, 3], /^poignet/], frappe: [[1, 2, 3], /^frappe/], passe: [[''], /^passe/], recoit: [[1, 2], /^recoit/],
+  repos: [[''], /^repos/], glisse: [[''], /^glisse/], patin: [[1, 2, 3, 4, 5, 6, 7, 8], /^(foulee|depart|mi)/], virage: [['D', 'G'].flatMap(c => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => c + k)), /^(virage|mi)/],
+  freinage: [[1, 2, 3], /^frein[eG]/], charge: [[1, 2, 3], /^charge/], tir: [[1, 2, 3], /^poignet/], frappe: [[1, 2, 3], /^frappe/], passe: [[''], /^passe/], recoit: [[1, 2], /^recoit/],
   epaule: [[1, 2, 3], /^epaule/], echec: [[''], /^epaule/], tombe: [[1], /^(tombe|couche)/], chute: [[''], /^(tombe|couche)/], releve: [[''], /^(tombe|releve)/], leve: [[1], /^releve/],
   harpon: [[''], /^harpon/], protege: [[''], /^protege/], fete: [[''], /^fete/],
 };
@@ -39,12 +40,12 @@ const patineur = (o = {}) => ({ id: 'x', equipe: 'A', x: 0, y: 0, vx: 5, vy: 0, 
 const trous = [], detours = [];
 let combien = 0;
 for (const [geste, [temps, attendu]] of Object.entries(POSES)) for (const k of temps) for (const main of [1, -1]) for (const age of [0, 60, 150, 300]) {
-  const { nom } = imageLisse(patineur({ main, auSol: /tombe|chute/.test(geste) ? 1 : geste === 'releve' ? 0.2 : 0 }), geste + k, 1000 + age, BATON.charge);
+  const { nom } = imageLisse(patineur({ main, vx: geste === 'repos' ? 0.2 : 5, auSol: /tombe|chute/.test(geste) ? 1 : geste === 'releve' ? 0.2 : 0 }), geste + k, 1000 + age, BATON.charge);
   combien++;
   if (sans(nom).length) trous.push(`${geste}${k} → ${nom} (${sans(nom).join(' ')})`);
   if (!attendu.test(nom)) detours.push(`${geste}${k} → ${nom}`);
 }
-exiger('chaque geste a son image dans les huit vues, gaucher et droitier', !trous.length, trous.slice(0, 4).join(', ') || `${combien} cas, ${planches.size} images`);
+exiger('chaque geste a son image dans toutes ses vues, gaucher et droitier', !trous.length, trous.slice(0, 4).join(', ') || `${combien} cas, ${planches.size} images`);
 exiger('chaque geste prend SON dessin, jamais le repos à sa place', !detours.length, detours.slice(0, 4).join(', '));
 {   // les dos de la reprise : l'écran n'y garde ni foulée, ni animation
   const nus = Object.entries(POSES).flatMap(([g, [t]]) => t.map(k => imageLisse({ vx: 3, vy: 0, cap: 0, lat: 0.4, cote: 1, auSol: 0, couche: 0, charge: 0 }, g + k, 5000, BATON.charge).nom)).filter(n => sans(n).length);
@@ -84,11 +85,11 @@ for (let k = 0; k < 60 * 240 && !e.match.fini; k++) {
     if (JSON.stringify(s) !== avant) ecrit = nom;
     vus[nom.replace(/\d+$/, '')] = (vus[nom.replace(/\d+$/, '')] || 0) + 1;
     if (sans(nom).length) manque.add(`${pose} → ${nom}`);
-    for (const [f, o] of coups) if ((s === f || s === o) && !s.auSol) { lus++; if (!(s === o ? /^encaisse0/ : /^epaule1|^encaisse0/).test(nom)) fautesDeCoup.push(nom); } else if (s === o) { lus++; if (!/^(tombe|couche|releve)/.test(nom)) fautesDeCoup.push(nom); }
-    { const c = /^virage/.test(nom); if (s.courbe && s.courbe.c !== c) { if (k - s.courbe.k < 4 && /^(virage|foulee|revers|glisse)/.test(nom) && s.courbe.libre && /^(virage|foulee|revers|glisse)/.test(s.courbe.nom)) hesite.push(`${s.courbe.nom} → ${nom}`); s.courbe = { c, k, nom, libre: /^(virage|foulee|revers|glisse)/.test(s.courbe.nom) }; } else s.courbe = { c, k: s.courbe ? s.courbe.k : k, nom, libre: s.courbe?.libre }; }
+    for (const [f, o] of coups) if ((s === f || s === o) && !s.auSol) { lus++; if (!(s === o ? /^encaisse0/ : /^epaule2|^encaisse0/).test(nom)) fautesDeCoup.push(nom); } else if (s === o) { lus++; if (!/^(tombe|couche|releve)/.test(nom)) fautesDeCoup.push(nom); }
+    { const c = /^(virage|mi)/.test(nom); if (s.courbe && s.courbe.c !== c) { if (k - s.courbe.k < 4 && /^(virage|foulee|revers|glisse)/.test(nom) && s.courbe.libre && /^(virage|foulee|revers|glisse)/.test(s.courbe.nom)) hesite.push(`${s.courbe.nom} → ${nom}`); s.courbe = { c, k, nom, libre: /^(virage|foulee|revers|glisse)/.test(s.courbe.nom) }; } else s.courbe = { c, k: s.courbe ? s.courbe.k : k, nom, libre: s.courbe?.libre }; }
     if (s.tirVu) { s.tirVu = false; if (/^(tir|frappe)/.test(pose)) contacts.push(nom); }
     const u = /^foulee(\d+)$/.exec(nom), d = u && s.dernierPas;
-    if (d && d.k === k - 1 && /^patin/.test(pose)) { const pas = (Number(u[1]) - d.u + 16) % 16; if (pas > 2) sauts.push(`${d.u} → ${u[1]}`); }
+    if (d && d.k === k - 1 && /^patin/.test(pose)) { const pas = (Number(u[1]) - d.u + 24) % 24; if (pas > 2) sauts.push(`${d.u} → ${u[1]}`); }
     s.dernierPas = u && /^patin/.test(pose) ? { u: Number(u[1]), k } : null;
   }
   coups.length = 0;
@@ -96,10 +97,10 @@ for (let k = 0; k < 60 * 240 && !e.match.fini; k++) {
 exiger('un vrai match : jamais une image absente', !manque.size, [...manque].slice(0, 4).join(', ') || Object.entries(vus).map(([n, c]) => `${n} ${c}`).join(' · '));
 exiger('le dessin n\'écrit rien dans l\'état du match', !ecrit, ecrit);
 exiger('à l\'instant où la rondelle part, l\'image est celle du contact', contacts.length > 5 && contacts.every(n => n === 'frappe0' || n === 'poignet0'), `${contacts.length} tirs sur ${tirs} : ${[...new Set(contacts)].join(' ')}`);
-exiger('la foulée passe ses seize images dans l\'ordre, au pas du moteur', !sauts.length, sauts.slice(0, 5).join(', '));
+exiger('la foulée passe ses vingt-quatre images dans l\'ordre, au pas du moteur', !sauts.length, sauts.slice(0, 5).join(', '));
 exiger('au contact d\'une mise en échec, l\'un frappe de l\'épaule, l\'autre encaisse ou tombe', lus > 5 && !fautesDeCoup.length, `${lus} dessins lus ${[...new Set(fautesDeCoup)].slice(0, 5).join(' ')}`);
 exiger('il ne se couche pas dans un virage pour une image ou deux quand le moteur hésite', !hesite.length, `${hesite.length} : ${hesite.slice(0, 4).join(', ')}`);
-const libres = ['foulee0', 'foulee8', 'glisse0', 'repos0', 'frappe0', 'poignet0', 'passe0', 'recoit1', 'protege0', 'freine1', 'virageD3', 'recule2', 'revers2'];
+const libres = ['foulee0', 'foulee12', 'depart2', 'glisse0', 'repos0', 'frappe0', 'poignet0', 'passe0', 'recoit2', 'protege0', 'freine1', 'freinG2', 'virageD3', 'miG2', 'recule2', 'revers2'];
 const colles = libres.filter(n => VUES.some(v => !planches.get(`${n}-${v}`)?.gants));
 exiger('avec la rondelle et au contact, le bâton va des gants à la lame du moteur (l\'élan et le suivi la lèvent)', !colles.length, colles.join(' '));
 { const s = { x: 3, y: 4, cap: 1, av: 1.2, lat: 0.5 }, l = lame(s); exiger('la lame demandée est celle du moteur', /lame: lame\(s\)/.test(ecran) && Number.isFinite(l.x)); }
@@ -113,7 +114,7 @@ exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', 
   const ternes = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }; return [o, { ...o, bg: '#f4f4f4', club: b.bg }].filter(c => { const t = tenueLisse(c); return ecart(rvb(t.chandail), rvb(t.blanc)) < 0.2 || Object.values(t).some(h => !/^#[0-9a-f]{6}$/i.test(h)); }).map(c => code + (c.club ? ' blanc' : '')); });
   /* La part de clair dans la tenue, vue par vue : le blanc et ce qui en est proche. Au-dessus de la moitié de celle du chandail blanc, le foncé se confond avec lui. */
   const compte = Object.fromEntries(VUES.map(v => [v, {}]));
-  for (const [nom, im] of planches) if (/^(foulee|virage|glisse0|repos)/.test(nom)) { const c = compte[nom.split('-')[1]]; for (const x of im.px) { const i = x & 127; if (i && i <= MATIERES.length * 6) { const m = MATIERES[Math.floor((i - 1) / 3) % MATIERES.length]; c[m] = (c[m] || 0) + 1; } } }
+  for (const [nom, im] of planches) if (/^(foulee|virage|glisse0|repos)/.test(nom)) { const c = compte[nom.split('-')[1]]; if (!c) continue; for (let r = 0; r < im.v.length; r++) { const i = im.v[r] & 127; if (i && i <= MATIERES.length * 6) { const m = MATIERES[Math.floor((i - 1) / 3) % MATIERES.length]; c[m] = (c[m] || 0) + im.n[r]; } } }
   const clair = (t, v) => { let a = 0, n = 0; for (const m in t) { const c = compte[v][m] || 0; n += c; if (ecart(rvb(t[m]), [246, 245, 242]) < 0.36) a += c; } return a / n; };
   const parts = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }, f = tenueLisse(o), w = tenueLisse({ ...o, bg: '#f4f4f4', club: b.bg }); return VUES.map(v => ({ code, v, f: clair(f, v), b: compte[v].blanc / Object.keys(f).reduce((a, m) => a + (compte[v][m] || 0), 0), r: clair(f, v) / clair(w, v) })); }).sort((a, b) => b.r - a.r);
   exiger('au foncé, la part de clair reste sous la moitié de celle du blanc, dans les huit vues', parts.length === Object.keys(TEAM_COLORS).length * 8 && parts[0].r < 1 / 2, `au pire ${parts[0].code} en ${parts[0].v} : ${Math.round(parts[0].f * 100)} % de clair, ${Math.round(parts[0].r * 100)} % de celui du blanc`);

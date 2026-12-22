@@ -88,6 +88,10 @@ exiger(`le carton : ${PLAFOND_COULEURS_CARTON} couleurs de ses séries au plus, 
   `${carton.couleurs} couleurs · ${carton.tailles} tailles · ${carton.rayons} rayons`);
 exiger(`le plateau : ${PLAFOND_TAILLES_PLATEAU} tailles bornées en px au plus (elles suivent la case), aucune couleur ni rayon en px`, plateau.tailles <= PLAFOND_TAILLES_PLATEAU && !plateau.couleurs && !plateau.rayons,
   `${plateau.tailles} tailles · ${plateau.couleurs} couleurs · ${plateau.rayons} rayons`);
+// La carte imprime sa saison, seule, dans chaque série : aucun numéro (JP, 22 déc. 2026 : « L'enlever »), et aucune série ne cache la saison.
+const gabarits = ['cartes.js', 'fiche.js', 'repechage.js'].map(f => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')).join('\n');
+const cachees = [...src.matchAll(/^(\.cs-\w+) \.carton-imprime[^{]*span[^{]*\{[^}]*(?:display: none|visibility: hidden)/gm)].map(m => m[1]);
+exiger('une carte imprime sa saison, jamais un numéro', !/Nº|N°/.test(gabarits) && !cachees.length, cachees.join(' ') || 'aucune série ne la cache');
 /*
  * 3. AUCUNE VARIABLE QUI N'EXISTE PAS (oct. 2026 : `var(--texte, inherit)` dans un `font:` annulait la déclaration entière —
  * un `inherit` en repli n'est pas valide dans un raccourci — et la valeur d'une barre tombait dans la police par défaut).

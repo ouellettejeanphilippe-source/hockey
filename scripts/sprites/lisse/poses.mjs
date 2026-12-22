@@ -46,6 +46,8 @@ export function foulee(u, vue) {
     baton: { talon: [V.talon[0] - 0.12 * r, V.talon[1] + 0.07 * r, 0.03], pom: [V.pom[0] - 0.07 * r, V.pom[1] + 0.02 * r, V.pom[2] - 0.02 * c2], bas: 0.33, ferme: V.ferme + 0.2 * r },
   };
 }
+/* Les huit vues d'entre deux (`ESE`, `SSE`…) : la moyenne de leurs voisines. */
+const TOUR = ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'];
 /* LE FRAPPÉ, en sept poses clés. L'épaule gauche vers le but, la poitrine vers la rondelle (à sa droite). `mur` : où pointe le bout de la lame. */
 const L = 1.16, C = (bassin, penche, lacet, lacetBassin, tete, g, d, talon, haut, bas, lame, coudes, plie = [0, 0, 0]) => {
   const v = haut.map((x, i) => x - talon[i]), n = Math.hypot(...v), vers = v.map(x => x / n);
@@ -62,6 +64,7 @@ const CLES = [
   /* 6 suivi haut*/ C([-0.06, 0.2, 0.79], 0.34, 0.55, 0.45, [-0.1, 0], [-0.12, 0.44, 0, 0.2, 0], [0.16, -0.5, 0.08, 0.55, 0.65], [0.02, 1.0, 1.7], [-0.16, 0.42, 1.06], 0.38, [-0.4, -0.3, 1], SUIVI),
 ];
 const mel = (f, ...o) => Array.isArray(o[0]) ? o[0].map((_, i) => mel(f, ...o.map(x => x[i]))) : typeof o[0] === 'object' ? Object.fromEntries(Object.keys(o[0]).map(k => [k, mel(f, ...o.map(x => x[k]))])) : f(...o);
+TOUR.forEach((a, i) => { const b = TOUR[(i + 1) % 8]; VUE[a.length < b.length ? a + b : b + a] = mel((x, y) => (x + y) / 2, VUE[a], VUE[b]); });
 export function tir(s) {
   const i = Math.min(5, Math.floor(s)), t = s - i, k = j => CLES[Math.max(0, Math.min(6, j))];
   const P = mel((a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3), k(i - 1), k(i), k(i + 1), k(i + 2));
