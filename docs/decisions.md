@@ -5649,3 +5649,18 @@ JP, au téléphone, sur la première version (il n'avait pas encore vu les corre
 - **Pas tous pareils.** Le numéro du patineur décale son repos et choisit sa fête. Le dessin seulement : rien n'est tiré au hasard, et la foulée suit toujours celle du moteur.
 - **Le poids.** 2,7 Mo, chargés seulement en Lisse. Les images restent en plages et ne se déplient qu'à la teinte ; les images teintes se gardent jusqu'à 64 Mo, la plus vieille part la première. À 32, le match en jetait pour les refaire : 86 par seconde, contre 19 à 64 et 16 à 96 (mesuré sur des matchs entre clones, écran de téléphone).
 - **Le harpon à une main** (`pique`) est dessiné, aucun geste du moteur ne l'appelle encore.
+
+## Sur glace : le bâton qui va chercher la rondelle (22 déc. 2026, décision de JP)
+
+**Ce que JP a dit.** Sa plainte : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Il a répondu « oui » au bâton qui va chercher la rondelle à la prise : c'est ce qu'il voulait. L'aimant essayé dans #689 en est sorti (il déviait de 1 cm et coûtait des passes de l'IA dans l'enclave).
+
+**Ce qui est fait, au dessin seulement** (js/sur-glace.js `lameVue`, `CHERCHE`). À la prise, la rondelle est souvent à 1,9 ou 2,3 m de la lame, et le ressort de la lame la ramène en environ 0,3 s : on la voyait glisser vers un bâton immobile. Maintenant, la lame dessinée va vers elle en 0,1 s, puis la ramène avec elle. Ça vaut en Pixels et en Lisse, pour les deux clubs, pour une passe reçue et une rondelle libre. Le geste reste dans des limites :
+- **la portée** : la lame va à 1,3 m du corps au plus, le bras tendu (au repos, elle est à 1 m) ; à 1,6 m, Lisse dessinait un bâton deux fois plus long ;
+- **le dos** : derrière lui, elle va de côté, et la rondelle finit la route ;
+- **les exclusions** : rien pour un joueur au sol ni au sifflet. Les gardiens ne portent jamais la rondelle dans le moteur ;
+- **l'arrêt** : dès qu'il passe ou tire, la rondelle n'est plus à lui, et le geste s'arrête net ;
+- **la pose** : pendant le geste, la pose de réception, dont le bâton est figé dans l'image, cède la place à la foulée, au bâton tracé.
+
+Le moteur n'en sait rien : `js/physique.js` n'est pas touché.
+
+**Le choix de l'assistant** : la durée (0,1 s pour aller), la portée de 1,3 m, l'arc permis de 1,75 rad de chaque côté du cap.
