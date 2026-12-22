@@ -79,7 +79,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
   - [x] **La pièce reste ouverte** : patiner une autre pièce ne ferme plus la première, un geste d'action d'une autre la ferme ; la tuile, la ligne, les règles suivent ; l'IA ne joue pas autrement — `check_tour`, `essai_tour`.
   - [ ] **Éclair par défaut au tournoi**, Complet au choix et gardé ; le classement, les séries et le fil tiennent ; la durée d'un Éclair en touchers.
   - [ ] **Les lancers : trois réglages, 14 tours gardés** ; remesuré par niveau, Recrue comprise, et avec un robot côté humain.
-  - [x] **Une période plus longue en Éclair : 24 tours** (JP, 22 déc., sur carte ; §VERSION) : la longueur appartient au match (14 en Complet), le tournoi la garde, un tournoi d'avant finit à 14 ; la Recrue ne lance jamais dans 8,5 % des matchs au lieu de 24 %, mais moins de 3 fois dans un sur deux - `check_longueur`.
+  - [x] **Une période plus longue en Éclair : 24 tours** (JP, 22 déc., sur carte ; 4.326.0) : la longueur appartient au match (14 en Complet), le tournoi la garde, un tournoi d'avant finit à 14 ; la Recrue ne lance jamais dans 8,5 % des matchs au lieu de 24 %, mais moins de 3 fois dans un sur deux - `check_longueur`.
   - [ ] **Une récompense parmi trois entre deux matchs** (le fil V38 repris de `claude/v38-fil-code`) : la maquette de l'écran du choix et ce que fait l'adversaire, d'abord.
 
 ## Refonte · V36, la banque de cartes (JP, 18 déc. : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*)
