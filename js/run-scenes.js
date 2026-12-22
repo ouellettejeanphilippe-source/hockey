@@ -45,7 +45,7 @@ import {
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
-  porteurChezToi, missionDuMoment, INVITES, inviteDe, renfortDu, budgetDuQuart,
+  porteurChezToi, tonDuRang, cartesDUnePochette, missionDuMoment, INVITES, inviteDe, renfortDu, budgetDuQuart,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU, REGLE } from './combat.js';
@@ -218,8 +218,8 @@ export function sceneRepechage(S, V) {
   const R = S.R, rep = R.rep, debut = rep.debut || 0, tous = vestiaireDuRepechage(S), { choisi, grille } = vestiaireVu(S, V, tous.filter(x => x.tient), 'budget', true);
   const n = { F: 0, D: 0, G: 0 }, miens = effectifDe(S);
   for (const p of miens) n[groupeDe(p)]++;
-  return `${entete('Le repêchage', `Tour ${rep.tour - debut + 1} de ${23 - debut}`, `<span class="rn-cible"><b>${money(Math.max(0, R.plafond - RUN.ESPACE - masseDe(S)))}</b><small>À dépenser</small></span>`)}${comptoir('repechage',
-    `<div class="rn-plaque">${rep.secours ? '' : logo(rep.club.t, 46, rep.club)}<div class="rn-nom">${rep.secours ? 'Les joueurs autonomes' : esc(clubMot(rep.club))}<small>Ce tour : ${money(Math.max(0, budgetDuTour(S)))} au plus</small></div></div>${grille}`,
+  return `${entete('Le repêchage', `Tour ${rep.tour - debut + 1} de ${23 - debut}`, `<span class="rn-cible"><b>${money(Math.max(0, budgetDuTour(S)))}</b><small>ce tour, au plus</small></span>`)}${comptoir('repechage',
+    `<div class="rn-plaque">${rep.secours ? '' : logo(rep.club.t, 46, rep.club)}<div class="rn-nom">${rep.secours ? 'Les joueurs autonomes' : esc(clubMot(rep.club))}</div></div>${grille}`,
     `${leChoisi(S, choisi, 'Personne ici ne tient dans le budget de ce tour. Relance la roulette.')}
     ${inviteDe(['repechage'], V.carnet || []) ? inviteHtml(S, 'repechage') : `<section class="rn-panneau rn-tonclub">${R.banc.length ? `<div class="rn-enlignes">${bancEnLignes(S)}</div>` : ''}<div class="rn-k">Ton club${R.imposes.length ? ` · ${R.imposes.length} ${R.depart ? `fournis par ${esc(clubMot(R.depart))}` : 'de ton cartable'}` : ''}</div>
       ${miens.length ? [['F', 'Avants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([g, mot]) => `<div class="rn-t"><span class="rn-gris">${mot} ${n[g]} ·</span> ${miens.filter(p => groupeDe(p) === g).map(p => esc(court(p))).join(', ') || '—'}</div>`).join('') : '<div class="rn-t rn-gris">Ton cartable est vide : cette run, tu repêches tout ton club.</div>'}</section>`}`)}
@@ -814,7 +814,7 @@ function nouvelles(S) {
   return lignes.join('');
 }
 /* Le % d'arrêts d'un de tes gardiens : chez toi dès cinq départs, sinon celui de sa carte (dit « carte »). */
-const arretsChezToi = (S, g) => { const x = S.R.stats[getPlayerKey(g)] || []; return (x[STATS_G.D] || 0) >= 5 && x[STATS_G.TR] ? pct3(1 - (x[STATS_G.BC] || 0) / x[STATS_G.TR]) : `${pct3(g.sv || 0)} carte`; };
+const arretsChezToi = (S, g) => { const x = S.R.stats[getPlayerKey(g)] || []; return (x[STATS_G.D] || 0) >= 5 && x[STATS_G.TR] ? pct3(1 - (x[STATS_G.BC] || 0) / x[STATS_G.TR]) : `${coteDe(S, g) ? `${coteDe(S, g)} sur 20 · ` : ''}${pct3(g.sv || 0)} sa saison`; };
 /*
  * DEVANT LE FILET : tes deux gardiens, deux boutons ; chacun son % d'arrêts, sa fiche chez toi, et POURQUOI le reposer ou
  * non — ses départs de suite et le départ où il s'use, ses jambes s'il l'est déjà (`etatDuFilet`, js/run.js : ce que le moteur
@@ -974,7 +974,8 @@ export function sceneMatchVu(S, V) {
 export function sceneResultat(S, V) {
   const R = S.R, a = R.apres, serie = a.sorte === 'serie', X = R.series, M = dernierMatch(S), F = R.ligue.fiches[0];
   const autres = (a.autres || []).slice(0, 10).map(m => `<div><span>${logoNo(S, m.a, 16)} ${nomDuClubNo(S, m.a)}</span><b>${m.gfA}-${m.gfB}${m.ot ? ' P' : ''}</b><span>${nomDuClubNo(S, m.b)} ${logoNo(S, m.b, 16)}</span></div>`).join('');
-  const rang = a.rang ? `<div class="rn-cellules"><div><b>${rangTxt(a.rang[0])}</b><small>Hier</small></div><div><b class="${a.rang[1] < a.rang[0] ? 'rn-vert' : a.rang[1] > a.rang[0] ? 'rn-rg' : ''}">${rangTxt(a.rang[1])}</b><small>Ce soir</small></div><div><b>${ficheMot(F)}</b><small>Ta fiche</small></div></div>` : '';
+  const ton = { vert: 'rn-vert', rouge: 'rn-rg' }[tonDuRang(a.rang, a.gagne)] || '';
+  const rang = a.rang ? `<div class="rn-cellules"><div><b>${a.rang[0] == null ? '—' : rangTxt(a.rang[0])}</b><small>Hier</small></div><div><b class="${ton}">${rangTxt(a.rang[1])}</b><small>Ce soir</small></div><div><b>${ficheMot(F)}</b><small>Ta fiche</small></div></div>` : '';
   const laSerie = serie ? `<div class="rn-t"><b>La série : ${X.moi.w}-${X.moi.l}</b> <span class="rn-gris">· ${R.fin ? (R.fin.coupe ? 'la Coupe est à toi.' : 'la saison s\'arrête ici.') : 'quatre victoires pour passer.'}</span></div>` : '';
   const pieces = a.pieces.length ? `<div class="rn-k">Ton banc ce soir</div>${banc(S, { joue: a.pieces })}<div class="rn-t">${a.pieces.map(k => `<span class="rn-vert">${esc(PIECES[k].nom)}</span> <span class="rn-gris">· ${ligneCourte(S, k).replace('<br>', ' · ')}</span>`).join('<br>')}</div>` : '';
   // Tes cartes de ce soir (la bêta) : chacune dit ce qu'elle a donné, un but en vert, rien en gris ; celles qui ont marqué d'abord.
@@ -1145,12 +1146,14 @@ export function sceneMarche(S, V) {
  * ce qu'elles donnent ; toucher l'une la paie et l'ouvre. Ton côté : ce qu'est une pochette, ton plafond (ce qu'on y signe doit
  * tenir dans ton espace). Sans rail, comme la pochette qu'on y ouvre : d'ici à « Signer », rien ne saute.
  */
+/* Les cartes que la prochaine pochette tirera : trois, une de plus après un duel gagné (`R.bonus.plus`, js/collection.js `tirerLesCartes`). */
+const cartesDeLaProchaine = R => { const n = cartesDUnePochette(R); return `${['', 'une', 'deux', 'trois', 'quatre', 'cinq'][n] || n} cartes`; };
 export function sceneEtal(S) {
   const R = S.R;
   const pochette = (cle, quoi) => { const prix = prixDeLaPochette(S, cle), prise = !R.cartes && R.quart.pochettes.includes(cle), ok = pochetteLibre(S, cle); return `<button type="button" data-a="pochette" data-v="${cle}"${ok ? '' : ' disabled'}>${scellee(cle)}<span class="rn-prix${ok ? '' : ' rn-non'}">${prise ? 'Ouverte ce quart' : `<i class="rn-piece"></i>${prix}`}</span><p>${quoi}${!prise && R.jetons < prix ? `<br><span class="rn-rg">Il te manque ${prix - R.jetons}</span>` : ''}</p></button>`; };
   return `${hud(S, { titre: 'Les pochettes', petit: `Quart ${ROMAINS[R.quart.n]}` })}${comptoir('etal',
-    `<section class="rn-panneau"><div class="rn-t">${R.cartes ? 'Des joueurs et des cartes : tu signes un joueur au plus, et tu gardes les cartes que tu veux.<br><span class="rn-gris">Sans limite ; chaque pochette du quart coûte plus cher que la précédente.</span>' : 'Une pochette s\'ouvre comme une porte : tu y signes un joueur, ou aucun.<br><span class="rn-gris">Une de chaque par quart.</span>'}</div></section>
-      <div class="rn-etal rn-deux">${pochette('j:bronze', R.cartes ? 'Deux joueurs et trois cartes' : 'Trois joueurs au hasard')}${pochette('j:epoque', R.cartes ? 'Un pilier ou mieux, et trois cartes plus rares' : 'Un pilier ou mieux, d\'une époque au hasard')}</div>`,
+    `<section class="rn-panneau"><div class="rn-t">${R.cartes ? 'Des joueurs et des cartes : tu signes un joueur au plus, et tu gardes les cartes que tu veux.<br><span class="rn-gris">Sans limite ; chaque pochette du quart coûte plus cher que la précédente.</span>' + (cartesDUnePochette(R) > COL_JEU.PAR_POCHETTE ? '<br><span class="rn-vert">Ton duel gagné : une carte de plus à la prochaine pochette.</span>' : '') : 'Une pochette s\'ouvre comme une porte : tu y signes un joueur, ou aucun.<br><span class="rn-gris">Une de chaque par quart.</span>'}</div></section>
+      <div class="rn-etal rn-deux">${pochette('j:bronze', R.cartes ? `Deux joueurs et ${cartesDeLaProchaine(R)}` : 'Trois joueurs au hasard')}${pochette('j:epoque', R.cartes ? `Un pilier ou mieux, et ${cartesDeLaProchaine(R)} plus rares` : 'Un pilier ou mieux, d\'une époque au hasard')}</div>`,
     panneauDuPlafond(S))}
   ${bas(bt('Retour', 'fermer-etal', { cls: 'go' }))}`;
 }
@@ -1209,7 +1212,7 @@ export function sceneBallottage(S, V) {
   const ou = cas.group === 'G' ? cas.role.toLowerCase() : `${cas.role}, ${ord(cas.unit + 1)} ${cas.group === 'F' ? 'trio' : 'paire'}`;
   return `${hud(S, { titre: 'Le ballottage', petit: '' })}${comptoir('ballottage',
     `<section class="rn-panneau"><div class="rn-t"><b>${blesse ? `${esc(court(blesse))} est à l'infirmerie` : 'Une case est vide'}</b> <span class="rn-gris">· ${esc(ou)}</span><br><span class="rn-gris">Personne chez toi ne peut tenir sa case. Réclame un joueur ${blesse && S.toi.injured.get(blesse) ? `pour ${pluriel(S.toi.injured.get(blesse), 'match')}` : 'le temps de la blessure'} : il ne compte ni à ton plafond ni à ton banc.</span></div></section>
-      <div class="rn-etal">${offres.map(p => `<button type="button" class="${p === choisi ? 'rn-on' : ''}" aria-pressed="${p === choisi}" data-a="voir-joueur" data-v="${getPlayerKey(p)}">${carteJ(p)}<p>${esc(court(p))} · <b>${coteDe(S, p) || '—'}</b> sur 20<br>${badgeMot(p)}</p></button>`).join('')}</div>`,
+      <div class="rn-etal">${offres.map(p => `<button type="button" class="${p === choisi ? 'rn-on' : ''}" aria-pressed="${p === choisi}" data-a="voir-joueur" data-v="${getPlayerKey(p)}">${carteJ(p)}<p>${esc(court(p))} · ${coteDe(S, p) ? `<b>${coteDe(S, p)}</b> sur 20` : '<span title="Trop peu de matchs pour un rang">sans cote</span>'}<br>${badgeMot(p)}</p></button>`).join('')}</div>`,
     choisi ? `<section class="rn-panneau"><b class="rn-h">${esc(choisi.n)}</b><div class="rn-t rn-gris rn-pied">Cette année-là : ${vraie(choisi)}.</div></section>` : '')}
   ${bas(bt('Personne', 'reclamer', { petit: 'Un remplaçant de la ligue' }), bt(choisi ? `Réclamer ${esc(court(choisi))}` : 'Réclamer', 'reclamer', { cls: 'go', v: choisi ? getPlayerKey(choisi) : '', off: !choisi }))}`;
 }

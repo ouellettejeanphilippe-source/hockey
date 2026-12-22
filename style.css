@@ -5206,6 +5206,12 @@ body.sur-glace { overflow: hidden; }
 .sg-puissance { position: absolute; left: 50%; bottom: calc(var(--esp-6) + var(--safe-bas) + 52px); width: 160px; height: 10px; transform: translateX(-50%); border: 1px solid var(--encre); background: color-mix(in srgb, var(--noir) 70%, transparent); }
 .sg-puissance-plein { height: 100%; background: linear-gradient(90deg, var(--bon), var(--or) 60%, var(--mauvais)); }
 .sg-bas { position: absolute; left: calc(var(--esp-2) + var(--safe-g)); right: calc(var(--esp-2) + var(--safe-d)); bottom: calc(var(--esp-2) + var(--safe-bas)); display: flex; flex-direction: column; gap: var(--esp-1); pointer-events: none; }
+/* Le porteur de la rondelle, au-dessus de ton nom (JP, 21 déc. 2026 : « dans la barre du bas ») ; libre, le dernier pâlit. */
+.sg-porteur { align-self: flex-start; padding: 3px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); transition: opacity 0.2s; }
+.sg-porteur:empty { display: none; }
+.sg-porteur.sg-libre { opacity: 0.5; }
+.sg-porteur .sg-nom { gap: 6px; }
+.sg-badge { font: 600 var(--t-2)/1 "Noto Emoji", sans-serif; }
 .sg-vitesse { align-self: flex-start; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); }
 .sg-invites { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); width: fit-content; max-width: 100%; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); transition: opacity 0.4s ease-out, visibility 0.4s; }
 .sg-invites.sg-efface { opacity: 0; visibility: hidden; }
@@ -5213,6 +5219,7 @@ body.sur-glace { overflow: hidden; }
 /* Le doigt : quatre boutons en losange sous le pouce droit, comme une manette (JP, 16 déc. 2026) — Changer en haut, Échec à gauche, Tir à droite, Passe en bas ; le bâton se pose n'importe où sur la moitié gauche. Souris et clavier ne les voient pas. */
 .sg-doigt { display: none; position: absolute; right: calc(var(--esp-4) + var(--safe-d)); bottom: calc(var(--esp-6) + var(--safe-bas)); grid-template: repeat(3, 56px) / repeat(3, 56px); place-items: center; }
 @media (pointer: coarse) { .sg-doigt:not([hidden]) { display: grid; } .sg-invites { display: none; } }
+.sg-doigt.sg-efface { visibility: hidden; }   /* la reprise d'un but : rien par-dessus (la revue du 21 déc. 2026) */
 .sg-rond { width: 72px; height: 72px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 45%, transparent); color: var(--encre); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; touch-action: none; }
 .sg-rond:active { background: var(--encre); color: var(--noir-pur); }
 .sg-rond-changer { grid-area: 1 / 2; }
@@ -5237,7 +5244,19 @@ body.sur-glace { overflow: hidden; }
 .sg-bas-menu { display: flex; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-top: 1px solid var(--filet); background: var(--fond-1); }
 .sg-bas-menu .btn { flex: 1 1 0; min-height: 52px; margin: 0; }
 .sg-bas-menu .go { flex-grow: 1.6; }
-.sg-bas-menu .sg-de { flex: 0 0 72px; font-size: var(--t-5); }
+/* LE DÉ ET SES VERROUS (21 déc. 2026, JP) : un dé au coin de chaque plaque, trois verrous sous chaque saison (le cadenas
+   sur ce qui est tenu), la rangée des deux (le côté, le dé des deux, même année). Chaque cible fait 44 px. */
+.sg-de-club { position: absolute; right: 0; bottom: 4px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: none; color: inherit; opacity: 0.85; }
+.sg-de-club:disabled { opacity: 0.3; }
+.sg-verrous { display: flex; gap: 4px; min-width: 0; }
+.sg-verrous .sg-verrou { flex: 1 1 auto; }
+.sg-verrou, .sg-de-rangee { min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); color: var(--encre-2); font: 700 var(--t-1)/1 var(--corps); letter-spacing: 0; }
+.sg-verrou span, .sg-de-rangee span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-verrou.sg-clos, .sg-de-rangee.sg-clos { border-color: var(--encre); background: var(--encre); color: var(--noir); }
+.sg-de-rangee:disabled { opacity: 0.4; }
+.sg-des { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--esp-2); }
+.sg-accueil[data-pas="clubs"] .sg-duel-ligne { height: 28px; }
+.sg-tete .sg-entrainement { min-height: 44px; }
 .sg-bas-menu .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
 /* « Reprendre » sur une ligne, le pointage dessous (la revue du 21 déc. 2026 : à 390 px, le bouton cassait en quatre lignes). */
 .sg-bas-menu .sg-reprendre { flex-direction: column; gap: 2px; min-width: 0; padding-block: var(--esp-1); }
@@ -5279,7 +5298,7 @@ body.sur-glace { overflow: hidden; }
 .sg-strat { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) 10px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
 .sg-strat-t { font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--encre-3); }
 .sg-strat-v { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font: 800 var(--t-4)/1 var(--display); text-transform: uppercase; }
-.sg-strat-v .sg-fleche { width: 36px; color: var(--encre-3); }
+.sg-strat-v .sg-fleche { width: 44px; color: var(--encre-3); }
 .sg-strat small { font-size: var(--t-1); color: var(--encre-2); }
 /* Les trios : une tuile par joueur, son poste, son OV, son nom, les trois cotes de son poste ; touchée, elle s'allume. */
 .sg-segs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--r-2); background: var(--fond-1); }
@@ -5380,7 +5399,11 @@ body.sur-glace { overflow: hidden; }
   .sg-temps { gap: var(--esp-1); padding: 0 var(--esp-1); font-size: var(--t-2); }
   .sg-tirs { display: none; }
 }
-.sg-puni { padding: 2px 6px; border-left: 3px solid var(--eq); font-size: var(--t-1); color: var(--encre-2); text-transform: none; }
+/* Les punitions, sur leur ligne sous le tableau (la revue du 21 déc. 2026 : debout, elles étaient coupées sous ⤢) ; l'annonce descend d'autant. */
+.sg-punis { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1)); left: calc(var(--esp-2) + var(--safe-g) + 44px + var(--esp-2)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; flex-wrap: wrap; gap: var(--esp-1); pointer-events: none; }
+.sg-punis:empty { display: none; }
+.sg-punis:not(:empty) + .sg-flash { top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1) + 26px + var(--esp-1)); }
+.sg-puni { padding: 4px 8px; border-left: 3px solid var(--eq); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
 .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
 .sg-rideau[hidden] { display: none; }
@@ -5455,7 +5478,19 @@ body.sur-glace { overflow: hidden; }
 .sg-reglage[aria-pressed="true"] > i { color: var(--or); }
 /* Le sommaire d'après-match (20 déc. 2026 ; docs/maquettes/glace-menus.html) : la même feuille que la pause ; le pointage final
    entre les écussons, trois onglets, quatre boutons en bas. */
-.sg-fin { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; background: color-mix(in srgb, var(--noir-pur) 88%, transparent); }
+/* Opaque (la revue du 21 déc. 2026 : le tableau, l'annonce et les boutons se lisaient à travers). */
+.sg-fin { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; background: var(--noir-pur); }
+/* Couché, la tête et les boutons à gauche, l'onglet à droite sur toute la hauteur (couché, il ne restait que trois lignes). */
+@media (orientation: landscape) and (max-height: 560px) {
+  .sg-fin .sg-feuille { max-width: 900px; grid-template: "tete onglets" auto "tete corps" minmax(0, 1fr) "bas corps" auto / minmax(240px, 34%) 1fr; column-gap: var(--esp-3); padding-left: var(--safe-g); padding-right: var(--safe-d); }
+  .sg-fin .sg-final { grid-area: tete; align-content: center; }
+  .sg-fin .sg-onglets { grid-area: onglets; }
+  .sg-fin .sg-corps { grid-area: corps; }
+  .sg-fin .sg-fin-bas { grid-area: bas; grid-template-columns: 1fr 1fr; }
+  .sg-fin .sg-final-score { gap: var(--esp-2); }
+  .sg-fin .sg-ecu { width: 60px; height: 60px; }
+  .sg-fin .sg-final-score b { font-size: var(--t-6); }
+}
 .sg-fin[hidden] { display: none; }
 .sg-fin :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .sg-final { display: grid; gap: var(--esp-2); padding: var(--esp-3) var(--esp-3) var(--esp-2); text-align: center; }
@@ -6025,6 +6060,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-racine button.rn-l { min-height: 44px; }
 .rn-l > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rn-l > span:nth-child(n+3) { text-align: right; }
+/* Deux puces dans une cellule (la cédule : l'affiche et le dos-à-dos) : l'une sous l'autre, jamais coupées (la revue jouée, 21 déc. 2026). */
+.rn-l > span:has(> .rn-puce + .rn-puce) { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-block: 4px; white-space: nowrap; overflow: visible; }
 .rn-l img, .rn-l svg { width: 18px; height: 18px; vertical-align: -4px; }
 .rn-l small { font-size: var(--t-1); }
 .rn-l i { font: 400 var(--t-2)/1 var(--corps); font-style: normal; color: var(--pal, var(--encre)); }
@@ -6493,13 +6530,17 @@ button.rn-carte-p { cursor: pointer; }
 .t-jeton.t-sans-souffle::after { border-top-color: var(--mauvais); border-right-color: var(--mauvais); }
 .t-piece.etourdi { opacity: 0.4; transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))) rotate(80deg); }
 .t-piece.jouee { filter: grayscale(0.9); opacity: 0.55; }   /* V37 : elle a joué ce tour-ci */
-.t-rondelle { position: absolute; right: -2px; bottom: -2px; width: clamp(7px, calc(var(--tcell) * 0.3), 12px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); z-index: 1; }
+/* Le visiteur, quand les deux clubs se ressemblent : un contour en tirets, une forme et pas une couleur (la revue du 21 déc.). */
+.t-camps-proches .t-jeton.sienne { outline: 2px dashed var(--glace-encre); outline-offset: 2px; }
+/* La rondelle se voit en vue entière (la revue du 21 déc. : « un point ») : 11 px au moins, la moitié de plus qu'avant. */
+.t-rondelle { position: absolute; right: -3px; bottom: -3px; width: clamp(11px, calc(var(--tcell) * 0.42), 15px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); z-index: 1; }
 
 /* ---- LE PANNEAU SOUS LA GLACE : la porte du banc (V37, tranche 2 ; docs/maquettes/v37-tour-a.html) ---- */
 .t-panneau { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 8px; border-top: 1px solid var(--filet-2); flex: none; }
 /* La ligne : deux lignes réservées, pour que la glace ne saute pas d'un geste à l'autre. */
 .t-ligne { display: flex; flex-direction: column; gap: 1px; min-height: 38px; padding: 0 4px; }
-.t-ligne b { font: 800 var(--t-3)/1.25 var(--display); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Deux lignes au plus, jamais coupée au milieu d'un mot : le dé décomposé et la phrase du tour adverse (la revue du 21 déc.). */
+.t-ligne b { font: 800 var(--t-3)/1.25 var(--display); letter-spacing: 0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .t-ligne span { font-size: var(--t-2); line-height: 1.3; color: var(--encre-2); }
 .t-ligne.ton-or b { color: var(--or); }
 .t-ligne.ton-chaud b { color: var(--bon); }
@@ -6519,6 +6560,8 @@ button.t-tuile { cursor: pointer; }
 .t-tuile.etat-ajouer i { color: var(--bon); }
 .t-tuile.etat-joue, .t-tuile.etat-rien, .t-tuile.etat-sol { opacity: 0.55; }
 .t-tuile.etat-joue .t-visage, .t-tuile.etat-perdu .t-visage, .t-tuile.etat-sol .t-visage { filter: grayscale(1); }
+/* « a joué » se lit aussi sans couleur : un ✓ sur le visage (la revue du 21 déc.). */
+.t-tuile.etat-joue::after { content: '✓'; position: absolute; top: 3px; right: 5px; font: 800 var(--t-2)/1 var(--display); color: var(--encre); }
 .t-tuile.etat-enjeu { border-color: var(--mauvais); animation: t-enjeu 900ms ease-in-out 4 alternate; }
 .t-tuile.etat-enjeu i, .t-tuile.etat-perdu i { color: var(--mauvais); font-weight: 700; }
 .t-tuile.etat-perdu { border: 1px dashed var(--mauvais); opacity: 0.75; }
@@ -6746,6 +6789,10 @@ button.t-tuile { cursor: pointer; }
 .tr-p i { font-style: normal; display: block; font-size: var(--t-1); color: var(--mauvais); letter-spacing: 0.08em; }
 .tr-attente { color: var(--encre-3); font-size: var(--t-1); display: block; text-align: center; }
 .tr-note { font-size: var(--t-1); color: var(--encre-3); margin: 6px 0 0; }
+/* Ton parcours en une phrase, et l'enjeu du jour au hub (la revue du 21 déc.). */
+.tr-parcours { font-size: var(--t-2); line-height: 1.45; color: var(--encre); margin: 6px 0 0; }
+.hub-enjeu { font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); margin-top: 4px; }
+.hub-eclaireur { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--filet-2); }
 .tr-club { font-size: var(--t-1); color: var(--encre-2); padding-bottom: 6px; }
 /* Le classement du tournoi : ta rangée en or sourd, le trait de coupure des séries. */
 .tbl tr.coupure td { border-bottom: 2px solid var(--or); }
