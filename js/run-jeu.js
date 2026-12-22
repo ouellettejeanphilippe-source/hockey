@@ -45,6 +45,7 @@ import {
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
   garderLaCarte, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, heriterDeLaCollection, convertirLaRun,
+  seriesPerdues, pasDuSaut, CHANCE_DU_SOIR,
 } from './run.js';
 import { avancer, lectureDuJeu } from './combat.js';
 import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET, cartonDeFin } from './arret.js';
@@ -54,7 +55,7 @@ import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
-  sceneOuverture, ceQuiSort,
+  sceneOuverture, ceQuiSort, sceneFinir,
 } from './run-scenes.js';
 
 const CLE = 'cap82_run';
@@ -66,7 +67,7 @@ let cle = CLE;
  * ne s'allume jamais plus tôt après l'arrivée sur Ce soir — il est à la place du « Continuer » du résultat, et un double
  * toucher lancerait un match qui se compte tout de suite.
  */
-const TRANCHES = 4, TRANCHE = 30, PLANCHER = 400;
+const { TRANCHES, TRANCHE } = CHANCE_DU_SOIR, PLANCHER = 400;
 
 let racine = null, plan = null, S = null, V = {}, ctx = null, minuterie = null, pageVue = null;
 /* Le soir dont la chance se compte ; un doigt posé sur l'écran, et la scène à refaire quand il se lève. */
@@ -353,6 +354,7 @@ function rendre() {
     if (V.ecran === 'echange') return [sceneEchange(S, V), false, 'echange'];
     if (V.ecran === 'etal') return [sceneEtal(S), false, 'etal'];
     if (V.ecran === 'histoire') return [sceneHistoire(S, V), false, 'histoire'];
+    if (V.ecran === 'finir') return [sceneFinir(S), false, 'finir'];
     if (V.ecran === 'club-vu') return [sceneClubVu(S, V), false, `club-vu:${V.clubVu}`];
     if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), false, `match-vu:${V.matchVu}:${V.segM || ''}`];
     switch (R.phase) {
@@ -549,6 +551,30 @@ function ouvrirLeMatchACartes() {
   brancherLeBanc(surLaCouche);
 }
 
+/* ---------- finir la saison ---------- */
+/*
+ * FINIR LA SAISON (JP, 22 déc. 2026, sur carte : *comme « Simuler » chaque soir*) : les séries hors d'atteinte, chaque soir
+ * qui reste se joue comme si on touchait le bouton qui ne prend rien (js/run.js `pasDuSaut`), un pas à la fois pour que
+ * l'écran respire ; la run est gardée après chaque match, ses galons gravés, et la fin se montre. Quitter en route reprend
+ * au soir où le saut en était.
+ */
+async function finirEnSautant() {
+  const seance = S, n0 = S.R.matchs.length;
+  if (S.R.phase !== 'bureau' || S.R.enCours || !seriesPerdues(S)) return;
+  V = { ecran: 'saut' };
+  montrer(sceneAttente('On finit la saison…'));
+  if (S.R.cartes) await chargerOrigines();
+  for (let garde = 0; garde < 4000 && S === seance; garde++) {
+    const avant = S.R.matchs.length;
+    if (!pasDuSaut(S)) break;
+    if (S.R.matchs.length !== avant) { graverAuCartable(S.R.galons, S.R.graine); garder(); montrer(sceneAttente(`On finit la saison… ${S.R.matchs.length - n0} match${S.R.matchs.length - n0 > 1 ? 's' : ''} joué${S.R.matchs.length - n0 > 1 ? 's' : ''}`)); await pause(0); }
+  }
+  if (S !== seance) return;
+  garder();
+  jouerSon('arriere');
+  entrer();
+}
+
 /* ---------- la fiche d'un joueur ---------- */
 /*
  * UN NOM OUVRE SA FICHE (JP, 25 nov. 2026) : celle du jeu, par-dessus la scène — et par-dessus le direct, dont les noms
@@ -716,6 +742,10 @@ const GESTES = {
   pochette: v => { ouvrirLaPochette(v); return false; },
   'ouvrir-histoire': () => { const h = histoireDuJour(S); if (h) { V.ecran = 'histoire'; V.histoire = histoireVue(h); } },
   'fermer-histoire': () => { V.ecran = null; V.histoire = null; },
+  // Finir la saison (JP, 22 déc. 2026) : offert une fois les séries hors d'atteinte ; d'abord ce que le saut fera, puis le saut.
+  'voir-finir': () => { if (S.R.phase === 'bureau' && seriesPerdues(S)) V.ecran = 'finir'; },
+  'fermer-finir': () => { V.ecran = null; },
+  'finir-saison': () => { finirEnSautant(); return false; },
   reponse: v => {
     const h = V.histoire.h, o = h.H.options[Number(v)], de = repondre(S, h, o.cle);
     garder();
