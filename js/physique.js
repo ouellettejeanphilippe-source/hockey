@@ -795,14 +795,51 @@ function choisirTrio(etat, eq, ev) {
   const ids = E.lignes.F[k];
   ev.push({ type: 'trio', equipe: eq, ligne: k, jambes: Math.round(ids.reduce((a, id) => a + parId(etat, id).jambes, 0) / Math.max(1, ids.length)) });
 }
-/* Y à l'arrêt de jeu, pour chaque humain : un appui, un trio. */
+/*
+ * TES BOUTONS SONT À TOI, PAS À UN JOUEUR. L'écran les adresse à celui que tu tenais au début de l'image : ton joueur changé
+ * entre deux pas, le nouveau n'a pas d'entrée, et le bouton tenu passait pour relâché. Sans entrée pour lui, celle que tu as
+ * donnée. Rend [l'id, l'entrée], ou null.
+ */
+function tesBoutons(etat, entrees, eq) {
+  const ctl = etat.controles[eq];
+  if (ctl && entrees[ctl]) return [ctl, entrees[ctl]];
+  return Object.entries(entrees).find(([id, x]) => x && (parId(etat, id) || {}).equipe === eq) || null;
+}
+/* Y à l'arrêt de jeu, pour chaque humain : un appui, un trio, même tenu (22 déc. 2026 : il en passait un par image). */
 function lireLesTrios(etat, entrees, ev) {
   for (const eq of etat.humains) {
-    const ctl = etat.controles[eq], e = ctl ? entrees[ctl] : null;
-    const veut = !!(e && e.ligne);
+    const b = tesBoutons(etat, entrees, eq), veut = !!(b && b[1].ligne);
     if (veut && !etat.ligneTenue[eq] && !(etat.mej && etat.mej.appuis[eq])) choisirTrio(etat, eq, ev);
     etat.ligneTenue[eq] = veut;
   }
+}
+/*
+ * LE BOUTON DÉJÀ TENU NE FAIT RIEN (JP, 22 déc. 2026) quand ton joueur change, ou quand le jeu s'arrête ou repart : il attend
+ * d'être relâché. Le même joueur, sans arrêt, garde ce qu'il a commencé (le tir qui se charge) ; et ta passe partie, le tir tenu
+ * suit chez celui qu'elle vise : c'est le tir sur réception. `aveugles` : les clubs sans joueur au début de l'image, dont l'écran
+ * n'a pas pu donner les boutons ; on ne les croit pas relâchés.
+ */
+const GESTES = { passe: ['passe'], tir: ['tir'], echec: ['echec'], y: ['changer', 'feinte', 'pied', 'ligne'] };
+function sansLesTenus(etat, entrees, aveugles) {
+  const phase = etat.match.bagarre ? 'bagarre' : etat.arret ? 'arret' : etat.mej ? 'mej' : 'jeu', R = etat.rondelle;
+  for (const eq of etat.humains) {
+    const ctl = etat.controles[eq], T = (etat.mains ||= {})[eq] ||= { ctl, phase, tenus: {}, morts: {} };
+    const passee = T.phase === phase && !R.porteur && R.passeVers === ctl && R.passeDe === T.ctl;
+    if (T.ctl !== ctl || T.phase !== phase) for (const k in GESTES) if (T.tenus[k] && !(passee && k === 'tir')) T.morts[k] = true;
+    T.ctl = ctl; T.phase = phase;
+    const [id, e] = tesBoutons(etat, entrees, eq) || [];
+    if (!e) { if (!aveugles.includes(eq)) { T.tenus = {}; T.morts = {}; } continue; }
+    let vus = e;
+    for (const k in GESTES) {
+      T.tenus[k] = GESTES[k].some(g => e[g]);
+      if (!T.tenus[k]) T.morts[k] = false;
+      if (T.morts[k]) vus = { ...vus, ...Object.fromEntries(GESTES[k].map(g => [g, false])) };
+    }
+    // éteint, le tir n'est pas « relâché » : il ne part pas
+    if (T.morts.tir && ctl) { const s = parId(etat, ctl); s.tenaitTir = false; s.charge = 0; }
+    if (vus !== e) entrees = { ...entrees, [id]: vus };
+  }
+  return entrees;
 }
 
 /* ---------- la patinoire : la bande, les coins, le filet ---------- */
@@ -2799,9 +2836,10 @@ export function remise(etat, genre = 'but') {
 }
 
 /* ---------- un pas ---------- */
-function pas(etat, entrees, ev) {
+function pas(etat, entrees, ev, aveugles) {
   etat.t += PAS;
   const M = etat.match;
+  if (M) entrees = sansLesTenus(etat, entrees, aveugles);
   if (M && M.bagarre) { duel(etat, entrees, ev); return; }
   if (M && !M.ronde && !M.fusillade && !M.tirDePunition && (etat.arret || etat.mej) && !(etat.arret && etat.arret.reste === Infinity)) lireLesTrios(etat, entrees, ev);
   if (etat.arret) {
@@ -2997,8 +3035,8 @@ function pas(etat, entrees, ev) {
     // LE BOUTON TENU NE CHANGE QU'UNE FOIS (18 déc. 2026). L'écran adresse tes boutons à celui que tu tenais au début de
     // l'image : après un changement, le nouveau n'avait pas d'entrée, le bouton passait pour relâché, et l'image d'après
     // changeait encore (tenu 0,1 s, six changements, et l'on finissait sur l'un des deux au hasard). Tes boutons sont
-    // à toi, pas à un joueur : sans entrée pour le nouveau, on lit celle que tu as donnée, et rien ne se redemande.
-    const brute = e || Object.entries(entrees).map(([id, x]) => (parId(etat, id) || {}).equipe === eq ? x : null).find(Boolean) || null;
+    // à toi, pas à un joueur (`tesBoutons`) : sans entrée pour le nouveau, on lit celle que tu as donnée, et rien ne se redemande.
+    const brute = (tesBoutons(etat, entrees, eq) || [])[1] || null;
     // La passe qui vient de partir n'est pas une demande, ni celle qu'on tape en attendant la rondelle (le une-deux).
     const attend = !!(ctl && recoitUnePasse(etat, parId(etat, ctl)));
     const veut = !!(brute && (brute.changer || (brute.passe && etat.rondelle.porteur !== ctl && !attend)));
@@ -3110,9 +3148,9 @@ function changerDeJoueur(etat, eq, demande, ev) {
  * événements du laps (le son, l'écran). Au plus un dixième de seconde d'un coup.
  */
 export function avancer(etat, entrees, dt) {
-  const ev = [];
+  const ev = [], aveugles = etat.humains.filter(eq => !etat.controles[eq]);
   etat.reste += Math.min(0.1, Math.max(0, dt));
-  while (etat.reste >= PAS - 1e-9) { etat.reste -= PAS; pas(etat, entrees, ev); }
+  while (etat.reste >= PAS - 1e-9) { etat.reste -= PAS; pas(etat, entrees, ev, aveugles); }
   return ev;
 }
 
