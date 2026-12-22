@@ -27,7 +27,7 @@ export const nouvelleFile = () => ({ jeu: 0, fin: -RYTHME.ecart, tranche: '', vu
  * Les faits, `f` : { etat, suivi, nom(id), quand(but), trio(eq) : le trio de la prochaine mise en jeu, ou null }. Rend les
  * candidats du plus pressé au moins pressé : { cle, genre, eq, … }.
  */
-export function lignesADire(F, f) {
+function lignesADire(F, f) {
   const M = f.etat.match, l = [], depuis = j => (j.periode === M.periode ? j.reste - M.reste : Infinity);
   for (const eq of CLUBS) {
     const T = F.trios && F.trios[eq], E = f.etat.equipes[eq], ids = T && E.lignes.F[T.k];
