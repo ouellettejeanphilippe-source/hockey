@@ -193,4 +193,50 @@ informer('les habiletés gagnées', `${(gagnees / TOURNOIS).toFixed(1)} par tour
 informer('les récompenses prises, par sorte (les six clubs, Complet)', JSON.stringify(parType));
 informer('Éclair · tes moments de choix', `${eMoments} sur ${ECLAIR} tournois ; ${eVrais} avec deux cartes ou plus`);
 informer('solides et fragiles', `${Math.round(100 * solides / joueurs)} % solides, ${Math.round(100 * fragiles / joueurs)} % fragiles, parmi les patineurs des alignements`);
+
+/*
+ * 11. UN TOURNOI COMMENCÉ AVANT LE FIL SE FINIT SANS LUI (22 déc. 2026 ; JP : un match passé qui change de score est
+ * inacceptable). Sa sauvegarde n'a ni `tours` ni `choix`. Relu, il ne jette aucun dé du fil, n'offre aucun choix, ne
+ * blesse ni ne tue personne, va jusqu'à son champion, et le reste d'une reprise à l'autre ; ses deux journées jouées à
+ * vide, sans le fil, se rejouent pareil. Un tournoi neuf, lui, garde son fil à la reprise.
+ */
+{
+  const six = sixClubs(3);
+  const vieux = nouveauTournoi(six, 'fil-vieux', PERIODES_ECLAIR, 14, { avecFil: false });
+  // Ses deux premières journées, comme le code d'avant les jouait : à vide, sans le fil, à 14 tours.
+  for (const mt of vieux.journees.slice(0, 2).flat()) {
+    mt.r = jouerMatchAuto(surTable(vieux, mt.a, 'A'), surTable(vieux, mt.b, 'B'), mt.graine, { periodes: PERIODES_ECLAIR, tours: 14 });
+    mt.auto = true;
+  }
+  vieux.jour = 2;
+  const etat = etatDuTournoi(vieux);
+  delete etat.tours; delete etat.choix; delete etat.sansFil;   // la sauvegarde telle qu'elle était
+  const T = relireTournoi(JSON.parse(JSON.stringify(etat)), six);
+  const avant = vieux.journees.slice(0, 2).flat().map(mt => `${mt.r.gfA}-${mt.r.gfB}`).join(' ');
+  const apres = T ? T.journees.slice(0, 2).flat().map(mt => (mt.r ? `${mt.r.gfA}-${mt.r.gfB}` : '?')).join(' ') : 'refusé';
+  exiger('un tournoi d\'avant le fil : ses matchs passés se rejouent pareil', !!T && avant === apres, `${avant} → ${apres}`);
+  let choixVus = 0, cassesVues = 0, garde = 0;
+  if (T) {
+    while (!T.series && garde++ < 20) {
+      const mien = T.journees[T.jour].find(x => x.a === 0 || x.b === 0);
+      const adv = mien.a === 0 ? mien.b : mien.a;
+      const r = jouerMatchAuto(surTable(T, 0, 'A'), surTable(T, adv, 'B'), mien.graine, { periodes: T.periodes, tours: T.tours, fil: T.avecFil });
+      finirMonMatch(T, mien, r, 0);
+      const j = T.jour;
+      avancerJournee(T);
+      cassesVues += T.journees[j].reduce((n, mt) => n + ((mt.r && mt.r.casse) || []).length, 0);
+      if (choixEnAttente(T)) choixVus++;
+    }
+    while (T.champion == null && garde++ < 30) { avancerRonde(T); if (choixEnAttente(T)) choixVus++; }
+  }
+  const F = T ? T.fil : null;
+  exiger('il se finit sans le fil : ni choix, ni blessé, ni mort, jusqu\'au champion',
+    !!T && !T.avecFil && T.champion != null && choixVus === 0 && cassesVues === 0 && F.blesses.size === 0 && F.morts.size === 0 && F.pris.length === 0,
+    T ? `fil ${T.avecFil ? 'OUI' : 'non'}, champion ${T.champion}, ${choixVus} choix, ${cassesVues} blessés ou morts, ${F.pris.length} récompenses` : 'refusé');
+  const encore = T && relireTournoi(JSON.parse(JSON.stringify(etatDuTournoi(T))), six);
+  exiger('il le reste d\'une reprise à l\'autre, et se relit pareil', !!encore && !encore.avecFil && resume(encore) === resume(T), encore ? `fil ${encore.avecFil ? 'OUI' : 'non'}` : 'refusé');
+  const neuf = nouveauTournoi(six, 'fil-neuf', PERIODES_ECLAIR);
+  const neufRelu = relireTournoi(JSON.parse(JSON.stringify(etatDuTournoi(neuf))), six);
+  exiger('un tournoi neuf garde son fil à la reprise', neuf.avecFil && !!neufRelu && neufRelu.avecFil, `${neuf.avecFil} → ${neufRelu && neufRelu.avecFil}`);
+}
 verdict('Le fil du tournoi');

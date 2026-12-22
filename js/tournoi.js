@@ -53,7 +53,7 @@ const ficheVierge = () => ({ V: 0, D: 0, BP: 0, BC: 0, PTS: 0, PJ: 0 });
  * Joue tout le tournoi SAUF tes matchs, qui restent à jouer sur table. Rend
  * la structure ; l'écran la révèle journée par journée.
  */
-export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null) {
+export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null, { avecFil = true } = {}) {
   const journees = calendrierRondRobin(clubs.length).map((matchs, j) =>
     matchs.map(([a, b], k) => ({ a, b, j, k, graine: `${graine}-j${j}-${k}`, r: null })));
   return {
@@ -73,6 +73,12 @@ export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null)
      * gagnée par le joueur du match. Il avance après chaque match, dans l'ordre du calendrier (`appliquerFil`).
      */
     fil: { blesses: new Map(), morts: new Set(), gagnees: new Map(), pris: [], choix: new Map() },
+    /*
+     * UN TOURNOI COMMENCÉ AVANT LE FIL SE FINIT SANS LUI (22 déc. 2026, comme les 14 tours d'avant les 24). Ses matchs
+     * joués à vide se rejouent pareil (une blessure du fil changerait un alignement, donc un pointage : 0-1 devenait
+     * 1-1) ; et jusqu'à la fin, ni dé du fil, ni absents, ni choix entre deux matchs. `check_longueur`.
+     */
+    avecFil: !!avecFil,
   };
 }
 
@@ -182,7 +188,7 @@ const cleDe = (T, mt) => String(mt.graine).slice(String(T.graine).length + 1);
 
 /** Ton choix en attente : ton dernier match joué, sans choix, quand il te reste un match à jouer. */
 export function choixEnAttente(T, moi = 0) {
-  if (T.champion != null) return null;
+  if (T.champion != null || !T.avecFil) return null;
   const miens = tousLesMatchs(T).filter(mt => mt.a === moi || mt.b === moi);
   const prochain = miens.find(mt => !mt.r && mt.a != null);
   if (!prochain) return null;
@@ -222,6 +228,7 @@ export function surTable(T, i, cote) {
  * (`choisir`). Les six clubs vivent les mêmes règles (JP : *Oui, mêmes règles*).
  */
 function appliquerFil(T, mt, moi = 0) {
+  if (!T.avecFil) return;
   const F = T.fil;
   for (const i of [mt.a, mt.b]) for (const p of Object.values(rosterDe(T, i))) {
     if (!p) continue;
@@ -244,7 +251,7 @@ function appliquerFil(T, mt, moi = 0) {
 function jouerAuto(T, match, compte = true) {
   const A = surTable(T, match.a, 'A');
   const B = surTable(T, match.b, 'B');
-  match.r = jouerMatchAuto(A, B, match.graine, { periodes: T.periodes, tours: T.tours, fil: true });
+  match.r = jouerMatchAuto(A, B, match.graine, { periodes: T.periodes, tours: T.tours, fil: T.avecFil });
   appliquerFil(T, match);
   // CE MATCH SE REJOUE : même graine, mêmes clubs, même résultat. C'est ce
   // qui permet à la sauvegarde de ne porter QUE tes matchs (voir la reprise
@@ -466,6 +473,8 @@ export function etatDuTournoi(T) {
     matchs,
     // Tes récompenses (V38, le choix) : une lettre par match ; celles de l'ordinateur se rejouent par sa règle.
     choix: Object.fromEntries(T.fil.choix),
+    // Un tournoi d'avant le fil le reste d'une reprise à l'autre.
+    ...(T.avecFil ? {} : { sansFil: true }),
   };
 }
 
@@ -477,7 +486,12 @@ export function relireTournoi(etat, clubs) {
   if (!etat || !etat.graine || !Array.isArray(clubs) || clubs.length !== CLUBS) return null;
   // Une sauvegarde d'avant le format Éclair n'a pas de `periodes` : c'était un tournoi complet.
   // Ni de `tours` d'avant les 24 tours de l'Éclair (22 déc. 2026) : ses périodes avaient quatorze tours, et elles les gardent.
-  const T = nouveauTournoi(clubs, etat.graine, etat.periodes, etat.tours || TOURS_PAR_PERIODE);
+  /*
+   * Ni de fil d'avant le fil (V38) : une sauvegarde sans `choix`, ou sans `tours` (les 24 tours sont venus avant le
+   * fil), ou marquée `sansFil`, est un tournoi qui se finit avec ses anciennes règles.
+   */
+  const avecFil = !etat.sansFil && !!etat.tours && !!etat.choix;
+  const T = nouveauTournoi(clubs, etat.graine, etat.periodes, etat.tours || TOURS_PAR_PERIODE, { avecFil });
   // La table clé -> joueur de chaque club : c'est elle qui rend leurs objets
   // aux feuilles, et son échec qui refuse la reprise.
   const parCle = clubs.map(c => {
@@ -908,7 +922,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const B = surTable(T, advI, 'B');
     const serie = !!T.series;
     ouvrirTable({
-      A, B, graine: mt.graine, ctx, periodes: T.periodes, tours: T.tours, avecFil: true,
+      A, B, graine: mt.graine, ctx, periodes: T.periodes, tours: T.tours, avecFil: T.avecFil,
       titre: serie ? (T.series.ronde === 0 ? 'Demi-finale' : 'Finale') : `Journée ${mt.j + 1}`,
       sousTitre: `${T.clubs[MOI].nom} contre ${T.clubs[advI].nom}`,
       onTermine: r => {
