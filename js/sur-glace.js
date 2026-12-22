@@ -47,8 +47,6 @@ const VIRAGE_PENCHE = 1.3;   // à partir de ce virage (rad/s), à vitesse, le p
 const VIRAGE_VITESSE = 4.5;  // … et à partir de cette vitesse, m/s
 const DIRECTIONS = 8;    // cinq vues du patineur et trois reflets
 const GEL = 0.06;        // l'arrêt sur image d'une mise en échec qui renverse, s (le hit stop)
-const BADGE_POLICE = '600 12px "Noto Emoji"';   // l'icône du badge devant le nom du porteur, en pictogramme monochrome
-const NOM = 1200;        // le nom du porteur se montre ça de temps à la prise, ms (JP : *nom apparaît une seconde à la possession*)
 export const INVITES = 8;   // les invites de boutons restent ça de secondes de jeu au début d'un match, puis seulement aux arrêts
 /*
  * LA REPRISE D'UN BUT (le lot 4) : l'écran garde ce qu'il a dessiné des `duree` dernières secondes (un tampon : les
@@ -64,6 +62,7 @@ const COULEURS = {
   baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230', rondelle: '#111', trace: 'rgba(20,20,20,0.35)',
   lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d',
   trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#5f3f1a', ombreSprite: 'rgba(8,20,48,0.26)',
+  colonne: '#0b0d12',   // la colonne des boutons à la télé, hors de la glace
   radarFond: 'rgba(10,11,14,0.75)', radarGlace: 'rgba(232,238,243,0.9)', doigt: 'rgba(255,255,255,0.08)', doigtTrait: 'rgba(255,255,255,0.35)', doigtPlein: 'rgba(255,255,255,0.6)',
 };
 /* Mélanger une couleur hexadécimale vers le blanc (k > 0) ou le noir (k < 0). */
@@ -725,7 +724,7 @@ function surToucheDuMenu(ev) {
 
 /* ---------- un club de vrais joueurs ---------- */
 /*
- * SON BADGE À CÔTÉ DE SON NOM (JP, 19 déc. 2026 : la seule chose sur la glace avec le nom du porteur). L'icône du badge le
+ * SON BADGE À CÔTÉ DE SON NOM (JP, 19 déc. 2026), dans la barre du bas quand il porte la rondelle (JP, 21 déc.). L'icône du badge le
  * plus haut (js/sim.js `badgesDe` : 🎯 Sniper, 🅰 Passeur…, le même que sa carte au Rogue) ; à égalité de palier, son badge
  * principal ; sans badge, rien.
  */
@@ -821,12 +820,9 @@ function lancer(e, repris = false) {
   etat = e; sifflet = null;
   arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
   arbitreReprise = bancsReprise = null; accessoires.clear();
-  trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
+  trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null;
   if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
-  // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
-  const icones = [...new Set(e.patineurs.map(s => s.badge).filter(Boolean))].join('');
-  if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
   sprites.clear();
   el.innerHTML = `
     <canvas class="sg-canvas" role="img" aria-label="La patinoire"></canvas>
@@ -836,9 +832,11 @@ function lancer(e, repris = false) {
       <button type="button" class="sg-btn" data-sg="vue" aria-pressed="false" title="Toute la glace" aria-label="Toute la glace">⤢</button>
       ${etat.match ? '' : '<button type="button" class="sg-btn" data-sg="centre" title="La rondelle au centre" aria-label="La rondelle au centre">↺</button>'}
     </div>
+    <div class="sg-punis" role="group" aria-label="Les punitions"></div>
     <div class="sg-flash" aria-live="polite"></div>
     <div class="sg-puissance" hidden><div class="sg-puissance-plein"></div></div>
     <div class="sg-bas">
+      <div class="sg-porteur" aria-live="off"></div>
       <div class="sg-vitesse"></div>
       <div class="sg-invites"></div>
     </div>
@@ -1396,7 +1394,7 @@ function boucle(now) {
     else {
       if (rideau) { camera(dt); dessiner(now); } else rejouer(dt, now);
       relachement = null;
-      hud();
+      hud(); mesurerLEcran();
       raf = requestAnimationFrame(boucle);
       return;
     }
@@ -1474,7 +1472,7 @@ function boucle(now) {
     camera(dt);
   }
   dessiner(now);
-  hud();
+  hud(); mesurerLEcran();
   if (r < 1) remettreLesPas();
   raf = requestAnimationFrame(boucle);
 }
@@ -1576,13 +1574,8 @@ function animer(v, now) {
     a.tir = now; a.frappe = (a.armee || 0) > TIR_FRAPPE * BATON.charge && now - (a.armeeA || 0) < 200; a.armee = 0;
   }
   else if (v.type === 'passe' && s) (s.anim || (s.anim = {})).passe = now;
-  else if (v.type === 'prise' && s && v.passe) {   // la prise d'une passe : l'amorti (`RECEPTION`), puis le nom en match
-    (s.anim || (s.anim = {})).recu = now;
-    if (etat.match) { const deja = anims.find(a => a.type === 'nom' && a.id === s.id); if (deja) deja.t0 = now; else anims.push({ type: 'nom', id: s.id, t0: now, dur: NOM }); }
-  } else if (v.type === 'prise' && s && etat.match) {
-    const deja = anims.find(a => a.type === 'nom' && a.id === s.id);
-    if (deja) deja.t0 = now; else anims.push({ type: 'nom', id: s.id, t0: now, dur: NOM });
-  } else if (v.type === 'coup' && s) {
+  else if (v.type === 'prise' && s && v.passe) (s.anim || (s.anim = {})).recu = now;   // la prise d'une passe : l'amorti (`RECEPTION`)
+  else if (v.type === 'coup' && s) {
     s.anim.coup = now;
     anims.push({ type: 'impact', x: s.x + Math.cos(s.cap) * 0.5, y: s.y + Math.sin(s.cap) * 0.5, t0: now, dur: 160, equipe: s.equipe });
   } else if (v.type === 'echec' && v.fort && s) {
@@ -1610,6 +1603,7 @@ function mesurer() {
   // La glace est DEBOUT partout (JP : *jeu vertical*), comme à la console.
   const dpr = Math.min(2, window.devicePixelRatio || 1);   // en pixels de l'appareil (deux au plus : la vitesse) : l'échelle de la glace peut être exacte, les sprites restent nets
   taille = { w: r.width, h: r.height, dpr, large: r.width > r.height };
+  bordDuLosange = null;
   canvas.width = Math.round(r.width * dpr);
   canvas.height = Math.round(r.height * dpr);
 }
@@ -1620,8 +1614,26 @@ function mesurer() {
  * éteint) : ton club attaque toujours vers le haut de l'écran, ou vers la droite à la télé — la glace se retourne quand les
  * clubs changent de côté. Elles se cadrent dans js/glace-camera.js, pur et mesuré (`check_camera`).
  */
-const vue = () => ({ w: taille.w, h: taille.h, dpr: taille.dpr, tactile: TACTILE });
-const nomDeCamera = () => cameraPour((choix && choix.camera) || CAMERA_DEFAUT, vue());
+const nomDeCamera = () => cameraPour((choix && choix.camera) || CAMERA_DEFAUT, { w: taille.w, h: taille.h });
+/*
+ * LA TÉLÉ AU DOIGT : LES BOUTONS HORS DE LA GLACE (la revue du 21 déc. 2026 : le losange était posé sur le filet de droite et
+ * son gardien). La glace couchée remplissait toute la largeur ; elle s'arrête maintenant avant la colonne du losange, à
+ * `RESERVE.marge` px de son bouton le plus à gauche, comme les gradins de La 94 couchée le laissent au bord. La caméra cadre
+ * dans ce qui reste (`vue`). Le bâton de gauche reste sur la glace : on le pose où l'on veut.
+ */
+const RESERVE = { marge: 8 };
+let bordDuLosange = null;   // le bord gauche du losange, en px CSS depuis la droite de l'écran (mesuré une fois par taille)
+function reserveDroite() {
+  if (!TACTILE || !el || nomDeCamera() !== 'tele' || uneMain()) return 0;
+  if (bordDuLosange == null) {
+    const b = el.querySelector('.sg-rond-echec'), r = b && b.getBoundingClientRect();
+    if (!r || !r.width) return 0;
+    bordDuLosange = el.getBoundingClientRect().right - r.left;
+  }
+  return Math.round(bordDuLosange + RESERVE.marge);
+}
+const enReprise = () => !!(reprise && reprise.images);
+const vue = () => ({ w: taille.w - reserveDroite(), h: taille.h, dpr: taille.dpr, tactile: TACTILE });
 /* La vue du moment : l'axe de la caméra choisie et le sens ; changée, la caméra se repose sur la rondelle. */
 function vueDuMoment() {
   const eq = etat.humains[0] || 'A';
@@ -1644,7 +1656,7 @@ function camera(dt) {
 // … au pixel de L'APPAREIL (`auPixel`), pas au pixel CSS : à deux pixels d'appareil par pixel CSS, la glace avançait d'un ou de
 // deux pixels CSS par image en défilant lentement, une saccade mesurée (`essai_glace_fluide`, 20 déc. 2026).
 const auPixel = v => Math.round(v * taille.dpr) / taille.dpr;
-const origine = () => ({ e: auPixel(taille.w / 2 - cam.y * cam.k + tremble.x), f: auPixel(taille.h / 2 + cam.x * cam.k + tremble.y) });
+const origine = () => ({ e: auPixel((taille.w - reserveDroite()) / 2 - cam.y * cam.k + tremble.x), f: auPixel(taille.h / 2 + cam.x * cam.k + tremble.y) });
 /* Un point de la glace (et sa hauteur) à l'écran, en pixels CSS. */
 const ecran = (x, y, z = 0) => { const o = origine(); return { x: o.e + travers(G, x, y) * cam.k, y: o.f - (enLong(G, x, y) * G.cos + z * G.sin) * cam.k }; };
 /* Le repère du plan de la glace sur le canevas : la projection, l'échelle, la caméra, la vue. */
@@ -2637,28 +2649,8 @@ function dessiner(now) {
     cx.drawImage(im, Math.round(p.x - d / 2), Math.round(p.y - d / 2), d, d);
   }
   cx.globalAlpha = 1;
-  // LE NOM DU PORTEUR, une seconde à la prise, en pixels, au-dessus de lui.
-  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  for (const a of anims) {
-    if (a.type !== 'nom') continue;
-    const s = etat.patineurs.find(p => p.id === a.id);
-    if (!s || !s.surGlace) continue;
-    const f = Math.min(1, (a.dur - (now - a.t0)) / 250);
-    const p = ecran(s.x, s.y);
-    cx.textAlign = 'left'; cx.textBaseline = 'middle';
-    // son badge, l'icône seule, devant le nom (`iconeDuBadge`), à l'encre de l'étiquette
-    cx.font = BADGE_POLICE; const bw = s.badge ? cx.measureText(s.badge).width + 4 : 0;
-    cx.font = `400 11px "Bungee", monospace`;
-    const mot = s.nom.toUpperCase(), lw = cx.measureText(mot).width + 10 + bw;
-    const nx = Math.max(lw / 2 + 8, Math.min(w - lw / 2 - 8, p.x));   // l'étiquette reste dans l'écran, à 8 px des bords
-    const gx = Math.round(nx - lw / 2), ty = Math.round(p.y - s.rayon * cam.k - 16);
-    cx.globalAlpha = f;
-    cx.fillStyle = couleurs[s.equipe].bg; cx.fillRect(gx, Math.round(p.y - s.rayon * cam.k - 24), Math.round(lw), 16);
-    cx.fillStyle = couleurs[s.equipe].ink;
-    if (s.badge) { cx.font = BADGE_POLICE; cx.fillText(s.badge, gx + 5, ty + 1); cx.font = `400 11px "Bungee", monospace`; }
-    cx.fillText(mot, gx + 5 + bw, ty);
-    cx.globalAlpha = 1;
-  }
+  // LE NOM DU PORTEUR n'est plus sur la glace (JP, 21 déc. 2026, sur carte : « dans la barre du bas ») : il tombait sur ton
+  // curseur ou sur le gardien à l'instant d'un but. Il est dans la barre du bas (`hud`, `.sg-porteur`).
   // LE FLASH DU BUT, sur tout l'écran.
   const flashBut = anims.find(a => a.type === 'flash');
   if (flashBut) {
@@ -2666,9 +2658,13 @@ function dessiner(now) {
     cx.fillStyle = COULEURS.blanc; cx.fillRect(0, 0, w, h);
     cx.globalAlpha = 1;
   }
-  if (!vueEntiere) radar();
+  // LA COLONNE DES BOUTONS, À LA TÉLÉ AU DOIGT : la glace s'arrête avant elle (`reserveDroite`), comme les gradins de La 94 couchée.
+  const res = reserveDroite();
+  if (res) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = COULEURS.colonne; cx.fillRect(w - res, 0, res, h); }
+  const carre = vueEntiere ? null : radar(now);
+  if (globalThis.__sgMesure) aMesurer = { carre, res };   // mesuré au bout de l'image, après `hud` : ce que le navigateur peindra
   // LE BÂTON AU REPOS (JP, 16 déc. 2026 : *les boutons… pas utilisables efficacement*) : au doigt, un anneau pâle dit où poser le pouce gauche.
-  if (!doigt && TACTILE && !rideau) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cercle(POUCE.x, h - POUCE.bas, 48, COULEURS.doigt, COULEURS.doigtTrait, 2); cercle(POUCE.x, h - POUCE.bas, 18, COULEURS.doigtTrait); }
+  if (!doigt && TACTILE && !rideau && !enReprise()) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cercle(POUCE.x, h - POUCE.bas, 48, COULEURS.doigt, COULEURS.doigtTrait, 2); cercle(POUCE.x, h - POUCE.bas, 18, COULEURS.doigtTrait); }
   if (doigt) {
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = el.getBoundingClientRect();
@@ -2680,12 +2676,68 @@ function dessiner(now) {
 }
 /* Le radar : toute la glace, en petit, dans le coin du bas à droite (du haut, au doigt) ; debout ou couchée, comme l'écran. */
 const RADAR_VOIT = 0.85;   // l'écran montre déjà cette part de la longueur de la glace : le radar ne dirait rien de plus, il cacherait un coin
-function radar() {
-  const { w, h, dpr } = taille;
-  if (champ(cam, G, vue()).long >= L * RADAR_VOIT) return;
-  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+/*
+ * LE RADAR NE CACHE RIEN QUI COMPTE (la revue du 21 déc. 2026 : debout, il couvrait le filet qu'on vise au moment du tir). Il
+ * s'efface d'un coup quand son carré toucherait un filet, son enclave et son gardien (`zonesDesFilets`) ou la rondelle, à
+ * `RADAR_JEU.marge` px près ; il revient en fondu (`RADAR_JEU.retour` ms) quand la place est libre. Quand un filet est à l'écran,
+ * l'écran dit déjà où l'on est. Pendant la reprise d'un but, il n'est pas là.
+ */
+const RADAR_JEU = { marge: 8, retour: 300 };
+let radarLibre = 0;   // l'heure où la place du radar s'est libérée
+/* Les filets à l'écran, chacun avec son enclave et la hauteur de son gardien : des rectangles en px CSS. */
+function zonesDesFilets() {
+  return [1, -1].map(sg => {
+    const pts = [];
+    for (const x of [sg * (LIGNE_BUT - FILET.enclave), sg * (LIGNE_BUT + FILET.profond)]) for (const y of [-FILET.enclave, FILET.enclave]) for (const z of [0, 1.9]) pts.push(ecran(x, y, z));
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  });
+}
+const seCroisent = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+/* Le carré du radar à l'écran (son cadre compris), ou null quand la vue n'en a pas besoin. */
+function carreDuRadar() {
+  const { w, h } = taille;
+  if (champ(cam, G, vue()).long >= L * RADAR_VOIT) return null;
   const debout = G.axe === 'debout', larg = debout ? 56 : 132, haut = debout ? 132 : 56;
   const x0 = w - larg - 10, y0 = TACTILE ? 64 : h - haut - (taille.large ? 60 : 96);   // au doigt, sous le bouton du haut : le losange tient le bas
+  return { x0, y0, larg, haut, cadre: { x0: x0 - 3, y0: y0 - 3, x1: x0 + larg + 3, y1: y0 + haut + 3 } };
+}
+/*
+ * CE QUE L'ÉCRAN A POSÉ, POUR LES JUGES (scripts/essai_glace_ecran.mjs) : seulement quand un juge le demande
+ * (`globalThis.__sgMesure`, un tableau), une ligne par image — le cadre du radar s'il est dessiné, les filets, la rondelle, le
+ * bout de la glace dessinée, les boutons du doigt s'ils se voient, la reprise. Jamais en jeu.
+ */
+let aMesurer = null;
+function mesurerLEcran() {
+  if (!aMesurer || !etat) return;
+  const { carre: radarDessine, res } = aMesurer;
+  aMesurer = null;
+  const { w, h } = taille, R = etat.rondelle, coins = [[-L / 2, -W / 2], [L / 2, W / 2], [-L / 2, W / 2], [L / 2, -W / 2]].map(([x, y]) => ecran(x, y));
+  const rect = n => { const r = n.getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; };
+  const dg = el.querySelector('.sg-doigt'), voit = dg && getComputedStyle(dg).display !== 'none' && getComputedStyle(dg).visibility !== 'hidden';
+  const m = globalThis.__sgMesure;
+  const M = etat.match;
+  m.push({ camera: nomDeCamera(), w, h, res, reprise: enReprise(), horloge: M ? `P${M.periode} ${Math.round(M.reste)} s, ${M.pointage.A}-${M.pointage.B}${etat.arret ? `, arrêt ${etat.arret.genre || ''}` : ''}${etat.mej ? ', mise en jeu' : ''}${pause ? ', pause' : ''}${rideau ? ', rideau' : ''}` : '', radar: radarDessine, filets: zonesDesFilets(), rondelle: ecran(R.x, R.y, R.z || 0),
+    glace: { x0: Math.max(0, Math.min(...coins.map(p => p.x))), x1: Math.min(w - res, Math.max(...coins.map(p => p.x))) },
+    boutons: voit ? [...dg.querySelectorAll('.sg-rond')].map(rect) : [], pouce: !doigt && TACTILE && !rideau && !enReprise(),
+    anneau: { x0: POUCE.x - 48, y0: h - POUCE.bas - 48, x1: POUCE.x + 48, y1: h - POUCE.bas + 48 },
+    porteur: (etat.patineurs.find(p => p.id === R.porteur) || {}).nom || null, barre: (() => { const b = el.querySelector('.sg-porteur'); return b && b.textContent ? { mot: b.textContent, ...rect(b.firstElementChild || b) } : null; })() });
+  if (m.length > 4000) m.splice(0, m.length - 4000);
+}
+/* Ce que le radar couvrirait : un filet ou la rondelle. */
+function radarCouvre(c) {
+  const m = RADAR_JEU.marge, z = { x0: c.cadre.x0 - m, y0: c.cadre.y0 - m, x1: c.cadre.x1 + m, y1: c.cadre.y1 + m };
+  const R = etat.rondelle, p = ecran(R.x, R.y, R.z || 0);
+  return zonesDesFilets().some(f => seCroisent(z, f)) || seCroisent(z, { x0: p.x - 6, y0: p.y - 6, x1: p.x + 6, y1: p.y + 6 });
+}
+function radar(now) {
+  const { dpr } = taille;
+  const c = carreDuRadar();
+  if (!c || enReprise() || radarCouvre(c)) { radarLibre = 0; return null; }
+  if (!radarLibre) radarLibre = now;
+  const { x0, y0, larg, haut } = c;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.globalAlpha = Math.min(1, (now - radarLibre) / RADAR_JEU.retour);
   cx.fillStyle = COULEURS.radarFond; cx.fillRect(x0 - 3, y0 - 3, larg + 6, haut + 6);
   cx.fillStyle = COULEURS.radarGlace; cx.fillRect(x0, y0, larg, haut);
   const k = Math.max(larg, haut) / L;
@@ -2703,6 +2755,8 @@ function radar() {
   }
   const [rx, ry] = pt(etat.rondelle.x, etat.rondelle.y);
   cx.fillStyle = COULEURS.rondelle; cx.beginPath(); cx.arc(rx, ry, 1.8, 0, Math.PI * 2); cx.fill();
+  cx.globalAlpha = 1;
+  return c.cadre;
 }
 
 /* ---------- le tableau, la fin ---------- */
@@ -2727,11 +2781,12 @@ export function ecranDuJeu(etat, { reprise = null, debut = null } = {}) {
  * joueur change, sa vitesse va dans son propre nœud ; les éléments se cherchent une fois par écran (`H`).
  */
 let H = null;
+let porteurVu = null;   // le dernier porteur de la rondelle, pour la barre du bas
 function hud() {
   const M = etat.match;
   if (!H || H.el !== el || !H.T.isConnected) {
     const q = x => el.querySelector(x);
-    H = { el, T: q('.sg-tableau'), V: q('.sg-vitesse'), barre: q('.sg-puissance'), f: q('.sg-flash'), inv: q('.sg-invites'), dg: q('.sg-doigt'), b: Object.fromEntries(['passe', 'tir', 'echec', 'changer'].map(k => [k, q(`[data-doigt="${k}"]`)])) };
+    H = { el, T: q('.sg-tableau'), P: q('.sg-punis'), Po: q('.sg-porteur'), V: q('.sg-vitesse'), barre: q('.sg-puissance'), f: q('.sg-flash'), inv: q('.sg-invites'), dg: q('.sg-doigt'), b: Object.fromEntries(['passe', 'tir', 'echec', 'changer'].map(k => [k, q(`[data-doigt="${k}"]`)])) };
   }
   const T = H.T;
   const vu = ecranDuJeu(etat, { reprise, debut: debutDuJeu });
@@ -2744,8 +2799,10 @@ function hud() {
     // à lui ; puis la période et l'horloge dans leur case ; les tirs en petit ; les punitions à la suite. Pendant le jeu, il se
     // replie (`ecranDuJeu`) : les tirs partent, le pointage, l'horloge et les punitions restent ; il se déploie aux arrêts.
     const cote = eq => `<span class="sg-pointage" style="--eq:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}"><span class="sg-club">${esc(etat.equipes[eq].tag)}</span><b>${M.pointage[eq]}</b></span>`;
-    const html = `${cote('A')}${cote('B')}<span class="sg-temps"><small>${per}</small>${M.fusillade && !M.tirDePunition ? `Ronde ${M.fusillade.ronde}` : horloge(M.reste)}</span><span class="sg-tirs">Tirs ${M.tirs.A}–${M.tirs.B}</span>${punis}`;
+    const html = `${cote('A')}${cote('B')}<span class="sg-temps"><small>${per}</small>${M.fusillade && !M.tirDePunition ? `Ronde ${M.fusillade.ronde}` : horloge(M.reste)}</span><span class="sg-tirs">Tirs ${M.tirs.A}–${M.tirs.B}</span>`;
     if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
+    // LES PUNITIONS, SUR LEUR LIGNE (la revue du 21 déc. 2026 : debout, « Linseman 0: » était coupé sous ⤢) : sous le tableau, jamais dedans.
+    if (H.P.dataset.html !== punis) { H.P.innerHTML = punis; H.P.dataset.html = punis; }
     T.classList.toggle('sg-replie', vu.replie);
   } else {
     const c = etat.compte;
@@ -2758,6 +2815,16 @@ function hud() {
   const barres = tenus.map(toi => `<span class="sg-nom" style="--eq:${couleurs[toi.equipe].bg}">${mug(toi.visage)}<span>${esc(toi.nom)}<span data-chiffres></span></span></span>`).join('');
   if (V.dataset.html !== barres) { V.innerHTML = barres; V.dataset.html = barres; H.chiffres = [...V.querySelectorAll('[data-chiffres]')]; }
   tenus.forEach((toi, i) => poser(H.chiffres[i], `${!vu.kmh ? '' : ` · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h`}${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < FORME.seuil ? ` · jambes ${Math.round(toi.jambes)}` : ''}`));
+  // LE PORTEUR, DANS LA BARRE DU BAS (JP, 21 déc. 2026, sur carte : « dans la barre du bas ») : hors de la glace, toujours au
+  // même endroit, au-dessus de ton nom ; sa couleur, son badge, son nom. La rondelle libre, le dernier qui l'a eue reste, pâli.
+  if (M) {
+    const R = etat.rondelle, s = R.porteur && etat.patineurs.find(p => p.id === R.porteur);
+    if (s) porteurVu = s.id;
+    const q = porteurVu && etat.patineurs.find(p => p.id === porteurVu);
+    const html = q ? `<span class="sg-nom" style="--eq:${couleurs[q.equipe].bg}">${q.badge ? `<span class="sg-badge" aria-hidden="true">${q.badge}</span>` : ''}<span>${esc(q.nom)}</span></span>` : '';
+    if (H.Po.dataset.html !== html) { H.Po.innerHTML = html; H.Po.dataset.html = html; }
+    H.Po.classList.toggle('sg-libre', !s);
+  }
   const toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
   const barre = H.barre;
   const charge = toi ? Math.min(1, toi.charge / BATON.charge) : 0;
@@ -2778,6 +2845,8 @@ function hud() {
   poser(H.b.tir, porte ? 'Tir' : 'Harpon');
   poser(H.b.echec, porte ? '' : 'Échec');
   if (dg.hidden !== uneMain()) dg.hidden = uneMain();
+  // Pendant la reprise d'un but, rien par-dessus : les boutons s'effacent sans quitter leur place (la colonne de la télé reste).
+  dg.classList.toggle('sg-efface', enReprise());
   poser(H.b.changer, porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer');
 }
 /*

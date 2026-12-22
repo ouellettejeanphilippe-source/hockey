@@ -5279,3 +5279,17 @@ Une revue jouée de Sur glace (un critique, cinq matchs au doigt) a posé trois 
 **3. Confié à un autre agent** : le nom du porteur dans la barre du bas, plus sur la glace ; le radar ; les boutons en La télé ; le sommaire ; les textes de clavier au téléphone ; les homonymes.
 
 **L'ordre** : ce qui est prêt, le domicile, les leçons et les gestes dessinés, puis la série et la saison courte ; une PR prête chacun, avec captures 390 × 844, et ce qui n'a pas été joué à la main, dit.
+## Sur glace : ce qui cache le jeu au téléphone, et le nom du porteur dans la barre du bas (21 déc. 2026, la revue au doigt ; JP sur carte)
+
+**D'où ça vient.** Une revue de Sur glace en ligne (4.243.0), cinq matchs au doigt à 390 × 844 et 844 × 390. Cinq défauts de cet ordre s'y voient sur les captures, et tous se reproduisent : le radar posé sur le filet du haut et sur la rondelle (La 94 debout) ; à La télé couchée, le losange par-dessus la glace (192 px) ; pendant la reprise d'un but, le radar et les boutons par-dessus ; la puce d'une punition coupée sous ⤢ debout (22 px) ; le sommaire d'après-match transparent, et couché, trois rangées à peine sous l'en-tête.
+
+**JP, sur carte (21 déc.) : le nom du porteur « dans la barre du bas ».** Hors de la glace, toujours au même endroit, debout et couché : plus d'étiquette qui suit le porteur. La barre du bas (`.sg-porteur`, au-dessus de la vitesse) porte la couleur de son club, son badge et son nom ; la rondelle libre, le dernier porteur y reste, éteint, pour que la barre ne clignote pas à chaque passe. L'étiquette sur la glace part en entier (son dessin, ses animations, la police d'emoji qu'elle préchargeait).
+
+**Ce que j'ai choisi, que JP peut renverser.**
+- Le radar ne bouge pas : il s'efface d'un coup quand son cadre (8 px de marge) toucherait un filet (avec son enclave et la hauteur de son gardien) ou la rondelle, et revient en fondu en 300 ms (`RADAR_JEU`). Le déplacer d'un coin à l'autre faisait sauter l'œil ; l'effacer coûte peu : il reste vu dans 84 à 98 % des images d'un match.
+- À La télé au doigt, la glace s'arrête avant la colonne du losange (`reserveDroite`) : une colonne sombre à droite, comme les gradins de La 94 couchée, et la caméra cadre dans ce qui reste. Le bâton du pouce reste sur la glace, à gauche.
+- Pendant une reprise, le losange s'efface sans quitter sa place (la colonne de La télé reste), le radar et l'anneau du pouce ne se dessinent pas.
+- Les punitions ont leur ligne à elles sous le tableau (`.sg-punis`), debout comme couché, au lieu de se serrer dans le tableau.
+- Le sommaire d'après-match est opaque ; couché (560 px de haut ou moins), il se met sur deux colonnes : le pointage et les boutons à gauche, les onglets à droite.
+
+**Le juge.** `scripts/essai_glace_ecran.mjs` : un match entier debout (le pire club de la base du CI contre le meilleur, l'IA en « difficile »), puis une minute de La télé couchée ; l'écran dit, image par image, ce qu'il a peint (`globalThis.__sgMesure`, seulement quand un juge le demande). Sur main, avec la seule sonde posée, 11 vérifications sur 21 rougissent : le radar sur un filet dans 2 813 images sur 24 768, sur la rondelle dans 44 ; les 4 090 images de reprise couvertes (le radar, les quatre boutons) ; des noms écrits sur la glace, aucun dans la barre ; le sommaire à 88 % d'opacité, et couché, 104 px d'onglet ; le losange sur la glace dans toutes les images de La télé (jusqu'à 192 px) ; la puce coupée de 21 px et sous ⤢.
