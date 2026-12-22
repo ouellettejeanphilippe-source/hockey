@@ -192,7 +192,10 @@ export async function ouvrirLeDessin(pleineCharge) {
   }
   return peintreLisse(planches, pleineCharge);
 }
-const MEMOIRE = 64e6;   // octets d'images teintes gardées, au plus : à 32, un match en refaisait 86 par seconde ; à 64, 19 ; à 96, 16
+// Octets d'images teintes gardées, au plus. Les joueurs 25 % plus gros (`GROSSEUR`) pèsent 1,56 fois plus : à 64 Mo, la préparation
+// s'arrêtait à la moitié et un match jetait des images pour les refaire (1 238 en une minute). Tout préparer en demande 100.
+const MEMOIRE = 128e6;
+const DAVANCE = [/^foulee/, /^glisse/, /^repos/, /^virage/, /^depart/, /^mi/, /^frein/];   // ce qui se prépare d'avance, le plus vu d'abord
 function peintreLisse(images, pleineCharge) {
   let palettes = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -250,7 +253,7 @@ function peintreLisse(images, pleineCharge) {
     teintes.set(cle, t);
     return t;
   }
-  /* D'avance, dans les temps morts : la foulée, le virage et la glisse des deux clubs. */
+  /* D'avance, dans les temps morts, les deux clubs ensemble : l'un après l'autre, le second restait sans images quand la place manquait. */
   function chauffer(reste) {
     attente = 0;
     while (file.length && pese < MEMOIRE * 0.8 && reste.timeRemaining() > 3) { const [eq, nom] = file.pop(); if (!teintes.has(eq + nom)) teinte(eq, nom); }
@@ -262,7 +265,7 @@ function peintreLisse(images, pleineCharge) {
     if (Math.abs(n / taille - 1) < 0.08) return;   // la caméra bouge d'un rien : la même image, à peine étirée
     taille = n; teintes = new Map(); pese = 0;
     if (typeof requestIdleCallback !== 'function') return;
-    file = Object.keys(palettes).flatMap(eq => [...images.keys()].filter(k => /^(foulee|virage|glisse|depart|frein|repos|mi)/.test(k)).map(k => [eq, k]));
+    file = DAVANCE.flatMap(g => [...images.keys()].filter(k => g.test(k))).flatMap(k => Object.keys(palettes).map(eq => [eq, k])).reverse();   // `chauffer` prend par la fin
     if (!attente) attente = requestIdleCallback(chauffer);
   }
   return {
