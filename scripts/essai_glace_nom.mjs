@@ -65,7 +65,7 @@ async function lire(p) {
   });
 }
 const bilanNeuf = () => ({ manques: [], n: 0, attente: [], prises: 0, prisesNommees: 0, passes: 0, passesNommees: 0, changements: 0, changementsNommees: 0, doubles: 0,
-  avecNom: 0, sur: { rondelle: 0, filet: 0, gardien: 0, curseur: 0 }, chevauche: 0, dehors: 0, arretNomme: 0, arrets: 0, pres: 0, presFautes: 0, textes: new Set(), permis: new Set(), actif: undefined });
+  avecNom: 0, couvreUnAutre: 0, sur: { rondelle: 0, filet: 0, gardien: 0, curseur: 0, tete: 0 }, chevauche: 0, dehors: 0, arretNomme: 0, arrets: 0, pres: 0, presFautes: 0, textes: new Set(), permis: new Set(), actif: undefined });
 function juger({ images, textes }, B) {
   for (const t of textes) B.textes.add(t);
   for (const m of images) {
@@ -95,8 +95,11 @@ function juger({ images, textes }, B) {
       if (O.filets.some(f => croise(n, f))) { B.sur.filet++; fautes.push('filet'); }
       if (O.gardiens.some(g => croise(n, g))) { B.sur.gardien++; fautes.push('gardien'); }
       if (O.curseurs.some(c => croise(n, c))) { B.sur.curseur++; fautes.push('curseur'); }
+      const lui = (O.joueurs || []).find(j => j.id === n.id);
+      if (lui && croise(n, lui.tete)) { B.sur.tete++; fautes.push('tête'); }
       if (n.x0 < 0 || n.y0 < 0 || n.x1 > m.w - (m.res || 0) || n.y1 > m.h) { B.dehors++; fautes.push('dehors'); }
     }
+    if (m.noms.some(n => (O.joueurs || []).some(j => j.id !== n.id && croise(n, j)))) B.couvreUnAutre++;
     for (let a = 0; a < m.noms.length; a++) for (let c = a + 1; c < m.noms.length; c++) if (croise(m.noms[a], m.noms[c])) { B.chevauche++; fautes.push('chevauche'); }
     if (m.pres) { B.pres++; if (fautes.length) B.presFautes++; }
   }
@@ -111,6 +114,8 @@ function conclure(ou, B) {
   exiger(`${ou} : à la passe reçue, le nom de celui qui la reçoit (au moins ${pc(PART)})`, B.passes > 0 && part(B.passesNommees, B.passes) >= PART, `${B.passesNommees} sur ${B.passes}`);
   exiger(`${ou} : ton joueur change, son nom (au moins ${pc(PART)})`, B.changements > 0 && part(B.changementsNommees, B.changements) >= PART, `${B.changementsNommees} sur ${B.changements}`);
   exiger(`${ou} : une seule étiquette par joueur`, B.avecNom > 0 && !B.doubles, `${B.doubles} images`);
+  informer(`${ou} : les images où un nom couvre un autre joueur`, `${B.couvreUnAutre} sur ${B.avecNom} (${pc(part(B.couvreUnAutre, B.avecNom))})`);
+  exiger(`${ou} : jamais sur la tête du joueur nommé`, B.avecNom > 0 && !B.sur.tete, `${B.sur.tete} noms`);
   exiger(`${ou} : jamais sur la rondelle, un filet, un gardien ni un curseur`, B.avecNom > 0 && !Object.values(B.sur).some(Boolean), Object.entries(B.sur).map(([k, v]) => `${k} ${v}`).join(', '));
   exiger(`${ou} : deux noms ne se chevauchent pas ; ils restent dans l'écran`, !B.chevauche && !B.dehors, `${B.chevauche} chevauchements, ${B.dehors} dehors`);
   exiger(`${ou} : près d'un filet aussi, sans faute`, B.pres > 0 && !B.presFautes, `${B.presFautes} fautes sur ${B.pres} images`);
@@ -127,8 +132,14 @@ async function jouer(viewport, camera, ou, duree, prefixe) {
     const l = await lire(p); juger(l, B);
     const der = l.images[l.images.length - 1];
     if (DOSSIER && der && der.noms && der.noms.length && !der.arret) {
-      if (der.pres && !vuPres++) await p.screenshot({ path: `${DOSSIER}/${prefixe}-filet.png` });
-      else if (!vu++) await p.screenshot({ path: `${DOSSIER}/${prefixe}-nom.png` });
+      // la capture ne se garde que si un nom est encore là juste après (la machine lente : il peut être parti pendant la photo)
+      const quoi = der.pres && !vuPres ? 'filet' : !vu ? 'nom' : null;
+      if (quoi) {
+        await p.screenshot({ path: `${DOSSIER}/${prefixe}-${quoi}.png` });
+        const apres = await lire(p); juger(apres, B);
+        const vrai = apres.images.slice(0, 3).some(m => m.noms && m.noms.length && (quoi === 'nom' || m.pres));
+        if (vrai) { if (quoi === 'filet') vuPres++; else vu++; }
+      }
     }
   }
   conclure(ou, B);

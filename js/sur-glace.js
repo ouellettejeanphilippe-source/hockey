@@ -2264,6 +2264,18 @@ function corps(x, y, eq, genre, pose, dir, cote) {
 const NOM = 1200;        // ms
 const BADGE_POLICE = '600 12px "Noto Emoji"';   // l'icône du badge devant le nom, en pictogramme monochrome
 const NOM_POLICE = '400 11px "Bungee", monospace';
+/*
+ * LE JOUEUR DESSINÉ, en mètres à l'échelle de la caméra (le sprite : 32 pixels au-dessus des patins, `ANCRE` de js/sprites.js ;
+ * une constante, pas le sprite lui-même : un autre dessin des patineurs garde la même place) : le haut du casque, la
+ * demi-largeur du corps, le casque, les patins.
+ */
+const DESSIN = { tete: 32 * PIXEL, demi: 10 * PIXEL, casque: 12 * PIXEL, pied: 4 * PIXEL };
+/* Le corps d'un patineur à l'écran (px CSS), et son casque. */
+function silhouette(s) {
+  const p = ecran(s.x, s.y), k = cam.k, haut = p.y - DESSIN.tete * k;
+  return { x0: p.x - DESSIN.demi * k, y0: haut, x1: p.x + DESSIN.demi * k, y1: p.y + DESSIN.pied * k,
+    tete: { x0: p.x - DESSIN.demi * k * 0.7, y0: haut, x1: p.x + DESSIN.demi * k * 0.7, y1: haut + DESSIN.casque * k } };
+}
 const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1, souffle: 0.3 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
   const toi = Object.values(etat.controles).includes(s.id);
@@ -2871,11 +2883,14 @@ function boite(xs, ys, zs) {
   return { x0: Math.min(...pts.map(p => p.x)), y0: Math.min(...pts.map(p => p.y)), x1: Math.max(...pts.map(p => p.x)), y1: Math.max(...pts.map(p => p.y)) };
 }
 /*
- * LES NOMS SUR LA GLACE (`NOM`), placés d'après la position du joueur sur la glace, pas d'après son dessin (un autre dessin des
- * patineurs ne les déplace pas). Pour chacun, du plus ancien au plus récent, la première place libre : au-dessus de lui, à sa
- * droite, à sa gauche, sous ses patins, plus haut, plus bas ; ramenée dans l'écran (à 8 px des bords, hors de la colonne des
- * boutons). Libre : rien de la rondelle, des filets, des gardiens, des curseurs ni des noms déjà posés, à 2 px près. Sans place
- * libre, le nom attend l'image suivante.
+ * LES NOMS SUR LA GLACE (`NOM`), placés d'après la position du joueur sur la glace et la hauteur dessinée (`DESSIN`), pas
+ * d'après son sprite (un autre dessin des patineurs ne les déplace pas). Pour chacun, du plus ancien au plus récent : les
+ * places au-dessus de son casque, au-dessus de ta flèche, à sa droite, à sa gauche, sous ses patins, plus haut ; ramenées dans
+ * l'écran (à 8 px des bords, hors de la colonne des boutons). Interdit : la rondelle, les filets, les gardiens, les curseurs,
+ * les noms déjà posés (à 2 px près) et le casque du joueur nommé. Parmi les places permises, celle qui couvre le moins les
+ * autres joueurs (JP, 22 déc. 2026, sur #671 : une étiquette cachait presque tout un joueur) ; à égalité, la première. Couvrir
+ * un joueur reste permis en dernier recours, sinon le nom manquerait dans une mêlée. Sans place permise, il attend l'image
+ * suivante.
  */
 function nomsSurLaGlace(now) {
   nomsPoses = []; nomsSansPlace = []; obstaclesDesNoms = null;
@@ -2893,6 +2908,7 @@ function nomsSurLaGlace(now) {
     curseurs,
   };
   obstaclesDesNoms = O;
+  O.joueurs = etat.patineurs.filter(q => q.surGlace).map(q => ({ id: q.id, ...silhouette(q) }));
   const pris = [O.rondelle, ...O.filets, ...O.gardiens, ...O.curseurs];
   const libre = b => !pris.some(o => seCroisent({ x0: b.x0 - 2, y0: b.y0 - 2, x1: b.x1 + 2, y1: b.y1 + 2 }, o)) && !nomsPoses.some(o => seCroisent(b, o));
   cx.textAlign = 'left'; cx.textBaseline = 'middle';
@@ -2903,13 +2919,16 @@ function nomsSurLaGlace(now) {
     cx.font = BADGE_POLICE; const bw = s.badge ? cx.measureText(s.badge).width + 4 : 0;
     cx.font = NOM_POLICE;
     const mot = s.nom.toUpperCase(), lw = Math.ceil(cx.measureText(mot).width + 10 + bw), lh = 16;
-    const p = ecran(s.x, s.y), k = s.rayon * cam.k;
-    const places = [[p.x - lw / 2, p.y - k - 24], [p.x + k + 10, p.y - k - 12], [p.x - k - 10 - lw, p.y - k - 12], [p.x - lw / 2, p.y + 6], [p.x - lw / 2, p.y - k - 66], [p.x - lw / 2, p.y + 26]];
-    let b = null;
+    const p = ecran(s.x, s.y), lui = O.joueurs.find(j => j.id === id), haut = lui.y0, fleche = p.y - s.rayon * cam.k - 42 - MARQUE.fleche;
+    const places = [[p.x - lw / 2, haut - 3 - lh], [p.x - lw / 2, fleche - 3 - lh], [lui.x1 + 4, haut + 2], [lui.x0 - 4 - lw, haut + 2], [p.x - lw / 2, lui.y1 + 2], [p.x - lw / 2, haut - 3 - 2 * lh - 6]];
+    let b = null, moins = Infinity;
     for (const [x, y] of places) {
       const x0 = Math.round(clampN(x, 8, w - res - 8 - lw)), y0 = Math.round(clampN(y, 8, h - 8 - lh));
       const c = { x0, y0, x1: x0 + lw, y1: y0 + lh };
-      if (x0 >= 8 && libre(c)) { b = c; break; }
+      if (x0 < 8 || !libre(c) || seCroisent(c, lui.tete)) continue;
+      const couvre = O.joueurs.reduce((n, j) => n + (j.id === id ? 0 : Math.max(0, Math.min(c.x1, j.x1) - Math.max(c.x0, j.x0)) * Math.max(0, Math.min(c.y1, j.y1) - Math.max(c.y0, j.y0))), 0);
+      if (couvre < moins) { moins = couvre; b = c; }
+      if (!couvre) break;
     }
     if (!b) { nomsSansPlace.push(id); continue; }
     nomsPoses.push({ ...b, id, mot, badge: s.badge || '' });
