@@ -4293,6 +4293,11 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 
 /* ---- Les commandes : la vitesse, Pause, Fin du match en contour ; « Continuer » seul et en or plein ---- */
 .live-controls { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; padding: var(--esp-3); border-top: 1px solid var(--filet); background: var(--fond-1); }
+/* Le carton de fin du match à cartes (la revue jouée, 21 déc. 2026) : le pointage, le gain, tes cartes qui ont marqué, posé sur le bas de la glace, le match fini. */
+.live-glace > .live-carton { position: absolute; left: var(--esp-3); right: var(--esp-3); bottom: var(--esp-2); z-index: 3; display: grid; gap: 2px; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: var(--fond-2); border: 1px solid var(--filet); box-shadow: var(--ombre); overflow-wrap: anywhere; }
+.live-carton b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.live-carton.gagne b { color: var(--bon); } .live-carton.perdu b { color: var(--mauvais); }
+.live-carton span { font-size: .88rem; }
 .live-controls .btn { flex: 1 1 120px; }
 .live-vitesse { flex: none; }
 .live-vitesse button { min-width: 44px; }
@@ -6172,6 +6177,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-chance b { display: block; font: 800 var(--t-7)/0.86 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .rn-chance b span { margin-left: 2px; font-size: var(--t-5); color: var(--encre-2); }
 .rn-chance small { display: block; margin-top: 5px; font: 700 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--encre-3); }
+/* Sous « Ta chance » (la revue jouée) : simulée, ta fiche aux cartes, le cran de la ligue ; étroit, pour ne pas serrer les deux clubs. */
+.rn-chance small.rn-chance-sous { max-width: 8.5em; margin: 6px auto 0; font: 600 var(--t-1)/1.2 var(--corps); text-transform: none; letter-spacing: 0; color: var(--encre-2); }
 /* Les nouvelles du matin, une ligne chacune : l'infirmerie en rouge, une histoire à la couleur du club, un retour en vert ; le trou, plein rouge, dit son geste. */
 .rn-nouv, .rn-racine button.rn-nouv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--mauvais) 35%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--mauvais) 10%, var(--fond-1)); text-align: left; color: var(--encre); }
 .rn-racine button.rn-nouv, .rn-racine .rn-poch { position: relative; }

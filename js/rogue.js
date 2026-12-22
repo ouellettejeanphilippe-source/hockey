@@ -332,7 +332,7 @@ export function solderLesDeblocages() {
  * (js/run.js `RUN.ETAPES`, `reglesDe`) ; le 82-0 déshabille sa ligue (étape 0).
  */
 /* L'édition d'un adversaire, au rang `r` de son club (0 : son meilleur) sur `n` : un tiers de plus du club par étape. */
-function editionDansLaLigue(etape, r, n) {
+export function editionDansLaLigue(etape, r, n) {
   const tiers = r < n / 3 ? 2 : r < (2 * n) / 3 ? 1 : 0;
   return EDITIONS[Math.min(EDITIONS.length - 1, Math.floor(((etape || 0) + (etape ? tiers : 0)) / 3))];
 }
