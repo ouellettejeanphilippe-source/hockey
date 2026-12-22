@@ -94,7 +94,7 @@ for (const m of miens) {
   const moi = m.A === avec.toi ? 'A' : 'B';
   const r = causesDuMatch(m.feuille, moi);
   tirsDits += r.tirs.length;
-  tirsAttendus += m.feuille.lancers.filter(l => l.causes && l.causes.liste.some(c => c.c === moi && c.k !== 'chance')).length;
+  tirsAttendus += m.feuille.lancers.filter(l => l.causes && l.causes.liste.some(c => c.c === moi && c.k !== 'chance' && c.k !== 'plafond' && c.k !== 'plafondG')).length;
   if (r.tirs.some(t => t.aide !== (t.attaque === t.but) || !t.sujets.length)) tirsAttendus = -1;
 }
 informer('4b. un tir changé, tel que l\'écran le dit', causesDuMatch(miens[0].feuille, miens[0].A === avec.toi ? 'A' : 'B').tirs.slice(0, 3).map(t => t.texte).join(' | '));
@@ -118,4 +118,15 @@ const nommes = ecole.L.calendrier.flat().filter(m => m.feuille && (m.A === ecole
 const SE = causesDeSaison(ecole.L.calendrier, ecole.toi);
 exiger('6. une carte du club se nomme dans les lancers qu\'elle décide', nommes >= 1, `${nommes} lancer(s) décidé(s) par « ${ECOLE} »`);
 exiger('6. le bilan de saison la dit par son nom', SE.pour.concat(SE.contre || []).some(x => x.texte.includes(ECOLE)), SE.pour.slice(0, 4).map(x => x.texte).join(' | '));
+/* 5b. Les bornes du jeu (le plafond de finition, celui du gardien) décident de vrais lancers, mais l'écran ne les reproche jamais au joueur (la revue
+   du 82-0, 21 déc. 2026 : « Le plafond de finition du jeu a fait rater 34 buts », la première cause contre lui). Elles ne mordent qu'un club empilé
+   au-dessus de 1,20 de finition : on les pose dans les lancers d'une vraie feuille, comme le moteur les écrit. */
+{
+  const m = miens.find(x => x.feuille.lancers.some(l => l.causes && l.causes.liste.some(c => c.c === (x.A === avec.toi ? 'A' : 'B'))));
+  const moi = m.A === avec.toi ? 'A' : 'B', f = structuredClone(m.feuille);
+  for (const l of f.lancers) if (l.causes) { const c0 = l.causes.liste.find(c => c.c === moi); if (c0) l.causes.liste.push({ ...c0, k: c0.d === 'arret' || c0.d === 'passe' ? 'plafondG' : 'plafond', qui: c0.d === 'arret' || c0.d === 'passe' ? c0.qui : null }); }
+  const dit = r => [...r.pour, ...r.contre].map(x => x.texte).concat(r.tirs.map(t => t.texte)).filter(t => /plafond/.test(t));
+  const ecran = dit(causesDuMatch(f, moi)), garde = dit(causesDuMatch(f, moi, { duJeu: true }));
+  exiger('5b. le plafond du jeu ne se dit pas au joueur (le match, chaque tir), et l\'option du jeu le rend', ecran.length === 0 && garde.length > 0, `${ecran.length} ligne(s) à l'écran${ecran.length ? ` (« ${ecran[0]} »)` : ''} ; ${garde.length} avec { duJeu }`);
+}
 verdict();

@@ -554,7 +554,7 @@ function finDeLaRun() {
   payerEcussons(R.graine, 'run', F.medailles, { bilan: { ronde: F.rondes, coupe: F.coupe, series: !!R.series, finale: F.rondes >= 3, exigence: reglesDe(R).exigence, pts: F.pts } });
   V.medailles = lireMeta().ecussons || 0;
   const meneur = effectifDe(S).filter(p => p.p !== 'G').map(p => [p, R.stats[getPlayerKey(p)] || [0, 0, 0]]).sort((a, b) => (b[1][1] + b[1][2]) - (a[1][1] + a[1][2]))[0];
-  V.etoile = meneur && meneur[1][0] ? { p: meneur[0], mot: `${meneur[1][1]} buts, ${meneur[1][1] + meneur[1][2]} points en ${meneur[1][0]} matchs` } : null;
+  V.etoile = meneur && meneur[1][0] ? { p: meneur[0], mot: `${meneur[1][1]} but${meneur[1][1] > 1 ? 's' : ''}, ${meneur[1][1] + meneur[1][2]} point${(meneur[1][1] + meneur[1][2]) > 1 ? 's' : ''} en ${meneur[1][0]} match${meneur[1][0] > 1 ? 's' : ''}` } : null;
   // Ce que la run vient d'acheter (l'audit des modes, 19 déc. 2026) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent.
   const avant = joueursDuCartable().length;
   ajouterAuCartable(effectifDe(S).map(x => ({ cle: getPlayerKey(x), rar: 'commune' })), { doublons: false });
