@@ -283,8 +283,8 @@ const COUPS = {
   refus(c, t) {   // ton geste n'est pas permis à cet instant : un toc de bois mat, deux fois, court (jamais un bip d'interface) ; dans les médiums, qu'un téléphone le rende
     for (const d of [0, 0.07]) { note(c, t + d, { forme: 'triangle', freq: 260 * al(0.04), vers: 190, gain: 0.28, att: 0.002, dec: 0.05, passeBas: 1200 }); bruit(c, t + d, { gain: 0.2, att: 0.001, dec: 0.025, freq: 650, q: 1.5 }); }
   },
-  harpon(c, t, { doux = false } = {}) {   // doux : le petit harpon (`PETIT_HARPON`), le bâton qui frôle
-    const k = doux ? 0.4 : 1;
+  harpon(c, t, { discret = false } = {}) {   // discret : le petit harpon (`PETIT_HARPON`), le bâton qui frôle
+    const k = discret ? 0.4 : 1;
     bruit(c, t, { gain: 0.25 * k * al(0.15), att: 0.001, dec: 0.018, type: 'highpass', freq: 2400 });
     note(c, t, { forme: 'triangle', freq: 1500 * al(), vers: 700, gain: 0.06 * k, att: 0.001, dec: 0.03 });
   },

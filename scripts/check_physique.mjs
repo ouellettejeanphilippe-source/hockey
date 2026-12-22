@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -1466,6 +1466,53 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   }
   exiger('protéger la rondelle : lent, un adversaire collé, le porteur passe sa lame de l\'autre côté de son corps, de lui-même', protege === N && cache === N, `${protege} fois sur ${N} il protège, la lame à ${PROTEGE.cote} m de l'autre côté`);
   exiger('… et le harpon qui doit passer par son corps réussit moins (le dos tourné au poursuivant) que de face', dos / N < 0.6 * face / N && face / N > 0.3, `${dos} harpons réussis sur ${N} dans son dos, ${face} sur ${N} de face (× ${PROTEGE.harpon})`);
+}
+{
+  // LE PETIT HARPON (JP, 22 déc. 2026 : *harponnage automatique en une main, sans trop abuser* ; « Un petit harpon seul ») :
+  // toi, sans toucher à un bouton, le porteur adverse qui passe devant toi, sa rondelle dans ton couloir de harpon, lancé à
+  // 6 m/s en travers (il ne protège pas). Le même passage, ton bouton harpon pressé : le vrai coup.
+  const N = 300;
+  const passe = (graine, { bouton = false, feinte = false, dos = false } = {}) => {
+    const e = glaceVide(graine), [toi, plot] = e.patineurs;
+    Object.assign(toi, { x: 0, y: 0, vx: dos ? 7 : 0, vy: 0, cap: 0 });
+    plot.p = parametresDuPatineur({}); plot.lat = plot.p.main * BATON.cote;
+    Object.assign(plot, { x: 1.2, y: 0, cap: dos ? 0 : Math.PI / 2, vx: dos ? 6 : 0, vy: dos ? 0 : 6, poste0: null });
+    const lm = lame(plot); plot.x += 1.2 - lm.x; plot.y -= lm.y;
+    Object.assign(e.rondelle, { x: 1.2, y: 0, vx: plot.vx, vy: plot.vy, porteur: 'plot' });
+    if (feinte) { plot.feinte = FEINTE.duree; plot.feinteCote = 1; }
+    const v0 = Math.hypot(toi.vx, toi.vy);
+    const ev = [...avancer(e, { toi: { x: dos ? 1 : 0, y: 0, tir: bouton } }, DT)];
+    const v1 = Math.hypot(toi.vx, toi.vy), fige = toi.fige > 0, repos = toi.harponRepos;
+    ev.push(...jouer(e, { toi: { x: dos ? 1 : 0, y: 0 } }, 1.5));
+    const petits = ev.filter(x => x.type === 'harpon' && x.main === 1 && x.qui === 'toi');
+    return { petits, ok: bouton ? ev.some(x => x.type === 'harpon' && !x.main && x.qui === 'toi') : petits.some(x => x.ok), ev, fige, v0, v1, repos, plot };
+  };
+  let petit = 0, bouton = 0, essais = 0, plusDUn = 0, figes = 0, ralenti = 0, repos = 0, avecBouton = 0, feintes = 0, feinteRate = 0, chutes = 0, fautes = 0;
+  for (let i = 0; i < N; i++) {
+    const a = passe(`petit-${i}`), b = passe(`petit-${i}`, { bouton: true }), c = passe(`petit-feinte-${i}`, { feinte: true }), d = passe(`petit-dos-${i}`, { dos: true });
+    if (a.ok) petit++; if (b.ok) bouton++;
+    if (a.petits.length) essais++; if (a.petits.length > 1) plusDUn++;
+    if (a.fige) figes++; if (a.repos > 0) repos++;
+    if (b.petits.length) avecBouton++;
+    if (c.petits.length) { feintes++; if (c.petits.every(x => !x.ok && x.mordu) && !c.fige) feinteRate++; }
+    if (d.v1 < d.v0 - 0.5) ralenti++;
+    if (d.plot.auSol > 0 || d.ev.some(x => x.type === 'punition' || x.type === 'tirpunition')) chutes++;
+    if (a.ev.some(x => x.type === 'punition')) fautes++;
+  }
+  exiger('le petit harpon : sans bouton, le porteur adverse qui passe devant toi, ton bâton y va de lui-même, une fois aux deux secondes', essais === N && plusDUn === 0, `${essais} passages sur ${N} tentés, ${plusDUn} plus d'une fois en 1,5 s`);
+  borne('… il prend la rondelle moins que le bouton : la part de ce que le bouton réussit sur le même passage', petit / Math.max(1, bouton), PETIT_HARPON.chance * 0.6, PETIT_HARPON.chance * 1.4, ` (${petit} contre ${bouton} sur ${N})`);
+  exiger('… sans te figer, sans te ralentir, sans prendre le repos du bouton, et ton bouton passe devant lui', figes === 0 && ralenti === 0 && repos === 0 && avecBouton === 0, `${figes} figés, ${ralenti} ralentis, ${repos} reposes pris, ${avecBouton} petits harpons le bouton pressé`);
+  exiger('… jamais de faute : par-derrière, sur un porteur lancé, ni trébuchement ni punition', chutes === 0 && fautes === 0, `${chutes} chutes ou punitions sur ${N} par-derrière`);
+  exiger('… et le porteur qui feinte le fait rater, sans te figer', feintes === N && feinteRate === N, `${feinteRate} ratés sur ${feintes} feintés`);
+  // L'IA n'en a pas : le plot, collé devant toi qui portes la rondelle, ne la prend jamais de lui-même
+  let ia = 0;
+  for (let i = 0; i < 40; i++) {
+    const { e, plot } = tonPorteur(`petit-ia-${i}`, 0);
+    Object.assign(plot, { x: 1.4, y: 0.2, cap: Math.PI, vx: 0, vy: 0, poste0: null });
+    const ev = jouer(e, { toi: { x: 0, y: 0 }, plot: { x: 0, y: 0 } }, 2);
+    if (ev.some(x => x.type === 'harpon' && x.main)) ia++;
+  }
+  exiger('… seul le joueur que tient un humain en a un : l\'autre, même dans tes entrées, jamais', ia === 0, `${ia} sur 40`);
 }
 {
   // L'IA PROTÈGE DANS LE COIN : pressé, sans passe, elle tourne le dos au poursuivant et file lentement le long de la bande.

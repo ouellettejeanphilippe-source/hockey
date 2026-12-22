@@ -1706,7 +1706,7 @@ function sonner(v) {
   else if (v.type === 'periode') { coupDeGlace('sifflet', 0, { duree: 1.2 }); coupDeGlace('orgue', 1.6); }
   else if (v.type === 'fin') coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 });
   else if (v.type === 'mej') coupDeGlace('miseEnJeu');
-  else if (v.type === 'harpon' && v.main) coupDeGlace('harpon', 0, { doux: true });   // le petit harpon : discret, réussi ou non
+  else if (v.type === 'harpon' && v.main) coupDeGlace('harpon', 0, { discret: true });   // le petit harpon : discret, réussi ou non
   else if (v.type === 'harpon' || (v.type === 'leve' && v.ok)) coupDeGlace('harpon');
   else if (v.type === 'gants') { coupDeGlace('sifflet', 0, { duree: 0.6, coups: 2 }); coupDeGlace('clameur', 0.2); fouleReagit('bagarre'); }
   else if (v.type === 'coup') coupDeGlace('poing');
