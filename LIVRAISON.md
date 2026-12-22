@@ -15,7 +15,7 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [x] **Les histoires jamais tirées** (4.167.0) : les six de gros match et les six de ronde, à leur moment (momentsDuMatin) ; les histoires de la deuxième moitié de saison ouvertes (les faits comptaient les matchs sur un journal gardé à trente) — check_run, mesure_run.
 - [x] Les réponses qui ne se voient pas dans la feuille, montées juste au-dessus du seuil, et les épisodes 2 branchés (JP, 19 déc.) : `check_effets` vert par morceaux ; à 256 graines, la Coupe du malin reste à 19 sur 256.
 - [x] `check_metiers` et `mesure_main` : deux juges à graine fixe ; JP (19 déc., (A)) : sur plusieurs runs, aux mêmes bornes (#586).
-- [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 d├®c. : la force des cartes repart ├á z├®ro, le Contr├┤le reste) : les joueurs neufs au cartable, la marche du Contr├┤le que tes m├®dailles approchent, et de combien une saison est rat├®e, dans les deux Rogues ÔÇö `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
+- [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 déc. : la force des cartes repart à zéro, le Contrôle reste) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent, et de combien une saison est ratée, dans les deux Rogues — `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
 
 ## La revue jouée du Rogue à cartes (21 déc. 2026)
 
