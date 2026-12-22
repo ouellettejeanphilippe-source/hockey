@@ -28,7 +28,8 @@
  */
 import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, TOUCHES_DU_DOIGT, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
-import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
+import { RONDELLE_PIXELS, grainDeGlace } from './arena-art.js';
+import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, flashDePhoto } from './glace-foule.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
@@ -172,6 +173,19 @@ let couleurs = chandails({ bg: COULEURS.toi, ink: COULEURS.blanc, stripe: COULEU
  */
 const TRACE_PLACEMENT = { zone: 0.2, bord: 0.5, ligne: 0.85, large: 0.14 };
 let voirPlacement = false;
+/*
+ * LE DESSIN LISSE (un essai ; JP, 22 déc. 2026 : « Essaie b ») : `choix.lisse` éteint d'office, rien ne se charge et les
+ * planches en pixels restent les mêmes ; allumé, js/glace-lisse.js dessine les patineurs. Il manque (hors ligne la première
+ * fois) : on reste en pixels, et le réglage le dit.
+ */
+let lisse = null, lisseRate = false;
+async function chargerLeDessin() {
+  lisse = null; lisseRate = false;
+  if (!choix.lisse) return;
+  let p = null;
+  try { p = await (await import('./glace-lisse.js')).ouvrirLeDessin(BATON.charge); } catch { lisseRate = true; }
+  if (p && choix.lisse) { p.habiller(couleurs); lisse = p; }
+}
 let arbitreVisuel = null, arbitreReprise = null, bancsReprise = null; // uniquement le rendu, jamais les corps de la simulation
 let anims = [];          // les animations en cours : { type, t0, dur, … }
 let noms = { A: 'Toi', B: 'Eux' };
@@ -246,7 +260,7 @@ export function choixDeLAffiche(memo, saisons) {
     strategie: 'strategieB' in m && STRATEGIES[m.strategie] ? m.strategie : null,
     strategieB: STRATEGIES[m.strategieB] ? m.strategieB : null,
     lignes: m.lignes && typeof m.lignes === 'object' ? m.lignes : {},
-    uneMain: m.uneMain !== false,
+    uneMain: m.uneMain !== false, lisse: !!m.lisse,
     domicile: m.domicile === 'eux' ? 'eux' : 'toi',
     // LES VERROUS DU DÉ (JP, 21 déc. 2026 : *pouvoir bloquer année, club, décennie*), par club ; « même année » pour les deux
     verrous: Object.fromEntries(['A', 'B'].map(k => [k, Object.fromEntries(VERROUS.map(([v]) => [v, !!(m.verrous && m.verrous[k] && m.verrous[k][v])]))])),
@@ -953,6 +967,7 @@ function lancer(e, repris = false) {
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
   if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
+  chargerLeDessin();
   if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
   sprites.clear();
   el.innerHTML = `
@@ -1108,6 +1123,7 @@ function ongletCommandes() {
   const c = nomDeCamera();
   return `<div class="sg-reglages">
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
+      <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin" aria-pressed="${!!choix.lisse}"><span>Dessin des joueurs : ${choix.lisse ? 'Lisse (essai)' : 'Pixels'}<small>${lisseRate ? 'pas chargé : la première fois, il faut le réseau' : choix.lisse ? 'le gardien et l\'arbitre restent en pixels' : 'l\'autre : Lisse, un essai'}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" aria-pressed="${uneMain()}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="vibration" data-focus="vibration" aria-checked="${!!choix.vibration}"><span>Vibration<small>la manette ou le téléphone</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
@@ -1137,6 +1153,7 @@ function surLaPause(ev) {
   else if (quoi === 'quitter') fermerSurGlace();
   else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
+  else if (quoi === 'dessin') { choix.lisse = !choix.lisse; ecrire(choix); chargerLeDessin().then(() => { if (pause) remplirLaPause(); }); remplirLaPause(); }
   else if (quoi === 'camera') { const o = camerasOffertes(); choix.camera = o[(o.indexOf(nomDeCamera()) + 1) % o.length]; ecrire(choix); camera(0); remplirLaPause(); }
   else if (quoi === 'haut') { choix.versLeHaut = !choix.versLeHaut; ecrire(choix); camera(0); remplirLaPause(); }
   else if (quoi === 'placement') { voirPlacement = !voirPlacement; remplirLaPause(); }
@@ -1856,7 +1873,6 @@ const PAL = {
   plinthe: '#e9bb1c', plintheSombre: '#a9850f', bande: '#f3f2ec', bandeOmbre: '#d7d6cf', lisse: '#24272f',
   vitre: '#a9c8d9', vitreSombre: '#7398b2', banc: '#26304a', bancBois: '#5b3d22',
   maille: '#f5f6f8', vitreReflet: '#d8ecf8', montant: '#526778',
-  fouleNeutre: ['#2c3140', '#4a4f5c', '#7a7466', '#b9b2a4', '#ddd6c8'],
 };
 // Petits atlas de l'aréna : conversion index → canevas une fois par dessin/palette.
 const accessoires = new Map();
@@ -1872,25 +1888,18 @@ function imageAccessoire(cle, rangs, palette) {
   return c;
 }
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
-const VITRE = { plinthe: 0.14, bande: 0.43, lisse: 0.57, vitre: 0.85 };   // de la glace vers les gradins, m
-const FOULE = { vide: 0.05, locaux: 0.62, visiteurs: 0.86, secondaire: 0.18 };
 // Direction artistique commune : silhouettes en aplats, trois valeurs, contour sombre, pixels de 1/14 m.
-// La foule et la glace viennent de planches illustrées ; les limites et les marques restent celles du moteur.
-const ARENA_ART = { ombreRang: 0.77, fouleLarge: 10, fouleProfonde: 13 };   // les parts de la foule, cumulées : vides, locaux (dont leur deuxième couleur), visiteurs, puis les neutres
+// La foule (js/glace-foule.js) et la glace viennent de planches illustrées ; les limites et les marques restent celles du moteur.
+const ARENA_ART = { ombreRang: 0.77 };
 const PUB = 4.5;   // la longueur d'un panneau sur la bande, m
-const fonds = new Map();   // la glace vue de haut, par vue et par couleurs : { cle, datas: [assise, les locaux debout, les visiteurs debout], nx, ny }
+const fonds = new Map();   // la glace vue de haut, par vue, par couleurs, en séries ou non : { cle, poses, places, datas (une par pose, jusqu'à la plongée), nx, ny }
 const plonges = new Map();   // la même, vue en plongée : { source, images, cols, rows }
 const hex = c => { const v = parseInt(c.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
-/* La distance signée au bord de la glace (le rectangle aux coins arrondis) : négative dedans. */
-function horsGlace(x, y) {
-  const qx = Math.abs(x) - (L / 2 - COIN), qy = Math.abs(y) - (W / 2 - COIN);
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - COIN;
-}
 /* La foule et le bruit doux de la glace (des valeurs sur une grille, interpolées) tirent de `hache` (js/util.js), jamais d'un seul ton. */
 const anneau = (x, y, cx0, cy0, r, ep) => Math.abs(Math.hypot(x - cx0, y - cy0) - r) < ep;
 function glaceDeHaut() {
   const logo = ecusson && ecusson.im.complete && ecusson.im.naturalWidth ? ecusson.code : '';
-  const cle = `${locaux}|${couleurs.A.tribune}|${couleurs.B.tribune}|${logo}|${G.cle}`;
+  const series = !!(etat.match && etat.match.series), cle = `${locaux}|${couleurs.A.tribune}|${couleurs.B.tribune}|${logo}|${G.cle}|${series}`;
   if (fonds.has(cle)) return fonds.get(cle);
   const n = Math.round(1 / PIXEL);
   const nx = 2 * Math.ceil((L / 2 + GRADINS) * n), ny = 2 * Math.ceil((W / 2 + GRADINS) * n);
@@ -1990,53 +1999,11 @@ function glaceDeHaut() {
     g.setTransform(dr.x, dr.y, db.x, db.y, nx / 2, ny / 2); g.drawImage(pt, -lw / 2, -lh / 2);
     g.restore();
   }
-  // LA FOULE : vraies illustrations indexées, une case par partisan, avec le bon côté de la tête.
-  // Les deux états sont mis en cache avec la glace. La projection existante s'occupe des gradins et des vitres.
-  const base = g.getImageData(0, 0, nx, ny).data;
-  // Trois foules : assise ; au but des locaux, eux et les neutres debout ; au but des visiteurs, leurs seuls partisans
-  // debout, les locaux restent assis (JP, 21 déc. 2026 : *la foule de l'équipe qui reçoit ne se lève pas*).
-  const datas = [new Uint8ClampedArray(base), new Uint8ClampedArray(base), new Uint8ClampedArray(base)];
-  // B… : la couleur des locaux (la plus grande part de la foule), A… : celle des visiteurs
-  const [Bp, Bs] = couleurs[locaux].tribune, [Ap, As] = couleurs[locaux === 'A' ? 'B' : 'A'].tribune;
-  const palettes = new Map();
-  for (const c of [Bp, Bs, Ap, As, ...PAL.fouleNeutre]) {
-    palettes.set(c, paletteDeFoule([-0.70, -0.35, 0, 0.38].map(k => hex(ton(c, k)))));
-  }
-  const { fouleLarge: large, fouleProfonde: profond } = ARENA_ART;
-  // une case de partisan : `profond` le long de la glace à l'écran, `large` en travers
-  const debout = G.axe === 'debout', di = debout ? profond : large, dj = debout ? large : profond;
-  for (let j = 0; j + dj <= ny; j += dj) for (let i = 0; i + di <= nx; i += di) {
-    const x = (i + di / 2 - nx / 2) / n, y = (j + dj / 2 - ny / 2) / n, h = horsGlace(x, y);
-    // La demi-diagonale garde le sprite entier à l'extérieur des vitres.
-    if (h < VITRE.vitre + Math.hypot(large, profond) / (2 * n)) continue;
-    if (h > VITRE.vitre + 0.62 * 6.6) continue;
-    if (y > W / 2 && h < VITRE.vitre + 2.1 && Math.abs(x) < 14.5) continue;
-    if (y < -W / 2 && h < VITRE.vitre + 2.1 && Math.abs(x) < 5.5) continue;
-    const r = hache(i, j);
-    if (r < FOULE.vide) continue;
-    const desLocaux = r < FOULE.locaux, desVisiteurs = !desLocaux && r < FOULE.visiteurs;
-    const chandail = desLocaux ? (r < FOULE.locaux - FOULE.secondaire ? Bp : Bs) : r < FOULE.visiteurs ? (r < FOULE.visiteurs - FOULE.secondaire / 2 ? Ap : As) : PAL.fouleNeutre[Math.floor(hache(j, i) * PAL.fouleNeutre.length)];
-    const palette = palettes.get(chandail);
-    // les gradins du bout de la glace à l'écran se voient de face (au fond) ou de dos (au bout de près) ; ceux des côtés, de profil
-    const bout = (Math.abs(x) - (L / 2 - COIN) > Math.abs(y) - (W / 2 - COIN)) === debout;
-    const atlas = bout ? (enLong(G, x, y) > 0 ? ATLAS_FOULE.face : ATLAS_FOULE.dos) : ATLAS_FOULE.profil;
-    const miroir = !bout && travers(G, x, y) > 0; // le profil source regarde à droite : ceux de droite regardent à gauche.
-    const groupe = hache(j + 11, i) < 0.35 ? 1 : 0;
-    const choix = Math.floor(hache(i + 7, j) * atlas[groupe].length);
-    const sprite = atlas[groupe][choix];
-    for (let v = 0; v < 3; v++) {
-      const leve = (v === 1 && !desVisiteurs) || (v === 2 && desVisiteurs) ? 1 : 0;
-      const dd = datas[v];
-      // Le premier rang du dessin est en haut de l'écran : le long décroît vers le bas, le travers croît à droite.
-      for (let a = 0; a < profond; a++) for (let b = 0; b < large; b++) {
-        const c = leve && a === profond - 1 ? C.gradin : palette[sprite[a + leve][miroir ? large - 1 - b : b]];
-        const q = auSol(G, b - (large - 1) / 2, (profond - 1) / 2 - a);   // en pixels de la case, depuis son centre
-        const o = ((j + (dj - 1) / 2 + q.y) * nx + i + (di - 1) / 2 + q.x) * 4;
-        dd[o] = c[0]; dd[o + 1] = c[1]; dd[o + 2] = c[2];
-      }
-    }
-  }
-  const f0 = { cle, datas, nx, ny };
+  // LA FOULE (js/glace-foule.js) : une image par pose, peinte sur la même glace. La plongée s'occupe des gradins et des vitres.
+  const base = g.getImageData(0, 0, nx, ny).data, poses = series ? POSES_SERIES : POSES, places = placesDeFoule({ G, n, nx, ny });
+  const clubs = { G, nx, ny, n, series, locaux: couleurs[locaux].tribune, visiteurs: couleurs[locaux === 'A' ? 'B' : 'A'].tribune };
+  const datas = poses.map(pose => { const dd = new Uint8ClampedArray(base); peindreFoule(dd, places, pose, clubs); return dd; });
+  const f0 = { cle, poses, places, datas, nx, ny };
   fonds.set(cle, f0);
   return f0;
 }
@@ -2113,6 +2080,7 @@ function fondDeGlace() {
   const pt = (x, y, z) => [travers(G, x, y) * n + cols / 2, (G.pMax - (enLong(G, x, y) * COS + z * SIN)) * n];
   for (const c of images) for (const sg of [1, -1]) dessinerBut(c.getContext('2d'), pt, sg);
   const f0 = { source: h0, images, cols, rows };
+  h0.datas = null;   // la plongée est faite : ses pixels vus de haut ne servent plus
   plonges.set(h0.cle, f0);
   return f0;
 }
@@ -2129,30 +2097,50 @@ function dessinerBut(g, pt, sg) {
 }
 /* La glace À L'ÉCHELLE DE L'ÉCRAN : agrandie et tournée une fois (à chaque changement d'échelle), pour qu'une image ne
    fasse qu'une copie un pour un, en pixels de l'appareil — rien à agrandir soixante fois par seconde. */
-let fondEcran = null;   // { cle, images: [assise, les locaux debout, les visiteurs debout], w, h }
-function glaceALEchelle() {
+let fondEcran = null;   // { kd, source, w, h, prets: une pose → son canevas }
+const POSES_PRETES = 3;   // l'assise et les deux temps du moment : pas un canevas d'écran par pose, un téléphone n'en garde pas sept
+function glaceALEchelle(pose) {
   const f = fondDeGlace(), n = Math.round(1 / PIXEL), kd = cam.k * taille.dpr;
-  if (fondEcran && fondEcran.kd === kd && fondEcran.source === f) return fondEcran;
-  const w = Math.round(f.cols / n * kd), h = Math.round(f.rows / n * kd);
-  const images = f.images.map(im => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
+  if (!fondEcran || fondEcran.kd !== kd || fondEcran.source !== f) fondEcran = { kd, source: f, w: Math.round(f.cols / n * kd), h: Math.round(f.rows / n * kd), prets: new Map() };
+  const { w, h, prets } = fondEcran;
+  if (!prets.has(pose)) {
+    // la place de la plus vieille, sauf l'assise, qui revient toujours
+    let c = null;
+    if (prets.size >= POSES_PRETES) { const vieille = [...prets.keys()].find(k => k !== 'assise'); c = prets.get(vieille); prets.delete(vieille); }
+    if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; }
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.drawImage(im, 0, 0, w, h);
-    return c;
-  });
-  fondEcran = { kd, source: f, images, w, h };
-  return fondEcran;
+    g.drawImage(f.images[f.source.poses.indexOf(pose)], 0, 0, w, h);
+    prets.set(pose, c);
+  }
+  fondEcran.pose = pose;
+  return { im: prets.get(pose), w, h, places: f.source.places };
+}
+/* Un flash de photo dans les gradins (`flashDePhoto`) : une étoile de pixels, sur quelqu'un qu'on voit. */
+let photo = null;   // { k, q } : la place tirée pour ce flash
+function photos(places, now) {
+  const M = etat.match;
+  if (reprise?.images || !M || M.fini || !(etat.mej || M.fusillade)) return;
+  const f = flashDePhoto(now, mouvementReduit());
+  if (!f) return;
+  if (!photo || photo.k !== f.k) {
+    const vus = places.filter(q => { const p = ecran(q.x, q.y, q.z); return p.x > 8 && p.y > 8 && p.x < taille.w - 8 && p.y < taille.h - 8; });
+    photo = { k: f.k, q: vus[Math.floor(f.lequel * vus.length)] };
+  }
+  if (!photo.q) return;
+  const p = ecran(photo.q.x, photo.q.y, photo.q.z), S = echelle(), x = auPixel(p.x), y = auPixel(p.y);
+  cx.fillStyle = COULEURS.blanc; cx.globalAlpha = f.force;
+  cx.fillRect(x - 3 * S, y, 7 * S, S); cx.fillRect(x, y - 3 * S, S, 7 * S); cx.fillRect(x - S, y - S, 3 * S, 3 * S);
+  cx.globalAlpha = 1;
 }
 function patinoire() {
-  const f = glaceALEchelle(), o = origine(), dpr = taille.dpr;
-  const but = anims.find(a => a.type === 'lumiere');
-  const debout = but && Math.sin((performance.now() - but.t0) / 110) > 0;
+  const now = performance.now(), dpr = taille.dpr, o = origine(), lumiere = anims.find(a => a.type === 'lumiere'), F = !reprise?.images && etat.arret && etat.arret.fete;
+  const f = glaceALEchelle(etatDeFoule({ match: etat.match, locaux, t: now, reduit: mouvementReduit(),
+    but: lumiere ? lumiere.equipe || locaux : F && etat.arret.reste > F.fin ? F.eq : null, arret: !reprise?.images && !!(etat.arret || etat.mej) }));
   cx.setTransform(1, 0, 0, 1, 0, 0);
-  // au but des visiteurs, seuls leurs partisans sautent ; l'entraînement n'a pas de visiteurs
-  const quelle = !debout ? 0 : etat.match && but.equipe && but.equipe !== locaux ? 2 : 1;
-  cx.drawImage(f.images[quelle], Math.round(o.e * dpr - f.w / 2), Math.round((o.f - G.pMax * cam.k) * dpr));
-  // La lumière du but, sur la vitre derrière chaque filet : rouge et qui clignote après un but.
+  cx.drawImage(f.im, Math.round(o.e * dpr - f.w / 2), Math.round((o.f - G.pMax * cam.k) * dpr));
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  photos(f.places, now);
+  // La lumière du but, sur la vitre derrière chaque filet : rouge et qui clignote après un but.
   const t = Math.max(7 * echelle(), Math.round(0.7 * cam.k));
   for (const s of [1, -1]) {
     const lum = anims.find(a => a.type === 'lumiere' && a.cote === s);
@@ -2185,6 +2173,7 @@ function dessinerBancs() {
     for (let i = 0; i < q; i++) {
       const x = sens * (banc ? 2.7 + 10.6 * (i+.5)/q : 1.3 + 3.4 * (i+.5)/q);
       const p = ecran(x, y, hauteurAutour(enLong(G, x, y), horsGlace(x, y)));
+      if (lisse) { lisse.buste(cx, eq, banc, p, cam.k, taille.dpr); continue; }
       const w = Math.round(64*k), h = Math.round(39*k);
       cx.drawImage(im, 16, 7, 64, 39, auPixel(p.x-w/2), auPixel(p.y-h), w,h);
     }
@@ -2497,6 +2486,7 @@ function patineur(s, now) {
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
+  if (lisse) { lisse.dessiner(cx, s, pose, now, { k: cam.k, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lame(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
   if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1));
@@ -2651,7 +2641,7 @@ function garderImage(now) {
   images.push({
     t: etat.t, controles: { ...etat.controles }, arbitre: arbitreVisuel && { ...arbitreVisuel }, bancs: occupantsDeBanc(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
-    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: s.lat, cote: coteDeLame(s) })),
+    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: s.lat, cote: coteDeLame(s), ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now) }) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, x: g.x, y: g.y, vx: g.vx, vy: g.vy, retire: g.retire, pose: poseDuGardien(g, now) })),
   });
   while (images.length && etat.t - images[0].t > REPRISE.duree + REPRISE.attente + 0.3) images.shift();
@@ -2984,7 +2974,7 @@ function mesurerLEcran() {
   const dg = el.querySelector('.sg-doigt'), voit = dg && getComputedStyle(dg).display !== 'none' && getComputedStyle(dg).visibility !== 'hidden';
   const m = globalThis.__sgMesure;
   const M = etat.match;
-  m.push({ camera: nomDeCamera(), w, h, res, reprise: enReprise(), horloge: M ? `P${M.periode} ${Math.round(M.reste)} s, ${M.pointage.A}-${M.pointage.B}${etat.arret ? `, arrêt ${etat.arret.genre || ''}` : ''}${etat.mej ? ', mise en jeu' : ''}${pause ? ', pause' : ''}${rideau ? ', rideau' : ''}` : '', radar: radarDessine, filets: zonesDesFilets(), rondelle: ecran(R.x, R.y, R.z || 0),
+  m.push({ camera: nomDeCamera(), w, h, res, reprise: enReprise(), horloge: M ? `P${M.periode} ${Math.round(M.reste)} s, ${M.pointage.A}-${M.pointage.B}${etat.arret ? `, arrêt ${etat.arret.genre || ''}` : ''}${etat.mej ? ', mise en jeu' : ''}${pause ? ', pause' : ''}${rideau ? ', rideau' : ''}` : '', radar: radarDessine, filets: zonesDesFilets(), foule: { pose: fondEcran.pose, prets: fondEcran.prets.size, locaux, but: anims.find(a => a.type === 'lumiere')?.equipe || null }, rondelle: ecran(R.x, R.y, R.z || 0),
     glace: { x0: Math.max(0, Math.min(...coins.map(p => p.x))), x1: Math.min(w - res, Math.max(...coins.map(p => p.x))) },
     boutons: voit ? [...dg.querySelectorAll('.sg-rond')].map(rect) : [], pouce: !doigt && TACTILE && !rideau && !enReprise(),
     anneau: { x0: POUCE.x - 48, y0: h - POUCE.bas - 48, x1: POUCE.x + 48, y1: h - POUCE.bas + 48 },

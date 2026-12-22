@@ -5527,3 +5527,42 @@ Les juges :
 **Le chapeau : « Attendre les chiffres ».** Rien ne se code. Le tableau des galons (le chapeau à 4 buts, le chapeau seulement en séries, le jeu blanc) revient à JP.
 
 **La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
+
+## Sur glace : l'immersion, la foule d'abord (22 déc. 2026, JP)
+
+**Ses demandes, telles quelles** : « ajouter plus d'éléments qui renforcent l'immersion, genre foule principalement couleur domicile, logos dans gameclock, visage et nom lors de but, effets télé, etc », puis « Interface plus télécast pour ce mode » : toute l'interface de Sur glace, d'un seul système graphique. **Ses choix, sur carte** : les effets télé sont la présentation d'avant-match, le balayage au logo, la reprise habillée et les encadrés aux arrêts ; la foule réagit, agite des serviettes en séries, lance des casquettes au tour du chapeau, prend des photos.
+
+**L'ordre** : la foule ; trois maquettes d'un habillage télé, JP en choisit une ; le tableau et le but ; la télé ; les écrans autour. Rien ne copie une chaîne, la LNH ni NHL 94. Rien de neuf ne couvre la glace quand la rondelle est vivante, et rien ne change au moteur.
+
+**La foule (4.301.0).** Elle vit dans un module à elle, js/glace-foule.js, pur : l'écran le peint, `check_foule` le juge.
+
+- **Qui est là** : environ 80 % aux locaux, leur couleur et, pour le tiers d'entre eux, leur seconde ; les visiteurs dans une seule poche, un coin (avant : 25 % de visiteurs, semés partout, et 57 % de locaux) ; quelques neutres. Les sièges prennent la teinte des locaux. Quand les deux couleurs se ressemblent (Détroit chez Montréal), la poche porte la seconde couleur des visiteurs, sinon leur blanc : le premier choix à plus de 0,13 d'écart (OKLab) de celle des locaux.
+- **Ce qu'elle fait** : debout, les bras en l'air, au but des locaux ; au but des visiteurs, assise et sans un geste, leur poche seule debout (la décision du 21 déc. tient) ; à la fin d'un match serré (un but d'écart au plus, au bout de la 3e, en prolongation ou aux tirs de barrage), les trois cinquièmes des locaux se lèvent ; en séries, des serviettes aux arrêts et à la fête, de la couleur pâle du club, ou crème ourlée de sa couleur s'il est tout en foncé.
+- **Les photos** : à la mise en jeu et aux tirs de barrage, un flash à la fois dans tout l'écran, trois au plus par seconde (le seuil des WCAG), aucun si le téléphone demande moins de mouvement ; la foule n'a alors qu'un temps au lieu de deux.
+- **Le prix** : chaque pose est peinte d'avance ; trois canevas d'écran au plus, comme avant (l'assise et les deux temps du moment), les autres poses attendent en petit.
+
+**Choisi à la place de JP** : la poche tient un coin, toujours le même côté de la glace ; la foule tendue ne bouge pas ; les serviettes ne s'agitent pas pendant le jeu, pour ne pas tirer l'œil de la rondelle. **Ce qui se voit peu** : debout, La 94 ne montre les gradins qu'aux bouts de la glace ; au centre, ni la foule ni les flashs ne sont à l'écran.
+
+**L'habillage : le choix de JP (22 déc.).** Devant les trois maquettes, d'abord : « A, mais que c'est la carte du joueur? ». Puis, ce qui remplace « A partout » : « j'aime la gameclock de A, mais les menus de C avec le côté plus carré ».
+
+**Notre lecture, pas ses mots** : « que ce soit la carte du joueur », donc la vraie carte du jeu là où A montrait une photo et un nom. Le tableau pendant le jeu est celui de A, tel quel. Les menus (avant-match, sommaire, entracte, pause) sont ceux de C, coins droits, écussons dans un carré, boutons et onglets en grille. Au but et à l'encadré, le mouvement de A (l'image recule, rien sur la glace), la carte, et l'habillage de C au carré. La planche : docs/captures/glace-habillage/final.png.
+
+**La carte** : `cartonDe` (js/repechage.js), le carton que partagent le vestiaire, la carte mini et la fiche, sans rien y changer. Elle ne porte aucune cote : la photo, le nom, la position, l'écusson, l'année et le ruban de sa vraie saison (Recrue, Étoile, Phénomène). Écartées : la rangée du vestiaire et la carte mini, qui ajoutent un salaire ; les fiches des cartes de Sur table, dont les nombres ne se jouent pas sur la glace. Édition de base pour tous : sur la glace, l'édition ne donne rien.
+
+## Sur glace, le dessin lisse des joueurs, en essai (22 déc. 2026)
+
+JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en dessin animé lisse, D en 3D) : *Le b est le mieux à date*. Sur le contraste avec la glace, qui reste en pixels : *je préfère que ça jure et que ça anime clair*. Puis : *Essaie b*. Le critère est donc la clarté du mouvement à la taille du téléphone, pas l'accord avec le décor.
+
+**Ce qui est fait.** Un réglage aux commandes de la pause, « Dessin des joueurs : Pixels / Lisse (essai) », gardé dans `choix.lisse`. Pixels reste d'office, et rien du dessin lisse ne se charge sans le réglage. Le module js/glace-lisse.js choisit l'image d'après la pose que l'écran demande déjà (`poseDe`) ; il ne touche ni à la physique, ni à l'IA, ni au hasard, ni à la durée d'un geste.
+
+**Les choix.**
+- Un seul fichier de planches pour tous les clubs (`data/glace-lisse.bin`, des numéros de matière), teint par club dans la page. Un club presque noir est éclairci : ses bras se perdaient dans le contour.
+- Huit vues dessinées en droitier ; un gaucher est le miroir de la vue d'en face.
+- Le bâton n'est pas dans l'image quand la lame compte : il se trace des gants à la lame du moteur. L'élan, le suivi, la chute et la fête ont le leur dessiné.
+- La foulée a seize images et suit `s.foulee` du moteur. L'image du contact tombe à l'instant où la rondelle part.
+- Un coup de frein de moins de 60 ms ne casse pas la foulée ; par terre, il garde la vue de sa chute. Les deux clignotaient.
+- Le gardien et l'arbitre restent en pixels.
+
+**Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
+
+**Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
