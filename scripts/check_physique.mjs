@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -2005,8 +2005,31 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   // JP, 19 déc. 2026 : *Éviter pénalités sur gardien après tir, que ça pense qu'on veut le frapper*. Le contact voulu seulement.
   const erre = obstruer('obstruction-erre', { v: 6.5, vientDeTirer: true });
   exiger(`… mais le tireur sur son erre, moins de ${dec1(OBSTRUCTION.grace)} s après son tir, n'est pas puni (le but refusé suffit)`, !erre.punition && erre.ev.some(x => x.type === 'obstrue'), erre.punition ? erre.punition.genre : 'aucune punition');
-  const charge = obstruer('obstruction-charge', { v: 3, elan: true });
-  exiger('… une mise en échec lancée sur le gardien, même lente, est punie', !!charge.punition && charge.punition.genre === 'obstruction sur le gardien' && charge.punition.qui === charge.fonceur.id, charge.punition ? charge.punition.genre : 'aucune punition');
+  // LA MISE EN ÉCHEC QUI LE VISE (21 déc. 2026, la règle de JP du 19 déc. : *une mise en échec lancée sur lui*) : elle punit si elle
+  // l'atteint à plus de `fort` m/s, même juste après son tir (la grâce de l'erre ne vaut pas pour elle) ; lente, le but refusé suffit.
+  const charge = obstruer('obstruction-charge', { v: 6.5, elan: true, vientDeTirer: true });
+  exiger(`… une mise en échec qui vise le gardien, à plus de ${Math.round(OBSTRUCTION.fort * 3.6)} km/h, est punie, même juste après son tir`, !!charge.punition && charge.punition.genre === 'obstruction sur le gardien' && charge.punition.qui === charge.fonceur.id, charge.punition ? charge.punition.genre : charge.ev.filter(x => x.type === 'obstrue').map(x => `contact à ${x.v} m/s`).join(' ') || 'aucun contact');
+  const chargeLente = obstruer('obstruction-charge-lente', { v: 1.5, elan: true });   // l'élan l'accélère : partie à 3 m/s, elle arrivait à 5,1
+  exiger(`… lente (sous ${Math.round(OBSTRUCTION.fort * 3.6)} km/h au contact), elle ne punit pas, mais le but qui suit est refusé`, !chargeLente.punition && !!chargeLente.refuse && chargeLente.ev.some(x => x.type === 'obstrue') && chargeLente.ev.every(x => x.type !== 'obstrue' || x.v <= OBSTRUCTION.fort), `${chargeLente.ev.filter(x => x.type === 'obstrue').map(x => `contact à ${x.v} m/s`).join(' ')} ; ${chargeLente.punition ? chargeLente.punition.genre : 'pas de punition'}, ${chargeLente.refuse ? 'but refusé' : 'but compté'}`);
+  // LA CHARGE SUR UN AUTRE QUI FRÔLE LE GARDIEN : le défenseur de B a la rondelle à côté de son gardien ; l'attaquant de A
+  // s'élance sur lui à 6,5 m/s et touche le gardien en passant. Le contact compte (le but refusé), la punition non.
+  {
+    const e = enScene('obstruction-sur-un-autre', null, -18);
+    const Gd = e.gardiens.find(g => g.equipe === 'B'), sg = Gd.sens, fonceur = surGlace(e, 'A')[0], d = surGlace(e, 'B').find(q => q.poste === 'D');
+    Object.assign(Gd, { x: sg * (LIGNE_BUT - 0.6), y: 0, vx: 0, vy: 0, memoire: [] });
+    Object.assign(d, { x: Gd.x + sg * 0.3, y: 1.2, vx: 0, vy: 0, cap: sg > 0 ? Math.PI : 0, p: { ...d.p, equilibre: 5 } });   // à côté de son gardien, solide : il encaisse et garde la rondelle (pas de gel)
+    Object.assign(e.rondelle, { x: d.x, y: d.y, z: 0, vx: 0, vy: 0, porteur: d.id });
+    const ux = sg, uy = 0.1, u = Math.hypot(ux, uy);   // sur le défenseur ; son erre le porte dans le gardien
+    Object.assign(fonceur, { x: Gd.x - sg * 2.2, y: 0.5, vx: 8 * ux / u, vy: 8 * uy / u, cap: Math.atan2(uy, ux), elan: ECHEC.duree });
+    // le seuil de vitesse baissé le temps de la scène (son erre plafonne à 4-5 m/s ici) : seule la cible peut l'excuser
+    const fort0 = OBSTRUCTION.fort; OBSTRUCTION.fort = 2;
+    let vise = null;
+    const ev = [];
+    for (let t = 0; t < 0.6; t += DT) { const vx = fonceur.vx, vy = fonceur.vy, x = avancer(e, { [fonceur.id]: { x: ux / u, y: uy / u } }, DT); if (vise == null && x.some(y => y.type === 'obstrue')) vise = chargeVise(e, fonceur, Gd, vx, vy); ev.push(...x); }
+    OBSTRUCTION.fort = fort0;
+    const frappe = ev.find(x => x.type === 'echec' && x.qui === fonceur.id && x.sur === d.id), touche = ev.find(x => x.type === 'obstrue' && x.qui === fonceur.id), pun = ev.find(x => x.type === 'punition' && x.qui === fonceur.id);
+    exiger(`… la mise en échec sur le défenseur à côté du gardien, que son erre porte dans le gardien, ne punit pas, même le seuil de vitesse baissé à 7 km/h (le contact compte : le but qui suivrait est refusé)`, !!frappe && !vise && !!touche && touche.v > 2 && !pun && !!Gd.obstrue && Gd.obstrue.qui === fonceur.id, `${frappe ? 'le défenseur frappé' : 'le défenseur manqué'} ; elle vise ${vise ? 'le gardien' : 'le défenseur'} ; ${touche ? `contact à ${touche.v} m/s` : 'aucun contact'} ; ${pun ? pun.genre : 'pas de punition'}`);
+  }
 }
 
 {
