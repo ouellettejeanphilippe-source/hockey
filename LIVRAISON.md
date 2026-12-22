@@ -17,7 +17,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 - [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
 - [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
 - [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
-- [ ] **Sur glace, le dessin lisse des joueurs, en essai** (4.300.0, corrigé en 4.303.0 ; JP : *Essaie b*, puis *Fusionne, puis corrige*) : le réglage aux commandes de la pause, Pixels d'office — js/glace-lisse.js ; `check_glace_lisse`. JP l'essaie au téléphone, puis tranche : le garder, le mettre d'office (il faudra alors un gardien et un arbitre lisses), ou l'enlever.
+- [ ] **Sur glace, le dessin lisse des joueurs, en essai** (4.305.0, corrigé en 4.306.0 ; JP : *Essaie b*, puis *Fusionne, puis corrige*) : le réglage aux commandes de la pause, Pixels d'office — js/glace-lisse.js ; `check_glace_lisse`. JP l'essaie au téléphone, puis tranche : le garder, le mettre d'office (il faudra alors un gardien et un arbitre lisses), ou l'enlever.
 
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 
@@ -52,6 +52,14 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [ ] **Les modes, 2** : l'entraînement guidé.
 - [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.
 - [ ] **Les modes, 4** : les séries et la saison courte (10, 20 ou 82 matchs), les autres matchs simulés par `js/sim.js`.
+## Sur glace, l'immersion (JP, 22 déc. : *foule principalement couleur domicile, logos dans gameclock, visage et nom lors de but, effets télé* ; *Interface plus télécast pour ce mode*)
+
+- [x] **La foule** (4.301.0) : aux couleurs des locaux, une poche de visiteurs, debout, figée ou tendue selon le match, les serviettes en séries, les flashs des photos — js/glace-foule.js, `check_foule`, `essai_glace_ecran`.
+- [x] **Trois maquettes d'un habillage télé** (docs/glace-immersion.md) : JP prend le tableau de A et les menus de C, plus carrés ; la planche finale est faite, avec la vraie carte du joueur.
+- [ ] **Le tableau et le but** : les écussons au tableau, le bandeau du but (visage, nom, total, passeurs), les casquettes au tour du chapeau d'un local.
+- [ ] **La télé** : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés aux arrêts.
+- [ ] **Les écrans autour** (avant-match, entracte, pause, sommaire), après #657.
+
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).
