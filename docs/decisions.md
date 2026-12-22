@@ -5516,3 +5516,7 @@ Les juges :
 **Le chapeau : « Attendre les chiffres ».** Rien ne se code. Le tableau des galons (le chapeau à 4 buts, le chapeau seulement en séries, le jeu blanc) revient à JP.
 
 **La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
+
+## Le CI mesure la bêta sans bloquer (22 déc. 2026, V40 tranche 1)
+
+Un travail `rogue-beta` (verifier.yml) mesure la bêta à cartes, comme `rogue-mesure` mesure La saison, aux mêmes bornes : aucune ne bouge. Trois ne tiennent pas, ou de justesse, en bêta : les Coupes, les galons, « ça explose ». Tant que JP ne les a pas tranchées, le travail reste hors des `needs` de `verifier` et de `fusionner`. Il est rouge et se lit, mais ne bloque personne. Il devient bloquant, dans les `needs` de `verifier`, le jour où ses bornes sont vertes. Écarté : le mettre dans `verifier` (tout le CI rougirait pour une question ouverte) ; marquer ses bornes « en attente » dans `mesure_run` (ce serait les desserrer).
