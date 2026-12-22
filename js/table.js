@@ -10,7 +10,8 @@
  *
  *   LA GLACE. COLS × RANGS cases (13 × 23), un filet d'une case sur chaque
  *   ligne des buts et une rangée derrière lui. Tu attaques toujours vers le
- *   haut. La zone offensive fait `PORTEE_TIR` rangées : on ne tire que de là.
+ *   haut. La zone offensive fait `ZONE` rangées ; on tire d'une de plus
+ *   (`PORTEE_TIR`), la première rangée de la zone neutre.
  *
  *   LE TOUR D'ÉQUIPE, À LA BLOOD BOWL (V37). Chacun de tes patineurs
  *   s'ACTIVE une fois par tour, dans l'ordre que tu choisis : il patine et
@@ -284,7 +285,14 @@ const placeDeLoin = d => 2 + Math.ceil((d - 2) / 2);
  * quinze possessions pour retrouver les buts : mesuré, 2,99 buts et le 3-2
  * à 13 %, pour un match 15 % plus long.
  */
-export const PORTEE_TIR = Number(MESURE.TIR_PORTEE) || 7;
+/*
+ * LA PORTÉE DE TIR N'EST PLUS LA LIGNE BLEUE (JP, 21 déc. 2026, sur carte : *Trois réglages, 14 tours gardés*, puis
+ * *Garder les lignes bleues*). `ZONE` place les lignes bleues (sept rangées de zone, cinq de neutre, neuf points de mise
+ * au jeu : la glace ne change pas) ; `PORTEE_TIR` dit d'où l'on tire : une rangée de plus, la première de la zone neutre.
+ * Le hors-jeu, les postes, les mises au jeu et la passe au fond lisent `ZONE` ; le tir lit `PORTEE_TIR`.
+ */
+export const ZONE = Number(MESURE.ZONE) || 7;
+export const PORTEE_TIR = Number(MESURE.TIR_PORTEE) || ZONE + 1;
 
 /** Le filet qu'une équipe attaque : 'A' monte, 'B' descend. */
 const filetDe = cote => (cote === 'A' ? FILET_HAUT : FILET_BAS);
@@ -337,7 +345,7 @@ export const peutTirer = (m, piece) => !piece.gardien
  * troisième, la rangée d = 2 tombait dans le `neutre` — alors qu'on y tire
  * (`PORTEE_TIR` vaut 3) et qu'elle est collée au filet. Les coins collés au
  * but disparaissaient du même coup, donc tirer de l'angle ne coûtait plus
- * rien. La zone offensive se dérive maintenant de PORTEE_TIR : tout ce d'où
+ * rien. La zone offensive se dérive maintenant de ZONE (la ligne bleue ; on tire d'une rangée de plus, PORTEE_TIR) : tout ce d'où
  * l'on peut tirer est de la zone offensive, l'enclave en est le coeur, et
  * tout ce qui déborde en largeur est un coin, quelle que soit la distance.
  */
@@ -351,10 +359,10 @@ export function natureCase(r, c, but) {
   if (s === 0) return Math.abs(c - BUT_COL) === 1 ? 'coin' : 'derriere';
   const large = Math.abs(c - BUT_COL) > DEMI_ENCLAVE;
   if (s <= RANGS_ENCLAVE) return large ? 'coin' : 'enclave';
-  if (s <= PORTEE_TIR) return large ? 'coin' : 'pointe';
+  if (s <= ZONE) return large ? 'coin' : 'pointe';
   // La zone neutre est ce qui reste entre les deux zones offensives ; au-delà,
   // c'est chez soi — jusque derrière son propre filet.
-  if (s <= LONGUEUR - PORTEE_TIR) return 'neutre';
+  if (s <= LONGUEUR - ZONE) return 'neutre';
   return 'repli';
 }
 
@@ -896,7 +904,7 @@ function gardienDe(roster) {
  */
 const MJ_COL = [Math.round(COLS / 6), COLS - 1 - Math.round(COLS / 6)];
 export const MJ_FOND = [FILET_HAUT + 3, FILET_BAS - 3];
-export const MJ_NEUTRE = [FILET_HAUT + PORTEE_TIR + 2, FILET_BAS - PORTEE_TIR - 2];
+export const MJ_NEUTRE = [FILET_HAUT + ZONE + 2, FILET_BAS - ZONE - 2];
 export const MJ_CENTRE = { r: MI_GLACE, c: BUT_COL, nom: 'au centre' };
 /*
  * LES POINTS SE DÉDOUBLONNENT, parce que la géométrie peut les faire
@@ -1162,7 +1170,7 @@ function userHabilete(m, piece, geste) {
  * banc en rend un par ronde. En tour d'équipe, chaque pièce joue à chaque
  * tour : un souffle par geste la vidait deux fois plus vite qu'avant, et les
  * buts tombaient (2,16 au lieu de 2,54 à 12 tours, le prototype). Il se paie
- * quand l'activation FINIT (une autre pièce activée, ou la fin du tour) :
+ * quand l'activation FINIT (une autre pièce qui agit, ou la fin du tour) :
  * pendant l'activation, la cote affichée est celle que le dé tirera (1.0 ·
  * J4-P5). Une pièce dont l'activation est finie ne joue plus ce tour-ci.
  */
@@ -1466,7 +1474,7 @@ const MARGE_MAX = 3;
  * mitaine et apparaissait à l'autre bout. Il relance maintenant à un
  * coéquipier OUVERT (aucun bâton sur la ligne) dans sa zone ou juste devant.
  */
-export const PORTEE_RELANCE = PORTEE_TIR + 1;
+export const PORTEE_RELANCE = ZONE + 1;
 export const TRAJETS = {
   mj:           { mot: 'mise au jeu', max: Infinity },   // l'arbitre la pose : toujours après un sifflet, qui se dit
   patin:        { mot: 'patin', max: PAS_MAX },          // le porteur l'emmène, jamais plus loin que son patin
@@ -1638,7 +1646,7 @@ export function ciblesFondDe(m, piece) {
    * (1.0 · J4-P7) ; le moteur garde le sifflet (`appliquerPasse`) pour une
    * rondelle qui y arriverait autrement.
    */
-  if (s <= PORTEE_TIR || s > LONGUEUR - PORTEE_TIR) return [];
+  if (s <= ZONE || s > LONGUEUR - ZONE) return [];
   const out = [];
   for (let r = 0; r < RANGS; r++) for (let c = 0; c < COLS; c++) {
     if (!dansLaGlace(r, c) || occupee(m, r, c)) continue;
@@ -1828,7 +1836,8 @@ function jeter(m, quoi, d) {
   const de = d6(m);
   const de2 = d.opp ? d6(m) : null;
   const total = de + d.a, total2 = d.opp ? de2 + d.b : d.b;
-  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
+  // `brut` : les deux nombres de la fiche, avant les soutiens, l'habileté et le souffle ; l'écran décompose le dé avec (la revue du 21 déc.).
+  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, brut: d.brut || null, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
 }
 /* Un contact a trois issues : il « réussit » tant qu'il n'est pas raté (au sol ou poussé), et le jet dit laquelle. */
 const issueDuJet = j => (j.quoi === 'echec' ? { ...j, issue: issueDe(j.de, j.total, j.de2, j.total2), reussi: issueDe(j.de, j.total, j.de2, j.total2) !== 'rate' } : j);
@@ -1952,15 +1961,15 @@ function revirement(m, texte) {
 const rondelleEnZone = (m, cote) => {
   const but = eqDe(m, cote).but;
   const pos = porteur(m) || libre(m);
-  return !!pos && profondeur(pos.r, but) <= PORTEE_TIR;
+  return !!pos && profondeur(pos.r, but) <= ZONE;
 };
 const horsJeu = (m, piece, r, c) => {
   if (rondelleEnZone(m, piece.eq)) return false;
   const but = eqDe(m, piece.eq).but;
   const s = profondeur(r, but);
-  if (s > PORTEE_TIR) return false;
+  if (s > ZONE) return false;
   // Déjà dans la zone sans la rondelle : on ne peut que RECULER vers la ligne bleue.
-  return !(profondeur(piece.r, but) <= PORTEE_TIR && s > profondeur(piece.r, but));
+  return !(profondeur(piece.r, but) <= ZONE && s > profondeur(piece.r, but));
 };
 /*
  * LE HORS-JEU SE SIFFLE (S45). JP : *intégrer pénalités, hors jeux, mise aux
@@ -1982,12 +1991,12 @@ const horsJeu = (m, piece, r, c) => {
 const devantLaRondelle = (m, cote) => {
   if (rondelleEnZone(m, cote)) return null;
   const but = eqDe(m, cote).but;
-  return new Set(eqDe(m, cote).pieces.filter(x => profondeur(x.r, but) <= PORTEE_TIR));
+  return new Set(eqDe(m, cote).pieces.filter(x => profondeur(x.r, but) <= ZONE));
 };
 export const enPositionHorsJeu = (m, piece) => {
   if (piece.gardien || porteur(m) === piece) return false;
   const but = eqDe(m, piece.eq).but;
-  return profondeur(piece.r, but) <= PORTEE_TIR && !rondelleEnZone(m, piece.eq);
+  return profondeur(piece.r, but) <= ZONE && !rondelleEnZone(m, piece.eq);
 };
 /** La rondelle vient d'entrer en zone : un coéquipier déjà dedans, et c'est le sifflet. */
 function verifierHorsJeu(m, cote, avant) {
@@ -2002,10 +2011,10 @@ function verifierHorsJeu(m, cote, avant) {
   if (!avant || !avant.size) return false;
   const but = eqDe(m, cote).but;
   const pos = porteur(m) || libre(m);
-  if (!pos || profondeur(pos.r, but) > PORTEE_TIR) return false;   // elle n'est pas entrée
+  if (!pos || profondeur(pos.r, but) > ZONE) return false;   // elle n'est pas entrée
   // Le porteur apporte la rondelle : il n'est jamais hors-jeu — SAUF s'il
   // vient de la RECEVOIR en étant déjà dans la zone (`avant` le dit).
-  const dedans = x => profondeur(x.r, but) <= PORTEE_TIR;
+  const dedans = x => profondeur(x.r, but) <= ZONE;
   const sur = eqDe(m, cote).pieces;
   const fautif = [...avant].find(x => sur.includes(x) && dedans(x));
   if (!fautif) return false;
@@ -2147,7 +2156,7 @@ export const receveursDe = (m, piece) =>
  * match finissaient les possessions, 3 tirs par équipe par match.)
  */
 /** Un tour d'équipe neuf (V37) : personne d'activé, personne n'a patiné, le changement de trio encore permis. */
-const tourNeuf = () => ({ actif: null, activees: 0, mobiles: [], change: false, debute: false });
+const tourNeuf = () => ({ actif: null, ouvertes: [], activees: 0, mobiles: [], change: false, debute: false });
 const enCourse = (m, piece) => m.encours.mobiles.includes(piece);
 
 /*
@@ -2316,7 +2325,7 @@ export function appliquerPasse(m, piece, cible, jet) {
     // AU FOND : réussie, la rondelle est libre là où on l'a envoyée ; ratée,
     // elle rebondit autour. Elle est libre dans les deux cas — on l'a donnée.
     if (jet.reussi) {
-      const deChezNous = profondeur(piece.r, eqDe(m, piece.eq).but) > LONGUEUR - PORTEE_TIR;   // S74 : SA zone, pas celle qu'il attaque
+      const deChezNous = profondeur(piece.r, eqDe(m, piece.eq).but) > LONGUEUR - ZONE;   // S74 : SA zone, pas celle qu'il attaque
       lacher(m, cible, 'fond'); piece.derniere = null;
       dire(m, `${nomDe(piece)} envoie la rondelle au fond — elle est libre.`, 'degage');
       // LE DÉGAGEMENT REFUSÉ : parti de sa propre zone, il est sifflé, et la
@@ -2963,7 +2972,9 @@ export function appliquerDevie(m, piece, x, jet) {
  * Chacun de tes patineurs s'ACTIVE une fois par tour, dans l'ordre que tu
  * veux : il patine et il agit, une fois chacun, dans l'ordre qu'il veut.
  * Activer une autre pièce finit l'activation de la première — on ne revient
- * pas à un joueur. Puis l'autre camp joue son tour ; deux tours font une
+ * pas à un joueur. (Le 21 déc., JP : *Elle reste ouverte* — un patin ne ferme
+ * plus la première, seul un geste d'action d'une autre la ferme ; `activer`.)
+ * Puis l'autre camp joue son tour ; deux tours font une
  * ronde. Un revirement finit ton tour sur-le-champ (`couperLeTour`) : ce que
  * tu n'avais pas joué est perdu. D'où la question de Blood Bowl : le pari
  * maintenant, ou le sûr d'abord ?
@@ -2991,15 +3002,34 @@ export const actives = m => eqDe(m, m.tour).pieces.filter(x => patinLibre(m, x) 
  * gestes EN PLUS : ils n'activent personne. Le une-deux ne survit qu'au
  * receveur, la reprise qu'à qui est collé au retour.
  */
-export function activer(m, piece) {
+/*
+ * LA PIÈCE RESTE OUVERTE (JP, 21 déc. 2026, sur carte : *Elle reste ouverte*).
+ * Une pièce activée qui n'a pas fait son geste reste jouable tant qu'une autre
+ * pièce n'a pas AGI : patiner une autre pièce ne la ferme plus ; un geste
+ * d'action d'une autre (passer, tirer, frapper, harponner, feinter, dévier,
+ * dégager) la ferme. `ferme` dit qu'on active pour agir. Les pièces ouvertes
+ * sont dans `m.encours.ouvertes` ; `actif` reste la dernière touchée.
+ *
+ * L'IA N'EN TIRE RIEN : elle ferme elle-même sa pièce avant d'en activer une
+ * autre (`iaGeste`) et passe `ferme` à chaque geste, patin compris — son jeu
+ * est celui d'avant, geste pour geste (`check_tour` identique).
+ */
+export function activer(m, piece, ferme = false) {
   const enPlus = (m.reception && m.reception.receveur === piece) || (m.retour && repreneursDe(m).includes(piece));
   if (!m.reception || m.reception.receveur !== piece) m.reception = null;
   if (m.retour && !repreneursDe(m).includes(piece)) m.retour = null;
-  if (enPlus || piece.eq !== m.tour || m.encours.actif === piece) return;
-  finirActivation(m, m.encours.actif);
+  if (enPlus || piece.eq !== m.tour) return;
+  const ouvertes = m.encours.ouvertes;
+  if (ferme) for (const x of ouvertes.filter(y => y !== piece)) finirActivation(m, x);
+  m.encours.ouvertes = ouvertes.filter(y => !y.fait);
+  if (!m.encours.ouvertes.includes(piece)) { m.encours.ouvertes.push(piece); m.encours.activees++; }
   m.encours.actif = piece;
-  m.encours.activees++;
   m.encours.debute = true;
+}
+/** Ferme toutes les pièces ouvertes : la fin d'un tour, d'une ronde. */
+function fermerOuvertes(m) {
+  for (const x of m.encours.ouvertes) finirActivation(m, x);
+  finirActivation(m, m.encours.actif);
 }
 
 /** Ce camp a joué son tour de la ronde : un tour de plus dans la période, et ce qu'il a fait. */
@@ -3020,7 +3050,7 @@ const quotaDe = m => (m.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE);
  */
 export function finirTour(m) {
   if (m.fini) return;
-  finirActivation(m, m.encours.actif);
+  fermerOuvertes(m);
   compterTour(m, m.tour);
   m.encours = tourNeuf();
   m.reception = null;
@@ -3045,7 +3075,7 @@ export function finirPresence(m, butMarque = false) {
    * déjà compté le sien ; un sifflet (`arretDeJeu`) ou un but arrivent ici
    * sans passer par lui.
    */
-  if (!m.joueCeTour[m.tour]) { finirActivation(m, m.encours.actif); compterTour(m, m.tour); }
+  if (!m.joueCeTour[m.tour]) { fermerOuvertes(m); compterTour(m, m.tour); }
   /*
    * QUI JOUAIT QUAND ÇA S'EST ARRÊTÉ (1.0 · J4-P1) : la règle « le camp qui
    * n'a pas joué le dernier tour ouvre » se lit ici, à la seule porte par où
@@ -3233,7 +3263,8 @@ function finirMatch(m) {
    ====================================================================== */
 const estDefenseur = piece => piece.role === 'DG' || piece.role === 'DD';
 /* Combien de pièces vont à la rondelle : les autres tiennent leur poste. */
-const FORECHECK = 2;
+// Un seul poursuivant au lieu de deux (JP, 21 déc. 2026, *Trois réglages*) : l'autre tient son poste.
+const FORECHECK = 1;
 
 /*
  * LA FORMATION (JP, 16 déc. 2026 : *le positionnement lié à leur position et leurs zones d'influence […] ils se
@@ -3256,12 +3287,12 @@ const FORECHECK = 2;
  * Les unités de la table : u = 0 au centre, ±0,5 aux lignes bleues, ±1,5 aux lignes des buts ; c = −1 à la bande de
  * gauche, +1 à celle de droite, face au filet attaqué.
  */
-const uDe = s => (s <= PORTEE_TIR ? 1.5 - s / PORTEE_TIR
-  : s >= LONGUEUR - PORTEE_TIR ? -0.5 - (s - (LONGUEUR - PORTEE_TIR)) / PORTEE_TIR
-    : 0.5 - (s - PORTEE_TIR) / (LONGUEUR - 2 * PORTEE_TIR));
-const sDe = u => (u >= 0.5 ? (1.5 - u) * PORTEE_TIR
-  : u <= -0.5 ? LONGUEUR - PORTEE_TIR + (-0.5 - u) * PORTEE_TIR
-    : PORTEE_TIR + (0.5 - u) * (LONGUEUR - 2 * PORTEE_TIR));
+const uDe = s => (s <= ZONE ? 1.5 - s / ZONE
+  : s >= LONGUEUR - ZONE ? -0.5 - (s - (LONGUEUR - ZONE)) / ZONE
+    : 0.5 - (s - ZONE) / (LONGUEUR - 2 * ZONE));
+const sDe = u => (u >= 0.5 ? (1.5 - u) * ZONE
+  : u <= -0.5 ? LONGUEUR - ZONE + (-0.5 - u) * ZONE
+    : ZONE + (0.5 - u) * (LONGUEUR - 2 * ZONE));
 /* Une case en mètres, pour que le prix d'un échange de postes (`partager`, js/formation.js) vaille ici ce qu'il vaut sur la glace. */
 const CASE_M = 2;
 /* Le sixième patineur (le gardien retiré) : entre le centre et l'aile, comme à sa mise en place. */
@@ -3308,9 +3339,9 @@ function posteDe(m, piece) {
    * ON NE DEVANCE PAS LA RONDELLE (S45, S74). Depuis que le hors-jeu se siffle, un poste dans la zone offensive avant
    * que la rondelle y soit met le trio hors-jeu à la première entrée : mesuré, 44 mises au jeu par match. Un poste
    * sans la rondelle s'arrête donc à la ligne bleue, comme un vrai ailier qui attend qu'elle entre avant lui.
-   * `s` est la profondeur depuis le filet ATTAQUÉ ; la ligne bleue offensive est à `PORTEE_TIR`.
+   * `s` est la profondeur depuis le filet ATTAQUÉ ; la ligne bleue offensive est à `ZONE`.
    */
-  if (!rondelleEnZone(m, piece.eq) && porteur(m) !== piece) s = Math.max(s, PORTEE_TIR + 1);
+  if (!rondelleEnZone(m, piece.eq) && porteur(m) !== piece) s = Math.max(s, ZONE + 1);
   const r = borne(but + s * sensDe(but), RANG_MIN, RANG_MAX);
   let c = borne(BUT_COL + Math.round(le.c * sensDe(but)), 0, COLS - 1);
   if (estFilet(r, c)) c += le.c * sensDe(but) < 0 ? -1 : 1;
@@ -3330,7 +3361,7 @@ const sesCases = (m, piece) => {
   const cases = deplacementsDe(m, piece);
   if (porteur(m) === piece || rondelleEnZone(m, piece.eq)) return cases;
   const but = eqDe(m, piece.eq).but;
-  return cases.filter(v => profondeur(v.r, but) > PORTEE_TIR);
+  return cases.filter(v => profondeur(v.r, but) > ZONE);
 };
 /*
  * L'IA LIT LE FANION ⚑ (S74). Elle tenait sa ligne pour ses PATINS, mais
@@ -3341,7 +3372,7 @@ const sesCases = (m, piece) => {
  * encore le faire — le fanion l'avertit, et c'est l'arbitre qui tranche.
  */
 const entreeHorsJeu = (m, piece, r) => !rondelleEnZone(m, piece.eq)
-  && profondeur(r, eqDe(m, piece.eq).but) <= PORTEE_TIR
+  && profondeur(r, eqDe(m, piece.eq).but) <= ZONE
   && eqDe(m, piece.eq).pieces.some(x => x !== piece && enPositionHorsJeu(m, x));
 
 /*
@@ -3419,7 +3450,8 @@ function optionTir(m, piece, eq) {
   const dt = duelTir(m, piece);
   const c = chancesDe(dt);
   // Un but qu'on refuserait : l'IA ne tire pas, elle passe ou elle dégage le devant du filet.
-  const out = dt.refuse ? [] : [{ type: 'tir', val: c * 11 + (1 - c) * devant * VAL_RETOUR + 0.3 }];
+  // LE TIR PLUS TENTANT POUR L'IA (JP, 21 déc. 2026, *Trois réglages*) : +2,3 au lieu de +0,3, le tir seulement (pas la déviation).
+  const out = dt.refuse ? [] : [{ type: 'tir', val: c * 11 + (1 - c) * devant * VAL_RETOUR + 2.3 }];
   // LA DÉVIATION (1.0, oct.) : de loin, un coéquipier dans l'enclave sur la trajectoire.
   for (const x of devieursDe(m, piece)) {
     const cd = chancesDe(duelDevie(m, piece, x));
@@ -3717,7 +3749,7 @@ export function iaGeste(m) {
     iaChanger(m, cote);
   }
   const joue = (piece, o) => {
-    activer(m, piece);
+    activer(m, piece, true);
     const jet = jouerGeste(m, piece, o, cote);
     eq.gestes++;
     return { piece, ...o, jet };
@@ -4081,7 +4113,7 @@ export function reglesDuPlateau() {
     {
       titre: 'Ton tour, puis le sien',
       points: [
-        'À ton tour, chacun de tes patineurs joue une fois, dans l\'ordre que tu veux : il patine et il agit (passer, tirer, feinter, frapper ou harponner), une fois chacun. Toucher une autre pièce finit le jeu de la première.',
+        'À ton tour, chacun de tes patineurs joue une fois, dans l\'ordre que tu veux : il patine et il agit (passer, tirer, feinter, frapper ou harponner), une fois chacun. Une pièce entamée reste ouverte pendant que tu en patines une autre : elle se ferme quand une autre pièce passe, tire, feinte, frappe ou harponne.',
         'Le REVIREMENT finit ton tour sur-le-champ : une passe interceptée ou manquée, une esquive ou une feinte ratée, un tir que le gardien garde, une mise en échec ou un harponnage ratés. Ce que tu n\'avais pas encore joué est perdu : le sûr d\'abord, le pari ensuite.',
         'Un tir qui laisse un retour ne finit pas ton tour. Le tir sur réception et la reprise sont des gestes en plus.',
         'Puis l\'adversaire joue son tour. Touche la glace pour le voir plus vite.',
@@ -4115,7 +4147,7 @@ export function reglesDuPlateau() {
       rangees: [
         ['Patiner', 'MA c. DE', 'aussi loin que son PA le permet ; sans dé, sauf pour quitter ou rejoindre un adversaire collé avec la rondelle', 'la rondelle tombe, libre'],
         ['Passer', 'MA c. DE', 'à un coéquipier : plus c\'est loin et couvert, plus c\'est dur. Le receveur peut tirer tout de suite. Ou AU FOND, de la zone neutre : la rondelle file dans un coin, libre', `un bâton sur la ligne l'intercepte ; sinon elle file au-delà de sa cible, une case par point manqué (${MARGE_MAX} au plus)`],
-        ['Tirer', 'TI c. AR', `de la zone offensive, à ${PORTEE_TIR} cases du filet ou moins. Chaque rangée de recul, plus dur ; près et au centre, mieux c'est. Un coéquipier sur la trajectoire, à deux rangées du filet ou plus, fait écran : +${ECRAN_MOD}. Un coéquipier collé devant le gardien le gêne : le but serait refusé`, 'le gardien l\'arrête : il la garde, la remet ou la gèle — ou elle rebondit devant lui, collée s\'il l\'a arrêtée de justesse, du côté opposé au tir'],
+        ['Tirer', 'TI c. AR', `de la zone offensive ou de la première rangée de la zone neutre, à ${PORTEE_TIR} cases du filet ou moins. Chaque rangée de recul, plus dur ; près et au centre, mieux c'est. Un coéquipier sur la trajectoire, à deux rangées du filet ou plus, fait écran : +${ECRAN_MOD}. Un coéquipier collé devant le gardien le gêne : le but serait refusé`, 'le gardien l\'arrête : il la garde, la remet ou la gèle — ou elle rebondit devant lui, collée s\'il l\'a arrêtée de justesse, du côté opposé au tir'],
         ['Reprendre', 'TI c. AR', `un patineur collé au retour le tire tout de suite, à −${-REPRISE_MOD}, une action de plus — une fois par tir`, 'le gardien l\'arrête'],
         ['Dévier', 'TI c. AR', `un tir de loin passe par un coéquipier dans l\'enclave, sur sa trajectoire : −${-DEVIATION_MOD}, mais de près ; le but est à lui`, 'le gardien l\'arrête'],
         ['Feinter', 'MA c. DE', 'le porteur déjoue un défenseur collé, qui reste hors jeu jusqu\'à la fin du tour', 'la rondelle tombe, libre'],

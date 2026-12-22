@@ -95,17 +95,33 @@ await capture('3-sigle-touche');
 exiger('3. toucher un sigle en montre le mot, et la carte ne tourne pas sous le doigt', !!pt && pt.vu && bulle.includes(pt.mot) && resteVu, pt ? `« ${pt.k} » → « ${bulle} »${resteVu ? '' : ', mais la carte a tourné'}` : 'aucun sigle à l\'écran');
 
 /* ---------- 4. la virgule ---------- */
-const aPoint = await page.evaluate(() => {
+/*
+ * LES NOMS DE LICENCE NE SONT PAS DES NOMBRES (JP, sur carte, 21 déc. 2026 : « Oui, il ignore les noms de licence »). Le
+ * crédit d'une photo (« Photo : mark6mauno · CC BY-SA 2.0 ») porte le nom de sa licence, et le joueur affiché change à
+ * chaque partie : le « 2.0 » faisait rougir le juge au hasard. On retire du texte lu SEULEMENT les noms de licence
+ * Creative Commons (« CC BY 2.0 », « CC BY-NC-SA 2.0 », « CC0 1.0 ») ; tout autre nombre à point reste une faute, même
+ * dans un crédit. Une fonction autonome : Node la juge (la preuve qu'il mord encore), la page la reçoit en texte.
+ */
+function nombresAPoint(texte) {
+  const sans = String(texte).replace(/\bCC(?:0| BY(?:-(?:NC|ND|SA))*) \d\.\d\b/g, ' ');
+  return [...sans.matchAll(/(?<![\w.])\d+\.\d+(?![\w.])/g)].map(m => m[0]);
+}
+{
+  const f = nombresAPoint('3.5 M$ · CC BY-SA 2.0');
+  exiger('4a. le juge mord encore : « 3.5 M$ · CC BY-SA 2.0 » rend exactement une faute, le 3.5', f.length === 1 && f[0] === '3.5', JSON.stringify(f));
+  exiger('4b. les noms de licence ne sont pas des fautes (CC BY 2.0, CC BY-NC-SA 2.0, CC0 1.0)', nombresAPoint('Photo : x · CC BY 2.0 · CC BY-NC-SA 2.0 · CC0 1.0').length === 0);
+}
+const aPoint = await page.evaluate(src => {
+  const nombres = new Function(`return ${src}`)();
   const r = [];
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const e = n.parentElement;
     if (!e || !e.getClientRects().length || e.closest('script, style, svg, [hidden]')) continue;
-    const m = n.textContent.match(/(?<![\w.])\d+\.\d+(?![\w.])/);
-    if (m) r.push(`${m[0]} (${n.textContent.trim().slice(0, 40)})`);
+    for (const x of nombres(n.textContent)) r.push(`${x} (${n.textContent.trim().slice(0, 40)})`);
   }
   return r;
-});
+}, nombresAPoint.toString());
 exiger('4. aucun nombre à point à l\'écran (le repêchage et la fiche)', aPoint.length === 0, aPoint.slice(0, 5).join(' ; ') || 'aucun');
 
 informer('erreurs de la page', erreurs.join(' | ') || 'aucune');

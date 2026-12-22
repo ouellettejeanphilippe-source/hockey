@@ -26,7 +26,7 @@ import {
   COLS, RANGS, RANG_MIN, RANG_MAX, BUT_COL, PERIODES, TOURS_PAR_PERIODE, TOURS_PROLONGATION, activer,
   equipeDeTable, nouveauMatch, iaTour, iaGeste, finirTour, resultatDe, surLaGlace, porteur, libre, eqDe,
   statsDeTable, uniteDe, changerUnite, souffleDe, souffleMax, PUNITION_TOURS, peutJouer, deplacementsDe, ciblesEchecDe,
-  reglesDuPlateau, peutTirerDe, distanceAuFilet, PORTEE_TIR, caseJouable, estFilet, ROLES_PROLONGATION,
+  reglesDuPlateau, peutTirerDe, distanceAuFilet, PORTEE_TIR, ZONE, caseJouable, estFilet, ROLES_PROLONGATION,
   TRAJETS, caseDeLaRondelle, PORTEE_RELANCE, FILET_HAUT, MJ_FOND, MJ_NEUTRE,
   deplacer, appliquerPasse, appliquerTir, appliquerDevie, appliquerEchec, ciblesFondDe,
   enJeu, passer, tirer, mettreEnEchec, voler,
@@ -343,7 +343,7 @@ for (let i = 0; i < MATCHS; i++) {
         const vide = !!(mods.length && mods[mods.length - 1].vide);
         if (!peutTirerDe(piece.r, piece.c, eqDe(m, piece.eq).but, vide)) {
           tirsHorsPortee++;
-          ajouter('on ne tire que de la zone offensive (ou dans un but vide)', `match ${i} : tir à ${distanceAuFilet(m, piece)} cases du filet (portée ${PORTEE_TIR})`);
+          ajouter('on ne tire que de sa portée, la zone offensive et la première rangée neutre (ou dans un but vide)', `match ${i} : tir à ${distanceAuFilet(m, piece)} cases du filet (portée ${PORTEE_TIR})`);
         }
       }
       verifier();
@@ -469,7 +469,7 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
    * zone offensive de A (qui attaque vers le haut) ; le porteur part de deux
    * rangées dehors, dans le neutre.
    */
-  const Z = FILET_HAUT + PORTEE_TIR;
+  const Z = FILET_HAUT + ZONE;   // la ligne bleue (la portée de tir est une rangée plus loin depuis le 21 déc. 2026)
   // 1. Le porteur entre en zone pendant qu'un coéquipier l'attend dedans : hors-jeu.
   {
     const { m, p } = scene({ 'A-C': [Z + 2, 6], 'A-AG': [Z - 1, 2] }, 'A-C');
@@ -513,7 +513,9 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const mj = siffle(m, 'Dégagement refusé');
     juger('forcée quand même : DÉGAGEMENT REFUSÉ, mise au jeu dans SA zone', !!mj && mj.point.r === MJ_FOND[1], `${dernieres(m, 2)}${mj ? ` · point ${mj.point.r},${mj.point.c}` : ''}`);
   }
-  // 12. Le tour d'équipe (V37) : l'ailier patine d'abord, puis le porteur ; l'ailier, dont l'activation est finie, n'a plus rien.
+  // 12. Le tour d'équipe (V37) : l'ailier patine d'abord, puis le porteur ; l'ailier ne repatine pas.
+  //     ELLE RESTE OUVERTE (JP, 21 déc. 2026, sur carte) : l'ailier entamé reste ouvert pendant que le porteur patine ;
+  //     il se ferme quand le porteur AGIT (un geste : `activer(m, piece, true)`, comme l'écran et l'IA).
   {
     const { m, p, piece } = scene({ 'A-C': [Z + 2, 6], 'A-AG': [Z + 4, 2] }, 'A-C');
     const ailier = piece('A-AG');
@@ -521,8 +523,10 @@ for (const g of ['deplacer', 'passe', 'tir', 'echec', 'vol', 'dejouer', 'recepti
     const d = deplacer(m, ailier, { r: Z + 3, c: 2 });
     const porteurLibre = patinLibre(m, p);
     activer(m, p);
-    juger('à ton tour, chacun joue une fois : l\'ailier patine, puis le porteur ; l\'ailier activé avant lui a fini',
-      d.ok && porteurLibre && ailier.fait && !patinLibre(m, ailier) && m.encours.activees === 2, `porteur libre=${porteurLibre} · ailier fini=${!!ailier.fait} · ${m.encours.activees} activées`);
+    const ouvert = !ailier.fait && !patinLibre(m, ailier);
+    activer(m, p, true);
+    juger('à ton tour, chacun joue une fois : l\'ailier patine, puis le porteur ; l\'ailier reste ouvert pendant que le porteur patine, et se ferme à son geste',
+      d.ok && porteurLibre && ouvert && ailier.fait && m.encours.activees === 2, `porteur libre=${porteurLibre} · ailier ouvert puis fermé=${ouvert}/${!!ailier.fait} · ${m.encours.activees} activées`);
   }
   // 13. La feinte rend l'élan (1.0 · J4-P6) : le patin de la main dépensé, une feinte réussie remet le porteur en route.
   {
