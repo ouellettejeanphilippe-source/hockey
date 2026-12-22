@@ -1904,12 +1904,16 @@ const BANDE_PASSE = { prix: 0.4, couvre: 1.3, fort: 1.3 };
 // `max` : un épisode ne la déplace jamais plus que ça de sa route (24 matchs du fonceur, sans lui : une passe lente tirée 1,7 m)
 export const AIMANT = { passe: 30, libre: 3, rayonPasse: 4, rayonLibre: 3.5, vLibre: 8, egalite: 0.5, tourne: 4, vGain: 1.5, mej: 1, max: 0.5 };
 // ce que l'aimant a fait : par épisode (de l'entrée dans le rayon à la prise ou à la sortie), de combien il a déplacé la rondelle
-// de la route qu'elle aurait eue sans lui (lu par les mesures, jamais par le jeu)
-export const AIMANT_MESURE = { passe: { n: 0, somme: 0, max: 0 }, libre: { n: 0, somme: 0, max: 0, A: 0, B: 0 } };
+// de la route qu'elle aurait eue sans lui ; `pris` : l'épisode fini dans la lame de celui qui attirait, `change` : … après l'avoir
+// déplacée d'au moins `CHANGE` m (une prise que l'aimant a pu changer) ; `devs` : chaque déviation (lu par les mesures, jamais par le jeu)
+export const AIMANT_MESURE = { passe: { n: 0, somme: 0, max: 0, pris: 0, change: 0, devs: [] }, libre: { n: 0, somme: 0, max: 0, A: 0, B: 0, pris: 0, change: 0, devs: [] } };
+const CHANGE = 0.1;
 function finAimant(R) {
   const a = R.aim; if (!a) return;
   const d = hyp(a.ox, a.oy), M = AIMANT_MESURE[a.genre];
   M.n++; M.somme += d; M.max = Math.max(M.max, d); if (a.genre === 'libre') M[a.equipe]++;
+  if (M.devs) M.devs.push(d);
+  if (R.dernier && R.dernier.id === a.qui && R.dernier.t >= a.t - 0.02) { M.pris++; if (d >= CHANGE) M.change++; }
   R.aim = null;
 }
 function aimanter(etat, R) {
@@ -1936,7 +1940,7 @@ function aimanter(etat, R) {
   // dans son rayon, et la rondelle et lui qui se rapprochent
   if (!s || d > rayon || d < 0.05 || v < 0.05 || dx * (R.vx - s.vx) + dy * (R.vy - s.vy) <= 0) { finAimant(R); return; }
   if (R.aim && R.aim.genre !== genre) finAimant(R);
-  if (R.aim && hyp(R.aim.ox, R.aim.oy) >= AIMANT.max) { R.aim.tic = etat.tic; return; }   // assez : elle garde sa route
+  if (R.aim && hyp(R.aim.ox, R.aim.oy) >= AIMANT.max) { R.aim.tic = etat.tic; R.aim.t = etat.t; return; }   // assez : elle garde sa route
   const k = force * (1 - d / rayon), tx = dx / d, ty = dy / d;
   let ax, ay;
   if (v > 1.5 || genre === 'passe') {
@@ -1950,8 +1954,8 @@ function aimanter(etat, R) {
   R.vx += ax * PAS; R.vy += ay * PAS;
   const v1 = hyp(R.vx, R.vy), vMax = v > 1.5 ? v : Math.max(v, Math.min(AIMANT.vGain, v1));
   if (v1 > vMax) { R.vx *= vMax / v1; R.vy *= vMax / v1; }
-  const a = R.aim ||= { genre, equipe: s.equipe, ox: 0, oy: 0, dvx: 0, dvy: 0, tic: 0 };
-  a.dvx += R.vx - vx0; a.dvy += R.vy - vy0; a.ox += a.dvx * PAS; a.oy += a.dvy * PAS; a.tic = etat.tic; a.equipe = s.equipe;
+  const a = R.aim ||= { genre, equipe: s.equipe, qui: s.id, ox: 0, oy: 0, dvx: 0, dvy: 0, tic: 0, t: 0 };
+  a.dvx += R.vx - vx0; a.dvy += R.vy - vy0; a.ox += a.dvx * PAS; a.oy += a.dvy * PAS; a.tic = etat.tic; a.equipe = s.equipe; a.qui = s.id; a.t = etat.t;
 }
 const ENTREE = { marge: 0.1 };   // m en deçà de leur bleue : là où la passe menée s'arrête quand le receveur y serait avant elle   // `fort` : par la bande, la passe part plus fort (la bande ne rend que 35 % depuis le 16 déc. 2026)
 export function miroirDeBande(x0, y0, m, b) {
