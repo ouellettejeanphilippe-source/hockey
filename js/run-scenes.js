@@ -45,7 +45,7 @@ import {
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
-  porteurChezToi, tonDuRang, cartesDUnePochette, missionDuMoment, INVITES, inviteDe, renfortDu, budgetDuQuart,
+  porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, budgetDuQuart,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU, REGLE } from './combat.js';
@@ -127,6 +127,8 @@ const ligne = (cellules, { cls = '', a = '', v = '', pressee = null } = {}) => (
 
 /* ---------- l'attente, le départ ---------- */
 export const sceneAttente = mot => `<main class="rn-milieu rn-attente"><i></i><span>${esc(mot)}</span></main>`;
+/* Sans réseau, une saison qui ne vient pas (js/run-jeu.js `charger`) : le mot, et deux portes ; le réseau revenu, ça repart seul. */
+export const sceneHorsReseau = () => `<main class="rn-milieu rn-attente rn-hors-reseau" role="alert"><span>Pas de réseau : des saisons manquent pour ouvrir les vestiaires.</span><small class="rn-gris">Ça repart seul quand le réseau revient.</small></main>${bas(bt('Menu', 'quitter'), bt('Réessayer', 'reessayer', { cls: 'go' }))}`;
 /* La carte d'un entraîneur (`x` : sa philosophie, son rang, son nom, son club et sa saison) : au loto du départ, à l'Album. */
 const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: esc(clubMot({ t: x.tag, s: x.saison })),
   statique: true, lecture: true, style: varsCarton(getTeamBand(x.tag, x)) });
@@ -245,18 +247,27 @@ const retour = droite => `<div class="rn-retour"><button type="button" data-a="v
  * elle s'ouvre d'elle-même le premier soir d'un quart (c'est le moment où le proprio parle), puis de la rangée du proprio,
  * quand on veut. « Ce soir » ramène au match.
  */
-/* LE BUDGET DU QUART (la bêta ; RUN.BUDGET_DU_QUART) : ses points de cartes et ses cartes pigées à chaque arrêt (un point de plus, une carte de plus),
-   « passe à » quand il vient de monter, et sa marche suivante. */
-function budgetDuQuartHtml(R) {
-  const b = RUN.BUDGET_DU_QUART, n = R.quart.n, ici = budgetDuQuart(R), k = b.findIndex((x, i) => i > n && x > ici), monte = n && ici > b[n - 1], pige = REGLE.PIGE + ici - REGLE.BUDGET;
-  return `<section class="rn-panneau"><div class="rn-k">Ton budget de cartes</div>
-    <div class="rn-t">${monte ? `<b>Ton budget passe à ${ici}</b> : tu joues un point de plus et tu piges une carte de plus.` : `<b>${pluriel(ici, 'point')}</b> à jouer à chaque arrêt.`} <span class="rn-gris">${pige} cartes pigées par arrêt, ta main à ${REGLE.MAIN_MAX} au plus. ${k >= 0 ? `Il passe à ${b[k]} au quart ${ROMAINS[k]}.` : 'Il le reste jusqu\'au bout des séries.'}</span></div></section>`;
+/*
+ * CE QUART (la revue jouée, 21 déc. 2026 : la ligue montait sans que rien ne le dise) : le cran de la ligue (`cranDeLaLigue`), « monte »
+ * en entrant dans un quart ; à la bêta, ton budget de cartes (RUN.BUDGET_DU_QUART : ses points et ses cartes pigées à chaque arrêt,
+ * un point de plus, une carte de plus) ; puis ce qui vient. Un seul panneau, pour que la vue tienne sans défiler à 390 × 844 ; La saison, qui n'a
+ * pas de budget, n'a pas la place d'un panneau : son cran va à l'en-tête de la vue (`cranDuQuart`).
+ */
+const cranDuQuart = R => { const n = R.quart.n, ici = cranDeLaLigue(R), avant = n ? cranDeLaLigue(R, n - 1) : null; return `<span class="rn-cran" title="${esc(`La ligue au cran ${ici.e} : ${ici.dit}`)}">cran ${ici.e}${avant && ici.e > avant.e ? ' ↑' : ''}</span>`; };
+function ceQuartHtml(R) {
+  const n = R.quart.n, ici = cranDeLaLigue(R), avant = n ? cranDeLaLigue(R, n - 1) : null, apres = cranDeLaLigue(R, n + 1);
+  const ligue = `<b>${avant && ici.e > avant.e ? 'La ligue monte au cran' : 'La ligue au cran'} ${ici.e}</b> : ${ici.dit}.`;
+  const suite = n + 1 < RUN.QUARTS.length ? `Au quart ${ROMAINS[n + 1]}, cran ${apres.e}.` : `En séries, cran ${apres.e}.`;
+  if (!R.cartes) return '';
+  const B = RUN.BUDGET_DU_QUART, bi = budgetDuQuart(R), k = B.findIndex((x, i) => i > n && x > bi), monte = n && bi > B[n - 1], pige = REGLE.PIGE + bi - REGLE.BUDGET;
+  const budget = `<b>${monte ? 'Ton budget passe à' : 'Ton budget :'} ${pluriel(bi, 'point')}</b>, ${pige} pigées par arrêt.`;
+  return `<section class="rn-panneau"><div class="rn-k">Ce quart</div><div class="rn-t">${ligue} ${budget} <span class="rn-gris">${suite}${k >= 0 ? ` Budget ${B[k]} au quart ${ROMAINS[k]}.` : ''}</span></div></section>`;
 }
 function vueDuQuart(S) {
   const R = S.R, Q = R.quart, c = R.soir, rival = clubNo(S, Q.rival), kRival = Number(Object.keys(Q.gros).find(k => Q.gros[k] === 'rival')), mRival = matchNo(S, kRival), jeu = jeuDe(S, rival), I = INTENTIONS[jeu.dominante];
   const kElite = Object.keys(Q.gros).find(k => Q.gros[k] === 'elite'), mElite = kElite != null ? matchNo(S, Number(kElite)) : null, elite = mElite ? clubNo(S, mElite.i) : null;
   const chez = m => (m.visiteur ? 'chez eux' : 'chez toi');
-  return `${milieu(`${retour(`<span>Quart ${ROMAINS[Q.n]} · matchs ${Q.debut + 1} à ${Q.fin}</span>`)}
+  return `${milieu(`${retour(`<span>Quart ${ROMAINS[Q.n]} · matchs ${Q.debut + 1} à ${Q.fin}${R.cartes ? '' : ` · ${cranDuQuart(R)}`}</span>`)}
   <section class="rn-panneau"><div class="rn-k">${titreDuProprio(R)}</div>${objectifsHtml(S)}
     <div class="rn-t rn-gris rn-pied">${controleDe(R).tenir < 2 ? 'Il est patient cette saison : tous manqués, il te retire un cœur.' : 'Deux manqués sur trois : il te retire un cœur.'} ${R.coeurs === 1 ? '<span class="rn-rg">C\'est ton dernier.</span>' : `Il t'en reste ${R.coeurs}.`}</div></section>
   ${R.regles.saison ? `<section class="rn-panneau"><div class="rn-k">${regleDeSaison(R).ico} La règle de la saison</div><div class="rn-t"><b>${esc(regleDeSaison(R).nom)}</b>. <span class="rn-gris">${esc(regleDeSaison(R).texte)}</span></div></section>` : ''}
@@ -267,7 +278,7 @@ function vueDuQuart(S) {
   ${elite ? `<section class="rn-panneau rn-vignette">${logo(elite.t, 84, elite)}
     <div><div class="rn-k rn-or">◆ L'élite</div><div class="rn-h">${esc(clubMot(elite))}</div>
       <div class="rn-t rn-gris rn-pied">Match ${Number(kElite) + 1}, ${chez(mElite)} · ${rangTxt(rangDe(S, mElite.i))}<br>Tu y mets l'enjeu, ou non.</div></div></section>` : ''}
-  ${R.cartes ? budgetDuQuartHtml(R) : ''}
+  ${ceQuartHtml(R)}
   <section class="rn-panneau"><div class="rn-k">Tes affiches</div>
     <div class="rn-t"><b>${Q.affiches} à poser ce quart</b>, ce soir ou à la cédule. <span class="rn-gris">Gagnée : plus de jetons et trois portes. Non posées, elles se perdent à la fin du quart.</span></div></section>`, 'rn-lecture', 'quart')}
   ${bas(bt('Ce soir', 'vue', { cls: 'go', petit: `Match ${c.k + 1} · ${lieuDe(c)}` }))}`;
@@ -528,7 +539,7 @@ function pageLigue(S, V) {
       const n = R.matchs.length, Q = R.quart, aPoser = new Map(soirsAPoser(S).map(m => [m.k, m])), libres = aPoser.size ? affichesLibres(R) : 0;
       const aVenir = R.series ? [] : Array.from({ length: Math.min(Math.max(12, Q.fin - n), RUN.LIGUE.MATCHS - n) }, (_, j) => matchNo(S, n + j));
       const venir = aVenir.map(m => {
-        const x = aPoser.get(m.k), dos = m.dos ? '<span class="rn-puce rn-r">Dos-à-dos</span>' : '', cases = [m.k + 1, `${logoNo(S, m.i)} ${nomDuClubNo(S, m.i)}`, m.visiteur ? 'Chez eux' : 'Chez toi'];
+        const x = aPoser.get(m.k), dos = m.dos ? '<span class="rn-puce rn-r">Dos-à-dos</span>' : '', cases = [m.k + 1, `${logoNo(S, m.i)} ${nomDuClubNo(S, m.i)}${m.i ? ` <small class="rn-gris">${rangTxt(rangDe(S, m.i))}</small>` : ''}`, m.visiteur ? 'Chez eux' : 'Chez toi'];
         if (x && (x.pose || libres > 0)) return ligne([...cases, `<span class="rn-puce${x.pose ? ' rn-o' : ''}">${x.pose ? '● Affiche' : '◯'} ${x.jetons}</span>${dos}`], { cls: x.pose ? 'rn-on' : '', a: 'poser-soir', v: `${m.k}:${x.pose ? '' : '1'}`, pressee: x.pose });
         return ligne([...cases, `${MARQUE[Q.gros[m.k]] || (x && x.pose ? MARQUE.affiche : '')}${dos}`]);
       });
@@ -775,12 +786,13 @@ const inviteHtml = (S, k) => `<div class="rn-invite" role="note"><b>Nouveau · $
  */
 function affrontement(S, V) {
   const R = S.R, c = R.soir, serie = c.sorte === 'serie', F = R.ligue.fiches, pc = c.chance ? Math.round((100 * c.chance.v) / c.chance.n) : null;
+  const cran = cranDeLaLigue(R), fc = R.cartes ? ficheAuxCartes(R) : null;
   const dos = serie ? '' : c.dos && c.leurDos ? ' · dos-à-dos pour les deux clubs' : c.dos ? ' · ton dos-à-dos' : c.leurDos ? ' · ils ont joué hier' : '';
   const marque = { rival: 'Le rival · ', elite: '◆ L\'élite · ', affiche: 'Une affiche · ' }[c.sorte] || '';
   const club = (t, nom, sous, porte) => { const dedans = `${logo(t, 52, t === 'YOU' ? null : c)}<b>${nom}</b><small>${sous}</small>`; return porte ? `<button type="button" data-a="${porte[0]}" data-v="${porte[1]}">${dedans}<span>${porte[2]} ›</span></button>` : `<div>${dedans}</div>`; };
   return `<section class="rn-affront"><div class="rn-k">${marque}${c.visiteur ? 'Chez eux' : 'Chez toi'}${dos}</div>
     <div class="rn-vs">${club('YOU', 'Ton club', ficheMot(F[0]), serie ? null : ['onglet', 'alignement', 'Tes lignes'])}
-      <div class="rn-chance" role="img" aria-label="${pc == null ? 'Ta chance se calcule' : `Ta chance : ${pc} %`}"><b>${pc == null ? '…' : pc}<span>%</span></b><small>Ta chance</small></div>
+      <div class="rn-chance" role="img" aria-label="${pc == null ? 'Ta chance se calcule' : `Ta chance : ${pc} %${fc ? ', simulée sans les cartes' : ''}`}, la ligue au cran ${cran.e}"><b>${pc == null ? '…' : pc}<span>%</span></b><small>Ta chance</small><small class="rn-chance-sous">${fc ? `simulée<br>${fc.n ? `aux cartes ${fc.v}-${fc.d}<br>` : ''}` : ''}ligue au cran ${cran.e}</small></div>
       ${club(c.t, esc(surnom(c.t)), `${esc(`${c.s.slice(2, 4)}-${c.s.slice(5)}`)} · ${serie ? '' : `${rangTxt(rangDe(S, c.i))} · `}${ficheMot(F[c.i])}`, etroit(V) ? ['vue', 'clubs', 'Leurs lignes'] : serie ? null : ['club-vu', c.i, 'Leur page'])}</div></section>`;
 }
 /*

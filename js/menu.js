@@ -142,7 +142,7 @@ const repriseDe = g => partiesDuGenre(g).find(p => !estVide(p)) || null;
 const boutonsDePartie = g => {
   const r = repriseDe(g);
   return r
-    ? `<button type="button" class="btn gold" data-menu="reprendre" data-id="${r.id}">Continuer</button><button type="button" class="btn" data-menu="nouvelle" data-genre="${g}">Nouvelle</button>`
+    ? `<button type="button" class="btn gold" data-menu="reprendre" data-id="${r.id}">${r.resume && r.resume.fini ? 'Revoir' : 'Continuer'}</button><button type="button" class="btn" data-menu="nouvelle" data-genre="${g}">Nouvelle</button>`
     : `<button type="button" class="btn gold" data-menu="nouvelle" data-genre="${g}">Commencer</button>`;
 };
 const etatDePartie = g => { const r = repriseDe(g); return r ? esc(ligneResume(r) || quand(r.maj)) : ''; };
@@ -257,7 +257,7 @@ function partiesHtml(ctx) {
       <div class="mp-tete"><span class="mp-ico" aria-hidden="true">${G.ico}</span><b class="mp-titre">${esc(p.titre)}</b>${estActive ? '<span class="mp-badge">En cours</span>' : ''}${p.importee ? '<span class="mp-badge copie">Importée</span>' : p.copie ? '<span class="mp-badge copie">Copie</span>' : ''}</div>
       <div class="mp-etape">${esc(ligneResume(p) || 'Pas commencée')} · ${esc(quand(p.maj))}</div>
       <div class="mp-actions">
-        <button type="button" class="btn small go" data-menu="reprendre" data-id="${p.id}">${estActive && ctx.enJeu ? 'Y retourner' : 'Continuer'}</button>
+        <button type="button" class="btn small go" data-menu="reprendre" data-id="${p.id}">${estActive && ctx.enJeu ? 'Y retourner' : p.resume && p.resume.fini ? 'Revoir' : 'Continuer'}</button>
         <button type="button" class="btn small" data-menu="copier" data-id="${p.id}">Dupliquer</button>
         <button type="button" class="btn small" data-menu="exporter" data-id="${p.id}" title="Un fichier à transférer sur un autre appareil">📤 Exporter</button>
         <button type="button" class="btn small danger" data-menu="supprimer" data-id="${p.id}" aria-label="Supprimer ${esc(p.titre)}"${estActive && ctx.enJeu ? ' disabled title="Partie en cours"' : ''}>✕</button>

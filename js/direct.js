@@ -737,6 +737,10 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   function finDeMatch() {
     stop();
     onglets.ouvrir();
+    // Le match à cartes (`moteur.carton`) pose son carton de fin sur le bas de la glace, le match fini : le pointage, le gain, ses cartes
+    // qui ont marqué. Sur la glace, il ne pousse pas « Continuer » sous le bas d'un téléphone.
+    const carton = moteur && moteur.carton ? moteur.carton() : '', zone = modal.querySelector('.live-glace');
+    if (carton && zone) { zone.querySelectorAll('.live-carton').forEach(x => x.remove()); zone.insertAdjacentHTML('beforeend', carton); }
     boutons(`<button class="btn gold live-suite">Continuer</button>`);
     controls.querySelector('.live-suite').onclick = fermer;
   }

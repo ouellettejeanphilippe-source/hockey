@@ -1,2 +1,2 @@
 **Sur glace : cinq leçons de 20 s à l'entraînement, offertes au premier match, chacune réussie par le geste lui-même** (JP, 21 déc. 2026 : *leçons à l'entraînement + rappel*) ; le mot des commandes monte en tête de la pause, selon l'appareil.
-js/glace-lecons.js (nouveau), js/sur-glace.js (`lancerLaLecon`, `pasDesLecons`, `COMMANDES`), style.css, scripts/check_lecons.mjs (dans tout.mjs), scripts/essai_glace_lecons.mjs, sw.js et js/version.js 4.258.0.
+js/glace-lecons.js (nouveau), js/sur-glace.js (`lancerLaLecon`, `pasDesLecons`, `COMMANDES`), style.css, scripts/check_lecons.mjs (dans tout.mjs), scripts/essai_glace_lecons.mjs, sw.js et js/version.js 4.294.0.

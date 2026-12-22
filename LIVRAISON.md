@@ -6,6 +6,11 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 
 - [x] **Les écrans du Rogue refaits à neuf** — *clos le 11 nov. 2026 : l'ancien Rogue et ses écrans sont partis, les scènes de la run en carte les remplacent (docs/refonte-v28.md). Ce qui suit est l'histoire de l'item.*, maquettes d'abord (M6 à M8 y passent) — le devis : docs/ecrans-rogue.md ; six maquettes à 390 × 844 (le Bureau en enveloppes, une enveloppe ouverte, Ce soir, le duel, la mise, la fin de saison). Faits : E1 à E3 (M6 à M8), E4 (le Bureau en enveloppes : 1,61 → 1,35 écran), E5 (Ce soir en trois chiffres, en barres). E6 (le pointage en tête du duel, les périodes en pastilles : 1,27 écran au plus). Restent Ce soir et le Bureau à un écran (1,5 à 1,8 écran selon le soir).
 
+## Le 82-0 : seule la première saison compte (JP, 21 déc. 2026)
+
+- [x] **Le palmarès ne garde que la première saison d'une équipe** ; une saison rejouée est dite « Rejouée, hors palmarès », les entrées d'avant restent « d'avant la règle », le partage dit la première — js/palmares.js, js/bilan.js ; `check_palmares`, le smoke.
+- [x] **« Ta vraie force » au bilan** (la moyenne sur 20 saisons en arrière-plan) — *abandonnée, décision du 21 déc. 2026 (JP : « On la laisse tomber ») : 38 s par saison au téléphone bridé 4×, 13 min pour 20 (docs/decisions.md).*
+
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 
 Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
@@ -20,8 +25,8 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 ## La revue jouée du Rogue à cartes (21 déc. 2026)
 
 - [x] **Les bogues** : un seul chiffre au repêchage, la phase de l'arrêt qui ne prend plus les mots de La mise en jeu, le titre des tirs de barrage, « TOI », les invites vraies, le rang d'une victoire, les textes, la cédule, le nombre de cartes d'une pochette — `check_revue_jouee` (13 rouges sur `main`).
-- [ ] **Dire vrai et dire plus** : le cran de la ligue, la chance de marquer, « simulé », le premier arrêt, le carton de fin.
-- [ ] **Les mesures pour JP** : les arrêts sans carte jouable et la main pleine ; la chance affichée en run 2.
+- [x] **Dire vrai et dire plus** : le cran de la ligue, « part 91 % · but 1 sur 6 », « simulée » et ta fiche aux cartes, le rang à la cédule, le bouton des premiers matchs, le carton de fin, les trois moments dans les règles — `check_dire_plus`, `check_chance_dite`.
+- [x] **Les mesures pour JP** (`mesure_revue_jouee`) : 34 % des arrêts sans carte jouable, et la règle à l'essai les monte à 41 % ; « Ta chance » des cinq premiers soirs, 50 % en run 1, 43 % en run 2.
 
 ## Sur glace, les menus d'avant, de pendant et d'après (JP, 19 déc. : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un vrai menu avant, pendant et après match*)
 
@@ -36,7 +41,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **L'alignement d'un vrai match** (4.201.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
 - [x] **La fiche du joueur** (4.220.0 ; JP, 20 déc. : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*) : d'un toucher aux trios, dans la pause et au sommaire, ses cotes sur 100 et ce que chacune joue, ses faits ; seulement ce que le moteur lit - `check_fiche`.
 - [ ] **Les modes, 1** : l'écran des modes et les tirs de barrage.
-- [x] **Les modes, 2** : l'entraînement guidé (4.258.0 ; JP, 21 déc. : *leçons à l'entraînement + rappel*) : cinq leçons de 20 s réussies par le geste, offertes au premier match ; les commandes de l'appareil en tête de la pause - `check_lecons`, `essai_glace_lecons`. Les gestes dessinés au premier match suivent.
+- [x] **Les modes, 2** : l'entraînement guidé (4.294.0 ; JP, 21 déc. : *leçons à l'entraînement + rappel*) : cinq leçons de 20 s réussies par le geste, offertes au premier match ; les commandes de l'appareil en tête de la pause - `check_lecons`, `essai_glace_lecons`. Les gestes dessinés au premier match suivent.
 - [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.
 - [ ] **Les modes, 4** : les séries et la saison courte (10, 20 ou 82 matchs), les autres matchs simulés par `js/sim.js`.
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
