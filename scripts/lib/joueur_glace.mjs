@@ -26,6 +26,13 @@
  *                          fonceur. Il ne lit que ce qu'un joueur voit : les positions, les vitesses, son propre cap ;
  *                          jamais un dé, un repos du moteur ni une décision de l'IA. Visé : dix vols au bâton et quinze
  *                          mises en échec qui touchent par match ; il en vole 5,65 au plus (JP_, ci-dessous).
+ *                          Accepté tel quel (22 déc. 2026, par délégation de JP). CE QUI EST INVENTÉ : sa cadence
+ *                          d'appuis (`cadence`), son cône de visée (`cone`), sa portée (`portee`), quand il charge
+ *                          (`echec`, `rapproche`, `repos`) et quand il change de joueur (`change`) ; tout calé sur 20 matchs
+ *                          de robots, rien sur un vrai match de JP. DEUX COMPTES DIFFÉRENTS : le robot compte ses reprises
+ *                          (la rondelle passée à son club après son harpon ou son bâton soulevé : 6,25 par match sur 40 matchs) ;
+ *                          le sommaire du jeu compte le vol dès que le porteur la perd (7,1 au joueur tenu, 10,4 au club, les
+ *                          mêmes matchs). On ne le force pas plus haut : on le recale sur les vrais sommaires de JP.
  *
  * Pur et semé : `joueurHumain(graine)` rend une fonction `(etat, eq) → entrees`, le même jeu à la même graine.
  */
