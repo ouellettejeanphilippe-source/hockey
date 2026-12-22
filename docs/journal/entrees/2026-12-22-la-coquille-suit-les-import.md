@@ -1,0 +1,2 @@
+**Le juge de la coquille hors ligne suit les modes ouverts par `import()` : un module qu'un mode importe et que `sw.js` oublie le fait rougir (Sur glace ne s'ouvrait plus hors ligne sur la branche des leçons).** Aucun effet sur le jeu.
+scripts/check_coquille.mjs (97 modules suivis au lieu de 69, aucun `import()` à chemin calculé). `js/lexique.js` et les deux `recadrage` restent hors de `FICHIERS` : la page ne les charge pas (docs/decisions.md). sw.js et js/version.js 4.291.0.

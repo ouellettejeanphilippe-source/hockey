@@ -5453,3 +5453,13 @@ Un critique a joué Sur table à 390 × 844 (4.243.0 et 4.244.0 en ligne) ; ses 
 **« Ta vraie force » : abandonnée** (JP, sur carte, 21 déc. 2026, devant la mesure : « On la laisse tomber »). Aucun code ni texte du jeu ne promet cette ligne. La mesure qui l'a décidé : la moyenne de l'équipe sur 20 saisons simulées en arrière-plan. Une saison de 82 matchs à 32 clubs (le moteur seul, ce qu'un worker paierait) coûte 3,7 s dans Chromium, et 38,4 s le processeur bridé 4× (un téléphone moyen). Vingt saisons feraient 12 à 13 minutes au téléphone, huit 5 minutes, dix 6 minutes ; une seule dépasse déjà la limite de 30 s. La précision de la moyenne (écart-type d'environ 10 points, divisé par la racine du nombre de saisons) serait de ±2,3 points sur 20 saisons, ±3,2 sur 10, ±3,6 sur 8.
 
 **Les juges.** `check_palmares` (neuf, dans `tout.mjs`) juge la règle sans navigateur ; le smoke éprouve qu'un rejeu n'ajoute rien au palmarès et que le bilan le dit.
+
+## 22 déc. 2026 — La coquille hors ligne : le juge suit les import()
+
+**Le signalement** (l'intégrateur) : `FICHIERS` de `sw.js` ne liste ni `js/lexique.js`, ni `js/recadrage.js`, ni `js/recadrage-action.js`, et #657 crée `js/glace-lecons.js` sans l'inscrire.
+
+**Les trois de main ne sont pas un trou.** Aucun module que la page charge ne les importe, ni statiquement ni par `import()` (aucun `import()` à chemin calculé, aucun worker). Seuls des scripts Node les lisent : `check_lexique`, et `scripts/actions*.mjs` pour le recadrage des photos. Les mettre dans `FICHIERS` ferait télécharger à chaque visiteur des fichiers que la page ne demande jamais : ils n'y entrent pas. Le juge les nomme, pour information.
+
+**Le vrai trou était dans le juge.** `check_coquille` ne suivait que `from '…'`. Les modes s'ouvrent par `import()` (Sur glace, le simulé, le match à cartes, le Rogue, Sur table) : 28 modules sur 97 lui échappaient, soit 69 vus. Sur la branche de #657, `js/glace-lecons.js`, importé par `js/sur-glace.js`, manquait à `FICHIERS` et le juge restait vert. Mesuré dans Chromium : travailleur installé à la première visite, réseau coupé, `import('js/sur-glace.js')` échoue (« Failed to fetch dynamically imported module »). Sur main, les quatre modes chargés par `import()` se chargent hors ligne. `reseauDabord` met en cache à la volée ce que la page charge en ligne, mais un mode jamais ouvert en ligne n'y est pas.
+
+**Le juge** suit maintenant aussi `import('…')` et `import '…'`. Il exige qu'aucun `import()` ne prenne un chemin calculé, et il garde la règle « aucun chemin mort dans `FICHIERS` ». Il est vert sur main (97 modules) et rouge sur #657 (`js/glace-lecons.js`), là où l'ancien était vert. `sw.js` ne change que de version.
