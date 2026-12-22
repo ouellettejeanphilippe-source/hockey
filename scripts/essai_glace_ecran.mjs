@@ -70,6 +70,9 @@ function juger({ images, textes }, bilan) {
   for (const t of textes) bilan.textes.add(t);
   for (const m of images) {
     bilan.n++; bilan.horloge = m.horloge;
+    // la foule (JP, 21 et 22 déc. 2026) : au but des locaux, la fête ; à celui des visiteurs, figée
+    bilan.canevas = Math.max(bilan.canevas, m.foule.prets);
+    if (m.foule.but) { bilan.buts++; if (m.foule.but === m.foule.locaux ? !m.foule.pose.startsWith('fete') : m.foule.pose !== 'figee') bilan.foule.push(`but de ${m.foule.but}, ${m.foule.pose}`); }
     // le porteur dans la barre du bas : son nom (une image de retard permise au changement), hors du losange et de l'anneau du pouce
     if (m.porteur && m.porteur === bilan.avant && !m.reprise) {
       bilan.porteur++;
@@ -95,7 +98,7 @@ function juger({ images, textes }, bilan) {
     }
   }
 }
-const bilanNeuf = () => ({ textes: new Set(), avant: null, porteur: 0, porteurAbsent: 0, barreCache: [], n: 0, reprise: 0, repriseCouverte: [], radar: 0, sansRadar: 0, radarFilet: 0, radarRondelle: 0, tele: 0, boutonsSurGlace: [] });
+const bilanNeuf = () => ({ canevas: 0, buts: 0, foule: [], textes: new Set(), avant: null, porteur: 0, porteurAbsent: 0, barreCache: [], n: 0, reprise: 0, repriseCouverte: [], radar: 0, sansRadar: 0, radarFilet: 0, radarRondelle: 0, tele: 0, boutonsSurGlace: [] });
 
 /* Le nom du porteur (JP, 21 déc. 2026 : « dans la barre du bas ») : jamais écrit sur la glace, toujours dans la barre, sans rien cacher. */
 function porteur(ou, B) {
@@ -153,6 +156,8 @@ async function sommaire(p) {
   exiger('debout : le radar ne couvre jamais la rondelle', B.radar > 0 && !B.radarRondelle, `${B.radarRondelle} images sur ${B.radar}`);
   exiger(`debout : le radar se voit encore (au moins ${RADAR_VU * 100} % des images)`, B.radar >= RADAR_VU * (B.radar + B.sansRadar), `${Math.round(100 * B.radar / Math.max(1, B.radar + B.sansRadar))} %`);
   exiger('la reprise d\'un but se voit seule (ni radar, ni boutons, ni pouce)', B.reprise > 0 && !B.repriseCouverte.length, B.reprise ? `${B.repriseCouverte.length} images couvertes sur ${B.reprise} : ${B.repriseCouverte[0] || ''}` : 'aucun but rejoué dans ce match');
+  exiger('la foule suit le but : la fête aux locaux, figée aux visiteurs', B.buts > 0 && !B.foule.length, B.buts ? `${B.foule.length} images sur ${B.buts} : ${B.foule[0] || ''}` : 'aucun but dans ce match');
+  exiger('la foule tient dans trois canevas d\'écran, comme avant', B.canevas > 0 && B.canevas <= 3, `${B.canevas}`);
   porteur('debout', B);
   exiger('le match s\'est fini', fin, B.horloge);
   if (fin) {
