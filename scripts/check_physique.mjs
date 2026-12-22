@@ -1544,6 +1544,27 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   exiger('… sans te figer, sans te ralentir, sans prendre le repos du bouton, et ton bouton passe devant lui', figes === 0 && ralenti === 0 && repos === 0 && avecBouton === 0, `${figes} figés, ${ralenti} ralentis, ${repos} reposes pris, ${avecBouton} petits harpons à l'image du bouton`);
   exiger('… jamais de faute : par-derrière, sur un porteur lancé, ni trébuchement ni punition', chutes === 0 && fautes === 0, `${chutes} chutes ou punitions sur ${N} par-derrière`);
   exiger('… et le porteur qui feinte le fait rater, sans te figer', feintes === N && feinteRate === N, `${feinteRate} ratés sur ${feintes} feintés`);
+  // EN MATCH, il compte dans la ligne « Rondelles volées » du sommaire, et à part (`volsPetit`)
+  {
+    const e = nouveauMatch({ graine: 'petit-vol', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+    jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), B = surGlace(e, 'B');
+    for (const q of [...A, ...B]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
+    const moi = e.patineurs.find(q => q.id === e.controles.A), porteur = B[0];
+    const v0 = { vols: e.match.vols.A, petit: (e.match.volsPetit || { A: 0 }).A };
+    let reussis = 0, essais = 0;
+    for (let i = 0; i < 300 && reussis < 3; i++) {
+      Object.assign(porteur, { x: 1.2, y: -6, cap: Math.PI / 2, vx: 0, vy: 6, auSol: 0, lachee: 0 });
+      porteur.lat = (porteur.p.main || -1) * BATON.cote;
+      const lm = lame(porteur); porteur.x += 1.2 - lm.x; porteur.y += -6 - lm.y;
+      Object.assign(e.rondelle, { x: 1.2, y: -6, z: 0, vx: 0, vy: 6, porteur: porteur.id, passeDe: null, passeVers: null });
+      Object.assign(moi, { x: 0, y: -6, cap: 0, vx: 0, vy: 0, petitRepos: 0, harpon: 0, elan: 0, auSol: 0, fige: 0 });
+      const ev = avancer(e, { [moi.id]: { x: 0, y: 0 } }, DT);
+      for (const x of ev) if (x.type === 'harpon' && x.main === 1 && x.qui === moi.id) { essais++; if (x.ok) reussis++; }
+    }
+    const vols = e.match.vols.A - v0.vols, petits = e.match.volsPetit.A - v0.petit;
+    exiger('… en match, ses rondelles volées comptent au sommaire, avec celles du bouton, et à part', reussis === 3 && vols === 3 && petits === 3, `${reussis} réussis en ${essais} essais ; au sommaire ${vols}, à part ${petits}`);
+  }
   // L'IA n'en a pas : le plot, collé devant toi qui portes la rondelle, ne la prend jamais de lui-même
   let ia = 0;
   for (let i = 0; i < 40; i++) {

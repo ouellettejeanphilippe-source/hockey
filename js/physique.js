@@ -1246,10 +1246,12 @@ const duelDeBaton = (s, p) => clamp(0.5 + (s.p.defense - (1.4 - p.p.passe) / 0.0
  * lui prend, le même bouton. Ni la passe coupée, ni la rondelle perdue sur une mise en échec, ni le harpon du gardien. Un compte
  * pour l'écran : rien du jeu ni des étoiles ne le lit.
  */
-function compterLeVol(etat, s) {
+// Le petit harpon (`PETIT_HARPON`) compte dans la même ligne, et à part (`volsPetit`) pour les mesures.
+function compterLeVol(etat, s, petit = false) {
   if (!etat.match) return;
   (etat.match.vols ||= { A: 0, B: 0 })[s.equipe]++;
   s.stats.vols = (s.stats.vols || 0) + 1;
+  if (petit) { (etat.match.volsPetit ||= { A: 0, B: 0 })[s.equipe]++; s.stats.volsPetit = (s.stats.volsPetit || 0) + 1; }
 }
 function harponner(etat, s, ev) {
   const R = etat.rondelle;
@@ -1288,9 +1290,10 @@ function harponner(etat, s, ev) {
  * un arrêt de jeu, ni quand une passe s'en vient vers lui, ni sur une rondelle libre (le ramassage le fait) ; un appui sur le
  * harpon ou l'échec passe devant. L'IA n'en a pas : ses harpons restent les siens. Le bouton reste le vrai coup.
  */
-// `chance` 0,1 (22 déc. 2026, choisie par l'assistant, JP : « Pour cette fois, choisis à ma place ») : à 0,5, le petit harpon volait
-// 5,4 rondelles par match au fonceur, plus que son bouton (1,9) ; à 0,15, 1,6 ; à 0,1, 1,05, et le colleur n'en défend pas mieux.
-export const PETIT_HARPON = { repos: 2, chance: 0.1 };
+// `chance` 0,15 (22 déc. 2026, décidée par délégation de JP, sur le profil `jp` du joueur simulé, celui qui harponne comme lui) :
+// un vol automatique pour 4,7 au bouton (1,23 contre 5,73 par match) ; à 0,1, un pour 11 (il ne se remarque pas) ; à 0,25, un
+// pour 2,3 (il remplace le bouton). Mesuré d'abord sur le fonceur : à 0,5, il volait plus que le bouton (5,4 contre 1,9).
+export const PETIT_HARPON = { repos: 2, chance: 0.15 };
 function petitHarpon(etat, s, ev) {
   if (s.petitRepos > 0 || s.auSol > 0 || s.elan > 0 || s.harpon > 0 || s.fige > 0 || etat.arret) return;
   const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
@@ -1306,6 +1309,7 @@ function petitHarpon(etat, s, ev) {
     R.vx = c * HARPON.pousse + (etat.de() - 0.5) * 3; R.vy = n * HARPON.pousse + (etat.de() - 0.5) * 3;
     toucher(etat, s, false);
     s.lachee = 0.2;
+    compterLeVol(etat, s, true);
   }
   ev.push(mordu ? { type: 'harpon', qui: s.id, sur: p.id, main: 1, ok, mordu: true } : { type: 'harpon', qui: s.id, sur: p.id, main: 1, ok });
 }

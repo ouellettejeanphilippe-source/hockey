@@ -5621,3 +5621,14 @@ L'IA monte de 2 à 6-10 par match : pas absurde (la LNH en compte une vingtaine 
 | **0,1** | **7,73 (1,05)** ; 1,82 | 3,12, 2,15 ; 0,75 | **7,35 (0,82)** | 2,85, 2,58 ; 0,23 |
 
 **Retenu : `chance` 0,1.** À 0,5, le petit harpon volait plus que le bouton (5,4 contre 1,9 par match) et faisait du colleur une bonne défense (2,22 buts contre). À 0,15, il ajoute moins de 2 vols, mais en prend presque autant que le bouton du fonceur (1,6 contre 1,8) : pas nettement moins payant. À 0,1 : +0,95 vol par match au fonceur, +1,07 au colleur ; le petit harpon en prend 1,05, le bouton 1,82 ; le colleur n'encaisse pas moins (2,58 contre 2,53). Les punitions du joueur ne montent pas (le fonceur 1,20 → 0,75 : il presse moins le bouton, qui seul en donne ; le colleur 0,18 → 0,23, une punition en 60 matchs, du bruit). Les buts du fonceur, 2,83 → 3,12, sortent un peu de la cible : 0,5 donnait 2,93, la hausse ne suit pas la chance, c'est surtout le bruit de 60 matchs (environ ±0,2), à remesurer. **Si JP en veut plus ou moins : `PETIT_HARPON.chance`** (et `repos`, l'essai aux 2 s).
+
+**Révisé le 22 déc. 2026, décidé par délégation de JP : `chance` 0,15, sur le profil `jp`.** JP : *Tes tests pour les mécaniques sont wilds, je dois voler genre dix rondelles par match*. Le fonceur vole 1,8 rondelle par match au bouton : le réglage ci-dessus avait été fait sur un joueur qui ne joue pas comme JP. Refait avec le profil `jp` du joueur simulé (agressif, le bâton à répétition), 40 matchs de vrais clubs, mêmes graines (sa base, sans petit harpon, est main du 22 déc.) :
+
+| `chance` | vols au bouton (harpon et bâton soulevé) | vols automatiques | un automatique pour … au bouton | punitions du joueur | buts pour ; contre | possession |
+|---|---|---|---|---|---|---|
+| sans | 6,25 | 0 | — | 1,35 | 1,98 ; 2,45 | 50,5 % |
+| 0,1 | 5,90 | 0,55 | 10,7 | 1,48 | 1,63 ; 2,38 | 52,0 % |
+| **0,15** | **5,73** | **1,23** | **4,7** | **1,65** | **1,90 ; 2,58** | 51,7 % |
+| 0,25 | 5,23 | 2,30 | 2,3 | 1,58 | 2,03 ; 2,45 | 51,5 % |
+
+La cible : qu'il se remarque sans remplacer le bouton, un vol automatique pour quatre à six au bouton. Seul 0,15 y tombe. Les punitions du joueur vont de 1,35 à 1,65 selon la chance, sans suivre la chance (0,25 en donne 1,58) : le petit harpon ne peut pas en donner, c'est le bruit de 40 matchs. Les buts du joueur (1,90) restent sous 2, comme sans lui (1,98) : `jp` marque peu par lui-même. Ses trois conditions gardées : un humain seulement, un essai aux 2 s, il rate sur une feinte. Ses vols comptent dans la ligne « Rondelles volées » du sommaire (`compterLeVol`), et à part (`volsPetit`) pour les mesures. **Si JP en veut plus ou moins : `PETIT_HARPON.chance`.**
