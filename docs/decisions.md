@@ -5585,3 +5585,18 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **La chute.** Couché, il a les jambes allongées et le corps de travers ; dans l'axe, vu de dos, on lisait un joueur assis.
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
+
+## La main qui se bloque : la règle de JP du 21 déc. contredite, la règle A acceptée sous condition (22 déc. 2026, JP, sur carte)
+
+**Le constat** (la revue jouée du Rogue bêta, 21 déc.) : à un arrêt sur trois, ta main n'a aucune carte jouable. La main à 7 se remplit de cartes hors moment et ne pige plus (js/combat.js `pigerLArret`). JP avait choisi, le 21 déc., qu'à la fin d'un arrêt les cartes hors moment retournent sous le paquet, sauf deux que le joueur garde. C'était un retour sur la « main gardée » du 14 déc.
+
+**La mesure l'a contredite.** Deux harnais l'ont mesurée : scripts/mesure_revue_jouee.mjs, de l'agent du Rogue, et scripts/mesure_main_bloquee.mjs. Les mêmes 64 graines, les soirs du malin aux 5e, 35e et 65e matchs, 1 654 arrêts. Les arrêts sans carte jouable passent de 34 % à 41-43 %. La main tombe de 6,9 à 5,3 cartes : on renvoie environ 17 cartes par club et par match, la pige (2 à 4) ne les remplace pas, et elle ramène surtout des cartes d'ouverture et de mi-période (10 des 15 cartes du lot de départ). Seules 13 % des cartes renvoyées se seraient jouées à l'arrêt suivant. Surtout, à 16 % des arrêts, aucune carte du paquet entier ne s'y joue : le plafond est le paquet, pas la main. Les moments à découvert sont Après ton but, le Coup, Tenir la dernière minute et la Prolongation.
+
+**La règle A, que JP accepte le 22 déc.** Elle remplace celle du 21 déc. :
+- au coup d'envoi, chaque moment sans aucune carte dans ton paquet reçoit une carte générale de la banque, environ 3 par match (scripts/lib/essai_main.mjs `couvrelegere`) ;
+- à un arrêt sans carte jouable, tu piges la première carte de ta pioche, puis de ta défausse, qui s'y joue ;
+- le budget 2, 3, 3, 4 et la main à 7 ne changent pas.
+
+Mesurée sur les mêmes arrêts : 5 % sans carte jouable au lieu de 34 % ; deux cartes ou plus jouables dans 35 % des arrêts, contre 38 % aujourd'hui ; 12,4 cartes jouées par match au lieu de 10,2.
+
+**La condition de JP : trouver pourquoi les Coupes tombent avant de la coder.** Dans les runs entières de la bêta (scripts/mesure_run.mjs, `BETA=1`, 64 graines), le malin gagne la Coupe 6 fois sur 64 avec A, contre 18 aujourd'hui. Les 18 sont déjà hors de la borne de 4 à 12 : c'est le budget 2, 3, 3, 4 (#581) qui les a fait monter de 12 à 18. La question n'est donc pas d'éviter la chute, mais de savoir d'où elle vient et si elle est saine.

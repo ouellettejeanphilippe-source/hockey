@@ -29,13 +29,13 @@ function fairePlace(S, ici) {
   if (!(REGLE.MAIN_MAX > 0) || S.main.length < REGLE.MAIN_MAX) return true;
   const k = S.main.findIndex(c => !ici.has(c.id) && !maudite(c));
   if (k < 0) return false;
-  S.defausse.push(S.main.splice(k, 1)[0]);
+  const j = S.main.splice(k, 1)[0]; S.defausse.push(j); COMPTE.jetees.push({ c: S.c, cle: j.cle });
   return true;
 }
 const parMoments = (a, b) => ((CARTES[b.cle] || {}).moments || []).length - ((CARTES[a.cle] || {}).moments || []).length || ((CARTES[b.cle] || {}).niveau || 0) - ((CARTES[a.cle] || {}).niveau || 0);
 const parNiveau = (a, b) => ((CARTES[b.cle] || {}).niveau || 0) - ((CARTES[a.cle] || {}).niveau || 0);
 
-export const COMPTE = { renvoyees: 0, pigees: 0, defaussees: 0 };
+export const COMPTE = { renvoyees: 0, pigees: 0, defaussees: 0, jetees: [] };
 function sousLePaquet(tri) {
   return (M, x) => {
     for (const c of COTES) {
@@ -100,9 +100,9 @@ const couvre = (cle, g) => ((CARTES[cle] || {}).moments || []).some(m => m === g
 // D'abord une carte qui revient au paquet (pas « une fois »), sans condition, sans badge à porter, la générale avant celle de club.
 const rangDe = k => { const c = CARTES[k]; return (c.usage === 'unefois' ? 8 : 0) + (c.sorte === 'cond' ? 4 : 0) + (c.badges ? 2 : 0) + (c.etage === 'generale' ? 0 : c.etage === 'club' ? 1 : 3); };
 export const COUVERTURE = Object.fromEntries(MOMENTS.map(g => [g, Object.keys(CARTES).filter(k => CARTES[k].sorte !== 'maudite' && couvre(k, g)).sort((a, b) => rangDe(a) - rangDe(b))[0] || null]));
-function couvrir(M, { legere = false } = {}) {
+function couvrir(M, { legere = false, cotes = COTES } = {}) {
   if (M._couvert) return; M._couvert = true;
-  for (const c of COTES) {
+  for (const c of cotes) {
     const S = M[c], tout = [...S.main, ...S.pioche, ...S.defausse];
     MOMENTS.forEach((g, i) => {
       const cle = COUVERTURE[g];
@@ -116,8 +116,8 @@ function couvrir(M, { legere = false } = {}) {
 }
 VARIANTES.couvre = { arret: (M, x, refaire) => { if (!M._couvert) { couvrir(M); refaire('A'); refaire('B'); } } };
 /* La pige ciblée qui cherche aussi dans la défausse (la carte trouvée en sort). */
-function cibleLarge(M, x, refaire) {
-  for (const c of COTES) {
+function cibleLarge(M, x, refaire, cotes = COTES) {
+  for (const c of cotes) {
     const S = M[c];
     if (jouables(x, c).size) continue;
     let trouve = false;
@@ -137,6 +137,8 @@ function cibleLarge(M, x, refaire) {
 VARIANTES.ciblelarge = { arret: cibleLarge };
 VARIANTES.couvrelarge = { arret: (M, x, refaire) => { if (!M._couvert) { couvrir(M); refaire('A'); refaire('B'); } cibleLarge(M, x, refaire); } };
 VARIANTES.couvrelegere = { arret: (M, x, refaire) => { if (!M._couvert) { couvrir(M, { legere: true }); refaire('A'); refaire('B'); } cibleLarge(M, x, refaire); } };
+// A pour ton club seulement (`M.humain`) : séparer ce que la règle te donne de ce qu'elle donne à leur robot.
+VARIANTES.couvrelegerejoueur = { arret: (M, x, refaire) => { const moi = [M.humain]; if (!M._couvert) { couvrir(M, { legere: true, cotes: moi }); refaire(M.humain); } cibleLarge(M, x, refaire, moi); } };
 VARIANTES.couvrecible = { arret: (M, x, refaire) => { if (!M._couvert) { couvrir(M); refaire('A'); refaire('B'); } VARIANTES.cible.arret(M, x, refaire); } };
 export function poser(nom) {
   const v = VARIANTES[nom];
