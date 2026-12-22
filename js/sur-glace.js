@@ -224,7 +224,12 @@ export function ouvrirSurGlace(ctx) {
   el.addEventListener('keydown', surToucheDuMenu);
   choix = choixDeLAffiche(lire(), ctx.saisons);
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
-  accueil();
+  // Sans réseau, une saison qui ne vient pas (la revue du 21 déc. 2026 : l'écran restait noir) : Sur glace se retire sans
+  // rien rappeler, et l'échec remonte à `ouvrirLeMode` (js/game.js), qui dit le réseau et offre « Réessayer » et « Menu ».
+  return accueil().catch(e => {
+    if (el) { arreterLaBoucle(); el.remove(); el = null; document.body.classList.remove('sur-glace'); }
+    throw e;
+  });
 }
 /* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min).
    LA BASCULE À 2 MIN, UNE FOIS (JP, 19 déc. 2026, sur carte : « Oui, une fois ») : une affiche gardée avant (sans `deuxMinutes`)

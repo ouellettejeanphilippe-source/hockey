@@ -127,6 +127,8 @@ const ligne = (cellules, { cls = '', a = '', v = '', pressee = null } = {}) => (
 
 /* ---------- l'attente, le départ ---------- */
 export const sceneAttente = mot => `<main class="rn-milieu rn-attente"><i></i><span>${esc(mot)}</span></main>`;
+/* Sans réseau, une saison qui ne vient pas (js/run-jeu.js `charger`) : le mot, et deux portes ; le réseau revenu, ça repart seul. */
+export const sceneHorsReseau = () => `<main class="rn-milieu rn-attente rn-hors-reseau" role="alert"><span>Pas de réseau : des saisons manquent pour ouvrir les vestiaires.</span><small class="rn-gris">Ça repart seul quand le réseau revient.</small></main>${bas(bt('Menu', 'quitter'), bt('Réessayer', 'reessayer', { cls: 'go' }))}`;
 /* La carte d'un entraîneur (`x` : sa philosophie, son rang, son nom, son club et sa saison) : au loto du départ, à l'Album. */
 const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: esc(clubMot({ t: x.tag, s: x.saison })),
   statique: true, lecture: true, style: varsCarton(getTeamBand(x.tag, x)) });

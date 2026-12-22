@@ -1244,6 +1244,28 @@ function motDesVieillesRuns() {
  * rien garder de la précédente en mémoire (la ligue, les séries, le tournoi,
  * les cotes déjà connues).
  */
+/*
+ * UN MODE QUI NE S'OUVRE PAS (la revue du 21 déc. 2026 : un visiteur neuf qui perd le réseau touchait Sur glace ou Simulé, et
+ * l'écran restait noir ; le module, chargé au clic, n'était jamais venu). Un mot court, « Réessayer » et « Menu » ; le réseau
+ * revenu, ça repart seul.
+ */
+function ouvrirLeMode(charge, retour) {
+  fermerMenu();
+  charge().catch(() => {
+    document.getElementById('horsReseau')?.remove();
+    const el = document.createElement('div');
+    el.id = 'horsReseau'; el.className = 'hors-reseau'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'horsReseauMot');
+    el.innerHTML = `<p id="horsReseauMot"><b>Pas de réseau.</b> Ce mode ne s'est pas chargé.</p><small>Ça repart seul quand le réseau revient.</small>
+      <div class="hors-reseau-bas"><button type="button" class="btn" data-hr="menu">Menu</button><button type="button" class="btn go" data-hr="encore">Réessayer</button></div>`;
+    document.body.append(el);
+    const fin = () => { window.removeEventListener('online', encore); el.remove(); };
+    const encore = () => { fin(); ouvrirLeMode(charge, retour); };
+    window.addEventListener('online', encore, { once: true });
+    el.querySelector('[data-hr="encore"]').onclick = encore;
+    el.querySelector('[data-hr="menu"]').onclick = () => { fin(); retour(); };
+    el.querySelector('[data-hr="encore"]').focus({ preventScroll: true });
+  });
+}
 function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
   const ailleurs = (apres = null) => {
     if (!demarre) { fermerMenu(); continuerBoot(apres).catch(() => toast('Impossible de reprendre cette partie.', 'bad')); return; }
@@ -1263,21 +1285,21 @@ function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
     qr: { ouvrir: () => openModal('synchroQrModal') },
     // L'EXHIBITION (S78, js/exhibition.js) : aucune partie, on revient au menu en la fermant.
     // 1.0 (J3-6) : l'écran d'exhibition se charge au clic, pas avec le premier écran.
-    exhibition: () => { fermerMenu(); import('./exhibition.js').then(({ ouvrirExhibition }) => ouvrirExhibition(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))); },
+    exhibition: () => { ouvrirLeMode(() => import('./exhibition.js').then(({ ouvrirExhibition }) => ouvrirExhibition(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
     // SUR GLACE (31 oct. 2026, js/sur-glace.js) : la physique à la manette, chargée au clic ; aucune partie, retour au menu.
-    glace: () => { fermerMenu(); import('./sur-glace.js').then(({ ouvrirSurGlace }) => ouvrirSurGlace(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))); },
+    glace: () => { ouvrirLeMode(() => import('./sur-glace.js').then(({ ouvrirSurGlace }) => ouvrirSurGlace(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
     // LE MATCH À CARTES (10 déc. 2026, js/match-cartes.js) : un mode d'essai, chargé au clic ; aucune partie, retour au menu.
-    cartes: () => { fermerMenu(); import('./match-cartes.js').then(({ ouvrirMatchCartes }) => ouvrirMatchCartes(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))); },
+    cartes: () => { ouvrirLeMode(() => import('./match-cartes.js').then(({ ouvrirMatchCartes }) => ouvrirMatchCartes(ctxExhibition(() => afficherMenu(contexteDuMenu({ vierge, enJeu }))))), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
     // LE ROGUE · BÊTA (V35, js/run-jeu.js) : la même saison au match à cartes, sa run à part (`cap82_beta`) ; retour au menu.
     beta: {
       enCours: (() => { try { const r = JSON.parse(localStorage.getItem('cap82_beta') || 'null'); return !!r && r.phase !== 'fin'; } catch { return false; } })(),
-      ouvrir: () => { fermerMenu(); import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ beta: true, onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })); },
+      ouvrir: () => { ouvrirLeMode(() => import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ beta: true, onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
     },
     // LE ROGUE (V30, js/run-jeu.js) : la saison dont tu es le DG, chargée à la demande, sans partie de l'index ; elle se referme sur le
     // Menu, sa run gardée (`cap82_run`). La dernière ligne de son carton : rien à la première visite (1.0, R8).
     rogue: {
       enCours: (() => { try { const r = JSON.parse(localStorage.getItem('cap82_run') || 'null'); return !!r && r.phase !== 'fin'; } catch { return false; } })(),
-      ouvrir: () => { fermerMenu(); import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })); },
+      ouvrir: () => { ouvrirLeMode(() => import('./run-jeu.js').then(({ ouvrirRun }) => ouvrirRun({ onFerme: () => afficherMenu(contexteDuMenu({ vierge, enJeu })) })), () => afficherMenu(contexteDuMenu({ vierge, enJeu }))); },
       resume: () => {
         const m = lireMeta();
         return m.runs > 0 ? `${m.runs} run${m.runs > 1 ? 's' : ''} · 🏅 ${m.ecussons || 0}${m.coupes ? ` · 🏆 ${m.coupes}` : ''}` : '';

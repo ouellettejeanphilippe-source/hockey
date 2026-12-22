@@ -5858,6 +5858,14 @@ body.run-ouverte { overflow: hidden; }
   .rn-racine .rn-plie:hover { border-color: var(--or); }
 }
 .rn-attente { display: grid; place-items: center; align-content: center; gap: var(--esp-4); font: 800 var(--t-4)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }
+.rn-hors-reseau { text-transform: none; letter-spacing: 0; padding-inline: var(--esp-4); }
+.rn-hors-reseau small { font: 500 var(--t-2)/1.4 var(--corps, inherit); }
+/* Un mode qui ne s'est pas chargé, sans réseau (js/game.js `ouvrirLeMode`) : au milieu, deux portes. */
+.hors-reseau { position: fixed; inset: 0; z-index: 450; display: grid; place-content: center; gap: var(--esp-3); padding: var(--esp-5); background: var(--noir); text-align: center; }
+.hors-reseau p { margin: 0; font-size: var(--t-4); }
+.hors-reseau small { color: var(--muted); }
+.hors-reseau-bas { display: flex; gap: var(--esp-3); justify-content: center; margin-top: var(--esp-3); }
+.hors-reseau-bas .btn { min-height: 48px; min-width: 120px; }
 .rn-attente i { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--filet); border-top-color: var(--or); animation: spin 0.9s linear infinite; }
 .rn-k { font: 800 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--or); }
 .rn-t { font: 600 var(--t-2)/1.4 var(--corps); }
