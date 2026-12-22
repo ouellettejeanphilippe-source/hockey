@@ -70,6 +70,8 @@ name: Vérifier
 #                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
+#   essai_hors_reseau  sans réseau, le Rogue, Sur glace et Simulé ne coincent jamais ; rien du 82-0 avant le titre
+#   essai_ecrans    le titre couché et à la tablette, Sur glace étroit, la bande du repêchage, le retour sur table
 #   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
@@ -388,6 +390,16 @@ jobs:
       # débrancher. Une quinzaine de secondes. La règle seule (`check_synchro`) est dans `tout.mjs`.
       - name: La sauvegarde d'un appareil à l'autre
         run: node scripts/essai_synchro.mjs http://localhost:8000
+
+      # Sans réseau, le visiteur neuf n'est jamais coincé (la revue du 21 déc. 2026) : le Rogue, Sur glace et Simulé disent le
+      # réseau, offrent « Réessayer » et « Menu », repartent seuls ; et le chargement lent ne montre rien du 82-0 avant le titre.
+      - name: Sans réseau, jamais coincé
+        run: node scripts/essai_hors_reseau.mjs http://localhost:8000
+
+      # Les écrans de la revue (21 déc. 2026) : le titre couché et à la tablette, Sur glace sous 354 px et son match gardé,
+      # la bande du repêchage à 390 px, le retour d'Android dans un match sur table.
+      - name: Les écrans de la revue tiennent
+        run: node scripts/essai_ecrans.mjs http://localhost:8000
 
       # Les parties ne naissent pas toutes seules (la revue du 21 déc. 2026) : quatre « Commencer » de Sur table sans piger
       # ne laissent aucune partie au menu ; le résumé compte tes cases, pas le renfort ; rechargé en plein match rapide, le

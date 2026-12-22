@@ -52,7 +52,7 @@ import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
-  sceneAttente, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
+  sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
   sceneOuverture, ceQuiSort,
 } from './run-scenes.js';
@@ -149,7 +149,24 @@ function montrer(html, { rouge = false, page = null } = {}) {
   pageVue = page;
 }
 /* Charger chaque saison, `LOT` à la fois (IndexedDB les garde après la première visite) ; l'attente dit où on en est. */
+/*
+ * SANS RÉSEAU (la revue du 21 déc. 2026 : un visiteur neuf qui perd le réseau restait sur « 6 saisons sur 55… », sans bouton,
+ * le retour sans effet, et rien ne repartait au retour du réseau). Une saison qui ne vient pas : un mot court, « Réessayer »
+ * et « Menu » ; le réseau revenu, le chargement repart seul. Rend faux si le Rogue s'est fermé entre-temps.
+ */
+let reessai = null;
 async function charger(mot) {
+  for (;;) {
+    try { await chargerUneFois(mot); return true; } catch { /* une saison n'est pas venue */ }
+    if (!racine) return false;
+    montrer(sceneHorsReseau());
+    await new Promise(r => { reessai = r; window.addEventListener('online', r, { once: true }); });
+    window.removeEventListener('online', reessai);
+    reessai = null;
+    if (!racine) return false;
+  }
+}
+async function chargerUneFois(mot) {
   const saisons = state.index.seasons.filter(s => !SHARDS.has(s));
   // Les photos d'action des cartes (js/actions.js) : sans leur liste, chaque carton sort sans photo.
   await Promise.resolve(actionsDisponibles()).catch(() => null);
@@ -162,6 +179,7 @@ async function charger(mot) {
 let teinteDAvant = null;
 function fermer() {
   clearTimeout(minuterie);
+  if (reessai) setTimeout(reessai);   // le chargement qui attendait le réseau se libère, et voit le Rogue fermé
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).removeEventListener('change', surLaLargeur);
   document.removeEventListener('click', nomDuDirect);
   for (const fin of ['pointerup', 'pointercancel']) window.removeEventListener(fin, doigtLeve, true);
@@ -197,7 +215,7 @@ export async function ouvrirRun(c = {}) {
   const R = lire();
   if (R && R.v === VERSION_DE_LA_RUN) {
     montrer(sceneAttente('On rouvre ta saison…'));
-    await charger('On rouvre ta saison :');
+    if (!(await charger('On rouvre ta saison :'))) return;
     // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent ; sans
     // la table (une coquille d'avant, hors ligne), une carte partie quitte la run, comme celle qu'aucune n'absorbe.
     if (R.cartes && convertirLaRun(R, await fetch('data/cartes-absorbees.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})))) { try { localStorage.setItem(cle, JSON.stringify(R)); } catch { /* le stockage plein : la run continue en mémoire */ } }
@@ -300,7 +318,7 @@ function fermerLeClub() {
 async function commencer() {
   const c = V.loto[V.coach] || V.loto[0], { graine, numero, cran } = V, piece = V.controle && V.controle.piece ? V.piece || piecesDuDepart(c.cle, graine)[0] : null;
   montrer(sceneAttente('On ouvre les vestiaires…'));
-  await charger('On ouvre les vestiaires :');
+  if (!(await charger('On ouvre les vestiaires :'))) return;
   S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), depart: true, controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null, posee: cle === CLE_BETA ? V.posee : null });
   garderLesForces();
   poserClubLu(() => (S ? { team: S.toi } : null));
@@ -584,6 +602,7 @@ const GESTES = {
   },
   verrou: v => { if (verrouillerUneCarte(v).ok) { jouerSon('valide'); relireLeClub(); } else jouerSon('refus'); },
   quitter: () => { fermer(); return false; },
+  reessayer: () => { if (reessai) { montrer(sceneAttente('On réessaie…')); reessai(); } return false; },
   cran: v => { V.cran = Math.min(Number(v) || 0, V.cranMax || 0); },
   // le Club, entre deux runs
   club: () => { versLeClub(S ? 'fin' : 'depart'); },
@@ -801,7 +820,7 @@ async function ouvrirLaPochette(cle) {
   entrer();
 }
 /* Les gestes qui se jouent sans run : le départ, le Club, le solde. */
-const SANS_RUN = new Set(['coach', 'prendre-coach', 'quitter', 'cran', 'club', 'fermer-club', 'page', 'album-seg', 'album-page', 'voir-carte', 'voir-voie', 'ouvrir-voie', 'voir-atout', 'prendre-atout', 'activer-atout', 'choisir-coach', 'piece-depart', 'saison', 'posee', 'verrou', 'rayon', 'voir-objet', 'prendre-objet', 'solde-depart', 'solde-club', 'run-neuve']);
+const SANS_RUN = new Set(['coach', 'prendre-coach', 'quitter', 'reessayer', 'cran', 'club', 'fermer-club', 'page', 'album-seg', 'album-page', 'voir-carte', 'voir-voie', 'ouvrir-voie', 'voir-atout', 'prendre-atout', 'activer-atout', 'choisir-coach', 'piece-depart', 'saison', 'posee', 'verrou', 'rayon', 'voir-objet', 'prendre-objet', 'solde-depart', 'solde-club', 'run-neuve']);
 function geste(a, v) {
   if (!GESTES[a] || (!S && !SANS_RUN.has(a))) return;
   jouerSon('tap');

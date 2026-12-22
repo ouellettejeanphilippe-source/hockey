@@ -5307,6 +5307,16 @@ JP : *« Sur glace possible de random les deux ou juste un et choisir side »*, 
 **« Side », le bout de glace qu'on attaque en première période** : faisable, mais pas en une ligne sûre. Il faut retourner les deux sens d'attaque, puis replacer la mise en jeu d'ouverture, que le moteur a déjà posée. C'est le terrain de l'agent de la physique et de celui des caméras (V39), et le réglage « Vers le haut » décide déjà comment on la voit. Pas codé : JP décide.
 
 Juges : `scripts/check_glace_des.mjs` (dans `tout.mjs` : les saisons que chaque verrou laisse, les franchises, le dé éteint) et `scripts/essai_glace_des.mjs` (dans un navigateur : la place, chaque dé, chaque verrou, le côté, « même année », les touches, la garde).
+
+## Le visiteur sans réseau, la mise au jeu qui efface, le retour sur table, le tournoi fini (21 déc. 2026, la revue jouée en ligne)
+
+Des choix pris en corrigeant la revue (PR 2), à défaire si JP le veut :
+
+- **Sans réseau, on le dit et on attend le réseau.** Un mode chargé au clic (Sur glace, Simulé, le match à cartes, le Rogue) ou une saison qui ne vient pas : « Pas de réseau », « Réessayer », « Menu ». Le réseau revenu (`online`), ça repart seul. Rien n'est mis en cache de plus pour le premier lancement : c'est au service worker de décider ce qu'il garde.
+- **La mise au jeu demande avant d'effacer un match gardé** : au premier toucher, « La mise au jeu efface ton match gardé : ANA 0 – 0 VGK · 1re période », avec « Le garder » (qui ramène aux clubs, où « Reprendre » attend) et « Effacer et jouer ». La revue accusait « Les trios › », qui n'efface rien : c'est la mise au jeu (`commencerLeMatch`) qui efface.
+- **Le retour d'Android dans un match sur table fait ce que fait ✕** : il ferme les règles ou le volet ouverts, sinon il pose « Quitter le match ? » ; un second retour referme la question (« Rester »). Avant, il était avalé exprès (« un match sur table ne s'abandonne pas d'une touche ») ; la question garde cette intention.
+- **Un tournoi sur table fini se dit « Tournoi fini · gagné / perdu » et offre « Revoir »**, au front et dans la liste ; les tournois finis d'avant se marquent une fois au démarrage, de leur sauvegarde. Le 82-0 n'a pas d'état « fini » : il garde « Continuer ».
+- **Sous 380 px, l'en-tête du Rogue cède l'écusson** pour dire « Quart I · Match 2 de 82 » en entier ; **sous 354 px, les pas de l'avant-match de Sur glace passent à la ligne** ; la bande du repêchage Express (corrigée sur main en même temps, l'étiquette au-dessus du chiffre) est jugée par `essai_ecrans` ; **les affiches du titre** s'arrêtent à 620 px sur un écran haut et se font basses, sans leur phrase, sous 560 px de haut.
 ## Le 82-0 relu : le conseil du bilan, le format de chaque mode, le plafond qu'on ne montre plus (21 déc. 2026, une revue jouée)
 
 **Le cadre.** JP dit le 82-0 « fait » : un critique l'a rejoué à 390 × 844, et on n'a corrigé que des fautes et la lisibilité. Aucune règle ni aucun chiffre du moteur n'a changé.
