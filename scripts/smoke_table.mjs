@@ -33,6 +33,27 @@ const { COLS: COLS_ATTENDU, RANGS: RANGS_ATTENDU, FILET_HAUT, FILET_BAS, BUT_COL
    l'Action, qui installe le sien. */
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+/*
+ * LENT=n : TOUT CE QUI GLISSE (les pièces, la rondelle) n FOIS PLUS LENTEMENT, les minuteurs du jeu à leur vitesse — ce qu'une machine
+ * chargée fait au hasard. Une pièce qui patine vers une rondelle libre arrive alors au pas qui la lui donne encore deux
+ * cases en arrière ; l'image rare du CI (le point du porteur à 2,1 cases de la rondelle, une fois en cinq passages, sur
+ * main comme ailleurs, déc. 2026) se montre à chaque match. C'est la reproduction de « le point du porteur suit la rondelle ».
+ * Une rondelle libre qui ne bouge pas n'a pas de glissade : la pièce qui l'atteint arrive en retard sur le pas qui la lui donne.
+ * Toutes les glissades passent par `style.transition` (js/plateau.js) : on en multiplie la durée au vol.
+ */
+const LENT = Number(process.env.LENT || 1);
+if (LENT > 1) await page.addInitScript(n => {
+  new MutationObserver(ms => {
+    for (const { target: el } of ms) {
+      // Les pièces ET la rondelle : un porteur qui patine avec elle glisse au même pas qu'elle, ralentis ensemble. Ne
+      // ralentir que les pièces les séparait (1,9 case au CI de #674) : un écart que le jeu ne fait pas.
+      if (!el.classList || !(el.classList.contains('t-jeton') || el.classList.contains('t-rondelle-libre-jeton')) || el.style.transition === el.dataset.lent) continue;
+      const t = el.style.transition.replace(/transform (\d+)ms/, (_, d) => `transform ${d * n}ms`);
+      el.dataset.lent = t;
+      el.style.transition = t;
+    }
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+}, LENT);
 const errors = [];
 page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
 page.on('console', m => {
@@ -458,6 +479,41 @@ await page.evaluate(({ haut, bas, col }) => {
    * la rondelle dessinée (js/plateau.js, `pointRetenu`) ; relu avec le processeur freiné quatre fois (CDP
    * `Emulation.setCPUThrottlingRate`) : 17 963 images, aucun écart.
    */
+  /*
+   * LA RONDELLE PORTÉE GLISSE AVEC SON PORTEUR (déc. 2026). Le patin d'un porteur pose sa pièce et la rondelle sur la même
+   * case, au même instant, avec la même glissade : c'est ce qui les garde ensemble à l'écran, et c'est l'hypothèse de
+   * `LENT` (qui ralentit les deux pareil). Chaque glissade de la rondelle est notée, avec les pièces posées sur sa case
+   * dans la même milliseconde ; le compte se lit après le match.
+   */
+  // « Voir le résultat » ne se remplace pas : chaque bouton posé est compté ; un seul par match (déc. 2026).
+  const R = window.__resultat = { poses: 0 };
+  new MutationObserver(ms => {
+    for (const x of ms) for (const n of x.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      R.poses += (n.matches('.t-resultat') ? 1 : 0) + n.querySelectorAll('.t-resultat').length;
+    }
+  }).observe(document.getElementById('tableModal'), { subtree: true, childList: true });
+  const G = window.__glisse = { rondelle: [], pieces: [], vu: new WeakMap() };
+  new MutationObserver(ms => {
+    const t = performance.now();
+    for (const { target: el } of ms) {
+      if (!el.classList) continue;
+      const rond = el.classList.contains('t-rondelle-libre-jeton');
+      if (!rond && !el.classList.contains('t-jeton')) continue;
+      const x = { t, cell: `${el.style.getPropertyValue('--tr')},${el.style.getPropertyValue('--tc')}`, tr: el.style.transition || '' };
+      /*
+       * SEULEMENT CE QUI CHANGE (le CI de #674, 22 déc. 2026). Chaque redessin réécrit le style de chaque pièce ; le
+       * Chromium du CI (129, Playwright 1.47.2) en fait une mutation même quand rien ne change, celui d'ici (151) non. Le
+       * receveur immobile d'une passe passait alors pour un porteur « à la glissade différente », 333 fois dans un match.
+       * Une pièce n'est notée que si sa case ou sa glissade change : sans ça, rien n'a glissé. Un porteur qui part avec
+       * une autre glissade que sa rondelle change de case, il est noté et il rougit comme avant.
+       */
+      const avant = G.vu.get(el);
+      if (avant && avant.cell === x.cell && avant.tr === x.tr) continue;
+      G.vu.set(el, x);
+      (rond ? G.rondelle : G.pieces).push(x);
+    }
+  }).observe(document.getElementById('tableModal'), { subtree: true, attributes: true, attributeFilter: ['style'] });
   const P = window.__point = { images: 0, ecarts: 0, pire: 0 };
   const cellule = document.querySelector('#tableModal .t-case');
   const regarder = () => {
@@ -697,6 +753,23 @@ if (gestes < 15) errors.push(`seulement ${gestes} gestes joués sur le plateau :
   if (P.hauts.length > 1) errors.push(`la glace a sauté pendant le match : son haut a pris ${P.hauts.join(', ')} px`);
   console.log(`   le panneau sur le plateau : ${barreSurGlace.n} fois${barreSurGlace.n ? `, jusqu'à ${barreSurGlace.pire} px` : ''}`);
   if (barreSurGlace.n) errors.push(`le panneau a couvert le plateau ${barreSurGlace.n} fois, jusqu'à ${barreSurGlace.pire} px`);
+  {
+    const g = await page.evaluate(() => {
+      const G = window.__glisse; let jumeaux = 0, differents = 0; let ex = '';
+      for (const r of G.rondelle.filter(x => /ms linear/.test(x.tr))) {
+        const memeCase = G.pieces.filter(p => Math.abs(p.t - r.t) <= 1 && p.cell === r.cell);
+        if (!memeCase.length) continue;   // une passe, un tir, un rebond : la rondelle voyage seule
+        if (memeCase.some(p => p.tr === r.tr)) jumeaux++;
+        else { differents++; if (!ex) ex = `rondelle en ${r.cell} « ${r.tr} », pièce « ${memeCase[0].tr} »`; }
+      }
+      return { jumeaux, differents, ex };
+    });
+    // À vitesse normale seulement : sous LENT, le ralenti réécrit les transitions après le jeu, et ce qu'on lit n'est plus
+    // ce que le jeu a posé. C'est l'hypothèse de LENT qu'on vérifie ici, sur ce que le jeu fait.
+    console.log(`   la rondelle portée glisse avec son porteur : ${g.jumeaux} glissade(s) jumelles, ${g.differents} différente(s)${LENT > 1 ? ' (sous LENT : rapporté, pas exigé)' : ''}`);
+    if (LENT > 1) { /* rapporté */ } else if (g.differents) errors.push(`la rondelle portée et son porteur n'ont pas la même glissade ${g.differents} fois ; la première : ${g.ex}`);
+    if (g.jumeaux < 10) errors.push(`seulement ${g.jumeaux} glissade(s) d'un porteur avec sa rondelle vue(s) : le contrôle ne contrôle rien`);
+  }
   const Q = await page.evaluate(() => window.__point);
   console.log(`   le point du porteur suit la rondelle : ${Q.images} images regardées, ${Q.ecarts} avec un écart de plus d'une case et demie${Q.ecarts ? ` (jusqu'à ${Q.pire.toFixed(1)})` : ''}`);
   if (!Q.images) errors.push('le point du porteur n\'a jamais été regardé : le contrôle ne contrôle rien');
@@ -717,6 +790,19 @@ if (deborde > 1) errors.push(`le plateau déborde de ${deborde} px à 390 px`);
  */
 const fin = await page.$('#tableModal .t-resultat');
 if (fin) {
+  /*
+   * LE BOUTON NE SE REMPLACE PAS (déc. 2026 ; le CI de #679 : « Element is not attached to the DOM »). Quand le tour
+   * adverse finissait le match, la ligne changeait juste après que le bouton était apparu, et le réécrivait avec elle.
+   * Une seconde et demie d'attente : le redessin, s'il vient, vient avant ; le bouton doit être le même, posé une fois.
+   */
+  await page.waitForTimeout(1500);
+  const stable = await page.evaluate(b => ({ la: b.isConnected, poses: window.__resultat ? window.__resultat.poses : -1 }), fin);
+  console.log(`   « Voir le résultat » : posé ${stable.poses} fois, ${stable.la ? 'toujours le même' : 'REMPLACÉ'}`);
+  if (!stable.la || stable.poses !== 1) {
+    console.log(`\n✗ « Voir le résultat » a été remplacé après être apparu (posé ${stable.poses} fois) : un doigt perdrait son toucher.`);
+    await browser.close();
+    process.exit(1);
+  }
   await fin.click();
   // On DIT ce qui manque plutôt que de laisser expirer une attente : une
   // régression qui referme le match au lieu d'ouvrir la feuille rendait un
@@ -753,6 +839,48 @@ await page.waitForTimeout(400);
 
 /* ---------- le reste du tournoi ---------- */
 await page.waitForSelector('#hubModal', { state: 'visible', timeout: 20000 });
+
+/*
+ * UNE RÉCOMPENSE PARMI TROIS (V38 ; JP, 21 déc. 2026, sur carte). Après ton match, l'écran du choix s'ouvre de lui-même :
+ * trois cartes dans le même ordre (★ ✚ ⇄), au moins une offerte, des cibles de 44 px, rien qui déborde à 390 px. Le ✕
+ * le remet à plus tard et le hub n'offre alors que « Choisir ta récompense » (on ne joue pas sans avoir choisi) ;
+ * « Prendre » le ferme pour de bon, et le reste du tournoi s'en souvient (la reprise plus bas le relit).
+ */
+{
+  let vu = true;
+  try { await page.waitForSelector('#trChoix .tr-carte', { state: 'visible', timeout: 15000 }); } catch { vu = false; }
+  if (!vu) errors.push('après ton match, l\'écran du choix (une récompense parmi trois) ne s\'ouvre pas');
+  else {
+    const c = await page.evaluate(() => {
+      const cs = [...document.querySelectorAll('#trChoix .tr-carte')];
+      const petites = [...document.querySelectorAll('#trChoix button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).length;
+      return { ordre: cs.map(x => x.dataset.choix).join(','), offertes: cs.filter(x => !x.disabled).length, petites,
+        deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        eux: (document.querySelector('#trChoix .tr-choix-eux') || {}).textContent || '' };
+    });
+    console.log(`   le choix : ${c.offertes} carte(s) offerte(s) sur 3 · ${c.eux.trim()}`);
+    if (c.ordre !== 'habilete,guerir,reserviste') errors.push(`les cartes du choix ne sont pas dans l'ordre ★ ✚ ⇄ : ${c.ordre}`);
+    if (c.offertes < 1) errors.push('l\'écran du choix n\'offre aucune carte');
+    if (c.petites) errors.push(`${c.petites} bouton(s) du choix sous 44 px`);
+    if (c.deborde > 1) errors.push(`l'écran du choix déborde de ${c.deborde} px à 390 px`);
+    if (!/a pris|rien pris/.test(c.eux)) errors.push('l\'écran du choix ne dit pas ce que l\'adversaire a pris');
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/choix-390x844.png` });
+    await page.click('#trChoix .tr-choix-plustard');
+    await page.waitForTimeout(250);
+    const plusTard = await page.evaluate(() => ({ ouvert: !!document.getElementById('trChoix'), choisir: !!document.querySelector('#hubModal .hub-choisir'), jouer: !!document.querySelector('#hubModal .hub-jouer') }));
+    if (plusTard.ouvert || !plusTard.choisir || plusTard.jouer) errors.push(`le ✕ du choix ne remet pas à plus tard (on pourrait jouer sans choisir) : ${JSON.stringify(plusTard)}`);
+    await page.click('#hubModal .hub-choisir');
+    await page.waitForSelector('#trChoix .tr-carte', { state: 'visible', timeout: 5000 });
+    const offerte = await page.$('#trChoix .tr-carte:not([disabled])');
+    await offerte.click();
+    await page.waitForTimeout(150);
+    await page.click('#trChoix .tr-choix-prendre');
+    await page.waitForTimeout(300);
+    const apres = await page.evaluate(() => ({ ouvert: !!document.getElementById('trChoix'), jouer: !!document.querySelector('#hubModal .hub-jouer, #hubModal .hub-suite') }));
+    if (apres.ouvert || !apres.jouer) errors.push(`« Prendre » ne ferme pas le choix ou ne rend pas le match suivant : ${JSON.stringify(apres)}`);
+    else console.log('   le choix : remis à plus tard, rouvert, pris');
+  }
+}
 
 /*
  * UN TOURNOI EN COURS SURVIT À UN RAFRAÎCHISSEMENT. Sept matchs sur table,
@@ -810,6 +938,8 @@ if (!reprisT) {
   process.exit(1);
 }
 await page.waitForTimeout(700);
+// Ton choix pris avant le rafraîchissement est gardé : l'écran du choix ne revient pas le redemander.
+if (await page.$('#trChoix')) errors.push('après un rafraîchissement, l\'écran du choix redemande une récompense déjà prise : la sauvegarde ne garde pas ton choix');
 const apresT = await litTournoi();
 if (avantT.tete !== apresT.tete) errors.push(`le tournoi ne reprend pas au même endroit : « ${avantT.tete} » puis « ${apresT.tete} »`);
 else if (avantT.classement !== apresT.classement) errors.push('le classement du tournoi change après un rafraîchissement : les matchs joués à vide ne rejouent pas à l\'identique');
@@ -858,14 +988,25 @@ const lireEgalites = async () => {
     if (!/TB/.test(r.p) || r.g !== 1) egalites.fausses.push(`${r.p.trim()} (${r.g} en gras)`);
   }
 };
-while (tour++ < 20) {
+let recompenses = 0;
+while (tour++ < 30) {
+  // V38 : entre deux matchs, une récompense ; on prend la première carte offerte.
+  if (await page.$('#trChoix')) {
+    await page.click('#trChoix .tr-carte:not([disabled])');
+    await page.click('#trChoix .tr-choix-prendre');
+    recompenses++;
+    await page.waitForTimeout(200);
+    continue;
+  }
+  const choisirB = await page.$('#hubModal .hub-choisir');
+  if (choisirB) { await choisirB.click(); await page.waitForTimeout(200); continue; }
   await lireEgalites();
   const sauter = await page.$('#hubModal .hub-sauter');
   if (!sauter) break;
   await sauter.click();
   await page.waitForTimeout(220);
 }
-console.log(`   égalités au tableau du tournoi : ${egalites.vues} vue(s), ${egalites.fausses.length} sans « TB » ou sans gagnant`);
+console.log(`   égalités au tableau du tournoi : ${egalites.vues} vue(s), ${egalites.fausses.length} sans « TB » ou sans gagnant ; ${recompenses} récompense(s) prise(s) en chemin`);
 if (egalites.fausses.length) errors.push(`une égalité au tableau ne dit pas sa fusillade : ${egalites.fausses.slice(0, 3).join(' ; ')}`);
 const suite = await page.$('#hubModal .hub-suite');
 if (suite) await suite.click(); else await page.click('#hubModal .hub-close');

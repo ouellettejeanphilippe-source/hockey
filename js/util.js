@@ -96,6 +96,19 @@ export function vibrer(motif) {
   return false;
 }
 
+/*
+ * « ESSAYER » LA VIBRATION (JP, 22 déc. 2026 : « ya jamais eu aucune vibration ever ») : un appel direct, sans la file ni
+ * `VIBRE`, et ce que le navigateur en dit. Accepté ne veut pas dire senti : Chrome rend vrai même quand il ne fait rien,
+ * le téléphone en silencieux par exemple (Chromium, VibrationManagerAndroid.java : rien en RINGER_MODE_SILENT ; envoyé en USAGE_MEDIA, le réglage multimédia d'Android).
+ */
+export function essayerLaVibration() {
+  if (typeof navigator.vibrate !== 'function') return 'Ce navigateur ne fait pas vibrer.';
+  let ok = false;
+  try { ok = navigator.vibrate([400, 100, 400]); } catch { /* refusé */ }
+  return ok ? 'Envoyé. Rien senti ? Sors le téléphone du mode silencieux, puis regarde Vibration et retour haptique (la ligne multimédia aussi), et l\'économie de piles, dans les réglages d\'Android.'
+    : 'Le navigateur a refusé de vibrer.';
+}
+
 /** L'ordre d'empilement calculé d'un élément (0 sans z-index). */
 /* Écrire un mot dans un nœud seulement s'il change : une boucle d'image qui réécrit le même mot refait le nœud 60 fois par seconde. */
 export const poser = (n, mot) => { if (n.textContent !== String(mot)) n.textContent = mot; };

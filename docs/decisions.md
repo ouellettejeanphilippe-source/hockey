@@ -5628,6 +5628,36 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
+
+## La main qui se bloque : la règle de JP du 21 déc. contredite, la règle A acceptée sous condition (22 déc. 2026, JP, sur carte)
+
+**Le constat** (la revue jouée du Rogue bêta, 21 déc.) : à un arrêt sur trois, ta main n'a aucune carte jouable. La main à 7 se remplit de cartes hors moment et ne pige plus (js/combat.js `pigerLArret`). JP avait choisi, le 21 déc., qu'à la fin d'un arrêt les cartes hors moment retournent sous le paquet, sauf deux que le joueur garde. C'était un retour sur la « main gardée » du 14 déc.
+
+**La mesure l'a contredite.** Deux harnais l'ont mesurée : scripts/mesure_revue_jouee.mjs, de l'agent du Rogue, et scripts/mesure_main_bloquee.mjs. Les mêmes 64 graines, les soirs du malin aux 5e, 35e et 65e matchs, 1 654 arrêts. Les arrêts sans carte jouable passent de 34 % à 41-43 %. La main tombe de 6,9 à 5,3 cartes : on renvoie environ 17 cartes par club et par match, la pige (2 à 4) ne les remplace pas, et elle ramène surtout des cartes d'ouverture et de mi-période (10 des 15 cartes du lot de départ). Seules 13 % des cartes renvoyées se seraient jouées à l'arrêt suivant. Surtout, à 16 % des arrêts, aucune carte du paquet entier ne s'y joue : le plafond est le paquet, pas la main. Les moments à découvert sont Après ton but, le Coup, Tenir la dernière minute et la Prolongation.
+
+**La règle A, que JP accepte le 22 déc.** Elle remplace celle du 21 déc. :
+- au coup d'envoi, chaque moment sans aucune carte dans ton paquet reçoit une carte générale de la banque, environ 3 par match (scripts/lib/essai_main.mjs `couvrelegere`) ;
+- à un arrêt sans carte jouable, tu piges la première carte de ta pioche, puis de ta défausse, qui s'y joue ;
+- le budget 2, 3, 3, 4 et la main à 7 ne changent pas.
+
+Mesurée sur les mêmes arrêts : 5 % sans carte jouable au lieu de 34 % ; deux cartes ou plus jouables dans 35 % des arrêts, contre 38 % aujourd'hui ; 12,4 cartes jouées par match au lieu de 10,2.
+
+**La condition de JP : trouver pourquoi les Coupes tombent avant de la coder.** Dans les runs entières de la bêta (scripts/mesure_run.mjs, `BETA=1`, 64 graines), le malin gagne la Coupe 6 fois sur 64 avec A, contre 18 aujourd'hui. Les 18 sont déjà hors de la borne de 4 à 12 : c'est le budget 2, 3, 3, 4 (#581) qui les a fait monter de 12 à 18. La question n'est donc pas d'éviter la chute, mais de savoir d'où elle vient et si elle est saine.
+
+**La cause, trouvée (22 déc., scripts/mesure_main_series.mjs, 64 graines, les mêmes pour chaque règle).** C'est leur robot qui profite de A : la règle vaut pour les deux clubs, et l'adversaire part de plus bas. En séries, ses arrêts sans carte jouable passent de 64 % à 37 %, et il joue 5,7 cartes par match au lieu de 3,4 ; toi, de 38 % à 7 %, et 13,0 cartes au lieu de 10,6. Tes victoires en séries passent de 65 % à 59 %, et l'écart grandit d'une ronde à l'autre (en finale, 59 % contre 53 %). Avec A pour ton club seulement, leur robot ne bouge pas (65 % d'arrêts vides, 3,4 cartes) et les Coupes restent à 14 sur 64. L'hypothèse des bonnes cartes de club chassées de la main est fausse : la règle en jette 0,1 à 0,2 par match.
+
+**À 256 graines, la règle codée dans le jeu** (scripts/mesure_run.mjs, `BETA=1`, les mêmes graines, corrigé le 22 déc.) : les Coupes du malin passent de 54 à 35 sur 256, soit de 13,5 à 8,8 sur 64 (intervalle à 95 % : 6,4 à 11,8), dans la borne de 4 à 12 ; ses points de 116,8 à 115,2 ; ses galons de 10,0 à 8,7 par run, toujours rouges (le chapeau dans 92 % des runs, le jeu blanc dans 89 %, pour 85 % au plus) ; « Dur, mais ça explose » de 14,8 % à 8,2 %, un juge qui informe, sous ses 15 % avant comme après, et ces runs gagnent la Coupe 10 fois sur 21. Le premier tableau donnait 33 sur 256 (8,3 sur 64), 8,5 galons et 12,5 % : c'était la règle jouée par le harnais (scripts/lib/essai_main.mjs `couvrelegere`), pas le code du jeu.
+
+**L'écart de 6 contre 15 Coupes sur 64, expliqué (22 déc.).** Sur les 64 premières graines, le harnais donnait 6 Coupes et le code du jeu 15 (13 quand les graines tournent dans un autre découpage). Le jeu et le harnais ne diffèrent que par la place tirée pour chaque carte ajoutée. Le jeu la tire au coup d'envoi, de son propre générateur ; le harnais la tire au premier arrêt, au dé de cet arrêt. Les deux tirages suivent la même loi, uniforme de 0 à la taille de la pioche, bornes comprises (relevé sur 760 et 696 places). Seule diffère la taille de la pioche : 18,5 cartes au coup d'envoi, 15,8 au premier arrêt.
+
+La preuve : le jeu, tiré au même dé, au même moment et avec les mêmes identifiants que le harnais (un patch temporaire, jamais commité), rend les 64 runs identiques au harnais, ligne pour ligne. Il n'y a donc aucune autre différence. L'écart est le hasard de 64 runs : une carte qui change de place change toute la run. À 256 graines, le code du jeu donne 35 Coupes et le harnais en donnait 33.
+
+En passant, un défaut des juges : dans un même processus, l'issue d'une graine dépend des graines jouées avant elle. Un découpage 0:32 et 32:64 ne rend donc pas, sur les graines 32 à 63, ce que rend 0:64. Ce défaut est à part, et il ne touche pas l'écart, mesuré deux fois au même découpage.
+
+**A reste pour les deux clubs** : un choix de l'assistant, par délégation de JP (22 déc. : « Pour cette fois, choisis à ma place »). Le but de la règle est de débloquer la main. Les Coupes du code du jeu sont dans la borne, et la cause de leur baisse est saine : leur robot joue plus de cartes, et les séries se resserrent.
+
+**Ce qui est codé : A telle quelle, pour les deux clubs** (js/combat.js `REGLE.COUVRIR`, `REGLE.PIGE_CIBLEE`). La cause est saine : les deux clubs jouent plus de cartes, et les séries sont plus serrées. A pour toi seulement aurait gardé les Coupes hors borne, et elle aurait fait jouer l'adversaire avec la vieille règle, à un arrêt sur deux sans carte. La porte de mesure (`ESSAI`) est prouvée neutre : scripts/mesure_main.mjs sort le même fichier, octet pour octet, sur main et sur la branche sans la règle. Un seul juge a changé : check_cible tolère la carte que la pige ciblée cède à la défausse quand la main est à sept, et seulement celle-là.
+
 ## Sur glace : la passe menée là où il va, l'entrée de zone, l'aimant retiré (22 déc. 2026, JP sur son Android, 4.305.0 ou 4.307.0 ; les choix de l'assistant, par délégation)
 
 **Ce que JP a dit, tel quel.** L'exigence première : « Les passes doivent aller où le joueur va, pas où il est, c'est pour ça que ça marche juste quand on passe vers un joueur qui va dans la direction de la passe ». Avant elle : « Les passes se ramassent toujours dans le dos du joueur sauf si vers l'avant » et « Passer en zone offensive réussi jamais ». Puis : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Et, devant le choix de jeu que la cause demandait : « Pour cette fois, choisis à ma place » (l'option la plus proche de NHL 94 qui règle ses plaintes sans sortir des bornes).
@@ -5739,6 +5769,44 @@ JP, au téléphone, sur la première version (il n'avait pas encore vu les corre
 | patient | 4,63 ; 1,88 | 22,85 ; 8,05 | 4,63 | 6,10 ; 8,28 ; 2,03 |
 
 L'IA monte de 2 à 6-10 par match : pas absurde (la LNH en compte une vingtaine par club et par match de 60 min).
+
+## Sur table : une période plus longue en Éclair, 24 tours (22 déc. 2026, sur carte)
+**La question.** En Éclair (une période de 14 tours), la Recrue lançait 1,85 fois par match, moins de 3 fois dans 69 % des matchs et jamais dans 24 % (200 matchs contre la Pro). Elle n'attaque presque plus quand la période est courte.
+**JP : « Une période plus longue »**, puis, devant la mesure de 14, 18, 20, 22 et 24 tours (200 matchs par longueur, les mêmes graines, contre la Recrue, la Pro et le robot côté humain) : **« 24 tours »**. Le Complet garde ses 14 tours par période ; l'IA de la Recrue ne change pas ; la punition reste à 4 tours.
+| tours en Éclair | lancers de la Recrue | jamais un lancer | moins de 3 | prolongations | gestes de ton côté |
+|---|---|---|---|---|---|
+| 14 | 1,80 | 24 % | 68,5 % | 28,5 % | 72 |
+| 24 | 2,79 | 8,5 % | 50,5 % | 15,5 % | 118 |
+(contre l'IA Pro de ton côté ; contre le robot côté humain, la Recrue à 24 tours lance 2,06 fois, moins de 3 fois dans 64 % des matchs. Le Complet : 4,68 lancers, moins de 3 dans 20,5 %, environ 215 gestes.)
+**Ce que ça règle, et ce que ça ne règle pas.** Les matchs où la Recrue ne lance jamais passent du quart au douzième ; la Pro double ses lancers (2,3 → 4,2). Mais **la Recrue lance encore moins de 3 fois dans un match sur deux** : pour la plupart des matchs, il faudrait 28 à 30 tours, et le format ne serait plus court ; son frein, ce sont ses trois activations, que JP garde.
+**Comment.** La longueur appartient au MATCH (`m.toursParPeriode`, à côté de `m.periodes` ; `toursDuFormat`, js/table.js) : le quota d'une période, le gardien retiré au dernier tour, le compte des tours à l'écran et les règles la lisent. Le tournoi la garde à son tirage (`T.tours`) ; **une sauvegarde d'avant, sans longueur, vaut 14** : un tournoi commencé avant finit à 14 tours et ses matchs passés se rejouent pareil. La punition, fixe à 4 tours, pèse donc moins en Éclair (un sixième de la période au lieu de près d'un tiers). `check_longueur`.
+
+## Sur table : un fil entre les matchs du tournoi, à la Blood Bowl (19 déc. 2026, JP)
+
+**Ce qui survit d'un match à l'autre du tournoi : l'habileté, la blessure, et ce qui va avec.** L'audit des modes (19 déc. 2026) notait que rien ne survit d'un match à l'autre du tournoi de Sur table : chaque match repart d'un `nouveauMatch`, souffle plein, aucune blessure, aucun cachot reporté, les relances et les habiletés remises ; seuls le classement et les feuilles restent. Or ce qui fait vivre Blood Bowl, c'est sa ligue (les Star Player Points qui achètent des compétences, les blessures qui font manquer des matchs). La question posée à JP, sur carte : *rien ne survit d'un match à l'autre du tournoi de Sur table : on met un fil ?* Sa réponse : *Habileté, blessure, etc*. Il veut donc un fil à la Blood Bowl : la progression des joueurs ET les blessures, et ce qui va avec.
+
+**Ce qu'il accepte de défaire, pour ce mode-ci seulement.** « Aucune cote neuve » (V25 A2 : les nombres d'une pièce viennent des cotes sur 20 de la fiche, aucune conversion à part) et « les cartes restent telles quelles » (JP, deux fois) : un joueur qui progresse ou qui revient blessé porte, le temps du tournoi, autre chose que sa fiche. Les deux règles restent vraies ailleurs, et dans Sur table hors du fil.
+
+**Pas encore tranché** : la forme du fil (ce qui se gagne et comment, la blessure et sa durée, le cachot reporté, ce que vivent les matchs entre adversaires, comment l'écran le montre). Le devis court mesure deux ou trois variantes de chaque forme et rend les questions à JP (docs/refonte-v38-sur-table-le-fil.md) ; rien ne se code avant ses réponses.
+
+**Les réponses de JP au devis du fil (19 déc. 2026, sur carte).** Q1 : *Une 2e habileté*, au joueur du match. Q2 : *1 sur 12, 1 match*. Q3, le cachot reporté : *Non*. Q4, les matchs entre adversaires : *Oui, mêmes règles* pour les six clubs. Q5, le « etc » : *La mort d'un joueur* — rare, à la Blood Bowl : il quitte le tournoi. Le remplaçant d'un blessé ou d'un mort est le joueur suivant du banc (choisi pour JP : le plus sobre, le même pour les deux). **La blessure selon les matchs joués** (JP, le même jour : *Blessures selon matchs joués par le joueur*) : solide (90 % de sa saison ou plus) 1 sur 16, fragile (moins de 60 %) 1 sur 6, 1 sur 10 entre les deux — 1 sur 12,02 en moyenne sur les joueurs mis au sol, mesuré ; le gardien n'est jamais mis au sol. **La mort** : une blessure sur 72 est mortelle (1 sur 864 par contact en moyenne, la plus rare des trois fréquences mesurées qui se produit encore : un tournoi sur trois), et elle suit donc la fragilité. Le fil complet tient la cible (2,71 buts par équipe) sans boule de neige (le plus fort : 63,2 % au début, 62,4 % à la fin). Une droite et deux autres fréquences de mort (1 sur 72 : cinq morts par tournoi ; 1 sur 288 : un par tournoi) ont été écartées.
+
+## Sur table : le choix entre deux matchs, tranché (21 déc. 2026, sur carte, sur #655)
+
+La maquette (docs/maquettes/v38-choix.html) posait cinq questions. JP a répondu aux deux premières ; les trois autres sont tranchées selon les recommandations de la maquette, et JP en est avisé.
+
+**Q1, le joueur du match après une défaite : « Oui, ton meilleur du match ».** La carte ★ nomme ton meilleur du match, gagné ou perdu : le plus de points chez toi (deux par but, un par passe), à défaut le plus de mises en échec, parmi ceux qui peuvent encore gagner une 2e habileté. *Revient sur* le joueur du match du fil (V38), pris chez le gagnant seulement.
+
+**Q2, d'où vient le réserviste : « du club que tu viens d'affronter ».** Son meilleur réserviste en santé, que ce club perd ; il rejoint ton banc sur une place libre, sinon à la place de ton réserviste le plus faible, qui s'en va (seulement s'il est meilleur que lui).
+
+**Q3 (recommandation) : on ne guérit pas un mort.** La carte ✚ ne nomme que les blessés.
+
+**Q4 (recommandation) : le ✕ remet à plus tard, jamais au hasard.** On ne joue pas le match suivant sans avoir choisi : le hub n'offre alors que « Choisir ta récompense ». Qui laisse jouer le reste du tournoi laisse aussi ses choix.
+
+**Q5 (recommandation) : le fil tel quel en Éclair.** La carte ✚ s'éteint et dit pourquoi quand personne n'est blessé. Mesuré, comme JP l'a demandé, sur 60 tournois en Éclair : un vrai choix (deux cartes ou plus) à 99 % des moments de choix (293 sur 297 ; JP voulait la question de retour sous deux fois sur trois). `check_fil` le garde au-dessus de deux sur trois.
+
+**L'ordinateur** choisit après chacun de ses matchs par une règle fixe, sans dé (la reprise rejoue tout) : guérir un titulaire blessé, sinon la 2e habileté, sinon le réserviste s'il est meilleur, sinon rien. **Pas de boule de neige** : la part des récompenses qui va aux deux clubs les plus forts est de 33,9 % en Éclair (60 tournois) et 34,9 % en Complet (20), le tiers qu'on aurait si rien ne penchait ; `check_fil` la borne entre 25 et 42 %.
+
 ## Sur glace : le petit harpon, le bâton du joueur que tu tiens y va de lui-même (22 déc. 2026, JP : *harponnage automatique en une main, sans trop abuser* ; sur carte : « Un petit harpon seul »)
 
 **Ce que JP a dit.** Après avoir joué, le 22 déc. : *harponnage automatique en une main, sans trop abuser*. Sur carte : « Un petit harpon seul » : un essai aux 2 secondes environ, moins efficace que le bouton, sans risque de punition ; le bouton Harpon reste le vrai coup.
@@ -5793,6 +5861,28 @@ L'image longue n'a pas disparu : elle fait environ 190 ms, dans la demi-seconde 
 **Ce que ça ne prouve pas.** Un Chromium sans carte graphique sur un PC occupé n'est pas le téléphone de JP. Le Lisse n'a pas bougé : ses images se travaillent dans une autre PR.
 
 **Le juge** : `essai_glace_travail` compte les rectangles, les canevas neufs et les pixels copiés. Il ne chronomètre rien.
+
+## Sur glace, la télé autour du jeu : la présentation, la reprise habillée, les encadrés (22 déc. 2026)
+
+**Demandé** (JP) : *avoir plus de package style télé, genre pop up des trios ou de stats sur la gameclock ou en bas* ; puis *choisis à ma place*.
+
+**Choix de l'intégrateur, par délégation de JP, réversible** : la planche des encadrés est prise telle quelle, places, contenus et rythme (`docs/captures/glace-tele/encadres.png`).
+
+- **La ligne**, en jeu, contre le tableau : le trio qui vient de sauter, un joueur en feu, trois mises en échec, dix arrêts sans but, le rappel du dernier but. Trois secondes.
+- **Le gros**, à l'arrêt : le trio qui s'en vient et ses visages, l'avantage numérique, les tirs de la période, les gardiens, les tirs et les mises en jeu. Parti avant que la rondelle tombe.
+- **Le rythme** : un à la fois, 15 s de jeu entre deux, deux de chaque forme par 2 min, jamais le même genre deux fois de suite.
+- **La place** : calculée d'après la vraie position du manche et des boutons. Si elle n'est pas libre, rien ne sort. Une ligne se ferme quand un joueur ou la rondelle approche.
+- **Le réglage** : « Encadrés », dans Commandes, ouvert d'office. Pour revenir en arrière, on le ferme d'office (`choixDeLAffiche`).
+
+**Choix de l'assistant, par délégation** : la même PR porte aussi la présentation d'avant-match et la reprise habillée.
+
+- **La présentation** remplace « Les partants » : l'aréna dans le noir, deux projecteurs, les écussons, les gardiens et le trio qui commence. 4,5 s la première fois, 1,6 s ensuite. Un toucher la passe. La paire de défense n'y est plus.
+- **La reprise** : deux bandes noires, « Reprise », le marqueur et l'heure du but. L'image se rapproche du tir. L'écusson balaie l'écran avant et après. Aucun arrêt n'est plus long : la reprise commence un peu plus tard.
+- **La série 4 de 7** est écartée : le jeu n'en a pas.
+
+**Ce qui ne change pas** : aucun dé, aucune durée de jeu, aucun geste. L'empreinte est la même, et un match avec ses encadrés est identique au même match sans.
+
+**Les juges** : `check_encadres` (le rythme, la vérité des chiffres, la place), `check_tele`, `essai_glace_encadres` (rien de couvert ni de coupé, à chaque image) et `essai_glace_but` (la reprise).
 
 ### Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne
 

@@ -1,0 +1,2 @@
+**Sur table : le devis du fil du tournoi — ce qui survit d'un match à l'autre (une habileté gagnée, la blessure), mesuré sur neuf variantes ; les questions attendent JP** (JP, 19 déc., sur carte : *Habileté, blessure, etc*).
+docs/refonte-v38-sur-table-le-fil.md, docs/decisions.md (la décision de JP), prototypes/sur-table-fil/ (le vrai moteur et quatre crochets, `--verifier` : zéro écart ; les mêmes 100 tournois par variante). Rien du jeu n'a changé.
