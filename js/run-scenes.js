@@ -181,7 +181,7 @@ function bancQuiRecoit(S, V, ferme = false) {
   return `<div class="rn-pilier">${tete}<div class="rn-banc">${R.banc.map(k => `<span>${carteP(k)}</span>`).join('')}${Array.from({ length: CASES_DU_BANC - R.banc.length }, (_, i) => `<span class="rn-vide${i === 0 ? ' rn-on' : ''}"></span>`).join('')}</div></div>`;
 }
 /* ---------- le repêchage : ce qui manque à ton club imposé ---------- */
-const vraie = p => (p.p === 'G' ? `${p.w || 0} victoires, ${pct3(p.sv || 0)} d'efficacité en ${p.gp} matchs` : `${p.g || 0} buts, ${p.pt ?? (p.g || 0) + (p.a || 0)} points en ${p.gp} matchs`);
+const vraie = p => (p.p === 'G' ? `${pluriel(p.w || 0, 'victoire')}, ${pct3(p.sv || 0)} d'efficacité en ${pluriel(p.gp || 0, 'match')}` : `${pluriel(p.g || 0, 'but')}, ${pluriel(p.pt ?? (p.g || 0) + (p.a || 0), 'point')} en ${pluriel(p.gp || 0, 'match')}`);
 /* Ton banc en lignes serrées : ce qu'il compte déjà, et le seuil d'après. */
 const bancEnLignes = S => S.R.banc.map(k => { const n = compteDe(k, signesDe(S)), suivant = seuilSuivant(k, n); return `<span>${PIECES[k].ico} ${esc(PIECES[k].nom)} <b>${Math.floor(n)}${suivant != null ? ` / ${suivant}` : ''}</b> ${points(marcheDe(k, n))}</span>`; }).join('');
 const panneauDuBanc = S => (S.R.banc.length ? `<section class="rn-panneau"><div class="rn-k">Ton banc</div><div class="rn-enlignes">${bancEnLignes(S)}</div></section>` : '');
@@ -682,7 +682,7 @@ const CLES_DITES = {
   anEux: x => `Leur avantage est le ${ord(x.a)} de la ligue, ton désavantage le ${ord(x.b)}. Reste loin du banc des punitions.`,
   anToi: x => `Ton avantage est le ${ord(x.a)} de la ligue, leur désavantage le ${ord(x.b)}. Chaque punition qu'ils prennent est une chance.`,
   suiteEux: x => (x.n > 0 ? `Ils ont gagné leurs ${x.n} derniers matchs. Ils arrivent en confiance.` : `Ils ont perdu leurs ${-x.n} derniers matchs. Un club qui doute.`),
-  meneur: x => `${court(x.p)} a ${x.g + x.a} points en ${x.pj} matchs, ${ord(x.r)} marqueur de la ligue. C'est par lui que ça passe.`,
+  meneur: x => `${court(x.p)} a ${pluriel(x.g + x.a, 'point')} en ${pluriel(x.pj, 'match')}, ${ord(x.r)} marqueur de la ligue. C'est par lui que ça passe.`,
   gardienFort: x => `${court(x.p)} arrête ${pct3(x.sv)} des tirs, ${ord(x.r)} gardien de la ligue. Il faudra du trafic devant lui.`,
   gardienFaible: x => `${court(x.p)} n'arrête que ${pct3(x.sv)} des tirs, ${ord(x.r)} sur ${x.sur} gardiens. Lance de partout.`,
   dos: () => 'Ton club a joué hier. Les jambes ne seront pas neuves en troisième.',
@@ -703,7 +703,7 @@ function surveillerHtml(S, T, vedette) {
     ${e.meneur ? rangee('Leur meneur', e.meneur.p, pts(e.meneur)) : rangee('Leur vedette', vedette, 'Aucun match dans ta ligue encore')}
     ${e.gardien ? rangee('Leur filet', e.gardien.p, filet(e.gardien.x)) : ''}
     ${m.meneur ? rangee('Ton meneur', m.meneur.p, pts(m.meneur)) : '<div class="rn-t rn-gris">Aucun match joué chez toi encore.</div>'}
-    ${m.chaud ? rangee('Ton joueur chaud', m.chaud.p, `${m.chaud.pts} points à ses 5 derniers matchs`) : ''}
+    ${m.chaud ? rangee('Ton joueur chaud', m.chaud.p, `${pluriel(m.chaud.pts, 'point')} à ses 5 derniers matchs`) : ''}
     <div class="rn-fl"><b>Vos matchs</b><span>${contreToi(T.contre)}</span></div></section>`;
 }
 const lignesDuClub = t => {

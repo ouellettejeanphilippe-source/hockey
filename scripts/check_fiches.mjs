@@ -137,15 +137,18 @@ borne('le taux de victoires médian d\'un club', taux[Math.floor(taux.length / 2
 
 /* ---------- le conseil du bilan cite ses chiffres (1.0, J2-18) ---------- */
 {
-  // Une saison construite : quatre trios, le 4e convertit le moins mais on ne le lui reproche pas, le 3e ensuite ; puis une saison ratée, où la défense est la pire.
+  // Une saison construite : tes quatre trios et ceux de la ligue au même rang. Ton 3e convertit le moins (hors 4e), mais mieux qu'un 3e de la ligue ;
+  // ton 2e est sous un 2e de la ligue : c'est lui qu'on nomme (la revue du 82-0, 21 déc. 2026 : le plus bas % nommait le 3e trio 23 saisons sur 32).
+  // Puis une saison ratée, où la défense est la pire.
   const moi = { isPlayer: true, GF: 250, GA: 290 };
   const autres = Array.from({ length: 7 }, (_, i) => ({ GF: 240 + i * 5, GA: 220 + i * 5 }));
-  const tir = (ligne, but) => ({ ligne, mode: 'FE', cote: 'A', but });
+  const tir = (ligne, but, cote = 'A') => ({ ligne, mode: 'FE', cote, but });
   const lancers = [];
   for (const [u, t, b] of [[0, 90, 12], [1, 70, 8], [2, 50, 5], [3, 40, 2]]) for (let k = 0; k < t; k++) lancers.push(tir(u, k < b));
+  for (const [u, t, b] of [[0, 100, 10], [1, 100, 16], [2, 100, 6]]) for (let k = 0; k < t; k++) lancers.push(tir(u, k < b, 'B'));
   const calendrier = [[{ A: moi, B: autres[0], feuille: { lancers } }]];
   const bon = conseilDuBilan({ W: 46, L: 30, OTL: 6, GF: 250, GA: 290 }, moi, [moi, ...autres], calendrier);
-  exiger('le conseil nomme le trio qui convertit le moins (hors 4e), avec ses buts et ses tirs', /3e trio a marqué 5 buts en 50 tirs/.test(bon), bon);
+  exiger('le conseil nomme le trio qui a coûté le plus contre la ligue au même rang (hors 4e), avec ses buts, ses tirs et l\'écart', /2e trio a marqué 8 buts en 70 tirs à forces égales, 2 de moins qu'un 2e trio de la ligue/.test(bon), bon);
   const fort = conseilDuBilan({ W: 50, L: 26, OTL: 6, GF: 300, GA: 290 }, { ...moi, GF: 300 }, [{ ...moi, GF: 300 }, ...autres], calendrier);
   exiger('une bonne saison portée par son attaque se dit comme une force', /c'est elle qui a porté ta saison/.test(fort), fort);
   const rate = conseilDuBilan({ W: 32, L: 40, OTL: 10, GF: 250, GA: 290 }, moi, [moi, ...autres], calendrier);

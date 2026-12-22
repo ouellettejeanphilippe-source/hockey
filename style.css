@@ -4691,6 +4691,15 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .result:has(> .result-pane[data-volet="bilan"][hidden]) .result-actions .btn { min-height: 40px; }
 /* Les chapitres du Bilan : la barre de l'alignement, collée en haut du volet. */
 .bl-sauts { top: 0; margin: var(--esp-3) calc(-1 * var(--esp-3)) 0; padding-inline: var(--esp-3); }
+/* Le fond collé vit sur un conteneur : le fondu de la barre (un masque) rendrait sinon son fond transparent, et le volet transparaîtrait. */
+.bl-sauts-fond { position: sticky; top: 0; z-index: 2; margin: var(--esp-3) calc(-1 * var(--esp-3)) 0; background: var(--fond-1); border-bottom: 1px solid var(--filet); }
+.bl-sauts-fond > .bl-sauts { position: static; margin: 0; background: none; border-bottom: 0; }
+/* Sept chapitres ne tiennent pas à 390 px : la barre défile, et le montre (la revue du 82-0, 21 déc. 2026 : « Ton im… » coupé) — un fondu du côté
+   où il en reste, et le chapitre qu'on lit allumé, ramené à l'écran (js/bilan.js, `suivreLesChapitres`). */
+.bl-sauts.plus-d { -webkit-mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); }
+.bl-sauts.plus-g { -webkit-mask-image: linear-gradient(to left, black calc(100% - 40px), transparent); mask-image: linear-gradient(to left, black calc(100% - 40px), transparent); }
+.bl-sauts.plus-g.plus-d { -webkit-mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent); }
+.bl-sauts .aln-saut[aria-current="true"] { color: var(--encre); border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 18%, var(--fond-2)); }
 [data-bl] { scroll-margin-top: 60px; }
 .bl-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
 @media (min-width: 600px) { .bl-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
