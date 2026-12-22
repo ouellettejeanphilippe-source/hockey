@@ -5628,6 +5628,18 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
+### Sur glace, un écusson n'est jamais étiré (22 déc. 2026)
+
+**La demande.** JP : *pas squish le logo dans le milieu*, déjà dit le 17 déc. (*pas squash le logo central*).
+
+**Ce qui est mesuré.** L'écusson peint au centre de la glace a les proportions de son fichier, à 3 % près, dans toutes les vues essayées : debout, couché, à chaque caméra, et après un tour du téléphone. Celui du chandail, lui, était écrasé du tiers : le code le peignait dans un carré de 12 pixels, alors que les fichiers sont en 3:2. Le banc reprend les mêmes dessins.
+
+**Ce qui est fait.** Au chandail, l'écusson garde ses proportions, centré sur son encre (les fichiers ont des marges vides), dans une boîte de 15 × 12 pixels de la planche. Rien d'autre ne bouge : ni le moteur, ni l'écusson du centre.
+
+**Ce qui reste à JP.** Le cercle du centre, lui, est tassé par la plongée de la caméra : un dixième debout, un tiers à La télé. C'est la perspective, comme les autres cercles ; l'écusson posé droit dedans peut paraître écrasé. Rien n'est changé sans son choix.
+
+**Où ça se règle.** `ECUSSON` et `ecussonDuChandail`, js/sur-glace.js. Le juge : `essai_glace_ecussons`. Les captures : docs/captures/glace-logo/.
+
 ## Sur glace : le sommaire compte toutes les mises en échec qui touchent, et les rondelles volées au bâton (22 déc. 2026, JP : « Je suis sûr que ya eu plus de checks que ça »)
 
 **Le reproche de JP**, sommaire à l'appui (DET 0, PIT 1 ; « Mises en échec » 3 contre 2) : *Je suis sûr que ya eu plus de checks que ça.* Il avait raison : `match.echecs` et `stats.echecs` (js/physique.js `collisions`) ne montaient que si le frappé était renversé (le contact dans les `ECHEC.vif` s de l'élan, assez vite). La voulue qui touche sans renverser ne comptait pas.

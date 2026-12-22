@@ -2356,6 +2356,30 @@ const ECUSSONS = {
   mitaine: [[47, 44]], bloqueur: [[44, 43]],
 };
 let planche = null;   // la planche de 96 px qu'on réduit : un seul canevas, réutilisé, seule sa version réduite se garde
+/*
+ * L'ÉCUSSON DU CHANDAIL garde ses proportions (JP, 22 déc. 2026 : *pas squish le logo*) : il était peint dans un carré de 12,
+ * alors que les fichiers sont en 3:2, donc écrasé du tiers. Il tient maintenant dans `ECUSSON` pixels de la planche, mesuré et
+ * centré sur son encre (les fichiers ont des marges vides, pas toujours égales), jamais étiré — `essai_glace_ecussons`.
+ */
+const ECUSSON = { l: 15, h: 12 };
+const encres = new WeakMap();   // par image : le centre et la taille de son encre, en part de l'image
+function encreDe(im) {
+  if (encres.has(im)) return encres.get(im);
+  const w = 192, h = Math.max(1, Math.round(w * im.naturalHeight / im.naturalWidth)), c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const e = x1 < 0 ? { x: 0.5, y: 0.5, l: 1, h: 1 } : { x: (x0 + x1 + 1) / 2 / w, y: (y0 + y1 + 1) / 2 / h, l: (x1 + 1 - x0) / w, h: (y1 + 1 - y0) / h };
+  encres.set(im, e);
+  return e;
+}
+function ecussonDuChandail(g, im, x, y) {
+  const e = encreDe(im), r = Math.min(ECUSSON.l / (e.l * im.naturalWidth), ECUSSON.h / (e.h * im.naturalHeight)), w = im.naturalWidth * r, h = im.naturalHeight * r;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(im, x - e.x * w, y - e.y * h, w, h);
+}
 function imageDeFoulee(eq, vue, phase, miroir, dessin) {
   const im = planche ||= document.createElement('canvas');
   im.width = im.height = 96;
@@ -2375,8 +2399,7 @@ function imageDeFoulee(eq, vue, phase, miroir, dessin) {
   const centre = dessin ? ECUSSONS[phase]?.[vue] : phase < 6 && REPERES[vue].slice(4);
   if (centre?.length && club.ecusson) {
     const [x, y] = centre;
-    g.imageSmoothingEnabled = false;
-    g.drawImage(club.ecusson, (miroir ? 96 - x : x) - 6, y - 6, 12, 12);
+    ecussonDuChandail(g, club.ecusson, miroir ? 96 - x : x, y);
   }
   return im;
 }
