@@ -397,6 +397,12 @@
     <div class="modal-body options np-body">
       <p class="np-reprise" id="npReprise" hidden></p>
       <button type="button" class="btn np-aide" id="npAide">❓ Comment on joue</button>
+      <!-- Le match rapide passe en tête (la revue du 21 déc. 2026) : sous les quatre rangées du repêchage, il tombait
+           sous le pli à 390 × 844, et c'est le chemin le plus court vers le plateau. Le commentaire long est plus bas. -->
+      <div class="opt-row opt-modes">
+        <div class="opt-text"><strong>Essai sur table</strong><span>Un match, rien ne compte.</span></div>
+        <button type="button" class="btn np-exhibition" id="npExhibition">Jouer un match rapide</button>
+      </div>
       <div class="opt-row opt-modes">
         <div class="opt-text"><strong>Alignement</strong></div>
         <div class="seg seg-wrap" data-opt="format">
@@ -458,10 +464,6 @@
       <div class="opt-row np-format">
         <div class="opt-text"><strong>Format</strong><span>Éclair : une période par match.</span></div>
         <div class="seg" data-opt="formatTable"><button data-val="COMPLET" class="on">Complet</button><button data-val="ECLAIR">Éclair</button></div>
-      </div>
-      <div class="opt-row opt-modes">
-        <div class="opt-text"><strong>Essai sur table</strong><span>Un match, rien ne compte.</span></div>
-        <button type="button" class="btn np-exhibition" id="npExhibition">Jouer un match rapide</button>
       </div>
     </div>
 

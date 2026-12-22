@@ -71,6 +71,8 @@ name: Vérifier
 #                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
+#   essai_hors_reseau  sans réseau, le Rogue, Sur glace et Simulé ne coincent jamais ; rien du 82-0 avant le titre
+#   essai_ecrans    le titre couché et à la tablette, Sur glace étroit, la bande du repêchage, le retour sur table
 #   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
@@ -78,6 +80,7 @@ name: Vérifier
 #   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
 #   essai_glace_feuille Sur glace au doigt : la pause sans touches, les homonymes distincts, le bâton au pixel
 #   check_glace_feuille Sur glace : chaque but a son marqueur, la première étoile d'un gardien qui a volé le match
+#   essai_glace_ecran   Sur glace au doigt : rien ne cache le jeu (radar, reprise, punition, sommaire, nom du porteur)
 #   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
 #                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
 #
@@ -405,6 +408,16 @@ jobs:
       - name: La sauvegarde d'un appareil à l'autre
         run: node scripts/essai_synchro.mjs http://localhost:8000
 
+      # Sans réseau, le visiteur neuf n'est jamais coincé (la revue du 21 déc. 2026) : le Rogue, Sur glace et Simulé disent le
+      # réseau, offrent « Réessayer » et « Menu », repartent seuls ; et le chargement lent ne montre rien du 82-0 avant le titre.
+      - name: Sans réseau, jamais coincé
+        run: node scripts/essai_hors_reseau.mjs http://localhost:8000
+
+      # Les écrans de la revue (21 déc. 2026) : le titre couché et à la tablette, Sur glace sous 354 px et son match gardé,
+      # la bande du repêchage à 390 px, le retour d'Android dans un match sur table.
+      - name: Les écrans de la revue tiennent
+        run: node scripts/essai_ecrans.mjs http://localhost:8000
+
       # Les parties ne naissent pas toutes seules (la revue du 21 déc. 2026) : quatre « Commencer » de Sur table sans piger
       # ne laissent aucune partie au menu ; le résumé compte tes cases, pas le renfort ; rechargé en plein match rapide, le
       # menu ; le tirage du départ du Rogue se garde. Une minute.
@@ -442,6 +455,11 @@ jobs:
       # clavier ni de manette), deux homonymes s'écrivent autrement (les Sedin, les Niedermayer), le bâton est au pixel. Une minute.
       - name: Sur glace dit vrai au doigt
         run: node scripts/essai_glace_feuille.mjs http://localhost:8000
+      # Rien ne cache le jeu de Sur glace au téléphone (la revue du 21 déc. 2026) : un match entier debout, puis La télé couchée ;
+      # le radar hors des filets et de la rondelle, la reprise d'un but seule, la punition lisible, le sommaire opaque, le nom
+      # du porteur dans la barre du bas (JP, sur carte) et plus jamais sur la glace. Sept minutes.
+      - name: Rien ne cache le jeu, Sur glace au doigt
+        run: node scripts/essai_glace_ecran.mjs http://localhost:8000
 
   # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
   rogue-ecran:
