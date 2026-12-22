@@ -7,8 +7,9 @@
  *   l'écran        « Placer les boutons » s'ouvre de Commandes à la pause (et existe à l'avant-match) ; le match reste figé
  *                  (l'horloge ne bouge pas) et aucun toucher n'y fait un geste (aucune vibration) ;
  *   glisser        le rond Tir glissé au doigt va où on le lâche ; la taille monte au +, jamais sous 44 px au − ;
- *   les limites    lâché sur un autre rond, il s'écarte ou revient ; poussé hors de l'écran, il reste dedans, sous la bande
- *                  du haut (la pause) ;
+ *   les limites    à l'ouverture, aucun rond en faute (l'origine tient) ; lâché sur un autre rond, il s'écarte ou revient ;
+ *                  poussé hors de l'écran, il reste dedans, sous la bande du haut (la pause) ; lâché sur le radar, il n'y reste
+ *                  pas ; en jeu, aucun rond sur la barre du nom ;
  *   l'échange      le rond choisi prend l'action Passe, l'autre prend Tir : leurs places s'échangent, aucune ne disparaît ;
  *   en jeu         les vrais ronds sont où on les a mis ; un toucher sur le rond Tir, déplacé puis réassigné, fait son geste
  *                  (le harpon ou le tir) ;
@@ -103,6 +104,7 @@ const ouvert = await ouvrirLePlaceur();
 exiger('« Placer les boutons » s\'ouvre de Commandes, à la pause, et existe à l\'avant-match', ouvert && avantMatch, `pause ${ouvert}, avant-match ${avantMatch}`);
 if (!ouvert) { exiger('aucune erreur de page', !erreurs.length, erreurs.join(' | ')); await b.close(); verdict('Les boutons où tu les veux (Sur glace, au doigt)'); process.exit(); }
 const h0 = await horloge(), v0 = await p.evaluate(() => window.__vib.length);
+exiger('à l\'ouverture, aucun rond en faute : l\'origine tient dans ses limites', !(await p.$('.sgb-placeur .sgb-faute')));
 const W = 390, H = 844;
 
 // glisser
@@ -135,12 +137,23 @@ await glisser(c1.x, c1.y, pa ? pa.x : 40, pa ? pa.y : 40);
 const c2 = await pion('changer');
 const dedans = q => q.x0 >= 0 && q.y0 >= 0 && q.x1 <= W && q.y1 <= H;
 exiger('poussé hors de l\'écran ou sur la pause, il reste dedans et hors de la bande du haut', dedans(c1) && dedans(c2) && (!pa || !croise(c2, pa)) && c2.y0 > (pa ? pa.y1 : 0), `(${Math.round(c1.x)}, ${Math.round(c1.y)}) puis (${Math.round(c2.x)}, ${Math.round(c2.y)})`);
+// lâché sur le radar (en haut à droite, sous le plein écran), il n'y reste pas
+const ra0 = await pion('echec');
+await glisser(ra0.x, ra0.y, W - 40, 130);
+const ra1 = await pion('echec');
+exiger('lâché sur le radar, il n\'y reste pas', !(ra1.x1 > W - 145 && ra1.y0 < 199), `(${Math.round(ra1.x)}, ${Math.round(ra1.y)})`);
+// lâché sur la barre du nom (en bas à gauche), il n'y reste pas
+const ba0 = await pion('changer');
+await glisser(ba0.x, ba0.y, 70, H - 20);
+const ba1 = await pion('changer');
+exiger('lâché sur la barre du nom, il n\'y reste pas', !(ba1.x0 < 208 && ba1.y1 > H - 52), `(${Math.round(ba1.x)}, ${Math.round(ba1.y)})`);
 // l'échange : le rond choisi (Tir) prend Passe
 const avantEch = { tir: await pion('tir'), passe: await pion('passe') };
 const ch = await p.evaluate(() => !!document.querySelector('[data-pion="tir"].sgb-choisi'));
 if (!ch) { const t = await pion('tir'); await toucher(t.x, t.y); }
-const bp = await rect('[data-sgb="action"][data-v="passe"]'); await toucher(bp.x, bp.y);
+const bp = await rect('[data-sgb="action"][data-v="passe"]'); const avantTap = await p.evaluate(() => { const c = document.querySelector('.sgb-choisi'); const b = document.querySelector('[data-sgb="action"][data-v="passe"]'); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return (c && c.dataset.pion) + ' ' + (e && (e.className + '/' + (e.dataset.pion || e.dataset.sgb))) + ' hidden=' + b.closest('.sgb-reglage').hidden; }); await toucher(bp.x, bp.y);
 const apresEch = { tir: await pion('tir'), passe: await pion('passe') };
+informer('avant le toucher sur « Passe »', `le choisi et ce qu'il y a sous le doigt : ${avantTap}`);
 exiger('l\'échange : le rond choisi prend Passe, l\'autre prend Tir (leurs places et leurs tailles)', Math.hypot(apresEch.passe.x - avantEch.tir.x, apresEch.passe.y - avantEch.tir.y) < 2 && Math.hypot(apresEch.tir.x - avantEch.passe.x, apresEch.tir.y - avantEch.passe.y) < 2 && Math.round(apresEch.passe.w) === Math.round(avantEch.tir.w));
 // rien du jeu n'a bougé
 exiger('le match reste figé et aucun toucher n\'y fait un geste', (await horloge()) === h0 && (await p.evaluate(() => window.__vib.length)) === v0, `horloge « ${h0} » → « ${await horloge()} »`);
@@ -152,6 +165,7 @@ await clic('.sg-pause [data-pause="reprendre"]'); await attendre(500);
 const rp = await rond('passe'), rt = await rond('tir');
 exiger('en jeu, les vrais ronds sont où on les a mis', (await libre()) && Math.hypot(rp.x - apresEch.passe.x, rp.y - apresEch.passe.y) < 2 && Math.hypot(rt.x - apresEch.tir.x, rt.y - apresEch.tir.y) < 2, `Passe (${Math.round(rp.x)}, ${Math.round(rp.y)}), Tir (${Math.round(rt.x)}, ${Math.round(rt.y)}) ; d'origine Tir (${Math.round(tirOrigine.x)}, ${Math.round(tirOrigine.y)}), Passe (${Math.round(passeOrigine.x)}, ${Math.round(passeOrigine.y)})`);
 await photo('debout-jeu');
+
 // le rond Tir, déplacé puis réassigné, fait son geste : le harpon sans la rondelle, le tir avec
 async function lire() {
   await pauser();
@@ -174,6 +188,11 @@ for (let k = 0; k < 40 && !fait; k++) {
   await attendre(300);
 }
 exiger('un toucher sur le rond Tir déplacé puis réassigné fait son geste', !!fait, fait || 'rien en 40 essais');
+// la barre du nom (en bas à gauche) : attendue pleine, au plus 6 s de jeu
+let nomBas = null;
+for (let k = 0; k < 30 && !(nomBas && nomBas.w); k++) { await p.evaluate(() => { const r = document.querySelector('.sg-pause [data-pause="reprendre"]'); if (r && r.offsetParent) r.click(); }); await attendre(200); nomBas = await rect('.sg-porteur'); }
+const surLeNom = nomBas && nomBas.w ? (await Promise.all(['passe', 'tir', 'echec', 'changer'].map(rond))).filter(q => croise(q, nomBas)).length : 0;
+exiger('en jeu, aucun rond sur la barre du nom', !!(nomBas && nomBas.w) && !surLeNom, nomBas && nomBas.w ? `${surLeNom} ronds sur « ${await p.evaluate(() => document.querySelector('.sg-porteur').textContent)} »` : 'la barre restée vide');
 
 /* ---------- couché ---------- */
 await p.setViewportSize({ width: 844, height: 390 }); await attendre(800);

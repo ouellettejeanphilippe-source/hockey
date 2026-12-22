@@ -10,12 +10,13 @@
  *   L'action         un rond porte la paire de son action selon le contexte (Tir · Harpon, Changer · Feinte · Trio…). Changer
  *                    l'action d'un rond échange les places de deux actions : aucune ne peut disparaître.
  *   Les limites      `BOUTON.min` px au moins ; dans l'écran, hors des zones sûres et de la bande du haut (la pause, le
- *                    plein écran, le tableau) ; deux ronds, ou un rond et l'anneau, ne se chevauchent pas. Le rond lâché où il
+ *                    plein écran, le tableau), hors des zones que js/sur-glace.js interdit (le radar, la barre du nom) ;
+ *                    deux ronds, ou un rond et l'anneau, ne se chevauchent pas. Le rond lâché où il
  *                    ne peut pas être s'écarte vers la place libre la plus proche, ou revient d'où il partait.
  */
 const ACTIONS = ['passe', 'tir', 'echec', 'changer'];
 export const MOTS = { passe: 'Passe', tir: 'Tir', echec: 'Échec', changer: 'Changer' };
-const PAIRES = { passe: 'Passe · la mise au jeu', tir: 'Tir · le harpon sans la rondelle', echec: 'Échec · rien avec la rondelle', changer: 'Changer · la feinte avec la rondelle' };
+const PAIRES = { passe: 'Passe ; à la mise au jeu, la mise', tir: 'Tir avec la rondelle ; Harpon sans elle', echec: 'Échec sans la rondelle', changer: 'Changer de joueur ; Feinte avec la rondelle ; Trio à l\'arrêt' };
 const BOUTON = { min: 44, max: 120, pas: 4, ecart: 4 };
 const MANCHE = 48;   // le rayon de l'anneau du manche, px (js/sur-glace.js, le bâton au repos)
 
@@ -38,11 +39,13 @@ export const orientation = (w, h) => (w > h ? 'couche' : 'debout');
 /* Les cercles de la disposition à l'écran, en px : { a: { x, y, r } } (le manche compris). */
 const enPx = (D, w, h) => Object.fromEntries([...ACTIONS.map(a => [a, { x: D[a].x * w, y: D[a].y * h, r: D[a].d / 2 }]), ['manche', { x: D.manche.x * w, y: D.manche.y * h, r: MANCHE }]]);
 /* Les zones permises de l'écran : le cadre moins les zones sûres et la bande du haut. */
-function cadreDe(racine) {
+function cadreDe(racine, interdits = null) {
   const r = racine.getBoundingClientRect(), s = zonesSures();
   let haut = s.haut + 72;
   for (const b of racine.querySelectorAll('.sg-haut button, .sg-haut .sg-btn')) { const q = b.getBoundingClientRect(); if (q.width) haut = Math.max(haut, q.bottom - r.top + BOUTON.ecart); }
-  return { w: r.width, h: r.height, x0: s.gauche, x1: r.width - s.droite, y0: haut, y1: r.height - s.bas };
+  const c = { w: r.width, h: r.height, x0: s.gauche, x1: r.width - s.droite, y0: haut, y1: r.height - s.bas, sures: s };
+  c.interdits = interdits ? interdits(c) : [];
+  return c;
 }
 function zonesSures() {
   const p = document.createElement('div');
@@ -57,6 +60,8 @@ function zonesSures() {
 function faute(C, a, cadre) {
   const c = C[a];
   if (c.x - c.r < cadre.x0 || c.x + c.r > cadre.x1 || c.y - c.r < cadre.y0 || c.y + c.r > cadre.y1) return 'dehors';
+  // une zone interdite : le point du rectangle le plus proche du centre, à moins du rayon
+  for (const z of cadre.interdits) if (Math.hypot(c.x - Math.max(z.x0, Math.min(c.x, z.x1)), c.y - Math.max(z.y0, Math.min(c.y, z.y1))) < c.r + BOUTON.ecart) return z.nom || 'interdit';
   for (const [b, q] of Object.entries(C)) if (b !== a && Math.hypot(c.x - q.x, c.y - q.y) < c.r + q.r + BOUTON.ecart) return b;
   return null;
 }
@@ -66,10 +71,10 @@ export const valide = (D, cadre) => { const C = enPx(D, cadre.w, cadre.h); retur
  * Poser la disposition à l'écran : les ronds de `.sg-doigt` à leur place et leur taille. Sans disposition, ou si elle ne tient
  * pas dans cet écran (un autre téléphone), la feuille de style reprend. Rend le centre de l'anneau du manche, en px, ou null.
  */
-export function appliquerLesBoutons(racine, D) {
+export function appliquerLesBoutons(racine, D, interdits = null) {
   const dg = racine && racine.querySelector('.sg-doigt');
   if (!dg) return null;
-  const cadre = cadreDe(racine), ok = D && valide(D, cadre);
+  const cadre = cadreDe(racine, interdits), ok = D && valide(D, cadre);
   dg.classList.toggle('sgb-libre', !!ok);
   for (const b of dg.querySelectorAll('[data-doigt]')) {
     const q = ok && D[b.dataset.doigt];
@@ -108,10 +113,10 @@ function origine(racine, manche) {
  * L'ÉCRAN « PLACER LES BOUTONS », par-dessus le jeu figé (ou la glace de l'avant-match) : on glisse un rond ou l'anneau ; un
  * toucher choisit un rond, puis sa taille (− +) et son action (les quatre ; choisir celle d'un autre échange les deux).
  * « Remettre comme avant » revient au losange ; « Terminé » garde. Rien n'y touche le jeu : l'écran prend tous les doigts.
- *   o = { disposition, manche (le centre de l'anneau d'origine, px), glace (pas de jeu dessous : une glace peinte), garder(D|null), fini() }
+ *   o = { disposition, manche (le centre de l'anneau d'origine, px), interdits (cadre → rectangles), glace (pas de jeu dessous : une glace peinte), garder(D|null), fini() }
  */
 export function ouvrirLePlaceur(racine, o) {
-  const cadre = cadreDe(racine);
+  const cadre = cadreDe(racine, o.interdits);
   const dOrigine = origine(racine, o.manche);
   let D = JSON.parse(JSON.stringify(o.disposition && valide(o.disposition, cadre) ? o.disposition : dOrigine)), choisi = null;
   const P = document.createElement('div');
@@ -137,7 +142,7 @@ export function ouvrirLePlaceur(racine, o) {
       e.classList.toggle('sgb-choisi', a === choisi); e.classList.toggle('sgb-faute', !!faute(c, a, cadre));
     }
     for (const e of P.querySelectorAll('.sgb-pion.sg-rond')) e.style.fontSize = `${Math.max(9, Math.round(parseFloat(e.style.width) * 0.17))}px`;
-    P.querySelector('.sgb-titre').textContent = choisi ? `${MOTS[choisi]} : ${PAIRES[choisi]}` : 'Glisse un bouton ou le manche ; touche un bouton pour sa taille et son action.';
+    P.querySelector('.sgb-titre').textContent = choisi ? PAIRES[choisi] : 'Glisse un bouton ou le manche ; touche un bouton pour sa taille et son action.';
     for (const r of P.querySelectorAll('.sgb-reglage')) r.hidden = !choisi;
     if (choisi) {
       P.querySelector('.sgb-d').textContent = `${D[choisi].d} px`;

@@ -5244,7 +5244,7 @@ body.sur-glace { overflow: hidden; }
 .sgb-placeur { position: absolute; inset: 0; z-index: 60; touch-action: none; user-select: none; background: color-mix(in srgb, var(--noir) 30%, transparent); }
 .sgb-placeur.sgb-glace { background: var(--fond-2); }   /* de l'avant-match : pas de jeu dessous, un fond plat */
 .sgb-pion { position: absolute; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }
-.sgb-pion.sg-rond { background: color-mix(in srgb, var(--noir) 70%, transparent); }
+.sgb-placeur .sgb-pion.sg-rond { background: color-mix(in srgb, var(--noir) 70%, transparent); }
 .sgb-manche { border: 2px dashed var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 25%, transparent); }
 .sgb-manche i { width: 36px; height: 36px; border-radius: 50%; background: var(--encre-2); opacity: 0.6; }
 .sgb-choisi { outline: 3px solid var(--or); outline-offset: 3px; }

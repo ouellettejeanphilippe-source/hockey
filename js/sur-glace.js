@@ -1766,12 +1766,22 @@ const nomDeCamera = () => cameraPour((choix && choix.camera) || CAMERA_DEFAUT, {
  * dans ce qui reste (`vue`). Le bâton de gauche reste sur la glace : on le pose où l'on veut.
  */
 const RESERVE = { marge: 8 };
-function poserLesBoutons() { manchePose = appliquerLesBoutons(el, choix.boutons && choix.boutons[orientation(taille.w, taille.h)]); bordDuLosange = null; }
+/*
+ * Où les ronds placés ne vont pas : le radar (`carreDuRadar`, au doigt sous le bouton du haut ; ses deux sens, puisqu'il se
+ * tourne avec la caméra) et la barre du nom en bas à gauche (`.sg-porteur`, la place d'un long nom). Les mêmes à l'avant-match
+ * et en jeu : une disposition gardée de l'un vaut dans l'autre.
+ */
+function sansBouton(c) {
+  const R = 132 + 10 + 3, large = c.w > c.h;
+  return [{ nom: 'le radar', x0: c.w - R, y0: 61, x1: c.w, y1: 64 + 132 + 3 },
+    { nom: 'la barre du nom', x0: 0, y0: c.h - c.sures.bas - (large ? 76 : 52), x1: c.sures.gauche + 8 + 200, y1: c.h }];
+}
+function poserLesBoutons() { manchePose = appliquerLesBoutons(el, choix.boutons && choix.boutons[orientation(taille.w, taille.h)], sansBouton); bordDuLosange = null; }
 /* L'écran « Placer les boutons » (js/glace-boutons.js), de la pause ou de l'avant-match : le jeu reste figé dessous. */
 function placerLesBoutons() {
   const P = etat && el.querySelector('.sg-pause'), r = el.getBoundingClientRect(), o = orientation(r.width, r.height);
   if (P) P.hidden = true;
-  ouvrirLePlaceur(el, { disposition: choix.boutons[o], manche: { x: POUCE.x, y: r.height - POUCE.bas }, glace: !etat,
+  ouvrirLePlaceur(el, { disposition: choix.boutons[o], manche: { x: POUCE.x, y: r.height - POUCE.bas }, interdits: sansBouton, glace: !etat,
     garder: D => { choix.boutons = { ...choix.boutons, [o]: D }; ecrire(choix); if (etat) poserLesBoutons(); },
     fini: () => { if (P && pause) { P.hidden = false; remplirLaPause(); } } });
 }
