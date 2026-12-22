@@ -5190,6 +5190,12 @@ body.sur-glace { overflow: hidden; }
 .sg-puissance { position: absolute; left: 50%; bottom: calc(var(--esp-6) + var(--safe-bas) + 52px); width: 160px; height: 10px; transform: translateX(-50%); border: 1px solid var(--encre); background: color-mix(in srgb, var(--noir) 70%, transparent); }
 .sg-puissance-plein { height: 100%; background: linear-gradient(90deg, var(--bon), var(--or) 60%, var(--mauvais)); }
 .sg-bas { position: absolute; left: calc(var(--esp-2) + var(--safe-g)); right: calc(var(--esp-2) + var(--safe-d)); bottom: calc(var(--esp-2) + var(--safe-bas)); display: flex; flex-direction: column; gap: var(--esp-1); pointer-events: none; }
+/* Le porteur de la rondelle, au-dessus de ton nom (JP, 21 déc. 2026 : « dans la barre du bas ») ; libre, le dernier pâlit. */
+.sg-porteur { align-self: flex-start; padding: 3px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); transition: opacity 0.2s; }
+.sg-porteur:empty { display: none; }
+.sg-porteur.sg-libre { opacity: 0.5; }
+.sg-porteur .sg-nom { gap: 6px; }
+.sg-badge { font: 600 var(--t-2)/1 "Noto Emoji", sans-serif; }
 .sg-vitesse { align-self: flex-start; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); }
 .sg-invites { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); width: fit-content; max-width: 100%; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); transition: opacity 0.4s ease-out, visibility 0.4s; }
 .sg-invites.sg-efface { opacity: 0; visibility: hidden; }
@@ -5197,6 +5203,7 @@ body.sur-glace { overflow: hidden; }
 /* Le doigt : quatre boutons en losange sous le pouce droit, comme une manette (JP, 16 déc. 2026) — Changer en haut, Échec à gauche, Tir à droite, Passe en bas ; le bâton se pose n'importe où sur la moitié gauche. Souris et clavier ne les voient pas. */
 .sg-doigt { display: none; position: absolute; right: calc(var(--esp-4) + var(--safe-d)); bottom: calc(var(--esp-6) + var(--safe-bas)); grid-template: repeat(3, 56px) / repeat(3, 56px); place-items: center; }
 @media (pointer: coarse) { .sg-doigt:not([hidden]) { display: grid; } .sg-invites { display: none; } }
+.sg-doigt.sg-efface { visibility: hidden; }   /* la reprise d'un but : rien par-dessus (la revue du 21 déc. 2026) */
 .sg-rond { width: 72px; height: 72px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 45%, transparent); color: var(--encre); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; touch-action: none; }
 .sg-rond:active { background: var(--encre); color: var(--noir-pur); }
 .sg-rond-changer { grid-area: 1 / 2; }
@@ -5366,7 +5373,11 @@ body.sur-glace { overflow: hidden; }
   .sg-temps { gap: var(--esp-1); padding: 0 var(--esp-1); font-size: var(--t-2); }
   .sg-tirs { display: none; }
 }
-.sg-puni { padding: 2px 6px; border-left: 3px solid var(--eq); font-size: var(--t-1); color: var(--encre-2); text-transform: none; }
+/* Les punitions, sur leur ligne sous le tableau (la revue du 21 déc. 2026 : debout, elles étaient coupées sous ⤢) ; l'annonce descend d'autant. */
+.sg-punis { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1)); left: calc(var(--esp-2) + var(--safe-g) + 44px + var(--esp-2)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; flex-wrap: wrap; gap: var(--esp-1); pointer-events: none; }
+.sg-punis:empty { display: none; }
+.sg-punis:not(:empty) + .sg-flash { top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1) + 26px + var(--esp-1)); }
+.sg-puni { padding: 4px 8px; border-left: 3px solid var(--eq); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
 .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
 .sg-rideau[hidden] { display: none; }
@@ -5441,7 +5452,19 @@ body.sur-glace { overflow: hidden; }
 .sg-reglage[aria-pressed="true"] > i { color: var(--or); }
 /* Le sommaire d'après-match (20 déc. 2026 ; docs/maquettes/glace-menus.html) : la même feuille que la pause ; le pointage final
    entre les écussons, trois onglets, quatre boutons en bas. */
-.sg-fin { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; background: color-mix(in srgb, var(--noir-pur) 88%, transparent); }
+/* Opaque (la revue du 21 déc. 2026 : le tableau, l'annonce et les boutons se lisaient à travers). */
+.sg-fin { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; background: var(--noir-pur); }
+/* Couché, la tête et les boutons à gauche, l'onglet à droite sur toute la hauteur (couché, il ne restait que trois lignes). */
+@media (orientation: landscape) and (max-height: 560px) {
+  .sg-fin .sg-feuille { max-width: 900px; grid-template: "tete onglets" auto "tete corps" minmax(0, 1fr) "bas corps" auto / minmax(240px, 34%) 1fr; column-gap: var(--esp-3); padding-left: var(--safe-g); padding-right: var(--safe-d); }
+  .sg-fin .sg-final { grid-area: tete; align-content: center; }
+  .sg-fin .sg-onglets { grid-area: onglets; }
+  .sg-fin .sg-corps { grid-area: corps; }
+  .sg-fin .sg-fin-bas { grid-area: bas; grid-template-columns: 1fr 1fr; }
+  .sg-fin .sg-final-score { gap: var(--esp-2); }
+  .sg-fin .sg-ecu { width: 60px; height: 60px; }
+  .sg-fin .sg-final-score b { font-size: var(--t-6); }
+}
 .sg-fin[hidden] { display: none; }
 .sg-fin :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .sg-final { display: grid; gap: var(--esp-2); padding: var(--esp-3) var(--esp-3) var(--esp-2); text-align: center; }
