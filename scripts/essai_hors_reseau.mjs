@@ -44,6 +44,32 @@ const lireMot = (p, sel) => p.evaluate(s => {
 }, sel);
 const ouvrirLeMenu = async p => { await p.goto(BASE + '/'); await p.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(1500); };
 
+// 0. LE CHARGEMENT LENT (la 4G de la revue) : chaque donnée met deux secondes ; tant que le titre n'est pas là, ni l'en-tête
+// du 82-0 (« 0 / 23 signés ») ni ses onglets ne se voient.
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  await ctx.route(/\/data\//, async r => { await new Promise(x => setTimeout(x, 2000)); await r.continue(); });
+  const p = await ctx.newPage();
+  await p.goto(BASE + '/', { waitUntil: 'commit' });
+  const vus = new Set(); let menu = false;
+  for (const t0 = Date.now(); Date.now() - t0 < 40000 && !menu;) {
+    const e = await p.evaluate(() => {
+      const vu = id => { const x = document.getElementById(id); if (!x || !x.checkVisibility({ visibilityProperty: true })) return ''; const r = x.getBoundingClientRect(); return r.height > 0 && x.innerText.trim() ? x.innerText.replace(/\s+/g, ' ').slice(0, 60) : ''; };
+      const m = document.getElementById('menuDepart');
+      // avant la feuille de style, le navigateur ne peint rien (elle bloque le rendu) : rien à juger
+      if (![...document.styleSheets].some(s => s.href && s.href.includes('style.css'))) return { menu: false, tete: '', nav: '' };
+      return { menu: !!m && m.checkVisibility(), tete: vu('topbar'), nav: vu('navbar') };
+    }).catch(() => ({}));
+    menu = !!e.menu;
+    if (!menu) { if (e.tete) vus.add('en-tête : ' + e.tete); if (e.nav) vus.add('onglets : ' + e.nav); }
+    await p.waitForTimeout(150);
+  }
+  if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/hors-reseau-lent-titre.png` });
+  exiger('chargement lent : le titre vient', menu);
+  exiger('chargement lent : rien du 82-0 (en-tête, onglets) ne se voit avant le titre', menu && !vus.size, [...vus].slice(0, 2).join(' · '));
+  await ctx.close();
+}
+
 for (const c of CAS) {
   // 1. coupé : le mot, Réessayer, Menu ; Menu ramène au menu
   let ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });

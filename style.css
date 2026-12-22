@@ -733,6 +733,9 @@ body:not(.hub-docke) .hub-flottant, body.hub-cache .hub-flottant, body.choix-ouv
 
 /* ---- Le chargement et le voile ---- */
 .boot { display: flex; flex-direction: column; align-items: center; gap: var(--esp-4); padding: 80px var(--esp-5); color: var(--encre-2); text-align: center; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
+/* Tant que le chargement tourne, rien du 82-0 (la revue du 21 déc. 2026 : en 4G lente, l'en-tête « 0 / 23 signés » et les
+   onglets du vestiaire paraissaient deux secondes avant le titre). Le menu les couvre ensuite ; une partie les montre. */
+body:has(> #boot:not([style*="none"])) :is(#topbar, #navbar) { visibility: hidden; }
 .boot-puck { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--filet); border-top-color: var(--or); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .boot .err { color: var(--mauvais); background: color-mix(in srgb, var(--mauvais) 12%, transparent); border: 1px solid var(--mauvais); border-radius: var(--r-2); padding: var(--esp-4); max-width: 520px; line-height: 1.6; font: 500 var(--t-2)/1.6 var(--corps); text-transform: none; letter-spacing: 0; }
