@@ -9,6 +9,7 @@ paths:
   - "scripts/check_table.mjs"
   - "scripts/check_regles.mjs"
   - "scripts/check_tour.mjs"
+  - "scripts/check_fil.mjs"
   - "scripts/essai_tour.mjs"
   - "scripts/essai_revue_table.mjs"
 ---
@@ -30,3 +31,4 @@ Chaque règle est une ligne ; le script qui la prouve est nommé quand il existe
 - La portée de tir n'est pas la ligne bleue (JP, 21 déc. 2026, sur carte : *Garder les lignes bleues*) : `ZONE` (7) place les lignes, la zone neutre de cinq rangées et ses neuf points de mise au jeu ; `PORTEE_TIR` (`ZONE` + 1) dit d'où l'on tire, la première rangée de la zone neutre comprise. Le hors-jeu, les postes, la relance et la passe au fond lisent `ZONE`, le tir `PORTEE_TIR`. Les lancers d'un club (Pro contre Pro) restent à 7 au moins - `check_tour`.
 - Le tournoi sur table se joue d'office en Éclair, une période par match (JP, 21 déc. 2026, sur carte : *Éclair par défaut*) ; Complet reste au choix et le choix se garde (`formatTableChoisi` : un Complet sauvé avant, jamais touché, ne compte pas). Chaque match du tournoi a un gagnant, le classement et les séries se tiennent dans les deux formats - `check_tournoi`, `essai_eclair`.
 - La longueur d'une période appartient au match (JP, 22 déc. 2026, sur carte : *24 tours*) : `m.toursParPeriode` vaut 24 en Éclair et 14 en Complet (`toursDuFormat`) ; le quota, le gardien retiré au dernier tour, le compte à l'écran et les règles la lisent, jamais `TOURS_PAR_PERIODE` seul ; le tournoi la garde (`T.tours`) et une sauvegarde sans longueur vaut 14, ses matchs passés rejoués pareil. La punition reste à 4 tours et l'IA de la Recrue ne change pas - `check_longueur`.
+- Le tournoi a un FIL (JP, 19 déc. 2026, docs/refonte-v38-sur-table-le-fil.md) : un contact qui met au sol blesse selon les matchs que le joueur a joués cette saison-là (solide 1 sur 16, fragile 1 sur 6, 1 sur 10 entre les deux ; 1 sur 12 en moyenne), le blessé rate un match, une blessure sur 72 est mortelle et le mort quitte le tournoi ; le joueur du match gagne une deuxième habileté ; le joueur suivant du banc remplace l'absent ; les six clubs vivent les mêmes règles, et la même graine rejoue le même tournoi. Le dé du fil est à part du dé du match : hors du tournoi, rien ne change. Ici seulement, « aucune cote neuve » et « les cartes restent telles quelles » cèdent (JP) — `check_fil`.

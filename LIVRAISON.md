@@ -61,6 +61,12 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [ ] **Les écrans autour** (avant-match, entracte, pause, sommaire), après #657.
 - [ ] Un défaut de la carte, dans tout le jeu : « Van Boxmeer » s'y coupe en « John Van / BOXMEER » (`cartonDe`, js/repechage.js, prend le dernier mot pour le nom de famille).
 
+## Refonte · V38, Sur table : le fil du tournoi (JP, 19 déc. : *Habileté, blessure, etc*)
+
+- [x] **Le devis court et ses mesures** : docs/refonte-v38-sur-table-le-fil.md ; neuf variantes sur les mêmes 100 tournois (prototypes/sur-table-fil/) : aucune boule de neige mesurable, la blessure dure fait tomber les buts sous la cible.
+- [x] **JP a tranché** (19 déc., sur carte) : une 2e habileté ; 1 sur 12, 1 match, selon les matchs joués par le joueur ; pas de cachot reporté ; les mêmes règles pour les six clubs ; la mort d'un joueur (une blessure sur 72).
+- [ ] **Le fil codé** (`claude/v38-fil-code`, `check_fil`) : le moteur, le tournoi, la sauvegarde ; l'étoile sur la tuile, « gagnée », « Solide » ou « Fragile » sur la fiche, les absents au banc, l'infirmerie aux clubs. En brouillon : JP l'essaie.
+
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
 - [x] **Le devis et le prototype** : docs/refonte-v37-sur-table-tour-equipe.md ; le tour d'équipe mesuré hors du jeu, `prototypes/sur-table-tour-equipe/` (une copie de js/table.js à 22 morceaux remplacés, qui rejoue le vrai moteur au but près), 200 matchs par variante. Retenu par les chiffres : `R-14-contact` (le tour d'équipe, le revirement qui finit le tour, un contact raté compris, le contact à soutiens, 14 tours par période) : 2,76 buts, le 3-2 en tête, 18,4 mises en échec par équipe (aujourd'hui 18,6 ; la S36 : 38), 3,6 activations par tour (la S32 : 1,4), 207 gestes de ton camp par match (aujourd'hui 183).

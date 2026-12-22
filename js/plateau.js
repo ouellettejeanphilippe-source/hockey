@@ -37,7 +37,7 @@ import {
   ciblesDejouerDe, duelFeinte, dejouer, appliquerDejouer,
   receptionPossible, tirerSurReception,
   repreneursDe, reprendreRetour, duelReprise, devieursDe, duelDevie, devier, appliquerDevie,
-  relancer, activer, finirTour, iaTour, iaGeste, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau, chanceQuiCoupe, soutiensDe, issuesDe,
+  relancer, activer, finirTour, iaTour, iaGeste, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau, chanceQuiCoupe, soutiensDe, issuesDe, fragiliteDe,
   patinLibre, actionLibre, souffleMax, etatSouffle, couvreurs, pressionDe, porteeDe,
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
   bataillePossible, modBataille, appliquerBataille, enJeu,
@@ -93,7 +93,7 @@ export function rondelleVue(m, pilote = null) {
  * haut) et `B` l'adversaire ; `onTermine(resultat)` reçoit la feuille à la
  * fin. Le tournoi s'en sert pour chacun de tes matchs.
  */
-export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES, tours }) {
+export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES, tours, avecFil = false }) {
   const modal = document.getElementById('tableModal');
   if (!modal) { onTermine(null); return; }
   const $ = s => modal.querySelector(s);
@@ -111,7 +111,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * pour ce qui change, et ce qui ne change pas : les règles et les dés.
    */
   const niveau = ctx.niveau ? ctx.niveau() : 'PRO';
-  const m = nouveauMatch(A, B, graine, { recrue: niveau === 'RECRUE' ? 'B' : null, periodes, ...(tours ? { tours } : {}) });
+  // `avecFil` (V38) : un match du tournoi jette le dé du fil (la blessure, la mort) ; une exhibition, jamais.
+  const m = nouveauMatch(A, B, graine, { recrue: niveau === 'RECRUE' ? 'B' : null, periodes, ...(tours ? { tours } : {}), fil: avecFil });
   // LA COUTURE DES ESSAIS (S75b) : `smoke_table` amène un match jusqu'aux tirs de barrage avant
   // de l'ouvrir, pour vérifier qu'ils se VOIENT. Le jeu ne la passe jamais.
   if (typeof ctx.preparer === 'function') ctx.preparer(m);
@@ -1288,6 +1289,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
           <span class="t-tag" title="${esc(gab.desc)}">${gab.icon} ${esc(gab.nom)}</span>
           <span class="t-tag" title="${esc(tir.desc)}">${tir.icon} ${esc(tir.nom)}</span>
           ${h ? `<span class="t-tag ${sel.habDispo ? 'on' : 'usee'}" title="${esc(h.desc)}">${h.icon} ${esc(h.nom)}${sel.habDispo ? ' +2' : ' · utilisée'}</span>` : ''}
+          ${sel.hab2 ? `<span class="t-tag t-tag-gagnee ${sel.habDispo ? 'on' : 'usee'}" title="${esc(HABILETES[sel.hab2].desc)} Gagnée au tournoi : il était le joueur d'un match. Une seule utilisation par période, pour ses deux habiletés.">★ ${HABILETES[sel.hab2].icon} ${esc(HABILETES[sel.hab2].nom)} · gagnée</span>` : ''}
+          ${avecFil && fragiliteDe(sel.p) ? `<span class="t-tag t-tag-${fragiliteDe(sel.p)}" title="${fragiliteDe(sel.p) === 'solide' ? 'Il a joué presque toute sa saison : mis au sol, il se blesse une fois sur 16.' : 'Il a manqué beaucoup de matchs cette saison-là : mis au sol, il se blesse une fois sur 6.'}">${fragiliteDe(sel.p) === 'solide' ? 'Solide' : 'Fragile'}</span>` : ''}
           ${etat === 'vide' ? '<span class="t-tag alerte" title="Il n\'a plus de souffle : change de trio au début de ton tour, c\'est gratuit.">😮‍💨 Vidé</span>' : etat === 'fatigue' ? '<span class="t-tag" title="Sous la moitié de son souffle : une case de patin en moins.">💨 Fatigué</span>' : ''}
         </div>
       </div>`;
@@ -1374,6 +1377,16 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   /* ---------- le dé ---------- */
 
   const MOT_JET = { tir: 'Tir', passe: 'Passe', fond: 'Au fond', echec: 'Mise en échec', esquive: 'Esquive', vol: 'Harponnage', dejouer: 'Feinte', bataille: 'Bataille' };
+
+  /*
+   * LES ABSENTS DU TOURNOI (V38), au banc : qui est blessé (il rate ce match) et qui est mort (il a quitté le
+   * tournoi), et le joueur suivant du banc qui a pris sa place. Rien sur la glace : ils n'y sont pas.
+   */
+  function absents() {
+    const xs = (A.absents || []);
+    if (!xs.length || m.fini) return '';
+    return `<div class="t-absents"><span class="t-unites-t">Absents</span>${xs.map(x => `<span class="t-absent ${x.mort ? 'mort' : 'blesse'}">${x.mort ? '†' : '✚'} ${esc(nomCourt(x.p))} <i>${x.mort ? 'mort, il a quitté le tournoi' : 'blessé, il rate ce match'}</i></span>`).join('')}</div>`;
+  }
 
   /* ---------- le changement de trio ---------- */
 
@@ -1640,7 +1653,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     ecrire(pan.querySelector(':scope > .t-pan-ligne'), laLigne);
     ecrire(pan.querySelector(':scope > .t-pan-jeu'), leJeu);
     $('.t-bas').classList.toggle('ouvert', volet);
-    ecrire($('.t-bas'), unites() + fiche() + fil());
+    ecrire($('.t-bas'), unites() + absents() + fiche() + fil());
     cadrer();
   }
 
@@ -1688,8 +1701,10 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     return `<div class="t-tuiles ${mien ? 'miennes' : 'siennes'}" role="group" aria-label="${mien ? 'Tes patineurs' : `Les patineurs de ${esc(B.nom)}`}" style="--pf:${b.bg};--pi:${b.ink};--pl:${l}">${eq.pieces.map(x => {
       const etat = etatTuile(x, mien, enJeuIci, perdus);
       const touche = mien && aMoi() && !attente && !enLecture() && aDesOptions(x);
-      const quoi = `${nomCourt(x.p)}, ${ETAT_MOT[etat]}`;
-      const dedans = `${visage(x.p)}<b>${esc(nomCourt(x.p))}</b><i>${ETAT_MOT[etat]}</i>`;
+      const quoi = `${nomCourt(x.p)}, ${ETAT_MOT[etat]}${x.hab2 ? `, ${HABILETES[x.hab2].nom} gagnée au tournoi` : ''}`;
+      // V38 : l'habileté gagnée au tournoi se voit sur la tuile, une étoile d'or ; son nom est dans la fiche.
+      const gagnee = x.hab2 ? `<em class="t-gagnee" aria-hidden="true">★</em>` : '';
+      const dedans = `${visage(x.p)}${gagnee}<b>${esc(nomCourt(x.p))}</b><i>${ETAT_MOT[etat]}</i>`;
       return touche
         ? `<button type="button" class="t-tuile etat-${etat}${x === sel ? ' choisie' : ''}" data-tuile="${esc(x.role)}" aria-pressed="${x === sel}" aria-label="${esc(quoi)}">${dedans}</button>`
         : `<span class="t-tuile etat-${etat}" aria-label="${esc(quoi)}">${dedans}</span>`;

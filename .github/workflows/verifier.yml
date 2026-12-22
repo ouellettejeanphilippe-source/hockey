@@ -55,6 +55,8 @@ name: Vérifier
 #                   et une carte sans photo qui garde son portrait
 #   smoke           le parcours complet à 390 px dans Chromium : vestiaire,
 #                   loto, saison, séries, zéro erreur console
+#   check_fil       le fil du tournoi de Sur table (V38) : la même graine, la sauvegarde,
+#                   le blessé qui rate un match, le mort qui ne revient pas
 #   check_tour      le tour d'équipe de Sur table (V37) : chacun une fois, le
 #                   revirement qui coupe, le contact à soutiens ; et ses
 #                   chiffres sur 400 matchs, les côtés échangés
@@ -324,6 +326,10 @@ jobs:
       # dessinée (`rondelleVue`) ; sur main, un but qui finit le match laissait le point sur le tireur. Quelques minutes.
       - name: Une seule rondelle à l'écran
         run: node scripts/check_rondelle_vue.mjs
+
+      # Le fil du tournoi (V38) : huit tournois entiers ; la même graine, la sauvegarde, le blessé qui rate un match, le mort qui ne revient pas. Une minute.
+      - name: Le fil du tournoi tient
+        run: node scripts/check_fil.mjs
 
   # LES JUGES QUI NE TOURNAIENT NULLE PART (l'audit du 19 déc. 2026) : verts, semés, trop lents pour tout.mjs. À côté du
   # moteur, ils n'allongent pas le mur (~10 min ici, ~20 pour le moteur). Ce qu'ils prouvent : .claude/rules/tests.md.
