@@ -905,7 +905,7 @@ async function habillerLesClubs() {
     const logo = new Image(), tenue = couleurs[eq];
     logo.onload = () => {
       tenue.ecusson = logo;
-      sprites.clear();
+      viderLesPoses();
     };
     logo.src = `img/logos/${fichier}.svg`;
   }
@@ -969,7 +969,7 @@ function lancer(e, repris = false) {
   if (e.match) preparerLaCarte();
   chargerLeDessin();
   if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
-  sprites.clear();
+  viderLesPoses();
   el.classList.remove('sg-recule');
   el.innerHTML = `
     <div class="sg-but" hidden></div>
@@ -2153,24 +2153,32 @@ function patinoire() {
 /* Des bustes tirés de la planche de joueurs : uniquement les joueurs effectivement au banc ou au cachot.
  * Ils sont derrière la bande, assis à leur place, et reprennent la palette et l'écusson de leur club.
  */
+function busteDuBanc(eq, banc) {   // le haut de la planche, gardé à sa taille : la planche, elle, sert à toutes
+  const cle = `buste/${eq}/${banc}`;
+  if (sprites.has(cle)) return sprites.get(cle);
+  const c = document.createElement('canvas'); c.width = 64; c.height = 39;
+  c.getContext('2d').drawImage(imageDeFoulee(eq, 2, 'repos', banc, GESTES_GLACE.repos[2][2]), -16, -7);   // profils opposés vers la glace
+  sprites.set(cle, c);
+  return c;
+}
 function dessinerBancs() {
   if (!etat.match) return;
   const compte = reprise?.images ? bancsReprise : occupantsDeBanc(etat.patineurs);
   if (!compte) return;
   cx.setTransform(taille.dpr, 0, 0, taille.dpr, 0, 0);
   cx.imageSmoothingEnabled = false;
-  const pose = GESTES_GLACE.repos[2][2], k = cam.k * 1.8 / 96;
+  const k = cam.k * 1.8 / 96;
   for (const eq of ['A','B']) for (const type of ['banc','cachot']) {
     const q = compte[eq][type]; if (!q) continue;
     const banc = type === 'banc', sens = eq === 'A' ? -1 : 1;
-    const im = imageDeFoulee(eq, 2, 'repos', banc, pose); // profils opposés vers la glace
+    const im = lisse ? null : busteDuBanc(eq, banc);
     const y = (banc ? 1 : -1) * (W / 2 + 1.85);
     for (let i = 0; i < q; i++) {
       const x = sens * (banc ? 2.7 + 10.6 * (i+.5)/q : 1.3 + 3.4 * (i+.5)/q);
       const p = ecran(x, y, hauteurAutour(enLong(G, x, y), horsGlace(x, y)));
       if (lisse) { lisse.buste(cx, eq, banc, p, cam.k, taille.dpr); continue; }
       const w = Math.round(64*k), h = Math.round(39*k);
-      cx.drawImage(im, 16, 7, 64, 39, auPixel(p.x-w/2), auPixel(p.y-h), w,h);
+      cx.drawImage(im, auPixel(p.x-w/2), auPixel(p.y-h), w,h);
     }
   }
 }
@@ -2280,20 +2288,22 @@ const ECUSSONS = {
   releve: [[48, 36]], garde: [[48, 42]], papillon: [[48, 43]],
   mitaine: [[47, 44]], bloqueur: [[44, 43]],
 };
+let planche = null;   // la planche de 96 px qu'on réduit : un seul canevas, réutilisé, seule sa version réduite se garde
 function imageDeFoulee(eq, vue, phase, miroir, dessin) {
-  const cle = [eq, vue, phase, miroir].join('/');
-  if (sprites.has(cle)) return sprites.get(cle);
-  const im = document.createElement('canvas');
+  const im = planche ||= document.createElement('canvas');
   im.width = im.height = 96;
   const g = im.getContext('2d'), club = couleurs[eq];
   const palette = { ...teintesDe(eq), A: ton(club.casque, -0.4), U: ton(club.casque, 0.85),
     u: ton(club.bg, 0.65), a: ton(club.epaule, -0.35), W: '#fff3d8', r: '#9faaca', v: BATON_DESSINE.manche };
   (dessin ?? FOULEES_GLACE[vue][phase]).split('|').forEach((ligne, y) => {
-    [...deplier(ligne)].forEach((ch, x) => {
-      if (ch === '.') return;
-      g.fillStyle = palette[ch];
-      g.fillRect(miroir ? 95 - x : x, y, 1, 1);
-    });
+    // d'une couleur à l'autre, une seule bande : les mêmes pixels, quatre fois moins d'appels
+    const l = deplier(ligne);
+    for (let x = 0, n; x < l.length; x += n) {
+      for (n = 1; l[x + n] === l[x]; n++);
+      if (l[x] === '.') continue;
+      g.fillStyle = palette[l[x]];
+      g.fillRect(miroir ? 96 - x - n : x, y, n, 1);
+    }
   });
   const centre = dessin ? ECUSSONS[phase]?.[vue] : phase < 6 && REPERES[vue].slice(4);
   if (centre?.length && club.ecusson) {
@@ -2301,7 +2311,6 @@ function imageDeFoulee(eq, vue, phase, miroir, dessin) {
     g.imageSmoothingEnabled = false;
     g.drawImage(club.ecusson, (miroir ? 96 - x : x) - 6, y - 6, 12, 12);
   }
-  sprites.set(cle, im);
   return im;
 }
 /*
@@ -2311,18 +2320,44 @@ function imageDeFoulee(eq, vue, phase, miroir, dessin) {
  * en pixels de l'appareil, gardée, puis copiée un pour un : agrandie d'abord au plus proche jusqu'au multiple entier
  * au-dessus (le pixel reste carré), puis ramenée lissée à la taille juste. Une seule taille gardée par planche.
  */
-const reduites = new WeakMap();
-function reduite(im, cote) {
-  const n = Math.max(1, Math.round(cote * taille.dpr)), deja = reduites.get(im);
-  if (deja && deja.n === n) return deja.c;
+let brouillon = null;   // l'agrandie, le temps d'une réduction : un seul canevas, réutilisé
+const poseEstCuite = (cle, cote) => sprites.get(cle)?.width === Math.max(1, Math.round(cote * taille.dpr));
+function poseCuite(cote, ...pose) {
+  const cle = pose.slice(0, 4).join('/');   // le club, la vue, la phase, le miroir
+  if (poseEstCuite(cle, cote)) return sprites.get(cle);
+  const n = Math.max(1, Math.round(cote * taille.dpr)), im = imageDeFoulee(...pose);
   const m = Math.max(1, Math.ceil(n / im.width)) * im.width;
-  const net = document.createElement('canvas'); net.width = net.height = m;
+  const net = brouillon ||= document.createElement('canvas'); net.width = net.height = m;   // la taille posée le vide
   const gn = net.getContext('2d'); gn.imageSmoothingEnabled = false; gn.drawImage(im, 0, 0, m, m);
   const c = document.createElement('canvas'); c.width = c.height = n;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(net, 0, 0, n, n);
-  reduites.set(im, { n, c });
+  sprites.set(cle, c);
   return c;
 }
+/*
+ * LES POSES CUITES D'AVANCE (JP, 22 déc. 2026 : *60 images par seconde*) : une pose se peignait à sa première apparition, en
+ * plein jeu, et l'image d'un démarrage en attendait plusieurs. La caméra garde son échelle pendant le jeu : les foulées et
+ * les gestes des deux clubs se préparent un par image dès que la rondelle est arrêtée (le rideau, un arrêt, la mise en jeu,
+ * la carte du but), les plus fréquents d'abord.
+ */
+let aCuire = null;   // { k, dpr, suite } : ce qui reste à préparer, à cette échelle
+const cotePatineur = () => Math.round(cam.k * 2.45), coteGeste = (pose, gardien) => Math.round(cam.k * (gardien ? 3 : pose === 'chute' || pose === 'fete' ? 2.45 : 2.25));
+const COURANTS = { P: ['repos', 'passe', 'echec'], G: ['garde', 'papillon'] };   // les gestes de tous les instants ; les autres se cuisent à la demande, un téléphone n'a pas à tout garder
+function* posesACuire() {
+  const deux = function* (cote, vue, phase, dessin) { for (const miroir of [false, true]) for (const eq of ['A', 'B']) yield [cote, eq, vue, phase, miroir, dessin]; };
+  for (const pose of COURANTS.G) for (let vue = 0; vue < 3; vue++) yield* deux(coteGeste(pose, true), vue, pose, GESTES_GLACE[pose][vue][2]);
+  if (lisse) return;   // le dessin lisse a ses images à lui
+  for (let phase = 0; phase < FOULEES_GLACE[0].length; phase++) for (let vue = 0; vue < FOULEES_GLACE.length; vue++) yield* deux(cotePatineur(), vue, phase);
+  for (const pose of COURANTS.P) for (let vue = 0; vue < 5; vue++) yield* deux(coteGeste(pose), vue, pose, GESTES_GLACE[pose][vue][2]);
+}
+function cuireDAvance() {
+  if (!aCuire || aCuire.k !== cam.k || aCuire.dpr !== taille.dpr) aCuire = { k: cam.k, dpr: taille.dpr, suite: posesACuire() };
+  let v;
+  do v = aCuire.suite.next().value; while (v && poseEstCuite(v.slice(1, 5).join('/'), v[0]));   // celles déjà prêtes ne prennent pas le tour d'une autre
+  if (v) poseCuite(...v);
+}
+/* Les poses rejetées (d'autres couleurs, un écusson arrivé) : tout se recuit. */
+function viderLesPoses() { sprites.clear(); aCuire = null; }
 /*
  * LE BÂTON AU PIXEL (la revue du 21 déc. 2026 : « une ligne vectorielle noire sur un pixel art ») : du gant au talon, puis du
  * talon à la pointe, tracé sur la grille de la planche (`x0`, `y0`, un pixel du dessin = `k` px), dans les couleurs du bâton
@@ -2332,14 +2367,15 @@ function reduite(im, cote) {
 const BATON_DESSINE = { manche: '#374063', contour: COULEURS.trait, lame: COULEURS.trait };
 function batonAuPixel(gant, talon, pointe, x0, y0, k) {
   const vers = ([px, py]) => [Math.round((px - x0) / k), Math.round((py - y0) / k)];
-  const pixels = new Map();
+  const pixels = new Map();   // la rangée et la colonne en un seul nombre → sa couleur
+  const la = (i, j) => (j + 4096) * 8192 + i + 4096;
   const tracer = ([ax, ay], [bx, by], coeur, bord) => {
     const dx = Math.abs(bx - ax), dy = -Math.abs(by - ay), sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
     const [ox, oy] = dx >= -dy ? [0, 1] : [1, 0];   // l'épaisseur, en travers du trait : dessous s'il est couché, à droite s'il est debout
     let e = dx + dy, i = ax, j = ay;
     for (let n = 0; n < 400; n++) {
-      if (!pixels.has(`${i + ox},${j + oy}`)) pixels.set(`${i + ox},${j + oy}`, bord);
-      pixels.set(`${i},${j}`, coeur);
+      if (!pixels.has(la(i + ox, j + oy))) pixels.set(la(i + ox, j + oy), bord);
+      pixels.set(la(i, j), coeur);
       if (i === bx && j === by) break;
       const e2 = 2 * e;
       if (e2 >= dy) { e += dy; i += sx; }
@@ -2350,10 +2386,14 @@ function batonAuPixel(gant, talon, pointe, x0, y0, k) {
   tracer(g, t, BATON_DESSINE.manche, BATON_DESSINE.contour);
   tracer(t, p, BATON_DESSINE.lame, BATON_DESSINE.lame);
   const d = taille.dpr, cale = v => Math.round(v * d) / d;
-  for (const [cle, couleur] of pixels) {
-    const [i, j] = cle.split(',').map(Number), X = cale(x0 + i * k), Y = cale(y0 + j * k);
+  // les voisins d'une même couleur, sur une rangée, en une seule bande
+  const suite = [...pixels.keys()].sort((a, b) => a - b);
+  for (let q = 0, n; q < suite.length; q += n) {
+    const cle = suite[q], couleur = pixels.get(cle);
+    for (n = 1; suite[q + n] === cle + n && pixels.get(cle + n) === couleur; n++);
+    const j = Math.floor(cle / 8192) - 4096, i = cle % 8192 - 4096, X = cale(x0 + i * k), Y = cale(y0 + j * k);
     cx.fillStyle = couleur;
-    cx.fillRect(X, Y, Math.max(1 / d, cale(x0 + (i + 1) * k) - X), Math.max(1 / d, cale(y0 + (j + 1) * k) - Y));
+    cx.fillRect(X, Y, Math.max(1 / d, cale(x0 + (i + n) * k) - X), Math.max(1 / d, cale(y0 + (j + 1) * k) - Y));
   }
 }
 // Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
@@ -2366,9 +2406,8 @@ function gesteSurGlace(s, pose, dir, gardien = false, penche = null) {
   }
   const [ax, ay, dessin] = casePose;
   const miroir = dir > 2 && dir < 6 || (!gardien && (dir === 2 || dir === 6) && (s.cote ?? coteDeLame(s)) > 0);
-  const im = imageDeFoulee(s.equipe, vue, pose, miroir, dessin);
   const p = ecran(s.x, s.y), auSol = pose === 'chute';
-  const tailleCase = Math.round(cam.k * (gardien ? 3 : auSol || pose === 'fete' ? 2.45 : 2.25));
+  const tailleCase = coteGeste(pose, gardien);
   const k = tailleCase / 96;
   cx.save();
   cx.imageSmoothingEnabled = false;
@@ -2379,7 +2418,7 @@ function gesteSurGlace(s, pose, dir, gardien = false, penche = null) {
   cx.fill();
   // `penche` { rot, tasse, dx } : le geste en temps (le lot 3 et suivants), autour des patins, comme `dessinerFoulee`
   if (penche) { cx.translate(p.x + (penche.dx || 0) * k, p.y); cx.rotate(penche.rot || 0); cx.scale(1, 1 - (penche.tasse || 0)); cx.translate(-p.x, -p.y); cx.imageSmoothingEnabled = true; }
-  cx.drawImage(reduite(im, tailleCase), auPixel(p.x - (miroir ? 96 - ax : ax) * k), auPixel(p.y - ay * k), tailleCase, tailleCase);
+  cx.drawImage(poseCuite(tailleCase, s.equipe, vue, pose, miroir, dessin), auPixel(p.x - (miroir ? 96 - ax : ax) * k), auPixel(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
 /*
@@ -2413,7 +2452,7 @@ function dessinerFoulee(s, pose, dir) {
   const geste = TEMPS_TIR[pose.replace(/\d+$/, '')]?.[temps - 1];
   const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : geste ? geste[0] : GESTES[pose.replace(/\d+$/, '')] ?? 0;
   const [ax, ay, gx, gy] = REPERES[vue], p = ecran(s.x, s.y);
-  const tailleCase = Math.round(cam.k * 2.45), k = tailleCase / 96;
+  const tailleCase = cotePatineur(), k = tailleCase / 96;
   const x = auPixel(p.x - (miroir ? 96 - ax : ax) * k), y = auPixel(p.y - ay * k);
   // la penche, en radians à l'écran (horaire positif), et le tassement, autour des patins
   let rot = 0, tasse = 0;
@@ -2444,7 +2483,7 @@ function dessinerFoulee(s, pose, dir) {
     batonAuPixel(gant, [b.x + Math.cos(vu) * cote * 6 * k, b.y + Math.sin(vu) * cote * 6 * k], [b.x, b.y], x, y, k);
   }
   if (phase < 6 && (vue === 1 || vue === 4)) baton();
-  const im = reduite(imageDeFoulee(s.equipe, vue, phase, miroir), tailleCase);
+  const im = poseCuite(tailleCase, s.equipe, vue, phase, miroir);
   if (rot || tasse) {   // penché : l'image (déjà à la taille de l'appareil) tourne autour des patins, lissée
     cx.save(); cx.translate(p.x, p.y); cx.rotate(rot); cx.scale(1, 1 - tasse); cx.translate(-p.x, -p.y);
     cx.imageSmoothingEnabled = true; cx.drawImage(im, x, y, tailleCase, tailleCase); cx.restore();
@@ -2758,6 +2797,7 @@ function fermerRideau() {
 }
 
 function dessiner(now) {
+  if (rideau || etat.arret || etat.mej || enReprise()) cuireDAvance();
   const { w, h, dpr } = taille;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.fillStyle = COULEURS.noir; cx.fillRect(0, 0, w, h);
