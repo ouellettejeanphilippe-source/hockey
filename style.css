@@ -5992,6 +5992,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-racine button.rn-l { min-height: 44px; }
 .rn-l > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rn-l > span:nth-child(n+3) { text-align: right; }
+/* Deux puces dans une cellule (la cédule : l'affiche et le dos-à-dos) : l'une sous l'autre, jamais coupées (la revue jouée, 21 déc. 2026). */
+.rn-l > span:has(> .rn-puce + .rn-puce) { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-block: 4px; white-space: nowrap; overflow: visible; }
 .rn-l img, .rn-l svg { width: 18px; height: 18px; vertical-align: -4px; }
 .rn-l small { font-size: var(--t-1); }
 .rn-l i { font: 400 var(--t-2)/1 var(--corps); font-style: normal; color: var(--pal, var(--encre)); }

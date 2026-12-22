@@ -166,10 +166,12 @@ function momentHtml(M) {
  * de la glace (`dire`) : au repos ce qu'on sait d'eux, une carte choisie son aperçu chiffré (« Audette · 80 % · très dangereuse / Tir 16 contre Roy 15 à 19 ·
  * 1er trio : jambes 81 → 73 »), une carte éteinte touchée pourquoi elle ne part pas.
  */
+/* Une lecture à deux : un duel (« Tir 16 contre Roy 15 »), ou un avant-après (« jambes 73 → 81 »). */
+export const duelDeLaLecture = L => (L.length !== 2 ? '' : String(L[1][0]) === 'après' ? `${String(L[0][0]).split(' · ').pop()} ${lu(L[0])} → ${lu(L[1])}` : `${String(L[0][0]).split(' · ').pop()} ${lu(L[0])} contre ${String(L[1][0]).split(' · ')[0]} ${lu(L[1])}`);
 const lu = l => (l[2] ? `${l[2][0]} à ${l[2][1]}` : l[1] == null ? '–' : typeof l[1] === 'number' ? fr(l[1]) : l[1]);
 function apercuChiffre(M, o) {
   const S = M[M.humain], L = o.lecture || [], j = (o.cout || '').match(/^−(\d+) de jambes/);
-  const duel = L.length === 2 ? `${String(L[0][0]).split(' · ').pop()} ${lu(L[0])} contre ${String(L[1][0]).split(' · ')[0]} ${lu(L[1])}` : '';
+  const duel = duelDeLaLecture(L);
   const jambes = j && o.unite ? (b => `<span class="moins">${esc(nomUnite(o.unite.g, o.unite.u))} : jambes ${b} → ${Math.max(0, b - Number(j[1]))}</span>`)(Math.round(jambesDUnite(S, o.unite.g, o.unite.u))) : '';
   const fx = ligneDEffet(o);
   return { fort: `${o.vise && o.vise.sorte === 'joueur' ? `<span class="vise">${esc(o.vise.nom)}</span> · ` : ''}${esc(fx || o.nom.replace(/ ★$/, ''))}`, detail: [esc(duel), jambes].filter(Boolean).join(' · ') };
@@ -197,7 +199,7 @@ function colonneHtml(M) {
   const deja = Object.entries(m.eux.defausse || {}).map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', '), voile = brouillardDit(M);
   const eux = [I ? `Ils annoncent ${I.nom} : ${I.texte}` : joue ? `Chez toi, tu choisis en dernier : ${joue.length ? `ils jouent ${joue.map(z => z.nom).join(' et ')}` : 'ils laissent leur coach faire'}.` : 'Sur la route, tu choisis en premier : ils lisent si tu attaques, fermes ou frappes.',
     enFaceDe(M), `${pluriel(m.eux.paquet, 'carte')} à leur paquet${deja ? ` ; déjà jouée${Object.keys(m.eux.defausse).length > 1 ? 's' : ''} : ${deja}` : ''}.`, voile].filter(Boolean);
-  return `<aside class="cj-colonne" aria-label="L'arrêt, eux, ton paquet"><p class="cj-k">L'arrêt</p><h2>${esc(m.nom)}</h2><p class="cj-tx">${esc(cap(m.situation))}.${m.phase ? ` Mise en jeu ${PHASES[m.phase]} : une carte de cette phase y vaut ${ecartPhase(REGLE.PHASE_FORTE)} de chance et de durée.` : ''}</p>`
+  return `<aside class="cj-colonne" aria-label="L'arrêt, eux, ton paquet"><p class="cj-k">L'arrêt</p><h2>${esc(m.nom)}</h2><p class="cj-tx">${esc(cap(m.situation))}.${m.phase ? ` On joue ${PHASES[m.phase]} : une carte de cette phase y vaut ${ecartPhase(REGLE.PHASE_FORTE)} de chance et de durée.` : ''}</p>`
     + `<p class="cj-k">Eux</p><p class="cj-tx">${eux.map(esc).join(' ')}</p>`
     + `<p class="cj-k">Ton paquet</p><p class="cj-tx">${S.pioche.length} au paquet, ${S.defausse.length} à la défausse, ${pluriel(S.main.length, 'carte')} en main.</p>`
     + `<p class="cj-renvois"><button type="button" class="cj-lien" data-a="lignes" data-v="${h}">Tes unités ›</button><button type="button" class="cj-lien" data-a="lignes" data-v="${o}">Leurs unités ›</button></p></aside>`;
@@ -206,7 +208,7 @@ function glaceDeLArret(M) {
   const G = X.E.glace, f = X.E.feuille; if (!G) return;
   const h = M.humain, m = M.attente.m[h], O = M[autre(h)], I = m.eux.intention, { choisies, jouables, office } = lesCartes(M);
   // En une ligne : ce qui vient d'arriver (le premier fait de la situation ; l'heure et le pointage sont au tableau), et où se joue la mise en jeu.
-  G.situer(`<b>${esc(m.nom)}</b>${esc(cap([m.situation.split(' · ')[2], ...(m.phase ? [`mise en jeu ${PHASES[m.phase]}`] : [])].filter(Boolean).join(' · ')))}`);
+  G.situer(`<b>${esc(m.nom)}</b>${esc(cap([m.situation.split(' · ')[2], ...(m.phase ? [`on joue ${PHASES[m.phase]}`] : [])].filter(Boolean).join(' · ')))}`);
   const x = choisies.find(y => y.cle === f.dernier) || choisies[choisies.length - 1], y = x && (x.g || x.t).options.find(z => (f.pris || []).includes(z.cle));
   if (y) {
     const tireur = y.cible || y.porteur, club = y.vise && y.vise.sorte === 'club';
