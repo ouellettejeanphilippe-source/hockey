@@ -9,7 +9,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 ## Le 82-0 : seule la première saison compte (JP, 21 déc. 2026)
 
 - [x] **Le palmarès ne garde que la première saison d'une équipe** ; une saison rejouée est dite « Rejouée, hors palmarès », les entrées d'avant restent « d'avant la règle », le partage dit la première — js/palmares.js, js/bilan.js ; `check_palmares`, le smoke.
-- [ ] **« Ta vraie force » au bilan** (la moyenne sur 20 saisons en arrière-plan) — mesurée, pas codée : 38 s par saison au téléphone bridé 4× ; à JP de trancher (docs/decisions.md, 21 déc. 2026).
+- [x] **« Ta vraie force » au bilan** (la moyenne sur 20 saisons en arrière-plan) — *abandonnée, décision du 21 déc. 2026 (JP : « On la laisse tomber ») : 38 s par saison au téléphone bridé 4×, 13 min pour 20 (docs/decisions.md).*
 
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 
