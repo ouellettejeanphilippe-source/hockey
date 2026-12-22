@@ -15,16 +15,19 @@ import { fileURLToPath } from 'node:url';
 import { exiger, verdict } from './verdict.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url)), JS = path.join(ICI, '..', 'js');
-const fautes = { participe: [], ronde: [] };
+const fautes = { participe: [], ronde: [], rang: [] };
 for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js'))) {
   fs.readFileSync(path.join(JS, f), 'utf8').split('\n').forEach((l, i) => {
     const ou = `${f}:${i + 1}`;
     const m = /\? '(s|x)' : ''\}\s+([a-zàâéèêîôûç]+(?:és|ées))\b/.exec(l);
     if (m) fautes.participe.push(`${ou} « ${m[2]} »`);
     if (/\b(au|du) \$\{[^}]*nomRonde/.test(l)) fautes.ronde.push(ou);
+    // « 1e de la ligue » (la revue du 82-0) : un rang tiré d'une variable s'écrit « 1re » ou « 1er » au premier.
+    if (/\$\{\w+\}e (de la ligue|sur \$\{)/.test(l)) fautes.rang.push(ou);
   });
 }
 exiger('1. aucun participe resté au pluriel derrière un nom qui s\'accorde au nombre', fautes.participe.length === 0, fautes.participe.slice(0, 4).join(' ; ') || 'aucun');
+exiger('1. aucun rang en « ${n}e » qui écrirait « 1e de la ligue »', fautes.rang.length === 0, fautes.rang.join(' ; ') || 'aucun');
 exiger('1. aucune ronde collée à « au » ou « du » (« au demi-finales »)', fautes.ronde.length === 0, fautes.ronde.join(' ; ') || 'aucune');
 
 /* 2. Les causes, rendues : un tir aux sujets au masculin et au pluriel, une saison avec les badges qui étouffent un trio. */

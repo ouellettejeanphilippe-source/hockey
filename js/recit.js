@@ -189,8 +189,8 @@ export function conseilDuBilan(r, you, teams = [], calendrier = []) {
   const rGF = n > 1 ? rangDans(teams, you, 'GF', false) : 0;
   const rGA = n > 1 ? rangDans(teams, you, 'GA', true) : 0;
   // Une bonne saison portée par un côté de la glace se dit comme une force, pas comme un reproche.
-  if (r.W >= 41 && rGF && rGF <= 3) return `Ton attaque a marqué ${r.GF} buts, ${rGF}e de la ligue : c'est elle qui a porté ta saison.`;
-  if (r.W >= 41 && rGA && rGA <= 3) return `Ta défense n'a accordé que ${r.GA} buts, ${rGA}e de la ligue : c'est elle qui a porté ta saison.`;
+  if (r.W >= 41 && rGF && rGF <= 3) return `Ton attaque a marqué ${r.GF} buts, ${rGF === 1 ? '1re' : `${rGF}e`} de la ligue : c'est elle qui a porté ta saison.`;
+  if (r.W >= 41 && rGA && rGA <= 3) return `Ta défense n'a accordé que ${r.GA} buts, ${rGA === 1 ? '1re' : `${rGA}e`} de la ligue : c'est elle qui a porté ta saison.`;
   /*
    * Le trio qui a coûté le plus de buts, parmi ceux qui ont assez tiré pour qu'on le juge : ses buts sous ce qu'un trio de la ligue AU MÊME RANG
    * aurait marqué sur ses tirs (la revue du 82-0, 21 déc. 2026). Le plus bas % tout court nommait le 3e trio 23 saisons sur 32, même quand il
@@ -201,8 +201,8 @@ export function conseilDuBilan(r, you, teams = [], calendrier = []) {
   const pire = moi.map((x, u) => ({ ...x, u, manque: ligue[u].t ? (x.t * ligue[u].b) / ligue[u].t - x.b : 0 }))
     .filter(x => x.t >= 30 && x.u < 3 && ligue[x.u].t > x.t && x.manque >= 1).sort((a, b) => b.manque - a.manque)[0];
   if (r.W >= 41 && pire) return `Ton ${NOMS[pire.u]} trio a marqué ${pire.b} but${pire.b > 1 ? 's' : ''} en ${pire.t} tirs à forces égales, ${Math.round(pire.manque)} de moins qu'un ${NOMS[pire.u]} trio de la ligue sur autant de tirs : c'est là que ça se joue.`;
-  if (rGA && rGA >= rGF) return `Ta défense a accordé ${r.GA} buts, ${rGA}e de la ligue sur ${n} : c'est là que ça se joue.`;
-  if (rGF) return `Ton attaque a marqué ${r.GF} buts, ${rGF}e de la ligue sur ${n} : c'est là que ça se joue.`;
+  if (rGA && rGA >= rGF) return `Ta défense a accordé ${r.GA} buts, ${rGA === 1 ? '1re' : `${rGA}e`} de la ligue sur ${n} : c'est là que ça se joue.`;
+  if (rGF) return `Ton attaque a marqué ${r.GF} buts, ${rGF === 1 ? '1re' : `${rGF}e`} de la ligue sur ${n} : c'est là que ça se joue.`;
   return r.W >= 41 ? 'Saison au-dessus de la moyenne.' : 'Une saison sous la moyenne.';
 }
 
