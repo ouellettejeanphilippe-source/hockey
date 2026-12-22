@@ -68,6 +68,7 @@ name: Vérifier
 #                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
+#   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
@@ -369,6 +370,12 @@ jobs:
       # débrancher. Une quinzaine de secondes. La règle seule (`check_synchro`) est dans `tout.mjs`.
       - name: La sauvegarde d'un appareil à l'autre
         run: node scripts/essai_synchro.mjs http://localhost:8000
+
+      # Les parties ne naissent pas toutes seules (la revue du 21 déc. 2026) : quatre « Commencer » de Sur table sans piger
+      # ne laissent aucune partie au menu ; le résumé compte tes cases, pas le renfort ; rechargé en plein match rapide, le
+      # menu ; le tirage du départ du Rogue se garde. Une minute.
+      - name: Les parties ne naissent pas toutes seules
+        run: node scripts/essai_parties.mjs http://localhost:8000
 
       # Chaque toucher compte (Sur glace au téléphone, 19 déc. 2026 ; JP : *les contrôles register pas toujours*) : des
       # touchers courts (la même image, 16 ms, 30 ms), à côté d'un rond, un deuxième doigt, aux boutons et à une main ; chaque
