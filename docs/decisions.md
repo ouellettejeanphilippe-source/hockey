@@ -5523,7 +5523,7 @@ Les juges :
 
 **L'ordre** : la foule ; trois maquettes d'un habillage télé, JP en choisit une ; le tableau et le but ; la télé ; les écrans autour. Rien ne copie une chaîne, la LNH ni NHL 94. Rien de neuf ne couvre la glace quand la rondelle est vivante, et rien ne change au moteur.
 
-**La foule (4.295.0).** Elle vit dans un module à elle, js/glace-foule.js, pur : l'écran le peint, `check_foule` le juge.
+**La foule (4.301.0).** Elle vit dans un module à elle, js/glace-foule.js, pur : l'écran le peint, `check_foule` le juge.
 
 - **Qui est là** : environ 80 % aux locaux, leur couleur et, pour le tiers d'entre eux, leur seconde ; les visiteurs dans une seule poche, un coin (avant : 25 % de visiteurs, semés partout, et 57 % de locaux) ; quelques neutres. Les sièges prennent la teinte des locaux. Quand les deux couleurs se ressemblent (Détroit chez Montréal), la poche porte la seconde couleur des visiteurs, sinon leur blanc : le premier choix à plus de 0,13 d'écart (OKLab) de celle des locaux.
 - **Ce qu'elle fait** : debout, les bras en l'air, au but des locaux ; au but des visiteurs, assise et sans un geste, leur poche seule debout (la décision du 21 déc. tient) ; à la fin d'un match serré (un but d'écart au plus, au bout de la 3e, en prolongation ou aux tirs de barrage), les trois cinquièmes des locaux se lèvent ; en séries, des serviettes aux arrêts et à la fête, de la couleur pâle du club, ou crème ourlée de sa couleur s'il est tout en foncé.

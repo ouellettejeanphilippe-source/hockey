@@ -53,7 +53,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [ ] **Les modes, 4** : les séries et la saison courte (10, 20 ou 82 matchs), les autres matchs simulés par `js/sim.js`.
 ## Sur glace, l'immersion (JP, 22 déc. : *foule principalement couleur domicile, logos dans gameclock, visage et nom lors de but, effets télé* ; *Interface plus télécast pour ce mode*)
 
-- [x] **La foule** (4.295.0) : aux couleurs des locaux, une poche de visiteurs, debout, figée ou tendue selon le match, les serviettes en séries, les flashs des photos — js/glace-foule.js, `check_foule`, `essai_glace_ecran`.
+- [x] **La foule** (4.301.0) : aux couleurs des locaux, une poche de visiteurs, debout, figée ou tendue selon le match, les serviettes en séries, les flashs des photos — js/glace-foule.js, `check_foule`, `essai_glace_ecran`.
 - [x] **Trois maquettes d'un habillage télé** (docs/glace-immersion.md) : JP prend le tableau de A et les menus de C, plus carrés ; la planche finale est faite, avec la vraie carte du joueur.
 - [ ] **Le tableau et le but** : les écussons au tableau, le bandeau du but (visage, nom, total, passeurs), les casquettes au tour du chapeau d'un local.
 - [ ] **La télé** : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés aux arrêts.

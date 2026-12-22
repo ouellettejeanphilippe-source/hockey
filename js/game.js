@@ -146,7 +146,10 @@ export const G = {
    * seule, js/table.js `PERIODES_ECLAIR`). Une préférence aussi : le tournoi
    * le fixe à son tirage et le garde ; l'exhibition le lit à chaque match.
    */
-  formatTable: 'COMPLET',  // COMPLET | ECLAIR
+  // ÉCLAIR PAR DÉFAUT (JP, 21 déc. 2026, sur carte : *Éclair par défaut*) : une période par match au tournoi ; Complet
+  // au choix, et le choix se garde (ormatTableChoisi : une préférence d'avant, jamais touchée, ne compte pas).
+  formatTable: 'ECLAIR',  // ECLAIR | COMPLET
+  formatTableChoisi: false,
   /*
    * LE MODE BONUS. JP : *mode bonus genre blood bowl, fft et autres jeux de
    * sport de table*. Ce réglage ne touche PAS au repêchage : les 23 cases, le
@@ -638,7 +641,7 @@ export function saveOpts() {
   try {
     localStorage.setItem('cap82_opts', JSON.stringify({
       statsProrata: G.statsProrata, salaryMode: G.salaryMode, mode: G.mode, epoque: G.epoque,
-      repechage: G.repechage, franchise: G.franchise, palette: G.palette, bonus: G.bonus, sons: G.sons, pleinEcran: G.pleinEcran, niveauTable: G.niveauTable, formatTable: G.formatTable,
+      repechage: G.repechage, franchise: G.franchise, palette: G.palette, bonus: G.bonus, sons: G.sons, pleinEcran: G.pleinEcran, niveauTable: G.niveauTable, formatTable: G.formatTable, formatTableChoisi: G.formatTableChoisi,
       onlyFit: G.onlyFit, sortBy: G.sortBy, poolView: G.poolView,
     }));
   } catch { /* ignore */ }
@@ -656,7 +659,8 @@ function loadOpts() {
     if (typeof o.sons === 'boolean') G.sons = o.sons;
     if (typeof o.pleinEcran === 'boolean') G.pleinEcran = o.pleinEcran;
     if (o.niveauTable === 'RECRUE' || o.niveauTable === 'PRO') G.niveauTable = o.niveauTable;
-    if (o.formatTable === 'COMPLET' || o.formatTable === 'ECLAIR') G.formatTable = o.formatTable;
+    // Le format sauvé ne compte que s'il a été CHOISI : avant le 21 déc., Complet s'écrivait d'office à chaque sauvegarde.
+    if (o.formatTableChoisi && (o.formatTable === 'COMPLET' || o.formatTable === 'ECLAIR')) { G.formatTable = o.formatTable; G.formatTableChoisi = true; }
     // Un mode disparu (l'ancien « Par unité ») retombe sur le classique.
     if (o.mode && MODES[o.mode]) G.mode = o.mode;
     // Les saisons ne sont pas encore chargées ici : `boot` vérifie après.
@@ -1632,7 +1636,7 @@ export function setOption(key, val) {
   else if (key === 'sons') { G.sons = val === 'on'; activerSons(G.sons); }
   else if (key === 'pleinEcran') { G.pleinEcran = val === 'on'; pleinEcran(G.pleinEcran, true); }
   else if (key === 'niveauTable') G.niveauTable = val === 'PRO' ? 'PRO' : 'RECRUE';
-  else if (key === 'formatTable') G.formatTable = val === 'ECLAIR' ? 'ECLAIR' : 'COMPLET';
+  else if (key === 'formatTable') { G.formatTable = val === 'COMPLET' ? 'COMPLET' : 'ECLAIR'; G.formatTableChoisi = true; }
   else if (key === 'stats') G.statsProrata = val === 'prorata';
   else if (key === 'salary') G.salaryMode = val;
   else if (key === 'onlyFit') G.onlyFit = val === 'on';
