@@ -274,7 +274,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     [`${RUN.JETONS_PAR_MEDAILLE} jetons qui restent en caisse valent une médaille`, 'la caisse en médailles'],
     [`une victoire paie de ${RUN.JETONS_DU_MATCH[0]} à ${RUN.JETONS_DU_MATCH[1]} jetons selon le rang du club, une affiche de ${RUN.JETONS_DE_L_AFFICHE[0]} à ${RUN.JETONS_DE_L_AFFICHE[1]}, le rival ${RUN.JETONS_DU_RIVAL} ; une défaite ${RUN.JETONS_PERDU[0]}, une défaite en prolongation ${RUN.JETONS_PERDU[1]}`, 'les jetons d\'un match'],
     [`${RUN.PRIME_DU_QUART} jetons au plus par quart`, 'le plafond de la règle du coach'],
-    [`dans un gros match, ${GALONS.CHAPEAU} buts, ${GALONS.GRAND_SOIR} points, un jeu blanc ou ${GALONS.MUR} arrêts dans une victoire ; sur la saison, ${GALONS.BUTS} buts et ${GALONS.POINTS} points`, 'les galons'],
+    [`dans un gros match, ${GALONS.CHAPEAU} buts du même joueur, ${GALONS.GRAND_SOIR} points ; gagné, un jeu blanc de ${GALONS.JEU_BLANC} arrêts ou plus, ou ${GALONS.MUR} arrêts ; sur la saison, ${GALONS.BUTS} buts, ${GALONS.POINTS} points`, 'les galons'],
     [`de ${recompenseDeLElite(0.99)} à ${recompenseDeLElite(0.01)} jetons`, 'la récompense d\'une élite'],
     [`${{ 0.5: 'la moitié' }[PART_PERDUE] || '?'} de cette somme en moins et ton club sonné ${SONNES_ELITE} matchs`, 'l\'élite perdue'],
     [`les ${RUN.LIGUE.PLACES} premiers du classement, quatre rondes en ${RUN.SERIE} de ${2 * RUN.SERIE - 1}`, 'les vraies séries'],

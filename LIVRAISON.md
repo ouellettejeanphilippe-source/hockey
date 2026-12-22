@@ -29,6 +29,10 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [x] `check_metiers` et `mesure_main` : deux juges à graine fixe ; JP (19 déc., (A)) : sur plusieurs runs, aux mêmes bornes (#586).
 - [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 déc. : la force des cartes repart à zéro, le Contrôle reste) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent, et de combien une saison est ratée, dans les deux Rogues — `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
 
+## Les galons plus rares (JP, 22 déc. 2026)
+
+- [x] **Le chapeau à 4 buts du même joueur, le jeu blanc à 30 arrêts ou plus** (4.296.0) : en bêta 70 % et 40 % des runs, la borne verte ; La saison 13 % et 45 %, 4,4 gravures par run.
+
 ## La revue jouée du Rogue à cartes (21 déc. 2026)
 
 - [x] **Les bogues** : un seul chiffre au repêchage, la phase de l'arrêt qui ne prend plus les mots de La mise en jeu, le titre des tirs de barrage, « TOI », les invites vraies, le rang d'une victoire, les textes, la cédule, le nombre de cartes d'une pochette — `check_revue_jouee` (13 rouges sur `main`).

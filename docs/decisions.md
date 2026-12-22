@@ -5516,3 +5516,18 @@ Les juges :
 **Le chapeau : « Attendre les chiffres ».** Rien ne se code. Le tableau des galons (le chapeau à 4 buts, le chapeau seulement en séries, le jeu blanc) revient à JP.
 
 **La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
+
+## Le chapeau à quatre buts, le jeu blanc à trente arrêts (22 déc. 2026, JP sur carte)
+
+À cartes, deux galons ne disaient plus rien : le chapeau se gravait dans 96 % des runs du malin et le jeu blanc dans 88 % (256 graines ; la borne est 85 % au plus). JP, devant le tableau des pistes : le chapeau demande **« Quatre buts »** (70 % des runs), le jeu blanc **« Un jeu blanc de 30 arrêts »** (40 %), pas « en séries seulement ». Les deux restent dans un gros match, et le jeu blanc dans une victoire.
+
+Ce qui ne bouge pas : la borne (4 à 14 gravures par run, chaque sorte dans 5 à 85 % des runs) ; les galons déjà gravés, qui restent sur les cartes et se relisent (« 3 buts dans un match ») ; le jeu, puisque les runs mesurées sont identiques avant et après. La saison sans cartes partage ces galons : un galon est un galon, et sa borne reste verte.
+
+| 256 graines du malin | gravures par run (4 à 14) | chapeau | jeu blanc | les autres (inchangés) |
+|---|---|---|---|---|
+| bêta, avant | 9,9 | 96 % ✗ | 88 % ✗ | grandMatch 82 %, centPoints 79 %, cinquanteButs 78 %, mur 45 %, bourreau 43 % |
+| **bêta, après** | **7,8** | **70 %** | **40 %** | les mêmes : borne verte |
+| La saison, avant | 5,8 | 61 % | 71 % | centPoints 52 %, cinquanteButs 50 %, mur 43 %, grandMatch 39 %, bourreau 33 % |
+| **La saison, après** | **4,4** | **13 %** | **45 %** | les mêmes : borne verte, à 0,4 gravure du plancher |
+
+À surveiller : La saison sans cartes tombe à 4,4 gravures par run, pour un plancher de 4. Écarté : le jeu blanc en séries seulement (57 %), parce que JP veut l'exploit d'un soir, pas d'une ronde.
