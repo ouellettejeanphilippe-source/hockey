@@ -674,7 +674,7 @@ export function renderDash() {
     : `Les ${totalCases()} cases sont comblées.`;
   const budgetTitle = left === 0
     ? (rem >= 0 ? `Masse salariale : ${money(capUsed())}, sous le plafond de ${money(plafondDeJauge())}.` : `Tu dépasses le plafond de ${money(-rem)} : retire un joueur.`)
-    : `Le maximum que tu peux mettre sur ce joueur-ci en gardant de quoi combler les ${left - 1} case${left - 1 > 1 ? 's' : ''} suivantes au salaire plancher de ${money(MIN_SAL)}. Il te reste ${money(rem)} pour ${left} cases.`;
+    : `Le maximum que tu peux mettre sur ce joueur-ci en gardant de quoi combler ${left - 1 > 1 ? `les ${left - 1} cases suivantes` : 'la case suivante'} au salaire plancher de ${money(MIN_SAL)}. Il te reste ${money(rem)} pour ${left} case${left > 1 ? 's' : ''}.`;
   const poolTitle = `${safe} joueur${safe > 1 ? 's' : ''} de ${MODE().loto ? 'cette main' : 'ce vestiaire'} tiennent dans le budget du prochain choix, ${affordable} sous le plafond restant, ${pool.length} au total.`
     + (MODE().loto ? ` Relances : ${G.relances}.` : ` Relances : ${G.left.season} année${G.left.season > 1 ? 's' : ''}, ${G.left.team} équipe${G.left.team > 1 ? 's' : ''}, ${G.left.pass} passe${G.left.pass > 1 ? 's' : ''}.`);
 
@@ -684,8 +684,8 @@ export function renderDash() {
       <div class="dash-big sm">${need ? esc(slotShort(need)) : 'Complet'}</div>
     </div>
     <div class="dash-card" title="${esc(budgetTitle)}">
-      <h3>Ce choix</h3>
-      <div class="dash-big ${budgetCls}">${left ? money(Math.max(0, maxPick)) : money(rem)}</div>
+      <h3>${left ? 'Ce choix' : 'Il reste'}</h3>
+      <div class="dash-big ${budgetCls}">${left ? money(Math.max(0, maxPick)) : money(rem)}${left ? '<span class="dash-unit">au plus</span>' : ''}</div>
     </div>
     <div class="dash-card" title="${esc(poolTitle)}">
       <h3>${MODE().loto ? '<span class="h3-long">Cette </span>main' : '<span class="h3-long">Ce </span>vestiaire'}</h3>

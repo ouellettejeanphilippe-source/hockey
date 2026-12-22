@@ -4675,6 +4675,15 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .result:has(> .result-pane[data-volet="bilan"][hidden]) .result-actions .btn { min-height: 40px; }
 /* Les chapitres du Bilan : la barre de l'alignement, collée en haut du volet. */
 .bl-sauts { top: 0; margin: var(--esp-3) calc(-1 * var(--esp-3)) 0; padding-inline: var(--esp-3); }
+/* Le fond collé vit sur un conteneur : le fondu de la barre (un masque) rendrait sinon son fond transparent, et le volet transparaîtrait. */
+.bl-sauts-fond { position: sticky; top: 0; z-index: 2; margin: var(--esp-3) calc(-1 * var(--esp-3)) 0; background: var(--fond-1); border-bottom: 1px solid var(--filet); }
+.bl-sauts-fond > .bl-sauts { position: static; margin: 0; background: none; border-bottom: 0; }
+/* Sept chapitres ne tiennent pas à 390 px : la barre défile, et le montre (la revue du 82-0, 21 déc. 2026 : « Ton im… » coupé) — un fondu du côté
+   où il en reste, et le chapitre qu'on lit allumé, ramené à l'écran (js/bilan.js, `suivreLesChapitres`). */
+.bl-sauts.plus-d { -webkit-mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); }
+.bl-sauts.plus-g { -webkit-mask-image: linear-gradient(to left, black calc(100% - 40px), transparent); mask-image: linear-gradient(to left, black calc(100% - 40px), transparent); }
+.bl-sauts.plus-g.plus-d { -webkit-mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent); }
+.bl-sauts .aln-saut[aria-current="true"] { color: var(--encre); border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 18%, var(--fond-2)); }
 [data-bl] { scroll-margin-top: 60px; }
 .bl-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
 @media (min-width: 600px) { .bl-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -5217,7 +5226,19 @@ body.sur-glace { overflow: hidden; }
 .sg-bas-menu { display: flex; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-top: 1px solid var(--filet); background: var(--fond-1); }
 .sg-bas-menu .btn { flex: 1 1 0; min-height: 52px; margin: 0; }
 .sg-bas-menu .go { flex-grow: 1.6; }
-.sg-bas-menu .sg-de { flex: 0 0 72px; font-size: var(--t-5); }
+/* LE DÉ ET SES VERROUS (21 déc. 2026, JP) : un dé au coin de chaque plaque, trois verrous sous chaque saison (le cadenas
+   sur ce qui est tenu), la rangée des deux (le côté, le dé des deux, même année). Chaque cible fait 44 px. */
+.sg-de-club { position: absolute; right: 0; bottom: 4px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: none; color: inherit; opacity: 0.85; }
+.sg-de-club:disabled { opacity: 0.3; }
+.sg-verrous { display: flex; gap: 4px; min-width: 0; }
+.sg-verrous .sg-verrou { flex: 1 1 auto; }
+.sg-verrou, .sg-de-rangee { min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); color: var(--encre-2); font: 700 var(--t-1)/1 var(--corps); letter-spacing: 0; }
+.sg-verrou span, .sg-de-rangee span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-verrou.sg-clos, .sg-de-rangee.sg-clos { border-color: var(--encre); background: var(--encre); color: var(--noir); }
+.sg-de-rangee:disabled { opacity: 0.4; }
+.sg-des { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--esp-2); }
+.sg-accueil[data-pas="clubs"] .sg-duel-ligne { height: 28px; }
+.sg-tete .sg-entrainement { min-height: 44px; }
 .sg-bas-menu .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
 .sg-accueil :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 /* Les clubs face à face : la plaque à la couleur du club, son écusson, son OV ; gauche-droite le change. */
@@ -5251,7 +5272,7 @@ body.sur-glace { overflow: hidden; }
 .sg-strat { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) 10px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
 .sg-strat-t { font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--encre-3); }
 .sg-strat-v { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font: 800 var(--t-4)/1 var(--display); text-transform: uppercase; }
-.sg-strat-v .sg-fleche { width: 36px; color: var(--encre-3); }
+.sg-strat-v .sg-fleche { width: 44px; color: var(--encre-3); }
 .sg-strat small { font-size: var(--t-1); color: var(--encre-2); }
 /* Les trios : une tuile par joueur, son poste, son OV, son nom, les trois cotes de son poste ; touchée, elle s'allume. */
 .sg-segs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--r-2); background: var(--fond-1); }
@@ -6462,13 +6483,17 @@ button.rn-carte-p { cursor: pointer; }
 .t-jeton.t-sans-souffle::after { border-top-color: var(--mauvais); border-right-color: var(--mauvais); }
 .t-piece.etourdi { opacity: 0.4; transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))) rotate(80deg); }
 .t-piece.jouee { filter: grayscale(0.9); opacity: 0.55; }   /* V37 : elle a joué ce tour-ci */
-.t-rondelle { position: absolute; right: -2px; bottom: -2px; width: clamp(7px, calc(var(--tcell) * 0.3), 12px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); z-index: 1; }
+/* Le visiteur, quand les deux clubs se ressemblent : un contour en tirets, une forme et pas une couleur (la revue du 21 déc.). */
+.t-camps-proches .t-jeton.sienne { outline: 2px dashed var(--glace-encre); outline-offset: 2px; }
+/* La rondelle se voit en vue entière (la revue du 21 déc. : « un point ») : 11 px au moins, la moitié de plus qu'avant. */
+.t-rondelle { position: absolute; right: -3px; bottom: -3px; width: clamp(11px, calc(var(--tcell) * 0.42), 15px); aspect-ratio: 1; border-radius: 50%; background: var(--glace-encre); box-shadow: 0 0 0 1px var(--blanc), 0 0 0 2px var(--or); z-index: 1; }
 
 /* ---- LE PANNEAU SOUS LA GLACE : la porte du banc (V37, tranche 2 ; docs/maquettes/v37-tour-a.html) ---- */
 .t-panneau { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 8px; border-top: 1px solid var(--filet-2); flex: none; }
 /* La ligne : deux lignes réservées, pour que la glace ne saute pas d'un geste à l'autre. */
 .t-ligne { display: flex; flex-direction: column; gap: 1px; min-height: 38px; padding: 0 4px; }
-.t-ligne b { font: 800 var(--t-3)/1.25 var(--display); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Deux lignes au plus, jamais coupée au milieu d'un mot : le dé décomposé et la phrase du tour adverse (la revue du 21 déc.). */
+.t-ligne b { font: 800 var(--t-3)/1.25 var(--display); letter-spacing: 0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .t-ligne span { font-size: var(--t-2); line-height: 1.3; color: var(--encre-2); }
 .t-ligne.ton-or b { color: var(--or); }
 .t-ligne.ton-chaud b { color: var(--bon); }
@@ -6488,6 +6513,8 @@ button.t-tuile { cursor: pointer; }
 .t-tuile.etat-ajouer i { color: var(--bon); }
 .t-tuile.etat-joue, .t-tuile.etat-rien, .t-tuile.etat-sol { opacity: 0.55; }
 .t-tuile.etat-joue .t-visage, .t-tuile.etat-perdu .t-visage, .t-tuile.etat-sol .t-visage { filter: grayscale(1); }
+/* « a joué » se lit aussi sans couleur : un ✓ sur le visage (la revue du 21 déc.). */
+.t-tuile.etat-joue::after { content: '✓'; position: absolute; top: 3px; right: 5px; font: 800 var(--t-2)/1 var(--display); color: var(--encre); }
 .t-tuile.etat-enjeu { border-color: var(--mauvais); animation: t-enjeu 900ms ease-in-out 4 alternate; }
 .t-tuile.etat-enjeu i, .t-tuile.etat-perdu i { color: var(--mauvais); font-weight: 700; }
 .t-tuile.etat-perdu { border: 1px dashed var(--mauvais); opacity: 0.75; }
@@ -6715,6 +6742,10 @@ button.t-tuile { cursor: pointer; }
 .tr-p i { font-style: normal; display: block; font-size: var(--t-1); color: var(--mauvais); letter-spacing: 0.08em; }
 .tr-attente { color: var(--encre-3); font-size: var(--t-1); display: block; text-align: center; }
 .tr-note { font-size: var(--t-1); color: var(--encre-3); margin: 6px 0 0; }
+/* Ton parcours en une phrase, et l'enjeu du jour au hub (la revue du 21 déc.). */
+.tr-parcours { font-size: var(--t-2); line-height: 1.45; color: var(--encre); margin: 6px 0 0; }
+.hub-enjeu { font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); margin-top: 4px; }
+.hub-eclaireur { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--filet-2); }
 .tr-club { font-size: var(--t-1); color: var(--encre-2); padding-bottom: 6px; }
 /* Le classement du tournoi : ta rangée en or sourd, le trait de coupure des séries. */
 .tbl tr.coupure td { border-bottom: 2px solid var(--or); }

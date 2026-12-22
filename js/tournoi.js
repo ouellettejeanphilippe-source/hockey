@@ -146,6 +146,35 @@ function meneursDuTournoi(T) {
   };
 }
 
+/*
+ * TON PARCOURS EN UNE PHRASE (la revue du 21 déc. 2026) : le bilan donnait le
+ * champion et deux tableaux, et le joueur devait y chercher sa propre
+ * histoire. Une phrase la dit — ta place et ta fiche, où les séries t'ont
+ * arrêté et par qui, ton meilleur pointeur. Ta formation est l'indice 0.
+ * Rend du texte brut : l'écran l'échappe.
+ */
+export function parcoursDuTournoi(T) {
+  const rang = classement(T).findIndex(x => x.i === 0) + 1, f = T.fiches[0];
+  const score = mt => (mt.a === 0 ? `${mt.r.gfA}-${mt.r.gfB}` : `${mt.r.gfB}-${mt.r.gfA}`);
+  const adv = mt => T.clubs[mt.a === 0 ? mt.b : mt.a].nom;
+  const tes = T.series ? T.series.rondes.flat().filter(mt => mt.r && (mt.a === 0 || mt.b === 0)) : [];
+  const fin = tes[tes.length - 1];
+  const sortie = !tes.length ? 'hors des séries'
+    : T.champion === 0 ? `champion, ${score(fin)} en finale contre ${adv(fin)}`
+    : `battu ${score(fin)} en ${tes.length === 1 ? 'demi-finale' : 'finale'} par ${adv(fin)}`;
+  const par = new Map();
+  for (const mt of tousLesMatchs(T)) {
+    if (!mt.r || (mt.a !== 0 && mt.b !== 0)) continue;
+    for (const x of mt.r[mt.a === 0 ? 'A' : 'B'].marqueurs || []) {
+      const n = (x.p && x.p.n) || 'Rappel', e = par.get(n) || { n, b: 0, a: 0 };
+      e.b += x.buts; e.a += x.passes; par.set(n, e);
+    }
+  }
+  const top = [...par.values()].sort((x, y) => (y.b + y.a) - (x.b + x.a) || y.b - x.b)[0];
+  const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  return `Tu finis ${rang}${rang === 1 ? 'er' : 'e'} de la saison (${f.V}-${f.D}), ${sortie}${top ? ` ; ton meilleur, ${top.n}, ${pl(top.b, 'but')} et ${pl(top.a, 'passe')}` : ''}.`;
+}
+
 /**
  * Les séries : 1 contre 4, 2 contre 3, puis la finale. Match unique — c'est
  * ce qui rend les séries rapides, et c'est ce qui rend la première place
@@ -362,6 +391,31 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     if (!mt) { carte.innerHTML = `<div class="hub-carte-fin"><div class="hub-gros">Ton tournoi est fini.</div></div>`; return; }
     const adv = mt.a === MOI ? mt.b : mt.a;
     const quoi = T.series ? (T.series.ronde === 0 ? 'Demi-finale' : 'Finale') : `Journée ${mt.j + 1}`;
+    /*
+     * L'ENJEU ET L'ADVERSAIRE DU JOUR (la revue du 21 déc. 2026) : le hub ne
+     * disait que « Journée 2 · Toi contre Ottawa ». Il dit maintenant ce qui se
+     * joue — combien de clubs vont en séries, où tu es — et un rapport
+     * d'éclaireur, le même que celui des séries du 82-0 (js/saison.js,
+     * `bossHtml`) : sa fiche au tournoi, son meilleur pointeur, son gardien.
+     */
+    const cl = classement(T);
+    const rangDe = i => cl.findIndex(x => x.i === i) + 1;
+    const e = n => `${n}<sup>${n === 1 ? 'er' : 'e'}</sup>`;
+    const enjeu = T.series
+      ? (T.series.ronde === 0 ? 'Match unique : le gagnant va en finale, le perdant rentre.' : 'Match unique : le gagnant remporte le tournoi.')
+      : `Les ${EN_SERIES} premiers sur ${CLUBS} vont en séries${T.fiches[MOI].PJ ? ` · tu es ${e(rangDe(MOI))}` : ''}`;
+    const fa = T.fiches[adv];
+    const meneur = meneursDuTournoi(T).pointeurs.find(x => x.club === adv);
+    const ros = Object.values(T.clubs[adv].roster || {}).filter(p => p && p.p !== 'G');
+    const vedette = meneur ? `<b>${esc(meneur.nom)}</b> · ${meneur.B} B, ${meneur.A} A au tournoi`
+      : (() => { const p = ros.sort((x, y) => (y.pt || 0) - (x.pt || 0))[0]; return p ? `<b>${esc(p.n)}</b> · ${p.pt || 0} pts en saison` : ''; })();
+    const gar = equipeDeTable(T.clubs[adv].nom, T.clubs[adv].tag, T.clubs[adv].roster, 'B').gardien;
+    const eclaireur = `<div class="boss-eclaireur hub-eclaireur">
+        <div class="gl-k">Rapport d'éclaireur</div>
+        <div>📋 Au tournoi : ${fa.PJ ? `<b>${fa.V}-${fa.D}</b>, ${e(rangDe(adv))} · ${fa.BP} buts pour, ${fa.BC} contre` : 'pas encore joué'}</div>
+        ${vedette ? `<div>⭐ À surveiller : ${vedette}</div>` : ''}
+        ${gar ? `<div>🥅 Son gardien : <b>${esc(gar.n)}</b>${gar.sv ? ` · ${String(gar.sv.toFixed(3)).replace(/^0/, '')} en saison` : ''}</div>` : ''}
+      </div>`;
     carte.innerHTML = `
       <div class="hub-prochain">
         <div class="hub-quoi">${esc(quoi)}</div>
@@ -370,6 +424,8 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
           <span class="hub-vs">contre</span>
           <span class="hub-club">${logo(T.clubs[adv].tag, 26, T.clubs[adv])} ${esc(nomDe(adv))}</span>
         </div>
+        <div class="hub-enjeu">${enjeu}</div>
+        ${eclaireur}
       </div>`;
   }
 
@@ -476,7 +532,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
         ? table('Pointeurs', M.pointeurs, ['B', 'A', 'PTS'], x => [x.B, x.A, `<b>${x.B + x.A}</b>`])
           + table('Sans la rondelle', M.physiques, ['MÉ', 'Vols'], x => [x['MÉ'], x.vols])
           + table('Gardiens', M.gardiens, ['ARR', 'BA'], x => [`<b>${x.arrets}</b>`, x.alloues])
-          + `<p class="tr-note">Cumulé sur les ${M.matchs} match${M.matchs > 1 ? 's' : ''} joués, séries comprises.</p>`
+          + `<p class="tr-note">Cumulé sur ${M.matchs > 1 ? `les ${M.matchs} matchs joués` : 'le match joué'}, séries comprises.</p>`
         : '<p class="tr-note">Aucun match joué pour l\'instant.</p>';
       return;
     }
