@@ -126,19 +126,14 @@ borne('les passes réussies de l\'IA', T.B.passesOk / Math.max(1, T.B.passes), 0
 const voul = T.A.voulues + T.B.voulues, renv = T.A.voulRenv + T.B.voulRenv;
 borne('les joueurs renversés sans le bouton d\'élan (une collision de course), par match', m(T.A.renverses - T.A.voulRenv + T.B.renverses - T.B.voulRenv), 0, 0);
 borne('les échecs voulus qui renversent, les deux clubs (JP : environ 20 %)', renv / Math.max(1, voul), 0.12, 0.32);
-// LE SOUTIEN (21 déc. 2026, la revue au doigt), sur 40 matchs, avant → après les correctifs. Le fonceur : tes hors-jeu 1,85 → 1,6
-// par match, tes coéquipiers dans leur zone quand tu y portes 0,70 → 0,92, les passes que l'IA reçoit dans l'enclave 2,2 → 3,35.
-// Le patient (HUMAIN=patient) : tes coéquipiers dans la zone après 1 s de possession 0,84 → 1,56, après 2 s 1,04 → 2,05 ; les passes
-// que tu fais recevoir dans l'enclave 4,75 → 8,1 par match.
-const zoneApres = s => { const q = APRES.find(x => x.s === s); return q.dedans / Math.max(1, q.pas); };
+// LE SOUTIEN (21 déc. 2026, la revue au doigt ; JP : « Les échappées d'abord »), sur 80 matchs, main → cette version (le chasseur
+// retenu à la bleue, un deuxième avant dans l'enclave, les avants plus loin que le porteur ; ni les défenseurs à la bleue ni le trio
+// retenu sur la glace). Le fonceur : tes hors-jeu 1,85 → 1,7 par match, les passes que l'IA reçoit dans l'enclave 2,2 → 3,15. Le
+// patient (HUMAIN=patient) : les passes que tu fais recevoir dans l'enclave 4,75 → 5,85. Retirées, elles ne tenaient que par le trio
+// retenu : tes coéquipiers dans la zone quand tu portes (0,66, main 0,70), et après 1 et 2 s avec le patient (0,84 et 1,03, comme main) ;
+// tes hors-jeu (1,7 contre 1,85 sur 80 matchs, 2,2 sur les 10 par défaut : dans le bruit, la borne ne séparait pas de main).
 if (!IA && HUMAIN === 'fonceur') {
-  borne('le soutien : les hors-jeu de ton club, par match', m(T.A.horsjeu), 0, 2.2);
-  borne('le soutien : tes coéquipiers dans leur zone quand tu y portes la rondelle', ZONE.dedans / Math.max(1, ZONE.pas), 0.8, 4);
   borne('le soutien : les passes que l\'IA reçoit dans l\'enclave, par match', m(T.B.recuesEnclave), 2.6, 6);
 }
-if (!IA && HUMAIN === 'patient') {
-  borne('le soutien : tes coéquipiers dans leur zone, toi qui l\'y as depuis 1 s', zoneApres(1), 1.25, 4);
-  borne('le soutien : … depuis 2 s', zoneApres(2), 1.6, 4);
-  borne('le soutien : les passes que tu fais recevoir dans l\'enclave, par match', m(T.A.recuesEnclave), 6, 14);   // 7,6 à 8,1 sur 40 matchs, 6,5 sur les 10 par défaut
-}
+if (!IA && HUMAIN === 'patient') borne('le soutien : les passes que tu fais recevoir dans l\'enclave, par match', m(T.A.recuesEnclave), 5.2, 14);   // 5,65 et 6,0 sur deux fois 40 matchs
 verdict(`Sur glace - moins arcade (${IA ? 'IA contre IA' : 'avec un joueur simulé'})`);
