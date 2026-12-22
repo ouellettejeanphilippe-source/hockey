@@ -64,10 +64,13 @@ name: Vérifier
 #   essai_glisser   l'arrêt au doigt : un glissement sur la rangée ne choisit ni ne joue une carte
 #   essai_tour      l'écran du tour de Sur table (V37, la maquette A) : rien d'écrit sur la
 #                   glace, des cibles de 44 px au téléphone, le contact avant le dé
+#   essai_revue_table  ce que la revue de Sur table a vu en jouant (21 déc.) : le bon camp, la
+#                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
 #   essai_hors_reseau  sans réseau, le Rogue, Sur glace et Simulé ne coincent jamais ; rien du 82-0 avant le titre
 #   essai_ecrans    le titre couché et à la tablette, Sur glace étroit, la bande du repêchage, le retour sur table
+#   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
@@ -354,6 +357,12 @@ jobs:
       - name: L'écran du tour de Sur table
         run: node scripts/essai_tour.mjs http://localhost:8000
 
+      # Ce que la revue de Sur table a vu en jouant (21 déc. 2026, 390 × 844) : le tour qui finit dit le bon camp, la bataille
+      # armée ne peint pas les tuiles « en jeu », les pluriels et le « Continuer » de 44 px de la feuille, le verdict du contact,
+      # le repêchage sans nom ni bandeau coupé. Une demi-minute.
+      - name: Ce que la revue de Sur table a vu
+        run: node scripts/essai_revue_table.mjs http://localhost:8000
+
       # Le dos lisible (V36, tranche 2) : chaque carte du jeu et chaque adjoint offert, à 128 et à 150 px — rien sous 12 px, rien de coupé. Un quart de minute.
       - name: Le dos lisible, carte par carte
         run: node scripts/check_dos.mjs http://localhost:8000
@@ -373,6 +382,12 @@ jobs:
       # la bande du repêchage à 390 px, le retour d'Android dans un match sur table.
       - name: Les écrans de la revue tiennent
         run: node scripts/essai_ecrans.mjs http://localhost:8000
+
+      # Les parties ne naissent pas toutes seules (la revue du 21 déc. 2026) : quatre « Commencer » de Sur table sans piger
+      # ne laissent aucune partie au menu ; le résumé compte tes cases, pas le renfort ; rechargé en plein match rapide, le
+      # menu ; le tirage du départ du Rogue se garde. Une minute.
+      - name: Les parties ne naissent pas toutes seules
+        run: node scripts/essai_parties.mjs http://localhost:8000
 
       # Chaque toucher compte (Sur glace au téléphone, 19 déc. 2026 ; JP : *les contrôles register pas toujours*) : des
       # touchers courts (la même image, 16 ms, 30 ms), à côté d'un rond, un deuxième doigt, aux boutons et à une main ; chaque

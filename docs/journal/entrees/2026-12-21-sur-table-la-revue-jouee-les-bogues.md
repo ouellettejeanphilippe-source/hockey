@@ -1,0 +1,6 @@
+# 21 déc. 2026 - Sur table : ce que la revue jouée a trouvé, les bogues
+
+**Sur table, quand l'adversaire rate un harponnage ou une mise en échec, le fil dit « Le tour de NJD finit » (il disait « Ton tour finit ») ; une bataille armée ne peint plus tes autres tuiles en rouge « en jeu » (perdue, ton tour continue, comme la ligne le dit) ; la feuille dit « 1 lancer », « 1 mise en échec », « 1 revirement », et son « Continuer » fait 44 px ; une mise en échec réussie éclate « FRAPPÉ ! » (« ÉCHEC ! » en vert se lisait « raté ») ; au repêchage à 390 px, les noms et le bandeau (« À combler », « Ce choix », « Renfort ») se lisent en entier ; « Finir mon tour » ne finit que ton tour.**
+
+- js/table.js `dire` (le camp d'un raté qui finit le tour, `finTour`), `appliquerEchec`, `appliquerVol` ; js/plateau.js `texteDuFil`, `tuiles` (le pari de la case armée), la feuille, `VERDICTS.echec`, la garde de `.t-finir` ; style.css (`.t-feuille-suite`, `.dash-card` au téléphone, `.pcard:has(.pcard-axes)`).
+- Juges : `essai_revue_table` (neuf, dans `verifier.yml` : 8 vertes ; sur main, 7 rouges), `tout.mjs`, `check_mort`, `essai_tour`, `smoke_table`, `check_tour`, `check_regles`. Le compteur « Tour 3 / 14 » du critique était juste : sa capture t15-a montre son deuxième tour fini d'un toucher ; 4 733 tours rejoués au moteur, aucun saut. Version 4.246.0.

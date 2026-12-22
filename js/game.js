@@ -21,7 +21,7 @@
  * lui-même le brouillard de guerre dans les options.
  */
 
-import { REROLLS, MODES, batirLesClubs, joueurEquivalent, getPersonKey, casesDuMode, SLOTS, getPlayerKey, getPositionPenalty, positionsAvant, unitesIdeales, joueEnBas, getHiddenRatings, fits, badgesDe, MUTATIONS, autoRoster, createTeam, CASES_DE_BASE as CASES_ALIGNEMENT_DE_BASE, nouvelleGraine, simulate, ZONE_PEN_DESSUS, ZONE_PUISSANCE, fragiliteDe, FRAGILE_DES, matchsDeSaSaison } from './sim.js';
+import { REROLLS, MODES, butsAuClassement, batirLesClubs, joueurEquivalent, getPersonKey, casesDuMode, SLOTS, getPlayerKey, getPositionPenalty, positionsAvant, unitesIdeales, joueEnBas, getHiddenRatings, fits, badgesDe, MUTATIONS, autoRoster, createTeam, CASES_DE_BASE as CASES_ALIGNEMENT_DE_BASE, nouvelleGraine, simulate, ZONE_PEN_DESSUS, ZONE_PUISSANCE, fragiliteDe, FRAGILE_DES, matchsDeSaSaison } from './sim.js';
 import { coachDuJoueur } from './greffes.js';
 import { COACHS } from './coachs.js';
 import { lireMeta, solderLAncienRogue } from './rogue.js';
@@ -29,7 +29,7 @@ import { FRANCHISES, saisonsDeFranchise, codeDeFranchise } from './franchises.js
 import { IDENTITES, scoreIdentite } from './identites.js';
 import { state, loadIndex, cacheClear } from './data.js';
 import { plafondDe } from './banque.js';
-import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer } from './sauvegardes.js';
+import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer, partieActive, estVide, nettoyerLesFantomes } from './sauvegardes.js';
 import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, ecussonDe, fichiersDesEcussons, teamSeasonUrl } from './logos.js';
 import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z } from './util.js';
 import { getEraFactor, getEraSalary, getLineZone, nomDeFenetre, getArchetype } from './ratings.js';
@@ -598,8 +598,11 @@ function clearSave() { nouvellePartie(genreCourant()); }
  * réutilise au lieu d'en ajouter une vide.
  */
 function resumePartie() {
-  const signes = Object.values(G.roster || {}).filter(Boolean).length;
-  const total = casesDuMode(G.mode).length;
+  // Les cases que TU signes : le renfort de l'Express remplit les autres, et il se comptait (« 17/6 signés », une partie
+  // jamais touchée qui ne passait plus pour vierge ; la revue du 21 déc. 2026).
+  const cases = casesDuMode(G.mode);
+  const signes = cases.filter(s => G.roster && G.roster[s.i] && !G.roster[s.i]._renfort).length;
+  const total = cases.length;
   const L = G.ligue;
   let etape = `Repêchage · ${signes}/${total} signés`;
   // Un tournoi sur table qui a son champion est FINI (la revue du 21 déc. 2026 : le menu offrait encore « Continuer ») : le
@@ -1151,6 +1154,8 @@ async function boot() {
   });
   // S77 : l'ancienne sauvegarde unique devient la première partie de l'index.
   migrer();
+  // Les parties vides qu'un « Commencer » sans pige laissait derrière lui (avant le 21 déc. 2026) : jamais une vraie.
+  nettoyerLesFantomes();
   // V28 : l'ancien Rogue est parti. Une fois : ses runs en cours s'arrêtent et versent leurs médailles (js/rogue.js).
   const mot = motDesVieillesRuns();
   if (mot) setTimeout(() => toast(mot), 1500);
@@ -1190,9 +1195,13 @@ async function boot() {
      * continuer, un mode, une partie. Recharger la page pendant qu'on joue
      * reste un rechargement — on retombe dans la partie, pas au menu.
      */
-    let dejaVu = true;
-    try { dejaVu = sessionStorage.getItem('cap82_session') === '1'; } catch { /* stockage indisponible */ }
-    if (!dejaVu) {
+    let dejaVu = true, suite = null;
+    try { dejaVu = sessionStorage.getItem('cap82_session') === '1'; suite = sessionStorage.getItem('cap82_apres'); } catch { /* stockage indisponible */ }
+    // RECHARGER SANS RIEN À REPRENDRE (la revue du 21 déc. 2026 : rechargé en plein match rapide de Sur table, on tombait dans
+    // un repêchage Express jamais demandé) : la partie active est vide, ou il n'y en a pas, et aucun écran n'attend. Le menu,
+    // et aucune partie ne se crée.
+    const active = partieActive();
+    if (!dejaVu || (!suite && (!active || estVide(active)))) {
       $('boot').style.display = 'none';
       afficherMenu(contexteDuMenu({ vierge, enJeu: false }));
       return;
@@ -1886,7 +1895,8 @@ function ficheEtRang() {
   for (const m of L.calendrier.slice(0, jour).flat()) {
     const a = f.get(m.A), b = f.get(m.B);
     if (!a || !b) continue;
-    a.GF += m.gfA; a.GA += m.gfB; b.GF += m.gfB; b.GA += m.gfA;
+    const n = butsAuClassement(m);   // sans le but des tirs de barrage, comme le bilan
+    a.GF += n.A; a.GA += n.B; b.GF += n.B; b.GA += n.A;
     if (m.gfA > m.gfB) { a.W++; if (m.ot) b.OTL++; else b.L++; } else { b.W++; if (m.ot) a.OTL++; else a.L++; }
   }
   for (const x of f.values()) x.PTS = x.W * 2 + x.OTL;
