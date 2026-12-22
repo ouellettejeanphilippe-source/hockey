@@ -5549,6 +5549,34 @@ Les juges :
 
 **La carte** : `cartonDe` (js/repechage.js), le carton que partagent le vestiaire, la carte mini et la fiche, sans rien y changer. Elle ne porte aucune cote : la photo, le nom, la position, l'écusson, l'année et le ruban de sa vraie saison (Recrue, Étoile, Phénomène). Écartées : la rangée du vestiaire et la carte mini, qui ajoutent un salaire ; les fiches des cartes de Sur table, dont les nombres ne se jouent pas sur la glace. Édition de base pour tous : sur la glace, l'édition ne donne rien.
 
+## Sur glace : les boutons où tu les veux (22 déc. 2026, JP)
+
+JP : *boutons deplacables et peuvent changer d'action, redimensionnable*, avant les trois gestes dessinés du premier match.
+
+**Ce qui est livré** (4.309.0). Au doigt, aux boutons, l'écran « Placer les boutons » s'ouvre de Commandes à la pause et de l'avant-match (sous « Au doigt »), seulement sur un écran qu'on touche. Par-dessus le jeu figé, on glisse les quatre ronds (Passe, Tir, Échec, Changer) et l'anneau du manche. Toucher un rond le choisit : sa taille (− et +) et son action se règlent dans un panneau carré et plat. « Remettre comme avant » revient au losange ; « Terminé » garde. Le match reste figé dessous et aucun toucher n'y fait un geste. Le code est dans un module neuf, js/glace-boutons.js (dans `FICHIERS`) ; js/sur-glace.js n'y prend que l'import, la mémoire, la pose à chaque mesure de l'écran, l'anneau qui suit et les deux entrées. Le moteur n'est pas touché : l'empreinte des 60 matchs est la même.
+
+**L'action.** Un rond garde la paire de son action selon le contexte, comme avant (Tir sans la rondelle, c'est le Harpon ; Changer avec la rondelle, la Feinte ; à l'arrêt, le Trio). Changer l'action d'un rond échange les places et les tailles des deux actions : aucune action ne peut disparaître ni se doubler. Comme chaque action garde son rond, les leçons, les aides et les gestes dessinés à venir montrent le vrai rond, où il est, avec sa vraie action. La manette et le clavier ne changent pas.
+
+**Les limites.**
+- Un rond mesure de 44 à 120 px, par pas de 4 (72 d'origine).
+- Il reste dans l'écran, hors des zones sûres et de la bande du haut (la pause, le plein écran, le tableau).
+- Il ne va pas sur le radar (ses deux sens, puisqu'il tourne avec la caméra) ni sur la barre du nom en bas à gauche (la place d'un long nom). Ce sont les mêmes zones à l'avant-match et en jeu, pour qu'une disposition gardée de l'un vaille dans l'autre.
+- Deux ronds, ou un rond et l'anneau, restent à 4 px l'un de l'autre.
+- Lâché où il ne peut pas être, le rond va à la place libre la plus proche (à 80 px au plus), sinon il revient d'où il partait. Grandi sur un voisin ou hors de l'écran, il ne grandit pas.
+
+**La mémoire.** Une disposition pour l'écran debout, une pour l'écran couché, gardées à part dans l'affiche (`boutons.debout`, `boutons.couche`). Les centres sont en part de l'écran, les tailles en px. Une valeur abîmée ramène l'origine, sans erreur. Sans réglage, rien ne change à l'écran : la feuille de style pose le losange comme avant. « Terminé » sur une disposition pareille à l'origine ne garde rien.
+
+**Choisi à la place de JP** (à redire si ce n'est pas ça) :
+- Une disposition qui ne tient pas dans un autre écran (un téléphone plus petit, un rond qui tomberait sur le radar) y laisse le losange d'origine. Elle reste gardée et revient sur l'écran où elle tient.
+- L'anneau se place, mais le manche part encore de là où le pouce se pose, partout où ce n'est pas près d'un rond. L'anneau dit où il attend, comme avant.
+- À La télé, la glace s'arrête avant les ronds tant qu'ils sont tous dans la partie droite de l'écran. Un rond posé sur la glace lui rend toute la largeur.
+- De l'avant-match, sans match dessous, l'écran se pose sur un fond plat plutôt que sur une glace dessinée.
+- Échap ferme et garde.
+- Le style est sobre et carré, dans l'esprit de « C. Le chandail » (des panneaux plats, des filets fins) ; l'habillage final viendra avec cet agent.
+
+**Pas fait, à demander à JP : les deux contextes séparément.** Donner à un même rond une action avec la rondelle et une autre sans elle se ferait (une table par contexte plutôt qu'un échange de places), mais l'écran demanderait une deuxième rangée d'actions. Surtout, un Tir tenu dont le contexte change en cours d'appui (la rondelle arrive pendant le harpon) deviendrait ambigu. Le reste en attend sa réponse.
+
+**Les preuves.** `essai_glace_boutons` (neuf, dans `verifier.yml`) envoie de vrais touchers au protocole de l'appareil, à 390 × 844 puis 844 × 390. Rouge sur main (« Placer les boutons » n'existe pas), vert après : 22 vérifications. Il couvre le glisser, la taille et sa borne de 44 px, l'échange, les limites (un autre rond, hors de l'écran, la pause, le radar, la barre du nom), le match figé, la rotation, le rechargement, une valeur abîmée, et un toucher sur le rond Tir déplacé puis réassigné qui fait son geste. Sur cette machine, un rouge sur l'échange en huit passages, pas reproduit ; l'essai dit ce qu'il y avait sous le doigt, pour qu'un rouge s'explique seul.
 **Le but (4.307.0) : JP a tranché sur carte, le 22 déc.** Devant la planche finale : « Oui, code-la ». Pour la place de la carte dans l'arrêt : « Reprise plus courte ». La reprise passe de 11,5 s à 8 s (3,2 s de jeu au ralenti, qui finissent sur le but) et la carte prend les 3,5 s libérées : l'arrêt ne s'allonge pas, et un toucher passe la carte et la reprise d'un coup. Écartées : allonger l'arrêt, montrer la carte par-dessus la reprise.
 
 - **L'image recule, rien ne la couvre** : l'écran du but est posé sous le canevas, qui rapetisse vers le coin du haut à gauche. Si le téléphone demande moins de mouvement, l'image saute au lieu de glisser.

@@ -77,6 +77,7 @@ name: Vérifier
 #   essai_ecrans    le titre couché et à la tablette, Sur glace étroit, la bande du repêchage, le retour sur table
 #   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
 #   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
+#   essai_glace_boutons Sur glace au téléphone : les boutons se placent, se redimensionnent, échangent leur action
 #   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
 #   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
 #   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
@@ -466,6 +467,10 @@ jobs:
       # geste fait son effet dans le moteur, ou son refus se sent. Quatre à cinq minutes.
       - name: Chaque toucher compte, Sur glace au doigt
         run: node scripts/essai_glace_doigt.mjs http://localhost:8000
+      # Les boutons où tu les veux (22 déc. 2026 ; JP : *boutons deplacables et peuvent changer d'action, redimensionnable*) :
+      # de vrais touchers placent, redimensionnent et échangent les ronds, debout et couché ; les limites tiennent. Trois minutes.
+      - name: Les boutons se placent, Sur glace au doigt
+        run: node scripts/essai_glace_boutons.mjs http://localhost:8000
 
       # Les sons de Sur glace au téléphone (19 déc. 2026 ; JP : *améliorer sfx*) : chaque coup rendu hors ligne, sa crête et sa
       # part d'énergie au-dessus de 300 Hz (ce qu'un haut-parleur de téléphone rend). Une quinzaine de secondes.
