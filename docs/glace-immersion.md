@@ -17,7 +17,40 @@ JP : *ajouter plus d'éléments qui renforcent l'immersion, genre foule principa
 | Entracte | une carte de statistiques et les buts | le sifflet, l'orgue | les écussons, les visages |
 | Fin | les écussons, le sommaire en onglets, les trois étoiles avec visages | | c'est l'écran le plus fini des huit |
 
-## Trois habillages, un seul à choisir
+## L'habillage retenu
+
+JP : *j'aime la gameclock de A, mais les menus de C avec le côté plus carré*.
+
+![L'habillage retenu](captures/glace-habillage/final.png)
+
+Le tableau de A pendant le jeu ; les menus de C, coins droits ; au but et à l'encadré, l'image recule et la vraie carte du joueur (`cartonDe`) se pose sur le noir. Les coins arrondis de la carte sont les siens.
+
+| Écran | Largeur de la carte | Son nom de famille, le plus petit de la planche |
+|---|---|---|
+| Le but, debout | 212 px | 18 px |
+| Le but, couché | 236 px | 20 px |
+| L'avant-match | 170 px | 15 px |
+| L'encadré | 150 px | 13 px |
+| Le sommaire, trois étoiles | 122 px | 10,6 px : trop petit, le nom est redit dessous à 18 px |
+
+Pendant le jeu, rien de l'habillage ne se touche et rien ne se place par rapport aux boutons au doigt : ils pourront être n'importe où, et ils passent par-dessus.
+
+### Le minutage proposé
+
+Au but, aujourd'hui : 2,5 s de célébration, la reprise (4,6 s de jeu au ralenti, 11,5 s à l'écran), puis 1 s avant la mise en jeu.
+
+| Moment | Durée |
+|---|---|
+| La célébration et la lumière, en plein écran, comme aujourd'hui | 2,5 s |
+| L'image recule doucement, la carte se lit, l'image revient | 0,4 + 2,7 + 0,4 = 3,5 s |
+| La reprise en grand : 3,2 s de jeu au lieu de 4,6 | 8 s |
+| La fin de l'arrêt, comme aujourd'hui | 1 s |
+
+Le total ne bouge pas : les 3,5 s de la carte sont prises au début de la reprise, et le match attend déjà pendant ce temps-là. Un toucher passe la carte et la reprise. Sans reprise (tirs de barrage), pas de carte.
+
+L'encadré, lui, ne tient pas partout : un gel, un hors-jeu ou un dégagement dure 1,2 s, trop court pour reculer, lire et revenir. Proposé : seulement au but refusé (2,5 s) et à la fin d'une période (3 s).
+
+## Les trois habillages montrés à JP
 
 Posés sur de vraies captures du jeu à 390 × 844 : San Jose 1992-93 chez Montréal 1976-77. La punition, le passeur du but et les mises en jeu de Lemaire sont des exemples. Les numéros de chandail ne sont pas dans nos données : aucun n'est montré.
 

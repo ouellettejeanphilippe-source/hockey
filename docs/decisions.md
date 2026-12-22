@@ -5531,3 +5531,9 @@ Les juges :
 - **Le prix** : chaque pose est peinte d'avance ; trois canevas d'écran au plus, comme avant (l'assise et les deux temps du moment), les autres poses attendent en petit.
 
 **Choisi à la place de JP** : la poche tient un coin, toujours le même côté de la glace ; la foule tendue ne bouge pas ; les serviettes ne s'agitent pas pendant le jeu, pour ne pas tirer l'œil de la rondelle. **Ce qui se voit peu** : debout, La 94 ne montre les gradins qu'aux bouts de la glace ; au centre, ni la foule ni les flashs ne sont à l'écran.
+
+**L'habillage : le choix de JP (22 déc.).** Devant les trois maquettes, d'abord : « A, mais que c'est la carte du joueur? ». Puis, ce qui remplace « A partout » : « j'aime la gameclock de A, mais les menus de C avec le côté plus carré ».
+
+**Notre lecture, pas ses mots** : « que ce soit la carte du joueur », donc la vraie carte du jeu là où A montrait une photo et un nom. Le tableau pendant le jeu est celui de A, tel quel. Les menus (avant-match, sommaire, entracte, pause) sont ceux de C, coins droits, écussons dans un carré, boutons et onglets en grille. Au but et à l'encadré, le mouvement de A (l'image recule, rien sur la glace), la carte, et l'habillage de C au carré. La planche : docs/captures/glace-habillage/final.png.
+
+**La carte** : `cartonDe` (js/repechage.js), le carton que partagent le vestiaire, la carte mini et la fiche, sans rien y changer. Elle ne porte aucune cote : la photo, le nom, la position, l'écusson, l'année et le ruban de sa vraie saison (Recrue, Étoile, Phénomène). Écartées : la rangée du vestiaire et la carte mini, qui ajoutent un salaire ; les fiches des cartes de Sur table, dont les nombres ne se jouent pas sur la glace. Édition de base pour tous : sur la glace, l'édition ne donne rien.
