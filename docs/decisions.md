@@ -5282,6 +5282,31 @@ Une revue jouée de Sur glace (un critique, cinq matchs au doigt) a posé trois 
 
 **L'ordre** : ce qui est prêt, le domicile, les leçons et les gestes dessinés, puis la série et la saison courte ; une PR prête chacun, avec captures 390 × 844, et ce qui n'a pas été joué à la main, dit.
 
+## Sur glace : le dé des deux, le dé de chaque club, ses verrous, et choisir son côté (21 déc. 2026, demandes de JP)
+
+JP : *« Sur glace possible de random les deux ou juste un et choisir side »*, puis *« Pouvoir bloquer année, club, décennie »*.
+
+**Avant** (4.252.0), un seul dé, en bas du pas des clubs (Y à la manette), et il ne tirait que l'adversaire. **Maintenant**, au pas des clubs :
+
+- **un dé au coin de chaque plaque**, pour n'en tirer qu'un en gardant l'autre ;
+- **le dé des deux** (« Les deux »), qui tire les deux clubs d'un coup ;
+- **« Côté »** : comme dans NHL 94, « Toi » passe à l'autre club sans qu'on rechoisisse les clubs. Ta stratégie, tes trios et tes verrous suivent le club. La bascule Domicile / Visiteur (#641) reste et vaut pour toi ;
+- **trois verrous sous chaque saison** : Année, Club, Décennie. Le cadenas se voit sur ce qui est tenu. Un toucher pose ou enlève le verrou, et il se garde d'un match à l'autre ;
+- **« Même année »** : les deux clubs dans une saison commune. C'est le match d'époque. Le dé des deux tire une saison commune, le dé d'un club tire dans la saison de l'autre, et la saison qui tourne d'un côté fait tourner l'autre.
+
+**Le tirage, honnête** : une saison au hasard parmi celles que les verrous laissent, chacune à chances égales (pas de poids par époque), puis un club au hasard parmi les clubs complets de cette saison, chacun à chances égales. Jamais le club-saison d'en face, et un dé change toujours quelque chose. Les verrous ne contraignent que le club qui les porte, au dé de ce club comme au dé des deux :
+
+- **l'année tenue** : un autre club de cette saison ;
+- **le club tenu** : une autre saison de cette franchise, sous le nom qu'elle portait (js/franchises.js). Les Nordiques de 1985 et l'Avalanche de 2001 sont une même franchise, comme les Golden Seals et les Barons. Un code hors des franchises reste lui-même. Tourner la saison d'un club suit aussi sa franchise : avant, Québec devenait le premier club de la liste en 1995-96 ; maintenant, c'est le Colorado ;
+- **la décennie tenue** : n'importe quel club de ces dix saisons (neuf dans les années 2000, sans le lock-out) ;
+- **l'année et la décennie** ne se tiennent pas ensemble : poser l'une enlève l'autre ;
+- **l'année et le club tenus** (ou le club et « même année ») : il n'y a rien à tirer. Le dé de ce club s'éteint et le dit.
+
+**Les touches.** Clavier : D tire le club où l'on est (sa plaque, sa saison, ses verrous), sinon les deux ; X change de côté. Manette : Y fait ce que fait D, X change de côté. Chaque pas tient sans défiler à 390 × 844, et chaque cible fait 44 px. Il a fallu grandir deux cibles qui ne les faisaient pas déjà : le bouton Entraînement (36 px de haut) et les flèches de la stratégie (36 px de large). Il a aussi fallu resserrer d'un cheveu les lignes du papillon (30 → 28 px).
+
+**« Side », le bout de glace qu'on attaque en première période** : faisable, mais pas en une ligne sûre. Il faut retourner les deux sens d'attaque, puis replacer la mise en jeu d'ouverture, que le moteur a déjà posée. C'est le terrain de l'agent de la physique et de celui des caméras (V39), et le réglage « Vers le haut » décide déjà comment on la voit. Pas codé : JP décide.
+
+Juges : `scripts/check_glace_des.mjs` (dans `tout.mjs` : les saisons que chaque verrou laisse, les franchises, le dé éteint) et `scripts/essai_glace_des.mjs` (dans un navigateur : la place, chaque dé, chaque verrou, le côté, « même année », les touches, la garde).
 ## Le 82-0 relu : le conseil du bilan, le format de chaque mode, le plafond qu'on ne montre plus (21 déc. 2026, une revue jouée)
 
 **Le cadre.** JP dit le 82-0 « fait » : un critique l'a rejoué à 390 × 844, et on n'a corrigé que des fautes et la lisibilité. Aucune règle ni aucun chiffre du moteur n'a changé.
