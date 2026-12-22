@@ -141,7 +141,7 @@ jobs:
           if [ "${{ github.event_name }}" != "pull_request" ]; then echo "rogue_seulement=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/touches.txt
           cat /tmp/touches.txt
-          if grep -qvE '^(docs/|\.claude/|[^/]+\.md$|js/(run[^/]*|rogue|pieces|histoires|version|arret)\.js$|sw\.js$|scripts/(check_(run|meta|scene|neuf|pouvoirs|moments_si|pareil|reprise)|essai_run|mesure_run|mesure_carriere)\.mjs$|scripts/lib/run_robot\.mjs$)' /tmp/touches.txt; then
+          if grep -qvE '^(docs/|\.claude/|[^/]+\.md$|js/(run[^/]*|rogue|pieces|histoires|version|arret)\.js$|sw\.js$|scripts/(check_(run|meta|scene|neuf|pouvoirs|moments_si|pareil|reprise|finir)|essai_run|essai_finir|mesure_run|mesure_carriere)\.mjs$|scripts/lib/run_robot\.mjs$)' /tmp/touches.txt; then
             echo "rogue_seulement=false" >> "$GITHUB_OUTPUT"
           else
             echo "rogue_seulement=true" >> "$GITHUB_OUTPUT"; echo "Le Rogue et les docs seulement : le moteur du 82-0 et Sur table ne se rejugent pas."
@@ -492,6 +492,17 @@ jobs:
       # médailles versées une fois. Trois minutes.
       - name: Une saison au doigt
         run: node scripts/essai_run.mjs http://localhost:8000
+
+      # Finir la saison (JP, 22 déc. 2026 : *comme « Simuler » chaque soir*) : de la mi-saison au bout, puis hors d'atteinte,
+      # le saut rend la sauvegarde des gestes de l'écran, octet pour octet, dans La saison et dans la bêta ; jamais offert
+      # quand une place reste possible. Cinq minutes.
+      - name: Finir la saison, le saut contre les gestes
+        run: GRAINES=2 node scripts/check_finir.mjs
+
+      # Au doigt, à 390 × 844 : la ligne du proprio absente puis présente, ce que le saut fera, « Retour », et le saut touché
+      # qui garde la sauvegarde que js/run.js rend. Trois minutes.
+      - name: Finir la saison, au doigt
+        run: node scripts/essai_finir.mjs http://localhost:8000
 
   # La saison du Rogue mesurée, seule sur son exécuteur et ses quatre cœurs (11 à 19 min).
   rogue-mesure:

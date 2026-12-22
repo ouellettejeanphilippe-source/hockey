@@ -11,6 +11,13 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 - [x] **Le palmarès ne garde que la première saison d'une équipe** ; une saison rejouée est dite « Rejouée, hors palmarès », les entrées d'avant restent « d'avant la règle », le partage dit la première — js/palmares.js, js/bilan.js ; `check_palmares`, le smoke.
 - [x] **« Ta vraie force » au bilan** (la moyenne sur 20 saisons en arrière-plan) — *abandonnée, décision du 21 déc. 2026 (JP : « On la laisse tomber ») : 38 s par saison au téléphone bridé 4×, 13 min pour 20 (docs/decisions.md).*
 
+## Les réponses de JP du 22 déc. 2026, sur carte (après la revue jouée du Rogue à cartes)
+
+- [x] **Finir la saison** (4.280.0 ; JP : *comme « Simuler » chaque soir*) : les séries hors d'atteinte, une ligne du proprio en tête de Ce soir mène au saut ; chaque soir qui reste se joue comme le bouton qui ne prend rien, le proprio compte, les jetons s'accumulent, les affiches posées se jouent — js/run.js `seriesPerdues`, `pasDuSaut`, `finirLaSaison` ; `check_finir`, `essai_finir`.
+- [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
+- [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
+- [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
+
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 
 Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
