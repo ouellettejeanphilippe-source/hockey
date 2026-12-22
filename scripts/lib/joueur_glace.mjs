@@ -10,15 +10,25 @@
  *   il chasse              sans elle, il court au porteur adverse ou à la rondelle, et s'élance en échec à `echec` m ;
  *   il ne se replie pas    il ne revient pas à son poste : c'est ce qu'un humain fait, et c'est ce que l'IA doit couvrir.
  *
+ * DEUX PROFILS (`profil`, le second argument ; les scripts le prennent de HUMAIN=patient) :
+ *
+ *   fonceur (le défaut)    ce qui précède : entré chez eux, il tire tout de suite (0,67 s dans leur zone, en médiane) ;
+ *   patient                entré chez eux, il garde la rondelle `P.garde` s (tirées une fois par possession), en haut de
+ *                          zone ou le long de la bande, dos au presseur ; il passe au coéquipier démarqué dans la zone s'il
+ *                          y en a un (personne à `P.libre` m, la ligne libre), sinon, le temps fini, il tire. Il mesure le
+ *                          soutien : un vrai joueur laisse aux siens le temps de venir (la revue au doigt, 21 déc. 2026).
+ *
  * Pur et semé : `joueurHumain(graine)` rend une fonction `(etat, eq) → entrees`, le même jeu à la même graine.
  */
 import { LIGNE_BUT, surGlace, recoitUnePasse } from '../../js/physique.js';
 import { generateur } from '../../js/util.js';
 
+const P = { garde: [2, 3], libre: 2.5, ligne: 1.3, haut: 3, large: 8, tirePres: 5, apres: 0.5 };
 const J = { relit: 0.2, vise: 0.22, presse: 2.4, tirDe: 13, tirAngle: 0.9, charge: [0.15, 0.5], echec: 3.2, repos: 1.5, harpon: 1.6, passeLoin: 22 };
 const hyp = Math.hypot;
 
-export function joueurHumain(graine = 'humain') {
+export function joueurHumain(graine = 'humain', profil = 'fonceur') {
+  const patient = profil === 'patient';
   const de = generateur(graine);
   const bruit = s => (de() - 0.5) * 2 * s;
   let memo = { t: -1, ctl: null, but: null, tir: 0, passe: false, echec: false, charge: 0 };
@@ -35,7 +45,22 @@ export function joueurHumain(graine = 'humain') {
       const leurs = surGlace(etat, eq === 'A' ? 'B' : 'A'), miens = surGlace(etat, eq).filter(s => s.id !== ctl);
       const net = { x: a * LIGNE_BUT, y: 0 };
       const vers = (x, y) => { const d = hyp(x - moi.x, y - moi.y) || 1, ang = Math.atan2(y - moi.y, x - moi.x) + bruit(J.vise); return { x: Math.cos(ang) * Math.min(1, d / 2), y: Math.sin(ang) * Math.min(1, d / 2) }; };
-      if (porteur && porteur.id === ctl) {
+      // LE PATIENT, la rondelle dans leur zone : il garde, cherche le démarqué, et ne tire qu'au bout de son temps
+      const chezEux = porteur && porteur.id === ctl && moi.x * a > 7.5;
+      if (!patient || !chezEux) memo.zone = null;
+      else if (!memo.zone) memo.zone = { t: etat.t, garde: P.garde[0] + de() * (P.garde[1] - P.garde[0]) };
+      if (patient && chezEux && memo.tir <= 0) {
+        const depuis = etat.t - memo.zone.t, dNet = hyp(net.x - moi.x, net.y - moi.y);
+        const libreDe = m => Math.min(...leurs.map(o => hyp(o.x - m.x, o.y - m.y)));
+        const ligneLibre = m => leurs.every(o => { const dx = m.x - moi.x, dy = m.y - moi.y, L2 = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((o.x - moi.x) * dx + (o.y - moi.y) * dy) / L2)); return hyp(o.x - moi.x - k * dx, o.y - moi.y - k * dy) > P.ligne; });
+        const dem = miens.filter(m => m.x * a > 7.5 && libreDe(m) > P.libre && ligneLibre(m)).sort((p, q) => hyp(net.x - p.x, net.y - p.y) - hyp(net.x - q.x, net.y - q.y));
+        const presseur = leurs.slice().sort((p, q) => hyp(p.x - moi.x, p.y - moi.y) - hyp(q.x - moi.x, q.y - moi.y))[0];
+        if (depuis > P.apres && dem.length) { memo.but = vers(dem[0].x, dem[0].y); memo.passe = true; }
+        else if (depuis >= memo.zone.garde || dNet < P.tirePres) { memo.tir = J.charge[0] + de() * (J.charge[1] - J.charge[0]); memo.but = vers(net.x, net.y + bruit(1.2)); }
+        // dos au presseur, sans ressortir de leur zone (il ne recule pas en deçà de `P.haut` m dans la zone)
+        else if (presseur && hyp(presseur.x - moi.x, presseur.y - moi.y) < J.presse) memo.but = vers(a * Math.max(7.5 + P.haut, (moi.x - (presseur.x - moi.x)) * a), clampY(moi.y + Math.sign(moi.y || 1) * 2 - (presseur.y - moi.y)));
+        else memo.but = vers(a * (7.5 + P.haut), Math.sign(moi.y || 1) * P.large);
+      } else if (porteur && porteur.id === ctl) {
         const dNet = hyp(net.x - moi.x, net.y - moi.y), presse = leurs.some(o => hyp(o.x - moi.x, o.y - moi.y) < J.presse);
         const face = Math.abs(Math.atan2(net.y - moi.y, net.x - moi.x) - Math.atan2(moi.vy, moi.vx || 1e-9)) < J.tirAngle;
         if (memo.tir > 0) { /* le tir en charge : il le tient */ }

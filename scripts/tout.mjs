@@ -22,7 +22,7 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 // Trop lents pour cette liste, et lancés à part : check_packs 18 s, check_gardiens 23 s,
 // check_jambes 65 s, check_chiffres 55 s, check_graine 116 s (sa propre étape). Les juges qui ne tournent ni ici ni au CI,
 // leur temps et leur verdict du 19 déc. 2026 : .claude/rules/tests.md, « Les juges à la main ».
-const RAPIDES = ['check_glace', 'check_arena_art', 'check_arena_props', 'check_camera', 'check_physique', 'check_formation', 'check_cotes100', 'check_effectifs', 'check_fiche', 'check_lecons', 'check_prolongation', 'check_cotes', 'check_incidents', 'check_lisibilite', 'check_lexique', 'check_verite', 'check_emojis', 'check_speciales', 'check_fils', 'check_histoires', 'check_mots', 'check_metiers', 'check_au_mieux', 'check_identite', 'check_atelier', 'check_pronostic', 'check_totaux', 'check_profil', 'check_sauvegardes', 'check_choix', 'check_vie', 'check_blessures', 'check_impact', 'check_causes', 'check_positions', 'check_empreinte', 'check_familles', 'check_gestes', 'check_css', 'check_maj', 'check_couches', 'check_elites', 'check_neuf', 'check_run', 'check_meta', 'check_packs', 'check_synchro', 'check_garde', 'check_reprise', 'check_jeux', 'check_repart',
+const RAPIDES = ['check_glace', 'check_arena_art', 'check_arena_props', 'check_camera', 'check_physique', 'check_formation', 'check_cotes100', 'check_effectifs', 'check_fiche', 'check_glace_des', 'check_lecons', 'check_prolongation', 'check_cotes', 'check_incidents', 'check_lisibilite', 'check_lexique', 'check_verite', 'check_emojis', 'check_speciales', 'check_fils', 'check_histoires', 'check_mots', 'check_metiers', 'check_au_mieux', 'check_identite', 'check_atelier', 'check_pronostic', 'check_totaux', 'check_profil', 'check_sauvegardes', 'check_choix', 'check_vie', 'check_blessures', 'check_impact', 'check_causes', 'check_positions', 'check_empreinte', 'check_familles', 'check_gestes', 'check_css', 'check_maj', 'check_couches', 'check_elites', 'check_neuf', 'check_run', 'check_meta', 'check_packs', 'check_synchro', 'check_garde', 'check_reprise', 'check_jeux', 'check_repart',
   // Vertes, semées, et qui ne tournaient nulle part (l'audit du 19 déc. 2026) : le brouillard 5 s, la cible 6 s, les séries au match le match 15 s,
   // la banque 10 s (rouge depuis la V25 A1 sans que personne le voie : elle jouait le coach, les pièces et le soin sans les greffes).
   'check_brouillard', 'check_cible', 'check_series_pas', 'check_banque',
@@ -33,7 +33,11 @@ const RAPIDES = ['check_glace', 'check_arena_art', 'check_arena_props', 'check_c
   // Le bâton qui feinte le gardien (20 déc. 2026), l'échappée à l'humain simulé, six secondes.
   'mesure_maniement',
   // Les accords que la revue du 82-0 a relevés (21 déc. 2026), une seconde.
-  'check_accords'];
+  'check_accords',
+  // La revue jouée du Rogue à cartes (21 déc. 2026) : ses bogues qui se jugent sans navigateur, cinq secondes.
+  'check_revue_jouee',
+  // Aucun texte réencodé de travers (l'UTF-8 relu en CP850, 22 déc. 2026), une seconde.
+  'check_encodage'];
 const liste = process.argv.slice(2).length ? process.argv.slice(2) : RAPIDES;
 let echecs = 0;
 for (const nom of liste) {

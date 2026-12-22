@@ -7,7 +7,7 @@ import { esc, auHasard as rnd } from './util.js';
 import { nomDuClub } from './club.js';
 import { getTeamBand, couleurVive, getTeamLogoHtml } from './logos.js';
 import { reglesDuPlateau, equipeDeTable, gagnantDuMatch, PERIODES, PERIODES_ECLAIR } from './table.js';
-import { CLUBS as CLUBS_TOURNOI, nouveauTournoi, ouvrirTournoi, relireTournoi, classement as classementTournoi } from './tournoi.js';
+import { CLUBS as CLUBS_TOURNOI, nouveauTournoi, ouvrirTournoi, relireTournoi, parcoursDuTournoi, classement as classementTournoi } from './tournoi.js';
 import { nouvelleGraine } from './sim.js';
 import { state } from './data.js';
 import { ouvrirTable } from './plateau.js';
@@ -142,11 +142,13 @@ function montrerBilanTournoi(T) {
   }
   const meneurs = [...fiches.values()].sort((x, y) => (y.b + y.a) - (x.b + x.a) || y.b - x.b).slice(0, 10);
   const gagne = T.champion === 0;
+  const parcours = esc(parcoursDuTournoi(T));
   $('gameModalTitle').textContent = 'Le tournoi sur table';
   $('gameModalBody').innerHTML = `
     <p class="tr-verdict ${gagne ? 'gagne' : ''}">${gagne
       ? 'Tu remportes le tournoi sur table.'
       : `${esc(T.clubs[T.champion ?? 0].nom)} remporte le tournoi.`}</p>
+    <p class="tr-parcours">${parcours}</p>
     ${finale && finale.r ? `<p class="tr-note">Finale : ${esc(T.clubs[finale.a].nom)} ${finale.r.gfA} – ${finale.r.gfB} ${esc(T.clubs[finale.b].nom)}.</p>` : ''}
     <h3 class="tr-jour">Le classement de la saison</h3>
     <div class="tbl-wrap"><table class="tbl">

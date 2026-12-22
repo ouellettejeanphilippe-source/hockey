@@ -30,7 +30,7 @@ import {
   COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, TOURS_PAR_PERIODE, TOURS_PROLONGATION, chancesDe,
   HABILETES, GABARITS, TIRS, nouveauMatch, surLaGlace, eqDe, porteur, libre, peutJouer,
   deplacementsDe, cheminVers, receveursDe, ciblesEchecDe, ciblesVolDe, ciblesFondDe, natureCase, dist, 
-  duelTir, duelPasse, duelEchec, duelEsquive, duelVol, esquiveRequise, peutTirer, distanceAuFilet, PORTEE_TIR,
+  duelTir, duelPasse, duelEchec, duelEsquive, duelVol, esquiveRequise, peutTirer, distanceAuFilet, PORTEE_TIR, ZONE,
   deplacer, appliquerEsquive, passer, appliquerPasse, tirer, appliquerTir,
   mettreEnEchec, appliquerEchec, voler, appliquerVol,
   souffleDe, uniteDe, statsDeTable, AXE_MOT,
@@ -244,6 +244,18 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const chandailClair = ecartCouleur(bA.bg, bB.bg) < PROCHES;
   const pB = chandailClair ? { bg: melange(bB.bg, '#ffffff', 0.86), ink: bB.bg } : bB;
   const lB = chandailClair ? bB.bg : vB;
+  /*
+   * ET UN CONTOUR FORCÉ QUAND ÇA NE SUFFIT PAS (la revue du 21 déc. 2026) :
+   * Tampa contre Los Angeles 1997-98, deux anneaux gris autour de visages
+   * gris. Le chandail clair change l'aplat, mais sur la glace on ne voit que
+   * l'anneau. Quand les aplats OU les anneaux sont proches, les pièces du
+   * visiteur portent un contour en tirets : une forme, pas une couleur.
+   */
+  // L'anneau a son seuil à lui : sur une glace blanche, Tampa (blanc) et Los Angeles 1997-98 (#a2aaad) sont à ΔE76 31,
+  // juste au-dessus des 30 des aplats, et l'œil ne les sépare pas (m2-01 de la revue).
+  const ANNEAUX_PROCHES = 45;
+  const campsProches = chandailClair || ecartCouleur(vA, lB) < ANNEAUX_PROCHES;
+  modal.classList.toggle('t-camps-proches', campsProches);
   modal.style.setProperty('--t-a', bA.bg);
   modal.style.setProperty('--t-a-ink', bA.ink);
   modal.style.setProperty('--t-b', bB.bg);
@@ -386,7 +398,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * au centre, les cercles de mise au jeu, les demi-lunes des gardiens, les
    * filets avec leur maille, et le trapèze derrière chaque but. Rien n'est
    * écrit en dur : tout se déduit de `COLS`, `RANGS`, `FILET_HAUT`,
-   * `FILET_BAS`, `BUT_COL` et `PORTEE_TIR`, comme les classes des cases —
+   * `FILET_BAS`, `BUT_COL` et `ZONE`, comme les classes des cases —
    * changer la géométrie du moteur redessine la patinoire. Les couleurs sont
    * des jetons de la feuille de style (`--glace-*`), et la glace est blanche
    * dans les trois palettes : une patinoire n'est pas un décor, c'est une
@@ -395,7 +407,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   function patinoireSvg() {
     const W = COLS, H = RANGS, cx = BUT_COL + 0.5;
     const yHaut = FILET_HAUT + 0.5, yBas = FILET_BAS + 0.5;      // les lignes des buts
-    const bleueHaut = FILET_HAUT + PORTEE_TIR + 1, bleueBas = FILET_BAS - PORTEE_TIR;
+    const bleueHaut = FILET_HAUT + ZONE + 1, bleueBas = FILET_BAS - ZONE;
     const centre = MI_GLACE + 0.5;
     const rond = Math.min(1.35, W / 4);                          // le rayon des coins
     const f = n => (Math.round(n * 1000) / 1000).toString();
@@ -460,8 +472,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         // rangée ajoutée.
         if (r === FILET_HAUT || r === FILET_BAS) cls.push('t-ligne-but');
         if (r === MI_GLACE) cls.push('t-centre');
-        if (r === FILET_HAUT + PORTEE_TIR + 1) cls.push('t-bleue');
-        if (r === FILET_BAS - PORTEE_TIR - 1) cls.push('t-bleue-bas');
+        if (r === FILET_HAUT + ZONE + 1) cls.push('t-bleue');
+        if (r === FILET_BAS - ZONE - 1) cls.push('t-bleue-bas');
         html += `<button type="button" class="${cls.join(' ')}" data-r="${r}" data-c="${c}"></button>`;
       }
     }
@@ -821,9 +833,23 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       if (j.opp && j.de2 === 6 && !j.reussi) return moi ? `6 ${tien} : ${ok}` : `${tien} 6 : ${ok}`;
       if (j.opp && j.de2 === 1 && j.reussi) return moi ? `1 ${tien} : ${ok}` : `${tien} 1 : ${ok}`;
     }
-    if (j.opp && j.total === j.total2) return `égalité : ${ok}`;
+    // L'ÉGALITÉ DIT QUI LA GAGNE ET POURQUOI (la revue du 21 déc.) : la règle `gagneAuxTotaux` — à qui joue la rondelle, sinon à qui défend.
+    if (j.opp && j.total === j.total2) return `égalité, ${j.rondelle ? 'elle va à qui joue la rondelle' : 'elle va à qui défend'} : ${ok}`;
     return ok;
   }
+  /*
+   * LE DÉ SE DÉCOMPOSE, DES DEUX CÔTÉS (la revue du 21 déc. 2026). « Toi 7
+   * contre 11 » ne montrait qu'un total, jamais le dé d'en face : on ne
+   * savait pas si l'on avait perdu au dé ou à la fiche. La ligne dit
+   * maintenant « dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » : le dé, le nombre
+   * de la fiche (`brut`), ce qui s'y ajoute (soutiens, habileté, souffle, la
+   * place du gardien) en un seul « + 1 », et le total — après une relance
+   * aussi, puisque le jet relancé garde le reste.
+   */
+  const partDuDe = (de, mod, mot, base) => {
+    const b = Number.isFinite(base) ? base : mod, plus = mod - b;
+    return `dé ${de} + ${mot ? `${mot} ` : ''}${b}${plus ? ` ${plus > 0 ? '+' : '−'} ${Math.abs(plus)}` : ''} = ${de + mod}`;
+  };
   /*
    * UNE FACE DE DÉ, EN POINTS (V37, tranche 2) : le dé reste sur la glace, mais
    * ses faces sont des points comme sur une table, pas des chiffres.
@@ -840,8 +866,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   /* Ce que le dé dit, en mots, dans la ligne sous la glace : qui contre qui, le geste, et le verdict. */
   function motsDuDe(d) {
     const j = d.jet, moi = d.cote === 'A';
-    const face = j.opp ? `contre ${moi ? '' : 'toi '}${j.total2}` : `· il faut ${j.rondelle ? j.total2 : j.total2 + 1}`;
-    return { calcul: `${moi ? 'Toi' : B.tag} ${j.total} ${face}`, mot: `${MOT_JET[j.quoi] || 'Jet'}${j.relance ? ' relancé' : ''} · ${motDuJet(j, moi)}`, bon: moi ? j.reussi : !j.reussi };
+    const mots = j.mots || [], brut = j.brut || [];
+    const face = j.opp ? `contre ${moi ? '' : 'toi : '}${partDuDe(j.de2, j.mod2, mots[1], brut[1])}` : `· il faut ${j.rondelle ? j.total2 : j.total2 + 1}`;
+    return { calcul: `${moi ? 'Toi' : B.tag} : ${partDuDe(j.de, j.mod, mots[0], brut[0])} ${face}`, total: j.opp ? `${j.total} contre ${j.total2}` : `${j.total}, il faut ${j.rondelle ? j.total2 : j.total2 + 1}`, mot: `${MOT_JET[j.quoi] || 'Jet'}${j.relance ? ' relancé' : ''} · ${motDuJet(j, moi)}`, bon: moi ? j.reussi : !j.reussi };
   }
 
   // L'éclat du verdict : un anneau à la couleur de ce qu'il vaut pour toi ; le mot est dans la ligne.
@@ -1297,14 +1324,15 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   }
 
   /* Les pièces qu'un raté ferait perdre : celles de ton tour qui n'ont pas encore joué, sauf la choisie. */
-  const enJeuSiRate = piece => eqDe(m, 'A').pieces.filter(x => x !== piece && x !== m.encours.actif && !x.fait && !x.gardien && peutJouer(x));
+  const enJeuSiRate = (piece, rate = false) => eqDe(m, 'A').pieces.filter(x => x !== piece && (rate || !m.encours.ouvertes.includes(x)) && !x.fait && !x.gardien && peutJouer(x));
   const noms = xs => {
     const n = xs.map(x => nomCourt(x.p));
     return n.length <= 1 ? n.join('') : `${n.slice(0, -1).join(', ')} et ${n[n.length - 1]}`;
   };
   // Deux noms au plus dans la ligne : au-delà, elle compte, et les tuiles rouges disent qui (la ligne tient sur deux lignes).
-  const coutDuRate = piece => {
-    const restent = enJeuSiRate(piece);
+  // Avant le dé, une pièce ouverte ne compte pas (un geste la ferme de toute façon) ; après un raté, elle est perdue aussi.
+  const coutDuRate = (piece, rate = false) => {
+    const restent = enJeuSiRate(piece, rate);
     if (!restent.length) return 'Raté : ton tour finit (les autres ont joué).';
     return restent.length > 2 ? `Raté : ton tour finit, les ${restent.length} en rouge ne joueront pas.`
       : `Raté : ton tour finit, ${noms(restent)} ne ${restent.length > 1 ? 'joueront' : 'jouera'} pas.`;
@@ -1599,7 +1627,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (x.etourdi) return 'sol';
     if (x.fait) return 'joue';
     if (perdus.includes(x)) return 'perdu';
-    if (x === sel || x === m.encours.actif) return 'encours';
+    // Ouverte (JP, 21 déc. : *Elle reste ouverte*) : « en cours » tant qu'elle a un geste ; sans rien à jouer, elle a joué.
+    if (m.encours.ouvertes.includes(x) && x !== sel) return aDesOptions(x) ? 'encours' : 'joue';
+    if (x === sel) return 'encours';
     if (enJeuIci.includes(x)) return 'enjeu';
     return aDesOptions(x) ? 'ajouer' : 'rien';
   }
@@ -1614,7 +1644,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const parie = arme ? porteur(m) === sel && !arme.bataille : gestesVus.some(g => g.coupe);
     const enJeuIci = mien && sel && parie ? enJeuSiRate(sel) : [];
     // « Perdu » : le dé vient de rater un geste qui finit le tour ; si tu acceptes, ils ne joueront pas.
-    const perdus = mien && attente && attente.coupe && !attente.jet.reussi ? enJeuSiRate(attente.piece) : [];
+    const perdus = mien && attente && attente.coupe && !attente.jet.reussi ? enJeuSiRate(attente.piece, true) : [];
     const b = mien ? bA : pB, l = mien ? vA : lB;
     return `<div class="t-tuiles ${mien ? 'miennes' : 'siennes'}" role="group" aria-label="${mien ? 'Tes patineurs' : `Les patineurs de ${esc(B.nom)}`}" style="--pf:${b.bg};--pi:${b.ink};--pl:${l}">${eq.pieces.map(x => {
       const etat = etatTuile(x, mien, enJeuIci, perdus);
@@ -1632,11 +1662,27 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const total = vu.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
     const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
     if (coupDeSifflet) return [`🔔 ${coupDeSifflet.mot}`, `Mise au jeu ${coupDeSifflet.ou}`, 'or'];
+    /*
+     * LE TOUR ADVERSE PARLE (la revue du 21 déc. 2026) : il ne disait que
+     * « MANQUÉ » ou « VOLÉE ! ». Chaque geste de l'adversaire dit maintenant
+     * qui fait quoi à qui et le compte du dé — « Huselius frappe Murray : 9
+     * contre 6 » —, puis le dé décomposé ; la couleur reste celle du verdict.
+     */
+    if (iaEnCours && dernier && dernier.lignes && dernier.lignes.length) {
+      // Les noms au court, comme sur les tuiles : « Stumpel », pas « Jozef Stumpel » (la ligne tient au téléphone).
+      const phrase = surLaGlace(m).reduce((t, x) => (x.p && x.p.n ? t.split(x.p.n).join(nomCourt(x.p)) : t), dernier.lignes[0].texte).replace(/\.$/, '');
+      const d = dernier.jet ? motsDuDe({ jet: dernier.jet, cote: 'B' }) : null;
+      const ton = flash ? flash.ton : d ? (d.bon ? 'chaud' : 'rouge') : '';
+      const suite = dernier.lignes.length > 1 ? texteDuFil(dernier.lignes[dernier.lignes.length - 1]) : '';
+      return [`${phrase}${d ? ` : ${d.total}` : '.'}`, perdusTexte || (d ? d.calcul : suite), ton];
+    }
     if (flash) return [flash.texte, flash.ton === 'rouge' && perdusTexte ? perdusTexte : '', flash.ton];
     if (deGlace) {
       const d = motsDuDe(deGlace);
+      // Un 1 naturel perd à 7 contre 6 : la ligne dit pourquoi avant ce que ça coûte (la revue du 21 déc.).
+      const pourquoi = /naturel|[16] d'en face|son [16]|ton [16]|égalité/.test(motDuJet(deGlace.jet, deGlace.cote === 'A')) ? `${motDuJet(deGlace.jet, deGlace.cote === 'A').split(' : ')[0]}. ` : '';
       const suite = attente && attente.coupe && !deGlace.jet.reussi
-        ? (attente.cote === 'A' && !deGlace.jet.relance && A.relance ? `${coutDuRate(attente.piece).replace('Raté : ', 'Accepter : ')} Ou ta relance.` : coutDuRate(attente.piece).replace('Raté : ', ''))
+        ? pourquoi + (attente.cote === 'A' && !deGlace.jet.relance && A.relance ? `${coutDuRate(attente.piece, true).replace('Raté : ', 'Accepter : ')} Ou ta relance.` : coutDuRate(attente.piece, true).replace('Raté : ', ''))
         : d.mot;
       return [`<span class="t-ligne-de">${esc(d.calcul)}</span>`, `<span class="t-ligne-de">${esc(suite)}</span>`, d.bon ? 'chaud' : 'rouge', true];
     }
@@ -1659,6 +1705,14 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const paris = gestesVus.filter(g => g.coupe);
     const horsPortee = porteur(m) === sel && actionLibre(m, sel) && !peutTirer(m, sel);
     const prof = distanceAuFilet(m, sel);
+    /*
+     * LA PIÈCE OUVERTE SE DIT (JP, 21 déc. : *Elle reste ouverte*). Une autre pièce entamée qui a encore son geste reste
+     * jouable pendant que tu patines celle-ci ; un geste d'action de celle-ci la fermera : la ligne le dit avant.
+     */
+    const ouvertes = m.encours.ouvertes.filter(x => x !== sel && !x.fait && actionLibre(m, x) && aDesOptions(x));
+    if (ouvertes.length && actionLibre(m, sel) && gestesVus.some(g => !g.sur)) {
+      return [qui, `${noms(ouvertes)} ${ouvertes.length > 1 ? 'restent ouverts' : 'reste ouvert'} si tu patines ; un geste ${ouvertes.length > 1 ? 'les' : 'le'} ferme.`, ''];
+    }
     return [qui, paris.length ? coutDuRate(sel)
       : horsPortee ? (prof <= 0 ? 'Derrière le filet on ne tire pas.' : `Trop loin pour tirer : à ${prof} du filet, il en faut ${PORTEE_TIR}.`)
       : gestesVus.length ? 'Sûr : rien ici ne peut finir ton tour.' : 'Plus rien à jouer pour lui.', ''];
@@ -1789,7 +1843,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (!attente) return;
     const { jet, appliquer, ou, piece, coupe } = attente;
     // Qui ne jouera pas si ce raté finit le tour : compté AVANT que le moteur l'applique.
-    const restent = coupe && !jet.reussi ? enJeuSiRate(piece) : [];
+    const restent = coupe && !jet.reussi ? enJeuSiRate(piece, true) : [];
     attente = null;
     cible = null;
     mode = null;
@@ -1850,7 +1904,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   function agir(o) {
     if (o.type === 'cible') { cible = o.cible; mode = null; arme = null; rendre(); return; }
     arme = null;
-    activer(m, sel);
+    activer(m, sel);   // patiner ouvre la pièce sans fermer les autres (JP, 21 déc. : *Elle reste ouverte*)
     const piece = sel, vers = o.vers, ou = placesDe(piece, null), avant = m.fil.length;
     const coupe = chanceQuiCoupe(m, piece, o) !== null;
     // LA ROUTE SE LIT AVANT DE PARTIR : après `deplacer`, la pièce est arrivée et le moteur ne saurait plus par où.
@@ -1867,7 +1921,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   function jouerGeste(g) {
     const piece = sel, x = g.cible;
     mode = null; arme = null; cible = null; volet = false;
-    activer(m, piece);
+    activer(m, piece, true);   // un geste d'action ferme les autres pièces ouvertes
     const go = (jet, appliquer, ou) => lancer(jet, 'A', appliquer, ou, piece, g.coupe);
     const tir = j => appliquerTir(m, piece, j);
     if (g.geste === 'tir') go(tirer(m, piece), tir, placesDe(piece, null));
@@ -1938,7 +1992,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         if (!m.fini && m.tour === cote) { minuteurIA = setTimeout(pas, 200); return; }
         fin(); return;
       }
-      dernier = { piece: joue.piece, cible: joue.cible || null };
+      // Ce que le moteur vient d'écrire pour CE geste (le plus ancien d'abord) : la ligne le dit (la revue du 21 déc.).
+      dernier = { piece: joue.piece, cible: joue.cible || null, jet: joue.jet || null, lignes: m.fil.slice(0, Math.max(0, m.fil.length - avant)).reverse().filter(e => !['mj', 'fin', 'periode'].includes(e.genre)) };
       // Le dé de l'adversaire tombe sur SA case, comme le tien sur la tienne,
       // et son verdict éclate au même endroit que le tien l'aurait fait.
       // Un patin avec esquive : le dé tombe là d'où il PART (S74) — la pièce y
