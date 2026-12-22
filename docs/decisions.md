@@ -5576,6 +5576,16 @@ JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en d
 
 **Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
 
+### Les corrections du dessin lisse (22 déc. 2026, 4.315.0)
+
+JP, sur carte, après la première version : « Fusionne, puis corrige ».
+
+- **Les couleurs.** Le club a sa couleur et une seconde, le liseré de son bandeau. La seconde prend les larges bandes et l'écusson ; foncée, elle prend aussi la culotte, le casque et les gants (Boston était presque tout jaune). Trop proche de la première, elle cède au blanc. Blanche ou presque (Detroit, Toronto, Los Angeles), elle reste en bandes au coude, au poignet, au bas du chandail et aux bas : aux épaules, le chandail foncé passait pour le blanc. Le juge le tient pour les 47 clubs dans les huit vues : au foncé, la part de clair reste sous la moitié de celle du blanc. En blanc, les épaules restent blanches : de couleur, elles cachaient tout le blanc et Edmonton passait pour Vancouver. Pas de numéro au dos : le jeu n'en montre pas. Boston et Pittsburgh se ressemblent toujours, comme en pixels.
+- **La mise en échec.** Le coup se dessine à l'instant du vrai contact (`echec` du moteur), pas à une étape de l'élan. Celui qui frappe passe devant ; l'autre encaisse, le torse en arrière, ou tombe. Des traits derrière les corps remplacent l'éclat en pixels, qui cachait le contact.
+- **La chute.** Couché, il a les jambes allongées et le corps de travers ; dans l'axe, vu de dos, on lisait un joueur assis.
+- **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
+- **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
+
 ### Sur glace, un écusson n'est jamais étiré (22 déc. 2026)
 
 **La demande.** JP : *pas squish le logo dans le milieu*, déjà dit le 17 déc. (*pas squash le logo central*).
