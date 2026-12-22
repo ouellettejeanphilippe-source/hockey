@@ -1,0 +1,64 @@
+<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V38 · Entre deux matchs : une récompense parmi trois (maquette)</title><style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../fonts/BarlowCondensed-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 400 800; src: url("../../fonts/Manrope-latin.woff2") format("woff2"); }
+:root { --noir: #060507; --fond-2: #18171c; --filet: #2e2b31; --encre: #f2f4f7; --encre-2: #b6bdc8; --or: #d7b171; --display: "Barlow Condensed", "Arial Narrow", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px clamp(12px, 3vw, 40px) 64px; background: var(--noir); color: var(--encre); font: 500 15px/1.5 Manrope, system-ui, sans-serif; }
+h1 { margin: 0 0 6px; font: 800 34px/1 var(--display); text-transform: uppercase; }
+h2 { margin: 40px 0 6px; font: 800 26px/1.05 var(--display); text-transform: uppercase; color: var(--or); }
+p, li { max-width: 980px; color: var(--encre-2); } b, strong { color: var(--encre); } q { font-style: italic; color: var(--encre); }
+.rang { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+figure { margin: 0; } figure img { display: block; width: 390px; max-width: 100%; border-radius: 18px; outline: 1px solid var(--filet); }
+figcaption { margin-top: 6px; font: 800 14px/1.3 var(--display); color: var(--encre-2); max-width: 390px; }
+.reco { padding: 16px 20px; border-left: 4px solid var(--or); background: var(--fond-2); border-radius: 0 12px 12px 0; max-width: 980px; }
+table { border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+th { font: 800 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-2); }
+</style></head><body>
+<h1>V38 · Entre deux matchs : une récompense parmi trois</h1>
+<p>JP, 21 déc. 2026, sur carte : <q>Une récompense parmi trois</q>. Après chaque match du tournoi, le joueur choisit <b>une</b> chose : la 2e habileté du joueur du match, guérir un blessé, ou un réserviste. Ça remplace la 2e habileté qui venait d'office (le fil V38, <a href="../refonte-v38-sur-table-le-fil.md">docs/refonte-v38-sur-table-le-fil.md</a>) ; les blessures et la mort restent telles que décidées. <b>Rien du choix n'est codé</b> : cette page le montre avant.</p>
+
+<div class="rang">
+<figure><img src="v38/choix/ecran-390x844.png" alt="L'écran du choix à 390 × 844"><figcaption>Après Canadiens 4 – Bruins 2, 1976-77 (les vrais nombres de leurs joueurs). La carte choisie est cerclée d'or ; le bouton dit ce qu'il prend.</figcaption></figure>
+<div style="flex:1;min-width:300px">
+<h2 style="margin-top:0">Ce que l'écran fait</h2>
+<ul>
+<li><b>Quand</b> : après la feuille de TON match, avant le hub. Une fenêtre plein écran (la même tête que le hub). Le ✕ la remet à plus tard ; « Jouer le match » au hub la rouvre d'abord : on ne joue pas le match suivant sans avoir choisi.</li>
+<li><b>Trois cartes, toujours dans le même ordre</b>, chacune avec le visage, ce qu'elle donne et ce qu'elle déplace : ★ la 2e habileté (le joueur, l'habileté qu'il garde, celle qu'il gagne et son effet) ; ✚ guérir (le blessé, quand il revient sans soin, qui retourne au banc) ; ⇄ le réserviste (qui, d'où, ses nombres, la place qu'il prend).</li>
+<li><b>Une carte sans objet s'éteint et dit pourquoi</b> : « Personne à guérir », « Lafleur a déjà sa 2e habileté », « Ton banc est plein de joueurs meilleurs ». S'il ne reste qu'une carte, le choix se fait quand même (un toucher).</li>
+<li><b>Toucher une carte la choisit</b> (cerclée d'or), le bouton du pied dit ce qu'il prend ; un second toucher sur le bouton confirme. Cibles de 44 px au moins.</li>
+<li><b>Ce que l'adversaire a pris</b> se lit au pied, en une ligne ; au hub, « Les clubs » garde la liste de ce que chacun a pris.</li>
+<li>Rien d'écrit sur la glace : le choix vit hors du plateau ; ensuite, l'étoile ★ de la tuile (le fil) dit l'habileté gagnée.</li>
+</ul>
+</div></div>
+
+<h2>Ce que fait l'adversaire à l'ordinateur</h2>
+<div class="reco">
+<p><b>Il choisit aussi, après chacun de ses matchs, et les cinq clubs choisissent pareil</b> (la règle des six clubs du fil : <q>Oui, mêmes règles</q>). Pour que le tournoi se rejoue à l'identique à sa graine, son choix suit <b>une règle fixe, sans dé</b>, dans cet ordre :</p>
+<ol>
+<li><b>Guérir</b>, si un de ses blessés est un titulaire (un des deux premiers trios, une des deux premières paires) : il soigne le meilleur.</li>
+<li>Sinon, <b>la 2e habileté</b> à son joueur du match, s'il en a un qui n'en a pas encore gagné.</li>
+<li>Sinon, <b>le réserviste</b>, s'il est meilleur que son réserviste le plus faible (ou qu'une place est libre).</li>
+<li>Sinon, rien.</li>
+</ol>
+<p>Une règle qu'on peut lire est une règle qu'on peut battre : on voit au hub ce que chacun a pris. Avant de la coder, elle se mesure au prototype du fil (les mêmes 100 tournois appariés) : pas de boule de neige (le plus fort ne gagne pas plus de 3 points de plus en fin de tournoi qu'au début), les buts dans la cible (2,6 à 4,2), et la part des récompenses aux deux plus forts clubs.</p>
+</div>
+
+<h2>Les questions à JP</h2>
+<p><b>Q1. Le joueur du match, après une défaite.</b> Dans le fil, il vient du gagnant ; après une défaite, la carte ★ n'aurait personne.</p>
+<ul>
+<li><b>(a) Ton meilleur du match, gagné ou perdu (recommandée)</b> : le plus de points chez toi (deux par but, un par passe), à défaut le plus de mises en échec. Les trois cartes existent après chaque match.</li>
+<li>(b) Seulement après une victoire : après une défaite, deux cartes (guérir, le réserviste).</li>
+</ul>
+<p><b>Q2. D'où vient le réserviste.</b></p>
+<ul>
+<li><b>(a) Le meilleur réserviste du club que tu viens d'affronter (recommandée)</b>, comme le Knockout de Frozen Cortex : il rejoint ton banc sur une place libre, sinon à la place de ton réserviste le plus faible ; son club le perd. L'histoire du match reste dans l'équipe.</li>
+<li>(b) Un joueur de la même saison que ton adversaire, tiré au hasard sous la graine, sans que son club le perde.</li>
+<li>(c) Un rappel neuf (3 partout), sur une place libre seulement.</li>
+</ul>
+<p><b>Q3. Guérir un mort.</b> Recommandé : <b>non</b> — la mort reste la mort (1 blessure sur 72), et la carte ✚ ne nomme que les blessés.</p>
+<p><b>Q4. Plus tard, sans choisir.</b> Recommandé : le ✕ remet le choix à plus tard, jamais au hasard ; on ne joue pas le match suivant sans avoir choisi.</p>
+
+<h2>Ce qui suit, une fois répondu</h2>
+<p>Le fil V38 repris de <code>claude/v38-fil-code</code> (abde9a4d) sur main à jour ; le choix codé (js/tournoi.js, l'écran), la règle de l'ordinateur mesurée au prototype puis dans <code>check_fil</code> ; la sauvegarde garde ce que tu as pris ; captures 390 × 844.</p>
+</body></html>
