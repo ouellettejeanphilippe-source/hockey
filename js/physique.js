@@ -2841,8 +2841,9 @@ function pas(etat, entrees, ev) {
         s.harponRepos = HARPON.repos;
         s.tamponHarpon = -1;
       } else if (toi && e && e.tir && !s.tenaitTir && !attend) s.tamponHarpon = etat.t + TAMPON_GESTE;
-      // LE PETIT HARPON (`PETIT_HARPON`) : le tien seulement ; ton appui sur le harpon ou l'échec passe devant lui.
-      if (toi && !(e && (e.tir || e.echec)) && !(s.tamponHarpon > etat.t) && !(s.tamponEchec > etat.t) && !attend) petitHarpon(etat, s, ev);
+      // LE PETIT HARPON (`PETIT_HARPON`) : le joueur que tient un humain seulement (ses entrées, et le contrôle de son club) ;
+      // ton appui sur le harpon ou l'échec passe devant lui.
+      if (toi && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id && !(e && (e.tir || e.echec)) && !(s.tamponHarpon > etat.t) && !(s.tamponEchec > etat.t) && !attend) petitHarpon(etat, s, ev);
       // POUSSER DU PATIN (`BOTTE`) : Y sans la rondelle, elle dans ses patins.
       if (e && e.pied && !s.tenaitPied && dansLesPatins(etat, s)) botter(etat, s, e, ev);
       if (e && e.echec && e.recul && !s.tenaitEchec && s.elanRepos <= 0 && s.auSol <= 0) {
