@@ -45,6 +45,9 @@ for (const [nv, opts] of Object.entries(VUES)) {
     // l'avant-match en trois pas : les clubs, les trios, puis « Mise au jeu »
     for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
     await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
+    // au tout premier match d'un profil neuf, « Ton premier match » offre d'abord les leçons (js/sur-glace.js `pasDuPremier`) : on joue
+    await p.waitForSelector('[data-sg="jouer-premier"], .sg-canvas', { timeout: 30000 });
+    await p.evaluate(() => { const j = document.querySelector('[data-sg="jouer-premier"]'); if (j) j.click(); });
     await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
     await p.evaluate(() => document.querySelector('.sg-rideau [data-rideau]').click());
     await p.waitForTimeout(7000);

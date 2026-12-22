@@ -3,7 +3,8 @@
  * de 20 s, chacune réussie par le geste lui-même, jamais par un texte lu :
  *
  *   patiner      passer dans les trois cercles, dans l'ordre (la rondelle sur ta lame)
- *   passer       une passe que ton coéquipier reçoit
+ *   passer       une passe qui part vers ton coéquipier (le geste : qu'il la reçoive tient aussi à la cote du passeur ;
+ *                mesuré le 22 déc. 2026, sans direction, 4 à 8 sur 8 reçues selon les clubs : on ne juge pas la chance)
  *   tirer        un tir au filet ; puis le tir sur réception : tu passes à ton coéquipier dans l'enclave et tu tiens Tir
  *                pendant que la passe roule (le jeu te donne celui qui la reçoit, comme NHL 94) : il tire sans la garder
  *   échec        une mise en échec voulue sur le porteur adverse, qui remonte la glace
@@ -89,7 +90,7 @@ export function iaDeLaLecon(L) {
 /*
  * Lit les événements d'un pas : la leçon est-elle réussie ? Met à jour `L` (les cercles faits, `reussie`, l'appui à la mise
  * au jeu en ms, `rate` quand la mise au jeu est tombée sans un bon appui) et rend 'phase' quand le tir est fait et que vient
- * le tir sur réception, 'encore' quand la passe (de la leçon de passe ou du tir sur réception) est perdue (elle a sautillé sur la lame, elle est
+ * le tir sur réception, 'encore' quand la passe du tir sur réception est perdue (elle a sautillé sur la lame, elle est
  * partie ailleurs : la scène se repose, dans le temps qui reste), 'reussie' à la réussite, sinon null.
  */
 export function suivreLaLecon(L, e, evs) {
@@ -101,12 +102,12 @@ export function suivreLaLecon(L, e, evs) {
     if (L.cibles.every(x => x.faite)) { L.reussie = true; return 'reussie'; }
     return null;
   }
-  if (L.cle === 'passer' || (L.cle === 'tirer' && L.phase === 1)) {
+  if (L.cle === 'tirer' && L.phase === 1) {
     if (L.passeT == null && evs.some(v => v.type === 'passe')) L.passeT = e.t;
     if (L.passeT != null && e.t - L.passeT > 1.5 && !evs.some(v => v.type === 'tir')) return 'encore';
   }
   for (const v of evs) {
-    if (L.cle === 'passer' && v.type === 'prise' && v.passe && v.qui === L.ami) L.reussie = true;
+    if (L.cle === 'passer' && v.type === 'passe' && v.qui === L.toi && v.vers === L.ami) L.reussie = true;
     else if (L.cle === 'tirer' && v.type === 'tir' && (v.qui === L.toi || v.qui === L.ami)) {
       if (L.phase === 0) return 'phase';
       if (v.uneTemps) L.reussie = true;

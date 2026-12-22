@@ -247,10 +247,10 @@ export function choixDeLAffiche(memo, saisons) {
     // LES LEÇONS (JP, 21 déc. 2026) : celles déjà réussies ; `dejaJoue` : le premier match est passé (une affiche gardée d'avant
     // les leçons dit qu'on est déjà venu : on ne lui offre pas les leçons comme à un nouveau)
     lecons: Object.fromEntries(LECONS.map(({ cle }) => [cle, !!(m.lecons && m.lecons[cle])])),
-    dejaJoue: m.dejaJoue ?? !!m.A,   // toi à domicile, d'office (JP, 21 déc. 2026)
+    dejaJoue: m.dejaJoue ?? !!m.A,
     // LES VERROUS DU DÉ (JP, 21 déc. 2026 : *pouvoir bloquer année, club, décennie*), par club ; « même année » pour les deux
     verrous: Object.fromEntries(['A', 'B'].map(k => [k, Object.fromEntries(VERROUS.map(([v]) => [v, !!(m.verrous && m.verrous[k] && m.verrous[k][v])]))])),
-    memeAnnee: !!m.memeAnnee,   // toi à domicile, d'office (JP, 21 déc. 2026)
+    memeAnnee: !!m.memeAnnee,
     // LA CAMÉRA (V39 ; JP, 20 déc. 2026) : La 94 par défaut ; « vers le haut », éteint
     camera: CAMERAS[m.camera] ? m.camera : CAMERA_DEFAUT, versLeHaut: !!m.versLeHaut,
   };
@@ -469,7 +469,7 @@ async function accueil() {
   lireLeMenu();
 }
 function basDuPas() {
-  if (pas === 'lecons') return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">< Clubs</button><button type="button" class="btn go" data-sg="lecon" data-v="0" data-serie="1" data-focus="avance">Les cinq ></button>';
+  if (pas === 'lecons') return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Clubs</button><button type="button" class="btn go" data-sg="lecon" data-v="0" data-serie="1" data-focus="avance">Les cinq ›</button>';
   if (pas === 'premier') return '<button type="button" class="btn" data-sg="jouer-premier" data-focus="jouer">Jouer</button><button type="button" class="btn go" data-sg="lecon" data-v="0" data-serie="1" data-focus="avance">Apprendre d\'abord</button>';
   if (pas === 'lecon-fin') return finDeLecon && finDeLecon.toutes
     ? '<button type="button" class="btn" data-sg="lecons" data-focus="recule-bas">Les leçons</button><button type="button" class="btn go" data-sg="match" data-focus="avance">Jouer le match</button>'

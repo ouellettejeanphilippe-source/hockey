@@ -2,8 +2,8 @@
  * SUR GLACE - LES LEÇONS SE RÉUSSISSENT PAR LE GESTE (21 déc. 2026 ; JP : *leçons à l'entraînement + rappel*). Chaque leçon
  * (js/glace-lecons.js) est rejouée dans le vrai moteur, deux fois :
  *
- *   un robot qui fait le geste   la réussit dans ses 20 s (il patine vers le cercle suivant ; il pointe son coéquipier et
- *                                passe ; il vise le filet et tire, puis passe et tient Tir pendant qu'elle roule ; il fonce sur le
+ *   un robot qui fait le geste   la réussit dans ses 20 s (il patine vers le cercle suivant ; il appuie Espace seul, sans direction,
+ *                                et la passe part vers son coéquipier ; il vise le filet et tire, puis passe et tient Tir pendant qu'elle roule ; il fonce sur le
  *                                porteur et frappe ; il appuie à la chute) ;
  *   un joueur qui ne touche à rien ne la réussit pas ; à la mise au jeu, un appui 300 ms trop tôt non plus.
  *
@@ -43,7 +43,7 @@ function jouer(cle, robot, graine = cle) {
 const appui = (e, L, debut, toutes = 1) => { const t = e.t - L.t0 - debut; return t > 0 && t % toutes < 0.05; };
 const ROBOTS = {
   patiner: (e, L, toi) => { const c = L.cibles.find(x => !x.faite); return c ? unite(c.x - toi.x, c.y - toi.y) : null; },
-  passer: (e, L, toi) => { const m = parId(e, L.ami); return { ...unite(m.x - toi.x, m.y - toi.y), passe: appui(e, L, 0.5) }; },
+  passer: (e, L) => ({ x: 0, y: 0, passe: appui(e, L, 0.5) }),   // Espace seul, sans direction : ce que fait un nouveau venu
   tirer: (e, L, toi) => {
     const a = e.equipes.A.attaque, vise = unite(a * LIGNE_BUT - toi.x, -toi.y);
     if (L.phase === 0) { const t = e.t - L.t0; return { ...vise, tir: t > 0.5 && t < 0.9 }; }

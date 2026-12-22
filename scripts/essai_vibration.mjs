@@ -46,6 +46,8 @@ await page.goto(BASE, { waitUntil: 'domcontentloaded' });
 await attendre('[data-menu="glace"]');
 await clic('[data-menu="glace"]'); await attendre('.sg-accueil'); await dormir(300);
 await attendre('[data-sg="entrainement"]'); await clic('[data-sg="entrainement"]');
+// l'Entraînement ouvre les cinq leçons (21 déc. 2026) ; la glace libre est l'ancien terrain d'un seul patineur
+await attendre('[data-sg="glace-libre"]'); await clic('[data-sg="glace-libre"]');
 await dormir(2500);
 // aux boutons (le losange) : la pause le règle si l'entraînement s'ouvre à une main
 if (!(await evaluer(`!!document.querySelector('.sg-doigt:not([hidden]) [data-doigt="echec"]')`))) {
