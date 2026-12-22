@@ -199,7 +199,7 @@ export const FEINTE = { ecart: 1.0, duree: 0.3, repos: 1.0, pousse: 0.9, pas: 1.
  * LA PASSE (JP, 17 déc. 2026 : *les passes doivent être plus précises et attrapées facilement*). Elle part à l'appui du
  * bouton (la passe dosée, tenue pour partir plus fort au relâchement, n'a vécu que la 4.69.0 : *pas assez snappy*, le
  * relâchement la retardait d'un dixième de seconde). Le joueur visé présente sa lame : il la prend à `tendue` m d'elle,
- * devant lui ou de côté, jamais dans son dos (`dos` m derrière son corps au plus ; JP, 22 déc. 2026 : *les passes se ramassent
+ * devant lui, à `devant` m de son corps au moins, jamais à côté ni dans son dos ( JP, 22 déc. 2026 : *les passes se ramassent
  * toujours dans le dos du joueur* — mesuré au pouce figé : 54 à 62 % des passes reçues l'étaient derrière son corps, à 2,3 m
  * de sa lame, puis le ressort la ramenait autour de lui). Le bâton pointé à `pointe` rad d'un coéquipier décide ; sinon elle va au mieux placé.
  *
@@ -224,7 +224,7 @@ export function chanceDeSautiller(etat, s, vrel) {
   return clamp(SAUTILLE.part * Math.max(0, 1 - SAUTILLE.jeu * (jeu - 10)) * presse * revers * Math.min(1, (vrel - SAUTILLE.vive) / SAUTILLE.plage), 0, SAUTILLE.max);
 }
 export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - (1.5 - passeur.p.passe) / 0.04), PASSE.duelMin, PASSE.duelMax);
-export const PASSE = { tendue: 2.3, dos: 0.2, pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
+export const PASSE = { tendue: 2.3, devant: 0.3, pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
 /*
  * LA PASSE LÉGÈREMENT ASSISTÉE (JP, 18 déc. 2026 : *léger autoaim à la nhl […] et passes*). Le bâton pointé à `pointe` rad
  * d'un coéquipier : elle se cale sur lui et le mène. Ailleurs, elle va au mieux placé, jamais dans le vide (JP, 17 déc. : *passe
@@ -1490,8 +1490,8 @@ function rondelle(etat, entrees, ev) {
       }
       if (!R.duels[s.id]) continue;
     }
-    // la passe tendue, devant lui ou de côté : pas dans son dos (`PASSE.dos`)
-    const tendue = passePourMoi && dl < PASSE.tendue && (R.x - s.x) * Math.cos(s.cap) + (R.y - s.y) * Math.sin(s.cap) > -PASSE.dos;
+    // la passe tendue, devant lui (`PASSE.devant`) : pas à côté ni dans son dos
+    const tendue = passePourMoi && dl < PASSE.tendue && (R.x - s.x) * Math.cos(s.cap) + (R.y - s.y) * Math.sin(s.cap) > PASSE.devant;
     if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || tendue || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
@@ -1882,7 +1882,8 @@ const PASSE_VISEE = 2.5;   // le prix d'un radian d'écart entre la poussée du 
  * bande, à sa distance d'elle divisée par ce rendu (`miroirDeBande`). Seulement sur la bande droite (hors des coins), le
  * bâton tenu ; elle vaut `BANDE_PASSE.prix` de moins qu'une passe directe : celui que le bâton pointe droit la reçoit d'abord.
  */
-const BANDE_PASSE = { prix: 0.4, couvre: 1.3, fort: 1.3 };   // `fort` : par la bande, la passe part plus fort (la bande ne rend que 35 % depuis le 16 déc. 2026)
+const BANDE_PASSE = { prix: 0.4, couvre: 1.3, fort: 1.3 };
+const ENTREE = { marge: 0.1 };   // m en deçà de leur bleue : là où la passe menée s'arrête quand le receveur y serait avant elle   // `fort` : par la bande, la passe part plus fort (la bande ne rend que 35 % depuis le 16 déc. 2026)
 export function miroirDeBande(x0, y0, m, b) {
   const ym = b + Math.sign(b) * Math.abs(b - m.y) / RONDELLE.bande;
   const xh = x0 + (m.x - x0) * (b - y0) / ((ym - y0) || 1e-9);
@@ -1948,7 +1949,13 @@ function passer(etat, s, baton, vise, ev) {
   let tx = P.x, ty = P.y;
   for (let k = 0; k < 3; k++) {
     const t = vol(d, v);
-    P = viser(pal.x + meilleur.vx * t, pal.y + meilleur.vy * t); tx = P.x; ty = P.y;
+    // L'ENTRÉE DE ZONE (JP, 22 déc. 2026 : *passer en zone offensive réussi jamais*) : la rondelle hors de leur zone, le receveur
+    // dehors, la passe ne le mène pas au-delà de leur bleue (il y serait avant elle : hors-jeu) ; elle arrive sur la ligne, il la
+    // prend en entrant (l'IA s'y retient, `retenir` ; toi, `entreesDe`)
+    const aa = etat.equipes[s.equipe].attaque;
+    let px = pal.x + meilleur.vx * t;
+    if (etat.regles.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE && px * aa > BLEUE - ENTREE.marge) px = aa * Math.max(lm.x * aa, BLEUE - ENTREE.marge);
+    P = viser(px, pal.y + meilleur.vy * t); tx = P.x; ty = P.y;
     d = hyp(tx - lm.x, ty - lm.y);
     v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
   }
@@ -2776,7 +2783,15 @@ function pas(etat, entrees, ev) {
     // dos du joueur* ; le pouce pointait encore le receveur, il tournait et filait sur la ligne de la passe)
     if (h) {
       const b = etat.batonDePasse && etat.batonDePasse[s.equipe], mh = hyp(h.x || 0, h.y || 0), v = hyp(s.vx, s.vy);
-      if (b && mh > 0.3 && v > 1 && recoitUnePasse(etat, s) && Math.abs(plier(Math.atan2(h.y, h.x) - Math.atan2(b.y, b.x))) < 0.35) return { ...h, x: s.vx / v * mh, y: s.vy / v * mh };
+      if (b && mh > 0.3 && v > 1 && recoitUnePasse(etat, s) && Math.abs(plier(Math.atan2(h.y, h.x) - Math.atan2(b.y, b.x))) < 0.35) {
+        // … et il ne passe pas leur bleue avant elle : il glisse le long de la ligne (on « tague » la bleue, comme l'IA)
+        const a = etat.equipes[s.equipe].attaque, R = etat.rondelle;
+        let x = 0, y = 0;   // sur son erre : sa vitesse reste celle que la passe a menee
+        // il y serait avant elle (`tc`, `tp` : le temps de chacun jusqu'à la ligne) : il freine contre son élan
+        const vu = s.vx * a, ru = R.vx * a, tc = vu > 0.1 ? (BLEUE - s.x * a) / vu : Infinity, tp = ru > 0.1 ? (BLEUE - R.x * a) / ru : Infinity;
+        if (etat.regles.horsjeu && R.x * a < BLEUE && s.x * a < BLEUE && tc < tp + 0.15) { x = -a * mh; y = 0; }
+        return { ...h, x, y };
+      }
       return h;
     }
     if (etat.mode === 'entrainement') return entreeDuPlot(s);
