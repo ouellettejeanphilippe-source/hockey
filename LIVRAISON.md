@@ -14,6 +14,8 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 ## Les réponses de JP du 22 déc. 2026, sur carte (après la revue jouée du Rogue à cartes)
 
 - [x] **Finir la saison** (4.280.0 ; JP : *comme « Simuler » chaque soir*) : les séries hors d'atteinte, une ligne du proprio en tête de Ce soir mène au saut ; chaque soir qui reste se joue comme le bouton qui ne prend rien, le proprio compte, les jetons s'accumulent, les affiches posées se jouent — js/run.js `seriesPerdues`, `pasDuSaut`, `finirLaSaison` ; `check_finir`, `essai_finir`.
+- [x] **La main qui ne se bloque plus** (4.322.0 ; JP : *cette règle*, la règle A, à condition de trouver d'abord pourquoi les Coupes tombent) : au coup d'envoi, chaque moment sans carte dans ton paquet en reçoit une ; à un arrêt sans carte jouable, la pige ciblée. 34 % → 5 % d'arrêts sans carte jouable ; leur robot en profite aussi (64 % → 37 % en séries), et les Coupes du malin passent de 13,5 à 8,3 sur 64 à 256 graines, dans la borne — js/combat.js ; `mesure_main_bloquee`, `mesure_main_series`, `check_cible`.
+- [ ] **Le petit marché après un gros match gagné** (JP, 21 déc.) : le devis d'abord, avec la mesure de l'économie des jetons et l'écran à 390 × 844.
 - [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
 - [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
 - [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.

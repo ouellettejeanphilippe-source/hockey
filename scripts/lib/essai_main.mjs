@@ -15,7 +15,7 @@
  *             autres vont à la défausse ;
  *   echange   à un arrêt sans carte jouable, ta plus vieille carte va à la défausse et tu en piges une, une fois.
  */
-import { ESSAI, REGLE, CARTES } from '../../js/combat.js';
+import { ESSAI, REGLE, CARTES, CARTE_DU_MOMENT } from '../../js/combat.js';
 import { COMBAT_MOTEUR as MOTEUR } from '../../js/sim.js';
 
 const COTES = ['A', 'B'];
@@ -101,8 +101,8 @@ export const VARIANTES = {
 const MOMENTS = ['ouverture', 'mi', 'avantage', 'desavantage', 'reponse', 'clou', 'zone', 'tenir', 'garder', 'coup', 'finserree+', 'finserree-', 'derniere', 'prolongation', 'echappee'];
 const couvre = (cle, g) => ((CARTES[cle] || {}).moments || []).some(m => m === g || m.replace(/[+-]$/, '') === g || (/[+-]$/.test(g) && m === g.slice(0, -1)));
 // D'abord une carte qui revient au paquet (pas « une fois »), sans condition, sans badge à porter, la générale avant celle de club.
-const rangDe = k => { const c = CARTES[k]; return (c.usage === 'unefois' ? 8 : 0) + (c.sorte === 'cond' ? 4 : 0) + (c.badges ? 2 : 0) + (c.etage === 'generale' ? 0 : c.etage === 'club' ? 1 : 3); };
-export const COUVERTURE = Object.fromEntries(MOMENTS.map(g => [g, Object.keys(CARTES).filter(k => CARTES[k].sorte !== 'maudite' && couvre(k, g)).sort((a, b) => rangDe(a) - rangDe(b))[0] || null]));
+// La carte de chaque moment : celle du jeu (js/combat.js), la même que la mesure avait choisie.
+export const COUVERTURE = CARTE_DU_MOMENT;
 function couvrir(M, { legere = false, cotes = COTES } = {}) {
   if (M._couvert) return; M._couvert = true;
   for (const c of cotes) {
