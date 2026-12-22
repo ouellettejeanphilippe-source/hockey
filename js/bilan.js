@@ -728,7 +728,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     : '';
 
   const injuries = you.injuriesLog && you.injuriesLog.length
-    ? `<ul class="inj-list">${you.injuriesLog.map(i => `<li><strong>${lienJoueur(i.player, you, 'saison', esc(i.player.n))}</strong> — ${esc(motDeBlessure(i.genre))} · ${i.games} match${i.games > 1 ? 's' : ''} ratés à partir du match ${i.at}</li>`).join('')}</ul>`
+    ? `<ul class="inj-list">${you.injuriesLog.map(i => `<li><strong>${lienJoueur(i.player, you, 'saison', esc(i.player.n))}</strong> — ${esc(motDeBlessure(i.genre))} · ${i.games} match${i.games > 1 ? 's ratés' : ' raté'} à partir du match ${i.at}</li>`).join('')}</ul>`
     : `<div class="dash-note">Aucune blessure de la saison. Le physio a eu la paix.</div>`;
 
   G.lbId = saveLeaderboard({

@@ -497,6 +497,8 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
   const feuillesRevelees = () => series.flatMap(s => s.feuilles.slice(0, revele.get(s)));
   const nomRonde = r => rondes[r] || `Ronde ${r + 1}`;
   const nomRondeCourt = r => nomRonde(r).replace('Finale de la Coupe Stanley', 'Finale');
+  // « au premier tour », « aux demi-finales », « en finale de la Coupe Stanley » : la préposition suit la ronde.
+  const auRonde = r => { const m = nomRonde(r), n = m[0].toLowerCase() + m.slice(1); return /^finale/.test(n) ? `en ${n}` : /^ronde/.test(n) ? `à la ${n}` : /s$|s de /.test(n) ? `aux ${n}` : `au ${n}`; };
 
   /* Un match de plus dans chaque série encore ouverte de la ronde. */
   const matchSuivant = () => {
@@ -594,7 +596,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       const r = elimination();
       // Une fois la Coupe remise, plus rien « ne se joue » (QA S74b).
       const tout = ronde === nRondes - 1 && rondeComplete(ronde);
-      return `<div class="hub-note">${r >= 0 ? `Ta formation est tombée au ${nomRonde(r).toLowerCase()}. ${tout ? 'Les séries sont finies.' : 'La ronde se joue sans elle.'}` : 'Ta formation ne joue pas cette ronde.'}</div>`;
+      return `<div class="hub-note">${r >= 0 ? `Ta formation est tombée ${auRonde(r)}. ${tout ? 'Les séries sont finies.' : 'La ronde se joue sans elle.'}` : 'Ta formation ne joue pas cette ronde.'}</div>`;
     }
     const jeux = s.feuilles.slice(0, revele.get(s)).map((f, k) => ligneMatch(s, k)).reverse().join('');
     // La carte du haut porte déjà la série ; le volet liste ses matchs.
@@ -732,7 +734,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     const toutFini = ronde === nRondes - 1 && rondeComplete(ronde);
     // Le ✕ ne saute pas tes matchs (S79) : il n'apparaît que lorsqu'il a quelque chose à faire.
     ui.close.hidden = !(toutFini || !you || elimination() >= 0);
-    const etat = s ? cap(revele.get(s) ? etatDeSerie(ctx, s, gains(s).wA, gains(s).wB) : `contre ${ctx.teamShort(s.A === you ? s.B : s.A)}`) : (elimination() >= 0 ? `Éliminé au ${nomRonde(elimination()).toLowerCase()}` : '');
+    const etat = s ? cap(revele.get(s) ? etatDeSerie(ctx, s, gains(s).wA, gains(s).wB) : `contre ${ctx.teamShort(s.A === you ? s.B : s.A)}`) : (elimination() >= 0 ? `Éliminé ${auRonde(elimination())}` : '');
     head.innerHTML = `<span class="live-ronde">Séries éliminatoires</span>
       <span class="live-match">${ctx.esc(nomRondeCourt(ronde))}${s && !complete(s) ? ` · match ${revele.get(s) + 1}` : ''}</span>
       <span class="live-serie">${ctx.esc(etat)}</span>`;
@@ -758,7 +760,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       }
     } else {
       const r = elimination();
-      carte.innerHTML = `<div class="hub-match"><div class="hub-match-titre">${ctx.esc(nomRonde(ronde))}</div><div class="hub-match-note">${r >= 0 ? `Ta formation est tombée au ${ctx.esc(nomRonde(r).toLowerCase())}. ` : ''}${deRonde(ronde).length} série${deRonde(ronde).length > 1 ? 's' : ''} : ${rondeComplete(ronde) ? 'la ronde est finie.' : 'la ronde se joue.'}</div></div>`;
+      carte.innerHTML = `<div class="hub-match"><div class="hub-match-titre">${ctx.esc(nomRonde(ronde))}</div><div class="hub-match-note">${r >= 0 ? `Ta formation est tombée ${ctx.esc(auRonde(r))}. ` : ''}${deRonde(ronde).length} série${deRonde(ronde).length > 1 ? 's' : ''} : ${rondeComplete(ronde) ? 'la ronde est finie.' : 'la ronde se joue.'}</div></div>`;
     }
 
     const boutons = [];
