@@ -103,7 +103,10 @@ function porteur(ou, B) {
 /* La puce d'une punition, posée là où le jeu les pose, la boucle arrêtée ; et l'annonce de l'arbitre sous le tableau. */
 async function puce(p) {
   return p.evaluate(async () => {
-    window.requestAnimationFrame = () => 0;   // l'image ne se refait plus : le DOM posé reste
+    // l'image ne se refait plus : le DOM posé reste ; les images demandées attendent, relâchées après la mesure
+    const raf = window.requestAnimationFrame, tenues = [];
+    window.requestAnimationFrame = f => { tenues.push(f); return 0; };
+    const relacher = () => { window.requestAnimationFrame = raf; for (const f of tenues) raf(f); };
     await new Promise(r => setTimeout(r, 100));
     const ici = document.querySelector('.sg-punis') || document.querySelector('.sg-tableau');
     ici.insertAdjacentHTML('beforeend', '<span class="sg-puni" style="--eq:#c8102e" data-essai>Linseman 0:24</span>');
@@ -117,6 +120,7 @@ async function puce(p) {
     }
     if (r.left < 0 || r.right > innerWidth || r.top < 0) fautes.push('hors de l\'écran');
     for (const o of document.querySelectorAll('.sg-haut .sg-btn, .sg-flash')) { const q = o.getBoundingClientRect(); if (q.width && r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) fautes.push(`sous ${o.dataset.sg ? `le bouton ${o.dataset.sg}` : 'l\'annonce'}`); }
+    globalThis.__relacher = relacher;   // après la photo
     return fautes;
   });
 }
@@ -174,8 +178,10 @@ async function sommaire(p) {
   porteur('couché (La télé)', B);
   const couche = await puce(p);
   if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/punition-couche.png` });
-  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
-  const debout = await p.evaluate(() => { const c = document.querySelector('[data-essai]'); c.remove(); return true; }).then(() => puce(p));
+  // relâchée, la glace se redessine debout (la puce posée à la main part avec la première image)
+  await p.evaluate(() => { document.querySelector('[data-essai]')?.remove(); globalThis.__relacher(); });
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(600);
+  const debout = await puce(p);
   if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/punition-debout.png` });
   exiger('une punition se lit en entier, couché', !couche.length, couche.join(' ; '));
   exiger('une punition se lit en entier, debout', !debout.length, debout.join(' ; '));
