@@ -391,9 +391,10 @@ function decider(etat, s) {
     return { x: 0, y: 0, echec: pres };
   }
   if (porteur === s) { if (!(memo.dernierePossession > etat.t - 0.1)) memo.dernierePrise = etat.t; memo.dernierePossession = etat.t; }
-  // INSTALLÉ CHEZ EUX (le soutien) : depuis quand la rondelle est dans leur zone, à nous (portée, ou libre touchée par nous en
-  // dernier : un tir, un retour) ; perdue ou sortie, on ne l'est plus
-  const aNous = porteur ? porteur.equipe === eq : R.dernier && R.dernier.equipe === eq;
+  // INSTALLÉ CHEZ EUX (le soutien) : depuis quand la rondelle est dans leur zone, portée par nous et pas disputée ; libre, ou notre
+  // porteur pressé à `SOUTIEN.dispute` m, elle l'est : les défenseurs qui tenaient la bleue reculent (tenue même disputée, la bleue
+  // faisait 2,4 échappées par match accordées à l'humain simulé au lieu de 1,55)
+  const aNous = porteur && porteur.equipe === eq && !surGlace(etat, autre(eq)).some(o => hyp(o.x - porteur.x, o.y - porteur.y) < SOUTIEN.dispute);
   memo.installe = aNous && R.x * a > BLEUE ? (memo.installe ?? etat.t) : null;
 
   // LA MISE EN JEU : le centre presse autour de la chute, le bâton vers où il l'envoie ; les autres attendent.
@@ -500,11 +501,16 @@ function auBanc(etat, s, memo, a, miens, porteur) {
     return pres === s ? allerA() : null;
   }
   const danger = porteur && porteur.equipe !== s.equipe && porteur.x * a < 0;
-  if (memo.banc && (danger || s.jambes >= JAMBES.frais)) memo.banc = false;
+  // LE SOUTIEN (21 déc. 2026) : notre porteur dans leur moitié, on ne part pas changer (sauf à bout de jambes), et celui qui y
+  // allait revient quand elle entre chez eux avec nous — la sonde : ton porteur chez eux depuis 1 s, 20 % de tes avants filaient
+  // au banc, 32 % étaient dans la zone
+  const aBout = s.jambes <= JAMBES.volee - VOLEE_IA.attaque;
+  const notreAttaque = porteur && porteur.equipe === s.equipe && R.x * a > 0;
+  if (memo.banc && (danger || s.jambes >= JAMBES.frais || (notreAttaque && R.x * a > BLEUE && !aBout))) memo.banc = false;
   if (!memo.banc) {
     if (s.jambes >= JAMBES.frais || R.x * a <= 0 || (porteur && porteur.equipe !== s.equipe)) return null;
-    // La rondelle dans leur zone : on y reste (l'attaque, le retour), sauf à bout de jambes.
-    if (R.x * a > BLEUE && s.jambes > JAMBES.volee - VOLEE_IA.attaque) return null;
+    // La rondelle dans leur zone, ou portée par nous vers elle : on y reste (l'attaque, le retour), sauf à bout de jambes.
+    if ((R.x * a > BLEUE || notreAttaque) && !aBout) return null;
     const d = s.poste === 'D', groupe = miens.filter(m => (m.poste === 'D') === d);
     if (groupe.reduce((t, m) => t + m.jambes, 0) / Math.max(1, groupe.length) >= JAMBES.volee) return null;
     const E = etat.equipes[s.equipe], boxe = new Set(M.penalites.map(p => p.id));
@@ -991,10 +997,11 @@ function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
  * zone, aucun démarqué 67 à 84 % du temps, et chaque hors-jeu sifflé avait un coéquipier de l'IA passé avant lui). La rondelle
  * ressortie, celui qui est encore dedans file à `sortir` m en deçà de la bleue ; le porteur à `porteur` m dans
  * leur zone, un deuxième avant s'offre dans l'enclave (à `enclave` m du filet, à `large` m de l'axe, de l'autre côté) ; installés
- * chez eux depuis `installe` s, les défenseurs tiennent la bleue, `bleue` m en dedans. La rondelle entrée, les avants qui ne la
+ * chez eux depuis `installe` s (la rondelle portée, personne à `dispute` m du porteur), les défenseurs tiennent la bleue, `bleue` m
+ * en dedans ; disputée, ils reculent. La rondelle entrée, les avants qui ne la
  * portent pas vont `devant` m plus loin que le porteur au moins (ils restaient à la bleue : 8,4 m de la rouge en moyenne).
  */
-const SOUTIEN = { sortir: 2.5, porteur: 0, enclave: 7, large: 2.5, installe: 0.5, bleue: 1, devant: 3 };
+const SOUTIEN = { sortir: 2.5, dispute: 2, porteur: 0, enclave: 7, large: 2.5, installe: 0.5, bleue: 1, devant: 3 };
 const LANCE = { marge: 1, couloir: 0.3 };   // l'ailier qui part en avance : à `marge` m de leur bleue, dans son couloir (part de la largeur)
 const OUVRIR = { rayon: 3.5, loin: 6, ligne: 3, libre: 0.35, reste: 0.3, filet: 4.5 };
 function souvrir(cible, tous, porteur, adv) {

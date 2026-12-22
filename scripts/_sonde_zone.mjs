@@ -2,33 +2,28 @@ import { nouveauMatch, avancer, surGlace, parametresDuPatineur, parametresDuGard
 import { decisionIA } from '../js/glace-ia.js';
 import { joueurHumain } from './lib/joueur_glace.mjs';
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
-  ...['AG', 'C', 'AD'].map((poste, i) => ({ id: k0 + i, nom: `${tag} ${poste}`, poste, ligne: 0, p: parametresDuPatineur() })),
-  ...[0, 1].map(i => ({ id: k0 + 20 + i, nom: `${tag} D${i}`, poste: 'D', ligne: 0, p: parametresDuPatineur() })),
-], gardien: { nom: `${tag} G`, p: parametresDuGardien() } });
-// à l'entrée (le porteur passe la bleue) : l'écart de chaque avant coéquipier au porteur (u), sa vitesse vers la zone ;
-// d'où venait la possession (u de la prise)
-const H = { moi: [], ia: [] }, prise = { moi: [], ia: [] };
-for (let g = 0; g < 10; g++) {
+  ...[0, 1, 2].flatMap(l => ['AG', 'C', 'AD'].map((poste, i) => ({ id: k0 + l * 3 + i, nom: `${tag} ${poste}${l}`, poste, ligne: l, p: parametresDuPatineur({ cote: 8 + ((l * 3 + i) % 7), tir: 9 + (i * 3) % 8, jeu: 8 + (l * 5) % 9 }) }))),
+  ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 14, poidsLb: 210 }) }))),
+], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
+const P = {}; let pas = 0, presse = 0, uMoi = 0, nSurGlace = 0;
+for (let g = 0; g < 8; g++) {
   const e = nouveauMatch({ graine: `arcade-${g}`, A: club('TOI', 100), B: club('EUX', 200), periode: 120, humain: 'A', ia: decisionIA });
-  const robot = joueurHumain(`humain-${g}`);
-  let avant = {}, pris = {};
+  const robot = joueurHumain(`humain-${g}`, process.env.HUMAIN || 'patient');
+  let depuis = null;
   for (let k = 0; !e.match.fini && k < 120 * 60 * 25; k++) {
     avancer(e, robot(e, 'A'), 1 / 120);
-    const R = e.rondelle, p = R.porteur ? e.patineurs.find(s => s.id === R.porteur) : null;
-    if (!p || !e.enJeu) { avant = {}; continue; }
-    const a = e.equipes[p.equipe].attaque, u = p.x * a, cle = p.id === e.controles.A ? 'moi' : p.equipe === 'B' ? 'ia' : null;
-    if (!cle) { avant = {}; continue; }
-    if (pris.id !== p.id) pris = { id: p.id, u };
-    if (avant.id === p.id && avant.u <= BLEUE && u > BLEUE) {
-      prise[cle].push(pris.u);
-      for (const s of surGlace(e, p.equipe)) if (s !== p && s.poste !== 'D') H[cle].push([s.x * a - u, s.vx * a]);
+    const a = e.equipes.A.attaque, R = e.rondelle, p = R.porteur ? e.patineurs.find(s => s.id === R.porteur) : null;
+    const moi = e.enJeu && !e.arret && !e.mej && p && p.id === e.controles.A && p.x * a > BLEUE;
+    depuis = moi ? (depuis ?? e.t) : null;
+    if (!moi || k % 12 || e.t - depuis < 1) continue;
+    pas++; uMoi += p.x * a; if (surGlace(e, 'B').some(o => Math.hypot(o.x - p.x, o.y - p.y) < 2)) presse++;
+    const L = surGlace(e, 'A'); nSurGlace += L.length;
+    for (const s of L) {
+      if (s === p) continue;
+      const q = P[s.poste === 'D' ? 'D' : 'F'] || (P[s.poste === 'D' ? 'D' : 'F'] = { n: 0, u: 0, dedans: 0, banc: 0 });
+      q.n++; q.u += s.x * a; if (s.x * a > BLEUE) q.dedans++; if (s.memo && s.memo.banc) q.banc++;
     }
-    avant = { id: p.id, u };
   }
 }
-for (const c of ['moi', 'ia']) {
-  const l = H[c], n = l.length, q = x => l.filter(([d]) => d >= x[0] && d < x[1]).length / n;
-  const pr = prise[c].sort((x, y) => x - y);
-  console.log(c, 'entrées', prise[c].length, '| la prise : médiane', pr[pr.length >> 1].toFixed(1), 'm, chez nous', (pr.filter(x => x < -BLEUE).length / pr.length * 100).toFixed(0) + ' %',
-    '| avants : écart au porteur <-10', (q([-99, -10]) * 100).toFixed(0), '% ; -10..-4', (q([-10, -4]) * 100).toFixed(0), '% ; -4..0', (q([-4, 0]) * 100).toFixed(0), '% ; devant', (q([0, 99]) * 100).toFixed(0), '% ; vitesse moy', (l.reduce((t, x) => t + x[1], 0) / n).toFixed(1));
-}
+console.log('pas', pas, 'moi u moyen', (uMoi / pas).toFixed(1), 'pressé à 2 m', (presse / pas * 100).toFixed(0) + ' %', 'sur la glace', (nSurGlace / pas).toFixed(2));
+for (const [k, q] of Object.entries(P)) console.log(k, 'par pas', (q.n / pas).toFixed(2), 'u moyen', (q.u / q.n).toFixed(1), 'dans la zone', (q.dedans / q.n * 100).toFixed(0) + ' %', 'au banc', (q.banc / q.n * 100).toFixed(0) + ' %');
