@@ -63,7 +63,7 @@ Aucun dans ce devis. Les bornes rouges se règlent par JP, chacune dans sa PR, a
 
 ## 9. Les critères d'acceptation
 
-- [ ] Le CI mesure la bêta chaque PR du Rogue, aux bornes d'aujourd'hui, sans bloquer les autres tant que JP n'a pas tranché - `mesure_run` (`BETA=1`), le travail `rogue-beta`
+- [x] Le CI mesure la bêta chaque PR du Rogue, aux bornes d'aujourd'hui, sans bloquer les autres tant que JP n'a pas tranché - `mesure_run` (`BETA=1`), le travail `rogue-beta`
 - [ ] `check_run`, `check_moments_si`, `check_meta`, `check_pareil`, `essai_run`, `mesure_carriere` jugent une run à cartes (tranche 2)
 - [ ] Une run de La saison gardée avant la bascule se rouvre et va au bout, ses règles intactes - `check_sauvegardes`, un juge neuf `check_bascule`
 - [ ] Une run neuve est à cartes, sous `cap82_run` - `check_bascule`, `essai_run`

@@ -119,7 +119,8 @@ permissions:
 # mesurée 11 à 19). Chacun a maintenant son exécuteur (le dépôt est public : les minutes ne coûtent rien) : `moteur`,
 # `sur-table`, `juges-lents` (ceux qui ne tournaient nulle part), `navigateur`, `rogue-ecran`, `rogue-mesure` ; le mur
 # est celui du plus long, ~20 minutes. Rien n'est retiré. `verifier` reste le nom du verdict : il attend les six, et
-# `fusionner` l'attend lui.
+# `fusionner` l'attend lui. Un septième, `rogue-beta` (22 déc. 2026), mesure la bêta à cartes sans bloquer : ni `verifier`
+# ni `fusionner` ne l'attendent (docs/refonte-v40-bascule.md, tranche 1).
 jobs:
   terrain:
     runs-on: ubuntu-latest
@@ -633,6 +634,26 @@ jobs:
       # et dans la bêta ; chaque tour offre au moins deux joueurs que tu peux payer. Trois minutes.
       - name: Le choix au repêchage, run 1 et run 2
         run: node scripts/check_repechage_choix.mjs
+
+  # LA BÊTA MESURÉE, SANS BLOQUER (docs/refonte-v40-bascule.md, tranche 1 ; JP, 22 déc. 2026 : la bêta devient La saison).
+  # La même mesure que rogue-mesure, la bêta à cartes (BETA=1), aux bornes d'aujourd'hui : aucune ne bouge. Trois sont rouges
+  # ou au bord en bêta (le 22 déc., 256 graines du malin : les Coupes 53 sur 256 pour 4 à 12 sur 64 ; le chapeau 96 % et le
+  # jeu blanc 88 % des runs pour 85 % au plus ; « ça explose » 15,6 % pour 15 à 35). Tant que JP ne les a pas tranchées, ce
+  # travail est HORS des needs de `verifier` et de `fusionner` : rouge, il se lit sur chaque PR et sur main, il ne bloque la
+  # fusion de personne. Il entre dans les needs de `verifier` (bloquant) le jour où ses bornes sont vertes. Quatre fils,
+  # un par cœur de l'exécuteur (ubuntu-latest, quatre cœurs pour un dépôt public) ; 256 runs, comme rogue-mesure, 11 à 19 min.
+  rogue-beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: La bêta à cartes, mesurée (lisible, non bloquante)
+        run: BETA=1 GRAINES=64 FILS=4 node scripts/mesure_run.mjs
 
   # Le verdict : vert si les sept le sont (sur-table sauté, pour une PR du Rogue seulement, compte comme vert). Il tourne
   # même quand l'un échoue, pour que l'échec se lise ici aussi.
