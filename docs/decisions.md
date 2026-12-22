@@ -5585,3 +5585,45 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **La chute.** Couché, il a les jambes allongées et le corps de travers ; dans l'axe, vu de dos, on lisait un joueur assis.
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
+
+## Sur glace : la passe menée là où il va, l'entrée de zone, l'aimant (22 déc. 2026, JP sur son Android, 4.305.0 ou 4.307.0 ; les choix de l'assistant, par délégation)
+
+**Ce que JP a dit, tel quel.** L'exigence première : « Les passes doivent aller où le joueur va, pas où il est, c'est pour ça que ça marche juste quand on passe vers un joueur qui va dans la direction de la passe ». Avant elle : « Les passes se ramassent toujours dans le dos du joueur sauf si vers l'avant » et « Passer en zone offensive réussi jamais ». Puis : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Et, devant le choix de jeu que la cause demandait : « Pour cette fois, choisis à ma place » (l'option la plus proche de NHL 94 qui règle ses plaintes sans sortir des bornes).
+
+**Mesuré sur main d'abord.** Le robot cachait le défaut : il patinait son receveur droit sur la rondelle. Un vrai pouce, lui, pointe encore le receveur quand la passe part, puis le fait tourner et filer sur la ligne de la passe. Au pouce figé (pendant le vol, le bâton reste où il était ; `check_passe`, 24 matchs), **57 % des passes reçues l'étaient avec la rondelle derrière le corps** du receveur. Dans les scènes réglées, la visée seule :
+- en travers, **toutes** à plus de 0,5 m dans son dos ;
+- à contresens, 45 %.
+
+Trois causes :
+- la passe visait son **corps**, un mètre derrière la lame, menée à **80 %** de sa course, et sans compter la rondelle qui ralentit ;
+- la lame prenait à 2,3 m (`PASSE.tendue`), **de tous les côtés**, la passe qui lui était faite ;
+- tenu par toi, il tournait vers ton pouce.
+
+« Sauf si vers l'avant » s'explique : il patinait déjà dans ce sens.
+
+**Le choix (de l'assistant, par délégation), le plus proche de NHL 94.**
+- La passe va où il va : sur sa **palette**, là où elle sera quand la rondelle arrivera. La course est pleine, et le vol vrai : la rondelle perd `RONDELLE.pose` (15 %) en se posant, puis ralentit au frottement.
+- La rondelle ne passe pas à travers lui. Quand il s'éloigne de toi, la ligne droite vers sa palette traverse son corps. On rejoue le vol et l'on prend le premier point, du plus près de sa palette au plus loin, qu'elle atteint sans le toucher : plus devant (`PASSE.devants`) ou de côté, celui de son coup droit d'abord (`PASSE.cotes`).
+- La passe tendue se prend **devant lui** (`PASSE.devant`). Cela vaut pour la tienne seulement : l'IA reçoit comme avant. Sinon, les passes que l'IA reçoit dans l'enclave tombaient de 3,3 à 2,35 par match, sous la borne de 2,6.
+- Ton receveur, tant que ton pouce n'a pas bougé depuis la passe, **garde sa course et sa vitesse**, comme le joueur de NHL 94 qu'on ne dirige pas. Il pousse juste ce qu'il faut pour payer la glisse ; lent, un peu plus, sinon `patiner` ne pousse pas sous 0,1. Dès que tu bouges le pouce, tu le patines : la règle du 19 déc., *se tourner choisit le revers*, reste.
+- **L'entrée de zone** : la rondelle hors de leur zone et le receveur dehors, la passe ne le mène pas au-delà de leur bleue (`ENTREE.marge`). Ton receveur, s'il y arrivait avant elle, freine contre son élan. Cela ne vaut que si elle file vers leur zone : qui la voit s'éloigner la prend en deçà.
+
+Écartés :
+- rendre au moteur les jambes de ton receveur pendant tout le vol (essayé le 18 déc., retiré le 19) ;
+- garder sa course en accélérant : il dépassait le point visé, et les passes reçues tombaient de 65 à 51 %.
+
+**Le juge de l'entrée, changé en route (dit ici, et dans la PR).** `check_passe` jugeait d'abord la réussite des passes d'entrée de zone, avec un minimum de 0,7. La v5 l'a ratée : 0,689 sur 12 matchs. Sur 24 matchs, main faisait déjà 73 % et la v5 75 %, dans le bruit : la borne ne séparait pas main de la correction. Elle a été remplacée par la part **sifflée hors-jeu** : 12 % sur main pour 24 matchs, 16 % sur 20 matchs de la sonde, au plus 9 % après. C'est ce qui séparait. La réussite s'affiche toujours. Le juge n'existait pas sur main : aucune borne de main n'est desserrée. Mais la plainte « réussi jamais » n'est pas prouvée réglée par la réussite : elle l'est par les hors-jeu, et par les entrées que tu tiens toi-même.
+
+**L'aimant (choix de JP pour le départ, réglage de l'assistant).** Avant lui, rien n'attirait la rondelle en route. Elle était prise d'un coup :
+- à 1 m de la lame, de tous les côtés ;
+- à 1,9 m devant (`PATIN.portee`), si elle n'arrivait pas trop vite ;
+- à 2,3 m devant pour le receveur visé (`PASSE.tendue`).
+
+Le ressort de la lame la ramenait ensuite. L'aimant (`AIMANT`, ses propres constantes, coupé à `passe: 0, libre: 0`) agit avant ces prises, plus loin (`rayonPasse`, `rayonLibre`), et seulement en courbant : la route tourne vers la **palette**, sans aller plus vite.
+- La passe : seul le receveur visé l'attire, à la fin du trajet. L'adversaire sur la ligne coupe comme avant.
+- La rondelle libre et lente : le plus proche l'attire, toi comme l'IA. Si deux adversaires sont à moins de `egalite` m, personne.
+- Jamais : un tir, un retour encore rapide, un lancer de chez soi (le dégagement), la mise au jeu, un gardien, un joueur tombé, un joueur qui vient de la perdre ou de tirer, ni un joueur qui la prendrait hors-jeu.
+
+Les cotes jouent comme avant : l'écart de la passe se tire avant l'aimant, et la réception trop vive sautille encore.
+
+Les chiffres, sur 24 matchs (au pouce figé, puis le fonceur et le patient de l'humain simulé, des robots : pas ce que JP vit au doigt), sont dans la PR. Au léger (30 et 3 m/s², rayons 4 et 3,5 m), la rondelle dévie de 1 cm en moyenne, 0,51 m au plus : elle ne se sentira peut-être pas. À JP de le dire au doigt, AIMANT.passe et AIMANT.libre le dosent seuls.

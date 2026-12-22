@@ -2027,7 +2027,7 @@ function passer(etat, s, baton, vise, ev) {
     // prend en entrant (l'IA s'y retient, `retenir` ; toi, `entreesDe`)
     const aa = etat.equipes[s.equipe].attaque;
     let px = pal.x + meilleur.vx * t * mene;
-    if (toi && etat.regles.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE && px * aa > BLEUE - ENTREE.marge) px = aa * Math.max(lm.x * aa, BLEUE - ENTREE.marge);
+    if (toi && etat.regles?.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE && px * aa > BLEUE - ENTREE.marge) px = aa * Math.max(lm.x * aa, BLEUE - ENTREE.marge);
     P = viser(px, pal.y + meilleur.vy * t * mene); tx = P.x; ty = P.y;
     d = hyp(tx - lm.x, ty - lm.y);
     v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
@@ -2055,7 +2055,7 @@ function passer(etat, s, baton, vise, ev) {
     };
     if (touche(tx, ty)) {
       // l'entree de zone : pas au-dela de leur bleue (ENTREE), ou le pas de cote le menerait hors-jeu
-      const aa = etat.equipes[s.equipe].attaque, ligne = etat.regles.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE ? BLEUE - ENTREE.marge : Infinity;
+      const aa = etat.equipes[s.equipe].attaque, ligne = etat.regles?.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE ? BLEUE - ENTREE.marge : Infinity;
       let mieux = null;
       for (const av of PASSE.devants) for (const lat of PASSE.cotes) for (const sg of [main, -main]) {
         if (lat === 0 && sg !== main) continue;
@@ -2899,7 +2899,7 @@ function pas(etat, entrees, ev) {
         let x = s.vx / v * tient, y = s.vy / v * tient;
         // il y serait avant elle (`tc`, `tp` : le temps de chacun jusqu'à la ligne) : il freine contre son élan
         const vu = s.vx * a, ru = R.vx * a, tc = vu > 0.1 ? (BLEUE - s.x * a) / vu : Infinity, tp = ru > 0.1 ? (BLEUE - R.x * a) / ru : Infinity;
-        if (etat.regles.horsjeu && R.x * a < BLEUE && s.x * a < BLEUE && tp < Infinity && tc < tp + 0.15) { x = -a * mh; y = 0; }   // la rondelle qui file vers leur zone seulement : qui s'en eloigne, il la prend en deca
+        if (etat.regles?.horsjeu && R.x * a < BLEUE && s.x * a < BLEUE && tp < Infinity && tc < tp + 0.15) { x = -a * mh; y = 0; }   // la rondelle qui file vers leur zone seulement : qui s'en eloigne, il la prend en deca
         return { ...h, x, y };
       }
       return h;
