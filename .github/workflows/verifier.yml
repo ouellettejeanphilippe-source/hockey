@@ -58,6 +58,8 @@ name: Vérifier
 #   check_tour      le tour d'équipe de Sur table (V37) : chacun une fois, le
 #                   revirement qui coupe, le contact à soutiens ; et ses
 #                   chiffres sur 400 matchs, les côtés échangés
+#   check_longueur  la longueur d'une période : 24 tours en Éclair, 14 en
+#                   Complet ; un tournoi d'avant finit à 14, pareil
 #   smoke_table     le même, en mode bonus : le tournoi, le plateau, un match
 #                   joué geste par geste, le bilan ; une seconde fois les
 #                   glissades ralenties (LENT=4) : le point suit la rondelle
@@ -313,6 +315,10 @@ jobs:
       # le classement et les séries se tiennent, la même graine rejoue. Une minute.
       - name: Le tournoi tient en Éclair
         run: node scripts/check_tournoi.mjs
+      # La longueur d'une période (JP, 22 déc. 2026 : *24 tours* en Éclair, 14 en Complet) : le quota, le gardien retiré,
+      # les mots, et un tournoi d'avant qui finit à 14 avec les mêmes résultats. ~30 s.
+      - name: La longueur d'une période appartient au match
+        run: node scripts/check_longueur.mjs
 
       # Une seule rondelle à l'écran (déc. 2026) : 200 matchs au moteur, le point d'or jamais ailleurs que sur la rondelle
       # dessinée (`rondelleVue`) ; sur main, un but qui finit le match laissait le point sur le tireur. Quelques minutes.

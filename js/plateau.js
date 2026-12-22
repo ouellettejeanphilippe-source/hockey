@@ -27,7 +27,7 @@
  */
 
 import {
-  COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, TOURS_PAR_PERIODE, TOURS_PROLONGATION, chancesDe,
+  COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, TOURS_PROLONGATION, chancesDe,
   HABILETES, GABARITS, TIRS, nouveauMatch, surLaGlace, eqDe, porteur, libre, peutJouer,
   deplacementsDe, cheminVers, receveursDe, ciblesEchecDe, ciblesVolDe, ciblesFondDe, natureCase, dist, 
   duelTir, duelPasse, duelEchec, duelEsquive, duelVol, esquiveRequise, peutTirer, distanceAuFilet, PORTEE_TIR, ZONE,
@@ -93,7 +93,7 @@ export function rondelleVue(m, pilote = null) {
  * haut) et `B` l'adversaire ; `onTermine(resultat)` reçoit la feuille à la
  * fin. Le tournoi s'en sert pour chacun de tes matchs.
  */
-export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES }) {
+export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES, tours }) {
   const modal = document.getElementById('tableModal');
   if (!modal) { onTermine(null); return; }
   const $ = s => modal.querySelector(s);
@@ -111,7 +111,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * pour ce qui change, et ce qui ne change pas : les règles et les dés.
    */
   const niveau = ctx.niveau ? ctx.niveau() : 'PRO';
-  const m = nouveauMatch(A, B, graine, { recrue: niveau === 'RECRUE' ? 'B' : null, periodes });
+  const m = nouveauMatch(A, B, graine, { recrue: niveau === 'RECRUE' ? 'B' : null, periodes, ...(tours ? { tours } : {}) });
   // LA COUTURE DES ESSAIS (S75b) : `smoke_table` amène un match jusqu'aux tirs de barrage avant
   // de l'ouvrir, pour vérifier qu'ils se VOIENT. Le jeu ne la passe jamais.
   if (typeof ctx.preparer === 'function') ctx.preparer(m);
@@ -306,9 +306,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   /* ---------- le tableau indicateur ---------- */
   function tete() {
-    // LE COMPTE DES TOURS (V37) : la période finit quand les deux camps ont joué leurs quatorze tours.
+    // LE COMPTE DES TOURS (V37) : la période finit quand les deux camps ont joué leurs tours (14 en Complet, 24 en Éclair).
     // Le tableau dit ce que l'écran a MONTRÉ (`vu`, S75), jamais ce que le moteur sait déjà.
-    const total = vu.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
+    const total = vu.prolongation ? TOURS_PROLONGATION : m.toursParPeriode;
     const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
     const periode = vu.fini && m.fusillade ? 'Tirs de barrage'
       : vu.prolongation ? `Prolongation ${vu.prolongation > 1 ? vu.prolongation : ''}`.trim()
@@ -1698,7 +1698,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   /* La ligne : [ce qui se passe, ce que ça coûte, le ton]. Le dé, le verdict et le sifflet d'abord : c'est ce qui vient d'arriver. */
   function ligne() {
-    const total = vu.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
+    const total = vu.prolongation ? TOURS_PROLONGATION : m.toursParPeriode;
     const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
     if (coupDeSifflet) return [`🔔 ${coupDeSifflet.mot}`, `Mise au jeu ${coupDeSifflet.ou}`, 'or'];
     /*

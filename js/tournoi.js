@@ -20,7 +20,7 @@
  * joueur qui a déjà vu l'écran de saison n'a rien à réapprendre.
  */
 
-import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR } from './table.js';
+import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR, TOURS_PAR_PERIODE, toursDuFormat } from './table.js';
 import { getPlayerKey } from './sim.js';
 import { ouvrirTable } from './plateau.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
@@ -53,13 +53,16 @@ const ficheVierge = () => ({ V: 0, D: 0, BP: 0, BC: 0, PTS: 0, PJ: 0 });
  * Joue tout le tournoi SAUF tes matchs, qui restent à jouer sur table. Rend
  * la structure ; l'écran la révèle journée par journée.
  */
-export function nouveauTournoi(clubs, graine, periodes = PERIODES) {
+export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null) {
   const journees = calendrierRondRobin(clubs.length).map((matchs, j) =>
     matchs.map(([a, b], k) => ({ a, b, j, k, graine: `${graine}-j${j}-${k}`, r: null })));
   return {
     clubs, graine, journees,
     // Complet ou Éclair, fixé au tirage : les six clubs jouent tous au même format.
     periodes: periodes === PERIODES_ECLAIR ? PERIODES_ECLAIR : PERIODES,
+    // La longueur d'une période, fixée au tirage comme le format (JP, 22 déc. 2026 : *24 tours* en Éclair) : un tournoi
+    // commencé à quatorze finit à quatorze, et ses matchs passés se rejouent pareil.
+    tours: tours || toursDuFormat(periodes === PERIODES_ECLAIR ? PERIODES_ECLAIR : PERIODES),
     fiches: clubs.map(ficheVierge),
     jour: 0,
     series: null,
@@ -78,7 +81,7 @@ const surTable = (club, cote) => equipeDeTable(club.nom, club.tag, club.roster, 
 function jouerAuto(T, match, compte = true) {
   const A = surTable(T.clubs[match.a], 'A');
   const B = surTable(T.clubs[match.b], 'B');
-  match.r = jouerMatchAuto(A, B, match.graine, { periodes: T.periodes });
+  match.r = jouerMatchAuto(A, B, match.graine, { periodes: T.periodes, tours: T.tours });
   // CE MATCH SE REJOUE : même graine, mêmes clubs, même résultat. C'est ce
   // qui permet à la sauvegarde de ne porter QUE tes matchs (voir la reprise
   // en bas de fichier). Le marquer ici plutôt que de le deviner à la case :
@@ -262,6 +265,7 @@ export function etatDuTournoi(T) {
   return {
     graine: T.graine,
     periodes: T.periodes,
+    tours: T.tours,
     jour: T.jour,
     champion: T.champion,
     ronde: T.series ? T.series.ronde : 0,
@@ -276,7 +280,8 @@ export function etatDuTournoi(T) {
 export function relireTournoi(etat, clubs) {
   if (!etat || !etat.graine || !Array.isArray(clubs) || clubs.length !== CLUBS) return null;
   // Une sauvegarde d'avant le format Éclair n'a pas de `periodes` : c'était un tournoi complet.
-  const T = nouveauTournoi(clubs, etat.graine, etat.periodes);
+  // Ni de `tours` d'avant les 24 tours de l'Éclair (22 déc. 2026) : ses périodes avaient quatorze tours, et elles les gardent.
+  const T = nouveauTournoi(clubs, etat.graine, etat.periodes, etat.tours || TOURS_PAR_PERIODE);
   // La table clé -> joueur de chaque club : c'est elle qui rend leurs objets
   // aux feuilles, et son échec qui refuse la reprise.
   const parCle = clubs.map(c => {
@@ -587,7 +592,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const B = surTable(T.clubs[advI], 'B');
     const serie = !!T.series;
     ouvrirTable({
-      A, B, graine: mt.graine, ctx, periodes: T.periodes,
+      A, B, graine: mt.graine, ctx, periodes: T.periodes, tours: T.tours,
       titre: serie ? (T.series.ronde === 0 ? 'Demi-finale' : 'Finale') : `Journée ${mt.j + 1}`,
       sousTitre: `${T.clubs[MOI].nom} contre ${T.clubs[advI].nom}`,
       onTermine: r => {

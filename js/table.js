@@ -804,6 +804,16 @@ export const PERIODES_ECLAIR = 1;
  */
 export const TOURS_PAR_PERIODE = Number(MESURE.TOURS) || 14;
 /*
+ * UNE PÉRIODE PLUS LONGUE EN ÉCLAIR : 24 TOURS (JP, 22 déc. 2026, sur carte : *Une période plus longue*, puis *24 tours*).
+ * En quatorze tours, la Recrue lançait 1,8 fois par match et jamais dans un match sur quatre ; en vingt-quatre, 2,8 fois et
+ * jamais dans un sur douze (200 matchs, docs/decisions.md). Le Complet garde ses quatorze. La longueur appartient au MATCH
+ * (`m.toursParPeriode`), comme `periodes` : un tournoi la garde, et un tournoi d'avant (sans longueur) finit à quatorze.
+ * `TOURS_ECLAIR` dans l'environnement ne sert qu'à la mesure.
+ */
+export const TOURS_ECLAIR = Number(MESURE.TOURS_ECLAIR) || 24;
+/** La longueur d'une période selon le format : vingt-quatre tours en Éclair, quatorze en Complet. */
+export const toursDuFormat = periodes => (periodes === PERIODES_ECLAIR ? TOURS_ECLAIR : TOURS_PAR_PERIODE);
+/*
  * LA PROLONGATION EST COURTE, pour que la FUSILLADE existe : trois contre
  * trois, mort subite, `TOURS_PROLONGATION` tours chacun. La vraie ligue règle
  * environ 60 % de ses prolongations avant la fusillade ; c'est ce que
@@ -1108,12 +1118,13 @@ function poser(eq, evite = null, point = MJ_CENTRE, permis = null) {
  * `recrue` (S75) : le camp que l'IA joue au niveau RECRUE — celui d'en face
  * quand tu joues en Recrue, personne sinon (voir `NIVEAU_RECRUE_MOTS`).
  */
-export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES } = {}) {
+export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES, tours = toursDuFormat(periodes) } = {}) {
   const de = generateur(graine);
   const m = {
     A, B, de,
     recrue,                // S75 : 'A', 'B' ou null — le camp que l'IA joue en recrue
     periodes,              // PERIODES, ou PERIODES_ECLAIR
+    toursParPeriode: tours, // 14 en Complet, 24 en Éclair (JP, 22 déc. 2026) ; un tournoi d'avant garde ses 14
     periode: 1,
     presence: 1,           // les rondes de la période, deux à la fois (le fil les note)
     tour: 'A',             // le camp dont c'est le tour
@@ -2660,7 +2671,7 @@ export function peutRetirerGardien(m, cote) {
   if (m.periode < m.periodes) return false;
   const ecart = eqDe(m, adverse(cote)).buts - eq.buts;
   if (ecart <= 0 || ecart > DESERT_ECART) return false;
-  return TOURS_PAR_PERIODE - m.toursJoues[cote] <= DESERT_TOURS;
+  return m.toursParPeriode - m.toursJoues[cote] <= DESERT_TOURS;
 }
 /*
  * LE SIXIÈME PATINEUR. Il vient d'un AUTRE trio — premier jet : on cherchait
@@ -3041,7 +3052,7 @@ function compterTour(m, cote) {
   eq.activations += m.encours.activees;
 }
 /** Le quota de la période : quatorze tours, trois en prolongation. */
-const quotaDe = m => (m.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE);
+const quotaDe = m => (m.prolongation ? TOURS_PROLONGATION : m.toursParPeriode);
 
 /**
  * LE TOUR FINIT : passé, joué jusqu'au bout, ou coupé par un revirement. Il
@@ -3885,8 +3896,8 @@ export function relanceIA(m, cote, jet) {
  * matchs du tournoi auxquels tu n'assistes pas. Même moteur, même graine,
  * mêmes règles — juste personne pour regarder.
  */
-export function jouerMatchAuto(A, B, graine, { periodes = PERIODES } = {}) {
-  const m = nouveauMatch(A, B, graine, { periodes });
+export function jouerMatchAuto(A, B, graine, { periodes = PERIODES, tours = toursDuFormat(periodes) } = {}) {
+  const m = nouveauMatch(A, B, graine, { periodes, tours });
   let garde = 0;
   // Quatorze tours chacun par période, trois périodes et la prolongation : 4000 est large.
   while (!m.fini && garde++ < 4000) iaTour(m);
@@ -4104,7 +4115,7 @@ export function reglesDuPlateau() {
     {
       titre: 'Le match',
       points: [
-        `Trois périodes — ${PERIODES_ECLAIR === 1 ? 'une seule' : PERIODES_ECLAIR} en format Éclair (aux options) — de ${TOURS_PAR_PERIODE} tours chacun (le compte est sous le pointage).`,
+        `Trois périodes de ${TOURS_PAR_PERIODE} tours chacun ; en format Éclair (aux options), ${PERIODES_ECLAIR === 1 ? 'une seule' : PERIODES_ECLAIR} de ${TOURS_ECLAIR} tours. Le compte est sous le pointage.`,
         `Égalité après trois périodes : prolongation à trois contre trois, ${TOURS_PROLONGATION} tours chacun, le premier but gagne. Une punition y fait jouer l'autre équipe à quatre contre trois, comme dans la LNH. Puis les tirs de barrage : ${TIREURS_FUSILLADE} tireurs chacun, puis un à la fois ; après quarante rondes égales, un dernier dé tranche, et il est écrit.`,
         'Tu attaques toujours vers le HAUT.',
         `Deux niveaux. Recrue : l'adversaire ${NIVEAU_RECRUE_MOTS}. Pro : il joue au mieux, comme les matchs que tu ne joues pas.`,

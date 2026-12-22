@@ -5605,3 +5605,14 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 | patient | 4,63 ; 1,88 | 22,85 ; 8,05 | 4,63 | 6,10 ; 8,28 ; 2,03 |
 
 L'IA monte de 2 à 6-10 par match : pas absurde (la LNH en compte une vingtaine par club et par match de 60 min).
+
+## Sur table : une période plus longue en Éclair, 24 tours (22 déc. 2026, sur carte)
+**La question.** En Éclair (une période de 14 tours), la Recrue lançait 1,85 fois par match, moins de 3 fois dans 69 % des matchs et jamais dans 24 % (200 matchs contre la Pro). Elle n'attaque presque plus quand la période est courte.
+**JP : « Une période plus longue »**, puis, devant la mesure de 14, 18, 20, 22 et 24 tours (200 matchs par longueur, les mêmes graines, contre la Recrue, la Pro et le robot côté humain) : **« 24 tours »**. Le Complet garde ses 14 tours par période ; l'IA de la Recrue ne change pas ; la punition reste à 4 tours.
+| tours en Éclair | lancers de la Recrue | jamais un lancer | moins de 3 | prolongations | gestes de ton côté |
+|---|---|---|---|---|---|
+| 14 | 1,80 | 24 % | 68,5 % | 28,5 % | 72 |
+| 24 | 2,79 | 8,5 % | 50,5 % | 15,5 % | 118 |
+(contre l'IA Pro de ton côté ; contre le robot côté humain, la Recrue à 24 tours lance 2,06 fois, moins de 3 fois dans 64 % des matchs. Le Complet : 4,68 lancers, moins de 3 dans 20,5 %, environ 215 gestes.)
+**Ce que ça règle, et ce que ça ne règle pas.** Les matchs où la Recrue ne lance jamais passent du quart au douzième ; la Pro double ses lancers (2,3 → 4,2). Mais **la Recrue lance encore moins de 3 fois dans un match sur deux** : pour la plupart des matchs, il faudrait 28 à 30 tours, et le format ne serait plus court ; son frein, ce sont ses trois activations, que JP garde.
+**Comment.** La longueur appartient au MATCH (`m.toursParPeriode`, à côté de `m.periodes` ; `toursDuFormat`, js/table.js) : le quota d'une période, le gardien retiré au dernier tour, le compte des tours à l'écran et les règles la lisent. Le tournoi la garde à son tirage (`T.tours`) ; **une sauvegarde d'avant, sans longueur, vaut 14** : un tournoi commencé avant finit à 14 tours et ses matchs passés se rejouent pareil. La punition, fixe à 4 tours, pèse donc moins en Éclair (un sixième de la période au lieu de près d'un tiers). `check_longueur`.
