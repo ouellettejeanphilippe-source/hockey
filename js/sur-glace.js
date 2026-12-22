@@ -2162,7 +2162,7 @@ function imageDeFoulee(eq, vue, phase, miroir, dessin) {
   im.width = im.height = 96;
   const g = im.getContext('2d'), club = couleurs[eq];
   const palette = { ...teintesDe(eq), A: ton(club.casque, -0.4), U: ton(club.casque, 0.85),
-    u: ton(club.bg, 0.65), a: ton(club.epaule, -0.35), W: '#fff3d8', r: '#9faaca', v: '#374063' };
+    u: ton(club.bg, 0.65), a: ton(club.epaule, -0.35), W: '#fff3d8', r: '#9faaca', v: BATON_DESSINE.manche };
   (dessin ?? FOULEES_GLACE[vue][phase]).split('|').forEach((ligne, y) => {
     [...deplier(ligne)].forEach((ch, x) => {
       if (ch === '.') return;
@@ -2200,9 +2200,11 @@ function reduite(im, cote) {
 }
 /*
  * LE BÂTON AU PIXEL (la revue du 21 déc. 2026 : « une ligne vectorielle noire sur un pixel art ») : du gant au talon, puis du
- * talon à la pointe, tracé sur la grille de la planche (`x0`, `y0`, un pixel du dessin = `k` px), dans les couleurs que le
- * dessin donne à son propre bâton (B le manche, E son trait, b le ruban de la lame) ; chaque pixel calé sur ceux de l'appareil.
+ * talon à la pointe, tracé sur la grille de la planche (`x0`, `y0`, un pixel du dessin = `k` px), dans les couleurs du bâton
+ * que les poses dessinées tiennent (la garde, la mise en jeu : `v` le manche, son contour, la lame au trait) — un joueur qui
+ * passe de la foulée à la garde garde le même bâton ; chaque pixel calé sur ceux de l'appareil.
  */
+const BATON_DESSINE = { manche: '#374063', contour: COULEURS.trait, lame: COULEURS.trait };
 function batonAuPixel(gant, talon, pointe, x0, y0, k) {
   const vers = ([px, py]) => [Math.round((px - x0) / k), Math.round((py - y0) / k)];
   const pixels = new Map();
@@ -2220,8 +2222,8 @@ function batonAuPixel(gant, talon, pointe, x0, y0, k) {
     }
   };
   const g = vers(gant), t = vers(talon), p = vers(pointe);
-  tracer(g, t, COULEURS.baton, COULEURS.batonOmbre);
-  tracer(t, p, COULEURS.lame, COULEURS.lame);
+  tracer(g, t, BATON_DESSINE.manche, BATON_DESSINE.contour);
+  tracer(t, p, BATON_DESSINE.lame, BATON_DESSINE.lame);
   const d = taille.dpr, cale = v => Math.round(v * d) / d;
   for (const [cle, couleur] of pixels) {
     const [i, j] = cle.split(',').map(Number), X = cale(x0 + i * k), Y = cale(y0 + j * k);

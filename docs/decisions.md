@@ -5293,6 +5293,6 @@ Une revue jouée de Sur glace (un critique, cinq matchs au doigt) a posé trois 
 
 **Les homonymes.** Deux Anderson, deux Smith, deux Howe qu'on ne distinguait ni à la pause ni au sommaire. Quand deux joueurs du match (les deux clubs) ont le même nom de famille, chacun prend l'initiale de son prénom : « D. Sedin », « H. Sedin ». 63 clubs-saisons de la base du CI en ont.
 
-**Le bâton.** Un trait vectoriel noir arrondi, posé sur un dessin au pixel. Il se trace maintenant sur la grille du dessin (un pixel du dessin = `k` px), dans les couleurs que le dessin donne à son propre bâton : le manche en bois et son trait, la lame au ruban.
+**Le bâton.** Un trait vectoriel noir arrondi, posé sur un dessin au pixel. Il se trace maintenant sur la grille du dessin (un pixel du dessin = `k` px), dans les couleurs du bâton que tiennent les poses dessinées (la garde, la mise en jeu) : le manche bleu nuit et son contour, la lame au trait. Le bois de la planche (`B`), essayé d'abord, faisait changer de bâton un joueur qui passe de la foulée à la garde.
 
 **Les juges.** `check_glace_feuille` (le marqueur, les étoiles ; douze matchs, deux minutes), `check_camera` (les mots des caméras), `essai_glace_feuille` (les mots au doigt, les homonymes, le bâton ; une minute dans Chromium).
