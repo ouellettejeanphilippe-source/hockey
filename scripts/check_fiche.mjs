@@ -113,6 +113,16 @@ const SCENES = {
     for (const s of surGlace(e, 'A')) s.situ = 'dn';
     return [D, D];
   },
+  // la sortie de zone (la PR attaque) : notre défenseur a la rondelle dans notre zone, pressé à 3 m ; son ailier attend sur la
+  // bande, un adversaire à 3,5 m de lui : son Jeu dit s'il est assez libre (`SORTIE.ouvert` × son Jeu)
+  jeu: (e, a, A, B) => {
+    const D = A.find(s => s.poste === 'D'), AG = A.find(s => s.poste === 'AG'), P = B.find(s => s.poste === 'C'), T = B.find(s => s.poste === 'AG');
+    Object.assign(D, { x: -a * (LIGNE_BUT - 4), y: -3, cap: a > 0 ? 0 : Math.PI }); porter(e, D);
+    Object.assign(P, { x: -a * (LIGNE_BUT - 4), y: 0 });
+    Object.assign(AG, { x: -a * 10, y: -9 });
+    Object.assign(T, { x: -a * 10, y: -5.5 });
+    return [D, D];
+  },
 };
 const fautesIA = [...luIA].flatMap(p => {
   const k = p.split('.')[1], ligne = FICHE.patineur.find(l => l.params.includes(p));

@@ -248,6 +248,20 @@ const coteDe = (s, k) => (s && s.p && s.p.cotes && s.p.cotes[k]) || 10;
 const defenseDe = s => selon(s && s.situ === 'dn' ? coteDe(s, 'dn') : coteDe(s, 'defense'));
 const tirDe = s => selon(coteDe(s, 'tir'));
 /*
+ * L'ATTAQUE LUE PAR L'IA (le lot 5, la PR attaque ; JP, sur carte : 1 le défenseur offensif pince et monte, 4 se démarquer selon
+ * Tir et Jeu, 6 tirer ou passer selon la fiche ; « Modérée »). Chaque levier poussé à fond d'abord, un à la fois (80 matchs de
+ * l'IA contre l'IA, cotes à 10) ; seuls ceux qui bougent quelque chose lisent la cote, par `selon` :
+ *
+ *   d'où il tire       la distance du bon tir (`LANCER_IA.bon`) × son Tir : le bon tireur lance de plus loin, le faible
+ *                      s'approche ou passe (à fond, × 1,5 : 16,9 tirs de l'enclave par match au lieu de 22,7 ; × 0,6 : 24,1) ;
+ *   la sortie de zone  le receveur qu'il exige ouvert (`SORTIE.ouvert`) × son Jeu : le bon passeur attend le receveur libre,
+ *                      le faible la donne au premier venu (à fond, × 1,5 : 90,8 % de sorties réussies au lieu de 87,1 ; × 0,5 : 85,7).
+ *
+ * Sans effet, donc sans cote : le pinçage du défenseur (`pince` à 3 ou à 0, sa profondeur reste à 4,2 m derrière la rouge :
+ * `duBonCote` le retient), s'ouvrir (`OUVRIR`) et le seuil de la passe (`PASSE_IA.seuil`).
+ */
+const jeuDe = s => selon(coteDe(s, 'jeu'));
+/*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
  * depuis 2 s dans notre zone, 61 % de nos patineurs étaient encore dehors, et 10 % des possessions finissaient en
  * échappée - personne ne revenait. Un patineur sans la rondelle qui n'est plus à `marge` m entre le porteur adverse et
@@ -636,7 +650,7 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const angleFilet = Math.abs(Math.atan2(s.y, but.x - s.x));
   // Un club qui lançait (son style) tire de plus loin.
   const loin = 1 + STYLE.tir * styleDe(etat, s.equipe).tir;
-  const bonTir = dBut < LANCER_IA.bon * loin && lateral < LANCER_IA.lateral && couloir && angleFilet < LANCER_IA.angle;
+  const bonTir = dBut < LANCER_IA.bon * loin * tirDe(s) && lateral < LANCER_IA.lateral && couloir && angleFilet < LANCER_IA.angle;
   // Au coin, pressé, il ne lance pas de là (le lot 3) : il protège, le temps du cycle.
   const enCoin = u(s.x) > LIGNE_BUT - LANCER_IA.coinProf && Math.abs(s.y) > LANCER_IA.coinLarge;
   // La lame derrière la ligne des buts, le tir n'irait que dans le dos du filet : on le contourne d'abord (plus bas).
@@ -854,7 +868,7 @@ function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
     if (avance < 1.5 || u(m.x) > 0) continue;
     const ouvert = Math.min(Infinity, ...adv.map(o => hyp(o.x - m.x, o.y - m.y)));
     // le couloir ouvert dès la lame : un adversaire tout près de lui sur la ligne coupe la passe aussi
-    if (ouvert < SORTIE.ouvert || !couloirOuvert(R.x, R.y, m.x, m.y, adv, 1.4, 1, 0)) continue;
+    if (ouvert < SORTIE.ouvert * jeuDe(s) || !couloirOuvert(R.x, R.y, m.x, m.y, adv, 1.4, 1, 0)) continue;   // × son Jeu (le lot 5)
     // … et jamais à travers son propre filet : de derrière, la passe qui le croise s'y arrête (16 déc. 2026).
     if (croiseSonFilet(u(R.x), R.y, u(m.x), m.y)) continue;
     const sc = 0.2 * Math.min(ouvert, 6) + (Math.abs(m.y) > SORTIE.largeBande ? SORTIE.bande : 0) + (m.poste === 'C' && Math.abs(m.y) < 5 ? SORTIE.centre : 0)

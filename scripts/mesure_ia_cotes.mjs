@@ -42,7 +42,9 @@ const vraie = (s, k) => ((s.p.vraies || s.p.cotes) || {})[k] ?? 10;
 const neutre = club => ({ ...club, patineurs: club.patineurs.map(s => ({ ...s, p: { ...s.p, cotes: { tir: 10, jeu: 10, defense: 10 }, vraies: s.p.cotes } })) });
 // SYNTH : la Défense que lit l'IA fixée pour tout le club (le premier club de la paire à 4, le second à 20 ; avec l'humain, seul
 // le club de l'IA) ; la physique garde les vraies cotes
-const fixe = (club, d) => ({ ...club, patineurs: club.patineurs.map(s => ({ ...s, p: { ...s.p, cotes: { ...s.p.cotes, defense: d } } })) });
+// SYNTH_CLES=tir,jeu : les cotes fixées (la Défense par défaut ; la PR attaque : le Tir et le Jeu)
+const CLES = (process.env.SYNTH_CLES || 'defense').split(',');
+const fixe = (club, d) => ({ ...club, patineurs: club.patineurs.map(s => ({ ...s, p: { ...s.p, cotes: { ...s.p.cotes, ...Object.fromEntries(CLES.map(k => [k, d])) } } })) });
 const trois = () => [[0, 0], [0, 0], [0, 0]];
 const vide = () => ({ matchs: 0, buts: { A: 0, B: 0 }, echappees: { A: 0, B: 0 }, enclave: { A: 0, B: 0 }, revenir: trois(), contenir: trois(), homme: trois(), clubs: [],
   dernier: { temps: [0, 0, 0], ech: [0, 0, 0], enc: [0, 0, 0] }, retour: trois(),
