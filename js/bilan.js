@@ -309,7 +309,8 @@ function calendrierHtml(calendrier, jour) {
  * tant que son volet est vide, et c'est le DOM qui le dit (`ongletsCourants`,
  * js/game.js) — un drapeau de plus serait une deuxième vérité.
  */
-const BILAN_SAUTS = [['resume', 'Résumé'], ['histoire', 'Histoire'], ['chiffres', 'Chiffres'], ['rythme', 'Rythme'], ['forces', 'Forces'], ['impact', 'Ton impact'], ['vestiaire', 'Vestiaire']];
+// L'histoire d'abord, juste sous la fiche (la revue du 82-0, 21 déc. 2026 : son meilleur morceau était sous le rapport de saison, au 2e écran).
+const BILAN_SAUTS = [['histoire', 'Histoire'], ['resume', 'Résumé'], ['chiffres', 'Chiffres'], ['rythme', 'Rythme'], ['forces', 'Forces'], ['impact', 'Ton impact'], ['vestiaire', 'Vestiaire']];
 const ONGLETS_BILAN = [
   { cle: 'bilan', ico: 'i-target', titre: 'Bilan' },
   { cle: 'classement', ico: 'i-chart', titre: 'Classement' },
@@ -525,6 +526,35 @@ function forcesHtml(you, calendrier) {
  * TON IMPACT (oct., js/causes.js). Ce que tes choix ont fait de ta saison, lancer par lancer : l'écart de buts de
  * chaque groupe à toi, les résultats qu'il a fait tourner, et ce qui a le plus souvent décidé pour toi ou contre toi.
  */
+/*
+ * LA BARRE DES CHAPITRES MONTRE QU'ELLE DÉFILE (la revue du 82-0, 21 déc. 2026 : sept chapitres, deux hors de l'écran, « Ton im… » coupé) :
+ * un fondu du côté où il en reste (`plus-g`, `plus-d`), et le chapitre qu'on lit allumé (`aria-current`) et ramené dans la barre.
+ */
+function suivreLesChapitres(nav) {
+  if (!nav) return;
+  const bords = () => { nav.classList.toggle('plus-g', nav.scrollLeft > 2); nav.classList.toggle('plus-d', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2); };
+  nav.addEventListener('scroll', bords, { passive: true });
+  requestAnimationFrame(bords);
+  const boutons = [...nav.querySelectorAll('[data-bl-saut]')], hote = nav.parentElement;
+  const allumer = k => {
+    const b = boutons.find(x => x.dataset.blSaut === k);
+    if (!b || b.getAttribute('aria-current') === 'true') return;
+    boutons.forEach(x => x.setAttribute('aria-current', String(x === b)));
+    const g = b.offsetLeft - nav.offsetLeft, d = g + b.offsetWidth;
+    if (g < nav.scrollLeft + 8 || d > nav.scrollLeft + nav.clientWidth - 40) nav.scrollTo({ left: Math.max(0, g - 16), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  allumer(boutons[0] && boutons[0].dataset.blSaut);
+  // Le chapitre lu : le dernier dont le haut a passé le bas de la barre, à chaque défilement (en capture : la page ou le volet qui défile).
+  const lire = e => {
+    if (!nav.isConnected) { document.removeEventListener('scroll', lire, true); return; }
+    if (e && e.target === nav) return;
+    const haut = nav.getBoundingClientRect().bottom + 80;
+    const lu = [...hote.querySelectorAll('[data-bl]')].filter(x => x.getBoundingClientRect().top <= haut).pop();
+    if (lu) allumer(lu.dataset.bl);
+  };
+  document.addEventListener('scroll', lire, { capture: true, passive: true });
+}
+
 function impactHtml(you, calendrier) {
   const r = causesDeSaison(calendrier, you);
   if (!r) return '';
@@ -851,6 +881,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
   // fiche finale, le rang du dernier au sien. Le texte du DOM est déjà le
   // vrai (js/mouvement.js) — seul ce qu'on voit roule.
   animerComptes($('resultHost'));
+  suivreLesChapitres($('resultHost').querySelector('.bl-sauts'));
   // Les vraies fiches des adversaires arrivent des shards : le volet « La
   // ligue » se complète tout seul.
   if (teams.length > 1) chargerNiveau(teams);
