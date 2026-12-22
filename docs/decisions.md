@@ -5500,3 +5500,28 @@ Deux réponses de JP après la revue jouée de la bêta à cartes.
 **Ce qui est livré** (4.295.0). À la prise de la rondelle (les deux clubs, une passe reçue aussi), le nom de celui qui la prend, l'icône de son badge devant, `NOM` (1 200 ms) ; quand le joueur que tu diriges change (à la main, tout seul, au début d'une présence), la même étiquette ; à la même image que sa prise, une seule. **Le défaut qui l'avait fait retirer est écarté** : la place se choisit d'après la position du joueur sur la glace, pas d'après son dessin (un autre dessin des patineurs, comme « Lisse (essai) », ne la déplace pas) ; six places autour de lui, la première libre : jamais sur la rondelle, un filet, un gardien ni un curseur, jamais sur un autre nom, dans l'écran et hors de la colonne des boutons ; sans place libre, le nom attend l'image suivante. Il part au but et au coup de sifflet ; à l'arrêt, le changement de joueur attend la reprise du jeu. Rien d'autre en texte ne revient sur la glace.
 
 **Les preuves.** scripts/essai_glace_nom.mjs (Chromium au doigt, debout à 390 × 844 et couché à 844 × 390, des matchs que personne ne tient) : rouge sur main (14 vérifications), vert après (19). Le juge de #648, scripts/essai_glace_ecran.mjs, disait « aucun nom écrit sur la glace » : ce seul point devient « rien d'écrit sur la glace sauf le nom d'une seconde et son badge » ; le reste ne bouge pas.
+## Finir la saison, la bascule, le chapeau, la run 2 (22 déc. 2026, les réponses de JP sur carte)
+
+**Finir la saison : « Comme "Simuler" chaque soir ».** Le bouton ne paraît qu'une fois les séries hors d'atteinte, et alors chaque soir qui reste se joue comme si on touchait, soir après soir, le bouton qui ne prend rien. Hors d'atteinte (`seriesPerdues`, js/run.js) veut dire : seize clubs ont déjà plus de points que tout ce que ton club peut encore faire en gagnant chaque match qui lui reste. Les points d'un club ne descendent jamais, donc ce test ne se trompe pas dans ce sens. Une égalité ne compte pas, puisque le bris pourrait te sourire ; à la règle du pourcentage, chacun est lu sur ses 82 matchs. Ce que le saut fait, phase par phase (`pasDuSaut`) :
+- la vue du quart est lue ;
+- ta chance se compte comme Ce soir la compte, en 4 tranches de 30 (`CHANCE_DU_SOIR`, la même constante pour l'écran et pour le saut) ;
+- le match est simulé (« Simuler », « Au combat ») ;
+- dans la bêta, un gros match ne se simule pas : il se joue aux cartes, laissé au coach à chaque arrêt, comme « Mise en jeu » sans carte ;
+- un trou au ballottage : « Personne » ; la pièce : « Passer » ; les portes : « Passer » (ses jetons), et une pochette : « Ne rien garder » ;
+- le bilan du proprio compte tel quel : un cœur peut tomber, et un congédiement finit la run, donc le saut ;
+- le marché : « Continuer » ;
+- les affiches posées d'avance se jouent, puisque le soir naît en affiche.
+
+La « réponse par défaut » d'une histoire, c'est celle de « Simuler » : aucune. L'histoire du matin tombe quand le match part (`laisserTomberLHistoire`), comme quand on ne l'ouvre pas. L'écran : une ligne du proprio en tête des nouvelles de Ce soir, « Les séries sont hors d'atteinte · Finir la saison ». Elle ouvre ce que le saut fera, puis « Finir la saison » avance un pas à la fois, garde la run après chaque match, grave les galons et montre la fin.
+
+Les juges :
+- `check_finir`. De la mi-saison au bout, le saut pas à pas donne la même sauvegarde, octet pour octet, que les gestes de l'écran écrits d'après `GESTES` (pas d'après le saut). Hors d'atteinte, le saut entier donne aussi la même sauvegarde. Une place encore possible, il ne fait rien. Jamais il n'est offert à une run que le robot mène ensuite dans les seize. Tout cela dans La saison et dans la bêta.
+- `essai_finir`. Au doigt, à 390 × 844 : la ligne est absente au match 42, présente au match 67 quand ta fiche est à zéro. Le saut touché dans la page garde la sauvegarde que `finirLaSaison` rend en Node. Dans la bêta, un nombre du journal à cartes diffère au dernier bit entre Chromium et Node ; il est compté, pas jugé.
+
+**Ce qui est mesuré :** le cas est rare. Sur 256 runs du malin en bêta (le 22 déc.), 2 finissent hors des séries sans avoir été congédiées. Un club faible est congédié aux bilans des matchs 41 et 62, bien avant d'être éliminé ; l'élimination mathématique arrive au dernier quart, et le bouton sert surtout à un club moyen qui a raté son dernier quart.
+
+**La bascule : « Elle se finit avec ses règles ».** Une run de l'ancienne Saison en cours va au bout comme elle a commencé ; les nouvelles sont à cartes. Le devis : docs/refonte-v40-bascule.md. La tranche 1 (le CI mesure la bêta) peut se coder si elle ne desserre aucune borne ; les tranches 2 à 4 attendent les juges rouges.
+
+**Le chapeau : « Attendre les chiffres ».** Rien ne se code. Le tableau des galons (le chapeau à 4 buts, le chapeau seulement en séries, le jeu blanc) revient à JP.
+
+**La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
