@@ -284,7 +284,8 @@ const placeDeLoin = d => 2 + Math.ceil((d - 2) / 2);
  * quinze possessions pour retrouver les buts : mesuré, 2,99 buts et le 3-2
  * à 13 %, pour un match 15 % plus long.
  */
-export const PORTEE_TIR = Number(MESURE.TIR_PORTEE) || 7;
+// Une case de plus pour tirer (JP, 21 déc. 2026, sur carte : *Trois réglages, 14 tours gardés*) : 7 -> 8.
+export const PORTEE_TIR = Number(MESURE.TIR_PORTEE) || 8;
 
 /** Le filet qu'une équipe attaque : 'A' monte, 'B' descend. */
 const filetDe = cote => (cote === 'A' ? FILET_HAUT : FILET_BAS);
@@ -3234,7 +3235,8 @@ function finirMatch(m) {
    ====================================================================== */
 const estDefenseur = piece => piece.role === 'DG' || piece.role === 'DD';
 /* Combien de pièces vont à la rondelle : les autres tiennent leur poste. */
-const FORECHECK = 2;
+// Un seul poursuivant au lieu de deux (JP, 21 déc. 2026, *Trois réglages*) : l'autre tient son poste.
+const FORECHECK = 1;
 
 /*
  * LA FORMATION (JP, 16 déc. 2026 : *le positionnement lié à leur position et leurs zones d'influence […] ils se
@@ -3420,7 +3422,8 @@ function optionTir(m, piece, eq) {
   const dt = duelTir(m, piece);
   const c = chancesDe(dt);
   // Un but qu'on refuserait : l'IA ne tire pas, elle passe ou elle dégage le devant du filet.
-  const out = dt.refuse ? [] : [{ type: 'tir', val: c * 11 + (1 - c) * devant * VAL_RETOUR + 0.3 }];
+  // LE TIR PLUS TENTANT POUR L'IA (JP, 21 déc. 2026, *Trois réglages*) : +2,3 au lieu de +0,3, le tir seulement (pas la déviation).
+  const out = dt.refuse ? [] : [{ type: 'tir', val: c * 11 + (1 - c) * devant * VAL_RETOUR + 2.3 }];
   // LA DÉVIATION (1.0, oct.) : de loin, un coéquipier dans l'enclave sur la trajectoire.
   for (const x of devieursDe(m, piece)) {
     const cd = chancesDe(duelDevie(m, piece, x));

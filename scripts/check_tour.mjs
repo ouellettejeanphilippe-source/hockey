@@ -143,8 +143,10 @@ exiger('une période ne dépasse jamais ses quatorze tours', S.periodes);
 const top = [...S.pointages.entries()].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, v]) => `${k} (${Math.round(100 * v / S.n)} %)`).join(', ');
 informer('les matchs', `${S.n} (${PAIRES} paires, les côtés échangés)`);
 informer('pointages les plus fréquents', top);
-informer('tirs par équipe par match', (S.tirs / e).toFixed(2));
 const juger = PAIRES >= 100 ? borne : (nom, v, a, b) => informer(nom, `${v.toFixed(2)} (attendu ${a} à ${b} ; ${PAIRES} paires, trop peu pour juger)`);
+// TROIS RÉGLAGES, 14 TOURS GARDÉS (JP, 21 déc. 2026, sur carte) : le tir plus tentant pour l'IA, un seul poursuivant, une case
+// de plus pour tirer. Avant : 5,5 tirs par équipe ; avec : 7,6 (200 matchs Pro). Le plancher garde ce que JP a demandé.
+juger('tirs par équipe par match (avant les trois réglages : 5,5)', S.tirs / e, 7, 12);
 juger('buts par équipe par match', S.buts / e, 2.6, 4.2);
 juger('activations par tour d\'équipe (la S32 : 1,4)', S.activations / S.tours, 3.0, 5);
 juger('mises en échec tentées par équipe (la S36 : 38)', S.echecs / e, 0, 22);
