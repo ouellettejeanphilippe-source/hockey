@@ -17,7 +17,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 - [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
 - [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
 - [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
-- [ ] **Sur glace, le dessin lisse des joueurs, en essai** (4.305.0, corrigé en 4.308.0, plus d'images en 4.313.0 ; JP : *Essaie b*, puis *Fusionne, puis corrige*) : le réglage aux commandes de la pause, Pixels d'office — js/glace-lisse.js ; `check_glace_lisse`. JP l'essaie au téléphone, puis tranche : le garder, le mettre d'office (il faudra alors un gardien et un arbitre lisses), ou l'enlever.
+- [ ] **Sur glace, le dessin lisse des joueurs, en essai** (4.305.0, corrigé en 4.315.0, plus d'images en 4.317.0 ; JP : *Essaie b*, puis *Fusionne, puis corrige*) : le réglage aux commandes de la pause, Pixels d'office — js/glace-lisse.js ; `check_glace_lisse`. JP l'essaie au téléphone, puis tranche : le garder, le mettre d'office (il faudra alors un gardien et un arbitre lisses), ou l'enlever.
 
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 

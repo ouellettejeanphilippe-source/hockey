@@ -5491,6 +5491,17 @@ Deux réponses de JP après la revue jouée de la bêta à cartes.
 
 **Le juge** suit maintenant aussi `import('…')` et `import '…'`. Il exige qu'aucun `import()` ne prenne un chemin calculé, et il garde la règle « aucun chemin mort dans `FICHIERS` ». Il est vert sur main (97 modules) et rouge sur #657 (`js/glace-lecons.js`), là où l'ancien était vert. `sw.js` ne change que de version.
 
+## Sur glace : le nom revient sur la glace, une seconde (22 déc. 2026, JP ; renverse en partie le 21 déc.)
+
+**JP, le 22 déc. :** *« Remettre le nom du porteur de rondelles et joueur actif et les badges »* ; sur carte, combien de temps : *« Une seconde »* (à la prise de la rondelle et quand tu changes de joueur) ; les noms de la barre du bas : *« On les garde aussi »*.
+
+**Ce que ça renverse.** Le 21 déc. (#648, commit d1ce45cb ; JP sur carte : *« dans la barre du bas »*), le nom du porteur avait quitté la glace pour la barre du bas : l'étiquette qui le suivait tombait sur ton curseur ou sur le gardien à l'instant d'un but. La barre du bas reste telle quelle. Le nom revient sur la glace, mais pas comme avant.
+
+**Ce qui est livré** (4.302.0). À la prise de la rondelle (les deux clubs, une passe reçue aussi), le nom de celui qui la prend, l'icône de son badge devant, `NOM` (1 200 ms) ; quand le joueur que tu diriges change (à la main, tout seul, au début d'une présence), la même étiquette ; à la même image que sa prise, une seule. **Le défaut qui l'avait fait retirer est écarté** : la place se choisit d'après la position du joueur sur la glace, pas d'après son dessin (un autre dessin des patineurs, comme « Lisse (essai) », ne la déplace pas) ; six places autour de lui, la première libre : jamais sur la rondelle, un filet, un gardien ni un curseur, jamais sur un autre nom, dans l'écran et hors de la colonne des boutons ; sans place libre, le nom attend l'image suivante. Il part au but et au coup de sifflet ; à l'arrêt, le changement de joueur attend la reprise du jeu. Rien d'autre en texte ne revient sur la glace.
+
+**Corrigé sur la revue de JP (22 déc., les captures de #671 : l'étiquette couvrait la tête du joueur nommé, ou presque tout un joueur près du filet).** « Au-dessus », c'est au-dessus du casque : la hauteur dessinée du joueur à l'échelle de la caméra (`DESSIN.tete`, 32 pixels de sprite au-dessus des patins ; une constante, pas le sprite, valable aussi pour le dessin Lisse). Le casque du joueur nommé est interdit comme le reste. Parmi les places permises, celle qui couvre le moins les autres joueurs ; couvrir un joueur reste permis en dernier recours, sinon le nom manquerait dans une mêlée. Mesuré (`essai_glace_nom`) : le casque couvert dans presque toutes les images avant (2 273 noms debout, 1 020 couché), jamais après ; un autre joueur couvert dans 58 % des images avec un nom debout et 86 % couché avant, 5 à 25 % debout et 27 à 28 % couché après, selon le match. La borne de 95 % des prises nommées ne bouge pas.
+
+**Les preuves.** scripts/essai_glace_nom.mjs (Chromium au doigt, debout à 390 × 844 et couché à 844 × 390, des matchs que personne ne tient) : rouge sur main (14 vérifications), vert après (19). Le juge de #648, scripts/essai_glace_ecran.mjs, disait « aucun nom écrit sur la glace » : ce seul point devient « rien d'écrit sur la glace sauf le nom d'une seconde et son badge » ; le reste ne bouge pas.
 ## Finir la saison, la bascule, le chapeau, la run 2 (22 déc. 2026, les réponses de JP sur carte)
 
 **Finir la saison : « Comme "Simuler" chaque soir ».** Le bouton ne paraît qu'une fois les séries hors d'atteinte, et alors chaque soir qui reste se joue comme si on touchait, soir après soir, le bouton qui ne prend rien. Hors d'atteinte (`seriesPerdues`, js/run.js) veut dire : seize clubs ont déjà plus de points que tout ce que ton club peut encore faire en gagnant chaque match qui lui reste. Les points d'un club ne descendent jamais, donc ce test ne se trompe pas dans ce sens. Une égalité ne compte pas, puisque le bris pourrait te sourire ; à la règle du pourcentage, chacun est lu sur ses 82 matchs. Ce que le saut fait, phase par phase (`pasDuSaut`) :
@@ -5565,7 +5576,7 @@ JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en d
 
 **Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
 
-### Les corrections du dessin lisse (22 déc. 2026, 4.308.0)
+### Les corrections du dessin lisse (22 déc. 2026, 4.315.0)
 
 JP, sur carte, après la première version : « Fusionne, puis corrige ».
 
@@ -5575,7 +5586,7 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
-### Plus d'images au dessin lisse (22 déc. 2026, 4.313.0)
+### Plus d'images au dessin lisse (22 déc. 2026, 4.317.0)
 
 JP, au téléphone, sur la première version (il n'avait pas encore vu les corrections) : « pas pire le lisse, mais ça manque de frames différentes, aussi avoir plusieurs styles de jersey possibles selon équipes ». Les chandails par club viennent à part.
 
