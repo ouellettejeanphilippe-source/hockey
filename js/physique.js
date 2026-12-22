@@ -1809,7 +1809,11 @@ function viseeAssistee(etat, s, vise, baton) {
  */
 // `coin` 0,2 m en dedans du poteau (0,3 avant le filet agrandi du 20 déc. 2026 : avec un gardien plus large, le tireur d'élite ne
 // marquait plus que 34 coins sur 100 au lieu de 48 ; à 0,2, 56, et les tireurs de 10 et de 4 gardent leur rang).
-export const VISEE = { zone: 0.35, coin: 0.2, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+// `zone` 0,85 (58° de travers ; 0,35, 20°, avant le 21 déc. 2026, JP : *les échappées et shootout, c'est pas scorable*, la cible
+// « environ 1 sur 3 » pour une bonne feinte) : le pouce qui feinte d'un côté puis revient tire le manche encore penché, et à 0,35
+// ce manche visait le coin où le gardien venait de glisser (9 buts sur 100 contre un gardien moyen) ; au neutre élargi, le côté
+// qu'il ouvre (36). Le coin voulu se vise le manche franchement de côté.
+export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /* L'écart, en angle, d'un tir de `s` qui vise `ang` : `facteur` fois l'étalement de son tir (`VISEE`) à la ligne des buts. */
 function ecartDuTir(etat, s, ang, facteur) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
