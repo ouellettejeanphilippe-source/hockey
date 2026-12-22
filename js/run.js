@@ -38,13 +38,13 @@ import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeD
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant, MARCHES } from './pieces.js';
-import { JETONS, habillerLaLigue, chiffresDuSoirDe, ecussonsDesSeries, exigencesDe } from './rogue.js';
+import { JETONS, habillerLaLigue, editionDansLaLigue, chiffresDuSoirDe, ecussonsDesSeries, exigencesDe } from './rogue.js';
 import { REGLES_DU_COACH } from './coachs.js';
 import { MEDAILLES_ACTE, PRIX_PIECE, jeuDuRival, dominanteDe, recompenseDeLElite, perteDeLElite } from './actes.js';
 import { chanceDUnSoir } from './pronostic.js';
 import { seasonGames } from './ratings.js';
 import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
-import { EDITIONS } from './rarete.js';
+import { EDITIONS, NOM_VARIANTE } from './rarete.js';
 import { hache, borne, generateur, money } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
@@ -1251,6 +1251,18 @@ export function choisirLeFilet(S, qui) { if (S.R.enCours) return; S.toi._filetMa
  */
 export const etatDuFilet = g => ({ depart: (g._suite || 0) + 1, use: suiteLibreDe(g) + 1, jambes: Math.round(jambesGardien(g)) });
 export const estUnDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
+/*
+ * LE CRAN DE LA LIGUE (la revue jouée, 21 déc. 2026 : la ligue montait sans que rien ne le dise). L'étape d'édition des
+ * adversaires d'un quart (`n` : 0 à 3, ou 4 pour les séries ; RUN.ETAPES, plus l'exigence), dite en éditions du haut de
+ * chaque club à son bas (js/rogue.js `editionDansLaLigue`, celle que `habillerLaLigue` leur met). `court` tient sous Ce soir.
+ */
+export function cranDeLaLigue(R, n = R.series ? RUN.QUARTS.length : R.quart.n) {
+  const e = reglesDe(R).etapes[n] ?? 0, [h, m, b] = [0, 1, 2].map(k => NOM_VARIANTE[editionDansLaLigue(e, k, 3)]);
+  const court = h === b ? `tous en ${h}` : h === m ? `deux tiers en ${h}, le reste en ${b}` : m === b ? `leur tiers du haut en ${h}, le reste en ${m}` : `en ${h}, ${m} et ${b}, du haut au bas`;
+  return { e, n, court, dit: h === b ? `tous leurs joueurs en ${h}` : `dans chaque club, ${court}` };
+}
+/* Ta fiche aux cartes (la bêta) : les matchs de la run joués au match à cartes, gagnés et perdus. */
+export const ficheAuxCartes = R => { const l = (R.matchs || []).filter(m => m.cartes); return { v: l.filter(m => m.gagne).length, d: l.filter(m => !m.gagne).length, n: l.length }; };
 /* Les étapes d'édition de l'adversaire de ce soir : celles du quart, ou des séries. */
 const etapeDe = R => reglesDe(R).etapes[R.series ? RUN.QUARTS.length : R.quart.n];
 const habiller = (t, e) => { if (e > 0) habillerLaLigue([t], e, v); };
@@ -1763,7 +1775,7 @@ export function conclure(S, res) {
   if (carteDeRun(R) === 'bonis' && !serie) { const g = gars(S), n = g ? [...marqueurs].filter(([p]) => getPlayerKey(p) === getPlayerKey(g)).reduce((t, [, b]) => t + b, 0) : 0; if (n) R.jetons = Math.max(0, R.jetons - n * RUN.BONIS.JETONS); }
   S.journal.push({ feuille: f, jour: n, n: n + 1, cote: res.cote, win: res.gagne, gf: res.gf, ga: res.ga, adv: res.adv.team, gardien });
   if (S.journal.length > GARDES) S.journal.splice(0, S.journal.length - GARDES);
-  R.matchs.push({ s: c.s, t: c.t, i: c.i, sorte: c.sorte, q: serie ? RUN.QUARTS.length : Q.n, gagne: res.gagne, ot: res.ot, gf: res.gf, ga: res.ga, visiteur: !!c.visiteur, ...(enjeu ? { enjeu: true } : {}) });
+  R.matchs.push({ s: c.s, t: c.t, i: c.i, sorte: c.sorte, q: serie ? RUN.QUARTS.length : Q.n, gagne: res.gagne, ot: res.ot, gf: res.gf, ga: res.ga, visiteur: !!c.visiteur, ...(enjeu ? { enjeu: true } : {}), ...(res.force ? { cartes: true } : {}) });
   // Une blessure de ce soir se date en matchs de la run : les faits d'une histoire la lisent.
   for (const b of S.toi.injuriesLog || []) if (!b.run) { b.at = R.matchs.length; b.run = true; }
   const galons = galonsDuSoir(S, res, avant);

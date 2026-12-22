@@ -47,7 +47,7 @@ import {
   garderLaCarte, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, heriterDeLaCollection, convertirLaRun,
 } from './run.js';
 import { avancer, lectureDuJeu } from './combat.js';
-import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET } from './arret.js';
+import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET, cartonDeFin } from './arret.js';
 import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
@@ -514,7 +514,7 @@ function ouvrirLeMatchACartes() {
   brancherLaMain(couche, rendreLaCouche);
   C = { M, feuille: null, bulle: '', pres: null, tVu: 0, retour: null, reprendre: null, res: null };
   brancherLArret({ esc, mug: headshotHtml, court: c => teamShort(M[c].T), vif: c => couleurVive(M[c].T.tag, M[c].T), E: C, rendre: rendreLaCouche,
-    noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler });
+    noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler, premiers: R.matchs.length < 3 });
   if (M.fini) { siffler(); const res = C.res; fermerLaCouche(); return apresLeMatch(res); }
   V = { ecran: 'direct' };
   rendre();
@@ -522,6 +522,7 @@ function ouvrirLeMatchACartes() {
     graine: `direct:${R.graine}:${R.enCours.cle}`, ctx: CTX_DU_DIRECT, sansSortie: true, passeFerme: ordinaire, depuis: M.horloge,
     onTermine: () => { if (S !== seance || !C) return; siffler(); const res = C.res; fermerLaCouche(); apresLeMatch(res); },
     moteur: {
+      carton: () => { siffler(); return C ? cartonDeFin(S.R.apres, C.M, S.R.apres && S.R.apres.sorte === 'serie' && S.R.series ? S.R.series.moi : null) : ''; },
       borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t), humain: M.humain || 'A',
       onArret: (reprendre, glace) => { C.reprendre = reprendre; C.glace = glace; C.feuille = { sorte: 'moment' }; rendreLaCouche(); },
       // Un soir ordinaire, le coach joue chaque arrêt qui reste (gardés comme les tiens) ; un gros match n'a pas de « Passer à la fin ».

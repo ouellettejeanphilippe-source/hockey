@@ -20,8 +20,8 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 ## La revue jouée du Rogue à cartes (21 déc. 2026)
 
 - [x] **Les bogues** : un seul chiffre au repêchage, la phase de l'arrêt qui ne prend plus les mots de La mise en jeu, le titre des tirs de barrage, « TOI », les invites vraies, le rang d'une victoire, les textes, la cédule, le nombre de cartes d'une pochette — `check_revue_jouee` (13 rouges sur `main`).
-- [ ] **Dire vrai et dire plus** : le cran de la ligue, la chance de marquer, « simulé », le premier arrêt, le carton de fin.
-- [ ] **Les mesures pour JP** : les arrêts sans carte jouable et la main pleine ; la chance affichée en run 2.
+- [x] **Dire vrai et dire plus** : le cran de la ligue, « part 91 % · but 1 sur 6 », « simulée » et ta fiche aux cartes, le rang à la cédule, le bouton des premiers matchs, le carton de fin, les trois moments dans les règles — `check_dire_plus`, `check_chance_dite`.
+- [x] **Les mesures pour JP** (`mesure_revue_jouee`) : 34 % des arrêts sans carte jouable, et la règle à l'essai les monte à 41 % ; « Ta chance » des cinq premiers soirs, 50 % en run 1, 43 % en run 2.
 
 ## Sur glace, les menus d'avant, de pendant et d'après (JP, 19 déc. : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un vrai menu avant, pendant et après match*)
 

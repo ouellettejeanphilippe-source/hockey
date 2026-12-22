@@ -64,9 +64,28 @@ const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
  */
 const fois = x => { for (let n = 2; n <= 5; n++) if (Math.abs(x * n - Math.round(x * n)) < 0.02) return `${Math.round(x * n)} fois sur ${n}`; return pct(x); };
 const tirs = (e, suite) => `${e.qui === 'toi' ? (suite ? 'les tiens' : 'Tes tirs') : (suite ? 'les leurs' : 'Leurs tirs')} ${e.k >= 1 ? '+' : '−'}${Math.round(Math.abs(e.k - 1) * 100)} %`;
+/*
+ * LE CARTON DE FIN (la revue jouée, 21 déc. 2026 : le match fini, le direct ne disait ni le gain ni quelle carte avait marqué).
+ * `A` : ce que `conclure` a gardé du soir (`R.apres`) ; `M` : le match à cartes ; `serie` : la série après ce match, s'il en est un.
+ * Le pointage, ce que le soir rapporte (points et jetons, ou la série), et chacune de tes cartes qui a marqué, avec son marqueur.
+ */
+const echap = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export function cartonDeFin(A, M, serie = null) {
+  if (!A || !M) return '';
+  const h = M.humain || 'A', parCarte = new Map();
+  for (const b of M.journal.buts) if (b.cote === h && b.carte && !b.fusillade) parCarte.set(b.carte, [...(parCarte.get(b.carte) || []), b.marqueur]);
+  const cartes = [...parCarte].map(([cle, qui]) => `${(CARTES[cle] || {}).nom || cle} (${qui.map(p => (p ? nomCourt(p) : '?')).join(', ')})`);
+  const j = (A.jetons || 0) + (A.prime || 0);
+  const gain = serie ? `La série : ${serie.w}-${serie.l}` : [A.pts ? `+${pluriel(A.pts, 'point')}` : null, j ? `${j > 0 ? '+' : '−'}${Math.abs(j)} jetons` : null].filter(Boolean).join(' · ') || 'Rien au classement';
+  return `<div class="live-carton ${A.gagne ? 'gagne' : 'perdu'}" role="status"><b>${A.gagne ? 'Victoire' : 'Défaite'} ${A.gf}-${A.ga}${A.ot ? ' en prolongation' : ''}</b><span>${echap(gain)}</span>`
+    + `<span>${cartes.length ? `Tes cartes qui ont marqué : ${echap(cartes.join(' · '))}` : 'Aucune de tes cartes n\'a marqué ce soir'}</span></div>`;
+}
+/* Une chance de but, dite comme on la sent : « 1 sur 6 » (la revue jouée, 21 déc. 2026 ; sans « environ », pour tenir sur deux lignes au dos, `check_dos`). */
+export const surN = p => (p >= 0.45 ? '1 sur 2' : p < 0.02 ? 'presque jamais' : `1 sur ${Math.round(1 / p)}`);
 function ligneDEffet(o) {
   const e = (o.effets || []).filter(x => Math.round(Math.abs(x.k - 1) * 100) > 0);
-  const l = o.part ? [pct(o.part), o.danger >= 2 ? 'très dangereuse' : o.danger >= 1.5 ? 'dangereuse' : 'une chance']
+  // Sans chance de but lue ni danger, la part se dit seule (« une chance » ne disait rien, et ne tenait pas au dos à 128 px).
+  const l = o.part ? [`part ${pct(o.part)}`, ...(o.but ? [`but ${surN(o.but)}`] : o.danger >= 2 ? ['très dangereuse'] : o.danger >= 1.5 ? ['dangereuse'] : [])]
     : e.length ? e.map((x, i) => tirs(x, i > 0)) : o.bulle ? [o.sauve ? `Le 1er but, sorti ${fois(o.sauve)}` : 'Le 1er but, sorti'] : o.annule ? [`Annulé ${fois(o.annule)}`] : o.jambes ? [`+${o.jambes} de jambes`] : o.mineure ? ['Une mineure à eux'] : [];
   if (o.mesure) l.push(`vu ${pct(o.mesure)}`);
   return l.join(' · ');
@@ -153,7 +172,10 @@ function momentHtml(M) {
   const noms = choisies.map(x => (x.g ? choix(x).nom.replace(/ ★$/, '') : `Tourner ${CARTES[x.c.cle].nom}`)).join(' + ');
   // Le budget monté dans la run (RUN.BUDGET_DU_QUART) se dit au premier arrêt du match ; ses points, eux, sont là à chaque arrêt.
   const monte = !M.arrets.length && (S.budget ?? REGLE.BUDGET) > REGLE.BUDGET ? `ton budget : ${pluriel(S.budget, 'point')}, ${pigeDe(S)} pigées · ` : '';
-  const sous = choisies.length ? `${noms} · ${reserve ? pluriel(reserve, 'point') : 'gratuite'} · il en reste ${reste} · touche ailleurs pour la reposer` : monte + (!nj ? 'le coach décide' : change ? 'sans carte : ton trio saute, le coach décide' : 'sans carte : le coach décide');
+  // Aux trois premiers matchs de la run (`X.premiers`, la revue jouée, 21 déc. 2026 : un nouveau lançait des points sans le savoir), un point
+  // qui reste et une carte de ta main qu'il paie se disent sur le bouton.
+  const oubli = X.premiers && reste > 0 && jouables.some(x => !choisies.includes(x) && (choix(x).prix || 0) <= reste) ? `Il te reste ${pluriel(reste, 'point')} · jouer quand même` : null;
+  const sous = oubli || (choisies.length ? `${noms} · ${reserve ? pluriel(reserve, 'point') : 'gratuite'} · il en reste ${reste} · touche ailleurs pour la reposer` : monte + (!nj ? 'le coach décide' : change ? 'sans carte : ton trio saute, le coach décide' : 'sans carte : le coach décide'));
   // Sur un écran court (sous 700 px de haut), qui saute se plie en un bouton du bas, « Saute T1 · P1 » ; le toucher déplie la rangée des jetons.
   const pli = m.mineure ? '' : `<button type="button" class="cj-lien cj-pli" data-a="plier" aria-expanded="${!!f.saute}" aria-label="Qui saute : ${esc(nomUnite('F', m.toi.trio))}, ${esc(nomUnite('D', m.toi.paire))}">Saute <b>T${m.toi.trio + 1} · P${m.toi.paire + 1}</b></button>`;
   const bas = `<div class="cj-bas"><button type="button" class="cj-lien" data-a="main">Paquet <b>${S.pioche.length}</b></button>${pli}${pts}<button type="button" class="btn ${choisies.length ? 'gold' : 'go'} cj-mej" data-a="jouer">${choisies.length ? 'Jouer · mise en jeu' : 'Mise en jeu'}<small>${esc(sous)}</small></button></div>`;
