@@ -69,6 +69,8 @@ name: Vérifier
 #                   glace, des cibles de 44 px au téléphone, le contact avant le dé
 #   essai_revue_table  ce que la revue de Sur table a vu en jouant (21 déc.) : le bon camp, la
 #                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
+#   check_tournoi   le tournoi sur table en Éclair et en Complet : un gagnant par match, le classement, les séries
+#   essai_eclair    Éclair par défaut (un appareil neuf, une sauvegarde d'avant), Complet choisi qui se garde
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
 #   essai_hors_reseau  sans réseau, le Rogue, Sur glace et Simulé ne coincent jamais ; rien du 82-0 avant le titre
@@ -303,6 +305,11 @@ jobs:
       - name: Le tour d'équipe tient
         run: node scripts/check_tour.mjs
 
+      # Éclair par défaut (JP, 21 déc. 2026) : des tournois entiers au moteur, Éclair et Complet ; chaque match a un gagnant,
+      # le classement et les séries se tiennent, la même graine rejoue. Une minute.
+      - name: Le tournoi tient en Éclair
+        run: node scripts/check_tournoi.mjs
+
   # LES JUGES QUI NE TOURNAIENT NULLE PART (l'audit du 19 déc. 2026) : verts, semés, trop lents pour tout.mjs. À côté du
   # moteur, ils n'allongent pas le mur (~10 min ici, ~20 pour le moteur). Ce qu'ils prouvent : .claude/rules/tests.md.
   juges-lents:
@@ -398,6 +405,11 @@ jobs:
       # le repêchage sans nom ni bandeau coupé. Une demi-minute.
       - name: Ce que la revue de Sur table a vu
         run: node scripts/essai_revue_table.mjs http://localhost:8000
+
+      # Éclair par défaut (JP, 21 déc. 2026) : un appareil neuf et une sauvegarde d'avant jouent en Éclair ; Complet choisi
+      # se garde au rechargement. Une dizaine de secondes.
+      - name: Éclair par défaut, le choix gardé
+        run: node scripts/essai_eclair.mjs http://localhost:8000
 
       # Le dos lisible (V36, tranche 2) : chaque carte du jeu et chaque adjoint offert, à 128 et à 150 px — rien sous 12 px, rien de coupé. Un quart de minute.
       - name: Le dos lisible, carte par carte

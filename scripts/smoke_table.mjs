@@ -360,6 +360,26 @@ const libelle = await page.$eval('#mainBtn', b => b.textContent.trim());
 console.log(`3. le bouton dit : « ${libelle} »`);
 if (!/table/i.test(libelle)) errors.push('le bouton ne mène pas au tournoi sur table');
 
+/*
+ * LE FORMAT : ÉCLAIR PAR DÉFAUT, ET CE MATCH-CI EN COMPLET, CHOISI (JP, 21 déc. 2026 : Éclair d'office). Un appareil neuf
+ * doit arriver en Éclair, bouton allumé (essai_eclair le prouve aussi, sauvegardes comprises). Puis on touche
+ * « Complet », comme un joueur aux options : les lancers de la Recrue plus bas (« il attaque encore », au moins 3)
+ * sont pensés pour un match de trois périodes, et la borne ne bouge pas.
+ */
+{
+  const lireFormat = () => page.evaluate(async () => {
+    const { G } = await import('/js/game.js');
+    const on = document.querySelector('[data-opt="formatTable"] button.on');
+    return { format: G.formatTable, bouton: on ? on.dataset.val : null };
+  });
+  const d = await lireFormat();
+  if (d.format !== 'ECLAIR' || d.bouton !== 'ECLAIR') errors.push(`un appareil neuf ne joue pas le tournoi sur table en Éclair : ${JSON.stringify(d)}`);
+  await page.evaluate(() => document.querySelector('[data-opt="formatTable"] button[data-val="COMPLET"]').click());
+  const c = await lireFormat();
+  if (c.format !== 'COMPLET' || c.bouton !== 'COMPLET') errors.push(`toucher « Complet » ne donne pas Complet : ${JSON.stringify(c)}`);
+  console.log(`   le format : ${d.format} d'office, ${c.format} choisi pour ce tournoi`);
+}
+
 /* ---------- le tournoi ---------- */
 await page.click('#mainBtn');
 await page.waitForSelector('#hubModal .hub-jouer', { timeout: 60000 });
