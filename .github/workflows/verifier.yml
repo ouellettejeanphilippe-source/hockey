@@ -69,6 +69,8 @@ name: Vérifier
 #                   glace, des cibles de 44 px au téléphone, le contact avant le dé
 #   essai_revue_table  ce que la revue de Sur table a vu en jouant (21 déc.) : le bon camp, la
 #                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
+#   check_tournoi   le tournoi sur table en Éclair et en Complet : un gagnant par match, le classement, les séries
+#   essai_eclair    Éclair par défaut (un appareil neuf, une sauvegarde d'avant), Complet choisi qui se garde
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
 #   essai_hors_reseau  sans réseau, le Rogue, Sur glace et Simulé ne coincent jamais ; rien du 82-0 avant le titre
@@ -141,7 +143,7 @@ jobs:
           if [ "${{ github.event_name }}" != "pull_request" ]; then echo "rogue_seulement=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/touches.txt
           cat /tmp/touches.txt
-          if grep -qvE '^(docs/|\.claude/|[^/]+\.md$|js/(run[^/]*|rogue|pieces|histoires|version|arret)\.js$|sw\.js$|scripts/(check_(run|meta|scene|neuf|pouvoirs|moments_si|pareil|reprise)|essai_run|mesure_run|mesure_carriere)\.mjs$|scripts/lib/run_robot\.mjs$)' /tmp/touches.txt; then
+          if grep -qvE '^(docs/|\.claude/|[^/]+\.md$|js/(run[^/]*|rogue|pieces|histoires|version|arret)\.js$|sw\.js$|scripts/(check_(run|meta|scene|neuf|pouvoirs|moments_si|pareil|reprise|finir)|essai_run|essai_finir|mesure_run|mesure_carriere)\.mjs$|scripts/lib/run_robot\.mjs$)' /tmp/touches.txt; then
             echo "rogue_seulement=false" >> "$GITHUB_OUTPUT"
           else
             echo "rogue_seulement=true" >> "$GITHUB_OUTPUT"; echo "Le Rogue et les docs seulement : le moteur du 82-0 et Sur table ne se rejugent pas."
@@ -302,6 +304,11 @@ jobs:
       - name: Le tour d'équipe tient
         run: node scripts/check_tour.mjs
 
+      # Éclair par défaut (JP, 21 déc. 2026) : des tournois entiers au moteur, Éclair et Complet ; chaque match a un gagnant,
+      # le classement et les séries se tiennent, la même graine rejoue. Une minute.
+      - name: Le tournoi tient en Éclair
+        run: node scripts/check_tournoi.mjs
+
   # LES JUGES QUI NE TOURNAIENT NULLE PART (l'audit du 19 déc. 2026) : verts, semés, trop lents pour tout.mjs. À côté du
   # moteur, ils n'allongent pas le mur (~10 min ici, ~20 pour le moteur). Ce qu'ils prouvent : .claude/rules/tests.md.
   juges-lents:
@@ -398,6 +405,11 @@ jobs:
       - name: Ce que la revue de Sur table a vu
         run: node scripts/essai_revue_table.mjs http://localhost:8000
 
+      # Éclair par défaut (JP, 21 déc. 2026) : un appareil neuf et une sauvegarde d'avant jouent en Éclair ; Complet choisi
+      # se garde au rechargement. Une dizaine de secondes.
+      - name: Éclair par défaut, le choix gardé
+        run: node scripts/essai_eclair.mjs http://localhost:8000
+
       # Le dos lisible (V36, tranche 2) : chaque carte du jeu et chaque adjoint offert, à 128 et à 150 px — rien sous 12 px, rien de coupé. Un quart de minute.
       - name: Le dos lisible, carte par carte
         run: node scripts/check_dos.mjs http://localhost:8000
@@ -492,6 +504,17 @@ jobs:
       # médailles versées une fois. Trois minutes.
       - name: Une saison au doigt
         run: node scripts/essai_run.mjs http://localhost:8000
+
+      # Finir la saison (JP, 22 déc. 2026 : *comme « Simuler » chaque soir*) : de la mi-saison au bout, puis hors d'atteinte,
+      # le saut rend la sauvegarde des gestes de l'écran, octet pour octet, dans La saison et dans la bêta ; jamais offert
+      # quand une place reste possible. Cinq minutes.
+      - name: Finir la saison, le saut contre les gestes
+        run: GRAINES=2 node scripts/check_finir.mjs
+
+      # Au doigt, à 390 × 844 : la ligne du proprio absente puis présente, ce que le saut fera, « Retour », et le saut touché
+      # qui garde la sauvegarde que js/run.js rend. Trois minutes.
+      - name: Finir la saison, au doigt
+        run: node scripts/essai_finir.mjs http://localhost:8000
 
   # La saison du Rogue mesurée, seule sur son exécuteur et ses quatre cœurs (11 à 19 min).
   rogue-mesure:
