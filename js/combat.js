@@ -856,13 +856,19 @@ const effet = (M, cible, k, minutes, nom, unite = null) => M.effets.push(unite ?
  * AVANCER : joue jusqu'au prochain moment de `M.humain` (rend { moment }) ou jusqu'à la fin (rend { fini }).
  * `choix` : la clé de l'option prise au moment en attente. Les moments de l'autre côté se jouent sans arrêter.
  */
+/*
+ * UNE PORTE DE MESURE (22 déc. 2026, la main qui se bloque) : vide dans le jeu, un harnais y pose une règle à l'essai sans toucher au
+ * moteur. `arret(M, x, refaire)` : à chaque arrêt, après la pige et avant les choix (`refaire(c)` reconstruit les options d'un club) ;
+ * `apres(M, x)` : l'arrêt joué. Les deux tournent dans le hasard isolé de l'arrêt. Vide, rien ne change (`check_empreinte`).
+ */
+export const ESSAI = { arret: null, apres: null };
 export function avancer(M, choix = null) {
   const h = M.humain;
   if (M.attente) {
     if (choix == null) return { moment: M.attente.m[h], arret: M.attente };
     const x = M.attente; M.attente = null;
     // Sur la route tu choisis en premier : leur robot refait son choix en lisant la classe de ta carte, jamais la carte.
-    avecHasardIsole(`${M.graine}:c${M.arrets.length}`, () => appliquerLaPaire(M, x, { [h]: choix, [autre(h)]: h === M.local ? x.robot[autre(h)] : robotChoisit(M, x.m[autre(h)], MOTEUR.de, classesDuChoix(x.m[h], choix)) }));
+    avecHasardIsole(`${M.graine}:c${M.arrets.length}`, () => { appliquerLaPaire(M, x, { [h]: choix, [autre(h)]: h === M.local ? x.robot[autre(h)] : robotChoisit(M, x.m[autre(h)], MOTEUR.de, classesDuChoix(x.m[h], choix)) }); if (ESSAI.apres) ESSAI.apres(M, x); });
     M.file.shift();
   }
   for (;;) {
@@ -874,6 +880,7 @@ export function avancer(M, choix = null) {
         pigerLArret(M, 'A'); pigerLArret(M, 'B');
         x.phase = { A: phaseDeLArret(M, x, 'A'), B: phaseDeLArret(M, x, 'B') };
         x.m = { A: construire(M, x, 'A'), B: construire(M, x, 'B') };
+        if (ESSAI.arret) ESSAI.arret(M, x, c => { x.m[c] = construire(M, x, c); });
         // LE DERNIER CHANGEMENT (V35, docs/refonte-v35-maths-a.md ; Stackelberg, 1934 : celui qui choisit en second voit le coup de l'autre).
         // Le visiteur choisit d'abord ; le club local lit la classe de ce qu'il joue (robot contre robot), ou voit leurs cartes (toi, chez toi).
         const v = autre(M.local), premier = h === v ? null : robotChoisit(M, x.m[v]);
@@ -881,7 +888,7 @@ export function avancer(M, choix = null) {
         montrerLeurChoix(M, x);
       });
       if (h) { M.attente = x; sceller(M); return { moment: x.m[h], arret: x }; }
-      avecHasardIsole(`${M.graine}:r${M.arrets.length}`, () => appliquerLaPaire(M, x, x.robot));
+      avecHasardIsole(`${M.graine}:r${M.arrets.length}`, () => { appliquerLaPaire(M, x, x.robot); if (ESSAI.apres) ESSAI.apres(M, x); });
       M.file.shift();
     }
     if (M.fini) { sceller(M); return { fini: true }; }
