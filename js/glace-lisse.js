@@ -123,7 +123,7 @@ export async function ouvrirLeDessin(pleineCharge) {
   }
   return peintreLisse(planches, pleineCharge);
 }
-export function peintreLisse(images, pleineCharge) {
+function peintreLisse(images, pleineCharge) {
   let palettes = {}, teintes = new Map(), taille = 0, file = [], attente = 0;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const brouillon = toile(CASE, CASE), gb = brouillon.getContext('2d');

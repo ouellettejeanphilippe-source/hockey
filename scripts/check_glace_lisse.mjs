@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, lame, parametresDuPatineur, parametresDuGardien, BATON, ECHEC } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { lirePlanches, imageLisse, paletteLisse, VUES, TEMPS, MATIERES } from '../js/glace-lisse.js';
+import { lirePlanches, imageLisse, paletteLisse, VUES, TEMPS, MATIERES, INDICES } from '../js/glace-lisse.js';
 import { choixDeLAffiche } from '../js/sur-glace.js';
 
 const lire = f => fs.readFileSync(new URL(`../${f}`, import.meta.url));
@@ -94,6 +94,7 @@ exiger('avec la rondelle et au contact, le bâton va des gants à la lame du mot
 { const t = TEMPS.frappe.reduce((a, b) => a + b, 0), p = TEMPS.poignet.reduce((a, b) => a + b, 0); exiger('le suivi du tir tient dans les 320 ms du geste', t < 320 && p < 320, `frappé ${t} ms, poignet ${p} ms, puis la dernière image`); }
 
 /* ---------- 4. les teintes ---------- */
+exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', Object.values(INDICES).flat().every((i, k, L) => i > MATIERES.length * 3 && i < 128 && L.indexOf(i) === k), JSON.stringify(INDICES));
 {
   const l = (p, m) => { const i = (1 + MATIERES.indexOf(m) * 3 + 1) * 4; return (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) / 255; };
   const fautes = [['#001f5b', '#001f5b'], ['#000000', '#111111'], ['#ffffff', '#f4f4f4'], ['#c8102e', '#003087'], ['#fcb514', '#ffffff']].filter(([bg, epaule]) => { const p = paletteLisse({ bg, epaule, casque: bg, pantalon: bg }); return Math.abs(l(p, 'chandail') - l(p, 'lisere')) < 0.1; });
