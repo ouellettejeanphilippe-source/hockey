@@ -1,0 +1,2 @@
+**Sur glace, `essai_glace_doigt` lit juste : son rouge intermittent (3 sur 4, sur main aussi) venait de l'essai, pas d'un toucher perdu.** Tracé pas à pas, le processeur freiné 4× : chaque toucher arrivait au moteur et faisait son geste. L'essai lit maintenant ce qui ne retombe pas (`harponT`, l'élan de ton seul joueur, les vibrations de la passe et de l'élan) et date ses touchers comme un écran (`timestamp`) : 0 passage vert sur 8 freiné avant, 8 sur 8 après, et 8 sur 8 au rythme normal.
+scripts/essai_glace_doigt.mjs, .claude/rules/tests.md ; rien dans le jeu.
