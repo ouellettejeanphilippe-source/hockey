@@ -1828,7 +1828,8 @@ function jeter(m, quoi, d) {
   const de = d6(m);
   const de2 = d.opp ? d6(m) : null;
   const total = de + d.a, total2 = d.opp ? de2 + d.b : d.b;
-  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
+  // `brut` : les deux nombres de la fiche, avant les soutiens, l'habileté et le souffle ; l'écran décompose le dé avec (la revue du 21 déc.).
+  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, brut: d.brut || null, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
 }
 /* Un contact a trois issues : il « réussit » tant qu'il n'est pas raté (au sol ou poussé), et le jet dit laquelle. */
 const issueDuJet = j => (j.quoi === 'echec' ? { ...j, issue: issueDe(j.de, j.total, j.de2, j.total2), reussi: issueDe(j.de, j.total, j.de2, j.total2) !== 'rate' } : j);

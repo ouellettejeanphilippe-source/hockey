@@ -10,6 +10,14 @@
  *   le verdict du contact     une mise en échec réussie ne se dit pas « ÉCHEC ! » (qui se lit « raté »)
  *   le repêchage              à 390 px, aucun nom de joueur coupé, ni une étiquette ni un chiffre du bandeau
  *
+ * Puis ce qui ne se lisait pas (la PR « lire le jeu », aucune règle ne change) :
+ *
+ *   le dé                     « Toi : dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » ; l'égalité dit à qui elle va
+ *   le tour adverse           chaque geste dit qui fait quoi et son compte, puis son dé décomposé
+ *   les camps                 Tampa - Los Angeles 1997-98 : le visiteur cerné de tirets ; la rondelle à 11 px
+ *   le tournoi                le hub dit l'enjeu et un rapport d'éclaireur ; le bilan, ton parcours en une phrase
+ *   Nouvelle partie           « Jouer un match rapide » se voit sans défiler
+ *
  *   node scripts/essai_revue_table.mjs http://localhost:8000 [dossier-de-captures]
  */
 import { createRequire } from 'node:module';
@@ -55,6 +63,10 @@ if (DOSSIER) fs.mkdirSync(DOSSIER, { recursive: true });
   const src = fs.readFileSync(path.join(ROOT, 'js', 'plateau.js'), 'utf8');
   const mot = (src.match(/^\s*echec:\s*\['([^']+)'/m) || [])[1] || '';
   exiger('le verdict d\'une mise en échec réussie ne se dit pas « échec »', mot && !/ÉCHEC/i.test(mot), `« ${mot} »`);
+  // L'égalité dit à qui elle va et pourquoi : la règle de `gagneAuxTotaux` (à qui joue la rondelle, sinon à qui défend).
+  const egalite = (src.match(/`égalité, \$\{j\.rondelle \? '([^']+)' : '([^']+)'\}/) || []).slice(1);
+  exiger('une égalité au dé dit à qui elle va : à qui joue la rondelle, sinon à qui défend',
+    egalite.length === 2 && /joue la rondelle/.test(egalite[0]) && /défend/.test(egalite[1]), egalite.length ? egalite.join(' / ') : 'la ligne ne le dit pas');
 }
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -64,11 +76,11 @@ page.on('pageerror', e => erreurs.push(e.message));
 const capture = async nom => { if (DOSSIER) await page.screenshot({ path: path.join(DOSSIER, `${nom}.png`) }); };
 
 /* Ouvre le plateau sur Canadiens - Bruins 1976-77, la scène posée par `scene` (son nom, lu dans la page). */
-async function ouvrir(scene) {
+async function ouvrir(scene, [saison, ta, tb] = ['1976-77', 'MTL', 'BOS']) {
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  await page.evaluate(async scene => {
+  await page.evaluate(async ([scene, saison, ta, tb]) => {
     const [sim, table, logos, plateau, game] = await Promise.all([import('/js/sim.js'), import('/js/table.js'), import('/js/logos.js'), import('/js/plateau.js'), import('/js/game.js')]);
-    const shard = await (await fetch('/data/seasons/1976-77.json')).json();
+    const shard = await (await fetch(`/data/seasons/${saison}.json`)).json();
     const club = t => { const pool = shard.players.filter(p => p.t === t).map(p => ({ ...p })); pool.forEach(sim.registerHiddenRatings); return sim.autoRoster(pool); };
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const menu = document.getElementById('menuDepart');
@@ -90,6 +102,19 @@ async function ouvrir(scene) {
         }
         window.__scene = null;
       },
+      /* Le tir : ton centre porte la rondelle sur une case d'où il peut tirer. Le dé doit se décomposer des deux côtés. */
+      tir: m => {
+        if (m.tour !== 'A') T.iaTour(m);
+        const p = T.eqDe(m, 'A').pieces.find(x => x.role === 'C');
+        for (let r = 1; r < T.RANGS - 1; r++) for (let c = 2; c < T.COLS - 2; c++) {
+          if (!libre(m, r, c)) continue;
+          p.r = r; p.c = c; m.rondelle = { piece: p };
+          if (T.peutTirer(m, p)) { window.__scene = { piece: p.role }; return; }
+        }
+        window.__scene = null;
+      },
+      /* Le tour adverse : ton tour, prêt à finir ; on regarde ce que dit la ligne pendant le sien. */
+      adverse: m => { if (m.tour !== 'A') T.iaTour(m); window.__scene = { ok: true }; },
       /* La feuille : le match joué jusqu'au bout, et un club à un lancer, une mise en échec, un revirement. */
       feuille: m => {
         let g = 0;
@@ -99,13 +124,13 @@ async function ouvrir(scene) {
       },
     };
     plateau.ouvrirTable({
-      A: table.equipeDeTable('MTL 1976-77', 'MTL', club('MTL'), 'A'),
-      B: table.equipeDeTable('BOS 1976-77', 'BOS', club('BOS'), 'B'),
+      A: table.equipeDeTable(`${ta} ${saison}`, ta, club(ta), 'A'),
+      B: table.equipeDeTable(`${tb} ${saison}`, tb, club(tb), 'B'),
       graine: `revue-${scene}`, titre: 'Essai', sousTitre: 'La revue',
       ctx: { esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, mug: game.headshotHtml, niveau: () => 'PRO', preparer: SCENES[scene] },
       onTermine: () => {},
     });
-  }, scene);
+  }, [scene, saison, ta, tb]);
   await page.waitForTimeout(900);
 }
 
@@ -138,6 +163,82 @@ const fautes = lf.chiffres.filter(t => /^[01] \S+s\b/.test(t) || /^(?:[2-9]|\d\d
 exiger('la feuille : « 1 lancer », « 1 mise en échec », « 1 revirement » (le pluriel suit le nombre)', lf.chiffres.length >= 8 && !fautes.length, fautes.length ? fautes.join(' · ') : lf.chiffres.slice(0, 4).join(' · '));
 exiger('la feuille : « Continuer » fait 44 px au moins', !!lf.bouton && Math.min(...lf.bouton) >= 44, lf.bouton ? `${lf.bouton[0]} × ${lf.bouton[1]} px` : 'introuvable');
 
+/* ---------- 6. Le dé se décompose : « dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » ---------- */
+const lireLigne = () => page.evaluate(() => [...(document.querySelector('#tableModal .t-ligne') || { children: [] }).children].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+const DECOMPOSE = /dé \d \+ (?:[A-Z]{2} )?\d+(?: [+−] \d+)? = \d+/;
+await ouvrir('tir');
+const st = await page.evaluate(() => window.__scene);
+let lt = [];
+if (st) {
+  await page.click(`#tableModal .t-tuile[data-tuile="${st.piece}"]`);
+  await page.waitForTimeout(250);
+  await page.click('#tableModal [data-geste="tir"]').catch(() => {});
+  await page.waitForTimeout(1300);
+  lt = await lireLigne();
+}
+await capture('revue-4-de');
+const deux = lt.join(' ').split(' contre ');
+exiger('le dé se décompose des deux côtés : le dé, le nombre de la fiche, le total — le tien et celui d\'en face',
+  !!st && deux.length === 2 && DECOMPOSE.test(deux[0]) && DECOMPOSE.test(deux[1]),
+  st ? `« ${lt.join(' / ')} »` : 'la scène ne s\'est pas posée');
+
+/* ---------- 7. Le tour adverse parle : qui fait quoi, et son dé ---------- */
+await ouvrir('adverse');
+await page.click('#tableModal .t-finir');
+const vus = [];
+for (let i = 0; i < 60 && vus.length < 12; i++) {
+  await page.waitForTimeout(250);
+  const l = await lireLigne();
+  if (l.length && !vus.some(x => x[0] === l[0])) vus.push(l);
+  if (l.length && / contre \d+$/.test(l[0]) && !vus.capture) { vus.capture = true; await capture('revue-5-adverse'); }
+  if (await page.$('#tableModal .tb-tour.mien') && i > 4) break;
+}
+const parle = vus.filter(([h, b]) => /^[A-ZÀ-Ý][\p{L}'’-]+ .+ : \d+(?: contre \d+|, il faut \d+)$/u.test(h) && DECOMPOSE.test(b || ''));
+exiger('le tour adverse dit chaque geste : « Huselius frappe Murray : 9 contre 6 », puis son dé décomposé',
+  parle.length >= 1, (parle.length ? parle : vus).slice(0, 3).map(x => x.join(' / ')).join(' · ') || 'rien lu');
+
+/* ---------- 8. Les camps : Tampa contre Los Angeles 1997-98, deux anneaux pâles ---------- */
+await ouvrir('adverse', ['1997-98', 'TBL', 'LAK']);
+const lc = await page.evaluate(() => {
+  const s = document.querySelector('#tableModal .t-jeton.sienne'), mi = document.querySelector('#tableModal .t-jeton.mienne');
+  const rd = document.querySelector('#tableModal .t-rondelle');
+  return { sienne: s ? getComputedStyle(s).outlineStyle : '', mienne: mi ? getComputedStyle(mi).outlineStyle : '', rondelle: rd ? Math.round(rd.getBoundingClientRect().width) : 0 };
+});
+await capture('revue-6-camps');
+exiger('les camps proches : les pièces du visiteur portent un contour en tirets, les tiennes non',
+  lc.sienne === 'dashed' && lc.mienne !== 'dashed', `visiteur : ${lc.sienne || '?'} · toi : ${lc.mienne || '?'}`);
+exiger('la rondelle se voit en vue entière : 11 px au moins', lc.rondelle >= 11, `${lc.rondelle} px`);
+
+/* ---------- 9. Le hub du tournoi : l'enjeu, l'éclaireur ; le bilan : ton parcours en une phrase ---------- */
+await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+const lh = await page.evaluate(async () => {
+  const [sim, tournoi, logos] = await Promise.all([import('/js/sim.js'), import('/js/tournoi.js'), import('/js/logos.js')]);
+  const shard = await (await fetch('/data/seasons/1976-77.json')).json();
+  const club = t => { const pool = shard.players.filter(p => p.t === t).map(p => ({ ...p })); pool.forEach(sim.registerHiddenRatings); return { nom: t, tag: t, season: '1976-77', roster: sim.autoRoster(pool) }; };
+  const menu = document.getElementById('menuDepart');
+  if (menu) menu.style.display = 'none';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const T = tournoi.nouveauTournoi(['MTL', 'BOS', 'PHI', 'NYI', 'BUF', 'TOR'].map(club), 'revue-hub');
+  let fini = null;
+  tournoi.ouvrirTournoi({ T, ctx: { esc, logo: logos.getTeamLogoHtml, niveau: () => 'PRO' }, onTermine: t => { fini = t; } });
+  const lire = () => ({ enjeu: (document.querySelector('#hubModal .hub-enjeu') || {}).innerText || '', eclaireur: (document.querySelector('#hubModal .hub-eclaireur') || {}).innerText || '' });
+  window.__T = T;
+  return { avant: lire() };
+});
+await page.waitForTimeout(300);
+await capture('revue-7-hub');
+Object.assign(lh, await page.evaluate(async () => {
+  const tournoi = await import('/js/tournoi.js'), T = window.__T;
+  for (let k = 0; k < 12 && T.champion == null; k++) { const b = document.querySelector('#hubModal .hub-sauter'); if (!b) break; b.click(); await new Promise(r => setTimeout(r, 150)); }
+  return { champion: T.champion, parcours: tournoi.parcoursDuTournoi ? tournoi.parcoursDuTournoi(T) : '' };
+}));
+exiger('le hub dit l\'enjeu (« Les 4 premiers sur 6 vont en séries ») et un rapport d\'éclaireur sur l\'adversaire du jour',
+  /4 premiers sur 6/.test(lh.avant.enjeu) && /éclaireur/i.test(lh.avant.eclaireur) && /Son gardien/.test(lh.avant.eclaireur),
+  `« ${lh.avant.enjeu} » · « ${lh.avant.eclaireur.replace(/\s+/g, ' ').slice(0, 110)} »`);
+exiger('le bilan dit ton parcours en une phrase : ta place, ta fiche, où les séries t\'ont arrêté',
+  /^Tu finis \d+(?:er|e) de la saison \(\d+-\d+\), (?:hors des séries|champion|battu \d+-\d+ en (?:demi-)?finale par )/.test(lh.parcours),
+  `« ${lh.parcours} »`);
+
 /* ---------- 5. Le repêchage de Sur table, en Express, à 390 px : rien de coupé ---------- */
 await page.goto('about:blank');
 await page.goto(BASE + '/', { waitUntil: 'networkidle' });
@@ -151,6 +252,15 @@ await page.click('#menuDepart [data-facon="table"]');
 await page.waitForTimeout(300);
 await page.click('#menuDepart .placard[data-affiche="match"] button.gold');
 await page.waitForSelector('#partieModal [data-opt="format"] button[data-val="EXPRESS"]', { timeout: 20000 });
+await page.waitForTimeout(400);
+const lx = await page.evaluate(() => {
+  const b = document.getElementById('npExhibition'), r = b && b.getBoundingClientRect();
+  const pied = document.querySelector('#partieModal .choix-pied'), p = pied && pied.getBoundingClientRect();
+  return r && r.height ? { bas: Math.round(r.bottom), pli: Math.round(p ? p.top : innerHeight) } : null;
+});
+await capture('revue-8-nouvelle-partie');
+exiger('Nouvelle partie de Sur table : « Jouer un match rapide » se voit sans défiler, au-dessus du pied',
+  !!lx && lx.bas <= lx.pli, lx ? `le bouton finit à ${lx.bas} px, le pied commence à ${lx.pli} px` : 'bouton caché');
 await page.click('#partieModal [data-opt="format"] button[data-val="EXPRESS"]');
 await page.click('#npGo');
 await page.waitForTimeout(1500);
