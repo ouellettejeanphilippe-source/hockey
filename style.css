@@ -1667,7 +1667,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .carton-club :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
 .carton-sigle { display: none; }
 .carton-imprime {
-  z-index: 4; display: none; gap: 2.2cqw; align-items: baseline;
+  z-index: 4; left: 0; right: 0; display: none; gap: 2.2cqw; align-items: baseline; justify-content: center;   /* la saison, seule, au milieu */
   font-size: 2.9cqw; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; opacity: 0.72;
 }
 @container (min-width: 140px) { .carton-imprime { display: flex; } }
@@ -1839,7 +1839,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-fanion .carton-club::after { content: ''; position: absolute; inset: 0; background: currentColor; opacity: 0.6; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 19.5' preserveAspectRatio='none'%3E%3Cpath d='M5.3 1.6L50 9.75 5.3 17.9Z' fill='none' stroke='%23000' stroke-width='.4' stroke-dasharray='1.1 .8'/%3E%3C/svg%3E") 0 0 / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 19.5' preserveAspectRatio='none'%3E%3Cpath d='M5.3 1.6L50 9.75 5.3 17.9Z' fill='none' stroke='%23000' stroke-width='.4' stroke-dasharray='1.1 .8'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
 .cs-fanion .carton-club :is(img, svg) { width: 12.5cqw; height: 12.5cqw; flex: none; padding: 1.3cqw; border-radius: 50%; background: #f3ead2; box-shadow: 0 0 0 0.35cqw color-mix(in srgb, var(--ink) 60%, transparent); }
 .cs-fanion .carton-sigle { display: block; font: 400 5.6cqw/1 "Graduate", "Alfa Slab One", serif; letter-spacing: 0.06em; text-shadow: 0 0.25cqw 0 rgba(0, 0, 0, 0.3); }
-.cs-fanion .carton-imprime { right: 9cqw; bottom: 7cqw; flex-direction: column; align-items: flex-end; gap: 1cqw; color: var(--encre-2); opacity: 1; }
+.cs-fanion .carton-imprime { left: auto; right: 9cqw; bottom: 7cqw; color: var(--encre-2); opacity: 1; }
 .fc-verso.cs-fanion { --v-fond: var(--trame) 0 0 / 4px 4px, linear-gradient(160deg, #f4ecd4, #e4d5b0); --v-encre: #2a2117; --v-encre-2: #6b5a3e; --v-prix: #8f2a1e; --v-police: "Playfair Display", Georgia, serif; --v-poids: 900; }
 
 /* 2 · ALMANACH (1971-72) — le papier journal, un panneau plein du club où la photo s'inscrit dans une grande fenêtre ronde, et un pied de page d'almanach : filets gras-maigres, colonnes, nom en lettrage collège, l'écusson dans un tampon dateur ; d'après les cadres ronds sur fond uni de 1971-72. */
@@ -1855,9 +1855,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-almanach .carton-club-nom { font: 700 3.2cqw/1 "Barlow Condensed", sans-serif; letter-spacing: 0.18em; color: var(--encre-2); margin-top: 1.6cqw; }
 .cs-almanach .carton-club { right: 7.5cqw; top: 111.5cqw; width: 19cqw; height: 19cqw; padding: 3.6cqw; border-radius: 50%; transform: rotate(-9deg); box-shadow: inset 0 0 0 0.45cqw var(--encre-club), 0 0 0 0.3cqw var(--encre-club); }
 .cs-almanach .carton-club::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(var(--encre-club) 0 2deg, transparent 2deg 9deg); -webkit-mask: radial-gradient(circle, transparent 66%, #000 67% 80%, transparent 81%); mask: radial-gradient(circle, transparent 66%, #000 67% 80%, transparent 81%); }
-.cs-almanach .carton-imprime { left: 6cqw; right: 6cqw; bottom: 5.4cqw; padding-top: 1.4cqw; border-top: 0.25cqw solid; gap: 0; color: var(--encre-2); opacity: 1; }
-.cs-almanach .carton-imprime > * { flex: 1; text-align: center; }
-.cs-almanach .carton-imprime > * + * { border-left: 0.25cqw solid; }
+.cs-almanach .carton-imprime { left: 6cqw; right: 6cqw; bottom: 5.4cqw; padding-top: 1.4cqw; border-top: 0.25cqw solid; color: var(--encre-2); opacity: 1; }
 .fc-verso.cs-almanach { --v-fond: linear-gradient(180deg, #f0eee6, #e1ddcf); --v-encre: #1d1b17; --v-encre-2: #5a564c; --v-prix: #a3241c; --v-police: Graduate, "Alfa Slab One", serif; --v-poids: 400; }
 
 /* 3 · L'AFFICHE (1972-73) — une affiche de match collée au mur : le papier du club dans sa trame qui fonce, la photo bordée d'une couronne de points, une bande crème vieillie aux bords déchirés où le nom crie en égyptienne très grasse, un macaron étoilé pour l'écusson. */
@@ -1875,8 +1873,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-affiche .carton-nom .lname { font-family: "Ultra", "Alfa Slab One", serif; font-weight: 400; letter-spacing: 0; margin-top: 1.4cqw; text-shadow: 0.5cqw 0.5cqw 0 color-mix(in srgb, var(--stripe) 55%, transparent); }
 .cs-affiche .carton-club-nom { font: 400 3cqw/1 "Alfa Slab One", serif; letter-spacing: 0.2em; color: #4b3b22; margin-top: 2cqw; }
 .cs-affiche .carton-club { left: 3.5cqw; top: 62cqw; width: 26cqw; height: 26cqw; padding: 6cqw; transform: rotate(-10deg); background: radial-gradient(circle, #f6edd2 0 52%, var(--encre-club) 53% 57%, #f6edd2 58%); clip-path: polygon(50% 0, 57.8% 20.9%, 75% 6.7%, 71.3% 28.7%, 93.3% 25%, 79.1% 42.2%, 100% 50%, 79.1% 57.8%, 93.3% 75%, 71.3% 71.3%, 75% 93.3%, 57.8% 79.1%, 50% 100%, 42.2% 79.1%, 25% 93.3%, 28.7% 71.3%, 6.7% 75%, 20.9% 57.8%, 0 50%, 20.9% 42.2%, 6.7% 25%, 28.7% 28.7%, 25% 6.7%, 42.2% 20.9%); }
-.cs-affiche .carton-imprime { left: 5cqw; right: 5cqw; bottom: 5.5cqw; justify-content: center; gap: 0; color: var(--ink); opacity: 0.9; }
-.cs-affiche .carton-imprime > * + *::before { content: ''; display: inline-block; width: 2.6cqw; height: 2.6cqw; margin: 0 2.4cqw; background: currentColor; -webkit-mask: var(--etoile); mask: var(--etoile); }
+.cs-affiche .carton-imprime { left: 5cqw; right: 5cqw; bottom: 5.5cqw; color: var(--ink); opacity: 0.9; }
 .fc-verso.cs-affiche { --v-fond: var(--grain) 0 0 / 160px auto, linear-gradient(#f2e6c6, #e2cf9f); --v-encre: #2d2214; --v-encre-2: #6e5634; --v-prix: #a8281c; --v-police: Ultra, "Alfa Slab One", serif; --v-poids: 400; }
 
 /* 4 · BORDURE (1973-74) — la bordure pleine et vive du club, sans rien d'autre que son grain d'impression, la photo dans un filet blanc, le nom dans une capsule blanche aux bouts ronds, l'écusson dans une rondelle-macaron de l'autre côté ; d'après les bordures de couleur de 1973-74. */
@@ -1891,7 +1888,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-bordure .carton-nom .lname { font-family: "Alfa Slab One", "Rockwell", serif; font-weight: 400; letter-spacing: 0.01em; margin-top: 0.6cqw; }
 .cs-bordure .carton-club-nom { display: none; }
 .cs-bordure .carton-club { right: 5cqw; top: 110cqw; width: 22cqw; height: 22cqw; padding: 4cqw; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #ffffff, #e6e1d3 75%); box-shadow: inset 0 0 0 0.5cqw var(--band), inset 0 0 0 0.9cqw #fff, inset 0 0 0 1.15cqw color-mix(in srgb, var(--band) 60%, black), 0 0.9cqw 1.6cqw rgba(0, 0, 0, 0.32); }
-.cs-bordure .carton-imprime { left: 7cqw; right: 7cqw; bottom: 6cqw; justify-content: space-between; color: var(--ink); opacity: 0.85; }
+.cs-bordure .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.6cqw; color: var(--ink); opacity: 0.85; }
 .fc-verso.cs-bordure { --v-fond: radial-gradient(circle, rgba(0, 0, 0, 0.05) 0 0.8px, transparent 1.2px) 0 0 / 4px 4px, linear-gradient(170deg, #f7f4ea, #e4dfd0); --v-encre: #1d1c19; --v-encre-2: #57534a; --v-prix: #1f5aa8; --v-police: "Alfa Slab One", Rockwell, serif; --v-poids: 400; }
 
 /* 5 · LA CROSSE (1974-75) — le carton crème, la photo carrée dans un filet du club, le nom en lettrage collège sur la bande crème et, dessous, une crosse en bois qui court tout le bas, le manche rubané, la palette à droite qui porte l'écusson ; d'après les crosses dessinées de 1974-75. */
@@ -1905,7 +1902,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-crosse:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(1) { z-index: 3; }
 .cs-crosse .carton-club { left: 79cqw; top: 122.6cqw; width: 10cqw; height: 10cqw; }
 .cs-crosse .carton-club-nom { position: absolute; left: 9.5cqw; top: 22.2cqw; max-width: 49cqw; font: 700 3.1cqw/1 "Barlow Condensed", sans-serif; letter-spacing: 0.12em; color: rgba(70, 35, 8, 0.8); text-shadow: 0 0.15cqw 0 rgba(255, 240, 210, 0.5); }
-.cs-crosse .carton-imprime { left: 7cqw; bottom: 4.2cqw; color: var(--ink); opacity: 0.9; }
+.cs-crosse .carton-imprime { bottom: 4.2cqw; color: var(--ink); opacity: 0.9; }
 .fc-verso.cs-crosse { --v-fond: linear-gradient(170deg, #f3ead2, #e3d3ad); --v-encre: #221a10; --v-encre-2: #6b5a3e; --v-prix: #1d5a3a; --v-police: Graduate, "Alfa Slab One", serif; --v-poids: 400; }
 
 /* 6 · TRICOLORE (1975-76) — la photo à fond perdu et, sur son tiers du bas, trois larges rayures du club qui l'enroulent en biais ; le nom en égyptienne très grasse, ajouré d'un trait, dans la grande rayure ; l'écusson dans une pastille sur le pied foncé. */
@@ -1920,7 +1917,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-tricolore .carton-nom .lname { font-family: "Ultra", "Alfa Slab One", serif; font-weight: 400; letter-spacing: 0.02em; margin-top: 0; color: transparent; background: linear-gradient(var(--ink) 0 44%, transparent 44% 49.5%, var(--ink) 49.5%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0.35cqw 0 rgba(0, 0, 0, 0.3)); }
 .cs-tricolore .carton-club-nom { display: none; }
 .cs-tricolore .carton-club { right: 5cqw; top: 119.5cqw; width: 16.5cqw; height: 16.5cqw; padding: 2.8cqw; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #e4e0d6); box-shadow: inset 0 0 0 0.6cqw var(--band), 0 0 0 0.6cqw #f7f4ec, 0 0.8cqw 1.4cqw rgba(0, 0, 0, 0.5); }
-.cs-tricolore .carton-imprime { left: 6cqw; bottom: 5cqw; color: #efe9dc; opacity: 0.8; }
+.cs-tricolore .carton-imprime { bottom: 5cqw; color: #efe9dc; opacity: 0.8; }
 .fc-verso.cs-tricolore { --v-fond: linear-gradient(170deg, #f5f2ea, #e2ddd0); --v-encre: #1b1a17; --v-encre-2: #57534a; --v-prix: #b02a20; --v-police: Ultra, "Alfa Slab One", serif; --v-poids: 400; }
 
 /* 7 · LOSANGE (1976-77) — le capitonné : un fond matelassé de losanges ton sur ton, boutonné à chaque croisée, la photo dans une fenêtre aux coins coupés cerclée d'argent, le nom en capitales carrées sur une plaque à pointes, l'écusson dans un losange. */
@@ -1950,7 +1947,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-losange .carton-club { right: 3.6cqw; top: 109.5cqw; width: 24cqw; height: 24cqw; padding: 6cqw; background: linear-gradient(160deg, #ffffff, #c9cdd2 40%, #f4f5f7 60%, #a9afb6); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .cs-losange .carton-club::before { content: ''; position: absolute; inset: 1.3cqw; background: radial-gradient(circle at 45% 35%, #ffffff, #e9e6df); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: inset 0 0 0 0.9cqw var(--band); }
 .cs-losange .carton-club :is(img, svg) { position: relative; }
-.cs-losange .carton-imprime { left: 6cqw; right: 6cqw; bottom: 5cqw; justify-content: center; color: var(--ink); opacity: 0.85; }
+.cs-losange .carton-imprime { left: 6cqw; right: 6cqw; bottom: 5cqw; color: var(--ink); opacity: 0.85; }
 .fc-verso.cs-losange { --v-fond: linear-gradient(160deg, #eef0f2, #d5d9de); --v-encre: #15181d; --v-encre-2: #4b525c; --v-prix: #1d4f9c; --v-police: "Russo One", "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 8 · KRAFT (1977-78) — un carton kraft brun et fibreux, la photo en tirage à bord blanc dentelé tenu d'un bout de ruban gommé, le nom tamponné à l'encre dans son cadre, un peu hors repère, l'écusson dans un tampon rond ; un coup de tampon rouge pour la marque. */
@@ -1967,7 +1964,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-kraft .carton-club-nom { display: none; }
 .cs-kraft .carton-club { right: 6cqw; top: 110cqw; width: 23cqw; height: 23cqw; padding: 4.6cqw; border-radius: 50%; transform: rotate(12deg); border: 0.55cqw solid var(--encre-club); outline: 0.3cqw solid var(--encre-club); outline-offset: -1.7cqw; -webkit-mask: var(--usure) 0 0 / 30cqw 30cqw; mask: var(--usure) 0 0 / 30cqw 30cqw; }
 .cs-kraft .carton-club :is(img, svg) { filter: grayscale(1) sepia(0.5) contrast(1.3); mix-blend-mode: multiply; opacity: 0.85; }
-.cs-kraft .carton-imprime { left: 7cqw; right: 7cqw; bottom: 5cqw; justify-content: space-between; color: var(--encre-2); opacity: 0.9; }
+.cs-kraft .carton-imprime { left: 7cqw; right: 7cqw; bottom: 3.2cqw; color: var(--encre-2); opacity: 0.9; }
 .cs-kraft:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-nom { mix-blend-mode: normal; -webkit-mask: none; mask: none; background: var(--fibres) 0 0 / 50cqw 50cqw, linear-gradient(160deg, #c49a68, #a87a48); box-shadow: 0 0 0 1.2cqw #b88c58, 0 1cqw 2cqw rgba(0, 0, 0, 0.5); }
 .cs-kraft:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-club { background: radial-gradient(circle, #c49a68, #a87a48); }
 .fc-verso.cs-kraft { --v-fond: linear-gradient(160deg, #c8a274, #b08451); --v-encre: #24180c; --v-encre-2: #4a3420; --v-prix: #8e1d16; --v-police: "Alfa Slab One", Rockwell, serif; --v-poids: 400; }
@@ -1986,7 +1983,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-rayure .carton-club-nom { display: none; }
 .cs-rayure .carton-club { right: 6.5cqw; top: 109.5cqw; width: 21cqw; height: 19cqw; padding: 2.6cqw 4.2cqw; transform: skewX(-12deg); background: linear-gradient(180deg, #ffffff, #efede7); box-shadow: inset 0 0 0 0.35cqw #1b1b1b, inset 0 -1.2cqw 0 var(--stripe), 0 1cqw 1.6cqw rgba(0, 0, 0, 0.3); }
 .cs-rayure .carton-club :is(img, svg) { transform: skewX(12deg); }
-.cs-rayure .carton-imprime { left: 7cqw; right: 7cqw; bottom: 6cqw; justify-content: space-between; color: #4a4740; opacity: 1; }
+.cs-rayure .carton-imprime { left: 7cqw; right: 7cqw; bottom: 6cqw; color: #4a4740; opacity: 1; }
 .fc-verso.cs-rayure { --v-fond: linear-gradient(170deg, #ffffff, #ecebe5); --v-encre: #1b1b1b; --v-encre-2: #57534a; --v-prix: #c0392b; --v-police: Righteous, "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 10 · CADRE VIF (1979-80) — la bordure saturée du club jusqu'au bord, un filet blanc en forme de crosse qui longe la photo (le manche rubané à gauche, la palette dessous) et pousse une rondelle noire qui porte l'écusson, le nom en condensé gras sur le panneau blanc du bas. */
@@ -2002,7 +1999,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-vif .carton-club-nom { font: 600 3cqw/1 "Oswald", "Barlow Condensed", sans-serif; letter-spacing: 0.12em; color: #55524b; margin-top: 1cqw; }
 .cs-vif .carton-club { right: 5.5cqw; top: 104cqw; width: 23cqw; height: 23cqw; padding: 5cqw; border-radius: 50%; background: radial-gradient(circle, #f4f2ec 0 56%, #2a2a2c 57% 62%, #121214 63%), #121214; box-shadow: 0 1.3cqw 0 #050506, 0 1.6cqw 1.6cqw rgba(0, 0, 0, 0.45); }
 .cs-vif .carton-club::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0 2deg, transparent 2deg 6deg); -webkit-mask: radial-gradient(circle, transparent 84%, #000 85%); mask: radial-gradient(circle, transparent 84%, #000 85%); }
-.cs-vif .carton-imprime { left: 9.6cqw; right: 33cqw; bottom: 6.4cqw; justify-content: space-between; color: #55524b; opacity: 1; }
+.cs-vif .carton-imprime { bottom: 6.4cqw; color: #55524b; opacity: 1; }
 .cs-vif:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-imprime { color: #55524b; text-shadow: none; }
 .fc-verso.cs-vif { --v-fond: linear-gradient(170deg, #f6f5f1, #e3e1da); --v-encre: #15171b; --v-encre-2: #55524b; --v-prix: #1a56b0; --v-police: Oswald, "Barlow Condensed", sans-serif; --v-poids: 700; }
 
@@ -2017,8 +2014,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-medaillon .carton-club-nom { color: #6b6c70; font-size: 3cqw; margin-top: 2.2cqw; padding-left: 14cqw; }
 .cs-medaillon .carton-club { left: 3cqw; top: 86cqw; width: 29cqw; height: 29cqw; padding: 7.5cqw; border-radius: 50%; background: radial-gradient(closest-side, #fff 0 66%, var(--band) 67% 73%, #fff 74% 76%, #141414 77%); box-shadow: 0 1.2cqw 1.8cqw -0.4cqw rgba(0, 0, 0, .55), inset 0 -.6cqw 1cqw rgba(0, 0, 0, .5); }
 .cs-medaillon .carton-club::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .22) 0 2.5deg, transparent 2.5deg 6deg), radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .35), transparent 55%); -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 87%); mask: radial-gradient(closest-side, transparent 86%, #000 87%); }
-.cs-medaillon .carton-imprime { left: 4.5cqw; bottom: 4.6cqw; color: #6b6c70; font-family: "Oswald", sans-serif; font-weight: 500; }
-.cs-medaillon .carton-imprime span:nth-child(2) { display: none; }
+.cs-medaillon .carton-imprime { bottom: 4.6cqw; color: #6b6c70; font-family: "Oswald", sans-serif; font-weight: 500; }
 .cs-medaillon:is(.tc-hors, .tc-rare, .tc-legendaire) :is(.carton-nom .fname, .carton-club-nom, .carton-imprime) { color: #fff; text-shadow: 0 .3cqw .6cqw rgba(0, 0, 0, .8); }
 .cs-medaillon.tc-rare .carton-nom .lname, .cs-punaise.tc-rare .carton-nom .lname { background: var(--or-feuille), var(--band); }
 .cs-medaillon.tc-legendaire .carton-nom .lname, .cs-punaise.tc-legendaire .carton-nom .lname { background: linear-gradient(100deg, var(--prisme)) 0 0 / 200% 100%, var(--band); }
@@ -2039,8 +2035,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-pointille .carton-club-nom { display: none; }
 .cs-pointille .carton-club { right: 7cqw; bottom: 6.6cqw; width: 14.5cqw; height: 14.5cqw; padding: 2.2cqw; border-radius: 50%; background: #faf7ee; box-shadow: 0 0 0 .5cqw #faf7ee, 0 0 0 .95cqw #222; }
 .cs-pointille .carton-club::before { content: ''; position: absolute; inset: -2.1cqw; border: .55cqw dotted var(--band); border-radius: 50%; }
-.cs-pointille .carton-imprime span:nth-child(2) { display: none; }
-.cs-pointille .carton-imprime { left: 8cqw; bottom: 7.4cqw; flex-direction: column; align-items: flex-start; gap: 1.2cqw; color: #4a463d; font-family: "Bungee", sans-serif; font-weight: 400; font-size: 2.6cqw; letter-spacing: .08em; }
+.cs-pointille .carton-imprime { bottom: 5.4cqw; color: #4a463d; font-family: "Bungee", sans-serif; font-weight: 400; font-size: 2.6cqw; letter-spacing: .08em; }
 .cs-pointille:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne { display: none; }
 .cs-pointille:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-imprime { color: #fff; text-shadow: 0 .3cqw .6cqw #000; }
 .fc-verso.cs-pointille { --v-fond: radial-gradient(circle, rgba(60, 50, 30, .07) 0 1px, transparent 1.5px) 0 0 / 5px 5px, linear-gradient(165deg, #faf7ee, #efe9da); --v-encre: #222; --v-encre-2: #5b5545; --v-prix: #b3262c; --v-police: Bungee, "Barlow Condensed", sans-serif; --v-poids: 400; }
@@ -2063,8 +2058,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-ecran .carton-nom .fname { font-weight: 400; letter-spacing: .2em; color: #3a3f46; opacity: 1; }
 .cs-ecran .carton-nom .lname { font-weight: 400; letter-spacing: .01em; text-shadow: 0 .3cqw 0 rgba(255, 255, 255, .7); }
 .cs-ecran .carton-club-nom { display: none; }
-.cs-ecran .carton-imprime { left: 5cqw; right: 5cqw; bottom: 4.6cqw; justify-content: space-between; color: var(--ink); }
-.cs-ecran .carton-imprime span:nth-child(2) { visibility: hidden; }
+.cs-ecran .carton-imprime { left: 5cqw; right: 5cqw; bottom: 4.6cqw; color: var(--ink); }
 .cs-ecran:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne { display: none; }
 .cs-ecran:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-club { right: 6cqw; top: 80cqw; }
 .cs-ecran:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-photo::after { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .12) 0 .3cqw, transparent .3cqw .75cqw), linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 18% 52%, rgba(0, 0, 0, .78) 88%); }
@@ -2086,8 +2080,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-bandes .carton-nom .lname { font-weight: 900; letter-spacing: 0; line-height: .95; margin-top: .4cqw; padding-right: .15em; }
 .cs-bandes .carton-club-nom { display: none; }
 .cs-bandes .carton-club { right: 4cqw; top: 98.5cqw; width: 19cqw; height: 19cqw; }
-.cs-bandes .carton-imprime { left: 5cqw; bottom: 4.6cqw; color: #55575c; }
-.cs-bandes .carton-imprime span:nth-child(2) { display: none; }
+.cs-bandes .carton-imprime { bottom: 4.6cqw; color: #55575c; }
 .cs-bandes:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-imprime { color: #fff; text-shadow: 0 .3cqw .6cqw #000; }
 .fc-verso.cs-bandes { --v-fond: linear-gradient(90deg, var(--team-band, #243044) 0 6px, #fff 6px 8px, var(--team-stripe, #8d97a3) 8px 11px, transparent 11px), linear-gradient(175deg, #ffffff, #efefec); --v-encre: #111; --v-encre-2: #55575c; --v-prix: #b3262c; --v-police: Kanit, "Barlow Condensed", sans-serif; --v-style: italic; --v-poids: 900; }
 
@@ -2106,7 +2099,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-quadrillage .carton-nom .lname { font-weight: 900; padding-right: .15em; line-height: 1.05; color: transparent; background: linear-gradient(180deg, #ffffff 8%, #bfe8ff 46%, #6fa6e8 50%, #ff6fc8 51%, #ffc4ec 78%, #ffffff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: .25cqw #1a0630; paint-order: stroke fill; filter: drop-shadow(0 0 .8cqw rgba(255, 70, 180, .7)); }
 .cs-quadrillage .carton-club-nom { color: var(--neon); letter-spacing: .3em; }
 .cs-quadrillage .carton-club { right: 8cqw; top: 104.5cqw; width: 18cqw; height: 18cqw; filter: drop-shadow(0 0 .5cqw #fff) drop-shadow(0 0 1.6cqw var(--vive)); }
-.cs-quadrillage .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.6cqw; justify-content: space-between; color: #fff; opacity: .85; text-shadow: 0 0 .6cqw #0a0418, 0 0 1.4cqw #0a0418, 0 0 2cqw #0a0418; }
+.cs-quadrillage .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.6cqw; color: #fff; opacity: .85; text-shadow: 0 0 .6cqw #0a0418, 0 0 1.4cqw #0a0418, 0 0 2cqw #0a0418; }
 .cs-quadrillage:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(1) { top: 104cqw; z-index: 3; opacity: .7; }
 .fc-verso.cs-quadrillage { --v-fond: linear-gradient(180deg, #090418 0%, #1d0b3a 55%, #3c104c 100%); --v-police: Kanit, "Barlow Condensed", sans-serif; --v-style: italic; --v-poids: 900; }
 
@@ -2124,8 +2117,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-neon .carton-club { right: 5cqw; top: 108cqw; width: 20cqw; height: 20cqw; padding: 2.6cqw; border-radius: 2.4cqw; background: #0c0b0f; box-shadow: 0 0 0 .6cqw #fff, 0 0 .6cqw .5cqw var(--stripe), 0 0 2.6cqw var(--stripe), inset 0 0 1.6cqw color-mix(in srgb, var(--stripe) 60%, transparent); }
 .cs-neon .carton-club :is(img, svg) { filter: drop-shadow(0 0 .25cqw #fff) drop-shadow(0 0 .25cqw #fff); }
 .cs-neon .carton-club::before { content: ''; position: absolute; left: 25%; right: 25%; top: -5cqw; height: 4.4cqw; border: .35cqw solid #6a6d73; border-bottom: 0; border-radius: 1cqw 1cqw 0 0; }
-.cs-neon .carton-imprime span:nth-child(2) { display: none; }
-.cs-neon .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; justify-content: space-between; color: rgba(255, 255, 255, .45); }
+.cs-neon .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; color: rgba(255, 255, 255, .45); }
 .cs-neon:is(.tc-rare, .tc-legendaire) .carton-nom .lname { -webkit-text-stroke: 0; filter: drop-shadow(0 0 .5cqw rgba(0, 0, 0, .9)) drop-shadow(0 0 1.4cqw var(--vive)); }
 .fc-verso.cs-neon { --v-fond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 .25H20M0 5.25H20M5 0v5M15 5v5' stroke='%23fff' stroke-opacity='.05' stroke-width='.5'/%3E%3C/svg%3E") 0 0 / 40px 20px, linear-gradient(180deg, #121014, #08070a); --v-police: Monoton, "Barlow Condensed", sans-serif; --v-poids: 400; }
 
@@ -2144,7 +2136,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-marquoir .carton-nom .lname { font-weight: 400; letter-spacing: .04em; margin-top: 1.4cqw; color: transparent; background: radial-gradient(circle, #ffd27a 0 46%, #ff9a1f 52%, transparent 60%) 0 0 / .11em .11em; -webkit-background-clip: text; background-clip: text; text-shadow: 0 0 .15em rgba(255, 150, 30, .75), 0 0 .4em rgba(255, 100, 0, .45); }
 .cs-marquoir .carton-club-nom { color: #ff9a1f; opacity: .8; letter-spacing: .24em; }
 .cs-marquoir .carton-club { right: 9.5cqw; top: 105cqw; width: 18cqw; height: 18cqw; filter: drop-shadow(0 0 .25cqw #f3e6cc) drop-shadow(0 0 1cqw rgba(255, 170, 60, .5)); }
-.cs-marquoir .carton-imprime { left: 9cqw; right: 9cqw; bottom: 4.6cqw; justify-content: space-between; color: #b08a4c; font-size: 2.4cqw; }
+.cs-marquoir .carton-imprime { left: 9cqw; right: 9cqw; bottom: 4.6cqw; color: #b08a4c; font-size: 2.4cqw; }
 .cs-marquoir:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(1) { display: none; }
 .cs-marquoir:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(2) { z-index: 3; background-color: rgba(5, 5, 6, .88); }
 .cs-marquoir:is(.tc-hors, .tc-rare, .tc-legendaire)::before { display: none; }
@@ -2166,7 +2158,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-punaise .carton-nom .lname { margin-top: 1.4cqw; padding: 1.4cqw 2.6cqw; letter-spacing: .08em; background: linear-gradient(180deg, rgba(255, 255, 255, .12), transparent 50%, rgba(0, 0, 0, .12)), var(--band); }
 .cs-punaise .carton-club-nom { display: none; }
 .cs-punaise .carton-club { right: 5cqw; top: 107cqw; width: 20cqw; height: 20cqw; padding: 3cqw; border-radius: 50%; transform: rotate(8deg); background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .7), transparent 45%), radial-gradient(closest-side, #fff 0 80%, var(--band) 82% 92%, color-mix(in srgb, var(--band) 60%, #000) 96%); box-shadow: .8cqw 1.4cqw 1.6cqw rgba(0, 0, 0, .45); }
-.cs-punaise .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; justify-content: space-between; color: rgba(255, 248, 235, .82); text-shadow: 0 .2cqw .3cqw rgba(0, 0, 0, .5); }
+.cs-punaise .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; color: rgba(255, 248, 235, .82); text-shadow: 0 .2cqw .3cqw rgba(0, 0, 0, .5); }
 .cs-punaise:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne { display: none; }
 .fc-verso.cs-punaise { --v-fond: radial-gradient(circle, rgba(0, 0, 0, .22) 0 1px, transparent 1.6px) 0 0 / 7px 6px, linear-gradient(170deg, #f4efe2, #e2d8c3); --v-encre: #2a2116; --v-encre-2: #6b5b44; --v-prix: #a3262c; --v-police: Righteous, "Barlow Condensed", sans-serif; --v-poids: 400; }
 
@@ -2184,7 +2176,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-vague .carton-nom .lname { font-weight: 400; letter-spacing: .02em; margin-top: 1cqw; color: transparent; background: linear-gradient(180deg, #ffffff 0%, #e8eef6 36%, #8a9bb2 48%, #2b3446 52%, #6f86a6 70%, #e9f0f8 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: .3cqw #121826; paint-order: stroke fill; filter: drop-shadow(0 .4cqw .3cqw rgba(0, 0, 0, .45)); }
 .cs-vague .carton-club-nom { color: var(--ink); opacity: .75; letter-spacing: .28em; }
 .cs-vague .carton-club { right: 5cqw; top: 105cqw; width: 19cqw; height: 19cqw; padding: 2.4cqw; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff, #e9edf3 60%, #c3ccd8); box-shadow: 0 0 0 .7cqw var(--stripe), 0 1cqw 1.6cqw rgba(0, 0, 0, .4); }
-.cs-vague .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; justify-content: space-between; color: color-mix(in srgb, var(--ink) 75%, transparent); }
+.cs-vague .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; color: color-mix(in srgb, var(--ink) 75%, transparent); }
 .fc-verso.cs-vague { --v-fond: linear-gradient(180deg, #f6f7fb, #dfe4ee); --v-encre: #141a26; --v-encre-2: #4d5870; --v-prix: #1e4fa8; --v-police: Righteous, "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 20 · LE GÉANT (1989-90) — le graphisme massif de la fin de la décennie : le sigle du club en lettres géantes (Anton) dressées à la verticale le long de la carte, la photo posée par-dessus en ombre franche, le nom en bloc blanc. */
@@ -2199,7 +2191,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-geant .carton-nom .fname { font: 400 var(--prenom)/1 "Anton", sans-serif; letter-spacing: .3em; margin-right: -.3em; color: var(--ink); opacity: 1; }
 .cs-geant .carton-nom .lname { font-weight: 400; letter-spacing: .01em; margin-top: 1cqw; max-width: 100%; text-shadow: .6cqw .6cqw 0 #111, 1.2cqw 1.2cqw 0 rgba(0, 0, 0, .35); padding: 0 1.2cqw 1.2cqw 0; margin-right: -1.2cqw; -webkit-text-stroke: .2cqw #111; paint-order: stroke fill; }
 .cs-geant .carton-club-nom { color: var(--ink); opacity: .8; letter-spacing: .26em; }
-.cs-geant .carton-imprime { right: 4cqw; bottom: 4.6cqw; color: color-mix(in srgb, var(--ink) 75%, transparent); }
+.cs-geant .carton-imprime { bottom: 4.6cqw; color: color-mix(in srgb, var(--ink) 75%, transparent); }
 .cs-geant:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-club { z-index: 4; }
 .cs-geant:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-sigle { opacity: .45; }
 .fc-verso.cs-geant { --v-fond: repeating-linear-gradient(135deg, rgba(255, 255, 255, .04) 0 2px, transparent 2px 9px), linear-gradient(160deg, color-mix(in srgb, var(--team-band, #243044) 70%, #000), color-mix(in srgb, var(--team-band, #243044) 40%, #000)); --v-police: Anton, "Barlow Condensed", sans-serif; --v-poids: 400; }
@@ -2227,7 +2219,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-patinoire .carton-nom .lname { font-weight: 400; letter-spacing: -0.01em; }
 .cs-patinoire .carton-club-nom { color: #5a6b80; letter-spacing: 0.2em; }
 .cs-patinoire .carton-club { left: 70.5cqw; top: 108.5cqw; width: 17cqw; height: 17cqw; padding: 1.6cqw; }
-.cs-patinoire .carton-imprime { left: 8cqw; right: 8cqw; bottom: 5.6cqw; justify-content: space-between; color: #4b5d75; opacity: 1; }
+.cs-patinoire .carton-imprime { left: 8cqw; right: 8cqw; bottom: 5.6cqw; color: #4b5d75; opacity: 1; }
 .cs-patinoire:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(2) { z-index: 4; }
 .cs-patinoire:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(3) { z-index: 3; left: 0; right: 0; top: 86cqw; bottom: 0; background: linear-gradient(#0d1f3c 0 0.4cqw, transparent 0.4cqw 3.5cqw, var(--bleue) 3.5cqw 6.5cqw, transparent 6.5cqw 40.6cqw, var(--rouge) 40.6cqw 41.3cqw, transparent 41.3cqw), radial-gradient(9cqw 8cqw at 50% 41cqw, #c3e0f4 0 93%, var(--rouge) 94% 100%, transparent 101%) 0 0 / 100% 41cqw no-repeat, repeating-linear-gradient(31deg, rgba(255, 255, 255, 0.9) 0 0.15cqw, transparent 0.15cqw 6.2cqw), linear-gradient(176deg, #fbfdfe, #dfe8ef); }
 .fc-verso.cs-patinoire { --v-fond: repeating-linear-gradient(-24deg, rgba(160, 182, 204, 0.16) 0 1px, transparent 1px 18px), linear-gradient(176deg, #fbfdfe, #e1eaf1); --v-encre: #0d1f3c; --v-encre-2: #4b5d75; --v-prix: #c8102e; --v-police: "Archivo Black", "Barlow Condensed", sans-serif; --v-poids: 400; }
@@ -2246,7 +2238,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-marbre .carton-nom .fname { font-style: italic; font-weight: 700; letter-spacing: 0.08em; text-transform: none; color: #d8c592; opacity: 1; }
 .cs-marbre .carton-nom .lname { font-weight: 900; letter-spacing: 0.05em; margin-top: 0.4cqw; color: transparent; background: linear-gradient(180deg, #fff1bf 0%, #ebc96f 35%, #c9993a 70%, #e9c875 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0.3cqw 0 rgba(0, 0, 0, 0.8)); }
 .cs-marbre .carton-club-nom { display: none; }
-.cs-marbre .carton-imprime { left: 8cqw; right: 8cqw; bottom: 3.6cqw; justify-content: space-between; color: var(--or-filet); opacity: 0.9; }
+.cs-marbre .carton-imprime { left: auto; right: 8cqw; bottom: 3.6cqw; color: var(--or-filet); opacity: 0.9; }
 .fc-verso.cs-marbre { --v-fond: radial-gradient(120% 80% at 30% 20%, #26262b, #0c0c0e 70%); --v-encre: #efe3c2; --v-encre-2: #b49a5e; --v-prix: #e8c766; --v-police: "Playfair Display", Georgia, serif; --v-poids: 900; }
 
 /* 23 · PLEINE GLACE (1992-93) — la photo à fond perdu du début des années 90 : le joueur jusqu'au bord, et au pied une écharpe de glace rayée en biais, bordée d'un filet de feuille d'or et d'un liseré du club, qui porte le nom en grotesque noire et l'écusson ; la marque court à la verticale. */
@@ -2262,7 +2254,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-pleine .carton-nom .lname { font-weight: 400; letter-spacing: -0.01em; margin-top: 0.4cqw; }
 .cs-pleine .carton-club-nom { display: none; }
 .cs-pleine .carton-club { right: 5cqw; bottom: 11cqw; width: 19cqw; height: 19cqw; filter: drop-shadow(0 0.5cqw 0.6cqw rgba(11, 37, 69, 0.4)); }
-.cs-pleine .carton-imprime { left: 6cqw; right: 6cqw; bottom: 3.4cqw; justify-content: space-between; color: #3d5a78; opacity: 1; }
+.cs-pleine .carton-imprime { left: 6cqw; right: 6cqw; bottom: 3.4cqw; color: #3d5a78; opacity: 1; }
 .fc-verso.cs-pleine { --v-fond: repeating-linear-gradient(-17deg, rgba(255, 255, 255, 0.7) 0 1px, transparent 1px 14px), linear-gradient(174deg, #f4fafd, #cfe4f2 55%, #b7d3e8); --v-encre: #0b2545; --v-encre-2: #3d5a78; --v-prix: #a8791f; --v-police: "Archivo Black", "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 24 · ULTRA (1993-94) — le fond perdu d'une série haut de gamme : la photo jusqu'au bord, le nom en très grandes capitales condensées chromées qui projettent leur ombre à la couleur du club, l'écusson dans un sceau d'or à vingt-quatre pointes. */
@@ -2280,7 +2272,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-ultra .carton-club::before, .cs-ultra .carton-club::after { content: ''; position: absolute; z-index: -1; inset: 0; }
 .cs-ultra .carton-club::before { background: var(--or-feuille); clip-path: polygon(50% 0%, 55.7% 6.4%, 62.9% 1.7%, 66.8% 9.3%, 75% 6.7%, 76.8% 15.1%, 85.4% 14.6%, 84.9% 23.2%, 93.3% 25%, 90.7% 33.2%, 98.3% 37.1%, 93.6% 44.3%, 100% 50%, 93.6% 55.7%, 98.3% 62.9%, 90.7% 66.8%, 93.3% 75%, 84.9% 76.8%, 85.4% 85.4%, 76.8% 84.9%, 75% 93.3%, 66.8% 90.7%, 62.9% 98.3%, 55.7% 93.6%, 50% 100%, 44.3% 93.6%, 37.1% 98.3%, 33.2% 90.7%, 25% 93.3%, 23.2% 84.9%, 14.6% 85.4%, 15.1% 76.8%, 6.7% 75%, 9.3% 66.8%, 1.7% 62.9%, 6.4% 55.7%, 0% 50%, 6.4% 44.3%, 1.7% 37.1%, 9.3% 33.2%, 6.7% 25%, 15.1% 23.2%, 14.6% 14.6%, 23.2% 15.1%, 25% 6.7%, 33.2% 9.3%, 37.1% 1.7%, 44.3% 6.4%); }
 .cs-ultra .carton-club::after { inset: 3.4cqw; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffdf6, #efe4c4); box-shadow: 0 0 0 0.45cqw #7a5a14, inset 0 0 0 0.5cqw #d9b75a; }
-.cs-ultra .carton-imprime { left: 6cqw; right: 6cqw; bottom: 3.6cqw; justify-content: space-between; color: rgba(255, 255, 255, 0.7); }
+.cs-ultra .carton-imprime { left: 6cqw; right: 6cqw; bottom: 3.6cqw; color: rgba(255, 255, 255, 0.7); }
 .fc-verso.cs-ultra { --v-fond: linear-gradient(170deg, color-mix(in srgb, var(--team-fond, #151b26) 80%, white 6%), color-mix(in srgb, var(--team-fond, #151b26) 60%, black)); --v-police: Anton, "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 25 · DORURE (1994-95) — le carton blanc glacé d'une série de prestige : un cadre de feuille d'or guilloché, un second filet d'or, la photo sous une arche, le nom en didone d'or embossée sous un prénom italique, et l'écusson dans un cartouche ovale. */
@@ -2297,7 +2289,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-dorure .carton-nom .lname { font-family: "Abril Fatface", "Playfair Display", Georgia, serif; font-weight: 400; letter-spacing: 0.03em; color: transparent; background: linear-gradient(180deg, #c3933a 0%, #8f6418 60%, #74500f 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0.22cqw 0 #fff) drop-shadow(0 -0.12cqw 0 rgba(60, 40, 5, 0.45)); }
 .cs-dorure .carton-club-nom { color: #8a7650; }
 .cs-dorure .carton-club { right: 10cqw; top: 107cqw; width: 18cqw; height: 23cqw; padding: 2.6cqw; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0.5cqw #c9a14a, 0 0 0 1.1cqw #fffdf7, 0 0 0 1.4cqw #a07c30, 0 0.8cqw 1.4cqw rgba(90, 60, 10, 0.3); }
-.cs-dorure .carton-imprime { left: 10cqw; right: 10cqw; bottom: 8.6cqw; justify-content: space-between; color: #8a7650; opacity: 1; }
+.cs-dorure .carton-imprime { left: 10cqw; right: 10cqw; bottom: 8.6cqw; color: #8a7650; opacity: 1; }
 .cs-dorure:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(3) { z-index: 3; left: 0; right: 0; top: 96cqw; bottom: 0; background: linear-gradient(#a07c30 0 0.3cqw, #fffdf7 0.3cqw 0.9cqw, #c9a14a 0.9cqw 1.4cqw, transparent 1.4cqw), radial-gradient(120% 90% at 30% 15%, #fffefa, #f3ede0 60%, #e8dec9); }
 .fc-verso.cs-dorure { --v-fond: radial-gradient(120% 90% at 30% 15%, #fffefa, #f3ede0 60%, #e8dec9); --v-encre: #2e2412; --v-encre-2: #7a6440; --v-prix: #9a6c12; --v-police: "Abril Fatface", "Playfair Display", Georgia, serif; --v-poids: 400; }
 
@@ -2318,7 +2310,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-refracteur .carton-club-nom { display: none; }
 .cs-refracteur .carton-club { right: 8cqw; top: 108.3cqw; width: 23cqw; height: 24cqw; padding: 4.4cqw; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: radial-gradient(circle at 40% 30%, #fff, #d7dde3 55%, #9aa4ae); }
 .cs-refracteur .carton-orne > i:nth-child(3) { z-index: 4; right: 6.8cqw; top: 106.6cqw; width: 25.4cqw; height: 27.4cqw; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: linear-gradient(160deg, #1b1f25, var(--vive) 50%, #1b1f25); }
-.cs-refracteur .carton-imprime { left: 8cqw; right: 8cqw; bottom: 4.4cqw; justify-content: space-between; color: #fff; opacity: 0.8; text-shadow: 0 0 0.6cqw #000; }
+.cs-refracteur .carton-imprime { left: 8cqw; right: 8cqw; bottom: 4.4cqw; color: #fff; opacity: 0.8; text-shadow: 0 0 0.6cqw #000; }
 .fc-verso.cs-refracteur { --v-fond: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 3px), linear-gradient(140deg, #15181d, #3a424c 40%, #15181d); --v-police: Orbitron, "Barlow Condensed", sans-serif; --v-poids: 900; }
 
 /* 27 · ÉCLAT (1996-97) — l'énergie d'une couverture de bande dessinée : une explosion de rayons aux couleurs du club derrière une case penchée cernée de noir, la bulle du nom en lettres d'enseigne à l'ombre décalée, l'écusson dans une étoile « POW », le pied de page noir. */
@@ -2334,7 +2326,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-eclat .carton-orne > i:nth-child(1) { z-index: 4; right: 0.5cqw; top: 99cqw; width: 31cqw; height: 31cqw; background: var(--bd); }
 .cs-eclat .carton-club { right: 2.5cqw; top: 101cqw; width: 27cqw; height: 27cqw; padding: 7.2cqw; background: radial-gradient(circle, #fff 0 30%, #ffd60a 31%); }
 .cs-eclat .carton-orne > i:nth-child(2) { z-index: 3; left: 0; right: 0; bottom: 0; height: 9cqw; background: var(--bd); }
-.cs-eclat .carton-imprime { left: 6cqw; right: 6cqw; bottom: 3cqw; justify-content: space-between; color: #ffd60a; opacity: 1; }
+.cs-eclat .carton-imprime { left: 6cqw; right: 6cqw; bottom: 3cqw; color: #ffd60a; opacity: 1; }
 .fc-verso.cs-eclat { --v-fond: radial-gradient(circle, rgba(0, 0, 0, 0.3) 0 1.5px, transparent 2px) 0 0 / 7px 7px, linear-gradient(160deg, color-mix(in srgb, var(--team-band, #243044) 70%, black), color-mix(in srgb, var(--team-band, #243044) 40%, black)); --v-police: Bungee, "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 28 · ARDOISE (1997-98) — la sobriété des séries « certifiées » de la fin des années 90 : une ardoise noire clivée, la photo tenue par quatre coins découpés en feuille d'or, un liseré du club, le nom estampé argent en capitales condensées et l'écusson frappé à l'argent. */
@@ -2349,7 +2341,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-ardoise .carton-club-nom { color: #9aa2ab; letter-spacing: 0.3em; }
 .cs-ardoise .carton-club { right: 7cqw; top: 107cqw; width: 21cqw; height: 21cqw; padding: 2.4cqw; border-radius: 50%; box-shadow: inset 0 0 0 0.45cqw #aab2ba, inset 0 0 0 0.9cqw #1d2023, inset 0 0 0 1.15cqw #6c757f; }
 .cs-ardoise .carton-club :is(img, svg) { filter: grayscale(1) brightness(1.7) contrast(0.85) drop-shadow(0 -0.2cqw 0 rgba(0, 0, 0, 0.8)) drop-shadow(0 0.2cqw 0 rgba(255, 255, 255, 0.35)); }
-.cs-ardoise .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.4cqw; justify-content: space-between; color: #aab2ba; }
+.cs-ardoise .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.4cqw; color: #aab2ba; }
 .fc-verso.cs-ardoise { --v-fond: linear-gradient(165deg, #2e3236, #1a1c1f 55%, #111315); --v-encre: #e6e9ec; --v-encre-2: #9aa2ab; --v-prix: #d4a640; --v-police: Teko, "Barlow Condensed", sans-serif; --v-poids: 700; }
 
 /* 29 · CIRCUIT (1998-99) — la carte « techno » de la fin de la décennie : un circuit imprimé dont les pistes s'allument à la couleur vive du club, la photo posée comme une puce sur ses pattes de chrome, le nom chromé en italique sur une barre en biais, l'écusson dans une pastille à souder. */
@@ -2363,7 +2355,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-circuit .carton-nom .lname { font-weight: 900; padding-right: 0.12em; color: transparent; background: linear-gradient(180deg, #fff 0%, #e2e7ec 35%, #a3aeb8 80%, #d6dce2 100%); -webkit-background-clip: text; background-clip: text; }
 .cs-circuit .carton-club-nom { color: rgba(255, 255, 255, 0.6); }
 .cs-circuit .carton-club { right: 5cqw; top: 107cqw; width: 20cqw; height: 20cqw; padding: 2.6cqw; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fbfcfb, #c9d2cd); box-shadow: 0 0 0 0.8cqw #c9a24a, 0 0 0 1.4cqw #050c09, 0 0 0 1.9cqw var(--vive); }
-.cs-circuit .carton-imprime { left: 0; right: 0; bottom: 0; height: 10cqw; padding: 0 7cqw; align-items: center; background: linear-gradient(color-mix(in srgb, var(--vive) 70%, transparent) 0 0.3cqw, #050c09 0.3cqw); justify-content: space-between; color: rgba(255, 255, 255, 0.7); }
+.cs-circuit .carton-imprime { left: 0; right: 0; bottom: 0; height: 10cqw; padding: 0 7cqw; align-items: center; background: linear-gradient(color-mix(in srgb, var(--vive) 70%, transparent) 0 0.3cqw, #050c09 0.3cqw); color: rgba(255, 255, 255, 0.7); }
 .fc-verso.cs-circuit { --v-fond: radial-gradient(120% 80% at 50% 30%, #10291f, #050c09 75%); --v-police: "Exo 2", "Barlow Condensed", sans-serif; --v-style: italic; --v-poids: 900; }
 
 /* 30 · MILLÉNAIRE (1999-00) — le tourbillon holographique de l'an 2000 : un carton nacré dont la moirure irisée tourne, la photo dans un hublot ovale de chrome traversé d'une orbite, l'écusson en planète dessus, le nom techno irisé dans une capsule de verre noir. */
@@ -2376,7 +2368,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-millenaire .carton-nom .fname { font-weight: 700; letter-spacing: 0.3em; color: #cfd8e6; opacity: 1; }
 .cs-millenaire .carton-nom .lname { font-weight: 900; letter-spacing: 0.04em; color: transparent; background: linear-gradient(100deg, #9ff3ff, #ffd0f4 30%, #fff3b0 50%, #b6ffd6 70%, #a9c8ff); -webkit-background-clip: text; background-clip: text; }
 .cs-millenaire .carton-club-nom { color: #8d99ab; }
-.cs-millenaire .carton-imprime { left: 0; right: 0; bottom: 0; height: 10.5cqw; padding: 0 9cqw; align-items: center; background: linear-gradient(#aeb8c4 0 0.3cqw, rgba(255, 255, 255, 0.72) 0.3cqw); justify-content: space-between; color: #4a5568; opacity: 1; }
+.cs-millenaire .carton-imprime { left: 0; right: 0; bottom: 0; height: 10.5cqw; padding: 0 9cqw; align-items: center; background: linear-gradient(#aeb8c4 0 0.3cqw, rgba(255, 255, 255, 0.72) 0.3cqw); color: #4a5568; opacity: 1; }
 .cs-millenaire:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-club { top: 79cqw; width: 18cqw; height: 18cqw; padding: 3cqw; }
 .fc-verso.cs-millenaire { --v-fond: repeating-conic-gradient(from 0deg at 18% 26%, rgba(255, 255, 255, 0.5) 0 1.5deg, transparent 1.5deg 5deg), linear-gradient(135deg, #e9f0fb, #fbe3f4 25%, #fff6d8 45%, #d9fbe9 65%, #dcecff 85%, #f2e4ff); --v-encre: #121826; --v-encre-2: #4a5568; --v-prix: #7a3fb0; --v-police: Orbitron, "Barlow Condensed", sans-serif; --v-poids: 900; }
 
@@ -2410,7 +2402,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-acier .carton-nom .lname { font-weight: 400; letter-spacing: 0; -webkit-text-stroke: 0.12cqw currentColor; margin-top: 1.4cqw; text-shadow: 0 -0.2cqw 0 rgba(0, 0, 0, 0.9), 0 0 1.2cqw color-mix(in srgb, var(--vive) 45%, transparent); }
 .cs-acier .carton-club-nom { font-size: 2.2cqw; font-weight: 400; opacity: 0.55; }
 .cs-acier .carton-club { right: 4.5cqw; top: 98.5cqw; width: 20cqw; height: 23cqw; padding: 5.5cqw 4.2cqw; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: radial-gradient(circle, #f4f6f8 0 6.4cqw, #59616a 6.8cqw, transparent 7.2cqw), conic-gradient(#f2f4f6 0 60deg, #b9c0c6 0 120deg, #7c858d 0 180deg, #5f6870 0 240deg, #9aa3ab 0 300deg, #d5dade 0); }
-.cs-acier .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.4cqw; justify-content: space-between; opacity: 1; font: 400 2cqw/1 "Michroma", sans-serif; color: #262c32; text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.6); }
+.cs-acier .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.4cqw; opacity: 1; font: 400 2cqw/1 "Michroma", sans-serif; color: #262c32; text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.6); }
 .cs-acier .carton-imprime span:first-of-type { padding: 0.8cqw 1.6cqw; letter-spacing: 0.5em; border: 0.3cqw solid #262c32; }
 .fc-verso.cs-acier { --v-fond: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0 1px, rgba(0, 0, 0, 0.06) 1px 2px, transparent 2px 3px), linear-gradient(100deg, #959ea6, #dfe3e7 30%, #a7afb6 60%, #d5dade); --v-encre: #1b2127; --v-encre-2: #47515a; --v-prix: #0f4c75; --v-police: Michroma, "Barlow Condensed", sans-serif; --v-poids: 400; }
 
@@ -2434,8 +2426,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-decoupe .carton-nom .lname { font-weight: 700; letter-spacing: 0.03em; margin-top: 0.4cqw; }
 .cs-decoupe .carton-club-nom { margin-top: 0.6cqw; }
 .cs-decoupe .carton-club { right: 3.5cqw; top: 101.5cqw; width: 19cqw; height: 19cqw; padding: 3.2cqw; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #ffffff, #dfe3e8 70%); box-shadow: inset 0.6cqw 1cqw 1cqw rgba(0, 0, 0, 0.35), 0 0 0 0.8cqw var(--band), 0 0 0 1.2cqw #ffffff; }
-.cs-decoupe .carton-imprime { left: 7cqw; bottom: 5.2cqw; font-family: "Rajdhani", sans-serif; color: #3d444d; opacity: 1; }
-.cs-decoupe .carton-imprime span:first-of-type { display: none; }
+.cs-decoupe .carton-imprime { bottom: 5.2cqw; font-family: "Rajdhani", sans-serif; color: #3d444d; opacity: 1; }
 .cs-decoupe:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-imprime { color: rgba(255, 255, 255, 0.8); }
 .fc-verso.cs-decoupe { --v-fond: repeating-linear-gradient(60deg, rgba(0, 0, 0, 0.035) 0 1px, transparent 1px 12px), repeating-linear-gradient(-60deg, rgba(0, 0, 0, 0.035) 0 1px, transparent 1px 12px), linear-gradient(160deg, #ffffff, #eceef1 55%, #d5d9de); --v-encre: #191c21; --v-encre-2: #555d67; --v-prix: #a3162d; --v-police: Rajdhani, "Barlow Condensed", sans-serif; --v-poids: 700; }
 
@@ -2468,7 +2459,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-miroir .carton-club { right: 7cqw; top: 111cqw; width: 18cqw; height: 18cqw; -webkit-box-reflect: below 0.4cqw linear-gradient(transparent 50%, rgba(255, 255, 255, 0.3)); filter: drop-shadow(0 0 1.4cqw color-mix(in srgb, var(--vive) 55%, transparent)); }
 .cs-miroir:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(1) { z-index: 3; background: linear-gradient(rgba(255, 255, 255, 0.45) 0 0.3cqw, rgba(255, 255, 255, 0.08) 0.3cqw 1cqw, transparent 6cqw), linear-gradient(rgba(5, 6, 8, 0.55), rgba(5, 6, 8, 0.88) 40%); }
 :is(.cs-acier, .cs-miroir):is(.tc-rare, .tc-legendaire) .carton-nom .lname { -webkit-text-stroke: 0; }
-.cs-miroir .carton-imprime { left: 7cqw; right: 7cqw; bottom: 3.8cqw; justify-content: space-between; font: 400 1.9cqw/1 "Michroma", sans-serif; color: rgba(255, 255, 255, 0.5); }
+.cs-miroir .carton-imprime { left: 7cqw; right: 7cqw; bottom: 3.8cqw; font: 400 1.9cqw/1 "Michroma", sans-serif; color: rgba(255, 255, 255, 0.5); }
 .fc-verso.cs-miroir { --v-fond: radial-gradient(80% 50% at 50% 0, #2f343b, transparent 70%), linear-gradient(#0c0d10, #050506); --v-police: Michroma, "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 34 · BLASON (2003-04) — l'héraldique : le champ du club semé de losanges, un grand écu embossé ton sur ton derrière le joueur, son chef et ses hachures, l'écusson dans une rondelle dorée à la pointe, le nom sur un phylactère de parchemin. */
@@ -2500,7 +2491,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-blason .carton-club-nom { display: none; }
 .cs-blason:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-imprime { color: #ffffff; text-shadow: 0 0.2cqw 0.6cqw #000; }
 .cs-blason .carton-club { left: 41cqw; top: 83cqw; width: 18cqw; height: 18cqw; padding: 3cqw; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffffff, #ece4d0); box-shadow: 0 0 0 0.9cqw #c79a2e, 0 0 0 1.3cqw #6b4c0e, 0 0 0 1.7cqw #f3d27a, 0 1cqw 1.6cqw rgba(0, 0, 0, 0.45); }
-.cs-blason .carton-imprime { left: 8cqw; right: 8cqw; bottom: 5.2cqw; justify-content: space-between; font: italic 700 2.7cqw/1 "Playfair Display", Georgia, serif; letter-spacing: 0.08em; text-transform: none; color: var(--ink); }
+.cs-blason .carton-imprime { left: 8cqw; right: 8cqw; bottom: 5.2cqw; font: italic 700 2.7cqw/1 "Playfair Display", Georgia, serif; letter-spacing: 0.08em; text-transform: none; color: var(--ink); }
 .fc-verso.cs-blason { --v-fond: repeating-linear-gradient(60deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 16px), repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 16px), linear-gradient(160deg, color-mix(in srgb, var(--team-band, #243044) 75%, black), color-mix(in srgb, var(--team-band, #243044) 45%, black)); --v-police: "Playfair Display", Georgia, serif; --v-poids: 900; }
 
 /* 35 · LA RELÈVE (2005-06) — l'élan d'une carte de recrue : des bandes du club qui filent derrière le joueur, une épaisse barre noire en biais, l'entaille du club, le nom en grosses capitales condensées. */
@@ -2522,7 +2513,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-releve .carton-nom .lname { font-weight: 900; line-height: 0.9; letter-spacing: 0.01em; margin-top: 0; min-width: 0; }
 .cs-releve .carton-club-nom { display: none; }
 .cs-releve .carton-club { right: 5cqw; top: 87cqw; width: 22cqw; height: 22cqw; padding: 3.4cqw; transform: rotate(-7deg); background: #ffffff; box-shadow: 0 0 0 1cqw var(--band), 0 0 0 1.6cqw #ffffff, 0.8cqw 1.4cqw 1.6cqw rgba(0, 0, 0, 0.45); }
-.cs-releve .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; justify-content: space-between; font: 800 2.9cqw/1 "Big Shoulders Display", sans-serif; color: var(--ink); opacity: 0.9; }
+.cs-releve .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; font: 800 2.9cqw/1 "Big Shoulders Display", sans-serif; color: var(--ink); opacity: 0.9; }
 .fc-verso.cs-releve { --v-fond: repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 7px), linear-gradient(170deg, #24272d, #0c0d10); --v-police: "Big Shoulders Display", "Barlow Condensed", sans-serif; --v-poids: 900; }
 
 /* 36 · SOUVENIR (2006-07) — la relecture moderne des cartons du début des années 70 : le carton crème, un épais cadre arrondi du club, la photo en arche, le nom en lettrage de collège à deux tons, mais imprimé net, d'aujourd'hui. */
@@ -2535,8 +2526,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-souvenir .carton-nom .lname { font-weight: 400; letter-spacing: 0.03em; margin-top: 1.4cqw; padding: 0 1cqw 0.8cqw; color: var(--band); -webkit-text-stroke: 0.55cqw #1f1a14; paint-order: stroke fill; text-shadow: 0.7cqw 0.7cqw 0 var(--stripe); }
 .cs-souvenir .carton-club-nom { font: 400 2.4cqw/1 "Graduate", serif; letter-spacing: 0.3em; color: #6b5a40; margin-top: 0.6cqw; }
 .cs-souvenir .carton-club { right: 7.6cqw; top: 70cqw; width: 19cqw; height: 19cqw; padding: 3.4cqw; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffdf6, #efe5cc); box-shadow: 0 0 0 1cqw var(--band), 0 0 0 1.5cqw #faf5e7, 0 0 0 2cqw var(--stripe), 0 1cqw 1.4cqw rgba(60, 40, 10, 0.3); }
-.cs-souvenir .carton-imprime { left: 12cqw; right: 12cqw; bottom: 10.6cqw; justify-content: space-between; font: 400 2.2cqw/1 "Graduate", serif; color: #5a4a32; opacity: 1; }
-.cs-souvenir .carton-imprime span:first-of-type { display: none; }
+.cs-souvenir .carton-imprime { left: 12cqw; right: 12cqw; bottom: 10.6cqw; font: 400 2.2cqw/1 "Graduate", serif; color: #5a4a32; opacity: 1; }
 .cs-souvenir:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-nom { background: linear-gradient(transparent, rgba(250, 245, 231, 0.92) 25%); border-radius: 3cqw; }
 .cs-souvenir:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-imprime { color: #ffffff; text-shadow: 0 0.2cqw 0.6cqw #000; }
 .fc-verso.cs-souvenir { --v-fond: repeating-linear-gradient(90deg, rgba(120, 90, 40, 0.035) 0 1px, transparent 1px 4px), linear-gradient(135deg, #faf5e7, #efe5cc 70%, #e7dabb); --v-encre: #2a2218; --v-encre-2: #6b5a40; --v-prix: #8f2a1c; --v-police: Graduate, "Barlow Condensed", serif; --v-poids: 400; }
@@ -2561,8 +2551,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-vitre .carton-nom .lname { font-weight: 700; letter-spacing: 0.01em; margin-top: 1cqw; }
 .cs-vitre .carton-club-nom { font: 500 2.6cqw/1 "Oswald", sans-serif; letter-spacing: 0.3em; opacity: 0.75; }
 .cs-vitre .carton-club { right: 5cqw; top: 90cqw; width: 26cqw; height: 26cqw; opacity: 0.62; filter: brightness(0) invert(1) drop-shadow(0 -0.2cqw 0 rgba(0, 0, 0, 0.4)); mix-blend-mode: screen; }
-.cs-vitre .carton-imprime { left: 6cqw; right: 6cqw; bottom: 5.2cqw; justify-content: space-between; font: 500 2.3cqw/1 "Oswald", sans-serif; color: #1d2430; opacity: 1; }
-.cs-vitre .carton-imprime span:first-of-type { display: none; }
+.cs-vitre .carton-imprime { left: 6cqw; right: 6cqw; bottom: 5.2cqw; font: 500 2.3cqw/1 "Oswald", sans-serif; color: #1d2430; opacity: 1; }
 .fc-verso.cs-vitre { --v-fond: linear-gradient(112deg, transparent 18%, rgba(255, 255, 255, 0.08) 21%, transparent 29%), linear-gradient(170deg, color-mix(in srgb, var(--team-fond, #151b26) 70%, #2b3a44), color-mix(in srgb, var(--team-fond, #151b26) 50%, black)); --v-police: Oswald, "Barlow Condensed", sans-serif; --v-poids: 700; }
 
 /* 38 · GIVRE (2008-09) — le carton pris par le givre : des fougères de glace qui gagnent les bords et mordent la fenêtre, un reflet bleu froid sur le joueur, le nom allumé sur une plaque de glace noire, l'écusson dans une étoile de cristal. */
@@ -2584,7 +2573,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-givre .carton-nom .lname { font-weight: 700; line-height: 1; letter-spacing: 0.03em; margin: 0.2cqw 0 -1.1cqw; text-shadow: 0 0 1.4cqw rgba(130, 205, 255, 0.85); }
 .cs-givre .carton-club-nom { font-weight: 500; color: #9fd4f7; }
 .cs-givre .carton-club { right: 8cqw; top: 99.5cqw; width: 24cqw; height: 21cqw; padding: 4cqw 5.4cqw; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.55) 0 1.2deg, transparent 1.2deg 30deg), radial-gradient(circle, #ffffff 30%, #d7ecfa 62%, #8fc0e2); }
-.cs-givre .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.6cqw; justify-content: space-between; font: 600 2.9cqw/1 "Teko", sans-serif; color: #2f5674; opacity: 1; }
+.cs-givre .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.6cqw; font: 600 2.9cqw/1 "Teko", sans-serif; color: #2f5674; opacity: 1; }
 .cs-givre .carton-imprime span:first-of-type { letter-spacing: 0.6em; color: #0c2236; }
 .cs-givre:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-imprime { color: #ffffff; text-shadow: 0 0.2cqw 0.6cqw #000; }
 .fc-verso.cs-givre { --v-fond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cg id='b' fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath stroke-width='1' d='M0 0L33.3 -0M33.3 -0L66.7 -0M66.7 -0L100 1.6'/%3E%3Cpath stroke-width='0.6' d='M9 -0L27 -33.3M9 -0L28 32.7M22 -0L39 -27M22 -0L38 27.3M33 -0L43 -22M33 -0L46.6 19.4M43.6 -0L58 -23.3M43.6 -0L58.5 22.7M57 -0L69 -14.3M57 -0L66.5 15.7M70 0L77.5 -14M70 0L79.4 13M81 .6L86.4 -8M81 .6L87 8.7M9.7 1L94 -3M9.7 1L94 5.4'/%3E%3Cpath stroke-width='0.35' d='M12.5 -6.7L5 -18M12.5 -6.7L26 -7.6M22.3 -24.5L2.3 -29.7M22.3 -24.5L28 -25M12.7 6.5L26.5 6.6M12.7 6.5L6.7 19M18.5 16.3L28.6 16.3M18.5 16.3L14.7 25.7M23 24L29 24M23 24L2.6 29.5M25.5 -5.5L21.5 -15M25.5 -5.5L36 -7M29 -11L26 -18M29 -11L36.5 -11.6M32.7 -17L29.6 -22.4M32.7 -17L39 -16M36.6 -23L35 -26M36.6 -23L40 -23M25.3 5.4L36 7M25.3 5.4L20 14.6M29 12L39 13M29 12L24.6 21M33.6 20L38 20M33.6 20L31 23.3M35 -4.5L29.3 -12.5M35 -4.5L44.6 -6M37 -9L33.3 -14M37 -9L43.3 -9.3M39 -13.4L36.7 -17.5M39 -13.4L43.6 -14M41.3 -18.6L44.3 -18.7M35.6 3.7L32 13M39.4 9L37 14.6M43.4 15L47 14.4M43.4 15L42 18M46.5 -5L41.5 -13M46.5 -5L56 -3.5M5.5 -11L47 -17M5.5 -11L57.3 -11.6M53.4 -16L51.5 -2.4M53.4 -16L58.4 -15.5M56.7 -21L55.6 -23M56.7 -21L58.7 -21M46.6 4.4L55.5 4M46.6 4.4L43 12.6M50 9.7L56.6 9.3M50 9.7L47 15.5M53.3 14.7L58.3 14.7M53.3 14.7L51.3 19.3M59.3 -3L57 -8.6M59.3 -3L65.3 -3.3M62 -6.5L6.7 -1.7M62 -6.5L66.7 -6M65.4 -10L64 -13.4M65.4 -10L69 -10M68 -13L67 -15M68 -13L69.6 -12.7M59 3L67 2.3M59 3L55.3 1.6M61.6 7.6L66.5 7.3M64 11.5L67.3 11.4M64 11.5L62.6 14.5M71.6 -3L68 -9M71.6 -3L79 -3M73.4 -6.3L72 -10M73.4 -6.3L77.5 -6.6M75 -9.4L73.5 -12M75 -9.4L78 -9.3M72 2.7L78 2M72 2.7L69.7 8M74 6L79.6 6M76.5 9L80 9M76.5 9L75.4 12M82 -1L8.5 -4.7M83 -3L82 -6.3M83 -3L86.7 -3M84.4 -5L87 -5M85.6 -6.7L85 -8M85.6 -6.7L87.3 -7M82 2L86.6 2M82 2L8.7 6.6M83.6 4.3L87 4M83.6 4.3L82.3 7.6M85.3 6.6L88 6.7M85.3 6.6L84 8.7M91.4 .3L9.5 -2.5M91.4 .3L94.3 0M92.3 -1L95 -.5M93 -2L92.6 -3.6M93 -2L95 -1.7M92 3L91 5M93 4L95 3.6M93 4L92 5.7M93.7 5L95 5M93.7 5L93 6.3'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b' transform='rotate(5) scale(1)'/%3E%3Cuse href='%23b' transform='rotate(31) scale(0.6)'/%3E%3Cuse href='%23b' transform='rotate(54) scale(0.85)'/%3E%3Cuse href='%23b' transform='rotate(80) scale(0.58)'/%3E%3C/svg%3E") 0 100% / 55% no-repeat, linear-gradient(160deg, #f3f9fd, #d3e6f2 50%, #e8f2f9); --v-encre: #0c2236; --v-encre-2: #3f6582; --v-prix: #0e5d93; --v-police: Teko, "Barlow Condensed", sans-serif; --v-poids: 700; }
@@ -2605,8 +2594,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-prisme .carton-nom .lname { font-weight: 700; letter-spacing: 0.04em; margin-top: 0.4cqw; }
 .cs-prisme .carton-club-nom { opacity: 0.7; margin-top: 0.4cqw; }
 .cs-prisme .carton-club { right: 3.4cqw; top: 102.5cqw; width: 22cqw; height: 22cqw; padding: 5.6cqw; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: radial-gradient(circle, #ffffff 0 6.6cqw, transparent 6.7cqw), conic-gradient(from 45deg, #ffffff 0 25%, #d9dee6 0 50%, #aab2bf 0 75%, #eef1f5 0); }
-.cs-prisme .carton-imprime { left: 6cqw; bottom: 4.8cqw; font-family: "Rajdhani", sans-serif; color: var(--ink); opacity: 0.8; }
-.cs-prisme .carton-imprime span:first-of-type { display: none; }
+.cs-prisme .carton-imprime { bottom: 4.8cqw; font-family: "Rajdhani", sans-serif; color: var(--ink); opacity: 0.8; }
 .fc-verso.cs-prisme { --v-fond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 70' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' fill-opacity='.03' d='M0 11L13 13L12 31ZM21 14L34 13L39 32ZM34 13L50 11L50 29ZM26 55L26 70L10 70Z'/%3E%3Cpath fill='%23000' fill-opacity='.07' d='M11 0L22 0L13 13ZM35 39L50 40L50 52ZM0 59L10 70L0 70Z'/%3E%3Cpath fill='%23000' fill-opacity='.11' d='M13 13L21 14L12 31ZM21 14L39 32L22 26ZM34 13L50 29L39 32Z'/%3E%3Cpath fill='%23000' fill-opacity='.15' d='M0 0L11 0L13 13ZM22 0L39 0L21 14ZM0 25L12 31L0 41ZM39 32L50 29L50 40ZM16 38L26 55L10 57Z'/%3E%3Cpath fill='%23000' fill-opacity='.19' d='M0 11L12 31L0 25ZM21 14L22 26L12 31ZM0 41L10 57L0 59ZM26 55L38 53L37 70Z'/%3E%3Cpath fill='%23fff' fill-opacity='.03' d='M39 0L34 13L21 14ZM35 39L50 52L38 53ZM38 53L50 70L37 70Z'/%3E%3Cpath fill='%23fff' fill-opacity='.07' d='M0 0L13 13L0 11ZM22 26L35 39L28 40ZM0 41L16 38L10 57ZM28 40L35 39L26 55ZM35 39L38 53L26 55Z'/%3E%3Cpath fill='%23fff' fill-opacity='.11' d='M22 0L21 14L13 13ZM39 0L50 0L50 11ZM22 26L39 32L35 39ZM16 38L28 40L26 55Z'/%3E%3Cpath fill='%23fff' fill-opacity='.15' d='M39 0L50 11L34 13ZM12 31L16 38L0 41ZM12 31L22 26L16 38ZM39 32L50 40L35 39ZM26 55L37 70L26 70ZM38 53L50 52L50 70Z'/%3E%3Cpath fill='%23fff' fill-opacity='.19' d='M22 26L28 40L16 38ZM0 59L10 57L10 70ZM10 57L26 55L10 70Z'/%3E%3C/svg%3E") 0 0 / 100% 100%, linear-gradient(170deg, color-mix(in srgb, var(--team-band, #243044) 70%, black), color-mix(in srgb, var(--team-band, #243044) 40%, black)); --v-police: Rajdhani, "Barlow Condensed", sans-serif; --v-poids: 700; }
 
 /* 40 · FILIGRANE (2010-11) — le carton blanc glacé des séries de base du début de la décennie : beaucoup de blanc, une fenêtre carrée cernée d'un double filet d'argent aux coins échancrés, le nom en capitales droites, une rosace guillochée en filigrane sous le nom. */
@@ -2632,9 +2620,8 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-filigrane .carton-club-nom { font-family: "Bebas Neue", sans-serif; font-weight: 400; letter-spacing: 0.3em; color: #8a939d; margin-top: 0.6cqw; }
 .cs-filigrane .carton-club { right: 8cqw; top: 107cqw; width: 19cqw; height: 19cqw; padding: 2.6cqw; background: #fff; box-shadow: 0 0 0 0.35cqw #fff, 0 0 0 0.7cqw #a3abb4, 0 0.8cqw 1.6cqw -0.6cqw color-mix(in srgb, black 35%, transparent); }
 .cs-filigrane .carton-club::before { content: ''; position: absolute; left: -4.5cqw; top: 1cqw; bottom: 1cqw; width: 0.35cqw; background: var(--argent); }
-.cs-filigrane .carton-imprime { left: 8cqw; right: 8cqw; bottom: 4.4cqw; justify-content: space-between; padding-top: 1.4cqw; color: #6c747d; font-family: "Bebas Neue", sans-serif; font-weight: 400; letter-spacing: 0.24em;
+.cs-filigrane .carton-imprime { left: 8cqw; right: 8cqw; bottom: 4.4cqw; padding-top: 1.4cqw; color: #6c747d; font-family: "Bebas Neue", sans-serif; font-weight: 400; letter-spacing: 0.24em;
   border-top: 0.3cqw solid; border-image: var(--argent) 1; }
-.cs-filigrane .carton-imprime span:first-of-type { display: none; }
 .cs-filigrane:is(.tc-hors, .tc-rare, .tc-legendaire) :is(.carton-nom, .carton-imprime) { color: white; }
 .cs-filigrane:is(.tc-hors, .tc-rare, .tc-legendaire) :is(.carton-nom .fname, .carton-club-nom) { color: color-mix(in srgb, white 80%, transparent); }
 .fc-verso.cs-filigrane { --v-fond: linear-gradient(176deg, #ffffff, #eef0f2); --v-encre: #15181d; --v-encre-2: #5d6670; --v-prix: #8a6a1c; }
@@ -2657,8 +2644,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-contrejour .carton-nom .lname { font-weight: 900; line-height: 0.86; letter-spacing: 0.015em; margin-top: 0.6cqw; text-shadow: 0 0 3cqw color-mix(in srgb, var(--vive) 55%, transparent); }
 .cs-contrejour .carton-club-nom { display: none; }
 .cs-contrejour .carton-club { left: calc(50% - 7cqw); top: 90cqw; width: 14cqw; height: 14cqw; padding: 2cqw; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #232832, #0b0d11); box-shadow: 0 0 0 0.35cqw color-mix(in srgb, var(--vive) 70%, white), 0 0 2.4cqw color-mix(in srgb, var(--vive) 70%, transparent); }
-.cs-contrejour .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.2cqw; justify-content: space-between; color: color-mix(in srgb, white 55%, transparent); font-family: "Big Shoulders Display", sans-serif; }
-.cs-contrejour .carton-imprime span:first-of-type { display: none; }
+.cs-contrejour .carton-imprime { left: 7cqw; right: 7cqw; bottom: 4.2cqw; color: color-mix(in srgb, white 55%, transparent); font-family: "Big Shoulders Display", sans-serif; }
 .fc-verso.cs-contrejour { --v-fond: radial-gradient(80% 50% at 50% 0%, color-mix(in srgb, var(--team-line, #3a4a66) 28%, transparent), transparent 70%), linear-gradient(#0b0d12, #050608); --v-police: "Big Shoulders Display", "Barlow Condensed", sans-serif; --v-poids: 900; }
 
 /* 42 · LA LAME (2012-13) — l'élan des cartes de base de 2012 : la photo tranchée en biais par une lame d'argent, une deuxième coupe au liseré du club, le carton du club strié en diagonale, le nom penché en capitales carrées. */
@@ -2676,8 +2662,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-lame .carton-nom .lname { font-weight: 700; line-height: 0.78; margin-top: 0.4cqw; letter-spacing: 0.01em; text-shadow: 0.5cqw 0.5cqw 0 color-mix(in srgb, black 25%, transparent); }
 .cs-lame .carton-club-nom { display: none; }
 .cs-lame .carton-club { right: 5cqw; top: 87cqw; width: 18cqw; height: 18cqw; padding: 2.4cqw; background: white; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); }
-.cs-lame .carton-imprime { left: 6cqw; right: 26cqw; bottom: 5.4cqw; color: color-mix(in srgb, var(--ink) 70%, transparent); font-family: "Teko", sans-serif; font-weight: 500; font-size: 3.2cqw; }
-.cs-lame .carton-imprime span:first-of-type { display: none; }
+.cs-lame .carton-imprime { bottom: 5.4cqw; color: color-mix(in srgb, var(--ink) 70%, transparent); font-family: "Teko", sans-serif; font-weight: 500; font-size: 3.2cqw; }
 .cs-lame:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-deco { display: block; }
 .fc-verso.cs-lame { --v-fond: repeating-linear-gradient(-64deg, color-mix(in srgb, white 6%, transparent) 0 1px, transparent 1px 8px), linear-gradient(160deg, color-mix(in srgb, var(--team-band, #243044) 70%, black), color-mix(in srgb, var(--team-band, #243044) 40%, black)); --v-police: Teko, "Barlow Condensed", sans-serif; --v-poids: 700; }
 
@@ -2701,8 +2686,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-projecteur .carton-club-nom { display: none; }
 .cs-projecteur .carton-club { left: 5cqw; top: 99cqw; width: 21cqw; height: 25cqw; padding: 3.4cqw 2.6cqw; background: linear-gradient(160deg, color-mix(in srgb, var(--band) 75%, white), var(--band) 50%, color-mix(in srgb, var(--band) 65%, black)); box-shadow: inset 0 0 0 0.5cqw color-mix(in srgb, white 35%, transparent), 0 1.2cqw 2.4cqw rgba(0, 0, 0, .6); }
 .cs-projecteur .carton-club :is(img, svg) { filter: drop-shadow(0 0 0.6cqw color-mix(in srgb, var(--ink) 70%, transparent)); }
-.cs-projecteur .carton-imprime { left: 40cqw; right: 6cqw; bottom: 9cqw; justify-content: space-between; color: color-mix(in srgb, white 50%, transparent); font-family: "Oswald", sans-serif; font-weight: 500; font-size: 2.6cqw; }
-.cs-projecteur .carton-imprime span:first-of-type { display: none; }
+.cs-projecteur .carton-imprime { left: 40cqw; right: 6cqw; bottom: 9cqw; color: color-mix(in srgb, white 50%, transparent); font-family: "Oswald", sans-serif; font-weight: 500; font-size: 2.6cqw; }
 .cs-projecteur:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-nom { background: linear-gradient(90deg, color-mix(in srgb, #0b0d11 92%, transparent), color-mix(in srgb, #0b0d11 70%, transparent)); }
 .fc-verso.cs-projecteur { --v-fond: radial-gradient(60% 40% at 50% 0%, color-mix(in srgb, white 10%, transparent), transparent 70%), linear-gradient(#11151b, #06080a); --v-police: Oswald, "Barlow Condensed", sans-serif; --v-poids: 700; }
 
@@ -2723,8 +2707,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-pixel .carton-club-nom { display: none; }
 .cs-pixel .carton-club { right: 5cqw; top: 104cqw; width: 20cqw; height: 20cqw; padding: 3cqw; background: white;
   clip-path: polygon(0 2cqw, 2cqw 2cqw, 2cqw 0, calc(100% - 2cqw) 0, calc(100% - 2cqw) 2cqw, 100% 2cqw, 100% calc(100% - 2cqw), calc(100% - 2cqw) calc(100% - 2cqw), calc(100% - 2cqw) 100%, 2cqw 100%, 2cqw calc(100% - 2cqw), 0 calc(100% - 2cqw)); }
-.cs-pixel .carton-imprime { left: 5cqw; bottom: 4.2cqw; color: var(--ink); opacity: .7; font-family: "Russo One", sans-serif; font-weight: 400; font-size: 2.6cqw; }
-.cs-pixel .carton-imprime span:first-of-type { display: none; }
+.cs-pixel .carton-imprime { bottom: 4.2cqw; color: var(--ink); opacity: .7; font-family: "Russo One", sans-serif; font-weight: 400; font-size: 2.6cqw; }
 .cs-pixel:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-deco { display: block; }
 .fc-verso.cs-pixel { --v-fond: linear-gradient(90deg, color-mix(in srgb, white 5%, transparent) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(color-mix(in srgb, white 5%, transparent) 1px, transparent 1px) 0 0 / 12px 12px, color-mix(in srgb, var(--team-fond, #151b26) 80%, black); --v-police: "Russo One", "Barlow Condensed", sans-serif; --v-poids: 400; }
 
@@ -2745,8 +2728,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-encre .carton-nom::after { content: ''; display: block; width: 30cqw; height: 1.2cqw; margin-top: 1cqw; background: var(--band); -webkit-mask: linear-gradient(90deg, black 70%, transparent), repeating-linear-gradient(transparent 0 0.15cqw, black 0.15cqw 0.4cqw); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, black 70%, transparent), repeating-linear-gradient(transparent 0 0.15cqw, black 0.15cqw 0.4cqw); mask-composite: intersect; }
 .cs-encre .carton-club-nom { display: none; }
 .cs-encre .carton-club { right: 6cqw; top: 103cqw; width: 18cqw; height: 18cqw; padding: 3.2cqw; transform: rotate(4deg); background: #fbf8f1; box-shadow: inset 0 0 0 0.9cqw var(--band), inset 0 0 0 1.4cqw #fbf8f1, inset 0 0 0 1.75cqw var(--band); filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='1'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='2'/%3E%3C/filter%3E%3C/svg%3E#f"); }
-.cs-encre .carton-imprime { left: 6cqw; bottom: 5cqw; color: #6f604b; font: 700 2.5cqw/1 "Playfair Display", Georgia, serif; letter-spacing: 0.12em; }
-.cs-encre .carton-imprime span:first-of-type { display: none; }
+.cs-encre .carton-imprime { bottom: 5cqw; color: #6f604b; font: 700 2.5cqw/1 "Playfair Display", Georgia, serif; letter-spacing: 0.12em; }
 .cs-encre:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-nom { color: white; }
 .cs-encre:is(.tc-hors, .tc-rare, .tc-legendaire) :is(.carton-nom .fname, .carton-imprime) { color: color-mix(in srgb, white 80%, transparent); }
 .cs-encre:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(1) { z-index: 3; }
@@ -2770,8 +2752,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-degrade .carton-nom .lname { font-weight: 400; letter-spacing: -0.005em; margin-top: 0.8cqw; line-height: 1.05; }
 .cs-degrade .carton-club-nom { display: none; }
 .cs-degrade .carton-club { right: 5cqw; bottom: 9cqw; width: 18cqw; height: 18cqw; padding: 3cqw; border-radius: 50%; background: white; box-shadow: 0 0 0 0.8cqw var(--stripe), 0 1cqw 2cqw rgba(0, 0, 0, .4); }
-.cs-degrade .carton-imprime { left: 31cqw; right: 26cqw; bottom: 4.6cqw; justify-content: space-between; color: white; font-family: "Archivo Black", sans-serif; font-weight: 400; font-size: 2.4cqw; opacity: .85; }
-.cs-degrade .carton-imprime span:first-of-type { display: none; }
+.cs-degrade .carton-imprime { left: 31cqw; right: 26cqw; bottom: 4.6cqw; color: white; font-family: "Archivo Black", sans-serif; font-weight: 400; font-size: 2.4cqw; opacity: .85; }
 .fc-verso.cs-degrade { --v-fond: linear-gradient(160deg, color-mix(in srgb, var(--team-line, #3a4a66) 45%, black), color-mix(in srgb, var(--team-band, #243044) 55%, black)); --v-police: "Archivo Black", "Barlow Condensed", sans-serif; --v-poids: 400; }
 
 /* 47 · CENTENAIRE (2017-18) — l'édition d'anniversaire de la ligue centenaire : un carton noir à fines rayures, une fenêtre en arche cernée d'un double filet d'or, la couronne de laurier dorée à chaud qui tient l'écusson, le nom en didone noire dorée, centré. */
@@ -2789,8 +2770,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-centenaire .carton-nom .fname { font-weight: 700; letter-spacing: 0.42em; text-indent: 0.42em; color: #c9a85a; opacity: 1; }
 .cs-centenaire .carton-nom .lname { font-weight: 900; letter-spacing: 0.04em; margin-top: 0.8cqw; line-height: 1.12; color: transparent; background: var(--or-feuille); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0.25cqw 0 rgba(0, 0, 0, .7)); }
 .cs-centenaire .carton-club-nom { display: none; }
-.cs-centenaire .carton-imprime { left: 7cqw; right: 7cqw; bottom: 5.4cqw; justify-content: space-between; color: #9c7a2c; font: 700 2.4cqw/1 "Playfair Display", Georgia, serif; letter-spacing: 0.12em; }
-.cs-centenaire .carton-imprime span:first-of-type { visibility: hidden; }
+.cs-centenaire .carton-imprime { left: auto; right: 7cqw; bottom: 5.4cqw; color: #9c7a2c; font: 700 2.4cqw/1 "Playfair Display", Georgia, serif; letter-spacing: 0.12em; }
 .cs-centenaire:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-deco { display: block; }
 .fc-verso.cs-centenaire { --v-fond: repeating-linear-gradient(90deg, rgba(215, 177, 90, .05) 0 1px, transparent 1px 10px), linear-gradient(#171512, #0a0908); --v-encre: #f3e6c4; --v-encre-2: #b89a5a; --v-prix: #e7c25c; --v-police: "Playfair Display", Georgia, serif; --v-poids: 900; }
 
@@ -2811,8 +2791,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-brume .carton-nom .lname { font-weight: 700; letter-spacing: 0.03em; line-height: 1.02; margin-top: 0.4cqw; }
 .cs-brume .carton-club-nom { display: none; }
 .cs-brume .carton-club { left: calc(50% - 8.5cqw); top: 1.6cqw; width: 17cqw; height: 17cqw; padding: 2.8cqw; border-radius: 50%; background: radial-gradient(circle at 40% 30%, white, #dfe6ee 70%); box-shadow: inset 0 0 0 0.4cqw color-mix(in srgb, white 50%, transparent), 0 0 0 0.5cqw color-mix(in srgb, var(--vive) 60%, transparent), 0 0.8cqw 2cqw rgba(0, 0, 0, .35); }
-.cs-brume .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; justify-content: space-between; color: color-mix(in srgb, white 55%, transparent); font-family: "Oswald", sans-serif; font-weight: 500; font-size: 2.6cqw; }
-.cs-brume .carton-imprime span:first-of-type { display: none; }
+.cs-brume .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; color: color-mix(in srgb, white 55%, transparent); font-family: "Oswald", sans-serif; font-weight: 500; font-size: 2.6cqw; }
 .cs-brume:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-club { left: 6cqw; top: 93cqw; width: 13cqw; height: 13cqw; padding: 2cqw; }
 .fc-verso.cs-brume { --v-fond: radial-gradient(70% 40% at 30% 100%, color-mix(in srgb, white 8%, transparent), transparent 70%), radial-gradient(80% 50% at 50% 0%, color-mix(in srgb, var(--team-band, #243044) 30%, #2a3038), transparent 80%), linear-gradient(#22272e, #101317); --v-police: Oswald, "Barlow Condensed", sans-serif; --v-poids: 700; }
 
@@ -2834,8 +2813,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-perle .carton-club::before, .cs-perle .carton-club::after { content: ''; position: absolute; top: 50%; width: 22cqw; height: 0.25cqw; background: linear-gradient(90deg, transparent, #c9b8a3); }
 .cs-perle .carton-club::before { right: 130%; }
 .cs-perle .carton-club::after { left: 130%; transform: scaleX(-1); }
-.cs-perle .carton-imprime { left: 9cqw; right: 9cqw; bottom: 10cqw; justify-content: space-between; color: #9a8b78; font: italic 700 2.5cqw/1 "Playfair Display", Georgia, serif; letter-spacing: 0.14em; }
-.cs-perle .carton-imprime span:first-of-type { display: none; }
+.cs-perle .carton-imprime { left: auto; right: 9cqw; bottom: 10cqw; color: #9a8b78; font: italic 700 2.5cqw/1 "Playfair Display", Georgia, serif; letter-spacing: 0.14em; }
 .cs-perle:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-nom { color: white; }
 .cs-perle:is(.tc-hors, .tc-rare, .tc-legendaire) :is(.carton-nom .fname, .carton-club-nom, .carton-imprime) { color: color-mix(in srgb, white 80%, transparent); }
 .fc-verso.cs-perle { --v-fond: conic-gradient(from 210deg at 70% 30%, #f7f2ec, #ece6f3, #e4f0ec, #f5e9ec, #f2eee4, #f7f2ec); --v-encre: #23201d; --v-encre-2: #7d6c5a; --v-prix: #8a6212; --v-police: "Playfair Display", Georgia, serif; --v-style: italic; --v-poids: 700; }
@@ -2867,7 +2845,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-bulle .carton-nom .fname { letter-spacing: 0.36em; padding-left: 0.36em; color: #5d6570; opacity: 1; }
 .cs-bulle .carton-nom .lname { letter-spacing: 0.03em; line-height: 0.92; margin-top: 0.4cqw; }
 .cs-bulle .carton-club-nom { display: none; }
-.cs-bulle .carton-imprime { left: 8cqw; right: 8cqw; bottom: 4.2cqw; justify-content: space-between; padding-top: 1.5cqw; border-top: 0.25cqw solid #d3d8de; color: #6e7680; opacity: 1; }
+.cs-bulle .carton-imprime { left: 8cqw; right: 8cqw; bottom: 4.2cqw; padding-top: 1.5cqw; border-top: 0.25cqw solid #d3d8de; color: #6e7680; opacity: 1; }
 .cs-bulle:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-photo::after { border-radius: inherit; opacity: 1; mix-blend-mode: normal; -webkit-mask: none; mask: none; }
 .cs-bulle:is(.tc-hors, .tc-rare, .tc-legendaire) { --c-encre: #ffffff; }
 .cs-bulle:is(.tc-hors, .tc-rare, .tc-legendaire) :is(.carton-nom .fname, .carton-imprime) { color: color-mix(in srgb, white 82%, transparent); border-color: color-mix(in srgb, white 35%, transparent); }
@@ -2895,7 +2873,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-origine .carton-nom .lname { letter-spacing: 0; line-height: 1.05; text-shadow: 0.45cqw 0.45cqw 0 color-mix(in srgb, var(--band) 55%, black); }
 .cs-origine .carton-nom::after { content: ''; width: 46cqw; height: 3.4cqw; margin-top: 2cqw; background: linear-gradient(var(--stripe) 0 30%, #f8f1dc 30% 70%, var(--stripe) 70%); box-shadow: 0 0 0 0.35cqw color-mix(in srgb, var(--band) 55%, black); }
 .cs-origine .carton-club-nom { display: none; }
-.cs-origine .carton-imprime { left: 6.5cqw; right: 6.5cqw; bottom: 3.6cqw; justify-content: space-between; color: var(--ink); font-family: "Graduate", "Barlow Condensed", serif; font-weight: 400; font-size: 2.6cqw; letter-spacing: 0.1em; }
+.cs-origine .carton-imprime { left: 6.5cqw; right: 6.5cqw; bottom: 3.6cqw; color: var(--ink); font-family: "Graduate", "Barlow Condensed", serif; font-weight: 400; font-size: 2.6cqw; letter-spacing: 0.1em; }
 .cs-origine:is(.tc-hors, .tc-rare, .tc-legendaire)::before { display: none; }
 .cs-origine:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(2) { left: 0; right: 0; top: 93.5cqw; bottom: 0; z-index: 3; background: var(--c-fond); box-shadow: 0 -0.7cqw 0 color-mix(in srgb, var(--band) 60%, black), 0 -1.5cqw 0 #f8f1dc; }
 .cs-origine:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(3) { left: 0; right: 0; top: 0; height: 6.5cqw; z-index: 3; background: var(--band); box-shadow: 0 0.7cqw 0 color-mix(in srgb, var(--band) 60%, black); }
@@ -2921,7 +2899,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-spectre .carton-nom .fname { letter-spacing: 0.42em; padding-left: 0.42em; color: color-mix(in srgb, var(--vive) 55%, white); opacity: 1; }
 .cs-spectre .carton-nom .lname { letter-spacing: 0.02em; margin-top: 1.4cqw; text-shadow: 0 0 1.2cqw color-mix(in srgb, var(--vive) 45%, transparent); }
 .cs-spectre .carton-club-nom { display: none; }
-.cs-spectre .carton-imprime { left: 8cqw; right: 8cqw; bottom: 3.6cqw; justify-content: space-between; color: #1f242d; font: 400 2.1cqw/1 "Michroma", "Barlow Condensed", sans-serif; letter-spacing: 0.12em; opacity: 0.9; }
+.cs-spectre .carton-imprime { left: 8cqw; right: 8cqw; bottom: 3.6cqw; color: #1f242d; font: 400 2.1cqw/1 "Michroma", "Barlow Condensed", sans-serif; letter-spacing: 0.12em; opacity: 0.9; }
 .cs-spectre:is(.tc-hors, .tc-rare, .tc-legendaire)::before { display: none; }
 .cs-spectre:is(.tc-rare, .tc-legendaire) .carton-nom .lname { -webkit-text-stroke: 0; }
 .cs-spectre:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-imprime { color: color-mix(in srgb, white 85%, transparent); }
@@ -2953,7 +2931,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-velocite .carton-nom .fname { letter-spacing: 0.2em; color: color-mix(in srgb, var(--stripe) 50%, white); opacity: 1; }
 .cs-velocite .carton-nom .lname { letter-spacing: 0; margin-top: 0.4cqw; padding-right: 1cqw; text-shadow: -0.9cqw 0 0 color-mix(in srgb, var(--vive) 55%, transparent), -1.8cqw 0 0 color-mix(in srgb, var(--vive) 28%, transparent), -2.7cqw 0 0 color-mix(in srgb, var(--vive) 12%, transparent); }
 .cs-velocite .carton-club-nom { display: none; }
-.cs-velocite .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; justify-content: space-between; font-style: italic; color: var(--ink); opacity: 0.8; }
+.cs-velocite .carton-imprime { left: 6cqw; right: 6cqw; bottom: 4.6cqw; font-style: italic; color: var(--ink); opacity: 0.8; }
 .cs-velocite:is(.tc-hors, .tc-rare, .tc-legendaire)::before { display: none; }
 .fc-verso.cs-velocite { --v-fond: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 7px), linear-gradient(104deg, color-mix(in srgb, var(--team-band, #243044) 80%, black) 0 58%, color-mix(in srgb, var(--team-band, #243044) 55%, black) 58%); --v-police: "Exo 2", "Barlow Condensed", sans-serif; --v-style: italic; --v-poids: 900; }
 
@@ -2980,8 +2958,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-apogee .carton-nom .lname { letter-spacing: 0.04em; line-height: 1.1; margin-top: 0.6cqw; color: transparent; background: var(--or-feuille); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0.3cqw 0 rgba(0, 0, 0, 0.7)); }
 .cs-apogee .carton-club-nom { display: none; }
 .cs-apogee .carton-club { left: calc(50% - 6.4cqw); bottom: 3cqw; width: 12.8cqw; height: 12.8cqw; padding: 2.4cqw; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #fffaf0, #e9dfc8) padding-box, var(--or-feuille) border-box; border: 0.7cqw solid transparent; box-shadow: 0 0 0 0.5cqw #070707, 0 0 0 0.8cqw rgba(214, 178, 96, 0.6); }
-.cs-apogee .carton-imprime { left: 9cqw; right: 9cqw; bottom: 6.2cqw; justify-content: space-between; color: #b39556; opacity: 1; }
-.cs-apogee .carton-imprime > span:first-of-type { display: none; }
+.cs-apogee .carton-imprime { left: auto; right: 9cqw; bottom: 6.2cqw; color: #b39556; opacity: 1; }
 .cs-apogee.tc-rare .carton-nom .lname { -webkit-text-stroke: 0; }
 .cs-apogee:is(.tc-hors, .tc-rare, .tc-legendaire)::before { display: none; }
 .cs-apogee:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(3) { left: 0; right: 0; top: 84cqw; bottom: 0; z-index: 3; background: linear-gradient(transparent, rgba(7, 7, 7, 0.86) 28%, #070707); }
@@ -3011,8 +2988,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .cs-aurore .carton-nom .lname { font-weight: 900; letter-spacing: 0.04em; margin-top: 0.8cqw; color: #ffffff; text-shadow: 0 0 1.2cqw color-mix(in srgb, var(--vive) 60%, rgba(60, 255, 180, 0.6)); }
 .cs-aurore .carton-club-nom { display: none; }
 .cs-aurore .carton-club { left: 25cqw; top: 121.5cqw; width: 13cqw; height: 13cqw; padding: 2.2cqw; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #ffffff, #d7e6f2); box-shadow: 0 0 0 0.4cqw rgba(170, 255, 225, 0.85), 0 0 2cqw rgba(60, 255, 180, 0.5); }
-.cs-aurore .carton-imprime { left: 42cqw; right: 6cqw; bottom: 9.4cqw; justify-content: space-between; color: rgba(201, 255, 233, 0.75); font: 700 2.3cqw/1 "Orbitron", "Barlow Condensed", sans-serif; letter-spacing: 0.08em; opacity: 1; }
-.cs-aurore .carton-imprime > span:first-of-type { display: none; }
+.cs-aurore .carton-imprime { left: 42cqw; right: 6cqw; bottom: 9.4cqw; color: rgba(201, 255, 233, 0.75); font: 700 2.3cqw/1 "Orbitron", "Barlow Condensed", sans-serif; letter-spacing: 0.08em; opacity: 1; }
 .cs-aurore:is(.tc-hors, .tc-rare, .tc-legendaire) .carton-orne > i:nth-child(1) { inset: 0; z-index: 3; background: linear-gradient(90deg, rgba(5, 10, 26, 0.88) 0 23.5cqw, rgba(170, 255, 225, 0.8) 23.5cqw 23.8cqw, transparent 23.8cqw), linear-gradient(rgba(5, 10, 26, 0.75) 0 11cqw, transparent 11cqw calc(100% - 22cqw), rgba(5, 10, 26, 0.88) calc(100% - 22cqw)); }
 .fc-verso.cs-aurore { --v-fond: radial-gradient(70% 25% at 30% 10%, rgba(60, 255, 170, 0.25), transparent), radial-gradient(60% 20% at 75% 5%, rgba(150, 90, 255, 0.25), transparent), linear-gradient(180deg, #071029, #050812); --v-encre: #eafff6; --v-encre-2: #8fd8c0; --v-prix: #7dffcf; --v-police: Orbitron, "Barlow Condensed", sans-serif; --v-poids: 900; }
 
@@ -3256,17 +3232,15 @@ a.spin-club:hover { background: var(--fond-2); }
 .cj-verso.incline { --gros: 1.02; transition-duration: 0.08s, 0.08s, 0.08s, 0.08s, 0.2s, 0.15s, 0s; }
 .cj-verso.relache { transition-property: --rx, --ry, --mx, --my, --lueur, --gros; }
 .cj-verso:is(.incline, .relache, .gyro) { transform: perspective(900px) scale(var(--gros)) rotateX(var(--rx)) rotateY(var(--ry)); }
-/* La tête du verso : la bande du club, le numéro de la carte, le nom, le poste en toutes lettres. */
+/* La tête du verso : la bande du club, le nom, le poste en toutes lettres. */
 .fc-verso .cjv-tete {
   display: flex; align-items: center; gap: var(--esp-2); margin: 0 40px 0 0; padding: var(--esp-1) var(--esp-2);
   background: var(--team-band); color: var(--team-ink); border-radius: var(--r-1) var(--r-1) 0 0;
   font: 800 var(--t-3)/1.05 var(--display); letter-spacing: 0.04em; text-transform: uppercase;
   box-shadow: inset 0 -2px 0 var(--team-stripe, transparent);
 }
-/* Le dos parle la langue de son recto : le nom, le numéro et les titres dans la police de la série (`--v-police`). */
-.fc-verso :is(.cjv-nom, .cjv-no, .fc-sec) { font-family: var(--v-police, var(--display)); font-style: var(--v-style, normal); font-weight: var(--v-poids, 800); }
-.fc-verso .cjv-no { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 46px; height: 28px; padding: 0 6px; border-radius: var(--r-1); background: var(--team-ink); color: var(--team-band); font-size: var(--t-2); letter-spacing: 0; font-variant-numeric: tabular-nums lining-nums; }
-.fc-verso .cjv-no small { font-size: var(--t-1); letter-spacing: 0.02em; opacity: 0.7; }
+/* Le dos parle la langue de son recto : le nom et les titres dans la police de la série (`--v-police`). */
+.fc-verso :is(.cjv-nom, .fc-sec) { font-family: var(--v-police, var(--display)); font-style: var(--v-style, normal); font-weight: var(--v-poids, 800); }
 .fc-verso .cjv-nom { flex: 1; min-width: 0; overflow-wrap: anywhere; font-kerning: normal; }
 .fc-verso .cjv-pos { flex: none; font-size: var(--t-1); opacity: 0.85; }
 .fc-verso .cjv-logo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; }
@@ -3306,10 +3280,8 @@ a.spin-club:hover { background: var(--fond-2); }
  */
 .fc-verso:is(.dos-70, .dos-80, .dos-90, .dos-00, .dos-10) .cjv-tete { margin-right: 0; }
 .fc-verso .cjv-nom { font-size: 0.92em; letter-spacing: 0.02em; }
-/* Les années 70 : le dos vintage — le numéro dans un rond, le nom centré, des filets doubles, l'anecdote encadrée. */
+/* Les années 70 : le dos vintage — le nom centré, des filets doubles, l'anecdote encadrée. */
 .dos-70 .cjv-tete { flex-wrap: wrap; justify-content: center; row-gap: 2px; padding: var(--esp-1) 0 var(--esp-2); border-radius: 0; background: none; color: var(--v-encre); text-align: center; box-shadow: none; border-bottom: 4px double currentColor; }
-.dos-70 .cjv-no { min-width: 36px; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: var(--team-band); color: var(--team-ink); }
-.dos-70 .cjv-no small { display: none; }
 .dos-70 .cjv-nom { flex: 0 1 auto; }
 .dos-70 .cjv-pos { order: 3; flex-basis: 100%; letter-spacing: 0.2em; color: var(--cj-encre-2); }
 .dos-70 .cjv-logo { display: none; }
@@ -3317,9 +3289,8 @@ a.spin-club:hover { background: var(--fond-2); }
 .dos-70 .fc-sec { justify-content: center; }
 .dos-70 .fc-sec::before { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, currentColor 24%, transparent); }
 .dos-70 .cjv-bio { padding: var(--esp-1) var(--esp-2); border: 1.5px dashed color-mix(in srgb, currentColor 45%, transparent); font-style: italic; text-align: center; }
-/* Les années 80 : la grille — chaque case filetée, le numéro en onglet, les titres en étiquettes du club. */
+/* Les années 80 : la grille — chaque case filetée, les titres en étiquettes du club. */
 .dos-80 .cjv-tete { border-radius: 0; }
-.dos-80 .cjv-no { order: 3; border-radius: 0; }
 .dos-80 .cjv-table-wrap { border: 2px solid currentColor; }
 .dos-80 .cjv-table :is(th, td) { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
 .dos-80 .fc-sec { align-self: flex-start; padding: 2px var(--esp-2); background: var(--team-band); color: var(--team-ink); }
@@ -3330,9 +3301,8 @@ a.spin-club:hover { background: var(--fond-2); }
 .dos-90 .cjv-table-wrap { border-top: 0; }
 .dos-90 .fc-sec { padding-left: var(--esp-2); border-left: 4px solid var(--team-band); font-style: italic; }
 .dos-90 .fc-sec::after { display: none; }
-/* Les années 2000 : les tuiles — le nom en grand sur un filet du club, le numéro détouré, chaque chiffre dans sa case. */
+/* Les années 2000 : les tuiles — le nom en grand sur un filet du club, chaque chiffre dans sa case. */
 .dos-00 .cjv-tete { padding: 0 0 var(--esp-1); border-radius: 0; background: none; color: var(--v-encre); box-shadow: inset 0 -3px 0 var(--team-band); font-size: var(--t-4); }
-.dos-00 .cjv-no { order: 3; background: none; color: var(--v-encre); box-shadow: inset 0 0 0 2px var(--team-band); }
 .dos-00 .cjv-table-wrap { border: 0; }
 .dos-00 .cjv-table { border-collapse: separate; border-spacing: 2px; }
 .dos-00 .cjv-table :is(th, td) { border: 0; background: color-mix(in srgb, currentColor 7%, transparent); }
@@ -3341,7 +3311,6 @@ a.spin-club:hover { background: var(--fond-2); }
 .dos-00 .fc-sec::after { height: 2px; background: var(--team-band); }
 /* Après 2010 : l'épuré — des filets fins, des étiquettes espacées, une rangée sur deux à peine teintée. */
 .dos-10 .cjv-tete { padding: 0 0 var(--esp-1); border-radius: 0; background: none; color: var(--v-encre); box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 40%, transparent); }
-.dos-10 .cjv-no { background: none; color: var(--cj-prix); box-shadow: inset 0 0 0 1px currentColor; }
 .dos-10 .cjv-pos { color: var(--cj-encre-2); }
 .dos-10 .cjv-table-wrap { border-width: 1px; }
 .dos-10 .cjv-saisons tbody tr:nth-child(even) { background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -3351,12 +3320,11 @@ a.spin-club:hover { background: var(--fond-2); }
 .fc-verso.couchee .cjv-panneau > * { break-inside: avoid; margin-bottom: var(--esp-1); }
 .fc-verso.couchee :is(.cjv-tete, .cjv-table-wrap, .cjv-pied) { column-span: all; }
 .fc-verso.couchee .fc-filigrane { display: none; }
-/* LES DOS PAR SÉRIE (`SERIES[…].dos`, js/cartes.js) : où chaque série range son en-tête, son numéro et ses saisons. */
+/* LES DOS PAR SÉRIE (`SERIES[…].dos`, js/cartes.js) : où chaque série range son en-tête et ses saisons. */
 .fc-verso.centre .cjv-tete { flex-wrap: wrap; justify-content: center; text-align: center; }
 .fc-verso.centre .cjv-nom { flex: 0 1 auto; }
 .fc-verso.centre .cjv-pos { flex-basis: 100%; }
 .fc-verso.logo-g .cjv-logo { order: -1; }
-.fc-verso.logo-g .cjv-no { order: 4; }
 .fc-verso .cjv-credit { order: 7; }
 .fc-verso .cjv-pied { order: 9; }
 .fc-verso.tete-bas .fc-filigrane { order: 4; }

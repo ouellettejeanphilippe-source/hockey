@@ -5564,3 +5564,13 @@ JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en d
 **Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
 
 **Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
+
+## Les cartes sans numéro (22 déc. 2026, JP)
+
+JP, sur le « Nº 17 » d'une carte de Lafleur dont la photo montre le 10 : *L'enlever*, partout dans le jeu.
+
+**Ce que c'était.** Le rang de la carte dans une série de 396, tiré de la clé du joueur : rien de vrai, et il se lisait comme un chandail. Il est parti du recto et du verso, avec son calcul (`numeroDeCarte`).
+
+**Ce qui reste.** La saison, seule, au milieu du bas. Une vingtaine de séries la cachaient et n'imprimaient que le numéro : elles la montrent. Cinq la gardent à droite, leur écusson ou leur nom tient le milieu (Fanion, Marbre, Centenaire, Perle, Apogée) ; trois autres la posent à côté de leur nom vertical ou de leur écusson (Dégradé, Projecteur, Aurore). Une carte couchée la garde dans son coin. Le tirage d'une Holo (« 71/99 ») reste : c'est une autre chose. Au dos, « 396 cartes » reste dans la ligne de l'imprimeur.
+
+Le juge : `check_css`.
