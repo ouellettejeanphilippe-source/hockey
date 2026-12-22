@@ -17,6 +17,9 @@
  * UN CHANGEMENT PENDANT UN ARRÊT compte à la reprise (22 déc. 2026 ; avant, il échappait à l'essai) : des images fabriquées le
  * prouvent à chaque passage (`casFabriques`). Le même joueur avant l'arrêt et à la reprise, un autre entre les deux : compté aussi,
  * et signalé à part.
+ * L'ESSAI PÈSE SUR « CHANGER » (JP, 22 déc. 2026 : 19 changements en dix minutes, un match pauvre rougissait à tort) : un vrai toucher
+ * sur le rond toutes les `TOUCHER` ms, en jeu et sans la rondelle, quel que soit le résultat. Il ne compte que si le joueur dirigé
+ * change vraiment. Naturels et provoqués s'affichent à part, tous dans les 95 % ; `NATURELS` changements naturels au moins.
  *
  *   node scripts/essai_glace_nom.mjs http://localhost:8000 [dossier]      (debout et couché ensemble ; captures dans le dossier)
  */
@@ -34,6 +37,8 @@ if (DOSSIER) mkdirSync(DOSSIER, { recursive: true });
 const DELAI = 30;      // images (une demi-seconde à 60 Hz) : le nom attend une place libre, pas plus
 const PART = 0.95;     // des prises et des changements qui montrent leur nom dans ce délai
 const ASSEZ = 20;      // cas au moins, de chaque sorte, avant de juger
+const TOUCHER = 6000;  // ms entre deux touchers sur « Changer » ; l'heure venue avec la rondelle ou à l'arrêt, on saute au suivant
+const NATURELS = 5;    // changements naturels au moins, parmi les `ASSEZ`
 const LIMITE = 600000; // ms par écran pour les avoir ; passée, l'essai échoue
 const b = await pw.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const erreurs = [];
@@ -74,25 +79,27 @@ async function lire(p) {
     return { images: globalThis.__sgMesure.splice(0), textes: globalThis.__textes.splice(0) };
   });
 }
-const bilanNeuf = () => ({ manques: [], sansPlace: 0, coupes: 0, retours: 0, enArret: 0, enJeu: undefined, n: 0, attente: [], prises: 0, prisesNommees: 0, passes: 0, passesNommees: 0, changements: 0, changementsNommees: 0, doubles: 0,
+const bilanNeuf = () => ({ manques: [], sansPlace: 0, coupes: 0, retours: 0, enArret: 0, naturels: 0, naturelsNommes: 0, provoques: 0, provoquesNommes: 0, touchers: 0, pese: false, peseA: -9, enJeu: undefined, n: 0, attente: [], prises: 0, prisesNommees: 0, passes: 0, passesNommees: 0, changements: 0, changementsNommees: 0, doubles: 0,
   avecNom: 0, couvreUnAutre: 0, sur: { rondelle: 0, filet: 0, gardien: 0, curseur: 0, tete: 0 }, chevauche: 0, dehors: 0, arretNomme: 0, arrets: 0, pres: 0, presFautes: 0, textes: new Set(), permis: new Set(), actif: undefined });
+const retirer = (B, a) => { B[a.quoi]--; if (a.sorte) B[a.sorte]--; };
 function juger({ images, textes }, B) {
   for (const t of textes) B.textes.add(t);
   for (const m of images) {
     const i = B.n++;
+    const pese = (m.gestes || []).includes('changer'); if (pese && !B.pese) B.peseA = i; B.pese = pese;
     if (!m.noms) continue;
     for (const n of m.noms) { B.permis.add(n.mot); if (n.badge) B.permis.add(n.badge); }
     const trou = m.t - B.t; B.t = m.t;
     // ce qui attend son nom : vu, il sort ; trop vieux, il compte comme manqué
     B.attente = B.attente.filter(a => {
-      if (m.noms.some(n => n.id === a.id)) { B[a.quoi + 'Nommees'] = (B[a.quoi + 'Nommees'] || 0) + 1; return false; }
+      if (m.noms.some(n => n.id === a.id)) { B[a.quoi + 'Nommees'] = (B[a.quoi + 'Nommees'] || 0) + 1; if (a.sorte) B[a.sorte + 'Nommes']++; return false; }
       a.sansPlace = (a.sansPlace || 0) + ((m.sansPlace || []).includes(a.id) ? 1 : 0); a.attendu = (a.attendu || 0) + ((m.attendus || []).includes(a.id) ? 1 : 0);
       a.trou = Math.max(a.trou || 0, trou || 0);
       const garde = i - a.i <= DELAI && !m.arret && !m.reprise;
       if (!garde && i - a.i > DELAI) {
         const plein = a.attendu > 0 && a.sansPlace >= a.attendu; if (plein) B.sansPlace++;
-        B.manques.push(`${{ prises: 'prise', passes: 'passe reçue', changements: 'changement' }[a.quoi]}, ${plein ? 'aucune place libre' : a.attendu ? 'une place libre, mais pas de nom' : 'jamais attendu par le jeu'} (${a.attendu} images attendu, ${a.sansPlace} sans place, l'image la plus longue ${Math.round(a.trou)} ms${a.retour ? ', le même joueur qu\'avant l\'arrêt' : ''})`);
-      } else if (!garde) { B[a.quoi]--; B.coupes++; }   // il était déjà compté : sans ce retrait, un sifflet passait pour un nom manqué
+        B.manques.push(`${{ prises: 'prise', passes: 'passe reçue', changements: a.sorte === 'provoques' ? 'changement provoqué' : 'changement naturel' }[a.quoi]}, ${plein ? 'aucune place libre' : a.attendu ? 'une place libre, mais pas de nom' : 'jamais attendu par le jeu'} (${a.attendu} images attendu, ${a.sansPlace} sans place, l'image la plus longue ${Math.round(a.trou)} ms${a.retour ? ', le même joueur qu\'avant l\'arrêt' : ''})`);
+      } else if (!garde) { retirer(B, a); B.coupes++; }   // il était déjà compté : sans ce retrait, un sifflet passait pour un nom manqué
       return garde;   // un sifflet ou un but avant la place : il ne se montre plus, et ne compte pas
     });
     if (!m.arret && !m.reprise) {
@@ -100,7 +107,8 @@ function juger({ images, textes }, B) {
       // comparé aussi au joueur de la dernière image DE JEU : un changement fait pendant un arrêt compte à la reprise
       if (B.enJeu !== undefined && m.actif && (m.actif !== B.enJeu || m.actif !== B.actif)) {
         const retour = m.actif === B.enJeu;
-        B.changements++; B.attente.push({ id: m.actif, i, quoi: 'changements', retour });
+        const sorte = i - B.peseA <= 2 ? 'provoques' : 'naturels';   // le moteur répond à l'image du toucher, ou à la suivante
+        B.changements++; B[sorte]++; B.attente.push({ id: m.actif, i, quoi: 'changements', sorte, retour });
         if (retour) B.retours++; else if (m.actif === B.actif) B.enArret++;
       }
       if (m.actif) B.enJeu = m.actif;
@@ -125,16 +133,17 @@ function juger({ images, textes }, B) {
     if (m.pres) { B.pres++; if (fautes.length) B.presFautes++; }
   }
 }
-const assez = B => Math.min(...['prises', 'passes', 'changements'].map(k => B[k] - B.attente.filter(a => a.quoi === k).length)) >= ASSEZ;
+const assez = B => Math.min(...['prises', 'passes', 'changements'].map(k => B[k] - B.attente.filter(a => a.quoi === k).length)) >= ASSEZ && B.naturels - B.attente.filter(a => a.sorte === 'naturels').length >= NATURELS;
 function conclure(ou, B) {
   const part = (a, t) => (t ? a / t : 0), pc = x => `${Math.round(100 * x)} %`;
   // ce qui attendait encore son nom quand l'essai s'arrête (moins de `DELAI` images avant la fin) n'est pas jugé
-  for (const a of B.attente) B[a.quoi]--;
+  for (const a of B.attente) retirer(B, a);
   B.attente = [];
   informer(`${ou} : les images`, `${B.n} ; un nom posé dans ${B.avecNom}, près d'un filet dans ${B.pres} ; ${B.arrets} à l'arrêt ou en reprise`);
   informer(`${ou} : les noms manqués, en ${DELAI} images`, `${B.manques.length}, dont ${B.sansPlace} sans place libre${B.manques.length ? ` : ${B.manques.join(' ; ')}` : ''} ; ${B.coupes} coupés par un sifflet, non comptés`);
   informer(`${ou} : les changements faits pendant un arrêt, comptés`, `${B.enArret} ; ${B.retours} retours au même joueur`);
-  exiger(`${ou} : au moins ${ASSEZ} prises, ${ASSEZ} passes reçues et ${ASSEZ} changements jugés`, assez(B), `${B.prises}, ${B.passes}, ${B.changements} en ${B.duree} s`);
+  informer(`${ou} : les changements, naturels et provoqués`, `naturels ${B.naturelsNommes} sur ${B.naturels} ; provoqués ${B.provoquesNommes} sur ${B.provoques}, en ${B.touchers} touchers sur « Changer »`);
+  exiger(`${ou} : au moins ${ASSEZ} prises, ${ASSEZ} passes reçues et ${ASSEZ} changements jugés, dont ${NATURELS} naturels`, assez(B), `${B.prises}, ${B.passes}, ${B.changements} en ${B.duree} s`);
   exiger(`${ou} : à la prise, le nom de celui qui la prend (au moins ${pc(PART)})`, B.prises > 0 && part(B.prisesNommees, B.prises) >= PART, `${B.prisesNommees} sur ${B.prises}`);
   exiger(`${ou} : à la passe reçue, le nom de celui qui la reçoit (au moins ${pc(PART)})`, B.passes > 0 && part(B.passesNommees, B.passes) >= PART, `${B.passesNommees} sur ${B.passes}`);
   exiger(`${ou} : ton joueur change, son nom (au moins ${pc(PART)})`, B.changements > 0 && part(B.changementsNommees, B.changements) >= PART, `${B.changementsNommees} sur ${B.changements}`);
@@ -151,11 +160,17 @@ function conclure(ou, B) {
 async function jouer(viewport, camera, ou, duree, prefixe) {
   const { ctx, p } = await ouvrir(viewport, camera);
   const B = bilanNeuf(), t0 = Date.now();
-  let vu = 0, vuPres = 0;
+  const cdp = await ctx.newCDPSession(p), doigt = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  let vu = 0, vuPres = 0, prochain = t0 + TOUCHER;
   while (Date.now() - t0 < duree || (!assez(B) && Date.now() - t0 < LIMITE)) {
     await p.waitForTimeout(400);
     const l = await lire(p); juger(l, B);
     const der = l.images[l.images.length - 1];
+    if (Date.now() >= prochain) {   // l'heure seule décide, jamais un nom manqué
+      while (prochain <= Date.now()) prochain += TOUCHER;
+      const r = der && der.actif && der.actif !== der.porteurId && !der.arret && !der.reprise && await p.locator('.sg-rond-changer').boundingBox();
+      if (r) { B.touchers++; await doigt('touchStart', [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }]); await p.waitForTimeout(80); await doigt('touchEnd', []); }
+    }
     if (DOSSIER && der && der.noms && der.noms.length && !der.arret) {
       // la capture ne se garde que si un nom est encore là juste après (la machine lente : il peut être parti pendant la photo)
       const quoi = der.pres && !vuPres ? 'filet' : !vu ? 'nom' : null;
@@ -181,6 +196,9 @@ function casFabriques() {
     juger({ textes: [], images: [...Array.from({ length: 19 }, (_, k) => jeu(`J${k}`, true)).flat(), ...[1, 2].flatMap(k => [...jeu(`X${k}`, true), ...arret('Y'), ...jeu(apres === 'même' ? `X${k}` : 'Y', nomme)])] }, B);
     return { retours: B.retours, vus: B.changementsNommees, sur: B.changements, vert: B.changementsNommees / B.changements >= PART };
   };
+  const P = bilanNeuf(), pese = (actif, nomme) => jeu(actif, nomme).map((m, k) => ({ ...m, gestes: k < 5 ? ['changer'] : [] }));
+  juger({ textes: [], images: [...jeu('A', true), ...pese('B', false), ...pese('B', true), ...jeu('C', true)] }, P);
+  exiger('fabriqué : un toucher compte s\'il change le joueur, nom tu compris ; sinon non', P.provoques === 1 && !P.provoquesNommes && P.naturels === 1 && P.naturelsNommes === 1 && P.changements === 2, `provoqués ${P.provoquesNommes} sur ${P.provoques}, naturels ${P.naturelsNommes} sur ${P.naturels}`);
   const meme = match('même', false), tu = match('autre', false), dit = match('autre', true), dire = o => `${o.vus} sur ${o.sur}, ${o.retours} retours`;
   exiger('fabriqué : le même joueur avant et après l\'arrêt : compté, et signalé', meme.retours === 2 && meme.sur === 22, dire(meme));
   exiger('fabriqué : un autre joueur après l\'arrêt, son nom tu : il compte, rouge', !tu.retours && tu.sur === 22 && !tu.vert, dire(tu));
