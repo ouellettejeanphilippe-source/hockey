@@ -21,18 +21,20 @@ const COMMUNES = {
 const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const vers = (c, cible, k) => c.map((v, i) => Math.round(v + (cible[i] - v) * k));
 const lum = ([r, v, b]) => (0.3 * r + 0.59 * v + 0.11 * b) / 255;
-/* Une couleur de club en trois tons : l'ombre tire vers le bleu nuit, le clair vers le blanc ; un blanc s'ombre plus pâle. */
-const tons = h => { const c = rvb(h), l = lum(c); return [vers(c, l > 0.75 ? [96, 116, 170] : [16, 12, 44], l > 0.75 ? 0.42 : 0.38), c, vers(c, [255, 255, 255], l < 0.24 ? 0.3 : 0.22)]; };
+/* Une couleur de club en trois tons : l'ombre tire vers le bleu nuit, le clair vers le blanc ; un blanc s'ombre plus pâle. Un
+   chandail presque noir monte : l'encre du contour et les bras s'y perdaient. */
+const tons = h => { let c = rvb(h), l = lum(c); if (l < 0.2) { c = vers(c, [122, 134, 170], 0.3 * (1 - l / 0.2) + 0.06); l = lum(c); } return [vers(c, l > 0.75 ? [96, 116, 170] : [16, 12, 44], l > 0.75 ? 0.42 : 0.38), c, vers(c, [255, 255, 255], l < 0.24 ? 0.3 : 0.22)]; };
 /* La palette d'un club : quatre octets par numéro. `club` : { bg, epaule, casque, pantalon } en hexadécimal. */
 export function paletteLisse(club) {
   const p = new Uint8ClampedArray(128 * 4), met = (i, c, a = 255) => p.set([...c, a], i * 4);
   const ecart = Math.abs(lum(rvb(club.epaule)) - lum(rvb(club.bg)));
-  const bande = ecart > 0.12 ? club.epaule : lum(rvb(club.bg)) > 0.5 ? '#26304e' : '#f6f5f2';   // la bande se détache toujours du chandail
+  const bande = ecart > 0.18 ? club.epaule : lum(rvb(club.bg)) > 0.5 ? '#26304e' : '#f6f5f2';   // la bande se détache toujours du chandail
   const eq = { chandail: club.bg, bas: club.bg, blanc: bande, pantalon: club.pantalon, casque: club.casque, gant: club.casque, lisere: bande };
   MATIERES.forEach((m, i) => {
     const t = eq[m] ? tons(eq[m]) : COMMUNES[m].map(rvb);
     t.forEach((c, k) => { met(1 + i * 3 + k, c); met(1 + (i + MATIERES.length) * 3 + k, vers(c, [24, 24, 56], 0.44)); });   // la jambe du fond, enfoncée
   });
+  tons(club.casque).forEach((c, k) => met(1 + MATIERES.indexOf('event') * 3 + k, vers(c, [16, 12, 44], 0.45)));   // les évents : l'ombre du casque (noirs sur un casque jaune, on lisait des yeux)
   met(INDICES.encre, rvb(ENCRE)); met(INDICES.fonce, vers(rvb(club.bg), [16, 12, 44], 0.62));
   met(INDICES.traine[0], [150, 182, 220], 130); met(INDICES.traine[1], [200, 220, 244], 190);
   return p;
@@ -73,6 +75,7 @@ export function imageLisse(s, pose, now, pleineCharge) {
   const foulee = s.foulee ?? (temps - 0.5) / 8, depuis = t0 => (t0 ? now - t0 : (temps - 1) * 100);   // une reprise gardée sans ces temps : ceux de la pose
   const envers = (s.lat ?? 0) * main < -0.1, coule = v > 1 && s.vx * Math.cos(s.cap) + s.vy * Math.sin(s.cap) < -0.3 * v;
   const nom = (() => {
+    if (geste === 'freinage' && m.u !== null && a.frein && now - a.frein < 60) return envers ? 'revers' + Math.floor(m.u * 8) : 'foulee' + Math.floor(m.u * 16);   // un coup de frein d'une image ou deux ne fait pas sauter la foulée
     if (geste === 'patin' || geste.startsWith('virage')) {
       if (geste !== 'patin' && !temps) return 'virage' + cote(geste[6], main) + '2';   // il tourne sans pousser : la courbe tenue
       const u = m.u = tour(foulee + PHASE), huit = Math.floor(u * 8 + 0.5) % 8;
@@ -126,18 +129,20 @@ export function peintreLisse(images, pleineCharge) {
   const brouillon = toile(CASE, CASE), gb = brouillon.getContext('2d');
   function couche(im, P, n, devant) {
     const d = new ImageData(im.w, im.h);
-    let vide = true;
+    let x0 = im.w, x1 = -1, y0 = im.h, y1 = -1;   // le cadre de ce qu'on peint : les gants devant le bâton n'en sont qu'un coin
     for (let k = 0; k < im.px.length; k++) {
       const v = im.px[k]; if (!v || (devant && v < 128)) continue;
       const i = (v & 127) * 4, q = k * 4;
-      d.data[q] = P[i]; d.data[q + 1] = P[i + 1]; d.data[q + 2] = P[i + 2]; d.data[q + 3] = P[i + 3]; vide = false;
+      d.data[q] = P[i]; d.data[q + 1] = P[i + 1]; d.data[q + 2] = P[i + 2]; d.data[q + 3] = P[i + 3];
+      const x = k % im.w, y = (k - x) / im.w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
-    if (vide) return null;
-    gb.clearRect(0, 0, CASE, CASE); gb.putImageData(d, 1, 1);
-    const f = n / CASE, w = Math.ceil((im.w + 2) * f), h = Math.ceil((im.h + 2) * f), c = toile(w, h), g = c.getContext('2d');
+    if (x1 < 0) return null;
+    gb.clearRect(0, 0, CASE, CASE); gb.putImageData(d, 1 - x0, 1 - y0);
+    const f = n / CASE, w = Math.ceil((x1 - x0 + 3) * f), h = Math.ceil((y1 - y0 + 3) * f), c = toile(w, h), g = c.getContext('2d');
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(brouillon, 0, 0, w / f, h / f, 0, 0, w, h);
-    return c;
+    return { c, x: im.x + x0 - 1, y: im.y + y0 - 1 };
   }
   function teinte(eq, nom) {
     const cle = eq + nom; let t = teintes.get(cle);
@@ -179,7 +184,7 @@ export function peintreLisse(images, pleineCharge) {
       cx.fillStyle = 'rgba(8,20,48,.22)';
       cx.beginPath(); cx.ellipse(p.x, p.y, (couche ? 62 : 44) * f, (couche ? 26 : 13) * f, 0, 0, 2 * Math.PI); cx.fill();
       cx.imageSmoothingEnabled = true;
-      const poser = c => { cx.save(); cx.translate(p.x, p.y); cx.scale(sens, 1); cx.drawImage(c, (im.x - 1 - APPUI[0]) * f, (im.y - 1 - APPUI[1]) * f, c.width * PAR_METRE * o.k / taille, c.height * PAR_METRE * o.k / taille); cx.restore(); };
+      const poser = ({ c, x, y }) => { cx.save(); cx.translate(p.x, p.y); cx.scale(sens, 1); cx.drawImage(c, (x - APPUI[0]) * f, (y - APPUI[1]) * f, c.width * PAR_METRE * o.k / taille, c.height * PAR_METRE * o.k / taille); cx.restore(); };
       poser(t.corps);
       if (im.gants) {
         // LE BÂTON : du gant du haut à celui du bas, puis jusqu'au talon ; la lame autour du point où le moteur tient la rondelle
@@ -197,7 +202,7 @@ export function peintreLisse(images, pleineCharge) {
     /* Un joueur assis au banc : le haut du corps, tourné vers la glace ; `p` : le bas du buste à l'écran. */
     buste(cx, eq, versLaGauche, p, k, dpr) {
       preparer(Math.round(PAR_METRE * k * dpr));
-      const nom = 'repos0-' + (versLaGauche ? 'O' : 'E'), im = images.get(nom), c = teinte(eq, nom).corps, f = PAR_METRE * k / CASE, haut = 0.56, g = PAR_METRE * k / taille;
+      const nom = 'repos0-' + (versLaGauche ? 'O' : 'E'), im = images.get(nom), { c } = teinte(eq, nom).corps, f = PAR_METRE * k / CASE, haut = 0.56, g = PAR_METRE * k / taille;
       cx.save(); cx.imageSmoothingEnabled = true;
       cx.drawImage(c, 0, 0, c.width, c.height * haut, p.x - im.w * f / 2, p.y - c.height * haut * g, c.width * g, c.height * haut * g);
       cx.restore();

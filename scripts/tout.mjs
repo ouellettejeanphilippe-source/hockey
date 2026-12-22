@@ -28,6 +28,8 @@ const RAPIDES = ['check_glace', 'check_arena_art', 'check_arena_props', 'check_c
   'check_brouillard', 'check_cible', 'check_series_pas', 'check_banque',
   // La sauvegarde au sifflet de Sur glace (19 déc. 2026), sept secondes.
   'check_glace_sauvegarde',
+  // Le dessin lisse de Sur glace (22 déc. 2026, un essai) : chaque geste a son image, le contact à l'instant du tir, Pixels d'office.
+  'check_glace_lisse',
   // Les arrêts jouables (V36, tranche 3, docs/refonte-v36-banque-de-cartes.md partie 11), une minute.
   'mesure_main',
   // Le bâton qui feinte le gardien (20 déc. 2026), l'échappée à l'humain simulé, six secondes.
