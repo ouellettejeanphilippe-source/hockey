@@ -1288,7 +1288,9 @@ function harponner(etat, s, ev) {
  * un arrêt de jeu, ni quand une passe s'en vient vers lui, ni sur une rondelle libre (le ramassage le fait) ; un appui sur le
  * harpon ou l'échec passe devant. L'IA n'en a pas : ses harpons restent les siens. Le bouton reste le vrai coup.
  */
-export const PETIT_HARPON = { repos: 2, chance: 0.5 };
+// `chance` 0,1 (22 déc. 2026, choisie par l'assistant, JP : « Pour cette fois, choisis à ma place ») : à 0,5, le petit harpon volait
+// 5,4 rondelles par match au fonceur, plus que son bouton (1,9) ; à 0,15, 1,6 ; à 0,1, 1,05, et le colleur n'en défend pas mieux.
+export const PETIT_HARPON = { repos: 2, chance: 0.1 };
 function petitHarpon(etat, s, ev) {
   if (s.petitRepos > 0 || s.auSol > 0 || s.elan > 0 || s.harpon > 0 || s.fige > 0 || etat.arret) return;
   const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;

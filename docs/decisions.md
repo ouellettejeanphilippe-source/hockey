@@ -5605,3 +5605,19 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 | patient | 4,63 ; 1,88 | 22,85 ; 8,05 | 4,63 | 6,10 ; 8,28 ; 2,03 |
 
 L'IA monte de 2 à 6-10 par match : pas absurde (la LNH en compte une vingtaine par club et par match de 60 min).
+## Sur glace : le petit harpon, le bâton du joueur que tu tiens y va de lui-même (22 déc. 2026, JP : *harponnage automatique en une main, sans trop abuser* ; sur carte : « Un petit harpon seul »)
+
+**Ce que JP a dit.** Après avoir joué, le 22 déc. : *harponnage automatique en une main, sans trop abuser*. Sur carte : « Un petit harpon seul » : un essai aux 2 secondes environ, moins efficace que le bouton, sans risque de punition ; le bouton Harpon reste le vrai coup.
+
+**Ce qu'on fait** (js/physique.js `PETIT_HARPON`, `petitHarpon`). Le joueur que tient un humain (ses entrées et le contrôle de son club ; à deux humains, les deux) tente de lui-même un coup de bâton quand la rondelle d'un porteur adverse passe dans son couloir de harpon (`HARPON.portee` sur `largeur`, devant lui) : un essai aux `repos` s (2), `chance` fois le harpon du bouton (`duelDeBaton` : sa Défense contre le Jeu du porteur ; la rondelle protégée, `PROTEGE.harpon` fois moins). Jamais de faute ni de trébuchement. Il ne fige pas le joueur, ne le ralentit pas, ne prend pas le repos du bouton ; un appui sur le harpon ou l'échec passe devant lui. Ni pendant un élan, une chute, un arrêt de jeu, ni quand une passe s'en vient vers lui, ni sur une rondelle libre. **Le porteur qui feinte le fait rater, sans figer** : la feinte garde sa valeur contre lui, sans le coût qu'elle a contre le bouton (le harponneur planté). L'IA n'en a pas : ses matchs à elle seule se rejouent pareils. L'évènement : `harpon` avec `main: 1` et `ok` (chaque essai) ; la pose Pixels reprend celle du harpon (`s.petit`), le son est le harpon à 40 % (`discret`), la vibration seulement s'il prend la rondelle.
+
+**Le réglage : choisi par l'assistant, par délégation** (JP, le 22 déc. : « Pour cette fois, choisis à ma place »). La consigne : la plus haute chance mesurée où, avec le colleur (le fonceur qui, sans la rondelle, ne fait que se coller au porteur) et le fonceur, il ajoute au plus 2 rondelles volées par match, ne fait gagner aucune punition de plus, garde les buts par club de 2 à 3 et reste nettement moins payant que le bouton. Mesuré, 60 matchs de vrais clubs par case, l'humain simulé contre l'IA (scripts : `mesure-petit`, hors dépôt) :
+
+| `chance` | fonceur : vols par match (dont petit) ; son bouton | fonceur : buts pour, contre ; punitions | colleur : vols (dont petit) | colleur : buts pour, contre ; punitions |
+|---|---|---|---|---|
+| sans (avant) | 6,78 (0) ; 2,03 | 2,83, 2,58 ; 1,20 | 6,28 (0) | 2,38, 2,53 ; 0,18 |
+| 0,5 | 12,03 (5,35) ; 1,93 | 2,93, 2,17 ; 0,88 | 12,37 (5,62) | 3,13, 2,22 ; 0,23 |
+| 0,15 | 8,18 (1,62) ; 1,83 | 3,10, 2,13 ; 0,75 | 8,07 (1,70) | 3,08, 2,68 ; 0,20 |
+| **0,1** | **7,73 (1,05)** ; 1,82 | 3,12, 2,15 ; 0,75 | **7,35 (0,82)** | 2,85, 2,58 ; 0,23 |
+
+**Retenu : `chance` 0,1.** À 0,5, le petit harpon volait plus que le bouton (5,4 contre 1,9 par match) et faisait du colleur une bonne défense (2,22 buts contre). À 0,15, il ajoute moins de 2 vols, mais en prend presque autant que le bouton du fonceur (1,6 contre 1,8) : pas nettement moins payant. À 0,1 : +0,95 vol par match au fonceur, +1,07 au colleur ; le petit harpon en prend 1,05, le bouton 1,82 ; le colleur n'encaisse pas moins (2,58 contre 2,53). Les punitions du joueur ne montent pas (le fonceur 1,20 → 0,75 : il presse moins le bouton, qui seul en donne ; le colleur 0,18 → 0,23, une punition en 60 matchs, du bruit). Les buts du fonceur, 2,83 → 3,12, sortent un peu de la cible : 0,5 donnait 2,93, la hausse ne suit pas la chance, c'est surtout le bruit de 60 matchs (environ ±0,2), à remesurer. **Si JP en veut plus ou moins : `PETIT_HARPON.chance`** (et `repos`, l'essai aux 2 s).

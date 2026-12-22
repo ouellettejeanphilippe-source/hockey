@@ -1522,10 +1522,10 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
     if (feinte) { plot.feinte = FEINTE.duree; plot.feinteCote = 1; }
     const v0 = Math.hypot(toi.vx, toi.vy);
     const ev = [...avancer(e, { toi: { x: dos ? 1 : 0, y: 0, tir: bouton } }, DT)];
-    const v1 = Math.hypot(toi.vx, toi.vy), fige = toi.fige > 0, repos = toi.harponRepos;
+    const v1 = Math.hypot(toi.vx, toi.vy), fige = toi.fige > 0, repos = toi.harponRepos, premier = ev.filter(x => x.type === 'harpon' && x.main === 1).length;
     ev.push(...jouer(e, { toi: { x: dos ? 1 : 0, y: 0 } }, 1.5));
     const petits = ev.filter(x => x.type === 'harpon' && x.main === 1 && x.qui === 'toi');
-    return { petits, ok: bouton ? ev.some(x => x.type === 'harpon' && !x.main && x.qui === 'toi') : petits.some(x => x.ok), ev, fige, v0, v1, repos, plot };
+    return { petits, premier, ok: bouton ? ev.some(x => x.type === 'harpon' && !x.main && x.qui === 'toi') : petits.some(x => x.ok), ev, fige, v0, v1, repos, plot };
   };
   let petit = 0, bouton = 0, essais = 0, plusDUn = 0, figes = 0, ralenti = 0, repos = 0, avecBouton = 0, feintes = 0, feinteRate = 0, chutes = 0, fautes = 0;
   for (let i = 0; i < N; i++) {
@@ -1533,7 +1533,7 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
     if (a.ok) petit++; if (b.ok) bouton++;
     if (a.petits.length) essais++; if (a.petits.length > 1) plusDUn++;
     if (a.fige) figes++; if (a.repos > 0) repos++;
-    if (b.petits.length) avecBouton++;
+    if (b.premier) avecBouton++;   // à l'image du bouton ; s'il a raté, le petit peut revenir ensuite (il ne prend pas son repos)
     if (c.petits.length) { feintes++; if (c.petits.every(x => !x.ok && x.mordu) && !c.fige) feinteRate++; }
     if (d.v1 < d.v0 - 0.5) ralenti++;
     if (d.plot.auSol > 0 || d.ev.some(x => x.type === 'punition' || x.type === 'tirpunition')) chutes++;
@@ -1541,7 +1541,7 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   }
   exiger('le petit harpon : sans bouton, le porteur adverse qui passe devant toi, ton bâton y va de lui-même, une fois aux deux secondes', essais === N && plusDUn === 0, `${essais} passages sur ${N} tentés, ${plusDUn} plus d'une fois en 1,5 s`);
   borne('… il prend la rondelle moins que le bouton : la part de ce que le bouton réussit sur le même passage', petit / Math.max(1, bouton), PETIT_HARPON.chance * 0.6, PETIT_HARPON.chance * 1.4, ` (${petit} contre ${bouton} sur ${N})`);
-  exiger('… sans te figer, sans te ralentir, sans prendre le repos du bouton, et ton bouton passe devant lui', figes === 0 && ralenti === 0 && repos === 0 && avecBouton === 0, `${figes} figés, ${ralenti} ralentis, ${repos} reposes pris, ${avecBouton} petits harpons le bouton pressé`);
+  exiger('… sans te figer, sans te ralentir, sans prendre le repos du bouton, et ton bouton passe devant lui', figes === 0 && ralenti === 0 && repos === 0 && avecBouton === 0, `${figes} figés, ${ralenti} ralentis, ${repos} reposes pris, ${avecBouton} petits harpons à l'image du bouton`);
   exiger('… jamais de faute : par-derrière, sur un porteur lancé, ni trébuchement ni punition', chutes === 0 && fautes === 0, `${chutes} chutes ou punitions sur ${N} par-derrière`);
   exiger('… et le porteur qui feinte le fait rater, sans te figer', feintes === N && feinteRate === N, `${feinteRate} ratés sur ${feintes} feintés`);
   // L'IA n'en a pas : le plot, collé devant toi qui portes la rondelle, ne la prend jamais de lui-même

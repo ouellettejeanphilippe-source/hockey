@@ -315,6 +315,7 @@ Une refonte au sens de `check_refonte` pour deux tranches seulement : les camér
 | `C94.ressort` (rad/s) | 7 | 4 à 9 | sous 4, elle traîne (le filet sort) ; au-delà de 9, les à-coups dépassent ceux d'aujourd'hui |
 | `REGARD.avance`, `max` (m) | 4, 7 | 2 à 6, 5 à 9 | trop, ton joueur passe sous le bord du bas |
 | `TELE.plongee` (rad) | 0,85 | 0,7 à 1,0 | au-delà, la bande d'en face cache le jeu |
+| `PETIT_HARPON.chance`, `repos` (le petit harpon, 22 déc. 2026, choisi par l'assistant par délégation de JP) | 0,1 ; 2 s | 0,1 à 0,15 ; 2 à 3 s | à 0,15, il vole presque autant que le bouton (1,6 contre 1,8 par match) ; à 0,5, plus (5,4), et le colleur devient une bonne défense |
 | les constantes moins arcade | au § 3.2 | à mesurer une par une | chacune avec sa borne dans `check_arcade` |
 
 ## 9. Les critères d'acceptation
