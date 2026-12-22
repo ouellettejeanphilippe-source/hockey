@@ -391,11 +391,6 @@ function decider(etat, s) {
     return { x: 0, y: 0, echec: pres };
   }
   if (porteur === s) { if (!(memo.dernierePossession > etat.t - 0.1)) memo.dernierePrise = etat.t; memo.dernierePossession = etat.t; }
-  // INSTALLÉ CHEZ EUX (le soutien) : depuis quand la rondelle est dans leur zone, portée par nous et pas disputée ; libre, ou notre
-  // porteur pressé à `SOUTIEN.dispute` m, elle l'est : les défenseurs qui tenaient la bleue reculent (tenue même disputée, la bleue
-  // faisait 2,4 échappées par match accordées à l'humain simulé au lieu de 1,55)
-  const aNous = porteur && porteur.equipe === eq && !surGlace(etat, autre(eq)).some(o => hyp(o.x - porteur.x, o.y - porteur.y) < SOUTIEN.dispute);
-  memo.installe = aNous && R.x * a > BLEUE ? (memo.installe ?? etat.t) : null;
 
   // LA MISE EN JEU : le centre presse autour de la chute, le bâton vers où il l'envoie ; les autres attendent.
   if (etat.mej) {
@@ -995,12 +990,11 @@ function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
 /*
  * LE SOUTIEN DU PORTEUR (21 déc. 2026 ; la revue au doigt, cinq matchs : le porteur chez eux avait 0,4 à 0,9 coéquipier dans la
  * zone, aucun démarqué 67 à 84 % du temps, et chaque hors-jeu sifflé avait un coéquipier de l'IA passé avant lui). Le porteur à `porteur` m dans
- * leur zone, un deuxième avant s'offre dans l'enclave (à `enclave` m du filet, à `large` m de l'axe, de l'autre côté) ; installés
- * chez eux depuis `installe` s (la rondelle portée, personne à `dispute` m du porteur), les défenseurs tiennent la bleue, `bleue` m
- * en dedans ; disputée, ils reculent. La rondelle entrée, les avants qui ne la
+ * leur zone, un deuxième avant s'offre dans l'enclave (à `enclave` m du filet, à `large` m de l'axe, de l'autre côté). (Les défenseurs qui tenaient la bleue offensive, installés chez eux,
+ * sont retirés : les échappées accordées à l'humain simulé montaient de 1,55 à 2,2 — JP, 21 déc. 2026.) La rondelle entrée, les avants qui ne la
  * portent pas vont `devant` m plus loin que le porteur au moins (ils restaient à la bleue : 8,4 m de la rouge en moyenne).
  */
-const SOUTIEN = { dispute: 2, porteur: 0, enclave: 7, large: 2.5, installe: 0.5, bleue: 1, devant: 3 };
+const SOUTIEN = { porteur: 0, enclave: 7, large: 2.5, devant: 3 };
 const LANCE = { marge: 1, couloir: 0.3 };   // l'ailier qui part en avance : à `marge` m de leur bleue, dans son couloir (part de la largeur)
 const OUVRIR = { rayon: 3.5, loin: 6, ligne: 3, libre: 0.35, reste: 0.3, filet: 4.5 };
 function souvrir(cible, tous, porteur, adv) {
@@ -1081,12 +1075,9 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   }
   // En deçà de la bleue tant que la rondelle n'y est pas : pas de hors-jeu.
   if (!enZone) { const lim = avantLaBleue(s, a, MARGE_BLEUE); if (u(cible.x) > lim) cible.x = a * lim; }
-  // LES DÉFENSEURS, installés chez eux (`memo.installe`, `SOUTIEN.installe` s), tiennent la bleue offensive (la revue au doigt :
-  // ils restaient 4 m derrière la rouge, retenus par l'adversaire qui traîne haut) ; sinon, et dès la rondelle perdue, ils restent
-  // du bon côté de l'adversaire qui traîne haut : celui du côté fort peut pincer de quelques mètres, l'autre reste le dernier homme.
-  const installe = memo.installe != null && etat.t - memo.installe >= SOUTIEN.installe;
-  if (s.poste === 'D' && installe) cible = { x: a * Math.max(u(cible.x), BLEUE + SOUTIEN.bleue), y: cible.y };
-  else if (s.poste === 'D') {
+  // LES DÉFENSEURS, même à l'attaque, restent du bon côté de l'adversaire qui traîne haut : celui du côté fort peut
+  // pincer de quelques mètres, l'autre reste le dernier homme.
+  if (s.poste === 'D') {
     const D = miens.filter(m => m.poste === 'D' && m !== porteur);
     const fort = D.slice().sort((p, q) => hyp(p.x - R.x, p.y - R.y) - hyp(q.x - R.x, q.y - R.y))[0] === s && D.length > 1;
     cible = duBonCote(cible, a, u, adv, fort ? strategieDe(etat, s.equipe).pince : 1, s);
