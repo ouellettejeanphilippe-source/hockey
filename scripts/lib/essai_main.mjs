@@ -3,6 +3,9 @@
  * par la porte de mesure du moteur (js/combat.js `ESSAI`), pour les deux clubs, sans toucher au jeu. `ESSAI_MAIN=<nom>` la pose dès
  * l'import : `NODE_OPTIONS=--import=./scripts/lib/essai_main.mjs` la fait suivre jusque dans les fils de scripts/mesure_run.mjs.
  *
+ * DEPUIS LE 22 DÉC. 2026, LA RÈGLE A EST AU JEU (js/combat.js `REGLE.COUVRIR`, `REGLE.PIGE_CIBLEE`) : `jeu` la mesure telle quelle ;
+ * toutes les autres partent de la règle d'avant (les deux réglages éteints), `base` comprise, et `couvrelegere` y rejoue A par le harnais.
+ *
  *   jp        à la fin d'un arrêt, les cartes de ta main qui ne s'y jouaient pas retournent sous le paquet, sauf deux que tu gardes
  *             (le robot garde celles qui se jouent au plus de moments) ;
  *   jpniveau  la même, les deux gardées de plus haut niveau (celle de scripts/mesure_revue_jouee.mjs, PR #662) ;
@@ -140,9 +143,11 @@ VARIANTES.couvrelegere = { arret: (M, x, refaire) => { if (!M._couvert) { couvri
 // A pour ton club seulement (`M.humain`) : séparer ce que la règle te donne de ce qu'elle donne à leur robot.
 VARIANTES.couvrelegerejoueur = { arret: (M, x, refaire) => { const moi = [M.humain]; if (!M._couvert) { couvrir(M, { legere: true, cotes: moi }); refaire(M.humain); } cibleLarge(M, x, refaire, moi); } };
 VARIANTES.couvrecible = { arret: (M, x, refaire) => { if (!M._couvert) { couvrir(M); refaire('A'); refaire('B'); } VARIANTES.cible.arret(M, x, refaire); } };
+VARIANTES.jeu = {};
 export function poser(nom) {
   const v = VARIANTES[nom];
   if (!v) throw new Error(`ESSAI_MAIN inconnue : ${nom} (${Object.keys(VARIANTES).join(', ')})`);
+  REGLE.COUVRIR = nom === 'jeu'; REGLE.PIGE_CIBLEE = nom === 'jeu';
   ESSAI.arret = v.arret || null; ESSAI.apres = v.apres || null;
 }
 if (process.env.ESSAI_MAIN) poser(process.env.ESSAI_MAIN);
