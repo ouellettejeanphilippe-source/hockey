@@ -149,6 +149,7 @@ async function ouvrirLeMatch(uneMain) {
   await clic('.sg-rideau [data-rideau]');
   await attendre(400);
   await pauser();
+  await clic('.sg-pause [data-pause="vue"][data-v="commandes"]');   // les commandes, d'une ligne de la pause (V41)
   const est = await p.evaluate(() => document.querySelector('[data-pause="mains"]').getAttribute('aria-pressed') === 'true');
   if (est !== uneMain) await clic('[data-pause="mains"]');
   await reprendre();

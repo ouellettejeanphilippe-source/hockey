@@ -101,8 +101,8 @@ if (PARTIES.includes('glace')) {
   const rideau = () => p.evaluate(() => { const r = document.querySelector('.sg-rideau:not([hidden]) [data-rideau]'); if (r) r.click(); return !!r; });
   await rideau(); await p.waitForTimeout(4000); await noter(p, 'glace-5-jeu', 'Sur glace · le jeu');
   await jsclic(p, '[data-sg="pause"]'); await p.waitForSelector('.sg-pause:not([hidden])');
-  const onglets = await p.evaluate(() => [...document.querySelectorAll('.sg-pause [data-onglet]')].map(o => o.dataset.onglet));
-  for (const o of onglets) { await jsclic(p, `.sg-pause [data-onglet="${o}"]`); await noter(p, `glace-6-pause-${o}`, `Sur glace · la pause, ${o}`); }
+  const onglets = await p.evaluate(() => [...new Set([...document.querySelectorAll('.sg-pause [data-pause="vue"]')].map(o => o.dataset.v))]);
+  for (const o of onglets) { await jsclic(p, `.sg-pause [data-pause="vue"][data-v="${o}"]`); await noter(p, `glace-6-pause-${o}`, `Sur glace · la pause, ${o}`); await jsclic(p, '.sg-pause [data-pause="retour"]'); }
   await jsclic(p, '[data-sg="pause"], .sg-pause [data-pause="reprendre"]').catch(() => {}); await p.waitForTimeout(400);
   if (await p.$('.sg-pause:not([hidden])')) await jsclic(p, '.sg-pause .btn.go').catch(() => {});
   let entracte = false;

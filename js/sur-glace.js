@@ -42,6 +42,7 @@ import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone } from './util.js';
 import { VERSION } from './version.js';
+import { uneHtml, vueHtml } from './une.js';
 import { franchiseDuCode, codeDeFranchise } from './franchises.js';
 import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
 
@@ -833,7 +834,7 @@ function voisin(dir, racine = el) {
 }
 function surToucheDuMenu(ev) {
   if (!el || ev.defaultPrevented) return;
-  // en pause, les flèches vont d'un bouton à l'autre, et tournent les onglets sur les onglets (Échap : js/pile.js reprend)
+  // en pause, les flèches vont d'un bouton à l'autre ; au sommaire, elles tournent les onglets (Échap : js/pile.js recule)
   if (etat) {
     const dirP = (pause || enfin) && { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' }[ev.key];
     if (!dirP) return;
@@ -931,7 +932,7 @@ async function commencerLeMatch() {
   // la jouent, et l'IA de chaque club tire et charge comme son club le faisait.
   e.equipes.A.strategie = choix.strategie || A.style.strategie; e.equipes.B.strategie = choix.strategieB || B.style.strategie;
   e.equipes.A.style = A.style; e.equipes.B.style = B.style;
-  suivi = nouveauSuivi(); onglet = 'match'; vuJoueurs = 'A';
+  suivi = nouveauSuivi(); vuJoueurs = 'A';
   await lireLesCotesDuMatch();
   if (!el) return;
   lancer(e);
@@ -943,7 +944,7 @@ async function reprendreLeMatch() {
   Object.assign(choix, g.reglages);
   ecrire(choix);
   if (!await habillerLesClubs()) return;
-  suivi = g.suivi || nouveauSuivi(); onglet = 'match'; vuJoueurs = 'A';
+  suivi = g.suivi || nouveauSuivi(); vuJoueurs = 'A';
   await lireLesCotesDuMatch();
   if (!el) return;
   lancer(degeler(g.etat, decisionIA), true);
@@ -997,7 +998,7 @@ function lancer(e, repris = false) {
       <button type="button" class="sg-rond sg-rond-tir" data-doigt="tir">Tir</button>
       <button type="button" class="sg-rond sg-rond-passe" data-doigt="passe">Passe</button>
     </div>
-    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="sg-feuille"></div></div>
+    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden></div>
     <div class="sg-rideau" hidden></div>
     <div class="sg-fin" hidden></div>`;
   canvas = el.querySelector('.sg-canvas');
@@ -1006,7 +1007,7 @@ function lancer(e, repris = false) {
     const b = ev.target.closest('[data-sg]');
     if (!b) return;
     const quoi = b.dataset.sg;
-    if (quoi === 'pause') basculerPause();
+    if (quoi === 'pause') { if (pause) reculerLaPause(); else basculerPause(); }   // en pause, seul js/pile.js la clique : Échap, le retour du téléphone
     else if (quoi === 'centre') { remise(etat, 'but'); trace = []; coupDeGlace('miseEnJeu'); }
     else if (quoi === 'vue') { vueEntiere = !vueEntiere; b.setAttribute('aria-pressed', String(vueEntiere)); }
   });
@@ -1033,40 +1034,77 @@ function basculerPause() {
   if (pause) {
     garderLeMatch(etat, reglagesDuMatch(), suivi);
     touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };   // une touche lâchée en pause ne reste pas tenue
-    onglet = etat.match ? onglet : 'commandes'; remplirLaPause();
+    vuePause = etat.match ? null : 'commandes'; remplirLaPause(true);
   }
   else dernier = performance.now();
 }
 /*
- * LA PAUSE EN CINQ ONGLETS (19 déc. 2026 ; JP : *un vrai menu avant, pendant et après match* ; la maquette
- * docs/maquettes/glace-menus.html) : le pointage en haut, puis Match (les stats des deux clubs, par période, l'avantage
- * numérique ; retirer le gardien), Joueurs (chacun son OV et son match : buts, passes, tirs, mises en échec, tirs bloqués,
- * temps de glace, ce que le moteur compte déjà), Trios (qui est sur la glace, les jambes de chacun), Stratégie (la tienne
- * se change en plein match), Commandes (au doigt, la vibration, le placement, ce que la glace fait) ; « Reprendre » sous
- * le pouce. Tous les onglets sont dans le DOM, un seul se voit. À l'entraînement, les commandes seulement.
+ * LA PAUSE, LA UNE (V41, 22 déc. 2026 ; JP : « Aussi, interfaces, tous modes, plus simples, a la nhl 26 » ; js/une.js). Les deux
+ * clubs et leur pointage, trois chiffres, six lignes, « Reprendre » dans la barre blanche. Une ligne ouvre un des cinq écrans
+ * que les cinq onglets du 19 décembre montraient : Le match (les stats, par période, l'auxiliaire), Joueurs, Trios, Stratégie,
+ * Commandes ; « Retirer le gardien » agit sur place. « Quitter », seul en haut, demande d'abord si le match n'est pas fini. À
+ * l'entraînement, les commandes seulement.
  */
-const ONGLETS = [['match', 'Match'], ['joueurs', 'Joueurs'], ['trios', 'Trios'], ['strategie', 'Stratégie'], ['commandes', 'Commandes']];
-let onglet = 'match', vuJoueurs = 'A';
+const VUES = { match: 'Le match', joueurs: 'Joueurs', trios: 'Trios', strategie: 'Stratégie', commandes: 'Commandes' };
+let vuePause = null;      // l'écran ouvert d'une ligne (`VUES`), 'quitter' (la question), ou rien : la une
+let onglet = 'sommaire', vuJoueurs = 'A';   // l'onglet du sommaire ; le club lu aux Joueurs
 const ORDRE_DES_POSTES = ['AG', 'C', 'AD', 'D'];
 const parLigne = (a, b) => (a.poste === 'D') - (b.poste === 'D') || a.ligne - b.ligne || ORDRE_DES_POSTES.indexOf(a.poste) - ORDRE_DES_POSTES.indexOf(b.poste);
 const ovDe = id => (cotesDuMatch[id] ? cotesDuMatch[id].ov : '—');
 const pastille = eq => `<i class="sg-pastille" style="--eq:${couleurs[eq].club || couleurs[eq].bg}"></i>`;
-function remplirLaPause() {
+const lOuvre = (v, valeur) => ({ mot: VUES[v], valeur, ouvre: true, attr: { pause: 'vue', v, focus: `vue-${v}` } });
+function laUneDeLaPause() {
+  const M = etat.match, eq = etat.humains[0], E = etat.equipes[eq], Gd = etat.gardiens.find(g => g.equipe === eq), deux = etat.humains.length > 1;
+  const clubs = ['A', 'B'].map(k => { const { club: c, saison } = choix[k]; return { band: ctxJeu.band(c, saison), logo: ctxJeu.logo(c, 112, saison), n: M.pointage[k], nom: noms[k] }; });
+  const commun = { titre: 'Pause', droite: motDuTemps(), clubs, barre: BARRE_DE_LA_PAUSE };
+  if (vuePause === 'quitter') return uneHtml({ ...commun, titre: 'Quitter ?', gauche: RETOUR,
+    phrase: lireLeMatch() ? 'Ton match est gardé. Tu le reprendras à l\'avant-match.' : 'Ce téléphone ne peut pas garder ton match : il sera perdu.',
+    lignes: [{ mot: 'Quitter le match', valeur: 'Retour au menu', attr: { pause: 'quitter', v: 'oui', focus: 'quitter-oui' } }] });
+  return uneHtml({ ...commun, gauche: QUITTER,
+    chiffres: [[M.tirs.A, 'Tirs', M.tirs.B], [M.echecs.A, 'Mises en échec', M.echecs.B], [M.mej.A, 'Mises en jeu gagnées', M.mej.B]],
+    lignes: [
+      lOuvre('match', 'Par période'), lOuvre('joueurs', 'Leurs chiffres'),
+      lOuvre('trios', `${E.enPoste.F + 1}${E.enPoste.F ? 'e' : 'er'} trio sur la glace`),
+      lOuvre('strategie', STRATEGIE_MOTS[E.strategie] ? STRATEGIE_MOTS[E.strategie][0] : ''),
+      deux ? { ...lOuvre('match', 'Les deux clubs'), mot: 'Gardiens', attr: { pause: 'vue', v: 'match', focus: 'gardiens' } }
+        : { mot: `${Gd.retire ? 'Remettre' : 'Retirer'} le gardien`, valeur: Gd.nom, attr: { pause: 'gardien', eq, focus: `gardien-${eq}` } },
+      lOuvre('commandes', TACTILE ? (uneMain() ? 'À une main' : 'Aux boutons') : `Caméra ${CAMERAS[nomDeCamera()].nom}`),
+    ] });
+}
+const RETOUR = { mot: 'Retour', retour: true, attr: { pause: 'retour', focus: 'retour' } };
+const QUITTER = { mot: 'Quitter', attr: { pause: 'quitter', focus: 'quitter' } };
+const BARRE_DE_LA_PAUSE = { mot: 'Reprendre', attr: { pause: 'reprendre', focus: 'reprendre' } };
+/* Où en est le match : « 2e, 8:42 ». */
+function motDuTemps() {
+  const M = etat.match;
+  return M.fusillade ? 'Tirs de barrage' : `${M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`}, ${horloge(M.reste)}`;
+}
+const CORPS_DES_VUES = { match: ongletMatch, joueurs: ongletJoueurs, trios: ongletTrios, strategie: ongletStrategie, commandes: ongletCommandes };
+/* La pause se refait : le focus et le défilement restent où ils étaient ; `neuf` : un écran s'ouvre, `vers` y reçoit le focus. */
+function remplirLaPause(neuf = false, vers = 'reprendre') {
   ficheMatch = null;   // la feuille se refait : une fiche ouverte se referme
-  const F = el.querySelector('.sg-pause .sg-feuille'), M = etat.match;
-  const garde = el.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
-  const onglets = M ? ONGLETS : ONGLETS.filter(([k]) => k === 'commandes');
-  const tete = M ? `<div class="sg-pause-score">${['A', 'B'].map(eq => `<span class="sg-pause-eq" style="--eq:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}">${esc(etat.equipes[eq].tag)}<b>${M.pointage[eq]}</b></span>`).join('')}<span class="sg-pause-temps">${M.fusillade ? 'Tirs de barrage' : horloge(M.reste)}<small>${M.fusillade ? '' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`}</small></span></div>` : '<h2 class="sg-pause-titre">Pause</h2>';
-  const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="sg-p-${k}" aria-labelledby="sg-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
-  F.innerHTML = `${tete}
-    <div class="sg-onglets" role="tablist">${onglets.map(([k, mot]) => `<button type="button" role="tab" id="sg-o-${k}" class="sg-onglet" data-onglet="${k}" data-focus="o-${k}" aria-selected="${k === onglet}" aria-controls="sg-p-${k}">${mot}</button>`).join('')}</div>
-    <div class="sg-corps">
-      ${M ? panneau('match', ongletMatch()) + panneau('joueurs', ongletJoueurs()) + panneau('trios', ongletTrios()) + panneau('strategie', ongletStrategie()) : ''}
-      ${panneau('commandes', ongletCommandes())}
-    </div>
-    <div class="sg-pause-bas"><button type="button" class="btn" data-pause="quitter" data-focus="quitter">Quitter</button><button type="button" class="btn go" data-pause="reprendre" data-focus="reprendre">Reprendre</button></div>`;
-  const f = (garde && F.querySelector(`[data-focus="${garde}"]`)) || F.querySelector('[data-pause="reprendre"]');
+  const P = el.querySelector('.sg-pause'), M = etat.match, avant = P.querySelector('.une-corps');
+  const garde = !neuf && P.contains(document.activeElement) ? document.activeElement.dataset.focus : null, y = !neuf && avant ? avant.scrollTop : 0;
+  P.innerHTML = CORPS_DES_VUES[vuePause]
+    ? vueHtml({ gauche: M ? RETOUR : QUITTER, titre: VUES[vuePause], droite: M ? motDuTemps() : 'Pause', corps: CORPS_DES_VUES[vuePause](), barre: BARRE_DE_LA_PAUSE })
+    : laUneDeLaPause();
+  if (y) P.querySelector('.une-corps').scrollTop = y;
+  const f = (garde && P.querySelector(`[data-focus="${garde}"]`)) || P.querySelector(`[data-focus="${vers}"]`) || P.querySelector('[data-pause="reprendre"]');
   if (f) f.focus({ preventScroll: true });
+}
+function ouvrirLaVue(v) { vuePause = v; remplirLaPause(true, 'retour'); }
+/* Un pas en arrière (Retour, B, Échap) : la fiche, l'écran, puis la pause elle-même. */
+function reculerLaPause() {
+  if (ficheMatch) { toucherUneFiche({ dataset: {} }, feuille()); return; }
+  if (!vuePause || !etat.match) { basculerPause(); return; }
+  const v = vuePause;
+  vuePause = null; remplirLaPause(true, v === 'quitter' ? 'quitter' : `vue-${v}`);
+}
+/* LB et RB : l'écran d'avant, le suivant, la une comprise. */
+function tournerLaVue(sens) {
+  if (!etat.match) return;
+  const L = [null, ...Object.keys(VUES)], i = Math.max(0, L.indexOf(vuePause));
+  vuePause = L[(i + sens + L.length) % L.length]; remplirLaPause(true, vuePause ? 'retour' : 'reprendre');
 }
 const feuille = () => el.querySelector(enfin ? '.sg-fin' : '.sg-pause');
 function montrerLOnglet(k) {
@@ -1077,7 +1115,7 @@ function montrerLOnglet(k) {
 /* MATCH : les stats des deux clubs côte à côte, l'avantage numérique, les buts et les tirs par période. */
 function ongletMatch() {
   return `<table class="sg-cmp"><tbody>${lignesDeStats()}</tbody></table>${tableauDesPeriodes()}
-    ${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq), aux = etat.equipes[eq].auxiliaire, de = etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''; return `<button type="button" class="btn sg-pause-l" data-pause="gardien" data-eq="${eq}" data-focus="gardien-${eq}">${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${de}</button>${aux ? `<button type="button" class="btn sg-pause-l" data-pause="releve" data-eq="${eq}" data-focus="releve-${eq}">${esc(aux.nom)} au filet${de}</button>` : ''}`; }).join('')}`;
+    ${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq), aux = etat.equipes[eq].auxiliaire, deux = etat.humains.length > 1, de = deux ? ` · ${esc(etat.equipes[eq].tag)}` : ''; return `${deux ? `<button type="button" class="btn sg-pause-l" data-pause="gardien" data-eq="${eq}" data-focus="gardien-${eq}">${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${de}</button>` : ''}${aux ? `<button type="button" class="btn sg-pause-l" data-pause="releve" data-eq="${eq}" data-focus="releve-${eq}">${esc(aux.nom)} au filet${de}</button>` : ''}`; }).join('')}`;
 }
 /* Les buts et les tirs de chaque club, période par période (les tirs comptés par l'écran, `suivi`). */
 function tableauDesPeriodes() {
@@ -1147,16 +1185,16 @@ function ongletCommandes() {
  */
 const auDoigtSeul = () => TACTILE && !document.body.classList.contains('manette');
 const MOT_DU_DOIGT = 'Au doigt, deux façons, à choisir ici ou à l\'avant-match. Aux boutons : le pouce posé sur la moitié gauche de l\'écran patine (là où il se pose, c\'est le centre) ; tiré à l\'envers, c\'est le frein. Passe passe la rondelle ; à la mise en jeu, Mise la prend à la chute, et le pouce dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier). Tir tenu charge le tir, le pouce choisit le coin ; sans la rondelle, c\'est le harpon. Échec : la mise en échec, sans la rondelle. Changer change de joueur ; avec la rondelle, Feinte feinte le gardien ; à l\'arrêt de jeu, Trio choisit le trio qui saute. À une main : le doigt posé patine, et le lever passe, tire vers leur filet, met en échec le porteur tout près ou change de joueur. Les gants tombés, martèle Passe. Lent, un adversaire collé, tourne-lui le dos : tu protèges la rondelle. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. ॥ en haut : la pause. Touche l\'écran pour passer la reprise d\'un but.';
-const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Avec la rondelle, change de direction : la lame part de ce côté avant ton corps, et un aller-retour vif de la direction feinte le gardien. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
+const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Avec la rondelle, change de direction : la lame part de ce côté avant ton corps, et un aller-retour vif de la direction feinte le gardien. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y changent d\'écran, B recule. A passe la reprise d\'un but.';
 function surLaPause(ev) {
-  const t = ev.target.closest('[data-onglet]');
-  if (t) { if (ficheMatch) toucherUneFiche({ dataset: {} }, feuille()); montrerLOnglet(t.dataset.onglet); return; }
   const b = ev.target.closest('[data-pause]');
   if (!b) return;
   const quoi = b.dataset.pause;
   if (quoi === 'fiche' || quoi === 'fiche-fermer') { toucherUneFiche(b, feuille()); return; }
   if (quoi === 'reprendre') basculerPause();
-  else if (quoi === 'quitter') fermerSurGlace();
+  else if (quoi === 'vue') ouvrirLaVue(b.dataset.v);
+  else if (quoi === 'retour') reculerLaPause();
+  else if (quoi === 'quitter') { if (etat.match && b.dataset.v !== 'oui') { vuePause = 'quitter'; remplirLaPause(true, 'reprendre'); } else fermerSurGlace(); }
   else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'dessin') { choix.lisse = !choix.lisse; ecrire(choix); chargerLeDessin().then(() => { if (pause) remplirLaPause(); }); remplirLaPause(); }
@@ -1217,9 +1255,9 @@ let cotesDuMatch = {};
 const ficheDuMatch = id => { const c = cotesDuMatch[id]; return c ? vueDeLaFiche({ nom: c.nom, poste: c.poste, club: noms[c.eq], fiche: c.fiche }, '<button type="button" class="btn go" data-pause="fiche-fermer" data-focus="fiche-fermer">Retour</button>') : ''; };
 const nomFiche = (id, nom) => (cotesDuMatch[id] ? `<button type="button" class="sg-nom-fiche" data-pause="fiche" data-id="${esc(id)}" data-focus="f-${esc(id)}">${esc(nom)}</button>` : esc(nom));
 let ficheMatch = null, corpsAvantLaFiche = '';
-/* La fiche dans la pause ou au sommaire : elle prend la place des onglets ; « Retour » les rend tels qu'ils étaient. */
+/* La fiche dans la pause ou au sommaire : elle prend la place de ce qu'on lisait ; « Retour » le rend tel qu'il était. */
 function toucherUneFiche(b, F) {
-  const c = F.querySelector('.sg-corps');
+  const c = F.querySelector('.sg-corps, .une-corps');
   if (b.dataset.pause === 'fiche') { ficheMatch = b.dataset.id; corpsAvantLaFiche = c.innerHTML; c.innerHTML = ficheDuMatch(ficheMatch); }
   else { const id = ficheMatch; ficheMatch = null; c.innerHTML = corpsAvantLaFiche; const r = id && c.querySelector(`[data-id="${CSS.escape(id)}"]`); if (r) { r.focus({ preventScroll: true }); return; } }
   const f = c.querySelector('[data-focus="fiche-fermer"]');
@@ -1481,10 +1519,10 @@ function entrees() {
   return out;
 }
 /*
- * La pause à la manette, comme les menus d'un jeu de la LNH : la croix (ou le bâton) va au voisin, gauche-droite sur les
- * onglets les tourne, LB et RB aussi d'où qu'on soit, A choisit, B reprend.
+ * La pause et le sommaire à la manette, comme les menus d'un jeu de la LNH : la croix (ou le bâton) va au voisin, LB et RB changent
+ * d'écran d'où qu'on soit (au sommaire, d'onglet ; gauche-droite sur un onglet aussi), A choisit, B recule : l'écran, puis le jeu.
  */
-function menuPause(p, P = el.querySelector('.sg-pause'), surB = basculerPause) {
+function menuPause(p, P = el.querySelector('.sg-pause'), surB = reculerLaPause) {
   if (!p) return;
   const ax = (i, s) => (p.axes[i] || 0) * s > 0.5;
   const now = { haut: on(p, 12) || ax(1, -1), bas: on(p, 13) || ax(1, 1), gauche: on(p, 14) || ax(0, -1), droite: on(p, 15) || ax(0, 1), a: on(p, 0), b: on(p, 1), lb: on(p, 4), rb: on(p, 5) };
@@ -1493,7 +1531,7 @@ function menuPause(p, P = el.querySelector('.sg-pause'), surB = basculerPause) {
     if (!v || tenu[k]) continue;
     if (k === 'a') { if (ici) ici.click(); }
     else if (k === 'b') { if (surB) surB(); }
-    else if (k === 'lb' || k === 'rb') changerDOnglet(k === 'lb' ? -1 : 1);
+    else if (k === 'lb' || k === 'rb') (enfin ? changerDOnglet : tournerLaVue)(k === 'lb' ? -1 : 1);
     else if ((k === 'gauche' || k === 'droite') && ici && ici.dataset.onglet) changerDOnglet(k === 'gauche' ? -1 : 1);
     else voisin(k, P);
   }

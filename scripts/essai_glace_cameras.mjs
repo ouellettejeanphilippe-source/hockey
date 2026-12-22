@@ -61,7 +61,7 @@ for (const [nv, opts] of Object.entries(VUES)) {
     // la pause dit la caméra qu'on voit
     await p.evaluate(() => document.querySelector('.sg-haut [data-sg="pause"]').click());
     await p.waitForTimeout(300);
-    await p.evaluate(() => { const o = document.querySelector('.sg-pause [data-onglet="commandes"]'); if (o) o.click(); });
+    await p.evaluate(() => { const o = document.querySelector('.sg-pause [data-pause="vue"][data-v="commandes"]'); if (o) o.click(); });
     const mot = await p.evaluate(() => { const x = document.querySelector('.sg-pause [data-pause="camera"]'); return x ? x.textContent : ''; });
     const attendu = { 94: 'La 94', large: 'La large', tele: 'La télé' }[cam];
     exiger(`${nom} : la pause dit « ${attendu} »`, mot.includes(attendu), mot.trim().slice(0, 60));

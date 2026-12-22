@@ -4,7 +4,7 @@
  * Niedermayer) :
  *
  *   8. la pause parle au doigt : aucune touche du clavier ni de la manette (« (V) », « Y (« Trio ») », Espace, LB…) ;
- *   9. deux noms pareils se distinguent : dans chaque onglet de la pause, aucun nom écrit deux fois pour deux joueurs ;
+ *   9. deux noms pareils se distinguent : dans chaque écran de la pause, aucun nom écrit deux fois pour deux joueurs ;
  *  10. le bâton est au pixel, comme le dessin : aucun trait vectoriel (le `stroke` noir arrondi), des pixels du manche.
  *
  *   node scripts/essai_glace_feuille.mjs http://localhost:8000 [dossier]     (une minute ; Playwright ; `CHROMIUM` : un autre)
@@ -60,18 +60,18 @@ if (DOSSIER) {
   await p.screenshot({ path: `${DOSSIER}/baton-centre.png`, clip: { x: 95, y: 280, width: 200, height: 200 } });
 }
 
-// la pause : chaque onglet, son texte et ses noms ; « Ce que la glace fait » ouvert
+// la pause : la une, puis chaque écran qu'une ligne ouvre (V41), son texte et ses noms ; « Ce que la glace fait » ouvert
 await p.evaluate(() => document.querySelector('[data-sg="pause"]').click());
 await p.waitForSelector('.sg-pause:not([hidden])', { timeout: 10000 });
-const onglets = await p.evaluate(() => [...document.querySelectorAll('.sg-pause [data-onglet]')].map(o => o.dataset.onglet));
+const onglets = ['une', ...await p.evaluate(() => [...new Set([...document.querySelectorAll('.sg-pause [data-pause="vue"]')].map(o => o.dataset.v))])];
 const lus = [];
 for (const o of onglets) {
-  await p.evaluate(k => document.querySelector(`.sg-pause [data-onglet="${k}"]`).click(), o);
+  if (o !== 'une') await p.evaluate(k => document.querySelector(`.sg-pause [data-pause="vue"][data-v="${k}"]`).click(), o);
   await p.waitForTimeout(150);
   await p.evaluate(() => { const r = document.querySelector('.sg-pause [data-pause="regles"]'); if (r && r.getAttribute('aria-expanded') === 'false') r.click(); });
   await p.waitForTimeout(100);
   lus.push(await p.evaluate(k => {
-    const F = document.querySelector(`.sg-pause #sg-p-${k}`) || document.querySelector('.sg-pause .sg-feuille');
+    const F = document.querySelector('.sg-pause .une');
     // les noms d'une liste de joueurs : le premier gras de chaque joueur (une ligne de tableau, un joueur d'un trio)
     const noms = [...F.querySelectorAll('.sg-trio-j b, tbody tr td:first-child, .sg-j-nom')].map(n => n.textContent.trim()).filter(Boolean);
     // le texte, sans les en-têtes de colonnes (B, A, T : buts, aides, tirs)
@@ -79,10 +79,12 @@ for (const o of onglets) {
     return { k, texte: sans.textContent, noms };
   }, o));
   if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/pause-${o}.png` });
+  if (o !== 'une') await p.evaluate(() => document.querySelector('.sg-pause [data-pause="retour"]').click());
 }
 await ctx.close();
 await b.close();
 
+exiger('8. la pause et ses cinq écrans se lisent', lus.length === 6, onglets.join(', '));
 for (const { k, texte } of lus) {
   const m = texte.replace(/\s+/g, ' ').match(new RegExp(`.{0,40}(?:${TOUCHES.source}).{0,20}`, 'u'));
   exiger(`8. la pause (« ${k} ») parle au doigt`, !m, m ? `« ${m[0].replace(/\s+/g, ' ')} »` : '');
