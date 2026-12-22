@@ -53,6 +53,11 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **La revue jouée (21 déc., 390 × 844, deux matchs rapides et un tournoi), les bogues** : le tour qui finit dit le bon camp, la bataille armée ne peint plus les tuiles « en jeu », « 1 lancer », « FRAPPÉ ! » au lieu de « ÉCHEC ! », « Continuer » de la feuille à 44 px, le repêchage sans nom ni bandeau coupé, « Finir mon tour » ne finit que le tien — `essai_revue_table`. Le compteur « Tour 3 / 14 » était juste (le deuxième tour avait été fini d'un toucher).
 - [x] **La revue jouée, lire le jeu** (aucune règle ne change) : le dé se décompose des deux côtés (« dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 »), une égalité dit à qui elle va, un 1 naturel le dit ; le tour adverse dit chaque geste (« McNab manque Lafleur : 9 contre 10 ») ; le visiteur cerné de tirets quand les deux clubs se ressemblent, « a joué » marqué d'un ✓, la rondelle à 11 px ; le hub du tournoi dit l'enjeu et un rapport d'éclaireur ; le bilan, ton parcours en une phrase ; « Jouer un match rapide » en tête de Nouvelle partie — `essai_revue_table` (16 vérifications).
 - [ ] Le tournoi fini offre encore « Continuer » au menu : la cause est `resumePartie` (js/game.js), laissé à l'agent qui y corrige les parties fantômes.
+- **Les quatre réponses de JP après la revue** (21 déc., sur carte ; docs/decisions.md, « quatre réponses de JP ») :
+  - [x] **La pièce reste ouverte** : patiner une autre pièce ne ferme plus la première, un geste d'action d'une autre la ferme ; la tuile, la ligne, les règles suivent ; l'IA ne joue pas autrement — `check_tour`, `essai_tour`.
+  - [ ] **Éclair par défaut au tournoi**, Complet au choix et gardé ; le classement, les séries et le fil tiennent ; la durée d'un Éclair en touchers.
+  - [ ] **Les lancers : trois réglages, 14 tours gardés** ; remesuré par niveau, Recrue comprise, et avec un robot côté humain.
+  - [ ] **Une récompense parmi trois entre deux matchs** (le fil V38 repris de `claude/v38-fil-code`) : la maquette de l'écran du choix et ce que fait l'adversaire, d'abord.
 
 ## Refonte · V36, la banque de cartes (JP, 18 déc. : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*)
 
