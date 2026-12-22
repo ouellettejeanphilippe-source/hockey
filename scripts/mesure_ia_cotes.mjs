@@ -45,7 +45,11 @@ const neutre = club => ({ ...club, patineurs: club.patineurs.map(s => ({ ...s, p
 const fixe = (club, d) => ({ ...club, patineurs: club.patineurs.map(s => ({ ...s, p: { ...s.p, cotes: { ...s.p.cotes, defense: d } } })) });
 const trois = () => [[0, 0], [0, 0], [0, 0]];
 const vide = () => ({ matchs: 0, buts: { A: 0, B: 0 }, echappees: { A: 0, B: 0 }, enclave: { A: 0, B: 0 }, revenir: trois(), contenir: trois(), homme: trois(), clubs: [],
-  dernier: { temps: [0, 0, 0], ech: [0, 0, 0], enc: [0, 0, 0] }, retour: trois() });
+  dernier: { temps: [0, 0, 0], ech: [0, 0, 0], enc: [0, 0, 0] }, retour: trois(),
+  // L'ATTAQUE (le lot 5, PR attaque), par joueur de l'IA : le tireur par son Tir (pas de 1/10 s sur la glace, tirs, buts) ; le
+  // défenseur par son Jeu (pas sur la glace, ses tirs, et sa profondeur moyenne quand son club a la rondelle dans leur zone) ;
+  // la sortie de zone d'un défenseur qui a la rondelle dans la sienne, par son Jeu (réussie, tentée)
+  tireur: { temps: [0, 0, 0], tirs: [0, 0, 0], buts: [0, 0, 0] }, dOff: { temps: [0, 0, 0], tirs: [0, 0, 0], prof: [0, 0, 0], n: [0, 0, 0] }, sortie: trois() });
 
 let C;
 if (process.env.RELIRE) {
@@ -59,7 +63,8 @@ if (process.env.RELIRE) {
       for (const m of ['revenir', 'contenir', 'homme']) for (let t = 0; t < 3; t++) for (let j = 0; j < 2; j++) c[m][t][j] += v[m][t][j];
       c.clubs.push(...v.clubs);
       for (const m of ['temps', 'ech', 'enc']) for (let t = 0; t < 3; t++) c.dernier[m][t] += v.dernier[m][t];
-      for (let t = 0; t < 3; t++) for (let j = 0; j < 2; j++) c.retour[t][j] += v.retour[t][j];
+      for (let t = 0; t < 3; t++) for (let j = 0; j < 2; j++) { c.retour[t][j] += v.retour[t][j]; c.sortie[t][j] += v.sortie[t][j]; }
+      for (const [g, ks] of [['tireur', ['temps', 'tirs', 'buts']], ['dOff', ['temps', 'tirs', 'prof', 'n']]]) for (const q of ks) for (let t = 0; t < 3; t++) c[g][q][t] += v[g][q][t];
     }
   }
 } else {
@@ -110,19 +115,21 @@ function jouerUn(c, A, B, graine, humain) {
   const auDernier = (eq, m) => { const d = dernier(eq); if (d) c.dernier[m][tiers(vraie(d, 'defense'))]++; };
   // LE RETOUR À TEMPS (par joueur) : quand le porteur adverse passe notre bleue, chaque avant de l'IA est-il déjà entre lui et
   // notre filet ?
-  let avant = null;
+  let avant = null, sortie = null;
+  const estIA = s => s && s.id !== x.controles[s.equipe];
   let P = null, echappee = false, k = 0;
   while (!x.match.fini && k++ < 120 * 60 * 25) {
     const ev = avancer(x, robot ? robot(x, 'A') : {}, PAS);
     for (const v of ev) {
-      if (v.type === 'but' && v.equipe) { c.buts[v.equipe]++; butsC[v.equipe === 'A' ? 'B' : 'A']++; }
+      if (v.type === 'but' && v.equipe) { c.buts[v.equipe]++; butsC[v.equipe === 'A' ? 'B' : 'A']++; const m = qui(v.qui); if (estIA(m)) c.tireur.buts[tiers(vraie(m, 'tir'))]++; }
       if (v.type === 'tir' && !v.fond) {
         const t = qui(v.qui); if (!t) continue;
+        if (estIA(t)) { c.tireur.tirs[tiers(vraie(t, 'tir'))]++; if (t.poste === 'D') c.dOff.tirs[tiers(vraie(t, 'jeu'))]++; }
         const a = x.equipes[t.equipe].attaque, enclave = hyp(a * LIGNE_BUT - t.x, t.y) < 9 && Math.abs(t.y) < 4.5;
         const h = c.homme[tiers(vraie(t, 'tir'))]; h[1]++; if (enclave) { h[0]++; enclaveContre[t.equipe === 'A' ? 'B' : 'A']++; auDernier(t.equipe === 'A' ? 'B' : 'A', 'enc'); }
       }
       if (v.type === 'prise') { const t = qui(v.qui); if (t && (!P || P.eq !== t.equipe)) { P = { eq: t.equipe }; echappee = false; } }
-      if (['but', 'gel', 'horsjeu', 'degagement', 'vitre', 'punition', 'periode', 'fin', 'butRefuse'].includes(v.type)) P = null;
+      if (['but', 'gel', 'horsjeu', 'degagement', 'vitre', 'punition', 'periode', 'fin', 'butRefuse'].includes(v.type)) { P = null; sortie = null; }
     }
     if (!x.enJeu || x.mej || x.arret || x.match.ronde) continue;
     const R = x.rondelle, porteur = R.porteur ? qui(R.porteur) : null;
@@ -132,6 +139,20 @@ function jouerUn(c, A, B, graine, humain) {
         const adv = surGlace(x, P.eq === 'A' ? 'B' : 'A');
         if (!adv.some(o => o.x * a > porteur.x * a - 0.5) && Math.min(...adv.map(o => hyp(o.x - porteur.x, o.y - porteur.y))) > 3) { echappee = true; c.echappees[P.eq === 'A' ? 'B' : 'A']++; echC[P.eq === 'A' ? 'B' : 'A']++; auDernier(P.eq === 'A' ? 'B' : 'A', 'ech'); }
       }
+    }
+    // LA SORTIE : un défenseur de l'IA avec la rondelle dans sa zone ; réussie si elle passe sa bleue à son club, ratée si l'autre la prend
+    if (sortie) {
+      const a = x.equipes[sortie.eq].attaque;
+      if (porteur && porteur.equipe !== sortie.eq) { c.sortie[sortie.t][1]++; sortie = null; }
+      else if (R.x * a > -BLEUE && (porteur ? porteur.equipe === sortie.eq : R.dernier && R.dernier.equipe === sortie.eq)) { c.sortie[sortie.t][0]++; c.sortie[sortie.t][1]++; sortie = null; }
+    } else if (porteur && porteur.poste === 'D' && estIA(porteur) && porteur.x * x.equipes[porteur.equipe].attaque < -BLEUE) sortie = { eq: porteur.equipe, t: tiers(vraie(porteur, 'jeu')) };
+    if (k % 12 === 0) for (const s of x.patineurs) {
+      if (!s.surGlace || !estIA(s)) continue;
+      c.tireur.temps[tiers(vraie(s, 'tir'))]++;
+      if (s.poste !== 'D') continue;
+      const tj = tiers(vraie(s, 'jeu')), a = x.equipes[s.equipe].attaque;
+      c.dOff.temps[tj]++;
+      if (porteur && porteur.equipe === s.equipe && R.x * a > BLEUE) { c.dOff.prof[tj] += s.x * a; c.dOff.n[tj]++; }
     }
     if (porteur) {
       const eq = porteur.equipe === 'A' ? 'B' : 'A', a = x.equipes[eq].attaque, u = porteur.x * a;
@@ -176,6 +197,12 @@ for (const cas of CAS) {
   lig('le dernier défenseur : les échappées accordées par 10 min passées dernier (bas, milieu, haut)', c => dix(c, 'ech'));
   lig('le dernier défenseur : les tirs de l\'enclave accordés par 10 min passées dernier (bas, milieu, haut)', c => dix(c, 'enc'));
   lig('le retour à temps : un avant déjà entre le porteur et son filet quand le porteur passe la bleue, par tiers de SA Défense (bas, milieu, haut ; les cas)', c => c.retour.map(r => `${pc(r)} (${r[1]})`).join(', '));
+  const par10 = (n, pas) => (pas ? f1(n / (pas * 0.1 / 600)) : '-');
+  lig('le tireur, par tiers de SON Tir (≤ 8, 9 à 12, ≥ 13) : tirs ; buts, par 10 min sur la glace', c => [0, 1, 2].map(i => `${par10(c.tireur.tirs[i], c.tireur.temps[i])} ; ${par10(c.tireur.buts[i], c.tireur.temps[i])}`).join(' · '));
+  lig('le tireur : la part de ses tirs qui entrent (bas, milieu, haut)', c => [0, 1, 2].map(i => pc([c.tireur.buts[i], c.tireur.tirs[i]])).join(', '));
+  lig('le défenseur, par tiers de SON Jeu : ses tirs par 10 min sur la glace', c => [0, 1, 2].map(i => par10(c.dOff.tirs[i], c.dOff.temps[i])).join(', '));
+  lig('le défenseur : sa profondeur moyenne (m de la ligne rouge), son club en attaque dans leur zone', c => [0, 1, 2].map(i => (c.dOff.n[i] ? f1(c.dOff.prof[i] / c.dOff.n[i]) : '-')).join(', '));
+  lig('la sortie de zone du défenseur, par tiers de SON Jeu : réussie (les tentées)', c => c.sortie.map(r => `${pc(r)} (${r[1]})`).join(', '));
   // SYNTH : le club que l'IA lit à 4 (orig 0) et celui à 20 (orig 1) ; en neutres, les mêmes clubs à 10
   if (MODES.includes('synth')) for (const k of ['enclave', 'echappees', 'buts']) lig(`les clubs de l'IA, ${{ enclave: 'les tirs de l\'enclave accordés', echappees: 'les échappées accordées', buts: 'les buts accordés' }[k]} par match : le premier club (à 4 en synth), le second (à 20 en synth)`, c => [0, 1].map(o => { const l = c.clubs.filter(q => q.ia && q.orig === o); return l.length ? f1(l.reduce((t, q) => t + q[k], 0) / l.length) : '-'; }).join(' ; '));
   if (!K.every(c => c.clubs.some(q => q.ia))) continue;
