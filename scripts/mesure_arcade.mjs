@@ -139,6 +139,6 @@ if (!IA && HUMAIN === 'fonceur') {
 if (!IA && HUMAIN === 'patient') {
   borne('le soutien : tes coéquipiers dans leur zone, toi qui l\'y as depuis 1 s', zoneApres(1), 1.25, 4);
   borne('le soutien : … depuis 2 s', zoneApres(2), 1.6, 4);
-  borne('le soutien : les passes que tu fais recevoir dans l\'enclave, par match', m(T.A.recuesEnclave), 6.5, 14);
+  borne('le soutien : les passes que tu fais recevoir dans l\'enclave, par match', m(T.A.recuesEnclave), 6, 14);   // 7,6 à 8,1 sur 40 matchs, 6,5 sur les 10 par défaut
 }
 verdict(`Sur glace - moins arcade (${IA ? 'IA contre IA' : 'avec un joueur simulé'})`);
