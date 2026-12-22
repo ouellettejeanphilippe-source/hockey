@@ -5628,6 +5628,42 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
+## Sur glace : la passe menée là où il va, l'entrée de zone, l'aimant retiré (22 déc. 2026, JP sur son Android, 4.305.0 ou 4.307.0 ; les choix de l'assistant, par délégation)
+
+**Ce que JP a dit, tel quel.** L'exigence première : « Les passes doivent aller où le joueur va, pas où il est, c'est pour ça que ça marche juste quand on passe vers un joueur qui va dans la direction de la passe ». Avant elle : « Les passes se ramassent toujours dans le dos du joueur sauf si vers l'avant » et « Passer en zone offensive réussi jamais ». Puis : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Et, devant le choix de jeu que la cause demandait : « Pour cette fois, choisis à ma place » (l'option la plus proche de NHL 94 qui règle ses plaintes sans sortir des bornes).
+
+**Mesuré sur main d'abord.** Le robot cachait le défaut : il patinait son receveur droit sur la rondelle. Un vrai pouce, lui, pointe encore le receveur quand la passe part, puis le fait tourner et filer sur la ligne de la passe. Au pouce figé (pendant le vol, le bâton reste où il était ; `check_passe`, 24 matchs), **57 % des passes reçues l'étaient avec la rondelle derrière le corps** du receveur. Dans les scènes réglées, la visée seule :
+- en travers, **toutes** à plus de 0,5 m dans son dos ;
+- à contresens, 45 %.
+
+Trois causes :
+- la passe visait son **corps**, un mètre derrière la lame, menée à **80 %** de sa course, et sans compter la rondelle qui ralentit ;
+- la lame prenait à 2,3 m (`PASSE.tendue`), **de tous les côtés**, la passe qui lui était faite ;
+- tenu par toi, il tournait vers ton pouce.
+
+« Sauf si vers l'avant » s'explique : il patinait déjà dans ce sens.
+
+**Le choix (de l'assistant, par délégation), le plus proche de NHL 94.**
+- La passe va où il va : sur sa **palette**, là où elle sera quand la rondelle arrivera. La course est pleine, et le vol vrai : la rondelle perd `RONDELLE.pose` (15 %) en se posant, puis ralentit au frottement.
+- La rondelle ne passe pas à travers lui. Quand il s'éloigne de toi, la ligne droite vers sa palette traverse son corps. On rejoue le vol et l'on prend le premier point, du plus près de sa palette au plus loin, qu'elle atteint sans le toucher : plus devant (`PASSE.devants`) ou de côté, celui de son coup droit d'abord (`PASSE.cotes`).
+- La passe tendue se prend **devant lui** (`PASSE.devant`). Cela vaut pour la tienne seulement : l'IA reçoit comme avant. Sinon, les passes que l'IA reçoit dans l'enclave tombaient de 3,3 à 2,35 par match, sous la borne de 2,6.
+- Ton receveur, tant que ton pouce n'a pas bougé depuis la passe, **garde sa course et sa vitesse**, comme le joueur de NHL 94 qu'on ne dirige pas. Il pousse juste ce qu'il faut pour payer la glisse ; lent, un peu plus, sinon `patiner` ne pousse pas sous 0,1. Dès que tu bouges le pouce, tu le patines : la règle du 19 déc., *se tourner choisit le revers*, reste.
+- **L'entrée de zone** : la rondelle hors de leur zone et le receveur dehors, la passe ne le mène pas au-delà de leur bleue (`ENTREE.marge`). Ton receveur, s'il y arrivait avant elle, freine contre son élan. Cela ne vaut que si elle file vers leur zone : qui la voit s'éloigner la prend en deçà.
+
+Écartés :
+- rendre au moteur les jambes de ton receveur pendant tout le vol (essayé le 18 déc., retiré le 19) ;
+- garder sa course en accélérant : il dépassait le point visé, et les passes reçues tombaient de 65 à 51 %.
+
+**Le juge de l'entrée, changé en route (dit ici, et dans la PR).** `check_passe` jugeait d'abord la réussite des passes d'entrée de zone, avec un minimum de 0,7. La v5 l'a ratée : 0,689 sur 12 matchs. Sur 24 matchs, main faisait déjà 73 % et la v5 75 %, dans le bruit : la borne ne séparait pas main de la correction. Elle a été remplacée par la part **sifflée hors-jeu** : 12 % sur main pour 24 matchs, 16 % sur 20 matchs de la sonde, au plus 9 % après. C'est ce qui séparait. La réussite s'affiche toujours. Le juge n'existait pas sur main : aucune borne de main n'est desserrée. Mais la plainte « réussi jamais » n'est pas prouvée réglée par la réussite : elle l'est par les hors-jeu, et par les entrées que tu tiens toi-même.
+
+**L'aimant : essayé, puis retiré.** JP demandait « légèrement s'aimanter ». Un aimant a été codé (`AIMANT`) : la route de la rondelle courbait vers la palette, sans aller plus vite, plafonnée à 0,5 m par épisode, jamais sur un tir, un dégagement ni une mise au jeu. Il a été retiré de cette PR, pour deux raisons.
+- **Il ne se sentait pas.** Quand il agissait, une passe déviait de 1 cm en moyenne. Il changeait 0,4 % des prises : les prises existantes, à 1,9 et 2,3 m, font déjà l'essentiel.
+- **Il coûtait.** Sur 60 matchs, mêmes graines, avec le fonceur : l'IA recevait 2,50 passes par match dans l'enclave avec lui, 2,87 sans lui (la borne est 2,6). Ses passes réussies montaient à 89,3 % avec lui, 88,8 % sans (90,2 et 88,9 avec le profil `jp`).
+
+**La décision de JP : le geste du bâton.** JP a répondu « oui » au bâton qui va chercher la rondelle à la prise : c'est ce qu'il voulait par « s'aimanter ». À la prise, la rondelle glisse déjà jusqu'à la palette en environ 0,3 s (le ressort de la lame), mais le bâton dessiné ne va pas vers elle. Le geste se fera au dessin seulement, dans une PR à part, sans toucher au moteur.
+
+Les chiffres, sur 60 matchs (l'humain simulé, des robots : pas ce que JP vit au doigt), sont dans la PR.
+
 ## Les cartes sans numéro (22 déc. 2026, JP)
 
 JP, sur le « Nº 17 » d'une carte de Lafleur dont la photo montre le 10 : *L'enlever*, partout dans le jeu.
