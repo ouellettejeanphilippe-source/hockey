@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, PAS as PAS_MOTEUR } from './physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, TOUCHES_DU_DOIGT, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { ATLAS_FOULE, RONDELLE_PIXELS, grainDeGlace, paletteDeFoule } from './arena-art.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
@@ -591,7 +591,7 @@ function pasDuMatch() {
       ${bascule('horsjeu', 'Hors-jeu')}${bascule('degagement', 'Dégagement refusé')}${bascule('series', 'Séries', 'la prolongation à cinq, autant qu\'il en faut')}
       <button type="button" class="sg-reglage" data-sg="regles-accueil" data-focus="regles" aria-expanded="false"><span>Ce que la glace fait</span><i aria-hidden="true">›</i></button>
     </div>
-    <aside class="sg-regles sg-regles-accueil" hidden><ul>${reglesDeLaGlace().map(r => `<li>${esc(r)}</li>`).join('')}</ul></aside>
+    <aside class="sg-regles sg-regles-accueil" hidden><ul>${reglesDeLaGlace(auDoigtSeul() ? TOUCHES_DU_DOIGT : undefined).map(r => `<li>${esc(r)}</li>`).join('')}</ul></aside>
     <h3 class="sg-titre-u">Tes commandes</h3>
     <div class="sg-reglages">
       <div class="sg-reglage-l"><span>Au doigt</span>${pas_('uneMain', [[true, 'Une main'], [false, 'Boutons']], 'Au doigt')}</div>
@@ -744,13 +744,27 @@ async function club(cote) {
   const { saison, club: code } = choix[cote];
   const { al, tous, style, unites } = await alignementDuCote(cote);
   const patineurs = [];
-  const aligner = (p, poste, ligne) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), visage: p.id, badge: iconeDuBadge(p), poste, ligne, p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
+  const aligner = (p, poste, ligne) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), plein: p.n, visage: p.id, badge: iconeDuBadge(p), poste, ligne, p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
   al.trios.forEach((t, l) => t.forEach((p, i) => aligner(p, ['AG', 'C', 'AD'][i], l)));
   al.paires.forEach((t, l) => t.forEach(p => aligner(p, 'D', l)));
   const g = al.gardien, x = al.auxiliaire;
-  const gardien = q => ({ nom: nomCourt(q.n), visage: q.id, p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets }) });
+  const gardien = q => ({ nom: nomCourt(q.n), plein: q.n, visage: q.id, p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets }) });
   return { nom: ctxJeu.nom(code), tag: code, annee: parseInt(saison, 10) || null, patineurs, style, gardien: g ? gardien(g) : { nom: 'le gardien', p: parametresDuGardien() }, auxiliaire: x ? gardien(x) : null,
     unites: { an: unites.an.map(u => u.map(p => p.id)), dn: unites.dn.map(u => u.map(p => p.id)) } };
+}
+/*
+ * DEUX NOMS PAREILS SUR LA GLACE (la revue du 21 déc. 2026 : deux Anderson, deux Smith, deux Howe, qu'on ne distinguait ni à la
+ * pause ni au sommaire) : chacun prend l'initiale de son prénom (« J. Hughes », « L. Hughes »), dans les deux clubs à la fois.
+ */
+function sansHomonymes(...clubs) {
+  const tous = clubs.flatMap(c => [...c.patineurs, c.gardien, c.auxiliaire]).filter(q => q && q.plein);
+  const par = new Map();
+  for (const q of tous) par.set(q.nom, [...(par.get(q.nom) || []), q]);
+  for (const L of par.values()) {
+    if (L.length < 2 || new Set(L.map(q => q.plein)).size < 2) continue;
+    for (const q of L) { const prenom = String(q.plein).trim().split(/\s+/)[0]; q.nom = `${prenom[0]}. ${q.nom}`; }
+  }
+  return clubs;
 }
 
 /* Les chandails, les écussons et les noms des deux clubs de `choix` ; faux si l'écran s'est fermé entre-temps. */
@@ -779,6 +793,7 @@ async function habillerLesClubs() {
 async function commencerLeMatch() {
   effacerLeMatch();
   const A = await club('A'), B = await club('B');
+  sansHomonymes(A, B);
   if (!el || !await habillerLesClubs()) return;
   const e = nouveauMatch({
     graine: nouvelleGraine(), A, B, periode: choix.periode, humains: choix.deux ? ['A', 'B'] : ['A'], ia: decisionIA,
@@ -959,7 +974,7 @@ function ongletTrios() {
       ${etat.equipes[eq].lignes.F.map((_, l) => unite(`${l + 1}${l ? 'e' : 'er'} trio`, S.filter(s => s.poste !== 'D' && s.ligne === l).sort(parLigne))).join('')}
       ${etat.equipes[eq].lignes.D.map((_, l) => unite(`${l + 1}${l ? 'e' : 're'} paire`, S.filter(s => s.poste === 'D' && s.ligne === l))).join('')}`;
   };
-  return `${etat.humains.map(club).join('')}<p class="sg-dit">En vert, ceux qui sont sur la glace ; touche un joueur, sa fiche. Les trios se changent à l'avant-match ; à l'arrêt de jeu, Y (« Trio ») choisit celui qui saute.</p>`;
+  return `${etat.humains.map(club).join('')}<p class="sg-dit">En vert, ceux qui sont sur la glace ; touche un joueur, sa fiche. Les trios se changent à l'avant-match ; à l'arrêt de jeu, ${auDoigtSeul() ? 'le bouton Trio' : 'Y ou E (« Trio »)'} choisit celui qui saute.</p>`;
 }
 /* STRATÉGIE : la tienne se change en plein match (`STRATEGIES`, js/glace-ia.js) ; la leur se lit. */
 function ongletStrategie() {
@@ -972,7 +987,7 @@ function ongletStrategie() {
   return ['A', 'B'].map(club).join('');
 }
 /* COMMANDES : la caméra et son sens, au doigt (à une main ou aux boutons), la vibration, le placement, ce que la glace fait. */
-const MOTS_CAMERA = { 94: 'Rapprochée, elle regarde où ton club attaque', large: 'Toute la largeur, presque toute la glace', tele: 'La glace couchée, vue de côté' };
+const MOTS_CAMERA = { 94: 'Rapprochée, elle regarde où ton club attaque', large: 'Elle suit ton joueur autant que la rondelle', tele: 'La glace couchée, vue de côté' };
 /* Les caméras que cet écran offre : La télé seulement quand il est couché (JP, 20 déc. 2026). */
 const camerasOffertes = () => Object.keys(CAMERAS).filter(k => cameraPour(k, vue()) === k);
 function ongletCommandes() {
@@ -982,14 +997,20 @@ function ongletCommandes() {
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" aria-pressed="${uneMain()}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="vibration" data-focus="vibration" aria-checked="${!!choix.vibration}"><span>Vibration<small>la manette ou le téléphone</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
-      <button type="button" class="sg-reglage" role="switch" data-pause="placement" data-focus="placement" aria-checked="${voirPlacement}"><span>Voir le placement<small>les zones et les lignes de chaque club (V)</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
+      <button type="button" class="sg-reglage" role="switch" data-pause="placement" data-focus="placement" aria-checked="${voirPlacement}"><span>Voir le placement<small>les zones et les lignes de chaque club${auDoigtSeul() ? '' : ' (V)'}</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="regles" data-focus="regles" aria-expanded="false"><span>Ce que la glace fait</span><i aria-hidden="true">›</i></button>
     </div>
     <aside class="sg-regles" hidden>
-      <ul>${reglesDeLaGlace().map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-      <p class="sg-regles-mot">${MOT_DES_COMMANDES}</p>
+      <ul>${reglesDeLaGlace(auDoigtSeul() ? TOUCHES_DU_DOIGT : undefined).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      <p class="sg-regles-mot">${auDoigtSeul() ? MOT_DU_DOIGT : MOT_DES_COMMANDES}</p>
     </aside>`;
 }
+/*
+ * AU TÉLÉPHONE, LES MOTS DU DOIGT (la revue du 21 déc. 2026 : « (V) », « Y (« Trio ») » au téléphone, des touches qu'il n'a pas) :
+ * un écran qu'on touche, sans manette branchée, lit les boutons qu'il voit ; le clavier et la manette gardent les leurs.
+ */
+const auDoigtSeul = () => TACTILE && !document.body.classList.contains('manette');
+const MOT_DU_DOIGT = 'Au doigt, deux façons, à choisir ici ou à l\'avant-match. Aux boutons : le pouce posé sur la moitié gauche de l\'écran patine (là où il se pose, c\'est le centre) ; tiré à l\'envers, c\'est le frein. Passe passe la rondelle ; à la mise en jeu, Mise la prend à la chute, et le pouce dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier). Tir tenu charge le tir, le pouce choisit le coin ; sans la rondelle, c\'est le harpon. Échec : la mise en échec, sans la rondelle. Changer change de joueur ; avec la rondelle, Feinte feinte le gardien ; à l\'arrêt de jeu, Trio choisit le trio qui saute. À une main : le doigt posé patine, et le lever passe, tire vers leur filet, met en échec le porteur tout près ou change de joueur. Les gants tombés, martèle Passe. Lent, un adversaire collé, tourne-lui le dos : tu protèges la rondelle. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. ॥ en haut : la pause. Touche l\'écran pour passer la reprise d\'un but.';
 const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu à la chute : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Avec la rondelle, change de direction : la lame part de ce côté avant ton corps, et un aller-retour vif de la direction feinte le gardien. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
 function surLaPause(ev) {
   const t = ev.target.closest('[data-onglet]');
@@ -2145,7 +2166,7 @@ function imageDeFoulee(eq, vue, phase, miroir, dessin) {
   im.width = im.height = 96;
   const g = im.getContext('2d'), club = couleurs[eq];
   const palette = { ...teintesDe(eq), A: ton(club.casque, -0.4), U: ton(club.casque, 0.85),
-    u: ton(club.bg, 0.65), a: ton(club.epaule, -0.35), W: '#fff3d8', r: '#9faaca', v: '#374063' };
+    u: ton(club.bg, 0.65), a: ton(club.epaule, -0.35), W: '#fff3d8', r: '#9faaca', v: BATON_DESSINE.manche };
   (dessin ?? FOULEES_GLACE[vue][phase]).split('|').forEach((ligne, y) => {
     [...deplier(ligne)].forEach((ch, x) => {
       if (ch === '.') return;
@@ -2180,6 +2201,39 @@ function reduite(im, cote) {
   const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(net, 0, 0, n, n);
   reduites.set(im, { n, c });
   return c;
+}
+/*
+ * LE BÂTON AU PIXEL (la revue du 21 déc. 2026 : « une ligne vectorielle noire sur un pixel art ») : du gant au talon, puis du
+ * talon à la pointe, tracé sur la grille de la planche (`x0`, `y0`, un pixel du dessin = `k` px), dans les couleurs du bâton
+ * que les poses dessinées tiennent (la garde, la mise en jeu : `v` le manche, son contour, la lame au trait) — un joueur qui
+ * passe de la foulée à la garde garde le même bâton ; chaque pixel calé sur ceux de l'appareil.
+ */
+const BATON_DESSINE = { manche: '#374063', contour: COULEURS.trait, lame: COULEURS.trait };
+function batonAuPixel(gant, talon, pointe, x0, y0, k) {
+  const vers = ([px, py]) => [Math.round((px - x0) / k), Math.round((py - y0) / k)];
+  const pixels = new Map();
+  const tracer = ([ax, ay], [bx, by], coeur, bord) => {
+    const dx = Math.abs(bx - ax), dy = -Math.abs(by - ay), sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
+    const [ox, oy] = dx >= -dy ? [0, 1] : [1, 0];   // l'épaisseur, en travers du trait : dessous s'il est couché, à droite s'il est debout
+    let e = dx + dy, i = ax, j = ay;
+    for (let n = 0; n < 400; n++) {
+      if (!pixels.has(`${i + ox},${j + oy}`)) pixels.set(`${i + ox},${j + oy}`, bord);
+      pixels.set(`${i},${j}`, coeur);
+      if (i === bx && j === by) break;
+      const e2 = 2 * e;
+      if (e2 >= dy) { e += dy; i += sx; }
+      if (e2 <= dx) { e += dx; j += sy; }
+    }
+  };
+  const g = vers(gant), t = vers(talon), p = vers(pointe);
+  tracer(g, t, BATON_DESSINE.manche, BATON_DESSINE.contour);
+  tracer(t, p, BATON_DESSINE.lame, BATON_DESSINE.lame);
+  const d = taille.dpr, cale = v => Math.round(v * d) / d;
+  for (const [cle, couleur] of pixels) {
+    const [i, j] = cle.split(',').map(Number), X = cale(x0 + i * k), Y = cale(y0 + j * k);
+    cx.fillStyle = couleur;
+    cx.fillRect(X, Y, Math.max(1 / d, cale(x0 + (i + 1) * k) - X), Math.max(1 / d, cale(y0 + (j + 1) * k) - Y));
+  }
 }
 // Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
 function gesteSurGlace(s, pose, dir, gardien = false, penche = null) {
@@ -2264,15 +2318,9 @@ function dessinerFoulee(s, pose, dir) {
   // La lame suit celle du moteur, même en feinte et pendant la reprise.
   function baton() {
     const l = lame(s), b = ecran(l.x, l.y);
-    cx.strokeStyle = COULEURS.trait;
-    cx.lineWidth = Math.max(1, k * 2.6);
-    cx.lineCap = 'round';
-    cx.beginPath();
-    cx.moveTo(...tourner(x + (miroir ? 96 - gx : gx) * k, y + gy * k));
+    const gant = tourner(x + (miroir ? 96 - gx : gx) * k, y + gy * k);
     const vu = angleEcran(s.cap) + Math.PI / 2;   // le crochet de la lame, tourné comme le patineur à l'écran
-    cx.lineTo(b.x + Math.cos(vu) * cote * 6 * k, b.y + Math.sin(vu) * cote * 6 * k);
-    cx.lineTo(b.x, b.y);
-    cx.stroke();
+    batonAuPixel(gant, [b.x + Math.cos(vu) * cote * 6 * k, b.y + Math.sin(vu) * cote * 6 * k], [b.x, b.y], x, y, k);
   }
   if (phase < 6 && (vue === 1 || vue === 4)) baton();
   const im = reduite(imageDeFoulee(s.equipe, vue, phase, miroir), tailleCase);
