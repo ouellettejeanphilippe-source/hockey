@@ -196,25 +196,47 @@ const MEMOIRE = 32e6;   // octets d'images teintes gardées, au plus
 function peintreLisse(images, pleineCharge) {
   let palettes = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  const GRAND = CASE + 80, brouillon = toile(GRAND, GRAND), gb = brouillon.getContext('2d');
+  let somme = new Float32Array(0);
+  /*
+   * Une image teinte, à sa taille : chaque plage verse sa couleur dans les points qu'elle couvre, au prorata. Pas de brouillon à
+   * pleine taille réduit par le navigateur : sur un téléphone lent, chaque image neuve coûtait cinq fois plus.
+   */
   function couche(im, P, n, devant) {
-    const d = new ImageData(im.w, im.h);
-    let x0 = im.w, x1 = -1, y0 = im.h, y1 = -1;   // le cadre de ce qu'on peint : les gants devant le bâton n'en sont qu'un coin
-    const D = new Uint32Array(d.data.buffer), T = new Uint32Array(P.buffer);
+    const W = im.w, bon = v => v && !(devant && v < 128);
+    let x0 = W, x1 = -1, y0 = im.h, y1 = -1;   // le cadre de ce qu'on peint : les gants devant le bâton n'en sont qu'un coin
     for (let r = 0, k = 0; r < im.v.length; r++) {
-      const v = im.v[r], fin = k + im.n[r];
-      if (v && !(devant && v < 128)) {
-        D.fill(T[v & 127], k, fin);
-        const y = (k / im.w) | 0, yf = ((fin - 1) / im.w) | 0, x = yf > y ? 0 : k % im.w, xf = yf > y ? im.w - 1 : (fin - 1) % im.w;
+      const fin = k + im.n[r];
+      if (bon(im.v[r])) {
+        const y = (k / W) | 0, yf = ((fin - 1) / W) | 0, x = yf > y ? 0 : k % W, xf = yf > y ? W - 1 : (fin - 1) % W;
         if (x < x0) x0 = x; if (xf > x1) x1 = xf; if (y < y0) y0 = y; if (yf > y1) y1 = yf;
       }
       k = fin;
     }
     if (x1 < 0) return null;
-    gb.clearRect(0, 0, GRAND, GRAND); gb.putImageData(d, 1 - x0, 1 - y0);
-    const f = n / CASE, w = Math.ceil((x1 - x0 + 3) * f), h = Math.ceil((y1 - y0 + 3) * f), c = toile(w, h), g = c.getContext('2d');
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(brouillon, 0, 0, w / f, h / f, 0, 0, w, h);
+    const f = n / CASE, w = Math.ceil((x1 - x0 + 3) * f), h = Math.ceil((y1 - y0 + 3) * f), q = w * h * 4;
+    if (somme.length < q) somme = new Float32Array(q); else somme.fill(0, 0, q);
+    const A = somme;
+    for (let r = 0, k = 0; r < im.v.length; r++) {
+      const fin = k + im.n[r];
+      if (bon(im.v[r])) {
+        const p = (im.v[r] & 127) * 4, a = P[p + 3] / 255, R = P[p] * a, V = P[p + 1] * a, B = P[p + 2] * a;
+        for (let d = k; d < fin;) {   // une plage peut passer à la ligne
+          const y = (d / W) | 0, bout = Math.min(fin, (y + 1) * W), g = (d - y * W - x0 + 1) * f, e = (bout - y * W - x0 + 1) * f, haut = (y - y0 + 1) * f, bas = haut + f;
+          for (let j = haut | 0; j < bas && j < h; j++) {
+            const py = Math.min(bas, j + 1) - Math.max(haut, j);
+            for (let i = g | 0, o = (j * w + i) * 4; i < e && i < w; i++, o += 4) {
+              const s = py * ((e < i + 1 ? e : i + 1) - (g > i ? g : i));
+              A[o] += R * s; A[o + 1] += V * s; A[o + 2] += B * s; A[o + 3] += a * s;
+            }
+          }
+          d = bout;
+        }
+      }
+      k = fin;
+    }
+    const d = new ImageData(w, h), D = d.data;
+    for (let o = 0; o < q; o += 4) { const a = A[o + 3]; if (a > 0.002) { D[o] = A[o] / a; D[o + 1] = A[o + 1] / a; D[o + 2] = A[o + 2] / a; D[o + 3] = a * 255; } }
+    const c = toile(w, h); c.getContext('2d').putImageData(d, 0, 0);
     return { c, x: im.x + x0 - 1, y: im.y + y0 - 1 };
   }
   function teinte(eq, nom) {
@@ -236,6 +258,7 @@ function peintreLisse(images, pleineCharge) {
     if (file.length) attente = requestIdleCallback(chauffer);
   }
   function preparer(n) {
+    n = Math.min(n, CASE);   // jamais plus fin que les planches
     if (Math.abs(n / taille - 1) < 0.08) return;   // la caméra bouge d'un rien : la même image, à peine étirée
     taille = n; teintes = new Map(); pese = 0;
     if (typeof requestIdleCallback !== 'function') return;
