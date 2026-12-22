@@ -114,11 +114,12 @@ export const joueursDuCartable = (c = lireCartable()) => Object.keys(c.joueurs |
  * points, le but gagnant contre le dernier rival, la Coupe) — se grave sur sa carte (`legendes` : [{ type, run, extra }]), une fois par sorte
  * et par run, et y reste. La run les lit (js/run.js `galonsDuSoir`), la coquille les écrit ici, la fiche et l'Album les
  * relisent. Aucun effet au moteur. Les seuils sont ceux de la run (js/run.js `GALONS` : depuis le 17 nov. 2026, un gros match
- * seulement, cinquante buts, cent points) ; ce qui s'est gravé avant sous d'autres seuils se relit.
+ * seulement, cinquante buts, cent points ; depuis le 22 déc., quatre buts pour le chapeau, trente arrêts pour le jeu blanc) ;
+ * ce qui s'est gravé avant sous d'autres seuils se relit.
  */
 export const LEGENDES = {
   mur: { ico: '🗿', nom: 'Le Mur', recit: m => (m.extra ? `${m.extra} arrêts, victoire arrachée` : 'une victoire arrachée') },
-  jeuBlanc: { ico: '🔒', nom: 'Le jeu blanc', recit: () => 'la porte était fermée' },
+  jeuBlanc: { ico: '🔒', nom: 'Le jeu blanc', recit: m => (m.extra ? `un jeu blanc de ${m.extra} arrêts` : 'la porte était fermée') },
   chapeau: { ico: '🎩', nom: 'Le Chapeau', recit: m => `${m.extra || 'trois'} buts dans un match` },
   grandMatch: { ico: '⭐', nom: 'Le grand soir', recit: m => `${m.extra || 'plusieurs'} points dans un match` },
   cinquanteButs: { ico: '🏵', nom: 'Cinquante buts', recit: m => `${m.extra || 'cinquante'} buts dans une saison` },

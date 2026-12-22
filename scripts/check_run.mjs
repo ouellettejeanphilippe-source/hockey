@@ -202,7 +202,7 @@ function jouer(relireA) {
       const LL = x.feuille.lancees; if (LL) { vu.lancees[0] += LL[x.cote].length; vu.lancees[1] += LL[x.cote === 'A' ? 'B' : 'A'].length; }
       // Les galons du soir : ceux d'un match, dans un gros match seulement, chacun à son seuil ; ceux de la saison, à leur seuil.
       for (const g of R.apres.galons || []) {
-        const SEUIL = { chapeau: GALONS.CHAPEAU, grandMatch: GALONS.GRAND_SOIR, mur: GALONS.MUR, cinquanteButs: GALONS.BUTS, centPoints: GALONS.POINTS }[g.type];
+        const SEUIL = { chapeau: GALONS.CHAPEAU, jeuBlanc: GALONS.JEU_BLANC, grandMatch: GALONS.GRAND_SOIR, mur: GALONS.MUR, cinquanteButs: GALONS.BUTS, centPoints: GALONS.POINTS }[g.type];
         if (['chapeau', 'grandMatch', 'jeuBlanc', 'mur'].includes(g.type) && !x.duel) faute('galons', `${g.type} gravé un soir ordinaire (match ${R.matchs.length})`);
         if (SEUIL != null && !(g.extra >= SEUIL)) faute('galons', `${g.type} sous son seuil (${g.extra})`);
         vu.galons++;

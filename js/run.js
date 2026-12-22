@@ -1701,8 +1701,11 @@ export function statsDe(S, part) {
  * chapeau), mais ne se grave que dans un GROS MATCH — le rival, une affiche, une élite avec son enjeu, les séries ; ceux de
  * la saison sont les deux repères du hockey, cinquante buts et cent points. Mesuré sur 128 saisons du bâtisseur : 7,9
  * gravures par run, chaque sorte dans 39 à 73 % des runs (la borne : 4 à 14, et 5 à 85 %).
+ * PLUS RARES (JP, 22 déc. 2026, sur carte) : à cartes, le chapeau se gravait dans 96 % des runs du malin, le jeu blanc dans
+ * 88 % (256 graines). Le chapeau demande QUATRE buts du même joueur, le jeu blanc TRENTE arrêts ou plus ; toujours dans un
+ * gros match, le jeu blanc dans une victoire. Ce qui s'est gravé avant reste sur la carte.
  */
-export const GALONS = { CHAPEAU: 3, GRAND_SOIR: 5, MUR: 40, BUTS: 50, POINTS: 100 };
+export const GALONS = { CHAPEAU: 4, JEU_BLANC: 30, GRAND_SOIR: 5, MUR: 40, BUTS: 50, POINTS: 100 };
 function galonsDuSoir(S, res, avant) {
   const R = S.R, f = res.feuille, cote = res.cote, miens = new Set(effectifDe(S)), gros = estUnDuel(R.soir);
   const pour = (f.buts || []).filter(x => !x.fusillade && x.cote === cote), contre = butsDe(f, cote === 'A' ? 'B' : 'A');
@@ -1721,7 +1724,7 @@ function galonsDuSoir(S, res, avant) {
   if (gagnant && miens.has(gagnant)) graver(gagnant, 'bourreau', R.soir.t);
   const g = cote === 'A' ? f.gardienA : f.gardienB, arrets = tirsTotal(f, cote === 'A' ? 'B' : 'A') - contre;
   if (gros && res.gagne && g && miens.has(g)) {
-    if (contre === 0) graver(g, 'jeuBlanc', arrets);
+    if (contre === 0 && arrets >= GALONS.JEU_BLANC) graver(g, 'jeuBlanc', arrets);
     if (arrets >= GALONS.MUR) graver(g, 'mur', arrets);
   }
   return out;
