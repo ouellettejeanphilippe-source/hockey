@@ -70,7 +70,8 @@ export const RUN = {
   BONIS: { PART: 0.5, JETONS: 3 },  // le gars des bonis : ton mieux payé compte cette part ; chacun de ses buts coûte ces jetons
   AVANCE: { JETONS: 40, RETENUE: 3_000_000 }, // l'avance sur salaire : ces jetons au départ, cet espace retenu toute la saison                     // la caisse de jetons de L'échange du siècle (V35)                     // la part du salaire d'un réserviste au club-école qui compte au plafond (La navette de Laval, V35)                    // la part du salaire de celui qui sort qui se libère (JP, 10 nov. ; pas retranchée le 16 nov.)
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
-  REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5 },
+  // `CHOIX` : un vestiaire du repêchage offre au moins ce nombre de joueurs qui tiennent sous le budget du tour (JP, 22 déc. 2026 : *garder le handicap, rendre le choix*).
+  REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5, CHOIX: 2 },
   DEPART: { BANDE: [0, 0.25] },   // le cartable de départ d'un cartable vide : un club-saison modeste, sous la bande de la ligue (JP, 19 déc. 2026)   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
   // LE BUDGET QUI MONTE (JP, 14 déc. 2026 : *un budget de 2 points au départ, qui monte dans la run* ; 19 déc. : *à choisir pour progression naturelle
@@ -683,13 +684,17 @@ function rangerParLeCouplage(S) {
   return true;
 }
 const offrable = (S, p, vus) => !vus.has(getPersonKey(p)) && groupeOuvert(S, groupeDe(p)) && positionOuverte(S, p);
-/* La roulette : un vestiaire de la bande où au moins un joueur s'offre et tient ; sinon, le secours (les moins chers de la bande). */
+/*
+ * La roulette : un vestiaire de la bande où au moins `CHOIX` joueurs s'offrent et tiennent ; sinon, le secours (les moins chers
+ * de la bande). Avant le 22 déc. 2026, un seul suffisait : à la run 2, son cartable payé à plein salaire, 67 % des tours
+ * n'offraient qu'un joueur payable (JP : *garder le handicap, rendre le choix* ; docs/decisions.md, la run 2).
+ */
 function tirerLeVestiaire(S) {
   const R = S.R, rep = R.rep, bande = dansLaBande(S.clubs, RUN.REPECHAGE.BANDE), vus = new Set(R.vus), max = budgetDuTour(S);
   rep.club = null; rep.secours = false;
   for (let essai = 0; essai < 40 && !rep.club; essai++) {
     const c = pigeDans(bande, R.graine, 'roulette', rep.tour, rep.k, essai);
-    if (c.pool.some(p => offrable(S, p, vus) && prixDe(S, p) <= max)) rep.club = { s: c.s, t: c.t };
+    if (c.pool.filter(p => offrable(S, p, vus) && prixDe(S, p) <= max).length >= RUN.REPECHAGE.CHOIX) rep.club = { s: c.s, t: c.t };
   }
   if (!rep.club) rep.secours = true;
 }
