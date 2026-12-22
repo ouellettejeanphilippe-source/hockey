@@ -3,4 +3,4 @@
  * (`check_maj` exige qu'elles soient égales) : le menu la montre, et la compare à celle que le serveur sert pour offrir
  * la mise à jour (js/mise-a-jour.js).
  */
-export const VERSION = '4.325.0';
+export const VERSION = '4.326.0';
