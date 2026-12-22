@@ -7,6 +7,7 @@
 - `revue-rogue-2026-11.md` — le Rogue revu et mesuré (2 nov. 2026), JP : *le roguelike, il est pas facile à rendre le fun et balancé* : `check_pouvoirs` à N=600 et le juge de profondeur d'alors, complet (il est parti avec l'ancien Rogue, V28, tranche 4), une revue de design (le creux après le 26e match, le coach du départ, les adjoints, le talent du niveau 2, deux histoires à faux choix, la boutique non mesurée), les options chiffrées et ce que JP tranche.
 - `moteur-recalibrer.md` — le moteur de match, les séries, la chimie, les traits et la recalibration (référence).
 - `sur-glace.md` — Sur glace, toutes les fonctions d'un jeu de hockey 2D (1er nov. 2026), JP : *fais la liste de toutes les fonctions nécessaires, du game feel, au but objet physique, à la physique de changer de direction en patin* : par domaine, faite, partielle ou à faire, ce qui la porte, et l'ordre de travail (la hauteur de la rondelle d'abord).
+- `glace-immersion.md` — Sur glace, l'immersion (22 déc. 2026) : ce qui paraît à chaque moment d'un match, et trois habillages télé parmi lesquels JP choisit.
 - `structure.md` — la structure du dépôt, une ligne par fichier (sortie de CLAUDE.md le 2 nov. 2026).
 - `structure-detaillee.md` — la structure du dépôt, fichier par fichier, dans sa version longue.
 - `livraison-1.0.md` — le plan de la 1.0 et ses jalons (0 à 5, C, R, P, Q, U, M, V10), archivés de LIVRAISON.md le 2 nov. 2026 ; les cases encore ouvertes ont été reprises dans `../LIVRAISON.md`.
