@@ -5,11 +5,12 @@
  * (`foulee`, `charge`, `auSol`, `anim`…) et n'y touche jamais. Le gardien et l'arbitre restent en pixels.
  *
  * Les planches (data/glace-lisse.bin, écrites par scripts/sprites/lisse/rendu.mjs) ne portent que des numéros de matière, un
- * octet par pixel : un seul fichier pour tous les clubs, teint ici. Tout y est dessiné droitier, en huit vues ; un gaucher est
+ * octet par pixel : un seul fichier pour tous les clubs, teint ici. Tout y est dessiné droitier, en huit vues (seize pour ce qui patine) ; un gaucher est
  * le miroir de la vue d'en face. Le bâton n'y est pas dans la plupart des gestes : on le trace des gants à la lame DU MOTEUR.
  */
 export const MATIERES = ['peau', 'visiere', 'botte', 'event', 'porte', 'acier', 'manche', 'ruban', 'pli', 'chandail', 'bas', 'blanc', 'pantalon', 'casque', 'gant', 'lisere', 'epaule', 'ecusson'];
 export const INDICES = { encre: 120, fonce: 121, traine: [122, 123] };
+export const VUES16 = ['E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO', 'N', 'NNE', 'NE', 'ENE'];   // ce qui patine en a seize : un virage saute de 22°, plus de 45
 export const VUES = ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'];   // dans l'ordre des directions de l'écran (0 = la droite, puis horaire)
 const CASE = 320, APPUI = [160, 200], PAR_METRE = 3.9;   // la case d'une planche, les patins dedans, sa taille en m de glace
 const ENCRE = '#161222', BATON = { manche: '#e2a551', lame: '#262a42' };
@@ -57,29 +58,34 @@ export function paletteLisse(club) {
   return p;
 }
 
-/* Le fichier des planches, déplié : { nom-vue : [x, y, largeur, hauteur, gants…] } et leurs octets, à la suite. */
+/* Le fichier des planches : { nom-vue : [plages, x, y, largeur, hauteur, gants…] }, puis les valeurs de toutes les plages, puis leurs
+   longueurs. Une image reste en plages, cinq fois plus petite en mémoire : elle ne se déplie qu'en la teignant. */
 export async function lirePlanches(reponse) {
   const o = new Uint8Array(await new Response(reponse.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const n = new DataView(o.buffer).getUint32(0, true), images = new Map();
   let ou = 4 + n;
-  for (const [nom, t] of Object.entries(JSON.parse(new TextDecoder().decode(o.subarray(4, ou))))) {
-    const taille = t[2] * t[3];
-    images.set(nom, { x: t[0], y: t[1], w: t[2], h: t[3], gants: t.length > 4 ? [[t[4], t[5]], [t[6], t[7]]] : null, px: o.subarray(ou, ou + taille) });
-    ou += taille;
+  const dites = Object.entries(JSON.parse(new TextDecoder().decode(o.subarray(4, ou)))), loin = dites.reduce((a, [, t]) => a + t[0], 0);
+  for (const [nom, [q, x, y, w, h, ...g]] of dites) {
+    images.set(nom, { x, y, w, h, gants: g.length ? [[g[0], g[1]], [g[2], g[3]]] : null, v: o.subarray(ou, ou + q), n: o.subarray(ou + loin, ou + loin + q) });
+    ou += q;
   }
   return images;
 }
 
 /* ---------- quelle image ---------- */
 export const TEMPS = {   // ms, chaque image ; la première commence à l'instant où la rondelle part
-  frappe: [60, 45, 60, 85], poignet: [50, 65, 105], passe: [60, 100], tombe: [90, 80], contact: [120, 130], encaisse: [110, 110],
+  frappe: [45, 30, 35, 45, 70, 55], poignet: [40, 40, 45, 65, 60], passe: [45, 45, 60, 45], tombe: [45, 45, 45, 45], contact: [90, 80], encaisse: [70, 80],
+  freine: [50, 60, 170], pique: [50, 50, 90], tenue: 85,   // `tenue` : une image de la courbe à demi couché, à l'entrée et à la sortie, ms
 };
-const CHARGE = [0.1, 0.25, 0.42, 0.65];   // la part de la charge où l'élan change d'image
+const CHARGE = [0.06, 0.16, 0.28, 0.42, 0.57, 0.74];   // la part de la charge où l'élan change d'image
 const dansLeTemps = (T, t) => { let k = 0; while (k < T.length && t >= T[k]) t -= T[k++]; return k; };
 const tour = x => ((x % 1) + 1) % 1;
 const PHASE = 0.56;   // la foulée des planches part à la glisse de la droite ; celle du moteur, à la poussée de la gauche
 const POSE_PASSIVE = 0.38;   // là, dans chaque demi-tour, les deux lames sont sur la glace : la foulée peut s'y arrêter
 const CADENCE = 1.3;   // les tours par seconde de la foulée qui se finit, quand il ne pousse plus
+const TOURS = { foulee: 24, depart: 8, virageD: 12, virageG: 12, miD: 8, miG: 8, recule: 16, revers: 8 };   // les images d'un tour de foulée
+const DEPART = [2.6, 3.4];   // m/s : les petits pas du départ sous le premier, la foulée au-dessus du second
+const LENT = { repos: 380, glisse: 260 };   // ms, chaque appui au repos et sur l'erre
 const memoire = new WeakMap();   // ce que le dessin retient d'un patineur : la phase montrée, sa direction (le moteur n'en sait rien)
 const memo = s => { let m = memoire.get(s); if (!m) memoire.set(s, m = { u: null, t: 0 }); return m; };
 /*
@@ -95,6 +101,8 @@ function sensMontre(m, veut, now) {
   if (veut !== m.sens && now - m.depuis >= (veut ? TENUE.couche : TENUE.redresse)) m.sens = veut;
   return m.sens;
 }
+/* Le numéro d'un patineur, brouillé : deux joueurs ne respirent pas ensemble et ne fêtent pas pareil. */
+const brouille = s => { let h = 7; for (const c of String(s.id)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
 /*
  * L'image d'un patineur : { nom, main }. `pose` est celle du dessin en pixels (`poseDe`), qui dit le geste ; les temps fins
  * se lisent de `s`. Un geste qu'on ne connaît pas prend le repos : jamais un trou.
@@ -104,10 +112,24 @@ export function imageLisse(s, pose, now, pleineCharge) {
   const geste = pose.replace(/\d+$/, ''), temps = Number(pose.replace(/\D/g, '')) || 0;
   const foulee = s.foulee ?? (temps - 0.5) / 8, depuis = t0 => (t0 ? now - t0 : (temps - 1) * 100);   // une reprise gardée sans ces temps : ceux de la pose
   const envers = (s.lat ?? 0) * main < -0.1, coule = v > 1 && s.vx * Math.cos(s.cap) + s.vy * Math.sin(s.cap) < -0.3 * v;
+  if (m.geste !== geste || now < m.gesteA) { m.geste = geste; m.gesteA = now; }
+  const age = now - m.gesteA, lent = n => Math.floor(now / LENT[n] + brouille(s) * 0.37) % 4;
+  /* Une image de la foulée ou de la courbe, à la phase `u` ; `net` : l'image déjà atteinte, jamais la prochaine. Entre les deux, à demi couché. */
+  const phase = (g, u, net) => g + Math.floor(u * TOURS[g] + (net ? 1e-6 : 0.5)) % TOURS[g];
+  const enCourse = (sens, u, net) => {
+    if (sens !== m.sensVu) { if (m.sensVu !== undefined && now - m.couA < 250) { m.mi = sens || m.sensVu; m.miA = now; } m.sensVu = sens; }
+    m.couA = now;
+    if (m.mi && now - m.miA < TEMPS.tenue && now >= m.miA) return phase('mi' + cote(m.mi, main), u, net);
+    m.mi = '';
+    if (sens) return phase('virage' + cote(sens, main), u, net);
+    if (envers) return phase('revers', u, net);
+    if (geste === 'patin') m.depart = v < DEPART[m.depart ? 1 : 0];
+    return phase(m.depart ? 'depart' : 'foulee', u, net);
+  };
   const nom = (() => {
-    if (!s.auSol && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse) return 'encaisse' + Math.min(1, dansLeTemps(TEMPS.encaisse, now - a.encaisse));   // frappé, resté debout
-    if (!s.auSol && a.contact && now - a.contact < 250 && now >= a.contact) return 'epaule' + (now - a.contact < TEMPS.contact[0] ? 1 : 2);   // le coup se lit au vrai contact, tenu
-    if (geste === 'freinage' && m.u !== null && a.frein && now - a.frein < 60) return m.sens ? 'virage' + cote(m.sens, main) + Math.floor(m.u * 8 + 1e-6) % 8 : envers ? 'revers' + Math.floor(m.u * 8) : 'foulee' + Math.floor(m.u * 16);   // un coup de frein d'une image ou deux ne fait pas sauter la foulée, ni la courbe
+    if (!s.auSol && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse) return 'encaisse' + dansLeTemps(TEMPS.encaisse, now - a.encaisse);   // frappé, resté debout
+    if (!s.auSol && a.contact && now - a.contact < 250 && now >= a.contact) return 'epaule' + (2 + dansLeTemps(TEMPS.contact, now - a.contact));   // le coup se lit au vrai contact, tenu
+    if (geste === 'freinage' && m.u !== null && a.frein && now - a.frein < 60) return enCourse(m.sens, m.u, true);   // un coup de frein d'une image ou deux ne fait pas sauter la foulée, ni la courbe
     if (geste !== 'freinage' && m.freinDe) {   // montré, l'arrêt se tient `TENUE.frein` ms : une image ou deux ne faisaient qu'un tressaut
       if (now - m.freinDe < TENUE.frein && now >= m.freinDe && /^(patin|virage|glisse)/.test(geste)) return m.frein;
       m.freinDe = 0;
@@ -116,37 +138,43 @@ export function imageLisse(s, pose, now, pleineCharge) {
     if (sens && !coule && (coulee || (enCourbe && !temps))) {   // il tourne sans pousser : la jambe finit son geste, puis la courbe tenue
       const u = m.u ?? 0.25, but = Math.ceil((u - 0.25) * 2 - 1e-6) / 2 + 0.25;
       m.u = tour(Math.min(but, u + Math.min(0.1, Math.max(0, now - m.t) / 1000) * CADENCE)); m.t = now;
-      return 'virage' + cote(sens, main) + Math.floor(m.u * 8 + 1e-6) % 8;
+      return enCourse(sens, m.u, true);
     }
     if (geste === 'patin' || enCourbe) {
-      const u = m.u = tour(foulee + PHASE), huit = Math.floor(u * 8 + 0.5) % 8;
+      const u = m.u = tour(foulee + PHASE);
       m.t = now;
-      return coule ? 'recule' + huit : sens ? 'virage' + cote(sens, main) + huit : envers ? 'revers' + huit : 'foulee' + Math.floor(u * 16 + 0.5) % 16;
+      return coule ? phase('recule', u) : enCourse(sens, u);
     }
     const u = m.u; m.u = null;
     if (geste === 'glisse' || geste === 'repos') {
       if (u !== null && v > 0.5) {   // la jambe qui poussait revient sous lui avant qu'il glisse
         const suite = u + Math.min(0.1, Math.max(0, now - m.t) / 1000) * CADENCE, but = Math.ceil((u - POSE_PASSIVE) * 2) / 2 + POSE_PASSIVE;
-        if (suite < but) { m.u = tour(suite); m.t = now; return coule ? 'recule' + Math.floor(m.u * 8) : envers ? 'revers' + Math.floor(m.u * 8) : 'foulee' + Math.floor(m.u * 16); }
+        if (suite < but) { m.u = tour(suite); m.t = now; return coule ? phase('recule', m.u, true) : enCourse('', m.u, true); }
       }
-      return coule ? 'recule2' : envers ? 'glisseR0' : geste === 'glisse' ? 'glisse0' : 'repos0';
+      return coule ? 'recule4' : envers ? 'glisseR0' : geste === 'glisse' || v > 0.5 ? 'glisse' + lent('glisse') : 'repos' + lent('repos');
     }
     if (geste === 'tir' || geste === 'frappe') { const g = geste === 'tir' ? 'poignet' : 'frappe'; return g + dansLeTemps(TEMPS[g], depuis(a.tir)); }
     if (geste === 'charge') return 'charge' + CHARGE.filter(k => s.charge / pleineCharge >= k).length;
     if (geste === 'passe') return 'passe' + dansLeTemps(TEMPS.passe, depuis(a.passe));
-    if (geste === 'recoit') return 'recoit' + (temps - 1);
-    if (geste === 'epaule') return 'epaule' + (temps - 1);
-    if (geste === 'echec') return 'epaule1';
-    if (geste === 'freinage') { if (!m.freinDe) m.freinDe = now; return m.frein = 'freine' + (temps - 1); }
+    if (geste === 'recoit') { if (temps === 2) { const t = a.recu ? now - a.recu : 0; return 'recoit' + (t < 45 ? 2 : t < 105 ? 3 : 4); } return 'recoit' + (age < 90 ? 0 : 1); }
+    if (geste === 'epaule') return 'epaule' + (temps === 1 ? (age < 45 ? 0 : 1) : temps === 2 ? 2 : 4);
+    if (geste === 'echec') return 'epaule2';
+    if (geste === 'freinage') {
+      if (!m.freinDe) { m.freinDe = m.freinA = now; m.freinG = !m.freinG; }   // une fois les hanches à gauche, une fois à droite
+      const k = temps === 1 ? dansLeTemps(TEMPS.freine.slice(0, 1), now - m.freinA) : temps === 2 ? 2 + (now - m.freinA > TEMPS.freine[2] ? 1 : 0) : 4 + (now - (m.sortA ||= now) > 90 ? 1 : 0);
+      if (temps !== 3) m.sortA = 0;
+      return m.frein = (m.freinG ? 'freinG' : 'freine') + k;
+    }
     if (geste === 'tombe' || geste === 'chute' || geste === 'releve') {
       if (s.couche > 0) return 'couche0';
-      const k = a.tombe ? dansLeTemps(TEMPS.tombe, now - a.tombe) : 2;
-      return k < 2 ? 'tombe' + k : now - (a.tombe || 0) < 240 ? 'tombe2' : s.auSol < 0.2 ? 'releve1' : s.auSol < 0.45 ? 'releve0' : 'couche0';
+      const t = a.tombe ? now - a.tombe : 1000, k = dansLeTemps(TEMPS.tombe, t);
+      return k < 4 ? 'tombe' + k : t < 260 ? 'tombe4' : s.auSol < 0.1 ? 'releve3' : s.auSol < 0.22 ? 'releve2' : s.auSol < 0.32 ? 'releve1' : s.auSol < 0.48 ? 'releve0' : 'couche' + Math.floor(t / 420) % 2;
     }
-    if (geste === 'leve') return 'releve2';
-    if (geste === 'harpon') return 'harpon' + (s.harpon > 0.08 ? 0 : 1);
-    if (geste === 'protege') return 'protege' + (envers ? 1 : 0);
-    if (geste === 'fete') return 'fete' + Math.floor(now / 260) % 2;
+    if (geste === 'leve') return 'releve4';
+    if (geste === 'harpon') return 'harpon' + (s.harpon > 0.21 ? 0 : s.harpon > 0.1 ? 1 : s.harpon > 0.05 ? 2 : 3);
+    if (geste === 'pique') return 'pique' + dansLeTemps(TEMPS.pique, age);   // le harpon à une main : le dessin est prêt, le geste viendra du moteur
+    if (geste === 'protege') return 'protege' + ((envers ? 2 : 0) + Math.floor(now / 240 + brouille(s) * 0.37) % 2);
+    if (geste === 'fete') { if (age === 0) m.fete = ['fete', 'fetePoing', 'feteGenou'][(brouille(s) + Math.floor(now / 1000)) % 3]; return m.fete + [0, 1, 2, 3, 3, 2, 1, 0][Math.floor(age / 70) % 8]; }
     return 'repos0';
   })();
   return { nom, main };
@@ -164,43 +192,77 @@ export async function ouvrirLeDessin(pleineCharge) {
   }
   return peintreLisse(planches, pleineCharge);
 }
+const MEMOIRE = 64e6;   // octets d'images teintes gardées, au plus : à 32, un match en refaisait 86 par seconde ; à 64, 19 ; à 96, 16
 function peintreLisse(images, pleineCharge) {
-  let palettes = {}, teintes = new Map(), taille = 0, file = [], attente = 0;
+  let palettes = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  const brouillon = toile(CASE, CASE), gb = brouillon.getContext('2d');
+  let somme = new Float32Array(0);
+  /*
+   * Une image teinte, à sa taille : chaque plage verse sa couleur dans les points qu'elle couvre, au prorata. Pas de brouillon à
+   * pleine taille réduit par le navigateur : sur un téléphone lent, chaque image neuve coûtait cinq fois plus.
+   */
   function couche(im, P, n, devant) {
-    const d = new ImageData(im.w, im.h);
-    let x0 = im.w, x1 = -1, y0 = im.h, y1 = -1;   // le cadre de ce qu'on peint : les gants devant le bâton n'en sont qu'un coin
-    for (let k = 0; k < im.px.length; k++) {
-      const v = im.px[k]; if (!v || (devant && v < 128)) continue;
-      const i = (v & 127) * 4, q = k * 4;
-      d.data[q] = P[i]; d.data[q + 1] = P[i + 1]; d.data[q + 2] = P[i + 2]; d.data[q + 3] = P[i + 3];
-      const x = k % im.w, y = (k - x) / im.w;
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    const W = im.w, bon = v => v && !(devant && v < 128);
+    let x0 = W, x1 = -1, y0 = im.h, y1 = -1;   // le cadre de ce qu'on peint : les gants devant le bâton n'en sont qu'un coin
+    for (let r = 0, k = 0; r < im.v.length; r++) {
+      const fin = k + im.n[r];
+      if (bon(im.v[r])) {
+        const y = (k / W) | 0, yf = ((fin - 1) / W) | 0, x = yf > y ? 0 : k % W, xf = yf > y ? W - 1 : (fin - 1) % W;
+        if (x < x0) x0 = x; if (xf > x1) x1 = xf; if (y < y0) y0 = y; if (yf > y1) y1 = yf;
+      }
+      k = fin;
     }
     if (x1 < 0) return null;
-    gb.clearRect(0, 0, CASE, CASE); gb.putImageData(d, 1 - x0, 1 - y0);
-    const f = n / CASE, w = Math.ceil((x1 - x0 + 3) * f), h = Math.ceil((y1 - y0 + 3) * f), c = toile(w, h), g = c.getContext('2d');
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(brouillon, 0, 0, w / f, h / f, 0, 0, w, h);
+    const f = n / CASE, w = Math.ceil((x1 - x0 + 3) * f), h = Math.ceil((y1 - y0 + 3) * f), q = w * h * 4;
+    if (somme.length < q) somme = new Float32Array(q); else somme.fill(0, 0, q);
+    const A = somme;
+    for (let r = 0, k = 0; r < im.v.length; r++) {
+      const fin = k + im.n[r];
+      if (bon(im.v[r])) {
+        const p = (im.v[r] & 127) * 4, a = P[p + 3] / 255, R = P[p] * a, V = P[p + 1] * a, B = P[p + 2] * a;
+        for (let d = k; d < fin;) {   // une plage peut passer à la ligne
+          const y = (d / W) | 0, bout = Math.min(fin, (y + 1) * W), g = (d - y * W - x0 + 1) * f, e = (bout - y * W - x0 + 1) * f, haut = (y - y0 + 1) * f, bas = haut + f;
+          for (let j = haut | 0; j < bas && j < h; j++) {
+            const py = Math.min(bas, j + 1) - Math.max(haut, j);
+            for (let i = g | 0, o = (j * w + i) * 4; i < e && i < w; i++, o += 4) {
+              const s = py * ((e < i + 1 ? e : i + 1) - (g > i ? g : i));
+              A[o] += R * s; A[o + 1] += V * s; A[o + 2] += B * s; A[o + 3] += a * s;
+            }
+          }
+          d = bout;
+        }
+      }
+      k = fin;
+    }
+    const d = new ImageData(w, h), D = d.data;
+    for (let o = 0; o < q; o += 4) { const a = A[o + 3]; if (a > 0.002) { D[o] = A[o] / a; D[o + 1] = A[o + 1] / a; D[o + 2] = A[o + 2] / a; D[o + 3] = a * 255; } }
+    const c = toile(w, h); c.getContext('2d').putImageData(d, 0, 0);
     return { c, x: im.x + x0 - 1, y: im.y + y0 - 1 };
   }
   function teinte(eq, nom) {
     const cle = eq + nom; let t = teintes.get(cle);
-    if (!t) { const im = images.get(nom); teintes.set(cle, t = { corps: couche(im, palettes[eq], taille, false), devant: im.gants && couche(im, palettes[eq], taille, true) }); }
+    if (!t) {
+      const im = images.get(nom), poids = c => (c ? c.c.width * c.c.height * 4 : 0);
+      t = { corps: couche(im, palettes[eq], taille, false), devant: im.gants && couche(im, palettes[eq], taille, true) };
+      pese += t.poids = poids(t.corps) + poids(t.devant);
+      for (const [vieux, x] of teintes) { if (pese <= MEMOIRE) break; pese -= x.poids; teintes.delete(vieux); }   // la plus vieille montrée part la première
+    } else teintes.delete(cle);
+    teintes.set(cle, t);
     return t;
   }
   /* D'avance, dans les temps morts : la foulée, le virage et la glisse des deux clubs. */
   function chauffer(reste) {
     attente = 0;
-    while (file.length && reste.timeRemaining() > 3) teinte(...file.pop());
+    while (file.length && pese < MEMOIRE * 0.8 && reste.timeRemaining() > 3) { const [eq, nom] = file.pop(); if (!teintes.has(eq + nom)) teinte(eq, nom); }
+    if (pese >= MEMOIRE * 0.8) file = [];
     if (file.length) attente = requestIdleCallback(chauffer);
   }
   function preparer(n) {
+    n = Math.min(n, CASE);   // jamais plus fin que les planches
     if (Math.abs(n / taille - 1) < 0.08) return;   // la caméra bouge d'un rien : la même image, à peine étirée
-    taille = n; teintes = new Map();
+    taille = n; teintes = new Map(); pese = 0;
     if (typeof requestIdleCallback !== 'function') return;
-    file = Object.keys(palettes).flatMap(eq => [...images.keys()].filter(k => /^(foulee|virage|glisse)/.test(k)).map(k => [eq, k]));
+    file = Object.keys(palettes).flatMap(eq => [...images.keys()].filter(k => /^(foulee|virage|glisse|depart|frein|repos|mi)/.test(k)).map(k => [eq, k]));
     if (!attente) attente = requestIdleCallback(chauffer);
   }
   return {
@@ -214,15 +276,16 @@ function peintreLisse(images, pleineCharge) {
       const image = s.lisse || imageLisse(s, pose, now, pleineCharge);
       preparer(Math.round(PAR_METRE * o.k * o.dpr));
       const m = memo(s);
-      let dir = tour(o.angle / (2 * Math.PI)) * 8;
-      if (m.dir !== undefined && Math.abs(((dir - m.dir + 12) % 8) - 4) < 0.6) dir = m.dir;   // un cap au bord de deux vues ne clignote pas
-      if (m.dir !== undefined && m.bas && /^(tombe|couche|releve)/.test(image.nom)) dir = m.dir;   // par terre, il garde la vue de sa chute : elle sautait d'un côté à l'autre
+      const n = images.has(image.nom + '-ESE') ? 16 : 8, vues = n === 16 ? VUES16 : VUES, garde = 'dir' + n;
+      let dir = tour(o.angle / (2 * Math.PI)) * n;
+      if (m[garde] !== undefined && Math.abs(((dir - m[garde] + n * 1.5) % n) - n / 2) < 0.6) dir = m[garde];   // un cap au bord de deux vues ne clignote pas
+      if (m.dir8 !== undefined && m.bas && /^(tombe|couche|releve)/.test(image.nom)) dir = m.dir8;   // par terre, il garde la vue de sa chute : elle sautait d'un côté à l'autre
       m.bas = /^(tombe|couche|releve)/.test(image.nom);
-      dir = m.dir = Math.round(dir) % 8;
-      const miroir = image.main < 0, vue = VUES[miroir ? (12 - dir) % 8 : dir];
+      dir = m[garde] = Math.round(dir) % n;
+      const miroir = image.main < 0, vue = vues[miroir ? (n * 1.5 - dir) % n : dir];
       const nom = image.nom + '-' + vue, im = images.get(nom), t = teinte(s.equipe, nom), p = o.ecran(s.x, s.y);
       const f = PAR_METRE * o.k / CASE, sens = miroir ? -1 : 1, X = x => p.x + sens * (x - APPUI[0]) * f, Y = y => p.y + (y - APPUI[1]) * f;
-      const couche = /^(couche|tombe2)/.test(image.nom);
+      const couche = /^(couche|tombe4)/.test(image.nom);
       cx.save();
       cx.fillStyle = 'rgba(8,20,48,.22)';
       cx.beginPath(); cx.ellipse(p.x, p.y, (couche ? 62 : 44) * f, (couche ? 26 : 13) * f, 0, 0, 2 * Math.PI); cx.fill();
