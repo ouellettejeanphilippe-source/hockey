@@ -7,17 +7,19 @@
  *   dans le dos    la part des passes que ton receveur visé prend avec la rondelle derrière son corps (dans son repère, au
  *                  dernier pas avant la prise) - main (4.307.0) : 58 à 62 % ; la cause : la passe visait son corps à 80 % de
  *                  sa course, ton pouce le faisait tourner sur la ligne de la passe, et sa lame la prenait à 2,3 m de tous les côtés ;
- *   l'entrée       de la zone neutre vers un receveur à moins de 4 m de leur bleue ou dedans : la part réussie (reçue par ton
- *                  club) - main : 63 %, dont 16 % de hors-jeu ; une passe de la zone neutre à la neutre : environ 80 %.
+ *   l'entrée       de la zone neutre vers un receveur à moins de 4 m de leur bleue ou dedans : la part sifflée hors-jeu - main
+ *                  (24 matchs) : 12 % (16 % sur 20 matchs de la sonde) ; la cause : la passe menait ton receveur au-delà de
+ *                  la bleue, il y entrait avant elle. Sa réussite s'affiche : 73 % sur main et 75 % après sur 24 matchs, dans le
+ *                  bruit - le robot la réussissait déjà ; c'est ton receveur que tu tiens qui la perdait.
  *
- *   node scripts/check_passe.mjs     (PASSE_MATCHS, 12 par défaut, environ trois minutes)
+ *   node scripts/check_passe.mjs     (PASSE_MATCHS, 24 par défaut, environ six minutes)
  */
 import { borne, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, recoitUnePasse, BLEUE } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { joueurHumain } from './lib/joueur_glace.mjs';
 
-const N = +(process.env.PASSE_MATCHS || 12), PAS = 1 / 120;
+const N = +(process.env.PASSE_MATCHS || 24), PAS = 1 / 120;
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
   ...[0, 1, 2].flatMap(l => ['AG', 'C', 'AD'].map((poste, i) => ({ id: k0 + l * 3 + i, nom: `${tag} ${poste}${l}`, poste, ligne: l, p: parametresDuPatineur({ cote: 8 + ((l * 3 + i) % 7), tir: 9 + (i * 3) % 8, jeu: 8 + (l * 5) % 9 }) }))),
   ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 14, poidsLb: 210 }) }))),
@@ -61,5 +63,6 @@ for (let g = 0; g < N; g++) {
 }
 informer(`${N} matchs au pouce figé : tes passes reçues par celui que tu vises ; tes passes d'entrée de zone (dont hors-jeu)`, `${recues} ; ${entrees} (${horsjeu})`);
 borne('tes passes reçues avec la rondelle dans le dos de ton receveur (main 4.307.0 : 58 à 62 %)', dos / Math.max(1, recues), 0, 0.42);
-borne('tes passes de la zone neutre vers leur zone, réussies (main 4.307.0 : 63 % ; de la neutre à la neutre : environ 80 %)', entreesOk / Math.max(1, entrees), 0.7, 1);
+borne('tes passes de la zone neutre vers leur zone, sifflées hors-jeu (main 4.307.0 : 12 à 16 %)', horsjeu / Math.max(1, entrees), 0, 0.09);
+informer('tes passes de la zone neutre vers leur zone, réussies (main 4.307.0 : 73 % sur 24 matchs ; de la neutre à la neutre : environ 80 %)', `${Math.round(100 * entreesOk / Math.max(1, entrees))} %`);
 verdict('Sur glace - la passe au pouce');
