@@ -2,6 +2,7 @@ name: Vérifier
 
 # Ce que protège cette Action, à chaque PR et à chaque poussée sur main :
 #
+#   check_version_pr  sur une PR, sa version dépasse celle de main (sinon rien ne tourne, rien ne se fusionne)
 #   check_coquille  sw.js liste-t-il tout ce que la page charge ? (le filet
 #                   `data/seed.json` était servi au réseau SEULEMENT)
 #   check_graine    la même graine rejoue la même saison (un `Math.random`
@@ -109,10 +110,26 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       rogue_seulement: ${{ steps.terrain.outputs.rogue_seulement }}
+      version_jugee: ${{ steps.version.outputs.jugee }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # LA VERSION D'UNE PR DÉPASSE CELLE DE MAIN (21 déc. 2026, une faille trouvée par l'intégrateur) : une PR verte au numéro
+      # périmé se fusionnait seule, et les téléphones ne voyaient pas la mise à jour. Sur une PR seulement : une poussée dans
+      # main (et l'Action des données du lundi, qui y pousse) n'a rien à dépasser. Ici, au premier travail, dont tous les autres
+      # dépendent : rouge, rien ne tourne, `verifier` rougit. `jugee` dit qu'elle a tourné et passé ; `fusionner` l'exige.
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'pull_request'
+        with:
+          node-version: "20"
+      - name: La version de la PR dépasse celle de main
+        id: version
+        if: github.event_name == 'pull_request'
+        run: |
+          node scripts/check_version_pr.mjs "origin/${{ github.base_ref }}"
+          echo "jugee=true" >> "$GITHUB_OUTPUT"
 
       # CE QUE LA PR TOUCHE (JP, 27 nov. 2026 : *trop de tests de CI, dont certains peut-être même plus pertinents*). Une PR
       # qui ne touche que le Rogue et les docs ne relance pas les juges du moteur du 82-0 ni ceux de Sur table, deux terrains
@@ -523,12 +540,15 @@ jobs:
   # UN TERRAIN SAUTÉ N'EST PAS UN ÉCHEC (19 déc. 2026). Sans fonction d'état, `if` sous-entend `success()`, qui exige
   # que TOUTE la chaîne des travaux en amont ait réussi : une PR de docs seulement saute `sur-table`, et `fusionner`
   # sautait avec lui, `verifier` vert ou non (#561 et #562, fusionnées à la main). C'est `verifier` qui juge les six
-  # travaux — un échec le rend rouge, seul `sur-table` peut être sauté ; `fusionner` ne lit donc que son verdict.
+  # travaux — un échec le rend rouge, seul `sur-table` peut être sauté ; `fusionner` ne lit donc que son verdict,
+  # et la preuve que la version de la PR a été jugée et dépasse main (`terrain`, `version_jugee`, 21 déc. 2026) : une
+  # PR dont ce juge n'a pas tourné (ou a rougi) ne se fusionne jamais seule.
   fusionner:
-    needs: verifier
+    needs: [terrain, verifier]
     if: >-
       always() && !cancelled() &&
       needs.verifier.result == 'success' &&
+      needs.terrain.outputs.version_jugee == 'true' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !github.event.pull_request.draft &&
