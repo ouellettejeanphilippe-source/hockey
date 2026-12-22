@@ -5538,7 +5538,7 @@ Les juges :
 
 **La carte** : `cartonDe` (js/repechage.js), le carton que partagent le vestiaire, la carte mini et la fiche, sans rien y changer. Elle ne porte aucune cote : la photo, le nom, la position, l'écusson, l'année et le ruban de sa vraie saison (Recrue, Étoile, Phénomène). Écartées : la rangée du vestiaire et la carte mini, qui ajoutent un salaire ; les fiches des cartes de Sur table, dont les nombres ne se jouent pas sur la glace. Édition de base pour tous : sur la glace, l'édition ne donne rien.
 
-**Le but (4.306.0) : JP a tranché sur carte, le 22 déc.** Devant la planche finale : « Oui, code-la ». Pour la place de la carte dans l'arrêt : « Reprise plus courte ». La reprise passe de 11,5 s à 8 s (3,2 s de jeu au ralenti, qui finissent sur le but) et la carte prend les 3,5 s libérées : l'arrêt ne s'allonge pas, et un toucher passe la carte et la reprise d'un coup. Écartées : allonger l'arrêt, montrer la carte par-dessus la reprise.
+**Le but (4.307.0) : JP a tranché sur carte, le 22 déc.** Devant la planche finale : « Oui, code-la ». Pour la place de la carte dans l'arrêt : « Reprise plus courte ». La reprise passe de 11,5 s à 8 s (3,2 s de jeu au ralenti, qui finissent sur le but) et la carte prend les 3,5 s libérées : l'arrêt ne s'allonge pas, et un toucher passe la carte et la reprise d'un coup. Écartées : allonger l'arrêt, montrer la carte par-dessus la reprise.
 
 - **L'image recule, rien ne la couvre** : l'écran du but est posé sous le canevas, qui rapetisse vers le coin du haut à gauche. Si le téléphone demande moins de mouvement, l'image saute au lieu de glisser.
 - **La carte n'attend jamais** : le gabarit se charge au début du match, la photo d'un tireur dès son tir ; sans réseau, la silhouette du jeu à la couleur du club ; sans marqueur connu, l'écusson.
@@ -5546,3 +5546,21 @@ Les juges :
 - **L'encadré** n'ira qu'au but refusé et à la fin d'une période : un gel, un hors-jeu ou un dégagement dure 1,2 s, trop court pour reculer, lire et revenir.
 
 **Choisi à la place de JP** : trente-quatre casquettes, aux deux couleurs du club ou pâles, de l'autre couleur à la visière, assez grandes pour ne pas passer pour des rondelles ; elles tombent autour du filet pendant la célébration et s'effacent avant la mise en jeu. Le hasard est le leur (`hache`), jamais celui du match.
+
+## Sur glace, le dessin lisse des joueurs, en essai (22 déc. 2026)
+
+JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en dessin animé lisse, D en 3D) : *Le b est le mieux à date*. Sur le contraste avec la glace, qui reste en pixels : *je préfère que ça jure et que ça anime clair*. Puis : *Essaie b*. Le critère est donc la clarté du mouvement à la taille du téléphone, pas l'accord avec le décor.
+
+**Ce qui est fait.** Un réglage aux commandes de la pause, « Dessin des joueurs : Pixels / Lisse (essai) », gardé dans `choix.lisse`. Pixels reste d'office, et rien du dessin lisse ne se charge sans le réglage. Le module js/glace-lisse.js choisit l'image d'après la pose que l'écran demande déjà (`poseDe`) ; il ne touche ni à la physique, ni à l'IA, ni au hasard, ni à la durée d'un geste.
+
+**Les choix.**
+- Un seul fichier de planches pour tous les clubs (`data/glace-lisse.bin`, des numéros de matière), teint par club dans la page. Un club presque noir est éclairci : ses bras se perdaient dans le contour.
+- Huit vues dessinées en droitier ; un gaucher est le miroir de la vue d'en face.
+- Le bâton n'est pas dans l'image quand la lame compte : il se trace des gants à la lame du moteur. L'élan, le suivi, la chute et la fête ont le leur dessiné.
+- La foulée a seize images et suit `s.foulee` du moteur. L'image du contact tombe à l'instant où la rondelle part.
+- Un coup de frein de moins de 60 ms ne casse pas la foulée ; par terre, il garde la vue de sa chute. Les deux clignotaient.
+- Le gardien et l'arbitre restent en pixels.
+
+**Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
+
+**Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.

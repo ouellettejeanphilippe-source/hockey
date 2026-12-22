@@ -175,6 +175,19 @@ let couleurs = chandails({ bg: COULEURS.toi, ink: COULEURS.blanc, stripe: COULEU
  */
 const TRACE_PLACEMENT = { zone: 0.2, bord: 0.5, ligne: 0.85, large: 0.14 };
 let voirPlacement = false;
+/*
+ * LE DESSIN LISSE (un essai ; JP, 22 déc. 2026 : « Essaie b ») : `choix.lisse` éteint d'office, rien ne se charge et les
+ * planches en pixels restent les mêmes ; allumé, js/glace-lisse.js dessine les patineurs. Il manque (hors ligne la première
+ * fois) : on reste en pixels, et le réglage le dit.
+ */
+let lisse = null, lisseRate = false;
+async function chargerLeDessin() {
+  lisse = null; lisseRate = false;
+  if (!choix.lisse) return;
+  let p = null;
+  try { p = await (await import('./glace-lisse.js')).ouvrirLeDessin(BATON.charge); } catch { lisseRate = true; }
+  if (p && choix.lisse) { p.habiller(couleurs); lisse = p; }
+}
 let arbitreVisuel = null, arbitreReprise = null, bancsReprise = null, casquettes = null; // uniquement le rendu, jamais les corps de la simulation
 let anims = [];          // les animations en cours : { type, t0, dur, … }
 let noms = { A: 'Toi', B: 'Eux' };
@@ -249,7 +262,7 @@ export function choixDeLAffiche(memo, saisons) {
     strategie: 'strategieB' in m && STRATEGIES[m.strategie] ? m.strategie : null,
     strategieB: STRATEGIES[m.strategieB] ? m.strategieB : null,
     lignes: m.lignes && typeof m.lignes === 'object' ? m.lignes : {},
-    uneMain: m.uneMain !== false,
+    uneMain: m.uneMain !== false, lisse: !!m.lisse,
     domicile: m.domicile === 'eux' ? 'eux' : 'toi',
     // LES VERROUS DU DÉ (JP, 21 déc. 2026 : *pouvoir bloquer année, club, décennie*), par club ; « même année » pour les deux
     verrous: Object.fromEntries(['A', 'B'].map(k => [k, Object.fromEntries(VERROUS.map(([v]) => [v, !!(m.verrous && m.verrous[k] && m.verrous[k][v])]))])),
@@ -954,6 +967,7 @@ function lancer(e, repris = false) {
   trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null; casquettes = null;
   if (e.match) preparerLaCarte();
+  chargerLeDessin();
   if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
   sprites.clear();
   el.classList.remove('sg-recule');
@@ -1112,6 +1126,7 @@ function ongletCommandes() {
   const c = nomDeCamera();
   return `<div class="sg-reglages">
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
+      <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin" aria-pressed="${!!choix.lisse}"><span>Dessin des joueurs : ${choix.lisse ? 'Lisse (essai)' : 'Pixels'}<small>${lisseRate ? 'pas chargé : la première fois, il faut le réseau' : choix.lisse ? 'le gardien et l\'arbitre restent en pixels' : 'l\'autre : Lisse, un essai'}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" aria-pressed="${uneMain()}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="vibration" data-focus="vibration" aria-checked="${!!choix.vibration}"><span>Vibration<small>la manette ou le téléphone</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
@@ -1141,6 +1156,7 @@ function surLaPause(ev) {
   else if (quoi === 'quitter') fermerSurGlace();
   else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
+  else if (quoi === 'dessin') { choix.lisse = !choix.lisse; ecrire(choix); chargerLeDessin().then(() => { if (pause) remplirLaPause(); }); remplirLaPause(); }
   else if (quoi === 'camera') { const o = camerasOffertes(); choix.camera = o[(o.indexOf(nomDeCamera()) + 1) % o.length]; ecrire(choix); camera(0); remplirLaPause(); }
   else if (quoi === 'haut') { choix.versLeHaut = !choix.versLeHaut; ecrire(choix); camera(0); remplirLaPause(); }
   else if (quoi === 'placement') { voirPlacement = !voirPlacement; remplirLaPause(); }
@@ -2152,6 +2168,7 @@ function dessinerBancs() {
     for (let i = 0; i < q; i++) {
       const x = sens * (banc ? 2.7 + 10.6 * (i+.5)/q : 1.3 + 3.4 * (i+.5)/q);
       const p = ecran(x, y, hauteurAutour(enLong(G, x, y), horsGlace(x, y)));
+      if (lisse) { lisse.buste(cx, eq, banc, p, cam.k, taille.dpr); continue; }
       const w = Math.round(64*k), h = Math.round(39*k);
       cx.drawImage(im, 16, 7, 64, 39, auPixel(p.x-w/2), auPixel(p.y-h), w,h);
     }
@@ -2442,6 +2459,7 @@ function patineur(s, now) {
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
+  if (lisse) { lisse.dessiner(cx, s, pose, now, { k: cam.k, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lame(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
   if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1));
@@ -2596,7 +2614,7 @@ function garderImage(now) {
   images.push({
     t: etat.t, controles: { ...etat.controles }, arbitre: arbitreVisuel && { ...arbitreVisuel }, bancs: occupantsDeBanc(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
-    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: s.lat, cote: coteDeLame(s) })),
+    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: s.lat, cote: coteDeLame(s), ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now) }) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, x: g.x, y: g.y, vx: g.vx, vy: g.vy, retire: g.retire, pose: poseDuGardien(g, now) })),
   });
   while (images.length && etat.t - images[0].t > REPRISE.duree + REPRISE.attente + 0.3) images.shift();
