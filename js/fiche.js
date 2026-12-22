@@ -133,6 +133,17 @@ function lignesGagnees(p, li) {
     return li(`<b>${glyphe(b.ico)} ${esc(b.nom)} ${avant ? `monté : ${avant.nom} →` : 'gagné :'} ${PALIERS[b.palier].nom}</b>${mot}.`, 'bon');
   });
 }
+/*
+ * LES SIGLES SE TOUCHENT (la revue du 82-0, 21 déc. 2026 : « MÉ/M » sans explication) : chaque en-tête des tableaux de la
+ * fiche porte son mot entier en `title`, que le toucher montre (« Un mot se touche », js/game.js).
+ */
+const MOT_DU_SIGLE = {
+  PJ: 'Parties jouées', B: 'Buts', A: 'Passes', PTS: 'Points', '+/M': 'Plus-moins par match', PUN: 'Minutes de punition',
+  'MÉ/M': 'Mises en échec par match', 'TB/M': 'Tirs bloqués par match', 'PTS/M': 'Points par match', 'TG/M': 'Temps de glace par match, en minutes',
+  'BL/M': 'Tirs bloqués par match', 'VOL/M': 'Vols de rondelle par match', 'REV/M': 'Revirements par match', 'PT/M': 'Punitions tirées par match',
+  V: 'Victoires', D: 'Défaites', BL: 'Blanchissages', '%ARR': 'Pourcentage d\'arrêts', MBA: 'Moyenne de buts accordés par match',
+};
+const teteSigle = (k, cls = '') => `<th scope="col"${cls}${MOT_DU_SIGLE[k] ? ` title="${esc(MOT_DU_SIGLE[k])}"` : ''}>${k}</th>`;
 function surLaGlaceHtml(p) {
   if (surTable()) return '';
   const li = (txt, cls = '') => `<li${cls ? ` class="${cls}"` : ''}>${txt}</li>`;
@@ -170,7 +181,7 @@ function surLaGlaceHtml(p) {
     const cout = coutDuCoup(p).toFixed(2).replace('.', ',');
     // SES BLESSURES AUSSI (V2.3) : le moteur les lit sur cette même carrure (`blessureDuPhysique`).
     const bl = Math.round(Math.abs(blessureDuPhysique(p) - 1) * 100);
-    lignes.push(li(c.ico === '🪨' ? `<b>${c.ico} ${c.mot}</b> : un coup reçu ne lui coûte que ${cout} jambe (${String(COUP_JAMBES).replace('.', ',')} à un joueur moyen), il se blesse ${bl} % moins, et le jeu physique de sa ligne rapporte.` : `<b>${c.ico} ${c.mot}</b> : un coup reçu lui coûte ${cout} jambes (${String(COUP_JAMBES).replace('.', ',')} à un joueur moyen), il se blesse ${bl} % plus, et sa ligne prend des punitions en rentre-dedans.`, c.ico === '🪨' ? 'bon' : 'prix'));
+    lignes.push(li(c.ico === '🪨' ? `<b>${c.ico} ${c.mot}</b> : un coup reçu ne lui retire que ${cout} point${coutDuCoup(p) >= 2 ? 's' : ''} de jambes sur 100 (${String(COUP_JAMBES).replace('.', ',')} à un joueur moyen), il se blesse ${bl} % moins, et le jeu physique de sa ligne rapporte.` : `<b>${c.ico} ${c.mot}</b> : un coup reçu lui retire ${cout} point${coutDuCoup(p) >= 2 ? 's' : ''} de jambes sur 100 (${String(COUP_JAMBES).replace('.', ',')} à un joueur moyen), il se blesse ${bl} % plus, et sa ligne prend des punitions en rentre-dedans.`, c.ico === '🪨' ? 'bon' : 'prix'));
   }
   return lignes.length ? `<ul class="glace">${lignes.join('')}</ul>` : '';
 }
@@ -534,10 +545,10 @@ export function showPlayerModal(p, opts = {}) {
     : [sim.GP || 0, sim.G || 0, sim.A || 0, sim.PTS || 0, sixieme === '+/M' ? pmMatch(sim.PM || 0, sim.GP || 0) : '—', sim.PIM || 0];
   const enOr = G_ ? 1 : tetes.indexOf(cle.u);
   const td = (v, i) => `<td${i === enOr ? ' class="hl"' : ''}>${v}</td>`;
-  const statsCarte = `<div class="cjv-table-wrap"><table class="cjv-table cjv-saisons"><thead><tr><th scope="col">Saison</th>${tetes.map((t, i) => `<th scope="col"${i === enOr ? ' class="hl"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>
+  const statsCarte = `<div class="cjv-table-wrap"><table class="cjv-table cjv-saisons"><thead><tr><th scope="col">Saison</th>${tetes.map((t, i) => teteSigle(t, i === enOr ? ' class="hl"' : '')).join('')}</tr></thead><tbody>
     <tr><th scope="row">${esc([p.s, p.t].filter(Boolean).join(' '))}</th>${vraie.map(td).join('')}</tr>
     ${chezToi ? `<tr><th scope="row">${esc(opts.team ? teamLabel(opts.team) : opts.sim === 'series' ? 'Séries' : 'Chez toi')}</th>${chezToi.map(td).join('')}</tr>` : ''}
-  </tbody></table></div>${reste.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${reste.map(([k]) => `<th scope="col">${k}</th>`).join('')}</tr></thead><tbody><tr>${reste.map(([, v]) => `<td>${v}</td>`).join('')}</tr></tbody></table></div>` : ''}`;
+  </tbody></table></div>${reste.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${reste.map(([k]) => teteSigle(k)).join('')}</tr></thead><tbody><tr>${reste.map(([, v]) => `<td>${v}</td>`).join('')}</tr></tbody></table></div>` : ''}`;
   const etiquettes = `${traitTags(p, true)}${surTable() && !apres ? '' : identiteTag(p, true) + zoneTag(p) + coachTag(p)}${realTag(p)}`;
   const milieuVerso = `${statsCarte}
     ${roles ? `<div class="fc-sec">Ce qu'il sait faire</div><div class="fiche-profils">${roles}</div>` : ''}

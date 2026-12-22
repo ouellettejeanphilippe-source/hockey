@@ -684,8 +684,8 @@ export function renderDash() {
       <div class="dash-big sm">${need ? esc(slotShort(need)) : 'Complet'}</div>
     </div>
     <div class="dash-card" title="${esc(budgetTitle)}">
-      <h3>Ce choix</h3>
-      <div class="dash-big ${budgetCls}">${left ? money(Math.max(0, maxPick)) : money(rem)}</div>
+      <h3>${left ? 'Ce choix' : 'Il reste'}</h3>
+      <div class="dash-big ${budgetCls}">${left ? money(Math.max(0, maxPick)) : money(rem)}${left ? '<span class="dash-unit">au plus</span>' : ''}</div>
     </div>
     <div class="dash-card" title="${esc(poolTitle)}">
       <h3>${MODE().loto ? '<span class="h3-long">Cette </span>main' : '<span class="h3-long">Ce </span>vestiaire'}</h3>
