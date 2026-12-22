@@ -5586,6 +5586,26 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
+## Sur glace : le sommaire compte toutes les mises en échec qui touchent, et les rondelles volées au bâton (22 déc. 2026, JP : « Je suis sûr que ya eu plus de checks que ça »)
+
+**Le reproche de JP**, sommaire à l'appui (DET 0, PIT 1 ; « Mises en échec » 3 contre 2) : *Je suis sûr que ya eu plus de checks que ça.* Il avait raison : `match.echecs` et `stats.echecs` (js/physique.js `collisions`) ne montaient que si le frappé était renversé (le contact dans les `ECHEC.vif` s de l'élan, assez vite). La voulue qui touche sans renverser ne comptait pas.
+
+**La définition, choisie par l'assistant.** Une mise en échec compte dès qu'elle est voulue (le bouton d'élan), touche un adversaire et n'a pas mordu sur sa feinte, renversée ou non, au club et au joueur (la colonne MÉ). La collision de course ne compte toujours pas. Le même élan sur le même joueur compte une fois : le verrou du contact (`choc`, 0,5 s) dure plus que l'élan (`ECHEC.duree`, 0,35 s) et que son repos ne permet d'en relancer un (`ECHEC.repos`, 1,2 s). Les renversements gardent leur compte (`match.renverses`, `stats.renverses`) : **les étoiles s'y tiennent** (`ETOILES.echec`, 0,2), sinon quinze échecs vaudraient un but.
+
+**Les rondelles volées** (JP : « Oui » à une ligne au sommaire, sous « Mises en échec »). Définition choisie par l'assistant, ce que JP compte quand il dit « juste le bâton » : le harpon qui enlève la rondelle au porteur adverse, compté dès qu'il la perd, qu'importe qui la reprend, et le bâton soulevé qui la lui prend (le même bouton). Ni la passe coupée, ni la rondelle perdue sur une mise en échec, ni le harpon du gardien. Le moteur, au harpon réussi : la rondelle part à `HARPON.pousse` (5 m/s) dans l'axe du harponneur, le porteur ne peut la reprendre avant 0,4 s, le harponneur avant 0,2 s ; ton club la reprend ensuite 86 à 93 % des fois (mesuré, ci-dessous). Au sommaire (onglet Match) et dans l'onglet Joueurs (une colonne V : le tableau tient à 390 px sans défiler). Un compte pour l'écran : ni le jeu ni les étoiles ne le lisent. Une sauvegarde sans ces champs affiche zéro.
+
+**Rien du jeu ne change** : ni chute, ni punition, ni dé (`check_empreinte` identique : l'empreinte ne lit pas ces comptes ; les étoiles lisent les renversements, l'ancien compte).
+
+**Mesuré**, 40 matchs de vrais clubs de 3 × 2 min, l'humain simulé contre l'IA, les mêmes graines, ce que le sommaire affiche par match (ton club ; l'IA) :
+
+| Profil | Mises en échec avant | après | dont renversent (ton club) | Rondelles volées (ton club ; l'IA ; toi) |
+|---|---|---|---|---|
+| jp | 4,78 ; 2,20 | 19,38 ; 9,65 | 4,78 | 10,43 ; 5,70 ; 7,13 |
+| fonceur | 5,13 ; 2,13 | 22,50 ; 5,88 | 5,13 | 6,10 ; 6,13 ; 1,80 |
+| patient | 4,63 ; 1,88 | 22,85 ; 8,05 | 4,63 | 6,10 ; 8,28 ; 2,03 |
+
+L'IA monte de 2 à 6-10 par match : pas absurde (la LNH en compte une vingtaine par club et par match de 60 min).
+
 ## Sur glace : 60 images par seconde, le travail compté (22 déc. 2026)
 
 JP veut 60 images par seconde. Quatre versions comparées en alternance, cinq tours, le même match semé, un Chromium freiné quatre fois : avant la foule (#673), après, le dessin lisse (#672), et main (4.307.0).

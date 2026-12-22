@@ -1097,9 +1097,9 @@ function tableauDesPeriodes() {
 function ongletJoueurs() {
   const table = eq => {
     const S = etat.patineurs.filter(s => s.equipe === eq).sort(parLigne), g = etat.gardiens.find(x => x.equipe === eq), aux = etat.equipes[eq].auxiliaire;
-    const rang = s => `<tr${s.poste === 'D' && s.ligne === 0 && s === S.find(x => x.poste === 'D') ? ' class="sg-sep"' : ''}><td>${nomFiche(s.id, s.nom)}</td><td class="sg-ov-c">${ovDe(s.id)}</td><td>${s.stats.buts}</td><td>${s.stats.aides}</td><td>${s.stats.tirs}</td><td>${s.stats.echecs}</td><td>${s.stats.blocs}</td><td>${horloge(s.stats.tg)}</td></tr>`;
-    return `<table class="sg-joueurs" data-eq="${eq}"${eq === vuJoueurs ? '' : ' hidden'}><thead><tr><th>Joueur</th><th>OV</th><th><abbr title="Buts">B</abbr></th><th><abbr title="Passes">A</abbr></th><th><abbr title="Tirs au but">T</abbr></th><th><abbr title="Mises en échec">MÉ</abbr></th><th><abbr title="Tirs bloqués">BL</abbr></th><th><abbr title="Temps de glace">TG</abbr></th></tr></thead>
-      <tbody>${S.map(rang).join('')}<tr class="sg-sep"><td>${nomFiche(`G:${g.visage}`, g.nom)} <small>${g.arrets} arrêt${g.arrets > 1 ? 's' : ''}</small></td><td class="sg-ov-c">${ovDe(`G:${g.visage}`)}</td><td colspan="6">${pctArrets(eq)}</td></tr>${aux ? `<tr><td>${nomFiche(`G:${aux.visage}`, aux.nom)} <small>${aux.arrets || aux.contre ? `${aux.arrets} arrêt${aux.arrets > 1 ? 's' : ''}, ${aux.contre} but${aux.contre > 1 ? 's' : ''}, ` : ''}au banc</small></td><td class="sg-ov-c">${ovDe(`G:${aux.visage}`)}</td><td colspan="6"></td></tr>` : ''}</tbody></table>`;
+    const rang = s => `<tr${s.poste === 'D' && s.ligne === 0 && s === S.find(x => x.poste === 'D') ? ' class="sg-sep"' : ''}><td>${nomFiche(s.id, s.nom)}</td><td class="sg-ov-c">${ovDe(s.id)}</td><td>${s.stats.buts}</td><td>${s.stats.aides}</td><td>${s.stats.tirs}</td><td>${s.stats.echecs}</td><td>${s.stats.vols || 0}</td><td>${s.stats.blocs}</td><td>${horloge(s.stats.tg)}</td></tr>`;
+    return `<table class="sg-joueurs" data-eq="${eq}"${eq === vuJoueurs ? '' : ' hidden'}><thead><tr><th>Joueur</th><th>OV</th><th><abbr title="Buts">B</abbr></th><th><abbr title="Passes">A</abbr></th><th><abbr title="Tirs au but">T</abbr></th><th><abbr title="Mises en échec">MÉ</abbr></th><th><abbr title="Rondelles volées">V</abbr></th><th><abbr title="Tirs bloqués">BL</abbr></th><th><abbr title="Temps de glace">TG</abbr></th></tr></thead>
+      <tbody>${S.map(rang).join('')}<tr class="sg-sep"><td>${nomFiche(`G:${g.visage}`, g.nom)} <small>${g.arrets} arrêt${g.arrets > 1 ? 's' : ''}</small></td><td class="sg-ov-c">${ovDe(`G:${g.visage}`)}</td><td colspan="7">${pctArrets(eq)}</td></tr>${aux ? `<tr><td>${nomFiche(`G:${aux.visage}`, aux.nom)} <small>${aux.arrets || aux.contre ? `${aux.arrets} arrêt${aux.arrets > 1 ? 's' : ''}, ${aux.contre} but${aux.contre > 1 ? 's' : ''}, ` : ''}au banc</small></td><td class="sg-ov-c">${ovDe(`G:${aux.visage}`)}</td><td colspan="7"></td></tr>` : ''}</tbody></table>`;
   };
   return `<div class="sg-segs">${['A', 'B'].map(eq => `<button type="button" class="sg-seg${eq === vuJoueurs ? ' sg-ici' : ''}" data-pause="vu" data-v="${eq}" data-focus="vu-${eq}" aria-pressed="${eq === vuJoueurs}" style="--eq-bg:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}">${esc(noms[eq])}</button>`).join('')}</div>${table('A')}${table('B')}`;
 }
@@ -2801,6 +2801,7 @@ function lignesDeStats() {
   const ligne = (mot, a, b) => `<tr><td>${a}</td><th>${mot}</th><td>${b}</td></tr>`;
   const an = eq => (suivi ? `${suivi.an[eq].buts} en ${suivi.an[eq].occ}` : '—');
   return ligne('Tirs', M.tirs.A, M.tirs.B) + ligne('Avantage numérique', an('A'), an('B')) + ligne('Tirs bloqués', M.blocs.A, M.blocs.B) + ligne('Mises en échec', M.echecs.A, M.echecs.B)
+    + ligne('Rondelles volées', (M.vols && M.vols.A) || 0, (M.vols && M.vols.B) || 0)
     + ligne('Mises en jeu gagnées', M.mej.A, M.mej.B) + ligne('% d\'arrêts', pctArrets('A'), pctArrets('B')) + ligne('Minutes de punition', M.pim.A, M.pim.B);
 }
 function ouvrirRideau(genre, periode = 0) {
