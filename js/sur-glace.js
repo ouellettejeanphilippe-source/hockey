@@ -90,15 +90,21 @@ function ton(hex, k) {
   return enHex([c[0] * f * 0.96, c[1] * f, c[2] * f * 1.06 - 10 * k]);
 }
 /*
- * Les chandails : les locaux (B, « eux ») en blanc aux épaules du club, les visiteurs (A, toi) en couleur. La bande
+ * LES LOCAUX (JP, 21 déc. 2026 : *toi à domicile par défaut*, une bascule Domicile / Visiteur à l'avant-match) : `locaux`
+ * dit qui reçoit, A (toi, d'office) ou B. Le moteur n'en sait rien ; le rendu et le son, si : leurs chandails blancs,
+ * leur écusson au centre, leurs gradins, leur foule qui monte quand ils attaquent, l'orgue à leur but.
+ */
+let locaux = 'B';   // avant le premier match, celui des chandails de secours ; chaque match le pose (`habillerLesClubs`)
+const LOCAUX = c => (c && c.domicile === 'eux' ? 'B' : 'A');
+/*
+ * Les chandails : les locaux en blanc aux épaules du club, les visiteurs en couleur. La bande
  * (les épaules, l'ourlet, les bas) et les gants prennent la couleur du club qui tranche sur le chandail : son liseré,
  * sinon son encre (Toronto : un liseré marine sur du marine). Le casque porte la vraie couleur, le pantalon son ombre.
  */
 const tranche = (fond, b) => (b.stripe && Math.abs(clarte(b.stripe) - clarte(fond)) >= 0.2 ? b.stripe : b.ink);
-const chandails = (bandA, bandB) => ({
-  A: { bg: bandA.bg, ink: bandA.ink, epaule: tranche(bandA.bg, bandA), casque: bandA.bg, pantalon: ton(bandA.bg, clarte(bandA.bg) < FONCE ? -0.35 : -0.5), tribune: [bandA.bg, bandA.stripe || bandA.ink] },
-  B: { bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: bandB.bg, club: bandB.bg, casque: bandB.bg, pantalon: ton(bandB.bg, -0.3), tribune: [bandB.bg, bandB.stripe || bandB.ink] },
-});
+const enCouleur = b => ({ bg: b.bg, ink: b.ink, epaule: tranche(b.bg, b), casque: b.bg, pantalon: ton(b.bg, clarte(b.bg) < FONCE ? -0.35 : -0.5), tribune: [b.bg, b.stripe || b.ink] });
+const enBlanc = b => ({ bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: b.bg, club: b.bg, casque: b.bg, pantalon: ton(b.bg, -0.3), tribune: [b.bg, b.stripe || b.ink] });
+const chandails = (bandA, bandB, loc = 'B') => ({ A: loc === 'A' ? enBlanc(bandA) : enCouleur(bandA), B: loc === 'B' ? enBlanc(bandB) : enCouleur(bandB) });
 const CLE = 'cap82_glace';
 // Les planches de 96 pixels et les anciennes poses de secours partagent les teintes du club.
 const sprites = new Map();
@@ -106,7 +112,7 @@ function teintesDe(eq) {
   const c = couleurs[eq], fonce = clarte(c.bg) < FONCE;
   return {
     k: COULEURS.trait, J: c.bg, j: ton(c.bg, fonce ? 0.4 : 0.3), d: ton(c.bg, -0.3), c: ton(c.bg, -0.6), i: fonce ? ton(c.bg, 0.75) : ton(c.bg, -0.45),
-    T: c.epaule, S: COULEURS.peau, s: COULEURS.peauOmbre, H: c.casque, h: ton(c.casque, fonce || eq === 'B' ? 0.6 : 0.35),
+    T: c.epaule, S: COULEURS.peau, s: COULEURS.peauOmbre, H: c.casque, h: ton(c.casque, fonce || eq === locaux ? 0.6 : 0.35),
     P: c.pantalon, p: ton(c.pantalon, 0.45), G: c.epaule, K: COULEURS.patin,
     B: COULEURS.baton, E: COULEURS.batonOmbre, b: COULEURS.lame, Q: COULEURS.jambiere, q: COULEURS.jambiereOmbre, W: COULEURS.jambiere, o: COULEURS.ombreSprite,
   };
@@ -191,7 +197,7 @@ const ecrire = v => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catc
  */
 const CLE_MATCH = 'cap82_glace_match';
 let sifflet = null;      // l'arrêt de jeu déjà gardé
-const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux', 'difficulte', 'strategie', 'strategieB', 'lignes'];
+const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux', 'difficulte', 'strategie', 'strategieB', 'lignes', 'domicile'];
 export function lireLeMatch() {
   try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return g && g.version === VERSION && g.etat ? g : null; } catch { return null; }
 }
@@ -236,6 +242,7 @@ export function choixDeLAffiche(memo, saisons) {
     strategieB: STRATEGIES[m.strategieB] ? m.strategieB : null,
     lignes: m.lignes && typeof m.lignes === 'object' ? m.lignes : {},
     uneMain: m.uneMain !== false,
+    domicile: m.domicile === 'eux' ? 'eux' : 'toi',   // toi à domicile, d'office (JP, 21 déc. 2026)
     // LA CAMÉRA (V39 ; JP, 20 déc. 2026) : La 94 par défaut ; « vers le haut », éteint
     camera: CAMERAS[m.camera] ? m.camera : CAMERA_DEFAUT, versLeHaut: !!m.versLeHaut,
   };
@@ -395,7 +402,7 @@ async function pasDesClubs(cotes) {
   const plaque = k => {
     const c = choix[k], b = ctxJeu.band(c.club, c.saison);
     return `<section class="sg-plaque" style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe || b.ink}" tabindex="0" data-gd="club" data-cote="${k}" data-focus="club-${k}"${k === 'A' ? ' data-focus-premier' : ''} aria-label="${esc(quiJoue(k))} : ${esc(ctxJeu.nom(c.club))} ${esc(c.saison)}, OV ${cotes[k].cotes.ov}">
-      <span class="sg-plaque-qui">${esc(quiJoue(k))}</span>
+      <span class="sg-plaque-qui">${esc(quiJoue(k))} · ${LOCAUX(choix) === k ? 'domicile' : 'visiteur'}</span>
       <button type="button" class="sg-fleche g" data-sg="club" data-cote="${k}" data-v="-1" tabindex="-1" aria-label="Le club d'avant">‹</button>
       <button type="button" class="sg-fleche d" data-sg="club" data-cote="${k}" data-v="1" tabindex="-1" aria-label="Le club suivant">›</button>
       <span class="sg-ecu">${ctxJeu.logo(c.club, 56, c.saison)}</span>
@@ -574,6 +581,7 @@ function pasDuMatch() {
   const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglage" role="switch" aria-checked="${!!choix[cle]}" data-sg="bascule" data-cle="${cle}" data-focus="${cle}"><span>${esc(mot)}${sous ? `<small>${esc(sous)}</small>` : ''}</span><i class="sg-bascule" aria-hidden="true"></i></button>`;
   return `<h3 class="sg-titre-u">Le match</h3>
     <div class="sg-reglages">
+      <div class="sg-reglage-l"><span>Toi</span>${pas_('domicile', [['toi', 'Domicile'], ['eux', 'Visiteur']], 'Toi')}</div>
       <div class="sg-reglage-l"><span>Périodes</span>${pas_('periode', [60, 120, 180, 300].map(s => [s, `${s / 60}`]), 'Périodes de minutes')}</div>
       <div class="sg-reglage-l"><span>Difficulté</span>${pas_('difficulte', Object.keys(DIFFICULTES).map(d => [d, DIFFICULTE_MOTS[d]]), 'Difficulté')}</div>
       ${bascule('deux', 'Deux joueurs', 'la deuxième manette joue Eux')}
@@ -747,7 +755,8 @@ async function club(cote) {
 
 /* Les chandails, les écussons et les noms des deux clubs de `choix` ; faux si l'écran s'est fermé entre-temps. */
 async function habillerLesClubs() {
-  couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison));
+  locaux = LOCAUX(choix);
+  couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison), locaux);
   for (const eq of ['A', 'B']) {
     const fichier = ctxJeu.ecusson(choix[eq].club, choix[eq].saison);
     if (!fichier) continue;
@@ -760,7 +769,7 @@ async function habillerLesClubs() {
   }
   noms = { A: ctxJeu.nom(choix.A.club), B: ctxJeu.nom(choix.B.club) };
   // L'écusson des locaux, chargé avant la mise en jeu : la glace se dessine une fois, avec lui.
-  const duCentre = ctxJeu.ecusson(choix.B.club, choix.B.saison);
+  const duCentre = ctxJeu.ecusson(choix[locaux].club, choix[locaux].saison);
   if (duCentre && (!ecusson || ecusson.code !== duCentre)) {
     const im = new Image(); im.src = `img/logos/${duCentre}.svg`; ecusson = { code: duCentre, im };
     try { await im.decode(); } catch { /* sans écusson, la glace se fait quand même */ }
@@ -800,6 +809,7 @@ function commencerLEntrainement() {
   const e = nouvelleGlace(nouvelleGraine());
   tonVisage = VEDETTES[entierDeGraine(e.graine) % VEDETTES.length];
   e.patineurs[0].visage = tonVisage; e.patineurs[1].visage = PLOT; e.gardiens[0].visage = GARDIEN_VISAGE;
+  locaux = 'B';   // à l'entraînement, le plot en blanc
   couleurs = chandails({ bg: COULEURS.toi, ink: COULEURS.blanc, stripe: COULEURS.encreBlanc }, { bg: COULEURS.plot, ink: COULEURS.blanc });
   noms = { A: 'Toi', B: 'Le plot' };
   suivi = null; cotesDuMatch = {};
@@ -1531,11 +1541,11 @@ function sonner(v) {
   else if (v.type === 'punition' && !v.attente) { coupDeGlace('sifflet', 0, { duree: 0.9 }); coupDeGlace('huees', 0.6); fouleReagit('punition'); }
   else if (v.type === 'tirpunition' || v.type === 'fusillade') coupDeGlace('sifflet', 0, { duree: 0.9 });
   else if (v.type === 'but') {
-    const locaux = M && v.equipe === 'B';
+    const chezEux = M && v.equipe === locaux;   // le but des locaux : la clameur, l'orgue ; celui des visiteurs : le gémissement
     coupDeGlace('sirene', 0.4);
-    if (locaux || !M) { coupDeGlace('clameur', 0.2); fouleReagit('butLocaux'); } else { coupDeGlace('ohhh', 0, { grave: true }); fouleReagit('butVisiteurs'); }
-    if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: locaux });   // LA CÉLÉBRATION : la foule tape des mains
-    if (locaux && !M.ronde) coupDeGlace('orgue', 3, { air: 'but' });   // l'orgue, la sirène éteinte
+    if (chezEux || !M) { coupDeGlace('clameur', 0.2); fouleReagit('butLocaux'); } else { coupDeGlace('ohhh', 0, { grave: true }); fouleReagit('butVisiteurs'); }
+    if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: chezEux });   // LA CÉLÉBRATION : la foule tape des mains
+    if (chezEux && !M.ronde) coupDeGlace('orgue', 3, { air: 'but' });   // l'orgue, la sirène éteinte
   }
   else if (v.type === 'periode') { coupDeGlace('sifflet', 0, { duree: 1.2 }); coupDeGlace('orgue', 1.6); }
   else if (v.type === 'fin') coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 });
@@ -1553,7 +1563,7 @@ function ambiance(dt) {
   if (M) {
     if (M.periode >= 3 || M.prolongation) base += 0.08;
     if (Math.abs(M.pointage.A - M.pointage.B) <= 1) base += 0.05;
-    if (etat.rondelle.x * etat.equipes.B.attaque > BLEUE) base += 0.15;
+    if (etat.rondelle.x * etat.equipes[locaux].attaque > BLEUE) base += 0.15;
   }
   ambianceFoule(base, dt);
 }
@@ -1650,7 +1660,7 @@ const rayonsAuSol = (r, sol) => (G.axe === 'debout' ? [r * sol / G.cos, r] : [r,
 /* Le tracé du placement, dans le repère de la glace : les zones des dix patineurs, puis les lignes de chaque club. */
 function placement() {
   const sur = etat.patineurs.filter(s => s.surGlace);
-  const teinte = s => s.equipe === 'A' ? couleurs.A.bg : couleurs.B.club;
+  const teinte = s => couleurs[s.equipe].club || couleurs[s.equipe].bg;
   cx.lineJoin = 'round';
   cellules(sur, { x0: -L / 2, y0: -W / 2, x1: L / 2, y1: W / 2 }).forEach((poly, i) => {
     if (poly.length < 3) return;
@@ -1722,7 +1732,7 @@ function horsGlace(x, y) {
 const anneau = (x, y, cx0, cy0, r, ep) => Math.abs(Math.hypot(x - cx0, y - cy0) - r) < ep;
 function glaceDeHaut() {
   const logo = ecusson && ecusson.im.complete && ecusson.im.naturalWidth ? ecusson.code : '';
-  const cle = `${couleurs.A.tribune}|${couleurs.B.tribune}|${logo}|${G.cle}`;
+  const cle = `${locaux}|${couleurs.A.tribune}|${couleurs.B.tribune}|${logo}|${G.cle}`;
   if (fonds.has(cle)) return fonds.get(cle);
   const n = Math.round(1 / PIXEL);
   const nx = 2 * Math.ceil((L / 2 + GRADINS) * n), ny = 2 * Math.ceil((W / 2 + GRADINS) * n);
@@ -1732,8 +1742,8 @@ function glaceDeHaut() {
   const C = {};
   for (const [k, v] of Object.entries(PAL)) C[k] = Array.isArray(v) ? v.map(hex) : hex(v);
   // Les marches des gradins, teintes à la couleur des locaux : l'aréna est la leur.
-  C.gradin = hex(teinter(couleurs.B.tribune[0], -0.82)); C.gradinRang = hex(teinter(couleurs.B.tribune[0], -0.58));
-  const pubs = [hex(couleurs.A.bg), hex(couleurs.B.club || couleurs.B.bg), hex('#1d2230'), hex('#f0c419')];
+  C.gradin = hex(teinter(couleurs[locaux].tribune[0], -0.82)); C.gradinRang = hex(teinter(couleurs[locaux].tribune[0], -0.58));
+  const pubs = [hex(couleurs.A.club || couleurs.A.bg), hex(couleurs.B.club || couleurs.B.bg), hex('#1d2230'), hex('#f0c419')];
   const X = L / 2, Y = W / 2;
   // le bruit doux, ses valeurs de grille calculées une fois (la boucle passe sur chaque pixel)
   const gx = Math.ceil(X / 3) + 2, gy = Math.ceil(Y / 3) + 2, grille = new Float32Array((2 * gx + 1) * (2 * gy + 1));
@@ -1826,7 +1836,8 @@ function glaceDeHaut() {
   // Les deux états sont mis en cache avec la glace. La projection existante s'occupe des gradins et des vitres.
   const base = g.getImageData(0, 0, nx, ny).data;
   const datas = [new Uint8ClampedArray(base), new Uint8ClampedArray(base)];
-  const [Bp, Bs] = couleurs.B.tribune, [Ap, As] = couleurs.A.tribune;
+  // B… : la couleur des locaux (la plus grande part de la foule), A… : celle des visiteurs
+  const [Bp, Bs] = couleurs[locaux].tribune, [Ap, As] = couleurs[locaux === 'A' ? 'B' : 'A'].tribune;
   const palettes = new Map();
   for (const c of [Bp, Bs, Ap, As, ...PAL.fouleNeutre]) {
     palettes.set(c, paletteDeFoule([-0.70, -0.35, 0, 0.38].map(k => hex(ton(c, k)))));
@@ -1890,7 +1901,7 @@ function fondDeGlace() {
   const srcs = h0.datas;
   const outs = srcs.map(() => new ImageData(cols, rows));
   const C = { plinthe: hex(PAL.plinthe), plintheSombre: hex(PAL.plintheSombre), bande: hex(PAL.bande), bandeOmbre: hex(PAL.bandeOmbre), lisse: hex(PAL.lisse), vitre: hex(PAL.vitreReflet), montant: hex(PAL.montant), noir: hex(COULEURS.noir) };
-  const pubs = [couleurs.A.tribune[0], couleurs.B.tribune[0], '#1d2230', couleurs.B.tribune[1]].map(hex);
+  const pubs = [couleurs.A.tribune[0], couleurs.B.tribune[0], '#1d2230', couleurs[locaux].tribune[1]].map(hex);
   const pas = 0.8 / n, dz = pas * COS / SIN;
   for (let j = 0; j < cols; j++) {
     const y = (j + 0.5 - cols / 2) / n;   // le travers de la colonne (dans la vue debout, le y de la glace)
@@ -2031,7 +2042,7 @@ function portes() {
 /* L'écusson des locaux se charge une fois ; la glace se refait quand il arrive. */
 let ecusson = null;   // { code, im }
 function ecussonDuCentre() {
-  const code = etat.match && ctxJeu.ecusson(etat.equipes.B.tag, choix.B && choix.B.saison);
+  const code = etat.match && ctxJeu.ecusson(etat.equipes[locaux].tag, choix[locaux] && choix[locaux].saison);
   if (!code) return;
   if (!ecusson || ecusson.code !== code) { const im = new Image(); im.src = `img/logos/${code}.svg`; ecusson = { code, im }; }
 }
