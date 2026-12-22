@@ -167,18 +167,18 @@ export function recitDeSerie(wV, wP, nomV, nomP, feuilles) {
  * moteur (une journée = une liste de matchs `{ A, B, feuille }`), `teams` le
  * classement final.
  */
+/* Tes trios à forces égales (`moi`), et ceux de toute la ligue au même rang (`ligue`) : tirs et buts. */
 function lignesAForcesEgales(calendrier, you) {
-  const L = [0, 1, 2, 3].map(() => ({ t: 0, b: 0 }));
+  const vide = () => [0, 1, 2, 3].map(() => ({ t: 0, b: 0 })), moi = vide(), ligue = vide();
   for (const jour of calendrier || []) for (const m of jour || []) {
-    if (!m || !m.feuille || (m.A !== you && m.B !== you)) continue;
-    const cote = m.A === you ? 'A' : 'B';
+    if (!m || !m.feuille) continue;
     for (const l of m.feuille.lancers || []) {
-      if (l.ligne == null || l.mode !== 'FE' || l.cote !== cote || !L[l.ligne]) continue;
-      L[l.ligne].t++;
-      if (l.but) L[l.ligne].b++;
+      if (l.ligne == null || l.mode !== 'FE' || !ligue[l.ligne]) continue;
+      const a = (l.cote === 'A' ? m.A : m.B) === you ? [moi, ligue] : [ligue];
+      for (const L of a) { L[l.ligne].t++; if (l.but) L[l.ligne].b++; }
     }
   }
-  return L;
+  return { moi, ligue };
 }
 const rangDans = (teams, you, cle, bas) => teams.slice().sort((a, b) => (bas ? a[cle] - b[cle] : b[cle] - a[cle]))
   .findIndex(t => t === you || t.isPlayer) + 1;
@@ -191,11 +191,16 @@ export function conseilDuBilan(r, you, teams = [], calendrier = []) {
   // Une bonne saison portée par un côté de la glace se dit comme une force, pas comme un reproche.
   if (r.W >= 41 && rGF && rGF <= 3) return `Ton attaque a marqué ${r.GF} buts, ${rGF}e de la ligue : c'est elle qui a porté ta saison.`;
   if (r.W >= 41 && rGA && rGA <= 3) return `Ta défense n'a accordé que ${r.GA} buts, ${rGA}e de la ligue : c'est elle qui a porté ta saison.`;
-  // Le trio qui convertit le moins, parmi ceux qui ont assez tiré pour qu'on le juge ; le 4e convertit toujours moins, on ne le lui reproche pas.
+  /*
+   * Le trio qui a coûté le plus de buts, parmi ceux qui ont assez tiré pour qu'on le juge : ses buts sous ce qu'un trio de la ligue AU MÊME RANG
+   * aurait marqué sur ses tirs (la revue du 82-0, 21 déc. 2026). Le plus bas % tout court nommait le 3e trio 23 saisons sur 32, même quand il
+   * convertissait mieux que les 3es trios de la ligue : un 3e trio tire moins bien qu'un 1er. Le 4e n'est pas jugé.
+   */
   const NOMS = ['1er', '2e', '3e', '4e'];
-  const pire = lignesAForcesEgales(calendrier, you).map((x, u) => ({ ...x, u, pct: x.t ? x.b / x.t : 0 }))
-    .filter(x => x.t >= 30 && x.u < 3).sort((a, b) => a.pct - b.pct)[0];
-  if (r.W >= 41 && pire) return `Ton ${NOMS[pire.u]} trio a marqué ${pire.b} but${pire.b > 1 ? 's' : ''} en ${pire.t} tirs à forces égales : c'est là que ça se joue.`;
+  const { moi, ligue } = lignesAForcesEgales(calendrier, you);
+  const pire = moi.map((x, u) => ({ ...x, u, manque: ligue[u].t ? (x.t * ligue[u].b) / ligue[u].t - x.b : 0 }))
+    .filter(x => x.t >= 30 && x.u < 3 && ligue[x.u].t > x.t && x.manque >= 1).sort((a, b) => b.manque - a.manque)[0];
+  if (r.W >= 41 && pire) return `Ton ${NOMS[pire.u]} trio a marqué ${pire.b} but${pire.b > 1 ? 's' : ''} en ${pire.t} tirs à forces égales, ${Math.round(pire.manque)} de moins qu'un ${NOMS[pire.u]} trio de la ligue sur autant de tirs : c'est là que ça se joue.`;
   if (rGA && rGA >= rGF) return `Ta défense a accordé ${r.GA} buts, ${rGA}e de la ligue sur ${n} : c'est là que ça se joue.`;
   if (rGF) return `Ton attaque a marqué ${r.GF} buts, ${rGF}e de la ligue sur ${n} : c'est là que ça se joue.`;
   return r.W >= 41 ? 'Saison au-dessus de la moyenne.' : 'Une saison sous la moyenne.';
