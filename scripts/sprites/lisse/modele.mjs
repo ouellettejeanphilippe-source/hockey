@@ -100,9 +100,9 @@ export function modele(P, nom = '', loin = -1) {   // loin : la jambe du fond (0
     const [co, ext] = ik(e, m, OS.bras, OS.avant, P.coudes?.[i] ? app(Rt, P.coudes[i]) : add(app(Rt, [c * 1, -0.45, -0.3]), [0, 0, -0.35]));
     if (ext > 1.03) alertes.push(`${nom} bras ${i ? 'D' : 'G'} trop court ${ext.toFixed(2)}`);
     const haut = cone(e, co, 0.094, 0.082);
-    S(haut, p => { const t = haut.t(p); return t < 0.3 ? 'epaule' : t > 0.82 ? 'lisere' : 'chandail'; }, 'bras' + i, 0.05, 'chandail');
+    S(haut, p => { const t = haut.t(p); return t < 0.3 ? 'epaule' : t > 0.93 ? 'lisere' : t > 0.55 ? 'blanc' : t > 0.48 ? 'lisere' : 'chandail'; }, 'bras' + i, 0.05, 'chandail');
     const av = cone(co, lerp(co, m, 0.62), 0.082, 0.072);
-    S(av, p => { const t = av.t(p); return t < 0.8 ? 'blanc' : 'lisere'; }, 'bras' + i, 0.05, 'chandail');
+    S(av, p => { const t = av.t(p); return t < 0.3 ? 'chandail' : t < 0.78 ? 'blanc' : t < 0.88 ? 'lisere' : 'chandail'; }, 'bras' + i, 0.05, 'chandail');
     gant(S, m, norm(sub(m, co)), d, i);
   });
   return { V: corpsV, VB, pom, fin, talon: B.talon, g0, g1, pieds: P.pieds.map(f => f.p), plie };

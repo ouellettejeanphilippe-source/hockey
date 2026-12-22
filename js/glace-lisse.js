@@ -28,7 +28,8 @@ const tons = h => { let c = rvb(h), l = lum(c); if (l < 0.2) { c = vers(c, [122,
  * LA TENUE (JP, 22 déc. 2026 : « Fusionne, puis corrige » ; Boston était presque tout jaune). Le club a une couleur et une
  * SECONDE couleur (`club.seconde`, le liseré du bandeau) : elle prend les larges bandes et l'écusson ; pâle, elle
  * prend aussi les épaules ; foncée, la culotte, le casque et les gants, comme sur la glace (Boston, Chicago, Montréal). Une seconde trop proche de la
- * première (Toronto, Detroit) cède au blanc. En blanc, le
+ * première (Toronto, Detroit) cède au blanc. Blanche ou presque (Detroit,
+ * Toronto, Los Angeles), elle reste en bandes : aux épaules, le chandail foncé passait pour le blanc. En blanc, le
  * chandail et ses épaules sont blancs (des épaules de couleur, vues de face et penchées, cachaient tout le blanc : Edmonton en
  * blanc passait pour Vancouver) et les deux couleurs font le reste.
  */
@@ -39,8 +40,8 @@ export function tenueLisse(club) {
   const enBlanc = !!club.club, une = club.club || club.bg, dite = club.seconde || club.epaule, deux = dite && loin(une, dite) > 0.22 ? dite : lum(rvb(une)) > 0.6 ? NUIT : BLANC;
   const sombre = lum(rvb(deux)) < 0.2, culotte = sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon;
   const bande = enBlanc ? une : deux, fond = enBlanc ? club.bg : une;
-  const filet = [enBlanc ? deux : BLANC, BLANC, NUIT, une].find(c => loin(c, bande) > 0.22 && loin(c, fond) > 0.15) || une;
-  return { chandail: fond, bas: fond, blanc: bande, lisere: filet, epaule: !enBlanc && !sombre ? bande : fond, ecusson: bande, pantalon: culotte, casque: sombre ? deux : une, gant: sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon };
+  const filet = [enBlanc ? deux : BLANC, BLANC].find(c => loin(c, bande) > 0.36 && loin(c, fond) > 0.15) || une;
+  return { chandail: fond, bas: fond, blanc: bande, lisere: filet, epaule: !enBlanc && !sombre && loin(deux, BLANC) > 0.36 ? bande : fond, ecusson: bande, pantalon: culotte, casque: sombre ? deux : une, gant: sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon };
 }
 /* La palette d'un club : quatre octets par numéro. `club` : { bg, epaule, casque, pantalon, seconde, club, code }, en hexadécimal. */
 export function paletteLisse(club) {
