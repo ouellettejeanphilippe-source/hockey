@@ -13,7 +13,7 @@
 export const MT = { pret: false };
 let promesse = null;
 
-export function chargerTable() {
+export function chargerTable(suite = 'table') {
   if (!promesse) {
     promesse = Promise.all([import('./table.js'), import('./tournoi.js'), import('./modes-table.js')])
       .then(([
@@ -28,5 +28,6 @@ export function chargerTable() {
       }))
       .catch(e => { promesse = null; throw e; });
   }
-  return promesse;
+  // `absente` (js/game.js) : « Pas de réseau », et ce qui se rouvre après ; `suite` vide : ce qu'on ouvre se passe du mode.
+  return suite ? promesse.catch(e => { if (MT.absente) MT.absente(suite); throw e; }) : promesse;
 }

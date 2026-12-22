@@ -5390,6 +5390,20 @@ Un critique a joué Sur table à 390 × 844 (4.243.0 et 4.244.0 en ligne) ; ses 
 
 **4. Entre deux matchs : « Une récompense parmi trois ».** Après chaque match du tournoi, le joueur choisit UNE chose : la 2e habileté du joueur du match, guérir un blessé, ou un réserviste. *Revient sur* le devis du fil du tournoi (V38, #577), où la 2e habileté du joueur du match venait d'office ; elle devient l'une des trois offres. Les blessures du fil restent telles que décidées. L'écran du choix et ce que fait l'adversaire à l'ordinateur sont montrés à JP en maquette avant d'être codés.
 
+## Sur glace : la feinte bat le gardien, la visée assistée vise le côté qu'il ouvre jusqu'à 58° de travers (21-22 déc. 2026, JP : « Les échappées et shootout, c'est pas scorable »)
+
+**Ce que JP a dit (sur carte, le 21 déc.).** Quand ça ne rentre pas, il fait les trois : « je feinte d'un côté, je tire de l'autre », « je vise un coin », « je tire droit devant ». Il sait donc feinter, et rien ne passe. La cible : « Environ 1 sur 3 » pour un joueur qui s'y prend bien, en échappée comme en tir de barrage ; une bonne feinte bat le gardien, un tir droit rarement. Traduite pour un joueur « au pouce » (`scripts/mesure_pouce.mjs` : la direction voulue ±15°, 150 à 250 ms de réaction, 80 à 120 ms pour changer de direction, le tir lâché 50 à 150 ms en retard) : la feinte d'un côté puis le tir de l'autre de 30 à 40 %, le coin visé de 15 à 25 %, le tir droit devant sous 10 %, et un écart net entre un gardien faible et un fort.
+
+**La cause.** Le tir part où pointe le manche (`viseeAssistee` : penché de `VISEE.zone` ou plus en travers de la ligne du filet, le coin de ce côté), la lame aussi, et le gardien suit la lame en 0,06 s (`GARDIEN.reaction`). Un pouce met 0,35 à 0,6 s entre sa feinte et son tir : à `zone` 0,35 (20°), le manche encore penché du côté de la feinte visait le coin où le gardien venait de glisser. Au tir, 1,35 m de filet ouvert, 0,00 m du côté visé : 9 buts sur 100 contre un gardien moyen. Le robot de #631 réussissait parce qu'il jouait sans délai.
+
+**Ce qu'on fait** : `VISEE.zone` 0,35 → 0,85 (58°). Le manche penché de moins de 58° vise le côté que le gardien ouvre (`coteOuvert`, déjà là) ; le coin voulu se vise le manche franchement de côté. Rien d'autre ne change, ni la largeur du gardien (1 m, JP), ni sa vitesse, ni l'étalement du tir.
+
+**Écartés, mesurés au pouce (gardien moyen, la feinte en échappée ; tir de barrage)** : `GARDIEN.reaction` 0,15 s (11 ; 7 %, et le fonceur à 3,17 buts par match) ; `GARDIEN.poussee.duree` 0,6 ou 0,9 s (15 et 16 % ; 9 %, le gardien revient avant le tir) ; `VISEE.coin` 0,35 m (13 ; 6 %) ; `zone` 0,75 (30 ; 24 %, le tir de barrage court) ; `zone` 0,9 (45 ; 35 %, et le coin contre un fort à 4 %) ; `zone` 0,75 et `ouvert` 0,7 (29 ; 24 %, le tir droit devant à 10 %).
+
+**Mesuré, au pouce, 400 essais par case, mêmes graines, gardien faible · moyen · fort** : la feinte en échappée 14,5 · 9,0 · 2,8 % → **43,0 · 36,0 · 9,3 %** ; au tir de barrage 11,3 · 5,5 · 2,5 % → **29,0 · 27,8 · 8,0 %** ; le coin visé 24,0 · 18,8 · 10,0 % → 24,8 · 18,3 · 5,5 % (barrage 26,5 · 13,0 · 9,8 → 25,0 · 13,5 · 8,0) ; le tir droit devant 9,5 · 8,3 · 1,8 % → 8,5 · 6,3 · 1,3 %. En match (120 matchs de vrais clubs) : le fonceur 2,50 → 2,85 buts par match sur main, 2,59 → 2,70 sur #653 ; IA contre IA 2,38 → 2,58 par club ; les tirs de l'enclave 6 à 9 % au but, inchangés. `mesure_arcade` sur #653 (80 matchs) : le fonceur 3,40 → 3,40, le patient 1,10 → 1,55.
+
+**Pas réglé, à JP** : la hauteur du tir ne se choisit pas (aucun tir au-dessus de 0,85 m : elle vient de la charge, la visée ne choisit que gauche ou droite ; NHL 94 en a trois) ; un tir au coin sur cinq sort du cadre (le coin à 0,2 m du poteau, l'étalement 0,2 m).
+
 ## 22 déc. 2026 — Le texte réencodé de travers, réparé et jugé
 
 **Ce qui s'est passé.** Avec #649 (commit 0a48e4b9), la ligne `const VERSION` de `sw.js` et son historique ont été réécrits avec le français abîmé : 198 entrées sur 261 portaient « `├®` » pour « é », « `├á` » pour « à », « `┬½` » pour « « », 689 séquences en tout. La ligne 18 de `LIVRAISON.md` l'est aussi (8 séquences). Les deux `mesures.md` de `prototypes/glace-arcade` et `prototypes/glace-cameras` sont plus anciens : ils sont nés abîmés avec #596 (20 déc. 2026 ; 21 et 78 séquences). C'est de l'UTF-8 relu en **CP850**, la page de code de la console Windows en français : la sortie de `git` passée dans un tuyau PowerShell (`git show … | Set-Content`, `>`), puis réécrite.
@@ -5549,6 +5563,34 @@ Les juges :
 
 **La carte** : `cartonDe` (js/repechage.js), le carton que partagent le vestiaire, la carte mini et la fiche, sans rien y changer. Elle ne porte aucune cote : la photo, le nom, la position, l'écusson, l'année et le ruban de sa vraie saison (Recrue, Étoile, Phénomène). Écartées : la rangée du vestiaire et la carte mini, qui ajoutent un salaire ; les fiches des cartes de Sur table, dont les nombres ne se jouent pas sur la glace. Édition de base pour tous : sur la glace, l'édition ne donne rien.
 
+## Sur glace : les boutons où tu les veux (22 déc. 2026, JP)
+
+JP : *boutons deplacables et peuvent changer d'action, redimensionnable*, avant les trois gestes dessinés du premier match.
+
+**Ce qui est livré** (4.309.0). Au doigt, aux boutons, l'écran « Placer les boutons » s'ouvre de Commandes à la pause et de l'avant-match (sous « Au doigt »), seulement sur un écran qu'on touche. Par-dessus le jeu figé, on glisse les quatre ronds (Passe, Tir, Échec, Changer) et l'anneau du manche. Toucher un rond le choisit : sa taille (− et +) et son action se règlent dans un panneau carré et plat. « Remettre comme avant » revient au losange ; « Terminé » garde. Le match reste figé dessous et aucun toucher n'y fait un geste. Le code est dans un module neuf, js/glace-boutons.js (dans `FICHIERS`) ; js/sur-glace.js n'y prend que l'import, la mémoire, la pose à chaque mesure de l'écran, l'anneau qui suit et les deux entrées. Le moteur n'est pas touché : l'empreinte des 60 matchs est la même.
+
+**L'action.** Un rond garde la paire de son action selon le contexte, comme avant (Tir sans la rondelle, c'est le Harpon ; Changer avec la rondelle, la Feinte ; à l'arrêt, le Trio). Changer l'action d'un rond échange les places et les tailles des deux actions : aucune action ne peut disparaître ni se doubler. Comme chaque action garde son rond, les leçons, les aides et les gestes dessinés à venir montrent le vrai rond, où il est, avec sa vraie action. La manette et le clavier ne changent pas.
+
+**Les limites.**
+- Un rond mesure de 44 à 120 px, par pas de 4 (72 d'origine).
+- Il reste dans l'écran, hors des zones sûres et de la bande du haut (la pause, le plein écran, le tableau).
+- Il ne va pas sur le radar (ses deux sens, puisqu'il tourne avec la caméra) ni sur la barre du nom en bas à gauche (la place d'un long nom). Ce sont les mêmes zones à l'avant-match et en jeu, pour qu'une disposition gardée de l'un vaille dans l'autre.
+- Deux ronds, ou un rond et l'anneau, restent à 4 px l'un de l'autre.
+- Lâché où il ne peut pas être, le rond va à la place libre la plus proche (à 80 px au plus), sinon il revient d'où il partait. Grandi sur un voisin ou hors de l'écran, il ne grandit pas.
+
+**La mémoire.** Une disposition pour l'écran debout, une pour l'écran couché, gardées à part dans l'affiche (`boutons.debout`, `boutons.couche`). Les centres sont en part de l'écran, les tailles en px. Une valeur abîmée ramène l'origine, sans erreur. Sans réglage, rien ne change à l'écran : la feuille de style pose le losange comme avant. « Terminé » sur une disposition pareille à l'origine ne garde rien.
+
+**Choisi à la place de JP** (à redire si ce n'est pas ça) :
+- Une disposition qui ne tient pas dans un autre écran (un téléphone plus petit, un rond qui tomberait sur le radar) y laisse le losange d'origine. Elle reste gardée et revient sur l'écran où elle tient.
+- L'anneau se place, mais le manche part encore de là où le pouce se pose, partout où ce n'est pas près d'un rond. L'anneau dit où il attend, comme avant.
+- À La télé, la glace s'arrête avant les ronds tant qu'ils sont tous dans la partie droite de l'écran. Un rond posé sur la glace lui rend toute la largeur.
+- De l'avant-match, sans match dessous, l'écran se pose sur un fond plat plutôt que sur une glace dessinée.
+- Échap ferme et garde.
+- Le style est sobre et carré, dans l'esprit de « C. Le chandail » (des panneaux plats, des filets fins) ; l'habillage final viendra avec cet agent.
+
+**Pas fait, à demander à JP : les deux contextes séparément.** Donner à un même rond une action avec la rondelle et une autre sans elle se ferait (une table par contexte plutôt qu'un échange de places), mais l'écran demanderait une deuxième rangée d'actions. Surtout, un Tir tenu dont le contexte change en cours d'appui (la rondelle arrive pendant le harpon) deviendrait ambigu. Le reste en attend sa réponse.
+
+**Les preuves.** `essai_glace_boutons` (neuf, dans `verifier.yml`) envoie de vrais touchers au protocole de l'appareil, à 390 × 844 puis 844 × 390. Rouge sur main (« Placer les boutons » n'existe pas), vert après : 22 vérifications. Il couvre le glisser, la taille et sa borne de 44 px, l'échange, les limites (un autre rond, hors de l'écran, la pause, le radar, la barre du nom), le match figé, la rotation, le rechargement, une valeur abîmée, et un toucher sur le rond Tir déplacé puis réassigné qui fait son geste. Sur cette machine, un rouge sur l'échange en huit passages, pas reproduit ; l'essai dit ce qu'il y avait sous le doigt, pour qu'un rouge s'explique seul.
 **Le but (4.307.0) : JP a tranché sur carte, le 22 déc.** Devant la planche finale : « Oui, code-la ». Pour la place de la carte dans l'arrêt : « Reprise plus courte ». La reprise passe de 11,5 s à 8 s (3,2 s de jeu au ralenti, qui finissent sur le but) et la carte prend les 3,5 s libérées : l'arrêt ne s'allonge pas, et un toucher passe la carte et la reprise d'un coup. Écartées : allonger l'arrêt, montrer la carte par-dessus la reprise.
 
 - **L'image recule, rien ne la couvre** : l'écran du but est posé sous le canevas, qui rapetisse vers le coin du haut à gauche. Si le téléphone demande moins de mouvement, l'image saute au lieu de glisser.
@@ -5585,6 +5627,98 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **La chute.** Couché, il a les jambes allongées et le corps de travers ; dans l'axe, vu de dos, on lisait un joueur assis.
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
+
+## Sur glace : la passe menée là où il va, l'entrée de zone, l'aimant retiré (22 déc. 2026, JP sur son Android, 4.305.0 ou 4.307.0 ; les choix de l'assistant, par délégation)
+
+**Ce que JP a dit, tel quel.** L'exigence première : « Les passes doivent aller où le joueur va, pas où il est, c'est pour ça que ça marche juste quand on passe vers un joueur qui va dans la direction de la passe ». Avant elle : « Les passes se ramassent toujours dans le dos du joueur sauf si vers l'avant » et « Passer en zone offensive réussi jamais ». Puis : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Et, devant le choix de jeu que la cause demandait : « Pour cette fois, choisis à ma place » (l'option la plus proche de NHL 94 qui règle ses plaintes sans sortir des bornes).
+
+**Mesuré sur main d'abord.** Le robot cachait le défaut : il patinait son receveur droit sur la rondelle. Un vrai pouce, lui, pointe encore le receveur quand la passe part, puis le fait tourner et filer sur la ligne de la passe. Au pouce figé (pendant le vol, le bâton reste où il était ; `check_passe`, 24 matchs), **57 % des passes reçues l'étaient avec la rondelle derrière le corps** du receveur. Dans les scènes réglées, la visée seule :
+- en travers, **toutes** à plus de 0,5 m dans son dos ;
+- à contresens, 45 %.
+
+Trois causes :
+- la passe visait son **corps**, un mètre derrière la lame, menée à **80 %** de sa course, et sans compter la rondelle qui ralentit ;
+- la lame prenait à 2,3 m (`PASSE.tendue`), **de tous les côtés**, la passe qui lui était faite ;
+- tenu par toi, il tournait vers ton pouce.
+
+« Sauf si vers l'avant » s'explique : il patinait déjà dans ce sens.
+
+**Le choix (de l'assistant, par délégation), le plus proche de NHL 94.**
+- La passe va où il va : sur sa **palette**, là où elle sera quand la rondelle arrivera. La course est pleine, et le vol vrai : la rondelle perd `RONDELLE.pose` (15 %) en se posant, puis ralentit au frottement.
+- La rondelle ne passe pas à travers lui. Quand il s'éloigne de toi, la ligne droite vers sa palette traverse son corps. On rejoue le vol et l'on prend le premier point, du plus près de sa palette au plus loin, qu'elle atteint sans le toucher : plus devant (`PASSE.devants`) ou de côté, celui de son coup droit d'abord (`PASSE.cotes`).
+- La passe tendue se prend **devant lui** (`PASSE.devant`). Cela vaut pour la tienne seulement : l'IA reçoit comme avant. Sinon, les passes que l'IA reçoit dans l'enclave tombaient de 3,3 à 2,35 par match, sous la borne de 2,6.
+- Ton receveur, tant que ton pouce n'a pas bougé depuis la passe, **garde sa course et sa vitesse**, comme le joueur de NHL 94 qu'on ne dirige pas. Il pousse juste ce qu'il faut pour payer la glisse ; lent, un peu plus, sinon `patiner` ne pousse pas sous 0,1. Dès que tu bouges le pouce, tu le patines : la règle du 19 déc., *se tourner choisit le revers*, reste.
+- **L'entrée de zone** : la rondelle hors de leur zone et le receveur dehors, la passe ne le mène pas au-delà de leur bleue (`ENTREE.marge`). Ton receveur, s'il y arrivait avant elle, freine contre son élan. Cela ne vaut que si elle file vers leur zone : qui la voit s'éloigner la prend en deçà.
+
+Écartés :
+- rendre au moteur les jambes de ton receveur pendant tout le vol (essayé le 18 déc., retiré le 19) ;
+- garder sa course en accélérant : il dépassait le point visé, et les passes reçues tombaient de 65 à 51 %.
+
+**Le juge de l'entrée, changé en route (dit ici, et dans la PR).** `check_passe` jugeait d'abord la réussite des passes d'entrée de zone, avec un minimum de 0,7. La v5 l'a ratée : 0,689 sur 12 matchs. Sur 24 matchs, main faisait déjà 73 % et la v5 75 %, dans le bruit : la borne ne séparait pas main de la correction. Elle a été remplacée par la part **sifflée hors-jeu** : 12 % sur main pour 24 matchs, 16 % sur 20 matchs de la sonde, au plus 9 % après. C'est ce qui séparait. La réussite s'affiche toujours. Le juge n'existait pas sur main : aucune borne de main n'est desserrée. Mais la plainte « réussi jamais » n'est pas prouvée réglée par la réussite : elle l'est par les hors-jeu, et par les entrées que tu tiens toi-même.
+
+**L'aimant : essayé, puis retiré.** JP demandait « légèrement s'aimanter ». Un aimant a été codé (`AIMANT`) : la route de la rondelle courbait vers la palette, sans aller plus vite, plafonnée à 0,5 m par épisode, jamais sur un tir, un dégagement ni une mise au jeu. Il a été retiré, parce qu'il ne se sentait pas.
+- **Il ne se sentait pas.** Quand il agissait, une passe déviait de 1 cm en moyenne. Il changeait 0,4 % des prises : les prises existantes, à 1,9 et 2,3 m, font déjà l'essentiel.
+- **Un coût non prouvé.** Sur 60 matchs, mêmes graines, l'IA recevait dans l'enclave 2,50 passes par match avec lui et 2,87 sans lui avec le fonceur, mais 2,47 avec lui et 2,37 sans lui avec le profil `jp` : deux sens contraires, sous le bruit (± 0,6). On n'en tire pas qu'il coûtait des passes.
+
+**La décision de JP : le geste du bâton.** JP a répondu « oui » au bâton qui va chercher la rondelle à la prise : c'est ce qu'il voulait par « s'aimanter ». À la prise, la rondelle glisse déjà jusqu'à la palette en environ 0,3 s (le ressort de la lame), mais le bâton dessiné ne va pas vers elle. Le geste se fera au dessin seulement, dans une PR à part, sans toucher au moteur.
+
+Les chiffres, sur 60 matchs (l'humain simulé, des robots : pas ce que JP vit au doigt), sont dans la PR.
+
+## Les cartes sans numéro (22 déc. 2026, JP)
+
+JP, sur le « Nº 17 » d'une carte de Lafleur dont la photo montre le 10 : *L'enlever*, partout dans le jeu.
+
+**Ce que c'était.** Le rang de la carte dans une série de 396, tiré de la clé du joueur : rien de vrai, et il se lisait comme un chandail. Il est parti du recto et du verso, avec son calcul (`numeroDeCarte`).
+
+**Ce qui reste.** La saison, seule, au milieu du bas. Une vingtaine de séries la cachaient et n'imprimaient que le numéro : elles la montrent. Cinq la gardent à droite, leur écusson ou leur nom tient le milieu (Fanion, Marbre, Centenaire, Perle, Apogée) ; trois autres la posent à côté de leur nom vertical ou de leur écusson (Dégradé, Projecteur, Aurore). Une carte couchée la garde dans son coin. Le tirage d'une Holo (« 71/99 ») reste : c'est une autre chose. Au dos, « 396 cartes » reste dans la ligne de l'imprimeur.
+
+Le juge : `check_css`.
+
+### Plus d'images au dessin lisse (22 déc. 2026, 4.317.0)
+
+JP, au téléphone, sur la première version (il n'avait pas encore vu les corrections) : « pas pire le lisse, mais ça manque de frames différentes, aussi avoir plusieurs styles de jersey possibles selon équipes ». Les chandails par club viennent à part.
+
+- **Mesurer d'abord.** `mesure_gestes_lisse` dit, dans de vrais matchs des clones, les images dessinées et vues de chaque geste et leur temps à l'écran. La foulée prenait 46 % du temps avec seize images, le virage 25 % avec huit, l'arrêt 12 % avec trois, le repos 10 % avec une seule, figée jusqu'à une seconde. Les images neuves sont allées là.
+- **Où.** La foulée passe à vingt-quatre images ; un départ à petits pas sous 3 m/s ; la courbe à douze, avec une courbe à demi couchée à l'entrée et à la sortie ; l'arrêt à six, une fois les hanches à gauche, une fois à droite ; le repos et la glisse à quatre ; la marche arrière à seize. Le tir, la passe, la réception, le harpon, le coup d'épaule, la chute et le relevé ont leur élan et leur suivi. Trois fêtes au lieu d'une.
+- **Seize vues pour ce qui patine**, huit pour le reste. Un patineur change de vue environ deux fois par seconde : à huit vues, chaque changement tourne le corps de 45 degrés d'un coup ; à seize, de 22.
+- **Pas tous pareils.** Le numéro du patineur décale son repos et choisit sa fête. Le dessin seulement : rien n'est tiré au hasard, et la foulée suit toujours celle du moteur.
+- **Le poids.** 2,7 Mo, chargés seulement en Lisse. Les images restent en plages et ne se déplient qu'à la teinte ; les images teintes se gardent jusqu'à 64 Mo, la plus vieille part la première. À 32, le match en jetait pour les refaire : 86 par seconde, contre 19 à 64 et 16 à 96 (mesuré sur des matchs entre clones, écran de téléphone).
+- **Le harpon à une main** (`pique`) est dessiné, aucun geste du moteur ne l'appelle encore.
+
+### Sur glace, un écusson n'est jamais étiré (22 déc. 2026)
+
+**La demande.** JP : *pas squish le logo dans le milieu*, déjà dit le 17 déc. (*pas squash le logo central*).
+
+**Ce qui est mesuré.** L'écusson peint au centre de la glace a les proportions de son fichier, à 3 % près, dans toutes les vues essayées : debout, couché, à chaque caméra, et après un tour du téléphone. Celui du chandail, lui, était écrasé du tiers : le code le peignait dans un carré de 12 pixels, alors que les fichiers sont en 3:2. Le banc reprend les mêmes dessins.
+
+**Ce qui est fait.** Au chandail, l'écusson garde ses proportions, centré sur son encre (les fichiers ont des marges vides), dans une boîte de 15 × 12 pixels de la planche. Rien d'autre ne bouge : ni le moteur, ni l'écusson du centre.
+
+**Ce qui reste à JP.** Le cercle du centre, lui, est tassé par la plongée de la caméra : un dixième debout, un tiers à La télé. C'est la perspective, comme les autres cercles ; l'écusson posé droit dedans peut paraître écrasé. Rien n'est changé sans son choix.
+
+**Où ça se règle.** `ECUSSON` et `ecussonDuChandail`, js/sur-glace.js. Le juge : `essai_glace_ecussons`. Les captures : docs/captures/glace-logo/.
+
+### Sur glace, les joueurs plus gros que la patinoire (22 déc. 2026)
+
+**La demande.** JP : « Joueurs plus gros », puis « Grossir Les joueurs sur la taille de patinoire ».
+
+**Ce qui est fait.** Seul le dessin des patineurs et de l'arbitre grossit, de 25 %, en Pixels comme en Lisse. La glace, la caméra et le moteur ne bougent pas : on voit autant de jeu, et un match se rejoue pareil. Rapprocher la caméra est écarté : ça grossit la glace aussi, et on voit moins loin.
+
+**Pourquoi 25 %.** Les images gardent la même netteté à toutes ces tailles : elles sont déjà mises une fois à la taille de l'écran, sans échelle entière à respecter. C'est l'encombrement qui tranche. Mesuré sur six matchs de l'IA, caméra La 94 ; « couvert » : au moins le quart d'un joueur caché par un autre, quelque part à l'écran (des boîtes, pas l'encre exacte) :
+
+| Taille | Hauteur, debout | Hauteur, couché | Images où un joueur est couvert, debout | couché |
+|---|---|---|---|---|
+| avant | 47 px | 34 px | 24 % | 24 % |
+| +15 % | 54 px | 40 px | 35 % | 35 % |
+| **+25 %** | 58 px | 43 px | 44 % | 45 % |
+| +40 % | 65 px | 48 px | 52 % | 53 % |
+
+À La télé, plus loin et plus basse : 40 % avant, 61 % à +25 %, 70 % à +40 %.
+
+**Le gardien garde sa taille.** Il couvre 2 m et son dessin en garde en fait presque autant. Dès 9 % de plus, il aurait l'air de boucher du filet qui est ouvert. À +25 %, un patineur est à peu près de sa hauteur ; à +40 %, il le dépasse.
+
+**La rondelle.** Elle reste sur la palette : le bâton se trace du gant à la lame du moteur. Il paraît donc un peu plus court sur un joueur plus gros.
+
+**Où ça se règle.** `GROSSEUR`, js/sur-glace.js : un chiffre pour les joueurs, un pour le gardien. Les joueurs assis au banc gardent leur taille. Le juge : `essai_glace_grosseur`. La planche : docs/captures/glace-joueurs-gros/.
 
 ## Sur glace : le sommaire compte toutes les mises en échec qui touchent, et les rondelles volées au bâton (22 déc. 2026, JP : « Je suis sûr que ya eu plus de checks que ça »)
 
@@ -5652,7 +5786,7 @@ JP, au téléphone, sur la première version (il n'avait pas encore vu les corre
 
 ## Sur glace : le bâton qui va chercher la rondelle (22 déc. 2026, décision de JP)
 
-**Ce que JP a dit.** Sa plainte : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Il a répondu « oui » au bâton qui va chercher la rondelle à la prise : c'est ce qu'il voulait. L'aimant essayé dans #689 en est sorti (il déviait de 1 cm et coûtait des passes de l'IA dans l'enclave).
+**Ce que JP a dit.** Sa plainte : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Il a répondu « oui » au bâton qui va chercher la rondelle à la prise : c'est ce qu'il voulait. L'aimant essayé dans #689 en est sorti (il déviait de 1 cm : il ne se sentait pas).
 
 **Ce qui est fait, au dessin seulement** (js/sur-glace.js `lameVue`, `CHERCHE`). À la prise, la rondelle est souvent à 1,9 ou 2,3 m de la lame, et le ressort de la lame la ramène en environ 0,3 s : on la voyait glisser vers un bâton immobile. Maintenant, la lame dessinée va vers elle en 0,1 s, puis la ramène avec elle. Ça vaut en Pixels et en Lisse, pour les deux clubs, pour une passe reçue et une rondelle libre. Le geste reste dans des limites :
 - **la portée** : la lame va à 1,3 m du corps au plus, le bras tendu (au repos, elle est à 1 m) ; à 1,6 m, Lisse dessinait un bâton deux fois plus long ;
@@ -5664,3 +5798,61 @@ JP, au téléphone, sur la première version (il n'avait pas encore vu les corre
 Le moteur n'en sait rien : `js/physique.js` n'est pas touché.
 
 **Le choix de l'assistant** : la durée (0,1 s pour aller), la portée de 1,3 m, l'arc permis de 1,75 rad de chaque côté du cap.
+## Sur glace : le petit harpon, le bâton du joueur que tu tiens y va de lui-même (22 déc. 2026, JP : *harponnage automatique en une main, sans trop abuser* ; sur carte : « Un petit harpon seul »)
+
+**Ce que JP a dit.** Après avoir joué, le 22 déc. : *harponnage automatique en une main, sans trop abuser*. Sur carte : « Un petit harpon seul » : un essai aux 2 secondes environ, moins efficace que le bouton, sans risque de punition ; le bouton Harpon reste le vrai coup.
+
+**Ce qu'on fait** (js/physique.js `PETIT_HARPON`, `petitHarpon`). Le joueur que tient un humain (ses entrées et le contrôle de son club ; à deux humains, les deux) tente de lui-même un coup de bâton quand la rondelle d'un porteur adverse passe dans son couloir de harpon (`HARPON.portee` sur `largeur`, devant lui) : un essai aux `repos` s (2), `chance` fois le harpon du bouton (`duelDeBaton` : sa Défense contre le Jeu du porteur ; la rondelle protégée, `PROTEGE.harpon` fois moins). Jamais de faute ni de trébuchement. Il ne fige pas le joueur, ne le ralentit pas, ne prend pas le repos du bouton ; un appui sur le harpon ou l'échec passe devant lui. Ni pendant un élan, une chute, un arrêt de jeu, ni quand une passe s'en vient vers lui, ni sur une rondelle libre. **Le porteur qui feinte le fait rater, sans figer** : la feinte garde sa valeur contre lui, sans le coût qu'elle a contre le bouton (le harponneur planté). L'IA n'en a pas : ses matchs à elle seule se rejouent pareils. L'évènement : `harpon` avec `main: 1` et `ok` (chaque essai) ; la pose Pixels reprend celle du harpon (`s.petit`), le son est le harpon à 40 % (`discret`), la vibration seulement s'il prend la rondelle.
+
+**Le réglage : choisi par l'assistant, par délégation** (JP, le 22 déc. : « Pour cette fois, choisis à ma place »). La consigne : la plus haute chance mesurée où, avec le colleur (le fonceur qui, sans la rondelle, ne fait que se coller au porteur) et le fonceur, il ajoute au plus 2 rondelles volées par match, ne fait gagner aucune punition de plus, garde les buts par club de 2 à 3 et reste nettement moins payant que le bouton. Mesuré, 60 matchs de vrais clubs par case, l'humain simulé contre l'IA (scripts : `mesure-petit`, hors dépôt) :
+
+| `chance` | fonceur : vols par match (dont petit) ; son bouton | fonceur : buts pour, contre ; punitions | colleur : vols (dont petit) | colleur : buts pour, contre ; punitions |
+|---|---|---|---|---|
+| sans (avant) | 6,78 (0) ; 2,03 | 2,83, 2,58 ; 1,20 | 6,28 (0) | 2,38, 2,53 ; 0,18 |
+| 0,5 | 12,03 (5,35) ; 1,93 | 2,93, 2,17 ; 0,88 | 12,37 (5,62) | 3,13, 2,22 ; 0,23 |
+| 0,15 | 8,18 (1,62) ; 1,83 | 3,10, 2,13 ; 0,75 | 8,07 (1,70) | 3,08, 2,68 ; 0,20 |
+| **0,1** | **7,73 (1,05)** ; 1,82 | 3,12, 2,15 ; 0,75 | **7,35 (0,82)** | 2,85, 2,58 ; 0,23 |
+
+**Retenu : `chance` 0,1.** À 0,5, le petit harpon volait plus que le bouton (5,4 contre 1,9 par match) et faisait du colleur une bonne défense (2,22 buts contre). À 0,15, il ajoute moins de 2 vols, mais en prend presque autant que le bouton du fonceur (1,6 contre 1,8) : pas nettement moins payant. À 0,1 : +0,95 vol par match au fonceur, +1,07 au colleur ; le petit harpon en prend 1,05, le bouton 1,82 ; le colleur n'encaisse pas moins (2,58 contre 2,53). Les punitions du joueur ne montent pas (le fonceur 1,20 → 0,75 : il presse moins le bouton, qui seul en donne ; le colleur 0,18 → 0,23, une punition en 60 matchs, du bruit). Les buts du fonceur, 2,83 → 3,12, sortent un peu de la cible : 0,5 donnait 2,93, la hausse ne suit pas la chance, c'est surtout le bruit de 60 matchs (environ ±0,2), à remesurer. **Si JP en veut plus ou moins : `PETIT_HARPON.chance`** (et `repos`, l'essai aux 2 s).
+
+**Révisé le 22 déc. 2026, décidé par délégation de JP : `chance` 0,15, sur le profil `jp`.** JP : *Tes tests pour les mécaniques sont wilds, je dois voler genre dix rondelles par match*. Le fonceur vole 1,8 rondelle par match au bouton : le réglage ci-dessus avait été fait sur un joueur qui ne joue pas comme JP. Refait avec le profil `jp` du joueur simulé (agressif, le bâton à répétition), 40 matchs de vrais clubs, mêmes graines (sa base, sans petit harpon, est main du 22 déc.) :
+
+| `chance` | vols au bouton (harpon et bâton soulevé) | vols automatiques | un automatique pour … au bouton | punitions du joueur | buts pour ; contre | possession |
+|---|---|---|---|---|---|---|
+| sans | 6,25 | 0 | — | 1,35 | 1,98 ; 2,45 | 50,5 % |
+| 0,1 | 5,90 | 0,55 | 10,7 | 1,48 | 1,63 ; 2,38 | 52,0 % |
+| **0,15** | **5,73** | **1,23** | **4,7** | **1,65** | **1,90 ; 2,58** | 51,7 % |
+| 0,25 | 5,23 | 2,30 | 2,3 | 1,58 | 2,03 ; 2,45 | 51,5 % |
+
+La cible : qu'il se remarque sans remplacer le bouton, un vol automatique pour quatre à six au bouton. Seul 0,15 y tombe. Les punitions du joueur vont de 1,35 à 1,65 selon la chance, sans suivre la chance (0,25 en donne 1,58) : le petit harpon ne peut pas en donner, c'est le bruit de 40 matchs. Les buts du joueur (1,90) restent sous 2, comme sans lui (1,98) : `jp` marque peu par lui-même. Ses trois conditions gardées : un humain seulement, un essai aux 2 s, il rate sur une feinte. Ses vols comptent dans la ligne « Rondelles volées » du sommaire (`compterLeVol`), et à part (`volsPetit`) pour les mesures. **Si JP en veut plus ou moins : `PETIT_HARPON.chance`.**
+
+## Sur glace : 60 images par seconde, le travail compté (22 déc. 2026)
+
+JP veut 60 images par seconde. Quatre versions comparées en alternance, cinq tours, le même match semé, un Chromium freiné quatre fois : avant la foule (#673), après, le dessin lisse (#672), et main (4.307.0).
+
+**Aucune de ces PR n'a ralenti une image.** Par image, elles font le même travail à 1 % près. Les fonds de foule prennent moins de mémoire depuis #673 : les canevas du jeu passent d'environ 66 à 35 Mo debout, de 27 à 18 Mo couché.
+
+**Le coût était là avant, en Pixels.** Chaque image peignait environ 1 160 petits rectangles : le bâton, un pixel à la fois, et des poses fabriquées en plein jeu, 1,5 canevas neuf par image.
+
+- Le bâton et les poses se peignent par bandes d'une même couleur. Mêmes pixels : 3 000 bâtons et 194 poses comparés.
+- Les poses courantes se préparent quand la rondelle est arrêtée, une par image. Seule la version réduite se garde.
+- L'écran du but se met en page sous la glace dès le but. L'à-coup tombe pendant que l'écran tremble, pas quand l'image recule.
+
+| Par image, en Pixels | Avant | Après |
+|---|---|---|
+| Rectangles, debout | 1 159 | 217 |
+| Rectangles, couché | 1 168 | 272 |
+| Canevas neufs, debout | 1,62 | 0,03 |
+| Dessin debout, médiane et 95e centile | 20,8 et 74 ms | 16,4 et 43 ms |
+| Dessin couché, médiane et 95e centile | 20,4 et 61 ms | 15,5 et 37 ms |
+| Image la plus longue quand la carte se pose, debout | 238 ms | 57 ms |
+
+L'image longue n'a pas disparu : elle fait environ 190 ms, dans la demi-seconde qui suit le but.
+
+**Ce que ça ne prouve pas.** Un Chromium sans carte graphique sur un PC occupé n'est pas le téléphone de JP. Le Lisse n'a pas bougé : ses images se travaillent dans une autre PR.
+
+**Le juge** : `essai_glace_travail` compte les rectangles, les canevas neufs et les pixels copiés. Il ne chronomètre rien.
+
+### Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne
+
+**Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne.** Sur glace, les passes (#689) sont entrées dans le lot Sur glace 1 (4.332.0, 22 déc. 2026), à la demande de JP (« integre, on est en mode agile »), alors que la borne « les passes que l'IA reçoit dans l'enclave » de `mesure_arcade` (2,6 à 6) mesurait 2,50 sur la branche. La borne ne bouge pas et reste rouge : c'est à corriger côté IA (js/glace-ia.js), dans une PR qui suit, sans toucher à la borne.
