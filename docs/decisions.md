@@ -5564,3 +5564,15 @@ JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en d
 **Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
 
 **Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
+
+### Sur glace, un écusson n'est jamais étiré (22 déc. 2026)
+
+**La demande.** JP : *pas squish le logo dans le milieu*, déjà dit le 17 déc. (*pas squash le logo central*).
+
+**Ce qui est mesuré.** L'écusson peint au centre de la glace a les proportions de son fichier, à 3 % près, dans toutes les vues essayées : debout, couché, à chaque caméra, et après un tour du téléphone. Celui du chandail, lui, était écrasé du tiers : le code le peignait dans un carré de 12 pixels, alors que les fichiers sont en 3:2. Le banc reprend les mêmes dessins.
+
+**Ce qui est fait.** Au chandail, l'écusson garde ses proportions, centré sur son encre (les fichiers ont des marges vides), dans une boîte de 15 × 12 pixels de la planche. Rien d'autre ne bouge : ni le moteur, ni l'écusson du centre.
+
+**Ce qui reste à JP.** Le cercle du centre, lui, est tassé par la plongée de la caméra : un dixième debout, un tiers à La télé. C'est la perspective, comme les autres cercles ; l'écusson posé droit dedans peut paraître écrasé. Rien n'est changé sans son choix.
+
+**Où ça se règle.** `ECUSSON` et `ecussonDuChandail`, js/sur-glace.js. Le juge : `essai_glace_ecussons`. Les captures : docs/captures/glace-logo/.
