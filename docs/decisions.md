@@ -5334,3 +5334,11 @@ Juges : `scripts/check_glace_des.mjs` (dans `tout.mjs` : les saisons que chaque 
 **Le bâton.** Un trait vectoriel noir arrondi, posé sur un dessin au pixel. Il se trace maintenant sur la grille du dessin (un pixel du dessin = `k` px), dans les couleurs du bâton que tiennent les poses dessinées (la garde, la mise en jeu) : le manche bleu nuit et son contour, la lame au trait. Le bois de la planche (`B`), essayé d'abord, faisait changer de bâton un joueur qui passe de la foulée à la garde.
 
 **Les juges.** `check_glace_feuille` (le marqueur, les étoiles ; douze matchs, deux minutes), `check_camera` (les mots des caméras), `essai_glace_feuille` (les mots au doigt, les homonymes, le bâton ; une minute dans Chromium).
+
+## 21 déc. 2026 — essai_820 : les noms de licence ne sont pas des nombres
+
+**Le faux rouge.** La vérification 4 de `scripts/essai_820.mjs` (arrivé par #645, « aucun nombre à point à l'écran ») lisait le « 2.0 » du crédit d'une photo : « Photo : mark6mauno · CC BY-SA 2.0 ». Le joueur affiché change à chaque partie : le rouge revenait au hasard, sur n'importe quelle PR.
+
+**La décision** (JP, sur carte, 21 déc. 2026 : « Oui, il ignore les noms de licence »). Au plus étroit : le juge retire du texte lu seulement les noms de licence Creative Commons (« CC BY 2.0 », « CC BY-NC-SA 2.0 », « CC0 1.0 » ; `CC(0| BY(-NC|-ND|-SA)*) N.N`), pas la ligne de crédit ni sa zone. Tout autre nombre à point reste une faute, y compris dans un crédit, et le juge relève maintenant chaque nombre d'un texte, plus seulement le premier.
+
+**La preuve qu'il mord encore.** « 3.5 M$ · CC BY-SA 2.0 » rend exactement une faute, le 3.5 (vérification 4a, sans navigateur). Aucun autre juge n'avait le même faux rouge : le smoke et `smoke_table` lisent des nombres sans juger le point, `check_accords` lit les sources, et `check_actions` juge les licences elles-mêmes.
