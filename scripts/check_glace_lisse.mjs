@@ -15,8 +15,9 @@ import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, lame, parametresDuPatineur, parametresDuGardien, BATON, ECHEC } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { lirePlanches, imageLisse, paletteLisse, VUES, TEMPS, MATIERES, INDICES } from '../js/glace-lisse.js';
+import { lirePlanches, imageLisse, paletteLisse, tenueLisse, VUES, TEMPS, MATIERES, INDICES } from '../js/glace-lisse.js';
 import { choixDeLAffiche } from '../js/sur-glace.js';
+import { TEAM_COLORS, getTeamBand } from '../js/logos.js';
 
 const lire = f => fs.readFileSync(new URL(`../${f}`, import.meta.url));
 const ecran = lire('js/sur-glace.js').toString('utf8').replace(/\r\n/g, '\n');
@@ -62,6 +63,8 @@ const club = (tag, k0) => ({ nom: tag, tag, annee: 1987, patineurs: [
 ], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
 const e = nouveauMatch({ graine: 'dessin-lisse', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
 const poseDe = new Function('etat', 'BATON', 'ECHEC', ...Object.keys(table), `${texte}; return poseDe;`)(e, BATON, ECHEC, ...Object.values(table));
+const coups = [], fautesDeCoup = [], hesite = [];
+let lus = 0;
 const vus = {}, manque = new Set(), contacts = [], sauts = [];
 let ecrit = '', tirs = 0;
 for (let k = 0; k < 60 * 240 && !e.match.fini; k++) {
@@ -71,22 +74,31 @@ for (let k = 0; k < 60 * 240 && !e.match.fini; k++) {
     const a = s.anim || (s.anim = {});
     a.tir = now; a.frappe = v.charge > table.TIR_FRAPPE; a.armee = 0;
     s.tirVu = true; tirs++;
+  } else if (v.type === 'echec' && (v.fort || v.voulue)) {
+    const s = e.patineurs.find(p => p.id === v.qui), o = e.patineurs.find(p => p.id === v.sur);
+    if (s) (s.anim || (s.anim = {})).contact = now; if (o) (o.anim || (o.anim = {})).encaisse = now;
+    if (s && o) coups.push([s, o]);
   }
   for (const s of e.patineurs) if (s.surGlace) {
     const pose = poseDe(s, now), avant = JSON.stringify(s), { nom } = imageLisse(s, pose, now, BATON.charge);
     if (JSON.stringify(s) !== avant) ecrit = nom;
     vus[nom.replace(/\d+$/, '')] = (vus[nom.replace(/\d+$/, '')] || 0) + 1;
     if (sans(nom).length) manque.add(`${pose} → ${nom}`);
+    for (const [f, o] of coups) if ((s === f || s === o) && !s.auSol) { lus++; if (!(s === o ? /^encaisse0/ : /^epaule1|^encaisse0/).test(nom)) fautesDeCoup.push(nom); } else if (s === o) { lus++; if (!/^(tombe|couche|releve)/.test(nom)) fautesDeCoup.push(nom); }
+    { const c = /^virage/.test(nom); if (s.courbe && s.courbe.c !== c) { if (k - s.courbe.k < 4 && /^(virage|foulee|revers|glisse)/.test(nom) && s.courbe.libre && /^(virage|foulee|revers|glisse)/.test(s.courbe.nom)) hesite.push(`${s.courbe.nom} → ${nom}`); s.courbe = { c, k, nom, libre: /^(virage|foulee|revers|glisse)/.test(s.courbe.nom) }; } else s.courbe = { c, k: s.courbe ? s.courbe.k : k, nom, libre: s.courbe?.libre }; }
     if (s.tirVu) { s.tirVu = false; if (/^(tir|frappe)/.test(pose)) contacts.push(nom); }
     const u = /^foulee(\d+)$/.exec(nom), d = u && s.dernierPas;
     if (d && d.k === k - 1 && /^patin/.test(pose)) { const pas = (Number(u[1]) - d.u + 16) % 16; if (pas > 2) sauts.push(`${d.u} → ${u[1]}`); }
     s.dernierPas = u && /^patin/.test(pose) ? { u: Number(u[1]), k } : null;
   }
+  coups.length = 0;
 }
 exiger('un vrai match : jamais une image absente', !manque.size, [...manque].slice(0, 4).join(', ') || Object.entries(vus).map(([n, c]) => `${n} ${c}`).join(' · '));
 exiger('le dessin n\'écrit rien dans l\'état du match', !ecrit, ecrit);
 exiger('à l\'instant où la rondelle part, l\'image est celle du contact', contacts.length > 5 && contacts.every(n => n === 'frappe0' || n === 'poignet0'), `${contacts.length} tirs sur ${tirs} : ${[...new Set(contacts)].join(' ')}`);
 exiger('la foulée passe ses seize images dans l\'ordre, au pas du moteur', !sauts.length, sauts.slice(0, 5).join(', '));
+exiger('au contact d\'une mise en échec, l\'un frappe de l\'épaule, l\'autre encaisse ou tombe', lus > 5 && !fautesDeCoup.length, `${lus} dessins lus ${[...new Set(fautesDeCoup)].slice(0, 5).join(' ')}`);
+exiger('il ne se couche pas dans un virage pour une image ou deux quand le moteur hésite', !hesite.length, `${hesite.length} : ${hesite.slice(0, 4).join(', ')}`);
 const libres = ['foulee0', 'foulee8', 'glisse0', 'repos0', 'frappe0', 'poignet0', 'passe0', 'recoit1', 'protege0', 'freine1', 'virageD3', 'recule2', 'revers2'];
 const colles = libres.filter(n => VUES.some(v => !planches.get(`${n}-${v}`)?.gants));
 exiger('avec la rondelle et au contact, le bâton va des gants à la lame du moteur (l\'élan et le suivi la lèvent)', !colles.length, colles.join(' '));
@@ -96,8 +108,18 @@ exiger('avec la rondelle et au contact, le bâton va des gants à la lame du mot
 /* ---------- 4. les teintes ---------- */
 exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', Object.values(INDICES).flat().every((i, k, L) => i > MATIERES.length * 3 && i < 128 && L.indexOf(i) === k), JSON.stringify(INDICES));
 {
-  const l = (p, m) => { const i = (1 + MATIERES.indexOf(m) * 3 + 1) * 4; return (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) / 255; };
-  const fautes = [['#001f5b', '#001f5b'], ['#000000', '#111111'], ['#ffffff', '#f4f4f4'], ['#c8102e', '#003087'], ['#fcb514', '#ffffff']].filter(([bg, epaule]) => { const p = paletteLisse({ bg, epaule, casque: bg, pantalon: bg }); return Math.abs(l(p, 'chandail') - l(p, 'lisere')) < 0.1; });
+  const ecart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) / 441, rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const fautes = [['#001f5b', '#001f5b'], ['#000000', '#111111'], ['#ffffff', '#f4f4f4'], ['#c8102e', '#003087'], ['#fcb514', '#ffffff']].filter(([bg, epaule]) => { const p = paletteLisse({ bg, epaule, casque: bg, pantalon: bg }); return ecart([1, 1, 1].map((_, i) => p[(1 + MATIERES.indexOf('chandail') * 3 + 1) * 4 + i]), [1, 1, 1].map((_, i) => p[(1 + MATIERES.indexOf('blanc') * 3 + 1) * 4 + i])) < 0.15; });
+  const ternes = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }; return [o, { ...o, bg: '#f4f4f4', club: b.bg }].filter(c => { const t = tenueLisse(c); return ecart(rvb(t.chandail), rvb(t.blanc)) < 0.2 || Object.values(t).some(h => !/^#[0-9a-f]{6}$/i.test(h)); }).map(c => code + (c.club ? ' blanc' : '')); });
+  /* La part de clair dans la tenue, vue par vue : le blanc et ce qui en est proche. Au-dessus de la moitié de celle du chandail blanc, le foncé se confond avec lui. */
+  const compte = Object.fromEntries(VUES.map(v => [v, {}]));
+  for (const [nom, im] of planches) if (/^(foulee|virage|glisse0|repos)/.test(nom)) { const c = compte[nom.split('-')[1]]; for (const x of im.px) { const i = x & 127; if (i && i <= MATIERES.length * 6) { const m = MATIERES[Math.floor((i - 1) / 3) % MATIERES.length]; c[m] = (c[m] || 0) + 1; } } }
+  const clair = (t, v) => { let a = 0, n = 0; for (const m in t) { const c = compte[v][m] || 0; n += c; if (ecart(rvb(t[m]), [246, 245, 242]) < 0.36) a += c; } return a / n; };
+  const parts = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }, f = tenueLisse(o), w = tenueLisse({ ...o, bg: '#f4f4f4', club: b.bg }); return VUES.map(v => ({ code, v, f: clair(f, v), b: compte[v].blanc / Object.keys(f).reduce((a, m) => a + (compte[v][m] || 0), 0), r: clair(f, v) / clair(w, v) })); }).sort((a, b) => b.r - a.r);
+  exiger('au foncé, la part de clair reste sous la moitié de celle du blanc, dans les huit vues', parts.length === Object.keys(TEAM_COLORS).length * 8 && parts[0].r < 1 / 2, `au pire ${parts[0].code} en ${parts[0].v} : ${Math.round(parts[0].f * 100)} % de clair, ${Math.round(parts[0].r * 100)} % de celui du blanc`);
+  const mince = [...parts].sort((a, b) => a.b - b.b)[0];
+  exiger('les bandes se voient dans les huit vues', mince.b > 0.06, `au moins ${Math.round(mince.b * 100)} % de la tenue, en ${mince.v}`);
+  exiger('chaque club a deux masses de couleur nettes : le chandail et ses bandes', !ternes.length, ternes.join(' ') || `${Object.keys(TEAM_COLORS).length} clubs, en blanc et en couleur`);
   exiger('la bande se détache de tout chandail', !fautes.length, fautes.join(' | '));
 }
 
