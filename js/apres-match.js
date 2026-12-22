@@ -587,6 +587,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
     else if (parPer && parPer.n >= 3) manchette = `${parPer.n} buts en ${NOM_PERIODE[parPer.per]} : ${nm[W]} bat ${nm[L]} ${s}`;
     else if (gf[L] === 0 && gW && gW.n) manchette = piger(['{G} ferme la porte : {W} blanchit {L} {s}', '{G} ne cède rien, et {W} blanchit {L} {s}'], 'm|bl', { ...vals, G: nomDe(gW) });
     else if (nVedette >= 2) manchette = `${nm[W]} bat ${nm[L]} ${s} grâce au ${nVedette === 2 ? 'doublé' : 'tour du chapeau'} de ${nomDe(vedette)}`;
+    else if (!m) manchette = piger(['{W} bat {L} {s}', '{W} s\'impose {s} face à {L}'], 'm|sans', vals);
     else manchette = piger(["{W} bat {L} {s}, et c'est {m} qui fait la différence", "{W} s'impose {s} face à {L} ; {m} signe le but gagnant"], 'm|n', vals);
     dire(`${manchette}.`);
     // Le tournant : ce qui a décidé le match, par importance.

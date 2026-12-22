@@ -1170,7 +1170,7 @@ function userHabilete(m, piece, geste) {
  * banc en rend un par ronde. En tour d'équipe, chaque pièce joue à chaque
  * tour : un souffle par geste la vidait deux fois plus vite qu'avant, et les
  * buts tombaient (2,16 au lieu de 2,54 à 12 tours, le prototype). Il se paie
- * quand l'activation FINIT (une autre pièce activée, ou la fin du tour) :
+ * quand l'activation FINIT (une autre pièce qui agit, ou la fin du tour) :
  * pendant l'activation, la cote affichée est celle que le dé tirera (1.0 ·
  * J4-P5). Une pièce dont l'activation est finie ne joue plus ce tour-ci.
  */
@@ -2156,7 +2156,7 @@ export const receveursDe = (m, piece) =>
  * match finissaient les possessions, 3 tirs par équipe par match.)
  */
 /** Un tour d'équipe neuf (V37) : personne d'activé, personne n'a patiné, le changement de trio encore permis. */
-const tourNeuf = () => ({ actif: null, activees: 0, mobiles: [], change: false, debute: false });
+const tourNeuf = () => ({ actif: null, ouvertes: [], activees: 0, mobiles: [], change: false, debute: false });
 const enCourse = (m, piece) => m.encours.mobiles.includes(piece);
 
 /*
@@ -2972,7 +2972,9 @@ export function appliquerDevie(m, piece, x, jet) {
  * Chacun de tes patineurs s'ACTIVE une fois par tour, dans l'ordre que tu
  * veux : il patine et il agit, une fois chacun, dans l'ordre qu'il veut.
  * Activer une autre pièce finit l'activation de la première — on ne revient
- * pas à un joueur. Puis l'autre camp joue son tour ; deux tours font une
+ * pas à un joueur. (Le 21 déc., JP : *Elle reste ouverte* — un patin ne ferme
+ * plus la première, seul un geste d'action d'une autre la ferme ; `activer`.)
+ * Puis l'autre camp joue son tour ; deux tours font une
  * ronde. Un revirement finit ton tour sur-le-champ (`couperLeTour`) : ce que
  * tu n'avais pas joué est perdu. D'où la question de Blood Bowl : le pari
  * maintenant, ou le sûr d'abord ?
@@ -3000,15 +3002,34 @@ export const actives = m => eqDe(m, m.tour).pieces.filter(x => patinLibre(m, x) 
  * gestes EN PLUS : ils n'activent personne. Le une-deux ne survit qu'au
  * receveur, la reprise qu'à qui est collé au retour.
  */
-export function activer(m, piece) {
+/*
+ * LA PIÈCE RESTE OUVERTE (JP, 21 déc. 2026, sur carte : *Elle reste ouverte*).
+ * Une pièce activée qui n'a pas fait son geste reste jouable tant qu'une autre
+ * pièce n'a pas AGI : patiner une autre pièce ne la ferme plus ; un geste
+ * d'action d'une autre (passer, tirer, frapper, harponner, feinter, dévier,
+ * dégager) la ferme. `ferme` dit qu'on active pour agir. Les pièces ouvertes
+ * sont dans `m.encours.ouvertes` ; `actif` reste la dernière touchée.
+ *
+ * L'IA N'EN TIRE RIEN : elle ferme elle-même sa pièce avant d'en activer une
+ * autre (`iaGeste`) et passe `ferme` à chaque geste, patin compris — son jeu
+ * est celui d'avant, geste pour geste (`check_tour` identique).
+ */
+export function activer(m, piece, ferme = false) {
   const enPlus = (m.reception && m.reception.receveur === piece) || (m.retour && repreneursDe(m).includes(piece));
   if (!m.reception || m.reception.receveur !== piece) m.reception = null;
   if (m.retour && !repreneursDe(m).includes(piece)) m.retour = null;
-  if (enPlus || piece.eq !== m.tour || m.encours.actif === piece) return;
-  finirActivation(m, m.encours.actif);
+  if (enPlus || piece.eq !== m.tour) return;
+  const ouvertes = m.encours.ouvertes;
+  if (ferme) for (const x of ouvertes.filter(y => y !== piece)) finirActivation(m, x);
+  m.encours.ouvertes = ouvertes.filter(y => !y.fait);
+  if (!m.encours.ouvertes.includes(piece)) { m.encours.ouvertes.push(piece); m.encours.activees++; }
   m.encours.actif = piece;
-  m.encours.activees++;
   m.encours.debute = true;
+}
+/** Ferme toutes les pièces ouvertes : la fin d'un tour, d'une ronde. */
+function fermerOuvertes(m) {
+  for (const x of m.encours.ouvertes) finirActivation(m, x);
+  finirActivation(m, m.encours.actif);
 }
 
 /** Ce camp a joué son tour de la ronde : un tour de plus dans la période, et ce qu'il a fait. */
@@ -3029,7 +3050,7 @@ const quotaDe = m => (m.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE);
  */
 export function finirTour(m) {
   if (m.fini) return;
-  finirActivation(m, m.encours.actif);
+  fermerOuvertes(m);
   compterTour(m, m.tour);
   m.encours = tourNeuf();
   m.reception = null;
@@ -3054,7 +3075,7 @@ export function finirPresence(m, butMarque = false) {
    * déjà compté le sien ; un sifflet (`arretDeJeu`) ou un but arrivent ici
    * sans passer par lui.
    */
-  if (!m.joueCeTour[m.tour]) { finirActivation(m, m.encours.actif); compterTour(m, m.tour); }
+  if (!m.joueCeTour[m.tour]) { fermerOuvertes(m); compterTour(m, m.tour); }
   /*
    * QUI JOUAIT QUAND ÇA S'EST ARRÊTÉ (1.0 · J4-P1) : la règle « le camp qui
    * n'a pas joué le dernier tour ouvre » se lit ici, à la seule porte par où
@@ -3728,7 +3749,7 @@ export function iaGeste(m) {
     iaChanger(m, cote);
   }
   const joue = (piece, o) => {
-    activer(m, piece);
+    activer(m, piece, true);
     const jet = jouerGeste(m, piece, o, cote);
     eq.gestes++;
     return { piece, ...o, jet };
@@ -4092,7 +4113,7 @@ export function reglesDuPlateau() {
     {
       titre: 'Ton tour, puis le sien',
       points: [
-        'À ton tour, chacun de tes patineurs joue une fois, dans l\'ordre que tu veux : il patine et il agit (passer, tirer, feinter, frapper ou harponner), une fois chacun. Toucher une autre pièce finit le jeu de la première.',
+        'À ton tour, chacun de tes patineurs joue une fois, dans l\'ordre que tu veux : il patine et il agit (passer, tirer, feinter, frapper ou harponner), une fois chacun. Une pièce entamée reste ouverte pendant que tu en patines une autre : elle se ferme quand une autre pièce passe, tire, feinte, frappe ou harponne.',
         'Le REVIREMENT finit ton tour sur-le-champ : une passe interceptée ou manquée, une esquive ou une feinte ratée, un tir que le gardien garde, une mise en échec ou un harponnage ratés. Ce que tu n\'avais pas encore joué est perdu : le sûr d\'abord, le pari ensuite.',
         'Un tir qui laisse un retour ne finit pas ton tour. Le tir sur réception et la reprise sont des gestes en plus.',
         'Puis l\'adversaire joue son tour. Touche la glace pour le voir plus vite.',
