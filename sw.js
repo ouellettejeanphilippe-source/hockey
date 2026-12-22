@@ -52,7 +52,7 @@ const FICHIERS = [
   'js/actions.js',
   // 1.0 (J3-6) : js/game.js découpé ; ces modules sont importés par lui (ou chargés à la demande).
   'js/run.js', 'js/run-jeu.js', 'js/arret.js', 'js/carte-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
-  'js/physique.js', 'js/sur-glace.js', 'js/arena-art.js', 'js/arena-props.js', 'js/glace-camera.js', 'js/glace-ia.js', 'js/formation.js', 'js/cotes-sur-100.js',
+  'js/physique.js', 'js/sur-glace.js', 'js/arena-art.js', 'js/arena-props.js', 'js/glace-camera.js', 'js/glace-lisse.js', 'js/glace-ia.js', 'js/formation.js', 'js/cotes-sur-100.js',
   // Le match à cartes, un essai du menu, chargé au clic.
   'js/combat.js', 'js/match-cartes.js', 'js/collection.js', 'js/geographie.js', 'js/origines.js',
   'data/trophees.js', 'data/reputations.js', 'data/index.json', 'data/seed.json', 'data/portraits.json', 'data/actions.json', 'data/recrues.json', 'data/origines.json', 'data/cartes-absorbees.json', 'data/coachs.json',
