@@ -17,6 +17,7 @@
  *   la mémoire     au rechargement, la disposition revient ; abîmée, l'origine revient, sans erreur.
  *
  *   node scripts/essai_glace_boutons.mjs http://localhost:8000 [dossier]     (trois minutes ; captures dans le dossier)
+ *   FREIN=4 node scripts/essai_glace_boutons.mjs …                            (le processeur freiné 4×, un téléphone lent)
  */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -31,9 +32,20 @@ const DOSSIER = process.argv[3] || null;
 if (DOSSIER) mkdirSync(DOSSIER, { recursive: true });
 const b = await pw.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-await ctx.addInitScript(() => { window.__vib = []; navigator.vibrate = m => { window.__vib.push(m); return true; }; });
+await ctx.addInitScript(() => {
+  window.__vib = []; navigator.vibrate = m => { window.__vib.push(m); return true; };
+  // le journal des touchers sur l'écran de placement : ce qui est arrivé, si l'échange rougit
+  window.__evs = [];
+  for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click', 'touchstart', 'touchend']) addEventListener(t, ev => {
+    const e = ev.target && ev.target.closest ? ev.target.closest('[data-pion],[data-sgb]') : null;
+    window.__evs.push(`${Math.round(ev.timeStamp)} ${t} ${e ? (e.dataset.pion || e.dataset.sgb + (e.dataset.v ? ':' + e.dataset.v : '')) : (ev.target && ev.target.className) || '?'}`);
+    if (window.__evs.length > 40) window.__evs.shift();
+  }, true);
+});
 const p = await ctx.newPage();
 const cdp = await ctx.newCDPSession(p);
+const FREIN = Number(process.env.FREIN) || 1;
+if (FREIN > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: FREIN });
 const erreurs = [];
 p.on('pageerror', e => erreurs.push(e.message));
 const attendre = ms => p.waitForTimeout(ms);
@@ -151,9 +163,11 @@ exiger('lâché sur la barre du nom, il n\'y reste pas', !(ba1.x0 < 208 && ba1.y
 const avantEch = { tir: await pion('tir'), passe: await pion('passe') };
 const ch = await p.evaluate(() => !!document.querySelector('[data-pion="tir"].sgb-choisi'));
 if (!ch) { const t = await pion('tir'); await toucher(t.x, t.y); }
-const bp = await rect('[data-sgb="action"][data-v="passe"]'); const avantTap = await p.evaluate(() => { const c = document.querySelector('.sgb-choisi'); const b = document.querySelector('[data-sgb="action"][data-v="passe"]'); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return (c && c.dataset.pion) + ' ' + (e && (e.className + '/' + (e.dataset.pion || e.dataset.sgb))) + ' hidden=' + b.closest('.sgb-reglage').hidden; }); await toucher(bp.x, bp.y);
+const bp = await rect('[data-sgb="action"][data-v="passe"]'); await toucher(bp.x, bp.y);
 const apresEch = { tir: await pion('tir'), passe: await pion('passe') };
-informer('avant le toucher sur « Passe »', `le choisi et ce qu'il y a sous le doigt : ${avantTap}`);
+const apresTap = await p.evaluate(() => { const c = document.querySelector('.sgb-choisi'); const b = document.querySelector('[data-sgb="action"][aria-pressed="true"]'); return `choisi ${c && c.dataset.pion}, action ${b && b.dataset.v} ; ${window.__evs.slice(-10).join(' · ')}`; });
+informer('le toucher sur « Passe »', `${FREIN > 1 ? `processeur freiné ${FREIN}× ; ` : ''}le journal des touchers, lu après : il dit ce qui était choisi et où le doigt est tombé`);
+informer('après le toucher', apresTap);
 exiger('l\'échange : le rond choisi prend Passe, l\'autre prend Tir (leurs places et leurs tailles)', Math.hypot(apresEch.passe.x - avantEch.tir.x, apresEch.passe.y - avantEch.tir.y) < 2 && Math.hypot(apresEch.tir.x - avantEch.passe.x, apresEch.tir.y - avantEch.passe.y) < 2 && Math.round(apresEch.passe.w) === Math.round(avantEch.tir.w));
 // rien du jeu n'a bougé
 exiger('le match reste figé et aucun toucher n\'y fait un geste', (await horloge()) === h0 && (await p.evaluate(() => window.__vib.length)) === v0, `horloge « ${h0} » → « ${await horloge()} »`);
