@@ -5440,15 +5440,27 @@ body.sur-glace { overflow: hidden; }
 .sg-but-total { display: block; font: 400 calc(var(--t-7) * 2.2)/0.95 "Graduate", var(--display); }
 .sg-but-passes { color: var(--encre-2); font-size: var(--t-2); }
 .sg-but-passes b { display: inline-block; font: 800 var(--t-4)/1.15 var(--display); color: var(--blanc); }
+.sg-but-passes b span { white-space: nowrap; }
+.sg-but-passes b:has(+ b), .sg-but-passes b + b { display: block; }   /* deux passeurs : chacun sa ligne */
 @media (orientation: landscape) {
   .sg-but { --f: 68.25%; }
   .sg-but-carte { top: 50%; left: auto; right: calc((100% - var(--f) - 2px) / 2 + var(--safe-d) / 2); width: min(28%, 60.5vh); transform: translate(50%, -50%); }
   .sg-but-bande { top: calc(var(--f) + 2px); left: 0; right: auto; width: var(--f); height: auto; bottom: 0; flex-direction: row; justify-content: flex-start; align-items: flex-start; gap: var(--esp-4); padding: var(--esp-3) var(--esp-4) 0 calc(var(--esp-4) + var(--safe-g)); background-size: auto, 100% 22px, auto; }
   .sg-but-bande strong { font-size: calc(var(--t-7) * 1.3); }
   .sg-but-pile { grid-auto-flow: column; width: 216px; }
-  .sg-but-dit { top: calc(var(--f) + 2px + var(--esp-3)); left: calc(var(--safe-g) + 400px); right: calc(100% - var(--f) + var(--esp-3)); }
+  .sg-but-dit { top: calc(var(--f) + 2px + var(--esp-3)); left: calc(var(--safe-g) + 386px); right: calc(100% - var(--f) + var(--esp-1)); }
   .sg-but-dit p { margin: 0 0 var(--esp-1); }
   .sg-but-total { display: inline; font-size: var(--t-5); }
+  .sg-but-passes b { font-size: var(--t-3); }
+  .sg-but-dit, .sg-but-passes, .sg-but-passes b { color: var(--eq-ink); }   /* sur la couleur du club : l'or de Vegas mangeait le blanc */
+}
+@media (orientation: landscape) and (max-width: 800px) {   /* un téléphone étroit, couché : les noms gardent leur place */
+  .sg-but-bande { gap: var(--esp-3); padding-left: calc(var(--esp-3) + var(--safe-g)); }
+  .sg-but-bande strong { font-size: var(--t-7); }
+  .sg-but-pile { width: 168px; }
+  .sg-but-pile img, .sg-but-pile i { width: 44px; height: 44px; }
+  .sg-but-dit { top: calc(var(--f) + 2px + var(--esp-1)); left: calc(var(--safe-g) + 292px); line-height: 1.15; }
+  .sg-but-dit p { margin: 0; }
 }
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
 .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
