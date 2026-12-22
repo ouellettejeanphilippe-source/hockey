@@ -5537,3 +5537,21 @@ Les juges :
 **Notre lecture, pas ses mots** : « que ce soit la carte du joueur », donc la vraie carte du jeu là où A montrait une photo et un nom. Le tableau pendant le jeu est celui de A, tel quel. Les menus (avant-match, sommaire, entracte, pause) sont ceux de C, coins droits, écussons dans un carré, boutons et onglets en grille. Au but et à l'encadré, le mouvement de A (l'image recule, rien sur la glace), la carte, et l'habillage de C au carré. La planche : docs/captures/glace-habillage/final.png.
 
 **La carte** : `cartonDe` (js/repechage.js), le carton que partagent le vestiaire, la carte mini et la fiche, sans rien y changer. Elle ne porte aucune cote : la photo, le nom, la position, l'écusson, l'année et le ruban de sa vraie saison (Recrue, Étoile, Phénomène). Écartées : la rangée du vestiaire et la carte mini, qui ajoutent un salaire ; les fiches des cartes de Sur table, dont les nombres ne se jouent pas sur la glace. Édition de base pour tous : sur la glace, l'édition ne donne rien.
+
+## Sur glace, le dessin lisse des joueurs, en essai (22 déc. 2026)
+
+JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en dessin animé lisse, D en 3D) : *Le b est le mieux à date*. Sur le contraste avec la glace, qui reste en pixels : *je préfère que ça jure et que ça anime clair*. Puis : *Essaie b*. Le critère est donc la clarté du mouvement à la taille du téléphone, pas l'accord avec le décor.
+
+**Ce qui est fait.** Un réglage aux commandes de la pause, « Dessin des joueurs : Pixels / Lisse (essai) », gardé dans `choix.lisse`. Pixels reste d'office, et rien du dessin lisse ne se charge sans le réglage. Le module js/glace-lisse.js choisit l'image d'après la pose que l'écran demande déjà (`poseDe`) ; il ne touche ni à la physique, ni à l'IA, ni au hasard, ni à la durée d'un geste.
+
+**Les choix.**
+- Un seul fichier de planches pour tous les clubs (`data/glace-lisse.bin`, des numéros de matière), teint par club dans la page. Un club presque noir est éclairci : ses bras se perdaient dans le contour.
+- Huit vues dessinées en droitier ; un gaucher est le miroir de la vue d'en face.
+- Le bâton n'est pas dans l'image quand la lame compte : il se trace des gants à la lame du moteur. L'élan, le suivi, la chute et la fête ont le leur dessiné.
+- La foulée a seize images et suit `s.foulee` du moteur. L'image du contact tombe à l'instant où la rondelle part.
+- Un coup de frein de moins de 60 ms ne casse pas la foulée ; par terre, il garde la vue de sa chute. Les deux clignotaient.
+- Le gardien et l'arbitre restent en pixels.
+
+**Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
+
+**Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
