@@ -535,7 +535,7 @@ function suivreLesChapitres(nav) {
   const bords = () => { nav.classList.toggle('plus-g', nav.scrollLeft > 2); nav.classList.toggle('plus-d', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2); };
   nav.addEventListener('scroll', bords, { passive: true });
   requestAnimationFrame(bords);
-  const boutons = [...nav.querySelectorAll('[data-bl-saut]')], hote = nav.parentElement;
+  const boutons = [...nav.querySelectorAll('[data-bl-saut]')], hote = nav.parentElement.parentElement;
   const allumer = k => {
     const b = boutons.find(x => x.dataset.blSaut === k);
     if (!b || b.getAttribute('aria-current') === 'true') return;
@@ -798,7 +798,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     vestiaire: `<div data-bl="vestiaire">${vestiaire}<div class="result-section"><h3>Infirmerie</h3>${injuries}</div></div>`,
   };
   const volets = {
-    bilan: `<nav class="aln-sauts bl-sauts" aria-label="Le bilan">${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k, mot]) => `<button type="button" class="aln-saut" data-bl-saut="${k}">${mot}</button>`).join('')}</nav>
+    bilan: `<div class="bl-sauts-fond"><nav class="aln-sauts bl-sauts" aria-label="Le bilan">${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k, mot]) => `<button type="button" class="aln-saut" data-bl-saut="${k}">${mot}</button>`).join('')}</nav></div>
       ${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k]) => sections[k]).join('')}`,
     classement: `<div class="result-section">
         <h3>Classement général · ${nTeams} équipes, ${(nTeams * 82 / 2).toLocaleString('fr-CA')} matchs</h3>
