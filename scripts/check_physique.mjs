@@ -1064,6 +1064,46 @@ const duel = (graine, point, appui, baton, clubs) => {
   exiger('une collision de course, par-derrière mais sans le bouton, n\'est pas une punition', ev.some(x => x.type === 'echec' && x.qui === coureur.id) && !ev.some(x => x.type === 'punition'), ev.filter(x => x.type !== 'prise').map(x => x.type).join(' ') || 'rien');
 }
 
+{
+  // LE COMPTE DES MISES EN ÉCHEC (22 déc. 2026, JP au sommaire : « Je suis sûr que ya eu plus de checks que ça ») : la voulue qui
+  // touche compte, renversée ou non ; celle qui a mordu sur la feinte, non ; la collision de course, non. Les étoiles gardent
+  // les renversements (`renverses`).
+  const contact = (graine, { elan = ECHEC.duree, v = 11, mordu = false } = {}) => {
+    const e = nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+    jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), B = surGlace(e, 'B');
+    for (const q of [...A, ...B]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
+    const victime = A[0], frappeur = B[0];
+    Object.assign(victime, { x: 0, y: -6, cap: Math.PI, vx: 0, vy: 0 });
+    Object.assign(frappeur, { x: -0.95, y: -6, cap: 0, vx: v, vy: 0, elan, elanRepos: 1, mordu: mordu ? victime.id : null });
+    Object.assign(e.rondelle, { x: 15, y: 8, vx: 0, vy: 0, porteur: null });
+    const avant = { e: e.match.echecs.B, r: e.match.renverses.B, s: frappeur.stats.echecs };
+    const ev = jouer(e, { [frappeur.id]: { x: 1, y: 0 } }, 0.6);
+    return { echecs: e.match.echecs.B - avant.e, renverses: e.match.renverses.B - avant.r, joueur: frappeur.stats.echecs - avant.s, tombe: victime.auSol > 0, touche: ev.some(x => x.type === 'echec' && x.qui === frappeur.id) };
+  };
+  const pousse = contact('compte-pousse', { elan: ECHEC.duree - ECHEC.vif - 0.03, v: 6 }), renv = contact('compte-renverse'), mord = contact('compte-mordu', { mordu: true }), course = contact('compte-course', { elan: 0 });
+  exiger('le sommaire compte la mise en échec qui touche sans renverser, et celle qui renverse, une fois chacune, au club et au joueur', pousse.touche && !pousse.tombe && pousse.echecs === 1 && pousse.joueur === 1 && pousse.renverses === 0 && renv.tombe && renv.echecs === 1 && renv.joueur === 1 && renv.renverses === 1, `touche : ${pousse.echecs} (${pousse.renverses} renversé) ; renverse : ${renv.echecs} (${renv.renverses})`);
+  exiger('… pas celle qui a mordu sur la feinte, ni la collision de course', mord.touche && mord.echecs === 0 && course.touche && course.echecs === 0, `mordue ${mord.echecs}, course ${course.echecs}`);
+  // LES RONDELLES VOLÉES : le harpon qui enlève la rondelle au porteur adverse, au club et au joueur ; rien d'autre.
+  const e = nouveauMatch({ graine: 'vol', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+  const A = surGlace(e, 'A'), B = surGlace(e, 'B');
+  for (const q of [...A, ...B]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
+  const voleur = A[0], porteur = B[0];
+  let vols = 0, sur = 0;
+  const v0 = { A: e.match.vols.A, B: e.match.vols.B, s: voleur.stats.vols };
+  for (let i = 0; i < 40 && vols === 0; i++) {
+    Object.assign(porteur, { x: 1.2, y: -6, cap: Math.PI / 2, vx: 0, vy: 6, auSol: 0, lachee: 0 });
+    porteur.lat = (porteur.p.main || -1) * BATON.cote;
+    const lm = lame(porteur); porteur.x += 1.2 - lm.x; porteur.y += -6 - lm.y;
+    Object.assign(e.rondelle, { x: 1.2, y: -6, vx: 0, vy: 6, porteur: porteur.id });
+    Object.assign(voleur, { x: 0, y: -6, cap: 0, vx: 0, vy: 0, harponRepos: 0, harpon: HARPON.duree });
+    const ev = jouer(e, {}, DT);
+    sur++; if (ev.some(x => x.type === 'harpon' && x.qui === voleur.id)) vols++;
+  }
+  exiger('le sommaire compte la rondelle volée au harpon, au club et au joueur', vols === 1 && e.match.vols.A - v0.A === 1 && voleur.stats.vols - v0.s === 1 && e.match.vols.B === v0.B, `${e.match.vols.A - v0.A} pour A, ${voleur.stats.vols - v0.s} au joueur, en ${sur} essais`);
+}
+
 /* ---------- le lot 2 (2 nov. 2026) : que ça joue comme du hockey, pas comme dix joueurs qui courent ---------- */
 /* Une glace de match mise en scène : le coup d'envoi placé, puis tout le monde loin, A attaque vers les +x. */
 {
