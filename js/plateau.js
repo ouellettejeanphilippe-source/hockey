@@ -867,7 +867,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     retour:     ['RETOUR !', 1, 'filet'],
     arret:      ['ARRÊT', -1, 'filet'],
     vol:        ['VOLÉE !', 1, 'cible'],
-    echec:      ['ÉCHEC !', 1, 'cible'],
+    // « FRAPPÉ ! », le verbe du geste (« Frapper », reglesDuPlateau) : « ÉCHEC ! » en vert se lisait « raté » (la revue du 21 déc.).
+    echec:      ['FRAPPÉ !', 1, 'cible'],
     rate:       ['MANQUÉ', -1, 'cible'],
     revirement: ['REVIREMENT', -1, 'defaut'],
     degage:     ['AU FOND', 0, 'cible'],
@@ -1487,9 +1488,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       return `<section class="tf-cote ${gagne === c ? 'gagne' : ''}">
         <h4>${logo(eq.tag, 18, eq)} ${esc(eq.nom)} <b>${f.buts}</b></h4>
         <div class="tf-chiffres">
-          <span><b>${f.tirs}</b> lancers</span>
-          <span><b>${f.echecs}</b> mises en échec</span>
-          <span><b>${f.revirements}</b> revirements</span>
+          <span><b>${f.tirs}</b> lancer${f.tirs > 1 ? 's' : ''}</span>
+          <span><b>${f.echecs}</b> mise${f.echecs > 1 ? 's' : ''} en échec</span>
+          <span><b>${f.revirements}</b> revirement${f.revirements > 1 ? 's' : ''}</span>
           <span><b>${f.punitions || 0}</b> punition${f.punitions > 1 ? 's' : ''}</span>
         </div>
         <div class="tf-bloc"><h5>Au tableau</h5>${marque.length
@@ -1519,9 +1520,17 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   }
 
   /* ---------- le fil ---------- */
+  /*
+   * LE TOUR QUI FINIT SE DIT DU BON CAMP (la revue du 21 déc.). Le moteur
+   * écrivait « Ton tour finit » aussi quand c'était l'adversaire qui ratait :
+   * il ne sait pas qui joue au doigt. Il dit maintenant le camp (`finTour`),
+   * et l'écran, qui le sait (A, c'est toi), écrit la fin du bon côté.
+   */
+  const texteDuFil = e => (!e.finTour ? e.texte
+    : `${e.texte} ${e.finTour === 'A' ? 'Ton tour finit.' : `Le tour de ${B.tag} finit.`}`);
   // Le fil dit ce que l'écran a montré (S75) : les lignes du geste en cours attendent la fin de sa lecture.
   const fil = () => `<div class="t-fil">${m.fil.slice(m.fil.length - vu.fil).slice(0, 7).map(e =>
-    `<div class="t-evt t-evt-${e.genre}">${esc(e.texte)}</div>`).join('')}</div>`;
+    `<div class="t-evt t-evt-${e.genre}">${esc(texteDuFil(e))}</div>`).join('')}</div>`;
 
   /* ---------- le rendu ---------- */
   /*
@@ -1599,8 +1608,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (m.fini) return '';
     const mien = !iaEnCours || !!attente;
     const eq = eqDe(m, mien ? 'A' : 'B');
-    // « En jeu » : la pièce choisie a un pari qui finirait le tour en ratant.
-    const enJeuIci = mien && sel && gestesVus.some(g => g.coupe) ? enJeuSiRate(sel) : [];
+    // « En jeu » : la pièce choisie a un pari qui finirait le tour en ratant. Une case armée (la bataille, l'esquive)
+    // ne lit que SON pari : une bataille perdue laisse la rondelle libre et le tour continue (la revue du 21 déc. :
+    // « ton tour continue » sous quatre tuiles rouges).
+    const parie = arme ? porteur(m) === sel && !arme.bataille : gestesVus.some(g => g.coupe);
+    const enJeuIci = mien && sel && parie ? enJeuSiRate(sel) : [];
     // « Perdu » : le dé vient de rater un geste qui finit le tour ; si tu acceptes, ils ne joueront pas.
     const perdus = mien && attente && attente.coupe && !attente.jet.reussi ? enJeuSiRate(attente.piece) : [];
     const b = mien ? bA : pB, l = mien ? vA : lB;
@@ -2098,7 +2110,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // Le ✕ : on repose la pièce, la glace se dézoome.
     if (t.closest('.t-reposer')) { sel = null; cible = null; mode = null; arme = null; rendre(); return; }
     if (t.closest('.t-annuler')) { cible = null; mode = null; arme = null; rendre(); return; }
-    if (t.closest('.t-finir')) { sel = null; cible = null; mode = null; arme = null; deGlace = null; flash = null; finDeTour = 'Tour fini'; finirTour(m); apres(); return; }
+    // « Finir mon tour » ne finit que TON tour : sans `aMoi()`, un toucher tombé entre deux rendus finissait celui d'en face.
+    if (t.closest('.t-finir')) { if (!aMoi()) return; sel = null; cible = null; mode = null; arme = null; deGlace = null; flash = null; finDeTour = 'Tour fini'; finirTour(m); apres(); return; }
     // LE FILET DÉSERT SE DÉCIDE ICI (1.0 · J4-P2) : le moteur le permettait à
     // l'IA seule ; le joueur a maintenant le même bouton, aux mêmes conditions.
     if (t.closest('.t-desert')) {

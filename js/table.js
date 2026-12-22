@@ -1381,8 +1381,9 @@ const bonVoleur = p => (typeof p?.tk === 'number' ? p.tk >= 0.70 : (p?.md ?? 0) 
 /** Un frappeur : `ht`, les mises en échec par match (2005-06+), sinon la robustesse mesurée. */
 const bonFrappeur = p => (typeof p?.ht === 'number' && p.ht > 0 ? p.ht >= 2.2 : (p?.mr ?? 0) >= 0.80);
 
-function dire(m, texte, genre = '') {
-  m.fil.unshift({ texte, genre, periode: m.periode, presence: m.presence });
+function dire(m, texte, genre = '', finTour = null) {
+  // `finTour` : le camp dont ce raté finit le tour ('A' ou 'B') ; l'écran le dit de ton côté (« Ton tour finit », ou celui d'en face).
+  m.fil.unshift({ texte, genre, periode: m.periode, presence: m.presence, ...(finTour ? { finTour } : {}) });
 }
 
 /*
@@ -2557,7 +2558,7 @@ export function appliquerEchec(m, piece, cible, jet) {
   if (punir(m, piece, jet)) return false;
   // LE TARIF DE L'ÉCHEC : un contact raté te laisse hors position (le matador et le Coup d'épaule restent debout), et il finit ton tour (V37).
   if (!solide) piece.etourdi = 1;
-  dire(m, `${nomDe(piece)} manque ${nomDe(cible)}${solide ? ', mais reste debout' : ' et se retrouve hors position'}. Ton tour finit.`, 'rate');
+  dire(m, `${nomDe(piece)} manque ${nomDe(cible)}${solide ? ', mais reste debout' : ' et se retrouve hors position'}.`, 'rate', piece.eq);
   couperLeTour(m);
   return false;
 }
@@ -2592,7 +2593,7 @@ export function appliquerVol(m, piece, cible, jet) {
   }
   if (punir(m, piece, jet)) return false;
   piece.etourdi = 1;
-  dire(m, `${nomDe(cible)} contourne le bâton de ${nomDe(piece)} — hors position. Ton tour finit.`, 'rate');
+  dire(m, `${nomDe(cible)} contourne le bâton de ${nomDe(piece)}, hors position.`, 'rate', piece.eq);
   couperLeTour(m);
   return false;
 }
