@@ -68,6 +68,9 @@ for (const ralenti of RALENTIS) {
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('[data-sg="entrainement"]').click());
+  // l'Entraînement ouvre les cinq leçons (21 déc. 2026) ; la glace libre est l'ancien terrain d'un seul patineur
+  await p.waitForSelector('[data-sg="glace-libre"]', { timeout: 10000 });
+  await p.evaluate(() => document.querySelector('[data-sg="glace-libre"]').click());
   await p.waitForTimeout(1500);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: ralenti });
   await cdp.send('Performance.enable');
