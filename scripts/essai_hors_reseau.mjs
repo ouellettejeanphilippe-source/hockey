@@ -13,8 +13,15 @@
  * donc sans service worker (`module`) ; l'autre issue a son propre cas : le module et toutes les saisons gardés, on coupe, et
  * le mode doit s'ouvrir. Le Rogue garde son service worker : ce sont les saisons qui lui manquent, et il ne les garde jamais.
  *
+ * LA COUPURE EST CELLE DU SERVEUR (22 déc. 2026). `setOffline` et `ctx.route` ne touchent pas les demandes du service worker en
+ * Playwright 1.47.2, celui du CI (en 1.62, oui) : la page était coupée, lui non. Les pages passent donc par un relais, ouvert
+ * ici devant le serveur donné ; `couper` lui fait fermer toute connexion, pour la page comme pour le service worker.
+ * `setOffline` reste, pour `navigator.onLine` et l'évènement `online`. Chaque coupure se prouve avant qu'on juge la suite.
+ *
  *   node scripts/essai_hors_reseau.mjs http://localhost:8000 [dossier]      (deux à cinq minutes)
  */
+import http from 'node:http';
+import https from 'node:https';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { exiger, verdict } from './verdict.mjs';
@@ -24,8 +31,33 @@ let pw;
 try { pw = require('playwright'); }
 catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const { chromium } = pw;
-const BASE = process.argv[2] || 'http://localhost:8000';
+const SERVEUR = new URL(process.argv[2] || 'http://localhost:8000');
 const DOSSIER = process.argv[3] || null;
+
+/* Le relais : tout passe au serveur donné, ou rien. */
+let ferme = false;
+const fils = new Set();
+const relais = http.createServer((q, r) => {
+  const vers = (SERVEUR.protocol === 'https:' ? https : http).request(new URL(q.url, SERVEUR), { method: q.method, headers: { ...q.headers, host: SERVEUR.host } }, x => { r.writeHead(x.statusCode, x.headers); x.pipe(r); x.on('error', () => r.destroy()); });
+  vers.on('error', () => r.destroy());
+  r.on('close', () => vers.destroy());
+  q.pipe(vers);
+});
+relais.on('connection', k => { if (ferme) { k.destroy(); return; } fils.add(k); k.on('error', () => {}); k.on('close', () => fils.delete(k)); });
+await new Promise(r => relais.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${relais.address().port}${SERVEUR.pathname.replace(/\/$/, '')}`;
+/* Coupe, et le prouve : deux adresses que rien ne garde, l'une par le service worker (s'il tient la page), l'autre, une saison,
+   qu'il laisse à la page. Une réponse, même 404, et le réseau n'est pas coupé. */
+async function couper(ctx, p, nom) {
+  ferme = true; for (const k of fils) k.destroy();
+  await ctx.setOffline(true);
+  const e = await p.evaluate(async () => {
+    const coupe = u => fetch(new URL(u, document.baseURI)).then(() => false, () => true);
+    return { parLeServiceWorker: !!navigator.serviceWorker?.controller, page: await coupe('data/seasons/rien-ici.json'), autre: await coupe('rien-ici-hors-reseau') };
+  });
+  exiger(`${nom} : le réseau est vraiment coupé`, e.page && e.autre, JSON.stringify(e));
+}
+const rouvrir = async ctx => { ferme = false; await ctx.setOffline(false); };
 const b = await chromium.launch();
 
 const CAS = [
@@ -81,7 +113,7 @@ for (const c of CAS) {
   let ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: c.module ? 'block' : 'allow' });
   let p = await ctx.newPage();
   await ouvrirLeMenu(p); await c.avant(p);
-  await ctx.setOffline(true);
+  await couper(ctx, p, `${c.nom}, sans réseau`);
   await c.geste(p);
   const t0 = Date.now();
   let mot = null;
@@ -94,16 +126,19 @@ for (const c of CAS) {
     auMenu = await p.waitForSelector('#menuDepart', { state: 'visible', timeout: 5000 }).then(() => true).catch(() => false);
   }
   exiger(`${c.nom}, sans réseau : « Menu » ramène au menu`, auMenu);
-  await ctx.close();
+  await rouvrir(ctx); await ctx.close();
 
   // 2. coupé, puis le réseau revient : ça repart seul
   ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   p = await ctx.newPage();
   await ouvrirLeMenu(p); await c.avant(p);
-  await ctx.setOffline(true);
+  await couper(ctx, p, `${c.nom}, avant le retour du réseau`);
   await c.geste(p);
   await p.waitForTimeout(4000);
-  await ctx.setOffline(false);
+  // ce que la coupure a donné : le mot du réseau, ou le mode, si le service worker avait déjà tout gardé ; le Rogue, lui, n'a jamais ses saisons
+  const pendant = { mot: (await lireMot(p, c.sansMot)).fenetre, ouvert: !!c.module && await p.evaluate(sel => !!document.querySelector(sel)?.checkVisibility(), c.reprise) };
+  exiger(`${c.nom}, avant le retour du réseau : ${c.module ? 'le mot du réseau, ou le mode déjà gardé' : 'le mot du réseau'}`, pendant.mot || pendant.ouvert, JSON.stringify(pendant));
+  await rouvrir(ctx);
   const repart = await p.waitForFunction(([sel, sans]) => !!document.querySelector(sel) && !document.querySelector(sans) && ![...document.querySelectorAll('button')].some(x => x.checkVisibility() && x.textContent.trim() === 'Réessayer'), [c.reprise, c.sansMot], { timeout: 90000 }).then(() => true).catch(() => false);
   exiger(`${c.nom} : le réseau revenu, ça repart seul`, repart);
   await ctx.close();
@@ -124,18 +159,16 @@ for (const c of CAS) {
   });
   await lesSaisons(); await lesSaisons();
   await c.avant(p);
-  await ctx.setOffline(true);
+  await couper(ctx, p, `${c.nom}, tout gardé`);
   const saisons = await lesSaisons();
   exiger(`${c.nom} : réseau coupé, toutes les saisons se relisent de l'appareil`, saisons.n > 0 && saisons.n === saisons.sur, `${saisons.n} sur ${saisons.sur}`);
-  // une adresse que rien ne garde passe par le service worker : si elle répond, même 404, le réseau n'est pas coupé
-  const coupe = await p.evaluate(() => fetch('rien-ici-hors-reseau').then(() => false, () => true));
   await c.geste(p);
   const ouvert = await p.waitForFunction(sel => { const x = document.querySelector(sel); return !!x && x.checkVisibility() && [...x.querySelectorAll('button')].filter(y => y.checkVisibility()).length > 1; }, c.reprise, { timeout: 10000 }).then(() => true).catch(() => false);
   await p.waitForTimeout(500);
   const dit = (await lireMot(p, c.sansMot)).fenetre;
   if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/hors-reseau-${c.cle}-garde.png` });
-  exiger(`${c.nom}, module et saisons gardés, réseau coupé : le mode s'ouvre, sans le mot du réseau`, garde && coupe && ouvert && !dit, JSON.stringify({ coupe, ouvert, motDuReseau: dit }));
-  await ctx.close();
+  exiger(`${c.nom}, module et saisons gardés, réseau coupé : le mode s'ouvre, sans le mot du réseau`, garde && ouvert && !dit, JSON.stringify({ garde, ouvert, motDuReseau: dit }));
+  await rouvrir(ctx); await ctx.close();
 }
 /*
  * 4. LE MODULE N'ÉTAIT PAS VENU, LE RÉSEAU REVIENT (22 déc. 2026). Le navigateur garde l'échec d'un `import()` : « Réessayer » et le
@@ -171,14 +204,14 @@ for (const c of A_LA_DEMANDE) for (const seul of c.deuxFois ? [true, false] : [!
   const avant = await parties();
   if (c.facon) await p.click(`#menuDepart [data-facon="${c.facon}"]`);
   if (c.dabord) await c.dabord(p);
-  if (c.coupe) await ctx.route(c.coupe, r => r.abort()); else await ctx.setOffline(true);
+  if (c.coupe) await ctx.route(c.coupe, r => r.abort()); else await couper(ctx, p, dit);
   await p.click(c.bouton || `#menuDepart .placard[data-affiche="match"] [data-menu="${c.facon}"]`);
   const mot = await p.waitForSelector('#horsReseau [data-hr="encore"]', { timeout: 10000 }).then(() => true).catch(() => false);
   exiger(`${dit} : le mot du réseau d'abord`, mot);
   let reste = true;
   if (!seul && mot && !c.coupe) { await p.click('#horsReseau [data-hr="encore"]'); await p.waitForTimeout(1500); reste = await p.evaluate(() => !!globalThis.__premiere && !!document.querySelector('#horsReseau [data-hr="encore"]')).catch(() => false); }
   if (!seul && !c.coupe) exiger(`${dit} : touché encore hors réseau, la page et le mot restent`, reste);
-  if (c.coupe) await ctx.unroute(c.coupe); else await ctx.setOffline(false);
+  if (c.coupe) await ctx.unroute(c.coupe); else await rouvrir(ctx);
   if (!seul && mot && reste) await p.click('#horsReseau [data-hr="encore"]');
   const ouvert = await p.waitForFunction(sel => !document.querySelector('#horsReseau') && [...document.querySelectorAll(sel)].some(x => x.checkVisibility()), c.la, { timeout: 45000 }).then(() => true).catch(() => false);
   if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/hors-reseau-absent-${c.nom.replace(/\W+/g, '-')}-${seul ? 'seul' : 'bouton'}.png` });
@@ -188,4 +221,5 @@ for (const c of A_LA_DEMANDE) for (const seul of c.deuxFois ? [true, false] : [!
   await ctx.close();
 }
 await b.close();
+relais.closeAllConnections(); relais.close();
 verdict('Sans réseau, le visiteur neuf n\'est jamais coincé');
