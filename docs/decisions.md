@@ -5793,3 +5793,7 @@ L'image longue n'a pas disparu : elle fait environ 190 ms, dans la demi-seconde 
 **Ce que ça ne prouve pas.** Un Chromium sans carte graphique sur un PC occupé n'est pas le téléphone de JP. Le Lisse n'a pas bougé : ses images se travaillent dans une autre PR.
 
 **Le juge** : `essai_glace_travail` compte les rectangles, les canevas neufs et les pixels copiés. Il ne chronomètre rien.
+
+### Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne
+
+**Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne.** Sur glace, les passes (#689) sont entrées dans le lot Sur glace 1 (4.332.0, 22 déc. 2026), à la demande de JP (« integre, on est en mode agile »), alors que la borne « les passes que l'IA reçoit dans l'enclave » de `mesure_arcade` (2,6 à 6) mesurait 2,50 sur la branche. La borne ne bouge pas et reste rouge : c'est à corriger côté IA (js/glace-ia.js), dans une PR qui suit, sans toucher à la borne.
