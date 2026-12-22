@@ -5585,3 +5585,30 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **La chute.** Couché, il a les jambes allongées et le corps de travers ; dans l'axe, vu de dos, on lisait un joueur assis.
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
+
+## Sur glace : 60 images par seconde, le travail compté (22 déc. 2026)
+
+JP veut 60 images par seconde. Quatre versions comparées en alternance, cinq tours, le même match semé, un Chromium freiné quatre fois : avant la foule (#673), après, le dessin lisse (#672), et main (4.307.0).
+
+**Aucune de ces PR n'a ralenti une image.** Par image, elles font le même travail à 1 % près. Les fonds de foule prennent moins de mémoire depuis #673 : les canevas du jeu passent d'environ 66 à 35 Mo debout, de 27 à 18 Mo couché.
+
+**Le coût était là avant, en Pixels.** Chaque image peignait environ 1 160 petits rectangles : le bâton, un pixel à la fois, et des poses fabriquées en plein jeu, 1,5 canevas neuf par image.
+
+- Le bâton et les poses se peignent par bandes d'une même couleur. Mêmes pixels : 3 000 bâtons et 194 poses comparés.
+- Les poses courantes se préparent quand la rondelle est arrêtée, une par image. Seule la version réduite se garde.
+- L'écran du but se met en page sous la glace dès le but. L'à-coup tombe pendant que l'écran tremble, pas quand l'image recule.
+
+| Par image, en Pixels | Avant | Après |
+|---|---|---|
+| Rectangles, debout | 1 159 | 217 |
+| Rectangles, couché | 1 168 | 272 |
+| Canevas neufs, debout | 1,62 | 0,03 |
+| Dessin debout, médiane et 95e centile | 20,8 et 74 ms | 16,4 et 43 ms |
+| Dessin couché, médiane et 95e centile | 20,4 et 61 ms | 15,5 et 37 ms |
+| Image la plus longue quand la carte se pose, debout | 238 ms | 57 ms |
+
+L'image longue n'a pas disparu : elle fait environ 190 ms, dans la demi-seconde qui suit le but.
+
+**Ce que ça ne prouve pas.** Un Chromium sans carte graphique sur un PC occupé n'est pas le téléphone de JP. Le Lisse n'a pas bougé : ses images se travaillent dans une autre PR.
+
+**Le juge** : `essai_glace_travail` compte les rectangles, les canevas neufs et les pixels copiés. Il ne chronomètre rien.
