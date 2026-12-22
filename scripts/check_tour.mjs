@@ -83,10 +83,11 @@ const match = (a, b, graine) => nouveauMatch(equipeDeTable(a.nom, a.tag, a.roste
       if (soutiensDe(m, frappeur, cible).pour.length) vu.soutien = true;
       activer(m, frappeur);
       const jet = mettreEnEchec(m, frappeur, cible);
-      const tours = m.toursJoues[cote];
+      const tours = m.toursJoues[cote], periode = m.periode;
       appliquerEchec(m, frappeur, cible, jet);
       if (jet.issue === 'pousse') vu.pousse = true;
-      if (jet.issue === 'rate' && !m.fini && (m.toursJoues[cote] !== tours + 1 && !m.siffle)) vu.rateMauvais = true;
+      // Raté au dernier tour de la période, le tour finit aussi : la période change et le compte des tours repart à zéro.
+      if (jet.issue === 'rate' && !m.fini && m.periode === periode && (m.toursJoues[cote] !== tours + 1 && !m.siffle)) vu.rateMauvais = true;
       if (jet.issue === 'rate') vu.rate = true;
       if (m.tour === cote && !m.fini) iaTour(m);
     }

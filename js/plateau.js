@@ -30,7 +30,7 @@ import {
   COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, TOURS_PAR_PERIODE, TOURS_PROLONGATION, chancesDe,
   HABILETES, GABARITS, TIRS, nouveauMatch, surLaGlace, eqDe, porteur, libre, peutJouer,
   deplacementsDe, cheminVers, receveursDe, ciblesEchecDe, ciblesVolDe, ciblesFondDe, natureCase, dist, 
-  duelTir, duelPasse, duelEchec, duelEsquive, duelVol, esquiveRequise, peutTirer, distanceAuFilet, PORTEE_TIR,
+  duelTir, duelPasse, duelEchec, duelEsquive, duelVol, esquiveRequise, peutTirer, distanceAuFilet, PORTEE_TIR, ZONE,
   deplacer, appliquerEsquive, passer, appliquerPasse, tirer, appliquerTir,
   mettreEnEchec, appliquerEchec, voler, appliquerVol,
   souffleDe, uniteDe, statsDeTable, AXE_MOT,
@@ -398,7 +398,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * au centre, les cercles de mise au jeu, les demi-lunes des gardiens, les
    * filets avec leur maille, et le trapèze derrière chaque but. Rien n'est
    * écrit en dur : tout se déduit de `COLS`, `RANGS`, `FILET_HAUT`,
-   * `FILET_BAS`, `BUT_COL` et `PORTEE_TIR`, comme les classes des cases —
+   * `FILET_BAS`, `BUT_COL` et `ZONE`, comme les classes des cases —
    * changer la géométrie du moteur redessine la patinoire. Les couleurs sont
    * des jetons de la feuille de style (`--glace-*`), et la glace est blanche
    * dans les trois palettes : une patinoire n'est pas un décor, c'est une
@@ -407,7 +407,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   function patinoireSvg() {
     const W = COLS, H = RANGS, cx = BUT_COL + 0.5;
     const yHaut = FILET_HAUT + 0.5, yBas = FILET_BAS + 0.5;      // les lignes des buts
-    const bleueHaut = FILET_HAUT + PORTEE_TIR + 1, bleueBas = FILET_BAS - PORTEE_TIR;
+    const bleueHaut = FILET_HAUT + ZONE + 1, bleueBas = FILET_BAS - ZONE;
     const centre = MI_GLACE + 0.5;
     const rond = Math.min(1.35, W / 4);                          // le rayon des coins
     const f = n => (Math.round(n * 1000) / 1000).toString();
@@ -472,8 +472,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         // rangée ajoutée.
         if (r === FILET_HAUT || r === FILET_BAS) cls.push('t-ligne-but');
         if (r === MI_GLACE) cls.push('t-centre');
-        if (r === FILET_HAUT + PORTEE_TIR + 1) cls.push('t-bleue');
-        if (r === FILET_BAS - PORTEE_TIR - 1) cls.push('t-bleue-bas');
+        if (r === FILET_HAUT + ZONE + 1) cls.push('t-bleue');
+        if (r === FILET_BAS - ZONE - 1) cls.push('t-bleue-bas');
         html += `<button type="button" class="${cls.join(' ')}" data-r="${r}" data-c="${c}"></button>`;
       }
     }

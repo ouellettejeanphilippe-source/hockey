@@ -5342,3 +5342,10 @@ Juges : `scripts/check_glace_des.mjs` (dans `tout.mjs` : les saisons que chaque 
 **La décision** (JP, sur carte, 21 déc. 2026 : « Oui, il ignore les noms de licence »). Au plus étroit : le juge retire du texte lu seulement les noms de licence Creative Commons (« CC BY 2.0 », « CC BY-NC-SA 2.0 », « CC0 1.0 » ; `CC(0| BY(-NC|-ND|-SA)*) N.N`), pas la ligne de crédit ni sa zone. Tout autre nombre à point reste une faute, y compris dans un crédit, et le juge relève maintenant chaque nombre d'un texte, plus seulement le premier.
 
 **La preuve qu'il mord encore.** « 3.5 M$ · CC BY-SA 2.0 » rend exactement une faute, le 3.5 (vérification 4a, sans navigateur). Aucun autre juge n'avait le même faux rouge : le smoke et `smoke_table` lisent des nombres sans juger le point, `check_accords` lit les sources, et `check_actions` juge les licences elles-mêmes.
+## Sur table : garder les lignes bleues (21 déc. 2026, sur carte, sur #656)
+
+**La question.** Les trois réglages des lancers (« Trois réglages, 14 tours gardés ») portaient la portée de tir de 7 à 8. Dans le code, la portée plaçait aussi les lignes bleues : la zone offensive passait à 8 rangées, la zone neutre de 5 à 3, et ses quatre points de mise au jeu se confondaient avec le centre (7 points au lieu de 9).
+
+**JP : « Garder les lignes bleues ».** La glace ne change pas : sept rangées de zone, cinq de neutre, neuf points de mise au jeu. On tire d'une rangée dans la zone neutre. La portée de tir est séparée de la place des lignes (`ZONE` 7 pour les lignes, `PORTEE_TIR` = `ZONE` + 1 pour le tir, js/table.js) : le hors-jeu, les postes, les mises au jeu, la relance du gardien et la passe au fond lisent `ZONE` ; le tir lit `PORTEE_TIR`. *Revient sur* le lien de S75c entre la zone et la portée (« tout ce d'où l'on tire est de la zone offensive ») : la première rangée de la zone neutre est maintenant une case d'où l'on tire.
+
+**Remesuré** (200 matchs par niveau, les mêmes graines) : Pro 5,53 → 7,54 lancers et 2,85 → 3,21 buts par club ; Recrue 3,27 → 5,03 ; le robot côté humain contre la Pro 5,42 → 6,96. La borne neuve de `check_tour` (7 lancers par club au moins) tient : 7,69 sur ses 400 matchs.
