@@ -55,6 +55,40 @@ async function ouvrir(viewport, camera) {
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   return { ctx, p };
 }
+/*
+ * UN BUT EN TEMPS RÉGLEMENTAIRE, À COUP SÛR (22 déc. 2026). Le match laissé au hasard finissait parfois 0-1 en prolongation :
+ * ce but-là finit le match et ne se rejoue pas (js/sur-glace.js : pas de reprise quand le match est fini), et la vérification
+ * de la reprise rougissait sans faute du jeu. On garde le match à son début, on y lance la rondelle vers le filet des
+ * visiteurs (la recette d'essai_glace_but), on recharge et on reprend : la reprise de ce but se juge à chaque passage,
+ * le reste du match se joue comme avant, jusqu'à sa fin.
+ */
+async function marquerTot(ctx, p) {
+  await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-rideau]').click());
+  await p.waitForTimeout(400);
+  await p.evaluate(() => document.querySelector('[data-sg="pause"]').click());
+  await p.waitForFunction(() => { const g = JSON.parse(localStorage.getItem('cap82_glace_match') || 'null'); return !!(g && g.etat); }, null, { timeout: 10000 });
+  const garde = await p.evaluate(async () => {
+    const { figer, degeler, LIGNE_BUT } = await import('/js/physique.js');
+    const g = JSON.parse(localStorage.getItem('cap82_glace_match')), e = degeler(g.etat, () => ({})), R = e.rondelle;
+    const eq = 'B', vers = e.equipes[eq].attaque, s = e.patineurs.find(x => x.equipe === eq && x.surGlace && x.poste === 'C') || e.patineurs.find(x => x.equipe === eq && x.surGlace);
+    e.mej = null; e.arret = null;
+    for (const x of e.patineurs) x.auSol = 6;
+    const but = e.gardiens.find(x => x.sens === vers); but.x = 0; but.y = 11;
+    e.patineurs.forEach((x, i) => { if (x.surGlace) { x.x = -vers * (4 + i % 5 * 2); x.y = (i % 2 ? 1 : -1) * (5 + i % 3); } });
+    Object.assign(R, { x: vers * (LIGNE_BUT - 20), y: 0, z: 0, vx: vers * 17, vy: 0, vz: 0, porteur: null, dernier: { id: s.id, equipe: eq }, parEquipe: {}, passeDe: null, passeVers: null });
+    g.etat = figer(e);
+    return JSON.stringify(g);
+  });
+  await ctx.addInitScript(m => { if (!sessionStorage.getItem('__mis')) { localStorage.setItem('cap82_glace_match', m); sessionStorage.setItem('__mis', '1'); } }, garde);
+  await p.goto(BASE);
+  await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-menu="glace"]').click());
+  await p.waitForSelector('[data-sg="reprendre"]', { timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-sg="reprendre"]').click());
+  await p.waitForSelector('[data-pause="reprendre"]', { timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-pause="reprendre"]').click());
+}
 /* Les images depuis la dernière lecture ; les rideaux (les partants, les entractes) se ferment au fil. */
 async function lire(p) {
   return p.evaluate(() => {
@@ -147,6 +181,7 @@ async function sommaire(p) {
 /* ---------- debout, La 94 : un match entier ---------- */
 {
   const { ctx, p } = await ouvrir({ width: 390, height: 844 }, '94');
+  await marquerTot(ctx, p);
   const B = bilanNeuf(), t0 = Date.now();
   let fin = false, k = 0;
   while (!fin && Date.now() - t0 < 12 * 60000) {
