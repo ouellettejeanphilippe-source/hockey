@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquette V42 : le comptoir d'après-match</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<!-- V42 (docs/refonte-v42-petit-marche.md) : le comptoir après un gros match gagné. Les faces sont celles du jeu (js/carte-jeu.js
+     `faceDeJeu`), la scène reprend les classes du marché du quart (js/run-scenes.js `sceneMarche`). Servie en http:// (modules ES). -->
+<div id="runModal" class="rn-racine"><div class="rn-plan" id="plan"></div></div>
+<script type="module">
+import { faceDeJeu } from '../../js/carte-jeu.js';
+const carte = (cle, prix, dit, on = false) => `<button type="button" class="${on ? 'rn-on' : ''}" aria-pressed="${on}"><span class="rn-c">${faceDeJeu({ cle, sorte: 'carte' })}</span><span class="rn-prix"><i class="rn-piece"></i>${prix}</span><p>${dit}</p></button>`;
+document.getElementById('plan').innerHTML = `
+  <header class="rn-hud">
+    <span class="rn-acte">Le comptoir · Bêta<small>Après le rival battu · Match 38 de 82</small></span>
+    <span class="rn-cible rn-on"><b>6e</b><small>44 pts</small></span>
+    <span class="rn-jt"><i class="rn-piece"></i>70</span>
+  </header>
+  <main class="rn-milieu rn-comptoir" data-defile="comptoir">
+    <div class="rn-col" data-defile="comptoir-offre">
+      <div class="rn-k">Les Flyers battus · un achat, si tu veux</div>
+      <div class="rn-etal">${carte('policier', 14, 'Au paquet')}${carte('couvercle', 14, 'Au paquet', true)}${carte('mauvaisbond', 20, 'La chasser')}</div>
+    </div>
+    <div class="rn-col" data-defile="comptoir-toi">
+      <div class="rn-k">Ton paquet · 19 cartes sur 20</div>
+    </div>
+  </main>
+  <footer class="rn-bas">
+    <button type="button" class="btn rn-bt">Continuer</button>
+    <button type="button" class="btn rn-bt gold">Prendre le couvercle<small>14 jetons</small></button>
+  </footer>`;
+</script>
+</body>
+</html>
