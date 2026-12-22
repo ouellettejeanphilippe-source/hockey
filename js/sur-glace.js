@@ -2168,7 +2168,10 @@ function dessinerBancs() {
     for (let i = 0; i < q; i++) {
       const x = sens * (banc ? 2.7 + 10.6 * (i+.5)/q : 1.3 + 3.4 * (i+.5)/q);
       const p = ecran(x, y, hauteurAutour(enLong(G, x, y), horsGlace(x, y)));
-      if (lisse) { lisse.buste(cx, eq, banc, p, cam.k, taille.dpr); continue; }
+      if (lisse) {   // le banc garde sa taille, mais tire ses images de la réserve des patineurs (`GROSSEUR`) : à deux tailles, elle se refaisait à chaque image
+        cx.save(); cx.translate(p.x, p.y); cx.scale(1 / GROSSEUR.joueur, 1 / GROSSEUR.joueur);
+        lisse.buste(cx, eq, banc, { x: 0, y: 0 }, cam.k * GROSSEUR.joueur, taille.dpr); cx.restore(); continue;
+      }
       const w = Math.round(64*k), h = Math.round(39*k);
       cx.drawImage(im, 16, 7, 64, 39, auPixel(p.x-w/2), auPixel(p.y-h), w,h);
     }
@@ -2213,7 +2216,7 @@ function dessinerArbitre(a, now) {
     else if (dir === 0 || dir === 4) pose = 6;
   }
   const im = imageAccessoire('arbitre:' + pose, ATLAS_ARBITRE[pose], PALETTE_ARBITRE);
-  const p = ecran(a.x, a.y), k = cam.k * 2.25 / im.height;
+  const p = ecran(a.x, a.y), k = cam.k * 2.25 * GROSSEUR.joueur / im.height;
   const distance = Math.min(Math.hypot(a.x - etat.rondelle.x, a.y - etat.rondelle.y), ...corpsDeGlace(etat).map(c => Math.hypot(c.x-a.x,c.y-a.y)));
   // Quand le jeu traverse sa place, il s'efface légèrement : aucun obstacle fantôme.
   cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
@@ -2237,6 +2240,14 @@ function corps(x, y, eq, genre, pose, dir, cote) {
  * l'étoile d'un impact et l'arrêt sur image, la secousse de l'écran, le papillon du gardien, la lumière du but et
  * le flash, la rondelle qui tombe à la mise en jeu, le nom du porteur à la prise.
  */
+/*
+ * LA TAILLE DES JOUEURS SUR LA PATINOIRE (JP, 22 déc. 2026 : « Joueurs plus gros », « Grossir Les joueurs sur la taille de
+ * patinoire ») : la part dont le DESSIN est agrandi, en Pixels comme en Lisse ; la glace, la caméra et le moteur (les portées,
+ * les contacts) ne bougent pas. Tout ce qui tient au corps suit : son ombre, son rond, l'anneau du receveur, la flèche. Le
+ * bâton se trace toujours jusqu'à la lame du moteur, donc la rondelle reste dessus. LE GARDIEN reste à 1 : son dessin (1,88 m
+ * en garde, 2,2 m en papillon) est la largeur qu'il couvre (`GARDIEN.demi`, 2 m) ; à 1,25 il paraîtrait boucher tout le filet.
+ */
+const GROSSEUR = { joueur: 1.25, gardien: 1, haut: 1.86 };   // `haut` : la hauteur dessinée d'un patineur à 1, m
 /* Sous les patineurs, sur la glace (en mètres) : l'anneau de celui que tu contrôles, l'arc de la charge. */
 const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1, souffle: 0.3 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
@@ -2245,22 +2256,22 @@ function marques(s) {
   // l'équipe*) ; à plat comme le sol des sprites (`MARQUE`), et à moitié transparente : le joueur, lui, reste devant.
   if (toi) {
     const c = couleurs[s.equipe];
-    cx.beginPath(); cx.ellipse(s.x, s.y, ...rayonsAuSol(MARQUE.rayon, MARQUE.sol), 0, 0, Math.PI * 2);   // la plongée tasse déjà le long : l'ellipse garde son air
+    cx.beginPath(); cx.ellipse(s.x, s.y, ...rayonsAuSol(MARQUE.rayon * GROSSEUR.joueur, MARQUE.sol), 0, 0, Math.PI * 2);   // la plongée tasse déjà le long : l'ellipse garde son air
     cx.globalAlpha = 0.45; cx.fillStyle = c.club || c.bg; cx.fill();
     // … cerclée de blanc puis de noir (JP, 16 déc. 2026 : *ajouter visibilité du joueur contrôlé*) : le rond se lit sur la glace comme sur une ligne peinte.
     cx.globalAlpha = 1; cx.strokeStyle = COULEURS.blanc; cx.lineWidth = MARQUE.cercle; cx.stroke();
-    cx.beginPath(); cx.ellipse(s.x, s.y, ...rayonsAuSol(MARQUE.rayon + MARQUE.cercle / 2, MARQUE.sol), 0, 0, Math.PI * 2);
+    cx.beginPath(); cx.ellipse(s.x, s.y, ...rayonsAuSol(MARQUE.rayon * GROSSEUR.joueur + MARQUE.cercle / 2, MARQUE.sol), 0, 0, Math.PI * 2);
     cx.strokeStyle = COULEURS.contour; cx.lineWidth = 0.06; cx.stroke();
     // LE SOUFFLE (JP, 17 déc. 2026, sur carte : *une jauge de souffle sous ton joueur*) : un arc autour de son rond. Pâle, ce
     // que ses jambes lui laissent (le plafond) ; plein, ce qu'il lui reste ; rouge, à bout de souffle.
-    const r = MARQUE.rayon + MARQUE.souffle, arc = part => { cx.beginPath(); cx.ellipse(s.x, s.y, ...rayonsAuSol(r, MARQUE.sol), 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); cx.stroke(); };
+    const r = MARQUE.rayon * GROSSEUR.joueur + MARQUE.souffle, arc = part => { cx.beginPath(); cx.ellipse(s.x, s.y, ...rayonsAuSol(r, MARQUE.sol), 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); cx.stroke(); };
     cx.lineWidth = MARQUE.cercle;
     cx.globalAlpha = 0.3; cx.strokeStyle = COULEURS.contour; arc(Math.max(SOUFFLE.plancher, s.jambes) / 100);
     cx.globalAlpha = 1; cx.strokeStyle = s.aBout ? COULEURS.lumiere : COULEURS.passe; if (s.souffle > 0) arc(s.souffle / 100);
   }
   if (s.charge > 0 && etat.rondelle.porteur === s.id) {
     cx.strokeStyle = COULEURS.ligne; cx.lineWidth = 0.09;
-    cx.beginPath(); cx.arc(s.x, s.y, s.rayon + 0.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, s.charge / BATON.charge)); cx.stroke();
+    cx.beginPath(); cx.arc(s.x, s.y, s.rayon * GROSSEUR.joueur + 0.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, s.charge / BATON.charge)); cx.stroke();
   }
 }
 /* Un patineur, en pixels d'écran : sa pose du moment (la chute, le lancer, la passe, l'épaule, la foulée, le repos). */
@@ -2391,7 +2402,7 @@ function gesteSurGlace(s, pose, dir, gardien = false, penche = null) {
   const miroir = dir > 2 && dir < 6 || (!gardien && (dir === 2 || dir === 6) && (s.cote ?? coteDeLame(s)) > 0);
   const im = imageDeFoulee(s.equipe, vue, pose, miroir, dessin);
   const p = ecran(s.x, s.y), auSol = pose === 'chute';
-  const tailleCase = Math.round(cam.k * (gardien ? 3 : auSol || pose === 'fete' ? 2.45 : 2.25));
+  const tailleCase = Math.round(cam.k * (gardien ? 3 * GROSSEUR.gardien : (auSol || pose === 'fete' ? 2.45 : 2.25) * GROSSEUR.joueur));
   const k = tailleCase / 96;
   cx.save();
   cx.imageSmoothingEnabled = false;
@@ -2436,7 +2447,7 @@ function dessinerFoulee(s, pose, dir) {
   const geste = TEMPS_TIR[pose.replace(/\d+$/, '')]?.[temps - 1];
   const phase = pose.startsWith('patin') ? CYCLE[temps - 1] : virage ? (temps ? CYCLE[temps - 1] : 0) : geste ? geste[0] : GESTES[pose.replace(/\d+$/, '')] ?? 0;
   const [ax, ay, gx, gy] = REPERES[vue], p = ecran(s.x, s.y);
-  const tailleCase = Math.round(cam.k * 2.45), k = tailleCase / 96;
+  const tailleCase = Math.round(cam.k * 2.45 * GROSSEUR.joueur), k = tailleCase / 96;
   const x = auPixel(p.x - (miroir ? 96 - ax : ax) * k), y = auPixel(p.y - ay * k);
   // la penche, en radians à l'écran (horaire positif), et le tassement, autour des patins
   let rot = 0, tasse = 0;
@@ -2482,7 +2493,7 @@ function patineur(s, now) {
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : pose === 'chute' && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
-  if (lisse) { lisse.dessiner(cx, s, pose, now, { k: cam.k, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lame(s) }); return; }
+  if (lisse) { lisse.dessiner(cx, s, pose, now, { k: cam.k * GROSSEUR.joueur, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lame(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
   if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1));
@@ -2588,7 +2599,7 @@ function receveur() {
     if (!r || !r.vers) continue;
     cx.strokeStyle = COULEURS.passe; cx.lineWidth = 0.1;
     if (r.barree) cx.setLineDash([0.2, 0.2]);
-    cx.beginPath(); cx.arc(r.vers.x, r.vers.y, r.vers.rayon + 0.22, 0, Math.PI * 2); cx.stroke();
+    cx.beginPath(); cx.arc(r.vers.x, r.vers.y, r.vers.rayon * GROSSEUR.joueur + 0.22, 0, Math.PI * 2); cx.stroke();
     cx.setLineDash([]);
   }
 }
@@ -2851,7 +2862,7 @@ function dessiner(now) {
   for (const eq of etat.humains) {
     const toi = etat.patineurs.find(q => q.id === etat.controles[eq]);
     if (!toi || !toi.surGlace) continue;
-    const p = ecran(toi.x, toi.y), f = MARQUE.fleche, y = Math.round(p.y - toi.rayon * cam.k - 42), x = Math.round(p.x);   // au-dessus du sprite, et de son nom quand il s'affiche
+    const p = ecran(toi.x, toi.y), f = MARQUE.fleche, y = Math.round(p.y - (toi.rayon + (GROSSEUR.joueur - 1) * GROSSEUR.haut) * cam.k - 42), x = Math.round(p.x);   // au-dessus du sprite, et de son nom quand il s'affiche
     cx.beginPath(); cx.moveTo(x - f, y - f); cx.lineTo(x + f, y - f); cx.lineTo(x, y); cx.closePath();
     cx.fillStyle = COULEURS.toi; cx.fill(); cx.strokeStyle = COULEURS.contour; cx.lineWidth = 2; cx.stroke();
   }
