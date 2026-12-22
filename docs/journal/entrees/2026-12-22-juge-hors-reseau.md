@@ -1,2 +1,2 @@
 **`essai_hors_reseau` ne rougit plus au hasard.** Il attendait « Pas de réseau » même quand le service worker avait eu le temps de garder le module, et que le mode s'ouvrait donc normalement. Chaque issue a maintenant son cas, forcé : le module absent (sans service worker), et le module et toutes les saisons gardés (le mode s'ouvre). Aucune vérification retirée.
-scripts/essai_hors_reseau.mjs, sw.js 4.314.0.
+scripts/essai_hors_reseau.mjs, sw.js 4.318.0.
