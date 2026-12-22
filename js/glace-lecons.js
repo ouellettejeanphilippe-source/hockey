@@ -124,3 +124,17 @@ export function suivreLaLecon(L, e, evs) {
 
 /* Le temps qui reste à la leçon, en s. */
 export const resteALaLecon = (L, e) => Math.max(0, DUREE_LECON - (e.t - L.debut));
+
+/*
+ * DÉJÀ VENU ? (JP, 22 déc. 2026 : un match gardé prouve qu'il a déjà joué ; ne pas offrir « Ton premier match » à JP.) Ce qui
+ * le dit, de l'affiche gardée `m` : son drapeau `dejaJoue` ; une leçon réussie ; un match gardé (de cette version ou d'une autre :
+ * `matchGarde`) ; sans drapeau (une affiche d'avant les leçons), un club choisi. Un drapeau à faux avec un club choisi, c'est
+ * quelqu'un de neuf qui a tiré ses clubs sans jouer : l'offre reste. Sur glace ne garde rien d'autre (ni matchs finis, ni
+ * tournoi ; la fiche se lit des données) ; ce qu'on a fait dans les autres modes ne dit pas qu'on a joué au doigt.
+ */
+export function dejaJoueDe(m, matchGarde = false) {
+  const a = m || {};
+  if (a.dejaJoue === true || matchGarde) return true;
+  if (a.lecons && typeof a.lecons === 'object' && Object.values(a.lecons).some(v => v === true)) return true;
+  return a.dejaJoue == null && !!a.A;
+}

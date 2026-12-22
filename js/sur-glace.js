@@ -40,7 +40,7 @@ import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone } from './util.js';
 import { VERSION } from './version.js';
-import { LECONS, CERCLE_LECON, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon } from './glace-lecons.js';
+import { LECONS, CERCLE_LECON, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon, dejaJoueDe } from './glace-lecons.js';
 import { franchiseDuCode, codeDeFranchise } from './franchises.js';
 import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
 
@@ -202,6 +202,8 @@ const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux'
 export function lireLeMatch() {
   try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return g && g.version === VERSION && g.etat ? g : null; } catch { return null; }
 }
+/* Un match gardé, de cette version ou d'une autre (alors il ne se reprend pas, mais il dit qu'on a déjà joué). */
+function unMatchGarde() { try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return !!(g && g.etat); } catch { return false; } }
 export function effacerLeMatch() { try { localStorage.removeItem(CLE_MATCH); } catch { /* rien à effacer */ } }
 export function garderLeMatch(e, reglages, comptes = null) {
   if (!e || !e.match || e.match.fini) return;
@@ -223,7 +225,7 @@ export function ouvrirSurGlace(ctx) {
   document.body.appendChild(el);
   document.body.classList.add('sur-glace');
   el.addEventListener('keydown', surToucheDuMenu);
-  choix = choixDeLAffiche(lire(), ctx.saisons);
+  choix = choixDeLAffiche(lire(), ctx.saisons, unMatchGarde());
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
   // Sans réseau, une saison qui ne vient pas (la revue du 21 déc. 2026 : l'écran restait noir) : Sur glace se retire sans
   // rien rappeler, et l'échec remonte à `ouvrirLeMode` (js/game.js), qui dit le réseau et offre « Réessayer » et « Menu ».
@@ -235,7 +237,7 @@ export function ouvrirSurGlace(ctx) {
 /* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min).
    LA BASCULE À 2 MIN, UNE FOIS (JP, 19 déc. 2026, sur carte : « Oui, une fois ») : une affiche gardée avant (sans `deuxMinutes`)
    repart à `MATCH.periode`, quelle que soit la durée qu'elle avait ; le drapeau gardé ensuite, la durée qu'il remonte reste la sienne. */
-export function choixDeLAffiche(memo, saisons) {
+export function choixDeLAffiche(memo, saisons, matchGarde = false) {
   const m = memo || {};
   const valide = x => x && saisons.includes(x.saison) && typeof x.club === 'string';
   return {
@@ -252,7 +254,7 @@ export function choixDeLAffiche(memo, saisons) {
     // LES LEÇONS (JP, 21 déc. 2026) : celles déjà réussies ; `dejaJoue` : le premier match est passé (une affiche gardée d'avant
     // les leçons dit qu'on est déjà venu : on ne lui offre pas les leçons comme à un nouveau)
     lecons: Object.fromEntries(LECONS.map(({ cle }) => [cle, !!(m.lecons && m.lecons[cle])])),
-    dejaJoue: m.dejaJoue ?? !!m.A,
+    dejaJoue: dejaJoueDe(m, matchGarde),
     // LES VERROUS DU DÉ (JP, 21 déc. 2026 : *pouvoir bloquer année, club, décennie*), par club ; « même année » pour les deux
     verrous: Object.fromEntries(['A', 'B'].map(k => [k, Object.fromEntries(VERROUS.map(([v]) => [v, !!(m.verrous && m.verrous[k] && m.verrous[k][v])]))])),
     memeAnnee: !!m.memeAnnee,
@@ -732,7 +734,9 @@ function brancherLAccueil() {
       const q = b.dataset.sg, k = b.dataset.cote, v = b.dataset.v;
       if (q === 'place' && Date.now() - appuiLong < 800) return;
       if (q === 'fermer') { fermerSurGlace(); return; }
-      // LE TOUT PREMIER MATCH : les leçons offertes d'abord (« Apprendre d'abord » / « Jouer »)
+      // LE TOUT PREMIER MATCH : les leçons offertes d'abord (« Apprendre d'abord » / « Jouer ») ; un match gardé dit qu'on a
+      // déjà joué : pas d'offre, l'avertissement tout de suite
+      if (q === 'match' && !choix.dejaJoue && unMatchGarde()) { choix.dejaJoue = true; ecrire(choix); }
       if (q === 'match' && !choix.dejaJoue) { pas = 'premier'; accueil(); return; }
       if (q === 'match' && v !== 'efface' && lireLeMatch()) { avertirLeGarde = true; accueil(); return; }
       if (q === 'match') { avertirLeGarde = false; ecrire(choix); await commencerLeMatch(); return; }

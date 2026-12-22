@@ -13,7 +13,7 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { shard } from './lib/shards.mjs';
 import { clubDeGlace } from './lib/clubs_glace.mjs';
 import { nouveauMatch, avancer, LIGNE_BUT } from '../js/physique.js';
-import { LECONS, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon } from '../js/glace-lecons.js';
+import { LECONS, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon, dejaJoueDe } from '../js/glace-lecons.js';
 
 const PAS = 1 / 120;
 const club = (saison, tag) => { const e = shard(saison); return clubDeGlace(tag, e.byTeam[tag], e.players); };
@@ -68,4 +68,16 @@ const graines = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map(g => LECO
 if (rates.length) informer('les ratés', rates.join(', '));
 informer('dix graines de plus, leçons réussies par le robot sur cinq', graines.join(' · '));
 exiger('le robot les réussit aussi sous dix autres graines', graines.every(n => n === LECONS.length));
+// DÉJÀ VENU ? (22 déc. 2026) : « Ton premier match » n'est offert qu'à quelqu'un de neuf, jamais à qui a déjà joué
+const CAS = [
+  ['une affiche neuve', {}, false, false],
+  ['des clubs tirés sans jouer (le drapeau à faux)', { dejaJoue: false, A: { saison: '1984-85', club: 'EDM' } }, false, false],
+  ['un match gardé, sans drapeau', {}, true, true],
+  ['un match gardé, le drapeau encore à faux', { dejaJoue: false }, true, true],
+  ['une affiche d\'avant les leçons (un club choisi, sans drapeau)', { A: { saison: '1984-85', club: 'EDM' } }, false, true],
+  ['une leçon réussie', { dejaJoue: false, lecons: { patiner: true } }, false, true],
+  ['le drapeau', { dejaJoue: true }, false, true],
+];
+const fautifs = CAS.filter(([, m, g, att]) => dejaJoueDe(m, g) !== att).map(([mot]) => mot);
+exiger('« Ton premier match » : offert à qui est neuf, jamais à qui a déjà joué (match gardé, leçon, affiche d\'avant)', !fautifs.length, fautifs.join(' · ') || `${CAS.length} cas`);
 verdict('Les leçons de Sur glace');
