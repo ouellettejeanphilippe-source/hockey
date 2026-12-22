@@ -5628,6 +5628,16 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
+## Les cartes sans numéro (22 déc. 2026, JP)
+
+JP, sur le « Nº 17 » d'une carte de Lafleur dont la photo montre le 10 : *L'enlever*, partout dans le jeu.
+
+**Ce que c'était.** Le rang de la carte dans une série de 396, tiré de la clé du joueur : rien de vrai, et il se lisait comme un chandail. Il est parti du recto et du verso, avec son calcul (`numeroDeCarte`).
+
+**Ce qui reste.** La saison, seule, au milieu du bas. Une vingtaine de séries la cachaient et n'imprimaient que le numéro : elles la montrent. Cinq la gardent à droite, leur écusson ou leur nom tient le milieu (Fanion, Marbre, Centenaire, Perle, Apogée) ; trois autres la posent à côté de leur nom vertical ou de leur écusson (Dégradé, Projecteur, Aurore). Une carte couchée la garde dans son coin. Le tirage d'une Holo (« 71/99 ») reste : c'est une autre chose. Au dos, « 396 cartes » reste dans la ligne de l'imprimeur.
+
+Le juge : `check_css`.
+
 ### Plus d'images au dessin lisse (22 déc. 2026, 4.317.0)
 
 JP, au téléphone, sur la première version (il n'avait pas encore vu les corrections) : « pas pire le lisse, mais ça manque de frames différentes, aussi avoir plusieurs styles de jersey possibles selon équipes ». Les chandails par club viennent à part.

@@ -11,7 +11,7 @@ import { mesuresDeSaison, getEraSalary, ageAtSeason } from './ratings.js';
 import { motsDeMutationEnChiffres, flechesDe, penaliteAffichee } from './impact.js';
 import { varianteTiree, COTES_PAR_STATURE, statureDe, carteDe, traitsDeCarte, EDITIONS } from './rarete.js';
 import { niveauDe, niveauParDefense, axes20, AXES, groupeDuJoueur, ETOILE, NIVEAUX, PHENOMENE } from './niveaux.js';
-import { anneeDeCarte, brillante, gemmeJoueur, serieDe, cartonHtml, photoAction, cadrePhoto, photoCouchee, cadrePhotoCouchee, numeroDeCarte, tirageLimite } from './cartes.js';
+import { anneeDeCarte, brillante, gemmeJoueur, serieDe, cartonHtml, photoAction, cadrePhoto, photoCouchee, cadrePhotoCouchee, tirageLimite } from './cartes.js';
 import { getTeamBand, fondEquipe, couleurVive, getTeamLogoHtml, ecussonDe, teamSeasonUrl } from './logos.js';
 import { scoreIdentite, IDENTITES } from './identites.js';
 import { codeDeFranchise, saisonsDeFranchise, FRANCHISES } from './franchises.js';
@@ -169,7 +169,7 @@ export function cartonDe(p, o = {}) {
     gemmeHtml: gemmeJoueur(rarete, traits), rubanHtml: rubanDe(p),
     nomHtml: formatName(p.n), nomLettres: mots[mots.length - 1].length, nomClasse: o.nomClasse,
     logoHtml: sansTaille(getTeamLogoHtml(p.t, 48, p)), club: esc(p.t), clubNom: esc(TEAMFULL[p.t] || p.t), clubClasse: o.clubClasse,
-    numero: numeroDeCarte(cle), annee: esc(anneeDeCarte(p.s)),
+    annee: esc(anneeDeCarte(p.s)),
     tirage: esc(tirageLimite(cle, o.num || (G.variantes.numeros || {})[cle] || '/99')), eclat: o.eclat,
   });
 }

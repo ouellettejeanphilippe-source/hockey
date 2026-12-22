@@ -308,12 +308,10 @@ export const photoCouchee = p => (p && p.id && !p.actionSrc && actionCouchee(p.i
 export const cadrePhotoCouchee = p => (p && p.id && cadreCouche(p.id, p.s, p.t)) || null;
 
 /*
- * LE NUMÉRO DE LA CARTE ET LE TIRAGE LIMITÉ (S77). Une vraie série numérote
- * ses cartes, et une carte haut de gamme porte son tirage (« 07/99 »). Les
- * deux se DÉDUISENT de la clé du joueur-saison (FNV-1a) : la même carte porte
- * toujours le même numéro, d'une partie à l'autre et d'un appareil à l'autre,
- * et rien n'est à sauvegarder. Aucune cote n'y entre — la clé est la saison,
- * le club et l'identifiant.
+ * LE TIRAGE LIMITÉ (S77). Une carte haut de gamme porte son tirage (« 07/99 »). Il se DÉDUIT de la clé du
+ * joueur-saison (FNV-1a) : la même carte porte toujours le même, d'une partie à l'autre et d'un appareil à l'autre, et
+ * rien n'est à sauvegarder. Aucune cote n'y entre — la clé est la saison, le club et l'identifiant. Le numéro de la
+ * carte dans sa série est parti (JP, 22 déc. 2026 : « L'enlever ») : il se lisait comme un chandail.
  */
 function empreinte(cle) {
   let x = 2166136261 >>> 0;
@@ -321,11 +319,10 @@ function empreinte(cle) {
   return x;
 }
 export const TAILLE_SERIE = 396;     // une série de l'époque : 396 cartes
-export const numeroDeCarte = cle => 1 + (empreinte(cle) % TAILLE_SERIE);
 /*
  * LE TIRAGE D'UNE OR. Le paquet lui a donné sa série limitée (`NUMEROS`,
  * js/packs.js : « /99 », « /25 », « /10 », « 1 de 1 ») ; l'exemplaire se
- * déduit de sa clé, comme le numéro de la carte. Sans série (le repêchage),
+ * déduit de sa clé. Sans série (le repêchage),
  * « /99 ».
  */
 export function tirageLimite(cle, num = '/99') {
@@ -368,7 +365,7 @@ export function tirageLimite(cle, num = '/99') {
  *
  * c : { serie, edition, portraitHtml, actionSrc, cadre, pos, posClasse, gemmeHtml,
  *       rubanHtml, nomHtml (`formatName`), nomLettres (le nom de famille, pour
- *       la taille de la plaque), nomClasse, logoHtml, club, clubNom, numero,
+ *       la taille de la plaque), nomClasse, logoHtml, club, clubNom,
  *       annee, tirage, clubClasse, eclat }
  */
 /*
@@ -413,7 +410,7 @@ export function cartonHtml(c) {
     ${c.rubanHtml || ''}${c.gemmeHtml || ''}
     <span class="carton-nom ${c.nomClasse || ''}" style="--n:${Math.max(4, c.nomLettres || 8)}">${c.nomHtml || ''}${c.clubNom ? `<span class="carton-club-nom">${c.clubNom}</span>` : ''}</span>
     <span class="carton-club ${c.clubClasse || ''}">${c.logoHtml || ''}<span class="carton-sigle">${c.club || ''}</span></span>
-    <span class="carton-imprime"><b>Nº ${c.numero || ''}</b><span>${c.annee || ''}</span></span>
+    <span class="carton-imprime"><span>${c.annee || ''}</span></span>
     ${r === 'legendaire' && c.tirage ? `<span class="carton-tirage">${c.tirage}</span>` : ''}
     ${c.eclat ? '<span class="cj-eclat" aria-hidden="true"></span>' : ''}
   </span>`;
@@ -441,7 +438,7 @@ function carteCouchee(c, serie, r) {
     ${c.rubanHtml || ''}${c.gemmeHtml || ''}
     <span class="carton-nom ${c.nomClasse || ''}" style="--n:${Math.max(4, c.nomLettres || 8)}">${c.nomHtml || ''}${c.clubNom ? `<span class="carton-club-nom">${c.clubNom}</span>` : ''}</span>
     <span class="carton-club ${c.clubClasse || ''}">${c.logoHtml || ''}<span class="carton-sigle">${c.club || ''}</span></span>
-    <span class="carton-imprime"><b>Nº ${c.numero || ''}</b><span>${c.annee || ''}</span></span>
+    <span class="carton-imprime"><span>${c.annee || ''}</span></span>
     ${r === 'legendaire' && c.tirage ? `<span class="carton-tirage">${c.tirage}</span>` : ''}
     ${c.eclat ? '<span class="cj-eclat" aria-hidden="true"></span>' : ''}
   </span></span>`;
