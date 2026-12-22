@@ -64,6 +64,8 @@ name: Vérifier
 #   essai_glisser   l'arrêt au doigt : un glissement sur la rangée ne choisit ni ne joue une carte
 #   essai_tour      l'écran du tour de Sur table (V37, la maquette A) : rien d'écrit sur la
 #                   glace, des cibles de 44 px au téléphone, le contact avant le dé
+#   essai_revue_table  ce que la revue de Sur table a vu en jouant (21 déc.) : le bon camp, la
+#                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
 #   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
 #   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
 #   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
@@ -352,6 +354,12 @@ jobs:
       # sur la glace, chaque cible de 44 px au téléphone, le contact et ses soutiens avant le dé. Une demi-minute.
       - name: L'écran du tour de Sur table
         run: node scripts/essai_tour.mjs http://localhost:8000
+
+      # Ce que la revue de Sur table a vu en jouant (21 déc. 2026, 390 × 844) : le tour qui finit dit le bon camp, la bataille
+      # armée ne peint pas les tuiles « en jeu », les pluriels et le « Continuer » de 44 px de la feuille, le verdict du contact,
+      # le repêchage sans nom ni bandeau coupé. Une demi-minute.
+      - name: Ce que la revue de Sur table a vu
+        run: node scripts/essai_revue_table.mjs http://localhost:8000
 
       # Le dos lisible (V36, tranche 2) : chaque carte du jeu et chaque adjoint offert, à 128 et à 150 px — rien sous 12 px, rien de coupé. Un quart de minute.
       - name: Le dos lisible, carte par carte
