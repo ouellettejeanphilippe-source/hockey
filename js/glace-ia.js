@@ -50,7 +50,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, HARPON, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { SNIPER, LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, HARPON, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre, surLaLigne } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -643,7 +643,10 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const angleFilet = Math.abs(Math.atan2(s.y, but.x - s.x));
   // Un club qui lançait (son style) tire de plus loin.
   const loin = 1 + STYLE.tir * styleDe(etat, s.equipe).tir;
-  const bonTir = dBut < LANCER_IA.bon * loin && lateral < LANCER_IA.lateral && couloir && angleFilet < LANCER_IA.angle;
+  // SES FORCES (JP, 23 déc. 2026 : *des joueurs différents* ; la branche des cotes en attaque, 7bb68024) : le bon tireur lance de plus
+  // loin (× son Tir), le faible s'approche ou passe ; le sniper (`SNIPER`, sa Précision) tente aussi le tir plus de travers.
+  const sn = 1 + SNIPER.ia * (s.p.sniper || 0);
+  const bonTir = dBut < LANCER_IA.bon * loin * tirDe(s) * sn && lateral < LANCER_IA.lateral * sn && couloir && angleFilet < LANCER_IA.angle * sn;
   // Au coin, pressé, il ne lance pas de là (le lot 3) : il protège, le temps du cycle.
   const enCoin = u(s.x) > LIGNE_BUT - LANCER_IA.coinProf && Math.abs(s.y) > LANCER_IA.coinLarge;
   // La lame derrière la ligne des buts, le tir n'irait que dans le dos du filet : on le contourne d'abord (plus bas).

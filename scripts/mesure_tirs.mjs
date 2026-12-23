@@ -12,6 +12,8 @@
  *   ecran         tapé de 9 à 14 m, un coéquipier sur la ligne, à 2 m devant le gardien (`GARDIEN.ecran`) ;
  *   retour        tapé de 2,5 à 4 m, le gardien qui glisse encore de côté à 2 à 3 m/s, vers toi (l'après-rebond, approché).
  *
+ *   reversPres    tapé du revers de 2,5 à 5 m, lancé à 2 à 5 m/s, le gardien qui glisse comme au retour (JP, 23 déc. 2026).
+ *
  * Le bâton vise un coin (le manche de côté) la moitié des fois, le neutre l'autre. MODE=cadre : où la rondelle passe la ligne
  * des buts (à côté, par-dessus, dans le cadre ; sa hauteur au filet), sans qu'on compte le gardien. MODE=buts : la suite jouée
  * jusqu'au but ou à l'arrêt (2 s au plus), gardien `ARRETS` (11, moyen). HAUTEUR=bas|haut : la hauteur voulue, si le moteur
@@ -48,12 +50,13 @@ export function essai(genre, tir, i) {
   Gd.p = parametresDuGardien({ arrets: ARRETS });
   const A = surGlace(e, 'A'), toi = A.find(s => s.poste === 'C'), passeur = A.find(s => s.poste === 'AG');
   for (const s of e.patineurs) if (s.surGlace && s !== toi && s !== passeur) Object.assign(s, { x: -sg * 20, y: (s.equipe === 'A' ? -8 : 8), vx: 0, vy: 0 });
-  const D = genre === 'ecran' ? entre(9, 14) : genre === 'retour' ? entre(2.5, 4) : entre(...(process.env.DIST || '5,14').split(',').map(Number)), Y = genre === 'retour' ? (de() < 0.5 ? 1 : -1) * entre(1.2, 2.5) : entre(-5, 5);
-  Object.assign(toi, { x: xb - sg * D, y: Y, vx: sg * entre(0, 3), vy: 0, cap: Math.atan2(-Y * 0.3, sg * D), charge: 0, tenaitTir: false, priseT: -99, lachee: 0 });
+  const pres = genre === 'retour' || genre === 'reversPres';
+  const D = genre === 'ecran' ? entre(9, 14) : genre === 'retour' ? entre(2.5, 4) : genre === 'reversPres' ? entre(2.5, 5) : entre(...(process.env.DIST || '5,14').split(',').map(Number)), Y = pres ? (de() < 0.5 ? 1 : -1) * entre(1.2, 2.5) : entre(-5, 5);
+  Object.assign(toi, { x: xb - sg * D, y: Y, vx: sg * (genre === 'reversPres' ? entre(2, 5) : entre(0, 3)), vy: 0, cap: Math.atan2(-Y * 0.3, sg * D), charge: 0, tenaitTir: false, priseT: -99, lachee: 0 });
   const main = toi.p.main || -1;
-  if (genre === 'revers') toi.cap = Math.atan2(-Y, sg * D) + main * 1.6;   // le filet du côté du revers
+  if (genre === 'revers' || genre === 'reversPres') toi.cap = Math.atan2(-Y, sg * D) + main * 1.6;   // le filet du côté du revers
   Object.assign(Gd, { x: sg * (LIGNE_BUT - 1.1), y: Y * 0.15, vx: 0, vy: 0, memoire: [] });
-  if (genre === 'retour') Object.assign(Gd, { x: sg * (LIGNE_BUT - 0.5), y: -Math.sign(Y) * 0.6, vy: Math.sign(Y) * entre(2, 3) });
+  if (pres) Object.assign(Gd, { x: sg * (LIGNE_BUT - 0.5), y: -Math.sign(Y) * 0.6, vy: Math.sign(Y) * entre(2, 3) });
   const R = e.rondelle;
   if (genre === 'reception') {
     // le passeur, en travers, à 6 à 10 m de toi, qui te passe ; toi, le bouton tenu
@@ -73,7 +76,7 @@ export function essai(genre, tir, i) {
     if (genre === 'instantane') toi.priseT = e.t;
   }
   // le bâton : le coin (de côté), ou le neutre (vers le filet)
-  const auCoin = genre !== 'ecran' && genre !== 'retour' && de() < 0.5, ax = xb - toi.x, ay = -toi.y, d0 = hyp(ax, ay);
+  const auCoin = genre !== 'ecran' && !pres && de() < 0.5, ax = xb - toi.x, ay = -toi.y, d0 = hyp(ax, ay);
   const coinCote = de() < 0.5 ? 1 : -1;
   const baton = auCoin ? { x: -ay / d0 * coinCote, y: ax / d0 * coinCote } : { x: ax / d0, y: ay / d0 };
   const H = HAUTEUR ? { haut: HAUTEUR === 'haut' } : {};
@@ -95,7 +98,7 @@ export function essai(genre, tir, i) {
       if (x.type === 'deviation' && out.tire) out.devie = (out.devie || 0) + 1;
       if (x.type === 'bloc' && out.tire) out.bloc = true;
       if (x.type === 'tir' && x.qui === toi.id && !out.tire) {
-        out.tire = true; tirT = e.t; out.genre = x.uneTemps ? 'reception' : x.snap ? 'instantane' : x.revers ? 'revers' : x.charge > 0.5 ? 'frappe' : 'poignet';
+        out.tire = true; tirT = e.t; out.genre = x.uneTemps ? 'reception' : x.snap ? 'instantane' : x.revers ? (genre === 'reversPres' ? 'reversPres' : 'revers') : x.charge > 0.5 ? 'frappe' : 'poignet';
         // où elle passe la ligne des buts : en vol droit (le frottement compte peu sur 14 m), la gravité en l'air
         const vx = R.vx, tl = (xb - R.x) / (vx || 1e-9);
         if (tl > 0) {
