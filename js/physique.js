@@ -1991,7 +1991,9 @@ const PASSE_VISEE = 2.5;   // le prix d'un radian d'écart entre la poussée du 
  * bâton tenu ; elle vaut `BANDE_PASSE.prix` de moins qu'une passe directe : celui que le bâton pointe droit la reçoit d'abord.
  */
 const BANDE_PASSE = { prix: 0.4, couvre: 1.3, fort: 1.3 };
-const ENTREE = { marge: 0.1 };   // m en deçà de leur bleue : là où la passe menée s'arrête quand le receveur y serait avant elle   // `fort` : par la bande, la passe part plus fort (la bande ne rend que 35 % depuis le 16 déc. 2026)
+// marge : m en deçà de leur bleue, là où la passe menée s'arrête quand le receveur y serait avant elle (0,1 jusqu'au 22 déc. 2026 :
+// lancé, il passait la ligne avant elle, 10 % de tes passes d'entrée sifflées hors-jeu, check_passe)
+const ENTREE = { marge: 1 };     // `fort` : par la bande, la passe part plus fort (la bande ne rend que 35 % depuis le 16 déc. 2026)
 export function miroirDeBande(x0, y0, m, b) {
   const ym = b + Math.sign(b) * Math.abs(b - m.y) / RONDELLE.bande;
   const xh = x0 + (m.x - x0) * (b - y0) / ((ym - y0) || 1e-9);
@@ -2937,7 +2939,9 @@ function pas(etat, entrees, ev, aveugles) {
         const tient = clamp(gl / (ac * Math.max(0.05, 1 - (v / vM) ** 2) + gl), 0.11, 1);   // patiner ne pousse qu'au-dessus de 0,1 : lent, il gagne un peu plutot que de s'arreter
         let x = s.vx / v * tient, y = s.vy / v * tient;
         // il y serait avant elle (`tc`, `tp` : le temps de chacun jusqu'à la ligne) : il freine contre son élan
-        const vu = s.vx * a, ru = R.vx * a, tc = vu > 0.1 ? (BLEUE - s.x * a) / vu : Infinity, tp = ru > 0.1 ? (BLEUE - R.x * a) / ru : Infinity;
+        // la rondelle ralentit (`RONDELLE.frottement`) : son temps jusqu'à la ligne, plus long qu'à vitesse constante (Infinity si elle s'arrête avant)
+        const vu = s.vx * a, ru = R.vx * a, Dp = BLEUE - R.x * a, fr = RONDELLE.frottement * G * (ru / (hyp(R.vx, R.vy) || 1)), dis = ru * ru - 2 * fr * Dp;
+        const tc = vu > 0.1 ? (BLEUE - s.x * a) / vu : Infinity, tp = ru > 0.1 && dis >= 0 ? (fr > 1e-6 ? (ru - Math.sqrt(dis)) / fr : Dp / ru) : Infinity;
         if (etat.regles?.horsjeu && R.x * a < BLEUE && s.x * a < BLEUE && tp < Infinity && tc < tp + 0.15) { x = -a * mh; y = 0; }   // la rondelle qui file vers leur zone seulement : qui s'en eloigne, il la prend en deca
         return { ...h, x, y };
       }

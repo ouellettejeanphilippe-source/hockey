@@ -5884,6 +5884,27 @@ L'image longue n'a pas disparu : elle fait environ 190 ms, dans la demi-seconde 
 
 **Les juges** : `check_encadres` (le rythme, la vérité des chiffres, la place), `check_tele`, `essai_glace_encadres` (rien de couvert ni de coupé, à chaque image) et `essai_glace_but` (la reprise).
 
-### Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne
+### Les passes que l'IA reçoit dans l'enclave : du bruit autour de la borne, pas un dégât des passes
 
-**Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne.** Sur glace, les passes (#689) sont entrées dans le lot Sur glace 1 (4.332.0, 22 déc. 2026), à la demande de JP (« integre, on est en mode agile »), alors que la borne « les passes que l'IA reçoit dans l'enclave » de `mesure_arcade` (2,6 à 6) mesurait 2,50 sur la branche. La borne ne bouge pas et reste rouge : c'est à corriger côté IA (js/glace-ia.js), dans une PR qui suit, sans toucher à la borne.
+**Les passes que l'IA reçoit dans l'enclave : du bruit autour de la borne, pas un dégât des passes (22 déc. 2026, décision par délégation de JP).** Sur glace, les passes (#689) sont entrées dans le lot Sur glace 1 (4.332.0) alors que la borne « les passes que l'IA reçoit dans l'enclave » de `mesure_arcade` (2,6 à 6) mesurait 2,50 sur la branche. Le lot suivant (60 matchs, mêmes graines, le fonceur) a donné 2,52 à la référence sans #689 (main avec #666 et #692) et 2,80 avec #689 sans l'aimant : l'écart, +0,28 ± 0,61, est du bruit autour de la borne, et la passe ne retire rien à l'IA. **Aucun correctif de l'IA maintenant ; la borne ne bouge pas.**
+
+## Sur glace : la passe d'entrée de zone visée un mètre en deçà de leur bleue (22 déc. 2026)
+
+**Le constat.** `check_passe` rougissait sur main (4.337.0) : 10 % de tes passes de la zone neutre vers leur zone sifflées hors-jeu, pour une borne de 9 %. Sur 24 matchs au pouce figé, 15 hors-jeu sur 151 passes d'entrée :
+- **8 fois le receveur, 7 fois un coéquipier** ;
+- **le receveur déjà dans leur zone** : 5 de ses 8 cas sont sifflés de 0,02 à 0,12 s après la passe, alors qu'il est 0,4 à 6 m au-delà de la ligne. La passe n'y peut rien ;
+- **les 3 cas évitables** : le receveur, lancé de 3,7 à 11,5 m/s, ne peut plus s'arrêter avant la ligne. La passe le menait jusqu'à 0,1 m de la bleue (`ENTREE.marge`), sa palette sur la ligne.
+
+**Ce qui change** (js/physique.js) :
+- **la cible** : la passe menée s'arrête à 1 m en deçà de leur bleue (`ENTREE.marge`, 0,1 → 1) ; ton receveur la prend avant la ligne ;
+- **le freinage** : le temps de la rondelle jusqu'à la ligne se calcule avec son ralentissement (`RONDELLE.frottement`), plus à vitesse constante.
+
+La passe ne revient jamais dans le dos (`check_passe` : 0 à plus de 0,5 m, en travers comme à contresens).
+
+**Mesuré** (`check_passe`, 24 matchs, mêmes graines, main → cette version) :
+- **hors-jeu** : 0,099 → 0,081, pour une borne inchangée de 0,09 ;
+- **passes d'entrée réussies** : 70 → 67 % ;
+- **coupées par eux** : 19 → 23 % ;
+- **passes d'entrée comptées** : 151 → 124, parce que la cible reculée en fait compter moins comme entrées.
+
+`check_physique` et `check_empreinte` sont verts. Ce sont des robots au pouce figé, pas ce que JP vit au doigt.
