@@ -440,17 +440,24 @@ const JOUEURS_PAR_SAISON = new Map();
 export function joueursDeLaSaison(saison) {
   const s = saison && JOUEURS_PAR_SAISON.get(saison);
   if (!s) return null;
-  if (!s.liste) s.liste = [...s.vus];
+  if (!s.liste) { s.liste = [...s.vus]; LISTES_DE_SAISON.add(s.liste); }
   return s.liste;
 }
+/* Une liste rendue par `joueursDeLaSaison` (et non une liste passée à la main, comme celle d'un shard) : js/niveaux.js y relit une copie par sa fiche. */
+const LISTES_DE_SAISON = new WeakSet();
+export const estUneListeDeSaison = l => LISTES_DE_SAISON.has(l);
 export function registerHiddenRatings(p) {
   if (!p) return;
   const key = getPlayerKey(p);
   p._rk = key;
   if (p.s) {
+    // UNE FICHE PAR JOUEUR-SAISON (22 déc. 2026) : la première enregistrée, celle du shard. Une copie (le joueur qui entre
+    // dans ton effectif, js/run.js `copie`) y entrait aussi : il comptait deux fois dans les rangs de sa saison (les cotes
+    // sur 20, les niveaux, les étoiles, le % d'arrêts de la ligue), et ces listes, gardées le temps de la page, grossissaient
+    // d'une run à l'autre - une deuxième run dans la même page ne se jouait plus comme la première.
     let s = JOUEURS_PAR_SAISON.get(p.s);
-    if (!s) JOUEURS_PAR_SAISON.set(p.s, s = { vus: new Set(), liste: null });
-    if (!s.vus.has(p)) { s.vus.add(p); s.liste = null; }
+    if (!s) JOUEURS_PAR_SAISON.set(p.s, s = { vus: new Set(), cles: new Set(), liste: null });
+    if (!s.cles.has(key)) { s.cles.add(key); s.vus.add(p); s.liste = null; }
   }
   // `sp` est dans les shards mais aucune formule ne le lit : c'était du temps
   // de glace et du volume de tirs déguisés en vitesse (mesuré, Chára sortait

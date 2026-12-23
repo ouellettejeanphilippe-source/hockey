@@ -60,14 +60,21 @@ const attendre = ms => p.waitForTimeout(ms);
 /* Les doigts, au protocole : `touchStart` et `touchMove` portent les doigts posés ; `touchEnd` nomme celui qui se lève. */
 const poses = new Map();
 const pointDe = (id, q) => ({ id, x: q.x, y: q.y, radiusX: 6, radiusY: 6, force: 1 });
-const envoyer = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...poses.entries()].map(([id, q]) => pointDe(id, q)) });
-async function poser(id, x, y) { poses.set(id, { x, y }); await envoyer('touchStart'); }
+/*
+ * DATÉS COMME UN ÉCRAN LES DATE (22 déc. 2026) : un écran dit au navigateur quand le doigt s'est posé et levé ; le protocole,
+ * lui, date un toucher à son arrivée. Le processeur freiné 4×, un toucher de 30 ms arrivait daté de 345 à 466 ms, passait
+ * pour « pas un toucher voulu » (`TOUCHER.ms`, js/sur-glace.js) et l'essai rougissait sur ce qu'aucun téléphone ne fait.
+ * `toucher` donne donc sa date à l'appui et au relâché (`timestamp`) : un toucher de 30 ms en dure 30.
+ */
+const envoyer = (type, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...poses.entries()].map(([id, q]) => pointDe(id, q)), ...(timestamp ? { timestamp } : {}) });
+async function poser(id, x, y, timestamp) { poses.set(id, { x, y }); await envoyer('touchStart', timestamp); }
 async function glisser(id, x, y) { poses.set(id, { x, y }); await envoyer('touchMove'); }
-async function lever(id) { const q = poses.get(id); poses.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [pointDe(id, q)] }); }
+async function lever(id, timestamp) { const q = poses.get(id); poses.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [pointDe(id, q)], ...(timestamp ? { timestamp } : {}) }); }
 /* Un toucher de `ms` : 0, posé et levé dans la même image (les deux messages partent l'un derrière l'autre, sans attendre). */
 async function toucher(id, x, y, ms) {
-  if (!ms) { await Promise.all([poser(id, x, y), lever(id)]); return; }
-  await poser(id, x, y); await attendre(ms); await lever(id);
+  const t0 = Date.now() / 1000;
+  if (!ms) { await Promise.all([poser(id, x, y, t0), lever(id, t0)]); return; }
+  await poser(id, x, y, t0); await attendre(ms); await lever(id, t0 + ms / 1000);
 }
 
 /* ---------- l'état, lu de la sauvegarde que la pause écrit ---------- */
@@ -92,7 +99,7 @@ async function lireEtat() {
     const e = degeler(g.etat), eq = e.humains[0], ctl = e.controles[eq], R = e.rondelle;
     const moi = e.patineurs.find(s => s.id === ctl);
     const porteur = R.porteur ? e.patineurs.find(s => s.id === R.porteur) : null;
-    const nous = Object.fromEntries(e.patineurs.filter(s => s.equipe === eq).map(s => [s.id, { elanRepos: s.elanRepos, harponRepos: s.harponRepos, arme: s.tamponTir > e.t || s.tamponPasse > e.t }]));
+    const nous = Object.fromEntries(e.patineurs.filter(s => s.equipe === eq).map(s => [s.id, { elanRepos: s.elanRepos, harponRepos: s.harponRepos, harponT: s.harponT ?? null, arme: s.tamponTir > e.t || s.tamponPasse > e.t }]));
     const tirs = e.patineurs.filter(q => q.equipe === eq).reduce((n, q) => n + q.stats.tirs, 0);
     return { t: e.t, tirs, demandes: (e.changesDemandes || {})[eq] || 0, jeu: e.enJeu && !e.arret && !e.mej && !(e.match && (e.match.bagarre || e.match.ronde)), ctl, porteur: R.porteur, passeDe: R.passeDe,
       monPorteur: !!porteur && porteur.equipe === eq, leurPres: !!porteur && porteur.equipe !== eq && moi && Math.hypot(porteur.x - moi.x, porteur.y - moi.y) < 5,
@@ -115,13 +122,23 @@ async function enJeu(cond = () => true) {
   return null;
 }
 /* Ce que le geste a fait : un élan, un harpon, un autre joueur à toi, la rondelle qui part de ta lame, ou le refus senti. */
+/*
+ * LU SUR CE QUI NE RETOMBE PAS, ET SUR TON JOUEUR (22 déc. 2026). Le processeur freiné 4×, 1,3 à 1,6 s de jeu passaient
+ * entre le geste et la lecture : le repos du harpon (0,7 s) était fini, et le harpon fait passait pour raté (Tir 0 à 2 sur 4,
+ * huit passages sur huit) ; et l'élan d'un coéquipier de l'IA passait pour le tien. Le harpon se lit à `harponT` (l'instant
+ * où ton joueur l'a lancé, gardé), l'élan sur ton joueur ou à sa vibration, la passe partie à sa vibration (`HAPTIQUE`, que
+ * le jeu ne fait que pour ton joueur) : ton joueur a pu prendre la rondelle entre la lecture et le toucher, et sa passe
+ * partie ne se lisait pas.
+ */
+const VIB = { elan: '30', passe: '28' };   // js/sur-glace.js `HAPTIQUE`, au téléphone
 function effet(avant, apres, vibsDepuis) {
-  const elan = Object.entries(apres.nous).some(([id, x]) => x.elanRepos > ((avant.nous[id] || {}).elanRepos ?? 0) + 0.001);
-  const harpon = Object.entries(apres.nous).some(([id, x]) => x.harponRepos > ((avant.nous[id] || {}).harponRepos ?? 0) + 0.001);
+  const tien = id => id === avant.ctl || id === apres.ctl;
+  const elan = Object.entries(apres.nous).some(([id, x]) => tien(id) && x.elanRepos > ((avant.nous[id] || {}).elanRepos ?? 0) + 0.001) || vibsDepuis.includes(VIB.elan);
+  const harpon = Object.entries(apres.nous).some(([id, x]) => tien(id) && x.harponT != null && x.harponT > avant.t);
   // UN CHANGEMENT DEMANDÉ, pas un autre joueur : entre la lecture et le geste, le jeu peut te changer tout seul (en défense) ; ton
   // « Changer » rendait alors parfois le joueur de départ, et l'essai passait pour raté (3 sur 4 au CI, 20 déc. 2026)
   const change = apres.demandes > avant.demandes;
-  const partie = avant.porteur === avant.ctl && (apres.porteur !== avant.ctl || !!apres.passeDe);
+  const partie = (avant.porteur === avant.ctl && (apres.porteur !== avant.ctl || !!apres.passeDe)) || vibsDepuis.includes(VIB.passe);
   // la rondelle qui roulait vers toi : poussée du patin sur ta lame (Changer), ou le tir armé pour la réception (Tir)
   const prise = avant.porteur !== avant.ctl && apres.porteur === apres.ctl, arme = Object.values(apres.nous).some(x => x.arme);
   // LE COUP DE PATIN : la rondelle dans tes patins, Changer la pousse du patin au lieu de changer (`dansLesPatins`, js/sur-glace.js) ;

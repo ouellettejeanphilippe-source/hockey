@@ -10,13 +10,22 @@
  *   il chasse              sans elle, il court au porteur adverse ou à la rondelle, et s'élance en échec à `echec` m ;
  *   il ne se replie pas    il ne revient pas à son poste : c'est ce qu'un humain fait, et c'est ce que l'IA doit couvrir.
  *
- * DEUX PROFILS (`profil`, le second argument ; les scripts le prennent de HUMAIN=patient) :
+ * TROIS PROFILS (`profil`, le second argument ; les scripts le prennent de HUMAIN=patient ou HUMAIN=jp) :
  *
  *   fonceur (le défaut)    ce qui précède : entré chez eux, il tire tout de suite (0,67 s dans leur zone, en médiane) ;
  *   patient                entré chez eux, il garde la rondelle `P.garde` s (tirées une fois par possession), en haut de
  *                          zone ou le long de la bande, dos au presseur ; il passe au coéquipier démarqué dans la zone s'il
  *                          y en a un (personne à `P.libre` m, la ligne libre), sinon, le temps fini, il tire. Il mesure le
  *                          soutien : un vrai joueur laisse aux siens le temps de venir (la revue au doigt, 21 déc. 2026).
+ *   jp                     JP au téléphone (22 déc. 2026 : *je dois voler genre dix rondelles par match* ; « Je suis quand même
+ *                          aggresif » ; « Mais juste le bâton, et une quinzaine de mises en échec » ; « 2 ou 4 » punitions) :
+ *                          la rondelle perdue, il fonce sur le porteur, vise où il sera (`JP.avance`), se met dans son
+ *                          couloir et harponne dès que la rondelle est devant sa lame (`JP.portee`, `JP.cone`), un appui
+ *                          aux `JP.cadence` s (le bouton repose 0,7 s) ; il enchaîne la mise en échec en arrivant sur lui ;
+ *                          il change de joueur pour rester sur la rondelle (`JP.change`) et ne recule pas. Avec elle, le
+ *                          fonceur. Il ne lit que ce qu'un joueur voit : les positions, les vitesses, son propre cap ;
+ *                          jamais un dé, un repos du moteur ni une décision de l'IA. Visé : dix vols au bâton et quinze
+ *                          mises en échec qui touchent par match ; il en vole 5,65 au plus (JP_, ci-dessous).
  *
  * Pur et semé : `joueurHumain(graine)` rend une fonction `(etat, eq) → entrees`, le même jeu à la même graine.
  */
@@ -25,10 +34,14 @@ import { generateur } from '../../js/util.js';
 
 const P = { garde: [2, 3], libre: 2.5, ligne: 1.3, haut: 3, large: 8, tirePres: 5, apres: 0.5 };
 const J = { relit: 0.2, vise: 0.22, presse: 2.4, tirDe: 13, tirAngle: 0.9, charge: [0.15, 0.5], echec: 3.2, repos: 1.5, harpon: 1.6, passeLoin: 22 };
+// Calé sur main 4.315.0 (20 matchs de vrais clubs) : 5,65 vols au bâton par match (harpon 4,0, bâton soulevé 1,65), 17 mises en échec
+// qui touchent (4,2 renversent), 1,5 punition ; dix au bâton restent hors d'atteinte : même en martelant (49 appuis le porteur là,
+// `cone` 3,2), 5,25. Un appui sur six prend la rondelle.
+const JP_ = { avance: 0.3, portee: 2.2, cone: 1.2, cadence: 0.72, echec: 2.5, rapproche: 3.5, repos: 4, change: 5, changeRepos: 1.2 };
 const hyp = Math.hypot;
 
-export function joueurHumain(graine = 'humain', profil = 'fonceur') {
-  const patient = profil === 'patient';
+export function joueurHumain(graine = 'humain', profil = 'fonceur', reglage = null) {
+  const patient = profil === 'patient', jp = profil === 'jp', JP = { ...JP_, ...(reglage || {}) };
   const de = generateur(graine);
   const bruit = s => (de() - 0.5) * 2 * s;
   let memo = { t: -1, ctl: null, but: null, tir: 0, passe: false, echec: false, charge: 0 };
@@ -76,6 +89,19 @@ export function joueurHumain(graine = 'humain', profil = 'fonceur') {
         // la passe vient à lui : il va la chercher, et tient le tir s'il est près du filet (le tir sur réception)
         memo.but = vers(R.x, R.y);
         if (hyp(net.x - moi.x, net.y - moi.y) < J.tirDe && de() < 0.5) memo.tir = 0.2;
+      } else if (jp && porteur && porteur.equipe !== eq) {
+        // JP, sans la rondelle : sur le porteur, où il sera ; le bâton dès qu'elle est devant sa lame, la charge en arrivant
+        const d = hyp(porteur.x - moi.x, porteur.y - moi.y), k = Math.min(JP.avance, d / 9);
+        const cible = { x: R.x + porteur.vx * k, y: R.y + porteur.vy * k };
+        const ang = Math.atan2(cible.y - moi.y, cible.x - moi.x) + bruit(J.vise);
+        memo.but = { x: Math.cos(ang), y: Math.sin(ang) };
+        const dR = hyp(R.x - moi.x, R.y - moi.y), devant = Math.abs(plier(Math.atan2(R.y - moi.y, R.x - moi.x) - moi.cap)) < JP.cone;
+        const rapproche = ((porteur.x - moi.x) * (moi.vx - porteur.vx) + (porteur.y - moi.y) * (moi.vy - porteur.vy)) / (d || 1);
+        if (d < JP.echec && rapproche > JP.rapproche && etat.t - (memo.echecT ?? -9) > JP.repos) { memo.echec = true; memo.echecT = etat.t; }
+        else if (dR < JP.portee && devant && etat.t - (memo.harponT ?? -9) > JP.cadence) memo.harponT = etat.t;
+        // un coéquipier bien plus près du porteur : il change de joueur pour rester sur la rondelle
+        const proche = miens.filter(m => hyp(porteur.x - m.x, porteur.y - m.y) < d - JP.change);
+        if (proche.length && etat.t - (memo.changeT ?? -9) > JP.changeRepos) { memo.changer = true; memo.changeT = etat.t; }
       } else if (porteur && porteur.equipe !== eq) {
         const d = hyp(porteur.x - moi.x, porteur.y - moi.y);
         memo.but = vers(porteur.x + porteur.vx * 0.4, porteur.y + porteur.vy * 0.4);
@@ -85,11 +111,12 @@ export function joueurHumain(graine = 'humain', profil = 'fonceur') {
         else if (d < J.harpon && de() < 0.4) memo.harponT = etat.t;
       } else memo.but = vers(R.x + R.vx * 0.3, R.y + R.vy * 0.3);
     }
-    const e = { x: memo.but ? memo.but.x : 0, y: memo.but ? memo.but.y : 0, passe: memo.passe, echec: memo.echec, tir: false, changer: false };
-    memo.passe = false; memo.echec = false;   // un appui, une image
+    const e = { x: memo.but ? memo.but.x : 0, y: memo.but ? memo.but.y : 0, passe: memo.passe, echec: memo.echec, tir: false, changer: !!memo.changer };
+    memo.passe = false; memo.echec = false; memo.changer = false;   // un appui, une image
     if (memo.tir > 0) { e.tir = true; memo.tir -= 1 / 120; if (memo.tir <= 0) memo.tir = 0; }   // tenu, il charge ; lâché, il part
     if (memo.harponT != null && etat.t - memo.harponT < 0.05 && R.porteur !== ctl) e.tir = true;
     return { [ctl]: e };
   };
 }
+const plier = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clampY = y => Math.max(-9, Math.min(9, y));

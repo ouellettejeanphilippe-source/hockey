@@ -32,7 +32,7 @@ async function ouvrir(viewport, camera) {
   const ctx = await b.newContext({ viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => {
     globalThis.__sgMesure = [];
-    // tout texte écrit sur la glace (le canevas) : le nom du porteur y était le seul
+    // tout texte écrit sur la glace (le canevas) : seuls les noms d'une seconde y ont droit (`essai_glace_nom` juge leur place)
     globalThis.__textes = [];
     const ft = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { globalThis.__textes.push(String(t)); return ft.call(this, t, ...r); };
@@ -58,6 +58,40 @@ async function ouvrir(viewport, camera) {
   await p.evaluate(() => { const j = document.querySelector('[data-sg="jouer-premier"]'); if (j) j.click(); });
   return { ctx, p };
 }
+/*
+ * UN BUT EN TEMPS RÉGLEMENTAIRE, À COUP SÛR (22 déc. 2026). Le match laissé au hasard finissait parfois 0-1 en prolongation :
+ * ce but-là finit le match et ne se rejoue pas (js/sur-glace.js : pas de reprise quand le match est fini), et la vérification
+ * de la reprise rougissait sans faute du jeu. On garde le match à son début, on y lance la rondelle vers le filet des
+ * visiteurs (la recette d'essai_glace_but), on recharge et on reprend : la reprise de ce but se juge à chaque passage,
+ * le reste du match se joue comme avant, jusqu'à sa fin.
+ */
+async function marquerTot(ctx, p) {
+  await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-rideau]').click());
+  await p.waitForTimeout(400);
+  await p.evaluate(() => document.querySelector('[data-sg="pause"]').click());
+  await p.waitForFunction(() => { const g = JSON.parse(localStorage.getItem('cap82_glace_match') || 'null'); return !!(g && g.etat); }, null, { timeout: 10000 });
+  const garde = await p.evaluate(async () => {
+    const { figer, degeler, LIGNE_BUT } = await import('/js/physique.js');
+    const g = JSON.parse(localStorage.getItem('cap82_glace_match')), e = degeler(g.etat, () => ({})), R = e.rondelle;
+    const eq = 'B', vers = e.equipes[eq].attaque, s = e.patineurs.find(x => x.equipe === eq && x.surGlace && x.poste === 'C') || e.patineurs.find(x => x.equipe === eq && x.surGlace);
+    e.mej = null; e.arret = null;
+    for (const x of e.patineurs) x.auSol = 6;
+    const but = e.gardiens.find(x => x.sens === vers); but.x = 0; but.y = 11;
+    e.patineurs.forEach((x, i) => { if (x.surGlace) { x.x = -vers * (4 + i % 5 * 2); x.y = (i % 2 ? 1 : -1) * (5 + i % 3); } });
+    Object.assign(R, { x: vers * (LIGNE_BUT - 20), y: 0, z: 0, vx: vers * 17, vy: 0, vz: 0, porteur: null, dernier: { id: s.id, equipe: eq }, parEquipe: {}, passeDe: null, passeVers: null });
+    g.etat = figer(e);
+    return JSON.stringify(g);
+  });
+  await ctx.addInitScript(m => { if (!sessionStorage.getItem('__mis')) { localStorage.setItem('cap82_glace_match', m); sessionStorage.setItem('__mis', '1'); } }, garde);
+  await p.goto(BASE);
+  await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-menu="glace"]').click());
+  await p.waitForSelector('[data-sg="reprendre"]', { timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-sg="reprendre"]').click());
+  await p.waitForSelector('[data-pause="reprendre"]', { timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-pause="reprendre"]').click());
+}
 /* Les images depuis la dernière lecture ; les rideaux (les partants, les entractes) se ferment au fil. */
 async function lire(p) {
   return p.evaluate(() => {
@@ -70,6 +104,7 @@ function juger({ images, textes }, bilan) {
   for (const t of textes) bilan.textes.add(t);
   for (const m of images) {
     bilan.n++; bilan.horloge = m.horloge;
+    for (const n of m.noms || []) { bilan.permis.add(n.mot); if (n.badge) bilan.permis.add(n.badge); }
     // la foule (JP, 21 et 22 déc. 2026) : au but des locaux, la fête ; à celui des visiteurs, figée
     bilan.canevas = Math.max(bilan.canevas, m.foule.prets);
     if (m.foule.but) { bilan.buts++; if (m.foule.but === m.foule.locaux ? !m.foule.pose.startsWith('fete') : m.foule.pose !== 'figee') bilan.foule.push(`but de ${m.foule.but}, ${m.foule.pose}`); }
@@ -98,11 +133,16 @@ function juger({ images, textes }, bilan) {
     }
   }
 }
-const bilanNeuf = () => ({ canevas: 0, buts: 0, foule: [], textes: new Set(), avant: null, porteur: 0, porteurAbsent: 0, barreCache: [], n: 0, reprise: 0, repriseCouverte: [], radar: 0, sansRadar: 0, radarFilet: 0, radarRondelle: 0, tele: 0, boutonsSurGlace: [] });
+const bilanNeuf = () => ({ canevas: 0, buts: 0, foule: [], textes: new Set(), permis: new Set(), avant: null, porteur: 0, porteurAbsent: 0, barreCache: [], n: 0, reprise: 0, repriseCouverte: [], radar: 0, sansRadar: 0, radarFilet: 0, radarRondelle: 0, tele: 0, boutonsSurGlace: [] });
 
-/* Le nom du porteur (JP, 21 déc. 2026 : « dans la barre du bas ») : jamais écrit sur la glace, toujours dans la barre, sans rien cacher. */
+/*
+ * Le nom du porteur dans la barre du bas (JP, 21 déc. 2026 : « dans la barre du bas » ; le 22 déc. : « On les garde aussi »),
+ * sans rien cacher. Sur la glace, rien d'écrit sauf le nom d'une seconde et son badge (JP, 22 déc. 2026 : « Remettre le nom du
+ * porteur de rondelles et joueur actif et les badges », « Une seconde ») ; sa place est jugée par scripts/essai_glace_nom.mjs.
+ */
 function porteur(ou, B) {
-  exiger(`${ou} : aucun nom écrit sur la glace`, !B.textes.size, [...B.textes].slice(0, 4).join(', '));
+  const autres = [...B.textes].filter(t => !B.permis.has(t));
+  exiger(`${ou} : rien d'écrit sur la glace sauf le nom d'une seconde et son badge`, !autres.length, autres.slice(0, 4).join(', '));
   exiger(`${ou} : le nom du porteur est dans la barre du bas`, B.porteur > 0 && !B.porteurAbsent, `absent de ${B.porteurAbsent} images sur ${B.porteur}`);
   exiger(`${ou} : la barre du porteur ne cache ni le losange ni l'anneau du pouce`, !B.barreCache.length, `${B.barreCache.length} images (${B.barreCache[0] || ''})`);
 }
@@ -144,6 +184,7 @@ async function sommaire(p) {
 /* ---------- debout, La 94 : un match entier ---------- */
 {
   const { ctx, p } = await ouvrir({ width: 390, height: 844 }, '94');
+  await marquerTot(ctx, p);
   const B = bilanNeuf(), t0 = Date.now();
   let fin = false, k = 0;
   while (!fin && Date.now() - t0 < 12 * 60000) {

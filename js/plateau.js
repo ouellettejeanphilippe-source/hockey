@@ -27,7 +27,7 @@
  */
 
 import {
-  COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, TOURS_PAR_PERIODE, TOURS_PROLONGATION, chancesDe,
+  COLS, RANGS, BUT_COL, MI_GLACE, FILET_HAUT, FILET_BAS, estFilet, TOURS_PROLONGATION, chancesDe,
   HABILETES, GABARITS, TIRS, nouveauMatch, surLaGlace, eqDe, porteur, libre, peutJouer,
   deplacementsDe, cheminVers, receveursDe, ciblesEchecDe, ciblesVolDe, ciblesFondDe, natureCase, dist, 
   duelTir, duelPasse, duelEchec, duelEsquive, duelVol, esquiveRequise, peutTirer, distanceAuFilet, PORTEE_TIR, ZONE,
@@ -37,7 +37,7 @@ import {
   ciblesDejouerDe, duelFeinte, dejouer, appliquerDejouer,
   receptionPossible, tirerSurReception,
   repreneursDe, reprendreRetour, duelReprise, devieursDe, duelDevie, devier, appliquerDevie,
-  relancer, activer, finirTour, iaTour, iaGeste, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau, chanceQuiCoupe, soutiensDe, issuesDe,
+  relancer, activer, finirTour, iaTour, iaGeste, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau, chanceQuiCoupe, soutiensDe, issuesDe, fragiliteDe,
   patinLibre, actionLibre, souffleMax, etatSouffle, couvreurs, pressionDe, porteeDe,
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
   bataillePossible, modBataille, appliquerBataille, enJeu,
@@ -69,12 +69,31 @@ const melange = (a, b, t) => `#${rvb(a).map((v, i) => Math.round(v * (1 - t) + r
 /* La chance d'un geste, en pour cent : elle se lit sous la glace, jamais dessus. */
 const pour = x => Math.round(x * 100);
 const cote = d => `${pour(chancesDe(d))} %`;
+/*
+ * UNE SEULE RONDELLE À L'ÉCRAN, PAR CONSTRUCTION (déc. 2026). La rondelle dessinée (le jeton) et le point d'or sur son
+ * porteur se lisaient à deux sources : le jeton où le trajet l'a laissée (`m.ici`), le point sur le porteur du moteur.
+ * Un but qui finit le match ne passe par aucune mise au jeu : le tireur reste porteur pendant que la rondelle est au fond
+ * du filet, et l'écran montrait deux rondelles jusqu'à la feuille du match — à la fin d'un match sur cinq (200 matchs,
+ * main compris), jusqu'à 5,4 cases l'une de l'autre au smoke de Sur table.
+ *
+ * La règle : le point ne se pose QUE sur la case où la rondelle est dessinée. `tenue` vaut `pos` ou rien, jamais une
+ * autre case. Pendant une lecture, la rondelle montrée (`pilote`) dit si quelqu'un la tient ; hors lecture, le porteur du
+ * moteur ne la tient à l'écran que s'il est sur sa case. Ce qui reste — une glissade en cours, entre deux images — c'est
+ * `pointRetenu` qui l'attend. `check_rondelle_vue` juge la règle sur le moteur, sans navigateur.
+ */
+export function rondelleVue(m, pilote = null) {
+  const p = porteur(m), l = libre(m);
+  const pos = pilote || m.ici || l || (p ? { r: p.r, c: p.c } : null);
+  if (!pos) return { pos: null, tenue: null };
+  const tient = pilote ? !!pilote.tenue : !!p && p.r === pos.r && p.c === pos.c;
+  return { pos, tenue: tient ? { r: pos.r, c: pos.c } : null };
+}
 /**
  * Ouvre un match sur table. `A` est TON équipe (elle attaque toujours vers le
  * haut) et `B` l'adversaire ; `onTermine(resultat)` reçoit la feuille à la
  * fin. Le tournoi s'en sert pour chacun de tes matchs.
  */
-export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES }) {
+export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES, tours, avecFil = false }) {
   const modal = document.getElementById('tableModal');
   if (!modal) { onTermine(null); return; }
   const $ = s => modal.querySelector(s);
@@ -92,7 +111,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * pour ce qui change, et ce qui ne change pas : les règles et les dés.
    */
   const niveau = ctx.niveau ? ctx.niveau() : 'PRO';
-  const m = nouveauMatch(A, B, graine, { recrue: niveau === 'RECRUE' ? 'B' : null, periodes });
+  // `avecFil` (V38) : un match du tournoi jette le dé du fil (la blessure, la mort) ; une exhibition, jamais.
+  const m = nouveauMatch(A, B, graine, { recrue: niveau === 'RECRUE' ? 'B' : null, periodes, ...(tours ? { tours } : {}), fil: avecFil });
   // LA COUTURE DES ESSAIS (S75b) : `smoke_table` amène un match jusqu'aux tirs de barrage avant
   // de l'ouvrir, pour vérifier qu'ils se VOIENT. Le jeu ne la passe jamais.
   if (typeof ctx.preparer === 'function') ctx.preparer(m);
@@ -287,9 +307,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   /* ---------- le tableau indicateur ---------- */
   function tete() {
-    // LE COMPTE DES TOURS (V37) : la période finit quand les deux camps ont joué leurs quatorze tours.
+    // LE COMPTE DES TOURS (V37) : la période finit quand les deux camps ont joué leurs tours (14 en Complet, 24 en Éclair).
     // Le tableau dit ce que l'écran a MONTRÉ (`vu`, S75), jamais ce que le moteur sait déjà.
-    const total = vu.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
+    const total = vu.prolongation ? TOURS_PROLONGATION : m.toursParPeriode;
     const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
     const periode = vu.fini && m.fusillade ? 'Tirs de barrage'
       : vu.prolongation ? `Prolongation ${vu.prolongation > 1 ? vu.prolongation : ''}`.trim()
@@ -593,7 +613,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      */
     const jeton = grille.querySelector('.t-rondelle-libre-jeton');
     const pilote = pilotes.get('rondelle');
-    const pos = pilote || m.ici || (l || (p ? { r: p.r, c: p.c } : null));
+    // La rondelle dessinée et la case du point : UNE source, `rondelleVue` (plus bas, hors de l'écran, pour le juge).
+    const { pos, tenue: tenueVue } = rondelleVue(m, pilote);
     // Le second toucher pose tout sans glisser (S75) : la position est prise, pas animée.
     const coupe = sansTransition;
     sansTransition = false;
@@ -610,8 +631,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * une lecture, il va à la pièce MONTRÉE sur la case de la rondelle
      * montrée, si quelqu'un la tient (`tenue`) — le gardien qui l'a gelée,
      * le porteur pris hors-jeu —, et à personne pendant qu'elle voyage.
+     * Hors lecture aussi, il ne se pose que LÀ où la rondelle est dessinée (`rondelleVue`, déc. 2026).
      */
-    const tenueVue = pilote ? (pilote.tenue ? pilote : null) : p;
     if (pos) {
       jeton.style.setProperty('--tr', pos.r);
       jeton.style.setProperty('--tc', pos.c);
@@ -623,8 +644,16 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * cases plus loin (le smoke de Sur table, une fois en CI). Le point attend donc que la rondelle DESSINÉE soit à moins
      * d'une case du jeton qui la tient ; sinon, la glace se redessine quand sa glissade finit.
      */
+    /*
+     * ET LA PIÈCE AUSSI (déc. 2026). Une pièce qui patine vers une rondelle LIBRE la reçoit au pas qui l'y pose, pendant que
+     * sa glissade court encore : la rondelle, elle, ne bouge pas, et rien ne retenait le point — il voyageait sur la pièce,
+     * jusqu'à deux cases de la rondelle sur une machine chargée (le smoke de Sur table, une fois en cinq, main compris ;
+     * six cases, à chaque match, les pièces ralenties : `LENT=4`). On attend donc aussi la glissade de la pièce (ses
+     * transitions seulement : une animation sans fin, l'anneau de la pièce visée, ne finirait jamais).
+     */
     const pointRetenu = el => {
-      const vol = coupe || !jeton.getAnimations ? [] : jeton.getAnimations().filter(a => a.playState === 'running');
+      const quiGlisse = x => (x.getAnimations ? x.getAnimations() : []).filter(a => a.playState === 'running');
+      const vol = coupe ? [] : [...quiGlisse(jeton), ...quiGlisse(el).filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)];
       if (!vol.length) return false;
       const a = jeton.getBoundingClientRect(), b = el.getBoundingClientRect(), cote = a.width || 1;
       if (Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) / cote <= 1) return false;
@@ -1260,6 +1289,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
           <span class="t-tag" title="${esc(gab.desc)}">${gab.icon} ${esc(gab.nom)}</span>
           <span class="t-tag" title="${esc(tir.desc)}">${tir.icon} ${esc(tir.nom)}</span>
           ${h ? `<span class="t-tag ${sel.habDispo ? 'on' : 'usee'}" title="${esc(h.desc)}">${h.icon} ${esc(h.nom)}${sel.habDispo ? ' +2' : ' · utilisée'}</span>` : ''}
+          ${sel.hab2 ? `<span class="t-tag t-tag-gagnee ${sel.habDispo ? 'on' : 'usee'}" title="${esc(HABILETES[sel.hab2].desc)} Gagnée au tournoi : il était le joueur d'un match. Une seule utilisation par période, pour ses deux habiletés.">★ ${HABILETES[sel.hab2].icon} ${esc(HABILETES[sel.hab2].nom)} · gagnée</span>` : ''}
+          ${avecFil && fragiliteDe(sel.p) ? `<span class="t-tag t-tag-${fragiliteDe(sel.p)}" title="${fragiliteDe(sel.p) === 'solide' ? 'Il a joué presque toute sa saison : mis au sol, il se blesse une fois sur 16.' : 'Il a manqué beaucoup de matchs cette saison-là : mis au sol, il se blesse une fois sur 6.'}">${fragiliteDe(sel.p) === 'solide' ? 'Solide' : 'Fragile'}</span>` : ''}
           ${etat === 'vide' ? '<span class="t-tag alerte" title="Il n\'a plus de souffle : change de trio au début de ton tour, c\'est gratuit.">😮‍💨 Vidé</span>' : etat === 'fatigue' ? '<span class="t-tag" title="Sous la moitié de son souffle : une case de patin en moins.">💨 Fatigué</span>' : ''}
         </div>
       </div>`;
@@ -1346,6 +1377,16 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   /* ---------- le dé ---------- */
 
   const MOT_JET = { tir: 'Tir', passe: 'Passe', fond: 'Au fond', echec: 'Mise en échec', esquive: 'Esquive', vol: 'Harponnage', dejouer: 'Feinte', bataille: 'Bataille' };
+
+  /*
+   * LES ABSENTS DU TOURNOI (V38), au banc : qui est blessé (il rate ce match) et qui est mort (il a quitté le
+   * tournoi), et le joueur suivant du banc qui a pris sa place. Rien sur la glace : ils n'y sont pas.
+   */
+  function absents() {
+    const xs = (A.absents || []);
+    if (!xs.length || m.fini) return '';
+    return `<div class="t-absents"><span class="t-unites-t">Absents</span>${xs.map(x => `<span class="t-absent ${x.mort ? 'mort' : 'blesse'}">${x.mort ? '†' : '✚'} ${esc(nomCourt(x.p))} <i>${x.mort ? 'mort, il a quitté le tournoi' : 'blessé, il rate ce match'}</i></span>`).join('')}</div>`;
+  }
 
   /* ---------- le changement de trio ---------- */
 
@@ -1599,9 +1640,20 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     gestesVus = sel && aMoi() && !attente ? gestesDe(sel) : [];
     majGlace();
     // LE PANNEAU de la maquette A sous la glace ; le VOLET (la fiche, le banc des trios, le fil) au deuxième toucher.
-    ecrire($('.t-panneau'), panneau());
+    /*
+     * LA LIGNE NE REMPLACE PLUS LES BOUTONS (déc. 2026). Le panneau s'écrivait d'un bloc : quand le tour adverse finissait
+     * le match, la lecture finie montrait « Voir le résultat » sous la phrase de l'adversaire, puis la fin du tour
+     * remettait la ligne à « Match terminé » — et réécrivait le bouton avec elle, un instant après qu'il était apparu
+     * (le smoke au CI : « Element is not attached to the DOM »). Un doigt qui le touchait à ce moment perdait son toucher.
+     * Deux zones maintenant, chacune réécrite seulement quand SON contenu change : la ligne n'y touche plus.
+     */
+    const pan = $('.t-panneau');
+    if (!pan.querySelector(':scope > .t-pan-jeu')) pan.innerHTML = '<div class="t-pan-ligne"></div><div class="t-pan-jeu"></div>';
+    const [laLigne, leJeu] = panneau();
+    ecrire(pan.querySelector(':scope > .t-pan-ligne'), laLigne);
+    ecrire(pan.querySelector(':scope > .t-pan-jeu'), leJeu);
     $('.t-bas').classList.toggle('ouvert', volet);
-    ecrire($('.t-bas'), unites() + fiche() + fil());
+    ecrire($('.t-bas'), unites() + absents() + fiche() + fil());
     cadrer();
   }
 
@@ -1649,8 +1701,10 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     return `<div class="t-tuiles ${mien ? 'miennes' : 'siennes'}" role="group" aria-label="${mien ? 'Tes patineurs' : `Les patineurs de ${esc(B.nom)}`}" style="--pf:${b.bg};--pi:${b.ink};--pl:${l}">${eq.pieces.map(x => {
       const etat = etatTuile(x, mien, enJeuIci, perdus);
       const touche = mien && aMoi() && !attente && !enLecture() && aDesOptions(x);
-      const quoi = `${nomCourt(x.p)}, ${ETAT_MOT[etat]}`;
-      const dedans = `${visage(x.p)}<b>${esc(nomCourt(x.p))}</b><i>${ETAT_MOT[etat]}</i>`;
+      const quoi = `${nomCourt(x.p)}, ${ETAT_MOT[etat]}${x.hab2 ? `, ${HABILETES[x.hab2].nom} gagnée au tournoi` : ''}`;
+      // V38 : l'habileté gagnée au tournoi se voit sur la tuile, une étoile d'or ; son nom est dans la fiche.
+      const gagnee = x.hab2 ? `<em class="t-gagnee" aria-hidden="true">★</em>` : '';
+      const dedans = `${visage(x.p)}${gagnee}<b>${esc(nomCourt(x.p))}</b><i>${ETAT_MOT[etat]}</i>`;
       return touche
         ? `<button type="button" class="t-tuile etat-${etat}${x === sel ? ' choisie' : ''}" data-tuile="${esc(x.role)}" aria-pressed="${x === sel}" aria-label="${esc(quoi)}">${dedans}</button>`
         : `<span class="t-tuile etat-${etat}" aria-label="${esc(quoi)}">${dedans}</span>`;
@@ -1659,7 +1713,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   /* La ligne : [ce qui se passe, ce que ça coûte, le ton]. Le dé, le verdict et le sifflet d'abord : c'est ce qui vient d'arriver. */
   function ligne() {
-    const total = vu.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE;
+    const total = vu.prolongation ? TOURS_PROLONGATION : m.toursParPeriode;
     const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
     if (coupDeSifflet) return [`🔔 ${coupDeSifflet.mot}`, `Mise au jeu ${coupDeSifflet.ou}`, 'or'];
     /*
@@ -1748,7 +1802,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     let milieu = '';
     if (m.fini) {
       milieu = vu.fini ? `${m.fusillade ? `<div class="t-barrage">${barrageHtml()}</div>${barrageMot()}` : ''}<div class="t-gestes"><button type="button" class="t-resultat t-evident">Voir le résultat</button></div>` : '';
-      return `${la}${tuiles()}${milieu}`;
+      return [la, `${tuiles()}${milieu}`];
     }
     if (attente) milieu = de();
     else if (aMoi() && sel) {
@@ -1765,7 +1819,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         <button type="button" class="t-volet-btn" aria-expanded="${volet ? 'true' : 'false'}">${sel ? 'Fiche' : 'Banc'}</button>
         <button type="button" class="t-finir${mienEntame ? ' t-evident' : ''}" title="Finir ton tour : ce que tu n'as pas joué est perdu, l'adversaire joue le sien.">Finir mon tour</button>
       </div>`;
-    return `${la}${tuiles()}${milieu}${pied}`;
+    return [la, `${tuiles()}${milieu}${pied}`];
   }
 
   /*

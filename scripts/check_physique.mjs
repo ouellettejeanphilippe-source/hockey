@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -1064,6 +1064,46 @@ const duel = (graine, point, appui, baton, clubs) => {
   exiger('une collision de course, par-derrière mais sans le bouton, n\'est pas une punition', ev.some(x => x.type === 'echec' && x.qui === coureur.id) && !ev.some(x => x.type === 'punition'), ev.filter(x => x.type !== 'prise').map(x => x.type).join(' ') || 'rien');
 }
 
+{
+  // LE COMPTE DES MISES EN ÉCHEC (22 déc. 2026, JP au sommaire : « Je suis sûr que ya eu plus de checks que ça ») : la voulue qui
+  // touche compte, renversée ou non ; celle qui a mordu sur la feinte, non ; la collision de course, non. Les étoiles gardent
+  // les renversements (`renverses`).
+  const contact = (graine, { elan = ECHEC.duree, v = 11, mordu = false } = {}) => {
+    const e = nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+    jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), B = surGlace(e, 'B');
+    for (const q of [...A, ...B]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
+    const victime = A[0], frappeur = B[0];
+    Object.assign(victime, { x: 0, y: -6, cap: Math.PI, vx: 0, vy: 0 });
+    Object.assign(frappeur, { x: -0.95, y: -6, cap: 0, vx: v, vy: 0, elan, elanRepos: 1, mordu: mordu ? victime.id : null });
+    Object.assign(e.rondelle, { x: 15, y: 8, vx: 0, vy: 0, porteur: null });
+    const avant = { e: e.match.echecs.B, r: e.match.renverses.B, s: frappeur.stats.echecs };
+    const ev = jouer(e, { [frappeur.id]: { x: 1, y: 0 } }, 0.6);
+    return { echecs: e.match.echecs.B - avant.e, renverses: e.match.renverses.B - avant.r, joueur: frappeur.stats.echecs - avant.s, tombe: victime.auSol > 0, touche: ev.some(x => x.type === 'echec' && x.qui === frappeur.id) };
+  };
+  const pousse = contact('compte-pousse', { elan: ECHEC.duree - ECHEC.vif - 0.03, v: 6 }), renv = contact('compte-renverse'), mord = contact('compte-mordu', { mordu: true }), course = contact('compte-course', { elan: 0 });
+  exiger('le sommaire compte la mise en échec qui touche sans renverser, et celle qui renverse, une fois chacune, au club et au joueur', pousse.touche && !pousse.tombe && pousse.echecs === 1 && pousse.joueur === 1 && pousse.renverses === 0 && renv.tombe && renv.echecs === 1 && renv.joueur === 1 && renv.renverses === 1, `touche : ${pousse.echecs} (${pousse.renverses} renversé) ; renverse : ${renv.echecs} (${renv.renverses})`);
+  exiger('… pas celle qui a mordu sur la feinte, ni la collision de course', mord.touche && mord.echecs === 0 && course.touche && course.echecs === 0, `mordue ${mord.echecs}, course ${course.echecs}`);
+  // LES RONDELLES VOLÉES : le harpon qui enlève la rondelle au porteur adverse, au club et au joueur ; rien d'autre.
+  const e = nouveauMatch({ graine: 'vol', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+  const A = surGlace(e, 'A'), B = surGlace(e, 'B');
+  for (const q of [...A, ...B]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
+  const voleur = A[0], porteur = B[0];
+  let vols = 0, sur = 0;
+  const v0 = { A: e.match.vols.A, B: e.match.vols.B, s: voleur.stats.vols };
+  for (let i = 0; i < 40 && vols === 0; i++) {
+    Object.assign(porteur, { x: 1.2, y: -6, cap: Math.PI / 2, vx: 0, vy: 6, auSol: 0, lachee: 0 });
+    porteur.lat = (porteur.p.main || -1) * BATON.cote;
+    const lm = lame(porteur); porteur.x += 1.2 - lm.x; porteur.y += -6 - lm.y;
+    Object.assign(e.rondelle, { x: 1.2, y: -6, vx: 0, vy: 6, porteur: porteur.id });
+    Object.assign(voleur, { x: 0, y: -6, cap: 0, vx: 0, vy: 0, harponRepos: 0, harpon: HARPON.duree });
+    const ev = jouer(e, {}, DT);
+    sur++; if (ev.some(x => x.type === 'harpon' && x.qui === voleur.id)) vols++;
+  }
+  exiger('le sommaire compte la rondelle volée au harpon, au club et au joueur', vols === 1 && e.match.vols.A - v0.A === 1 && voleur.stats.vols - v0.s === 1 && e.match.vols.B === v0.B, `${e.match.vols.A - v0.A} pour A, ${voleur.stats.vols - v0.s} au joueur, en ${sur} essais`);
+}
+
 /* ---------- le lot 2 (2 nov. 2026) : que ça joue comme du hockey, pas comme dix joueurs qui courent ---------- */
 /* Une glace de match mise en scène : le coup d'envoi placé, puis tout le monde loin, A attaque vers les +x. */
 {
@@ -1468,6 +1508,74 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   exiger('… et le harpon qui doit passer par son corps réussit moins (le dos tourné au poursuivant) que de face', dos / N < 0.6 * face / N && face / N > 0.3, `${dos} harpons réussis sur ${N} dans son dos, ${face} sur ${N} de face (× ${PROTEGE.harpon})`);
 }
 {
+  // LE PETIT HARPON (JP, 22 déc. 2026 : *harponnage automatique en une main, sans trop abuser* ; « Un petit harpon seul ») :
+  // toi, sans toucher à un bouton, le porteur adverse qui passe devant toi, sa rondelle dans ton couloir de harpon, lancé à
+  // 6 m/s en travers (il ne protège pas). Le même passage, ton bouton harpon pressé : le vrai coup.
+  const N = 300;
+  const passe = (graine, { bouton = false, feinte = false, dos = false } = {}) => {
+    const e = glaceVide(graine), [toi, plot] = e.patineurs;
+    Object.assign(toi, { x: 0, y: 0, vx: dos ? 7 : 0, vy: 0, cap: 0 });
+    plot.p = parametresDuPatineur({}); plot.lat = plot.p.main * BATON.cote;
+    Object.assign(plot, { x: 1.2, y: 0, cap: dos ? 0 : Math.PI / 2, vx: dos ? 6 : 0, vy: dos ? 0 : 6, poste0: null });
+    const lm = lame(plot); plot.x += 1.2 - lm.x; plot.y -= lm.y;
+    Object.assign(e.rondelle, { x: 1.2, y: 0, vx: plot.vx, vy: plot.vy, porteur: 'plot' });
+    if (feinte) { plot.feinte = FEINTE.duree; plot.feinteCote = 1; }
+    const v0 = Math.hypot(toi.vx, toi.vy);
+    const ev = [...avancer(e, { toi: { x: dos ? 1 : 0, y: 0, tir: bouton } }, DT)];
+    const v1 = Math.hypot(toi.vx, toi.vy), fige = toi.fige > 0, repos = toi.harponRepos, premier = ev.filter(x => x.type === 'harpon' && x.main === 1).length;
+    ev.push(...jouer(e, { toi: { x: dos ? 1 : 0, y: 0 } }, 1.5));
+    const petits = ev.filter(x => x.type === 'harpon' && x.main === 1 && x.qui === 'toi');
+    return { petits, premier, ok: bouton ? ev.some(x => x.type === 'harpon' && !x.main && x.qui === 'toi') : petits.some(x => x.ok), ev, fige, v0, v1, repos, plot };
+  };
+  let petit = 0, bouton = 0, essais = 0, plusDUn = 0, figes = 0, ralenti = 0, repos = 0, avecBouton = 0, feintes = 0, feinteRate = 0, chutes = 0, fautes = 0;
+  for (let i = 0; i < N; i++) {
+    const a = passe(`petit-${i}`), b = passe(`petit-${i}`, { bouton: true }), c = passe(`petit-feinte-${i}`, { feinte: true }), d = passe(`petit-dos-${i}`, { dos: true });
+    if (a.ok) petit++; if (b.ok) bouton++;
+    if (a.petits.length) essais++; if (a.petits.length > 1) plusDUn++;
+    if (a.fige) figes++; if (a.repos > 0) repos++;
+    if (b.premier) avecBouton++;   // à l'image du bouton ; s'il a raté, le petit peut revenir ensuite (il ne prend pas son repos)
+    if (c.petits.length) { feintes++; if (c.petits.every(x => !x.ok && x.mordu) && !c.fige) feinteRate++; }
+    if (d.v1 < d.v0 - 0.5) ralenti++;
+    if (d.plot.auSol > 0 || d.ev.some(x => x.type === 'punition' || x.type === 'tirpunition')) chutes++;
+    if (a.ev.some(x => x.type === 'punition')) fautes++;
+  }
+  exiger('le petit harpon : sans bouton, le porteur adverse qui passe devant toi, ton bâton y va de lui-même, une fois aux deux secondes', essais === N && plusDUn === 0, `${essais} passages sur ${N} tentés, ${plusDUn} plus d'une fois en 1,5 s`);
+  borne('… il prend la rondelle moins que le bouton : la part de ce que le bouton réussit sur le même passage', petit / Math.max(1, bouton), PETIT_HARPON.chance * 0.6, PETIT_HARPON.chance * 1.4, ` (${petit} contre ${bouton} sur ${N})`);
+  exiger('… sans te figer, sans te ralentir, sans prendre le repos du bouton, et ton bouton passe devant lui', figes === 0 && ralenti === 0 && repos === 0 && avecBouton === 0, `${figes} figés, ${ralenti} ralentis, ${repos} reposes pris, ${avecBouton} petits harpons à l'image du bouton`);
+  exiger('… jamais de faute : par-derrière, sur un porteur lancé, ni trébuchement ni punition', chutes === 0 && fautes === 0, `${chutes} chutes ou punitions sur ${N} par-derrière`);
+  exiger('… et le porteur qui feinte le fait rater, sans te figer', feintes === N && feinteRate === N, `${feinteRate} ratés sur ${feintes} feintés`);
+  // EN MATCH, il compte dans la ligne « Rondelles volées » du sommaire, et à part (`volsPetit`)
+  {
+    const e = nouveauMatch({ graine: 'petit-vol', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+    jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), B = surGlace(e, 'B');
+    for (const q of [...A, ...B]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
+    const moi = e.patineurs.find(q => q.id === e.controles.A), porteur = B[0];
+    const v0 = { vols: e.match.vols.A, petit: (e.match.volsPetit || { A: 0 }).A };
+    let reussis = 0, essais = 0;
+    for (let i = 0; i < 300 && reussis < 3; i++) {
+      Object.assign(porteur, { x: 1.2, y: -6, cap: Math.PI / 2, vx: 0, vy: 6, auSol: 0, lachee: 0 });
+      porteur.lat = (porteur.p.main || -1) * BATON.cote;
+      const lm = lame(porteur); porteur.x += 1.2 - lm.x; porteur.y += -6 - lm.y;
+      Object.assign(e.rondelle, { x: 1.2, y: -6, z: 0, vx: 0, vy: 6, porteur: porteur.id, passeDe: null, passeVers: null });
+      Object.assign(moi, { x: 0, y: -6, cap: 0, vx: 0, vy: 0, petitRepos: 0, harpon: 0, elan: 0, auSol: 0, fige: 0 });
+      const ev = avancer(e, { [moi.id]: { x: 0, y: 0 } }, DT);
+      for (const x of ev) if (x.type === 'harpon' && x.main === 1 && x.qui === moi.id) { essais++; if (x.ok) reussis++; }
+    }
+    const vols = e.match.vols.A - v0.vols, petits = e.match.volsPetit.A - v0.petit;
+    exiger('… en match, ses rondelles volées comptent au sommaire, avec celles du bouton, et à part', reussis === 3 && vols === 3 && petits === 3, `${reussis} réussis en ${essais} essais ; au sommaire ${vols}, à part ${petits}`);
+  }
+  // L'IA n'en a pas : le plot, collé devant toi qui portes la rondelle, ne la prend jamais de lui-même
+  let ia = 0;
+  for (let i = 0; i < 40; i++) {
+    const { e, plot } = tonPorteur(`petit-ia-${i}`, 0);
+    Object.assign(plot, { x: 1.4, y: 0.2, cap: Math.PI, vx: 0, vy: 0, poste0: null });
+    const ev = jouer(e, { toi: { x: 0, y: 0 }, plot: { x: 0, y: 0 } }, 2);
+    if (ev.some(x => x.type === 'harpon' && x.main)) ia++;
+  }
+  exiger('… seul le joueur que tient un humain en a un : l\'autre, même dans tes entrées, jamais', ia === 0, `${ia} sur 40`);
+}
+{
   // L'IA PROTÈGE DANS LE COIN : pressé, sans passe, elle tourne le dos au poursuivant et file lentement le long de la bande.
   const e = enScene('coin', null, -18);
   const A = surGlace(e, 'A'), B = surGlace(e, 'B'), porteur = A.find(s => s.poste === 'AD');
@@ -1693,6 +1801,117 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   const trois = avants() === E.lignes.F[2].slice().sort().join(',') && e.mej && e.mej.reste > MEJ.chute - 0.1;
   exiger('choisir son trio : à l\'arrêt de jeu, Y, et le trio choisi est celui qui joue, même à 40 jambes', deux, `le trio 2 sur la glace : ${deux ? 'oui' : 'non'}`);
   exiger('… encore Y pendant la mise en jeu : le trio suivant saute sur la glace, la mise en jeu se replace', trois, `le trio 3 : ${trois ? 'oui' : 'non'}`);
+}
+{
+  // UN TOUCHER, UN TRIO, MÊME TENU (22 déc. 2026) : l'écran adresse tes boutons à celui que tu tenais au début de l'image ; le
+  // trio changé, le nouveau centre n'avait pas d'entrée au deuxième pas, et chaque image passait au trio suivant.
+  const DEUX_PAS = 1 / 60;
+  const ouvrir = () => {
+    const e = nouveauMatch({ graine: 'un trio', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA }), ev = [];
+    // une image comme js/sur-glace.js `entrees` : Y est le trio à l'arrêt et à la mise en jeu, sinon la feinte, le patin ou le changement
+    const image = (y, plus = {}) => {
+      const ctl = e.controles.A, R = e.rondelle, porte = R.porteur === ctl, arret = !!(e.arret || e.mej), s = e.patineurs.find(p => p.id === ctl);
+      const pied = y && !porte && !arret && !!s && dansLesPatins(e, s);
+      const l = avancer(e, ctl ? { [ctl]: { x: 0, y: 0, ligne: y && arret, feinte: y && porte && !arret, pied, changer: y && !porte && !arret && !pied, ...plus } } : {}, DEUX_PAS);
+      ev.push(...l); return l;
+    };
+    for (let k = 0; k < 600 && !e.mej; k++) image(false);
+    ev.length = 0;
+    return { e, ev, image };
+  };
+  const trios = ev => ev.filter(v => v.type === 'trio').length;
+  for (const [ms, n] of [[80, 5], [400, 24]]) {
+    const { ev, image } = ouvrir();
+    for (let k = 0; k < n; k++) image(true);
+    const un = trios(ev);
+    image(false); for (let k = 0; k < n; k++) image(true);
+    exiger(`à la mise en jeu, Y tenu ${ms} ms : un seul trio ; relâché puis repesé, encore un`, un === 1 && trios(ev) === 2, `${un}, puis ${trios(ev) - un}`);
+  }
+  // tenu jusqu'en jeu : ni changement demandé, ni feinte, ni coup de patin, qu'importe où tombe la rondelle ; relâché puis repesé, il agit
+  const { e, ev, image } = ouvrir();
+  while (e.mej && ev.length < 999) image(true);
+  const aMoi = v => (v.type === 'changement' && v.demande) || ((v.type === 'feinte' || v.type === 'botte') && v.qui.startsWith('A'));
+  let gestes = 0, feintes = 0;
+  for (let k = 0; k < 90 && !e.arret; k++) { gestes += image(true).filter(aMoi).length; feintes += surGlace(e, 'A').filter(s => s.feinte > 0).length; }
+  exiger('Y tenu de la mise en jeu jusqu\'en jeu : un seul trio, puis rien', trios(ev) === 1 && !gestes && !feintes, `${trios(ev)} trio(s), ${gestes} geste(s), ${feintes} image(s) de feinte`);
+  let k = 0; image(false); while (k++ < 600 && (e.arret || e.mej || e.rondelle.porteur === e.controles.A || dansLesPatins(e, e.patineurs.find(p => p.id === e.controles.A)))) image(false);
+  const l = image(true);
+  exiger('… relâché puis repesé en jeu, il change de joueur', l.some(v => v.type === 'changement' && v.demande), l.map(v => v.type).join(' ') || 'rien');
+}
+{
+  // LE BOUTON DÉJÀ TENU NE FAIT RIEN (JP, 22 déc. 2026) : ton joueur change, le jeu s'arrête ou repart, il attend d'être relâché.
+  const ouvrir = graine => {
+    const e = nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA }), ev = [];
+    // une image comme js/sur-glace.js `entrees` : deux pas, tes boutons à celui que tu tiens au début, aucune entrée sans joueur
+    const image = (b = {}, n = 1) => {
+      const debut = ev.length;
+      for (let k = 0; k < n; k++) {
+        const ctl = e.controles.A, porte = e.rondelle.porteur === ctl, arret = !!(e.arret || e.mej), s = e.patineurs.find(p => p.id === ctl);
+        const pied = !!b.y && !porte && !arret && !!s && dansLesPatins(e, s);
+        ev.push(...avancer(e, ctl ? { [ctl]: { x: 0, y: 0, passe: !!b.passe, tir: !!b.tir, echec: !!b.echec && !porte, ligne: !!b.y && arret, feinte: !!b.y && porte, pied, changer: !!b.y && !porte && !arret && !pied } } : {}, 1 / 60));
+      }
+      return ev.slice(debut);
+    };
+    return { e, ev, image };
+  };
+  const compte = (l, type) => l.filter(v => v.type === type && (v.equipe === 'A' || String(v.qui || '').startsWith('A'))).length;
+  const demandes = l => l.filter(v => v.type === 'changement' && v.demande).length;
+  // la mise en jeu, la passe pesée juste avant la chute et encore tenue : perdue, puis gagnée
+  const auPoint = (graine, mej) => {
+    const o = ouvrir(graine); while (!o.e.mej) o.image();
+    o.e.patineurs.find(s => s.id === o.e.mej.centres.A).p.mej = mej;
+    while (o.e.mej.reste > 0.05) o.image();
+    while (o.e.mej) o.image({ passe: true });
+    return o;
+  };
+  {
+    const { e, ev, image } = auPoint('tenu-perdue', -20), avant = ev.find(v => v.type === 'mej');
+    image({ passe: true }, 24); const l = ev.slice(ev.indexOf(avant));   // dès le pas de la chute
+    image(); const l2 = e.rondelle.porteur === e.controles.A ? null : image({ passe: true }, 2);
+    exiger('la passe tenue quand la rondelle tombe, la mise en jeu perdue : tu gardes ton joueur ; relâchée puis repesée, elle en change', avant.equipe === 'B' && demandes(l) === 0 && !!l2 && demandes(l2) === 1, `${demandes(l)} changement(s) demandé(s), puis ${l2 ? demandes(l2) : 'la rondelle est à toi'}`);
+  }
+  {
+    const { e, ev, image } = auPoint('tenu-gagnee', 20), avant = ev.find(v => v.type === 'mej');
+    let k = 0; while (k++ < 90 && !(e.rondelle.porteur && e.rondelle.porteur === e.controles.A)) image({ passe: true });
+    const aToi = e.rondelle.porteur === e.controles.A && !demandes(ev.slice(ev.indexOf(avant))); image(); const l = image({ passe: true }, 2);
+    exiger('… gagnée : elle va au coéquipier, que tu joues ; relâchée puis repesée, il passe', avant.equipe === 'A' && aToi && compte(l, 'passe') === 1, `${avant.equipe}, à toi : ${aToi}, ${compte(l, 'passe')} passe(s)`);
+  }
+  // en jeu, loin de tout : le bouton tenu, puis ton joueur changé
+  for (const [bouton, nom, geste] of [['echec', 'Échec', s => s.elan > 0], ['tir', 'Tir', s => s.harponT != null]]) {
+    const { e, image } = ouvrir(`tenu-${bouton}`); while (!e.mej) image(); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), B = surGlace(e, 'B'), a = e.equipes.A.attaque;
+    A.forEach((s, i) => Object.assign(s, { x: -a * (8 + 2 * i), y: -8 + 4 * i })); B.forEach((s, i) => Object.assign(s, { x: a * 20, y: -8 + 4 * i }));
+    Object.assign(e.rondelle, { x: a * 21, y: -8, vx: 0, vy: 0, porteur: B[0].id }); e.controles.A = A[0].id;
+    image(); image({ [bouton]: true }, 3); const premier = geste(A[0]);
+    image({ [bouton]: true, y: true }); const neuf = e.patineurs.find(s => s.id === e.controles.A);
+    let parti = false; for (let k = 0; k < 20; k++) { image({ [bouton]: true }); parti ||= geste(neuf); }
+    image(); image({ [bouton]: true });
+    exiger(`${nom} tenu quand ton joueur change : le nouveau ne part pas ; relâché puis repesé, il part`, premier && neuf !== A[0] && !parti && geste(neuf), `le premier ${premier ? 'parti' : 'non'}, le nouveau ${parti ? 'parti aussi' : 'non'}, repesé ${geste(neuf) ? 'parti' : 'non'}`);
+  }
+  // le même joueur, sans arrêt : le tir qui se charge part au relâchement
+  {
+    const { e, image } = ouvrir('tenu-charge'); while (!e.mej) image(); e.mej = null; e.enJeu = true;
+    const A = surGlace(e, 'A'), a = e.equipes.A.attaque;
+    surGlace(e, 'B').forEach((s, i) => Object.assign(s, { x: -a * 20, y: -8 + 4 * i })); Object.assign(A[0], { x: a * 15, y: 0, cap: a > 0 ? 0 : Math.PI });
+    Object.assign(e.rondelle, { x: a * 16, y: 0, vx: 0, vy: 0, porteur: A[0].id }); e.controles.A = A[0].id;
+    const l = image({ tir: true }, 18), charge = A[0].charge; const t = image().find(v => v.type === 'tir');
+    exiger('… le même joueur garde son action : le tir qui se charge part au relâchement', !compte(l, 'tir') && charge > 0.2 && !!t && t.qui === A[0].id, `charge ${charge.toFixed(2)} s, ${t ? 'parti' : 'rien'}`);
+  }
+  // après le sifflet : ton joueur bouscule, puni ; Échec encore tenu, celui que tu reçois ne frappe pas
+  const siffler = o => { while (!o.e.mej) o.image(); o.e.mej = null; o.e.enJeu = true; o.image(); o.e.rondelle.porteur = null; o.e.arret = { genre: 'gel', reste: 1.2, point: { x: POINT.x, y: POINT.y } }; };
+  {
+    const o = ouvrir('tenu-rudesse'), { e, image } = o; siffler(o); image();
+    const s = e.patineurs.find(p => p.id === e.controles.A), q = surGlace(e, 'B')[0]; Object.assign(q, { x: s.x + 1, y: s.y, auSol: 0 });
+    const l = image({ echec: true }), elans = []; const encore = () => { const toi = e.controles.A, x = image({ echec: true }); l.push(...x); elans.push(...x.filter(v => v.type === 'elan' && (v.qui === toi || v.qui === e.controles.A))); };
+    while (e.arret || e.mej) encore(); for (let k = 0; k < 20; k++) encore();
+    exiger('Échec tenu après le sifflet : une seule punition, et ton nouveau joueur ne s\'élance pas à la reprise', compte(l, 'punition') === 1 && !elans.length, `${compte(l, 'punition')} punition(s), ${elans.length} élan(s) de ton joueur`);
+  }
+  {
+    const o = ouvrir('tenu-trio'), { e, image } = o; while (!e.mej) image(); e.mej = null; e.enJeu = true;
+    image({ y: true }, 2); e.arret = { genre: 'gel', reste: 1.2, point: { x: POINT.x, y: POINT.y } };
+    const l = image({ y: true }, 12); image(); const l2 = image({ y: true }, 3);
+    exiger('Changer tenu au sifflet : aucun trio choisi ; relâché puis repesé, un seul', compte(l, 'trio') === 0 && compte(l2, 'trio') === 1, `${compte(l, 'trio')}, puis ${compte(l2, 'trio')}`);
+  }
 }
 {
   // LE CHANGEMENT À LA VOLÉE : les trois avants de A à 45 jambes, un trio frais au banc, la rondelle à leur défenseur

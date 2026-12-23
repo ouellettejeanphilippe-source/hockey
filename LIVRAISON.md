@@ -14,9 +14,14 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 ## Les réponses de JP du 22 déc. 2026, sur carte (après la revue jouée du Rogue à cartes)
 
 - [x] **Finir la saison** (4.280.0 ; JP : *comme « Simuler » chaque soir*) : les séries hors d'atteinte, une ligne du proprio en tête de Ce soir mène au saut ; chaque soir qui reste se joue comme le bouton qui ne prend rien, le proprio compte, les jetons s'accumulent, les affiches posées se jouent — js/run.js `seriesPerdues`, `pasDuSaut`, `finirLaSaison` ; `check_finir`, `essai_finir`.
+- [x] **Le juge de la saison, une graine par processus** (4.334.0) : 0:32 + 32:64 rend exactement 0:64 — scripts/mesure_run.mjs ; son contrôle « Une graine, un processus neuf ».
+- [x] **La main qui ne se bloque plus** (4.322.0 ; JP : *cette règle*, la règle A, à condition de trouver d'abord pourquoi les Coupes tombent) : au coup d'envoi, chaque moment sans carte dans ton paquet en reçoit une ; à un arrêt sans carte jouable, la pige ciblée. 34 % → 5 % d'arrêts sans carte jouable ; leur robot en profite aussi (64 % → 37 % en séries), et les Coupes du malin passent de 13,5 à 8,8 sur 64 à 256 graines (intervalle à 95 % : 6,4 à 11,8), dans la borne — js/combat.js ; `mesure_main_bloquee`, `mesure_main_series`, `check_cible`.
+- [ ] **Le petit marché après un gros match gagné** (JP, 21 déc.) : le devis d'abord, avec la mesure de l'économie des jetons et l'écran à 390 × 844.
+- [x] **Une fiche par joueur-saison** (4.333.0) : un joueur signé ne compte plus deux fois dans sa saison ; une deuxième run dans la même page se joue comme une run neuve — js/sim.js `registerHiddenRatings`, js/niveaux.js ; scripts/check_saison_unique.mjs.
 - [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
 - [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
 - [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
+- [ ] **Sur glace, le dessin lisse des joueurs, en essai** (4.305.0, corrigé en 4.315.0, plus d'images en 4.317.0 ; JP : *Essaie b*, puis *Fusionne, puis corrige*) : le réglage aux commandes de la pause, Pixels d'office — js/glace-lisse.js ; `check_glace_lisse`. JP l'essaie au téléphone, puis tranche : le garder, le mettre d'office (il faudra alors un gardien et un arbitre lisses), ou l'enlever.
 
 ## L'audit des modes (19 déc. 2026) · ce qui se corrige sans demander (JP : *Pars pour tout, ask user si questions*)
 
@@ -29,11 +34,20 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 - [x] `check_metiers` et `mesure_main` : deux juges à graine fixe ; JP (19 déc., (A)) : sur plusieurs runs, aux mêmes bornes (#586).
 - [x] **La fin dit ce que la run vient d'acheter** (4.129.0 ; JP, 19 déc. : la force des cartes repart à zéro, le Contrôle reste) : les joueurs neufs au cartable, la marche du Contrôle que tes médailles approchent, et de combien une saison est ratée, dans les deux Rogues — `prochaineMarche`, `R.fin.retard` ; `check_meta`, `check_run`.
 
+## V40, la bêta devient La saison (JP, 22 déc. 2026 ; docs/refonte-v40-bascule.md)
+
+- [x] **Tranche 1, le CI mesure la bêta** (4.298.0) : le travail `rogue-beta`, `BETA=1 GRAINES=64 FILS=4 mesure_run`, aux bornes d'aujourd'hui, hors des needs de `verifier` et de `fusionner` : lisible, non bloquant.
+- [ ] Tranches 2 à 4 : quand JP aura tranché les Coupes et les galons.
+
 ## La revue jouée du Rogue à cartes (21 déc. 2026)
 
 - [x] **Les bogues** : un seul chiffre au repêchage, la phase de l'arrêt qui ne prend plus les mots de La mise en jeu, le titre des tirs de barrage, « TOI », les invites vraies, le rang d'une victoire, les textes, la cédule, le nombre de cartes d'une pochette — `check_revue_jouee` (13 rouges sur `main`).
 - [x] **Dire vrai et dire plus** : le cran de la ligue, « part 91 % · but 1 sur 6 », « simulée » et ta fiche aux cartes, le rang à la cédule, le bouton des premiers matchs, le carton de fin, les trois moments dans les règles — `check_dire_plus`, `check_chance_dite`.
 - [x] **Les mesures pour JP** (`mesure_revue_jouee`) : 34 % des arrêts sans carte jouable, et la règle à l'essai les monte à 41 % ; « Ta chance » des cinq premiers soirs, 50 % en run 1, 43 % en run 2.
+
+## La run 2 : garder le handicap, rendre le choix (JP, 22 déc. 2026, sur carte)
+
+- [x] **Chaque tour du repêchage offre au moins deux joueurs que tu peux payer** ((4.297.0)) : la roulette veut deux joueurs sous le budget du tour (`RUN.REPECHAGE.CHOIX`) ; à la run 2, 33 % → 100 % des tours, « Ta chance » reste sous celle de la run 1 (44 % contre 51 %) — `check_repechage_choix`.
 
 ## Sur glace, les menus d'avant, de pendant et d'après (JP, 19 déc. : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un vrai menu avant, pendant et après match*)
 
@@ -55,9 +69,23 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 
 - [x] **La foule** (4.301.0) : aux couleurs des locaux, une poche de visiteurs, debout, figée ou tendue selon le match, les serviettes en séries, les flashs des photos — js/glace-foule.js, `check_foule`, `essai_glace_ecran`.
 - [x] **Trois maquettes d'un habillage télé** (docs/glace-immersion.md) : JP prend le tableau de A et les menus de C, plus carrés ; la planche finale est faite, avec la vraie carte du joueur.
-- [ ] **Le tableau et le but** : les écussons au tableau, le bandeau du but (visage, nom, total, passeurs), les casquettes au tour du chapeau d'un local.
-- [ ] **La télé** : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés aux arrêts.
+- [x] **Les cartes sans numéro** (4.326.0) : le « Nº » inventé est parti du recto et du verso, la saison reste seule ; `check_css`.
+- [x] **Le tableau et le but** (4.307.0) : une rangée par club, son écusson ; au but, l'image recule et montre la vraie carte du marqueur, son total, ses passeurs, le pointage ; la reprise plus courte ; les casquettes au tour du chapeau d'un local — js/glace-tele.js, `check_tele`, `essai_glace_but`.
+- [x] **Les écussons non écrasés** (4.322.0) : celui du chandail, tassé du tiers en largeur, garde ses proportions ; celui du centre était juste — `scripts/essai_glace_ecussons.mjs`. À JP : le cercle du centre, tassé par la perspective, on le garde ?
+- [x] **Les joueurs plus gros sur la patinoire** (4.323.0) : dessinés 25 % plus gros, en Pixels et en Lisse, la glace et le jeu inchangés ; le gardien garde sa taille, sinon il aurait l'air de boucher tout le filet — `scripts/essai_glace_grosseur.mjs`. À JP : la planche (+15, +25, +40 %), docs/captures/glace-joueurs-gros/.
+- [x] **Le tableau et le but** (4.307.0) : une rangée par club, son écusson ; au but, l'image recule et montre la vraie carte du marqueur, son total, ses passeurs, le pointage ; la reprise plus courte ; les casquettes au tour du chapeau d'un local — js/glace-tele.js, `check_tele`, `essai_glace_but`. Corrigé en 4.310.0 : le toucher qui passe la carte ne met plus le match en pause, les noms longs tiennent.
+- [x] **Le travail d'une image** (4.321.0) : en Pixels, 217 rectangles au lieu de 1 159 debout, presque plus de canevas fabriqué en plein jeu, la carte du but prête sous la glace — js/sur-glace.js, `essai_glace_travail`.
+- [x] **La télé** (4.327.0) : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés et leur réglage — js/glace-encadres.js, js/glace-tele.js ; `check_encadres`, `essai_glace_encadres`. JP les juge au téléphone.
+- [ ] **La télé** : la présentation d'avant-match, le balayage à l'écusson, la reprise habillée, les encadrés (au but refusé et à la fin d'une période seulement : les autres arrêts durent 1,2 s).
 - [ ] **Les écrans autour** (avant-match, entracte, pause, sommaire), après #657.
+- [ ] Un défaut de la carte, dans tout le jeu : « Van Boxmeer » s'y coupe en « John Van / BOXMEER » (`cartonDe`, js/repechage.js, prend le dernier mot pour le nom de famille).
+
+## Refonte · V38, Sur table : le fil du tournoi (JP, 19 déc. : *Habileté, blessure, etc*)
+
+- [x] **Le devis court et ses mesures** : docs/refonte-v38-sur-table-le-fil.md ; neuf variantes sur les mêmes 100 tournois (prototypes/sur-table-fil/) : aucune boule de neige mesurable, la blessure dure fait tomber les buts sous la cible.
+- [x] **JP a tranché** (19 déc., sur carte) : une 2e habileté ; 1 sur 12, 1 match, selon les matchs joués par le joueur ; pas de cachot reporté ; les mêmes règles pour les six clubs ; la mort d'un joueur (une blessure sur 72).
+- [x] **Le fil codé** (repris de `claude/v38-fil-code` sur main à jour, #655, `check_fil`) : le moteur, le tournoi, la sauvegarde ; l'étoile sur la tuile, « gagnée », « Solide » ou « Fragile » sur la fiche, les absents au banc, l'infirmerie aux clubs. En brouillon : JP l'essaie.
+- [x] **Une récompense parmi trois** (JP, 21 déc., sur carte ; #655, 4.333.0) : après chaque match, ★ la 2e habileté de ton meilleur du match (gagné ou perdu), ✚ guérir un blessé, ⇄ le meilleur réserviste du club que tu viens d'affronter ; l'ordinateur choisit par une règle fixe ; la 2e habileté ne vient plus d'office. Un vrai choix à 99 % des moments en Éclair, 34 % des récompenses aux deux clubs les plus forts (`check_fil`, `smoke_table`). Deux bogues du fil corrigés (`alignementSans`).
 
 ## Refonte · V37, Sur table au tour d'équipe (JP, 18 déc. : *le mode sur table, [faut que ça feel] comme une version plus simple de blood bowl*)
 
@@ -77,6 +105,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
   - [x] **La pièce reste ouverte** : patiner une autre pièce ne ferme plus la première, un geste d'action d'une autre la ferme ; la tuile, la ligne, les règles suivent ; l'IA ne joue pas autrement — `check_tour`, `essai_tour`.
   - [ ] **Éclair par défaut au tournoi**, Complet au choix et gardé ; le classement, les séries et le fil tiennent ; la durée d'un Éclair en touchers.
   - [ ] **Les lancers : trois réglages, 14 tours gardés** ; remesuré par niveau, Recrue comprise, et avec un robot côté humain.
+  - [x] **Une période plus longue en Éclair : 24 tours** (JP, 22 déc., sur carte ; 4.332.0) : la longueur appartient au match (14 en Complet), le tournoi la garde, un tournoi d'avant finit à 14 ; la Recrue ne lance jamais dans 8,5 % des matchs au lieu de 24 %, mais moins de 3 fois dans un sur deux - `check_longueur`.
   - [ ] **Une récompense parmi trois entre deux matchs** (le fil V38 repris de `claude/v38-fil-code`) : la maquette de l'écran du choix et ce que fait l'adversaire, d'abord.
 
 ## Refonte · V36, la banque de cartes (JP, 18 déc. : *revoir la database de cartes pour le rogue et faire que la loop soit plus le fun et logique*)

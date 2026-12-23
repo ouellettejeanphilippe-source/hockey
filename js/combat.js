@@ -49,7 +49,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // MARGE_ROBOT : le robot qui lit ne joue une chance que si son tireur vaut au moins la cote du gardien moins cette marge.
-  Q_JEU: 1, VOL_P: 0.5, BUDGET: 2, MAIN_DEPART: 4, MAIN_MAX: 7, TOURNER: 1, TOURNER_ROBOT: 3, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8, LIT_OFFICE: 0.3,
+  Q_JEU: 1, VOL_P: 0.5, BUDGET: 2, MAIN_DEPART: 4, MAIN_MAX: 7, COUVRIR: true, PIGE_CIBLEE: true, TOURNER: 1, TOURNER_ROBOT: 3, REGLE_ECART: 3, POUSSER: 3, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2, MARGE_ROBOT: 3, RESERVE_ROBOT: 30, LIT_CLASSE: 0.8, LIT_OFFICE: 0.3,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -509,6 +509,54 @@ function pigerLArret(M, c) {
 }
 
 /*
+ * LA MAIN QUI NE SE BLOQUE PLUS (JP, 22 déc. 2026, sur carte : la règle A ; elle remplace celle du 21 déc., « les cartes hors moment
+ * retournent sous le paquet, sauf deux », que la mesure a contredite : 34 % d'arrêts sans carte jouable, 43 % avec elle). Le plafond
+ * était le paquet : à 16 % des arrêts, aucune de ses cartes ne s'y jouait (Après ton but, le Coup, Tenir la dernière minute, la
+ * Prolongation). Deux gestes, pour les deux clubs ; le budget et la main à sept ne changent pas. Mesuré (scripts/mesure_main_bloquee.mjs,
+ * 190 matchs) : 5 % d'arrêts sans carte jouable, deux cartes ou plus jouables à 35 % des arrêts (38 % avant), 12,4 cartes jouées par match.
+ *
+ *   COUVRIR      au coup d'envoi, chaque moment de hockey dont ton paquet n'a aucune carte en reçoit une, pour ce match : la générale
+ *                de la banque d'abord, qui revient au paquet et sans condition (`CARTE_DU_MOMENT`) ; environ trois par match.
+ *   PIGE_CIBLEE  à un arrêt où ta main n'a aucune carte jouable, tu piges la première carte de ta pioche, puis de ta défausse, qui s'y
+ *                joue ; ta main à sept, sa plus vieille carte qui ne se joue pas va à la défausse.
+ */
+const MOMENTS_DU_PAQUET = ['ouverture', 'mi', 'avantage', 'desavantage', 'reponse', 'clou', 'zone', 'tenir', 'garder', 'coup', 'finserree+', 'finserree-', 'derniere', 'prolongation', 'echappee'];
+const couvreLeMoment = (cle, g) => ((CARTES[cle] || {}).moments || []).some(m => m === g || m.replace(/[+-]$/, '') === g || (/[+-]$/.test(g) && m === g.slice(0, -1)));
+// La carte d'un moment : d'abord une qui revient au paquet (pas « une fois »), sans condition, sans badge à porter, la générale avant celle de club.
+const rangDuMoment = k => { const c = CARTES[k]; return (c.usage === 'unefois' ? 8 : 0) + (c.sorte === 'cond' ? 4 : 0) + (c.badges ? 2 : 0) + (c.etage === 'generale' ? 0 : c.etage === 'club' ? 1 : 3); };
+export const CARTE_DU_MOMENT = Object.fromEntries(MOMENTS_DU_PAQUET.map(g => [g, Object.keys(CARTES).filter(k => CARTES[k].sorte !== 'maudite' && couvreLeMoment(k, g)).sort((a, b) => rangDuMoment(a) - rangDuMoment(b))[0] || null]));
+function couvrirLesMoments(S, de) {
+  const tout = [...S.main, ...S.pioche, ...S.defausse];
+  MOMENTS_DU_PAQUET.forEach((g, i) => {
+    const cle = CARTE_DU_MOMENT[g];
+    if (!cle || tout.some(k => couvreLeMoment(k.cle, g))) return;
+    const k = { id: `${S.c}m${i}`, cle, duMatch: true };
+    tout.push(k); S.paquet.push(k);
+    S.pioche.splice(Math.floor(de() * (S.pioche.length + 1)), 0, k);
+  });
+}
+/* La pige ciblée : rend vrai si une carte est entrée en main (les options du club sont alors à refaire). */
+function pigerCeQuiSeJoue(M, x, c) {
+  const S = M[c];
+  if (x.m[c].options.some(o => o.sorte === 'carte')) return false;
+  for (const L of [S.pioche, S.defausse]) {
+    for (let i = L.length - 1; i >= 0; i--) {
+      const k = L[i];
+      S.main.push(k);
+      if (!construire(M, x, c).options.some(o => o.sorte === 'carte' && o.carte === k)) { S.main.pop(); continue; }
+      L.splice(i, 1);
+      if (REGLE.MAIN_MAX > 0 && S.main.length > REGLE.MAIN_MAX) {
+        const ici = new Set(construire(M, x, c).options.filter(o => o.sorte === 'carte').map(o => o.carte));
+        const j = S.main.findIndex(y => y !== k && !ici.has(y) && CARTES[y.cle].sorte !== 'maudite');
+        if (j >= 0) { S.defausse.push(S.main.splice(j, 1)[0]); S.cedees = (S.cedees || 0) + 1; }
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+/*
  * `local` : qui est à domicile (le dernier changement est à lui : le visiteur envoie d'abord). `soir` : la situation du match. `humain` : le côté joué à l'écran.
  * La run (V35, docs/refonte-v35-beta.md § 3.4) : `equipes` { A, B }, deux clubs déjà prêts (des copies : leurs jambes, leur infirmerie, leur filet
  * `_partant`, leurs pièces de banc dans `_effetMatch`), que rien ne remet à neuf ; `intentions` { cote: l'intention du duel } : aux gros matchs, la
@@ -581,6 +629,7 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
     if (ce) S.ceinture = { ...S.ceinture, ...ce };
   }
   for (const S of [A, B]) for (let k = 0; k < REGLE.MAIN_DEPART && S.pioche.length; k++) S.main.push(S.pioche.pop());
+  if (REGLE.COUVRIR) for (const S of [A, B]) couvrirLesMoments(S, generateur(`${graine}:moments:${S.c}`));
   // LE BUDGET D'UN CLUB (JP, 14 et 19 déc. 2026 : le budget monte dans la run) : la run le donne au club du joueur (`budgetDuQuart`, js/run.js) ; sinon REGLE.BUDGET.
   for (const S of [A, B]) S.budget = budgets && budgets[S.c] != null ? budgets[S.c] : REGLE.BUDGET;
   const M = { local, soir, humain, cartes, leger, intentions, brouillard: humain ? brouillard : null, intention: null, mortSubite, ereintant, elans: [], sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], attente: null, mi: {}, vus: {}, dyn: 0, dernierArret: -9, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
@@ -856,13 +905,19 @@ const effet = (M, cible, k, minutes, nom, unite = null) => M.effets.push(unite ?
  * AVANCER : joue jusqu'au prochain moment de `M.humain` (rend { moment }) ou jusqu'à la fin (rend { fini }).
  * `choix` : la clé de l'option prise au moment en attente. Les moments de l'autre côté se jouent sans arrêter.
  */
+/*
+ * UNE PORTE DE MESURE (22 déc. 2026, la main qui se bloque) : vide dans le jeu, un harnais y pose une règle à l'essai sans toucher au
+ * moteur. `arret(M, x, refaire)` : à chaque arrêt, après la pige et avant les choix (`refaire(c)` reconstruit les options d'un club) ;
+ * `apres(M, x)` : l'arrêt joué. Les deux tournent dans le hasard isolé de l'arrêt. Vide, rien ne change (`check_empreinte`).
+ */
+export const ESSAI = { arret: null, apres: null };
 export function avancer(M, choix = null) {
   const h = M.humain;
   if (M.attente) {
     if (choix == null) return { moment: M.attente.m[h], arret: M.attente };
     const x = M.attente; M.attente = null;
     // Sur la route tu choisis en premier : leur robot refait son choix en lisant la classe de ta carte, jamais la carte.
-    avecHasardIsole(`${M.graine}:c${M.arrets.length}`, () => appliquerLaPaire(M, x, { [h]: choix, [autre(h)]: h === M.local ? x.robot[autre(h)] : robotChoisit(M, x.m[autre(h)], MOTEUR.de, classesDuChoix(x.m[h], choix)) }));
+    avecHasardIsole(`${M.graine}:c${M.arrets.length}`, () => { appliquerLaPaire(M, x, { [h]: choix, [autre(h)]: h === M.local ? x.robot[autre(h)] : robotChoisit(M, x.m[autre(h)], MOTEUR.de, classesDuChoix(x.m[h], choix)) }); if (ESSAI.apres) ESSAI.apres(M, x); });
     M.file.shift();
   }
   for (;;) {
@@ -874,6 +929,8 @@ export function avancer(M, choix = null) {
         pigerLArret(M, 'A'); pigerLArret(M, 'B');
         x.phase = { A: phaseDeLArret(M, x, 'A'), B: phaseDeLArret(M, x, 'B') };
         x.m = { A: construire(M, x, 'A'), B: construire(M, x, 'B') };
+        if (REGLE.PIGE_CIBLEE) for (const c of ['A', 'B']) if (pigerCeQuiSeJoue(M, x, c)) x.m[c] = construire(M, x, c);
+        if (ESSAI.arret) ESSAI.arret(M, x, c => { x.m[c] = construire(M, x, c); });
         // LE DERNIER CHANGEMENT (V35, docs/refonte-v35-maths-a.md ; Stackelberg, 1934 : celui qui choisit en second voit le coup de l'autre).
         // Le visiteur choisit d'abord ; le club local lit la classe de ce qu'il joue (robot contre robot), ou voit leurs cartes (toi, chez toi).
         const v = autre(M.local), premier = h === v ? null : robotChoisit(M, x.m[v]);
@@ -881,7 +938,7 @@ export function avancer(M, choix = null) {
         montrerLeurChoix(M, x);
       });
       if (h) { M.attente = x; sceller(M); return { moment: x.m[h], arret: x }; }
-      avecHasardIsole(`${M.graine}:r${M.arrets.length}`, () => appliquerLaPaire(M, x, x.robot));
+      avecHasardIsole(`${M.graine}:r${M.arrets.length}`, () => { appliquerLaPaire(M, x, x.robot); if (ESSAI.apres) ESSAI.apres(M, x); });
       M.file.shift();
     }
     if (M.fini) { sceller(M); return { fini: true }; }

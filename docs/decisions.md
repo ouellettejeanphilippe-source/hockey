@@ -5401,6 +5401,20 @@ Un critique a joué Sur table à 390 × 844 (4.243.0 et 4.244.0 en ligne) ; ses 
 
 **4. Entre deux matchs : « Une récompense parmi trois ».** Après chaque match du tournoi, le joueur choisit UNE chose : la 2e habileté du joueur du match, guérir un blessé, ou un réserviste. *Revient sur* le devis du fil du tournoi (V38, #577), où la 2e habileté du joueur du match venait d'office ; elle devient l'une des trois offres. Les blessures du fil restent telles que décidées. L'écran du choix et ce que fait l'adversaire à l'ordinateur sont montrés à JP en maquette avant d'être codés.
 
+## Sur glace : la feinte bat le gardien, la visée assistée vise le côté qu'il ouvre jusqu'à 58° de travers (21-22 déc. 2026, JP : « Les échappées et shootout, c'est pas scorable »)
+
+**Ce que JP a dit (sur carte, le 21 déc.).** Quand ça ne rentre pas, il fait les trois : « je feinte d'un côté, je tire de l'autre », « je vise un coin », « je tire droit devant ». Il sait donc feinter, et rien ne passe. La cible : « Environ 1 sur 3 » pour un joueur qui s'y prend bien, en échappée comme en tir de barrage ; une bonne feinte bat le gardien, un tir droit rarement. Traduite pour un joueur « au pouce » (`scripts/mesure_pouce.mjs` : la direction voulue ±15°, 150 à 250 ms de réaction, 80 à 120 ms pour changer de direction, le tir lâché 50 à 150 ms en retard) : la feinte d'un côté puis le tir de l'autre de 30 à 40 %, le coin visé de 15 à 25 %, le tir droit devant sous 10 %, et un écart net entre un gardien faible et un fort.
+
+**La cause.** Le tir part où pointe le manche (`viseeAssistee` : penché de `VISEE.zone` ou plus en travers de la ligne du filet, le coin de ce côté), la lame aussi, et le gardien suit la lame en 0,06 s (`GARDIEN.reaction`). Un pouce met 0,35 à 0,6 s entre sa feinte et son tir : à `zone` 0,35 (20°), le manche encore penché du côté de la feinte visait le coin où le gardien venait de glisser. Au tir, 1,35 m de filet ouvert, 0,00 m du côté visé : 9 buts sur 100 contre un gardien moyen. Le robot de #631 réussissait parce qu'il jouait sans délai.
+
+**Ce qu'on fait** : `VISEE.zone` 0,35 → 0,85 (58°). Le manche penché de moins de 58° vise le côté que le gardien ouvre (`coteOuvert`, déjà là) ; le coin voulu se vise le manche franchement de côté. Rien d'autre ne change, ni la largeur du gardien (1 m, JP), ni sa vitesse, ni l'étalement du tir.
+
+**Écartés, mesurés au pouce (gardien moyen, la feinte en échappée ; tir de barrage)** : `GARDIEN.reaction` 0,15 s (11 ; 7 %, et le fonceur à 3,17 buts par match) ; `GARDIEN.poussee.duree` 0,6 ou 0,9 s (15 et 16 % ; 9 %, le gardien revient avant le tir) ; `VISEE.coin` 0,35 m (13 ; 6 %) ; `zone` 0,75 (30 ; 24 %, le tir de barrage court) ; `zone` 0,9 (45 ; 35 %, et le coin contre un fort à 4 %) ; `zone` 0,75 et `ouvert` 0,7 (29 ; 24 %, le tir droit devant à 10 %).
+
+**Mesuré, au pouce, 400 essais par case, mêmes graines, gardien faible · moyen · fort** : la feinte en échappée 14,5 · 9,0 · 2,8 % → **43,0 · 36,0 · 9,3 %** ; au tir de barrage 11,3 · 5,5 · 2,5 % → **29,0 · 27,8 · 8,0 %** ; le coin visé 24,0 · 18,8 · 10,0 % → 24,8 · 18,3 · 5,5 % (barrage 26,5 · 13,0 · 9,8 → 25,0 · 13,5 · 8,0) ; le tir droit devant 9,5 · 8,3 · 1,8 % → 8,5 · 6,3 · 1,3 %. En match (120 matchs de vrais clubs) : le fonceur 2,50 → 2,85 buts par match sur main, 2,59 → 2,70 sur #653 ; IA contre IA 2,38 → 2,58 par club ; les tirs de l'enclave 6 à 9 % au but, inchangés. `mesure_arcade` sur #653 (80 matchs) : le fonceur 3,40 → 3,40, le patient 1,10 → 1,55.
+
+**Pas réglé, à JP** : la hauteur du tir ne se choisit pas (aucun tir au-dessus de 0,85 m : elle vient de la charge, la visée ne choisit que gauche ou droite ; NHL 94 en a trois) ; un tir au coin sur cinq sort du cadre (le coin à 0,2 m du poteau, l'étalement 0,2 m).
+
 ## 22 déc. 2026 — Le texte réencodé de travers, réparé et jugé
 
 **Ce qui s'est passé.** Avec #649 (commit 0a48e4b9), la ligne `const VERSION` de `sw.js` et son historique ont été réécrits avec le français abîmé : 198 entrées sur 261 portaient « `├®` » pour « é », « `├á` » pour « à », « `┬½` » pour « « », 689 séquences en tout. La ligne 18 de `LIVRAISON.md` l'est aussi (8 séquences). Les deux `mesures.md` de `prototypes/glace-arcade` et `prototypes/glace-cameras` sont plus anciens : ils sont nés abîmés avec #596 (20 déc. 2026 ; 21 et 78 séquences). C'est de l'UTF-8 relu en **CP850**, la page de code de la console Windows en français : la sortie de `git` passée dans un tuyau PowerShell (`git show … | Set-Content`, `>`), puis réécrite.
@@ -5502,6 +5516,17 @@ Deux réponses de JP après la revue jouée de la bêta à cartes.
 
 **Le juge** suit maintenant aussi `import('…')` et `import '…'`. Il exige qu'aucun `import()` ne prenne un chemin calculé, et il garde la règle « aucun chemin mort dans `FICHIERS` ». Il est vert sur main (97 modules) et rouge sur #657 (`js/glace-lecons.js`), là où l'ancien était vert. `sw.js` ne change que de version.
 
+## Sur glace : le nom revient sur la glace, une seconde (22 déc. 2026, JP ; renverse en partie le 21 déc.)
+
+**JP, le 22 déc. :** *« Remettre le nom du porteur de rondelles et joueur actif et les badges »* ; sur carte, combien de temps : *« Une seconde »* (à la prise de la rondelle et quand tu changes de joueur) ; les noms de la barre du bas : *« On les garde aussi »*.
+
+**Ce que ça renverse.** Le 21 déc. (#648, commit d1ce45cb ; JP sur carte : *« dans la barre du bas »*), le nom du porteur avait quitté la glace pour la barre du bas : l'étiquette qui le suivait tombait sur ton curseur ou sur le gardien à l'instant d'un but. La barre du bas reste telle quelle. Le nom revient sur la glace, mais pas comme avant.
+
+**Ce qui est livré** (4.302.0). À la prise de la rondelle (les deux clubs, une passe reçue aussi), le nom de celui qui la prend, l'icône de son badge devant, `NOM` (1 200 ms) ; quand le joueur que tu diriges change (à la main, tout seul, au début d'une présence), la même étiquette ; à la même image que sa prise, une seule. **Le défaut qui l'avait fait retirer est écarté** : la place se choisit d'après la position du joueur sur la glace, pas d'après son dessin (un autre dessin des patineurs, comme « Lisse (essai) », ne la déplace pas) ; six places autour de lui, la première libre : jamais sur la rondelle, un filet, un gardien ni un curseur, jamais sur un autre nom, dans l'écran et hors de la colonne des boutons ; sans place libre, le nom attend l'image suivante. Il part au but et au coup de sifflet ; à l'arrêt, le changement de joueur attend la reprise du jeu. Rien d'autre en texte ne revient sur la glace.
+
+**Corrigé sur la revue de JP (22 déc., les captures de #671 : l'étiquette couvrait la tête du joueur nommé, ou presque tout un joueur près du filet).** « Au-dessus », c'est au-dessus du casque : la hauteur dessinée du joueur à l'échelle de la caméra (`DESSIN.tete`, 32 pixels de sprite au-dessus des patins ; une constante, pas le sprite, valable aussi pour le dessin Lisse). Le casque du joueur nommé est interdit comme le reste. Parmi les places permises, celle qui couvre le moins les autres joueurs ; couvrir un joueur reste permis en dernier recours, sinon le nom manquerait dans une mêlée. Mesuré (`essai_glace_nom`) : le casque couvert dans presque toutes les images avant (2 273 noms debout, 1 020 couché), jamais après ; un autre joueur couvert dans 58 % des images avec un nom debout et 86 % couché avant, 5 à 25 % debout et 27 à 28 % couché après, selon le match. La borne de 95 % des prises nommées ne bouge pas.
+
+**Les preuves.** scripts/essai_glace_nom.mjs (Chromium au doigt, debout à 390 × 844 et couché à 844 × 390, des matchs que personne ne tient) : rouge sur main (14 vérifications), vert après (19). Le juge de #648, scripts/essai_glace_ecran.mjs, disait « aucun nom écrit sur la glace » : ce seul point devient « rien d'écrit sur la glace sauf le nom d'une seconde et son badge » ; le reste ne bouge pas.
 ## Finir la saison, la bascule, le chapeau, la run 2 (22 déc. 2026, les réponses de JP sur carte)
 
 **Finir la saison : « Comme "Simuler" chaque soir ».** Le bouton ne paraît qu'une fois les séries hors d'atteinte, et alors chaque soir qui reste se joue comme si on touchait, soir après soir, le bouton qui ne prend rien. Hors d'atteinte (`seriesPerdues`, js/run.js) veut dire : seize clubs ont déjà plus de points que tout ce que ton club peut encore faire en gagnant chaque match qui lui reste. Les points d'un club ne descendent jamais, donc ce test ne se trompe pas dans ce sens. Une égalité ne compte pas, puisque le bris pourrait te sourire ; à la règle du pourcentage, chacun est lu sur ses 82 matchs. Ce que le saut fait, phase par phase (`pasDuSaut`) :
@@ -5528,6 +5553,28 @@ Les juges :
 
 **La run 2 : « Garder le handicap, rendre le choix ».** La run 2 reste plus dure, mais chaque tour de repêchage offre au moins deux joueurs que tu peux payer. On mesure d'abord, sur 32 graines, deux ou trois façons d'y arriver : la part des tours avec un vrai choix, « Ta chance » aux cinq premiers soirs (elle doit rester sous celle de la run 1) et les victoires.
 
+## Le CI mesure la bêta sans bloquer (22 déc. 2026, V40 tranche 1)
+
+Un travail `rogue-beta` (verifier.yml) mesure la bêta à cartes, comme `rogue-mesure` mesure La saison, aux mêmes bornes : aucune ne bouge. Trois ne tiennent pas, ou de justesse, en bêta : les Coupes, les galons, « ça explose ». Tant que JP ne les a pas tranchées, le travail reste hors des `needs` de `verifier` et de `fusionner`. Il est rouge et se lit, mais ne bloque personne. Il devient bloquant, dans les `needs` de `verifier`, le jour où ses bornes sont vertes. Écarté : le mettre dans `verifier` (tout le CI rougirait pour une question ouverte) ; marquer ses bornes « en attente » dans `mesure_run` (ce serait les desserrer).
+
+## La run 2 : garder le handicap, rendre le choix (22 déc. 2026, JP sur carte)
+
+**Le constat** (la revue jouée du Rogue à cartes, mesure b, 21 déc.) : à la run 2, le cartable de la run 1 s'impose à plein salaire, et le budget de chaque tour de repêchage tombe au plancher. Sur 32 graines du malin, 67 % des tours n'offraient qu'un joueur payable. JP : *garder le handicap, rendre le choix* ; chaque tour offre au moins deux joueurs que tu peux payer, et la run 2 reste plus dure.
+
+**Trois façons, mesurées sur 32 graines** (le malin en bêta, run 1 puis run 2 ; chaque variante jouée dans une copie jetable du jeu). « Vrai choix » : la part des tours avec au moins deux joueurs vraiment sous le budget du tour.
+
+| Façon | Vrai choix, run 2 | Au secours | Ta chance, 5 premiers soirs (run 1 → run 2) | Victoires, run 2 | Séries, run 2 |
+|---|---|---|---|---|---|
+| aujourd'hui | 33 % | 2 % | 50 → 43 % | 37,3 | 13 sur 32 |
+| A : le cartable garde 1,0 M$ par case qui reste (au lieu du plancher, 0,8) | 61 % | — | → 46 % | 38,0 | 15 |
+| A : 1,2 M$ | 51 % | — | → 48 % | 41,0 | 14 |
+| **B : la roulette veut deux joueurs payables** | **100 %** | 11 % | 51 → **44 %** | 35,8 | 13 |
+| C : l'étal de deux vestiaires | 51 % | — | 52 → 46 % | 36,5 | 10 |
+
+Le plancher relevé (A) ne garantit rien : le budget du tour reste au plancher, il ne fait qu'imposer d'autres joueurs du cartable. L'étal élargi (C) double les joueurs, pas les payables. **B s'impose** : chaque tour a son choix, et « Ta chance » reste sous celle de la run 1 (le handicap se garde). Le secours (les douze moins chers de la bande, quand quarante vestiaires n'ont pas deux payables) sert un tour sur neuf de la run 2, et offre lui aussi deux joueurs payables. B vaut aussi à la run 1 (88 → 100 %) : la règle de JP est celle du repêchage, pas d'une run.
+
+**Ce qui change :** `RUN.REPECHAGE.CHOIX` (2) ; `tirerLeVestiaire` (js/run.js) le lit. Le juge : `check_repechage_choix` (neuf, La saison et la bêta, run 1 puis run 2 : chaque tour offre deux joueurs payables ; rouge sur `main` avant : 8 tours sur 25 et 7 sur 18 à la run 2).
+
 ## Sur glace : l'immersion, la foule d'abord (22 déc. 2026, JP)
 
 **Ses demandes, telles quelles** : « ajouter plus d'éléments qui renforcent l'immersion, genre foule principalement couleur domicile, logos dans gameclock, visage et nom lors de but, effets télé, etc », puis « Interface plus télécast pour ce mode » : toute l'interface de Sur glace, d'un seul système graphique. **Ses choix, sur carte** : les effets télé sont la présentation d'avant-match, le balayage au logo, la reprise habillée et les encadrés aux arrêts ; la foule réagit, agite des serviettes en séries, lance des casquettes au tour du chapeau, prend des photos.
@@ -5548,3 +5595,328 @@ Les juges :
 **Notre lecture, pas ses mots** : « que ce soit la carte du joueur », donc la vraie carte du jeu là où A montrait une photo et un nom. Le tableau pendant le jeu est celui de A, tel quel. Les menus (avant-match, sommaire, entracte, pause) sont ceux de C, coins droits, écussons dans un carré, boutons et onglets en grille. Au but et à l'encadré, le mouvement de A (l'image recule, rien sur la glace), la carte, et l'habillage de C au carré. La planche : docs/captures/glace-habillage/final.png.
 
 **La carte** : `cartonDe` (js/repechage.js), le carton que partagent le vestiaire, la carte mini et la fiche, sans rien y changer. Elle ne porte aucune cote : la photo, le nom, la position, l'écusson, l'année et le ruban de sa vraie saison (Recrue, Étoile, Phénomène). Écartées : la rangée du vestiaire et la carte mini, qui ajoutent un salaire ; les fiches des cartes de Sur table, dont les nombres ne se jouent pas sur la glace. Édition de base pour tous : sur la glace, l'édition ne donne rien.
+
+## Sur glace : les boutons où tu les veux (22 déc. 2026, JP)
+
+JP : *boutons deplacables et peuvent changer d'action, redimensionnable*, avant les trois gestes dessinés du premier match.
+
+**Ce qui est livré** (4.309.0). Au doigt, aux boutons, l'écran « Placer les boutons » s'ouvre de Commandes à la pause et de l'avant-match (sous « Au doigt »), seulement sur un écran qu'on touche. Par-dessus le jeu figé, on glisse les quatre ronds (Passe, Tir, Échec, Changer) et l'anneau du manche. Toucher un rond le choisit : sa taille (− et +) et son action se règlent dans un panneau carré et plat. « Remettre comme avant » revient au losange ; « Terminé » garde. Le match reste figé dessous et aucun toucher n'y fait un geste. Le code est dans un module neuf, js/glace-boutons.js (dans `FICHIERS`) ; js/sur-glace.js n'y prend que l'import, la mémoire, la pose à chaque mesure de l'écran, l'anneau qui suit et les deux entrées. Le moteur n'est pas touché : l'empreinte des 60 matchs est la même.
+
+**L'action.** Un rond garde la paire de son action selon le contexte, comme avant (Tir sans la rondelle, c'est le Harpon ; Changer avec la rondelle, la Feinte ; à l'arrêt, le Trio). Changer l'action d'un rond échange les places et les tailles des deux actions : aucune action ne peut disparaître ni se doubler. Comme chaque action garde son rond, les leçons, les aides et les gestes dessinés à venir montrent le vrai rond, où il est, avec sa vraie action. La manette et le clavier ne changent pas.
+
+**Les limites.**
+- Un rond mesure de 44 à 120 px, par pas de 4 (72 d'origine).
+- Il reste dans l'écran, hors des zones sûres et de la bande du haut (la pause, le plein écran, le tableau).
+- Il ne va pas sur le radar (ses deux sens, puisqu'il tourne avec la caméra) ni sur la barre du nom en bas à gauche (la place d'un long nom). Ce sont les mêmes zones à l'avant-match et en jeu, pour qu'une disposition gardée de l'un vaille dans l'autre.
+- Deux ronds, ou un rond et l'anneau, restent à 4 px l'un de l'autre.
+- Lâché où il ne peut pas être, le rond va à la place libre la plus proche (à 80 px au plus), sinon il revient d'où il partait. Grandi sur un voisin ou hors de l'écran, il ne grandit pas.
+
+**La mémoire.** Une disposition pour l'écran debout, une pour l'écran couché, gardées à part dans l'affiche (`boutons.debout`, `boutons.couche`). Les centres sont en part de l'écran, les tailles en px. Une valeur abîmée ramène l'origine, sans erreur. Sans réglage, rien ne change à l'écran : la feuille de style pose le losange comme avant. « Terminé » sur une disposition pareille à l'origine ne garde rien.
+
+**Choisi à la place de JP** (à redire si ce n'est pas ça) :
+- Une disposition qui ne tient pas dans un autre écran (un téléphone plus petit, un rond qui tomberait sur le radar) y laisse le losange d'origine. Elle reste gardée et revient sur l'écran où elle tient.
+- L'anneau se place, mais le manche part encore de là où le pouce se pose, partout où ce n'est pas près d'un rond. L'anneau dit où il attend, comme avant.
+- À La télé, la glace s'arrête avant les ronds tant qu'ils sont tous dans la partie droite de l'écran. Un rond posé sur la glace lui rend toute la largeur.
+- De l'avant-match, sans match dessous, l'écran se pose sur un fond plat plutôt que sur une glace dessinée.
+- Échap ferme et garde.
+- Le style est sobre et carré, dans l'esprit de « C. Le chandail » (des panneaux plats, des filets fins) ; l'habillage final viendra avec cet agent.
+
+**Pas fait, à demander à JP : les deux contextes séparément.** Donner à un même rond une action avec la rondelle et une autre sans elle se ferait (une table par contexte plutôt qu'un échange de places), mais l'écran demanderait une deuxième rangée d'actions. Surtout, un Tir tenu dont le contexte change en cours d'appui (la rondelle arrive pendant le harpon) deviendrait ambigu. Le reste en attend sa réponse.
+
+**Les preuves.** `essai_glace_boutons` (neuf, dans `verifier.yml`) envoie de vrais touchers au protocole de l'appareil, à 390 × 844 puis 844 × 390. Rouge sur main (« Placer les boutons » n'existe pas), vert après : 22 vérifications. Il couvre le glisser, la taille et sa borne de 44 px, l'échange, les limites (un autre rond, hors de l'écran, la pause, le radar, la barre du nom), le match figé, la rotation, le rechargement, une valeur abîmée, et un toucher sur le rond Tir déplacé puis réassigné qui fait son geste. Sur cette machine, un rouge sur l'échange en huit passages, pas reproduit ; l'essai dit ce qu'il y avait sous le doigt, pour qu'un rouge s'explique seul.
+**Le but (4.307.0) : JP a tranché sur carte, le 22 déc.** Devant la planche finale : « Oui, code-la ». Pour la place de la carte dans l'arrêt : « Reprise plus courte ». La reprise passe de 11,5 s à 8 s (3,2 s de jeu au ralenti, qui finissent sur le but) et la carte prend les 3,5 s libérées : l'arrêt ne s'allonge pas, et un toucher passe la carte et la reprise d'un coup. Écartées : allonger l'arrêt, montrer la carte par-dessus la reprise.
+
+- **L'image recule, rien ne la couvre** : l'écran du but est posé sous le canevas, qui rapetisse vers le coin du haut à gauche. Si le téléphone demande moins de mouvement, l'image saute au lieu de glisser.
+- **La carte n'attend jamais** : le gabarit se charge au début du match, la photo d'un tireur dès son tir ; sans réseau, la silhouette du jeu à la couleur du club ; sans marqueur connu, l'écusson.
+- **Pas de carte** là où il n'y a pas de reprise : le but qui finit le match, les tirs de barrage, le tir de punition.
+- **L'encadré** n'ira qu'au but refusé et à la fin d'une période : un gel, un hors-jeu ou un dégagement dure 1,2 s, trop court pour reculer, lire et revenir.
+
+**Choisi à la place de JP** : trente-quatre casquettes, aux deux couleurs du club ou pâles, de l'autre couleur à la visière, assez grandes pour ne pas passer pour des rondelles ; elles tombent autour du filet pendant la célébration et s'effacent avant la mise en jeu. Le hasard est le leur (`hache`), jamais celui du match.
+
+## Sur glace, le dessin lisse des joueurs, en essai (22 déc. 2026)
+
+JP a comparé quatre façons de redessiner le patineur (A et C en pixels, B en dessin animé lisse, D en 3D) : *Le b est le mieux à date*. Sur le contraste avec la glace, qui reste en pixels : *je préfère que ça jure et que ça anime clair*. Puis : *Essaie b*. Le critère est donc la clarté du mouvement à la taille du téléphone, pas l'accord avec le décor.
+
+**Ce qui est fait.** Un réglage aux commandes de la pause, « Dessin des joueurs : Pixels / Lisse (essai) », gardé dans `choix.lisse`. Pixels reste d'office, et rien du dessin lisse ne se charge sans le réglage. Le module js/glace-lisse.js choisit l'image d'après la pose que l'écran demande déjà (`poseDe`) ; il ne touche ni à la physique, ni à l'IA, ni au hasard, ni à la durée d'un geste.
+
+**Les choix.**
+- Un seul fichier de planches pour tous les clubs (`data/glace-lisse.bin`, des numéros de matière), teint par club dans la page. Un club presque noir est éclairci : ses bras se perdaient dans le contour.
+- Huit vues dessinées en droitier ; un gaucher est le miroir de la vue d'en face.
+- Le bâton n'est pas dans l'image quand la lame compte : il se trace des gants à la lame du moteur. L'élan, le suivi, la chute et la fête ont le leur dessiné.
+- La foulée a seize images et suit `s.foulee` du moteur. L'image du contact tombe à l'instant où la rondelle part.
+- Un coup de frein de moins de 60 ms ne casse pas la foulée ; par terre, il garde la vue de sa chute. Les deux clignotaient.
+- Le gardien et l'arbitre restent en pixels.
+
+**Encore laid.** L'impact est souvent caché par l'autre joueur. La chute de dos a l'air d'un joueur assis. De dos, le corps cache le bâton. Le virage est tassé en SE et SO. L'image saute parfois d'une foulée à un virage quand le moteur hésite.
+
+**Où ça se règle.** Les poses : `scripts/sprites/lisse/gestes.mjs` et `poses.mjs` ; `node scripts/sprites/lisse/rendu.mjs` refait le fichier. Le juge : `check_glace_lisse`. Les captures et les essais côte à côte : docs/captures/glace-lisse/.
+
+### Les corrections du dessin lisse (22 déc. 2026, 4.315.0)
+
+JP, sur carte, après la première version : « Fusionne, puis corrige ».
+
+- **Les couleurs.** Le club a sa couleur et une seconde, le liseré de son bandeau. La seconde prend les larges bandes et l'écusson ; foncée, elle prend aussi la culotte, le casque et les gants (Boston était presque tout jaune). Trop proche de la première, elle cède au blanc. Blanche ou presque (Detroit, Toronto, Los Angeles), elle reste en bandes au coude, au poignet, au bas du chandail et aux bas : aux épaules, le chandail foncé passait pour le blanc. Le juge le tient pour les 47 clubs dans les huit vues : au foncé, la part de clair reste sous la moitié de celle du blanc. En blanc, les épaules restent blanches : de couleur, elles cachaient tout le blanc et Edmonton passait pour Vancouver. Pas de numéro au dos : le jeu n'en montre pas. Boston et Pittsburgh se ressemblent toujours, comme en pixels.
+- **La mise en échec.** Le coup se dessine à l'instant du vrai contact (`echec` du moteur), pas à une étape de l'élan. Celui qui frappe passe devant ; l'autre encaisse, le torse en arrière, ou tombe. Des traits derrière les corps remplacent l'éclat en pixels, qui cachait le contact.
+- **La chute.** Couché, il a les jambes allongées et le corps de travers ; dans l'axe, vu de dos, on lisait un joueur assis.
+- **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
+- **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
+
+
+## La main qui se bloque : la règle de JP du 21 déc. contredite, la règle A acceptée sous condition (22 déc. 2026, JP, sur carte)
+
+**Le constat** (la revue jouée du Rogue bêta, 21 déc.) : à un arrêt sur trois, ta main n'a aucune carte jouable. La main à 7 se remplit de cartes hors moment et ne pige plus (js/combat.js `pigerLArret`). JP avait choisi, le 21 déc., qu'à la fin d'un arrêt les cartes hors moment retournent sous le paquet, sauf deux que le joueur garde. C'était un retour sur la « main gardée » du 14 déc.
+
+**La mesure l'a contredite.** Deux harnais l'ont mesurée : scripts/mesure_revue_jouee.mjs, de l'agent du Rogue, et scripts/mesure_main_bloquee.mjs. Les mêmes 64 graines, les soirs du malin aux 5e, 35e et 65e matchs, 1 654 arrêts. Les arrêts sans carte jouable passent de 34 % à 41-43 %. La main tombe de 6,9 à 5,3 cartes : on renvoie environ 17 cartes par club et par match, la pige (2 à 4) ne les remplace pas, et elle ramène surtout des cartes d'ouverture et de mi-période (10 des 15 cartes du lot de départ). Seules 13 % des cartes renvoyées se seraient jouées à l'arrêt suivant. Surtout, à 16 % des arrêts, aucune carte du paquet entier ne s'y joue : le plafond est le paquet, pas la main. Les moments à découvert sont Après ton but, le Coup, Tenir la dernière minute et la Prolongation.
+
+**La règle A, que JP accepte le 22 déc.** Elle remplace celle du 21 déc. :
+- au coup d'envoi, chaque moment sans aucune carte dans ton paquet reçoit une carte générale de la banque, environ 3 par match (scripts/lib/essai_main.mjs `couvrelegere`) ;
+- à un arrêt sans carte jouable, tu piges la première carte de ta pioche, puis de ta défausse, qui s'y joue ;
+- le budget 2, 3, 3, 4 et la main à 7 ne changent pas.
+
+Mesurée sur les mêmes arrêts : 5 % sans carte jouable au lieu de 34 % ; deux cartes ou plus jouables dans 35 % des arrêts, contre 38 % aujourd'hui ; 12,4 cartes jouées par match au lieu de 10,2.
+
+**La condition de JP : trouver pourquoi les Coupes tombent avant de la coder.** Dans les runs entières de la bêta (scripts/mesure_run.mjs, `BETA=1`, 64 graines), le malin gagne la Coupe 6 fois sur 64 avec A, contre 18 aujourd'hui. Les 18 sont déjà hors de la borne de 4 à 12 : c'est le budget 2, 3, 3, 4 (#581) qui les a fait monter de 12 à 18. La question n'est donc pas d'éviter la chute, mais de savoir d'où elle vient et si elle est saine.
+
+**La cause, trouvée (22 déc., scripts/mesure_main_series.mjs, 64 graines, les mêmes pour chaque règle).** C'est leur robot qui profite de A : la règle vaut pour les deux clubs, et l'adversaire part de plus bas. En séries, ses arrêts sans carte jouable passent de 64 % à 37 %, et il joue 5,7 cartes par match au lieu de 3,4 ; toi, de 38 % à 7 %, et 13,0 cartes au lieu de 10,6. Tes victoires en séries passent de 65 % à 59 %, et l'écart grandit d'une ronde à l'autre (en finale, 59 % contre 53 %). Avec A pour ton club seulement, leur robot ne bouge pas (65 % d'arrêts vides, 3,4 cartes) et les Coupes restent à 14 sur 64. L'hypothèse des bonnes cartes de club chassées de la main est fausse : la règle en jette 0,1 à 0,2 par match.
+
+**À 256 graines, la règle codée dans le jeu** (scripts/mesure_run.mjs, `BETA=1`, les mêmes graines, corrigé le 22 déc.) : les Coupes du malin passent de 54 à 35 sur 256, soit de 13,5 à 8,8 sur 64 (intervalle à 95 % : 6,4 à 11,8), dans la borne de 4 à 12 ; ses points de 116,8 à 115,2 ; ses galons de 10,0 à 8,7 par run, toujours rouges (le chapeau dans 92 % des runs, le jeu blanc dans 89 %, pour 85 % au plus) ; « Dur, mais ça explose » de 14,8 % à 8,2 %, un juge qui informe, sous ses 15 % avant comme après, et ces runs gagnent la Coupe 10 fois sur 21. Le premier tableau donnait 33 sur 256 (8,3 sur 64), 8,5 galons et 12,5 % : c'était la règle jouée par le harnais (scripts/lib/essai_main.mjs `couvrelegere`), pas le code du jeu.
+
+**L'écart de 6 contre 15 Coupes sur 64, expliqué (22 déc.).** Sur les 64 premières graines, le harnais donnait 6 Coupes et le code du jeu 15 (13 quand les graines tournent dans un autre découpage). Le jeu et le harnais ne diffèrent que par la place tirée pour chaque carte ajoutée. Le jeu la tire au coup d'envoi, de son propre générateur ; le harnais la tire au premier arrêt, au dé de cet arrêt. Les deux tirages suivent la même loi, uniforme de 0 à la taille de la pioche, bornes comprises (relevé sur 760 et 696 places). Seule diffère la taille de la pioche : 18,5 cartes au coup d'envoi, 15,8 au premier arrêt.
+
+La preuve : le jeu, tiré au même dé, au même moment et avec les mêmes identifiants que le harnais (un patch temporaire, jamais commité), rend les 64 runs identiques au harnais, ligne pour ligne. Il n'y a donc aucune autre différence. L'écart est le hasard de 64 runs : une carte qui change de place change toute la run. À 256 graines, le code du jeu donne 35 Coupes et le harnais en donnait 33.
+
+En passant, un défaut des juges : dans un même processus, l'issue d'une graine dépend des graines jouées avant elle. Un découpage 0:32 et 32:64 ne rend donc pas, sur les graines 32 à 63, ce que rend 0:64. Ce défaut est à part, et il ne touche pas l'écart, mesuré deux fois au même découpage.
+
+**A reste pour les deux clubs** : un choix de l'assistant, par délégation de JP (22 déc. : « Pour cette fois, choisis à ma place »). Le but de la règle est de débloquer la main. Les Coupes du code du jeu sont dans la borne, et la cause de leur baisse est saine : leur robot joue plus de cartes, et les séries se resserrent.
+
+**Ce qui est codé : A telle quelle, pour les deux clubs** (js/combat.js `REGLE.COUVRIR`, `REGLE.PIGE_CIBLEE`). La cause est saine : les deux clubs jouent plus de cartes, et les séries sont plus serrées. A pour toi seulement aurait gardé les Coupes hors borne, et elle aurait fait jouer l'adversaire avec la vieille règle, à un arrêt sur deux sans carte. La porte de mesure (`ESSAI`) est prouvée neutre : scripts/mesure_main.mjs sort le même fichier, octet pour octet, sur main et sur la branche sans la règle. Un seul juge a changé : check_cible tolère la carte que la pige ciblée cède à la défausse quand la main est à sept, et seulement celle-là.
+
+## Sur glace : la passe menée là où il va, l'entrée de zone, l'aimant retiré (22 déc. 2026, JP sur son Android, 4.305.0 ou 4.307.0 ; les choix de l'assistant, par délégation)
+
+**Ce que JP a dit, tel quel.** L'exigence première : « Les passes doivent aller où le joueur va, pas où il est, c'est pour ça que ça marche juste quand on passe vers un joueur qui va dans la direction de la passe ». Avant elle : « Les passes se ramassent toujours dans le dos du joueur sauf si vers l'avant » et « Passer en zone offensive réussi jamais ». Puis : « Aussi, la puck devrait légèrement s'aimanter aux joueurs, passes ou rondelle libre, sans trop le faire ». Et, devant le choix de jeu que la cause demandait : « Pour cette fois, choisis à ma place » (l'option la plus proche de NHL 94 qui règle ses plaintes sans sortir des bornes).
+
+**Mesuré sur main d'abord.** Le robot cachait le défaut : il patinait son receveur droit sur la rondelle. Un vrai pouce, lui, pointe encore le receveur quand la passe part, puis le fait tourner et filer sur la ligne de la passe. Au pouce figé (pendant le vol, le bâton reste où il était ; `check_passe`, 24 matchs), **57 % des passes reçues l'étaient avec la rondelle derrière le corps** du receveur. Dans les scènes réglées, la visée seule :
+- en travers, **toutes** à plus de 0,5 m dans son dos ;
+- à contresens, 45 %.
+
+Trois causes :
+- la passe visait son **corps**, un mètre derrière la lame, menée à **80 %** de sa course, et sans compter la rondelle qui ralentit ;
+- la lame prenait à 2,3 m (`PASSE.tendue`), **de tous les côtés**, la passe qui lui était faite ;
+- tenu par toi, il tournait vers ton pouce.
+
+« Sauf si vers l'avant » s'explique : il patinait déjà dans ce sens.
+
+**Le choix (de l'assistant, par délégation), le plus proche de NHL 94.**
+- La passe va où il va : sur sa **palette**, là où elle sera quand la rondelle arrivera. La course est pleine, et le vol vrai : la rondelle perd `RONDELLE.pose` (15 %) en se posant, puis ralentit au frottement.
+- La rondelle ne passe pas à travers lui. Quand il s'éloigne de toi, la ligne droite vers sa palette traverse son corps. On rejoue le vol et l'on prend le premier point, du plus près de sa palette au plus loin, qu'elle atteint sans le toucher : plus devant (`PASSE.devants`) ou de côté, celui de son coup droit d'abord (`PASSE.cotes`).
+- La passe tendue se prend **devant lui** (`PASSE.devant`). Cela vaut pour la tienne seulement : l'IA reçoit comme avant. Sinon, les passes que l'IA reçoit dans l'enclave tombaient de 3,3 à 2,35 par match, sous la borne de 2,6.
+- Ton receveur, tant que ton pouce n'a pas bougé depuis la passe, **garde sa course et sa vitesse**, comme le joueur de NHL 94 qu'on ne dirige pas. Il pousse juste ce qu'il faut pour payer la glisse ; lent, un peu plus, sinon `patiner` ne pousse pas sous 0,1. Dès que tu bouges le pouce, tu le patines : la règle du 19 déc., *se tourner choisit le revers*, reste.
+- **L'entrée de zone** : la rondelle hors de leur zone et le receveur dehors, la passe ne le mène pas au-delà de leur bleue (`ENTREE.marge`). Ton receveur, s'il y arrivait avant elle, freine contre son élan. Cela ne vaut que si elle file vers leur zone : qui la voit s'éloigner la prend en deçà.
+
+Écartés :
+- rendre au moteur les jambes de ton receveur pendant tout le vol (essayé le 18 déc., retiré le 19) ;
+- garder sa course en accélérant : il dépassait le point visé, et les passes reçues tombaient de 65 à 51 %.
+
+**Le juge de l'entrée, changé en route (dit ici, et dans la PR).** `check_passe` jugeait d'abord la réussite des passes d'entrée de zone, avec un minimum de 0,7. La v5 l'a ratée : 0,689 sur 12 matchs. Sur 24 matchs, main faisait déjà 73 % et la v5 75 %, dans le bruit : la borne ne séparait pas main de la correction. Elle a été remplacée par la part **sifflée hors-jeu** : 12 % sur main pour 24 matchs, 16 % sur 20 matchs de la sonde, au plus 9 % après. C'est ce qui séparait. La réussite s'affiche toujours. Le juge n'existait pas sur main : aucune borne de main n'est desserrée. Mais la plainte « réussi jamais » n'est pas prouvée réglée par la réussite : elle l'est par les hors-jeu, et par les entrées que tu tiens toi-même.
+
+**L'aimant : essayé, puis retiré.** JP demandait « légèrement s'aimanter ». Un aimant a été codé (`AIMANT`) : la route de la rondelle courbait vers la palette, sans aller plus vite, plafonnée à 0,5 m par épisode, jamais sur un tir, un dégagement ni une mise au jeu. Il a été retiré de cette PR, pour deux raisons.
+- **Il ne se sentait pas.** Quand il agissait, une passe déviait de 1 cm en moyenne. Il changeait 0,4 % des prises : les prises existantes, à 1,9 et 2,3 m, font déjà l'essentiel.
+- **Il coûtait.** Sur 60 matchs, mêmes graines, avec le fonceur : l'IA recevait 2,50 passes par match dans l'enclave avec lui, 2,87 sans lui (la borne est 2,6). Ses passes réussies montaient à 89,3 % avec lui, 88,8 % sans (90,2 et 88,9 avec le profil `jp`).
+
+**La décision de JP : le geste du bâton.** JP a répondu « oui » au bâton qui va chercher la rondelle à la prise : c'est ce qu'il voulait par « s'aimanter ». À la prise, la rondelle glisse déjà jusqu'à la palette en environ 0,3 s (le ressort de la lame), mais le bâton dessiné ne va pas vers elle. Le geste se fera au dessin seulement, dans une PR à part, sans toucher au moteur.
+
+Les chiffres, sur 60 matchs (l'humain simulé, des robots : pas ce que JP vit au doigt), sont dans la PR.
+
+## Les cartes sans numéro (22 déc. 2026, JP)
+
+JP, sur le « Nº 17 » d'une carte de Lafleur dont la photo montre le 10 : *L'enlever*, partout dans le jeu.
+
+**Ce que c'était.** Le rang de la carte dans une série de 396, tiré de la clé du joueur : rien de vrai, et il se lisait comme un chandail. Il est parti du recto et du verso, avec son calcul (`numeroDeCarte`).
+
+**Ce qui reste.** La saison, seule, au milieu du bas. Une vingtaine de séries la cachaient et n'imprimaient que le numéro : elles la montrent. Cinq la gardent à droite, leur écusson ou leur nom tient le milieu (Fanion, Marbre, Centenaire, Perle, Apogée) ; trois autres la posent à côté de leur nom vertical ou de leur écusson (Dégradé, Projecteur, Aurore). Une carte couchée la garde dans son coin. Le tirage d'une Holo (« 71/99 ») reste : c'est une autre chose. Au dos, « 396 cartes » reste dans la ligne de l'imprimeur.
+
+Le juge : `check_css`.
+
+### Plus d'images au dessin lisse (22 déc. 2026, 4.317.0)
+
+JP, au téléphone, sur la première version (il n'avait pas encore vu les corrections) : « pas pire le lisse, mais ça manque de frames différentes, aussi avoir plusieurs styles de jersey possibles selon équipes ». Les chandails par club viennent à part.
+
+- **Mesurer d'abord.** `mesure_gestes_lisse` dit, dans de vrais matchs des clones, les images dessinées et vues de chaque geste et leur temps à l'écran. La foulée prenait 46 % du temps avec seize images, le virage 25 % avec huit, l'arrêt 12 % avec trois, le repos 10 % avec une seule, figée jusqu'à une seconde. Les images neuves sont allées là.
+- **Où.** La foulée passe à vingt-quatre images ; un départ à petits pas sous 3 m/s ; la courbe à douze, avec une courbe à demi couchée à l'entrée et à la sortie ; l'arrêt à six, une fois les hanches à gauche, une fois à droite ; le repos et la glisse à quatre ; la marche arrière à seize. Le tir, la passe, la réception, le harpon, le coup d'épaule, la chute et le relevé ont leur élan et leur suivi. Trois fêtes au lieu d'une.
+- **Seize vues pour ce qui patine**, huit pour le reste. Un patineur change de vue environ deux fois par seconde : à huit vues, chaque changement tourne le corps de 45 degrés d'un coup ; à seize, de 22.
+- **Pas tous pareils.** Le numéro du patineur décale son repos et choisit sa fête. Le dessin seulement : rien n'est tiré au hasard, et la foulée suit toujours celle du moteur.
+- **Le poids.** 2,7 Mo, chargés seulement en Lisse. Les images restent en plages et ne se déplient qu'à la teinte ; les images teintes se gardent jusqu'à 128 Mo (64 avant les joueurs plus gros, 4.338.0), la plus vieille part la première. À 32, le match en jetait pour les refaire : 86 par seconde, contre 19 à 64 et 16 à 96 (mesuré sur des matchs entre clones, écran de téléphone).
+- **Le harpon à une main** (`pique`) est dessiné, aucun geste du moteur ne l'appelle encore.
+
+### Sur glace, un écusson n'est jamais étiré (22 déc. 2026)
+
+**La demande.** JP : *pas squish le logo dans le milieu*, déjà dit le 17 déc. (*pas squash le logo central*).
+
+**Ce qui est mesuré.** L'écusson peint au centre de la glace a les proportions de son fichier, à 3 % près, dans toutes les vues essayées : debout, couché, à chaque caméra, et après un tour du téléphone. Celui du chandail, lui, était écrasé du tiers : le code le peignait dans un carré de 12 pixels, alors que les fichiers sont en 3:2. Le banc reprend les mêmes dessins.
+
+**Ce qui est fait.** Au chandail, l'écusson garde ses proportions, centré sur son encre (les fichiers ont des marges vides), dans une boîte de 15 × 12 pixels de la planche. Rien d'autre ne bouge : ni le moteur, ni l'écusson du centre.
+
+**Ce qui reste à JP.** Le cercle du centre, lui, est tassé par la plongée de la caméra : un dixième debout, un tiers à La télé. C'est la perspective, comme les autres cercles ; l'écusson posé droit dedans peut paraître écrasé. Rien n'est changé sans son choix.
+
+**Où ça se règle.** `ECUSSON` et `ecussonDuChandail`, js/sur-glace.js. Le juge : `essai_glace_ecussons`. Les captures : docs/captures/glace-logo/.
+
+### Sur glace, les joueurs plus gros que la patinoire (22 déc. 2026)
+
+**La demande.** JP : « Joueurs plus gros », puis « Grossir Les joueurs sur la taille de patinoire ».
+
+**Ce qui est fait.** Seul le dessin des patineurs et de l'arbitre grossit, de 25 %, en Pixels comme en Lisse. La glace, la caméra et le moteur ne bougent pas : on voit autant de jeu, et un match se rejoue pareil. Rapprocher la caméra est écarté : ça grossit la glace aussi, et on voit moins loin.
+
+**Pourquoi 25 %.** Les images gardent la même netteté à toutes ces tailles : elles sont déjà mises une fois à la taille de l'écran, sans échelle entière à respecter. C'est l'encombrement qui tranche. Mesuré sur six matchs de l'IA, caméra La 94 ; « couvert » : au moins le quart d'un joueur caché par un autre, quelque part à l'écran (des boîtes, pas l'encre exacte) :
+
+| Taille | Hauteur, debout | Hauteur, couché | Images où un joueur est couvert, debout | couché |
+|---|---|---|---|---|
+| avant | 47 px | 34 px | 24 % | 24 % |
+| +15 % | 54 px | 40 px | 35 % | 35 % |
+| **+25 %** | 58 px | 43 px | 44 % | 45 % |
+| +40 % | 65 px | 48 px | 52 % | 53 % |
+
+À La télé, plus loin et plus basse : 40 % avant, 61 % à +25 %, 70 % à +40 %.
+
+**Le gardien garde sa taille.** Il couvre 2 m et son dessin en garde en fait presque autant. Dès 9 % de plus, il aurait l'air de boucher du filet qui est ouvert. À +25 %, un patineur est à peu près de sa hauteur ; à +40 %, il le dépasse.
+
+**La rondelle.** Elle reste sur la palette : le bâton se trace du gant à la lame du moteur. Il paraît donc un peu plus court sur un joueur plus gros.
+
+**Où ça se règle.** `GROSSEUR`, js/sur-glace.js : un chiffre pour les joueurs, un pour le gardien. Les joueurs assis au banc gardent leur taille. Le juge : `essai_glace_grosseur`. La planche : docs/captures/glace-joueurs-gros/.
+
+## Sur glace : le sommaire compte toutes les mises en échec qui touchent, et les rondelles volées au bâton (22 déc. 2026, JP : « Je suis sûr que ya eu plus de checks que ça »)
+
+**Le reproche de JP**, sommaire à l'appui (DET 0, PIT 1 ; « Mises en échec » 3 contre 2) : *Je suis sûr que ya eu plus de checks que ça.* Il avait raison : `match.echecs` et `stats.echecs` (js/physique.js `collisions`) ne montaient que si le frappé était renversé (le contact dans les `ECHEC.vif` s de l'élan, assez vite). La voulue qui touche sans renverser ne comptait pas.
+
+**La définition, choisie par l'assistant.** Une mise en échec compte dès qu'elle est voulue (le bouton d'élan), touche un adversaire et n'a pas mordu sur sa feinte, renversée ou non, au club et au joueur (la colonne MÉ). La collision de course ne compte toujours pas. Le même élan sur le même joueur compte une fois : le verrou du contact (`choc`, 0,5 s) dure plus que l'élan (`ECHEC.duree`, 0,35 s) et que son repos ne permet d'en relancer un (`ECHEC.repos`, 1,2 s). Les renversements gardent leur compte (`match.renverses`, `stats.renverses`) : **les étoiles s'y tiennent** (`ETOILES.echec`, 0,2), sinon quinze échecs vaudraient un but.
+
+**Les rondelles volées** (JP : « Oui » à une ligne au sommaire, sous « Mises en échec »). Définition choisie par l'assistant, ce que JP compte quand il dit « juste le bâton » : le harpon qui enlève la rondelle au porteur adverse, compté dès qu'il la perd, qu'importe qui la reprend, et le bâton soulevé qui la lui prend (le même bouton). Ni la passe coupée, ni la rondelle perdue sur une mise en échec, ni le harpon du gardien. Le moteur, au harpon réussi : la rondelle part à `HARPON.pousse` (5 m/s) dans l'axe du harponneur, le porteur ne peut la reprendre avant 0,4 s, le harponneur avant 0,2 s ; ton club la reprend ensuite 86 à 93 % des fois (mesuré, ci-dessous). Au sommaire (onglet Match) et dans l'onglet Joueurs (une colonne V : le tableau tient à 390 px sans défiler). Un compte pour l'écran : ni le jeu ni les étoiles ne le lisent. Une sauvegarde sans ces champs affiche zéro.
+
+**Rien du jeu ne change** : ni chute, ni punition, ni dé (`check_empreinte` identique : l'empreinte ne lit pas ces comptes ; les étoiles lisent les renversements, l'ancien compte).
+
+**Mesuré**, 40 matchs de vrais clubs de 3 × 2 min, l'humain simulé contre l'IA, les mêmes graines, ce que le sommaire affiche par match (ton club ; l'IA) :
+
+| Profil | Mises en échec avant | après | dont renversent (ton club) | Rondelles volées (ton club ; l'IA ; toi) |
+|---|---|---|---|---|
+| jp | 4,78 ; 2,20 | 19,38 ; 9,65 | 4,78 | 10,43 ; 5,70 ; 7,13 |
+| fonceur | 5,13 ; 2,13 | 22,50 ; 5,88 | 5,13 | 6,10 ; 6,13 ; 1,80 |
+| patient | 4,63 ; 1,88 | 22,85 ; 8,05 | 4,63 | 6,10 ; 8,28 ; 2,03 |
+
+L'IA monte de 2 à 6-10 par match : pas absurde (la LNH en compte une vingtaine par club et par match de 60 min).
+
+## Sur table : une période plus longue en Éclair, 24 tours (22 déc. 2026, sur carte)
+**La question.** En Éclair (une période de 14 tours), la Recrue lançait 1,85 fois par match, moins de 3 fois dans 69 % des matchs et jamais dans 24 % (200 matchs contre la Pro). Elle n'attaque presque plus quand la période est courte.
+**JP : « Une période plus longue »**, puis, devant la mesure de 14, 18, 20, 22 et 24 tours (200 matchs par longueur, les mêmes graines, contre la Recrue, la Pro et le robot côté humain) : **« 24 tours »**. Le Complet garde ses 14 tours par période ; l'IA de la Recrue ne change pas ; la punition reste à 4 tours.
+| tours en Éclair | lancers de la Recrue | jamais un lancer | moins de 3 | prolongations | gestes de ton côté |
+|---|---|---|---|---|---|
+| 14 | 1,80 | 24 % | 68,5 % | 28,5 % | 72 |
+| 24 | 2,79 | 8,5 % | 50,5 % | 15,5 % | 118 |
+(contre l'IA Pro de ton côté ; contre le robot côté humain, la Recrue à 24 tours lance 2,06 fois, moins de 3 fois dans 64 % des matchs. Le Complet : 4,68 lancers, moins de 3 dans 20,5 %, environ 215 gestes.)
+**Ce que ça règle, et ce que ça ne règle pas.** Les matchs où la Recrue ne lance jamais passent du quart au douzième ; la Pro double ses lancers (2,3 → 4,2). Mais **la Recrue lance encore moins de 3 fois dans un match sur deux** : pour la plupart des matchs, il faudrait 28 à 30 tours, et le format ne serait plus court ; son frein, ce sont ses trois activations, que JP garde.
+**Comment.** La longueur appartient au MATCH (`m.toursParPeriode`, à côté de `m.periodes` ; `toursDuFormat`, js/table.js) : le quota d'une période, le gardien retiré au dernier tour, le compte des tours à l'écran et les règles la lisent. Le tournoi la garde à son tirage (`T.tours`) ; **une sauvegarde d'avant, sans longueur, vaut 14** : un tournoi commencé avant finit à 14 tours et ses matchs passés se rejouent pareil. La punition, fixe à 4 tours, pèse donc moins en Éclair (un sixième de la période au lieu de près d'un tiers). `check_longueur`.
+
+## Sur table : un fil entre les matchs du tournoi, à la Blood Bowl (19 déc. 2026, JP)
+
+**Ce qui survit d'un match à l'autre du tournoi : l'habileté, la blessure, et ce qui va avec.** L'audit des modes (19 déc. 2026) notait que rien ne survit d'un match à l'autre du tournoi de Sur table : chaque match repart d'un `nouveauMatch`, souffle plein, aucune blessure, aucun cachot reporté, les relances et les habiletés remises ; seuls le classement et les feuilles restent. Or ce qui fait vivre Blood Bowl, c'est sa ligue (les Star Player Points qui achètent des compétences, les blessures qui font manquer des matchs). La question posée à JP, sur carte : *rien ne survit d'un match à l'autre du tournoi de Sur table : on met un fil ?* Sa réponse : *Habileté, blessure, etc*. Il veut donc un fil à la Blood Bowl : la progression des joueurs ET les blessures, et ce qui va avec.
+
+**Ce qu'il accepte de défaire, pour ce mode-ci seulement.** « Aucune cote neuve » (V25 A2 : les nombres d'une pièce viennent des cotes sur 20 de la fiche, aucune conversion à part) et « les cartes restent telles quelles » (JP, deux fois) : un joueur qui progresse ou qui revient blessé porte, le temps du tournoi, autre chose que sa fiche. Les deux règles restent vraies ailleurs, et dans Sur table hors du fil.
+
+**Pas encore tranché** : la forme du fil (ce qui se gagne et comment, la blessure et sa durée, le cachot reporté, ce que vivent les matchs entre adversaires, comment l'écran le montre). Le devis court mesure deux ou trois variantes de chaque forme et rend les questions à JP (docs/refonte-v38-sur-table-le-fil.md) ; rien ne se code avant ses réponses.
+
+**Les réponses de JP au devis du fil (19 déc. 2026, sur carte).** Q1 : *Une 2e habileté*, au joueur du match. Q2 : *1 sur 12, 1 match*. Q3, le cachot reporté : *Non*. Q4, les matchs entre adversaires : *Oui, mêmes règles* pour les six clubs. Q5, le « etc » : *La mort d'un joueur* — rare, à la Blood Bowl : il quitte le tournoi. Le remplaçant d'un blessé ou d'un mort est le joueur suivant du banc (choisi pour JP : le plus sobre, le même pour les deux). **La blessure selon les matchs joués** (JP, le même jour : *Blessures selon matchs joués par le joueur*) : solide (90 % de sa saison ou plus) 1 sur 16, fragile (moins de 60 %) 1 sur 6, 1 sur 10 entre les deux — 1 sur 12,02 en moyenne sur les joueurs mis au sol, mesuré ; le gardien n'est jamais mis au sol. **La mort** : une blessure sur 72 est mortelle (1 sur 864 par contact en moyenne, la plus rare des trois fréquences mesurées qui se produit encore : un tournoi sur trois), et elle suit donc la fragilité. Le fil complet tient la cible (2,71 buts par équipe) sans boule de neige (le plus fort : 63,2 % au début, 62,4 % à la fin). Une droite et deux autres fréquences de mort (1 sur 72 : cinq morts par tournoi ; 1 sur 288 : un par tournoi) ont été écartées.
+
+## Sur table : le choix entre deux matchs, tranché (21 déc. 2026, sur carte, sur #655)
+
+La maquette (docs/maquettes/v38-choix.html) posait cinq questions. JP a répondu aux deux premières ; les trois autres sont tranchées selon les recommandations de la maquette, et JP en est avisé.
+
+**Q1, le joueur du match après une défaite : « Oui, ton meilleur du match ».** La carte ★ nomme ton meilleur du match, gagné ou perdu : le plus de points chez toi (deux par but, un par passe), à défaut le plus de mises en échec, parmi ceux qui peuvent encore gagner une 2e habileté. *Revient sur* le joueur du match du fil (V38), pris chez le gagnant seulement.
+
+**Q2, d'où vient le réserviste : « du club que tu viens d'affronter ».** Son meilleur réserviste en santé, que ce club perd ; il rejoint ton banc sur une place libre, sinon à la place de ton réserviste le plus faible, qui s'en va (seulement s'il est meilleur que lui).
+
+**Q3 (recommandation) : on ne guérit pas un mort.** La carte ✚ ne nomme que les blessés.
+
+**Q4 (recommandation) : le ✕ remet à plus tard, jamais au hasard.** On ne joue pas le match suivant sans avoir choisi : le hub n'offre alors que « Choisir ta récompense ». Qui laisse jouer le reste du tournoi laisse aussi ses choix.
+
+**Q5 (recommandation) : le fil tel quel en Éclair.** La carte ✚ s'éteint et dit pourquoi quand personne n'est blessé. Mesuré, comme JP l'a demandé, sur 60 tournois en Éclair : un vrai choix (deux cartes ou plus) à 99 % des moments de choix (293 sur 297 ; JP voulait la question de retour sous deux fois sur trois). `check_fil` le garde au-dessus de deux sur trois.
+
+**L'ordinateur** choisit après chacun de ses matchs par une règle fixe, sans dé (la reprise rejoue tout) : guérir un titulaire blessé, sinon la 2e habileté, sinon le réserviste s'il est meilleur, sinon rien. **Pas de boule de neige** : la part des récompenses qui va aux deux clubs les plus forts est de 33,9 % en Éclair (60 tournois) et 34,9 % en Complet (20), le tiers qu'on aurait si rien ne penchait ; `check_fil` la borne entre 25 et 42 %.
+
+## Sur glace : le petit harpon, le bâton du joueur que tu tiens y va de lui-même (22 déc. 2026, JP : *harponnage automatique en une main, sans trop abuser* ; sur carte : « Un petit harpon seul »)
+
+**Ce que JP a dit.** Après avoir joué, le 22 déc. : *harponnage automatique en une main, sans trop abuser*. Sur carte : « Un petit harpon seul » : un essai aux 2 secondes environ, moins efficace que le bouton, sans risque de punition ; le bouton Harpon reste le vrai coup.
+
+**Ce qu'on fait** (js/physique.js `PETIT_HARPON`, `petitHarpon`). Le joueur que tient un humain (ses entrées et le contrôle de son club ; à deux humains, les deux) tente de lui-même un coup de bâton quand la rondelle d'un porteur adverse passe dans son couloir de harpon (`HARPON.portee` sur `largeur`, devant lui) : un essai aux `repos` s (2), `chance` fois le harpon du bouton (`duelDeBaton` : sa Défense contre le Jeu du porteur ; la rondelle protégée, `PROTEGE.harpon` fois moins). Jamais de faute ni de trébuchement. Il ne fige pas le joueur, ne le ralentit pas, ne prend pas le repos du bouton ; un appui sur le harpon ou l'échec passe devant lui. Ni pendant un élan, une chute, un arrêt de jeu, ni quand une passe s'en vient vers lui, ni sur une rondelle libre. **Le porteur qui feinte le fait rater, sans figer** : la feinte garde sa valeur contre lui, sans le coût qu'elle a contre le bouton (le harponneur planté). L'IA n'en a pas : ses matchs à elle seule se rejouent pareils. L'évènement : `harpon` avec `main: 1` et `ok` (chaque essai) ; la pose Pixels reprend celle du harpon (`s.petit`), le son est le harpon à 40 % (`discret`), la vibration seulement s'il prend la rondelle.
+
+**Le réglage : choisi par l'assistant, par délégation** (JP, le 22 déc. : « Pour cette fois, choisis à ma place »). La consigne : la plus haute chance mesurée où, avec le colleur (le fonceur qui, sans la rondelle, ne fait que se coller au porteur) et le fonceur, il ajoute au plus 2 rondelles volées par match, ne fait gagner aucune punition de plus, garde les buts par club de 2 à 3 et reste nettement moins payant que le bouton. Mesuré, 60 matchs de vrais clubs par case, l'humain simulé contre l'IA (scripts : `mesure-petit`, hors dépôt) :
+
+| `chance` | fonceur : vols par match (dont petit) ; son bouton | fonceur : buts pour, contre ; punitions | colleur : vols (dont petit) | colleur : buts pour, contre ; punitions |
+|---|---|---|---|---|
+| sans (avant) | 6,78 (0) ; 2,03 | 2,83, 2,58 ; 1,20 | 6,28 (0) | 2,38, 2,53 ; 0,18 |
+| 0,5 | 12,03 (5,35) ; 1,93 | 2,93, 2,17 ; 0,88 | 12,37 (5,62) | 3,13, 2,22 ; 0,23 |
+| 0,15 | 8,18 (1,62) ; 1,83 | 3,10, 2,13 ; 0,75 | 8,07 (1,70) | 3,08, 2,68 ; 0,20 |
+| **0,1** | **7,73 (1,05)** ; 1,82 | 3,12, 2,15 ; 0,75 | **7,35 (0,82)** | 2,85, 2,58 ; 0,23 |
+
+**Retenu : `chance` 0,1.** À 0,5, le petit harpon volait plus que le bouton (5,4 contre 1,9 par match) et faisait du colleur une bonne défense (2,22 buts contre). À 0,15, il ajoute moins de 2 vols, mais en prend presque autant que le bouton du fonceur (1,6 contre 1,8) : pas nettement moins payant. À 0,1 : +0,95 vol par match au fonceur, +1,07 au colleur ; le petit harpon en prend 1,05, le bouton 1,82 ; le colleur n'encaisse pas moins (2,58 contre 2,53). Les punitions du joueur ne montent pas (le fonceur 1,20 → 0,75 : il presse moins le bouton, qui seul en donne ; le colleur 0,18 → 0,23, une punition en 60 matchs, du bruit). Les buts du fonceur, 2,83 → 3,12, sortent un peu de la cible : 0,5 donnait 2,93, la hausse ne suit pas la chance, c'est surtout le bruit de 60 matchs (environ ±0,2), à remesurer. **Si JP en veut plus ou moins : `PETIT_HARPON.chance`** (et `repos`, l'essai aux 2 s).
+
+**Révisé le 22 déc. 2026, décidé par délégation de JP : `chance` 0,15, sur le profil `jp`.** JP : *Tes tests pour les mécaniques sont wilds, je dois voler genre dix rondelles par match*. Le fonceur vole 1,8 rondelle par match au bouton : le réglage ci-dessus avait été fait sur un joueur qui ne joue pas comme JP. Refait avec le profil `jp` du joueur simulé (agressif, le bâton à répétition), 40 matchs de vrais clubs, mêmes graines (sa base, sans petit harpon, est main du 22 déc.) :
+
+| `chance` | vols au bouton (harpon et bâton soulevé) | vols automatiques | un automatique pour … au bouton | punitions du joueur | buts pour ; contre | possession |
+|---|---|---|---|---|---|---|
+| sans | 6,25 | 0 | — | 1,35 | 1,98 ; 2,45 | 50,5 % |
+| 0,1 | 5,90 | 0,55 | 10,7 | 1,48 | 1,63 ; 2,38 | 52,0 % |
+| **0,15** | **5,73** | **1,23** | **4,7** | **1,65** | **1,90 ; 2,58** | 51,7 % |
+| 0,25 | 5,23 | 2,30 | 2,3 | 1,58 | 2,03 ; 2,45 | 51,5 % |
+
+La cible : qu'il se remarque sans remplacer le bouton, un vol automatique pour quatre à six au bouton. Seul 0,15 y tombe. Les punitions du joueur vont de 1,35 à 1,65 selon la chance, sans suivre la chance (0,25 en donne 1,58) : le petit harpon ne peut pas en donner, c'est le bruit de 40 matchs. Les buts du joueur (1,90) restent sous 2, comme sans lui (1,98) : `jp` marque peu par lui-même. Ses trois conditions gardées : un humain seulement, un essai aux 2 s, il rate sur une feinte. Ses vols comptent dans la ligne « Rondelles volées » du sommaire (`compterLeVol`), et à part (`volsPetit`) pour les mesures. **Si JP en veut plus ou moins : `PETIT_HARPON.chance`.**
+
+## Sur glace : 60 images par seconde, le travail compté (22 déc. 2026)
+
+JP veut 60 images par seconde. Quatre versions comparées en alternance, cinq tours, le même match semé, un Chromium freiné quatre fois : avant la foule (#673), après, le dessin lisse (#672), et main (4.307.0).
+
+**Aucune de ces PR n'a ralenti une image.** Par image, elles font le même travail à 1 % près. Les fonds de foule prennent moins de mémoire depuis #673 : les canevas du jeu passent d'environ 66 à 35 Mo debout, de 27 à 18 Mo couché.
+
+**Le coût était là avant, en Pixels.** Chaque image peignait environ 1 160 petits rectangles : le bâton, un pixel à la fois, et des poses fabriquées en plein jeu, 1,5 canevas neuf par image.
+
+- Le bâton et les poses se peignent par bandes d'une même couleur. Mêmes pixels : 3 000 bâtons et 194 poses comparés.
+- Les poses courantes se préparent quand la rondelle est arrêtée, une par image. Seule la version réduite se garde.
+- L'écran du but se met en page sous la glace dès le but. L'à-coup tombe pendant que l'écran tremble, pas quand l'image recule.
+
+| Par image, en Pixels | Avant | Après |
+|---|---|---|
+| Rectangles, debout | 1 159 | 217 |
+| Rectangles, couché | 1 168 | 272 |
+| Canevas neufs, debout | 1,62 | 0,03 |
+| Dessin debout, médiane et 95e centile | 20,8 et 74 ms | 16,4 et 43 ms |
+| Dessin couché, médiane et 95e centile | 20,4 et 61 ms | 15,5 et 37 ms |
+| Image la plus longue quand la carte se pose, debout | 238 ms | 57 ms |
+
+L'image longue n'a pas disparu : elle fait environ 190 ms, dans la demi-seconde qui suit le but.
+
+**Ce que ça ne prouve pas.** Un Chromium sans carte graphique sur un PC occupé n'est pas le téléphone de JP. Le Lisse n'a pas bougé : ses images se travaillent dans une autre PR.
+
+**Le juge** : `essai_glace_travail` compte les rectangles, les canevas neufs et les pixels copiés. Il ne chronomètre rien.
+
+## Sur glace, la télé autour du jeu : la présentation, la reprise habillée, les encadrés (22 déc. 2026)
+
+**Demandé** (JP) : *avoir plus de package style télé, genre pop up des trios ou de stats sur la gameclock ou en bas* ; puis *choisis à ma place*.
+
+**Choix de l'intégrateur, par délégation de JP, réversible** : la planche des encadrés est prise telle quelle, places, contenus et rythme (`docs/captures/glace-tele/encadres.png`).
+
+- **La ligne**, en jeu, contre le tableau : le trio qui vient de sauter, un joueur en feu, trois mises en échec, dix arrêts sans but, le rappel du dernier but. Trois secondes.
+- **Le gros**, à l'arrêt : le trio qui s'en vient et ses visages, l'avantage numérique, les tirs de la période, les gardiens, les tirs et les mises en jeu. Parti avant que la rondelle tombe.
+- **Le rythme** : un à la fois, 15 s de jeu entre deux, deux de chaque forme par 2 min, jamais le même genre deux fois de suite.
+- **La place** : calculée d'après la vraie position du manche et des boutons. Si elle n'est pas libre, rien ne sort. Une ligne se ferme quand un joueur ou la rondelle approche.
+- **Le réglage** : « Encadrés », dans Commandes, ouvert d'office. Pour revenir en arrière, on le ferme d'office (`choixDeLAffiche`).
+
+**Choix de l'assistant, par délégation** : la même PR porte aussi la présentation d'avant-match et la reprise habillée.
+
+- **La présentation** remplace « Les partants » : l'aréna dans le noir, deux projecteurs, les écussons, les gardiens et le trio qui commence. 4,5 s la première fois, 1,6 s ensuite. Un toucher la passe. La paire de défense n'y est plus.
+- **La reprise** : deux bandes noires, « Reprise », le marqueur et l'heure du but. L'image se rapproche du tir. L'écusson balaie l'écran avant et après. Aucun arrêt n'est plus long : la reprise commence un peu plus tard.
+- **La série 4 de 7** est écartée : le jeu n'en a pas.
+
+**Ce qui ne change pas** : aucun dé, aucune durée de jeu, aucun geste. L'empreinte est la même, et un match avec ses encadrés est identique au même match sans.
+
+**Les juges** : `check_encadres` (le rythme, la vérité des chiffres, la place), `check_tele`, `essai_glace_encadres` (rien de couvert ni de coupé, à chaque image) et `essai_glace_but` (la reprise).
+
+### Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne
+
+**Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne.** Sur glace, les passes (#689) sont entrées dans le lot Sur glace 1 (4.332.0, 22 déc. 2026), à la demande de JP (« integre, on est en mode agile »), alors que la borne « les passes que l'IA reçoit dans l'enclave » de `mesure_arcade` (2,6 à 6) mesurait 2,50 sur la branche. La borne ne bouge pas et reste rouge : c'est à corriger côté IA (js/glace-ia.js), dans une PR qui suit, sans toucher à la borne.

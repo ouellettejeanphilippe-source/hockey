@@ -59,7 +59,7 @@ export const FILET = { large: 9 * PIED, profond: 5.5 * PIED, haut: 6 * PIED, pot
 export const PAS = 1 / 120;
 const G = 9.81;
 
-export const RONDELLE = { masse: 0.17, rayon: 0.038, frottement: 0.15, bande: 0.35, poteau: 0.70, filet: 0.10, rebondSol: 0.35, vitre: 2.3, longe: 0.15, colle: 1.5 };   // `frottement` à 0.15 : la rondelle roule moins loin, les passes ne glissent pas à l'infini (JP : *snappy*) ; `vitre` : plus haut que ça contre la bande, la rondelle sort du jeu
+export const RONDELLE = { masse: 0.17, rayon: 0.038, frottement: 0.15, bande: 0.35, poteau: 0.70, filet: 0.10, rebondSol: 0.35, pose: 0.85, vitre: 2.3, longe: 0.15, colle: 1.5 };   // `frottement` à 0.15 : la rondelle roule moins loin, les passes ne glissent pas à l'infini (JP : *snappy*) ; `vitre` : plus haut que ça contre la bande, la rondelle sort du jeu
 export const PATIN = {
   masse: 85, rayon: 0.55,   // un peu plus gros que nature (JP : *joueur plus gros un peu*) : il se voit, il se frappe
   // LA SENSATION DE NHL 94 (JP, 18 déc. 2026 : *adapter physique style nhl 94*). Mesurée dans le jeu d'EA en rapports sans
@@ -199,7 +199,9 @@ export const FEINTE = { ecart: 1.0, duree: 0.3, repos: 1.0, pousse: 0.9, pas: 1.
  * LA PASSE (JP, 17 déc. 2026 : *les passes doivent être plus précises et attrapées facilement*). Elle part à l'appui du
  * bouton (la passe dosée, tenue pour partir plus fort au relâchement, n'a vécu que la 4.69.0 : *pas assez snappy*, le
  * relâchement la retardait d'un dixième de seconde). Le joueur visé présente sa lame : il la prend à `tendue` m d'elle,
- * de tous les côtés. Le bâton pointé à `pointe` rad d'un coéquipier décide ; sinon elle va au mieux placé.
+ * devant lui, à `devant` m de son corps au moins, jamais à côté ni dans son dos ( JP, 22 déc. 2026 : *les passes se ramassent
+ * toujours dans le dos du joueur* — mesuré au pouce figé : 54 à 62 % des passes reçues l'étaient derrière son corps, à 2,3 m
+ * de sa lame, puis le ressort la ramenait autour de lui). Le bâton pointé à `pointe` rad d'un coéquipier décide ; sinon elle va au mieux placé.
  *
  * LA PASSE À TRAVERS UN ADVERSAIRE (JP, 17 déc. 2026 : *devrait pas toujours être interceptée, selon le niveau de passeur
  * du passeur et le niveau défensif du joueur devant* ; sur carte : *un duel passeur contre défenseur*). Quand elle touche
@@ -222,7 +224,7 @@ export function chanceDeSautiller(etat, s, vrel) {
   return clamp(SAUTILLE.part * Math.max(0, 1 - SAUTILLE.jeu * (jeu - 10)) * presse * revers * Math.min(1, (vrel - SAUTILLE.vive) / SAUTILLE.plage), 0, SAUTILLE.max);
 }
 export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - (1.5 - passeur.p.passe) / 0.04), PASSE.duelMin, PASSE.duelMax);
-export const PASSE = { tendue: 2.3, pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
+export const PASSE = { tendue: 2.3, devant: 0.3, corps: 0.15, devants: [0, 0.5, 1, 1.5, 2], cotes: [0, 0.4, 0.8, 1.2], pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
 /*
  * LA PASSE LÉGÈREMENT ASSISTÉE (JP, 18 déc. 2026 : *léger autoaim à la nhl […] et passes*). Le bâton pointé à `pointe` rad
  * d'un coéquipier : elle se cale sur lui et le mène. Ailleurs, elle va au mieux placé, jamais dans le vide (JP, 17 déc. : *passe
@@ -561,7 +563,7 @@ function patineur(id, equipe, x, y, cap, extra = {}) {
     auSol: 0, foulee: 0, pousse: 0, virage: 0, freine: false, charge: 0, lachee: 0, tenaitTir: false, tenaitPasse: false, tenaitEchec: false,
     harpon: 0, harponRepos: 0, elan: 0, elanRepos: 0, jambes: 100, surGlace: true, boxe: false, touche: -10, tamponPasse: -1, tamponTir: -1,
     av: BATON.lame[0], lat: (p.main || -1) * BATON.cote, protege: false, feinte: 0, feinteRepos: 0, feinteCote: 0, feinteT: -99, tenaitFeinte: false, mordu: null, souffle: 100, souffleRepos: 0, aBout: false,
-    poste0: extra.poste0 || null, ia: null, stats: { buts: 0, aides: 0, tirs: 0, echecs: 0, blocs: 0, tg: 0 },
+    poste0: extra.poste0 || null, ia: null, stats: { buts: 0, aides: 0, tirs: 0, echecs: 0, renverses: 0, vols: 0, blocs: 0, tg: 0 },
   };
 }
 function gardienNeuf(equipe, sens, extra = {}) {
@@ -610,7 +612,7 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
     regles: { horsjeu: regles.horsjeu !== false, degagement: regles.degagement !== false },
     match: {
       periode: 1, duree: periode, reste: periode, dureeOT: prolongation, prolongation: false, series: !!series, fini: false, vainqueur: null,
-      pointage: { A: 0, B: 0 }, refuses: { A: 0, B: 0 }, tirs: { A: 0, B: 0 }, echecs: { A: 0, B: 0 }, mej: { A: 0, B: 0 }, pim: { A: 0, B: 0 }, blocs: { A: 0, B: 0 },
+      pointage: { A: 0, B: 0 }, refuses: { A: 0, B: 0 }, tirs: { A: 0, B: 0 }, echecs: { A: 0, B: 0 }, renverses: { A: 0, B: 0 }, vols: { A: 0, B: 0 }, mej: { A: 0, B: 0 }, pim: { A: 0, B: 0 }, blocs: { A: 0, B: 0 },
       penalites: [], enAttente: null, horsJeuDiffere: null, fusillade: null, ronde: null, tirDePunition: null, journal: [], touches: { A: [], B: [] }, etoiles: [],
       bagarre: null, bagarres: [],
     },
@@ -722,10 +724,26 @@ export function changerDeGardien(etat, eq) {
  * ligne se fait ici, quand la ligne en poste est fatiguée (`JAMBES.changement`) ou a assez joué (`presence`) :
  * la suivante entre, la plus reposée d'abord.
  */
-function habiller(etat, eq) {
+const jambesDe = etat => ids => ids.reduce((a, id) => a + parId(etat, id).jambes, 0) / Math.max(1, ids.length);
+const glaceDe = etat => ids => ids.reduce((a, id) => a + parId(etat, id).stats.tg, 0) / Math.max(1, ids.length);
+/* La ligne du groupe `g` à la prochaine mise en jeu. Celle en poste a assez joué (sa présence selon son rang, `ROTATION`) ou
+   fatigue : la suivante entre, si elle a ses jambes ; sinon la plus reposée, si elle l'est plus que celle en poste. */
+function ligneALaRemise(E, g, moyenne, tgDe) {
+  const l = E.lignes[g], ici = E.enPoste[g];
+  if (!(moyenne(l[ici]) < JAMBES.changement || E.presence > JAMBES.presence * presenceDe(g, ici))) return ici;
+  const k = ligneSuivante(g, l, ici, j => moyenne(l[j]), j => tgDe(l[j]));
+  return k >= 0 && (moyenne(l[k]) >= JAMBES.frais || moyenne(l[k]) > moyenne(l[ici])) ? k : ici;
+}
+/* Le trio qui sautera sur la glace à la mise en jeu, lu d'avance pendant l'arrêt pour l'annoncer (js/glace-encadres.js) : la
+   règle même d'`habiller`, sans rien changer. À forces inégales, les unités spéciales jouent : null. */
+export function trioALaRemise(etat, eq) {
   const E = etat.equipes[eq];
-  const moyenne = ids => ids.reduce((a, id) => a + parId(etat, id).jambes, 0) / Math.max(1, ids.length);
-  const tgDe = ids => ids.reduce((a, id) => a + parId(etat, id).stats.tg, 0) / Math.max(1, ids.length);
+  if (penalisesDe(etat, 'A') !== penalisesDe(etat, 'B')) return null;
+  if (E.choix != null) return E.choix;
+  return E.lignes.F.filter(l => l.length).length < 2 ? E.enPoste.F : ligneALaRemise(E, 'F', jambesDe(etat), glaceDe(etat));
+}
+function habiller(etat, eq) {
+  const E = etat.equipes[eq], moyenne = jambesDe(etat), tgDe = glaceDe(etat);
   let change = false;
   // LE TRIO QUE TU CHOISIS (Y à l'arrêt de jeu, comme NHL 94) : c'est lui qui joue, les jambes n'y changent rien.
   if (E.choix != null && E.lignes.F[E.choix] && E.lignes.F[E.choix].length) { if (E.choix !== E.enPoste.F) { E.enPoste.F = E.choix; change = true; } }
@@ -748,13 +766,8 @@ function habiller(etat, eq) {
   for (const g of ['F', 'D']) {
     const lignes = E.lignes[g].filter(l => l.length);
     if (lignes.length < 2 || (g === 'F' && E.choix != null)) continue;
-    const actuelle = E.lignes[g][E.enPoste[g]];
-    // La ligne en poste a assez joué (sa présence selon son rang, `ROTATION`) ou fatigue : la suivante entre, si elle a ses
-    // jambes ; sinon la plus reposée, si elle l'est plus que celle en poste.
-    if (moyenne(actuelle) < JAMBES.changement || E.presence > JAMBES.presence * presenceDe(g, E.enPoste[g])) {
-      const k = ligneSuivante(g, E.lignes[g], E.enPoste[g], j => moyenne(E.lignes[g][j]), j => tgDe(E.lignes[g][j]));
-      if (k >= 0 && k !== E.enPoste[g] && (moyenne(E.lignes[g][k]) >= JAMBES.frais || moyenne(E.lignes[g][k]) > moyenne(actuelle))) { E.enPoste[g] = k; change = true; }
-    }
+    const k = ligneALaRemise(E, g, moyenne, tgDe);
+    if (k !== E.enPoste[g]) { E.enPoste[g] = k; change = true; }
   }
   const droit = droitSurGlace(etat, eq);
   const boxe = new Set(etat.match.penalites.map(p => p.id));
@@ -793,14 +806,51 @@ function choisirTrio(etat, eq, ev) {
   const ids = E.lignes.F[k];
   ev.push({ type: 'trio', equipe: eq, ligne: k, jambes: Math.round(ids.reduce((a, id) => a + parId(etat, id).jambes, 0) / Math.max(1, ids.length)) });
 }
-/* Y à l'arrêt de jeu, pour chaque humain : un appui, un trio. */
+/*
+ * TES BOUTONS SONT À TOI, PAS À UN JOUEUR. L'écran les adresse à celui que tu tenais au début de l'image : ton joueur changé
+ * entre deux pas, le nouveau n'a pas d'entrée, et le bouton tenu passait pour relâché. Sans entrée pour lui, celle que tu as
+ * donnée. Rend [l'id, l'entrée], ou null.
+ */
+function tesBoutons(etat, entrees, eq) {
+  const ctl = etat.controles[eq];
+  if (ctl && entrees[ctl]) return [ctl, entrees[ctl]];
+  return Object.entries(entrees).find(([id, x]) => x && (parId(etat, id) || {}).equipe === eq) || null;
+}
+/* Y à l'arrêt de jeu, pour chaque humain : un appui, un trio, même tenu (22 déc. 2026 : il en passait un par image). */
 function lireLesTrios(etat, entrees, ev) {
   for (const eq of etat.humains) {
-    const ctl = etat.controles[eq], e = ctl ? entrees[ctl] : null;
-    const veut = !!(e && e.ligne);
+    const b = tesBoutons(etat, entrees, eq), veut = !!(b && b[1].ligne);
     if (veut && !etat.ligneTenue[eq] && !(etat.mej && etat.mej.appuis[eq])) choisirTrio(etat, eq, ev);
     etat.ligneTenue[eq] = veut;
   }
+}
+/*
+ * LE BOUTON DÉJÀ TENU NE FAIT RIEN (JP, 22 déc. 2026) quand ton joueur change, ou quand le jeu s'arrête ou repart : il attend
+ * d'être relâché. Le même joueur, sans arrêt, garde ce qu'il a commencé (le tir qui se charge) ; et ta passe partie, le tir tenu
+ * suit chez celui qu'elle vise : c'est le tir sur réception. `aveugles` : les clubs sans joueur au début de l'image, dont l'écran
+ * n'a pas pu donner les boutons ; on ne les croit pas relâchés.
+ */
+const GESTES = { passe: ['passe'], tir: ['tir'], echec: ['echec'], y: ['changer', 'feinte', 'pied', 'ligne'] };
+function sansLesTenus(etat, entrees, aveugles) {
+  const phase = etat.match.bagarre ? 'bagarre' : etat.arret ? 'arret' : etat.mej ? 'mej' : 'jeu', R = etat.rondelle;
+  for (const eq of etat.humains) {
+    const ctl = etat.controles[eq], T = (etat.mains ||= {})[eq] ||= { ctl, phase, tenus: {}, morts: {} };
+    const passee = T.phase === phase && !R.porteur && R.passeVers === ctl && R.passeDe === T.ctl;
+    if (T.ctl !== ctl || T.phase !== phase) for (const k in GESTES) if (T.tenus[k] && !(passee && k === 'tir')) T.morts[k] = true;
+    T.ctl = ctl; T.phase = phase;
+    const [id, e] = tesBoutons(etat, entrees, eq) || [];
+    if (!e) { if (!aveugles.includes(eq)) { T.tenus = {}; T.morts = {}; } continue; }
+    let vus = e;
+    for (const k in GESTES) {
+      T.tenus[k] = GESTES[k].some(g => e[g]);
+      if (!T.tenus[k]) T.morts[k] = false;
+      if (T.morts[k]) vus = { ...vus, ...Object.fromEntries(GESTES[k].map(g => [g, false])) };
+    }
+    // éteint, le tir n'est pas « relâché » : il ne part pas
+    if (T.morts.tir && ctl) { const s = parId(etat, ctl); s.tenaitTir = false; s.charge = 0; }
+    if (vus !== e) entrees = { ...entrees, [id]: vus };
+  }
+  return entrees;
 }
 
 /* ---------- la patinoire : la bande, les coins, le filet ---------- */
@@ -1159,7 +1209,14 @@ function collisions(etat, ev) {
     ev.push({ type: 'echec', fort, voulue, qui: frappeur.id, sur: frappe.id, poids: Math.round(poids), deuxMains });
     if (voulue) frappeur.elanSur = frappe.id;   // sa charge a trouvé quelqu'un : elle ne visait pas le gardien (`chargeVise`)
     etat.compte.echecs++;
-    if (etat.match && fort) { etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++; }
+    // LE COMPTE (22 déc. 2026, JP au sommaire : « Je suis sûr que ya eu plus de checks que ça ») : la mise en échec voulue (le
+    // bouton d'élan) qui touche un adversaire et n'a pas mordu sur sa feinte compte, renversée ou non ; avant, seulement celle qui
+    // le renversait. Le verrou du contact (`choc`, 0,5 s, plus long que l'élan) la compte une fois. `renverses` garde celles qui
+    // le jettent par terre : les étoiles s'y tiennent (`ETOILES.echec`). Une collision de course ne compte toujours pas.
+    if (etat.match && voulue && !mordu && frappeur.equipe !== frappe.equipe) {
+      etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++;
+      if (fort) { (etat.match.renverses ||= { A: 0, B: 0 })[frappeur.equipe]++; frappeur.stats.renverses = (frappeur.stats.renverses || 0) + 1; }
+    }
     if (fort) {
       if (frappe.auSol <= 0) frappe.auSol = PATIN.sol * (contreLaBande ? 1.3 : 1);
       if (etat.rondelle.porteur === frappe.id) { etat.rondelle.porteur = null; frappe.lachee = BATON.lachee; etat.rondelle.dernier = { equipe: frappe.equipe, id: frappe.id, t: etat.t, x: etat.rondelle.x, lance: false }; dernierDuClub(etat.rondelle, frappe); }
@@ -1233,6 +1290,19 @@ function contreLeGardien(etat, s, g, vn, ev, vx = s.vx, vy = s.vy) {
  */
 /* Le Jeu du porteur contre la Défense de celui qui lui prend la rondelle : la chance d'un harpon ouvert. */
 const duelDeBaton = (s, p) => clamp(0.5 + (s.p.defense - (1.4 - p.p.passe) / 0.03 / 20) * 0.6, 0.25, 0.85);
+/*
+ * LES RONDELLES VOLÉES (22 déc. 2026, JP : « Oui » à la ligne du sommaire ; « Mais juste le bâton ») : le harpon qui enlève la
+ * rondelle au porteur adverse (elle saute, le vol compte dès qu'il la perd, qu'importe qui la reprend) et le bâton soulevé qui la
+ * lui prend, le même bouton. Ni la passe coupée, ni la rondelle perdue sur une mise en échec, ni le harpon du gardien. Un compte
+ * pour l'écran : rien du jeu ni des étoiles ne le lit.
+ */
+// Le petit harpon (`PETIT_HARPON`) compte dans la même ligne, et à part (`volsPetit`) pour les mesures.
+function compterLeVol(etat, s, petit = false) {
+  if (!etat.match) return;
+  (etat.match.vols ||= { A: 0, B: 0 })[s.equipe]++;
+  s.stats.vols = (s.stats.vols || 0) + 1;
+  if (petit) { (etat.match.volsPetit ||= { A: 0, B: 0 })[s.equipe]++; s.stats.volsPetit = (s.stats.volsPetit || 0) + 1; }
+}
 function harponner(etat, s, ev) {
   const R = etat.rondelle;
   const c = Math.cos(s.cap), n = Math.sin(s.cap);
@@ -1250,7 +1320,7 @@ function harponner(etat, s, ev) {
     const chance = !porteur ? 1 : mordu ? 0 : duelDeBaton(s, porteur) * (protege ? PROTEGE.harpon : 1);
     if (mordu) { s.fige = FEINTE.fige; ev.push({ type: 'mordu', qui: s.id, sur: porteur.id, geste: 'harpon' }); }
     if (etat.de() < chance) {
-      if (porteur) { R.porteur = null; porteur.lachee = 0.4; }
+      if (porteur) { R.porteur = null; porteur.lachee = 0.4; compterLeVol(etat, s); }
       else { R.passeDe = null; R.passeVers = null; R.duels = null; }   // une passe harponnée en route n'en est plus une
       R.vx = c * HARPON.pousse + (etat.de() - 0.5) * 3; R.vy = n * HARPON.pousse + (etat.de() - 0.5) * 3;
       toucher(etat, s, false);
@@ -1259,6 +1329,39 @@ function harponner(etat, s, ev) {
     } else if (porteur) fauteDeBaton(etat, s, porteur, protege, ev);
     s.harpon = 0;
   }
+}
+/*
+ * LE PETIT HARPON (JP, 22 déc. 2026, après avoir joué : *harponnage automatique en une main, sans trop abuser* ; sur carte :
+ * « Un petit harpon seul »). Le joueur que tient un humain (`entrees` ; à deux humains, les deux) tente de lui-même un coup
+ * de bâton sur le porteur adverse dont la rondelle passe dans son couloir de harpon (`HARPON.portee` sur `largeur`, devant
+ * lui) : un essai aux `repos` s, `chance` fois le harpon du bouton (`duelDeBaton`, la Défense contre le Jeu ; la rondelle
+ * protégée, `PROTEGE.harpon` fois moins). Jamais de faute ni de trébuchement ; il ne fige pas le joueur, ne le ralentit pas,
+ * ne prend pas le repos du bouton. Le porteur qui feinte (`FEINTE`) le fait rater, sans figer. Ni pendant un élan, une chute,
+ * un arrêt de jeu, ni quand une passe s'en vient vers lui, ni sur une rondelle libre (le ramassage le fait) ; un appui sur le
+ * harpon ou l'échec passe devant. L'IA n'en a pas : ses harpons restent les siens. Le bouton reste le vrai coup.
+ */
+// `chance` 0,15 (22 déc. 2026, décidée par délégation de JP, sur le profil `jp` du joueur simulé, celui qui harponne comme lui) :
+// un vol automatique pour 4,7 au bouton (1,23 contre 5,73 par match) ; à 0,1, un pour 11 (il ne se remarque pas) ; à 0,25, un
+// pour 2,3 (il remplace le bouton). Mesuré d'abord sur le fonceur : à 0,5, il volait plus que le bouton (5,4 contre 1,9).
+export const PETIT_HARPON = { repos: 2, chance: 0.15 };
+function petitHarpon(etat, s, ev) {
+  if (s.petitRepos > 0 || s.auSol > 0 || s.elan > 0 || s.harpon > 0 || s.fige > 0 || etat.arret) return;
+  const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
+  if (!p || p.equipe === s.equipe || R.z >= 0.4) return;
+  const c = Math.cos(s.cap), n = Math.sin(s.cap);
+  const u = (R.x - s.x) * c + (R.y - s.y) * n, v = -(R.x - s.x) * n + (R.y - s.y) * c;
+  if (u <= 0.3 || u >= HARPON.portee || Math.abs(v) >= HARPON.largeur) return;
+  s.petitRepos = PETIT_HARPON.repos; s.petit = HARPON.duree;   // `petit` : la pose du harpon, pour le dessin seulement
+  const mordu = p.feinte > 0;
+  const ok = !mordu && etat.de() < duelDeBaton(s, p) * (corpsEntre(s, p, R) ? PROTEGE.harpon : 1) * PETIT_HARPON.chance;
+  if (ok) {
+    R.porteur = null; p.lachee = 0.4;
+    R.vx = c * HARPON.pousse + (etat.de() - 0.5) * 3; R.vy = n * HARPON.pousse + (etat.de() - 0.5) * 3;
+    toucher(etat, s, false);
+    s.lachee = 0.2;
+    compterLeVol(etat, s, true);
+  }
+  ev.push(mordu ? { type: 'harpon', qui: s.id, sur: p.id, main: 1, ok, mordu: true } : { type: 'harpon', qui: s.id, sur: p.id, main: 1, ok });
 }
 /*
  * LE HARPON RATÉ SUR LE PORTEUR, ses fautes (`HARPON.trebuche`, `FAUTES`) : par-derrière, il trébuche (sur une échappée,
@@ -1306,13 +1409,14 @@ function soulever(etat, s, p, ev) {
   ev.push({ type: 'leve', qui: s.id, sur: p.id, ok });
   if (!ok) return;
   R.porteur = s.id; s.priseT = etat.t; p.lachee = LEVE.lachee;
+  compterLeVol(etat, s);
   s.leve = true;   // X encore tenu : le lâcher ne tirera pas
   toucher(etat, s, false);
   if (etat.humains.includes(s.equipe)) etat.controles[s.equipe] = s.id;
   ev.push({ type: 'prise', qui: s.id, passe: false });
 }
 /* Une échappée : le porteur dans la moitié adverse, aucun adversaire entre lui et le filet (le gardien à part). */
-function enEchappee(etat, porteur) {
+export function enEchappee(etat, porteur) {
   const a = etat.equipes[porteur.equipe].attaque;
   if (porteur.x * a < 0) return false;
   return !etat.patineurs.some(o => o.surGlace && o.equipe !== porteur.equipe && o.x * a > porteur.x * a - 1);
@@ -1433,7 +1537,7 @@ function rondelle(etat, entrees, ev) {
   if (v > 0 && R.z <= 0) { const f = Math.max(0, v - RONDELLE.frottement * G * PAS) / v; R.vx *= f; R.vy *= f; }
   if (R.z > 0 || R.vz > 0) {
     R.vz -= G * PAS; R.z += R.vz * PAS;
-    if (R.z <= 0) { R.z = 0; R.vz = R.vz < -0.6 ? -R.vz * RONDELLE.rebondSol : 0; if (R.vz === 0) { R.vx *= 0.85; R.vy *= 0.85; } }
+    if (R.z <= 0) { R.z = 0; R.vz = R.vz < -0.6 ? -R.vz * RONDELLE.rebondSol : 0; if (R.vz === 0) { R.vx *= RONDELLE.pose; R.vy *= RONDELLE.pose; } }
   }
   R.x += R.vx * PAS; R.y += R.vy * PAS;
   const choc = bander(R, RONDELLE.rayon, RONDELLE.bande, RONDELLE.longe, RONDELLE.colle);
@@ -1488,7 +1592,11 @@ function rondelle(etat, entrees, ev) {
       }
       if (!R.duels[s.id]) continue;
     }
-    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || (passePourMoi && dl < PASSE.tendue) || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
+    // la passe tendue, devant lui (`PASSE.devant`) : pas à côté ni dans son dos
+    // … la tienne seulement (`R.passeToi`) : l'IA reçoit comme avant (réservé à toi, sinon les passes que l'IA reçoit dans
+    // l'enclave tombaient de 3,3 à 2,35 par match - son receveur y fait face au filet, la passe lui arrive de côté)
+    const tendue = passePourMoi && dl < PASSE.tendue && (!(R.passeToi && R.passeToi === R.passeDe) || (R.x - s.x) * Math.cos(s.cap) + (R.y - s.y) * Math.sin(s.cap) > PASSE.devant);
+    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || tendue || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
       if (hj === 'ramene' || (hj === 'differe' && !viseLaRondelle(s, entrees[s.id], R))) {
@@ -1833,7 +1941,11 @@ function viseeAssistee(etat, s, vise, baton) {
  */
 // `coin` 0,2 m en dedans du poteau (0,3 avant le filet agrandi du 20 déc. 2026 : avec un gardien plus large, le tireur d'élite ne
 // marquait plus que 34 coins sur 100 au lieu de 48 ; à 0,2, 56, et les tireurs de 10 et de 4 gardent leur rang).
-export const VISEE = { zone: 0.35, coin: 0.2, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+// `zone` 0,85 (58° de travers ; 0,35, 20°, avant le 21 déc. 2026, JP : *les échappées et shootout, c'est pas scorable*, la cible
+// « environ 1 sur 3 » pour une bonne feinte) : le pouce qui feinte d'un côté puis revient tire le manche encore penché, et à 0,35
+// ce manche visait le coin où le gardien venait de glisser (9 buts sur 100 contre un gardien moyen) ; au neutre élargi, le côté
+// qu'il ouvre (36). Le coin voulu se vise le manche franchement de côté.
+export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.2, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /* L'écart, en angle, d'un tir de `s` qui vise `ang` : `facteur` fois l'étalement de son tir (`VISEE`) à la ligne des buts. */
 function ecartDuTir(etat, s, ang, facteur) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
@@ -1878,7 +1990,8 @@ const PASSE_VISEE = 2.5;   // le prix d'un radian d'écart entre la poussée du 
  * bande, à sa distance d'elle divisée par ce rendu (`miroirDeBande`). Seulement sur la bande droite (hors des coins), le
  * bâton tenu ; elle vaut `BANDE_PASSE.prix` de moins qu'une passe directe : celui que le bâton pointe droit la reçoit d'abord.
  */
-const BANDE_PASSE = { prix: 0.4, couvre: 1.3, fort: 1.3 };   // `fort` : par la bande, la passe part plus fort (la bande ne rend que 35 % depuis le 16 déc. 2026)
+const BANDE_PASSE = { prix: 0.4, couvre: 1.3, fort: 1.3 };
+const ENTREE = { marge: 0.1 };   // m en deçà de leur bleue : là où la passe menée s'arrête quand le receveur y serait avant elle   // `fort` : par la bande, la passe part plus fort (la bande ne rend que 35 % depuis le 16 déc. 2026)
 export function miroirDeBande(x0, y0, m, b) {
   const ym = b + Math.sign(b) * Math.abs(b - m.y) / RONDELLE.bande;
   const xh = x0 + (m.x - x0) * (b - y0) / ((ym - y0) || 1e-9);
@@ -1932,17 +2045,64 @@ function passer(etat, s, baton, vise, ev) {
     ev.push({ type: 'passe', qui: s.id, vers: null });
     return;
   }
-  // La passe menée : là où il sera quand elle arrivera.
+  // La passe menée : sur SA PALETTE, là où elle sera quand la rondelle arrivera (JP, 22 déc. 2026 : *dans le dos du joueur*).
+  // Avant : vers son corps, un mètre derrière la lame, menée à 80 % de sa course - elle arrivait derrière lui. Le temps de vol
+  // est celui de la rondelle qui ralentit (`RONDELLE.frottement`).
   // Par la bande, on vise son reflet (`miroirDeBande`), et la route est plus longue.
   const viser = (x, y) => (bande ? miroirDeBande(lm.x, lm.y, { x, y }, bande) : { x, y });
-  let P = viser(meilleur.x, meilleur.y), d = hyp(P.x - lm.x, P.y - lm.y);
+  // La tienne seulement (toi qui passes) : l'IA mène comme avant, vers son corps à 80 % (`toi`).
+  const toi = etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
+  const pal = toi ? lame(meilleur) : { x: meilleur.x, y: meilleur.y }, frein = RONDELLE.frottement * G, mene = toi ? 1 : 0.8;
+  // le vol : elle part à `v`, perd `RONDELLE.pose` en se posant sur la glace (`lancer` la lève de 2 cm), puis ralentit
+  const vol = (d, v) => { if (!toi) return d / v; const u = v * RONDELLE.pose; return u * u > 2 * frein * d ? (u - Math.sqrt(u * u - 2 * frein * d)) / frein : d / u; };
+  let P = viser(pal.x, pal.y), d = hyp(P.x - lm.x, P.y - lm.y);
   let v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
   let tx = P.x, ty = P.y;
-  for (let k = 0; k < 2; k++) {
-    const t = d / v;
-    P = viser(meilleur.x + meilleur.vx * t * 0.8, meilleur.y + meilleur.vy * t * 0.8); tx = P.x; ty = P.y;
+  for (let k = 0; k < (toi ? 3 : 2); k++) {
+    const t = vol(d, v);
+    // L'ENTRÉE DE ZONE (JP, 22 déc. 2026 : *passer en zone offensive réussi jamais*) : la rondelle hors de leur zone, le receveur
+    // dehors, la passe ne le mène pas au-delà de leur bleue (il y serait avant elle : hors-jeu) ; elle arrive sur la ligne, il la
+    // prend en entrant (l'IA s'y retient, `retenir` ; toi, `entreesDe`)
+    const aa = etat.equipes[s.equipe].attaque;
+    let px = pal.x + meilleur.vx * t * mene;
+    if (toi && etat.regles?.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE && px * aa > BLEUE - ENTREE.marge) px = aa * Math.max(lm.x * aa, BLEUE - ENTREE.marge);
+    P = viser(px, pal.y + meilleur.vy * t * mene); tx = P.x; ty = P.y;
     d = hyp(tx - lm.x, ty - lm.y);
     v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
+  }
+  // PAS À TRAVERS LUI (la tienne) : sa palette est un mètre devant lui, dans l'axe. Quand il s'éloigne de toi (dans ton sens, ou
+  // en diagonale), la ligne droite vers elle traverse son corps : la rondelle frappait son dos ou ses patins. On rejoue le vol
+  // (la rondelle qui ralentit, lui sur sa course) et l'on prend, du plus près de sa palette au plus loin, le premier point qu'elle
+  // atteint sans le toucher en route : plus devant lui (il patine dessus), ou de côté, celui de son coup droit d'abord.
+  if (toi) {
+    const vm0 = hyp(meilleur.vx, meilleur.vy), cu = vm0 > 1 ? meilleur.vx / vm0 : Math.cos(meilleur.cap), su = vm0 > 1 ? meilleur.vy / vm0 : Math.sin(meilleur.cap);
+    const libre = meilleur.rayon + RONDELLE.rayon + PASSE.corps, main = meilleur.p.main || -1;
+    const touche = (x, y) => {
+      const dd = hyp(x - lm.x, y - lm.y) || 1, vv = clamp(BATON.passe + (dd - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax), tt = vol(dd, vv);
+      const u = vv * RONDELLE.pose;
+      let ax = lm.x - meilleur.x, ay = lm.y - meilleur.y;
+      for (let q = 1; q <= 12; q++) {
+        const tau = tt * q / 12, sd = Math.min(dd, u * tau - frein * tau * tau / 2);
+        const bx = lm.x + (x - lm.x) / dd * sd - meilleur.x - meilleur.vx * tau, by = lm.y + (y - lm.y) / dd * sd - meilleur.y - meilleur.vy * tau;
+        // au plus près de son corps entre les deux instants (la rondelle relative à lui, en ligne droite)
+        const sx = bx - ax, sy = by - ay, k = clamp(-(ax * sx + ay * sy) / (sx * sx + sy * sy || 1), 0, 1);
+        if (hyp(ax + sx * k, ay + sy * k) < libre) return true;
+        ax = bx; ay = by;
+      }
+      return false;
+    };
+    if (touche(tx, ty)) {
+      // l'entree de zone : pas au-dela de leur bleue (ENTREE), ou le pas de cote le menerait hors-jeu
+      const aa = etat.equipes[s.equipe].attaque, ligne = etat.regles?.horsjeu && lm.x * aa < BLEUE && meilleur.x * aa < BLEUE ? BLEUE - ENTREE.marge : Infinity;
+      let mieux = null;
+      for (const av of PASSE.devants) for (const lat of PASSE.cotes) for (const sg of [main, -main]) {
+        if (lat === 0 && sg !== main) continue;
+        // devant lui (`av`) et de côté (`lat`), en repère de sa course
+        const x = tx + cu * av - su * lat * sg, y = ty + su * av + cu * lat * sg, cout = hyp(av, lat) + (sg !== main ? 0.3 : 0);
+        if ((!mieux || cout < mieux.cout) && (x * aa <= ligne || x * aa <= tx * aa) && !touche(x, y)) mieux = { x, y, cout };
+      }
+      if (mieux) { tx = mieux.x; ty = mieux.y; d = hyp(tx - lm.x, ty - lm.y); v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax); }
+    }
   }
   // L'ARRIVÉE (`PASSE.etale`) : devant ou derrière le receveur qui patine, de côté s'il attend ; du revers, plus encore.
   const vm = hyp(meilleur.vx, meilleur.vy), ld = hyp(tx - lm.x, ty - lm.y) || 1;
@@ -1953,11 +2113,12 @@ function passer(etat, s, baton, vise, ev) {
   const ang = Math.atan2(ty - lm.y, tx - lm.x), revers = auRevers(s, ang);
   if (bande) v = Math.min(BATON.passeMax, v * BANDE_PASSE.fort);
   lancer(etat, s, ang, v * (revers ? REVERS.passe : 1), 0, 0.5, barree ? BATON.soulevee : 0);
-  R.passeDe = s.id; R.passeVers = meilleur.id;
+  R.passeDe = s.id; R.passeVers = meilleur.id; R.passeToi = toi ? s.id : null;
   // TU JOUES LE RECEVEUR dès que la passe part (JP, 18 déc. 2026 : *comme NHL 94*) : le tir tenu avant qu'elle arrive,
   // c'est le tir sur réception. Le bouton de la passe encore tenu ne redemande pas un changement.
   if (etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id) {
     etat.controles[s.equipe] = meilleur.id; (etat.receveurAu ||= {})[s.equipe] = etat.tic;
+    (etat.batonDePasse ||= {})[s.equipe] = baton ? { x: baton.x, y: baton.y } : null;
     ev.push({ type: 'changement', qui: meilleur.id, equipe: s.equipe, passe: true });
   }
   ev.push({ type: 'passe', qui: s.id, vers: meilleur.id, soulevee: barree, revers, bande: !!bande });
@@ -2587,7 +2748,7 @@ export function volDuGardien(g, accordes, gagne) {
 }
 function etoilesDu(etat) {
   const M = etat.match, E = ETOILES;
-  const notes = etat.patineurs.map(s => ({ id: s.id, nom: s.nom, equipe: s.equipe, visage: s.visage, note: s.stats.buts * E.but + s.stats.aides * E.aide + s.stats.tirs * E.tir + s.stats.echecs * E.echec + s.stats.blocs * E.bloc, stats: s.stats }));
+  const notes = etat.patineurs.map(s => ({ id: s.id, nom: s.nom, equipe: s.equipe, visage: s.visage, note: s.stats.buts * E.but + s.stats.aides * E.aide + s.stats.tirs * E.tir + (s.stats.renverses || 0) * E.echec + s.stats.blocs * E.bloc, stats: s.stats }));
   for (const g of etat.gardiens) {
     const accordes = M.pointage[autre(g.equipe)], vole = volDuGardien(g, accordes, M.vainqueur === g.equipe);
     notes.push({ id: `G:${g.equipe}`, nom: g.nom, equipe: g.equipe, visage: g.visage, gardien: true, vole, note: g.arrets * E.arret + (vole ? (accordes === 0 ? E.vol.blanc : E.vol.bonus) : 0), stats: { arrets: g.arrets } });
@@ -2686,9 +2847,10 @@ export function remise(etat, genre = 'but') {
 }
 
 /* ---------- un pas ---------- */
-function pas(etat, entrees, ev) {
+function pas(etat, entrees, ev, aveugles) {
   etat.t += PAS;
   const M = etat.match;
+  if (M) entrees = sansLesTenus(etat, entrees, aveugles);
   if (M && M.bagarre) { duel(etat, entrees, ev); return; }
   if (M && !M.ronde && !M.fusillade && !M.tirDePunition && (etat.arret || etat.mej) && !(etat.arret && etat.arret.reste === Infinity)) lireLesTrios(etat, entrees, ev);
   if (etat.arret) {
@@ -2762,7 +2924,25 @@ function pas(etat, entrees, ev) {
   // Les entrées de chacun : l'humain, sinon l'IA.
   const entreesDe = s => {
     const h = entrees[s.id];
-    if (h) return h;   // le receveur que tu tiens aussi : tu le patines (main, 19 déc. 2026, comme NHL 94 : se tourner choisit le revers)
+    // le receveur que tu tiens aussi : tu le patines (main, 19 déc. 2026, comme NHL 94 : se tourner choisit le revers) ; mais tant que
+    // la passe roule vers lui et que ton pouce n'a pas bougé depuis qu'elle est partie, il garde sa course (JP, 22 déc. 2026 : *dans le
+    // dos du joueur* ; le pouce pointait encore le receveur, il tournait et filait sur la ligne de la passe)
+    if (h) {
+      const b = etat.batonDePasse && etat.batonDePasse[s.equipe], mh = hyp(h.x || 0, h.y || 0), v = hyp(s.vx, s.vy);
+      if (b && mh > 0.3 && v > 1 && recoitUnePasse(etat, s) && Math.abs(plier(Math.atan2(h.y, h.x) - Math.atan2(b.y, b.x))) < 0.35) {
+        // … et il ne passe pas leur bleue avant elle : il glisse le long de la ligne (on « tague » la bleue, comme l'IA)
+        const a = etat.equipes[s.equipe].attaque, R = etat.rondelle;
+        // il tient sa vitesse et sa course : la poussee qui paie juste la glisse (patiner) - la passe menee la ou il va le trouve
+        const fo = formeDe(s), vM = s.p.vMax * fo, ac = s.p.accel * fo, gl = PATIN.glisse * v + PATIN.erre;
+        const tient = clamp(gl / (ac * Math.max(0.05, 1 - (v / vM) ** 2) + gl), 0.11, 1);   // patiner ne pousse qu'au-dessus de 0,1 : lent, il gagne un peu plutot que de s'arreter
+        let x = s.vx / v * tient, y = s.vy / v * tient;
+        // il y serait avant elle (`tc`, `tp` : le temps de chacun jusqu'à la ligne) : il freine contre son élan
+        const vu = s.vx * a, ru = R.vx * a, tc = vu > 0.1 ? (BLEUE - s.x * a) / vu : Infinity, tp = ru > 0.1 ? (BLEUE - R.x * a) / ru : Infinity;
+        if (etat.regles?.horsjeu && R.x * a < BLEUE && s.x * a < BLEUE && tp < Infinity && tc < tp + 0.15) { x = -a * mh; y = 0; }   // la rondelle qui file vers leur zone seulement : qui s'en eloigne, il la prend en deca
+        return { ...h, x, y };
+      }
+      return h;
+    }
     if (etat.mode === 'entrainement') return entreeDuPlot(s);
     if (!etat.ia) return h || null;
     if (!s.ia || (etat.tic & 3) === 0) s.ia = etat.ia(etat, s);
@@ -2793,6 +2973,9 @@ function pas(etat, entrees, ev) {
         s.harponRepos = HARPON.repos;
         s.tamponHarpon = -1;
       } else if (toi && e && e.tir && !s.tenaitTir && !attend) s.tamponHarpon = etat.t + TAMPON_GESTE;
+      // LE PETIT HARPON (`PETIT_HARPON`) : le joueur que tient un humain seulement (ses entrées, et le contrôle de son club) ;
+      // ton appui sur le harpon ou l'échec passe devant lui.
+      if (toi && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id && !(e && (e.tir || e.echec)) && !(s.tamponHarpon > etat.t) && !(s.tamponEchec > etat.t) && !attend) petitHarpon(etat, s, ev);
       // POUSSER DU PATIN (`BOTTE`) : Y sans la rondelle, elle dans ses patins.
       if (e && e.pied && !s.tenaitPied && dansLesPatins(etat, s)) botter(etat, s, e, ev);
       if (e && e.echec && e.recul && !s.tenaitEchec && s.elanRepos <= 0 && s.auSol <= 0) {
@@ -2828,6 +3011,8 @@ function pas(etat, entrees, ev) {
     }
     if (s.harpon > 0) { harponner(etat, s, ev); s.harpon -= PAS; }
     if (s.harponRepos > 0) s.harponRepos -= PAS;
+    if (s.petitRepos > 0) s.petitRepos -= PAS;
+    if (s.petit > 0) s.petit -= PAS;
     if (s.elan > 0) s.elan -= PAS;
     if (s.elanRepos > 0) s.elanRepos -= PAS;
     patiner(s, toi && s.elan > 0 ? viserLEchec(etat, s, e) : e, etat.enJeu);   // ta direction seulement, jamais celle de l'IA
@@ -2861,8 +3046,8 @@ function pas(etat, entrees, ev) {
     // LE BOUTON TENU NE CHANGE QU'UNE FOIS (18 déc. 2026). L'écran adresse tes boutons à celui que tu tenais au début de
     // l'image : après un changement, le nouveau n'avait pas d'entrée, le bouton passait pour relâché, et l'image d'après
     // changeait encore (tenu 0,1 s, six changements, et l'on finissait sur l'un des deux au hasard). Tes boutons sont
-    // à toi, pas à un joueur : sans entrée pour le nouveau, on lit celle que tu as donnée, et rien ne se redemande.
-    const brute = e || Object.entries(entrees).map(([id, x]) => (parId(etat, id) || {}).equipe === eq ? x : null).find(Boolean) || null;
+    // à toi, pas à un joueur (`tesBoutons`) : sans entrée pour le nouveau, on lit celle que tu as donnée, et rien ne se redemande.
+    const brute = (tesBoutons(etat, entrees, eq) || [])[1] || null;
     // La passe qui vient de partir n'est pas une demande, ni celle qu'on tape en attendant la rondelle (le une-deux).
     const attend = !!(ctl && recoitUnePasse(etat, parId(etat, ctl)));
     const veut = !!(brute && (brute.changer || (brute.passe && etat.rondelle.porteur !== ctl && !attend)));
@@ -2974,9 +3159,9 @@ function changerDeJoueur(etat, eq, demande, ev) {
  * événements du laps (le son, l'écran). Au plus un dixième de seconde d'un coup.
  */
 export function avancer(etat, entrees, dt) {
-  const ev = [];
+  const ev = [], aveugles = etat.humains.filter(eq => !etat.controles[eq]);
   etat.reste += Math.min(0.1, Math.max(0, dt));
-  while (etat.reste >= PAS - 1e-9) { etat.reste -= PAS; pas(etat, entrees, ev); }
+  while (etat.reste >= PAS - 1e-9) { etat.reste -= PAS; pas(etat, entrees, ev, aveugles); }
   return ev;
 }
 

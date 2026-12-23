@@ -650,7 +650,7 @@ export const HABILETES = {
  */
 const HABILETES_DU_GESTE = { tir: ['DECOCHE'], passe: ['VOILEE'], echec: ['ACTIF', 'EPAULE'], vol: ['ACTIF'], dejouer: ['PATIN'], esquive: ['PATIN'] };
 /** Le bonus d'habileté d'une pièce pour un geste : +2, une fois par période. */
-const bonusDe = (piece, geste) => (HABILETES_DU_GESTE[geste].includes(piece.hab) && piece.habDispo ? 2 : 0);
+const bonusDe = (piece, geste) => ((HABILETES_DU_GESTE[geste].includes(piece.hab) || (!!piece.hab2 && HABILETES_DU_GESTE[geste].includes(piece.hab2))) && piece.habDispo ? 2 : 0);
 
 const HABILETE_PAR_ARCHETYPE = {
   SNIPER: 'DECOCHE', POWER_FWD: 'EPAULE', SKILLED_FWD: 'DECOCHE', OFF_D: 'DECOCHE',
@@ -803,6 +803,16 @@ export const PERIODES_ECLAIR = 1;
  * `TOURS` dans l'environnement ne sert qu'à la mesure.
  */
 export const TOURS_PAR_PERIODE = Number(MESURE.TOURS) || 14;
+/*
+ * UNE PÉRIODE PLUS LONGUE EN ÉCLAIR : 24 TOURS (JP, 22 déc. 2026, sur carte : *Une période plus longue*, puis *24 tours*).
+ * En quatorze tours, la Recrue lançait 1,8 fois par match et jamais dans un match sur quatre ; en vingt-quatre, 2,8 fois et
+ * jamais dans un sur douze (200 matchs, docs/decisions.md). Le Complet garde ses quatorze. La longueur appartient au MATCH
+ * (`m.toursParPeriode`), comme `periodes` : un tournoi la garde, et un tournoi d'avant (sans longueur) finit à quatorze.
+ * `TOURS_ECLAIR` dans l'environnement ne sert qu'à la mesure.
+ */
+export const TOURS_ECLAIR = Number(MESURE.TOURS_ECLAIR) || 24;
+/** La longueur d'une période selon le format : vingt-quatre tours en Éclair, quatorze en Complet. */
+export const toursDuFormat = periodes => (periodes === PERIODES_ECLAIR ? TOURS_ECLAIR : TOURS_PAR_PERIODE);
 /*
  * LA PROLONGATION EST COURTE, pour que la FUSILLADE existe : trois contre
  * trois, mort subite, `TOURS_PROLONGATION` tours chacun. La vraie ligue règle
@@ -963,9 +973,16 @@ const ECARTS = {
  * celui d'un vrai club aligné par `autoRoster`) ; la table n'en habille que
  * cinq à la fois, plus le gardien.
  */
-export function equipeDeTable(nom, tag, roster, cote) {
+export function equipeDeTable(nom, tag, roster, cote, { gagnees = null, absents = null } = {}) {
   return {
     nom, tag, roster, cote,
+    /*
+     * LE FIL DU TOURNOI (V38 ; JP, 19 déc. 2026 : *Habileté, blessure, etc*). `gagnees` : joueur -> l'habileté gagnée
+     * au tournoi ; `absents` : les blessés et les morts du club, que l'écran nomme au banc ({ p, mort, revient }). Hors
+     * tournoi, les deux sont vides et rien ne change.
+     */
+    gagnees: gagnees || new Map(),
+    absents: absents || [],
     gardien: gardienDe(roster),
     tri: 0, pai: 0,              // l'unité qui saute : premier trio, première paire
     relance: true,               // la relance d'équipe de la période
@@ -1043,6 +1060,7 @@ function pieceNeuve(eq, role, p, r, c) {
   return {
     role, p, eq: eq.cote, r, c, st,
     hab: habileteDe(p),
+    hab2: (p && eq.gagnees.get(p)) || null,   // V38 : l'habileté gagnée au tournoi (le joueur du match) ; la même utilisation par période
     habDispo: !eq.habUsees.has(p),   // une fois par période (S74 : l'équipe s'en souvient)
     etourdi: 0,          // tours où la pièce ne peut pas agir
     agi: false,          // a déjà agi dans la main courante
@@ -1108,12 +1126,20 @@ function poser(eq, evite = null, point = MJ_CENTRE, permis = null) {
  * `recrue` (S75) : le camp que l'IA joue au niveau RECRUE — celui d'en face
  * quand tu joues en Recrue, personne sinon (voir `NIVEAU_RECRUE_MOTS`).
  */
-export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES } = {}) {
+export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES, tours = toursDuFormat(periodes), fil = false } = {}) {
   const de = generateur(graine);
   const m = {
     A, B, de,
+    /*
+     * LE JET DU FIL (V38), À PART DU DÉ DU MATCH : semé par la graine, il ne tire rien au dé du match, donc un match
+     * du tournoi se joue geste pour geste comme sans le fil, et un match entre adversaires se rejoue à l'identique.
+     * `casse` : les blessés et les morts du match, dans l'ordre ({ p, cote, mort }).
+     */
+    jetFil: fil ? generateur(`${graine}·fil`) : null,
+    casse: fil ? [] : null,
     recrue,                // S75 : 'A', 'B' ou null — le camp que l'IA joue en recrue
     periodes,              // PERIODES, ou PERIODES_ECLAIR
+    toursParPeriode: tours, // 14 en Complet, 24 en Éclair (JP, 22 déc. 2026) ; un tournoi d'avant garde ses 14
     periode: 1,
     presence: 1,           // les rondes de la période, deux à la fois (le fil les note)
     tour: 'A',             // le camp dont c'est le tour
@@ -2546,6 +2572,7 @@ export function appliquerEchec(m, piece, cible, jet) {
     fiche(eq, piece.p).echecs++;
     // Le porteur frappé reste au sol un tour (deux pour un petit gabarit) ; un autre se relève à la fin du tour.
     cible.etourdi = avaitLaRondelle ? (cible.st.gb === GABARIT_PETIT ? 3 : 2) : 1;
+    casser(m, cible);
     /*
      * LA RONDELLE CHANGE DE BÂTON AVANT QUE LE FRAPPÉ RECULE (S74). Dans
      * l'autre ordre, elle reculait d'une case avec lui puis revenait au
@@ -2660,7 +2687,7 @@ export function peutRetirerGardien(m, cote) {
   if (m.periode < m.periodes) return false;
   const ecart = eqDe(m, adverse(cote)).buts - eq.buts;
   if (ecart <= 0 || ecart > DESERT_ECART) return false;
-  return TOURS_PAR_PERIODE - m.toursJoues[cote] <= DESERT_TOURS;
+  return m.toursParPeriode - m.toursJoues[cote] <= DESERT_TOURS;
 }
 /*
  * LE SIXIÈME PATINEUR. Il vient d'un AUTRE trio — premier jet : on cherchait
@@ -3041,7 +3068,7 @@ function compterTour(m, cote) {
   eq.activations += m.encours.activees;
 }
 /** Le quota de la période : quatorze tours, trois en prolongation. */
-const quotaDe = m => (m.prolongation ? TOURS_PROLONGATION : TOURS_PAR_PERIODE);
+const quotaDe = m => (m.prolongation ? TOURS_PROLONGATION : m.toursParPeriode);
 
 /**
  * LE TOUR FINIT : passé, joué jusqu'au bout, ou coupé par un revirement. Il
@@ -3728,6 +3755,76 @@ function soutienPlutot(m, piece, o) {
     && ciblesEchecDe(m, x).includes(o.cible) && issuesDe(duelEchec(m, x, o.cible))[0] > ici + 0.05);
 }
 
+/* ======================================================================
+   LE FIL DU TOURNOI (V38 ; JP, 19 déc. 2026, sur carte : *Habileté, blessure, etc* ; puis *1 sur 12, 1 match*,
+   *Une 2e habileté*, *La mort d'un joueur*). docs/refonte-v38-sur-table-le-fil.md.
+   ======================================================================
+   Un contact qui met au sol jette le dé du fil. La chance de blessure dépend des matchs que le joueur a VRAIMENT
+   joués cette saison-là (JP : *Blessures selon matchs joués par le joueur*), rapportés à la longueur de la saison
+   de son époque : solide (90 % ou plus), 1 sur 16 ; entre les deux, 1 sur 10 ; fragile (moins de 60 %), 1 sur 6 —
+   1 sur 12 en moyenne sur les joueurs vraiment mis au sol, la décision d'avant. Une blessure sur 72 est mortelle :
+   le joueur quitte le tournoi. Le blessé rate le match suivant. Le gardien n'est jamais mis au sol : sans objet.
+   Le joueur du match gagne une deuxième habileté. Ce qui survit d'un match à l'autre, js/tournoi.js le tient ; le
+   moteur ne fait que jeter et rendre.
+   ====================================================================== */
+export const FIL_ABSENCE = 1;                 // JP : *1 match*
+const FIL_SOLIDE = 1 / 16, FIL_ENTRE = 1 / 10, FIL_FRAGILE = 1 / 6;   // la moyenne : 1 sur 12 (JP)
+const FIL_MORT_PAR_BLESSURE = 1 / 72;   // mesuré (le devis, partie 3 bis) : un mort tous les trois tournois
+/* La longueur d'une saison de la LNH, en matchs par club (les données la confirment : le 95e centile des `gp`). */
+function longueurDeSaison(s) {
+  const an = Number(String(s || '').slice(0, 4));
+  if (an === 1994 || an === 2012) return 48;     // les lock-out
+  if (an === 2019) return 70;                    // la saison arrêtée, environ
+  if (an === 2020) return 56;
+  if (an >= 1995) return 82;
+  if (an >= 1992) return 84;
+  if (an >= 1974) return 80;
+  return 78;
+}
+/** Solide, fragile, ou rien : la part de sa saison qu'un joueur a jouée. La carte du joueur le dit. */
+export function fragiliteDe(p) {
+  if (!p || p.p === 'G') return null;
+  const part = Math.min(1, (p.gp || 0) / longueurDeSaison(p.s));
+  return part >= 0.9 ? 'solide' : part < 0.6 ? 'fragile' : null;
+}
+const chanceDeBlessure = p => ({ solide: FIL_SOLIDE, fragile: FIL_FRAGILE })[fragiliteDe(p)] || FIL_ENTRE;
+function casser(m, cible) {
+  if (!m.casse || !cible.p || cible.gardien) return;
+  const x = m.jetFil(), pb = chanceDeBlessure(cible.p);
+  // La mort suit la blessure : une blessure sur 72 est mortelle, donc un fragile meurt plus souvent qu'un solide.
+  if (x < pb * FIL_MORT_PAR_BLESSURE) m.casse.push({ p: cible.p, cote: cible.eq, mort: true });
+  else if (x < pb) m.casse.push({ p: cible.p, cote: cible.eq, mort: false });
+}
+
+/** L'habileté qu'un joueur gagne : celle du geste de son meilleur nombre, s'il ne l'a pas déjà. */
+const HAB_DU_NOMBRE = { TI: 'DECOCHE', MA: 'VOILEE', FO: 'EPAULE', PA: 'PATIN', DE: 'ACTIF' };
+export function habileteGagnee(p) {
+  if (!p || p.p === 'G') return null;
+  const st = statsDeTable(p), sienne = habileteDe(p);
+  return Object.keys(HAB_DU_NOMBRE).sort((a, b) => st[b] - st[a]).map(k => HAB_DU_NOMBRE[k]).find(h => h !== sienne) || null;
+}
+
+/*
+ * LE JOUEUR SUIVANT DU BANC (le choix fait pour JP : le plus sobre). Un absent — blessé ou mort — laisse sa case au
+ * réserviste de sa position, sinon au réserviste au choix ; sans personne, la case reste vide et un rappel la tient.
+ */
+export function alignementSans(roster, absent) {
+  const r = { ...roster };
+  // Un absent au banc quitte le banc aussi : un réserviste entré pour un blessé, puis mort, ne revenait pas sur la glace
+  // mais restait assis au banc (check_fil, « un mort ne revient jamais », 21 déc. 2026).
+  for (const [i, s] of SLOTS.entries()) if (s.scratch && r[i] && absent(r[i])) delete r[i];
+  // Toutes les places de réserve de la position, puis toutes celles « au choix » (il y en a trois, pas une).
+  const reserves = g => SLOTS.map((x, j) => (x.scratch && x.group === g ? j : -1)).filter(j => j >= 0);
+  for (const [i, s] of SLOTS.entries()) {
+    if (s.scratch || s.group === 'G' || !r[i] || !absent(r[i])) continue;
+    delete r[i];
+    for (const j of [...reserves(s.group), ...reserves('ANY')]) {
+      if (r[j]) { r[i] = r[j]; delete r[j]; break; }
+    }
+  }
+  return r;
+}
+
 /**
  * L'IA joue UN geste de son tour, et rend `{ piece, type, jet }` ; null quand
  * son tour est fini. C'est ce que l'écran appelle sur une minuterie pour que
@@ -3885,8 +3982,8 @@ export function relanceIA(m, cote, jet) {
  * matchs du tournoi auxquels tu n'assistes pas. Même moteur, même graine,
  * mêmes règles — juste personne pour regarder.
  */
-export function jouerMatchAuto(A, B, graine, { periodes = PERIODES } = {}) {
-  const m = nouveauMatch(A, B, graine, { periodes });
+export function jouerMatchAuto(A, B, graine, { periodes = PERIODES, tours = toursDuFormat(periodes), fil = false } = {}) {
+  const m = nouveauMatch(A, B, graine, { periodes, tours, fil });
   let garde = 0;
   // Quatorze tours chacun par période, trois périodes et la prolongation : 4000 est large.
   while (!m.fini && garde++ < 4000) iaTour(m);
@@ -3991,6 +4088,7 @@ export function resultatDe(m) {
     fusillade: m.fusillade || null,
     fil: m.fil,
     graine: m.graine,
+    casse: m.casse ? m.casse.map(x => ({ ...x })) : [],   // V38 : les blessés et les morts du match
   };
 }
 
@@ -4104,7 +4202,7 @@ export function reglesDuPlateau() {
     {
       titre: 'Le match',
       points: [
-        `Trois périodes — ${PERIODES_ECLAIR === 1 ? 'une seule' : PERIODES_ECLAIR} en format Éclair (aux options) — de ${TOURS_PAR_PERIODE} tours chacun (le compte est sous le pointage).`,
+        `Trois périodes de ${TOURS_PAR_PERIODE} tours chacun ; en format Éclair (aux options), ${PERIODES_ECLAIR === 1 ? 'une seule' : PERIODES_ECLAIR} de ${TOURS_ECLAIR} tours. Le compte est sous le pointage.`,
         `Égalité après trois périodes : prolongation à trois contre trois, ${TOURS_PROLONGATION} tours chacun, le premier but gagne. Une punition y fait jouer l'autre équipe à quatre contre trois, comme dans la LNH. Puis les tirs de barrage : ${TIREURS_FUSILLADE} tireurs chacun, puis un à la fois ; après quarante rondes égales, un dernier dé tranche, et il est écrit.`,
         'Tu attaques toujours vers le HAUT.',
         `Deux niveaux. Recrue : l'adversaire ${NIVEAU_RECRUE_MOTS}. Pro : il joue au mieux, comme les matchs que tu ne joues pas.`,
@@ -4198,6 +4296,10 @@ export function reglesDuPlateau() {
         'Les matchs que tu ne joues pas se jouent avec les mêmes règles, au niveau Pro.',
         'Le format (Complet ou Éclair) se fixe au tirage du tournoi : les six clubs jouent au même.',
         'Quitter un match (✕), c\'est le laisser se jouer sans toi : le résultat compte.',
+        // LE FIL (V38) : les nombres viennent des constantes, la règle ne se recopie pas.
+        `Le fil : un contact qui met au sol blesse selon les matchs que le joueur a joués cette saison-là — une fois sur ${Math.round(1 / FIL_SOLIDE)} s'il est solide (90 % de la saison ou plus), sur ${Math.round(1 / FIL_FRAGILE)} s'il est fragile (moins de 60 %), sur ${Math.round(1 / FIL_ENTRE)} entre les deux. Le blessé rate ${FIL_ABSENCE === 1 ? 'le match suivant' : `${FIL_ABSENCE} matchs`}. Une blessure sur ${Math.round(1 / FIL_MORT_PAR_BLESSURE)} est mortelle : le mort quitte le tournoi. Le joueur suivant du banc prend sa place.`,
+        'Le joueur du match (le plus de points chez le gagnant) gagne une deuxième habileté pour le reste du tournoi ; il en dépense toujours une par période.',
+        'Les six clubs vivent les mêmes règles : leurs blessés, leurs morts et leurs habiletés gagnées.',
       ],
     },
   ];

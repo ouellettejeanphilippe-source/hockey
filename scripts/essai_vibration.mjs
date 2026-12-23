@@ -7,6 +7,9 @@
  *   2. Tir touché : le piton, puis le tir ;
  *   3. Échec touché sans la rondelle : l'élan de la mise en échec.
  *
+ * Une manette que personne ne touche reste dans `getGamepads()` tout l'essai : elle ne doit pas faire taire le téléphone.
+ * Et « Essayer » (l'accueil, la pause) : l'appel direct [400, 100, 400] et ses trois réponses. `CAPTURES` : un dossier.
+ *
  * Exigé : chaque geste appelle `vibrate` avec son motif (js/sur-glace.js `HAPTIQUE`) ; chaque coup dure au moins
  * `COUP_MIN` ms (sous ~20 ms, le vibreur de beaucoup d'Android ne bouge pas) ; aucune vibration n'est annulée par la
  * suivante (un `vibrate` coupe celui qui joue : le suivant attend la fin du précédent, à 2 ms près).
@@ -32,12 +35,14 @@ const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 // le vibreur espionné : chaque appel, son motif et son heure
 await ctx.addInitScript(() => { window.__vib = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: p => { window.__vib.push({ t: performance.now(), p: Array.isArray(p) ? p : [p] }); return true; } }); });
+await ctx.addInitScript(() => { const p = { index: 0, id: 'fantome', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), vibrationActuator: null }; navigator.getGamepads = () => [p]; });
 const page = await ctx.newPage(), erreurs = [];
 page.on('pageerror', e => erreurs.push(e.message));
 // les touchers et les touches passent au protocole de l'appareil (CDP), comme un doigt
 const cdp = await ctx.newCDPSession(page);
 const envoyer = (method, params = {}) => cdp.send(method, params);
 const dormir = ms => new Promise(r => setTimeout(r, ms));
+const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const evaluer = e => page.evaluate(e);
 const attendre = sel => page.waitForSelector(sel, { state: 'attached', timeout: 30000 });
 const clic = sel => evaluer(`document.querySelector(${JSON.stringify(sel)}).click()`);
@@ -45,13 +50,34 @@ const clic = sel => evaluer(`document.querySelector(${JSON.stringify(sel)}).clic
 await page.goto(BASE, { waitUntil: 'domcontentloaded' });
 await attendre('[data-menu="glace"]');
 await clic('[data-menu="glace"]'); await attendre('.sg-accueil'); await dormir(300);
+// « Essayer » : ce que rend le navigateur (faux, vrai, pas de fonction), la phrase, et l'appel
+const reponses = { refuse: 'refusé', envoye: 'Envoyé', absent: 'ne fait pas vibrer' };
+async function essayer(sel, nom) {
+  const dits = {};
+  for (const cas of Object.keys(reponses)) {
+    await evaluer(`(() => { window.__vrai ||= navigator.vibrate; window.__direct = null; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: ${cas === 'absent' ? 'undefined' : `p => { window.__direct = p; return ${cas === 'envoye'}; }`} }); })()`);
+    await page.locator(sel).tap();
+    dits[cas] = await evaluer(`({ mot: document.querySelector('.sg-essai-dit').textContent, appel: window.__direct, deborde: document.documentElement.scrollWidth > innerWidth, vu: (r => { const x = document.elementFromPoint(r.x + r.width / 2, r.bottom - 12); return !!x && x.closest('.sg-essai-dit') !== null; })(document.querySelector('.sg-essai-dit').getBoundingClientRect()) })`);
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/essayer-${nom}-${cas}.png` });
+  }
+  await evaluer(`Object.defineProperty(navigator, 'vibrate', { configurable: true, value: window.__vrai })`);
+  exiger(`« Essayer » (${nom}) : l'appel direct, et une phrase par réponse, à la vue`, Object.entries(reponses).every(([c, m]) => dits[c].mot.includes(m) && !dits[c].deborde && dits[c].vu && (c === 'absent' ? !dits[c].appel : pareil(dits[c].appel, [400, 100, 400]))), JSON.stringify(dits));
+}
+await attendre('[data-sg="entrainement"]');
+for (const _ of [1, 2]) { await attendre('[data-sg="avance"]'); await clic('[data-sg="avance"]'); await dormir(800); }
+await attendre('[data-sg="essayer"]'); await essayer('[data-sg="essayer"]', 'accueil');
+for (const _ of [1, 2]) { await attendre('[data-sg="recule"]'); await clic('[data-sg="recule"]'); await dormir(800); }
 await attendre('[data-sg="entrainement"]'); await clic('[data-sg="entrainement"]');
 // l'Entraînement ouvre les cinq leçons (21 déc. 2026) ; la glace libre est l'ancien terrain d'un seul patineur
 await attendre('[data-sg="glace-libre"]'); await clic('[data-sg="glace-libre"]');
 await dormir(2500);
+// la pause ne s'ouvre pas tant que le rideau est là : on réessaie
+async function ouvrirLaPause() {
+  for (let k = 0; k < 30 && !(await evaluer(`!!document.querySelector('.sg-pause:not([hidden]) [data-pause="reprendre"]')`)); k++) { await clic('.sg-haut [data-sg="pause"]'); await dormir(400); }
+}
 // aux boutons (le losange) : la pause le règle si l'entraînement s'ouvre à une main
 if (!(await evaluer(`!!document.querySelector('.sg-doigt:not([hidden]) [data-doigt="echec"]')`))) {
-  await clic('.sg-haut [data-sg="pause"]'); await dormir(300);
+  await ouvrirLaPause();
   if (await evaluer(`!!document.querySelector('[data-pause="mains"]')`)) await clic('[data-pause="mains"]');
   await clic('.sg-pause [data-pause="reprendre"]'); await dormir(600);
 }
@@ -64,7 +90,6 @@ async function toucher(q, ms = 40) {
 }
 const vibs = () => evaluer('window.__vib');
 const depuis = async k => (await vibs()).slice(k);
-const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // la rondelle attend devant : il patine jusqu'à elle (la flèche du haut, comme un joueur au clavier)
 const fleche = type => envoyer('Input.dispatchKeyEvent', { type, key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
@@ -87,6 +112,9 @@ for (let essai = 0; essai < 4 && !v3.some(v => pareil(v.p, MOTIFS.elan)); essai+
   if (v3.some(v => pareil(v.p, MOTIFS.refus)) && !v3.some(v => pareil(v.p, MOTIFS.elan))) { await toucher('passe'); await dormir(600); k = (await vibs()).length; v3 = []; }
 }
 const tout = await vibs();
+await ouvrirLaPause();
+if (await evaluer(`!!document.querySelector('.sg-pause [data-onglet="commandes"]')`)) await clic('.sg-pause [data-onglet="commandes"]');
+await attendre('[data-pause="essayer"]'); await essayer('[data-pause="essayer"]', 'pause');
 
 informer('les appels', tout.map(v => `${Math.round(v.t)} ms : [${v.p.join(', ')}]`).join(' · ') || 'aucun');
 exiger('le refus se sent (Échec, la rondelle sur ta lame)', v1.some(v => pareil(v.p, MOTIFS.refus)), JSON.stringify(v1.map(v => v.p)));
