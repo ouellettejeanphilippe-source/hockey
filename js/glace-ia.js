@@ -643,10 +643,11 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const angleFilet = Math.abs(Math.atan2(s.y, but.x - s.x));
   // Un club qui lançait (son style) tire de plus loin.
   const loin = 1 + STYLE.tir * styleDe(etat, s.equipe).tir;
-  // SES FORCES (JP, 23 déc. 2026 : *des joueurs différents* ; la branche des cotes en attaque, 7bb68024) : le bon tireur lance de plus
-  // loin (× son Tir), le faible s'approche ou passe ; le sniper (`SNIPER`, sa Précision) tente aussi le tir plus de travers.
-  const sn = 1 + SNIPER.ia * (s.p.sniper || 0);
-  const bonTir = dBut < LANCER_IA.bon * loin * tirDe(s) * sn && lateral < LANCER_IA.lateral * sn && couloir && angleFilet < LANCER_IA.angle * sn;
+  // LE SNIPER TENTE PLUS (JP, 23 déc. 2026 : *des joueurs différents* ; `SNIPER`) : plus de travers, un peu plus loin. Pas « le bon
+  // tireur lance de plus loin » (× son Tir, la branche 7bb68024) : essayé, ses clubs forts marquaient moins (de plus loin, de moins
+  // bons tirs) et battaient les faibles 79 % du temps au lieu de 88.
+  const sn = SNIPER.ia * (s.p.sniper || 0);
+  const bonTir = dBut < LANCER_IA.bon * loin * (1 + sn / 3) && lateral < LANCER_IA.lateral * (1 + sn) && couloir && angleFilet < LANCER_IA.angle * (1 + sn);
   // Au coin, pressé, il ne lance pas de là (le lot 3) : il protège, le temps du cycle.
   const enCoin = u(s.x) > LIGNE_BUT - LANCER_IA.coinProf && Math.abs(s.y) > LANCER_IA.coinLarge;
   // La lame derrière la ligne des buts, le tir n'irait que dans le dos du filet : on le contourne d'abord (plus bas).

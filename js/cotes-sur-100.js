@@ -154,7 +154,7 @@ export const FICHE = {
     { cle: 'cote', mot: 'Vitesse', joue: 'sa pointe', params: ['vMax'] },
     // `cotes.<clé>` : ce que l'IA lit du joueur (js/glace-ia.js, le lot 5 : le placement) ; check_fiche le cherche là
     { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; d\'où il tire ; avec la Précision, le sniper ; le placement d\'en face : chez nous, on le prend en premier', params: ['tir', 'sniper', 'cotes.tir'] },
-    { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs : l\'étalement, où il vise ; avec le Tir, le sniper', params: ['precision', 'sniper'] },
+    { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs : l\'étalement, où il vise ; avec le Tir, le sniper', params: ['precision', 'adresse', 'sniper'] },
     { cle: 'creation', mot: 'Passe', joue: 'ses passes par match : leur justesse, la réception, le duel de la passe coupée', params: ['passe'] },
     { cle: 'jeu', mot: 'Jeu', joue: 'le maniement', params: ['maniement'] },
     { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe ; le placement : faible, il se fait prendre de vitesse', params: ['defense', 'cotes.defense'] },

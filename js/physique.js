@@ -520,7 +520,7 @@ export const coteDePasse = p => 10 + (PASSE_COTE.milieu - p.passe) / PASSE_COTE.
  * et le 4 marquait plus (le retour : 12 % contre 7 contre un gardien fort).
  * Le Tir garde la force, la Précision l'étalement ; le gardien garde ce qu'il couvre.
  */
-export const SNIPER = { debut: 12, plein: 20, courbe: 1.5, coin: 0.06, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.03, bas: 2.5 };
+export const SNIPER = { debut: 12, plein: 20, courbe: 1.5, coin: 0.03, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.02, bas: 2.5 };
 export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (SNIPER.plein - SNIPER.debut), 0, 1) ** SNIPER.courbe;
 /*
  * Les cotes sur 20 (js/niveaux.js, `axes20` et `cote20`) deviennent des mètres par seconde. Rien de neuf : la cote
@@ -544,6 +544,7 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     // la précision du lancer et de la passe : la finition et la création du moteur de saison, sur 20 (js/cotes-sur-100.js,
     // JP, 21 déc. 2026) ; un joueur sans elles (une scène, un robot) garde Tir et Jeu — les mêmes formules
     precision: 1.4 - 0.04 * (finition ?? tir),   // × l'écart de la visée
+    adresse: clamp(((finition ?? tir) - 10) / 10, -1, 1),   // où il vise selon sa Précision, de −1 (un 1) à 1 (un 20) (`SNIPER.pente`)
     sniper: sniperDe((tir + (finition ?? tir)) / 2),   // le marqueur, au haut du Tir et de la Précision ensemble : où il vise, son départ (`SNIPER`)
     passe: passeDe(creation ?? jeu),             // × l'écart de la passe (`PASSE_COTE`)
     // la mise en jeu : la force de Sur table (FO, 1 à 6 : sa Robustesse, son gabarit, le trait Colosse ; JP, 21 déc. 2026), que la
@@ -1956,7 +1957,7 @@ function viseeAssistee(etat, s, vise, baton) {
   const travers = baton ? clamp((-baton.x * dy + baton.y * dx) / d, -1, 1) : 0;
   let y;
   // le sniper vise plus près du poteau, et toute l'échelle un peu selon sa Précision (`SNIPER`)
-  const sn = s.p.sniper || 0, a0 = (1 - (s.p.precision ?? 1)) / 0.4, adresse = a0 < 0 ? SNIPER.bas * a0 : a0;
+  const sn = s.p.sniper || 0, a0 = s.p.adresse || 0, adresse = a0 < 0 ? SNIPER.bas * a0 : a0;
   if (Math.abs(travers) >= VISEE.zone) y = Math.sign(travers) * (FILET.large / 2 - VISEE.coin + SNIPER.coin * sn + SNIPER.penteCoin * adresse);
   else {
     // Au neutre : le milieu du côté que le gardien ouvre le plus, vu de la lame (sans gardien, le poteau d'en face).
@@ -1984,8 +1985,7 @@ function viseeAssistee(etat, s, vise, baton) {
 // `etale` 0,1, `plancher` 0,55 et `charge` 0,6 (0,2, aucun et 0,5 jusqu'au 23 déc. 2026, JP : *ça tire hors but souvent* : un tireur de 10 sortait 10 à
 // 17 % de ses tirs du cadre, un 4 jusqu'à 26 % ; le coin à 0,2 m ne laissait que 0,16 m avant le poteau, la rondelle comptée ;
 // docs/decisions.md). Le classement par cote tient : l'écart suit le cube de la précision (`plancher` au moins).
-// `plancher` 0,45 (0,55 jusqu'au 23 déc. 2026 : un 15 et un 20 s'étalaient pareil ; le sniper, qui vise plus près du poteau, en a besoin)
-export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.1, plancher: 0.45, charge: 0.6 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.1, plancher: 0.55, charge: 0.6 };   // `plancher` : essayé à 0,45 le 23 déc. 2026 (le sniper), les buts montaient à 3,55 par club et le grand tireur ratait autant qu'un 10   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /*
  * LA HAUTEUR SE CHOISIT (JP, 23 déc. 2026 : *faut plus de façon de tirer vers le but* ; choix de l'assistant, délégué par JP).
  * Dans leur zone, le tir vise une hauteur à la ligne des buts, sans nouveau bouton : l'appui bref (le poignet, l'instantané, le
@@ -3326,7 +3326,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `Le plongeon désespéré : un tir qu'il n'atteindra pas en glissant, mais à ${dec(PLONGEON.portee, 2)} m de plus, le gardien plonge de ce côté ; tendu de tout son long, il en laisse passer ${Math.round(PLONGEON.trou * 100)} % et ne gèle rien, puis il reste couché ${dec(PLONGEON.sol)} s.`,
     `La passe par la bande : le bâton pointé vers la bande droite, là où la rondelle rebondie trouvera un coéquipier ; elle vise son reflet, la bande ne rendant que ${Math.round(RONDELLE.bande * 100)} % de la vitesse en travers. Celui que le bâton pointe droit la reçoit d'abord.`,
     `Pousser la rondelle du patin : libre dans tes patins (à ${dec(BOTTE.portee, 2)} m de ton corps, pas devant ta lame, à moins de ${kmh(BOTTE.max)} km/h de toi), ${T.changer} sans elle la ramène sur ta lame ; le bâton poussé, elle part de ton patin à ${kmh(BOTTE.vitesse)} km/h de plus que toi, vers un coéquipier. Poussée du patin dans le filet sans qu'un bâton l'ait touchée depuis : le but est refusé.`,
-    `Le tir instantané : ${T.tir} touché d'un coup, du coup droit, moins de ${dec(SNAP.fenetre)} s après avoir pris la rondelle, part sans armer à ${kmh(BATON.tirMax * SNAP.vitesse)} km/h (le poignet : ${kmh(BATON.tirMin)}), un peu moins juste ; plus tard, le même appui est un tir du poignet.`,
+    `Le tir instantané : ${T.tir} touché d'un coup, du coup droit, moins de ${dec(SNAP.fenetre)} s après avoir pris la rondelle, part sans armer à ${kmh(BATON.tirMax * SNAP.vitesse)} km/h (le poignet : ${kmh(BATON.tirMin)}), un peu moins juste ; plus tard, le même appui est un tir du poignet. Le sniper (son Tir et sa Précision ensemble au haut de l'échelle, au plein à 20) le prend jusqu'à ${dec(SNIPER.fenetre, 2)} s plus tard, vise jusqu'à ${Math.round(SNIPER.coin * 100)} cm plus près du poteau et ${Math.round(SNIPER.haut * 100)} cm plus près de la barre : là où un tireur ordinaire, plus étalé, sortirait du cadre.`,
     `Le gardien joue la rondelle libre derrière son filet, plus lente que ${kmh(GARDIEN.jouer.lente)} km/h, s'il y est le premier : une remise au coéquipier ouvert, sinon le long de la bande, puis il revient. Derrière sa ligne, il ne la joue que dans le trapèze (${dec(2 * GARDIEN.jouer.trapeze[0] / PIED, 0)} pieds de large à la ligne des buts, ${dec(2 * GARDIEN.jouer.trapeze[1] / PIED, 0)} à la bande) : dehors, deux minutes. Un tir au but est un arrêt ou un but, comme la LNH les compte ; un but, et les coéquipiers du buteur se regroupent ${dec(CELEBRATION.duree)} s.`,
   ];
 }
