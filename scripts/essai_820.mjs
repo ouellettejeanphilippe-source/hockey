@@ -75,7 +75,13 @@ const muets = sigles.filter(s => !s.mot).map(s => s.k);
 exiger('3. chaque sigle des tableaux de la fiche porte son mot entier', sigles.length >= 6 && muets.length === 0, muets.length ? `sans mot : ${muets.join(', ')}` : `${sigles.length} sigles : ${sigles.map(s => s.k).join(' ')}`);
 // Le toucher montre la bulle (« Un mot se touche », js/game.js) : on retourne la carte pour voir le verso, puis on touche un sigle.
 const verso = await page.$('#hockeyCardModal .cj-retourner');
-if (verso) { await verso.click(); await attendre(700); }
+// Le tour fini avant de mesurer (js/fiche.js `retourner` : deux moitiés, `tourne-1` puis `tourne-2`) : mesuré pendant qu'elle pivote, le
+// sigle n'est plus au même endroit au toucher, et le doigt tombe à côté (le CI du lot 3, le 22 déc. 2026 : « PJ » touché, la carte a tourné).
+if (verso) {
+  await verso.click();
+  await page.waitForFunction(() => { const c = document.querySelector('#hockeyCardModal .au-verso'); return !!c && !c.classList.contains('tourne-1') && !c.classList.contains('tourne-2'); }, null, { timeout: 10000 }).catch(() => {});
+  await attendre(200);
+}
 const pt = await page.evaluate(() => {
   const t = [...document.querySelectorAll('#hockeyCardModal .cjv-table th[title]')].find(x => x.getBoundingClientRect().width > 0);
   if (!t) return null;
@@ -84,7 +90,8 @@ const pt = await page.evaluate(() => {
   const x = q.left + q.width / 2, y = q.top + q.height / 2;
   // Le sigle est à l'écran, pas sous une face cachée de la carte : c'est lui que le doigt touche.
   const dessus = document.elementFromPoint(x, y);
-  return { x, y, k: t.textContent.trim(), mot: t.title, vu: !!dessus && t.contains(dessus) };
+  const carte = document.querySelector('#hockeyCardModal .au-verso');
+  return { x, y, k: t.textContent.trim(), mot: t.title, vu: !!dessus && t.contains(dessus), tourne: !carte || carte.classList.contains('tourne-1') || carte.classList.contains('tourne-2') };
 });
 if (pt) { await page.touchscreen.tap(pt.x, pt.y); await attendre(400); }
 const bulle = await page.evaluate(() => document.querySelector('.bulle-def')?.textContent || '');
@@ -92,7 +99,7 @@ const bulle = await page.evaluate(() => document.querySelector('.bulle-def')?.te
 await attendre(900);
 const resteVu = pt ? await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('.cjv-table'); }, pt) : false;
 await capture('3-sigle-touche');
-exiger('3. toucher un sigle en montre le mot, et la carte ne tourne pas sous le doigt', !!pt && pt.vu && bulle.includes(pt.mot) && resteVu, pt ? `« ${pt.k} » → « ${bulle} »${resteVu ? '' : ', mais la carte a tourné'}` : 'aucun sigle à l\'écran');
+exiger('3. toucher un sigle en montre le mot, et la carte ne tourne pas sous le doigt', !!pt && pt.vu && !pt.tourne && bulle.includes(pt.mot) && resteVu, pt ? `« ${pt.k} » → « ${bulle} »${resteVu ? '' : ', mais la carte a tourné'}${pt.vu ? '' : ' ; le sigle n\'était pas sous le doigt'}${pt.tourne ? ' ; touché pendant le tour' : ''}` : 'aucun sigle à l\'écran');
 
 /* ---------- 4. la virgule ---------- */
 /*
