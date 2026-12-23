@@ -295,7 +295,7 @@ export const GARDIEN = {
   // demi-cercle à plus de `papillon.glisse` m/s (la transversale) : il tombe, les jambières à plat, `papillon.duree` s. Au sol, il glisse à
   // `papillon.lent` de sa vitesse, couvre tout le bas, et le tir plus haut que `papillon.haut` m, à côté de sa tête
   // (`papillon.tete` m), passe `papillon.trou` des fois.
-  papillon: { pres: 7, glisse: 3.2, duree: 0.6, lent: 0.6, haut: 0.45, tete: 0.15, trou: 0.22, descente: 0.1, basDebout: 0.8 },   // trou 0,35 jusqu'au 23 déc. 2026 (le haut se choisit maintenant ; 0,22 : check_physique veut le haut nettement meilleur au sol) ; descente (23 déc. 2026) : le temps qu'il met à tomber, debout encore (il tombait d'un coup, et le tir bas ne battait jamais un gardien qui le voyait venir) ; basDebout : debout, au ras de la glace, il ne couvre que cette part de sa largeur, les jambières serrées (en papillon, tout le bas)
+  papillon: { pres: 7, glisse: 3.2, duree: 0.6, lent: 0.6, haut: 0.45, tete: 0.15, trou: 0.22, descente: 0.1, basDebout: 0.9 },   // trou 0,35 jusqu'au 23 déc. 2026 (le haut se choisit maintenant ; 0,22 : check_physique veut le haut nettement meilleur au sol) ; descente (23 déc. 2026) : le temps qu'il met à tomber, debout encore (il tombait d'un coup, et le tir bas ne battait jamais un gardien qui le voyait venir) ; basDebout : debout, au ras de la glace, il ne couvre que cette part de sa largeur, les jambières serrées (en papillon, tout le bas)
   // LA COTE ARRÊTS se sent : par point au-dessus de 10, `cote` de moins de sortie au défi, et son `accel` divisée d'autant (un
   // gardien ordinaire s'engage trop et se laisse emporter, un grand se reprend), en plus de sa réaction et de sa largeur.
   cote: 0.05,
@@ -1947,10 +1947,10 @@ function viseeAssistee(etat, s, vise, baton) {
 // « environ 1 sur 3 » pour une bonne feinte) : le pouce qui feinte d'un côté puis revient tire le manche encore penché, et à 0,35
 // ce manche visait le coin où le gardien venait de glisser (9 buts sur 100 contre un gardien moyen) ; au neutre élargi, le côté
 // qu'il ouvre (36). Le coin voulu se vise le manche franchement de côté.
-// `etale` 0,15 et `coin` 0,25 (0,2 et 0,2 jusqu'au 23 déc. 2026, JP : *ça tire hors but souvent* : un tireur de 10 sortait 10 à
+// `etale` 0,1, `plancher` 0,55 et `charge` 0,6 (0,2, aucun et 0,5 jusqu'au 23 déc. 2026, JP : *ça tire hors but souvent* : un tireur de 10 sortait 10 à
 // 17 % de ses tirs du cadre, un 4 jusqu'à 26 % ; le coin à 0,2 m ne laissait que 0,16 m avant le poteau, la rondelle comptée ;
 // docs/decisions.md). Le classement par cote tient : l'écart suit le cube de la précision (`plancher` au moins).
-export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.15, plancher: 0.35, charge: 0.5 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.1, plancher: 0.55, charge: 0.6 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /*
  * LA HAUTEUR SE CHOISIT (JP, 23 déc. 2026 : *faut plus de façon de tirer vers le but* ; choix de l'assistant, délégué par JP).
  * Dans leur zone, le tir vise une hauteur à la ligne des buts, sans nouveau bouton : l'appui bref (le poignet, l'instantané, le
@@ -1961,8 +1961,8 @@ export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.15, plancher
  * la barre, ça arrive, plus à un 4 qu'à un 20. Le gardien tombe en papillon devant un tir bas qu'il voit venir de près : le
  * haut le bat (`GARDIEN.papillon.trou`). Le bas bat le gardien encore debout : masqué par un écran, ou pas encore au sol
  * (`papillon.descente`), il ne couvre au ras de la glace que `papillon.basDebout` de sa largeur ; et celui qui glisse de côté
- * (`trous.basGlisse`). Mesuré le 23 déc. 2026 (scripts/mesure_tirs.mjs, Tir 10) : à travers l'écran, 25 % de buts en bas
- * contre 2 % en haut ; de 4 à 7 m sans écran, 22 % en bas contre 37 % en haut.
+ * (`trous.basGlisse`). Mesuré le 23 déc. 2026 (scripts/mesure_tirs.mjs, Tir 10, avant le dernier réglage du coin) : à travers
+ * l'écran, 22 % de buts en bas contre 2 % en haut ; sur le retour, 71 % en bas, 100 % en haut.
  * Hors de leur zone, la montée d'avant (`BATON.hauteurMin`, `hauteurMax`).
  */
 export const HAUTEUR = { haut: 1.45, seuil: 0.4, ecart: 0.15 };   // haut 1,45 m : l'écart d'un 4 passe par-dessus la barre plus souvent que celui d'un 10
