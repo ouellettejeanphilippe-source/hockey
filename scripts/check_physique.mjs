@@ -395,7 +395,8 @@ const KF = FILET.large / (6 * 0.3048);
   // avant, en km/h : un 4 de 31 à 33, un 20 de 37 à 39 — les mêmes rapports, 0,94 et 1,105.
   borne('… un 4 patine 6 % moins vite qu\'un joueur du milieu, un 20 10 % plus vite', p4.vMax / PATIN.vMax, 0.93, 0.945, '×');
   borne('… le 20', p20.vMax / PATIN.vMax, 1.095, 1.115, '×');
-  borne('… et le lancer d\'un 20 part 25 % plus vite que celui du milieu, celui d\'un 4 15 % moins vite', p20.tir - p4.tir, 0.39, 0.41);
+  // (JP, 23 déc. 2026 : *des joueurs différents* : `BATON.ecartTir` 0,25 → 0,33 ; la borne avant : 0,39 à 0,41, +25 % et −15 %)
+  borne('… et le lancer d\'un 20 part 33 % plus vite que celui du milieu, celui d\'un 4 20 % moins vite', p20.tir - p4.tir, 0.52, 0.54);
   borne('… et leur virage aussi, le poids n\'y fait presque rien', vite.agilite / lent.agilite, 1, 1 + 2.2 * PATIN.agilite, '×');
   const d = parametresDuPatineur({ cote: 10, poidsLb: 215 }), f = parametresDuPatineur({ cote: 10, poidsLb: 180 });
   // JP, 20 déc. 2026, sur carte : « Par le profil » (avant : *aussi vite*)

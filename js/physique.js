@@ -120,7 +120,7 @@ export const BATON = {
   visee: 0.6,                // le bâton vise jusqu'à ça de côté du cap, rad
   reception: 25,             // une rondelle qui arrive plus vite que ça ne se prend pas : elle dévie (25 m/s = 90 km/h) ; une passe qui lui est faite, à 1,5 fois ça (la passe vive, 23,5 à 25 m/s, se reçoit)
   lachee: 0.25,              // après un tir ou une passe, la lame la laisse filer ce temps-là
-  ecartTir: 0.25,            // le lancer d'un 20 part 25 % plus vite que celui d'un joueur du milieu (`PATIN.milieu`), celui d'un 4 15 % moins vite
+  ecartTir: 0.33,            // le lancer d'un 20 part 33 % plus vite que celui d'un joueur du milieu (`PATIN.milieu`), celui d'un 4 20 % moins vite (25 et 15 % jusqu'au 23 déc. 2026 : JP, *des joueurs différents*)
   prise: 0.3,                // la prise : la lame amortit la rondelle, il lui reste cette part de sa vitesse contre le patineur (sans ça, 8 % des prises de l'IA repartaient de la lame en moins d'un dixième de seconde)
   uneTemps: 1, uneTempsEcart: 1,   // le tir sur réception part à cette part du lancer frappé, sans charger, et à cette part de son écart (0,9 et 2,2 avant le 18 déc. 2026)
   hauteurMin: 1.2, hauteurMax: 4.2,   // la montée du lancer, m/s : le poignet reste bas, le frappé chargé monte aux coins du haut
@@ -215,15 +215,16 @@ export const FEINTE = { ecart: 1.0, duree: 0.3, repos: 1.0, pousse: 0.9, pas: 1.
  * × ce que la vitesse a de plus que `vive` sur `plage` m/s ; borné à `max`. Sautée, elle garde `garde` de sa vitesse contre lui,
  * déviée de `devie` rad au plus, et se soulève un peu (`saute` m/s).
  */
-export const SAUTILLE = { vive: 12, plage: 10, part: 0.25, jeu: 0.06, presse: 2, pres: 2.5, revers: 1.6, max: 0.45, garde: 0.45, devie: 0.9, saute: 0.6 };
+// `jeu` 0,08 (0,06 jusqu'au 23 déc. 2026, JP : *des joueurs différents* : un passeur de 20 en échappe 20 % de la part d'un 10, un 4 148 %)
+export const SAUTILLE = { vive: 12, plage: 10, part: 0.25, jeu: 0.08, presse: 2, pres: 2.5, revers: 1.6, max: 0.45, garde: 0.45, devie: 0.9, saute: 0.6 };
 export function chanceDeSautiller(etat, s, vrel) {
   if (vrel <= SAUTILLE.vive) return 0;
-  const jeu = (1.5 - s.p.passe) / 0.04;
+  const jeu = coteDePasse(s.p);
   const presse = etat.patineurs.some(o => o.surGlace && o.equipe !== s.equipe && hyp(o.x - s.x, o.y - s.y) < SAUTILLE.pres) ? SAUTILLE.presse : 1;
   const R = etat.rondelle, revers = auRevers(s, Math.atan2(R.y - s.y, R.x - s.x)) ? SAUTILLE.revers : 1;
   return clamp(SAUTILLE.part * Math.max(0, 1 - SAUTILLE.jeu * (jeu - 10)) * presse * revers * Math.min(1, (vrel - SAUTILLE.vive) / SAUTILLE.plage), 0, SAUTILLE.max);
 }
-export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - (1.5 - passeur.p.passe) / 0.04), PASSE.duelMin, PASSE.duelMax);
+export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - coteDePasse(passeur.p)), PASSE.duelMin, PASSE.duelMax);
 export const PASSE = { tendue: 2.3, devant: 0.3, corps: 0.15, devants: [0, 0.5, 1, 1.5, 2], cotes: [0, 0.4, 0.8, 1.2], pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
 /*
  * LA PASSE LÉGÈREMENT ASSISTÉE (JP, 18 déc. 2026 : *léger autoaim à la nhl […] et passes*). Le bâton pointé à `pointe` rad
@@ -492,6 +493,36 @@ export function lame(s) {
 
 /* ---------- les vrais joueurs → des paramètres physiques ---------- */
 /*
+ * LA PASSE SELON LA COTE (JP, 23 déc. 2026 : *des joueurs différents*, la passe). L'écart de la passe d'un passeur de cote `c`
+ * (sa Passe, la création du moteur de saison) : `milieu` à 10, `pente` de moins par point (1,5 − 0,04 c jusqu'au 23 déc. 2026 :
+ * 1,34 pour un 4, 0,7 pour un 20 ; maintenant 1,4 et 0,6, le 10 inchangé). La réception (`SAUTILLE`), le duel de la passe
+ * coupée (`chanceDeCouper`) et le duel de bâton relisent la cote par `coteDePasse`.
+ */
+export const PASSE_COTE = { milieu: 1.1, pente: 0.05 };
+export const passeDe = c => PASSE_COTE.milieu - PASSE_COTE.pente * (clamp(c, 1, 20) - 10);
+export const coteDePasse = p => 10 + (PASSE_COTE.milieu - p.passe) / PASSE_COTE.pente;
+/*
+ * LE SNIPER (JP, 23 déc. 2026 : *Un sniper doit scorer sur certains tirs qui devraient pas, sans être illogique
+ * mathématiquement* ; choix de l'assistant, délégué par JP). Pas de dé caché : des causes physiques, réservées au haut de
+ * l'échelle du MARQUEUR, la moyenne de son Tir (la force, le volume) et de sa Précision (ses buts sur ses tirs) : chacune garde son
+ * rôle, le sniper demande les deux. `sniperDe(c)` : 0 jusqu'à `debut`, puis monte, continue et croissante, jusqu'à 1 à `plein`
+ * (une puissance `courbe` : un 14 en a 13 %, un 16 35 %, un 18 65 %). La Précision des vrais joueurs est leur rang dans leur
+ * saison (js/cotes-sur-100.js `rangDeSaison`) : un 20 de Tir et de Précision, c'est le meilleur marqueur de sa saison. Al MacInnis
+ * 1985-86 (un gros lancer, peu de buts sur ses tirs) n'en est pas un.
+ * Ce qu'il fait :
+ *   il vise plus près du poteau  le coin à `coin` m de moins en dedans (`VISEE.coin`), le neutre `ouvert` de la demi-largeur
+ *                                plus loin du gardien (`VISEE.ouvert`), le haut `haut` m plus près de la barre (`HAUTEUR.haut`) :
+ *                                là où un tireur moyen, plus étalé, sortirait du cadre ;
+ *   son départ                   le tir instantané se prend `fenetre` s plus longtemps après la prise (`SNAP.fenetre`) ;
+ *   l'IA                         tente le tir de `ia` plus loin et plus de travers (js/glace-ia.js `LANCER_IA`).
+ * Sous lui, toute l'échelle vise un peu selon sa Précision (`pente` de la demi-largeur, `penteCoin` m, d'un 10 à un 20 ; autant
+ * de moins vers un 4, `bas` fois plus vite sous 10) : sans ça, de près, l'étalement d'un 4 l'envoyait aux coins quand le 10, plus juste, visait le gardien,
+ * et le 4 marquait plus (le retour : 12 % contre 7 contre un gardien fort).
+ * Le Tir garde la force, la Précision l'étalement ; le gardien garde ce qu'il couvre.
+ */
+export const SNIPER = { debut: 12, plein: 20, courbe: 1.5, coin: 0.03, ouvert: 0.05, haut: 0.15, fenetre: 0.1, ia: 0.3, pente: 0.1, penteCoin: 0.02, bas: 2.5 };
+export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (SNIPER.plein - SNIPER.debut), 0, 1) ** SNIPER.courbe;
+/*
  * Les cotes sur 20 (js/niveaux.js, `axes20` et `cote20`) deviennent des mètres par seconde. Rien de neuf : la cote
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
  * un patineur ordinaire (10).
@@ -513,7 +544,9 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     // la précision du lancer et de la passe : la finition et la création du moteur de saison, sur 20 (js/cotes-sur-100.js,
     // JP, 21 déc. 2026) ; un joueur sans elles (une scène, un robot) garde Tir et Jeu — les mêmes formules
     precision: 1.4 - 0.04 * (finition ?? tir),   // × l'écart de la visée
-    passe: 1.5 - 0.04 * (creation ?? jeu),       // × l'écart de la passe
+    adresse: clamp(((finition ?? tir) - 10) / 10, -1, 1),   // où il vise selon sa Précision, de −1 (un 1) à 1 (un 20) (`SNIPER.pente`)
+    sniper: sniperDe((tir + (finition ?? tir)) / 2),   // le marqueur, au haut du Tir et de la Précision ensemble : où il vise, son départ (`SNIPER`)
+    passe: passeDe(creation ?? jeu),             // × l'écart de la passe (`PASSE_COTE`)
     // la mise en jeu : la force de Sur table (FO, 1 à 6 : sa Robustesse, son gabarit, le trait Colosse ; JP, 21 déc. 2026), que la
     // glace lit aussi ; un joueur sans elle (une scène, un robot) prend sa cote Jeu sur 20, comme avant (`MEJ.jeu`)
     mej: fo != null ? clamp(fo, 1, 6) / 6 : clamp(jeu, 1, 20) / 20,
@@ -1289,7 +1322,7 @@ function contreLeGardien(etat, s, g, vn, ev, vx = s.vx, vy = s.vy) {
  * rondelle, un sur six fait trébucher : deux minutes.
  */
 /* Le Jeu du porteur contre la Défense de celui qui lui prend la rondelle : la chance d'un harpon ouvert. */
-const duelDeBaton = (s, p) => clamp(0.5 + (s.p.defense - (1.4 - p.p.passe) / 0.03 / 20) * 0.6, 0.25, 0.85);
+const duelDeBaton = (s, p) => clamp(0.5 + (s.p.defense - coteDePasse(p.p) / 20) * 0.6, 0.25, 0.85);   // (1,4 − passe) / 0,03 jusqu'au 23 déc. 2026 : une formule de la passe d'avant, qui faisait d'un passeur de 10 un 10 sur 20
 /*
  * LES RONDELLES VOLÉES (22 déc. 2026, JP : « Oui » à la ligne du sommaire ; « Mais juste le bâton ») : le harpon qui enlève la
  * rondelle au porteur adverse (elle saute, le vol compte dès qu'il la perd, qu'importe qui la reprend) et le bâton soulevé qui la
@@ -1523,7 +1556,7 @@ function rondelle(etat, entrees, ev) {
         const part = Math.min(1, porteur.charge / BATON.charge);
         const ang = viseeAssistee(etat, porteur, vise, m > 0.1 ? e : null), revers = auRevers(porteur, ang);
         // LE TIR INSTANTANÉ (`SNAP`) : touché d'un coup, du coup droit, juste après la prise.
-        const snap = !revers && porteur.charge < SNAP.tape && etat.t - (porteur.priseT ?? -Infinity) < SNAP.fenetre;
+        const snap = !revers && porteur.charge < SNAP.tape && etat.t - (porteur.priseT ?? -Infinity) < SNAP.fenetre + SNIPER.fenetre * (porteur.p.sniper || 0);
         const v = snap ? BATON.tirMax * SNAP.vitesse * porteur.p.tir : (BATON.tirMin + (BATON.tirMax - BATON.tirMin) * part) * porteur.p.tir * (revers ? REVERS.tir : 1);
         const haut = e.haut ?? (!snap && part >= HAUTEUR.seuil), mv = monteeVoulue(etat, porteur, ang, v, haut, 1 + 0.5 * part);
         lancer(etat, porteur, ang, v, ecartDuTir(etat, porteur, ang, (snap ? SNAP.ecart : 1 + VISEE.charge * part) * (revers ? REVERS.ecart : 1)), 0.5,
@@ -1923,12 +1956,14 @@ function viseeAssistee(etat, s, vise, baton) {
   // JP, 1er nov. : *tir toujours vers but* — le tir part toujours vers le filet, le bâton choisit le coin (`VISEE`).
   const travers = baton ? clamp((-baton.x * dy + baton.y * dx) / d, -1, 1) : 0;
   let y;
-  if (Math.abs(travers) >= VISEE.zone) y = Math.sign(travers) * (FILET.large / 2 - VISEE.coin);
+  // le sniper vise plus près du poteau, et toute l'échelle un peu selon sa Précision (`SNIPER`)
+  const sn = s.p.sniper || 0, a0 = s.p.adresse || 0, adresse = a0 < 0 ? SNIPER.bas * a0 : a0;
+  if (Math.abs(travers) >= VISEE.zone) y = Math.sign(travers) * (FILET.large / 2 - VISEE.coin + SNIPER.coin * sn + SNIPER.penteCoin * adresse);
   else {
     // Au neutre : le milieu du côté que le gardien ouvre le plus, vu de la lame (sans gardien, le poteau d'en face).
     const Gd = etat.gardiens.find(g => g.sens === sg && !g.retire);
     const cote = Gd ? coteOuvert(Gd, lm.x, lm.y, xb) : -Math.sign(lm.y || 1);
-    y = cote * FILET.large / 2 * VISEE.ouvert;
+    y = cote * FILET.large / 2 * (VISEE.ouvert + SNIPER.ouvert * sn + SNIPER.pente * adresse);
   }
   return Math.atan2(y - lm.y, xb - lm.x);
 }
@@ -1950,7 +1985,7 @@ function viseeAssistee(etat, s, vise, baton) {
 // `etale` 0,1, `plancher` 0,55 et `charge` 0,6 (0,2, aucun et 0,5 jusqu'au 23 déc. 2026, JP : *ça tire hors but souvent* : un tireur de 10 sortait 10 à
 // 17 % de ses tirs du cadre, un 4 jusqu'à 26 % ; le coin à 0,2 m ne laissait que 0,16 m avant le poteau, la rondelle comptée ;
 // docs/decisions.md). Le classement par cote tient : l'écart suit le cube de la précision (`plancher` au moins).
-export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.1, plancher: 0.55, charge: 0.6 };   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.1, plancher: 0.55, charge: 0.6 };   // `plancher` : essayé à 0,45 le 23 déc. 2026 (le sniper), les buts montaient à 3,55 par club et le grand tireur ratait autant qu'un 10   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /*
  * LA HAUTEUR SE CHOISIT (JP, 23 déc. 2026 : *faut plus de façon de tirer vers le but* ; choix de l'assistant, délégué par JP).
  * Dans leur zone, le tir vise une hauteur à la ligne des buts, sans nouveau bouton : l'appui bref (le poignet, l'instantané, le
@@ -1971,7 +2006,7 @@ function monteeVoulue(etat, s, ang, v, haut, facteur) {
   if (lm.x * sg <= BLEUE || c <= 0.05) return null;
   if (!haut) return Math.max(0, BATON.hauteurMin + gauss(etat.de) * BATON.ecartHauteur);
   const t = Math.max(0.05, (xb - lm.x) * sg / (v * c));
-  const z = Math.max(0, HAUTEUR.haut + gauss(etat.de) * HAUTEUR.ecart * s.p.precision ** 2 * facteur);
+  const z = Math.max(0, HAUTEUR.haut + SNIPER.haut * (s.p.sniper || 0) + gauss(etat.de) * HAUTEUR.ecart * s.p.precision ** 2 * facteur);
   return clamp((z - 0.02 + G / 2 * t * t) / t, 0, 9);
 }
 /* L'écart, en angle, d'un tir de `s` qui vise `ang` : `facteur` fois l'étalement de son tir (`VISEE`) à la ligne des buts. */
@@ -3291,7 +3326,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `Le plongeon désespéré : un tir qu'il n'atteindra pas en glissant, mais à ${dec(PLONGEON.portee, 2)} m de plus, le gardien plonge de ce côté ; tendu de tout son long, il en laisse passer ${Math.round(PLONGEON.trou * 100)} % et ne gèle rien, puis il reste couché ${dec(PLONGEON.sol)} s.`,
     `La passe par la bande : le bâton pointé vers la bande droite, là où la rondelle rebondie trouvera un coéquipier ; elle vise son reflet, la bande ne rendant que ${Math.round(RONDELLE.bande * 100)} % de la vitesse en travers. Celui que le bâton pointe droit la reçoit d'abord.`,
     `Pousser la rondelle du patin : libre dans tes patins (à ${dec(BOTTE.portee, 2)} m de ton corps, pas devant ta lame, à moins de ${kmh(BOTTE.max)} km/h de toi), ${T.changer} sans elle la ramène sur ta lame ; le bâton poussé, elle part de ton patin à ${kmh(BOTTE.vitesse)} km/h de plus que toi, vers un coéquipier. Poussée du patin dans le filet sans qu'un bâton l'ait touchée depuis : le but est refusé.`,
-    `Le tir instantané : ${T.tir} touché d'un coup, du coup droit, moins de ${dec(SNAP.fenetre)} s après avoir pris la rondelle, part sans armer à ${kmh(BATON.tirMax * SNAP.vitesse)} km/h (le poignet : ${kmh(BATON.tirMin)}), un peu moins juste ; plus tard, le même appui est un tir du poignet.`,
+    `Le tir instantané : ${T.tir} touché d'un coup, du coup droit, moins de ${dec(SNAP.fenetre)} s après avoir pris la rondelle, part sans armer à ${kmh(BATON.tirMax * SNAP.vitesse)} km/h (le poignet : ${kmh(BATON.tirMin)}), un peu moins juste ; plus tard, le même appui est un tir du poignet. Le sniper (son Tir et sa Précision ensemble au haut de l'échelle, au plein à 20) le prend jusqu'à ${dec(SNIPER.fenetre, 2)} s plus tard, vise jusqu'à ${Math.round(SNIPER.coin * 100)} cm plus près du poteau et ${Math.round(SNIPER.haut * 100)} cm plus près de la barre : là où un tireur ordinaire, plus étalé, sortirait du cadre.`,
     `Le gardien joue la rondelle libre derrière son filet, plus lente que ${kmh(GARDIEN.jouer.lente)} km/h, s'il y est le premier : une remise au coéquipier ouvert, sinon le long de la bande, puis il revient. Derrière sa ligne, il ne la joue que dans le trapèze (${dec(2 * GARDIEN.jouer.trapeze[0] / PIED, 0)} pieds de large à la ligne des buts, ${dec(2 * GARDIEN.jouer.trapeze[1] / PIED, 0)} à la bande) : dehors, deux minutes. Un tir au but est un arrêt ou un but, comme la LNH les compte ; un but, et les coéquipiers du buteur se regroupent ${dec(CELEBRATION.duree)} s.`,
   ];
 }

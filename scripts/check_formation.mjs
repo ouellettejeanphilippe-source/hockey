@@ -5,7 +5,7 @@
  *   le module     la table rend ses postes à chaque rondelle de référence, la droite est le miroir de la gauche, rien
  *                 ne saute à la bleue, les défenseurs sont derrière les avants ; le partage laisse chacun à son poste,
  *                 échange deux ailiers qui se sont croisés pour de bon et pas pour un mètre ; les zones couvrent la glace ;
- *   sur la glace  des matchs de l'IA contre l'IA (FORMATION_MATCHS, 24 par défaut, 3 × 2 min) : l'ailier de son côté,
+ *   sur la glace  des matchs de l'IA contre l'IA (FORMATION_MATCHS, 96 par défaut (JP, 23 déc. 2026 : 24 matchs donnaient 0,507 où 96 donnent 0,517 ; les bornes n'ont pas bougé), 3 × 2 min) : l'ailier de son côté,
  *                 au rôle qu'il tient, les trois couloirs tenus en zone neutre, pas d'amas à la rondelle chez soi.
  *                 Avant la formation (main ba0fb86, 8 matchs) : de son côté 48 à 55 %, trois couloirs 48 %, l'amas 37 %.
  *
@@ -86,7 +86,7 @@ for (const [nom, tab] of Object.entries(FORMATIONS)) {
   ], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
   // 24 matchs depuis le 21 déc. 2026 (JP, sur carte : « 24 matchs, même borne ») : à 6, les couloirs tenus valaient 0,521 sur main
 // et 0,508 avec l'IA qui lit les cotes, du bruit autour de la borne de 0,51 ; à 24, 0,516 et 0,513.
-const N = Number(process.env.FORMATION_MATCHS) || 24, DT = 1 / 60;
+const N = Number(process.env.FORMATION_MATCHS) || 96, DT = 1 / 60;
   const S = { ail: 0, ailN: 0, role: 0, roleN: 0, neutre: 0, couloirs: 0, chezSoi: 0, amas: 0, dDerriere: 0, dN: 0 };
   for (let g = 0; g < N; g++) {
     const e = nouveauMatch({ graine: 'formation' + g, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });

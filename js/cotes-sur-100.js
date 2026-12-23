@@ -7,18 +7,16 @@
  * UN JOUEUR — `lireLeJoueur` lit ce que le moteur de Sur glace reçoit (js/physique.js `parametresDuPatineur` et
  * `parametresDuGardien`) : sa cote générale (le patin : la pointe et le départ), Tir, Jeu, Défense, Robustesse, son poids,
  * les Arrêts d'un gardien ; sans lecture (un joueur qui a peu joué), ce que le moteur prend aussi (8 pour la cote, 10
- * ailleurs). Son OV sur 20 pèse ce que son poste fait :
- *   un avant        0,30 Tir + 0,30 Jeu + 0,25 la cote (le patin) + 0,15 Défense
- *   un défenseur    0,35 Défense + 0,25 la cote + 0,20 Jeu + 0,20 Robustesse
- *   un gardien      ses Arrêts
+ * ailleurs). Son OV sur 20 pèse ce que son poste fait, chaque cote à ce qu'elle rapporte dans un match (`POIDS_JOUEUR`, mesuré) ;
+ * un gardien, ses Arrêts
  * puis `surCent` : 48 + 2,6 × la cote sur 20, de 51 (un 1) à 99 (un 20) — un régulier ordinaire (10) vers 74, comme une
  * carte de joueur d'EA, où un joueur de la LNH a rarement moins de 60. Ses cotes affichées passent par la même échelle.
  *
  * UN CLUB — l'alignement que Sur glace fait jouer (`alignementDeGlace` : trois trios, deux paires, le partant, comme la
  * ligue bâtit ses adversaires, `autoRoster`), chaque trio et chaque paire pesé selon son temps de glace (`POIDS_TRIOS`,
  * `POIDS_PAIRES`). Huit mesures sur 20 (`brutesDuClub`) :
- *   ATT   l'attaque des avants ((Tir + Jeu + cote) / 3, ×0,85) et des défenseurs (×0,15)
- *   DEF   l'OV des défenseurs (×0,65) et la Défense des avants (×0,35)
+ *   ATT   l'attaque de ses avants (×0,85) et de ses défenseurs (×0,15) : les cotes offensives de `POIDS_JOUEUR`, à leur poids
+ *   DEF   la défense de ses avants et de ses défenseurs, de même (les cotes défensives), moitié-moitié
  *   GAR   les Arrêts du partant
  *   PP    CELUI DES JOUEURS (JP, 21 déc. 2026, sur carte : « Celui des joueurs ») : la moyenne de l'Avantage de ses deux
  *         unités d'avantage, ses six meilleurs avants et ses quatre meilleurs défenseurs à l'Avantage — ce que la glace joue
@@ -64,8 +62,11 @@ export function lireLeJoueur(p, tous) {
     // LES COTES DU MOTEUR DE SAISON (JP, 21 déc. 2026 : *T'as littéralement déjà des cotes pour ça*) : la même cote pour le même
     // geste dans les trois modes. La finition (`finitionDeSaison`, js/sim.js : ses buts sur ses tirs, rapportés à sa ligue) fait la
     // précision du lancer ; la création (`passesRelatives`, js/ratings.js : ses passes par match, rapportées à son poste et sa
-    // saison) fait la précision de la passe. Sur 20 par `surVingt` ; sans mesure (moins de 20 tirs), la moyenne de la ligue.
-    finition: surVingt(finitionDeSaison(p)), creation: surVingt(passesRelatives(p)),
+    // saison) fait la précision de la passe. Sur 20 par son RANG dans sa saison, à son poste (`rangDeSaison`, comme les autres
+    // cotes : 23 déc. 2026, JP : *des joueurs différents* ; avant, `surVingt`, 10 plus 5 par doublement : la finition bornée à
+    // 2,2 fois la ligue plafonnait à 15,7 et la création à 17,9, et l'attaque d'élite ne se distinguait pas) ; sans mesure (moins
+    // de 20 tirs), la moyenne, 10.
+    finition: rangDeSaison(p, tous, 'finition'), creation: rangDeSaison(p, tous, 'creation'),
     // SON GABARIT (`gb`, js/ratings.js : sa taille et son poids, en tiers de sa saison ; JP, 21 déc. 2026 : *Par le profil*) : son départ.
     gabarit: p.gb === 0 || p.gb === 1 || p.gb === 2 ? p.gb : null,
     // SES MISES EN ÉCHEC (JP, 21 déc. 2026 : *T'as littéralement déjà des cotes pour ça*) : ses coups par match, la cote du moteur
@@ -78,14 +79,57 @@ export function lireLeJoueur(p, tous) {
     ...(() => { const t = statsDeTable(p); return { fo: t.FO, so: t.SO }; })(),
   };
 }
+/*
+ * LE RANG DANS SA SAISON, À SON POSTE, d'une mesure du moteur de saison (`finition` : ses buts sur ses tirs, `finitionDeSaison` ;
+ * `creation` : ses passes, `passesRelatives`), déroulé de 1 à 20 en cloche comme les cotes de js/niveaux.js (`axes20`) : le
+ * milieu s'étale autour de 10, un 19 ou un 20 est rare. Parmi les patineurs de la saison qui ont la mesure et 20 matchs ; sans
+ * mesure, 10.
+ */
+const MESURES = { finition: finitionDeSaison, creation: p => passesRelatives(p) };
+const RANGS = new WeakMap();
+export function rangDeSaison(p, tous, k) {
+  const v = MESURES[k](p);
+  if (v == null || !tous) return 10;
+  if (!RANGS.has(tous)) RANGS.set(tous, {});
+  const g = estD(p) ? 'D' : 'F', c = RANGS.get(tous), cle = k + g;
+  if (!c[cle]) c[cle] = tous.filter(q => q && q.p !== 'G' && (estD(q) ? 'D' : 'F') === g && (q.gp || 0) >= 20).map(MESURES[k]).filter(x => x != null).sort((a, b) => a - b);
+  const L = c[cle];
+  if (!L.length) return 10;
+  let n = 0; while (n < L.length && L[n] < v) n++;
+  const u = 2 * (n / L.length - 0.5), q = 0.5 + 0.5 * Math.sign(u) * Math.abs(u) ** 2;
+  return Math.max(1, Math.min(20, 1 + Math.round(19 * q)));
+}
 /** Un rapport à la ligue (1 = la moyenne) sur 20 : 10 à la moyenne, 5 points par doublement, de 1 à 20. */
 export const surVingt = r => (r > 0 ? Math.round(Math.max(1, Math.min(20, 10 + 5 * Math.log2(r))) * 10) / 10 : 10);
 /** Une cote sur 20 (1 à 20) sur l'échelle de 100. */
 export const surCent = x => borne(Math.round(48 + 2.6 * x), 40, 99);
-const attaqueDe = j => (j.tir + j.jeu + j.cote) / 3;
-const ov20 = (j, poste) => (poste === 'G' ? j.arrets
-  : poste === 'D' ? 0.35 * j.defense + 0.25 * j.cote + 0.2 * j.jeu + 0.2 * j.robustesse
-    : 0.3 * j.tir + 0.3 * j.jeu + 0.25 * j.cote + 0.15 * j.defense);
+/*
+ * CE QUE CHAQUE COTE RAPPORTE, PAR POSTE (JP, 23 déc. 2026 : *l'OV : tout ce qui se joue y pèse, par poste, avec des poids tirés
+ * d'une mesure*). scripts/mesure_cotes_glace.mjs : deux clubs pareils, toutes les cotes à 10 sauf une, à un poste, 20 contre 4,
+ * 40 matchs de l'IA contre l'IA ; l'écart de buts par match (± 0,55 environ), puis la part de chacune. Mesuré le 23 déc. 2026,
+ * après le tir, la passe et le sniper de ce jour :
+ *   avants        Vitesse +1,8, Tir +2,0, Précision +1,8, Passe +2,0, Jeu +0,1, Défense +1,8, Mise en échec +0,9, Robustesse −0,1
+ *   défenseurs    Vitesse −1,4, Tir +0,5, Précision +0,5, Passe +1,1, Jeu +0,1, Défense −0,1, Mise en échec +0,2, Robustesse −1,0
+ * Une cote qui joue mais dont la mesure ne se distingue pas de zéro (ou passe dessous) garde `plancher` : elle se joue (le Jeu,
+ * le maniement de ton porteur ; la Défense, le harpon), la mesure ne la voit pas gagner. Aujourd'hui un défenseur de l'IA gagne
+ * par sa passe et son lancer, pas par sa Défense : c'est ce que l'OV dit, jusqu'à ce que la glace la fasse payer (la suite de C).
+ * Avant (jusqu'au 23 déc. 2026), à la main : un avant 0,30 Tir + 0,30 Jeu + 0,25 la cote + 0,15 Défense ; un défenseur 0,35
+ * Défense + 0,25 la cote + 0,20 Jeu + 0,20 Robustesse — la Précision et la Passe, qui se jouent, n'y pesaient pas.
+ */
+const MESURE_JOUEUR = {
+  F: { cote: 1.77, tir: 2.02, finition: 1.80, creation: 2.02, jeu: 0.07, defense: 1.80, coups: 0.93, robustesse: -0.07 },
+  D: { cote: -1.43, tir: 0.47, finition: 0.53, creation: 1.05, jeu: 0.07, defense: -0.10, coups: 0.23, robustesse: -1.00 },
+};
+const PLANCHER_COTE = 0.03;
+const normer = m => { const w = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.max(0, v)])), s = Object.values(w).reduce((t, x) => t + x, 0);
+  const p = Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Math.max(PLANCHER_COTE, v / s)])), s2 = Object.values(p).reduce((t, x) => t + x, 0);
+  return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(1000 * v / s2) / 1000])); };
+const POIDS_JOUEUR = { F: normer(MESURE_JOUEUR.F), D: normer(MESURE_JOUEUR.D) };
+const OFFENSIVES = ['cote', 'tir', 'finition', 'creation', 'jeu'], DEFENSIVES = ['defense', 'coups', 'robustesse'];
+const pese = (j, poste, cles) => { const w = POIDS_JOUEUR[poste === 'D' ? 'D' : 'F']; let t = 0, s = 0; for (const k of cles) { t += w[k] * (j[k] ?? 10); s += w[k]; } return t / s; };
+const attaqueDe = (j, poste = 'F') => pese(j, poste, OFFENSIVES);
+const defenseDuJoueur = (j, poste = 'F') => pese(j, poste, DEFENSIVES);
+const ov20 = (j, poste) => (poste === 'G' ? j.arrets : pese(j, poste, [...OFFENSIVES, ...DEFENSIVES]));
 /*
  * L'OV d'un joueur et les cotes qui comptent à son poste (`poste` : 'F', 'D' ou 'G') : { ov, cotes: [[mot, n]…] }. Un avant :
  * Tir, Jeu, Vitesse, Défense ; un défenseur : Défense, Robustesse, Jeu, Vitesse ; un gardien : ses Arrêts (sa fiche : `ficheDuJoueur`).
@@ -109,9 +153,9 @@ export const FICHE = {
   patineur: [
     { cle: 'cote', mot: 'Vitesse', joue: 'sa pointe', params: ['vMax'] },
     // `cotes.<clé>` : ce que l'IA lit du joueur (js/glace-ia.js, le lot 5 : le placement) ; check_fiche le cherche là
-    { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; le placement d\'en face : chez nous, on le prend en premier', params: ['tir', 'cotes.tir'] },
-    { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs', params: ['precision'] },
-    { cle: 'creation', mot: 'Passe', joue: 'ses passes par match', params: ['passe'] },
+    { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; d\'où il tire ; avec la Précision, le sniper ; le placement d\'en face : chez nous, on le prend en premier', params: ['tir', 'sniper', 'cotes.tir'] },
+    { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs : l\'étalement, où il vise ; avec le Tir, le sniper', params: ['precision', 'adresse', 'sniper'] },
+    { cle: 'creation', mot: 'Passe', joue: 'ses passes par match : leur justesse, la réception, le duel de la passe coupée', params: ['passe'] },
     { cle: 'jeu', mot: 'Jeu', joue: 'le maniement', params: ['maniement'] },
     { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe ; le placement : faible, il se fait prendre de vitesse', params: ['defense', 'cotes.defense'] },
     { cle: 'coups', mot: 'Mise en échec', joue: 'ses mises en échec par match', params: ['echec'] },
@@ -207,8 +251,8 @@ function poidsMoyen(tous) {
  */
 export function brutesDuClub(lu, tous, tag = null, an = null) {
   const F = lu.trios, D = lu.paires, tousF = F.flat(), tousD = D.flat(), g = lu.gardien ? lu.gardien.arrets : 10;
-  const att = 0.85 * parUnite(F, POIDS_TRIOS, attaqueDe) + 0.15 * parUnite(D, POIDS_PAIRES, attaqueDe);
-  const def = 0.65 * parUnite(D, POIDS_PAIRES, j => ov20(j, 'D')) + 0.35 * parUnite(F, POIDS_TRIOS, j => j.defense);
+  const att = 0.85 * parUnite(F, POIDS_TRIOS, j => attaqueDe(j, 'F')) + 0.15 * parUnite(D, POIDS_PAIRES, j => attaqueDe(j, 'D'));
+  const def = 0.5 * parUnite(D, POIDS_PAIRES, j => defenseDuJoueur(j, 'D')) + 0.5 * parUnite(F, POIDS_TRIOS, j => defenseDuJoueur(j, 'F'));
   const patineurs = (f) => (tousF.length * parUnite(F, POIDS_TRIOS, f) + tousD.length * parUnite(D, POIDS_PAIRES, f)) / Math.max(1, tousF.length + tousD.length);
   const vit = patineurs(j => j.cote);
   const lourds = [...tousF, ...tousD].map(j => j.poidsLb || poidsMoyen(tous));
@@ -225,8 +269,9 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  */
 export const CALIBRE = {
   // remesuré le 20 déc. 2026 : les arrivés tard au banc (`PART_DU_CLUB`, js/sim.js) changent les alignements de 957 clubs-saisons
-  att: [11.36, 0.903], def: [10.85, 1.068], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
-  ov: [0, 0.741],
+  // l'ATT et la DEF remesurées le 23 déc. 2026 : `POIDS_JOUEUR` (avant : att [11,36, 0,903], def [10,85, 1,068], ov [0, 0,741])
+  att: [11.64, 0.939], def: [10, 0.928], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
+  ov: [0, 0.696],
 };
 /*
  * L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP, sur carte : un grand gardien vole les matchs, *Oui, comme
@@ -239,7 +284,11 @@ export const CALIBRE = {
  * le Rogue, le 82-0 et Sur table jouent le moteur de saison (js/sim.js, où le gardien pèse environ 30 %) avec ses
  * propres cotes, que ce changement ne touche pas).
  */
-export const POIDS_OV = { att: 0.29, def: 0.21, gar: 0.5 };
+// Remesuré le 23 déc. 2026, après le tir, la passe, le sniper et `POIDS_JOUEUR` (264 matchs) : ATT 38 %, DEF −9 %, GAR 72 %. Pris :
+// 0,33 · 0,20 · 0,47 (avant : 0,29 · 0,21 · 0,50), poussés vers l'attaque comme la mesure le dit ; la DEF, que la mesure ne distingue
+// pas de zéro (déjà −3 % après #620), garde 0,20 : à 0,05, les Oilers des années 1980, la meilleure DEF de la décennie, sortaient du haut
+// (check_cotes100, JP, 21 déc. 2026), et la suite de C (la défense) doit la faire payer sur la glace, puis remesurer. Choix de l'assistant.
+export const POIDS_OV = { att: 0.33, def: 0.2, gar: 0.47 };
 const ECHELLE = { milieu: 77, haut: 6.5, bas: 4.3, min: 50, max: 99 };
 const cote = z => borne(Math.round(ECHELLE.milieu + (z > 0 ? ECHELLE.haut : ECHELLE.bas) * z), ECHELLE.min, ECHELLE.max);
 const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];

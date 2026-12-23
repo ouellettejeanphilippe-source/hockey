@@ -19,7 +19,7 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { shard } from './lib/shards.mjs';
 import { parametresDuPatineur, parametresDuGardien, nouveauMatch, avancer, surGlace, BLEUE, LIGNE_BUT } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur, surVingt } from '../js/cotes-sur-100.js';
+import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur, surVingt, rangDeSaison } from '../js/cotes-sur-100.js';
 import { finitionDeSaison, coupsDe, COUP_MOYEN } from '../js/sim.js';
 import { passesRelatives } from '../js/ratings.js';
 import { statsDeTable } from '../js/table.js';
@@ -146,7 +146,8 @@ exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits
   const e = shard('2003-04'), J = e.players.filter(p => p.p !== 'G' && (p.gp || 0) >= 40 && (p.sh || 0) >= 60), lus = J.map(p => ({ p, j: lireLeJoueur(p, e.players) }));
   const par = (k, f) => lus.slice().sort((a, b) => a.j[k] - b.j[k]).filter((x, i, l) => i === 0 || i === l.length - 1).map(x => ({ ...x, q: parametresDuPatineur(x.j)[f] }));
   const [pf, mf] = par('finition', 'precision'), [pc, mc] = par('creation', 'passe');
-  const memes = lus.every(({ p, j }) => j.finition === surVingt(finitionDeSaison(p)) && j.creation === surVingt(passesRelatives(p)));
+  // leur rang dans la saison, à leur poste (`rangDeSaison`, 23 déc. 2026 ; `surVingt` du rapport à la ligue avant)
+  const memes = lus.every(({ p, j }) => j.finition === rangDeSaison(p, e.players, 'finition') && j.creation === rangDeSaison(p, e.players, 'creation'));
   exiger('la précision et la passe viennent du moteur de saison (sa finition, sa création), et le meilleur vise et passe plus juste que le pire',
     memes && mf.q < pf.q && mc.q < pc.q,
     `${mf.p.n} ${mf.j.finition} sur 20, écart ×${mf.q.toFixed(2)} contre ${pf.p.n} ${pf.j.finition}, ×${pf.q.toFixed(2)} ; ${mc.p.n} ${mc.j.creation}, passe ×${mc.q.toFixed(2)} contre ${pc.p.n} ${pc.j.creation}, ×${pc.q.toFixed(2)}`);
