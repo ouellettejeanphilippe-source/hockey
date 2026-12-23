@@ -10,8 +10,8 @@ JP a demandé le 23 déc. de sauvegarder les agents pour les relancer plus tard.
 
 | Ordre | Chantier | Branche (et worktree) | Note, sur la branche |
 |---|---|---|---|
-| 1 | La mise en jeu : le cercle qui se referme (4.354.0) — **finie le 23 déc., en PR** | `claude/project-thread-w16zd6` (elle reprend `claude/glace-mej-cercle`) | l'entrée de journal `2026-12-23-sur-glace-le-cercle-a-l-ecran.md` |
-| 2 | La couverture, le démarquage, le harpon (4.355.0), puis les courses et la déviation (4.356.0) | `claude/glace-couverture` (`glace-couverture`) | `docs/reprise-couverture.md` |
+| 1 | La mise en jeu : le cercle qui se referme (4.358.0, #723) — **finie le 23 déc., en PR** | `claude/project-thread-w16zd6` (elle reprend `claude/glace-mej-cercle`) | l'entrée de journal `2026-12-23-sur-glace-le-cercle-a-l-ecran.md` |
+| 2 | La couverture, le démarquage, le harpon , puis les courses et la déviation (écrits pour 4.355.0 et 4.356.0 : main est à 4.357.0 et plus, prendre les numéros libres) | `claude/glace-couverture` (`glace-couverture`) | `docs/reprise-couverture.md` |
 | 3 | L'OV, remesuré une seule fois après les deux premiers | #719, `claude/glace-profils-defense` (`glace-defense`) | le commentaire de la PR |
 
 1. **La mise en jeu** : finie depuis le nuage le 23 déc. (JP : « Go »), le jeu tel que laissé à `27364d03`, aucun réglage touché. `tout.mjs` en entier (71 scripts), `check_mort`, `essai_mej_cercle` (12 vérifications, son robot réparé), `essai_glace_travail` et `essai_glace_doigt` verts. À 240 mises en jeu par case, centres égaux : pile 70 % gagnées, 0,15 s de retard 58 %, sans appui 38 %. **À JP** : l'anneau part petit (26 px de rayon à 390 px de large) et du même jaune que l'arc du souffle sous ton centre, presque du même rayon ; s'il se lit mal au téléphone, sa taille (`CERCLE_MEJ.depart`) ou sa couleur se changent, c'est à lui de le dire.
