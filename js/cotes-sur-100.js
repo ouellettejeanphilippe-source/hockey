@@ -124,7 +124,7 @@ const PLANCHER_COTE = 0.03;
 const normer = m => { const w = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.max(0, v)])), s = Object.values(w).reduce((t, x) => t + x, 0);
   const p = Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Math.max(PLANCHER_COTE, v / s)])), s2 = Object.values(p).reduce((t, x) => t + x, 0);
   return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(1000 * v / s2) / 1000])); };
-export const POIDS_JOUEUR = { F: normer(MESURE_JOUEUR.F), D: normer(MESURE_JOUEUR.D) };
+const POIDS_JOUEUR = { F: normer(MESURE_JOUEUR.F), D: normer(MESURE_JOUEUR.D) };
 const OFFENSIVES = ['cote', 'tir', 'finition', 'creation', 'jeu'], DEFENSIVES = ['defense', 'coups', 'robustesse'];
 const pese = (j, poste, cles) => { const w = POIDS_JOUEUR[poste === 'D' ? 'D' : 'F']; let t = 0, s = 0; for (const k of cles) { t += w[k] * (j[k] ?? 10); s += w[k]; } return t / s; };
 const attaqueDe = (j, poste = 'F') => pese(j, poste, OFFENSIVES);
