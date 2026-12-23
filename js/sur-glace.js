@@ -3409,7 +3409,7 @@ function hud() {
     // LE BANDEAU DE LA LEÇON, à la place du pointage : son numéro, son nom, ce qui la réussit, les secondes qui restent
     const x = LECONS[lecon.i], L = lecon.L, mot = L.cle === 'tirer' && L.phase === 1 ? x.but2 : x.but;
     const faits = L.cibles.length ? ` ${L.cibles.filter(c => c.faite).length}/${L.cibles.length}` : '';
-    const html = `<span class="sg-lecon"><small>${lecon.i + 1}/${LECONS.length}</small> ${esc(x.titre)}<span>${esc(mot)}${faits}</span></span><span class="sg-temps">${Math.ceil(resteALaLecon(L, etat))}</span>`;
+    const html = `<span class="sg-lecon"><b><small>${lecon.i + 1}/${LECONS.length}</small> ${esc(x.titre)}</b><span>${esc(mot)}${faits}</span></span><span class="sg-temps">${Math.ceil(resteALaLecon(L, etat))}</span>`;
     if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
     T.classList.remove('sg-replie');
   } else if (M) {

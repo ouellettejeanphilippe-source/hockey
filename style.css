@@ -5411,6 +5411,7 @@ body.sur-glace { overflow: hidden; }
 .sg-temps small { font: 700 var(--t-2)/1 var(--display); letter-spacing: 0; text-transform: none; color: var(--encre-2); }
 /* LES LEÇONS (21 déc. 2026, JP : *leçons à l'entraînement + rappel*) : le bandeau à la place du pointage, le bouton du geste qui pulse, le mot du premier match. */
 .sg-lecon { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-right: var(--esp-2); font: 800 var(--t-2)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+.sg-lecon b { font: inherit; white-space: nowrap; }
 .sg-lecon small { color: var(--encre-2); }
 .sg-lecon span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; color: var(--encre-2); }
 .sg-rond.sg-a-faire { border-color: var(--or); box-shadow: 0 0 0 3px var(--or); animation: sg-a-faire 0.9s ease-in-out 3;   /* trois pulsations, puis l'anneau d'or reste : pas de boucle dans le décor */ }

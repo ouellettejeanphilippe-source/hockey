@@ -20,12 +20,13 @@ import { lame, LIGNE_BUT, W, GARDIEN } from './physique.js';
 
 export const DUREE_LECON = 20;   // s de jeu (le temps du moteur : la pause l'arrête)
 export const LECONS = [
-  { cle: 'patiner', titre: 'Patiner', but: 'Passe dans les trois cercles' },
-  { cle: 'passer', titre: 'Passer', but: 'Une passe à ton coéquipier' },
-  { cle: 'tirer', titre: 'Tirer', but: 'Un tir au filet', but2: 'Passe, et tiens Tir pendant que la passe roule' },
-  { cle: 'echec', titre: 'La mise en échec', but: 'Frappe le porteur' },
-  { cle: 'mej', titre: 'La mise au jeu', but: 'Appuie à la chute de la rondelle' },
+  { cle: 'patiner', titre: 'Patiner', but: 'Traverse les cercles' },
+  { cle: 'passer', titre: 'Passer', but: 'Passe à ton coéquipier' },
+  { cle: 'tirer', titre: 'Tirer', but: 'Un tir au filet', but2: 'Passe, puis tiens Tir' },
+  { cle: 'echec', titre: 'La mise en échec', but: 'Fonce et frappe le porteur' },
+  { cle: 'mej', titre: 'La mise au jeu', but: 'Appuie quand elle tombe' },
 ];
+const PORTEUR = { vitesse: 4, perdue: 0.8, passe: 4 };   // m/s qu'il ne dépasse pas ; s sans la rondelle, ou m derrière toi, avant que la scène se repose
 const MEJ_LECON = 0.1;        // s : l'appui à la mise au jeu, au plus à ça de la chute
 export const CERCLE_LECON = 2;       // m : le rayon d'un cercle de la leçon de patinage
 
@@ -57,7 +58,7 @@ function placer(e, places, toi, porteur) {
 export function poserLaLecon(e, cle, phase = 0, debut = null) {
   const a = e.equipes.A.attaque, nous = avants(e, 'A'), eux = avants(e, 'B');
   const toi = nous[0].id, ami = nous[1].id, rival = eux[0].id;
-  const L = { cle, phase, debut: debut ?? e.t, t0: e.t, toi, ami, rival, cibles: [], reussie: false, ms: null, rate: false, passeT: null };
+  const L = { cle, phase, debut: debut ?? e.t, t0: e.t, toi, ami, rival, cibles: [], reussie: false, ms: null, rate: false, passeT: null, porteT: e.t };
   const vers = (x, y) => ({ x: a * x, y, cap: a > 0 ? 0 : Math.PI });
   const face = (q, r) => ({ ...q, cap: Math.atan2(r.y - q.y, r.x - q.x) });   // le passeur tourné vers celui qui reçoit : la passe sans visée lui va
   if (cle === 'patiner') {
@@ -81,17 +82,18 @@ export function poserLaLecon(e, cle, phase = 0, debut = null) {
 
 /*
  * Les joueurs de la scène que tu ne tiens pas : à la leçon de mise en échec, le porteur adverse remonte la glace, sans se
- * presser. Les autres ne font rien (ton coéquipier attend la passe).
+ * presser (`PORTEUR.vitesse`, la vitesse d'une montée tranquille). Les autres ne font rien (ton coéquipier attend la passe).
  */
 export function iaDeLaLecon(L) {
-  return (e, s) => (L.cle === 'echec' && s.id === L.rival ? { x: -e.equipes.A.attaque * 0.45, y: 0 } : null);
+  return (e, s) => (L.cle === 'echec' && s.id === L.rival && hyp(s.vx, s.vy) < PORTEUR.vitesse ? { x: -e.equipes.A.attaque * 0.45, y: 0 } : null);
 }
 
 /*
  * Lit les événements d'un pas : la leçon est-elle réussie ? Met à jour `L` (les cercles faits, `reussie`, l'appui à la mise
  * au jeu en ms, `rate` quand la mise au jeu est tombée sans un bon appui) et rend 'phase' quand le tir est fait et que vient
  * le tir sur réception, 'encore' quand la passe du tir sur réception est perdue (elle a sautillé sur la lame, elle est
- * partie ailleurs : la scène se repose, dans le temps qui reste), 'reussie' à la réussite, sinon null.
+ * partie ailleurs), ou que le porteur à frapper n'a plus la rondelle (un contact sans élan te la donne) ou t'a dépassé : la
+ * scène se repose, avec sa distance pour prendre ton élan, dans le temps qui reste ; 'reussie' à la réussite, sinon null.
  */
 export function suivreLaLecon(L, e, evs) {
   if (L.reussie) return null;
@@ -118,6 +120,11 @@ export function suivreLaLecon(L, e, evs) {
       if (t != null && Math.abs(t) <= MEJ_LECON) L.reussie = true; else L.rate = true;
     }
     if (L.reussie) return 'reussie';
+  }
+  if (L.cle === 'echec') {
+    const q = parId(e, L.rival), t = parId(e, L.toi);
+    if (e.rondelle.porteur === L.rival) L.porteT = e.t;
+    if (e.t - L.porteT > PORTEUR.perdue || (q && t && (t.x - q.x) * e.equipes.A.attaque > PORTEUR.passe)) return 'encore';
   }
   return null;
 }
