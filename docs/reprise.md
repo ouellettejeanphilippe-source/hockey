@@ -14,8 +14,15 @@ JP a demandé le 23 déc. de sauvegarder les agents pour les relancer plus tard.
 | 2 | La couverture, le démarquage, le harpon (4.355.0), puis les courses et la déviation (4.356.0) | `claude/glace-couverture` (`glace-couverture`) | `docs/reprise-couverture.md` |
 | 3 | L'OV, remesuré une seule fois après les deux premiers | #719, `claude/glace-profils-defense` (`glace-defense`) | le commentaire de la PR |
 
-1. **La mise en jeu** : codée et réglée. Il reste `tout.mjs` en entier, `essai_glace_travail`, l'essai qui lit l'anneau et ses captures, puis la PR, la fusion et l'annonce à JP avec une capture. Ne plus toucher au réglage. À 240 mises en jeu par case, centres égaux : pile 70 % gagnées, 0,15 s de retard 58 %, sans appui 38 %.
-2. **La couverture** : en cours. Les demandes de JP du 23 déc., mot pour mot :
+1. **La mise en jeu** : codée et réglée (`27364d03`). `check_physique`, `check_lecons` et `check_mort` verts ; `tout.mjs` arrêté après 70 scripts verts, aucun rouge. Personne n'a encore vu l'anneau à l'écran. Il reste `tout.mjs` en entier, `essai_glace_travail`, `essai_glace_doigt`, `essai_mej_cercle` (jamais lancé) et ses captures, puis la PR, la fusion et l'annonce à JP avec une capture. Ne plus toucher au réglage. À 240 mises en jeu par case, centres égaux : pile 70 % gagnées, 0,15 s de retard 58 %, sans appui 38 %.
+2. **La couverture** : **pas livrable** (`aaa4704a`).
+   - `check_physique` est rouge : le cycle à 1,0 par match, borne 1,5.
+   - Sur 24 matchs IA contre IA, les hommes laissés seuls dans la zone passent de 61 à 39 %. Mais trois défenseurs ou plus près de la rondelle chez nous ne baissent que de 12,4 à 10,0 %, et les attaquants démarqués tombent de 25,5 à 14,4 % : la plainte de JP n'est pas réglée, et l'attaque étouffe. Les passes à travers coupées du bâton sont à 14 %, loin d'une sur trois.
+   - D'abord, voir si le décrochage ralentit le code (sa mesure a dépassé 200 s), puis redonner de l'air à l'attaque.
+   - Codés, pas vraiment mesurés : le harpon selon la Défense, le décrochage. Pas commencés : le flair, les autres courses, la déviation, `check_couverture`. Rien ne prouve encore que la Défense rapporte.
+   - À dire à JP à la livraison : dans `check_physique`, le harponneur des fautes de bâton est passé de Défense 1 à 10, sans toucher la borne.
+
+   Les demandes de JP du 23 déc., mot pour mot :
    - « la défensive, tout le monde chase la puck au lieu de spread entre els joueurs, intégrer les joueurs adverses aussi dans le positionnement, l'équipe en défense tente de couvrir vers les joueurs, ceux en attaque tentent de se démarquer et la côte off et def influence si ça réussis »
    - « Faut avantager que les joueurs avec flair offensif vont se démarquer derrière le but, devant le défendeur, ou diminuer les interceptions des passes à travers »
    - « Plusieurs façons de se démarquer ou mettre en cible de déviation »
@@ -88,7 +95,7 @@ JP : « Pour cette fois, choisis à ma place ». La liste entière est dans `doc
 - **Une cote se mesure sur des graines neuves** : à 40 à 64 matchs, la même cote varie de plus d'un but d'un jeu de graines à l'autre.
 - **`check_formation`** se juge sur 96 matchs (environ 6 minutes), borne 0,51 inchangée : choix de JP. Les couloirs y passent de justesse (0,517).
 - **`essai_glace_travail`** n'est pas dans `tout.mjs` : le jouer avant chaque PR de Sur glace.
-- **La bêta du Rogue** : « ça explose » à 8,2 % (15 à 35 % voulus), accepté par JP pour débloquer la main, à remonter. La référence des Coupes est à refaire à 256 graines.
+- **La bêta du Rogue** : « ça explose » à 8,2 % (15 à 35 % voulus), accepté pour débloquer la main, à remonter. La référence des Coupes est à refaire à 256 graines.
 - **Peuvent rougir sans cause connue** : `essai_vibration` (la mise en échec), `essai_glace_nom` (un nom manqué), `essai_glace_encadres` (une fois).
 - **Jamais essayés au complet** : une run du Rogue, un tournoi Sur table, le clavier et la manette avec le choix de trio.
 
