@@ -854,7 +854,7 @@ function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
   const R = etat.rondelle;
   const derriere = u(s.x) < -(LIGNE_BUT - 0.3);
   if (memo.sortiePour !== memo.dernierePrise) { memo.sortiePour = memo.dernierePrise; memo.sortieT = etat.t; }
-  let meilleur = null, score = 0;
+  let meilleur = null, score = 0, parSonFilet = false;
   for (const m of miens) {
     if (m === s || m.auSol > 0) continue;
     const avance = u(m.x) - u(s.x);
@@ -863,7 +863,7 @@ function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
     // le couloir ouvert dès la lame : un adversaire tout près de lui sur la ligne coupe la passe aussi
     if (ouvert < SORTIE.ouvert || !couloirOuvert(R.x, R.y, m.x, m.y, adv, 1.4, 1, 0)) continue;
     // … et jamais à travers son propre filet : de derrière, la passe qui le croise s'y arrête (16 déc. 2026).
-    if (croiseSonFilet(u(R.x), R.y, u(m.x), m.y)) continue;
+    if (croiseSonFilet(u(R.x), R.y, u(m.x), m.y)) { parSonFilet = true; continue; }
     const sc = 0.2 * Math.min(ouvert, 6) + (Math.abs(m.y) > SORTIE.largeBande ? SORTIE.bande : 0) + (m.poste === 'C' && Math.abs(m.y) < 5 ? SORTIE.centre : 0)
       + 0.03 * avance - 0.02 * hyp(m.x - s.x, m.y - s.y);
     if (sc > score) { score = sc; meilleur = m; }
@@ -871,6 +871,9 @@ function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
   // Derrière son filet, libre : il attend que les siens se placent.
   if (derriere && pression > SORTIE.attenteLibre && etat.t - memo.sortieT < SORTIE.attente) return { x: 0, y: 0 };
   if (meilleur) return passerA(memo, s, meilleur);
+  // CACHÉ PAR SON FILET (23 déc. 2026, le patin qui glisse moins) : derrière lui, toutes les passes le croisent ; il sort par le
+  // côté où il penche, à hauteur de sa ligne. Avant, il poussait dans le dos de son filet, et la glisse seule l'en décollait.
+  if (derriere && parSonFilet && pression >= SORTIE.presse) return vers(s, -a * (LIGNE_BUT - 0.5), (Math.sign(s.y) || 1) * (FILET.large / 2 + 1.5), 1);
   if (pression >= SORTIE.presse) return null;
   // Pressé, personne d'ouvert : le dégagement le long de la bande, vers l'ailier de ce côté même couvert (la passe
   // soulevée passe le bâton) ; en désavantage, le dégagement est permis : au fond.
