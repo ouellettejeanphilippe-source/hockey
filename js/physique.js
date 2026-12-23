@@ -504,8 +504,10 @@ export const coteDePasse = p => 10 + (PASSE_COTE.milieu - p.passe) / PASSE_COTE.
 /*
  * LE SNIPER (JP, 23 déc. 2026 : *Un sniper doit scorer sur certains tirs qui devraient pas, sans être illogique
  * mathématiquement* ; choix de l'assistant, délégué par JP). Rien qu'un dé caché : des causes physiques, réservées au haut
- * de la Précision. `sniperDe(c)` : 0 jusqu'à `debut`, puis monte, continue et croissante, jusqu'à 1 à 20 (une puissance
- * `courbe` : un 14 en a 6 %, un 17 39 %, un 20 tout). Ce qu'il fait :
+ * de la Précision. `sniperDe(c)` : 0 jusqu'à `debut`, puis monte, continue et croissante, jusqu'à 1 à `plein` (une puissance
+ * `courbe` : un 13 en a 13 %, un 14 35 %, un 15 65 %). `plein` à 16 : la Précision des vrais joueurs (leurs buts sur leurs tirs,
+ * rapportés à leur ligue) plafonne vers 15,7 (Sam Reinhart 2023-24, Jari Kurri 1985-86) ; à 20, aucun n'aurait été un sniper.
+ * Ce qu'il fait :
  *   il vise plus près du poteau  le coin à `coin` m de moins en dedans (`VISEE.coin`), le neutre `ouvert` de la demi-largeur
  *                                plus loin du gardien (`VISEE.ouvert`), le haut `haut` m plus près de la barre (`HAUTEUR.haut`) :
  *                                là où un tireur moyen, plus étalé, sortirait du cadre ;
@@ -516,8 +518,8 @@ export const coteDePasse = p => 10 + (PASSE_COTE.milieu - p.passe) / PASSE_COTE.
  * et le 4 marquait plus (le retour : 12 % contre 7 contre un gardien fort).
  * Le Tir garde la force, la Précision l'étalement ; le gardien garde ce qu'il couvre.
  */
-export const SNIPER = { debut: 12, courbe: 1.5, coin: 0.06, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.03, bas: 2.5 };
-export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (20 - SNIPER.debut), 0, 1) ** SNIPER.courbe;
+export const SNIPER = { debut: 12, plein: 16, courbe: 1.5, coin: 0.06, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.03, bas: 2.5 };
+export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (SNIPER.plein - SNIPER.debut), 0, 1) ** SNIPER.courbe;
 /*
  * Les cotes sur 20 (js/niveaux.js, `axes20` et `cote20`) deviennent des mètres par seconde. Rien de neuf : la cote
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
