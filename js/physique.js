@@ -2531,7 +2531,7 @@ function arreter(etat, genre, point, pause) {
  * n'y est pas, chacun dans sa moitié au centre.
  */
 export const MEJ = {
-  chute: 0.9,        // la rondelle tombe après ça, s
+  chute: 1.3,        // la rondelle tombe après ça, s ; le cercle qui se referme la touche à cet instant (0,9 jusqu'au 24 déc. 2026 : JP, *Je sais pas quand la puck tombe*)
   face: 0.6,         // chaque centre, à ça du point, de son côté, m
   trait: 0.95,       // les ailiers, à ça du point en long, de leur côté, sur les traits du cercle (au rayon, plus `horsCercle`)
   horsCercle: 0.35,  // m au-delà du cercle : personne d'autre que les centres dedans
@@ -2541,11 +2541,16 @@ export const MEJ = {
   milieu: 1.5,
   arriere: 2.8,      // ceux de la défense, dans leur zone : celui du milieu à ça du point vers leur but, à côté du cercle, m ;
   fond: [4.7, 1.8],  // … celui de la bande au bas du cercle, derrière son centre : à ça vers le but, et ça vers la bande, m
-  // LE DUEL : chaque centre vaut sa cote Jeu sur 20 × `jeu`, plus un dé × `hasard`, plus le bouton : à la chute pile,
-  // `timing`, moins à mesure qu'on s'en éloigne, rien à `fenetre` de la chute, avant ou après. Seul le premier appui
-  // compte ; le bâton tenu à cet instant dit où il l'envoie. Le duel se joue quand les deux ont pressé, au plus tôt à la
-  // chute, ou `tard` après elle. Un écart sous `nette` : la rondelle reste libre au point, une petite bataille.
-  jeu: 0.25, hasard: 0.5, timing: 0.45, fenetre: 0.2, tard: 0.2, nette: 0.06,
+  // LE DUEL (le cercle qui se referme ; JP, 24 déc. 2026, parmi trois : *Un cercle rétrécit autour de la rondelle, sans
+  // texte. Tu appuies quand il la touche*) : chaque centre vaut sa force (`p.mej`) × `jeu`, plus un dé × `hasard`, plus
+  // ton bouton : `timing` sur le plateau, à `plateau` s de la chute ou moins, puis de moins en moins jusqu'à rien à
+  // `fenetre` s, avant ou après (`partDuBonus`). Un appui plus tôt ne compte pas et ne gâche rien : on peut réappuyer ;
+  // le premier appui dans la fenêtre compte, et le bâton tenu à cet instant dit où il l'envoie. L'IA ne presse pas : sans
+  // ton appui, la force des centres et le dé décident. Le duel attend l'appui des centres que tu joues, `tard` s au plus
+  // après la chute. Un écart sous `nette` : la rondelle reste libre au point, une petite bataille. (Jusqu'au 24 déc. 2026 :
+  // `timing` 0,45, rien à 0,2 s, seul le premier appui comptait même trop tôt, et l'IA pressait à 0,15 s près de la chute
+  // qu'elle connaissait : sans appui tu en gagnais 4 %, à 250 ms de réaction 5 %.)
+  jeu: 0.25, hasard: 0.5, timing: 0.16, plateau: 0.08, fenetre: 0.22, tard: 0.22, nette: 0.06,
   // GAGNÉE NETTE : vers le coéquipier que le bâton pointe (à `cone` rad près ; le bâton au neutre, droit derrière),
   // assez fort pour qu'elle lui arrive à `arrivee` m/s, `vitesse` au plus, à `ecart` rad près ; personne dans le cône,
   // elle part dans le sens du bâton. Les bâtons des centres restent liés `lies` s ; le perdant, battu, `battu` s.
@@ -2601,8 +2606,10 @@ function placerMiseEnJeu(etat, point) {
     etat.controles[eq] = centres[eq] || (mien[0] && mien[0].id) || null;
   }
 }
-/* Le bonus du bouton : `MEJ.timing` à la chute pile, rien à `MEJ.fenetre` avant ou après ; sans appui, rien. */
-const bonusDeMej = appui => (appui ? MEJ.timing * Math.max(0, 1 - Math.abs(appui.t) / MEJ.fenetre) : 0);
+/* La part du bonus d'un appui à `t` s de la chute : 1 sur le plateau, puis de moins en moins, 0 à `MEJ.fenetre` (l'écran la lit
+ * aussi : l'éclat du cercle). Sans appui, rien. */
+export const partDuBonus = t => (t == null ? 0 : clamp(1 - (Math.abs(t) - MEJ.plateau) / (MEJ.fenetre - MEJ.plateau), 0, 1));
+const bonusDeMej = appui => (appui ? MEJ.timing * partDuBonus(appui.t) : 0);
 /* Le duel : le Jeu, le dé, le bouton ; net, la rondelle va où le bâton du gagnant pointe ; serré, elle reste libre. */
 function tomber(etat, ev) {
   const M = etat.mej, R = etat.rondelle;
@@ -2941,8 +2948,9 @@ function pas(etat, entrees, ev, aveugles) {
     return;
   }
   // La mise en jeu : tout le monde attend, les centres guettent la chute.
-  // Le premier appui de chaque centre se garde, avec son instant (par rapport à la chute) et son bâton : un bouton déjà
-  // tenu quand tout le monde se place ne compte pas, il faut presser.
+  // Le premier appui de chaque centre dans la fenêtre (`MEJ.fenetre` avant la chute, au plus tôt) se garde, avec son instant
+  // (par rapport à la chute) et son bâton : un bouton déjà tenu quand tout le monde se place ne compte pas, il faut presser ;
+  // un appui plus tôt ne compte pas, on peut réappuyer.
   if (etat.mej) {
     const Mj = etat.mej;
     Mj.reste -= PAS;
@@ -2950,11 +2958,13 @@ function pas(etat, entrees, ev, aveugles) {
       const c = Mj.centres[eq], s = c ? parId(etat, c) : null;
       const e = c ? (entrees[c] || (etat.ia ? etat.ia(etat, s) : null)) : null;
       if (e && hyp(e.x || 0, e.y || 0) > 0.3) Mj.batons[eq] = { x: e.x, y: e.y };
-      if (e && e.passe && !s.tenaitPasse && Mj.appuis[eq] == null) Mj.appuis[eq] = { t: -Mj.reste, x: e.x || 0, y: e.y || 0 };
+      if (e && e.passe && !s.tenaitPasse && Mj.appuis[eq] == null && -Mj.reste >= -MEJ.fenetre) Mj.appuis[eq] = { t: -Mj.reste, x: e.x || 0, y: e.y || 0 };
       if (s) s.tenaitPasse = !!(e && e.passe);
     }
     for (const s of etat.patineurs) if (s.surGlace && !Object.values(Mj.centres).includes(s.id)) { const e = entrees[s.id]; s.tenaitPasse = !!(e && e.passe); s.tenaitTir = !!(e && e.tir); }
-    if (Mj.reste <= -MEJ.tard || (Mj.reste <= 0 && Mj.appuis.A && Mj.appuis.B)) tomber(etat, ev);
+    // à la chute, ou dès que tes centres ont pressé après elle ; `tard` s au plus
+    const attend = (etat.humains || []).some(eq => Mj.centres[eq] && Mj.appuis[eq] == null);
+    if (Mj.reste <= -MEJ.tard || (Mj.reste <= 0 && !attend)) tomber(etat, ev);
     return;
   }
   // L'horloge.
@@ -3310,7 +3320,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `Une mise en échec se chronomètre : le bouton d'élan pressé, elle renverse si le contact tombe dans ses ${Math.round(ECHEC.vif * 1000)} premières millisecondes et qu'on arrive à ${kmh(ECHEC.arrivee * PATIN.vMax)} km/h ou plus l'un vers l'autre (plus contre un plus lourd et un plus robuste, ${dec(CHUTE.bande)} fois moins contre la bande) ; plus tard, c'est une poussée. Le renversé reste ${dec(PATIN.sol)} s au sol et lâche la rondelle. Sans le bouton, une collision de course ne renverse jamais. L'élan du bouton pousse ${ECHEC.accel} fois plus fort pendant ${dec(ECHEC.duree, 2)} s. Ton élan se courbe vers l'adversaire visé, à ${Math.round(VISEE_ECHEC.cone * 57.3)}° près de ta direction et à ${VISEE_ECHEC.portee} m au plus, le porteur d'abord, là où il sera : de ${Math.round(VISEE_ECHEC.courbe * 57.3)}° au plus — sans direction, rien ne se courbe. Frapper qui n'a pas la rondelle depuis ${dec(ECHEC.recent)} s, ou par-derrière (qui te montrait déjà le dos quand tu t'es élancé) : deux minutes.`,
     `Le gardien de cote 10 voit la rondelle ${Math.round(GARDIEN.reaction * 1000)} ms en retard et couvre ${dec(GARDIEN.demi * 2, 2)} m des ${dec(FILET.large, 2)} m du filet (sa cote Arrêts le rend plus vif et plus large) ; il bouge à ${kmh(GARDIEN.vMax)} km/h au plus, comme un filtre : vers sa place, d'autant plus vite qu'il en est loin (${dec(GARDIEN.suivi)} par seconde, plus pour un grand gardien) — un va-et-vient lent de la rondelle, il le suit ; un rapide, il reste derrière, et le côté quitté est ouvert ; un tir qui vient, il n'y glisse qu'à ${Math.round(GARDIEN.surTir * 100)} % de sa vitesse : c'est où il est quand le tir part qui compte. La rondelle dans l'axe, à ${dec(GARDIEN.angle.mort)} m près, il reste au centre ; ailleurs, il ne prend que ${Math.round(GARDIEN.angle.loin * 100)} % (de loin) à ${Math.round(GARDIEN.angle.pres * 100)} % (de près) de l'angle, jusqu'à un rien au-delà du poteau : le tiers près des poteaux est à battre. Le porteur seul devant lui, il sort jusqu'à ${dec(GARDIEN.defi.sortie)} m. Un tir bas de moins de ${GARDIEN.papillon.pres} m, ou sa traversée sur une passe transversale, le met au sol en papillon ${dec(GARDIEN.papillon.duree)} s : il couvre le bas, et le haut à côté de sa tête passe ${Math.round(GARDIEN.papillon.trou * 100)} % du temps ; il gèle ${Math.round(GARDIEN.couvre * 100)} % de ses arrêts (${Math.round(GARDIEN.mitaine * 100)} % des tirs hauts, la mitaine), les autres rebondissent à ${Math.round(GARDIEN.rebond * 100)} % de la vitesse — de côté, vers le coin, selon sa cote Arrêts. À angle fermé, il colle au poteau ; une rondelle libre sous ${GARDIEN.lente} m/s à ${dec(GARDIEN.demiCercle)} m de son filet, il va la couvrir s'il y est le premier ; le porteur qui arrive à ${dec(GARDIEN.harpon.portee)} m de lui, il le harponne (une chance sur ${Math.round(1 / (GARDIEN.harpon.chance + GARDIEN.harpon.parArret * 10))} à une cote de 10).`,
     `Le hors-jeu se siffle à l'entrée de la zone quand on y porte la rondelle ; lancée ou passée dedans, il est différé, levé si les attaquants ressortent, sifflé s'ils la touchent ; le dégagement refusé quand la rondelle lancée de sa moitié passe la ligne de but sans être touchée (permis en désavantage) ; Trois périodes, puis ${MATCH.prolongation / 60} minutes à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT}, puis ${MATCH.rondesFusillade} tirs de barrage et la mort subite ; en séries, la prolongation à cinq, autant qu'il en faut. Une punition suit la période, comme à la LNH (deux minutes sur vingt) : une mineure dure ${Math.round(PUNITION.part * 100)} % de la période, ${Math.round(MATCH.periode * PUNITION.part)} s de jeu à des périodes de ${MATCH.periode / 60} min ; la majeure de la bagarre, ${dec(PUNITION.majeure)} fois plus.`,
-    `La mise en jeu : les deux centres face à face au point, personne d'autre dans le cercle (${dec(POINT.r, 2)} m de rayon), les ailiers sur ses traits, les défenseurs de l'attaque à ${dec(MEJ.bleue)} m en dedans de la bleue ; la rondelle tombe après ${dec(MEJ.chute)} s. Chaque centre vaut sa cote Jeu sur 20 × ${dec(MEJ.jeu)}, plus un dé × ${dec(MEJ.hasard)}, plus le bouton : +${dec(MEJ.timing, 2)} à la chute pile, moins à mesure qu'on s'en éloigne, rien à ${Math.round(MEJ.fenetre * 1000)} ms avant ou après ; seul le premier appui compte. Gagnée par plus de ${dec(MEJ.nette, 2)}, la rondelle part vers le coéquipier que le bâton pointe (au neutre, droit derrière : le défenseur) ; plus serrée, elle reste libre au point, à qui la prend.`,
+    `La mise en jeu : les deux centres face à face au point, personne d'autre dans le cercle (${dec(POINT.r, 2)} m de rayon), les ailiers sur ses traits, les défenseurs de l'attaque à ${dec(MEJ.bleue)} m en dedans de la bleue ; la rondelle tombe après ${dec(MEJ.chute)} s, quand le cercle qui se referme autour d'elle la touche. Chaque centre vaut sa force aux mises en jeu × ${dec(MEJ.jeu)}, plus un dé × ${dec(MEJ.hasard)}, plus ton bouton : +${dec(MEJ.timing, 2)} à ${Math.round(MEJ.plateau * 1000)} ms de la chute ou moins, puis de moins en moins, rien à ${Math.round(MEJ.fenetre * 1000)} ms avant ou après ; un appui plus tôt ne compte pas (tu peux réappuyer), le premier dans la fenêtre compte. L'IA ne presse pas : sans ton appui, la force et le dé décident. Gagnée par plus de ${dec(MEJ.nette, 2)}, la rondelle part vers le coéquipier que le bâton pointe (au neutre, droit derrière : le défenseur) ; plus serrée, elle reste libre au point, à qui la prend.`,
     `La rondelle a une hauteur, et tu la choisis dans leur zone : tapé, le tir rase la glace ; tenu (${dec(HAUTEUR.seuil * BATON.charge, 2)} s ou plus), il monte à ${dec(HAUTEUR.haut, 2)} m ; sur réception, le bouton tenu, en haut. Le gardien tombe en papillon devant un tir bas qu'il voit venir de moins de ${GARDIEN.papillon.pres} m : le bas est fermé, le haut à côté de sa tête passe ${Math.round(GARDIEN.papillon.trou * 100)} % des fois. Encore debout (masqué par un écran, ou les ${dec(GARDIEN.papillon.descente, 2)} s qu'il met à tomber), il ne couvre au ras de la glace que ${Math.round(GARDIEN.papillon.basDebout * 100)} % de sa largeur ; qui glisse de côté, le bas passe ${Math.round(GARDIEN.trous.basGlisse * 100)} % des fois. Ailleurs, le poignet monte à ${dec(BATON.hauteurMin)} m/s, le frappé chargé à ${dec(BATON.hauteurMax)} m/s (±${dec(BATON.ecartHauteur)}). La gravité la ramène, le sol lui rend ${Math.round(RONDELLE.rebondSol * 100)} % ; la barre est à ${dec(FILET.haut, 2)} m, la vitre à ${dec(RONDELLE.vitre)} m (par-dessus, hors jeu) ; une passe dont la ligne est barrée se soulève à ${dec(BATON.soulevee)} m/s ; au sol seulement, elle se prend. Le gardien laisse passer ${Math.round(GARDIEN.trous.haut * 100)} % des tirs dans le coin du haut, ${Math.round(GARDIEN.trous.bas * 100)} % au ras de la glace (${Math.round(GARDIEN.trous.cinq * 100)} % entre les jambières), ${Math.round(GARDIEN.trous.corps * 100)} % sur le corps.`,
     `Le bras levé (le hors-jeu différé), un attaquant dans la zone ne prend la rondelle que s'il la vise : le bâton poussé vers elle, à ${Math.round(VISE.appui * 100)} % au moins, à ${Math.round(VISE.cone * 57.3)}° près. La rondelle hors de la zone et un coéquipier dedans, ta lame ne la ramène pas dans la zone : elle la prend dehors. Hors de la zone d'attaque, le tir part où pointe le bâton : le lancer au fond, le dégagement le long de la bande.`,
     `Un patineur, de l'une ou l'autre équipe, sur la ligne de la rondelle au gardien (à ${dec(GARDIEN.ecranPres)} m de lui ou plus, la rondelle à ${GARDIEN.ecranLoin} m ou plus) fait l'écran : le gardien la voit ${Math.round(GARDIEN.ecran * 1000)} ms plus tard encore. Un tir qui frappe une lame à moins de ${BATON.devant} m du filet dévie (±${Math.round(BATON.devie * 57.3)}°, écart-type) et garde ${Math.round(BATON.garde * 100)} % de sa vitesse.`,

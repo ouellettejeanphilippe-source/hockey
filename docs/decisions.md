@@ -6048,3 +6048,20 @@ Le dessin s'étire autour des patins, qui restent au sol ; le bâton va toujours
 **La formation se juge sur 96 matchs** (JP, 23 déc. 2026, *Juger sur 96 matchs*). À 24 matchs, les trois couloirs de la zone neutre donnaient 0,507 (main 0,513) ; à 96, 0,517 (main 0,521). `FORMATION_MATCHS` passe de 24 à 96 par défaut ; la borne reste à 0,51.
 
 **Les poids de l'OV sont moins sûrs que ±0,55** (mesuré après coup, le même jour). Sur des graines neuves, une même cote a varié jusqu'à deux buts : pour un défenseur, Vitesse −1,2 puis +0,9, Robustesse −1,1 puis +0,4. Ces deux pertes ne sont donc pas établies. Le remesurage est dans #719.
+
+
+## Sur glace : la mise en jeu, le cercle qui se referme (24 déc. 2026)
+
+**La demande.** JP a perdu 12 mises en jeu sur 13 : *Je sais pas quand la puck tombe, ya pas de mini jeu*. Le diagnostic (le moteur, 240 mises en jeu par case, force égale) : la rondelle tombait 0,9 s après le placement, et le seul signal était un pixel de moins à son dessin ; le bonus du bouton (0,45) ne valait rien à 0,2 s de la chute, et le duel se jouait 0,2 s après elle sans toi ; seul le premier appui comptait, même trop tôt ; et l'IA pressait à 0,15 s près d'une chute qu'elle connaissait. Pile, tu gagnais 64 % ; à 150 ms de réaction, 18 % ; à 250 ms et plus, 5 à 7 % ; sans appui, 4 %. La promesse de `check_physique` (« pile, tu gagnes la plupart ») était vraie, et aucun humain ne pouvait la tenir.
+
+**Le choix de JP**, parmi trois : *Un cercle qui se referme* — *Un cercle rétrécit autour de la rondelle, sans texte. Tu appuies quand il la touche, et ton pouce dit où l'envoyer. Le temps pour appuyer sera plus généreux. Si tu n'appuies pas, la force des centres et la chance décident, sans gros désavantage.*
+
+**Le dessin** (js/sur-glace.js `cercleDeMej`, `CERCLE_MEJ`, `ECLAT_MEJ`). Un anneau au sol, centré sur la rondelle, se referme à vitesse régulière de 13 à 3,5 pixels de sprite et la touche à la chute ; il reste collé à elle tant que le duel t'attend. Il est peint par-dessus les corps, avec un contour sombre sous le jaune de la rondelle : en Pixels, des cases d'un pixel de sprite en deux remplissages, sans `fillRect` ; en Lisse, deux traits. Au bon appui, un éclat s'ouvre au point : blanc sur le plateau, jaune et pâle plus loin. Le mot « N ms trop tôt » en plein jeu est retiré ; la carte de fin de la leçon garde son conseil. Rien pour l'adversaire. L'anneau reste quand le téléphone demande moins de mouvement : c'est une information.
+
+**La règle** (js/physique.js `MEJ`, `partDuBonus`). La chute passe de 0,9 à 1,3 s. Le bonus vaut 0,16 sur un plateau de ±80 ms autour de la chute, puis baisse jusqu'à rien à ±220 ms. Le duel attend ton appui 220 ms au plus après la chute. Un appui plus tôt que la fenêtre ne compte pas et ne gâche rien : tu peux réappuyer. Même fenêtre au bouton Mise, à une main (lever le doigt), au clavier et à la manette. **L'IA ne presse plus** (js/glace-ia.js `miseEnJeu`) : le moment de la chute est l'avantage de qui joue ; sa force et le dé font le reste. Entre deux IA, 50-50. Avec un bonus moyen de l'IA au-dessus de 0,02, sans appui tu passais sous 35 %.
+
+**Mesuré** (scripts hors du dépôt, sur le moteur, 240 mises en jeu par case, ±6 points ; `timing` 0,16) : à force égale, pile 70 %, 80 ms tôt 67 %, 80 ms tard 70 %, 150 ms tôt 50 %, 150 ms tard 58 %, sans appui 38 %. Les centres forts et faibles, mesurés à 0,17 : pile, FO 6 contre 1 91 %, FO 1 contre 6 31 % ; à 150 ms, 86 et 23 % ; sans appui, 75 et 15 %. Les cibles de JP : 60 à 70 % sur le plateau, environ 50 % à 150 ms, 35 à 45 % sans appui.
+
+**Les juges.** `check_physique` : « pile, tu gagnes la plupart » (60 à 95 %) et « sans le bouton, beaucoup moins » (25 points au moins) gardent leurs bornes ; « l'IA joue la même mise en jeu : elle presse le bouton » devient « l'IA ne presse pas ». La leçon réussit sur le plateau (`MEJ.plateau`, au lieu de 100 ms). Nouveau : scripts/essai_mej_cercle.mjs, un robot qui ne lit que l'écran et appuie quand l'anneau touche la rondelle.
+
+**Pour changer** : `MEJ.chute`, `timing`, `plateau`, `fenetre`, `tard` (js/physique.js) ; `CERCLE_MEJ`, `ECLAT_MEJ` (js/sur-glace.js).
