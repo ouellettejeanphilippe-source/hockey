@@ -52,13 +52,19 @@ const capture = async nom => { if (DOSSIER) await page.screenshot({ path: `${DOS
 
 for (const beta of [false, true]) {
   const mode = beta ? 'la bêta' : 'La saison', CLE = beta ? 'cap82_beta' : 'cap82_run', MENU = beta ? 'beta' : 'rogue', suffixe = beta ? '-beta' : '';
+  // Une run qui passe le match 66 : dans la bêta, le robot est souvent congédié avant (la graine 7102, au lot 5). Comme
+  // scripts/check_finir.mjs : la graine prévue, puis les suivantes, une à la fois, jusqu'à la première qui y arrive (au plus PLUS).
+  const PLUS = 12;
   let mi = null, tard = null;
-  await jouerLaRun('chiffre', beta ? 7102 : 7101, { beta, espion: (m, S) => {
-    const R = S.R;
-    if (m !== 'bureau' || R.phase !== 'bureau' || !R.soir || R.enCours || R.series) return;
-    if (!mi && R.matchs.length >= 41 && !seriesPerdues(S)) mi = copie(figer(S));
-    if (!tard && R.matchs.length >= 66) tard = copie(figer(S));
-  } });
+  for (let g = beta ? 7102 : 7101, fin = g + PLUS; g <= fin && !(mi && tard); g++) {
+    mi = null; tard = null;
+    await jouerLaRun('chiffre', g, { beta, espion: (m, S) => {
+      const R = S.R;
+      if (m !== 'bureau' || R.phase !== 'bureau' || !R.soir || R.enCours || R.series) return;
+      if (!mi && R.matchs.length >= 41 && !seriesPerdues(S)) mi = copie(figer(S));
+      if (!tard && R.matchs.length >= 66) tard = copie(figer(S));
+    } });
+  }
   if (!mi || !tard) { exiger(`${mode} : le robot a une run qui passe le match 66`, false); continue; }
   const save = copie(tard), f = save.ligue.fiches[0], joues = f[0] + f[1] + f[2];
   f[0] = 0; f[1] = joues; f[2] = 0; if (f[CLUB.VP] != null) f[CLUB.VP] = 0;

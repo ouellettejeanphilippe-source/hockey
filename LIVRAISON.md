@@ -20,6 +20,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 - [x] **Une fiche par joueur-saison** (4.333.0) : un joueur signé ne compte plus deux fois dans sa saison ; une deuxième run dans la même page se joue comme une run neuve — js/sim.js `registerHiddenRatings`, js/niveaux.js ; scripts/check_saison_unique.mjs.
 - [x] **Deux juges du lot 2** (4.339.0) : check_arret connaît la cession et la pige ciblée de la règle A, et compte les cartes ; check_finir fait naître hors d'atteinte — aucune carte perdue.
 - [x] **essai_820, le sigle après le tour** (4.343.0) : l'essai touche le sigle une fois la carte retournée ; aucun défaut du jeu.
+- [x] **La page des règles resserrée, essai_finir** (4.347.0) : 2 857 mots pour 2 880 au plus ; essai_finir fait naître hors d'atteinte dans la bêta.
 - [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
 - [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
 - [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
