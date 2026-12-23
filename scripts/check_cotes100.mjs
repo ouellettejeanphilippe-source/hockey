@@ -70,7 +70,8 @@ const copie = lu => ({ trios: lu.trios.map(t => t.map(j => ({ ...j }))), paires:
 // [qui (un avant du 2e trio, le défenseur de la 1re paire, le gardien, l'avant au meilleur Désavantage), l'axe, ce qu'il monte]
 // (23 déc. 2026, `POIDS_JOUEUR` mesuré : la DEF ne lit plus l'OV des défenseurs, mais les cotes défensives ; le Jeu, la Vitesse d'un
 // défenseur montent son attaque, plus sa défense ; la Précision, la Passe et la Mise en échec, qui se jouent, y pèsent)
-const RESUME = [['F', 'tir', ['att']], ['F', 'finition', ['att']], ['F', 'creation', ['att']], ['F', 'jeu', ['att']], ['F', 'cote', ['att', 'vit']], ['F', 'defense', ['def']], ['F', 'coups', ['def']], ['D', 'defense', ['def']], ['D', 'creation', ['att']], ['D', 'jeu', ['att']], ['D', 'cote', ['att', 'vit']], ['D', 'robustesse', ['def', 'rob']], ['PK', 'desavantage', ['pk']], ['G', 'arrets', ['gar', 'ov']]];   // le PK ne lit plus le gardien : la moyenne du Désavantage de ses unités (JP, 21 déc. 2026)
+// le Jeu n'y est plus : l'OV ne le compte pas (js/cotes-sur-100.js `SANS_POIDS`, 23 déc. 2026)
+const RESUME = [['F', 'tir', ['att']], ['F', 'finition', ['att']], ['F', 'creation', ['att']], ['F', 'cote', ['att', 'vit']], ['F', 'defense', ['def']], ['F', 'coups', ['def']], ['D', 'defense', ['def']], ['D', 'creation', ['att']], ['D', 'cote', ['att', 'vit']], ['D', 'robustesse', ['def', 'rob']], ['PK', 'desavantage', ['pk']], ['G', 'arrets', ['gar', 'ov']]];   // le PK ne lit plus le gardien : la moyenne du Désavantage de ses unités (JP, 21 déc. 2026)
 for (const c of clubs.filter((_, i) => i % 7 === 0)) {
   const avant = ecartsDuClub(brutesDuClub(c.lu, c.tous, c.t, c.an));
   for (const [qui, axe, ks] of RESUME) {

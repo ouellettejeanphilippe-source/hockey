@@ -1,0 +1,2 @@
+**Sur glace : des joueurs différents, seconde moitié — le défenseur rapide et le robuste ne perdaient que sur les graines de la mesure (le dé commun décalé), le Jeu essayé dans les passes de l'IA puis défait, l'OV remesuré sur des graines neuves sans le Jeu** (JP : *la Défense doit rapporter, trouve d'abord pourquoi*).
+js/cotes-sur-100.js (`MESURE_JOUEUR`, `SANS_POIDS`, `CALIBRE`), scripts/mesure_diag_defense.mjs neuf, `GRAINE` dans mesure_cotes_glace ; check_cotes100 rouge (Detroit-Montréal à 4). Version 4.354.0.

@@ -106,23 +106,31 @@ export const surCent = x => borne(Math.round(48 + 2.6 * x), 40, 99);
 /*
  * CE QUE CHAQUE COTE RAPPORTE, PAR POSTE (JP, 23 déc. 2026 : *l'OV : tout ce qui se joue y pèse, par poste, avec des poids tirés
  * d'une mesure*). scripts/mesure_cotes_glace.mjs : deux clubs pareils, toutes les cotes à 10 sauf une, à un poste, 20 contre 4,
- * 40 matchs de l'IA contre l'IA ; l'écart de buts par match (± 0,55 environ), puis la part de chacune. Mesuré le 23 déc. 2026,
- * après le tir, la passe et le sniper de ce jour :
- *   avants        Vitesse +1,8, Tir +2,0, Précision +1,8, Passe +2,0, Jeu +0,1, Défense +1,8, Mise en échec +0,9, Robustesse −0,1
- *   défenseurs    Vitesse −1,4, Tir +0,5, Précision +0,5, Passe +1,1, Jeu +0,1, Défense −0,1, Mise en échec +0,2, Robustesse −1,0
- * Une cote qui joue mais dont la mesure ne se distingue pas de zéro (ou passe dessous) garde `plancher` : elle se joue (le Jeu,
- * le maniement de ton porteur ; la Défense, le harpon), la mesure ne la voit pas gagner. Aujourd'hui un défenseur de l'IA gagne
- * par sa passe et son lancer, pas par sa Défense : c'est ce que l'OV dit, jusqu'à ce que la glace la fasse payer (la suite de C).
+ * l'IA contre l'IA ; l'écart de buts par match, puis la part de chacune. Remesuré le 23 déc. 2026 au soir sur des graines
+ * neuves, au jeu de la 4.353.0 : 64 matchs (GRAINE=ov-c2) mis en commun, pondérés par leurs matchs, avec les séries du même jeu
+ * (la Défense, 48 matchs, GRAINE=neuves ; les défenseurs, Vitesse, Défense et Robustesse, 48 matchs de mesure_diag_defense sur
+ * les graines cotes et 48 sur neuves, Vitesse et Robustesse : 160 matchs, ±0,3 ; JP : *ne remplace pas une mesure bruitée par
+ * une autre*). Les 40 matchs de midi n'y sont pas : joués avant les deux derniers réglages du tir. la première mesure (40 matchs, les graines `cotes`) donnait au défenseur rapide
+ * −1,4 et au robuste −1,0, et ce n'était que ces graines - la rudesse d'un 20 tire le dé commun à chaque arrêt de jeu, ce qui
+ * décale tout le hasard du match, et les mêmes graines répétaient le même décalage (scripts/mesure_diag_defense.mjs : sur des
+ * graines neuves, +0,25 et +0,9) :
+ *   avants        Vitesse +2,2, Tir +1,4, Précision +1,8, Passe +2,3, Défense +1,0, Mise en échec +0,6, Robustesse +0,3
+ *   défenseurs    Vitesse −0,4, Tir −0,2, Précision +0,3, Passe +0,8, Défense 0,0, Mise en échec +0,2, Robustesse −0,3
+ * Le Jeu ne joue rien entre deux IA (le maniement de ton porteur seulement) : ses deux cases sont deux fois le même match, +0,33 -
+ * le biais de ces graines, le témoin. L'OV ne le compte pas (`SANS_POIDS` ; JP, 23 déc. 2026 : *le Jeu doit servir ou l'OV ne pas
+ * le compter* ; le faire servir aux passes de l'IA, essayé : ses avants à 20 perdaient 0,8 à 1,1 but). Une autre cote qui joue
+ * mais que la mesure ne distingue pas de zéro garde `plancher` (la Défense d'un défenseur : ses passes coupées et ses harpons
+ * doublent, le score ne suit pas encore).
  * Avant (jusqu'au 23 déc. 2026), à la main : un avant 0,30 Tir + 0,30 Jeu + 0,25 la cote + 0,15 Défense ; un défenseur 0,35
  * Défense + 0,25 la cote + 0,20 Jeu + 0,20 Robustesse — la Précision et la Passe, qui se jouent, n'y pesaient pas.
  */
-const MESURE_JOUEUR = {
-  F: { cote: 1.77, tir: 2.02, finition: 1.80, creation: 2.02, jeu: 0.07, defense: 1.80, coups: 0.93, robustesse: -0.07 },
-  D: { cote: -1.43, tir: 0.47, finition: 0.53, creation: 1.05, jeu: 0.07, defense: -0.10, coups: 0.23, robustesse: -1.00 },
+const MESURE_JOUEUR = {   // (le 23 déc. 2026 à midi, 40 matchs, les graines `cotes` : F 1,77 2,02 1,80 2,02 0,07 1,80 0,93 −0,07 ; D −1,43 0,47 0,53 1,05 0,07 −0,10 0,23 −1,00)
+  F: { cote: 2.20, tir: 1.41, finition: 1.80, creation: 2.28, jeu: 0, defense: 1.02, coups: 0.55, robustesse: 0.34 },
+  D: { cote: -0.45, tir: -0.22, finition: 0.31, creation: 0.81, jeu: 0, defense: 0.01, coups: 0.23, robustesse: -0.33 },
 };
-const PLANCHER_COTE = 0.03;
+const PLANCHER_COTE = 0.03, SANS_POIDS = ['jeu'];
 const normer = m => { const w = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.max(0, v)])), s = Object.values(w).reduce((t, x) => t + x, 0);
-  const p = Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Math.max(PLANCHER_COTE, v / s)])), s2 = Object.values(p).reduce((t, x) => t + x, 0);
+  const p = Object.fromEntries(Object.entries(w).map(([k, v]) => [k, SANS_POIDS.includes(k) ? 0 : Math.max(PLANCHER_COTE, v / s)])), s2 = Object.values(p).reduce((t, x) => t + x, 0);
   return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(1000 * v / s2) / 1000])); };
 const POIDS_JOUEUR = { F: normer(MESURE_JOUEUR.F), D: normer(MESURE_JOUEUR.D) };
 const OFFENSIVES = ['cote', 'tir', 'finition', 'creation', 'jeu'], DEFENSIVES = ['defense', 'coups', 'robustesse'];
@@ -269,9 +277,9 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  */
 export const CALIBRE = {
   // remesuré le 20 déc. 2026 : les arrivés tard au banc (`PART_DU_CLUB`, js/sim.js) changent les alignements de 957 clubs-saisons
-  // l'ATT et la DEF remesurées le 23 déc. 2026 : `POIDS_JOUEUR` (avant : att [11,36, 0,903], def [10,85, 1,068], ov [0, 0,741])
-  att: [11.64, 0.939], def: [10, 0.928], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
-  ov: [0, 0.696],
+  // l'ATT, la DEF et l'OV remesurées le 23 déc. 2026 au soir : `POIDS_JOUEUR` sur des graines neuves (à midi : att [11,64, 0,939], def [10, 0,928], ov [0, 0,696]) ; à midi : `POIDS_JOUEUR` (avant : att [11,36, 0,903], def [10,85, 1,068], ov [0, 0,741])
+  att: [11.59, 0.949], def: [9.92, 0.933], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
+  ov: [0, 0.688],
 };
 /*
  * L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP, sur carte : un grand gardien vole les matchs, *Oui, comme
