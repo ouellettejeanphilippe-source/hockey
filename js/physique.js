@@ -503,10 +503,12 @@ export const passeDe = c => PASSE_COTE.milieu - PASSE_COTE.pente * (clamp(c, 1, 
 export const coteDePasse = p => 10 + (PASSE_COTE.milieu - p.passe) / PASSE_COTE.pente;
 /*
  * LE SNIPER (JP, 23 déc. 2026 : *Un sniper doit scorer sur certains tirs qui devraient pas, sans être illogique
- * mathématiquement* ; choix de l'assistant, délégué par JP). Rien qu'un dé caché : des causes physiques, réservées au haut
- * de la Précision. `sniperDe(c)` : 0 jusqu'à `debut`, puis monte, continue et croissante, jusqu'à 1 à `plein` (une puissance
- * `courbe` : un 13 en a 13 %, un 14 35 %, un 15 65 %). `plein` à 16 : la Précision des vrais joueurs (leurs buts sur leurs tirs,
- * rapportés à leur ligue) plafonne vers 15,7 (Sam Reinhart 2023-24, Jari Kurri 1985-86) ; à 20, aucun n'aurait été un sniper.
+ * mathématiquement* ; choix de l'assistant, délégué par JP). Pas de dé caché : des causes physiques, réservées au haut de
+ * l'échelle du MARQUEUR, la moyenne de son Tir (la force, le volume) et de sa Précision (ses buts sur ses tirs) : chacune garde son
+ * rôle, le sniper demande les deux. `sniperDe(c)` : 0 jusqu'à `debut`, puis monte, continue et croissante, jusqu'à 1 à `plein`
+ * (une puissance `courbe` : un 14 en a 13 %, un 16 35 %, un 18 65 %). La Précision des vrais joueurs est leur rang dans leur
+ * saison (js/cotes-sur-100.js `rangDeSaison`) : un 20 de Tir et de Précision, c'est le meilleur marqueur de sa saison. Al MacInnis
+ * 1985-86 (un gros lancer, peu de buts sur ses tirs) n'en est pas un.
  * Ce qu'il fait :
  *   il vise plus près du poteau  le coin à `coin` m de moins en dedans (`VISEE.coin`), le neutre `ouvert` de la demi-largeur
  *                                plus loin du gardien (`VISEE.ouvert`), le haut `haut` m plus près de la barre (`HAUTEUR.haut`) :
@@ -518,7 +520,7 @@ export const coteDePasse = p => 10 + (PASSE_COTE.milieu - p.passe) / PASSE_COTE.
  * et le 4 marquait plus (le retour : 12 % contre 7 contre un gardien fort).
  * Le Tir garde la force, la Précision l'étalement ; le gardien garde ce qu'il couvre.
  */
-export const SNIPER = { debut: 12, plein: 16, courbe: 1.5, coin: 0.06, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.03, bas: 2.5 };
+export const SNIPER = { debut: 12, plein: 20, courbe: 1.5, coin: 0.06, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.03, bas: 2.5 };
 export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (SNIPER.plein - SNIPER.debut), 0, 1) ** SNIPER.courbe;
 /*
  * Les cotes sur 20 (js/niveaux.js, `axes20` et `cote20`) deviennent des mètres par seconde. Rien de neuf : la cote
@@ -542,7 +544,7 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     // la précision du lancer et de la passe : la finition et la création du moteur de saison, sur 20 (js/cotes-sur-100.js,
     // JP, 21 déc. 2026) ; un joueur sans elles (une scène, un robot) garde Tir et Jeu — les mêmes formules
     precision: 1.4 - 0.04 * (finition ?? tir),   // × l'écart de la visée
-    sniper: sniperDe(finition ?? tir),           // le haut de l'échelle de la Précision : où il vise, son départ (`SNIPER`)
+    sniper: sniperDe((tir + (finition ?? tir)) / 2),   // le marqueur, au haut du Tir et de la Précision ensemble : où il vise, son départ (`SNIPER`)
     passe: passeDe(creation ?? jeu),             // × l'écart de la passe (`PASSE_COTE`)
     // la mise en jeu : la force de Sur table (FO, 1 à 6 : sa Robustesse, son gabarit, le trait Colosse ; JP, 21 déc. 2026), que la
     // glace lit aussi ; un joueur sans elle (une scène, un robot) prend sa cote Jeu sur 20, comme avant (`MEJ.jeu`)

@@ -62,8 +62,11 @@ export function lireLeJoueur(p, tous) {
     // LES COTES DU MOTEUR DE SAISON (JP, 21 déc. 2026 : *T'as littéralement déjà des cotes pour ça*) : la même cote pour le même
     // geste dans les trois modes. La finition (`finitionDeSaison`, js/sim.js : ses buts sur ses tirs, rapportés à sa ligue) fait la
     // précision du lancer ; la création (`passesRelatives`, js/ratings.js : ses passes par match, rapportées à son poste et sa
-    // saison) fait la précision de la passe. Sur 20 par `surVingt` ; sans mesure (moins de 20 tirs), la moyenne de la ligue.
-    finition: surVingt(finitionDeSaison(p)), creation: surVingt(passesRelatives(p)),
+    // saison) fait la précision de la passe. Sur 20 par son RANG dans sa saison, à son poste (`rangDeSaison`, comme les autres
+    // cotes : 23 déc. 2026, JP : *des joueurs différents* ; avant, `surVingt`, 10 plus 5 par doublement : la finition bornée à
+    // 2,2 fois la ligue plafonnait à 15,7 et la création à 17,9, et l'attaque d'élite ne se distinguait pas) ; sans mesure (moins
+    // de 20 tirs), la moyenne, 10.
+    finition: rangDeSaison(p, tous, 'finition'), creation: rangDeSaison(p, tous, 'creation'),
     // SON GABARIT (`gb`, js/ratings.js : sa taille et son poids, en tiers de sa saison ; JP, 21 déc. 2026 : *Par le profil*) : son départ.
     gabarit: p.gb === 0 || p.gb === 1 || p.gb === 2 ? p.gb : null,
     // SES MISES EN ÉCHEC (JP, 21 déc. 2026 : *T'as littéralement déjà des cotes pour ça*) : ses coups par match, la cote du moteur
@@ -75,6 +78,26 @@ export function lireLeJoueur(p, tous) {
     // fait ses mises au jeu ; SO, 2 à 6 (l'usure `r` du moteur de saison, son gabarit), l'usure de ses jambes.
     ...(() => { const t = statsDeTable(p); return { fo: t.FO, so: t.SO }; })(),
   };
+}
+/*
+ * LE RANG DANS SA SAISON, À SON POSTE, d'une mesure du moteur de saison (`finition` : ses buts sur ses tirs, `finitionDeSaison` ;
+ * `creation` : ses passes, `passesRelatives`), déroulé de 1 à 20 en cloche comme les cotes de js/niveaux.js (`axes20`) : le
+ * milieu s'étale autour de 10, un 19 ou un 20 est rare. Parmi les patineurs de la saison qui ont la mesure et 20 matchs ; sans
+ * mesure, 10.
+ */
+const MESURES = { finition: finitionDeSaison, creation: p => passesRelatives(p) };
+const RANGS = new WeakMap();
+export function rangDeSaison(p, tous, k) {
+  const v = MESURES[k](p);
+  if (v == null || !tous) return 10;
+  if (!RANGS.has(tous)) RANGS.set(tous, {});
+  const g = estD(p) ? 'D' : 'F', c = RANGS.get(tous), cle = k + g;
+  if (!c[cle]) c[cle] = tous.filter(q => q && q.p !== 'G' && (estD(q) ? 'D' : 'F') === g && (q.gp || 0) >= 20).map(MESURES[k]).filter(x => x != null).sort((a, b) => a - b);
+  const L = c[cle];
+  if (!L.length) return 10;
+  let n = 0; while (n < L.length && L[n] < v) n++;
+  const u = 2 * (n / L.length - 0.5), q = 0.5 + 0.5 * Math.sign(u) * Math.abs(u) ** 2;
+  return Math.max(1, Math.min(20, 1 + Math.round(19 * q)));
 }
 /** Un rapport à la ligue (1 = la moyenne) sur 20 : 10 à la moyenne, 5 points par doublement, de 1 à 20. */
 export const surVingt = r => (r > 0 ? Math.round(Math.max(1, Math.min(20, 10 + 5 * Math.log2(r))) * 10) / 10 : 10);
@@ -130,8 +153,8 @@ export const FICHE = {
   patineur: [
     { cle: 'cote', mot: 'Vitesse', joue: 'sa pointe', params: ['vMax'] },
     // `cotes.<clé>` : ce que l'IA lit du joueur (js/glace-ia.js, le lot 5 : le placement) ; check_fiche le cherche là
-    { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; d\'où il tire ; le placement d\'en face : chez nous, on le prend en premier', params: ['tir', 'cotes.tir'] },
-    { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs : l\'étalement, où il vise ; au haut de l\'échelle, le sniper', params: ['precision', 'sniper'] },
+    { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; d\'où il tire ; avec la Précision, le sniper ; le placement d\'en face : chez nous, on le prend en premier', params: ['tir', 'sniper', 'cotes.tir'] },
+    { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs : l\'étalement, où il vise ; avec le Tir, le sniper', params: ['precision', 'sniper'] },
     { cle: 'creation', mot: 'Passe', joue: 'ses passes par match : leur justesse, la réception, le duel de la passe coupée', params: ['passe'] },
     { cle: 'jeu', mot: 'Jeu', joue: 'le maniement', params: ['maniement'] },
     { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe ; le placement : faible, il se fait prendre de vitesse', params: ['defense', 'cotes.defense'] },
@@ -247,8 +270,8 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
 export const CALIBRE = {
   // remesuré le 20 déc. 2026 : les arrivés tard au banc (`PART_DU_CLUB`, js/sim.js) changent les alignements de 957 clubs-saisons
   // l'ATT et la DEF remesurées le 23 déc. 2026 : `POIDS_JOUEUR` (avant : att [11,36, 0,903], def [10,85, 1,068], ov [0, 0,741])
-  att: [10.91, 0.822], def: [10, 0.928], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
-  ov: [0, 0.701],
+  att: [11.64, 0.939], def: [10, 0.928], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
+  ov: [0, 0.696],
 };
 /*
  * L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP, sur carte : un grand gardien vole les matchs, *Oui, comme
@@ -261,7 +284,11 @@ export const CALIBRE = {
  * le Rogue, le 82-0 et Sur table jouent le moteur de saison (js/sim.js, où le gardien pèse environ 30 %) avec ses
  * propres cotes, que ce changement ne touche pas).
  */
-export const POIDS_OV = { att: 0.29, def: 0.21, gar: 0.5 };
+// Remesuré le 23 déc. 2026, après le tir, la passe, le sniper et `POIDS_JOUEUR` (264 matchs) : ATT 38 %, DEF −9 %, GAR 72 %. Pris :
+// 0,33 · 0,20 · 0,47 (avant : 0,29 · 0,21 · 0,50), poussés vers l'attaque comme la mesure le dit ; la DEF, que la mesure ne distingue
+// pas de zéro (déjà −3 % après #620), garde 0,20 : à 0,05, les Oilers des années 1980, la meilleure DEF de la décennie, sortaient du haut
+// (check_cotes100, JP, 21 déc. 2026), et la suite de C (la défense) doit la faire payer sur la glace, puis remesurer. Choix de l'assistant.
+export const POIDS_OV = { att: 0.33, def: 0.2, gar: 0.47 };
 const ECHELLE = { milieu: 77, haut: 6.5, bas: 4.3, min: 50, max: 99 };
 const cote = z => borne(Math.round(ECHELLE.milieu + (z > 0 ? ECHELLE.haut : ECHELLE.bas) * z), ECHELLE.min, ECHELLE.max);
 const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];
