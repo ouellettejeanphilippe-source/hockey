@@ -153,6 +153,7 @@ const vibsDepuis = n => p.evaluate(k => window.__vib.slice(k), n);
 
 let ouvertures = 0;
 async function ouvrirLeMatch(uneMain) {
+  console.log(`  … le match (${uneMain ? 'à une main' : 'aux boutons'})`);
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
   // des périodes de 5 min : le match ne finit pas pendant les essais
@@ -184,6 +185,7 @@ const rond = q => p.evaluate(s => { const r = document.querySelector(`[data-doig
 const bilan = [], enVol = [], changes = [], patins = [];
 /* Un essai : la situation voulue, le geste, puis ce qu'il a fait. */
 async function essai(nom, cond, geste, attendu) {
+  console.log(`  … ${nom}`);   // au fur et à mesure : un essai qui fige dit où (23 déc. 2026)
   let faits = 0, ok = 0, rate = [], reprises = 0;
   for (let i = 0; i < ESSAIS; i++) {
     const avant = await enJeu(cond);
