@@ -1,0 +1,2 @@
+**Sur glace : moins de glisse — bâton lâché, la moitié de la vitesse en 0,73 s au lieu de 1,0 ; l'arrêt en 0,68 s au lieu de 0,85 ; le virage mord, la dérive se mange, la foulée se sent** (JP : *plus de feel de patin et moins de glisse*).
+js/physique.js (`PATIN` glisse, frein, grip, adherence ; `FOULEE.coup` ; `RELANCE`), js/glace-ia.js (le défenseur caché par son filet en sort par le côté) ; `check_physique` (six bornes de l'erre reposées), `check_passe`, `check_formation`, `mesure_arcade` 3,29 buts par club. Version 4.351.0.

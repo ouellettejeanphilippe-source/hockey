@@ -157,21 +157,24 @@ function jouer(e, entrees, s) {
     const { e, toi } = lance(), v0 = v(toi), x0 = toi.x, t0 = e.t;
     let demi = null;
     while (v(toi) > 0.05 && e.t - t0 < 12) { avancer(e, { toi: { x: 0, y: 0 } }, DT); if (demi === null && v(toi) <= v0 / 2) demi = e.t - t0; }
-    borne('l\'erre : le bâton lâché à pleine vitesse, la moitié de sa vitesse en une seconde (NHL 94 : 1,0 s)', demi, 0.9, 1.15, ' s');
-    borne('… il glisse le tiers de la glace (NHL 94 : 31 % de sa longueur)', (toi.x - x0) / L, 0.25, 0.33);
+    // MOINS DE GLISSE (JP, 23 déc. 2026 : *plus de feel de patin et moins de glisse*) : les cinq bornes de l'erre de NHL 94 se reposent
+    // sur la nouvelle cible. Avant → après : la moitié de la vitesse 0,9-1,15 s → 0,65-0,8 s ; la glisse 25-33 % de la glace → 17-23 % ;
+    // l'arrêt 0,77-0,95 s → 0,6-0,75 s, sur 6-9 % → 4,5-6,5 % ; le virage 21-27 % de la largeur → 17-22 %.
+    borne('l\'erre : le bâton lâché à pleine vitesse, la moitié de sa vitesse en 0,7 s (NHL 94 : 1,0 s)', demi, 0.65, 0.8, ' s');
+    borne('… il glisse le cinquième de la glace (NHL 94 : 31 % de sa longueur)', (toi.x - x0) / L, 0.17, 0.23);
   }
   {
     const { e, toi } = lance(), x0 = toi.x, t0 = e.t;
     while (toi.vx > 0.02 && e.t - t0 < 4) avancer(e, { toi: { x: -1, y: 0 } }, DT);
-    borne('l\'arrêt, le bâton à l\'envers, de la pointe à zéro (NHL 94 : 0,85 s)', e.t - t0, 0.77, 0.95, ' s');
-    borne('… sur 7 à 8 % de la glace (NHL 94 : 8,3 %)', (toi.x - x0) / L, 0.06, 0.09);
+    borne('l\'arrêt, le bâton à l\'envers, de la pointe à zéro (NHL 94 : 0,85 s ; ici plus court)', e.t - t0, 0.6, 0.75, ' s');
+    borne('… sur 5 à 6 % de la glace (NHL 94 : 8,3 %)', (toi.x - x0) / L, 0.045, 0.065);
   }
   {
     const { e, toi } = lance(-10), h = [];
     for (let t = 0; t < 2; t += DT) { avancer(e, { toi: { x: 0, y: 1 } }, DT); h.push({ ang: Math.atan2(toi.vy, toi.vx), x: toi.x, y: toi.y }); }
     const i60 = h.findIndex(p => p.ang >= Math.PI / 3);
     let arc = 0; for (let i = 1; i <= i60; i++) arc += Math.hypot(h[i].x - h[i - 1].x, h[i].y - h[i - 1].y);
-    borne('le virage à pleine vitesse : son rayon, en part de la largeur de la glace (NHL 94 : 22 à 26 %)', arc / h[i60].ang / W, 0.21, 0.27);
+    borne('le virage à pleine vitesse : son rayon, en part de la largeur de la glace (NHL 94 : 22 à 26 % ; ici plus serré)', arc / h[i60].ang / W, 0.17, 0.22);
   }
   {
     const e = glaceVide('nhl94'), toi = e.patineurs[0];
@@ -2707,7 +2710,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   };
   const v90 = essai(90, true), m90 = essai(90, false), a180 = essai(180, true), m180 = essai(180, false);
   exiger('au doigt, un virage de 90° à la pointe glisse moins loin qu\'à la manette (la relance), et repart', v90.d < 0.8 * m90.d && v90.t <= m90.t + 0.01, `glisse ${dec1(v90.d)} m au doigt, ${dec1(m90.d)} m à la manette`);
-  exiger('… et le bâton à l\'envers s\'arrête un peu plus court au doigt, jamais sec (au moins 0,6 s, au moins les trois quarts de la distance de NHL 94)', a180.t < m180.t && a180.t >= 0.6 && a180.d >= 0.7 * m180.d, `${dec1(a180.t)} s et ${dec1(a180.d)} m au doigt, ${dec1(m180.t)} s et ${dec1(m180.d)} m à la manette`);
+  exiger('… et le bâton à l\'envers s\'arrête un peu plus court au doigt, jamais sec (au moins les trois quarts du temps et 70 % de la distance de la manette ; 0,6 s au moins avant le 23 déc. 2026, l\'arrêt de NHL 94)', a180.t < m180.t && a180.t >= 0.75 * m180.t && a180.d >= 0.7 * m180.d, `${dec1(a180.t)} s et ${dec1(a180.d)} m au doigt, ${dec1(m180.t)} s et ${dec1(m180.d)} m à la manette`);
 }
 
 /* ---------- ce qu'on voit est ce qui compte : le filet et le gardien (JP, 19 déc. 2026 : *des tailles plus logiques*) ---------- */

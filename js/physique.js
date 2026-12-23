@@ -68,11 +68,11 @@ export const PATIN = {
   // vitesse à un quart de la largeur. L'erre et l'arrêt long reviennent sur le réglage du 17 déc. ; le départ reste vif.
   vMax: 10.5,       // la vitesse de pointe, m/s (38 km/h ; 9,5 du 16 au 18 déc. 2026, JP sur carte : *10 % plus lent*)
   accel: 27,        // la poussée, m/s² : le départ vif (JP, 17 déc. 2026 : *pas assez snappy* ; 18 avant la physique façon NHL 94 du 18 déc.)
-  frein: 8,         // l'arrêt, m/s², en plus de la glisse : de la pointe à zéro en 0,85 s (24 avant le 18 déc. 2026 : 0,45 s)
-  glisse: 0.64,     // la roue libre, par seconde : le bâton lâché, la vitesse tombe de moitié en ln 2 / `glisse` s (3,5 m/s² constants avant le 18 déc. 2026)
+  frein: 11,        // (8 jusqu'au 23 déc. 2026, JP : *moins de glisse*) l'arrêt, m/s², en plus de la glisse : de la pointe à zéro en 0,85 s (24 avant le 18 déc. 2026 : 0,45 s)
+  glisse: 0.95,     // (0,64 jusqu'au 23 déc. 2026, JP : *plus de feel de patin et moins de glisse* : la moitié en 0,7 s au lieu de 1,0) la roue libre, par seconde : le bâton lâché, la vitesse tombe de moitié en ln 2 / `glisse` s (3,5 m/s² constants avant le 18 déc. 2026)
   erre: 0.05,       // … plus ça, m/s², pour finir par s'arrêter
-  grip: 15,         // la morsure des lames de côté : la vitesse en travers s'éteint à ce taux, par seconde (15 : le patineur dérive un peu, comme sur la vraie glace)
-  adherence: 15.5,  // l'accélération latérale que les lames tiennent, m/s² : le rayon de virage, c'est v² / adherence (7 m à pleine vitesse ; 26 avant le 18 déc. 2026, 3,5 m)
+  grip: 22,         // (15 jusqu'au 23 déc. 2026 : moins de dérive) la morsure des lames de côté : la vitesse en travers s'éteint à ce taux, par seconde (15 : le patineur dérive un peu, comme sur la vraie glace)
+  adherence: 19,    // (15,5 jusqu'au 23 déc. 2026 : le virage mord) l'accélération latérale que les lames tiennent, m/s² : le rayon de virage, c'est v² / adherence (7 m à pleine vitesse ; 26 avant le 18 déc. 2026, 3,5 m)
   pivot: 16,        // le virage sur place, rad/s : réactif au doigt et à la manette
   lent: 1.2, envers: 2.1,   // le bâton à plus de `envers` rad du cap freine, au-dessus de `lent` m/s ; plus lent, il fait demi-tour
   portee: 1.9,      // la rondelle plus loin que ça de la lame est perdue (JP : *que la puck colle un peu plus aux bâtons*)
@@ -103,7 +103,7 @@ export const PATIN = {
 export const FOULEE = {
   cadence: 1.0,     // les tours de foulée par seconde, au départ (deux coups de patin chacun)
   parVitesse: 0.05, // ce qu'un m/s ajoute à la cadence : à pleine vitesse, un peu plus de trois coups par seconde
-  coup: 0.6,        // la poussée au coup de patin monte de ça, et retombe d'autant entre deux
+  coup: 0.75,       // (0,6 jusqu'au 23 déc. 2026 : la foulée se sent) la poussée au coup de patin monte de ça, et retombe d'autant entre deux
 };
 export const BATON = {
   lame: [1.0, 0.0],          // où la lame tient la rondelle : un mètre devant, dans l'axe (les sprites en miroir gardent la rondelle à la lame)
@@ -960,7 +960,7 @@ const formeDe = s => { const j = clamp(s.jambes, 0, 100); return j >= FORME.seui
  * profitait aussi et les buts tombaient de 4,77 à 3,50 par match (ses défenseurs rattrapaient mieux) ; la manette garde la croix
  * nette de NHL 94, le bâton virtuel du pouce gagne ce que la croix donnait.
  */
-export const RELANCE = { seuil: 1.05, plein: 1.57, morsure: 3, recul: 0.2, accel: 0.3 };
+export const RELANCE = { seuil: 1.05, plein: 1.57, morsure: 4.5, recul: 0.2, accel: 0.4 };   // morsure 3 et accel 0,3 jusqu'au 23 déc. 2026 (JP : *moins de glisse*)
 function relancer(s, phi, v) {
   if (v < 0.5) return 0;
   const ux = Math.cos(phi), uy = Math.sin(phi), long = s.vx * ux + s.vy * uy;

@@ -5991,3 +5991,28 @@ C est la seule sous 0,09 : elle est gardée (la règle de l'assistant, par dél�
 **Les buts.** Les tirs plus justes entrent plus : 3,2 → 4 buts par club avant compensation. Pour compenser : `GARDIEN.demi` 1,0 → 1,04, `trous` haut 0,08 → 0,03, cinq 0,05 → 0,03, bas 0,02 (neuf). `mesure_arcade` (80 matchs, le fonceur) : 3,3 buts par club (toi 4,2, l'IA 2,4), contre 3,18 sur main (40 matchs) ; la borne (1,5 à 3,5) est verte, mais au-dessus de 3, comme main. `check_physique` : 335 vérifications vertes, aucune borne desserrée.
 
 **Non vérifié.** Personne n'a joué ces tirs au doigt : un robot n'est pas JP. Le tableau des méthodes a été pris avant le dernier réglage du coin (0,25 → 0,2) ; le hors cadre et les buts par match, après.
+
+
+## Sur glace : moins de glisse, plus de patin (23 déc. 2026)
+
+**La demande.** JP : *plus de feel de patin et moins de glisse*. Ça revient en partie sur l'erre façon NHL 94 du 18 déc. et sur « pas trop sec » du 19 déc. : c'est JP qui le demande. Les choix chiffrés sont ceux de l'assistant, par délégation de JP.
+
+**Ce qui change** (js/physique.js), pour tous (toi au doigt, à la manette, et l'IA) :
+
+| | avant | après |
+|---|---|---|
+| bâton lâché à pleine vitesse, la moitié de la vitesse en | 1,0 s (`glisse` 0,64) | 0,73 s (0,95) |
+| … il glisse, en part de la glace | 31 % | 20 % |
+| l'arrêt, le bâton à l'envers | 0,85 s, 8 % de la glace (`frein` 8) | 0,68 s, 5,4 % (11) |
+| le rayon du virage à pleine vitesse, en part de la largeur | environ 24 % (`adherence` 15,5) | 19 % (19) |
+| la dérive de côté s'éteint à | 15 par seconde (`grip`) | 22 |
+| la foulée, l'à-coup de chaque poussée | ±60 % (`FOULEE.coup`) | ±75 % |
+| au doigt, la relance qui mord en changeant de direction | 3 par seconde, +30 % de poussée | 4,5, +40 % |
+
+La pointe, le départ (0,68 s jusqu'à 95 %) et la traversée (4,75 s) ne bougent pas : il reste de l'élan. Rien à l'écran ni de son neuf.
+
+**Les bornes reposées** (`check_physique`, seulement celles qui figent CETTE erre), avant → après : la moitié de la vitesse 0,9-1,15 s → 0,65-0,8 s ; la glisse 25-33 % → 17-23 % ; l'arrêt 0,77-0,95 s → 0,6-0,75 s, sur 6-9 % → 4,5-6,5 % ; le virage 21-27 % → 17-22 % ; l'arrêt au doigt, « au moins 0,6 s » (l'arrêt de NHL 94) → au moins les trois quarts du temps de la manette (la distance, 70 %, ne bouge pas). Aucune autre borne.
+
+**Ce que la glisse cachait.** Le défenseur de l'IA, derrière son filet, toutes ses passes croisant le filet, poussait droit dans le dos de son filet : la glisse seule l'en décollait (`check_physique`, la sortie de zone : aucune passe en 4 s). Il sort maintenant par le côté où il penche (js/glace-ia.js, `sortieDeZone`) : il passe à 1,2 s.
+
+**Vérifié.** `check_physique` 335 vertes ; `check_passe` : hors-jeu à l'entrée 0,059 (borne 0,09) ; `check_formation` vert ; `mesure_arcade` (80 matchs) : 3,29 buts par club, contre 3,3 avant ; le soutien de l'IA dans l'enclave, 2,5 sur 40 matchs, est le bruit connu autour de sa borne (22 déc.). **Pour changer** : `PATIN.glisse` (plus haut, moins d'erre), `frein`, `adherence`, `grip` ; `RELANCE` au doigt.
