@@ -5933,3 +5933,15 @@ La plus longue étape de préparation prend environ 10 ms, freinée quatre fois.
 ### Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne
 
 **Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne.** Sur glace, les passes (#689) sont entrées dans le lot Sur glace 1 (4.332.0, 22 déc. 2026), à la demande de JP (« integre, on est en mode agile »), alors que la borne « les passes que l'IA reçoit dans l'enclave » de `mesure_arcade` (2,6 à 6) mesurait 2,50 sur la branche. La borne ne bouge pas et reste rouge : c'est à corriger côté IA (js/glace-ia.js), dans une PR qui suit, sans toucher à la borne.
+
+## La mise en ligne par gros lots, et les choix délégués du 22 déc. 2026
+
+**Demandé** (JP) : *faut vraiment mettre en ligne ce qui est dans la file* ; *Slack les tests, met en place* ; *on debuggera apres*. Et : *Pour cette fois, choisis à ma place*.
+
+**Fait** : cinq lots en squash (#697, #701, #703, #706, #709), des contrôles courts, un essai à l'écran, le CI lu après coup. Aucune borne n'a bougé.
+
+**Choix de l'assistant, par délégation, réversibles** :
+
+- **« Ça explose » en bêta, 14,8 → 8,2 %** : accepté avec #678, parce que la main qui se bloquait gênait plus. La borne de 15 à 35 % reste ; c'est à remonter.
+- **Le comptoir V42** (`claude/comptoir`, pas en ligne) : un seul achat, une carte parmi deux à 14 jetons, ou une maudite chassée à 20. Ces prix ne sont pas mesurés.
+- **Le bâton qui va chercher la rondelle** (#700) : arrêté. Le geste se voit une prise de loin sur cinq, et le bâton rétrécit à 0,26 fois sa longueur. Il faudrait de nouvelles images du bras tendu.
