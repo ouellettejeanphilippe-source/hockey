@@ -68,6 +68,8 @@ for (const _ of [1, 2]) { await attendre('[data-sg="avance"]'); await clic('[dat
 await attendre('[data-sg="essayer"]'); await essayer('[data-sg="essayer"]', 'accueil');
 for (const _ of [1, 2]) { await attendre('[data-sg="recule"]'); await clic('[data-sg="recule"]'); await dormir(800); }
 await attendre('[data-sg="entrainement"]'); await clic('[data-sg="entrainement"]');
+// l'Entraînement ouvre les cinq leçons (21 déc. 2026) ; la glace libre est l'ancien terrain d'un seul patineur
+await attendre('[data-sg="glace-libre"]'); await clic('[data-sg="glace-libre"]');
 await dormir(2500);
 // la pause ne s'ouvre pas tant que le rideau est là : on réessaie
 async function ouvrirLaPause() {

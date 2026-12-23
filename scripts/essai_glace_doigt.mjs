@@ -151,6 +151,7 @@ function effet(avant, apres, vibsDepuis) {
 }
 const vibsDepuis = n => p.evaluate(k => window.__vib.slice(k), n);
 
+let ouvertures = 0;
 async function ouvrirLeMatch(uneMain) {
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
@@ -162,7 +163,14 @@ async function ouvrirLeMatch(uneMain) {
   // l'avant-match en trois pas (19 déc. 2026) : les clubs, les trios, puis « Mise au jeu »
   for (const pas of ['trios', 'match']) { await clic('[data-sg="avance"]'); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
   await clic('[data-sg="match"]');
+  // LE TOUT PREMIER MATCH (les leçons, 21 déc. 2026) : un navigateur neuf voit d'abord « Ton premier match » (Apprendre d'abord /
+  // Jouer) ; un vrai nouveau venu touche « Jouer », qui mène au rideau des partants. Au match suivant, l'offre ne revient pas.
+  await p.waitForSelector('[data-sg="jouer-premier"], .sg-canvas', { timeout: 30000 });
+  const offre = await p.evaluate(() => document.querySelector('.sg-accueil') && document.querySelector('.sg-accueil').dataset.pas === 'premier' && !!document.querySelector('[data-sg="jouer-premier"]'));
+  if (offre) await clic('[data-sg="jouer-premier"]');
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
+  if (++ouvertures === 1) exiger('un navigateur neuf : « Ton premier match » paraît, et « Jouer » mène au rideau des partants', offre);
+  else exiger('le match d\'après : l\'offre des leçons ne revient pas, « Mise au jeu » mène droit au rideau', !offre);
   await clic('.sg-rideau [data-rideau]');
   await attendre(400);
   await pauser();

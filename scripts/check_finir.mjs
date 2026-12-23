@@ -82,9 +82,12 @@ const t0 = Date.now();
 for (const beta of [false, true]) {
   const mode = beta ? 'la bêta' : 'La saison';
   const r1 = { n: 0, pareils: 0, soirs: 0, ecarts: [] }, r2 = { n: 0, rien: 0 }, r3 = { n: 0, vus: 0, fins: {}, pareils: 0, soirs: 0, coeurs: 0, jetons: 0, ecarts: [] };
-  let offertsDedans = 0, offerts = 0;
-  for (let g = 1; g <= GRAINES; g++) {
-    let mi = null, tard = null, perdu = false;
+  let offertsDedans = 0, offerts = 0, jouees = 0;
+  // Hors d'atteinte (3.) se lit sur une run qui atteint le match 66 : dans la bêta, le robot est souvent congédié avant (les 2 runs de
+  // GRAINES=2, le 22 déc. 2026). Sans une, les graines suivantes, une à la fois, jusqu'à la première qui y arrive (au plus PLUS).
+  const PLUS = 12;
+  for (let g = 1; g <= GRAINES || (r3.n === 0 && g <= GRAINES + PLUS); g++) {
+    let mi = null, tard = null, perdu = false; jouees++;
     const r = await jouerLaRun('chiffre', 7100 + g, { beta, espion: (m, S) => {
       const R = S.R;
       if (m !== 'bureau' || R.phase !== 'bureau' || !R.soir || R.enCours || R.series) return;
@@ -112,13 +115,13 @@ for (const beta of [false, true]) {
       if (x.pas > 0 && x.a === x.b) r3.pareils++; else r3.ecarts.push(`graine ${7100 + g} : ${x.pas} pas ; ${ecart(x.a, x.b)}`);
     }
   }
-  console.log(`\n${mode} : ${GRAINES} runs du robot « chiffre »`);
+  console.log(`\n${mode} : ${jouees} runs du robot « chiffre »`);
   dire(r1.n >= 1 && r1.pareils === r1.n, `${mode} : de la mi-saison au bout, le saut pas à pas donne la sauvegarde des gestes`, `${r1.pareils} sur ${r1.n}, ${r1.n ? Math.round(r1.soirs / r1.n) : 0} matchs chacune${r1.ecarts.length ? ` ; ${r1.ecarts[0]}` : ''}`);
   dire(r2.n >= 1 && r2.rien === r2.n, `${mode} : une place encore possible, « Finir la saison » ne fait rien`, `${r2.rien} sur ${r2.n}`);
   dire(r3.n >= 1 && r3.vus === r3.n, `${mode} : ta fiche à zéro au match 66, les séries sont dites hors d'atteinte`, `${r3.vus} sur ${r3.n}`);
   dire(r3.n >= 1 && r3.pareils === r3.n, `${mode} : hors d'atteinte, le saut entier donne la sauvegarde de « Simuler » touché soir après soir`, `${r3.pareils} sur ${r3.n}${r3.ecarts.length ? ` ; ${r3.ecarts[0]}` : ''}`);
   dire(Object.keys(r3.fins).every(k => k === 'saison' || k === 'congedie'), `${mode} : le saut va au bout de la run, jamais aux séries`, Object.entries(r3.fins).map(([k, n]) => `${k} ${n}`).join(', '));
-  dire(offertsDedans === 0, `${mode} : jamais offert à une run qui finit dans les seize (le robot jouant la suite)`, `${offertsDedans} ; offert à ${offerts} run${offerts > 1 ? 's' : ''} sur ${GRAINES}`);
+  dire(offertsDedans === 0, `${mode} : jamais offert à une run qui finit dans les seize (le robot jouant la suite)`, `${offertsDedans} ; offert à ${offerts} run${offerts > 1 ? 's' : ''} sur ${jouees}`);
   console.log(`  · ${mode} : hors d'atteinte au match 66, ${r3.n ? Math.round(r3.soirs / r3.n) : 0} matchs sautés, ${r3.n ? (r3.coeurs / r3.n).toFixed(1) : 0} cœur perdu et ${r3.n ? Math.round(r3.jetons / r3.n) : 0} jetons gagnés par run`);
 }
 console.log(`\n  ${echecs ? `${echecs} vérification${echecs > 1 ? 's' : ''} en échec.` : `${faites} vérifications, toutes vertes.`} (${Math.round((Date.now() - t0) / 1000)} s)`);

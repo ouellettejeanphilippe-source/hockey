@@ -18,6 +18,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 - [x] **La main qui ne se bloque plus** (4.322.0 ; JP : *cette règle*, la règle A, à condition de trouver d'abord pourquoi les Coupes tombent) : au coup d'envoi, chaque moment sans carte dans ton paquet en reçoit une ; à un arrêt sans carte jouable, la pige ciblée. 34 % → 5 % d'arrêts sans carte jouable ; leur robot en profite aussi (64 % → 37 % en séries), et les Coupes du malin passent de 13,5 à 8,8 sur 64 à 256 graines (intervalle à 95 % : 6,4 à 11,8), dans la borne — js/combat.js ; `mesure_main_bloquee`, `mesure_main_series`, `check_cible`.
 - [ ] **Le petit marché après un gros match gagné** (JP, 21 déc.) : le devis d'abord, avec la mesure de l'économie des jetons et l'écran à 390 × 844.
 - [x] **Une fiche par joueur-saison** (4.333.0) : un joueur signé ne compte plus deux fois dans sa saison ; une deuxième run dans la même page se joue comme une run neuve — js/sim.js `registerHiddenRatings`, js/niveaux.js ; scripts/check_saison_unique.mjs.
+- [x] **Deux juges du lot 2** (4.339.0) : check_arret connaît la cession et la pige ciblée de la règle A, et compte les cartes ; check_finir fait naître hors d'atteinte — aucune carte perdue.
 - [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
 - [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
 - [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
@@ -62,7 +63,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **L'alignement d'un vrai match** (4.201.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
 - [x] **La fiche du joueur** (4.220.0 ; JP, 20 déc. : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*) : d'un toucher aux trios, dans la pause et au sommaire, ses cotes sur 100 et ce que chacune joue, ses faits ; seulement ce que le moteur lit - `check_fiche`.
 - [ ] **Les modes, 1** : l'écran des modes et les tirs de barrage.
-- [ ] **Les modes, 2** : l'entraînement guidé.
+- [x] **Les modes, 2** : l'entraînement guidé (4.294.0 ; JP, 21 déc. : *leçons à l'entraînement + rappel*) : cinq leçons de 20 s réussies par le geste, offertes au premier match ; les commandes de l'appareil en tête de la pause - `check_lecons`, `essai_glace_lecons`. Les gestes dessinés au premier match suivent.
 - [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.
 - [ ] **Les modes, 4** : les séries et la saison courte (10, 20 ou 82 matchs), les autres matchs simulés par `js/sim.js`.
 ## Sur glace, l'immersion (JP, 22 déc. : *foule principalement couleur domicile, logos dans gameclock, visage et nom lors de but, effets télé* ; *Interface plus télécast pour ce mode*)
