@@ -292,7 +292,7 @@ button:disabled { cursor: not-allowed; }
 input, select, textarea { font: inherit; color: inherit; -webkit-user-select: text; user-select: text; }
 a { color: var(--bleu); text-decoration: none; }
 /* Rien de caché ne s'affiche, quelle que soit sa règle d'affichage. */
-[hidden] { display: none !important; }
+[hidden]:not(.sg-but) { display: none !important; }
 /* Les icônes du sprite (index.html) : un trait, la couleur du texte. */
 .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
 .mono { font-family: var(--mono); }
@@ -5434,7 +5434,7 @@ body.sur-glace { overflow: hidden; }
 /* L'ÉCRAN DU BUT (JP, 22 déc. 2026 : « Oui, code-la » ; js/glace-tele.js) : l'image recule vers le coin du haut à gauche
    (`FENETRE`, js/glace-tele.js), et ce qu'elle découvre dit le but ; le canevas passe par-dessus. Tout se mesure sur l'écran. */
 .sg-but { --f: 60%; position: absolute; inset: 0; overflow: hidden; background: var(--noir); color: var(--blanc); }
-.sg-but[hidden] { display: block !important; visibility: hidden; }   /* en page d'avance : au but, il ne reste qu'à le montrer (`poserUneCarteDAvance`) */
+.sg-but[hidden] { display: block; visibility: hidden; }   /* en page d'avance : au but, il ne reste qu'à le montrer (`poserUneCarteDAvance`) */
 .sg.sg-recule .sg-canvas { transform-origin: 0 0; will-change: transform; image-rendering: auto; }
 .sg.sg-recule :is(.sg-haut, .sg-punis, .sg-flash, .sg-bas, .sg-doigt, .sg-puissance) { visibility: hidden; }
 .sg-but-bande { position: absolute; top: 0; left: calc(var(--f) + 2px); right: 0; height: var(--f); display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--esp-5) + var(--safe-top)) calc(var(--esp-3) + var(--safe-d)) 60px var(--esp-3); background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--noir-pur) 8%, transparent) 2px 3px), linear-gradient(var(--eq-stripe) 0 25%, var(--eq-ink) 25% 40%, var(--eq) 40% 60%, var(--eq-ink) 60% 75%, var(--eq-stripe) 75%) bottom / 100% 44px no-repeat, var(--eq); color: var(--eq-ink); }
@@ -5499,35 +5499,35 @@ body.sur-glace { overflow: hidden; }
 /* LES ENCADRÉS (js/glace-encadres.js) : une ligne contre le tableau en jeu ; à l'arrêt, un trio ou deux clubs comparés. */
 .sg-encadre { position: absolute; display: flex; align-items: center; gap: 7px; overflow: hidden; border-left: 5px solid var(--eq); background: var(--noir); color: var(--blanc); font: 700 var(--t-3)/1 var(--display); white-space: nowrap; pointer-events: none; animation: sg-deploie 0.15s ease-out; }
 .sg-encadre[hidden], .sg-balai[hidden] { display: none; }
-.sg-encadre.ligne { padding: 0 10px 0 3px; font-size: 16px; }
+.sg-encadre.ligne { padding: 0 10px 0 3px; font-size: var(--t-3); }
 .sg-encadre.gros:not(.plat) { display: block; }
 .sg-enc-ecu { flex: none; width: 20px; height: 20px; }
 .sg-enc-ecu img { display: block; width: 100%; height: 100%; padding: 1px; object-fit: contain; background: var(--blanc); }
 .sg-encadre.plat .sg-enc-ecu { width: 44px; height: 44px; }
 .sg-encadre.plat .sg-enc-ecu img { padding: 3px; }
-.sg-encadre h4 { height: 26px; margin: 0; padding: 0 var(--esp-2) 0 4px; display: flex; align-items: center; gap: 7px; background: var(--eq); color: var(--eq-ink); font: 800 16px/1 var(--display); }
+.sg-encadre h4 { height: 26px; margin: 0; padding: 0 var(--esp-2) 0 4px; display: flex; align-items: center; gap: 7px; background: var(--eq); color: var(--eq-ink); font: 800 var(--t-3)/1 var(--display); }
 .sg-encadre h4 > span:not(.sg-enc-ecu) { min-width: 0; overflow: hidden; }
 .sg-encadre h4.deux { justify-content: space-between; }
-.sg-encadre p { margin: 0; padding: 10px var(--esp-2); font: 700 16px/1.3 var(--display); white-space: normal; }
+.sg-encadre p { margin: 0; padding: 10px var(--esp-2); font: 700 var(--t-3)/1.3 var(--display); white-space: normal; }
 .sg-enc-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 3px; }
-.sg-enc-j { min-width: 0; display: grid; justify-items: center; gap: 1px; text-align: center; font: 800 14px/15px var(--display); }
+.sg-enc-j { min-width: 0; display: grid; justify-items: center; gap: 1px; text-align: center; font: 800 var(--t-3)/1 var(--display); }
 .sg-enc-j > span:last-child { min-width: 0; max-width: 100%; }
 .sg-enc-j b { display: block; overflow: hidden; }
-.sg-enc-j i { display: block; font: 700 14px/14px var(--display); color: var(--encre-2); }
+.sg-enc-j i { display: block; font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); }
 .sg-encadre .sg-mug { width: 40px; height: 40px; border-radius: 0; }
 .sg-encadre.plat .sg-enc-trio { display: flex; padding: 0; }
-.sg-encadre.plat .sg-enc-j { grid-auto-flow: column; align-items: center; gap: 5px; padding-right: 9px; text-align: left; font-size: 15px; }
-.sg-enc-rangs > span { height: 38px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font: 700 17px/1 var(--display); }
+.sg-encadre.plat .sg-enc-j { grid-auto-flow: column; align-items: center; gap: 5px; padding-right: 9px; text-align: left; font-size: var(--t-3); }
+.sg-enc-rangs > span { height: 38px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font: 700 var(--t-4)/1 var(--display); }
 .sg-enc-rangs > span + span { border-top: 1px solid var(--filet); }
-.sg-enc-rangs b { font: 400 20px/1 "Bungee", var(--display); color: var(--encre-2); }
+.sg-enc-rangs b { font: 400 var(--t-4)/1 "Bungee", var(--display); color: var(--encre-2); }
 .sg-enc-rangs b.mieux { color: var(--blanc); }
 .sg-encadre.plat .sg-enc-rangs { width: 206px; }
-.sg-encadre.plat .sg-enc-rangs > span { height: 21px; font-size: 15px; }
-.sg-encadre.plat .sg-enc-rangs b { font-size: 16px; }
+.sg-encadre.plat .sg-enc-rangs > span { height: 21px; font-size: var(--t-3); }
+.sg-encadre.plat .sg-enc-rangs b { font-size: var(--t-3); }
 /* LA PRÉSENTATION D'AVANT-MATCH : l'aréna dans le noir, deux projecteurs, les écussons et les gardiens partants. */
 .sg-rideau.sg-presente { grid-template-rows: 1fr auto; gap: var(--esp-3); overflow: hidden; background: color-mix(in srgb, var(--noir-pur) 86%, transparent); padding-top: calc(var(--esp-4) + var(--safe-top)); padding-bottom: calc(var(--esp-4) + var(--safe-bas)); }
 .sg:has(.sg-presente:not([hidden])) :is(.sg-haut, .sg-bas, .sg-doigt) { visibility: hidden; }
-.sg-projo { position: absolute; top: -12%; left: 50%; width: 46vmax; height: 130%; margin-left: -23vmax; background: linear-gradient(color-mix(in srgb, var(--blanc) 34%, transparent), transparent 85%); clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); transform-origin: 50% 0; transform: rotate(-24deg); animation: sg-projette 2.2s ease-in-out infinite alternate; }
+.sg-projo { position: absolute; top: -12%; left: 50%; width: 46vmax; height: 130%; margin-left: -23vmax; background: linear-gradient(color-mix(in srgb, var(--blanc) 34%, transparent), transparent 85%); clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); transform-origin: 50% 0; transform: rotate(-24deg); animation: sg-projette 2.2s ease-in-out 2 alternate both; }
 .sg-projo + .sg-projo { transform: rotate(24deg); animation-direction: alternate-reverse; }
 @keyframes sg-projette { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
 .sg-pres { position: relative; width: 100%; max-width: 900px; display: grid; gap: var(--esp-5); }
@@ -5536,10 +5536,10 @@ body.sur-glace { overflow: hidden; }
 .sg-pres-ecu { flex: none; width: 116px; height: 116px; display: grid; place-items: center; background: var(--blanc); color: var(--noir); font-size: var(--t-6); }
 .sg-pres-ecu img { width: 92px; height: 92px; object-fit: contain; }
 .sg-pres h2 { margin: 0; font: 800 var(--t-5)/1.05 var(--display); }
-.sg-pres small { display: block; font: 600 14px/1.3 var(--corps); color: var(--encre-2); }
+.sg-pres small { display: block; font: 600 var(--t-3)/1.3 var(--corps); color: var(--encre-2); }
 .sg-pres-g { display: flex; align-items: center; gap: var(--esp-2); margin: var(--esp-2) 0 var(--esp-1); font: 800 var(--t-4)/1.1 var(--display); }
 .sg-pres .sg-mug { width: 44px; height: 44px; border-radius: 0; }
-.sg-pres-trio { margin: 0; font: 600 14px/1.3 var(--corps); color: var(--encre-2); }
+.sg-pres-trio { margin: 0; font: 600 var(--t-3)/1.3 var(--corps); color: var(--encre-2); }
 .sg-presente > .btn { position: relative; min-width: 220px; min-height: 48px; margin: 0; }
 @media (orientation: landscape) { .sg-pres { grid-template-columns: 1fr 1fr; gap: var(--esp-4); } }
 @media (orientation: landscape) and (max-height: 480px) { .sg-pres-ecu { width: 92px; height: 92px; } .sg-pres-ecu img { width: 74px; height: 74px; } .sg-pres section { gap: var(--esp-3); } }

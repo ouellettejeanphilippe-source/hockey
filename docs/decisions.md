@@ -5951,16 +5951,28 @@ La passe ne revient jamais dans le dos (`check_passe` : 0 à plus de 0,5 m, en t
 - **hors-jeu** : 0,099 → 0,081, pour une borne inchangée de 0,09 ;
 - **passes d'entrée réussies** : 70 → 67 % ;
 - **coupées par eux** : 19 → 23 % ;
-- **passes d'entrée comptées** : 151 → 124, parce que la cible reculée en fait compter moins comme entrées.
+- **passes d'entrée comptées** : 151 → 124 : des passes non tentées (la série plus bas).
 
 `check_physique` et `check_empreinte` sont verts. Ce sont des robots au pouce figé, pas ce que JP vit au doigt.
 
-**La série qui a tranché** (72 matchs par variante, mêmes graines, la scène de `check_passe` ; tes passes depuis la zone neutre vers leur zone, par match). L'utilisateur craignait que la cible reculée coûte des entrées, contre la plainte de JP (« Passer en zone offensive réussi jamais »). Trois variantes :
+**La série qui a tranché** (72 matchs par variante, mêmes graines, la scène de `check_passe` ; tes passes depuis la zone neutre vers leur zone, par match). L'assistant craignait que la cible reculée coûte des entrées, contre la plainte de JP (« Passer en zone offensive réussi jamais »). Trois variantes :
 - **A, main** : 4,19 tentées, 1,63 réussies (reçues dans leur zone ou entrée contrôlée), 0,79 coupées, 0,44 sifflées hors-jeu ; hors-jeu 0,106 des tentées ;
 - **B, le ralentissement seul** (visée à 0,1 m) : 3,61 ; 1,42 ; 0,71 ; 0,36 ; hors-jeu 0,100 ;
 - **C, le ralentissement et la visée à 1 m** : 3,42 ; 1,35 ; 0,71 ; 0,31 ; hors-jeu **0,089**.
 
-C est la seule sous 0,09 : elle est gardée (la règle de l'utilisateur : le plus d'entrées réussies avec le hors-jeu sous 0,09). Elle est au ras de la borne.
+C est la seule sous 0,09 : elle est gardée (la règle de l'assistant, par délégation de JP : le plus d'entrées réussies avec le hors-jeu sous 0,09). Elle est au ras de la borne.
 - **La réussite par passe tentée ne baisse pas** : 0,387 (A), 0,392 (B), 0,394 (C). Les coupées passent de 0,189 à 0,207 des tentées.
 - **Les réussies par match baissent de 0,28 ± 0,32** : c'est dans le bruit, mais dans le sens contraire à la plainte de JP. Elles baissent parce qu'il y a moins de passes tentées, pas de moins bonnes passes. Vers l'avant en zone neutre, les réussies sont égales (2,00 et 2,00).
 - **Les passes en moins** (151 → 124 dans `check_passe`, 4,19 → 3,42 par match ici) ne sont pas des passes visées avant la ligne et donc plus comptées : le compte dépend de la position du receveur au moment de la passe, pas de la visée. Ce sont des passes non tentées. Le ralentissement seul en retire déjà 0,58 par match. Une piste non vérifiée : ton receveur, freiné plus tôt, est moins souvent près de la ligne quand tu passes.
+
+## La mise en ligne par gros lots, et les choix délégués du 22 déc. 2026
+
+**Demandé** (JP) : *faut vraiment mettre en ligne ce qui est dans la file* ; *Slack les tests, met en place* ; *on debuggera apres*. Et : *Pour cette fois, choisis à ma place*.
+
+**Fait** : six lots en squash (#697, #701, #703, #706, #709, #712), des contrôles courts, un essai à l'écran, le CI lu après coup. Aucune borne n'a bougé.
+
+**Choix de l'assistant, par délégation, réversibles** :
+
+- **« Ça explose » en bêta, 14,8 → 8,2 %** : accepté avec #678, parce que la main qui se bloquait gênait plus. La borne de 15 à 35 % reste ; c'est à remonter.
+- **Le comptoir V42** (`claude/comptoir`, pas en ligne) : un seul achat, une carte parmi deux à 14 jetons, ou une maudite chassée à 20. Ces prix ne sont pas mesurés.
+- **Le bâton qui va chercher la rondelle** (#700) : arrêté. Le geste se voit une prise de loin sur cinq, et le bâton rétrécit à 0,26 fois sa longueur. Il faudrait de nouvelles images du bras tendu.
