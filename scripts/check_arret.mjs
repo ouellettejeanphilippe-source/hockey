@@ -28,6 +28,8 @@ const SOIRS = Number(process.env.SOIRS || 8), GRAINE = Number(process.env.GRAINE
 const gardes = [];
 try { await jouerLaRun('malin', GRAINE, { beta: true, espion: (m, S) => { if (m !== 'soir') return; gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (gardes.length >= SOIRS) throw ASSEZ; } }); } catch (e) { if (e !== ASSEZ) throw e; }
 const ouvrir = R0 => { const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {}); return matchACartes(S); };
+// Le total des cartes d'un club : sa pioche, sa main, sa défausse et ses cartes « une fois » jouées (`epuisees`, des clés) font son paquet. Aucune ne se perd.
+const total = S => S.pioche.length + S.main.length + S.defausse.length + S.epuisees.length;
 const empreinte = M => `${M.pointage.A}-${M.pointage.B}|${M.journal.lancers.length}|${M.des.length}|${M.arrets.length}`;
 
 /* ---------- qui saute ---------- */
@@ -150,8 +152,9 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
 
 /* APRÈS L'ARRÊT (V36, tranche 4) : la carte jouée reste en jeu jusqu'au prochain arrêt (son nom, sa face, la durée de son effet) ; jouer sans carte n'en garde aucune. */
 {
-  const M = ouvrir(gardes[1]), h = M.humain;
-  let k = 0; while (!M.fini && k++ < 60 && !M.attente.m[h].options.some(y => y.sorte === 'carte' && (y.effets || []).length)) avancer(M, 'coach');
+  // Le premier soir qui offre une carte à effet (le vestiaire du robot change avec le repêchage : un seul soir fixe finissait sans en offrir).
+  const aEffet = M => M.attente && M.attente.m[M.humain].options.some(y => y.sorte === 'carte' && (y.effets || []).length);
+  const M = (() => { for (const R0 of gardes.slice(1)) { const M = ouvrir(R0); for (let k = 0; !M.fini && k < 60 && !aEffet(M); k++) avancer(M, 'coach'); if (aEffet(M)) return M; } return ouvrir(gardes[1]); })(), h = M.humain;
   const m = M.attente.m[h], o = m.options.find(y => y.sorte === 'carte' && (y.effets || []).length) || m.options.find(y => y.sorte === 'carte');
   X.rendre = () => {}; X.E = { M, feuille: { sorte: 'moment', pris: o ? [o.cle] : [] } };
   GESTES_DE_L_ARRET.jouer();
@@ -191,15 +194,19 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
     cible ? `${pages.length} pages offertes, la dernière choisie (${CARTES[cible.carteTournee].nom}) ; ${pris.join(', ')} ; main ${main0} → ${S.main.length}` : 'aucun arrêt à deux pages en 80');
 }
 
-/* La carte rendue ne se dédouble pas : déjà en main (la défausse rebrassée, la carte repigée avant l'expiration), elle n'est pas remise sur le paquet. */
+/* La carte rendue ne se dédouble pas : déjà en main (la défausse rebrassée, la carte repigée avant l'expiration), elle n'est pas remise sur le paquet.
+   Elle peut quitter la main par la règle A (JP, 22 déc. 2026) : la pige ciblée la porte à sept, et la plus vieille carte qui ne se joue
+   pas - celle-ci, la première de la main - est cédée à la défausse (`S.cedees`). Jamais perdue : le total des cartes ne bouge pas. */
 {
   const M = ouvrir(gardes[0]), S = M[M.humain];
   if (!S.main.length) S.main.push(S.pioche.pop());
-  const carte = S.main[0];
+  const carte = S.main[0], t0 = total(S), cedees0 = S.cedees || 0;
   S.poses.push({ S, sorte: 'chance', acteur: null, origine: 'carte', nom: 'La carte repigée', carte, expire: -1, paye: null, p: 0, cq: { tireur: null, q: 1, pMax: 1, cle: carte.cle } });
   avancer(M, M.attente.m[M.humain].options[0].cle);
-  const ids = [...S.pioche, ...S.main, ...S.defausse].map(x => x.id);
-  exiger('une carte rendue déjà en main ne se remet pas sur le paquet', S.rendues >= 1 && S.main.includes(carte) && !S.pioche.includes(carte) && new Set(ids).size === ids.length, `rendues ${S.rendues}, en main ${S.main.includes(carte)}, au paquet ${S.pioche.includes(carte)}`);
+  const ids = [...S.pioche, ...S.main, ...S.defausse].map(x => x.id), cedee = S.defausse.includes(carte) && (S.cedees || 0) === cedees0 + 1;
+  exiger('une carte rendue déjà en main ne se remet pas sur le paquet : elle reste en main, ou la main à sept la cède à la défausse ; aucune carte perdue',
+    S.rendues >= 1 && (S.main.includes(carte) || cedee) && !S.pioche.includes(carte) && new Set(ids).size === ids.length && total(S) === t0 && t0 === S.paquet.length,
+    `rendues ${S.rendues}, en main ${S.main.includes(carte)}, cédée ${cedee}, au paquet ${S.pioche.includes(carte)} ; ${total(S)} cartes pour ${t0}, paquet ${S.paquet.length}`);
 }
 /* LE BUDGET QUI MONTE (JP, 14 et 19 déc. 2026 ; RUN.BUDGET_DU_QUART) : le même soir, rejoué à chaque quart, donne à ton club le budget du quart et laisse
    REGLE.BUDGET au club d'en face ; le robot ne dépense jamais plus que l'arrêt n'offre ; le premier arrêt dit le budget monté, les suivants non. */
@@ -229,15 +236,19 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
       const avant = new Set(M[h].main.map(x => x.id));
       avancer(M, choix);
       // Les cartes neuves en main à l'arrêt suivant : la pige, quand la main n'est pas pleine (une carte rendue retourne au paquet, pas en main).
-      const neuves = M[h].main.filter(x => !avant.has(x.id)).length;
-      if (vide && !M.fini && M.attente) { pigees.push(neuves); if (neuves !== pigeDe(M[h])) pigesFaux.push(`quart ${n + 1}, arrêt ${k + 1} : ${neuves} pigées pour ${pigeDe(M[h])}`); }
+      // Plus une par la pige ciblée (la règle A, JP, 22 déc. 2026) quand rien de la pige ne se jouait : elle est alors la seule carte jouable
+      // de la main, et elle est neuve. Le total des cartes ne bouge pas.
+      const neuves = M[h].main.filter(x => !avant.has(x.id)), jouables = M.attente ? M.attente.m[h].options.filter(o => o.sorte === 'carte') : [];
+      const ciblee = REGLE.PIGE_CIBLEE && neuves.length === pigeDe(M[h]) + 1 && jouables.length === 1 && neuves.includes(jouables[0].carte);
+      if (vide && !M.fini && M.attente) { pigees.push(neuves.length); if (neuves.length !== pigeDe(M[h]) && !ciblee) pigesFaux.push(`quart ${n + 1}, arrêt ${k + 1} : ${neuves.length} pigées pour ${pigeDe(M[h])}`); }
+      if (total(M[h]) !== M[h].paquet.length) pigesFaux.push(`quart ${n + 1}, arrêt ${k + 1} : ${total(M[h])} cartes pour un paquet de ${M[h].paquet.length}`);
       if (M[h].main.length > REGLE.MAIN_MAX) pigesFaux.push(`quart ${n + 1} : main à ${M[h].main.length}`);
     }
     depenses.push(max); piges.push(pigees.length ? `${pigees[0]}×${pigees.length}` : '—');
   });
   exiger('chaque quart donne son budget à ton club, REGLE.BUDGET au leur, et le robot n\'en dépense jamais plus', ecarts.length === 0, ecarts.slice(0, 3).join(' ; ') || `toi/eux, quart par quart : ${vus.join(' · ')}`);
   exiger('le premier arrêt dit le budget monté, les suivants n\'en disent rien', dits.length === 0, dits.join(' ; ') || 'dit au premier arrêt des quarts où il dépasse la règle');
-  exiger('la pige suit le budget : une carte de plus par point gagné, la main à 7 au plus ; la leur reste à 2', pigesFaux.length === 0, pigesFaux.slice(0, 3).join(' ; ') || `cartes pigées par arrêt, quart par quart : ${piges.join(' · ')}`);
+  exiger('la pige suit le budget : une carte de plus par point gagné (et une de la pige ciblée quand rien ne se joue), la main à 7 au plus, aucune carte perdue ; la leur reste à 2', pigesFaux.length === 0, pigesFaux.slice(0, 3).join(' ; ') || `cartes pigées par arrêt, quart par quart : ${piges.join(' · ')}`);
   informer('le plus dépensé en un arrêt par le robot, quart par quart', depenses.join(' · '));
 }
 verdict();
