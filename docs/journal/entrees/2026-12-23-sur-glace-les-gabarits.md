@@ -1,0 +1,2 @@
+**Sur glace : la taille et le poids se voient — le plus grand de la base dessiné 1,35 fois plus haut que le plus petit, la carrure suit le poids pour la taille ; au dessin seulement** (JP : *varier taille des sprites selon taille et poids*).
+js/sur-glace.js (`GABARIT`, `gabaritDessine`, Pixels), js/glace-lisse.js (l'étirement au dessin), js/physique.js (le gabarit suit le patineur, le moteur ne le lit pas) ; `essai_glace_grosseur` 18 vertes, captures dans docs/maquettes/glace-gabarits/. Les gardiens restent pareils. Version 4.352.0.

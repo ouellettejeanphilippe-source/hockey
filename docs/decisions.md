@@ -6016,3 +6016,14 @@ La pointe, le départ (0,68 s jusqu'à 95 %) et la traversée (4,75 s) ne bougen
 **Ce que la glisse cachait.** Le défenseur de l'IA, derrière son filet, toutes ses passes croisant le filet, poussait droit dans le dos de son filet : la glisse seule l'en décollait (`check_physique`, la sortie de zone : aucune passe en 4 s). Il sort maintenant par le côté où il penche (js/glace-ia.js, `sortieDeZone`) : il passe à 1,2 s.
 
 **Vérifié.** `check_physique` 335 vertes ; `check_passe` : hors-jeu à l'entrée 0,059 (borne 0,09) ; `check_formation` vert ; `mesure_arcade` (80 matchs) : 3,29 buts par club, contre 3,3 avant ; le soutien de l'IA dans l'enclave, 2,5 sur 40 matchs, est le bruit connu autour de sa borne (22 déc.). **Pour changer** : `PATIN.glisse` (plus haut, moins d'erre), `frein`, `adherence`, `grip` ; `RELANCE` au doigt.
+
+
+## Sur glace : la taille et le poids se voient (23 déc. 2026)
+
+**La demande.** JP : *varier taille des sprites selon taille et poids*. Les chiffres sont les choix de l'assistant, par délégation de JP.
+
+**Ce qui change** (js/sur-glace.js, `GABARIT` et `gabaritDessine`), au dessin seulement : le rayon, la portée du bâton, les contacts et les boîtes du moteur ne bougent pas. La taille (`hgt`) fait la hauteur dessinée : l'écart à 6 pi 1 po compté **deux fois** (le vrai écart, environ ±8 %, ne se voyait pas sur un téléphone), entre 0,86 et 1,16. Le poids pour la taille (`wgt` contre 200 lb à 6 pi 1 po, au carré de la taille) fait la carrure, compté 1,5 fois, entre 0,88 et 1,14. Une mesure absente donne la taille normale. Le plus petit de la base, Nathan Gerbe (5 pi 4 po, 176 lb), est dessiné à 0,86 de haut ; le plus grand, Matt Rempe (6 pi 9 po, 268 lb), à 1,16 : 1,35 fois plus haut à l'écran.
+
+Le dessin s'étire autour des patins, qui restent au sol ; le bâton va toujours à la lame du moteur, la rondelle reste dessus ; la flèche et le nom montent avec la tête. En Pixels, l'image étirée est lissée comme la penche (au plus proche, des rangées de pixels sautaient). En Lisse, l'étirement se fait au dessin : aucune image de plus, rien de recuit, la mémoire ne bouge pas. **Les gardiens restent pareils** : leur dessin est ce qu'ils couvrent (#611), un grand gardien dessiné plus large ferait croire qu'il bouche plus de filet.
+
+**Vérifié.** `essai_glace_grosseur` (18 vertes, dont quatre neuves : le rapport du grand au petit, ses patins, sa palette, en Pixels et en Lisse) ; captures dans docs/maquettes/glace-gabarits/. **Pour changer** : `GABARIT.exagere` (l'écart de taille), `carrure`, les bornes `bas`, `haut`, `mince`, `large` ; `exagere: 0, carrure: 0` remet tout le monde pareil.
