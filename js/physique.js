@@ -558,7 +558,7 @@ export function parametresDuGardien({ arrets = 10 } = {}) {
 function patineur(id, equipe, x, y, cap, extra = {}) {
   const p = extra.p || parametresDuPatineur();
   return {
-    id, equipe, poste: extra.poste || 'C', nom: extra.nom || id, visage: extra.visage || null, badge: extra.badge || null, ligne: extra.ligne ?? 0,
+    id, equipe, poste: extra.poste || 'C', nom: extra.nom || id, visage: extra.visage || null, badge: extra.badge || null, gabarit: extra.gabarit || null, ligne: extra.ligne ?? 0,
     x, y, vx: 0, vy: 0, cap, masse: p.masse, rayon: PATIN.rayon, p,
     auSol: 0, foulee: 0, pousse: 0, virage: 0, freine: false, charge: 0, lachee: 0, tenaitTir: false, tenaitPasse: false, tenaitEchec: false,
     harpon: 0, harponRepos: 0, elan: 0, elanRepos: 0, jambes: 100, surGlace: true, boxe: false, touche: -10, tamponPasse: -1, tamponTir: -1,
@@ -630,7 +630,7 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
       const p0 = j.p || parametresDuPatineur();
       const p = force === 1 ? p0 : { ...p0, vMax: p0.vMax * force, accel: p0.accel * force, tir: p0.tir * force, precision: p0.precision / force };
       const s = patineur(j.id != null ? `${eq}:${j.id}` : `${eq}:${k}`, eq, -attaque * 5, 0, attaque > 0 ? 0 : Math.PI,
-        { poste: j.poste, nom: j.nom, visage: j.visage, badge: j.badge, ligne: j.ligne || 0, p });
+        { poste: j.poste, nom: j.nom, visage: j.visage, badge: j.badge, gabarit: j.gabarit, ligne: j.ligne || 0, p });   // `gabarit` : au dessin seulement (js/sur-glace.js `GABARIT`)
       s.surGlace = false;
       etat.patineurs.push(s);
       const groupe = j.poste === 'D' ? 'D' : 'F';

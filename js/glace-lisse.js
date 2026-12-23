@@ -288,13 +288,15 @@ function peintreLisse(images, pleineCharge) {
       dir = m[garde] = Math.round(dir) % n;
       const miroir = image.main < 0, vue = vues[miroir ? (n * 1.5 - dir) % n : dir];
       const nom = image.nom + '-' + vue, im = images.get(nom), t = teinte(s.equipe, nom), p = o.ecran(s.x, s.y);
-      const f = PAR_METRE * o.k / CASE, sens = miroir ? -1 : 1, X = x => p.x + sens * (x - APPUI[0]) * f, Y = y => p.y + (y - APPUI[1]) * f;
+      // `o.sx`, `o.sy` : la carrure et la hauteur du joueur (js/sur-glace.js `GABARIT`), étirées au dessin autour des patins : rien ne se recuit
+      const sx = o.sx || 1, sy = o.sy || 1;
+      const f = PAR_METRE * o.k / CASE, sens = miroir ? -1 : 1, X = x => p.x + sens * (x - APPUI[0]) * f * sx, Y = y => p.y + (y - APPUI[1]) * f * sy;
       const couche = /^(couche|tombe4)/.test(image.nom);
       cx.save();
       cx.fillStyle = 'rgba(8,20,48,.22)';
-      cx.beginPath(); cx.ellipse(p.x, p.y, (couche ? 62 : 44) * f, (couche ? 26 : 13) * f, 0, 0, 2 * Math.PI); cx.fill();
+      cx.beginPath(); cx.ellipse(p.x, p.y, (couche ? 62 : 44) * f * sx, (couche ? 26 : 13) * f, 0, 0, 2 * Math.PI); cx.fill();
       cx.imageSmoothingEnabled = true;
-      const poser = ({ c, x, y }) => { cx.save(); cx.translate(p.x, p.y); cx.scale(sens, 1); cx.drawImage(c, (x - APPUI[0]) * f, (y - APPUI[1]) * f, c.width * PAR_METRE * o.k / taille, c.height * PAR_METRE * o.k / taille); cx.restore(); };
+      const poser = ({ c, x, y }) => { cx.save(); cx.translate(p.x, p.y); cx.scale(sens * sx, sy); cx.drawImage(c, (x - APPUI[0]) * f, (y - APPUI[1]) * f, c.width * PAR_METRE * o.k / taille, c.height * PAR_METRE * o.k / taille); cx.restore(); };
       poser(t.corps);
       if (im.gants) {
         // LE BÂTON : du gant du haut à celui du bas, puis jusqu'au talon ; la lame autour du point où le moteur tient la rondelle

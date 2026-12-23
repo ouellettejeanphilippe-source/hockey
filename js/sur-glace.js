@@ -930,7 +930,7 @@ async function club(cote) {
   const { saison, club: code } = choix[cote];
   const { al, tous, style, unites } = await alignementDuCote(cote);
   const patineurs = [];
-  const aligner = (p, poste, ligne) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), plein: p.n, visage: p.id, badge: iconeDuBadge(p), poste, ligne, p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
+  const aligner = (p, poste, ligne) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), plein: p.n, visage: p.id, badge: iconeDuBadge(p), poste, ligne, gabarit: gabaritDessine(p.hgt, p.wgt), p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
   al.trios.forEach((t, l) => t.forEach((p, i) => aligner(p, ['AG', 'C', 'AD'][i], l)));
   al.paires.forEach((t, l) => t.forEach(p => aligner(p, 'D', l)));
   const g = al.gardien, x = al.auxiliaire;
@@ -2439,6 +2439,24 @@ function corps(x, y, eq, genre, pose, dir, cote) {
  * en garde, 2,2 m en papillon) est la largeur qu'il couvre (`GARDIEN.demi`, 2 m) ; à 1,25 il paraîtrait boucher tout le filet.
  */
 const GROSSEUR = { joueur: 1.25, gardien: 1, haut: 1.86 };   // `haut` : la hauteur dessinée d'un patineur à 1, m
+/*
+ * LA TAILLE ET LE POIDS DESSINÉS (JP, 23 déc. 2026 : *varier taille des sprites selon taille et poids* ; choix de l'assistant,
+ * délégué par JP). Au dessin seulement : le rayon, la portée du bâton, les contacts et les boîtes du moteur ne bougent pas.
+ * La taille (`hgt`, pouces) fait la hauteur : l'écart à `moyen` (6 pi 1 po) compté `exagere` fois, pour qu'un petit se
+ * distingue d'un géant sur un téléphone (le vrai écart, ±8 %, ne se voyait pas), entre `bas` et `haut`. Le poids pour la taille
+ * (`wgt` contre `livres` lb à 6 pi 1 po, au carré de la taille) fait la carrure, compté `carrure` fois, entre `mince` et
+ * `large`. Une mesure absente : la taille normale, rien d'inventé. Les gardiens restent à 1 : leur dessin est ce qu'ils couvrent.
+ * Le dessin s'étire autour des patins (les patins au sol) ; le bâton va toujours à la lame du moteur (la rondelle dessus).
+ */
+export const GABARIT = { moyen: 73, exagere: 2, bas: 0.86, haut: 1.16, livres: 200, carrure: 1.5, mince: 0.88, large: 1.14 };
+export function gabaritDessine(hgt, wgt) {
+  const G = GABARIT, h = hgt > 0 ? clampN(1 + G.exagere * (hgt - G.moyen) / G.moyen, G.bas, G.haut) : 1;
+  const attendu = G.livres * ((hgt > 0 ? hgt : G.moyen) / G.moyen) ** 2;
+  const c = wgt > 0 ? clampN(1 + G.carrure * (wgt / attendu - 1), G.mince, G.large) : 1;
+  return { sx: +(h * c).toFixed(3), sy: +h.toFixed(3) };
+}
+/* Le gabarit d'un patineur sur la glace (une reprise ou un match gardé d'avant : 1). */
+const gabaritDe = s => (s && s.gabarit && !s.gardien ? s.gabarit : { sx: 1, sy: 1 });
 /* Sous les patineurs, sur la glace (en mètres) : l'anneau de celui que tu contrôles, l'arc de la charge. */
 /*
  * LE NOM SUR LA GLACE, UNE SECONDE (JP, 22 déc. 2026 : « Remettre le nom du porteur de rondelles et joueur actif et les
@@ -2457,12 +2475,12 @@ const NOM_POLICE = '400 11px "Bungee", monospace';
  */
 const DESSIN = { tete: 32 * PIXEL, demi: 10 * PIXEL, casque: 12 * PIXEL, pied: 4 * PIXEL };
 /* La pointe de la flèche de ton joueur, px CSS : elle monte avec le corps (`GROSSEUR`). `p` : ses patins à l'écran. */
-const auDessus = (s, p) => p.y - (s.rayon + (GROSSEUR.joueur - 1) * GROSSEUR.haut) * cam.k - 42;
+const auDessus = (s, p) => p.y - (s.rayon + (GROSSEUR.joueur * gabaritDe(s).sy - 1) * GROSSEUR.haut) * cam.k - 42;
 /* Le corps d'un patineur à l'écran (px CSS), et son casque. */
 function silhouette(s) {
-  const p = ecran(s.x, s.y), k = cam.k * GROSSEUR.joueur, haut = p.y - DESSIN.tete * k;
-  return { x0: p.x - DESSIN.demi * k, y0: haut, x1: p.x + DESSIN.demi * k, y1: p.y + DESSIN.pied * k,
-    tete: { x0: p.x - DESSIN.demi * k * 0.7, y0: haut, x1: p.x + DESSIN.demi * k * 0.7, y1: haut + DESSIN.casque * k } };
+  const g = gabaritDe(s), p = ecran(s.x, s.y), k = cam.k * GROSSEUR.joueur * g.sy, kx = cam.k * GROSSEUR.joueur * g.sx, haut = p.y - DESSIN.tete * k;
+  return { x0: p.x - DESSIN.demi * kx, y0: haut, x1: p.x + DESSIN.demi * kx, y1: p.y + DESSIN.pied * k,
+    tete: { x0: p.x - DESSIN.demi * kx * 0.7, y0: haut, x1: p.x + DESSIN.demi * kx * 0.7, y1: haut + DESSIN.casque * k } };
 }
 const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1, souffle: 0.3 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
@@ -2665,6 +2683,8 @@ function gesteSurGlace(s, pose, dir, gardien = false, penche = null) {
   cx.fill();
   // `penche` { rot, tasse, dx } : le geste en temps (le lot 3 et suivants), autour des patins, comme `dessinerFoulee`
   if (penche) { cx.translate(p.x + (penche.dx || 0) * k, p.y); cx.rotate(penche.rot || 0); cx.scale(1, 1 - (penche.tasse || 0)); cx.translate(-p.x, -p.y); cx.imageSmoothingEnabled = true; }
+  const g = gardien ? { sx: 1, sy: 1 } : gabaritDe(s);
+  if (g.sx !== 1 || g.sy !== 1) { cx.translate(p.x, p.y); cx.scale(g.sx, g.sy); cx.translate(-p.x, -p.y); cx.imageSmoothingEnabled = true; }   // étiré, lissé comme la penche : au plus proche, des rangées de pixels sautaient
   cx.drawImage(poseCuite(tailleCase, s.equipe, vue, pose, miroir, dessin), auPixel(p.x - (miroir ? 96 - ax : ax) * k), auPixel(p.y - ay * k), tailleCase, tailleCase);
   cx.restore();
 }
@@ -2715,12 +2735,13 @@ function dessinerFoulee(s, pose, dir) {
     // de profil, la penche se voit ; de face ou de dos, elle se ferait vers nous : le fouetté s'étire, l'armé se tasse
     rot = geste[1] * Math.cos(a); tasse = geste[2] - 0.25 * geste[1] * Math.abs(Math.sin(a));
   }
-  const tourner = (qx, qy) => [p.x + (qx - p.x) * Math.cos(rot) - (qy - p.y) * (1 - tasse) * Math.sin(rot), p.y + (qx - p.x) * Math.sin(rot) + (qy - p.y) * (1 - tasse) * Math.cos(rot)];
+  const g = gabaritDe(s);
+  const tourner = (qx, qy) => { qx = p.x + (qx - p.x) * g.sx; qy = p.y + (qy - p.y) * g.sy; return [p.x + (qx - p.x) * Math.cos(rot) - (qy - p.y) * (1 - tasse) * Math.sin(rot), p.y + (qx - p.x) * Math.sin(rot) + (qy - p.y) * (1 - tasse) * Math.cos(rot)]; };
   cx.save();
   cx.imageSmoothingEnabled = false;
   cx.fillStyle = COULEURS.ombreSprite;
   cx.beginPath();
-  cx.ellipse(p.x, p.y, 20 * k, 5 * k, 0, 0, 2 * Math.PI);
+  cx.ellipse(p.x, p.y, 20 * k * g.sx, 5 * k, 0, 0, 2 * Math.PI);
   cx.fill();
   // La lame suit celle du moteur, même en feinte et pendant la reprise.
   function baton() {
@@ -2732,9 +2753,10 @@ function dessinerFoulee(s, pose, dir) {
   if (phase < 6 && (vue === 1 || vue === 4)) baton();
   const im = poseCuite(tailleCase, s.equipe, vue, phase, miroir);
   if (rot || tasse) {   // penché : l'image (déjà à la taille de l'appareil) tourne autour des patins, lissée
-    cx.save(); cx.translate(p.x, p.y); cx.rotate(rot); cx.scale(1, 1 - tasse); cx.translate(-p.x, -p.y);
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(rot); cx.scale(g.sx, (1 - tasse) * g.sy); cx.translate(-p.x, -p.y);
     cx.imageSmoothingEnabled = true; cx.drawImage(im, x, y, tailleCase, tailleCase); cx.restore();
-  } else cx.drawImage(im, x, y, tailleCase, tailleCase);
+  } else if (g.sx !== 1 || g.sy !== 1) { cx.save(); cx.translate(p.x, p.y); cx.scale(g.sx, g.sy); cx.translate(-p.x, -p.y); cx.imageSmoothingEnabled = true; cx.drawImage(im, x, y, tailleCase, tailleCase); cx.restore(); }
+  else cx.drawImage(im, x, y, tailleCase, tailleCase);
   if (phase < 6 && vue !== 1 && vue !== 4) baton();
   cx.restore();
 }
@@ -2745,7 +2767,7 @@ function patineur(s, now) {
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : (pose === 'chute' || (lisse && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
-  if (lisse) { lisse.dessiner(cx, s, pose, now, { k: cam.k * GROSSEUR.joueur, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lame(s) }); return; }
+  if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { k: cam.k * GROSSEUR.joueur, sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lame(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
   if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1));
