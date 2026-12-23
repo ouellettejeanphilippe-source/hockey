@@ -1,0 +1,1 @@
+- 2026-12-22 — **Le point de reprise réécrit après les six lots du 22 déc.** Ce qui est en ligne et comment revenir en arrière, les PR ouvertes, les branches sans PR, les questions à JP, les choix faits à sa place, la suite. Documents seulement, aucune version.

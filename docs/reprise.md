@@ -6,7 +6,7 @@ Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on
 
 ## En ligne
 
-Cinq lots le 22 déc., fusionnés en squash. Pour revenir en arrière, prendre la version d'avant.
+Six lots le 22 déc., fusionnés en squash. Pour revenir en arrière, prendre la version d'avant.
 
 | Lot | Version | Ce qu'il porte | `main` d'avant |
 |---|---|---|---|
@@ -15,8 +15,9 @@ Cinq lots le 22 déc., fusionnés en squash. Pour revenir en arrière, prendre l
 | 3, #703 | 4.338.0 | Lisse sans images refaites (#702), le choix rendu à la run 2 (#667), le CI mesure la bêta (#669) | `37b24ea9` |
 | 4, #706 | 4.342.0 | Les cinq leçons (#657), le son du but prêt d'avance (#705), deux juges (#704) | `36be319f` |
 | 5, #709 | 4.345.0 | La carte du but sans portrait manquant (#708), `essai_820` (#707) | `d6bc3bea` |
+| 6, #712 | 4.348.0 | Moins de hors-jeu sur tes passes d'entrée (#710), la page des règles raccourcie et `essai_finir` (#711) | `dafb7f19` |
 
-@@DERNIER@@
+**Le CI de `main` après le lot 6** : run `51221082350`, à relire en premier. `rogue-beta` y est rouge exprès.
 
 ## Les PR ouvertes
 
@@ -62,6 +63,7 @@ JP : « Pour cette fois, choisis à ma place ».
 
 ## Les points ouverts
 
+- **Tes passes en zone offensive** : la plainte de JP n'est pas réglée. Dans la dernière série de robots (72 matchs), environ 39 % des passes d'entrée réussissent. #710 passe sous la borne de hors-jeu de justesse (0,089 pour 0,09) et tente moins de passes (1,35 entrée réussie par match, 1,63 avant ; dans le bruit). Si JP trouve ses entrées pires, retirer #710.
 - **La bêta du Rogue, bornes inchangées** : le chapeau dans 92 % des runs (85 % au plus) ; « ça explose » à 8,2 % (15 à 35 %), descendu de 14,8 % avec #678, accepté pour débloquer la main. À remonter. `rogue-beta` est rouge exprès et ne bloque rien.
 - **La référence des Coupes** (8,8 sur 64) date d'avant #693 et #678 : à refaire à 256 graines, un seul fil, en annonçant la durée à JP.
 - **`essai_vibration`** a rougi une fois sur la mise en échec, cause inconnue.
@@ -79,7 +81,7 @@ JP : « Pour cette fois, choisis à ma place ».
 
 ## La méthode qui a marché
 
-- **Par gros lots.** JP : « Slack les tests, met en place », « on debuggera apres ». Un intégrateur part d'une branche neuve depuis `main`, fusionne les PR prêtes, passe les juges de base et un essai à l'écran, puis `gh pr merge --squash` sans attendre le CI. Une branche qui résiste sort du lot. Les cinq lots sont entrés en 2 h 16, contre des heures une PR à la fois.
+- **Par gros lots.** JP : « Slack les tests, met en place », « on debuggera apres ». Un intégrateur part d'une branche neuve depuis `main`, fusionne les PR prêtes, passe les juges de base et un essai à l'écran, puis `gh pr merge --squash` sans attendre le CI. Une branche qui résiste sort du lot. Les cinq premiers lots sont entrés en 2 h 16, contre des heures une PR à la fois.
 - **Après la fusion**, annuler les « Vérifier » des branches entrées : ils retardent la mise en ligne. Garder celui de `main` et corriger ce qu'il trouve.
 - **Un rouge en cache d'autres** : une étape qui échoue arrête les suivantes. Relire le CI après chaque correction.
 - **Une borne ne se desserre jamais avant JP.** Un gain de robot qui va contre sa plainte ne se met pas en ligne.
