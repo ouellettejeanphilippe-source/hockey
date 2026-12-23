@@ -1049,7 +1049,7 @@ async function sortirDeLaLecon() {
     if (Lc.rejouer > 0.5) { lecon = Lc; await lancerLaLecon(Lc.i, Lc.serie, Lc.rejouer); return; }
     finDeLecon = { i: Lc.i, reussie: false, serie: Lc.serie, toutes: false, ms: Lc.L.ms };
   } else if (reussie && Lc.serie && !derniere) { lecon = { A: Lc.A, B: Lc.B }; await lancerLaLecon(Lc.i + 1, true); return; }
-  else finDeLecon = { i: Lc.i, reussie, serie: Lc.serie, toutes: reussie && Lc.serie && derniere, ms: Lc.L.ms };
+  else finDeLecon = { i: Lc.i, reussie, serie: Lc.serie, toutes: reussie && Lc.serie && derniere && LECONS.every(({ cle }) => choix.lecons[cle]), ms: Lc.L.ms };
   lecon = null; pas = 'lecon-fin';
   await accueil();
 }
