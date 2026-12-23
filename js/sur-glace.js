@@ -2651,14 +2651,21 @@ function batonAuPixel(gant, talon, pointe, x0, y0, k) {
     for (const [cle, couleur] of pixels) vus.set(la(Math.round((x0 + (cle % 8192 - 4096) * k) * d), Math.round((y0 + (Math.floor(cle / 8192) - 4096) * k) * d)), couleur);
     pixels = vus; x0 = y0 = 0; k = 1 / d;
   }
-  // les voisins d'une même couleur, sur une rangée, en une seule bande
-  const suite = [...pixels.keys()].sort((a, b) => a - b);
+  // les voisins d'une même couleur, sur une rangée, en une seule bande ; la même bande à la rangée d'après l'allonge vers le bas
+  // (un manche presque debout : les mêmes pixels, bien moins d'appels)
+  const suite = [...pixels.keys()].sort((a, b) => a - b), bandes = [], ouvertes = new Map();
   for (let q = 0, n; q < suite.length; q += n) {
     const cle = suite[q], couleur = pixels.get(cle);
     for (n = 1; suite[q + n] === cle + n && pixels.get(cle + n) === couleur; n++);
-    const j = Math.floor(cle / 8192) - 4096, i = cle % 8192 - 4096, X = cale(x0 + i * k), Y = cale(y0 + j * k);
+    const j = Math.floor(cle / 8192) - 4096, i = cle % 8192 - 4096, forme = i + ' ' + n + couleur, o = ouvertes.get(forme);
+    if (o && o.fin === j) { o.fin++; continue; }
+    const bande = { i, n, j, fin: j + 1, couleur };
+    bandes.push(bande); ouvertes.set(forme, bande);
+  }
+  for (const { i, n, j, fin, couleur } of bandes) {
+    const X = cale(x0 + i * k), Y = cale(y0 + j * k);
     cx.fillStyle = couleur;
-    cx.fillRect(X, Y, Math.max(1 / d, cale(x0 + (i + n) * k) - X), Math.max(1 / d, cale(y0 + (j + 1) * k) - Y));
+    cx.fillRect(X, Y, Math.max(1 / d, cale(x0 + (i + n) * k) - X), Math.max(1 / d, cale(y0 + fin * k) - Y));
   }
 }
 // Une pose complète inclut son bâton. Son ancre suit les appuis ou le centre du corps au sol.
