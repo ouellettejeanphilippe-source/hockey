@@ -295,8 +295,9 @@ function peintreLisse(images, pleineCharge) {
       if (im.gants) {
         // LE BÂTON : du gant du haut à celui du bas, puis jusqu'au talon ; la lame autour du point où le moteur tient la rondelle
         const [haut, bas] = im.gants.map(([x, y]) => ({ x: X(x), y: Y(y) }));
-        const a = Math.atan2(o.lame.y - s.y, o.lame.x - s.x) - image.main * 0.5, dx = Math.cos(a), dy = Math.sin(a);
-        const talon = o.ecran(o.lame.x - dx * 0.14, o.lame.y - dy * 0.14), bout = o.ecran(o.lame.x + dx * 0.14, o.lame.y + dy * 0.14);
+        const L = o.tenir ? o.tenir(bas) : o.lame;   // le bâton tenu : pas plus long que `CHERCHE.long` fois celui au repos (js/sur-glace.js)
+        const a = Math.atan2(L.y - s.y, L.x - s.x) - image.main * 0.5, dx = Math.cos(a), dy = Math.sin(a);
+        const talon = o.ecran(L.x - dx * 0.14, L.y - dy * 0.14), bout = o.ecran(L.x + dx * 0.14, L.y + dy * 0.14);
         const trait = (l, c, ...pts) => { cx.strokeStyle = c; cx.lineWidth = l * f; cx.beginPath(); pts.forEach((q, i) => (i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y))); cx.stroke(); };
         cx.lineCap = cx.lineJoin = 'round';
         trait(9, ENCRE, haut, bas, talon); trait(11, ENCRE, talon, bout);

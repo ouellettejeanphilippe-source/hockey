@@ -2586,8 +2586,8 @@ function dessinerFoulee(s, pose, dir) {
   cx.fill();
   // La lame suit celle du moteur, même en feinte et pendant la reprise.
   function baton() {
-    const l = lameVue(s), b = ecran(l.x, l.y);
     const gant = tourner(x + (miroir ? 96 - gx : gx) * k, y + gy * k);
+    const l = tenirLaLame(s, { x: gant[0], y: gant[1] }), b = ecran(l.x, l.y);
     const vu = angleEcran(s.cap) + Math.PI / 2;   // le crochet de la lame, tourné comme le patineur à l'écran
     batonAuPixel(gant, [b.x + Math.cos(vu) * cote * 6 * k, b.y + Math.sin(vu) * cote * 6 * k], [b.x, b.y], x, y, k);
   }
@@ -2611,13 +2611,27 @@ function dessinerFoulee(s, pose, dir) {
  * deux fois plus long, du gant à la lame), et pas plus loin que `dos` rad de chaque côté de son cap (derrière lui, elle va de côté et la rondelle
  * finit la route). Rien pour un joueur au sol, ni au sifflet ; dès qu'il passe ou tire, la rondelle n'est plus à lui : le geste
  * s'arrête net. Le moteur n'en sait rien (ses prises, sa lame, ses bornes : les mêmes).
+ *
+ * LE COUP DROIT SEULEMENT, LE BÂTON À 1,2 FOIS SA LONGUEUR AU PLUS (choix de l'assistant, délégué par JP, 22 déc. 2026). La
+ * lame allait aussi chercher une rondelle arrivée du côté du revers : tracé du gant du coup droit, le bâton traversait devant
+ * le corps et doublait de longueur. Le côté se décide à la prise (`cotes`, une fois par prise) : du côté de la lame, le
+ * geste ; de l'autre, rien ne change. Et le bâton DESSINÉ, du gant à la lame, ne dépasse pas `long` fois sa longueur au repos
+ * à la même image (`tenirLaLame`, mesuré à l'écran, en Pixels comme en Lisse) : la lame s'arrête où le bras tendu la mène.
  */
-const CHERCHE = { aller: 0.1, bras: 1.3, dos: 1.75, fin: 0.1, duree: 0.6 };   // s ; m ; rad ; m ; s
+const CHERCHE = { aller: 0.1, bras: 1.3, dos: 1.75, fin: 0.1, duree: 0.6, long: 1.2 };   // s ; m ; rad ; m ; s ; fois
+const cotes = new WeakMap();   // patineur -> { t : sa prise, coupDroit }
+const batonsDessines = new Map();   // pour l'essai : le gant et la lame tracés, à l'écran, par patineur
 function lameVue(s) {
   const l = lame(s), R = etat.rondelle, dt = etat.t - (s.priseT ?? -99);
   if (globalThis.__sgSansCherche || R.porteur !== s.id || s.auSol > 0 || etat.arret || dt < 0 || dt > CHERCHE.duree) return l;
   const d = Math.hypot(R.x - l.x, R.y - l.y);
   if (d < CHERCHE.fin) return l;
+  let c = cotes.get(s);
+  if (!c || c.t !== s.priseT) {   // le côté de la rondelle à la prise : celui de la lame (le coup droit) ou l'autre
+    const lat = -(R.x - s.x) * Math.sin(s.cap) + (R.y - s.y) * Math.cos(s.cap);
+    cotes.set(s, c = { t: s.priseT, coupDroit: lat * coteDeLame(s) >= 0 });
+  }
+  if (!c.coupDroit) return l;
   // où la lame peut aller : vers la rondelle, à `bras` du corps au plus, jamais derrière lui
   const a = Math.atan2(R.y - s.y, R.x - s.x), da = Math.atan2(Math.sin(a - s.cap), Math.cos(a - s.cap));
   const r = Math.min(Math.hypot(R.x - s.x, R.y - s.y), CHERCHE.bras), b = s.cap + Math.max(-CHERCHE.dos, Math.min(CHERCHE.dos, da));
@@ -2625,6 +2639,17 @@ function lameVue(s) {
   return { x: l.x + (s.x + Math.cos(b) * r - l.x) * e, y: l.y + (s.y + Math.sin(b) * r - l.y) * e };
 }
 const chercheLaRondelle = s => { const l = lameVue(s), m = lame(s); return l.x !== m.x || l.y !== m.y; };
+// la lame dessinée, le bâton tenu : du gant (`gant`, à l'écran) à la lame, au plus `CHERCHE.long` fois la longueur au repos
+function tenirLaLame(s, gant) {
+  const m = lame(s), v = lameVue(s), L = w => { const p = ecran(w.x, w.y); return Math.hypot(p.x - gant.x, p.y - gant.y); };
+  let w = v;
+  if (v.x !== m.x || v.y !== m.y) {
+    const max = CHERCHE.long * L(m), entre = q => ({ x: m.x + (v.x - m.x) * q, y: m.y + (v.y - m.y) * q });
+    if (L(v) > max) { let a = 0, b = 1; for (let i = 0; i < 14; i++) { const q = (a + b) / 2; if (L(entre(q)) <= max) a = q; else b = q; } w = entre(a); }
+  }
+  if (globalThis.__sgMesure) { const p = ecran(w.x, w.y), r = ecran(m.x, m.y); batonsDessines.set(s.id, { x: p.x, y: p.y, t: etat.t, long: Math.hypot(p.x - gant.x, p.y - gant.y), repos: Math.hypot(r.x - gant.x, r.y - gant.y) }); }
+  return w;
+}
 function patineur(s, now) {
   const v = Math.hypot(s.vx, s.vy);
   const pose = s.pose || poseDe(s, now);
@@ -2632,7 +2657,7 @@ function patineur(s, now) {
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : (pose === 'chute' || (lisse && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
   // le geste : la réception (son bâton est dans l'image, figé) cède la place à la foulée, au bâton tracé jusqu'à `lameVue`
-  if (lisse) { lisse.dessiner(cx, s, pose.startsWith('recoit') && chercheLaRondelle(s) ? 'patin1' : pose, now, { k: cam.k * GROSSEUR.joueur, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s) }); return; }
+  if (lisse) { lisse.dessiner(cx, s, pose.startsWith('recoit') && chercheLaRondelle(s) ? 'patin1' : pose, now, { k: cam.k * GROSSEUR.joueur, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s), tenir: g => tenirLaLame(s, g) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')];
   if (pose.startsWith('recoit') && chercheLaRondelle(s)) dessinerFoulee(s, 'patin1', dir);   // le bâton tracé, qui va la chercher
@@ -3171,7 +3196,7 @@ function mesurerLEcran(entrees = null) {
     boutons: voit ? [...dg.querySelectorAll('.sg-rond')].map(rect) : [], pouce: !doigt && TACTILE && !rideau && !enReprise(),
     anneau: (pc => ({ x0: pc.x - 48, y0: h - pc.bas - 48, x1: pc.x + 48, y1: h - pc.bas + 48 }))(pouce()),
     arret: !!etat.arret, actif: etat.controles[etat.humains[0]] || null, porteurId: R.porteur || null, prises: prisesDeLImage, t: etat.t,
-    lameVue: (() => { const s = R.porteur && etat.patineurs.find(p => p.id === R.porteur); if (!s) return null; const a = ecran(lameVue(s).x, lameVue(s).y), r = ecran(R.x, R.y), m = ecran(lame(s).x, lame(s).y), c = ecran(s.x, s.y); return { x: a.x, y: a.y, rx: r.x, ry: r.y, mx: m.x, my: m.y, px: c.x, py: c.y, cap: angleEcran(s.cap), equipe: s.equipe, priseT: s.priseT, k: cam.k }; })(),
+    lameVue: (() => { const s = R.porteur && etat.patineurs.find(p => p.id === R.porteur); if (!s) return null; const a = ecran(lameVue(s).x, lameVue(s).y), r = ecran(R.x, R.y), m = ecran(lame(s).x, lame(s).y), c = ecran(s.x, s.y); return { x: a.x, y: a.y, rx: r.x, ry: r.y, mx: m.x, my: m.y, px: c.x, py: c.y, cap: angleEcran(s.cap), equipe: s.equipe, priseT: s.priseT, k: cam.k, coupDroit: cotes.get(s)?.t === s.priseT ? cotes.get(s).coupDroit : null, baton: batonsDessines.get(s.id) || null }; })(),
     noms: nomsPoses, sansPlace: nomsSansPlace, attendus: [...nomsAMontrer.keys()], obstacles: obstaclesDesNoms,
     pres: (() => { const q = nomsPoses.map(n => etat.patineurs.find(p => p.id === n.id)).filter(Boolean); return q.some(p => Math.abs(p.x) > LIGNE_BUT - 8 && Math.abs(p.y) < 8); })(),
     porteur: (etat.patineurs.find(p => p.id === R.porteur) || {}).nom || null, barre: (() => { const b = el.querySelector('.sg-porteur'); return b && b.textContent ? { mot: b.textContent, ...rect(b.firstElementChild || b) } : null; })() });

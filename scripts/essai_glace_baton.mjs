@@ -10,6 +10,9 @@
  *
  *   l'écart        la distance à l'écran, en px CSS, entre la lame dessinée du porteur et la rondelle, en moyenne sur les
  *                  0,2 s après chaque prise de loin, avec le geste contre sans : au plus `BAISSE` ;
+ *   le coup droit  le geste seulement quand la rondelle arrive du côté de la lame : au revers, la lame tracée ne bouge pas ;
+ *   le bâton       tracé du gant à la lame, au plus `LONG` fois sa longueur au repos à la même image (pas élastique) ;
+ *   le compte      combien de prises de loin montrent le geste (la lame tracée à plus de `VU` px de celle du moteur) ;
  *   le diagnostic  pour les prises montrées : la rondelle, la lame du moteur et la lame dessinée, par rapport au joueur ;
  *   la planche     une passe reçue de face ou de côté, et une rondelle libre : six images, 100 px CSS entre le joueur et
  *                  la rondelle, qui suivent la caméra, sans le halo jaune (`__sgSansHalo`), avant et après.
@@ -26,7 +29,8 @@ let pw;
 try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const BASE = process.argv[2] || 'http://localhost:8000', DOSSIER = process.argv[3] || null;
 if (DOSSIER) mkdirSync(DOSSIER, { recursive: true });
-const JEU = +(process.env.JEU_S || 45), GRAINE = +(process.env.GRAINE || 7), BAISSE = 0.7, LOIN = 30;
+const LONG = 1.2, VU = 4;
+const JEU = +(process.env.JEU_S || 150), GRAINE = +(process.env.GRAINE || 7), BAISSE = 0.7, LOIN = 30;
 const IMAGES = [0, 2, 4, 6, 9, 12], COTE = 100, AGRANDI = 2.5;
 const b = await pw.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const erreurs = [];
@@ -104,11 +108,12 @@ function prises(images) {
     for (let j = i; j < images.length && images[j].t - L.priseT <= 0.5; j++) {
       const q = images[j], Q = q.lameVue;
       if (q.porteurId !== m.porteurId || !Q || q.arret || q.reprise) break;
-      suite.push({ dt: q.t - L.priseT, d: Math.hypot(Q.x - Q.rx, Q.y - Q.ry), dm: Math.hypot(Q.mx - Q.rx, Q.my - Q.ry),
+      const T = Q.baton && Math.abs(Q.baton.t - q.t) < 0.02 ? Q.baton : null;   // la lame tracée à cette image (sinon : la lame visée)
+      suite.push({ dt: q.t - L.priseT, d: T ? Math.hypot(T.x - Q.rx, T.y - Q.ry) : Math.hypot(Q.x - Q.rx, Q.y - Q.ry), trace: T ? [T.x, T.y] : null, longueur: T ? T.long / T.repos : null, ecartMoteur: T ? Math.hypot(T.x - Q.mx, T.y - Q.my) : 0, coupDroit: Q.coupDroit, dm: Math.hypot(Q.mx - Q.rx, Q.my - Q.ry),
         lame: [Q.x - Q.px, Q.y - Q.py], moteur: [Q.mx - Q.px, Q.my - Q.py], rondelle: [Q.rx - Q.px, Q.ry - Q.py] });
     }
     const passe = (m.prises || []).find(p => p.id === m.porteurId)?.passe ?? false;
-    if (suite.length >= 3) out.set(cle, { cle, passe, cap: L.cap, equipe: L.equipe, suite });
+    if (suite.length >= 3) out.set(cle, { cle, passe, cap: L.cap, equipe: L.equipe, suite, coupDroit: suite.find(x => x.coupDroit !== null && x.coupDroit !== undefined)?.coupDroit ?? null });
   }
   return out;
 }
@@ -128,26 +133,34 @@ for (const lisse of [false, true]) {
   const a01 = moy(communes.map(k => (A.get(k).suite.find(x => x.dt >= 0.1) || A.get(k).suite.at(-1)).d)), b01 = moy(communes.map(k => (B.get(k).suite.find(x => x.dt >= 0.1) || B.get(k).suite.at(-1)).d));
   informer(`${nom} : ${communes.length} prises de loin, les mêmes ; lame dessinée - rondelle, en moyenne sur 0,2 s ; à 0,1 s`, `sans ${ra.toFixed(0)} px, avec ${rb.toFixed(0)} px ; sans ${a01.toFixed(0)}, avec ${b01.toFixed(0)}`);
   borne(`${nom} : l'écart lame-rondelle à l'écran sur les 0,2 s après une prise de loin, avec le geste contre sans (au plus ${BAISSE})`, rb / ra, 0, BAISSE);
-  // les deux prises montrées : une passe reçue de face ou de côté, une rondelle libre ; la plus loin de chaque sorte
-  const choisir = passe => communes.map(k => B.get(k)).filter(p => p.passe === passe && (!passe || deFaceOuCote(p.cap)) && avant.planche[p.cle]?.length === IMAGES.length && apres.planche[p.cle]?.length === IMAGES.length)
-    .sort((x, y) => y.suite[0].dm - x.suite[0].dm)[0];
-  for (const [genre, p] of [['Passe reçue', choisir(true)], ['Rondelle libre', choisir(false)]]) {
+  // le coup droit seulement, le bâton tenu, et le compte
+  const vues = communes.map(k => B.get(k));
+  const revers = vues.filter(p => p.coupDroit === false), montrent = vues.filter(p => Math.max(...p.suite.map(x => x.ecartMoteur)) > VU);
+  const pire = Math.max(0, ...vues.flatMap(p => p.suite.map(x => x.longueur || 0)));
+  borne(`${nom} : au revers, la lame tracée ne bouge pas (px, au plus, sur ${revers.length} prises)`, Math.max(0, ...revers.flatMap(p => p.suite.map(x => x.ecartMoteur))), 0, 0.5);
+  borne(`${nom} : le bâton tracé, du gant à la lame, contre sa longueur au repos à la même image (au plus)`, pire, 0, LONG + 0.01);
+  informer(`${nom} : prises de loin qui montrent le geste (la lame tracée à plus de ${VU} px de celle du moteur)`, `${montrent.length} sur ${vues.length} (au revers : ${revers.length} ; au coup droit : ${vues.filter(p => p.coupDroit).length})`);
+  // les deux prises montrées : une au coup droit (la plus visible), une au revers (inchangée)
+  const prete = p => avant.planche[p.cle]?.length === IMAGES.length && apres.planche[p.cle]?.length === IMAGES.length;
+  const ecart = p => Math.max(...p.suite.map(x => x.ecartMoteur));
+  const cd = vues.filter(p => p.coupDroit && prete(p)).sort((x, y) => ecart(y) - ecart(x))[0], rv = revers.filter(prete).sort((x, y) => y.suite[0].dm - x.suite[0].dm)[0];
+  for (const [genre, p] of [['Coup droit', cd], ['Revers', rv]]) {
     if (!p) { informer(`${nom}, ${genre}`, 'aucune prise de loin de cette sorte'); continue; }
     const pa = A.get(p.cle);
     informer(`${nom}, ${genre} (${p.cle}, club ${p.equipe}, cap à l'écran ${Math.round(p.cap * 180 / Math.PI)}°) : px CSS par rapport au joueur, [x, y]`, '');
     for (const n of IMAGES) {
       const x = p.suite[n], y = pa.suite[n];
       if (!x || !y) continue;
-      informer(`  ${Math.round(x.dt * 1000)} ms`, `rondelle [${r0(x.rondelle)}] ; lame du moteur [${r0(x.moteur)}] ; dessinée avant [${r0(y.lame)}], après [${r0(x.lame)}] ; écart après ${x.d.toFixed(0)} px`);
+      informer(`  ${Math.round(x.dt * 1000)} ms`, `rondelle [${r0(x.rondelle)}] ; lame du moteur [${r0(x.moteur)}] ; tracée après à ${x.ecartMoteur.toFixed(0)} px de celle du moteur ; bâton ${x.longueur ? x.longueur.toFixed(2) : '-'} fois sa longueur ; écart à la rondelle, avant ${y.d.toFixed(0)}, après ${x.d.toFixed(0)} px`);
     }
-    lignes.push({ titre: `${nom}, ${genre.toLowerCase()} (club ${p.equipe})`, avant: avant.planche[p.cle], apres: apres.planche[p.cle], ms: IMAGES.map(n => Math.round(n * 1000 / 60)) });
+    lignes.push({ titre: `${nom}, ${genre.toLowerCase()} (${p.passe ? 'passe reçue' : 'rondelle libre'}, club ${p.equipe})`, avant: avant.planche[p.cle], apres: apres.planche[p.cle], ms: IMAGES.map(n => Math.round(n * 1000 / 60)) });
   }
 }
 borne('aucune erreur de page', erreurs.length, 0, 0);
 if (erreurs.length) informer('erreurs', erreurs.slice(0, 3).join(' | '));
 if (DOSSIER && lignes.length) {
   const T = COTE * AGRANDI, rang = (t, u, ms) => `<div style="font:bold 15px sans-serif;color:#fff;margin:8px 4px 2px">${t}</div><div style="display:flex;gap:4px">${u.map((x, i) => `<div style="color:#ccc;font:12px sans-serif;text-align:center"><img src="${x}" width="${T}" height="${T}" style="image-rendering:pixelated"><br>${ms[i]} ms</div>`).join('')}</div>`;
-  writeFileSync(`${DOSSIER}/planche.html`, `<body style="margin:0;background:#222;padding:6px;width:max-content">${lignes.map(l => rang(l.titre + ' - main : le bâton ne bouge pas', l.avant, l.ms) + rang(l.titre + ' - le geste, la même prise', l.apres, l.ms)).join('')}<div style="color:#aaa;font:12px sans-serif;margin:8px 4px">390 × 844, deux pixels d'appareil par pixel CSS ; ${COTE} px CSS autour du joueur et de la rondelle, montrés ${AGRANDI} fois plus grands ; le match rejoué pareil (graine ${GRAINE}, horloge virtuelle) ; sans le halo jaune de la rondelle.</div></body>`);
+  writeFileSync(`${DOSSIER}/planche.html`, `<body style="margin:0;background:#222;padding:6px;width:max-content">${lignes.map(l => rang(l.titre + ' - main', l.avant, l.ms) + rang(l.titre + ' - avec le geste, la même prise', l.apres, l.ms)).join('')}<div style="color:#aaa;font:12px sans-serif;margin:8px 4px">390 × 844, deux pixels d'appareil par pixel CSS ; ${COTE} px CSS autour du joueur et de la rondelle, montrés ${AGRANDI} fois plus grands ; le match rejoué pareil (graine ${GRAINE}, horloge virtuelle) ; sans le halo jaune de la rondelle.</div></body>`);
 }
 await b.close();
 verdict('Sur glace - le bâton qui va chercher la rondelle');
