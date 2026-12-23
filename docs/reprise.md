@@ -63,6 +63,10 @@ JP : « Pour cette fois, choisis à ma place ».
 
 ## Les points ouverts
 
+- **En cours, demandes de JP du 22 déc. au soir** (branche `glace-tirs`, puis une PR à part) : plus de façons de marquer, moins de tirs hors du filet, bas ou haut au choix ; la taille des joueurs dessinée selon `hgt` et `wgt`.
+- **Les mises en jeu au doigt** : sur le sommaire d'un vrai match de JP, 1 gagnée contre 12 (s'il jouait Tampa Bay). Cause à trouver.
+- **`essai_glace_encadres`** : « le gros encadré, une main » a rougi une fois puis passé, sans changement.
+- **Après une fusion de lots, lancer `tout.mjs`** : une ligne en double l'a empêché de démarrer du lot 4 au lot 6.
 - **Tes passes en zone offensive** : la plainte de JP n'est pas réglée. Dans la dernière série de robots (72 matchs), environ 39 % des passes d'entrée réussissent. #710 passe sous la borne de hors-jeu de justesse (0,089 pour 0,09) et tente moins de passes (1,35 entrée réussie par match, 1,63 avant ; dans le bruit). Si JP trouve ses entrées pires, retirer #710.
 - **La bêta du Rogue, bornes inchangées** : le chapeau dans 92 % des runs (85 % au plus) ; « ça explose » à 8,2 % (15 à 35 %), descendu de 14,8 % avec #678, accepté pour débloquer la main. À remonter. `rogue-beta` est rouge exprès et ne bloque rien.
 - **La référence des Coupes** (8,8 sur 64) date d'avant #693 et #678 : à refaire à 256 graines, un seul fil, en annonçant la durée à JP.
