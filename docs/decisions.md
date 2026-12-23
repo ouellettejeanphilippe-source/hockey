@@ -5721,9 +5721,9 @@ Trois causes :
 
 **Le juge de l'entrée, changé en route (dit ici, et dans la PR).** `check_passe` jugeait d'abord la réussite des passes d'entrée de zone, avec un minimum de 0,7. La v5 l'a ratée : 0,689 sur 12 matchs. Sur 24 matchs, main faisait déjà 73 % et la v5 75 %, dans le bruit : la borne ne séparait pas main de la correction. Elle a été remplacée par la part **sifflée hors-jeu** : 12 % sur main pour 24 matchs, 16 % sur 20 matchs de la sonde, au plus 9 % après. C'est ce qui séparait. La réussite s'affiche toujours. Le juge n'existait pas sur main : aucune borne de main n'est desserrée. Mais la plainte « réussi jamais » n'est pas prouvée réglée par la réussite : elle l'est par les hors-jeu, et par les entrées que tu tiens toi-même.
 
-**L'aimant : essayé, puis retiré.** JP demandait « légèrement s'aimanter ». Un aimant a été codé (`AIMANT`) : la route de la rondelle courbait vers la palette, sans aller plus vite, plafonnée à 0,5 m par épisode, jamais sur un tir, un dégagement ni une mise au jeu. Il a été retiré de cette PR, pour deux raisons.
+**L'aimant : essayé, puis retiré.** JP demandait « légèrement s'aimanter ». Un aimant a été codé (`AIMANT`) : la route de la rondelle courbait vers la palette, sans aller plus vite, plafonnée à 0,5 m par épisode, jamais sur un tir, un dégagement ni une mise au jeu. Il a été retiré, parce qu'il ne se sentait pas.
 - **Il ne se sentait pas.** Quand il agissait, une passe déviait de 1 cm en moyenne. Il changeait 0,4 % des prises : les prises existantes, à 1,9 et 2,3 m, font déjà l'essentiel.
-- **Il coûtait.** Sur 60 matchs, mêmes graines, avec le fonceur : l'IA recevait 2,50 passes par match dans l'enclave avec lui, 2,87 sans lui (la borne est 2,6). Ses passes réussies montaient à 89,3 % avec lui, 88,8 % sans (90,2 et 88,9 avec le profil `jp`).
+- **Un coût non prouvé.** Sur 60 matchs, mêmes graines, l'IA recevait dans l'enclave 2,50 passes par match avec lui et 2,87 sans lui avec le fonceur, mais 2,47 avec lui et 2,37 sans lui avec le profil `jp` : deux sens contraires, sous le bruit (± 0,6). On n'en tire pas qu'il coûtait des passes.
 
 **La décision de JP : le geste du bâton.** JP a répondu « oui » au bâton qui va chercher la rondelle à la prise : c'est ce qu'il voulait par « s'aimanter ». À la prise, la rondelle glisse déjà jusqu'à la palette en environ 0,3 s (le ressort de la lame), mais le bâton dessiné ne va pas vers elle. Le geste se fera au dessin seulement, dans une PR à part, sans toucher au moteur.
 
@@ -5930,6 +5930,37 @@ La plus longue étape de préparation prend environ 10 ms, freinée quatre fois.
 
 **Les juges** : `check_encadres` (le rythme, la vérité des chiffres, la place), `check_tele`, `essai_glace_encadres` (rien de couvert ni de coupé, à chaque image) et `essai_glace_but` (la reprise).
 
-### Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne
+### Les passes que l'IA reçoit dans l'enclave : du bruit autour de la borne, pas un dégât des passes
 
-**Point ouvert : les passes que l'IA reçoit dans l'enclave, sous leur borne.** Sur glace, les passes (#689) sont entrées dans le lot Sur glace 1 (4.332.0, 22 déc. 2026), à la demande de JP (« integre, on est en mode agile »), alors que la borne « les passes que l'IA reçoit dans l'enclave » de `mesure_arcade` (2,6 à 6) mesurait 2,50 sur la branche. La borne ne bouge pas et reste rouge : c'est à corriger côté IA (js/glace-ia.js), dans une PR qui suit, sans toucher à la borne.
+**Les passes que l'IA reçoit dans l'enclave : du bruit autour de la borne, pas un dégât des passes (22 déc. 2026, décision par délégation de JP).** Sur glace, les passes (#689) sont entrées dans le lot Sur glace 1 (4.332.0) alors que la borne « les passes que l'IA reçoit dans l'enclave » de `mesure_arcade` (2,6 à 6) mesurait 2,50 sur la branche. Le lot suivant (60 matchs, mêmes graines, le fonceur) a donné 2,52 à la référence sans #689 (main avec #666 et #692) et 2,80 avec #689 sans l'aimant : l'écart, +0,28 ± 0,61, est du bruit autour de la borne, et la passe ne retire rien à l'IA. **Aucun correctif de l'IA maintenant ; la borne ne bouge pas.**
+
+## Sur glace : la passe d'entrée de zone visée un mètre en deçà de leur bleue (22 déc. 2026)
+
+**Le constat.** `check_passe` rougissait sur main (4.337.0) : 10 % de tes passes de la zone neutre vers leur zone sifflées hors-jeu, pour une borne de 9 %. Sur 24 matchs au pouce figé, 15 hors-jeu sur 151 passes d'entrée :
+- **8 fois le receveur, 7 fois un coéquipier** ;
+- **le receveur déjà dans leur zone** : 5 de ses 8 cas sont sifflés de 0,02 à 0,12 s après la passe, alors qu'il est 0,4 à 6 m au-delà de la ligne. La passe n'y peut rien ;
+- **les 3 cas évitables** : le receveur, lancé de 3,7 à 11,5 m/s, ne peut plus s'arrêter avant la ligne. La passe le menait jusqu'à 0,1 m de la bleue (`ENTREE.marge`), sa palette sur la ligne.
+
+**Ce qui change** (js/physique.js) :
+- **la cible** : la passe menée s'arrête à 1 m en deçà de leur bleue (`ENTREE.marge`, 0,1 → 1) ; ton receveur la prend avant la ligne ;
+- **le freinage** : le temps de la rondelle jusqu'à la ligne se calcule avec son ralentissement (`RONDELLE.frottement`), plus à vitesse constante.
+
+La passe ne revient jamais dans le dos (`check_passe` : 0 à plus de 0,5 m, en travers comme à contresens).
+
+**Mesuré** (`check_passe`, 24 matchs, mêmes graines, main → cette version) :
+- **hors-jeu** : 0,099 → 0,081, pour une borne inchangée de 0,09 ;
+- **passes d'entrée réussies** : 70 → 67 % ;
+- **coupées par eux** : 19 → 23 % ;
+- **passes d'entrée comptées** : 151 → 124, parce que la cible reculée en fait compter moins comme entrées.
+
+`check_physique` et `check_empreinte` sont verts. Ce sont des robots au pouce figé, pas ce que JP vit au doigt.
+
+**La série qui a tranché** (72 matchs par variante, mêmes graines, la scène de `check_passe` ; tes passes depuis la zone neutre vers leur zone, par match). L'utilisateur craignait que la cible reculée coûte des entrées, contre la plainte de JP (« Passer en zone offensive réussi jamais »). Trois variantes :
+- **A, main** : 4,19 tentées, 1,63 réussies (reçues dans leur zone ou entrée contrôlée), 0,79 coupées, 0,44 sifflées hors-jeu ; hors-jeu 0,106 des tentées ;
+- **B, le ralentissement seul** (visée à 0,1 m) : 3,61 ; 1,42 ; 0,71 ; 0,36 ; hors-jeu 0,100 ;
+- **C, le ralentissement et la visée à 1 m** : 3,42 ; 1,35 ; 0,71 ; 0,31 ; hors-jeu **0,089**.
+
+C est la seule sous 0,09 : elle est gardée (la règle de l'utilisateur : le plus d'entrées réussies avec le hors-jeu sous 0,09). Elle est au ras de la borne.
+- **La réussite par passe tentée ne baisse pas** : 0,387 (A), 0,392 (B), 0,394 (C). Les coupées passent de 0,189 à 0,207 des tentées.
+- **Les réussies par match baissent de 0,28 ± 0,32** : c'est dans le bruit, mais dans le sens contraire à la plainte de JP. Elles baissent parce qu'il y a moins de passes tentées, pas de moins bonnes passes. Vers l'avant en zone neutre, les réussies sont égales (2,00 et 2,00).
+- **Les passes en moins** (151 → 124 dans `check_passe`, 4,19 → 3,42 par match ici) ne sont pas des passes visées avant la ligne et donc plus comptées : le compte dépend de la position du receveur au moment de la passe, pas de la visée. Ce sont des passes non tentées. Le ralentissement seul en retire déjà 0,58 par match. Une piste non vérifiée : ton receveur, freiné plus tôt, est moins souvent près de la ligne quand tu passes.
