@@ -7,7 +7,7 @@
  * Par cote et par poste : les buts du club à 20 et du club à 4, l'écart par match (± son erreur type), la part de ses victoires.
  * `POIDS` : l'écart rapporté à la somme, par poste — ce que js/cotes-sur-100.js `POIDS_OV` reprend.
  *
- *   node scripts/mesure_cotes_glace.mjs [racine]   (MATCHS 24 ; COTES=tir,finition… ; POSTES=F,D ; SORTIE=f.json ;
+ *   node scripts/mesure_cotes_glace.mjs [racine]   (MATCHS 24 ; COTES=tir,finition… ; POSTES=F,D ; SORTIE=f.json ; GRAINE ;
  *                                                  environ 7 s par match : 16 cases × 24, trois quarts d'heure)
  */
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -19,6 +19,7 @@ const { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien } = awa
 const { decisionIA } = await imp('js/glace-ia.js');
 
 const MATCHS = +(process.env.MATCHS || 24), DT = 1 / 60;
+const GRAINE = process.env.GRAINE || 'cotes';   // GRAINE=neuves : d'autres matchs (sur les mêmes graines, un décalage du dé se répète : 23 déc. 2026)
 // `cote` : la cote générale (le patin). Chaque cote nommée au moteur ; les autres à 10, `fo` à 3 (la moitié, comme un Jeu de 10).
 const COTES = (process.env.COTES || 'cote,tir,finition,creation,jeu,defense,coups,robustesse').split(',');
 const POSTES = (process.env.POSTES || 'F,D').split(',');
@@ -43,7 +44,7 @@ for (const poste of POSTES) for (const cle of COTES) {
   const fort = club('FOR', 100, cle, poste, 20), faible = club('FAI', 300, cle, poste, 4);
   let bf = 0, bb = 0, v = 0; const d = [];
   for (let m = 0; m < MATCHS; m++) {
-    const inv = m % 2 === 1, r = jouer(inv ? faible : fort, inv ? fort : faible, `cotes-${m}`);
+    const inv = m % 2 === 1, r = jouer(inv ? faible : fort, inv ? fort : faible, `${GRAINE}-${m}`);
     const f = inv ? r.b : r.a, b = inv ? r.a : r.b;
     bf += f; bb += b; d.push(f - b); if (r.v === (inv ? 'B' : 'A')) v++;
   }
