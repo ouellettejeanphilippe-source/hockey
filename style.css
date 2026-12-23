@@ -5419,7 +5419,7 @@ body.sur-glace { overflow: hidden; }
 /* L'ÉCRAN DU BUT (JP, 22 déc. 2026 : « Oui, code-la » ; js/glace-tele.js) : l'image recule vers le coin du haut à gauche
    (`FENETRE`, js/glace-tele.js), et ce qu'elle découvre dit le but ; le canevas passe par-dessus. Tout se mesure sur l'écran. */
 .sg-but { --f: 60%; position: absolute; inset: 0; overflow: hidden; background: var(--noir); color: var(--blanc); }
-.sg-but[hidden] { display: none; }
+.sg-but[hidden] { display: block !important; visibility: hidden; }   /* en page d'avance : au but, il ne reste qu'à le montrer (`poserUneCarteDAvance`) */
 .sg.sg-recule .sg-canvas { transform-origin: 0 0; will-change: transform; image-rendering: auto; }
 .sg.sg-recule :is(.sg-haut, .sg-punis, .sg-flash, .sg-bas, .sg-doigt, .sg-puissance) { visibility: hidden; }
 .sg-but-bande { position: absolute; top: 0; left: calc(var(--f) + 2px); right: 0; height: var(--f); display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--esp-5) + var(--safe-top)) calc(var(--esp-3) + var(--safe-d)) 60px var(--esp-3); background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--noir-pur) 8%, transparent) 2px 3px), linear-gradient(var(--eq-stripe) 0 25%, var(--eq-ink) 25% 40%, var(--eq) 40% 60%, var(--eq-ink) 60% 75%, var(--eq-stripe) 75%) bottom / 100% 44px no-repeat, var(--eq); color: var(--eq-ink); }

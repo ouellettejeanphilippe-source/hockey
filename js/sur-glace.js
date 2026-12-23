@@ -1018,6 +1018,7 @@ function lancer(e, repris = false) {
     <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="sg-feuille"></div></div>
     <div class="sg-rideau" hidden></div>
     <div class="sg-fin" hidden></div>`;
+  if (e.match) poserUneCarteDAvance();
   canvas = el.querySelector('.sg-canvas');
   cx = canvas.getContext('2d');
   el.querySelector('.sg-haut').addEventListener('click', ev => {
@@ -1612,7 +1613,7 @@ function boucle(now) {
       secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
       // La reprise, sauf pour le but qui finit le match ou celui d'un tir de barrage, d'un tir de punition.
       const j = etat.match && etat.match.journal[etat.match.journal.length - 1];
-      if (j && !etat.match.fini && !j.fusillade && !j.punition) { reprise = { attente: REPRISE.attente, t: 0, tBut: etat.t, images: null, carte: null, eq: j.equipe, but: j }; preparerLEcranDuBut(j); }
+      if (j && !etat.match.fini && !j.fusillade && !j.punition) { reprise = { attente: REPRISE.attente, t: 0, tBut: etat.t, images: null, carte: null, eq: j.equipe, but: j }; preparerLEcranDuBut(j); el.querySelector('.sg-but').hidden = false; }
       casquettes = j && tourDuChapeau(etat.match.journal, etat.match.journal.length - 1, locaux) ? { t0: etat.t, l: lancerLesCasquettes(j.t, etat.equipes[j.equipe].attaque) } : null;
     }
     else if (v.type === 'poteau') { secousse = { t0: now, dur: 160, amp: 2 }; const d = etat.rondelle.dernier; if (d && tonJoueur(d.id)) vibrer(d.equipe, 'poteau'); }
@@ -2790,7 +2791,7 @@ function commencerReprise() {
   reprise.images = I; reprise.t = 0; reprise.carte = 0; tenuPasser = true;
   el.classList.add('sg-recule');
 }
-/* L'écran du but, bâti et montré dès le but, SOUS la glace qui le couvre en entier : sa photo arrive et sa mise en page se fait
+/* L'écran du but, bâti et montré (par la boucle) dès le but, SOUS la glace qui le couvre en entier : sa photo arrive et sa mise en page se fait
    pendant la célébration ; quand l'image recule, il ne reste qu'à la reculer. */
 const bandeDe = eq => ctxJeu.band(choix[eq].club, choix[eq].saison);
 const ecussonDe = eq => { const f = ctxJeu.ecusson(choix[eq].club, choix[eq].saison); return f ? `img/logos/${f}.svg` : ''; };
@@ -2798,7 +2799,12 @@ function preparerLEcranDuBut(j) {
   const M = etat.match, q = cotesDuMatch[j.qui], B = el.querySelector('.sg-but'), club = eq => ({ tag: etat.equipes[eq].tag, ecusson: ecussonDe(eq), points: M.pointage[eq] });
   B.innerHTML = ecranDuBut({ ...bandeDe(j.equipe), ...club(j.equipe), quand: quandLeBut(j), pile: ['A', 'B'].map(club), total: totalDuMarqueur(M.journal, M.journal.indexOf(j)), marqueur: j.qui && nomDe(j.qui), passes: j.aides.map(id => (cotesDuMatch[id] ? cotesDuMatch[id].nom : nomDe(id))) });
   if (q) poserLaCarte(B.querySelector('.sg-but-carte'), q.p);
-  B.hidden = false;
+}
+/* Une carte en page dès l'ouverture du match, invisible (`.sg-but[hidden]`) : au premier but, le navigateur a déjà ses polices et ses
+   boîtes ; la mise en page la plus longue passe de 60 à 12 ms au ralenti ×4 (22 déc. 2026). Ensuite, celle du dernier but reste. */
+function poserUneCarteDAvance() {
+  const s = etat.patineurs.find(x => x.equipe === locaux && x.poste === 'C');
+  if (s) preparerLEcranDuBut({ qui: s.id, equipe: locaux, aides: [], periode: 1, reste: etat.match.duree });
 }
 /* L'image recule, la carte se lit, l'image revient ; le match, gelé, se dessine encore. Puis la reprise. */
 function montrerLaCarte(dt, now) {

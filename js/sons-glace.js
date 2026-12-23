@@ -18,6 +18,7 @@
  *   la célébration  après un but, pendant que les joueurs se regroupent (le lot 5) : la foule tape des mains en
  *                 cadence, trois fois trois coups ; chaque coup, des centaines de mains étalées sur 40 ms, dans les médiums
  *                 (1 à 2,5 kHz : un téléphone les rend) ; pour les visiteurs, une poignée de partisans, plus bas
+ *   le but        ses sons sont préparés d'avance pendant le jeu (`PIECES`) : au but, on joue des tampons, sans rien construire
  *   l'arbitre     le sifflet (deux sinus qui battent, du souffle, du plastique), la sirène de but (deux cornes)
  *   au téléphone  chaque coup porte dans les médiums, au-dessus de 300 Hz, ce qu'un haut-parleur de téléphone rend ; le grave
  *                 s'ajoute pour les écouteurs, il ne porte jamais un coup seul (19 déc. 2026, `essai_sons_glace`)
@@ -33,10 +34,12 @@ const al = (p = 0.08) => 1 + (Math.random() * 2 - 1) * p;   // ±p autour de 1 :
 let maitre = null;        // { comp, gain, c }
 let foule = null;         // le graphe de la foule
 let voixEnCours = null;   // le « ohhh » ou les huées du moment
+let atelier = null;       // le son du but qu'on prépare : { nom, c, etapes, image, rend }
 let tamponRose = null, tamponBrun = null, tamponClaques = null;
 
 /* ---------- les briques de plus ---------- */
 function sortie(c) {
+  if (atelier && atelier.c === c) return c.destination;   // un son préparé d'avance : le compresseur passe quand il joue
   if (maitre && maitre.c === c) return maitre.gain;
   const comp = c.createDynamicsCompressor();
   comp.threshold.value = -18; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.15;
@@ -142,6 +145,7 @@ export function ambianceFoule(base, dt) {
   const cible = Math.min(1, base + F.bosse);
   F.intensite += (cible - F.intensite) * (1 - Math.exp(-dt / (cible > F.intensite ? 0.6 : 3.5)));
   F.g.gain.setTargetAtTime(0.05 + 0.45 * F.intensite * F.intensite, t, 0.3);
+  preparerLeBut(c);
 }
 function bosse(quantite, secondes) {
   const c = contexte();
@@ -149,15 +153,22 @@ function bosse(quantite, secondes) {
   const F = demarrerFoule(c);
   F.bosse = Math.max(F.bosse, quantite); F.bosseJusqua = c.currentTime + secondes;
 }
-/* Les voix : des dents de scie graves qui vibrent, dans les formants d'une voyelle ; le « ohhh » et les huées. */
-function voix(c, t, { n = 6, grave = 150, aigu = 250, formants = [[500, 6], [900, 5]], att = 0.25, tenue = 0.15, rel = 0.7, gain = 0.35, montee = null, etale = 0.12 }) {
+/* Une voix à la fois : celle d'avant s'éteint quand `g` commence. */
+function uneVoix(c, t, g) {
   if (voixEnCours && voixEnCours.c === c) { voixEnCours.g.gain.cancelScheduledValues(t); voixEnCours.g.gain.setTargetAtTime(0.0001, t, 0.08); }
-  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
+  voixEnCours = { c, g };
+}
+/* Les voix : des dents de scie graves qui vibrent, dans les formants d'une voyelle ; le « ohhh » et les huées. */
+const voix = (c, t, o) => { for (const _ of voixParEtapes(c, t, o)); };
+function* voixParEtapes(c, t, { n = 6, grave = 150, aigu = 250, formants = [[500, 6], [900, 5]], att = 0.25, tenue = 0.15, rel = 0.7, gain = 0.35, montee = null, etale = 0.12 }) {
+  const prepare = atelier && atelier.c === c, g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
+  if (!prepare) uneVoix(c, t, g);
   g.gain.linearRampToValueAtTime(gain, t + att); g.gain.setValueAtTime(gain, t + att + tenue); g.gain.exponentialRampToValueAtTime(0.0001, t + att + tenue + rel);
   const fs = formants.map(([f, q]) => filtre(c, 'bandpass', f, q));
   if (montee) { fs[0].frequency.setValueAtTime(montee[0], t); fs[0].frequency.linearRampToValueAtTime(montee[1], t + att); fs[0].frequency.linearRampToValueAtTime(montee[2], t + att + tenue + rel); }
   const entree = c.createGain(); entree.gain.value = 1 / Math.sqrt(n);
   for (const f of fs) { entree.connect(f); f.connect(g); }
+  yield;
   g.connect(sortie(c));
   const fin = t + att + tenue + rel + 0.1;
   for (let i = 0; i < n; i++) {
@@ -167,10 +178,10 @@ function voix(c, t, { n = 6, grave = 150, aigu = 250, formants = [[500, 6], [900
     o.connect(entree);
     const t0 = t + Math.random() * etale;
     o.start(t0); lfo.start(t0); o.stop(fin); lfo.stop(fin);
+    if (i % 2) yield;
   }
   const r = souffle(c), fr = filtre(c, 'bandpass', formants[0][0], 3), gr = c.createGain(); gr.gain.value = 0.25;
   r.connect(fr); fr.connect(gr); gr.connect(g); r.start(t); r.stop(fin);
-  voixEnCours = { c, g };
 }
 /* Un tuyau d'orgue : la fondamentale, l'octave d'en dessous et trois harmoniques (les tirettes), un tremblement de 6 Hz, tenu `duree` s. */
 function tuyau(c, t, freq, duree, gain) {
@@ -182,6 +193,83 @@ function tuyau(c, t, freq, duree, gain) {
     const o = c.createOscillator(), ga = c.createGain(); o.frequency.value = freq * h; ga.gain.value = a;
     o.connect(ga); ga.connect(g); o.start(t); o.stop(t + duree + 0.1);
   }
+}
+
+/* ---------- le but, préparé d'avance ---------- */
+/*
+ * LE SON DU BUT SE PRÉPARE PENDANT LE JEU (JP, 22 déc. 2026 : « 60 images par seconde » ; docs/decisions.md). Construire la
+ * sirène, la clameur, les mains et l'orgue d'un coup, des centaines de nœuds, figeait l'image du but. Chaque pièce est maintenant
+ * rendue d'avance dans un `OfflineAudioContext` (hors du fil du jeu), bâtie une étape (un `yield`) toutes les deux images. Au
+ * but, le tampon joue ; pas prêt, la même recette se construit sur place, comme avant. Un tampon ne sert qu'une fois : le but
+ * suivant a son propre hasard.
+ *
+ *   dure      s de tampon, la recette au complet    avance    s de tampon avant l'instant de la pièce
+ *   direct    sans le compresseur (`note`, `bruit`)  parole    une voix : la suivante l'éteint (`uneVoix`)
+ */
+const mains = (g, n) => function* (c, t) {
+  for (let serie = 0; serie < 3; serie++) for (let k = 0; k < 3; k++) {
+    const t0 = t + serie * 0.75 + k * 0.17 * al(0.05);
+    for (let m = 0; m < n; m++) { bruit(c, t0 + Math.random() * 0.04, { gain: 0.07 * g * al(0.3), att: 0.001, dec: 0.03, type: 'bandpass', freq: 1000 + Math.random() * 1500, q: 1.5 }); if (m % 3 === 2) yield; }
+  }
+};
+const PIECES = {
+  sirene: { dure: 3.7, * faire(c, t) {
+    const lp = filtre(c, 'lowpass', 1500, 2), ws = doux(c, 3), g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.08); g.gain.setValueAtTime(0.22, t + 2.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+    ws.connect(lp); lp.connect(g); g.connect(sortie(c));
+    const echo = c.createDelay(0.5); echo.delayTime.value = 0.12; const retour = c.createGain(); retour.gain.value = 0.25;
+    g.connect(echo); echo.connect(retour); retour.connect(echo); retour.connect(sortie(c));
+    yield;
+    for (const f of [254, 257, 322, 319]) {
+      const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.85, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.12);
+      const ga = c.createGain(); ga.gain.value = 0.25; o.connect(ga); ga.connect(ws); o.start(t); o.stop(t + 2.6);
+    }
+  } },
+  // le souffle part tout de suite, avant l'instant de la clameur : 0,2 s, comme ses deux appels
+  clameur: { dure: 5.7, avance: 0.2, * faire(c, t) {
+    const r = boucle(c, tamponRose || (tamponRose = rose(c, 7.1))), f = filtre(c, 'highpass', 2500, 0.7), g = enveloppe(c, t, 0.25, 0.3, 5); r.connect(f); f.connect(g); g.connect(sortie(c)); r.stop(t + 5.5);
+  } },
+  cris: { dure: 3, direct: true, * faire(c, t) {
+    for (let k = 0; k < 4; k++) { const t0 = t + 0.2 + Math.random() * 2.5, f0 = 2000 + Math.random() * 1200; note(c, t0, { freq: f0, vers: f0 + (Math.random() - 0.5) * 600, gain: 0.05, att: 0.02, dec: 0.15 }); }
+  } },
+  orgueDuBut: { dure: 2.1, * faire(c, t) {
+    for (const [k, demi] of [0, 4, 7, 12].entries()) { tuyau(c, t + k * 0.11, 523.25 * 2 ** (demi / 12), 0.16, 0.09); yield; }
+    for (const [t0, base, duree] of [[0.5, 523.25, 0.3], [0.88, 698.46, 0.22], [1.16, 783.99, 0.8]]) for (const demi of [0, 4, 7]) { tuyau(c, t + t0, base * 2 ** (demi / 12), duree, 0.07); yield; }
+  } },
+  mains: { dure: 2.1, direct: true, faire: mains(1, 6) },
+  bravo: { dure: 1.85, parole: true, * faire(c, t) { yield* voixParEtapes(c, t, { n: 8, grave: 180, aigu: 300, formants: [[600, 5], [1700, 6]], att: 0.2, tenue: 0.6, rel: 0.9, gain: 0.22, etale: 0.3 }); } },
+  gemissement: { dure: 1.85, parole: true, * faire(c, t) { yield* voixParEtapes(c, t, { grave: 120, aigu: 180, formants: [[350, 6], [700, 5]], att: 0.3, tenue: 0.2, rel: 1.2, gain: 0.3 }); } },
+  partisans: { dure: 2.1, direct: true, faire: mains(0.3, 3) },
+};
+/** Les tampons prêts à jouer, par pièce. */
+const pretes = new Map();
+const REPOS_BUT = 6;   // s : rien ne se prépare pendant la célébration
+let repos = 0, sansAtelier = false;
+/** Une étape de plus vers le son du prochain but ; à chaque image du match. */
+function preparerLeBut(c) {
+  if (sansAtelier) return;
+  const a = atelier;
+  try {
+    if (!a) {
+      const nom = c.currentTime < repos ? null : Object.keys(PIECES).find(n => !pretes.has(n));
+      if (!nom) return;
+      const p = PIECES[nom], h = new OfflineAudioContext(1, Math.ceil(p.dure * c.sampleRate), c.sampleRate);
+      atelier = { nom, c: h, etapes: p.faire(h, p.avance || 0), image: 0, rend: false };
+    } else if (!a.rend && ++a.image % 2 === 0 && a.etapes.next().done) {
+      a.rend = true;
+      a.c.startRendering().then(b => { if (atelier === a) { pretes.set(a.nom, b); atelier = null; } }, () => { sansAtelier = true; atelier = null; });
+    }
+  } catch { sansAtelier = true; atelier = null; }   // un navigateur sans rendu hors ligne : le son se construit au but
+}
+/** Une pièce du but, à `t` : son tampon s'il est prêt, sinon sa recette. */
+function piece(c, nom, t) {
+  const p = PIECES[nom], b = pretes.get(nom), debut = t - (p.avance || 0);
+  if (!b || b.sampleRate !== c.sampleRate || debut < c.currentTime - 1e-6) { for (const _ of p.faire(c, t)); return; }
+  pretes.delete(nom); repos = c.currentTime + REPOS_BUT;
+  const s = c.createBufferSource(); s.buffer = b;
+  const vers = p.direct ? c.destination : sortie(c);
+  if (p.parole) { const g = c.createGain(); uneVoix(c, t, g); s.connect(g); g.connect(vers); } else s.connect(vers);
+  s.start(Math.max(0, debut));
 }
 
 /* ---------- les coups ---------- */
@@ -251,17 +339,7 @@ const COUPS = {
       const r = souffle(c), fr = filtre(c, 'bandpass', 2300, 6), gr = enveloppe(c, t0, 0.1, 0.015, duree + 0.05); r.connect(fr); fr.connect(gr); gr.connect(ws); r.start(t0); r.stop(t0 + duree + 0.15);
     }
   },
-  sirene(c, t) {
-    const lp = filtre(c, 'lowpass', 1500, 2), ws = doux(c, 3), g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.08); g.gain.setValueAtTime(0.22, t + 2.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
-    ws.connect(lp); lp.connect(g); g.connect(sortie(c));
-    const echo = c.createDelay(0.5); echo.delayTime.value = 0.12; const retour = c.createGain(); retour.gain.value = 0.25;
-    g.connect(echo); echo.connect(retour); retour.connect(echo); retour.connect(sortie(c));
-    for (const f of [254, 257, 322, 319]) {
-      const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.85, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.12);
-      const ga = c.createGain(); ga.gain.value = 0.25; o.connect(ga); ga.connect(ws); o.start(t); o.stop(t + 2.6);
-    }
-  },
+  sirene(c, t) { piece(c, 'sirene', t); },
   miseEnJeu(c, t) {
     bruit(c, t, { gain: 0.22, att: 0.002, dec: 0.025, type: 'lowpass', freq: 600 });
     note(c, t, { forme: 'triangle', freq: 240, vers: 140, gain: 0.16, att: 0.002, dec: 0.05, passeBas: 1500 });
@@ -289,7 +367,7 @@ const COUPS = {
     note(c, t, { forme: 'triangle', freq: 1500 * al(), vers: 700, gain: 0.06 * k, att: 0.001, dec: 0.03 });
   },
   ohhh(c, t, { double = false, grave = false } = {}) {
-    voix(c, t + 0.15, grave ? { grave: 120, aigu: 180, formants: [[350, 6], [700, 5]], att: 0.3, tenue: 0.2, rel: 1.2, gain: 0.3 } : { montee: [400, 600, 350] });
+    if (grave) piece(c, 'gemissement', t + 0.15); else voix(c, t + 0.15, { montee: [400, 600, 350] });
     if (double) voix(c, t + 0.55, { montee: [450, 650, 350], gain: 0.45, att: 0.18, rel: 0.9 });
   },
   huees(c, t) {
@@ -297,30 +375,21 @@ const COUPS = {
     const b = boucle(c, tamponBrun || (tamponBrun = brun(c, 5.3))), f = filtre(c, 'lowpass', 300), g = enveloppe(c, t, 0.15, 0.4, 3.5); b.connect(f); f.connect(g); g.connect(sortie(c)); b.stop(t + 4.2);
   },
   ovation(c, t, { fort = true } = {}) {
-    const g = fort ? 1 : 0.3, mains = fort ? 6 : 3;
-    for (let serie = 0; serie < 3; serie++) for (let k = 0; k < 3; k++) {
-      const t0 = t + serie * 0.75 + k * 0.17 * al(0.05);
-      for (let m = 0; m < mains; m++) bruit(c, t0 + Math.random() * 0.04, { gain: 0.07 * g * al(0.3), att: 0.001, dec: 0.03, type: 'bandpass', freq: 1000 + Math.random() * 1500, q: 1.5 });
-    }
-    if (fort) voix(c, t + 2.2, { n: 8, grave: 180, aigu: 300, formants: [[600, 5], [1700, 6]], att: 0.2, tenue: 0.6, rel: 0.9, gain: 0.22, etale: 0.3 });
+    piece(c, fort ? 'mains' : 'partisans', t);
+    if (fort) piece(c, 'bravo', t + 2.2);
   },
   // L'ORGUE DE L'ARÉNA (JP, 18 déc. 2026 : *comme NHL 94*) : deux airs écrits ici, aucun emprunté. `ouverture`, des accords
   // majeurs qui montent d'un demi-ton en pressant, jusqu'à la tenue ; `but`, l'arpège qui grimpe et ses deux accords.
   orgue(c, t, { air = 'ouverture' } = {}) {
-    const accord = (t0, base, duree, gain = 0.07) => { for (const demi of [0, 4, 7]) tuyau(c, t0, base * 2 ** (demi / 12), duree, gain); };
-    if (air === 'but') {
-      [0, 4, 7, 12].forEach((demi, k) => tuyau(c, t + k * 0.11, 523.25 * 2 ** (demi / 12), 0.16, 0.09));
-      accord(t + 0.5, 523.25, 0.3); accord(t + 0.88, 698.46, 0.22); accord(t + 1.16, 783.99, 0.8);
-    } else {
+    if (air === 'but') piece(c, 'orgueDuBut', t);
+    else {
+      const accord = (t0, base, duree, gain = 0.07) => { for (const demi of [0, 4, 7]) tuyau(c, t0, base * 2 ** (demi / 12), duree, gain); };
       let t0 = t;
       for (let k = 0; k < 6; k++) { const pas = 0.3 - k * 0.03; accord(t0, 261.63 * 2 ** (k / 12), pas * 0.8); t0 += pas; }
       accord(t0, 392, 0.9, 0.08);
     }
   },
-  clameur(c, t) {
-    const r = boucle(c, tamponRose || (tamponRose = rose(c, 7.1))), f = filtre(c, 'highpass', 2500, 0.7), g = enveloppe(c, t, 0.25, 0.3, 5); r.connect(f); f.connect(g); g.connect(sortie(c)); r.stop(t + 5.5);
-    for (let k = 0; k < 4; k++) { const t0 = t + 0.2 + Math.random() * 2.5, f0 = 2000 + Math.random() * 1200; note(c, t0, { freq: f0, vers: f0 + (Math.random() - 0.5) * 600, gain: 0.05, att: 0.02, dec: 0.15 }); }
-  },
+  clameur(c, t) { piece(c, 'clameur', t); piece(c, 'cris', t); },
 };
 /** Un coup : `nom` de COUPS, `delai` secondes plus tard, avec ses options. Silence si coupé. */
 export function coupDeGlace(nom, delai = 0, opts = {}) {
@@ -345,6 +414,7 @@ export function fouleReagit(quoi) {
 }
 /** Au départ de l'écran : la foule se tait. */
 export function couperLaGlace() {
+  pretes.clear(); atelier = null; repos = 0;
   try {
     if (foule) { clearTimeout(foule.minuterie); foule.g.gain.setTargetAtTime(0.0001, foule.c.currentTime, 0.3); setTimeout(() => { try { foule.g.disconnect(); } catch { /* déjà */ } }, 1500); foule = null; }
   } catch { /* rien */ }
