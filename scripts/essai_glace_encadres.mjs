@@ -93,7 +93,11 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['debout à 320', { width: 320, h
 }
 
 /* ---------- les encadrés ---------- */
-/* Reprend un match avancé par l'IA : au début d'un arrêt ordinaire (`arret`) où il y a de quoi dire, ou en plein jeu. */
+/*
+ * Reprend un match avancé par l'IA : au début d'un arrêt (`arret`) où il y a de quoi dire, ou en plein jeu. L'arrêt est un gel ou
+ * un dégagement, le premier du match : à un hors-jeu, les joueurs sont sur la place du gros encadré, qui se retire (c'est voulu) ;
+ * et à chercher le deuxième ou le troisième arrêt, l'essai reprenait des matchs finis.
+ */
 async function repris(ecran, { arret, essai = 0, avant, ...plus }) {
   const { ctx, p } = await page(ecran), R = reglages(ecran, plus);
   await ouvrir(p, R); await lancer(p);
@@ -104,12 +108,12 @@ async function repris(ecran, { arret, essai = 0, avant, ...plus }) {
     const { figer, degeler, avancer } = await import('/js/physique.js'), { decisionIA } = await import('/js/glace-ia.js');
     const g = JSON.parse(localStorage.getItem('cap82_glace_match')), e = degeler(g.etat, decisionIA), M = e.match, H = M.humain;
     M.humain = null;
-    let passes = 0, avant = null;
+    let avant = null;
     for (let k = 0; k < 60 * 900 && !M.fini; k++) {
       avancer(e, {}, 1 / 60);
       const neuf = e.arret && !avant; avant = e.arret;
       if (k < 60 * 45 || M.reste < 20) continue;
-      if (arret ? neuf && !/but|periode|fin|debut/i.test(e.arret.genre || '') && M.tirs.A + M.tirs.B >= 4 && passes++ >= essai : !e.arret && !e.mej && k > 60 * (50 + 7 * essai)) break;
+      if (arret ? neuf && /^(gel|degagement)$/.test(e.arret.genre || '') && M.tirs.A + M.tirs.B >= 4 : !e.arret && !e.mej && k > 60 * (50 + 7 * essai)) break;
     }
     if (!arret) for (const G of e.gardiens) { G.arrets = 10; G.contre = 0; }   // de quoi dire, à coup sûr : « 10 arrêts, aucun but »
     M.humain = H; g.etat = figer(e);

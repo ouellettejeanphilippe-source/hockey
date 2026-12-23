@@ -60,11 +60,12 @@ export function ecranDuBut(b) {
 const gabarit = () => Promise.all([import('./repechage.js'), import('./cartes.js')]);
 const ATTENTE_PHOTO = 1500;   // ms : une photo plus lente que ça laisse la carte à la silhouette
 const demandees = new Set();
-/* La photo d'un tireur, demandée dès son tir : au but, elle est déjà là. Sans joueur, le gabarit seul. */
-export function preparerLaCarte(p) {
+/* La photo d'un tireur, demandée dès son tir : au but, elle est déjà là. Sans photo, l'image de `visage` (`headshotHtml`, js/game.js :
+   son portrait s'il en a un, sinon la silhouette ; un portrait absent ne se demande pas). Sans joueur, le gabarit seul. */
+export function preparerLaCarte(p, visage = '') {
   if (p && demandees.has(p.id)) return;
   if (p) demandees.add(p.id);
-  gabarit().then(([, { photoAction }]) => { if (p) new Image().src = photoAction(p) || `img/mugs/${p.id}.webp`; }).catch(() => {});
+  gabarit().then(([, { photoAction }]) => { const src = p && (photoAction(p) || (/src="([^"]+)"/.exec(visage) || [])[1]); if (src) new Image().src = src; }).catch(() => {});
 }
 export async function poserLaCarte(ou, p) {
   try {
