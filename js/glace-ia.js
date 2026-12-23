@@ -50,7 +50,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { LIGNE_BUT, FILET, BLEUE, BATON, HARPON, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, HARPON, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre, surLaLigne } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -423,7 +423,14 @@ function decider(etat, s) {
     memo.tir.reste -= 4 / 120;
     if (memo.tir.reste > 0) return { x: memo.tir.x, y: memo.tir.y, tir: true };
     memo.tir = null;
-    return { x: memo.dirX || 0, y: memo.dirY || 0, tir: false };
+    // LA HAUTEUR (`HAUTEUR`, js/physique.js) : le bas quand le gardien glisse de côté ou qu'un coéquipier le masque (l'écran,
+    // `GARDIEN.ecran`) ; sinon, comme toi, le temps tenu (tenu, en haut ; tapé, en bas). Le haut forcé partout ailleurs
+    // vidait la zone neutre (check_formation, trois couloirs : 0,506 sur 72 matchs, 0,513 sur main).
+    const Gd = etat.gardiens.find(g => g.sens === a && !g.retire);
+    const masque = !!Gd && miens.some(m => m !== s && hyp(m.x - Gd.x, m.y - Gd.y) < 3.5 && hyp(m.x - Gd.x, m.y - Gd.y) > GARDIEN.ecranPres
+      && Math.abs((Gd.x - s.x) * (m.y - s.y) - (Gd.y - s.y) * (m.x - s.x)) / (hyp(Gd.x - s.x, Gd.y - s.y) || 1) < 0.6);
+    const haut = Gd && (masque || Math.abs(Gd.vy) >= GARDIEN.trous.glisse) ? false : undefined;
+    return { x: memo.dirX || 0, y: memo.dirY || 0, tir: false, haut };
   }
   memo.tir = null;
 

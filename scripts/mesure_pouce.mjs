@@ -38,7 +38,7 @@ function pouce(de) {
   return P;
 }
 
-const FACONS = (process.env.FACONS || 'devant,coin,feinte,lateral,pres,feinteY').split(',');
+const FACONS = (process.env.FACONS || 'devant,coin,coinBas,coinHaut,feinte,lateral,pres,feinteY').split(',');
 const GARDIENS = { faible: 7, moyen: 11, fort: 15 };
 function essai(cadre, facon, arrets, i) {
   const de = generateur(`pouce-${cadre}-${facon}-${arrets}-${i}`), entre = (a, b) => a + de() * (b - a);
@@ -80,6 +80,9 @@ function essai(cadre, facon, arrets, i) {
       const a = axe(), coin = a + c * entre(35, 60) * DEG;
       if (facon === 'devant') { P.vouloir(t, a); P.tirer(t + entre(0.0, 0.1), entre(0.08, 0.25)); }
       else if (facon === 'coin' || facon === 'pres') { P.vouloir(t, coin); P.tirer(t + entre(0.0, 0.1), entre(0.08, 0.25)); }
+      // la hauteur choisie (23 déc. 2026, `HAUTEUR`) : le coin au ras (tapé), le coin en haut (tenu)
+      else if (facon === 'coinBas') { P.vouloir(t, coin); P.tirer(t + entre(0.0, 0.1), entre(0.04, 0.12)); }
+      else if (facon === 'coinHaut') { P.vouloir(t, coin); P.tirer(t + entre(0.0, 0.1), entre(0.3, 0.45)); }
       else if (facon === 'feinte') { const t1 = entre(0.2, 0.4); P.vouloir(t, a - c * 70 * DEG); P.vouloir(t + t1, a + c * 70 * DEG); P.tirer(t + t1 + entre(0.1, 0.25), entre(0.08, 0.2)); }
       else if (facon === 'lateral') { const t1 = entre(0.3, 0.6); P.vouloir(t, a + c * 80 * DEG); P.tirer(t + t1, entre(0.08, 0.2)); }
       else { P.feinter(t); P.vouloir(t, a - c * 60 * DEG, 0.6); const t1 = entre(0.15, 0.35); P.vouloir(t + t1, coin); P.tirer(t + t1, entre(0.08, 0.2)); }
