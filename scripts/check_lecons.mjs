@@ -5,7 +5,7 @@
  *   un robot qui fait le geste   la réussit dans ses 20 s (il patine vers le cercle suivant ; il appuie Espace seul, sans direction,
  *                                et la passe part vers son coéquipier ; il vise le filet et tire, puis passe et tient Tir pendant qu'elle roule ; il fonce sur le
  *                                porteur et frappe ; il appuie à la chute) ;
- *   un joueur qui ne touche à rien ne la réussit pas ; à la mise au jeu, un appui 300 ms trop tôt non plus.
+ *   un joueur qui ne touche à rien ne la réussit pas ; à la mise au jeu, un appui 150 ms trop tôt non plus.
  *
  *   node scripts/check_lecons.mjs      (quelques secondes)
  */
@@ -61,8 +61,9 @@ for (const { cle, titre } of LECONS) {
   const rien = jouer(cle, null);
   exiger(`${titre} : sans rien toucher, elle n'est pas réussie`, !rien.ok, rien.L.rate ? 'la rondelle tombe sans appui' : `${rien.t.toFixed(1)} s passées`);
 }
-const tot = jouer('mej', (e) => ({ x: 0, y: 0, passe: !!e.mej && e.mej.reste <= 0.3 }));
-exiger('La mise au jeu : un appui 300 ms trop tôt ne la réussit pas', !tot.ok && tot.L.ms != null, `appui à ${tot.L.ms} ms`);
+// 150 ms : dans la fenêtre (`MEJ.fenetre`), hors du plateau ; 300 ms jusqu'au 24 déc. 2026 - plus tôt que la fenêtre, l'appui ne compte plus
+const tot = jouer('mej', (e) => ({ x: 0, y: 0, passe: !!e.mej && e.mej.reste <= 0.15 }));
+exiger('La mise au jeu : un appui 150 ms trop tôt ne la réussit pas', !tot.ok && tot.L.ms != null, `appui à ${tot.L.ms} ms`);
 const rates = [];
 const graines = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map(g => LECONS.filter(({ cle }) => { const r = jouer(cle, ROBOTS[cle], `${cle}-${g}`); if (!r.ok) rates.push(`${cle}-${g}${r.L.ms != null ? ` (${r.L.ms} ms)` : ''}`); return r.ok; }).length);
 if (rates.length) informer('les ratés', rates.join(', '));

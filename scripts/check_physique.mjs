@@ -593,7 +593,7 @@ const duel = (graine, point, appui, baton, clubs) => {
   const gagne = r => r.mej && r.mej.equipe === 'A' && !r.mej.libre;
   const part = (l, f) => l.filter(f).length / Math.max(1, l.length);
   borne('la mise en jeu : le bouton à la chute pile, tu gagnes la plupart', part(derriere, gagne), 0.6, 0.95);
-  borne('… sans le bouton, beaucoup moins (le Jeu et le dé seuls contre l\'IA qui presse)', part(derriere, gagne) - part(sans, gagne), 0.25, 0.9, ' de moins');
+  borne('… sans le bouton, beaucoup moins (la force et le dé seuls)', part(derriere, gagne) - part(sans, gagne), 0.25, 0.9, ' de moins');
   const auD = derriere.filter(gagne);
   borne('… gagnée le bâton vers l\'arrière, elle va à ton défenseur', part(auD, r => r.prise && r.prise.equipe === 'A' && r.prise.poste === 'D'), 0.8, 1);
   const auAilier = cote.filter(gagne);
@@ -605,10 +605,12 @@ const duel = (graine, point, appui, baton, clubs) => {
   let gA = 0, nettes = 0, appuisIA = 0, mises = 0;
   for (let k = 0; k < N; k++) {
     const e = auPoint(`jeu-${k}`, { x: 0, y: 0 }, null, { A: fort('AAA', 100, 18), B: fort('BBB', 200, 4) });
-    for (let i = 0; i < 240; i++) for (const v of avancer(e, {}, 1 / 120)) if (v.type === 'mej') { mises++; if (v.timing.A != null && v.timing.B != null) appuisIA++; if (!v.libre) { nettes++; if (v.equipe === 'A') gA++; } }
+    for (let i = 0; i < 240; i++) for (const v of avancer(e, {}, 1 / 120)) if (v.type === 'mej') { mises++; if (v.timing.A != null || v.timing.B != null) appuisIA++; if (!v.libre) { nettes++; if (v.equipe === 'A') gA++; } }
   }
   borne('… le Jeu du centre pèse : un 18 bat un 4', gA / Math.max(1, nettes), 0.6, 0.9);
-  exiger('… et l\'IA joue la même mise en jeu : elle presse le bouton, à son moment', appuisIA === mises && mises === N, `${appuisIA} appuis sur ${mises} mises en jeu`);
+  // LE CERCLE QUI SE REFERME (JP, 24 déc. 2026) : le moment de la chute est l'avantage de qui joue ; l'IA ne presse pas (jusque-là :
+  // « l'IA joue la même mise en jeu : elle presse le bouton, à son moment », à 0,15 s près d'une chute qu'elle connaissait)
+  exiger('… et l\'IA ne presse pas le bouton : entre deux IA, la force des centres et le dé', appuisIA === 0 && mises === N, `${appuisIA} appuis sur ${mises} mises en jeu`);
 }
 
 /* ---------- l'IA : le positionnement (JP, 2 nov. : *le positionnement des joueurs*) ---------- */

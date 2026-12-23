@@ -18,7 +18,7 @@
  *   les stratégies        `STRATEGIES` : équilibrée, échec avant agressif, la trappe, défensive — l'échec avant (deux qui
  *                         pressent, un qui ralentit devant quatre en zone neutre), la défense de zone, combien les
  *                         défenseurs pincent
- *   la mise en jeu        le centre presse le bouton autour de la chute, à un hasard près (`MISE`), le bâton vers le
+ *   la mise en jeu        le centre tient le bâton (sans le bouton : la chute, c'est ton avantage ; `MISE`) vers le
  *                         coéquipier où il veut l'envoyer : son défenseur le plus souvent, sinon l'ailier de la bande
  *   les tirs de barrage   le tireur fonce et lance de l'enclave (le tir de punition pareil)
  *   l'avantage numérique  le parapluie ; en désavantage, la boîte
@@ -392,7 +392,7 @@ function decider(etat, s) {
   }
   if (porteur === s) { if (!(memo.dernierePossession > etat.t - 0.1)) memo.dernierePrise = etat.t; memo.dernierePossession = etat.t; }
 
-  // LA MISE EN JEU : le centre presse autour de la chute, le bâton vers où il l'envoie ; les autres attendent.
+  // LA MISE EN JEU : le centre tient le bâton vers où il l'envoie ; les autres attendent.
   if (etat.mej) {
     if (etat.mej.centres[eq] !== s.id) return { x: 0, y: 0 };
     return miseEnJeu(etat, s, memo, a, miens);
@@ -461,16 +461,19 @@ function decider(etat, s) {
 }
 
 /*
- * LA MISE EN JEU de l'IA : la même que la tienne — le bouton A au moment qu'elle croit être la chute, à `ecart` s près
- * (un dé, avant ou après), le bâton vers le coéquipier qu'elle vise : un défenseur derrière elle `versD` fois sur
- * cent, sinon l'ailier du côté de la bande. Une fois par mise en jeu ; le moteur fait le reste (`MEJ`).
+ * LA MISE EN JEU de l'IA : le bâton vers le coéquipier qu'elle vise - un défenseur derrière elle `versD` fois sur cent,
+ * sinon l'ailier du côté de la bande -, sans le bouton : le moment de la chute, c'est ton avantage, le cercle qui se referme
+ * (JP, 24 déc. 2026 ; jusque-là elle pressait à 0,15 s près d'une chute qu'elle connaissait). Sa force et le dé font le
+ * reste (`MEJ`). Une fois par mise en jeu.
  */
-const MISE = { ecart: 0.15, versD: 0.75 };
+const MISE = { versD: 0.75 };
 function miseEnJeu(etat, s, memo, a, miens) {
   const M = etat.mej, P = M.point;
   if (memo.mejPour !== M) {
     memo.mejPour = M;
-    memo.mejT = (2 * etat.de() - 1) * MISE.ecart;
+    // le dé qu'elle tirait pour son instant reste tiré, et jeté : le hasard du reste du match ne se décale pas (quatre scènes de
+    // scripts/check_physique.mjs, la passe tenue, le tir sur réception, l'élan trop tôt et le bâton soulevé, suivent l'ordre des dés)
+    etat.de();
     const autres = miens.filter(m => m !== s);
     const D = autres.filter(m => m.poste === 'D'), F = autres.filter(m => m.poste !== 'D');
     const bande = Math.sign(P.y) || 1;
@@ -481,7 +484,7 @@ function miseEnJeu(etat, s, memo, a, miens) {
     const dx = cible ? cible.x - P.x : -a, dy = cible ? cible.y - P.y : 0, d = hyp(dx, dy) || 1;
     memo.mejX = dx / d; memo.mejY = dy / d;
   }
-  return { x: memo.mejX, y: memo.mejY, passe: -M.reste >= memo.mejT };
+  return { x: memo.mejX, y: memo.mejY };
 }
 
 /*
