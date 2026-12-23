@@ -520,7 +520,7 @@ export const coteDePasse = p => 10 + (PASSE_COTE.milieu - p.passe) / PASSE_COTE.
  * et le 4 marquait plus (le retour : 12 % contre 7 contre un gardien fort).
  * Le Tir garde la force, la Précision l'étalement ; le gardien garde ce qu'il couvre.
  */
-export const SNIPER = { debut: 12, plein: 20, courbe: 1.5, coin: 0.03, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.02, bas: 2.5 };
+export const SNIPER = { debut: 12, plein: 20, courbe: 1.5, coin: 0.03, ouvert: 0.05, haut: 0.15, fenetre: 0.1, ia: 0.3, pente: 0.1, penteCoin: 0.02, bas: 2.5 };
 export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (SNIPER.plein - SNIPER.debut), 0, 1) ** SNIPER.courbe;
 /*
  * Les cotes sur 20 (js/niveaux.js, `axes20` et `cote20`) deviennent des mètres par seconde. Rien de neuf : la cote
