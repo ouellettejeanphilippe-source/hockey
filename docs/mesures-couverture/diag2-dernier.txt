@@ -1,0 +1,38 @@
+porteur: le plus près              2.86 (4275)
+porteur: personne entre            0.08 (4275)
+défenseur avec un homme            0.34 (21375)
+son homme (loin) à, m              6.39 (4388)
+(loin) du bon côté                 0.84 (4388)
+(loin) à 3 m                       0.31 (4388)
+vitesse de l'homme                 6.90 (7218)
+tir: écran                         0.20 (1822)
+tir: distance                      7.05 (1822)
+tir: défenseur le plus près        Infinity (1822)
+tir: défenseurs entre              1.54 (1822)
+tir: personne entre                0.26 (1822)
+son homme (près du filet) à, m     2.40 (2830)
+(près du filet) du bon côté        0.73 (2830)
+(près du filet) à 3 m              0.77 (2830)
+buts 2.77 par club · distance 7.08 · plus près Infinity · personne entre 0.16 · écran 0.10 · inégal 0.52
+56  tir+ but+
+11  tir+ papillon but+
+9  tir+ papillon plongeon but+
+7  tir+ volee but+
+7  tir+ plongeon but+
+6  tir+ echec+ but+
+6  tir+ echec- but+
+3  tir+ papillon plongeon echec- but+
+3  tir+ deviation+ but+
+2  tir+ prise- but+
+2  tir+ deviation- but+
+2  tir1T+ but+
+1  tir+ papillon plongeon deviation- but+
+1  tir+ plongeon echec+ but+
+1  tir+ volee echec- but+
+1  tir+ volee echec- poteau but+
+1  tir+ deviation- echec- volee but+
+1  tir+ volee deviation- but+
+1  tir1T+ plongeon deviation- but+
+1  tir+ papillon plongeon prise- but+
+1  tir+ papillon arret prise- echec- but+
+1  tir+ papillon echec- but+

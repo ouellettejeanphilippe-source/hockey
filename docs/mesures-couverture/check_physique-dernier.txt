@@ -1,0 +1,356 @@
+
+La physique de Sur glace · 203.7 s
+  ✓ une rondelle à 36 km/h glisse ce que le frottement dit (v² / 2µg)  33.937 m (attendu 31.979 à 35.979 m)
+  ✓ … et elle finit immobile  0.000 m/s
+  ✓ la bande se fait entendre  vx 3.74 vy -1.64
+  ✓ le rebond garde la vitesse le long de la bande, moins le frottement contre elle (80 % à 45°)  0.795 (attendu 0.778 à 0.803)
+  ✓ … et rend 55 % en travers, dans l'autre sens  0.349 (attendu 0.32 à 0.36)
+  ✓ le coin garde la rondelle dans la patinoire  1 bande(s), fin à (19.5, 5.0)
+  ✓ … et elle y a perdu de la vitesse  13.4 → 0.0 m/s
+  ✓ un cercle poussé dans le coin en ressort vers le centre  v (-2.5, -2.5)
+  ✓ la rondelle qui frôle la bande la longe, collée, au lieu de repartir net  50/50 pas collée, 8.1 m/s le long
+  ✓ la pointe d'un patineur, en ligne droite  40.483 km/h (attendu 36.8 à 41.8 km/h)
+  ✓ … atteinte à 95 % en moins de trois secondes (arcade)  0.7 s
+  ✓ le frein : de la pointe à l'arrêt  0.667 s (attendu 0.3 à 1.5 s)
+  ✓ … sur quelques mètres  3.185 m (attendu 1 à 8 m)
+  ✓ l'erre : le bâton lâché à pleine vitesse, la moitié de sa vitesse en 0,7 s (NHL 94 : 1,0 s)  0.733 s (attendu 0.65 à 0.8 s)
+  ✓ … il glisse le cinquième de la glace (NHL 94 : 31 % de sa longueur)  0.196 (attendu 0.17 à 0.23)
+  ✓ l'arrêt, le bâton à l'envers, de la pointe à zéro (NHL 94 : 0,85 s ; ici plus court)  0.683 s (attendu 0.6 à 0.75 s)
+  ✓ … sur 5 à 6 % de la glace (NHL 94 : 8,3 %)  0.054 (attendu 0.045 à 0.065)
+  ✓ le virage à pleine vitesse : son rayon, en part de la largeur de la glace (NHL 94 : 22 à 26 % ; ici plus serré)  0.188 (attendu 0.17 à 0.22)
+  ✓ d'un but à l'autre, départ arrêté (NHL 94 : 4,4 s pour le plus rapide, 5,0 pour un joueur moyen)  4.75 s (attendu 4.4 à 5 s)
+  ✓ … le départ reste vif : 95 % de la pointe (JP, 17 déc. : *pas assez snappy* ; NHL 94 : 0,5 à 0,6 s)  0.683 s (attendu 0.5 à 0.8 s)
+  ✓ la passe, en multiples de la pointe (NHL 94 : 2,26)  2.238× (attendu 2.1 à 2.35×)
+  ✓ le tir du poignet, en multiples de la pointe (NHL 94 : 1,45 à 1,65, moins vite qu'une passe)  1.505× (attendu 1.4 à 1.65×)
+  ✓ le lancer frappé chargé, en multiples de la pointe (NHL 94 : 2,98)  3× (attendu 2.85 à 3.1×)
+  ✓ la poussée vient par coups de patin, au rythme dit  6 coups en 2 s (attendu 3.05 à 7.05 coups en 2 s)
+  ✓ … la vitesse monte par à-coups, pas comme un moteur  de -18.9 à 37.6 m/s²
+  ✓ … et la foulée s'arrête quand il glisse  phase 0.876 → 0.876
+  ✓ à pleine vitesse, le virage le plus serré a un rayon de quelques mètres (arcade, mais pas sur place)  5.112 m (attendu 2.5 à 8 m)
+  ✓ … et il a bel et bien tourné vers le bâton  cap 1.57 rad à 38 km/h
+  ✓ à l'arrêt, il pivote d'un demi-tour en moins d'une demi-seconde  0.38 s
+  ✓ en ligne droite, la rondelle reste à la lame  au plus 0.55 m de la lame
+  ✓ la passe part  passe
+  ✓ le tir vif (le coup de doigt) part au pas même de l'appui, plus fort à pleine force qu'à force nulle  114 km/h à pleine force, 91 à force nulle
+  ✓ … à la vitesse de la passe (sans coéquipier, un renvoi dans le bâton)  23.5 m/s (attendu 23 à 24 m/s)
+  ✓ le tir du poignet part à la vitesse dite  16.276 m/s (attendu 15.3 à 18.8 m/s)
+  ✓ le lancer frappé chargé, plus vite  31.5 m/s (attendu 31 à 34.5 m/s)
+  ✓ le bâton droit vers le but : le milieu d'un côté du filet  0.668 m (attendu 0 à 0.736 m)
+  ✓ le bâton à fond de côté : le coin, en dedans du poteau  1.191 m (attendu 1.122 à 1.222 m)
+  ✓ un tir au ras du poteau, trop vite pour le gardien, est un but  but
+  ✓ … et la remise suit, au centre  rondelle à (0, 0)
+  ✓ le poteau se compte, et la rondelle reste en jeu  poteau bande
+  ✓ un tir droit sur le gardien est un arrêt  arret
+  ✓ … gelé (la remise au point) ou rendu (la rondelle repart vers la glace)  retour à 6.4 m/s
+  · les tirs de l'enclave (8 m, 115 km/h)  3 buts, 117 arrêts
+  ✓ le gardien arrête la plupart des tirs de l'enclave, pas tous  0.975 (attendu 0.55 à 0.98)
+  · les tirs de la bleue (15 m, 144 km/h)  0 buts, 120 arrêts
+  ✓ … et presque tous ceux de la bleue  1 (attendu 0.85 à 1)
+  ✓ la bleue est plus facile à arrêter que l'enclave  100 % contre 98 %
+  ✓ à angle fermé, le gardien colle au poteau, sans le dépasser  centre à 0.87 m, bord à 1.91 m, le poteau à 1.37 m
+  ✓ une rondelle libre et lente dans son demi-cercle, il va la couvrir  gel
+  ✓ un rebond contrôlé part de côté, vers le coin, loin de l'enclave  1.03 rad de l'axe, contre 0.37 sans contrôle
+  ✓ le gardien harponne le porteur qui arrive seul sur lui  harpon
+  ✓ le plus vite et le plus lent : leur pointe s'écarte, sans rendre un club injouable  1.472× (attendu 1.2 à 1.55×)
+  ✓ … un 4 patine 6 % moins vite qu'un joueur du milieu, un 20 10 % plus vite  0.937× (attendu 0.93 à 0.945×)
+  ✓ … le 20  1.105× (attendu 1.095 à 1.115×)
+  ✓ … et le lancer d'un 20 part 33 % plus vite que celui du milieu, celui d'un 4 20 % moins vite  0.528 (attendu 0.52 à 0.54)
+  ✓ … et leur virage aussi, le poids n'y fait presque rien  1.088× (attendu 1 à 1.11×)
+  ✓ un défenseur plus lourd, à la même cote, patine un peu moins vite qu'un avant (le même départ), et frappe plus fort  36.4 et 38.2 km/h, 98 et 82 kg
+  ✓ un plot frappé à 34 km/h, le bouton d'élan pressé juste avant le contact, tombe  rapprochement 9,4 m/s contre 8,4
+  ✓ … à la même vitesse sans le bouton, une collision de course, il reste debout  799 kg·m/s, sans le bouton (V39 : jamais)
+  ✓ … et l'élan s'est conservé (à la glisse près)  726 → 715 kg·m/s
+  ✓ un frôlement à 5 km/h ne renverse personne  debout
+  ✓ les mêmes entrées sur la même graine rejouent la même glace  ly2m09
+  ✓ l'IA porte la rondelle avant de la repasser : hors de sa zone, jamais avant 0,2 s  65 passes, la plus vive 0.22 s après la prise
+  ✓ … et la passe médiane part après 0,5 s (0,03 s avant)  1.067 s (attendu 0.467 à 5 s)
+  ✓ un match de l'IA contre l'IA va au bout : trois périodes et un vainqueur  0–3, 3 période(s)
+  ✓ … avec des tirs des deux côtés (3 × 2 min)  33 tirs (attendu 12 à 160 tirs)
+  ✓ … des buts, mais pas une pluie  3 buts (attendu 1 à 12 buts)
+  ✓ … des mises en jeu gagnées des deux côtés  6 (attendu 1 à 60)
+  ✓ … des passes, des prises, des mises en échec  145 passes, 252 prises, 263 contacts
+  ✓ … et pas plus de punitions qu'un match de la LNH n'en voit (par 6 min ; JP : *ya trop de pénalités*)  2 (attendu 0 à 4)
+  ✓ … des tirs sur réception de l'IA (quatre matchs de 3 × 2 min)  6 tirs (attendu 1 à 40 tirs)
+  · ce que le match a vu  remise 18 · mej 18 · prise 252 · harpon 6 · echec 263 · passe 145 · feinte 25 · mordu 10 · punition 2 · leve 48 · sautille 28 · papillon 64 · tir 80 · uneTemps 3 · deviation 7 · but 3 · horsjeuDiffere 1 · horsjeuLeve 1 · volee 112 · bande 26 · elan 7 · arret 30 · traversee 9 · perdue 3 · plonge 4 · bloc 7 · plongeon 1 · periode 3 · horsjeu 1 · liberation 1 · botte 1 · fin 1
+  ✓ les trois trios sont là, et les deux paires  3+3+3 avants, 2+2 défenseurs
+  ✓ les jambes ont joué : les lignes ont changé, et personne n'a joué seul tout le match  26 patineurs ont plus de 10 s de glace
+  ✓ le porteur arrive à pleine vitesse : les défenseurs reculent avant d'être dépassés  0.32 et 0.97 vers leur filet (l'écart : 8 m + 2 m par m/s)
+  ✓ la passe des siens dans l'enclave (à 11 m du filet au plus) : l'IA la lance sur réception  tir à 132 km/h
+  ✓ … et loin du filet, elle la reçoit  reçue
+  ✓ à la mise en jeu, les deux centres face à face au point, chacun de son côté  7 points, à 0.6 m du point
+  ✓ … personne d'autre dans le cercle  rayon 4.57 m
+  ✓ … les ailiers sur les traits du cercle  au rayon, de part et d'autre
+  ✓ … personne hors-jeu (sa zone d'attaque seulement si le point y est ; au centre, sa moitié)  aucun
+  ✓ … dans une zone, les quatre défenseurs dedans — ceux de l'attaque à la bleue  0.9 m en dedans de la bleue
+  ✓ … et chaque défenseur en deçà de son centre  partout
+  ✓ la mise en jeu : le bouton à la chute pile, tu gagnes la plupart  0.667 (attendu 0.6 à 0.95)
+  ✓ … sans le bouton, beaucoup moins (le Jeu et le dé seuls contre l'IA qui presse)  0.567 de moins (attendu 0.25 à 0.9 de moins)
+  ✓ … gagnée le bâton vers l'arrière, elle va à ton défenseur  1 (attendu 0.8 à 1)
+  ✓ … le bâton vers la bande, à ton ailier de ce côté  1 (attendu 0.7 à 1)
+  ✓ … serrée, la rondelle reste libre au point : une petite bataille  0.144 (attendu 0.03 à 0.3)
+  ✓ … le Jeu du centre pèse : un 18 bat un 4  0.83 (attendu 0.6 à 0.9)
+  ✓ … et l'IA joue la même mise en jeu : elle presse le bouton, à son moment  60 appuis sur 60 mises en jeu
+  ✓ une passe des siens en route : le coéquipier près du chemin ne fonce pas sur la rondelle, il prend son poste  0.95 de son bâton vers le couloir de la passe
+  ✓ la rondelle sortie de leur zone : l'avant qui y traîne en ressort, pour ne pas être hors-jeu  -0.93 vers sa bleue
+  ✓ … le porteur qui la reprend à la bleue, un coéquipier dedans, ressort avec elle au lieu d'y rentrer  -0.50 vers sa bleue
+  ✓ cinq patineurs par club sur la glace au coup d'envoi, et un gardien chacun  5 et 5
+  ✓ la même graine rejoue le même match, IA comprise  1jtg3s3 · 1–2
+  ✓ un match nul va en prolongation, puis aux tirs de barrage, et finit avec un vainqueur  2–0, ronde 22, 22+21 essais
+  ✓ le hors-jeu se siffle quand un attaquant précède la rondelle dans la zone  horsjeu
+  ✓ … et la mise en jeu suivante est au point de la zone neutre  (5.98, -6.71)
+  ✓ le dégagement refusé se siffle quand la rondelle lancée de sa moitié passe la ligne de but  echec echec echec echec degagement remise
+  ✓ … et la mise en jeu revient dans la zone des fautifs  (-16.55, 6.71)
+  ✓ une charge par-derrière sur un joueur sans la rondelle est une punition  obstruction
+  ✓ … le puni est au cachot et son club joue à quatre  4 B sur la glace, 1 puni(s), 2 min
+  ✓ … la mise en jeu est dans la zone des fautifs  (16.6, 6.7)
+  ✓ … et un but en avantage numérique le libère  but liberation
+  ✓ la punition à retardement : le sifflet attend tant que l'équipe lésée a la rondelle  obstruction, en attente
+  ✓ … et tombe dès que les fautifs touchent la rondelle (JP : *pénalité à retardement brisée*)  1 puni(s), punition, horsjeuDiffere
+  ✓ le hors-jeu différé : lancée dans la zone avec un attaquant dedans, le bras se lève et le jeu continue  horsjeuDiffere
+  ✓ … il tombe quand les attaquants ressortent de la zone  horsjeuLeve bande echec echec tir
+  ✓ … et siffle si un attaquant la touche dans la zone pendant ce temps  horsjeuDiffere horsjeu
+  ✓ la rondelle en l'air retombe sous la gravité et finit au sol  z 0
+  ✓ … après un rebond qui rend ce que le sol dit  0.115 m (depuis 1 m) (attendu 0.098 à 0.129 m (depuis 1 m))
+  ✓ un tir par-dessus la barre horizontale n'est pas un but  bande
+  ✓ … le même tir à 60 cm du sol en est un  but
+  ✓ … et juste à la barre, elle sonne et revient  poteau
+  ✓ une passe dont la ligne est barrée se soulève  vers A:101, soulevée true
+  ✓ … et monte assez pour passer un bâton  0.353 m (attendu 0.3 à 1.2 m)
+  ✓ la passe va au coéquipier que le bâton pointe, même couvert, pas au libre à 35°  vers le pointé
+  ✓ le duel de la passe : un grand passeur (Jeu 20) traverse presque toujours un défenseur faible (Défense 4) planté sur la ligne  52 passes rendues sur 60 (10 % de coupe au dé)
+  ✓ … à cotes égales (10 contre 10), une fois sur deux  32 rendues sur 60 (50 %)
+  ✓ … un grand défenseur (Défense 20) coupe presque toujours un passeur faible (Jeu 4)  6 rendues sur 60 (90 %)
+  ✓ … et une passe qui a gagné son duel arrive au coéquipier visé  84 duels gagnés, 84 rendues
+  ✓ une passe morte sur la glace n'est plus une passe : l'adversaire qui patine dessus la prend  40 ramassées sur 40
+  ✓ la réception qui sautille : lente, jamais ; vive, plus souvent pressé, et chez qui a peu de Jeu  25 % seul, 45 % pressé ; Jeu 4 37 %, Jeu 18 9 %
+  ✓ à la passe, tu joues le receveur, et le bouton de la passe encore tenu ne te le reprend pas  le receveur
+  ✓ … son tir tenu pendant que la passe arrive ne harponne pas : il part sur réception, d'un côté comme de l'autre (le revers aussi)  tourné d'un côté, du coup droit ; de l'autre, du revers
+  ✓ à reculons, on va vers l'arrière le cap tenu devant  vx -8.8 m/s, cap 0.00 rad
+  ✓ … moins vite qu'en avant  0.771 (attendu 0.68 à 0.82)
+  ✓ couper sec coûte de la vitesse  36 km/h tout droit, 33 km/h en coupant
+  ✓ plus de turbo : le bouton tenu ne va pas plus vite que la pointe  40.5 et 40.5 km/h
+  ✓ un but porte sa passe décisive : le dernier coéquipier à avoir touché la rondelle  A:101, aides A:100
+  ✓ … et chacun la compte dans ses stats  1 B, 1 A
+  ✓ la fin du match nomme trois étoiles, à leur note  AAA G 6.8 · AAA AD0 4.0 · AAA D11 3.3
+  ✓ le gardien retiré, un sixième attaquant saute sur la glace  6 B sur la glace
+  ✓ … et un tir vers le filet désert entre  but
+  ✓ … remis en plein jeu, il attend qu'un patineur sorte par la porte du banc : jamais six patineurs et lui  6 B, le filet désert
+  ✓ … à l'arrêt de jeu, le gardien remis revient dans son filet  5 B
+  ✓ un harpon raté par-derrière sur une échappée vaut un tir de punition  à la graine 33
+  ✓ … joué seul devant le gardien, comme une ronde  ronde punition, 1 A sur la glace
+  ✓ … puis le match reprend  5 A sur 5 permis (une punition après la reprise en ôte un ; 20 déc. 2026), ronde finie
+  ✓ en séries, la prolongation se joue à cinq, une période entière, sans tirs de barrage  0–0, P4, 8.0 s, 5 sur la glace
+  ✓ à deux joueurs, chacun contrôle un patineur de son club  A:101 et B:201
+  ✓ la difficulté pèse sur le club de l'IA seulement  B ×1.07, A ×1.00
+  ✓ une collision de course, par-derrière mais sans le bouton, n'est pas une punition  echec echec
+  ✓ le sommaire compte la mise en échec qui touche sans renverser, et celle qui renverse, une fois chacune, au club et au joueur  touche : 1 (0 renversé) ; renverse : 1 (1)
+  ✓ … pas celle qui a mordu sur la feinte, ni la collision de course  mordue 0, course 0
+  ✓ le sommaire compte la rondelle volée au harpon, au club et au joueur  1 pour A, 1 au joueur, en 1 essais
+  ✓ ta passe partie, tu tiens celui qu'elle vise, et le bouton encore tenu ne te le reprend pas  1 changement(s), 1 changement(s)
+  ✓ … et le tir que tu tiens pendant qu'elle roule part sur réception, de son coup droit  sur réception, sur réception
+  ✓ le bouton du changement tenu 0,2 s change de joueur une seule fois  1 changement(s)
+  ✓ en défense, à peu près aussi bien placé qu'un autre, le jeu te laisse ton joueur  0 changement(s)
+  ✓ … et à 16 m du porteur, 3 s sans toucher à rien, il te laisse ton joueur : il ne change que sur passe ou bouton (comme NHL 94 en manuel)  0 changement(s)
+  ✓ le porteur lancé vers ton filet : le premier arrivé est celui qui l'attend à 7 m devant, pas celui qu'il vient de semer à 2 m dans son dos (3 s d'horizon)  A:101
+  ✓ … arrêté, c'est le plus proche  A:100
+  ✓ le bras levé, un attaquant dans la zone ne prend pas la rondelle qui passe à sa lame s'il ne la vise pas  horsjeuDiffere
+  ✓ … et la prend s'il la vise : le sifflet  horsjeuDiffere prise horsjeu
+  ✓ la rondelle hors de la zone, un coéquipier dedans : la lame encore dans la zone ne la ramène pas  rien
+  ✓ … personne dedans, la même lame la prend  prise
+  ✓ … et l'IA, le bras levé, attend dehors hors de portée de la rondelle (elle « tague » la bleue)  3.083 m de la bleue (attendu 2.9 à 6 m de la bleue)
+  ✓ … sans toucher la rondelle  rien
+  ✓ de la zone neutre, le tir part où pointe le bâton : le lancer au fond, pas un tir au but  0.48 rad (le bâton à 0,45)
+  ✓ … de la zone, le même bâton, le tir va au filet  -0.10 rad
+  ✓ une passe visée à un coéquipier ne s'arrête pas sur la lame d'un troisième qui croise sa route  le joueur visé la prend
+  ✓ la sortie de zone : le défenseur libre derrière son filet attend que les siens se placent  il passe après 1.18 s
+  ✓ … puis passe à un avant, qui la reçoit  AD à (-12.3, 10.2)
+  ✓ … pressé dans son coin, personne d'ouvert : il la dégage le long de la bande, vers son ailier couvert  une passe, -0.67 rad (l'ailier à -0.18)
+  ✓ le lancer au fond : la bleue bouchée, le porteur la lance dans le coin, pas au filet  72 km/h, au fond
+  ✓ … et les siens courent après, sans hors-jeu  3 avant(s) dans la zone après 3 s
+  ✓ le cycle : au coin et pressé, il remonte la rondelle le long de la bande au coéquipier en haut  une passe, -2.99 rad (le coéquipier à -2.99)
+  ✓ l'écran : le même tir, du même point, à la même vitesse, est arrêté plus souvent sans écran qu'avec  77 % d'arrêts sans écran (56 sur 73), 56 % avec (41 sur 73), le gardien 120 ms plus lent à voir
+  ✓ la déviation : un tir qui frappe une lame devant le filet change de route  0.000 rad sans bâton, 0.524 rad après la lame
+  ✓ l'IA envoie un avant au filet, sur la ligne de la rondelle au gardien : l'écran  AD à 1.8 m devant le gardien, 0.17 m de la ligne (le poste : 1.9 m)
+  · 10 matchs de l'IA contre l'IA (3 × 2 min)  4.5 buts, 61 tirs (34 % masqués), 18 lancers au fond par match
+  ✓ le hors-jeu des mêlées : au plus deux par match de 6 min (4,3 à 5,9 avant)  0.3 par match (attendu 0 à 2 par match)
+  ✓ … et la passe réussit plus souvent (64 % au lot 2 ; JP, 16 déc. 2026, sur carte : *passe plus sûre*)  0.885 (attendu 0.7 à 0.94)
+  ✓ la sortie de zone réussie : la rondelle sortie et reprise dehors (13 à 15 % avant)  0.45 (attendu 0.17 à 0.6)
+  ✓ en zone offensive, un joueur dans l'enclave (19 à 25 % du temps au lot 2)  0.207 (attendu 0.19 à 0.8)
+  ✓ … et des buts, mais pas une pluie (5 par match au plus, environ)  4.5 par match (attendu 2 à 7 par match)
+  ✓ les punitions, au rythme de la LNH : ≈ 0,6 par club et par 6 min de jeu, donc vers 0,6 à 0,9 par match (1,9 après le lot 4)  0.5 par match (attendu 0 à 1.5 par match)
+  ✓ les tirs au but se comptent comme la LNH : pour chaque club, tirs = arrêts du gardien adverse + buts (2 tirs pour 1 but et 0 arrêt avant le lot 5)  20 clubs, 33 tirs au but par match (61 tentés de la zone)
+  · … le gardien joue la rondelle derrière son filet (le lot 5)  0 fois en 10 matchs
+  · … le tir instantané  110 en 10 matchs (18 % des tirs)
+  · … la passe par la bande, voulue  31 en 10 matchs
+  · … le plongeon du gardien  29 en 10 matchs
+  · … se jeter devant un tir  55 plongeons, 119 tirs bloqués en 10 matchs
+  · … le double-échec et la rudesse après le sifflet  0 et 1 en 10 matchs
+  · … la rondelle poussée du patin  18 en 10 matchs
+  · … le contournement du filet, la lame au poteau  3 tirs en 10 matchs
+  ✓ … l'IA ne fonce pas dans le gardien : les buts refusés pour obstruction restent rares (la LNH : un sur dix matchs, environ)  0 par match (9 contacts dans l'enclave en 10 matchs) (attendu 0 à 0.35 par match (9 contacts dans l'enclave en 10 matchs))
+  ✓ … et l'IA soulève le bâton du porteur, collée à lui  42.2 par match (attendu 5 à 60 par match)
+  · … les bagarres (des clubs inventés, des défenseurs de Robustesse 14 : rares)  0 en 10 matchs
+  · … les gestes du lot 3  5 % des tirs du revers, 106 changements à la volée par match
+  ✗ le cycle vit : la rondelle remontée du coin le long de la bande (1,0 à 1,4 par match avant)  1 par match (attendu 1.5 à 12 par match)
+  ✓ … et jamais un patineur de trop sur la glace (le gardien remis revenait avec six)  0 images
+  ✓ protéger la rondelle : lent, un adversaire collé, le porteur passe sa lame de l'autre côté de son corps, de lui-même  60 fois sur 60 il protège, la lame à 0.75 m de l'autre côté
+  ✓ … et le harpon qui doit passer par son corps réussit moins (le dos tourné au poursuivant) que de face  3 harpons réussis sur 60 dans son dos, 27 sur 60 de face (× 0.3)
+  ✓ le petit harpon : sans bouton, le porteur adverse qui passe devant toi, ton bâton y va de lui-même, une fois aux deux secondes  300 passages sur 300 tentés, 0 plus d'une fois en 1,5 s
+  ✓ … il prend la rondelle moins que le bouton : la part de ce que le bouton réussit sur le même passage  0.158 (23 contre 146 sur 300) (attendu 0.09 à 0.21 (23 contre 146 sur 300))
+  ✓ … sans te figer, sans te ralentir, sans prendre le repos du bouton, et ton bouton passe devant lui  0 figés, 0 ralentis, 0 reposes pris, 0 petits harpons à l'image du bouton
+  ✓ … jamais de faute : par-derrière, sur un porteur lancé, ni trébuchement ni punition  0 chutes ou punitions sur 300 par-derrière
+  ✓ … et le porteur qui feinte le fait rater, sans te figer  300 ratés sur 300 feintés
+  ✓ … en match, ses rondelles volées comptent au sommaire, avec celles du bouton, et à part  3 réussis en 37 essais ; au sommaire 3, à part 3
+  ✓ … seul le joueur que tient un humain en a un : l'autre, même dans tes entrées, jamais  0 sur 40
+  ✓ l'IA protège dans le coin : pressée, sans passe, elle file lentement, dos au poursuivant, la lame cachée  le bâton à 0.30, loin de lui, au plus 12 km/h pressée, elle protège 31 images sur 31
+  ✓ la feinte déporte le porteur d'un pas de côté, la rondelle avec lui  1 m (attendu 0.8 à 1.2 m)
+  ✓ … et il la porte encore  portée
+  ✓ la feinte (Y) déporte la lame d'un mètre, un instant  1.00 m en 0,15 s (1 m, 0.3 s)
+  ✓ … un harpon lancé pendant la feinte rate : un défenseur faible (Défense 6) mord toujours  la feinte passe 60 fois sur 60 (60 ont mordu)
+  ✓ … un défenseur fort (Défense 18) mord tout autant : ce que l'autre fait décide, plus de dé  la feinte passe 60 fois sur 60, il reste planté 60 fois (0.35 s)
+  ✓ … le défenseur qui attend la fin de la feinte n'est pas pris : son harpon se joue comme sans elle  47 harpons réussis sur 60 après la feinte, 42 sans feinte ; 0 ont mordu
+  ✓ … un harpon déjà en cours quand la feinte part : celui qui s'est commis reste planté  planté 0.33 s
+  ✓ … une mise en échec lancée pendant la feinte ne le renverse pas (sans elle, il tombe)  sans la feinte, il tombe ; avec, il reste debout (le chargeur a mordu)
+  ✓ … et l'IA feinte parfois devant un défenseur seul  4 décisions sur 60
+  ✓ le style d'un vrai club se lit dans ses vraies stats : qui lance (l'échec avant), qui frappe, qui tient sa zone (la défensive, ou la trappe s'il lance peu)  LAN : tirs +25 %, echecAvant (lance) ; FRA : mises en échec +24 % (frappe) ; TIE : tirs contre -11 %, defensive (tient sa zone) ; TRA : trappe ; MOY : equilibree
+  ✓ … le porteur d'un club qui lance tire de plus loin  à 11,2 m du filet : le club qui lance tire, le club ordinaire ne tire pas
+  ✓ … l'IA s'élance parfois trop tôt, comme un humain (son erreur tirée une fois par élan)  39 fois sur 40 à 2 m
+  ✓ … et le chasseur d'un club qui frappe s'élance de plus loin  à 2 m, de face : le club qui frappe s'élance, le club ordinaire s'élance
+  ✓ l'avantage numérique : le tir de la pointe à travers l'écran  sur 40 décisions, à 12,5 m : 18 tirs en avantage avec l'écran, 0 sans écran, 0 à forces égales
+  ✓ … le désavantage : de sa zone, le porteur la dégage au fond  en désavantage, il la dégage ; à forces égales, il la garde
+  ✓ … et sans la rondelle, pas d'échec avant : on attend en deçà de sa bleue  le plus avancé des siens après 3,5 s : à -8.9 m à quatre, à 12.7 m à cinq (la bleue à 7.5 m)
+  ✓ la main du joueur : le filet sur sa gauche, un droitier tire du coup droit, un gaucher du revers  0 revers sur 60 pour le droitier, 60 sur 60 pour le gaucher
+  ✓ … et le tir du revers part moins fort et moins précis  59 km/h du coup droit, 48 du revers ; un écart de 0.7° contre 0.9°
+  ✓ la passe laissée : A, le bâton vers l'arrière, la rondelle reste derrière toi au coéquipier qui suit, qui la prend  laissée, prise par celui qui suit
+  ✓ … personne ne te suit : c'est une passe, pas une rondelle laissée  une passe
+  ✓ choisir son trio : à l'arrêt de jeu, Y, et le trio choisi est celui qui joue, même à 40 jambes  le trio 2 sur la glace : oui
+  ✓ … encore Y pendant la mise en jeu : le trio suivant saute sur la glace, la mise en jeu se replace  le trio 3 : oui
+  ✓ à la mise en jeu, Y tenu 80 ms : un seul trio ; relâché puis repesé, encore un  1, puis 1
+  ✓ à la mise en jeu, Y tenu 400 ms : un seul trio ; relâché puis repesé, encore un  1, puis 1
+  ✓ Y tenu de la mise en jeu jusqu'en jeu : un seul trio, puis rien  1 trio(s), 0 geste(s), 0 image(s) de feinte
+  ✓ … relâché puis repesé en jeu, il change de joueur  changement
+  ✓ la passe tenue quand la rondelle tombe, la mise en jeu perdue : tu gardes ton joueur ; relâchée puis repesée, elle en change  0 changement(s) demandé(s), puis 1
+  ✓ … gagnée : elle va au coéquipier, que tu joues ; relâchée puis repesée, il passe  A, à toi : true, 1 passe(s)
+  ✓ Échec tenu quand ton joueur change : le nouveau ne part pas ; relâché puis repesé, il part  le premier parti, le nouveau non, repesé parti
+  ✓ Tir tenu quand ton joueur change : le nouveau ne part pas ; relâché puis repesé, il part  le premier parti, le nouveau non, repesé parti
+  ✓ … le même joueur garde son action : le tir qui se charge part au relâchement  charge 0.30 s, parti
+  ✓ Échec tenu après le sifflet : une seule punition, et ton nouveau joueur ne s'élance pas à la reprise  1 punition(s), 0 élan(s) de ton joueur
+  ✓ Changer tenu au sifflet : aucun trio choisi ; relâché puis repesé, un seul  0, puis 1
+  ✓ le changement à la volée : la rondelle loin, les avants fatigués filent au banc et un trio frais saute sur la glace  3 changements, les avants : AAA AG1, AAA C1, AAA AD1
+  ✓ … par la porte du banc, pas téléportés : chacun entre à la porte  à 0.02, 0.00, 0.00 m de la porte
+  ✓ … jamais un patineur de trop sur la glace  au plus 5
+  ✓ … et au banc, les jambes du trio qui sort remontent  71, 76, 80 jambes (le banc en rend 6 par seconde)
+  ✓ le gardien remis en jeu : un patineur sort par la porte, et le gardien revient à son filet, jamais un de trop  5 patineurs, le gardien à x -21.5
+  ✓ soulever le bâton : collé au porteur, de côté, X lui lève le bâton (dans son dos, c'est le harpon)  60 fois sur 60 (à 1,5 m de lui au plus), le porteur protégeant 60 fois
+  ✓ … contre un porteur qui protège, il vole la rondelle plus souvent que le harpon  17 rondelles volées sur 60 de côté, 5 harpons réussis sur 60 dans son dos
+  ✓ … sans contact ni punition  0 punition(s)
+  ✓ l'accrochage : un harpon raté par-derrière sur un porteur lancé, au dé  26 sur 372 harpons ratés à 8 m/s (le dé : 10 %), 0 à 3 m/s
+  ✓ le bâton élevé : un harpon raté à travers le corps du porteur, au dé  24 sur 368 (le dé : 8 %)
+  ✓ le cinglage : un harpon raté en fonçant sur le porteur, au dé  25 sur 655 en fonçant (le dé : 2,5 %), 0 arrêté
+  ✓ la bagarre : un gros coup entre deux durs à cuire, les gants tombent et le jeu s'arrête  le duel est allé au bout
+  ✓ … le duel au bouton : toi qui martèles A la gagnes, sans le bouton tu la perds  en martelant, A ; sans, B ({"A":34.9,"B":27} contre {"A":0,"B":25.5})
+  ✓ … cinq minutes chacun au cachot, et les deux clubs restent à cinq  5 et 5 minutes, 5 contre 5 à la mise en jeu
+  ✓ … et sortis du cachot, ils rentrent au banc : jamais un patineur de trop  5 contre 5
+  ✓ … deux joueurs ordinaires (Robustesse 10) ne se battent jamais  0 bagarres en 30 gros coups
+  ✓ la charge par-derrière ne se siffle que sur un dos déjà tourné quand le frappeur s'élance : celui qui se détourne pendant l'élan ne la vaut pas  echec echec echec
+  · les dés des fautes de bâton (le lot 5 : 25, 3,5 et 10 % au lot 4)  l'accrochage 10 %, le cinglage 2,5 %, le bâton élevé 8 %
+  ✓ un tir arrêté est un tir au but, et un arrêt  1 tir, 1 arrêt
+  ✓ … un but aussi  1 tir, 1 but
+  ✓ … mais pas le tir à côté, sur le poteau ou bloqué : tenté, pas au but  à côté 0, poteau 0, bloqué 0 (1 bloc)
+  ✓ les gestes de Sur glace en 5 vues : cases distinctes de 96 pixels avec appui  40 dessins
+  ✓ les gestes de Sur glace en 3 vues : cases distinctes de 96 pixels avec appui  12 dessins
+  ✓ les sprites tiennent le bâton de la bonne main : la lame dessinée est du côté de la lame du moteur  54 sur 54 images où la lame se voit
+  ✓ … et à quelques pixels de la rondelle  2.414 pixels au plus (attendu 0 à 4.5 pixels au plus)
+  ✓ … le droitier a ses poses avec la rondelle, et protéger la sienne  17 poses
+  ✓ le gardien sort jouer la rondelle lente derrière son filet, dans le trapèze : une remise à son défenseur  vers BBB D01, sorti à 1,2 m derrière sa ligne
+  ✓ … puis il revient devant son filet  à 1,1 m devant sa ligne
+  ✓ … personne d'ouvert, il la dégage le long de la bande, vers le haut de la glace  la rondelle prise à (7,9, -11,0)
+  ✓ … hors du trapèze, il ne la joue pas  sorti à -0,2 m
+  ✓ le gardien qui joue la rondelle hors du trapèze : deux minutes, purgées par un patineur  le gardien hors du trapèze, 2 min, 4 B à la mise en jeu
+  ✓ la célébration : après un but, ses coéquipiers se regroupent sur le buteur, les autres non  11,1 → 2,0 m du buteur (B : 36,1 → 36,3 m), 2,5 s
+  ✓ … puis la mise en jeu au centre  remise mej echec prise harpon prise echec
+  ✓ l'obstruction sur le gardien : un attaquant entre dans le gardien dans l'enclave, le but qui suit est refusé  refusé, 0 but
+  ✓ … le sifflet, et le tir ne compte pas au but  refuse, 0 tir
+  ✓ … la mise en jeu au point de la zone neutre, du côté de ce filet  (5.98, 6.71)
+  ✓ … un contact léger : pas de punition  aucune
+  ✓ … poussé dedans par un défenseur, il n'y est pour rien : le but compte  1 but
+  ✓ … le but marqué plus de 1,0 s après le contact compte  compté
+  ✓ … entré à plus de 18 km/h : deux minutes pour obstruction sur le gardien  obstruction sur le gardien
+  ✓ … mais le tireur sur son erre, moins de 1,5 s après son tir, n'est pas puni (le but refusé suffit)  aucune punition
+  ✓ … une mise en échec lancée sur le gardien, même lente, est punie  obstruction sur le gardien
+  ✓ … et juste après son tir aussi (la grâce de l'erre ne vaut pas pour elle)  obstruction sur le gardien
+  ✓ … la mise en échec sur le défenseur à côté du gardien, que son erre porte dans le gardien, ne punit pas (le contact compte : le but qui suivrait est refusé)  le défenseur frappé ; elle vise le défenseur ; contact à 4.5 m/s ; pas de punition
+  ✓ le contournement du filet : la lame à côté du poteau, le gardien à l'autre, le tir la glisse au ras du poteau  au poteau, but
+  ✓ … le gardien qui couvre ce poteau l'arrête  arrêt
+  ✓ … l'IA la glisse aussi, du même bouton  au poteau, but
+  ✓ le double-échec : la charge donnée le bâton levé à deux mains se siffle 50 fois sur 100  0.45 (40 charges) (attendu 0.3 à 0.7 (40 charges))
+  ✓ … la même charge sans le bâton levé : jamais  0 sur 40
+  ✓ … et le manche pèse : le coup 1,3 fois plus lourd  1.25 fois (attendu 1.15 à 1.35 fois)
+  ✓ la rudesse après le sifflet : le bouton d'échec près d'un adversaire le bouscule, deux minutes sur-le-champ  rudesse, 2 min, reculé de 6,5 m
+  ✓ … la mise en jeu, son club à quatre  4 de A sur la glace
+  ✓ … à plus de 1,5 m de tout adversaire, rien  rien
+  ✓ se jeter devant un tir : LB et B le couchent, et son corps bloque le tir bas qui le frôlait debout  debout : passé ; couché : bloqué
+  ✓ … un tir plus haut que 35 cm passe par-dessus  passé
+  ✓ … et il reste au sol : le prix du geste  encore 0,8 s au sol
+  ✓ … l'IA se jette devant le lancer qu'elle voit se charger, du même bouton  1 plongeon(s)
+  ✓ le plongeon du gardien : le tir au coin d'en face, hors de sa glisse, le fait plonger  40 plongeons sur 40
+  ✓ … il en arrête, pas tous (tendu, il en laisse passer 60 %) ; sans le plongeon, moins  12 arrêts sur 40 avec le plongeon, 0 sans
+  ✓ … puis il reste couché 0,7 s, glissant sur son élan sans se replacer  12 couchés, il glisse de 0,1 m au plus
+  ✓ … un tir droit sur lui : pas de plongeon  il reste debout
+  ✓ la passe par la bande : le bâton vers la bande, la rondelle rebondit et trouve le coéquipier derrière l'adversaire  par la bande, reçue
+  ✓ … le bâton pointé droit sur lui, la passe reste directe (et se soulève, la ligne barrée)  soulevée
+  ✓ le tir instantané : X touché d'un coup moins de 0,4 s après la prise part sans armer, plus fort que le poignet  97 km/h, instantané
+  ✓ … le même appui plus tard est un tir du poignet  63 km/h
+  ✓ pousser la rondelle du patin : la passe dans ses patins, Y la ramène sur sa lame et il la prend  dans les patins, poussée, prise
+  ✓ … sans Y, elle frappe ses patins et lui échappe  échappée
+  ✓ … l'IA presse le même Y sur la passe qu'elle distance, et la reprend  poussée, prise
+  ✓ … la passe qui la rattrape, l'IA la prend à la lame sans coup de patin  pas de coup de patin, prise
+  ✓ … le bâton poussé, son patin l'envoie à 22 km/h au coéquipier, qui la prend  poussée, prise par A:100
+  ✓ … poussée du patin dans le filet, le but est refusé  refusé (poussée du patin)
+  ✓ … la même rondelle partie du bâton compte  compté
+  · cent frappés vers le même coin : Tir 20, 10, 4  65 buts (65 dans le tiers visé), 32 sur le gardien, 3 à côté ; 21 buts (21 dans le tiers visé), 63 sur le gardien, 16 à côté ; 9 buts (9 dans le tiers visé), 67 sur le gardien, 21 à côté
+  ✓ la visée : le bâton choisit le coin, la cote Tir décide où la rondelle va — trois tireurs, trois résultats, dans l'ordre  65, 21 et 9 buts sur 100
+  ✓ … un grand tireur la met dans le coin choisi, un mauvais à côté plus souvent  65 sur 65 dans le tiers visé ; à côté : 3 contre 21
+  ✓ la passe : un grand passeur la met sur la lame, un ordinaire un peu à côté — l'écart à l'arrivée suit la cote Jeu  Jeu 20 : 0.25 m (97 sur la lame) ; 10 : 0.60 m (53) ; 4 : 0.85 m (40)
+  ✓ le gardien suit un va-et-vient lent de la rondelle presque en entier (NHL 94, une demi-seconde par côté : 90 à 100 %)  0.87 (attendu 0.8 à 1.05)
+  ✓ … à 1 par seconde, les deux tiers (NHL 94 : 65 %)  0.661 (attendu 0.55 à 0.75)
+  ✓ … à 2 par seconde, moins de la moitié (NHL 94 : 30 à 50 %)  0.405 (attendu 0.3 à 0.5)
+  ✓ … et à 4 par seconde, à peine (NHL 94 : 12 à 30 %) : le côté quitté reste ouvert  0.237 (attendu 0.12 à 0.3)
+  · seul devant le gardien, 100 tirs au coin chaque fois  de face 0 buts ; la rondelle portée de l'autre côté d'abord 60 (de loin 0) ; Arrêts 18 0, Arrêts 8 63 ; le bouton de feinte 48 (18 : 1, 8 : 37)
+  ✓ de face, la rondelle immobile, un gardien placé arrête presque tout  0 buts sur 100 (attendu 0 à 25 buts sur 100)
+  ✓ le bâton le trompe : la rondelle portée d'un côté, il y pousse, ramenée de l'autre, le tir de ce côté : nettement plus de buts  60 contre 0 de face
+  ✓ … de loin, le même jeu ne rapporte presque rien  0 buts sur 100
+  ✓ … et un grand gardien (Arrêts 18) s'y laisse moins prendre qu'un ordinaire (8)  le bâton : 0 contre 63 ; le bouton : 1 contre 37
+  ✓ le bouton de feinte, le grand pas de côté, le trompe aussi, par la même physique (plus d'image figée)  48 contre 0
+  ✓ foncer au filet avec la rondelle sans tirer ne marque pas : elle s'arrête dans ses jambières, il la couvre (145 sur 200 avant le 20 déc. 2026)  0 buts sur 200 ; 148 fois dans ses jambières
+  ✓ la transversale et le tir sur réception le prennent à contre-pied : nettement plus de buts que le même tir sans passe (NHL 94 : 3 sur 30 contre 0 sur 10)  58 contre 0 sur 100
+  ✓ … moins contre un grand gardien (Arrêts 18) que contre un ordinaire (8)  34 contre 70
+  ✓ au sol, il couvre le bas, pas le haut : le tir haut à côté de sa tête passe, le bas non  au sol : 20 hauts, 0 bas ; debout : 0 hauts, sur 100
+  ✓ la mise en échec de face sur un porteur lancé, le bouton pressé juste avant le contact : il tombe et perd la rondelle  contact, renversé
+  ✓ … pressée trop tôt (le contact 300 ms après, au-delà des 150 premières de l'élan) : une poussée, il reste debout  contact, debout
+  ✓ … un léger qui arrive doucement sur un lourd et robuste ne le renverse pas, même chronométrée  contact, debout
+  ✓ … et contre la bande, la même charge, trop douce au centre, renverse  au centre debout, contre la bande renversé
+  ✓ … le renversé reste au sol deux secondes (NHL 94 : 2,3 à 2,5 s ; 1,4 s avant le 19 déc. 2026)  2 s (attendu 1.8 à 2.2 s)
+  ✓ l'écran épuré : à la mise en jeu, le tableau déployé et les invites  {"jeu":false,"replie":false,"invites":true,"kmh":false}
+  ✓ . en jeu, le tableau replié (pointage, horloge, punitions), et en match jamais les km/h  {"tot":{"jeu":true,"replie":true,"invites":true,"kmh":false},"tard":{"jeu":true,"replie":true,"invites":false,"kmh":false}}
+  ✓ . les invites, les 8 premières secondes de jeu, puis plus en jeu  {"tot":{"jeu":true,"replie":true,"invites":true,"kmh":false},"tard":{"jeu":true,"replie":true,"invites":false,"kmh":false}}
+  ✓ . au sifflet, le tableau se déploie et les invites reviennent  {"jeu":false,"replie":false,"invites":true,"kmh":false}
+  ✓ . à l'entraînement, tout reste : les km/h (c'est là qu'on mesure) et les invites  {"jeu":false,"replie":false,"invites":true,"kmh":true}
+  ✓ la mise en échec visée là où on voit l'adversaire qui file : sans l'aide elle le manque, avec elle elle le touche  sans l'aide manque, avec touche
+  ✓ … mais l'élan qui part à 60° de lui ne se courbe pas jusqu'à lui : l'échec n'est jamais automatique  manque
+  ✓ le badge d'un vrai joueur entre au patineur du match (son nom l'affiche à la prise) ; sans badge, rien  🎯 · null
+  ✓ au doigt, un virage de 90° à la pointe glisse moins loin qu'à la manette (la relance), et repart  glisse 1,8 m au doigt, 2,7 m à la manette
+  ✓ … et le bâton à l'envers s'arrête un peu plus court au doigt, jamais sec (au moins les trois quarts du temps et 70 % de la distance de la manette ; 0,6 s au moins avant le 23 déc. 2026, l'arrêt de NHL 94)  0,5 s et 2,2 m au doigt, 0,6 s et 2,9 m à la manette
+  ✓ le filet est plus large que le gardien dessiné, il se voit autour de lui  filet 2,7 m, gardien 1,9 m
+  ✓ … et le gardien couvre ce qu'il dessine : entre sa garde et son papillon (JP, 20 déc. 2026 : *large comme avant*)  2,1 m couverts, 1,9 m en garde, 2,2 m en papillon
+  ✓ à cote égale, le léger file plus vite que le lourd, d'au moins 6 % (le lourd, plus dur à renverser)  38.7 km/h à 170 lb, 35.6 à 230
+  ✓ … le trait Vitesse ajoute 10 % à la pointe, et le tir ne change pas  41.6 km/h contre 37.8
+  ✓ un joueur neuf joue des périodes de 2 min, le moteur aussi par défaut  l'affiche 120 s, le moteur 120 s
+  ✓ … une affiche gardée d'avant la bascule (5 min) passe une fois à 2 min, et le retient  120 s, drapeau true
+  ✓ … et un réglage remonté après la bascule reste celui du joueur  180 s
+  ✓ une mineure dure sa part de la période (moins qu'une période), la majeure 5/2 de plus  24 s à 2 min, 12 s à 1 min, la majeure 60 s
+  ✓ les règles de la glace se lisent du code  29 lignes
+  ✓ … et disent les constantes  la masse, la réaction, le poids, la punition, les trous, le retrait
+  ✓ en avantage, l'écart de la passe et du lancer se divise par son Avantage ; en désavantage, sa Défense et ce qu'il couvre (la portée de son bâton, la largeur de son corps) se multiplient par son Désavantage ; à forces égales, tout revient  lancer ×0.870, passe ×0.870 ; Défense ×1.150, couverture ×1.150 (en avantage ×1) ; revenus
+
+  1 vérification en échec.

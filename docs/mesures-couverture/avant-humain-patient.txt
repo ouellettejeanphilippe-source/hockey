@@ -1,0 +1,24 @@
+
+le joueur simulé (patient) et ses coéquipiers · 24 matchs
+  dans sa zone    2+ à 4 m 29,7 % · 3+ 10,7 % · adversaires oubliés 87,1 %
+  zone neutre     2+ à 4 m 18,7 % · 3+ 3,1 % · adversaires oubliés 89,3 %
+  dans leur zone  2+ à 4 m 20,2 % · 3+ 1,4 % · adversaires oubliés 73,5 %
+  l'homme à 12 m de son filet, laissé seul 48,2 %
+  en attaque      démarqués 23,2 %
+  passes chez eux, ligne ouverte : 25,38 par match · reçues 81,4 % · bâton 10,8 % · corps 0,5 % · manquées 7,2 % · hors-jeu 0,0 %
+  passes chez eux, à travers : 1,63 par match · reçues 76,9 % · bâton 15,4 % · corps 0,0 % · manquées 7,7 % · hors-jeu 0,0 %
+  … du joueur simulé, ligne ouverte : 25,38 par match · reçues 81,4 % · bâton 10,8 % · corps 0,5 % · manquées 7,2 % · hors-jeu 0,0 %
+  … du joueur simulé, à travers : 1,63 par match · reçues 76,9 % · bâton 15,4 % · corps 0,0 % · manquées 7,7 % · hors-jeu 0,0 %
+  buts 1,50 · tirs tentés 14,46 · de l'enclave 6,96 · demi-tours par joueur et par minute 10,0
+
+l'IA en face · 24 matchs
+  dans sa zone    2+ à 4 m 27,0 % · 3+ 9,0 % · adversaires oubliés 87,8 %
+  zone neutre     2+ à 4 m 9,3 % · 3+ 1,2 % · adversaires oubliés 89,7 %
+  dans leur zone  2+ à 4 m 19,0 % · 3+ 4,9 % · adversaires oubliés 77,2 %
+  l'homme à 12 m de son filet, laissé seul 47,8 %
+  en attaque      démarqués 26,3 %
+  passes chez eux, ligne ouverte : 6,54 par match · reçues 87,3 % · bâton 4,5 % · corps 0,0 % · manquées 8,3 % · hors-jeu 0,0 %
+  passes chez eux, à travers : 2,46 par match · reçues 71,2 % · bâton 18,6 % · corps 0,0 % · manquées 10,2 % · hors-jeu 0,0 %
+  buts 1,83 · tirs tentés 36,83 · de l'enclave 24,88 · demi-tours par joueur et par minute 10,9
+
+96 s
