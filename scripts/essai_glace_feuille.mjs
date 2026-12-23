@@ -49,6 +49,9 @@ await p.waitForSelector('.sg-accueil', { timeout: 30000 });
 await p.waitForTimeout(300);
 for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
 await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
+// au tout premier match d'un profil neuf, « Ton premier match » offre d'abord les leçons (js/sur-glace.js `pasDuPremier`) : on joue
+await p.waitForSelector('[data-sg="jouer-premier"], .sg-canvas', { timeout: 30000 });
+await p.evaluate(() => { const j = document.querySelector('[data-sg="jouer-premier"]'); if (j) j.click(); });
 await p.waitForSelector('.sg-canvas', { timeout: 30000 });
 // les partants, puis quelques secondes de jeu : les patineurs se dessinent avec leur bâton
 for (let i = 0; i < 16; i++) { await p.waitForTimeout(500); await p.evaluate(() => { const r = document.querySelector('.sg-rideau:not([hidden]) [data-rideau]'); if (r) r.click(); }); }

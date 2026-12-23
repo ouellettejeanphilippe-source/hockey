@@ -44,6 +44,7 @@ import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-g
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration } from './util.js';
 import { VERSION } from './version.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';
+import { LECONS, CERCLE_LECON, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon, dejaJoueDe } from './glace-lecons.js';
 import { franchiseDuCode, codeDeFranchise } from './franchises.js';
 import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
 
@@ -66,7 +67,7 @@ const COULEURS = {
   ligne: '#d0021b', bande: '#2b2f3a', noir: '#0a0b0e', reflet: '#5d6270',
   toi: '#f47b20', plot: '#8d939f', blanc: '#f4f4f4', encreBlanc: '#111', contour: '#1b1d24', ombre: 'rgba(0,0,0,0.25)',
   baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230', rondelle: '#111', trace: 'rgba(20,20,20,0.35)',
-  lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d',
+  lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d', vert: '#46c882',
   trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#5f3f1a', ombreSprite: 'rgba(8,20,48,0.26)',
   colonne: '#0b0d12',   // la colonne des boutons à la télé, hors de la glace
   radarFond: 'rgba(10,11,14,0.75)', radarGlace: 'rgba(232,238,243,0.9)', doigt: 'rgba(255,255,255,0.08)', doigtTrait: 'rgba(255,255,255,0.35)', doigtPlein: 'rgba(255,255,255,0.6)',
@@ -223,6 +224,8 @@ const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux'
 export function lireLeMatch() {
   try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return g && g.version === VERSION && g.etat ? g : null; } catch { return null; }
 }
+/* Un match gardé, de cette version ou d'une autre (alors il ne se reprend pas, mais il dit qu'on a déjà joué). */
+function unMatchGarde() { try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return !!(g && g.etat); } catch { return false; } }
 export function effacerLeMatch() { try { localStorage.removeItem(CLE_MATCH); } catch { /* rien à effacer */ } }
 export function garderLeMatch(e, reglages, comptes = null) {
   if (!e || !e.match || e.match.fini) return;
@@ -244,7 +247,7 @@ export function ouvrirSurGlace(ctx) {
   document.body.appendChild(el);
   document.body.classList.add('sur-glace');
   el.addEventListener('keydown', surToucheDuMenu);
-  choix = choixDeLAffiche(lire(), ctx.saisons);
+  choix = choixDeLAffiche(lire(), ctx.saisons, unMatchGarde());
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
   // Sans réseau, une saison qui ne vient pas (la revue du 21 déc. 2026 : l'écran restait noir) : Sur glace se retire sans
   // rien rappeler, et l'échec remonte à `ouvrirLeMode` (js/game.js), qui dit le réseau et offre « Réessayer » et « Menu ».
@@ -256,7 +259,7 @@ export function ouvrirSurGlace(ctx) {
 /* L'affiche telle que le joueur l'a laissée ; ce qu'il n'a jamais réglé prend le défaut (les périodes : `MATCH.periode`, 2 min).
    LA BASCULE À 2 MIN, UNE FOIS (JP, 19 déc. 2026, sur carte : « Oui, une fois ») : une affiche gardée avant (sans `deuxMinutes`)
    repart à `MATCH.periode`, quelle que soit la durée qu'elle avait ; le drapeau gardé ensuite, la durée qu'il remonte reste la sienne. */
-export function choixDeLAffiche(memo, saisons) {
+export function choixDeLAffiche(memo, saisons, matchGarde = false) {
   const m = memo || {};
   const valide = x => x && saisons.includes(x.saison) && typeof x.club === 'string';
   return {
@@ -272,9 +275,13 @@ export function choixDeLAffiche(memo, saisons) {
     domicile: m.domicile === 'eux' ? 'eux' : 'toi',
     // LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js) : debout et couché ; abîmée, la disposition d'origine
     boutons: { debout: lireDisposition(m.boutons && m.boutons.debout), couche: lireDisposition(m.boutons && m.boutons.couche) },
+    // LES LEÇONS (JP, 21 déc. 2026) : celles déjà réussies ; `dejaJoue` : le premier match est passé (une affiche gardée d'avant
+    // les leçons dit qu'on est déjà venu : on ne lui offre pas les leçons comme à un nouveau)
+    lecons: Object.fromEntries(LECONS.map(({ cle }) => [cle, !!(m.lecons && m.lecons[cle])])),
+    dejaJoue: dejaJoueDe(m, matchGarde),
     // LES VERROUS DU DÉ (JP, 21 déc. 2026 : *pouvoir bloquer année, club, décennie*), par club ; « même année » pour les deux
     verrous: Object.fromEntries(['A', 'B'].map(k => [k, Object.fromEntries(VERROUS.map(([v]) => [v, !!(m.verrous && m.verrous[k] && m.verrous[k][v])]))])),
-    memeAnnee: !!m.memeAnnee,   // toi à domicile, d'office (JP, 21 déc. 2026)
+    memeAnnee: !!m.memeAnnee,
     // LA CAMÉRA (V39 ; JP, 20 déc. 2026) : La 94 par défaut ; « vers le haut », éteint
     camera: CAMERAS[m.camera] ? m.camera : CAMERA_DEFAUT, versLeHaut: !!m.versLeHaut,
   };
@@ -293,7 +300,7 @@ function arreterLaBoucle() {
   window.removeEventListener('keydown', surTouche, true);
   window.removeEventListener('keyup', surTouche, true);
   window.removeEventListener('resize', mesurer);
-  canvas = null; cx = null; etat = null; arbitreVisuel = arbitreReprise = bancsReprise = null; pause = false; gel = 0; secousse = null;
+  canvas = null; cx = null; etat = null; arbitreVisuel = arbitreReprise = bancsReprise = null; pause = false; gel = 0; secousse = null; lecon = null;
   images = []; reprise = null; rideau = null;
   couperLaGlace();
   touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };
@@ -472,7 +479,7 @@ async function accueil() {
   if (!el) return;
   const cotes = { A: await alignementDuCote('A'), B: await alignementDuCote('B') };
   if (!el) return;
-  const corps = pas === 'trios' ? pasDesTrios(cotes) : pas === 'match' ? pasDuMatch() : await pasDesClubs(cotes);
+  const corps = pas === 'trios' ? pasDesTrios(cotes) : pas === 'match' ? pasDuMatch() : pas === 'lecons' ? pasDesLecons() : pas === 'premier' ? pasDuPremier() : pas === 'lecon-fin' ? pasDeLaFin() : await pasDesClubs(cotes);
   if (!el || etat) return;
   const i = PAS.indexOf(pas);
   const focus = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
@@ -482,7 +489,7 @@ async function accueil() {
     <header class="sg-tete">
       ${ficheTrios ? '<button type="button" class="sg-btn" data-sg="fiche-fermer" aria-label="Fermer la fiche" data-focus="recule">‹</button>' : `<button type="button" class="sg-btn" data-sg="${i ? 'recule' : 'fermer'}" aria-label="${i ? 'Le pas d\'avant' : 'Retour au menu'}" data-focus="recule">${i ? '‹' : '✕'}</button>`}
       ${pas === 'clubs' ? '<button type="button" class="btn small sg-entrainement" data-sg="entrainement" data-focus="entrainement">Entraînement</button>' : ''}
-      <ol class="sg-pas" aria-label="L'avant-match">${PAS.map(p => `<li${p === pas ? ' aria-current="step"' : ''}>${MOTS_DES_PAS[p]}</li>`).join('')}</ol>
+      <ol class="sg-pas" aria-label="L'avant-match"${PAS.includes(pas) ? '' : ' hidden'}>${PAS.map(p => `<li${p === pas ? ' aria-current="step"' : ''}>${MOTS_DES_PAS[p]}</li>`).join('')}</ol>
     </header>
     <div class="sg-milieu">${corps}</div>
     <div class="sg-bas-menu">${basDuPas()}</div>
@@ -494,6 +501,11 @@ async function accueil() {
   lireLeMenu();
 }
 function basDuPas() {
+  if (pas === 'lecons') return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Clubs</button><button type="button" class="btn go" data-sg="lecon" data-v="0" data-serie="1" data-focus="avance">Les cinq ›</button>';
+  if (pas === 'premier') return '<button type="button" class="btn" data-sg="jouer-premier" data-focus="jouer">Jouer</button><button type="button" class="btn go" data-sg="lecon" data-v="0" data-serie="1" data-focus="avance">Apprendre d\'abord</button>';
+  if (pas === 'lecon-fin') return finDeLecon && finDeLecon.toutes
+    ? '<button type="button" class="btn" data-sg="lecons" data-focus="recule-bas">Les leçons</button><button type="button" class="btn go" data-sg="match" data-focus="avance">Jouer le match</button>'
+    : `<button type="button" class="btn" data-sg="lecons" data-focus="recule-bas">Les leçons</button>${finDeLecon && finDeLecon.i + 1 < LECONS.length ? `<button type="button" class="btn" data-sg="lecon" data-v="${finDeLecon.i + 1}" data-serie="${finDeLecon.serie ? 1 : ''}" data-focus="suivante">La suivante</button>` : ''}<button type="button" class="btn go" data-sg="lecon" data-v="${finDeLecon ? finDeLecon.i : 0}" data-serie="${finDeLecon && finDeLecon.serie ? 1 : ''}" data-focus="avance">Encore</button>`;
   const garde = pas === 'clubs' ? lireLeMatch() : null;
   if (pas === 'clubs') return `${garde ? `<button type="button" class="btn sg-reprendre" data-sg="reprendre" data-focus="reprendre"><b>▶ Reprendre</b><small>${esc(motDuMatch(garde.resume))}</small></button>` : ''}
     <button type="button" class="btn go" data-sg="avance" data-focus="avance">Les trios ›</button>`;
@@ -502,6 +514,29 @@ function basDuPas() {
   const efface = avertirLeGarde && lireLeMatch();
   if (efface) return `<p class="sg-avertir" role="alert">La mise au jeu efface ton match gardé : <b>${esc(motDuMatch(efface.resume))}</b>.</p><button type="button" class="btn" data-sg="garder" data-focus="recule-bas">Le garder</button><button type="button" class="btn go" data-sg="match" data-v="efface" data-focus="avance">Effacer et jouer</button>`;
   return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Trios</button><button type="button" class="btn go" data-sg="match" data-focus="avance">Mise au jeu</button>';
+}
+/*
+ * L'ENTRAÎNEMENT, CINQ LEÇONS (JP, 21 déc. 2026 : *leçons à l'entraînement + rappel* ; js/glace-lecons.js). La liste : chaque
+ * leçon, ce qui la réussit, un ✓ quand elle l'est ; « Les cinq » les enchaîne ; « Glace libre », l'ancien terrain de jeu d'un
+ * seul patineur. Au tout premier match, « Apprendre d'abord » ou « Jouer » (`pasDuPremier`). Après une leçon ratée ou seule,
+ * « Encore », « La suivante » ; après les cinq, « Jouer le match » (`pasDeLaFin`).
+ */
+let finDeLecon = null;   // { i, reussie, serie, toutes, ms } : ce que l'écran d'après une leçon dit
+function pasDesLecons() {
+  const ligne = ({ cle, titre, but }, i) => `<button type="button" class="sg-reglage" data-sg="lecon" data-v="${i}" data-focus="lecon-${i}"${i ? '' : ' data-focus-premier'}><span>${i + 1}. ${esc(titre)}<small>${esc(but)}</small></span><i aria-label="${choix.lecons[cle] ? 'réussie' : 'pas encore'}">${choix.lecons[cle] ? '✓' : '›'}</i></button>`;
+  return `<h3 class="sg-titre-u">L'entraînement · ${DUREE_LECON} s par leçon</h3>
+    <div class="sg-reglages">${LECONS.map(ligne).join('')}</div>
+    <div class="sg-reglages"><button type="button" class="sg-reglage" data-sg="glace-libre" data-focus="glace-libre"><span>Glace libre<small>un patineur, le gardien et le plot, sans horloge</small></span><i aria-hidden="true">›</i></button></div>`;
+}
+function pasDuPremier() {
+  return `<h3 class="sg-titre-u">Ton premier match</h3>
+    <div class="sg-reglages"><p class="sg-premier">Cinq leçons de ${DUREE_LECON} secondes : patiner, passer, tirer, la mise en échec, la mise au jeu. Chacune se réussit en faisant le geste.</p></div>`;
+}
+function pasDeLaFin() {
+  const F = finDeLecon || { i: 0, reussie: false };
+  const x = LECONS[F.i];
+  const mot = F.toutes ? 'Les cinq leçons sont réussies.' : F.reussie ? `${x.titre} : réussie.` : `${x.titre} : pas encore. ${x.but}${F.ms != null ? ` (ton appui : ${Math.abs(F.ms)} ms ${F.ms < 0 ? 'trop tôt' : 'trop tard'})` : ''}.`;
+  return `<h3 class="sg-titre-u">L'entraînement</h3><div class="sg-reglages"><p class="sg-premier" data-focus-premier tabindex="-1">${esc(mot)}</p></div>`;
 }
 /* LES CLUBS : face à face, leurs cotes en papillon, leur stratégie. */
 const DE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
@@ -729,14 +764,23 @@ function brancherLAccueil() {
       if (q === 'fermer') { fermerSurGlace(); return; }
       if (q === 'essayer') { direLEssai(b); return; }
       if (q === 'placer') { placerLesBoutons(); return; }
+      // LE TOUT PREMIER MATCH : les leçons offertes d'abord (« Apprendre d'abord » / « Jouer ») ; un match gardé dit qu'on a
+      // déjà joué : pas d'offre, l'avertissement tout de suite
+      if (q === 'match' && !choix.dejaJoue && unMatchGarde()) { choix.dejaJoue = true; ecrire(choix); }
+      if (q === 'match' && !choix.dejaJoue) { pas = 'premier'; accueil(); return; }
       if (q === 'match' && v !== 'efface' && lireLeMatch()) { avertirLeGarde = true; accueil(); return; }
       if (q === 'match') { avertirLeGarde = false; ecrire(choix); await commencerLeMatch(); return; }
       if (q === 'garder') { avertirLeGarde = false; pas = 'clubs'; accueil(); return; }
+      if (q === 'jouer-premier') { choix.dejaJoue = true; ecrire(choix); await commencerLeMatch(); return; }
+      if (q === 'lecon') { choix.dejaJoue = true; ecrire(choix); await lancerLaLecon(Number(v), !!b.dataset.serie); return; }
+      if (q === 'glace-libre') { commencerLEntrainement(); return; }
+      if (q === 'lecons') { pas = 'lecons'; finDeLecon = null; accueil(); return; }
       if (q === 'reprendre') { await reprendreLeMatch(); return; }
-      if (q === 'entrainement') { commencerLEntrainement(); return; }
+      if (q === 'entrainement') { pas = 'lecons'; accueil(); return; }
       if (q === 'regles-accueil') { const a = el.querySelector('.sg-regles-accueil'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); return; }
       avertirLeGarde = false;
-      if (q === 'avance' || q === 'recule') { pas = PAS[Math.max(0, Math.min(PAS.length - 1, PAS.indexOf(pas) + (q === 'avance' ? 1 : -1)))]; tenuTrio = null; ficheTrios = null; motTrios = ''; }
+      if ((q === 'avance' || q === 'recule') && !PAS.includes(pas)) pas = 'clubs';
+      else if (q === 'avance' || q === 'recule') { pas = PAS[Math.max(0, Math.min(PAS.length - 1, PAS.indexOf(pas) + (q === 'avance' ? 1 : -1)))]; tenuTrio = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'hasard') await tirerLesDeux();
       else if (q === 'de') await tirer(k);
       else if (q === 'cote') changerDeCote();
@@ -935,6 +979,7 @@ async function habillerLesClubs() {
 }
 async function commencerLeMatch() {
   effacerLeMatch();
+  if (!choix.dejaJoue) { choix.dejaJoue = true; ecrire(choix); }
   const A = await club('A'), B = await club('B');
   sansHomonymes(A, B);
   if (!el || !await habillerLesClubs()) return;
@@ -963,6 +1008,51 @@ async function reprendreLeMatch() {
   if (!el) return;
   lancer(degeler(g.etat, decisionIA), true);
 }
+/*
+ * UNE LEÇON SUR LA GLACE : un vrai match des deux clubs de l'affiche, sans IA ni horloge qui compte, où la leçon pose sa
+ * scène (js/glace-lecons.js). Le bandeau du haut dit la leçon, ce qui la réussit et les secondes qui restent ; les cercles de
+ * la leçon de patinage se dessinent sur la glace. Rien ne se garde comme un match (ni sauvegarde, ni reprise de but).
+ */
+let lecon = null;   // { i, serie, L, A, B, fini, sortie }
+async function lancerLaLecon(i, serie = false, reste = null) {
+  const A = lecon && lecon.A ? lecon.A : await club('A'), B = lecon && lecon.B ? lecon.B : await club('B');
+  if (!el || !await habillerLesClubs()) return;
+  const e = nouveauMatch({ graine: nouvelleGraine(), A, B, periode: 1200, humains: ['A'], ia: null, regles: { horsjeu: false, degagement: false } });
+  const L = poserLaLecon(e, LECONS[i].cle);
+  if (reste != null) L.debut = e.t - (DUREE_LECON - reste);   // la mise au jeu reprise garde le temps qui restait
+  e.ia = iaDeLaLecon(L);
+  suivi = null; onglet = 'commandes'; vuJoueurs = 'A';
+  await lireLesCotesDuMatch();
+  if (!el) return;
+  lecon = { i, serie, L, A, B, fini: null, sortie: null };
+  lancer(e);
+}
+function suivreLaLeconDuJeu(ev, now) {
+  const Lc = lecon;
+  if (Lc.fini) { if (now - Lc.fini > 1300) Lc.sortie = 'reussie'; return; }
+  const r = suivreLaLecon(Lc.L, etat, ev);
+  if (r === 'phase') { Lc.L = poserLaLecon(etat, Lc.L.cle, 1); etat.ia = iaDeLaLecon(Lc.L); flash = { mot: '✓ Le tir. Maintenant, sur réception', reste: 1.6 }; }
+  else if (r === 'encore') { Lc.L = poserLaLecon(etat, Lc.L.cle, Lc.L.phase, Lc.L.debut); etat.ia = iaDeLaLecon(Lc.L); }
+  else if (r === 'reussie') {
+    Lc.fini = now;
+    flash = { mot: `✓ ${LECONS[Lc.i].titre}${Lc.L.ms != null ? ` · ${Math.abs(Lc.L.ms)} ms` : ''}`, reste: 1.3 };
+    vibrer('A', 'butPour');
+    choix.lecons = { ...choix.lecons, [Lc.L.cle]: true }; ecrire(choix);
+  } else if (Lc.L.rate) { Lc.fini = now - 300; Lc.rejouer = resteALaLecon(Lc.L, etat); Lc.L.rate = false; Lc.L.reussie = true; }
+  else if (resteALaLecon(Lc.L, etat) <= 0) Lc.sortie = 'ratee';
+}
+/* La fin d'une leçon (au début d'une image : rien du jeu ne court après) : la suivante des cinq, ou l'écran d'après. */
+async function sortirDeLaLecon() {
+  const Lc = lecon, reussie = Lc.sortie === 'reussie' && Lc.rejouer == null, derniere = Lc.i + 1 >= LECONS.length;
+  arreterLaBoucle();
+  if (Lc.rejouer != null) {   // la mise au jeu ratée : une autre, dans le temps qui reste
+    if (Lc.rejouer > 0.5) { lecon = Lc; await lancerLaLecon(Lc.i, Lc.serie, Lc.rejouer); return; }
+    finDeLecon = { i: Lc.i, reussie: false, serie: Lc.serie, toutes: false, ms: Lc.L.ms };
+  } else if (reussie && Lc.serie && !derniere) { lecon = { A: Lc.A, B: Lc.B }; await lancerLaLecon(Lc.i + 1, true); return; }
+  else finDeLecon = { i: Lc.i, reussie, serie: Lc.serie, toutes: reussie && Lc.serie && derniere, ms: Lc.L.ms };
+  lecon = null; pas = 'lecon-fin';
+  await accueil();
+}
 function commencerLEntrainement() {
   const e = nouvelleGlace(nouvelleGraine());
   tonVisage = VEDETTES[entierDeGraine(e.graine) % VEDETTES.length];
@@ -986,7 +1076,7 @@ function lancer(e, repris = false) {
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
   if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
   chargerLeDessin();
-  if (e.match && !repris) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
+  if (e.match && !repris && !lecon) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
   viderLesPoses();
   el.classList.remove('sg-recule', 'sg-rejoue');
   el.innerHTML = `
@@ -1036,7 +1126,7 @@ function lancer(e, repris = false) {
   for (const n of [canvas, el.querySelector('.sg-but')]) n.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
   el.querySelector('.sg-rideau').addEventListener('click', ev => { if (rideau === 'alignements' || ev.target.closest('[data-rideau]')) clique = true; });
   el.querySelector('.sg-balai').addEventListener('animationend', ev => { ev.currentTarget.hidden = true; });
-  if (etat.match && !repris) ouvrirRideau('alignements');
+  if (etat.match && !repris && !lecon) ouvrirRideau('alignements');   // la leçon commence tout de suite
   window.addEventListener('keydown', surTouche, true);
   window.addEventListener('keyup', surTouche, true);
   window.addEventListener('resize', mesurer);
@@ -1053,7 +1143,7 @@ function basculerPause() {
   const P = el.querySelector('.sg-pause');
   P.hidden = !pause;
   if (pause) {
-    garderLeMatch(etat, reglagesDuMatch(), suivi);
+    if (!lecon) garderLeMatch(etat, reglagesDuMatch(), suivi);
     touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };   // une touche lâchée en pause ne reste pas tenue
     onglet = etat.match ? onglet : 'commandes'; remplirLaPause();
   }
@@ -1147,9 +1237,23 @@ function ongletStrategie() {
 const MOTS_CAMERA = { 94: 'Rapprochée, elle regarde où ton club attaque', large: 'Elle suit ton joueur autant que la rondelle', tele: 'La glace couchée, vue de côté' };
 /* Les caméras que cet écran offre : La télé seulement quand il est couché (JP, 20 déc. 2026). */
 const camerasOffertes = () => Object.keys(CAMERAS).filter(k => cameraPour(k, vue()) === k);
+/*
+ * LES COMMANDES DE TON APPAREIL, EN HAUT DE L'ONGLET (JP, 21 déc. 2026 : le texte des commandes était à 5 899 px, au bout
+ * de « Ce que la glace fait ») : la manette quand il y en a une, sinon le doigt (à une main ou aux boutons) sur un écran
+ * qu'on touche, sinon le clavier. Les gestes fins (le harpon, la feinte, le patin, le banc) restent dans le long mot du bas.
+ */
+const COMMANDES = {
+  manette: [['Bâton gauche', 'patiner'], ['A', 'passer · changer · la mise au jeu'], ['X ou RT tenu', 'tirer'], ['B ou RB', 'mise en échec'], ['Y', 'changer · feinte'], ['LB ou LT', 'à reculons'], ['Start', 'la pause']],
+  clavier: [['Flèches ou WASD', 'patiner'], ['Espace', 'passer · changer · la mise au jeu'], ['Maj tenue', 'tirer'], ['Ctrl', 'mise en échec'], ['E', 'changer · feinte'], ['Q', 'à reculons'], ['Échap', 'la pause']],
+  uneMain: [['Le doigt posé', 'patiner (il glisse : le bâton)'], ['Lever vers le filet', 'tirer (vite : plus fort)'], ['Lever vers un coéquipier', 'passer'], ['Lever collé au porteur', 'mise en échec'], ['Lever à la mise au jeu', 'la prendre à la chute'], ['॥', 'la pause']],
+  boutons: [['Le pouce gauche', 'patiner'], ['Passe', 'passer · changer · la mise au jeu'], ['Tir tenu', 'tirer'], ['Échec', 'mise en échec'], ['Changer', 'changer · feinte'], ['॥', 'la pause']],
+};
+const appareil = () => ([...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean) ? 'manette' : TACTILE ? (uneMain() ? 'uneMain' : 'boutons') : 'clavier');
+const MOTS_APPAREIL = { manette: 'À la manette', clavier: 'Au clavier', uneMain: 'Au doigt, à une main', boutons: 'Au doigt, aux boutons' };
 function ongletCommandes() {
-  const c = nomDeCamera();
-  return `<div class="sg-reglages">
+  const c = nomDeCamera(), a = appareil();
+  return `<section class="sg-commandes" aria-label="Les commandes"><h4>${MOTS_APPAREIL[a]}</h4><dl>${COMMANDES[a].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
+    <div class="sg-reglages">
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin" aria-pressed="${!!choix.lisse}"><span>Dessin des joueurs : ${choix.lisse ? 'Lisse (essai)' : 'Pixels'}<small>${lisseRate ? 'pas chargé : la première fois, il faut le réseau' : choix.lisse ? 'le gardien et l\'arbitre restent en pixels' : 'l\'autre : Lisse, un essai'}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
@@ -1576,6 +1680,8 @@ function boucle(now) {
   if (!el || !etat) return;
   const dt = Math.min(0.1, (now - dernier) / 1000);
   dernier = now;
+  // LA LEÇON QUI FINIT (`suivreLaLeconDuJeu`) : au début d'une image, avant que le jeu ne coure
+  if (lecon && lecon.sortie) { sortirDeLaLecon(); return; }
   const e = entrees();
   if (!el || !etat) return;
   // LA REPRISE et LE RIDEAU : le match attend ; A, X, Start ou le doigt passent.
@@ -1597,6 +1703,7 @@ function boucle(now) {
   tenusAvant = Object.values(etat.controles).filter(Boolean);
   const avantageAvant = etat.match ? enAvantage(etat.match) : null;   // le but en avantage numérique se lit avant le pas qui finit la punition
   const ev = pause || gel > 0 ? [] : avancerPasAPas(e, dt);
+  if (lecon && lecon.L && !pause) suivreLaLeconDuJeu(ev, now);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
     arbitreVisuel = placerArbitre(arbitreVisuel, etat.rondelle, corpsDeGlace(etat), { L, W, COIN }, dt);
@@ -1613,7 +1720,7 @@ function boucle(now) {
       secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
       // La reprise, sauf pour le but qui finit le match ou celui d'un tir de barrage, d'un tir de punition.
       const j = etat.match && etat.match.journal[etat.match.journal.length - 1];
-      if (j && !etat.match.fini && !j.fusillade && !j.punition) { reprise = { attente: REPRISE.attente, t: 0, tBut: etat.t, images: null, carte: null, eq: j.equipe, but: j }; preparerLEcranDuBut(j); el.querySelector('.sg-but').hidden = false; }
+      if (j && !etat.match.fini && !j.fusillade && !j.punition && !lecon) { reprise = { attente: REPRISE.attente, t: 0, tBut: etat.t, images: null, carte: null, eq: j.equipe, but: j }; preparerLEcranDuBut(j); el.querySelector('.sg-but').hidden = false; }
       casquettes = j && tourDuChapeau(etat.match.journal, etat.match.journal.length - 1, locaux) ? { t0: etat.t, l: lancerLesCasquettes(j.t, etat.equipes[j.equipe].attaque) } : null;
     }
     else if (v.type === 'poteau') { secousse = { t0: now, dur: 160, amp: 2 }; const d = etat.rondelle.dernier; if (d && tonJoueur(d.id)) vibrer(d.equipe, 'poteau'); }
@@ -1646,7 +1753,7 @@ function boucle(now) {
     else if (v.type === 'fin') finDuMatch();
   }
   // LE SIFFLET garde le match, une fois par arrêt de jeu (`garderLeMatch`).
-  if (etat.match && !etat.match.fini && etat.arret && etat.arret !== sifflet) { sifflet = etat.arret; garderLeMatch(etat, reglagesDuMatch(), suivi); }
+  if (etat.match && !lecon && !etat.match.fini && etat.arret && etat.arret !== sifflet) { sifflet = etat.arret; garderLeMatch(etat, reglagesDuMatch(), suivi); }
   if (flash.reste > 0 && !pause) flash.reste -= dt;
   if (!pause) {
     ambiance(dt);
@@ -2258,6 +2365,19 @@ function portes() {
     cx.strokeStyle = couleurs[eq].club || couleurs[eq].bg;
     cx.beginPath(); cx.moveTo(Math.round(a.x), Math.round(a.y)); cx.lineTo(Math.round(b.x), Math.round(b.y)); cx.stroke();
   }
+}
+/* Les cercles de la leçon de patinage, sur la glace : le prochain pulse en or, ceux qui sont faits passent au vert. */
+function ciblesDeLaLecon(now) {
+  if (!lecon || !lecon.L || !lecon.L.cibles.length) return;
+  const prochaine = lecon.L.cibles.find(c => !c.faite), pulse = mouvementReduit() ? 1 : 0.75 + 0.25 * Math.sin(now / 180);
+  for (const c of lecon.L.cibles) {
+    cx.beginPath(); cx.arc(c.x, c.y, CERCLE_LECON, 0, 2 * Math.PI);
+    cx.globalAlpha = c.faite ? 0.45 : c === prochaine ? pulse : 0.35;
+    cx.lineWidth = c === prochaine ? 0.22 : 0.14;
+    cx.strokeStyle = c.faite ? COULEURS.vert : COULEURS.passe;
+    cx.stroke();
+  }
+  cx.globalAlpha = 1;
 }
 /* L'écusson des locaux se charge une fois ; la glace se refait quand il arrive. */
 let ecusson = null;   // { code, im }
@@ -2973,6 +3093,7 @@ function dessiner(now) {
     cx.beginPath(); cx.moveTo(trace[0].x, trace[0].y); for (const p of trace) cx.lineTo(p.x, p.y); cx.stroke();
   }
   receveur();
+  ciblesDeLaLecon(now);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const flocon = imageAccessoire('flocon', FLOCON, { b: '#ffffff', a: '#b1d5f1' }), pasNeige = echelle();
   cx.imageSmoothingEnabled = false;
@@ -3288,9 +3409,16 @@ function hud() {
     H = { el, tableau: M && tableauDeTele(q('.sg-tableau'), { A: club('A'), B: club('B') }), T: q('.sg-tableau'), P: q('.sg-punis'), Po: q('.sg-porteur'), V: q('.sg-vitesse'), barre: q('.sg-puissance'), f: q('.sg-flash'), inv: q('.sg-invites'), dg: q('.sg-doigt'), en: q('.sg-encadre'), b: Object.fromEntries(['passe', 'tir', 'echec', 'changer'].map(k => [k, q(`[data-doigt="${k}"]`)])) };
   }
   const T = H.T;
-  const vu = ecranDuJeu(etat, { reprise, debut: debutDuJeu });
+  const vu = ecranDuJeu(etat, { reprise, debut: lecon ? null : debutDuJeu });   // à la leçon, les invites restent
   if (vu.jeu && debutDuJeu == null) debutDuJeu = etat.t;
-  if (M) {
+  if (lecon && lecon.L) {
+    // LE BANDEAU DE LA LEÇON, à la place du pointage : son numéro, son nom, ce qui la réussit, les secondes qui restent
+    const x = LECONS[lecon.i], L = lecon.L, mot = L.cle === 'tirer' && L.phase === 1 ? x.but2 : x.but;
+    const faits = L.cibles.length ? ` ${L.cibles.filter(c => c.faite).length}/${L.cibles.length}` : '';
+    const html = `<span class="sg-lecon"><b><small>${lecon.i + 1}/${LECONS.length}</small> ${esc(x.titre)}</b><span>${esc(mot)}${faits}</span></span><span class="sg-temps">${Math.ceil(resteALaLecon(L, etat))}</span>`;
+    if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
+    T.classList.remove('sg-replie');
+  } else if (M) {
     const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`;
     const punis = M.penalites.map(p => `<span class="sg-puni" style="--eq:${couleurs[p.equipe].bg}">${esc(nomDe(p.id))} ${horloge(p.reste)}</span>`).join('')
       + etat.gardiens.filter(g => g.retire).map(g => `<span class="sg-puni" style="--eq:${couleurs[g.equipe].bg}">Filet désert</span>`).join('');
@@ -3346,6 +3474,9 @@ function hud() {
   // Pendant la reprise d'un but, rien par-dessus : les boutons s'effacent sans quitter leur place (la colonne de la télé reste).
   dg.classList.toggle('sg-efface', enReprise());
   poser(H.b.changer, porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer');
+  // À LA LEÇON, AUX BOUTONS : celui du geste pulse (la passe, le tir, l'échec, la mise au jeu)
+  const aFaire = lecon && lecon.L ? { passer: 'passe', tirer: porte && lecon.L.phase === 1 ? 'passe' : 'tir', echec: 'echec', mej: 'passe' }[lecon.L.cle] : null;
+  for (const [k, b] of Object.entries(H.b)) if (b) b.classList.toggle('sg-a-faire', k === aFaire);
 }
 /*
  * LE SOMMAIRE D'APRÈS-MATCH (20 déc. 2026 ; JP : *un vrai menu avant, pendant et après match* ; la maquette

@@ -53,6 +53,9 @@ async function ouvrir(viewport, camera) {
   await p.waitForTimeout(300);
   for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
+  // au tout premier match d'un profil neuf, « Ton premier match » offre d'abord les leçons (js/sur-glace.js `pasDuPremier`) : on joue
+  await p.waitForSelector('[data-sg="jouer-premier"], .sg-canvas', { timeout: 30000 });
+  await p.evaluate(() => { const j = document.querySelector('[data-sg="jouer-premier"]'); if (j) j.click(); });
   return { ctx, p };
 }
 /*

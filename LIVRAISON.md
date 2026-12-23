@@ -63,7 +63,7 @@ La maquette : `docs/maquettes/glace-menus.html` ; la décision : `docs/decisions
 - [x] **L'alignement d'un vrai match** (4.201.0 ; JP, 20 déc. : *4 trios, 3 paires, 2 gardiens*, *unités spéciales*) : 4 trios, 3 paires, l'auxiliaire et la relève, les unités d'avantage et de désavantage modifiables, les lignes qui tournent selon leur part du temps de glace - `check_effectifs`, `mesure_effectifs`.
 - [x] **La fiche du joueur** (4.220.0 ; JP, 20 déc. : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*) : d'un toucher aux trios, dans la pause et au sommaire, ses cotes sur 100 et ce que chacune joue, ses faits ; seulement ce que le moteur lit - `check_fiche`.
 - [ ] **Les modes, 1** : l'écran des modes et les tirs de barrage.
-- [ ] **Les modes, 2** : l'entraînement guidé.
+- [x] **Les modes, 2** : l'entraînement guidé (4.294.0 ; JP, 21 déc. : *leçons à l'entraînement + rappel*) : cinq leçons de 20 s réussies par le geste, offertes au premier match ; les commandes de l'appareil en tête de la pause - `check_lecons`, `essai_glace_lecons`. Les gestes dessinés au premier match suivent.
 - [ ] **Les modes, 3** : la série 4 de 7, la glace des locaux en 2-2-1-1-1.
 - [ ] **Les modes, 4** : les séries et la saison courte (10, 20 ou 82 matchs), les autres matchs simulés par `js/sim.js`.
 ## Sur glace, l'immersion (JP, 22 déc. : *foule principalement couleur domicile, logos dans gameclock, visage et nom lors de but, effets télé* ; *Interface plus télécast pour ce mode*)
