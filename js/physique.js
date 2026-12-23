@@ -512,11 +512,11 @@ export const coteDePasse = p => 10 + (PASSE_COTE.milieu - p.passe) / PASSE_COTE.
  *   son départ                   le tir instantané se prend `fenetre` s plus longtemps après la prise (`SNAP.fenetre`) ;
  *   l'IA                         tente le tir de `ia` plus loin et plus de travers (js/glace-ia.js `LANCER_IA`).
  * Sous lui, toute l'échelle vise un peu selon sa Précision (`pente` de la demi-largeur, `penteCoin` m, d'un 10 à un 20 ; autant
- * de moins vers un 4) : sans ça, de près, l'étalement d'un 4 l'envoyait aux coins quand le 10, plus juste, visait le gardien,
+ * de moins vers un 4, `bas` fois plus vite sous 10) : sans ça, de près, l'étalement d'un 4 l'envoyait aux coins quand le 10, plus juste, visait le gardien,
  * et le 4 marquait plus (le retour : 12 % contre 7 contre un gardien fort).
  * Le Tir garde la force, la Précision l'étalement ; le gardien garde ce qu'il couvre.
  */
-export const SNIPER = { debut: 12, courbe: 1.5, coin: 0.06, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.03 };
+export const SNIPER = { debut: 12, courbe: 1.5, coin: 0.06, ouvert: 0.05, haut: 0.15, fenetre: 0.25, ia: 0.3, pente: 0.1, penteCoin: 0.03, bas: 2.5 };
 export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (20 - SNIPER.debut), 0, 1) ** SNIPER.courbe;
 /*
  * Les cotes sur 20 (js/niveaux.js, `axes20` et `cote20`) deviennent des mètres par seconde. Rien de neuf : la cote
@@ -1952,7 +1952,7 @@ function viseeAssistee(etat, s, vise, baton) {
   const travers = baton ? clamp((-baton.x * dy + baton.y * dx) / d, -1, 1) : 0;
   let y;
   // le sniper vise plus près du poteau, et toute l'échelle un peu selon sa Précision (`SNIPER`)
-  const sn = s.p.sniper || 0, adresse = (1 - (s.p.precision ?? 1)) / 0.4;
+  const sn = s.p.sniper || 0, a0 = (1 - (s.p.precision ?? 1)) / 0.4, adresse = a0 < 0 ? SNIPER.bas * a0 : a0;
   if (Math.abs(travers) >= VISEE.zone) y = Math.sign(travers) * (FILET.large / 2 - VISEE.coin + SNIPER.coin * sn + SNIPER.penteCoin * adresse);
   else {
     // Au neutre : le milieu du côté que le gardien ouvre le plus, vu de la lame (sans gardien, le poteau d'en face).
