@@ -5878,7 +5878,18 @@ JP veut 60 images par seconde. Quatre versions comparées en alternance, cinq to
 | Dessin couché, médiane et 95e centile | 20,4 et 61 ms | 15,5 et 37 ms |
 | Image la plus longue quand la carte se pose, debout | 238 ms | 57 ms |
 
-L'image longue n'a pas disparu : elle fait environ 190 ms, dans la demi-seconde qui suit le but.
+L'image longue n'avait pas disparu : environ 190 ms, dans la demi-seconde qui suit le but. Le même jour (4.340.0), le son et la carte se préparent avant le but :
+
+- **Le son.** La sirène, la clameur, les mains, les voix et l'orgue sont rendus d'avance pendant le jeu, par petites étapes, en un peu plus de deux secondes. Au but, le tampon joue. Pas encore prêt (un but dès la reprise d'un match), le son se construit au but, comme avant. Le signal est le même à moins de -100 dB près, à hasard égal ; chaque but garde son propre hasard. Mémoire : 4 Mo.
+- **La carte.** Celle du centre des locaux est en page dès l'ouverture du match, invisible ; ensuite, celle du dernier but reste.
+
+| Au but, freiné quatre fois (8 buts) | Avant | Après |
+|---|---|---|
+| L'image la plus longue | 171 à 273 ms | 75 à 120 ms |
+| La part du son | 78 à 120 ms | 2 à 4 ms |
+| La plus longue mise en page | 59 à 96 ms | 10 à 15 ms |
+
+La plus longue étape de préparation prend environ 10 ms, freinée quatre fois.
 
 **Ce que ça ne prouve pas.** Un Chromium sans carte graphique sur un PC occupé n'est pas le téléphone de JP. Le Lisse n'a pas bougé : ses images se travaillent dans une autre PR.
 
