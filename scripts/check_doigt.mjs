@@ -47,6 +47,9 @@ const manche = (...pas) => {
 const dit = (...pas) => manche(...pas).dits;
 exiger('pousser vers le filet, vite ou lentement : le poignet', dit([0, -40, 60]) === 'tir' && dit([4, -40, 400]) === 'tir', `${dit([0, -40, 60])}, ${dit([4, -40, 400])}`);
 exiger('reculer arme, pousser frappe, vite ou lentement', dit([0, 40, 80], [0, -40, 60]) === 'arme tir' && dit([6, 40, 500], [-4, -40, 300]) === 'arme tir', `${dit([0, 40, 80], [0, -40, 60])} ; ${dit([6, 40, 500], [-4, -40, 300])}`);
+{ const b = poserLeBaton({ t: 0, x: 290, y: 600 }, { x: 0, y: -1 }), T = [{ t: 0, x: 290, y: 600 }];   // une image aux 260 ms : chaque point seul dans sa fenêtre
+  const dits = [614, 628, 640, 626, 608, 580].map((y, i) => { T.push({ t: 260 * (i + 1), x: 290, y }); return bougerLeBaton(b, T); }).filter(Boolean);
+  exiger('sur un téléphone qui rame, reculer arme et pousser frappe encore', dits[0] === 'arme' && dits.includes('tir'), dits.join(' ')); }
 { const tremble = Array.from({ length: 20 }, (_, i) => [i % 2 ? 6 : -6, i % 3 ? 5 : -10, 50]);
   exiger('un pouce qui tremble (10 px) ne fait rien ; reculé, il ne lâche pas le frappé', dit(...tremble) === '' && dit([0, 40, 150], ...tremble) === 'arme', `« ${dit(...tremble)} », « ${dit([0, 40, 150], ...tremble)} »`); }
 { const m = manche([40, 0, 400]), h = mainsDuBaton(m.b); exiger('de côté, lentement : la rondelle suit le pouce, sans feinte ni tir', m.dits === '' && m.b.mene && h.x > 0.7 && Math.abs(h.y) < 1e-9, `« ${m.dits} », ${h.x.toFixed(2)}`); }
