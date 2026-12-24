@@ -1,5 +1,6 @@
 /* Les pixels de tissu changent de club, le reste du dessin ne change pas. */
-import { ATLAS_FOULE, RONDELLE_PIXELS, paletteDeFoule, grainDeGlace } from '../js/arena-art.js';
+import { ATLAS_FOULE, paletteDeFoule, grainDeGlace } from '../js/arena-art.js';
+import { COTE, TOURS, PENTES, A_PLAT, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from '../js/glace-rondelle.js';
 import { exiger, verdict } from './verdict.mjs';
 const rampeA = [[48, 0, 0], [120, 0, 0], [200, 0, 0], [255, 128, 128]];
 const rampeB = [[0, 0, 48], [0, 0, 120], [0, 0, 200], [128, 128, 255]];
@@ -22,7 +23,21 @@ for (let i = 0; i < 96; i++) for (let j = 0; j < 96; j++) {
   if (g !== grainDeGlace(191 - i, j) || g !== grainDeGlace(i, 191 - j) || g !== grainDeGlace(i - 192, j)) miroir = false;
 }
 exiger('glace : quatre valeurs, sans raccord abrupt', miroir && grains.size === 4 && [...grains].every(g => Number.isInteger(g) && g >= 0 && g <= 3));
-exiger('rondelle : 4 × 3, coins transparents, reflet et tranche', RONDELLE_PIXELS.length === 3 && RONDELLE_PIXELS.every(r => r.length === 4) &&
-  RONDELLE_PIXELS[0][0] === '.' && RONDELLE_PIXELS[0][3] === '.' && RONDELLE_PIXELS[2][0] === '.' && RONDELLE_PIXELS[2][3] === '.' &&
-  ['r', 'c', 'n'].every(k => RONDELLE_PIXELS.join('').includes(k)));
+// LA RONDELLE (js/glace-rondelle.js ; JP, 23 déc. 2026 : *puck aussi, améliorer et ajouter animation*)
+{
+  const images = Array.from({ length: PENTES }, (_, p) => Array.from({ length: TOURS }, (_, t) => imageDeRondelle(p, t))), plat = images[A_PLAT];
+  exiger('rondelle : 7 × 7, les coins transparents, dans toutes ses poses', images.flat().every(im => im.length === COTE && im.every(r => r.length === COTE) && [im[0][0], im[0][6], im[6][0], im[6][6]].every(x => x === '.')));
+  exiger('rondelle à plat : son reflet, son écusson, sa face et sa tranche', plat.every(im => ['r', 'm', 'c', 'n'].every(k => im.join('').includes(k))));
+  exiger('rondelle : son écusson la montre tourner', new Set(plat.map(im => im.join(''))).size === TOURS, `${new Set(plat.map(im => im.join(''))).size} poses`);
+  // un tir de 25 m/s, puis la bande : la traînée, le choc, la culbute, et à plat au repos
+  const jouer = calme => {
+    const S = suiviDeRondelle(), vus = [];
+    for (let i = 0, x = 0, v = 25; i < 90; i++) { if (i === 20) v = -8; if (i > 60) v = 0; x += v / 60; vus.push(animerLaRondelle(S, { x, y: 0, z: 0, porteur: null }, 1000 + i * 1000 / 60, calme)); }
+    return vus;
+  };
+  const vus = jouer(false), calme = jouer(true);
+  exiger('rondelle : un tir laisse une traînée, une rondelle au repos non', vus[10].copies.length > 2 && !vus[89].copies.length, `${vus[10].copies.length} copies, puis ${vus[89].copies.length}`);
+  exiger('rondelle : à la bande, un seul choc, elle culbute puis revient à plat', vus.filter(v => v.neige).length === 1 && vus[20].neige && new Set(vus.slice(20, 46).map(v => v.pente)).size >= 5 && vus[60].pente === A_PLAT, `${vus.filter(v => v.neige).length} choc, ${new Set(vus.slice(20, 46).map(v => v.pente)).size} inclinaisons`);
+  exiger('rondelle : en mouvement réduit, ni culbute ni traînée', calme.every(v => v.pente === A_PLAT && !v.copies.length));
+}
 verdict('Sur glace — planches indexées de l’aréna');

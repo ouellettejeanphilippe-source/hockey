@@ -28,7 +28,8 @@
  */
 import { nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
-import { RONDELLE_PIXELS, grainDeGlace } from './arena-art.js';
+import { grainDeGlace } from './arena-art.js';
+import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, flashDePhoto } from './glace-foule.js';
 import { tableauDeTele, DUREE_CARTE, recul, fenetre, totalDuMarqueur, ecranDuBut, preparerLaCarte, poserLaCarte, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandesDeReprise, PRESENTATION, presentation } from './glace-tele.js';
 import { nouvelleFile, choisir, montrer, fermer, placeDe, poserLEncadre, seTouchent } from './glace-encadres.js';
@@ -64,9 +65,9 @@ export const INVITES = 8;   // les invites de boutons restent ça de secondes de
  */
 const REPRISE = { duree: 3.2, vitesse: 0.4, attente: CELEBRATION.duree };
 const COULEURS = {
-  ligne: '#d0021b', bande: '#2b2f3a', noir: '#0a0b0e', reflet: '#5d6270',
+  ligne: '#d0021b', bande: '#2b2f3a', noir: '#0a0b0e',
   toi: '#f47b20', plot: '#8d939f', blanc: '#f4f4f4', encreBlanc: '#111', contour: '#1b1d24', ombre: 'rgba(0,0,0,0.25)',
-  baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230', rondelle: '#111', trace: 'rgba(20,20,20,0.35)',
+  baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230', 
   lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d', vert: '#46c882',
   trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#5f3f1a', ombreSprite: 'rgba(8,20,48,0.26)',
   colonne: '#0b0d12',   // la colonne des boutons à la télé, hors de la glace
@@ -166,7 +167,6 @@ let doigt = null;        // le bâton du doigt : { id, x0, y0, x, y }
 let boutons = { passe: false, tir: false, echec: false, changer: false };
 let flash = { mot: '', reste: 0 };
 let debutDuJeu = null;   // l'heure du match (`etat.t`) où le jeu a commencé : les invites s'effacent `INVITES` s plus tard
-let trace = [];
 let vueEntiere = false;
 let taille = { w: 1, h: 1, dpr: 1, large: false };
 let tonVisage = VEDETTES[0];
@@ -1069,7 +1069,7 @@ function lancer(e, repris = false) {
   etat = e; sifflet = null;
   arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
   arbitreReprise = bancsReprise = null; accessoires.clear();
-  trace = []; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
+  suiviR = suiviDeRondelle(); flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null; casquettes = null; file = nouvelleFile(); encadreIci = null; attendre = 0;
   if (e.match) preparerLaCarte();
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
@@ -1116,7 +1116,7 @@ function lancer(e, repris = false) {
     if (!b) return;
     const quoi = b.dataset.sg;
     if (quoi === 'pause') basculerPause();
-    else if (quoi === 'centre') { remise(etat, 'but'); trace = []; coupDeGlace('miseEnJeu'); }
+    else if (quoi === 'centre') { remise(etat, 'but'); coupDeGlace('miseEnJeu'); }
     else if (quoi === 'vue') { vueEntiere = !vueEntiere; b.setAttribute('aria-pressed', String(vueEntiere)); }
   });
   el.querySelector('.sg-pause').addEventListener('click', surLaPause);
@@ -1801,7 +1801,6 @@ function boucle(now) {
     else if (v.type === 'harpon' && (!v.main || v.ok) && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'elan' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'elan');
     else if (v.type === 'refus' && tonJoueur(v.qui)) { vibrer(equipeDe(v.qui), 'refus'); coupDeGlace('refus'); }
-    else if (v.type === 'remise') trace = [];
     else if (v.type === 'fin') finDuMatch();
   }
   // LE SIFFLET garde le match, une fois par arrêt de jeu (`garderLeMatch`).
@@ -1819,8 +1818,6 @@ function boucle(now) {
   const r = !pause && gel <= 0 && avant.pret ? Math.min(1, etat.reste / PAS_MOTEUR) : 1;
   if (r < 1) entreLesPas(r);
   if (!pause) {
-    trace.push({ x: etat.rondelle.x, y: etat.rondelle.y });
-    if (trace.length > 14) trace.shift();
     camera(dt);
   }
   dessiner(now);
@@ -2103,6 +2100,16 @@ function imageAccessoire(cle, rangs, palette) {
   }
   accessoires.set(cle, c);
   return c;
+}
+/* La rondelle (js/glace-rondelle.js), et la neige qu'elle soulève en cognant : quelques flocons, comme un frein. */
+let suiviR = suiviDeRondelle();
+const TONS_RONDELLE = { r: '#7d8494', m: '#d7dee6', c: '#23262f', n: '#0a0b0e' };
+const imageRondelle = (pente, tour) => imageAccessoire(`rondelle:${pente}:${tour}`, imageDeRondelle(pente, tour), TONS_RONDELLE);
+function neigeDuChoc(R, now) {
+  for (let i = 0; i < 5; i++) {
+    const a = Math.random() * Math.PI * 2, w = NEIGE.vitesse * (0.4 + 0.5 * Math.random());
+    anims.push({ type: 'neige', t0: now, dur: NEIGE.duree * 1000 * (0.6 + 0.6 * Math.random()), x: R.x, y: R.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w });
+  }
 }
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 // Direction artistique commune : silhouettes en aplats, trois valeurs, contour sombre, pixels de 1/14 m.
@@ -3051,7 +3058,7 @@ function finDeReprise() {
   if (reprise.carte != null) rangerLaCarte();
   if (reprise.sortie == null || reprise.sortie > 0) balayer(null);   // passée d'un toucher : rien ne traîne
   el.classList.remove('sg-rejoue'); canvas.style.transform = '';
-  reprise = null; trace = []; flash = { mot: '', reste: 0 };
+  reprise = null; flash = { mot: '', reste: 0 };
   dernier = performance.now();
 }
 /* Une image de la reprise : les deux images gardées qui l'entourent, mélangées ; dessinée comme le match, puis le vrai match revient. */
@@ -3070,7 +3077,6 @@ function rejouer(dt, now) {
     patineurs: a.patineurs.map(s => mel(s, b.patineurs.find(q => q.id === s.id))),
     gardiens: a.gardiens.map(g => mel(g, b.gardiens.find(q => q.equipe === g.equipe))),
   };
-  trace = I.slice(Math.max(0, k - 13), k + 1).map(x => x.rondelle);
   const fin = I[I.length - 1].t, auBut = tc >= fin;
   if (auBut && reprise.sortie == null) {
     reprise.sortie = mouvementReduit() ? 0 : BALAI.couvre; balayer(reprise.eq);   // l'image du but tient le temps que le panneau la couvre
@@ -3169,10 +3175,6 @@ function dessiner(now) {
   repereGlace();   // `portes` dessine en pixels d'écran : sans ça, la trace, l'anneau du receveur, la neige, ton rond et l'arc de charge partaient dans le coin de l'écran
   const R = etat.rondelle;
   if (voirPlacement) placement();
-  if (trace.length > 1) {
-    cx.strokeStyle = COULEURS.trace; cx.lineWidth = 0.08; cx.lineCap = 'round';
-    cx.beginPath(); cx.moveTo(trace[0].x, trace[0].y); for (const p of trace) cx.lineTo(p.x, p.y); cx.stroke();
-  }
   receveur();
   ciblesDeLaLecon(now);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3198,19 +3200,19 @@ function dessiner(now) {
   // LA RONDELLE : à la mise en jeu, elle tombe ; en l'air, elle grossit et laisse son ombre au sol.
   const chute = etat.mej ? Math.max(0, etat.mej.reste / MEJ.chute) : 0;
   const z = Math.max(chute * 0.6, Math.min(1.5, R.z || 0));
-  // En pixels de sprite, sur la grille : quatre de large, trois de haut, un reflet ; en l'air, elle grossit et son ombre reste au sol.
+  // En pixels de sprite, sur la grille (js/glace-rondelle.js) : elle tourne, culbute au choc, flotte en l'air ; elle y grossit et son ombre reste au sol.
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const S = echelle(), sol = ecran(R.x, R.y), haut = ecran(R.x, R.y, z);
-  const lw = S * (4 + Math.round(z * 2)), lh = S * (3 + Math.round(z * 2));
-  if (z > 0) { cx.fillStyle = COULEURS.ombre; cx.fillRect(auPixel(sol.x - lw / 2), auPixel(sol.y - lh / 2), lw, lh); }
-  const px = auPixel(haut.x - lw / 2), py = auPixel(haut.y - lh / 2);
-  // Trois valeurs : tranche noire, caoutchouc sombre et reflet de la glace. Coins transparents.
-  const tons = { r: COULEURS.reflet, c: COULEURS.rondelle, n: COULEURS.noir };
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) {
-    if (RONDELLE_PIXELS[y][x] === '.') continue;
-    cx.fillStyle = tons[RONDELLE_PIXELS[y][x]];
-    cx.fillRect(px + Math.round(x * lw / 4), py + Math.round(y * lh / 3), Math.round((x + 1) * lw / 4) - Math.round(x * lw / 4), Math.round((y + 1) * lh / 3) - Math.round(y * lh / 3));
+  cx.imageSmoothingEnabled = false;
+  const S = echelle(), sol = ecran(R.x, R.y), haut = ecran(R.x, R.y, z), pose = animerLaRondelle(suiviR, { x: R.x, y: R.y, z, porteur: R.porteur }, now, mouvementReduit());
+  if (pose.neige && !pause) neigeDuChoc(R, now);
+  for (const c of pose.copies) {
+    const p = ecran(c.x, c.y, z), cote = S * c.px;
+    cx.globalAlpha = c.alpha; cx.drawImage(imageRondelle(pose.pente, pose.tour), auPixel(p.x - cote / 2), auPixel(p.y - cote / 2), cote, cote);
   }
+  cx.globalAlpha = 1;
+  const cote = S * (COTE + Math.round(z * 2));
+  if (z > 0.05) { cx.fillStyle = COULEURS.ombre; cx.fillRect(auPixel(sol.x - S * 3), auPixel(sol.y - S), S * 6, S * 3); cx.fillRect(auPixel(sol.x - S * 2), auPixel(sol.y - S * 2), S * 4, S * 5); }
+  cx.drawImage(imageRondelle(pose.pente, pose.tour), auPixel(haut.x - cote / 2), auPixel(haut.y - cote / 2), cote, cote);
   if (lisse) for (const a of anims) if (a.type === 'impact' && now - a.t0 < a.dur) lisse.choc(cx, ecran(a.x, a.y), clampN((now - a.t0) / a.dur, 0, 1), cam.k * GROSSEUR.joueur, couleurs[a.equipe]?.club || couleurs[a.equipe]?.bg || '#e7b344');
   // LES CORPS, en pixels d'écran, du fond de l'écran vers l'avant (le plus bas à l'écran par-dessus).
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
