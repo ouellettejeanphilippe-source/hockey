@@ -1206,7 +1206,7 @@ function tableauDesPeriodes() {
 function ongletJoueurs() {
   const table = eq => {
     const S = etat.patineurs.filter(s => s.equipe === eq).sort(parLigne), g = etat.gardiens.find(x => x.equipe === eq), aux = etat.equipes[eq].auxiliaire;
-    const rang = s => `<tr${s.poste === 'D' && s.ligne === 0 && s === S.find(x => x.poste === 'D') ? ' class="sg-sep"' : ''}><td>${nomFiche(s.id, s.nom)}</td><td class="sg-ov-c">${ovDe(s.id)}</td><td>${s.stats.buts}</td><td>${s.stats.aides}</td><td>${s.stats.tirs}</td><td>${s.stats.echecs}</td><td>${s.stats.vols || 0}</td><td>${s.stats.blocs}</td><td>${horloge(s.stats.tg)}</td></tr>`;
+    const rang = s => `<tr${s.poste === 'D' && s.ligne === 0 && s === S.find(x => x.poste === 'D') ? ' class="sg-sep"' : ''}><td>${nomFiche(s.id, s.nom)}</td><td class="sg-ov-c">${ovDe(s.id)}</td><td>${s.stats.buts}</td><td>${s.stats.aides}</td><td>${s.stats.tirs}</td><td>${s.stats.echecs}</td><td>${s.stats.vols || 0}</td><td>${s.stats.blocs}</td><td>${horloge(enfin ? auSommaire(s.stats.tg) : s.stats.tg)}</td></tr>`;
     return `<table class="sg-joueurs" data-eq="${eq}"${eq === vuJoueurs ? '' : ' hidden'}><thead><tr><th>Joueur</th><th>OV</th><th><abbr title="Buts">B</abbr></th><th><abbr title="Passes">A</abbr></th><th><abbr title="Tirs au but">T</abbr></th><th><abbr title="Mises en échec">MÉ</abbr></th><th><abbr title="Rondelles volées">V</abbr></th><th><abbr title="Tirs bloqués">BL</abbr></th><th><abbr title="Temps de glace">TG</abbr></th></tr></thead>
       <tbody>${S.map(rang).join('')}<tr class="sg-sep"><td>${nomFiche(`G:${g.visage}`, g.nom)} <small>${g.arrets} arrêt${g.arrets > 1 ? 's' : ''}</small></td><td class="sg-ov-c">${ovDe(`G:${g.visage}`)}</td><td colspan="7">${pctArrets(eq)}</td></tr>${aux ? `<tr><td>${nomFiche(`G:${aux.visage}`, aux.nom)} <small>${aux.arrets || aux.contre ? `${aux.arrets} arrêt${aux.arrets > 1 ? 's' : ''}, ${aux.contre} but${aux.contre > 1 ? 's' : ''}, ` : ''}au banc</small></td><td class="sg-ov-c">${ovDe(`G:${aux.visage}`)}</td><td colspan="7"></td></tr>` : ''}</tbody></table>`;
   };
@@ -3570,7 +3570,11 @@ function hud() {
  * et RB tournent les onglets, A choisit.
  */
 /* Quand un but s'est compté, à l'heure de la LNH : le temps écoulé de sa période. */
-const quandLeBut = j => { const M = etat.match; return j.fusillade ? 'tirs de barrage' : `${j.periode > 3 ? 'prol.' : `${j.periode}${j.periode === 1 ? 're' : 'e'}`} · ${horloge((j.periode > 3 && !M.series ? M.dureeOT : M.duree) - j.reste)}${j.punition ? ' · tir de punition' : ''}`; };
+/* COMME SI VINGT MINUTES (JP, 23 déc. 2026 : *dans sommaire, montrer comme si vingt minutes*) : au sommaire, les temps des buts et le
+   temps de glace se lisent sur des périodes de 20 min (la prolongation à 3 contre 3, 5 min). En match, l'horloge reste la vraie. */
+const VRAIE = { periode: 1200, prolongation: 300 };
+const auSommaire = (s, prol = false) => { const M = etat.match; return prol && !M.series ? s * VRAIE.prolongation / M.dureeOT : s * VRAIE.periode / M.duree; };
+const quandLeBut = (j, sommaire = false) => { const M = etat.match, prol = j.periode > 3, ecoule = (prol && !M.series ? M.dureeOT : M.duree) - j.reste; return j.fusillade ? 'tirs de barrage' : `${j.periode > 3 ? 'prol.' : `${j.periode}${j.periode === 1 ? 're' : 'e'}`} · ${horloge(sommaire ? auSommaire(ecoule, prol) : ecoule)}${j.punition ? ' · tir de punition' : ''}`; };
 const ONGLETS_FIN = [['sommaire', 'Sommaire'], ['joueurs', 'Joueurs'], ['buts', 'Buts']];
 function finDuMatch() {
   if (enfin || !etat.match) return;
@@ -3581,7 +3585,7 @@ function finDuMatch() {
   const mot = `Final${M.fusillade ? ' · tirs de barrage' : M.prolongation ? ' · prolongation' : ''}`;
   const ecu = eq => `<span class="sg-ecu" aria-hidden="true">${ctxJeu.logo(choix[eq].club, 52, choix[eq].saison)}</span>`;
   const anButs = new Set((suivi && suivi.anButs) || []);
-  const buts = M.journal.map((j, i) => `<li>${pastille(j.equipe)}<b>${esc(j.qui ? nomDe(j.qui) : 'But')}</b>${anButs.has(i) ? ' <span class="sg-an">AN</span>' : ''}${j.aides && j.aides.length ? ` <small>${esc(j.aides.map(nomDe).join(', '))}</small>` : ''}<span class="sg-quand">${esc(quandLeBut(j))}</span></li>`).join('');
+  const buts = M.journal.map((j, i) => `<li>${pastille(j.equipe)}<b>${esc(j.qui ? nomDe(j.qui) : 'But')}</b>${anButs.has(i) ? ' <span class="sg-an">AN</span>' : ''}${j.aides && j.aides.length ? ` <small>${esc(j.aides.map(nomDe).join(', '))}</small>` : ''}<span class="sg-quand">${esc(quandLeBut(j, true))}</span></li>`).join('');
   const statsDe = e => (e.gardien ? `${e.stats.arrets} arrêt${e.stats.arrets > 1 ? 's' : ''}` : [e.stats.buts ? `${e.stats.buts} B` : '', e.stats.aides ? `${e.stats.aides} A` : '', `${e.stats.tirs} tir${e.stats.tirs > 1 ? 's' : ''}`].filter(Boolean).join(' · '));
   const etoiles = M.etoiles.map((e, i) => `<li class="sg-etoile">${mug(e.visage)}<i aria-label="${i + 1}e étoile">${'★'.repeat(i + 1)}</i><b>${nomFiche(e.gardien ? `G:${e.visage}` : e.id, e.nom)}</b><small>${pastille(e.equipe)}${esc(etat.equipes[e.equipe].tag)} · ${esc(statsDe(e))}</small></li>`).join('');
   const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="sg-p-${k}" aria-labelledby="sg-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
