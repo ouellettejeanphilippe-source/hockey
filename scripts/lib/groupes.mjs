@@ -26,10 +26,9 @@ export const GROUPES = {
   navigateur: { quand: ['glace', 'table', 'rogue', 'ecran'], page: true, parts: [`check_actions smoke check_hauteur essai_820
     essai_arret essai_glisser check_dos essai_synchro essai_hors_reseau essai_ecrans essai_parties`] },
   'glace-ecran': { quand: ['glace', 'ecran'], page: true, parts: [
-    'essai_glace_ecran essai_glace_encadres essai_sons_glace',
+    'essai_glace_ecran essai_glace_encadres essai_glace_ecussons essai_glace_grosseur essai_sons_glace',
     'essai_glace_nom essai_glace_but essai_glace_boutons',
-    `essai_glace_doigt essai_glace_cameras essai_glace_ecussons essai_glace_fluide essai_glace_travail essai_glace_feuille
-     essai_glace_grosseur essai_vibration`] },
+    `essai_glace_doigt essai_glace_cameras essai_glace_fluide essai_glace_travail essai_glace_feuille essai_vibration`] },
   'table-ecran': { quand: ['table', 'ecran'], page: true, parts: [
     'smoke_table essai_redimension essai_tour essai_revue_table essai_eclair', 'LENT=4:smoke_table'] },
   'rogue-ecran': { quand: ['rogue', 'ecran'], page: true, parts: ['check_scene', 'essai_run essai_finir'] },
