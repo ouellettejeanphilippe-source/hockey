@@ -32,7 +32,7 @@ export const alertes = [];
  * Une pose : bassin [x,y,z], penche (avant), lacet (+ : épaules vers sa gauche), roulis (+ : vers sa droite), tete [lacet, tangage],
  * pieds [gauche, droit] : { p: le milieu de la lame [x,y,z], ext: pointe vers l'extérieur (rad), pique: pointe vers le bas, carre: roulis },
  * baton : { talon, vers (direction du talon vers le pommeau) | haut (le gant du haut), bas (part du manche où tient la main du bas), lame?,
- * seule? : la main du bas lâche le manche ; où elle va, dans le repère du torse }
+ * seule? : la main du bas lâche le manche ; où elle va, dans le repère du torse ; absent? : le bâton est par terre, les poings restent }
  */
 export function modele(P, nom = '', loin = -1) {   // loin : la jambe du fond (0 gauche, 1 droite), peinte plus foncée
   const corpsV = [], VB = []; let V = corpsV; const S = (v, mat, gr, k = 0, fam = gr) => V.push({ ...v, mat, gr, k, fam });
@@ -106,7 +106,7 @@ export function modele(P, nom = '', loin = -1) {   // loin : la jambe du fond (0
     S(av, p => { const t = av.t(p); return t < 0.3 ? 'chandail' : t < 0.78 ? 'blanc' : t < 0.88 ? 'lisere' : 'chandail'; }, 'bras' + i, 0.05, 'chandail');
     gant(S, m, norm(sub(m, co)), d, i);
   });
-  return { V: corpsV, VB, pom, fin, talon: B.talon, g0, g1, pieds: P.pieds.map(f => f.p), plie };
+  return { V: corpsV, VB: B.absent ? [] : VB, pom, fin, talon: B.talon, g0, g1, pieds: P.pieds.map(f => f.p), plie };
 }
 /* Le gant : la manchette évasée à liséré, le poing carré à boudins refermé sur le manche, le pouce qui descend le long. */
 function gant(S, m, ax, d, i) {

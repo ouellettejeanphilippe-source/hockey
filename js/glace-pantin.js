@@ -100,13 +100,20 @@ const CORPS = {   // par vue : la hanche, le cou
   papillon: [[59, 37], [62, 36], [60, 37]],
 };
 export const vit = geste => !!CORPS[geste];
-export function gesteQuiVit(rangs, geste, vue, souffle = 0, tete = 0, jambe = 0) {
-  const [hanche, cou] = CORPS[geste][vue], pivot = milieu(rangs[hanche]);
+/* Une planche sans repères (`passe`, `protege`, `echec`) : la hanche et le cou à leur part de la hauteur, du casque aux patins. */
+const reperer = rangs => { const plein = l => l.replace(/\./g, '').length > 5, haut = rangs.findIndex(plein), bas = rangs.findLastIndex(plein); return [Math.round(haut + 0.55 * (bas - haut)), Math.round(haut + 0.19 * (bas - haut))]; };
+/* La tête basse de `n` pixels, par-dessus les épaules. */
+const baisser = (rangs, cou, n) => rangs.map((l, y) => { const t = y - n < cou && y >= n ? rangs[y - n] : '', s = y < cou ? '' : l; return Array.from(l, (_, x) => (t[x] && t[x] !== '.' ? t[x] : s[x] || '.')).join(''); });
+/* `pli` : les genoux, `baisse` : la tête, `epaules` : le tronc de côté, en pixels : les gestes de js/glace-gestes.js. */
+export function gesteQuiVit(rangs, geste, vue, souffle = 0, tete = 0, jambe = 0, pli = 0, baisse = 0, epaules = 0) {
+  const [hanche, cou] = CORPS[geste]?.[vue] || reperer(rangs), pivot = milieu(rangs[hanche]);
   let r = rangs;
   if (jambe === 2) r = ouvrir(ouvrir(r, hanche, pivot, -1, 0.72), hanche, pivot, 1, 0.72);
   else if (jambe) r = ouvrir(r, hanche, pivot, jambe, 0.8);
   if (tete) r = regarder(r, cou, tete);
-  return souffle ? plier(r, hanche) : r;
+  if (baisse) r = baisser(r, cou, baisse);
+  if (epaules) r = pencher(r, hanche, epaules);
+  return souffle + pli ? plier(r, hanche, souffle + pli) : r;
 }
 
 /*

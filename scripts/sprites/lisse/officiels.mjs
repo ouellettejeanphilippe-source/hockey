@@ -126,11 +126,48 @@ const file = u => {
 };
 const LEVE = { ...DEBOUT, penche: 0.06, bassin: [0, 0, 0.83], tete: [0, 0], pieds: [pied(-0.17, 0.02), pied(0.17, -0.02)], mains: [[-0.27, 0.1, -0.08], [0.24, 0.05, 1.0]] };
 const POINTE = { ...LEVE, lacet: -0.15, tete: [-0.5, 0], mains: [[-0.27, 0.1, -0.08], [0.8, 0.12, 0.44]] };
+const DROIT = { ...GARDE, bassin: [0, -0.02, 0.8], penche: 0.3,
+  jambes: [jambe([-0.17, 0.1, 0.5], [-0.22, 0.02, 0.13], [-0.08, 1, 0.06], 0.25), jambe([0.17, 0.1, 0.5], [0.22, 0.02, 0.13], [0.08, 1, 0.06], 0.25)], mitaine: [-0.44, 0.24, 0.74], bouclier: [0.44, 0.28, 0.72], talon: [0.3, 0.6, 0.04] };
+const GENOU = { ...GARDE, bassin: [0, -0.1, 0.52], penche: 0.5, jambes: [PAPILLON.jambes[0], jambe([0.22, 0.24, 0.48], [0.34, 0.06, 0.13], [0.1, 1, 0.1])], mitaine: [-0.52, 0.3, 0.66], bouclier: [0.5, 0.36, 0.66] };
+const COUVRE = { ...PAPILLON, bassin: [0, -0.02, 0.32], penche: 1.15, tete: [0, -0.35], mitaine: [-0.12, 0.62, 0.14], paume: [0, 0.2, -1], bouclier: [0.32, 0.56, 0.24], talon: [-0.12, 0.9, 0.04], lame: [-1, 0, 0] };
+/* Au papillon, il glisse vers sa droite (`s` 1) ou sa gauche : la jambière d'en avant à plat, l'autre pousse, le genou levé. */
+const glissade = (k, s) => { const j = [...PAPILLON.jambes], i = s > 0 ? 0 : 1; j[i] = jambe([-s * 0.22, 0.16, 0.34 - 0.08 * k], [-s * 0.52, -0.12, 0.13], [s * 0.1, 1, 0.12], 0.9); return { ...PAPILLON, jambes: j, bassin: [s * 0.04, -0.1, 0.44 - 0.02 * k], roulis: s * 0.14, tete: [-s * 0.25, 0] }; };
+/* LE PLONGEON : la jambière du bon côté lancée de tout son long, le gant de ce côté au-dessus ; couché ; puis il se ramasse. */
+const plonge = (k, s) => {
+  const t = [0.55, 1, 0.94, 0.5][k], i = s > 0 ? 1 : 0, j = [...PAPILLON.jambes];
+  j[i] = jambe([s * (0.17 + 0.24 * t), 0.14, 0.13 + 0.05 * t], [s * (0.68 + 0.24 * t), 0.02, 0.13], [-s * 0.1, 1, 0.12], 1.5);
+  j[1 - i] = jambe([-s * 0.1, 0.2, 0.13], [-s * 0.46, -0.24, 0.13], [s * 0.12, 1, 0.12], 1.5);
+  const P = { ...PAPILLON, jambes: j, bassin: [s * 0.08 * t, -0.08, 0.4 - 0.12 * t], penche: 0.42, roulis: s * 0.62 * t, tete: [-s * 0.4 * t, 0] };
+  return s > 0 ? { ...P, bouclier: [0.74 + 0.1 * t, 0.36, 0.52 - 0.04 * t], talon: [1.1 + 0.1 * t, 0.62, 0.08], lame: [1, 0.2, 0], mitaine: [-0.26, 0.4, 0.74] } : { ...P, mitaine: [-0.76 - 0.12 * t, 0.36, 0.54], bouclier: [0.3, 0.42, 0.66], talon: [0.1, 0.72, 0.04] };
+};
+/* COLLÉ AU POTEAU : debout de ce côté, l'autre genou au sol, l'épaule fermée contre lui. */
+const poteau = (k, s) => { const j = [jambe([-0.2, 0.16, 0.5], [-0.26, 0.02, 0.13], [-0.1, 1, 0.1], 0.3), jambe([0.2, 0.16, 0.5], [0.26, 0.02, 0.13], [0.1, 1, 0.1], 0.3)], i = s > 0 ? 0 : 1; j[i] = PAPILLON.jambes[i];
+  return { ...GARDE, jambes: j, bassin: [s * 0.08, -0.08, 0.52 - 0.02 * k], penche: 0.42, roulis: s * 0.16, tete: [-s * 0.45, 0], ...(s > 0 ? { bouclier: [0.42, 0.34, 0.6], talon: [0.3, 0.6, 0.04] } : { mitaine: [-0.44, 0.32, 0.62] }) }; };
+/* L'ÉCRAN DEVANT LUI : ramassé, il se penche d'un côté pour voir la rondelle. */
+const regarde = (k, s) => ({ ...GARDE, bassin: [s * (0.07 + 0.03 * k), -0.08, 0.58], penche: 0.72, roulis: s * (0.24 + 0.06 * k), tete: [-s * 0.2, -0.2], mitaine: [-0.5 + s * 0.06, 0.34, 0.62], bouclier: [0.5 + s * 0.06, 0.38, 0.58] });
 const GESTES_DE = {
   gGarde: [4, k => respire(GARDE, k)], gPasD: [4, k => pas(k, 1)], gPasG: [4, k => pas(k, -1)],
   gPapillon: [6, k => (k < 2 ? entre(GARDE, PAPILLON, [0.4, 0.8][k]) : respire(PAPILLON, k - 2))],
   gMitaine: [4, k => (k < 3 ? entre(k ? PAPILLON : GARDE, MITAINE, [0.35, 0.65, 1][k]) : entre(MITAINE, { ...MITAINE, mitaine: [-0.6, 0.3, 0.92], roulis: -0.12 }, 1))],
   gBouclier: [4, k => (k < 3 ? entre(k ? PAPILLON : GARDE, BOUCLIER, [0.35, 0.65, 1][k]) : entre(BOUCLIER, { ...BOUCLIER, bouclier: [0.6, 0.34, 0.7], talon: [0.6, 0.54, 0.06], roulis: 0.12 }, 1))],
+  /*
+   * PLUS DE GESTES (JP, 24 déc. 2026 : *un max d'animations pour joueurs et gardiens*). Au sol : la glissade d'un poteau à l'autre, le plongeon
+   * jambière tendue, le relevé un genou à la fois, la rondelle couverte.
+   */
+  gGlisseD: [2, k => glissade(k, 1)], gGlisseG: [2, k => glissade(k, -1)],
+  gPlongeD: [4, k => plonge(k, 1)], gPlongeG: [4, k => plonge(k, -1)],
+  gReleve: [3, k => [entre(PAPILLON, GENOU, 0.6), GENOU, entre(GENOU, GARDE, 0.6)][k]],
+  gCouvre: [4, k => (k < 2 ? entre(PAPILLON, COUVRE, [0.5, 0.9][k]) : { ...COUVRE, penche: COUVRE.penche - 0.05 * (k - 2) })],
+  /* Debout : il pousse la rondelle à un des siens, il pique le bâton devant lui, il colle au poteau, il cherche la rondelle par-dessus l'écran. */
+  gJoue: [3, k => { const t = [-0.5, 0.5, 1][k]; return { ...GARDE, bassin: [0, -0.04, 0.7], penche: 0.6, lacet: 0.45 * t, tete: [-0.3 * t, 0], mitaine: [0.02 - 0.06 * t, 0.56, 0.86], bouclier: [0.36, 0.44, 0.62], talon: [0.5 - 0.5 * t, 0.86 + 0.14 * t, 0.04 + 0.05 * (t > 0.9)], lame: [-0.3, 1, 0] }; }],
+  gHarpon: [3, k => { const t = [0.5, 1, 0.4][k]; return { ...GARDE, bassin: [0.02, -0.1 + 0.16 * t, 0.64 - 0.1 * t], penche: 0.62 + 0.4 * t, lacet: 0.45 * t, tete: [-0.3 * t, -0.3 * t], bouclier: [0.42 - 0.1 * t, 0.36 + 0.36 * t, 0.66 - 0.18 * t], talon: [0.2, 0.52 + 0.78 * t, 0.04], lame: [-0.6, 0.8, 0] }; }],
+  gPoteauD: [2, k => poteau(k, 1)], gPoteauG: [2, k => poteau(k, -1)],
+  gRegardeD: [2, k => regarde(k, 1)], gRegardeG: [2, k => regarde(k, -1)],
+  /* Entre les jeux : il se redresse et souffle, il tape ses jambières ; le but contre, la tête basse ; le but des siens, les bras au ciel. */
+  gAttend: [4, k => { const c = [0, 1, 0, -1][k]; return { ...DROIT, bassin: [0.02 * c, -0.02, 0.8], tete: [0.12 * c, 0], mitaine: [-0.44, 0.24, 0.74 + 0.02 * c] }; }],
+  gTape: [4, k => { const d = k % 2, g = k < 2; return { ...GARDE, bassin: [0, -0.1, 0.68], tete: [g ? 0.3 : -0.3, 0], mitaine: g && d ? [-0.36, 0.34, 0.5] : GARDE.mitaine, bouclier: !g && d ? [0.42, 0.4, 0.54] : GARDE.bouclier }; }],
+  gDecu: [4, k => { const d = [0, 0.5, 1, 0.5][k]; return { ...DROIT, bassin: [0, -0.06, 0.76], penche: 0.5 + 0.05 * d, tete: [0.1 * (d - 0.5), 0.5], mitaine: [-0.34, 0.3, 0.6 - 0.02 * d], bouclier: [0.36, 0.32, 0.58 - 0.02 * d], talon: [0.24, 0.62, 0.04] }; }],
+  gFete: [4, k => { const t = k / 3; return { ...DROIT, bassin: [0, 0, 0.8 + 0.03 * t], penche: 0.02, tete: [0, -0.15], mitaine: [-0.5, 0.14, 1.36 + 0.3 * t], bouclier: [0.5, 0.14, 1.36 + 0.3 * t], talon: [0.5, 0.36, 2.1 + 0.2 * t], lame: [-1, 0, 0.2] }; }],
   aFile: [12, k => file(k / 12)],
   aDebout: [4, k => { const d = [0, 0.5, 1, 0.5][k]; return { ...DEBOUT, bassin: [[0, 0.02, 0, -0.02][k], -0.02, 0.8 - 0.015 * d], penche: 0.42 + 0.03 * d }; }],
   aLeve: [3, k => entre(DEBOUT, LEVE, [0.5, 1, 0.96][k])], aPointe: [3, k => entre(DEBOUT, POINTE, [0.5, 1, 0.96][k])],

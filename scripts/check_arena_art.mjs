@@ -30,14 +30,16 @@ exiger('glace : quatre valeurs, sans raccord abrupt', miroir && grains.size === 
   exiger('rondelle à plat : son reflet, son écusson, sa face et sa tranche', plat.every(im => ['r', 'm', 'c', 'n'].every(k => im.join('').includes(k))));
   exiger('rondelle : son écusson la montre tourner', new Set(plat.map(im => im.join(''))).size === TOURS, `${new Set(plat.map(im => im.join(''))).size} poses`);
   // un tir de 25 m/s, puis la bande : la traînée, le choc, la culbute, et à plat au repos
-  const jouer = calme => {
+  const jouer = (calme, z = 0) => {
     const S = suiviDeRondelle(), vus = [];
-    for (let i = 0, x = 0, v = 25; i < 90; i++) { if (i === 20) v = -8; if (i > 60) v = 0; x += v / 60; vus.push(animerLaRondelle(S, { x, y: 0, z: 0, porteur: null }, 1000 + i * 1000 / 60, calme)); }
+    for (let i = 0, x = 0, v = 25; i < 90; i++) { if (i === 20) v = -8; if (i > 60) v = 0; x += v / 60; vus.push(animerLaRondelle(S, { x, y: 0, z: i < 60 ? z : 0, porteur: null }, 1000 + i * 1000 / 60, calme)); }
     return vus;
   };
-  const vus = jouer(false), calme = jouer(true);
-  exiger('rondelle : un tir laisse une traînée, une rondelle au repos non', vus[10].copies.length > 2 && !vus[89].copies.length, `${vus[10].copies.length} copies, puis ${vus[89].copies.length}`);
-  exiger('rondelle : à la bande, un seul choc, elle culbute puis revient à plat', vus.filter(v => v.neige).length === 1 && vus[20].neige && new Set(vus.slice(20, 46).map(v => v.pente)).size >= 5 && vus[60].pente === A_PLAT, `${vus.filter(v => v.neige).length} choc, ${new Set(vus.slice(20, 46).map(v => v.pente)).size} inclinaisons`);
+  const vus = jouer(false), haut = jouer(false, 0.8), calme = [...jouer(true), ...jouer(true, 0.8)], pentes = l => new Set(l.map(v => v.pente)).size;
+  // au sol, presque rien ; dans les airs, tout (JP, 24 déc. 2026 : *animée plus subtilement au sol, moins subtilement lorsque dans les airs*)
+  exiger('rondelle : un tir laisse une traînée, courte et pâle au sol, longue en l\'air ; au repos, aucune', vus[10].copies.length >= 1 && vus[10].copies.length <= 2 && haut[10].copies.length >= 5 && haut[10].copies[0].alpha > 2 * vus[10].copies[0].alpha && !vus[89].copies.length, `${vus[10].copies.length} copies au sol, ${haut[10].copies.length} en l'air`);
+  exiger('rondelle : au sol, à la bande, un seul choc, un cran de balance puis à plat', vus.filter(v => v.neige).length === 1 && vus[20].neige && pentes(vus.slice(0, 20)) === 1 && vus.every(v => Math.abs(v.pente - A_PLAT) <= 1) && pentes(vus.slice(20, 40)) === 3 && vus[60].pente === A_PLAT, `${vus.filter(v => v.neige).length} choc, ${pentes(vus)} inclinaisons`);
+  exiger('rondelle : en l\'air, elle culbute par toutes ses inclinaisons, rebondit en retombant, puis à plat', pentes(haut.slice(1, 40)) === PENTES && haut[62].pente !== A_PLAT && haut[89].pente === A_PLAT, `${pentes(haut.slice(1, 40))} inclinaisons`);
   exiger('rondelle : en mouvement réduit, ni culbute ni traînée', calme.every(v => v.pente === A_PLAT && !v.copies.length));
 }
 verdict('Sur glace — planches indexées de l’aréna');

@@ -8,6 +8,7 @@
 import { FOULEES_GLACE } from '../js/foulees.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { ATLAS_ARBITRE } from '../js/arena-props.js';
+import { PLUS } from '../js/glace-gestes.js';
 import { HANCHES, IMAGES, TEMPS, imageDeFoulee, gesteQuiVit, pasDArbitre } from '../js/glace-pantin.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 
@@ -59,6 +60,16 @@ for (const [vue, sens] of [0, 1, 3, 4].flatMap(v => [[v, -1], [v, 1]])) {
 for (const [geste, vues, pas] of [['repos', 5, []], ['garde', 3, [-1, 1]], ['papillon', 3, [2]]]) for (let vue = 0; vue < vues; vue++) {
   const r = aPlat(GESTES_GLACE[geste][vue][2]), I = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, -1, 0], ...pas.map(j => [0, 0, j])].map(m => gesteQuiVit(r, geste, vue, ...m));
   exiger(`${geste}, ${VUES[vue]} : que des images différentes, le corps d'un seul tenant, les patins à leur place`, new Set(I.map(x => x.join())).size === I.length && I.every(x => morceaux(x) <= morceaux(r) && bas(x) === bas(r)), I.map(x => `${morceaux(x)}/${bas(x)}`).join(' '));
+}
+
+/* ---------- les gestes de plus : une planche pliée ---------- */
+for (const [geste, { planche, temps }] of Object.entries(PLUS)) {
+  const fautes = [];
+  temps.forEach(([, , , , corps], k) => { if (corps) GESTES_GLACE[planche].forEach((d, vue) => {
+    const r = aPlat(d[2]), I = [1, -1].map(m => gesteQuiVit(r, planche, vue, 0, corps[1] * m, 0, corps[0], corps[2], corps[3] * m));
+    for (const x of I) if (x.length !== r.length || x.some(l => l.length !== 96) || morceaux(x) > morceaux(r) || bas(x) !== bas(r)) fautes.push(`${geste}${k + 1}/${vue} ${morceaux(r)}→${morceaux(x)} ${bas(r)}→${bas(x)}`);
+  }); });
+  exiger(`${geste}, plié au pixel : d'un seul tenant, les patins à leur place`, !fautes.length, fautes.slice(0, 3).join(', '));
 }
 
 /* ---------- l'arbitre ---------- */
