@@ -734,13 +734,18 @@ body:not(.hub-docke) .hub-flottant, body.hub-cache .hub-flottant, body.choix-ouv
 }
 
 /* ---- Le chargement et le voile ---- */
-.boot { display: flex; flex-direction: column; align-items: center; gap: var(--esp-4); padding: 80px var(--esp-5); color: var(--encre-2); text-align: center; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
+.boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: var(--safe-top) var(--esp-5) 0; }
 /* Tant que le chargement tourne, rien du 82-0 (la revue du 21 déc. 2026 : en 4G lente, l'en-tête « 0 / 23 signés » et les
    onglets du vestiaire paraissaient deux secondes avant le titre). Le menu les couvre ensuite ; une partie les montre. */
 body:has(> #boot:not([style*="none"])) :is(#topbar, #navbar) { visibility: hidden; }
-.boot-puck { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--filet); border-top-color: var(--or); animation: spin 0.9s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.boot .err { color: var(--mauvais); background: color-mix(in srgb, var(--mauvais) 12%, transparent); border: 1px solid var(--mauvais); border-radius: var(--r-2); padding: var(--esp-4); max-width: 520px; line-height: 1.6; font: 500 var(--t-2)/1.6 var(--corps); text-transform: none; letter-spacing: 0; }
+/* Le titre d'abord, à sa place de l'écran titre, et le même trait qui court que le voile (`voile-glisse`). */
+.boot .menu-logo { animation: none; }
+.boot-trait { position: relative; overflow: hidden; width: 120px; height: 3px; border-radius: var(--r-1); background: var(--fond-3); }
+.boot-trait i, .menu-depart [aria-busy="true"]::before { content: ""; --course: 186%; position: absolute; left: 0; bottom: 0; width: 35%; height: 3px; background: var(--or); animation: voile-glisse 0.8s ease-in-out infinite alternate; }
+/* Au titre, le bouton touché charge le jeu : le trait court à son pied. */
+.menu-depart [aria-busy="true"] { position: relative; overflow: hidden; }
+.menu-depart .btn.gold[aria-busy="true"]::before { background: var(--encre-sur-or); }
+.boot .err { margin-top: var(--esp-6); color: var(--mauvais); background: color-mix(in srgb, var(--mauvais) 12%, transparent); border: 1px solid var(--mauvais); border-radius: var(--r-2); padding: var(--esp-4); max-width: 520px; line-height: 1.6; font: 500 var(--t-2)/1.6 var(--corps); text-transform: none; letter-spacing: 0; }
 .voile { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: color-mix(in srgb, var(--noir) 72%, transparent); }
 .voile-boite { display: flex; flex-direction: column; align-items: center; gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); border-radius: var(--r-2); background: var(--fond-1); border: 1px solid var(--filet); box-shadow: var(--ombre); }
 .voile-glace { position: relative; width: 120px; height: 18px; border-radius: var(--r-1); background: var(--glace-blanc); overflow: hidden; }

@@ -236,3 +236,14 @@ export function importer(texte) {
   ecrireIndex(ix);
   return id;
 }
+
+/*
+ * CE QUE L'ÉCRAN TITRE DIT DU ROGUE, lu au stockage sans charger son code (24 déc. 2026) : une run est-elle en cours (`cap82_run`,
+ * la bêta `cap82_beta`), et la ligne de sa carrière (js/rogue.js `lireMeta`), rien à la première visite.
+ */
+const lu = cle => { try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch { return null; } };
+export const runEnCours = cle => { const r = lu(cle); return !!r && r.phase !== 'fin'; };
+export function carriereDuRogue() {
+  const m = lu('cap82_rogue') || {};
+  return m.runs > 0 ? `${m.runs} run${m.runs > 1 ? 's' : ''} · 🏅 ${m.ecussons || 0}${m.coupes ? ` · 🏆 ${m.coupes}` : ''}` : '';
+}

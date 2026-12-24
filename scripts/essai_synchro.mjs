@@ -118,7 +118,9 @@ await geste(B, 'ouvrir');
 await B.waitForSelector('#synchroModal', { state: 'visible' });
 m = await mesures(B);
 exiger('à l\'ordinateur non plus, rien ne déborde', m.deborde <= 0 && !m.petites.length, `déborde de ${m.deborde} px ; ${m.petites.join(', ') || 'toutes de 44'}`);
-await Promise.all([B.waitForNavigation({ waitUntil: 'networkidle' }), brancher(B, JETON)]);
+// le vrai rechargement (`load`) : la fenêtre qui s'ouvre pousse une entrée d'historique, que `waitForNavigation` prend pour lui
+await Promise.all([B.waitForEvent('load'), brancher(B, JETON)]);
+await B.waitForLoadState('networkidle');
 await B.waitForSelector('#menuDepart .menu-synchro-corps');
 exiger('l\'ordinateur, vierge, reçoit la sauvegarde dès qu\'on le branche : sa page se recharge sur elle, le menu dit d\'où elle vient', await runsIci(B) === 2 && /reçue d'un iPhone/.test(await motDe(B)) && /2 runs/.test(await B.textContent('#menuDepart .placard[data-affiche="rogue"]')), await motDe(B));
 await B.screenshot({ path: `${DOSSIER}/essai-synchro-recue.png` });

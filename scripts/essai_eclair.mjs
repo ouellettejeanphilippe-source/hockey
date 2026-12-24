@@ -33,7 +33,8 @@ async function appareil(sauvegarde) {
   return { ctx, page };
 }
 const lire = page => page.evaluate(async () => {
-  const { G } = await import('/js/game.js');
+  const { G, pret } = await import('/js/game.js');
+  await pret;   // au titre, le jeu ne se charge pas seul (js/titre.js)
   const on = document.querySelector('[data-opt="formatTable"] button.on');
   return { format: G.formatTable, bouton: on ? on.dataset.val : null };
 });

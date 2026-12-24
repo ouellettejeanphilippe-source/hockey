@@ -30,6 +30,7 @@ Chaque règle est une ligne ; le script qui la prouve est nommé quand il existe
 
 JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ; sur maquettes : « B · Les affiches » (docs/refonte-v35-accueil.md).
 
+- **L'ouverture ne charge que l'écran titre** (JP, 24 déc. 2026 : *Charge juste le menu?*) : js/titre.js n'importe rien du jeu ; le premier bouton qui en a besoin le charge et le dit (un trait à son pied) — `essai_hors_reseau`.
 - **Un seul jeu, trois affiches** : La saison (le Rogue, la bêta à côté de son bouton), Le 82-0, Un match et ses façons en pastilles (Sur glace, Sur table, À cartes, Simulé) ; un mode neuf entre dans une affiche, jamais en lien de plus sous elles (`lesAffiches`, `FACONS`, js/menu.js) — smoke.
 - **Le titre tient en un écran** : le nom, le rail, ses points, le pied ; le bouton doré de l'affiche qu'on a devant soi est à l'écran sans défiler, et une affiche sans partie ne s'invente pas d'état — smoke.
 - **Le rail glisse de côté au téléphone** (« jamais un glissement de côté » y est défaite, par la maquette choisie) et s'arrête sur chaque affiche ; dès 900 px, les trois se voient d'un coup. On arrive devant l'affiche de la partie en cours.

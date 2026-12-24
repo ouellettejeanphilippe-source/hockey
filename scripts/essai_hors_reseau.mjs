@@ -105,6 +105,16 @@ const ouvrirLeMenu = async p => { await p.goto(BASE + '/'); await p.waitForSelec
   if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/hors-reseau-lent-titre.png` });
   exiger('chargement lent : le titre vient', menu);
   exiger('chargement lent : rien du 82-0 (en-tête, onglets) ne se voit avant le titre', menu && !vus.size, [...vus].slice(0, 2).join(' · '));
+  // LE TITRE SEUL (JP, 24 déc. 2026 : *Charge juste le menu?*) : le jeu ne vient qu'au bouton, et le bouton le dit.
+  await p.waitForTimeout(1000);
+  const jeu = () => p.evaluate(() => performance.getEntriesByType('resource').filter(r => /\/js\/(game|sim)\.js|\/data\//.test(r.name)).map(r => r.name.split('/').pop()));
+  const avant = await jeu();
+  exiger('le titre ne charge ni le jeu, ni le moteur, ni les données', menu && !avant.length, avant.join(' · '));
+  await p.click('#menuDepart [data-menu="options"]');
+  const occupe = await p.waitForSelector('#menuDepart [data-menu="options"][aria-busy="true"]', { timeout: 1500 }).then(() => true).catch(() => false);
+  exiger('le bouton touché dit qu\'il charge', occupe);
+  const ouvert = await p.waitForFunction(() => !document.querySelector('[aria-busy="true"]') && [...document.querySelectorAll('[role="dialog"], .modal')].some(x => x.checkVisibility()), null, { timeout: 20000 }).then(() => true).catch(() => false);
+  exiger('le jeu venu, le geste se fait : les options s\'ouvrent', ouvert);
   await ctx.close();
 }
 
@@ -153,7 +163,9 @@ for (const c of CAS) {
   exiger(`${c.nom} : le service worker garde ${c.module}`, garde);
   // toutes les saisons, par le chargeur du jeu (le mode en tire au sort) ; la seconde passe les relit, donc attend leur écriture
   const lesSaisons = () => p.evaluate(async () => {
-    const { loadSeason, state } = await import(new URL('js/data.js', document.baseURI).href), s = state.index.seasons;
+    const { loadSeason, loadIndex, state } = await import(new URL('js/data.js', document.baseURI).href);
+    if (!state.index) await loadIndex();   // au titre, le jeu n'est pas encore là
+    const s = state.index.seasons;
     let n = 0; for (const x of s) n += await loadSeason(x).then(() => 1, () => 0);
     return { n, sur: s.length };
   });
