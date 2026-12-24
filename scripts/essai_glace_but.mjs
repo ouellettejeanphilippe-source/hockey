@@ -10,7 +10,8 @@
  *   3. un toucher passe la carte et la reprise d'un coup, sans geste de jeu : court ou tenu, sur un rond, sur ॥, à une main ;
  *      un nom long et deux passeurs : rien ne déborde, rien ne se coupe ;
  *   4. sans photo (le réseau coupé), la carte vient quand même, à la silhouette ; sans un nom de marqueur, l'écusson ;
- *   5. au troisième but d'un local, des casquettes, parties à la mise en jeu ; jamais pour un visiteur.
+ *   5. au troisième but d'un local, des casquettes, parties à la mise en jeu ; jamais pour un visiteur ;
+ *   6. en prolongation, le but qui gagne a sa carte et sa reprise, puis le sommaire.
  *
  *   node scripts/essai_glace_but.mjs http://localhost:8000 [dossier]     (deux minutes ; Playwright ; `CHROMIUM` : un autre)
  */
@@ -32,7 +33,7 @@ const erreurs = [], DEBOUT = { width: 390, height: 844 }, COUCHE = { width: 844,
  * Un match SJS chez MTL, gardé, retouché, repris. `eq` compte (B : Montréal, le local), son marqueur en a déjà `deja` ;
  * `qui` : un bout de son nom (sinon, le premier centre) ; `inconnu` : personne n'a touché la rondelle ; `sansPhotos` : coupées.
  */
-async function auBut({ ecran = DEBOUT, eq = 'B', deja = 0, qui = '', inconnu = false, sansPhotos = false, calme = false, passeurs = [], clubs = { A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' } }, uneMain = false, lisse = false }) {
+async function auBut({ ecran = DEBOUT, eq = 'B', deja = 0, qui = '', inconnu = false, sansPhotos = false, calme = false, passeurs = [], clubs = { A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' } }, uneMain = false, lisse = false, prolongation = false }) {
   const ctx = await b.newContext({ viewport: ecran, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: calme ? 'reduce' : 'no-preference' });
   await ctx.addInitScript(() => { globalThis.__sgMesure = []; });
   if (sansPhotos) await ctx.route(/img\/(mugs|actions)\//, r => r.abort());
@@ -55,7 +56,7 @@ async function auBut({ ecran = DEBOUT, eq = 'B', deja = 0, qui = '', inconnu = f
   await p.evaluate(() => document.querySelector('[data-rideau]').click());
   await p.waitForTimeout(400);
   await p.evaluate(() => document.querySelector('[data-sg="pause"]').click());
-  const marqueur = await p.evaluate(async ({ eq, deja, qui, inconnu, passeurs }) => {
+  const marqueur = await p.evaluate(async ({ eq, deja, qui, inconnu, passeurs, prolongation }) => {
     const { figer, degeler, LIGNE_BUT, L } = await import('/js/physique.js');
     const g = JSON.parse(localStorage.getItem('cap82_glace_match')), e = degeler(g.etat, () => ({})), M = e.match, R = e.rondelle;
     const miens = e.patineurs.filter(s => s.equipe === eq), s = miens.find(x => qui && x.nom.includes(qui)) || miens.find(x => x.poste === 'C'), aides = passeurs.length ? passeurs.map(n => miens.find(x => x.nom.includes(n))) : [miens.find(x => x !== s && x.surGlace)];
@@ -67,10 +68,11 @@ async function auBut({ ecran = DEBOUT, eq = 'B', deja = 0, qui = '', inconnu = f
     Object.assign(R, { x: vers * (LIGNE_BUT - 20), y: 0, z: 0, vx: vers * 17, vy: 0, vz: 0, porteur: null, dernier: inconnu ? null : { id: s.id, equipe: eq }, parEquipe: {}, passeDe: null, passeVers: null });
     M.touches[eq] = inconnu ? [] : aides.map(a => ({ id: a.id, t: e.t }));
     for (let i = 0; i < deja; i++) { M.journal.push({ t: e.t - 20 + i, periode: 1, reste: M.reste + 20 - i, equipe: eq, qui: s.id, aides: [], fusillade: false, punition: false }); M.pointage[eq]++; s.stats.buts++; }
+    if (prolongation) Object.assign(M, { prolongation: true, periode: 4, reste: 60 });
     g.etat = figer(e);
     globalThis.__match = JSON.stringify(g);
     return { nom: s.nom, aide: aides[0].nom, aides: aides.map(a => a.nom) };
-  }, { eq, deja, qui, inconnu, passeurs });
+  }, { eq, deja, qui, inconnu, passeurs, prolongation });
   const garde = await p.evaluate(() => globalThis.__match);
   await ctx.addInitScript(m => { if (!sessionStorage.getItem('__mis')) { localStorage.setItem('cap82_glace_match', m); sessionStorage.setItem('__mis', '1'); } }, garde);
   await ouvrir();
@@ -155,6 +157,23 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
   await ctx.close();
 }
 
+/* Le but qui gagne en prolongation : la célébration, la carte, la reprise, puis le sommaire (JP, 24 déc. 2026). */
+for (const passer of [false, true]) {
+  const { ctx, p, nom } = await auBut({ prolongation: true, lisse: true });
+  const quand = passer ? 'passé d\'un toucher' : 'regardé';
+  await p.waitForFunction(() => document.querySelector('.sg-but') && !document.querySelector('.sg-but').hidden, null, { timeout: 20000 }); await p.waitForTimeout(1500); await photo(p, `prolongation-fete-${passer}`);   // le match est fini : son arrêt n'est plus « but »
+  const tot = await p.evaluate(() => !document.querySelector('.sg-fin').hidden);
+  const vue = await phase(p, 'carte'); await p.waitForTimeout(900);
+  const E = await lireLEcran(p);
+  exiger(`le but en prolongation, ${quand} : la carte du marqueur d'abord, pas le sommaire`, vue && !tot && !!E.carte && majuscules(E.carte).includes(majuscules(nom)) && !E.fautes.length, `${E.carte} ; ${E.fautes.join(' ; ')}`);
+  if (passer) await p.touchscreen.tap(200, 700);
+  else { const joue = await phase(p, 'reprise'); await p.waitForTimeout(1500); await photo(p, 'prolongation-reprise'); exiger('le but en prolongation : sa reprise se joue', joue); }
+  const fini = await p.waitForSelector('.sg-fin:not([hidden]) .sg-final', { timeout: 15000 }).then(() => true, () => false);
+  const S = await p.evaluate(() => ({ texte: document.querySelector('.sg-final')?.innerText.replace(/\s+/g, ' ') || '', garde: !!localStorage.getItem('cap82_glace_match') }));
+  await photo(p, `prolongation-fin-${passer}`);
+  exiger(`le but en prolongation, ${quand} : puis le sommaire, et le match n'est plus à reprendre`, fini && /prolongation/i.test(S.texte) && !S.garde, JSON.stringify(S));
+  await ctx.close();
+}
 /* Le visiteur : pas de casquettes. Un toucher pendant la carte passe tout, et ton joueur ne tire ni ne passe. */
 {
   const { ctx, p } = await auBut({ eq: 'A', deja: 2 });

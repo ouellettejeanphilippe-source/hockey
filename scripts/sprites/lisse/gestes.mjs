@@ -78,6 +78,11 @@ const freine = (k, v, s = 1) => {   // `s` : les hanches vers sa gauche (1) ou v
   return libre(pose(z, FREIN.penche[k], pieds, { bassin: [0, -0.1 * t, z], lacetBassin: s * 0.75 * t, lacet: s * 0.3 * t + (s < 0 ? 0.12 : 0) }), v, [-0.02, 0.32, 0.86]);
 };
 
+/* La feinte vers sa droite (`s` 1) ou sa gauche : l'épaule et la tête y tombent, le poids sur l'autre jambe. */
+const feinte = (k, v, s) => { const t = [0.6, 1, 0.45][k]; return libre(pose(0.72 - 0.05 * t, 0.66, [pied(-0.17 - 0.12 * t * (s > 0), 0.14, 0, 0.15 + 0.3 * t * (s > 0)), pied(0.17 + 0.12 * t * (s < 0), -0.06, 0, 0.2 + 0.3 * t * (s < 0))], { bassin: [-s * 0.07 * t, 0.02, 0.72 - 0.05 * t], roulis: s * 0.34 * t, lacet: 0.15 - s * 0.35 * t, tete: [-s * 0.35 * t, 0], calme: 1 }), v, [0.05 + s * 0.12 * t, 0.42, 0.8], { lat: 0.25 + s * 0.45 * t, ferme: s > 0 ? 0.4 : 0.8 }); };
+/* Sans bâton : le poing gauche dans le monde, le droit dans le repère du torse. */
+const poings = (P, g, d) => ({ ...P, baton: { absent: true, pom: g, talon: [g[0] + 0.1, g[1] + 0.8, g[2] - 0.8], bas: 0.3, lame: [1, 0, 0], seule: d } });
+
 const L = 1.16;
 /* LE FRAPPÉ : l'élan suit la charge ; au contact, la lame est là où le moteur tient la rondelle ; puis le suivi. */
 const ELAN = [0.3, 0.7, 1.1, 1.45, 1.72, 1.92, 2.05];
@@ -153,6 +158,46 @@ const GESTES_DE = {
   fete: [4, k => { const t = k / 3; return gant(pose(0.8 + 0.05 * t, 0.05, [pied(-0.13, 0.05), pied(0.165, -0.1 + 0.28 * t, 0.3 * t, 0.4 - 0.2 * t, 0.4 * t)], { bassin: [0, 0, 0.8 + 0.05 * t], tete: [0.1, -0.15] }), [-0.38, 0.12, 1.58 + 0.08 * t], [0.72, 0.16, 1.66 + 0.18 * t], 0.6, [0, 0, 1]); }],
   fetePoing: [4, k => { const t = k / 3; return { ...pose(0.78 + 0.03 * t, 0.3 - 0.25 * t, [pied(-0.14, 0.08), pied(0.17, 0.05 + 0.2 * t, 0.34 * t, 0.2, 0.3 * t)], { bassin: [0, 0, 0.78 + 0.03 * t], lacet: -0.2 + 0.35 * t, tete: [-0.1, -0.1] }), baton: { pom: [-0.42, 0.3, 0.86], talon: [-0.2, 1.36, 0.42], bas: 0.3, lame: [0, 0.2, 1], seule: [0.34 - 0.06 * t, 0.34, 0.3 + 0.5 * t] } }; }],
   feteGenou: [4, k => { const t = k / 3; return { ...pose(0.5, 0.1 - 0.15 * t, [pied(-0.17, 0.3), pied(0.17, -0.44, 0.07, 0.1, 1.3)], { bassin: [0, 0, 0.5], lacet: 0.15, tete: [0.05, -0.2], ouvre: 0.1 }), baton: { pom: [-0.36, 0.3, 1.16 + 0.12 * t], talon: [-0.62, 0.62, 2.1 + 0.16 * t], bas: 0.3, lame: [1, 0, 0.3], seule: [0.42, 0.24, 0.24 + 0.3 * t] } }; }],
+  /*
+   * PLUS DE GESTES (JP, 24 déc. 2026 : *ajouter un max d'animations pour joueurs et gardiens*) : ce que le moteur faisait déjà sans qu'on le
+   * voie. LA FEINTE : l'épaule tombe d'un côté, les hanches partent de l'autre.
+   */
+  feinteD: [3, (k, v) => feinte(k, v, 1)],
+  feinteG: [3, (k, v) => feinte(k, v, -1)],
+  /* IL A MORDU : planté sur ses talons, les jambes emmêlées, le bâton qui traîne. */
+  fige: [3, (k, v) => { const t = [0.5, 1, 0.7][k]; return libre(pose(0.78 - 0.05 * t, 0.5 - 0.45 * t, [pied(0.02 * t - 0.14 * (1 - t), 0.26, 0.05 * t, -0.35 * t, -0.4 * t), pied(0.16 - 0.05 * t, -0.16, 0, 0.6 * t)], { bassin: [-0.07 * t, -0.12 * t, 0.78 - 0.05 * t], roulis: -0.22 * t, lacet: 0.5 * t, tete: [-0.3 * t, 0.05] }), v, [-0.1, 0.24, 0.94]); }],
+  /* LA MISE EN JEU : accroupi, les patins larges, le bâton bas ; puis le coup de poignets. */
+  mej: [2, (k, v) => libre(pose(0.62 - 0.02 * k, 0.98, [pied(-0.3, 0.02, 0, 0.35), pied(0.3, 0.02, 0, 0.35)], { bassin: [0, -0.14, 0.62 - 0.02 * k], lacet: -0.05, tete: [0, -0.35] }), v, [-0.06, 0.44, 0.7], { bas: 0.5, ferme: 0.3 })],
+  mejTape: [3, (k, v) => { const t = [0.6, 1, 0.5][k]; return libre(pose(0.62 + 0.03 * k, 0.95 - 0.1 * k, [pied(-0.3, 0.1 * t, 0, 0.35), pied(0.3, -0.12 * t, 0, 0.45)], { bassin: [0.05 * t, -0.08, 0.62 + 0.03 * k], lacet: 0.6 * t, roulis: 0.12 * t, tete: [-0.3 * t, -0.3] }), v, [0.04, 0.42, 0.72], { bas: 0.5, ferme: 0.3 }); }],
+  /* DU REVERS : le tir soulevé et la passe balayée, l'épaule droite qui passe devant. */
+  tirRevers: [5, (k, v) => {
+    if (k === 0) return libre(pose(0.71, 0.66, POUSSE, { bassin: [0, 0.1, 0.71], lacet: 0.6 }), v, [0.16, 0.5, 0.84], { ...REVERS, bas: 0.4 });
+    if (k === 4) return libre(pose(0.75, 0.6, POUSSE, { lacet: 0.35 }), v, POM_REVERS, REVERS);
+    const t = k / 3; return gant(pose(0.73 + 0.03 * t, 0.58 - 0.12 * t, [POUSSE[0], pied(0.18, -0.46, 0.06 * t, 0.5, 0.5)], { bassin: [0, 0.14, 0.73 + 0.03 * t], lacet: 0.4 - 0.6 * k, roulis: -0.08 }), [[0.12, 0.56, 0.9], [0.02, 0.56, 0.98], [-0.06, 0.52, 1.04]][k - 1], [[0.0, 1.52, 0.3], [0.42, 1.42, 0.78], [0.62, 1.2, 1.16]][k - 1], 0.4, [[-0.6, 0, 0.6], [0.2, 0, 1], [0.6, 0, 0.9]][k - 1]);
+  }],
+  passeRevers: [4, (k, v) => {
+    if (k === 0 || k === 3) return libre(pose(k ? 0.75 : 0.72, 0.62, POUSSE, { lacet: k ? 0.35 : 0.6 }), v, POM_REVERS, { ...REVERS, bas: 0.38 });
+    return gant(pose(0.73, 0.6, POUSSE, { bassin: [0, 0.12, 0.73], lacet: k === 1 ? 0.1 : -0.25 }), k === 1 ? [0.08, 0.58, 0.86] : [0, 0.6, 0.9], k === 1 ? [0.05, 1.54, 0.08] : [0.36, 1.5, 0.3], 0.4, [k === 1 ? -1 : -0.7, 0, k === 1 ? 0.3 : 0.7]);
+  }],
+  /* IL DEMANDE LA RONDELLE : la lame levée, puis tapée deux fois sur la glace, le menton haut. */
+  appel: [4, k => { const z = [0.2, 0.46, 0.2, 0.03][k]; return gant(pose(0.78, 0.5, [pied(-0.2, 0.12, 0, 0.2), pied(0.22, -0.12, 0, 0.35)], { lacet: -0.12, tete: [-0.2, -0.25] }), [-0.04, 0.36, 0.92 - z * 0.12], [0.44, 1.2, z], 0.36, [0.3, 1, 0.1]); }],
+  /* À BOUT DE SOUFFLE : le bâton en travers des genoux, le dos qui monte et descend. */
+  souffle: [4, k => { const d = [0, 0.5, 1, 0.5][k]; return gant(pose(0.72 - 0.02 * d, 0.98 - 0.1 * d, [pied(-0.2, 0.06, 0, 0.2), pied(0.2, -0.02, 0, 0.2)], { bassin: [0, -0.16, 0.72 - 0.02 * d], lacet: 0, tete: [0, 0.2 - 0.3 * d] }), [-0.34, 0.3, 0.55], [0.8, 0.34, 0.5], 0.56, [0, 1, 0.2]); }],
+  /* À L'ARRÊT : il replace son casque ; il s'étire, le bâton derrière la nuque. */
+  ajuste: [4, k => { const d = [0, 1, 0, -1][k]; return { ...pose(0.84, 0.16, [pied(-0.15, 0.08), pied(0.17, -0.08, 0, 0.3)], { bassin: [0.02 * d, 0, 0.84], lacet: 0.15, tete: [0.1 + 0.16 * d, 0.15] }), baton: { pom: [-0.3, 0.3, 0.98], talon: [-0.2, 1.28, 0.4], bas: 0.3, lame: [0, 0.2, 1], seule: [0.14 + 0.02 * d, 0.26, 0.66] } }; }],
+  etire: [4, k => { const d = [0, 0.7, 1, 0.7][k] * 1, s = k === 0 ? 0 : 1; return gant(pose(0.84, 0.05, [pied(-0.2, 0.02, 0, 0.2), pied(0.2, -0.02, 0, 0.2)], { bassin: [-0.03 * d, 0, 0.84], roulis: 0.3 * d * s, lacet: 0, tete: [0, -0.1] }), [-0.46 + 0.14 * d, 0.02, 1.5 + 0.12 * d], [0.76, 0.02, 1.5 - 0.22 * d], 0.72, [0, 1, 0]); }],
+  /* LE BUT CONTRE : la tête basse, les épaules rondes, le bâton qui pend. */
+  decu: [4, k => { const d = [0, 0.5, 1, 0.5][k]; return gant(pose(0.82 - 0.01 * d, 0.36 + 0.05 * d, [pied(-0.14, 0.06), pied(0.16, -0.08, 0, 0.25)], { bassin: [0, -0.02, 0.82 - 0.01 * d], lacet: 0.05, tete: [0.18 * (d - 0.5), 0.55 + 0.08 * d] }), [-0.16, 0.3, 0.8 - 0.02 * d], [0.4, 1.12, 0.03], 0.32, [1, 0.3, 0.3]); }],
+  /* BOUSCULÉ DE DOS : projeté devant, les bras ouverts, sur les pointes. */
+  bouscule: [3, k => suite(k / 2, ...[0, 1].map(j => gant(pose(j ? 0.74 : 0.8, j ? 0.9 : 0.62, [pied(-0.17, j ? 0.34 : -0.1, 0, 0.1, j ? 0 : 0.4), pied(0.2, j ? -0.34 : -0.34, j ? 0.1 : 0.05, 0.4, 0.5)], { bassin: [0, j ? 0.1 : 0.16, j ? 0.74 : 0.8], lacet: 0.2, roulis: 0.1, tete: [0, -0.45] }), [-0.44, 0.52, j ? 0.98 : 1.2], [0.6, 0.86, j ? 0.9 : 1.3], 0.42, [0.2, 0.4, 1])))],
+  /* LA BAGARRE, les gants à terre : la garde, un crochet de chaque main. */
+  boxe: [4, k => { const c = [0, 1, 0, -1][k]; return poings(pose(0.8, 0.26, [pied(-0.18, 0.18, 0, 0.1), pied(0.2, -0.16, 0, 0.4)], { bassin: [0.03 * c, 0, 0.8], lacet: -0.25, roulis: 0.05 * c, tete: [0.2, 0.15] }), [-0.16, 0.42 + 0.03 * c, 1.36], [0.18, 0.3 - 0.03 * c, 0.42]); }],
+  coupG: [3, k => { const t = [-0.4, 1, 0.4][k]; return poings(pose(0.8, 0.3 + 0.1 * t, [pied(-0.18, 0.24, 0, 0.1), pied(0.2, -0.2, 0, 0.4)], { bassin: [0, 0.06 * t, 0.8], lacet: -0.25 - 0.55 * t, tete: [0.3, 0.1] }), [-0.22 + 0.2 * t, 0.34 + 0.34 * t, 1.38], [0.16, 0.28, 0.4]); }],
+  coupD: [3, k => { const t = [-0.4, 1, 0.4][k]; return poings(pose(0.8, 0.3 + 0.12 * t, [pied(-0.18, 0.24, 0, 0.1), pied(0.2, -0.24, 0.02, 0.5, 0.2)], { bassin: [0, 0.06 * t, 0.8], lacet: 0.1 + 0.65 * t, tete: [-0.2, 0.1] }), [-0.2, 0.36, 1.32], [0.2 - 0.06 * t, 0.26 + 0.3 * t, 0.46]); }],
+  /* TROIS FÊTES DE PLUS : le saut, la glissade sur les deux genoux, les bras en croix ; les bras au ciel sur l'erre, pour qui rejoint le buteur. */
+  feteSaut: [4, k => { const t = [0, 0.7, 1, 0.5][k]; return gant(pose(0.76 + 0.24 * t, 0.2 - 0.25 * t, [pied(-0.14, 0.04 - 0.2 * t, 0.2 * t, 0.2, 0.7 * t), pied(0.16, -0.02 - 0.24 * t, 0.26 * t, 0.2, 0.9 * t)], { bassin: [0, 0, 0.76 + 0.24 * t], tete: [0, -0.2 * t] }), [-0.36, 0.16, 1.4 + 0.42 * t], [0.7, 0.2, 1.42 + 0.56 * t], 0.6, [0, 0, 1]); }],
+  feteGlissade: [4, k => { const t = k / 3; return { ...pose(0.46, 0.05 - 0.3 * t, [pied(-0.2, -0.44, 0.07, 0.1, 1.3), pied(0.2, -0.44, 0.07, 0.1, 1.3)], { bassin: [0, 0, 0.46], lacet: 0.1, tete: [0, -0.3 * t], ouvre: 0.1 }), baton: { pom: [-0.52 - 0.04 * t, 0.1, 0.98 + 0.1 * t], talon: [-1.34, 0.5, 1.5 + 0.1 * t], bas: 0.3, lame: [0, 0, 1], seule: [0.56, 0.08, 0.36 + 0.12 * t] } }; }],
+  feteCourse: [4, (k, v) => { const c = [0, 1, 0, -1][k]; return gant(pose(0.78, 0.4 - 0.1 * sud(v), [pied(-0.14, 0.18 - 0.08 * c), pied(0.16, -0.14 + 0.08 * c, 0, 0.25)], { bassin: [0.03 * c, 0, 0.78], lacet: 0.1 * c, tete: [0, -0.2] }), [-0.38, 0.34, 1.6 + 0.04 * c], [0.72, 0.38, 1.68 - 0.04 * c], 0.6, [0, 0, 1]); }],
 };
 /* Ce qui patine se dessine en seize vues : un virage saute de 22°, plus de 45. Le reste, trop bref, garde ses huit. */
 export const SEIZE = /^(foulee|depart|virage|mi[DG]|frein|revers|porte|manie|repos|glisse\d)/;

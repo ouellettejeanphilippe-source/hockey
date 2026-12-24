@@ -8,6 +8,7 @@
  * octet par pixel : un seul fichier pour tous les clubs, teint ici. Tout y est dessiné droitier, en huit vues (seize pour ce qui patine) ; un gaucher est
  * le miroir de la vue d'en face. Le bâton n'y est pas dans la plupart des gestes : on le trace des gants à la lame DU MOTEUR.
  */
+import { imageDePlus } from './glace-gestes.js';
 export const MATIERES = ['peau', 'visiere', 'botte', 'event', 'porte', 'acier', 'manche', 'ruban', 'pli', 'chandail', 'bas', 'blanc', 'pantalon', 'casque', 'gant', 'lisere', 'epaule', 'ecusson'];
 export const INDICES = { encre: 120, fonce: 121, traine: [122, 123] };
 export const VUES16 = ['E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO', 'N', 'NNE', 'NE', 'ENE'];   // ce qui patine en a seize : un virage saute de 22°, plus de 45
@@ -135,7 +136,8 @@ export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte =
     if (geste === 'patin') m.depart = v < DEPART[m.depart ? 1 : 0];
     return phase(m.depart ? 'depart' : 'foulee', u, net);
   };
-  const nom = (() => {
+  const plus = imageDePlus(pose, false, main < 0);
+  const nom = plus || (() => {
     if (!s.auSol && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse && !(a.tir >= a.encaisse)) return 'encaisse' + dansLeTemps(TEMPS.encaisse, now - a.encaisse);   // frappé, resté debout ; s'il tire quand même, c'est le tir qu'on voit
     // la rondelle qui part l'emporte sur un contact donné juste avant (23 déc. 2026 : un tir 100 ms après sa mise en échec se dessinait de l'épaule)
     if (!s.auSol && a.contact && now - a.contact < 250 && now >= a.contact && !(a.tir && now - a.tir < 40 && now >= a.tir)) return 'epaule' + (2 + dansLeTemps(TEMPS.contact, now - a.contact));   // le coup se lit au vrai contact, tenu
@@ -185,7 +187,7 @@ export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte =
     if (geste === 'harpon') return 'harpon' + (s.harpon > 0.21 ? 0 : s.harpon > 0.1 ? 1 : s.harpon > 0.05 ? 2 : 3);
     if (geste === 'pique') return 'pique' + dansLeTemps(TEMPS.pique, age);   // le harpon à une main : le dessin est prêt, le geste viendra du moteur
     if (geste === 'protege') return 'protege' + ((envers ? 2 : 0) + Math.floor(now / 240 + brouille(s) * 0.37) % 2);
-    if (geste === 'fete') { if (age === 0) m.fete = ['fete', 'fetePoing', 'feteGenou'][(brouille(s) + Math.floor(now / 1000)) % 3]; return m.fete + [0, 1, 2, 3, 3, 2, 1, 0][Math.floor(age / 70) % 8]; }
+    if (geste === 'fete') { if (age === 0) m.fete = ['fete', 'fetePoing', 'feteGenou', 'feteSaut', 'feteGlissade'][(brouille(s) + Math.floor(now / 1000)) % 5]; return m.fete + [0, 1, 2, 3, 3, 2, 1, 0][Math.floor(age / 70) % 8]; }
     return 'repos0';
   })();
   return { nom, main };
@@ -203,7 +205,7 @@ export function imageDuGardien(Gd, pose, now, versSaDroite) {
   if (geste === 'gglisse') { m.pas = ((m.pas || 0) + Math.abs(versSaDroite) * dt / 1000 / PAS_GARDIEN) % 4; return (versSaDroite > 0 ? 'gPasD' : 'gPasG') + Math.floor(m.pas); }
   if (geste === 'papillon') return 'gPapillon' + (temps === 1 ? (age < 45 ? 0 : 1) : temps === 3 ? (age < 60 ? 1 : 0) : 2 + souffle);
   if (geste === 'mitaine' || geste === 'bloqueur') return (geste === 'mitaine' ? 'gMitaine' : 'gBouclier') + (temps === 1 ? (age < 35 ? 0 : 1) : temps);
-  return 'gGarde' + souffle;
+  return imageDePlus(pose, true) || 'gGarde' + souffle;
 }
 /* L'image de l'arbitre : il file, il attend, il lève le bras (`signal` 7) ou montre le côté (8) ; `age` : ms depuis le signal. */
 export function imageDeLArbitre(a, now, signal, age) {
@@ -227,7 +229,7 @@ export async function ouvrirLeDessin(pleineCharge) {
 // s'arrêtait à la moitié et un match jetait des images pour les refaire (1 238 en une minute). Tout préparer en demande 100.
 // Le 24 déc. 2026, les gardiens, l'arbitre et le maniement en ajoutent 30 : 144 Mo préparés au plus (`PREPARE`), 160 en tout.
 const MEMOIRE = 160e6, PREPARE = 0.9;
-const DAVANCE = [/^g[A-Z]/, /^a(File|Debout)/, /^foulee/, /^porte/, /^manie/, /^glisse/, /^repos/, /^passe/, /^recoit/, /^virage/, /^frein/, /^depart/, /^mi/];   // ce qui se prépare d'avance, le plus vu d'abord
+const DAVANCE = [/^g(Garde|Pas|Papillon|Mitaine|Bouclier|Releve|Glisse|Poteau)/, /^a(File|Debout)/, /^foulee/, /^porte/, /^manie/, /^glisse/, /^repos/, /^passe/, /^recoit/, /^virage/, /^frein/, /^depart/, /^mi/];   // ce qui se prépare d'avance, le plus vu d'abord
 function peintreLisse(images, pleineCharge) {
   let palettes = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

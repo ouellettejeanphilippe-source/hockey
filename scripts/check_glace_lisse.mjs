@@ -18,6 +18,7 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, lame, parametresDuPatineur, parametresDuGardien, BATON, ECHEC } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { maniement, MANIE } from '../js/glace-maniement.js';
+import { PLUS, DU_GARDIEN, imageDePlus, planchePliee, gesteDePlus, gesteAuRepos, gesteDuGardien } from '../js/glace-gestes.js';
 import { lirePlanches, imageLisse, imageDuGardien, imageDeLArbitre, paletteDuGardien, PALETTE_ARBITRE, paletteLisse, tenueLisse, VUES, VUES16, TEMPS, MATIERES, INDICES } from '../js/glace-lisse.js';
 import { choixDeLAffiche } from '../js/sur-glace.js';
 import { TEAM_COLORS, getTeamBand } from '../js/logos.js';
@@ -35,6 +36,7 @@ const POSES = {   // le geste, ses temps, l'image attendue
   freinage: [[1, 2, 3], /^frein[eG]/], charge: [[1, 2, 3], /^charge/], tir: [[1, 2, 3], /^poignet/], frappe: [[1, 2, 3], /^frappe/], passe: [[1, 2, 3], /^passe/], recoit: [[1, 2], /^recoit/],
   epaule: [[1, 2, 3], /^epaule/], echec: [[''], /^epaule/], tombe: [[1], /^(tombe|couche)/], chute: [[''], /^(tombe|couche)/], releve: [[''], /^(tombe|releve)/], leve: [[1], /^releve/],
   harpon: [[''], /^harpon/], protege: [[''], /^protege/], fete: [[''], /^fete/],
+  ...Object.fromEntries(Object.entries(PLUS).filter(([g]) => !DU_GARDIEN.test(g)).map(([g, G]) => [g, [G.temps.map((_, i) => i + 1), new RegExp(`^${g.replace(/[DG]$/, '')}`)]])),   // js/glace-gestes.js
 };
 const dites = [...new Set([...texte.matchAll(/'([a-z]+)\d*'|`([a-z]+)\d?\$\{|\? 'frappe' : 'tir'/g)].map(m => m[1] || m[2]).filter(Boolean))].filter(p => p !== 'undefined');
 const inconnues = dites.filter(p => !POSES[p]);
@@ -66,7 +68,7 @@ const club = (tag, k0) => ({ nom: tag, tag, annee: 1987, patineurs: [
   ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 15, poidsLb: 215, main: i ? 'G' : 'D' }) }))),
 ], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
 const e = nouveauMatch({ graine: 'dessin-lisse', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
-const poseDe = new Function('etat', 'BATON', 'ECHEC', ...Object.keys(table), `${texte}; return poseDe;`)(e, BATON, ECHEC, ...Object.values(table));
+const poseDe = new Function('etat', 'BATON', 'ECHEC', 'gesteDePlus', 'gesteAuRepos', ...Object.keys(table), `${texte}; return poseDe;`)(e, BATON, ECHEC, gesteDePlus, gesteAuRepos, ...Object.values(table));
 const coups = [], fautesDeCoup = [], hesite = [];
 let lus = 0;
 const vus = {}, manque = new Set(), contacts = [], sauts = [];
@@ -132,7 +134,7 @@ exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', 
 {
   const noms = new Set(), lus = [...ecran.slice(ecran.indexOf('\nfunction poseDuGardien('), ecran.indexOf('/* ---------- la reprise d\'un but')).matchAll(/'([a-z]+)\d?'|`([a-z]+)\$\{/g)].map(m => m[1] || m[2]);
   exiger('les poses du gardien sont celles qu\'on dessine', lus.length >= 5 && lus.every(p => /^(garde|gglisse|papillon|mitaine|bloqueur)$/.test(p)), [...new Set(lus)].join(' '));
-  for (const pose of ['garde', 'gglisse', ...['papillon', 'mitaine', 'bloqueur'].flatMap(g => [1, 2, 3].map(k => g + k))]) for (const cote of [-2, 2]) { const g = { equipe: 'A' }; for (let t = 0; t < 1600; t += 20) noms.add(imageDuGardien(g, pose, 1000 + t, cote)); }
+  for (const pose of ['garde', 'gglisse', ...Object.keys(PLUS).filter(g => DU_GARDIEN.test(g)).flatMap(g => PLUS[g].temps.map((_, i) => g + (i + 1))), ...['papillon', 'mitaine', 'bloqueur'].flatMap(g => [1, 2, 3].map(k => g + k))]) for (const cote of [-2, 2]) { const g = { equipe: 'A' }; for (let t = 0; t < 1600; t += 20) noms.add(imageDuGardien(g, pose, 1000 + t, cote)); }
   const gardien = noms.size;
   for (const [vitesse, signal] of [[0, 0], [2, 0], [6, 0], [0, 7], [0, 8]]) for (let t = 0; t < 1700; t += 20) noms.add(imageDeLArbitre({ vitesse }, 1000 + t, signal, t));
   const manque = [...noms].filter(n => VUES.some(v => !planches.has(`${n}-${v}`))), prevues = new Set([...planches.keys()].filter(k => /^[ga][A-Z]/.test(k)).map(k => k.split('-')[0]));
@@ -148,7 +150,40 @@ exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', 
   exiger('sans la rondelle, ou le mouvement réduit, la lame dessinée est celle du moteur', maniement({ vx: 0, vy: 0 }, false, 500) === 0 && [0, 16, 400, 416].every(q => Math.abs(maniement(s.calme ||= { vx: 0, vy: 0, p: { main: 1 } }, true, 5000 + q, true)) < 1e-9));
 }
 
-/* ---------- 6. en Pixels, rien ne bouge ---------- */
+/* ---------- 6. les gestes de plus (js/glace-gestes.js) ---------- */
+{
+  const R = { x: 0, y: 0, porteur: null }, etat = (o = {}) => ({ match: {}, arret: null, mej: null, rondelle: { ...R }, patineurs: [], equipes: { A: { attaque: 1 }, B: { attaque: -1 } }, ...o });
+  const s = (o = {}) => ({ id: 'A1', equipe: 'A', x: 0, y: 0, vx: 0, vy: 0, cap: 0, souffle: 90, jambes: 90, p: { main: 1 }, ...o }), G = (o = {}) => ({ equipe: 'A', sens: -1, x: -25, y: 0, vy: 0, papillon: 0, ...o });
+  const dure = (f, n = 14000) => { const vus = new Set(); for (let t = 0; t < n; t += 20) { const p = f(20000 + t); if (p) vus.add(p.replace(/\d+$/, '')); } return [...vus].sort().join(' '); };
+  const fete = { fete: { eq: 'A', qui: 'A9' } }, loin = { patineurs: [{ id: 'A9', x: 20, y: 0 }] };
+  const cas = [
+    ['il fige après la feinte qui le prend', () => gesteDePlus(s({ fige: 0.2 }), etat(), 20000), 'fige2'],
+    ['la feinte, vers sa droite', () => gesteDePlus(s({ feinte: 0.2, feinteCote: 1 }), etat({ rondelle: { ...R, porteur: 'A1' } }), 20000), 'feinteD2'],
+    ['le tir du revers', () => gesteDePlus(s({ anim: { tir: 20000, revers: true } }), etat(), 20000), 'tirRevers1'],
+    ['frappé de dos, il part vers l\'avant', () => gesteDePlus(s({ anim: { encaisse: 20000, dos: true } }), etat(), 20000), 'bouscule1'],
+    ['le centre attend la mise en jeu, penché', () => gesteDePlus(s(), etat({ mej: { centres: { A: 'A1' } } }), 20000)?.slice(0, 3), 'mej'],
+    ['la bagarre, un poing puis l\'autre', () => [false, true].map(poing => gesteDePlus(s({ anim: { coup: 20000, poing } }), etat({ match: { bagarre: { A: 'A1', B: 'B1' } } }), 20000)).join(' '), 'coupG1 coupD1'],
+    ['après un but, les siens courent au marqueur, les autres baissent la tête', () => [s(), s({ id: 'B1', equipe: 'B' })].map(q => gesteDePlus(q, etat({ arret: fete, ...loin }), 20000).replace(/\d+$/, '')).join(' '), 'feteCourse decu'],
+    ['au coup de sifflet, il replace son casque et s\'étire', () => dure(t => gesteAuRepos(s(), etat({ arret: {} }), t)), 'ajuste etire'],
+    ['à bout de souffle, il s\'appuie', () => dure(t => gesteAuRepos(s({ souffle: 10 }), etat(), t)), 'souffle'],
+    ['en zone offensive, il demande la rondelle', () => dure(t => gesteAuRepos(s({ x: 15 }), etat({ rondelle: { ...R, porteur: 'A2' }, patineurs: [{ id: 'A2', equipe: 'A' }] }), t)), 'appel'],
+    ['le gardien plonge, il se couche, il se relève', () => [G({ plonge: 0.4 }), G({ plonge: 0.1 }), G({ auSol: 0.4 }), G({ auSol: 0.1 })].map(g => gesteDuGardien(g, etat(), 20000, 25, 0)).join(' '), 'plongeD1 plongeD2 plongeD3 plongeD4'],
+    ['il se colle au poteau quand la rondelle passe derrière', () => [-3, 3].map(y => gesteDuGardien(G(), etat({ rondelle: { ...R, x: -27, y } }), 20000, 25, 0).replace(/\d+$/, '')).join(' '), 'poteauG poteauD'],
+    ['un écran devant lui, il regarde des deux côtés', () => dure(t => gesteDuGardien(G({ masque: true }), etat({ rondelle: { ...R, x: -15 } }), t, 25, 0)), 'regardeD regardeG'],
+    ['il couvre la rondelle, puis reste dessus', () => dure(t => gesteDuGardien(G({ couvreT: 20000 }), etat({ arret: {} }), t, 25, 0)), 'couvre'],
+    ['il joue la rondelle, il la pique', () => [{ joueT: 20000 }, { piqueT: 20000 }].map(o => gesteDuGardien(G(o), etat(), 20000, 25, 0)).join(' '), 'joue1 pique1'],
+    ['en papillon, il se pousse de côté puis remonte', () => [[0.4, 2], [0.1, 0]].map(([papillon, c]) => gesteDuGardien(G({ papillon }), etat(), 20000, 25, c).replace(/\d+$/, '')).join(' '), 'glissadeD remonte'],
+    ['un but : l\'un lève les bras, l\'autre baisse la tête', () => ['A', 'B'].map(equipe => gesteDuGardien(G({ equipe }), etat({ arret: fete }), 20000, 25, 0).replace(/\d+$/, '')).join(' '), 'gagne decuG'],
+    ['seul au loin, il se redresse ; à la mise en jeu, il tape ses poteaux', () => [{ rondelle: { ...R, x: 20 } }, { mej: {}, rondelle: { ...R, x: 20 } }].map(o => gesteDuGardien(G(), etat(o), 20000, 25, 0).replace(/\d+$/, '')).join(' '), 'attend tape'],
+  ];
+  for (const [quoi, f, attendu] of cas) { let lu; try { lu = f(); } catch (e) { lu = String(e); } exiger(quoi, lu === attendu, lu); }
+  exiger('sans rien qui le commande, aucun geste de plus', gesteDePlus(s(), etat(), 20000) === null && gesteAuRepos(s({ vx: 5 }), etat(), 20000) === null && gesteDuGardien(G(), etat({ rondelle: { ...R, x: -10 } }), 20000, 25, 0) === null);
+  const dansLePixel = Object.entries(PLUS).filter(([g, P]) => P.temps.some((_, i) => { const q = planchePliee(g + (i + 1), 0.3); return !q || ![q.rot, q.tasse, q.dx].every(Number.isFinite) || Math.abs(q.rot) > 0.6; }) || new Set(P.temps.map(String)).size !== P.temps.length);
+  exiger('chaque geste a ses temps en Pixels aussi, tous différents', Object.keys(PLUS).length >= 30 && !dansLePixel.length, dansLePixel.map(x => x[0]).join(' ') || `${Object.keys(PLUS).length} gestes, ${Object.values(PLUS).reduce((n, P) => n + P.temps.length, 0)} temps`);
+  exiger('un gaucher tourne sa feinte de l\'autre côté du miroir', imageDePlus('feinteD1', false, true) === 'feinteG0' && imageDePlus('feinteD1', false) === 'feinteD0');
+}
+
+/* ---------- 7. en Pixels, rien ne bouge ---------- */
 exiger('Lisse d\'office, une fois aussi pour une affiche d\'avant ; Pixels choisi ensuite reste choisi', choixDeLAffiche(null, []).lisse === true && choixDeLAffiche({ lisse: false }, []).lisse === true && choixDeLAffiche({ ...choixDeLAffiche({ lisse: false }, []), lisse: false }, []).lisse === false);
 exiger('le module ne se charge que par le réglage', !/^import .*glace-lisse/m.test(ecran) && ecran.split('./glace-lisse.js').length === 2 && /if \(!choix\.lisse\) return;/.test(ecran)
   && ecran.split('moduleLisse()').length === 3 && /if \(choix\.lisse\) moduleLisse\(\)/.test(ecran));   // deux demandes, l'accueil et le match, chacune derrière le réglage

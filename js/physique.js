@@ -1878,7 +1878,7 @@ function marquer(etat, pour, marqueur, ev) {
     if (p.reste - p.avantage > 0.01) { p.reste -= p.avantage; p.avantage = 0; } else liberer(etat, p, ev);
   }
   if (M.enAttente && M.enAttente.equipe === contre) M.enAttente = null;
-  if (M.prolongation) { finir(etat, pour, ev); return; }
+  if (M.prolongation) { finir(etat, pour, ev); etat.arret.fete = { eq: pour, qui: marqueur, fin: 0, reste: CELEBRATION.duree }; return; }   // le match est fini ; ils fêtent quand même
   arreter(etat, 'but', { x: 0, y: 0 }, MATCH.pauses.but);
   etat.arret.fete = { eq: pour, qui: marqueur, fin: MATCH.pauses.but - CELEBRATION.duree };
 }
@@ -2973,7 +2973,7 @@ function pas(etat, entrees, ev, aveugles) {
   if (M && M.bagarre) { duel(etat, entrees, ev); return; }
   if (M && !M.ronde && !M.fusillade && !M.tirDePunition && (etat.arret || etat.mej) && !(etat.arret && etat.arret.reste === Infinity)) lireLesTrios(etat, entrees, ev);
   if (etat.arret) {
-    if (etat.arret.reste === Infinity) return;
+    if (etat.arret.reste === Infinity) { const F = etat.arret.fete; if (F && F.reste > 0) { feter(etat, F); F.reste -= PAS; } return; }
     if (etat.arret.fete) feter(etat, etat.arret.fete);
     if (M && !M.fini && !M.ronde && !M.fusillade && etat.arret.genre !== 'periode' && etat.arret.genre !== 'but') apresLeSifflet(etat, entrees, ev);
     etat.arret.reste -= PAS;
