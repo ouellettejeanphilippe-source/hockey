@@ -591,7 +591,7 @@ export function parametresDuGardien({ arrets = 10 } = {}) {
 function patineur(id, equipe, x, y, cap, extra = {}) {
   const p = extra.p || parametresDuPatineur();
   return {
-    id, equipe, poste: extra.poste || 'C', nom: extra.nom || id, visage: extra.visage || null, badge: extra.badge || null, gabarit: extra.gabarit || null, ligne: extra.ligne ?? 0,
+    id, equipe, poste: extra.poste || 'C', cote: extra.cote || null, nom: extra.nom || id, visage: extra.visage || null, badge: extra.badge || null, gabarit: extra.gabarit || null, ligne: extra.ligne ?? 0,
     x, y, vx: 0, vy: 0, cap, masse: p.masse, rayon: PATIN.rayon, p,
     auSol: 0, foulee: 0, pousse: 0, virage: 0, freine: false, charge: 0, lachee: 0, tenaitTir: false, tenaitPasse: false, tenaitEchec: false,
     harpon: 0, harponRepos: 0, elan: 0, elanRepos: 0, jambes: 100, surGlace: true, boxe: false, touche: -10, tamponPasse: -1, tamponTir: -1,
@@ -663,7 +663,7 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
       const p0 = j.p || parametresDuPatineur();
       const p = force === 1 ? p0 : { ...p0, vMax: p0.vMax * force, accel: p0.accel * force, tir: p0.tir * force, precision: p0.precision / force };
       const s = patineur(j.id != null ? `${eq}:${j.id}` : `${eq}:${k}`, eq, -attaque * 5, 0, attaque > 0 ? 0 : Math.PI,
-        { poste: j.poste, nom: j.nom, visage: j.visage, badge: j.badge, gabarit: j.gabarit, ligne: j.ligne || 0, p });   // `gabarit` : au dessin seulement (js/sur-glace.js `GABARIT`)
+        { poste: j.poste, cote: j.cote, nom: j.nom, visage: j.visage, badge: j.badge, gabarit: j.gabarit, ligne: j.ligne || 0, p });   // `gabarit` : au dessin seulement (js/sur-glace.js `GABARIT`)
       s.surGlace = false;
       etat.patineurs.push(s);
       const groupe = j.poste === 'D' ? 'D' : 'F';
@@ -2623,12 +2623,13 @@ function placerMiseEnJeu(etat, point) {
       place(p, point.x - s * MEJ.trait, point.y + s * g * rTrait);
     });
     const attaque = enZone && point.x * s > 0, defense = enZone && point.x * s < 0;
-    // Le premier de la paire prend le côté de la bande (le même calcul chaque fois).
+    // Chacun de son côté (`cote`, DG ou DD) ; sans côté, ou à deux du même, le premier de la paire prend la bande.
+    const gauche = defenseurs.length === 2 && defenseurs.every(p => p.cote) && defenseurs[0].cote !== defenseurs[1].cote ? defenseurs.find(p => p.cote === 'DG') : null;
     defenseurs.forEach((p, i) => {
-      const cote = i === 0 ? bande : -bande;
+      const sien = gauche ? s * (p === gauche ? -1 : 1) : 0, cote = sien || (i === 0 ? bande : -bande);
       if (attaque) place(p, s * (BLEUE + MEJ.bleue), cote === bande ? bande * (W / 2 - MEJ.pointe) : -bande * MEJ.milieu);
       else if (defense) { if (cote === bande) place(p, point.x - s * MEJ.fond[0], point.y + bande * MEJ.fond[1]); else place(p, point.x - s * MEJ.arriere, point.y - bande * (rTrait + 0.5)); }
-      else place(p, (auCentre ? 0 : point.x) - s * MEJ.recul, (auCentre ? 0 : point.y * 0.4) + (i === 0 ? -1 : 1) * 4);
+      else place(p, (auCentre ? 0 : point.x) - s * MEJ.recul, (auCentre ? 0 : point.y * 0.4) + (sien || (i === 0 ? -1 : 1)) * 4);
     });
     centres[eq] = centre ? centre.id : null;
     const Gd = gardienDe(etat, eq);
@@ -3231,7 +3232,7 @@ function volee(etat, entrees, ev) {
         const commencee = E.lignes[g].findIndex((l, j) => j !== E.enPoste[g] && l.some(id => parId(etat, id).surGlace) && l.some(id => banc.includes(parId(etat, id))));
         const entre = commencee >= 0 ? commencee : ligneSuivante(g, E.lignes[g], E.enPoste[g], j => moyenne(E.lignes[g][j]), j => tgDe(E.lignes[g][j]));
         const ligne = new Set(E.lignes[g][entre]);
-        const r = banc.slice().sort((a, b) => (ligne.has(b.id) - ligne.has(a.id)) || ((b.poste === s.poste) - (a.poste === s.poste)) || (b.jambes - a.jambes))[0];
+        const r = banc.slice().sort((a, b) => (ligne.has(b.id) - ligne.has(a.id)) || ((b.poste === s.poste && b.cote === s.cote) - (a.poste === s.poste && a.cote === s.cote)) || (b.jambes - a.jambes))[0];
         sortir(s);
         r.surGlace = true;
         Object.assign(r, { x: porte.x, y: porte.y, vx: 0, vy: -2, cap: -Math.PI / 2, auSol: 0, charge: 0, lachee: 0, harpon: 0, elan: 0, ia: null, memo: null });

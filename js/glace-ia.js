@@ -950,7 +950,7 @@ const enMetres = z => { const m = Math.abs(z); return Math.sign(z) * (m <= 0.5 ?
  * le poste de la rondelle reste dans leur zone ; les avants tiennent leur bleue, les défenseurs le centre.
  */
 const FORME = { serre: 0.6, serreProf: 0.06, prudentF: 0.6, prudentD: 0.5, sixieme: 1.35 };
-const naturelDe = m => m.poste === 'D' ? 'D' : m.poste;
+const naturelDe = m => m.poste === 'D' ? m.cote || 'D' : m.poste;   // `cote` : le défenseur de gauche ou de droite de sa paire
 function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
   const ru = enUnites(ref.x * a), rc = clamp(ref.y * a / (W / 2), -1, 1);
   const P = postesDeFormation(FORMATIONS[genre], ru, rc);

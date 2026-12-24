@@ -229,7 +229,7 @@ export const FORMATIONS = { attaque: table(ATTAQUE), defense: table(DEFENSE), li
 /* ---------- l'échange de rôles ---------- */
 /*
  * Qui prend quel poste. `joueurs` : [{ id, x, y, role, naturel }] — `role`, le poste qu'il tient en ce moment (ou rien),
- * `naturel`, celui de sa fiche ('AG', 'C', 'AD', ou 'D' pour un défenseur, des deux côtés). `postes` : [{ role, x, y }],
+ * `naturel`, celui de sa fiche ('AG', 'C', 'AD', 'DG' ou 'DD', ou 'D' pour un défenseur des deux côtés). `postes` : [{ role, x, y }],
  * au moins autant que de joueurs. Le coût d'un poste pour un joueur est son trajet, plus `COLLE.change` s'il lâche le
  * poste qu'il tient (il ne change que si c'est nettement plus court : pas de va-et-vient), plus `COLLE.autre` si ce
  * n'est pas son poste naturel (il y revient quand ça ne coûte rien), plus `COLLE.ligne` si un avant recule à la
@@ -239,10 +239,11 @@ export const FORMATIONS = { attaque: table(ATTAQUE), defense: table(DEFENSE), li
 const COLLE = { change: 2.5, autre: 2, ligne: 4 };
 const arriere = r => r === 'DG' || r === 'DD';
 const estNaturel = (j, r) => j.naturel === 'D' ? arriere(r) : j.naturel === r;
+const estArriere = j => j.naturel === 'D' || arriere(j.naturel);
 export function partager(joueurs, postes) {
   const n = joueurs.length, m = postes.length;
   const cout = joueurs.map(j => postes.map(p => Math.hypot(j.x - p.x, j.y - p.y)
-    + (j.role && j.role !== p.role ? COLLE.change : 0) + (estNaturel(j, p.role) ? 0 : COLLE.autre) + ((j.naturel === 'D') !== arriere(p.role) ? COLLE.ligne : 0)));
+    + (j.role && j.role !== p.role ? COLLE.change : 0) + (estNaturel(j, p.role) ? 0 : COLLE.autre) + (estArriere(j) !== arriere(p.role) ? COLLE.ligne : 0)));
   let mieux = null;
   const pris = new Array(m).fill(false), choix = new Array(n);
   const essayer = (i, pire, somme) => {

@@ -39,6 +39,7 @@
 import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN } from './sim.js';
+import { auBonPoste } from './impact.js';
 import { passesRelatives } from './ratings.js';
 import { statsDeTable } from './table.js';
 import { borne, estD } from './util.js';
@@ -201,7 +202,7 @@ export function ficheDuJoueur(j, poste) {
  */
 export const NB_TRIOS = 4, NB_PAIRES = 3;
 export function alignementDeGlace(pool) {
-  const roster = autoRoster(pool);
+  const roster = auBonPoste(autoRoster(pool));
   const trios = Array.from({ length: NB_TRIOS }, () => []), paires = Array.from({ length: NB_PAIRES }, () => []), pris = new Set();
   for (const s of SLOTS) {
     const p = roster[s.i];
