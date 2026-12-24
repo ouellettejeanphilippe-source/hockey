@@ -250,6 +250,7 @@ export function ouvrirSurGlace(ctx) {
   document.body.classList.add('sur-glace');
   el.addEventListener('keydown', surToucheDuMenu);
   choix = choixDeLAffiche(lire(), ctx.saisons, unMatchGarde());
+  if (choix.lisse) import('./glace-lisse.js').then(m => m.chargerLesPlanches()).catch(() => { /* `chargerLeDessin` le redemandera au match */ });
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
   // Sans réseau, une saison qui ne vient pas (la revue du 21 déc. 2026 : l'écran restait noir) : Sur glace se retire sans
   // rien rappeler, et l'échec remonte à `ouvrirLeMode` (js/game.js), qui dit le réseau et offre « Réessayer » et « Menu ».
@@ -3308,8 +3309,8 @@ function fermerRideau() {
 let calme = false;   // le téléphone demande moins de mouvement : lu une fois par image, pas à chaque corps
 function dessiner(now) {
   calme = mouvementReduit();
-  if (rideau || etat.arret || etat.mej || enReprise()) cuireDAvance();
-  if (rideau) { cuireDAvance(); cuireDAvance(); lisse?.avancer(); }   // derrière le rideau rien ne bouge : trois à la fois, et le match commence avec tout
+  if (rideau || etat.arret || etat.mej || enReprise()) { cuireDAvance(); lisse?.avancer(4); }
+  if (rideau) { cuireDAvance(); cuireDAvance(); lisse?.avancer(16); }   // derrière le rideau rien ne bouge : trois à la fois, et le match commence avec tout
   const { w, h, dpr } = taille;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.fillStyle = COULEURS.noir; cx.fillRect(0, 0, w, h);

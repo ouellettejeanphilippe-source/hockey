@@ -213,15 +213,15 @@ export function imageDeLArbitre(a, now, signal, age) {
 const cote = (sens, main) => (main > 0 ? sens : sens === 'D' ? 'G' : 'D');   // le miroir d'un gaucher retourne aussi son virage
 
 /* ---------- le dessin ---------- */
-let planches = null;   // le fichier déplié, gardé d'un match à l'autre
+let planches = null;   // le fichier déplié (sa promesse), gardé d'un match à l'autre
+/* Le fichier, demandé dès l'accueil : arrivé pendant le match, ses images se fabriquaient en plein jeu. Manqué, on le redemandera. */
+export function chargerLesPlanches() {
+  planches ||= fetch('data/glace-lisse.bin').then(r => { if (!r.ok) throw new Error('planches'); return lirePlanches(r); }).catch(e => { planches = null; throw e; });
+  return planches;
+}
 /* Le peintre : les planches d'un match, teintes à la demande et gardées à la taille de l'écran. `pleineCharge` : `BATON.charge`, s. */
 export async function ouvrirLeDessin(pleineCharge) {
-  if (!planches) {
-    const r = await fetch('data/glace-lisse.bin');
-    if (!r.ok) throw new Error('planches');
-    planches = await lirePlanches(r);
-  }
-  return peintreLisse(planches, pleineCharge);
+  return peintreLisse(await chargerLesPlanches(), pleineCharge);
 }
 // Octets d'images teintes gardées, au plus. Les joueurs 25 % plus gros (`GROSSEUR`) pèsent 1,56 fois plus : à 64 Mo, la préparation
 // s'arrêtait à la moitié et un match jetait des images pour les refaire (1 238 en une minute). Tout préparer en demande 100.
@@ -311,8 +311,9 @@ function peintreLisse(images, pleineCharge) {
     gardien(Gd, ...o) { return memo(Gd).nom = imageDuGardien(Gd, ...o); },
     vuDuGardien: Gd => memo(Gd).nom,   // l'image qu'on vient de montrer, gardée par la reprise
     arbitre: imageDeLArbitre,
-    /* Derrière le rideau rien ne bouge : quelques images de plus à chaque tour, sans attendre un temps mort. */
-    avancer(n = 12) { while (n-- > 0 && file.length && pese < MEMOIRE * PREPARE) unDePlus(); },
+    /* `n` images de plus, sans attendre un temps mort (un appareil lent n'en a pas) : 20 par tour derrière le rideau, les 4 200 du match en quatre
+       secondes ; quelques-unes à chaque arrêt. */
+    avancer(n) { while (n-- > 0 && file.length && pese < MEMOIRE * PREPARE) unDePlus(); },
     /*
      * Le gardien ou l'arbitre : une image entière, sans bâton à tracer. `eq` : sa palette ; `o` : { k, dpr, angle, p (ses patins à
      * l'écran), miroir }. Huit vues ; un cap au bord de deux vues ne clignote pas.
