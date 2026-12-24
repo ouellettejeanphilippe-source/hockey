@@ -1,6 +1,7 @@
 /*
  * LA RONDELLE DE SUR GLACE (24 déc. 2026 ; JP : *puck aussi, améliorer et ajouter animation*). Avant : quatre pixels sur trois,
- * toujours les mêmes, et un trait gris derrière. Ici, un vrai disque vu dans la plongée des sprites, en 7 × 7 pixels : sa face,
+ * toujours les mêmes, et un trait gris derrière. Ici, un vrai disque vu dans la plongée des sprites, en 14 × 14 pixels fins (ceux des
+ * joueurs) : sa face,
  * son écusson pâle qui tourne avec elle, sa tranche, son reflet. Ce module est pur (rien du DOM) : les images, et ce que la
  * rondelle est en train de faire, lu de sa seule position (la reprise d'un but s'anime donc comme le match).
  *
@@ -9,9 +10,9 @@
  *   elle flotte      en l'air, elle penche d'un bord à l'autre ;
  *   elle file        au-delà de `FILE.vite` m/s, des copies pâles derrière elle, de plus en plus petites.
  */
-export const COTE = 7, TOURS = 4, PENTES = 8, A_PLAT = 2;   // px ; les poses de l'écusson ; les inclinaisons, de la face à la tranche et retour ; celle à plat sur la glace
-const RAYON = 3.5, EPAISSEUR = 2;
-/* Une image, sept rangs de sept lettres : `r` le reflet, `m` l'écusson, `c` la face, `n` la tranche, `.` rien. */
+export const COTE = 14, TOURS = 4, PENTES = 8, A_PLAT = 2;   // px ; les poses de l'écusson ; les inclinaisons, de la face à la tranche et retour ; celle à plat sur la glace
+const RAYON = 7, EPAISSEUR = 4;
+/* Une image, un rang de lettres par ligne de pixels : `r` le reflet, `m` l'écusson, `c` la face, `n` la tranche, `.` rien. */
 export function imageDeRondelle(pente, tour) {
   // la part de la face qu'on voit : toute (debout vers nous), 60 % à plat dans la plongée, un trait sur la tranche
   const a = Math.PI / 2 - pente * Math.PI / PENTES * 0.99, face = Math.max(0.14, Math.abs(Math.sin(a))), epais = Math.round(EPAISSEUR * Math.sqrt(1 - face * face));
@@ -21,12 +22,12 @@ export function imageDeRondelle(pente, tour) {
     const x = i + 0.5 - COTE / 2, y = j + 0.5 - cy;
     if (dans(x, y)) {
       const u = x / RAYON, v = y / Math.max(0.5, ry), le = u * Math.cos(phi) + v * Math.sin(phi), tr = -u * Math.sin(phi) + v * Math.cos(phi);
-      if (face > 0.3 && Math.abs(tr) < 0.24 && Math.abs(le) < 0.62) return 'm';
-      return u < 0 && v < -0.35 && !dans(x - 1, y - 1) ? 'r' : 'c';
+      if (face > 0.3 && Math.abs(tr) < 0.2 && Math.abs(le) < 0.6) return 'm';
+      return u < 0 && v < -0.35 && !dans(x - 2, y - 2) ? 'r' : 'c';
     }
     for (let e = 1; e <= epais; e++) if (dans(x, y - e)) return 'n';
     return '.';
-  }).join('')).map(r => (r.replace(/\./g, '').length < 3 ? '.'.repeat(COTE) : r));   // un rang d'un ou deux pixels : une verrue, pas un bord
+  }).join('')).map(r => (r.replace(/\./g, '').length < 4 ? '.'.repeat(COTE) : r));   // un rang de trois pixels ou moins : une verrue, pas un bord
 }
 const TOUR_M = 0.9;         // m de glace par quart de demi-tour de l'écusson
 const CULBUTE = 420;        // ms
@@ -57,6 +58,6 @@ export function animerLaRondelle(S, R, now, calme = false) {
     else if ((R.z || 0) > 0.12) pente = A_PLAT + Math.round(Math.sin(now / 70));
   }
   const part = calme || R.porteur ? 0 : Math.min(1, Math.max(0, (S.v - FILE.vite) / (FILE.plein - FILE.vite)));
-  const copies = part ? Array.from({ length: Math.ceil(part * FILE.copies) }, (_, i) => ({ x: R.x - S.vx / S.v * FILE.pas * (i + 1), y: R.y - S.vy / S.v * FILE.pas * (i + 1), alpha: 0.5 * (1 - i / FILE.copies), px: COTE - 2 - i })) : [];
+  const copies = part ? Array.from({ length: Math.ceil(part * FILE.copies) }, (_, i) => ({ x: R.x - S.vx / S.v * FILE.pas * (i + 1), y: R.y - S.vy / S.v * FILE.pas * (i + 1), alpha: 0.5 * (1 - i / FILE.copies), px: COTE - 3 - 2 * i })) : [];
   return { pente, tour, neige, copies };
 }

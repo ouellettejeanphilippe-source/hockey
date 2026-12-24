@@ -35,14 +35,14 @@ const ROBOT = () => {
     const c = document.querySelector('.sg-canvas');
     if (!c || !c.width) return;
     const g = c.getContext('2d', { willReadFrequently: true }), W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data;
-    // Les points jaunes, un sur deux, regroupés en taches qui se touchent (en Lisse, à deux points près : le trait lissé a des trous).
+    // Les points jaunes, un sur deux, regroupés en taches qui se touchent.
     const w2 = (W + 1) >> 1, pts = new Map();
     for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (d[i] === 255 && d[i + 1] === 225 && d[i + 2] === 77) pts.set((y >> 1) * w2 + (x >> 1), 0); }
     // L'anneau : la plus petite tache qui est un cercle FERMÉ et vide. L'arc du souffle sous ton joueur est du même jaune :
     // entamé, il n'est pas fermé ; plein, il est plus grand que l'anneau qui se referme, et lui ne rétrécit pas. La cible
     // d'une passe est pleine. Tant que l'anneau croise l'arc (au tout début), les deux ne font qu'une tache : rien n'est lu.
     let r = null;
-    const LIEN = globalThis.__lisse ? 2 : 1;
+    const LIEN = 1;
     for (const [k0, vu] of pts) {
       if (vu) continue;
       const tache = [k0]; pts.set(k0, 1);
@@ -95,7 +95,7 @@ const ROBOT = () => {
 
 async function ouvrir({ couche = false, lisse = false, uneMain = false, rFin = null } = {}) {
   const ctx = await b.newContext({ viewport: couche ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
-  await ctx.addInitScript(o => { globalThis.__lisse = o.lisse; globalThis.__rFin = o.rFin; }, { lisse, rFin });
+  await ctx.addInitScript(o => { globalThis.__rFin = o.rFin; }, { rFin });
   await ctx.addInitScript(ROBOT);
   const p = await ctx.newPage(), erreurs = [];
   p.on('pageerror', e => erreurs.push(String(e)));

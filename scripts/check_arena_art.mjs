@@ -26,7 +26,7 @@ exiger('glace : quatre valeurs, sans raccord abrupt', miroir && grains.size === 
 // LA RONDELLE (js/glace-rondelle.js ; JP, 23 déc. 2026 : *puck aussi, améliorer et ajouter animation*)
 {
   const images = Array.from({ length: PENTES }, (_, p) => Array.from({ length: TOURS }, (_, t) => imageDeRondelle(p, t))), plat = images[A_PLAT];
-  exiger('rondelle : 7 × 7, les coins transparents, dans toutes ses poses', images.flat().every(im => im.length === COTE && im.every(r => r.length === COTE) && [im[0][0], im[0][6], im[6][0], im[6][6]].every(x => x === '.')));
+  exiger('rondelle : carrée, les coins transparents, dans toutes ses poses', images.flat().every(im => im.length === COTE && im.every(r => r.length === COTE) && [im[0][0], im[0][COTE - 1], im[COTE - 1][0], im[COTE - 1][COTE - 1]].every(x => x === '.')));
   exiger('rondelle à plat : son reflet, son écusson, sa face et sa tranche', plat.every(im => ['r', 'm', 'c', 'n'].every(k => im.join('').includes(k))));
   exiger('rondelle : son écusson la montre tourner', new Set(plat.map(im => im.join(''))).size === TOURS, `${new Set(plat.map(im => im.join(''))).size} poses`);
   // un tir de 25 m/s, puis la bande : la traînée, le choc, la culbute, et à plat au repos
