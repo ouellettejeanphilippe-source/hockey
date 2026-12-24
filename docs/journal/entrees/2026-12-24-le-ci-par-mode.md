@@ -5,4 +5,5 @@
 - scripts/lib/groupes.mjs (les juges par groupe), scripts/lib/terrains.mjs (le tri par le graphe des `import`), scripts/terrains.mjs, scripts/tout.mjs (plusieurs à la fois), .github/workflows/verifier.yml (710 lignes à moins de 300) ; `check_terrains`.
 - Aucun juge retiré, aucune borne touchée. Plus rien ne roule à la fusion ; la bêta mesurée ne roule que la nuit.
 - Mesuré ici : le commun, 59 juges, 2 min 47 à trois de front pour 8 min 12 de calcul.
+- check_encadres, rouge sur main depuis la 4.370.0 : ses quatre matchs n'annonçaient plus aucun trio à l'arrêt ; il en joue jusqu'à huit tant qu'il n'en a pas un, la même exigence.
 - Reste : mesurer les vraies durées sur les prochaines PR, et lire la première nuit.
