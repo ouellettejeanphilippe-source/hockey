@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -1706,7 +1706,8 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
     e.match.penalites.push({ id: s.id, equipe: eq, genre: 'accrochage', reste: mineure(e.match), avantage: mineure(e.match) });
   };
   // Le porteur à la pointe, à 12,5 m du filet, un coéquipier devant le gardien, personne sur lui : en avantage, il lance à
-  // travers l'écran ; à forces égales, non (trop loin pour un bon tir).
+  // travers l'écran ; à forces égales aussi, dès que le couloir s'ouvre (`POINTE` ; JP, 24 déc. 2026, sur carte : « Leur donner un vrai rôle… tirent
+  // de la pointe » ; « non » jusque-là).
   const pointe = (avantage, ecran) => {
     let n = 0;
     for (let k = 0; k < 40; k++) {
@@ -1722,7 +1723,7 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
     return n;
   };
   const pp = pointe(true, true), ppSans = pointe(true, false), egal = pointe(false, true);
-  exiger('l\'avantage numérique : le tir de la pointe à travers l\'écran', pp > 5 && ppSans === 0 && egal === 0, `sur 40 décisions, à 12,5 m : ${pp} tirs en avantage avec l'écran, ${ppSans} sans écran, ${egal} à forces égales`);
+  exiger('le tir de la pointe : en avantage, à travers l\'écran seulement ; à forces égales, le couloir ouvert', pp > 5 && ppSans === 0 && egal > 5, `sur 40 décisions, à 12,5 m : ${pp} tirs en avantage avec l'écran, ${ppSans} sans écran, ${egal} à forces égales`);
   // Le porteur dans sa zone, deux adversaires devant : en désavantage, il la dégage au fond ; à forces égales, non.
   const degage = desavantage => {
     const e = enScene('degage', null, 18);
@@ -2401,20 +2402,24 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
 
 {
   // LE TIR INSTANTANÉ (7 nov. 2026) : ton joueur prend une rondelle libre à sa lame, puis touche X d'un coup, `apres` s plus tard.
-  const instant = (graine, apres) => {
+  const instant = (graine, apres, tenu = DT) => {
     const e = enScene(graine, 'A', -18);
     const t = surGlace(e, 'A').find(q => q.poste === 'C');
     Object.assign(t, { x: 8, y: 2, cap: 0, vx: 0, vy: 0 });
     e.controles.A = t.id;
     const lm = lame(t); Object.assign(e.rondelle, { x: lm.x, y: lm.y, z: 0, vx: 0, vy: 0, vz: 0, porteur: null, dernier: null });
     const ev = jouer(e, { [t.id]: { x: 0, y: 0 } }, apres);
-    ev.push(...jouer(e, { [t.id]: { x: 1, y: 0, tir: true } }, DT));
+    ev.push(...jouer(e, { [t.id]: { x: 1, y: 0, tir: true } }, tenu));
     ev.push(...jouer(e, { [t.id]: { x: 1, y: 0, tir: false } }, 0.1));
     return { pris: ev.some(x => x.type === 'prise' && x.qui === t.id), tir: ev.find(x => x.type === 'tir' && x.qui === t.id), p: t.p };
   };
   const vite = instant('snap', 0.15), tard = instant('snap-tard', SNAP.fenetre + 0.4);
   exiger(`le tir instantané : X touché d'un coup moins de ${dec1(SNAP.fenetre)} s après la prise part sans armer, plus fort que le poignet`, vite.pris && !!vite.tir && vite.tir.snap && Math.abs(vite.tir.v - BATON.tirMax * SNAP.vitesse * vite.p.tir) < 1.5, vite.tir ? `${Math.round(vite.tir.v * 3.6)} km/h${vite.tir.snap ? ', instantané' : ''}` : 'pas de tir');
-  exiger('… le même appui plus tard est un tir du poignet', !!tard.tir && !tard.tir.snap && tard.tir.v < vite.tir.v - 4, tard.tir ? `${Math.round(tard.tir.v * 3.6)} km/h` : 'pas de tir');
+  exiger('… le même appui plus tard rase la glace, moins fort', !!tard.tir && !tard.tir.snap && tard.tir.v < vite.tir.v - 4, tard.tir ? `${Math.round(tard.tir.v * 3.6)} km/h` : 'pas de tir');
+  // LE TIR DU POIGNET (JP, 24 déc. 2026 : *précis et fort, mais moins fort que slap*) : la même scène, le bouton un peu tenu, puis tenu.
+  const moyen = instant('poignet', SNAP.fenetre + 0.4, (POIGNET.de + POIGNET.a) / 2 * BATON.charge), frappe = instant('frappe', SNAP.fenetre + 0.4, BATON.charge + 0.05), km = x => (x.tir ? Math.round(x.tir.v * 3.6) : 0);
+  exiger('le tir du poignet : un peu tenu, plus fort que le tir tapé, moins que le frappé', !!moyen.tir && moyen.tir.poignet && !!frappe.tir && !frappe.tir.poignet && !!tard.tir && !tard.tir.poignet && km(tard) + 15 < km(moyen) && km(moyen) + 15 < km(frappe), `${km(tard)}, ${km(moyen)}, ${km(frappe)} km/h`);
+  exiger('… et le plus juste des trois', POIGNET.ecart < 1 && POIGNET.ecart < SNAP.ecart);
 }
 
 {
