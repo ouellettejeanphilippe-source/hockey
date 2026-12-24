@@ -1200,6 +1200,25 @@ function dosTourne(s, q) {
  * double-échec ; plus tard dans l'élan, c'est une poussée. UNE COLLISION DE COURSE (sans le bouton d'élan) ne renverse jamais
  * (V39, tranche 4 ; JP, 20 déc. 2026 : *la collision de course ne renverse plus* ; avant, au-delà de 2,7 fois le seuil).
  */
+/*
+ * LA MISE EN ÉCHEC DONNE LA RONDELLE (JP, 24 déc. 2026, après un match à une main : *Je frappe plus, mais je récupère vraiment moins
+ * la puck* ; *Mise en échec récupéré pas super la puck*). Mesuré, une main simulée : 19 charges sur le porteur par match, 15 le
+ * laissaient avec la rondelle (seule celle qui renverse la lui ôtait). Bousculé à `vite` m/s et plus, il la perd `chance` fois, plus
+ * ou moins selon la Mise en échec de l'un et la Robustesse de l'autre ; elle roule vers la lame de qui frappe (`vers` s, `vMax` m/s).
+ * Pour les deux clubs. La feinte qui fait mordre la garde.
+ */
+export const DELOGE = { chance: 0.65, vite: 1, lachee: 0.5, vers: 0.25, vMax: 5 };
+function chanceDeDeloger(frappeur, frappe, vrel) {
+  return -vrel < DELOGE.vite ? 0 : clamp(DELOGE.chance * (frappeur.p.echec ?? 1) / frappe.p.equilibre, 0.1, 0.9);
+}
+function deloger(etat, frappeur, frappe, fort) {
+  const R = etat.rondelle, lm = lame(frappeur);
+  R.porteur = null; frappe.lachee = fort ? BATON.lachee : DELOGE.lachee;
+  R.dernier = { equipe: frappe.equipe, id: frappe.id, t: etat.t, x: R.x, lance: false }; dernierDuClub(R, frappe);
+  // où sera la lame de qui frappe dans `vers` s : elle y roule, à `vMax` au plus
+  const vx = (lm.x + frappeur.vx * DELOGE.vers - R.x) / DELOGE.vers, vy = (lm.y + frappeur.vy * DELOGE.vers - R.y) / DELOGE.vers, k = Math.min(1, DELOGE.vMax / (hyp(vx, vy) || 1e-9));
+  R.vx = vx * k; R.vy = vy * k;
+}
 function renverse(frappeur, frappe, vrel, poids, vf, contreLaBande, deuxMains) {
   if (!(frappeur.elan > 0)) return false;
   const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (frappeur.p.echec ?? 1) / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
@@ -1238,8 +1257,10 @@ function collisions(etat, ev) {
     const frappeur = lance || (ecart > 0 ? a : b), frappe = frappeur === a ? b : a;
     if (frappeur.equipe === frappe.equipe && etat.mode === 'match') continue;   // deux coéquipiers qui se rentrent dedans : rien
     // Un même contact ne compte qu'une fois : une demi-seconde entre deux chocs des mêmes deux corps.
-    if (frappeur.choc && frappeur.choc.sur === frappe.id && etat.t - frappeur.choc.t < 0.5) continue;
-    frappeur.choc = { sur: frappe.id, t: etat.t };
+    // `choc` garde chaque adversaire touché : un seul nom gardé, un frappeur pris entre deux corps les comptait en alternance à
+    // chaque pas (une charge, 62 mises en échec au sommaire ; JP en a vu 45 contre 1, 24 déc. 2026).
+    if (etat.t - (frappeur.choc?.[frappe.id] ?? -Infinity) < 0.5) continue;
+    (frappeur.choc ||= {})[frappe.id] = etat.t;
     const elanAvant = frappeur === a ? avantA : avantB;
     const vf = hyp(elanAvant.vx, elanAvant.vy) || 1e-9;
     // Contre la bande, le coup pèse plus : le corps n'a nulle part où aller.
@@ -1263,8 +1284,9 @@ function collisions(etat, ev) {
     }
     if (fort) {
       if (frappe.auSol <= 0) frappe.auSol = PATIN.sol * (contreLaBande ? 1.3 : 1);
-      if (etat.rondelle.porteur === frappe.id) { etat.rondelle.porteur = null; frappe.lachee = BATON.lachee; etat.rondelle.dernier = { equipe: frappe.equipe, id: frappe.id, t: etat.t, x: etat.rondelle.x, lance: false }; dernierDuClub(etat.rondelle, frappe); }
     }
+    // LA MISE EN ÉCHEC PAIE (`DELOGE`) : renversé, le porteur perd la rondelle ; bousculé seulement, souvent aussi. Elle roule vers la lame de qui frappe.
+    if (voulue && !mordu && etat.rondelle.porteur === frappe.id && (fort || etat.de() < chanceDeDeloger(frappeur, frappe, vrel))) deloger(etat, frappeur, frappe, fort);
     // UNE PUNITION NE TOMBE QUE SUR UNE CHARGE VOULUE (JP : *ya trop de pénalités, c'est non stop*) : le bouton d'élan
     // pressé, le coup qui renverse ; jamais sur une collision de course. Sur qui n'a pas la rondelle et n'est pas dans
     // la bataille pour elle, l'obstruction ; par-derrière, la charge (contre la bande, la charge contre la bande).
@@ -1310,7 +1332,7 @@ function contreLeGardien(etat, s, g, vn, ev, vx = s.vx, vy = s.vy) {
   g.vx += dx / d * dv; g.vy += dy / d * dv;
   if (s.equipe === g.equipe || !etat.match || !(dansLEnclave(s) || dansLEnclave(g))) return;
   if (s.auSol > 0) return;   // il glisse au sol : il n'y est pour rien
-  if (etat.patineurs.some(q => q.equipe !== s.equipe && q.choc && q.choc.sur === s.id && etat.t - q.choc.t < OBSTRUCTION.pousse)) return;   // un adversaire l'a poussé dedans
+  if (etat.patineurs.some(q => q.equipe !== s.equipe && etat.t - (q.choc?.[s.id] ?? -Infinity) < OBSTRUCTION.pousse)) return;   // un adversaire l'a poussé dedans
   g.obstrue = { t: etat.t, qui: s.id, equipe: s.equipe };
   ev.push({ type: 'obstrue', qui: s.id, equipe: s.equipe, gardien: g.equipe, v: Math.round(vn * 10) / 10 });
   // LA PUNITION, SEULEMENT POUR LE CONTACT VOULU (JP, 19 déc. 2026 : *Éviter pénalités sur gardien après tir, que ça pense qu'on
@@ -1465,6 +1487,14 @@ function fauteDeBaton(etat, s, p, protege, ev) {
   } else if (!protege && fonce > FAUTES.fonce && etat.de() < FAUTES.cinglage * epoque) {
     if (enMatch) punir(etat, s, 'cinglage', ev, p);
   }
+}
+/* Le bâton de `s` porterait-il, maintenant ? La rondelle du porteur adverse dans son couloir, découverte, ou son bâton à soulever : à une main, le doigt levé prend alors la rondelle au lieu de frapper (js/sur-glace.js `gesteAuLever`). */
+export function batonPorterait(etat, s) {
+  const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
+  if (!p || p.equipe === s.equipe || s.auSol > 0 || s.harponRepos > 0) return false;
+  if (leveraitLeBaton(etat, s)) return true;
+  const c = Math.cos(s.cap), n = Math.sin(s.cap), u = (R.x - s.x) * c + (R.y - s.y) * n, v = -(R.x - s.x) * n + (R.y - s.y) * c;
+  return u > 0.3 && u < porteeDuHarpon(s) && Math.abs(v) < largeurDuHarpon(s) && !corpsEntre(s, p, R);
 }
 /* SOULEVER LE BÂTON : le porteur adverse à qui `s` le lèverait (collé, de côté, la rondelle à portée de sa lame), sinon null. */
 export function leveraitLeBaton(etat, s) {
@@ -1858,7 +1888,8 @@ function refuser(etat, pour, s, qui, genre, ev) {
 
 function marquer(etat, pour, marqueur, ev) {
   const M = etat.match;
-  M.pointage[pour]++;
+  // un but aux tirs de barrage ne compte pas au pointage : le vainqueur y gagne un but, un seul (`finDeRonde`) ; ils s'ajoutaient tous (24 déc. 2026)
+  if (!M.fusillade) M.pointage[pour]++;
   // Les passes décisives : les deux derniers coéquipiers à avoir touché la rondelle avant le marqueur, dans les quinze secondes.
   const aides = marqueur && !M.ronde
     ? M.touches[pour].filter(t => t.id !== marqueur && etat.t - t.t < 15).map(t => t.id).filter((id, i, l) => l.indexOf(id) === i).slice(-2).reverse()
@@ -2060,6 +2091,18 @@ function ecartDuTir(etat, s, ang, facteur) {
   return VISEE.etale * Math.max(VISEE.plancher, s.p.precision ** 3) * facteur / Math.max(1, Math.abs(d));   // le cube, le meilleur tireur gardant `plancher` (le carré jusqu'au 23 déc. 2026 ; sans écart du tout, un 20 tirait pile au coin, où le gardien l'atteint) : moins d'écart pour tous, l'écart entre les cotes reste net
 }
 
+/*
+ * OÙ LE TIR VA PARTIR (JP, 24 déc. 2026 : *montrer où ça va tirer quand position de tir*) : la visée même du tir (`viseeAssistee`),
+ * `baton` la direction tenue, `part` la charge. { x, y } à la ligne des buts, `large` l'écart-type en mètres ; null hors de position
+ * (pas la rondelle, hors de leur zone, derrière ou au ras du filet).
+ */
+export function cibleDuTir(etat, s, baton, part = 0) {
+  const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
+  if (etat.rondelle.porteur !== s.id || lm.x * sg <= BLEUE || (xb - lm.x) * sg <= 0.5 || auContour(lm, sg)) return null;
+  const ang = viseeAssistee(etat, s, s.cap, baton && hyp(baton.x, baton.y) > 0.1 ? baton : null), long = (xb - lm.x) / Math.cos(ang) * sg;
+  const facteur = (part < POIGNET.a ? POIGNET.ecart : 1 + VISEE.charge * part) * (auRevers(s, ang) ? REVERS.ecart : 1);
+  return { x: xb, y: lm.y + Math.tan(ang) * (xb - lm.x), large: ecartDuTir(etat, s, ang, facteur) / formeDe(s) ** FORME.precision * long };
+}
 /* Le côté du filet (−1, +1) que le gardien `Gd` ouvre, vu de (`x`, `y`) vers le centre du filet, en `xb` : celui qu'il ne couvre pas. */
 export function coteOuvert(Gd, x, y, xb) {
   const yl = y + (Gd.x - x) * (0 - y) / ((xb - x) || 1e-9);

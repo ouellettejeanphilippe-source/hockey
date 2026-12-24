@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { cibleDuTir, nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -673,6 +673,8 @@ const duel = (graine, point, appui, baton, clubs) => {
   for (let k = 0; k < 40 && !e; k++) { const essai = matchComplet(`nul-${k}`, 8, 8).e; if (essai.match.prolongation && essai.match.fusillade) e = essai; }
   const M = e ? e.match : { pointage: { A: '?', B: '?' } };
   exiger('un match nul va en prolongation, puis aux tirs de barrage, et finit avec un vainqueur', !!e && M.prolongation && !!M.fusillade && M.fini && !!M.vainqueur, `${M.pointage.A}–${M.pointage.B}, ronde ${M.fusillade ? M.fusillade.ronde : '-'}, ${M.fusillade ? `${M.fusillade.essais.A}+${M.fusillade.essais.B} essais` : ''}`);
+  // JP, 24 déc. 2026, un sommaire à 3–1 pour un match nul 1–1 : chaque but de barrage comptait au pointage, plus celui du vainqueur.
+  exiger('… et les tirs de barrage donnent un seul but au pointage, au vainqueur', !!e && ['A', 'B'].every(eq => M.pointage[eq] === M.journal.filter(b => b.equipe === eq && !b.fusillade).length + (M.vainqueur === eq ? 1 : 0)), `${M.pointage.A}–${M.pointage.B}`);
 }
 {
   // LES RÈGLES, UNE À UNE, sur une glace de match mise en scène.
@@ -2209,7 +2211,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     const Gd = e.gardiens.find(g => g.equipe === 'B'), sg = Gd.sens, A = surGlace(e, 'A'), fonceur = A[0], tireur = A[1];
     Object.assign(Gd, { x: sg * (LIGNE_BUT - 0.6), y: 0, vx: 0, vy: 0, memoire: [] });
     Object.assign(fonceur, { x: Gd.x - sg * 1.3, y: 0, vx: sg * v, vy: 0, cap: sg > 0 ? 0 : Math.PI });
-    if (pousse) surGlace(e, 'B')[0].choc = { sur: fonceur.id, t: e.t };   // un défenseur de B vient de le pousser
+    if (pousse) surGlace(e, 'B')[0].choc = { [fonceur.id]: e.t };   // un défenseur de B vient de le pousser
     if (vientDeTirer) fonceur.tirT = e.t;   // il vient de lancer : son erre le porte au filet
     if (elan) fonceur.elan = ECHEC.duree;   // une mise en échec lancée sur le gardien
     const ev = jouer(e, { [fonceur.id]: { x: sg, y: 0 } }, 0.35);
@@ -2573,6 +2575,33 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('… de loin, le même jeu ne rapporte presque rien', jeuLoin <= 5, `${jeuLoin} buts sur 100`);
   exiger('… et un grand gardien (Arrêts 18) s\'y laisse moins prendre qu\'un ordinaire (8)', jeu18 + 8 <= jeu8 && b18 + 8 <= b8, `le bâton : ${jeu18} contre ${jeu8} ; le bouton : ${b18} contre ${b8}`);
   exiger('le bouton de feinte, le grand pas de côté, le trompe aussi, par la même physique (plus d\'image figée)', bouton >= face + 15, `${bouton} contre ${face}`);
+  // LA MISE EN ÉCHEC (JP, 24 déc. 2026 : *je frappe plus, mais je récupère vraiment moins la puck*) : bousculé sans tomber, le porteur la
+  // perd souvent, et elle roule vers qui frappe ; un frappeur coincé entre deux corps ne compte chaque adversaire qu'une fois.
+  {
+    const club2 = (tag, k0) => ({ nom: tag, tag, patineurs: [...['AG', 'C', 'AD'].map((poste, i) => ({ id: `${tag}${i}`, nom: `${tag}${poste}`, poste, ligne: 0, p: parametresDuPatineur({}) })), ...[0, 1].map(i => ({ id: `${tag}D${i}`, nom: `${tag}D${i}`, poste: 'D', ligne: 0, p: parametresDuPatineur({}) }))], gardien: { nom: `${tag}G`, p: parametresDuGardien({ arrets: 10 }) } });
+    const scene2 = (graine, deux) => {
+      const e = nouveauMatch({ graine, A: club2('A', 0), B: club2('B', 0), periode: 120, humain: 'A', ia: () => ({ x: 0, y: 0 }) }), A = e.patineurs.filter(q => q.equipe === 'A'), B = e.patineurs.filter(q => q.equipe === 'B');
+      e.mej = null; e.arret = null; e.enJeu = true;
+      e.patineurs.forEach((q, i) => Object.assign(q, { x: -15, y: -10 + 2 * i, vx: 0, vy: 0, cap: 0 }));
+      Object.assign(A[0], { x: 0, y: 0, vx: 4, vy: 0, cap: 0 }); e.controles.A = A[0].id;
+      const dx = A[0].rayon + B[0].rayon + 0.9;
+      Object.assign(B[0], { x: dx, y: deux ? 0.35 : 0, cap: Math.PI }); if (deux) Object.assign(B[1], { x: dx, y: -0.35, cap: Math.PI });
+      const lm = lame(B[0]); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: B[0].id });
+      const chocs = []; let vers = null;
+      for (let t = 0; t < 0.45; t += DT) for (const v of avancer(e, { [A[0].id]: { x: 1, y: 0, echec: t < 0.05 } }, DT)) if (v.type === 'echec' && v.voulue) { chocs.push(v); if (v.sur === B[0].id && e.rondelle.porteur !== B[0].id && !vers) vers = e.rondelle; }
+      return { chocs, perdue: e.rondelle.porteur !== B[0].id, e };
+    };
+    const S = Array.from({ length: 60 }, (_, i) => scene2(`deloge-${i}`, false)).filter(x => x.chocs.length && !x.chocs[0].fort), p = S.filter(x => x.perdue).length / Math.max(1, S.length);
+    exiger('une mise en échec qui bouscule sans renverser enlève souvent la rondelle au porteur, pas toujours', S.length >= 20 && p > 0.45 && p < 0.9, `${Math.round(100 * p)} % de ${S.length}`);
+    const D = Array.from({ length: 20 }, (_, i) => scene2(`deux-${i}`, true)), max = Math.max(...D.map(x => x.e.match.echecs.A));
+    exiger('… et coincé entre deux adversaires, une charge ne compte chacun qu\'une fois', D.some(x => x.chocs.length === 2) && max <= 2, `${max} au plus`);
+  }
+  // OÙ LE TIR VA PARTIR (`cibleDuTir`) : la mire dit où le moteur vise.
+  {
+    const vise = (x, y, baton) => { const e = glaceVide('mire'), toi = e.patineurs[0]; Object.assign(toi, { x, y, cap: 0, vx: 0, vy: 0 }); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, porteur: 'toi' }); return cibleDuTir(e, toi, baton); };
+    const g = vise(LIGNE_BUT - 9, 0, { x: 0, y: 1 }), d = vise(LIGNE_BUT - 9, 0, { x: 0, y: -1 }), loin = vise(LIGNE_BUT - 15, 0, { x: 0, y: 1 });
+    exiger('la mire : le bâton penché d\'un côté, ce coin, en dedans du filet ; rien hors de leur zone ni derrière le filet', g && d && loin && g.y > 0.3 && d.y < -0.3 && g.y < FILET.large / 2 && vise(0, 0, null) === null && vise(LIGNE_BUT + 1, 0, null) === null, `${g && g.y.toFixed(2)} et ${d && d.y.toFixed(2)} m`);
+  }
   // LE BÂTON DE CONTRÔLE (JP, 24 déc. 2026) : `mains` mène la rondelle de côté, les jambes vont tout droit.
   {
     const mener = y => { const e = glaceVide('mains'), toi = e.patineurs[0]; Object.assign(toi, { x: 0, y: 0, cap: 0, vx: 5, vy: 0 }); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 5, vy: 0, porteur: 'toi' }); jouer(e, { toi: { x: 1, y: 0, mains: { x: 0, y } } }, 0.5); return { r: e.rondelle.y, y: toi.y, porte: e.rondelle.porteur === 'toi' }; };

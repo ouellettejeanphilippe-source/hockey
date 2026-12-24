@@ -6136,3 +6136,15 @@ JP, au téléphone : *Le deux doigts permet pas slap shots présentement*, puis 
 Le bâton (`bougerLeBaton`) lit le mouvement d'où le pouce est rendu, pas d'où il s'est posé. Reculer arme, pousser frappe ; lâché trop vite, le frappé finit son élan (`elan`) au lieu de sortir en poignet. Garder le pouce immobile n'arme plus : c'est le repos du bâton. L'axe est le sens de l'attaque, penché vers le filet de 0,45 rad au plus : droit vers le filet, reculer le pouce n'armait plus rien au coin. Avant le centre, pousser reste une passe de ce côté (un tir y serait un dégagement refusé). Partis : la passe en glissant vers l'arrière, le frappé en gardant posé.
 
 Écarté le même jour, l'échec avant qui ferme le porteur contre la bande : trois réglages, 20 matchs chacun, IA contre IA, 18 à 22 % de sorties coupées contre 22 % avant.
+
+## Sur glace : la mise en échec donne la rondelle, et la mire du tir (24 déc. 2026)
+
+JP, le sommaire d'un match à une main en main (Pittsburgh, 45 mises en échec contre 1, 12 tirs contre 25, 4 rondelles volées contre 18) : *Je frappe plus, mais je récupère vraiment moins la puck* ; *Faque j'ai de la misère à installer attaque, mais pas à frapper* ; *Mise en échec récupéré pas super la puck* ; *montrer où ça va tirer quand position de tir?*
+
+Deux bogues au compte. Un frappeur pris entre deux adversaires les comptait en alternance à chaque pas (`choc` ne gardait que le dernier) : une charge, 62 mises en échec. Et chaque but des tirs de barrage s'ajoutait au pointage : 3 à 1 au lieu de 2 à 1.
+
+La vraie cause : sur 19 charges au porteur par match, 15 le bousculaient sans lui ôter la rondelle, et à une main le doigt levé frappait toujours, jamais le coup de bâton que l'ordinateur a. Maintenant le porteur bousculé la perd 65 % du temps, selon la Mise en échec de l'un et la Robustesse de l'autre, et elle roule vers qui frappe ; pour les deux clubs. À une main, le porteur à portée de bâton, le doigt levé prend la rondelle ; un coup de doigt frappe.
+
+Mesuré, une main simulée à un doigt (pas une vraie main) contre l'IA, 16 matchs, mêmes graines : rondelles reprises (après une charge ou au bâton) 7,1 à 14 par match, temps en zone offensive avec la rondelle 68 à 78 s, tirs accordés 20 à 17.
+
+La mire lit la visée du moteur (`cibleDuTir`), large comme l'écart du tir. À deux doigts, dans leur zone, le coin est au pouce gauche : le droit, poussé vers le filet, ne pouvait jamais pencher assez pour choisir un coin.
