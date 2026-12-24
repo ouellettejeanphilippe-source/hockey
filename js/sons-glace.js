@@ -9,7 +9,7 @@
  *   la foule      trois couches réelles tout le match : le murmure, la rumeur (la clameur d'un stade, étouffée) et la clameur,
  *                 pilotées par UNE intensité de 0 à 1 que le match pose ; des vagues tirées au hasard, jamais un LFO
  *   les voix      le « ohhh » et les huées : la même foule réelle dans les formants d'une voyelle, qui glissent
- *   les coups     71 prises en quatorze groupes, jamais la même deux fois de suite, à ±8 % de hauteur ; la force (un tir, un
+ *   les coups     73 prises en quatorze groupes, jamais la même deux fois de suite, à ±8 % de hauteur ; la force (un tir, un
  *                 choc) change les couches, pas seulement le volume
  *   la vie        entre les jeux, un partisan : une cloche, un sifflet entre les doigts, des mains (`partisan`) ; quand les
  *                 locaux entrent en zone, la foule monte parfois (`foule-montee`)

@@ -109,15 +109,17 @@ async function lireEtat() {
 }
 const reprendre = () => clic('.sg-pause [data-pause="reprendre"]');
 /* En jeu, rondelle sur aucune lame à toi si `sansRondelle` : on laisse le match aller jusque-là. */
-async function enJeu(cond = () => true) {
-  for (let k = 0; k < 90; k++) {   // la situation voulue peut tarder (un joueur au sol, un élan qui repose, la rondelle chez eux longtemps)
+// `tours` : 90, 33 s de jeu ; 240 pour la rondelle sur ta lame, que l'autre club peut garder plus longtemps que ça (24 déc. 2026, au CI : 0 et 1 essai sur 4)
+const maLame = s => s.monPorteur && s.porteur === s.ctl && s.libre;   // la rondelle sur la lame de celui que tu diriges
+async function enJeu(cond = () => true, tours = cond === maLame ? 240 : 90) {
+  for (let k = 0; k < tours; k++) {   // la situation voulue peut tarder (un joueur au sol, un élan qui repose, la rondelle chez eux longtemps)
     const s = await lireEtat();
     if (s.jeu && cond(s)) return s;
     await reprendre();
     // la rondelle sur ta lame et il faut les mains libres : une passe (le bouton, ou le doigt levé à une main), tenue 80 ms
     if (s.jeu && s.monPorteur && s.porteur === s.ctl) { if (await p.$('.sg-doigt:not([hidden]) [data-doigt="passe"]')) { const r = await rond('passe'); await toucher(3, r.x, r.y, 80); } else await toucher(3, 200, 520, 80); }
     await attendre(250 + (k % 3) * 120);
-    if (k === 89) { informer('une situation jamais trouvée', JSON.stringify({ ...s, nous: undefined })); if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-coince.png` }); }
+    if (k === tours - 1) { informer('une situation jamais trouvée', JSON.stringify({ ...s, nous: undefined })); if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-coince.png` }); }
   }
   return null;
 }
@@ -242,7 +244,7 @@ await essai('À une main, un deuxième doigt touche pendant que le premier patin
   async () => { await poser(1, 120, 620); await glisser(1, 120, 580); await attendre(80); await toucher(2, 290, 480, 30); }, unGeste);
 // la rondelle sur ta lame, il monte ou descend la glace, un deuxième doigt glisse de côté : la feinte (js/glace-doigt.js). Volée
 // entre la lecture et le geste, la rondelle est au porteur adverse : le même doigt fait la mise en échec (`elan`)
-await essai('À une main, un deuxième doigt glissé de côté feinte', s => s.monPorteur && s.porteur === s.ctl && s.libre,
+await essai('À une main, un deuxième doigt glissé de côté feinte', maLame,
   async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); await poser(2, 250, 480); for (const x of [265, 280, 300]) await glisser(2, x, 480); await lever(2); }, f => f.feinte || f.elan);
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.png` });
 
@@ -251,7 +253,6 @@ await ouvrirLeMatch('deux');
 const DROITE = { x: 290, y: 600 };
 const gauche = async () => { await poser(1, BATON.x, BATON.y); await glisser(1, BATON.x, BATON.y - 30); await attendre(60); };
 const glisse = async (dx, dy) => { await gauche(); await poser(2, DROITE.x, DROITE.y); for (const k of [0.4, 0.7, 1]) await glisser(2, DROITE.x + dx * k, DROITE.y + dy * k); await lever(2); };
-const maLame = s => s.monPorteur && s.porteur === s.ctl && s.libre;
 for (const [ms, mot] of [[0, 'dans la même image'], [30, 'en 30 ms']]) {
   await essai(`À deux doigts, toucher à droite sans la rondelle change, ${mot}`, s => !s.monPorteur, async () => { await gauche(); await toucher(2, DROITE.x, DROITE.y, ms); }, f => f.change || f.prise || f.pied || f.partie || f.refus);
 }
