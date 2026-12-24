@@ -1272,7 +1272,7 @@ function attribuer(etat, eq, miens, pris, adv, porteur, tous, monBut) {
  * elle, n'en a qu'un, et hors de leur zone seulement : elle y a déjà son écran, son enclave et son cycle (`check_physique`). Un
  * défenseur reste toujours derrière ; `tient` : ce que vaut le point qu'on visait déjà, pour ne pas courir partout.
  */
-export const APPUI = { rayons: [5, 7, 9], avance: 0.5, angle: 1.2, ligne: 2, libre: 3.5, devant: 0.8, chemin: 0.16, tient: 0.5 };
+const APPUI = { rayons: [5, 7, 9], avance: 0.5, angle: 1.2, ligne: 2, libre: 3.5, devant: 0.8, chemin: 0.16, tient: 0.5 };
 const appuisVus = new WeakMap();
 function appuisDe(etat, porteur, a, u, miens, adv) {
   const vu = appuisVus.get(etat);
