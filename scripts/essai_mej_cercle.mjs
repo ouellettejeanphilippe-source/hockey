@@ -102,7 +102,7 @@ async function ouvrir({ couche = false, lisse = false, uneMain = false, rFin = n
   const cdp = await ctx.newCDPSession(p);
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
-  await p.evaluate(o => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), periode: 300, lisse: o.lisse, uneMain: o.uneMain })); document.querySelector('[data-menu="glace"]').click(); }, { lisse, uneMain });
+  await p.evaluate(o => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), periode: 300, lisse: o.lisse, lisseDOffice: true, uneMain: o.uneMain })); document.querySelector('[data-menu="glace"]').click(); }, { lisse, uneMain });
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await p.waitForTimeout(300);
   for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }

@@ -55,12 +55,32 @@ function completer(planches, vue) {
   });
   return r;
 }
-export function imageDeFoulee(brutes, vue, n) {
+/*
+ * LES CROISÉS (JP, 23 déc. 2026 : « des animations quand ça tourne ») : dans une courbe, quand c'est la jambe du dedans qui
+ * pousserait, celle de dehors passe par-dessus l'autre. `interieur` : le côté du centre de la courbe dans l'image (-1 à gauche).
+ * La jambe de dehors, de la cuisse au patin, traverse de `CROISE[temps]` pixels au patin, et se peint par-dessus.
+ */
+const CROISE = [4, 9, 13, 17, 15, 7];
+function croiser(rangs, hanche, vue, interieur, temps) {
+  const haut = hanche + (vue ? 3 : 13), fin = bords(rangs, hanche + 14), pivot = Math.round((fin[0] + fin[1]) / 2), bas = rangs.reduce((b, l, y) => (/[^.]/.test(l) ? y : b), 0);
+  return rangs.map((l, y) => {
+    if (y <= haut) return l;
+    const d = Math.round(CROISE[temps] * Math.min(1, (y - haut) / (bas - haut - 6))) * interieur, o = [...l], jambe = [];
+    for (let x = 0; x < l.length; x++) if ((x - pivot) * interieur < 0 && l[x] !== '.') { jambe.push([x + d, l[x]]); o[x] = '.'; }
+    for (const [x, c] of jambe) if (o[x] !== undefined) o[x] = c;
+    return o.join('');
+  });
+}
+/* Cette image de la foulée se croise-t-elle ? De profil, jamais ; de trois quarts, les deux poussées partent du même côté de l'image
+   (vers l'arrière) : c'est la moitié du tour qui dit la jambe ; de face et de dos, la première moitié pousse vers la droite de l'image, ou vers la gauche. */
+export const secroise = (vue, n, interieur) => !!interieur && vue !== 2 && (n < 6) === (interieur * [1, -1, 0, -1, -1][vue] > 0);
+export function imageDeFoulee(brutes, vue, n, interieur = 0) {
   const planches = completer(brutes, vue);
   const h = HANCHES[vue], [joint, part, tendu] = planches.slice(n < 6 ? 0 : 3, n < 6 ? 3 : 6), e = n % 6;
-  if (!e) return joint;
   const pied = r => bords(r, h + 14), [j, p, t] = [joint, part, tendu].map(pied), pivot = milieu(tendu[h]);
   const cote = Math.abs(t[0] - j[0]) >= Math.abs(t[1] - j[1]) ? -1 : 1, i = cote < 0 ? 0 : 1;
+  if (secroise(vue, n, interieur)) return plier(croiser(joint, h, vue, interieur, e), h);
+  if (!e) return joint;
   // de face, les gants pendent plus bas que la hanche : la jambe ne s'ouvre qu'en dessous ; et jamais au-delà de la planche
   const amid = (de, vers, image, but) => ouvrir(image, h + (vue ? 0 : 12), pivot, cote, Math.max(0.5, Math.min(1, ((de[i] + vers[i]) / 2 - pivot) / (but[i] - pivot) || 1)));
   if (e === 1) return plier(amid(j, p, part, p), h);

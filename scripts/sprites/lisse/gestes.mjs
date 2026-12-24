@@ -44,6 +44,12 @@ const pose = (z, penche, pieds, o = {}) => ({ bassin: [0, -0.02, z], penche, lac
 
 const foulees = (u, v) => { const P = foulee(u, v), p = P.baton.pom; return libre(P, v, p, { ferme: P.baton.ferme }); };
 const revers = (u, v) => { const P = foulee(u, v); return libre({ ...P, lacet: P.lacet + 0.45, roulis: P.roulis - 0.08, calme: 0.7 }, v, POM_REVERS, REVERS); };
+/*
+ * LE MANIEMENT (JP, 23 déc. 2026 : « des animations de maniement de rondelles ») : la rondelle va du coup droit au revers, les
+ * épaules et les deux mains la suivent. `porte` : elle passe devant lui pendant qu'il patine ; `manie` : cinq appuis sur l'erre, du revers au coup droit.
+ */
+const porte = (u, v) => { const P = foulee(u, v); return libre({ ...P, lacet: P.lacet + 0.22, calme: 0.75 }, v, [0.1, P.baton.pom[1] + 0.02, P.baton.pom[2]], { lat: -0.1, ferme: 0.65 }); };
+const manie = (k, v) => { const t = k / 4; return libre(pose(0.74 - 0.02 * Math.abs(t - 0.5), 0.66, [pied(-0.16, 0.16 - 0.06 * t), pied(0.18, -0.1 + 0.06 * t, 0, 0.25)], { bassin: [0.06 * (t - 0.5), -0.02, 0.73], lacet: 0.5 - 0.5 * t, roulis: 0.1 * (t - 0.5), tete: [0.12 - 0.2 * t, 0] }), v, [0.2 - 0.2 * t, 0.42, 0.85], { lat: -0.5 + t, ferme: 0.9 - 0.4 * t }); };
 /* LE VIRAGE : couché vers l'intérieur (`s` : +1 à sa droite), les deux jambes poussent vers l'extérieur ; celle de dehors passe par-dessus. */
 function virage(u, v, s) {
   const P = foulee(u, v), dehors = s > 0 ? 0 : 1, face = Math.min(1, Math.max(0, s * Math.cos(CAPS[v])) * (1 + 0.8 * sud(v))), bas = 0.38 + 0.22 * sud(v);   // `face` : il se couche vers la caméra ; couché autant qu'ailleurs, il n'était plus qu'une boule
@@ -90,7 +96,9 @@ const TRAVERS = { E: 0.12, SE: 0.3, S: 0.6, SO: -0.3, O: -0.12, NO: 0.4, N: 0.8,
 const GESTES_DE = {
   foulee: [24, (k, v) => foulees(k / 24, v)],
   depart: [8, (k, v) => depart(k / 8, v)],
-  revers: [8, (k, v) => revers(k / 8, v)],
+  revers: [12, (k, v) => revers(k / 12, v)],
+  porte: [12, (k, v) => porte(k / 12, v)],
+  manie: [5, manie],
   virageD: [12, (k, v) => virage(k / 12, v, 1)],
   virageG: [12, (k, v) => virage(k / 12, v, -1)],
   /* À demi couché : l'image entre la foulée et la courbe, à l'entrée et à la sortie. */
@@ -147,5 +155,5 @@ const GESTES_DE = {
   feteGenou: [4, k => { const t = k / 3; return { ...pose(0.5, 0.1 - 0.15 * t, [pied(-0.17, 0.3), pied(0.17, -0.44, 0.07, 0.1, 1.3)], { bassin: [0, 0, 0.5], lacet: 0.15, tete: [0.05, -0.2], ouvre: 0.1 }), baton: { pom: [-0.36, 0.3, 1.16 + 0.12 * t], talon: [-0.62, 0.62, 2.1 + 0.16 * t], bas: 0.3, lame: [1, 0, 0.3], seule: [0.42, 0.24, 0.24 + 0.3 * t] } }; }],
 };
 /* Ce qui patine se dessine en seize vues : un virage saute de 22°, plus de 45. Le reste, trop bref, garde ses huit. */
-export const SEIZE = /^(foulee|depart|virage|mi[DG]|frein|repos|glisse\d)/;
+export const SEIZE = /^(foulee|depart|virage|mi[DG]|frein|revers|porte|manie|repos|glisse\d)/;
 export const GESTES = Object.fromEntries(Object.entries(GESTES_DE).flatMap(([g, [n, f]]) => Array.from({ length: n }, (_, k) => [g + k, v => f(k, v)])));

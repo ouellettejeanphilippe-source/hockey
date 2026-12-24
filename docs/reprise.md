@@ -81,7 +81,7 @@ JP : « Pour cette fois, choisis à ma place ». La liste entière est dans `doc
 - **Les encadrés télé** : le réglage « Encadrés », dans Commandes, les ferme.
 - **Les boutons tenus** : un bouton gardé pendant un changement de joueur ou un arrêt attend d'être relâché.
 - **Les joueurs +25 %** (`GROSSEUR`) et l'écart de taille doublé (`GABARIT`), au dessin seulement.
-- **Pixels reste d'office**, Lisse est au choix.
+- **Lisse est d'office** depuis le 23 déc. 2026 (JP, sur carte : « Lisse d'office, tout au complet »), Pixels reste au choix ; JP veut les animations dans les deux.
 - **Le comptoir**, pas en ligne : un achat, à 14 jetons, ou 20 pour chasser une maudite.
 
 ## Les points ouverts

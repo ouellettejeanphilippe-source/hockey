@@ -5,7 +5,7 @@
  *   1. l'écusson du centre : la glace telle qu'elle est posée à l'écran, une fois avec l'écusson, une fois avec le même SVG
  *      vidé ; la différence est l'écusson, en px CSS. Debout et couché, les caméras de chaque écran, trois densités, et après
  *      un tour du téléphone en plein match ;
- *   2. l'écusson du chandail : le geste du jeu qui le peint sur chaque planche de joueur, refait sur du blanc ;
+ *   2. l'écusson du chandail : le geste du jeu qui le peint sur chaque planche de joueur, refait sur du blanc (en Pixels : Lisse a son propre gabarit) ;
  *   3. chaque `<img>` d'écusson à l'écran (l'avant-match, le tableau, la pause) : sa boîte, ou `object-fit`.
  *
  * Le rapport : l'écart type en largeur sur l'écart type en hauteur de l'encre, contre celui du fichier. À la différence d'une
@@ -74,7 +74,7 @@ async function match({ ecran, dpr, camera, club, ecusson = noirci }) {
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 60000 });
   await p.evaluate(({ camera, club, saison }) => {
-    localStorage.setItem('cap82_glace', JSON.stringify({ camera, periode: 120, deuxMinutes: true, uneMain: false, domicile: 'eux', A: { saison: '1992-93', club: 'SJS' }, B: { saison, club } }));
+    localStorage.setItem('cap82_glace', JSON.stringify({ camera, lisse: false, lisseDOffice: true, periode: 120, deuxMinutes: true, uneMain: false, domicile: 'eux', A: { saison: '1992-93', club: 'SJS' }, B: { saison, club } }));
     document.querySelector('[data-menu="glace"]').click();
   }, { camera, club, saison: CLUBS[club] });
   await p.waitForSelector('.sg-accueil', { timeout: 60000 });

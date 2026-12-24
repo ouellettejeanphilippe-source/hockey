@@ -6065,3 +6065,12 @@ Le dessin s'étire autour des patins, qui restent au sol ; le bâton va toujours
 **Les juges.** `check_physique` : « pile, tu gagnes la plupart » (60 à 95 %) et « sans le bouton, beaucoup moins » (25 points au moins) gardent leurs bornes ; « l'IA joue la même mise en jeu : elle presse le bouton » devient « l'IA ne presse pas ». La leçon réussit sur le plateau (`MEJ.plateau`, au lieu de 100 ms). Nouveau : scripts/essai_mej_cercle.mjs, un robot qui ne lit que l'écran et appuie quand l'anneau touche la rondelle.
 
 **Pour changer** : `MEJ.chute`, `timing`, `plateau`, `fenetre`, `tard` (js/physique.js) ; `CERCLE_MEJ`, `ECLAT_MEJ` (js/sur-glace.js).
+
+### Lisse d'office, les animations dans les deux dessins (24 déc. 2026, 4.362.0)
+
+JP, le 23 déc. au soir : « C'était pas lisse les bonnes animations? », puis sur carte « Lisse d'office, tout au complet ». Un essai de Lisse réduit en pixels lui a été montré : « Je préfère pixel ou lisse, pas la version lisse pixelisee ». Et : « faudrait aussi des animations quand ça tourne, de maniement de rondelles, de tir, passe etc », « Faire les animations pour les deux ».
+
+- **D'office, une fois.** `lisseDOffice` : qui avait gardé Pixels sans l'avoir choisi passe à Lisse à sa prochaine visite ; s'il repasse à Pixels, c'est gardé.
+- **Le gardien et l'arbitre en volumes** (`scripts/sprites/lisse/officiels.mjs`), sans matière neuve : ils se teignent avec leur palette à eux. Le gardien est agrandi comme les patineurs ; son papillon y couvre les 2 m qu'il couvre au moteur.
+- **Le maniement** est une image, pas une règle : le moteur garde la rondelle devant le porteur, le dessin la promène de 50 cm. Changer la lame du moteur aurait bougé les harpons, les tirs et les gardiens pour une question de dessin.
+- **Pixels** : dans une courbe, la jambe de dehors passe par-dessus l'autre ; les épaules suivent la rondelle ; la penche d'un virage, d'un tir, d'une passe coule au lieu de sauter d'un temps à l'autre.

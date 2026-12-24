@@ -42,7 +42,7 @@ async function auBut({ ecran = DEBOUT, eq = 'B', deja = 0, qui = '', inconnu = f
     await p.goto(BASE);
     await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
     await p.evaluate(({ couche, clubs, uneMain, lisse }) => {
-      localStorage.setItem('cap82_glace', JSON.stringify({ camera: couche ? 'tele' : '94', periode: 120, deuxMinutes: true, uneMain, lisse, domicile: 'eux', ...clubs }));
+      localStorage.setItem('cap82_glace', JSON.stringify({ camera: couche ? 'tele' : '94', periode: 120, deuxMinutes: true, uneMain, lisse, lisseDOffice: true, domicile: 'eux', ...clubs }));
       document.querySelector('[data-menu="glace"]').click();
     }, { couche: ecran.width > ecran.height, clubs, uneMain, lisse });
     await p.waitForSelector('.sg-accueil', { timeout: 30000 });
