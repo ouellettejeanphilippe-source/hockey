@@ -57,6 +57,9 @@ await p.waitForSelector('.sg-canvas', { timeout: 30000 });
 for (let i = 0; i < 16; i++) { await p.waitForTimeout(500); await p.evaluate(() => { const r = document.querySelector('.sg-rideau:not([hidden]) [data-rideau]'); if (r) r.click(); }); }
 await p.evaluate(() => { globalThis.__baton = { traits: 0, pixels: 0 }; });
 await p.waitForTimeout(3000);
+// un but ou un sifflet dans ces 3 s : ceux qui fêtent ou attendent ont le bâton dans leur planche, pas tracé ; on regarde jusqu'à
+// ce que quelqu'un patine (24 déc. 2026 : 0 pixel au CI, 5 700 à 7 800 ailleurs)
+await p.waitForFunction(() => globalThis.__baton.pixels > 0, null, { timeout: 30000 }).catch(() => {});
 const baton = await p.evaluate(() => globalThis.__baton);
 if (DOSSIER) {
   await p.screenshot({ path: `${DOSSIER}/baton-ecran.png` });
@@ -98,7 +101,7 @@ for (const { k, noms } of lus) {
   const pareils = ['Sedin', 'Niedermayer'].filter(f => noms.filter(n => n.includes(f)).length >= 2 && new Set(noms.filter(n => n.includes(f))).size < 2);
   if (noms.some(n => /Sedin|Niedermayer/.test(n))) exiger(`9. la pause (« ${k} ») : deux homonymes ne s'écrivent pas pareil`, !pareils.length, pareils.map(f => `« ${noms.find(n => n.includes(f))} » pour les deux`).join(', '));
 }
-informer('10. le bâton, en 3 s de jeu', `${baton.traits} traits vectoriels, ${baton.pixels} pixels du manche`);
+informer('10. le bâton, en 3 s de jeu ou plus', `${baton.traits} traits vectoriels, ${baton.pixels} pixels du manche`);
 exiger('10. le bâton n\'est jamais un trait vectoriel', !baton.traits, `${baton.traits} traits`);
 exiger('10. le bâton est fait des pixels du dessin', baton.pixels > 0, `${baton.pixels} pixels`);
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 2).join(' | '));

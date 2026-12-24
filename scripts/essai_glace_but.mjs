@@ -217,7 +217,8 @@ for (const [ou, ecran] of [['debout à 390', DEBOUT], ['debout à 360', { width:
   await photo(p, `noms-longs-${ecran.width}`);   // après les lectures : la carte ne reste que 3,5 s
   await ctx.close();
 }
-/* Le doigt qui passe la carte ou la reprise ne joue rien au retour : ni geste donné au moteur, ni bouton cliqué, ni pause. */
+/* Le doigt qui passe la carte ou la reprise ne joue rien au retour : ni geste donné au moteur, ni bouton cliqué, ni pause. Un autre
+   but de l'IA juste après (la carte revient) n'y change rien. */
 for (const [ou, o, quand, ici, ms] of [
   ['un toucher sur le rond du tir, à la carte', {}, 'carte', '.sg-rond-tir', 80],
   ['le rond Changer tenu jusqu\'au jeu, à la carte', {}, 'carte', '.sg-rond-changer', 6000],
@@ -234,7 +235,7 @@ for (const [ou, o, quand, ici, ms] of [
   await doigt('touchStart', [{ x, y }]); await p.waitForTimeout(ms); await doigt('touchEnd', []);
   await phase(p, 'autre'); await p.waitForTimeout(500);
   const S = await p.evaluate(n => { const l = globalThis.__phases.slice(n); return { phases: [...new Set(l.map(q => q.phase))].join(' '), gestes: [...new Set(l.flatMap(q => q.gestes))], pause: l.some(q => q.pause), clics: globalThis.__clics, images: l.length }; }, n);
-  exiger(`${ou} : passe, sans aucun geste au retour`, S.phases === `${quand} fete mej autre` && !S.gestes.length && !S.pause && !S.clics.length, JSON.stringify(S));
+  exiger(`${ou} : passe, sans aucun geste au retour`, S.phases.startsWith(`${quand} fete mej autre`) && !S.gestes.length && !S.pause && !S.clics.length, JSON.stringify(S));
   if (ici === '.sg-rond-tir') {   // le témoin : au jeu, le même toucher est bien un geste
     await doigt('touchStart', [{ x, y }]); await p.waitForTimeout(80); await doigt('touchEnd', []); await p.waitForTimeout(100);
     exiger('au jeu, le même toucher est un geste', await p.evaluate(() => globalThis.__phases.slice(-60).some(q => q.gestes.includes('tir'))));
