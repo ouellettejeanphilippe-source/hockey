@@ -7,7 +7,7 @@
  *   2. au but, l'image recule : l'écran du but ne couvre jamais le canevas ; la vraie carte, le total du match, les passeurs,
  *      le pointage à jour, chacun lisible en entier ; puis la reprise en grand ; la carte et la reprise en 11,5 s au plus ;
  *      la reprise a ses bandes noires, se rapproche du tir, et le balayage à l'écusson passe avant et après ;
- *   3. un toucher passe la carte et la reprise d'un coup, sans geste de jeu : court ou tenu, sur un rond, sur ॥, à une main ;
+ *   3. « Passer la reprise » passe la carte et la reprise d'un coup ; un toucher à côté ne passe rien, sans geste de jeu : court ou tenu, sur un rond, sur ॥, à une main ;
  *      un nom long et deux passeurs : rien ne déborde, rien ne se coupe ;
  *   4. sans photo (le réseau coupé), la carte vient quand même, à la silhouette ; sans un nom de marqueur, l'écusson ;
  *   5. au troisième but d'un local, des casquettes, parties à la mise en jeu ; jamais pour un visiteur ;
@@ -124,7 +124,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
     return { rangs: rangs.length, ecussons: rangs.filter(x => { const i = x.querySelector('img'); return i && i.complete && i.naturalWidth; }).length, textes: rangs.map(x => x.innerText.replace(/\s+/g, ' ')), w: Math.round(r.width), h: Math.round(r.height), deborde: [...t.querySelectorAll('*')].some(n => { const q = n.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.bottom > r.bottom + 1 || q.left < r.left - 1); }) };
   });
   exiger(`${ou} : le tableau a une rangée par club, l'écusson chargé`, T.rangs === 2 && T.ecussons === 2, JSON.stringify(T));
-  exiger(`${ou} : le tableau tient dans sa boîte, 44 px de haut`, !T.deborde && T.h === 44 && T.w <= 240, `${T.w} × ${T.h}`);
+  exiger(`${ou} : le tableau tient dans sa boîte, gros (66 px debout, 58 couché)`, !T.deborde && T.h === (ou === 'debout' ? 66 : 58) && T.w <= 240, `${T.w} × ${T.h}`);
   await phase(p, 'fete');
   await p.waitForTimeout(1500); await photo(p, `${ou}-fete`);
   const pret = await p.evaluate(() => { const c = document.querySelector('.sg-but .carton'), t = document.elementFromPoint(innerWidth / 2, innerHeight * 0.8); return { phase: globalThis.__phases.at(-1).phase, haut: c ? c.getBoundingClientRect().height : 0, dessus: !!t && !!t.closest('.sg-but') }; });
@@ -166,7 +166,7 @@ for (const passer of [false, true]) {
   const vue = await phase(p, 'carte'); await p.waitForTimeout(900);
   const E = await lireLEcran(p);
   exiger(`le but en prolongation, ${quand} : la carte du marqueur d'abord, pas le sommaire`, vue && !tot && !!E.carte && majuscules(E.carte).includes(majuscules(nom)) && !E.fautes.length, `${E.carte} ; ${E.fautes.join(' ; ')}`);
-  if (passer) await p.touchscreen.tap(200, 700);
+  if (passer) await p.tap('.sg-passer');
   else { const joue = await phase(p, 'reprise'); await p.waitForTimeout(1500); await photo(p, 'prolongation-reprise'); exiger('le but en prolongation : sa reprise se joue', joue); }
   const fini = await p.waitForSelector('.sg-fin:not([hidden]) .sg-final', { timeout: 15000 }).then(() => true, () => false);
   const S = await p.evaluate(() => ({ texte: document.querySelector('.sg-final')?.innerText.replace(/\s+/g, ' ') || '', garde: !!localStorage.getItem('cap82_glace_match') }));
@@ -174,16 +174,18 @@ for (const passer of [false, true]) {
   exiger(`le but en prolongation, ${quand} : puis le sommaire, et le match n'est plus à reprendre`, fini && /prolongation/i.test(S.texte) && !S.garde, JSON.stringify(S));
   await ctx.close();
 }
-/* Le visiteur : pas de casquettes. Un toucher pendant la carte passe tout, et ton joueur ne tire ni ne passe. */
+/* Le visiteur : pas de casquettes. Son bouton pendant la carte passe tout, un toucher à côté rien, et ton joueur ne tire ni ne passe. */
 {
   const { ctx, p } = await auBut({ eq: 'A', deja: 2 });
   await phase(p, 'carte'); await p.waitForTimeout(900); await photo(p, 'visiteur-but');
   const E = await lireLEcran(p);
   exiger('le but d\'un visiteur : son écran, lisible', !E.fautes.length && E.pile.join('-') === '3-0', E.fautes.join(' ; ') || E.texte);
-  await p.touchscreen.tap(200, 700);
+  await p.touchscreen.tap(200, 700); await p.waitForTimeout(150);
+  exiger('un toucher à côté ne passe rien', await p.evaluate(() => globalThis.__phases.at(-1).phase === 'carte'));
+  await p.tap('.sg-passer');
   await p.waitForTimeout(150);
   const S = await p.evaluate(() => ({ phase: globalThis.__phases.at(-1).phase, traine: ['z', 'balai', 'bandes'].map(k => globalThis.__phases.at(-1)[k]).join(), reprises: globalThis.__phases.filter(q => q.phase === 'reprise').length, casquettes: Math.max(...globalThis.__phases.map(q => q.casquettes || 0)), cache: !!document.querySelector('.sg-but')?.hidden, tenus: document.querySelectorAll('.sg-rond:active').length }));
-  exiger('un toucher passe la carte et la reprise d\'un coup', S.phase === 'fete' && !S.reprises && S.cache && S.traine === '1,false,false', JSON.stringify(S));
+  exiger('« Passer la reprise » passe la carte et la reprise d\'un coup', S.phase === 'fete' && !S.reprises && S.cache && S.traine === '1,false,false', JSON.stringify(S));
   exiger('le troisième but d\'un visiteur : aucune casquette', !S.casquettes);
   await ctx.close();
 }
@@ -217,7 +219,7 @@ for (const [ou, ecran] of [['debout à 390', DEBOUT], ['debout à 360', { width:
   await photo(p, `noms-longs-${ecran.width}`);   // après les lectures : la carte ne reste que 3,5 s
   await ctx.close();
 }
-/* Le doigt qui passe la carte ou la reprise ne joue rien au retour : ni geste donné au moteur, ni bouton cliqué, ni pause. Un autre
+/* Le doigt posé pendant la carte ou la reprise ne passe rien (JP, 24 déc. 2026) et ne joue rien au retour : ni geste donné au moteur, ni bouton cliqué, ni pause. Un autre
    but de l'IA juste après (la carte revient) n'y change rien. */
 for (const [ou, o, quand, ici, ms] of [
   ['un toucher sur le rond du tir, à la carte', {}, 'carte', '.sg-rond-tir', 80],
@@ -235,7 +237,7 @@ for (const [ou, o, quand, ici, ms] of [
   await doigt('touchStart', [{ x, y }]); await p.waitForTimeout(ms); await doigt('touchEnd', []);
   await phase(p, 'autre'); await p.waitForTimeout(500);
   const S = await p.evaluate(n => { const l = globalThis.__phases.slice(n); return { phases: [...new Set(l.map(q => q.phase))].join(' '), gestes: [...new Set(l.flatMap(q => q.gestes))], pause: l.some(q => q.pause), clics: globalThis.__clics, images: l.length }; }, n);
-  exiger(`${ou} : passe, sans aucun geste au retour`, S.phases.startsWith(`${quand} fete mej autre`) && !S.gestes.length && !S.pause && !S.clics.length, JSON.stringify(S));
+  exiger(`${ou} : ne passe rien, aucun geste au retour`, S.phases.startsWith(`${quand === 'carte' ? 'carte ' : ''}reprise fete mej autre`) && !S.gestes.length && !S.pause && !S.clics.length, JSON.stringify(S));
   if (ici === '.sg-rond-tir') {   // le témoin : au jeu, le même toucher est bien un geste
     await doigt('touchStart', [{ x, y }]); await p.waitForTimeout(80); await doigt('touchEnd', []); await p.waitForTimeout(100);
     exiger('au jeu, le même toucher est un geste', await p.evaluate(() => globalThis.__phases.slice(-60).some(q => q.gestes.includes('tir'))));

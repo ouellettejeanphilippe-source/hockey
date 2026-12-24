@@ -5185,28 +5185,30 @@ body.exh-ouverte { overflow: hidden; }
 }
 /* ---- Sur glace (js/sur-glace.js, #glaceModal.sg) : le terrain de jeu de la physique, un canevas plein écran et son HUD ---- */
 body.sur-glace { overflow: hidden; }
-.sg { position: fixed; inset: 0; z-index: 420; overflow: hidden; background: var(--noir); touch-action: none; user-select: none; -webkit-user-select: none; }
+.sg { --sg-tab: 66px; position: fixed; inset: 0; z-index: 420; overflow: hidden; background: var(--noir); touch-action: none; user-select: none; -webkit-user-select: none; }
 /* OLD SCHOOL (JP : *feel plus old school*) : le canevas est dessiné en gros pixels et agrandi sans lissage, sous des lignes de balayage. */
 .sg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; }
-.sg-haut { position: absolute; top: calc(var(--esp-2) + var(--safe-top)); left: calc(var(--esp-2) + var(--safe-g)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; align-items: center; gap: var(--esp-2); pointer-events: none; }
+/* `--sg-tab` : la hauteur du tableau (JP, 24 déc. 2026 : *gameclock et cie plus gros* ; 44 px avant) ; l'annonce et les punitions se posent dessous. */
+@media (orientation: landscape) and (max-height: 500px) { .sg { --sg-tab: 58px; } }
+.sg-haut { position: absolute; top: calc(var(--esp-2) + var(--safe-top)); left: calc(var(--esp-2) + var(--safe-g)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; align-items: flex-start; gap: var(--esp-2); pointer-events: none; }
 .sg-haut > * { pointer-events: auto; }
 .sg-btn { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); color: var(--encre); font: 700 var(--t-3)/1 var(--display); }
 .sg-btn[aria-pressed="true"], .sg-btn[aria-expanded="true"] { border-color: var(--or); color: var(--or); }
 .sg-haut .sg-btn[data-sg="vue"] { margin-left: auto; }
 /* L'annonce de l'arbitre (JP, 18 déc. 2026 : *pas de texte par dessus le jeu*) : une ligne sous le tableau, plus un mot en travers de la glace. */
-.sg-flash { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1)); left: calc(var(--esp-2) + var(--safe-g)); max-width: calc(100% - 2 * var(--esp-2)); padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); pointer-events: none; }
+.sg-flash { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + var(--sg-tab) + var(--esp-1)); left: calc(var(--esp-2) + var(--safe-g)); max-width: calc(100% - 2 * var(--esp-2)); padding: var(--esp-1) var(--esp-2); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-4)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); pointer-events: none; }
 .sg-flash:empty { display: none; }
 /* La barre de puissance du tir, comme dans les jeux de soccer : elle monte tant qu'on tient, le tir part quand on lâche. */
 .sg-puissance { position: absolute; left: 50%; bottom: calc(var(--esp-6) + var(--safe-bas) + 52px); width: 160px; height: 10px; transform: translateX(-50%); border: 1px solid var(--encre); background: color-mix(in srgb, var(--noir) 70%, transparent); }
 .sg-puissance-plein { height: 100%; background: linear-gradient(90deg, var(--bon), var(--or) 60%, var(--mauvais)); }
 .sg-bas { position: absolute; left: calc(var(--esp-2) + var(--safe-g)); right: calc(var(--esp-2) + var(--safe-d)); bottom: calc(var(--esp-2) + var(--safe-bas)); display: flex; flex-direction: column; gap: var(--esp-1); pointer-events: none; }
 /* Le porteur de la rondelle, au-dessus de ton nom (JP, 21 déc. 2026 : « dans la barre du bas ») ; libre, le dernier pâlit. */
-.sg-porteur { align-self: flex-start; padding: 3px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); transition: opacity 0.2s; }
+.sg-porteur { align-self: flex-start; padding: 3px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-4)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); transition: opacity 0.2s; }
 .sg-porteur:empty { display: none; }
 .sg-porteur.sg-libre { opacity: 0.5; }
 .sg-porteur .sg-nom { gap: 6px; }
 .sg-badge { font: 600 var(--t-2)/1 "Noto Emoji", sans-serif; }
-.sg-vitesse { align-self: flex-start; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-2)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); }
+.sg-vitesse { align-self: flex-start; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 700 var(--t-4)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); }
 .sg-invites { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); width: fit-content; max-width: 100%; padding: 4px 8px; border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 80%, transparent); font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); transition: opacity 0.4s ease-out, visibility 0.4s; }
 .sg-invites.sg-efface { opacity: 0; visibility: hidden; }
 .sg-invites kbd { min-width: 22px; padding: 2px 5px; border-radius: var(--r-1); text-align: center; font: 700 var(--t-1)/1 var(--display); color: var(--encre); background: var(--fond-2); border: 1px solid var(--filet); }
@@ -5417,18 +5419,18 @@ body.sur-glace { overflow: hidden; }
   .sg-barre { height: 10px; }
 }
 /* Le tableau indicateur du match, en haut : les deux clubs, le pointage, l'horloge, les punis. */
-.sg-tableau { flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; height: 44px; border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); white-space: nowrap; overflow: hidden; }
+.sg-tableau { flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; height: var(--sg-tab); border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); white-space: nowrap; overflow: hidden; }
 .sg-tableau:not(:has(.sg-pointage)) { align-items: center; padding: 0 var(--esp-3); }
 /* Une rangée par club (JP, 22 déc. 2026 : « logos dans gameclock », celui de la maquette A) : le bord à sa couleur, l'écusson sur blanc. */
-.sg-clubs { display: grid; grid-template-rows: 1fr 1fr; width: 92px; }
-.sg-pointage { display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 3px; border-left: 5px solid var(--eq); font: 800 var(--t-3)/1 var(--display); }
+.sg-clubs { display: grid; grid-template-rows: 1fr 1fr; width: 126px; }
+.sg-pointage { display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 3px; border-left: 6px solid var(--eq); font: 800 var(--t-5)/1 var(--display); }
 .sg-pointage + .sg-pointage { border-top: 1px solid var(--filet); }
-.sg-pointage img { width: 22px; height: 18px; padding: 1px; object-fit: contain; border-radius: var(--r-0); background: var(--blanc); }
+.sg-pointage img { width: 32px; height: 28px; padding: 1px; object-fit: contain; border-radius: var(--r-0); background: var(--blanc); }
 .sg-club { flex: 1; }
-.sg-pointage b { min-width: 24px; padding: 0 2px; text-align: center; font: 400 var(--t-4)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
-.sg-temps { min-width: 60px; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 0 2px; border-left: 1px solid var(--filet); }
-.sg-temps b { font: 400 var(--t-3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
-.sg-temps small { font: 700 var(--t-2)/1 var(--display); letter-spacing: 0; text-transform: none; color: var(--encre-2); }
+.sg-pointage b { min-width: 32px; padding: 0 2px; text-align: center; font: 400 var(--t-5)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-temps { min-width: 92px; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 0 2px; border-left: 1px solid var(--filet); }
+.sg-temps b { font: 400 var(--t-5)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+.sg-temps small { font: 700 var(--t-3)/1 var(--display); letter-spacing: 0; text-transform: none; color: var(--encre-2); }
 /* LES LEÇONS (21 déc. 2026, JP : *leçons à l'entraînement + rappel*) : le bandeau à la place du pointage, le bouton du geste qui pulse, le mot du premier match. */
 .sg-lecon { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-right: var(--esp-2); font: 800 var(--t-2)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 .sg-lecon b { font: inherit; white-space: nowrap; }
@@ -5447,10 +5449,10 @@ body.sur-glace { overflow: hidden; }
   .sg-tirs { display: none; }
 }
 /* Les punitions, sur leur ligne sous le tableau (la revue du 21 déc. 2026 : debout, elles étaient coupées sous ⤢) ; l'annonce descend d'autant. */
-.sg-punis { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1)); left: calc(var(--esp-2) + var(--safe-g) + 44px + var(--esp-2)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; flex-wrap: wrap; gap: var(--esp-1); pointer-events: none; }
+.sg-punis { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + var(--sg-tab) + var(--esp-1)); left: calc(var(--esp-2) + var(--safe-g) + 44px + var(--esp-2)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; flex-wrap: wrap; gap: var(--esp-1); pointer-events: none; }
 .sg-punis:empty { display: none; }
-.sg-punis:not(:empty) + .sg-flash { top: calc(var(--esp-2) + var(--safe-top) + 44px + var(--esp-1) + 26px + var(--esp-1)); }
-.sg-puni { padding: 4px 8px; border-left: 3px solid var(--eq); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sg-punis:not(:empty) + .sg-flash { top: calc(var(--esp-2) + var(--safe-top) + var(--sg-tab) + var(--esp-1) + 32px + var(--esp-1)); }
+.sg-puni { padding: 6px 10px; border-left: 3px solid var(--eq); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-3)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* L'ÉCRAN DU BUT (JP, 22 déc. 2026 : « Oui, code-la » ; js/glace-tele.js) : l'image recule vers le coin du haut à gauche
    (`FENETRE`, js/glace-tele.js), et ce qu'elle découvre dit le but ; le canevas passe par-dessus. Tout se mesure sur l'écran. */
 .sg-but { --f: 60%; position: absolute; inset: 0; overflow: hidden; background: var(--noir); color: var(--blanc); }
@@ -5510,6 +5512,10 @@ body.sur-glace { overflow: hidden; }
 .sg-bandes img { width: 32px; height: 32px; padding: 2px; object-fit: contain; background: var(--blanc); }
 .sg-bandes b { font: 800 var(--t-5)/1 var(--display); color: var(--blanc); }
 .sg-bandes span { margin-left: auto; }
+/* Passer la reprise : son bouton, le temps de la carte et de la reprise, en haut, loin des deux pouces qui jouaient encore. */
+.sg-passer { display: none; position: absolute; z-index: 1; right: calc(var(--esp-2) + var(--safe-d)); top: calc(116px + var(--safe-top)); min-height: 44px; padding: 0 var(--esp-2); border: 1px solid var(--blanc); border-radius: var(--r-1); background: var(--noir); color: var(--blanc); font: 800 var(--t-3)/1 var(--display); }
+@media (orientation: landscape) { .sg-passer { top: calc(4px + var(--safe-top)); right: calc(31.75% + var(--esp-2)); } }
+.sg:is(.sg-recule, .sg-rejoue) .sg-passer { display: block; }
 /* Le balayage à l'écusson : un panneau plus large que l'écran, ses bords en biais ; que du mouvement, rien à repeindre. */
 .sg-balai { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .sg-balai > div { position: absolute; inset: 0 -60%; display: grid; place-items: center; background: var(--eq); clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); border: 0 solid var(--eq-stripe); border-width: 10px 0; transform: translateX(-100%); animation: sg-balaie 0.6s linear both; }

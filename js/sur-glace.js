@@ -24,7 +24,7 @@
  *   LB ou LT, Q                            patiner à reculons (le cap tenu vers le jeu)
  *   Start, Échap, ✕                        la pause : reprendre, retirer le gardien, les règles, quitter
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
- *   A, X, Start, le doigt                  passer la reprise d'un but ; fermer les alignements, l'entracte
+ *   A, X, Start, le bouton à l'écran       passer la reprise d'un but ; fermer les alignements, l'entracte
  */
 import { cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
@@ -284,7 +284,7 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     lignes: m.lignes && typeof m.lignes === 'object' ? m.lignes : {},
     // AU DOIGT : 'deux' (deux doigts, le départ depuis le 24 déc. 2026), 'une' ou 'boutons' ; qui avait choisi les boutons les garde
     mains: MAINS.includes(m.mains) ? m.mains : m.uneMain === false ? 'boutons' : 'deux', lisse: !m.lisseDOffice || m.lisse !== false, lisseDOffice: true,   // Lisse d'office (JP, 23 déc. 2026), UNE FOIS pour qui avait gardé Pixels sans l'avoir choisi ; repris ensuite, Pixels reste
-    encadres: m.encadres !== false,
+    encadres: m.encadres !== false, rythme: RYTHMES[m.rythme] ? m.rythme : 'pose',
     domicile: m.domicile === 'eux' ? 'eux' : 'toi',
     // LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js) : debout et couché ; abîmée, la disposition d'origine
     boutons: { debout: lireDisposition(m.boutons && m.boutons.debout), couche: lireDisposition(m.boutons && m.boutons.couche) },
@@ -430,6 +430,12 @@ function changerDeClub(k, c) {
 const CLE_STRATEGIE = { A: 'strategie', B: 'strategieB' };
 /* Le match qui attend, en une ligne : « MTL 2 – 1 BOS · 2e période ». */
 const motDuMatch = r => `${r.tags.A} ${r.pointage.A} – ${r.pointage.B} ${r.tags.B} · ${r.fusillade ? 'tirs de barrage' : r.prolongation ? 'prolongation' : `${r.periode}${r.periode === 1 ? 're' : 'e'} période`}`;
+/*
+ * LE RYTHME DU MATCH (JP, 24 déc. 2026, au téléphone : *pas tant, encore frénétique*). Le temps du match contre celui de ta montre :
+ * tout ralentit ensemble (les patins, la rondelle, l'ordinateur, le chrono), la physique ne change pas, et l'œil a le temps de lire.
+ * Posé au départ ; Normal est la vitesse d'avant. L'écran seul : le moteur, les juges et les mesures jouent à leur pas.
+ */
+const RYTHMES = { pose: { mot: 'Posé', dit: 'tu as le temps de lire le jeu', vitesse: 0.88 }, normal: { mot: 'Normal', dit: 'comme avant', vitesse: 1 }, rapide: { mot: 'Rapide', dit: 'pour les réflexes', vitesse: 1.12 } };
 const DIFFICULTE_MOTS = { facile: 'Facile', normal: 'Normale', difficile: 'Difficile' };
 /* Chaque stratégie, son nom et ce qu'elle fait au jeu (`STRATEGIES`, js/glace-ia.js), en mots. */
 const STRATEGIE_MOTS = {
@@ -754,6 +760,7 @@ const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglag
       <div class="sg-reglage-l"><span>Toi</span>${pas_('domicile', [['toi', 'Domicile'], ['eux', 'Visiteur']], 'Toi')}</div>
       <div class="sg-reglage-l"><span>Périodes</span>${pas_('periode', [60, 120, 180, 300].map(s => [s, `${s / 60}`]), 'Périodes de minutes')}</div>
       <div class="sg-reglage-l"><span>Difficulté</span>${pas_('difficulte', Object.keys(DIFFICULTES).map(d => [d, DIFFICULTE_MOTS[d]]), 'Difficulté')}</div>
+      <div class="sg-reglage-l"><span>Rythme</span>${pas_('rythme', Object.entries(RYTHMES).map(([k, r]) => [k, r.mot]), 'Rythme')}</div>
       ${bascule('deux', 'Deux joueurs', 'la deuxième manette joue Eux')}
     </div>
     <h3 class="sg-titre-u">Les règles</h3>
@@ -1118,6 +1125,7 @@ function lancer(e, repris = false) {
     </div>
     <div class="sg-encadre" aria-hidden="true" hidden></div>
     <div class="sg-balai" aria-hidden="true" hidden></div>
+    <button type="button" class="sg-passer">Passer la reprise</button>
     <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="sg-feuille"></div></div>
     <div class="sg-rideau" hidden></div>
     <div class="sg-fin" hidden></div>`;
@@ -1134,8 +1142,9 @@ function lancer(e, repris = false) {
   });
   el.querySelector('.sg-pause').addEventListener('click', surLaPause);
   brancherDoigt();
-  el.querySelector('.sg-but').addEventListener('pointerdown', () => { clique = true; });
-  // le doigt qui passe la carte ne clique pas, en se levant, le bouton revenu dessous (॥, la vue)
+  // LA REPRISE SE PASSE PAR SON BOUTON (JP, 24 déc. 2026 : *bouton skip sur reprise au lieu de skip sur touché accidentel*) : les pouces jouaient encore au moment du but
+  el.querySelector('.sg-passer').addEventListener('click', () => { if (reprise && reprise.attente <= 0) clique = true; });
+  // un doigt resté sur la carte ne clique pas, en se levant, le bouton revenu dessous (॥, la vue)
   for (const n of [canvas, el.querySelector('.sg-but')]) n.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
   el.querySelector('.sg-rideau').addEventListener('click', ev => { if (rideau === 'alignements' || ev.target.closest('[data-rideau]')) clique = true; });
   el.querySelector('.sg-balai').addEventListener('animationend', ev => { ev.currentTarget.hidden = true; });
@@ -1270,6 +1279,7 @@ function ongletCommandes() {
   const c = nomDeCamera(), a = appareil();
   return `<section class="sg-commandes" aria-label="Les commandes"><h4>${MOTS_APPAREIL[a]}</h4><dl>${COMMANDES[a].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
     <div class="sg-reglages">
+      <button type="button" class="sg-reglage" data-pause="rythme" data-focus="rythme"><span>Rythme : ${RYTHMES[choix.rythme].mot}<small>${RYTHMES[choix.rythme].dit}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin" aria-pressed="${!!choix.lisse}"><span>Dessin des joueurs : ${choix.lisse ? 'Lisse' : 'Pixels'}<small>${lisseRate ? 'pas chargé : la première fois, il faut le réseau' : choix.lisse ? 'le gardien et l\'arbitre restent en pixels' : 'l\'autre : Lisse, un essai'}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
@@ -1302,6 +1312,7 @@ function surLaPause(ev) {
   if (quoi === 'reprendre') basculerPause();
   else if (quoi === 'quitter') fermerSurGlace();
   else if (quoi === 'mains') { choix.mains = MAINS[(MAINS.indexOf(choix.mains) + 1) % MAINS.length]; droit = null; second = null; ecrire(choix); remplirLaPause(); }
+  else if (quoi === 'rythme') { const o = Object.keys(RYTHMES); choix.rythme = o[(o.indexOf(choix.rythme) + 1) % o.length]; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'placer') placerLesBoutons();
   else if (quoi === 'essayer') direLEssai(b);
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
@@ -1633,7 +1644,7 @@ function leverLeDroit() {
 function brancherDoigt() {
   const point = ev => ({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY });
   canvas.addEventListener('pointerdown', ev => {
-    if (reprise && reprise.attente <= 0) { clique = true; return; }
+    if (reprise && reprise.attente <= 0) return;
     if (ev.pointerType === 'mouse') return;
     auDoigt = true;
     if (deuxDoigts() && !droit && (doigt || ev.clientX > taille.w / 2)) { poserLeDroit(ev.pointerId, point(ev)); return; }
@@ -1832,7 +1843,7 @@ function boucle(now) {
   if (lecon && lecon.sortie) { sortirDeLaLecon(); return; }
   const e = entrees();
   if (!el || !etat) return;
-  // LA REPRISE et LE RIDEAU : le match attend ; A, X, Start ou le doigt passent.
+  // LA REPRISE et LE RIDEAU : le match attend ; A, X, Start ou le bouton passent (au rideau, le doigt aussi).
   if ((reprise && reprise.attente <= 0) || rideau) {
     if (passer() || (rideau === 'alignements' && (presente -= dt) <= 0)) { if (rideau) fermerRideau(); else finDeReprise(); }
     else {
@@ -1851,7 +1862,7 @@ function boucle(now) {
   if (etat.mej) centresVus = Object.values(etat.mej.centres);   // qui a pris la mise en jeu : l'événement arrive une fois qu'elle est tombée
   tenusAvant = Object.values(etat.controles).filter(Boolean);
   const avantageAvant = etat.match ? enAvantage(etat.match) : null;   // le but en avantage numérique se lit avant le pas qui finit la punition
-  const ev = pause || gel > 0 ? [] : avancerPasAPas(e, dt);
+  const ev = pause || gel > 0 ? [] : avancerPasAPas(e, dt * RYTHMES[choix?.rythme || 'pose'].vitesse);
   if (lecon && lecon.L && !pause) suivreLaLeconDuJeu(ev, now);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
@@ -3431,7 +3442,7 @@ function rejouer(dt, now) {
   arbitreReprise = bancsReprise = null; etat = vrai;
   if (auBut && (reprise.sortie -= dt) <= 0) finDeReprise();
 }
-/* Le bouton qui passe : un front de A, X ou du doigt (Start, lui, fait `clique`). */
+/* Ce qui passe : un front de A ou X ; Start et le bouton « Passer la reprise » font `clique`. */
 function passer() {
   const liste = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
   const appui = liste.some(p => on(p, 0) || on(p, 2)) || touche.passe || touche.tir || boutons.passe || boutons.tir;
@@ -3633,7 +3644,8 @@ const boiteDuDroit = () => { const p = placeDuDroit(), r = DOIGT.rayon; return {
 /*
  * LA VISÉE SE VOIT (JP, 24 déc. 2026 : *montrer où ça va tirer quand position de tir*) : la rondelle sur ta lame dans leur zone, un
  * pointillé sur la glace et une mire sur le filet, là où le moteur viserait à l'instant (`cibleDuTir`). La mire est grande comme l'écart
- * du tir : de loin, du revers ou au frappé, elle s'élargit. À une main, seulement quand le doigt levé tirerait. Elle glisse d'un coin à l'autre.
+ * du tir : de loin, du revers ou au frappé, elle s'élargit. UN CORPS SUR LA LIGNE (JP, le même soir : 10 tirs bloqués contre 1) : le
+ * pointillé s'arrête sur lui, barré de rouge, et la mire pâlit : passe, ou change de coin. À une main, seulement quand le doigt levé tirerait. Elle glisse d'un coin à l'autre.
  */
 let mire = null;   // { y, large, t }
 function dessinerLaVisee(now) {
@@ -3648,13 +3660,17 @@ function dessinerLaVisee(now) {
   if (!c) { mire = null; return; }
   const k = mire ? 1 - Math.exp(-(now - mire.t) / 60) : 1;
   mire = { y: mire ? mire.y + (c.y - mire.y) * k : c.y, large: mire ? mire.large + (c.large - mire.large) * k : c.large, t: now };
-  const lm = lame(toi), a = ecran(lm.x, lm.y), b = ecran(c.x, mire.y), h = ecran(c.x, mire.y, FILET.haut / 2), r = Math.max(7, Math.min(FILET.large / 2, 1.5 * mire.large) * cam.k), part = partFrappee(toi);
+  const lm = lame(toi), a = ecran(lm.x, lm.y), ferme = c.bloque && ecran(c.bloque.x, c.bloque.y), b = ferme || ecran(c.x, mire.y), h = ecran(c.x, mire.y, FILET.haut / 2), r = Math.max(7, Math.min(FILET.large / 2, 1.5 * mire.large) * cam.k), part = partFrappee(toi);
   cx.save();
   cx.setLineDash([4, 7]); cx.lineCap = 'round';
   const trait = (l, coul, f) => { cx.beginPath(); f(); cx.lineWidth = l; cx.strokeStyle = coul; cx.stroke(); };
   const fil = () => { cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); }, rond = () => cx.arc(h.x, h.y, r, 0, 2 * Math.PI);
   cx.globalAlpha = 0.55; trait(3, COULEURS.radarFond, fil); trait(1.5, COULEURS.blanc, fil);
   cx.setLineDash([]); cx.globalAlpha = 1;
+  if (ferme) {
+    const x = () => { cx.moveTo(b.x - 7, b.y - 7); cx.lineTo(b.x + 7, b.y + 7); cx.moveTo(b.x + 7, b.y - 7); cx.lineTo(b.x - 7, b.y + 7); };
+    trait(6, COULEURS.radarFond, x); trait(3, COULEURS.lumiere, x); cx.globalAlpha = 0.4;
+  }
   trait(5, COULEURS.radarFond, rond); trait(2.5, part > 0 ? COULEURS.passe : COULEURS.vert, rond);
   cx.beginPath(); cx.arc(h.x, h.y, 2.5, 0, 2 * Math.PI); cx.fillStyle = COULEURS.blanc; cx.fill();
   cx.restore();

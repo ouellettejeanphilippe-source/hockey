@@ -209,7 +209,7 @@ async function ouvrirLeMatch(mains) {
 }
 const rond = q => p.evaluate(s => { const r = document.querySelector(`[data-doigt="${s}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q);
 
-const bilan = [], enVol = [], changes = [], perdues = [], patins = [];
+const bilan = [], enVol = [], changes = [], perdues = [], prises = [], patins = [];
 /* Un essai : la situation voulue, le geste, puis ce qu'il a fait. */
 // `volable` : un geste long, pendant lequel un adversaire peut t'enlever la rondelle ; volée (même reprise aussitôt, `priseT`), l'essai se refait
 async function essai(nom, cond, geste, attendu, volable = false) {
@@ -236,6 +236,8 @@ async function essai(nom, cond, geste, attendu, volable = false) {
     // LA RONDELLE PERDUE AVANT LE GESTE : lue sur ta lame, elle n'est plus à personne et rien n'a vibré, donc ni ta passe ni ton tir
     // (une feinte lue comme une passe, elle, vibre et reste un raté). Le geste voulait la rondelle : il se refait (24 déc. 2026, au CI)
     if (cond === maLame && !attendu(f, avant) && (volable ? !vibs.some(v => v === TIR || v === VIB.passe) && (apres.porteur !== avant.ctl || apres.priseT > avant.t) : !vibs.length && !apres.porteur) && !f.tir && reprises++ < 8) { i--; perdues.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
+    // … et l'inverse : LA RONDELLE PRISE PENDANT LE GESTE, lu sans elle (garder posé harponne ; avec elle, ça ne fait rien, au CI le 24 déc.)
+    if (cond === sansRondelle && f.prise && !attendu(f, avant) && reprises++ < 8) { i--; prises.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     faits++;
     if (attendu(f, avant) && f.pied && !f.change && !f.prise) patins.push(nom);
     if (attendu(f, avant)) ok++; else rate.push(JSON.stringify({ ...f, avant: { ctl: avant.ctl, recoit: avant.recoit, auSol: avant.auSol }, apres: { ctl: apres.ctl, recoit: apres.recoit, auSol: apres.auSol, harponRepos: apres.harponRepos, porteur: apres.porteur, jeu: apres.jeu, t: +(apres.t - avant.t).toFixed(2) }, vibs }));
@@ -301,6 +303,7 @@ if (DOSSIER) { await gauche(); await poser(2, DROITE.x, DROITE.y); await glisser
 
 informer('Les ratés pendant une passe en route vers toi (à part, pas jugés)', enVol.length ? enVol.join(' | ') : 'aucun');
 informer('Les essais refaits : la rondelle perdue avant le geste', perdues.length ? perdues.join(' | ') : 'aucun');
+informer('… la rondelle prise pendant le geste', prises.length ? prises.join(' | ') : 'aucun');
 informer('La rondelle posée sur ta lame par le juge, après une longue attente', `${posees} fois`);
 informer('Les essais refaits : le jeu t\'a changé de joueur entre la lecture et le geste', changes.length ? changes.join(' | ') : 'aucun');
 informer('Les gestes lus comme le coup de patin (la rondelle dans tes patins)', patins.length ? patins.join(' | ') : 'aucun');

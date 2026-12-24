@@ -846,10 +846,10 @@ const duel = (graine, point, appui, baton, clubs) => {
   const p = ev.find(x => x.type === 'passe');
   exiger('la passe va au coéquipier que le bâton pointe, même couvert, pas au libre à 35°', !!p && p.vers === vise.id, p ? `vers ${p.vers === vise.id ? 'le pointé' : p.vers === libre.id ? 'le libre' : p.vers}` : 'aucune passe');
   // LE DUEL DE LA PASSE (17 déc. 2026) : un adversaire planté sur la ligne ; selon le Jeu du passeur et sa Défense, il la coupe ou non.
-  const duel = (jeu, defense) => {
+  const duel = (jeu, defense, difficulte = 'difficile') => {
     let arrivees = 0, traversees = 0;
     for (let i = 0; i < 60; i++) {
-      const g = nouveauMatch({ graine: `duel-${jeu}-${defense}-${i}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+      const g = nouveauMatch({ graine: `duel-${jeu}-${defense}-${i}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA, difficulte });
       jouer(g, {}, 0.6); g.mej = null; g.enJeu = true;
       const GA = surGlace(g, 'A'), GB = surGlace(g, 'B');
       for (const q of [...GA, ...GB]) { q.x = -20; q.y = 10; q.vx = 0; q.vy = 0; }
@@ -870,12 +870,14 @@ const duel = (graine, point, appui, baton, clubs) => {
   // L'arrivée de la passe s'étale selon le passeur (`PASSE.etale`, 18 déc. 2026) : la scène juge le duel, la passe va droit sur le défenseur.
   // … et la réception ne sautille pas (`SAUTILLE`, V39) : la scène juge le duel, pas la lame du receveur.
   const etale = PASSE.etale, sautille = SAUTILLE.part; PASSE.etale = 0; SAUTILLE.part = 0;
-  const bonPasseur = duel(20, 4), egal = duel(10, 10), bonDefenseur = duel(4, 20);
+  const bonPasseur = duel(20, 4), egal = duel(10, 10), bonDefenseur = duel(4, 20), aide = duel(10, 10, 'normal');
   PASSE.etale = etale; SAUTILLE.part = sautille;
   const attendu = (jeu, defense) => Math.round(chanceDeCouper({ p: parametresDuPatineur({ defense }) }, { p: parametresDuPatineur({ jeu }) }) * 100);
   exiger('le duel de la passe : un grand passeur (Jeu 20) traverse presque toujours un défenseur faible (Défense 4) planté sur la ligne', bonPasseur.arrivees >= 48, `${bonPasseur.arrivees} passes rendues sur 60 (${attendu(20, 4)} % de coupe au dé)`);
   exiger('… à cotes égales (10 contre 10), une fois sur deux', egal.arrivees >= 20 && egal.arrivees <= 40, `${egal.arrivees} rendues sur 60 (${attendu(10, 10)} %)`);
   exiger('… un grand défenseur (Défense 20) coupe presque toujours un passeur faible (Jeu 4)', bonDefenseur.arrivees <= 12, `${bonDefenseur.arrivees} rendues sur 60 (${attendu(4, 20)} %)`);
+  // MONTER UN JEU (`AIDE`, JP, 24 déc. 2026) : ces trois bornes sont la règle nue, à Difficile ; à Normale, tes passes se coupent moins
+  exiger('… à Normale, ta passe à cotes égales passe plus souvent qu\'à Difficile, pas toujours', aide.arrivees > egal.arrivees && aide.arrivees <= 50, `${aide.arrivees} rendues sur 60, ${egal.arrivees} à Difficile`);
   exiger('… et une passe qui a gagné son duel arrive au coéquipier visé', bonPasseur.traversees === bonPasseur.arrivees && egal.traversees === egal.arrivees, `${bonPasseur.traversees + egal.traversees} duels gagnés, ${bonPasseur.arrivees + egal.arrivees} rendues`);
   // LA PASSE MORTE (18 déc. 2026) : arrêtée sur la glace, elle n'est plus une passe ; l'adversaire qui patine dessus la prend,
   // duel ou non (22 sur 40 passaient à travers, aussi longtemps qu'elle restait là).
@@ -2601,6 +2603,11 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     const vise = (x, y, baton) => { const e = glaceVide('mire'), toi = e.patineurs[0]; Object.assign(toi, { x, y, cap: 0, vx: 0, vy: 0 }); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, porteur: 'toi' }); return cibleDuTir(e, toi, baton); };
     const g = vise(LIGNE_BUT - 9, 0, { x: 0, y: 1 }), d = vise(LIGNE_BUT - 9, 0, { x: 0, y: -1 }), loin = vise(LIGNE_BUT - 15, 0, { x: 0, y: 1 });
     exiger('la mire : le bâton penché d\'un côté, ce coin, en dedans du filet ; rien hors de leur zone ni derrière le filet', g && d && loin && g.y > 0.3 && d.y < -0.3 && g.y < FILET.large / 2 && vise(0, 0, null) === null && vise(LIGNE_BUT + 1, 0, null) === null, `${g && g.y.toFixed(2)} et ${d && d.y.toFixed(2)} m`);
+    // LE MANCHE GAUCHE VISE PLUS (JP, 24 déc. 2026) : en diagonale, il choisit déjà le coin ; juste après une feinte, non
+    const diago = y => vise(LIGNE_BUT - 9, 0, { x: 0.77, y: 0.64 * y }), a = diago(1), b = diago(-1);
+    exiger('la mire : le manche en diagonale (40°) choisit déjà le coin, de chaque côté', a.y > 0.6 && b.y < -0.6, `${a.y.toFixed(2)} et ${b.y.toFixed(2)} m`);
+    const garde = (x, y) => { const e = glaceVide('mire-corps'), toi = e.patineurs[0], lui = structuredClone(toi); Object.assign(toi, { x: LIGNE_BUT - 9, y: 0, cap: 0, vx: 0, vy: 0 }); e.patineurs.push(Object.assign(lui, { id: 'lui', equipe: 'B', x, y })); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, porteur: 'toi' }); return cibleDuTir(e, toi, { x: 0, y: 1 }).bloque; };
+    exiger('… un adversaire sur la ligne la ferme, à côté non', !!garde(LIGNE_BUT - 6, 0.3) && !garde(LIGNE_BUT - 6, 4) && g.bloque === null, JSON.stringify(garde(LIGNE_BUT - 6, 0.3)));
   }
   // LE BÂTON DE CONTRÔLE (JP, 24 déc. 2026) : `mains` mène la rondelle de côté, les jambes vont tout droit.
   {

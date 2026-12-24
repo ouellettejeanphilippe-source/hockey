@@ -25,7 +25,7 @@ export function eclairer(g, w, h, n) {
   g.restore();
 }
 
-export const USURE = { vite: 1.5, pas: 0.12, saut: 1.5, ecart: 0.13, creux: 'rgba(104,146,184,0.30)', frein: 'rgba(255,255,255,0.75)' };   // `vite` m/s au moins ; un trait tous les `pas` m ; plus de `saut` m d'un coup, il a été déplacé
+export const USURE = { vite: 1.5, pas: 0.12, saut: 1.5, ecart: 0.13, creux: 'rgba(104,146,184,0.13)', frein: 'rgba(255,255,255,0.32)' };   // 0,30 et 0,75 jusqu'au 24 déc. 2026 (JP : *traces de patins moins visibles*)   // `vite` m/s au moins ; un trait tous les `pas` m ; plus de `saut` m d'un coup, il a été déplacé
 /*
  * Ce que ses lames viennent de tracer depuis `avant` ({ x, y }, ou rien) : { ici, traits: [[x1, y1, x2, y2], …], frein }. Deux
  * lames, l'une après l'autre selon la foulée ; en freinant, les deux, de travers et blanches.
