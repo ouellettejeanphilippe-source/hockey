@@ -4,9 +4,11 @@
  * vrai jeu. Un match gardé est retouché avant chaque essai (ton joueur dans leur zone, la rondelle sur sa lame, les autres
  * loin, le gardien à sa place), repris, puis le geste ; la pause aussitôt, et la rondelle se lit dans la sauvegarde.
  *
- *   AUX BOUTONS   Tir tapé (40 ms) : le tir part au ras de la glace ; Tir tenu (400 ms) : il monte, en haut du filet.
- *   À UNE MAIN    le doigt posé patine, le lever tire (js/sur-glace.js `gesteAuLever`) : il n'y a pas de « tenu ». La
- *                 hauteur suit la vitesse du lever, comme sa force : lever lent, au ras de la glace ; coup vif, en haut.
+ *   AUX BOUTONS   Tir tapé (40 ms), le poignet, et Tir tenu (700 ms), le frappé : les deux montent, le frappé part plus vite (JP,
+ *                 24 déc. 2026 : *tir poignet, c'est le tir sans charge* ; tapé, il rasait la glace).
+ *   À DEUX DOIGTS le pouce droit glissé vers le filet, le poignet ; gardé posé puis glissé, le frappé.
+ *   À UNE MAIN    le doigt posé patine, le lever tire (js/sur-glace.js `gesteAuLever`) : lever lent, le poignet ;
+ *                 coup vif, le frappé.
  *
  * Chaque fois : un tir est parti de ton joueur, et rien d'autre à la place (ni passe, ni mise en échec, ni feinte). La hauteur
  * jugée : celle où la rondelle passera la ligne des buts, d'après sa position et sa vitesse à la pause (la gravité comptée).
@@ -16,6 +18,7 @@
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { exiger, informer, verdict } from './verdict.mjs';
+import { BATON } from '../js/physique.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -57,8 +60,8 @@ async function pauser() {
 }
 
 /* Le premier match : l'avant-match, puis la façon de jouer au doigt choisie à la pause. */
-async function ouvrirLeMatch(uneMain) {
-  dire(`le match (${uneMain ? 'à une main' : 'aux boutons'})`);
+async function ouvrirLeMatch(mains) {
+  dire(`le match (${{ deux: 'à deux doigts', une: 'à une main', boutons: 'aux boutons' }[mains]})`);
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
   await p.evaluate(() => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), periode: 300 })); });
@@ -73,8 +76,7 @@ async function ouvrirLeMatch(uneMain) {
   await clic('.sg-rideau [data-rideau]');
   await attendre(400);
   await pauser();
-  const est = await p.evaluate(() => document.querySelector('[data-pause="mains"]').getAttribute('aria-pressed') === 'true');
-  if (est !== uneMain) await clic('[data-pause="mains"]');
+  for (let k = 0; k < 3 && await p.evaluate(() => document.querySelector('[data-pause="mains"]').dataset.mains) !== mains; k++) await clic('[data-pause="mains"]');
 }
 
 /* Le match gardé, retouché : toi dans leur zone, à `D` m de leur ligne, la rondelle sur ta lame ; puis repris. */
@@ -113,12 +115,13 @@ async function lire() {
     // la hauteur à la ligne des buts : en vol droit, la gravité en l'air
     let z = null;
     if (tir && R.vx * a > 0.5 && R.x * a < LIGNE_BUT) { const t = (a * LIGNE_BUT - R.x) / R.vx; z = R.z > 0.01 || R.vz > 0 ? Math.max(0, R.z + R.vz * t - 9.81 / 2 * t * t) : 0; }
-    return { tir, z, rz: R.z, rvz: R.vz, passe: !!R.passeDe || !!R.passeVers, porteur: R.porteur, elan: !!s && (s.elan > 0 || s.elanRepos > 0), feinte: !!s && (s.feinte > 0), vib: window.__vib.slice(-3), t: e.t };
+    return { tir, v: tir ? Math.hypot(R.vx, R.vy) : 0, z, rz: R.z, rvz: R.vz, passe: !!R.passeDe || !!R.passeVers, porteur: R.porteur, elan: !!s && (s.elan > 0 || s.elanRepos > 0), feinte: !!s && (s.feinte > 0), vib: window.__vib.slice(-3), t: e.t };
   });
 }
 
 const VIB_PASSE = '28', VIB_ELAN = '30';
 const resultats = [];
+const POIGNET_MAX = BATON.tirMax * 0.98;   // m/s : le poignet, l'élan du tireur compris, reste dessous (88 à 106 km/h) ; le frappé, dessus (121 à 127)
 async function essai(nom, geste, voulu) {
   let ok = 0, faits = 0; const notes = [];
   for (let i = 0; i < ESSAIS; i++) {
@@ -129,25 +132,25 @@ async function essai(nom, geste, voulu) {
     for (const id of [...poses.keys()]) await lever(id);
     faits++;
     const autre = r.passe || r.vib.includes(VIB_PASSE) || r.elan || r.vib.includes(VIB_ELAN) || r.feinte;
-    const bon = r.tir && !autre && r.z != null && (voulu === 'bas' ? r.z < 0.4 : r.z > 0.9);
+    const bon = r.tir && !autre && r.z != null && r.z > 0.9 && (voulu === 'poignet' ? r.v <= POIGNET_MAX : r.v > POIGNET_MAX);
     if (bon) ok++;
-    notes.push(`${r.tir ? 'tir' : 'pas de tir'}${r.z != null ? ` à ${r.z.toFixed(2)} m` : ` (z ${r.rz.toFixed(2)}, vz ${r.rvz.toFixed(2)})`}${autre ? ' + autre chose' : ''}`);
+    notes.push(`${r.tir ? 'tir' : 'pas de tir'}${r.z != null ? ` à ${r.z.toFixed(2)} m, ${(r.v * 3.6).toFixed(0)} km/h` : ` (z ${r.rz.toFixed(2)}, vz ${r.rvz.toFixed(2)})`}${autre ? ' + autre chose' : ''}`);
     dire(`${nom} ${i + 1} : ${notes.at(-1)}`);
   }
   resultats.push(`${nom} ${ok}/${faits}`);
-  exiger(`${nom} : le tir part ${voulu === 'bas' ? 'au ras de la glace' : 'en haut'}, et rien d'autre`, faits >= 1 && ok === faits, notes.join(' ; '));
+  exiger(`${nom} : le tir part ${voulu === 'poignet' ? 'du poignet' : 'frappé'}, en haut, et rien d'autre`, faits >= 1 && ok === faits, notes.join(' ; '));
 }
 
 /* ---------- aux boutons ---------- */
-await ouvrirLeMatch(false);
+await ouvrirLeMatch('boutons');
 const rond = q => p.evaluate(s => { const r = document.querySelector(`[data-doigt="${s}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, q);
 const tir = async ms => { const r = await rond('tir'), t0 = maintenant(); await poser(2, r.x, r.y, t0); await attendre(ms); await lever(2, t0 + ms / 1000); await attendre(60); };
-await essai('Aux boutons, Tir tapé (40 ms)', () => tir(40), 'bas');
-await essai('Aux boutons, Tir tenu (400 ms)', () => tir(400), 'haut');
+await essai('Aux boutons, Tir tapé (40 ms)', () => tir(40), 'poignet');
+await essai('Aux boutons, Tir tenu (700 ms)', () => tir(700), 'frappe');
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-hauteur-boutons.png` });
 
 /* ---------- à une main ---------- */
-await ouvrirLeMatch(true);
+await ouvrirLeMatch('une');
 // la direction de l'écran qui pointe leur filet : essayée une fois (la caméra peut tourner la glace)
 let dir = null;
 const lever1 = async (dx, dy, vif) => {
@@ -164,10 +167,26 @@ for (const [dx, dy] of [[0, -70], [70, 0], [0, 70], [-70, 0]]) {
 }
 exiger('à une main, une direction de l\'écran tire vers leur filet', !!dir, dir ? `${dir}` : 'aucune des quatre');
 if (dir) {
-  await essai('À une main, lever lent', () => lever1(dir[0], dir[1], false), 'bas');
-  await essai('À une main, coup vif', () => lever1(dir[0], dir[1], true), 'haut');
+  await essai('À une main, lever lent', () => lever1(dir[0], dir[1], false), 'poignet');
+  await essai('À une main, coup vif', () => lever1(dir[0], dir[1], true), 'frappe');
 }
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-hauteur-une-main.png` });
+
+/* ---------- à deux doigts ---------- */
+await ouvrirLeMatch('deux');
+if (dir) {
+  const droit = async tenu => {
+    const x0 = 290, y0 = 600, t0 = maintenant();
+    await poser(2, x0, y0, t0);
+    if (tenu) await attendre(tenu);
+    const t1 = maintenant();
+    await glisser(2, x0 + dir[0] * 0.3, y0 + dir[1] * 0.3, t1 + 0.02); await glisser(2, x0 + dir[0] * 0.7, y0 + dir[1] * 0.7, t1 + 0.04); await lever(2, t1 + 0.05);
+    await attendre(60);
+  };
+  await essai('À deux doigts, glisser vers le filet', () => droit(0), 'poignet');
+  await essai('À deux doigts, garder posé puis glisser', () => droit(900), 'frappe');
+}
+if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-hauteur-deux-doigts.png` });
 
 informer('Les essais', resultats.join(' · '));
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 2).join(' | '));

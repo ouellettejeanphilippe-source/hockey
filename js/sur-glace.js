@@ -31,7 +31,7 @@ import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
 import { maniement, couler } from './glace-maniement.js';
-import { DOIGT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt } from './glace-doigt.js';
+import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, gesteDuDroit } from './glace-doigt.js';
 import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from './glace-gestes.js';
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from './glace-pantin.js';
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from './glace-foule.js';
@@ -175,7 +175,8 @@ let debutDuJeu = null;   // l'heure du match (`etat.t`) où le jeu a commencé :
 let vueEntiere = false;
 let taille = { w: 1, h: 1, dpr: 1, large: false };
 let tonVisage = VEDETTES[0];
-let choix = null;        // l'affiche : { A: { saison, club }, B: {…}, periode, horsjeu, degagement, series, deux, difficulte, vibration, strategie, uneMain }
+const MAINS = ['deux', 'une', 'boutons'];   // les trois façons de jouer au doigt (`choix.mains`)
+let choix = null;        // l'affiche : { A: { saison, club }, B: {…}, periode, horsjeu, degagement, series, deux, difficulte, vibration, strategie, mains }
 let couleurs = chandails({ bg: COULEURS.toi, ink: COULEURS.blanc, stripe: COULEURS.encreBlanc }, { bg: COULEURS.plot, ink: COULEURS.blanc });
 /*
  * LE TRACÉ DU PLACEMENT (16 déc. 2026 ; JP : *leurs zones d'influence*, *des « lignes » entre les joueurs*) : la touche V
@@ -279,7 +280,8 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     strategie: 'strategieB' in m && STRATEGIES[m.strategie] ? m.strategie : null,
     strategieB: STRATEGIES[m.strategieB] ? m.strategieB : null,
     lignes: m.lignes && typeof m.lignes === 'object' ? m.lignes : {},
-    uneMain: m.uneMain !== false, lisse: !m.lisseDOffice || m.lisse !== false, lisseDOffice: true,   // Lisse d'office (JP, 23 déc. 2026), UNE FOIS pour qui avait gardé Pixels sans l'avoir choisi ; repris ensuite, Pixels reste
+    // AU DOIGT : 'deux' (deux doigts, le départ depuis le 24 déc. 2026), 'une' ou 'boutons' ; qui avait choisi les boutons les garde
+    mains: MAINS.includes(m.mains) ? m.mains : m.uneMain === false ? 'boutons' : 'deux', lisse: !m.lisseDOffice || m.lisse !== false, lisseDOffice: true,   // Lisse d'office (JP, 23 déc. 2026), UNE FOIS pour qui avait gardé Pixels sans l'avoir choisi ; repris ensuite, Pixels reste
     encadres: m.encadres !== false,
     domicile: m.domicile === 'eux' ? 'eux' : 'toi',
     // LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js) : debout et couché ; abîmée, la disposition d'origine
@@ -313,7 +315,7 @@ function arreterLaBoucle() {
   images = []; reprise = null; rideau = null;
   couperLaGlace();
   touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };
-  doigt = null; second = null; boutons = { passe: false, tir: false, echec: false, changer: false }; appuis = {}; pressions.clear();
+  doigt = null; second = null; droit = null; boutons = { passe: false, tir: false, echec: false, changer: false }; appuis = {}; pressions.clear();
 }
 
 /* ---------- l'avant-match : les clubs, les trios, le match ---------- */
@@ -760,7 +762,7 @@ const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglag
     <aside class="sg-regles sg-regles-accueil" hidden><ul>${reglesDeLaGlace(auDoigtSeul() ? TOUCHES_DU_DOIGT : undefined).map(r => `<li>${esc(r)}</li>`).join('')}</ul></aside>
     <h3 class="sg-titre-u">Tes commandes</h3>
     <div class="sg-reglages">
-      <div class="sg-reglage-l"><span>Au doigt</span>${pas_('uneMain', [[true, 'Une main'], [false, 'Boutons']], 'Au doigt')}</div>
+      <div class="sg-reglage-l"><span>Au doigt</span>${pas_('mains', [['deux', 'Deux doigts'], ['une', 'Une main'], ['boutons', 'Boutons']], 'Au doigt')}</div>
       ${TACTILE ? '<button type="button" class="sg-reglage" data-sg="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
       ${avecEssayer(bascule('vibration', 'Vibration', 'la manette ou le téléphone'), 'data-sg')}
     </div>`;
@@ -802,7 +804,7 @@ function brancherLAccueil() {
       else if (q === 'fiche-fermer') ficheTrios = null;
       else if (q === 'unite' || q === 'habille') await toucherUneUnite(q, v);
       else if (q === 'ongletT') { ongletDesTrios = v; tenuTrio = null; tenuUnite = null; ficheTrios = null; motTrios = ''; }
-      else if (q === 'reglage') choix[b.dataset.cle] = b.dataset.cle === 'uneMain' ? v === 'true' : b.dataset.cle === 'periode' ? Number(v) : v;
+      else if (q === 'reglage') choix[b.dataset.cle] = b.dataset.cle === 'periode' ? Number(v) : v;
       else if (q === 'bascule') choix[b.dataset.cle] = !choix[b.dataset.cle];
       ecrire(choix);
       accueil();
@@ -1252,13 +1254,14 @@ const camerasOffertes = () => Object.keys(CAMERAS).filter(k => cameraPour(k, vue
  * qu'on touche, sinon le clavier. Les gestes fins (le harpon, la feinte, le patin, le banc) restent dans le long mot du bas.
  */
 const COMMANDES = {
-  manette: [['Bâton gauche', 'patiner'], ['A', 'passer · changer · la mise au jeu'], ['X ou RT', 'tirer (un peu tenu : le poignet ; tenu : le frappé)'], ['B ou RB', 'mise en échec'], ['Y', 'changer · feinte'], ['LB ou LT', 'à reculons'], ['Start', 'la pause']],
-  clavier: [['Flèches ou WASD', 'patiner'], ['Espace', 'passer · changer · la mise au jeu'], ['Maj', 'tirer (un peu tenue : le poignet ; tenue : le frappé)'], ['Ctrl', 'mise en échec'], ['E', 'changer · feinte'], ['Q', 'à reculons'], ['Échap', 'la pause']],
-  uneMain: [['Le doigt posé', 'patiner (il glisse : le bâton)'], ['Lever vers le filet', 'tirer (moyen : le poignet ; vite : le frappé)'], ['Lever vers un coéquipier', 'passer'], ['Lever collé au porteur', 'mise en échec'], ['Glisser un 2e doigt de côté', 'feinter, la rondelle sur ta lame'], ['Lever à la mise au jeu', 'la prendre à la chute'], ['॥', 'la pause']],
-  boutons: [['Le pouce gauche', 'patiner'], ['Passe', 'passer · changer · la mise au jeu'], ['Tir', 'tirer (un peu tenu : le poignet ; tenu : le frappé)'], ['Échec', 'mise en échec'], ['Changer', 'changer · feinte'], ['॥', 'la pause']],
+  manette: [['Bâton gauche', 'patiner'], ['A', 'passer · changer · la mise au jeu'], ['X ou RT', 'tirer (touché : le poignet ; tenu : le frappé)'], ['B ou RB', 'mise en échec'], ['Y', 'changer · feinte'], ['LB ou LT', 'à reculons'], ['Start', 'la pause']],
+  clavier: [['Flèches ou WASD', 'patiner'], ['Espace', 'passer · changer · la mise au jeu'], ['Maj', 'tirer (touchée : le poignet ; tenue : le frappé)'], ['Ctrl', 'mise en échec'], ['E', 'changer · feinte'], ['Q', 'à reculons'], ['Échap', 'la pause']],
+  deuxDoigts: [['Le pouce gauche', 'patiner'], ['Toucher à droite', 'passer · changer · la mise au jeu'], ['Glisser vers le filet', 'tirer, le poignet'], ['Garder posé, puis glisser', 'le frappé (sans la rondelle : le harpon)'], ['Glisser de côté', 'feinter'], ['Glisser vers l\'arrière', 'passer de ce côté'], ['Glisser sans la rondelle', 'mise en échec'], ['॥', 'la pause']],
+  uneMain: [['Le doigt posé', 'patiner (il glisse : le bâton)'], ['Lever vers le filet', 'tirer (le poignet ; d\'un coup vif, le frappé)'], ['Lever vers un coéquipier', 'passer'], ['Lever collé au porteur', 'mise en échec'], ['Glisser un 2e doigt de côté', 'feinter, la rondelle sur ta lame'], ['Lever à la mise au jeu', 'la prendre à la chute'], ['॥', 'la pause']],
+  boutons: [['Le pouce gauche', 'patiner'], ['Passe', 'passer · changer · la mise au jeu'], ['Tir', 'tirer (touché : le poignet ; tenu : le frappé)'], ['Échec', 'mise en échec'], ['Changer', 'changer · feinte'], ['॥', 'la pause']],
 };
-const appareil = () => ([...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean) ? 'manette' : TACTILE ? (uneMain() ? 'uneMain' : 'boutons') : 'clavier');
-const MOTS_APPAREIL = { manette: 'À la manette', clavier: 'Au clavier', uneMain: 'Au doigt, à une main', boutons: 'Au doigt, aux boutons' };
+const appareil = () => ([...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean) ? 'manette' : TACTILE ? (deuxDoigts() ? 'deuxDoigts' : uneMain() ? 'uneMain' : 'boutons') : 'clavier');
+const MOTS_APPAREIL = { manette: 'À la manette', clavier: 'Au clavier', deuxDoigts: 'Au doigt, à deux doigts', uneMain: 'Au doigt, à une main', boutons: 'Au doigt, aux boutons' };
 function ongletCommandes() {
   const c = nomDeCamera(), a = appareil();
   return `<section class="sg-commandes" aria-label="Les commandes"><h4>${MOTS_APPAREIL[a]}</h4><dl>${COMMANDES[a].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
@@ -1266,7 +1269,7 @@ function ongletCommandes() {
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin" aria-pressed="${!!choix.lisse}"><span>Dessin des joueurs : ${choix.lisse ? 'Lisse' : 'Pixels'}<small>${lisseRate ? 'pas chargé : la première fois, il faut le réseau' : choix.lisse ? 'le gardien et l\'arbitre restent en pixels' : 'l\'autre : Lisse, un essai'}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
-      <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" aria-pressed="${uneMain()}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
+      <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" data-mains="${choix.mains}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
       ${TACTILE ? '<button type="button" class="sg-reglage" data-pause="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
       ${avecEssayer(`<button type="button" class="sg-reglage" role="switch" data-pause="vibration" data-focus="vibration" aria-checked="${!!choix.vibration}"><span>Vibration<small>la manette ou le téléphone</small></span><i class="sg-bascule" aria-hidden="true"></i></button>`, 'data-pause')}
       <button type="button" class="sg-reglage" role="switch" data-pause="encadres" data-focus="encadres" aria-checked="${!!choix.encadres}"><span>Encadrés<small>les trios et les stats, comme à la télé</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
@@ -1283,8 +1286,8 @@ function ongletCommandes() {
  * un écran qu'on touche, sans manette branchée, lit les boutons qu'il voit ; le clavier et la manette gardent les leurs.
  */
 const auDoigtSeul = () => TACTILE && !document.body.classList.contains('manette');
-const MOT_DU_DOIGT = 'Au doigt, deux façons, à choisir ici ou à l\'avant-match. Aux boutons : le pouce posé sur la moitié gauche de l\'écran patine (là où il se pose, c\'est le centre) ; tiré à l\'envers, c\'est le frein. Passe passe la rondelle ; à la mise en jeu, Mise la prend quand le cercle qui se referme touche la rondelle, et le pouce dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier). Tir tenu charge le tir, le pouce choisit le coin ; tapé, il part au ras de la glace ; un peu tenu (l\'anneau vert), c\'est le poignet, précis, en haut ; tenu, le frappé, le plus fort ; sans la rondelle, c\'est le harpon. Échec : la mise en échec, sans la rondelle. Changer change de joueur ; avec la rondelle, Feinte feinte le gardien ; à l\'arrêt de jeu, Trio choisit le trio qui saute. À une main : le doigt posé patine, et le lever passe, tire vers leur filet (lent, au ras de la glace ; moyen, le poignet ; vif, le frappé), met en échec le porteur tout près ou change de joueur ; l\'anneau dit d\'avance ce qu\'il fera (jaune la passe, vert le tir, rouge l\'échec), et un coup de doigt vise où il file ; un deuxième doigt glissé de côté feinte. Les gants tombés, martèle Passe. Lent, un adversaire collé, tourne-lui le dos : tu protèges la rondelle. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. ॥ en haut : la pause. Touche l\'écran pour passer la reprise d\'un but.';
-const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu quand le cercle qui se referme touche la rondelle : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tenue charge le tir (le bâton choisit le coin ; tapé, au ras de la glace ; un peu tenu, l\'anneau vert, le poignet, précis ; tenu, le frappé, le plus fort) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, deux façons, à choisir ici ou à l\'avant-match : à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Avec la rondelle, change de direction : la lame part de ce côté avant ton corps, et un aller-retour vif de la direction feinte le gardien. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
+const MOT_DU_DOIGT = 'Au doigt, trois façons, à choisir ici ou à l\'avant-match. À deux doigts : le pouce gauche patine, le droit fait les gestes n\'importe où à droite. Avec la rondelle, toucher passe où le pouce gauche pointe ; glisser vers le filet, c\'est le tir du poignet ; garder le pouce posé arme le frappé, qui part quand tu glisses ou que tu lèves ; glisser de côté feinte, vers l\'arrière passe. Sans la rondelle, toucher change de joueur, glisser met en échec de ce côté, garder le pouce posé harponne ; à la mise en jeu, toucher la prend. Aux boutons : le pouce posé sur la moitié gauche de l\'écran patine (là où il se pose, c\'est le centre) ; tiré à l\'envers, c\'est le frein. Passe passe la rondelle ; à la mise en jeu, Mise la prend quand le cercle qui se referme touche la rondelle, et le pouce dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier). Tir touché, c\'est le poignet, précis ; tenu, le frappé, le plus fort ; le pouce choisit le coin ; sans la rondelle, c\'est le harpon. Échec : la mise en échec, sans la rondelle. Changer change de joueur ; avec la rondelle, Feinte feinte le gardien ; à l\'arrêt de jeu, Trio choisit le trio qui saute. À une main : le doigt posé patine, et le lever passe, tire vers leur filet (le poignet ; d\'un coup vif, le frappé), met en échec le porteur tout près ou change de joueur ; l\'anneau dit d\'avance ce qu\'il fera (jaune la passe, vert le tir, rouge l\'échec), et un coup de doigt vise où il file ; un deuxième doigt glissé de côté feinte. Les gants tombés, martèle Passe. Lent, un adversaire collé, tourne-lui le dos : tu protèges la rondelle. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. ॥ en haut : la pause. Touche l\'écran pour passer la reprise d\'un but.';
+const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu quand le cercle qui se referme touche la rondelle : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tire (le bâton choisit le coin ; touché, le poignet, précis ; tenu, le frappé, le plus fort) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, trois façons, à choisir ici ou à l\'avant-match : à deux doigts (le pouce gauche patine, le droit touche pour passer, glisse pour tirer), à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Avec la rondelle, change de direction : la lame part de ce côté avant ton corps, et un aller-retour vif de la direction feinte le gardien. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
 function surLaPause(ev) {
   const t = ev.target.closest('[data-onglet]');
   if (t) { if (ficheMatch) toucherUneFiche({ dataset: {} }, feuille()); montrerLOnglet(t.dataset.onglet); return; }
@@ -1294,7 +1297,7 @@ function surLaPause(ev) {
   if (quoi === 'fiche' || quoi === 'fiche-fermer') { toucherUneFiche(b, feuille()); return; }
   if (quoi === 'reprendre') basculerPause();
   else if (quoi === 'quitter') fermerSurGlace();
-  else if (quoi === 'mains') { choix.uneMain = !choix.uneMain; ecrire(choix); remplirLaPause(); }
+  else if (quoi === 'mains') { choix.mains = MAINS[(MAINS.indexOf(choix.mains) + 1) % MAINS.length]; droit = null; second = null; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'placer') placerLesBoutons();
   else if (quoi === 'essayer') direLEssai(b);
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
@@ -1451,10 +1454,17 @@ function surTouche(ev) {
 }
 
 /*
- * DEUX FAÇONS DE JOUER AU DOIGT, UN INTERRUPTEUR DANS LA PAUSE (JP, 17 déc. 2026 : *le one hand joue pas du tout comme un
+ * TROIS FAÇONS DE JOUER AU DOIGT, UN CHOIX DANS LA PAUSE (JP, 17 déc. 2026 : *le one hand joue pas du tout comme un
  * hockey superstars* ; *quitte à avoir dans les paramètres les deux et toggles, pour éviter problèmes de contrôles*).
  *
- * À UNE MAIN (`choix.uneMain`, le départ au doigt) : tout l'écran est le bâton, le losange est caché. Le doigt posé
+ * À DEUX DOIGTS (`choix.mains`, le départ au doigt ; JP, 24 déc. 2026 : *mode à deux doigts serait mieux*) : le pouce gauche
+ * patine sur sa moitié ; le droit fait les gestes n'importe où sur la sienne, sans bouton dessiné. TOUCHER PASSE, GLISSER TIRE :
+ * la rondelle sur ta lame, toucher passe où le gauche pointe ; glisser vers le filet, le poignet, aussitôt ; garder posé
+ * (`DROIT.tenir`), le frappé s'arme, et part à la glissade ou au doigt levé ; en travers, la feinte ; vers l'arrière (ou avant
+ * le centre), la passe de ce côté. Sans la rondelle : toucher change de joueur, glisser met en échec, garder posé harponne.
+ * Toucher et garder posé sont les boutons Passe, Changer et Tir : le moteur n'y voit pas de différence.
+ *
+ * À UNE MAIN : tout l'écran est le bâton, le losange est caché. Le doigt posé
  * patine ; LEVER LE DOIGT AGIT, toujours, à l'image même (`e.vif`). Avec la rondelle : le tir si le bâton pointe le filet,
  * passé le centre, sans allié dans cette direction (à `PASSE.pointe` rad près) ; sinon la passe, à celui que le bâton
  * pointe (ou que le doigt vise, s'il file : js/glace-doigt.js) ou au mieux placé. Le tir part d'autant plus fort que le doigt filait en quittant l'écran (`fort` px/ms : le
@@ -1465,8 +1475,8 @@ function surTouche(ev) {
  * AUX BOUTONS : le bâton patine, le losange fait les gestes ; lever le doigt ne fait rien.
  */
 const UNE_MAIN = { fort: 1.2, pres: 5 };
-const uneMain = () => !!(choix && choix.uneMain);
-const motDesMains = () => (uneMain() ? 'Au doigt : à une main (lever le doigt agit)' : 'Au doigt : aux boutons');
+const uneMain = () => !!choix && choix.mains === 'une', deuxDoigts = () => !!choix && choix.mains === 'deux', auxBoutons = () => !uneMain() && !deuxDoigts();
+const motDesMains = () => (deuxDoigts() ? 'À deux doigts : à droite, toucher passe, glisser tire' : uneMain() ? 'À une main : lever le doigt agit' : 'Aux boutons');
 /*
  * CHAQUE TOUCHER COMPTE (JP, 19 déc. 2026, au téléphone : *les contrôles register pas toujours*). Trois fuites à l'écran,
  * mesurées au navigateur (`essai_glace_doigt`) — et trois au moteur, pour toi seulement (js/physique.js `TAMPON_GESTE`,
@@ -1485,6 +1495,7 @@ const TOUCHER = { ms: 250, px: 12 };   // un toucher délibéré, à une main : 
 let appuis = {};                       // les boutons touchés qu'aucun pas du moteur n'a encore vus
 const pressions = new Map();           // quel doigt tient quel bouton (un pointeur, un rond)
 let second = null;                     // à une main, le deuxième doigt posé : { id, trace }
+let droit = null;                      // à deux doigts, le pouce droit : { id, trace, t0, tenu (il arme), fait (son geste est parti) }
 function presser(quoi, id, doigte) {
   boutons[quoi] = true; appuis[quoi] = true; pressions.set(id, quoi);
   if (!doigte || !etat) return;
@@ -1548,6 +1559,36 @@ function feinteAuDoigt(trace) {
   const f = feinteDuDoigt(trace, { x: (b.x - a.x) / n, y: (b.y - a.y) / n });
   return f && { changer: true, g: versGlace(f.x, f.y) };
 }
+/* À deux doigts, le pouce droit se pose : à la mise en jeu et aux coups, il agit à l'instant même. */
+function poserLeDroit(id, p) {
+  const presse = !!(etat && !pause && (etat.mej || (etat.match && etat.match.bagarre)));
+  if (presse) appuis.passe = true;
+  droit = { id, trace: [p], t0: p.t, tenu: false, fait: presse };
+}
+/* Le pouce droit a glissé vers `d` (à l'écran, unitaire) : son geste, au moteur ; null, rien à faire. */
+function gesteDroit(d) {
+  const eq = etat && etat.humains[0], ctl = etat && etat.controles[eq], moi = ctl && etat.patineurs.find(q => q.id === ctl);
+  if (!moi || pause || etat.mej || (etat.match && etat.arret)) return null;
+  const R = etat.rondelle, a = etat.equipes[eq].attaque, v = versGlace(d.x, d.y), n = Math.hypot(a * LIGNE_BUT - moi.x, moi.y) || 1;
+  const sens = gesteDuDroit(v, { x: (a * LIGNE_BUT - moi.x) / n, y: -moi.y / n });
+  if (R.porteur === ctl) {
+    if (droit && droit.tenu) return { g: sens === 'tir' ? v : null };   // le frappé armé part ; glissé ailleurs, il vise le filet
+    if (sens === 'feinte') return { changer: true, g: v };
+    return sens === 'tir' && moi.x * a > 0 ? { tir: true, force: 0, g: v } : { passe: true, g: v };
+  }
+  if (recoitUnePasse(etat, moi)) return sens === 'tir' && moi.x * a > BLEUE ? { tir: true, force: 1, g: v } : { passe: true, g: v };
+  // l'échec : de ce côté, droit sur le porteur s'il y est
+  const p = R.porteur && etat.patineurs.find(q => q.id === R.porteur), dp = p && p.equipe !== eq ? Math.hypot(p.x - moi.x, p.y - moi.y) || 1 : Infinity;
+  const lui = dp < UNE_MAIN.pres ? { x: (p.x - moi.x) / dp, y: (p.y - moi.y) / dp } : null;
+  return lui && lui.x * v.x + lui.y * v.y > 0.5 ? { echec: true, vers: p.id, g: lui } : { echec: true, g: v };
+}
+/* Le pouce droit se lève : un toucher court passe, ou change de joueur ; armé, le frappé part de lui-même (le bouton est lâché). */
+function leverLeDroit() {
+  const d = droit; droit = null;
+  if (!etat || pause || d.fait || d.tenu) return;
+  const porte = etat.rondelle.porteur === etat.controles[etat.humains[0]], moi = etat.patineurs.find(q => q.id === etat.controles[etat.humains[0]]);
+  if (porte || (moi && recoitUnePasse(etat, moi))) appuis.passe = true; else appuis.changer = true;
+}
 /* Le bâton du doigt : la moitié gauche de l'écran ; là où le doigt se pose, c'est le centre. */
 function brancherDoigt() {
   const point = ev => ({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY });
@@ -1555,20 +1596,23 @@ function brancherDoigt() {
     if (reprise && reprise.attente <= 0) { clique = true; return; }
     if (ev.pointerType === 'mouse') return;
     auDoigt = true;
-    if (!uneMain()) { const q = rondProche(ev.clientX, ev.clientY); if (q) { presser(q, ev.pointerId, true); return; } }
+    if (deuxDoigts() && !droit && (doigt || ev.clientX > taille.w / 2)) { poserLeDroit(ev.pointerId, point(ev)); return; }
+    if (auxBoutons()) { const q = rondProche(ev.clientX, ev.clientY); if (q) { presser(q, ev.pointerId, true); return; } }
     if (doigt) { if (uneMain() && !second) second = { id: ev.pointerId, trace: [point(ev)] }; return; }
     doigt = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, trace: [point(ev)] };
     try { canvas.setPointerCapture(ev.pointerId); } catch { /* un pointeur déjà levé */ }
   });
   canvas.addEventListener('pointermove', ev => {
-    const d = doigt && ev.pointerId === doigt.id ? doigt : second && ev.pointerId === second.id ? second : null;
+    const d = doigt && ev.pointerId === doigt.id ? doigt : droit && ev.pointerId === droit.id ? droit : second && ev.pointerId === second.id ? second : null;
     if (!d) return;
     if (d === doigt) { doigt.x = ev.clientX; doigt.y = ev.clientY; suivreLePouce(doigt); }
-    d.trace.push(point(ev)); if (d.trace.length > 12) d.trace.splice(d === second ? 1 : 0, 1);   // le deuxième garde d'où il est parti
+    d.trace.push(point(ev)); if (d.trace.length > 12) d.trace.splice(d === doigt ? 0 : 1, 1);   // le deuxième et le droit gardent d'où il est parti
+    if (d === droit && !droit.fait && !(etat && etat.match && etat.arret)) { const v = glissade(droit.trace), f = v && gesteDroit(v); if (f) { relachement = f; droit.fait = true; vibrer(etat.humains[0], 'bouton'); } }
     if (d === second && !second.fait) { const f = feinteAuDoigt(second.trace); if (f) { relachement = f; second.fait = true; } }
   });
   canvas.addEventListener('pointerup', ev => {
     if (relacherLeBouton(ev.pointerId)) return;
+    if (droit && ev.pointerId === droit.id) { leverLeDroit(); return; }
     if (second && ev.pointerId === second.id) {
       // le deuxième doigt : son toucher agit vers où le bâton du premier pointe ; le premier patine encore
       if (uneMain() && doigt && !second.fait) relachement = gesteAuLever({ x0: doigt.x0, y0: doigt.y0, x: doigt.x, y: doigt.y, trace: second.trace }, point(ev));
@@ -1582,6 +1626,7 @@ function brancherDoigt() {
   // un doigt que le système reprend (un geste du téléphone) ne joue rien
   canvas.addEventListener('pointercancel', ev => {
     relacherLeBouton(ev.pointerId);
+    if (droit && ev.pointerId === droit.id) droit = null;
     if (second && ev.pointerId === second.id) second = null;
     if (doigt && ev.pointerId === doigt.id) doigt = null;
   });
@@ -1629,8 +1674,9 @@ function entrees() {
         if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); pouce = true; }   // `pouce` : la relance au doigt (`RELANCE`)
       }
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
+      if (droit && !droit.fait && !droit.tenu && !etat.arret && performance.now() - droit.t0 >= DROIT.tenir) { droit.tenu = true; vibrer(eq, 'bouton'); }
       // un bouton touché compte jusqu'à ce qu'un pas du moteur l'ait vu (`appuis`), même levé avant l'image
-      passe = passe || touche.passe || boutons.passe || !!appuis.passe; tir = tir || touche.tir || boutons.tir || !!appuis.tir; echec = echec || touche.echec || boutons.echec || !!appuis.echec;
+      passe = passe || touche.passe || boutons.passe || !!appuis.passe; tir = tir || touche.tir || boutons.tir || !!appuis.tir || !!(droit && droit.tenu && !droit.fait); echec = echec || touche.echec || boutons.echec || !!appuis.echec;
       changer = changer || touche.changer || boutons.changer || !!appuis.changer; recul = recul || touche.recul;
       // le coup de doigt : le geste part au premier pas du moteur (la boucle l'efface alors)
       if (relachement) {
@@ -2003,7 +2049,7 @@ function placerLesBoutons() {
 }
 let bordDuLosange = null;   // le bord gauche du losange, en px CSS depuis la droite de l'écran (mesuré une fois par taille)
 function reserveDroite() {
-  if (!TACTILE || !el || nomDeCamera() !== 'tele' || uneMain()) return 0;
+  if (!TACTILE || !el || nomDeCamera() !== 'tele' || !auxBoutons()) return 0;
   if (bordDuLosange == null) {
     const bord = bordDesBoutons(el);   // le bord gauche des ronds, où qu'ils soient (js/glace-boutons.js)
     if (bord == null) return 0;
@@ -2677,11 +2723,12 @@ function marques(s) {
     arc(Math.max(SOUFFLE.plancher, s.jambes) / 100, COULEURS.contour, 0.3);
     if (s.souffle > 0) arc(s.souffle / 100, s.aBout ? COULEURS.lumiere : COULEURS.passe, 1);
   }
-  if (s.charge > 0 && etat.rondelle.porteur === s.id) {
-    rondAuSol(s.x, s.y, s.rayon * GROSSEUR.joueur + 0.25, auPoignet(s) ? COULEURS.vert : COULEURS.ligne, { ep: 0.12, sol: G.cos, part: Math.min(1, s.charge / BATON.charge) });   // vert : lâché là, c'est le tir du poignet
+  if (partFrappee(s) > 0 && etat.rondelle.porteur === s.id) {
+    rondAuSol(s.x, s.y, s.rayon * GROSSEUR.joueur + 0.25, COULEURS.ligne, { ep: 0.12, sol: G.cos, part: partFrappee(s) });
   }
 }
-const auPoignet = s => s.charge / BATON.charge >= POIGNET.de && s.charge / BATON.charge < POIGNET.a;
+/* La charge du frappé, de 0 à 1 : avant `POIGNET.a`, c'est le poignet, sans charge, et rien ne se dessine. */
+const partFrappee = s => Math.max(0, Math.min(1, (s.charge / BATON.charge - POIGNET.a) / (1 - POIGNET.a)));
 /* Un patineur, en pixels d'écran : sa pose du moment (la chute, le lancer, la passe, l'épaule, la foulée, le repos). */
 // Repères de chaque vue dans la case de 96 pixels : appui, gant et centre de l’écusson.
 const REPERES = [
@@ -3448,6 +3495,8 @@ function dessiner(now) {
   if (!etat.arret && !enReprise()) for (const eq of etat.humains) { const c = etat.controles[eq]; if (c !== actifsVus[eq]) { actifsVus[eq] = c; if (c) montrerLeNom(c, now); } }   // mesuré au bout de l'image, après `hud` : ce que le navigateur peindra
   // LE BÂTON AU REPOS (JP, 16 déc. 2026 : *les boutons… pas utilisables efficacement*) : au doigt, un anneau pâle dit où poser le pouce gauche.
   if (!doigt && TACTILE && !rideau && !enReprise() && !(file.actif && file.actif.auManche)) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); const pc = pouce(); anneauDuPouce(pc.x, h - pc.bas, 0, 0, null, false); }
+  // À DEUX DOIGTS, l'anneau du pouce droit : pâle au repos ; posé, il prend la couleur du geste, et se remplit avec le frappé
+  if (deuxDoigts() && TACTILE && !rideau && !enReprise()) dessinerLeDroit(dpr);
   if (doigt) {
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = el.getBoundingClientRect();
@@ -3457,6 +3506,19 @@ function dessiner(now) {
     anneauDuPouce(doigt.x0 - r.left, doigt.y0 - r.top, dx * cc, dy * cc, teinte, true);
   }
   if (!pause) anims = anims.filter(a => now - a.t0 < a.dur);
+}
+/* Où l'anneau du pouce droit attend : celui du gauche, dans le miroir. */
+const placeDuDroit = () => { const p = pouce(); return { x: taille.w - p.x, y: taille.h - p.bas }; };
+const boiteDuDroit = () => { const p = placeDuDroit(), r = DOIGT.rayon; return { x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r }; };
+function dessinerLeDroit(dpr) {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!droit) { const p = placeDuDroit(); anneauDuPouce(p.x, p.y, 0, 0, null, false); return; }
+  const r = el.getBoundingClientRect(), a = droit.trace[0], b = droit.trace[droit.trace.length - 1], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy), cc = Math.min(DOIGT.rayon, m) / (m || 1);
+  const f = m > 8 ? gesteDroit({ x: dx / m, y: dy / m }) : null, toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
+  const teinte = droit.tenu && toi && etat.rondelle.porteur === toi.id ? COULEURS.vert : f && (f.tir ? COULEURS.vert : f.echec ? COULEURS.lumiere : COULEURS.passe);
+  anneauDuPouce(a.x - r.left, a.y - r.top, dx * cc, dy * cc, teinte || null, true);
+  const part = toi && droit.tenu && etat.rondelle.porteur === toi.id ? partFrappee(toi) : 0;
+  if (part > 0) { cx.beginPath(); cx.arc(a.x - r.left, a.y - r.top, DOIGT.rayon + 9, -Math.PI / 2, -Math.PI / 2 + part * 2 * Math.PI); cx.lineWidth = 7; cx.strokeStyle = COULEURS.passe; cx.stroke(); }
 }
 /* Un volume de la glace (x, y, z de chaque coin) à l'écran : son rectangle en px CSS. */
 function boite(xs, ys, zs) {
@@ -3573,7 +3635,7 @@ function encadrer(dt) {
   if (!q || (attendre -= dt) > 0) return;
   attendre = 0.3;
   const rect = x => { const r = x.getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; }, voir = s => [...el.querySelectorAll(s)].map(rect).filter(r => r.x1 > r.x0);
-  const ronds = voir('.sg-rond'), radar = carreDuRadar(), P = placeDe(q.forme, { w: taille.w, h: taille.h, tableau: rect(H.T), manche: { x: POUCE.x, y: taille.h - POUCE.bas }, uneMain: uneMain(), ronds });
+  const ronds = voir('.sg-rond'), radar = carreDuRadar(), P = placeDe(q.forme, { w: taille.w, h: taille.h, tableau: rect(H.T), manche: { x: POUCE.x, y: taille.h - POUCE.bas }, uneMain: uneMain(), ronds: deuxDoigts() ? [boiteDuDroit()] : ronds });
   if (!P) return;
   const eq = q.eq || locaux, cote = id => { const c = cotesDuMatch[id] && cotesDuMatch[id].cotes.find(([m]) => m === 'JEU'); return c ? c[1] : ''; };
   const d = { bg: e => bandeDe(e || eq).bg, ink: e => bandeDe(e || eq).ink, ecusson: ecussonDe, nom: nomDe, cote, visage: id => mug(etat.patineurs.find(p => p.id === id).visage) };
@@ -3719,8 +3781,8 @@ function hud() {
   }
   const toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
   const barre = H.barre;
-  const charge = toi ? Math.min(1, toi.charge / BATON.charge) : 0;
-  const cache = !(toi && toi.charge > 0 && etat.rondelle.porteur === toi.id), auRond = auDoigt && !uneMain(), large = `${Math.round(charge * 100)}%`;
+  const charge = toi ? partFrappee(toi) : 0;
+  const cache = !(charge > 0 && etat.rondelle.porteur === toi.id), auRond = auDoigt && !uneMain(), large = `${Math.round(charge * 100)}%`;
   if (barre.hidden !== (cache || auRond)) barre.hidden = cache || auRond;   // aux boutons, la charge est dans le rond du tir ; la barre passait sous Échec
   if (barre.firstElementChild.style.width !== large) barre.firstElementChild.style.width = large;
   if (M && M.bagarre) { const B = M.bagarre; flash = { mot: `Bagarre ! ${nomDe(B.A)} ${Math.round(B.coups.A)} – ${Math.round(B.coups.B)} ${nomDe(B.B)}`, reste: 0.2 }; }
@@ -3736,17 +3798,16 @@ function hud() {
   poser(H.b.passe, porte ? 'Passe' : etat.mej ? 'Mise' : 'Passe');
   poser(H.b.tir, porte ? 'Tir' : 'Harpon');
   poser(H.b.echec, porte ? '' : 'Échec'); H.b.echec.classList.toggle('sg-dort', !!porte);
-  if (dg.hidden !== uneMain()) dg.hidden = uneMain();
+  if (dg.hidden === auxBoutons()) dg.hidden = !auxBoutons();
   // Pendant la reprise d'un but, rien par-dessus : les boutons s'effacent sans quitter leur place (la colonne de la télé reste).
   dg.classList.toggle('sg-efface', enReprise());
   poser(H.b.changer, porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer');
   // À LA LEÇON, AUX BOUTONS : celui du geste pulse (la passe, le tir, l'échec, la mise au jeu)
   const aFaire = lecon && lecon.L ? { passer: 'passe', tirer: porte && lecon.L.phase === 1 ? 'passe' : 'tir', echec: 'echec', mej: 'passe' }[lecon.L.cle] : null;
   for (const [k, b] of Object.entries(H.b)) if (b) { b.classList.toggle('sg-a-faire', k === aFaire); b.classList.toggle('sg-tenu', !!boutons[k]); }   // tenu : aussi le toucher à côté du rond
-  // LE ROND DU TIR SE REMPLIT avec la charge, vert quand le lâcher là ferait le tir du poignet ; le pouce le sent quand il y entre
-  const chargeVue = cache ? '0' : charge.toFixed(2), poignet = !cache && auPoignet(toi);
+  // LE ROND DU TIR SE REMPLIT avec la charge, dès qu'elle passe le poignet : c'est le frappé
+  const chargeVue = cache ? '0' : charge.toFixed(2);
   if (H.b.tir.dataset.charge !== chargeVue) { H.b.tir.dataset.charge = chargeVue; H.b.tir.style.setProperty('--charge', chargeVue); }
-  if (H.b.tir.classList.contains('sg-poignet') !== poignet) { H.b.tir.classList.toggle('sg-poignet', poignet); if (poignet && auDoigt) vibrer(etat.humains[0], 'bouton'); }
 }
 /*
  * LE SOMMAIRE D'APRÈS-MATCH (20 déc. 2026 ; JP : *un vrai menu avant, pendant et après match* ; la maquette

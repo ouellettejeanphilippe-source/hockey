@@ -6094,3 +6094,11 @@ JP : *Ajouter un max d'animations pour joueurs et gardiens, aussi, puck animée 
 JP : *Améliorer les contrôles gestes et sur écran*, sans dire ce qui accrochait. Trouvé en relisant et en regardant l'écran : le centre du bâton restait où le pouce s'était posé (glissé loin, il fallait en revenir d'autant pour tourner) ; lever le doigt visait où on patinait, pas où le doigt filait ; à une main, aucune feinte ; l'anneau blanc ne se voyait pas sur la glace ; aux boutons, la barre de charge passait sous Échec.
 
 La feinte au deuxième doigt n'a pas été choisie par JP : elle est de nous, et se retire en enlevant `feinteAuDoigt` (js/sur-glace.js). La couleur de l'anneau remplace un mot à l'écran : l'écran épuré reste sans texte.
+
+## Sur glace : deux doigts, et le poignet sans charge (24 déc. 2026)
+
+JP : *Mode à deux doigts serait mieux* et *Tir poignet, c'est le tir sans charge*.
+
+**Le poignet.** Il fallait lâcher le bouton dans une fenêtre (l'anneau vert) ; il part maintenant d'un simple toucher, et l'ancien tir tapé au ras de la glace n'existe plus que pour l'instantané, juste après la prise. L'anneau vert est parti ; la charge ne se dessine que pour le frappé. Les exigences de `check_physique` qui voulaient un tir tapé lent et bas disaient le contraire de sa demande : récrites, dit dans la PR. Un tir plus vif rendait la feinte au bouton inutile (0 but sur 100 de près, 34 avant) : le gardien qui se lance au pas même où la rondelle arrive comptait comme debout, et debout il fermait les jambes jusqu'au genou comme au sol ; les deux corrigés, 38 sur 100. Buts, 60 matchs de l'IA contre l'IA : 4,80 par match avant, 5,85 après (borne 3 à 7).
+
+**Deux doigts.** « Toucher passe, glisser tire » a été choisi par le coordinateur, pas par JP. Garder le pouce posé 180 ms, c'est le bouton Tir tenu : le moteur n'y voit pas de différence. C'est le départ pour qui était à une main ; qui avait choisi les boutons les garde.

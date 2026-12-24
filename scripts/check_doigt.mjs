@@ -5,7 +5,7 @@
  *
  *   node scripts/check_doigt.mjs      (une seconde ; dans tout.mjs)
  */
-import { DOIGT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt } from '../js/glace-doigt.js';
+import { DOIGT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, gesteDuDroit } from '../js/glace-doigt.js';
 import { exiger, verdict } from './verdict.mjs';
 
 const pose = (x, y) => ({ x0: x, y0: y, x, y }), aller = (d, x, y) => { d.x = x; d.y = y; suivreLePouce(d); return d; };
@@ -29,4 +29,10 @@ exiger('posé sans glisser, il ne vise personne : le mieux placé', viser(pose(1
 const monte = { x: 0, y: -1 };
 { const g = feinteDuDoigt(trace(290, 480, -40, 0, 60), monte), d = feinteDuDoigt(trace(290, 480, 40, 5, 60), monte); exiger('un deuxième doigt glissé en travers : la feinte de ce côté', g && g.x < -0.9 && d && d.x > 0.9); }
 exiger('dans la course, ou trop court : pas une feinte', feinteDuDoigt(trace(290, 480, 0, -60, 60), monte) === null && feinteDuDoigt(trace(290, 480, 12, 0, 40), monte) === null);
+// À DEUX DOIGTS (JP, 24 déc. 2026) : toucher passe, glisser tire. Le filet en haut de l'écran.
+exiger('à deux doigts, un pouce qui tremble (10 px) reste un toucher', glissade(trace(290, 600, 8, -6, 80)) === null);
+{ const v = glissade(trace(290, 600, 4, -40, 60)); exiger('… glissé de 40 px, il dit sa direction, unitaire', !!v && Math.abs(Math.hypot(v.x, v.y) - 1) < 1e-9 && v.y < -0.9); }
+{ const net = { x: 0, y: -1 }, vers = d => { const a = d * Math.PI / 180; return gesteDuDroit({ x: Math.sin(a), y: -Math.cos(a) }, net); };
+  exiger('vers le filet, à 50° près, le tir', [0, 30, -50, 50].every(d => vers(d) === 'tir'), [0, 30, -50, 50].map(vers).join(', '));
+  exiger('de côté, la feinte ; vers l\'arrière, la passe', [90, -90, 70].every(d => vers(d) === 'feinte') && [180, 150, -120].every(d => vers(d) === 'passe'), [90, -90, 70, 180, 150, -120].map(vers).join(', ')); }
 verdict('Sur glace : le doigt plus juste');
