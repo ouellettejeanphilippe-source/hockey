@@ -1,4 +1,4 @@
-# L'ouverture ne charge que le menu (4.376.0)
+# L'ouverture ne charge que le menu (4.377.0)
 
 JP, 24 déc. 2026 : *Pourquoi le jeu commence en chargeant le vestiaire?*, puis *Charge juste le menu?*. Sur la carte : le titre tout de suite, et le code du jeu qui attend qu'on ouvre un mode, au prix d'un chargement au premier lancement.
 

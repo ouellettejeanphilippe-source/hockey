@@ -86,7 +86,7 @@ export function gesteDePlus(s, etat, now) {
   const jete = ici(T.mej, a.mej, now);
   if (jete) return `mejTape${jete}`;
   if (etat.mej && etat.mej.centres && etat.mej.centres[s.equipe] === s.id) return `mej${1 + Math.floor(now / 380 + hasard(s.id)) % 2}`;
-  if (s.fige > 0) return `fige${s.fige > 0.26 ? 1 : s.fige > 0.09 ? 2 : 3}`;
+  if (s.fige > 0 && !(now >= a.contact && now - a.contact < 250)) return `fige${s.fige > 0.26 ? 1 : s.fige > 0.09 ? 2 : 3}`;   // mordu à l'instant où il frappe : le coup se voit d'abord
   const tir = a.revers && ici(T.revers, a.tir, now), passe = a.passeRevers && ici(T.passeRevers, a.passe, now);
   if (tir) return `tirRevers${tir}`;
   if (passe) return `passeRevers${passe}`;
