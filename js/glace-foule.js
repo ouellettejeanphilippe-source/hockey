@@ -92,7 +92,7 @@ export function placesDeFoule({ G, n, nx, ny }) {
  * LES POSES, une image chacune. `assise` ; `fete` (deux temps) : but des locaux, eux et les neutres debout, les bras en l'air ;
  * `figee` : but des visiteurs, leur poche debout, tout le reste assis et sans un geste (JP, 21 déc. 2026 : *la foule de l'équipe
  * qui reçoit ne se lève pas*) ; `tendue` : la fin d'un match serré, les locaux se lèvent un à un et ne bougent plus ;
- * `vive` : l'assise, ceux qui ne tiennent pas en place dans leur autre geste (`agite`) ;
+ * `vive` : l'assise, ceux qui ne tiennent pas en place soulevés d'un pixel et tournés de l'autre côté, la même personne (`agite`) ;
  * `serviettes` (deux temps), en séries seulement. En séries, la fête a aussi ses serviettes.
  */
 export const POSES = ['assise', 'vive', 'fete0', 'fete1', 'figee', 'tendue'];
@@ -101,7 +101,7 @@ const DEBOUT = 3;   // px : ce qu'une personne debout gagne sur une assise
 function gesteDe(q, pose, series) {
   const temps = pose.endsWith('1') ? 1 : 0, chez = q.camp === 'locaux', serviette = series && chez && q.ton > 0.5;
   if (pose === 'assise') return { haut: 0, geste: q.geste };
-  if (pose === 'vive') return q.vif ? { haut: 1, geste: 1 - q.geste } : { haut: 0, geste: q.geste };
+  if (pose === 'vive') return q.vif ? { haut: 1, geste: q.geste, tourne: true } : { haut: 0, geste: q.geste };
   if (pose === 'figee') return q.camp === 'visiteurs' ? { haut: DEBOUT, geste: 1 } : { haut: 0, geste: 0 };
   if (pose === 'tendue') return chez && q.sorte < 0.6 ? { haut: DEBOUT, geste: 0 } : { haut: 0, geste: 0 };
   if (pose.startsWith('serviettes')) return { haut: serviette ? 1 : 0, geste: q.geste, serviette: serviette && (q.pair ^ temps ? 1 : -1) };
@@ -130,10 +130,10 @@ export function peindreFoule(data, places, pose, { G, nx, ny, n, locaux, visiteu
   };
   const serviettes = [];
   for (const q of places) {
-    const { haut, geste, serviette } = gesteDe(q, pose, series), groupe = ATLAS_FOULE[q.vue][geste], sprite = groupe[Math.floor(q.sorte * groupe.length)];
+    const { haut, geste, serviette, tourne = false } = gesteDe(q, pose, series), groupe = ATLAS_FOULE[q.vue][geste], sprite = groupe[Math.floor(q.sorte * groupe.length)];
     const p = de(q.camp === 'locaux' ? locaux[q.seconde ? 1 : 0] : q.camp === 'visiteurs' ? eux[q.seconde ? 1 : 0] : NEUTRES[Math.floor(q.ton * NEUTRES.length)]);
     for (let a = 0; a < profond + haut; a++) for (let b = 0; b < large; b++) {
-      const jambes = a >= profond, c = p[sprite[Math.min(a, profond - 1)][q.miroir ? large - 1 - b : b]];
+      const jambes = a >= profond, c = p[sprite[Math.min(a, profond - 1)][q.miroir !== tourne ? large - 1 - b : b]];
       point(q, a - haut, b, jambes ? c.map(v => v * 0.5) : c);
     }
     if (serviette) serviettes.push([q, haut, serviette]);
