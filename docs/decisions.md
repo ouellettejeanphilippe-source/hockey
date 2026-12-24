@@ -6102,3 +6102,19 @@ JP : *Mode à deux doigts serait mieux* et *Tir poignet, c'est le tir sans charg
 **Le poignet.** Il fallait lâcher le bouton dans une fenêtre (l'anneau vert) ; il part maintenant d'un simple toucher, et l'ancien tir tapé au ras de la glace n'existe plus que pour l'instantané, juste après la prise. L'anneau vert est parti ; la charge ne se dessine que pour le frappé. Les exigences de `check_physique` qui voulaient un tir tapé lent et bas disaient le contraire de sa demande : récrites, dit dans la PR. Un tir plus vif rendait la feinte au bouton inutile (0 but sur 100 de près, 34 avant) : le gardien qui se lance au pas même où la rondelle arrive comptait comme debout, et debout il fermait les jambes jusqu'au genou comme au sol ; les deux corrigés, 38 sur 100. Buts, 60 matchs de l'IA contre l'IA : 4,80 par match avant, 5,85 après (borne 3 à 7).
 
 **Deux doigts.** « Toucher passe, glisser tire » a été choisi par le coordinateur, pas par JP. Garder le pouce posé 180 ms, c'est le bouton Tir tenu : le moteur n'y voit pas de différence. C'est le départ pour qui était à une main ; qui avait choisi les boutons les garde.
+
+## Sur glace : la qualité à l'écran (24 déc. 2026)
+
+JP : *je veux que ça feel plus qualité à tous les niveaux, on peut clairement faire mieux*. Joué au format téléphone, image par image ; ce qui faisait « pas fini », dans l'ordre : une glace également blanche ; un trou noir sous les gradins de près ; ton joueur qui sortait par le haut sans la rondelle ; ton nom écrit deux fois ; une secousse d'écran sans direction ; un radar en rectangle gris ; un bagarreur qui frappait dans le vide.
+
+L'usure de la glace a d'abord été une couche copiée à chaque image : 338 à 482 ms de fil principal par seconde sans carte graphique. Les traits vont maintenant droit sur la glace déjà mise à l'échelle : 320. Le bagarreur : une punition appelée avant les gants l'envoyait au cachot, et il s'y battait ; il revient sur la glace le temps du duel (js/physique.js `gants`).
+
+## Sur glace : le cycle (24 déc. 2026)
+
+JP : *je veux des vrais schémas de jeu genre cycling*. Mesuré avant : une présence en zone offensive durait 1,5 s (médiane), l'ordinateur tirait en entrant, et deux relais de suite sur la bande n'arrivaient qu'une fois aux trois à cinq matchs. Le cycle (`CYCLE`, js/glace-ia.js) garde la rondelle le long de la bande quand le chemin de l'enclave est fermé ; il ne tire plus de la bande dans les jambes.
+
+Avant et après, IA contre IA, 44 matchs, mêmes graines : 2,4 à 4,1 relais par match sur la bande, 1,4 à 2,3 présences de plus de cinq secondes, 61 à 70 % des tirs de l'enclave, 63 à 55 tirs et 5,3 à 4,7 buts par match, échappées inchangées. Écarté sans gain : relayer plus tôt, patiner plus vite pressé, faire demi-tour devant le poursuivant. Le relais collé à la bande était masqué par celui qui suit le porteur (0,48 montée sur 1) ; à 3,5 m de la bande, 0,70.
+
+## Sur glace : l'avantage numérique en 1-3-1 (24 déc. 2026)
+
+Le deuxième schéma de jeu. Avant, chacun avait un poste fixe quel que soit le porteur, et le porteur lançait en entrant : 1,7 passe en zone par punition de 24 s. Maintenant chacun prend le poste le plus près (`posteDuTour`, le même partage que la formation), la rondelle fait le tour (`faireLeTour`), et seul part le bon tir, le tir sur réception ou celui de la pointe à travers l'écran (`AVANTAGE.part` 0,5 à 0,25). IA contre IA, 168 punitions : 1,7 à 2,0 passes en zone, 3,3 à 3,1 tirs, 29 à 30 % de réussite (dans le bruit) : c'est l'allure du jeu qui change, pas sa force.

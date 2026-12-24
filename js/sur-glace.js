@@ -31,6 +31,7 @@ import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
 import { maniement, couler } from './glace-maniement.js';
+import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.js';
 import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, gesteDuDroit } from './glace-doigt.js';
 import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from './glace-gestes.js';
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from './glace-pantin.js';
@@ -75,7 +76,7 @@ const COULEURS = {
   lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d', vert: '#46c882',
   trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#5f3f1a', ombreSprite: 'rgba(8,20,48,0.26)',
   colonne: '#0b0d12',   // la colonne des boutons à la télé, hors de la glace
-  radarFond: 'rgba(10,11,14,0.75)', radarGlace: 'rgba(232,238,243,0.9)', doigt: 'rgba(255,255,255,0.08)', doigtTrait: 'rgba(255,255,255,0.6)', doigtNuit: 'rgba(16,24,48,0.4)', doigtPlein: 'rgba(255,255,255,0.6)',
+  radarFond: 'rgba(10,11,14,0.75)', radarGlace: 'rgba(232,238,243,0.9)', radarBleue: '#1f55b5', radarVue: 'rgba(16,24,48,0.35)', doigt: 'rgba(255,255,255,0.08)', doigtTrait: 'rgba(255,255,255,0.6)', doigtNuit: 'rgba(16,24,48,0.4)', doigtPlein: 'rgba(255,255,255,0.6)',
 };
 /* Mélanger une couleur hexadécimale vers le blanc (k > 0) ou le noir (k < 0). */
 function teinter(hex, k) {
@@ -1078,7 +1079,7 @@ function lancer(e, repris = false) {
   etat = e; sifflet = null;
   arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
   arbitreReprise = bancsReprise = null; accessoires.clear();
-  suiviR = suiviDeRondelle(); flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
+  suiviR = suiviDeRondelle(); usure = null; gestesDroits = 0; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null; casquettes = null; file = nouvelleFile(); encadreIci = null; attendre = 0;
   if (e.match) preparerLaCarte();
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
@@ -1557,8 +1558,11 @@ function feinteAuDoigt(trace) {
   const f = feinteDuDoigt(trace, { x: (b.x - a.x) / n, y: (b.y - a.y) / n });
   return f && { changer: true, g: versGlace(f.x, f.y) };
 }
+const DROIT_APPRIS = 6;
+let gestesDroits = 0;
 /* À deux doigts, le pouce droit se pose : à la mise en jeu et aux coups, il agit à l'instant même. */
 function poserLeDroit(id, p) {
+  gestesDroits++;
   const presse = !!(etat && !pause && (etat.mej || (etat.match && etat.match.bagarre)));
   if (presse) appuis.passe = true;
   droit = { id, trace: [p], t0: p.t, tenu: false, fait: presse };
@@ -1835,8 +1839,9 @@ function boucle(now) {
     else if (v.type === 'fusillade') flash = { mot: 'Tirs de barrage', reste: 2 };
     else if (v.type === 'ronde') flash = { mot: v.but ? `Compté, ${noms[v.equipe]}` : `Raté, ${noms[v.equipe]}`, reste: 1.5 };
     else if (v.type === 'mej') tonEclat(v.timing, now);
-    else if (v.type === 'tir') { if (cotesDuMatch[v.qui]) { const { p } = cotesDuMatch[v.qui]; preparerLaCarte(p, ctxJeu.mug && ctxJeu.mug(p)); } if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'tir'); }
-    else if (v.type === 'echec' && v.fort) { gel = GEL; secousse = { t0: now, dur: 200, amp: 3 }; if (tonJoueur(v.sur)) vibrer(equipeDe(v.sur), 'echecRecu'); if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecDonne'); }
+    else if (v.type === 'tir') { if (cotesDuMatch[v.qui]) { const { p } = cotesDuMatch[v.qui]; preparerLaCarte(p, ctxJeu.mug && ctxJeu.mug(p)); } if (tonJoueur(v.qui)) { vibrer(equipeDe(v.qui), 'tir'); if (v.charge >= POIGNET.a) secousse = { t0: now, dur: 180, amp: 1 + 3 * v.charge, ...versLEcran(etat.rondelle.vx, etat.rondelle.vy) }; } }
+    else if (v.type === 'echec' && v.fort) { gel = GEL; secousse = coupVers(v.qui, v.sur, now, 260, 7); if (tonJoueur(v.sur)) vibrer(equipeDe(v.sur), 'echecRecu'); if (tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecDonne'); }
+    else if (v.type === 'echec' && v.voulue) secousse = coupVers(v.qui, v.sur, now, 160, 3);
     else if (v.type === 'prise' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'prise');
     else if (v.type === 'passe' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'passe');
     else if (v.type === 'trio') flash = { mot: `Trio ${v.ligne + 1} · jambes ${v.jambes}`, reste: 1.2 };
@@ -1851,6 +1856,7 @@ function boucle(now) {
   if (!pause) {
     ambiance(dt);
     for (const s of etat.patineurs) neige(s, now);
+    if (!reprise?.images) userLaGlace();
     crissementDuFrein(now);
   }
   // L'INTERPOLATION (JP, 20 déc. 2026, au téléphone : *visuellement c'est pas fluide*) : le moteur avance en pas fixes de
@@ -2074,6 +2080,13 @@ function camera(dt) {
   const deux = B && [B.A, B.B].map(id => etat.patineurs.find(s => s.id === id));
   const toi = !deux && etat.humains.length === 1 && etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
   cadrer(cam, G, etat, v, dt, nom, { toi, deux, entiere: vueEntiere, zoom: zoomPour(v) });
+}
+/* Une direction de la glace, à l'écran, unitaire : { dx, dy }. */
+function versLEcran(vx, vy) { const a = travers(G, vx, vy), l = -enLong(G, vx, vy) * G.cos, n = Math.hypot(a, l) || 1; return { dx: a / n, dy: l / n }; }
+/* Le coup de l'un sur l'autre pousse la caméra de ce côté. */
+function coupVers(qui, sur, now, dur, amp) {
+  const a = etat.patineurs.find(s => s.id === qui), b = etat.patineurs.find(s => s.id === sur);
+  return { t0: now, dur, amp, ...(a && b ? versLEcran(b.x - a.x, b.y - a.y) : {}) };
 }
 /* L'origine de la glace à l'écran, arrondie au pixel : la glace et les sprites tombent sur la même grille, sans scintiller. */
 // … au pixel de L'APPAREIL (`auPixel`), pas au pixel CSS : à deux pixels d'appareil par pixel CSS, la glace avançait d'un ou de
@@ -2437,6 +2450,7 @@ function surfaceFine(nature, cols, rows) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
   g.putImageData(img, 0, 0);
+  eclairer(g, w, h, FIN);
   // L'ÉCUSSON DES LOCAUX au centre (JP : *logo de l'équipe à domicile dans le centre de la glace*), droit pour qui regarde, jamais
   // étiré (JP, 17 déc. 2026 : *pas squash le logo central*) : la plongée est déjà faite, il se pose à ses proportions.
   if (ecusson && ecusson.im.complete && ecusson.im.naturalWidth) {
@@ -2472,6 +2486,7 @@ function glaceALEchelle(pose) {
     if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; }
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     for (const im of [f.images[f.source.poses.indexOf(pose)], f.surface, f.buts]) g.drawImage(im, 0, 0, w, h);
+    if (usure && usure.cle === G.cle) g.drawImage(usure.c, 0, 0, w, h);
     prets.set(pose, c);
   }
   fondEcran.pose = pose;
@@ -2494,6 +2509,49 @@ function animerLaFoule(f, x0, y0, now) {
     if (x + l < 0 || y + h < 0 || x > W0 || y > H0 || !agite(q, now, arret)) continue;
     cx.drawImage(im, q.c[0], q.c[1], 12, 17, x, y, l, h);
   }
+}
+/*
+ * L'USURE DE LA GLACE (js/glace-lumiere.js) : une couche transparente au grain de la surface, où chaque lame laisse son trait ;
+ * remise à neuf à chaque période. Chaque trait va aussi droit sur la glace déjà mise à l'échelle (`fondEcran`) : une couche de
+ * plus à copier à chaque image coûtait 40 % de fil principal sans carte graphique. En reprise, rien ne se marque.
+ */
+let usure = null;   // { c, g, cle, periode, ou: joueur → où était sa dernière marque }
+function userLaGlace() {
+  const P = etat.match ? etat.match.periode : 0;
+  if (!usure || usure.cle !== G.cle) { const c = document.createElement('canvas'); c.width = Math.round(2 * G.demiTravers * FIN); c.height = Math.round((G.pMax - G.pMin) * FIN); usure = { c, g: c.getContext('2d'), cle: G.cle, periode: P, ou: new Map() }; }
+  const { c, g, ou } = usure;
+  if (usure.periode !== P) { g.clearRect(0, 0, c.width, c.height); usure.periode = P; ou.clear(); fondEcran = null; }
+  const toiles = [{ g, k: 1 }, ...(fondEcran ? [...fondEcran.prets.values()].map(t => ({ g: t.getContext('2d'), k: t.width / c.width })) : [])];
+  const px = (x, y, k) => [(travers(G, x, y) * FIN + c.width / 2) * k, (G.pMax - enLong(G, x, y) * G.cos) * FIN * k];
+  for (const s of etat.patineurs) {
+    if (!s.surGlace) { ou.delete(s.id); continue; }
+    const t = tracer(s, ou.get(s.id)); ou.set(s.id, t.ici);
+    if (!t.traits.length) continue;
+    for (const { g, k } of toiles) {
+      g.strokeStyle = t.frein ? USURE.frein : USURE.creux; g.lineWidth = k; g.beginPath();
+      for (const [a, b, d, e] of t.traits) { g.moveTo(...px(a, b, k)); g.lineTo(...px(d, e, k)); }
+      g.stroke();
+    }
+  }
+}
+/*
+ * LES GRADINS CONTINUENT SOUS LES POUCES (24 déc. 2026) : debout, au bout de près, la caméra monte au-dessus des pouces et l'image
+ * finissait dans un trou noir, trois rangs sous la bande. Les mêmes rangs reprennent, décalés, et se perdent dans l'ombre.
+ */
+const RANGS_DE_PRES = 1.7;   // m de gradins repris à la fois, du bas de l'image
+function gradinsDePres(x0, y) {
+  const F = fondEcran;
+  if (y >= canvas.height || G.axe !== 'debout') return;
+  if (!F.pres) {   // peints une fois par échelle : une seule copie par image
+    const haut = Math.round(RANGS_DE_PRES * cam.k * taille.dpr), n = 5, c = document.createElement('canvas'), im = F.prets.get(F.pose);
+    c.width = F.w; c.height = haut * n;
+    const g = c.getContext('2d'), d = g.createLinearGradient(0, 0, 0, haut * 3);
+    for (let k = 0; k < n; k++) g.drawImage(im, 0, F.h - haut, F.w, haut, (k % 2 ? 1 : -1) * Math.round(0.4 * cam.k * taille.dpr), k * haut, F.w, haut);
+    d.addColorStop(0, 'rgba(6,8,12,0.1)'); d.addColorStop(0.4, 'rgba(6,8,12,0.7)'); d.addColorStop(1, 'rgba(6,8,12,0.94)');
+    g.fillStyle = d; g.fillRect(0, 0, F.w, c.height);
+    F.pres = c;
+  }
+  cx.drawImage(F.pres, x0, y, F.w, F.pres.height);   // à cinq arguments : la glace seule se pose à trois, et `essai_glace_ecussons` la reconnaît à ça
 }
 /* Un flash de photo dans les gradins (`flashDePhoto`) : une étoile de pixels, sur quelqu'un qu'on voit. */
 let photo = null;   // { k, q } : la place tirée pour ce flash
@@ -2520,6 +2578,7 @@ function patinoire() {
   const x0 = Math.round(o.e * dpr - f.w / 2), y0 = Math.round((o.f - G.pMax * cam.k) * dpr);
   cx.drawImage(f.im, x0, y0);
   animerLaFoule(f, x0, y0, now);
+  gradinsDePres(x0, y0 + f.h);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   photos(f.places, now);
   // La lumière du but, sur la vitre derrière chaque filet : rouge et qui clignote après un but.
@@ -2711,7 +2770,7 @@ function marques(s) {
   if (toi) {
     const c = couleurs[s.equipe];
     const R = MARQUE.rayon * GROSSEUR.joueur, demi = MARQUE.cercle / 2;
-    rondAuSol(s.x, s.y, R, c.club || c.bg, { alpha: 0.45 });
+    rondAuSol(s.x, s.y, R, c.club || c.bg, { alpha: 0.3 });
     // … cerclée de blanc puis de noir (JP, 16 déc. 2026 : *ajouter visibilité du joueur contrôlé*) : le rond se lit sur la glace comme sur une ligne peinte.
     rondAuSol(s.x, s.y, R + demi, COULEURS.blanc, { ep: MARQUE.cercle });
     rondAuSol(s.x, s.y, R + demi + MARQUE.bord, COULEURS.contour, { ep: MARQUE.bord });
@@ -3008,8 +3067,9 @@ function dessinerFoulee(s, pose, dir, now) {
     const vu = angleEcran(s.cap) + Math.PI / 2;   // le crochet de la lame, tourné comme le patineur à l'écran
     batonAuPixel(gant, [b.x + Math.cos(vu) * cote * 6 * k, b.y + Math.sin(vu) * cote * 6 * k], [b.x, b.y], x, y, k);
   }
-  if (enFoulee && (vue === 1 || vue === 4)) baton();
   const im = poseCuite(tailleCase, s.equipe, vue, phase, miroir);
+  if (refletIci(s)) { cx.save(); cx.globalAlpha = LUMIERE.reflet; cx.translate(p.x, p.y); cx.scale(1, -LUMIERE.refletHaut); cx.drawImage(im, x - p.x, y - p.y, tailleCase, tailleCase); cx.restore(); }
+  if (enFoulee && (vue === 1 || vue === 4)) baton();
   // les épaules et la tête d'un pixel ou trois, le ventre de la moitié, les jambes restent : trois bandes de la même image, rien à recuire
   const peindre = () => {
     if (!epaules) { cx.drawImage(im, x, y, tailleCase, tailleCase); return; }
@@ -3028,6 +3088,8 @@ function dessinerFoulee(s, pose, dir, now) {
   cx.restore();
 }
 
+/* Son reflet dans la glace, sauf couché, ou si près de la bande de près qu'il tomberait dans les gradins. */
+const refletIci = s => !(s.auSol > 0) && enLong(G, s.x, s.y) > -G.demiGlace + LUMIERE.refletBande;
 /* LE MANIEMENT DESSINÉ (js/glace-maniement.js) : la lame et la rondelle du porteur, promenées ; une reprise garde ce qu'on a vu. */
 const porteLaRondelle = s => etat.rondelle.porteur === s.id && !etat.mej;
 const latVu = (s, now) => (s.lat ?? BATON.lame[1]) + (reprise?.images ? 0 : maniement(s, porteLaRondelle(s), now, calme));
@@ -3044,7 +3106,7 @@ function patineur(s, now) {
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : (pose === 'chute' || (lisse && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
-  if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { k: cam.k * GROSSEUR.joueur, sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
+  if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { k: cam.k * GROSSEUR.joueur, reflet: refletIci(s), sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')], plus = planchePliee(pose, angleEcran(cap));
   if (plus) gesteSurGlace(s, plus.planche, dir, false, plus, now);
@@ -3392,8 +3454,7 @@ function dessiner(now) {
   // LA SECOUSSE : l'écran tremble sur un but, une barre, une mise en échec qui renverse.
   tremble = { x: 0, y: 0 };
   if (secousse && now - secousse.t0 < secousse.dur && !mouvementReduit()) {   // l'écran ne tremble pas pour qui a demandé moins de mouvement
-    const f = 1 - (now - secousse.t0) / secousse.dur;
-    tremble = { x: Math.round(Math.sin(now / 7) * secousse.amp * f), y: Math.round(Math.cos(now / 9) * secousse.amp * f) };
+    tremble = ebranlement(secousse, now);
   }
   repereGlace();
   patinoire();
@@ -3510,7 +3571,9 @@ const placeDuDroit = () => { const p = pouce(); return { x: taille.w - p.x, y: t
 const boiteDuDroit = () => { const p = placeDuDroit(), r = DOIGT.rayon; return { x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r }; };
 function dessinerLeDroit(dpr) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (!droit) { const p = placeDuDroit(); anneauDuPouce(p.x, p.y, 0, 0, null, false); return; }
+  if (!droit) {   // au repos ; appris (`DROIT_APPRIS` gestes), il se fait discret : il couvrait tes défenseurs
+    const p = placeDuDroit(); cx.globalAlpha = gestesDroits < DROIT_APPRIS ? 1 : 0.35; anneauDuPouce(p.x, p.y, 0, 0, null, false); cx.globalAlpha = 1; return;
+  }
   const r = el.getBoundingClientRect(), a = droit.trace[0], b = droit.trace[droit.trace.length - 1], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy), cc = Math.min(DOIGT.rayon, m) / (m || 1);
   const f = m > 8 ? gesteDroit({ x: dx / m, y: dy / m }) : null, toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
   const teinte = droit.tenu && toi && etat.rondelle.porteur === toi.id ? COULEURS.vert : f && (f.tir ? COULEURS.vert : f.echec ? COULEURS.lumiere : COULEURS.passe);
@@ -3681,13 +3744,21 @@ function radar(now) {
   const { x0, y0, larg, haut } = c;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.globalAlpha = Math.min(1, (now - radarLibre) / RADAR_JEU.retour);
-  cx.fillStyle = COULEURS.radarFond; cx.fillRect(x0 - 3, y0 - 3, larg + 6, haut + 6);
-  cx.fillStyle = COULEURS.radarGlace; cx.fillRect(x0, y0, larg, haut);
-  const k = Math.max(larg, haut) / L;
+  // une vraie petite patinoire : ses coins ronds, ses lignes, et le cadre de ce que l'écran montre
+  const k = Math.max(larg, haut) / L, coin = COIN * k, forme = (m, r) => { cx.beginPath(); cx.roundRect(x0 - m, y0 - m, larg + 2 * m, haut + 2 * m, r); };
+  cx.fillStyle = COULEURS.radarFond; forme(3, coin + 3); cx.fill();
+  cx.fillStyle = COULEURS.radarGlace; forme(0, coin); cx.fill();
+  cx.save(); cx.clip();
   const pt = (x, y) => [x0 + larg / 2 + travers(G, x, y) * k, y0 + haut / 2 - enLong(G, x, y) * k];
   cx.fillStyle = COULEURS.ligne;
   const [cx1, cy1] = pt(0, -W / 2), [cx2, cy2] = pt(0, W / 2);
   cx.fillRect(Math.min(cx1, cx2) - 0.5, Math.min(cy1, cy2) - 0.5, Math.abs(cx2 - cx1) + 1, Math.abs(cy2 - cy1) + 1);
+  cx.fillStyle = COULEURS.radarBleue;
+  for (const b of [BLEUE, -BLEUE]) { const [a1, b1] = pt(b, -W / 2), [a2, b2] = pt(b, W / 2); cx.fillRect(Math.min(a1, a2) - 0.5, Math.min(b1, b2) - 0.5, Math.abs(a2 - a1) + 1, Math.abs(b2 - b1) + 1); }
+  { const V = vue(), dl = V.h / cam.k / G.cos / 2 * k, da = V.w / cam.k / 2 * k, mx = x0 + larg / 2 + cam.y * k, my = y0 + haut / 2 - cam.x / G.cos * k;
+    const g = Math.max(x0, mx - da), h = Math.max(y0, my - dl), d = Math.min(x0 + larg, mx + da), b = Math.min(y0 + haut, my + dl);
+    cx.strokeStyle = COULEURS.radarVue; cx.lineWidth = 1; cx.strokeRect(g + 0.5, h + 0.5, d - g - 1, b - h - 1); }
+  cx.restore();
   const controles = Object.values(etat.controles);
   for (const s of etat.patineurs) {
     if (!s.surGlace) continue;
@@ -3765,6 +3836,9 @@ function hud() {
   const V = H.V;
   const tenus = etat.humains.map(eq => etat.patineurs.find(p => p.id === etat.controles[eq])).filter(Boolean);
   const barres = tenus.map(toi => `<span class="sg-nom" style="--eq:${couleurs[toi.equipe].bg}">${mug(toi.visage)}<span>${esc(toi.nom)}<span data-chiffres></span></span></span>`).join('');
+  // TU AS LA RONDELLE : ton nom s'écrivait deux fois, l'un sur l'autre ; la barre du porteur prend ta face, et la tienne attend
+  const cEstToi = !!M && tenus.length === 1 && porteurVu === tenus[0].id && !(tenus[0].jambes < FORME.seuil);
+  if (V.hidden !== cEstToi) V.hidden = cEstToi;
   if (V.dataset.html !== barres) { V.innerHTML = barres; V.dataset.html = barres; H.chiffres = [...V.querySelectorAll('[data-chiffres]')]; }
   tenus.forEach((toi, i) => poser(H.chiffres[i], `${!vu.kmh ? '' : ` · ${Math.round(Math.hypot(toi.vx, toi.vy) * 3.6)} km/h`}${!M && etat.dernierTir ? ` · dernier tir ${Math.round(etat.dernierTir * 3.6)} km/h` : ''}${M && toi.jambes < FORME.seuil ? ` · jambes ${Math.round(toi.jambes)}` : ''}`));
   // LE PORTEUR, DANS LA BARRE DU BAS (JP, 21 déc. 2026, sur carte : « dans la barre du bas ») : hors de la glace, toujours au
@@ -3773,7 +3847,7 @@ function hud() {
     const R = etat.rondelle, s = R.porteur && etat.patineurs.find(p => p.id === R.porteur);
     if (s) porteurVu = s.id;
     const q = porteurVu && etat.patineurs.find(p => p.id === porteurVu);
-    const html = q ? `<span class="sg-nom" style="--eq:${couleurs[q.equipe].bg}">${q.badge ? `<span class="sg-badge" aria-hidden="true">${q.badge}</span>` : ''}<span>${esc(q.nom)}</span></span>` : '';
+    const html = q ? `<span class="sg-nom" style="--eq:${couleurs[q.equipe].bg}">${cEstToi && s ? mug(q.visage) : ''}${q.badge ? `<span class="sg-badge" aria-hidden="true">${q.badge}</span>` : ''}<span>${esc(q.nom)}</span></span>` : '';
     if (H.Po.dataset.html !== html) { H.Po.innerHTML = html; H.Po.dataset.html = html; }
     H.Po.classList.toggle('sg-libre', !s);
   }

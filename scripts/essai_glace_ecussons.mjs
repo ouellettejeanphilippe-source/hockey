@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
+import { USURE } from '../js/glace-lumiere.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -35,7 +36,12 @@ const noirci = s => s.replace(/(<svg[^>]*>)/, '$1<style>*{fill:#000!important;st
 const vide = s => s.replace(/(<svg[^>]*>)[\s\S]*<\/svg>/, '$1</svg>');
 
 /* Dans la page : l'encre d'une image (son centre, son rapport), et ce que le jeu peint, retenu au passage. */
-const mesureur = () => {
+const mesureur = usure => {
+  // Les marques des lames (js/glace-lumiere.js) diffèrent d'un match à l'autre : la mesure compare deux glaces, elles comptaient
+  // pour de l'encre. Elles seules ne se tracent pas ici.
+  const trait = CanvasRenderingContext2D.prototype.stroke, t0 = document.createElement('canvas').getContext('2d');
+  const marques = usure.map(c => { t0.strokeStyle = c; return t0.strokeStyle; });
+  CanvasRenderingContext2D.prototype.stroke = function (...a) { if (!marques.includes(this.strokeStyle)) trait.apply(this, a); };
   globalThis.__encre = (d, w, h, poids) => {
     let n = 0, sx = 0, sy = 0, xx = 0, yy = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = poids(d, (y * w + x) * 4); if (p) { n += p; sx += p * x; sy += p * y; xx += p * x * x; yy += p * y * y; } }
@@ -67,7 +73,7 @@ const mesureur = () => {
 
 async function match({ ecran, dpr, camera, club, ecusson = noirci }) {
   const ctx = await b.newContext({ viewport: ecran, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
-  await ctx.addInitScript(mesureur);
+  await ctx.addInitScript(mesureur, [USURE.creux, USURE.frein]);
   if (ecusson) await ctx.route(/img\/logos\/.*\.svg/, r => r.fulfill({ contentType: 'image/svg+xml', body: ecusson(readFileSync(new URL(`..${new URL(r.request().url()).pathname}`, import.meta.url), 'utf8')) }));
   const p = await ctx.newPage();
   p.on('pageerror', e => erreurs.push(String(e)));
