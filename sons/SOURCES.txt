@@ -1,0 +1,13 @@
+Les sons de Sur glace. Tous CC0 (domaine public), montés par scripts/sons_glace.py.
+
+coups.mp3          « 100 CC0 metal and wood SFX » et « 100 CC0 SFX », OpenGameArt
+                   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+                   https://opengameart.org/content/100-cc0-sfx
+                   « 4 metal dings/rings », Starninjas, OpenGameArt
+                   https://opengameart.org/content/4-metal-dingsrings
+foule-clameur.mp3  « College Football Game », timmyg62, Freesound
+foule-but.mp3      https://freesound.org/people/timmyg62/sounds/328623
+foule-murmure.mp3  « Crowd Shouting/Speaking Ambience », OpenGameArt
+                   https://opengameart.org/content/crowd-shoutingspeaking-ambience
+foule-mains.mp3    « Applause in a large hall or church », OpenGameArt
+                   https://opengameart.org/content/applause-in-a-large-hall-or-church

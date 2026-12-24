@@ -46,13 +46,15 @@ const FICHIERS = [
   'js/entracte.js',
   'js/profil-style.js', 'js/impact.js',
   'js/equipes.js', 'js/saison.js', 'js/faits.js', 'js/histoires.js', 'js/pronostic.js', 'js/coquille.js', 'js/gerant.js', 'js/commentaire.js',
-  'js/cartes.js', 'js/franchises.js', 'js/identites.js', 'js/greffes.js', 'js/table.js', 'js/plateau.js', 'js/tournoi.js', 'js/sons.js', 'js/sons-glace.js', 'js/plein-ecran.js', 'js/sprites.js', 'js/foulees.js', 'js/gestes-glace.js', 'js/mise-a-jour.js', 'js/version.js',
+  'js/cartes.js', 'js/franchises.js', 'js/identites.js', 'js/greffes.js', 'js/table.js', 'js/plateau.js', 'js/tournoi.js', 'js/sons.js', 'js/sons-glace.js', 'js/sons-banque.js', 'js/plein-ecran.js', 'js/sprites.js', 'js/foulees.js', 'js/gestes-glace.js', 'js/mise-a-jour.js', 'js/version.js',
   'js/sauvegardes.js', 'js/synchro.js', 'js/qr.js', 'js/menu.js', 'js/garde.js', 'js/pile.js', 'js/glisser.js', 'js/manette.js', 'js/rogue.js', 'js/mouvement.js', 'js/ouverture.js', 'js/rarete.js', 'js/banque.js', 'js/pieces.js', 'js/coachs-reels.js', 'js/apres-match.js', 'js/panel-tv.js', 'js/vie-gm.js', 'js/coachs.js', 'js/club.js', 'js/packs.js',
   'js/cartable.js', 'js/logos_locaux.js', 'js/exhibition.js', 'js/roles_ref.js', 'js/niveaux.js', 'js/effets.js', 'js/util.js',
   'js/actions.js',
   // 1.0 (J3-6) : js/game.js découpé ; ces modules sont importés par lui (ou chargés à la demande).
   'js/run.js', 'js/run-jeu.js', 'js/arret.js', 'js/carte-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
   'js/physique.js', 'js/sur-glace.js', 'js/arena-art.js', 'js/arena-props.js', 'js/glace-camera.js', 'js/glace-foule.js', 'js/glace-pantin.js', 'js/glace-maniement.js', 'js/glace-gestes.js', 'js/glace-doigt.js', 'js/glace-tele.js', 'js/glace-encadres.js', 'js/glace-lisse.js', 'js/glace-rondelle.js', 'js/glace-ia.js', 'js/glace-lecons.js', 'js/glace-boutons.js', 'js/formation.js', 'js/cotes-sur-100.js',
+  // Les sons de Sur glace (js/sons-banque.js) : de vrais enregistrements CC0, 630 Ko.
+  'sons/coups.mp3', 'sons/foule-murmure.mp3', 'sons/foule-clameur.mp3', 'sons/foule-but.mp3', 'sons/foule-mains.mp3',
   // Le match à cartes, un essai du menu, chargé au clic.
   'js/combat.js', 'js/match-cartes.js', 'js/collection.js', 'js/geographie.js', 'js/origines.js',
   'data/trophees.js', 'data/reputations.js', 'data/index.json', 'data/seed.json', 'data/glace-lisse.bin', 'data/portraits.json', 'data/actions.json', 'data/recrues.json', 'data/origines.json', 'data/cartes-absorbees.json', 'data/coachs.json',
