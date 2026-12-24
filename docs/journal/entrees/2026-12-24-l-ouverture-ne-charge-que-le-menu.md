@@ -20,4 +20,4 @@ JP, 24 déc. 2026 : *Pourquoi le jeu commence en chargeant le vestiaire?*, puis 
 **À savoir.** Un essai qui lit `state.index` au titre doit appeler `loadIndex()` lui-même : le jeu n'est pas encore là.
 - `check_couches` suivait les greffes depuis la page par les seuls imports fixes : il exige maintenant que le titre importe js/game.js, que js/game.js atteigne js/greffes.js, et que le titre n'atteigne ni le moteur ni le Rogue.
 - `essai_eclair` attend `pret` (exporté par js/game.js) après avoir importé le jeu au titre.
-- Rouges déjà sur main, pas de ce lot : `check_encadres` (Sur glace, « le trio annoncé est celui qui saute sur la glace », 0 annoncé) et `essai_exhibition` (hors CI : il cherche une affiche `saison` qui n'existe plus).
+- Rouges déjà sur main, pas de ce lot : `check_encadres` (Sur glace, « le trio annoncé est celui qui saute sur la glace », 0 annoncé) et `essai_exhibition` (hors CI : l'essai était périmé, réparé au lot suivant, 2026-12-24-simule-les-tirs-de-barrage.md).

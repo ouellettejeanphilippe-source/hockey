@@ -6,7 +6,13 @@
  * Puis « Nouvelle partie » : la saison et la franchise au hasard.
  *   node scripts/essai_exhibition.mjs http://localhost:8000 [dossier-captures]
  */
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+let pw;
+try { pw = require('playwright'); }
+catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const { chromium } = pw;
 const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] || 'scripts';
 const browser = await chromium.launch();
@@ -56,11 +62,13 @@ await page.click('.exh-actions [data-exh="match"]');
 await page.waitForSelector('.exh-boite .exh-tableau', { timeout: 20000 });
 const match = await page.evaluate(() => {
   const s = [...document.querySelectorAll('.exh-final b')].map(b => Number(b.textContent));
-  return { score: s, buts: document.querySelectorAll('.exh-buts li').length, rangs: document.querySelectorAll('.exh-tableau tbody tr').length, etoiles: document.querySelectorAll('.exh-etoiles li').length, gardiens: document.querySelectorAll('.exh-gardiens li').length, mot: document.querySelector('.exh-mot').textContent };
+  return { score: s, buts: document.querySelectorAll('.exh-buts li').length, rangs: document.querySelectorAll('.exh-tableau tbody tr').length, etoiles: document.querySelectorAll('.exh-etoiles li').length, gardiens: document.querySelectorAll('.exh-gardiens li').length, mot: document.querySelector('.exh-mot').textContent, barrage: [...document.querySelectorAll('.exh-per')].some(x => x.textContent === 'Tirs de barrage') };
 });
 console.log('4. un match :', JSON.stringify(match));
 verifier(match.score.length === 2 && match.score[0] !== match.score[1], 'le match n\'a pas de gagnant');
-verifier(match.buts === match.score[0] + match.score[1], `les buts listés (${match.buts}) ne font pas le pointage`);
+// Aux tirs de barrage, le but de plus n'a pas de marqueur : le mot et une ligne le disent.
+verifier(match.barrage === /aux tirs de barrage/.test(match.mot), 'le mot final et la ligne des tirs de barrage ne disent pas la même chose');
+verifier(match.buts + (match.barrage ? 1 : 0) === match.score[0] + match.score[1], `les buts listés (${match.buts}) ne font pas le pointage`);
 verifier(match.rangs === 2 && match.gardiens === 2 && match.etoiles === 3, 'le tableau, les gardiens ou les étoiles manquent');
 await page.$eval('.exh-resultat', e => e.scrollIntoView());
 await page.screenshot({ path: `${DOSSIER}/exh-match.png` });
@@ -121,10 +129,7 @@ const hasard = async (preparer, attendu) => {
   // Le toast de l'essai d'avant ne doit pas passer pour celui-ci.
   await page.evaluate(() => { const t = document.getElementById('toast'); if (t) t.textContent = ''; });
   await page.click('#npGo');
-  // L'identité (S73) : pas de préférence.
-  await page.waitForSelector('.choix-modal .choix-fermer', { timeout: 15000 }).catch(() => null);
-  const fermer = await page.$('.choix-modal .choix-fermer');
-  if (fermer && await fermer.isVisible()) await fermer.click();
+  // Le 82-0 ne demande plus d'identité : le mot vient tout de suite. L'attendre d'abord : un autre (« Le jeu marche hors ligne ») le remplace plus tard.
   await page.waitForFunction(() => /repart à zéro/.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 30000 });
   const toast = await page.$eval('#toast', e => e.textContent);
   const etat = await page.evaluate(() => ({ epoque: window.cap82.G.epoque, franchise: window.cap82.G.franchise, repechage: window.cap82.G.repechage }));
@@ -137,8 +142,9 @@ const h1 = await hasard(async () => {
 }, '10. la saison au hasard');
 verifier(/🎲 Le hasard a choisi la saison \d{4}-\d{2}/.test(h1.toast) && /^\d{4}-\d{2}$/.test(h1.etat.epoque || ''), 'la saison au hasard ne s\'est pas résolue');
 await page.screenshot({ path: `${DOSSIER}/exh-hasard-saison.png` });
-// S79 ; 1.0 (R1) : le Menu de l'en-tête ouvre le choix du mode, puis l'écran de la saison.
+// En partie, le Menu de l'en-tête est la pause ; les affiches sont au titre, où l'on retourne.
 await page.click('#menuBtn');
+await page.click('#menuDepart [data-menu="titre"]');
 await page.waitForSelector('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]', { timeout: 10000 });
 await page.click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
 await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 });
