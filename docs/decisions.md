@@ -6108,3 +6108,9 @@ JP : *Mode à deux doigts serait mieux* et *Tir poignet, c'est le tir sans charg
 JP : *je veux que ça feel plus qualité à tous les niveaux, on peut clairement faire mieux*. Joué au format téléphone, image par image ; ce qui faisait « pas fini », dans l'ordre : une glace également blanche ; un trou noir sous les gradins de près ; ton joueur qui sortait par le haut sans la rondelle ; ton nom écrit deux fois ; une secousse d'écran sans direction ; un radar en rectangle gris ; un bagarreur qui frappait dans le vide.
 
 L'usure de la glace a d'abord été une couche copiée à chaque image : 338 à 482 ms de fil principal par seconde sans carte graphique. Les traits vont maintenant droit sur la glace déjà mise à l'échelle : 320. Le bagarreur : une punition appelée avant les gants l'envoyait au cachot, et il s'y battait ; il revient sur la glace le temps du duel (js/physique.js `gants`).
+
+## Sur glace : le cycle (24 déc. 2026)
+
+JP : *je veux des vrais schémas de jeu genre cycling*. Mesuré avant : une présence en zone offensive durait 1,5 s (médiane), l'ordinateur tirait en entrant, et deux relais de suite sur la bande n'arrivaient qu'une fois aux trois à cinq matchs. Le cycle (`CYCLE`, js/glace-ia.js) garde la rondelle le long de la bande quand le chemin de l'enclave est fermé ; il ne tire plus de la bande dans les jambes.
+
+Avant et après, IA contre IA, 44 matchs, mêmes graines : 2,4 à 4,1 relais par match sur la bande, 1,4 à 2,3 présences de plus de cinq secondes, 61 à 70 % des tirs de l'enclave, 63 à 55 tirs et 5,3 à 4,7 buts par match, échappées inchangées. Écarté sans gain : relayer plus tôt, patiner plus vite pressé, faire demi-tour devant le poursuivant. Le relais collé à la bande était masqué par celui qui suit le porteur (0,48 montée sur 1) ; à 3,5 m de la bande, 0,70.

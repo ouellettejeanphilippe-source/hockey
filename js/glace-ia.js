@@ -543,6 +543,55 @@ const COIN = { pres: 3.2, lent: 0.3, duree: 1.6, presse: 3.5 };   // `presse` : 
  * charge est en cours, il feinte `repond` fois sur cent, un seul dé par geste (celui vu il y a moins de `memeGeste` s est déjà jugé).
  */
 const FEINTE_IA = { pres: 1.8, loin: 3.4, seul: 5, part: 0.12, espace: 3, repond: 0.35, memeGeste: 0.15 };
+/*
+ * LE CYCLE (JP, 24 déc. 2026 : *je veux des vrais schémas de jeu genre cycling*). Mesuré avant, 60 matchs de l'IA contre l'IA : une
+ * présence chez eux durait 1,5 s (médiane), et deux relais de suite sur la bande, une fois aux trois matchs. Le porteur fonçait dans
+ * la défense placée. Maintenant, le chemin de l'enclave fermé, l'avant garde la rondelle le long de la bande (à `bande` m d'elle) :
+ * il descend au coin (`bas` m de la ligne des buts), tourne, et remonte (jusqu'à `haut` m de la bleue). Pendant qu'il remonte, un
+ * coéquipier descend derrière lui au coin (`dessous` m plus bas que lui, à `dedans` m de la bande : collé à elle, celui qui suit le porteur coupait la passe) ; pressé à `presse` m ou monté de `monte` m, il la lui laisse
+ * et file au filet ; celui du filet descend à son tour. À chaque instant, l'enclave d'abord : la passe ouverte devant le filet, ou
+ * lui-même quand le chemin s'ouvre (`marge` m). Au plus `duree` s, puis on attaque. Pressé, il patine à `allure` (la rondelle protégée).
+ * Le même triangle se forme autour de toi : `sens` se lit alors dans ton patin (`vif` m/s).
+ */
+const CYCLE = { bande: 2, bas: 4.5, troisieme: 7, haut: 5, dessous: 4.5, dedans: 3.5, presse: 2.6, monte: 3.5, marge: 1.5, duree: 9, allure: 0.62, large: 5, entre: 2.5, tir: 8, vif: 1.5, relais: [2.8, 10], ouvert: 1.5 };
+/* Le cycle de ce club, tenu à jour avec son porteur : { cote, sens (1 vers le fond, −1 il remonte), t0, u0, id }, ou rien. */
+function cycleDe(etat, p, a) {
+  const T = etat.cycle || (etat.cycle = {}), up = p.x * a, C = T[p.equipe];
+  if (p.poste === 'D' || up < BLEUE + 1 || Math.abs(p.y) < CYCLE.entre) { if (C && up < BLEUE) T[p.equipe] = null; return null; }
+  const cote = Math.sign(p.y), v = p.vx * a;
+  if (!C || C.cote !== cote || etat.t - C.vu > 2.5) return (T[p.equipe] = { cote, sens: up > LIGNE_BUT - CYCLE.bas - 2 ? -1 : 1, t0: etat.t, vu: etat.t, u0: up, id: p.id });
+  C.vu = etat.t;
+  if (C.id !== p.id) Object.assign(C, { id: p.id, u0: up, sens: up > BLEUE + CYCLE.haut + 2 ? -1 : 1 });
+  else if (etat.controles[p.equipe] === p.id) { if (Math.abs(v) > CYCLE.vif) C.sens = Math.sign(v); }
+  else if (C.sens > 0 && up > LIGNE_BUT - CYCLE.bas) { C.sens = -1; C.u0 = up; }
+  else if (C.sens < 0 && up < BLEUE + CYCLE.haut) { C.sens = 1; C.u0 = up; }
+  return C;
+}
+/* Où l'attend son coéquipier : derrière lui au coin quand il remonte, plus haut sur la bande quand il descend. */
+const relaisDuCycle = (C, p, a) => (C.sens < 0 ? { x: a * Math.min(LIGNE_BUT + 1.5, p.x * a + CYCLE.dessous), y: C.cote * (W / 2 - CYCLE.dedans) } : enHaut(p, a));
+function cycler(etat, s, memo, a, but, u, miens, adv, pression) {
+  const C = cycleDe(etat, s, a);
+  if (!C || etat.t - C.t0 > CYCLE.duree) return null;
+  const R = etat.rondelle, enclave = { x: but.x - a * 5.5, y: C.cote * 2 };
+  if (couloirOuvert(s.x, s.y, enclave.x, enclave.y, adv, CYCLE.marge, 1, 0)) return null;   // le chemin est ouvert : il attaque
+  const libre = m => Math.min(Infinity, ...adv.map(o => hyp(o.x - m.x, o.y - m.y)));
+  const devant = miens.filter(m => m !== s && m.auSol <= 0 && hyp(but.x - m.x, m.y) < 10 && Math.abs(m.y) < 5 && u(m.x) < LIGNE_BUT - 0.5 && libre(m) > PASSE_IA.ouvert && passeSure(R, m, hyp(m.x - s.x, m.y - s.y), adv))
+    .sort((p, q) => libre(q) - libre(p))[0];
+  if (devant) return passerA(memo, s, devant);
+  // LE RELAIS : à celui qui le suit au coin (ou qui l'attend en haut), le long de la bande.
+  if (pression < CYCLE.presse || (C.sens < 0 && C.u0 - u(s.x) > CYCLE.monte)) {
+    const ou = relaisDuCycle(C, s, a);
+    const lui = ou && miens.filter(m => m !== s && m.auSol <= 0 && Math.sign(m.y) === C.cote && Math.abs(m.y) > CYCLE.large - 1 && libre(m) > CYCLE.ouvert)
+      .map(m => ({ m, d: hyp(m.x - s.x, m.y - s.y) })).filter(o => o.d > CYCLE.relais[0] && o.d < CYCLE.relais[1] && couloirOuvert(R.x, R.y, o.m.x, o.m.y, adv, 0.8, 1, 0.15)).sort((p, q) => p.d - q.d)[0];
+    if (lui) return passerA(memo, s, lui.m);
+  }
+  const pt = dansLaGlace(a * (C.sens > 0 ? LIGNE_BUT - 0.5 : BLEUE + CYCLE.haut - 1), C.cote * (W / 2 - CYCLE.bande));
+  // le poursuivant sur sa route, sans relais : il lui tourne le dos (PROTÉGER, TENIR), il ne patine pas dedans
+  if (pression < COIN.pres && adv.some(o => hyp(o.x - s.x, o.y - s.y) < COIN.pres && (o.x - s.x) * (pt.x - s.x) + (o.y - s.y) * (pt.y - s.y) > 0)) return null;
+  const e = vers(s, pt.x, pt.y, 0.5), k = pression < CYCLE.presse + 1 ? CYCLE.allure : 1;
+  memo.dirX = e.x; memo.dirY = e.y;
+  return { ...e, x: e.x * k, y: e.y * k };
+}
 const JEU_IA = { loin: 9, pres: 4, part: 0.5, duree: 0.35, travers: 0.8 };
 /*
  * L'AVANTAGE NUMÉRIQUE (le lot 6 ; mesuré, il ne valait rien : le club à cinq marquait 0,9 fois son rythme à forces
@@ -684,7 +733,8 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
       return { x: dx / d - dy / d * k, y: dy / d + dx / d * k };
     }
   }
-  if (peutLancer && !derriereLigne && (bonTir || dBut < LANCER_IA.pres || (pression < LANCER_IA.presse && dBut < LANCER_IA.presseLoin * loin && couloir && u(s.x) > BLEUE && !enCoin))) {
+  const aCycler = s.poste !== 'D' && !enAvantage && !enDesavantage && u(s.x) > BLEUE + 1;   // de la bande, pressé, il ne lance pas dans les jambes : il cycle
+  if (peutLancer && !derriereLigne && ((bonTir && !(aCycler && dBut > CYCLE.tir && lateral > CYCLE.entre)) || dBut < LANCER_IA.pres || (pression < LANCER_IA.presse && dBut < LANCER_IA.presseLoin * loin && couloir && u(s.x) > BLEUE && !enCoin && !(aCycler && lateral > CYCLE.entre)))) {
     const charge = chargeDuTir(dBut);
     return charger(memo, s, but, a, charge, etat);
   }
@@ -707,6 +757,8 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     memo.dirX = e.x; memo.dirY = e.y;
     return e;
   }
+  // LE CYCLE (`CYCLE`) : le chemin de l'enclave fermé, à forces égales ; avant le reste, qui fonçait.
+  if (!enAvantage && !enDesavantage) { const c = cycler(etat, s, memo, a, but, u, miens, adv, pression); if (c) return c; }
   // DERRIÈRE LE FILET : chercher une passe devant (l'enclave, le devant du filet) ou ressortir de l'autre côté.
   // (Pressé au coin, c'est le cycle et la protection d'en bas qui jouent.)
   const derriere = u(s.x) > LIGNE_BUT - 2.5 && (dBut > 4 || derriereLigne) && !(enCoin && pression < COIN.pres);
@@ -1184,13 +1236,17 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   } else {
     // LE GIVE-AND-GO : le joueur qui vient de passer fonce au filet 1,5 s.
     const vientDePasser = enZone && s.poste !== 'D' && memo.dernierePossession && etat.t - memo.dernierePossession < 1.5 && etat.t - memo.dernierePossession > 0.05;
-    if (vientDePasser) {
+    const C = enZone && miens.length === adv.length && porteur.poste !== 'D' ? cycleDe(etat, porteur, a) : null;
+    // LE CYCLE : le relais d'abord (l'avant le plus près qui ne vient pas de la donner), l'autre au filet.
+    const ouRelais = C && relaisDuCycle(C, porteur, a);
+    const relais = ouRelais ? F.filter(m => m !== porteur && !(m.memo && m.memo.banc)).map(m => ({ m, d: hyp(m.x - ouRelais.x, m.y - ouRelais.y) + (m.memo && etat.t - m.memo.dernierePossession < 1.5 ? 8 : 0) })).sort((p, q) => p.d - q.d)[0]?.m : null;
+    if (vientDePasser && relais !== s) {
       cible = { x: but.x - a * 3, y: clamp(s.y * 0.3, -3, 3) };
     } else {
       // LA FORMATION : le porteur tient le poste le plus près de lui ; en zone, l'avant le plus près de la ligne du tir
       // prend l'écran (et le poste du filet avec) ; les autres se partagent le reste.
-      const E = !enZone ? null : u(porteur.x) <= LIGNE_BUT - 3 ? posteEcran(etat, s.equipe, a, R) : { x: but.x - a * ECRAN_D.distance, y: -Math.sign(porteur.y || 1) * ECRAN_D.prof };
-      const auFiletF = E ? miens.filter(m => m !== porteur && m.poste !== 'D' && !(m.memo && m.memo.banc)).sort((p, q) => hyp(p.x - E.x, p.y - E.y) - hyp(q.x - E.x, q.y - E.y))[0] : null;
+      const E = !enZone ? null : C ? { x: but.x - a * CYCLE.troisieme, y: -C.cote } : u(porteur.x) <= LIGNE_BUT - 3 ? posteEcran(etat, s.equipe, a, R) : { x: but.x - a * ECRAN_D.distance, y: -Math.sign(porteur.y || 1) * ECRAN_D.prof };
+      const auFiletF = E ? miens.filter(m => m !== porteur && m !== relais && m.poste !== 'D' && !(m.memo && m.memo.banc)).sort((p, q) => hyp(p.x - E.x, p.y - E.y) - hyp(q.x - E.x, q.y - E.y))[0] : null;
       // LE LANCÉ : tant que la rondelle n'est pas chez eux, l'ailier le plus haut part en avance à leur bleue, de son
       // côté, pour offrir la passe devant le porteur (il tient le poste le plus près de là, les autres se partagent le reste).
       const coteDe = m => { const r = (m.memo && m.memo.role) || m.poste; return r === 'AG' ? -1 : r === 'AD' ? 1 : 0; };
@@ -1199,9 +1255,9 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
       // L'ENCLAVE (le soutien) : le porteur dans leur zone, un deuxième avant (le plus près, hors de l'écran) va s'y offrir, du
       // côté opposé au porteur ; la revue au doigt : 0,3 passe reçue dans l'enclave par match pour ton club, 2,2 pour l'IA
       const enclaveP = enZone && u(porteur.x) > BLEUE + SOUTIEN.porteur ? { x: but.x - a * (hyp(but.x - porteur.x, porteur.y) < SOUTIEN.pres ? SOUTIEN.poteau : SOUTIEN.enclave), y: -Math.sign(porteur.y || 1) * SOUTIEN.large } : null;
-      const ouHaut = enZone ? enHaut(porteur, a) : null;
+      const ouHaut = ouRelais || (enZone ? enHaut(porteur, a) : null);
       // un avant d'abord (les défenseurs restent du bon côté, `duBonCote` : ils n'y descendent pas), avant le poste de l'enclave
-      const decroche = ouHaut ? miens.filter(m => m !== porteur && m !== auFiletF && !(m.memo && m.memo.banc)).sort((p, q) => (p.poste === 'D') - (q.poste === 'D') || hyp(p.x - ouHaut.x, p.y - ouHaut.y) - hyp(q.x - ouHaut.x, q.y - ouHaut.y))[0] : null;
+      const decroche = relais || (ouHaut ? miens.filter(m => m !== porteur && m !== auFiletF && !(m.memo && m.memo.banc)).sort((p, q) => (p.poste === 'D') - (q.poste === 'D') || hyp(p.x - ouHaut.x, p.y - ouHaut.y) - hyp(q.x - ouHaut.x, q.y - ouHaut.y))[0] : null);
       const auSlot = enclaveP ? miens.filter(m => m !== porteur && m !== auFiletF && m !== decroche && m.poste !== 'D' && !(m.memo && m.memo.banc)).sort((p, q) => hyp(p.x - enclaveP.x, p.y - enclaveP.y) - hyp(q.x - enclaveP.x, q.y - enclaveP.y))[0] : null;
       const tous = formationDe(s, a, 'attaque', porteur, [[porteur, porteur], [auFiletF, E], [lance, ouLance], [auSlot, enclaveP], [decroche, ouHaut]], miens);
       cible = lance === s ? ouLance : tous[s.id] || { x: s.x, y: s.y };
