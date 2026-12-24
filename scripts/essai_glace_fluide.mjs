@@ -50,8 +50,10 @@ for (const { ralenti, lisse } of ESSAIS) {
     CanvasRenderingContext2D.prototype.drawImage = function (...a) {
       const im = M.courante;
       if (im && this.canvas.isConnected) {
-        const [src] = a, x = a.length >= 9 ? a[5] : a[1], y = a.length >= 9 ? a[6] : a[2], w = a.length >= 9 ? a[7] : a.length >= 5 ? a[3] : src.width;
-        const h = a.length >= 9 ? a[8] : a.length >= 5 ? a[4] : src.height;
+        // en Pixels, un patineur aux épaules décalées se pose en trois bandes de la même image (`EPAULES`) : chacune dit le corps ENTIER,
+        // sinon la chaîne sautait du corps à une bande et comptait 15 px de saccade que personne ne voit (24 déc. 2026, au rythme Posé)
+        const [src] = a, x = a.length >= 9 ? a[5] : a[1], bande = a.length >= 9 && src.width <= 600 && a[3] === src.width, y = bande ? a[6] - a[2] * a[8] / a[4] : a.length >= 9 ? a[6] : a[2], w = a.length >= 9 ? a[7] : a.length >= 5 ? a[3] : src.width;
+        const h = bande ? src.height * a[8] / a[4] : a.length >= 9 ? a[8] : a.length >= 5 ? a[4] : src.height;
         // en pixels de l'appareil, pour tous : la glace, son coin ; un sprite, son centre, par la transformation entière (le patineur
         // penché tourne autour de ses patins depuis les lots « le mouvement d'abord » : son coin, lu à l'échelle seule, sautait de 300 px)
         const T = this.getTransform(), cx = src.width > 600 ? x : x + w / 2, cy = src.width > 600 ? y : y + h / 2;
