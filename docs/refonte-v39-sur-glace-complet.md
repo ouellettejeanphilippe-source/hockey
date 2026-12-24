@@ -248,7 +248,7 @@ Sources : l'audit des modes du 19 déc. 2026 (hors git, il cite les manuels de N
 |---|---|---|
 | La foule qui monte | tous | ✅ cinq couches |
 | L'orgue | NHL 94 | ✅ |
-| L'annonceur | NHL 94 (sur CD) ; EA ; NHL Hitz | ⬜ la règle : tout synthétisé, jamais un échantillon. Une voix de synthèse du navigateur (`speechSynthesis`) le reste : question 11 |
+| L'annonceur | NHL 94 (sur CD) ; EA ; NHL Hitz | ⬜ la règle d'alors : tout synthétisé, jamais un échantillon (depuis le 24 déc. 2026, un enregistrement CC0 est permis). Une voix de synthèse du navigateur (`speechSynthesis`) le reste : question 11 |
 | La glace qui s'use | EA (non vérifié) | ⬜ une ligne de frottement (`M.reste`) et des traces de lames |
 | Les chandails d'époque | EA (non vérifié) | ✅ les couleurs de la saison du club (4.57.0) |
 | Les arénas | EA (non vérifié) | 🟡 une aréna, les gradins aux couleurs des locaux |
@@ -371,5 +371,5 @@ Chacune se suffit, avec le chiffre dont elle dépend. L'option recommandée vien
 8. **Les passes** : 93 % réussies, environ 73 % à la LNH. Le 17 déc., tu as demandé la passe plus sûre. **A.** 80 % : les coupes et la réception qui saute selon la cote Jeu. **B.** 75 %, presque la LNH. **C.** Laisser.
 9. **Les modes.** La règle d'aujourd'hui : exhibition seulement, jusqu'à ce que tu les redemandes. Est-ce que *fully featured* les redemande ? **A.** Oui, dans l'ordre : les tirs de barrage, l'entraînement guidé, la série 4 de 7, puis les séries et une saison courte. **B.** Seulement la série 4 de 7 et les tirs de barrage. **C.** Toujours l'exhibition.
 10. **Le look moins arcade.** **A.** Garder le pixel art ; calmer ou retirer le flash blanc du but, la secousse, la lumière rouge, la police d'arcade, la flèche orange et le gros halo, un à un sur captures. **B.** Aller vers un rendu plus « télé » avec l'agent des animations. **C.** Laisser.
-11. **L'annonceur.** La règle : tout est synthétisé, jamais un échantillon. La voix de synthèse du navigateur l'est, mais elle sonne comme un GPS. **A.** Non. **B.** Un essai, en option, pour les buts et les punitions seulement.
+11. **L'annonceur.** La règle d'alors : tout est synthétisé, jamais un échantillon (depuis le 24 déc. 2026, un enregistrement CC0 est permis). La voix de synthèse du navigateur l'est, mais elle sonne comme un GPS. **A.** Non. **B.** Un essai, en option, pour les buts et les punitions seulement.
 12. **La reprise.** **A.** À la demande dans la pause (rembobiner, ralentir, changer de caméra), plus les faits saillants à l'entracte et à la fin. **B.** Seulement les faits saillants. **C.** Laisser la reprise automatique du but.

@@ -1,10 +1,36 @@
-import sys; sys.path.insert(0,'/tmp/son')
-from lire import *
-import os,json,subprocess
-S='/tmp/son/src/'; OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True)
-WM=S+'x_100-CC0-wood-metal-SFX/'; SF=S+'x_100-CC0-SFX_0/'; D=S+'x_ding_-_starninjas/'
-import glob
-def tr(p): return (glob.glob(p,recursive=True) or [None])[0]
+"""
+Monte la banque de sons de Sur glace (sons/*.mp3, js/sons-banque.js) à partir d'enregistrements CC0 (sons/SOURCES.txt).
+
+    python3 scripts/sons_glace.py <dossier des sources>     (ffmpeg et numpy ; le dossier se remplit au premier passage)
+
+Chaque coup est coupé à son attaque et mis au même niveau au-dessus de 300 Hz (ce qu'un téléphone rend). Chaque foule est
+redressée vers un même spectre, celui d'une foule qui crie de loin, et sa boucle se referme en fondu. À la fin, la table
+`PLANCHE` à recopier dans js/sons-banque.js.
+"""
+import glob, json, os, subprocess, sys, urllib.request, zipfile
+import numpy as np
+
+SR = 48000
+S = sys.argv[1]
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sons')
+OGA = 'https://opengameart.org/sites/default/files/'
+SOURCES = [OGA + '100-CC0-wood-metal-SFX.zip', OGA + '100-CC0-SFX_0.zip', OGA + 'ding_-_starninjas.zip', OGA + 'crowd_shouting_0.ogg',
+           OGA + 'applause-clapping-church-crowd-immersive.wav', 'https://cdn.freesound.org/previews/328/328623_5649321-hq.mp3']
+os.makedirs(S, exist_ok=True)
+for u in SOURCES:
+    f = os.path.join(S, os.path.basename(u))
+    if not os.path.exists(f):
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'sons-glace/1.0'}), timeout=60) as r: donnees = r.read()
+        with open(f, 'wb') as g: g.write(donnees)
+    if f.endswith('.zip'): zipfile.ZipFile(f).extractall(f[:-4])
+
+def trouver(nom):
+    return sorted(glob.glob(os.path.join(S, '**', nom), recursive=True))[0]
+def lire(f, ch=1):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', str(ch), '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    a = np.frombuffer(r, np.float32)
+    return a if ch == 1 else a.reshape(-1, ch)
+
 COUPS={ # nom: (fichier, durée max s)
  'bois1':('wood_hit_01',.25),'bois2':('wood_hit_06',.2),'bois3':('wood_hit_03',.25),'bois4':('wood_hit_02',.25),
  'mat1':('wood_hit_07',.2),'mat2':('wood_hit_05',.2),'mat3':('wood_hammer_01',.25),
@@ -18,10 +44,10 @@ pos=.1; morceaux=[]; table={}
 def ajoute(n,a,fin=.03):
     global pos
     a=a.copy(); f=min(len(a),int(fin*SR)); a[-f:]*=np.linspace(1,0,f); a*=.9/np.abs(a).max(); F=np.fft.rfft(a); q=np.fft.rfftfreq(len(a),1/SR); h=np.fft.irfft(F*(q/300)**2/np.sqrt(1+(q/300)**4),len(a)); r=np.sqrt(np.convolve(h**2,np.ones(960)/960,'same').max()); k=.2/r
-    a=a*k if k<1 else np.tanh(a*k)*min(1,1); print(n,'gain',round(float(k),2))
+    a=a*k if k<1 else np.tanh(a*k)
     table[n]=[round(pos,3),round(len(a)/SR,3)]; morceaux.append((int(round(pos*SR)),a)); pos=round(pos+len(a)/SR+.12,3)
 for n,(f,d) in COUPS.items():
-    a=lire(tr(f'{S}x_*/**/{f}.ogg')); o=onset(a); ajoute(n,a[o:o+int(d*SR)])
+    a=lire(trouver(f + '.ogg')); o=onset(a); ajoute(n,a[o:o+int(d*SR)])
 b=np.zeros(int((pos+.1)*SR),np.float32)
 for i,a in morceaux: b[i:i+len(a)]+=a
 def ecrire(n,b,ch,k):
@@ -40,9 +66,9 @@ def redresse(a):
 def norm(a,r=.12):
     a=redresse(a)
     a=a-a.mean(0); a=a*r/np.sqrt(np.mean(a**2)); return np.tanh(a*1.0/.9)*.9
-stade=lire(S+'328623_5649321.mp3',2)
+stade=lire(trouver('328623_5649321-hq.mp3'),2)
 ecrire('foule-clameur',norm(boucle(stade[int(52.6*SR):int(68.6*SR)])),2,'96k')
 ecrire('foule-but',norm(stade[int(40*SR):int(47.1*SR)]),2,'96k')
-m=lire(S+'crowd_shouting_0.ogg',2); print('murmure',len(m)/SR); ecrire('foule-murmure',norm(boucle(m[int(1*SR):int(20*SR)])),2,'80k')
-c=lire(S+'applause-clapping-church-crowd-immersive.wav',2); ecrire('foule-mains',norm(c[int(6*SR):int(13*SR)]),2,'80k')
-json.dump(table,open('/tmp/son/table.json','w')); print(json.dumps(table))
+m=lire(trouver('crowd_shouting_0.ogg'),2); ecrire('foule-murmure',norm(boucle(m[int(1*SR):int(20*SR)])),2,'80k')
+c=lire(trouver('applause-clapping-church-crowd-immersive.wav'),2); ecrire('foule-mains',norm(c[int(6*SR):int(13*SR)]),2,'80k')
+print('PLANCHE de js/sons-banque.js :', json.dumps(table))
