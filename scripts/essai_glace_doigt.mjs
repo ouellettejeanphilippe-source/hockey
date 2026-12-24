@@ -41,7 +41,9 @@ const ESSAIS = Number(process.env.ESSAIS || 4);
 const REFUS = JSON.stringify([30, 50, 30]), TIR = '40';   // les motifs de la vibration du refus et du tir (js/sur-glace.js `HAPTIQUE`)
 
 const b = await chromium.launch();
-const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+// l'état du match, tendu au juge (`poserLaRondelle`) : une ligne ajoutée au module servi, le jeu publié n'en sait rien
+await ctx.route('**/js/sur-glace.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nglobalThis.__sg = () => etat;` }); });
 await ctx.addInitScript(() => {
   // Le vibreur du téléphone, écouté : chaque motif demandé s'inscrit.
   window.__vib = [];
@@ -110,11 +112,31 @@ async function lireEtat() {
 const reprendre = () => clic('.sg-pause [data-pause="reprendre"]');
 /* En jeu, rondelle sur aucune lame à toi si `sansRondelle` : on laisse le match aller jusque-là. */
 // `tours` : 90, 33 s de jeu ; 240 pour la rondelle sur ta lame, que l'autre club peut garder plus longtemps que ça (24 déc. 2026, au CI : 0 et 1 essai sur 4)
+/*
+ * LA RONDELLE POSÉE SUR TA LAME (24 déc. 2026). Ton joueur attend sans patiner pendant que l'IA joue : l'autre club, ou un
+ * coéquipier, la gardait parfois plus de 88 s de jeu, et l'essai se jugeait sur rien (0 sur 0 au CI, PR 736). Après `ATTENTE`
+ * lectures, le juge la pose devant ton joueur, libre et à sa vitesse, une lecture sur trois ; c'est le moteur qui la lui donne,
+ * comme n'importe quelle rondelle. Ce qu'on juge est le toucher, pas la façon dont la rondelle est venue.
+ */
+const ATTENTE = 20;
+let posees = 0;
+async function poserLaRondelle() {
+  posees += await p.evaluate(async () => {
+    const { lame } = await import('/js/physique.js'), e = globalThis.__sg(), R = e.rondelle, s = e.patineurs.find(q => q.id === e.controles[e.humains[0]]);
+    if (!s || !s.surGlace || (R.porteur && !e.patineurs.some(q => q.id === R.porteur))) return 0;   // le gardien la tient : on attend
+    const l = lame(s), porteur = e.patineurs.find(q => q.id === R.porteur);
+    if (porteur) porteur.lachee = 0.4;
+    Object.assign(R, { porteur: null, passeDe: null, passeVers: null, x: l.x, y: l.y, z: 0, vx: s.vx, vy: s.vy, vz: 0 });
+    s.lachee = 0;
+    return 1;
+  });
+}
 const maLame = s => s.monPorteur && s.porteur === s.ctl && s.libre;   // la rondelle sur la lame de celui que tu diriges
 async function enJeu(cond = () => true, tours = cond === maLame ? 240 : 90) {
   for (let k = 0; k < tours; k++) {   // la situation voulue peut tarder (un joueur au sol, un élan qui repose, la rondelle chez eux longtemps)
     const s = await lireEtat();
     if (s.jeu && cond(s)) return s;
+    if (cond === maLame && s.jeu && s.libre && !s.monPorteur && k >= ATTENTE && k % 3 === 0) await poserLaRondelle();
     await reprendre();
     // la rondelle sur ta lame et il faut les mains libres : une passe (le bouton, ou le doigt levé à une main), tenue 80 ms
     if (s.jeu && s.monPorteur && s.porteur === s.ctl) { if (await p.$('.sg-doigt:not([hidden]) [data-doigt="passe"]')) { const r = await rond('passe'); await toucher(3, r.x, r.y, 80); } else await toucher(3, 200, 520, 80); }
@@ -279,6 +301,7 @@ if (DOSSIER) { await gauche(); await poser(2, DROITE.x, DROITE.y); await glisser
 
 informer('Les ratés pendant une passe en route vers toi (à part, pas jugés)', enVol.length ? enVol.join(' | ') : 'aucun');
 informer('Les essais refaits : la rondelle perdue avant le geste', perdues.length ? perdues.join(' | ') : 'aucun');
+informer('La rondelle posée sur ta lame par le juge, après une longue attente', `${posees} fois`);
 informer('Les essais refaits : le jeu t\'a changé de joueur entre la lecture et le geste', changes.length ? changes.join(' | ') : 'aucun');
 informer('Les gestes lus comme le coup de patin (la rondelle dans tes patins)', patins.length ? patins.join(' | ') : 'aucun');
 informer('Les essais', bilan.map(x => `${x.nom.replace(/^(Aux boutons|À une main|À deux doigts), /, '')} ${x.ok}/${x.faits}`).join(' · '));

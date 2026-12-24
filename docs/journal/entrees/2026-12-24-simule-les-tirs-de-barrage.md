@@ -1,4 +1,4 @@
-# Simulé : les tirs de barrage se disent (4.378.0)
+# Simulé : les tirs de barrage se disent (4.381.0)
 
 **Trouvé en réparant `essai_exhibition`.** Un match réglé aux tirs de barrage s'affichait « Final en prolongation », la liste comptait un but de moins que le pointage, et la fiche du gardien battu lui retirait un arrêt. Le moteur est juste (le but de plus n'a pas de marqueur, comme à la LNH) ; c'est l'écran qui ne le disait pas.
 
