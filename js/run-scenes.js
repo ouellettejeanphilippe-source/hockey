@@ -126,7 +126,8 @@ const tableau = (cols, tete, lignes, cls = '') => `<div class="rn-tab${cls ? ` $
 const ligne = (cellules, { cls = '', a = '', v = '', pressee = null } = {}) => (a ? `<button type="button" class="rn-l${cls ? ` ${cls}` : ''}" data-a="${a}" data-v="${esc(v)}"${pressee == null ? '' : ` aria-pressed="${pressee}"`}>` : `<div class="rn-l${cls ? ` ${cls}` : ''}">`) + cellules.map(x => `<span>${x}</span>`).join('') + (a ? '</button>' : '</div>');
 
 /* ---------- l'attente, le départ ---------- */
-export const sceneAttente = mot => `<main class="rn-milieu rn-attente"><i></i><span>${esc(mot)}</span></main>`;
+/* Ton écusson, un mot, une jauge : `fait` (0 à 1) quand on sait où on en est, sinon un trait qui court. */
+export const sceneAttente = (mot, fait = null) => `<main class="rn-milieu rn-attente" role="status">${logo('YOU', 72)}<span>${esc(mot)}</span><div class="rn-jauge${fait == null ? ' rn-court' : ''}" style="--fait:${fait ?? 1}"><i></i></div></main>`;
 /* Sans réseau, une saison qui ne vient pas (js/run-jeu.js `charger`) : le mot, et deux portes ; le réseau revenu, ça repart seul. */
 export const sceneHorsReseau = () => `<main class="rn-milieu rn-attente rn-hors-reseau" role="alert"><span>Pas de réseau : des saisons manquent pour ouvrir les vestiaires.</span><small class="rn-gris">Ça repart seul quand le réseau revient.</small></main>${bas(bt('Menu', 'quitter'), bt('Réessayer', 'reessayer', { cls: 'go' }))}`;
 /* La carte d'un entraîneur (`x` : sa philosophie, son rang, son nom, son club et sa saison) : au loto du départ, à l'Album. */
