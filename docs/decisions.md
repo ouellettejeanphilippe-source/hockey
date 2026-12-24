@@ -6112,3 +6112,19 @@ JP : *Faut vraiment améliorer le son*. **Le constat** : chaque son était synth
 **Essayé et écarté** : un sifflet enregistré, d'une demi-seconde ; tenu en boucle, il faisait « wo-wo-wo ». Le sifflet, la sirène, l'orgue et le frein restent synthétisés. **Mesuré** (la même séquence, au-dessus de 300 Hz) : la foule au calme passe de -57 à -44 dB, les coups ressortent de 14 à 27 dB au-dessus ; un frappé en pleine clameur, de 16. **Pas vérifié** : à l'oreille sur un vrai téléphone.
 
 **Plus de sons, plus variés** (JP, le même jour : *Tu peux sûrement faire plus de sons, plus variées et de qualité*). La planche passe de 18 à 73 prises en quatorze groupes ; les deux dernières jouées d'un groupe ne ressortent pas. La force change les couches : un frôlement de bande, un coup, puis la bande qui tonne et la baie qui tremble ; un petit choc, ou un gros qui couche l'autre sur la glace. Les moments muets ont leur son : la mise en échec voulue mais douce, la feinte, l'élan, le plongeon, la porte du banc, la rondelle dans le filet, la mitaine (à part de la jambière), la fin de période (une corne, plus la sirène d'un but). La foule : un partisan entre les jeux (une cloche, un sifflet, des mains), une montée quand les locaux entrent en zone, une poignée de partisans au but des visiteurs, deux cadences de mains. La planche et les six foules pèsent 1,1 Mo, dans la coquille.
+
+## Sur glace : la qualité à l'écran (24 déc. 2026)
+
+JP : *je veux que ça feel plus qualité à tous les niveaux, on peut clairement faire mieux*. Joué au format téléphone, image par image ; ce qui faisait « pas fini », dans l'ordre : une glace également blanche ; un trou noir sous les gradins de près ; ton joueur qui sortait par le haut sans la rondelle ; ton nom écrit deux fois ; une secousse d'écran sans direction ; un radar en rectangle gris ; un bagarreur qui frappait dans le vide.
+
+L'usure de la glace a d'abord été une couche copiée à chaque image : 338 à 482 ms de fil principal par seconde sans carte graphique. Les traits vont maintenant droit sur la glace déjà mise à l'échelle : 320. Le bagarreur : une punition appelée avant les gants l'envoyait au cachot, et il s'y battait ; il revient sur la glace le temps du duel (js/physique.js `gants`).
+
+## Sur glace : le cycle (24 déc. 2026)
+
+JP : *je veux des vrais schémas de jeu genre cycling*. Mesuré avant : une présence en zone offensive durait 1,5 s (médiane), l'ordinateur tirait en entrant, et deux relais de suite sur la bande n'arrivaient qu'une fois aux trois à cinq matchs. Le cycle (`CYCLE`, js/glace-ia.js) garde la rondelle le long de la bande quand le chemin de l'enclave est fermé ; il ne tire plus de la bande dans les jambes.
+
+Avant et après, IA contre IA, 44 matchs, mêmes graines : 2,4 à 4,1 relais par match sur la bande, 1,4 à 2,3 présences de plus de cinq secondes, 61 à 70 % des tirs de l'enclave, 63 à 55 tirs et 5,3 à 4,7 buts par match, échappées inchangées. Écarté sans gain : relayer plus tôt, patiner plus vite pressé, faire demi-tour devant le poursuivant. Le relais collé à la bande était masqué par celui qui suit le porteur (0,48 montée sur 1) ; à 3,5 m de la bande, 0,70.
+
+## Sur glace : l'avantage numérique en 1-3-1 (24 déc. 2026)
+
+Le deuxième schéma de jeu. Avant, chacun avait un poste fixe quel que soit le porteur, et le porteur lançait en entrant : 1,7 passe en zone par punition de 24 s. Maintenant chacun prend le poste le plus près (`posteDuTour`, le même partage que la formation), la rondelle fait le tour (`faireLeTour`), et seul part le bon tir, le tir sur réception ou celui de la pointe à travers l'écran (`AVANTAGE.part` 0,5 à 0,25). IA contre IA, 168 punitions : 1,7 à 2,0 passes en zone, 3,3 à 3,1 tirs, 29 à 30 % de réussite (dans le bruit) : c'est l'allure du jeu qui change, pas sa force.

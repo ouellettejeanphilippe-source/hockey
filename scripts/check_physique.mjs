@@ -2030,12 +2030,12 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
 {
   // LA BAGARRE : un gros coup (plus de BAGARRE.gros fois le seuil de chute) entre deux durs à cuire (Robustesse 18, trois
   // minutes de punition par match), toi qui martèles A huit fois par seconde ; ou deux joueurs ordinaires.
-  const gros = (graine, dur, appuis) => {
+  const gros = (graine, dur, appuis, dos = false) => {
     const e = enScene(graine, 'A', 18);
     const victime = surGlace(e, 'A').find(s => s.poste === 'D'), frappeur = surGlace(e, 'B').find(s => s.poste === 'D');
     for (const s of [victime, frappeur]) s.p = { ...s.p, robuste: dur ? 0.9 : 0.5, pim: dur ? 3 : 0.5 };
     e.controles.A = victime.id;
-    Object.assign(victime, { x: 0, y: W / 2 - 1.2, cap: Math.PI, vx: 0, vy: 0 });   // de face : par-derrière, c'est deux minutes de plus
+    Object.assign(victime, { x: 0, y: W / 2 - 1.2, cap: dos ? 0 : Math.PI, vx: 0, vy: 0 });   // de face : par-derrière, c'est deux minutes de plus
     Object.assign(frappeur, { x: -1.3, y: W / 2 - 1.2, cap: 0, vx: 10, vy: 0, masse: 110 });
     // la victime porte la rondelle : la mise en échec est permise (sans elle, deux minutes de plus au frappeur)
     const lmV = lame(victime); Object.assign(e.rondelle, { x: lmV.x, y: lmV.y, vx: 0, vy: 0, porteur: victime.id });
@@ -2044,11 +2044,15 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     const ev = [...avancer(e, { ...im, [frappeur.id]: { x: 1, y: 0, echec: true } }, DT), ...jouer(e, { ...im, [frappeur.id]: { x: 1, y: 0 } }, 0.2)];
     const g = ev.find(x => x.type === 'gants');
     if (!g) return { g, ev, e, poids: Math.max(0, ...ev.filter(x => x.type === 'echec').map(x => x.poids || 0)) };
-    let k = 0;
-    for (let t = 0; t < BAGARRE.duree + 0.5; t += DT, k++) ev.push(...avancer(e, { [victime.id]: { x: 0, y: 0, passe: appuis && k % 8 === 0 } }, DT));
+    let k = 0, dehors = 0;
+    for (let t = 0; t < BAGARRE.duree + 0.5; t += DT, k++) { if (e.match.bagarre && !(victime.surGlace && frappeur.surGlace)) dehors++; ev.push(...avancer(e, { [victime.id]: { x: 0, y: 0, passe: appuis && k % 8 === 0 } }, DT)); }
     ev.push(...jouer(e, {}, MATCH.pauses.bagarre + 0.5));
-    return { g, ev, e, victime, frappeur, fin: ev.find(x => x.type === 'bagarre') };
+    return { g, ev, e, dehors, victime, frappeur, fin: ev.find(x => x.type === 'bagarre') };
   };
+  {   // le puni se bat aussi (24 déc. 2026) : déjà au cachot, il n'était pas sur la glace, et l'autre frappait dans le vide
+    const dos = Array.from({ length: 12 }, (_, i) => gros(`bagarre-dos-${i}`, true, false, true)).filter(o => o.g && o.ev.some(x => x.type === 'punition'));
+    exiger('… puni avant que les gants tombent, il est quand même sur la glace le temps du duel, puis au cachot', dos.length > 0 && dos.every(o => !o.dehors && !o.frappeur.surGlace), `${dos.length} bagarres d'un puni ; images à un seul : ${dos.map(o => o.dehors).join(', ')}`);
+  }
   const a = gros('bagarre', true, true), b = gros('bagarre-sans', true, false);
   exiger('la bagarre : un gros coup entre deux durs à cuire, les gants tombent et le jeu s\'arrête', !!a.g && !!a.fin, a.g ? `${a.fin ? 'le duel est allé au bout' : 'le duel ne finit pas'}` : `pas de bagarre (le coup : ${a.poids} kg·m/s)`);
   if (a.fin && b.fin) {
