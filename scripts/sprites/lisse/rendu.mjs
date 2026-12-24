@@ -5,9 +5,9 @@
  *   node scripts/sprites/lisse/rendu.mjs                  écrit data/glace-lisse.bin (quelques minutes)
  *   node scripts/sprites/lisse/rendu.mjs foulee voir.png  dessine une planche de contrôle, une rangée par vue
  */
-import fs from 'node:fs'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
-import { modele, alertes, dot, norm } from './modele.mjs'; import { GESTES, CAPS, SEIZE } from './gestes.mjs'; import { png } from './images.mjs';
-import { MATIERES, INDICES, VUES, VUES16, paletteLisse } from '../../../js/glace-lisse.js';
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url'; import os from 'node:os'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { modele, alertes, dot, norm } from './modele.mjs'; import { gardien, arbitre, OFFICIELS } from './officiels.mjs'; import { GESTES, CAPS, SEIZE } from './gestes.mjs'; import { png } from './images.mjs';
+import { MATIERES, INDICES, VUES, VUES16, paletteLisse, paletteDuGardien, PALETTE_ARBITRE } from '../../../js/glace-lisse.js';
 const BORD = 40, T = 320 + 2 * BORD, SS = 1, ECH = 87, ANCRE = [160 + BORD, 200 + BORD], PLONGEE = 0.72;   // px par m ; les patins ; l'élévation de la caméra (rad)
 const N = T * SS, SE = Math.sin(PLONGEE), CE = Math.cos(PLONGEE), D = [0, CE, -SE], U = [0, SE, CE], LUM = norm([-0.55, -0.42, 0.8]);
 const DEHORS = 3.6 * SS / 2, DEDANS = 2.2 * SS / 2;   // demi-largeurs
@@ -16,7 +16,7 @@ const { encre: I_ENCRE, fonce: I_FONCE, traine: TR } = INDICES;
 const ROUGE = new Set(['chandail', 'epaule', 'ecusson', 'bas', 'blanc', 'lisere', 'bas:loin', 'blanc:loin', 'lisere:loin'].map(n => IM.get(n)));
 /* Rend le corps (indices de matière), ce qui passe devant le bâton quand il est libre, et les deux gants, en px de la case. */
 function rendre(P, cap, nom) {
-  const cf = Math.cos(cap), sf = Math.sin(cap), M = modele(P, nom, cf > 0.3 ? 0 : cf < -0.3 ? 1 : -1);   // cap : 0 = E, π/2 = N
+  const cf = Math.cos(cap), sf = Math.sin(cap), M = (P.gardien ? gardien : P.arbitre ? arbitre : modele)(P, nom, cf > 0.3 ? 0 : cf < -0.3 ? 1 : -1);   // cap : 0 = E, π/2 = N
   const rx = [sf, -cf, 0], fw = [cf, sf, 0];   // la droite et l'avant du corps, dans le monde
   const loc = v => [v[0] * rx[0] + v[1] * rx[1], v[0] * fw[0] + v[1] * fw[1], v[2]];
   const d = loc(D), u = loc(U), r = loc([1, 0, 0]), lum = loc(LUM), PAS = 1 / (ECH * SS);
@@ -71,7 +71,7 @@ function rendre(P, cap, nom) {
   const c0 = couche(M.V), corps = c0.S, baton = couche(M.VB).S, devant = new Uint8Array(N * N);
   /* ce qui passe DEVANT le bâton : les pixels du corps plus proches de la caméra que l'axe du manche, dans une bande large, pour
      que la couche serve encore quand le jeu tourne un peu le bâton */
-  const prof = p => dot(p, d) + 3, seg = [[M.pom, M.plie || M.talon], ...(M.plie ? [[M.plie, M.talon]] : []), [M.talon, M.fin]].map(([a, b]) => [ecran(a), ecran(b), prof(a), prof(b)]), BANDE = 34 * SS;
+  const prof = p => dot(p, d) + 3, seg = (M.pom ? [[M.pom, M.plie || M.talon], ...(M.plie ? [[M.plie, M.talon]] : []), [M.talon, M.fin]] : []).map(([a, b]) => [ecran(a), ecran(b), prof(a), prof(b)]), BANDE = 34 * SS;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i; if (!corps[k]) continue; let m = BANDE, z = 0;
     for (const [a, b, za, zb] of seg) { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((i - a[0]) * x + (j - a[1]) * y) / (x * x + y * y || 1))), e = Math.hypot(i - a[0] - x * t, j - a[1] - y * t); if (e < m) { m = e; z = za + (zb - za) * t; } }
@@ -89,7 +89,7 @@ function rendre(P, cap, nom) {
   if (bord) alertes.push(`${nom} touche le bord`);
   const px = p => ecran(p).map(v => Math.round(v / SS * 10) / 10);
   if (!P.libre) for (let k = 0; k < N * N; k++) if (baton[k] && !devant[k]) corps[k] = baton[k];   // le bâton cuit dans le dessin ; libre, le jeu le trace jusqu'à la lame du moteur
-  return { corps, devant: P.libre ? devant : null, haut: px(M.g0), bas: px(M.g1) };
+  return { corps, devant: P.libre ? devant : null, haut: M.g0 && px(M.g0), bas: M.g1 && px(M.g1) };
 }
 
 /* L'image rognée : [x, y, largeur, hauteur, gant du haut, gant du bas] ; le bit 7 d'un pixel dit « devant le bâton ». */
@@ -108,15 +108,25 @@ function plages(px) {
   return [Buffer.from(v), Buffer.from(n)];
 }
 const dessin = (P, v, nom) => rogner(rendre(P, CAPS[v] + (P.tourne || 0), nom + '-' + v));   // `tourne` : par terre, il est couché de travers
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/* Partagé entre les cœurs, un de moins que la machine n'en a : une image sur `n` à chacun. */
+const A_FAIRE = Object.entries({ ...GESTES, ...OFFICIELS }).flatMap(([nom, pose]) => (SEIZE.test(nom) ? VUES16 : VUES).map(v => [nom, v, pose]));
+if (!isMainThread && workerData?.lisse) {
+  const { k, n, motif } = workerData, re = new RegExp(motif);
+  A_FAIRE.filter(([nom]) => re.test(nom)).forEach(([nom, v, pose], i) => { if (i % n === k) parentPort.postMessage([i, dessin(pose(v), v, nom)]); });
+  parentPort.postMessage([-1, [...new Set(alertes)]]);
+}
+if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const [motif, voir] = process.argv.slice(2), re = new RegExp(motif || '.'), images = {}, valeurs = [], longueurs = [], rangs = VUES16.map(() => []);
-  for (const [nom, pose] of Object.entries(GESTES)) for (const v of SEIZE.test(nom) ? VUES16 : VUES) {
-    if (!re.test(nom)) continue;
-    const i = dessin(pose(v), v, nom), [a, n] = plages(i.px); images[nom + '-' + v] = [a.length, ...i.t]; valeurs.push(a); longueurs.push(n); rangs[VUES16.indexOf(v)].push(i);
+  const n = Math.max(1, os.cpus().length - 1), faites = [];
+  await Promise.all(Array.from({ length: n }, (_, k) => new Promise((ok, non) => {
+    new Worker(new URL(import.meta.url), { workerData: { lisse: true, k, n, motif: motif || '.' } }).on('message', ([i, r]) => { if (i < 0) alertes.push(...r); else faites[i] = r; }).on('error', non).on('exit', ok);
+  })));
+  for (const [q, [nom, v]] of A_FAIRE.filter(([nom]) => re.test(nom)).entries()) {
+    const i = { ...faites[q], px: Buffer.from(faites[q].px) }, [a, n] = plages(i.px); images[nom + '-' + v] = [a.length, ...i.t]; valeurs.push(a); longueurs.push(n); rangs[VUES16.indexOf(v)].push(i);
   }
   console.log([...new Set(alertes)].join(' | ') || 'aucune alerte');
   if (voir) {
-    const L = 190, H = 190, w = rangs[0].length * L, h = rangs.filter(l => l.length).length * H, out = Buffer.alloc(w * h * 4, 255), P = paletteLisse({ bg: '#c8102e', epaule: '#ffffff', casque: '#c8102e', pantalon: '#1a2c66', seconde: '#192168' });
+    const L = 190, H = 190, w = rangs[0].length * L, h = rangs.filter(l => l.length).length * H, out = Buffer.alloc(w * h * 4, 255), club = { bg: '#c8102e', epaule: '#ffffff', casque: '#c8102e', pantalon: '#1a2c66', seconde: '#192168' }, P = /^\^?g\W?[A-Z]/.test(motif) ? paletteDuGardien(club) : /^\^?a\W?[A-Z]/.test(motif) ? PALETTE_ARBITRE : paletteLisse(club);
     for (let k = 0; k < w * h; k++) out.set([230, 238, 246, 255], k * 4);
     rangs.filter(l => l.length).forEach((l, r) => l.forEach((im, c) => { const [x0, y0, W, HH, ...g] = im.t; for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const v = im.px[y * W + x] & 127, X = c * L + x + x0 - 65, Y = r * H + y + y0 - 56; if (!v || X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = (Y * w + X) * 4, A = P[v * 4 + 3] / 255; for (let a = 0; a < 3; a++) out[q + a] = P[v * 4 + a] * A + out[q + a] * (1 - A); } }));
     fs.writeFileSync(voir, png(w, h, out));

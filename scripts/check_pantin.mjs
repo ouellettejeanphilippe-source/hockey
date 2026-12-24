@@ -47,6 +47,13 @@ FOULEES_GLACE.forEach((v, vue) => {
   }
 });
 
+/* ---------- les croisés d'une courbe ---------- */
+for (const [vue, sens] of [0, 1, 3, 4].flatMap(v => [[v, -1], [v, 1]])) {
+  const p = FOULEES_GLACE[vue].slice(0, 6).map(aPlat), droit = Array.from({ length: IMAGES }, (_, n) => imageDeFoulee(p, vue, n).join()), I = Array.from({ length: IMAGES }, (_, n) => imageDeFoulee(p, vue, n, sens));
+  const croisees = I.filter((r, n) => r.join() !== droit[n]);
+  exiger(`${VUES[vue]}, la courbe vers ${sens < 0 ? 'la gauche' : 'la droite'} : une jambe pousse, l'autre passe par-dessus`, croisees.length === 6 && new Set(croisees.map(x => x.join())).size === 6 && croisees.every(r => morceaux(r) <= Math.max(...p.map(morceaux)) + 1 && bas(r) >= Math.min(...p.map(bas)) && bas(r) <= Math.max(...p.map(bas))), `${croisees.length} images croisées, ${Math.max(...croisees.map(morceaux))} morceau`);
+}
+
 /* ---------- ceux qui attendent, le gardien ---------- */
 // ce que l'écran demande : le souffle et la tête pour tous ; les petits pas à la garde ; les jambières à moitié au papillon
 for (const [geste, vues, pas] of [['repos', 5, []], ['garde', 3, [-1, 1]], ['papillon', 3, [2]]]) for (let vue = 0; vue < vues; vue++) {

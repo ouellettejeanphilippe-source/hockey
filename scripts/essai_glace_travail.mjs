@@ -48,7 +48,7 @@ async function compter(couche, lisse) {
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
   await p.evaluate(({ couche, lisse }) => {
-    localStorage.setItem('cap82_glace', JSON.stringify({ lisse, camera: couche ? 'tele' : '94', periode: 120, deuxMinutes: true, difficulte: 'difficile', domicile: 'eux', A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' } }));
+    localStorage.setItem('cap82_glace', JSON.stringify({ lisse, lisseDOffice: true, camera: couche ? 'tele' : '94', periode: 120, deuxMinutes: true, difficulte: 'difficile', domicile: 'eux', A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' } }));
     document.querySelector('[data-menu="glace"]').click();
   }, { couche, lisse });
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });

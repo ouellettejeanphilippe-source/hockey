@@ -1,8 +1,8 @@
 /*
- * LE PATINEUR LISSE DE SUR GLACE (un essai ; JP, 22 déc. 2026 : « Le b est le mieux à date », « je préfère que ça jure et que
- * ça anime clair », « Essaie b »). Un dessin animé aux contours d'encre, à la place des planches en pixels, quand le réglage
+ * LE PATINEUR LISSE DE SUR GLACE (JP, 22 déc. 2026 : « Le b est le mieux à date », « je préfère que ça jure et que
+ * ça anime clair », « Essaie b » ; d'office depuis le 23 : « Lisse d'office, tout au complet »). Un dessin animé aux contours d'encre, à la place des planches en pixels, quand le réglage
  * « Dessin des joueurs » est à Lisse. Chargé seulement là ; rien que de l'image : il lit ce que le moteur écrit déjà
- * (`foulee`, `charge`, `auSol`, `anim`…) et n'y touche jamais. Le gardien et l'arbitre restent en pixels.
+ * (`foulee`, `charge`, `auSol`, `anim`…) et n'y touche jamais. Les gardiens et l'arbitre ont leurs planches et leur palette à eux.
  *
  * Les planches (data/glace-lisse.bin, écrites par scripts/sprites/lisse/rendu.mjs) ne portent que des numéros de matière, un
  * octet par pixel : un seul fichier pour tous les clubs, teint ici. Tout y est dessiné droitier, en huit vues (seize pour ce qui patine) ; un gaucher est
@@ -45,14 +45,22 @@ export function tenueLisse(club) {
   return { chandail: fond, bas: fond, blanc: bande, lisere: filet, epaule: !enBlanc && !sombre && loin(deux, BLANC) > 0.36 ? bande : fond, ecusson: bande, pantalon: culotte, casque: sombre ? deux : une, gant: sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon };
 }
 /* La palette d'un club : quatre octets par numéro. `club` : { bg, epaule, casque, pantalon, seconde, club, code }, en hexadécimal. */
-export function paletteLisse(club) {
+export const paletteLisse = club => paletteDe(tenueLisse(club));
+/* Le gardien (scripts/sprites/lisse/officiels.mjs) : les jambières, le masque et les gants blancs, bordés des couleurs du club. */
+const CUIR = '#f3efe4', GRILLE = '#39415c';
+export function paletteDuGardien(club) {
+  const t = tenueLisse(club), vif = [t.blanc, t.chandail, t.pantalon].find(c => loin(c, CUIR) > 0.3) || NUIT;
+  return paletteDe({ ...t, bas: CUIR, casque: CUIR, gant: CUIR, event: vif, visiere: GRILLE, blanc: vif });
+}
+/* L'arbitre : le blanc et le noir, le brassard orange, les mains nues. */
+export const PALETTE_ARBITRE = paletteDe({ chandail: '#f4f3ef', blanc: '#1d1f2b', epaule: '#1d1f2b', lisere: '#ee7a1d', pantalon: '#20222e', bas: '#20222e', casque: '#20222e', ecusson: '#1d1f2b', gant: '#f0bd95' });
+function paletteDe(eq) {
   const p = new Uint8ClampedArray(128 * 4), met = (i, c, a = 255) => p.set([...c, a], i * 4);
-  const eq = tenueLisse(club);
   MATIERES.forEach((m, i) => {
     const t = eq[m] ? tons(eq[m]) : COMMUNES[m].map(rvb);
     t.forEach((c, k) => { met(1 + i * 3 + k, c); met(1 + (i + MATIERES.length) * 3 + k, vers(c, [24, 24, 56], 0.44)); });   // la jambe du fond, enfoncée
   });
-  tons(eq.casque).forEach((c, k) => met(1 + MATIERES.indexOf('event') * 3 + k, vers(c, [16, 12, 44], 0.45)));   // les évents : l'ombre du casque (noirs sur un casque jaune, on lisait des yeux)
+  if (!eq.event) tons(eq.casque).forEach((c, k) => met(1 + MATIERES.indexOf('event') * 3 + k, vers(c, [16, 12, 44], 0.45)));   // les évents : l'ombre du casque (noirs sur un casque jaune, on lisait des yeux)
   met(INDICES.encre, rvb(ENCRE)); met(INDICES.fonce, vers(rvb(eq.chandail), [16, 12, 44], 0.62));
   met(INDICES.traine[0], [150, 182, 220], 130); met(INDICES.traine[1], [200, 220, 244], 190);
   return p;
@@ -83,7 +91,7 @@ const tour = x => ((x % 1) + 1) % 1;
 const PHASE = 0.56;   // la foulée des planches part à la glisse de la droite ; celle du moteur, à la poussée de la gauche
 const POSE_PASSIVE = 0.38;   // là, dans chaque demi-tour, les deux lames sont sur la glace : la foulée peut s'y arrêter
 const CADENCE = 1.3;   // les tours par seconde de la foulée qui se finit, quand il ne pousse plus
-const TOURS = { foulee: 24, depart: 8, virageD: 12, virageG: 12, miD: 8, miG: 8, recule: 16, revers: 8 };   // les images d'un tour de foulée
+const TOURS = { foulee: 24, depart: 8, virageD: 12, virageG: 12, miD: 8, miG: 8, recule: 16, revers: 12, porte: 12 };   // les images d'un tour de foulée
 const DEPART = [2.6, 3.4];   // m/s : les petits pas du départ sous le premier, la foulée au-dessus du second
 const LENT = { repos: 380, glisse: 260 };   // ms, chaque appui au repos et sur l'erre
 const memoire = new WeakMap();   // ce que le dessin retient d'un patineur : la phase montrée, sa direction (le moteur n'en sait rien)
@@ -107,11 +115,11 @@ const brouille = s => { let h = 7; for (const c of String(s.id)) h = (h * 31 + c
  * L'image d'un patineur : { nom, main }. `pose` est celle du dessin en pixels (`poseDe`), qui dit le geste ; les temps fins
  * se lisent de `s`. Un geste qu'on ne connaît pas prend le repos : jamais un trou.
  */
-export function imageLisse(s, pose, now, pleineCharge) {
+export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte = false) {
   const m = memo(s), a = s.anim || {}, main = (s.p && s.p.main) || s.cote || -1, v = Math.hypot(s.vx, s.vy);
   const geste = pose.replace(/\d+$/, ''), temps = Number(pose.replace(/\D/g, '')) || 0;
   const foulee = s.foulee ?? (temps - 0.5) / 8, depuis = t0 => (t0 ? now - t0 : (temps - 1) * 100);   // une reprise gardée sans ces temps : ceux de la pose
-  const envers = (s.lat ?? 0) * main < -0.1, coule = v > 1 && s.vx * Math.cos(s.cap) + s.vy * Math.sin(s.cap) < -0.3 * v;
+  const envers = lat * main < -0.1, devant = porte && lat * main < 0.12, coule = v > 1 && s.vx * Math.cos(s.cap) + s.vy * Math.sin(s.cap) < -0.3 * v;
   if (m.geste !== geste || now < m.gesteA) { m.geste = geste; m.gesteA = now; }
   const age = now - m.gesteA, lent = n => Math.floor(now / LENT[n] + brouille(s) * 0.37) % 4;
   /* Une image de la foulée ou de la courbe, à la phase `u` ; `net` : l'image déjà atteinte, jamais la prochaine. Entre les deux, à demi couché. */
@@ -123,6 +131,7 @@ export function imageLisse(s, pose, now, pleineCharge) {
     m.mi = '';
     if (sens) return phase('virage' + cote(sens, main), u, net);
     if (envers) return phase('revers', u, net);
+    if (devant) return phase('porte', u, net);
     if (geste === 'patin') m.depart = v < DEPART[m.depart ? 1 : 0];
     return phase(m.depart ? 'depart' : 'foulee', u, net);
   };
@@ -152,6 +161,7 @@ export function imageLisse(s, pose, now, pleineCharge) {
         const suite = u + Math.min(0.1, Math.max(0, now - m.t) / 1000) * CADENCE, but = Math.ceil((u - POSE_PASSIVE) * 2) / 2 + POSE_PASSIVE;
         if (suite < but) { m.u = tour(suite); m.t = now; return coule ? phase('recule', m.u, true) : enCourse('', m.u, true); }
       }
+      if (porte && !coule) return 'manie' + Math.max(0, Math.min(4, Math.round((lat * main + 0.5) * 4)));   // le maniement : les épaules et les mains suivent la rondelle
       return coule ? 'recule4' : envers ? 'glisseR0' : geste === 'glisse' || v > 0.5 ? 'glisse' + lent('glisse') : 'repos' + lent('repos');
     }
     if (geste === 'tir' || geste === 'frappe') { const g = geste === 'tir' ? 'poignet' : 'frappe'; return g + dansLeTemps(TEMPS[g], depuis(a.tir)); }
@@ -180,6 +190,26 @@ export function imageLisse(s, pose, now, pleineCharge) {
   })();
   return { nom, main };
 }
+/*
+ * L'image du gardien, d'après la pose de l'écran (`poseDuGardien`) ; `versSaDroite` : sa vitesse de côté, m/s. Les petits pas
+ * suivent le chemin fait, un temps tous les `PAS_GARDIEN` m.
+ */
+const PAS_GARDIEN = 0.16;
+export function imageDuGardien(Gd, pose, now, versSaDroite) {
+  const m = memo(Gd), geste = pose.replace(/\d+$/, ''), temps = Number(pose.replace(/\D/g, '')) || 1, dt = Math.min(100, Math.max(0, now - m.t));
+  m.t = now;
+  if (m.pose !== pose || now < m.poseA) { m.pose = pose; m.poseA = now; }
+  const age = now - m.poseA, souffle = Math.floor(now / 340 + (Gd.equipe === 'B' ? 1.6 : 0)) % 4;
+  if (geste === 'gglisse') { m.pas = ((m.pas || 0) + Math.abs(versSaDroite) * dt / 1000 / PAS_GARDIEN) % 4; return (versSaDroite > 0 ? 'gPasD' : 'gPasG') + Math.floor(m.pas); }
+  if (geste === 'papillon') return 'gPapillon' + (temps === 1 ? (age < 45 ? 0 : 1) : temps === 3 ? (age < 60 ? 1 : 0) : 2 + souffle);
+  if (geste === 'mitaine' || geste === 'bloqueur') return (geste === 'mitaine' ? 'gMitaine' : 'gBouclier') + (temps === 1 ? (age < 35 ? 0 : 1) : temps);
+  return 'gGarde' + souffle;
+}
+/* L'image de l'arbitre : il file, il attend, il lève le bras (`signal` 7) ou montre le côté (8) ; `age` : ms depuis le signal. */
+export function imageDeLArbitre(a, now, signal, age) {
+  if (signal) return (signal === 8 ? 'aPointe' : 'aLeve') + (age < 70 ? 0 : 1 + Math.floor(age / 260) % 2);
+  return a.vitesse > 0.8 ? 'aFile' + Math.floor(now / (a.vitesse > 4 ? 55 : 80)) % 12 : 'aDebout' + Math.floor(now / 420) % 4;
+}
 const cote = (sens, main) => (main > 0 ? sens : sens === 'D' ? 'G' : 'D');   // le miroir d'un gaucher retourne aussi son virage
 
 /* ---------- le dessin ---------- */
@@ -195,8 +225,9 @@ export async function ouvrirLeDessin(pleineCharge) {
 }
 // Octets d'images teintes gardées, au plus. Les joueurs 25 % plus gros (`GROSSEUR`) pèsent 1,56 fois plus : à 64 Mo, la préparation
 // s'arrêtait à la moitié et un match jetait des images pour les refaire (1 238 en une minute). Tout préparer en demande 100.
-const MEMOIRE = 128e6;
-const DAVANCE = [/^foulee/, /^glisse/, /^repos/, /^virage/, /^depart/, /^mi/, /^frein/];   // ce qui se prépare d'avance, le plus vu d'abord
+// Le 24 déc. 2026, les gardiens, l'arbitre et le maniement en ajoutent 30 : 144 Mo préparés au plus (`PREPARE`), 160 en tout.
+const MEMOIRE = 160e6, PREPARE = 0.9;
+const DAVANCE = [/^g[A-Z]/, /^a(File|Debout)/, /^foulee/, /^porte/, /^manie/, /^glisse/, /^repos/, /^passe/, /^recoit/, /^virage/, /^frein/, /^depart/, /^mi/];   // ce qui se prépare d'avance, le plus vu d'abord
 function peintreLisse(images, pleineCharge) {
   let palettes = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -255,10 +286,11 @@ function peintreLisse(images, pleineCharge) {
     return t;
   }
   /* D'avance, dans les temps morts, les deux clubs ensemble : l'un après l'autre, le second restait sans images quand la place manquait. */
+  const unDePlus = () => { const [eq, nom] = file.pop(); if (!teintes.has(eq + nom)) teinte(eq, nom); };
   function chauffer(reste) {
     attente = 0;
-    while (file.length && pese < MEMOIRE * 0.8 && reste.timeRemaining() > 3) { const [eq, nom] = file.pop(); if (!teintes.has(eq + nom)) teinte(eq, nom); }
-    if (pese >= MEMOIRE * 0.8) file = [];
+    while (file.length && pese < MEMOIRE * PREPARE && reste.timeRemaining() > 3) unDePlus();
+    if (pese >= MEMOIRE * PREPARE) file = [];
     if (file.length) attente = requestIdleCallback(chauffer);
   }
   function preparer(n) {
@@ -266,18 +298,40 @@ function peintreLisse(images, pleineCharge) {
     if (Math.abs(n / taille - 1) < 0.08) return;   // la caméra bouge d'un rien : la même image, à peine étirée
     taille = n; teintes = new Map(); pese = 0;
     if (typeof requestIdleCallback !== 'function') return;
-    file = DAVANCE.flatMap(g => [...images.keys()].filter(k => g.test(k))).flatMap(k => Object.keys(palettes).map(eq => [eq, k])).reverse();   // `chauffer` prend par la fin
+    file = DAVANCE.flatMap(g => [...images.keys()].filter(k => g.test(k))).flatMap(k => Object.keys(palettes).filter(eq => (/^g[A-Z]/.test(k) ? eq[0] === 'g' : /^a[A-Z]/.test(k) ? eq === 'arbitre' : eq[0] !== 'g' && eq !== 'arbitre')).map(eq => [eq, k])).reverse();   // `chauffer` prend par la fin
     if (!attente) attente = requestIdleCallback(chauffer);
   }
   return {
-    habiller(couleurs) { palettes = Object.fromEntries(Object.entries(couleurs).map(([eq, c]) => [eq, paletteLisse(c)])); taille = 0; },
+    habiller(couleurs) { palettes = { arbitre: PALETTE_ARBITRE, ...Object.fromEntries(Object.entries(couleurs).flatMap(([eq, c]) => [[eq, paletteLisse(c)], ['g' + eq, paletteDuGardien(c)]])) }; taille = 0; },
     /*
      * Un patineur. `o` : { k (px CSS par m), dpr, angle (son cap à l'écran), ecran (x, y → px), lame }. `s.lisse` : l'image
      * gardée par la reprise ; elle revoit ce qu'on a vu.
      */
-    image: (s, pose, now) => imageLisse(s, pose, now, pleineCharge),
+    image: (s, pose, now, lat, porte) => imageLisse(s, pose, now, pleineCharge, lat, porte),
+    gardien(Gd, ...o) { return memo(Gd).nom = imageDuGardien(Gd, ...o); },
+    vuDuGardien: Gd => memo(Gd).nom,   // l'image qu'on vient de montrer, gardée par la reprise
+    arbitre: imageDeLArbitre,
+    /* Derrière le rideau rien ne bouge : quelques images de plus à chaque tour, sans attendre un temps mort. */
+    avancer(n = 12) { while (n-- > 0 && file.length && pese < MEMOIRE * PREPARE) unDePlus(); },
+    /*
+     * Le gardien ou l'arbitre : une image entière, sans bâton à tracer. `eq` : sa palette ; `o` : { k, dpr, angle, p (ses patins à
+     * l'écran), miroir }. Huit vues ; un cap au bord de deux vues ne clignote pas.
+     */
+    officiel(cx, qui, eq, nom, o) {
+      preparer(Math.round(PAR_METRE * o.k * o.dpr));
+      const m = memo(qui);
+      let dir = tour(o.angle / (2 * Math.PI)) * 8;
+      if (m.dir !== undefined && Math.abs(((dir - m.dir + 12) % 8) - 4) < 0.62) dir = m.dir;
+      m.dir = dir = Math.round(dir) % 8;
+      const { corps: { c, x, y } } = teinte(eq, nom + '-' + VUES[o.miroir ? (12 - dir) % 8 : dir]), f = PAR_METRE * o.k / CASE, g = PAR_METRE * o.k / taille;
+      cx.save();
+      cx.fillStyle = 'rgba(8,20,48,.22)'; cx.beginPath(); cx.ellipse(o.p.x, o.p.y, (eq === 'arbitre' ? 40 : 64) * f, (eq === 'arbitre' ? 12 : 18) * f, 0, 0, 2 * Math.PI); cx.fill();
+      cx.imageSmoothingEnabled = true; cx.translate(o.p.x, o.p.y); if (o.miroir) cx.scale(-1, 1);
+      cx.drawImage(c, (x - APPUI[0]) * f, (y - APPUI[1]) * f, c.width * g, c.height * g);
+      cx.restore();
+    },
     dessiner(cx, s, pose, now, o) {
-      const image = s.lisse || imageLisse(s, pose, now, pleineCharge);
+      const image = s.lisse || imageLisse(s, pose, now, pleineCharge, o.lat, o.porte);
       preparer(Math.round(PAR_METRE * o.k * o.dpr));
       const m = memo(s);
       const n = images.has(image.nom + '-ESE') ? 16 : 8, vues = n === 16 ? VUES16 : VUES, garde = 'dir' + n;
