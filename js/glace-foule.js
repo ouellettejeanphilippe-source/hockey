@@ -64,6 +64,8 @@ const auBanc = (x, y, h) => h < VITRE.vitre + 2.1 && ((y > W / 2 && Math.abs(x) 
 /* Où l'on est autour de l'aréna, en tours : 0 au bout droit, ±0,25 au milieu d'un côté. */
 const pourtour = (x, y) => Math.atan2(y / W, x / L) / (2 * Math.PI);
 
+const VIF = 0.25;   // la part des partisans qui ne tiennent pas en place
+
 /*
  * LES PLACES : une case par partisan, du fond de l'écran vers l'avant (celui de devant passe par-dessus). `G` : la vue de la
  * caméra ; `n` : les pixels par mètre ; (nx, ny) : l'image de la glace vue de haut.
@@ -81,7 +83,7 @@ export function placesDeFoule({ G, n, nx, ny }) {
     // aux bouts de l'écran, on les voit de face (au fond) ou de dos (de près) ; sur les côtés, de profil, tournés vers la glace
     const bout = (Math.abs(x) - (L / 2 - COIN) > Math.abs(y) - (W / 2 - COIN)) === debout;
     places.push({ i, j, x, y, h, z: (HAUT.gradins + (h - VITRE.vitre) * HAUT.pente) * leve(G, enLong(G, x, y)), camp, ton: t, seconde: t < PARTS.seconde,
-      vue: bout ? (enLong(G, x, y) > 0 ? 'face' : 'dos') : 'profil', miroir: !bout && travers(G, x, y) > 0, geste: hache(j + 11, i) < 0.35 ? 1 : 0, sorte: hache(i + 7, j), pair: hache(i, j, 'pas') < 0.5 ? 0 : 1 });
+      vue: bout ? (enLong(G, x, y) > 0 ? 'face' : 'dos') : 'profil', miroir: !bout && travers(G, x, y) > 0, geste: hache(j + 11, i) < 0.35 ? 1 : 0, sorte: hache(i + 7, j), pair: hache(i, j, 'pas') < 0.5 ? 0 : 1, vif: hache(i, j, 'vif') < VIF });
   }
   return places.sort((a, b) => enLong(G, b.x, b.y) - enLong(G, a.x, a.y));
 }
@@ -90,14 +92,16 @@ export function placesDeFoule({ G, n, nx, ny }) {
  * LES POSES, une image chacune. `assise` ; `fete` (deux temps) : but des locaux, eux et les neutres debout, les bras en l'air ;
  * `figee` : but des visiteurs, leur poche debout, tout le reste assis et sans un geste (JP, 21 déc. 2026 : *la foule de l'équipe
  * qui reçoit ne se lève pas*) ; `tendue` : la fin d'un match serré, les locaux se lèvent un à un et ne bougent plus ;
+ * `vive` : l'assise, ceux qui ne tiennent pas en place dans leur autre geste (`agite`) ;
  * `serviettes` (deux temps), en séries seulement. En séries, la fête a aussi ses serviettes.
  */
-export const POSES = ['assise', 'fete0', 'fete1', 'figee', 'tendue'];
+export const POSES = ['assise', 'vive', 'fete0', 'fete1', 'figee', 'tendue'];
 export const POSES_SERIES = [...POSES, 'serviettes0', 'serviettes1'];
 const DEBOUT = 3;   // px : ce qu'une personne debout gagne sur une assise
 function gesteDe(q, pose, series) {
   const temps = pose.endsWith('1') ? 1 : 0, chez = q.camp === 'locaux', serviette = series && chez && q.ton > 0.5;
   if (pose === 'assise') return { haut: 0, geste: q.geste };
+  if (pose === 'vive') return q.vif ? { haut: 1, geste: 1 - q.geste } : { haut: 0, geste: q.geste };
   if (pose === 'figee') return q.camp === 'visiteurs' ? { haut: DEBOUT, geste: 1 } : { haut: 0, geste: 0 };
   if (pose === 'tendue') return chez && q.sorte < 0.6 ? { haut: DEBOUT, geste: 0 } : { haut: 0, geste: 0 };
   if (pose.startsWith('serviettes')) return { haut: serviette ? 1 : 0, geste: q.geste, serviette: serviette && (q.pair ^ temps ? 1 : -1) };
@@ -161,6 +165,15 @@ export function etatDeFoule({ match: M = null, locaux, but = null, arret = false
   if (finSerree(M)) return 'tendue';
   return M && M.series && arret ? `serviettes${temps}` : 'assise';
 }
+
+/*
+ * CHACUN À SON HEURE (JP, 23 déc. 2026 : *ajouter frames à la foule*). `autreTemps` : l'image où prendre ceux qui bougent, par-dessus
+ * la pose du moment ; null, personne ne bouge (figée, tendue). `agite` : cette personne-là, maintenant ? Chacune change toutes les
+ * `CHACUN.pas` ms, décalée des autres ; plus de monde bouge quand le jeu est arrêté.
+ */
+const CHACUN = { pas: 640, jeu: 0.3, arret: 0.55 };
+export const autreTemps = pose => ({ assise: 'vive', fete0: 'fete1', fete1: 'fete0' })[pose] || null;
+export const agite = (q, t, arret = false) => q.vif && hache(q.i, q.j, Math.floor(t / CHACUN.pas + q.sorte)) < (arret ? CHACUN.arret : CHACUN.jeu);
 
 /*
  * LES FLASHS DES PHOTOS, à la mise en jeu et aux tirs de barrage : au plus un par créneau de `ecart` ms dans TOUT l'écran —
