@@ -5,18 +5,11 @@ Refait le 31 octobre 2026 (version 2.9.2, moteur S136, cotes v30) ; les Actions 
 ## La racine et les Actions
 
 ```
-.github/workflows/verifier.yml    Action « Vérifier », à chaque PR et à chaque poussée sur main, en six travaux
-                            parallèles (19 déc. 2026 ; ~20 min au mur) : moteur (check_coquille, check_graine,
-                            check_empreinte, check_ballottage, check_lancee, check_dette, check_arret,
-                            check_surveillance, check_dernier, check_moments_si, check_gros LIGUES=4,
-                            check_commentaire, check_feuilles sur une ligue, check_parts, check_ratings,
-                            check_traits, check_fiches, check_clarte, check_lexique, check_lisibilite, check_glace,
-                            check_pouvoirs MESURE=0 N=20, check_mort, check_css, puis tout.mjs) ; sur-table
-                            (check_table, check_regles MATCHS=80) ; juges-lents (check_duel, check_suivis,
-                            check_chiffres, check_retours, check_jambes, check_paliers) ; navigateur (check_actions,
-                            le smoke à 390 px, smoke_table, check_hauteur, essai_arret, check_dos, essai_synchro) ;
-                            rogue-ecran (check_scene, essai_run) ; rogue-mesure (mesure_run GRAINES=64 FILS=4).
-                            Le verdict « verifier » les attend tous ; « fusionner » fusionne la PR quand il est vert.
+.github/workflows/verifier.yml    Action « Vérifier » : à chaque PR, le commun et les juges de ce qu'elle touche ; chaque nuit,
+                            tous, sur main (24 déc. 2026). Un travail par groupe ; `fusionner` fusionne la PR verte
+scripts/lib/groupes.mjs     les juges, par groupe ; scripts/lib/terrains.mjs le tri d'un fichier par le graphe des import,
+                            scripts/terrains.mjs ce qu'une branche fera passer, scripts/tout.mjs lance un groupe,
+                            scripts/check_terrains.mjs juge le tri et verifier.yml
 .github/workflows/build-data.yml  Action « Bâtir les données » : les shards depuis l'API LNH (modes bios, rerate,
                             seed, full) ; chaque lundi, la saison du calendrier, écrite une fois finie (--refresh-current)
 index.html                  la page unique : l'en-tête du club, les sections (Bureau, Joueurs, Lignes, Ligue),
@@ -119,7 +112,7 @@ scripts/sonde_gros_matchs.mjs combien de gros matchs par saison
 
 ### Vérifier (chacun passe par verdict.mjs et pose le code de sortie)
 
-Dans `tout.mjs` (les rapides, moins de quinze secondes chacun ; le CI les enchaîne ; la liste complète est `RAPIDES`, scripts/tout.mjs) :
+Dans les groupes `commun` et `glace` (la liste complète : `GROUPES`, scripts/lib/groupes.mjs) :
 
 ```
 check_glace             la position d'un tir lue de la feuille, le danger, les icônes du tireur
@@ -170,9 +163,9 @@ check_meta              la méta du Rogue sans navigateur (V28, tranche 5) : les
 check_run               les invariants de la saison du Rogue, jouée deux fois par le robot bâtisseur (la seconde gardée puis relue) : le repêchage, la ligue en équilibre, rien de joué d'avance, les objectifs recomptés, les cœurs, les affiches, les portes, le plafond, le filet, les séries à seize, les médailles, la même graine la même run ; une vingtaine de secondes
 ```
 
-Leur propre étape au CI (`verifier.yml`) : `check_coquille`, `check_graine`, `check_empreinte`, `check_ballottage`, `check_lancee`, `check_moments_si`, `check_gros`, `check_commentaire`, `check_feuilles`, `check_parts`, `check_table`, `check_regles`, `check_ratings`, `check_traits`, `check_fiches`, `check_clarte`, `check_lexique`, `check_lisibilite`, `check_glace`, `check_pouvoirs` (`MESURE=0 N=20`), `check_mort`, `check_css`, `check_actions`, puis dans Chromium `smoke`, `smoke_table`, `check_hauteur`, `check_scene`, `essai_run`, et `mesure_run` (`GRAINES=64 FILS=4`).
+Les autres juges du CI, par groupe : `GROUPES`, scripts/lib/groupes.mjs.
 
-Le Rogue, la saison de la V30, hors de `tout.mjs` ; les règles qu'ils prouvent : `.claude/rules/rogue.md`, leurs variables : `.claude/rules/tests.md` :
+Le Rogue, la saison de la V30, dans les groupes `rogue` ; les règles qu'ils prouvent : `.claude/rules/rogue.md`, leurs variables : `.claude/rules/tests.md` :
 
 ```
 mesure_run              la saison du Rogue mesurée sur ses robots (« premier », le chiffre, le malin qui bâtit son banc et choisit son gardien, son témoin qui ne lit pas son banc, le distrait qui oublie son gardien ; lib/run_robot.mjs) : la Coupe 4 à 12 fois sur 64, bâtir paie, un bon DG garde ses cœurs, aucune marche d'office ; `REGLAGES`, `SEUILS`, `CRANS` ; au CI à 64 graines, à la main à 256

@@ -26,8 +26,12 @@ const match = g => nouveauMatch({ graine: `encadres-${g}`, A, B, periode: 120, h
 
 const vus = [], fautes = { rythme: [], verite: [], chute: [], ailleurs: [] };
 let pareils = 0, trios = 0;
-const MATCHS = 8;   // quatre jusqu'au 24 déc. 2026 : le cycle en a changé les arrêts, et aucun trio n'y était annoncé (0, 2, 4 et 2 par tranche de quatre) : rien à juger
-for (let g = 0; g < MATCHS; g++) {
+// Quatre matchs, et jusqu'à huit tant qu'aucun trio ne s'est annoncé à l'arrêt : il en sort deux à quatre par quatre matchs,
+// et les graines 0 à 3 n'en donnaient plus un seul depuis la 4.370.0 (24 déc. 2026).
+const MATCHS = 4, MATCHS_AU_PLUS = 8;
+let joues = 0;
+for (let g = 0; g < MATCHS || (!trios && g < MATCHS_AU_PLUS); g++) {
+  joues++;
   const e = match(g), nu = match(g), F = nouvelleFile(), M = e.match;
   const suivi = { tirs: [], an: { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } } };
   const nomDe = id => (id.startsWith('G:') ? e.gardiens.find(x => x.equipe === id[2]).nom : e.patineurs.find(p => p.id === id).nom);
@@ -72,8 +76,8 @@ for (let g = 0; g < MATCHS; g++) {
   if (JSON.stringify(figer(e)) === JSON.stringify(figer(nu))) pareils++;
 }
 const compte = Object.entries(vus.reduce((o, x) => ({ ...o, [`${x.genre} (${x.forme})`]: (o[`${x.genre} (${x.forme})`] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).map(([m, n]) => `${m} ${n}`).join(', ');
-informer(`${MATCHS} matchs, ${vus.length} encadrés`, compte);
-exiger('le match est le même avec ses encadrés que sans', pareils === MATCHS, `${pareils} sur ${MATCHS}`);
+informer(`${joues} matchs, ${vus.length} encadrés`, compte);
+exiger('le match est le même avec ses encadrés que sans', pareils === joues, `${pareils} sur ${joues}`);
 exiger('il en sort, des deux formes, d\'au moins quatre genres', vus.some(x => x.forme === 'ligne') && vus.some(x => x.forme === 'gros') && new Set(vus.map(x => x.genre)).size >= 4);
 exiger('un à la fois, 15 s de jeu entre deux, jamais le même genre de suite ni la même phrase, deux par forme en 2 min', !fautes.rythme.length, fautes.rythme.slice(0, 3).join(' ; '));
 exiger('une ligne dure 3 s, un gros de 1,6 à 3 s', vus.every(x => (x.forme === 'ligne' ? x.duree === 3 : x.duree >= 1.6 && x.duree <= 3)));

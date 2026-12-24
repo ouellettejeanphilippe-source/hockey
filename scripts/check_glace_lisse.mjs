@@ -50,6 +50,11 @@ for (const [geste, [temps, attendu]] of Object.entries(POSES)) for (const k of t
   if (sans(nom).length) trous.push(`${geste}${k} → ${nom} (${sans(nom).join(' ')})`);
   if (!attendu.test(nom)) detours.push(`${geste}${k} → ${nom}`);
 }
+/* Le marqueur frappé juste avant son but : le coup se montre d'abord, sa fête a quand même son image (24 déc. 2026 : elle n'en avait pas, l'écran se figeait). */
+for (const coup of ['contact', 'encaisse']) {
+  const s = patineur({ anim: { [coup]: 1000 } });
+  for (const age of [100, 200, 300, 400]) { const { nom } = imageLisse(s, 'fete', 1000 + age, BATON.charge); if (sans(nom).length) trous.push(`fete après ${coup} → ${nom}`); }
+}
 exiger('chaque geste a son image dans toutes ses vues, gaucher et droitier', !trous.length, trous.slice(0, 4).join(', ') || `${combien} cas, ${planches.size} images`);
 exiger('chaque geste prend SON dessin, jamais le repos à sa place', !detours.length, detours.slice(0, 4).join(', '));
 {   // les dos de la reprise : l'écran n'y garde ni foulée, ni animation

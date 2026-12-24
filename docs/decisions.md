@@ -6148,3 +6148,7 @@ La vraie cause : sur 19 charges au porteur par match, 15 le bousculaient sans lu
 Mesuré, une main simulée à un doigt (pas une vraie main) contre l'IA, 16 matchs, mêmes graines : rondelles reprises (après une charge ou au bâton) 7,1 à 14 par match, temps en zone offensive avec la rondelle 68 à 78 s, tirs accordés 20 à 17.
 
 La mire lit la visée du moteur (`cibleDuTir`), large comme l'écart du tir. À deux doigts, dans leur zone, le coin est au pouce gauche : le droit, poussé vers le filet, ne pouvait jamais pencher assez pour choisir un coin.
+
+## Le CI par mode, et tout la nuit (24 déc. 2026)
+
+JP : *c'est moi où les tests sont trop longs et complexes*, puis, sur carte : « Par mode, et tout la nuit », en sachant qu'un bris dans un autre mode peut se voir le lendemain. Mesuré sur 60 exécutions du 22 au 24 déc. : 30 minutes en médiane et 40 au plus par PR verte ; 27 des 50 derniers changements ne touchaient que Sur glace, sa feuille de style ou les docs ; depuis le 23 au matin, aucun travail d'un autre mode n'avait bloqué une exécution ; la bêta mesurée, non bloquante, rougissait chaque PR. Aucun juge retiré, aucune borne touchée. Le tri lit le graphe des `import` plutôt qu'une liste de fichiers, qui vieillissait ; un premier essai gardait js/pieces.js et js/histoires.js « au Rogue » comme l'ancien tri, `check_terrains` a montré que Sur glace et Sur table les lisent : ils relancent tout. Écarté : couper `mesure_run` en deux exécuteurs (ses bornes jugent les quatre robots ensemble), il reste le plus long (~20 min) des PR du Rogue et du moteur.
