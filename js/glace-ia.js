@@ -50,7 +50,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { coteDePasse, SNIPER, LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, porteeDuHarpon, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins, POIGNET } from './physique.js';
+import { coteDePasse, SNIPER, LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, porteeDuHarpon, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
 import { borne as clamp, adverse as autre, surLaLigne } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -562,13 +562,9 @@ const AVANTAGE = { pointe: 16, ecran: 4, marge: 0.8, part: 0.5, travers: 0.6, se
  * la ligne des buts, à plus de `coinLarge` m de l'axe. La charge du tir monte de `chargeMin` à `chargeMax` entre `chargeDe` et
  * `chargeDe` + `chargeSur` m. Aux tirs de barrage, il lance à `barrage` m, chargé de `barrageCharge`.
  */
-const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, poignetDe: 5, poignetA: 10, libre: 2.5, barrage: 7.5, barrageCharge: 0.35 };
-// Le poignet (`POIGNET`, js/physique.js ; JP, 24 déc. 2026) jusqu'à `poignetA` m, s'il a le temps de l'armer : personne à `libre` m. Pressé, il tape.
-const chargeDuTir = (dBut, pression) => {
-  const c = clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.chargeSur, LANCER_IA.chargeMin, LANCER_IA.chargeMax);
-  if (dBut < LANCER_IA.poignetDe || dBut > LANCER_IA.poignetA) return c;
-  return pression > LANCER_IA.libre ? (POIGNET.de + POIGNET.a) / 2 : Math.min(c, POIGNET.de - 0.02);
-};
+const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, barrage: 7.5, barrageCharge: 0.35 };
+// Près du filet, elle ne monte pas à `POIGNET.a` (js/physique.js) : c'est le poignet, sans charge ; de loin, le frappé.
+const chargeDuTir = dBut => clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.chargeSur, LANCER_IA.chargeMin, LANCER_IA.chargeMax);
 /*
  * LE CHASSEUR (`CHASSE_IA`), sur le porteur : il arrive à `arrivee` m en freinant ; contenant, à moins de `reculPres` m, il
  * patine à reculons dès que son bâton va vers son filet de plus de `reculCap`. Le porteur est `devant` lui à moins de ce
@@ -689,18 +685,18 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     }
   }
   if (peutLancer && !derriereLigne && (bonTir || dBut < LANCER_IA.pres || (pression < LANCER_IA.presse && dBut < LANCER_IA.presseLoin * loin && couloir && u(s.x) > BLEUE && !enCoin))) {
-    const charge = chargeDuTir(dBut, pression);
+    const charge = chargeDuTir(dBut);
     return charger(memo, s, but, a, charge, etat);
   }
   // L'AVANTAGE NUMÉRIQUE : le tir de la pointe, à travers l'écran (`AVANTAGE`).
   if (enAvantage && u(s.x) > BLEUE && dBut < AVANTAGE.pointe && !enCoin
     && miens.some(m => m !== s && u(m.x) > LIGNE_BUT - AVANTAGE.ecran && Math.abs(m.y) < 2.5)
     && couloirOuvert(R.x, R.y, but.x, but.y, adv, AVANTAGE.marge, 0.75) && etat.de() < AVANTAGE.part) {
-    return charger(memo, s, but, a, chargeDuTir(dBut, pression), etat);
+    return charger(memo, s, but, a, chargeDuTir(dBut), etat);
   }
   // LE TIR DE LA POINTE (`POINTE`) : le défenseur, le couloir ouvert devant sa lame.
   const aLaPointe = s.poste === 'D' && !enAvantage && u(s.x) > BLEUE && u(s.x) < BLEUE + 6 && !enCoin;
-  if (aLaPointe && dBut < POINTE.tir && couloirOuvert(R.x, R.y, but.x, but.y, adv, POINTE.couloir, 0.6)) return charger(memo, s, but, a, chargeDuTir(dBut, pression), etat);
+  if (aLaPointe && dBut < POINTE.tir && couloirOuvert(R.x, R.y, but.x, but.y, adv, POINTE.couloir, 0.6)) return charger(memo, s, but, a, chargeDuTir(dBut), etat);
   // LE DÉSAVANTAGE : de sa zone ou de la neutre, la rondelle au fond, dans le coin le moins gardé (permis), sauf seul devant.
   if (enDesavantage && u(s.x) < BLEUE - 1 && adv.some(o => u(o.x) > u(s.x) - 1)) {
     const coin = adv.filter(o => o.y > 0).length < adv.filter(o => o.y < 0).length ? 1 : -1;

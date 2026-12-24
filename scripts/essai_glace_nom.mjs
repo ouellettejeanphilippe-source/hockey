@@ -56,7 +56,7 @@ async function ouvrir(viewport, camera) {
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
   await p.evaluate(c => {
     localStorage.removeItem('cap82_glace_match');
-    localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: c, versLeHaut: false, periode: 300, uneMain: false, difficulte: 'difficile',
+    localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: c, versLeHaut: false, periode: 300, mains: 'boutons', difficulte: 'difficile',
       A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' }, dejaJoue: true }));
     document.querySelector('[data-menu="glace"]').click();
   }, camera);

@@ -46,7 +46,7 @@ async function page(ecran) {
   p.on('pageerror', e => erreurs.push(String(e)));
   return { ctx, p };
 }
-const reglages = (ecran, plus) => ({ camera: ecran.width > ecran.height ? 'tele' : '94', periode: 120, deuxMinutes: true, domicile: 'eux', uneMain: true, ...CLUBS, ...plus });
+const reglages = (ecran, plus) => ({ camera: ecran.width > ecran.height ? 'tele' : '94', periode: 120, deuxMinutes: true, domicile: 'eux', mains: 'une', ...CLUBS, ...plus });
 const photo = (p, nom) => (DOSSIER ? p.screenshot({ path: `${DOSSIER}/${nom}.png` }) : null);
 
 /* ---------- la présentation ---------- */
@@ -150,14 +150,14 @@ async function repris(ecran, { arret, essai = 0, avant, ...plus }) {
 }
 const sorti = (p, forme, ms) => p.waitForFunction(f => globalThis.__vus.some(v => v.e && v.e.forme === f), forme, { timeout: ms, polling: 'raf' }).then(() => true, () => false);
 
-for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, deux mains', DEBOUT, { uneMain: false }], ['couché', COUCHE, { uneMain: false }]]) for (const forme of ['gros', 'ligne']) {
+for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, deux mains', DEBOUT, { mains: 'boutons' }], ['couché', COUCHE, { mains: 'boutons' }]]) for (const forme of ['gros', 'ligne']) {
   let vu = false;
   for (let essai = 0; essai < 4 && !vu; essai++) {   // l'endroit peut être pris : un autre moment du match
     const { ctx, p } = await repris(ecran, { ...plus, arret: forme === 'gros', essai });
     vu = await sorti(p, forme, forme === 'gros' ? 8000 : 12000);
     if (vu) {
       await p.waitForTimeout(500); await photo(p, `${forme}-${ou.replace(/, | /g, '-')}`);
-      if (forme === 'ligne' && ecran === DEBOUT && plus.uneMain !== false) { /* le toucher traverse */
+      if (forme === 'ligne' && ecran === DEBOUT && plus.mains !== 'boutons') { /* le toucher traverse */
         const T = await p.evaluate(() => { const r = document.querySelector('.sg-encadre').getBoundingClientRect(), n = r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !n || !n.closest('.sg-encadre'); });
         exiger('un toucher sur un encadré arrive au jeu', T);
       }
@@ -166,7 +166,7 @@ for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, deu
       informer(`${ou}, ${forme}`, `${l[0].e.texte} (${l.length} images)`);
       exiger(`${ou}, ${forme} : rien de touché, rien de coupé, 14 px au moins`, !fautes.length, fautes.slice(0, 4).join(' ; '));
       if (forme === 'gros') exiger(`${ou} : parti avant que la rondelle tombe`, l.every(v => !v.jeu));
-      if (forme === 'gros' && plus.uneMain === false && ecran === DEBOUT) exiger(`${ou} : le manche s'efface dessous et revient`, l.every(v => !v.manche) && V.at(-1).manche);
+      if (forme === 'gros' && plus.mains === 'boutons' && ecran === DEBOUT) exiger(`${ou} : le manche s'efface dessous et revient`, l.every(v => !v.manche) && V.at(-1).manche);
     }
     await ctx.close();
   }
@@ -179,7 +179,7 @@ for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, deu
   await ctx.close();
 }
 {
-  const { ctx, p } = await repris(DEBOUT, { arret: true, uneMain: false, avant: () => { const s = document.createElement('style'); s.textContent = '.sg-doigt { right: auto !important; left: 8px !important; }'; document.head.append(s); } });
+  const { ctx, p } = await repris(DEBOUT, { arret: true, mains: 'boutons', avant: () => { const s = document.createElement('style'); s.textContent = '.sg-doigt { right: auto !important; left: 8px !important; }'; document.head.append(s); } });
   await p.waitForTimeout(2600);
   const V = await p.evaluate(() => ({ arret: globalThis.__vus.some(v => v.arret), gros: globalThis.__vus.filter(v => v.e && v.e.forme === 'gros').length, x: Math.min(...[...document.querySelectorAll('.sg-rond')].filter(n => n.offsetWidth).map(n => n.getBoundingClientRect().left)) }));
   exiger('les boutons passés à gauche : aucun gros encadré', V.arret && V.x < 100 && !V.gros, JSON.stringify(V));

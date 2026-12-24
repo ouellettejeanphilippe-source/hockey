@@ -41,7 +41,7 @@ await p.goto(BASE);
 await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
 await p.evaluate(() => {
   localStorage.removeItem('cap82_glace_match');
-  localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), lisse: false, lisseDOffice: true, camera: '94', versLeHaut: false, periode: 120, deuxMinutes: true, uneMain: false,
+  localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), lisse: false, lisseDOffice: true, camera: '94', versLeHaut: false, periode: 120, deuxMinutes: true, mains: 'boutons',
     A: { saison: '2007-08', club: 'VAN' }, B: { saison: '2007-08', club: 'ANA' } }));
   document.querySelector('[data-menu="glace"]').click();
 });

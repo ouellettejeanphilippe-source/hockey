@@ -72,7 +72,7 @@ async function ouvrirLeMatch() {
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
   await p.evaluate(() => {
     localStorage.removeItem('cap82_glace_match');
-    localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), periode: 300, uneMain: false, vibration: true, camera: '94', dejaJoue: true }));
+    localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), periode: 300, mains: 'boutons', vibration: true, camera: '94', dejaJoue: true }));
     document.querySelector('[data-menu="glace"]').click();
   });
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });

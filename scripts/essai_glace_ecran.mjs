@@ -45,7 +45,7 @@ async function ouvrir(viewport, camera) {
     localStorage.removeItem('cap82_glace_match');
     // ton club ne joue pas (personne ne tient le téléphone) : le plus faible de la base du CI contre le plus fort, l'IA en
     // « difficile », pour que le match ait des buts (leurs reprises) et une fin ; 12 minutes, la prolongation comprise
-    localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: c, versLeHaut: false, periode: per, deuxMinutes: true, uneMain: false, difficulte: 'difficile',
+    localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: c, versLeHaut: false, periode: per, deuxMinutes: true, mains: 'boutons', difficulte: 'difficile',
       A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' } }));
     document.querySelector('[data-menu="glace"]').click();
   }, [camera, PERIODE]);
