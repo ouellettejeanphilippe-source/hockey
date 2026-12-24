@@ -5197,7 +5197,11 @@ body.sur-glace { overflow: hidden; }
 @media (pointer: coarse) { .sg-doigt:not([hidden]) { display: grid; } .sg-invites { display: none; } }
 .sg-doigt.sg-efface { visibility: hidden; }   /* la reprise d'un but : rien par-dessus (la revue du 21 déc. 2026) */
 .sg-rond { width: 72px; height: 72px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 45%, transparent); color: var(--encre); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; touch-action: none; }
-.sg-rond:active { background: var(--encre); color: var(--noir-pur); }
+.sg-rond-tir { --remplit: var(--or); background-image: conic-gradient(color-mix(in srgb, var(--remplit) 60%, transparent) calc(var(--charge, 0) * 100%), transparent 0); background-origin: border-box; }
+.sg-rond-tir.sg-poignet { --remplit: var(--bon); }
+.sg-rond:is(:active, .sg-tenu) { transform: scale(0.94); }
+.sg-rond:not(.sg-rond-tir):is(:active, .sg-tenu) { background: var(--encre); color: var(--noir-pur); }
+.sg-rond.sg-dort { opacity: 0.35; }
 .sg-rond-changer { grid-area: 1 / 2; }
 .sg-rond-echec { grid-area: 2 / 1; border-color: var(--mauvais); }
 .sg-rond-tir { grid-area: 2 / 3; border-color: var(--club-vif); }

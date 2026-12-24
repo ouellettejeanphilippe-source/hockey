@@ -6088,3 +6088,9 @@ JP : *Ajouter un max d'animations pour joueurs et gardiens, aussi, puck animée 
 - Les gestes montrent ce que le moteur faisait déjà sans qu'on le voie (la feinte et celui qu'elle fige, le revers, la mise en jeu, le plongeon, la rondelle couverte ou piquée), plus la vie entre les jeux. Une seule table pour les deux dessins : deux listes se seraient séparées. En Pixels, une planche existante pliée au pixel, pas de planche neuve : plus discret qu'en Lisse.
 - Les juges de la rondelle demandaient l'inverse (une traînée au sol) : ils ont été récrits sur la demande de JP, aucune borne baissée ailleurs.
 - Le but en prolongation finissait le match dans la même image : le sommaire couvrait la glace. Le moteur laisse maintenant les joueurs fêter une fois le match fini ; l'écran montre la carte et la reprise, puis le sommaire. Le match gardé, lui, s'efface tout de suite.
+
+## Sur glace : le doigt plus juste (24 déc. 2026)
+
+JP : *Améliorer les contrôles gestes et sur écran*, sans dire ce qui accrochait. Trouvé en relisant et en regardant l'écran : le centre du bâton restait où le pouce s'était posé (glissé loin, il fallait en revenir d'autant pour tourner) ; lever le doigt visait où on patinait, pas où le doigt filait ; à une main, aucune feinte ; l'anneau blanc ne se voyait pas sur la glace ; aux boutons, la barre de charge passait sous Échec.
+
+La feinte au deuxième doigt n'a pas été choisie par JP : elle est de nous, et se retire en enlevant `feinteAuDoigt` (js/sur-glace.js). La couleur de l'anneau remplace un mot à l'écran : l'écran épuré reste sans texte.

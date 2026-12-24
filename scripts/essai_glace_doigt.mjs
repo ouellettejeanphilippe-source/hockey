@@ -101,7 +101,7 @@ async function lireEtat() {
     const porteur = R.porteur ? e.patineurs.find(s => s.id === R.porteur) : null;
     const nous = Object.fromEntries(e.patineurs.filter(s => s.equipe === eq).map(s => [s.id, { elanRepos: s.elanRepos, harponRepos: s.harponRepos, harponT: s.harponT ?? null, arme: s.tamponTir > e.t || s.tamponPasse > e.t }]));
     const tirs = e.patineurs.filter(q => q.equipe === eq).reduce((n, q) => n + q.stats.tirs, 0);
-    return { t: e.t, tirs, demandes: (e.changesDemandes || {})[eq] || 0, jeu: e.enJeu && !e.arret && !e.mej && !(e.match && (e.match.bagarre || e.match.ronde)), ctl, porteur: R.porteur, passeDe: R.passeDe,
+    return { t: e.t, tirs, feinteT: moi ? moi.feinteT : null, demandes: (e.changesDemandes || {})[eq] || 0, jeu: e.enJeu && !e.arret && !e.mej && !(e.match && (e.match.bagarre || e.match.ronde)), ctl, porteur: R.porteur, passeDe: R.passeDe,
       monPorteur: !!porteur && porteur.equipe === eq, leurPres: !!porteur && porteur.equipe !== eq && moi && Math.hypot(porteur.x - moi.x, porteur.y - moi.y) < 5,
       recoit: R.passeVers === ctl, botte: R.patin && R.patin.equipe === eq ? { t: R.patin.t, id: R.patin.id } : null, auSol: moi ? Math.round(moi.auSol * 100) / 100 : null, harponRepos: moi ? Math.round(moi.harponRepos * 100) / 100 : null,
       libre: !!moi && moi.elanRepos <= 0 && moi.harponRepos <= 0 && moi.auSol <= 0 && !moi.aBout, premier: premiersArrives(e, eq)[0] === ctl, nous, vib: window.__vib.length };
@@ -147,7 +147,8 @@ function effet(avant, apres, vibsDepuis) {
   const refus = vibsDepuis.includes(REFUS);
   // le tir parti à la prise (le tir sur réception armé pendant le vol) : compté au but, ou la vibration du tir (`HAPTIQUE.tir`) pour un tir d'ailleurs
   const tir = apres.tirs > avant.tirs || vibsDepuis.includes(TIR);
-  return { elan, harpon, change, partie, prise, pied, arme, tir, refus };
+  const feinte = apres.feinteT > avant.t;
+  return { feinte, elan, harpon, change, partie, prise, pied, arme, tir, refus };
 }
 const vibsDepuis = n => p.evaluate(k => window.__vib.slice(k), n);
 
@@ -240,6 +241,10 @@ for (const [ms, mot] of [[0, 'dans la même image'], [16, 'en 16 ms'], [30, 'en 
 }
 await essai('À une main, un deuxième doigt touche pendant que le premier patine', () => true,
   async () => { await poser(1, 120, 620); await glisser(1, 120, 580); await attendre(80); await toucher(2, 290, 480, 30); }, unGeste);
+// la rondelle sur ta lame, il monte ou descend la glace, un deuxième doigt glisse de côté : la feinte (js/glace-doigt.js). Volée
+// entre la lecture et le geste, la rondelle est au porteur adverse : le même doigt fait la mise en échec (`elan`)
+await essai('À une main, un deuxième doigt glissé de côté feinte', s => s.monPorteur && s.porteur === s.ctl && s.libre,
+  async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); await poser(2, 250, 480); for (const x of [265, 280, 300]) await glisser(2, x, 480); await lever(2); }, f => f.feinte || f.elan);
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.png` });
 
 informer('Les ratés pendant une passe en route vers toi (à part, pas jugés)', enVol.length ? enVol.join(' | ') : 'aucun');
