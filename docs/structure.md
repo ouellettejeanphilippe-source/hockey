@@ -12,6 +12,8 @@ data/                 shards par saison (seasons/), index, seed, portraits.json,
 img/logos, img/mugs   écussons des 44 franchises, un par époque, et visages recadrés (scripts/logos.mjs, scripts/portraits.mjs)
 img/actions           photos de match recadrées en 5:7, la face au centre (≈ 170 Mo, versionnées depuis oct. 2026 ; scripts/actions.mjs refait celles de la LNH, scripts/actions_commons.mjs les photos libres de Commons et d'Openverse, créditées au dos, scripts/actions_saisons.mjs une photo par saison, {id}-{saison}.webp ; scripts/actions_couchees.mjs les photos couchées, de la LNH comme de Commons, couchees/{clé}.webp, pour les cartes horizontales ; data/actions.json les liste)
 
+js/titre.js           le premier fichier de la page : l'écran titre et la synchro, sans le jeu ; js/game.js se charge au premier bouton qui en a besoin
+js/hors-reseau.js     un mode qui n'est pas venu, faute de réseau : le mot, « Réessayer » et « Menu »
 js/game.js            le contrôleur : l'état G, render(), le démarrage (l'ancien Rogue soldé au passage), la sauvegarde, les sections et l'en-tête, l'historique, les blessés du jour (`blessesAuJour`)
 js/repechage.js       la roulette, le vestiaire et le loto, la signature, la barre du plafond, le bassin de cartes
 js/joueurs.js         l'onglet Joueurs : l'effectif en tableau triable (jambes, saison à ce jour ou vraie saison, salaire), les blessés marqués 🩹

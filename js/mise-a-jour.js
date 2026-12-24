@@ -69,7 +69,7 @@ function verifier() {
   })();
   return enCours;
 }
-/* Au démarrage (js/game.js) : la surveillance, au retour dans l'application et toutes les VERIF. */
+/* Au démarrage (js/titre.js) : la surveillance, au retour dans l'application et toutes les VERIF. */
 export function surveillerLaVersion() {
   if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
   document.addEventListener('visibilitychange', () => {

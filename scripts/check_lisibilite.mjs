@@ -3,8 +3,8 @@
  * nice, c'est le reste de l'interface qui doit être drabe, à côté des cartes qui ne le sont pas* ; *penser comme
  * GM Connected*). Lu dans style.css, sans navigateur :
  *
- *   1. AUCUNE BOUCLE DANS LE DÉCOR. Une animation `infinite` n'est permise que pour ce qui charge (`spin`,
- *      `voile-glisse`), pour les cartes (leurs finitions), et pour Sur table. Une boucle
+ *   1. AUCUNE BOUCLE DANS LE DÉCOR. Une animation `infinite` n'est permise que pour ce qui charge
+ *      (`voile-glisse`), pour les cartes (leurs finitions), et pour Sur table. Une boucle
  *      neuve est un décor qui crie : elle entre dans la liste blanche, ou elle part.
  *   2. UNE SEULE ENTRÉE POUR LE DÉCOR : un fondu. Les keyframes d'entrée d'un écran, d'une feuille, d'une rangée ou
  *      d'un panneau ne bougent pas (ni `transform`, ni `letter-spacing`).
@@ -56,7 +56,7 @@ informer('feuille lue', `${keyframes.size} @keyframes, ${regles.length} règles`
 /* 1. Les boucles. */
 {
   const LISTE_BLANCHE = {
-    'le chargement': ['spin', 'voile-glisse'],
+    'le chargement': ['voile-glisse'],
     'les cartes': ['ed-scintille', 'ed-prisme', 'ed-balaie', 'ov-tremble'],
     'Sur table': ['t-vise', 't-sifflet-point'],
   };

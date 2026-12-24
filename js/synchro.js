@@ -255,7 +255,7 @@ export async function brancher(jeton) {
  * LE LIEN QUI BRANCHE UN AUTRE APPAREIL (JP, 3 déc. 2026 : *QR code pour git sync* ; « un lien à scanner »). L'appareil
  * branché montre ce lien en code QR (js/qr.js, js/menu.js) ; l'autre le scanne, le jeu s'y ouvre et se branche du même
  * jeton. Le jeton est dans le fragment (après le #) : un navigateur ne l'envoie à aucun serveur, et qui ouvre le jeu
- * l'efface de l'adresse aussitôt lu (js/game.js). `page` : l'adresse du jeu. Vide si cet appareil n'est pas branché.
+ * l'efface de l'adresse aussitôt lu (js/titre.js). `page` : l'adresse du jeu. Vide si cet appareil n'est pas branché.
  */
 const ANCRE = '#brancher=';
 export function lienPourBrancher(page) {
