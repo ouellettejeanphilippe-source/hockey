@@ -172,7 +172,7 @@ async function chargerUneFois(mot) {
   // Les photos d'action des cartes (js/actions.js) : sans leur liste, chaque carton sort sans photo.
   await Promise.resolve(actionsDisponibles()).catch(() => null);
   for (let k = 0; k < saisons.length; k += LOT) {
-    montrer(sceneAttente(`${mot} ${Math.min(saisons.length, k + LOT)} saisons sur ${saisons.length}…`));
+    montrer(sceneAttente(mot, Math.min(1, (k + LOT) / saisons.length)));
     await Promise.all(saisons.slice(k, k + LOT).map(async s => { SHARDS.set(s, await getShard(s)); }));
   }
   if (saisons.length) { montrer(sceneAttente('On classe les clubs de toutes les époques…')); await pause(30); }
@@ -216,7 +216,7 @@ export async function ouvrirRun(c = {}) {
   const R = lire();
   if (R && R.v === VERSION_DE_LA_RUN) {
     montrer(sceneAttente('On rouvre ta saison…'));
-    if (!(await charger('On rouvre ta saison :'))) return;
+    if (!(await charger('On rouvre ta saison…'))) return;
     // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent ; sans
     // la table (une coquille d'avant, hors ligne), une carte partie quitte la run, comme celle qu'aucune n'absorbe.
     if (R.cartes && convertirLaRun(R, await fetch('data/cartes-absorbees.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})))) { try { localStorage.setItem(cle, JSON.stringify(R)); } catch { /* le stockage plein : la run continue en mémoire */ } }
@@ -319,7 +319,7 @@ function fermerLeClub() {
 async function commencer() {
   const c = V.loto[V.coach] || V.loto[0], { graine, numero, cran } = V, piece = V.controle && V.controle.piece ? V.piece || piecesDuDepart(c.cle, graine)[0] : null;
   montrer(sceneAttente('On ouvre les vestiaires…'));
-  if (!(await charger('On ouvre les vestiaires :'))) return;
+  if (!(await charger('On ouvre les vestiaires…'))) return;
   S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), depart: true, controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null, posee: cle === CLE_BETA ? V.posee : null });
   garderLesForces();
   poserClubLu(() => (S ? { team: S.toi } : null));

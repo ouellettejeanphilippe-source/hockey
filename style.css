@@ -133,6 +133,7 @@
   --club-2: var(--team-stripe);
   --club-encre: var(--team-ink);
   --club-vif: var(--team-line);
+  --sur-club-vif: #0a0b0e; /* l'encre sur la couleur vive du club, blanche ou noire selon ce qui se lit (js/game.js) */
   --club-sourd: color-mix(in srgb, var(--team-line) 14%, transparent);
 
   /* Les sept tailles. */
@@ -328,7 +329,7 @@ body .topbar { background: var(--noir-pur); box-shadow: none; }
 body :is(.seg, .stat-tabs, .hub-chips) { gap: var(--esp-1); padding: 0; border: 0; background: none; }
 body :is(.seg button, .stat-tab, .hub-chips button) { flex: none; min-height: 44px; padding: 0 var(--esp-3); border: 0; border-radius: var(--r-1); background: var(--fond-2); color: var(--encre-2); font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.02em; box-shadow: none; animation: none; }
 body :is(.seg button, .stat-tab, .hub-chips button) span { color: inherit; font-size: inherit; }
-body :is(.seg button, .stat-tab, .hub-chips button).on { background: var(--club-vif); color: var(--noir-pur); border-color: transparent; box-shadow: none; }
+body :is(.seg button, .stat-tab, .hub-chips button).on { background: var(--club-vif); color: var(--sur-club-vif); border-color: transparent; box-shadow: none; }
 body :is(.seg button, .stat-tab, .hub-chips button).on span { color: inherit; }
 body .seg-effectif { width: 100%; }
 body .seg-effectif button { flex: 1 1 0; }
@@ -451,6 +452,7 @@ body:not(.au-repechage) #capGauge { display: none; }
   .tete-nom { font-size: var(--t-3); }
   .tete-ch { padding: 0 var(--esp-3); }
   .capgauge-max, #perSlotLbl { display: none; }
+  .capgauge.tete-ch { max-width: none; padding: 0; border-left: 0; }
   .capgauge .track { height: 3px; }
   body:not(.au-repechage) .capgauge-row.small { display: none; }
   #menuBtn { width: 40px; height: 40px; }
@@ -828,8 +830,9 @@ body:has(> #boot:not([style*="none"])) :is(#topbar, #navbar) { visibility: hidde
 .seg-view button { display: inline-flex; align-items: center; gap: var(--esp-1); flex: none; min-height: 44px; padding: 0 var(--esp-3); }
 .seg-view .ico { width: 16px; height: 16px; }
 .seg-wrap { flex-wrap: wrap; }
-.seg-wrap button { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.1; min-height: 48px; padding: var(--esp-2); }
-.seg-wrap button em { font-style: normal; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.04em; opacity: 0.75; text-transform: none; }
+/* Un choix sur deux lignes, le mot et ce qu'il veut dire : des cases égales, le texte au centre. */
+body .seg-wrap button { flex: 1 1 0; display: grid; place-content: center; justify-items: center; gap: var(--esp-1); min-height: 56px; padding: var(--esp-2); font-size: var(--t-2); }
+body .seg-wrap button em { font: 600 var(--t-1)/1.1 var(--display); letter-spacing: 0.02em; opacity: 0.8; }
 
 /* ---- LES FILTRES (Jalon U : un seul dessin) : des pastilles bordées, l'ouverte pleine, son compte à côté. Les postes du
         vestiaire (avec ce qui reste à combler), les groupes de l'onglet Joueurs, du classeur, de l'inventaire. ---- */
@@ -1132,7 +1135,7 @@ body.menu-ouvert { overflow: hidden; }
 .placard[data-affiche="saison"] img { aspect-ratio: 1; height: auto; }
 .placard[data-affiche="saison"] .placard-image::after { background: linear-gradient(180deg, color-mix(in srgb, var(--or) 30%, transparent), color-mix(in srgb, var(--noir) 50%, transparent) 42%, color-mix(in srgb, var(--noir) 97%, transparent) 72%); }
 .placard[data-affiche="match"] img { image-rendering: pixelated; object-position: 50% 0; }
-.placard[data-affiche="match"] .placard-image::after { background: linear-gradient(180deg, transparent 22%, color-mix(in srgb, var(--noir) 97%, transparent) 60%); }
+.placard[data-affiche="match"] .placard-image::after { background: linear-gradient(180deg, color-mix(in srgb, var(--noir) 62%, transparent), color-mix(in srgb, var(--noir) 14%, transparent) 20%, color-mix(in srgb, var(--noir) 20%, transparent) 36%, color-mix(in srgb, var(--noir) 97%, transparent) 64%); }
 .placard-no { position: absolute; top: var(--esp-4); left: var(--esp-5); font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.2em; color: var(--encre); }
 .placard-bas { position: absolute; left: var(--esp-5); right: var(--esp-5); bottom: var(--esp-5); }
 .placard-nom { margin: 0; font: 800 var(--t-7)/0.88 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--encre); }
@@ -1144,7 +1147,7 @@ body.menu-ouvert { overflow: hidden; }
 .placard-facon:hover { border-color: var(--or-vif); }
 .placard-facon[aria-pressed="true"] { border-color: var(--or-vif); background: var(--or-vif); color: var(--encre-sur-or); }
 /* Le bouton de l'affiche : doré, large, sous elle ; « Nouvelle » ou la bêta à côté, plus discrets. */
-.placard-actions { display: flex; gap: var(--esp-2); }
+.placard-actions { position: relative; display: flex; gap: var(--esp-2); }
 .placard-actions .btn { flex: 0 1 auto; min-height: 54px; }
 .placard-actions .btn.gold { flex: 1 1 auto; font-size: var(--t-5); letter-spacing: 0.1em; text-transform: uppercase; }
 .placards-points { display: flex; justify-content: center; gap: var(--esp-2); padding: var(--esp-4) 0 0; }
@@ -1370,6 +1373,7 @@ a.spin-club:hover { background: var(--fond-2); }
   .spin-top { padding: var(--esp-2) var(--esp-3) var(--esp-2) calc(var(--esp-3) + 10px); gap: var(--esp-2); }
   .spin-top::before { width: 10px; }
   .spin-logo { width: 32px; height: 32px; }
+  .spin-logo > :is(img, .team-logo-inline) { width: 100% !important; height: 100% !important; }
   .spin-name { margin-top: 2px; font-size: var(--t-5); }
   .spin-full, .spin-instruction { display: none; }
   .spin-ext { width: 40px; height: 40px; }
@@ -1413,7 +1417,7 @@ a.spin-club:hover { background: var(--fond-2); }
 .pool-tools { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }
 .pool-tools > * { min-width: 0; }
 .pool-tools .seg-view .lbl { display: none; }
-.pool-tools .select { max-width: 108px; padding-left: var(--esp-2); padding-right: var(--esp-1); }
+.pool-tools .select { max-width: 124px; padding-left: var(--esp-2); padding-right: var(--esp-1); }
 .pane-pool .pane-title { display: none; }
 @media (min-width: 680px) { .pool-tools { flex: 1; justify-content: flex-end; max-width: 620px; } }
 @media (min-width: 1000px) {
@@ -1565,6 +1569,7 @@ a.spin-club:hover { background: var(--fond-2); }
    ===================================================================== */
 
 /* ---- Les propriétés que l'inclinaison anime (js/cartes.js `brancherInclinaison`) ---- */
+@property --bord { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --rx { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 @property --ry { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 @property --mx { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
@@ -4125,6 +4130,13 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .live-sheet.debout > .live-etat { flex: none; padding: var(--esp-1) var(--esp-3); }
 .live-sheet.debout > .live-controls { margin-top: auto; flex-wrap: nowrap; padding: var(--esp-2) var(--esp-3); }
 .live-sheet.debout > .live-controls .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--esp-2); }
+.live-controls .ico { display: none; width: 22px; height: 22px; }
+/* Au téléphone, la vitesse prend la rangée du match à cartes : la pause et la fin y sont des icônes de console, leur mot reste pour le lecteur d'écran. */
+@media (max-width: 519.98px) {
+  .live-sheet.debout > .live-controls :is(.live-pause, .live-fin) { min-height: 44px; min-width: 44px; display: grid; place-items: center; }
+  .live-sheet.debout > .live-controls :is(.live-pause, .live-fin) .ico { display: block; }
+  .live-sheet.debout > .live-controls :is(.live-pause, .live-fin) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .live-sheet.debout > .live-filtre:has(+ .live-feed[hidden]), .live-sheet.debout .live-serie { display: none; }
 .live-sheet.debout .live-onglets button { flex: 1 1 0; }
 .live-sheet.debout > :is(.live-glace, .live-etat, .live-stats, .live-filtre, .live-feed, .live-controls) { order: 1; }
@@ -5768,7 +5780,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-rang > .cj-carte { flex: none; touch-action: pan-x; -webkit-touch-callout: none; user-select: none; }
 #cartesModal .cj-vers-pas { min-height: 44px; padding: 0 var(--esp-2); border-radius: var(--r-2); background: var(--fond-2); color: var(--encre-2); font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: none; }
 #cartesModal .cj-vers-pas b, #cartesModal .cj-retour span { color: var(--encre); }
-#cartesModal .cj-retour { flex: none; align-self: end; width: 44px; height: calc(var(--dos-l) * 7 / 5); display: grid; place-content: center; gap: var(--esp-1); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre-2); font: 700 var(--t-1)/1.1 var(--display); text-align: center; }
+#cartesModal .cj-retour { flex: none; align-self: end; width: 48px; height: calc(var(--dos-l) * 7 / 5); display: grid; place-content: center; gap: var(--esp-1); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre-2); font: 700 var(--t-1)/1.1 var(--display); text-align: center; }
 #cartesModal .cj-retour span { font-size: var(--t-5); }
 /* LE DOS LISIBLE (js/carte-jeu.js `dosLisible`) : le carton brut d'un dos de carte et son grain, le cadre imprimé à la couleur du genre ; le prix dans le rond
    du numéro, le nom qui va à la ligne sans rétrécir, la ligne d'effet, le tableau (une ligne sur deux teintée), la boîte, l'usage et le niveau au pied. Rien sous 12 px. */
@@ -5819,7 +5831,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-budget i { width: 14px; height: 14px; border: 2px solid var(--or); border-radius: 50%; }
 #cartesModal .cj-budget i.plein { background: var(--or); }
 #cartesModal .cj-budget i.reserve { background: repeating-linear-gradient(45deg, var(--or) 0 2px, transparent 2px 4px); }
-#cartesModal .btn.cj-mej { flex: 1 1 auto; min-width: 0; min-height: 48px; display: inline-grid; align-content: center; justify-items: start; padding: var(--esp-1) var(--esp-4); font: 800 var(--t-3)/1.05 var(--display); text-align: left; }
+#cartesModal .btn.cj-mej { flex: 1 1 auto; min-width: 0; min-height: 48px; display: inline-grid; align-content: center; justify-items: center; padding: var(--esp-1) var(--esp-3); font: 800 var(--t-3)/1.05 var(--display); text-align: center; }
 #cartesModal .cj-mej small { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.02em; opacity: 0.8; }
 /* Un carton plein cède dans l'ordre (js/carte-jeu.js `ajusterLesDos`) : le pied, la boîte en court, la rangée « Coûte ». */
 #cartesModal .cj-dos.sans-pied .cjd-pied, #cartesModal .cj-dos.sans-cout .cjd-r.cout, #cartesModal .cjd-court, #cartesModal .cj-dos.boite-courte .cjd-long { display: none; }
@@ -5833,7 +5845,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 /* Une carte de la main ne défile pas vers le haut : glissée, elle joue. La carte en grand couvre la feuille ; un toucher la referme. */
 #cartesModal .cj-grand { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-3); padding: var(--esp-4); }
 #cartesModal .cj-grand-face { position: relative; flex: none; width: min(84%, 330px); filter: drop-shadow(0 12px 28px color-mix(in srgb, var(--noir-pur) 70%, transparent)); }
-#cartesModal .cj-grand .cj-us { display: none; }
+:is(#cartesModal .cj-grand, .cj-enjeu) .cj-us { display: none; }
 #cartesModal .cj-grand-fond { position: absolute; inset: 0; border: 0; background: none; }
 #cartesModal .cj-grand-x { position: absolute; top: calc(var(--esp-3) + env(safe-area-inset-top, 0px)); right: var(--esp-3); width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--encre-2); font-size: var(--t-5); }
 :is(#cartesModal, #runModal) .fj { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-3); border-radius: var(--r-2); background: var(--carte-papier); color: var(--carte-encre); }
@@ -6081,7 +6093,12 @@ body.run-ouverte { overflow: hidden; }
 .hors-reseau small { color: var(--muted); }
 .hors-reseau-bas { display: flex; gap: var(--esp-3); justify-content: center; margin-top: var(--esp-3); }
 .hors-reseau-bas .btn { min-height: 48px; min-width: 120px; }
-.rn-attente i { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--filet); border-top-color: var(--or); animation: spin 0.9s linear infinite; }
+.rn-attente > .rn-jauge { position: relative; overflow: hidden; width: min(220px, 60vw); height: 4px; border-radius: var(--r-1); background: var(--fond-3); }
+.rn-jauge i { position: absolute; inset: 0; background: var(--club-vif); transform: scaleX(var(--fait)); transform-origin: left; }
+/* Sans compte à montrer, un trait court la jauge ; en `transform` seulement, il court même pendant que le jeu calcule. */
+.rn-jauge.rn-court i { right: 65%; transform: translateX(-100%); animation: jauge-court 1.1s linear infinite; }
+@keyframes jauge-court { to { transform: translateX(286%); } }
+@media (prefers-reduced-motion: reduce) { .rn-jauge.rn-court i { animation-duration: 3s; } }
 .rn-k { font: 800 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--or); }
 .rn-t { font: 600 var(--t-2)/1.4 var(--corps); }
 .rn-h { font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; }
@@ -6126,7 +6143,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-pause .ico { width: 20px; height: 20px; }
 /* Les boutons sont ceux du jeu (`.btn` ; `.go`, le vert de « lancer » ; `.gold`, ce qui se gagne) : ici, seulement leur place et leur taille, et le rouge du combat. */
 .rn-bas { display: flex; gap: 8px; }
-.rn-racine .rn-bt { flex: 1; min-width: 0; height: 54px; display: grid; place-items: center; align-content: center; padding: 0 var(--esp-2); }
+.rn-racine .rn-bt { flex: 1; min-width: 0; height: 54px; display: grid; place-items: center; align-content: center; gap: 0; padding: 0 var(--esp-2); }
 .rn-bt small { display: block; margin-top: 3px; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
 .rn-racine .rn-bt:is(.go, .gold, .rn-combat) { flex: 2; font-size: var(--t-4); }
 .rn-racine .rn-bt.rn-combat { border-color: var(--live); background: var(--live); color: var(--blanc); }
@@ -6242,6 +6259,11 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* Un tableau de stats glisse aussi de côté dans sa boîte, quand elle est plus étroite que lui (JP, 25 nov. 2026 : *glisser de côté*) : ses colonnes gardent leur
    largeur, la tête reste en haut et le nom reste à gauche, sur un fond plein qui cache ce qui passe dessous. */
 .rn-large { width: max-content; min-width: 100%; }
+/* Des colonnes attendent à droite : le bord s'estompe, et redevient net au bout du glissement. */
+@supports (animation-timeline: scroll()) {
+  .rn-boite:has(> .rn-large), #cartesModal .cj-rangee { --bord: 0px; mask-image: linear-gradient(to left, transparent, var(--noir-pur) var(--bord)); animation: bord-net linear; animation-timeline: scroll(self inline); }
+}
+@keyframes bord-net { from { --bord: 20px; } to { --bord: 0px; } }
 .rn-large .rn-l, .rn-racine .rn-large button.rn-l { padding-left: 0; }
 .rn-large .rn-l > :first-child { position: sticky; left: 0; z-index: 1; align-self: stretch; display: flex; align-items: center; gap: 4px; padding-left: 8px; background: var(--fond-1); box-shadow: 1px 0 0 var(--filet); }
 .rn-large .rn-l > span:nth-child(2) { text-align: right; }
@@ -6523,7 +6545,7 @@ button.rn-carte-p { cursor: pointer; }
 .rn-racine .rn-seg button.rn-agir { background: transparent; border: 1px dashed var(--filet); }
 .rn-racine .rn-seg button.rn-agir.rn-arme { border: 1px solid var(--attention); color: var(--attention); }
 .rn-racine .rn-seg button, .rn-racine .rn-crans button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; align-content: center; gap: 3px; border-radius: var(--r-1); background: var(--fond-2); font: 600 var(--t-2)/1 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
-.rn-racine .rn-seg .rn-on, .rn-racine .rn-crans .rn-on { background: var(--club-vif); color: var(--noir-pur); }
+.rn-racine .rn-seg .rn-on, .rn-racine .rn-crans .rn-on { background: var(--club-vif); color: var(--sur-club-vif); }
 .rn-racine .rn-crans button { font-size: var(--t-1); }
 .rn-crans b { font-size: var(--t-4); color: inherit; }
 .rn-racine .rn-crans button:disabled { opacity: 0.4; }
@@ -6560,7 +6582,7 @@ button.rn-carte-p { cursor: pointer; }
 .table-sheet { max-width: 720px; position: relative; overflow: clip; }
 /* Le titre du match dans l'en-tête du direct : le match, puis les deux clubs. */
 .t-titre { flex-direction: column; align-items: flex-start; gap: 0; }
-.t-titre-1 { font: 800 var(--t-3)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
+.t-titre-1 { font: 800 var(--t-2)/1.2 var(--display); letter-spacing: 0.06em; white-space: nowrap; text-transform: uppercase; color: var(--or); }
 .t-titre-2 { font-size: var(--t-1); color: var(--encre-2); }
 /* Le « ? » des règles : rond, une lettre en condensée ; sa taille vient de .icon-btn. */
 .table-regles { flex: none; font: 800 var(--t-4)/1 var(--display); border-radius: 50%; }

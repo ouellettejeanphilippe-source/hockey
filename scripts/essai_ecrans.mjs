@@ -4,7 +4,9 @@
  *     tablette (820 × 1180), l'affiche s'étirait et le mur des visages n'en couvrait que le haut ;
  *   — l'avant-match de Sur glace ne déborde pas de côté sous 354 px (à 320, « Les trios › » et les flèches étaient hors écran) ;
  *   — un match gardé de Sur glace : « ▶ Reprendre » sur une ligne, et la mise au jeu ne l'efface pas sans le dire ;
- *   — la bande du repêchage du 82-0 ne coupe aucun mot à 390 px.
+ *   — la bande du repêchage du 82-0 ne coupe aucun mot à 390 px ;
+ *   — les choix de « Nouvelle partie » (24 déc. 2026) : le texte au milieu de sa case, pas collé en haut, et le choisi lisible sur la
+ *     couleur du club (4,5 pour 1 au moins) : un club rouge portait une encre noire.
  * (L'en-tête du Rogue à 320 px : `check_scene`.)
  *
  *   node scripts/essai_ecrans.mjs http://localhost:8000 [dossier]      (une à deux minutes)
@@ -132,6 +134,25 @@ for (const mode of ['VESTIAIRE', 'EXPRESS']) {
   await versAffiche(p, 'saison');
   await p.click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
   await p.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 });
+  if (mode === 'VESTIAIRE') {
+    await p.waitForTimeout(600);
+    const choix = await p.evaluate(async () => {
+      const { encreSur, couleurVive } = await import('./js/logos.js');
+      const vive = couleurVive('MTL', '1976-77'), R = document.documentElement.style;   // un club rouge, comme js/game.js le pose
+      R.setProperty('--team-line', vive); R.setProperty('--sur-club-vif', encreSur(vive));
+      const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(x => x / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      await new Promise(r => setTimeout(r, 700));
+      return [...document.querySelectorAll('#partieModal .seg-wrap button')].filter(x => x.checkVisibility()).map(x => {
+        const g = document.createRange(); g.selectNodeContents(x);
+        const t = g.getBoundingClientRect(), r = x.getBoundingClientRect(), s = getComputedStyle(x), a = lum(s.color), f = lum(s.backgroundColor);
+        return { mot: x.textContent.slice(0, 22), ecart: Math.abs((t.top + t.bottom - r.top - r.bottom) / 2), deborde: t.left < r.left || t.right > r.right || t.top < r.top || t.bottom > r.bottom, on: x.classList.contains('on'), contraste: (Math.max(a, f) + 0.05) / (Math.min(a, f) + 0.05) };
+      });
+    });
+    await photo(p, 'nouvelle-partie-390');
+    const mal = choix.filter(x => x.ecart > 3 || x.deborde), pale = choix.filter(x => x.on && x.contraste < 4.5);
+    exiger('Nouvelle partie : le texte de chaque choix est au milieu de sa case', choix.length >= 6 && !mal.length, mal.map(x => `${x.mot} à ${x.ecart.toFixed(0)} px`).join(' · ') || `${choix.length} choix`);
+    exiger('Nouvelle partie : le choix pris se lit sur la couleur d\'un club rouge (4,5 pour 1)', choix.some(x => x.on) && !pale.length, choix.filter(x => x.on).map(x => x.contraste.toFixed(1)).join(' · '));
+  }
   await p.click('#npGo');
   await p.waitForSelector('#spin .rerolls', { timeout: 60000 });
   await p.waitForTimeout(1200);
