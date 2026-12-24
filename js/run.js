@@ -1988,8 +1988,9 @@ export function seriesPerdues(S) {
   const joues = F[0][0] + F[0][1] + F[0][2], max = (pointsDe(F[0], R) + Math.max(v, vp) * (N - joues)) / sur;
   return F.slice(1).filter(f => pointsDe(f, R) / sur > max).length >= RUN.LIGUE.PLACES;
 }
-/* Ta chance de ce soir telle que « Ce soir » la compte (js/run-jeu.js `compterLaChance`) : `TRANCHES` tranches de `TRANCHE` matchs. */
-export const CHANCE_DU_SOIR = { TRANCHES: 4, TRANCHE: 30 };
+/* Ta chance de ce soir telle que « Ce soir » la compte (js/run-jeu.js `compterLaChance`) : `TRANCHES` tranches de `TRANCHE` matchs.
+   60 matchs et non 120 (JP, 23 déc. 2026, sur carte) : au téléphone « Au match » s'allumait 2,3 s après l'arrivée, chaque soir ; la chance affichée varie de 6 points au lieu de 5. */
+export const CHANCE_DU_SOIR = { TRANCHES: 4, TRANCHE: 15 };
 function chanceComptee(S) {
   let v = 0, n = 0;
   for (let k = 0; k < CHANCE_DU_SOIR.TRANCHES; k++) { const r = chanceCeSoir(S, { n: CHANCE_DU_SOIR.TRANCHE, tranche: k }); v += r.v; n += r.n; }
