@@ -68,7 +68,7 @@ const pointDe = (id, q) => ({ id, x: q.x, y: q.y, radiusX: 6, radiusY: 6, force:
  */
 const envoyer = (type, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...poses.entries()].map(([id, q]) => pointDe(id, q)), ...(timestamp ? { timestamp } : {}) });
 async function poser(id, x, y, timestamp) { poses.set(id, { x, y }); await envoyer('touchStart', timestamp); }
-async function glisser(id, x, y) { poses.set(id, { x, y }); await envoyer('touchMove'); }
+async function glisser(id, x, y, timestamp) { poses.set(id, { x, y }); await envoyer('touchMove', timestamp); }
 async function lever(id, timestamp) { const q = poses.get(id); poses.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [pointDe(id, q)], ...(timestamp ? { timestamp } : {}) }); }
 /* Un toucher de `ms` : 0, posé et levé dans la même image (les deux messages partent l'un derrière l'autre, sans attendre). */
 async function toucher(id, x, y, ms) {
@@ -142,7 +142,8 @@ function effet(avant, apres, vibsDepuis) {
   const change = apres.demandes > avant.demandes;
   const partie = (avant.porteur === avant.ctl && (apres.porteur !== avant.ctl || !!apres.passeDe)) || vibsDepuis.includes(VIB.passe);
   // la rondelle qui roulait vers toi : poussée du patin sur ta lame (Changer), ou le tir armé pour la réception (Tir)
-  const prise = avant.porteur !== avant.ctl && apres.porteur === apres.ctl, arme = Object.values(apres.nous).some(x => x.arme);
+  // (reperdue aussitôt, `priseT` le dit encore : Changer 3 sur 4 au CI, 24 déc. 2026, le vibreur avait bien senti la prise)
+  const prise = avant.porteur !== avant.ctl && (apres.porteur === apres.ctl || (apres.ctl === avant.ctl && apres.priseT > avant.t)), arme = Object.values(apres.nous).some(x => x.arme);
   // LE COUP DE PATIN : la rondelle dans tes patins, Changer la pousse du patin au lieu de changer (`dansLesPatins`, js/sur-glace.js) ;
   // le juge ne le comptait pas, et le geste fait passait pour raté (Changer dans la même image 3 sur 4, 21 déc. 2026)
   const pied = !!apres.botte && apres.botte.t > avant.t && (apres.botte.id === avant.ctl || apres.botte.id === apres.ctl);
@@ -258,7 +259,7 @@ if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.p
 await ouvrirLeMatch('deux');
 const DROITE = { x: 290, y: 600 };
 const gauche = async () => { await poser(1, BATON.x, BATON.y); await glisser(1, BATON.x, BATON.y - 30); await attendre(60); };
-const glisse = async (dx, dy) => { await gauche(); await poser(2, DROITE.x, DROITE.y); for (const k of [0.4, 0.7, 1]) await glisser(2, DROITE.x + dx * k, DROITE.y + dy * k); await lever(2); };
+const glisse = async (dx, dy) => { await gauche(); const t0 = Date.now() / 1000; await poser(2, DROITE.x, DROITE.y, t0); for (const k of [0.4, 0.7, 1]) { await attendre(20); await glisser(2, DROITE.x + dx * k, DROITE.y + dy * k, t0 + 0.06 * k); } await lever(2, t0 + 0.07); };   // un coup sec de 60 ms, daté comme un écran
 for (const [ms, mot] of [[0, 'dans la même image'], [30, 'en 30 ms']]) {
   await essai(`À deux doigts, toucher à droite sans la rondelle change, ${mot}`, s => !s.monPorteur, async () => { await gauche(); await toucher(2, DROITE.x, DROITE.y, ms); }, f => f.change || f.prise || f.pied || f.partie || f.refus);
 }

@@ -19,7 +19,7 @@
  */
 export const DROIT = { glisse: 26, tenir: 180, vers: 0.6 };
 /* `recul`, `pousse` : les px qui arment, puis qui frappent ; `sens` : à quel point le mouvement est vers le filet (cosinus) ; `vif` : px/ms de la feinte ; `tape` : ms d'un toucher. */
-export const MANCHE = { recul: 20, pousse: 18, sens: 0.6, bouge: 5, mene: 8, vif: 0.7, feinte: 24, tape: 400, penche: 0.45 };
+export const MANCHE = { recul: 20, pousse: 18, sens: 0.6, bouge: 5, mene: 8, vif: 0.45, feinte: 24, tape: 400, penche: 0.45 };
 export const DOIGT = { rayon: 48, mou: 6, fenetre: 100, vite: 0.35, course: 14, feinte: 26, travers: 0.6 };
 export function suivreLePouce(d) {
   const dx = d.x - d.x0, dy = d.y - d.y0, m = Math.hypot(dx, dy), trop = m - DOIGT.rayon - DOIGT.mou;

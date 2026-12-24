@@ -26,7 +26,7 @@ const match = g => nouveauMatch({ graine: `encadres-${g}`, A, B, periode: 120, h
 
 const vus = [], fautes = { rythme: [], verite: [], chute: [], ailleurs: [] };
 let pareils = 0, trios = 0;
-const MATCHS = 4;
+const MATCHS = 8;   // quatre jusqu'au 24 déc. 2026 : le cycle en a changé les arrêts, et aucun trio n'y était annoncé (0, 2, 4 et 2 par tranche de quatre) : rien à juger
 for (let g = 0; g < MATCHS; g++) {
   const e = match(g), nu = match(g), F = nouvelleFile(), M = e.match;
   const suivi = { tirs: [], an: { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } } };
