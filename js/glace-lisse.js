@@ -188,7 +188,7 @@ export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte =
     if (geste === 'harpon') return 'harpon' + (s.harpon > 0.21 ? 0 : s.harpon > 0.1 ? 1 : s.harpon > 0.05 ? 2 : 3);
     if (geste === 'pique') return 'pique' + dansLeTemps(TEMPS.pique, age);   // le harpon à une main : le dessin est prêt, le geste viendra du moteur
     if (geste === 'protege') return 'protege' + ((envers ? 2 : 0) + Math.floor(now / 240 + brouille(s) * 0.37) % 2);
-    if (geste === 'fete') { if (age === 0) m.fete = ['fete', 'fetePoing', 'feteGenou', 'feteSaut', 'feteGlissade'][(brouille(s) + Math.floor(now / 1000)) % 5]; return m.fete + [0, 1, 2, 3, 3, 2, 1, 0][Math.floor(age / 70) % 8]; }
+    if (geste === 'fete') { if (m.feteA !== m.gesteA) { m.feteA = m.gesteA; m.fete = ['fete', 'fetePoing', 'feteGenou', 'feteSaut', 'feteGlissade'][(brouille(s) + Math.floor(now / 1000)) % 5]; } return m.fete + [0, 1, 2, 3, 3, 2, 1, 0][Math.floor(age / 70) % 8]; }
     return 'repos0';
   })();
   return { nom, main };
