@@ -3569,11 +3569,11 @@ function hud() {
  * Revanche (les mêmes clubs, tu prends le leur), Autres clubs, Menu. À la manette, la croix va d'un bouton à l'autre, LB
  * et RB tournent les onglets, A choisit.
  */
-/* Quand un but s'est compté, à l'heure de la LNH : le temps écoulé de sa période. */
 /* COMME SI VINGT MINUTES (JP, 23 déc. 2026 : *dans sommaire, montrer comme si vingt minutes*) : au sommaire, les temps des buts et le
    temps de glace se lisent sur des périodes de 20 min (la prolongation à 3 contre 3, 5 min). En match, l'horloge reste la vraie. */
 const VRAIE = { periode: 1200, prolongation: 300 };
 const auSommaire = (s, prol = false) => { const M = etat.match; return prol && !M.series ? s * VRAIE.prolongation / M.dureeOT : s * VRAIE.periode / M.duree; };
+/* Quand un but s'est compté, à l'heure de la LNH : le temps écoulé de sa période. */
 const quandLeBut = (j, sommaire = false) => { const M = etat.match, prol = j.periode > 3, ecoule = (prol && !M.series ? M.dureeOT : M.duree) - j.reste; return j.fusillade ? 'tirs de barrage' : `${j.periode > 3 ? 'prol.' : `${j.periode}${j.periode === 1 ? 're' : 'e'}`} · ${horloge(sommaire ? auSommaire(ecoule, prol) : ecoule)}${j.punition ? ' · tir de punition' : ''}`; };
 const ONGLETS_FIN = [['sommaire', 'Sommaire'], ['joueurs', 'Joueurs'], ['buts', 'Buts']];
 function finDuMatch() {
