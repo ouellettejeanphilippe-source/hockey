@@ -39,7 +39,7 @@ import { showPlayerModal } from './fiche.js';
 import { VERSION } from './version.js';
 import { RATINGS_VERSION } from './ratings.js';
 import {
-  VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDuMonde, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
+  VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDUneSaison, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
   ouvrirLeBallottage, ouvrirLeRenfort, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
@@ -76,24 +76,32 @@ let enCompte = null, doigtPose = false, aRefaire = false;
 let glisse = null, dechireeAu = 0;
 const GLISSE_PX = 36;
 /* Le monde d'une run : toutes les saisons (JP : *toutes les années ensemble*). La même fonction `shard` d'une run à l'autre : js/run.js ne classe les clubs qu'une fois par visite. */
-const SHARDS = new Map(), LOT = 6;
+const SHARDS = new Map(), LOT = 6, SOUFFLE = 16;   // SOUFFLE : une image rendue à l'écran entre deux saisons, ms
 const shardCharge = s => SHARDS.get(s) || null;
-const donnees = () => ({ saisons: state.index.seasons, shard: shardCharge, forces: forcesGardees() });
+const donnees = () => ({ saisons: state.index.seasons, shard: shardCharge, forces });
 /*
  * LES FORCES DU MONDE, gardées d'une visite à l'autre (`cap82_run_monde`, un cache, pas une sauvegarde) : classer 1 400 clubs
- * coûte cinq secondes à un téléphone. Elles valent pour une version du jeu, des cotes et un nombre de saisons ; sinon, on reclasse.
+ * coûte quatre secondes à un téléphone. Elles valent pour une version du jeu, des cotes et un nombre de saisons ; sinon, on
+ * reclasse. Une run EN COURS garde celles d'avant une mise à jour tant que les cotes et les saisons n'ont pas bougé (24 déc.
+ * 2026) : son monde reste le sien, et elle rouvre sans attendre.
  */
 const CLE_MONDE = 'cap82_run_monde';
-const signature = () => `${VERSION}:${RATINGS_VERSION}:${state.index.seasons.length}`;
-let forces = undefined;
-function forcesGardees() {
-  if (forces === undefined) { try { const m = JSON.parse(localStorage.getItem(CLE_MONDE) || 'null'); forces = m && m.v === signature() ? m.forces : null; } catch { forces = null; } }
-  return forces;
+const cotesDuMonde = () => `${RATINGS_VERSION}:${state.index.seasons.length}`;
+const signature = () => `${VERSION}:${cotesDuMonde()}`;
+let forces = null, comptees = new Set();   // les forces déjà comptées, et de quelles saisons
+function lireLesForces(enCours) {
+  if (comptees.size) return;
+  try {
+    const m = JSON.parse(localStorage.getItem(CLE_MONDE) || 'null');
+    if (m && (m.v === signature() || (enCours && String(m.v).endsWith(`:${cotesDuMonde()}`)))) { forces = m.forces; comptees = new Set(state.index.seasons); }
+  } catch { /* un cache illisible : on reclasse */ }
 }
-function garderLesForces() {
-  if (forces || !S) return;
-  forces = forcesDuMonde(S);
-  try { localStorage.setItem(CLE_MONDE, JSON.stringify({ v: signature(), forces })); } catch { /* le stockage plein : on reclassera */ }
+/* Une saison chargée se classe ; la dernière garde le tout. */
+function compter(s) {
+  if (comptees.has(s)) return;
+  forces = { ...forces, ...forcesDUneSaison({ shard: shardCharge }, s) };
+  comptees.add(s);
+  if (comptees.size === state.index.seasons.length) try { localStorage.setItem(CLE_MONDE, JSON.stringify({ v: signature(), forces })); } catch { /* le stockage plein : on reclassera */ }
 }
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
 
@@ -168,6 +176,7 @@ async function charger(mot) {
   }
 }
 async function chargerUneFois(mot) {
+  enFond = false;
   const saisons = state.index.seasons.filter(s => !SHARDS.has(s));
   // Les photos d'action des cartes (js/actions.js) : sans leur liste, chaque carton sort sans photo.
   await Promise.resolve(actionsDisponibles()).catch(() => null);
@@ -175,7 +184,30 @@ async function chargerUneFois(mot) {
     montrer(sceneAttente(mot, Math.min(1, (k + LOT) / saisons.length)));
     await Promise.all(saisons.slice(k, k + LOT).map(async s => { SHARDS.set(s, await getShard(s)); }));
   }
-  if (saisons.length) { montrer(sceneAttente('On classe les clubs de toutes les époques…')); await pause(30); }
+  const aCompter = state.index.seasons.filter(s => !comptees.has(s));
+  for (const [k, s] of aCompter.entries()) {
+    if (k % LOT === 0) { montrer(sceneAttente('On classe les clubs de toutes les époques…', Math.min(1, (k + LOT) / aCompter.length))); await pause(0); }
+    compter(s);
+  }
+}
+/*
+ * PENDANT QUE TU CHOISIS TON ENTRAÎNEUR (24 déc. 2026) : les saisons se chargent et les clubs se classent derrière « Le départ »,
+ * une saison à la fois, l'écran libre entre deux ; « Commencer » n'attend que ce qui reste. Sans réseau, on arrête sans rien
+ * dire : `charger` le dira. S'arrête aussi quand la run part ou que le Rogue se ferme.
+ */
+let enFond = false;
+async function preparerLeMonde() {
+  if (enFond) return;
+  enFond = true;
+  try {
+    for (const s of state.index.seasons) {
+      if (!enFond || !racine) break;
+      if (!SHARDS.has(s)) { SHARDS.set(s, await getShard(s)); await pause(SOUFFLE); }
+      if (!enFond || !racine) break;
+      if (!comptees.has(s)) { compter(s); await pause(SOUFFLE); }
+    }
+  } catch { /* une saison n'est pas venue */ }
+  enFond = false;
 }
 let teinteDAvant = null;
 function fermer() {
@@ -216,6 +248,7 @@ export async function ouvrirRun(c = {}) {
   const R = lire();
   if (R && R.v === VERSION_DE_LA_RUN) {
     montrer(sceneAttente('On rouvre ta saison…'));
+    lireLesForces(true);
     if (!(await charger('On rouvre ta saison…'))) return;
     // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent ; sans
     // la table (une coquille d'avant, hors ligne), une carte partie quitte la run, comme celle qu'aucune n'absorbe.
@@ -230,7 +263,6 @@ export async function ouvrirRun(c = {}) {
     }
     // Rouverte en plein rituel, la run montre ce qui est sorti : on ne rouvre pas la pochette.
     revele = aReveler(S);
-    garderLesForces();
     poserClubLu(() => (S ? { team: S.toi } : null));
     return entrer();
   }
@@ -246,6 +278,7 @@ export async function ouvrirRun(c = {}) {
 }
 async function versLeDepart(arret = null) {
   S = null; V = {};
+  lireLesForces(false);
   montrer(sceneAttente('On sort les dossiers des coachs…'));
   // LE TIRAGE DU DÉPART SE GARDE (la revue du 21 déc. 2026 : quitter « Le départ » et revenir retirait l'entraîneur « tiré pour
   // toi », gratis, quand « Refaire le tirage » s'achète au Club) : la graine du départ attend dans le méta jusqu'à `commencer`.
@@ -256,6 +289,7 @@ async function versLeDepart(arret = null) {
     controle: controleDuMeta(meta), coach: 0, piece: null, beta: cle === CLE_BETA, saison: null, posee: null,
     loto: lotoDesCoachs(coachs, voiesOuvertes(meta), `${graine}:chef`, controleDuMeta(meta).coachs, coachsDuCartable(), meta.nouvelle || null) };
   rendre();
+  preparerLeMonde();
 }
 /*
  * LE SOLDE DE L'ANCIEN ROGUE (js/rogue.js `solderLesDeblocages`), une fois : fait au premier départ ou à la première visite
@@ -321,7 +355,6 @@ async function commencer() {
   montrer(sceneAttente('On ouvre les vestiaires…'));
   if (!(await charger('On ouvre les vestiaires…'))) return;
   S = creerLaRun(donnees(), { graine, numero, exigence: V.cran || 0, cartable: joueursDuCartable(), depart: true, controle: controleDuMeta(lireMeta()), piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: cle === CLE_BETA, saison: cle === CLE_BETA ? V.saison : null, posee: cle === CLE_BETA ? V.posee : null });
-  garderLesForces();
   poserClubLu(() => (S ? { team: S.toi } : null));
   coachAuCartable(c, numero);
   // La run compte ; son cran est celui qu'on proposera la prochaine fois ; la philosophie neuve a eu sa case au loto.
