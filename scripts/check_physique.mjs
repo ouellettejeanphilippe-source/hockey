@@ -2573,6 +2573,12 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('… de loin, le même jeu ne rapporte presque rien', jeuLoin <= 5, `${jeuLoin} buts sur 100`);
   exiger('… et un grand gardien (Arrêts 18) s\'y laisse moins prendre qu\'un ordinaire (8)', jeu18 + 8 <= jeu8 && b18 + 8 <= b8, `le bâton : ${jeu18} contre ${jeu8} ; le bouton : ${b18} contre ${b8}`);
   exiger('le bouton de feinte, le grand pas de côté, le trompe aussi, par la même physique (plus d\'image figée)', bouton >= face + 15, `${bouton} contre ${face}`);
+  // LE BÂTON DE CONTRÔLE (JP, 24 déc. 2026) : `mains` mène la rondelle de côté, les jambes vont tout droit.
+  {
+    const mener = y => { const e = glaceVide('mains'), toi = e.patineurs[0]; Object.assign(toi, { x: 0, y: 0, cap: 0, vx: 5, vy: 0 }); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 5, vy: 0, porteur: 'toi' }); jouer(e, { toi: { x: 1, y: 0, mains: { x: 0, y } } }, 0.5); return { r: e.rondelle.y, y: toi.y, porte: e.rondelle.porteur === 'toi' }; };
+    const g = mener(0.9), d = mener(-0.9);
+    exiger('le bâton de contrôle porte la rondelle d\'un côté ou de l\'autre sans dévier le patin', g.porte && d.porte && g.r > 0.4 && d.r < -0.4 && Math.abs(g.y) < 0.1 && Math.abs(d.y) < 0.1, `rondelle ${g.r.toFixed(2)} et ${d.r.toFixed(2)} m, corps ${g.y.toFixed(2)} et ${d.y.toFixed(2)} m`);
+  }
   // FONCER AU FILET AVEC LA RONDELLE, SANS TIRER (20 déc. 2026) : elle traversait le gardien, 145 « buts » sur 200 ; elle
   // s'arrête maintenant dans ses jambières. De la bleue, lancé, de −1 à 1 m de l'axe, Arrêts 8 à 16.
   {

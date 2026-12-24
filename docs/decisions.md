@@ -6128,3 +6128,11 @@ Avant et après, IA contre IA, 44 matchs, mêmes graines : 2,4 à 4,1 relais par
 ## Sur glace : l'avantage numérique en 1-3-1 (24 déc. 2026)
 
 Le deuxième schéma de jeu. Avant, chacun avait un poste fixe quel que soit le porteur, et le porteur lançait en entrant : 1,7 passe en zone par punition de 24 s. Maintenant chacun prend le poste le plus près (`posteDuTour`, le même partage que la formation), la rondelle fait le tour (`faireLeTour`), et seul part le bon tir, le tir sur réception ou celui de la pointe à travers l'écran (`AVANTAGE.part` 0,5 à 0,25). IA contre IA, 168 punitions : 1,7 à 2,0 passes en zone, 3,3 à 3,1 tirs, 29 à 30 % de réussite (dans le bruit) : c'est l'allure du jeu qui change, pas sa force.
+
+## Sur glace : le pouce droit, un bâton de contrôle (24 déc. 2026)
+
+JP, au téléphone : *Le deux doigts permet pas slap shots présentement*, puis *Faire un genre de control stick, mais que tap passe?*, et *Go!* à la description. La cause : tout glissé de 26 px, même lent, faisait partir le poignet ou la passe avant les 180 ms qui armaient le frappé, un pouce qui dérivait le lâchait, et il fallait encore le tenir un quart de seconde ; rien à l'écran ne le disait.
+
+Le bâton (`bougerLeBaton`) lit le mouvement d'où le pouce est rendu, pas d'où il s'est posé. Reculer arme, pousser frappe ; lâché trop vite, le frappé finit son élan (`elan`) au lieu de sortir en poignet. Garder le pouce immobile n'arme plus : c'est le repos du bâton. L'axe est le sens de l'attaque, penché vers le filet de 0,45 rad au plus : droit vers le filet, reculer le pouce n'armait plus rien au coin. Avant le centre, pousser reste une passe de ce côté (un tir y serait un dégagement refusé). Partis : la passe en glissant vers l'arrière, le frappé en gardant posé.
+
+Écarté le même jour, l'échec avant qui ferme le porteur contre la bande : trois réglages, 20 matchs chacun, IA contre IA, 18 à 22 % de sorties coupées contre 22 % avant.

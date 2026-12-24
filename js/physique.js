@@ -1100,7 +1100,7 @@ function patiner(s, e, enJeu) {
 /* La part du maniement (`MANIEMENT`) : de 0 à 1 (`part`) et son côté (`cote`, + à la gauche du porteur), ou 0. */
 function maniee(etat, s, e, c, n) {
   if (!e || !etat.humains.includes(s.equipe)) return 0;
-  const tr = -(e.x || 0) * n + (e.y || 0) * c;   // la direction demandée, en travers du patin
+  const q = e.mains || e, tr = -(q.x || 0) * n + (q.y || 0) * c;   // la direction demandée, en travers du patin ; `mains` : le bâton de contrôle au pouce droit, quand il y est
   const part = clamp((Math.abs(tr) - MANIEMENT.mort) / (MANIEMENT.plein - MANIEMENT.mort), 0, 1);
   return part > 0 ? { part, cote: Math.sign(tr) } : 0;
 }
