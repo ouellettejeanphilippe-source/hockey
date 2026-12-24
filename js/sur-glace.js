@@ -284,7 +284,7 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     lignes: m.lignes && typeof m.lignes === 'object' ? m.lignes : {},
     // AU DOIGT : 'deux' (deux doigts, le départ depuis le 24 déc. 2026), 'une' ou 'boutons' ; qui avait choisi les boutons les garde
     mains: MAINS.includes(m.mains) ? m.mains : m.uneMain === false ? 'boutons' : 'deux', lisse: !m.lisseDOffice || m.lisse !== false, lisseDOffice: true,   // Lisse d'office (JP, 23 déc. 2026), UNE FOIS pour qui avait gardé Pixels sans l'avoir choisi ; repris ensuite, Pixels reste
-    encadres: m.encadres !== false,
+    encadres: m.encadres !== false, rythme: RYTHMES[m.rythme] ? m.rythme : 'pose',
     domicile: m.domicile === 'eux' ? 'eux' : 'toi',
     // LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js) : debout et couché ; abîmée, la disposition d'origine
     boutons: { debout: lireDisposition(m.boutons && m.boutons.debout), couche: lireDisposition(m.boutons && m.boutons.couche) },
@@ -430,6 +430,12 @@ function changerDeClub(k, c) {
 const CLE_STRATEGIE = { A: 'strategie', B: 'strategieB' };
 /* Le match qui attend, en une ligne : « MTL 2 – 1 BOS · 2e période ». */
 const motDuMatch = r => `${r.tags.A} ${r.pointage.A} – ${r.pointage.B} ${r.tags.B} · ${r.fusillade ? 'tirs de barrage' : r.prolongation ? 'prolongation' : `${r.periode}${r.periode === 1 ? 're' : 'e'} période`}`;
+/*
+ * LE RYTHME DU MATCH (JP, 24 déc. 2026, au téléphone : *pas tant, encore frénétique*). Le temps du match contre celui de ta montre :
+ * tout ralentit ensemble (les patins, la rondelle, l'ordinateur, le chrono), la physique ne change pas, et l'œil a le temps de lire.
+ * Posé au départ ; Normal est la vitesse d'avant. L'écran seul : le moteur, les juges et les mesures jouent à leur pas.
+ */
+const RYTHMES = { pose: { mot: 'Posé', dit: 'tu as le temps de lire le jeu', vitesse: 0.88 }, normal: { mot: 'Normal', dit: 'comme avant', vitesse: 1 }, rapide: { mot: 'Rapide', dit: 'pour les réflexes', vitesse: 1.12 } };
 const DIFFICULTE_MOTS = { facile: 'Facile', normal: 'Normale', difficile: 'Difficile' };
 /* Chaque stratégie, son nom et ce qu'elle fait au jeu (`STRATEGIES`, js/glace-ia.js), en mots. */
 const STRATEGIE_MOTS = {
@@ -754,6 +760,7 @@ const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglag
       <div class="sg-reglage-l"><span>Toi</span>${pas_('domicile', [['toi', 'Domicile'], ['eux', 'Visiteur']], 'Toi')}</div>
       <div class="sg-reglage-l"><span>Périodes</span>${pas_('periode', [60, 120, 180, 300].map(s => [s, `${s / 60}`]), 'Périodes de minutes')}</div>
       <div class="sg-reglage-l"><span>Difficulté</span>${pas_('difficulte', Object.keys(DIFFICULTES).map(d => [d, DIFFICULTE_MOTS[d]]), 'Difficulté')}</div>
+      <div class="sg-reglage-l"><span>Rythme</span>${pas_('rythme', Object.entries(RYTHMES).map(([k, r]) => [k, r.mot]), 'Rythme')}</div>
       ${bascule('deux', 'Deux joueurs', 'la deuxième manette joue Eux')}
     </div>
     <h3 class="sg-titre-u">Les règles</h3>
@@ -1272,6 +1279,7 @@ function ongletCommandes() {
   const c = nomDeCamera(), a = appareil();
   return `<section class="sg-commandes" aria-label="Les commandes"><h4>${MOTS_APPAREIL[a]}</h4><dl>${COMMANDES[a].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
     <div class="sg-reglages">
+      <button type="button" class="sg-reglage" data-pause="rythme" data-focus="rythme"><span>Rythme : ${RYTHMES[choix.rythme].mot}<small>${RYTHMES[choix.rythme].dit}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin" aria-pressed="${!!choix.lisse}"><span>Dessin des joueurs : ${choix.lisse ? 'Lisse' : 'Pixels'}<small>${lisseRate ? 'pas chargé : la première fois, il faut le réseau' : choix.lisse ? 'le gardien et l\'arbitre restent en pixels' : 'l\'autre : Lisse, un essai'}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
@@ -1304,6 +1312,7 @@ function surLaPause(ev) {
   if (quoi === 'reprendre') basculerPause();
   else if (quoi === 'quitter') fermerSurGlace();
   else if (quoi === 'mains') { choix.mains = MAINS[(MAINS.indexOf(choix.mains) + 1) % MAINS.length]; droit = null; second = null; ecrire(choix); remplirLaPause(); }
+  else if (quoi === 'rythme') { const o = Object.keys(RYTHMES); choix.rythme = o[(o.indexOf(choix.rythme) + 1) % o.length]; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'placer') placerLesBoutons();
   else if (quoi === 'essayer') direLEssai(b);
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
@@ -1853,7 +1862,7 @@ function boucle(now) {
   if (etat.mej) centresVus = Object.values(etat.mej.centres);   // qui a pris la mise en jeu : l'événement arrive une fois qu'elle est tombée
   tenusAvant = Object.values(etat.controles).filter(Boolean);
   const avantageAvant = etat.match ? enAvantage(etat.match) : null;   // le but en avantage numérique se lit avant le pas qui finit la punition
-  const ev = pause || gel > 0 ? [] : avancerPasAPas(e, dt);
+  const ev = pause || gel > 0 ? [] : avancerPasAPas(e, dt * RYTHMES[choix?.rythme || 'pose'].vitesse);
   if (lecon && lecon.L && !pause) suivreLaLeconDuJeu(ev, now);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {

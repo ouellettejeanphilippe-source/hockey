@@ -591,8 +591,9 @@ export const DIFFICULTES = { facile: 0.93, normal: 1, difficile: 1.07 };
  * MONTER UN JEU (JP, 24 déc. 2026, au téléphone : *plus facile de faire des jeux*). Le joueur que tu tiens, sauf à Difficile :
  * `passe`, la part de ses passes coupées qui le restent (le dé de `chanceDeCouper`) ; `baton`, la part des coups de bâton que
  * l'IA tente sur lui, rondelle à la lame (js/glace-ia.js `CHASSE_IA`) : elle le serre, mais lui laisse le temps de lever la tête.
+ * `temps` : s de plus que l'IA met à lire qu'il a la rondelle, et `pres` : m, d'aussi près (js/glace-ia.js `lecture` ; *encore frénétique*).
  */
-export const AIDE = { facile: { passe: 0.4, baton: 0.3 }, normal: { passe: 0.6, baton: 0.5 }, difficile: { passe: 1, baton: 1 } };
+export const AIDE = { facile: { passe: 0.4, baton: 0.3, temps: 2, pres: 1.6 }, normal: { passe: 0.6, baton: 0.5, temps: 0.9, pres: 1.6 }, difficile: { passe: 1, baton: 1, temps: 0, pres: 0 } };
 export const aideA = (etat, s) => (etat.aide && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id ? etat.aide : AIDE.difficile);
 export function parametresDuGardien({ arrets = 10 } = {}) {
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
