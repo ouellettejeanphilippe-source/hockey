@@ -48,6 +48,8 @@ const rng = generateur;
 const VITESSES = [0.5, 1, 2, 4, 8];  // minutes de jeu par seconde réelle
 const ETIQ_VITESSE = { 0.5: '×½', 1: '×1', 2: '×2', 4: '×4', 8: '×8' };
 const CLE_VITESSE = 'cap82_direct_vitesse';
+/* Une commande du direct : son mot, et l'icône qui le remplace où la rangée est serrée (style.css, `.live-sheet.debout`). */
+const COMMANDE = (icone, mot) => `<svg class="ico" aria-hidden="true"><use href="#${icone}"/></svg><span class="lbl">${mot}</span>`;
 const CLE_TOUS_TIRS = 'cap82_tous_tirs';   // le fil : les jeux marquants (défaut) ou tous les tirs (S70)
 const PAUSE_BUT = 1400;              // ms : l'horloge s'arrête sur un but
 const PAUSE_PERIODE = 1100;          // ms : entre deux périodes
@@ -729,7 +731,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     enPause = oui;
     modal.classList.toggle('en-pause', oui);
     const b = controls.querySelector('.live-pause');
-    if (b) { b.textContent = oui ? 'Reprendre' : 'Pause'; b.setAttribute('aria-pressed', oui ? 'true' : 'false'); }
+    if (b) { b.innerHTML = oui ? COMMANDE('i-reprendre', 'Reprendre') : COMMANDE('i-pause', 'Pause'); b.setAttribute('aria-pressed', oui ? 'true' : 'false'); }
     if (oui) { stop(); onglets.ouvrir(); }
     else { onglets.fermer(); dernier = performance.now(); timer = requestAnimationFrame(tick); }
   };
@@ -748,8 +750,8 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   /* Les commandes du direct : la vitesse, la pause, « Passer à la fin ». Posées au départ, et après une pause de période. */
   function controlesDuDirect() {
     boutons(`<div class="seg live-vitesse" title="Minutes de jeu par seconde">${VITESSES.map(v => `<button data-v="${v}" class="${v === vitesse ? 'on' : ''}">${ETIQ_VITESSE[v]}</button>`).join('')}</div>
-      <button class="btn live-pause" aria-pressed="false" title="Arrêter l'horloge et lire les statistiques du match (barre d'espace)">Pause</button>
-      ${moteur && !moteur.auBout ? '' : '<button class="btn live-fin">Passer à la fin</button>'}`);
+      <button class="btn live-pause" aria-pressed="false" title="Arrêter l'horloge et lire les statistiques du match (barre d'espace)">${COMMANDE('i-pause', 'Pause')}</button>
+      ${moteur && !moteur.auBout ? '' : `<button class="btn live-fin">${COMMANDE('i-skip', 'Passer à la fin')}</button>`}`);
     controls.querySelector('.live-pause').onclick = () => pauser(!enPause);
     controls.querySelectorAll('.live-vitesse button').forEach(b => {
       b.onclick = () => {

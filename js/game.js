@@ -845,6 +845,7 @@ export function applyTeamColors(team, saison) {
   root.setProperty('--gold', vive);
   root.setProperty('--gold-soft', `color-mix(in srgb, ${vive} 15%, transparent)`);
   root.setProperty('--sur-or', encreSur(vive));
+  root.setProperty('--sur-club-vif', encreSur(vive));
   // LA PHOTO DE FOND (1.0, oct.) : ta vedette en saison, celle du vestiaire tiré au repêchage ; sous un voile noir (style.css, --scene).
   const v = vestiaire();
   const src = photoDeFond(code === 'YOU' ? signes() : v && v.team === team ? v.pool : []);
