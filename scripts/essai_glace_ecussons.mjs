@@ -74,7 +74,7 @@ async function match({ ecran, dpr, camera, club, ecusson = noirci }) {
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 60000 });
   await p.evaluate(({ camera, club, saison }) => {
-    localStorage.setItem('cap82_glace', JSON.stringify({ camera, lisse: false, lisseDOffice: true, periode: 120, deuxMinutes: true, uneMain: false, domicile: 'eux', A: { saison: '1992-93', club: 'SJS' }, B: { saison, club } }));
+    localStorage.setItem('cap82_glace', JSON.stringify({ camera, lisse: false, lisseDOffice: true, periode: 120, deuxMinutes: true, mains: 'boutons', domicile: 'eux', A: { saison: '1992-93', club: 'SJS' }, B: { saison, club } }));
     document.querySelector('[data-menu="glace"]').click();
   }, { camera, club, saison: CLUBS[club] });
   await p.waitForSelector('.sg-accueil', { timeout: 60000 });

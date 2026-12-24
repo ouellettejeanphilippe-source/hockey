@@ -91,7 +91,7 @@ for (let k = 0; (k < 60 * 240 || lus <= 5) && !e.match.fini; k++) {
     if (JSON.stringify(s) !== avant) ecrit = nom;
     vus[nom.replace(/\d+$/, '')] = (vus[nom.replace(/\d+$/, '')] || 0) + 1;
     if (sans(nom).length) manque.add(`${pose} → ${nom}`);
-    for (const [f, o] of coups) if ((s === f || s === o) && !s.auSol) { lus++; if (!(s === o ? /^encaisse0/ : /^epaule2|^encaisse0/).test(nom)) fautesDeCoup.push(nom); } else if (s === o) { lus++; if (!/^(tombe|couche|releve)/.test(nom)) fautesDeCoup.push(nom); }
+    for (const [f, o] of coups) if ((s === f || s === o) && !(s.auSol > 0)) { lus++; if (!(s === o ? /^encaisse0/ : /^epaule2|^encaisse0/).test(nom)) fautesDeCoup.push(nom); } else if (s === o) { lus++; if (!/^(tombe|couche|releve)/.test(nom)) fautesDeCoup.push(nom); }
     { const c = /^(virage|mi)/.test(nom); if (s.courbe && s.courbe.c !== c) { if (k - s.courbe.k < 4 && /^(virage|foulee|revers|glisse)/.test(nom) && s.courbe.libre && /^(virage|foulee|revers|glisse)/.test(s.courbe.nom)) hesite.push(`${s.courbe.nom} → ${nom}`); s.courbe = { c, k, nom, libre: /^(virage|foulee|revers|glisse)/.test(s.courbe.nom) }; } else s.courbe = { c, k: s.courbe ? s.courbe.k : k, nom, libre: s.courbe?.libre }; }
     if (s.tirVu) { s.tirVu = false; if (/^(tir|frappe)/.test(pose)) contacts.push(nom); }
     const u = /^foulee(\d+)$/.exec(nom), d = u && s.dernierPas;

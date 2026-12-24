@@ -84,7 +84,7 @@ async function mesurer(facteur, lisse) {
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 60000 });
   await p.evaluate(lisse => {
-    localStorage.setItem('cap82_glace', JSON.stringify({ camera: '94', lisse, lisseDOffice: true, periode: 120, deuxMinutes: true, uneMain: false, domicile: 'eux', A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' } }));
+    localStorage.setItem('cap82_glace', JSON.stringify({ camera: '94', lisse, lisseDOffice: true, periode: 120, deuxMinutes: true, mains: 'boutons', domicile: 'eux', A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' } }));
     document.querySelector('[data-menu="glace"]').click();
   }, lisse);
   await p.waitForSelector('.sg-accueil', { timeout: 60000 });

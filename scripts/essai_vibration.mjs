@@ -75,10 +75,10 @@ await dormir(2500);
 async function ouvrirLaPause() {
   for (let k = 0; k < 30 && !(await evaluer(`!!document.querySelector('.sg-pause:not([hidden]) [data-pause="reprendre"]')`)); k++) { await clic('.sg-haut [data-sg="pause"]'); await dormir(400); }
 }
-// aux boutons (le losange) : la pause le règle si l'entraînement s'ouvre à une main
+// aux boutons (le losange) : la pause le règle si l'entraînement s'ouvre à un ou deux doigts
 if (!(await evaluer(`!!document.querySelector('.sg-doigt:not([hidden]) [data-doigt="echec"]')`))) {
   await ouvrirLaPause();
-  if (await evaluer(`!!document.querySelector('[data-pause="mains"]')`)) await clic('[data-pause="mains"]');
+  for (let k = 0; k < 3 && await evaluer(`(b => !!b && b.dataset.mains !== 'boutons')(document.querySelector('[data-pause="mains"]'))`); k++) await clic('[data-pause="mains"]');
   await clic('.sg-pause [data-pause="reprendre"]'); await dormir(600);
 }
 const rond = q => evaluer(`(() => { const r = document.querySelector('[data-doigt="${q}"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);

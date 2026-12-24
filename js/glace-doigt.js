@@ -7,7 +7,11 @@
  *                            opposé partait tout droit. Au-dessus de `vite` px/ms sur `course` px au moins, c'est sa course qui vise.
  *   LE DEUXIÈME DOIGT GLISSÉ   à une main : en travers de ta course, la feinte de ce côté, sans attendre qu'il se lève ; dans
  *                            ta course, le geste habituel, visé par lui.
+ *
+ * À DEUX DOIGTS (JP, 24 déc. 2026 : *mode à deux doigts serait mieux*) : le pouce gauche patine, le droit fait les gestes. Toucher
+ * passe, glisser tire (`gesteDuDroit`), garder le pouce posé `DROIT.tenir` ms arme le frappé.
  */
+export const DROIT = { glisse: 26, tenir: 180, vers: 0.6, dos: -0.3 };
 export const DOIGT = { rayon: 48, mou: 6, fenetre: 100, vite: 0.35, course: 14, feinte: 26, travers: 0.6 };
 export function suivreLePouce(d) {
   const dx = d.x - d.x0, dy = d.y - d.y0, m = Math.hypot(dx, dy), trop = m - DOIGT.rayon - DOIGT.mou;
@@ -29,4 +33,14 @@ export function feinteDuDoigt(trace, cap) {
   const a = trace[0], b = trace[trace.length - 1], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy);
   if (m < DOIGT.feinte || Math.abs(cap.x * dy - cap.y * dx) / m < DOIGT.travers) return null;
   return { x: dx / m, y: dy / m };
+}
+/* Le pouce droit a glissé de `DROIT.glisse` px d'où il s'est posé : sa direction à l'écran, unitaire ; sinon null. */
+export function glissade(trace) {
+  const a = trace[0], b = trace[trace.length - 1], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy);
+  return m < DROIT.glisse ? null : { x: dx / m, y: dy / m };
+}
+/* La rondelle sur ta lame, ce que veut la glissade `v`, `but` la direction du filet (unitaires, sur la glace) : vers lui, le tir ; vers l'arrière, la passe de ce côté ; en travers, la feinte. */
+export function gesteDuDroit(v, but) {
+  const c = v.x * but.x + v.y * but.y;
+  return c >= DROIT.vers ? 'tir' : c <= DROIT.dos ? 'passe' : 'feinte';
 }

@@ -92,7 +92,7 @@ exiger('la liste tient sans défiler', (await defile()) <= 0, `${await defile()}
 await p.screenshot({ path: path.join(DOSSIER, 'glace-lecons-liste-390.png') });
 
 // aux boutons : le bouton du geste pulse
-await p.evaluate(() => { const c = JSON.parse(localStorage.getItem('cap82_glace')); c.uneMain = false; localStorage.setItem('cap82_glace', JSON.stringify(c)); });
+await p.evaluate(() => { const c = JSON.parse(localStorage.getItem('cap82_glace')); c.mains = 'boutons'; localStorage.setItem('cap82_glace', JSON.stringify(c)); });
 await p.reload();
 await ouvrir();
 await clic('[data-sg="entrainement"]');
