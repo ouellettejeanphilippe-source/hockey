@@ -6,7 +6,7 @@
  *   node scripts/check_foule.mjs      (quelques secondes ; dans tout.mjs)
  */
 import { readFileSync } from 'node:fs';
-import { POSES, POSES_SERIES, ECART, FLASHS, VITRE, horsGlace, placesDeFoule, peindreFoule, chandailsDesVisiteurs, ecartDeCouleur, etatDeFoule, finSerree, flashDePhoto } from '../js/glace-foule.js';
+import { POSES, POSES_SERIES, ECART, FLASHS, VITRE, horsGlace, placesDeFoule, peindreFoule, chandailsDesVisiteurs, ecartDeCouleur, etatDeFoule, autreTemps, agite, finSerree, flashDePhoto } from '../js/glace-foule.js';
 import { GRADINS, PIXEL, geometrie } from '../js/glace-camera.js';
 import { L, W } from '../js/physique.js';
 import { getTeamBand } from '../js/logos.js';
@@ -42,6 +42,14 @@ exiger(`la poche se distingue de la couleur des locaux, ${CLUBS.length} clubs to
 const match = (o = {}) => ({ periode: 1, duree: 180, reste: 120, pointage: { A: 1, B: 1 }, series: false, prolongation: false, fusillade: null, fini: false, vainqueur: null, ...o });
 const pose = o => etatDeFoule({ locaux: 'A', t: 0, ...o });
 exiger('le jeu ordinaire : assise', pose({ match: match() }) === 'assise');
+{ // chacun à son heure : quelques-uns à la fois, jamais tous, et plus à l'arrêt
+  const vifs = placesDeFoule({ G: geometrie('debout', 1), n, nx, ny }).filter(q => q.vif), part = (t, arret) => vifs.filter(q => agite(q, t, arret)).length / vifs.length;
+  const jeu = [0, 1000, 5000, 9000].map(t => part(t)), arret = [0, 1000, 5000, 9000].map(t => part(t, true));
+  exiger('en jeu, de 20 à 40 % de ceux qui ne tiennent pas en place bougent ; plus à l\'arrêt', jeu.every(v => v > 0.2 && v < 0.4) && arret.every((v, i) => v > jeu[i]), `${jeu.map(v => v.toFixed(2)).join(' ')} ; ${arret.map(v => v.toFixed(2)).join(' ')}`);
+  const debuts = new Set(); for (let t = 0; t < 640; t += 20) vifs.forEach((q, i) => { if (agite(q, t) !== agite(q, t + 20)) debuts.add(t); });
+  exiger('ils ne changent pas tous en même temps', debuts.size > 20, `${debuts.size} instants sur 32`);
+  exiger('figée ou tendue, personne ne bouge', autreTemps('figee') === null && autreTemps('tendue') === null && POSES.includes(autreTemps('assise')));
+}
 exiger('un but des locaux : la fête, en deux temps', pose({ match: match(), but: 'A' }) === 'fete0' && pose({ match: match(), but: 'A', t: 400 }) === 'fete1');
 exiger('un but des visiteurs : figée, sans un second temps', [0, 400, 800].every(t => pose({ match: match(), but: 'B', t }) === 'figee'));
 exiger('la fin d\'un match serré : tendue', pose({ match: match({ periode: 3, reste: 30 }) }) === 'tendue' && pose({ match: match({ periode: 4, prolongation: true }) }) === 'tendue');
