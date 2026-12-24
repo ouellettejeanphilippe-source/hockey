@@ -616,7 +616,7 @@ function lecture(etat, s, porteur, adv, tempsVers) {
  * qui traîne à plus de `traine` m derrière la bleue garde le défenseur du côté faible avec lui. Avant, ils restaient en zone
  * neutre : un défenseur avait la rondelle chez eux moins d'une fois par match, et ses cotes ne servaient à rien.
  */
-const POINTE = { fond: 1.5, dedans: 1.8, large: 5.5, traine: 3, passe: 0.75, ouvert: 2.5, tir: 16.5, couloir: 0.9, presse: 2 };
+const POINTE = { fond: 1.5, dedans: 1.8, large: 5.5, traine: 3, passe: 0.75, tir: 16.5, couloir: 0.9 };
 const PASSE_IA = { plancher: 0.6, pres: 3, loin: 28, ouvert: 2.2, couloir: 1.3, avance: 0.12, distance: 0.02, presse: 0.6, pressePres: 2.5, enclave: 0.8, enclaveD: 14, travers: 0.7, seuil: 1.6, presseTenir: 3, hasard: 0.02 };
 function meilleurePasse(s, R, a, but, u, miens, adv, pression, enAvantage) {
   let meilleur = null, score = PASSE_IA.plancher;
@@ -698,7 +698,7 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     && couloirOuvert(R.x, R.y, but.x, but.y, adv, AVANTAGE.marge, 0.75) && etat.de() < AVANTAGE.part) {
     return charger(memo, s, but, a, chargeDuTir(dBut, pression), etat);
   }
-  // LE TIR DE LA POINTE (`POINTE`) : le défenseur, le couloir ouvert devant sa lame, ou pressé.
+  // LE TIR DE LA POINTE (`POINTE`) : le défenseur, le couloir ouvert devant sa lame.
   const aLaPointe = s.poste === 'D' && !enAvantage && u(s.x) > BLEUE && u(s.x) < BLEUE + 6 && !enCoin;
   if (aLaPointe && dBut < POINTE.tir && couloirOuvert(R.x, R.y, but.x, but.y, adv, POINTE.couloir, 0.6)) return charger(memo, s, but, a, chargeDuTir(dBut, pression), etat);
   // LE DÉSAVANTAGE : de sa zone ou de la neutre, la rondelle au fond, dans le coin le moins gardé (permis), sauf seul devant.

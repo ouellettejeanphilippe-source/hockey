@@ -101,14 +101,14 @@ const SCENES = {
     Object.assign(T2, { x: -a * 15, y: -5 });
     return [AG, T2];
   },
-  // se démarquer : notre centre a la rondelle chez eux, un des nôtres a fini sa course et un couvreur est revenu sur lui ; son Jeu
+  // se démarquer : notre centre monte avec la rondelle (chez eux, le défenseur tient la pointe depuis le 24 déc. 2026), un avant a fini sa course et un couvreur est revenu sur lui ; son Jeu
   // dit combien de temps il attend avant de repartir (`COURSE.pause`)
   jeu: (e, a, A, B) => {
     const C = A.find(s => s.poste === 'C'), M = B.find(s => s.poste === 'D');
-    Object.assign(C, { x: a * 14, y: -8, cap: a > 0 ? 0 : Math.PI, priseT: e.t - 1.5 }); porter(e, C);
+    Object.assign(C, { x: a * 5, y: -8, cap: a > 0 ? 0 : Math.PI, priseT: e.t - 1.5 }); porter(e, C);
     A.filter(s => s !== C).forEach((s, i) => Object.assign(s, { x: a * (12 + 2 * i), y: 8 - 3 * i }));
     for (const s of A) if (s !== C) decisionIA(e, s);
-    const S = A.find(s => s !== C && s.memo && s.memo.course), c = S.memo.course;
+    const S = A.find(s => s !== C && s.poste !== 'D' && s.memo && s.memo.course), c = S.memo.course;
     Object.assign(S, { x: c.x, y: c.y });
     Object.assign(M, { x: c.x + a * 0.5, y: c.y });
     c.rendu = e.t - 0.35;
