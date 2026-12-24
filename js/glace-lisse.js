@@ -136,7 +136,7 @@ export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte =
     return phase(m.depart ? 'depart' : 'foulee', u, net);
   };
   const nom = (() => {
-    if (!s.auSol && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse) return 'encaisse' + dansLeTemps(TEMPS.encaisse, now - a.encaisse);   // frappé, resté debout
+    if (!s.auSol && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse && !(a.tir >= a.encaisse)) return 'encaisse' + dansLeTemps(TEMPS.encaisse, now - a.encaisse);   // frappé, resté debout ; s'il tire quand même, c'est le tir qu'on voit
     // la rondelle qui part l'emporte sur un contact donné juste avant (23 déc. 2026 : un tir 100 ms après sa mise en échec se dessinait de l'épaule)
     if (!s.auSol && a.contact && now - a.contact < 250 && now >= a.contact && !(a.tir && now - a.tir < 40 && now >= a.tir)) return 'epaule' + (2 + dansLeTemps(TEMPS.contact, now - a.contact));   // le coup se lit au vrai contact, tenu
     if (geste === 'freinage' && m.u !== null && a.frein && now - a.frein < 60) return enCourse(m.sens, m.u, true);   // un coup de frein d'une image ou deux ne fait pas sauter la foulée, ni la courbe

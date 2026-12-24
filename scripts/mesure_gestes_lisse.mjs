@@ -30,7 +30,7 @@ for (let m = 0; m < matchs; m++) {
     for (const v of avancer(e, {}, 1 / 60)) {
       const s = v.qui && e.patineurs.find(p => p.id === v.qui); if (!s) continue;
       const a = s.anim || (s.anim = {});
-      if (v.type === 'tir') { a.tir = now; a.frappe = (a.armee || 0) > table.TIR_FRAPPE * BATON.charge && now - (a.armeeA || 0) < 200; a.armee = 0; }
+      if (v.type === 'tir') { a.tir = now; a.frappe = v.charge > table.TIR_FRAPPE; }
       else if (v.type === 'passe') a.passe = now; else if (v.type === 'prise' && v.passe) a.recu = now;
       else if (v.type === 'echec' && (v.fort || v.voulue)) { a.contact = now; const o = e.patineurs.find(p => p.id === v.sur); if (o) (o.anim || (o.anim = {})).encaisse = now; }
     }

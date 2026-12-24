@@ -50,7 +50,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { SNIPER, LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, porteeDuHarpon, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins } from './physique.js';
+import { coteDePasse, SNIPER, LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, porteeDuHarpon, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins, POIGNET } from './physique.js';
 import { borne as clamp, adverse as autre, surLaLigne } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -215,7 +215,12 @@ export function styleDuClub(tag, joueurs) {
  * retourne et patine de face. Essayé par-dessus et écarté : un écart plus grand (`ECART_D` 4 et 1,7), sans effet mesuré.
  */
 const RECULONS = 0.4 * PATIN.vMax;   // 0,4 depuis le 21 déc. 2026 (0,5 à la tranche 2 de la V39, 0,68 avant) ; m/s : 6,5 à la pointe de 9,5 (5,5 avant le jeu 10 % plus lent : à 5,5 l'enclave se vidait, 27 % pour 28 attendus ; à 6,5, 30 %, et 6,5 échappées par match contre 9,6 sans) ; une part de la pointe depuis le 18 déc. 2026
-const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10 };   // l'écart du défenseur qui contient le porteur, m (et par m/s du porteur)
+// L'écart du défenseur qui contient le porteur, m (et par m/s du porteur). LE DÉFENSEUR VA AU PORTEUR (JP, 24 déc. 2026 : « Leur
+// donner un vrai rôle ») : l'écart se ferme en approchant de notre filet, `serre` fois ce qu'il reste au porteur au-delà de
+// `ferme` m ; loin, il recule encore selon sa vitesse. Avant, il gardait jusqu'à 8 m, et le tir de 5 à 9 m partait à 5 m du défenseur le plus proche.
+const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10, ferme: 9, serre: 0.8 };
+// … et devant notre filet, c'est lui qui prend le porteur : à moins de `pres` m du filet, `avance` s d'avance sur un avant qui arriverait en même temps.
+const DEVANT_FILET = { pres: 14, avance: 0.35 };
 /*
  * LE JEU DÉFENSIF LU PAR L'IA (le lot 5 du branchement des cotes, la défense ; JP, 21 déc. 2026 : *améliorer le AI et
  * positionnement, selon les côtés off et def* ; sur carte : « Les six, défense d'abord », « Modérée », la moyenne « à part,
@@ -557,8 +562,13 @@ const AVANTAGE = { pointe: 16, ecran: 4, marge: 0.8, part: 0.5, travers: 0.6, se
  * la ligne des buts, à plus de `coinLarge` m de l'axe. La charge du tir monte de `chargeMin` à `chargeMax` entre `chargeDe` et
  * `chargeDe` + `chargeSur` m. Aux tirs de barrage, il lance à `barrage` m, chargé de `barrageCharge`.
  */
-const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, barrage: 7.5, barrageCharge: 0.35 };
-const chargeDuTir = dBut => clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.chargeSur, LANCER_IA.chargeMin, LANCER_IA.chargeMax);
+const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, poignetDe: 5, poignetA: 10, libre: 2.5, barrage: 7.5, barrageCharge: 0.35 };
+// Le poignet (`POIGNET`, js/physique.js ; JP, 24 déc. 2026) jusqu'à `poignetA` m, s'il a le temps de l'armer : personne à `libre` m. Pressé, il tape.
+const chargeDuTir = (dBut, pression) => {
+  const c = clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.chargeSur, LANCER_IA.chargeMin, LANCER_IA.chargeMax);
+  if (dBut < LANCER_IA.poignetDe || dBut > LANCER_IA.poignetA) return c;
+  return pression > LANCER_IA.libre ? (POIGNET.de + POIGNET.a) / 2 : Math.min(c, POIGNET.de - 0.02);
+};
 /*
  * LE CHASSEUR (`CHASSE_IA`), sur le porteur : il arrive à `arrivee` m en freinant ; contenant, à moins de `reculPres` m, il
  * patine à reculons dès que son bâton va vers son filet de plus de `reculCap`. Le porteur est `devant` lui à moins de ce
@@ -599,6 +609,14 @@ function lecture(etat, s, porteur, adv, tempsVers) {
  * ouvert, plus `travers` pour la transversale. Au-dessus de `plancher` seulement ; la passe part au-dessus de `seuil`
  * (pressé à `presseTenir` m, de `TENIR.seuil`), ou `hasard` fois sur cent.
  */
+/*
+ * LA POINTE (JP, 24 déc. 2026, sur carte : « Leur donner un vrai rôle ») : la rondelle à nous chez eux, à `fond` m et plus de leur
+ * bleue, nos deux défenseurs tiennent la ligne, à `dedans` m d'elle et à `large` m de l'axe, chacun de son côté ; ils y sont une
+ * passe ouverte (`passe`), et de là ils tirent dès que le couloir s'ouvre, sinon ils glissent le long de la ligne. Un adversaire
+ * qui traîne à plus de `traine` m derrière la bleue garde le défenseur du côté faible avec lui. Avant, ils restaient en zone
+ * neutre : un défenseur avait la rondelle chez eux moins d'une fois par match, et ses cotes ne servaient à rien.
+ */
+const POINTE = { fond: 1.5, dedans: 1.8, large: 5.5, traine: 3, passe: 0.75, tir: 16.5, couloir: 0.9 };
 const PASSE_IA = { plancher: 0.6, pres: 3, loin: 28, ouvert: 2.2, couloir: 1.3, avance: 0.12, distance: 0.02, presse: 0.6, pressePres: 2.5, enclave: 0.8, enclaveD: 14, travers: 0.7, seuil: 1.6, presseTenir: 3, hasard: 0.02 };
 function meilleurePasse(s, R, a, but, u, miens, adv, pression, enAvantage) {
   let meilleur = null, score = PASSE_IA.plancher;
@@ -621,6 +639,7 @@ function meilleurePasse(s, R, a, but, u, miens, adv, pression, enAvantage) {
     const transversale = dansEnclave && ouvert && Math.sign(m.y) !== Math.sign(s.y);
     const sc = (ouvert ? 1 : 0) + avance * PASSE_IA.avance - d * PASSE_IA.distance + (pression < PASSE_IA.pressePres ? PASSE_IA.presse : 0)
       + (dansEnclave && ouvert ? PASSE_IA.enclave : 0) + (transversale ? PASSE_IA.travers : 0)
+      + (m.poste === 'D' && s.poste !== 'D' && ouvert && avance < 0 && u(m.x) > BLEUE + 0.5 ? POINTE.passe - avance * PASSE_IA.avance : 0)
       + (enAvantage && ouvert && u(m.x) > BLEUE && Math.sign(m.y) !== Math.sign(s.y) ? AVANTAGE.travers : 0);
     if (sc > score) { score = sc; meilleur = m; }
   }
@@ -670,15 +689,18 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     }
   }
   if (peutLancer && !derriereLigne && (bonTir || dBut < LANCER_IA.pres || (pression < LANCER_IA.presse && dBut < LANCER_IA.presseLoin * loin && couloir && u(s.x) > BLEUE && !enCoin))) {
-    const charge = chargeDuTir(dBut);
+    const charge = chargeDuTir(dBut, pression);
     return charger(memo, s, but, a, charge, etat);
   }
   // L'AVANTAGE NUMÉRIQUE : le tir de la pointe, à travers l'écran (`AVANTAGE`).
   if (enAvantage && u(s.x) > BLEUE && dBut < AVANTAGE.pointe && !enCoin
     && miens.some(m => m !== s && u(m.x) > LIGNE_BUT - AVANTAGE.ecran && Math.abs(m.y) < 2.5)
     && couloirOuvert(R.x, R.y, but.x, but.y, adv, AVANTAGE.marge, 0.75) && etat.de() < AVANTAGE.part) {
-    return charger(memo, s, but, a, chargeDuTir(dBut), etat);
+    return charger(memo, s, but, a, chargeDuTir(dBut, pression), etat);
   }
+  // LE TIR DE LA POINTE (`POINTE`) : le défenseur, le couloir ouvert devant sa lame.
+  const aLaPointe = s.poste === 'D' && !enAvantage && u(s.x) > BLEUE && u(s.x) < BLEUE + 6 && !enCoin;
+  if (aLaPointe && dBut < POINTE.tir && couloirOuvert(R.x, R.y, but.x, but.y, adv, POINTE.couloir, 0.6)) return charger(memo, s, but, a, chargeDuTir(dBut, pression), etat);
   // LE DÉSAVANTAGE : de sa zone ou de la neutre, la rondelle au fond, dans le coin le moins gardé (permis), sauf seul devant.
   if (enDesavantage && u(s.x) < BLEUE - 1 && adv.some(o => u(o.x) > u(s.x) - 1)) {
     const coin = adv.filter(o => o.y > 0).length < adv.filter(o => o.y < 0).length ? 1 : -1;
@@ -806,6 +828,10 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     // En avantage, en zone : il ne fonce pas dans la boîte ; il tient le tour de la zone (la pointe, la demi-bande), le
     // temps que la passe d'un côté à l'autre ou le tir à travers l'écran s'ouvre.
     cible = { x: a * clamp(u(s.x), BLEUE + 1.5, LIGNE_BUT - 5), y: (Math.sign(s.y) || 1) * Math.max(Math.abs(s.y), AVANTAGE.tour) };
+  } else if (aLaPointe) {
+    // À la pointe : il ne descend pas, il glisse le long de la ligne vers le côté le moins gardé.
+    const pres = adv.slice().sort((p, q) => hyp(p.x - s.x, p.y - s.y) - hyp(q.x - s.x, q.y - s.y))[0];
+    cible = { x: a * (BLEUE + POINTE.dedans), y: clamp(s.y + (pres && pres.y > s.y ? -4 : 4), -POINTE.large, POINTE.large) };
   } else {
     // En zone : couper vers l'enclave en contournant les défenseurs.
     const coteY = Math.sign(s.y || (etat.de() < 0.5 ? -1 : 1));
@@ -859,15 +885,18 @@ function croiseSonFilet(x0, y0, x1, y1) {
   return false;
 }
 /* La sortie de zone (`SORTIE`) : attendre derrière le filet, la passe à l'ailier sur la bande ou au centre, le dégagement. */
+// LA RELANCE (JP, 24 déc. 2026 : « Leur donner un vrai rôle ») : le défenseur bon passeur trouve l'ailier plus loin, passé le centre, `parPoint` m par point de Passe au-dessus de 10.
+const RELANCE_D = { parPoint: 0.6, max: 6 };
 function sortieDeZone(etat, s, memo, a, u, miens, adv, pression) {
   const R = etat.rondelle;
   const derriere = u(s.x) < -(LIGNE_BUT - 0.3);
   if (memo.sortiePour !== memo.dernierePrise) { memo.sortiePour = memo.dernierePrise; memo.sortieT = etat.t; }
+  const loin = s.poste === 'D' ? Math.max(0, Math.min(RELANCE_D.max, (coteDePasse(s.p) - 10) * RELANCE_D.parPoint)) : 0;
   let meilleur = null, score = 0, parSonFilet = false;
   for (const m of miens) {
     if (m === s || m.auSol > 0) continue;
     const avance = u(m.x) - u(s.x);
-    if (avance < 1.5 || u(m.x) > 0) continue;
+    if (avance < 1.5 || u(m.x) > loin) continue;
     const ouvert = Math.min(Infinity, ...adv.map(o => hyp(o.x - m.x, o.y - m.y)));
     // le couloir ouvert dès la lame : un adversaire tout près de lui sur la ligne coupe la passe aussi
     if (ouvert < SORTIE.ouvert || !couloirOuvert(R.x, R.y, m.x, m.y, adv, 1.4, 1, 0)) continue;
@@ -1197,7 +1226,10 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   if (s.poste === 'D') {
     const D = miens.filter(m => m.poste === 'D' && m !== porteur);
     const fort = D.slice().sort((p, q) => hyp(p.x - R.x, p.y - R.y) - hyp(q.x - R.x, q.y - R.y))[0] === s && D.length > 1;
-    cible = duBonCote(cible, a, u, adv, fort ? strategieDe(etat, s.equipe).pince : 1, s);
+    const cote = D.length > 1 ? (D.every(m => m === s || s.y < m.y || (s.y === m.y && s.id < m.id)) ? -1 : 1) : Math.sign(s.y) || 1;
+    const traine = adv.some(o => u(o.x) < BLEUE - POINTE.traine);
+    if (enZone && u(R.x) > BLEUE + POINTE.fond && miens.length >= adv.length && (fort || !traine)) cible = { x: a * (BLEUE + POINTE.dedans), y: cote * POINTE.large };
+    else cible = duBonCote(cible, a, u, adv, fort ? strategieDe(etat, s.equipe).pince : 1, s);
   }
   if (s.poste !== 'D' && F.length <= 2 && s.poste === 'C' && enZone) cible = { x: but.x - a * 6, y: 0 };
   const auFilet = !!ecran && cible === ecran;
@@ -1242,7 +1274,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // QUI CHASSE (le lot 5) : par le temps pour y arriver, le meilleur défenseur avec `CHASSE_COTE` s d'avance par point de `selon`
   // entre avants seulement : le défenseur qui chassait à leur place quittait l'enclave (tous : 23 tirs de l'enclave accordés par
   // match au lieu de 21,3, et l'humain simulé marquait 3,4 au lieu de 2,8)
-  const tempsCote = m => tempsVers(m) - (m.poste !== 'D' ? CHASSE_COTE * (defenseDe(m) - 1) : 0) - (porteur && m.memo && m.memo.chasseT > etat.t - 0.25 ? CHASSE_TIENT : 0);
+  const tempsCote = m => tempsVers(m) - (m.poste !== 'D' ? CHASSE_COTE * (defenseDe(m) - 1) : porteur && hyp(porteur.x - monBut.x, porteur.y) < DEVANT_FILET.pres ? DEVANT_FILET.avance : 0) - (porteur && m.memo && m.memo.chasseT > etat.t - 0.25 ? CHASSE_TIENT : 0);
   const ordre = miens.slice().sort((p, q) => tempsCote(p) - tempsCote(q));
   const rang = ordre.indexOf(s);
   const notreZone = u(R.x) < -BLEUE;
@@ -1299,7 +1331,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       const contient = (s.poste === 'D' || s === ralentit) && u(s.x) < u(porteur.x) && u(porteur.x) > -(LIGNE_BUT - 9);
       if (contient) {
         const fonce = Math.max(0, -(porteur.vx * a));
-        const ecart = clamp(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.base, CONTENIR.max);
+        const ecart = clamp(Math.min(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.serre * (dl - CONTENIR.ferme)), CONTENIR.base, CONTENIR.max);
         cible = { x: porteur.x + ligne.x / dl * ecart, y: porteur.y + ligne.y / dl * ecart };
       }
       e = vers(s, cible.x, cible.y, contient ? 1 : CHASSE_IA.arrivee, porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
