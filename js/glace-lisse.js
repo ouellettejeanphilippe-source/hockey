@@ -9,6 +9,7 @@
  * le miroir de la vue d'en face. Le bâton n'y est pas dans la plupart des gestes : on le trace des gants à la lame DU MOTEUR.
  */
 import { imageDePlus } from './glace-gestes.js';
+import { LUMIERE } from './glace-lumiere.js';
 export const MATIERES = ['peau', 'visiere', 'botte', 'event', 'porte', 'acier', 'manche', 'ruban', 'pli', 'chandail', 'bas', 'blanc', 'pantalon', 'casque', 'gant', 'lisere', 'epaule', 'ecusson'];
 export const INDICES = { encre: 120, fonce: 121, traine: [122, 123] };
 export const VUES16 = ['E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO', 'N', 'NNE', 'NE', 'ENE'];   // ce qui patine en a seize : un virage saute de 22°, plus de 45
@@ -353,6 +354,10 @@ function peintreLisse(images, pleineCharge) {
       cx.fillStyle = 'rgba(8,20,48,.22)';
       cx.beginPath(); cx.ellipse(p.x, p.y, (couche ? 62 : 44) * f * sx, (couche ? 26 : 13) * f, 0, 0, 2 * Math.PI); cx.fill();
       cx.imageSmoothingEnabled = true;
+      if (o.reflet && !couche) {   // son reflet dans la glace, sous ses patins (js/glace-lumiere.js)
+        const { c, x, y } = t.corps, g = PAR_METRE * o.k / taille;
+        cx.save(); cx.globalAlpha = LUMIERE.reflet; cx.translate(p.x, p.y); cx.scale(sens * sx, -sy * LUMIERE.refletHaut); cx.drawImage(c, (x - APPUI[0]) * f, (y - APPUI[1]) * f, c.width * g, c.height * g); cx.restore();
+      }
       const poser = ({ c, x, y }) => { cx.save(); cx.translate(p.x, p.y); cx.scale(sens * sx, sy); cx.drawImage(c, (x - APPUI[0]) * f, (y - APPUI[1]) * f, c.width * PAR_METRE * o.k / taille, c.height * PAR_METRE * o.k / taille); cx.restore(); };
       poser(t.corps);
       if (im.gants) {

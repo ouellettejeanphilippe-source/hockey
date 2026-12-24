@@ -154,11 +154,15 @@ function regard(c, G, etat, dt, T) {
   const avance = clamp(dir * REGARD.avance + (debout ? c.vx : c.vy) * REGARD.parVitesse, -REGARD.max, REGARD.max);
   return { l: T.P.l, a: T.P.a, avance, travers: clamp((debout ? c.vy : c.vx) * REGARD.travers, -2, 2) };
 }
-function c94(c, G, etat, v, dt, { deux, zoom = 1 }) {
+// TON JOUEUR RESTE À L'ÉCRAN (24 déc. 2026) : sans la rondelle, il passait sous le tableau ou sortait par le haut. La cible se
+// décale pour le garder sous le tableau (`TABLEAU` px) et à `PIED` m du bas ; la rondelle, elle, passe toujours devant (`fenetre`).
+const TABLEAU = 96, PIED = 2.5;
+function c94(c, G, etat, v, dt, { toi, deux, zoom = 1 }) {
   c.k = v.h / (C94.part * L * G.cos * zoom);
   const T = cibles(G, etat, null, deux), R = regard(c, G, etat, dt, T), voit = v.h / c.k, demi = v.w / (2 * c.k);
   const bout = W / 2 + LARGE.marge / 2;
-  const cl = T.deux ? T.deux.l * G.cos : (R.l + R.avance) * G.cos, ca = T.deux ? T.deux.a : R.a + R.travers;
+  let cl = T.deux ? T.deux.l * G.cos : (R.l + R.avance) * G.cos; const ca = T.deux ? T.deux.a : R.a + R.travers;
+  if (toi && !T.deux) { const l = enLong(G, toi.x, toi.y) * G.cos; cl = clamp(cl, l + 1.9 * G.sin - voit / 2 + TABLEAU / c.k, l + voit / 2 - PIED - pouces(v) / (2 * c.k)); }
   [c.x, c.vp] = pas(c.x, c.vp, mej(G, etat, cl, voit), C94.ressort, dt);
   [c.y, c.vq] = pas(c.y, c.vq, demi >= bout ? 0 : ca, C94.ressort * C94.travers, dt);
   if (!T.deux) fenetre(c, G, v, T.P);

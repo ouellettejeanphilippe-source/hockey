@@ -88,6 +88,8 @@ Depuis le 24 déc. 2026 : `node scripts/check_couverture.mjs` (une minute, dans 
 
 Depuis le 24 déc. 2026 : `node scripts/check_pantin.mjs` (une seconde, dans `tout.mjs`) — les images neuves de Sur glace (js/glace-pantin.js) sur les vraies planches : toutes différentes, d'un seul tenant, les patins sur la glace, le plus grand saut d'une jambe plus court qu'avec les planches seules, les deux jambes qui poussent autant de face et de dos.
 
+Depuis le 24 déc. 2026 : `node scripts/check_glace_lumiere.mjs` (une seconde, dans `tout.mjs`) — l'usure de la glace, le coup à la caméra, ton joueur gardé à l'écran.
+
 Depuis le 24 déc. 2026 : `node scripts/check_doigt.mjs` (une seconde, dans `tout.mjs`) — le bâton qui suit le pouce, la visée du doigt, la feinte au deuxième doigt (js/glace-doigt.js).
 
 Depuis le 22 déc. 2026 : `node scripts/check_tele.mjs` (instantané, dans `tout.mjs`) — le recul de l'image, le total d'un marqueur, l'écran du but, les casquettes (js/glace-tele.js) — et `node scripts/essai_glace_but.mjs http://localhost:8000 [dossier]` (deux minutes, dans `verifier.yml`) : un match gardé est retouché (la rondelle lancée vers un filet désert), puis repris, et le vrai jeu compte ; le tableau et ses écussons, la carte lisible debout, couché et à 320 px, la durée, le toucher qui passe tout, le réseau coupé, le mouvement réduit, les casquettes.

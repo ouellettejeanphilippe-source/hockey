@@ -2793,7 +2793,7 @@ function gants(etat, a, b, ev) {
   const x = clamp((a.x + b.x) / 2, -LIGNE_BUT + 1, LIGNE_BUT - 1), y = clamp((a.y + b.y) / 2, -W / 2 + 1.4, W / 2 - 1.4);
   arreter(etat, 'bagarre', { x: Math.sign(x || 1) * (Math.abs(x) > BLEUE ? POINT.x : POINT.neutre), y: Math.sign(y || 1) * POINT.y }, MATCH.pauses.bagarre);
   const c = Math.sign(b.y - a.y) || 1;
-  for (const [s, k] of [[a, -c], [b, c]]) Object.assign(s, { x, y: y + k * 0.55, vx: 0, vy: 0, auSol: 0, cap: -k * Math.PI / 2 });
+  for (const [s, k] of [[a, -c], [b, c]]) Object.assign(s, { x, y: y + k * 0.55, vx: 0, vy: 0, auSol: 0, cap: -k * Math.PI / 2, surGlace: true, boxe: false });   // le puni, déjà au cachot, revient se battre : l'autre frappait dans le vide (24 déc. 2026)
   // Tes mains sont celles du bagarreur de ton club.
   for (const eq of etat.humains) etat.controles[eq] = ids[eq];
   M.bagarre = { ...ids, coups: { A: 0, B: 0 }, tenu: { A: true, B: true }, prochain: { A: 0.3, B: 0.3 }, reste: BAGARRE.duree };
