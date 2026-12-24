@@ -196,30 +196,33 @@ const saisonFinie = (s, joueurs) => joueurs.reduce((m, p) => (p.x ? m : Math.max
 /*
  * LES CLUBS DU MONDE, classés par leur force (le moins fort d'abord) : chaque vrai club de chaque saison finie, ses douze
  * meilleurs avants, ses six meilleurs défenseurs, ses deux gardiens les plus utilisés. `rang` : son rang centile.
- * `donnees.shard(s)` rend { players, byTeam }, déjà chargé ; `donnees.forces` (facultatif) : les forces d'une visite d'avant
- * (`forcesDuMonde`), pour ne pas rebâtir 1 400 clubs.
+ * `donnees.shard(s)` rend { players, byTeam }, déjà chargé ; `donnees.forces` (facultatif) : les forces déjà comptées
+ * (`forcesDUneSaison`), pour ne pas rebâtir 1 400 clubs d'un coup.
  */
 const MONDES = new WeakMap();
 // Les clubs du Rogue gardent leurs vestiaires d'avant les matchs par club (JP, 20 déc. 2026 : « Non, pas dans le Rogue » ; `PART_DU_CLUB`, js/sim.js).
 const batir = (s, t, pool) => { const team = createTeam(t, t, autoRoster(pool, new Set(), { parClub: false }), { season: s }); team.courbe = true; team.luck = 0; team.sansParClub = true; return team; };
+function clubsDUneSaison(donnees, s) {
+  const sh = donnees.shard(s), clubs = [];
+  if (!sh || !saisonFinie(s, sh.players)) return clubs;
+  for (const [t, ps] of Object.entries(sh.byTeam)) {
+    const ok = ps.filter(p => (p.gp || 0) >= 10);
+    const F = ok.filter(p => groupeDe(p) === 'F').sort((a, b) => v(b) - v(a)).slice(0, 12);
+    const D = ok.filter(p => groupeDe(p) === 'D').sort((a, b) => v(b) - v(a)).slice(0, 6);
+    const G = ok.filter(p => groupeDe(p) === 'G').sort((a, b) => (b.gp || 0) - (a.gp || 0)).slice(0, 2);
+    if (F.length < 12 || D.length < 6 || G.length < 2) continue;
+    const pool = [...F, ...D, ...G];
+    const connue = donnees.forces ? donnees.forces[`${s}:${t}`] : null;
+    clubs.push({ s, t, pool, force: Number.isFinite(connue) ? connue : force(batir(s, t, pool)) });
+  }
+  return clubs;
+}
+/* Les forces d'une saison, par clé de club : le Rogue les compte une saison à la fois, pour que l'écran ne fige pas (js/run-jeu.js). */
+export const forcesDUneSaison = (donnees, s) => Object.fromEntries(clubsDUneSaison(donnees, s).map(c => [cleDuClub(c), c.force]));
 function classerLesClubs(donnees) {
   let monde = MONDES.get(donnees.shard);
   if (!monde || monde.n !== donnees.saisons.length) {
-    const tous = [];
-    for (const s of donnees.saisons) {
-      const sh = donnees.shard(s);
-      if (!sh || !saisonFinie(s, sh.players)) continue;
-      for (const [t, ps] of Object.entries(sh.byTeam)) {
-        const ok = ps.filter(p => (p.gp || 0) >= 10);
-        const F = ok.filter(p => groupeDe(p) === 'F').sort((a, b) => v(b) - v(a)).slice(0, 12);
-        const D = ok.filter(p => groupeDe(p) === 'D').sort((a, b) => v(b) - v(a)).slice(0, 6);
-        const G = ok.filter(p => groupeDe(p) === 'G').sort((a, b) => (b.gp || 0) - (a.gp || 0)).slice(0, 2);
-        if (F.length < 12 || D.length < 6 || G.length < 2) continue;
-        const pool = [...F, ...D, ...G];
-        const connue = donnees.forces ? donnees.forces[`${s}:${t}`] : null;
-        tous.push({ s, t, pool, force: Number.isFinite(connue) ? connue : force(batir(s, t, pool)) });
-      }
-    }
+    const tous = donnees.saisons.flatMap(s => clubsDUneSaison(donnees, s));
     tous.sort((a, b) => a.force - b.force || (cleDuClub(a) < cleDuClub(b) ? -1 : 1));
     tous.forEach((c, i) => { c.rang = i / Math.max(1, tous.length - 1); });
     monde = { n: donnees.saisons.length, tous };
@@ -228,7 +231,6 @@ function classerLesClubs(donnees) {
   // Chaque séance a ses clubs à elle : un club ne se bâtit qu'à son premier match.
   return monde.tous.map(c => { let team = null; return { ...c, get team() { return team || (team = batir(c.s, c.t, c.pool)); } }; });
 }
-export const forcesDuMonde = S => Object.fromEntries(S.clubs.map(c => [cleDuClub(c), c.force]));
 const dansLaBande = (clubs, [a, b]) => clubs.filter(c => c.rang >= a && c.rang <= b);
 const clubDe = (S, x) => (x ? S.clubs.find(c => c.s === x.s && c.t === x.t) || null : null);
 /*
