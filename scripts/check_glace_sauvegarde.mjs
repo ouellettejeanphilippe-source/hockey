@@ -53,7 +53,7 @@ function rejouer(nom, original) {
   // Un match de trois périodes d'une minute : le troisième sifflet, la première punition en cours, la deuxième période. Une
   // punition en cours à un sifflet dépend du match : la première de quelques graines fixes qui en a une (la même à chaque fois).
   let m = null, graine = null, puni = false, deuxieme = false;
-  for (let g = 0; g < 12 && !(m && puni && deuxieme); g++) {
+  for (let g = 0; g < 40 && !(m && puni && deuxieme); g++) {
     let n = 0; puni = false; deuxieme = false; graine = g ? `sauve-sifflet-${g}` : 'sauve-sifflet';
     m = jouer(nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 60, humain: null, ia: decisionIA }), e => {
       n++;
