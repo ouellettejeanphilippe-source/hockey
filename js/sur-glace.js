@@ -2551,7 +2551,7 @@ function gradinsDePres(x0, y) {
     g.fillStyle = d; g.fillRect(0, 0, F.w, c.height);
     F.pres = c;
   }
-  cx.drawImage(F.pres, x0, y);
+  cx.drawImage(F.pres, x0, y, F.w, F.pres.height);   // à cinq arguments : la glace seule se pose à trois, et `essai_glace_ecussons` la reconnaît à ça
 }
 /* Un flash de photo dans les gradins (`flashDePhoto`) : une étoile de pixels, sur quelqu'un qu'on voit. */
 let photo = null;   // { k, q } : la place tirée pour ce flash
