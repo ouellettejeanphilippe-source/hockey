@@ -12,3 +12,5 @@ Aucune planche de plus à télécharger : `js/glace-pantin.js` tire les images n
 - Rien de tout ça ne bouge pour qui demande moins de mouvement. Le moteur n'en sait rien.
 
 Juges : `check_pantin` (neuf), `check_foule` (trois exigences de plus).
+
+`check_couverture` (neuf) juge la couverture du 24 déc. : sur trois jeux de graines, trois défenseurs à la rondelle 3,9 à 5,2 % (11,6 avant), l'homme laissé seul devant le filet 31 à 36 % (59 avant ; 44 à la livraison, avant les vraies positions), les attaquants ouverts 20 à 21 %.
