@@ -2,9 +2,7 @@
 // qui n'a pas d'homme), où est la rondelle, et pourquoi un attaquant n'est pas démarqué.   node couv-essaim.mjs <dossier> <matchs>
 import { pathToFileURL } from 'node:url';
 const d = process.argv[2], N = +(process.argv[3] || 8);
-const P = await import(pathToFileURL(d + '/js/physique.js')), IA = await import(pathToFileURL(d + '/js/glace-ia.js')), { decisionIA } = IA;
-// REGLE='{"HOMME":{"ecart":2}}' : un réglage essayé sans toucher au code (les constantes exportées de js/glace-ia.js)
-for (const [k, v] of Object.entries(JSON.parse(process.env.REGLE || '{}'))) Object.assign(IA[k], v);
+const P = await import(pathToFileURL(d + '/js/physique.js')), { decisionIA } = await import(pathToFileURL(d + '/js/glace-ia.js'));
 const { nouveauMatch, avancer, surGlace, parametresDuPatineur, parametresDuGardien, LIGNE_BUT, BLEUE } = P, hyp = Math.hypot;
 function club(tag, k0) {
   const p = o => parametresDuPatineur(o);
@@ -69,7 +67,7 @@ for (let g = 0; g < N; g++) {
   }
   buts += e.match.pointage.A + e.match.pointage.B;
 }
-console.log(`2+ ${(100 * n2 / n).toFixed(1)} · 3+ ${(100 * n3 / n).toFixed(1)} · seuls ${(100 * seuls / dedans).toFixed(1)} · démarqués ${(100 * dem / dedans).toFixed(1)} · passes chez eux ${(passes / N / 2).toFixed(2)} · buts ${(buts / N / 2).toFixed(2)} · tirs ${(tirs / N / 2).toFixed(1)} · cycles ${(cycles / N).toFixed(2)} · enclave ${(ozFilet / Math.max(1, oz)).toFixed(3)}   [${N} matchs ${G}] ${process.env.REGLE || ''}`);
+console.log(`2+ ${(100 * n2 / n).toFixed(1)} · 3+ ${(100 * n3 / n).toFixed(1)} · seuls ${(100 * seuls / dedans).toFixed(1)} · démarqués ${(100 * dem / dedans).toFixed(1)} · passes chez eux ${(passes / N / 2).toFixed(2)} · buts ${(buts / N / 2).toFixed(2)} · tirs ${(tirs / N / 2).toFixed(1)} · cycles ${(cycles / N).toFixed(2)} · enclave ${(ozFilet / Math.max(1, oz)).toFixed(3)}   [${N} matchs ${G}]`);
 for (const k of Object.keys(E).sort()) console.log(`${k.padEnd(26)} ${(100 * E[k][0] / oz).toFixed(1).padStart(5)} % du temps · au filet ${(100 * E[k][1] / E[k][0]).toFixed(0).padStart(3)} % · ${(E[k][2] / E[k][0]).toFixed(2)} coéquipier dans la zone`);
 if (process.env.COURT) process.exit(0);
 console.log(`le juge : ${(cycles / N).toFixed(2)} cycle par match (1,5 à 12) · l'enclave occupée ${(ozFilet / Math.max(1, oz)).toFixed(3)} (0,19 au moins) · ${(buts / N).toFixed(1)} buts par match (2 à 7)`);
