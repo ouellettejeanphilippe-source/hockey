@@ -68,7 +68,7 @@ const pointDe = (id, q) => ({ id, x: q.x, y: q.y, radiusX: 6, radiusY: 6, force:
  */
 const envoyer = (type, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...poses.entries()].map(([id, q]) => pointDe(id, q)), ...(timestamp ? { timestamp } : {}) });
 async function poser(id, x, y, timestamp) { poses.set(id, { x, y }); await envoyer('touchStart', timestamp); }
-async function glisser(id, x, y) { poses.set(id, { x, y }); await envoyer('touchMove'); }
+async function glisser(id, x, y, timestamp) { poses.set(id, { x, y }); await envoyer('touchMove', timestamp); }
 async function lever(id, timestamp) { const q = poses.get(id); poses.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [pointDe(id, q)], ...(timestamp ? { timestamp } : {}) }); }
 /* Un toucher de `ms` : 0, posé et levé dans la même image (les deux messages partent l'un derrière l'autre, sans attendre). */
 async function toucher(id, x, y, ms) {
@@ -101,7 +101,7 @@ async function lireEtat() {
     const porteur = R.porteur ? e.patineurs.find(s => s.id === R.porteur) : null;
     const nous = Object.fromEntries(e.patineurs.filter(s => s.equipe === eq).map(s => [s.id, { elanRepos: s.elanRepos, harponRepos: s.harponRepos, harponT: s.harponT ?? null, arme: s.tamponTir > e.t || s.tamponPasse > e.t }]));
     const tirs = e.patineurs.filter(q => q.equipe === eq).reduce((n, q) => n + q.stats.tirs, 0);
-    return { t: e.t, tirs, feinteT: moi ? moi.feinteT : null, demandes: (e.changesDemandes || {})[eq] || 0, jeu: e.enJeu && !e.arret && !e.mej && !(e.match && (e.match.bagarre || e.match.ronde)), ctl, porteur: R.porteur, passeDe: R.passeDe,
+    return { t: e.t, tirs, priseT: moi ? moi.priseT ?? -1 : -1, feinteT: moi ? moi.feinteT : null, demandes: (e.changesDemandes || {})[eq] || 0, jeu: e.enJeu && !e.arret && !e.mej && !(e.match && (e.match.bagarre || e.match.ronde)), ctl, porteur: R.porteur, passeDe: R.passeDe,
       monPorteur: !!porteur && porteur.equipe === eq, leurPres: !!porteur && porteur.equipe !== eq && moi && Math.hypot(porteur.x - moi.x, porteur.y - moi.y) < 5,
       recoit: R.passeVers === ctl, botte: R.patin && R.patin.equipe === eq ? { t: R.patin.t, id: R.patin.id } : null, auSol: moi ? Math.round(moi.auSol * 100) / 100 : null, harponRepos: moi ? Math.round(moi.harponRepos * 100) / 100 : null,
       libre: !!moi && moi.elanRepos <= 0 && moi.harponRepos <= 0 && moi.auSol <= 0 && !moi.aBout, premier: premiersArrives(e, eq)[0] === ctl, nous, vib: window.__vib.length };
@@ -132,7 +132,7 @@ async function enJeu(cond = () => true, tours = cond === maLame ? 240 : 90) {
  * le jeu ne fait que pour ton joueur) : ton joueur a pu prendre la rondelle entre la lecture et le toucher, et sa passe
  * partie ne se lisait pas.
  */
-const VIB = { elan: '30', passe: '28' };   // js/sur-glace.js `HAPTIQUE`, au téléphone
+const VIB = { elan: '30', passe: '28', frappe: '33' };   // js/sur-glace.js `HAPTIQUE`, au téléphone
 function effet(avant, apres, vibsDepuis) {
   const tien = id => id === avant.ctl || id === apres.ctl;
   const elan = Object.entries(apres.nous).some(([id, x]) => tien(id) && x.elanRepos > ((avant.nous[id] || {}).elanRepos ?? 0) + 0.001) || vibsDepuis.includes(VIB.elan);
@@ -142,7 +142,8 @@ function effet(avant, apres, vibsDepuis) {
   const change = apres.demandes > avant.demandes;
   const partie = (avant.porteur === avant.ctl && (apres.porteur !== avant.ctl || !!apres.passeDe)) || vibsDepuis.includes(VIB.passe);
   // la rondelle qui roulait vers toi : poussée du patin sur ta lame (Changer), ou le tir armé pour la réception (Tir)
-  const prise = avant.porteur !== avant.ctl && apres.porteur === apres.ctl, arme = Object.values(apres.nous).some(x => x.arme);
+  // (reperdue aussitôt, `priseT` le dit encore : Changer 3 sur 4 au CI, 24 déc. 2026, le vibreur avait bien senti la prise)
+  const prise = avant.porteur !== avant.ctl && (apres.porteur === apres.ctl || (apres.ctl === avant.ctl && apres.priseT > avant.t)), arme = Object.values(apres.nous).some(x => x.arme);
   // LE COUP DE PATIN : la rondelle dans tes patins, Changer la pousse du patin au lieu de changer (`dansLesPatins`, js/sur-glace.js) ;
   // le juge ne le comptait pas, et le geste fait passait pour raté (Changer dans la même image 3 sur 4, 21 déc. 2026)
   const pied = !!apres.botte && apres.botte.t > avant.t && (apres.botte.id === avant.ctl || apres.botte.id === apres.ctl);
@@ -150,7 +151,9 @@ function effet(avant, apres, vibsDepuis) {
   // le tir parti à la prise (le tir sur réception armé pendant le vol) : compté au but, ou la vibration du tir (`HAPTIQUE.tir`) pour un tir d'ailleurs
   const tir = apres.tirs > avant.tirs || vibsDepuis.includes(TIR);
   const feinte = apres.feinteT > avant.t;
-  return { feinte, elan, harpon, change, partie, prise, pied, arme, tir, refus };
+  // LE FRAPPÉ : le tir, après la vibration qui dit que la charge a dépassé le poignet (`HAPTIQUE.frappe`)
+  const iFrappe = vibsDepuis.indexOf(VIB.frappe), frappe = iFrappe >= 0 && vibsDepuis.indexOf(TIR) > iFrappe;
+  return { feinte, elan, harpon, change, partie, prise, pied, arme, tir, frappe, refus };
 }
 const vibsDepuis = n => p.evaluate(k => window.__vib.slice(k), n);
 
@@ -186,7 +189,8 @@ const rond = q => p.evaluate(s => { const r = document.querySelector(`[data-doig
 
 const bilan = [], enVol = [], changes = [], perdues = [], patins = [];
 /* Un essai : la situation voulue, le geste, puis ce qu'il a fait. */
-async function essai(nom, cond, geste, attendu) {
+// `volable` : un geste long, pendant lequel un adversaire peut t'enlever la rondelle ; volée (même reprise aussitôt, `priseT`), l'essai se refait
+async function essai(nom, cond, geste, attendu, volable = false) {
   console.log(`  … ${nom}`);   // au fur et à mesure : un essai qui fige dit où (23 déc. 2026)
   let faits = 0, ok = 0, rate = [], reprises = 0;
   for (let i = 0; i < ESSAIS; i++) {
@@ -209,7 +213,7 @@ async function essai(nom, cond, geste, attendu) {
     if (!attendu(f, avant) && apres.ctl !== avant.ctl && apres.demandes === avant.demandes && reprises++ < 8) { i--; changes.push(`${nom} : ${avant.ctl} puis ${apres.ctl}`); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     // LA RONDELLE PERDUE AVANT LE GESTE : lue sur ta lame, elle n'est plus à personne et rien n'a vibré, donc ni ta passe ni ton tir
     // (une feinte lue comme une passe, elle, vibre et reste un raté). Le geste voulait la rondelle : il se refait (24 déc. 2026, au CI)
-    if (cond === maLame && !attendu(f, avant) && !vibs.length && !f.tir && !apres.porteur && reprises++ < 8) { i--; perdues.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
+    if (cond === maLame && !attendu(f, avant) && (volable ? !vibs.some(v => v === TIR || v === VIB.passe) && (apres.porteur !== avant.ctl || apres.priseT > avant.t) : !vibs.length && !apres.porteur) && !f.tir && reprises++ < 8) { i--; perdues.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     faits++;
     if (attendu(f, avant) && f.pied && !f.change && !f.prise) patins.push(nom);
     if (attendu(f, avant)) ok++; else rate.push(JSON.stringify({ ...f, avant: { ctl: avant.ctl, recoit: avant.recoit, auSol: avant.auSol }, apres: { ctl: apres.ctl, recoit: apres.recoit, auSol: apres.auSol, harponRepos: apres.harponRepos, porteur: apres.porteur, jeu: apres.jeu, t: +(apres.t - avant.t).toFixed(2) }, vibs }));
@@ -248,14 +252,14 @@ await essai('À une main, un deuxième doigt touche pendant que le premier patin
 // la rondelle sur ta lame, il monte ou descend la glace, un deuxième doigt glisse de côté : la feinte (js/glace-doigt.js). Volée
 // entre la lecture et le geste, la rondelle est au porteur adverse : le même doigt fait la mise en échec (`elan`)
 await essai('À une main, un deuxième doigt glissé de côté feinte', maLame,
-  async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); await poser(2, 250, 480); for (const x of [265, 280, 300]) await glisser(2, x, 480); await lever(2); }, f => f.feinte || f.elan);
+  async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); await poser(2, 250, 480); for (const x of [265, 280, 300]) await glisser(2, x, 480); await lever(2); }, f => f.feinte || f.elan || f.harpon);
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.png` });
 
 /* ---------- à deux doigts : le pouce gauche patine, le droit touche, glisse ou reste posé ---------- */
 await ouvrirLeMatch('deux');
 const DROITE = { x: 290, y: 600 };
 const gauche = async () => { await poser(1, BATON.x, BATON.y); await glisser(1, BATON.x, BATON.y - 30); await attendre(60); };
-const glisse = async (dx, dy) => { await gauche(); await poser(2, DROITE.x, DROITE.y); for (const k of [0.4, 0.7, 1]) await glisser(2, DROITE.x + dx * k, DROITE.y + dy * k); await lever(2); };
+const glisse = async (dx, dy) => { await gauche(); const t0 = Date.now() / 1000; await poser(2, DROITE.x, DROITE.y, t0); for (const k of [0.4, 0.7, 1]) { await attendre(20); await glisser(2, DROITE.x + dx * k, DROITE.y + dy * k, t0 + 0.06 * k); } await lever(2, t0 + 0.07); };   // un coup sec de 60 ms, daté comme un écran
 for (const [ms, mot] of [[0, 'dans la même image'], [30, 'en 30 ms']]) {
   await essai(`À deux doigts, toucher à droite sans la rondelle change, ${mot}`, s => !s.monPorteur, async () => { await gauche(); await toucher(2, DROITE.x, DROITE.y, ms); }, f => f.change || f.prise || f.pied || f.partie || f.refus);
 }
@@ -263,6 +267,12 @@ for (const [ms, mot] of [[0, 'dans la même image'], [30, 'en 30 ms']]) {
 // volée entre la lecture et le geste, la rondelle n'est plus sur ta lame : le même geste change, met en échec ou harponne
 await essai('À deux doigts, toucher à droite passe', maLame, async () => { await gauche(); await toucher(2, DROITE.x, DROITE.y, 30); }, f => f.partie || f.change);
 await essai('À deux doigts, glisser de côté feinte', maLame, () => glisse(60, 0), f => f.feinte || f.elan || f.partie);
+// LE BÂTON DE CONTRÔLE (JP, 24 déc. 2026 : *le deux doigts permet pas slap shots présentement* ; *un genre de control stick, mais que tap passe*)
+const promener = async (pas, ms) => { for (const [dx, dy] of pas) { await glisser(2, DROITE.x + dx, DROITE.y + dy); if (ms) await attendre(ms); } };
+const TREMBLE = Array.from({ length: 6 }, (_, i) => [i % 2 ? 5 : -5, 40 + (i % 3 ? 4 : -4)]);
+await essai('À deux doigts, reculer et pousser d\'un trait frappe', maLame, async () => { await gauche(); await poser(2, DROITE.x, DROITE.y); await promener([[0, 14], [0, 28], [0, 40], [0, 26], [0, 8], [0, -20]], 16); await lever(2); await attendre(400); }, f => f.frappe, true);
+await essai('À deux doigts, reculer, trembler, puis lever le pouce frappe', maLame, async () => { await gauche(); await poser(2, DROITE.x, DROITE.y); await promener([[0, 14], [0, 28], [0, 40], ...TREMBLE], 40); await lever(2); await attendre(200); }, f => f.frappe, true);
+await essai('À deux doigts, pousser vers le filet tire du poignet, ou passe avant le centre', maLame, () => glisse(0, -60), f => (f.tir || f.partie) && !f.frappe);
 await essai('À deux doigts, glisser sans la rondelle met en échec', sansRondelle, () => glisse(0, -60), f => f.elan || f.partie || f.refus);
 await essai('À deux doigts, garder posé sans la rondelle harponne', sansRondelle, async () => { await gauche(); await poser(2, DROITE.x, DROITE.y); await attendre(500); await lever(2); }, f => f.harpon || f.arme || f.tir || f.refus);
 if (DOSSIER) { await gauche(); await poser(2, DROITE.x, DROITE.y); await glisser(2, DROITE.x + 14, DROITE.y - 14); await attendre(80); await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-deux-doigts.png` }); for (const id of [...poses.keys()]) await lever(id); }

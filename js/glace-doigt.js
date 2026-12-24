@@ -9,9 +9,17 @@
  *                            ta course, le geste habituel, visé par lui.
  *
  * À DEUX DOIGTS (JP, 24 déc. 2026 : *mode à deux doigts serait mieux*) : le pouce gauche patine, le droit fait les gestes. Toucher
- * passe, glisser tire (`gesteDuDroit`), garder le pouce posé `DROIT.tenir` ms arme le frappé.
+ * passe ; sans la rondelle, glisser met en échec et garder posé `DROIT.tenir` ms harponne.
+ *
+ * LE BÂTON DE CONTRÔLE (JP, 24 déc. 2026, au téléphone : *le deux doigts permet pas slap shots présentement*, puis *faire un genre de
+ * control stick, mais que tap passe*). Tout glissé de 26 px, même lent, tirait du poignet ou passait : un vrai pouce, qui tremble,
+ * n'avait jamais le temps d'armer un frappé. La rondelle sur ta lame, le pouce droit EST le bâton (`bougerLeBaton`) : poussé vers le
+ * filet, le poignet ; reculé, il arme, et poussé ensuite (ou levé), il frappe ; de côté, la rondelle suit le pouce, et un coup sec
+ * de ce côté fait la feinte. Il se lit d'où il est rendu, pas d'où il s'est posé : après un maniement, pousser tire quand même.
  */
-export const DROIT = { glisse: 26, tenir: 180, vers: 0.6, dos: -0.3 };
+export const DROIT = { glisse: 26, tenir: 180, vers: 0.6 };
+/* `recul`, `pousse` : les px qui arment, puis qui frappent ; `sens` : à quel point le mouvement est vers le filet (cosinus) ; `vif` : px/ms de la feinte ; `tape` : ms d'un toucher. */
+export const MANCHE = { recul: 20, pousse: 18, sens: 0.6, bouge: 5, mene: 8, vif: 0.45, feinte: 24, tape: 400, penche: 0.45 };
 export const DOIGT = { rayon: 48, mou: 6, fenetre: 100, vite: 0.35, course: 14, feinte: 26, travers: 0.6 };
 export function suivreLePouce(d) {
   const dx = d.x - d.x0, dy = d.y - d.y0, m = Math.hypot(dx, dy), trop = m - DOIGT.rayon - DOIGT.mou;
@@ -39,8 +47,41 @@ export function glissade(trace) {
   const a = trace[0], b = trace[trace.length - 1], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy);
   return m < DROIT.glisse ? null : { x: dx / m, y: dy / m };
 }
-/* La rondelle sur ta lame, ce que veut la glissade `v`, `but` la direction du filet (unitaires, sur la glace) : vers lui, le tir ; vers l'arrière, la passe de ce côté ; en travers, la feinte. */
-export function gesteDuDroit(v, but) {
-  const c = v.x * but.x + v.y * but.y;
-  return c >= DROIT.vers ? 'tir' : c <= DROIT.dos ? 'passe' : 'feinte';
+/* Vers le filet ? `v` la glissade, `but` la direction du filet (unitaires, sur la glace). */
+export const versLeFilet = (v, but) => v.x * but.x + v.y * but.y >= DROIT.vers;
+
+/*
+ * L'axe du bâton : `devant` (le sens de l'attaque, à l'écran, unitaire), penché vers le filet (`filet`, unitaire), de `MANCHE.penche` rad
+ * au plus. Le filet tout droit ne va pas : au coin, il est de côté, et reculer le pouce n'armait plus rien.
+ */
+export function axeDuBaton(devant, filet) {
+  const t = Math.atan2(devant.x * filet.y - devant.y * filet.x, devant.x * filet.x + devant.y * filet.y), a = Math.max(-MANCHE.penche, Math.min(MANCHE.penche, t));
+  return { x: devant.x * Math.cos(a) - devant.y * Math.sin(a), y: devant.x * Math.sin(a) + devant.y * Math.cos(a) };
+}
+/* Le bâton de contrôle naît sous le pouce, en `p` ; `but` : son axe (`axeDuBaton`), gardé tant que le pouce travaille. */
+export const poserLeBaton = (p, but) => ({ but, x0: p.x, y0: p.y, x: p.x, y: p.y, haut: 0, bas: 0, arme: false, cote: 0, mene: false });
+/*
+ * Le pouce est rendu à la fin de `trace` : 'arme' (il a reculé), 'tir' (il a poussé : le poignet, ou le frappé s'il était armé),
+ * 'feinte' (un coup sec de côté), ou null. `haut`, `bas` : le plus près et le plus loin du filet depuis son dernier mouvement de côté.
+ */
+export function bougerLeBaton(b, trace) {
+  const p = trace[trace.length - 1], course = courseDuDoigt(trace, p), d0 = trace.find(q => p.t - q.t <= DOIGT.fenetre) || p;
+  b.x = p.x; b.y = p.y; suivreLePouce(b);
+  const u = (p.x - trace[0].x) * b.but.x + (p.y - trace[0].y) * b.but.y;
+  const dx = p.x - d0.x, dy = p.y - d0.y, m = Math.hypot(dx, dy), c = m >= MANCHE.bouge ? (dx * b.but.x + dy * b.but.y) / m : 0;
+  b.haut = Math.max(b.haut, u); b.bas = Math.min(b.bas, u);
+  if (b.arme) return c >= MANCHE.sens && u - b.bas >= MANCHE.pousse ? 'tir' : null;
+  if (c >= MANCHE.sens && u - b.bas >= DROIT.glisse) return 'tir';
+  if (c <= -MANCHE.sens && b.haut - u >= MANCHE.recul) { b.arme = true; b.bas = u; return 'arme'; }
+  if (m >= MANCHE.mene && Math.abs(c) < MANCHE.sens) {   // de côté : la rondelle le suit, et le bâton repart d'ici
+    b.haut = u; b.bas = u; b.mene = true;
+    const cote = Math.sign(b.but.x * dy - b.but.y * dx);
+    if (m >= MANCHE.feinte && course.vitesse >= MANCHE.vif && cote !== b.cote) { b.cote = cote; return 'feinte'; }
+  }
+  return null;
+}
+/* Où les mains mènent la rondelle : de côté seulement, à l'écran, de 0 à 1 (le bord de l'anneau). */
+export function mainsDuBaton(b) {
+  const t = Math.max(-1, Math.min(1, (b.but.x * (b.y - b.y0) - b.but.y * (b.x - b.x0)) / DOIGT.rayon));
+  return { x: -b.but.y * t, y: b.but.x * t };
 }
