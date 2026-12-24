@@ -546,6 +546,30 @@ if (tardive) {
     await p3.close();
   }
 }
+/* ---------- le monde se prépare pendant qu'on lit « Le départ », et une run en cours ne reclasse pas après une mise à jour (24 déc. 2026) ---------- */
+{
+  const p4 = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce' });
+  p4.on('pageerror', e => erreurs.push(e.message));
+  const monde = () => p4.evaluate(() => JSON.parse(localStorage.getItem('cap82_run_monde') || 'null'));
+  const attentes = () => p4.evaluate(() => { window.__mots = []; new MutationObserver(() => { const m = document.querySelector('#runModal .rn-attente span'); if (m) window.__mots.push(m.textContent); }).observe(document.body, { childList: true, subtree: true }); });
+  const ouvrirLeRogue = async () => { await p4.goto(BASE, { waitUntil: 'networkidle' }); await attentes(); await p4.click('#menuDepart [data-menu="rogue"]'); };
+  await ouvrirLeRogue();
+  await p4.waitForSelector('#runModal [data-a="prendre-coach"]', { timeout: 30000 });
+  const pret = await p4.waitForFunction(() => localStorage.getItem('cap82_run_monde'), null, { timeout: 60000 }).then(() => true).catch(() => false);
+  exiger('« Le départ » à l\'écran, les clubs se classent derrière, sans rien toucher', pret && !!(await p4.$('#runModal [data-a="prendre-coach"]')), pret ? `${Object.keys((await monde()).forces).length} clubs` : 'rien en une minute');
+  await p4.evaluate(() => { window.__mots = []; });
+  await p4.click('#runModal [data-a="prendre-coach"]');
+  await p4.waitForFunction(() => localStorage.getItem('cap82_run'), null, { timeout: 60000 }).catch(() => {});
+  let mots = await p4.evaluate(() => window.__mots);
+  exiger('… et le bouton ne classe plus rien', pret && !mots.some(m => /classe/.test(m)), [...new Set(mots)].join(' · '));
+  // Une mise à jour du jeu, les mêmes cotes : la run en cours garde le classement de sa version.
+  await p4.evaluate(() => { const m = JSON.parse(localStorage.getItem('cap82_run_monde')); m.v = m.v.replace(/^[^:]+/, '4.1.0'); localStorage.setItem('cap82_run_monde', JSON.stringify(m)); });
+  await ouvrirLeRogue();
+  const rouverte = await p4.waitForFunction(() => { const r = document.querySelector('#runModal'); return !!r && !r.querySelector('.rn-attente') && !!r.querySelector('[data-a]') && !r.querySelector('[data-a="prendre-coach"]'); }, null, { timeout: 60000 }).then(() => true).catch(() => false);
+  mots = await p4.evaluate(() => window.__mots);
+  exiger('une run en cours rouvre après une mise à jour sans reclasser les clubs', rouverte && !mots.some(m => /classe/.test(m)), [...new Set(mots)].join(' · '));
+  await p4.close();
+}
 const faux = vu.pointages.filter(([a, b]) => !a || a !== b);
 exiger('le match vu est le match joué : chaque pointage du résultat est celui que la run garde', vu.pointages.length >= 20 && !faux.length, faux.length ? faux.slice(0, 3).map(x => x.join(' ≠ ')).join(' · ') : `${vu.pointages.length} matchs`);
 exiger('aucune erreur de page', !erreurs.length, [...new Set(erreurs)].slice(0, 3).join(' · '));
