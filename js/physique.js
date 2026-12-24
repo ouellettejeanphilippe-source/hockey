@@ -768,10 +768,11 @@ function ligneALaRemise(E, g, moyenne, tgDe) {
   return k >= 0 && (moyenne(l[k]) >= JAMBES.frais || moyenne(l[k]) > moyenne(l[ici])) ? k : ici;
 }
 /* Le trio qui sautera sur la glace à la mise en jeu, lu d'avance pendant l'arrêt pour l'annoncer (js/glace-encadres.js) : la
-   règle même d'`habiller`, sans rien changer. À forces inégales, les unités spéciales jouent : null. */
+   règle même d'`habiller`, sans rien changer. À forces inégales, les unités spéciales jouent : null ; à 3 contre 3 aussi. */
 export function trioALaRemise(etat, eq) {
   const E = etat.equipes[eq];
   if (penalisesDe(etat, 'A') !== penalisesDe(etat, 'B')) return null;
+  if (etat.match.prolongation && !etat.match.series) return null;   // à 3 contre 3, deux avants sautent, pas un trio
   if (E.choix != null) return E.choix;
   return E.lignes.F.filter(l => l.length).length < 2 ? E.enPoste.F : ligneALaRemise(E, 'F', jambesDe(etat), glaceDe(etat));
 }

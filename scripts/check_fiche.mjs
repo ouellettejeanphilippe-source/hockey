@@ -89,16 +89,30 @@ const SCENES = {
     Object.assign(D, { x: -a * 10, y: -3 });
     return [D, D];
   },
-  // l'homme dangereux : deux adversaires sans la rondelle dans la zone de notre ailier, chez nous ; le plus proche coté 10, l'autre
-  // un peu plus loin : son Tir dit lequel l'ailier couvre
+  // l'homme dangereux : trois des nôtres sont tombés, notre ailier est seul devant deux adversaires sans la rondelle, chez nous ;
+  // le plus proche est coté 10, l'autre un peu plus loin : son Tir dit lequel l'ailier prend, l'autre reste libre
   tir: (e, a, A, B) => {
     const C = A.find(s => s.poste === 'C'), AG = A.find(s => s.poste === 'AG'), P = B.find(s => s.poste === 'C'), T1 = B.find(s => s.poste === 'AG'), T2 = B.find(s => s.poste === 'AD');
-    Object.assign(P, { x: -a * 5, y: -8, cap: a > 0 ? Math.PI : 0 }); porter(e, P);
-    Object.assign(C, { x: -a * 6, y: -6 });
-    Object.assign(AG, { x: -a * 12, y: 8 });
-    Object.assign(T1, { x: -a * 10, y: 8 });
-    Object.assign(T2, { x: -a * 11, y: 5 });
+    for (const s of A) if (s !== C && s !== AG) s.auSol = 1;
+    Object.assign(P, { x: -a * 9, y: 0, cap: a > 0 ? Math.PI : 0 }); porter(e, P);
+    Object.assign(C, { x: -a * 10.5, y: 0 });
+    Object.assign(AG, { x: -a * 15, y: 0.6 });
+    Object.assign(T1, { x: -a * 15, y: 5 });
+    Object.assign(T2, { x: -a * 15, y: -5 });
     return [AG, T2];
+  },
+  // se démarquer : notre centre a la rondelle chez eux, un des nôtres a fini sa course et un couvreur est revenu sur lui ; son Jeu
+  // dit combien de temps il attend avant de repartir (`COURSE.pause`)
+  jeu: (e, a, A, B) => {
+    const C = A.find(s => s.poste === 'C'), M = B.find(s => s.poste === 'D');
+    Object.assign(C, { x: a * 14, y: -8, cap: a > 0 ? 0 : Math.PI, priseT: e.t - 1.5 }); porter(e, C);
+    A.filter(s => s !== C).forEach((s, i) => Object.assign(s, { x: a * (12 + 2 * i), y: 8 - 3 * i }));
+    for (const s of A) if (s !== C) decisionIA(e, s);
+    const S = A.find(s => s !== C && s.memo && s.memo.course), c = S.memo.course;
+    Object.assign(S, { x: c.x, y: c.y });
+    Object.assign(M, { x: c.x + a * 0.5, y: c.y });
+    c.rendu = e.t - 0.35;
+    return [S, S];
   },
   // la boîte du désavantage : A joue à quatre (son ailier droit au cachot), B a la rondelle à la pointe de notre zone ; un
   // défenseur de la boîte, loin du porteur, ne chasse pas : sa DN dit où il se tient (`BOITE_DN`). La situation, comme
