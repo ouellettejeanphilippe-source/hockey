@@ -235,6 +235,13 @@ const temps = instant => {
   return `${mm}:${String(ss).padStart(2, '0')}`;
 };
 
+/*
+ * AUX TIRS DE BARRAGE (24 déc. 2026) : le moteur ajoute au gagnant un but sans marqueur, comme à la LNH. L'écran disait « en
+ * prolongation », et le but manquait à la liste. Il se dit : une colonne, une ligne, et il ne compte pas contre le gardien.
+ */
+const commentFini = f => (f.fusillade ? ' aux tirs de barrage' : f.prolongation ? ' en prolongation' : '');
+const butsContre = (f, cote) => { const autre = cote === 'A' ? 'B' : 'A'; return (autre === 'A' ? f.gfA : f.gfB) - (f.fusillade && f.fusillade.gagnant === autre ? 1 : 0); };
+
 /* Le tableau du pointage : les visiteurs (B) en haut, les locaux (A) en bas, par période. */
 function tableau(f, A, B) {
   const esc = ctx.esc;
@@ -242,10 +249,10 @@ function tableau(f, A, B) {
   const buts = cote => pers.map(p => f.buts.filter(b => b.cote === cote && periodeDe(b.instant) === p).length);
   const rang = (cote, t) => {
     const bb = buts(cote);
-    return `<tr><th scope="row">${ctx.logo(t.tag, 20, t)} ${esc(nomEq(t))}</th>${bb.map(x => `<td>${x}</td>`).join('')}<td class="exh-tot">${cote === 'A' ? f.gfA : f.gfB}</td><td class="exh-tirs">${tirsTotal(f, cote)}</td></tr>`;
+    return `<tr><th scope="row">${ctx.logo(t.tag, 20, t)} ${esc(nomEq(t))}</th>${bb.map(x => `<td>${x}</td>`).join('')}${f.fusillade ? `<td>${f.fusillade.gagnant === cote ? 1 : 0}</td>` : ''}<td class="exh-tot">${cote === 'A' ? f.gfA : f.gfB}</td><td class="exh-tirs">${tirsTotal(f, cote)}</td></tr>`;
   };
   return `<table class="exh-tableau">
-    <thead><tr><th></th>${pers.map(p => `<th>${p === 4 ? 'P' : p}</th>`).join('')}<th>T</th><th class="exh-tirs">Tirs</th></tr></thead>
+    <thead><tr><th></th>${pers.map(p => `<th>${p === 4 ? 'P' : p}</th>`).join('')}${f.fusillade ? '<th>TB</th>' : ''}<th>T</th><th class="exh-tirs">Tirs</th></tr></thead>
     <tbody>${rang('B', B)}${rang('A', A)}</tbody>
   </table>`;
 }
@@ -253,7 +260,8 @@ function tableau(f, A, B) {
 /* Les buts, période par période, avec le pointage qui monte. */
 function buts(f, A, B) {
   const esc = ctx.esc;
-  if (!f.buts.length) return '<p class="exh-vide">Aucun but. Les deux gardiens ont tout arrêté.</p>';
+  const tb = f.fusillade, barrage = !tb ? '' : `<div class="exh-per">Tirs de barrage</div><p class="exh-aide">${esc(court(tb.gagnant === 'A' ? A : B))} l'emporte ${tb[tb.gagnant]} à ${tb[tb.gagnant === 'A' ? 'B' : 'A']}.</p>`;
+  if (!f.buts.length) return '<p class="exh-vide">Aucun but. Les deux gardiens ont tout arrêté.</p>' + barrage;
   let a = 0, b = 0;
   const lignes = f.buts.slice().sort((x, y) => x.instant - y.instant).map(g => {
     if (g.cote === 'A') a++; else b++;
@@ -267,7 +275,7 @@ function buts(f, A, B) {
   return [1, 2, 3, 4].map(p => {
     const l = lignes.filter(x => x.per === p);
     return l.length ? `<div class="exh-per">${NOM_PERIODE[p]}</div><ul class="exh-buts">${l.map(x => x.html).join('')}</ul>` : '';
-  }).join('');
+  }).join('') + barrage;
 }
 
 /* Les deux gardiens : arrêts sur tirs, et le pourcentage du soir. */
@@ -276,7 +284,7 @@ function gardiens(f, A, B) {
   const un = (g, cote, t) => {
     if (!g) return '';
     const contre = tirsTotal(f, cote === 'A' ? 'B' : 'A');
-    const accordes = cote === 'A' ? f.gfB : f.gfA;
+    const accordes = butsContre(f, cote);
     const arrets = Math.max(0, contre - accordes);
     return `<li>${ctx.logo(t.tag, 18, t)} <b>${esc(g.n)}</b> <span>${arrets} arrêts sur ${contre}${contre ? ` · ${pct(arrets / contre)}` : ''}</span></li>`;
   };
@@ -296,7 +304,7 @@ function etoiles(f, A, B) {
   for (const [g, cote, t] of [[f.gardienA, 'A', A], [f.gardienB, 'B', B]]) {
     if (!g) continue;
     const contre = tirsTotal(f, cote === 'A' ? 'B' : 'A');
-    const acc = cote === 'A' ? f.gfB : f.gfA;
+    const acc = butsContre(f, cote);
     const gagne = cote === 'A' ? f.gfA > f.gfB : f.gfB > f.gfA;
     const sv = contre ? (contre - acc) / contre : 0;
     const c = ajoute(g, Math.max(0, (sv - 0.9) * 60) + (gagne ? 2 : 0) + (acc === 0 ? 3 : 0), t);
@@ -314,7 +322,7 @@ function boite(f, A, B, { regarder = false } = {}) {
   const esc = ctx.esc;
   return `<div class="exh-boite">
     <div class="exh-final"><span>${esc(nomEq(B))} <b>${f.gfB}</b></span><span class="exh-tiret">–</span><span><b>${f.gfA}</b> ${esc(nomEq(A))}</span></div>
-    <div class="exh-mot">Final${f.prolongation ? ' en prolongation' : ''} · ${esc(court(gagnant))} gagne</div>
+    <div class="exh-mot">Final${commentFini(f)} · ${esc(court(gagnant))} gagne</div>
     ${tableau(f, A, B)}
     ${regarder ? '<button type="button" class="btn go exh-regarder" data-exh="regarder">📺 Regarder le match en direct</button>' : ''}
     <h4 class="exh-h">Les trois étoiles</h4>${etoiles(f, A, B)}
@@ -345,7 +353,7 @@ function rendreResultat() {
       return `<li class="${r.ouverte === i ? 'ouverte' : ''}">
         <button type="button" class="exh-match" data-exh="boite" data-n="${i}" aria-expanded="${r.ouverte === i}">
           <span class="exh-no">Match ${i + 1}</span>
-          <span class="exh-sc"><span class="${gA ? '' : 'gagne'}">${ctx.logo(B.tag, 16, B)} ${f.gfB}</span> – <span class="${gA ? 'gagne' : ''}">${f.gfA} ${ctx.logo(A.tag, 16, A)}</span>${f.prolongation ? ' <small>(P)</small>' : ''}</span>
+          <span class="exh-sc"><span class="${gA ? '' : 'gagne'}">${ctx.logo(B.tag, 16, B)} ${f.gfB}</span> – <span class="${gA ? 'gagne' : ''}">${f.gfA} ${ctx.logo(A.tag, 16, A)}</span>${f.fusillade ? ' <small>(TB)</small>' : f.prolongation ? ' <small>(P)</small>' : ''}</span>
           <span class="exh-etat">${esc(etat)}</span>
         </button>
         ${r.ouverte === i ? boite(f, A, B) : ''}
