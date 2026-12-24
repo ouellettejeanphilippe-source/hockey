@@ -7,3 +7,4 @@ JP, au téléphone : *pas tant, encore frénétique, sans support, tirs rapides*
 - Le rythme du match : Posé (au départ, 12 % plus lent), Normal, Rapide, à l'affiche et dans la pause.
 - Le frappé à deux doigts sort même quand l'image tarde (0 sur 5 → 4 sur 4 au navigateur huit fois plus lent).
 - Reste : l'essai de JP ; environ 7 hors-jeu par match avec la main simulée, comme avant (6), presque tous parce qu'elle rentre dans la zone moins d'une seconde après en être sortie.
+- `essai_glace_fluide` disait 0,105 de saccade en Pixels au rythme Posé (borne 0,09, pas touchée) : le patineur aux épaules décalées se pose en trois bandes, et la sonde sautait du corps à une bande. Elle lit le corps entier : 0,065 à Posé, 0,058 à Normal.
