@@ -603,7 +603,44 @@ const JEU_IA = { loin: 9, pres: 4, part: 0.5, duree: 0.35, travers: 0.8 };
  * d'échec avant : personne ne presse le porteur hors de notre zone (le plus près chasse la rondelle libre, s'il y est à
  * `libre` s), les autres attendent dans notre zone, les avants à `attente` m de la bleue.
  */
-const AVANTAGE = { pointe: 16, ecran: 4, marge: 0.8, part: 0.5, travers: 0.6, seuil: 1.2, tour: 6, attente: 1.5, libre: 1 };
+const AVANTAGE = { pointe: 16, ecran: 4, marge: 0.8, part: 0.25, travers: 0.6, seuil: 1.2, tour: 6, attente: 1.5, libre: 1 };
+/*
+ * LE 1-3-1 (24 déc. 2026, avec le cycle : de vrais schémas de jeu). Mesuré avant, 80 punitions de 24 s : une passe en zone par
+ * avantage, 37 % du temps chez eux ; chacun avait un poste fixe, quel que soit le porteur, et le porteur lançait dès la pointe.
+ * Un à la pointe, un à chaque demi-bande, un dans l'enclave, un devant le filet ; chacun prend le poste le plus près
+ * (`partager`), le porteur tient le sien. La rondelle fait le tour : tenue `tient` s, ou pressée à `presse` m, elle va au
+ * joueur ouvert le plus loin de la boîte ; elle revient à celui qui l'a donnée seulement s'il n'y a que lui (`retour`), et la passe
+ * de travers, d'une demi-bande à l'autre, vaut `travers` m de plus. Le tir
+ * vient de près (`tir` m du filet, à `axe` m de l'axe au plus), sur réception, ou de la pointe à travers l'écran.
+ */
+const TOUR = { pointe: 2, demi: 7, large: 7.5, enclave: 6.5, filet: 1.9, tient: 0.55, presse: 2.8, retour: 2.5, travers: 2, ligne: 1.1, libre: 2, tir: 8.5, axe: 5, bouge: 1.6 };
+const postesDuTour = (a, cote) => [['DG', BLEUE + TOUR.pointe, 0], ['AG', LIGNE_BUT - TOUR.demi, -a * TOUR.large], ['DD', LIGNE_BUT - TOUR.demi, a * TOUR.large], ['C', LIGNE_BUT - TOUR.enclave, 0], ['AD', LIGNE_BUT - TOUR.filet, cote]]
+  .map(([role, u, y]) => ({ role, x: a * u, y }));
+/* Le poste de `s` : le porteur garde le plus près de lui, les autres se partagent le reste. */
+function posteDuTour(s, a, miens, porteur) {
+  const postes = postesDuTour(a, -Math.sign(porteur.y || 1));
+  const sien = postes.slice().sort((p, q) => hyp(p.x - porteur.x, p.y - porteur.y) - hyp(q.x - porteur.x, q.y - porteur.y))[0];
+  if (s === porteur) return sien;
+  const libres = miens.filter(m => m !== porteur && !(m.memo && m.memo.banc)).slice(0, 4);
+  const p = partager(libres.map(m => ({ id: m.id, x: m.x, y: m.y, role: m.memo && m.memo.role, naturel: naturelDe(m) })), postes.filter(q => q !== sien))[s.id];
+  if (p) (s.memo || (s.memo = {})).role = p.role;
+  return p || { x: s.x, y: s.y };
+}
+function faireLeTour(etat, s, memo, a, but, u, miens, adv, pression) {
+  const R = etat.rondelle, T = etat.tour || (etat.tour = {}), tenue = etat.t - (memo.dernierePrise ?? etat.t);
+  if (T.id !== s.id) { T.de = T.eq === s.equipe ? T.id : null; T.id = s.id; T.eq = s.equipe; }
+  if (tenue > TOUR.tient || pression < TOUR.presse) {
+    const libre = m => Math.min(OUVRIR.loin, ...adv.map(o => hyp(o.x - m.x, o.y - m.y)));
+    const choix = miens.filter(m => m !== s && m.auSol <= 0 && u(m.x) > BLEUE + 1).map(m => ({ m, d: hyp(m.x - R.x, m.y - R.y), l: libre(m) }))
+      .filter(o => o.d > PASSE_IA.pres && o.l > TOUR.libre && couloirOuvert(R.x, R.y, o.m.x, o.m.y, adv, TOUR.ligne) && passeSure(R, o.m, o.d, adv))
+      .map(o => ({ m: o.m, note: o.l - (o.m.id === T.de ? TOUR.retour : 0) + (o.m.y * s.y < 0 && Math.abs(o.m.y) > 4 ? TOUR.travers : 0) + (hyp(but.x - o.m.x, o.m.y) < 9 ? 2 : 0) }))
+      .sort((p, q) => q.note - p.note)[0];
+    if (choix) return passerA(memo, s, choix.m);
+  }
+  const p = posteDuTour(s, a, miens, s), e = vers(s, p.x, p.y, 1);
+  memo.dirX = e.x; memo.dirY = e.y;
+  return e;
+}
 /*
  * LANCER ? (`LANCER_IA`) Le bon tir : à `bon` m du filet au plus (un club qui lançait, plus loin), à `lateral` m de l'axe au
  * plus, à `angle` rad au plus de l'axe du filet, le couloir ouvert (personne à `couloir` m de la ligne, sur ses `jusqua`
@@ -733,8 +770,9 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
       return { x: dx / d - dy / d * k, y: dy / d + dx / d * k };
     }
   }
+  const auTour = enAvantage && u(s.x) > BLEUE + 1 && miens.length > adv.length;   // en avantage, on s'installe : seul le bon tir part (`TOUR`)
   const aCycler = s.poste !== 'D' && !enAvantage && !enDesavantage && u(s.x) > BLEUE + 1;   // de la bande, pressé, il ne lance pas dans les jambes : il cycle
-  if (peutLancer && !derriereLigne && ((bonTir && !(aCycler && dBut > CYCLE.tir && lateral > CYCLE.entre)) || dBut < LANCER_IA.pres || (pression < LANCER_IA.presse && dBut < LANCER_IA.presseLoin * loin && couloir && u(s.x) > BLEUE && !enCoin && !(aCycler && lateral > CYCLE.entre)))) {
+  if (peutLancer && !derriereLigne && ((bonTir && !(aCycler && dBut > CYCLE.tir && lateral > CYCLE.entre) && !(auTour && (dBut > TOUR.tir || lateral > TOUR.axe))) || dBut < LANCER_IA.pres || (pression < LANCER_IA.presse && dBut < LANCER_IA.presseLoin * loin && couloir && u(s.x) > BLEUE && !enCoin && !auTour && !(aCycler && lateral > CYCLE.entre)))) {
     const charge = chargeDuTir(dBut);
     return charger(memo, s, but, a, charge, etat);
   }
@@ -744,6 +782,7 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     && couloirOuvert(R.x, R.y, but.x, but.y, adv, AVANTAGE.marge, 0.75) && etat.de() < AVANTAGE.part) {
     return charger(memo, s, but, a, chargeDuTir(dBut), etat);
   }
+  if (auTour) return faireLeTour(etat, s, memo, a, but, u, miens, adv, pression);
   // LE TIR DE LA POINTE (`POINTE`) : le défenseur, le couloir ouvert devant sa lame.
   const aLaPointe = s.poste === 'D' && !enAvantage && u(s.x) > BLEUE && u(s.x) < BLEUE + 6 && !enCoin;
   if (aLaPointe && dBut < POINTE.tir && couloirOuvert(R.x, R.y, but.x, but.y, adv, POINTE.couloir, 0.6)) return charger(memo, s, but, a, chargeDuTir(dBut), etat);
@@ -1228,11 +1267,11 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   const F = miens.filter(m => m.poste !== 'D');
   const memo = s.memo || (s.memo = {});
   let cible, ecran = null;
-  // L'AVANTAGE NUMÉRIQUE, en zone : le parapluie. Les postes se prennent dans l'ordre, le porteur en garde un.
+  // L'AVANTAGE NUMÉRIQUE, en zone : le 1-3-1 (`TOUR`).
   if (enZone && miens.length > adv.length && miens.length >= 5) {
-    const postes = [{ x: a * (BLEUE + 1.5), y: 0 }, { x: a * (BLEUE + 6), y: -7.5 }, { x: a * (BLEUE + 6), y: 7.5 }, { x: but.x - a * 6, y: 0 }, { x: but.x - a * 2.2, y: 1.5 }];
-    const ordre = miens.slice().sort((p, q) => (p.poste === 'D' ? 0 : 1) - (q.poste === 'D' ? 0 : 1) || p.id.localeCompare(q.id));
-    cible = postes[Math.min(ordre.indexOf(s), postes.length - 1)];
+    const p = posteDuTour(s, a, miens, porteur);
+    // l'enclave et le filet bougent dans leur coin pour se montrer ; les demi-bandes et la pointe tiennent la largeur
+    cible = p.role === 'C' ? souvrir(etat, s, p, {}, porteur, adv, TOUR.bouge, 8) : { x: p.x, y: p.y };
   } else {
     // LE GIVE-AND-GO : le joueur qui vient de passer fonce au filet 1,5 s.
     const vientDePasser = enZone && s.poste !== 'D' && memo.dernierePossession && etat.t - memo.dernierePossession < 1.5 && etat.t - memo.dernierePossession > 0.05;
