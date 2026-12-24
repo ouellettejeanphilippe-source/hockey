@@ -153,8 +153,8 @@ function effet(avant, apres, vibsDepuis) {
 const vibsDepuis = n => p.evaluate(k => window.__vib.slice(k), n);
 
 let ouvertures = 0;
-async function ouvrirLeMatch(uneMain) {
-  console.log(`  … le match (${uneMain ? 'à une main' : 'aux boutons'})`);
+async function ouvrirLeMatch(mains) {
+  console.log(`  … le match (${{ deux: 'à deux doigts', une: 'à une main', boutons: 'aux boutons' }[mains]})`);
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
   // des périodes de 5 min : le match ne finit pas pendant les essais
@@ -176,8 +176,7 @@ async function ouvrirLeMatch(uneMain) {
   await clic('.sg-rideau [data-rideau]');
   await attendre(400);
   await pauser();
-  const est = await p.evaluate(() => document.querySelector('[data-pause="mains"]').getAttribute('aria-pressed') === 'true');
-  if (est !== uneMain) await clic('[data-pause="mains"]');
+  for (let k = 0; k < 3 && await p.evaluate(() => document.querySelector('[data-pause="mains"]').dataset.mains) !== mains; k++) await clic('[data-pause="mains"]');
   await reprendre();
   await attendre(2500);
 }
@@ -218,7 +217,7 @@ async function essai(nom, cond, geste, attendu) {
 }
 
 /* ---------- aux boutons ---------- */
-await ouvrirLeMatch(false);
+await ouvrirLeMatch('boutons');
 const BATON = { x: 90, y: 640 };
 const tenirLeBaton = async () => { await poser(1, BATON.x, BATON.y); await glisser(1, BATON.x, BATON.y - 30); };
 const sansRondelle = s => !s.monPorteur && s.libre;
@@ -234,7 +233,7 @@ for (const [ms, mot] of [[0, 'dans la même image'], [16, 'en 16 ms'], [30, 'en 
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-boutons.png` });
 
 /* ---------- à une main ---------- */
-await ouvrirLeMatch(true);
+await ouvrirLeMatch('une');
 const unGeste = f => f.elan || f.change || f.partie || f.prise || f.pied || f.arme || f.tir || f.harpon || f.refus;
 for (const [ms, mot] of [[0, 'dans la même image'], [16, 'en 16 ms'], [30, 'en 30 ms']]) {
   await essai(`À une main, un toucher ${mot}`, () => true, () => toucher(1, 200, 520, ms), unGeste);
@@ -247,10 +246,27 @@ await essai('À une main, un deuxième doigt glissé de côté feinte', s => s.m
   async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); await poser(2, 250, 480); for (const x of [265, 280, 300]) await glisser(2, x, 480); await lever(2); }, f => f.feinte || f.elan);
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.png` });
 
+/* ---------- à deux doigts : le pouce gauche patine, le droit touche, glisse ou reste posé ---------- */
+await ouvrirLeMatch('deux');
+const DROITE = { x: 290, y: 600 };
+const gauche = async () => { await poser(1, BATON.x, BATON.y); await glisser(1, BATON.x, BATON.y - 30); await attendre(60); };
+const glisse = async (dx, dy) => { await gauche(); await poser(2, DROITE.x, DROITE.y); for (const k of [0.4, 0.7, 1]) await glisser(2, DROITE.x + dx * k, DROITE.y + dy * k); await lever(2); };
+const maLame = s => s.monPorteur && s.porteur === s.ctl && s.libre;
+for (const [ms, mot] of [[0, 'dans la même image'], [30, 'en 30 ms']]) {
+  await essai(`À deux doigts, toucher à droite sans la rondelle change, ${mot}`, s => !s.monPorteur, async () => { await gauche(); await toucher(2, DROITE.x, DROITE.y, ms); }, f => f.change || f.prise || f.pied || f.partie || f.refus);
+}
+// une passe en route vers toi, ou la rondelle prise entre la lecture et le geste : le même geste la passe (`partie`) ;
+// volée entre la lecture et le geste, la rondelle n'est plus sur ta lame : le même geste change, met en échec ou harponne
+await essai('À deux doigts, toucher à droite passe', maLame, async () => { await gauche(); await toucher(2, DROITE.x, DROITE.y, 30); }, f => f.partie || f.change);
+await essai('À deux doigts, glisser de côté feinte', maLame, () => glisse(60, 0), f => f.feinte || f.elan || f.partie);
+await essai('À deux doigts, glisser sans la rondelle met en échec', sansRondelle, () => glisse(0, -60), f => f.elan || f.partie || f.refus);
+await essai('À deux doigts, garder posé sans la rondelle harponne', sansRondelle, async () => { await gauche(); await poser(2, DROITE.x, DROITE.y); await attendre(500); await lever(2); }, f => f.harpon || f.arme || f.tir || f.refus);
+if (DOSSIER) { await gauche(); await poser(2, DROITE.x, DROITE.y); await glisser(2, DROITE.x + 14, DROITE.y - 14); await attendre(80); await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-deux-doigts.png` }); for (const id of [...poses.keys()]) await lever(id); }
+
 informer('Les ratés pendant une passe en route vers toi (à part, pas jugés)', enVol.length ? enVol.join(' | ') : 'aucun');
 informer('Les essais refaits : le jeu t\'a changé de joueur entre la lecture et le geste', changes.length ? changes.join(' | ') : 'aucun');
 informer('Les gestes lus comme le coup de patin (la rondelle dans tes patins)', patins.length ? patins.join(' | ') : 'aucun');
-informer('Les essais', bilan.map(x => `${x.nom.replace(/^(Aux boutons|À une main), /, '')} ${x.ok}/${x.faits}`).join(' · '));
+informer('Les essais', bilan.map(x => `${x.nom.replace(/^(Aux boutons|À une main|À deux doigts), /, '')} ${x.ok}/${x.faits}`).join(' · '));
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 2).join(' | '));
 await b.close();
 verdict('Chaque toucher compte (Sur glace, au doigt)');

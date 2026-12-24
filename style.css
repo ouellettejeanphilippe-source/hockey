@@ -744,9 +744,10 @@ body:has(> #boot:not([style*="none"])) :is(#topbar, #navbar) { visibility: hidde
 .voile { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: color-mix(in srgb, var(--noir) 72%, transparent); }
 .voile-boite { display: flex; flex-direction: column; align-items: center; gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); border-radius: var(--r-2); background: var(--fond-1); border: 1px solid var(--filet); box-shadow: var(--ombre); }
 .voile-glace { position: relative; width: 120px; height: 18px; border-radius: var(--r-1); background: var(--glace-blanc); overflow: hidden; }
-.voile-rondelle { position: absolute; top: 3px; left: 4px; width: 22px; height: 12px; border-radius: 50%; background: var(--noir); animation: voile-glisse 0.8s ease-in-out infinite alternate; }
+.voile-rondelle { --course: 90px; position: absolute; top: 3px; left: 4px; width: 22px; height: 12px; border-radius: 50%; background: var(--noir); animation: voile-glisse 0.8s ease-in-out infinite alternate; }
 .voile-mot { font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
-@keyframes voile-glisse { to { left: calc(100% - 26px); } }
+/* Ce qui charge va et vient, `--course` ; en `transform`, il glisse même pendant que le jeu calcule. */
+@keyframes voile-glisse { to { transform: translateX(var(--course)); } }
 @media (prefers-reduced-motion: reduce) { .voile-rondelle { animation: none; left: 49px; } }
 @media print { body { background: var(--blanc); color: var(--noir-pur); } .result { border: 0; box-shadow: none; } }
 /* =====================================================================
@@ -1373,7 +1374,7 @@ a.spin-club:hover { background: var(--fond-2); }
   .spin-top { padding: var(--esp-2) var(--esp-3) var(--esp-2) calc(var(--esp-3) + 10px); gap: var(--esp-2); }
   .spin-top::before { width: 10px; }
   .spin-logo { width: 32px; height: 32px; }
-  .spin-logo > :is(img, .team-logo-inline) { width: 100% !important; height: 100% !important; }
+  .spin-logo > :is(img, .team-logo-inline) { max-width: 100%; max-height: 100%; }
   .spin-name { margin-top: 2px; font-size: var(--t-5); }
   .spin-full, .spin-instruction { display: none; }
   .spin-ext { width: 40px; height: 40px; }
@@ -5209,7 +5210,6 @@ body.sur-glace { overflow: hidden; }
 @media (pointer: coarse) { .sg-doigt:not([hidden]) { display: grid; } .sg-invites { display: none; } }
 .sg-doigt.sg-efface { visibility: hidden; }   /* la reprise d'un but : rien par-dessus (la revue du 21 déc. 2026) */
 .sg-rond { width: 72px; height: 72px; padding: 0; border: 2px solid var(--encre-2); border-radius: 50%; background: color-mix(in srgb, var(--noir) 45%, transparent); color: var(--encre); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; touch-action: none; }
-.sg-rond-tir.sg-poignet { --remplit: var(--bon); }
 .sg-rond:is(:active, .sg-tenu) { transform: scale(0.94); }
 .sg-rond:not(.sg-rond-tir):is(:active, .sg-tenu) { background: var(--encre); color: var(--noir-pur); }
 .sg-rond.sg-dort { opacity: 0.35; }
@@ -6095,10 +6095,9 @@ body.run-ouverte { overflow: hidden; }
 .hors-reseau-bas .btn { min-height: 48px; min-width: 120px; }
 .rn-attente > .rn-jauge { position: relative; overflow: hidden; width: min(220px, 60vw); height: 4px; border-radius: var(--r-1); background: var(--fond-3); }
 .rn-jauge i { position: absolute; inset: 0; background: var(--club-vif); transform: scaleX(var(--fait)); transform-origin: left; }
-/* Sans compte à montrer, un trait court la jauge ; en `transform` seulement, il court même pendant que le jeu calcule. */
-.rn-jauge.rn-court i { right: 65%; transform: translateX(-100%); animation: jauge-court 1.1s linear infinite; }
-@keyframes jauge-court { to { transform: translateX(286%); } }
-@media (prefers-reduced-motion: reduce) { .rn-jauge.rn-court i { animation-duration: 3s; } }
+/* Sans compte à montrer, un trait va et vient dans la jauge. */
+.rn-jauge.rn-court i { --course: 186%; right: 65%; transform: none; animation: voile-glisse 0.8s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .rn-jauge.rn-court i { right: 0; animation: none; } }
 .rn-k { font: 800 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--or); }
 .rn-t { font: 600 var(--t-2)/1.4 var(--corps); }
 .rn-h { font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; }

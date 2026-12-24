@@ -185,7 +185,7 @@ function jouer(e, entrees, s) {
     borne('… le départ reste vif : 95 % de la pointe (JP, 17 déc. : *pas assez snappy* ; NHL 94 : 0,5 à 0,6 s)', t95, 0.5, 0.8, ' s');
   }
   borne('la passe, en multiples de la pointe (NHL 94 : 2,26)', BATON.passe / PATIN.vMax, 2.1, 2.35, '×');
-  borne('le tir du poignet, en multiples de la pointe (NHL 94 : 1,45 à 1,65, moins vite qu\'une passe)', BATON.tirMin / PATIN.vMax, 1.4, 1.65, '×');
+  exiger('le tir du poignet part moins vite qu\'une passe (NHL 94), bien moins que le frappé', BATON.tirMax * POIGNET.vitesse < BATON.passe && POIGNET.vitesse > 0.65 && POIGNET.vitesse < 0.85, `${dec1(BATON.tirMax * POIGNET.vitesse)} contre ${dec1(BATON.passe)} m/s`);
   borne('le lancer frappé chargé, en multiples de la pointe (NHL 94 : 2,98)', BATON.tirMax / PATIN.vMax, 2.85, 3.1, '×');
 }
 {
@@ -261,7 +261,7 @@ function jouer(e, entrees, s) {
     return t ? t.v : 0;
   };
   const poignet = tir(DT), frappe = tir(1);
-  borne('le tir du poignet part à la vitesse dite', poignet, BATON.tirMin - 0.5, BATON.tirMin + 3, ' m/s');
+  borne('le tir du poignet part à la vitesse dite', poignet, BATON.tirMax * POIGNET.vitesse - 0.5, BATON.tirMax * POIGNET.vitesse + 3, ' m/s');
   borne('le lancer frappé chargé, plus vite', frappe, BATON.tirMax - 0.5, BATON.tirMax + 3, ' m/s');
   const ou = (bx, by) => {
     const g = glaceVide('ou');
@@ -2415,10 +2415,10 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   };
   const vite = instant('snap', 0.15), tard = instant('snap-tard', SNAP.fenetre + 0.4);
   exiger(`le tir instantané : X touché d'un coup moins de ${dec1(SNAP.fenetre)} s après la prise part sans armer, plus fort que le poignet`, vite.pris && !!vite.tir && vite.tir.snap && Math.abs(vite.tir.v - BATON.tirMax * SNAP.vitesse * vite.p.tir) < 1.5, vite.tir ? `${Math.round(vite.tir.v * 3.6)} km/h${vite.tir.snap ? ', instantané' : ''}` : 'pas de tir');
-  exiger('… le même appui plus tard rase la glace, moins fort', !!tard.tir && !tard.tir.snap && tard.tir.v < vite.tir.v - 4, tard.tir ? `${Math.round(tard.tir.v * 3.6)} km/h` : 'pas de tir');
-  // LE TIR DU POIGNET (JP, 24 déc. 2026 : *précis et fort, mais moins fort que slap*) : la même scène, le bouton un peu tenu, puis tenu.
-  const moyen = instant('poignet', SNAP.fenetre + 0.4, (POIGNET.de + POIGNET.a) / 2 * BATON.charge), frappe = instant('frappe', SNAP.fenetre + 0.4, BATON.charge + 0.05), km = x => (x.tir ? Math.round(x.tir.v * 3.6) : 0);
-  exiger('le tir du poignet : un peu tenu, plus fort que le tir tapé, moins que le frappé', !!moyen.tir && moyen.tir.poignet && !!frappe.tir && !frappe.tir.poignet && !!tard.tir && !tard.tir.poignet && km(tard) + 15 < km(moyen) && km(moyen) + 15 < km(frappe), `${km(tard)}, ${km(moyen)}, ${km(frappe)} km/h`);
+  exiger('… le même appui plus tard est un poignet, moins fort', !!tard.tir && !tard.tir.snap && tard.tir.poignet && tard.tir.v < vite.tir.v - 1, tard.tir ? `${Math.round(tard.tir.v * 3.6)} km/h` : 'pas de tir');
+  // LE TIR DU POIGNET (JP, 24 déc. 2026 : *précis et fort, mais moins fort que slap*) : puis *c'est le tir sans charge*) : la même scène, le bouton touché, un peu tenu, puis tenu.
+  const moyen = instant('poignet', SNAP.fenetre + 0.4, POIGNET.a * 0.8 * BATON.charge), frappe = instant('frappe', SNAP.fenetre + 0.4, BATON.charge + 0.05), km = x => (x.tir ? Math.round(x.tir.v * 3.6) : 0);
+  exiger('le tir du poignet : touché, sans charge ; un peu tenu, le même ; tenu, le frappé, plus fort', !!moyen.tir && moyen.tir.poignet && !!frappe.tir && !frappe.tir.poignet && !!tard.tir && tard.tir.poignet && Math.abs(km(tard) - km(moyen)) < 3 && km(moyen) + 15 < km(frappe), `${km(tard)}, ${km(moyen)}, ${km(frappe)} km/h`);
   exiger('… et le plus juste des trois', POIGNET.ecart < 1 && POIGNET.ecart < SNAP.ecart);
 }
 

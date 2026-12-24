@@ -3,8 +3,7 @@
  * ça tire hors but souvent, c'est les mêmes méthodes qui marchent trop*). Une scène, pas un match : ton joueur seul dans leur
  * zone, de `D` m (5 à 14) et de travers (±5 m), le gardien moyen à sa place, les autres loin. Il tire d'un genre :
  *
- *   ras           le bouton tapé (0,1 s), loin de sa prise : au ras de la glace (« poignet » jusqu'au 24 déc. 2026) ;
- *   poignet       le bouton tenu 0,18 s (`POIGNET`) ;
+ *   poignet       le bouton tapé, sans charge, loin de sa prise (`POIGNET`) ;
  *   frappe        le bouton tenu 0,6 s (pleine charge) ;
  *   vif           le coup de doigt (`e.vif`, sans charge : le toucher bref du téléphone) ;
  *   instantane    tapé dans les 0,4 s de sa prise (`SNAP`) ;
@@ -33,7 +32,7 @@ const { nouveauMatch, avancer, surGlace, parametresDuPatineur, parametresDuGardi
 const { decisionIA } = await imp('js/glace-ia.js');
 const { generateur } = await imp('js/util.js');
 const MODE = process.env.MODE || 'cadre', ARRETS = +(process.env.ARRETS || 11);
-const GENRES = (process.env.GENRES || 'ras,poignet,frappe,vif,instantane,revers,reception').split(',');
+const GENRES = (process.env.GENRES || 'poignet,frappe,vif,instantane,revers,reception').split(',');
 const COTES = (process.env.COTES || '4,10,20').split(',').map(Number);
 const HAUTEUR = process.env.HAUTEUR || null;
 const DT = 1 / 60, hyp = Math.hypot, G = 9.81;
@@ -90,7 +89,7 @@ export function essai(genre, tir, i) {
       ent[toi.id] = { x: baton.x, y: baton.y, tir: true, ...H };
       if (k === 2) ent[passeur.id] = { x: (toi.x - passeur.x), y: (toi.y - passeur.y), passe: true };
     } else if (!out.tire) {
-      const tenu = genre === 'frappe' ? 0.6 : genre === 'poignet' ? 0.18 : genre === 'instantane' ? 0.05 : HAUTEUR === 'haut' ? 0.3 : 0.1;
+      const tenu = genre === 'frappe' ? 0.6 : genre === 'instantane' ? 0.05 : HAUTEUR === 'haut' ? 0.3 : 0.1;
       if (genre === 'vif') ent[toi.id] = k === 1 ? { x: baton.x, y: baton.y, tir: true, vif: true, force: 0, ...H } : { x: baton.x, y: baton.y, ...H };
       else ent[toi.id] = { x: baton.x, y: baton.y, tir: t < tenu, ...H };
     }
@@ -99,7 +98,7 @@ export function essai(genre, tir, i) {
       if (x.type === 'deviation' && out.tire) out.devie = (out.devie || 0) + 1;
       if (x.type === 'bloc' && out.tire) out.bloc = true;
       if (x.type === 'tir' && x.qui === toi.id && !out.tire) {
-        out.tire = true; tirT = e.t; out.genre = x.uneTemps ? 'reception' : x.snap ? 'instantane' : x.revers ? (genre === 'reversPres' ? 'reversPres' : 'revers') : x.charge > 0.5 ? 'frappe' : x.poignet ? 'poignet' : 'ras';
+        out.tire = true; tirT = e.t; out.genre = x.uneTemps ? 'reception' : x.snap ? 'instantane' : x.revers ? (genre === 'reversPres' ? 'reversPres' : 'revers') : x.poignet ? 'poignet' : 'frappe';
         // où elle passe la ligne des buts : en vol droit (le frottement compte peu sur 14 m), la gravité en l'air
         const vx = R.vx, tl = (xb - R.x) / (vx || 1e-9);
         if (tl > 0) {
