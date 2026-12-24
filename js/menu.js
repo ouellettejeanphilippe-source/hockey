@@ -16,7 +16,7 @@
  * la liste. Dessous, « D'un appareil à l'autre » : la sauvegarde qui suit
  * toute seule, par GitHub (js/synchro.js).
  */
-import { lireIndex, partieActive, partiesDuGenre, GENRES, copier, supprimer, exporter, importer, estVide } from './sauvegardes.js';
+import { lireIndex, partieActive, partiesDuGenre, GENRES, copier, supprimer, exporter, importer, estVide, runEnCours, carriereDuRogue } from './sauvegardes.js';
 import { esc } from './util.js';
 import { appliquerAuTitre } from './mise-a-jour.js';
 import { VERSION } from './version.js';
@@ -37,8 +37,9 @@ function livrer(nom, texte) {
   return `${nom} téléchargé.`;
 }
 /* Un fichier entre : une partie de plus au menu, ou le mot qui dit pourquoi non. Une run de l'ancien Rogue se solde aussitôt. */
-function recevoir(texte) {
+async function recevoir(texte) {
   if (!importer(texte)) return 'Ce fichier n\'est pas une partie de Cap 82-0.';
+  if (ctxCourant.charger) ctxCourant = await ctxCourant.charger();
   return (ctxCourant.rogue && ctxCourant.rogue.solder()) || 'Partie importée.';
 }
 
@@ -153,10 +154,10 @@ function lesAffiches(ctx) {
   if (!offertes.includes(facon)) facon = 'table';
   return [
     {
-      id: 'rogue', nom: 'La<br>saison', mot: 'Tu es le DG. 82 soirs, un plafond qui mord, les séries.', etat: ctx.rogue.resume(),
+      id: 'rogue', nom: 'La<br>saison', mot: 'Tu es le DG. 82 soirs, un plafond qui mord, les séries.', etat: carriereDuRogue(),
       image: `<img src="img/actions/${PHOTOS[Math.floor(Date.now() / 864e5) % PHOTOS.length]}.webp" alt="" fetchpriority="high">`,
-      actions: `<button type="button" class="btn gold" data-menu="rogue">${ctx.rogue.enCours ? 'Continuer' : 'Commencer'}</button>`
-        + (ctx.beta ? `<button type="button" class="btn" data-menu="beta">${ctx.beta.enCours ? 'Continuer la bêta' : 'Bêta · à cartes'}</button>` : ''),
+      actions: `<button type="button" class="btn gold" data-menu="rogue">${runEnCours('cap82_run') ? 'Continuer' : 'Commencer'}</button>`
+        + (ctx.beta ? `<button type="button" class="btn" data-menu="beta">${runEnCours('cap82_beta') ? 'Continuer la bêta' : 'Bêta · à cartes'}</button>` : ''),
     },
     {
       id: 'saison', nom: 'Le<br>82-0', mot: 'La roulette sort un vestiaire, tu piges 23 joueurs, la saison se joue d\'un coup.', etat: etatDePartie('saison'),
@@ -200,6 +201,24 @@ function suivreLeRail(m) {
   dire();
 }
 
+/*
+ * LE TITRE N'ATTEND PAS LE JEU (JP, 24 déc. 2026 : *Charge juste le menu?*). Ouvert par js/titre.js, il n'a que `ctx.charger` : le
+ * premier bouton qui a besoin du jeu le charge, un trait courant dessus pendant ce temps, puis fait son geste. Le reste (les
+ * parties, l'import, la synchro) vit ici et n'attend rien. `ctx.absent(bouton)` : le jeu n'est pas venu, faute de réseau.
+ */
+const SANS_LE_JEU = new Set(['parties', 'synchro', 'copier', 'exporter', 'importer', 'supprimer', 'installer', 'consigne-fermer', 'titre']);
+let enAttente = null;
+async function quandLeJeuEstLa(b, besoin, geste) {
+  const ctx = ctxCourant;
+  if (!besoin || !ctx.charger) { geste(); return; }
+  if (enAttente) return;   // un bouton attend déjà
+  enAttente = b; b.setAttribute('aria-busy', 'true');
+  try { poserLeJeu(await ctx.charger()); } catch { ctx.absent(b); return; } finally { enAttente = null; b.removeAttribute('aria-busy'); }
+  if (b.isConnected) geste();
+}
+/* Le jeu est là : le titre fait ses gestes lui-même, sans se redessiner. */
+export function poserLeJeu(ctx) { if (ctx) ctxCourant = ctx; }
+
 export function fermerMenu() {
   const m = document.getElementById('menuDepart');
   if (m) m.remove();
@@ -222,11 +241,13 @@ export function afficherMenu(ctx) {
     document.body.appendChild(m);
     m.onclick = ev => {
       const s = ev.target.closest('[data-synchro]'), f = ev.target.closest('[data-facon]'), b = ev.target.closest('[data-menu]');
-      if (s) gesteDeSynchro(s); else if (f) choisirLaFacon(m, f.dataset.facon); else if (b) gesteDuMenu(m, b);
+      if (s) quandLeJeuEstLa(s, ['ouvrir', 'qr'].includes(s.dataset.synchro), () => gesteDeSynchro(s));
+      else if (f) choisirLaFacon(m, f.dataset.facon);
+      else if (b) quandLeJeuEstLa(b, !SANS_LE_JEU.has(b.dataset.menu), () => gesteDuMenu(m, b));
     };
     m.onchange = ev => {
       const f = ev.target.files && ev.target.files[0];
-      if (f) f.text().then(t => { const mot = recevoir(t); dessiner(m); dire(m, mot); }).catch(() => dire(m, 'Ce fichier ne se lit pas.'));
+      if (f) f.text().then(recevoir).then(mot => { dessiner(m); dire(m, mot); }).catch(() => dire(m, 'Ce fichier ne se lit pas.'));
     };
   }
   m.classList.toggle('en-jeu', !!ctx.enJeu);

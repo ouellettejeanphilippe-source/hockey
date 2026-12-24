@@ -24,12 +24,12 @@
 import { REROLLS, MODES, butsAuClassement, batirLesClubs, joueurEquivalent, getPersonKey, casesDuMode, SLOTS, getPlayerKey, getPositionPenalty, positionsAvant, unitesIdeales, joueEnBas, getHiddenRatings, fits, badgesDe, MUTATIONS, autoRoster, createTeam, CASES_DE_BASE as CASES_ALIGNEMENT_DE_BASE, nouvelleGraine, simulate, ZONE_PEN_DESSUS, ZONE_PUISSANCE, fragiliteDe, FRAGILE_DES, matchsDeSaSaison } from './sim.js';
 import { coachDuJoueur } from './greffes.js';
 import { COACHS } from './coachs.js';
-import { lireMeta, solderLAncienRogue } from './rogue.js';
+import { solderLAncienRogue } from './rogue.js';
 import { FRANCHISES, saisonsDeFranchise, codeDeFranchise } from './franchises.js';
 import { IDENTITES, scoreIdentite } from './identites.js';
 import { state, loadIndex, cacheClear } from './data.js';
 import { plafondDe } from './banque.js';
-import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer, partieActive, estVide, nettoyerLesFantomes } from './sauvegardes.js';
+import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer, nettoyerLesFantomes } from './sauvegardes.js';
 import { lirePalmares } from './palmares.js';
 import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, ecussonDe, fichiersDesEcussons, teamSeasonUrl } from './logos.js';
 import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z } from './util.js';
@@ -44,9 +44,8 @@ import { brancherRetour } from './pile.js';
 import { brancherGlisser } from './glisser.js';
 import { brancherManette } from './manette.js';
 import { brancherInclinaison } from './cartes.js';
-import { afficherMenu, fermerMenu, dessinerLaSynchro } from './menu.js';
-import { suivreLaSynchro, brancherParLeLien } from './synchro.js';
-import { surveillerLaVersion } from './mise-a-jour.js';
+import { afficherMenu, fermerMenu } from './menu.js';
+import { ouvrirLeMode, direHorsReseau } from './hors-reseau.js';
 import { MT, chargerTable } from './charge-table.js';
 import { ouvrirChoix, titreDuBadge, motDuBadge } from './gerant.js';
 import { poserClubLu } from './impact.js';
@@ -1144,6 +1143,7 @@ function montrerToast(x) {
    Démarrage
    ===================================================================== */
 
+/* Le jeu se prépare ; rend ce que l'écran titre peut faire (`contexteDuMenu`) quand c'est lui qui attend, sinon rouvre la partie. */
 async function boot() {
   // La page de départ, posée AVANT tout rendu : la feuille de style lit
   // `body[data-page]` pour décider ce que chaque onglet montre, et sans elle
@@ -1176,33 +1176,18 @@ async function boot() {
     poserLeClub();
     activerSons(G.sons);
     pleinEcran(G.pleinEcran);
-    // LA SAUVEGARDE EN LIGNE (js/synchro.js) : ce qu'un autre appareil a envoyé se reçoit avant le menu, et la page se recharge
-    // sur elle. GitHub lent ne retient pas le jeu : trois secondes au plus, puis la passe finit derrière.
-    // Ouvert par le lien d'un code QR (js/synchro.js `lienPourBrancher`) : le jeton s'efface de l'adresse avant tout, puis
-    // cet appareil se branche ; sa première passe est celle qu'on attend ci-dessous.
-    const ancre = location.hash;
-    if (ancre.startsWith('#brancher=')) history.replaceState(null, '', location.pathname + location.search);
-    const suivre = () => suivreLaSynchro({ recharger: () => location.reload(), dire: dessinerLaSynchro });
-    const synchro = brancherParLeLien(ancre).then(r => { if (!r || r.etat !== 'recue') return suivre(); location.reload(); return r; });
-    const [, , , passe] = await Promise.all([loadIndex(), chargerPortraits(), actionsDisponibles(), Promise.race([synchro, new Promise(r => setTimeout(r, 3000))])]);
-    if (passe && passe.etat === 'recue') return;     // la page se recharge : on ne montre pas le menu d'avant
+    await Promise.all([loadIndex(), chargerPortraits(), actionsDisponibles()]);
     if (!state.index.seasons.length) throw new Error('aucune saison disponible');
     if (G.epoque && !state.index.seasons.includes(G.epoque)) G.epoque = null;
     setupEvents();
     // Les cartes se penchent sous le doigt (S77) : un seul écouteur délégué, pour tout le jeu.
     brancherInclinaison(document);
-    // La version Web suit ce que le serveur publie, toute seule (js/mise-a-jour.js).
-    surveillerLaVersion();
     // Les segments démarrent sur la valeur écrite dans le HTML : sans cette
     // ligne, un réglage relu du stockage s'appliquait au rendu mais pas au
     // bouton, qui montrait alors autre chose que ce qu'on regardait.
     syncOptionsUI();
-    /*
-     * LE MENU AU DÉPART (S77). JP : *un menu au départ pour choisir*. Au
-     * premier lancement d'une SESSION (l'appli qu'on ouvre), le menu d'abord :
-     * continuer, un mode, une partie. Recharger la page pendant qu'on joue
-     * reste un rechargement — on retombe dans la partie, pas au menu.
-     */
+    // L'ÉCRAN TITRE EST DÉJÀ LÀ (js/titre.js) : il n'attendait que ce que ses boutons font.
+    if ($('menuDepart')) return contexteDuMenu({ vierge, enJeu: false });
     // UN MODE DONT LE MODULE N'ÉTAIT PAS VENU (`direHorsReseau`) : la page vient de se recharger pour lui, il s'ouvre.
     let demande = null;
     try { demande = JSON.parse(sessionStorage.getItem('cap82_mode')); sessionStorage.removeItem('cap82_mode'); } catch { /* stockage indisponible */ }
@@ -1210,21 +1195,13 @@ async function boot() {
       const ctx = contexteDuMenu({ vierge: demande.vierge, enJeu: false }), m = ctx[demande.nom];
       $('boot').style.display = 'none';
       (m.ouvrir || m)();
-      return;
-    }
-    let dejaVu = true, suite = null;
-    try { dejaVu = sessionStorage.getItem('cap82_session') === '1'; suite = sessionStorage.getItem('cap82_apres'); } catch { /* stockage indisponible */ }
-    // RECHARGER SANS RIEN À REPRENDRE (la revue du 21 déc. 2026 : rechargé en plein match rapide de Sur table, on tombait dans
-    // un repêchage Express jamais demandé) : la partie active est vide, ou il n'y en a pas, et aucun écran n'attend. Le menu,
-    // et aucune partie ne se crée.
-    const active = partieActive();
-    if (!dejaVu || (!suite && (!active || estVide(active)))) {
-      $('boot').style.display = 'none';
-      afficherMenu(contexteDuMenu({ vierge, enJeu: false }));
-      return;
+      return null;
     }
     await continuerBoot();
+    return null;
   } catch (e) {
+    // Au titre, c'est lui qui le dit (js/titre.js) : l'écran de chargement n'est plus là.
+    if ($('menuDepart')) throw e;
     $('boot').innerHTML = `<div class="err">Impossible de charger les données.<br>
       <span class="mono">${esc(e.message)}</span><br><br>
       Vérifie que <span class="mono">data/index.json</span> existe, ou lance
@@ -1275,62 +1252,6 @@ function motDesVieillesRuns() {
  * rien garder de la précédente en mémoire (la ligue, les séries, le tournoi,
  * les cotes déjà connues).
  */
-/*
- * UN MODE QUI NE S'OUVRE PAS (la revue du 21 déc. 2026 : un visiteur neuf qui perd le réseau touchait Sur glace ou Simulé, et
- * l'écran restait noir ; le module, chargé au clic, n'était jamais venu). Un mot court, « Réessayer » et « Menu » ; le réseau
- * revenu, ça repart seul.
- */
-function ouvrirLeMode(nom, charger, ouvrir, { retour, vierge }) {
-  fermerMenu();
-  let venu = false;
-  charger().then(m => { venu = true; return ouvrir(m); }).catch(() => direHorsReseau(venu
-    ? { encore: () => ouvrirLeMode(nom, charger, ouvrir, { retour, vierge }), retour }
-    : { apres: ['cap82_mode', JSON.stringify({ nom, vierge })], retour }));
-}
-/*
- * UN MODULE QUI N'EST PAS VENU NE REVIENT PLUS (22 déc. 2026) : le navigateur garde l'échec d'un `import()` jusqu'au prochain
- * chargement de la page. « Réessayer » et le retour du réseau n'y faisaient rien ; il fallait recharger à la main. Alors la page
- * se recharge, et le démarrage rouvre ce qu'on demandait (`apres` : la clé de session et sa valeur) ; mais seulement quand le
- * serveur répond : hors réseau, recharger perdrait la page. (L'adresse du module avec un numéro au bout en ferait deux copies.)
- * `encore` : le module est là, c'est une saison qui manque ; elle se redemande sur place.
- */
-function direHorsReseau({ encore = null, apres = null, retour }) {
-  const vieux = document.getElementById('horsReseau');
-  if (vieux) vieux.fin();
-  const el = document.createElement('div');
-  el.id = 'horsReseau'; el.className = 'hors-reseau'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'horsReseauMot');
-  el.innerHTML = `<p id="horsReseauMot"><b>Pas de réseau.</b> Ce mode ne s'est pas chargé.</p><small role="status">Ça repart seul quand le réseau revient.</small>
-    <div class="hors-reseau-bas"><button type="button" class="btn" data-hr="menu">Menu</button><button type="button" class="btn go" data-hr="encore">Réessayer</button></div>`;
-  document.body.append(el);
-  const bouton = el.querySelector('[data-hr="encore"]'), mot = el.querySelector('small');
-  let occupe = false, revenu = false;
-  const fin = el.fin = () => { window.removeEventListener('online', auRetour); el.remove(); };
-  const essayer = async attentes => {
-    if (encore) { fin(); encore(); return; }
-    if (occupe) return;
-    occupe = true; revenu = false; mot.textContent = 'On réessaie…';
-    const repond = await leServeurRepond(attentes);
-    occupe = false;
-    if (!el.isConnected) return;   // « Menu » entre-temps
-    if (!repond && revenu) { auRetour(); return; }   // le réseau est revenu pendant l'essai
-    if (!repond) { mot.textContent = 'Toujours pas de réseau. Ça repart seul quand il revient.'; return; }
-    try { sessionStorage.setItem(...apres); } catch { /* sans stockage : la page neuve s'ouvre au menu */ }
-    location.reload();
-  };
-  const auRetour = () => { revenu = true; return essayer([0, 500, 1500, 4000]); };   // ms : le réseau se dit revenu un peu avant de répondre
-  window.addEventListener('online', auRetour);
-  bouton.onclick = () => essayer([0]);
-  el.querySelector('[data-hr="menu"]').onclick = () => { fin(); retour(); };
-  bouton.focus({ preventScroll: true });
-}
-/* Le serveur du jeu répond-il ? sw.js, que le travailleur de service ne garde jamais ; le numéro passe les autres caches. */
-async function leServeurRepond(attentes) {
-  for (const ms of attentes) {
-    if (ms) await new Promise(r => setTimeout(r, ms));
-    try { if ((await fetch(`sw.js?v=${Date.now()}`, { cache: 'no-store' })).ok) return true; } catch { /* pas encore */ }
-  }
-  return false;
-}
 /* Sur table (js/charge-table.js) : son module manque ; la partie se garde, et la page rechargée la reprend
    (`suite` : `table`), ou relance le match rapide (`rapide-table`). */
 MT.absente = suite => {
@@ -1366,18 +1287,12 @@ function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
     cartes: mode('cartes', () => import('./match-cartes.js'), ({ ouvrirMatchCartes }) => ouvrirMatchCartes(ctxExhibition(fini))),
     // LE ROGUE · BÊTA (V35, js/run-jeu.js) : la même saison au match à cartes, sa run à part (`cap82_beta`) ; retour au menu.
     beta: {
-      enCours: (() => { try { const r = JSON.parse(localStorage.getItem('cap82_beta') || 'null'); return !!r && r.phase !== 'fin'; } catch { return false; } })(),
       ouvrir: mode('beta', () => import('./run-jeu.js'), ({ ouvrirRun }) => ouvrirRun({ beta: true, onFerme: fini })),
     },
     // LE ROGUE (V30, js/run-jeu.js) : la saison dont tu es le DG, chargée à la demande, sans partie de l'index ; elle se referme sur le
     // Menu, sa run gardée (`cap82_run`). La dernière ligne de son carton : rien à la première visite (1.0, R8).
     rogue: {
-      enCours: (() => { try { const r = JSON.parse(localStorage.getItem('cap82_run') || 'null'); return !!r && r.phase !== 'fin'; } catch { return false; } })(),
       ouvrir: mode('rogue', () => import('./run-jeu.js'), ({ ouvrirRun }) => ouvrirRun({ onFerme: fini })),
-      resume: () => {
-        const m = lireMeta();
-        return m.runs > 0 ? `${m.runs} run${m.runs > 1 ? 's' : ''} · 🏅 ${m.ecussons || 0}${m.coupes ? ` · 🏆 ${m.coupes}` : ''}` : '';
-      },
       // Un fichier de l'ancien Rogue vient d'être importé : il se solde comme au démarrage.
       solder: motDesVieillesRuns,
     },
@@ -2544,4 +2459,4 @@ poserClubLu(() => {
 
 // `dev` : de quoi dresser une planche de cartes dans un script de capture (scripts/planche_cartes.mjs), rien de plus.
 window.cap82 = { G, cacheClear, simulate, portraitAbsent, dev: { playerCardEl, carteMiniHtml, getShard } };
-boot();
+export const pret = boot();

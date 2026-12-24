@@ -14,9 +14,10 @@
  *   2. js/greffes.js importe js/sim.js et appelle `brancherGreffes` avec un
  *      objet qui porte CHAQUE crochet que sim.js lit (`GREFFES.nom(`) : un
  *      crochet lu et jamais posé planterait la première ligue du Rogue.
- *   3. La page charge js/greffes.js (depuis index.html, de proche en proche) :
- *      sans ça, une ligue du Rogue dans le navigateur tomberait sur
- *      `exigerGreffes`.
+ *   3. La page charge js/greffes.js : l'écran titre (js/titre.js) importe js/game.js
+ *      au premier bouton, et js/game.js l'atteint de proche en proche ; sans ça, une
+ *      ligue du Rogue dans le navigateur tomberait sur `exigerGreffes`. L'écran titre,
+ *      lui, n'atteint rien du jeu (24 déc. 2026).
  *
  * Et, depuis A2 (une source pour trois modes) :
  *
@@ -82,7 +83,11 @@ exiger('aucun crochet posé que sim.js ne lit pas', !enTrop.length, enTrop.lengt
 // 3. La page charge les greffes.
 const html = lire('index.html');
 const racines = [...html.matchAll(/<script[^>]+type="module"[^>]+src="([^"]+)"/g)].map(m => normaliser(m[1]));
-exiger('la page charge js/greffes.js', atteints(racines).has('js/greffes.js'), `depuis ${racines.join(', ')}`);
+const duTitre = atteints(racines);
+exiger('la page charge js/game.js, par l\'écran titre', [...duTitre].some(f => /import\('\.\/game\.js'\)/.test(lire(f))), `depuis ${racines.join(', ')}`);
+exiger('js/game.js charge js/greffes.js avec lui', atteints(['js/game.js']).has('js/greffes.js'), '');
+const enAvance = [...duTitre].filter(f => ROGUE.has(f) || f === 'js/sim.js');
+exiger('l\'écran titre ne charge rien du jeu', !enAvance.length, enAvance.join(', ') || `${duTitre.size} modules`);
 
 // 4. Une seule source du hasard.
 const JS = readdirSync(new URL('../js/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => `js/${f}`);
