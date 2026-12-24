@@ -87,20 +87,20 @@ export function filtre(c, type, freq, q = 1) {
 }
 
 /* Un souffle filtré : la brique de tout ce qui frotte, frappe ou glisse. */
-export function bruit(c, t, { gain = 0.3, att = 0.005, dec = 0.15, type = 'bandpass', freq = 1000, q = 1, vers = null, duree = null }) {
+export function bruit(c, t, { gain = 0.3, att = 0.005, dec = 0.15, type = 'bandpass', freq = 1000, q = 1, vers = null, duree = null, ou = c.destination }) {
   const s = souffle(c), f = filtre(c, type, freq, q), g = enveloppe(c, t, gain, att, dec);
   if (vers !== null) f.frequency.exponentialRampToValueAtTime(vers, t + att + dec);
-  s.connect(f); f.connect(g); g.connect(c.destination);
+  s.connect(f); f.connect(g); g.connect(ou);
   s.start(t); s.stop(t + (duree ?? att + dec) + 0.05);
 }
 
 /* Une note : `forme` et fréquence, avec une glissade facultative. */
-export function note(c, t, { forme = 'sine', freq = 440, vers = null, gain = 0.2, att = 0.005, dec = 0.2, passeBas = null }) {
+export function note(c, t, { forme = 'sine', freq = 440, vers = null, gain = 0.2, att = 0.005, dec = 0.2, passeBas = null, ou = c.destination }) {
   const o = c.createOscillator(), g = enveloppe(c, t, gain, att, dec);
   o.type = forme; o.frequency.setValueAtTime(freq, t);
   if (vers !== null) o.frequency.exponentialRampToValueAtTime(vers, t + att + dec);
   if (passeBas) { const f = filtre(c, 'lowpass', passeBas); o.connect(f); f.connect(g); } else o.connect(g);
-  g.connect(c.destination);
+  g.connect(ou);
   o.start(t); o.stop(t + att + dec + 0.05);
 }
 

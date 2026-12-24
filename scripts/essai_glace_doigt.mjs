@@ -109,15 +109,17 @@ async function lireEtat() {
 }
 const reprendre = () => clic('.sg-pause [data-pause="reprendre"]');
 /* En jeu, rondelle sur aucune lame à toi si `sansRondelle` : on laisse le match aller jusque-là. */
-async function enJeu(cond = () => true) {
-  for (let k = 0; k < 90; k++) {   // la situation voulue peut tarder (un joueur au sol, un élan qui repose, la rondelle chez eux longtemps)
+// `tours` : 90, 33 s de jeu ; 240 pour la rondelle sur ta lame, que l'autre club peut garder plus longtemps que ça (24 déc. 2026, au CI : 0 et 1 essai sur 4)
+const maLame = s => s.monPorteur && s.porteur === s.ctl && s.libre;   // la rondelle sur la lame de celui que tu diriges
+async function enJeu(cond = () => true, tours = cond === maLame ? 240 : 90) {
+  for (let k = 0; k < tours; k++) {   // la situation voulue peut tarder (un joueur au sol, un élan qui repose, la rondelle chez eux longtemps)
     const s = await lireEtat();
     if (s.jeu && cond(s)) return s;
     await reprendre();
     // la rondelle sur ta lame et il faut les mains libres : une passe (le bouton, ou le doigt levé à une main), tenue 80 ms
     if (s.jeu && s.monPorteur && s.porteur === s.ctl) { if (await p.$('.sg-doigt:not([hidden]) [data-doigt="passe"]')) { const r = await rond('passe'); await toucher(3, r.x, r.y, 80); } else await toucher(3, 200, 520, 80); }
     await attendre(250 + (k % 3) * 120);
-    if (k === 89) { informer('une situation jamais trouvée', JSON.stringify({ ...s, nous: undefined })); if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-coince.png` }); }
+    if (k === tours - 1) { informer('une situation jamais trouvée', JSON.stringify({ ...s, nous: undefined })); if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-coince.png` }); }
   }
   return null;
 }
@@ -182,7 +184,7 @@ async function ouvrirLeMatch(mains) {
 }
 const rond = q => p.evaluate(s => { const r = document.querySelector(`[data-doigt="${s}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q);
 
-const bilan = [], enVol = [], changes = [], patins = [];
+const bilan = [], enVol = [], changes = [], perdues = [], patins = [];
 /* Un essai : la situation voulue, le geste, puis ce qu'il a fait. */
 async function essai(nom, cond, geste, attendu) {
   console.log(`  … ${nom}`);   // au fur et à mesure : un essai qui fige dit où (23 déc. 2026)
@@ -205,6 +207,9 @@ async function essai(nom, cond, geste, attendu) {
     // mise en jeu, ton joueur au banc : ce que #608 permet) : le geste est parti du nouveau, et on le lisait sur l'ancien
     // (à une main, la passe du nouveau porteur passait pour rien, 3 sur 4 au CI, 21 déc. 2026). L'essai se refait.
     if (!attendu(f, avant) && apres.ctl !== avant.ctl && apres.demandes === avant.demandes && reprises++ < 8) { i--; changes.push(`${nom} : ${avant.ctl} puis ${apres.ctl}`); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
+    // LA RONDELLE PERDUE AVANT LE GESTE : lue sur ta lame, elle n'est plus à personne et rien n'a vibré, donc ni ta passe ni ton tir
+    // (une feinte lue comme une passe, elle, vibre et reste un raté). Le geste voulait la rondelle : il se refait (24 déc. 2026, au CI)
+    if (cond === maLame && !attendu(f, avant) && !vibs.length && !f.tir && !apres.porteur && reprises++ < 8) { i--; perdues.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     faits++;
     if (attendu(f, avant) && f.pied && !f.change && !f.prise) patins.push(nom);
     if (attendu(f, avant)) ok++; else rate.push(JSON.stringify({ ...f, avant: { ctl: avant.ctl, recoit: avant.recoit, auSol: avant.auSol }, apres: { ctl: apres.ctl, recoit: apres.recoit, auSol: apres.auSol, harponRepos: apres.harponRepos, porteur: apres.porteur, jeu: apres.jeu, t: +(apres.t - avant.t).toFixed(2) }, vibs }));
@@ -242,7 +247,7 @@ await essai('À une main, un deuxième doigt touche pendant que le premier patin
   async () => { await poser(1, 120, 620); await glisser(1, 120, 580); await attendre(80); await toucher(2, 290, 480, 30); }, unGeste);
 // la rondelle sur ta lame, il monte ou descend la glace, un deuxième doigt glisse de côté : la feinte (js/glace-doigt.js). Volée
 // entre la lecture et le geste, la rondelle est au porteur adverse : le même doigt fait la mise en échec (`elan`)
-await essai('À une main, un deuxième doigt glissé de côté feinte', s => s.monPorteur && s.porteur === s.ctl && s.libre,
+await essai('À une main, un deuxième doigt glissé de côté feinte', maLame,
   async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); await poser(2, 250, 480); for (const x of [265, 280, 300]) await glisser(2, x, 480); await lever(2); }, f => f.feinte || f.elan);
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.png` });
 
@@ -251,7 +256,6 @@ await ouvrirLeMatch('deux');
 const DROITE = { x: 290, y: 600 };
 const gauche = async () => { await poser(1, BATON.x, BATON.y); await glisser(1, BATON.x, BATON.y - 30); await attendre(60); };
 const glisse = async (dx, dy) => { await gauche(); await poser(2, DROITE.x, DROITE.y); for (const k of [0.4, 0.7, 1]) await glisser(2, DROITE.x + dx * k, DROITE.y + dy * k); await lever(2); };
-const maLame = s => s.monPorteur && s.porteur === s.ctl && s.libre;
 for (const [ms, mot] of [[0, 'dans la même image'], [30, 'en 30 ms']]) {
   await essai(`À deux doigts, toucher à droite sans la rondelle change, ${mot}`, s => !s.monPorteur, async () => { await gauche(); await toucher(2, DROITE.x, DROITE.y, ms); }, f => f.change || f.prise || f.pied || f.partie || f.refus);
 }
@@ -264,6 +268,7 @@ await essai('À deux doigts, garder posé sans la rondelle harponne', sansRondel
 if (DOSSIER) { await gauche(); await poser(2, DROITE.x, DROITE.y); await glisser(2, DROITE.x + 14, DROITE.y - 14); await attendre(80); await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-deux-doigts.png` }); for (const id of [...poses.keys()]) await lever(id); }
 
 informer('Les ratés pendant une passe en route vers toi (à part, pas jugés)', enVol.length ? enVol.join(' | ') : 'aucun');
+informer('Les essais refaits : la rondelle perdue avant le geste', perdues.length ? perdues.join(' | ') : 'aucun');
 informer('Les essais refaits : le jeu t\'a changé de joueur entre la lecture et le geste', changes.length ? changes.join(' | ') : 'aucun');
 informer('Les gestes lus comme le coup de patin (la rondelle dans tes patins)', patins.length ? patins.join(' | ') : 'aucun');
 informer('Les essais', bilan.map(x => `${x.nom.replace(/^(Aux boutons|À une main|À deux doigts), /, '')} ${x.ok}/${x.faits}`).join(' · '));

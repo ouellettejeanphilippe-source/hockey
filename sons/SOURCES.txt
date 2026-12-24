@@ -1,0 +1,23 @@
+Les sons de Sur glace. Tous CC0 (domaine public), montés par scripts/sons_glace.py.
+
+coups.mp3          « 100 CC0 metal and wood SFX » et « 100 CC0 SFX », OpenGameArt
+                   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+                   https://opengameart.org/content/100-cc0-sfx
+                   « 4 metal dings/rings », Starninjas, OpenGameArt
+                   https://opengameart.org/content/4-metal-dingsrings
+                   « Thwack Sounds » https://opengameart.org/content/thwack-sounds
+                   « 75 CC0 breaking / falling / hit SFX » https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+                   « 100 CC0 SFX #2 » https://opengameart.org/content/100-cc0-sfx-2
+                   « 37 hits/punches » https://opengameart.org/content/37-hitspunches
+                   « Swish, bamboo stick » https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+                   « 41 snow shoe steps » https://opengameart.org/content/41-snow-shoe-steps
+                   « 52 CC0 drums and synths » https://opengameart.org/content/52-cc0-drums-and-synths
+foule-clameur.mp3  « College Football Game », timmyg62, Freesound
+foule-but.mp3, foule-montee.mp3
+                   https://freesound.org/people/timmyg62/sounds/328623
+foule-murmure.mp3  « Crowd Shouting/Speaking Ambience », OpenGameArt
+                   https://opengameart.org/content/crowd-shoutingspeaking-ambience
+foule-mains.mp3    « Applause in a large hall or church », OpenGameArt
+                   https://opengameart.org/content/applause-in-a-large-hall-or-church
+foule-partisans.mp3  « Tampere match foot américain 2 », therover, Freesound
+                   https://freesound.org/people/therover/sounds/464364

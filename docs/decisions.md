@@ -6103,6 +6103,16 @@ JP : *Mode à deux doigts serait mieux* et *Tir poignet, c'est le tir sans charg
 
 **Deux doigts.** « Toucher passe, glisser tire » a été choisi par le coordinateur, pas par JP. Garder le pouce posé 180 ms, c'est le bouton Tir tenu : le moteur n'y voit pas de différence. C'est le départ pour qui était à une main ; qui avait choisi les boutons les garde.
 
+## Sur glace : de vrais sons (24 déc. 2026, 4.371.0)
+
+JP : *Faut vraiment améliorer le son*. **Le constat** : chaque son était synthétisé, joué sec (aucun écho), au centre, et la foule était du bruit filtré. **Ce qui avait cloché avant** : la règle « tout synthétisé, jamais un échantillon ni d'ailleurs » allait plus loin que JP, qui n'avait refusé que les sons de NHL 94. Reposée sur carte avec une page d'écoute avant et après : « Oui, pousse-les ».
+
+**Ce qu'on fait.** Les coups et la foule sont des enregistrements CC0 (`sons/SOURCES.txt`, 640 Ko), montés par `scripts/sons_glace.py`. Les coups sont au même niveau au-dessus de 300 Hz ; les foules, redressées vers un même spectre (la prise de stade avait un creux à 450 Hz et une bosse à 1 000). Le « ohhh » et les huées passent cette foule dans les formants d'une voyelle. L'écho de l'aréna est calculé (`ARENA`), chaque coup y va selon `LOIN`, et part de l'endroit où est la rondelle à l'écran.
+
+**Essayé et écarté** : un sifflet enregistré, d'une demi-seconde ; tenu en boucle, il faisait « wo-wo-wo ». Le sifflet, la sirène, l'orgue et le frein restent synthétisés. **Mesuré** (la même séquence, au-dessus de 300 Hz) : la foule au calme passe de -57 à -44 dB, les coups ressortent de 14 à 27 dB au-dessus ; un frappé en pleine clameur, de 16. **Pas vérifié** : à l'oreille sur un vrai téléphone.
+
+**Plus de sons, plus variés** (JP, le même jour : *Tu peux sûrement faire plus de sons, plus variées et de qualité*). La planche passe de 18 à 73 prises en quatorze groupes ; les deux dernières jouées d'un groupe ne ressortent pas. La force change les couches : un frôlement de bande, un coup, puis la bande qui tonne et la baie qui tremble ; un petit choc, ou un gros qui couche l'autre sur la glace. Les moments muets ont leur son : la mise en échec voulue mais douce, la feinte, l'élan, le plongeon, la porte du banc, la rondelle dans le filet, la mitaine (à part de la jambière), la fin de période (une corne, plus la sirène d'un but). La foule : un partisan entre les jeux (une cloche, un sifflet, des mains), une montée quand les locaux entrent en zone, une poignée de partisans au but des visiteurs, deux cadences de mains. La planche et les six foules pèsent 1,1 Mo, dans la coquille.
+
 ## Sur glace : la qualité à l'écran (24 déc. 2026)
 
 JP : *je veux que ça feel plus qualité à tous les niveaux, on peut clairement faire mieux*. Joué au format téléphone, image par image ; ce qui faisait « pas fini », dans l'ordre : une glace également blanche ; un trou noir sous les gradins de près ; ton joueur qui sortait par le haut sans la rondelle ; ton nom écrit deux fois ; une secousse d'écran sans direction ; un radar en rectangle gris ; un bagarreur qui frappait dans le vide.

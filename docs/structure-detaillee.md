@@ -125,6 +125,7 @@ Dans `tout.mjs` (les rapides, moins de quinze secondes chacun ; le CI les encha�
 check_glace             la position d'un tir lue de la feuille, le danger, les icônes du tireur
 check_physique          Sur glace : la rondelle, la bande, le patineur, la lame, le filet, le gardien, le choc, la graine ; le match de l'IA, les règles sur des scènes
 essai_glace_doigt       Sur glace au téléphone (Chromium, 390 × 844) : chaque toucher court, aux boutons et à une main, fait son geste ou son refus se sent
+sons_glace.py           Sur glace : monte sons/*.mp3 à partir d'enregistrements CC0 (sons/SOURCES.txt)
 essai_sons_glace        Sur glace : chaque son rendu hors ligne s'entend au téléphone (au-dessus de 300 Hz)
 check_glace_sauvegarde  Sur glace : un match gardé au sifflet et relu finit au bit près comme l'original ; le stockage de l'écran (cap82_glace_match)
 check_formation         La formation (js/formation.js) : la table rend ses postes, le miroir, rien ne saute à la bleue, le partage des postes, les zones ; puis des matchs de l'IA : l'ailier de son côté, les couloirs tenus, pas d'amas (96 matchs, ≈ 6 min, FORMATION_MATCHS)
