@@ -1,143 +1,54 @@
 name: Vérifier
 
-# Ce que protège cette Action, à chaque PR et à chaque poussée sur main :
+# LES JUGES DU JEU. Une PR passe le commun, puis les juges de ce qu'elle touche ; la nuit, main les passe tous (JP, 24 déc.
+# 2026 : *les tests sont trop longs et complexes* ; sur carte : « Par mode, et tout la nuit »). Avant, tout roulait à chaque PR
+# et encore après chaque fusion : 30 à 40 minutes.
 #
-#   check_version_pr  sur une PR, sa version dépasse celle de main (sinon rien ne tourne, rien ne se fusionne)
-#   check_coquille  sw.js liste-t-il tout ce que la page charge ? (le filet
-#                   `data/seed.json` était servi au réseau SEULEMENT)
-#   check_graine    la même graine rejoue la même saison (un `Math.random`
-#                   glissé dans js/sim.js la fait échouer)
-#   check_ballottage la seule décision qui fait ENTRER un joueur neuf se
-#                   rejoue aussi, et les journées d'avant ne bougent pas (S66) ;
-#                   le moteur la joue toujours pour une vieille partie
-#   check_blessures le remplaçant de la ligue tient après un rechargement, le
-#                   nombre de blessés de la vraie LNH, la robustesse qui blesse
-#                   (lancé par `tout.mjs`)
-#   check_gros      les gros matchs (S70 ; V25) : une ligue sans joueur n'en a pas,
-#                   au 82-0 ils se jouent en trois périodes vues (ni plan, ni main
-#                   adverse, ni entracte à choix) ; en séries d'une run, leur banc
-#   check_commentaire le commentateur (S70) : aucun gabarit oublié, un match
-#                   ne radote pas, la même graine redit la même chose
-#   check_feuilles  les quatre égalités de la feuille de match, sur une ligue
-#                   de 1312 matchs — la colonne vertébrale du moteur
-#   check_table     les égalités de la feuille d'un match SUR TABLE (les buts
-#                   des joueurs font ceux de l'équipe, les lancers font les
-#                   arrêts plus les buts) — l'équivalent de check_feuilles
-#                   pour le moteur du mode bonus
-#   check_parts     la production se répartit-elle entre les joueurs comme la
-#                   vraie saison l'a répartie ? (les lancers SIMULÉS par rang
-#                   d'unité, toutes situations — c'est l'avantage numérique qui
-#                   s'empilait sur le premier trio, et la version d'avant, qui
-#                   ne lisait que les forces égales, ne pouvait pas le voir)
+#   les groupes, leurs juges  scripts/lib/groupes.mjs
+#   le tri d'un fichier     scripts/lib/terrains.mjs, par le graphe des `import`
+#   le tri est-il sûr       scripts/check_terrains.mjs (dans le commun) ; il juge aussi ce fichier
+#   ce que chacun prouve    l'en-tête de chaque script, et .claude/rules/tests.md
+#   lancer un groupe ici    node scripts/tout.mjs glace
 #
-#   check_ratings   la corrélation force d'équipe / vrai classement, qui doit
-#                   rester autour de 0,8 — c'est aussi le SEUL portier de
-#                   `build-data.yml`, qui commite des shards sur main
-#   check_traits    chaque nom de réputation existe dans les shards (un nom mal
-#                   orthographié est un trait mort), la rareté, et le fait
-#                   qu'un trait suive le joueur plutôt que sa case
-#   check_fiches    la fiche reconstituée d'un club : un joueur échangé porte sa
-#                   saison entière sous CHACUN de ses clubs, donc il sort du
-#                   total — et deux gardiens comptent chacun leur match quand
-#                   l'un relève l'autre, donc le calendrier n'est pas la somme
-#                   de leurs présences
-#   check_regles    les treize règles du plateau, vérifiées entre chaque geste :
-#                   une pièce par case, la rondelle toujours jouable, le
-#                   porteur jamais au sol, un match qui finit sur un gagnant —
-#                   et les règles écrites comparées aux gestes réellement joués
-#   check_pouvoirs  le banc qui compte (V29, tranche 1) : chaque pièce compte
-#                   tes signés, monte ses marches, ne fait rien sous son seuil,
-#                   se rejoue pareil ; le banc pur, la pièce de départ du
-#                   coach, les vrais entraîneurs, le banc adverse des séries
-#   check_lancee    la lancée et le doute du Rogue (V3.6) : absents du 82-0,
-#                   la même graine rejoue, et l'effet se voit dans les buts
-#   check_actions   les photos d'action (1.0) : la liste, le recadrage 5:7,
-#                   et une carte sans photo qui garde son portrait
-#   smoke           le parcours complet à 390 px dans Chromium : vestiaire,
-#                   loto, saison, séries, zéro erreur console
-#   check_fil       le fil du tournoi de Sur table (V38) : la même graine, la sauvegarde,
-#                   le blessé qui rate un match, le mort qui ne revient pas
-#   check_tour      le tour d'équipe de Sur table (V37) : chacun une fois, le
-#                   revirement qui coupe, le contact à soutiens ; et ses
-#                   chiffres sur 400 matchs, les côtés échangés
-#   check_longueur  la longueur d'une période : 24 tours en Éclair, 14 en
-#                   Complet ; un tournoi d'avant finit à 14, pareil
-#   smoke_table     le même, en mode bonus : le tournoi, le plateau, un match
-#                   joué geste par geste, le bilan ; une seconde fois les
-#                   glissades ralenties (LENT=4) : le point suit la rondelle
-#   check_rondelle_vue  le point d'or vaut la case de la rondelle dessinée ou rien
-#   essai_redimension   la glace qui change de taille ne fait rien glisser
-#   check_hauteur   un choix en cartes (ton identité) tient en un écran
-#   essai_820       le 82-0 relu : le format d'un mode ne déteint pas sur l'autre, « Ce choix … au plus »,
-#                   les sigles de la fiche au toucher, la virgule
-#   essai_arret     l'arrêt du match à cartes et sa glace (V36) : rien d'écrit sur le jeu
-#   essai_glisser   l'arrêt au doigt : un glissement sur la rangée ne choisit ni ne joue une carte
-#   essai_tour      l'écran du tour de Sur table (V37, la maquette A) : rien d'écrit sur la
-#                   glace, des cibles de 44 px au téléphone, le contact avant le dé
-#   essai_revue_table  ce que la revue de Sur table a vu en jouant (21 déc.) : le bon camp, la
-#                   bataille, la feuille, le verdict du contact, le repêchage à 390 px
-#   check_tournoi   le tournoi sur table en Éclair et en Complet : un gagnant par match, le classement, les séries
-#   essai_eclair    Éclair par défaut (un appareil neuf, une sauvegarde d'avant), Complet choisi qui se garde
-#   check_dos       le dos lisible de chaque carte (V36), à 128 et à 150 px
-#   essai_synchro   la sauvegarde d'un appareil à l'autre, deux appareils et un faux GitHub
-#   essai_hors_reseau  sans réseau, le Rogue, Sur glace et Simulé ne coincent jamais ; rien du 82-0 avant le titre
-#   essai_ecrans    le titre couché et à la tablette, Sur glace étroit, la bande du repêchage, le retour sur table
-#   essai_parties   aucune partie ne naît sans une pige ; rechargé en match rapide, le menu ; le départ du Rogue se garde
-#   essai_glace_doigt   Sur glace au téléphone : chaque toucher court fait son geste, ou son refus se sent
-#   essai_glace_boutons Sur glace au téléphone : les boutons se placent, se redimensionnent, échangent leur action
-#   essai_sons_glace    Sur glace au téléphone : chaque son rend assez au-dessus de 300 Hz
-#   essai_glace_cameras Sur glace : les trois caméras et « vers le haut », aux trois tailles d'écran
-#   essai_glace_fluide  Sur glace : ton joueur à sa pointe avance d'un pas régulier, image après image
-#   essai_glace_travail Sur glace : le travail d'une image (rectangles, canevas neufs, pixels copiés), compté, jamais chronométré
-#   essai_glace_feuille Sur glace au doigt : la pause sans touches, les homonymes distincts, le bâton au pixel
-#   check_glace_feuille Sur glace : chaque but a son marqueur, la première étoile d'un gardien qui a volé le match
-#   check_passe         Sur glace au pouce figé : la passe menée là où il va, jamais dans son dos, l'entrée de zone sans hors-jeu
-#   essai_glace_ecran   Sur glace au doigt : rien ne cache le jeu (radar, reprise, punition, sommaire, nom du porteur)
-#   essai_glace_nom     Sur glace : le nom d'une seconde à la prise et au changement, jamais sur la rondelle, un filet, un gardien, un curseur
-#   essai_glace_but     Sur glace au doigt : le tableau aux écussons, la carte du marqueur, la reprise, les casquettes
-#   essai_glace_encadres Sur glace au doigt : la présentation, les encadrés ; rien de couvert, rien de coupé, le réglage
-#   check_scene, essai_run, mesure_run   le Rogue, une saison (V30) : chaque
-#                   scène à 390 × 844, une saison au doigt, quatre robots sur 64 graines
-#
-# Tous passent par `scripts/verdict.mjs`, qui pose le code de sortie : un
-# chiffre qu'on imprime sans le juger est un chiffre que personne ne relit.
-#
-# Les scripts de calibration (monotonie, plafond, tireurs) sont trop longs
-# pour tourner ici ; ils restent à lancer à la main, voir CLAUDE.md. Ils
-# rendent maintenant un vrai code de sortie eux aussi.
+# Un groupe neuf : dans GROUPES, un travail ici, et le verdict. Un juge neuf : une ligne dans son groupe, rien ici.
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  schedule:
+    - cron: "17 8 * * *"   # 3 h 17 à Montréal l'hiver, 4 h 17 l'été
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# DES TRAVAUX EN PARALLÈLE (19 déc. 2026). Un seul travail enchaînait tout : 52 à 73 minutes au mur (les juges du
-# moteur ~20 min, ceux de Sur table ~9, les navigateurs ~10, les scènes du Rogue et sa saison au doigt ~14, sa saison
-# mesurée 11 à 19). Chacun a maintenant son exécuteur (le dépôt est public : les minutes ne coûtent rien) : `moteur`,
-# `sur-table`, `juges-lents` (ceux qui ne tournaient nulle part), `navigateur`, `rogue-ecran`, `rogue-mesure` ; le mur
-# est celui du plus long, ~20 minutes. Rien n'est retiré. `verifier` reste le nom du verdict : il attend les six, et
-# `fusionner` l'attend lui. Un septième, `rogue-beta` (22 déc. 2026), mesure la bêta à cartes sans bloquer : ni `verifier`
-# ni `fusionner` ne l'attendent (docs/refonte-v40-bascule.md, tranche 1).
+# Une poussée neuve sur une PR arrête les juges de la précédente.
+concurrency:
+  group: verifier-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  # LE TRI, et LA VERSION D'UNE PR DÉPASSE CELLE DE MAIN (21 déc. 2026, une faille trouvée par l'intégrateur) : une PR verte au
+  # numéro périmé se fusionnait seule, et les téléphones ne voyaient pas la mise à jour. Sur une PR seulement. Rouge, rien
+  # d'autre ne tourne. `version_jugee` dit que ce juge a tourné et passé ; `fusionner` l'exige.
   terrain:
     runs-on: ubuntu-latest
     outputs:
-      rogue_seulement: ${{ steps.terrain.outputs.rogue_seulement }}
       version_jugee: ${{ steps.version.outputs.jugee }}
+      commun: ${{ steps.terrain.outputs.commun }}
+      glace: ${{ steps.terrain.outputs.glace }}
+      moteur: ${{ steps.terrain.outputs.moteur }}
+      rogue: ${{ steps.terrain.outputs.rogue }}
+      table: ${{ steps.terrain.outputs.table }}
+      navigateur: ${{ steps.terrain.outputs.navigateur }}
+      glace-ecran: ${{ steps.terrain.outputs.glace-ecran }}
+      table-ecran: ${{ steps.terrain.outputs.table-ecran }}
+      rogue-ecran: ${{ steps.terrain.outputs.rogue-ecran }}
+      rogue-mesure: ${{ steps.terrain.outputs.rogue-mesure }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # LA VERSION D'UNE PR DÉPASSE CELLE DE MAIN (21 déc. 2026, une faille trouvée par l'intégrateur) : une PR verte au numéro
-      # périmé se fusionnait seule, et les téléphones ne voyaient pas la mise à jour. Sur une PR seulement : une poussée dans
-      # main (et l'Action des données du lundi, qui y pousse) n'a rien à dépasser. Ici, au premier travail, dont tous les autres
-      # dépendent : rouge, rien ne tourne, `verifier` rougit. `jugee` dit qu'elle a tourné et passé ; `fusionner` l'exige.
       - uses: actions/setup-node@v4
-        if: github.event_name == 'pull_request'
         with:
           node-version: "20"
       - name: La version de la PR dépasse celle de main
@@ -146,547 +57,221 @@ jobs:
         run: |
           node scripts/check_version_pr.mjs "origin/${{ github.base_ref }}"
           echo "jugee=true" >> "$GITHUB_OUTPUT"
-
-      # CE QUE LA PR TOUCHE (JP, 27 nov. 2026 : *trop de tests de CI, dont certains peut-être même plus pertinents*). Une PR
-      # qui ne touche que le Rogue et les docs ne relance pas les juges du moteur du 82-0 ni ceux de Sur table, deux terrains
-      # finis (CLAUDE.md) : ~20 minutes de moins. Tout autre fichier (sim.js, util.js, style.css, index.html…) les relance
-      # tous ; une poussée sur main les fait toujours.
       - name: Ce que la PR touche
         id: terrain
-        run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "rogue_seulement=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/touches.txt
-          cat /tmp/touches.txt
-          if grep -qvE '^(docs/|\.claude/|[^/]+\.md$|js/(run[^/]*|rogue|pieces|histoires|version|arret)\.js$|sw\.js$|scripts/(check_(run|meta|scene|neuf|pouvoirs|moments_si|pareil|reprise|finir)|essai_run|essai_finir|mesure_run|mesure_carriere)\.mjs$|scripts/lib/run_robot\.mjs$)' /tmp/touches.txt; then
-            echo "rogue_seulement=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "rogue_seulement=true" >> "$GITHUB_OUTPUT"; echo "Le Rogue et les docs seulement : le moteur du 82-0 et Sur table ne se rejugent pas."
-          fi
+        run: node scripts/terrains.mjs ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
 
-  # Les juges sans navigateur : le moteur, Sur table, les règles, puis tout.mjs. Le plus long des quatre (~25 min).
-  moteur:
+  # Ce que chaque PR passe, même une PR de docs : la coquille, les mots, le code mort, les règles rapides (~3 min).
+  commun:
     needs: terrain
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: La coquille hors ligne est complète
-        run: node scripts/check_coquille.mjs
-
-      - name: Le moteur se rejoue sur sa graine
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_graine.mjs
-
-      - name: Un match qui change fait monter la version du moteur
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_empreinte.mjs
-
-      - name: Le ballottage se rejoue
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_ballottage.mjs
-
-      - name: La lancée et le doute du Rogue
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_lancee.mjs
-      - name: La dette (une carte avance des buts, elle n'en ajoute pas)
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_dette.mjs
-      - name: L'arrêt du match à cartes (qui saute, l'élan)
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_arret.mjs
-
-      - name: La vedette surveillée (celui par qui tout passe finit moins bien)
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_surveillance.mjs
-
-      - name: Le dernier changement (chez toi tu vois leurs cartes, sur la route ils lisent ta classe)
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_dernier.mjs
-
-      - name: Les moments se lisent sur le passé, et reviennent
-        run: node scripts/check_moments_si.mjs
-
-      - name: Les gros matchs mis en scène
-        run: LIGUES=4 node scripts/check_gros.mjs
-
-      - name: Le commentateur du direct
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_commentaire.mjs
-
-      - name: Les égalités de la feuille de match
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: LIGUES=1 node scripts/check_feuilles.mjs
-
-      # DÉTERMINISTE : quatre ligues de vraies équipes, tirées et jouées sous
-      # une graine fixe. Sans la graine, les repères par rang bougeraient de
-      # ±3 points d'une exécution à l'autre et ce garde-fou crierait pour du
-      # bruit. Sept secondes.
-      - name: La production se répartit comme dans la vraie vie
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_parts.mjs
-
-      - name: Les cotes tiennent leur corrélation
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_ratings.mjs
-
-      - name: Les traits restent rares et se voient
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_traits.mjs
-
-      - name: La fiche reconstituée d'un club tient
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_fiches.mjs
-
-      # Une icône = un sens, « énergie » hors de l'écran, et les chiffres de la page des règles
-      # reconstruits depuis leurs constantes (1.0, jalon C). Une seconde.
-      - name: La clarté
-        run: node scripts/check_clarte.mjs
-
-      # Le lexique : un mot = un sens, une icône = un sens (js/lexique.js). Une seconde.
-      - name: Le lexique
-        run: node scripts/check_lexique.mjs
-
-      # Le décor calme, les cartes belles : aucune boucle dans le décor, une seule entrée (un fondu), les finitions des cartes intactes. Une seconde.
-      - name: Le décor calme
-        run: node scripts/check_lisibilite.mjs
-
-      # La glace où les tirs apparaissent : la position d'un tir (illustrative) lue de la vraie feuille — le danger, les icônes du tireur, l'accord de son trio, le texte du sommaire. Deux secondes.
-      - name: La glace des tirs
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_glace.mjs
-
-      # La feuille de match de Sur glace dit vrai (la revue du 21 déc. 2026) : douze matchs de l'IA ; chaque but a son marqueur
-      # (dans son propre filet, le dernier attaquant qui l'a touchée), la première étoile ne va à un gardien que s'il a volé le
-      # match. Deux minutes.
-      - name: La feuille de match de Sur glace
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_glace_feuille.mjs
-
-      # La passe au pouce figé (JP, 22 déc. 2026 : *les passes doivent aller où le joueur va*) : 24 matchs de l'humain simulé, son
-      # pouce immobile pendant le vol ; puis la passe réglée en travers et à contresens, et l'effet de la cote Passe. Six minutes.
-      - name: La passe menée là où il va
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/check_passe.mjs
-
-
-      # Le banc qui compte (V29, tranche 1) : les tables des pièces, le compte de tes signés, la marche et son
-      # facteur, le produit borné par canal, le banc adverse des séries, puis chaque pièce en paires sur les mêmes
-      # dés (rien sous son premier seuil, notée aux trois périodes). Sans la valeur de chaque marche (quelques
-      # minutes à N=400, à la main). Une demi-minute.
-      - name: Les pièces du banc
-        run: MESURE=0 N=20 node scripts/check_pouvoirs.mjs
-
-      # Zéro code inutile (1.0, jalon 3) : aucune déclaration morte, aucun
-      # `export` ni import de trop, aucune classe CSS sans élément. Cinq secondes.
-      - name: Le code mort
-        run: node scripts/check_mort.mjs
-
-      # Une définition par composant (1.0, J3-3) : les sélecteurs en double dans
-      # un même contexte et les `!important` ne montent plus. Une seconde.
-      - name: Le CSS
-        run: node scripts/check_css.mjs
-
-      # Les vérifications rapides (moins de quinze secondes chacune ; la saison du
-      # Rogue, une vingtaine) qui ne tournaient nulle part : l'identité, l'atelier,
-      # les totaux du soir, les blessures, la run. `scripts/tout.mjs` les enchaîne
-      # et sort en échec si une seule échoue.
-      - name: Les vérifications rapides
-        run: node scripts/tout.mjs
-
-  # Les deux juges de Sur table sans navigateur, à part : à eux deux, sept à neuf minutes du travail du moteur.
-  sur-table:
-    needs: terrain
-    if: needs.terrain.outputs.rogue_seulement != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - run: node scripts/tout.mjs commun
 
-      # À 240 matchs, pas 60 : la cible de 5 à 6 buts a été mesurée sur 240,
-      # et un échantillon de 60 a un écart type de 0,2 but — il lisait 4,93
-      # pendant que les 240 lisaient 5,2. Les 240 matchs coûtaient douze secondes
-      # en septembre ; cinq à huit minutes depuis octobre (mesuré au CI, déc. 2026).
-      - name: Les égalités de la feuille sur table
-        run: node scripts/check_table.mjs
-
-      - name: Les règles du plateau tiennent
-        run: MATCHS=80 node scripts/check_regles.mjs
-
-      # Le tour d'équipe (V37) : 400 matchs, les côtés échangés, ~80 s ; les activations, le contact, le revirement, l'ouvreur, la durée.
-      - name: Le tour d'équipe tient
-        run: node scripts/check_tour.mjs
-
-      # Éclair par défaut (JP, 21 déc. 2026) : des tournois entiers au moteur, Éclair et Complet ; chaque match a un gagnant,
-      # le classement et les séries se tiennent, la même graine rejoue. Une minute.
-      - name: Le tournoi tient en Éclair
-        run: node scripts/check_tournoi.mjs
-      # La longueur d'une période (JP, 22 déc. 2026 : *24 tours* en Éclair, 14 en Complet) : le quota, le gardien retiré,
-      # les mots, et un tournoi d'avant qui finit à 14 avec les mêmes résultats. ~30 s.
-      - name: La longueur d'une période appartient au match
-        run: node scripts/check_longueur.mjs
-
-      # Une seule rondelle à l'écran (déc. 2026) : 200 matchs au moteur, le point d'or jamais ailleurs que sur la rondelle
-      # dessinée (`rondelleVue`) ; sur main, un but qui finit le match laissait le point sur le tireur. Quelques minutes.
-      - name: Une seule rondelle à l'écran
-        run: node scripts/check_rondelle_vue.mjs
-
-      # Le fil du tournoi (V38) : huit tournois entiers ; la même graine, la sauvegarde, le blessé qui rate un match, le mort qui ne revient pas. Une minute.
-      - name: Le fil du tournoi tient
-        run: node scripts/check_fil.mjs
-
-  # LES JUGES QUI NE TOURNAIENT NULLE PART (l'audit du 19 déc. 2026) : verts, semés, trop lents pour tout.mjs. À côté du
-  # moteur, ils n'allongent pas le mur (~10 min ici, ~20 pour le moteur). Ce qu'ils prouvent : .claude/rules/tests.md.
-  juges-lents:
+  # Sur glace sans navigateur : la physique, la formation, l'IA (~8 min, le temps de `check_formation`).
+  glace:
+    needs: terrain
+    if: needs.terrain.outputs.glace == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - run: node scripts/tout.mjs glace
 
-      - name: Le duel sans plan (trois périodes, leur intention, deux clubs égaux entre 40 et 55 %)
-        run: node scripts/check_duel.mjs
+  # Le moteur du 82-0 : la même graine, les feuilles, les cotes.
+  moteur:
+    needs: terrain
+    if: needs.terrain.outputs.moteur == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node scripts/tout.mjs moteur
 
-      - name: Les promesses des histoires se recomptent dans les feuilles
-        run: node scripts/check_suivis.mjs
+  # Le Rogue et ses cartes, sans navigateur.
+  rogue:
+    needs: terrain
+    if: needs.terrain.outputs.rogue == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node scripts/tout.mjs rogue
 
-      - name: Ce que l'écran annonce égale ce que le moteur joue
-        run: node scripts/check_chiffres.mjs
+  # Sur table, sans navigateur.
+  table:
+    needs: terrain
+    if: needs.terrain.outputs.table == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node scripts/tout.mjs table
 
-      - name: Le jouer blessé, l'aggravation, les commotions
-        run: node scripts/check_retours.mjs
-
-      - name: Les jambes et la fatigue
-        run: node scripts/check_jambes.mjs
-
-      - name: Monter un palier, en paires
-        run: node scripts/check_paliers.mjs
-
-  # Les juges dans Chromium, sauf ceux du Rogue : les photos, les deux fumées, un choix, l'arrêt, les dos, la synchro (~10 min).
+  # Le jeu commun dans Chromium : la fumée, l'arrêt des cartes, la synchro, le hors réseau, les écrans.
   navigateur:
     needs: terrain
+    if: needs.terrain.outputs.navigateur == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-
       - name: Installer Playwright (Chromium)
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.47.2
           npx playwright install --with-deps chromium
-
-      # Les photos d'action (1.0) : la liste versionnée, le recadrage 5:7 sur des
-      # images de synthèse (dans Chromium), actionSrc sans les images. Sans
-      # réseau. Cinq secondes.
-      - name: Les photos d'action
-        run: node scripts/check_actions.mjs
-
-      - name: Test de fumée à 390 px
+      - name: Servir la page, et juger
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
           for i in $(seq 1 20); do curl -sf http://localhost:8000/ >/dev/null && break; sleep 0.5; done
-          node scripts/smoke.mjs http://localhost:8000
+          node scripts/tout.mjs navigateur http://localhost:8000
 
-      - name: Test de fumée du mode bonus « Sur table »
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/smoke_table.mjs http://localhost:8000
-
-      # Le même, tout ce qui glisse quatre fois plus lent (LENT=4 : les pièces ET la rondelle, comme le jeu leur donne la
-      # même glissade) : une pièce encore en route vers une rondelle libre ne porte pas son point avant d'arriver. L'image
-      # rare d'une machine chargée devient l'image de chaque match (déc. 2026).
-      - name: Test de fumée de « Sur table », les glissades ralenties
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: LENT=4 node scripts/smoke_table.mjs http://localhost:8000
-
-      # Un redimensionnement ne fait rien glisser (déc. 2026) : la glace qui rapetisse puis grandit, aucune pièce ni la
-      # rondelle ne part dans une glissade (placées en pour cent de leur boîte). Une quinzaine de secondes.
-      - name: Un redimensionnement ne fait rien glisser
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/essai_redimension.mjs http://localhost:8000
-
-      # Un choix tient en un écran (V25 B2, 6 nov. 2026) : ton identité, trois cartes de jeu de front à 390 × 844,
-      # chaque nom lisible, la carte retournée qui se rapproche, « Prendre » qui rend la carte. Une dizaine de secondes.
-      - name: Un choix tient en un écran
-        run: node scripts/check_hauteur.mjs http://localhost:8000
-
-      # Le 82-0 relu (la revue du 21 déc. 2026) : un Sur table en Express n'ouvre plus le 82-0 en Express, « Ce choix » dit « au plus »,
-      # chaque sigle de la fiche se touche, aucun nombre à point. Une demi-minute.
-      - name: Le 82-0 relu
-        if: needs.terrain.outputs.rogue_seulement != 'true'
-        run: node scripts/essai_820.mjs http://localhost:8000
-
-      # L'arrêt et la glace du match à cartes (V36, docs/refonte-v36-main-lisible.md ; JP, 18 déc. 2026 : *pas de texte par dessus le jeu*) :
-      # le direct suivi d'un arrêt à l'autre à trois tailles, rien d'écrit sur la patinoire ni par-dessus, la ligne dessous qui parle. Une minute.
-      - name: L'arrêt et la glace, à l'écran
-        run: node scripts/essai_arret.mjs http://localhost:8000
-
-      # Un glissement n'est jamais un toucher (JP, 21 déc. 2026 : *je joue des cartes par accident en swipant*) : à 390 × 844, au doigt,
-      # des glissements de 20 à 150 px sur la rangée, vite et lentement, et le toucher qui arrête son inertie ne choisissent ni ne jouent rien ;
-      # un vrai toucher choisit, un second joue. Une minute.
-      - name: Un glissement n'est jamais un toucher
-        run: node scripts/essai_glisser.mjs http://localhost:8000
-
-      # L'écran du tour de Sur table (V37, tranche 2 : la maquette A ; JP, 19 déc. 2026) : trois tailles, trois états, rien d'écrit
-      # sur la glace, chaque cible de 44 px au téléphone, le contact et ses soutiens avant le dé. Une demi-minute.
-      - name: L'écran du tour de Sur table
-        run: node scripts/essai_tour.mjs http://localhost:8000
-
-      # Ce que la revue de Sur table a vu en jouant (21 déc. 2026, 390 × 844) : le tour qui finit dit le bon camp, la bataille
-      # armée ne peint pas les tuiles « en jeu », les pluriels et le « Continuer » de 44 px de la feuille, le verdict du contact,
-      # le repêchage sans nom ni bandeau coupé. Une demi-minute.
-      - name: Ce que la revue de Sur table a vu
-        run: node scripts/essai_revue_table.mjs http://localhost:8000
-
-      # Éclair par défaut (JP, 21 déc. 2026) : un appareil neuf et une sauvegarde d'avant jouent en Éclair ; Complet choisi
-      # se garde au rechargement. Une dizaine de secondes.
-      - name: Éclair par défaut, le choix gardé
-        run: node scripts/essai_eclair.mjs http://localhost:8000
-
-      # Le dos lisible (V36, tranche 2) : chaque carte du jeu et chaque adjoint offert, à 128 et à 150 px — rien sous 12 px, rien de coupé. Un quart de minute.
-      - name: Le dos lisible, carte par carte
-        run: node scripts/check_dos.mjs http://localhost:8000
-
-      # La sauvegarde qui suit d'un appareil à l'autre (25 nov. 2026, js/synchro.js) : un téléphone et un ordinateur, un faux
-      # GitHub tenu par le script (rien ne sort du runner) — brancher, recevoir à l'ouverture, le conflit qu'on tranche,
-      # débrancher. Une quinzaine de secondes. La règle seule (`check_synchro`) est dans `tout.mjs`.
-      - name: La sauvegarde d'un appareil à l'autre
-        run: node scripts/essai_synchro.mjs http://localhost:8000
-
-      # Sans réseau, le visiteur neuf n'est jamais coincé (la revue du 21 déc. 2026) : le Rogue, Sur glace et Simulé disent le
-      # réseau, offrent « Réessayer » et « Menu », repartent seuls ; et le chargement lent ne montre rien du 82-0 avant le titre.
-      - name: Sans réseau, jamais coincé
-        run: node scripts/essai_hors_reseau.mjs http://localhost:8000
-
-      # Les écrans de la revue (21 déc. 2026) : le titre couché et à la tablette, Sur glace sous 354 px et son match gardé,
-      # la bande du repêchage à 390 px, le retour d'Android dans un match sur table.
-      - name: Les écrans de la revue tiennent
-        run: node scripts/essai_ecrans.mjs http://localhost:8000
-
-      # Les parties ne naissent pas toutes seules (la revue du 21 déc. 2026) : quatre « Commencer » de Sur table sans piger
-      # ne laissent aucune partie au menu ; le résumé compte tes cases, pas le renfort ; rechargé en plein match rapide, le
-      # menu ; le tirage du départ du Rogue se garde. Une minute.
-      - name: Les parties ne naissent pas toutes seules
-        run: node scripts/essai_parties.mjs http://localhost:8000
-
-  # Sur glace à l'écran, dans Chromium (~17 min) : à part de `navigateur`, qui dépassait ses trente minutes (22 déc. 2026).
+  # Sur glace dans Chromium, sur trois exécuteurs.
   glace-ecran:
     needs: terrain
+    if: needs.terrain.outputs.glace-ecran == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-
       - name: Installer Playwright (Chromium)
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.47.2
           npx playwright install --with-deps chromium
-
-      - name: Servir la page
+      - name: Servir la page, et juger
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
           for i in $(seq 1 20); do curl -sf http://localhost:8000/ >/dev/null && break; sleep 0.5; done
+          node scripts/tout.mjs glace-ecran ${{ matrix.part }} http://localhost:8000
 
-      # Chaque toucher compte (Sur glace au téléphone, 19 déc. 2026 ; JP : *les contrôles register pas toujours*) : des
-      # touchers courts (la même image, 16 ms, 30 ms), à côté d'un rond, un deuxième doigt, aux boutons et à une main ; chaque
-      # geste fait son effet dans le moteur, ou son refus se sent. Quatre à cinq minutes.
-      - name: Chaque toucher compte, Sur glace au doigt
-        run: node scripts/essai_glace_doigt.mjs http://localhost:8000
-      # Les boutons où tu les veux (22 déc. 2026 ; JP : *boutons deplacables et peuvent changer d'action, redimensionnable*) :
-      # de vrais touchers placent, redimensionnent et échangent les ronds, debout et couché ; les limites tiennent. Trois minutes.
-      - name: Les boutons se placent, Sur glace au doigt
-        run: node scripts/essai_glace_boutons.mjs http://localhost:8000
+  # Sur table dans Chromium : la fumée et ses écrans, puis la fumée aux glissades ralenties.
+  table-ecran:
+    needs: terrain
+    if: needs.terrain.outputs.table-ecran == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Installer Playwright (Chromium)
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Servir la page, et juger
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://localhost:8000/ >/dev/null && break; sleep 0.5; done
+          node scripts/tout.mjs table-ecran ${{ matrix.part }} http://localhost:8000
 
-      # Les sons de Sur glace au téléphone (19 déc. 2026 ; JP : *améliorer sfx*) : chaque coup rendu hors ligne, sa crête et sa
-      # part d'énergie au-dessus de 300 Hz (ce qu'un haut-parleur de téléphone rend). Une quinzaine de secondes.
-      - name: Les sons de Sur glace s'entendent au téléphone
-        run: node scripts/essai_sons_glace.mjs http://localhost:8000
-
-      # La vibration se sent (20 déc. 2026 ; JP : « Vibration marche pas sur mobile ») : le refus, le tir et l'élan d'une mise
-      # en échec appellent `navigator.vibrate`, chaque coup d'au moins 20 ms, aucun annulé par le suivant. Une demi-minute.
-      - name: La vibration se sent, Sur glace au doigt
-        run: node scripts/essai_vibration.mjs http://localhost:8000
-
-      # Les caméras de Sur glace dans le vrai jeu (V39, tranche 1 ; JP, 20 déc. 2026) : La 94, La large, La télé (couché
-      # seulement) et « vers le haut », au téléphone debout, couché et à l'ordinateur ; la glace dessinée, la pause qui dit
-      # la caméra, le choix gardé. Une minute.
-      - name: Les caméras de Sur glace
-        run: node scripts/essai_glace_cameras.mjs http://localhost:8000
-
-      # Sur glace est fluide (JP, 20 déc. 2026, au téléphone : *visuellement c'est pas fluide*) : l'Entraînement, ton joueur lancé à
-      # sa pointe, au processeur ×1 puis ralenti ×4 et ×6 ; la saccade de sa vitesse à l'écran d'une image à l'autre. Une minute et demie.
-      - name: Sur glace est fluide
-        run: node scripts/essai_glace_fluide.mjs http://localhost:8000
-      # le travail d'une image (JP, 22 déc. 2026 : 60 images par seconde) : compté sur le même match semé, Pixels et Lisse,
-      # debout et couché. Des nombres, jamais des millisecondes. Une minute.
-      - name: Le travail d'une image, Sur glace
-        run: node scripts/essai_glace_travail.mjs http://localhost:8000
-
-      # Ce qui est faux à l'écran de Sur glace, au doigt (la revue du 21 déc. 2026) : la pause parle au doigt (aucune touche de
-      # clavier ni de manette), deux homonymes s'écrivent autrement (les Sedin, les Niedermayer), le bâton est au pixel. Une minute.
-      - name: Sur glace dit vrai au doigt
-        run: node scripts/essai_glace_feuille.mjs http://localhost:8000
-      # Rien ne cache le jeu de Sur glace au téléphone (la revue du 21 déc. 2026) : un match entier debout, puis La télé couchée ;
-      # le radar hors des filets et de la rondelle, la reprise d'un but seule, la punition lisible, le sommaire opaque, le nom
-      # du porteur dans la barre du bas (JP, sur carte) ; sur la glace, rien d'écrit sauf le nom d'une seconde. Sept minutes.
-      - name: Rien ne cache le jeu, Sur glace au doigt
-        run: node scripts/essai_glace_ecran.mjs http://localhost:8000
-      # le nom d'une seconde (JP, 22 déc. 2026, « Une seconde ») : à la prise, à la passe reçue, au changement de ton joueur ;
-      # jamais sur la rondelle, un filet, un gardien ni un curseur, ni sur un autre nom ; parti au sifflet. Quatre minutes.
-      - name: Le nom sur la glace, une seconde
-        run: node scripts/essai_glace_nom.mjs http://localhost:8000
-      # Le but à la télé (JP, 22 déc. 2026) : la carte du marqueur sans rien couvrir, un toucher qui passe tout. Deux minutes.
-      - name: Le but à la télé, Sur glace au doigt
-        run: node scripts/essai_glace_but.mjs http://localhost:8000
-      # Les écussons de Sur glace gardent leurs proportions (JP, 22 déc. 2026 : *pas squish le logo dans le milieu*) : le centre,
-      # le chandail et les images, mesurés en pixels, debout, couché et le téléphone tourné. Trois à quatre minutes.
-      - name: Les écussons de Sur glace gardent leurs proportions
-        run: node scripts/essai_glace_ecussons.mjs http://localhost:8000
-      # Les joueurs plus gros sur la patinoire (JP, 22 déc. 2026) : la même taille en Pixels et en Lisse, la rondelle sur la
-      # palette, le gardien pas plus large que ce qu'il couvre. Une minute.
-      - name: La taille des joueurs de Sur glace
-        run: node scripts/essai_glace_grosseur.mjs http://localhost:8000
-      # Les encadrés et la présentation (JP, 22 déc. 2026) : à chaque image, ni joueur, ni rondelle, ni bouton couverts. Deux minutes.
-      - name: Les encadrés de la télé, Sur glace au doigt
-        run: node scripts/essai_glace_encadres.mjs http://localhost:8000
-
-  # Le Rogue à l'écran, dans Chromium : ses scènes puis une saison au doigt (~14 min).
+  # Le Rogue dans Chromium : ses scènes, puis une saison au doigt.
   rogue-ecran:
+    needs: terrain
+    if: needs.terrain.outputs.rogue-ecran == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-
       - name: Installer Playwright (Chromium)
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.47.2
           npx playwright install --with-deps chromium
-
-      - name: Servir la page
+      - name: Servir la page, et juger
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
           for i in $(seq 1 20); do curl -sf http://localhost:8000/ >/dev/null && break; sleep 0.5; done
+          node scripts/tout.mjs rogue-ecran ${{ matrix.part }} http://localhost:8000
 
-      # Le Rogue (V30, docs/refonte-v30-2.md § 9) : du téléphone à l'ordinateur depuis la V31 (le soir à cinq autres écrans) ; 60 scènes ouvertes à 390 × 844 depuis de vraies sauvegardes de robot —
-      # rien ne déborde, une boîte de tableau défile à sa place et jamais dans une autre, l'en-tête au même pixel, chaque cible de 44. Quatre minutes.
-      - name: Les scènes du Rogue, du téléphone à l'ordinateur
-        run: node scripts/check_scene.mjs http://localhost:8000
-
-      # Une saison au doigt, le hasard semé : le repêchage et le premier quart d'une page vide, la fin et les séries d'une
-      # sauvegarde de robot ; cinq touchers au plus par soir ordinaire, le pointage vu est celui gardé, la reprise, les
-      # médailles versées une fois. Trois minutes.
-      - name: Une saison au doigt
-        run: node scripts/essai_run.mjs http://localhost:8000
-
-      # Finir la saison (JP, 22 déc. 2026 : *comme « Simuler » chaque soir*) : de la mi-saison au bout, puis hors d'atteinte,
-      # le saut rend la sauvegarde des gestes de l'écran, octet pour octet, dans La saison et dans la bêta ; jamais offert
-      # quand une place reste possible. Cinq minutes.
-      - name: Finir la saison, le saut contre les gestes
-        run: GRAINES=2 node scripts/check_finir.mjs
-
-      # Au doigt, à 390 × 844 : la ligne du proprio absente puis présente, ce que le saut fera, « Retour », et le saut touché
-      # qui garde la sauvegarde que js/run.js rend. Trois minutes.
-      - name: Finir la saison, au doigt
-        run: node scripts/essai_finir.mjs http://localhost:8000
-
-  # La saison du Rogue mesurée, seule sur son exécuteur et ses quatre cœurs (11 à 19 min).
+  # La saison du Rogue mesurée : quatre robots sur 64 graines, seule sur ses quatre cœurs (~20 min, le plus long).
   rogue-mesure:
+    needs: terrain
+    if: needs.terrain.outputs.rogue-mesure == 'true'
     runs-on: ubuntu-latest
-    # 55 ne suffisait pas quand tout était à la file (5 déc. 2026) ; seule, elle tient en vingt minutes.
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - run: node scripts/tout.mjs rogue-mesure
 
-      # La saison mesurée : quatre robots sur 64 graines, les mêmes dés (les Coupes du malin, qui bâtit son banc, et de
-      # « premier » compatibles avec leurs bornes, 4 à 12 et 2 au plus sur 64 ; le malin pas derrière son témoin, qui ne
-      # lit pas son banc ; le chiffre perd plus de cœurs que lui). Les bornes elles-mêmes se jugent à 256 graines, à la
-      # main : à 64, un compte de Coupes tire au sort à ±5. Une dizaine de minutes sur quatre fils.
-      - name: La saison du Rogue, mesurée
-        run: GRAINES=64 FILS=4 node scripts/mesure_run.mjs
-
-      # Le choix au repêchage (JP, 22 déc. 2026 : *garder le handicap, rendre le choix*) : une run 1 puis une run 2, dans La saison
-      # et dans la bêta ; chaque tour offre au moins deux joueurs que tu peux payer. Trois minutes.
-      - name: Le choix au repêchage, run 1 et run 2
-        run: node scripts/check_repechage_choix.mjs
-
-  # LA BÊTA MESURÉE, SANS BLOQUER (docs/refonte-v40-bascule.md, tranche 1 ; JP, 22 déc. 2026 : la bêta devient La saison).
-  # La même mesure que rogue-mesure, la bêta à cartes (BETA=1), aux bornes d'aujourd'hui : aucune ne bouge. Trois sont rouges
-  # ou au bord en bêta (le 22 déc., 256 graines du malin : les Coupes 53 sur 256 pour 4 à 12 sur 64 ; le chapeau 96 % et le
-  # jeu blanc 88 % des runs pour 85 % au plus ; « ça explose » 15,6 % pour 15 à 35). Tant que JP ne les a pas tranchées, ce
-  # travail est HORS des needs de `verifier` et de `fusionner` : rouge, il se lit sur chaque PR et sur main, il ne bloque la
-  # fusion de personne. Il entre dans les needs de `verifier` (bloquant) le jour où ses bornes sont vertes. Quatre fils,
-  # un par cœur de l'exécuteur (ubuntu-latest, quatre cœurs pour un dépôt public) ; 256 runs, comme rogue-mesure, 11 à 19 min.
+  # LA BÊTA MESURÉE, SANS BLOQUER, LA NUIT (docs/refonte-v40-bascule.md, tranche 1 ; JP, 22 déc. 2026 : la bêta devient La
+  # saison). La même mesure que rogue-mesure (BETA=1), aux bornes d'aujourd'hui : aucune ne bouge, et trois sont rouges ou au
+  # bord en bêta. Tant que JP ne les a pas tranchées, elle ne bloque rien et ne rougit pas la nuit ; elle entre dans les
+  # GROUPES le jour où ses bornes sont vertes.
   rogue-beta:
+    if: github.event_name != 'pull_request'
+    continue-on-error: true
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-
       - name: La bêta à cartes, mesurée (lisible, non bloquante)
         run: BETA=1 GRAINES=64 FILS=4 node scripts/mesure_run.mjs
 
-  # Le verdict : vert si les sept le sont (sur-table sauté, pour une PR du Rogue seulement, compte comme vert). Il tourne
-  # même quand l'un échoue, pour que l'échec se lise ici aussi.
+  # LE VERDICT : vert si chaque travail l'est. Un travail sauté ne passe que si le tri a dit qu'il n'avait rien à juger.
   verifier:
-    needs: [moteur, sur-table, juges-lents, navigateur, glace-ecran, rogue-ecran, rogue-mesure]
-    if: always()
+    needs: [terrain, commun, glace, moteur, rogue, table, navigateur, glace-ecran, table-ecran, rogue-ecran, rogue-mesure]
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
-      - name: Les sept travaux sont verts
+      - name: Chaque travail est vert, ou n'avait rien à juger
         env:
-          MOTEUR: ${{ needs.moteur.result }}
-          SUR_TABLE: ${{ needs.sur-table.result }}
-          JUGES_LENTS: ${{ needs.juges-lents.result }}
-          NAVIGATEUR: ${{ needs.navigateur.result }}
-          GLACE_ECRAN: ${{ needs.glace-ecran.result }}
-          ROGUE_ECRAN: ${{ needs.rogue-ecran.result }}
-          ROGUE_MESURE: ${{ needs.rogue-mesure.result }}
+          BESOINS: ${{ toJSON(needs) }}
         run: |
-          echo "moteur $MOTEUR · sur-table $SUR_TABLE · juges-lents $JUGES_LENTS · navigateur $NAVIGATEUR · glace-ecran $GLACE_ECRAN · rogue-ecran $ROGUE_ECRAN · rogue-mesure $ROGUE_MESURE"
-          for r in "$MOTEUR" "$JUGES_LENTS" "$NAVIGATEUR" "$GLACE_ECRAN" "$ROGUE_ECRAN" "$ROGUE_MESURE"; do [ "$r" = success ] || exit 1; done
-          [ "$SUR_TABLE" = success ] || [ "$SUR_TABLE" = skipped -a "$MOTEUR" = success ] || exit 1
+          echo "$BESOINS" | jq -r 'to_entries[] | "\(.key) \(.value.result)"'
+          echo "$BESOINS" | jq -e '.terrain as $t | $t.result == "success" and (del(.terrain) | to_entries | all(.value.result == "success" or (.value.result == "skipped" and $t.outputs[.key] == "false")))' >/dev/null
 
   # La fusion par le CI (JP, 7 nov. 2026) : une PR verte se fusionne seule, comme l'auto-merge de GitHub.
   # main n'a pas de règle de protection, exprès : build-data.yml y pousse les données du lundi, et un dépôt
   # personnel ne laisse pas GitHub Actions contourner une protection. Une PR qui ne doit pas partir s'ouvre
   # en brouillon, ou porte l'étiquette « attends-moi ».
   #
-  # UN TERRAIN SAUTÉ N'EST PAS UN ÉCHEC (19 déc. 2026). Sans fonction d'état, `if` sous-entend `success()`, qui exige
-  # que TOUTE la chaîne des travaux en amont ait réussi : une PR de docs seulement saute `sur-table`, et `fusionner`
-  # sautait avec lui, `verifier` vert ou non (#561 et #562, fusionnées à la main). C'est `verifier` qui juge les sept
-  # travaux — un échec le rend rouge, seul `sur-table` peut être sauté ; `fusionner` ne lit donc que son verdict,
-  # et la preuve que la version de la PR a été jugée et dépasse main (`terrain`, `version_jugee`, 21 déc. 2026) : une
-  # PR dont ce juge n'a pas tourné (ou a rougi) ne se fusionne jamais seule.
+  # UN TERRAIN SAUTÉ N'EST PAS UN ÉCHEC (19 déc. 2026) : sans fonction d'état, `if` exigerait que TOUTE la chaîne en amont ait
+  # réussi, et `fusionner` sauterait avec le premier travail sauté. Il ne lit que le verdict de `verifier`, et la preuve que la
+  # version de la PR a été jugée (`version_jugee`, 21 déc. 2026).
   fusionner:
     needs: [terrain, verifier]
     if: >-
