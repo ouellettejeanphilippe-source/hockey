@@ -6103,7 +6103,7 @@ JP : *Mode à deux doigts serait mieux* et *Tir poignet, c'est le tir sans charg
 
 **Deux doigts.** « Toucher passe, glisser tire » a été choisi par le coordinateur, pas par JP. Garder le pouce posé 180 ms, c'est le bouton Tir tenu : le moteur n'y voit pas de différence. C'est le départ pour qui était à une main ; qui avait choisi les boutons les garde.
 
-## Sur glace : de vrais sons (24 déc. 2026, 4.368.0)
+## Sur glace : de vrais sons (24 déc. 2026, 4.371.0)
 
 JP : *Faut vraiment améliorer le son*. **Le constat** : chaque son était synthétisé, joué sec (aucun écho), au centre, et la foule était du bruit filtré. **Ce qui avait cloché avant** : la règle « tout synthétisé, jamais un échantillon ni d'ailleurs » allait plus loin que JP, qui n'avait refusé que les sons de NHL 94. Reposée sur carte avec une page d'écoute avant et après : « Oui, pousse-les ».
 
