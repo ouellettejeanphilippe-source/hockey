@@ -993,8 +993,11 @@ const formeDe = s => { const j = clamp(s.jambes, 0, 100); return j >= FORME.seui
  * `plein` rad. En ligne droite, rien ne change. AU DOIGT SEULEMENT (`e.doigt`, js/sur-glace.js) : appliquée partout, l'IA en
  * profitait aussi et les buts tombaient de 4,77 à 3,50 par match (ses défenseurs rattrapaient mieux) ; la manette garde la croix
  * nette de NHL 94, le bâton virtuel du pouce gagne ce que la croix donnait.
+ * PLUS SEC (JP, 23 déc. 2026 : *permettre changements de direction de patin plus sec*) : la relance commence dès 30° d'écart au
+ * lieu de 60, le corps pivote jusqu'à `vire` fois plus vite en plus, et la poussée repart double. À la pointe, le virage de 90° glisse
+ * 1,3 m au lieu de 1,9 et repart en 0,31 s au lieu de 0,35 ; à mi-vitesse, 0,4 m au lieu de 0,8. L'arrêt, la ligne droite et l'IA n'ont pas bougé.
  */
-export const RELANCE = { seuil: 1.05, plein: 1.57, morsure: 4.5, recul: 0.2, accel: 0.4 };   // morsure 3 et accel 0,3 jusqu'au 23 déc. 2026 (JP : *moins de glisse*)
+export const RELANCE = { seuil: 0.5, plein: 1.2, morsure: 8, recul: 0.12, accel: 1, vire: 2 };   // seuil 1,05, plein 1,57, morsure 4,5, recul 0,2, accel 0,4, sans `vire`, jusqu'au 24 déc. 2026
 function relancer(s, phi, v) {
   if (v < 0.5) return 0;
   const ux = Math.cos(phi), uy = Math.sin(phi), long = s.vx * ux + s.vy * uy;
@@ -1039,7 +1042,7 @@ function patiner(s, e, enJeu) {
     } else {
       // Lent, le bâton à l'envers : il pivote, et les lames mordent aussi (sans quoi, avec l'erre, il dérivait en se retournant).
       if (!recul && Math.abs(d) > PATIN.envers && v > 0) { const f = Math.max(0, v - PATIN.frein * m * PAS) / v; s.vx *= f; s.vy *= f; }
-      const omegaMax = Math.min(PATIN.pivot * agilite, PATIN.adherence * agilite / Math.max(v, 0.5));
+      const omegaMax = Math.min(PATIN.pivot * agilite, PATIN.adherence * agilite / Math.max(v, 0.5)) * (1 + RELANCE.vire * kr);
       omega = clamp(d * 6, -omegaMax, omegaMax);
       s.cap += omega * PAS;
       q = m * Math.max(0, Math.cos(d));
