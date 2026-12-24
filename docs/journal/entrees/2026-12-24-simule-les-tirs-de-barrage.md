@@ -7,3 +7,5 @@
 **`essai_exhibition`** : trois choses périmées, aucun bris pour le joueur. Il attendait 15 s une carte d'identité que le 82-0 n'a plus, pendant qu'un autre message remplaçait le sien ; il cherchait les affiches dans la pause au lieu du titre ; il ne trouvait pas playwright. Il vérifie maintenant les tirs de barrage.
 
 **Mesuré** : 70 matchs simulés au navigateur, les buts listés font le pointage à chacun (un seul allé aux tirs de barrage).
+
+**Pris du fil de Sur glace pour que le CI passe** : le frappé à deux doigts sort même quand une image tarde plus de 100 ms (`bougerLeBaton`, js/glace-doigt.js ; un juge de plus dans `check_doigt`). Le recul du pouce ne se lisait plus sur une machine lente ; `essai_glace_doigt` l'avait attrapé, 1 sur 4.

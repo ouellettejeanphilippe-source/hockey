@@ -65,7 +65,9 @@ export const poserLeBaton = (p, but) => ({ but, x0: p.x, y0: p.y, x: p.x, y: p.y
  * 'feinte' (un coup sec de côté), ou null. `haut`, `bas` : le plus près et le plus loin du filet depuis son dernier mouvement de côté.
  */
 export function bougerLeBaton(b, trace) {
-  const p = trace[trace.length - 1], course = courseDuDoigt(trace, p), d0 = trace.find(q => p.t - q.t <= DOIGT.fenetre) || p;
+  // … le point d'avant quand l'image tarde plus que la fenêtre (24 déc. 2026) : seul dans sa fenêtre, le pouce n'allait nulle part, et ni le
+  // recul ni la poussée ne se voyaient (0 frappé sur 5 au téléphone simulé huit fois plus lent)
+  const n = trace.length, p = trace[n - 1], course = courseDuDoigt(trace, p), vu = trace.find(q => p.t - q.t <= DOIGT.fenetre), d0 = vu && vu !== p ? vu : trace[n - 2] || p;
   b.x = p.x; b.y = p.y; suivreLePouce(b);
   const u = (p.x - trace[0].x) * b.but.x + (p.y - trace[0].y) * b.but.y;
   const dx = p.x - d0.x, dy = p.y - d0.y, m = Math.hypot(dx, dy), c = m >= MANCHE.bouge ? (dx * b.but.x + dy * b.but.y) / m : 0;
