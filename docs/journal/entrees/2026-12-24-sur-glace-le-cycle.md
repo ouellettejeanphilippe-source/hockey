@@ -1,4 +1,4 @@
-# 24 déc. 2026 — Sur glace : le cycle et le 1-3-1 (4.368.0)
+# 24 déc. 2026 — Sur glace : le cycle et le 1-3-1 (4.370.0)
 
 JP : « je veux des vrais schémas de jeu genre cycling ».
 

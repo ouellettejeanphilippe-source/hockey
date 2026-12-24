@@ -1,4 +1,4 @@
-# 24 déc. 2026 — Sur glace : la qualité à l'écran (4.367.0)
+# 24 déc. 2026 — Sur glace : la qualité à l'écran (4.370.0)
 
 JP : « je veux que ça feel plus qualité à tous les niveaux, on peut clairement faire mieux ». Un premier lot, trouvé en jouant au format téléphone.
 
