@@ -11,16 +11,11 @@ JP a demandé le 23 déc. de sauvegarder les agents pour les relancer plus tard.
 | Ordre | Chantier | Branche (et worktree) | Note, sur la branche |
 |---|---|---|---|
 | 1 | La mise en jeu : le cercle qui se referme (4.358.0, #723) — **finie le 23 déc., en PR** | `claude/project-thread-w16zd6` (elle reprend `claude/glace-mej-cercle`) | l'entrée de journal `2026-12-23-sur-glace-le-cercle-a-l-ecran.md` |
-| 2 | La couverture, le démarquage, le harpon , puis les courses et la déviation (écrits pour 4.355.0 et 4.356.0 : main est à 4.357.0 et plus, prendre les numéros libres) | `claude/glace-couverture` (`glace-couverture`) | `docs/reprise-couverture.md` |
+| 2 | La couverture, le démarquage, le harpon (4.360.0) — **livrée le 24 déc.** ; restent les autres courses (le flair) et la déviation | `claude/project-thread-w16zd6` | l'entrée de journal `2026-12-24-sur-glace-la-couverture.md` |
 | 3 | L'OV, remesuré une seule fois après les deux premiers | #719, `claude/glace-profils-defense` (`glace-defense`) | le commentaire de la PR |
 
 1. **La mise en jeu** : finie depuis le nuage le 23 déc. (JP : « Go »), le jeu tel que laissé à `27364d03`, aucun réglage touché. `tout.mjs` en entier (71 scripts), `check_mort`, `essai_mej_cercle` (12 vérifications, son robot réparé), `essai_glace_travail` et `essai_glace_doigt` verts. À 240 mises en jeu par case, centres égaux : pile 70 % gagnées, 0,15 s de retard 58 %, sans appui 38 %. **À JP** : l'anneau part petit (26 px de rayon à 390 px de large) et du même jaune que l'arc du souffle sous ton centre, presque du même rayon ; s'il se lit mal au téléphone, sa taille (`CERCLE_MEJ.depart`) ou sa couleur se changent, c'est à lui de le dire.
-2. **La couverture** : **pas livrable** (`aaa4704a`).
-   - `check_physique` est rouge : le cycle à 1,0 par match, borne 1,5.
-   - Sur 24 matchs IA contre IA, les hommes laissés seuls dans la zone passent de 61 à 39 %. Mais trois défenseurs ou plus près de la rondelle chez nous ne baissent que de 12,4 à 10,0 %, et les attaquants démarqués tombent de 25,5 à 14,4 % : la plainte de JP n'est pas réglée, et l'attaque étouffe. Les passes à travers coupées du bâton sont à 14 %, loin d'une sur trois.
-   - D'abord, voir si le décrochage ralentit le code (sa mesure a dépassé 200 s), puis redonner de l'air à l'attaque.
-   - Codés, pas vraiment mesurés : le harpon selon la Défense, le décrochage. Pas commencés : le flair, les autres courses, la déviation, `check_couverture`. Rien ne prouve encore que la Défense rapporte.
-   - À dire à JP à la livraison : dans `check_physique`, le harponneur des fautes de bâton est passé de Défense 1 à 10, sans toucher la borne.
+2. **La couverture** : livrée. Trois défenseurs ou plus sur la rondelle chez eux 11,6 → 5,1 %, un homme laissé seul 59 → 44 %. **Reste** : le harpon mesuré à Défense 4, 10 et 20 ; si la Défense rapporte (l'OV) ; le flair, les autres courses, la déviation ; un `check_couverture`.
 
    Les demandes de JP du 23 déc., mot pour mot :
    - « la défensive, tout le monde chase la puck au lieu de spread entre els joueurs, intégrer les joueurs adverses aussi dans le positionnement, l'équipe en défense tente de couvrir vers les joueurs, ceux en attaque tentent de se démarquer et la côte off et def influence si ça réussis »

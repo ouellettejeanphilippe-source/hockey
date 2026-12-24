@@ -68,7 +68,8 @@ const coups = [], fautesDeCoup = [], hesite = [];
 let lus = 0;
 const vus = {}, manque = new Set(), contacts = [], sauts = [];
 let ecrit = '', tirs = 0;
-for (let k = 0; k < 60 * 240 && !e.match.fini; k++) {
+// quatre minutes, ou jusqu'à trois mises en échec vues (24 déc. 2026 : la défense qui couvre en donne moins, deux en quatre minutes)
+for (let k = 0; (k < 60 * 240 || lus <= 5) && !e.match.fini; k++) {
   const now = 1000 + k * 1000 / 60, evenements = avancer(e, {}, 1 / 60);
   for (const v of evenements) if (v.type === 'tir') {
     const s = e.patineurs.find(p => p.id === v.qui); if (!s) continue;

@@ -1995,11 +1995,11 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
 }
 {
   // LES FAUTES DE BÂTON : un harpon raté sur le porteur, mis en scène des centaines de fois. Le porteur a le Jeu d'un 20 et le
-  // harponneur la Défense d'un 1 : le harpon rate souvent ; chaque essai, un seul appui, et le dé dit la faute.
+  // harponneur la Défense d'un 10 : le harpon rate trois fois sur quatre (le plancher, comme un 1), à la portée et au dé d'avant (`HARPON_COTE`) ; chaque essai, un seul appui, et le dé dit la faute.
   const essais = (graine, N, place) => {
     const e = enScene(graine, null, 18), M = e.match;
     const p = surGlace(e, 'A').find(s => s.poste === 'C'), h = surGlace(e, 'B').find(s => s.poste === 'D');
-    p.p = { ...p.p, passe: parametresDuPatineur({ jeu: 20 }).passe }; h.p = { ...h.p, defense: 1 / 20 };
+    p.p = { ...p.p, passe: parametresDuPatineur({ jeu: 20 }).passe }; h.p = { ...h.p, defense: 10 / 20 };
     const im = immobilesDe(e);
     const n = { rates: 0, genres: {} };
     for (let i = 0; i < N; i++) {

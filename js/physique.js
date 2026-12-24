@@ -591,7 +591,7 @@ export function parametresDuGardien({ arrets = 10 } = {}) {
 function patineur(id, equipe, x, y, cap, extra = {}) {
   const p = extra.p || parametresDuPatineur();
   return {
-    id, equipe, poste: extra.poste || 'C', nom: extra.nom || id, visage: extra.visage || null, badge: extra.badge || null, gabarit: extra.gabarit || null, ligne: extra.ligne ?? 0,
+    id, equipe, poste: extra.poste || 'C', cote: extra.cote || null, nom: extra.nom || id, visage: extra.visage || null, badge: extra.badge || null, gabarit: extra.gabarit || null, ligne: extra.ligne ?? 0,
     x, y, vx: 0, vy: 0, cap, masse: p.masse, rayon: PATIN.rayon, p,
     auSol: 0, foulee: 0, pousse: 0, virage: 0, freine: false, charge: 0, lachee: 0, tenaitTir: false, tenaitPasse: false, tenaitEchec: false,
     harpon: 0, harponRepos: 0, elan: 0, elanRepos: 0, jambes: 100, surGlace: true, boxe: false, touche: -10, tamponPasse: -1, tamponTir: -1,
@@ -663,7 +663,7 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
       const p0 = j.p || parametresDuPatineur();
       const p = force === 1 ? p0 : { ...p0, vMax: p0.vMax * force, accel: p0.accel * force, tir: p0.tir * force, precision: p0.precision / force };
       const s = patineur(j.id != null ? `${eq}:${j.id}` : `${eq}:${k}`, eq, -attaque * 5, 0, attaque > 0 ? 0 : Math.PI,
-        { poste: j.poste, nom: j.nom, visage: j.visage, badge: j.badge, gabarit: j.gabarit, ligne: j.ligne || 0, p });   // `gabarit` : au dessin seulement (js/sur-glace.js `GABARIT`)
+        { poste: j.poste, cote: j.cote, nom: j.nom, visage: j.visage, badge: j.badge, gabarit: j.gabarit, ligne: j.ligne || 0, p });   // `gabarit` : au dessin seulement (js/sur-glace.js `GABARIT`)
       s.surGlace = false;
       etat.patineurs.push(s);
       const groupe = j.poste === 'D' ? 'D' : 'F';
@@ -768,10 +768,11 @@ function ligneALaRemise(E, g, moyenne, tgDe) {
   return k >= 0 && (moyenne(l[k]) >= JAMBES.frais || moyenne(l[k]) > moyenne(l[ici])) ? k : ici;
 }
 /* Le trio qui sautera sur la glace à la mise en jeu, lu d'avance pendant l'arrêt pour l'annoncer (js/glace-encadres.js) : la
-   règle même d'`habiller`, sans rien changer. À forces inégales, les unités spéciales jouent : null. */
+   règle même d'`habiller`, sans rien changer. À forces inégales, les unités spéciales jouent : null ; à 3 contre 3 aussi. */
 export function trioALaRemise(etat, eq) {
   const E = etat.equipes[eq];
   if (penalisesDe(etat, 'A') !== penalisesDe(etat, 'B')) return null;
+  if (etat.match.prolongation && !etat.match.series) return null;   // à 3 contre 3, deux avants sautent, pas un trio
   if (E.choix != null) return E.choix;
   return E.lignes.F.filter(l => l.length).length < 2 ? E.enPoste.F : ligneALaRemise(E, 'F', jambesDe(etat), glaceDe(etat));
 }
@@ -992,8 +993,11 @@ const formeDe = s => { const j = clamp(s.jambes, 0, 100); return j >= FORME.seui
  * `plein` rad. En ligne droite, rien ne change. AU DOIGT SEULEMENT (`e.doigt`, js/sur-glace.js) : appliquée partout, l'IA en
  * profitait aussi et les buts tombaient de 4,77 à 3,50 par match (ses défenseurs rattrapaient mieux) ; la manette garde la croix
  * nette de NHL 94, le bâton virtuel du pouce gagne ce que la croix donnait.
+ * PLUS SEC (JP, 23 déc. 2026 : *permettre changements de direction de patin plus sec*) : la relance commence dès 30° d'écart au
+ * lieu de 60, le corps pivote jusqu'à `vire` fois plus vite en plus, et la poussée repart double. À la pointe, le virage de 90° glisse
+ * 1,3 m au lieu de 1,9 et repart en 0,31 s au lieu de 0,35 ; à mi-vitesse, 0,4 m au lieu de 0,8. L'arrêt, la ligne droite et l'IA n'ont pas bougé.
  */
-export const RELANCE = { seuil: 1.05, plein: 1.57, morsure: 4.5, recul: 0.2, accel: 0.4 };   // morsure 3 et accel 0,3 jusqu'au 23 déc. 2026 (JP : *moins de glisse*)
+export const RELANCE = { seuil: 0.5, plein: 1.2, morsure: 8, recul: 0.12, accel: 1, vire: 2 };   // seuil 1,05, plein 1,57, morsure 4,5, recul 0,2, accel 0,4, sans `vire`, jusqu'au 24 déc. 2026
 function relancer(s, phi, v) {
   if (v < 0.5) return 0;
   const ux = Math.cos(phi), uy = Math.sin(phi), long = s.vx * ux + s.vy * uy;
@@ -1038,7 +1042,7 @@ function patiner(s, e, enJeu) {
     } else {
       // Lent, le bâton à l'envers : il pivote, et les lames mordent aussi (sans quoi, avec l'erre, il dérivait en se retournant).
       if (!recul && Math.abs(d) > PATIN.envers && v > 0) { const f = Math.max(0, v - PATIN.frein * m * PAS) / v; s.vx *= f; s.vy *= f; }
-      const omegaMax = Math.min(PATIN.pivot * agilite, PATIN.adherence * agilite / Math.max(v, 0.5));
+      const omegaMax = Math.min(PATIN.pivot * agilite, PATIN.adherence * agilite / Math.max(v, 0.5)) * (1 + RELANCE.vire * kr);
       omega = clamp(d * 6, -omegaMax, omegaMax);
       s.cap += omega * PAS;
       q = m * Math.max(0, Math.cos(d));
@@ -1322,6 +1326,36 @@ function contreLeGardien(etat, s, g, vn, ev, vx = s.vx, vy = s.vy) {
  * rondelle, un sur six fait trébucher : deux minutes.
  */
 /* Le Jeu du porteur contre la Défense de celui qui lui prend la rondelle : la chance d'un harpon ouvert. */
+/*
+ * LA QUALITÉ DU HARPON SUIT LA DÉFENSE (JP, 23 déc. 2026 : *qualité du poke check selon la stat defensive*). Seule la chance la
+ * lisait. `q` va de −1 à 1, 0 à 10 : le 10 garde le harpon d'avant. À 20, `portee` plus loin (la moitié en largeur), `repos` plus
+ * court, `fautes` de moins, et la rondelle part où il veut (`degager`) ; à 4, 10 % moins loin, un repos plus long, plus de fautes,
+ * et elle saute vers la course du porteur. Aucun tirage de plus : les deux dés du dégagement d'avant, plus serrés ou plus larges.
+ */
+export const HARPON_COTE = { portee: [0.17, 0.1], repos: [0.5, 0.25], fautes: [0.5, 0.5], hasard: [0.6, 0.7], reste: 0.9, loin: 8 };
+const qualite = s => clamp(s.p.defense * 2 - 1, -1, 1);
+const parQualite = (s, [bas, haut]) => { const q = qualite(s); return q * (q < 0 ? bas : haut); };
+export const porteeDuHarpon = s => HARPON.portee * (1 + parQualite(s, HARPON_COTE.portee));
+const largeurDuHarpon = s => HARPON.largeur * (1 + parQualite(s, HARPON_COTE.portee) / 2);
+export const reposDuHarpon = s => HARPON.repos * (1 - parQualite(s, HARPON_COTE.repos));
+/* Où va la rondelle harponnée à `p` : devant soi (le 10) ; vers le coéquipier ou l'espace le plus libre (le bon) ; vers la course du porteur (le faible). */
+function degager(etat, s, p) {
+  const R = etat.rondelle, q = p ? qualite(s) : 0, c = Math.cos(s.cap), n = Math.sin(s.cap), h = 3 * (1 - parQualite(s, HARPON_COTE.hasard));
+  let vx = c * HARPON.pousse, vy = n * HARPON.pousse;
+  if (q > 0) {
+    let note0 = -Infinity, bx = c, by = n;
+    for (let k = 0; k < 12; k++) {
+      const a = s.cap + k * Math.PI / 6, ux = Math.cos(a), uy = Math.sin(a), x = R.x + ux * 3.5, y = R.y + uy * 3.5;
+      if (Math.abs(x) > L / 2 - 1 || Math.abs(y) > W / 2 - 1) continue;
+      let eux = HARPON_COTE.loin, nous = HARPON_COTE.loin;
+      for (const o of etat.patineurs) if (o.surGlace && o.auSol <= 0) { const d = hyp(o.x + o.vx * 0.4 - x, o.y + o.vy * 0.4 - y); if (o.equipe === s.equipe) nous = Math.min(nous, d); else eux = Math.min(eux, d); }
+      const note = eux - nous;
+      if (note > note0) { note0 = note; bx = ux; by = uy; }
+    }
+    vx += (bx * HARPON.pousse - vx) * q; vy += (by * HARPON.pousse - vy) * q;
+  } else if (q < 0) { vx += (p.vx * HARPON_COTE.reste - vx) * -q; vy += (p.vy * HARPON_COTE.reste - vy) * -q; }
+  R.vx = vx + (etat.de() - 0.5) * h; R.vy = vy + (etat.de() - 0.5) * h;
+}
 const duelDeBaton = (s, p) => clamp(0.5 + (s.p.defense - coteDePasse(p.p) / 20) * 0.6, 0.25, 0.85);   // (1,4 − passe) / 0,03 jusqu'au 23 déc. 2026 : une formule de la passe d'avant, qui faisait d'un passeur de 10 un 10 sur 20
 /*
  * LES RONDELLES VOLÉES (22 déc. 2026, JP : « Oui » à la ligne du sommaire ; « Mais juste le bâton ») : le harpon qui enlève la
@@ -1339,7 +1373,8 @@ function compterLeVol(etat, s, petit = false) {
 function harponner(etat, s, ev) {
   const R = etat.rondelle;
   const c = Math.cos(s.cap), n = Math.sin(s.cap);
-  const dansLeCouloir = (x, y) => { const u = (x - s.x) * c + (y - s.y) * n, v = -(x - s.x) * n + (y - s.y) * c; return u > 0.3 && u < HARPON.portee && Math.abs(v) < HARPON.largeur; };
+  const portee = porteeDuHarpon(s), largeur = largeurDuHarpon(s);
+  const dansLeCouloir = (x, y) => { const u = (x - s.x) * c + (y - s.y) * n, v = -(x - s.x) * n + (y - s.y) * c; return u > 0.3 && u < portee && Math.abs(v) < largeur; };
   const porteur = R.porteur ? parId(etat, R.porteur) : null;
   const notrePasse = !porteur && R.passeDe && parId(etat, R.passeDe) && parId(etat, R.passeDe).equipe === s.equipe;
   // … ni notre tir en route : le bâton tenu sur la glace devant le filet (la déviation) le harponnait, et le tir du poignet
@@ -1353,9 +1388,9 @@ function harponner(etat, s, ev) {
     const chance = !porteur ? 1 : mordu ? 0 : duelDeBaton(s, porteur) * (protege ? PROTEGE.harpon : 1);
     if (mordu) { s.fige = FEINTE.fige; ev.push({ type: 'mordu', qui: s.id, sur: porteur.id, geste: 'harpon' }); }
     if (etat.de() < chance) {
+      degager(etat, s, porteur);
       if (porteur) { R.porteur = null; porteur.lachee = 0.4; compterLeVol(etat, s); }
       else { R.passeDe = null; R.passeVers = null; R.duels = null; }   // une passe harponnée en route n'en est plus une
-      R.vx = c * HARPON.pousse + (etat.de() - 0.5) * 3; R.vy = n * HARPON.pousse + (etat.de() - 0.5) * 3;
       toucher(etat, s, false);
       s.lachee = 0.2;
       ev.push({ type: 'harpon', qui: s.id });
@@ -1389,7 +1424,7 @@ function petitHarpon(etat, s, ev) {
   const ok = !mordu && etat.de() < duelDeBaton(s, p) * (corpsEntre(s, p, R) ? PROTEGE.harpon : 1) * PETIT_HARPON.chance;
   if (ok) {
     R.porteur = null; p.lachee = 0.4;
-    R.vx = c * HARPON.pousse + (etat.de() - 0.5) * 3; R.vy = n * HARPON.pousse + (etat.de() - 0.5) * 3;
+    degager(etat, s, p);
     toucher(etat, s, false);
     s.lachee = 0.2;
     compterLeVol(etat, s, true);
@@ -1406,8 +1441,9 @@ function fauteDeBaton(etat, s, p, protege, ev) {
   const derriere = (p.x - s.x) * Math.cos(p.cap) + (p.y - s.y) * Math.sin(p.cap) > 0;
   const fonce = ((s.vx - p.vx) * (p.x - s.x) + (s.vy - p.vy) * (p.y - s.y)) / d;
   const enMatch = etat.match && !etat.match.ronde;
-  const epoque = (etat.equipes[s.equipe] && etat.equipes[s.equipe].punitions) || 1;
-  if (derriere && etat.de() < HARPON.trebuche) {
+  const adresse = 1 - parQualite(s, HARPON_COTE.fautes);   // le bon en prend moins, le faible plus (`HARPON_COTE`)
+  const epoque = adresse * ((etat.equipes[s.equipe] && etat.equipes[s.equipe].punitions) || 1);
+  if (derriere && etat.de() < HARPON.trebuche * adresse) {
     // Le harpon rate, par-derrière, et accroche les patins du porteur : il tombe, deux minutes ; sur une échappée, un tir de punition.
     p.auSol = PATIN.sol * 0.8;
     if (enMatch) {
@@ -2587,12 +2623,13 @@ function placerMiseEnJeu(etat, point) {
       place(p, point.x - s * MEJ.trait, point.y + s * g * rTrait);
     });
     const attaque = enZone && point.x * s > 0, defense = enZone && point.x * s < 0;
-    // Le premier de la paire prend le côté de la bande (le même calcul chaque fois).
+    // Chacun de son côté (`cote`, DG ou DD) ; sans côté, ou à deux du même, le premier de la paire prend la bande.
+    const gauche = defenseurs.length === 2 && defenseurs.every(p => p.cote) && defenseurs[0].cote !== defenseurs[1].cote ? defenseurs.find(p => p.cote === 'DG') : null;
     defenseurs.forEach((p, i) => {
-      const cote = i === 0 ? bande : -bande;
+      const sien = gauche ? s * (p === gauche ? -1 : 1) : 0, cote = sien || (i === 0 ? bande : -bande);
       if (attaque) place(p, s * (BLEUE + MEJ.bleue), cote === bande ? bande * (W / 2 - MEJ.pointe) : -bande * MEJ.milieu);
       else if (defense) { if (cote === bande) place(p, point.x - s * MEJ.fond[0], point.y + bande * MEJ.fond[1]); else place(p, point.x - s * MEJ.arriere, point.y - bande * (rTrait + 0.5)); }
-      else place(p, (auCentre ? 0 : point.x) - s * MEJ.recul, (auCentre ? 0 : point.y * 0.4) + (i === 0 ? -1 : 1) * 4);
+      else place(p, (auCentre ? 0 : point.x) - s * MEJ.recul, (auCentre ? 0 : point.y * 0.4) + (sien || (i === 0 ? -1 : 1)) * 4);
     });
     centres[eq] = centre ? centre.id : null;
     const Gd = gardienDe(etat, eq);
@@ -3049,7 +3086,7 @@ function pas(etat, entrees, ev, aveugles) {
         const p = leveraitLeBaton(etat, s);
         if (p) soulever(etat, s, p, ev); else s.harpon = HARPON.duree;
         s.harponT = etat.t;
-        s.harponRepos = HARPON.repos;
+        s.harponRepos = reposDuHarpon(s);
         s.tamponHarpon = -1;
       } else if (toi && e && e.tir && !s.tenaitTir && !attend) s.tamponHarpon = etat.t + TAMPON_GESTE;
       // LE PETIT HARPON (`PETIT_HARPON`) : le joueur que tient un humain seulement (ses entrées, et le contrôle de son club) ;
@@ -3195,7 +3232,7 @@ function volee(etat, entrees, ev) {
         const commencee = E.lignes[g].findIndex((l, j) => j !== E.enPoste[g] && l.some(id => parId(etat, id).surGlace) && l.some(id => banc.includes(parId(etat, id))));
         const entre = commencee >= 0 ? commencee : ligneSuivante(g, E.lignes[g], E.enPoste[g], j => moyenne(E.lignes[g][j]), j => tgDe(E.lignes[g][j]));
         const ligne = new Set(E.lignes[g][entre]);
-        const r = banc.slice().sort((a, b) => (ligne.has(b.id) - ligne.has(a.id)) || ((b.poste === s.poste) - (a.poste === s.poste)) || (b.jambes - a.jambes))[0];
+        const r = banc.slice().sort((a, b) => (ligne.has(b.id) - ligne.has(a.id)) || ((b.poste === s.poste && b.cote === s.cote) - (a.poste === s.poste && a.cote === s.cote)) || (b.jambes - a.jambes))[0];
         sortir(s);
         r.surGlace = true;
         Object.assign(r, { x: porte.x, y: porte.y, vx: 0, vy: -2, cap: -Math.PI / 2, auSol: 0, charge: 0, lachee: 0, harpon: 0, elan: 0, ia: null, memo: null });

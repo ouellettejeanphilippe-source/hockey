@@ -115,4 +115,3 @@ export function paletteDeFoule(rampe) {
 }
 
 /* Rondelle à la taille nominale du moteur (4 × 3 pixels dans le rendu). */
-export const RONDELLE_PIXELS = ['.rc.', 'nccn', '.nn.'];

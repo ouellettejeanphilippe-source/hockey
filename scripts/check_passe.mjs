@@ -83,7 +83,7 @@ informer('tes passes de la zone neutre vers leur zone ratées : prises par eux (
 informer('tes passes de la zone neutre vers leur zone, réussies (main 4.307.0 : 73 % sur 24 matchs ; de la neutre à la neutre : environ 80 %)', `${Math.round(100 * entreesOk / Math.max(1, entrees))} %`);
 
 // LA PASSE MENÉE, RÉGLÉE
-const SG = +(process.env.SCENE_GRAINES || 8), med = l => { const s = l.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
+const SG = +(process.env.SCENE_GRAINES || 48), med = l => { const s = l.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
 const scenes = (theta, etale, { ds = [6, 12, 20], vs = [3, 7], jeu = 10, n = SG } = {}) => {
   const sauve = PASSE.etale; PASSE.etale = etale;
   const out = [];

@@ -39,6 +39,7 @@
 import { axes20, cote20 } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN } from './sim.js';
+import { auBonPoste } from './impact.js';
 import { passesRelatives } from './ratings.js';
 import { statsDeTable } from './table.js';
 import { borne, estD } from './util.js';
@@ -156,7 +157,7 @@ export const FICHE = {
     { cle: 'tir', mot: 'Tir', joue: 'la force du lancer ; d\'où il tire ; avec la Précision, le sniper ; le placement d\'en face : chez nous, on le prend en premier', params: ['tir', 'sniper', 'cotes.tir'] },
     { cle: 'finition', mot: 'Précision', joue: 'ses buts sur ses tirs : l\'étalement, où il vise ; avec le Tir, le sniper', params: ['precision', 'adresse', 'sniper'] },
     { cle: 'creation', mot: 'Passe', joue: 'ses passes par match : leur justesse, la réception, le duel de la passe coupée', params: ['passe'] },
-    { cle: 'jeu', mot: 'Jeu', joue: 'le maniement', params: ['maniement'] },
+    { cle: 'jeu', mot: 'Jeu', joue: 'le maniement ; le placement : il se démarque de son couvreur', params: ['maniement', 'cotes.jeu'] },
     { cle: 'defense', mot: 'Défense', joue: 'le harpon, couper une passe ; le placement : faible, il se fait prendre de vitesse', params: ['defense', 'cotes.defense'] },
     { cle: 'coups', mot: 'Mise en échec', joue: 'ses mises en échec par match', params: ['echec'] },
     { cle: 'robustesse', mot: 'Robustesse', joue: 'l\'équilibre en échec, la bagarre', params: ['equilibre', 'robuste'] },
@@ -201,7 +202,7 @@ export function ficheDuJoueur(j, poste) {
  */
 export const NB_TRIOS = 4, NB_PAIRES = 3;
 export function alignementDeGlace(pool) {
-  const roster = autoRoster(pool);
+  const roster = auBonPoste(autoRoster(pool));
   const trios = Array.from({ length: NB_TRIOS }, () => []), paires = Array.from({ length: NB_PAIRES }, () => []), pris = new Set();
   for (const s of SLOTS) {
     const p = roster[s.i];

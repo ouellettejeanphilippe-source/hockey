@@ -12,7 +12,8 @@
  *   le sifflet       aucun nom à l'arrêt de jeu ni pendant la reprise d'un but ; rien d'autre écrit sur la glace.
  *
  * COMBIEN DE CAS (22 déc. 2026) : jamais moins de `ASSEZ` prises, passes reçues et changements avant de juger, vert ou rouge ;
- * `LIMITE` passée sans les avoir, l'essai échoue. À vingt cas, une panne d'un nom sur dix rougit six fois sur dix à chaque taux.
+ * `LIMITE` passée sans les avoir, l'essai échoue. À `RENFORT`, l'écran qui n'a pas ses cas ouvre un deuxième match à côté du
+ * premier, et leurs cas s'ajoutent (24 déc. 2026 : 16 à 19 passes reçues en 600 s, une fois sur trois, à un moment ou l'autre). À vingt cas, une panne d'un nom sur dix rougit six fois sur dix à chaque taux.
  * Chaque nom manqué dit sa raison ; « aucune place libre » se compte à part, et reste dans les 95 %.
  * UN CHANGEMENT PENDANT UN ARRÊT compte à la reprise (22 déc. 2026 ; avant, il échappait à l'essai) : des images fabriquées le
  * prouvent à chaque passage (`casFabriques`). Le même joueur avant l'arrêt et à la reprise, un autre entre les deux : compté aussi,
@@ -35,6 +36,7 @@ const DELAI = 30;      // images (une demi-seconde à 60 Hz) : le nom attend une
 const PART = 0.95;     // des prises et des changements qui montrent leur nom dans ce délai
 const ASSEZ = 20;      // cas au moins, de chaque sorte, avant de juger
 const LIMITE = 600000; // ms par écran pour les avoir ; passée, l'essai échoue
+const RENFORT = 90000; // ms par écran : pas encore ses cas, un deuxième match se joue à côté (l'autre écran a souvent fini)
 const b = await pw.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const erreurs = [];
 const croise = (a, c) => a.x0 < c.x1 && c.x0 < a.x1 && a.y0 < c.y1 && c.y0 < a.y1;
@@ -126,6 +128,16 @@ function juger({ images, textes }, B) {
   }
 }
 const assez = B => Math.min(...['prises', 'passes', 'changements'].map(k => B[k] - B.attente.filter(a => a.quoi === k).length)) >= ASSEZ;
+/* Les cas de deux matchs du même écran, ajoutés ; ce qui suit un seul match (`t`, `actif`, `enJeu`) ne se mêle pas. */
+function ajouter(B, C) {
+  const R = {};
+  for (const k of new Set([...Object.keys(B), ...Object.keys(C)])) {
+    const x = B[k], y = C[k];
+    if (k === 't' || k === 'actif' || k === 'enJeu') continue;
+    R[k] = Array.isArray(x) ? [...x, ...y] : x instanceof Set ? new Set([...x, ...y]) : x && typeof x === 'object' ? ajouter(x, y) : (x || 0) + (y || 0);
+  }
+  return R;
+}
 function conclure(ou, B) {
   const part = (a, t) => (t ? a / t : 0), pc = x => `${Math.round(100 * x)} %`;
   // ce qui attendait encore son nom quand l'essai s'arrête (moins de `DELAI` images avant la fin) n'est pas jugé
@@ -149,26 +161,31 @@ function conclure(ou, B) {
   exiger(`${ou} : rien d'autre écrit sur la glace que ces noms et leurs badges`, !autres.length, autres.slice(0, 4).join(', '));
 }
 async function jouer(viewport, camera, ou, duree, prefixe) {
-  const { ctx, p } = await ouvrir(viewport, camera);
-  const B = bilanNeuf(), t0 = Date.now();
+  const t0 = Date.now(), matchs = [], total = () => matchs.map(m => m.B).reduce(ajouter);
+  const entrer = async () => { matchs.push({ ...await ouvrir(viewport, camera), B: bilanNeuf() }); };
+  await entrer();
   let vu = 0, vuPres = 0;
-  while (Date.now() - t0 < duree || (!assez(B) && Date.now() - t0 < LIMITE)) {
-    await p.waitForTimeout(400);
-    const l = await lire(p); juger(l, B);
-    const der = l.images[l.images.length - 1];
-    if (DOSSIER && der && der.noms && der.noms.length && !der.arret) {
-      // la capture ne se garde que si un nom est encore là juste après (la machine lente : il peut être parti pendant la photo)
-      const quoi = der.pres && !vuPres ? 'filet' : !vu ? 'nom' : null;
-      if (quoi) {
-        await p.screenshot({ path: `${DOSSIER}/${prefixe}-${quoi}.png` });
-        const apres = await lire(p); juger(apres, B);
-        const vrai = apres.images.slice(0, 3).some(m => m.noms && m.noms.length && (quoi === 'nom' || m.pres));
-        if (vrai) { if (quoi === 'filet') vuPres++; else vu++; }
+  while (Date.now() - t0 < duree || (!assez(total()) && Date.now() - t0 < LIMITE)) {
+    if (matchs.length < 2 && Date.now() - t0 > RENFORT) await entrer();
+    await matchs[0].p.waitForTimeout(400);
+    for (const { p, B } of matchs) {
+      const l = await lire(p); juger(l, B);
+      const der = l.images[l.images.length - 1];
+      if (DOSSIER && der && der.noms && der.noms.length && !der.arret) {
+        // la capture ne se garde que si un nom est encore là juste après (la machine lente : il peut être parti pendant la photo)
+        const quoi = der.pres && !vuPres ? 'filet' : !vu ? 'nom' : null;
+        if (quoi) {
+          await p.screenshot({ path: `${DOSSIER}/${prefixe}-${quoi}.png` });
+          const apres = await lire(p); juger(apres, B);
+          const vrai = apres.images.slice(0, 3).some(m => m.noms && m.noms.length && (quoi === 'nom' || m.pres));
+          if (vrai) { if (quoi === 'filet') vuPres++; else vu++; }
+        }
       }
     }
   }
+  const B = total();
   B.duree = Math.round((Date.now() - t0) / 1000);
-  await ctx.close();
+  for (const m of matchs) await m.ctx.close();
   return () => conclure(ou, B);
 }
 /* Des images fabriquées : vingt changements en jeu, dont deux suivis d'un arrêt où le joueur change : son nom tu rougit. */
