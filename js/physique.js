@@ -587,6 +587,13 @@ export const distanceDArret = v => parcouru(v, PATIN.frein + PATIN.erre, PATIN.g
 const distanceDErre = v => parcouru(v, PATIN.erre, PATIN.glisse);
 /* La difficulté : ce que le club de l'IA vaut de plus ou de moins (JP : *toutes les mécaniques*). */
 export const DIFFICULTES = { facile: 0.93, normal: 1, difficile: 1.07 };
+/*
+ * MONTER UN JEU (JP, 24 déc. 2026, au téléphone : *plus facile de faire des jeux*). Le joueur que tu tiens, sauf à Difficile :
+ * `passe`, la part de ses passes coupées qui le restent (le dé de `chanceDeCouper`) ; `baton`, la part des coups de bâton que
+ * l'IA tente sur lui, rondelle à la lame (js/glace-ia.js `CHASSE_IA`) : elle le serre, mais lui laisse le temps de lever la tête.
+ */
+export const AIDE = { facile: { passe: 0.4, baton: 0.3 }, normal: { passe: 0.6, baton: 0.5 }, difficile: { passe: 1, baton: 1 } };
+export const aideA = (etat, s) => (etat.aide && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id ? etat.aide : AIDE.difficile);
 export function parametresDuGardien({ arrets = 10 } = {}) {
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
   const engage = clamp(1 - GARDIEN.cote * (arrets - 10), 0.5, 1.5);   // un gardien ordinaire s'engage trop et se laisse emporter, un grand moins
@@ -644,7 +651,7 @@ export function nouvelleGlace(graine = 'glace') {
 export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, prolongation = MATCH.prolongation, humain = 'A', humains = null, ia = null, regles = {}, series = false, difficulte = 'normal' } = {}) {
   const quiJoue = humains || (humain ? [humain] : []);
   const etat = {
-    mode: 'match', graine, de: generateur(graine), t: 0, reste: 0, ia, humains: quiJoue, controles: { A: null, B: null }, changeTenu: {}, changeT: {}, ligneTenue: {},
+    mode: 'match', graine, de: generateur(graine), t: 0, reste: 0, ia, humains: quiJoue, aide: AIDE[difficulte] || AIDE.normal, controles: { A: null, B: null }, changeTenu: {}, changeT: {}, ligneTenue: {},
     rondelle: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, porteur: null, dernier: null, parEquipe: {}, passeDe: null, passeVers: null },
     patineurs: [], gardiens: [], equipes: {},
     compte: { tirs: 0, buts: 0, arrets: 0, poteaux: 0, echecs: 0 },
@@ -1695,7 +1702,7 @@ function rondelle(etat, entrees, ev) {
     if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe * couvre(s) && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon * couvre(s) + RONDELLE.rayon))) {
       R.duels ||= {};
       if (R.duels[s.id] == null) {
-        R.duels[s.id] = etat.de() < chanceDeCouper(s, passeur);
+        R.duels[s.id] = etat.de() < chanceDeCouper(s, passeur) * (etat.aide && R.passeToi && R.passeToi === R.passeDe ? etat.aide.passe : 1);
         if (!R.duels[s.id]) ev.push({ type: 'traversee', qui: passeur.id, sur: s.id });
       }
       if (!R.duels[s.id]) continue;
@@ -2033,7 +2040,9 @@ function viseeAssistee(etat, s, vise, baton) {
   let y;
   // le sniper vise plus près du poteau, et toute l'échelle un peu selon sa Précision (`SNIPER`)
   const sn = s.p.sniper || 0, a0 = s.p.adresse || 0, adresse = a0 < 0 ? SNIPER.bas * a0 : a0;
-  if (Math.abs(travers) >= VISEE.zone) y = Math.sign(travers) * (FILET.large / 2 - VISEE.coin + SNIPER.coin * sn + SNIPER.penteCoin * adresse);
+  // ton manche vise plus tôt (`zoneToi`), sauf juste après une feinte : il est encore penché du côté où le gardien vient de glisser
+  const toi = etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id && etat.t - s.feinteT > VISEE.apresFeinte;
+  if (Math.abs(travers) >= (toi ? VISEE.zoneToi : VISEE.zone)) y = Math.sign(travers) * (FILET.large / 2 - VISEE.coin + SNIPER.coin * sn + SNIPER.penteCoin * adresse);
   else {
     // Au neutre : le milieu du côté que le gardien ouvre le plus, vu de la lame (sans gardien, le poteau d'en face).
     const Gd = etat.gardiens.find(g => g.sens === sg && !g.retire);
@@ -2056,11 +2065,12 @@ function viseeAssistee(etat, s, vise, baton) {
 // `zone` 0,85 (58° de travers ; 0,35, 20°, avant le 21 déc. 2026, JP : *les échappées et shootout, c'est pas scorable*, la cible
 // « environ 1 sur 3 » pour une bonne feinte) : le pouce qui feinte d'un côté puis revient tire le manche encore penché, et à 0,35
 // ce manche visait le coin où le gardien venait de glisser (9 buts sur 100 contre un gardien moyen) ; au neutre élargi, le côté
-// qu'il ouvre (36). Le coin voulu se vise le manche franchement de côté.
+// qu'il ouvre (36). Le coin voulu se vise le manche franchement de côté. Le joueur que tu tiens, dès `zoneToi` (30° de travers ; JP, 24 déc.
+// 2026 : *joystick gauche vise plus* : le pouce qui patine en diagonale ne choisissait rien), sauf `apresFeinte` s après une feinte.
 // `etale` 0,1, `plancher` 0,55 et `charge` 0,6 (0,2, aucun et 0,5 jusqu'au 23 déc. 2026, JP : *ça tire hors but souvent* : un tireur de 10 sortait 10 à
 // 17 % de ses tirs du cadre, un 4 jusqu'à 26 % ; le coin à 0,2 m ne laissait que 0,16 m avant le poteau, la rondelle comptée ;
 // docs/decisions.md). Le classement par cote tient : l'écart suit le cube de la précision (`plancher` au moins).
-export const VISEE = { zone: 0.85, coin: 0.2, ouvert: 0.5, etale: 0.1, plancher: 0.55, charge: 0.6 };   // `plancher` : essayé à 0,45 le 23 déc. 2026 (le sniper), les buts montaient à 3,55 par club et le grand tireur ratait autant qu'un 10   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+export const VISEE = { zone: 0.85, zoneToi: 0.5, apresFeinte: 1, coin: 0.2, ouvert: 0.5, etale: 0.1, plancher: 0.55, charge: 0.6 };   // `plancher` : essayé à 0,45 le 23 déc. 2026 (le sniper), les buts montaient à 3,55 par club et le grand tireur ratait autant qu'un 10   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /*
  * LA HAUTEUR SE CHOISIT (JP, 23 déc. 2026 : *faut plus de façon de tirer vers le but* ; choix de l'assistant, délégué par JP).
  * Dans leur zone, le tir vise une hauteur à la ligne des buts, sans nouveau bouton : l'instantané (`SNAP`) au ras de la glace : il part à `BATON.hauteurMin` m/s, retombe vite et glisse (visé à 3 cm du sol à la ligne
@@ -2096,12 +2106,21 @@ function ecartDuTir(etat, s, ang, facteur) {
  * `baton` la direction tenue, `part` la charge. { x, y } à la ligne des buts, `large` l'écart-type en mètres ; null hors de position
  * (pas la rondelle, hors de leur zone, derrière ou au ras du filet).
  */
+const MIRE = { bas: 0.7 };
 export function cibleDuTir(etat, s, baton, part = 0) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
   if (etat.rondelle.porteur !== s.id || lm.x * sg <= BLEUE || (xb - lm.x) * sg <= 0.5 || auContour(lm, sg)) return null;
   const ang = viseeAssistee(etat, s, s.cap, baton && hyp(baton.x, baton.y) > 0.1 ? baton : null), long = (xb - lm.x) / Math.cos(ang) * sg;
   const facteur = (part < POIGNET.a ? POIGNET.ecart : 1 + VISEE.charge * part) * (auRevers(s, ang) ? REVERS.ecart : 1);
-  return { x: xb, y: lm.y + Math.tan(ang) * (xb - lm.x), large: ecartDuTir(etat, s, ang, facteur) / formeDe(s) ** FORME.precision * long };
+  const y = lm.y + Math.tan(ang) * (xb - lm.x);
+  // le premier adversaire dont le corps ferme la ligne, tant que le tir est encore bas (`MIRE.bas`, part du chemin)
+  let bloque = null, tb = MIRE.bas;
+  for (const o of etat.patineurs) {
+    if (!o.surGlace || o.equipe === s.equipe) continue;
+    const { t, ecart } = surLaLigne(o.x, o.y, lm.x, lm.y, xb, y);
+    if (t > 0 && t < tb && ecart < o.rayon * couvre(o)) { tb = t; bloque = { x: lm.x + (xb - lm.x) * t, y: lm.y + (y - lm.y) * t }; }
+  }
+  return { x: xb, y, bloque, large: ecartDuTir(etat, s, ang, facteur) / formeDe(s) ** FORME.precision * long };
 }
 /* Le côté du filet (−1, +1) que le gardien `Gd` ouvre, vu de (`x`, `y`) vers le centre du filet, en `xb` : celui qu'il ne couvre pas. */
 export function coteOuvert(Gd, x, y, xb) {
