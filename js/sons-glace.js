@@ -9,7 +9,10 @@
  *   la foule      trois couches réelles tout le match : le murmure, la rumeur (la clameur d'un stade, étouffée) et la clameur,
  *                 pilotées par UNE intensité de 0 à 1 que le match pose ; des vagues tirées au hasard, jamais un LFO
  *   les voix      le « ohhh » et les huées : la même foule réelle dans les formants d'une voyelle, qui glissent
- *   les coups     chaque coup a deux ou trois prises, jamais la même deux fois de suite, à ±8 % de hauteur
+ *   les coups     71 prises en quatorze groupes, jamais la même deux fois de suite, à ±8 % de hauteur ; la force (un tir, un
+ *                 choc) change les couches, pas seulement le volume
+ *   la vie        entre les jeux, un partisan : une cloche, un sifflet entre les doigts, des mains (`partisan`) ; quand les
+ *                 locaux entrent en zone, la foule monte parfois (`foule-montee`)
  *   le but        la sirène et l'orgue sont préparés d'avance pendant le jeu (`PIECES`)
  *   au téléphone  chaque coup porte au-dessus de 300 Hz (19 déc. 2026, `essai_sons_glace`)
  *   les patins    le frein seulement (JP, 19 déc. : « Le frein seulement »)
@@ -66,13 +69,6 @@ function sortie(c) {
 const bruit = (c, t, o) => bruitVers(c, t, { ...o, ou: sortie(c) });
 const note = (c, t, o) => noteVers(c, t, { ...o, ou: sortie(c) });
 const reel = (c, t, nom, o) => coupReel(c, sortie(c), t, nom, { ...o, vitesse: (o.vitesse || 1) * al(0.08), gain: o.gain * al(0.15) });
-/* Une prise parmi plusieurs, jamais la même deux fois de suite. */
-const derniere = new Map();
-function parmi(...noms) {
-  const cle = noms[0], reste = noms.filter(n => n !== derniere.get(cle)), n = reste[Math.floor(Math.random() * reste.length)];
-  derniere.set(cle, n);
-  return n;
-}
 function doux(c, k) {
   const ws = c.createWaveShaper(), n = 1024, courbe = new Float32Array(n), tk = Math.tanh(k);
   for (let i = 0; i < n; i++) courbe[i] = Math.tanh(k * (i / (n - 1) * 2 - 1)) / tk;
@@ -98,7 +94,7 @@ function demarrerFoule(c) {
   const couche = (src, f) => { const gg = c.createGain(); gg.gain.value = 0.0001; src.connect(f); f.connect(gg); gg.connect(g); return gg; };
   const fRumeur = filtre(c, 'lowpass', 900, 0.5);
   const murmure = couche(murmureS, filtre(c, 'lowpass', 2600, 0.5)), rumeur = couche(rumeurS, fRumeur), clameur = couche(clameurS, filtre(c, 'highpass', 250, 0.5));
-  foule = { c, g, sources: [murmureS, rumeurS, clameurS], intensite: 0.2, bosse: 0, bosseJusqua: 0, minuterie: null };
+  foule = { c, g, sources: [murmureS, rumeurS, clameurS], intensite: 0.2, bosse: 0, bosseJusqua: 0, minuterie: null, base: 0, vie: t + 6, montee: t + 5 };
   // LES VAGUES : pas de LFO ; toutes les 300 à 900 ms, une cible au hasard par couche, suivie en douceur.
   const vague = () => {
     if (!foule) return;
@@ -107,6 +103,7 @@ function demarrerFoule(c) {
     rumeur.gain.setTargetAtTime((0.35 + 0.5 * i) * al(0.25), now, 0.8);
     fRumeur.frequency.setTargetAtTime((700 + 2600 * i) * al(0.15), now, 1.1);
     clameur.gain.setTargetAtTime(Math.max(0, i - 0.35) * 1.3 * al(0.15), now, 0.5);
+    if (now > foule.vie) { foule.vie = now + 7 + Math.random() * 13; coupDeGlace('partisan', 0, { x: Math.random() * 2 - 1 }); }
     foule.minuterie = setTimeout(vague, 300 + Math.random() * 600);
   };
   vague();
@@ -121,6 +118,8 @@ export function ambianceFoule(base, dt) {
   if (F) {
     const t = c.currentTime;
     if (t > F.bosseJusqua) F.bosse = Math.max(0, F.bosse - dt * 0.4);
+    if (base - F.base > 0.1 && t > F.montee) { F.montee = t + 14 + Math.random() * 14; coupDeGlace('montee'); }   // les locaux entrent en zone : la foule se lève parfois
+    F.base = base;
     const cible = Math.min(1, base + F.bosse);
     F.intensite += (cible - F.intensite) * (1 - Math.exp(-dt / (cible > F.intensite ? 0.45 : 3)));
     F.g.gain.setTargetAtTime(0.06 + 0.5 * F.intensite * F.intensite, t, 0.3);
@@ -155,13 +154,16 @@ function eclatDeFoule(c, t, nom, { gain, att, tenue, rel, vitesse = 1, passeBas 
   s.connect(f); f.connect(g); g.connect(sortie(c)); s.stop(t + att + tenue + rel + 0.1);
 }
 /* La foule tape des mains en cadence, trois fois trois coups : à chaque coup, un éclat de vrais applaudissements. */
+function claque(c, t, force) {
+  const s = fouleReelle(c, 'foule-mains', t, { boucle: false, debut: 0.5 + Math.random() * 5, vitesse: al(0.05) });
+  if (!s) return;
+  const g = enveloppe(c, t, 1.5 * force * al(0.15), 0.012, 0.13);
+  s.connect(g); g.connect(sortie(c)); s.stop(t + 0.2);
+}
+/* Deux cadences, au hasard : trois fois trois coups, ou deux longs et trois courts. */
 function mains(c, t, force) {
-  for (let serie = 0; serie < 3; serie++) for (let k = 0; k < 3; k++) {
-    const t0 = t + serie * 0.75 + k * 0.17 * al(0.05), s = fouleReelle(c, 'foule-mains', t0, { boucle: false, debut: 0.5 + Math.random() * 5, vitesse: al(0.05) });
-    if (!s) return;
-    const g = enveloppe(c, t0, 1.5 * force * al(0.15), 0.012, 0.13);
-    s.connect(g); g.connect(sortie(c)); s.stop(t0 + 0.2);
-  }
+  const C = Math.random() < 0.5 ? [0, 0.17, 0.34, 0.75, 0.92, 1.09, 1.5, 1.67, 1.84] : [0, 0.4, 0.8, 1, 1.2, 1.7, 2.1];
+  for (const d of C) claque(c, t + d * al(0.01), force);
 }
 /* Un tuyau d'orgue : la fondamentale, l'octave d'en dessous et trois harmoniques (les tirettes), un tremblement de 6 Hz, tenu `duree` s. */
 function tuyau(c, t, freq, duree, gain) {
@@ -232,38 +234,37 @@ function piece(c, nom, t) {
 
 /* ---------- les coups ---------- */
 const COUPS = {
-  tir(c, t, { v = 25 } = {}) {   // le frappé : la glace, la lame, puis le corps du bâton ; le poignet : la lame seule
+  tir(c, t, { v = 25 } = {}) {   // le frappé : le bâton fend l'air, la lame, puis son corps ; le poignet : la lame et un souffle
     const frappe = v > 22, k = Math.min(1.3, 0.5 + v / 40);
-    if (frappe) bruit(c, t - 0.04, { gain: 0.16 * k, att: 0.005, dec: 0.04, freq: 3000, q: 2 });
-    reel(c, t, parmi('bois1', 'bois4'), { gain: (frappe ? 0.95 : 0.55) * k, vitesse: frappe ? 0.9 : 1.1 });
-    reel(c, t, 'mat3', { gain: (frappe ? 0.7 : 0.3) * k, vitesse: 0.9 });
-    if (frappe) note(c, t, { freq: 120 * al(), vers: 45, gain: 0.35 * k, att: 0.002, dec: 0.12 });
+    reel(c, Math.max(c.currentTime, t - (frappe ? 0.09 : 0.03)), 'fouet', { gain: (frappe ? 0.5 : 0.22) * k, vitesse: frappe ? 1.1 : 1.5 });
+    if (frappe) { reel(c, t, 'bois', { gain: 0.95 * k, vitesse: 0.92 }); reel(c, t, 'mat', { gain: 0.6 * k, vitesse: 0.85 }); note(c, t, { freq: 120 * al(), vers: 45, gain: 0.35 * k, att: 0.002, dec: 0.12 }); }
+    else { reel(c, t, 'lame', { gain: 0.7 * k, vitesse: 1.05 }); reel(c, t, 'mat', { gain: 0.35 * k }); }
   },
-  passe(c, t) { reel(c, t, parmi('bois2', 'bois3', 'mat1'), { gain: 0.42, passeBas: 6000 }); },
-  reception(c, t) { reel(c, t, parmi('mat1', 'mat2'), { gain: 0.36, vitesse: 0.92, passeBas: 4500 }); },
-  arret(c, t) {   // la rondelle dans la jambière : mat, creux, tout près
-    reel(c, t, parmi('sourd1', 'sourd2'), { gain: 0.8, vitesse: 1.15 }); reel(c, t, 'mat2', { gain: 0.4, vitesse: 0.75 });
+  passe(c, t) { reel(c, t, 'lame', { gain: 0.42, passeBas: 6000 }); },
+  reception(c, t) { reel(c, t, 'mat', { gain: 0.38, vitesse: 0.95, passeBas: 4500 }); },
+  arret(c, t, { mitaine = false } = {}) {   // la jambière, mate et creuse ; la mitaine, le cuir qui claque
+    if (mitaine) { reel(c, t, 'cuir', { gain: 0.85, vitesse: 1.3 }); reel(c, t, 'mat', { gain: 0.25, vitesse: 1.2 }); }
+    else { reel(c, t, 'sourd', { gain: 0.85, vitesse: 1.12 }); reel(c, t, 'mat', { gain: 0.35, vitesse: 0.75 }); }
   },
-  bande(c, t, { v = 8 } = {}) {   // la bande de plastique qui tonne, la baie vitrée qui tremble quand ça frappe fort
+  filet(c, t) { reel(c, t, 'fouet', { gain: 0.5, vitesse: 0.75 }); reel(c, t, 'mat', { gain: 0.4, vitesse: 0.7, passeBas: 1800 }); },   // la rondelle dans les mailles
+  bande(c, t, { v = 8 } = {}) {   // un frôlement, un coup, puis la bande qui tonne et la baie qui tremble
     const k = Math.min(1, 0.3 + v / 20);
-    reel(c, t, parmi('bande1', 'bande2', 'bande3'), { gain: 0.9 * k, vitesse: 1.1 });
-    reel(c, t, 'mat3', { gain: 0.35 * k });
-    if (v > 14) reel(c, t + 0.012, parmi('baie1', 'baie2'), { gain: 0.3 * k, vitesse: 0.8 });
+    reel(c, t, 'mat', { gain: 0.45 * k });
+    if (v > 5) reel(c, t, 'bande', { gain: 0.9 * k, vitesse: v > 14 ? 0.95 : 1.15 });
+    if (v > 14) reel(c, t + 0.012, 'baie', { gain: 0.32 * k, vitesse: 0.8 });
   },
   vitre(c, t) {
-    reel(c, t, 'baie1', { gain: 0.8 }); reel(c, t, 'bande4', { gain: 0.5, vitesse: 1.2 });
-    for (const [f, dec, g] of [[1200, 0.3, 0.08], [2600, 0.2, 0.05]]) mode(c, t, f * al(), g, dec);
+    reel(c, t, 'baie', { gain: 0.7 }); reel(c, t, 'verre', { gain: 0.3, vitesse: 0.6 }); reel(c, t, 'bande', { gain: 0.4, vitesse: 1.2 });
   },
   poteau(c, t) {   // le fer qui sonne, et qui traîne dans l'aréna
-    reel(c, t, 'poteau1', { gain: 0.85, vitesse: 1.12 }); reel(c, t, 'poteau2', { gain: 0.4, vitesse: 1.5 });
+    reel(c, t, 'fer', { gain: 0.85, vitesse: 1.12 }); reel(c, t, 'fer', { gain: 0.35, vitesse: 1.5 });
     mode(c, t, 3000, 0.1, 0.6); mode(c, t, 3012, 0.1, 0.6);
   },
-  echec(c, t, { fort = true, bande = false } = {}) {   // l'épaulière, le corps ; dans la bande, elle tonne et la baie tremble
-    const k = fort ? 1 : 0.65;
-    reel(c, t, parmi('sourd1', 'sourd2'), { gain: 0.95 * k, vitesse: 0.95 }); reel(c, t + 0.008, 'sourd3', { gain: 0.6 * k });
-    reel(c, t + 0.005, 'mat2', { gain: 0.45 * k, vitesse: 0.8 });
-    note(c, t, { freq: 80 * al(), vers: 34, gain: 0.25 * k, att: 0.002, dec: 0.18 });
-    if (bande) { reel(c, t + 0.02, parmi('bande2', 'bande4'), { gain: 0.95, vitesse: 0.85 }); reel(c, t + 0.035, parmi('baie1', 'baie2'), { gain: 0.5, vitesse: 0.75 }); }
+  echec(c, t, { poids = 700, bande = false } = {}) {   // le corps, l'épaulière ; un gros choc couche l'autre sur la glace ; dans la bande, elle tonne et la baie tremble
+    const k = Math.max(0.5, Math.min(1.15, poids / 750));
+    reel(c, t, 'corps', { gain: 0.95 * k }); reel(c, t + 0.006, 'sourd', { gain: 0.5 * k, vitesse: 0.95 });
+    if (k > 0.85) { reel(c, t + 0.03, 'fouet', { gain: 0.25, vitesse: 0.7 }); reel(c, t + 0.38, 'corps', { gain: 0.35, vitesse: 0.85 }); }
+    if (bande) { reel(c, t + 0.02, 'bande', { gain: 0.95 * k, vitesse: 0.85 }); reel(c, t + 0.035, 'baie', { gain: 0.5 * k, vitesse: 0.75 }); }
   },
   sifflet(c, t, { duree = 0.35, coups = 1 } = {}) {
     for (let k = 0; k < coups; k++) {
@@ -280,24 +281,43 @@ const COUPS = {
     }
   },
   sirene(c, t) { piece(c, 'sirene', t); },
-  miseEnJeu(c, t) {   // la rondelle sur la glace, puis les deux bâtons qui se croisent
-    reel(c, t, 'mat2', { gain: 0.5, vitesse: 0.9 });
-    reel(c, t + 0.06, 'bois2', { gain: 0.48, vitesse: 1.1 }); reel(c, t + 0.12, 'bois3', { gain: 0.45, vitesse: 1.15 });
+  // LA FIN D'UNE PÉRIODE : la corne de la table, plus haute, plus sèche que la sirène d'un but
+  corne(c, t) {
+    const g = enveloppe(c, t, 0.2, 0.02, 1.7), lp = filtre(c, 'lowpass', 2400), ws = doux(c, 3);
+    ws.connect(lp); lp.connect(g); g.connect(sortie(c));
+    for (const f of [440, 443, 587]) { const o = c.createOscillator(), a = c.createGain(); o.type = 'square'; o.frequency.value = f; a.gain.value = 0.2; o.connect(a); a.connect(ws); o.start(t); o.stop(t + 1.75); }
   },
-  poing(c, t) { reel(c, t, parmi('sourd1', 'sourd2'), { gain: 0.75, vitesse: 1.25 }); reel(c, t, 'mat2', { gain: 0.45, vitesse: 0.7 }); },
+  miseEnJeu(c, t) {   // la rondelle sur la glace, puis deux ou trois coups de bâtons qui se croisent
+    reel(c, t, 'mat', { gain: 0.5, vitesse: 0.9 });
+    const n = Math.random() < 0.5 ? 2 : 3;
+    for (let k = 0; k < n; k++) reel(c, t + 0.06 + k * 0.06 * al(0.3), 'lame', { gain: 0.48, vitesse: 1.12 });
+  },
+  poing(c, t) { reel(c, t, 'cuir', { gain: 0.8 }); reel(c, t, 'sourd', { gain: 0.3, vitesse: 1.25 }); },
+  feinte(c, t) { reel(c, t, 'lame', { gain: 0.22, vitesse: 1.3 }); reel(c, t + 0.09, 'lame', { gain: 0.26, vitesse: 1.2 }); },   // la rondelle d'un côté, de l'autre
+  elan(c, t) { reel(c, t, 'fouet', { gain: 0.3, vitesse: 0.8 }); },
+  plonge(c, t) { reel(c, t, 'corps', { gain: 0.45, vitesse: 1.1 }); reel(c, t + 0.05, 'neige', { gain: 0.5, vitesse: 1.2 }); },   // couché sur la glace, qui glisse
+  porte(c, t) { reel(c, t, 'porte', { gain: 0.3 }); },
+  // UN PARTISAN, seul dans les gradins : une cloche, un sifflet entre les doigts, ou quelques mains qui partent
+  partisan(c, t) {
+    const de = Math.random();
+    if (de < 0.35) for (const d of [0, 0.22, 0.44, 0.58, 0.72]) reel(c, t + d * al(0.03), 'cloche', { gain: 0.1 });
+    else if (de < 0.65) for (const d of Math.random() < 0.5 ? [0] : [0, 0.35]) { const f = 1900 * al(0.15); note(c, t + d, { freq: f, vers: f * 1.45, gain: 0.035, att: 0.03, dec: 0.28 }); }
+    else for (const d of [0, 0.36, 0.72, 0.9, 1.08]) claque(c, t + d, 0.25);
+  },
   // LE FREIN : les lames en travers qui raclent la glace (« chhhk ») — un souffle aigu qui part fort et s'éteint en un quart de
   // seconde, la neige qui gicle dessous, plus long et plus fort plus il allait vite ; tout au-dessus de 1 kHz, qu'un téléphone le rende.
   frein(c, t, { v = 6 } = {}) {
     const k = Math.min(1, 0.55 + v / 16);
     bruit(c, t, { gain: 0.62 * k * al(0.15), att: 0.008, dec: 0.18 + 0.1 * k, freq: 2600 * al(0.12), q: 1.6 });
     bruit(c, t + 0.03, { gain: 0.22 * k, att: 0.02, dec: 0.22 + 0.1 * k, freq: 1300 * al(0.1), q: 1.2 });
+    reel(c, t + 0.02, 'neige', { gain: 0.4 * k, vitesse: 1.25 });
     bruit(c, t, { gain: 0.12 * k, att: 0.005, dec: 0.12, type: 'highpass', freq: 5000 });
   },
   refus(c, t) {   // ton geste n'est pas permis à cet instant : un toc de bois mat, deux fois, court (jamais un bip d'interface)
-    for (const d of [0, 0.08]) coupReel(c, sortie(c), t + d, 'mat2', { gain: 0.4, vitesse: 0.85 });
+    for (const d of [0, 0.08]) note(c, t + d, { forme: 'triangle', freq: 260, vers: 190, gain: 0.45, att: 0.002, dec: 0.05, passeBas: 1200 }), bruit(c, t + d, { gain: 0.4, att: 0.001, dec: 0.025, freq: 650, q: 1.5 });
   },
   harpon(c, t, { discret = false } = {}) {   // discret : le petit harpon (`PETIT_HARPON`), le bâton qui frôle
-    reel(c, t, parmi('bois2', 'bois3'), { gain: discret ? 0.2 : 0.55, vitesse: 1.25 });
+    reel(c, t, 'lame', { gain: discret ? 0.2 : 0.55, vitesse: 1.25 });
   },
   ohhh(c, t, { double = false, grave = false } = {}) {
     if (grave) voix(c, t + 0.15, { de: [430, 800], a: [300, 620], att: 0.3, tenue: 0.3, rel: 1.5, gain: 0.75, vitesse: 0.85 });
@@ -305,7 +325,7 @@ const COUPS = {
   },
   huees(c, t) { voix(c, t, { de: [330, 700], a: [300, 640], att: 0.5, tenue: 2.4, rel: 1.3, gain: 0.8, vitesse: 0.72 }); },
   ovation(c, t, { fort = true } = {}) {
-    mains(c, t, fort ? 1 : 0.3);
+    if (fort) mains(c, t, 1); else eclatDeFoule(c, t, 'foule-partisans', { gain: 0.45, att: 0.15, tenue: 2.6, rel: 1.8 });   // les visiteurs : une poignée des leurs, seuls à crier
     if (fort) eclatDeFoule(c, t + 2.2, 'foule-mains', { gain: 0.45, att: 0.3, tenue: 1.6, rel: 2 });
   },
   // L'ORGUE DE L'ARÉNA (JP, 18 déc. 2026 : *comme NHL 94*) : deux airs écrits ici, aucun emprunté. `ouverture`, des accords
@@ -319,10 +339,11 @@ const COUPS = {
       accord(t0, 392, 0.9, 0.08);
     }
   },
-  clameur(c, t) { eclatDeFoule(c, t, 'foule-but', { gain: 0.85, att: 0.18, tenue: 3.6, rel: 3 }); },
+  montee(c, t) { eclatDeFoule(c, t, 'foule-montee', { gain: 0.38, att: 0.8, tenue: 2.6, rel: 2.5, vitesse: al(0.06) }); },
+  clameur(c, t) { eclatDeFoule(c, t, 'foule-but', { gain: 0.85, att: 0.18, tenue: 3.2 + Math.random() * 0.8, rel: 3, vitesse: al(0.06) }); },
 };
 /* La part de chaque coup qui part dans l'écho de l'aréna : ce qui se passe loin ou fort résonne ; le reste, 0,22. */
-const LOIN = { bande: 0.5, vitre: 0.5, poteau: 0.65, echec: 0.4, tir: 0.35, sifflet: 0.6, sirene: 0.7, orgue: 0.6, ohhh: 0.4, huees: 0.4, clameur: 0.4, ovation: 0.5, refus: 0 };
+const LOIN = { partisan: 1, corne: 0.7, filet: 0.15, porte: 0.4, montee: 0.5, bande: 0.5, vitre: 0.5, poteau: 0.65, echec: 0.4, tir: 0.35, sifflet: 0.6, sirene: 0.7, orgue: 0.6, ohhh: 0.4, huees: 0.4, clameur: 0.4, ovation: 0.5, refus: 0 };
 /** Un coup : `nom` de COUPS, `delai` secondes plus tard, avec ses options (`x` : où il arrive, de -1 à 1). Silence si coupé. */
 export function coupDeGlace(nom, delai = 0, opts = {}) {
   if (!sonsActifs() || !COUPS[nom]) return;

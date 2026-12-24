@@ -1920,11 +1920,11 @@ function sonner(v) {
   else if (v.type === 'bande') coupDeGlace('bande', 0, { v: v.v, x });
   else if (v.type === 'vitre') { coupDeGlace('vitre', 0, { x }); coupDeGlace('sifflet', 0.4); }
   else if (v.type === 'poteau') { coupDeGlace('poteau', 0, { x }); coupDeGlace('ohhh', 0, { double: true }); }
-  else if (v.type === 'arret') { coupDeGlace('arret', 0, { x }); if (v.gele) coupDeGlace('sifflet', 0.3); coupDeGlace('ohhh', 0, {}); }
-  else if (v.type === 'echec' && v.fort) {
+  else if (v.type === 'arret') { coupDeGlace('arret', 0, { x, mitaine: v.haut && v.cote > 0 }); if (v.gele) coupDeGlace('sifflet', 0.3); if (v.plongeon) coupDeGlace('plonge', 0.05, { x }); coupDeGlace('ohhh', 0, { double: !!v.plongeon }); }
+  else if (v.type === 'echec' && (v.fort || v.voulue)) {
     const s = etat.patineurs.find(p => p.id === v.sur);
     const bande = s && (Math.abs(s.x) > L / 2 - 1.6 || Math.abs(s.y) > W / 2 - 1.6);
-    coupDeGlace('echec', 0, { fort: true, bande, x }); fouleReagit('echec');
+    coupDeGlace('echec', 0, { poids: v.fort ? Math.max(700, v.poids) : v.poids, bande, x }); if (v.fort) fouleReagit('echec');
   }
   else if (v.type === 'gel' || v.type === 'degagement') coupDeGlace('sifflet');
   else if (v.type === 'horsjeu') coupDeGlace('sifflet', 0, { coups: 2 });
@@ -1933,18 +1933,21 @@ function sonner(v) {
   else if (v.type === 'tirpunition' || v.type === 'fusillade') coupDeGlace('sifflet', 0, { duree: 0.9 });
   else if (v.type === 'but') {
     const chezEux = M && v.equipe === locaux;   // le but des locaux : la clameur, l'orgue ; celui des visiteurs : le gémissement
-    coupDeGlace('sirene', 0.4);
+    coupDeGlace('filet', 0, { x }); coupDeGlace('sirene', 0.4);
     if (chezEux || !M) { coupDeGlace('clameur', 0.2); fouleReagit('butLocaux'); } else { coupDeGlace('ohhh', 0, { grave: true }); fouleReagit('butVisiteurs'); }
     if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: chezEux });   // LA CÉLÉBRATION : la foule tape des mains
     if (chezEux && !M.ronde) coupDeGlace('orgue', 3, { air: 'but' });   // l'orgue, la sirène éteinte
   }
-  else if (v.type === 'periode') { coupDeGlace('sifflet', 0, { duree: 1.2 }); coupDeGlace('orgue', 1.6); }
+  else if (v.type === 'periode') { coupDeGlace('corne'); coupDeGlace('orgue', 2); }
   else if (v.type === 'fin') coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 });
   else if (v.type === 'mej') coupDeGlace('miseEnJeu');
   else if (v.type === 'harpon' && v.main) coupDeGlace('harpon', 0, { discret: true, x });   // le petit harpon : discret, réussi ou non
   else if (v.type === 'harpon' || (v.type === 'leve' && v.ok)) coupDeGlace('harpon', 0, { x });
   else if (v.type === 'gants') { coupDeGlace('sifflet', 0, { duree: 0.6, coups: 2 }); coupDeGlace('clameur', 0.2); fouleReagit('bagarre'); }
   else if (v.type === 'coup') coupDeGlace('poing', 0, { x });
+  else if (v.type === 'feinte' || v.type === 'elan' || v.type === 'plonge') coupDeGlace(v.type, 0, { x });
+  else if (v.type === 'volee' || v.type === 'liberation') coupDeGlace('porte');
+  else if (v.type === 'sautille') coupDeGlace('reception', 0, { x });
   else if (v.type === 'deviation') coupDeGlace('passe', 0, { x });
   else if (v.type === 'bloc') coupDeGlace('arret', 0, { x });
 }

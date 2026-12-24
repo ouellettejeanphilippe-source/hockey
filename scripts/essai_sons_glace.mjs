@@ -22,7 +22,7 @@ const BASE = process.argv[2] || 'http://localhost:8000';
 // sifflet y fait −16, le poteau −9, la bande −17) et au moins `PART` de son énergie — sinon c'est un coup de graves qu'un
 // téléphone ne rend pas. Mesuré le 19 déc. 2026 avant la retouche : la mise en échec 1 à 2 % (la douce −33 dB), la réception
 // d'une passe −40 dB, le coup de poing 7 %, le refus −33 dB.
-const COUPS = [['tir', { v: 30 }], ['tir', { v: 15 }], ['passe', {}], ['reception', {}], ['arret', {}], ['bande', { v: 10 }], ['echec', { fort: true }], ['echec', { fort: false }], ['echec', { fort: true, bande: true }], ['poteau', {}], ['sifflet', {}], ['harpon', {}], ['miseEnJeu', {}], ['refus', {}], ['poing', {}], ['frein', { v: 8 }], ['frein', { v: 4 }]];
+const COUPS = [['tir', { v: 30 }], ['tir', { v: 15 }], ['passe', {}], ['reception', {}], ['arret', {}], ['arret', { mitaine: true }], ['filet', {}], ['corne', {}], ['plonge', {}], ['bande', { v: 10 }], ['echec', { poids: 900 }], ['echec', { poids: 350 }], ['echec', { poids: 900, bande: true }], ['poteau', {}], ['sifflet', {}], ['harpon', {}], ['miseEnJeu', {}], ['refus', {}], ['poing', {}], ['frein', { v: 8 }], ['frein', { v: 4 }]];
 const PLANCHER = -26, PART = 0.15, FENETRE = 1.5;
 
 const b = await chromium.launch();

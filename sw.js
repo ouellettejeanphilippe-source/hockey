@@ -53,8 +53,8 @@ const FICHIERS = [
   // 1.0 (J3-6) : js/game.js découpé ; ces modules sont importés par lui (ou chargés à la demande).
   'js/run.js', 'js/run-jeu.js', 'js/arret.js', 'js/carte-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
   'js/physique.js', 'js/sur-glace.js', 'js/arena-art.js', 'js/arena-props.js', 'js/glace-camera.js', 'js/glace-foule.js', 'js/glace-pantin.js', 'js/glace-maniement.js', 'js/glace-gestes.js', 'js/glace-doigt.js', 'js/glace-tele.js', 'js/glace-encadres.js', 'js/glace-lisse.js', 'js/glace-rondelle.js', 'js/glace-ia.js', 'js/glace-lecons.js', 'js/glace-boutons.js', 'js/formation.js', 'js/cotes-sur-100.js',
-  // Les sons de Sur glace (js/sons-banque.js) : de vrais enregistrements CC0, 630 Ko.
-  'sons/coups.mp3', 'sons/foule-murmure.mp3', 'sons/foule-clameur.mp3', 'sons/foule-but.mp3', 'sons/foule-mains.mp3',
+  // Les sons de Sur glace (js/sons-banque.js) : de vrais enregistrements CC0, 1,1 Mo.
+  'sons/coups.mp3', 'sons/foule-murmure.mp3', 'sons/foule-clameur.mp3', 'sons/foule-but.mp3', 'sons/foule-mains.mp3', 'sons/foule-montee.mp3', 'sons/foule-partisans.mp3',
   // Le match à cartes, un essai du menu, chargé au clic.
   'js/combat.js', 'js/match-cartes.js', 'js/collection.js', 'js/geographie.js', 'js/origines.js',
   'data/trophees.js', 'data/reputations.js', 'data/index.json', 'data/seed.json', 'data/glace-lisse.bin', 'data/portraits.json', 'data/actions.json', 'data/recrues.json', 'data/origines.json', 'data/cartes-absorbees.json', 'data/coachs.json',
