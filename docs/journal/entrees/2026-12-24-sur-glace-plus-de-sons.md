@@ -9,3 +9,5 @@ JP : « Tu peux sûrement faire plus de sons, plus variées et de qualité ».
 - 1,1 Mo de sons en tout, tous CC0 (`sons/SOURCES.txt`).
 - Vérifié : `essai_sons_glace` (21 verts), un match au navigateur, aucune erreur. Reste : l'oreille de JP au téléphone.
 - Le juge `essai_glace_doigt` attendait la rondelle 33 s au plus ; au CI, l'autre club l'a gardée plus longtemps et deux essais n'ont pas eu lieu. Il attend jusqu'à 240 tours ; aucune borne changée.
+
+**L’essai du doigt, au CI.** `essai_glace_doigt` rougissait une fois sur deux sur la feinte à une main : la rondelle, lue sur ta lame, était perdue avant que le doigt glisse. Cet essai-là se refait maintenant et s’imprime à part ; une feinte lue comme une passe vibre et reste un raté. Aucune borne ne bouge.
