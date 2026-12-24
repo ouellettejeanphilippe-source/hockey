@@ -188,11 +188,12 @@ let voirPlacement = false;
  * fichier manque (pas encore arrivé, hors ligne la première fois) : on reste en pixels, et le réglage le dit.
  */
 let lisse = null, lisseRate = false;
+const moduleLisse = () => import('./glace-lisse.js');
 async function chargerLeDessin() {
   lisse = null; lisseRate = false;
   if (!choix.lisse) return;
   let p = null;
-  try { p = await (await import('./glace-lisse.js')).ouvrirLeDessin(BATON.charge); } catch { lisseRate = true; }
+  try { p = await (await moduleLisse()).ouvrirLeDessin(BATON.charge); } catch { lisseRate = true; }
   if (p && choix.lisse) { p.habiller(couleurs); lisse = p; }
 }
 let arbitreVisuel = null, arbitreReprise = null, bancsReprise = null, casquettes = null; // uniquement le rendu, jamais les corps de la simulation
@@ -250,7 +251,7 @@ export function ouvrirSurGlace(ctx) {
   document.body.classList.add('sur-glace');
   el.addEventListener('keydown', surToucheDuMenu);
   choix = choixDeLAffiche(lire(), ctx.saisons, unMatchGarde());
-  if (choix.lisse) import('./glace-lisse.js').then(m => m.chargerLesPlanches()).catch(() => { /* `chargerLeDessin` le redemandera au match */ });
+  if (choix.lisse) moduleLisse().then(m => m.chargerLesPlanches()).catch(() => { /* `chargerLeDessin` le redemandera au match */ });
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
   // Sans réseau, une saison qui ne vient pas (la revue du 21 déc. 2026 : l'écran restait noir) : Sur glace se retire sans
   // rien rappeler, et l'échec remonte à `ouvrirLeMode` (js/game.js), qui dit le réseau et offre « Réessayer » et « Menu ».
