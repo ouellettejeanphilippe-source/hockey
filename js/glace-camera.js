@@ -53,6 +53,10 @@ export const leve = (G, l) => Math.max(0, Math.min(1, (l + G.demiGlace - 1) / 5)
 /* Les pouces : au téléphone debout, le losange et le bâton cachent les 150 px du bas ; couché, ils tiennent les côtés. */
 const SOUS_LE_POUCE = 150;
 export const pouces = v => (v.tactile && v.h > v.w ? SOUS_LE_POUCE : 0);
+/* LE TABLEAU NE CACHE PLUS LE FILET (JP, 24 déc. 2026 : *pas cacher le haut*) : debout, `v.haut` px sont pris en haut de l'écran par le
+   pointage ; au bout de la patinoire, la bande du fond s'arrête dessous. Les gradins, eux, passent derrière. */
+const hautDe = (G, v, k) => (G.axe === 'debout' && v.h > v.w ? (v.haut || 0) / k : 0);
+const plusHaut = (G, v, k) => Math.max(G.pMax, G.demiGlace * G.cos + HAUT.bande * G.sin + hautDe(G, v, k));
 
 /* La caméra que l'écran montre : La télé seulement sur un écran couché, sinon La 94. */
 export const cameraPour = (nom, v) => (CAMERAS[nom] && (!CAMERAS[nom].couche || v.w > v.h) ? nom : CAMERA_DEFAUT);
@@ -76,25 +80,25 @@ function cibles(G, etat, toi, deux) {
   };
 }
 /* La mise en jeu : garder [bas, haut] (en long projeté) à l'écran, au plus près de `c` ; trop court pour les deux, le milieu. */
-function mej(G, etat, c, voit) {
+function mej(G, etat, c, voit, pris = 0) {
   if (!etat.mej) return c;
   const Q = etat.mej.point, ls = [enLong(G, Q.x, Q.y), ...etat.patineurs.filter(s => s.surGlace).map(s => enLong(G, s.x, s.y))];
   const r = POINT.r * (G.axe === 'debout' ? 1 : 0);
-  const bas = (Math.min(...ls) - r) * G.cos - MEJ_MARGE, haut = (Math.max(...ls) + r) * G.cos + MEJ_MARGE + HAUT.vitre * G.sin;
+  const bas = (Math.min(...ls) - r) * G.cos - MEJ_MARGE, haut = (Math.max(...ls) + r) * G.cos + MEJ_MARGE + HAUT.vitre * G.sin + pris;
   const b = haut - voit / 2, h = bas + voit / 2;
   return b <= h ? clamp(c, b, h) : (bas + haut) / 2;
 }
 /* Les bornes : en long, jamais au-delà du bout des gradins (au doigt debout, le bout de près monte au-dessus des pouces) ;
    en travers, jusqu'à `bout` m de l'axe. */
 function borner(c, G, v, voit, bout) {
-  const pouce = pouces(v) / c.k;
-  c.x = voit >= G.pMax - G.pMin + pouce ? (G.pMax + G.pMin) / 2 : clamp(c.x, G.pMin - pouce + voit / 2, G.pMax - voit / 2);
+  const pouce = pouces(v) / c.k, haut = plusHaut(G, v, c.k);
+  c.x = voit >= haut - G.pMin + pouce ? (haut + G.pMin) / 2 : clamp(c.x, G.pMin - pouce + voit / 2, haut - voit / 2);
   const demi = v.w / (2 * c.k);
   c.y = demi >= bout ? 0 : clamp(c.y, -bout + demi, bout - demi);
 }
 function fenetre(c, G, v, P) {
   const voit = v.h / c.k, dx = Math.max(0, voit / 2 - BORD), dy = Math.max(0, v.w / (2 * c.k) - BORD);
-  c.x = clamp(c.x, P.l * G.cos - dx, P.l * G.cos + dx); c.y = clamp(c.y, P.a - dy, P.a + dy);
+  c.x = clamp(c.x, P.l * G.cos - dx + Math.min(dx, hautDe(G, v, c.k)), P.l * G.cos + dx); c.y = clamp(c.y, P.a - dy, P.a + dy);
 }
 
 /* ---------- La large : la caméra d'avant le 20 déc. 2026, telle quelle ---------- */
@@ -120,7 +124,7 @@ function large(c, G, etat, v, dt, { toi, deux, entiere }) {
   const fv = 1 - Math.exp(-dt / LARGE.devanceT);
   c.vx += (R.vl - c.vx) * fv; c.vy += (R.va - c.vy) * fv;
   const d = w => clamp(w * LARGE.devanceV, -LARGE.devance, LARGE.devance);
-  c.x += (mej(G, etat, (R.l + d(c.vx)) * cos, voit) - c.x) * f;
+  c.x += (mej(G, etat, (R.l + d(c.vx)) * cos, voit, hautDe(G, v, c.k)) - c.x) * f;
   c.y += ((v.w / c.k >= W + 0.6 ? 0 : R.a + d(c.vy)) - c.y) * f;
   if (!T.deux) fenetre(c, G, v, T.P);
   borner(c, G, v, voit, W / 2 + LARGE.marge / 2);
@@ -155,15 +159,15 @@ function regard(c, G, etat, dt, T) {
   return { l: T.P.l, a: T.P.a, avance, travers: clamp((debout ? c.vy : c.vx) * REGARD.travers, -2, 2) };
 }
 // TON JOUEUR RESTE À L'ÉCRAN (24 déc. 2026) : sans la rondelle, il passait sous le tableau ou sortait par le haut. La cible se
-// décale pour le garder sous le tableau (`TABLEAU` px) et à `PIED` m du bas ; la rondelle, elle, passe toujours devant (`fenetre`).
+// décale pour le garder sous le tableau (`v.haut` px, `TABLEAU` au moins) et à `PIED` m du bas ; la rondelle, elle, passe toujours devant (`fenetre`).
 const TABLEAU = 96, PIED = 2.5;
 function c94(c, G, etat, v, dt, { toi, deux, zoom = 1 }) {
   c.k = v.h / (C94.part * L * G.cos * zoom);
   const T = cibles(G, etat, null, deux), R = regard(c, G, etat, dt, T), voit = v.h / c.k, demi = v.w / (2 * c.k);
   const bout = W / 2 + LARGE.marge / 2;
   let cl = T.deux ? T.deux.l * G.cos : (R.l + R.avance) * G.cos; const ca = T.deux ? T.deux.a : R.a + R.travers;
-  if (toi && !T.deux) { const l = enLong(G, toi.x, toi.y) * G.cos; cl = clamp(cl, l + 1.9 * G.sin - voit / 2 + TABLEAU / c.k, l + voit / 2 - PIED - pouces(v) / (2 * c.k)); }
-  [c.x, c.vp] = pas(c.x, c.vp, mej(G, etat, cl, voit), C94.ressort, dt);
+  if (toi && !T.deux) { const l = enLong(G, toi.x, toi.y) * G.cos; cl = clamp(cl, l + 1.9 * G.sin - voit / 2 + Math.max(TABLEAU, v.haut || 0) / c.k, l + voit / 2 - PIED - pouces(v) / (2 * c.k)); }
+  [c.x, c.vp] = pas(c.x, c.vp, mej(G, etat, cl, voit, hautDe(G, v, c.k)), C94.ressort, dt);
   [c.y, c.vq] = pas(c.y, c.vq, demi >= bout ? 0 : ca, C94.ressort * C94.travers, dt);
   if (!T.deux) fenetre(c, G, v, T.P);
   borner(c, G, v, voit, bout);

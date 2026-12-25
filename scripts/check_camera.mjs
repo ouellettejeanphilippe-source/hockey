@@ -107,6 +107,19 @@ for (const [cle, r] of Object.entries(R)) {
   if (sens === '1') informer(`${vn}, ${CAMERAS[nom].nom}`, `un joueur ${Math.round(1.8 * r.k)} px ; ${f1(r.champ.long)} m de long, ${f1(r.champ.large)} m de large ; défile à ${f2(defile)} écran/s ; ${f1(centile(r.devant, 0.5))} m devant le porteur ; à-coups ${f1(centile(r.acc, 0.99))}`);
   exiger(`${vn}, ${CAMERAS[nom].nom}${sens === '1' ? '' : ', vers le haut'} : la rondelle ne sort jamais de l'écran`, r.hors === 0, `${r.hors} images sur ${r.jeu}`);
 }
+/* Le tableau ne cache plus le bout de la glace (JP, 24 déc. 2026 : *pas cacher le haut*) : debout, la rondelle au filet du haut, la bande du
+   fond et le filet sont à l'écran sous le tableau, dans les deux sens. */
+for (const nom of Object.keys(CAMERAS)) for (const sens of [1, -1]) {
+  const v = { ...VUES['téléphone debout'], haut: 118 };
+  if (cameraPour(nom, v) !== nom) continue;
+  const G = geometrie(CAMERAS[nom].axe, sens), c = { k: 20, x: 0, y: 0, vx: 0, vy: 0, vp: 0, vq: 0 };
+  const e = nouveauMatch({ graine: 'haut', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  e.mej = null; e.arret = null; Object.assign(e.rondelle, { x: sens * (L / 2 - 1.5), y: 0, vx: 0, vy: 0, porteur: null });
+  poser(c, G, e);
+  for (let i = 0; i < 600; i++) cadrer(c, G, e, v, DT, nom, { toi: e.patineurs[0], zoom: zoomPour(v) });
+  const fond = v.h / 2 - (L / 2 * G.cos - c.x) * c.k;
+  exiger(`${CAMERAS[nom].nom}${sens > 0 ? '' : ', vers le haut'} : le bout de la glace reste sous le tableau`, fond >= v.haut - 1 && fond < v.haut + 0.2 * v.h, `la bande du fond à ${Math.round(fond)} px, le tableau à ${v.haut}`);
+}
 const R94 = s => R[`${s}|94|1`], RL = s => R[`${s}|large|1`];
 borne('au téléphone couché, La 94 : m devant le porteur, médiane (La large : 7,1 le 19 déc.)', centile(R94('téléphone couché').devant, 0.5), 12, 40);
 // JP, 20 déc. 2026, après avoir joué : *caméra moins proche NHL 94* — des joueurs de 44 à 48 px (53 avant, La large 36), et au
