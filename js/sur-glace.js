@@ -1978,24 +1978,31 @@ function remettreLesPas() {
 /*
  * LES SONS DU MATCH (js/sons-glace.js) : chaque événement du moteur a son coup, la foule réagit, l'arbitre siffle.
  */
+/* LA FIÈVRE de la foule, 0 à 0,25 : chaque bon jeu des locaux l'ajoute, elle retombe de moitié en six secondes. */
+let fievre = 0;
+const chauffer = q => { fievre = Math.min(0.25, fievre + q); };
 function sonner(v) {
   const M = etat.match, { x: ex } = ecran(etat.rondelle.x, etat.rondelle.y), x = ex / taille.w * 2 - 1;   // où est la rondelle à l'écran : le coup vient de là
-  if (v.type === 'tir') { coupDeGlace('tir', 0, { v: v.v, x }); fouleReagit('tir'); }
+  if (v.type === 'tir') { coupDeGlace('tir', 0, { v: v.v, x }); fouleReagit('tir'); if (equipeDe(v.qui) === locaux) chauffer(0.03); }
   else if (v.type === 'passe' || v.type === 'jeuDuGardien') coupDeGlace('passe', 0, { x });
   else if (v.type === 'prise' && v.passe) coupDeGlace('reception', 0, { x });
   else if (v.type === 'bande') coupDeGlace('bande', 0, { v: v.v, x });
   else if (v.type === 'vitre') { coupDeGlace('vitre', 0, { x }); coupDeGlace('sifflet', 0.4); }
   else if (v.type === 'poteau') { coupDeGlace('poteau', 0, { x }); coupDeGlace('ohhh', 0, { double: true }); }
-  else if (v.type === 'arret') { coupDeGlace('arret', 0, { x, mitaine: v.haut && v.cote > 0 }); if (v.gele) coupDeGlace('sifflet', 0.3); if (v.plongeon) coupDeGlace('plonge', 0.05, { x }); coupDeGlace('ohhh', 0, { double: !!v.plongeon }); }
+  else if (v.type === 'arret') { coupDeGlace('arret', 0, { x, mitaine: v.haut && v.cote > 0 }); if (v.gele) coupDeGlace('sifflet', 0.3); if (v.plongeon) coupDeGlace('plonge', 0.05, { x });
+    // ton gardien l'a volé : l'aréna se lève ; le leur : le « ohhh »
+    if (M && v.equipe === locaux) { if (v.plongeon) { coupDeGlace('bravo'); chauffer(0.1); } } else coupDeGlace('ohhh', 0, { double: !!v.plongeon });
+  }
   else if (v.type === 'echec' && (v.fort || v.voulue)) {
     const s = etat.patineurs.find(p => p.id === v.sur);
     const bande = s && (Math.abs(s.x) > L / 2 - 1.6 || Math.abs(s.y) > W / 2 - 1.6);
     coupDeGlace('echec', 0, { poids: v.fort ? Math.max(700, v.poids) : v.poids, bande, x }); if (v.fort) fouleReagit('echec');
+    if (M && v.fort && equipeDe(v.qui) === locaux) { coupDeGlace('bravo', 0.1, { force: 0.8 }); chauffer(0.1); }
   }
   else if (v.type === 'gel' || v.type === 'degagement') coupDeGlace('sifflet');
   else if (v.type === 'horsjeu') coupDeGlace('sifflet', 0, { coups: 2 });
   else if (v.type === 'butRefuse') { coupDeGlace('sifflet', 0, { coups: 2 }); coupDeGlace('ohhh', 0.3, { grave: true }); coupDeGlace('huees', 0.8); }
-  else if (v.type === 'punition' && !v.attente) { coupDeGlace('sifflet', 0, { duree: 0.9 }); coupDeGlace('huees', 0.6); fouleReagit('punition'); if (M && v.equipe !== locaux) coupDeGlace('orgue', 1.4, { moment: 'punition' }); }
+  else if (v.type === 'punition' && !v.attente) { coupDeGlace('sifflet', 0, { duree: 0.9 }); fouleReagit('punition'); if (M && v.equipe !== locaux) { coupDeGlace('bravo', 0.5); coupDeGlace('orgue', 1.4, { moment: 'punition' }); } else coupDeGlace('huees', 0.6); }
   else if (v.type === 'tirpunition' || v.type === 'fusillade') coupDeGlace('sifflet', 0, { duree: 0.9 });
   else if (v.type === 'but') {
     const chezEux = M && v.equipe === locaux;   // le but des locaux : la clameur, l'orgue ; celui des visiteurs : le gémissement
@@ -2012,7 +2019,7 @@ function sonner(v) {
   else if (v.type === 'gants') { coupDeGlace('sifflet', 0, { duree: 0.6, coups: 2 }); coupDeGlace('clameur', 0.2); fouleReagit('bagarre'); }
   else if (v.type === 'coup') coupDeGlace('poing', 0, { x });
   else if (v.type === 'feinte' || v.type === 'elan' || v.type === 'plonge') coupDeGlace(v.type, 0, { x });
-  else if (v.type === 'volee' || v.type === 'liberation') coupDeGlace('porte');
+  else if (v.type === 'volee' || v.type === 'liberation') { coupDeGlace('porte'); if (M && v.type === 'liberation' && v.equipe === locaux) { coupDeGlace('bravo', 0.1, { force: 0.6 }); chauffer(0.1); } }
   else if (v.type === 'sautille') coupDeGlace('reception', 0, { x });
   else if (v.type === 'deviation') coupDeGlace('passe', 0, { x });
   else if (v.type === 'bloc') coupDeGlace('arret', 0, { x });
@@ -2027,7 +2034,14 @@ function ambiance(dt) {
   if (M) {
     if (M.periode >= 3 || M.prolongation) base += 0.08;
     if (Math.abs(M.pointage.A - M.pointage.B) <= 1) base += 0.05;
-    if (etat.rondelle.x * etat.equipes[locaux].attaque > BLEUE) base += 0.15;
+    if (M.periode >= 3 && M.reste < 60 && Math.abs(M.pointage.A - M.pointage.B) <= 1) base += 0.12;   // la dernière minute d'un match serré : debout
+    // LE DANGER (JP, 24 déc. 2026 : *foule plus excitante*) : les locaux en zone, plus fort près du filet, une échappée bien plus ;
+    // l'échappée des visiteurs, l'aréna retient son souffle
+    const R = etat.rondelle, a = etat.equipes[locaux].attaque, p = R.porteur ? etat.patineurs.find(q => q.id === R.porteur) : null;
+    if (R.x * a > BLEUE) base += 0.12 + (p && p.equipe !== locaux ? 0 : 0.24 * Math.max(0, 1 - Math.hypot(LIGNE_BUT - R.x * a, R.y) / (LIGNE_BUT - BLEUE)));
+    if (p && etat.enJeu && enEchappee(etat, p)) base = p.equipe === locaux ? Math.max(base, 0.62) : 0.1;
+    fievre *= 0.5 ** (dt / 6);
+    base = Math.min(0.7, base + fievre);
   }
   ambianceFoule(base, dt);
 }

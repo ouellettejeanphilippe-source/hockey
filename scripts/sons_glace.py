@@ -81,7 +81,8 @@ def norm(a,r=.12):
     a=a-a.mean(0); a=a*r/np.sqrt(np.mean(a**2)); return np.tanh(a*1.0/.9)*.9
 stade=lire(trouver('328623_5649321-hq.mp3'),2)
 ecrire('foule-clameur',norm(boucle(stade[int(52.6*SR):int(68.6*SR)])),2,'96k')
-ecrire('foule-but',norm(stade[int(40*SR):int(47.1*SR)]),2,'96k')
+# trois clameurs bout à bout, 7 s chacune (`CLAMEURS`, js/sons-banque.js) : la même ne revient pas d'un but à l'autre
+ecrire('foule-but',np.concatenate([norm(stade[int(d*SR):int((d+7)*SR)]) for d in (40,12.5,2.8)]),2,'96k')
 ecrire('foule-montee',norm(stade[int(28.8*SR):int(36*SR)]),2,'96k')
 t=lire(trouver('464364_9739291-hq.mp3'),2); ecrire('foule-partisans',norm(t[int(66.3*SR):int(71.2*SR)]),2,'80k')
 m=lire(trouver('crowd_shouting_0.ogg'),2); ecrire('foule-murmure',norm(boucle(m[int(1*SR):int(20*SR)])),2,'80k')

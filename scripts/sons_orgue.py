@@ -135,10 +135,19 @@ def cabine(b):
 
 # LA FANFARE DE CUIVRES (JP, 24 déc. 2026 : « Brass bonanza est mon pref »). Brass Bonanza a un auteur : celle-ci est écrite pour
 # le jeu, dans l'esprit des cuivres de télé des années 70 ; ni sa mélodie, ni ses accords.
-FANFARE = (140, 'Bb4:.5 Bb4:.5 r:.5 F5:1 D5:.5 F5:1 G5:.5 F5:.5 r:.5 D5:1.5 r:1 Eb5:.5 Eb5:.5 r:.5 G5:1 Eb5:.5 C5:1 F5:1 F5:.5 G5:.5 A5:1 r:1 '
-                'Bb4:.5 Bb4:.5 r:.5 F5:1 D5:.5 F5:1 G5:.5 A5:.5 Bb5:2 r:1 F5:.5 D5:.5 C5:.5 Eb5:.5 D5:.5 C5:.5 A4:.5 C5:.5 Bb4:.5 r:.5 F5:.5 r:.5 Bb5:2',
-           'Bb:4 Gm:4 Cm:4 F7:4 Bb:4 Eb:4 F7:4 Bb:4')
-
+# JP, le même soir : « Plus proche de bonanza ». Ce qu'on en prend, c'est la manière : vite, les trompettes hautes en notes
+# répétées, les trombones qui répondent dans leurs silences, la caisse qui pousse, et tout qui monte d'un ton à mi-chemin.
+FANFARE = {
+    'tempo': 156,
+    'trompettes': 'F5:.33 F5:.33 F5:.34 Bb5:1 r:.5 F5:.5 Bb5:.5 C6:.5 '
+                  'D6:1 r:.5 Bb5:.5 C6:.5 Bb5:.5 G5:.5 F5:.5 G5:.5 r:.5 G5:.5 Bb5:.5 F5:1.5 r:.5 '
+                  'Eb5:.5 G5:.5 r:.5 Bb5:1 A5:.5 G5:1 F5:.5 F5:.5 r:.5 A5:.5 C6:1.5 r:.5 '
+                  'E6:1 r:.5 C6:.5 D6:.5 C6:.5 A5:.5 G5:.5 A5:.5 r:.5 A5:.5 C6:.5 G5:1.5 r:.5 '
+                  'F5:.5 A5:.5 C6:.5 D6:1 C6:.5 B5:1 C6:.33 C6:.33 C6:.34 E6:.5 r:.5 C6:2',
+    'trombones': 'r:4 r:1 F4:.5 D4:.5 r:2 r:.5 G4:.5 r:2 D4:.5 F4:.5 r:4 r:3 F4:.5 F4:.5 r:1 G4:.5 E4:.5 r:2 r:.5 A4:.5 r:2 E4:.5 G4:.5 r:8',
+    'accords': 'Bb:4 Bb:4 Gm:2 Bb:2 Eb:4 F7:4 C:4 Am:2 C:2 F:2 G7:2 C:4',
+    'relances': (2, 18, 30),   # la caisse roule sur ces deux temps
+}
 
 def cuivre(b, t, midi, duree, gain, eclat, joueurs=3):
     """Un pupitre de cuivres : le son s'ouvre à l'attaque et brille avec le souffle ; trois musiciens, jamais tout à fait justes."""
@@ -171,38 +180,43 @@ def batterie(b, t, quoi, gain):
 
 
 def fanfare():
-    tempo, droite, gauche = FANFARE
-    k = 60 / tempo
-    accords = [(t, d, *accord(n)) for t, n, d in suite(gauche)]
+    k = 60 / FANFARE['tempo']
+    accords = [(t, d, *accord(n)) for t, n, d in suite(FANFARE['accords'])]
     fin = sum(d for _, d, *_ in accords)
     b = np.zeros(int((fin * k + 1) * SR))
-    for t, n, d in suite(droite):
+    for t, n, d in suite(FANFARE['trompettes']):
         if n == 'r':
             continue
-        m, tenue = hauteur(n), d * k * (.6 if d <= .5 else .9)
+        m, tenue = hauteur(n), d * k * (.62 if d <= .5 else .9)
         trois = next(a[3] for a in reversed(accords) if a[0] <= t + 1e-6)
         dessous = sorted((v + 12 * o for v in trois for o in range(0, 3) if v + 12 * o < m - 2), reverse=True)[:2]
-        cuivre(b, t * k, m, tenue, .5, 3600)                       # les trompettes, à trois voix
+        cuivre(b, t * k, m, tenue, .5, 4800)                       # les trompettes, à trois voix
         for v in dessous:
-            cuivre(b, t * k, v, tenue, .27, 2800, 2)
-        cuivre(b, t * k, m - 12, tenue, .26, 1500, 2)              # les trombones, une octave dessous
+            cuivre(b, t * k, v, tenue, .28, 3600, 2)
+        if d >= 1:
+            cuivre(b, t * k, m - 12, tenue, .24, 1800, 2)          # les notes tenues, doublées à l'octave
+    for t, n, d in suite(FANFARE['trombones']):                    # la réponse, en octaves
+        if n != 'r':
+            for bas in (0, 12):
+                cuivre(b, t * k, hauteur(n) - bas, d * k * .75, .5, 1900)
     for t, d, basse, trois in accords:
         for u in range(int(d)):
             if t + u >= fin - 2:
                 break
             cuivre(b, (t + u) * k, basse - (0 if u % 2 == 0 else 5), .42 * k, .5, 700, 1)
-            batterie(b, (t + u) * k, 'grosse' if u % 2 == 0 else 'claire', .8 if u % 2 == 0 else .5)
-            for w in (0, .5):
-                batterie(b, (t + u + w) * k, 'cymbale', .16)
+            batterie(b, (t + u) * k, 'grosse' if u % 2 == 0 else 'claire', .8 if u % 2 == 0 else .55)
+            for w in (0, .5, .75):
+                batterie(b, (t + u + w) * k, 'cymbale', .2 if w == .5 else .13)
             for v in trois:                                        # les cors, à contretemps
-                cuivre(b, (t + u + .5) * k, v, .22 * k, .13, 1300, 1)
-        batterie(b, t * k, 'eclat', .22)
-    for w in (0, .25, .5, .75):                                    # la relance de caisse avant la reprise
-        batterie(b, (15 + w) * k, 'claire', .3 + .3 * w)
-    for quoi in ('grosse', 'eclat'):
-        batterie(b, (fin - 2) * k, quoi, .7)
+                cuivre(b, (t + u + .5) * k, v, .2 * k, .13, 1500, 1)
+        batterie(b, t * k, 'eclat', .24)
+    for depart in FANFARE['relances']:
+        for w in range(8):
+            batterie(b, (depart + w / 4) * k, 'claire', .16 + .05 * w)
+    for quoi in ('grosse', 'claire', 'eclat'):
+        batterie(b, (fin - 2) * k, quoi, .8)
     s = .8 * b + .25 * np.interp(np.arange(len(b)) - .011 * SR, np.arange(len(b)), b)
-    return np.tanh(1.3 * s / np.abs(s).max()) / 1.3
+    return np.tanh(1.5 * s / np.abs(s).max()) / 1.5
 
 
 rng = np.random.default_rng(82)

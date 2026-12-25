@@ -22,6 +22,9 @@ const PRISES = {
   porte: [[33.117, 0.3], [33.537, 0.3], [33.957, 0.3]],
   cloche: [[34.377, 0.4], [34.897, 0.242]],
 };
+/* Les clameurs de `foule-but.mp3`, 7 s chacune : où commence chacune, s. */
+const CLAMEURS = [0, 7, 14];
+let clameur = 0;
 const FICHIERS = ['coups', 'foule-murmure', 'foule-clameur', 'foule-but', 'foule-mains', 'foule-montee', 'foule-partisans', 'orgue'];
 const tampons = new Map();
 let demande = null;
@@ -51,6 +54,8 @@ export function coupReel(c, ou, t, nom, { gain = 1, vitesse = 1, passeBas = null
   g.connect(ou);
   s.start(t, ...prise);
 }
+/** Où commence la prochaine clameur, jamais celle d'avant. */
+export const prochaineClameur = () => CLAMEURS[clameur = (clameur + 1 + Math.floor(Math.random() * (CLAMEURS.length - 1))) % CLAMEURS.length];
 /** Une foule (ou l'orgue, `debut` à son air), à un endroit au hasard si elle tourne en boucle ; `null` tant qu'elle n'est pas décodée. */
 export function fouleReelle(c, nom, t, { boucle = true, vitesse = 1, debut = null } = {}) {
   const b = tampons.get(nom);

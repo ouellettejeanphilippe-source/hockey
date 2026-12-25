@@ -1,4 +1,4 @@
-# Sur glace : attaquer en nombre (24 déc. 2026, 4.386.0)
+# Sur glace : attaquer en nombre (24 déc. 2026, 4.388.0)
 
 JP, au téléphone : *les occasions de bon jeux sont quand même rares*, *ya pas de foncer au filet*, *les rebonds sont pas pris*, *les déf souvent loins*, *changements mal timés*, *rond sous le joueur couleur de son équipe, rondelles libres pas passes plus facile à attraper*.
 
