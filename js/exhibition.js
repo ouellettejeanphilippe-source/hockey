@@ -312,7 +312,7 @@ function etoiles(f, A, B) {
   }
   const top = [...score.values()].sort((x, y) => y.x - x.x).slice(0, 3);
   if (!top.length) return '';
-  return `<ol class="exh-etoiles">${top.map((c, i) => `<li><span class="exh-etoile">${'★'.repeat(3 - i)}</span>
+  return `<ol class="exh-etoiles">${top.map((c, i) => `<li><span class="exh-etoile">${'★'.repeat(i + 1)}</span>
     <span class="exh-mug">${ctx.mug ? ctx.mug(c.p) : ''}</span>
     <span class="exh-qui"><b>${esc(c.p.n)}</b><small>${ctx.logo(c.t.tag, 14, c.t)} ${esc(nomEq(c.t))} · ${c.sv ? `${c.sv.contre - c.sv.acc} arrêts${c.sv.acc === 0 ? ', blanchissage' : ''}` : `${c.g} B, ${c.a} A`}</small></span></li>`).join('')}</ol>`;
 }
