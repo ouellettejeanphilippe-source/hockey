@@ -5204,10 +5204,10 @@ body.exh-ouverte { overflow: hidden; }
 }
 /* ---- Sur glace (js/sur-glace.js, #glaceModal.sg) : le terrain de jeu de la physique, un canevas plein écran et son HUD ---- */
 body.sur-glace { overflow: hidden; }
-.sg { --sg-tab: 66px; position: fixed; inset: 0; z-index: 420; overflow: hidden; background: var(--noir); touch-action: none; user-select: none; -webkit-user-select: none; }
+.sg { --sg-tab: 100px; position: fixed; inset: 0; z-index: 420; overflow: hidden; background: var(--noir); touch-action: none; user-select: none; -webkit-user-select: none; }
 /* OLD SCHOOL (JP : *feel plus old school*) : le canevas est dessiné en gros pixels et agrandi sans lissage, sous des lignes de balayage. */
-.sg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; }
-/* `--sg-tab` : la hauteur du tableau (JP, 24 déc. 2026 : *gameclock et cie plus gros* ; 44 px avant) ; l'annonce et les punitions se posent dessous. */
+.sg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; transform-origin: 0 0; }
+/* `--sg-tab` : la hauteur du tableau (JP, 24 déc. 2026 : *gameclock et cie plus gros* ; 44 px avant)  ; 100 avec la rangée des tirs) ; l'annonce et les punitions se posent dessous. */
 @media (orientation: landscape) and (max-height: 500px) { .sg { --sg-tab: 58px; } }
 .sg-haut { position: absolute; top: calc(var(--esp-2) + var(--safe-top)); left: calc(var(--esp-2) + var(--safe-g)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; align-items: flex-start; gap: var(--esp-2); pointer-events: none; }
 .sg-haut > * { pointer-events: auto; }
@@ -5459,116 +5459,197 @@ body.sur-glace { overflow: hidden; }
 @keyframes sg-a-faire { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--or) 35%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .sg-rond.sg-a-faire { animation: none; } }
 .sg-premier { margin: 0; padding: var(--esp-3); color: var(--encre-2); font: 400 var(--t-3)/1.4 var(--corps); }
-.sg-tirs { display: grid; place-items: center; padding: 0 var(--esp-2); border-left: 1px solid var(--filet); font-size: var(--t-1); color: var(--encre-2); animation: sg-deploie 0.25s ease-out; }
-/* L'écran épuré (JP, 19 déc. 2026 : *pas de texte par dessus le jeu* ; *pense NHL 94*) : pendant le jeu, le tableau se replie au
-   pointage, à l'horloge et aux punitions, et les invites s'effacent ; aux arrêts, ils reviennent, en fondu, sans bouger la glace. */
-.sg-tableau.sg-replie .sg-tirs { display: none; }
-@keyframes sg-deploie { from { opacity: 0; } }
-@media (max-width: 480px) {
-  .sg-tirs { display: none; }
+/* LES TIRS, toujours au tableau (JP, 24 déc. 2026 : *plus visible les stats in gameplay*) : une rangée dessous ; couché, à côté. */
+.sg-tableau:has(.sg-tirs) { flex-wrap: wrap; width: 220px; }
+.sg-tableau:has(.sg-tirs) > :not(.sg-tirs) { height: calc(100% - 34px); }
+.sg-tirs { flex: 1 0 100%; height: 34px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; background: var(--blanc); color: var(--noir); font: 800 var(--t-3)/1 var(--display); text-transform: none; }
+.sg-tirs b { font: 400 var(--t-5)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .sg-tableau:has(.sg-tirs) { flex-wrap: nowrap; width: auto; }
+  .sg-tableau:has(.sg-tirs) > :not(.sg-tirs) { height: auto; }
+  .sg-tirs { flex: none; height: auto; gap: 5px; padding: 0 var(--esp-2); }
 }
+/* L'écran épuré (JP, 19 déc. 2026 : *pas de texte par dessus le jeu*) : pendant le jeu, les invites s'effacent ; aux arrêts, elles reviennent. */
+@keyframes sg-deploie { from { opacity: 0; } }
 /* Les punitions, sur leur ligne sous le tableau (la revue du 21 déc. 2026 : debout, elles étaient coupées sous ⤢) ; l'annonce descend d'autant. */
 .sg-punis { position: absolute; top: calc(var(--esp-2) + var(--safe-top) + var(--sg-tab) + var(--esp-1)); left: calc(var(--esp-2) + var(--safe-g) + 44px + var(--esp-2)); right: calc(var(--esp-2) + var(--safe-d)); display: flex; flex-wrap: wrap; gap: var(--esp-1); pointer-events: none; }
 .sg-punis:empty { display: none; }
 .sg-punis:not(:empty) + .sg-flash { top: calc(var(--esp-2) + var(--safe-top) + var(--sg-tab) + var(--esp-1) + 32px + var(--esp-1)); }
 .sg-puni { padding: 6px 10px; border-left: 3px solid var(--eq); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-3)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre); white-space: nowrap; font-variant-numeric: tabular-nums; }
-/* L'ÉCRAN DU BUT (JP, 22 déc. 2026 : « Oui, code-la » ; js/glace-tele.js) : l'image recule vers le coin du haut à gauche
-   (`FENETRE`, js/glace-tele.js), et ce qu'elle découvre dit le but ; le canevas passe par-dessus. Tout se mesure sur l'écran. */
-.sg-but { --f: 60%; position: absolute; inset: 0; overflow: hidden; background: var(--noir); color: var(--blanc); }
-.sg-but[hidden] { display: block; visibility: hidden; }   /* en page d'avance : au but, il ne reste qu'à le montrer (`poserUneCarteDAvance`) */
-.sg.sg-recule .sg-canvas { transform-origin: 0 0; will-change: transform; image-rendering: auto; }
-.sg.sg-recule :is(.sg-haut, .sg-punis, .sg-flash, .sg-bas, .sg-doigt, .sg-puissance) { visibility: hidden; }
-.sg-but-bande { position: absolute; top: 0; left: calc(var(--f) + 2px); right: 0; height: var(--f); display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--esp-5) + var(--safe-top)) calc(var(--esp-3) + var(--safe-d)) 60px var(--esp-3); background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--noir-pur) 8%, transparent) 2px 3px), linear-gradient(var(--eq-stripe) 0 25%, var(--eq-ink) 25% 40%, var(--eq) 40% 60%, var(--eq-ink) 60% 75%, var(--eq-stripe) 75%) bottom / 100% 44px no-repeat, var(--eq); color: var(--eq-ink); }
-.sg-but-bande strong { display: block; font: 800 calc(var(--t-7) * 1.5)/0.9 var(--display); text-transform: none; white-space: nowrap; }
-.sg-but-bande span { font: 700 var(--t-4)/1.2 var(--display); }
-.sg-but-pile { display: grid; gap: 2px; }
-.sg-but-pile > span { display: flex; align-items: center; background: var(--noir); color: var(--blanc); }
-.sg-but-pile img { width: 52px; height: 52px; padding: 6px; object-fit: contain; background: var(--blanc); }
-.sg-but-pile i { width: 52px; height: 52px; display: grid; place-items: center; font: 800 var(--t-3)/1 var(--display); }
-.sg-but-pile b { flex: 1; text-align: center; font: 400 calc(var(--t-6) * 1.3)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
-.sg-but-carte { position: absolute; top: calc(var(--f) + 2.4%); left: 14px; width: min(54%, 25vh); aspect-ratio: 5 / 7; }
+/* L'APRÈS-BUT (JP, 24 déc. 2026 : *plus comme la vraie télé* ; js/glace-tele.js), premier plan : la célébration de près et la bande du but. */
+.sg:is(.sg-serre, .sg-rejoue) .sg-canvas { will-change: transform; image-rendering: auto; }
+.sg:is(.sg-serre, .sg-carte, .sg-decor) :is(.sg-haut, .sg-punis, .sg-flash, .sg-bas, .sg-doigt, .sg-puissance) { visibility: hidden; }
+.sg-serree { position: absolute; left: 0; right: 0; bottom: 0; visibility: hidden; pointer-events: none; }
+.sg.sg-serre .sg-serree { visibility: visible; animation: sg-monte 0.25s ease-out; }
+@keyframes sg-monte { from { transform: translateY(100%); } }
+.sg-bande-but { padding-bottom: var(--safe-bas); background: var(--noir); color: var(--blanc); }
+.sg-bande-but h3 { margin: 0; height: 92px; display: flex; align-items: center; gap: var(--esp-3); padding: 0 calc(var(--esp-3) + var(--safe-d)) 0 calc(var(--esp-3) + var(--safe-g)); border-top: 6px solid var(--eq-stripe); background: var(--eq); color: var(--eq-ink); }
+.sg-bande-but strong { font: 800 calc(var(--t-7) * 1.7)/0.8 var(--display); text-transform: none; }
+.sg-bande-ecu { width: 72px; height: 72px; display: grid; place-items: center; background: var(--blanc); color: var(--noir); }
+.sg-bande-ecu img { width: 64px; height: 64px; object-fit: contain; }
+.sg-bande-but p { margin: 0; padding: var(--esp-3) calc(var(--esp-3) + var(--safe-d)) var(--esp-4) calc(var(--esp-3) + var(--safe-g)); font: 800 var(--t-6)/1.05 var(--display); }
+.sg-bande-but p > span { display: block; margin-top: var(--esp-1); font: 700 var(--t-4)/1.2 var(--display); color: var(--encre-2); }
+/* Dernier plan : la carte du marqueur et le pointage, en plein écran, aux couleurs du club. */
+.sg-but, .sg-plateau { position: absolute; inset: 0; overflow: hidden; background: var(--noir); color: var(--blanc); }
+.sg-but { display: grid; grid-template-rows: 1fr auto calc(92px + var(--safe-bas)); }
+.sg-but[hidden] { display: grid; visibility: hidden; }   /* en page d'avance : au but, il ne reste qu'à le montrer (`poserUneCarteDAvance`) */
+.sg-but-carte { position: relative; place-self: center; width: min(64%, 34vh); aspect-ratio: 5 / 7; margin-top: var(--safe-top); }
 .sg-but-carton { width: 100%; }
 .sg-but-carton .carton-photo.carton-photo:not(:has(> img)) { background: radial-gradient(90% 70% at 50% 25%, color-mix(in srgb, var(--band) 45%, var(--blanc)), var(--band)); }
 .sg-but-carton .carton-photo > .headshot-fallback { opacity: 0.6; }
 .sg-but-ecu { display: grid; place-items: center; width: 100%; height: 100%; background: var(--blanc); }
 .sg-but-ecu img { width: 76%; height: 76%; object-fit: contain; }
 .sg-but-ecu i { color: var(--noir); font: 800 var(--t-6)/1 var(--display); }
-.sg-but-dit { position: absolute; top: calc(var(--f) + 3.2%); left: calc(14px + min(54%, 25vh) + 16px); right: calc(var(--esp-3) + var(--safe-d)); font: 700 var(--t-3)/1.3 var(--corps); }
-.sg-but-dit p { margin: 0 0 var(--esp-4); }
-.sg-but-total { display: block; font: 400 calc(var(--t-7) * 2.2)/0.95 "Graduate", var(--display); }
-.sg-but-passes { color: var(--encre-2); font-size: var(--t-2); }
-.sg-but-passes b { display: inline-block; font: 800 var(--t-4)/1.15 var(--display); color: var(--blanc); }
+.sg-but-dit { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: var(--esp-4); align-items: center; padding: var(--esp-3); background: var(--noir); font: 700 var(--t-4)/1.2 var(--display); }
+.sg-but-dit p { margin: 0; }
+.sg-but-quand { grid-column: 1 / -1; color: var(--encre-2); }
+.sg-but-total { display: block; font: 400 calc(var(--t-7) * 1.8)/1 "Bungee", var(--display); }
+.sg-but-passes { color: var(--encre-2); }
+.sg-but-passes b { display: inline-block; font: 800 var(--t-5)/1.1 var(--display); color: var(--blanc); }
 .sg-but-passes b span { white-space: nowrap; }
 .sg-but-passes b:has(+ b), .sg-but-passes b + b { display: block; }   /* deux passeurs : chacun sa ligne */
+.sg-but-pile { position: relative; display: grid; grid-template-columns: 1fr 1fr; }
+.sg-but-pile > span { display: flex; align-items: center; gap: var(--esp-2); padding: 0 var(--esp-3) var(--safe-bas); border-top: 6px solid var(--eq); background: var(--noir-pur); font: 800 var(--t-5)/1 var(--display); }
+.sg-but-pile > .sg-compte { background: var(--eq); color: var(--eq-ink); }
+.sg-but-pile em { font-style: normal; }
+.sg-but-pile img, .sg-but-pile i { width: 52px; height: 52px; padding: 4px; object-fit: contain; background: var(--blanc); color: var(--noir); }
+.sg-but-pile i { display: grid; place-items: center; font-style: normal; }
+.sg-but-pile b { margin-left: auto; font: 400 var(--t-7)/1 "Bungee", var(--display); font-variant-numeric: tabular-nums; }
 @media (orientation: landscape) {
-  .sg-but { --f: 68.25%; }
-  .sg-but-carte { top: 50%; left: auto; right: calc((100% - var(--f) - 2px) / 2 + var(--safe-d) / 2); width: min(28%, 60.5vh); transform: translate(50%, -50%); }
-  .sg-but-bande { top: calc(var(--f) + 2px); left: 0; right: auto; width: var(--f); height: auto; bottom: 0; flex-direction: row; justify-content: flex-start; align-items: flex-start; gap: var(--esp-4); padding: var(--esp-3) var(--esp-4) 0 calc(var(--esp-4) + var(--safe-g)); background-size: auto, 100% 22px, auto; }
-  .sg-but-bande strong { font-size: calc(var(--t-7) * 1.3); }
-  .sg-but-pile { grid-auto-flow: column; width: 216px; }
-  .sg-but-dit { top: calc(var(--f) + 2px + var(--esp-3)); left: calc(var(--safe-g) + 386px); right: calc(100% - var(--f) + var(--esp-1)); }
-  .sg-but-dit p { margin: 0 0 var(--esp-1); }
-  .sg-but-total { display: inline; font-size: var(--t-5); }
-  .sg-but-passes b { font-size: var(--t-3); }
-  .sg-but-dit, .sg-but-passes, .sg-but-passes b { color: var(--eq-ink); }   /* sur la couleur du club : l'or de Vegas mangeait le blanc */
-}
-@media (orientation: landscape) and (max-width: 800px) {   /* un téléphone étroit, couché : les noms gardent leur place */
-  .sg-but-bande { gap: var(--esp-3); padding-left: calc(var(--esp-3) + var(--safe-g)); }
-  .sg-but-bande strong { font-size: var(--t-7); }
-  .sg-but-pile { width: 168px; }
-  .sg-but-pile img, .sg-but-pile i { width: 44px; height: 44px; }
-  .sg-but-dit { top: calc(var(--f) + 2px + var(--esp-1)); left: calc(var(--safe-g) + 292px); line-height: 1.15; }
-  .sg-but-dit p { margin: 0; }
+  .sg-bande-but { display: flex; }
+  .sg-bande-but h3 { flex: none; }
+  .sg-bande-but p { flex: 1; align-self: center; padding-block: var(--esp-2); }
+  .sg-but { grid-template: 1fr calc(64px + var(--safe-bas)) / 42% 1fr; }
+  .sg-but-carte { width: 50vh; }
+  .sg-but-dit { place-self: center start; min-width: 60%; padding: var(--esp-4); }
+  .sg-but-pile { grid-column: 1 / -1; }
 }
 /* LA REPRISE À LA TÉLÉ (js/glace-tele.js) : deux bandes noires, sa marque ; le reste s'efface. L'image se rapproche du tir. */
 .sg-bandes { display: none; }
 .sg.sg-rejoue .sg-bandes { display: block; pointer-events: none; }
-.sg.sg-rejoue .sg-canvas { transform-origin: 0 0; will-change: transform; image-rendering: auto; }
 .sg.sg-rejoue :is(.sg-haut, .sg-punis, .sg-flash, .sg-porteur, .sg-vitesse, .sg-doigt, .sg-puissance) { visibility: hidden; }
-.sg-bandes > * { position: absolute; left: 0; right: 0; height: 52px; background: var(--noir-pur); }
-.sg-bandes > div { top: 0; height: calc(52px + var(--safe-top)); display: flex; align-items: center; gap: var(--esp-2); padding: var(--safe-top) calc(var(--esp-3) + var(--safe-d)) 0 calc(var(--esp-3) + var(--safe-g)); border-bottom: 3px solid var(--eq); font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); white-space: nowrap; }
-.sg-bandes > i { bottom: 0; }
+.sg-bandes > * { position: absolute; left: 0; right: 0; background: var(--noir-pur); }
+.sg-bandes > :first-child { top: 0; height: calc(52px + var(--safe-top)); display: flex; align-items: center; gap: var(--esp-2); padding: var(--safe-top) calc(var(--esp-3) + var(--safe-d)) 0 calc(var(--esp-3) + var(--safe-g)); border-bottom: 3px solid var(--eq); font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); white-space: nowrap; }
+.sg-bandes > :last-child { bottom: 0; display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-3) calc(var(--esp-3) + var(--safe-d)) calc(var(--esp-3) + var(--safe-bas)) calc(var(--esp-3) + var(--safe-g)); border-top: 6px solid var(--eq); }
+.sg-bandes > :last-child img { width: 56px; height: 56px; }
+.sg-bandes p { margin: 0; }
+.sg-bandes p b { font-size: var(--t-6); }
+.sg-bandes p > * { display: block; }
+.sg-bandes p span { margin: var(--esp-1) 0 0; font: 700 var(--t-4)/1.15 var(--display); color: var(--encre-2); }
 .sg-bandes img { width: 32px; height: 32px; padding: 2px; object-fit: contain; background: var(--blanc); }
 .sg-bandes b { font: 800 var(--t-5)/1 var(--display); color: var(--blanc); }
-.sg-bandes span { margin-left: auto; }
+.sg-bandes > :first-child span { margin-left: auto; }
 /* Passer la reprise : son bouton, le temps de la carte et de la reprise, en haut, loin des deux pouces qui jouaient encore. */
-.sg-passer { display: none; position: absolute; z-index: 1; right: calc(var(--esp-2) + var(--safe-d)); top: calc(116px + var(--safe-top)); min-height: 44px; padding: 0 var(--esp-2); border: 1px solid var(--blanc); border-radius: var(--r-1); background: var(--noir); color: var(--blanc); font: 800 var(--t-3)/1 var(--display); }
-@media (orientation: landscape) { .sg-passer { top: calc(4px + var(--safe-top)); right: calc(31.75% + var(--esp-2)); } }
-.sg:is(.sg-recule, .sg-rejoue) .sg-passer { display: block; }
+.sg-passer { display: none; position: absolute; z-index: 1; right: calc(var(--esp-2) + var(--safe-d)); top: calc(64px + var(--safe-top)); min-height: 44px; padding: 0 var(--esp-2); border: 1px solid var(--blanc); border-radius: var(--r-1); background: var(--noir); color: var(--blanc); font: 800 var(--t-3)/1 var(--display); }
+.sg:is(.sg-carte, .sg-rejoue, .sg-decor) .sg-passer { display: block; }
+.sg:is(.sg-carte, .sg-decor) .sg-passer { top: calc(var(--esp-2) + var(--safe-top)); }
 /* Le balayage à l'écusson : un panneau plus large que l'écran, ses bords en biais ; que du mouvement, rien à repeindre. */
 .sg-balai { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .sg-balai > div { position: absolute; inset: 0 -60%; display: grid; place-items: center; background: var(--eq); clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); border: 0 solid var(--eq-stripe); border-width: 10px 0; transform: translateX(-100%); animation: sg-balaie 0.6s linear both; }
 .sg-balai span { width: 160px; height: 160px; display: grid; place-items: center; background: var(--blanc); }
 .sg-balai img { width: 128px; height: 128px; object-fit: contain; }
 @keyframes sg-balaie { from { transform: translateX(-100%); } 42%, 58% { transform: none; } to { transform: translateX(100%); } }
-/* LES ENCADRÉS (js/glace-encadres.js) : une ligne contre le tableau en jeu ; à l'arrêt, un trio ou deux clubs comparés. */
-.sg-encadre { position: absolute; display: flex; align-items: center; gap: 7px; overflow: hidden; border-left: 5px solid var(--eq); background: var(--noir); color: var(--blanc); font: 700 var(--t-3)/1 var(--display); white-space: nowrap; pointer-events: none; animation: sg-deploie 0.15s ease-out; }
+/* Au but, le grand balayage : l'écusson tombe, le mot arrive lettre par lettre, puis la reprise se découvre. */
+.sg-balai > .but { align-content: center; gap: var(--esp-4); color: var(--eq-ink); animation-name: sg-grand-balai; }
+.sg-balai > .but img { width: 156px; height: 156px; }
+.sg-balai > .but span { animation: sg-tombe 0.35s 0.22s ease-in both; }
+.sg-balai strong { display: flex; font: 800 calc(var(--t-7) * 3)/0.8 var(--display); }
+.sg-balai strong i { font-style: normal; animation: sg-surgit 0.22s calc(0.45s + var(--i) * 0.06s) ease-out both; }
+@keyframes sg-grand-balai { from { transform: translateX(-100%); } 19%, 81% { transform: none; } to { transform: translateX(100%); } }
+@keyframes sg-tombe { from { transform: scale(3); opacity: 0; } }
+@keyframes sg-surgit { from { transform: translateY(60%); opacity: 0; } }
+@keyframes sg-de-gauche { from { transform: translateX(-100%); } }
+@keyframes sg-de-droite { from { transform: translateX(100%); } }
+@keyframes sg-pousse { from { transform: scaleX(0); } }
+@keyframes sg-derive { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.15); } }
+@keyframes sg-retourne { from { transform: perspective(900px) rotateY(100deg); } }
+/* La stat en jeu (js/glace-encadres.js), au tableau, à la place des tirs. */
+.sg-encadre { position: absolute; display: flex; align-items: center; gap: var(--esp-2); overflow: hidden; border-left: 5px solid var(--eq); background: var(--noir); color: var(--blanc); font: 700 var(--t-3)/1 var(--display); white-space: nowrap; pointer-events: none; animation: sg-deploie 0.15s ease-out; }
 .sg-encadre[hidden], .sg-balai[hidden] { display: none; }
-.sg-encadre.ligne { padding: 0 10px 0 3px; font-size: var(--t-3); }
-.sg-encadre.gros:not(.plat) { display: block; }
-.sg-enc-ecu { flex: none; width: 20px; height: 20px; }
+.sg-encadre .sg-enc-ecu { width: 30px; height: 30px; margin-left: 2px; }
+.sg-enc-dit { flex: 1; min-width: 0; }
+.sg-enc-dit b { display: block; overflow: hidden; font: 800 var(--t-4)/1 var(--display); }
+.sg-enc-dit i { display: block; font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); }
+.sg-encadre strong { align-self: stretch; min-width: 50px; padding: 0 var(--esp-2); display: grid; place-items: center; background: var(--eq); color: var(--eq-ink); font: 400 var(--t-6)/1 "Bungee", var(--display); }
+.sg-enc-ecu { flex: none; }
 .sg-enc-ecu img { display: block; width: 100%; height: 100%; padding: 1px; object-fit: contain; background: var(--blanc); }
-.sg-encadre.plat .sg-enc-ecu { width: 44px; height: 44px; }
-.sg-encadre.plat .sg-enc-ecu img { padding: 3px; }
-.sg-encadre h4 { height: 26px; margin: 0; padding: 0 var(--esp-2) 0 4px; display: flex; align-items: center; gap: 7px; background: var(--eq); color: var(--eq-ink); font: 800 var(--t-3)/1 var(--display); }
-.sg-encadre h4 > span:not(.sg-enc-ecu) { min-width: 0; overflow: hidden; }
-.sg-encadre h4.deux { justify-content: space-between; }
-.sg-encadre p { margin: 0; padding: 10px var(--esp-2); font: 700 var(--t-3)/1.3 var(--display); white-space: normal; }
-.sg-enc-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 3px; }
-.sg-enc-j { min-width: 0; display: grid; justify-items: center; gap: 1px; text-align: center; font: 800 var(--t-3)/1 var(--display); }
-.sg-enc-j > span:last-child { min-width: 0; max-width: 100%; }
-.sg-enc-j b { display: block; overflow: hidden; }
-.sg-enc-j i { display: block; font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); }
-.sg-encadre .sg-mug { width: 40px; height: 40px; border-radius: 0; }
-.sg-encadre.plat .sg-enc-trio { display: flex; padding: 0; }
-.sg-encadre.plat .sg-enc-j { grid-auto-flow: column; align-items: center; gap: 5px; padding-right: 9px; text-align: left; font-size: var(--t-3); }
-.sg-enc-rangs > span { height: 38px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font: 700 var(--t-4)/1 var(--display); }
-.sg-enc-rangs > span + span { border-top: 1px solid var(--filet); }
-.sg-enc-rangs b { font: 400 var(--t-4)/1 "Bungee", var(--display); color: var(--encre-2); }
-.sg-enc-rangs b.mieux { color: var(--blanc); }
-.sg-encadre.plat .sg-enc-rangs { width: 206px; }
-.sg-encadre.plat .sg-enc-rangs > span { height: 21px; font-size: var(--t-3); }
-.sg-encadre.plat .sg-enc-rangs b { font-size: var(--t-3); }
+/* LE PLATEAU (JP, 24 déc. 2026 : *ça remplace le jeu, comme à la télé, avec animation*) : tout l'écran, à un arrêt de jeu. Bâti au
+   sifflet, invisible ; `.sg-decor` le montre et fait partir ses mouvements, sous le balayage qui le découvre. */
+.sg-plateau { visibility: hidden; }
+.sg.sg-decor .sg-plateau { visibility: visible; }
+.sg-pl { position: absolute; inset: 0; display: grid; align-content: center; gap: var(--esp-4); padding: calc(60px + var(--safe-top)) 0 calc(var(--esp-4) + var(--safe-bas)); }
+.sg-pl > * { position: relative; }
+.sg-pl-fond { position: absolute; inset: 0; overflow: hidden; background: var(--eq); }
+.sg-pl-fond img { position: absolute; left: 50%; top: 34%; width: 150%; max-width: none; aspect-ratio: 1; object-fit: contain; opacity: 0.2; transform: translate(-50%, -50%); }
+.sg-pl-fond.a { clip-path: polygon(0 0, 64% 0, 36% 100%, 0 100%); }
+.sg-pl-fond.b { clip-path: polygon(64% 0, 100% 0, 100% 100%, 36% 100%); }
+.sg-pl-fond.a img { left: 12%; width: 90%; }
+.sg-pl-fond.b img { left: 88%; top: 66%; width: 90%; }
+.sg-pl h3 { justify-self: start; max-width: 96%; margin: 0; padding: var(--esp-2) var(--esp-5) var(--esp-2) calc(var(--esp-3) + var(--safe-g)); background: var(--noir); border-left: 8px solid var(--eq-ink, var(--blanc)); }
+.sg-pl h3 b { display: block; font: 800 calc(var(--t-7) * 1.25)/0.95 var(--display); }
+.sg-pl h3 span { display: block; margin-top: var(--esp-1); font: 700 var(--t-4)/1.1 var(--display); color: var(--encre-2); }
+.sg-pl.deux h3 { justify-self: center; padding-inline: var(--esp-5); border: 0; text-align: center; }
+.sg-pl-score { margin: 0; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; }
+.sg-pl-score > span { display: grid; justify-items: center; gap: var(--esp-2); }
+.sg-pl-score .sg-enc-ecu { width: min(132px, 15vh); height: min(132px, 15vh); }
+.sg-pl-score b { min-width: 74px; padding: var(--esp-2); background: var(--noir); text-align: center; font: 400 var(--t-7)/1 "Bungee", var(--display); }
+.sg-pl-rangs { display: grid; gap: 6px; }
+.sg-pl-rangs > div { display: grid; grid-template-columns: minmax(96px, max-content) 1fr minmax(96px, max-content); align-items: center; row-gap: 6px; padding: var(--esp-2) calc(var(--esp-3) + var(--safe-d)) var(--esp-2) calc(var(--esp-3) + var(--safe-g)); background: var(--noir); text-align: center; font: 700 var(--t-5)/1 var(--display); }
+.sg-pl-rangs b { font: 400 var(--t-6)/1 "Bungee", var(--display); color: var(--encre-2); }
+.sg-pl-rangs b.mieux { color: var(--blanc); }
+.sg-pl-barre { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: 12px; }
+.sg-pl-barre i { width: calc(var(--part) * 100%); background: var(--eq); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blanc) 45%, transparent); transform-origin: 100% 50%; justify-self: end; }
+.sg-pl-barre i + i { justify-self: start; transform-origin: 0 50%; }
+.sg-pl-photo { overflow: hidden; background: var(--noir); }
+.sg-pl-photo > img, .sg-pl-photo .sg-mug, .sg-pl-photo .sg-mug img { display: block; width: 100%; height: 100%; border-radius: 0; object-fit: cover; object-position: 50% 22%; }
+.sg-pl.vedette { grid-template-rows: 1fr auto auto; align-content: stretch; gap: 0; padding: 0; }
+.sg-pl.vedette h3 { align-self: end; margin: calc(-1 * var(--esp-6)) 0 0; }
+.sg-pl.vedette .sg-pl-photo { min-height: 0; clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%); }
+.sg-pl-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: var(--esp-3) calc(var(--esp-3) + var(--safe-d)) calc(var(--esp-4) + var(--safe-bas)) calc(var(--esp-3) + var(--safe-g)); }
+.sg-pl-tuiles > span { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-3); background: var(--noir); }
+.sg-pl-tuiles b { font: 400 var(--t-7)/1 "Bungee", var(--display); }
+.sg-pl-tuiles i { font: 700 var(--t-4)/1.05 var(--display); }
+.sg-pl.trio h3 { max-width: calc(100% - 84px); }
+.sg-pl.trio { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; padding-top: calc(var(--esp-4) + var(--safe-top)); }
+.sg-pl-trio { min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sg-pl-trio > span { min-height: 0; display: grid; grid-template-columns: 42% minmax(0, 1fr) auto; align-items: center; gap: var(--esp-3); padding-right: calc(var(--esp-3) + var(--safe-d)); background: var(--noir); }
+.sg-pl-trio .sg-pl-photo { height: 100%; }
+.sg-pl-trio b { display: block; font: 800 var(--t-6)/1 var(--display); }
+.sg-pl-trio i { display: block; margin-top: var(--esp-1); font: 700 var(--t-4)/1.1 var(--display); color: var(--encre-2); }
+.sg-pl-trio em { font: 400 var(--t-6)/1 "Bungee", var(--display); text-align: center; }
+@media (max-height: 620px) and (orientation: portrait) { .sg-pl { gap: var(--esp-2); } .sg-pl.sg-pl h3 b { font-size: var(--t-6); } .sg-pl-rangs > div { grid-template-columns: minmax(76px, max-content) 1fr minmax(76px, max-content); padding-block: 6px; } .sg-pl-trio > span { grid-template-columns: 32% minmax(0, 1fr) auto; } }
+/* Les entrées, l'une après l'autre. */
+.sg-decor .sg-pl-fond.a, .sg-decor .sg-pl h3 { animation: sg-de-gauche 0.35s 0.15s ease-out both; }
+.sg-decor .sg-pl-fond.b { animation: sg-de-droite 0.35s 0.15s ease-out both; }
+.sg-decor .sg-pl-score > span { animation: sg-tombe 0.3s 0.4s ease-in both; }
+.sg-decor .sg-pl :is(.sg-pl-rangs > div, .sg-pl-tuiles > span) { animation: sg-surgit 0.28s calc(0.55s + var(--i) * 0.13s) ease-out both; }
+.sg-decor .sg-pl-barre i { animation: sg-pousse 0.6s calc(0.75s + var(--i, 0) * 0.13s) ease-out both; }
+.sg-decor .sg-pl-trio > span { animation: sg-de-droite 0.35s calc(0.4s + var(--i) * 0.16s) ease-out both; }
+:is(.sg-decor .sg-plateau, .sg-carte .sg-but) > .sg-pl-fond img, .sg-decor .sg-pl > .sg-pl-fond:not(.a, .b) img { animation: sg-derive 4s linear both; }
+.sg-carte .sg-but-carte { animation: sg-retourne 0.5s 0.25s ease-out both; }
+.sg-carte .sg-but-dit { animation: sg-surgit 0.25s 0.35s ease-out both; }
+.sg-carte .sg-but-total { animation: sg-tombe 0.25s 0.45s ease-in both; }
+.sg-carte .sg-but-pile { animation: sg-monte 0.25s 0.35s ease-out both; }
+@media (orientation: landscape) {
+  .sg-pl { gap: 6px; }
+  .sg-pl:not(.vedette) { padding-block: var(--esp-2); }
+  .sg-pl.deux h3 { padding-block: var(--esp-1); }
+  .sg-pl-rangs > div { padding-block: 6px; row-gap: var(--esp-1); }
+  .sg-pl-barre { height: 8px; }
+  .sg-pl-score .sg-enc-ecu { width: 28vh; height: 28vh; }
+  .sg-pl.deux { grid-template-columns: 1fr minmax(0, 440px) 1fr; }
+  .sg-pl.deux > :is(h3, .sg-pl-rangs) { grid-column: 2; }
+  .sg-pl h3 b { font-size: var(--t-7); }
+  .sg-pl-score { position: absolute; inset: 0; grid-template-columns: 1fr 440px 1fr; align-items: center; }
+  .sg-pl-score > :last-child { grid-column: 3; }
+  .sg-pl.vedette { grid-template: 1fr auto / 46% 1fr; align-content: stretch; }
+  .sg-pl.vedette .sg-pl-photo { grid-row: 1 / -1; clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
+  .sg-pl.vedette h3 { margin: 0 0 var(--esp-3); }
+  .sg-pl-trio { grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); }
+  .sg-pl-trio > span { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; padding: 0 0 var(--esp-2); }
+  .sg-pl-trio .sg-pl-photo { grid-column: 1 / -1; width: 100%; }
+  .sg-pl-trio > span > :not(.sg-pl-photo) { padding-inline: var(--esp-2); }
+}
 /* LA PRÉSENTATION D'AVANT-MATCH : l'aréna dans le noir, deux projecteurs, les écussons et les gardiens partants. */
 .sg-rideau.sg-presente { grid-template-rows: 1fr auto; gap: var(--esp-3); overflow: hidden; background: color-mix(in srgb, var(--noir-pur) 86%, transparent); padding-top: calc(var(--esp-4) + var(--safe-top)); padding-bottom: calc(var(--esp-4) + var(--safe-bas)); }
 .sg:has(.sg-presente:not([hidden])) :is(.sg-haut, .sg-bas, .sg-doigt) { visibility: hidden; }
@@ -5588,7 +5669,7 @@ body.sur-glace { overflow: hidden; }
 .sg-presente > .btn { position: relative; min-width: 220px; min-height: 48px; margin: 0; }
 @media (orientation: landscape) { .sg-pres { grid-template-columns: 1fr 1fr; gap: var(--esp-4); } }
 @media (orientation: landscape) and (max-height: 480px) { .sg-pres-ecu { width: 92px; height: 92px; } .sg-pres-ecu img { width: 74px; height: 74px; } .sg-pres section { gap: var(--esp-3); } }
-@media (prefers-reduced-motion: reduce) { .sg-projo, .sg-encadre { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sg-projo, .sg-encadre, :is(.sg-plateau, .sg-but) :is(*, .sg-pl *) { animation: none !important; } }
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
 .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
 .sg-rideau[hidden] { display: none; }

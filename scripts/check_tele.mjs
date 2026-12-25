@@ -1,22 +1,36 @@
 /*
  * SUR GLACE À LA TÉLÉ (JP, 22 déc. 2026 ; docs/decisions.md) — js/glace-tele.js, les fonctions mêmes que l'écran appelle,
- * sans navigateur : le recul de l'image, le compte des buts d'un marqueur, l'écran du but, les casquettes. Ce qui se voit
+ * sans navigateur : le plan serré, le cadre, les gestes revus aux arrêts, le compte des buts d'un marqueur, l'écran du but,
+ * les casquettes. Ce qui se voit
  * (le tableau, la carte, la reprise) est à `essai_glace_but.mjs`.
  *
  *   node scripts/check_tele.mjs      (instantané ; dans tout.mjs)
  */
-import { DUREE_CARTE, recul, fenetre, totalDuMarqueur, ecranDuBut, CASQUETTES, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandesDeReprise, PRESENTATION, presentation } from '../js/glace-tele.js';
+import { DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, ecranDuBut, CASQUETTES, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandesDeReprise, PRESENTATION, presentation } from '../js/glace-tele.js';
 import { horsGlace } from '../js/glace-foule.js';
 import { MATCH, CELEBRATION, LIGNE_BUT } from '../js/physique.js';
 import { exiger, verdict } from './verdict.mjs';
 
-/* ---------- le recul ---------- */
-const pas = Array.from({ length: 421 }, (_, i) => recul(i * DUREE_CARTE / 420));
-exiger('l\'image part du plein écran et y revient', recul(0) === 0 && recul(DUREE_CARTE) === 0 && Math.max(...pas) === 1);
-exiger('elle glisse, sans saut', pas.every((v, i) => !i || Math.abs(v - pas[i - 1]) < 0.05));
-exiger('la carte se lit au moins 2,5 s, la carte dure 3,5 s', pas.filter(v => v === 1).length / 420 * DUREE_CARTE > 2.5 && Math.abs(DUREE_CARTE - 3.5) < 1e-9, `${DUREE_CARTE} s`);
-exiger('le mouvement réduit : elle saute de l\'un à l\'autre', Array.from({ length: 50 }, (_, i) => recul(i / 14, true)).every(v => v === 0 || v === 1));
-exiger('debout et couché, l\'image reculée reste plus grande que la moitié de l\'écran', fenetre({ w: 390, h: 844 }) > 0.5 && fenetre({ w: 844, h: 390 }) > 0.5);
+/* ---------- le plan serré, le cadre ---------- */
+const pas = Array.from({ length: 251 }, (_, i) => planSerre(i / 100));
+exiger('au but, l\'image se rapproche du marqueur, sans saut ni recul, au moins deux fois', pas[0] === 1 && pas.at(-1) >= 2 && pas.every((v, i) => !i || (v >= pas[i - 1] && v - pas[i - 1] < 0.06)));
+exiger('… la rondelle dans le filet se voit d\'abord ; la bande sort avec le plan serré', planSerre(0.4) === 1 && !bandeSortie(0.4) && bandeSortie(0.5));
+exiger('… et le plan tient au moins une seconde et demie avant la reprise', pas.filter(v => v === pas.at(-1)).length > 150 * (CELEBRATION.duree / 2.5) * 0.99, `${pas.filter(v => v === pas.at(-1)).length / 100} s`);
+exiger('le mouvement réduit : le plan serré ne bouge pas', [0, 0.6, 2].every(t => planSerre(t, true) === 1));
+const ecran = { w: 390, h: 844 };
+exiger('le cadre ne découvre jamais le bord du canevas, où que soit le point', [-50, 0, 100, 195, 390, 500].every(x => [-80, 0, 300, 844, 1000].every(y => [1.2, 2.1].every(z => { const [a, b] = serrerSur({ x, y }, z, ecran, 200); return a <= 0 && b <= 0 && a + 390 * z >= 390 - 1e-9 && b + 844 * z >= 844 - 1e-9; }))));
+exiger('… et le met au milieu quand il le peut', (([a, b]) => Math.abs(200 * 2 + a - 195) < 1e-9 && Math.abs(420 * 2 + b - 322) < 1e-9)(serrerSur({ x: 200, y: 420 }, 2, ecran, 200)));
+
+/* ---------- les gestes revus aux arrêts ---------- */
+{
+  const c = { t: 10, nom: id => ({ 'B:1': 'Lemieux', 'A:4': 'Lowe' })[id], gardien: () => ({ nom: 'Moog', arrets: 11 }), tireur: 'B:1' };
+  const A = gesteARevoir({ type: 'arret', equipe: 'A', gele: true }, c), P = gesteARevoir({ type: 'poteau' }, c), E = gesteARevoir({ type: 'echec', fort: true, qui: 'A:4', sur: 'B:1' }, c), U = gesteARevoir({ type: 'punition', qui: 'A:4', equipe: 'A', genre: 'rudesse' }, c);
+  exiger('un arrêt, un poteau, une grosse mise en échec, une punition se revoient, chacun à son club et par son nom', A.eq === 'A' && A.titre === "Moog, l'arrêt" && /11e arrêt · Lemieux/.test(A.dit) && P.eq === 'B' && P.dit === 'Lemieux' && E.eq === 'A' && E.sujet === 'B:1' && /sur Lemieux/.test(E.dit) && U.sujet === 'A:4', JSON.stringify([A, P, E, U]));
+  exiger('… une petite mise en échec, une passe : non', !gesteARevoir({ type: 'echec', fort: false, qui: 'A:4', sur: 'B:1' }, c) && !gesteARevoir({ type: 'passe' }, c));
+  exiger('au sifflet, le plus gros geste des dernières secondes', gesteDeLArret([A, P, E], 'gel', 11, false) === P && gesteDeLArret([A, U], 'punition', 11, false) === U);
+  exiger('… rien de vieux, rien après un but ni entre deux périodes, jamais deux arrêts de suite', !gesteDeLArret([P], 'gel', 10 + RALENTI.frais + 0.1, false) && !gesteDeLArret([P], 'but', 11, false) && !gesteDeLArret([P], 'periode', 11, false) && !gesteDeLArret([P], 'gel', 11, true));
+  exiger('… et la reprise d\'un arrêt dure moins de cinq secondes', RALENTI.attente + (RALENTI.avant + RALENTI.apres) / RALENTI.vitesse < 5, `${(RALENTI.attente + (RALENTI.avant + RALENTI.apres) / RALENTI.vitesse).toFixed(1)} s`);
+}
 
 /* ---------- le compte ---------- */
 const but = (qui, equipe = 'B', plus = {}) => ({ t: 1, qui, equipe, aides: [], fusillade: false, punition: false, ...plus });
@@ -28,6 +42,7 @@ exiger('le tour du chapeau : au troisième but d\'un local, une fois', J.map((_,
 /* ---------- l'écran du but ---------- */
 const club = (tag, points) => ({ tag, points, ecusson: '' });
 const E = plus => ecranDuBut({ tag: 'MTL', bg: 'red', ink: 'white', stripe: 'blue', ecusson: '', quand: '2e · 4:12', pile: [club('SJS', 1), club('MTL', 2)], total: 1, marqueur: 'Lafleur', passes: [], ...plus });
+exiger('la bande du but : le nom, le deuxième but nommé, l\'heure du premier', (b => /But !/.test(b(1)) && /Lafleur/.test(b(1)) && /2e · 4:12/.test(b(1)) && /Son 2e but/.test(b(2)))(total => bandeDuBut({ tag: 'MTL', bg: 'red', ink: 'white', stripe: 'blue', ecusson: '', quand: '2e · 4:12', total, marqueur: 'Lafleur' })));
 exiger('un but : « 1 but ce match », « Sans aide »', E().includes('>1</b> <span>but ce match') && E().includes('Sans aide'));
 exiger('deux buts, deux passeurs, au pluriel', /buts ce match/.test(E({ total: 2 })) && /Passes : Shutt Jacques Lemaire</.test(E({ passes: ['Shutt', 'Jacques Lemaire'] }).replace(/<\/?(b|span)>/g, '')));
 exiger('sans marqueur connu : ni total, ni « Sans aide »', !/ce match|Sans aide/.test(E({ total: 0, marqueur: null })));
@@ -35,10 +50,10 @@ exiger('un nom ne s\'écrit jamais en HTML', !E({ passes: ['<img>'] }).includes(
 
 /* ---------- la reprise habillée, la présentation ---------- */
 const zs = Array.from({ length: 401 }, (_, i) => approche(i / 400));
-exiger('la caméra se rapproche du tir : sans saut, jamais en reculant, le plus près au but', zs[0] === 1 && zs.every((z, i) => !i || (z >= zs[i - 1] && z - zs[i - 1] < 0.004)) && zs[400] > 1.2 && approche(1.4) === zs[400], String(zs[400]));
+exiger('la reprise part de près et se rapproche encore (JP, 24 déc. 2026 : *replays zoomed in*) : sans saut, jamais en reculant, le plus près au but', zs[0] >= 1.5 && zs.every((z, i) => !i || (z >= zs[i - 1] && z - zs[i - 1] < 0.006)) && zs[400] > 2 && approche(1.4) === zs[400], String(zs[400]));
 exiger('le mouvement réduit : elle ne bouge pas', [0, 0.5, 1].every(k => approche(k, true) === 1));
 exiger('le balayage couvre au milieu de sa course', BALAI.couvre * 2 === BALAI.duree && BALAI.couvre < DUREE_CARTE / 4);
-exiger('la reprise se nomme, avec le marqueur et l\'heure', /Reprise.*Lafleur · 2e · 4:12/.test(bandesDeReprise({ bg: 'red', ecusson: '', marqueur: 'Lafleur', quand: '2e · 4:12' })) && !/ · 2e/.test(bandesDeReprise({ bg: 'red', marqueur: null, quand: '2e' })));
+exiger('la reprise se nomme : l\'heure en haut, ce qu\'elle montre en bas, jamais en HTML', (h => /Reprise/.test(h) && /2e · 4:12/.test(h) && /Lafleur/.test(h) && !h.includes('<img>'))(bandesDeReprise({ bg: 'red', ecusson: '', titre: 'Lafleur', dit: '<img>', quand: '2e · 4:12' })));
 const duClub = plus => ({ nom: 'Montréal', saison: '1976-77', bg: 'red', ink: 'white', ecusson: '', tag: 'MTL', gardien: 'Ken Dryden', visage: '', arr: 91, trio: 'Shutt – Lemaire – Lafleur', ...plus });
 const pres = presentation({ A: duClub(), B: duClub({ nom: 'San Jose', gardien: '<b>', arr: '' }) });
 exiger('la présentation : courte, puis très courte ; les gardiens, un bouton pour passer', PRESENTATION.pleine <= 5 && PRESENTATION.courte <= 2 && pres.includes('Ken Dryden') && pres.includes('Arrêts 91') && pres.split('Arrêts').length === 2 && pres.includes('data-rideau') && pres.includes('&lt;b&gt;'));

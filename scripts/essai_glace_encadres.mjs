@@ -4,10 +4,11 @@
  *
  *   1. la présentation : les deux écussons chargés, les deux gardiens, rien ne sort ni ne déborde ; elle se ferme seule, plus
  *      vite la deuxième fois, et un toucher la passe sans geste de jeu ;
- *   2. un gros encadré à l'arrêt, debout à une main, debout à deux mains, couché ; une ligne en jeu : à chaque image, il ne
- *      touche ni un joueur, ni la rondelle, ni le radar, ni un bouton, ni le tableau ; rien ne se coupe ; 14 px au moins ;
- *   3. le gros est parti quand la rondelle tombe ; un toucher sur la place d'un encadré arrive au jeu ;
- *   4. le réglage « Encadrés » fermé : aucun ; les boutons déplacés sur sa place : aucun gros.
+ *   2. une ligne en jeu, debout et couché : à chaque image, elle ne touche ni un joueur, ni la rondelle, ni un bouton ; rien ne se
+ *      coupe ; 14 px au moins ; un toucher à sa place arrive au jeu ;
+ *   3. à un arrêt, un plateau (JP, 24 déc. 2026 : *ça remplace le jeu, comme à la télé*) : il couvre tout l'écran, plus rien du jeu
+ *      par-dessus, tout se lit en entier, le balayage avant et après ; le match attend, puis reprend ; « Passer » le ferme ;
+ *   4. le réglage « Encadrés » fermé : ni ligne, ni plateau.
  *
  *   node scripts/essai_glace_encadres.mjs http://localhost:8000 [dossier]     (deux minutes ; Playwright ; `CHROMIUM` : un autre)
  */
@@ -93,11 +94,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['debout à 320', { width: 320, h
 }
 
 /* ---------- les encadrés ---------- */
-/*
- * Reprend un match avancé par l'IA : au début d'un arrêt (`arret`) où il y a de quoi dire, ou en plein jeu. L'arrêt est un gel ou
- * un dégagement, le premier du match : à un hors-jeu, les joueurs sont sur la place du gros encadré, qui se retire (c'est voulu) ;
- * et à chercher le deuxième ou le troisième arrêt, l'essai reprenait des matchs finis.
- */
+/* Reprend un match avancé par l'IA : au début d'un arrêt (`arret`), un gel ou un dégagement, ou en plein jeu. */
 async function repris(ecran, { arret, essai = 0, avant, ...plus }) {
   const { ctx, p } = await page(ecran), R = reglages(ecran, plus);
   await ouvrir(p, R); await lancer(p);
@@ -131,8 +128,11 @@ async function repris(ecran, { arret, essai = 0, avant, ...plus }) {
       if (m.encadre) {
         const r = n.getBoundingClientRect(), touche = q => q.x0 < r.right - 0.5 && q.x1 > r.left + 0.5 && q.y0 < r.bottom - 0.5 && q.y1 > r.top + 0.5;
         const de = x => { const q = x.getBoundingClientRect(); return { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }; };
-        (m.mobiles || []).forEach((q, i, l) => { if (touche(q)) f.push(i === l.length - 1 ? 'la rondelle' : 'un joueur'); });
-        for (const s of ['.sg-rond', '.sg-haut > *', '.sg-punis', '.sg-flash', '.sg-bas > *']) for (const x of document.querySelectorAll(s)) if (x.offsetWidth && touche(de(x))) f.push(s);
+        // debout, la ligne vit dans le tableau, à la place des tirs : elle ne couvre ni le pointage ni l'horloge et ne prend pas de glace de plus
+        const T = de(document.querySelector('.sg-tableau')), dedans = innerHeight > innerWidth;
+        if (dedans && (r.left < T.x0 - 0.5 || r.right > T.x1 + 0.5 || r.top < de(document.querySelector('.sg-tirs')).y0 - 2 || r.bottom > T.y1 + 0.5)) f.push('hors de sa place au tableau');
+        (m.mobiles || []).forEach((q, i, l) => { if (!dedans && touche(q)) f.push(i === l.length - 1 ? 'la rondelle' : 'un joueur'); });
+        for (const s of ['.sg-rond', '.sg-haut > *', '.sg-punis', '.sg-flash', '.sg-bas > *']) for (const x of document.querySelectorAll(s)) if (x.offsetWidth && !(dedans && x.matches('.sg-tableau')) && getComputedStyle(x).visibility !== 'hidden' && touche(de(x))) f.push(s);
         if (m.radar && m.radar.x0 != null && touche(m.radar)) f.push('le radar');
         if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) f.push('hors de l\'écran');
         if (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1) f.push('déborde');
@@ -141,48 +141,92 @@ async function repris(ecran, { arret, essai = 0, avant, ...plus }) {
           if (x.textContent.trim() && !x.closest('.sg-mug') && parseFloat(getComputedStyle(x).fontSize) < 14) f.push(`« ${x.textContent} » sous 14 px`);
         }
       }
-      V.push({ arret: /arrêt/.test(h), e: m.encadre && { ...m.encadre, texte: n.innerText.replace(/\s+/g, ' ') }, f, jeu: !/arrêt|mise en jeu/.test(h), manche: !!m.pouce, gestes: m.gestes });
+      V.push({ plateau: m.plateau || null, horloge: h, balai: !document.querySelector('.sg-balai').hidden, arret: /arrêt/.test(h), e: m.encadre && { ...m.encadre, texte: n.innerText.replace(/\s+/g, ' ') }, f, gestes: m.gestes });
       return 0;
     };
     document.querySelector('[data-pause="reprendre"]').click();
   });
   return { ctx, p };
 }
-const sorti = (p, forme, ms) => p.waitForFunction(f => globalThis.__vus.some(v => v.e && v.e.forme === f), forme, { timeout: ms, polling: 'raf' }).then(() => true, () => false);
+const attend = (p, f, ms) => p.waitForFunction(f, null, { timeout: ms, polling: 'raf' }).then(() => true, () => false);
 
-for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, deux mains', DEBOUT, { mains: 'boutons' }], ['couché', COUCHE, { mains: 'boutons' }]]) for (const forme of ['gros', 'ligne']) {
+for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, les boutons', DEBOUT, { mains: 'boutons' }], ['couché', COUCHE, { mains: 'boutons' }]]) {
   let vu = false;
-  for (let essai = 0; essai < 4 && !vu; essai++) {   // l'endroit peut être pris : un autre moment du match
-    const { ctx, p } = await repris(ecran, { ...plus, arret: forme === 'gros', essai });
-    vu = await sorti(p, forme, forme === 'gros' ? 8000 : 12000);
+  for (let essai = 0; essai < 4 && !vu; essai++) {   // couché, l'endroit peut être pris : un autre moment du match
+    const { ctx, p } = await repris(ecran, { ...plus, arret: false, essai });
+    vu = await attend(p, () => globalThis.__vus.some(v => v.e), 12000);
     if (vu) {
-      await p.waitForTimeout(500); await photo(p, `${forme}-${ou.replace(/, | /g, '-')}`);
-      if (forme === 'ligne' && ecran === DEBOUT && plus.mains !== 'boutons') { /* le toucher traverse */
-        const T = await p.evaluate(() => { const r = document.querySelector('.sg-encadre').getBoundingClientRect(), n = r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !n || !n.closest('.sg-encadre'); });
-        exiger('un toucher sur un encadré arrive au jeu', T);
-      }
+      await p.waitForTimeout(500); await photo(p, `ligne-${ou.replace(/, | /g, '-')}`);
+      if (ecran === DEBOUT && !plus.mains) exiger('un toucher sur la ligne arrive au jeu', await p.evaluate(() => { const r = document.querySelector('.sg-encadre').getBoundingClientRect(), n = r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !n || !n.closest('.sg-encadre'); }));
       await p.waitForTimeout(3000);
-      const V = await p.evaluate(() => globalThis.__vus), l = V.filter(v => v.e && v.e.forme === forme), fautes = [...new Set(l.flatMap(v => v.f))];
-      informer(`${ou}, ${forme}`, `${l[0].e.texte} (${l.length} images)`);
-      exiger(`${ou}, ${forme} : rien de touché, rien de coupé, 14 px au moins`, !fautes.length, fautes.slice(0, 4).join(' ; '));
-      if (forme === 'gros') exiger(`${ou} : parti avant que la rondelle tombe`, l.every(v => !v.jeu));
-      if (forme === 'gros' && plus.mains === 'boutons' && ecran === DEBOUT) exiger(`${ou} : le manche s'efface dessous et revient`, l.every(v => !v.manche) && V.at(-1).manche);
+      const l = (await p.evaluate(() => globalThis.__vus)).filter(v => v.e), fautes = [...new Set(l.flatMap(v => v.f))];
+      informer(`${ou}, la ligne`, `${l[0].e.texte} (${l.length} images)`);
+      exiger(`${ou}, la ligne : rien de touché, rien de coupé, 14 px au moins`, !fautes.length, fautes.slice(0, 4).join(' ; '));
+      if (ecran === DEBOUT) exiger(`${ou} : la stat reste au tableau plus d'une seconde`, l.length > 30, `${l.length} images`);
     }
     await ctx.close();
   }
-  exiger(`${ou} : un encadré « ${forme} » est sorti`, vu);
+  exiger(`${ou} : une ligne est sortie`, vu);
+}
+
+/* ---------- le plateau ---------- */
+/* Ce que le plateau montre : ce qui sort de l'écran, se coupe ou s'écrit trop petit ; ce qui reste du jeu par-dessus. */
+const lirePlateau = p => p.evaluate(() => {
+  const P = document.querySelector('.sg-plateau'), r = P.getBoundingClientRect(), fautes = [], bt = document.querySelector('.sg-passer').getBoundingClientRect();
+  for (const n of P.querySelectorAll('h3, h3 *, .sg-pl-score *, .sg-pl-rangs *, .sg-pl-tuiles *, .sg-pl-trio *')) {
+    const q = n.getBoundingClientRect();
+    if (n.closest('.sg-pl-photo') || !q.width) continue;
+    if (q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) fautes.push(`« ${n.textContent} » sort de l'écran`);
+    if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') fautes.push(`« ${n.textContent} » déborde`);
+    if (n.textContent.trim() && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
+    if (n.matches('b') && q.left < bt.right && q.right > bt.left && q.top < bt.bottom && q.bottom > bt.top) fautes.push(`« ${n.textContent} » sous le bouton`);
+  }
+  return { fautes, texte: P.innerText.replace(/\s+/g, ' '), plein: r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight && getComputedStyle(P).visibility === 'visible',
+    reste: ['.sg-haut', '.sg-punis', '.sg-flash', '.sg-bas', '.sg-doigt'].filter(s => { const n = document.querySelector(s); return n && getComputedStyle(n).visibility !== 'hidden'; }) };
+});
+const GENRES = ['vedette', 'clubs', 'trio', 'gardiens'];
+await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 568 }], ['couché', COUCHE]].map(async ([ou, ecran]) => {
+  const { ctx, p } = await repris(ecran, { arret: true });
+  exiger(`${ou} : à l'arrêt, un plateau`, await attend(p, () => globalThis.__vus.some(v => v.plateau), 25000));
+  await p.waitForTimeout(1700); await photo(p, `plateau-${ou.replace(/ à /, '-')}`);
+  const L = await lirePlateau(p);
+  informer(`${ou}, le plateau`, L.texte);
+  exiger(`${ou} : il couvre tout l'écran, plus rien du jeu`, L.plein && !L.reste.length, JSON.stringify(L.reste));
+  exiger(`${ou} : tout se lit en entier`, !L.fautes.length, L.fautes.slice(0, 4).join(' ; '));
+  await attend(p, () => globalThis.__vus.some(v => v.plateau) && !globalThis.__vus.at(-1).plateau, 20000);
+  const V = await p.evaluate(() => globalThis.__vus), i = V.findIndex(v => v.plateau), l = V.slice(i).filter((v, k, t) => v.plateau && t.slice(0, k).every(x => x.plateau));
+  exiger(`${ou} : le balayage avant et après, le match attend dessous`, V[i - 1].balai && l.at(-1).balai && l.some(v => !v.balai) && new Set(l.map(v => v.horloge)).size === 1, `${V[i - 1].balai} ${l.at(-1).balai} ${new Set(l.map(v => v.horloge)).size}`);
+  // chaque genre, posé à la même place par la même fonction, avec les plus longs noms de la base
+  for (const g of GENRES) {
+    const M = await (async () => {
+      await p.evaluate(async g => {
+        const { plateau } = await import('/js/glace-encadres.js'), long = ['Letourneau-Leblond', 'Bernard-Docker', 'Brandsegg-Nygård'];
+        const q = { vedette: { eq: 'A', ids: ['a'], titre: long[0], chiffres: [['But', 3], ['Passe', 2], ['Tir', 12], ['Mise en échec', 11]] }, trio: { eq: 'B', ids: ['0', '1', '2'], titre: `Trio de ${long[0]}` },
+          clubs: { titre: 'Ce match', rangs: [['Tirs', 31, 28], ['Mises en échec', 24, 19], ['Temps en zone', 100, 0, '%'], ['Mises en jeu', 22, 18]] }, gardiens: { titre: 'Les gardiens', rangs: [['Arrêts', 28, 31], ['Tirs arrêtés', 100, 92, '%'], ['Buts accordés', 0, 3]] } }[g];
+        document.querySelector('.sg').classList.add('sg-decor');
+        document.querySelector('.sg-plateau').innerHTML = plateau({ genre: g, ...q }, { bg: e => (e === 'A' ? '#003087' : '#fcb514'), ink: () => '#fff', ecusson: () => 'img/logos/MTL.svg', points: () => 10, quand: 'prol. · 4:12', visage: () => '', cote: () => 100, nom: i => long[+i] || long[0], stats: () => '3 buts, 2 passes' });
+      }, g);
+      await p.waitForTimeout(1500); await photo(p, `plateau-${g}-${ou.replace(/ à /, '-')}`);
+      return lirePlateau(p);
+    })();
+    exiger(`${ou}, ${g} : les plus longs noms, tout en entier`, !M.fautes.length, M.fautes.slice(0, 4).join(' ; '));
+  }
+  await ctx.close();
+}));
+{
+  const { ctx, p } = await repris(DEBOUT, { arret: true });
+  await attend(p, () => globalThis.__vus.some(v => v.plateau), 25000); await p.waitForTimeout(700);
+  await p.touchscreen.tap(200, 500); await p.waitForTimeout(150);
+  const reste = await p.evaluate(() => !!globalThis.__vus.at(-1).plateau);
+  await p.tap('.sg-passer'); await p.waitForTimeout(200);
+  const F = await p.evaluate(() => ({ plateau: globalThis.__vus.at(-1).plateau, decor: document.querySelector('.sg').className, gestes: globalThis.__vus.slice(-20).flatMap(v => v.gestes || []) }));
+  exiger('un toucher à côté ne passe rien ; « Passer » le ferme, sans geste de jeu', reste && !F.plateau && F.decor === 'sg' && !F.gestes.length, JSON.stringify({ reste, ...F }));
+  await ctx.close();
 }
 {
   const { ctx, p } = await repris(DEBOUT, { arret: true, encadres: false });
   await p.waitForTimeout(5000);
-  exiger('le réglage fermé : aucun encadré', await p.evaluate(() => globalThis.__vus.length > 20 && globalThis.__vus.every(v => !v.e)));
-  await ctx.close();
-}
-{
-  const { ctx, p } = await repris(DEBOUT, { arret: true, mains: 'boutons', avant: () => { const s = document.createElement('style'); s.textContent = '.sg-doigt { right: auto !important; left: 8px !important; }'; document.head.append(s); } });
-  await p.waitForTimeout(2600);
-  const V = await p.evaluate(() => ({ arret: globalThis.__vus.some(v => v.arret), gros: globalThis.__vus.filter(v => v.e && v.e.forme === 'gros').length, x: Math.min(...[...document.querySelectorAll('.sg-rond')].filter(n => n.offsetWidth).map(n => n.getBoundingClientRect().left)) }));
-  exiger('les boutons passés à gauche : aucun gros encadré', V.arret && V.x < 100 && !V.gros, JSON.stringify(V));
+  exiger('le réglage fermé : ni ligne, ni plateau', await p.evaluate(() => globalThis.__vus.length > 20 && globalThis.__vus.some(v => v.arret) && globalThis.__vus.every(v => !v.e && !v.plateau)));
   await ctx.close();
 }
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 2).join(' | '));
