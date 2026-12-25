@@ -46,7 +46,7 @@ import { cellules, lignes } from './formation.js';
 import { nouvelleGraine, copieDeJoueur, badgesDe } from './sim.js';
 import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
 import { nomCourt } from './recit.js';
-import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace } from './sons-glace.js';
+import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue } from './sons-glace.js';
 import { chargerLaBanque } from './sons-banque.js';
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration } from './util.js';
 import { VERSION } from './version.js';
@@ -1096,7 +1096,7 @@ function lancer(e, repris = false) {
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
   if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
   chargerLeDessin();
-  if (e.match && !repris && !lecon) coupDeGlace('orgue', 0.8);   // l'orgue ouvre le match
+  if (e.match && !repris && !lecon) coupDeGlace('orgue', 0.8, { chez: e.equipes[locaux].tag });   // l'orgue ouvre le match
   viderLesPoses();
   el.classList.remove('sg-recule', 'sg-rejoue');
   el.innerHTML = `
@@ -1995,18 +1995,18 @@ function sonner(v) {
   else if (v.type === 'gel' || v.type === 'degagement') coupDeGlace('sifflet');
   else if (v.type === 'horsjeu') coupDeGlace('sifflet', 0, { coups: 2 });
   else if (v.type === 'butRefuse') { coupDeGlace('sifflet', 0, { coups: 2 }); coupDeGlace('ohhh', 0.3, { grave: true }); coupDeGlace('huees', 0.8); }
-  else if (v.type === 'punition' && !v.attente) { coupDeGlace('sifflet', 0, { duree: 0.9 }); coupDeGlace('huees', 0.6); fouleReagit('punition'); }
+  else if (v.type === 'punition' && !v.attente) { coupDeGlace('sifflet', 0, { duree: 0.9 }); coupDeGlace('huees', 0.6); fouleReagit('punition'); if (M && v.equipe !== locaux) coupDeGlace('orgue', 1.4, { moment: 'punition' }); }
   else if (v.type === 'tirpunition' || v.type === 'fusillade') coupDeGlace('sifflet', 0, { duree: 0.9 });
   else if (v.type === 'but') {
     const chezEux = M && v.equipe === locaux;   // le but des locaux : la clameur, l'orgue ; celui des visiteurs : le gémissement
     coupDeGlace('filet', 0, { x }); coupDeGlace('sirene', 0.4);
     if (chezEux || !M) { coupDeGlace('clameur', 0.2); fouleReagit('butLocaux'); } else { coupDeGlace('ohhh', 0, { grave: true }); fouleReagit('butVisiteurs'); }
     if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: chezEux });   // LA CÉLÉBRATION : la foule tape des mains
-    if (chezEux && !M.ronde) coupDeGlace('orgue', 3, { air: 'but' });   // l'orgue, la sirène éteinte
+    if (chezEux && !M.ronde) coupDeGlace('orgue', 3, { moment: 'but', chez: etat.equipes[locaux].tag });   // l'orgue, la sirène éteinte
   }
-  else if (v.type === 'periode') { coupDeGlace('corne'); coupDeGlace('orgue', 2); }
-  else if (v.type === 'fin') coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 });
-  else if (v.type === 'mej') coupDeGlace('miseEnJeu');
+  else if (v.type === 'periode') { coupDeGlace('corne'); if (!M || !M.fini) coupDeGlace('orgue', 2, { moment: 'entracte' }); }
+  else if (v.type === 'fin') { coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 }); if (v.vainqueur === locaux) coupDeGlace('orgue', 2, { moment: 'victoire', chez: etat.equipes[locaux].tag }); }
+  else if (v.type === 'mej') { coupDeGlace('miseEnJeu'); rangerLOrgue(); }
   else if (v.type === 'harpon' && v.main) coupDeGlace('harpon', 0, { discret: true, x });   // le petit harpon : discret, réussi ou non
   else if (v.type === 'harpon' || (v.type === 'leve' && v.ok)) coupDeGlace('harpon', 0, { x });
   else if (v.type === 'gants') { coupDeGlace('sifflet', 0, { duree: 0.6, coups: 2 }); coupDeGlace('clameur', 0.2); fouleReagit('bagarre'); }
@@ -2016,6 +2016,9 @@ function sonner(v) {
   else if (v.type === 'sautille') coupDeGlace('reception', 0, { x });
   else if (v.type === 'deviation') coupDeGlace('passe', 0, { x });
   else if (v.type === 'bloc') coupDeGlace('arret', 0, { x });
+  // L'ORGANISTE meuble l'arrêt (JP, 24 déc. 2026 : *Plus de tounes d'orgue*) ; la fin d'un match serré a ses airs à elle
+  if (M && !M.ronde && !M.fini && (['gel', 'degagement', 'horsjeu', 'vitre'].includes(v.type) || (v.type === 'arret' && v.gele)))
+    coupDeGlace('orgue', 0.7, { moment: (M.prolongation || (M.periode >= 3 && M.reste < 60)) && Math.abs(M.pointage.A - M.pointage.B) <= 1 ? 'tension' : 'arret' });
 }
 /* La foule de la soirée : sa base monte avec le moment (la 3e, la prolongation, un pointage serré, les locaux en zone offensive). Les patins ne font aucun son (JP : *pas le bruit de patinage*). */
 function ambiance(dt) {
