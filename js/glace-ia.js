@@ -93,7 +93,7 @@ function espacer(s, miens, e, rayon = 2.2, adv = [], rayonAdv = rayon) {
  */
 export const ECHEC_IA = { avance: 0.35, vitesse: 0.75 };   // l'erreur de l'IA à la mise en échec : trop tôt de `avance` s au plus (tirée une fois par élan), ou à `vitesse` du rapprochement qui renverse
 const erreurDEchec = (etat, memo) => (memo.erreurEchec ??= ECHEC_IA.avance * etat.de());
-const CHARGE_IA = 0.7;   // la part de la fenêtre de l'élan où l'IA presse le bouton d'échec
+const CHARGE_IA = 0.85;   // la part de la fenêtre de l'élan où l'IA presse le bouton d'échec
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
 // La marge, m, que garde à la bleue celui qui attend que la rondelle entre (0,8, et 0,3 pour `retenir`, avant le 19 déc. 2026 :
 // avec l'erre, 0,87 hors-jeu par match contre 0,47 avant la physique façon NHL 94, presque tous des avants qui glissaient dedans).
@@ -739,6 +739,70 @@ function meilleurePasse(s, R, a, but, u, miens, adv, pression, enAvantage) {
   }
   return { meilleur, score };
 }
+/*
+ * LES JEUX DESSINÉS (JP, 25 déc. 2026 : *l'IA en attaque pas assez créatif*). Mesuré (scripts/mesure_attaque.mjs) : l'ordinateur gardait
+ * la rondelle 1,5 s chez l'autre, une demi-passe par présence, et la moitié finissaient par le même tir au bout de la même montée. En
+ * entrant, à forces égales et quelqu'un devant lui, le porteur choisit maintenant un jeu parmi ceux que la glace permet, jamais deux
+ * fois de suite le même ; les deux qui le jouent avec lui y vont tout de suite :
+ *   laissee   il laisse la rondelle à celui qui suit et continue au filet, dans les jambes du gardien
+ *   frein     il coupe à la bande, laisse passer la défense et attend le coéquipier qui arrive en retard dans le haut de l'enclave
+ *   unedeux   il donne sur le côté et file au filet ; l'autre la lui remet si la ligne s'ouvre
+ *   filet     il passe derrière le but, et deux coéquipiers se présentent devant
+ *   pointe    il remet au défenseur à la ligne, et les avants voilent la vue
+ *   fonce     tout droit, comme avant
+ * `poids` : la chance de chacun ; `duree` : ce qu'on lui laisse, s ; après, ou la rondelle perdue, chacun reprend son poste ; `encore` s plus tard, toujours
+ * chez l'autre, un autre jeu.
+ */
+const JEUX = { poids: { laissee: 1.2, frein: 1.2, unedeux: 1.2, filet: 0.8, pointe: 0.7, fonce: 0.5 }, duree: { laissee: 2.4, frein: 2.6, unedeux: 2.6, filet: 3.6, pointe: 2.4, fonce: 0 }, marge: 1.1, bande: 2.2, coupe: 3.5, suit: [2.5, 10], encore: 2.5 };
+const ouverte = (R, m, adv) => m.auSol <= 0 && couloirOuvert(R.x, R.y, m.x, m.y, adv, JEUX.marge);
+function choisirLeJeu(etat, s, u, miens, adv) {
+  const E = etat.equipes[s.equipe], R = etat.rondelle, c = Math.sign(s.y || 1), J = { genre: 'fonce', qui: s.id, avec: null, cote: c, t0: etat.t, fin: etat.t };
+  const devant = adv.filter(o => u(o.x) > u(s.x) - 0.5).length, autres = miens.filter(m => m !== s && m.auSol <= 0 && !(m.memo && m.memo.banc));
+  if (!devant) return J;   // seul devant : il y va
+  const loin = m => hyp(m.x - s.x, m.y - s.y), pres = l => l.sort((p, q) => loin(p) - loin(q))[0], F = autres.filter(m => m.poste !== 'D');
+  const suit = pres(autres.filter(m => u(m.x) < u(s.x) - 1.5 && loin(m) > JEUX.suit[0] && loin(m) < JEUX.suit[1])), voisin = pres(F.filter(m => Math.abs(m.y - s.y) > 4 && u(m.x) > u(s.x) - 5 && loin(m) < 16)), D = pres(autres.filter(m => m.poste === 'D' && u(m.x) > 0));
+  const avec = { laissee: suit, frein: suit || pres(F.slice()), unedeux: voisin, filet: F.length > 1 ? pres(F.slice()) : null, pointe: s.poste !== 'D' && D, fonce: s };
+  const l = Object.keys(JEUX.poids).filter(k => avec[k] && k !== E.jeuDavant && (devant > 1 || ['unedeux', 'laissee', 'fonce'].includes(k)));   // un seul défenseur devant : on ne ralentit pas
+  if (!l.length) return J;
+  let de = etat.de() * l.reduce((t, k) => t + JEUX.poids[k], 0), genre = l[l.length - 1];
+  for (const k of l) { de -= JEUX.poids[k]; if (de <= 0) { genre = k; break; } }
+  E.jeuDavant = genre;
+  return { ...J, genre, avec: avec[genre].id, fin: etat.t + JEUX.duree[genre] };
+}
+const leJeu = (etat, eq) => { const J = etat.equipes[eq].jeu; return J && etat.t < J.fin && !etat.arret ? J : null; };
+/* Le porteur joue le jeu choisi : son geste, ou null (le jeu est fini, ou c'est à lui de lire la suite). */
+function jouerLeJeu(etat, s, memo, J, but, a, u, miens, adv) {
+  const R = etat.rondelle, m = miens.find(q => q.id === (s.id === J.qui ? J.avec : J.qui)), t = etat.t - J.t0;
+  const aller = (x, y) => { const p = dansLaGlace(x, y), e = vers(s, p.x, p.y, 1); memo.dirX = e.x; memo.dirY = e.y; return e; };
+  if (s.id !== J.qui) {
+    // l'une-deux : il la remet à celui qui file au filet, s'il est devant et seul sur sa ligne
+    J.donnee = true;
+    if (J.genre === 'unedeux' && s.id === J.avec && m && u(m.x) > BLEUE + 1 && hyp(but.x - m.x, m.y) < 9 && ouverte(R, m, adv)) return passerA(memo, s, m);
+    return null;
+  }
+  if (J.donnee || !m) return null;
+  if (J.genre === 'filet' && u(s.x) > LIGNE_BUT + 0.8) {
+    // derrière le but : le premier qui se montre devant ; sinon il ressort de l'autre côté, la lame au poteau
+    const la = miens.find(q => q !== s && u(q.x) > LIGNE_BUT - 9 && Math.abs(q.y) < 6 && ouverte(R, q, adv));
+    return la ? passerA(memo, s, la) : s.y * J.cote > -2 ? aller(a * (LIGNE_BUT + 1.6), -J.cote * 3) : null;
+  }
+  if (J.genre === 'filet') return u(s.x) > LIGNE_BUT - 4 ? aller(a * (LIGNE_BUT + 1.6), J.cote * 3.2) : aller(a * (LIGNE_BUT - 1), J.cote * 7);
+  if (J.genre === 'frein') {
+    if (t > 0.6 && u(m.x) > BLEUE + 1 && u(m.x) > u(s.x) - 3 && ouverte(R, m, adv)) return passerA(memo, s, m);
+    return aller(a * (BLEUE + JEUX.coupe), J.cote * (W / 2 - JEUX.bande));
+  }
+  if (ouverte(R, m, adv) && (J.genre !== 'pointe' || u(m.x) > BLEUE + 0.6) && (u(m.x) > BLEUE + 0.3 || u(R.x) > BLEUE + 1.2 && J.genre === 'laissee' && u(m.x) > BLEUE - 1)) return passerA(memo, s, m);
+  return t > 1.4 ? null : aller(s.x + a * 3, s.y);
+}
+/* Où va un coéquipier pendant le jeu ; null : à son poste. */
+function placeDuJeu(J, s, porteur, a) {
+  const au = (loin, y) => ({ x: a * (LIGNE_BUT - loin), y });
+  if (s === porteur) return null;
+  if (porteur.id !== J.qui) J.donnee = true;   // la passe est partie
+  if (s.id === J.qui) return J.donnee ? (J.genre === 'unedeux' ? au(3.5, -J.cote * 1.5) : J.genre === 'frein' ? null : au(2.6, J.cote * 0.8)) : null;
+  if (s.id !== J.avec) return J.genre === 'filet' && s.poste !== 'D' ? au(6.5, J.cote * 2.5) : null;
+  return J.genre === 'laissee' ? { x: porteur.x - a * 4, y: porteur.y * 0.7 } : J.genre === 'frein' ? au(7.5, -J.cote * 1.5) : J.genre === 'filet' ? au(4, -J.cote * 2) : null;
+}
 function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const R = etat.rondelle;
   const dBut = hyp(but.x - s.x, but.y - s.y);
@@ -753,6 +817,15 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     const e = vers(s, but.x - a * 4, (etat.de() - 0.5) * 2);
     memo.dirX = e.x; memo.dirY = e.y;
     return e;
+  }
+  // LE JEU DESSINÉ (`JEUX`), choisi en entrant ; la rondelle ressortie ou à l'autre club, il s'oublie.
+  const E = etat.equipes[s.equipe]; etat.equipes[autre(s.equipe)].jeu = null;
+  if (u(etat.rondelle.x) < BLEUE) E.jeu = null;
+  else if (!enAvantage && !enDesavantage && miens.length === adv.length) {
+    if (E.jeu && etat.t > E.jeu.fin + JEUX.encore) E.jeu = null;
+    if (s.poste !== 'D') E.jeu ||= choisirLeJeu(etat, s, u, miens, adv);   // le défenseur, lui, tient sa pointe (`POINTE`)
+    const J = leJeu(etat, s.equipe), c = J && jouerLeJeu(etat, s, memo, J, but, a, u, miens, adv);
+    if (c) return c;
   }
   // LANCER ? La qualité du tir : la distance ET l'angle. Jamais de sa moitié, sauf en désavantage.
   const deSaMoitie = u(s.x) < 0, fini = M && M.reste < 3;
@@ -1369,12 +1442,14 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   const memo = s.memo || (s.memo = {});
   let cible, ecran = null;
   const A = !(enZone && miens.length > adv.length && miens.length >= 5) ? appuisDe(etat, porteur, a, u, miens, adv) : {}, dispo = m => m !== porteur && !A[m.id] && !(m.memo && m.memo.banc);
+  const J = enZone && leJeu(etat, s.equipe), duJeu = J && placeDuJeu(J, s, porteur, a);
   // L'AVANTAGE NUMÉRIQUE, en zone : le 1-3-1 (`TOUR`).
   if (enZone && miens.length > adv.length && miens.length >= 5) {
     const p = posteDuTour(s, a, miens, porteur);
     // l'enclave et le filet bougent dans leur coin pour se montrer ; les demi-bandes et la pointe tiennent la largeur
     cible = p.role === 'C' ? souvrir(etat, s, p, {}, porteur, adv, TOUR.bouge, 8) : { x: p.x, y: p.y };
-  } else if (A[s.id]) cible = { ...A[s.id] };
+  } else if (duJeu) cible = duJeu;
+  else if (A[s.id]) cible = { ...A[s.id] };
   else {
     // LE GIVE-AND-GO : le joueur qui vient de passer fonce au filet 1,5 s.
     const vientDePasser = enZone && s.poste !== 'D' && memo.dernierePossession && etat.t - memo.dernierePossession < 1.5 && etat.t - memo.dernierePossession > 0.05;
@@ -1418,7 +1493,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   if (!enZone && !lance) { const lim = avantLaBleue(s, a, MARGE_BLEUE); if (u(cible.x) > lim) cible.x = a * lim; }
   // LES DÉFENSEURS, même à l'attaque, restent du bon côté de l'adversaire qui traîne haut : celui du côté fort peut
   // pincer de quelques mètres, l'autre reste le dernier homme.
-  if (s.poste === 'D' && !A[s.id]) {
+  if (s.poste === 'D' && !A[s.id] && !duJeu) {
     const D = miens.filter(m => m.poste === 'D' && m !== porteur);
     const fort = D.slice().sort((p, q) => hyp(p.x - R.x, p.y - R.y) - hyp(q.x - R.x, q.y - R.y))[0] === s && D.length > 1;
     const cote = D.length > 1 ? (D.every(m => m === s || s.y < m.y || (s.y === m.y && s.id < m.id)) ? -1 : 1) : Math.sign(s.y) || 1;
@@ -1428,7 +1503,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
     // ILS SUIVENT LE JEU (JP, 24 déc. 2026 : *les déf souvent loins*) : derrière toi, jamais plus loin que `SUIT`, le côté fort plus près
     if (etat.controles[s.equipe] === porteur.id) { const pres = u(porteur.x) - (fort ? SUIT.fort : SUIT.faible); if (u(cible.x) < pres) cible = { x: a * Math.min(pres, BLEUE + POINTE.dedans), y: cible.y }; }
   }
-  if (s.poste !== 'D' && F.length <= 2 && s.poste === 'C' && enZone && !A[s.id]) cible = { x: but.x - a * 6, y: 0 };
+  if (s.poste !== 'D' && F.length <= 2 && s.poste === 'C' && enZone && !A[s.id] && !duJeu) cible = { x: but.x - a * 6, y: 0 };
   const auFilet = !!ecran && cible === ecran;
   cible = dansLaGlace(cible.x, cible.y);
   // À l'écran, on se bat pour sa place : on ne contourne pas les défenseurs devant le filet.

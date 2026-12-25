@@ -3,6 +3,7 @@
  *   avec toi        un joueur simulé tient la rondelle chez eux et fait la bande, du coin vers la bleue : un coéquipier descend
  *                   derrière lui, la ligne de passe ouverte ; un autre tient l'enclave ;
  *   l'ordinateur    des matchs de l'IA contre l'IA : les relais le long de la bande, ceux qui s'enchaînent, le temps chez eux.
+ *   les jeux        ceux qu'il dessine en entrant (`JEUX`) : tous sortent, et la passe part.
  *
  *   node scripts/check_cycle.mjs      (GLACE_MATCHS, 12 par défaut, une minute ; RACINE, un autre dossier du jeu à comparer)
  */
@@ -53,10 +54,10 @@ const ouverte = (R, m, adv, marge = 0.9) => adv.every(o => {
 
 /* ---------- l'ordinateur ---------- */
 {
-  const S = { bande: 0, suite: 0, longs: 0, oz: 0, jeu: 0, pertes: 0 };
+  const S = { bande: 0, suite: 0, longs: 0, oz: 0, jeu: 0, pertes: 0 }, menes = new Map();
   for (let g = 0; g < N; g++) {
     const e = match(`cycle-${g}`, null), par = id => e.patineurs.find(p => p.id === id);
-    let Z = null, de = null;
+    let Z = null, de = null; const vus = new Set();
     const fin = () => { if (Z) { if (e.t - Z.t > 5) S.longs++; if (Z.n >= 2) S.suite++; Z = null; } };
     for (let k = 0; k < 200000 && !e.match.fini && !e.match.ronde; k++) {
       for (const v of avancer(e, {}, DT)) {
@@ -69,6 +70,7 @@ const ouverte = (R, m, adv, marge = 0.9) => adv.every(o => {
       }
       if (!e.enJeu || e.mej || e.arret) { fin(); continue; }
       S.jeu += DT;
+      for (const E of [e.equipes.A, e.equipes.B]) if (E.jeu && E.jeu.donnee && !vus.has(E.jeu)) { vus.add(E.jeu); menes.set(E.jeu.genre, (menes.get(E.jeu.genre) || 0) + 1); }
       const p = e.rondelle.porteur && par(e.rondelle.porteur);
       if (!p) continue;
       const dedans = e.rondelle.x * e.equipes[p.equipe].attaque > BLEUE;
@@ -79,6 +81,8 @@ const ouverte = (R, m, adv, marge = 0.9) => adv.every(o => {
   }
   borne('l\'ordinateur : les relais le long de la bande chez eux (2,5 par match avant)', S.bande / N, 3.2, 14, ' par match');
   borne('… les présences où deux relais ou plus s\'enchaînent (0,2 avant)', S.suite / N, 0.5, 8, ' par match');
+  borne('… les jeux qu\'il dessine en entrant (la passe laissée, le frein, l\'une-deux, le filet, la pointe), menés à leur passe', [...menes.values()].reduce((a, b) => a + b, 0) / N, 6, 40, ' par match');
+  borne('… les cinq sortent', ['laissee', 'frein', 'unedeux', 'filet', 'pointe'].filter(k => menes.get(k) >= 2).length, 5, 5, ` ; ${[...menes].map(x => x.join(' ')).join(', ')}`);
   informer('… les présences de plus de cinq secondes (1,3 avant)', `${(S.longs / N).toFixed(1)} par match`);
 }
 verdict('Sur glace : le cycle');
