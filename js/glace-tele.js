@@ -55,7 +55,7 @@ export function bandeDuBut(b) {
 }
 export function ecranDuBut(b) {
   const passes = b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(enMots).join(' ')}` : b.marqueur ? 'Sans aide' : '';
-  return `<div class="sg-but-carte"><span class="sg-but-ecu">${ecu(b)}</span></div>
+  return `<i class="sg-pl-fond" style="--eq:${b.bg}">${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}</i><div class="sg-but-carte"><span class="sg-but-ecu">${ecu(b)}</span></div>
     <div class="sg-but-dit" style="${auClub(b)}"><p class="sg-but-quand">${esc(b.quand)}</p>${b.total ? `<p><b class="sg-but-total">${b.total}</b> <span>but${b.total > 1 ? 's' : ''} ce match</span></p>` : ''}<p class="sg-but-passes">${passes}</p></div>
     <div class="sg-but-pile">${b.pile.map(c => `<span class="${c.tag === b.tag ? 'sg-compte' : ''}" style="--eq:${c.bg};--eq-ink:${c.ink}">${ecu(c)}<em>${esc(c.tag)}</em><b>${c.points}</b></span>`).join('')}</div>`;
 }
@@ -88,10 +88,24 @@ export async function poserLaCarte(ou, p) {
   } catch { /* le gabarit ne s'est pas chargé : l'écusson reste */ }
 }
 
+/* Les photos d'action d'un plateau (js/glace-encadres.js), sur chaque `[data-photo]` : le visage tient la place d'ici là, et reste s'il n'y en a pas. */
+export async function poserLesPhotos(ou, joueur) {
+  try {
+    const [, { photoAction }] = await gabarit();
+    for (const n of ou.querySelectorAll('[data-photo]')) {
+      const p = joueur(n.dataset.photo), im = new Image(), src = p && photoAction(p);
+      if (src) { im.src = src; im.alt = ''; im.decode().then(() => { n.replaceChildren(im); }).catch(() => {}); }
+    }
+  } catch { /* les visages restent */ }
+}
+
 /* ---------- la reprise habillée ---------- */
 /* LE BALAYAGE À L'ÉCUSSON, avant et après la reprise : un panneau à la couleur du club traverse l'écran et le couvre en entier
    `couvre` s après son départ ; l'image change dessous. La reprise commence d'autant plus tard : l'arrêt ne s'allonge pas. */
 export const BALAI = { couvre: 0.3, duree: 0.6 };
+/* AU BUT, LE GRAND : il couvre `couvre` s après son départ, tient `tenu` s, l'écusson et le mot en plein écran, puis découvre la reprise. */
+export const GRAND_BALAI = { couvre: 0.3, tenu: 1 };
+export const grandBalai = b => `<div class="but" style="--eq:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe};animation-duration:${2 * GRAND_BALAI.couvre + GRAND_BALAI.tenu}s">${b.ecusson ? `<span><img src="${esc(b.ecusson)}" alt=""></span>` : ''}<strong>${[...'But !'].map((c, i) => `<i style="--i:${i}">${c === ' ' ? '\u00a0' : c}</i>`).join('')}</strong></div>`;
 export const balai = b => `<div style="--eq:${b.bg};--eq-stripe:${b.stripe};animation-duration:${BALAI.duree}s">${b.ecusson ? `<span><img src="${esc(b.ecusson)}" alt=""></span>` : ''}</div>`;
 /* LA CAMÉRA PART DE PRÈS ET SE RAPPROCHE ENCORE (JP, 24 déc. 2026 : *replays zoomed in*) : le grossissement de l'image, `k` de 0 (le
    début de la reprise) à 1 (sa fin). */
