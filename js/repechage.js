@@ -636,7 +636,7 @@ export function renderSpin() {
  */
 const uniteNom = s => !s ? '' : s.scratch ? 'Réserve' : s.group === 'G' ? 'Gardiens'
   : s.group === 'D' ? UNIT_NAMES_D[s.unit] : UNIT_NAMES_F[s.unit];
-export const slotShort = s => (s ? (uniteNom(s) === s.role ? s.role : `${uniteNom(s)} · ${s.role}`) : '—');
+export const slotShort = s => (s ? (s.role.startsWith(uniteNom(s)) ? s.role : `${uniteNom(s)} · ${s.role}`) : '—');
 
 /*
  * UN SEUL COMPTE (1.0, J2-6b) : les joueurs qu'on peut signer à ce choix-ci —

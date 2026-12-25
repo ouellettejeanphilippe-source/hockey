@@ -1110,6 +1110,16 @@ if (enabled) {
   {
     await aller('classement');
     await page.waitForTimeout(150);
+    // AU TÉLÉPHONE (25 déc. 2026) : les points du classement se lisent sans défiler, les quatre onglets prennent toute la barre, et leur mot n'est pas rogné.
+    const tel = await page.evaluate(() => {
+      const nav = document.querySelector('#navbar'), onglets = [...nav.querySelectorAll('.navtab')], pts = document.querySelector('#resultHost .classement-general tbody .pts');
+      return { pts: Math.round(pts.getBoundingClientRect().right), cadre: Math.round(pts.closest('.table-wrap').getBoundingClientRect().right),
+        vide: Math.round(nav.getBoundingClientRect().right - onglets.at(-1).getBoundingClientRect().right),
+        rognes: onglets.map(o => o.querySelector('.navtab-lbl')).filter(l => l.clientHeight < parseFloat(getComputedStyle(l).fontSize) * 1.15).map(l => l.textContent) };
+    });
+    if (tel.pts > tel.cadre + 1) errors.push(`au téléphone, les points du classement sont hors de l'écran (${tel.pts} px pour ${tel.cadre})`);
+    if (tel.vide > 2) errors.push(`la barre d'onglets laisse un trou de ${tel.vide} px à droite`);
+    if (tel.rognes.length) errors.push(`les lettres des onglets sont rognées : ${tel.rognes.join(', ')}`);
     const cible = await page.$$eval('#resultHost .result-pane[data-volet="classement"] .lien-equipe', ls => {
       const i = ls.findIndex(b => !/NHL/.test(b.textContent));
       return i >= 0 ? i : -1;

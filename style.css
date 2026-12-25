@@ -503,7 +503,7 @@ body .soustab.on { background: none; border-color: transparent; border-radius: 0
 /* ---- Les cinq portes : la barre au bas du téléphone, le rail à gauche dès 1000 px ---- */
 .navbar {
   position: fixed; left: 0; right: 0; bottom: var(--safe-bas); z-index: 56;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   background: var(--fond-1); border-top: 1px solid var(--filet);
   box-shadow: 0 var(--safe-bas) 0 var(--fond-1);
 }
@@ -516,7 +516,7 @@ body .soustab.on { background: none; border-color: transparent; border-radius: 0
   transition: color var(--t-vite), background var(--t-vite);
 }
 .navtab .ico { width: 24px; height: 24px; }
-.navtab-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.navtab-lbl { max-width: 100%; padding-bottom: 0.2em; margin-bottom: -0.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .navtab-badge {
   position: absolute; top: 6px; left: calc(50% + 8px);
   min-width: 18px; padding: 3px 5px; border-radius: var(--r-1);
@@ -993,6 +993,15 @@ table.data tr.you td:first-child { box-shadow: inset 3px 0 0 var(--club-vif); }
 table.data tr.cut td { border-bottom: 2px solid var(--or); }
 table.data tr.gagne td.stat.v { color: var(--bon); font-weight: 800; }
 table.data tr.perdu td.stat.d { color: var(--mauvais); font-weight: 800; }
+.rang-court { display: none; }
+@media (max-width: 679.98px) {
+  /* Au téléphone, le classement montre V, D, DP et PTS sans qu'on défile : le nom court, et les 82 matchs de tout le monde en moins. */
+  .classement-general .rang-long, .classement-general .team-ext, .classement-general :is(th, td):nth-child(3) { display: none; }
+  .classement-general .rang-court { display: inline; }
+  .classement-general table.data :is(th, td) { padding-inline: 3px; }
+  .classement-general .team-cell { gap: var(--esp-1); white-space: nowrap; }
+  .etoiles-de-l-annee table.data { min-width: 0; }
+}
 table.data td small { font-size: var(--t-1); color: var(--encre-3); }
 .team-ext { color: var(--encre-3); display: inline-flex; flex: none; margin-left: 2px; }
 .team-ext .ico { width: 12px; height: 12px; }
@@ -4030,7 +4039,8 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .live-eq-band > span { overflow: hidden; text-overflow: ellipsis; }
 .live-eq-band .team-logo-img, .live-eq-band .team-logo-inline { flex: none; }
 .live-eq.b .live-eq-band { flex-direction: row-reverse; }
-.live-eq-nom { grid-area: nom; padding: var(--esp-1) var(--esp-3) var(--esp-3); font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: color-mix(in srgb, var(--eq-ink) 72%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 519.98px) { .live-eq-band { gap: var(--esp-1); padding-inline: var(--esp-2); font-size: var(--t-3); } }
+.live-eq-nom { grid-area: nom; align-self: start; margin-bottom: var(--esp-3); padding: var(--esp-1) var(--esp-3) 0; font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: color-mix(in srgb, var(--eq-ink) 72%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .live-eq.b .live-eq-nom { text-align: right; }
 .live-eq-buts { grid-area: buts; display: grid; place-items: center; min-width: 52px; padding: 0 var(--esp-2); font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; }
 .live-eq-buts > b { display: block; font: inherit; }
@@ -4639,7 +4649,8 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .aln-sauts { flex: none; position: sticky; top: calc(-1 * var(--esp-4)); z-index: 2; display: flex; gap: var(--esp-1); margin: 0 calc(-1 * var(--esp-4)) var(--esp-2); padding: var(--esp-2) var(--esp-4); overflow-x: auto; scrollbar-width: none; background: var(--fond-1); border-bottom: 1px solid var(--filet); }
 .aln-sauts::-webkit-scrollbar { display: none; }
 .aln-saut { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding: 0 var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre-2); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.04em; transition: transform var(--t-lent) var(--e-ressort), color var(--t-vite), border-color var(--t-vite); }
-.aln-saut:hover { color: var(--encre); border-color: var(--club-vif); }
+/* Au doigt, le survol restait sur le bouton touché : deux chapitres allumés. */
+@media (hover: hover) { .aln-saut:hover { color: var(--encre); border-color: var(--club-vif); } }
 .aln-saut:active { transform: scale(0.92); }
 
 /* ---- Le mouvement s'éteint pour qui le demande ---- */
@@ -4740,6 +4751,7 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .bl-faits li { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-2); padding: var(--esp-2) 0; border-bottom: 1px solid var(--filet); font-size: var(--t-2); }
 .bl-faits li b { text-align: right; font-variant-numeric: tabular-nums; }
 .bl-faits .ouvrable { cursor: pointer; text-decoration: none; }
+.d-un-bloc { white-space: nowrap; }
 .result-section > h3 { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-3); font: 800 var(--t-2)/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--or); }
 .result-section > h3::after { content: ""; flex: 1; height: 1px; background: var(--filet); }
 .result-section > h3 .ico { width: 16px; height: 16px; }
@@ -4785,8 +4797,8 @@ tr.ouvrable:hover td { background: var(--fond-2); }
 }
 
 /* ---- Les trophées : des cellules séparées d'un filet, le tien souligné d'or ---- */
-.trophees { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin-bottom: var(--esp-3); background: var(--filet); border: 1px solid var(--filet); }
-.tro-carte { min-width: 0; padding: var(--esp-2) var(--esp-3); background: var(--fond-1); }
+.trophees { display: flex; flex-wrap: wrap; gap: 1px; margin-bottom: var(--esp-3); background: var(--filet); border: 1px solid var(--filet); }
+.tro-carte { flex: 1 1 150px; min-width: 0; padding: var(--esp-2) var(--esp-3); background: var(--fond-1); }
 .tro-carte.tien { background: var(--fond-2); box-shadow: inset 3px 0 0 var(--or); }
 .tro-nom { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }
 .tro-joueur { display: flex; align-items: center; gap: var(--esp-1); min-width: 0; margin: var(--esp-1) 0 2px; font-weight: 700; }
@@ -4935,7 +4947,7 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 .eq-carte-an { margin-left: auto; font: 700 var(--t-1)/1 var(--display); font-style: normal; opacity: 0.85; }
 .eq-carte-nom { padding: var(--esp-2) var(--esp-3) 2px; font: 700 var(--t-2)/1.25 var(--display); letter-spacing: 0.02em; text-transform: uppercase; }
 .eq-carte-fiche { display: flex; align-items: baseline; gap: var(--esp-2); min-width: 0; padding: 0 var(--esp-3) var(--esp-1); }
-.eq-carte-fiche b { font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--or); }
+.eq-carte-fiche b { flex: none; font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--or); }
 .eq-carte-fiche span { font-size: var(--t-1); color: var(--encre-3); }
 .eq-carte-pied { padding: 0 var(--esp-3) var(--esp-2); font-size: var(--t-1); color: var(--encre-3); }
 /* Un club : le bandeau et les trois onglets sont ancrés, le tableau défile sous eux, son en-tête collé. */
@@ -5024,7 +5036,7 @@ body[data-zone="joueurs"] .actionbar { display: none; }
 /* La colonne qui trie se lit en gros, comme les points du prototype : le chiffre qu'on cherche saute aux yeux. */
 .jr-table td.on { font-size: var(--t-4); font-weight: 800; color: var(--encre); }
 /* Nov. 2026 : six colonnes, jamais un glissement — la colonne du nom est bornée pour que le salaire reste à l'écran à 390 px. */
-.jr-table .jr-col-nom { position: sticky; left: 0; z-index: 2; text-align: left; background: var(--fond-1); max-width: 150px; padding-left: var(--esp-2); background: var(--noir-pur); }
+.jr-table .jr-col-nom { position: sticky; left: 0; z-index: 2; text-align: left; background: var(--fond-1); max-width: 162px; padding-left: var(--esp-2); background: var(--noir-pur); }
 /* Le visage, à gauche du nom (le prototype, oct.). */
 .jr-qui { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }
 .jr-qui-txt { min-width: 0; }
