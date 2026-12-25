@@ -385,11 +385,14 @@ if (tardive) {
   const A = await soirAuDirect({
     auDirect: async () => {
       const couvre = await p2.evaluate(() => { const m = document.getElementById('liveModal'); let n = 0; for (let x = 20; x < 390; x += 70) for (let y = 20; y < 844; y += 80) { const el = document.elementFromPoint(x, y); if (!el || !m.contains(el)) n++; } return n === 0 && document.scrollingElement.scrollWidth <= 391; });
+      const mise = await p2.evaluate(() => { const l = document.getElementById('liveModal'), r = x => x.getBoundingClientRect(), b = [...l.querySelectorAll('.live-controls button')].map(r), duels = [...l.querySelectorAll('.duels-du-soir .ds-duel')], bas = r(l.querySelector('.live-feed'));
+        return { duels: duels.length, visages: l.querySelectorAll('.duels-du-soir .ds-visage').length, vus: duels.filter(d => r(d).bottom <= bas.bottom).length, rangee: b.length > 5 && b.every(x => Math.abs((x.top + x.bottom) / 2 - (b[0].top + b[0].bottom) / 2) < 4) && b.every(x => x.left >= 0 && x.right <= innerWidth) }; });
+      const tireur = await p2.waitForSelector('#liveModal .gl-tireur:not([hidden])', { state: 'visible', timeout: 15000 }).then(() => true).catch(() => false);
       const h0 = await p2.textContent('#liveModal .live-temps');
       await p2.waitForTimeout(1600);
       const h1 = await p2.textContent('#liveModal .live-temps');
       if (DOSSIER) await p2.screenshot({ path: `${DOSSIER}/essai-direct.png` });
-      return { couvre, h0, h1 };
+      return { couvre, h0, h1, mise, tireur };
     },
     auResultat: async () => {
       const auResultat = await pointageVu(p2), garde = pointageGarde(await lu()), vues = [];
@@ -403,6 +406,9 @@ if (tardive) {
     },
   });
   exiger('« Au match » ouvre le direct par-dessus la scène, et son horloge tourne', A.direct.couvre && A.direct.h0 !== A.direct.h1, `${A.direct.h0} → ${A.direct.h1}`);
+  exiger('au coup d\'envoi, trois duels à surveiller, un visage par joueur, au-dessus des commandes', A.direct.mise.duels === 3 && A.direct.mise.visages === 6 && A.direct.mise.vus === 3, JSON.stringify(A.direct.mise));
+  exiger('au téléphone, la vitesse, la pause et la fin tiennent sur une rangée', A.direct.mise.rangee);
+  exiger('un tir montre le visage de son tireur sur la glace', A.direct.tireur);
   exiger('le résultat dit le pointage que la run garde', !!A.resultat.garde && A.resultat.auResultat === A.resultat.garde, `le résultat ${A.resultat.auResultat}, la run ${A.resultat.garde}`);
   exiger('le résultat ouvre ses trois vues (les chiffres, la feuille, le sommaire), sans glisser de côté', A.resultat.vues.length === 3 && A.resultat.vues.every(Boolean), A.resultat.vues.map(x => (x ? 'oui' : 'non')).join(' '));
   if (A.quart && !A.auBout && !A.reclames) exiger(`le premier soir d'un quart tient en ${TOUCHERS_MAX + 1} touchers, comptés au direct : sa vue, « Au match », « Passer à la fin », « Continuer »`, A.n === TOUCHERS_MAX + 1 && A.ferme, `${A.n} touchers`);
@@ -426,19 +432,21 @@ if (tardive) {
     const r = await soirAuDirect({
       prepare: async () => { if (!(await d2.toucher('affiche', '1', 500))) await d2.toucher('enjeu', '1', 500); },
       auBout: async () => {
+        const denouement = await p2.$eval('#liveModal .live-feed', f => { const l = f.querySelector('.live-ligne').getBoundingClientRect(), b = f.getBoundingClientRect(); return f.scrollTop === 0 && l.top >= b.top - 1 && l.bottom <= b.bottom + 1; });
         // Un nom du fil ouvre sa fiche, par-dessus le direct ; fermée, le direct est encore là.
         // (Un nom qui passe à la ligne a son centre sur son voisin : on touche le bouton lui-même, pas son centre.)
         await p2.locator('#liveModal .live-feed [data-a="fiche"]:visible').first().dispatchEvent('click'); await p2.waitForTimeout(600);
         const ficheAuDirect = await fiche.visible() && !!(await p2.textContent('#ficheTitre')).trim();
         await fiche.fermer();
         const directEncoreLa = !(await fiche.visible()) && !!(await p2.$('#liveModal .live-suite'));
-        return { ficheAuDirect, directEncoreLa, auDirect: (await p2.$$eval('#liveModal .live-eq-buts > b', l => l.map(el => el.textContent.trim()))).join(' · ') };
+        return { denouement, ficheAuDirect, directEncoreLa, auDirect: (await p2.$$eval('#liveModal .live-eq-buts > b', l => l.map(el => el.textContent.trim()))).join(' · ') };
       },
       auResultat: async () => ({ auResultat: await pointageVu(p2), garde: pointageGarde(await lu()) }),
     });
     if (r.auBout) G = r;
   }
   exiger('un gros match va au bout au direct ; le direct, le résultat et la run disent le même pointage', !!G && !!G.resultat.garde && G.bout.auDirect === G.resultat.garde && G.resultat.auResultat === G.resultat.garde, G ? `${G.sorte} : le direct ${G.bout.auDirect}, le résultat ${G.resultat.auResultat}, la run ${G.resultat.garde}` : 'aucun gros match en six soirs');
+  exiger('à la fin d\'un gros match, le fil s\'ouvre sur le dénouement', !!G && G.bout.denouement);
   exiger('un nom du direct et un nom du sommaire ouvrent la fiche du joueur, par-dessus ; fermée, on est où on était', !!G && G.bout.ficheAuDirect && G.bout.directEncoreLa && A.resultat.ficheAuSommaire && A.resultat.fermee, `au direct ${G && G.bout.ficheAuDirect ? 'oui' : 'non'}, le direct encore là ${G && G.bout.directEncoreLa ? 'oui' : 'non'}, au sommaire ${A.resultat.ficheAuSommaire ? 'oui' : 'non'}`);
   // Ce qui sort se révèle : la pochette glissée se déchire, une carte touchée se retourne, « Tout retourner » fait le reste, puis on continue ; la run gardée ne bouge pas.
   if (ouvertureVue) {

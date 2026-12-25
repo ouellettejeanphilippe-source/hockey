@@ -938,6 +938,18 @@ export function afficheDuDirect(S) {
   const { w, l } = X.moi;
   return { titre: RONDES[X.ronde], sousTitre: `Match ${w + l + 1}`, etat: etatDeLaSerie(X.moi), tally: c.visiteur ? { wA: l, wB: w } : { wA: w, wB: l } };
 }
+/*
+ * À SURVEILLER CE SOIR (JP, 25 déc. 2026, sur maquettes) : au coup d'envoi du direct, les deux gardiens, puis le meilleur
+ * pointeur à l'avant et à la ligne bleue de chaque club, face à face, du côté où le bandeau les met ; la saison de leur carte.
+ */
+export function duelsDuSoirHtml(M) {
+  const { f } = M, points = p => (p.g || 0) + (p.a || 0), dit = p => (p.p !== 'G' ? `${p.g || 0} B · ${p.a || 0} A` : p.sv ? `${pct3(p.sv)} d'arrêts` : pluriel(p.w || 0, 'victoire'));
+  const meneur = (c, arriere) => f.alignes[c].filter(p => p && p.p !== 'G' && (p.p === 'D') === arriere).sort((a, b) => points(b) - points(a))[0];
+  const cote = p => `<span class="ds-visage">${headshotHtml(p)}</span><span class="ds-nom"><b>${nomQuiOuvre(p, esc(court(p)))}</b><small>${dit(p)}</small></span>`;
+  const duel = (mot, a, b) => (a && b ? `<div class="ds-duel"><div>${cote(a)}</div><i>${mot}</i><div class="b">${cote(b)}</div></div>` : '');
+  return `<section class="duels-du-soir"><h4><span>À surveiller ce soir</span><small>La saison de leur carte</small></h4>
+    ${duel('Devant le filet', f.gardienA, f.gardienB)}${duel('À l\'attaque', meneur('A', false), meneur('B', false))}${duel('À la ligne bleue', meneur('A', true), meneur('B', true))}</section>`;
+}
 /* ---------- le résultat : le sommaire du match, la ligue qui bouge ---------- */
 /* Le galon du soir (js/run.js `galonsDuSoir`) : « 🎩 Le Chapeau, Lafleur », et « +1 » s'il y en a d'autres. */
 const galonsDuSoirHtml = a => { const l = a.galons || [], g = l[0]; return g ? `<span class="rn-or">${LEGENDES[g.type].ico} ${esc(LEGENDES[g.type].nom)}, ${esc(court(g))}${l.length > 1 ? ` +${l.length - 1}` : ''}</span>` : ''; };

@@ -4134,14 +4134,14 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .live-sheet.debout > .live-glace { display: flex; flex-direction: column; align-items: center; padding: var(--esp-2) var(--esp-3) 0; }
 .live-sheet.debout > .live-glace > :not(.gl-cadre) { align-self: stretch; }
 .live-sheet.debout > .live-etat { flex: none; padding: var(--esp-1) var(--esp-3); }
-.live-sheet.debout > .live-controls { margin-top: auto; flex-wrap: nowrap; padding: var(--esp-2) var(--esp-3); }
-.live-sheet.debout > .live-controls .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--esp-2); }
+.live-sheet:is(.debout, .tireurs) > .live-controls { margin-top: auto; flex-wrap: nowrap; padding: var(--esp-2) var(--esp-3); }
+.live-sheet:is(.debout, .tireurs) > .live-controls .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--esp-2); }
 .live-controls .ico { display: none; width: 22px; height: 22px; }
 /* Au téléphone, la vitesse prend la rangée du match à cartes : la pause et la fin y sont des icônes de console, leur mot reste pour le lecteur d'écran. */
 @media (max-width: 519.98px) {
-  .live-sheet.debout > .live-controls :is(.live-pause, .live-fin) { min-height: 44px; min-width: 44px; display: grid; place-items: center; }
-  .live-sheet.debout > .live-controls :is(.live-pause, .live-fin) .ico { display: block; }
-  .live-sheet.debout > .live-controls :is(.live-pause, .live-fin) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .live-sheet:is(.debout, .tireurs) > .live-controls :is(.live-pause, .live-fin) { min-height: 44px; min-width: 44px; display: grid; place-items: center; }
+  .live-sheet:is(.debout, .tireurs) > .live-controls :is(.live-pause, .live-fin) .ico { display: block; }
+  .live-sheet:is(.debout, .tireurs) > .live-controls :is(.live-pause, .live-fin) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .live-sheet.debout > .live-filtre:has(+ .live-feed[hidden]), .live-sheet.debout .live-serie { display: none; }
 .live-sheet.debout .live-onglets button { flex: 1 1 0; }
@@ -4155,9 +4155,26 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); transform-origin: 50% 42%; }
 .gl-face.porteur { width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 2; box-shadow: 0 0 0 2.5px var(--or-palier), 0 2px 8px color-mix(in srgb, var(--noir) 65%, transparent); }
 .gl-rondelle { position: absolute; z-index: 3; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--noir); box-shadow: 0 0 0 1.5px var(--patinoire-blanc); transition: left 880ms linear, top 880ms linear; }
-.gl-face[hidden], .gl-jeu.rapide .gl-face:not(.gl-tireur) { display: none; }
+.gl-face[hidden], .gl-jeu.rapide .gl-face:not(.gl-tireur, .gl-but) { display: none; }
 .gl-jeu.rapide .gl-rondelle { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
 .gl-tireur { transition: none; }
+/* Le direct du Rogue : le visage de chaque buteur reste là où il a marqué. */
+.gl-but { box-shadow: 0 0 0 2px var(--noir), 0 0 0 3.5px var(--or-palier); }
+.live-sheet.tireurs .gl-dit { min-height: calc(1.3 * var(--t-3) + 1.3 * var(--t-1) + 4px); }
+/* À SURVEILLER CE SOIR (js/run-scenes.js `duelsDuSoirHtml`) : trois duels, un club de chaque côté comme au bandeau. */
+.duels-du-soir { flex: none; padding: var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
+.duels-du-soir h4 { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-2); margin: 0 0 var(--esp-2); font: 800 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
+.duels-du-soir h4 small { font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.02em; text-transform: none; color: var(--encre-3); }
+.ds-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--esp-2); align-items: center; padding: var(--esp-2) 0; border-top: 1px solid var(--filet-2); }
+.ds-duel > div { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }
+.ds-duel > div.b { flex-direction: row-reverse; text-align: right; }
+.ds-duel i { max-width: 60px; font: 600 var(--t-1)/1.15 var(--display); text-align: center; color: var(--encre-3); }
+.ds-visage { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--fond-2); }
+.ds-visage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ds-nom { min-width: 0; }
+.ds-nom > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--t-3)/1.2 var(--display); }
+.ds-nom > small { font-size: var(--t-1); white-space: nowrap; color: var(--encre-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 374.98px) { .ds-duel i { max-width: 48px; } .ds-visage { width: 36px; height: 36px; } }
 /* Le jus des moments (JP, 15 déc. 2026 : *c'est le juice qui fuck, pas le concept*) : chaque chose qui arrive a son geste, court et lisible ; son mot est dans la ligne dessous. */
 .gl-face.gardien { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
 .gl-face.tire { animation: gl-tire 420ms var(--e-sortie); }
