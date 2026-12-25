@@ -21,7 +21,7 @@ export const DUREE_PLATEAU = 6;
 const ASSEZ = { zone: 15, echecs: 3, lances: 3, arrets: 5 };
 const CLUBS = ['A', 'B'];
 
-export const nouvelleFile = () => ({ jeu: 0, fin: -RYTHME.ecart, tranche: '', vus: 0, genre: '', dits: new Set(), plateaux: {}, scene: '', actif: null, trios: null });
+export const nouvelleFile = () => ({ jeu: 0, fin: -RYTHME.ecart, tranche: '', vus: 0, genre: '', dits: new Set(), presentes: false, plateaux: {}, scene: '', actif: null, trios: null });
 
 /* Le temps que chaque club passe avec la rondelle chez l'autre, compté par l'écran en jeu : la seule statistique que le moteur ne tient pas. */
 export function compterLaZone(suivi, etat, dt) {
@@ -93,6 +93,24 @@ function plateauxPossibles(f) {
   // LE GARDIEN qui en arrête la plus grande part
   const garde = g => g.arrets / (g.arrets + (g.contre || 0) || 1), g = f.etat.gardiens.reduce((m, x) => (garde(x) > garde(m) ? x : m));
   if (g.arrets >= ASSEZ.arrets) l.push({ genre: 'gardiens', cle: `gardiens:${g.equipe}:${g.arrets}`, eq: g.equipe, ids: [`G:${g.equipe}`], chiffres: [['Arrêt', g.arrets], ['But contre', g.contre || 0]] });
+  return l;
+}
+/*
+ * LE PREMIER ARRÊT DE JEU (JP, 25 déc. 2026 : *alignement des deux équipes et joueurs à surveiller au premier arrêt de jeu*) : ceux qui sont sur la
+ * glace, face à face, poste par poste ; puis le meneur de chaque club, sa vraie saison. Une fois par match ; null ensuite.
+ */
+const POSTES = [['Centre', 'C'], ['Ailier gauche', 'AG'], ['Ailier droit', 'AD'], ['Défenseur', 'DG'], ['Défenseur', 'DD']];
+export function premierArret(F, f) {
+  if (F.presentes) return null;
+  F.presentes = true;
+  const cinq = eq => {
+    const reste = f.etat.patineurs.filter(s => s.surGlace && s.equipe === eq), l = POSTES.map(([, q]) => { const i = reste.findIndex(s => (s.poste === 'D' ? s.cote || 'DG' : s.poste) === q); return i < 0 ? null : reste.splice(i, 1)[0]; });
+    return l.map((s, i) => s || reste.splice(Math.max(0, reste.findIndex(x => (x.poste === 'D') === i > 2)), 1)[0]);
+  };
+  const [a, b] = CLUBS.map(cinq), nom = id => parNom(f.nom(id)).gros;
+  const l = [{ genre: 'alignements', cle: 'alignements', rangs: [...POSTES.flatMap(([mot], i) => (a[i] && b[i] ? [[nom(a[i].id), mot, nom(b[i].id)]] : [])), [nom('G:A'), 'Gardien', nom('G:B')]] }];
+  const m = f.annee ? deCetteAnnee(f).find(q => q.genre === 'meneurs') : null;
+  if (m) { l.push({ ...m, titre: 'À surveiller' }); F.dits.add(m.cle); F.plateaux.meneurs = 1; F.scene = 'meneurs'; }
   return l;
 }
 /* Le plateau de cet arrêt, ou null : jamais redit, jamais le même genre deux fois de suite s'il y a autre chose ; le genre le moins vu d'abord, puis la stat la moins vue. */
@@ -168,8 +186,8 @@ const mots = (m, n) => `${n} ${n > 1 ? m.replace(/^(\S+)/, '$1s') : m}`.toLowerC
 /* `d` : { bg(eq), ink(eq), ecusson(eq), nom(id) : au complet, an(eq) : « 1984-85 », saison(id) : { an, dit } }. */
 export function plateau(q, d) {
   if (q.mot) { const n = eq => `<b style="--eq:${d.bg(eq)};--eq-ink:${d.ink(eq)}">${q[eq.toLowerCase()]}${q.u || ''}</b>`; return `<div class="sg-stat-tele">${ecu(d, 'A')}${n('A')}<span>${esc(q.mot)}</span>${n('B')}${ecu(d, 'B')}</div>`; }
-  if (q.rangs) return `<div class="sg-annee"><header>${CLUBS.map((eq, i) => `<h3 style="--eq:${d.bg(eq)};--eq-ink:${d.ink(eq)}">${ecu(d, eq)}<span>${q.ids ? esc(parNom(d.nom(q.ids[i])).gros) : ''}<small>${esc(d.an(eq))}</small></span></h3>`).join('')}</header>
-    <table>${q.rangs.map(([a, mot, b]) => `<tr><td>${a}</td><th>${esc(mot)}</th><td>${b}</td></tr>`).join('')}</table></div>`;
+  if (q.rangs) return `<div class="sg-annee${q.genre === 'alignements' ? ' sg-cinq' : ''}">${q.titre ? `<p>${esc(q.titre)}</p>` : ''}<header>${CLUBS.map((eq, i) => `<h3 style="--eq:${d.bg(eq)};--eq-ink:${d.ink(eq)}">${ecu(d, eq)}<span>${q.ids ? esc(parNom(d.nom(q.ids[i])).gros) : ''}<small>${esc(d.an(eq))}</small></span></h3>`).join('')}</header>
+    <table>${q.rangs.map(([a, mot, b]) => `<tr><td>${esc(String(a))}</td><th>${esc(mot)}</th><td>${esc(String(b))}</td></tr>`).join('')}</table></div>`;
   const club = { bg: d.bg(q.eq), ink: d.ink(q.eq) };
   if (q.genre === 'trio') return `<div class="sg-trio-tele" style="--eq:${club.bg};--eq-ink:${club.ink}">${q.ids.map(id => `<span><b>${esc(parNom(d.nom(id)).gros)}</b></span>`).join('')}</div>`;
   return bande({ ...club, saison: d.saison(q.ids[0]), ...parNom(d.nom(q.ids[0])), dit: q.chiffres.filter(([, n]) => n).slice(0, 3).map(([m, n]) => mots(m, n)).join(' · ') });

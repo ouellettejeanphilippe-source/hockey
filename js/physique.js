@@ -59,7 +59,7 @@ export const FILET = { large: 9 * PIED, profond: 5.5 * PIED, haut: 6 * PIED, pot
 export const PAS = 1 / 120;
 const G = 9.81;
 
-export const RONDELLE = { masse: 0.17, rayon: 0.038, frottement: 0.15, bande: 0.35, poteau: 0.70, filet: 0.10, rebondSol: 0.35, pose: 0.85, vitre: 2.3, longe: 0.15, colle: 1.5 };   // `frottement` à 0.15 : la rondelle roule moins loin, les passes ne glissent pas à l'infini (JP : *snappy*) ; `vitre` : plus haut que ça contre la bande, la rondelle sort du jeu
+export const RONDELLE = { masse: 0.17, rayon: 0.038, frottement: 0.15, bande: 0.35, poteau: 0.70, filet: 0.10, rebondSol: 0.35, choc: 0.15, vitre: 2.3, longe: 0.15, colle: 1.5 };   // `frottement` à 0.15 : la rondelle roule moins loin, les passes ne glissent pas à l'infini (JP : *snappy*) ; `vitre` : plus haut que ça contre la bande, la rondelle sort du jeu
 export const PATIN = {
   masse: 85, rayon: 0.55,   // un peu plus gros que nature (JP : *joueur plus gros un peu*) : il se voit, il se frappe
   // LA SENSATION DE NHL 94 (JP, 18 déc. 2026 : *adapter physique style nhl 94*). Mesurée dans le jeu d'EA en rapports sans
@@ -108,12 +108,13 @@ export const FOULEE = {
 };
 export const BATON = {
   lame: [1.0, 0.0],          // où la lame tient la rondelle : un mètre devant, dans l'axe (les sprites en miroir gardent la rondelle à la lame)
-  ressort: 130, amorti: 24,  // la rondelle suit la lame comme un ressort amorti (critique), serré : elle colle
-  maniement: 95,             // l'accélération que la lame peut donner à la rondelle, m/s² : au-delà, elle traîne
-  passe: 23.5,               // la passe, m/s (85 km/h) : 2,2 fois la pointe, comme NHL 94 (14,4 avant le 18 déc. 2026, 1,5 fois) ; plus loin, un peu plus fort (`passeLoin`)
+  balaye: 0.35,               // m : au départ d'une passe ou d'un tir, ce que la lame ramène à elle
+  ressort: 200, amorti: 29,  // la rondelle suit la lame comme un ressort amorti (critique), serré : elle colle (130 et 24 jusqu'au 25 déc. 2026)
+  maniement: 140,            // l'accélération que la lame peut donner à la rondelle, m/s² : au-delà, elle traîne
+  passe: 22.1,               // la passe, m/s (80 km/h) : 2,1 fois la pointe, comme NHL 94 (14,4 avant le 18 déc. 2026, 1,5 fois ; 23,5 du 18 au 25, qui tombaient à 20 dès la lame quittée) ; plus loin, un peu plus fort (`passeLoin`)
   coupe: 0.55,               // un adversaire ne coupe une passe en route qu'à ça de sa lame, m (1,0 avant le 16 déc. 2026 : 44 passes sur 100 étaient coupées)
   passeLoin: 0.1,            // ce qu'un mètre de plus ajoute à la passe, m/s, jusqu'à `passeMax` (0,4 et 21,6 avant le 18 déc. 2026)
-  passeMax: 25,
+  passeMax: 23.5,
   laisse: 6,                 // m/s : une passe plus vive que ça, visée à un autre, un coéquipier la laisse passer
   tirMin: 15.8, tirMax: 31.5,   // le tir, la formule du frappé selon sa charge (l'appui tapé part du poignet, `POIGNET`), m/s (57 à 113 km/h : 1,5 et 3 fois la pointe, comme NHL 94, où le poignet part moins vite qu'une passe ; 75 à 120 avant le 18 déc. 2026)
   charge: 0.55,              // le temps de charge d'un lancer frappé, s (0,45 avant le 18 déc. 2026)
@@ -147,7 +148,7 @@ export const BATON = {
  * frappé, sans attendre, en haut, à `ecart` fois l'étalement ordinaire. Tenu plus longtemps, c'est le frappé : plus fort, plus
  * lent à partir, plus large (`VISEE.charge`). Pour tout le monde, l'IA aussi.
  */
-export const POIGNET = { a: 0.45, vitesse: 0.73, ecart: 0.7 };
+export const POIGNET = { a: 0.45, vitesse: 0.7, ecart: 0.7 };   // `vitesse` : 0,73 jusqu'au 25 déc. 2026, sous la passe qui dit maintenant sa vraie vitesse
 /*
  * LE TIR INSTANTANÉ (le snap ; 7 nov. 2026) : X touché d'un coup (moins de `tape` s de charge), du coup droit, moins de
  * `fenetre` s après avoir pris la rondelle : il part sans armer, à `vitesse` du frappé (plus fort que le poignet), un peu
@@ -391,7 +392,7 @@ export const BAGARRE = { gros: 3, chance: 0.75, robuste: 11, pim: 1.0, pimMin: 0
  * rad de faveur), visé où il sera dans `avance` s au plus —, de `courbe` rad au plus. Sans direction donnée, rien ne se
  * courbe : l'échec n'est jamais automatique. Pour toi seulement ; l'IA vise d'elle-même.
  */
-export const VISEE_ECHEC = { cone: 0.7, courbe: 0.25, portee: 6, avance: 0.3, porteur: 0.35 };   // `courbe` 0,25 (14°) : un pouce de travers (σ 0,4 rad) renverse 42 % de ses élans au lieu de 20 % ; 0,4 en donnait 52 %
+export const VISEE_ECHEC = { cone: 0.7, courbe: 0.18, portee: 6, avance: 0.3, porteur: 0.15 };   // 0,18 et 0,15 (0,25 et 0,35 jusqu'au 25 déc. 2026, JP : *mise en échec plus difficiles à faire*)   // `courbe` 0,25 (14°) : un pouce de travers (σ 0,4 rad) renverse 42 % de ses élans au lieu de 20 % ; 0,4 en donnait 52 %
 function viserLEchec(etat, s, e) {
   const m = e ? hyp(e.x || 0, e.y || 0) : 0;
   if (m <= 0.1 || e.recul) return e;
@@ -411,7 +412,7 @@ function viserLEchec(etat, s, e) {
   const v = phi + clamp(mieux, -VISEE_ECHEC.courbe, VISEE_ECHEC.courbe);
   return { ...e, x: Math.cos(v) * m, y: Math.sin(v) * m };
 }
-export const ECHEC = { duree: 0.35, repos: 2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.12, arrivee: 0.8, cote: 0.3 };   // `cote` : ce que ses mises en échec par match ôtent à la vitesse d'arrivée qu'il faut (±30 % de 1 à 20 sur 20 ; 21 déc. 2026 : ±15 % ne se voyait pas en match)   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
+export const ECHEC = { duree: 0.35, repos: 2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.12, arrivee: 0.8, cote: 0.3, manque: { repos: 1.5, garde: 0.6 }, tenu: 2 };   // `manque` (JP, 25 déc. 2026 : *mise en échec plus difficiles à faire*) : l'élan du joueur que tu tiens qui n'a touché personne : `repos` s de plus avant le prochain, et il ne garde que `garde` de sa vitesse   // `cote` : ce que ses mises en échec par match ôtent à la vitesse d'arrivée qu'il faut (±30 % de 1 à 20 sur 20 ; 21 déc. 2026 : ±15 % ne se voyait pas en match)   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
 // La fatigue d'une présence : ce qu'elle coûte par seconde, ce que le banc rend, quand on change à l'arrêt ; À LA VOLÉE (le lot 3),
 // la ligne dont les jambes passent sous `volee` file au banc si une ligne du banc en a `frais` (js/glace-ia.js le décide).
 // LA ROTATION (JP, 19 déc. 2026, sur carte : « Les deux, plus serré ») : les lignes changent plus souvent (une présence ≈ 25 s de jeu
@@ -597,6 +598,8 @@ export const DIFFICULTES = { facile: 0.93, normal: 1, difficile: 1.07 };
  * que leur gardien vient de donner (JP : *les rebonds sont pas pris*).
  */
 export const AIDE = { facile: { passe: 0.4, baton: 0.3, temps: 2, pres: 1.6, libre: 0.9, retour: 0.9 }, normal: { passe: 0.6, baton: 0.5, temps: 0.9, pres: 1.6, libre: 0.6, retour: 0.5 }, difficile: { passe: 1, baton: 1, temps: 0, pres: 0, libre: 0, retour: 0 } };
+/* Le joueur que tient une main humaine. */
+const tienne = (etat, s) => etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
 export const aideA = (etat, s) => (etat.aide && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id ? etat.aide : AIDE.difficile);
 export function parametresDuGardien({ arrets = 10 } = {}) {
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
@@ -1223,9 +1226,12 @@ function dosTourne(s, q) {
  * cent et ôtait la rondelle 48 fois ; 14 et 38 avec `chance` 0,5 (0,65 avant), `vite` 4,4 (1 : une poussée de près suffisait),
  * `ECHEC.vif` 0,12 (0,15) et `ECHEC.repos` 2 (1,2) (scripts/mesure_echecs.mjs). La feinte qui fait mordre la garde.
  */
-export const DELOGE = { chance: 0.5, vite: 4.4, lachee: 0.5, vers: 0.25, vMax: 5 };
-function chanceDeDeloger(frappeur, frappe, vrel) {
-  return -vrel < DELOGE.vite ? 0 : clamp(DELOGE.chance * (frappeur.p.echec ?? 1) / frappe.p.equilibre, 0.1, 0.9);
+export const DELOGE = { chance: 0.5, vite: 4.4, lachee: 0.5, vers: 0.25, vMax: 5, tot: 0.2 };
+/* À TEMPS (JP, 25 déc. 2026 : *mise en échec plus difficiles à faire*) : le joueur que tu tiens doit toucher dans les `tot` premières s de son
+ * élan ; plus tard, il le frôle : la rondelle reste, et le coup ne compte pas au sommaire. L'IA, toujours. */
+const aTemps = (etat, s) => !tienne(etat, s) || ECHEC.duree - s.elan <= DELOGE.tot;
+function chanceDeDeloger(etat, frappeur, frappe, vrel) {
+  return -vrel < DELOGE.vite || !aTemps(etat, frappeur) ? 0 : clamp(DELOGE.chance * (frappeur.p.echec ?? 1) / frappe.p.equilibre, 0.1, 0.9);
 }
 function deloger(etat, frappeur, frappe, fort) {
   const R = etat.rondelle, lm = lame(frappeur);
@@ -1240,6 +1246,7 @@ function renverse(frappeur, frappe, vrel, poids, vf, contreLaBande, deuxMains) {
   const seuilV = ECHEC.arrivee * PATIN.vMax * Math.sqrt(frappe.masse / frappeur.masse) * frappe.p.equilibre / (frappeur.p.echec ?? 1) / (contreLaBande ? CHUTE.bande : 1) / (deuxMains ? DOUBLE.force : 1);
   return ECHEC.duree - frappeur.elan <= ECHEC.vif && Math.max(0, -vrel) >= seuilV;
 }
+const SEPARE = 0.05;   // m par pas
 function collisions(etat, ev) {
   const P = etat.patineurs.filter(s => s.surGlace);
   for (const s of P) for (const g of etat.gardiens) {
@@ -1254,8 +1261,9 @@ function collisions(etat, ev) {
     if (d >= min) continue;
     const nx = dx / d, ny = dy / d;
     const tot = a.masse + b.masse;
-    a.x -= nx * (min - d) * b.masse / tot; a.y -= ny * (min - d) * b.masse / tot;
-    b.x += nx * (min - d) * a.masse / tot; b.y += ny * (min - d) * a.masse / tot;
+    const part = Math.min(min - d, SEPARE);   // deux corps pris l'un dans l'autre (il se relève sous un autre) s'écartent en patinant, pas d'un saut
+    a.x -= nx * part * b.masse / tot; a.y -= ny * part * b.masse / tot;
+    b.x += nx * part * a.masse / tot; b.y += ny * part * a.masse / tot;
     const qa = a.masse * Math.max(0, a.vx * nx + a.vy * ny);
     const qb = b.masse * Math.max(0, -(b.vx * nx + b.vy * ny));
     const vrel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
@@ -1294,7 +1302,7 @@ function collisions(etat, ev) {
     // bouton d'élan) qui touche un adversaire et n'a pas mordu sur sa feinte compte, renversée ou non ; avant, seulement celle qui
     // le renversait. Le verrou du contact (`choc`, 0,5 s, plus long que l'élan) la compte une fois. `renverses` garde celles qui
     // le jettent par terre : les étoiles s'y tiennent (`ETOILES.echec`). Une collision de course ne compte toujours pas.
-    if (etat.match && voulue && !mordu && frappeur.equipe !== frappe.equipe) {
+    if (etat.match && voulue && !mordu && frappeur.equipe !== frappe.equipe && (fort || aTemps(etat, frappeur))) {
       etat.match.echecs[frappeur.equipe]++; frappeur.stats.echecs++;
       if (fort) { (etat.match.renverses ||= { A: 0, B: 0 })[frappeur.equipe]++; frappeur.stats.renverses = (frappeur.stats.renverses || 0) + 1; }
     }
@@ -1302,7 +1310,7 @@ function collisions(etat, ev) {
       if (frappe.auSol <= 0) frappe.auSol = PATIN.sol * (contreLaBande ? 1.3 : 1);
     }
     // LA MISE EN ÉCHEC PAIE (`DELOGE`) : renversé, le porteur perd la rondelle ; bousculé seulement, souvent aussi. Elle roule vers la lame de qui frappe.
-    if (voulue && !mordu && etat.rondelle.porteur === frappe.id && (fort || etat.de() < chanceDeDeloger(frappeur, frappe, vrel))) deloger(etat, frappeur, frappe, fort);
+    if (voulue && !mordu && etat.rondelle.porteur === frappe.id && (fort || etat.de() < chanceDeDeloger(etat, frappeur, frappe, vrel))) deloger(etat, frappeur, frappe, fort);
     // UNE PUNITION NE TOMBE QUE SUR UNE CHARGE VOULUE (JP : *ya trop de pénalités, c'est non stop*) : le bouton d'élan
     // pressé, le coup qui renverse ; jamais sur une collision de course. Sur qui n'a pas la rondelle et n'est pas dans
     // la bataille pour elle, l'obstruction ; par-derrière, la charge (contre la bande, la charge contre la bande).
@@ -1648,7 +1656,7 @@ function rondelle(etat, entrees, ev) {
         const snap = !revers && porteur.charge < SNAP.tape && etat.t - (porteur.priseT ?? -Infinity) < SNAP.fenetre + SNIPER.fenetre * (porteur.p.sniper || 0);
         const poignet = !snap && part < POIGNET.a;
         const v = (snap || poignet) ? BATON.tirMax * (snap ? SNAP : POIGNET).vitesse * porteur.p.tir * (revers ? REVERS.tir : 1) : (BATON.tirMin + (BATON.tirMax - BATON.tirMin) * part) * porteur.p.tir * (revers ? REVERS.tir : 1);
-        const haut = e.haut ?? !snap, mv = monteeVoulue(etat, porteur, ang, v, haut, 1 + 0.5 * part);
+        const haut = hauteurDuTir(etat, porteur, e, !snap), mv = monteeVoulue(etat, porteur, ang, v, haut, 1 + 0.5 * part);
         lancer(etat, porteur, ang, v, ecartDuTir(etat, porteur, ang, (snap ? SNAP.ecart : poignet ? POIGNET.ecart : 1 + VISEE.charge * part) * (revers ? REVERS.ecart : 1)), 0.5,
           mv ?? (snap ? (BATON.hauteurMin + BATON.hauteurMax) / 2 : BATON.hauteurMin + (BATON.hauteurMax - BATON.hauteurMin) * part) + gauss(etat.de) * BATON.ecartHauteur * (1 + part));
         tirer(etat, porteur, ev, part, false, revers, snap, poignet);
@@ -1661,7 +1669,12 @@ function rondelle(etat, entrees, ev) {
   if (v > 0 && R.z <= 0) { const f = Math.max(0, v - RONDELLE.frottement * G * PAS) / v; R.vx *= f; R.vy *= f; }
   if (R.z > 0 || R.vz > 0) {
     R.vz -= G * PAS; R.z += R.vz * PAS;
-    if (R.z <= 0) { R.z = 0; R.vz = R.vz < -0.6 ? -R.vz * RONDELLE.rebondSol : 0; if (R.vz === 0) { R.vx *= RONDELLE.pose; R.vy *= RONDELLE.pose; } }
+    // ELLE SE POSE (JP, 25 déc. 2026 : *réaliste dans le sens de prévisible et semble vraie*) : la glace freine à la part de ce qui la frappe
+    // (Coulomb), comme la bande ; toute rondelle perdait 15 % d'un coup en se posant, la passe la plus basse aussi.
+    if (R.z <= 0) {
+      const vi = -R.vz, vh = hyp(R.vx, R.vy), rend = vi > 0.6 ? RONDELLE.rebondSol : 0, f = vh > 0 ? Math.max(0, vh - RONDELLE.choc * (1 + rend) * vi) / vh : 0;
+      R.z = 0; R.vz = vi * rend; R.vx *= f; R.vy *= f;
+    }
   }
   R.x += R.vx * PAS; R.y += R.vy * PAS;
   const choc = bander(R, RONDELLE.rayon, RONDELLE.bande, RONDELLE.longe, RONDELLE.colle);
@@ -1766,7 +1779,7 @@ function rondelle(etat, entrees, ev) {
         const vise = passeAMoi && (tirTenu || tirTampon) ? viseeAssistee(etat, s, s.cap, e && hyp(e.x || 0, e.y || 0) > 0.1 ? e : null) : null;
         if (vise != null) {
           const revers = auRevers(s, vise);
-          const vu = BATON.tirMax * BATON.uneTemps * s.p.tir * (revers ? REVERS.tir : 1), mv = monteeVoulue(etat, s, vise, vu, e.haut ?? !!tirTenu, 1);
+          const vu = BATON.tirMax * BATON.uneTemps * s.p.tir * (revers ? REVERS.tir : 1), mv = monteeVoulue(etat, s, vise, vu, hauteurDuTir(etat, s, e || {}, !!tirTenu), 1);
           lancer(etat, s, vise, vu, ecartDuTir(etat, s, vise, BATON.uneTempsEcart * (revers ? REVERS.ecart : 1)), 0.3, mv ?? BATON.hauteurMax * 0.7 + gauss(etat.de) * BATON.ecartHauteur);
           tirer(etat, s, ev, 1, true, revers);
           s.tamponTir = -1;
@@ -2048,12 +2061,13 @@ function viseeAssistee(etat, s, vise, baton) {
   if (lm.x * sg <= BLEUE) return vise;
   const dx = xb - lm.x, dy = 0 - lm.y, d = hyp(dx, dy) || 1e-9;
   // JP, 1er nov. : *tir toujours vers but* — le tir part toujours vers le filet, le bâton choisit le coin (`VISEE`).
-  const travers = baton ? clamp((-baton.x * dy + baton.y * dx) / d, -1, 1) : 0;
+  // fois `sg` : + penche vers +y des deux bords de la glace (en attaquant vers la gauche, le coin était à l'envers jusqu'au 25 déc. 2026)
+  const travers = baton ? sg * clamp((-baton.x * dy + baton.y * dx) / d, -1, 1) : 0;
   let y;
   // le sniper vise plus près du poteau, et toute l'échelle un peu selon sa Précision (`SNIPER`)
   const sn = s.p.sniper || 0, a0 = s.p.adresse || 0, adresse = a0 < 0 ? SNIPER.bas * a0 : a0;
   // ton manche vise plus tôt (`zoneToi`), sauf juste après une feinte : il est encore penché du côté où le gardien vient de glisser
-  const toi = etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id && etat.t - s.feinteT > VISEE.apresFeinte;
+  const toi = tienne(etat, s) && etat.t - s.feinteT > VISEE.apresFeinte;
   if (Math.abs(travers) >= (toi ? VISEE.zoneToi : VISEE.zone)) y = Math.sign(travers) * (FILET.large / 2 - VISEE.coin + SNIPER.coin * sn + SNIPER.penteCoin * adresse);
   else {
     // Au neutre : le milieu du côté que le gardien ouvre le plus, vu de la lame (sans gardien, le poteau d'en face).
@@ -2095,14 +2109,34 @@ export const VISEE = { zone: 0.85, zoneToi: 0.5, apresFeinte: 1, coin: 0.2, ouve
  * (`trous.basGlisse`). Mesuré le 23 déc. 2026 (scripts/mesure_tirs.mjs, Tir 10, avant le dernier réglage du coin) : à travers
  * l'écran, 22 % de buts en bas contre 2 % en haut ; sur le retour, 71 % en bas, 100 % en haut.
  * Hors de leur zone, la montée d'avant (`BATON.hauteurMin`, `hauteurMax`).
+ *
+ * NEUF ZONES (JP, 25 déc. 2026 : *la puck devrait monter si top corner, 4 coins* ; *neuf zones possibles de tir*). Le joueur que tu
+ * tiens choisit sa case du filet, trois colonnes sur trois hauteurs, de son seul bâton (`zoneDuTir`) : en travers, la colonne
+ * (`VISEE.zoneToi`) ; poussé vers le filet de `seuil` ou plus, le haut ; ramené vers toi d'autant, le ras de la glace ; entre les deux ou
+ * au neutre, à `milieu` m. Les quatre coins sont les quatre diagonales. L'IA garde sa hauteur à elle (`e.haut`).
  */
-export const HAUTEUR = { haut: 1.45, ecart: 0.15 };   // haut 1,45 m : l'écart d'un 4 passe par-dessus la barre plus souvent que celui d'un 10
+export const HAUTEUR = { haut: 1.45, milieu: 1, seuil: 0.3, ecart: 0.15 };   // haut 1,45 m : l'écart d'un 4 passe par-dessus la barre plus souvent que celui d'un 10
+const HAUTEURS = [false, 'milieu', true];
+/* La case du filet que vise le bâton de `s` : { col, rang }, −1, 0 ou 1 (`col` le côté en y, `rang` du ras au haut) ; null, ce n'est pas le joueur qu'on tient. */
+function zoneDuTir(etat, s, baton) {
+  if (!tienne(etat, s)) return null;
+  if (!baton) return { col: 0, rang: 0 };
+  const lm = lame(s), sg = etat.equipes[s.equipe].attaque, dx = sg * LIGNE_BUT - lm.x, d = hyp(dx, lm.y) || 1e-9;
+  const travers = sg * (baton.x * lm.y + baton.y * dx) / d, vers = (baton.x * dx - baton.y * lm.y) / d;
+  const col = Math.abs(travers) < (etat.t - s.feinteT > VISEE.apresFeinte ? VISEE.zoneToi : VISEE.zone) ? 0 : Math.sign(travers);
+  return { col, rang: Math.abs(vers) < HAUTEUR.seuil ? 0 : Math.sign(vers) };
+}
+/* La hauteur qu'il demande au tir : celle de sa case ; sans case (l'IA), `sinon`. */
+const hauteurDuTir = (etat, s, e, sinon) => {
+  const z = zoneDuTir(etat, s, hyp(e.x || 0, e.y || 0) > 0.1 ? e : null);
+  return e.haut ?? (z ? HAUTEURS[z.rang + 1] : sinon);
+};
 function monteeVoulue(etat, s, ang, v, haut, facteur) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT, c = Math.cos(ang) * sg;
   if (lm.x * sg <= BLEUE || c <= 0.05) return null;
   if (!haut) return Math.max(0, BATON.hauteurMin + gauss(etat.de) * BATON.ecartHauteur);
   const t = Math.max(0.05, (xb - lm.x) * sg / (v * c));
-  const z = Math.max(0, HAUTEUR.haut + SNIPER.haut * (s.p.sniper || 0) + gauss(etat.de) * HAUTEUR.ecart * s.p.precision ** 2 * facteur);
+  const z = Math.max(0, (haut === 'milieu' ? HAUTEUR.milieu : HAUTEUR.haut + SNIPER.haut * (s.p.sniper || 0)) + gauss(etat.de) * HAUTEUR.ecart * s.p.precision ** 2 * facteur);
   return clamp((z - 0.02 + G / 2 * t * t) / t, 0, 9);
 }
 /* L'écart, en angle, d'un tir de `s` qui vise `ang` : `facteur` fois l'étalement de son tir (`VISEE`) à la ligne des buts. */
@@ -2116,13 +2150,14 @@ function ecartDuTir(etat, s, ang, facteur) {
 /*
  * OÙ LE TIR VA PARTIR (JP, 24 déc. 2026 : *montrer où ça va tirer quand position de tir*) : la visée même du tir (`viseeAssistee`),
  * `baton` la direction tenue, `part` la charge. { x, y } à la ligne des buts, `large` l'écart-type en mètres ; null hors de position
- * (pas la rondelle, hors de leur zone, derrière ou au ras du filet).
+ * (pas la rondelle, hors de leur zone, derrière ou au ras du filet). `z` la hauteur visée et `zone` la case (`zoneDuTir`).
  */
 const MIRE = { bas: 0.7 };
 export function cibleDuTir(etat, s, baton, part = 0) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
   if (etat.rondelle.porteur !== s.id || lm.x * sg <= BLEUE || (xb - lm.x) * sg <= 0.5 || auContour(lm, sg)) return null;
-  const ang = viseeAssistee(etat, s, s.cap, baton && hyp(baton.x, baton.y) > 0.1 ? baton : null), long = (xb - lm.x) / Math.cos(ang) * sg;
+  const tenu = baton && hyp(baton.x, baton.y) > 0.1 ? baton : null, zone = zoneDuTir(etat, s, tenu), rang = zone ? zone.rang : 1;
+  const ang = viseeAssistee(etat, s, s.cap, tenu), long = (xb - lm.x) / Math.cos(ang) * sg;
   const facteur = (part < POIGNET.a ? POIGNET.ecart : 1 + VISEE.charge * part) * (auRevers(s, ang) ? REVERS.ecart : 1);
   const y = lm.y + Math.tan(ang) * (xb - lm.x);
   // le premier adversaire dont le corps ferme la ligne, tant que le tir est encore bas (`MIRE.bas`, part du chemin)
@@ -2132,7 +2167,7 @@ export function cibleDuTir(etat, s, baton, part = 0) {
     const { t, ecart } = surLaLigne(o.x, o.y, lm.x, lm.y, xb, y);
     if (t > 0 && t < tb && ecart < o.rayon * couvre(o)) { tb = t; bloque = { x: lm.x + (xb - lm.x) * t, y: lm.y + (y - lm.y) * t }; }
   }
-  return { x: xb, y, bloque, large: ecartDuTir(etat, s, ang, facteur) / formeDe(s) ** FORME.precision * long };
+  return { x: xb, y, z: rang < 0 ? 0.1 : rang ? HAUTEUR.haut : HAUTEUR.milieu, zone, bloque, large: ecartDuTir(etat, s, ang, facteur) / formeDe(s) ** FORME.precision * long };
 }
 /* Le côté du filet (−1, +1) que le gardien `Gd` ouvre, vu de (`x`, `y`) vers le centre du filet, en `xb` : celui qu'il ne couvre pas. */
 export function coteOuvert(Gd, x, y, xb) {
@@ -2140,16 +2175,23 @@ export function coteOuvert(Gd, x, y, xb) {
   return Gd.y > yl ? -1 : 1;
 }
 /* Un lancer : la rondelle part de la lame, dans la visée, à la vitesse dite plus une part de l'élan du corps. */
-function lancer(etat, s, vise, v, ecart, elan, montee = 0) {
+/* `loin` : les mètres jusqu'à ce qu'il vise ; sinon, la ligne de but au bout de la visée. */
+function lancer(etat, s, vise, v, ecart, elan, montee = 0, loin = null) {
   const R = etat.rondelle;
   const f = formeDe(s);   // fatigué, il lance moins fort et moins juste (`FORME`)
-  const ang = vise + gauss(etat.de) * ecart / f ** FORME.precision;
+  const voulu = vise + gauss(etat.de) * ecart / f ** FORME.precision;
   const lm = lame(s);
-  R.x = lm.x; R.y = lm.y;
+  // ELLE PART D'OÙ ELLE EST, vers le même but : la lame la ramenait d'un coup, de 60 cm en moyenne, de deux mètres au pire. Elle n'y
+  // est balayée que de `BATON.balaye` m, moins que ce qu'un tir parcourt en une image (0,45 m) : l'œil ne voit pas de saut
+  const traine = hyp(lm.x - R.x, lm.y - R.y), pris = traine > 0 ? Math.min(1, BATON.balaye / traine) : 0;
+  R.x += (lm.x - R.x) * pris; R.y += (lm.y - R.y) * pris;
+  loin ??= Math.cos(voulu) * (etat.equipes[s.equipe]?.attaque || 1) > 0.2 ? clamp((LIGNE_BUT - lm.x * (etat.equipes[s.equipe]?.attaque || 1)) / Math.abs(Math.cos(voulu)), 3, 40) : 12;
+  const dx = lm.x + Math.cos(voulu) * loin - R.x, dy = lm.y + Math.sin(voulu) * loin - R.y, ang = Math.atan2(dy, dx);
   const long = s.vx * Math.cos(ang) + s.vy * Math.sin(ang);
-  const vt = v * f ** FORME.tir + Math.max(0, long) * elan;
+  // balayée de plus loin que la lame, elle arrive au même instant : plus long le balayage, plus vite elle part
+  const vt = (v * f ** FORME.tir + Math.max(0, long) * elan) * clamp(hyp(dx, dy) / loin, 0.9, 1.15);
   R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt;
-  R.z = 0.02; R.vz = Math.max(0, montee);
+  R.z = montee > 0 ? 0.02 : 0; R.vz = Math.max(0, montee);
   R.porteur = null;
   R.passeDe = null; R.passeVers = null; R.duels = null; R.passeVive = false;
   s.lachee = BATON.lachee;
@@ -2235,8 +2277,8 @@ function passer(etat, s, baton, vise, ev) {
   // La tienne seulement (toi qui passes) : l'IA mène comme avant, vers son corps à 80 % (`toi`).
   const toi = etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
   const pal = toi ? lame(meilleur) : { x: meilleur.x, y: meilleur.y }, frein = RONDELLE.frottement * G, mene = toi ? 1 : 0.8;
-  // le vol : elle part à `v`, perd `RONDELLE.pose` en se posant sur la glace (`lancer` la lève de 2 cm), puis ralentit
-  const vol = (d, v) => { if (!toi) return d / v; const u = v * RONDELLE.pose; return u * u > 2 * frein * d ? (u - Math.sqrt(u * u - 2 * frein * d)) / frein : d / u; };
+  // le vol : elle part à `v` et ralentit
+  const vol = (d, v) => { if (!toi) return d / v; return v * v > 2 * frein * d ? (v - Math.sqrt(v * v - 2 * frein * d)) / frein : d / v; };
   let P = viser(pal.x, pal.y), d = hyp(P.x - lm.x, P.y - lm.y);
   let v = clamp(BATON.passe + (d - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax);
   let tx = P.x, ty = P.y;
@@ -2261,7 +2303,7 @@ function passer(etat, s, baton, vise, ev) {
     const libre = meilleur.rayon + RONDELLE.rayon + PASSE.corps, main = meilleur.p.main || -1;
     const touche = (x, y) => {
       const dd = hyp(x - lm.x, y - lm.y) || 1, vv = clamp(BATON.passe + (dd - 8) * BATON.passeLoin, BATON.passe * 0.8, BATON.passeMax), tt = vol(dd, vv);
-      const u = vv * RONDELLE.pose;
+      const u = vv;
       let ax = lm.x - meilleur.x, ay = lm.y - meilleur.y;
       for (let q = 1; q <= 12; q++) {
         const tau = tt * q / 12, sd = Math.min(dd, u * tau - frein * tau * tau / 2);
@@ -2294,7 +2336,7 @@ function passer(etat, s, baton, vise, ev) {
   // La ligne barrée par un bâton : la passe soulevée passe par-dessus et retombe. Du revers, elle part moins fort.
   const ang = Math.atan2(ty - lm.y, tx - lm.x), revers = auRevers(s, ang);
   if (bande) v = Math.min(BATON.passeMax, v * BANDE_PASSE.fort);
-  lancer(etat, s, ang, v * (revers ? REVERS.passe : 1), 0, 0.5, barree ? BATON.soulevee : 0);
+  lancer(etat, s, ang, v * (revers ? REVERS.passe : 1), 0, 0.5, barree ? BATON.soulevee : 0, hyp(tx - lm.x, ty - lm.y));
   R.passeDe = s.id; R.passeVers = meilleur.id; R.passeToi = toi ? s.id : null;
   // TU JOUES LE RECEVEUR dès que la passe part (JP, 18 déc. 2026 : *comme NHL 94*) : le tir tenu avant qu'elle arrive,
   // c'est le tir sur réception. Le bouton de la passe encore tenu ne redemande pas un changement.
@@ -2337,7 +2379,7 @@ function suiveur(etat, s) {
 /* LA PASSE LAISSÉE : la rondelle laissée derrière soi, presque morte, au coéquipier qui suit ; le porteur passe par-dessus. */
 function laisser(etat, s, m, ev) {
   const R = etat.rondelle, lm = lame(s);
-  lancer(etat, s, Math.atan2(m.y - lm.y, m.x - lm.x), LAISSEE.vitesse, BATON.ecart * s.p.passe, 0);
+  lancer(etat, s, Math.atan2(m.y - lm.y, m.x - lm.x), LAISSEE.vitesse, BATON.ecart * s.p.passe, 0, 0, hyp(m.x - lm.x, m.y - lm.y));
   R.passeDe = s.id; R.passeVers = m.id;
   s.lachee = LAISSEE.lachee;   // il patine par-dessus sans la reprendre
   ev.push({ type: 'passe', qui: s.id, vers: m.id, laissee: true });
@@ -2675,13 +2717,9 @@ export const MEJ = {
   cone: 0.9, arrivee: 5, vitesse: 9, ecart: 0.1, lies: 0.6, battu: 0.6,
   libre: 1.2,        // la rondelle libre glisse à ça, m/s, dans un sens au hasard
 };
-function placerMiseEnJeu(etat, point) {
-  for (const Gd of etat.gardiens) if (Gd.retour) { Gd.retire = false; Gd.retour = false; }
-  if (etat.match && !etat.match.ronde) for (const eq of ['A', 'B']) habiller(etat, eq);
-  const R = etat.rondelle;
-  R.x = point.x; R.y = point.y; R.z = 0; R.vx = 0; R.vy = 0; R.vz = 0; R.porteur = null; R.dernier = null; R.parEquipe = {};
-  if (etat.match) { etat.match.touches.A = []; etat.match.touches.B = []; }
-  const centres = {};
+/* Où chacun se place pour la mise en jeu au `point` : { place : id → { x, y, cap }, centres : le centre de chaque club }. */
+function placesDeMiseEnJeu(etat, point) {
+  const centres = {}, place = {};
   const auCentre = Math.abs(point.x) < 0.5;
   const enZone = Math.abs(point.x) > BLEUE;
   const bande = Math.sign(point.y) || 1;   // le côté de la bande la plus près
@@ -2692,31 +2730,79 @@ function placerMiseEnJeu(etat, point) {
     const F = sur.filter(p => p.poste !== 'D'), D = sur.filter(p => p.poste === 'D');
     const centre = F.find(p => p.poste === 'C') || F[0] || D[0];
     const ailiers = F.filter(p => p !== centre), defenseurs = D.filter(p => p !== centre);
-    const place = (p, x, y) => {
-      p.x = clamp(x, -(LIGNE_BUT - 1.2), LIGNE_BUT - 1.2); p.y = clamp(y, -(W / 2 - 1), W / 2 - 1);
+    const placer = (p, px, py) => {
+      const x = clamp(px, -(LIGNE_BUT - 1.2), LIGNE_BUT - 1.2); let y = clamp(py, -(W / 2 - 1), W / 2 - 1);
       // Jamais dans le filet.
-      if (Math.abs(p.x) > LIGNE_BUT - 1.2 && Math.abs(p.y) < FILET.large / 2 + 1) p.y = Math.sign(p.y || 1) * (FILET.large / 2 + 1.2);
-      p.vx = 0; p.vy = 0; p.cap = s > 0 ? 0 : Math.PI; p.auSol = 0; p.charge = 0; p.lachee = 0; p.harpon = 0; p.elan = 0; p.ia = null;
+      if (Math.abs(x) > LIGNE_BUT - 1.2 && Math.abs(y) < FILET.large / 2 + 1) y = Math.sign(y || 1) * (FILET.large / 2 + 1.2);
+      place[p.id] = { x, y, cap: s > 0 ? 0 : Math.PI };
     };
-    if (centre) place(centre, point.x - s * MEJ.face, point.y);
+    if (centre) placer(centre, point.x - s * MEJ.face, point.y);
     // L'ailier gauche à gauche en regardant le filet attaqué (−y quand on attaque vers +x), le droit à droite.
     ailiers.forEach((p, i) => {
       const g = p.poste === 'AG' ? -1 : p.poste === 'AD' ? 1 : (i === 0 ? -1 : 1);
-      place(p, point.x - s * MEJ.trait, point.y + s * g * rTrait);
+      placer(p, point.x - s * MEJ.trait, point.y + s * g * rTrait);
     });
     const attaque = enZone && point.x * s > 0, defense = enZone && point.x * s < 0;
     // Chacun de son côté (`cote`, DG ou DD) ; sans côté, ou à deux du même, le premier de la paire prend la bande.
     const gauche = defenseurs.length === 2 && defenseurs.every(p => p.cote) && defenseurs[0].cote !== defenseurs[1].cote ? defenseurs.find(p => p.cote === 'DG') : null;
     defenseurs.forEach((p, i) => {
       const sien = gauche ? s * (p === gauche ? -1 : 1) : 0, cote = sien || (i === 0 ? bande : -bande);
-      if (attaque) place(p, s * (BLEUE + MEJ.bleue), cote === bande ? bande * (W / 2 - MEJ.pointe) : -bande * MEJ.milieu);
-      else if (defense) { if (cote === bande) place(p, point.x - s * MEJ.fond[0], point.y + bande * MEJ.fond[1]); else place(p, point.x - s * MEJ.arriere, point.y - bande * (rTrait + 0.5)); }
-      else place(p, (auCentre ? 0 : point.x) - s * MEJ.recul, (auCentre ? 0 : point.y * 0.4) + (sien || (i === 0 ? -1 : 1)) * 4);
+      if (attaque) placer(p, s * (BLEUE + MEJ.bleue), cote === bande ? bande * (W / 2 - MEJ.pointe) : -bande * MEJ.milieu);
+      else if (defense) { if (cote === bande) placer(p, point.x - s * MEJ.fond[0], point.y + bande * MEJ.fond[1]); else placer(p, point.x - s * MEJ.arriere, point.y - bande * (rTrait + 0.5)); }
+      else placer(p, (auCentre ? 0 : point.x) - s * MEJ.recul, (auCentre ? 0 : point.y * 0.4) + (sien || (i === 0 ? -1 : 1)) * 4);
     });
     centres[eq] = centre ? centre.id : null;
-    const Gd = gardienDe(etat, eq);
-    if (!Gd.retire) Object.assign(Gd, { x: Gd.sens * (LIGNE_BUT - GARDIEN.sortie), y: 0, vx: 0, vy: 0, memoire: [], harponRepos: 0, papillon: 0 });
   }
+  return { place, centres };
+}
+/*
+ * ENTRE LE SIFFLET ET LA MISE EN JEU (JP, 25 déc. 2026 : *animations lors d'arrêt de jeu, pas weird patinage dans le vide*) : ils figeaient sur
+ * place, la foulée qui tournait encore. Ils se laissent porter un instant, patinent tranquillement à leur place de la mise en jeu, freinent et
+ * se tournent vers le point ; le gardien rentre à son filet. Rien d'autre : ni jambes dépensées, ni dé, et `placerMiseEnJeu` a le dernier mot.
+ * L'écran s'en sert aussi pendant une carte, l'horloge du moteur arrêtée. Vrai quand tout le monde est rendu.
+ */
+const REPLACE = { elan: 0.45, temps: 2.4, lent: 3, vite: 6.8, reprise: 3.5, rendu: 0.35, large: 1.3 };   // s, s pour y être, m/s, m/s, 1/s, m, m entre deux qui se croisent
+export function seReplacer(etat) {
+  const A = etat.arret;
+  if (!A || !A.point || !etat.match) return true;
+  const { place } = placesDeMiseEnJeu(etat, A.point), sur = etat.patineurs.filter(s => s.surGlace && place[s.id]), M = REPLACE;
+  A.depuis = (A.depuis || 0) + PAS;
+  let rendus = true;
+  for (const s of sur) {
+    const c = place[s.id], dx = c.x - s.x, dy = c.y - s.y, d = hyp(dx, dy) || 1e-9, part = Math.min(1, A.depuis / M.elan) ** 2;
+    s.pousse = 0; s.virage = 0; s.freine = false; s.auSol = Math.max(0, s.auSol - PAS);
+    if (d > M.rendu) rendus = false;
+    if (s.auSol > 0) { s.vx *= 1 - 4 * PAS; s.vy *= 1 - 4 * PAS; s.x += s.vx * PAS; s.y += s.vy * PAS; continue; }
+    const v = Math.min(clamp(d / M.temps, M.lent, M.vite), d * 2.5);
+    let ax = dx / d * v, ay = dy / d * v;
+    if (d > 1) for (const o of sur) {   // deux qui se croisent s'évitent
+      if (o === s) continue;
+      const ox = s.x - o.x, oy = s.y - o.y, e = hyp(ox, oy) || 1e-9;
+      if (e < M.large) { const k = 2.5 * (1 - e / M.large) / e; ax += (ox - oy * 0.6) * k; ay += (oy + ox * 0.6) * k; }
+    }
+    s.vx += (ax - s.vx) * M.reprise * part * PAS; s.vy += (ay - s.vy) * M.reprise * part * PAS;
+    s.x += s.vx * PAS; s.y += s.vy * PAS;
+    const lancee = hyp(s.vx, s.vy);
+    if (d > 1.5 && A.depuis > M.elan) { s.pousse = 0.6; s.foulee = (s.foulee + (FOULEE.cadence + FOULEE.parVitesse * lancee) * PAS) % 1; }
+    const cap = d > 1.2 && lancee > 0.6 ? Math.atan2(s.vy, s.vx) : d > 1.2 ? s.cap : c.cap;
+    s.cap = plier(s.cap + plier(cap - s.cap) * Math.min(1, 5 * PAS));
+    bander(s, s.rayon, PATIN.bande); patineurContreFilet(s);
+  }
+  for (const g of etat.gardiens) if (!g.retire && !g.retour) {
+    const x = g.sens * (LIGNE_BUT - GARDIEN.sortie), k = Math.min(1, 1.6 * PAS);
+    g.vx = 0; g.vy = (0 - g.y) * 1.6; g.x += (x - g.x) * k; g.y += -g.y * k;
+  }
+  return rendus;
+}
+function placerMiseEnJeu(etat, point) {
+  for (const Gd of etat.gardiens) if (Gd.retour) { Gd.retire = false; Gd.retour = false; }
+  if (etat.match && !etat.match.ronde) for (const eq of ['A', 'B']) habiller(etat, eq);
+  const R = etat.rondelle;
+  R.x = point.x; R.y = point.y; R.z = 0; R.vx = 0; R.vy = 0; R.vz = 0; R.porteur = null; R.dernier = null; R.parEquipe = {};
+  if (etat.match) { etat.match.touches.A = []; etat.match.touches.B = []; }
+  const { place, centres } = placesDeMiseEnJeu(etat, point);
+  for (const p of etat.patineurs) if (place[p.id]) Object.assign(p, place[p.id], { vx: 0, vy: 0, auSol: 0, charge: 0, lachee: 0, harpon: 0, elan: 0, ia: null });
+  for (const Gd of etat.gardiens) if (!Gd.retire) Object.assign(Gd, { x: Gd.sens * (LIGNE_BUT - GARDIEN.sortie), y: 0, vx: 0, vy: 0, memoire: [], harponRepos: 0, papillon: 0 });
   // Les joueurs hors glace : au banc, ou au cachot.
   for (const s of etat.patineurs) if (!s.surGlace) { s.x = (s.equipe === 'A' ? -1 : 1) * (s.boxe ? 3 : 8); s.y = (s.boxe ? -1 : 1) * (W / 2 + 1.2); s.vx = 0; s.vy = 0; }
   etat.mej = { point, reste: MEJ.chute, centres, appuis: { A: null, B: null }, batons: {} };
@@ -3048,7 +3134,7 @@ function pas(etat, entrees, ev, aveugles) {
   if (M && !M.ronde && !M.fusillade && !M.tirDePunition && (etat.arret || etat.mej) && !(etat.arret && etat.arret.reste === Infinity)) lireLesTrios(etat, entrees, ev);
   if (etat.arret) {
     if (etat.arret.reste === Infinity) { const F = etat.arret.fete; if (F && F.reste > 0) { feter(etat, F); F.reste -= PAS; } return; }
-    if (etat.arret.fete) feter(etat, etat.arret.fete);
+    if (etat.arret.fete && etat.arret.reste > etat.arret.fete.fin) feter(etat, etat.arret.fete); else seReplacer(etat);
     if (M && !M.fini && !M.ronde && !M.fusillade && etat.arret.genre !== 'periode' && etat.arret.genre !== 'but') apresLeSifflet(etat, entrees, ev);
     etat.arret.reste -= PAS;
     if (etat.arret.reste > 0) return;
@@ -3181,7 +3267,7 @@ function pas(etat, entrees, ev, aveugles) {
         s.auSol = s.couche = PLONGE.duree; s.coucheCap = s.cap; s.elanRepos = ECHEC.repos;
         ev.push({ type: 'plonge', qui: s.id });
       } else if ((!!(e && e.echec && !s.tenaitEchec) || (tenu && s.tamponEchec > etat.t)) && s.elanRepos <= 0 && s.auSol <= 0 && !s.aBout) {
-        s.elan = ECHEC.duree; s.elanRepos = ECHEC.repos; s.tamponEchec = -1; s.elanSur = null; ev.push({ type: 'elan', qui: s.id });
+        s.elan = ECHEC.duree; s.elanRepos = ECHEC.repos + (tienne(etat, s) ? ECHEC.tenu : 0); s.tamponEchec = -1; s.elanSur = null; ev.push({ type: 'elan', qui: s.id });
         souffler(s, SOUFFLE.charge);
         // Qui lui montre déjà le dos quand il s'élance (le lot 5) : la charge par-derrière ne se siffle que sur eux.
         s.elanDos = etat.patineurs.filter(q => q.surGlace && q.equipe !== s.equipe && dosTourne(s, q)).map(q => q.id);
@@ -3211,7 +3297,10 @@ function pas(etat, entrees, ev, aveugles) {
     if (s.harponRepos > 0) s.harponRepos -= PAS;
     if (s.petitRepos > 0) s.petitRepos -= PAS;
     if (s.petit > 0) s.petit -= PAS;
-    if (s.elan > 0) s.elan -= PAS;
+    if (s.elan > 0) {
+      s.elan -= PAS;
+      if (s.elan <= 0 && s.elanSur == null && tienne(etat, s)) { s.elanRepos += ECHEC.manque.repos; s.vx *= ECHEC.manque.garde; s.vy *= ECHEC.manque.garde; }
+    }
     if (s.elanRepos > 0) s.elanRepos -= PAS;
     patiner(s, toi && s.elan > 0 ? viserLEchec(etat, s, e) : e, etat.enJeu);   // ta direction seulement, jamais celle de l'IA
   }

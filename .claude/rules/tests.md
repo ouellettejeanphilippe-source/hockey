@@ -102,6 +102,10 @@ Depuis le 24 déc. 2026 : `node scripts/check_orgue.mjs` (instantané, dans `tou
 
 Depuis le 24 déc. 2026 : `node scripts/check_doigt.mjs` (une seconde, dans `tout.mjs`) — le bâton qui suit le pouce, la visée du doigt, la feinte au deuxième doigt (js/glace-doigt.js).
 
+Depuis le 25 déc. 2026 : `node scripts/check_naturel.mjs` (une demi-minute, dans `tout.mjs`) — rien ne bouge plus vite que sa vitesse : ni la rondelle au départ, ni un corps poussé.
+
+Depuis le 25 déc. 2026 : `node scripts/check_officiels.mjs` (six secondes, dans `tout.mjs`) — l'arbitre, les juges de lignes et le patinage vers la mise en jeu.
+
 Depuis le 22 déc. 2026 : `node scripts/check_tele.mjs` (instantané, dans `tout.mjs`) — le plan serré, le cadre, les gestes revus aux arrêts, le total d'un marqueur, l'écran du but, les casquettes (js/glace-tele.js) — et `node scripts/essai_glace_but.mjs http://localhost:8000 [dossier]` (deux minutes, dans `verifier.yml`) : un match gardé est retouché (la rondelle lancée vers un filet désert), puis repris, et le vrai jeu compte ; le tableau et ses écussons, la carte lisible debout, couché et à 320 px, la durée, le toucher qui passe tout, le réseau coupé, le mouvement réduit, les casquettes.
 Depuis le 22 déc. 2026 : `node scripts/essai_glace_ecussons.mjs http://localhost:8000 [dossier]` (trois à quatre minutes, dans `verifier.yml`, travail `navigateur` ; `TOUT=1` : cinq clubs et trois densités partout) — les écussons de Sur glace gardent leurs proportions, 3 % au plus : celui du centre (la glace posée à l'écran, avec et sans lui) debout, couché, à chaque caméra et après un tour du téléphone ; celui du chandail (le geste qui le peint, refait sur du blanc) ; chaque image d'écusson de l'avant-match, du rideau et du tableau. Le dossier reçoit cinq captures.
 Depuis le 22 déc. 2026 : `node scripts/essai_glace_grosseur.mjs http://localhost:8000` (une minute, dans `verifier.yml`, travail `navigateur`) — la taille des joueurs de Sur glace : le même grossissement en Pixels et en Lisse, les patins en place, la rondelle du porteur sur la palette, le gardien pas plus large que ce qu'il couvre ; il dit aussi ce que coûte une image, sans le juger.

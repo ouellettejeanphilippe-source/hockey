@@ -26,7 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le bouton à l'écran       passer la reprise d'un but ; fermer les alignements, l'entracte
  */
-import { cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
+import { seReplacer, cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
@@ -37,11 +37,12 @@ import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from './glace
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from './glace-pantin.js';
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from './glace-foule.js';
 import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
-import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, plateau, entracte, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
+import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, entracte, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
 import { plan, surLePlan, peindreLePlan, visages } from './glace-arene.js';
-import { anglesDuBut, angleDEnBas, dessinerLeFilet } from './glace-angles.js';
+import { anglesDuBut, anglesDeLArret, angleDEnBas, dessinerLeFilet } from './glace-angles.js';
 import { analyser, pctArrets } from './glace-analyse.js';
-import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
+import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, occupantsDeBanc } from './arena-props.js';
+import { lesOfficiels, menerLesOfficiels, rendreLesOfficiels } from './glace-officiels.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
@@ -205,7 +206,7 @@ async function chargerLeDessin() {
   try { p = await (await moduleLisse()).ouvrirLeDessin(BATON.charge); } catch { lisseRate = true; }
   if (p && choix.lisse) { p.habiller(couleurs); lisse = p; }
 }
-let arbitreVisuel = null, arbitreReprise = null, bancsReprise = null, casquettes = null; // uniquement le rendu, jamais les corps de la simulation
+let officiels = null, officielsRevus = null, rondelleEnMain = null, bancsReprise = null, casquettes = null; // uniquement le rendu, jamais les corps de la simulation
 let anims = [];          // les animations en cours : { type, t0, dur, … }
 let noms = { A: 'Toi', B: 'Eux' };
 let enfin = false, centresVus = [];
@@ -214,7 +215,7 @@ let manettes = {};       // la manette de chaque humain, ce tour-ci : { A: Gamep
 let tenu = { start: false, haut: false, bas: false, a: false, b: false };   // les fronts de la manette au menu de pause
 let penches = { A: null, B: null };   // où chaque humain tient le bâton à l'instant, ou null (la visée : `dessinerLaVisee`)
 let batons = { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } };   // la dernière poussée de chaque humain (le receveur de la passe se lit dessus)
-let fonce = null;        // à une main, l'id du porteur sur qui la charge en cours fonce
+let fonce = null;        // à une main, { x, y } : le cap de la charge en cours, là où était le porteur au lever du doigt
 let relachement = null;  // le geste à une main (`UNE_MAIN`), au doigt levé : { tir, passe, echec, changer, force, g } (`g` : où, sur la glace)
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
 let reprise = null;      // { attente, t, de, fin, vitesse, sujet, eq, titre, dit, quand, but, images, carte } : un but (`but` : du journal) ou un geste à rejouer
@@ -318,7 +319,7 @@ function arreterLaBoucle() {
   window.removeEventListener('keydown', surTouche, true);
   window.removeEventListener('keyup', surTouche, true);
   window.removeEventListener('resize', mesurer);
-  canvas = null; cx = null; etat = null; arbitreVisuel = arbitreReprise = bancsReprise = null; pause = false; gel = 0; secousse = null; lecon = null;
+  canvas = null; cx = null; etat = null; officiels = officielsRevus = rondelleEnMain = bancsReprise = null; pause = false; gel = 0; secousse = null; lecon = null;
   images = []; reprise = null; rideau = null;
   couperLaGlace();
   touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };
@@ -1092,8 +1093,8 @@ function commencerLEntrainement() {
 /* ---------- la glace ---------- */
 function lancer(e, repris = false) {
   etat = e; sifflet = null;
-  arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
-  arbitreReprise = bancsReprise = null; accessoires.clear();
+  officiels = e.match ? lesOfficiels(choix[locaux]?.saison || '') : null;
+  officielsRevus = rondelleEnMain = bancsReprise = null; accessoires.clear();
   suiviR = suiviDeRondelle(); usure = null; gestesDroits = 0; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null; casquettes = null; file = nouvelleFile(); encadreIci = null; attendre = 0; gestes = []; tireur = null;
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
@@ -1566,7 +1567,7 @@ function gesteAuLever(d, fin, prevu = false) {
   if (recoitUnePasse(etat, moi)) return moi.x * a > BLEUE ? { tir: true, force: 1, g } : { passe: true, g };
   // tout près, le bâton à portée : le doigt levé prend la rondelle ; un coup de doigt frappe toujours
   if (p && p.equipe !== eq && !courseDuDoigt(d.trace, fin).vers && batonPorterait(etat, moi)) return { tir: true, baton: true, force: 0, g: null };
-  if (p && p.equipe !== eq && dp < UNE_MAIN.pres) return { echec: true, vers: p.id, g: { x: (p.x - moi.x) / (dp || 1), y: (p.y - moi.y) / (dp || 1) } };
+  if (p && p.equipe !== eq && dp < UNE_MAIN.pres) return { echec: true, g: { x: (p.x - moi.x) / (dp || 1), y: (p.y - moi.y) / (dp || 1) } };
   if (prevu) return null;
   // déjà celui qui y sera le premier : le pouce qui se replace ne te donne pas un moins bien placé (17 fois sur 27 avant) ;
   // un toucher voulu (court, presque immobile) qui n'a rien à faire se sent refusé
@@ -1634,7 +1635,7 @@ function gesteDroit(d) {
   // l'échec : de ce côté, droit sur le porteur s'il y est
   const p = R.porteur && etat.patineurs.find(q => q.id === R.porteur), dp = p && p.equipe !== eq ? Math.hypot(p.x - moi.x, p.y - moi.y) || 1 : Infinity;
   const lui = dp < UNE_MAIN.pres ? { x: (p.x - moi.x) / dp, y: (p.y - moi.y) / dp } : null;
-  return lui && lui.x * v.x + lui.y * v.y > 0.5 ? { echec: true, vers: p.id, g: lui } : { echec: true, g: v };
+  return lui && lui.x * v.x + lui.y * v.y > 0.5 ? { echec: true, g: lui } : { echec: true, g: v };
 }
 /* Le pouce droit se lève : un toucher court passe, ou change de joueur ; armé, le frappé part. */
 function leverLeDroit() {
@@ -1749,7 +1750,7 @@ function entrees() {
       if (relachement) {
         tir = tir || !!relachement.tir; passe = passe || !!relachement.passe; echec = echec || !!relachement.echec; changer = changer || !!relachement.changer;
         vif = { vif: true, force: relachement.force || 0, g: relachement.g, suit: relachement.suit };
-        if (relachement.echec) fonce = relachement.vers;
+        if (relachement.echec) fonce = relachement.g;
       }
     }
     const m = Math.hypot(sx, sy);
@@ -1759,12 +1760,11 @@ function entrees() {
     penches[eq] = m > 0.1 ? versGlace(sx, sy) : null;
     const ctl = etat.controles[eq];
     if (!ctl) continue;
-    // LA CHARGE À UNE MAIN va droit sur le porteur le temps de l'élan : le doigt levé, le bâton au neutre ne pousse pas, et
-    // elle partait en roue libre (18 déc. 2026). Le doigt reposé reprend la main.
+    // LA CHARGE À UNE MAIN : le doigt levé, le bâton au neutre ne pousse pas, et elle partait en roue libre (18 déc. 2026). Elle file là où
+    // était le porteur au lever ; elle ne le suit plus (JP, 25 déc. 2026 : *mise en échec plus difficiles à faire*). Le doigt reposé reprend la main.
     if (eq === etat.humains[0] && fonce && !vif) {
-      const moi = etat.patineurs.find(p => p.id === ctl), lui = etat.patineurs.find(p => p.id === fonce);
-      if (m > 0.1 || !moi || !lui || !lui.surGlace || moi.elan <= 0) fonce = null;
-      else { const d = Math.hypot(lui.x - moi.x, lui.y - moi.y) || 1; g = { x: (lui.x - moi.x) / d, y: (lui.y - moi.y) / d }; }
+      const moi = etat.patineurs.find(p => p.id === ctl);
+      if (m > 0.1 || !moi || moi.elan <= 0) fonce = null; else g = fonce;
     }
     const porte = etat.rondelle.porteur === ctl;
     // B : la mise en échec, sans la rondelle. Y : changer de joueur ; avec la
@@ -1872,7 +1872,7 @@ function boucle(now) {
   if (lecon && lecon.L && !pause) suivreLaLeconDuJeu(ev, now);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
-    arbitreVisuel = placerArbitre(arbitreVisuel, etat.rondelle, corpsDeGlace(etat), { L, W, COIN }, dt);
+    rondelleEnMain = menerLesOfficiels(officiels, etat, corpsDeGlace(etat), dt);
     garderImage(now);
   }
   if (reprise && reprise.attente > 0 && !pause) {
@@ -1929,12 +1929,12 @@ function boucle(now) {
   // AU SIFFLET, LA TÉLÉ : le plus beau geste des dernières secondes (`gesteDeLArret`, js/glace-tele.js), sinon des visages
   // devant l'aréna et ce qui se dit d'eux (`plateauDeLArret`, js/glace-encadres.js). L'entracte a déjà son écran.
   if (etat.match && !lecon && etat.arret && etat.arret !== sifflet && etat.arret.genre !== 'but') {
-    const M = etat.match, permis = choix.encadres && !reprise && !rideau && !M.fini && !M.ronde && !M.fusillade && !M.bagarre && !M.tirDePunition;
-    const g = permis ? gesteDeLArret(gestes, etat.arret.genre, etat.t) : null, q = permis && !g ? plateauDeLArret(file, faitsDuMatch()) : null;
+    const M = etat.match, permis = choix.encadres && etat.arret.genre !== 'debut' && !reprise && !rideau && !M.fini && !M.ronde && !M.fusillade && !M.bagarre && !M.tirDePunition;
+    const pages = permis ? premierArret(file, faitsDuMatch()) : null, g = permis && !pages ? gesteDeLArret(gestes, etat.arret.genre, etat.t) : null, q = pages ? pages[0] : permis && !g ? plateauDeLArret(file, faitsDuMatch()) : null;
     if (g) reprise = { attente: RALENTI.attente, t: 0, de: g.t - RALENTI.avant, fin: g.t + RALENTI.apres, vitesse: RALENTI.vitesse, images: null, carte: null, but: null, eq: g.eq, sujet: g.sujet, genre: g.genre, titre: g.titre, dit: g.dit };
-    else if (q) { reprise = { attente: RALENTI.attente, carte: null, but: null, scene: q, eq: q.eq || locaux }; }
+    else if (q) { reprise = { attente: RALENTI.attente, carte: null, but: null, scene: q, suite: pages?.slice(1), eq: q.eq || locaux }; }
     if (g) preparerLesAngles(reprise);
-    if (q) demanderLesFaces(q);
+    if (q) { preparerLesVues(reprise); for (const x of pages || [q]) demanderLesFaces(x); }
     gestes = [];
   }
   // LE SIFFLET garde le match, une fois par arrêt de jeu (`garderLeMatch`).
@@ -2105,6 +2105,9 @@ function animer(v, now) {
     else if (Gd) { Gd.couvreT = 0; Gd.anim = now; Gd.animPose = v.haut ? (v.cote > 0 ? 'mitaine' : 'bloqueur') : 'papillon'; }
   } else if (v.type === 'punition') {
     anims.push({ type: 'signalArbitre', pose: 7, t0: now, dur: 1400 });
+  } else if ((v.type === 'horsjeu' || v.type === 'degagement') && officiels) {
+    const R = etat.rondelle, qui = officiels.filter(o => o.role === 'juge').reduce((a, b) => (Math.hypot(b.x - R.x, b.y - R.y) < Math.hypot(a.x - R.x, a.y - R.y) ? b : a));
+    anims.push({ type: 'signalArbitre', pose: 7, qui, t0: now, dur: 1100 });
   } else if (v.type === 'but') {
     anims.push({ type: 'signalArbitre', pose: 8, t0: now, dur: 1200 });
     const cote = v.cote || (etat.match ? etat.equipes[v.equipe].attaque : 1);
@@ -2791,11 +2794,14 @@ const directionDe = (cap, n = DIRECTIONS) => ((Math.round(angleEcran(cap) / (2 *
 function corpsDeGlace(e) {
   return [...e.patineurs.filter(s => s.surGlace), ...e.gardiens.filter(g => !g.retire)];
 }
-const ARBITRE = {};   // la mémoire de son dessin : `placerArbitre` rend un objet neuf à chaque image
-function dessinerArbitre(a, now) {
+const MEMOIRES = [{}, {}, {}, {}];   // la mémoire de leur dessin : une reprise en montre des copies
+const PALETTE_JUGE = { ...PALETTE_ARBITRE, 4: PALETTE_ARBITRE[0], 7: PALETTE_ARBITRE[6] };   // le juge de lignes n'a pas le brassard orange
+/* Le signal de cet officiel, ou rien : l'arbitre du jeu lève le bras ou montre le filet ; le juge de lignes `qui` lève le sien au hors-jeu. */
+const signalDe = (a, now) => !reprise?.images && !a.bout && anims.findLast(v => v.type === 'signalArbitre' && (v.qui ? v.qui === a : a.role === 'arbitre') && now - v.t0 < v.dur);
+function dessinerOfficiel(a, i, now) {
   const dir = directionDe(a.cap), vues = [2, 1, 0, 1, 2, 3, 4, 3];
   let pose = vues[dir], miroir = dir >= 3 && dir <= 5, pas = null;
-  const signal = !reprise?.images && anims.findLast(v => v.type === 'signalArbitre' && now - v.t0 < v.dur);
+  const signal = signalDe(a, now), qui = a.role;
   if (signal) { pose = signal.pose; miroir = pose === 8 && travers(G, etat.rondelle.x, etat.rondelle.y) > travers(G, a.x, a.y); }
   else if (a.vitesse > 1) {   // quatre temps de patin, dans chacune des vues ; plus vite quand il file
     const temps = calme ? 0 : Math.floor(now / (a.vitesse > 4 ? 110 : 150)) % 4;
@@ -2803,14 +2809,14 @@ function dessinerArbitre(a, now) {
     pose = `pas${pose}-${temps}`; miroir = miroir !== pas.retourne;
   }
   // Quand le jeu traverse sa place, il s'efface légèrement : aucun obstacle fantôme.
-  const distance = Math.min(Math.hypot(a.x - etat.rondelle.x, a.y - etat.rondelle.y), ...corpsDeGlace(etat).map(c => Math.hypot(c.x-a.x,c.y-a.y)));
+  const distance = etat.arret || etat.mej ? 9 : Math.min(Math.hypot(a.x - etat.rondelle.x, a.y - etat.rondelle.y), ...corpsDeGlace(etat).map(c => Math.hypot(c.x-a.x,c.y-a.y)));
   if (lisse) {
     cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
     // un signal se fait face à nous, le bras du côté du but ; sinon il regarde où il va
-    lisse.officiel(cx, ARBITRE, 'arbitre', lisse.arbitre(a, now, signal?.pose, signal ? now - signal.t0 : 0), { k: cam.k * GROSSEUR.joueur, dpr: taille.dpr, p: ecran(a.x, a.y), angle: signal ? Math.PI / 2 : angleEcran(a.cap), miroir: signal ? miroir : false });
+    lisse.officiel(cx, MEMOIRES[i], qui, lisse.arbitre(a, now, signal?.pose, signal ? now - signal.t0 : 0), { k: cam.k * GROSSEUR.joueur, dpr: taille.dpr, p: ecran(a.x, a.y), angle: signal ? Math.PI / 2 : angleEcran(a.cap), miroir: signal ? miroir : false });
     cx.restore(); return;
   }
-  const im = imageAccessoire('arbitre:' + pose, pas ? pas.rangs : ATLAS_ARBITRE[pose], PALETTE_ARBITRE);
+  const im = imageAccessoire(qui + ':' + pose, pas ? pas.rangs : ATLAS_ARBITRE[pose], qui === 'juge' ? PALETTE_JUGE : PALETTE_ARBITRE);
   const p = ecran(a.x, a.y), k = cam.k * 2.25 * GROSSEUR.joueur / im.height;
   cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
   cx.imageSmoothingEnabled = false;
@@ -3395,7 +3401,7 @@ function poseDuGardien(Gd, now) {
 function garderImage(now) {
   const R = rondelleVue(etat.rondelle, now);
   images.push({
-    t: etat.t, controles: { ...etat.controles }, arbitre: arbitreVisuel && { ...arbitreVisuel }, bancs: occupantsDeBanc(etat.patineurs),
+    t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: occupantsDeBanc(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
     patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s), ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
@@ -3427,9 +3433,9 @@ function cadre(p, z, bas) {
 /* D'où et comment le but est parti : le tir du marqueur, si c'est le dernier. */
 const duTir = j => { const s = j.qui && etat.patineurs.find(p => p.id === j.qui); return s ? `${s.stats.buts} but${s.stats.buts > 1 ? 's' : ''} sur ${s.stats.tirs} tir${s.stats.tirs > 1 ? 's' : ''}` : ''; };
 /* LA BANDE DE LA TÉLÉ (js/glace-encadres.js), une à la fois, par-dessus la glace ; vide, elle part et le jeu retrouve ses boutons. */
-function habiller(html) {
+function habiller(html, milieu = false) {   // `milieu` : une stat, au milieu de l'écran, jamais sous les pouces
   el.querySelector('.sg-tele').innerHTML = html;
-  el.classList.toggle('sg-habille', !!html); el.classList.remove('sg-sort');
+  el.classList.toggle('sg-au-milieu', milieu); el.classList.toggle('sg-habille', !!html); el.classList.remove('sg-sort');
 }
 const bandeDe = eq => ctxJeu.band(choix[eq].club, choix[eq].saison);
 const ecussonDe = eq => { const f = ctxJeu.ecusson(choix[eq].club, choix[eq].saison); return f ? `img/logos/${f}.svg` : ''; };
@@ -3465,13 +3471,13 @@ const demanderLesFaces = q => { for (const v of visagesDe(q)) new Image().src = 
  * LE PLAN D'ENSEMBLE DE L'ARÉNA (js/glace-arene.js) : la glace du match, ses gradins, peints une fois par match et par taille d'écran dans un
  * fil à part, dès la présentation ; les joueurs du match, dessinés dessus là où le sifflet les a laissés. `q` : de qui on parle, null : fermé.
  */
-let areneVue = '', planVu = null, planPret = false;   // pas encore peint : la glace du match reste derrière les visages
+let areneVue = '', planVu = null, planPeint = null, vueDeCarte = null, planPret = false;   // pas encore peint : la glace du match reste derrière les visages
 function preparerLArene() {
   const w = Math.round(taille.w), h = Math.round(taille.h), cle = `${w}x${h}|${G.cle}`;
   if (areneVue === cle || !w) return;
   areneVue = cle; planPret = false;
   const cv = el.querySelector('.sg-arene canvas');
-  peindreUnPlan(planVu = plan(w, h, G.axe === 'debout', (a, l) => auSol(G, a, l)), im => { if (areneVue === cle && cv.isConnected) { cv.width = w; cv.height = h; cv.getContext('2d').putImageData(im, 0, 0); planPret = true; } });
+  peindreUnPlan(planVu = plan(w, h, G.axe === 'debout', (a, l) => auSol(G, a, l)), im => { if (areneVue === cle && cv.isConnected) { planPeint = im; planPret = true; if (!vueDeCarte) poserLeDecor(im); } });
 }
 /* Le décor d'une caméra, peint dans un fil à part ; `recu` a son image. */
 function peindreUnPlan(C, recu) {
@@ -3502,12 +3508,13 @@ function peupler(C, cv, now, vif) {
   if (!lisse) return;
   const dedans = q => q.p.k > 0 && q.p.k < PRES * C.w && q.p.x > -C.w && q.p.x < 2 * C.w;   // derrière la caméra, ou le nez dessus : rien
   const buts = [1, -1].map(but => ({ but, p: lieu(but * LIGNE_BUT, 0) })), rondelle = { rond: true, p: bas };
-  for (const { s: q, but, p } of [...buts, rondelle, ...corpsDeGlace(etat).map(s => ({ s, p: lieu(s.x, s.y) }))].filter(dedans).sort((a, b) => a.p.k - b.p.k)) {
+  for (const { s: q, but, p, i } of [...buts, rondelle, ...corpsDeGlace(etat).map(s => ({ s, p: lieu(s.x, s.y) })), ...((vif ? officielsRevus : officiels) || []).map((s, i) => ({ s, i, p: lieu(s.x, s.y) }))].filter(dedans).sort((a, b) => a.p.k - b.p.k)) {
     if (but) { dessinerLeFilet(g, lieu, but, { rouge: PAL.rouge, sombre: '#c3cedb', maille: '#8c9db0' }); continue; }
-    if (!q) { if (P.z > 0.15 && vif) rond(bas, 0.15, COULEURS.ombre); rond(R, vif ? 0.22 : 0.17, COULEURS.contour); continue; }
+    if (!q) { if (!vif && rondelleEnMain) continue; if (P.z > 0.15 && vif) rond(bas, 0.15, COULEURS.ombre); rond(R, vif ? 0.22 : 0.17, COULEURS.contour); continue; }
     const b = lieu(q.x + 0.5 * Math.cos(q.cap ?? 0), q.y + 0.5 * Math.sin(q.cap ?? 0)), angle = Math.atan2(b.y - p.y, b.x - p.x), o = { k: p.k * GROSSEUR.joueur, cuit: cam.k * GROSSEUR.joueur, dpr: ech, angle };
+    if (q.role) { lisse.officiel(g, vif ? vif['O' + i] ||= {} : q, q.role, lisse.arbitre(q, now), { ...o, p }); continue; }
     if (q.sens != null && !q.id) lisse.officiel(g, vif ? vif['G' + q.equipe] ||= {} : {}, 'g' + q.equipe, vif && q.lisse || lisse.gardien(q, 'garde', now, 0), { ...o, p, angle: Math.atan2(R.y - p.y, R.x - p.x) });
-    else { const m = gabaritDe(q); lisse.dessiner(g, vif ? q : { ...q, lisse: null }, 'garde', now, { ...o, reflet: false, sx: m.sx, sy: m.sy, ecran: lieu, lame: vif ? lameVue(q, now) : lame(q), lat: q.lat, porte: false }); }
+    else { const m = gabaritDe(q); lisse.dessiner(g, q, vif ? 'garde' : poseDe(q, now), now, { ...o, reflet: false, sx: m.sx, sy: m.sy, ecran: lieu, lame: lameVue(q, now), lat: vif ? q.lat : latVu(q, now), porte: false }); }
   }
 }
 const PRES = 0.55;
@@ -3518,8 +3525,31 @@ function preparerLesAngles(R) {
   const ou = etat.patineurs.find(p => p.id === R.sujet) || etat.rondelle, e = { w: Math.round(taille.w), h: Math.round(taille.h) };
   R.angles = !lisse || mouvementReduit() ? [] : R.but ? anglesDuBut(s, e) : [angleDEnBas(s, ou, e)];
   if (R.but && R.angles.length) R.vitesse = REPRISE.suivie;
+  peindreLesDecors(R.angles);
+}
+function peindreLesDecors(l) {
   if (decors.size > 6) decors.clear();
-  for (const a of R.angles) if (!decors.has(a.cle)) { decors.set(a.cle, null); peindreUnPlan(a.C, im => decors.set(a.cle, im)); }
+  for (const a of l) if (!decors.has(a.cle)) { decors.set(a.cle, null); peindreUnPlan(a.C, im => decors.set(a.cle, im)); }
+}
+/* LES CAMÉRAS D'UNE CARTE (JP, 25 déc. 2026 : *plus utiliser les caméras différentes lors de stats*) : le plan large d'abord, puis une coupe au point
+   de la mise en jeu, d'en bas derrière un centre ou de côté ; jamais la même deux cartes de suite. */
+let derniereVue = '';
+function preparerLesVues(R) {
+  const p = etat.arret.point;
+  if (!lisse || !p) return;
+  R.vues = anglesDeLArret(p, { w: Math.round(taille.w), h: Math.round(taille.h) }).sort((a, b) => (a.genre === derniereVue) - (b.genre === derniereVue));
+  peindreLesDecors(R.vues);
+}
+function poserLeDecor(im) {
+  const cv = el.querySelector('.sg-plan canvas');
+  cv.width = im.width; cv.height = im.height; cv.getContext('2d').putImageData(im, 0, 0);
+}
+/* La caméra `a` d'une carte ; null : le plan large. */
+function changerDeVue(a) {
+  if (vueDeCarte === a) return;
+  vueDeCarte = a; if (a) derniereVue = a.genre;
+  const im = a ? decors.get(a.cle) : planPeint;
+  if (im) poserLeDecor(im);
 }
 /* L'angle suivant, s'il est prêt : l'action repart de plus tard, l'image change d'un coup, comme une coupe à la télé. */
 function angleSuivant(duree) {
@@ -3553,24 +3583,44 @@ const finDePeriode = n => (n > 3 ? 'Fin de la prolongation' : `Fin de la ${['pre
 /* Une bande, `duree` s : les passeurs du but, ou un plateau. Elle redescend juste avant la fin. */
 const SORTIE = 0.3;
 function commencerLaCarte() {
-  reprise.carte = 0; anims = [];
+  reprise.carte = 0; reprise.rendu = reprise.coupe = false; anims = [];
+  changerDeVue(null);
   canvas.style.transform = ''; el.querySelector('.sg-angle').hidden = true;
   const j = reprise.but;
-  habiller(j ? bandeDesPasses({ ...leBut(j), saison: j.qui && laSaison(j.qui) }) : plateau(reprise.scene, decor()));
+  habiller(j ? bandeDesPasses({ ...leBut(j), saison: j.qui && laSaison(j.qui) }) : plateau(reprise.scene, decor()), true);
   montrerLArene(j ? { genre: 'but', eq: j.equipe, ids: j.qui ? [j.qui] : null } : reprise.scene);   // sous le balayage, comme un changement de caméra
 }
+/* PENDANT UNE CARTE, l'horloge du match arrêtée, la glace vit : ils patinent à leur place, le juge de lignes porte la rondelle au point. */
+function avancerLArret(dt) {
+  if (!etat.arret?.point) return;
+  for (let t = Math.min(0.1, dt) + (reprise.pas || 0); (reprise.pas = t) >= PAS_MOTEUR; t -= PAS_MOTEUR) seReplacer(etat);
+  rondelleEnMain = menerLesOfficiels(officiels, etat, corpsDeGlace(etat), dt);
+}
+/* La carte ou la reprise finie, ou passée : tout le monde est rendu, la mise en jeu peut se faire. */
+function finirDeSePlacer() {
+  if (!etat.arret?.point || etat.match?.fini) return;
+  for (let i = 0; i < 1500 && !seReplacer(etat); i++);
+  if (officiels) rendreLesOfficiels(officiels, etat, corpsDeGlace(etat));
+  avant.pret = false; etat.arret.reste = Math.min(etat.arret.reste, 2 * BALAI.duree - BALAI.couvre);   // le balayage a fini sa course avant la mise en jeu
+}
 function montrerLaCarte(dt, now) {
-  const duree = reprise.scene ? DUREE_PLATEAU : DUREE_CARTE;
+  const duree = reprise.suite ? DUREE_PLATEAU - 1 : reprise.scene ? DUREE_PLATEAU : DUREE_CARTE;
   reprise.carte += dt;
   if (!reprise.rendu && reprise.carte >= duree - BALAI.couvre) { reprise.rendu = true; balayer(reprise.eq); }
+  if (reprise.carte >= duree && reprise.suite?.length) { reprise.scene = reprise.suite.shift(); commencerLaCarte(); return; }
   if (reprise.carte >= duree) { finDeReprise(); return; }
+  if (!reprise.coupe && reprise.carte >= duree / 2) {
+    reprise.coupe = true;
+    const a = reprise.vues?.find(x => decors.get(x.cle));
+    if (a) { reprise.vues.splice(reprise.vues.indexOf(a), 1); changerDeVue(a); }
+  }
   el.classList.toggle('sg-sort', reprise.carte >= duree - SORTIE);
-  arbitreReprise = arbitreVisuel; bancsReprise = occupantsDeBanc(etat.patineurs);
+  avancerLArret(dt); bancsReprise = occupantsDeBanc(etat.patineurs);
   camera(dt);
   const plein = planPret && lisse;   // en Pixels, les joueurs n'ont pas de dessin pour cette caméra : la glace du match
   el.querySelector('.sg-plan').hidden = !plein;
-  if (!plein) dessiner(now); else peupler(planVu, el.querySelector('.sg-gens'), now);
-  arbitreReprise = bancsReprise = null;
+  if (!plein) dessiner(now); else peupler(vueDeCarte?.C || planVu, el.querySelector('.sg-gens'), now);
+  bancsReprise = null;
 }
 /* Le balayage du club `eq` (null : retiré). Sans mouvement, l'image change d'un coup. */
 function balayer(eq) {
@@ -3596,6 +3646,7 @@ function dessinerLesCasquettes(enVol) {
 function finDeReprise(passee = false) {
   if (passee) balayer(null);
   el.classList.remove('sg-au-but'); habiller(''); montrerLArene(null); el.querySelector('.sg-angle').hidden = true; canvas.style.transform = '';
+  finirDeSePlacer();
   if (!reprise?.scene) camera(5);   // la reprise l'avait emmenée ailleurs
   reprise = null; flash = { mot: '', reste: 0 };
   dernier = performance.now();
@@ -3628,7 +3679,7 @@ function rejouer(dt, now) {
     if (reprise.but) anims.push({ type: 'lumiere', cote: vrai.equipes[reprise.eq].attaque, equipe: reprise.eq, t0: now, dur: 2500 });
   }
   if (!A) camera(dt > 1 ? dt : dt * reprise.vitesse);
-  arbitreReprise = a.arbitre && mel(a.arbitre, b.arbitre); bancsReprise = a.bancs;
+  officielsRevus = a.officiels?.map((o, i) => mel(o, b.officiels[i])); bancsReprise = a.bancs;
   if (A) peupler(A.C, el.querySelector('.sg-angle canvas + canvas'), now, reprise.memoire); else dessiner(now);
   // LE CADRE SUIT la rondelle, ou le joueur du geste, sans à-coup : la cible glisse
   const q = etat.patineurs.find(p => p.id === reprise.sujet) || etat.rondelle, vif = dt > 1 ? 1 : Math.min(1, dt * 7), V = reprise.vise ||= { x: q.x, y: q.y };
@@ -3636,7 +3687,7 @@ function rejouer(dt, now) {
   const z = approche(reprise.t / (fin - t0), mouvementReduit());
   if (A) el.querySelector('.sg-angle').style.transform = cadre(surLePlan(A.C, V.x, V.y, 0.8), 1 + (A.fois - 1) * Math.min(1, Math.max(0, 1 - (fin - tc) / A.avant)), BAS_DE_REPRISE);
   else canvas.style.transform = z > 1 ? cadre(ecran(V.x, V.y), z, BAS_DE_REPRISE) : '';
-  arbitreReprise = bancsReprise = null; etat = vrai;
+  officielsRevus = bancsReprise = null; etat = vrai;
   if (auBut && reprise.sortie != null && (reprise.sortie -= dt) <= 0) { if (reprise.but) commencerLaCarte(); else finDeReprise(); }
 }
 /* Ce qui passe : un front de A ou X ; Start et le bouton « Passer » font `clique`. */
@@ -3719,6 +3770,8 @@ function dessiner(now) {
   dessinerLesCasquettes(false);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const s of etat.patineurs) if (s.surGlace) marques(s);
+  const enMain = rondelleEnMain && etat.arret && !reprise?.images;   // le juge de lignes la porte au point
+  if (!enMain) {
   // LE HALO DE LA RONDELLE (JP, 16 déc. 2026 : *visibilité… rondelles*) : un rond jaune au sol sous elle, plein quand elle n'est à personne.
   rondAuSol(R.x, R.y, MARQUE.halo, COULEURS.passe, { alpha: R.porteur ? 0.4 : 0.75 });
   // … cerné d'une ombre plus large (JP, 17 déc. 2026 : *grossir ombre autour du puck*) : on la retrouve d'un coup d'œil.
@@ -3739,17 +3792,17 @@ function dessiner(now) {
   const cote = fin * (COTE + Math.round(z * 7)), loin = 1 - 0.35 * Math.min(1, z / 1.5);   // plus haute, plus grosse, et son ombre plus petite
   if (z > 0.05) ellipseAuPixel(sol.x, sol.y, fin * 8 * loin, fin * 4 * loin, COULEURS.ombre);
   cx.drawImage(imageRondelle(pose.pente, pose.tour), auPixel(haut.x - cote / 2), auPixel(haut.y - cote / 2), cote, cote);
+  }
   if (lisse) for (const a of anims) if (a.type === 'impact' && now - a.t0 < a.dur) lisse.choc(cx, ecran(a.x, a.y), clampN((now - a.t0) / a.dur, 0, 1), cam.k * GROSSEUR.joueur, couleurs[a.equipe]?.club || couleurs[a.equipe]?.bg || '#e7b344');
   // LES CORPS, en pixels d'écran, du fond de l'écran vers l'avant (le plus bas à l'écran par-dessus).
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const corpsAVoir = [...etat.gardiens.filter(g => !g.retire).map(g => ({ y: ecran(g.x, g.y).y, g })), ...etat.patineurs.filter(s => s.surGlace).map(s => ({ y: ecran(s.x, s.y).y, s }))];
-  const officiel = reprise?.images ? arbitreReprise : arbitreVisuel;
-  if (officiel) corpsAVoir.push({ y: ecran(officiel.x, officiel.y).y, officiel });
+  for (const [i, officiel] of ((reprise?.images ? officielsRevus : officiels) || []).entries()) corpsAVoir.push({ y: ecran(officiel.x, officiel.y).y, officiel, i });
   // Au contact, en lisse : celui qui frappe passe devant celui qu'il frappe.
   if (lisse) for (const c of corpsAVoir) if (c.s && !c.s.auSol && c.s.anim) c.y += now - c.s.anim.contact < 250 ? 0.6 * cam.k : now - c.s.anim.encaisse < 250 ? -0.3 * cam.k : 0;
   corpsAVoir.sort((a, b) => a.y - b.y);
   for (const c of corpsAVoir) {
-    if (c.g) gardien(c.g, now); else if (c.officiel) dessinerArbitre(c.officiel, now); else patineur(c.s, now);
+    if (c.g) gardien(c.g, now); else if (c.officiel) dessinerOfficiel(c.officiel, c.i, now); else patineur(c.s, now);
   }
   cercleDeMej(now);
   dessinerLaVisee(now);
@@ -3820,7 +3873,25 @@ function motDuPouce(x, y, mot) {
  * du tir : de loin, du revers ou au frappé, elle s'élargit. UN CORPS SUR LA LIGNE (JP, le même soir : 10 tirs bloqués contre 1) : le
  * pointillé s'arrête sur lui, barré de rouge, et la mire pâlit : passe, ou change de coin. À une main, seulement quand le doigt levé tirerait. Elle glisse d'un coin à l'autre.
  */
-let mire = null;   // { y, large, t }
+let mire = null;   // { y, z, large, t }
+/*
+ * LES NEUF CASES (JP, 25 déc. 2026 : *neuf zones possibles de tir*) : un petit filet quadrillé derrière le leur, la case que ton manche
+ * tient allumée. Le vrai filet, au téléphone, fait 40 px de large : ses neuf cases n'y tiendraient pas sous un gardien.
+ */
+const CASES = { l: 20, h: 13, marge: 5 };   // px d'une case ; du filet au quadrillé
+function dessinerLesCases(zone, sg, teinte) {
+  const x = sg * (LIGNE_BUT + FILET.profond), o = ecran(x, 0, FILET.haut), sol = ecran(x, 0), devant = ecran(sg * LIGNE_BUT, 0), g = ecran(x, -1), d = ecran(x, 1);
+  // de face, le côté est celui de l'écran ; de profil, celui du tireur
+  const sens = Math.abs(d.x - g.x) > Math.abs(d.y - g.y) ? Math.sign(d.x - g.x) : sg, L = 3 * CASES.l, H = 3 * CASES.h, dessous = sol.y > devant.y + 2;
+  const X = Math.round(clampN(o.x - L / 2, 4, taille.w - reserveDroite() - L - 4)), Y = Math.round(Math.max(sousLeTableau() + 4, dessous ? sol.y + CASES.marge : o.y - CASES.marge - H));
+  cx.fillStyle = COULEURS.radarFond; cx.fillRect(X - 2, Y - 2, L + 4, H + 4);
+  cx.fillStyle = teinte; cx.fillRect(X + (1 + zone.col * sens) * CASES.l, Y + (1 - zone.rang) * CASES.h, CASES.l, CASES.h);
+  cx.beginPath();
+  for (const i of [1, 2]) { cx.moveTo(X + i * CASES.l, Y); cx.lineTo(X + i * CASES.l, Y + H); cx.moveTo(X, Y + i * CASES.h); cx.lineTo(X + L, Y + i * CASES.h); }
+  cx.lineWidth = 1; cx.strokeStyle = COULEURS.blanc; cx.globalAlpha = 0.45; cx.stroke(); cx.globalAlpha = 1;
+  // les poteaux et la barre, rouges, comme un vrai filet
+  cx.beginPath(); cx.moveTo(X, Y + H); cx.lineTo(X, Y); cx.lineTo(X + L, Y); cx.lineTo(X + L, Y + H); cx.lineWidth = 2; cx.strokeStyle = COULEURS.lumiere; cx.stroke();
+}
 function dessinerLaVisee(now) {
   const eq = etat.humains[0], toi = !enReprise() && !etat.arret && !etat.mej && toiLePorteur();
   let baton = penches[eq];
@@ -3832,8 +3903,8 @@ function dessinerLaVisee(now) {
   const c = toi ? cibleDuTir(etat, toi, baton, toi.charge / BATON.charge) : null;
   if (!c) { mire = null; return; }
   const k = mire ? 1 - Math.exp(-(now - mire.t) / 60) : 1;
-  mire = { y: mire ? mire.y + (c.y - mire.y) * k : c.y, large: mire ? mire.large + (c.large - mire.large) * k : c.large, t: now };
-  const lm = lame(toi), a = ecran(lm.x, lm.y), ferme = c.bloque && ecran(c.bloque.x, c.bloque.y), b = ferme || ecran(c.x, mire.y), h = ecran(c.x, mire.y, FILET.haut / 2), r = Math.max(7, Math.min(FILET.large / 2, 1.5 * mire.large) * cam.k), part = partFrappee(toi);
+  mire = { y: mire ? mire.y + (c.y - mire.y) * k : c.y, z: mire ? mire.z + (c.z - mire.z) * k : c.z, large: mire ? mire.large + (c.large - mire.large) * k : c.large, t: now };
+  const lm = lame(toi), a = ecran(lm.x, lm.y), ferme = c.bloque && ecran(c.bloque.x, c.bloque.y), b = ferme || ecran(c.x, mire.y), h = ecran(c.x, mire.y, mire.z), r = Math.max(7, Math.min(FILET.large / 2, 1.5 * mire.large) * cam.k), part = partFrappee(toi);
   cx.save();
   cx.setLineDash([4, 7]); cx.lineCap = 'round';
   const trait = (l, coul, f) => { cx.beginPath(); f(); cx.lineWidth = l; cx.strokeStyle = coul; cx.stroke(); };
@@ -3844,8 +3915,10 @@ function dessinerLaVisee(now) {
     const x = () => { cx.moveTo(b.x - 7, b.y - 7); cx.lineTo(b.x + 7, b.y + 7); cx.moveTo(b.x + 7, b.y - 7); cx.lineTo(b.x - 7, b.y + 7); };
     trait(6, COULEURS.radarFond, x); trait(3, COULEURS.lumiere, x); cx.globalAlpha = 0.4;
   }
-  trait(5, COULEURS.radarFond, rond); trait(2.5, part > 0 ? COULEURS.passe : COULEURS.vert, rond);
+  const teinte = part > 0 ? COULEURS.passe : COULEURS.vert;
+  trait(5, COULEURS.radarFond, rond); trait(2.5, teinte, rond);
   cx.beginPath(); cx.arc(h.x, h.y, 2.5, 0, 2 * Math.PI); cx.fillStyle = COULEURS.blanc; cx.fill();
+  if (c.zone) dessinerLesCases(c.zone, Math.sign(c.x), teinte);
   cx.restore();
 }
 function dessinerLeDroit(dpr) {

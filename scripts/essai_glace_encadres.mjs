@@ -190,7 +190,7 @@ const lirePlateau = (p, ou = '.sg-tele') => p.evaluate(ou => {
     peinte: pose.some((v, k) => k % 4 < 3 && v > 200), faces: [...document.querySelectorAll('.sg-arene:not([hidden]) .sg-visages img')].map(i => i.naturalWidth > 0),
     reste: ['.sg-punis', '.sg-flash', '.sg-bas', '.sg-doigt', '[data-sg="pause"]'].filter(s => { const n = document.querySelector(s); return n && getComputedStyle(n).visibility !== 'hidden'; }) };
 }, ou);
-const GENRES = ['vedette', 'clubs', 'trio', 'gardiens', 'fiche'], libre = quoi => (/ (Fiche|Matchs|Victoires) /.test(quoi) ? 0.55 : 0.75);   // un tableau de l'année a cinq rangs, une bande n'en a qu'un
+const GENRES = ['vedette', 'clubs', 'trio', 'gardiens', 'fiche'], libre = quoi => (/ (Fiche|Matchs|Victoires|Gardien) /.test(quoi) ? 0.55 : 0.75);   // un tableau (l'année, les alignements du premier arrêt) a cinq ou six rangs, une bande n'en a qu'un
 await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 568 }], ['couché', COUCHE]].map(async ([ou, ecran]) => {
   const { ctx, p } = await repris(ecran, { arret: true });
   exiger(`${ou} : à l'arrêt, un plateau`, await attend(p, () => globalThis.__vus.some(v => v.plateau), 25000));

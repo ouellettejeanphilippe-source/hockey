@@ -5500,6 +5500,9 @@ body.sur-glace { overflow: hidden; }
 .sg-tele { pointer-events: none; }
 .sg-tele > * { animation: sg-deroule 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .sg.sg-sort .sg-tele { opacity: 0; transition: opacity 0.25s; }
+/* Une stat, un visage : au milieu, la glace au-dessus et en dessous (JP, 25 déc. 2026 : *mettre les stats dans milieu de l'écran car sous les doigts sinon*). */
+.sg.sg-au-milieu .sg-tele { bottom: auto; top: 58%; transform: translateY(-50%); }
+.sg.sg-au-milieu .sg-tele > *, .sg.sg-au-milieu .sg-visages { margin-inline: auto; }
 @keyframes sg-deroule { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .sg-bande { --face: 104px; display: flex; width: max-content; max-width: 100%; }
 .sg-photo { position: relative; flex: none; width: var(--face); min-height: var(--face); overflow: hidden; background: color-mix(in srgb, var(--eq) 70%, var(--noir-pur)); }
@@ -5542,6 +5545,11 @@ body.sur-glace { overflow: hidden; }
 .sg-annee table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; text-align: center; }
 .sg-annee :is(td, th) { padding: 9px var(--esp-1); border-top: 1px solid var(--filet); }
 .sg-annee th { font: 600 var(--t-4)/1 var(--display); color: var(--encre-2); }
+/* Le premier arrêt : les cinq de chaque club, face à face, leur poste entre les deux. */
+.sg-cinq :is(td, th) { padding: 7px 2px; }
+.sg-cinq td { font-size: var(--t-4); overflow-wrap: anywhere; }
+.sg-cinq th { font-size: var(--t-3); }
+.sg-annee > p { margin: 0; padding: var(--esp-2); background: var(--blanc); color: var(--noir); font: 800 var(--t-4)/1 var(--display); text-align: center; }
 /* Une stat, les deux clubs : l'écusson, le chiffre à la couleur du club, le mot entre les deux. */
 .sg-stat-tele { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) 52px; max-width: 460px; min-height: 64px; background: var(--blanc); color: var(--noir); text-align: center; }
 .sg-stat-tele > * { display: grid; place-items: center; }
@@ -5572,6 +5580,8 @@ body.sur-glace { overflow: hidden; }
 @media (orientation: landscape) and (max-height: 500px) {
   .sg-tele, .sg-entracte > .sg-mitemps { bottom: calc(var(--esp-3) + var(--safe-bas)); }
   .sg-bande { --face: 88px; }
+  .sg.sg-au-milieu .sg-tele { top: auto; bottom: calc(var(--esp-3) + var(--safe-bas)); transform: none; }
+  .sg.sg-au-milieu :is(.sg-tele > *, .sg-visages) { margin-inline: auto 17%; }
   .sg-visages, .sg-arene:not([hidden]) + .sg-tele .sg-bande { max-width: 330px; }
   .sg-annee { max-width: 330px; }
   .sg-annee :is(td, th) { padding-block: 5px; }
