@@ -107,8 +107,15 @@ const v2 = await depuis(k);
 k = (await vibs()).length;
 // jusqu'à quatre touchers : le rebond du tir peut revenir sur ta lame (l'échec rend alors le refus) ; une passe s'en défait
 let v3 = [];
+// (25 déc. 2026, rouge une fois au CI : le tir entré arrête le jeu, un toucher là ne fait rien et ne compte pas : on attend la reprise, `__sgMesure`)
+await evaluer('globalThis.__sgMesure = []; 0');
+const auJeu = () => evaluer('(m => !m || !m.arret)(globalThis.__sgMesure.at(-1))');
+let arretes = 0;
 for (let essai = 0; essai < 4 && !v3.some(v => pareil(v.p, MOTIFS.elan)); essai++) {
+  for (let i = 0; i < 50 && !(await auJeu()); i++) await dormir(200);
+  await evaluer('globalThis.__sgMesure.length = 0; 0');
   await toucher('echec'); await dormir(700); v3 = await depuis(k);
+  if (!v3.some(v => pareil(v.p, MOTIFS.elan)) && arretes < 6 && await evaluer('globalThis.__sgMesure.some(m => m.arret)')) { arretes++; essai--; continue; }
   if (v3.some(v => pareil(v.p, MOTIFS.refus)) && !v3.some(v => pareil(v.p, MOTIFS.elan))) { await toucher('passe'); await dormir(600); k = (await vibs()).length; v3 = []; }
 }
 const tout = await vibs();
@@ -117,6 +124,7 @@ if (await evaluer(`!!document.querySelector('.sg-pause [data-onglet="commandes"]
 await attendre('[data-pause="essayer"]'); await essayer('[data-pause="essayer"]', 'pause');
 
 informer('les appels', tout.map(v => `${Math.round(v.t)} ms : [${v.p.join(', ')}]`).join(' · ') || 'aucun');
+informer('les touchers d\'Échec tombés pendant un arrêt, refaits', String(arretes));
 exiger('le refus se sent (Échec, la rondelle sur ta lame)', v1.some(v => pareil(v.p, MOTIFS.refus)), JSON.stringify(v1.map(v => v.p)));
 exiger('le tir se sent', v2.some(v => pareil(v.p, MOTIFS.tir)), JSON.stringify(v2.map(v => v.p)));
 exiger('la mise en échec se sent (son élan)', v3.some(v => pareil(v.p, MOTIFS.elan)), JSON.stringify(v3.map(v => v.p)));

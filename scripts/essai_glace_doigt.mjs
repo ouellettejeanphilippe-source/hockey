@@ -209,7 +209,7 @@ async function ouvrirLeMatch(mains) {
 }
 const rond = q => p.evaluate(s => { const r = document.querySelector(`[data-doigt="${s}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q);
 
-const bilan = [], enVol = [], changes = [], perdues = [], prises = [], patins = [];
+const bilan = [], enVol = [], changes = [], perdues = [], prises = [], patins = [], tombes = [];
 /* Un essai : la situation voulue, le geste, puis ce qu'il a fait. */
 // `volable` : un geste long, pendant lequel un adversaire peut t'enlever la rondelle ; volée (même reprise aussitôt, `priseT`), l'essai se refait
 async function essai(nom, cond, geste, attendu, volable = false) {
@@ -228,7 +228,7 @@ async function essai(nom, cond, geste, attendu, volable = false) {
     if (!apres.jeu && !attendu(f, avant) && reprises++ < 8) { i--; await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(800); continue; }
     // une passe en route vers toi avant ou après : la prise, le tir sur réception et le une-deux se croisent au même instant ;
     // un raté là s'imprime à part (`enVol`), il ne juge pas la lecture des touchers
-    if (!attendu(f, avant) && (avant.recoit || apres.recoit)) { enVol.push(`${nom} : ${JSON.stringify({ ...f, vibs })}`); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
+    if (!attendu(f, avant) && (avant.recoit || apres.recoit)) { enVol.push(`${nom} : ${JSON.stringify({ ...f, vibs })}`); if (reprises++ < 8) i--; await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     // LE JEU T'A CHANGÉ DE JOUEUR entre la lecture et le geste, sans que tu le demandes (un coéquipier prend la rondelle, la
     // mise en jeu, ton joueur au banc : ce que #608 permet) : le geste est parti du nouveau, et on le lisait sur l'ancien
     // (à une main, la passe du nouveau porteur passait pour rien, 3 sur 4 au CI, 21 déc. 2026). L'essai se refait.
@@ -238,6 +238,8 @@ async function essai(nom, cond, geste, attendu, volable = false) {
     if (cond === maLame && !attendu(f, avant) && (volable ? !vibs.some(v => v === TIR || v === VIB.passe) && (apres.porteur !== avant.ctl || apres.priseT > avant.t) : !vibs.length && !apres.porteur) && !f.tir && reprises++ < 8) { i--; perdues.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     // … et l'inverse : LA RONDELLE PRISE PENDANT LE GESTE, lu sans elle (garder posé harponne ; avec elle, ça ne fait rien, au CI le 24 déc.)
     if (cond === sansRondelle && f.prise && !attendu(f, avant) && reprises++ < 8) { i--; prises.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
+    // TOMBÉ PENDANT LE GESTE : debout à la lecture, sur la glace à la fin, une mise en échec l'a coupé (25 déc. 2026, au CI de la PR 749) : il se refait
+    if (!attendu(f, avant) && !(avant.auSol > 0) && apres.auSol > 0 && reprises++ < 8) { i--; tombes.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     faits++;
     if (attendu(f, avant) && f.pied && !f.change && !f.prise) patins.push(nom);
     if (attendu(f, avant)) ok++; else rate.push(JSON.stringify({ ...f, avant: { ctl: avant.ctl, recoit: avant.recoit, auSol: avant.auSol }, apres: { ctl: apres.ctl, recoit: apres.recoit, auSol: apres.auSol, harponRepos: apres.harponRepos, porteur: apres.porteur, jeu: apres.jeu, t: +(apres.t - avant.t).toFixed(2) }, vibs }));
@@ -304,6 +306,7 @@ await essai('À deux doigts, garder posé sans la rondelle harponne', sansRondel
 if (DOSSIER) { await gauche(); await poser(2, DROITE.x, DROITE.y); await glisser(2, DROITE.x + 14, DROITE.y - 14); await attendre(80); await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-deux-doigts.png` }); for (const id of [...poses.keys()]) await lever(id); }
 
 informer('Les ratés pendant une passe en route vers toi (à part, pas jugés)', enVol.length ? enVol.join(' | ') : 'aucun');
+informer('Les essais refaits : tombé pendant le geste', tombes.length ? tombes.join(' | ') : 'aucun');
 informer('Les essais refaits : la rondelle perdue avant le geste', perdues.length ? perdues.join(' | ') : 'aucun');
 informer('… la rondelle prise pendant le geste', prises.length ? prises.join(' | ') : 'aucun');
 informer('La rondelle posée sur ta lame par le juge, après une longue attente', `${posees} fois`);

@@ -9,6 +9,7 @@
 import { L, W, LIGNE_BUT } from './physique.js';
 import { horsGlace } from './glace-foule.js';
 import { esc, hache, poser } from './util.js';
+import { fondDeClub } from './glace-encadres.js';
 
 /* ---------- le tableau ---------- */
 /* Bâti une fois : les écussons ne se redemandent pas chaque seconde, seuls les chiffres changent. `clubs` : { A, B }, chacun
@@ -55,7 +56,7 @@ export function bandeDuBut(b) {
 }
 export function ecranDuBut(b) {
   const passes = b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(enMots).join(' ')}` : b.marqueur ? 'Sans aide' : '';
-  return `<i class="sg-pl-fond" style="--eq:${b.bg}">${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}</i><div class="sg-but-carte"><span class="sg-but-ecu">${ecu(b)}</span></div>
+  return `${fondDeClub(b.bg, b.ecusson)}<div class="sg-but-carte"><span class="sg-but-ecu">${ecu(b)}</span></div>
     <div class="sg-but-dit" style="${auClub(b)}"><p class="sg-but-quand">${esc(b.quand)}</p>${b.total ? `<p><b class="sg-but-total">${b.total}</b> <span>but${b.total > 1 ? 's' : ''} ce match</span></p>` : ''}<p class="sg-but-passes">${passes}</p></div>
     <div class="sg-but-pile">${b.pile.map(c => `<span class="${c.tag === b.tag ? 'sg-compte' : ''}" style="--eq:${c.bg};--eq-ink:${c.ink}">${ecu(c)}<em>${esc(c.tag)}</em><b>${c.points}</b></span>`).join('')}</div>`;
 }
@@ -103,10 +104,12 @@ export async function poserLesPhotos(ou, joueur) {
 /* LE BALAYAGE À L'ÉCUSSON, avant et après la reprise : un panneau à la couleur du club traverse l'écran et le couvre en entier
    `couvre` s après son départ ; l'image change dessous. La reprise commence d'autant plus tard : l'arrêt ne s'allonge pas. */
 export const BALAI = { couvre: 0.3, duree: 0.6 };
-/* AU BUT, LE GRAND : il couvre `couvre` s après son départ, tient `tenu` s, l'écusson et le mot en plein écran, puis découvre la reprise. */
-export const GRAND_BALAI = { couvre: 0.3, tenu: 1 };
-export const grandBalai = b => `<div class="but" style="--eq:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe};animation-duration:${2 * GRAND_BALAI.couvre + GRAND_BALAI.tenu}s">${b.ecusson ? `<span><img src="${esc(b.ecusson)}" alt=""></span>` : ''}<strong>${[...'But !'].map((c, i) => `<i style="--i:${i}">${c === ' ' ? '\u00a0' : c}</i>`).join('')}</strong></div>`;
-export const balai = b => `<div style="--eq:${b.bg};--eq-stripe:${b.stripe};animation-duration:${BALAI.duree}s">${b.ecusson ? `<span><img src="${esc(b.ecusson)}" alt=""></span>` : ''}</div>`;
+/* AU BUT, LE GRAND : il couvre `couvre` s après son départ, tient `tenu` s, puis découvre la reprise : le mot en plein écran, le marqueur
+   devant, les bras en l'air (`eq`, js/glace-heros.js). */
+export const GRAND_BALAI = { couvre: 0.3, tenu: 1.5 };
+const lames = '<i></i><i></i><i></i>';
+export const grandBalai = b => `<div class="but" style="--eq:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe};--dure:${2 * GRAND_BALAI.couvre + GRAND_BALAI.tenu}s">${lames}${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}<strong>${[...'But !'].map((c, i) => `<b style="--i:${i}">${c === ' ' ? '\u00a0' : c}</b>`).join('')}</strong><canvas class="sg-pl-heros" data-heros data-vite data-eq="${b.eq}" data-geste="fete"></canvas></div>`;
+export const balai = b => `<div style="--eq:${b.bg};--eq-stripe:${b.stripe};--dure:${BALAI.duree}s">${lames}${b.ecusson ? `<span><img src="${esc(b.ecusson)}" alt=""></span>` : ''}</div>`;
 /* LA CAMÉRA PART DE PRÈS ET SE RAPPROCHE ENCORE (JP, 24 déc. 2026 : *replays zoomed in*) : le grossissement de l'image, `k` de 0 (le
    début de la reprise) à 1 (sa fin). */
 const APPROCHE = { depart: 1.5, plus: 0.8, des: 0.25 };
