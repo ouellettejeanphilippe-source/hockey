@@ -989,14 +989,14 @@ async function habillerLesClubs() {
       tenue.ecusson = logo;
       viderLesPoses();
     };
-    logo.src = `img/logos/${fichier}.svg`;
+    chargerLEcusson(logo, fichier);
   }
   noms = { A: ctxJeu.nom(choix.A.club), B: ctxJeu.nom(choix.B.club) };
   // L'écusson des locaux, chargé avant la mise en jeu : la glace se dessine une fois, avec lui.
   const duCentre = ctxJeu.ecusson(choix[locaux].club, choix[locaux].saison);
   if (duCentre && (!ecusson || ecusson.code !== duCentre)) {
-    const im = new Image(); im.src = `img/logos/${duCentre}.svg`; ecusson = { code: duCentre, im };
-    try { await im.decode(); } catch { /* sans écusson, la glace se fait quand même */ }
+    const im = new Image(); ecusson = { code: duCentre, im };
+    try { await chargerLEcusson(im, duCentre); await im.decode(); } catch { /* sans écusson, la glace se fait quand même */ }
   }
   return !!el;
 }
@@ -1765,7 +1765,7 @@ function entrees() {
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.
     const arret = !!(etat.match && (etat.arret || etat.mej));
     const sC = etat.patineurs.find(p => p.id === ctl), pied = !!(changer && !porte && !arret && sC && dansLesPatins(etat, sC));
-    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce };
+    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce, dose: true };
     if (eq === etat.humains[0] && porte && droit && droit.baton && !droit.tenu && !droit.fait) { const m2 = mainsDuBaton(droit.baton); out[ctl].mains = versGlace(m2.x, m2.y); }
   }
   return out;
@@ -2752,12 +2752,24 @@ function ciblesDeLaLecon(now) {
     rondAuSol(c.x, c.y, CERCLE_LECON, c.faite ? COULEURS.vert : COULEURS.passe, { ep: c === prochaine ? 0.22 : 0.14, sol: G.cos, alpha: c.faite ? 0.45 : c === prochaine ? pulse : 0.35 });
   }
 }
+/*
+ * UN ÉCUSSON À DESSINER (JP, 25 déc. 2026, sur son téléphone : *Logo écrasé*). Nos SVG disent leurs proportions (`viewBox`), pas leur taille ;
+ * certains navigateurs les dessinent alors dans une page de 300 × 150 en annonçant 225 × 150 : la largeur perd le quart (mesuré sur sa
+ * capture). On écrit la taille dans le fichier avant de le charger : tous les navigateurs lisent la même.
+ */
+async function chargerLEcusson(im, code) {
+  const src = `img/logos/${code}.svg`;
+  try {
+    const t = await (await fetch(src)).text(), [, w, h] = t.match(/viewBox="0 0 (\d+) (\d+)"/);
+    im.dataset.ecusson = code; im.src = URL.createObjectURL(new Blob([t.replace('<svg ', `<svg width="${w}" height="${h}" `)], { type: 'image/svg+xml' }));
+  } catch { im.src = src; }   // hors ligne sans l'écusson en réserve : tel quel, ou rien
+}
 /* L'écusson des locaux se charge une fois ; la glace se refait quand il arrive. */
 let ecusson = null;   // { code, im }
 function ecussonDuCentre() {
   const code = etat.match && ctxJeu.ecusson(etat.equipes[locaux].tag, choix[locaux] && choix[locaux].saison);
   if (!code) return;
-  if (!ecusson || ecusson.code !== code) { const im = new Image(); im.src = `img/logos/${code}.svg`; ecusson = { code, im }; }
+  if (!ecusson || ecusson.code !== code) { const im = new Image(); chargerLEcusson(im, code); ecusson = { code, im }; }
 }
 
 /* L'échelle d'un sprite à l'écran : un nombre entier de pixels de l'appareil par pixel de sprite. */

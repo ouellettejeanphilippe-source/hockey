@@ -13,7 +13,7 @@
  * UNE CAMÉRA : { k (px CSS par m), x (le centre en long, m projetés), y (le centre en travers, m), vx, vy (une vitesse
  * lissée, en long et en travers), vp, vq (la vitesse du ressort) }. Une vue d'écran : { w, h, dpr, tactile } en px CSS.
  */
-import { L, W, POINT } from './physique.js';
+import { L, W, POINT, BLEUE, LIGNE_BUT, FILET } from './physique.js';
 
 export const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 export const PIXEL = 1 / 14;    // un pixel de sprite, en mètres : quatorze par mètre
@@ -109,12 +109,12 @@ function fenetre(c, G, v, P) {
  * Elle suit un point entre la rondelle et TON joueur (`toi`, JP, 16 déc. : *elle bouge trop, trop brusque*) à `SUIVI` par
  * seconde, et devance de `DEVANCE` m au plus sur une vitesse lissée sur `DEVANCE_T` s.
  */
-const LARGE = { toi: 0.6, vMax: 10, suivi: 3, devance: 2.5, devanceV: 0.3, devanceT: 0.8, marge: 1.4, recul: 1.2, lisible: 36, joueur: 1.8 };
+const LARGE = { toi: 0.6, vMax: 10, suivi: 3, devance: 2.5, devanceV: 0.3, devanceT: 0.8, marge: 1.4, recul: 1.2, lisible: 36, joueur: 1.8, monte: 4 };   // `monte` : les m passé leur bleue où la caméra finit de monter à leur filet
 function large(c, G, etat, v, dt, { toi, deux, entiere }) {
   const { cos, sin } = G, bleue = 7.5;
   const zoneLoin = [bleue * cos - 0.4, (L / 2) * cos + HAUT.vitre * sin + 0.8], zonePres = [-(L / 2) * cos - 1.2, -bleue * cos + 0.4];
   const besoin = Math.max(zoneLoin[1] - zoneLoin[0], zonePres[1] - zonePres[0]);
-  const kEntier = Math.min(v.h / (G.pMax - G.pMin), v.w / (W + 2 * GRADINS));
+  const kEntier = Math.min((v.h - (v.haut || 0)) / (G.pMax - G.pMin), v.w / (W + 2 * GRADINS));
   const kZone = Math.max(LARGE.lisible / LARGE.joueur, Math.min(v.w / (W + LARGE.marge), v.h / (besoin * LARGE.recul)));
   const sd = kZone * v.dpr * PIXEL;
   c.k = entiere ? kEntier : sd >= 2.5 ? kZone : Math.max(1, Math.floor(sd)) / (PIXEL * v.dpr);
@@ -124,7 +124,11 @@ function large(c, G, etat, v, dt, { toi, deux, entiere }) {
   const fv = 1 - Math.exp(-dt / LARGE.devanceT);
   c.vx += (R.vl - c.vx) * fv; c.vy += (R.va - c.vy) * fv;
   const d = w => clamp(w * LARGE.devanceV, -LARGE.devance, LARGE.devance);
-  c.x += (mej(G, etat, (R.l + d(c.vx)) * cos, voit, hautDe(G, v, c.k)) - c.x) * f;
+  // LEUR FILET SOUS LE TABLEAU (JP, 25 déc. 2026, sur sa capture : le gardien du haut caché) : la rondelle chez eux, la caméra monte jusqu'à lui
+  let vise = (R.l + d(c.vx)) * cos;
+  const chez = clamp((T.P.l - BLEUE) / LARGE.monte, 0, 1), filet = (LIGNE_BUT + FILET.profond) * cos + FILET.haut * sin + hautDe(G, v, c.k) - voit / 2;
+  if (chez && filet > vise) vise += (filet - vise) * chez;
+  c.x += (mej(G, etat, vise, voit, hautDe(G, v, c.k)) - c.x) * f;
   c.y += ((v.w / c.k >= W + 0.6 ? 0 : R.a + d(c.vy)) - c.y) * f;
   if (!T.deux) fenetre(c, G, v, T.P);
   borner(c, G, v, voit, W / 2 + LARGE.marge / 2);

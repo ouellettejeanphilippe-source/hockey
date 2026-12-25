@@ -127,6 +127,22 @@ function jouer(e, entrees, s) {
 }
 
 /* ---------- le patineur ---------- */
+/* Le bâton est l'allure (JP, 25 déc. 2026 : *vitesse de patin selon distance du joystick*) : la même course de pouce, la même vitesse,
+   d'un arrêt comme d'un plein élan ramené ; au bord, toute la pointe, et l'ordinateur (sans `dose`) patine comme avant. */
+{
+  const allure = (b, dose, elan) => {
+    const e = glaceVide(), toi = e.patineurs[0];
+    Object.assign(toi, { x: -(BOUT - 3.5), y: 0, cap: 0, vx: elan });
+    let m = 0;
+    for (let t = 0; t < 2.6; t += DT) { avancer(e, { toi: { x: b, y: 0, dose } }, DT); if (t > 1.6) m = Math.max(m, v(toi)); }
+    return m / PATIN.vMax;
+  };
+  borne('le bâton à mi-course : la part de la pointe', allure(0.5, true, 0), 0.38, 0.55, '');
+  borne('… ramené à mi-course en plein élan, il ralentit', allure(0.5, true, PATIN.vMax), 0.38, 0.6, '');
+  borne('… au tiers', allure(0.3, true, 0), 0.15, 0.35, '');
+  borne('… aux neuf dixièmes, toute la pointe', allure(0.9, true, 0) / allure(1, false, 0), 0.93, 1.01, '');
+  exiger('… et chaque cran va plus vite que le précédent', [0.3, 0.45, 0.6, 0.75, 0.9].map(b => allure(b, true, 0)).every((x, i, a) => !i || x > a[i - 1] + 0.03), [0.3, 0.45, 0.6, 0.75, 0.9].map(b => allure(b, true, 0).toFixed(2)).join(' '));
+}
 {
   const e = glaceVide();
   const toi = e.patineurs[0];
