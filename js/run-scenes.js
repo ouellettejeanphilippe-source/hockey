@@ -656,7 +656,7 @@ export function ficheDuJoueur(S, cle) {
     <div class="jr-scroll"><table class="jr-table"><thead><tr>${(G ? ['D', 'V', 'P', '% arr.', 'Moy.', 'BL'] : ['PJ', 'B', 'A', 'PTS', '+/−', 'T', 'PUN']).map(k => `<th>${k}</th>`).join('')}</tr></thead>
     <tbody><tr>${(G ? [m(STATS_G.D), m(STATS_G.V), m(STATS_G.P) + m(STATS_G.DP), m(STATS_G.TR) ? pct3(1 - m(STATS_G.BC) / m(STATS_G.TR)) : '—', m(STATS_G.D) ? virgule(m(STATS_G.BC) / m(STATS_G.D), 2) : '—', m(STATS_G.BL)] : [m(STATS.PJ), m(STATS.B), m(STATS.A), `<b>${m(STATS.B) + m(STATS.A)}</b>`, signe(m(STATS.PM)), m(STATS.T), m(STATS.PUN)]).map(td).join('')}</tr></tbody></table></div>` : '';
   const suite = series + (J.length ? `<div class="section-label">Ses ${J.length > 1 ? `${J.length} derniers matchs` : 'derniers matchs'} chez toi</div>
-    <div class="jr-scroll"><table class="jr-table"><thead><tr><th class="jr-col-nom">Match</th><th></th>${(G ? ['BC'] : ['B', 'A', 'PTS']).map(k => `<th>${k}</th>`).join('')}</tr></thead>
+    <div class="jr-scroll"><table class="jr-table"><thead><tr><th class="jr-col-nom">Match</th><th>Pointage</th>${(G ? ['BC'] : ['B', 'A', 'PTS']).map(k => `<th>${k}</th>`).join('')}</tr></thead>
     <tbody>${J.map(m => `<tr><td class="jr-col-nom">${m.n} · ${logo(m.adv.tag, 16, m.adv)} ${esc(surnom(m.adv.tag))}</td>${td(`<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}</b>`)}${(G ? [m.bc] : [m.b, m.a, m.b + m.a]).map(td).join('')}</tr>`).join('')}</tbody></table></div>` : '');
   return { p, opts: { sim, team: S.toi, titreSim: 'Sa saison chez toi', rar: editionDe(p), salaire: [money(prixDe(S, p)), `Son salaire dans ta run · ${p.isReal && p.realSal ? `${esc(p.s)} : ${money(p.realSal)}` : `${esc(p.s)} : aucun salaire publié`}`], suite } };
 }

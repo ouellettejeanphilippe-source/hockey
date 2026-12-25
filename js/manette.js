@@ -135,6 +135,8 @@ export function brancherManette() {
     if (ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (deplacer(dir)) ev.preventDefault();
   });
+  // Au clavier, un bouton à moitié sorti d'une rangée qui défile se montre au complet (le navigateur le croit déjà visible).
+  document.addEventListener('focusin', ev => { if (document.body.classList.contains('nav-clavier')) ev.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   // Un doigt ou une souris : l'anneau du focus s'éteint.
   document.addEventListener('pointerdown', () => document.body.classList.remove('nav-clavier'), true);
   window.addEventListener('gamepadconnected', () => {

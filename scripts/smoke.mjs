@@ -1463,6 +1463,14 @@ if (enabled) {
     if (regarder) {
       await regarder.click();
       await page.waitForSelector('#liveModal .live-pause', { timeout: 20000 });
+      // Tab reste dans la fenêtre du dessus : il passait derrière le direct, dans le tableau des séries (25 déc. 2026).
+      const sortis = [];
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press(i < 8 ? 'Tab' : 'Shift+Tab');
+        const ou = await page.evaluate(() => { const a = document.activeElement; return a && a.closest('#liveModal') ? '' : `${a && a.tagName} « ${(a && a.textContent || '').trim().slice(0, 20)} »`; });
+        if (ou) sortis.push(ou);
+      }
+      if (sortis.length) errors.push(`au direct, Tab sort de la fenêtre ${sortis.length} fois sur 12 : ${sortis[0]}`);
       await finirDirect();
       const fil = await page.$eval('#liveModal .live-feed', e => e.textContent);
       xe = (fil.match(/\(\d+(?:er|e) but\)/) || ['aucun but'])[0];

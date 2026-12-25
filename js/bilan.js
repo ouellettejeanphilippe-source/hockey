@@ -822,10 +822,10 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     calendrier: calendrier.length ? `<div class="result-section" id="calendrierSection">
         <h3>Calendrier · ${calendrier.length} journées</h3>
         <div class="cal-barre">
-          <button class="btn small" id="calPrev" title="Journée précédente">‹</button>
+          <button class="btn small" id="calPrev" title="Journée précédente" aria-label="Journée précédente">‹</button>
           <input type="range" id="calJour" min="1" max="${calendrier.length}" value="${calendrier.length}" aria-label="Journée">
           <span class="cal-titre" id="calTitre">Journée ${calendrier.length}</span>
-          <button class="btn small" id="calNext" title="Journée suivante">›</button>
+          <button class="btn small" id="calNext" title="Journée suivante" aria-label="Journée suivante">›</button>
         </div>
         <div id="calHost">${calendrierHtml(calendrier, calendrier.length - 1)}</div>
       </div>` : '',
