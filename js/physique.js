@@ -592,8 +592,10 @@ export const DIFFICULTES = { facile: 0.93, normal: 1, difficile: 1.07 };
  * `passe`, la part de ses passes coupées qui le restent (le dé de `chanceDeCouper`) ; `baton`, la part des coups de bâton que
  * l'IA tente sur lui, rondelle à la lame (js/glace-ia.js `CHASSE_IA`) : elle le serre, mais lui laisse le temps de lever la tête.
  * `temps` : s de plus que l'IA met à lire qu'il a la rondelle, et `pres` : m, d'aussi près (js/glace-ia.js `lecture` ; *encore frénétique*).
+ * `libre` : m de plus autour de la lame de ton club pour ramasser une rondelle libre ; `retour` : s où ses défenseurs figent sur le retour
+ * que leur gardien vient de donner (JP : *les rebonds sont pas pris*).
  */
-export const AIDE = { facile: { passe: 0.4, baton: 0.3, temps: 2, pres: 1.6 }, normal: { passe: 0.6, baton: 0.5, temps: 0.9, pres: 1.6 }, difficile: { passe: 1, baton: 1, temps: 0, pres: 0 } };
+export const AIDE = { facile: { passe: 0.4, baton: 0.3, temps: 2, pres: 1.6, libre: 0.9, retour: 0.9 }, normal: { passe: 0.6, baton: 0.5, temps: 0.9, pres: 1.6, libre: 0.6, retour: 0.5 }, difficile: { passe: 1, baton: 1, temps: 0, pres: 0, libre: 0, retour: 0 } };
 export const aideA = (etat, s) => (etat.aide && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id ? etat.aide : AIDE.difficile);
 export function parametresDuGardien({ arrets = 10 } = {}) {
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
@@ -1698,6 +1700,9 @@ function rondelle(etat, entrees, ev) {
     // … tant qu'elle va encore vers lui : passée derrière le joueur visé, elle est à qui la prend.
     const vise = R.passeVers && passeAMoi && !passePourMoi ? parId(etat, R.passeVers) : null;
     if (vise && hyp(R.vx, R.vy) > BATON.laisse && (vise.x - R.x) * R.vx + (vise.y - R.y) * R.vy > 0) continue;
+    // LA RONDELLE LIBRE (JP, 24 déc. 2026 : *rondelles libres, pas passes, plus facile à attraper*) : ni une passe, ni un tir (`vol`) ; le joueur
+    // que tu tiens et ses coéquipiers (les retours) la ramassent de plus loin, `AIDE.libre` m de plus autour de sa lame, devant lui
+    const libre = !vol && !R.passeVers && !passeAMoi && devant && etat.aide && etat.humains.includes(s.equipe) ? etat.aide.libre : 0;
     // LE DUEL DE LA PASSE (`chanceDeCouper`) : elle touche la lame ou le corps d'un adversaire ; le dé, une fois, dit s'il la coupe.
     const passeur = aCouper && R.passeDe ? parId(etat, R.passeDe) : null;
     if (passeur && passeur.equipe !== s.equipe && ((dl < BATON.coupe * couvre(s) && devant) || (R.z < 1.0 && hyp(R.x - s.x, R.y - s.y) < s.rayon * couvre(s) + RONDELLE.rayon))) {
@@ -1712,7 +1717,7 @@ function rondelle(etat, entrees, ev) {
     // … la tienne seulement (`R.passeToi`) : l'IA reçoit comme avant (réservé à toi, sinon les passes que l'IA reçoit dans
     // l'enclave tombaient de 3,3 à 2,35 par match - son receveur y fait face au filet, la passe lui arrive de côté)
     const tendue = passePourMoi && dl < PASSE.tendue && (!(R.passeToi && R.passeToi === R.passeDe) || (R.x - s.x) * Math.cos(s.cap) + (R.y - s.y) * Math.sin(s.cap) > PASSE.devant);
-    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 || tendue || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
+    if (aCouper ? dl < BATON.coupe * couvre(s) && devant : dl < 1.0 + libre || tendue || (dl < PATIN.portee && devant && (vrel < 6 || passeAMoi || passePourMoi))) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
       if (hj === 'ramene' || (hj === 'differe' && !viseLaRondelle(s, entrees[s.id], R))) {
@@ -2481,6 +2486,7 @@ function gardien(etat, Gd, ev) {
     const ang = s > 0 ? Math.PI - cote * th : cote * th;
     const vt = vr * GARDIEN.rebond * (controle ? 0.8 : 1);
     R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt; R.vz = 0.5; R.z = Math.min(R.z, 0.3);
+    etat.retour = { t: etat.t, equipe: Gd.equipe };
     ev.push({ type: 'arret', gele: false, equipe: Gd.equipe, haut: R.z > 0.6, cote: Math.sign((R.y - Gd.y) * s || 1), plongeon: tendu });
   }
 }
