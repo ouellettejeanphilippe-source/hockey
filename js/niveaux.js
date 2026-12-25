@@ -189,16 +189,18 @@ function saisonDe(joueurs) {
   // de 1 (le dernier) à 20 (le premier), en cloche (JP, 30 oct. : *des joueurs vraiment performants, c'est rare ; la
   // plupart sont bons, moyens ou poches*) : le milieu du rang s'étale sur 10, les bouts se resserrent — un 19 ou un 20 est
   // rare. Le rang d'un régulier, pour lui comme pour qui joue peu.
+  // Les listes d'un poste se bâtissent à la première carte qui les demande : la moitié du temps de l'échelle, que le niveau seul ne lit pas.
   const listes = {};
-  for (const g of ['F', 'D', 'G']) {
-    listes[g] = {};
+  const listesDe = g => {
+    if (listes[g]) return listes[g];
     const valeurs = uniques.filter(p => groupeDuJoueur(p) === g && regulier(p)).map(valeursDesAxes);
-    for (const k of AXES[g]) listes[g][k] = valeurs.map(v => v[k]).filter(x => x != null).sort((a, b) => a - b);
-  }
+    listes[g] = Object.fromEntries(AXES[g].map(k => [k, valeurs.map(v => v[k]).filter(x => x != null).sort((a, b) => a - b)]));
+    return listes[g];
+  };
   const axes = p => {
-    const g = groupeDuJoueur(p), v = valeursDesAxes(p), out = {};
+    const g = groupeDuJoueur(p), v = valeursDesAxes(p), out = {}, duPoste = listesDe(g);
     for (const k of AXES[g]) {
-      const L = listes[g][k];
+      const L = duPoste[k];
       if (v[k] == null || !L.length) continue;
       let n = 0; while (n < L.length && L[n] < v[k]) n++;
       const u = 2 * (n / L.length - 0.5);
