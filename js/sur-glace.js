@@ -39,7 +39,7 @@ import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, eta
 import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, ecranDuBut, preparerLaCarte, poserLaCarte, poserLesPhotos, GRAND_BALAI, grandBalai, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandesDeReprise, PRESENTATION, presentation } from './glace-tele.js';
 import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, plateau, ecransDeLEntracte, vedetteDe, DUREES } from './glace-encadres.js';
 import { heros } from './glace-heros.js';
-import { analyser } from './glace-analyse.js';
+import { analyser, pctArrets } from './glace-analyse.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
@@ -3563,17 +3563,11 @@ function passer() {
 }
 
 /* ---------- les alignements au départ, l'entracte (le lot 4) ---------- */
-/* Le % d'arrêts du gardien d'un club, en chiffres de la LNH (« 91,2 % »), sans les tirs de barrage. */
-function pctArrets(eq) {
-  const g = etat.gardiens.find(x => x.equipe === eq);
-  const contre = etat.match.journal.filter(j => j.equipe !== eq && !j.fusillade).length;
-  return g.arrets + contre ? `${(100 * g.arrets / (g.arrets + contre)).toFixed(1).replace('.', ',')} %` : '—';
-}
 /* Les stats du match, côte à côte : l'entracte et la fin les lisent. */
 function statsDuMatch() {
   const M = etat.match, an = eq => (suivi ? `${suivi.an[eq].buts} en ${suivi.an[eq].occ}` : '—');
   return [['Tirs', M.tirs.A, M.tirs.B], ['Avantage numérique', an('A'), an('B')], ['Tirs bloqués', M.blocs.A, M.blocs.B], ['Mises en échec', M.echecs.A, M.echecs.B], ['Rondelles volées', M.vols?.A || 0, M.vols?.B || 0],
-    ['Mises en jeu gagnées', M.mej.A, M.mej.B], ['% d\'arrêts', pctArrets('A'), pctArrets('B')], ['Minutes de punition', M.pim.A, M.pim.B]];
+    ['Mises en jeu gagnées', M.mej.A, M.mej.B], ['% d\'arrêts', pctArrets(etat, 'A'), pctArrets(etat, 'B')], ['Minutes de punition', M.pim.A, M.pim.B]];
 }
 const lignesDeStats = () => statsDuMatch().map(([mot, a, b]) => `<tr><td>${a}</td><th>${mot}</th><td>${b}</td></tr>`).join('');
 function ouvrirRideau(genre, periode = 0) {

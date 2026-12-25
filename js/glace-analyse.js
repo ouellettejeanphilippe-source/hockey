@@ -10,6 +10,11 @@ const CLUBS = ['A', 'B'], autre = eq => (eq === 'A' ? 'B' : 'A');
 /* À partir de quand un écart se dit. */
 const ECART = { tirs: 3, part: 1.4, echecs: 6, zone: 62, secondes: 20 };
 const nb = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+/* Le % d'arrêts d'un club, en chiffres de la LNH (« 91,2 % »), sans les tirs de barrage : ses deux gardiens, quand l'un a relevé l'autre. */
+export function pctArrets({ gardiens, equipes, match }, eq) {
+  const arrets = gardiens.find(g => g.equipe === eq).arrets + (equipes[eq].auxiliaire?.arrets || 0), contre = match.journal.filter(j => j.equipe !== eq && !j.fusillade).length;
+  return arrets + contre ? `${(100 * arrets / (arrets + contre)).toFixed(1).replace('.', ',')} %` : '—';
+}
 /* Un club comme sujet : « Les Penguins », « L'Avalanche », « Le Wild » ; `accorde(singulier, pluriel)`. */
 export function sujet(nom) {
   const court = nom.split(/ (?:de|du|des) | d'/)[0], pluriel = /s$/i.test(court);

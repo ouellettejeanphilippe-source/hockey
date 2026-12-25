@@ -7,6 +7,7 @@ JP, 25 déc., après la 4.391.0 : *Pas cacher le haut. Aussi, mettre les joueurs
 - Les joueurs du match, redessinés en grand et de face, arrivent en patinant dans chaque écran, avec le vrai écusson sur le chandail. Le marqueur est dans le grand « But ! ».
 - Les écrans refaits : le fond du club, des lames de lumière, les titres et les chiffres qui entrent l'un après l'autre ; 6 s au lieu de 3,9.
 - L'entracte : le bilan de la période, l'analyse en deux ou trois phrases avec la vedette, puis toutes les stats et le bouton.
+- Le « % d'arrêts » d'un club compte aussi le gardien sorti : après une relève, il lisait 25 % au lieu de 67.
 - Deux essais qui rougissaient par hasard au CI (`essai_glace_doigt`, `essai_vibration`), réparés sans toucher à leur compte.
 
 **À juger par JP** : la durée des écrans ; le ton de l'analyse.

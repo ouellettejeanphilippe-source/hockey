@@ -16,7 +16,7 @@
  *   node scripts/check_encadres.mjs      (dix secondes ; dans tout.mjs)
  */
 import { exiger, informer, verdict } from './verdict.mjs';
-import { analyser, sujet } from '../js/glace-analyse.js';
+import { analyser, sujet, pctArrets } from '../js/glace-analyse.js';
 import { imageDuHeros, imagesDuHeros, ENTREE } from '../js/glace-heros.js';
 import { lirePlanches } from '../js/glace-lisse.js';
 import { readFileSync } from 'node:fs';
@@ -144,6 +144,12 @@ exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.
   exiger('… et ce qui pèse le plus', plus({ an: { ...zero, A: { occ: 2, buts: 1 } } }) === 'an' && plus({ zone: { A: 80, B: 20 } }) === 'zone' && plus({ echecs: { A: 14, B: 3 } }) === 'echecs' && plus({ vedette: { nom: 'V', eq: 'A', buts: 2, aides: 1, tirs: 5 } }) === 'vedette' && plus({}) === undefined);
   const e = match('entracte'), f = { etat: e, suivi: null, nom: id => id, trio: () => null }, E = ecransDeLEntracte(f, { titre: 'x', periode: 1, tirs: () => 3, lignes: dire({}) });
   exiger('le bilan, puis l\'analyse, chacun avec ses joueurs, même sans vedette', E.map(q => q.genre).join() === 'bilan,analyse' && E[0].ids.length === 2 && E[1].ids[0] === vedetteDe(f, 'A').id && DUREES.bilan + DUREES.analyse <= 16);
+}
+
+{
+  // vu dans la vidéo du 25 déc. 2026 : neuf tirs, trois buts, « 25 % d'arrêts » : les arrêts du partant sorti manquaient
+  const m = { gardiens: [{ equipe: 'A', arrets: 1 }, { equipe: 'B', arrets: 9 }], equipes: { A: { auxiliaire: { arrets: 5 } }, B: {} }, match: { journal: [{ equipe: 'B' }, { equipe: 'B' }, { equipe: 'B' }, { equipe: 'A' }, { equipe: 'A', fusillade: true }] } };
+  exiger('le % d\'arrêts d\'un club compte le gardien sorti et celui qui l\'a relevé', pctArrets(m, 'A') === '66,7 %' && pctArrets(m, 'B') === '90,0 %', `${pctArrets(m, 'A')} ; ${pctArrets(m, 'B')}`);
 }
 
 /* ---------- les joueurs ---------- */
