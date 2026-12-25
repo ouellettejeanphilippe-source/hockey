@@ -20,18 +20,19 @@ import { retour } from './pile.js';
 import { zIndex as z } from './util.js';
 import { jouerSon } from './sons.js';
 
-const FOCALISABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+export const FOCALISABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 const DIRECTIONS = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' };
 
-const visible = el => (el.checkVisibility ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : el.getClientRects().length > 0);
+export const visible = el => (el.checkVisibility ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : el.getClientRects().length > 0);
 
 /* La couche du dessus : la plus haute des couches ouvertes, sinon la page. */
-function coucheDuDessus() {
+export function coucheDuDessus() {
   const ancre = document.body.classList.contains('hub-docke');
-  const couches = [...document.querySelectorAll('#menuDepart, #exhibitionModal, #runModal, #pageRegles, .choix-modal, .modal-backdrop')]
+  const couches = [...document.querySelectorAll('#menuDepart, #exhibitionModal, #runModal, #cartesModal, #pageRegles, .choix-modal, .modal-backdrop')]
     .filter(el => el.firstElementChild && !(ancre && el.id === 'hubModal') && visible(el));
   if (!couches.length) return document.body;
-  return couches.sort((a, b) => z(b) - z(a) || Number(b.dataset.rang || 0) - Number(a.dataset.rang || 0))[0];
+  // À hauteur égale, la dernière ouverte (`rang`) ; un direct s'ouvre sans rang, et le document le met après le bureau.
+  return couches.reverse().sort((a, b) => z(b) - z(a) || Number(b.dataset.rang || 0) - Number(a.dataset.rang || 0))[0];
 }
 
 /* L'écart entre deux intervalles, zéro s'ils se chevauchent. */
