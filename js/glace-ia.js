@@ -164,7 +164,7 @@ const AGRESSIF = { bleue: 0, haut: 0.75 };
  * tiennent leur bleue au lieu de reculer. Un des nôtres attend le porteur à `porte` m en dedans de
  * la bleue, là où il la croisera ; le chasseur ne contient plus, il y va. Passé ce temps, ou la rondelle sortie, chacun reprend sa place. Le club qu'un humain tient seulement.
  */
-export const PRESSION = { duree: 6, porte: 1 };
+const PRESSION = { duree: 6, porte: 1 };
 /*
  * LA SORTIE DE ZONE (2 nov. 2026 ; JP : *dix joueurs qui courent*) : le défenseur qui reprend la rondelle derrière son
  * filet, sans personne sur lui à `attenteLibre` m, l'y garde `attente` s, le temps que les siens se placent ; il passe
