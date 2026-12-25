@@ -219,7 +219,14 @@ export const penaliteDePoste = R => ['F', 'D'].reduce((t, g) => t + casesDuGroup
 export function alignementAuMieux(joueurs, { plan = false } = {}) {
   const saison = (joueurs.find(p => p && p.s) || {}).s;
   // Sous un hasard à part : le club lu tire sa chance de saison, et la saison en cours ne doit pas bouger d'un dé.
-  const lu = R => avecHasardIsole('au mieux', () => {
+  // Un alignement déjà lu garde sa lecture : le même hasard rend le même chiffre, et un tour sur trois les redemande.
+  const lus = new Map();
+  const lu = R => {
+    const cle = SLOTS.map(s => joueurs.indexOf(R[s.i])).join();
+    if (!lus.has(cle)) lus.set(cle, lire(R));
+    return lus.get(cle);
+  };
+  const lire = R => avecHasardIsole('au mieux', () => {
     const T = createTeam('Au mieux', 'MOI', R, { season: saison });
     // En Rogue, la lecture joue le moteur du Rogue.
     T.courbe = plan;
