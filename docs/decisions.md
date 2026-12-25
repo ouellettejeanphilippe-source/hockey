@@ -6169,3 +6169,11 @@ JP : *Plus de tounes d'orgue* (lu comme « davantage », dit à JP). Avant : deu
 **Les droits.** Que des airs du domaine public (Bizet, Rossini, Offenbach, Verdi, Wagner, Alouette…) ou écrits pour le jeu. « Charge ! » (1946) n'y est pas. JP : *Brass bonanza est mon pref* ; elle a un auteur, donc une fanfare de cuivres à nous, sans sa mélodie, prend sa place : d'office chez Hartford, de temps en temps ailleurs.
 
 **Le rendu.** L'orgue se rendait note par note au téléphone ; un air de vingt notes et ses accords aurait fait des centaines de nœuds. Tout est rendu d'avance (`sons/orgue.mp3`, 1,2 Mo, 158 s) : une seule source par air. **Un arrêt dure deux secondes et demie**, un air de cinq à treize : la rondelle tombée, l'orgue baisse à 40 % et s'éteint quelques secondes plus tard, au lieu de couper net. **Pas vérifié** : à l'oreille.
+
+## Sur glace : la foule plus excitante (24 déc. 2026, 4.386.0)
+
+JP : *foule plus excitante*. **Le constat** : l'aréna ne connaissait que « les locaux en zone » ; sur quatre matchs de l'IA, son intensité restait entre 0,23 et 0,46 neuf fois sur dix. Elle suit maintenant le danger (la distance au filet, une échappée à 0,62, celle des visiteurs qui la fait taire), la dernière minute d'un match serré et la fièvre des bons jeux : de 0,14 à 0,70 neuf fois sur dix, médiane 0,31 → 0,37.
+
+Chaude, elle tape des mains et crie « hé ! » d'une seule voix (`chant`) ; elle tape la mesure sur les airs de l'organiste et répond à l'appel ; elle se lève pour une grosse mise en échec, un arrêt en plongeon, les visiteurs punis (`bravo`), elle ne hue plus que tes punitions. Au but, deux clameurs différentes, à gauche et à droite, sur trois prises au lieu d'une. **Essayé et écarté** : chauffer à chaque arrêt et plus fort à chaque tir (médiane 0,46, 43 ovations par match) : toujours en délire, elle ne disait plus rien.
+
+**La fanfare** (JP : *Plus proche de bonanza*, puis *très similaire, subtilement différente*) : plus vite, les trompettes hautes, les trombones qui répondent, tout monte d'un ton. Une copie à peine changée d'une mélodie protégée n'entre pas dans un jeu public : la manière oui, l'air non. **Pas vérifié** : à l'oreille.
