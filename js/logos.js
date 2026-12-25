@@ -526,7 +526,7 @@ export function getTeamLogoHtml(teamCode, size = 32, saison) {
     return `<img src="img/logos/${fichier}.svg" class="team-logo-img" style="width:${size}px;height:${size}px;object-fit:contain" alt="${teamCode}" onerror="${secours ? `this.onerror=null;this.src='data:image/svg+xml,${secours}'` : 'this.style.display=\'none\''}">`;
   }
   if (INLINE_LOGOS[teamCode]) {
-    return `<div class="team-logo-inline" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center">${INLINE_LOGOS[teamCode]}</div>`;
+    return `<div class="team-logo-inline" role="img" aria-label="${teamCode}" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center">${INLINE_LOGOS[teamCode]}</div>`;
   }
   const url = `https://assets.nhle.com/logos/nhl/svg/${teamCode}_light.svg`;
   return `<img src="${url}" class="team-logo-img" style="width:${size}px;height:${size}px;object-fit:contain" alt="${teamCode}" onerror="this.style.display='none'">`;

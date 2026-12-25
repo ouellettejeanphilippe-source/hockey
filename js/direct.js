@@ -750,7 +750,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
 
   /* Les commandes du direct : la vitesse, la pause, « Passer à la fin ». Posées au départ, et après une pause de période. */
   function controlesDuDirect() {
-    boutons(`<div class="seg live-vitesse" title="Minutes de jeu par seconde">${VITESSES.map(v => `<button data-v="${v}" class="${v === vitesse ? 'on' : ''}">${ETIQ_VITESSE[v]}</button>`).join('')}</div>
+    boutons(`<div class="seg live-vitesse" title="Minutes de jeu par seconde">${VITESSES.map(v => `<button data-v="${v}" class="${v === vitesse ? 'on' : ''}" aria-pressed="${v === vitesse}" aria-label="Vitesse ${ETIQ_VITESSE[v]}">${ETIQ_VITESSE[v]}</button>`).join('')}</div>
       <button class="btn live-pause" aria-pressed="false" title="Arrêter l'horloge et lire les statistiques du match (barre d'espace)">${COMMANDE('i-pause', 'Pause')}</button>
       ${moteur && !moteur.auBout ? '' : `<button class="btn live-fin">${COMMANDE('i-skip', 'Passer à la fin')}</button>`}`);
     controls.querySelector('.live-pause').onclick = () => pauser(!enPause);
@@ -758,7 +758,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       b.onclick = () => {
         vitesse = Number(b.dataset.v);
         localStorage.setItem(CLE_VITESSE, String(vitesse));
-        controls.querySelectorAll('.live-vitesse button').forEach(x => x.classList.toggle('on', x === b));
+        controls.querySelectorAll('.live-vitesse button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
       };
     });
     const fin = controls.querySelector('.live-fin');

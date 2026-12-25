@@ -121,7 +121,7 @@ function avantHtml() {
       <p class="note">${dom ? 'À domicile, aux arrêts, tu vois l\'unité que leur coach s\'apprête à envoyer.' : 'Sur la route, tu joues ta carte sans voir leur unité, et ils lisent ton genre de jeu.'} Le lieu alterne d'un match à l'autre.</p></section>
     <section class="bloc"><h2>Ce qu'on sait d'eux <small>${esc(CLUBS[E.lui].court)} ${esc(CLUBS[E.lui].saison)}</small></h2>${faitsHtml(E.lui)}<p class="note">Un club joue comme il a joué : ces faits pèsent sur la carte qu'il joue à chaque arrêt.</p></section>
     <section class="bloc"><h2>Ton club</h2><div class="clubs">${liste('moi', E.moi, E.lui)}</div><h2>L'adversaire</h2><div class="clubs">${liste('lui', E.lui, E.moi)}</div></section>
-    <label class="amort"><input type="checkbox" data-a="amort" ${E.aMort ? 'checked' : ''}><span><b>À mort</b><small>Un joueur usé qui se blesse peut être perdu pour la run, deux fois plus souvent qu'en match ordinaire. La carte te dit son risque de blessure et le risque de le perdre avant que tu la joues.</small></span></label>
+    <label class="amort"><input type="checkbox" data-a="amort" ${E.aMort ? 'checked' : ''}><span><b>À mort</b><small>Un joueur usé qui se blesse peut être perdu pour la saison, deux fois plus souvent qu'en match ordinaire. La carte te dit son risque de blessure et le risque de le perdre avant que tu la joues.</small></span></label>
   </div>
   <div class="bas"><button type="button" class="btn go" data-a="partir" ${E.charge ? 'disabled' : ''}>${E.charge ? 'Les saisons se chargent…' : 'Au match'}</button></div>`;
 }
@@ -160,7 +160,7 @@ function sommaireDuJeu(M) {
 function finHtml(M) {
   const F = feuilleDeFin(M), gagne = F.vainqueur === 'A';
   const cartes = c => (F.rendement[c].length ? `<ul class="rend">${F.rendement[c].filter(d => d.n > 0).map(d => `<li class="fam-${FAMILLE[d.cle]}"><b>${esc(d.nom)}</b><span>jouée ${d.n} fois</span><em>${esc(bilanDeLaCarte(d).texte)}</em></li>`).join('')}</ul>` : '<p class="rien">Aucune carte jouée.</p>');
-  const bl = F.blessures.length ? `<ul class="inf">${F.blessures.map(b => `<li class="${b.fini ? 'fini' : ''}">${visage(b.joueur)}<b>${esc(nomCourt(b.joueur))} <small>${esc(M[b.cote].tag)}</small></b><span>${b.fini ? `${b.civiere ? 'sorti sur une civière' : esc(b.nom)} · fini pour la run` : `${esc(b.nom)} · ${pluriel(b.matchs, 'match')}`}</span></li>`).join('')}</ul>` : '<p class="rien">Personne.</p>';
+  const bl = F.blessures.length ? `<ul class="inf">${F.blessures.map(b => `<li class="${b.fini ? 'fini' : ''}">${visage(b.joueur)}<b>${esc(nomCourt(b.joueur))} <small>${esc(M[b.cote].tag)}</small></b><span>${b.fini ? `${b.civiere ? 'sorti sur une civière' : esc(b.nom)} · fini pour la saison` : `${esc(b.nom)} · ${pluriel(b.matchs, 'match')}`}</span></li>`).join('')}</ul>` : '<p class="rien">Personne.</p>';
   return `<div class="fin">
     <header class="f-tete ${gagne ? 'v' : 'd'}"><h1>${gagne ? 'Victoire' : 'Défaite'}${F.barrage ? ' aux tirs de barrage' : F.prolongation ? ' en prolongation' : ''}</h1>
       <p class="score">${ecusson(E.moi, 44)}<b>${esc(M.A.tag)}</b><strong>${F.pointage.A} – ${F.pointage.B}</strong><b>${esc(M.B.tag)}</b>${ecusson(E.lui, 44)}</p></header>

@@ -1525,7 +1525,12 @@ function fermerCoucheDuDessus() {
 const FOCALISABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 let focusAvantModale = null;
 
-const modaleOuverte = () => [...document.querySelectorAll('.modal-backdrop')].filter(m => m.style.display !== 'none' && m.offsetParent !== null).pop() || null;
+/* Celle du dessus, comme `fermerCoucheDuDessus` : la plus haute, puis la dernière ouverte (`rang` ; un direct s'ouvre sans lui,
+ * et l'ordre du document le met après le bureau). Le bureau ancré à côté du rail est une page, il ne retient rien. `checkVisibility` et
+ * non `offsetParent`, toujours nul sur une boîte en `position: fixed` : Tab sortait de toutes les fenêtres. */
+const modaleOuverte = () => [...document.querySelectorAll('.modal-backdrop')]
+  .filter(m => m.style.display !== 'none' && m.checkVisibility() && !(m.id === 'hubModal' && document.body.classList.contains('hub-docke')))
+  .sort((a, b) => z(a) - z(b) || Number(a.dataset.rang || 0) - Number(b.dataset.rang || 0)).pop() || null;
 
 /*
  * L'ORDRE D'OUVERTURE, pour qu'Échap ne ferme que la modale du DESSUS. Les
