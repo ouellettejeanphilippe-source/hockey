@@ -9,7 +9,9 @@
  *      hauteur d'un moment à l'autre, pour que la glace ne saute pas ;
  *   3. LA RANGÉE (tranche 2) : à chaque arrêt, chaque carte par son dos lisible, deux entières au moins à l'écran, « Pas à cet arrêt » au
  *      bout, aucun texte sous 12 px ;
- *   4. aucune erreur de page.
+ *   4. LES COMMANDES RESTENT À L'ÉCRAN : pendant le direct, rien ne déborde sous le bas, même quand le tableau s'allonge (l'avantage
+ *      numérique) : la glace raccourcit d'autant ;
+ *   5. aucune erreur de page.
  *
  * Le sort d'une carte posée se lit dans la ligne quand le direct le croise (« But · … », « Arrêt · … ») : compté, pas jugé (le
  * regard tombe entre deux échantillons).
@@ -55,6 +57,14 @@ const regarder = (p, feuille = true) => p.evaluate(feuille => {
   const dit = document.querySelector('#liveModal .gl-dit');
   return { dedans, dessus, fort: dit && dit.querySelector('strong') ? dit.querySelector('strong').textContent : '', haut: dit ? Math.round(dit.getBoundingClientRect().height) : 0 };
 }, feuille);
+/* Ce qui dépasse sous le bas de l'écran pendant le direct, en pixels : tel quel, puis le tableau allongé de 40 px comme le fait un avantage numérique. */
+const sousLeBas = p => p.evaluate(async () => {
+  const s = document.querySelector('#liveModal .live-sheet'), c = s.querySelector('.live-controls'), t = s.querySelector('.live-board'), deux = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const bas = () => Math.round(c.getBoundingClientRect().bottom - innerHeight), tel = bas();
+  t.style.minHeight = `${t.getBoundingClientRect().height + 40}px`; await deux(); const long = bas();
+  t.style.minHeight = ''; await deux();
+  return document.querySelector('#cartesModal .feuille.moment') ? [] : [tel, long];
+});
 /* L'arrêt, lu à l'écran : la situation au-dessus de la glace, la feuille sous elle, l'aperçu d'une carte choisie, la ligne, chaque cible de 44 px. */
 const lireLArret = () => {
   const cadre = document.querySelector('#liveModal .gl-cadre'), f = document.querySelector('#cartesModal .feuille.moment'), sit = document.querySelector('#liveModal .gl-sit');
@@ -87,7 +97,7 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
   await page.waitForSelector('#cartesModal [data-a="partir"]:not([disabled])', { timeout: 60000 });
   await page.click('#cartesModal [data-a="partir"]');
   await page.waitForSelector('#liveModal .live-glace', { state: 'attached', timeout: 30000 });
-  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [], arret: [], choix: [], touchers: [], defait: [], repose: [], tirs: [], enjeu: [], plie: [] };
+  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [], arret: [], choix: [], touchers: [], defait: [], repose: [], tirs: [], enjeu: [], plie: [], bas: [] };
   const noter = v => {
     if (!v) return;
     r.vus++; r.dedans.push(...v.dedans); r.dessus.push(...v.dessus);
@@ -156,6 +166,7 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
     const ouverte = !!(await page.$('#cartesModal .feuille.moment')), apres = await page.$eval('#liveModal .live-temps', e => e.textContent).catch(() => '');
     r.touchers.push({ n, carte: !!carte, reprend: !ouverte || apres !== avant });
     joue = !!carte;
+    if (!ouverte) r.bas.push(...await sousLeBas(page));
     if (DOSSIER) { await page.waitForTimeout(600); await page.screenshot({ path: `${DOSSIER}/direct-${nom}-${k + 1}.png` }); }
     // LE VERDICT D'UNE CARTE DE TIRS (les retouches de l'arrêt) : l'anneau fini, « Tirs 4–2 » sous la carte, si le prochain arrêt n'est pas venu avant.
     if (nom === '390x844' && !r.tirs.length) for (let i = 0; i < 30; i++) {
@@ -218,6 +229,8 @@ const secondes = s => { const m = String(s).match(/^(\d+):(\d\d)$/); return m ? 
 const anneaux = avec.map(x => secondes(x.anneau)).filter(x => x != null);
 if (anneaux.length >= 2) exiger('l\'anneau d\'une durée suit l\'horloge du direct', anneaux.some((x, i) => i && x < anneaux[i - 1]) && anneaux.every((x, i) => !i || x <= anneaux[i - 1] || x > anneaux[i - 1] + 30), anneaux.slice(0, 8).map(x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`).join(' → '));
 else informer('l\'anneau d\'une durée', 'aucune carte à durée jouée dans ces arrêts');
+const bas = [tel, grand, court].map(x => x.bas);
+exiger('pendant le direct, les commandes restent à l\'écran, même quand le tableau s\'allonge', bas[0].length >= 2 && bas.flat().every(x => x <= 0), bas.map(l => l.join(', ')).join(' | '));
 const erreurs = [...tel.erreurs, ...grand.erreurs, ...court.erreurs];
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 3).join(' | '));
 await browser.close();

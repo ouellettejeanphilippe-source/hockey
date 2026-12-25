@@ -1,7 +1,9 @@
-# Les versions, jusqu'à la 4.394.0
+# Les versions, jusqu'à la 4.396.0
 
-Ce texte suivait `VERSION` dans `sw.js`, que chaque téléphone télécharge ; il a déménagé ici le 25 déc. 2026, tel quel. Il ne grandit plus : depuis, le numéro se pose à la fusion (`scripts/poser_version.mjs`), et chaque version est un commit de main, « Version 4.395.0 : … (#752) ». Pour les lire : `git log --grep '^Version '`.
+Ce texte suivait `VERSION` dans `sw.js`, que chaque téléphone télécharge ; il a déménagé ici le 25 déc. 2026, tel quel. Il ne grandit plus : depuis, le numéro se pose à la fusion (`scripts/poser_version.mjs`), et chaque version est un commit de main, « Version 4.397.0 : … (#752) ». Pour les lire : `git log --grep '^Version '`.
 
+- 4.396.0 : Le match à cartes au téléphone : en avantage numérique, les commandes restent à l'écran ; les tirs se lisent au sommaire
+- 4.395.0 : Sur table : après « Patiner », la pièce arrivée offre tout de suite son tir et ses passes ; au direct, l'année des clubs se lit au téléphone
 - 4.394.0 : le 82-0 au téléphone : le classement montre les points sans défiler, la barre du bas prend toute la largeur, les noms ne se coupent plus
 - 4.393.0 : Sur glace, les joueurs dans les écrans de la télé, l'entracte et son analyse, le haut de la glace dégagé
 - 4.391.0 : Sur glace, la télé quitte la glace aux arrêts
