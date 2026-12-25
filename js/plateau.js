@@ -1957,7 +1957,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   function agir(o) {
     if (o.type === 'cible') { cible = o.cible; mode = null; arme = null; rendre(); return; }
-    arme = null;
+    // Le pas choisi, « Patiner » se relâche : arrivée, la pièce offre ce qui lui reste (tirer, passer), plus un « Annuler » tout seul.
+    mode = null; arme = null;
     activer(m, sel);   // patiner ouvre la pièce sans fermer les autres (JP, 21 déc. : *Elle reste ouverte*)
     const piece = sel, vers = o.vers, ou = placesDe(piece, null), avant = m.fil.length;
     const coupe = chanceQuiCoupe(m, piece, o) !== null;

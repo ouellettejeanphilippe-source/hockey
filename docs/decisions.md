@@ -6199,7 +6199,7 @@ JP, au téléphone, après la 4.391.0 : *Pas cacher le haut. Aussi, mettre les j
 
 **Les juges** : `check_encadres` (l'analyse dans huit cas de pointage, les planches complètes ; « un plateau dure moins de 4 s » est devenu « de 5 à 7 s », à la demande de JP), `check_camera` (le bout de la glace sous le tableau), `essai_glace_encadres` (l'entracte au doigt, les joueurs vraiment dessinés). Deux essais rouges par hasard au CI de la PR 749 sont réparés sans toucher à leur compte : `essai_glace_doigt` refait un geste coupé par une mise en échec, `essai_vibration` attend que le jeu reprenne avant de compter un toucher.
 
-## Sur glace : l'habillage de la télé, simple et par-dessus la glace (25 déc. 2026, 4.397.0)
+## Sur glace : l'habillage de la télé, simple et par-dessus la glace (25 déc. 2026)
 
 JP, devant la 4.393.0 : *Je parlais plus de visuels plus simples, qu'on voit la glace en dessous*. Deux dessins lui ont été montrés (une bande et un joueur dessiné, petit ou grand) ; il a choisi « Ni l'un ni l'autre » : *Face du joueur, nom, plus clean. Cherche sur le web les habillages télé, ça ressemble pas à ça*.
 
@@ -6209,3 +6209,9 @@ JP, devant la 4.393.0 : *Je parlais plus de visuels plus simples, qu'on voit la 
 - **Écarté** : un joueur dessiné à côté de la bande (JP l'a refusé), un voile sombre au bas de la glace (il salit l'image), une barre par stat (le chiffre sur la couleur du club suffit).
 
 **Les juges** : `essai_glace_encadres` et `essai_glace_but` exigeaient que l'écran soit couvert en entier ; ils exigent maintenant l'inverse, à la demande de JP : la glace et le tableau visibles, la bande sous le quart de l'écran. Le juge de l'écusson cousu sur un gaucher et celui des planches sont partis avec les joueurs dessinés.
+
+## Le numéro de version se pose à la fusion (25 déc. 2026)
+
+JP, sur carte : « Oui, à la fusion ». **Le constat** : chaque PR choisissait son numéro et ajoutait sa phrase à la même ligne de `sw.js` ; dès qu'une autre passait avant, elle tombait en conflit, changeait de numéro et refaisait 13 à 25 minutes de tests (#731, #732, #736 le même jour ; deux fusions refusées avec tout au vert). **Le choix** : une PR ne touche plus au numéro (`check_version_pr`) ; `fusionner` la fusionne, puis pousse dans main un commit « Version X.Y.0 » (`scripts/poser_version.mjs`). Si une autre fusion pousse au même moment, il repart du bout de main et le numéro monte encore. Le téléphone voit la version neuve quelques secondes après le code, jamais avant.
+
+**Écarté** : poser le numéro sur la branche juste avant de la fusionner (un seul commit, mais il faut y fusionner main d'abord, et le jeton du CI n'a pas le droit de pousser un changement de `.github/workflows/`) ; sur main avant la fusion (un téléphone garderait le vieux code sous le numéro neuf). **Ce que ça coûte, dit à JP** : deux PR vertes se fusionnent sans avoir été jugées ensemble ; la nuit complète le voit. L'historique que `sw.js` portait (42 Ko, téléchargés par chaque téléphone) est dans `docs/journal/versions.md`.

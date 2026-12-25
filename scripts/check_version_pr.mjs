@@ -1,9 +1,8 @@
 /*
- * LA VERSION D'UNE PR DÉPASSE CELLE DE MAIN (21 déc. 2026, une faille trouvée par l'intégrateur). Le CI fusionne seul une PR
- * verte (`fusionner`, verifier.yml) ; une PR au numéro périmé (la même version que main, ou plus vieille) partait quand
- * même, et les téléphones, qui comparent le sw.js du serveur au leur (js/mise-a-jour.js `versionNeuve`), ne voyaient
- * jamais la mise à jour. Au CI, sur une PR seulement (pas sur une poussée dans main, ni sur l'Action des données du
- * lundi, qui pousse dans main) : la version de sw.js ici est STRICTEMENT plus haute que celle de la branche visée.
+ * UNE PR NE TOUCHE PAS AU NUMÉRO DE VERSION, IL SE POSE À LA FUSION (JP, 25 déc. 2026 ; scripts/poser_version.mjs). Avant (21
+ * déc. 2026), une PR devait dépasser main : deux PR ouvertes se disputaient le numéro, et la deuxième refaisait ses tests. La
+ * garantie reste la même : chaque fusion monte la version, donc les téléphones, qui comparent le sw.js du serveur au leur
+ * (js/mise-a-jour.js `versionNeuve`), voient chaque mise à jour.
  *
  *   node scripts/check_version_pr.mjs origin/main    au CI (verifier.yml, travail `terrain`), sur une PR
  *   node scripts/check_version_pr.mjs                la règle seule, sans git (dans tout.mjs)
@@ -12,28 +11,28 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { exiger, verdict } from './verdict.mjs';
 import { versionDe, plusRecente } from '../js/mise-a-jour.js';
+import { versionSuivante, poserLaVersion } from './poser_version.mjs';
 
-/* Le verdict d'une PR : `null` si elle passe, sinon ce qu'il faut faire. */
-export function jugerLaVersion(pr, base) {
-  if (!pr) return 'La version de la PR ne se lit pas dans sw.js (const VERSION = \'cap82-X.Y.Z\').';
-  if (!base) return null;   // une branche visée sans sw.js lisible : rien à comparer
-  if (plusRecente(pr, base)) return null;
-  return `La version de la PR (${pr}) n'est pas plus haute que celle de la branche visée (${base}) : les téléphones ne verraient pas la mise à jour. `
-    + 'Monte-la au moment de pousser : le plus haut chiffre du milieu entre main et les PR ouvertes, plus un, dans sw.js et js/version.js ensemble (CLAUDE.md, « Avant de pousser »), puis `node scripts/check_maj.mjs`.';
-}
-
+const lire = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const ref = process.argv[2];
 if (ref) {
-  const ici = versionDe(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'));
-  let la = null;
-  try { la = versionDe(execFileSync('git', ['show', `${ref}:sw.js`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { /* la référence n'existe pas */ }
-  exiger(`la branche visée (${ref}) se lit`, !!la, la || 'introuvable : le CI doit la chercher (fetch-depth: 0)');
-  const faute = jugerLaVersion(ici, la);
-  exiger(`la version de la PR dépasse celle de ${ref}`, !faute, faute || `${ici} > ${la}`);
+  const git = (...a) => execFileSync('git', a, { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 });
+  // le point de départ de la branche, pas le bout de main : main a pu avancer d'un numéro pendant ce temps-là
+  let depart = null;
+  try { depart = git('merge-base', 'HEAD', ref).trim(); } catch { /* la référence n'existe pas */ }
+  exiger(`la branche visée (${ref}) se lit`, !!depart, depart || 'introuvable : le CI doit la chercher (fetch-depth: 0)');
+  if (depart) for (const [f, numero] of [['sw.js', versionDe], ['js/version.js', s => (s.match(/export const VERSION = '([^']+)'/) || [])[1]]]) {
+    const avant = numero(git('show', `${depart}:${f}`)), ici = numero(lire(f));
+    exiger(`la PR ne touche pas au numéro de ${f}`, !!ici && ici === avant, ici === avant ? ici : `${avant} → ${ici} : remets ${avant}, le numéro se pose tout seul à la fusion (scripts/poser_version.mjs)`);
+  }
 } else {
-  exiger('une version plus haute passe (4.257.0 sur 4.256.0, 4.10.0 sur 4.9.3)', !jugerLaVersion('4.257.0', '4.256.0') && !jugerLaVersion('4.10.0', '4.9.3'));
-  exiger('la même version ne passe pas, et le message dit quoi faire', /n'est pas plus haute.*Monte-la/.test(jugerLaVersion('4.256.0', '4.256.0') || ''));
-  exiger('une plus vieille ne passe pas (4.255.0 sur 4.256.0, 4.9.0 sur 4.10.0)', !!jugerLaVersion('4.255.0', '4.256.0') && !!jugerLaVersion('4.9.0', '4.10.0'));
-  exiger('une version illisible ne passe pas', !!jugerLaVersion(null, '4.256.0'));
+  exiger('le chiffre du milieu monte de un, le dernier repart à zéro', versionSuivante('4.394.0') === '4.395.0' && versionSuivante('4.9.3') === '4.10.0');
+  const sw = lire('sw.js'), js = lire('js/version.js'), avant = versionDe(sw), pose = poserLaVersion(sw, js);
+  exiger('la version posée dépasse celle d\'avant : les téléphones la voient', plusRecente(pose.version, avant), `${avant} → ${pose.version}`);
+  exiger('… dans les deux fichiers, et rien d\'autre ne bouge', [[sw, pose.sw], [js, pose.js]].every(([a, b]) => a !== b && a.replace(avant, pose.version) === b));
+  const refuse = (...a) => { try { poserLaVersion(...a); return false; } catch { return true; } };
+  exiger('un fichier illisible arrête tout, rien n\'est posé à moitié', refuse('rien', js) && refuse(sw, 'rien'));
+  const bloc = lire('.github/workflows/verifier.yml').split('\n  fusionner:\n')[1] || '';
+  exiger('le travail `fusionner` pose la version après la fusion', bloc.indexOf('gh pr merge') > 0 && bloc.indexOf('node scripts/poser_version.mjs') > bloc.indexOf('gh pr merge'));
 }
-verdict('La version d\'une PR dépasse celle de main');
+verdict('Le numéro de version se pose à la fusion');

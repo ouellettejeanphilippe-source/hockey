@@ -549,6 +549,7 @@ const ouvrirVolet = async () => {
 };
 let gestes = 0, tours = 0, relances = 0, changements = 0, pieces = 0, occasionsDuel = 0;
 let sauts = 0, armees = 0, activationsFinies = 0;
+let patinsAuBouton = 0;
 let activationsVues = 0;   // le une-deux ouvert à l'écran (S35) : le bouton « Tirer sur réception » est là
 // LES TOURS ALTERNENT : l'adversaire joue après mon tour ; on compte les fois où il a joué juste après un de mes gestes.
 let alternances = 0, gesteAvant = false;
@@ -663,7 +664,12 @@ while (tours++ < 4000) {
       // LE PORTEUR MONTE (S41) : la case la plus proche du filet du haut.
       let quoi = etat.offres[Math.floor(dé() * etat.offres.length)];
       if (porte) for (const rc of etat.offres) if (+rc.split(',')[0] < +quoi.split(',')[0]) quoi = rc;
-      await page.click(caseDe(quoi)); gestes++; gesteAvant = true; await page.waitForTimeout(60); continue;
+      // « PATINER » PUIS UNE CASE (25 déc. 2026) : la pièce arrivée restait en mode patin, sans rien d'autre à l'écran qu'« Annuler ».
+      const parLeBouton = patinsAuBouton < 4 && etat.gestes.some(g => g.g === 'patin');
+      if (parLeBouton) { await geste('patin'); patinsAuBouton++; if (!(await page.$(caseDe(quoi) + '.t-offre'))) continue; }
+      await page.click(caseDe(quoi)); gestes++; gesteAvant = true; await page.waitForTimeout(60);
+      if (parLeBouton && await page.evaluate(() => !!document.querySelector('#tableModal .t-annuler') && !document.querySelector('#tableModal [data-geste]'))) errors.push('après « Patiner » et une case, il ne reste qu\'« Annuler » : la pièce est restée en mode patin');
+      continue;
     }
     const autres = etat.gestes.filter(g => g.g !== 'patin');
     if (autres.length) { await geste(autres[Math.floor(dé() * autres.length)].g); continue; }

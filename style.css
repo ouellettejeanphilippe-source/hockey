@@ -996,8 +996,9 @@ table.data tr.perdu td.stat.d { color: var(--mauvais); font-weight: 800; }
 .rang-court { display: none; }
 @media (max-width: 679.98px) {
   /* Au téléphone, le classement montre V, D, DP et PTS sans qu'on défile : le nom court, et les 82 matchs de tout le monde en moins. */
-  .classement-general .rang-long, .classement-general .team-ext, .classement-general :is(th, td):nth-child(3) { display: none; }
-  .classement-general .rang-court { display: inline; }
+  /* Au tableau du direct aussi, le nom court : la saison ne se coupe plus (« Canadiens de Montréal 1978… »). */
+  :is(.classement-general, .live-eq-nom) .rang-long, .classement-general .team-ext, .classement-general :is(th, td):nth-child(3) { display: none; }
+  :is(.classement-general, .live-eq-nom) .rang-court { display: inline; }
   .classement-general table.data :is(th, td) { padding-inline: 3px; }
   .classement-general .team-cell { gap: var(--esp-1); white-space: nowrap; }
   .etoiles-de-l-annee table.data { min-width: 0; }
@@ -4344,7 +4345,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .som-difference li.prix { color: var(--live); }
 .som-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--esp-3); align-items: center; min-height: 48px; padding: var(--esp-1) 0; border-bottom: 1px solid var(--filet-2); }
 /* Le pointage en couleurs d'équipe : chaque ligne prend l'aplat et la seconde couleur de son club. */
-.som-ligne-eq { padding-inline: var(--esp-3); background: linear-gradient(100deg, var(--eq-band) 45%, color-mix(in srgb, var(--eq-stripe) 80%, var(--eq-band))); color: var(--eq-ink); box-shadow: inset 4px 0 0 var(--eq-stripe); }
+.som-ligne-eq { padding-inline: var(--esp-3); background: var(--eq-band); color: var(--eq-ink); box-shadow: inset 4px 0 0 var(--eq-stripe); }
 .som-ligne-eq :is(span, b, .lien-equipe) { color: inherit; }
 .som-ligne span:nth-child(2) { font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; }
 .som-ligne span:nth-child(3) { min-width: 54px; text-align: right; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre-3); }
@@ -5840,7 +5841,8 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 /* L'ARRÊT, SOUS LA GLACE (V36, docs/maquettes/v36-main-ac.html) : la feuille ne couvre plus le jeu — qui saute, la rangée des dos, le bas. Le direct se range pendant
    l'arrêt (`a-l-arret`, js/arret.js) : ses onglets, son banc et ses commandes sont sous la feuille, sa glace prend la hauteur qui reste au-dessus (`--gl-h`). */
 #liveModal.a-l-arret .live-sheet > :is(.live-onglets, .live-etat, .live-controls, .live-filtre, .live-feed, .live-stats) { display: none; }
-#liveModal:is(.a-l-arret, .serre) .gl-cadre.debout { height: var(--gl-h); min-height: 0; }
+#liveModal.a-l-arret .gl-cadre.debout { height: var(--gl-h); min-height: 0; }
+#liveModal.serre .gl-cadre.debout { height: min(560px, calc(100dvh - 372px), var(--gl-h)); min-height: 0; }
 #liveModal:is(.a-l-arret, .serre) .gl-cadre:not(.debout) { width: min(100%, 353px, calc(var(--gl-h, 999px) * 200 / 85)); }
 #cartesModal .feuille.moment { gap: 0; padding: 0 0 var(--safe-bas); border: 0; border-radius: 0; background: var(--noir); }
 #cartesModal .cj-unites { display: flex; align-items: center; gap: var(--esp-1); padding: var(--esp-1) var(--esp-3); }
