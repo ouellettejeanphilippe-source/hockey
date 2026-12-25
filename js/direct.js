@@ -76,7 +76,7 @@ function ongletsDuMatch(modal, onglets, rendre, fixes) {
     if (etat) etat.hidden = cle !== (fixes ? 'glace' : 'fil');
     if (fixes && glace) glace.hidden = cle !== 'glace';
     if (cle === 'stats') stats.innerHTML = rendre();
-    else if (cle === 'fil') feed.scrollTop = feed.scrollHeight;
+    else if (cle === 'fil') feed.scrollTop = 0;
   };
   const poser = () => {
     barre.innerHTML = onglets.map(o => `<button type="button" role="tab" data-onglet="${o.cle}">${o.titre}</button>`).join('');
@@ -227,7 +227,7 @@ export const pastilles = w => `<span class="live-pastilles">${'●'.repeat(w)}${
  * touche. Rien ne s'y décide : la feuille est jouée. Le Rogue s'en sert pour ses gros matchs (le rival, une affiche, une
  * élite avec son enjeu, les séries) depuis le 25 nov. 2026, où son match est revenu au direct (js/run-jeu.js).
  */
-export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null, depuis = 0 }) {
+export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null, depuis = 0, tireurs = false, aSurveiller = '' }) {
   const modal = document.getElementById('liveModal');
   if (!modal || !f) { onTermine(); return; }
   const $ = id => modal.querySelector(id);
@@ -347,10 +347,11 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    * sommaire). Sans conteneur (un autre écran), rien.
    */
   const zoneGlace = modal.querySelector('.live-glace');
-  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag, A).duel, B: ctx.band(B.tag, B).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: moteur && ctx.mug ? ctx.mug : null, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes && !matchMedia('(max-height: 700px) and (max-width: 999px)').matches ? moteur.humain : null })) : null;
+  const glace = zoneGlace ? (zoneGlace.hidden = false, creerGlace(zoneGlace, { couleurs: { A: ctx.band(A.tag, A).duel, B: ctx.band(B.tag, B).duel }, nomDe: p => (p && p.n ? nomCourt(p.n) : ''), visage: (moteur || tireurs) && ctx.mug ? ctx.mug : null, tireurs, tags: { A: ctx.esc(ctx.tagCourt(A)), B: ctx.esc(ctx.tagCourt(B)) }, debout: cartes && !matchMedia('(max-height: 700px) and (max-width: 999px)').matches ? moteur.humain : null })) : null;
   // Le match à cartes se joue sur une glace debout, le banc à côté (JP, 15 déc. 2026) ; les autres directs gardent la glace couchée. Sur un écran court (sous 700 px
   // de haut, moins de 1000 de large ; V36, tranche 5), elle se couche aussi : debout, elle n'y gardait que 96 px à l'arrêt ; couchée, toute sa largeur. Décidé à l'ouverture.
   modal.querySelector('.live-sheet').classList.toggle('debout', cartes);
+  modal.querySelector('.live-sheet').classList.toggle('tireurs', tireurs);
   /*
    * LES SONS DU DIRECT (S74b) : la sirène d'un but, le sifflet d'une punition
    * et d'une fin de période, un coup mat sur un arrêt dangereux — ceux du
@@ -399,7 +400,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     <span class="live-match">${ctx.esc(sousTitre)}</span>
     <span class="live-serie">${ctx.esc(cap(etatTexte))}</span>
     ${tally ? `<span class="live-tally">${pastilles(tally.wA)} <span class="live-tally-sep">${ctx.esc(ctx.tagCourt(A))} · ${ctx.esc(ctx.tagCourt(B))}</span> ${pastilles(tally.wB)}</span>` : ''}`;
-  feed.innerHTML = '';
+  feed.innerHTML = aSurveiller;   // le fil se pose par-dessus : au coup d'envoi il remplit l'écran, puis il descend
   etat.innerHTML = '';
   ligne('debut', `${ctx.esc(com.debut())} <b>${ctx.esc(cap(ctx.teamShort(A)))}</b> contre <b>${ctx.esc(ctx.teamShort(B))}</b>${titre ? `, ${ctx.esc(titre.toLowerCase())}` : ''}${sousTitre ? `, ${ctx.esc(sousTitre.toLowerCase())}` : ''}.`);
 

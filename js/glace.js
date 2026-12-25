@@ -230,7 +230,7 @@ function placer(vue, places, miroir) {
  * SUR LA GLACE, RIEN D'ÉCRIT (V36 ; JP, 18 déc. 2026 : *pas de texte par dessus le jeu*) : les visages, la rondelle, la zone, la
  * lueur du but ; ce qui se dit va dans la ligne dessous (`.gl-dit`), en deux lignes : qui fait quoi, puis où ou contre qui (`dire`).
  */
-export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '', visage = null, tags = null, debout = null } = {}) {
+export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '', visage = null, tags = null, debout = null, tireurs = false } = {}) {
   conteneur.innerHTML = `<div class="gl-cadre${debout ? ' debout' : ''}">${patinoireSvg(!!debout)}</div><div class="gl-dit" aria-live="off"></div>`;
   const NS = 'http://www.w3.org/2000/svg';
   const g = conteneur.querySelector('.gl-tirs'), dit = conteneur.querySelector('.gl-dit'), cadre = conteneur.querySelector('.gl-cadre');
@@ -240,7 +240,7 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
   const faces = new Map();
   const monter = () => {
     cadre.insertAdjacentHTML('beforeend', '<div class="gl-jeu"><i class="gl-zone"></i><i class="gl-lueur" hidden></i><i class="gl-rondelle"></i><i class="gl-choc" hidden></i><span class="gl-face gl-tireur" hidden></span></div>');
-    conteneur.insertAdjacentHTML('beforeend', `<div class="gl-elan" role="img" aria-label="L'élan du match"><span class="a">${tags.A}</span><i><u></u></i><span class="b">${tags.B}</span></div>`);
+    if (!tireurs) conteneur.insertAdjacentHTML('beforeend', `<div class="gl-elan" role="img" aria-label="L'élan du match"><span class="a">${tags.A}</span><i><u></u></i><span class="b">${tags.B}</span></div>`);
     jeu = cadre.querySelector('.gl-jeu');
   };
   // LA GLACE DEBOUT (JP, 15 déc. 2026 : *la glace peut être verticale sur écran vertical pour plus de lisibilité ?*) : `debout` nomme le club qui attaque vers le haut,
@@ -255,6 +255,8 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
   // LA LIGNE DE LA GLACE : qui fait quoi (`fort`, du HTML déjà échappé), puis où ou contre qui (`detail`) ; deux lignes réservées, la glace ne bouge pas.
   const dire = (fort, detail = '') => { dit.innerHTML = `<strong>${fort}</strong>${detail ? `<span>${detail}</span>` : ''}`; };
   const tenir = ms => { pose = performance.now() - POSE + ms; };
+  // LES TIREURS SEULS (le Rogue ; JP, 25 déc. 2026, sur maquettes) : sans les dix patineurs, la glace garde la rondelle, montre le visage de qui tire, et laisse celui de chaque buteur.
+  if (tireurs && visage) { monter(); jeu.classList.add('rapide'); en($('.gl-rondelle'), LONGUEUR / 2, LARGEUR / 2); }
   const faceDe = (c, p) => (p ? faces.get(`${c}:${getPlayerKey(p)}`) : null);
   // Couchée : A attaque à droite, sauf en deuxième période (comme les points des tirs). Debout : ton club attaque toujours vers x = 200, le haut.
   const aDroiteA = t => ((t >= 60 ? 4 : Math.min(3, Math.floor(t / 20) + 1)) === 2) !== true;
@@ -300,12 +302,13 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
       g.appendChild(c);
       n++;
       const joueur = e.type === 'but' ? e.but && e.but.marqueur : e.tireur;
+      if (tireurs && jeu && e.type === 'but' && joueur) { const el = document.createElement('span'); el.className = `gl-face gl-but ${e.cote === 'A' ? 'a' : 'b'}`; el.innerHTML = visage(joueur); en(el, pos.x, pos.y); jeu.appendChild(el); }
       // En avance rapide, la glace ne garde que la rondelle : le tir y montre son tireur, là où il tire, le temps de le voir.
       if (!muet && jeu && jeu.classList.contains('rapide') && joueur) {
         const el = jeu.querySelector('.gl-tireur');
         el.className = `gl-face gl-tireur porteur ${e.cote === 'A' ? 'a' : 'b'}`; el.innerHTML = visage(joueur); el.hidden = false; en(el, pos.x, pos.y);
         const r = jeu.querySelector('.gl-rondelle'); r.style.transition = 'none'; en(r, pos.x + 5, pos.y + 6);
-        dire(`${nomDe(joueur)} ${e.type === 'but' ? 'marque' : 'tire'}`, ZONES[pos.zone].nom);
+        dire(`${nomDe(joueur)} ${e.type === 'but' ? 'marque' : 'tire'}`, `${ZONES[pos.zone].nom}${tireurs && pos.accord ? ` · ${pos.accord}` : ''}`);
         clearTimeout(tireur); tireur = setTimeout(() => { el.hidden = true; }, TIREUR_VU);
       } else if (!muet && jeu && !jeu.hidden && joueur) tirer(e, pos, joueur);
       if (!muet && !jeu) {
