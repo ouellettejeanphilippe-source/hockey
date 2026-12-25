@@ -18,7 +18,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, premiersArrives, L, W } from '../js/physique.js';
+import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, premiersArrives, L, W, BLEUE, LIGNE_BUT, FILET } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { geometrie, cadrer, poser, travers, enLong, versGlace, angleEcran, auSol, pouces, cameraPour, zoomPour, champ, CAMERAS } from '../js/glace-camera.js';
 
@@ -119,6 +119,17 @@ for (const nom of Object.keys(CAMERAS)) for (const sens of [1, -1]) {
   for (let i = 0; i < 600; i++) cadrer(c, G, e, v, DT, nom, { toi: e.patineurs[0], zoom: zoomPour(v) });
   const fond = v.h / 2 - (L / 2 * G.cos - c.x) * c.k;
   exiger(`${CAMERAS[nom].nom}${sens > 0 ? '' : ', vers le haut'} : le bout de la glace reste sous le tableau`, fond >= v.haut - 1 && fond < v.haut + 0.2 * v.h, `la bande du fond à ${Math.round(fond)} px, le tableau à ${v.haut}`);
+}
+/* La large monte au filet dès que la rondelle entre dans la zone (JP, 25 déc. 2026, sur sa capture : le tableau cachait le gardien du
+   haut) : la rondelle à 4 m passé la ligne bleue, dans le coin ou au centre, la barre du filet est sous le tableau. */
+for (const sens of [1, -1]) for (const y of [0, -9]) {
+  const v = { ...VUES['téléphone debout'], haut: 118 }, G = geometrie('debout', sens), c = { k: 20, x: 0, y: 0, vx: 0, vy: 0, vp: 0, vq: 0 };
+  const e = nouveauMatch({ graine: 'filet', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  e.mej = null; e.arret = null; Object.assign(e.rondelle, { x: sens * (BLEUE + 4), y, vx: 0, vy: 0, porteur: null });
+  poser(c, G, e);
+  for (let i = 0; i < 600; i++) cadrer(c, G, e, v, DT, 'large', { toi: e.patineurs[0], zoom: zoomPour(v) });
+  const barre = v.h / 2 - ((LIGNE_BUT + FILET.profond) * G.cos + FILET.haut * G.sin - c.x) * c.k, ici = v.h / 2 - (sens * e.rondelle.x * G.cos - c.x) * c.k;
+  exiger(`La large${sens > 0 ? '' : ', vers le haut'} : la rondelle ${y ? 'dans le coin' : 'au centre'} de la zone, leur filet est sous le tableau`, barre >= v.haut - 1 && ici < v.h - pouces(v), `le haut du filet à ${Math.round(barre)} px, le tableau à ${v.haut}, la rondelle à ${Math.round(ici)}`);
 }
 const R94 = s => R[`${s}|94|1`], RL = s => R[`${s}|large|1`];
 borne('au téléphone couché, La 94 : m devant le porteur, médiane (La large : 7,1 le 19 déc.)', centile(R94('téléphone couché').devant, 0.5), 12, 40);

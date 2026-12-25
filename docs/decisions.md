@@ -6224,3 +6224,13 @@ JP : *mises en échec trop puissantes, ai en attaque pas assez créatif*.
 - **L'attaque.** L'ordinateur restait 1,5 s chez l'autre, et une présence sur trois était la même : il entre, il tire. Il choisit maintenant en entrant un jeu parmi ceux que la glace permet (`JEUX`, js/glace-ia.js), jamais deux fois de suite le même, et les deux coéquipiers qu'il faut y vont tout de suite. Le nombre effectif de suites différentes monte de 37 à 61, l'entrée suivie du tir tombe de 33 à 17 %, 4 à 5 buts par match comme avant, 41 tirs au lieu de 47.
 - **Ce que ça coûte** : un jeu raté se paie, 12,7 rondelles perdues par match chez l'autre au lieu de 8,6.
 - **Les juges** : `check_cycle` exige que les cinq jeux sortent et que leurs passes partent ; `mesure_attaque` et `mesure_echecs`, à la main.
+
+## Sur glace : l'allure au bâton, l'écusson écrasé, le gardien sous le tableau (25 déc. 2026)
+
+JP, sur une capture de son match : *Logo écrasé* ; puis *Vitesse de patin selon distance du joystick*.
+
+- **L'écusson.** Nos SVG donnent leurs proportions (`viewBox`), pas leur taille. Son navigateur les dessinait dans une page de 300 × 150 en annonçant 225 × 150 : mesuré sur sa capture, la largeur perdait le quart, au centre comme au chandail. `chargerLEcusson` écrit la taille dans le fichier avant de le peindre. Pas reproduit ici : notre Chromium dessine bien les deux versions.
+- **L'allure.** Le bâton ne dosait que la poussée : à mi-course, on finissait aux deux tiers de la pointe, et l'erre faisait le reste. Il donne maintenant l'allure : la moitié à mi-course, toute la pointe aux neuf dixièmes, le quart au plus lent. Ramené en plein élan, il ralentit (`PATIN.retient`), moins sec qu'un frein. L'ordinateur patine comme avant.
+- **Le gardien du haut.** Avec La large, debout, la caméra suivait la rondelle et laissait leur filet sous le tableau. La rondelle à quatre mètres passé leur ligne bleue, elle est montée jusqu'au filet.
+- **Écarté** : écrire la taille dans les 150 fichiers d'écussons (le script qui les refait l'aurait perdue) ; une courbe d'allure au carré (on n'atteint plus la pointe sans forcer le pouce).
+- **Les juges** : `check_physique` (l'allure à cinq crans), `check_camera` (le filet sous le tableau), `essai_glace_ecussons` (l'image chargée porte sa taille).

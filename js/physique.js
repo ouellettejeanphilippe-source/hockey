@@ -68,6 +68,7 @@ export const PATIN = {
   // vitesse à un quart de la largeur. L'erre et l'arrêt long reviennent sur le réglage du 17 déc. ; le départ reste vif.
   vMax: 10.5,       // la vitesse de pointe, m/s (38 km/h ; 9,5 du 16 au 18 déc. 2026, JP sur carte : *10 % plus lent*)
   accel: 27,        // la poussée, m/s² : le départ vif (JP, 17 déc. 2026 : *pas assez snappy* ; 18 avant la physique façon NHL 94 du 18 déc.)
+  plein: 0.9, mini: 0.25, retient: 3,   // à la main, la part de la course du bâton qui donne toute la pointe, la plus petite allure, et ce que le bâton ramené retient de l'élan (en poussées)
   frein: 11,        // (8 jusqu'au 23 déc. 2026, JP : *moins de glisse*) l'arrêt, m/s², en plus de la glisse : de la pointe à zéro en 0,85 s (24 avant le 18 déc. 2026 : 0,45 s)
   glisse: 0.95,     // (0,64 jusqu'au 23 déc. 2026, JP : *plus de feel de patin et moins de glisse* : la moitié en 0,7 s au lieu de 1,0) la roue libre, par seconde : le bâton lâché, la vitesse tombe de moitié en ln 2 / `glisse` s (3,5 m/s² constants avant le 18 déc. 2026)
   erre: 0.05,       // … plus ça, m/s², pour finir par s'arrêter
@@ -1039,7 +1040,10 @@ function patiner(s, e, enJeu) {
   if (s.fige > 0) { s.fige -= PAS; e = null; }   // il a mordu à la feinte (`FEINTE.fige`) : planté, il glisse
   const forme = formeDe(s);
   const recul = !!(e && e.recul);
-  const vMax = s.p.vMax * forme * (s.elan > 0 ? ECHEC.vMax : 1) * (recul ? PATIN.recul : 1);
+  // À LA MAIN (`dose`), LE BÂTON EST AUSSI L'ALLURE (JP, 25 déc. 2026 : *vitesse de patin selon distance du joystick*) : à mi-course, la moitié
+  // de la pointe. Avant, il ne dosait que la poussée : un petit coup de pouce finissait à pleine vitesse, avec l'erre.
+  const part = e && e.dose ? clamp((hyp(e.x || 0, e.y || 0) - 0.1) / (PATIN.plein - 0.1), PATIN.mini, 1) : 1;
+  const vMax = part * s.p.vMax * forme * (s.elan > 0 ? ECHEC.vMax : 1) * (recul ? PATIN.recul : 1);
   const accel = s.p.accel * forme * (s.elan > 0 ? ECHEC.accel : 1) * (recul ? PATIN.recul : 1);
   const agilite = s.p.agilite || 1;
   const v = hyp(s.vx, s.vy);
@@ -1082,7 +1086,7 @@ function patiner(s, e, enJeu) {
     // vraiment) paie le terme quadratique qui borne la pointe ; le reste glisse, ne perdant que `glisse` de sa vitesse par
     // seconde, plus `erre` m/s² pour finir par s'arrêter. Avant, le quadratique freinait aussi bâton lâché.
     // Le jeu arrêté (le bâton n'y compte pas), il freine à mi-frein : l'erre le menait jusque dans le gardien.
-    const dec = (enJeu ? 0 : PATIN.frein / 2) + (1 - q) * (PATIN.glisse * v2 + PATIN.erre) + q * PATIN.accel * (recul ? PATIN.recul : 1) * (v2 / vMax) ** 2 + Math.abs(omega) * PATIN.virage * v2;
+    const dec = (enJeu ? 0 : PATIN.frein / 2) + (1 - q) * (PATIN.glisse * v2 + PATIN.erre) + q * PATIN.accel * (recul ? PATIN.recul : 1) * (part < 1 ? Math.min(PATIN.retient, (v2 / vMax) ** 2) : (v2 / vMax) ** 2) + Math.abs(omega) * PATIN.virage * v2;
     const f = Math.max(0, v2 - dec * PAS) / v2;
     s.vx *= f; s.vy *= f;
   }

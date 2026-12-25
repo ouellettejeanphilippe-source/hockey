@@ -65,7 +65,7 @@ const mesureur = usure => {
       const blanc = g.getImageData(0, 0, 96, 96).data;
       g.setTransform(this.getTransform()); g.imageSmoothingEnabled = this.imageSmoothingEnabled; g.imageSmoothingQuality = this.imageSmoothingQuality;
       vrai.call(g, im, ...a);
-      globalThis.__chandails.push({ src: im.src, e: globalThis.__encre(g.getImageData(0, 0, 96, 96).data, 96, 96, (d, k) => globalThis.__noir(d, blanc, k)) });
+      globalThis.__chandails.push({ taille: im.naturalWidth, src: im.dataset.ecusson ? new URL(`img/logos/${im.dataset.ecusson}.svg`, location.href).href : im.src, e: globalThis.__encre(g.getImageData(0, 0, 96, 96).data, 96, 96, (d, k) => globalThis.__noir(d, blanc, k)) });
     }
     return r;
   };
@@ -127,7 +127,7 @@ const pc = v => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)} %`;
 const cas = [];
 for (const club of TOUT ? Object.keys(CLUBS) : ['MTL', 'NSH']) for (const dpr of TOUT ? [1, 2.625, 3] : [club === 'MTL' ? 2.625 : 1]) for (const [ecran, cameras] of [[DEBOUT, ['94', 'large']], [COUCHE, ['94', 'large', 'tele']]]) for (const camera of cameras) cas.push({ club, dpr, ecran, camera });
 
-let pireCentre = 0, pireChandail = 0, nChandails = 0; const images = [], fautes = [], fautesChandail = [], rapports = {};
+let pireCentre = 0, pireChandail = 0, nChandails = 0, sansTaille = new Set(); const images = [], fautes = [], fautesChandail = [], rapports = {};
 for (const c of cas) {
   const A = await match(c), B = await match({ ...c, ecusson: vide });
   const ou = `${c.club}, ${c.ecran.width} × ${c.ecran.height}, ${c.camera}, densité ${c.dpr}`;
@@ -151,13 +151,16 @@ for (const c of cas) {
   for (const s of await A.p.evaluate(() => globalThis.__chandails)) {
     if (!s.e) continue;
     const R = rapports[s.src] ||= await duFichier(A.p, s.src), e = s.e.rapport / R.rapport - 1;
-    nChandails++; pireChandail = Math.max(pireChandail, Math.abs(e));
+    nChandails++; if (s.taille !== 960) sansTaille.add(`${s.src.split('/').pop()} ${s.taille}`); pireChandail = Math.max(pireChandail, Math.abs(e));
     if (Math.abs(e) > ECART) fautesChandail.push(`${s.src.split('/').pop()} ${pc(e)}`);
   }
   await A.ctx.close(); await B.ctx.close();
 }
 exiger(`l'écusson du centre garde ses proportions, ${ECART * 100} % au plus`, !fautes.length, fautes.slice(0, 6).join(' ; ') || `au pire ${pc(pireCentre)}`);
 exiger(`l'écusson du chandail garde ses proportions, ${ECART * 100} % au plus`, nChandails > 0 && !fautesChandail.length, [...new Set(fautesChandail)].slice(0, 6).join(' ; ') || `${nChandails} planches, au pire ${pc(pireChandail)}`);
+// JP, 25 déc. 2026 : *Logo écrasé*, sur son téléphone : le fichier sans `width` ni `height` s'y dessinait aux trois quarts de sa largeur. Ici, Chromium
+// le lit bien ; ce qu'on juge, c'est que l'image chargée porte la taille de son `viewBox`.
+exiger('l\'écusson chargé porte sa taille, pour tous les navigateurs', nChandails > 0 && !sansTaille.size, [...sansTaille].slice(0, 4).join(' ; ') || 'la largeur du viewBox');
 const tirees = images.filter(i => Math.abs(i.ecart) > ECART);
 exiger('aucun écusson étiré à l\'avant-match, au rideau, au tableau', images.length > 0 && !tirees.length, tirees.length ? JSON.stringify(tirees.slice(0, 4)) : `${images.length} écussons, ${[...new Set(images.map(i => i.ou))].join(', ')}`);
 
