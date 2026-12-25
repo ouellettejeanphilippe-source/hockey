@@ -4351,6 +4351,8 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .som-feuille-club { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) 0; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
 .som-feuille .jr-scroll { margin-bottom: var(--esp-3); }
 .som-feuille-table td { font-size: var(--t-2); }
+/* Un prénom et un nom, l'espace d'un mot entre eux. */
+.som-racine .lien-joueur { gap: 0.25em; }
 .som-feuille-def td { opacity: 0.9; }
 /* La bande d'une période : bord à bord dans le corps de la fenêtre, le nom à gauche, les tirs à droite. */
 .som-per-head { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); min-height: 40px; margin: 0 calc(-1 * var(--esp-4)) var(--esp-1); padding: 0 var(--esp-4); background: var(--fond-1); border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }

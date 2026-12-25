@@ -29,7 +29,7 @@ import { jouerSon } from './sons.js';
 // La fiche RECONSTITUÉE d'un club : la même méthode que l'écran des équipes
 // et que `check_ratings.mjs`. Une seule définition, un seul propriétaire.
 import { ficheDeClub, tauxDeClub } from './equipes.js';
-import { cap, ord, ordF, pct3, pmMatch, pythagore, varsEquipe, estD } from './util.js';
+import { cap, ord, ordF, pct3, pmMatch, signe, pythagore, varsEquipe, estD } from './util.js';
 
 /* Ce que le contrôleur branche au démarrage (voir `brancherBilan`). */
 let $, G, TEAMFULL, capMax, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele, money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain, saveLeaderboard, majLeaderboard, lireSeriesHistorique, lireHistorique, saveGame, montrerPage, statsSim, toast, getShard;
@@ -1473,11 +1473,12 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
       const minutes = (f.minutes && f.minutes[cote]) || {};
       const rangs = (f.alignes[cote] || []).map(p => ({ p, c: cpt.get(p) || {}, tg: minutes[getPlayerKey(p)] || 0 }))
         .sort((x, y) => (estD(x.p) - estD(y.p)) || (y.tg - x.tg));
-      const td = v => `<td>${v}</td>`;
+      // D'un seul match, comme à la LNH : les minutes et les secondes, un +/− entier (jamais la moyenne de `pmMatch`).
+      const td = v => `<td>${v}</td>`, minutesSec = x => { const s = Math.round(x * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
       return `<div class="som-feuille-club" style="${varsEquipe(getTeamBand(t.tag, t))}">${getTeamLogoHtml(t.tag, 15, t)} <b>${esc(teamShort(t))}</b></div>
         <div class="jr-scroll"><table class="jr-table som-feuille-table">
           <thead><tr><th class="jr-col-nom">Joueur</th><th>TG</th><th>B</th><th>A</th><th>PTS</th>${avecPM ? '<th>+/−</th>' : ''}<th>T</th><th>MÉ</th><th>BL</th><th>PUN</th></tr></thead>
-          <tbody>${rangs.map(({ p, c, tg }) => `<tr${estD(p) ? ' class="som-feuille-def"' : ''}><td class="jr-col-nom">${nomLie(p, t, formatName(p.n))}</td>${td(tg ? tg.toFixed(1).replace('.', ',') : '—')}${td(c.g || 0)}${td(c.a || 0)}${td(c.pts || 0)}${avecPM ? td(pmMatch(c.pm || 0, 1)) : ''}${td(c.sh || 0)}${td(c.coups || 0)}${td(c.blocs || 0)}${td(c.pim || 0)}</tr>`).join('')}</tbody>
+          <tbody>${rangs.map(({ p, c, tg }) => `<tr${estD(p) ? ' class="som-feuille-def"' : ''}><td class="jr-col-nom">${nomLie(p, t, formatName(p.n))}</td>${td(tg ? minutesSec(tg) : '—')}${td(c.g || 0)}${td(c.a || 0)}${td(c.pts || 0)}${avecPM ? td(signe(c.pm || 0).replace('-', '−')) : ''}${td(c.sh || 0)}${td(c.coups || 0)}${td(c.blocs || 0)}${td(c.pim || 0)}</tr>`).join('')}</tbody>
         </table></div>`;
     };
     return `<div class="som-per som-feuille">

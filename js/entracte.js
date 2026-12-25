@@ -82,7 +82,7 @@ export function deck(cartes, { cle = 'deck' } = {}) {
         <div class="ent-corps">${c.corps}</div>
       </article>`).join('')}
     </div>
-    <div class="ent-points">${vues.map((c, i) => `<button type="button" class="${i ? '' : 'on'}" data-va="${i}" aria-label="${e(c.titre)}"></button>`).join('')}</div>
+    ${vues.length < 2 ? '' : `<div class="ent-points">${vues.map((c, i) => `<button type="button" class="${i ? '' : 'on'}" data-va="${i}" aria-label="${e(c.titre)}"></button>`).join('')}</div>`}
   </div>`;
 }
 
