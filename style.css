@@ -5511,7 +5511,6 @@ body.sur-glace { overflow: hidden; }
 .sg-stat-tele > * { display: grid; place-items: center; }
 .sg-stat-tele .sg-enc-ecu { padding: 5px; }
 .sg-stat-tele b { background: var(--eq); color: var(--eq-ink); font: 800 var(--t-6)/1 var(--display); white-space: nowrap; }
-@media (max-width: 359px) { .sg-stat-tele b { font-size: var(--t-5); } }
 .sg-stat-tele > span { padding: 0 var(--esp-1); font: 700 var(--t-4)/1.05 var(--display); }
 /* Un trio : trois visages, trois noms. */
 .sg-trio-tele { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; max-width: 460px; }
@@ -5528,23 +5527,30 @@ body.sur-glace { overflow: hidden; }
 .sg-mitemps p > * { animation: sg-surgit 0.4s calc(0.3s + var(--i) * 0.5s) ease-out both; }
 @keyframes sg-surgit { from { transform: translateY(40%); opacity: 0; } }
 .sg-mitemps p b { font: 800 var(--t-5)/1 var(--display); }
-.sg-mitemps details { background: var(--noir); color: var(--blanc); }
-.sg-mitemps summary { min-height: 44px; display: grid; place-items: center; font: 700 var(--t-4)/1 var(--display); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.sg-mitemps table { width: 100%; border-collapse: collapse; font: 700 var(--t-4)/1.1 var(--display); text-align: center; font-variant-numeric: tabular-nums; }
+.sg-vers-stats { display: block; width: 100%; min-height: 44px; border: 0; background: var(--noir); color: var(--blanc); font: 700 var(--t-4)/1 var(--display); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.sg-mitemps table { display: none; width: 100%; background: var(--noir); color: var(--blanc); border-collapse: collapse; font: 700 var(--t-4)/1.1 var(--display); text-align: center; font-variant-numeric: tabular-nums; }
 .sg-mitemps :is(td, th) { padding: 5px var(--esp-2); font-weight: 700; }
 .sg-mitemps td { width: 26%; }
-.sg-mitemps:has([open]) p { display: none; }
+.sg-mitemps:has([aria-pressed="true"]) p { display: none; }
+.sg-mitemps table:has(+ [aria-pressed="true"]) { display: table; }
 .sg-mitemps .btn { display: block; width: 100%; min-height: 56px; margin: var(--esp-2) 0 0; }
 @media (orientation: landscape) and (max-height: 500px) {
   .sg-tele, .sg-entracte > .sg-mitemps { bottom: calc(var(--esp-3) + var(--safe-bas)); }
   .sg-bande { --face: 88px; }
   .sg-trio-tele { max-width: 330px; }
   .sg-mitemps p { padding-block: 5px; }
-  .sg-mitemps .btn { min-height: 48px; }
+  .sg-mitemps .btn { min-height: 48px; margin: 0; border-radius: var(--r-0); }
   .sg-mitemps tr { display: inline-grid; grid-template-columns: 1fr 2.4fr 1fr; width: 50%; }
-  .sg-entracte > .sg-mitemps { max-width: 620px; }
+  .sg-entracte > .sg-mitemps { max-width: 620px; display: grid; grid-template-columns: 1fr 1.6fr; }
+  .sg-mitemps > :is(h3, p, table) { grid-column: 1 / -1; }
   .sg-mitemps table { font-size: var(--t-3); }
   .sg-mitemps :is(td, th) { width: auto; padding: 4px 2px; white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .sg-stat-tele { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) 44px; }
+  .sg-stat-tele b { font-size: var(--t-5); }
+  .sg-stat-tele > span, .sg-mitemps p { font-size: var(--t-3); }
+  .sg-mitemps p { padding-block: 5px; }
 }
 /* Passer la reprise : son bouton, le temps de la carte et de la reprise, en haut, loin des deux pouces qui jouaient encore. */
 .sg-passer { display: none; position: absolute; z-index: 1; right: calc(var(--esp-2) + var(--safe-d)); top: calc(var(--esp-2) + var(--safe-top)); min-height: 44px; padding: 0 var(--esp-2); border: 1px solid var(--blanc); border-radius: var(--r-1); background: var(--noir); color: var(--blanc); font: 800 var(--t-3)/1 var(--display); }

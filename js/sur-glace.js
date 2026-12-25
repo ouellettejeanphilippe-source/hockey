@@ -1146,7 +1146,7 @@ function lancer(e, repris = false) {
   el.querySelector('.sg-passer').addEventListener('click', () => { if (reprise && reprise.attente <= 0) clique = true; });
   // un doigt resté sur la glace pendant la carte ne clique pas, en se levant, le bouton revenu dessous (॥, la vue)
   canvas.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
-  el.querySelector('.sg-rideau').addEventListener('click', ev => { if (rideau === 'alignements' || ev.target.closest('[data-rideau]')) clique = true; });
+  el.querySelector('.sg-rideau').addEventListener('click', ev => { const n = ev.target.closest('.sg-vers-stats'); if (n) { const vues = n.getAttribute('aria-pressed') !== 'true'; n.setAttribute('aria-pressed', vues); n.textContent = vues ? 'L\'analyse' : 'Toutes les stats'; } if (rideau === 'alignements' || ev.target.closest('[data-rideau]')) clique = true; });
   el.querySelector('.sg-balai').addEventListener('animationend', ev => { if (ev.target.parentNode === ev.currentTarget) ev.currentTarget.hidden = true; });
   if (etat.match && !repris && !lecon) ouvrirRideau('alignements');   // la leçon commence tout de suite
   window.addEventListener('keydown', surTouche, true);

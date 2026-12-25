@@ -176,9 +176,9 @@ for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, les
 /* Ce que la bande montre : ce qui sort de l'écran, se coupe ou s'écrit trop petit ; la part de l'écran au-dessus d'elle ; ce qui reste du jeu. */
 const lirePlateau = (p, ou = '.sg-tele') => p.evaluate(ou => {
   const P = document.querySelector(ou), fautes = [], c = document.querySelector('.sg-canvas'), T = document.querySelector('.sg-tableau').getBoundingClientRect(), r = P.firstElementChild.getBoundingClientRect();
-  for (const n of P.querySelectorAll('h3, p, b, small, summary, td, th, .btn, .sg-stat-tele > span, .sg-photo')) {
+  for (const n of P.querySelectorAll('h3, p, b, small, .sg-vers-stats, td, th, .btn, .sg-stat-tele > span, .sg-photo')) {
     const q = n.getBoundingClientRect();
-    if (!q.width || n.closest('details:not([open]) table')) continue;
+    if (!q.width) continue;
     if (q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) fautes.push(`« ${n.textContent} » sort de l'écran`);
     if (!n.matches('.sg-photo') && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') fautes.push(`« ${n.textContent} » déborde`);
     if (n.textContent.trim() && !n.matches('.sg-photo') && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
@@ -243,7 +243,7 @@ await Promise.all([['debout', DEBOUT, {}], ['debout à 320', { width: 320, heigh
   const S = await lirePlateau(p, '.sg-entracte'), phrases = (await p.$$('.sg-mitemps p')).length;
   informer(`l'entracte, ${ou}`, S.texte);
   exiger('… deux ou trois phrases, la glace et le tableau au-dessus, tout en entier, le bouton à portée du pouce', phrases >= 2 && S.peinte && S.tableau && !S.reste.length && !S.fautes.length && S.glace >= 0.45 && /fin de la deuxième/i.test(S.texte) && await bouton(), `${S.glace.toFixed(2)} ${S.reste} ${S.fautes.slice(0, 4).join(' ; ')}`);
-  await p.tap('.sg-mitemps summary'); await p.waitForTimeout(300); await photo(p, `entracte-stats-${quel}`);
+  await p.tap('.sg-vers-stats'); await p.waitForTimeout(300); await photo(p, `entracte-stats-${quel}`);
   const D = await lirePlateau(p, '.sg-entracte');
   exiger('… un toucher ouvre toutes les stats, en entier', /Tirs bloqués/.test(D.texte) && /Minutes de punition/.test(D.texte) && !D.fautes.length && await bouton(), D.fautes.slice(0, 4).join(' ; '));
   await p.tap('.sg-entracte [data-rideau]'); await p.waitForTimeout(400);

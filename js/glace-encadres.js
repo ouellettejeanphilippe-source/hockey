@@ -156,5 +156,5 @@ export function plateau(q, d) {
    stats si on les demande, le bouton de la suite. */
 export const entracte = ({ titre, lignes, stats, suite }) => `<div class="sg-mitemps"><h3>${esc(titre)}</h3>
   ${lignes.map((l, i) => `<p style="--i:${i}"><b>${esc(l.gros)}</b><span>${esc(l.dit).replace(/ ([:;!?])/g, '\u00a0$1')}</span></p>`).join('')}
-  <details><summary>Toutes les stats</summary><table>${stats}</table></details>
+  <table>${stats}</table><button type="button" class="sg-vers-stats" aria-pressed="false">Toutes les stats</button>
   <button type="button" class="btn go" data-rideau>▶ ${esc(suite)}</button></div>`;
