@@ -466,6 +466,7 @@ export function brancherLaMain(racine, rendre) {
   const carteDe = e => (e.target.closest ? e.target.closest('.feuille.moment .cj-carte[data-v]') : null);
   // Le dos tient dans son carton : mesuré à chaque dessin, quand ses polices arrivent et quand l'écran change de largeur ; le direct se range.
   const ajuster = () => ajusterLesDos(racine);
+  suivreLeDirect = new ResizeObserver(rangerLeDirect);
   window.addEventListener('resize', () => { rangerLeDirect(); ajuster(); });
   if (document.fonts) document.fonts.ready.then(ajuster);
   new MutationObserver(() => {
@@ -516,11 +517,14 @@ export function brancherLaMain(racine, rendre) {
 }
 /*
  * LE DIRECT SE RANGE (V36) : pendant l'arrêt, ses onglets, son banc et ses commandes passent sous la feuille et sa glace prend la hauteur qui reste au-dessus
- * d'elle (`a-l-arret`) ; après, tant que tes cartes jouées tiennent la place du banc, la glace raccourcit d'autant qu'il faut pour que rien ne déborde (`serre`).
+ * d'elle (`a-l-arret`) ; après, la glace raccourcit d'autant qu'il faut pour que rien ne déborde (`serre`) : tes cartes jouées à la place du banc, l'avantage
+ * numérique qui allonge le tableau, « Continuer » à la fin. `suivreLeDirect` la remesure chaque fois qu'un de ces blocs change de hauteur.
  */
+let suivreLeDirect = null;
 function rangerLeDirect() {
   const L = document.querySelector('#liveModal'), f = document.querySelector('#cartesModal .feuille.moment'), g = L && L.querySelector('.live-glace'), c = g && g.querySelector('.gl-cadre'), S = L && L.querySelector('.live-sheet');
-  if (!L) return;
+  if (!L || !S.classList.contains('debout')) return;
+  for (const x of S.children) if (x !== g && suivreLeDirect) suivreLeDirect.observe(x);
   L.classList.toggle('a-l-arret', !!f); L.classList.remove('serre'); L.style.removeProperty('--gl-h');
   if (!c || !c.getClientRects().length) return;
   if (f) {
@@ -530,10 +534,11 @@ function rangerLeDirect() {
     if (col && haut) { col.style.top = `${Math.round(haut.getBoundingClientRect().bottom)}px`; col.style.bottom = `${Math.round(innerHeight - f.getBoundingClientRect().top)}px`; }
     return;
   }
-  // La place de la glace : la hauteur du direct, moins tout ce qui n'est pas elle (le tableau, la ligne, l'élan, les cartes en jeu, les commandes).
-  const h = c.getBoundingClientRect().height, autres = [...S.children].filter(x => x !== g && x.getClientRects().length).reduce((a, x) => a + x.getBoundingClientRect().height, 0);
-  const place = Math.floor(S.clientHeight - autres - (g.getBoundingClientRect().height - h));
-  if (place < h && L.querySelector('.live-etat .cj-enjeu')) { L.classList.add('serre'); L.style.setProperty('--gl-h', `${Math.max(120, place)}px`); }
+  // La place de la glace : la hauteur du direct, moins tout ce qui n'est pas elle (le tableau, la ligne, l'élan, les cartes en jeu, les commandes). La feuille de
+  // style prend la plus petite des deux, sa hauteur de toujours ou cette place : comparées ici, la première se lisait encore à sa valeur d'avant (mouvement réduit).
+  const autres = [...S.children].filter(x => x !== g && x.getClientRects().length).reduce((a, x) => a + x.getBoundingClientRect().height, 0);
+  const place = Math.floor(S.clientHeight - autres - (g.getBoundingClientRect().height - c.getBoundingClientRect().height));
+  L.classList.add('serre'); L.style.setProperty('--gl-h', `${Math.max(64, place)}px`);
 }
 const allerDans = sel => {
   const r = document.querySelector('#cartesModal .cj-rangee'), g = r && r.querySelector(sel);
