@@ -162,6 +162,7 @@ check_familles          le calage du profil en quatre familles (PROFIL_FAMILLES,
 check_gestes            les gestes dans la feuille : les blocs, les punitions tirées, les départs de qualité, le compte
 check_css               une définition par composant
 check_maj               la mise à jour de la version Web : la version qui tourne est celle de sw.js, la prendre ne touche pas au stockage
+poser_version            le numéro de version posé dans main à la fusion d'une PR, par le travail `fusionner` ; jugé par check_version_pr
 check_couches           les couches du moteur (V25 A1) : js/sim.js n'importe aucun module du Rogue, js/greffes.js pose chaque crochet que le moteur lit
 check_elites            les règles des élites, sans jouer un match : la récompense et ses bornes, ce qu'une élite perdue coûte, un style par club
 check_neuf              aucun module js/run* ne s'appuie sur un nom de « Ce qui part » des devis V28, V30 et V34, aucune ligue en coulisse, le cœur sans DOM ni stockage

@@ -27,8 +27,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # LE TRI, et LA VERSION D'UNE PR DÉPASSE CELLE DE MAIN (21 déc. 2026, une faille trouvée par l'intégrateur) : une PR verte au
-  # numéro périmé se fusionnait seule, et les téléphones ne voyaient pas la mise à jour. Sur une PR seulement. Rouge, rien
+  # LE TRI, et UNE PR NE TOUCHE PAS AU NUMÉRO DE VERSION (JP, 25 déc. 2026) : `fusionner` le pose, sinon deux PR ouvertes se le
+  # disputent et la deuxième refait ses tests. Sur une PR seulement. Rouge, rien
   # d'autre ne tourne. `version_jugee` dit que ce juge a tourné et passé ; `fusionner` l'exige.
   terrain:
     runs-on: ubuntu-latest
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: La version de la PR dépasse celle de main
+      - name: La PR ne touche pas au numéro de version
         id: version
         if: github.event_name == 'pull_request'
         run: |
@@ -293,3 +293,30 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$SHA"
+      # LE NUMÉRO DE VERSION SE POSE ICI, une fois la PR dans main (scripts/poser_version.mjs) : un commit « Version X.Y.0 ».
+      # Une autre fusion a poussé entre-temps : on repart du bout de main, le numéro monte encore. Rouge ici, la PR est
+      # fusionnée quand même ; la prochaine fusion posera le numéro.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Poser le numéro de version
+        env:
+          TITRE: ${{ github.event.pull_request.title }}
+          PR: ${{ github.event.pull_request.number }}
+          MAIN: ${{ github.base_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for essai in 1 2 3 4 5; do
+            git fetch --quiet origin "$MAIN"
+            git reset --quiet --hard FETCH_HEAD
+            VERSION=$(node scripts/poser_version.mjs)
+            git commit --quiet -m "Version $VERSION : $TITRE (#$PR)" -- sw.js js/version.js
+            if git push --quiet origin "HEAD:$MAIN"; then echo "Version $VERSION posée"; exit 0; fi
+            sleep $((essai * 3))
+          done
+          echo "::error::Le numéro de version ne s'est pas posé après cinq essais"
+          exit 1
