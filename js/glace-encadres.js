@@ -4,7 +4,8 @@
  * télé, avec animation* ; docs/decisions.md).
  *
  *   La LIGNE, en jeu : un nom, un gros chiffre, au tableau, à la place des tirs. Elle ne reçoit aucun toucher et ne prend pas de glace.
- *   LE PLATEAU, à un arrêt : tout l'écran. La vedette du match, les deux clubs, un trio, les gardiens ; le match attend dessous.
+ *   LE PLATEAU, à un arrêt : une bande au bas, par-dessus la glace (JP, 25 déc. 2026 : *des visuels plus simples, qu'on voit la glace en
+ *   dessous*). Une seule chose à la fois : la vedette, une stat des deux clubs, un trio, un gardien ; le match attend.
  *
  * Tout ce qui se dit, le moteur le compte déjà ; ici, aucun dé. Les fonctions pures (le rythme, ce qui se dit, la place) se
  * rejouent en Node (`check_encadres`) ; js/sur-glace.js donne les faits et tient l'horloge du plateau.
@@ -14,10 +15,10 @@ import { esc } from './util.js';
 
 /* Le rythme, en secondes de jeu : `ecart` entre deux lignes, `max` par `tranche`, `ligne` ce qu'elle dure ; `feu`, `rappel` : le jeu écoulé depuis le but. */
 export const RYTHME = { ecart: 10, tranche: 120, max: 4, ligne: 3, feu: [20, 60], rappel: 40, frais: 5 };
-/* Ce que dure un écran, balayages compris, en secondes : un plateau (3,9 jusqu'au 24 déc. 2026 ; JP : *un peu plus longtemps*) ; à l'entracte, le bilan puis l'analyse. */
-export const DUREES = { plateau: 6, bilan: 5.5, analyse: 9.5 };
+/* Ce que dure un plateau, en secondes (3,9 jusqu'au 24 déc. 2026 ; JP : *un peu plus longtemps*). */
+export const DUREE_PLATEAU = 6;
 /* À partir de combien une statistique se dit. */
-const ASSEZ = { zone: 15, gardiens: 8, echecs: 3, lances: 3, arrets: 5 };
+const ASSEZ = { zone: 15, echecs: 3, lances: 3, arrets: 5 };
 const CLUBS = ['A', 'B'];
 
 export const nouvelleFile = () => ({ jeu: 0, fin: -RYTHME.ecart, tranche: '', vus: 0, genre: '', dits: new Set(), plateaux: {}, scene: '', actif: null, trios: null });
@@ -54,36 +55,32 @@ function lignesADire(F, f) {
 const vaut = p => 5 * p.stats.buts + 3 * p.stats.aides + p.stats.tirs + 0.7 * p.stats.echecs;
 const meilleur = l => l.reduce((m, p) => (!m || vaut(p) > vaut(m) ? p : m), null);
 export const vedetteDe = (f, eq = null) => meilleur(f.etat.patineurs.filter(p => (eq ? p.equipe === eq : p.stats.buts + p.stats.aides >= 1 || p.stats.tirs >= ASSEZ.lances)));
+const ecart = ([, a, b]) => Math.abs(a - b) / (a + b);
 function plateauxPossibles(f) {
-  const M = f.etat.match, S = f.suivi, l = [], face = CLUBS.map(eq => vedetteDe(f, eq).id);
-  const deux = (genre, cle, titre, rangs, ids = face) => { if (rangs.some(([, a, b]) => a || b)) l.push({ genre, cle: `${genre}:${cle}`, titre, rangs, ids }); };   // tout à zéro ne dit rien
-  if (f.etat.arret && f.etat.arret.genre === 'punition' && S && M.penalites.filter(p => p.avantage !== 0).length % 2) deux('an', `${S.an.A.occ}-${S.an.B.occ}`, 'Avantage numérique', [['Buts', S.an.A.buts, S.an.B.buts], ['Occasions', S.an.A.occ, S.an.B.occ]]);
+  const M = f.etat.match, S = f.suivi, l = [];
+  /* Une bande par stat, la plus parlante d'abord : l'écart entre les deux clubs, sur leur total ; tout à zéro ne dit rien. */
+  const deux = (genre, rangs) => { for (const [mot, a, b, u] of rangs.filter(([, a, b]) => a || b).sort((x, y) => ecart(y) - ecart(x))) l.push({ genre, cle: `${genre}:${mot}:${a}-${b}`, mot, a, b, u }); };
+  if (f.etat.arret && f.etat.arret.genre === 'punition' && S && M.penalites.filter(p => p.avantage !== 0).length % 2) deux('an', [['Avantages numériques', S.an.A.occ, S.an.B.occ]]);
   // LA VEDETTE : le meilleur patineur du match jusqu'ici, un point ou trois tirs au moins
   const v = vedetteDe(f);
-  if (v) l.push({ genre: 'vedette', cle: `vedette:${v.id}:${v.stats.buts}-${v.stats.aides}`, eq: v.equipe, ids: [v.id], titre: f.nom(v.id), chiffres: [['But', v.stats.buts], ['Passe', v.stats.aides], ['Tir', v.stats.tirs], ['Mise en échec', v.stats.echecs]] });
+  if (v) l.push({ genre: 'vedette', cle: `vedette:${v.id}:${v.stats.buts}-${v.stats.aides}`, eq: v.equipe, ids: [v.id], chiffres: [['But', v.stats.buts], ['Passe', v.stats.aides], ['Tir', v.stats.tirs], ['Mise en échec', v.stats.echecs]] });
   // LES DEUX CLUBS : ce qui se dit à défaut du reste, donc à chaque arrêt
   const echecs = eq => f.etat.patineurs.reduce((n, p) => n + (p.equipe === eq ? p.stats.echecs : 0), 0), Z = (S && S.zone) || { A: 0, B: 0 }, part = Math.round(100 * Z.A / (Z.A + Z.B || 1));
-  const rangs = [['Tirs', M.tirs.A, M.tirs.B], ['Mises en échec', echecs('A'), echecs('B')], ...(Z.A + Z.B >= ASSEZ.zone ? [['Temps en zone', part, 100 - part, '%']] : []), ['Mises en jeu', M.mej.A, M.mej.B]];
-  deux('clubs', rangs.map(q => q.slice(1, 3)).join(';'), 'Ce match', rangs);
+  deux('clubs', [['Tirs', M.tirs.A, M.tirs.B], ['Mises en échec', echecs('A'), echecs('B')], ...(Z.A + Z.B >= ASSEZ.zone ? [['Temps en zone', part, 100 - part, '\u00a0%']] : []), ['Mises en jeu', M.mej.A, M.mej.B]]);
   for (const eq of CLUBS) {
     const k = f.trio(eq), E = f.etat.equipes[eq], ids = k != null && k !== E.enPoste.F ? E.lignes.F[k] : [];
-    if (ids.length === 3) l.push({ genre: 'trio', cle: `trio:${eq}:${k}`, eq, k, ids, titre: `Trio de ${f.nom(centreDe(f, ids))}` });
+    if (ids.length === 3) l.push({ genre: 'trio', cle: `trio:${eq}:${k}`, eq, k, ids });
   }
-  const G = eq => f.etat.gardiens.find(g => g.equipe === eq), sur = eq => { const n = G(eq).arrets + (G(eq).contre || 0); return n ? Math.round(100 * G(eq).arrets / n) : 0; };
-  if (M.tirs.A + M.tirs.B >= ASSEZ.gardiens) deux('gardiens', M.tirs.A + M.tirs.B, 'Les gardiens', [['Arrêts', G('A').arrets, G('B').arrets], ['Tirs arrêtés', sur('A'), sur('B'), '%'], ['Buts accordés', G('A').contre || 0, G('B').contre || 0]], ['G:A', 'G:B']);
+  // LE GARDIEN qui en arrête la plus grande part
+  const garde = g => g.arrets / (g.arrets + (g.contre || 0) || 1), g = f.etat.gardiens.reduce((m, x) => (garde(x) > garde(m) ? x : m));
+  if (g.arrets >= ASSEZ.arrets) l.push({ genre: 'gardiens', cle: `gardiens:${g.equipe}:${g.arrets}`, eq: g.equipe, ids: [`G:${g.equipe}`], chiffres: [['Arrêt', g.arrets], ['But contre', g.contre || 0]] });
   return l;
 }
-/* L'ENTRACTE (JP, 24 déc. 2026) : le bilan de la période `n`, les deux clubs face à face, puis l'analyse (`lignes`, js/glace-analyse.js) avec la vedette. */
-export function ecransDeLEntracte(f, { titre, periode, tirs, lignes }) {
-  const M = f.etat.match, d = M.pointage.A - M.pointage.B, v = vedetteDe(f) || vedetteDe(f, d < 0 ? 'B' : 'A');
-  return [{ genre: 'bilan', cle: `bilan:${titre}`, titre, ids: CLUBS.map(eq => vedetteDe(f, eq).id), gestes: d ? CLUBS.map(eq => ((eq === 'A') === d > 0 ? 'fete' : 'decu')) : null, rangs: [...(periode > 1 ? [['Tirs, cette période', tirs('A'), tirs('B')], ['Tirs, ce match', M.tirs.A, M.tirs.B]] : [['Tirs', M.tirs.A, M.tirs.B], ['Mises en jeu', M.mej.A, M.mej.B]]), ['Mises en échec', M.echecs.A, M.echecs.B]] },
-    { genre: 'analyse', cle: `analyse:${titre}`, titre: 'L\'analyse', eq: v.equipe, ids: [v.id], lignes }];
-}
-/* Le plateau de cet arrêt, ou null : jamais redit, jamais le même genre deux fois de suite s'il y a autre chose ; le genre le moins vu d'abord. */
+/* Le plateau de cet arrêt, ou null : jamais redit, jamais le même genre deux fois de suite s'il y a autre chose ; le genre le moins vu d'abord, puis la stat la moins vue. */
 export function plateauDeLArret(F, f) {
-  const l = plateauxPossibles(f).filter(c => !F.dits.has(c.cle)), n = c => (F.plateaux[c.genre] || 0) + (c.genre === F.scene ? 100 : 0);
+  const l = plateauxPossibles(f).filter(c => !F.dits.has(c.cle)), n = c => (F.plateaux[c.genre] || 0) + (c.genre === F.scene ? 100 : 0) + 0.01 * (F.plateaux[c.mot] || 0);
   const q = l.reduce((m, c) => (!m || n(c) < n(m) ? c : m), null);
-  if (q) { F.dits.add(q.cle); F.scene = q.genre; F.plateaux[q.genre] = (F.plateaux[q.genre] || 0) + 1; }
+  if (q) { F.dits.add(q.cle); F.scene = q.genre; for (const k of [q.genre, q.mot]) F.plateaux[k] = (F.plateaux[k] || 0) + 1; }
   return q;
 }
 const patineur = (f, id) => f.etat.patineurs.find(s => s.id === id);
@@ -140,28 +137,24 @@ export const ligne = (q, d) => `${ecu(d, q.eq)}<span class="sg-enc-dit"><b>${esc
 
 /* ---------- le plateau ---------- */
 /*
- * TOUT L'ÉCRAN, comme quand la télé quitte la glace (JP, 24 déc. 2026 : *mettre les joueurs dans les animations* ; *plus belles, modernes,
- * très comme à la télé*) : le fond aux couleurs du club, des lames de lumière qui glissent, l'écusson géant ; les joueurs du match qui
- * arrivent en patinant (`data-heros`, js/glace-heros.js) ; puis ce qui se dit, un morceau après l'autre (`--i`, le rang d'entrée ; les
- * mouvements sont dans style.css) et ses chiffres qui montent (`data-n`). `d` : { bg, ink, ecusson, points(eq), quand, visage(id), cote(id),
- * nom(id), stats(id), gaucher(id) }. `[data-photo]` : où js/glace-tele.js pose la photo d'action.
+ * LA BANDE DE LA TÉLÉ, la même au but, à la reprise et à un arrêt (JP, 25 déc. 2026 : *face du joueur, nom, plus clean* ; docs/decisions.md) :
+ * la photo, un mot en petit, le nom en gros sur la couleur du club, une ligne dessous. `face` et `dit` sont déjà en HTML. Rien d'autre.
  */
-export const fondDeClub = (bg, ecusson, c = '') => `<i class="sg-pl-fond ${c}" style="--eq:${bg}">${ecusson ? `<img src="${esc(ecusson)}" alt="">` : ''}<u></u><u></u><u></u></i>`;
-const heros = (id, eq, geste, rang, miroir) => `<canvas class="sg-pl-heros" data-heros data-eq="${eq}" data-geste="${geste}" data-rang="${rang}"${miroir ? ' data-miroir' : ''}${id.startsWith('G:') ? ' data-gardien' : ''}></canvas>`;
-const chiffre = (n, u = '') => (typeof n === 'number' ? `<span data-n="${n}">${n}</span>${u}` : `${esc(n)}${u}`);
-const pluriel = (m, n) => (n > 1 ? m.replace(/^(\S+)/, '$1s') : m);
+const face = html => (html ? `<span class="sg-photo">${html}</span>` : '');
+export const bande = ({ bg, ink, visage = '', petit = '', gros, dit }) => `<div class="sg-bande" style="--eq:${bg};--eq-ink:${ink}">${face(visage)}<div><h3>${petit ? `<small>${esc(petit)}</small>` : ''}${esc(gros)}</h3>${dit ? `<p>${dit}</p>` : ''}</div></div>`;
+/* « Wayne Gretzky » : le prénom en petit, le reste en gros. */
+export const parNom = nom => { const [petit, ...gros] = nom.split(' '); return gros.length ? { petit, gros: gros.join(' ') } : { gros: petit }; };
+const mots = (m, n) => `${n} ${n > 1 ? m.replace(/^(\S+)/, '$1s') : m}`.toLowerCase();
+/* `d` : { bg(eq), ink(eq), ecusson(eq), nom(id) : au complet, visage(id) : en HTML }. */
 export function plateau(q, d) {
-  const fond = (eq, c) => fondDeClub(d.bg(eq), d.ecusson(eq), c), tete = `<h3><span>${esc(d.quand)}</span><b><i>${esc(q.titre)}</i></b></h3>`, une = c => `<div class="sg-pl ${c}" style="--eq:${d.bg(q.eq)};--eq-ink:${d.ink(q.eq)}">${fond(q.eq)}`;
-  const photo = id => `<span class="sg-pl-photo" data-photo="${esc(id)}">${d.visage(id)}</span>`, but = id => (d.buts(id) ? 'fete' : 'repos');
-  if (q.genre === 'vedette') return `${une('vedette')}${photo(q.ids[0])}<div class="sg-pl-scene">${heros(q.ids[0], q.eq, but(q.ids[0]), 0, d.gaucher(q.ids[0]))}</div>${tete}
-    <div class="sg-pl-tuiles">${q.chiffres.map(([m, n], i) => `<span style="--i:${i}"><b>${chiffre(n)}</b><i>${esc(pluriel(m, n))}</i></span>`).join('')}</div></div>`;
-  if (q.genre === 'trio') return `${une('trio')}${tete}<div class="sg-pl-scene">${[1, 0, 2].map((i, k) => heros(q.ids[i], q.eq, 'repos', k, d.gaucher(q.ids[i]))).join('')}</div>
-    <div class="sg-pl-trio">${q.ids.map((id, i) => `<span style="--i:${i}">${photo(id)}<span><b>${esc(d.nom(id))}</b><i>${esc(d.stats(id))}</i></span><em>${chiffre(d.cote(id))}<i>Jeu</i></em></span>`).join('')}</div></div>`;
-  if (q.genre === 'analyse') return `${une('analyse')}${tete}<div class="sg-pl-scene">${heros(q.ids[0], q.eq, but(q.ids[0]), 0, d.gaucher(q.ids[0]))}<span class="sg-pl-nom">${esc(d.nom(q.ids[0]))}</span></div>
-    <div class="sg-pl-lignes">${q.lignes.map((l, i) => `<p style="--i:${i};--eq:${l.eq ? d.bg(l.eq) : 'var(--fond-3)'};--eq-ink:${l.eq ? d.ink(l.eq) : 'var(--blanc)'}"><b>${esc(l.gros)}</b><span>${esc(l.dit).replace(/ ([:;!?])/g, '\u00a0$1')}</span></p>`).join('')}</div></div>`;
-  return `<div class="sg-pl deux${q.ids ? '' : ' seul'}" style="--eq:var(--noir);--a:${d.bg('A')};--b:${d.bg('B')}">${fond('A', 'a')}${fond('B', 'b')}
-    ${q.ids ? `<div class="sg-pl-scene">${q.ids.map((id, k) => `<span>${heros(id, CLUBS[k], q.gestes ? q.gestes[k] : q.genre === 'gardiens' ? 'arret' : 'repos', k * (q.genre === 'gardiens' ? 5 : 1), k === 1)}<em class="sg-pl-nom">${esc(d.nom(id))}</em></span>`).join('')}</div>` : ''}
-    <p class="sg-pl-score">${CLUBS.map(eq => `<span style="--eq-ink:${d.ink(eq)}">${ecu(d, eq)}<b${d.points(eq) > 9 ? ' class="dix"' : ''}>${d.points(eq)}</b></span>`).join('')}</p>${tete}${rangees(q.rangs)}${q.apres || ''}</div>`;
+  if (q.mot) { const n = eq => `<b style="--eq:${d.bg(eq)};--eq-ink:${d.ink(eq)}">${q[eq.toLowerCase()]}${q.u || ''}</b>`; return `<div class="sg-stat-tele">${ecu(d, 'A')}${n('A')}<span>${esc(q.mot)}</span>${n('B')}${ecu(d, 'B')}</div>`; }
+  const club = { bg: d.bg(q.eq), ink: d.ink(q.eq) };
+  if (q.genre === 'trio') return `<div class="sg-trio-tele" style="--eq:${club.bg};--eq-ink:${club.ink}">${q.ids.map(id => `<span>${face(d.visage(id))}<b>${esc(parNom(d.nom(id)).gros)}</b></span>`).join('')}</div>`;
+  return bande({ ...club, visage: d.visage(q.ids[0]), ...parNom(d.nom(q.ids[0])), dit: q.chiffres.filter(([, n]) => n).slice(0, 3).map(([m, n]) => mots(m, n)).join(' · ') });
 }
-const nombre = v => (typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')) || 0);   // « 100,0 % » bat « 57,1 % »
-const rangees = l => `<div class="sg-pl-rangs">${l.map(([m, a, b, u = ''], i) => `<div${typeof a === 'number' ? '' : ' class="mots"'} style="--i:${i}"><b${nombre(a) > nombre(b) ? ' class="mieux"' : ''}>${chiffre(a, u)}</b><span>${esc(m)}</span><b${nombre(b) > nombre(a) ? ' class="mieux"' : ''}>${chiffre(b, u)}</b>${typeof a === 'number' && typeof b === 'number' ? `<i class="sg-pl-barre">${[a, b].map((n, k) => `<i style="--eq:var(--${k ? 'b' : 'a'});--part:${a + b ? n / (a + b) : 0}"></i>`).join('')}</i>` : ''}</div>`).join('')}</div>`;
+/* L'ENTRACTE (JP, 24 déc. 2026 : *animation entre les périodes avec courte analyse du match*) : ses phrases (js/glace-analyse.js), toutes les
+   stats si on les demande, le bouton de la suite. */
+export const entracte = ({ titre, lignes, stats, suite }) => `<div class="sg-mitemps"><h3>${esc(titre)}</h3>
+  ${lignes.map((l, i) => `<p style="--i:${i}"><b>${esc(l.gros)}</b><span>${esc(l.dit).replace(/ ([:;!?])/g, '\u00a0$1')}</span></p>`).join('')}
+  <details><summary>Toutes les stats</summary><table>${stats}</table></details>
+  <button type="button" class="btn go" data-rideau>▶ ${esc(suite)}</button></div>`;

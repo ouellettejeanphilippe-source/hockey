@@ -7,24 +7,20 @@
  *                 10 s de jeu entre deux, quatre par tranche de 2 min, jamais le même genre de suite ; à l'arrêt, un plateau
  *                 chaque fois, de plusieurs genres, jamais redit ni le même genre deux fois de suite s'il y a autre chose ;
  *   la vérité     le trio annoncé à l'arrêt est celui qui saute sur la glace ; chaque chiffre est celui du moteur ;
- *   l'entracte    (JP, 24 déc. 2026) l'analyse dit vrai, en deux ou trois phrases, accordée au nom du club ; le bilan puis l'analyse ;
- *   les joueurs   chaque image qu'un geste demande est dans les planches de la télé ; ils arrivent en patinant ;
+ *   l'entracte    (JP, 24 déc. 2026) l'analyse dit vrai, en deux ou trois phrases, accordée au nom du club ;
  *   la place      la ligne, dans le tableau debout, à côté couché.
  *
- * Ce qui se voit (le plateau en plein écran, le texte lisible) est à `essai_glace_encadres.mjs`.
+ * Ce qui se voit (la bande par-dessus la glace, le texte lisible) est à `essai_glace_encadres.mjs`.
  *
  *   node scripts/check_encadres.mjs      (dix secondes ; dans tout.mjs)
  */
 import { exiger, informer, verdict } from './verdict.mjs';
 import { analyser, sujet, pctArrets } from '../js/glace-analyse.js';
-import { imageDuHeros, imagesDuHeros, ENTREE } from '../js/glace-heros.js';
-import { lirePlanches } from '../js/glace-lisse.js';
-import { readFileSync } from 'node:fs';
 import { shard } from './lib/shards.mjs';
 import { clubDeGlace } from './lib/clubs_glace.mjs';
 import { nouveauMatch, avancer, figer, surGlace, enEchappee, penalisesDe, trioALaRemise } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { RYTHME, nouvelleFile, compterLaZone, choisir, montrer, placeDe, plateauDeLArret, plateau, ligne, ecransDeLEntracte, vedetteDe, DUREES } from '../js/glace-encadres.js';
+import { RYTHME, nouvelleFile, compterLaZone, choisir, montrer, placeDe, plateauDeLArret, plateau, ligne, entracte, parNom, DUREE_PLATEAU } from '../js/glace-encadres.js';
 
 const DT = 1 / 60;
 const club = (saison, tag) => { const e = shard(saison); return clubDeGlace(tag, e.byTeam[tag], e.players); };
@@ -34,14 +30,14 @@ const match = g => nouveauMatch({ graine: `encadres-${g}`, A, B, periode: 120, h
 const vus = [], plateaux = [], fautes = { rythme: [], verite: [], ailleurs: [] };
 /* Les chiffres d'un plateau, recomptés sur le moteur. */
 function verifier(q, e, suivi) {
-  const M = e.match, R = q.rangs && Object.fromEntries(q.rangs.map(([m, a, b]) => [m, [a, b]])), dit = (m, a, b) => { if (R[m] && R[m].join() !== [a, b].join()) fautes.verite.push(`${q.cle} : ${m} ${R[m]} au lieu de ${a},${b}`); };
+  const M = e.match, G = eq => e.gardiens.find(x => x.equipe === eq), dit = (mot, a, b) => { if (q.mot === mot && (q.a !== a || q.b !== b)) fautes.verite.push(`${q.cle} au lieu de ${a}-${b}`); };
   if (q.genre === 'clubs') {
     const h = eq => e.patineurs.filter(p => p.equipe === eq).reduce((n, p) => n + p.stats.echecs, 0);
     dit('Tirs', M.tirs.A, M.tirs.B); dit('Mises en jeu', M.mej.A, M.mej.B); dit('Mises en échec', h('A'), h('B'));
-    if (R['Temps en zone'] && R['Temps en zone'][0] + R['Temps en zone'][1] !== 100) fautes.verite.push(`temps en zone ${R['Temps en zone']}`);
+    if (q.mot === 'Temps en zone' && q.a + q.b !== 100) fautes.verite.push(q.cle);
   }
-  if (q.genre === 'gardiens') { const G = eq => e.gardiens.find(x => x.equipe === eq); dit('Arrêts', G('A').arrets, G('B').arrets); dit('Buts accordés', G('A').contre || 0, G('B').contre || 0); }
-  if (q.genre === 'an') dit('Occasions', suivi.an.A.occ, suivi.an.B.occ);
+  if (q.genre === 'gardiens' && q.chiffres.map(c => c[1]).join() !== [G(q.eq).arrets, G(q.eq).contre || 0].join()) fautes.verite.push(q.cle);
+  dit('Avantages numériques', suivi.an.A.occ, suivi.an.B.occ);
   if (q.genre === 'vedette') { const s = e.patineurs.find(p => p.id === q.ids[0]).stats, pts = p => p.stats.buts + p.stats.aides; if (q.chiffres.map(c => c[1]).join() !== [s.buts, s.aides, s.tirs, s.echecs].join()) fautes.verite.push(`${q.cle} : ${q.chiffres.map(c => c[1])}`); if (!(s.buts + s.aides) && e.patineurs.some(p => pts(p) > 0 && p.stats.buts > 0)) fautes.verite.push(`${q.cle} sans point, un autre a compté`); }
 }
 let pareils = 0, suite = 0, trios = 0, arrets = 0, muets = 0;
@@ -107,7 +103,7 @@ exiger('en jeu, des lignes de trois genres au moins', new Set(vus.map(x => x.gen
 exiger('à chaque arrêt, un plateau', arrets > 20 && muets <= 0.05 * arrets, `${arrets - muets} sur ${arrets}`);
 exiger('des plateaux de quatre genres au moins, rarement le même deux fois de suite', ['vedette', 'clubs', 'trio', 'gardiens'].every(x => genres.has(x)) && suite <= 0.15 * arrets, `${suite} de suite sur ${arrets}`);
 exiger('en jeu, une ligne à la fois, 10 s entre deux, quatre en 2 min ; jamais le même genre de suite ; rien de redit', !fautes.rythme.length, fautes.rythme.slice(0, 3).join(' ; '));
-exiger('une ligne dure 3 s ; un plateau, de 5 à 7 (JP, 24 déc. 2026 : *un peu plus longtemps*)', vus.every(x => x.duree === 3) && DUREES.plateau >= 5 && DUREES.plateau <= 7);
+exiger('une ligne dure 3 s ; un plateau, de 5 à 7 (JP, 24 déc. 2026 : *un peu plus longtemps*)', vus.every(x => x.duree === 3) && DUREE_PLATEAU >= 5 && DUREE_PLATEAU <= 7);
 exiger('rien pendant une échappée, une bagarre, les tirs de barrage', !fautes.ailleurs.length, fautes.ailleurs.slice(0, 3).join(' ; '));
 exiger('le trio annoncé est celui qui saute sur la glace', trios > 0 && !fautes.verite.some(x => /promis/.test(x)), `${trios} annoncés ; ${fautes.verite.filter(x => /promis/.test(x)).slice(0, 2).join(' ; ')}`);
 exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.test(x)), fautes.verite.slice(0, 3).join(' ; '));
@@ -142,30 +138,21 @@ exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.
   exiger('… qui domine les tirs, et si ça paie', /Les Oilers dominent les tirs, mais GB tient bon : 9 arrêts/.test(T.dit) && T.gros === '14 – 5' && /le pointage suit/.test(T2.dit));
   const plus = f => dire(f)[2]?.genre;
   exiger('… et ce qui pèse le plus', plus({ an: { ...zero, A: { occ: 2, buts: 1 } } }) === 'an' && plus({ zone: { A: 80, B: 20 } }) === 'zone' && plus({ echecs: { A: 14, B: 3 } }) === 'echecs' && plus({ vedette: { nom: 'V', eq: 'A', buts: 2, aides: 1, tirs: 5 } }) === 'vedette' && plus({}) === undefined);
-  const e = match('entracte'), f = { etat: e, suivi: null, nom: id => id, trio: () => null }, E = ecransDeLEntracte(f, { titre: 'x', periode: 1, tirs: () => 3, lignes: dire({}) });
-  exiger('le bilan, puis l\'analyse, chacun avec ses joueurs, même sans vedette', E.map(q => q.genre).join() === 'bilan,analyse' && E[0].ids.length === 2 && E[1].ids[0] === vedetteDe(f, 'A').id && DUREES.bilan + DUREES.analyse <= 16);
 }
 
 {
   // vu dans la vidéo du 25 déc. 2026 : neuf tirs, trois buts, « 25 % d'arrêts » : les arrêts du partant sorti manquaient
   const m = { gardiens: [{ equipe: 'A', arrets: 1 }, { equipe: 'B', arrets: 9 }], equipes: { A: { auxiliaire: { arrets: 5 } }, B: {} }, match: { journal: [{ equipe: 'B' }, { equipe: 'B' }, { equipe: 'B' }, { equipe: 'A' }, { equipe: 'A', fusillade: true }] } };
   exiger('le % d\'arrêts d\'un club compte le gardien sorti et celui qui l\'a relevé', pctArrets(m, 'A') === '66,7 %' && pctArrets(m, 'B') === '90,0 %', `${pctArrets(m, 'A')} ; ${pctArrets(m, 'B')}`);
-  const d = { bg: () => '#000', ink: () => '#fff', ecusson: () => '', points: () => 0, quand: '', nom: () => '', gaucher: () => false, buts: () => 0 }, h = plateau({ genre: 'entracte', titre: '', rangs: [['% d\'arrêts', '100,0 %', '57,1 %']] }, d);
-  exiger('100 % se marque mieux que 57,1 %', /class="mieux">100,0 %/.test(h) && !/class="mieux">57/.test(h));
-}
-
-/* ---------- les joueurs ---------- */
-{
-  const I = await lirePlanches(new Response(readFileSync(new URL('../data/glace-heros.bin', import.meta.url)))), manque = [];
-  for (const geste of ['repos', 'fete', 'decu', 'garde', 'arret']) for (const gardien of [false, true]) { const h = { geste, gardien, rang: 1 }, l = new Set(imagesDuHeros(h)); for (let t = 0; t < 12; t += 0.05) { const n = imageDuHeros(h, t); if (!I.has(n) || !l.has(n)) manque.push(n); } }
-  exiger('chaque image d\'un joueur est dans les planches de la télé, et préparée d\'avance', !manque.length, [...new Set(manque)].join(' '));
-  exiger('il patine en arrivant, puis fait son geste ; sans mouvement, une seule image', /^foulee/.test(imageDuHeros({ geste: 'fete' }, ENTREE.patine / 2)) && /^fete/.test(imageDuHeros({ geste: 'fete' }, ENTREE.patine + 0.3)) && imageDuHeros({ geste: 'repos' }, 0.2, true) === imageDuHeros({ geste: 'repos' }, 5, true));
 }
 
 /* ---------- la place de la ligne ---------- */
 const tableau = { x0: 60, y0: 8, x1: 220, y1: 108 };
 for (const [w, h] of [[390, 844], [320, 568]]) { const P = placeDe({ w, h, tableau }); exiger(`${w} × ${h} : la ligne, dans le tableau`, P.dedans && P.x === tableau.x0 && P.max === 160 && P.y + P.h === tableau.y1 && P.y > tableau.y0, JSON.stringify(P)); }
 { const P = placeDe({ w: 844, h: 390, tableau }); exiger('couché, à droite du tableau', !P.dedans && P.x > tableau.x1 && P.y === tableau.y0 && P.x + P.max <= 844); }
-const piege = '<img src=x>', d = { bg: () => 'red', ink: () => 'white', ecusson: () => '', points: () => 1, quand: piege, visage: () => '', cote: () => 80, nom: () => piege, stats: () => piege, buts: () => 1, gaucher: () => false };
-exiger('un nom ne s\'écrit jamais en HTML', ![ligne({ eq: 'A', titre: piege, dit: piege }, d), plateau({ genre: 'trio', eq: 'A', ids: ['a', 'b', 'c'], titre: piege }, d), plateau({ genre: 'vedette', eq: 'A', ids: ['a'], titre: piege, chiffres: [['But', 1]] }, d), plateau({ genre: 'clubs', titre: piege, rangs: [['Tirs', 1, 0]], ids: ['a', 'b'] }, d)].some(x => x.includes(piege)));
+const piege = '<img src=x>', d = { bg: () => 'red', ink: () => 'white', ecusson: () => '', nom: () => `A ${piege}`, visage: () => '' };
+exiger('un nom ne s\'écrit jamais en HTML', ![ligne({ eq: 'A', titre: piege, dit: piege }, d), plateau({ genre: 'trio', eq: 'A', ids: ['a', 'b', 'c'] }, d), plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 1]] }, d), plateau({ genre: 'clubs', mot: piege, a: 1, b: 0 }, d),
+  entracte({ titre: piege, lignes: [{ gros: piege, dit: piege }], stats: '', suite: piege })].some(x => x.includes(piege)));
+exiger('le prénom en petit, le nom en gros, composé ou non', (P => P[0].petit === 'Wayne' && P[0].gros === 'Gretzky' && P[1].gros === 'van Riemsdyk' && P[2].gros === 'Moog' && !P[2].petit)(['Wayne Gretzky', 'James van Riemsdyk', 'Moog'].map(parNom)));
+exiger('la bande d\'un joueur : ses chiffres non nuls, trois au plus, accordés', /<p>2 buts · 1 passe · 5 tirs<\/p>/.test(plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 2], ['Passe', 1], ['Tir', 5], ['Mise en échec', 3]] }, d)) && /<p>1 mise en échec<\/p>/.test(plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 0], ['Mise en échec', 1]] }, d)));
 verdict('Les encadrés de la télé (Sur glace)');

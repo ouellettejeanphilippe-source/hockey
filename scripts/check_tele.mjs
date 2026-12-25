@@ -6,7 +6,7 @@
  *
  *   node scripts/check_tele.mjs      (instantané ; dans tout.mjs)
  */
-import { DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, ecranDuBut, CASQUETTES, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandesDeReprise, PRESENTATION, presentation } from '../js/glace-tele.js';
+import { DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTES, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, souffle, PRESENTATION, presentation } from '../js/glace-tele.js';
 import { horsGlace } from '../js/glace-foule.js';
 import { MATCH, CELEBRATION, LIGNE_BUT } from '../js/physique.js';
 import { exiger, verdict } from './verdict.mjs';
@@ -39,21 +39,22 @@ exiger('le total du marqueur compte ses buts, jamais ceux des tirs de barrage', 
 exiger('un but sans marqueur connu n\'a pas de total', totalDuMarqueur(J, 3) === 0);
 exiger('le tour du chapeau : au troisième but d\'un local, une fois', J.map((_, i) => tourDuChapeau(J, i, 'B')).join() === J.map((_, i) => i === 7).join());
 
-/* ---------- l'écran du but ---------- */
-const club = (tag, points) => ({ tag, points, ecusson: '' });
-const E = plus => ecranDuBut({ tag: 'MTL', bg: 'red', ink: 'white', stripe: 'blue', ecusson: '', quand: '2e · 4:12', pile: [club('SJS', 1), club('MTL', 2)], total: 1, marqueur: 'Lafleur', passes: [], ...plus });
-exiger('la bande du but : le nom, le deuxième but nommé, l\'heure du premier', (b => /But !/.test(b(1)) && /Lafleur/.test(b(1)) && /2e · 4:12/.test(b(1)) && /Son 2e but/.test(b(2)))(total => bandeDuBut({ tag: 'MTL', bg: 'red', ink: 'white', stripe: 'blue', ecusson: '', quand: '2e · 4:12', total, marqueur: 'Lafleur' })));
-exiger('un but : « 1 but ce match », « Sans aide »', E().includes('>1</b> <span>but ce match') && E().includes('Sans aide'));
-exiger('deux buts, deux passeurs, au pluriel', /buts ce match/.test(E({ total: 2 })) && /Passes : Shutt Jacques Lemaire</.test(E({ passes: ['Shutt', 'Jacques Lemaire'] }).replace(/<\/?(b|span)>/g, '')));
-exiger('sans marqueur connu : ni total, ni « Sans aide »', !/ce match|Sans aide/.test(E({ total: 0, marqueur: null })));
-exiger('un nom ne s\'écrit jamais en HTML', !E({ passes: ['<img>'] }).includes('<img>'));
+/* ---------- les bandes du but ---------- */
+const deBut = f => plus => f({ bg: 'red', ink: 'white', visage: '', club: 'Canadiens de Montréal', quand: '2e · 4:12', total: 1, marqueur: 'Lafleur', passes: [], ...plus }), E = deBut(bandeDesPasses), B = deBut(bandeDuBut);
+exiger('au but : le marqueur, son combientième', /Lafleur/.test(B()) && /Son 1er but du match/.test(B()) && /Son 2e but/.test(B({ total: 2 })));
+exiger('après la reprise : ses passeurs, ou « Sans aide »', E().includes('Sans aide') && /Passe : Shutt</.test(E({ passes: ['Shutt'] }).replace(/<\/?span>/g, '')));
+exiger('deux passeurs, au pluriel', /Passes : Shutt, Jacques Lemaire</.test(E({ passes: ['Shutt', 'Jacques Lemaire'] }).replace(/<\/?span>/g, '')));
+exiger('sans marqueur connu : le club, l\'heure, ni compte, ni « Sans aide »', [E, B].every(f => (h => /Canadiens de Montréal/.test(h) && /2e · 4:12/.test(h) && !/Son |Sans aide/.test(h))(f({ total: 0, marqueur: null }))));
+exiger('un nom ne s\'écrit jamais en HTML', !E({ passes: ['<img>'] }).includes('<img>') && !B({ marqueur: '<img>' }).includes('<img>'));
 
 /* ---------- la reprise habillée, la présentation ---------- */
 const zs = Array.from({ length: 401 }, (_, i) => approche(i / 400));
 exiger('la reprise part de près et se rapproche encore (JP, 24 déc. 2026 : *replays zoomed in*) : sans saut, jamais en reculant, le plus près au but', zs[0] >= 1.5 && zs.every((z, i) => !i || (z >= zs[i - 1] && z - zs[i - 1] < 0.006)) && zs[400] > 2 && approche(1.4) === zs[400], String(zs[400]));
 exiger('le mouvement réduit : elle ne bouge pas', [0, 0.5, 1].every(k => approche(k, true) === 1));
+const S = Array.from({ length: 601 }, (_, i) => souffle(i / 100, 6));
+exiger('sous un plateau, la caméra respire : à peine, sans saut, revenue à la fin ; rien au mouvement réduit', S[0] === 1 && S[600] === 1 && Math.max(...S) <= 1.12 && S.every((z, i) => !i || Math.abs(z - S[i - 1]) < 0.004) && souffle(3, 6, true) === 1);
 exiger('le balayage couvre au milieu de sa course', BALAI.couvre * 2 === BALAI.duree && BALAI.couvre < DUREE_CARTE / 4);
-exiger('la reprise se nomme : l\'heure en haut, ce qu\'elle montre en bas, jamais en HTML', (h => /Reprise/.test(h) && /2e · 4:12/.test(h) && /Lafleur/.test(h) && !h.includes('<img>'))(bandesDeReprise({ bg: 'red', ecusson: '', titre: 'Lafleur', dit: '<img>', quand: '2e · 4:12' })));
+exiger('la reprise se nomme : le mot, ce qu\'elle montre, jamais en HTML', (h => /Reprise/.test(h) && /Lafleur/.test(h) && !h.includes('<img>'))(bandeDeReprise({ bg: 'red', ink: 'white', titre: 'Lafleur', dit: '<img>' })));
 const duClub = plus => ({ nom: 'Montréal', saison: '1976-77', bg: 'red', ink: 'white', ecusson: '', tag: 'MTL', gardien: 'Ken Dryden', visage: '', arr: 91, trio: 'Shutt – Lemaire – Lafleur', ...plus });
 const pres = presentation({ A: duClub(), B: duClub({ nom: 'San Jose', gardien: '<b>', arr: '' }) });
 exiger('la présentation : courte, puis très courte ; les gardiens, un bouton pour passer', PRESENTATION.pleine <= 5 && PRESENTATION.courte <= 2 && pres.includes('Ken Dryden') && pres.includes('Arrêts 91') && pres.split('Arrêts').length === 2 && pres.includes('data-rideau') && pres.includes('&lt;b&gt;'));

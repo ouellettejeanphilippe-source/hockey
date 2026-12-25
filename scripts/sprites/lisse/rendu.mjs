@@ -8,11 +8,9 @@
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url'; import os from 'node:os'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { modele, alertes, dot, norm } from './modele.mjs'; import { gardien, arbitre, OFFICIELS } from './officiels.mjs'; import { GESTES, CAPS, SEIZE } from './gestes.mjs'; import { png } from './images.mjs';
 import { MATIERES, INDICES, VUES, VUES16, paletteLisse, paletteDuGardien, PALETTE_ARBITRE } from '../../../js/glace-lisse.js';
-/* `tele` : LES JOUEURS DES ÉCRANS DE LA TÉLÉ (js/glace-heros.js) : les mêmes volumes, trois fois plus fins, la caméra à la hauteur des yeux. */
-const TELE = isMainThread ? process.argv[2] === 'tele' : !!workerData?.tele, FOIS = TELE ? 3 : 1;
-const BORD = TELE ? 0 : 40, T = 320 * FOIS + 2 * BORD, SS = 1, ECH = 87 * FOIS, ANCRE = [T / 2, TELE ? 720 : 200 + BORD], PLONGEE = TELE ? 0.2 : 0.72;   // px par m ; les patins ; l'élévation de la caméra (rad)
+const BORD = 40, T = 320 + 2 * BORD, SS = 1, ECH = 87, ANCRE = [160 + BORD, 200 + BORD], PLONGEE = 0.72;   // px par m ; les patins ; l'élévation de la caméra (rad)
 const N = T * SS, SE = Math.sin(PLONGEE), CE = Math.cos(PLONGEE), D = [0, CE, -SE], U = [0, SE, CE], LUM = norm([-0.55, -0.42, 0.8]);
-const DEHORS = 3.6 * SS * (TELE ? 2 : 1) / 2, DEDANS = 2.2 * SS * (TELE ? 2 : 1) / 2;   // demi-largeurs
+const DEHORS = 3.6 * SS / 2, DEDANS = 2.2 * SS / 2;   // demi-largeurs
 const IM = new Map([...MATIERES, ...MATIERES.map(n => n + ':loin')].map((n, i) => [n, i]));
 const { encre: I_ENCRE, fonce: I_FONCE, traine: TR } = INDICES;
 const ROUGE = new Set(['chandail', 'epaule', 'ecusson', 'bas', 'blanc', 'lisere', 'bas:loin', 'blanc:loin', 'lisere:loin'].map(n => IM.get(n)));
@@ -111,34 +109,31 @@ function plages(px) {
 }
 const dessin = (P, v, nom) => rogner(rendre(P, CAPS[v] + (P.tourne || 0), nom + '-' + v));   // `tourne` : par terre, il est couché de travers
 /* Partagé entre les cœurs, un de moins que la machine n'en a : une image sur `n` à chacun. */
-/* La télé : chaque geste dans la vue où on le montre, le bâton toujours dessiné (aucune rondelle du moteur à suivre). */
-const DE_TELE = [[/^foulee\d*[02468]$/, 'SSE'], [/^repos/, 'SSE'], [/^(fete\d|decu)/, 'S'], [/^g(Garde|Papillon|Mitaine)/, 'S']];
-const pour = nom => (TELE ? DE_TELE.filter(([g]) => g.test(nom)).map(([, v]) => v) : SEIZE.test(nom) ? VUES16 : VUES);
-const A_FAIRE = Object.entries({ ...GESTES, ...OFFICIELS }).flatMap(([nom, pose]) => pour(nom).map(v => [nom, v, TELE ? w => ({ ...pose(w), libre: false }) : pose]));
+const A_FAIRE = Object.entries({ ...GESTES, ...OFFICIELS }).flatMap(([nom, pose]) => (SEIZE.test(nom) ? VUES16 : VUES).map(v => [nom, v, pose]));
 if (!isMainThread && workerData?.lisse) {
   const { k, n, motif } = workerData, re = new RegExp(motif);
   A_FAIRE.filter(([nom]) => re.test(nom)).forEach(([nom, v, pose], i) => { if (i % n === k) parentPort.postMessage([i, dessin(pose(v), v, nom)]); });
   parentPort.postMessage([-1, [...new Set(alertes)]]);
 }
 if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [motif, voir] = process.argv.slice(TELE ? 3 : 2), re = new RegExp(motif || '.'), images = {}, valeurs = [], longueurs = [], rangs = VUES16.map(() => []);
+  const [motif, voir] = process.argv.slice(2), re = new RegExp(motif || '.'), images = {}, valeurs = [], longueurs = [], rangs = VUES16.map(() => []);
   const n = Math.max(1, os.cpus().length - 1), faites = [];
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise((ok, non) => {
-    new Worker(new URL(import.meta.url), { workerData: { lisse: true, tele: TELE, k, n, motif: motif || '.' } }).on('message', ([i, r]) => { if (i < 0) alertes.push(...r); else faites[i] = r; }).on('error', non).on('exit', ok);
+    new Worker(new URL(import.meta.url), { workerData: { lisse: true, k, n, motif: motif || '.' } }).on('message', ([i, r]) => { if (i < 0) alertes.push(...r); else faites[i] = r; }).on('error', non).on('exit', ok);
   })));
   for (const [q, [nom, v]] of A_FAIRE.filter(([nom]) => re.test(nom)).entries()) {
     const i = { ...faites[q], px: Buffer.from(faites[q].px) }, [a, n] = plages(i.px); images[nom + '-' + v] = [a.length, ...i.t]; valeurs.push(a); longueurs.push(n); rangs[VUES16.indexOf(v)].push(i);
   }
   console.log([...new Set(alertes)].join(' | ') || 'aucune alerte');
   if (voir) {
-    const L = TELE ? 380 : 190, H = TELE ? 440 : 190, [gx, gy] = TELE ? [290, 150] : [65, 56], P1 = TELE ? 2 : 1, w = Math.max(...rangs.map(l => l.length)) * L, h = rangs.filter(l => l.length).length * H, out = Buffer.alloc(w * h * 4, 255), club = { bg: '#c8102e', epaule: '#ffffff', casque: '#c8102e', pantalon: '#1a2c66', seconde: '#192168' }, P = /^\^?g\W?[A-Z]/.test(motif) ? paletteDuGardien(club) : /^\^?a\W?[A-Z]/.test(motif) ? PALETTE_ARBITRE : paletteLisse(club);
+    const L = 190, H = 190, w = rangs[0].length * L, h = rangs.filter(l => l.length).length * H, out = Buffer.alloc(w * h * 4, 255), club = { bg: '#c8102e', epaule: '#ffffff', casque: '#c8102e', pantalon: '#1a2c66', seconde: '#192168' }, P = /^\^?g\W?[A-Z]/.test(motif) ? paletteDuGardien(club) : /^\^?a\W?[A-Z]/.test(motif) ? PALETTE_ARBITRE : paletteLisse(club);
     for (let k = 0; k < w * h; k++) out.set([230, 238, 246, 255], k * 4);
-    rangs.filter(l => l.length).forEach((l, r) => l.forEach((im, c) => { const [x0, y0, W, HH, ...g] = im.t; for (let y = 0; y < HH; y += P1) for (let x = 0; x < W; x += P1) { const v = im.px[y * W + x] & 127, X = c * L + ((x + x0 - gx) / P1 | 0), Y = r * H + ((y + y0 - gy) / P1 | 0); if (!v || X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = (Y * w + X) * 4, A = P[v * 4 + 3] / 255; for (let a = 0; a < 3; a++) out[q + a] = P[v * 4 + a] * A + out[q + a] * (1 - A); } }));
+    rangs.filter(l => l.length).forEach((l, r) => l.forEach((im, c) => { const [x0, y0, W, HH, ...g] = im.t; for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const v = im.px[y * W + x] & 127, X = c * L + x + x0 - 65, Y = r * H + y + y0 - 56; if (!v || X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = (Y * w + X) * 4, A = P[v * 4 + 3] / 255; for (let a = 0; a < 3; a++) out[q + a] = P[v * 4 + a] * A + out[q + a] * (1 - A); } }));
     fs.writeFileSync(voir, png(w, h, out));
   } else {
     const t = Buffer.from(JSON.stringify(images)), n = Buffer.alloc(4); n.writeUInt32LE(t.length);
     const brut = Buffer.concat([n, t, ...valeurs, ...longueurs]), gz = zlib.gzipSync(brut, { level: 9 });
-    fs.writeFileSync(new URL(`../../../data/glace-${TELE ? 'heros' : 'lisse'}.bin`, import.meta.url), gz);
+    fs.writeFileSync(new URL('../../../data/glace-lisse.bin', import.meta.url), gz);
     console.log(Object.keys(images).length, 'images', Math.round(brut.length / 1024), 'Ko dépliées', Math.round(gz.length / 1024), 'Ko');
   }
 }

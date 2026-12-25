@@ -9,7 +9,7 @@
 import { L, W, LIGNE_BUT } from './physique.js';
 import { horsGlace } from './glace-foule.js';
 import { esc, hache, poser } from './util.js';
-import { fondDeClub } from './glace-encadres.js';
+import { bande, parNom } from './glace-encadres.js';
 
 /* ---------- le tableau ---------- */
 /* Bâti une fois : les écussons ne se redemandent pas chaque seconde, seuls les chiffres changent. `clubs` : { A, B }, chacun
@@ -23,9 +23,9 @@ export function tableauDeTele(T, clubs) {
 
 /* ---------- l'après-but, en trois plans ---------- */
 /*
- * COMME UNE VRAIE DIFFUSION (JP, 24 déc. 2026 : *faire l'animation post but plus comme la vraie télé* ; docs/decisions.md) : la
- * célébration de près et le nom du marqueur, la reprise au ralenti et de près, puis sa carte et le pointage. Le balayage à
- * l'écusson passe entre les plans ; un bouton passe tout.
+ * COMME UNE VRAIE DIFFUSION (JP, 24 déc. 2026 : *faire l'animation post but plus comme la vraie télé* ; le 25 : *des visuels plus simples,
+ * qu'on voit la glace en dessous* ; docs/decisions.md) : la célébration de près, le mot et la bande du marqueur ; la reprise au ralenti et
+ * de près ; puis la glace, sa carte dans la bande. Le balayage à l'écusson ouvre et ferme la reprise ; un bouton passe tout.
  */
 export const DUREE_CARTE = 3.3;
 /* LE PLAN SERRÉ : `attend` s après le but (la rondelle dans le filet et la lumière se voient), l'image se rapproche du marqueur en
@@ -42,81 +42,27 @@ export function serrerSur(p, z, { w, h }, bas = 0) {
 }
 /* Combien de buts le marqueur du but `i` du journal a dans ce match, celui-là compris (les tirs de barrage n'en sont pas). */
 export const totalDuMarqueur = (journal, i) => (journal[i] && journal[i].qui ? journal.slice(0, i + 1).filter(j => j.qui === journal[i].qui && !j.fusillade).length : 0);
-const ecu = c => (c.ecusson ? `<img src="${esc(c.ecusson)}" alt="${esc(c.tag)}">` : `<i>${esc(c.tag)}</i>`);
-const enMots = n => `<b>${esc(n).split(' ').map(m => `<span>${m}</span>`).join(' ')}</b>`;   // un nom composé change de ligne en entier, jamais à son trait d'union
-const auClub = b => `--eq:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}`;
 /*
- * L'écran d'un but. `b` : { tag, bg, ink, stripe, ecusson, quand, pile: [{ tag, ecusson, points, bg, ink }], total, marqueur,
- * passes: [noms] }. La bande du plan serré, puis la carte et le pointage. Sans marqueur connu, l'écusson du club prend la
- * place de la carte.
+ * Les deux bandes d'un but. `b` : { bg, ink, visage : la photo en HTML, ou l'écusson, club : son nom, quand, total, marqueur : au complet,
+ * passes: [noms] }. Au but, son combientième ; après la reprise, les passeurs. Sans marqueur connu, le club et l'heure.
  */
-export function bandeDuBut(b) {
-  return `<div class="sg-bande-but" style="${auClub(b)}"><h3><span class="sg-bande-ecu">${ecu(b)}</span><strong>But !</strong></h3>
-    <p>${b.marqueur ? enMots(b.marqueur) : ''}<span>${b.total > 1 ? `Son ${b.total}e but ce match` : esc(b.quand)}</span></p></div>`;
-}
-export function ecranDuBut(b) {
-  const passes = b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(enMots).join(' ')}` : b.marqueur ? 'Sans aide' : '';
-  return `${fondDeClub(b.bg, b.ecusson)}<div class="sg-but-carte"><span class="sg-but-ecu">${ecu(b)}</span></div>
-    <div class="sg-but-dit" style="${auClub(b)}"><p class="sg-but-quand">${esc(b.quand)}</p>${b.total ? `<p><b class="sg-but-total">${b.total}</b> <span>but${b.total > 1 ? 's' : ''} ce match</span></p>` : ''}<p class="sg-but-passes">${passes}</p></div>
-    <div class="sg-but-pile">${b.pile.map(c => `<span class="${c.tag === b.tag ? 'sg-compte' : ''}" style="--eq:${c.bg};--eq-ink:${c.ink}">${ecu(c)}<em>${esc(c.tag)}</em><b>${c.points}</b></span>`).join('')}</div>`;
-}
-/*
- * LA VRAIE CARTE (`cartonDe`, édition de base : aucune cote, rien qui contredise Sur glace), posée quand ses images sont là ;
- * d'ici là, ou sans réseau, l'écusson du club. Sa photo manque : le portrait, puis la silhouette du jeu, à la couleur du club.
- * La carte reste debout, même quand sa photo est couchée dans le classeur : l'écran du but n'a qu'une place.
- */
-const gabarit = () => Promise.all([import('./repechage.js'), import('./cartes.js')]);
-const ATTENTE_PHOTO = 1500;   // ms : une photo plus lente que ça laisse la carte à la silhouette
-const demandees = new Set();
-/* La photo d'un tireur, demandée dès son tir : au but, elle est déjà là. Sans photo, l'image de `visage` (`headshotHtml`, js/game.js :
-   son portrait s'il en a un, sinon la silhouette ; un portrait absent ne se demande pas). Sans joueur, le gabarit seul. */
-export function preparerLaCarte(p, visage = '') {
-  if (p && demandees.has(p.id)) return;
-  if (p) demandees.add(p.id);
-  gabarit().then(([, { photoAction }]) => { const src = p && (photoAction(p) || (/src="([^"]+)"/.exec(visage) || [])[1]); if (src) new Image().src = src; }).catch(() => {});
-}
-export async function poserLaCarte(ou, p) {
-  try {
-    const [{ cartonDe, varsEquipe }, { photoAction, photoCouchee }] = await gabarit();
-    const d = document.createElement('div');
-    d.className = 'sg-but-carton'; d.style.cssText = varsEquipe(p);
-    d.innerHTML = cartonDe(photoCouchee(p) ? { ...p, actionSrc: photoAction(p) } : p, { rar: 'commune' });
-    const images = [...d.querySelectorAll('img')];
-    for (const im of images) im.loading = 'eager';
-    await Promise.race([Promise.all(images.map(im => im.decode().catch(() => {}))), new Promise(r => setTimeout(r, ATTENTE_PHOTO))]);
-    for (const im of images) if (im.matches('.carton-action') && !im.naturalWidth) im.remove();
-    ou.replaceChildren(d);
-  } catch { /* le gabarit ne s'est pas chargé : l'écusson reste */ }
-}
-
-/* Les photos d'action d'un plateau (js/glace-encadres.js), sur chaque `[data-photo]` : le visage tient la place d'ici là, et reste s'il n'y en a pas. */
-export async function poserLesPhotos(ou, joueur) {
-  try {
-    const [, { photoAction }] = await gabarit();
-    for (const n of ou.querySelectorAll('[data-photo]')) {
-      const p = joueur(n.dataset.photo), im = new Image(), src = p && photoAction(p);
-      if (src) { im.src = src; im.alt = ''; im.decode().then(() => { n.replaceChildren(im); }).catch(() => {}); }
-    }
-  } catch { /* les visages restent */ }
-}
-
+const enMots = n => esc(n).split(' ').map(m => `<span>${m}</span>`).join(' ');   // un nom composé change de ligne en entier, jamais à son trait d'union
+const duBut = (b, dit) => bande({ ...b, ...(b.marqueur ? parNom(b.marqueur) : { gros: b.club }), dit });
+export const bandeDuBut = b => duBut(b, b.total ? `Son ${b.total}${b.total > 1 ? 'e' : 'er'} but du match` : esc(b.quand));
+export const bandeDesPasses = b => duBut(b, b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(enMots).join(', ')}` : b.marqueur ? 'Sans aide' : esc(b.quand));
 /* ---------- la reprise habillée ---------- */
 /* LE BALAYAGE À L'ÉCUSSON, avant et après la reprise : un panneau à la couleur du club traverse l'écran et le couvre en entier
    `couvre` s après son départ ; l'image change dessous. La reprise commence d'autant plus tard : l'arrêt ne s'allonge pas. */
 export const BALAI = { couvre: 0.3, duree: 0.6 };
-/* AU BUT, LE GRAND : il couvre `couvre` s après son départ, tient `tenu` s, puis découvre la reprise : le mot en plein écran, le marqueur
-   devant, les bras en l'air (`eq`, js/glace-heros.js). */
-export const GRAND_BALAI = { couvre: 0.3, tenu: 1.5 };
 const lames = '<i></i><i></i><i></i>';
-export const grandBalai = b => `<div class="but" style="--eq:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe};--dure:${2 * GRAND_BALAI.couvre + GRAND_BALAI.tenu}s">${lames}${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}<strong>${[...'But !'].map((c, i) => `<b style="--i:${i}">${c === ' ' ? '\u00a0' : c}</b>`).join('')}</strong><canvas class="sg-pl-heros" data-heros data-vite data-eq="${b.eq}" data-geste="fete"></canvas></div>`;
 export const balai = b => `<div style="--eq:${b.bg};--eq-stripe:${b.stripe};--dure:${BALAI.duree}s">${lames}${b.ecusson ? `<span><img src="${esc(b.ecusson)}" alt=""></span>` : ''}</div>`;
 /* LA CAMÉRA PART DE PRÈS ET SE RAPPROCHE ENCORE (JP, 24 déc. 2026 : *replays zoomed in*) : le grossissement de l'image, `k` de 0 (le
    début de la reprise) à 1 (sa fin). */
 const APPROCHE = { depart: 1.5, plus: 0.8, des: 0.25 };
 export const approche = (k, sansMouvement = false) => (sansMouvement ? 1 : APPROCHE.depart + APPROCHE.plus * doux((k - APPROCHE.des) / (1 - APPROCHE.des)));
-/* `b` : { bg, stripe, ecusson, titre, dit, quand } : en haut, la marque de la reprise ; en bas, ce qu'elle montre. */
-export const bandesDeReprise = b => `<div style="--eq:${b.bg}">${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}<b>Reprise</b><span>${esc(b.quand || '')}</span></div>
-  <div style="--eq:${b.bg}">${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}<p><b>${esc(b.titre || '')}</b><span>${esc(b.dit || '')}</span></p></div>`;
+export const bandeDeReprise = b => bande({ bg: b.bg, ink: b.ink, petit: 'Reprise', gros: b.titre, dit: esc(b.dit) });
+/* SOUS UN PLATEAU, LA CAMÉRA RESPIRE : l'image se rapproche à peine, puis revient avant que le jeu reprenne. */
+export const souffle = (t, duree, sansMouvement = false) => (sansMouvement ? 1 : 1 + 0.12 * doux(t / (duree - 1)) * doux((duree - t) / 0.8));
 
 /* ---------- les reprises aux arrêts de jeu ---------- */
 /*

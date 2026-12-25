@@ -6,10 +6,11 @@
  *      vite la deuxième fois, et un toucher la passe sans geste de jeu ;
  *   2. une ligne en jeu, debout et couché : à chaque image, elle ne touche ni un joueur, ni la rondelle, ni un bouton ; rien ne se
  *      coupe ; 14 px au moins ; un toucher à sa place arrive au jeu ;
- *   3. à un arrêt, un plateau (JP, 24 déc. 2026 : *ça remplace le jeu, comme à la télé*) : il couvre tout l'écran, plus rien du jeu
- *      par-dessus, tout se lit en entier, le balayage avant et après ; le match attend, puis reprend ; « Passer » le ferme ;
- *   4. l'entracte (JP, 24 déc. 2026) : le bilan, l'analyse, puis les stats et le bouton ; « Passer » mène droit au bouton ;
- *   5. le réglage « Encadrés » fermé : ni ligne, ni plateau, l'entracte à ses stats tout de suite.
+ *   3. à un arrêt, une bande au bas (JP, 25 déc. 2026 : *des visuels plus simples, qu'on voit la glace en dessous* ; *face du
+ *      joueur, nom, plus clean* ; avant, le plein écran) : la glace et le tableau restent visibles ; tout se lit en entier ; le match
+ *      attend, puis reprend ; « Passer » la ferme ;
+ *   4. l'entracte (JP, 24 déc. 2026) : l'analyse au bas de la glace, les stats si on les demande, le bouton de la suite ;
+ *   5. le réglage « Encadrés » fermé : ni ligne, ni plateau.
  *
  *   node scripts/essai_glace_encadres.mjs http://localhost:8000 [dossier]     (deux minutes ; Playwright ; `CHROMIUM` : un autre)
  */
@@ -172,50 +173,49 @@ for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, les
 }
 
 /* ---------- le plateau ---------- */
-/* Ce que le plateau montre : ce qui sort de l'écran, se coupe ou s'écrit trop petit ; ce qui reste du jeu par-dessus. */
-const lirePlateau = (p, ou = '.sg-plateau') => p.evaluate(ou => {
-  const P = document.querySelector(ou), r = P.getBoundingClientRect(), fautes = [], bt = document.querySelector('.sg-passer').getBoundingClientRect();
-  for (const n of P.querySelectorAll('h3, h3 *, .sg-pl-score *, .sg-pl-rangs *, .sg-pl-tuiles *, .sg-pl-trio *, .sg-pl-lignes *, .sg-pl-nom')) {
+/* Ce que la bande montre : ce qui sort de l'écran, se coupe ou s'écrit trop petit ; la part de l'écran au-dessus d'elle ; ce qui reste du jeu. */
+const lirePlateau = (p, ou = '.sg-tele') => p.evaluate(ou => {
+  const P = document.querySelector(ou), fautes = [], c = document.querySelector('.sg-canvas'), T = document.querySelector('.sg-tableau').getBoundingClientRect(), r = P.firstElementChild.getBoundingClientRect();
+  for (const n of P.querySelectorAll('h3, p, b, small, summary, td, th, .btn, .sg-stat-tele > span, .sg-photo')) {
     const q = n.getBoundingClientRect();
-    if (n.closest('.sg-pl-photo') || !q.width) continue;
+    if (!q.width || n.closest('details:not([open]) table')) continue;
     if (q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) fautes.push(`« ${n.textContent} » sort de l'écran`);
-    if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') fautes.push(`« ${n.textContent} » déborde`);
-    if (n.textContent.trim() && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
-    if (n.matches('b') && q.left < bt.right && q.right > bt.left && q.top < bt.bottom && q.bottom > bt.top) fautes.push(`« ${n.textContent} » sous le bouton`);
+    if (!n.matches('.sg-photo') && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') fautes.push(`« ${n.textContent} » déborde`);
+    if (n.textContent.trim() && !n.matches('.sg-photo') && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
   }
-  return { fautes, texte: P.innerText.replace(/\s+/g, ' '), plein: r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight && getComputedStyle(P).visibility === 'visible',
-    heros: [...P.querySelectorAll('[data-heros]')].map(c => c.width > 50 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v)),
-    reste: ['.sg-haut', '.sg-punis', '.sg-flash', '.sg-bas', '.sg-doigt'].filter(s => { const n = document.querySelector(s); return n && getComputedStyle(n).visibility !== 'hidden'; }) };
+  if (r.top < T.bottom && r.left < T.right) fautes.push('la bande sur le tableau');
+  const pose = c.getContext('2d').getImageData(0, 0, c.width, Math.round(c.height / 3)).data;
+  return { fautes, texte: P.innerText.replace(/\s+/g, ' '), glace: 1 - r.width * r.height / (innerWidth * innerHeight), tableau: getComputedStyle(document.querySelector('.sg-tableau')).visibility === 'visible',
+    peinte: pose.some((v, k) => k % 4 < 3 && v > 200), faces: [...P.querySelectorAll('.sg-photo img')].map(i => i.naturalWidth > 0),
+    reste: ['.sg-punis', '.sg-flash', '.sg-bas', '.sg-doigt', '[data-sg="pause"]'].filter(s => { const n = document.querySelector(s); return n && getComputedStyle(n).visibility !== 'hidden'; }) };
 }, ou);
-const GENRES = ['vedette', 'clubs', 'trio', 'gardiens', 'bilan', 'analyse'];
+const GENRES = ['vedette', 'clubs', 'trio', 'gardiens'];
 await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 568 }], ['couché', COUCHE]].map(async ([ou, ecran]) => {
   const { ctx, p } = await repris(ecran, { arret: true });
   exiger(`${ou} : à l'arrêt, un plateau`, await attend(p, () => globalThis.__vus.some(v => v.plateau), 25000));
   await p.waitForTimeout(1700); await photo(p, `plateau-${ou.replace(/ à /, '-')}`);
   const L = await lirePlateau(p);
   informer(`${ou}, le plateau`, L.texte);
-  exiger(`${ou} : il couvre tout l'écran, plus rien du jeu`, L.plein && !L.reste.length, JSON.stringify(L.reste));
-  exiger(`${ou} : les joueurs y sont, dessinés`, L.heros.length > 0 && L.heros.every(Boolean), JSON.stringify(L.heros));
+  exiger(`${ou} : la bande prend moins du quart de l'écran, la glace et le tableau restent ; ni boutons, ni annonce`, L.glace >= 0.75 && L.peinte && L.tableau && !L.reste.length, `${L.glace.toFixed(2)} ${JSON.stringify(L.reste)}`);
+  exiger(`${ou} : chaque visage est chargé`, L.faces.every(Boolean), JSON.stringify(L.faces));
   exiger(`${ou} : tout se lit en entier`, !L.fautes.length, L.fautes.slice(0, 4).join(' ; '));
   await attend(p, () => globalThis.__vus.some(v => v.plateau) && !globalThis.__vus.at(-1).plateau, 20000);
   const V = await p.evaluate(() => globalThis.__vus), i = V.findIndex(v => v.plateau), l = V.slice(i).filter((v, k, t) => v.plateau && t.slice(0, k).every(x => x.plateau));
-  exiger(`${ou} : le balayage avant et après, le match attend dessous`, V[i - 1].balai && l.at(-1).balai && l.some(v => !v.balai) && new Set(l.map(v => v.horloge)).size === 1, `${V[i - 1].balai} ${l.at(-1).balai} ${new Set(l.map(v => v.horloge)).size}`);
+  exiger(`${ou} : aucun balayage, le match attend dessous`, !V[i - 1].balai && l.every(v => !v.balai) && new Set(l.map(v => v.horloge)).size === 1, `${new Set(l.map(v => v.horloge)).size}`);
   // chaque genre, posé à la même place par la même fonction, avec les plus longs noms de la base
   for (const g of GENRES) {
     const M = await (async () => {
       await p.evaluate(async g => {
-        const { plateau } = await import('/js/glace-encadres.js'), long = ['Letourneau-Leblond', 'Bernard-Docker', 'Brandsegg-Nygård'];
-        const q = { vedette: { eq: 'A', ids: ['a'], titre: long[0], chiffres: [['But', 3], ['Passe', 2], ['Tir', 12], ['Mise en échec', 11]] }, trio: { eq: 'B', ids: ['0', '1', '2'], titre: `Trio de ${long[0]}` },
-          clubs: { ids: ['0', '1'], titre: 'Ce match', rangs: [['Tirs', 31, 28], ['Mises en échec', 24, 19], ['Temps en zone', 100, 0, '%'], ['Mises en jeu', 22, 18]] }, gardiens: { ids: ['G:A', 'G:B'], titre: 'Les gardiens', rangs: [['Arrêts', 28, 31], ['Tirs arrêtés', 100, 92, '%'], ['Buts accordés', 0, 3]] },
-          bilan: { ids: ['0', '1'], titre: 'Fin de la prolongation', rangs: [['Tirs, cette période', 21, 18], ['Tirs, ce match', 45, 38], ['Mises en échec', 24, 19]] },
-          analyse: { eq: 'A', ids: ['0'], titre: 'L\'analyse', lignes: [{ eq: 'A', gros: '10 – 10', dit: 'Les Maple Leafs renversent le match : 4 buts sans réplique dans la période.' }, { eq: null, gros: '21 – 18', dit: `Les Golden Knights dominent les tirs, mais ${long[0]} tient bon : 38 arrêts.` }, { eq: 'B', gros: '5 points', dit: `${long[0]} mène l'attaque : 3 buts, 2 passes.` }] } }[g];
-        document.querySelector('.sg').classList.add('sg-decor');
-        document.querySelector('.sg-plateau').innerHTML = plateau({ genre: g, ...q }, { bg: e => (e === 'A' ? '#003087' : '#fcb514'), ink: () => '#fff', ecusson: () => 'img/logos/MTL.svg', points: () => 10, quand: 'prol. · 4:12', visage: () => '', cote: () => 100, nom: i => long[+i] || long[0], stats: () => '3 buts, 2 passes', buts: () => 1, gaucher: () => false });
+        const { plateau } = await import('/js/glace-encadres.js'), long = ['Pierre-Luc Letourneau-Leblond', 'Jacob Bernard-Docker', 'Michael Brandsegg-Nygård'];
+        const q = { vedette: { eq: 'A', ids: ['0'], chiffres: [['But', 3], ['Passe', 2], ['Tir', 12], ['Mise en échec', 11]] }, trio: { eq: 'B', ids: ['0', '1', '2'] },
+          clubs: { mot: 'Avantages numériques', a: 100, b: 0, u: ' %' }, gardiens: { eq: 'A', ids: ['0'], chiffres: [['Arrêt', 38], ['But contre', 11]] } }[g];
+        document.querySelector('.sg').classList.add('sg-habille');
+        document.querySelector('.sg-tele').innerHTML = plateau({ genre: g, ...q }, { bg: e => (e === 'A' ? '#003087' : '#fcb514'), ink: e => (e === 'A' ? '#fff' : '#000'), ecusson: () => 'img/logos/MTL.svg', nom: i => long[i], visage: () => '<img src="img/mugs/silhouette.webp" alt="">' });
       }, g);
-      await p.waitForTimeout(g === 'analyse' ? 4400 : 1500); await photo(p, `plateau-${g}-${ou.replace(/ à /, '-')}`);
+      await p.waitForTimeout(600); await photo(p, `plateau-${g}-${ou.replace(/ à /, '-')}`);
       return lirePlateau(p);
     })();
-    exiger(`${ou}, ${g} : les plus longs noms, tout en entier`, !M.fautes.length, M.fautes.slice(0, 4).join(' ; '));
+    exiger(`${ou}, ${g} : les plus longs noms, tout en entier, la glace visible`, !M.fautes.length && M.glace >= 0.7, `${M.glace.toFixed(2)} ${M.fautes.slice(0, 4).join(' ; ')}`);
   }
   await ctx.close();
 }));
@@ -234,52 +234,20 @@ await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 5
   exiger('un toucher à côté ne passe rien ; « Passer » le ferme, sans geste de jeu', reste && !F.plateau && F.decor === 'sg' && !F.gestes.length, JSON.stringify({ reste, ...F }));
   await ctx.close();
 }
-/* ---------- l'écusson du gaucher ---------- */
-{
-  // vu dans la vidéo du 25 déc. 2026 : « OILERS » à l'envers sur le chandail d'un gaucher. Un écusson rouge à gauche, vert à droite : dans le même ordre pour les deux
-  const { ctx, p } = await page(DEBOUT);
-  await ouvrir(p, reglages(DEBOUT));
-  const X = await p.evaluate(async () => {
-    const { heros } = await import('/js/glace-heros.js'), c = document.createElement('canvas'); c.width = 200; c.height = 160;
-    const g = c.getContext('2d'); g.fillStyle = '#ff0000'; g.fillRect(0, 0, 100, 160); g.fillStyle = '#00ff00'; g.fillRect(100, 0, 100, 160);
-    const D = document.createElement('div'); D.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000';
-    D.innerHTML = ['', 'data-miroir'].map(m => `<canvas data-heros data-eq="A" data-geste="fete" data-vite ${m} style="width:300px;height:400px"></canvas>`).join(''); document.body.append(D);
-    const bleu = '#0000c0', tenue = { seconde: bleu, bg: bleu, ink: '#ffffff', epaule: bleu, casque: bleu, pantalon: bleu, tribune: [bleu, bleu] };   // la forme d'`enCouleur`, js/sur-glace.js
-    const S = heros(D, { A: tenue }, { ecusson: () => c.toDataURL() });
-    S.lancer(); await new Promise(r => setTimeout(r, 2500)); S.arreter();
-    return [...D.querySelectorAll('canvas')].map(n => {
-      const v = n.getContext('2d').getImageData(0, 0, n.width, n.height).data, r = [0, 0], q = [0, 0];
-      for (let k = 0; k < v.length; k += 4) { const x = (k / 4) % n.width; if (v[k] > 200 && v[k + 1] < 60 && v[k + 2] < 60) { r[0] += x; r[1]++; } if (v[k + 1] > 200 && v[k] < 60 && v[k + 2] < 60) { q[0] += x; q[1]++; } }
-      return { rouge: Math.round(r[0] / r[1]), vert: Math.round(q[0] / q[1]) };
-    });
-  });
-  exiger('l\'écusson se lit à l\'endroit, même sur un gaucher', X.length === 2 && X.every(x => x.rouge < x.vert), JSON.stringify(X));
-  await ctx.close();
-}
-
 /* ---------- l'entracte ---------- */
-await Promise.all([['debout', DEBOUT, {}], ['debout à 320', { width: 320, height: 568 }, { passe: true }], ['couché', COUCHE, { passe: true }], ['sans encadrés', DEBOUT, { encadres: false }]].map(async ([ou, ecran, { passe, ...plus }]) => {
-  const { ctx, p } = await repris(ecran, { fin: true, ...plus }), quel = ou.replace(/ à | /, '-');
-  if (plus.encadres !== false) {
-    exiger(`l'entracte, ${ou} : le bilan de la période`, await attend(p, () => globalThis.__vus.at(-1)?.plateau?.startsWith('bilan'), 25000));
-    await p.waitForTimeout(1800); await photo(p, `entracte-bilan-${quel}`);
-    const B = await lirePlateau(p);
-    exiger('… un joueur de chaque club, tout en entier', B.heros.length === 2 && B.heros.every(Boolean) && B.plein && !B.reste.length && !B.fautes.length && /FIN DE LA DEUXIÈME/i.test(B.texte), B.fautes.join(' ; ') || B.texte);
-    if (passe) await p.tap('.sg-passer', { timeout: 5000 }).catch(() => {});
-    else {
-      exiger('… puis l\'analyse', await attend(p, () => globalThis.__vus.at(-1)?.plateau?.startsWith('analyse') && !globalThis.__vus.at(-1).balai, 12000));
-      await p.waitForTimeout(4500); await photo(p, `entracte-analyse-${quel}`);
-      const A = await lirePlateau(p);
-      informer('l\'analyse', A.texte);
-      exiger('… deux ou trois phrases, son joueur, tout en entier', A.heros.length === 1 && A.heros[0] && !A.fautes.length && (await p.$$('.sg-pl-lignes p')).length >= 2, A.fautes.join(' ; '));
-    }
-  }
-  exiger(`l'entracte, ${ou} : ${passe ? '« Passer » mène droit aux stats et au bouton' : 'les stats et le bouton'}`, await p.waitForSelector('.sg-entracte:not([hidden]) [data-rideau]', { timeout: passe ? 1500 : 25000 }).then(() => true, () => false));
-  await p.waitForTimeout(1800); await photo(p, `entracte-stats-${quel}`);
-  const S = await lirePlateau(p, '.sg-entracte'), bouton = await p.evaluate(() => { const r = document.querySelector('.sg-entracte [data-rideau]').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight && r.height >= 44; });
-  exiger('… tout en entier, le bouton à portée du pouce', !S.fautes.length && bouton, S.fautes.slice(0, 4).join(' ; '));
+await Promise.all([['debout', DEBOUT, {}], ['debout à 320', { width: 320, height: 568 }, {}], ['couché', COUCHE, {}], ['couché à 640, sans encadrés', { width: 640, height: 360 }, { encadres: false }]].map(async ([ou, ecran, plus]) => {
+  const { ctx, p } = await repris(ecran, { fin: true, ...plus }), quel = ou.replace(/ à |, | /g, '-');
+  exiger(`l'entracte, ${ou} : l'analyse et le bouton`, await p.waitForSelector('.sg-entracte:not([hidden]) [data-rideau]', { timeout: 25000 }).then(() => true, () => false));
+  await p.waitForTimeout(2500); await photo(p, `entracte-${quel}`);
+  const bouton = () => p.evaluate(() => { const r = document.querySelector('.sg-entracte [data-rideau]').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight && r.height >= 44; });
+  const S = await lirePlateau(p, '.sg-entracte'), phrases = (await p.$$('.sg-mitemps p')).length;
+  informer(`l'entracte, ${ou}`, S.texte);
+  exiger('… deux ou trois phrases, la glace et le tableau au-dessus, tout en entier, le bouton à portée du pouce', phrases >= 2 && S.peinte && S.tableau && !S.reste.length && !S.fautes.length && S.glace >= 0.45 && /fin de la deuxième/i.test(S.texte) && await bouton(), `${S.glace.toFixed(2)} ${S.reste} ${S.fautes.slice(0, 4).join(' ; ')}`);
+  await p.tap('.sg-mitemps summary'); await p.waitForTimeout(300); await photo(p, `entracte-stats-${quel}`);
+  const D = await lirePlateau(p, '.sg-entracte');
+  exiger('… un toucher ouvre toutes les stats, en entier', /Tirs bloqués/.test(D.texte) && /Minutes de punition/.test(D.texte) && !D.fautes.length && await bouton(), D.fautes.slice(0, 4).join(' ; '));
   await p.tap('.sg-entracte [data-rideau]'); await p.waitForTimeout(400);
-  exiger('… et la troisième commence', await p.evaluate(() => document.querySelector('.sg-rideau').hidden && !document.querySelector('.sg').matches('.sg-decor')));
+  exiger('… et la troisième commence', await p.evaluate(() => document.querySelector('.sg-rideau').hidden));
   await ctx.close();
 }));
 {
