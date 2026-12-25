@@ -511,7 +511,7 @@ function miseEnJeu(etat, s, memo, a, miens) {
  * qui était parti revient, à plus de `porte` m du banc. On change quand la rondelle est à eux à `fond` m et plus du centre, ou qu'on
  * regroupe ; un groupe à la fois.
  */
-export const VOLEE_IA = { mort: 25, file: 2, porte: 5, fond: 12 };
+const VOLEE_IA = { mort: 25, file: 2, porte: 5, fond: 12 };
 function auBanc(etat, s, memo, a, miens, porteur) {
   const M = etat.match, R = etat.rondelle;
   if (!M || M.ronde || !etat.enJeu || etat.mej) return null;
@@ -709,7 +709,7 @@ function lecture(etat, s, porteur, adv, tempsVers) {
  * qui traîne à plus de `traine` m derrière la bleue garde le défenseur du côté faible avec lui. Avant, ils restaient en zone
  * neutre : un défenseur avait la rondelle chez eux moins d'une fois par match, et ses cotes ne servaient à rien.
  */
-export const SUIT = { fort: 6, faible: 10 };
+const SUIT = { fort: 6, faible: 10 };
 const POINTE = { fond: 1.5, dedans: 1.8, large: 5.5, traine: 3, passe: 0.75, tir: 16.5, couloir: 0.9 };
 const PASSE_IA = { plancher: 0.6, pres: 3, loin: 28, ouvert: 2.2, couloir: 1.3, avance: 0.12, distance: 0.02, presse: 0.6, pressePres: 2.5, enclave: 0.8, enclaveD: 14, travers: 0.7, seuil: 1.6, presseTenir: 3, hasard: 0.02 };
 function meilleurePasse(s, R, a, but, u, miens, adv, pression, enAvantage) {
@@ -1284,8 +1284,8 @@ function attribuer(etat, eq, miens, pris, adv, porteur, tous, monBut) {
  * défenseur reste toujours derrière ; `tient` : ce que vaut le point qu'on visait déjà, pour ne pas courir partout.
  */
 const APPUI = { rayons: [5, 7, 9], avance: 0.5, angle: 1.2, ligne: 2, libre: 3.5, devant: 0.8, chemin: 0.16, tient: 0.5 };
-export const DEVANT = { loin: [3, 5, 7, 9], larges: [-5, -2.5, 0, 2.5, 5], ecart: 3.5, ligne: 2, libre: 2, axe: 0.12, chemin: 0.1, tient: 0.4 };
-export const MONTEE = { des: -7.5, vite: 2.5, couloir: 0.27, devant: 8, apres: 0.25 };
+const DEVANT = { loin: [3, 5, 7, 9], larges: [-5, -2.5, 0, 2.5, 5], ecart: 3.5, ligne: 2, libre: 2, axe: 0.12, chemin: 0.1, tient: 0.4 };
+const MONTEE = { des: -7.5, vite: 2.5, couloir: 0.27, devant: 8, apres: 0.25 };
 /* Il atteindra la bleue au moins `apres` s après le porteur : il ne freine pas, il entre lancé, sans hors-jeu. */
 function entreAvec(s, porteur, a) {
   const tp = (BLEUE - lame(porteur).x * a) / Math.max(1, porteur.vx * a), d = BLEUE - s.x * a;
