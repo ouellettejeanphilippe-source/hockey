@@ -30,7 +30,8 @@ export function jugesDe(groupe, part = 0) {
 }
 
 /* ---------- le graphe ---------- */
-const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.[^'"]+\.m?js)['"]/g;
+/* `new URL('./x.js', import.meta.url)` : un fil à part (`Worker`) est un module qu'on atteint, comme un `import`. */
+const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*|\bnew URL\(\s*)['"](\.[^'"]+\.m?js)['"]/g;
 const STATIQUE = /(?:\bfrom\s*|\bimport\s*)['"](\.[^'"]+\.m?js)['"]/g;   // sans les `import()` au clic
 export function importsDe(fichier, statiques = false) {
   const s = fs.readFileSync(path.join(RACINE, fichier), 'utf8');

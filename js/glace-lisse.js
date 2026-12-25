@@ -307,7 +307,7 @@ function peintreLisse(images, pleineCharge) {
   return {
     habiller(couleurs) { palettes = { arbitre: PALETTE_ARBITRE, ...Object.fromEntries(Object.entries(couleurs).flatMap(([eq, c]) => [[eq, paletteLisse(c)], ['g' + eq, paletteDuGardien(c)]])) }; taille = 0; },
     /*
-     * Un patineur. `o` : { k (px CSS par m), dpr, angle (son cap à l'écran), ecran (x, y → px), lame }. `s.lisse` : l'image
+     * Un patineur. `o` : { k (px CSS par m), dpr, angle (son cap à l'écran), ecran (x, y → px), lame, cuit : la taille où l'image se cuit, si ce n'est pas `k` (à chaque joueur la sienne, en perspective, tout se recuirait) }. `s.lisse` : l'image
      * gardée par la reprise ; elle revoit ce qu'on a vu.
      */
     image: (s, pose, now, lat, porte) => imageLisse(s, pose, now, pleineCharge, lat, porte),
@@ -322,7 +322,7 @@ function peintreLisse(images, pleineCharge) {
      * l'écran), miroir }. Huit vues ; un cap au bord de deux vues ne clignote pas.
      */
     officiel(cx, qui, eq, nom, o) {
-      preparer(Math.round(PAR_METRE * o.k * o.dpr));
+      preparer(Math.round(PAR_METRE * (o.cuit || o.k) * o.dpr));
       const m = memo(qui);
       let dir = tour(o.angle / (2 * Math.PI)) * 8;
       if (m.dir !== undefined && Math.abs(((dir - m.dir + 12) % 8) - 4) < 0.62) dir = m.dir;
@@ -336,7 +336,7 @@ function peintreLisse(images, pleineCharge) {
     },
     dessiner(cx, s, pose, now, o) {
       const image = s.lisse || imageLisse(s, pose, now, pleineCharge, o.lat, o.porte);
-      preparer(Math.round(PAR_METRE * o.k * o.dpr));
+      preparer(Math.round(PAR_METRE * (o.cuit || o.k) * o.dpr));
       const m = memo(s);
       const n = images.has(image.nom + '-ESE') ? 16 : 8, vues = n === 16 ? VUES16 : VUES, garde = 'dir' + n;
       let dir = tour(o.angle / (2 * Math.PI)) * n;

@@ -175,47 +175,49 @@ for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, les
 /* ---------- le plateau ---------- */
 /* Ce que la bande montre : ce qui sort de l'écran, se coupe ou s'écrit trop petit ; la part de l'écran au-dessus d'elle ; ce qui reste du jeu. */
 const lirePlateau = (p, ou = '.sg-tele') => p.evaluate(ou => {
-  const P = document.querySelector(ou), fautes = [], c = document.querySelector('.sg-canvas'), T = document.querySelector('.sg-tableau').getBoundingClientRect(), r = P.firstElementChild.getBoundingClientRect();
-  for (const n of P.querySelectorAll('h3, p, b, small, .sg-vers-stats, td, th, .btn, .sg-stat-tele > span, .sg-photo')) {
+  const P = document.querySelector(ou), fautes = [], A = document.querySelector('.sg-arene'), c = A.hidden || A.querySelector('.sg-plan').hidden ? document.querySelector('.sg-canvas') : A.querySelector('canvas'), T = document.querySelector('.sg-tableau').getBoundingClientRect(), r = P.firstElementChild.getBoundingClientRect();
+  for (const n of P.querySelectorAll('h3, p, b, small, .sg-vers-stats, td, th, .btn, .sg-stat-tele > span')) {
     const q = n.getBoundingClientRect();
     if (!q.width) continue;
     if (q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) fautes.push(`« ${n.textContent} » sort de l'écran`);
-    if (!n.matches('.sg-photo') && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') fautes.push(`« ${n.textContent} » déborde`);
-    if (n.textContent.trim() && !n.matches('.sg-photo') && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
+    if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') fautes.push(`« ${n.textContent} » déborde`);
+    if (n.textContent.trim() && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
   }
   if (r.top < T.bottom && r.left < T.right) fautes.push('la bande sur le tableau');
-  const pose = c.getContext('2d').getImageData(0, 0, c.width, Math.round(c.height / 3)).data;
+  for (const i of A.hidden ? [] : A.querySelectorAll('.sg-visages img')) { const q = i.getBoundingClientRect(); if (q.left < -1 || q.right > innerWidth + 1 || (q.top < T.bottom - 1 && q.left < T.right - 1 && q.right > T.left + 1)) fautes.push('un visage hors de l\'écran ou sur le tableau'); if (q.height > innerHeight * 0.4) fautes.push('un visage qui cache l\'aréna'); }
+  const pose = c.getContext('2d').getImageData(0, 0, c.width, Math.round(c.height / 2)).data;
   return { fautes, texte: P.innerText.replace(/\s+/g, ' '), glace: 1 - r.width * r.height / (innerWidth * innerHeight), tableau: getComputedStyle(document.querySelector('.sg-tableau')).visibility === 'visible',
-    peinte: pose.some((v, k) => k % 4 < 3 && v > 200), faces: [...P.querySelectorAll('.sg-photo img')].map(i => i.naturalWidth > 0),
+    peinte: pose.some((v, k) => k % 4 < 3 && v > 200), faces: [...document.querySelectorAll('.sg-arene:not([hidden]) .sg-visages img')].map(i => i.naturalWidth > 0),
     reste: ['.sg-punis', '.sg-flash', '.sg-bas', '.sg-doigt', '[data-sg="pause"]'].filter(s => { const n = document.querySelector(s); return n && getComputedStyle(n).visibility !== 'hidden'; }) };
 }, ou);
-const GENRES = ['vedette', 'clubs', 'trio', 'gardiens'];
+const GENRES = ['vedette', 'clubs', 'trio', 'gardiens', 'fiche'], libre = quoi => (/ (Fiche|Matchs|Victoires) /.test(quoi) ? 0.55 : 0.75);   // un tableau de l'année a cinq rangs, une bande n'en a qu'un
 await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 568 }], ['couché', COUCHE]].map(async ([ou, ecran]) => {
   const { ctx, p } = await repris(ecran, { arret: true });
   exiger(`${ou} : à l'arrêt, un plateau`, await attend(p, () => globalThis.__vus.some(v => v.plateau), 25000));
   await p.waitForTimeout(1700); await photo(p, `plateau-${ou.replace(/ à /, '-')}`);
   const L = await lirePlateau(p);
   informer(`${ou}, le plateau`, L.texte);
-  exiger(`${ou} : la bande prend moins du quart de l'écran, la glace et le tableau restent ; ni boutons, ni annonce`, L.glace >= 0.75 && L.peinte && L.tableau && !L.reste.length, `${L.glace.toFixed(2)} ${JSON.stringify(L.reste)}`);
+  exiger(`${ou} : la bande prend moins du quart de l'écran (un tableau de l'année, moins de la moitié), l'aréna et le tableau restent ; ni boutons, ni annonce`, L.glace >= libre(L.texte) && L.peinte && L.tableau && !L.reste.length, `${L.glace.toFixed(2)} ${JSON.stringify(L.reste)}`);
   exiger(`${ou} : chaque visage est chargé`, L.faces.every(Boolean), JSON.stringify(L.faces));
   exiger(`${ou} : tout se lit en entier`, !L.fautes.length, L.fautes.slice(0, 4).join(' ; '));
   await attend(p, () => globalThis.__vus.some(v => v.plateau) && !globalThis.__vus.at(-1).plateau, 20000);
   const V = await p.evaluate(() => globalThis.__vus), i = V.findIndex(v => v.plateau), l = V.slice(i).filter((v, k, t) => v.plateau && t.slice(0, k).every(x => x.plateau));
-  exiger(`${ou} : aucun balayage, le match attend dessous`, !V[i - 1].balai && l.every(v => !v.balai) && new Set(l.map(v => v.horloge)).size === 1, `${new Set(l.map(v => v.horloge)).size}`);
+  exiger(`${ou} : un balayage du club avant et à la fin, le match attend dessous`, V.slice(Math.max(0, i - 20), i + 5).some(v => v.balai) && l.slice(-20).some(v => v.balai) && new Set(l.map(v => v.horloge)).size === 1, `${new Set(l.map(v => v.horloge)).size}`);
   // chaque genre, posé à la même place par la même fonction, avec les plus longs noms de la base
   for (const g of GENRES) {
     const M = await (async () => {
       await p.evaluate(async g => {
         const { plateau } = await import('/js/glace-encadres.js'), long = ['Pierre-Luc Letourneau-Leblond', 'Jacob Bernard-Docker', 'Michael Brandsegg-Nygård'];
         const q = { vedette: { eq: 'A', ids: ['0'], chiffres: [['But', 3], ['Passe', 2], ['Tir', 12], ['Mise en échec', 11]] }, trio: { eq: 'B', ids: ['0', '1', '2'] },
-          clubs: { mot: 'Avantages numériques', a: 100, b: 0, u: ' %' }, gardiens: { eq: 'A', ids: ['0'], chiffres: [['Arrêt', 38], ['But contre', 11]] } }[g];
+          clubs: { mot: 'Avantages numériques', a: 100, b: 0, u: ' %' }, gardiens: { eq: 'A', ids: ['0'], chiffres: [['Arrêt', 38], ['But contre', 11]] },
+          fiche: { ids: ['0', '1'], rangs: [['49-20-11-10', 'Fiche', '60-8-12-10'], [109, 'Points', 132], [401, 'Buts pour', 387], [298, 'Buts contre', 171], ['12e', 'Rang', '1er']] } }[g];
         document.querySelector('.sg').classList.add('sg-habille');
-        document.querySelector('.sg-tele').innerHTML = plateau({ genre: g, ...q }, { bg: e => (e === 'A' ? '#003087' : '#fcb514'), ink: e => (e === 'A' ? '#fff' : '#000'), ecusson: () => 'img/logos/MTL.svg', nom: i => long[i], visage: () => '<img src="img/mugs/silhouette.webp" alt="">' });
+        document.querySelector('.sg-tele').innerHTML = plateau({ genre: g, ...q }, { bg: e => (e === 'A' ? '#003087' : '#fcb514'), ink: e => (e === 'A' ? '#fff' : '#000'), ecusson: () => 'img/logos/MTL.svg', nom: i => long[i], an: () => '1984-85', saison: () => ({ an: '1984-85', dit: '73 buts · 135 passes · 208 points' }) });
       }, g);
       await p.waitForTimeout(600); await photo(p, `plateau-${g}-${ou.replace(/ à /, '-')}`);
       return lirePlateau(p);
     })();
-    exiger(`${ou}, ${g} : les plus longs noms, tout en entier, la glace visible`, !M.fautes.length && M.glace >= 0.7, `${M.glace.toFixed(2)} ${M.fautes.slice(0, 4).join(' ; ')}`);
+    exiger(`${ou}, ${g} : les plus longs noms, tout en entier, la glace visible`, !M.fautes.length && M.glace >= (g === 'fiche' ? 0.5 : 0.7), `${M.glace.toFixed(2)} ${M.fautes.slice(0, 4).join(' ; ')}`);
   }
   await ctx.close();
 }));

@@ -6234,3 +6234,15 @@ JP, sur une capture de son match : *Logo écrasé* ; puis *Vitesse de patin selo
 - **Le gardien du haut.** Avec La large, debout, la caméra suivait la rondelle et laissait leur filet sous le tableau. La rondelle à quatre mètres passé leur ligne bleue, elle est montée jusqu'au filet.
 - **Écarté** : écrire la taille dans les 150 fichiers d'écussons (le script qui les refait l'aurait perdue) ; une courbe d'allure au carré (on n'atteint plus la pointe sans forcer le pouce).
 - **Les juges** : `check_physique` (l'allure à cinq crans), `check_camera` (le filet sous le tableau), `essai_glace_ecussons` (l'image chargée porte sa taille).
+
+## Sur glace : les reprises à plusieurs angles et le plan large de l'aréna (25 déc. 2026)
+
+JP, devant l'habillage simple : *c'est mieux, mais on dirait pas les choses, ni les gens, ni les moments comme à la télé* ; *les moments doivent être des replays de jeu, sinon mettre face avec whole arena en background comme à la télé* ; *comparer fiches des équipes cette année-là, stats des joueurs* ; *wide shot de l'aréna in game, comme les vieux jeux de hockey, ou les broadcasts télé* ; *plusieurs angles de caméra replay et gameplay*.
+
+- **Le plan large** est la vraie patinoire du match (sa glace, ses écussons, les couleurs de ses gradins) vue d'une caméra en perspective, un rayon par pixel, peinte une fois dans un fil à part ; les joueurs y sont où le sifflet les a laissés. Une première version, une aréna dessinée derrière de gros visages, a été montrée et refusée (*je voulais dire wide shot de l'aréna in game*).
+- **Les angles.** La même peinture sert à des caméras posées ailleurs : derrière le filet, au plafond, sur la glace. Une caméra fixe coûte une image à peindre et des joueurs à dessiner ; une caméra qui se déplace repeindrait l'aréna à chaque image. Les planches des joueurs, dessinées de haut, passent bien d'en bas : essayé sur captures avant le code.
+- **Le filet** se trace en perspective, avec sa profondeur : le dessin du jeu, collé tel quel, tournait le dos à la caméra (JP : *le but est brisé sur derrière le but*).
+- **La durée** : le premier passage d'un but va à 0,55 au lieu de 0,4 pour que la reprise et sa bande gardent la même longueur (12 s) avec deux angles de plus.
+- **Les fiches** viennent du classement final de la LNH (scripts/fiches.mjs) ; les visages sont les portraits du dépôt, le fond de studio retiré (scripts/faces.py), sans autre retouche ; ceux dont le fond ne part pas bien gardent leur cadre.
+- **Écarté** : attendre qu'un angle soit peint (l'arrêt s'allongerait sur un téléphone lent) ; l'image de l'angle qui tourne pendant l'action ; les angles en Pixels, dont les joueurs n'ont pas de dessin pour ces caméras.
+- **Les juges** : `essai_glace_encadres` permet au seul tableau de l'année de prendre un peu moins de la moitié de l'écran, et exige un balayage avant et après le plateau : le dessin que JP a approuvé sur image. Neufs : les angles gardent le filet et l'enclave à l'image, la caméra d'en bas reste en dedans de la bande (`check_tele`) ; le but revient sous deux autres angles (`essai_glace_but`).
