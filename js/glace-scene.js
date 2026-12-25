@@ -17,11 +17,9 @@ let offerte = null;
 export const sceneOfferte = () => (offerte ??= (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })());
 
 const SOMMETS = `#version 300 es
-in vec3 p; in vec3 t; uniform vec3 o, u, v, f; uniform vec2 k; out vec3 uv; out float loin;
-void main() { vec3 q = p - o; float d = dot(q, f); loin = d; uv = t; gl_Position = vec4(dot(q, u) * k.x, dot(q, v) * k.y, d * 1.002 - 0.4, d); }`;
+in vec3 p;in vec3 t;uniform vec3 o, u, v, f;uniform vec2 k;out vec3 uv;out float loin;void main() { vec3 q = p - o;float d = dot(q, f);loin = d;uv = t;gl_Position = vec4(dot(q, u) * k.x, dot(q, v) * k.y, d * 1.002 - 0.4, d);}`;
 const COULEUR = `#version 300 es
-precision mediump float; in vec3 uv; in float loin; uniform sampler2D glace, foule, murs; out vec4 c;
-void main() { c = uv.z < 0.5 ? texture(glace, uv.xy) : uv.z < 1.5 ? texture(foule, uv.xy) * vec4(vec3(clamp(1.0 - uv.y / 46.0, 0.3, 0.85) * clamp((loin - 6.0) / 24.0, 0.18, 1.0)), 1.0) : texture(murs, uv.xy); }`;
+precision mediump float;in vec3 uv;in float loin;uniform sampler2D glace, foule, murs;out vec4 c;void main() { c = uv.z < 0.5 ? texture(glace, uv.xy) : uv.z < 1.5 ? texture(foule, uv.xy) * vec4(vec3(clamp(1.0 - uv.y / 46.0, 0.3, 0.85) * clamp((loin - 6.0) / 24.0, 0.18, 1.0)), 1.0) : texture(murs, uv.xy);}`;
 
 /* Le tour de la glace, un point tous les mètres : { x, y, nx, ny : la normale vers les gradins, s : le chemin fait }. */
 function tour() {

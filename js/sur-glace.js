@@ -2859,6 +2859,7 @@ const MEMOIRES = [{}, {}, {}, {}];   // la mémoire de leur dessin : une reprise
 const PALETTE_JUGE = { ...PALETTE_ARBITRE, 4: PALETTE_ARBITRE[0], 7: PALETTE_ARBITRE[6] };   // le juge de lignes n'a pas le brassard orange
 /* Le signal de cet officiel, ou rien : l'arbitre du jeu lève le bras ou montre le filet ; le juge de lignes `qui` lève le sien au hors-jeu. */
 const signalDe = (a, now) => !reprise?.images && !a.bout && anims.findLast(v => v.type === 'signalArbitre' && (v.qui ? v.qui === a : a.role === 'arbitre') && now - v.t0 < v.dur);
+const imageDOfficiel = (role, pose, pas) => imageAccessoire(role + ':' + pose, pas ? pas.rangs : ATLAS_ARBITRE[pose], role === 'juge' ? PALETTE_JUGE : PALETTE_ARBITRE);
 function dessinerOfficiel(a, i, now) {
   const dir = directionDe(a.cap), vues = [2, 1, 0, 1, 2, 3, 4, 3];
   let pose = vues[dir], miroir = dir >= 3 && dir <= 5, pas = null;
@@ -2879,7 +2880,7 @@ function dessinerOfficiel(a, i, now) {
     lisse.officiel(cx, MEMOIRES[i], qui, lisse.arbitre(a, now, signal?.pose, signal ? now - signal.t0 : 0), { k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), dpr: taille.dpr, p: ecran(a.x, a.y), angle: signal ? Math.PI / 2 : angleEcran(a.cap), miroir: signal ? miroir : false });
     cx.restore(); return;
   }
-  const im = imageAccessoire(qui + ':' + pose, pas ? pas.rangs : ATLAS_ARBITRE[pose], qui === 'juge' ? PALETTE_JUGE : PALETTE_ARBITRE);
+  const im = imageDOfficiel(qui, pose, pas);
   const p = ecran(a.x, a.y), k = cam.k * 2.25 * GROSSEUR.joueur / im.height;
   cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
   cx.imageSmoothingEnabled = false;
@@ -3091,6 +3092,7 @@ function* posesACuire() {
   // le gardien ne se retourne que de profil ; sa garde respire, regarde des deux côtés et fait ses petits pas
   const garde = ['0,0,0', '1,0,0', '0,-1,0', '1,-1,0', '0,1,0', '1,1,0', '0,0,-1', '0,0,1'].map(v => `garde~${v}`), papillon = ['0,0,0', '1,0,0', '0,0,2'].map(v => `papillon~${v}`);
   if (lisse) return;   // le dessin lisse a ses images à lui
+  for (const { role } of officiels || []) for (const vue of [0, 1, 2, 3, 4]) for (let t = 0; t < 4; t++) imageDOfficiel(role, `pas${vue}-${t}`, pasDArbitre(ATLAS_ARBITRE, vue, t));
   for (const phase of [...garde, ...papillon]) for (let vue = 0; vue < 3; vue++) for (const v of deux(coteGeste('garde', true), vue, phase, GESTES_GLACE[phase.split('~')[0]][vue][2])) if (vue === 2 || !v[4]) yield v;
   for (const phase of [...Array.from({ length: IMAGES_FOULEE }, (_, n) => `foulee~${n}`), 6, 7, 8]) for (let vue = 0; vue < FOULEES_GLACE.length; vue++) yield* deux(cotePatineur(), vue, phase);
   for (const dedans of [-1, 1]) for (let n = 0; n < IMAGES_FOULEE; n++) for (let vue = 0; vue < FOULEES_GLACE.length; vue++) if (secroise(vue, n, dedans)) yield* deux(cotePatineur(), vue, `foulee~${n},${dedans}`);

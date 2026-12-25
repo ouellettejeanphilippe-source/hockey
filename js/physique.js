@@ -109,10 +109,10 @@ export const FOULEE = {
 export const BATON = {
   lame: [1.0, 0.0],          // où la lame tient la rondelle : un mètre devant, dans l'axe (les sprites en miroir gardent la rondelle à la lame)
   balaye: 0.35,               // m : au départ d'une passe ou d'un tir, ce que la lame ramène à elle
-  ressort: 200, amorti: 29,  // la rondelle suit la lame comme un ressort amorti (critique), serré : elle colle (130 et 24 jusqu'au 25 déc. 2026)
+  ressort: 170, amorti: 27,  // la rondelle suit la lame comme un ressort amorti (critique), serré : elle colle (130 et 24 jusqu'au 25 déc. 2026)
   maniement: 140,            // l'accélération que la lame peut donner à la rondelle, m/s² : au-delà, elle traîne
   passe: 22.1,               // la passe, m/s (80 km/h) : 2,1 fois la pointe, comme NHL 94 (14,4 avant le 18 déc. 2026, 1,5 fois ; 23,5 du 18 au 25, qui tombaient à 20 dès la lame quittée) ; plus loin, un peu plus fort (`passeLoin`)
-  coupe: 0.55,               // un adversaire ne coupe une passe en route qu'à ça de sa lame, m (1,0 avant le 16 déc. 2026 : 44 passes sur 100 étaient coupées)
+  coupe: 0.65,               // un adversaire ne coupe une passe en route qu'à ça de sa lame, m (0,55 jusqu'au 25 déc. 2026, quand une passe tombait à 20 m/s ; 1,0 avant le 16 déc. 2026 : 44 passes sur 100 étaient coupées)
   passeLoin: 0.1,            // ce qu'un mètre de plus ajoute à la passe, m/s, jusqu'à `passeMax` (0,4 et 21,6 avant le 18 déc. 2026)
   passeMax: 23.5,
   laisse: 6,                 // m/s : une passe plus vive que ça, visée à un autre, un coéquipier la laisse passer

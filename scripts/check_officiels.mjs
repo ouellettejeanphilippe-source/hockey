@@ -18,10 +18,10 @@ const match = graine => nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB
 const DT = 1 / 60, corps = e => [...e.patineurs.filter(s => s.surGlace), ...e.gardiens.filter(g => !g.retire)];
 exiger('un arbitre et deux juges de lignes ; deux arbitres depuis 1999-2000', ['1984-85', '1999-00', '2024-25'].map(a => lesOfficiels(a).map(o => o.role[0]).join('')).join() === 'ajj,aajj,aajj');
 
-/* Un vrai match, IA contre IA, ses officiels à côté : trois minutes. */
+/* Un vrai match, IA contre IA, ses officiels à côté : trois minutes, plus s'il n'a pas encore eu quatre arrêts. */
 const e = match('officiels'), l = lesOfficiels('2024-25');
 let dedans = true, intacts = true, vite = 0, saut = 0, arrets = 0, portees = 0, rendus = 0, loin = 0, images = 0, surPlace = 0, mesures = 0, attente = null;
-for (let i = 0; i < 60 * 180 && !e.match.fini; i++) {
+for (let i = 0; (i < 60 * 180 || arrets < 4) && i < 60 * 900 && !e.match.fini; i++) {
   avancer(e, {}, DT);
   const avant = l.map(o => [o.x, o.y]), cliche = i % 600 ? null : JSON.stringify(corps(e).map(s => [s.x, s.y, s.vx, s.vy]));
   const main = menerLesOfficiels(l, e, corps(e), DT);
