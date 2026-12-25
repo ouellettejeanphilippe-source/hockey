@@ -8,3 +8,4 @@ JP : *plus visible les stats in gameplay et tous les arrêts de jeu, replays zoo
 - Les tirs toujours au tableau ; en jeu, une stat y passe trois secondes (`essai_glace_encadres` : 180 images sur 180, contre 2 à 30 sous le tableau).
 - Parti : le recul de l'image (`recul`, `fenetre`), la bande et la pile du coin, le tableau qui se replie, l'encadré de l'arrêt et tout ce qui lui cherchait une place.
 - Reste : l'essai de JP au téléphone ; la durée des reprises d'arrêt (4,8 s) et leur nombre sont à lui de juger.
+- `essai_glace_doigt` réparé (rouge au CI deux fois, sur deux cas différents) : le deuxième doigt glissait toujours vers la droite, même pour un joueur qui patine vers la droite, où le geste est un tir ; il glisse maintenant en travers de sa course. Et une rondelle volée pendant le geste refait l'essai, comme pour les frappés. Aucune borne touchée.
