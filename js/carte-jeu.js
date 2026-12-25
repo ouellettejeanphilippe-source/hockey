@@ -51,9 +51,12 @@ export function dosLisible(d) {
  */
 const CEDE = ['sans-pied', 'boite-courte', 'sans-cout'];
 export function ajusterLesDos(racine) {
-  for (const d of racine.querySelectorAll('.cj-dos')) {
-    d.classList.remove(...CEDE);
-    for (const c of CEDE) { if (d.scrollHeight <= d.clientHeight + 1) break; d.classList.add(c); }
+  // Toute la main d'un coup : on lit les hauteurs, puis on écrit ; carte par carte, l'écran se remesurait à chacune.
+  let trop = [...racine.querySelectorAll('.cj-dos')];
+  for (const d of trop) d.classList.remove(...CEDE);
+  for (const c of CEDE) {
+    trop = trop.filter(d => d.scrollHeight > d.clientHeight + 1);
+    for (const d of trop) d.classList.add(c);
   }
 }
 
