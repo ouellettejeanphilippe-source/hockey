@@ -12,7 +12,7 @@
  *   UNE CARTE     ne pousse aucun pourcentage : elle POSE UN ÉVÉNEMENT NOMMÉ que le moteur résout (une chance de qualité
  *                 à un tireur nommé, une bagarre, une mineure provoquée) ou une consigne qui dure son temps.
  *   USÉ           sous 70 de jambes, une carte jouée à bout, une bagarre perdue ou un tir bloqué tire une blessure ; sous 60,
- *                 elle peut être la dernière (« fini pour la run »).
+ *                 elle peut être la dernière (« fini pour la saison »).
  */
 import { entreDeux, lieuDe } from './geographie.js';
 import { origineDe, europeen } from './origines.js';
@@ -720,7 +720,7 @@ function deDeBlessure(M, S, p, cause, t, forcee = null) {
   M.blessures.push(b); M.journal.blessures.push({ cote: S.c, joueur: p, matchs, genre, instant: t });
   const R = sortir(S, p); if (R) { b.entre = R.entre; b.groupe = R.groupe; b.unite = R.unite; }
   const place = R ? (R.entre ? ` ; ${nomCourt(R.entre)} prend sa place ${R.groupe === 'F' ? 'au' : 'à la'} ${nomUnite(R.groupe, R.unite)}` : ` ; ${R.groupe === 'F' ? 'le' : 'la'} ${nomUnite(R.groupe, R.unite)} finit à court d'un joueur`) : '';
-  const texte0 = fini ? (M.aMort ? `${nomCourt(p)} sort sur une civière (${b.nom}) : fini pour la run` : `${nomCourt(p)} quitte le match (${b.nom}) : fini pour la run`)
+  const texte0 = fini ? (M.aMort ? `${nomCourt(p)} sort sur une civière (${b.nom}) : fini pour la saison` : `${nomCourt(p)} quitte le match (${b.nom}) : fini pour la saison`)
     : `${nomCourt(p)} se blesse (${b.nom}) : ${matchs} match${matchs > 1 ? 's' : ''}`;
   M.cours.lignes.push({ t, cote: S.c, sorte: 'blessure', texte: texte0 + place, grave: fini, joueur: p, entre: R ? R.entre : null, tirs: { A: tirsDe(M, 'A'), B: tirsDe(M, 'B') } });
   profiler(M);

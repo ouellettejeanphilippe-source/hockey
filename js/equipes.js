@@ -356,7 +356,7 @@ function voletClub() {
     </div>
     <div class="eq-scroll"><table class="eq-table">
       <thead><tr><th class="left">Joueur</th><th>Pos</th>
-        ${CO.map(c => `<th class="eq-th${c.heros ? ' heros' : ''}${c.cle === tri.cle ? ' trie' : ''}" data-tri="${esc(c.cle)}" title="${esc(c.titre)}">${c.t}${c.cle === tri.cle ? (tri.sens < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}
+        ${CO.map(c => `<th class="eq-th${c.heros ? ' heros' : ''}${c.cle === tri.cle ? ' trie' : ''}" data-tri="${esc(c.cle)}" role="button" tabindex="0" title="${esc(c.titre)}">${c.t}${c.cle === tri.cle ? (tri.sens < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}
       </tr></thead>
       <tbody>${rangs.map(p => `<tr>
         <td class="left"><button type="button" class="eq-joueur" data-joueur="${esc(String(p.id))}">${esc(p.n)}${p.x ? '<i class="eq-echange" title="Échangé en cours de saison : ces totaux sont ceux de sa SAISON ENTIÈRE, pas de son passage ici">⇄</i>' : ''}</button></td>
@@ -397,7 +397,7 @@ function voletMonClub() {
     </div>
     <div class="eq-scroll"><table class="eq-table eq-double">
       <thead><tr><th class="left">Joueur</th><th>Pos</th>
-        ${CO.filter(c => SIM[c.cle]).map(c => `<th class="eq-th${c.heros ? ' heros' : ''}${c.cle === tri.cle ? ' trie' : ''}" data-tri="${esc(c.cle)}" title="${esc(c.titre)} — en haut ta saison, en dessous la vraie">${c.t}${c.cle === tri.cle ? (tri.sens < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}
+        ${CO.filter(c => SIM[c.cle]).map(c => `<th class="eq-th${c.heros ? ' heros' : ''}${c.cle === tri.cle ? ' trie' : ''}" data-tri="${esc(c.cle)}" role="button" tabindex="0" title="${esc(c.titre)} — en haut ta saison, en dessous la vraie">${c.t}${c.cle === tri.cle ? (tri.sens < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}
       </tr></thead>
       <tbody>${rangs.map(p => {
         const S = statsSim(p) || {};

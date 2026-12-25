@@ -81,6 +81,10 @@ export const RUN = {
   BUDGET_DU_QUART: [2, 3, 3, 4],
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
   ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
+  // LA BÊTA À CARTES a les siennes (JP, 25 déc. 2026, sur carte ; robot malin, 256 saisons : les runs qui explosent, 13 → 21 %, la Coupe
+  // 11 → 7 sur 64) : 11 au dernier quart, puis en séries 10, et 11 dès la troisième ronde (`rangDuCran`).
+  ETAPES_CARTES: [1, 3, 6, 11, 10, 11],
+  RONDE_QUI_MONTE: 2,             // la ronde des séries (0 : la première) où l'adversaire de la bêta prend la dernière étape
   PORTES_AUTOUR: [-0.3, 0.1],     // les vestiaires des portes : autour de la hauteur du club battu, en rang centile (JP, 17 nov.)
   PORTES_PLANCHER: 0.1,
   PORTES_HAUTES: [0.8, 1],        // après un rival battu
@@ -346,7 +350,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
   const E = exigencesDe(exigence);
   const S = seanceVide(donnees, {
     v: VERSION_DE_LA_RUN, graine: String(graine), numero,
-    regles: { exigence: E.n, cible: E.cible, etapes: RUN.ETAPES.map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}), ...(saison && REGLES_DE_SAISON[saison] ? { saison } : {}), ...(posee && CARTES_DE_RUN[posee] && posee !== 'aucune' ? { posee } : {}) },
+    regles: { exigence: E.n, cible: E.cible, etapes: (cartes ? RUN.ETAPES_CARTES : RUN.ETAPES).map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}), ...(saison && REGLES_DE_SAISON[saison] ? { saison } : {}), ...(posee && CARTES_DE_RUN[posee] && posee !== 'aucune' ? { posee } : {}) },
     coach: { maitrise: 1, ...coach }, banc: [PIECE_DU_COACH[coach.cle]],
     jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0, ...(posee === 'avance' ? { avance: RUN.AVANCE.RETENUE } : {}),
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
@@ -1260,10 +1264,11 @@ export const etatDuFilet = g => ({ depart: (g._suite || 0) + 1, use: suiteLibreD
 export const estUnDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
 /*
  * LE CRAN DE LA LIGUE (la revue jouée, 21 déc. 2026 : la ligue montait sans que rien ne le dise). L'étape d'édition des
- * adversaires d'un quart (`n` : 0 à 3, ou 4 pour les séries ; RUN.ETAPES, plus l'exigence), dite en éditions du haut de
+ * adversaires d'un quart (`n` : 0 à 3, 4 pour les séries, 5 pour leurs dernières rondes à la bêta ; RUN.ETAPES, plus l'exigence), dite en éditions du haut de
  * chaque club à son bas (js/rogue.js `editionDansLaLigue`, celle que `habillerLaLigue` leur met). `court` tient sous Ce soir.
  */
-export function cranDeLaLigue(R, n = R.series ? RUN.QUARTS.length : R.quart.n) {
+const rangDuCran = R => (R.series ? Math.min(RUN.QUARTS.length + (R.series.ronde >= RUN.RONDE_QUI_MONTE ? 1 : 0), reglesDe(R).etapes.length - 1) : R.quart.n);
+export function cranDeLaLigue(R, n = rangDuCran(R)) {
   const e = reglesDe(R).etapes[n] ?? 0, [h, m, b] = [0, 1, 2].map(k => NOM_VARIANTE[editionDansLaLigue(e, k, 3)]);
   const court = h === b ? `tous en ${h}` : h === m ? `deux tiers en ${h}, le reste en ${b}` : m === b ? `leur tiers du haut en ${h}, le reste en ${m}` : `en ${h}, ${m} et ${b}, du haut au bas`;
   return { e, n, court, dit: h === b ? `tous leurs joueurs en ${h}` : `dans chaque club, ${court}` };
@@ -1271,7 +1276,7 @@ export function cranDeLaLigue(R, n = R.series ? RUN.QUARTS.length : R.quart.n) {
 /* Ta fiche aux cartes (la bêta) : les matchs de la run joués au match à cartes, gagnés et perdus. */
 export const ficheAuxCartes = R => { const l = (R.matchs || []).filter(m => m.cartes); return { v: l.filter(m => m.gagne).length, d: l.filter(m => !m.gagne).length, n: l.length }; };
 /* Les étapes d'édition de l'adversaire de ce soir : celles du quart, ou des séries. */
-const etapeDe = R => reglesDe(R).etapes[R.series ? RUN.QUARTS.length : R.quart.n];
+const etapeDe = R => reglesDe(R).etapes[rangDuCran(R)];
 const habiller = (t, e) => { if (e > 0) habillerLaLigue([t], e, v); };
 const deshabiller = t => { for (const p of Object.values(t.roster)) if (p) delete p._carte; };
 /* La clé des dés de ton match : son numéro dans la saison, ou sa ronde et son numéro dans la série. */

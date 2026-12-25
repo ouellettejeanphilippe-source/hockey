@@ -29,6 +29,7 @@ try { pw = require('playwright'); }
 catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const { chromium } = pw;
 
+const salon = { hors: 0 };
 const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] || null;
 const GRAINE = process.env.GRAINE || 'essai-arret';
@@ -95,9 +96,11 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
   await page.click('#menuDepart [data-facon="cartes"]');
   await page.click('#menuDepart [data-menu="cartes"]');
   await page.waitForSelector('#cartesModal [data-a="partir"]:not([disabled])', { timeout: 60000 });
+  // Au salon, Tab à reculons ne passe pas dans la page derrière (25 déc. 2026 : six fois sur douze).
+  for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+Tab'); if (!await page.evaluate(() => !!document.activeElement.closest('#cartesModal'))) salon.hors++; }
   await page.click('#cartesModal [data-a="partir"]');
   await page.waitForSelector('#liveModal .live-glace', { state: 'attached', timeout: 30000 });
-  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [], arret: [], choix: [], touchers: [], defait: [], repose: [], tirs: [], enjeu: [], plie: [], bas: [] };
+  const r = { vus: 0, dedans: [], dessus: [], forts: new Set(), hauts: new Set(), sorts: [], arrets: 0, rangees: [], arret: [], choix: [], touchers: [], defait: [], repose: [], tirs: [], enjeu: [], plie: [], bas: [], tab: [] };
   const noter = v => {
     if (!v) return;
     r.vus++; r.dedans.push(...v.dedans); r.dessus.push(...v.dessus);
@@ -142,6 +145,16 @@ async function suivre({ largeur, hauteur, arrets, nom }) {
     const cle = await page.evaluate(() => { const l = [...document.querySelectorAll('#cartesModal .cj-groupe.main .cj-carte')], d = [...l, ...document.querySelectorAll('#cartesModal .cj-groupe.office .cj-carte')].find(e => /\d+ min$/.test((e.querySelector('.cjd-fx') || {}).textContent || '') || [...e.querySelectorAll('.cjd-r i')].some(i => i.textContent === 'Durée')); return (d || l[0] || {}).dataset?.v || null; }), carte = cle && `#cartesModal .cj-carte[data-v="${cle}"]`;
     let n = 0;
     if (carte && !r.defait.length) {
+      // AU CLAVIER, Tab reste dans la feuille et le direct sous elle (25 déc. 2026 : il quittait la feuille, puis la fenêtre) ; Maj+Tab revient à la carte.
+      await page.focus(carte);
+      r.tab.push(await page.evaluate(() => !!document.activeElement.closest('#cartesModal')));
+      await page.keyboard.press('Tab');
+      r.tab.push(await page.evaluate(() => !!document.activeElement.closest('#cartesModal .feuille')));
+      await page.keyboard.press('Shift+Tab');
+      r.tab.push(await page.evaluate(s => document.activeElement === document.querySelector(s), carte));
+      for (let q = 0; q < 40; q++) { await page.keyboard.press('Tab'); if (!await page.evaluate(() => !!document.activeElement.closest('#cartesModal, #liveModal'))) { r.tab.push(false); break; } }
+      // La rangée finit de défiler : un toucher qui l'arrête ne choisit rien (`defileAu`, js/arret.js).
+      await page.focus(carte); await page.waitForTimeout(500);
       await page.click(carte); await page.waitForTimeout(300);
       r.defait.push(await page.$eval(carte, e => e.getAttribute('aria-pressed')).catch(() => '?'));
       await page.keyboard.press('Escape'); await page.waitForTimeout(250);
@@ -204,6 +217,8 @@ const toutes = [...tel.touchers, ...grand.touchers, ...court.touchers];
 exiger('lire puis jouer une carte tient en deux touchers jusqu\'à la reprise ; sans carte, « Mise en jeu » en un', toutes.length >= 5 && toutes.every(x => x.reprend && x.n === (x.carte ? 2 : 1)),
   toutes.map(x => `${x.n}${x.carte ? '' : ' sans carte'}${x.reprend ? '' : ' (pas reparti)'}`).join(' · '));
 exiger('choisir puis Échap défait le choix', tel.defait.join() === 'true,false', tel.defait.join(' → ') || 'pas de carte au premier arrêt');
+exiger('au salon du match à cartes, Tab reste dans la fenêtre', salon.hors === 0, `${salon.hors} sorties`);
+exiger('au clavier, Tab garde le focus dans la feuille et le direct, et Maj+Tab revient à la carte', tel.tab.length === 3 && tel.tab.every(Boolean), tel.tab.join(', ') || 'pas de carte au premier arrêt');
 informer('le verdict d\'une carte de tirs, vu sous la glace', tel.tirs.join(' ; ') || 'pas vu : le prochain arrêt est venu avant la fin de son effet');
 exiger('choisir puis toucher la glace repose la carte, et l\'arrêt attend toujours', tel.repose.join() === 'true,false,true', tel.repose.join(' → ') || 'pas de carte au premier arrêt');
 const arrets = [...tel.arret, ...grand.arret].filter(Boolean), choix = [...tel.choix, ...grand.choix, ...court.choix].filter(Boolean);
