@@ -30,6 +30,10 @@ for (let e = 0; e <= 14; e++) {
 exiger('le cran de la ligue dit les éditions que leurs joueurs portent vraiment, de l\'étape 0 à 14', !mots.length, mots[0] || 'quinze étapes');
 const etapes = RUN.ETAPES.map((_, n) => cranDeLaLigue({ regles: { etapes: RUN.ETAPES }, quart: { n: Math.min(n, 3) }, series: n === 4 ? {} : null }).e);
 exiger('le cran de chaque quart et des séries est celui de la règle (RUN.ETAPES)', etapes.join() === RUN.ETAPES.join(), etapes.join(', '));
+/* La bêta a les siennes (JP, 25 déc. 2026) : ses séries montent en route ; une run d'avant, à cinq étapes, garde les siennes. */
+const enSeries = E => [0, 1, 2, 3].map(ronde => cranDeLaLigue({ regles: { etapes: E }, quart: { n: 3 }, series: { ronde } }).e);
+exiger('à la bêta, l\'adversaire des séries monte à la troisième ronde ; La saison garde le même cran toutes ses rondes',
+  enSeries(RUN.ETAPES_CARTES).join() === [4, 4, 5, 5].map(i => RUN.ETAPES_CARTES[i]).join() && new Set(enSeries(RUN.ETAPES)).size === 1, `${enSeries(RUN.ETAPES_CARTES).join(', ')} · ${enSeries(RUN.ETAPES).join(', ')}`);
 
 /* Des soirs de bêta, gardés : les trois premiers matchs, puis le dixième. */
 const ASSEZ = new Error('assez'), gardes = [];
