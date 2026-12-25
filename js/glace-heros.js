@@ -44,7 +44,7 @@ const chargerLesHeros = () => planches ||= fetch('data/glace-heros.bin').then(r 
 
 /* LE VRAI ÉCUSSON sur le chandail, quand la poitrine se voit au complet : à la place du rond des planches, sur un disque du chandail. */
 const ROND = MATIERES.indexOf('ecusson'), CHANDAIL = 2 + 3 * MATIERES.indexOf('chandail');
-function coudre(g, im, P, ecusson) {
+function coudre(g, im, P, ecusson, miroir) {
   let x0 = im.w, x1 = 0, y0 = im.h, y1 = 0;
   for (let r = 0, k = 0; r < im.v.length; k += im.n[r++]) if (Math.floor(((im.v[r] & 127) - 1) / 3) === ROND) { const x = k % im.w, y = (k / im.w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x + im.n[r]); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const w = x1 - x0, h = y1 - y0, x = x0 + w / 2, y = y0 + w / 2;
@@ -52,15 +52,16 @@ function coudre(g, im, P, ecusson) {
   const c = P.subarray(4 * CHANDAIL, 4 * CHANDAIL + 3), f = 2.9 * w / Math.max(ecusson.naturalWidth, ecusson.naturalHeight), l = ecusson.naturalWidth * f, ht = ecusson.naturalHeight * f;
   g.save(); if (h < 0.8 * w) { g.beginPath(); g.rect(0, 0, im.w, y1 + 2); g.clip(); }   // un gardien accroupi : le bas de l'écusson est sous le ventre
   g.fillStyle = `rgb(${c.join()})`; g.beginPath(); g.arc(x, y, 0.95 * w, 0, 7); g.fill();
-  g.drawImage(ecusson, x - l / 2, y - ht / 2, l, ht); g.restore();
+  g.translate(x, y); if (miroir) g.scale(-1, 1);   // le gaucher est la planche retournée, jamais son écusson
+  g.drawImage(ecusson, -l / 2, -ht / 2, l, ht); g.restore();
 }
 /* Une planche teinte, la lumière de l'aréna par-dessus : d'en haut, elle éclaircit ; vers les patins, il s'assombrit. */
-function teindre(im, P, ecusson) {
+function teindre(im, P, ecusson, miroir) {
   const c = document.createElement('canvas'); c.width = im.w; c.height = im.h;
   const g = c.getContext('2d'), d = g.createImageData(im.w, im.h), D = new Uint32Array(d.data.buffer), Q = new Uint32Array(P.buffer);
   for (let r = 0, k = 0; r < im.v.length; k += im.n[r++]) if (im.v[r]) D.fill(Q[im.v[r] & 127], k, k + im.n[r]);
   g.putImageData(d, 0, 0);
-  if (ecusson) coudre(g, im, P, ecusson);
+  if (ecusson) coudre(g, im, P, ecusson, miroir);
   g.globalCompositeOperation = 'source-atop';
   const l = g.createLinearGradient(0, 0, im.w * 0.35, im.h);
   l.addColorStop(0, 'rgba(255,255,255,.2)'); l.addColorStop(0.35, 'rgba(255,255,255,0)'); l.addColorStop(0.62, 'rgba(6,10,28,0)'); l.addColorStop(1, 'rgba(6,10,28,.42)');
@@ -72,12 +73,12 @@ function teindre(im, P, ecusson) {
  * quand elles arrivent ; d'ici là, l'écran se tient sans eux.
  */
 export function heros(ou, couleurs, { dpr = 1, calme = false, ecusson = () => '' } = {}) {
-  const H = [...ou.querySelectorAll('canvas[data-heros]')].map(n => ({ n, eq: n.dataset.eq, geste: n.dataset.geste, rang: +n.dataset.rang || 0, gardien: 'gardien' in n.dataset, vite: 'vite' in n.dataset, vu: '' }));
+  const H = [...ou.querySelectorAll('canvas[data-heros]')].map(n => ({ n, eq: n.dataset.eq, geste: n.dataset.geste, rang: +n.dataset.rang || 0, gardien: 'gardien' in n.dataset, vite: 'vite' in n.dataset, miroir: 'miroir' in n.dataset, vu: '' }));
   const ecussons = {}, palettes = {}, teintes = new Map();
   let images = null, file = [];
   const teinte = (h, nom) => {
-    const cle = `${h.eq}${h.gardien ? 'g' : ''}${nom}`;
-    if (!teintes.has(cle)) teintes.set(cle, teindre(images.get(nom), palettes[cle[0] + h.gardien] ||= (h.gardien ? paletteDuGardien : paletteLisse)(couleurs[h.eq]), ecussons[h.eq]));
+    const cle = `${h.eq}${h.gardien ? 'g' : ''}${h.miroir ? 'm' : ''}${nom}`;
+    if (!teintes.has(cle)) teintes.set(cle, teindre(images.get(nom), palettes[cle[0] + h.gardien] ||= (h.gardien ? paletteDuGardien : paletteLisse)(couleurs[h.eq]), ecussons[h.eq], h.miroir));
     return teintes.get(cle);
   };
   const N = calme ? [] : [...ou.querySelectorAll('[data-n]')].map((n, i) => ({ n, i: Math.min(8, +getComputedStyle(n).getPropertyValue('--i') || 0), v: +n.dataset.n }));   // les chiffres qui montent
@@ -96,7 +97,7 @@ export function heros(ou, couleurs, { dpr = 1, calme = false, ecusson = () => ''
       h.vu = nom;
       const C = CADRE[h.gardien ? 'gardien' : 'joueur'], im = images.get(nom), k = n.height / (C.haut + C.bas), g = n.getContext('2d'), sol = C.haut * k;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n.width, n.height);
-      g.translate(n.width / 2, sol); if ('miroir' in n.dataset) g.scale(-1, 1);
+      g.translate(n.width / 2, sol); if (h.miroir) g.scale(-1, 1);
       const o = g.createRadialGradient(0, 0, 0, 0, 0, 190 * k); o.addColorStop(0, 'rgba(0,4,16,.55)'); o.addColorStop(1, 'rgba(0,4,16,0)');
       g.save(); g.scale(1, 0.16); g.fillStyle = o; g.beginPath(); g.arc(0, 0, 190 * k, 0, 7); g.fill(); g.restore();   // son ombre sur la glace
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';

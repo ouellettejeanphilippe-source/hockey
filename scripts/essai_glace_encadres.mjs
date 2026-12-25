@@ -234,6 +234,29 @@ await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 5
   exiger('un toucher à côté ne passe rien ; « Passer » le ferme, sans geste de jeu', reste && !F.plateau && F.decor === 'sg' && !F.gestes.length, JSON.stringify({ reste, ...F }));
   await ctx.close();
 }
+/* ---------- l'écusson du gaucher ---------- */
+{
+  // vu dans la vidéo du 25 déc. 2026 : « OILERS » à l'envers sur le chandail d'un gaucher. Un écusson rouge à gauche, vert à droite : dans le même ordre pour les deux
+  const { ctx, p } = await page(DEBOUT);
+  await ouvrir(p, reglages(DEBOUT));
+  const X = await p.evaluate(async () => {
+    const { heros } = await import('/js/glace-heros.js'), c = document.createElement('canvas'); c.width = 200; c.height = 160;
+    const g = c.getContext('2d'); g.fillStyle = '#ff0000'; g.fillRect(0, 0, 100, 160); g.fillStyle = '#00ff00'; g.fillRect(100, 0, 100, 160);
+    const D = document.createElement('div'); D.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000';
+    D.innerHTML = ['', 'data-miroir'].map(m => `<canvas data-heros data-eq="A" data-geste="fete" data-vite ${m} style="width:300px;height:400px"></canvas>`).join(''); document.body.append(D);
+    const bleu = '#0000c0', tenue = { seconde: bleu, bg: bleu, ink: '#ffffff', epaule: bleu, casque: bleu, pantalon: bleu, tribune: [bleu, bleu] };   // la forme d'`enCouleur`, js/sur-glace.js
+    const S = heros(D, { A: tenue }, { ecusson: () => c.toDataURL() });
+    S.lancer(); await new Promise(r => setTimeout(r, 2500)); S.arreter();
+    return [...D.querySelectorAll('canvas')].map(n => {
+      const v = n.getContext('2d').getImageData(0, 0, n.width, n.height).data, r = [0, 0], q = [0, 0];
+      for (let k = 0; k < v.length; k += 4) { const x = (k / 4) % n.width; if (v[k] > 200 && v[k + 1] < 60 && v[k + 2] < 60) { r[0] += x; r[1]++; } if (v[k + 1] > 200 && v[k] < 60 && v[k + 2] < 60) { q[0] += x; q[1]++; } }
+      return { rouge: Math.round(r[0] / r[1]), vert: Math.round(q[0] / q[1]) };
+    });
+  });
+  exiger('l\'écusson se lit à l\'endroit, même sur un gaucher', X.length === 2 && X.every(x => x.rouge < x.vert), JSON.stringify(X));
+  await ctx.close();
+}
+
 /* ---------- l'entracte ---------- */
 await Promise.all([['debout', DEBOUT, {}], ['debout à 320', { width: 320, height: 568 }, { passe: true }], ['couché', COUCHE, { passe: true }], ['sans encadrés', DEBOUT, { encadres: false }]].map(async ([ou, ecran, { passe, ...plus }]) => {
   const { ctx, p } = await repris(ecran, { fin: true, ...plus }), quel = ou.replace(/ à | /, '-');

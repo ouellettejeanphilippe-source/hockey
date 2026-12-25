@@ -150,6 +150,8 @@ exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.
   // vu dans la vidéo du 25 déc. 2026 : neuf tirs, trois buts, « 25 % d'arrêts » : les arrêts du partant sorti manquaient
   const m = { gardiens: [{ equipe: 'A', arrets: 1 }, { equipe: 'B', arrets: 9 }], equipes: { A: { auxiliaire: { arrets: 5 } }, B: {} }, match: { journal: [{ equipe: 'B' }, { equipe: 'B' }, { equipe: 'B' }, { equipe: 'A' }, { equipe: 'A', fusillade: true }] } };
   exiger('le % d\'arrêts d\'un club compte le gardien sorti et celui qui l\'a relevé', pctArrets(m, 'A') === '66,7 %' && pctArrets(m, 'B') === '90,0 %', `${pctArrets(m, 'A')} ; ${pctArrets(m, 'B')}`);
+  const d = { bg: () => '#000', ink: () => '#fff', ecusson: () => '', points: () => 0, quand: '', nom: () => '', gaucher: () => false, buts: () => 0 }, h = plateau({ genre: 'entracte', titre: '', rangs: [['% d\'arrêts', '100,0 %', '57,1 %']] }, d);
+  exiger('100 % se marque mieux que 57,1 %', /class="mieux">100,0 %/.test(h) && !/class="mieux">57/.test(h));
 }
 
 /* ---------- les joueurs ---------- */
