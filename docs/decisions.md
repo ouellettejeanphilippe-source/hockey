@@ -6161,3 +6161,11 @@ JP, au téléphone : *plus facile de faire des jeux, le joystick gauche vise plu
 
 JP, au téléphone : *pas tant, encore frénétique, sans support, tirs rapides*. IA contre IA, rien ne se voyait : personne n'y garde la rondelle. Avec une main qui bâtit (`mesure_appui`, 12 matchs), en zone offensive aucun coéquipier libre à moins de 11 m 65 % du temps ; 40 % avec deux appuis, 29 → 13 % en zone neutre, le temps en zone de 34 à 43 s, les buts de 2,4 contre 1,3 à 2,6 contre 0,8. L'IA attend 0,8 s avant de tirer. Écartés : deux appuis pour l'IA aussi (les couloirs de la zone neutre tombaient à 43 %, l'enclave à 15 %, deux juges rouges, bornes pas touchées) ; entrer dans la zone lancé avec le porteur (rien gagné) ; 1,4 s et 3 s d'attente avant de fermer le joueur que tu tiens (5 buts par match) ; plus de patience à la passe (rien). Le rythme Posé (0,88) est le départ, Normal est la vitesse d'avant : à changer d'un toucher dans la pause.
 Le frappé à deux doigts se perdait quand l'image tardait de plus que `DOIGT.fenetre` : le dernier point se comparait à lui-même ; il se compare maintenant au point d'avant (`check_doigt`).
+
+## Sur glace : l'organiste (24 déc. 2026, 4.385.0)
+
+JP : *Plus de tounes d'orgue* (lu comme « davantage », dit à JP). Avant : deux airs, à l'ouverture et au but des locaux. Maintenant dix-neuf, chacun à son moment (`MOMENTS`, js/orgue.js) : l'ouverture, l'arrêt de jeu, la fin d'un match serré, la punition aux visiteurs, le but des locaux, l'entracte, la victoire des locaux.
+
+**Les droits.** Que des airs du domaine public (Bizet, Rossini, Offenbach, Verdi, Wagner, Alouette…) ou écrits pour le jeu. « Charge ! » (1946) n'y est pas. JP : *Brass bonanza est mon pref* ; elle a un auteur, donc une fanfare de cuivres à nous, sans sa mélodie, prend sa place : d'office chez Hartford, de temps en temps ailleurs.
+
+**Le rendu.** L'orgue se rendait note par note au téléphone ; un air de vingt notes et ses accords aurait fait des centaines de nœuds. Tout est rendu d'avance (`sons/orgue.mp3`, 1,2 Mo, 158 s) : une seule source par air. **Un arrêt dure deux secondes et demie**, un air de cinq à treize : la rondelle tombée, l'orgue baisse à 40 % et s'éteint quelques secondes plus tard, au lieu de couper net. **Pas vérifié** : à l'oreille.
