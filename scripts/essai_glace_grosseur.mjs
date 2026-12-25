@@ -43,11 +43,12 @@ const SONDE = `
     const s = quoi === 'gardien' ? etat.gardiens[0] : etat.patineurs.filter(q => q.surGlace)[0];
     const g = c.getContext('2d', { willReadFrequently: true }); g.setTransform(garde.getTransform()); cx = g;
     const avant = { ...s }, R = etat.rondelle, porteur = R.porteur, ici = { x: cam.x / G.cos * G.sens, y: cam.y }; let p, l;
+    const remue = calme; calme = true;   // sans le maniement, qui promène la rondelle : une machine lente le mesurait en route
     try {
       if (quoi === 'gardien') { Object.assign(s, ici, { pose: i ? 'papillon' : 'garde' }); gardien(s, performance.now()); }
       else { R.porteur = s.id; Object.assign(s, ici, { cap: i * Math.PI / 4, vx: 0, vy: 0, auSol: 0, couche: 0, elan: 0, charge, anim: {} }, gabarit === undefined ? {} : { gabarit }); patineur(s, performance.now()); l = lame(s); }
       p = ecran(s.x, s.y); if (l) l = ecran(l.x, l.y);
-    } finally { cx = garde; R.porteur = porteur; for (const k in s) if (!(k in avant)) delete s[k]; Object.assign(s, avant); }
+    } finally { cx = garde; calme = remue; R.porteur = porteur; for (const k in s) if (!(k in avant)) delete s[k]; Object.assign(s, avant); }
     const dpr = taille.dpr, d = g.getImageData(0, 0, c.width, c.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, pres = 1e9;
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 200) {
       if (l) pres = Math.min(pres, Math.hypot(x + .5 - l.x * dpr, y + .5 - l.y * dpr));
