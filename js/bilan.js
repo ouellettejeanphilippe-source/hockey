@@ -29,7 +29,7 @@ import { jouerSon } from './sons.js';
 // La fiche RECONSTITUÉE d'un club : la même méthode que l'écran des équipes
 // et que `check_ratings.mjs`. Une seule définition, un seul propriétaire.
 import { ficheDeClub, tauxDeClub } from './equipes.js';
-import { cap, ord, ordF, pct3, pmMatch, signe, pythagore, varsEquipe, estD } from './util.js';
+import { cap, ord, ordF, pct3, pmMatch, signe, mouvementReduit, pythagore, varsEquipe, estD } from './util.js';
 
 /* Ce que le contrôleur branche au démarrage (voir `brancherBilan`). */
 let $, G, TEAMFULL, capMax, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele, money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain, saveLeaderboard, majLeaderboard, lireSeriesHistorique, lireHistorique, saveGame, montrerPage, statsSim, toast, getShard;
@@ -208,7 +208,7 @@ function tropheesHtml(stats, teams) {
       ${miens ? `<strong>${miens} de tes joueurs y sont.</strong>` : ''}</p>
     <div class="trophees">${gagnants.map(carte).join('')}</div>
     <h4 class="tro-titre">Première équipe d'étoiles</h4>
-    <div class="table-wrap"><table class="data">
+    <div class="table-wrap etoiles-de-l-annee"><table class="data">
       <thead><tr><th class="left">Poste</th><th class="left">Joueur</th><th>Éq.</th><th class="stat heros">Fiche</th></tr></thead>
       <tbody>${etoiles.map(ligne).join('')}</tbody>
     </table></div>
@@ -542,7 +542,7 @@ function suivreLesChapitres(nav) {
     if (!b || b.getAttribute('aria-current') === 'true') return;
     boutons.forEach(x => x.setAttribute('aria-current', String(x === b)));
     const g = b.offsetLeft - nav.offsetLeft, d = g + b.offsetWidth;
-    if (g < nav.scrollLeft + 8 || d > nav.scrollLeft + nav.clientWidth - 40) nav.scrollTo({ left: Math.max(0, g - 16), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (g < nav.scrollLeft + 8 || d > nav.scrollLeft + nav.clientWidth - 40) nav.scrollTo({ left: Math.max(0, g - 16), behavior: mouvementReduit() ? 'auto' : 'smooth' });
   };
   allumer(boutons[0] && boutons[0].dataset.blSaut);
   // Le chapitre lu : le dernier dont le haut a passé le bas de la barre, à chaque défilement (en capture : la page ou le volet qui défile).
@@ -658,7 +658,7 @@ function rythmeHtml(you, calendrier) {
   const plusLongue = test => { let best = 0, n = 0; for (const x of M) { n = test(x) ? n + 1 : 0; best = Math.max(best, n); } return best; };
   const sV = plusLongue(x => x.issue === 'W'), sP = plusLongue(x => x.issue !== 'L'), sD = plusLongue(x => x.issue !== 'W');
   const dix = vide(); M.slice(-10).forEach(x => dix[x.issue]++);
-  const lien = x => `<span class="ouvrable" data-sommaire="saison|${x.j}|${x.k}" role="button" tabindex="0">${x.pour}–${x.contre}${x.m.ot ? ' P' : ''} ${x.dom ? 'contre' : 'chez'} ${getTeamLogoHtml(x.adv.tag, 14, x.adv)} ${esc(teamShort(x.adv))}</span>`;
+  const lien = x => `<span class="ouvrable d-un-bloc" data-sommaire="saison|${x.j}|${x.k}" role="button" tabindex="0">${x.pour}–${x.contre}${x.m.ot ? ' P' : ''} ${x.dom ? 'contre' : 'chez'} ${getTeamLogoHtml(x.adv.tag, 14, x.adv)} ${esc(teamShort(x.adv))}</span>`;
   const ecart = x => x.pour - x.contre;
   const belle = M.filter(x => x.issue === 'W').sort((a, b) => ecart(b) - ecart(a) || b.pour - a.pour)[0];
   const pire = M.filter(x => x.issue !== 'W').sort((a, b) => ecart(a) - ecart(b) || b.contre - a.contre)[0];
@@ -706,7 +706,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
   const standings = teams.map((t, i) => `
     <tr class="${t.isPlayer ? 'you' : ''}${i === enSeries - 1 ? ' cut' : ''}">
       <td>${i + 1}</td>
-      <td class="left"><div class="team-cell">${getTeamLogoHtml(t.tag, 15, t)}${lienEquipe(t, 'saison', `<span>${esc(teamLabel(t))}</span>`)}${t.isPlayer || !teamSeasonUrl(t.tag, t.season) ? '' : `<a class="team-ext" href="${teamSeasonUrl(t.tag, t.season)}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de cette équipe sur Hockey-Reference">${ico('i-ext')}</a>`}</div></td>
+      <td class="left"><div class="team-cell">${getTeamLogoHtml(t.tag, 15, t)}${lienEquipe(t, 'saison', `<span class="rang-long">${esc(teamLabel(t))}</span><span class="rang-court">${esc(teamShort(t))}</span>`)}${t.isPlayer || !teamSeasonUrl(t.tag, t.season) ? '' : `<a class="team-ext" href="${teamSeasonUrl(t.tag, t.season)}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de cette équipe sur Hockey-Reference">${ico('i-ext')}</a>`}</div></td>
       <td>${t.W + t.L + t.OTL}</td><td>${t.W}</td><td>${t.L}</td><td>${t.OTL}</td>
       <td class="pts">${t.PTS}</td><td>${t.GF}</td><td>${t.GA}</td>
       <td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td>
@@ -738,8 +738,8 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
         <ul class="inj-list">${fenetres.map(f => {
           const cp = SITUATIONS[f.porte.cle], cs = SITUATIONS[f.pese.cle];
           if (!cp || !cs) return '';
-          return `<li>${cp.ico} <strong>${lienJoueur(f.porte.p, you, 'saison', esc(f.porte.p.n))}</strong> — ${esc(cp.nom.toLowerCase())} ·
-            ${cs.ico} <strong>${lienJoueur(f.pese.p, you, 'saison', esc(f.pese.p.n))}</strong> — ${esc(cs.nom.toLowerCase())}</li>`;
+          return `<li><span class="d-un-bloc">${cp.ico} <strong>${lienJoueur(f.porte.p, you, 'saison', esc(f.porte.p.n))}</strong></span> — ${esc(cp.nom.toLowerCase())} ·
+            <span class="d-un-bloc">${cs.ico} <strong>${lienJoueur(f.pese.p, you, 'saison', esc(f.pese.p.n))}</strong></span> — ${esc(cs.nom.toLowerCase())}</li>`;
         }).join('')}</ul>
       </div>`
     : '';
@@ -814,7 +814,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
       ${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k]) => sections[k]).join('')}`,
     classement: `<div class="result-section">
         <h3>Classement général · ${nTeams} équipes, ${(nTeams * 82 / 2).toLocaleString('fr-CA')} matchs</h3>
-        <div class="table-wrap"><table class="data">
+        <div class="table-wrap classement-general"><table class="data">
           <thead><tr><th>Rang</th><th class="left">Équipe</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>PTS</th><th>BP</th><th>BC</th><th>Diff</th></tr></thead>
           <tbody>${standings}</tbody>
         </table></div>
@@ -885,7 +885,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
   $('resultHost').querySelectorAll('[data-bl-saut]').forEach(b => { b.onclick = () => {
     const cible = $('resultHost').querySelector(`[data-bl="${b.dataset.blSaut}"]`);
     if (!cible) return;
-    cible.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    cible.scrollIntoView({ block: 'start', behavior: mouvementReduit() ? 'auto' : 'smooth' });
     // Ce qui arrive en retard au-dessus (un portrait, une fiche de la ligue) pousse le chapitre pendant le saut :
     // le saut fini, on rattrape d'un coup s'il n'est plus en haut (CI, graine dgj6wu : la machine lente l'y laissait en bas).
     setTimeout(() => { const r = cible.getBoundingClientRect(); if (r.top < -2 || r.top > innerHeight / 3) cible.scrollIntoView({ block: 'start' }); }, 900);

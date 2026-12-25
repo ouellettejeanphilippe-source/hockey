@@ -276,11 +276,14 @@ for (const [ms, mot] of [[0, 'dans la même image'], [16, 'en 16 ms'], [30, 'en 
 await essai('À une main, un deuxième doigt touche pendant que le premier patine', () => true,
   async () => { await poser(1, 120, 620); await glisser(1, 120, 580); await attendre(80); await toucher(2, 290, 480, 30); }, unGeste);
 // En travers de sa course À CET INSTANT : tourné vers la bande, un glissé vers la droite suit sa course, et c'est un tir (le jeu a raison ; rouge au CI le 25 déc. 2026). Volée pendant le geste, l'essai se refait
+// … et il tourne encore : lu de côté, tourné vers le haut (où le bâton pousse) le temps que le doigt se pose, son glissé suivait sa course et tirait
+// (3 sur 4 au CI de la PR 749 ; 8 sur 10 ici avec 250 ms de retard, 30 sur 30 une fois le virage fini). On attend qu'il ait fini de tourner
+const tourne = () => p.waitForFunction(() => { const e = globalThis.__sg(), s = e.patineurs.find(q => q.id === e.controles[e.humains[0]]); return !s || Math.cos(s.cap) >= 0.95; }, null, { timeout: 2000 }).catch(() => {});
 const enTravers = () => p.evaluate(() => { const e = globalThis.__sg(), s = e.patineurs.find(q => q.id === e.controles[e.humains[0]]); return !s || Math.abs(Math.cos(s.cap)) >= Math.SQRT1_2 ? { x: 1, y: 0 } : { x: 0, y: 1 }; });
 // la rondelle sur ta lame, un deuxième doigt glisse de côté : la feinte (js/glace-doigt.js). Volée
 // entre la lecture et le geste, la rondelle est au porteur adverse : le même doigt fait la mise en échec (`elan`)
 await essai('À une main, un deuxième doigt glissé de côté feinte', maLame,
-  async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); const travers = await enTravers(); await poser(2, 250, 480); for (const n of [15, 30, 50]) await glisser(2, 250 + n * travers.x, 480 + n * travers.y); await lever(2); }, f => f.feinte || f.elan || f.harpon, true);
+  async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); await tourne(); const travers = await enTravers(); await poser(2, 250, 480); for (const n of [15, 30, 50]) await glisser(2, 250 + n * travers.x, 480 + n * travers.y); await lever(2); }, f => f.feinte || f.elan || f.harpon, true);
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.png` });
 
 /* ---------- à deux doigts : le pouce gauche patine, le droit touche, glisse ou reste posé ---------- */

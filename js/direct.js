@@ -521,7 +521,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       if (b.an) st.anButs[e.cote]++;
       const nG = avancer(b.marqueur, 'g');
       const aidesN = b.passeurs.map(p => ({ p, n: avancer(p, 'a') }));
-      const aides = aidesN.length ? ` (${aidesN.map(a => `${nomLie(a.p, e.cote)}, ${ordF(a.n)} passe`).join(' ; ')})` : ' (sans aide)';
+      const aides = aidesN.length ? ` ${aidesN.map((a, i) => `<span class="d-un-bloc">${i ? '' : '('}${nomLie(a.p, e.cote)},</span> ${ordF(a.n)} passe`).join(' ; ')})` : ' (sans aide)';
       st.buts.push({ cote: e.cote, instant: b.instant, marqueur: b.marqueur, nG, aides: aidesN, an: b.an, dn: b.dn, score: `${gA}-${gB}` });
       butsCeSoir.set(b.marqueur, (butsCeSoir.get(b.marqueur) || 0) + 1);
       const micro = com.but({

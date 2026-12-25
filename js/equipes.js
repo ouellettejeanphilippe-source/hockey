@@ -39,6 +39,7 @@
  * un chiffre qui veut dire autre chose que ce que la colonne annonce doit le
  * dire, sinon il ment.
  */
+import { courtDuClub } from './club.js';
 import { pct3, pmMatch } from './util.js';
 
 
@@ -294,10 +295,10 @@ function voletMaLigue() {
     const tag = t.tag, b = band(tag, t);
     const reelle = t.season ? fichesReelles.get(`${t.season}|${tag}`) : null;
     return `<button type="button" class="eq-carte${t.isPlayer ? ' mienne' : ''}" data-club="${esc(cleDeClub(t))}" style="--eq-band:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-      <span class="eq-carte-band">${logo(tag, 26, t)}<span class="eq-carte-tag">${esc(tag)}</span>${t.season ? `<em class="eq-carte-an">${esc(t.season)}</em>` : ''}</span>
+      <span class="eq-carte-band">${logo(tag, 26, t)}<span class="eq-carte-tag">${esc(t.isPlayer ? courtDuClub() : tag)}</span>${t.season ? `<em class="eq-carte-an">${esc(t.season)}</em>` : ''}</span>
       <span class="eq-carte-nom">${esc(t.isPlayer ? t.name : (teamFull(tag) || tag))}</span>
       <span class="eq-carte-fiche"><b>${t.W}-${t.L}-${t.OTL}</b><span>${t.GF} BP · ${t.GA} BC</span></span>
-      <span class="eq-carte-pied">${reelle ? `vraie saison ${reelle.V}-${reelle.D}${reelle.N ? `-${reelle.N}` : ''} · ${reelle.BP} BP` : (t.isPlayer ? 'ta formation' : 'ouvre pour la vraie saison')}</span>
+      <span class="eq-carte-pied">${reelle ? `vraie saison ${reelle.V}-${reelle.D}${reelle.N ? `-${reelle.N}` : ''} · <span class="d-un-bloc">${reelle.BP} BP</span>` : (t.isPlayer ? 'ta formation' : 'ouvre pour la vraie saison')}</span>
     </button>`;
   }).join('')}</div>
   <p class="eq-note">Les 32 clubs de la ligue que tu joues, avec la fiche qu'ils ont <strong>dans ta saison</strong>. Ouvre-en un pour mettre chaque joueur en regard de sa vraie saison.</p></div>`;
