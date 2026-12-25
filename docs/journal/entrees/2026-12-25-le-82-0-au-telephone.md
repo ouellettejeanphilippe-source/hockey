@@ -1,4 +1,4 @@
-# Le 82-0 au téléphone (4.392.0)
+# Le 82-0 au téléphone (4.394.0)
 
 Suite de la demande de JP du 24 déc. (*que ça feel plus qualité à tous les niveaux*). Une partie jouée au complet à 390 px, chaque écran regardé : la nouvelle partie, le repêchage, les lignes, le bilan et ses chapitres, les joueurs, la ligue, les séries et leur direct.
 
