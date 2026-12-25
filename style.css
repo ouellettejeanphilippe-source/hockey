@@ -581,7 +581,7 @@ body.nav-clavier :focus {
   outline: 2px solid var(--choisi); outline-offset: -2px; border-radius: inherit;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--choisi) 22%, transparent);
 }
-body.nav-clavier .btn:focus, body.nav-clavier .chip:focus, body.nav-clavier .navtab:focus, body.nav-clavier .icon-btn:focus { outline-offset: 2px; }
+body.nav-clavier .btn:focus, body.nav-clavier .chip:focus, body.nav-clavier .navtab:focus, body.nav-clavier .icon-btn:focus, body.nav-clavier .rn-etal > button:focus { outline-offset: 2px; }
 
 /* ---- L'espace de travail : le jeu est une boîte bornée, ses volets défilent ---- */
 .game { max-width: 1720px; margin: 0 auto 0 var(--rail-w); padding: var(--esp-3); padding-bottom: calc(var(--actionbar-h) + var(--bas-coquille) + var(--esp-3)); }
@@ -4479,6 +4479,8 @@ table.tbl tbody tr:last-child td { border-bottom: 0; }
 @media (min-width: 1200px) {
   .ent-carte { flex-basis: calc(33.333% - 8px); }
 }
+/* Seul (les trois étoiles au sommaire), un carton prend toute la largeur : à la moitié ou au tiers, les noms s'y coupaient. */
+.ent-carte:only-child { flex-basis: 100%; }
 /* == 06c. LES CARTES DE JEU ET LES CHOIX — la carte .tc, la main de cartes d'un choix, la pochette == */
 
 /* ---- La main de cartes (.choix-main) : jusqu'à trois de front, au-delà elle se balaie au téléphone ; dès 640 px, côte à côte ---- */
@@ -4761,7 +4763,7 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 /* ---- Les forces du club : une étiquette, une barre, un chiffre ---- */
 .bars { display: grid; gap: var(--esp-2); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--esp-2); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.bar .bl { flex: none; width: 120px; color: var(--encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .bl { flex: none; width: 128px; color: var(--encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar .bt { flex: 1; height: 6px; border-radius: var(--r-1); background: var(--noir); overflow: hidden; }
 .bar .bf { height: 100%; background: var(--club-vif); }
 .bar .bm { flex-basis: 100%; font: 400 var(--t-1)/1.3 var(--corps); letter-spacing: 0; text-transform: none; color: var(--encre-3); }
@@ -7183,7 +7185,7 @@ button.t-tuile { cursor: pointer; }
 .tf-non { color: var(--encre-3); }
 
 /* ---- Les règles du plateau, par-dessus la glace : reglesDuPlateau() les écrit, ici comme dans la page des règles ---- */
-.t-regles { padding: 4px 0 20px; }
+.t-regles { width: min(100%, 860px); margin-inline: auto; padding: 4px 0 20px; }
 .t-regles-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; position: sticky; top: 0; background: var(--noir); padding: 8px 0; border-bottom: 1px solid var(--filet); }
 .t-regles h3 { margin: 0; font: 800 var(--t-4)/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--or); }
 .t-regles-fermer { font: 700 var(--t-2)/1.3 var(--display); padding: 5px 11px; border: 1px solid var(--or); background: transparent; color: var(--or); border-radius: var(--r-1); cursor: pointer; }

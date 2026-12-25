@@ -1071,6 +1071,15 @@ if (enabled) {
         });
         errors.push(`le chapitre « Rythme » ne vient pas en haut quand on le touche (${ou})`);
       }
+      // Deux chapitres touchés de suite : la page va au second et n'est jamais ramenée au premier (le rattrapage du premier saut, 900 ms après lui).
+      const recule = await page.evaluate(async () => {
+        const attendre = ms => new Promise(r => setTimeout(r, ms)), saut = k => document.querySelector(`#resultHost .bl-sauts [data-bl-saut="${k}"]`).click();
+        const e = document.querySelector('#resultHost [data-bl="rythme"]'), hauts = [];
+        saut('chiffres'); await attendre(300); saut('rythme'); await attendre(100);
+        for (const t = performance.now(); performance.now() - t < 1500;) { hauts.push(e.getBoundingClientRect().top); await new Promise(requestAnimationFrame); }
+        return Math.round(Math.max(...hauts.map((h, i) => h - Math.min(...hauts.slice(0, i + 1)))));
+      });
+      if (recule > 40) errors.push(`deux chapitres du bilan touchés de suite : la page revient de ${recule} px vers le premier`);
       console.log(`   le bilan par chapitres : ${ch.join(' · ')} · domicile ${d.join('-')}, route ${r.join('-')} · ${tuiles.length} chiffres`);
       await deuxCaptures('bilan-rythme', '#resultHost [data-bl="rythme"]');
     }

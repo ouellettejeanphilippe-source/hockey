@@ -220,7 +220,7 @@ function colonneHtml(M) {
   }
   const deja = Object.entries(m.eux.defausse || {}).map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', '), voile = brouillardDit(M);
   const eux = [I ? `Ils annoncent ${I.nom} : ${I.texte}` : joue ? `Chez toi, tu choisis en dernier : ${joue.length ? `ils jouent ${joue.map(z => z.nom).join(' et ')}` : 'ils laissent leur coach faire'}.` : 'Sur la route, tu choisis en premier : ils lisent si tu attaques, fermes ou frappes.',
-    enFaceDe(M), `${pluriel(m.eux.paquet, 'carte')} à leur paquet${deja ? ` ; déjà jouée${Object.keys(m.eux.defausse).length > 1 ? 's' : ''} : ${deja}` : ''}.`, voile].filter(Boolean);
+    enFaceDe(M) && `${enFaceDe(M)}.`, `${pluriel(m.eux.paquet, 'carte')} à leur paquet${deja ? ` ; déjà jouée${Object.keys(m.eux.defausse).length > 1 ? 's' : ''} : ${deja}` : ''}.`, voile].filter(Boolean);
   return `<aside class="cj-colonne" aria-label="L'arrêt, eux, ton paquet"><p class="cj-k">L'arrêt</p><h2>${esc(m.nom)}</h2><p class="cj-tx">${esc(cap(m.situation))}.${m.phase ? ` On joue ${PHASES[m.phase]} : une carte de cette phase y vaut ${ecartPhase(REGLE.PHASE_FORTE)} de chance et de durée.` : ''}</p>`
     + `<p class="cj-k">Eux</p><p class="cj-tx">${eux.map(esc).join(' ')}</p>`
     + `<p class="cj-k">Ton paquet</p><p class="cj-tx">${S.pioche.length} au paquet, ${S.defausse.length} à la défausse, ${pluriel(S.main.length, 'carte')} en main.</p>`
