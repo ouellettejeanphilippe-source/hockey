@@ -20,7 +20,8 @@ import { shard } from './lib/shards.mjs';
 import { clubDeGlace } from './lib/clubs_glace.mjs';
 import { nouveauMatch, avancer, figer, surGlace, enEchappee, penalisesDe, trioALaRemise } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { RYTHME, nouvelleFile, compterLaZone, choisir, montrer, placeDe, plateauDeLArret, plateau, ligne, entracte, parNom, DUREE_PLATEAU } from '../js/glace-encadres.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { RYTHME, nouvelleFile, compterLaZone, choisir, montrer, placeDe, plateauDeLArret, plateau, ligne, entracte, parNom, enFiche, enSaison, DUREE_PLATEAU } from '../js/glace-encadres.js';
 
 const DT = 1 / 60;
 const club = (saison, tag) => { const e = shard(saison); return clubDeGlace(tag, e.byTeam[tag], e.players); };
@@ -146,11 +147,32 @@ exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.
   exiger('le % d\'arrêts d\'un club compte le gardien sorti et celui qui l\'a relevé', pctArrets(m, 'A') === '66,7 %' && pctArrets(m, 'B') === '90,0 %', `${pctArrets(m, 'A')} ; ${pctArrets(m, 'B')}`);
 }
 
+/* ---------- cette année-là (JP, 25 déc. 2026 : *comparer fiches des équipes cette année là, stats des joueurs*) ---------- */
+{
+  const lire = f => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url))), fiches = lire('fiches.json'), faces = lire('faces.json'), e = match('annee');
+  const saisons = { A: '1984-85', B: '1976-77' }, tags = { A: 'EDM', B: 'MTL' }, joueur = id => { const G = id.startsWith('G:'), eq = G ? id[2] : id[0], qui = G ? e.gardiens.find(g => g.equipe === eq).visage : e.patineurs.find(p => p.id === id).visage; return shard(saisons[eq]).byTeam[tags[eq]].find(p => String(p.id) === String(qui)); };
+  const f = { etat: e, suivi: null, nom: id => id, quand: () => '', trio: () => null, annee: { fiche: eq => ({ l: fiches[saisons[eq]][tags[eq]], saison: saisons[eq] }), saison: joueur } }, F = nouvelleFile();
+  const [fiche, meneurs, masques] = [1, 2, 3].map(() => plateauDeLArret(F, f)), rang = (q, mot) => { const r = q.rangs.find(x => x[1] === mot); return r && [r[0], r[2]].join(); };
+  exiger('aux premiers arrêts : la vraie fiche des deux clubs, leurs meneurs, leurs gardiens', [fiche, meneurs, masques].map(q => q?.genre).join() === 'fiche,meneurs,masques');
+  exiger('la fiche : les Oilers de 1984-85, 49-20-11, 109 points ; le Canadien de 1976-77, 60-8-12, 132', rang(fiche, 'Fiche') === '49-20-11,60-8-12' && rang(fiche, 'Points') === '109,132' && rang(fiche, 'Buts pour') === '401,387' && rang(fiche, 'Rang') === '2e,1er', JSON.stringify(fiche.rangs));
+  exiger('les meneurs : Gretzky 73-135-208, Lafleur 56-80-136', rang(meneurs, 'Buts') === '73,56' && rang(meneurs, 'Passes') === '135,80' && rang(meneurs, 'Points') === '208,136', JSON.stringify(meneurs.rangs));
+  exiger('la fiche suit l\'époque : trois colonnes avant 1999, quatre jusqu\'en 2004, puis sans nulle', enFiche([49, 20, 11, 0], '1984-85') === '49-20-11' && enFiche([41, 25, 10, 6], '2002-03') === '41-25-10-6' && enFiche([50, 24, 0, 8], '2015-16') === '50-24-8');
+  exiger('la saison d\'un patineur, d\'un gardien, ou rien', enSaison({ g: 1, a: 2, pt: 3 }) === '1 but · 2 passes · 3 points' && enSaison({ w: 41, ga: 2.14 }) === '41 victoires · moyenne 2,14' && enSaison(null) === '');
+  const sans = [], faux = [];
+  for (const n of readdirSync(new URL('../data/seasons/', import.meta.url))) for (const t of new Set(lire(`seasons/${n}`).players.map(p => p.t))) {
+    const l = fiches[n.slice(0, 7)]?.[t];
+    if (!l) sans.push(`${n} ${t}`); else if (l.length !== 8 || l.some(v => !Number.isInteger(v)) || Math.abs(2 * l[0] + l[2] + l[3] - l[4]) > 1) faux.push(`${n} ${t} ${l}`);
+  }
+  exiger('chaque club de chaque saison a sa fiche, et ses points tiennent', !sans.length && !faux.length, [...sans, ...faux].slice(0, 4).join(' ; '));
+  const la = new Set(readdirSync(new URL('../img/faces/', import.meta.url)));
+  exiger('chaque visage détouré a son image, et aucune ne traîne', faces.detoures.length === la.size && faces.detoures.every(i => la.has(`${i}.webp`)), `${faces.detoures.length} contre ${la.size}`);
+}
+
 /* ---------- la place de la ligne ---------- */
 const tableau = { x0: 60, y0: 8, x1: 220, y1: 108 };
 for (const [w, h] of [[390, 844], [320, 568]]) { const P = placeDe({ w, h, tableau }); exiger(`${w} × ${h} : la ligne, dans le tableau`, P.dedans && P.x === tableau.x0 && P.max === 160 && P.y + P.h === tableau.y1 && P.y > tableau.y0, JSON.stringify(P)); }
 { const P = placeDe({ w: 844, h: 390, tableau }); exiger('couché, à droite du tableau', !P.dedans && P.x > tableau.x1 && P.y === tableau.y0 && P.x + P.max <= 844); }
-const piege = '<img src=x>', d = { bg: () => 'red', ink: () => 'white', ecusson: () => '', nom: () => `A ${piege}`, visage: () => '' };
+const piege = '<img src=x>', d = { bg: () => 'red', ink: () => 'white', ecusson: () => '', nom: () => `A ${piege}`, an: () => piege, saison: () => ({ an: piege, dit: piege }) };
 exiger('un nom ne s\'écrit jamais en HTML', ![ligne({ eq: 'A', titre: piege, dit: piege }, d), plateau({ genre: 'trio', eq: 'A', ids: ['a', 'b', 'c'] }, d), plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 1]] }, d), plateau({ genre: 'clubs', mot: piege, a: 1, b: 0 }, d),
   entracte({ titre: piege, lignes: [{ gros: piege, dit: piege }], stats: '', suite: piege })].some(x => x.includes(piege)));
 exiger('le prénom en petit, le nom en gros, composé ou non', (P => P[0].petit === 'Wayne' && P[0].gros === 'Gretzky' && P[1].gros === 'van Riemsdyk' && P[2].gros === 'Moog' && !P[2].petit)(['Wayne Gretzky', 'James van Riemsdyk', 'Moog'].map(parNom)));

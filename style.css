@@ -5509,6 +5509,38 @@ body.sur-glace { overflow: hidden; }
 .sg-bande small { font: 600 var(--t-4)/1 var(--display); }
 .sg-bande p { margin: 0; padding: var(--esp-2) var(--esp-3); background: var(--blanc); color: var(--noir); font: 700 var(--t-4)/1.1 var(--display); }
 .sg-bande p > span { white-space: nowrap; }
+.sg-bande .sg-son-an { border-top: 1px solid color-mix(in srgb, var(--noir) 18%, transparent); }
+.sg-son-an i { margin-right: var(--esp-2); font-style: normal; opacity: 0.6; }
+/* LE PLAN D'ENSEMBLE DE L'ARÉNA (JP, 25 déc. 2026 : *wide shot de l'aréna in game* ; *comme les vieux jeux de hockey, ou les broadcast télé* ;
+   js/glace-arene.js) : l'image se rapproche à peine ; les visages, petits, assis sur leur bande. */
+.sg-arene { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+:is(.sg-arene, .sg-plan)[hidden] { display: none; }
+.sg-plan { position: absolute; inset: 0; background: var(--noir); animation: sg-avance 9s linear both; }
+.sg-angle { position: absolute; inset: 0; pointer-events: none; transform-origin: 0 0; background: var(--noir); }
+.sg-angle[hidden] { display: none; }
+:is(.sg-plan, .sg-angle) canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes sg-avance { from { transform: scale(1); } to { transform: scale(1.1); } }
+.sg-visages { position: absolute; left: calc(var(--esp-3) + var(--safe-g)); right: calc(var(--esp-3) + var(--safe-d)); bottom: var(--bande); max-width: 460px; display: flex; justify-content: space-between; }
+.sg-visages > span { flex: none; width: 34%; aspect-ratio: 1; animation: sg-entre 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes sg-entre { from { transform: translateY(8%); opacity: 0; } }
+.sg-visages img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sg-v1 { justify-content: flex-end; }
+.sg-v1 > span { width: 46%; }
+.sg-visages > .sg-cadre { width: 28%; padding: 4px; background: var(--eq); }
+.sg-cadre img { background: var(--blanc); }
+.sg-cadre img[src$=".svg"] { padding: 12%; }
+.sg-arene:not([hidden]) + .sg-tele .sg-bande { width: 100%; max-width: 460px; }
+.sg-arene:not([hidden]) + .sg-tele .sg-bande > div { flex: 1; }
+/* Les deux clubs, ou deux joueurs, côte à côte : leur vraie année. */
+.sg-annee { max-width: 460px; background: var(--noir); color: var(--blanc); font-family: var(--display); }
+.sg-annee header { display: grid; grid-template-columns: 1fr 1fr; }
+.sg-annee h3 { min-width: 0; display: flex; align-items: center; gap: var(--esp-2); margin: 0; padding: var(--esp-2); background: var(--eq); color: var(--eq-ink); font: 800 var(--t-5)/1 var(--display); overflow-wrap: anywhere; }
+.sg-annee h3 + h3 { flex-direction: row-reverse; text-align: right; }
+.sg-annee small { display: block; font: 600 var(--t-4)/1.1 var(--display); }
+.sg-annee .sg-enc-ecu { width: 44px; height: 44px; }
+.sg-annee table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; text-align: center; }
+.sg-annee :is(td, th) { padding: 9px var(--esp-1); border-top: 1px solid var(--filet); }
+.sg-annee th { font: 600 var(--t-4)/1 var(--display); color: var(--encre-2); }
 /* Une stat, les deux clubs : l'écusson, le chiffre à la couleur du club, le mot entre les deux. */
 .sg-stat-tele { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) 52px; max-width: 460px; min-height: 64px; background: var(--blanc); color: var(--noir); text-align: center; }
 .sg-stat-tele > * { display: grid; place-items: center; }
@@ -5517,8 +5549,7 @@ body.sur-glace { overflow: hidden; }
 .sg-stat-tele > span { padding: 0 var(--esp-1); font: 700 var(--t-4)/1.05 var(--display); }
 /* Un trio : trois visages, trois noms. */
 .sg-trio-tele { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; max-width: 460px; }
-.sg-trio-tele > span { --face: 100%; min-width: 0; display: flex; flex-direction: column; background: var(--eq); }
-.sg-trio-tele .sg-photo { min-height: 0; aspect-ratio: 1.05; }
+.sg-trio-tele > span { min-width: 0; display: flex; background: var(--eq); }
 .sg-trio-tele b { flex: 1; display: grid; place-items: center; padding: var(--esp-2) 2px; color: var(--eq-ink); font: 800 var(--t-4)/1 var(--display); text-align: center; }
 /* Au but, le tableau le dit, à la place des tirs, à la couleur du club. */
 .sg.sg-au-but .sg-tirs::after { content: "But !"; position: absolute; inset: 0; display: grid; place-items: center; background: var(--but); color: var(--but-ink); font: 800 var(--t-5)/1 var(--display); animation: sg-deroule 0.3s ease-out both; }
@@ -5540,6 +5571,9 @@ body.sur-glace { overflow: hidden; }
 @media (orientation: landscape) and (max-height: 500px) {
   .sg-tele, .sg-entracte > .sg-mitemps { bottom: calc(var(--esp-3) + var(--safe-bas)); }
   .sg-bande { --face: 88px; }
+  .sg-visages, .sg-arene:not([hidden]) + .sg-tele .sg-bande { max-width: 330px; }
+  .sg-annee { max-width: 330px; }
+  .sg-annee :is(td, th) { padding-block: 5px; }
   .sg-trio-tele { max-width: 330px; }
   .sg-mitemps p { padding-block: 5px; }
   .sg-mitemps .btn { min-height: 48px; margin: 0; border-radius: var(--r-0); }
@@ -5581,7 +5615,7 @@ body.sur-glace { overflow: hidden; }
 .sg-enc-ecu { flex: none; }
 .sg-enc-ecu img { display: block; width: 100%; height: 100%; padding: 1px; object-fit: contain; background: var(--blanc); }
 /* LA PRÉSENTATION D'AVANT-MATCH : l'aréna dans le noir, deux projecteurs, les écussons et les gardiens partants. */
-.sg-rideau.sg-presente { grid-template-rows: 1fr auto; gap: var(--esp-3); overflow: hidden; background: color-mix(in srgb, var(--noir-pur) 86%, transparent); padding-top: calc(var(--esp-4) + var(--safe-top)); padding-bottom: calc(var(--esp-4) + var(--safe-bas)); }
+.sg-rideau.sg-presente { grid-template-rows: 1fr auto; gap: var(--esp-3); overflow: hidden; background: color-mix(in srgb, var(--noir-pur) 50%, transparent); padding-top: calc(var(--esp-4) + var(--safe-top)); padding-bottom: calc(var(--esp-4) + var(--safe-bas)); }
 .sg:has(.sg-presente:not([hidden])) :is(.sg-haut, .sg-bas, .sg-doigt) { visibility: hidden; }
 .sg-projo { position: absolute; top: -12%; left: 50%; width: 46vmax; height: 130%; margin-left: -23vmax; background: linear-gradient(color-mix(in srgb, var(--blanc) 34%, transparent), transparent 85%); clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); transform-origin: 50% 0; transform: rotate(-24deg); animation: sg-projette 2.2s ease-in-out 2 alternate both; }
 .sg-projo + .sg-projo { transform: rotate(24deg); animation-direction: alternate-reverse; }
@@ -5599,7 +5633,7 @@ body.sur-glace { overflow: hidden; }
 .sg-presente > .btn { position: relative; min-width: 220px; min-height: 48px; margin: 0; }
 @media (orientation: landscape) { .sg-pres { grid-template-columns: 1fr 1fr; gap: var(--esp-4); } }
 @media (orientation: landscape) and (max-height: 480px) { .sg-pres-ecu { width: 92px; height: 92px; } .sg-pres-ecu img { width: 74px; height: 74px; } .sg-pres section { gap: var(--esp-3); } }
-@media (prefers-reduced-motion: reduce) { .sg-projo, .sg-encadre, :is(.sg-tele, .sg-rideau), :is(.sg-tele, .sg-rideau) * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sg-projo, .sg-encadre, .sg-arene *, :is(.sg-tele, .sg-rideau), :is(.sg-tele, .sg-rideau) * { animation: none !important; } }
 /* La fin du match : la carte du pointage, les stats, les buts, rejouer. */
 .sg-rideau { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--esp-4); background: color-mix(in srgb, var(--noir-pur) 72%, transparent); }
 .sg-rideau[hidden] { display: none; }

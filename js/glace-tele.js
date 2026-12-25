@@ -49,7 +49,7 @@ export const totalDuMarqueur = (journal, i) => (journal[i] && journal[i].qui ? j
 const enMots = n => esc(n).split(' ').map(m => `<span>${m}</span>`).join(' ');   // un nom composé change de ligne en entier, jamais à son trait d'union
 const duBut = (b, dit) => bande({ ...b, ...(b.marqueur ? parNom(b.marqueur) : { gros: b.club }), dit });
 export const bandeDuBut = b => duBut(b, b.total ? `Son ${b.total}${b.total > 1 ? 'e' : 'er'} but du match` : esc(b.quand));
-export const bandeDesPasses = b => duBut(b, b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(enMots).join(', ')}` : b.marqueur ? 'Sans aide' : esc(b.quand));
+export const bandeDesPasses = b => duBut({ ...b, visage: '' }, b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(enMots).join(', ')}` : b.marqueur ? 'Sans aide' : esc(b.quand));
 /* ---------- la reprise habillée ---------- */
 /* LE BALAYAGE À L'ÉCUSSON, avant et après la reprise : un panneau à la couleur du club traverse l'écran et le couvre en entier
    `couvre` s après son départ ; l'image change dessous. La reprise commence d'autant plus tard : l'arrêt ne s'allonge pas. */
@@ -61,16 +61,14 @@ export const balai = b => `<div style="--eq:${b.bg};--eq-stripe:${b.stripe};--du
 const APPROCHE = { depart: 1.5, plus: 0.8, des: 0.25 };
 export const approche = (k, sansMouvement = false) => (sansMouvement ? 1 : APPROCHE.depart + APPROCHE.plus * doux((k - APPROCHE.des) / (1 - APPROCHE.des)));
 export const bandeDeReprise = b => bande({ bg: b.bg, ink: b.ink, petit: 'Reprise', gros: b.titre, dit: esc(b.dit) });
-/* SOUS UN PLATEAU, LA CAMÉRA RESPIRE : l'image se rapproche à peine, puis revient avant que le jeu reprenne. */
-export const souffle = (t, duree, sansMouvement = false) => (sansMouvement ? 1 : 1 + 0.12 * doux(t / (duree - 1)) * doux((duree - t) / 0.8));
 
 /* ---------- les reprises aux arrêts de jeu ---------- */
 /*
  * AU SIFFLET, LE PLUS BEAU GESTE DES DERNIÈRES SECONDES REVIENT (JP, 24 déc. 2026 : *tous les arrêts de jeu, replays zoomed in et ou
  * stats avec transition*) : un arrêt, un poteau, une grosse mise en échec, la punition. De `avant` à `apres` s autour du geste,
- * à `vitesse` ; jamais deux arrêts de suite (les stats prennent l'autre), rien de plus vieux que `frais`. Aucun dé.
+ * à `vitesse` ; à chaque sifflet qui en a un (JP, 25 déc. 2026 : *les moments doivent être des replays de jeu*), rien de plus vieux que `frais`. Aucun dé.
  */
-export const RALENTI = { avant: 1.5, apres: 0.45, vitesse: 0.45, frais: 3.6, attente: 0.5 };
+export const RALENTI = { avant: 1.5, apres: 0.45, vitesse: 0.45, frais: 5, attente: 0.5 };
 const POIDS = { punition: 5, plongeon: 4, poteau: 4, arret: 2, echec: 3 }, ARRETS_REVUS = /^(gel|horsjeu|degagement|vitre|punition)$/;
 /* Le geste d'un événement, ou null : { t, poids, genre, eq, sujet : l'id que la caméra suit (null : la rondelle), titre, dit }. */
 export function gesteARevoir(v, { t, nom, gardien, tireur }) {
@@ -81,8 +79,8 @@ export function gesteARevoir(v, { t, nom, gardien, tireur }) {
   if (v.type === 'punition' && v.qui) return { t, genre: 'punition', poids: POIDS.punition, eq: v.equipe, sujet: v.qui, titre: `${nom(v.qui)}, puni`, dit: String(v.genre || '') };
   return null;
 }
-export function gesteDeLArret(gestes, genre, t, dernierRevu) {
-  if (dernierRevu || !ARRETS_REVUS.test(genre || '')) return null;
+export function gesteDeLArret(gestes, genre, t) {
+  if (!ARRETS_REVUS.test(genre || '')) return null;
   return gestes.filter(g => t - g.t <= RALENTI.frais).reduce((m, g) => (!m || g.poids >= m.poids ? g : m), null);
 }
 
@@ -90,10 +88,10 @@ export function gesteDeLArret(gestes, genre, t, dernierRevu) {
 /* L'aréna dans le noir, deux projecteurs, les deux écussons et les gardiens partants, en secondes ; ensuite, la courte. Un
    toucher la passe ; sinon elle se ferme seule et le match commence. */
 export const PRESENTATION = { pleine: 4.5, courte: 1.6 };
-/* `clubs` : { A, B }, chacun { nom, saison, bg, ink, ecusson, tag, gardien, visage (html), arr : sa cote, trio }. */
+/* `clubs` : { A, B }, chacun { nom, saison, fiche : la vraie de cette année-là, bg, ink, ecusson, tag, gardien, visage (html), arr : sa cote, trio }. */
 export function presentation(clubs) {
   const un = c => `<section style="--eq:${c.bg};--eq-ink:${c.ink}"><span class="sg-pres-ecu">${c.ecusson ? `<img src="${esc(c.ecusson)}" alt="">` : `<b>${esc(c.tag)}</b>`}</span>
-      <div><h2>${esc(c.nom)}</h2><small>${esc(c.saison)}</small>
+      <div><h2>${esc(c.nom)}</h2><small>${esc(c.saison)}${c.fiche ? ` · ${esc(c.fiche)}` : ''}</small>
       <p class="sg-pres-g">${c.visage}<span><b>${esc(c.gardien)}</b><small>Gardien${c.arr ? ` · Arrêts ${c.arr}` : ''}</small></span></p><p class="sg-pres-trio">${esc(c.trio)}</p></div></section>`;
   return `<i class="sg-projo"></i><i class="sg-projo"></i><div class="sg-pres">${un(clubs.A)}${un(clubs.B)}</div><button type="button" class="btn go" data-rideau>▶ Au jeu</button>`;
 }

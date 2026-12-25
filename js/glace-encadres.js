@@ -56,8 +56,27 @@ const vaut = p => 5 * p.stats.buts + 3 * p.stats.aides + p.stats.tirs + 0.7 * p.
 const meilleur = l => l.reduce((m, p) => (!m || vaut(p) > vaut(m) ? p : m), null);
 export const vedetteDe = (f, eq = null) => meilleur(f.etat.patineurs.filter(p => (eq ? p.equipe === eq : p.stats.buts + p.stats.aides >= 1 || p.stats.tirs >= ASSEZ.lances)));
 const ecart = ([, a, b]) => Math.abs(a - b) / (a + b);
+/*
+ * CETTE ANNÉE-LÀ (JP, 25 déc. 2026 : *comparer fiches des équipes cette année là, stats des joueurs*) : la vraie fiche des deux clubs
+ * (data/fiches.json), leurs deux meneurs, leurs deux gardiens. `f.annee` : { fiche(eq), saison(id) : le joueur de sa saison }, ou absent.
+ */
+/* 49-20-11 ; la quatrième colonne, les défaites en prolongation, depuis 1999 ; plus de nulles depuis 2005. */
+export const enFiche = ([v, d, n, p], saison) => [v, d, ...(n || saison < '2005' ? [n] : []), ...(saison >= '1999' ? [p] : [])].join('-');
+const rangDe = n => (n === 1 ? '1er' : `${n}e`), virgule = (x, k) => Number(x).toFixed(k).replace('.', ',');
+const SAISON = { F: [['Matchs', p => p.gp], ['Buts', p => p.g], ['Passes', p => p.a], ['Points', p => p.pt]], G: [['Victoires', p => p.w], ['Moyenne', p => p.ga != null && virgule(p.ga, 2)], ['% d\'arrêts', p => p.sv && virgule(100 * p.sv, 1)], ['Blanchissages', p => p.so]] };
+const rangsDe = (l, a, b) => l.map(([mot, de]) => [de(a), mot, de(b)]).filter(([x, , y]) => x != null && x !== false && y != null && y !== false);
+/* La saison d'un joueur en une ligne, ou rien. */
+export const enSaison = p => (!p ? '' : p.pt != null ? `${mots('But', p.g)} · ${mots('Passe', p.a)} · ${mots('Point', p.pt)}` : p.w != null ? [mots('Victoire', p.w), p.ga != null && `moyenne ${virgule(p.ga, 2)}`].filter(Boolean).join(' · ') : '');
+function deCetteAnnee(f) {
+  const Y = f.annee, l = [], [a, b] = CLUBS.map(eq => Y.fiche(eq));
+  if (a && b) l.push({ genre: 'fiche', cle: 'fiche', rangs: [[enFiche(a.l, a.saison), 'Fiche', enFiche(b.l, b.saison)], [a.l[4], 'Points', b.l[4]], [a.l[5], 'Buts pour', b.l[5]], [a.l[6], 'Buts contre', b.l[6]], [rangDe(a.l[7]), 'Rang', rangDe(b.l[7])]] });
+  const m = CLUBS.map(eq => f.etat.patineurs.filter(s => s.equipe === eq && Y.saison(s.id)?.pt != null).reduce((x, s) => (!x || Y.saison(s.id).pt > Y.saison(x.id).pt ? s : x), null)), g = CLUBS.map(eq => Y.saison(`G:${eq}`));
+  if (m[0] && m[1]) l.push({ genre: 'meneurs', cle: 'meneurs', ids: m.map(s => s.id), rangs: rangsDe(SAISON.F, ...m.map(s => Y.saison(s.id))) });
+  if (g[0] && g[1] && rangsDe(SAISON.G, ...g).length > 1) l.push({ genre: 'masques', cle: `masques:${g[0].id}:${g[1].id}`, ids: CLUBS.map(eq => `G:${eq}`), rangs: rangsDe(SAISON.G, ...g) });
+  return l;
+}
 function plateauxPossibles(f) {
-  const M = f.etat.match, S = f.suivi, l = [];
+  const M = f.etat.match, S = f.suivi, l = f.annee ? deCetteAnnee(f) : [];
   /* Une bande par stat, la plus parlante d'abord : l'écart entre les deux clubs, sur leur total ; tout à zéro ne dit rien. */
   const deux = (genre, rangs) => { for (const [mot, a, b, u] of rangs.filter(([, a, b]) => a || b).sort((x, y) => ecart(y) - ecart(x))) l.push({ genre, cle: `${genre}:${mot}:${a}-${b}`, mot, a, b, u }); };
   if (f.etat.arret && f.etat.arret.genre === 'punition' && S && M.penalites.filter(p => p.avantage !== 0).length % 2) deux('an', [['Avantages numériques', S.an.A.occ, S.an.B.occ]]);
@@ -138,19 +157,22 @@ export const ligne = (q, d) => `${ecu(d, q.eq)}<span class="sg-enc-dit"><b>${esc
 /* ---------- le plateau ---------- */
 /*
  * LA BANDE DE LA TÉLÉ, la même au but, à la reprise et à un arrêt (JP, 25 déc. 2026 : *face du joueur, nom, plus clean* ; docs/decisions.md) :
- * la photo, un mot en petit, le nom en gros sur la couleur du club, une ligne dessous. `face` et `dit` sont déjà en HTML. Rien d'autre.
+ * la photo, un mot en petit, le nom en gros sur la couleur du club, une ligne dessous, sa saison. `visage` et `dit` sont déjà en HTML. Rien
+ * d'autre. Devant l'aréna (js/glace-arene.js), le visage est en grand au-dessus : la bande n'en a pas.
  */
 const face = html => (html ? `<span class="sg-photo">${html}</span>` : '');
-export const bande = ({ bg, ink, visage = '', petit = '', gros, dit }) => `<div class="sg-bande" style="--eq:${bg};--eq-ink:${ink}">${face(visage)}<div><h3>${petit ? `<small>${esc(petit)}</small>` : ''}${esc(gros)}</h3>${dit ? `<p>${dit}</p>` : ''}</div></div>`;
+export const bande = ({ bg, ink, visage = '', petit = '', gros, dit, saison = null }) => `<div class="sg-bande" style="--eq:${bg};--eq-ink:${ink}">${face(visage)}<div><h3>${petit ? `<small>${esc(petit)}</small>` : ''}${esc(gros)}</h3>${dit ? `<p>${dit}</p>` : ''}${saison && saison.dit ? `<p class="sg-son-an"><i>${esc(saison.an)}</i> ${esc(saison.dit)}</p>` : ''}</div></div>`;
 /* « Wayne Gretzky » : le prénom en petit, le reste en gros. */
 export const parNom = nom => { const [petit, ...gros] = nom.split(' '); return gros.length ? { petit, gros: gros.join(' ') } : { gros: petit }; };
 const mots = (m, n) => `${n} ${n > 1 ? m.replace(/^(\S+)/, '$1s') : m}`.toLowerCase();
-/* `d` : { bg(eq), ink(eq), ecusson(eq), nom(id) : au complet, visage(id) : en HTML }. */
+/* `d` : { bg(eq), ink(eq), ecusson(eq), nom(id) : au complet, an(eq) : « 1984-85 », saison(id) : { an, dit } }. */
 export function plateau(q, d) {
   if (q.mot) { const n = eq => `<b style="--eq:${d.bg(eq)};--eq-ink:${d.ink(eq)}">${q[eq.toLowerCase()]}${q.u || ''}</b>`; return `<div class="sg-stat-tele">${ecu(d, 'A')}${n('A')}<span>${esc(q.mot)}</span>${n('B')}${ecu(d, 'B')}</div>`; }
+  if (q.rangs) return `<div class="sg-annee"><header>${CLUBS.map((eq, i) => `<h3 style="--eq:${d.bg(eq)};--eq-ink:${d.ink(eq)}">${ecu(d, eq)}<span>${q.ids ? esc(parNom(d.nom(q.ids[i])).gros) : ''}<small>${esc(d.an(eq))}</small></span></h3>`).join('')}</header>
+    <table>${q.rangs.map(([a, mot, b]) => `<tr><td>${a}</td><th>${esc(mot)}</th><td>${b}</td></tr>`).join('')}</table></div>`;
   const club = { bg: d.bg(q.eq), ink: d.ink(q.eq) };
-  if (q.genre === 'trio') return `<div class="sg-trio-tele" style="--eq:${club.bg};--eq-ink:${club.ink}">${q.ids.map(id => `<span>${face(d.visage(id))}<b>${esc(parNom(d.nom(id)).gros)}</b></span>`).join('')}</div>`;
-  return bande({ ...club, visage: d.visage(q.ids[0]), ...parNom(d.nom(q.ids[0])), dit: q.chiffres.filter(([, n]) => n).slice(0, 3).map(([m, n]) => mots(m, n)).join(' · ') });
+  if (q.genre === 'trio') return `<div class="sg-trio-tele" style="--eq:${club.bg};--eq-ink:${club.ink}">${q.ids.map(id => `<span><b>${esc(parNom(d.nom(id)).gros)}</b></span>`).join('')}</div>`;
+  return bande({ ...club, saison: d.saison(q.ids[0]), ...parNom(d.nom(q.ids[0])), dit: q.chiffres.filter(([, n]) => n).slice(0, 3).map(([m, n]) => mots(m, n)).join(' · ') });
 }
 /* L'ENTRACTE (JP, 24 déc. 2026 : *animation entre les périodes avec courte analyse du match*) : ses phrases (js/glace-analyse.js), toutes les
    stats si on les demande, le bouton de la suite. */

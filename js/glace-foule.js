@@ -23,8 +23,8 @@ const NEUTRES = [[44, 49, 64], [74, 79, 92], [122, 116, 102], [150, 143, 130]];
 const BLANC = [232, 228, 216];   // le chandail blanc des visiteurs, quand leurs couleurs sont celles des locaux
 export const ECART = 0.13;       // deux chandails de foule se distinguent à partir de cet écart (OKLab)
 
-const rvb = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
-const mele = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+export const rvb = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+export const mele = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 /* La distance signée au bord de la glace (le rectangle aux coins arrondis) : négative dedans. */
 export function horsGlace(x, y) {
   const qx = Math.abs(x) - (L / 2 - COIN), qy = Math.abs(y) - (W / 2 - COIN);
