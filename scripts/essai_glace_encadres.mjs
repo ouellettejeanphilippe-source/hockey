@@ -131,8 +131,11 @@ async function repris(ecran, { arret, essai = 0, avant, ...plus }) {
       if (m.encadre) {
         const r = n.getBoundingClientRect(), touche = q => q.x0 < r.right - 0.5 && q.x1 > r.left + 0.5 && q.y0 < r.bottom - 0.5 && q.y1 > r.top + 0.5;
         const de = x => { const q = x.getBoundingClientRect(); return { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }; };
-        (m.mobiles || []).forEach((q, i, l) => { if (touche(q)) f.push(i === l.length - 1 ? 'la rondelle' : 'un joueur'); });
-        for (const s of ['.sg-rond', '.sg-haut > *', '.sg-punis', '.sg-flash', '.sg-bas > *']) for (const x of document.querySelectorAll(s)) if (x.offsetWidth && touche(de(x))) f.push(s);
+        // debout, la ligne vit dans le tableau, à la place des tirs : elle ne couvre ni le pointage ni l'horloge et ne prend pas de glace de plus
+        const T = de(document.querySelector('.sg-tableau')), dedans = m.encadre.forme === 'ligne' && innerHeight > innerWidth;
+        if (dedans && (r.left < T.x0 - 0.5 || r.right > T.x1 + 0.5 || r.top < de(document.querySelector('.sg-tirs')).y0 - 2 || r.bottom > T.y1 + 0.5)) f.push('hors de sa place au tableau');
+        (m.mobiles || []).forEach((q, i, l) => { if (!dedans && touche(q)) f.push(i === l.length - 1 ? 'la rondelle' : 'un joueur'); });
+        for (const s of ['.sg-rond', '.sg-haut > *', '.sg-punis', '.sg-flash', '.sg-bas > *']) for (const x of document.querySelectorAll(s)) if (x.offsetWidth && !(dedans && x.matches('.sg-tableau')) && getComputedStyle(x).visibility !== 'hidden' && touche(de(x))) f.push(s);
         if (m.radar && m.radar.x0 != null && touche(m.radar)) f.push('le radar');
         if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) f.push('hors de l\'écran');
         if (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1) f.push('déborde');
@@ -165,6 +168,7 @@ for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, deu
       const V = await p.evaluate(() => globalThis.__vus), l = V.filter(v => v.e && v.e.forme === forme), fautes = [...new Set(l.flatMap(v => v.f))];
       informer(`${ou}, ${forme}`, `${l[0].e.texte} (${l.length} images)`);
       exiger(`${ou}, ${forme} : rien de touché, rien de coupé, 14 px au moins`, !fautes.length, fautes.slice(0, 4).join(' ; '));
+      if (forme === 'ligne' && ecran === DEBOUT) exiger(`${ou} : la stat reste au tableau plus d'une seconde`, l.length > 30, `${l.length} images`);   // sous le tableau, le premier joueur qui passait la chassait après un quart de seconde
       if (forme === 'gros') exiger(`${ou} : parti avant que la rondelle tombe`, l.every(v => !v.jeu));
       if (forme === 'gros' && plus.mains === 'boutons' && ecran === DEBOUT) exiger(`${ou} : le manche s'efface dessous et revient`, l.every(v => !v.manche) && V.at(-1).manche);
     }

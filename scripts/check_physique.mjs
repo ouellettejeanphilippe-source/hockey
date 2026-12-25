@@ -2709,12 +2709,12 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     if (v.jeu && e.t - debut > INVITES + 1) tard ||= v;
     if (!v.jeu && debut != null) arret ||= v;
   }
-  exiger('l\'écran épuré : à la mise en jeu, le tableau déployé et les invites', !mej.jeu && !mej.replie && mej.invites, JSON.stringify(mej));
-  exiger('. en jeu, le tableau replié (pointage, horloge, punitions), et en match jamais les km/h', tot && tot.replie && !tot.kmh && tard && tard.replie && !tard.kmh, JSON.stringify({ tot, tard }));
+  exiger('l\'écran épuré : à la mise en jeu, les invites', !mej.jeu && mej.invites, JSON.stringify(mej));
+  exiger('. en match, jamais les km/h', tot && !tot.kmh && tard && !tard.kmh, JSON.stringify({ tot, tard }));
   exiger(`. les invites, les ${INVITES} premières secondes de jeu, puis plus en jeu`, tot && tot.invites && tard && !tard.invites, JSON.stringify({ tot, tard }));
-  exiger('. au sifflet, le tableau se déploie et les invites reviennent', arret && !arret.replie && arret.invites, JSON.stringify(arret));
+  exiger('. au sifflet, les invites reviennent', arret && arret.invites, JSON.stringify(arret));
   const g = ecranDuJeu(nouvelleGlace());
-  exiger('. à l\'entraînement, tout reste : les km/h (c\'est là qu\'on mesure) et les invites', g.kmh && g.invites && !g.replie, JSON.stringify(g));
+  exiger('. à l\'entraînement, tout reste : les km/h (c\'est là qu\'on mesure) et les invites', g.kmh && g.invites, JSON.stringify(g));
 }
 
 /* ---------- la visée de la mise en échec (JP, 19 déc. 2026 : au doigt, l'élan part souvent à côté) ---------- */

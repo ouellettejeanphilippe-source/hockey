@@ -2,9 +2,8 @@
  * SUR GLACE À LA TÉLÉ (JP, 22 déc. 2026 : « logos dans gameclock, visage et nom lors de but », « que ce soit la carte du
  * joueur » ; docs/decisions.md, docs/glace-immersion.md). Le tableau, l'écran d'un but, les casquettes d'un tour du chapeau.
  *
- * L'IMAGE RECULE : à l'arrêt, le canevas rapetisse vers le coin du haut à gauche et découvre l'écran du but, posé DESSOUS :
- * rien n'est jamais écrit sur la glace, et rien ne bouge que le canevas. Ici, aucun dé et rien du moteur : l'écran
- * (js/sur-glace.js) donne les buts du journal, et le hasard des casquettes est `hache`. Les fonctions pures se rejouent en
+ * Ici, aucun dé et rien du moteur : l'écran (js/sur-glace.js) donne les buts du journal et les événements, et le hasard des
+ * casquettes est `hache` ; ce qui se pose sur la glace ne s'y pose qu'à l'arrêt. Les fonctions pures se rejouent en
  * Node (`check_tele`) ; la vraie carte (`cartonDe`, js/repechage.js) se charge à part, jamais attendue.
  */
 import { L, W, LIGNE_BUT } from './physique.js';
@@ -16,41 +15,49 @@ import { esc, hache, poser } from './util.js';
    { tag, bg, ecusson } ; rend la fonction qui le met à jour. */
 export function tableauDeTele(T, clubs) {
   const cote = eq => { const c = clubs[eq]; return `<span class="sg-pointage" style="--eq:${c.bg}">${c.ecusson ? `<img src="${esc(c.ecusson)}" alt="">` : ''}<span class="sg-club">${esc(c.tag)}</span><b></b></span>`; };
-  T.innerHTML = `<span class="sg-clubs">${cote('A')}${cote('B')}</span><span class="sg-temps"><b></b><small></small></span><span class="sg-tirs"></span>`;
-  const [a, b, heure] = T.querySelectorAll('b'), per = T.querySelector('small'), tirs = T.querySelector('.sg-tirs');
-  return m => { poser(a, String(m.A)); poser(b, String(m.B)); poser(heure, m.heure); poser(per, m.periode); poser(tirs, m.tirs); };
+  T.innerHTML = `<span class="sg-clubs">${cote('A')}${cote('B')}</span><span class="sg-temps"><b></b><small></small></span><span class="sg-tirs"><b></b><span>Tirs</span><b></b></span>`;
+  const [a, b, heure, tA, tB] = T.querySelectorAll('b'), per = T.querySelector('small');
+  return m => { poser(a, String(m.A)); poser(b, String(m.B)); poser(heure, m.heure); poser(per, m.periode); poser(tA, String(m.tirs.A)); poser(tB, String(m.tirs.B)); };
 }
 
-/* ---------- l'écran du but ---------- */
-/* L'image recule, la carte se lit, l'image revient, en secondes : pris au début de la reprise, l'arrêt ne s'allonge pas. */
-const CARTE = { recul: 0.4, lire: 2.7, retour: 0.4 };
-export const DUREE_CARTE = CARTE.recul + CARTE.lire + CARTE.retour;
-/* La part du recul (0 : plein écran, 1 : dans son coin), `t` s après son début ; sans mouvement, elle saute de l'un à l'autre. */
-export function recul(t, sansMouvement = false) {
-  if (t <= 0 || t >= DUREE_CARTE) return 0;
-  if (sansMouvement) return 1;
-  const k = Math.min(1, t / CARTE.recul, (DUREE_CARTE - t) / CARTE.retour);
-  return k * k * (3 - 2 * k);
+/* ---------- l'après-but, en trois plans ---------- */
+/*
+ * COMME UNE VRAIE DIFFUSION (JP, 24 déc. 2026 : *faire l'animation post but plus comme la vraie télé* ; docs/decisions.md) : la
+ * célébration de près et le nom du marqueur, la reprise au ralenti et de près, puis sa carte et le pointage. Le balayage à
+ * l'écusson passe entre les plans ; un bouton passe tout.
+ */
+export const DUREE_CARTE = 3.3;
+/* LE PLAN SERRÉ : `attend` s après le but (la rondelle dans le filet et la lumière se voient), l'image se rapproche du marqueur en
+   `monte` s, jusqu'à `fois`. C'est le canevas déjà peint qu'on agrandit : aucun dessin de plus. */
+const SERRE = { attend: 0.45, monte: 0.45, fois: 2.1 };
+const doux = u => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
+export const planSerre = (t, sansMouvement = false) => (sansMouvement ? 1 : 1 + (SERRE.fois - 1) * doux((t - SERRE.attend) / SERRE.monte));
+export const bandeSortie = t => t >= SERRE.attend;
+/* Le cadre d'une image agrandie `z` fois : le point `p` de l'écran va au milieu de ce que la bande du bas laisse voir (`bas` px), sans
+   jamais découvrir le bord du canevas. Rend [x, y], la translation. */
+export function serrerSur(p, z, { w, h }, bas = 0) {
+  const un = (v, taille, milieu) => Math.min(0, Math.max(taille * (1 - z), milieu - v * z));
+  return [un(p.x, w, w / 2), un(p.y, h, (h - bas) / 2)];
 }
-/* La taille de l'image reculée, en part de l'écran : debout, la carte tient dessous ; couché, à droite. */
-const FENETRE = { debout: 0.6, couche: 0.6825 };
-export const fenetre = ({ w, h }) => (w > h ? FENETRE.couche : FENETRE.debout);
 /* Combien de buts le marqueur du but `i` du journal a dans ce match, celui-là compris (les tirs de barrage n'en sont pas). */
 export const totalDuMarqueur = (journal, i) => (journal[i] && journal[i].qui ? journal.slice(0, i + 1).filter(j => j.qui === journal[i].qui && !j.fusillade).length : 0);
+const ecu = c => (c.ecusson ? `<img src="${esc(c.ecusson)}" alt="${esc(c.tag)}">` : `<i>${esc(c.tag)}</i>`);
+const enMots = n => `<b>${esc(n).split(' ').map(m => `<span>${m}</span>`).join(' ')}</b>`;   // un nom composé change de ligne en entier, jamais à son trait d'union
+const auClub = b => `--eq:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}`;
 /*
- * L'écran d'un but. `b` : { tag, bg, ink, stripe, ecusson, quand, pile: [{ tag, ecusson, points }], total, marqueur,
- * passes: [noms] }. Sans marqueur connu, l'écusson du club prend la place de la carte.
+ * L'écran d'un but. `b` : { tag, bg, ink, stripe, ecusson, quand, pile: [{ tag, ecusson, points, bg, ink }], total, marqueur,
+ * passes: [noms] }. La bande du plan serré, puis la carte et le pointage. Sans marqueur connu, l'écusson du club prend la
+ * place de la carte.
  */
+export function bandeDuBut(b) {
+  return `<div class="sg-bande-but" style="${auClub(b)}"><h3><span class="sg-bande-ecu">${ecu(b)}</span><strong>But !</strong></h3>
+    <p>${b.marqueur ? enMots(b.marqueur) : ''}<span>${b.total > 1 ? `Son ${b.total}e but ce match` : esc(b.quand)}</span></p></div>`;
+}
 export function ecranDuBut(b) {
-  const ec = c => (c.ecusson ? `<img src="${esc(c.ecusson)}" alt="${esc(c.tag)}">` : `<i>${esc(c.tag)}</i>`);
-  const nom = n => `<b>${esc(n).split(' ').map(m => `<span>${m}</span>`).join(' ')}</b>`;   // un nom composé change de ligne en entier, jamais à son trait d'union
-  const passes = b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(nom).join(' ')}` : b.marqueur ? 'Sans aide' : '';
-  return `<div class="sg-but-bande" style="--eq:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-      <div><strong>But !</strong><span>${esc(b.quand)}</span></div>
-      <div class="sg-but-pile">${b.pile.map(c => `<span>${ec(c)}<b>${c.points}</b></span>`).join('')}</div>
-    </div>
-    <div class="sg-but-carte"><span class="sg-but-ecu">${ec(b)}</span></div>
-    <div class="sg-but-dit" style="--eq-ink:${b.ink}">${b.total ? `<p><b class="sg-but-total">${b.total}</b> <span>but${b.total > 1 ? 's' : ''} ce match</span></p>` : ''}<p class="sg-but-passes">${passes}</p></div>`;
+  const passes = b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(enMots).join(' ')}` : b.marqueur ? 'Sans aide' : '';
+  return `<div class="sg-but-carte"><span class="sg-but-ecu">${ecu(b)}</span></div>
+    <div class="sg-but-dit" style="${auClub(b)}"><p class="sg-but-quand">${esc(b.quand)}</p>${b.total ? `<p><b class="sg-but-total">${b.total}</b> <span>but${b.total > 1 ? 's' : ''} ce match</span></p>` : ''}<p class="sg-but-passes">${passes}</p></div>
+    <div class="sg-but-pile">${b.pile.map(c => `<span class="${c.tag === b.tag ? 'sg-compte' : ''}" style="--eq:${c.bg};--eq-ink:${c.ink}">${ecu(c)}<em>${esc(c.tag)}</em><b>${c.points}</b></span>`).join('')}</div>`;
 }
 /*
  * LA VRAIE CARTE (`cartonDe`, édition de base : aucune cote, rien qui contredise Sur glace), posée quand ses images sont là ;
@@ -86,14 +93,35 @@ export async function poserLaCarte(ou, p) {
    `couvre` s après son départ ; l'image change dessous. La reprise commence d'autant plus tard : l'arrêt ne s'allonge pas. */
 export const BALAI = { couvre: 0.3, duree: 0.6 };
 export const balai = b => `<div style="--eq:${b.bg};--eq-stripe:${b.stripe};animation-duration:${BALAI.duree}s">${b.ecusson ? `<span><img src="${esc(b.ecusson)}" alt=""></span>` : ''}</div>`;
-/* LA CAMÉRA SE RAPPROCHE du tir : le grossissement de l'image, `k` de 0 (le début de la reprise) à 1 (le but). C'est le
-   canevas déjà peint qu'on agrandit autour de la rondelle : aucun dessin de plus. */
-const APPROCHE = { des: 0.35, plus: 0.3 };
-export function approche(k, sansMouvement = false) {
-  const u = sansMouvement ? 0 : Math.min(1, Math.max(0, (k - APPROCHE.des) / (1 - APPROCHE.des)));
-  return 1 + APPROCHE.plus * u * u * (3 - 2 * u);
+/* LA CAMÉRA PART DE PRÈS ET SE RAPPROCHE ENCORE (JP, 24 déc. 2026 : *replays zoomed in*) : le grossissement de l'image, `k` de 0 (le
+   début de la reprise) à 1 (sa fin). */
+const APPROCHE = { depart: 1.5, plus: 0.8, des: 0.25 };
+export const approche = (k, sansMouvement = false) => (sansMouvement ? 1 : APPROCHE.depart + APPROCHE.plus * doux((k - APPROCHE.des) / (1 - APPROCHE.des)));
+/* `b` : { bg, stripe, ecusson, titre, dit, quand } : en haut, la marque de la reprise ; en bas, ce qu'elle montre. */
+export const bandesDeReprise = b => `<div style="--eq:${b.bg}">${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}<b>Reprise</b><span>${esc(b.quand || '')}</span></div>
+  <div style="--eq:${b.bg}">${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}<p><b>${esc(b.titre || '')}</b><span>${esc(b.dit || '')}</span></p></div>`;
+
+/* ---------- les reprises aux arrêts de jeu ---------- */
+/*
+ * AU SIFFLET, LE PLUS BEAU GESTE DES DERNIÈRES SECONDES REVIENT (JP, 24 déc. 2026 : *tous les arrêts de jeu, replays zoomed in et ou
+ * stats avec transition*) : un arrêt, un poteau, une grosse mise en échec, la punition. De `avant` à `apres` s autour du geste,
+ * à `vitesse` ; jamais deux arrêts de suite (les stats prennent l'autre), rien de plus vieux que `frais`. Aucun dé.
+ */
+export const RALENTI = { avant: 1.5, apres: 0.45, vitesse: 0.45, frais: 3.6, attente: 0.5 };
+const POIDS = { punition: 5, plongeon: 4, poteau: 4, arret: 2, echec: 3 }, ARRETS_REVUS = /^(gel|horsjeu|degagement|vitre|punition)$/;
+/* Le geste d'un événement, ou null : { t, poids, genre, eq, sujet : l'id que la caméra suit (null : la rondelle), titre, dit }. */
+export function gesteARevoir(v, { t, nom, gardien, tireur }) {
+  const de = tireur ? `${nom(tireur)} tirait` : '';
+  if (v.type === 'arret' && v.equipe) { const g = gardien(v.equipe); return { t, genre: 'arret', poids: v.plongeon ? POIDS.plongeon : POIDS.arret, eq: v.equipe, sujet: null, titre: `${g.nom}, l'arrêt`, dit: [`Son ${g.arrets}${g.arrets > 1 ? 'e' : 'er'} arrêt`, de].filter(Boolean).join(' · ') }; }
+  if (v.type === 'poteau' && tireur) return { t, genre: 'poteau', poids: POIDS.poteau, eq: tireur[0], sujet: null, titre: 'Le poteau !', dit: nom(tireur) };
+  if (v.type === 'echec' && v.fort) return { t, genre: 'echec', poids: POIDS.echec, eq: v.qui[0], sujet: v.sur, titre: nom(v.qui), dit: `Sa mise en échec sur ${nom(v.sur)}` };
+  if (v.type === 'punition' && v.qui) return { t, genre: 'punition', poids: POIDS.punition, eq: v.equipe, sujet: v.qui, titre: `${nom(v.qui)}, puni`, dit: String(v.genre || '') };
+  return null;
 }
-export const bandesDeReprise = b => `<div style="--eq:${b.bg}">${b.ecusson ? `<img src="${esc(b.ecusson)}" alt="">` : ''}<b>Reprise</b><span>${esc([b.marqueur, b.quand].filter(Boolean).join(' · '))}</span></div><i></i>`;
+export function gesteDeLArret(gestes, genre, t, dernierRevu) {
+  if (dernierRevu || !ARRETS_REVUS.test(genre || '')) return null;
+  return gestes.filter(g => t - g.t <= RALENTI.frais).reduce((m, g) => (!m || g.poids >= m.poids ? g : m), null);
+}
 
 /* ---------- la présentation d'avant-match ---------- */
 /* L'aréna dans le noir, deux projecteurs, les deux écussons et les gardiens partants, en secondes ; ensuite, la courte. Un

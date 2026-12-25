@@ -36,8 +36,8 @@ import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, gliss
 import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from './glace-gestes.js';
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from './glace-pantin.js';
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from './glace-foule.js';
-import { tableauDeTele, DUREE_CARTE, recul, fenetre, totalDuMarqueur, ecranDuBut, preparerLaCarte, poserLaCarte, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandesDeReprise, PRESENTATION, presentation } from './glace-tele.js';
-import { nouvelleFile, choisir, montrer, fermer, placeDe, poserLEncadre, seTouchent } from './glace-encadres.js';
+import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, ecranDuBut, preparerLaCarte, poserLaCarte, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandesDeReprise, PRESENTATION, presentation } from './glace-tele.js';
+import { nouvelleFile, choisir, montrer, fermer, placeDe, poserLEncadre, seTouchent, compterLaZone } from './glace-encadres.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, placerArbitre, occupantsDeBanc } from './arena-props.js';
 import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
@@ -65,9 +65,10 @@ export const INVITES = 8;   // les invites de boutons restent ça de secondes de
  * LA REPRISE D'UN BUT (le lot 4) : l'écran garde ce qu'il a dessiné des `duree` dernières secondes (un tampon : les
  * positions, les poses, la rondelle — le moteur, lui, ne se rejoue pas : son hasard ne se garde pas) ; `attente` s après
  * le but (la célébration du lot 5 : `CELEBRATION.duree`, les coéquipiers serrés sur le buteur, son bâton levé), le
- * match s'arrête : l'image recule et la carte du marqueur se lit (`CARTE`, js/glace-tele.js), puis elles se rejouent au
- * ralenti (`vitesse`) et finissent sur le but (JP, 22 déc. 2026 : « Reprise plus courte » : la carte et la reprise tiennent
- * dans les 11,5 s d'avant). A, X, Start ou le doigt passent les deux ; à deux, chacun le peut.
+ * match s'arrête : elles se rejouent au ralenti (`vitesse`), de près, puis la carte du marqueur et le pointage se lisent
+ * (`DUREE_CARTE`, js/glace-tele.js ; JP, 22 déc. 2026 : « Reprise plus courte » : la carte et la reprise tiennent dans les
+ * 11,5 s d'avant). A, X, Start ou le bouton passent les deux ; à deux, chacun le peut. Aux autres arrêts, le geste des
+ * dernières secondes se revoit de la même façon (`RALENTI`), sans carte.
  */
 const REPRISE = { duree: 3.2, vitesse: 0.4, attente: CELEBRATION.duree };
 const COULEURS = {
@@ -213,7 +214,8 @@ let batons = { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } };   // la dernière poussé
 let fonce = null;        // à une main, l'id du porteur sur qui la charge en cours fonce
 let relachement = null;  // le geste à une main (`UNE_MAIN`), au doigt levé : { tir, passe, echec, changer, force, g } (`g` : où, sur la glace)
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
-let reprise = null;      // { attente, t, tBut, images, allume } : un but à rejouer
+let reprise = null;      // { attente, t, de, fin, vitesse, sujet, eq, titre, dit, quand, but, images, carte } : un but (`but` : du journal) ou un geste à rejouer
+let gestes = [], tireur = null, dejaRevu = false, arretRevu = null, decale = 0;   // LES REPRISES AUX ARRÊTS : les gestes des dernières secondes, le dernier tireur, l'arrêt d'avant et celui-ci ont eu la leur ; `decale` : px dont l'image monte sous un gros encadré
 let rideau = null;       // 'alignements' ou 'entracte' : un écran entre deux jeux, le match attend
 let presente = 0, dejaPresente = false;   // ce qui reste de la présentation (`PRESENTATION`), s ; la première est la longue
 let file = nouvelleFile(), encadreIci = null, attendre = 0;   // LES ENCADRÉS (js/glace-encadres.js) : leur file, le rectangle de celui qui se voit, avant de réessayer une place, s
@@ -1090,7 +1092,7 @@ function lancer(e, repris = false) {
   arbitreVisuel = e.match ? placerArbitre(null, e.rondelle, corpsDeGlace(e), { L, W, COIN }, 0) : null;
   arbitreReprise = bancsReprise = null; accessoires.clear();
   suiviR = suiviDeRondelle(); usure = null; gestesDroits = 0; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
-  images = []; reprise = null; rideau = null; casquettes = null; file = nouvelleFile(); encadreIci = null; attendre = 0;
+  images = []; reprise = null; rideau = null; casquettes = null; file = nouvelleFile(); encadreIci = null; attendre = 0; gestes = []; tireur = null; dejaRevu = false; arretRevu = null; decale = 0;
   if (e.match) preparerLaCarte();
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
@@ -1098,10 +1100,11 @@ function lancer(e, repris = false) {
   chargerLeDessin();
   if (e.match && !repris && !lecon) coupDeGlace('orgue', 0.8, { chez: e.equipes[locaux].tag });   // l'orgue ouvre le match
   viderLesPoses();
-  el.classList.remove('sg-recule', 'sg-rejoue');
+  el.classList.remove('sg-serre', 'sg-carte', 'sg-rejoue', 'sg-monte');
   el.innerHTML = `
-    <div class="sg-but" hidden></div>
     <canvas class="sg-canvas" role="img" aria-label="La patinoire"></canvas>
+    <div class="sg-serree" aria-hidden="true"></div>
+    <div class="sg-but" hidden></div>
     <div class="sg-bandes" aria-hidden="true"></div>
     <div class="sg-haut">
       <button type="button" class="sg-btn sg-fermer" data-sg="pause" aria-label="Pause">॥</button>
@@ -1845,7 +1848,7 @@ function boucle(now) {
   if (!el || !etat) return;
   // LA REPRISE et LE RIDEAU : le match attend ; A, X, Start ou le bouton passent (au rideau, le doigt aussi).
   if ((reprise && reprise.attente <= 0) || rideau) {
-    if (passer() || (rideau === 'alignements' && (presente -= dt) <= 0)) { if (rideau) fermerRideau(); else finDeReprise(); }
+    if (passer() || (rideau === 'alignements' && (presente -= dt) <= 0)) { if (rideau) fermerRideau(); else finDeReprise(true); }
     else {
       if (rideau) { camera(dt); dessiner(now); } else if (reprise.carte != null) montrerLaCarte(dt, now); else rejouer(dt, now);
       relachement = null;
@@ -1869,18 +1872,25 @@ function boucle(now) {
     arbitreVisuel = placerArbitre(arbitreVisuel, etat.rondelle, corpsDeGlace(etat), { L, W, COIN }, dt);
     garderImage(now);
   }
-  if (reprise && reprise.attente > 0 && !pause && (reprise.attente -= dt) <= 0) commencerReprise();
+  if (reprise && reprise.attente > 0 && !pause) {
+    reprise.attente -= dt;
+    if (!reprise.balaye && reprise.attente <= BALAI.couvre) { reprise.balaye = true; balayer(reprise.eq); }
+    if (reprise.attente <= 0) commencerReprise();
+  }
   prisesDeLImage = ev.filter(v => v.type === 'prise').map(v => ({ id: v.qui, passe: !!v.passe }));
   for (const v of ev) {
     sonner(v);
     animer(v, now);
     compter(v, avantageAvant);
+    if (v.type === 'tir') tireur = v.qui;
+    const geste = etat.match && !lecon && gesteARevoir(v, { t: etat.t, nom: nomDe, gardien: eq => etat.gardiens.find(g => g.equipe === eq), tireur });
+    if (geste) gestes.push(geste);
     if (v.type === 'but') nomsAMontrer.clear();   // au but, plus un nom sur la glace
     if (v.type === 'but') {
       secousse = { t0: now, dur: 450, amp: 4 }; for (const eq of etat.humains) vibrer(eq, eq === v.equipe ? 'butPour' : 'butContre');
       // La reprise, sauf pour un tir de barrage ou de punition ; le but gagnant en prolongation l'a aussi (JP, 24 déc. 2026), avant le sommaire.
       const j = etat.match && etat.match.journal[etat.match.journal.length - 1];
-      if (j && !j.fusillade && !j.punition && !lecon) { reprise = { attente: REPRISE.attente, t: 0, tBut: etat.t, images: null, carte: null, eq: j.equipe, but: j }; preparerLEcranDuBut(j); el.querySelector('.sg-but').hidden = false; }
+      if (j && !j.fusillade && !j.punition && !lecon) { reprise = { attente: REPRISE.attente, t: 0, de: etat.t - REPRISE.duree + BALAI.couvre * REPRISE.vitesse, fin: etat.t, vitesse: REPRISE.vitesse, sujet: null, images: null, carte: null, eq: j.equipe, but: j, titre: j.qui ? nomDe(j.qui) : 'But', dit: duTir(j), quand: quandLeBut(j) }; preparerLEcranDuBut(j); }
       casquettes = j && tourDuChapeau(etat.match.journal, etat.match.journal.length - 1, locaux) ? { t0: etat.t, l: lancerLesCasquettes(j.t, etat.equipes[j.equipe].attaque) } : null;
     }
     else if (v.type === 'poteau') { secousse = { t0: now, dur: 160, amp: 2 }; const d = etat.rondelle.dernier; if (d && tonJoueur(d.id)) vibrer(d.equipe, 'poteau'); }
@@ -1912,6 +1922,12 @@ function boucle(now) {
     else if (v.type === 'refus' && tonJoueur(v.qui)) { vibrer(equipeDe(v.qui), 'refus'); coupDeGlace('refus'); }
     else if (v.type === 'fin') { if (reprise) effacerLeMatch(); else finDuMatch(); }   // gagné en prolongation : la célébration et la reprise d'abord (`apresLaReprise`)
   }
+  // AU SIFFLET, le plus beau geste des dernières secondes se revoit (`gesteDeLArret`, js/glace-tele.js), un arrêt sur deux au plus.
+  if (etat.match && !lecon && etat.arret && etat.arret !== sifflet && etat.arret.genre !== 'but') {
+    const g = choix.encadres && !reprise && !etat.match.fini && !etat.match.ronde && !etat.match.fusillade ? gesteDeLArret(gestes, etat.arret.genre, etat.t, dejaRevu) : null;
+    if (g) { reprise = { attente: RALENTI.attente, t: 0, de: g.t - RALENTI.avant, fin: g.t + RALENTI.apres, vitesse: RALENTI.vitesse, images: null, carte: null, but: null, eq: g.eq, sujet: g.sujet, titre: g.titre, dit: g.dit, quand: 'au ralenti' }; arretRevu = etat.arret; }
+    dejaRevu = !!g; gestes = [];
+  }
   // LE SIFFLET garde le match, une fois par arrêt de jeu (`garderLeMatch`).
   if (etat.match && !lecon && !etat.match.fini && etat.arret && etat.arret !== sifflet) { sifflet = etat.arret; garderLeMatch(etat, reglagesDuMatch(), suivi); }
   if (flash.reste > 0 && !pause) flash.reste -= dt;
@@ -1919,6 +1935,7 @@ function boucle(now) {
     ambiance(dt);
     for (const s of etat.patineurs) neige(s, now);
     if (!reprise?.images) userLaGlace();
+    if (suivi && etat.match && !etat.arret && !etat.mej) compterLaZone(suivi, etat, dt);
     crissementDuFrein(now);
   }
   // L'INTERPOLATION (JP, 20 déc. 2026, au téléphone : *visuellement c'est pas fluide*) : le moteur avance en pas fixes de
@@ -1931,7 +1948,7 @@ function boucle(now) {
     camera(dt);
   }
   dessiner(now);
-  hud(); encadrer(dt); mesurerLEcran(e);
+  hud(); encadrer(dt); cadrerLImage(); mesurerLEcran(e);
   if (r < 1) remettreLesPas();
   raf = requestAnimationFrame(boucle);
 }
@@ -3362,18 +3379,36 @@ function garderImage(now) {
   while (images.length && etat.t - images[0].t > REPRISE.duree + REPRISE.attente + 0.3) images.shift();
 }
 function commencerReprise() {
-  const I = images.filter(f => f.t >= reprise.tBut - REPRISE.duree + BALAI.couvre * REPRISE.vitesse && f.t <= reprise.tBut);
-  if (I.length < 10) { rangerLaCarte(); reprise = null; apresLaReprise(); return; }
-  reprise.images = I; reprise.t = 0; reprise.carte = 0; tenuPasser = true;
-  el.classList.add('sg-recule');
+  const I = images.filter(f => f.t >= reprise.de && f.t <= reprise.fin);
+  if (I.length < 10) { finDeReprise(true); return; }
+  reprise.images = I; reprise.t = 0; reprise.neuve = true; tenuPasser = true;
 }
-/* L'écran du but, bâti et montré (par la boucle) dès le but, SOUS la glace qui le couvre en entier : sa photo arrive et sa mise en page se fait
-   pendant la célébration ; quand l'image recule, il ne reste qu'à la reculer. */
+/* LE PLAN SERRÉ de la célébration (`planSerre`, js/glace-tele.js), sur le marqueur, et sa bande ; ou l'image qui monte sous un gros encadré. */
+function cadrerLImage() {
+  if (reprise && reprise.attente <= 0) return;   // le balayage la couvre : la reprise prend le cadre à l'image suivante
+  let mot = decale ? `translateY(${-decale}px)` : '';
+  if (reprise && reprise.but) {
+    const t = REPRISE.attente - reprise.attente, z = planSerre(t, mouvementReduit()), s = etat.patineurs.find(p => p.id === reprise.but.qui && p.surGlace) || etat.rondelle;
+    el.classList.toggle('sg-serre', bandeSortie(t));
+    mot = z > 1 ? cadre(ecran(s.x, s.y), z, el.querySelector('.sg-serree').offsetHeight) : '';
+  }
+  if (canvas.style.transform !== mot) canvas.style.transform = mot;
+}
+const BAS_DE_REPRISE = 44;   // px : la bande du bas moins celle du haut
+function cadre(p, z, bas) {
+  const [x, y] = serrerSur(p, z, taille, bas);
+  return `translate(${x}px, ${y}px) scale(${z})`;
+}
+/* D'où et comment le but est parti : le tir du marqueur, si c'est le dernier. */
+const duTir = j => { const s = j.qui && etat.patineurs.find(p => p.id === j.qui); return s ? `${s.stats.buts} but${s.stats.buts > 1 ? 's' : ''} sur ${s.stats.tirs} tir${s.stats.tirs > 1 ? 's' : ''}` : ''; };
+/* L'écran du but et la bande du plan serré, bâtis dès le but : sa photo arrive et sa mise en page se fait pendant la célébration et la
+   reprise (`.sg-but[hidden]` est en page, invisible) ; il ne reste qu'à le montrer. */
 const bandeDe = eq => ctxJeu.band(choix[eq].club, choix[eq].saison);
 const ecussonDe = eq => { const f = ctxJeu.ecusson(choix[eq].club, choix[eq].saison); return f ? `img/logos/${f}.svg` : ''; };
 function preparerLEcranDuBut(j) {
-  const M = etat.match, q = cotesDuMatch[j.qui], B = el.querySelector('.sg-but'), club = eq => ({ tag: etat.equipes[eq].tag, ecusson: ecussonDe(eq), points: M.pointage[eq] });
-  B.innerHTML = ecranDuBut({ ...bandeDe(j.equipe), ...club(j.equipe), quand: quandLeBut(j), pile: ['A', 'B'].map(club), total: totalDuMarqueur(M.journal, M.journal.indexOf(j)), marqueur: j.qui && nomDe(j.qui), passes: j.aides.map(id => (cotesDuMatch[id] ? cotesDuMatch[id].nom : nomDe(id))) });
+  const M = etat.match, q = cotesDuMatch[j.qui], B = el.querySelector('.sg-but'), club = eq => ({ ...bandeDe(eq), tag: etat.equipes[eq].tag, ecusson: ecussonDe(eq), points: M.pointage[eq] });
+  const b = { ...club(j.equipe), quand: quandLeBut(j), pile: ['A', 'B'].map(club), total: totalDuMarqueur(M.journal, M.journal.indexOf(j)), marqueur: j.qui && nomDe(j.qui), passes: j.aides.map(id => (cotesDuMatch[id] ? cotesDuMatch[id].nom : nomDe(id))) };
+  B.innerHTML = ecranDuBut(b); el.querySelector('.sg-serree').innerHTML = bandeDuBut(b);
   if (q) poserLaCarte(B.querySelector('.sg-but-carte'), q.p);
 }
 /* Une carte en page dès l'ouverture du match, invisible (`.sg-but[hidden]`) : au premier but, le navigateur a déjà ses polices et ses
@@ -3382,12 +3417,17 @@ function poserUneCarteDAvance() {
   const s = etat.patineurs.find(x => x.equipe === locaux && x.poste === 'C');
   if (s) preparerLEcranDuBut({ qui: s.id, equipe: locaux, aides: [], periode: 1, reste: etat.match.duree });
 }
-/* L'image recule, la carte se lit, l'image revient ; le match, gelé, se dessine encore. Puis la reprise. */
+/* La carte du marqueur et le pointage, par-dessus la glace gelée ; le balayage la referme. */
+function commencerLaCarte() {
+  reprise.carte = 0; anims = [];
+  el.classList.remove('sg-rejoue'); el.classList.add('sg-carte'); el.querySelector('.sg-but').hidden = false;
+  canvas.style.transform = '';
+  camera(5);
+}
 function montrerLaCarte(dt, now) {
   reprise.carte += dt;
-  if (!reprise.balaye && reprise.carte >= DUREE_CARTE - BALAI.couvre) { reprise.balaye = true; balayer(reprise.eq); }
-  if (reprise.carte >= DUREE_CARTE) { rangerLaCarte(); habillerLaReprise(); anims = []; rejouer(5, now); return; }   // la caméra saute d'un coup au début de la reprise
-  canvas.style.transform = `scale(${1 - (1 - fenetre(taille)) * recul(reprise.carte, mouvementReduit())})`;
+  if (!reprise.referme && reprise.carte >= DUREE_CARTE - BALAI.couvre) { reprise.referme = true; balayer(reprise.eq); }
+  if (reprise.carte >= DUREE_CARTE) { finDeReprise(); return; }
   arbitreReprise = arbitreVisuel; bancsReprise = occupantsDeBanc(etat.patineurs);
   dessiner(now);
   arbitreReprise = bancsReprise = null;
@@ -3398,15 +3438,10 @@ function balayer(eq) {
   B.hidden = !eq || mouvementReduit();
   if (!B.hidden) B.innerHTML = balai({ ...bandeDe(eq), ecusson: ecussonDe(eq) });
 }
-/* La reprise à la télé : deux bandes noires, sa marque, le marqueur et l'heure du but ; le reste de l'écran s'efface. */
+/* La reprise à la télé : deux bandes noires, sa marque et l'heure en haut, ce qu'elle montre en bas ; le reste de l'écran s'efface. */
 function habillerLaReprise() {
-  const j = reprise.but;
-  el.querySelector('.sg-bandes').innerHTML = bandesDeReprise({ ...bandeDe(j.equipe), ecusson: ecussonDe(j.equipe), marqueur: j.qui && nomDe(j.qui), quand: quandLeBut(j) });
-  el.classList.add('sg-rejoue');
-}
-function rangerLaCarte() {
-  reprise.carte = null; canvas.style.transform = '';
-  el.querySelector('.sg-but').hidden = true; el.classList.remove('sg-recule');
+  el.querySelector('.sg-bandes').innerHTML = bandesDeReprise({ ...bandeDe(reprise.eq), ecusson: ecussonDe(reprise.eq), titre: reprise.titre, dit: reprise.dit, quand: reprise.quand });
+  el.classList.remove('sg-serre'); el.classList.add('sg-rejoue');
 }
 /* Les casquettes d'un tour du chapeau des locaux : celles qui volent passent par-dessus les joueurs, les autres sont sur la glace. */
 function dessinerLesCasquettes(enVol) {
@@ -3422,19 +3457,21 @@ function dessinerLesCasquettes(enVol) {
   }
   cx.globalAlpha = 1;
 }
-function finDeReprise() {
-  if (reprise.carte != null) rangerLaCarte();
-  if (reprise.sortie == null || reprise.sortie > 0) balayer(null);   // passée d'un toucher : rien ne traîne
-  el.classList.remove('sg-rejoue'); canvas.style.transform = '';
+/* `passee` : par le bouton, ou sans image à montrer ; rien ne traîne. Sinon, le balayage finit sa course par-dessus le match. */
+function finDeReprise(passee = false) {
+  if (passee) balayer(null);
+  el.classList.remove('sg-serre', 'sg-rejoue', 'sg-carte'); el.querySelector('.sg-but').hidden = true; canvas.style.transform = '';
   reprise = null; flash = { mot: '', reste: 0 };
+  camera(5);
   dernier = performance.now();
   apresLaReprise();
 }
 const apresLaReprise = () => { if (etat.match.fini) finDuMatch(); };
 /* Une image de la reprise : les deux images gardées qui l'entourent, mélangées ; dessinée comme le match, puis le vrai match revient. */
 function rejouer(dt, now) {
+  if (reprise.neuve) { reprise.neuve = false; dt = 5; anims = []; habillerLaReprise(); }   // la caméra saute d'un coup au début
   const I = reprise.images, t0 = I[0].t;
-  reprise.t += Math.min(dt, 0.1) * REPRISE.vitesse;
+  reprise.t += Math.min(dt, 0.1) * reprise.vitesse;
   const tc = Math.min(t0 + reprise.t, I[I.length - 1].t);
   let k = 0;
   while (k < I.length - 2 && I[k + 1].t <= tc) k++;
@@ -3450,16 +3487,18 @@ function rejouer(dt, now) {
   const fin = I[I.length - 1].t, auBut = tc >= fin;
   if (auBut && reprise.sortie == null) {
     reprise.sortie = mouvementReduit() ? 0 : BALAI.couvre; balayer(reprise.eq);   // l'image du but tient le temps que le panneau la couvre
-    const j = vrai.match.journal[vrai.match.journal.length - 1];
-    anims.push({ type: 'lumiere', cote: vrai.equipes[j.equipe].attaque, equipe: j.equipe, t0: now, dur: 2500 });
+    if (reprise.but) anims.push({ type: 'lumiere', cote: vrai.equipes[reprise.eq].attaque, equipe: reprise.eq, t0: now, dur: 2500 });
   }
-  camera(dt > 1 ? dt : dt * REPRISE.vitesse);
+  camera(dt > 1 ? dt : dt * reprise.vitesse);
   arbitreReprise = a.arbitre && mel(a.arbitre, b.arbitre); bancsReprise = a.bancs;
   dessiner(now);
-  const z = approche(reprise.t / (fin - t0), mouvementReduit()), p = ecran(etat.rondelle.x, etat.rondelle.y);
-  canvas.style.transform = z > 1 ? `translate(${(1 - z) * clampN(p.x, 0, taille.w)}px, ${(1 - z) * clampN(p.y, 0, taille.h)}px) scale(${z})` : '';
+  // LE CADRE SUIT la rondelle, ou le joueur du geste, sans à-coup : la cible glisse
+  const q = etat.patineurs.find(p => p.id === reprise.sujet) || etat.rondelle, vif = dt > 1 ? 1 : Math.min(1, dt * 7), V = reprise.vise ||= { x: q.x, y: q.y };
+  V.x += (q.x - V.x) * vif; V.y += (q.y - V.y) * vif;
+  const z = approche(reprise.t / (fin - t0), mouvementReduit());
+  canvas.style.transform = z > 1 ? cadre(ecran(V.x, V.y), z, BAS_DE_REPRISE) : '';
   arbitreReprise = bancsReprise = null; etat = vrai;
-  if (auBut && (reprise.sortie -= dt) <= 0) finDeReprise();
+  if (auBut && (reprise.sortie -= dt) <= 0) { if (reprise.but) commencerLaCarte(); else finDeReprise(); }
 }
 /* Ce qui passe : un front de A ou X ; Start et le bouton « Passer la reprise » font `clique`. */
 function passer() {
@@ -3640,7 +3679,7 @@ function dessiner(now) {
   // LE BÂTON AU REPOS (JP, 16 déc. 2026 : *les boutons… pas utilisables efficacement*) : au doigt, un anneau pâle dit où poser le pouce gauche.
   if (!doigt && TACTILE && !rideau && !enReprise() && !(file.actif && file.actif.auManche)) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); const pc = pouce(); anneauDuPouce(pc.x, h - pc.bas, 0, 0, null, false); }
   // À DEUX DOIGTS, l'anneau du pouce droit : pâle au repos ; posé, il prend la couleur du geste, et se remplit avec le frappé
-  if (deuxDoigts() && TACTILE && !rideau && !enReprise()) dessinerLeDroit(dpr);
+  if (deuxDoigts() && TACTILE && !rideau && !enReprise() && !(file.actif && file.actif.auManche)) dessinerLeDroit(dpr);
   if (doigt) {
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = el.getBoundingClientRect();
@@ -3659,7 +3698,6 @@ function motDuPouce(x, y, mot) {
   const l = cx.measureText(mot).width / 2 + 8, X = Math.min(x, taille.w - l - 8);
   cx.fillStyle = COULEURS.radarFond; cx.fillRect(X - l, y - 12, 2 * l, 24); cx.fillStyle = COULEURS.blanc; cx.fillText(mot, X, y + 1);
 }
-const boiteDuDroit = () => { const p = placeDuDroit(), r = DOIGT.rayon; return { x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r }; };
 /*
  * LA VISÉE SE VOIT (JP, 24 déc. 2026 : *montrer où ça va tirer quand position de tir*) : la rondelle sur ta lame dans leur zone, un
  * pointillé sur la glace et une mire sur le filet, là où le moteur viserait à l'instant (`cibleDuTir`). La mire est grande comme l'écart
@@ -3815,26 +3853,29 @@ const APPROCHE_ENCADRE = 14;   // px autour de la rondelle ; un joueur, la moiti
 function ceQuiBouge(marge = APPROCHE_ENCADRE) {
   const R = etat.rondelle, r = ecran(R.x, R.y, R.z || 0), m = marge + 5, j = marge / 2;
   return [...etat.patineurs.filter(s => s.surGlace).map(silhouette), ...etat.gardiens.filter(g => !g.retire).map(g => boite([g.x - 0.7, g.x + 0.7], [g.y - 0.9, g.y + 0.9], [0, 1.9]))]
-    .map(q => ({ x0: q.x0 - j, y0: q.y0 - j, x1: q.x1 + j, y1: q.y1 + j })).concat({ x0: r.x - m, y0: r.y - m, x1: r.x + m, y1: r.y + m });
+    .map(q => ({ x0: q.x0 - j, y0: q.y0 - j, x1: q.x1 + j, y1: q.y1 + j })).concat({ x0: r.x - m, y0: r.y - m, x1: r.x + m, y1: r.y + m })
+    .map(q => ({ ...q, y0: Math.min(q.y0, taille.h) - decale, y1: Math.min(q.y1, taille.h) - decale }));   // sous un gros encadré, l'image est montée ; ce qui dépasse le canevas ne se voit pas
 }
 function encadrer(dt) {
   const M = etat.match;
   if (!M) return;
   const n = H.en, avant = file.actif, { jeu } = ecranDuJeu(etat, { reprise }), porteur = etat.rondelle.porteur && etat.patineurs.find(p => p.id === etat.rondelle.porteur), debout = taille.h >= taille.w;
-  const permis = choix.encadres && !pause && !rideau && !reprise && !M.fini && !M.fusillade && !M.ronde && !M.bagarre && !(jeu && porteur && enEchappee(etat, porteur))
-    && !(debout && !jeu && doigt) && !(avant && ceQuiBouge().some(q => seTouchent(encadreIci, q)));
+  const permis = choix.encadres && !pause && !rideau && !reprise && !(etat.arret && etat.arret === arretRevu) && !M.fini && !M.fusillade && !M.ronde && !M.bagarre && !(jeu && porteur && enEchappee(etat, porteur))
+    && !(debout && !jeu && doigt) && !(avant && encadreIci && ceQuiBouge().some(q => seTouchent(encadreIci, q)));
   const f = { etat, suivi, nom: nomDe, quand: quandLeBut, trio: eq => trioALaRemise(etat, eq) };
   const q = choisir(file, f, pause ? 0 : dt, { enJeu: jeu && !pause, permis });
-  if (avant && !file.actif) { n.hidden = true; encadreIci = null; }
+  if (avant && !file.actif) { n.hidden = true; encadreIci = null; decale = 0; el.classList.remove('sg-monte'); }
   if (!q || (attendre -= dt) > 0) return;
   attendre = 0.3;
   const rect = x => { const r = x.getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; }, voir = s => [...el.querySelectorAll(s)].map(rect).filter(r => r.x1 > r.x0);
-  const ronds = voir('.sg-rond'), radar = carreDuRadar(), P = placeDe(q.forme, { w: taille.w, h: taille.h, tableau: rect(H.T), manche: { x: POUCE.x, y: taille.h - POUCE.bas }, uneMain: uneMain(), ronds: deuxDoigts() ? [boiteDuDroit()] : ronds });
+  const ronds = voir('.sg-rond'), radar = carreDuRadar(), P = placeDe(q, { w: taille.w, h: taille.h, tableau: rect(H.T), manche: { x: POUCE.x, y: taille.h - POUCE.bas }, ronds });
   if (!P) return;
   const eq = q.eq || locaux, cote = id => { const c = cotesDuMatch[id] && cotesDuMatch[id].cotes.find(([m]) => m === 'JEU'); return c ? c[1] : ''; };
   const d = { bg: e => bandeDe(e || eq).bg, ink: e => bandeDe(e || eq).ink, ecusson: ecussonDe, nom: nomDe, cote, visage: id => mug(etat.patineurs.find(p => p.id === id).visage) };
-  const r = poserLEncadre(n, q, d, P, [...ronds, ...voir('.sg-haut > *, .sg-punis, .sg-flash, .sg-bas > *'), ...(radar ? [radar.cadre] : [])], ceQuiBouge());
-  if (r) { encadreIci = r; montrer(file, { ...q, auManche: P.auManche }); }
+  if (P.plein) { decale = P.h; el.classList.add('sg-monte'); }
+  const r = poserLEncadre(n, q, d, P, [...ronds, ...voir(`.sg-haut > *, .sg-punis, .sg-flash${P.plein ? '' : ', .sg-bas > *'}`), ...(radar ? [radar.cadre] : [])], ceQuiBouge());
+  if (!r) { decale = 0; el.classList.remove('sg-monte'); }
+  if (r) { encadreIci = P.dedans ? null : r; montrer(file, { ...q, auManche: P.auManche }); }
 }
 /*
  * CE QUE L'ÉCRAN A POSÉ, POUR LES JUGES (scripts/essai_glace_ecran.mjs) : seulement quand un juge le demande
@@ -3872,7 +3913,7 @@ function radarCouvre(c) {
 function radar(now) {
   const { dpr } = taille;
   const c = carreDuRadar();
-  if (!c || enReprise() || radarCouvre(c)) { radarLibre = 0; return null; }
+  if (!c || enReprise() || (reprise && reprise.but) || radarCouvre(c)) { radarLibre = 0; return null; }
   if (!radarLibre) radarLibre = now;
   const { x0, y0, larg, haut } = c;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3913,13 +3954,13 @@ const horloge = s => { const t = Math.ceil(Math.max(0, s)); return `${Math.floor
  * L'ÉCRAN ÉPURÉ, FAÇON NHL 94 (JP, 19 déc. 2026 : *pas de texte par dessus le jeu, visuel plus clean et lisible* ; *pense NHL
  * 94*) : pendant le jeu d'un match, presque que la glace ; ce qui se lit à loisir attend l'arrêt de jeu (le sifflet, la mise en
  * jeu, le tir de barrage, la bagarre, la reprise d'un but). `debut` : l'heure du match où le jeu a commencé (null avant).
- * Rend `jeu` (le jeu court), `replie` (le tableau sans les tirs), `invites` (les invites de boutons visibles), `kmh` (la
+ * Rend `jeu` (le jeu court), `invites` (les invites de boutons visibles), `kmh` (la
  * vitesse dans la barre du nom : à l'entraînement seulement, c'est là qu'on mesure). Pure : le juge la rejoue.
  */
 export function ecranDuJeu(etat, { reprise = null, debut = null } = {}) {
   const M = etat.match;
   const jeu = !!M && !(etat.arret || etat.mej || M.fusillade || M.ronde || M.bagarre || reprise);
-  return { jeu, replie: jeu, invites: !jeu || debut == null || etat.t - debut < INVITES, kmh: !M };
+  return { jeu, invites: !jeu || debut == null || etat.t - debut < INVITES, kmh: !M };
 }
 /*
  * LE DOM NE S'ÉCRIT QUE QUAND IL CHANGE (18 déc. 2026). Mesuré pendant un match au téléphone : 334 écritures et 202
@@ -3947,19 +3988,17 @@ function hud() {
     const faits = L.cibles.length ? ` ${L.cibles.filter(c => c.faite).length}/${L.cibles.length}` : '';
     const html = `<span class="sg-lecon"><b><small>${lecon.i + 1}/${LECONS.length}</small> ${esc(x.titre)}</b><span>${esc(mot)}${faits}</span></span><span class="sg-temps">${Math.ceil(resteALaLecon(L, etat))}</span>`;
     if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
-    T.classList.remove('sg-replie');
   } else if (M) {
     const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`;
     const punis = M.penalites.map(p => `<span class="sg-puni" style="--eq:${couleurs[p.equipe].bg}">${esc(nomDe(p.id))} ${horloge(p.reste)}</span>`).join('')
       + etat.gardiens.filter(g => g.retire).map(g => `<span class="sg-puni" style="--eq:${couleurs[g.equipe].bg}">Filet désert</span>`).join('');
     // LE TABLEAU COMME À LA TÉLÉ (JP, 22 déc. 2026 : *logos dans gameclock* ; *j'aime la gameclock de A*, js/glace-tele.js) : un
-    // club par rangée, sa couleur, son écusson, son pointage ; l'horloge et la période à côté. Pendant le jeu, il se
-    // replie (`ecranDuJeu`) : les tirs partent, le pointage, l'horloge et les punitions restent ; il se déploie aux arrêts.
+    // club par rangée, sa couleur, son écusson, son pointage ; l'horloge et la période à côté ; les
+    // tirs dessous, toujours là (JP, 24 déc. 2026 : *plus visible les stats in gameplay*).
     const barrage = M.fusillade && !M.tirDePunition;
-    H.tableau({ ...(barrage && !M.fini ? M.fusillade.buts : M.pointage), heure: barrage ? String(M.fusillade.ronde) : horloge(M.reste), periode: barrage ? 'Ronde TB' : per, tirs: `Tirs ${M.tirs.A}–${M.tirs.B}` });
+    H.tableau({ ...(barrage && !M.fini ? M.fusillade.buts : M.pointage), heure: barrage ? String(M.fusillade.ronde) : horloge(M.reste), periode: barrage ? 'Ronde TB' : per, tirs: M.tirs });
     // LES PUNITIONS, SUR LEUR LIGNE (la revue du 21 déc. 2026 : debout, « Linseman 0: » était coupé sous ⤢) : sous le tableau, jamais dedans.
     if (H.P.dataset.html !== punis) { H.P.innerHTML = punis; H.P.dataset.html = punis; }
-    T.classList.toggle('sg-replie', vu.replie);
   } else {
     const c = etat.compte;
     poser(T, `Tirs ${c.tirs} · Buts ${c.buts} · Arrêts ${c.arrets}${c.poteaux ? ` · Poteaux ${c.poteaux}` : ''}`);

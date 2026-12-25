@@ -4,9 +4,9 @@
  * rondelle lancée vers un filet désert, tout le monde tombé), puis repris ; le but, l'arrêt et la reprise sont ceux du jeu.
  *
  *   1. le tableau : une rangée par club, son écusson chargé, sigle et pointage entiers, sans déborder ;
- *   2. au but, l'image recule : l'écran du but ne couvre jamais le canevas ; la vraie carte, le total du match, les passeurs,
- *      le pointage à jour, chacun lisible en entier ; puis la reprise en grand ; la carte et la reprise en 11,5 s au plus ;
- *      la reprise a ses bandes noires, se rapproche du tir, et le balayage à l'écusson passe avant et après ;
+ *   2. l'après-but en trois plans (JP, 24 déc. 2026 : *plus comme la vraie télé*) : la célébration de près et la bande « But ! » ; la
+ *      reprise au ralenti, de près, entre ses deux bandes ; la vraie carte, le total du match, les passeurs, le pointage à jour,
+ *      chacun lisible en entier ; la carte et la reprise en 11,5 s au plus ; le balayage à l'écusson entre les plans ;
  *   3. « Passer la reprise » passe la carte et la reprise d'un coup ; un toucher à côté ne passe rien, sans geste de jeu : court ou tenu, sur un rond, sur ॥, à une main ;
  *      un nom long et deux passeurs : rien ne déborde, rien ne se coupe ;
  *   4. sans photo (le réseau coupé), la carte vient quand même, à la silhouette ; sans un nom de marqueur, l'écusson ;
@@ -92,22 +92,19 @@ const photo = (p, nom) => (DOSSIER ? p.screenshot({ path: `${DOSSIER}/${nom}.png
 const lireLEcran = p => p.evaluate(() => {
   const r = n => n.getBoundingClientRect(), B = document.querySelector('.sg-but'), c = r(document.querySelector('.sg-canvas')), fautes = [];
   if (!B || B.hidden) return { fautes: ['aucun écran du but'], canevas: [], texte: '', carte: null, photos: 0, silhouette: false, ecu: false, pile: [], habillage: [] };
-  for (const s of ['.sg-but-bande strong', '.sg-but-bande div span', '.sg-but-pile', '.sg-but-carte', '.sg-but-dit p', '.sg-but-passes b']) for (const n of B.querySelectorAll(s)) {
+  for (const s of ['.sg-but-pile > span', '.sg-but-carte', '.sg-but-dit p', '.sg-but-passes b']) for (const n of B.querySelectorAll(s)) {
     if (!n.textContent && !n.querySelector('img')) continue;
     const q = r(n);
     if (q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) fautes.push(`${s} sort de l'écran`);
-    if (q.left < c.right - 1 && q.right > c.left + 1 && q.top < c.bottom - 1 && q.bottom > c.top + 1) fautes.push(`${s} passe sous l'image`);
     if (n.scrollWidth > n.clientWidth + 2 && getComputedStyle(n).display !== 'inline') fautes.push(`${s} déborde`);
   }
-  // couché, le texte s'arrête avant les rayures du bas (22 px)
-  if (innerWidth > innerHeight && r(B.querySelector('.sg-but-dit p:last-child')).bottom > innerHeight - 22) fautes.push('le texte touche les rayures');
   // les noms : un mot ne se coupe pas ; sur la carte, le nom tient dans sa place et dans la carte
   for (const n of B.querySelectorAll('.sg-but-passes b span')) if (n.getClientRects().length > 1) fautes.push(`« ${n.textContent} » se coupe`);
   for (const n of B.querySelectorAll('.carton .fname, .carton .lname')) {
     const q = r(n), k = r(n.closest('.carton'));
     if (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 4 || q.left < k.left - 1 || q.right > k.right + 1 || q.top < k.top - 1 || q.bottom > k.bottom + 1) fautes.push(`« ${n.textContent} » déborde de la carte`);
   }
-  const boites = [...B.querySelectorAll('.sg-but-bande > div, .sg-but-carte, .sg-but-dit')].map(n => [n.className || 'titre', r(n)]);
+  const boites = [...B.querySelectorAll('.sg-but-pile, .sg-but-carte, .sg-but-dit')].map(n => [n.className || 'titre', r(n)]);
   boites.forEach(([a, x], i) => boites.slice(i + 1).forEach(([d, y]) => { if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) fautes.push(`${a} sur ${d}`); }));
   const carte = B.querySelector('.carton'), im = carte && [...carte.querySelectorAll('.carton-photo img')].filter(i => i.naturalWidth);
   const visible = s => { const n = document.querySelector(s); return !!n && getComputedStyle(n).visibility !== 'hidden' && r(n).width > 0; };
@@ -124,34 +121,34 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
     return { rangs: rangs.length, ecussons: rangs.filter(x => { const i = x.querySelector('img'); return i && i.complete && i.naturalWidth; }).length, textes: rangs.map(x => x.innerText.replace(/\s+/g, ' ')), w: Math.round(r.width), h: Math.round(r.height), deborde: [...t.querySelectorAll('*')].some(n => { const q = n.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.bottom > r.bottom + 1 || q.left < r.left - 1); }) };
   });
   exiger(`${ou} : le tableau a une rangée par club, l'écusson chargé`, T.rangs === 2 && T.ecussons === 2, JSON.stringify(T));
-  exiger(`${ou} : le tableau tient dans sa boîte, gros (66 px debout, 58 couché)`, !T.deborde && T.h === (ou === 'debout' ? 66 : 58) && T.w <= 240, `${T.w} × ${T.h}`);
+  exiger(`${ou} : le tableau tient dans sa boîte, gros, les tirs dessous (100 px debout, 58 couché)`, !T.deborde && T.h === (ou === 'debout' ? 100 : 58) && T.w <= (ou === 'debout' ? 240 : 320), `${T.w} × ${T.h}`);
   await phase(p, 'fete');
   await p.waitForTimeout(1500); await photo(p, `${ou}-fete`);
-  const pret = await p.evaluate(() => { const c = document.querySelector('.sg-but .carton'), t = document.elementFromPoint(innerWidth / 2, innerHeight * 0.8); return { phase: globalThis.__phases.at(-1).phase, haut: c ? c.getBoundingClientRect().height : 0, dessus: !!t && !!t.closest('.sg-but') }; });
-  exiger(`${ou} : pendant la célébration, la carte est déjà mise en page, sous la glace`, pret.phase === 'fete' && pret.haut > 50 && !pret.dessus, JSON.stringify(pret));
+  const S = await p.evaluate(() => { const n = document.querySelector('.sg-bande-but'), r = n.getBoundingClientRect(), c = document.querySelector('.sg-but .carton'); return { phase: globalThis.__phases.at(-1).phase, z: globalThis.__phases.at(-1).z, vue: getComputedStyle(n).visibility === 'visible', texte: n.innerText.replace(/\s+/g, ' '), bas: Math.round(innerHeight - r.bottom), haut: r.height / innerHeight, deborde: [n, ...n.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline'), carte: c ? c.getBoundingClientRect().height : 0, cachee: getComputedStyle(document.querySelector('.sg-but')).visibility === 'hidden', habillage: ['.sg-haut', '.sg-bas', '.sg-doigt'].filter(s => getComputedStyle(document.querySelector(s)).visibility !== 'hidden') }; });
+  exiger(`${ou} : la célébration se voit de près, la bande du but en bas, seule`, S.phase === 'fete' && S.z >= 2 && S.vue && S.bas === 0 && S.haut < 0.35 && !S.deborde && !S.habillage.length && /But !/.test(S.texte) && /Son 3e but/.test(S.texte) && majuscules(S.texte).includes(majuscules(nom.split(' ').pop())), JSON.stringify(S));
+  exiger(`${ou} : … et la carte est déjà mise en page, invisible`, S.carte > 50 && S.cachee);
+  await phase(p, 'reprise'); await p.waitForTimeout(700); await photo(p, `${ou}-reprise`);
+  const R = await p.evaluate(() => { const B = [...document.querySelectorAll('.sg-bandes > *')].map(n => n.getBoundingClientRect()), c = document.querySelector('.sg-canvas').getBoundingClientRect(); return { haut: B[0].top, bas: Math.round(innerHeight - B[1].bottom), texte: document.querySelector('.sg-bandes').innerText.replace(/\s+/g, ' '), couvre: c.left <= 0.5 && c.top <= 0.5 && c.right >= innerWidth - 0.5 && c.bottom >= innerHeight - 0.5, cache: !!document.querySelector('.sg-but')?.hidden }; });
+  exiger(`${ou} : la reprise, une bande en haut et une en bas, le nom ; l'image couvre tout l'écran`, R.haut === 0 && R.bas === 0 && R.couvre && R.cache && /Reprise/.test(R.texte) && majuscules(R.texte).includes(majuscules(nom.split(' ').pop())), JSON.stringify(R));
+  await p.waitForFunction(() => globalThis.__phases.at(-1).z > 2 || globalThis.__phases.at(-1).phase !== 'reprise', null, { polling: 'raf' }); await photo(p, `${ou}-reprise-pres`);
   const vue = await phase(p, 'carte');
-  exiger(`${ou} : après la célébration, l'image recule`, vue);
+  exiger(`${ou} : après la reprise, la carte`, vue);
   if (!vue) { await ctx.close(); continue; }
   await p.waitForTimeout(1300);
   const E = await lireLEcran(p); await photo(p, `${ou}-but`);
   informer(`${ou} : l'écran du but`, E.texte);
-  exiger(`${ou} : l'image reculée garde le coin du haut à gauche, rien ne la couvre`, E.canevas[0] < 0.75 && Math.abs(E.canevas[1]) < 1 && Math.abs(E.canevas[2]) < 1 && !E.fautes.length, E.fautes.join(' ; ') || E.canevas.join(' '));
+  exiger(`${ou} : la glace en grand derrière la carte ; tout se lit en entier`, Math.abs(E.canevas[0] - 1) < 0.01 && !E.fautes.length, E.fautes.join(' ; ') || E.canevas.join(' '));
   exiger(`${ou} : la vraie carte du marqueur, sa photo`, !!E.carte && majuscules(E.carte).includes(majuscules(nom)) && E.photos > 0, `${nom} : ${E.carte}, ${E.photos} photo`);
   exiger(`${ou} : le total du match, le passeur, le pointage à jour`, /3 buts ce match/.test(E.texte) && majuscules(E.texte).includes(majuscules(aide)) && E.pile.join('-') === '0-3', `${aide} : ${E.texte}`);
   exiger(`${ou} : ni tableau, ni nom, ni boutons par-dessus`, !E.habillage.length, E.habillage.join(', '));
-  await phase(p, 'reprise'); await p.waitForTimeout(400); await photo(p, `${ou}-reprise`);
-  const R = await p.evaluate(() => { const c = document.querySelector('.sg-canvas').getBoundingClientRect(); return { plein: Math.abs(c.width - innerWidth) < 1, cache: !!document.querySelector('.sg-but')?.hidden }; });
-  exiger(`${ou} : la reprise se joue en grand`, R.plein && R.cache);
-  await p.waitForFunction(() => globalThis.__phases.at(-1).z > 1.2 || globalThis.__phases.at(-1).phase !== 'reprise', null, { polling: 'raf' }); await photo(p, `${ou}-reprise-pres`);
-  await p.waitForFunction(() => globalThis.__phases.at(-1).balai || globalThis.__phases.at(-1).phase !== 'reprise', null, { polling: 'raf' }); if (DOSSIER) await p.waitForTimeout(170); await photo(p, `${ou}-balayage`);
   await phase(p, 'fete'); await p.waitForTimeout(100); await photo(p, `${ou}-casquettes`);
   await phase(p, 'mej'); await p.waitForTimeout(200);
   const F = await p.evaluate(() => globalThis.__phases);
   const duree = x => { const l = F.filter(q => q.phase === x); return l.length ? (l.at(-1).t - l[0].t) / 1000 : 0; };
-  exiger(`${ou} : la carte dure 3,5 s, la carte et la reprise 11,5 s au plus`, Math.abs(duree('carte') - 3.5) < 0.4 && duree('carte') + duree('reprise') < 12, `${duree('carte').toFixed(1)} s, puis ${duree('reprise').toFixed(1)} s`);
+  exiger(`${ou} : la carte dure 3,3 s, la carte et la reprise 11,5 s au plus`, Math.abs(duree('carte') - 3.3) < 0.4 && duree('carte') + duree('reprise') < 12, `${duree('carte').toFixed(1)} s, puis ${duree('reprise').toFixed(1)} s`);
   const Q = F.filter(q => q.phase === 'reprise'), apres = F.filter(q => q.phase === 'mej');
-  exiger(`${ou} : la reprise a ses bandes noires, et l'image se rapproche du tir`, Q.every(q => q.bandes) && Math.max(...Q.map(q => q.z)) > 1.2 && Q[1].z === 1, `${Math.max(...Q.map(q => q.z)).toFixed(2)}`);
-  exiger(`${ou} : le balayage à l'écusson passe avant et après elle`, F.some(q => q.phase === 'carte' && q.balai) && Q[0].balai && Q.at(-1).balai && Q.some(q => !q.balai));
+  exiger(`${ou} : la reprise a ses bandes noires, part de près et se rapproche encore`, Q.slice(1).every(q => q.bandes && q.z >= 1.5) && Math.max(...Q.map(q => q.z)) > 2, `${Math.max(...Q.map(q => q.z)).toFixed(2)}`);
+  exiger(`${ou} : le balayage à l'écusson passe avant et après elle`, F.some(q => q.phase === 'fete' && q.balai) && Q[0].balai && Q.at(-1).balai && Q.some(q => !q.balai) && F.filter(q => q.phase === 'carte').at(-1).balai);
   exiger(`${ou} : à la mise en jeu, plus de bandes, de balayage ni de gros plan`, apres.length > 0 && apres.every(q => !q.bandes && !q.balai && q.z === 1));
   exiger(`${ou} : le troisième but d'un local lance les casquettes, parties à la mise en jeu`, F.some(q => q.phase === 'fete' && q.casquettes > 20) && F.filter(q => q.phase === 'mej').every(q => !q.casquettes), `${Math.max(...F.map(q => q.casquettes || 0))}`);
   await ctx.close();
@@ -161,13 +158,16 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
 for (const passer of [false, true]) {
   const { ctx, p, nom } = await auBut({ prolongation: true, lisse: true });
   const quand = passer ? 'passé d\'un toucher' : 'regardé';
-  await p.waitForFunction(() => document.querySelector('.sg-but') && !document.querySelector('.sg-but').hidden, null, { timeout: 20000 }); await p.waitForTimeout(1500); await photo(p, `prolongation-fete-${passer}`);   // le match est fini : son arrêt n'est plus « but »
+  await p.waitForSelector('.sg.sg-serre', { timeout: 20000 }); await p.waitForTimeout(900); await photo(p, `prolongation-fete-${passer}`);   // le match est fini : son arrêt n'est plus « but »
   const tot = await p.evaluate(() => !document.querySelector('.sg-fin').hidden);
-  const vue = await phase(p, 'carte'); await p.waitForTimeout(900);
-  const E = await lireLEcran(p);
-  exiger(`le but en prolongation, ${quand} : la carte du marqueur d'abord, pas le sommaire`, vue && !tot && !!E.carte && majuscules(E.carte).includes(majuscules(nom)) && !E.fautes.length, `${E.carte} ; ${E.fautes.join(' ; ')}`);
-  if (passer) await p.tap('.sg-passer');
-  else { const joue = await phase(p, 'reprise'); await p.waitForTimeout(1500); await photo(p, 'prolongation-reprise'); exiger('le but en prolongation : sa reprise se joue', joue); }
+  const joue = await phase(p, 'reprise');
+  exiger(`le but en prolongation, ${quand} : sa reprise d'abord, pas le sommaire`, joue && !tot);
+  if (passer) { await p.waitForTimeout(700); await p.tap('.sg-passer'); }
+  else {
+    const vue = await phase(p, 'carte'); await p.waitForTimeout(900); await photo(p, 'prolongation-carte');
+    const E = await lireLEcran(p);
+    exiger('le but en prolongation : puis la carte du marqueur', vue && !!E.carte && majuscules(E.carte).includes(majuscules(nom)) && !E.fautes.length, `${E.carte} ; ${E.fautes.join(' ; ')}`);
+  }
   const fini = await p.waitForSelector('.sg-fin:not([hidden]) .sg-final', { timeout: 15000 }).then(() => true, () => false);
   const S = await p.evaluate(() => ({ texte: document.querySelector('.sg-final')?.innerText.replace(/\s+/g, ' ') || '', garde: !!localStorage.getItem('cap82_glace_match') }));
   await photo(p, `prolongation-fin-${passer}`);
@@ -177,16 +177,24 @@ for (const passer of [false, true]) {
 /* Le visiteur : pas de casquettes. Son bouton pendant la carte passe tout, un toucher à côté rien, et ton joueur ne tire ni ne passe. */
 {
   const { ctx, p } = await auBut({ eq: 'A', deja: 2 });
+  await phase(p, 'reprise'); await p.waitForTimeout(700);
+  await p.touchscreen.tap(200, 700); await p.waitForTimeout(150);
+  exiger('un toucher à côté ne passe rien', await p.evaluate(() => globalThis.__phases.at(-1).phase === 'reprise'));
+  await p.tap('.sg-passer');
+  await p.waitForTimeout(150);
+  await photo(p, 'passee');
+  const S = await p.evaluate(() => ({ phase: globalThis.__phases.at(-1).phase, traine: ['z', 'balai', 'bandes'].map(k => globalThis.__phases.at(-1)[k]).join(), cartes: globalThis.__phases.filter(q => q.phase === 'carte').length, casquettes: Math.max(...globalThis.__phases.map(q => q.casquettes || 0)), cache: !!document.querySelector('.sg-but')?.hidden, tenus: document.querySelectorAll('.sg-rond:active').length }));
+  exiger('« Passer la reprise » passe la carte et la reprise d\'un coup', S.phase === 'fete' && !S.cartes && S.cache && S.traine === '1,false,false', JSON.stringify(S));
+  exiger('le troisième but d\'un visiteur : aucune casquette', !S.casquettes);
+  await ctx.close();
+}
+{
+  const { ctx, p } = await auBut({ eq: 'A', deja: 2 });
   await phase(p, 'carte'); await p.waitForTimeout(900); await photo(p, 'visiteur-but');
   const E = await lireLEcran(p);
   exiger('le but d\'un visiteur : son écran, lisible', !E.fautes.length && E.pile.join('-') === '3-0', E.fautes.join(' ; ') || E.texte);
-  await p.touchscreen.tap(200, 700); await p.waitForTimeout(150);
-  exiger('un toucher à côté ne passe rien', await p.evaluate(() => globalThis.__phases.at(-1).phase === 'carte'));
-  await p.tap('.sg-passer');
-  await p.waitForTimeout(150);
-  const S = await p.evaluate(() => ({ phase: globalThis.__phases.at(-1).phase, traine: ['z', 'balai', 'bandes'].map(k => globalThis.__phases.at(-1)[k]).join(), reprises: globalThis.__phases.filter(q => q.phase === 'reprise').length, casquettes: Math.max(...globalThis.__phases.map(q => q.casquettes || 0)), cache: !!document.querySelector('.sg-but')?.hidden, tenus: document.querySelectorAll('.sg-rond:active').length }));
-  exiger('« Passer la reprise » passe la carte et la reprise d\'un coup', S.phase === 'fete' && !S.reprises && S.cache && S.traine === '1,false,false', JSON.stringify(S));
-  exiger('le troisième but d\'un visiteur : aucune casquette', !S.casquettes);
+  await p.tap('.sg-passer'); await p.waitForTimeout(150);
+  exiger('… et le bouton la passe aussi', await p.evaluate(() => globalThis.__phases.at(-1).phase === 'fete' && document.querySelector('.sg-but').hidden));
   await ctx.close();
 }
 /* Le réseau coupé, un nom long, et le mouvement réduit : l'image saute, la carte est là, à la silhouette. */
@@ -237,7 +245,7 @@ for (const [ou, o, quand, ici, ms] of [
   await doigt('touchStart', [{ x, y }]); await p.waitForTimeout(ms); await doigt('touchEnd', []);
   await phase(p, 'autre'); await p.waitForTimeout(500);
   const S = await p.evaluate(n => { const l = globalThis.__phases.slice(n); return { phases: [...new Set(l.map(q => q.phase))].join(' '), gestes: [...new Set(l.flatMap(q => q.gestes))], pause: l.some(q => q.pause), clics: globalThis.__clics, images: l.length }; }, n);
-  exiger(`${ou} : ne passe rien, aucun geste au retour`, S.phases.startsWith(`${quand === 'carte' ? 'carte ' : ''}reprise fete mej autre`) && !S.gestes.length && !S.pause && !S.clics.length, JSON.stringify(S));
+  exiger(`${ou} : ne passe rien, aucun geste au retour`, S.phases.startsWith(`${quand === 'reprise' ? 'reprise ' : ''}carte fete mej autre`) && !S.gestes.length && !S.pause && !S.clics.length, JSON.stringify(S));
   if (ici === '.sg-rond-tir') {   // le témoin : au jeu, le même toucher est bien un geste
     await doigt('touchStart', [{ x, y }]); await p.waitForTimeout(80); await doigt('touchEnd', []); await p.waitForTimeout(100);
     exiger('au jeu, le même toucher est un geste', await p.evaluate(() => globalThis.__phases.slice(-60).some(q => q.gestes.includes('tir'))));
