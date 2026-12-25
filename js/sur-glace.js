@@ -2827,17 +2827,19 @@ function silhouette(s) {
   return { x0: p.x - DESSIN.demi * kx, y0: haut, x1: p.x + DESSIN.demi * kx, y1: p.y + DESSIN.pied * k,
     tete: { x0: p.x - DESSIN.demi * kx * 0.7, y0: haut, x1: p.x + DESSIN.demi * kx * 0.7, y1: haut + DESSIN.casque * k } };
 }
-const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, fleche: 9, halo: 0.62, ombre: 0.1, bord: 0.07, souffle: 0.3 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
+const MARQUE = { rayon: 0.9, sol: 0.72, cercle: 0.14, couleur: 0.24, fleche: 9, halo: 0.62, ombre: 0.1, bord: 0.07, souffle: 0.3 };   // l'ellipse de ton joueur, m ; raccourcie en travers de l'écran comme la profondeur du sol des sprites (PROFONDEUR de scripts/sprites/rendu.mjs)
 function marques(s) {
   const toi = Object.values(etat.controles).includes(s.id);
   // TON JOUEUR : une ellipse au sol, aux couleurs de son club, sous ses patins (JP : *gros rond ombre en dessous, couleur de
   // l'équipe*) ; à plat comme le sol des sprites (`MARQUE`), et à moitié transparente : le joueur, lui, reste devant.
   if (toi) {
     const c = couleurs[s.equipe];
-    const R = MARQUE.rayon * GROSSEUR.joueur, demi = MARQUE.cercle / 2;
-    rondAuSol(s.x, s.y, R, c.club || c.bg, { alpha: 0.3 });
+    const R = MARQUE.rayon * GROSSEUR.joueur, demi = MARQUE.cercle / 2, teinte = c.club || c.bg;
+    // le rond EST à la couleur du club (JP, 24 déc. 2026 : *rond sous le joueur couleur de son équipe*) : à 30 %, sous un cercle blanc épais, elle ne se voyait pas
+    rondAuSol(s.x, s.y, R - MARQUE.couleur, teinte, { alpha: 0.45 });
+    rondAuSol(s.x, s.y, R, teinte, { ep: MARQUE.couleur });
     // … cerclée de blanc puis de noir (JP, 16 déc. 2026 : *ajouter visibilité du joueur contrôlé*) : le rond se lit sur la glace comme sur une ligne peinte.
-    rondAuSol(s.x, s.y, R + demi, COULEURS.blanc, { ep: MARQUE.cercle });
+    rondAuSol(s.x, s.y, R + demi, COULEURS.blanc, { ep: demi });
     rondAuSol(s.x, s.y, R + demi + MARQUE.bord, COULEURS.contour, { ep: MARQUE.bord });
     // LE SOUFFLE (JP, 17 déc. 2026, sur carte : *une jauge de souffle sous ton joueur*) : un arc autour de son rond. Pâle, ce
     // que ses jambes lui laissent (le plafond) ; plein, ce qu'il lui reste ; rouge, à bout de souffle.

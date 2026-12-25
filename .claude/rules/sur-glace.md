@@ -97,3 +97,6 @@ Chaque règle est une ligne ; le script qui la prouve est nommé quand il existe
 - L'aide au joueur que tu tiens (`AIDE`) ne vaut rien à Difficile — `check_physique`.
 - **L'appui** (JP, 24 déc. 2026 : *encore frénétique, sans support, tirs rapides*) : deux coéquipiers viennent sur une ligne ouverte autour du joueur que tu tiens (`APPUI`, js/glace-ia.js), un défenseur reste toujours derrière — `mesure_appui`, vue de la main, jamais IA contre IA.
 - Le rythme du match (`RYTHMES`, js/sur-glace.js) étire le temps de l'écran, jamais la physique ; Posé au départ.
+- **On ne change pas de trio pendant qu'on attaque** (JP, 24 déc. 2026 : *changements mal timés*) : `VOLEE_IA`, js/glace-ia.js — `mesure_appui`.
+- Ton club attaque en nombre (JP, 24 déc. 2026 : *les occasions de bon jeux sont rares ; ya pas de foncer au filet ; les rebonds sont pas pris ; les déf souvent loins*) : un avant au meilleur point devant le filet (`DEVANT`), deux avants de front à la montée (`MONTEE`), au filet dès ton tir (`FONCE`), les défenseurs derrière toi (`SUIT`) — `mesure_appui`.
+- Le rond sous ton joueur est à la couleur de son club ; une rondelle libre se ramasse de plus loin, jamais une passe (JP, 24 déc. 2026).
