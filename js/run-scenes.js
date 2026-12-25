@@ -256,9 +256,9 @@ const retour = droite => `<div class="rn-retour"><button type="button" data-a="v
  */
 const cranDuQuart = R => { const n = R.quart.n, ici = cranDeLaLigue(R), avant = n ? cranDeLaLigue(R, n - 1) : null; return `<span class="rn-cran" title="${esc(`La ligue au cran ${ici.e} : ${ici.dit}`)}">cran ${ici.e}${avant && ici.e > avant.e ? ' ↑' : ''}</span>`; };
 function ceQuartHtml(R) {
-  const n = R.quart.n, ici = cranDeLaLigue(R), avant = n ? cranDeLaLigue(R, n - 1) : null, apres = cranDeLaLigue(R, n + 1);
+  const n = R.quart.n, ici = cranDeLaLigue(R), avant = n ? cranDeLaLigue(R, n - 1) : null, apres = cranDeLaLigue(R, n + 1), fin = cranDeLaLigue(R, RUN.QUARTS.length + 1);
   const ligue = `<b>${avant && ici.e > avant.e ? 'La ligue monte au cran' : 'La ligue au cran'} ${ici.e}</b> : ${ici.dit}.`;
-  const suite = n + 1 < RUN.QUARTS.length ? `Au quart ${ROMAINS[n + 1]}, cran ${apres.e}.` : `En séries, cran ${apres.e}.`;
+  const suite = n + 1 < RUN.QUARTS.length ? `Au quart ${ROMAINS[n + 1]}, cran ${apres.e}.` : `En séries, cran ${apres.e}${fin.e > apres.e ? `, puis ${fin.e} dès la ${RUN.RONDE_QUI_MONTE + 1}e ronde` : ''}.`;
   if (!R.cartes) return '';
   const B = RUN.BUDGET_DU_QUART, bi = budgetDuQuart(R), k = B.findIndex((x, i) => i > n && x > bi), monte = n && bi > B[n - 1], pige = REGLE.PIGE + bi - REGLE.BUDGET;
   const budget = `<b>${monte ? 'Ton budget passe à' : 'Ton budget :'} ${pluriel(bi, 'point')}</b>, ${pige} pigées par arrêt.`;

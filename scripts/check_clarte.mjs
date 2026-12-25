@@ -264,6 +264,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     [`de ${RUN.QUARTS.slice(0, -1).join(', ')} et ${RUN.QUARTS.at(-1)} matchs`, 'les quarts'],
     [`<strong>${RUN.COEURS} cœurs</strong>`, 'les cœurs'],
     [`${RUN.ETAPES.slice(0, 3).join(', ')} puis ${RUN.ETAPES[3]} étapes d'édition, ${RUN.ETAPES[4]} en séries`, 'les clubs qui montent'],
+    [`(dans la bêta : ${RUN.ETAPES_CARTES[3]} au dernier quart, ${RUN.ETAPES_CARTES[4]} en séries, ${RUN.ETAPES_CARTES[5]} dès la ${RUN.RONDE_QUI_MONTE + 1}e ronde)`, 'les clubs qui montent, à la bêta'],
     [`${RUN.AFFICHES} par quart, que tu poses toi-même`, 'les affiches'],
     [`<strong>${RUN.PORTES}</strong> vrais vestiaires`, 'les portes'],
     [`ne libère que ${nombre(RUN.RACHAT * 100)} % de son salaire`, 'le rachat'],

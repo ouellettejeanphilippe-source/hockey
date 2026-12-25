@@ -4121,7 +4121,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .live-but-ligne:last-child { border-bottom: 0; }
 /* UN BUT PORTE LES COULEURS DU CLUB QUI MARQUE, partout (JP) : le fond, l'encre et le liseré de son bandeau (js/logos.js). */
 .but-eq { background: var(--eq-band); color: var(--eq-ink); box-shadow: inset 4px 0 0 var(--eq-stripe); }
-.but-eq :is(b, small, .lien-joueur, .live-tps, .live-but-mot, .live-xe, .live-micro, .live-cause, .live-score, .som-tps, .som-xe, .som-aides, .som-recit, .som-cause, .som-pt, .exh-t, .exh-pt) { color: inherit; }
+.but-eq :is(b, small, .lien-joueur, .live-tps, .live-but-mot, .live-xe, .live-micro, .live-cause, .live-score, .som-tps, .som-xe, .som-aides, .som-recit, .som-cause, .som-pt, .som-sit, .exh-t, .exh-pt, .exh-an) { color: inherit; }
 .but-eq :is(small, .live-tps, .live-xe, .live-micro, .live-cause, .som-tps, .som-xe, .som-recit, .som-cause, .exh-t) { opacity: 0.8; }
 .live-but-ligne .team-logo-img, .live-but-ligne .team-logo-inline { flex: none; align-self: center; }
 .live-xe { color: var(--encre-2); font-size: var(--t-1); }

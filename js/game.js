@@ -42,7 +42,7 @@ import { activerSons, jouerSon } from './sons.js';
 import { pleinEcran } from './plein-ecran.js';
 import { brancherRetour } from './pile.js';
 import { brancherGlisser } from './glisser.js';
-import { brancherManette } from './manette.js';
+import { brancherManette, coucheDuDessus, visible, FOCALISABLE } from './manette.js';
 import { brancherInclinaison } from './cartes.js';
 import { afficherMenu, fermerMenu } from './menu.js';
 import { ouvrirLeMode, direHorsReseau } from './hors-reseau.js';
@@ -1522,15 +1522,9 @@ function fermerCoucheDuDessus() {
  * élément focalisable), Tab et Maj+Tab tournent à l'intérieur, et la
  * fermeture rend le focus à ce qui l'avait avant.
  */
-const FOCALISABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 let focusAvantModale = null;
 
-/* Celle du dessus, comme `fermerCoucheDuDessus` : la plus haute, puis la dernière ouverte (`rang` ; un direct s'ouvre sans lui,
- * et l'ordre du document le met après le bureau). Le bureau ancré à côté du rail est une page, il ne retient rien. `checkVisibility` et
- * non `offsetParent`, toujours nul sur une boîte en `position: fixed` : Tab sortait de toutes les fenêtres. */
-const modaleOuverte = () => [...document.querySelectorAll('.modal-backdrop')]
-  .filter(m => m.style.display !== 'none' && m.checkVisibility() && !(m.id === 'hubModal' && document.body.classList.contains('hub-docke')))
-  .sort((a, b) => z(a) - z(b) || Number(a.dataset.rang || 0) - Number(b.dataset.rang || 0)).pop() || null;
+const surUneModale = () => coucheDuDessus().matches('.modal-backdrop');
 
 /*
  * L'ORDRE D'OUVERTURE, pour qu'Échap ne ferme que la modale du DESSUS. Les
@@ -1542,7 +1536,7 @@ const modaleOuverte = () => [...document.querySelectorAll('.modal-backdrop')]
 let rangModale = 0;
 export function ouvrirModale(m) {
   if (!m) return;
-  if (!modaleOuverte()) focusAvantModale = document.activeElement;
+  if (!surUneModale()) focusAvantModale = document.activeElement;
   m.dataset.rang = String(++rangModale);
   m.style.display = 'flex';
   const cible = m.querySelector('.close-btn') || m.querySelector(FOCALISABLE);
@@ -1553,21 +1547,22 @@ function fermerModale(m) {
   if (!m || m.style.display === 'none') return;
   m.style.display = 'none';
   if (m._auFermer) m._auFermer();
-  if (!modaleOuverte() && focusAvantModale && document.contains(focusAvantModale)) {
+  if (!surUneModale() && focusAvantModale && document.contains(focusAvantModale)) {
     focusAvantModale.focus({ preventScroll: true });
     focusAvantModale = null;
   }
 }
 
 function piegerFocus(ev) {
-  const m = modaleOuverte();
-  if (!m) return;
-  const items = [...m.querySelectorAll(FOCALISABLE)].filter(el => el.offsetParent !== null);
-  if (!items.length) { ev.preventDefault(); return; }
-  const premier = items[0], dernier = items[items.length - 1];
-  if (!m.contains(document.activeElement)) { ev.preventDefault(); premier.focus(); return; }
-  if (ev.shiftKey && document.activeElement === premier) { ev.preventDefault(); dernier.focus(); }
-  else if (!ev.shiftKey && document.activeElement === dernier) { ev.preventDefault(); premier.focus(); }
+  const m = coucheDuDessus();
+  if (m === document.body) return;
+  // La feuille d'un arrêt se pose sur le direct, dont le banc reste à portée : Tab fait le tour des deux.
+  const zones = m.matches('.surdirect') ? [m, $('liveModal')] : [m];
+  const items = zones.flatMap(x => [...x.querySelectorAll(FOCALISABLE)]).filter(el => el.tabIndex >= 0 && visible(el) && !el.closest('[inert]'));
+  ev.preventDefault();
+  if (!items.length) return;
+  const i = items.indexOf(document.activeElement), n = items.length;
+  items[i < 0 ? (ev.shiftKey ? n - 1 : 0) : (i + (ev.shiftKey ? n - 1 : 1)) % n].focus();
 }
 
 function bindModal(modalId, openId, closeId, onOpen, onClose) {
