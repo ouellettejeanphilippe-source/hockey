@@ -972,8 +972,10 @@ if (await page.$eval('#mainBtn', b => !b.disabled)) {
   if (!(await page.$('#rosterBoard .ln-auto'))) errors.push('l\'alignement n\'offre pas « Aligner au mieux »');
   else {
     // Nov. 2026 : le bouton agit sans fenêtre (il ouvrait une fenêtre à une seule option).
+    // Il le dit d'abord (« Le moteur compare les trios… »), puis il calcule : l'alignement se refait avec un bouton neuf.
     await page.click('#rosterBoard .ln-auto');
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => /Aligner au mieux/.test(document.querySelector('#rosterBoard .ln-auto')?.textContent || ''), null, { timeout: 15000 })
+      .catch(() => errors.push('« Aligner au mieux » ne finit pas en 15 s'));
     if (await page.$('#choixModal:not([hidden]) [data-choix]')) errors.push('« Aligner au mieux » ouvre encore une fenêtre');
     const apres = await signes();
     if (apres !== avant) errors.push(`« Aligner au mieux » perd des joueurs : ${avant} → ${apres}`);
@@ -1129,6 +1131,20 @@ if (enabled) {
     if (tel.pts > tel.cadre + 1) errors.push(`au téléphone, les points du classement sont hors de l'écran (${tel.pts} px pour ${tel.cadre})`);
     if (tel.vide > 2) errors.push(`la barre d'onglets laisse un trou de ${tel.vide} px à droite`);
     if (tel.rognes.length) errors.push(`les lettres des onglets sont rognées : ${tel.rognes.join(', ')}`);
+    /*
+     * LES MENEURS S'OUVRENT VITE, ET PERSONNE N'Y MANQUE (25 déc. 2026) : sept cents rangées d'un coup figeaient un
+     * téléphone lent neuf secondes. Le tableau n'en pose que les premières ; au défilement, il les a toutes, dans l'ordre.
+     */
+    await aller('meneurs');
+    const men = await page.evaluate(async () => {
+      const w = document.querySelector('#palm-saison .stat-table:not([hidden]) .table-wrap'), t = w.querySelector('table'), rangs = () => [...t.tBodies[0].rows].map(r => +r.cells[0].textContent);
+      const debut = rangs().length, total = +t.getAttribute('aria-rowcount') - 1;
+      for (let k = 0; k < 60 && rangs().length < total; k++) { w.scrollTop = w.scrollHeight; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+      return { debut, total, fin: rangs().length, suite: rangs().every((r, i) => r === i + 1) };
+    });
+    if (men.debut > 100 || men.total < 200 || men.fin !== men.total || !men.suite) errors.push(`les meneurs : ${men.debut} rangées à l'ouverture, ${men.fin} sur ${men.total} après le défilement, rangs ${men.suite ? 'suivis' : 'brisés'}`);
+    else console.log(`   les meneurs : ${men.debut} rangées à l'ouverture, les ${men.total} au défilement`);
+    await aller('classement');
     const cible = await page.$$eval('#resultHost .result-pane[data-volet="classement"] .lien-equipe', ls => {
       const i = ls.findIndex(b => !/NHL/.test(b.textContent));
       return i >= 0 ? i : -1;

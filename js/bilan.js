@@ -258,20 +258,33 @@ function palmaresHtml(stats, mode = 'saison') {
     `<div class="stat-table" data-stat="${d.cle}"${i === 0 ? '' : ' hidden'}>${i === 0 ? tablePalmares(d, stats, mode) : ''}</div>`).join('');
   return `<div class="palmares" data-mode="${mode}" id="${id}"><div class="stat-tabs" role="tablist">${onglets}</div>${tables}</div>`;
 }
-function tablePalmares(d, stats, mode) {
-  const rows = stats[d.cle].map((x, n) => `
+/*
+ * TOUS LES JOUEURS, MAIS PAS D'UN COUP. Sept cents rangées figeaient un téléphone lent neuf secondes à l'ouverture
+ * des Meneurs. Le tableau pose les premières, et la suite s'ajoute bien avant que le doigt y arrive.
+ */
+const RANGEES_A_LA_FOIS = 60;
+const rangeesPalmares = (d, stats, mode, de) => stats[d.cle].slice(de, de + RANGEES_A_LA_FOIS).map((x, k) => `
     <tr class="${x.t.isPlayer ? 'you' : ''}">
-      <td>${n + 1}</td>
+      <td>${de + k + 1}</td>
       <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 14, x.t)}${lienJoueur(x.p, x.t, mode, `<span>${esc(x.p.n)}</span>`)}</div></td>
       <td class="sub-cell">${lienEquipe(x.t, mode, esc(x.t.isPlayer ? courtDuClub() : `${x.t.tag} ${(x.t.season || '').slice(2)}`))}</td>
       ${d.vals(x.S).map((v, c) => `<td class="stat${c === d.heros ? ' heros' : ''}">${v}</td>`).join('')}
     </tr>`).join('');
-  return `<div class="table-wrap haute"><table class="data">
+function tablePalmares(d, stats, mode) {
+  const rows = rangeesPalmares(d, stats, mode, 0);
+  return `<div class="table-wrap haute"><table class="data" aria-rowcount="${stats[d.cle].length + 1}">
       <thead><tr><th>#</th><th class="left">Joueur</th><th>Éq.</th>${d.cols.map((c, i) => `<th class="stat${i === d.heros ? ' heros' : ''}">${c}</th>`).join('')}</tr></thead>
       <tbody>${rows || '<tr><td colspan="8">Aucun joueur admissible.</td></tr>'}</tbody>
     </table></div>`;
 }
 function brancherPalmares(host, stats, mode) {
+  // Le défilement ne remonte pas : on l'écoute à la descente, pour les neuf tableaux à la fois.
+  host.addEventListener('scroll', e => {
+    const w = e.target, table = w.closest('.stat-table'), corps = table && w.querySelector('tbody');
+    if (!corps || w.scrollHeight - w.scrollTop > 3 * w.clientHeight) return;
+    const d = PALMARES.find(x => x.cle === table.dataset.stat);
+    if (corps.rows.length < stats[d.cle].length) corps.insertAdjacentHTML('beforeend', rangeesPalmares(d, stats, mode, corps.rows.length));
+  }, { capture: true, passive: true });
   host.querySelectorAll('.stat-tab').forEach(b => {
     b.onclick = () => {
       host.querySelectorAll('.stat-tab').forEach(x => x.classList.toggle('on', x === b));

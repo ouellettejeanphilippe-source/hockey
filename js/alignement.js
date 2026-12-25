@@ -521,7 +521,7 @@ function alignerAuMieux() {
   // Le surplus va en réserve ; sans place pour tous, rien ne bouge.
   const places = new Set(Object.values(roster));
   const reste = tous.filter(p => !places.has(p)), libres = CASES_DE_BASE.filter(s => s.scratch && !roster[s.i]);
-  if (reste.length > libres.length) { toast('Pas assez de cases de réserve pour réaligner : rien n\'a bougé.', 'bad'); return; }
+  if (reste.length > libres.length) { renderRoster(); toast('Pas assez de cases de réserve pour réaligner : rien n\'a bougé.', 'bad'); return; }
   reste.forEach((p, k) => { roster[libres[k].i] = p; });
   // En place, jamais un objet neuf : `G.roster` est l'objet que la saison alignera.
   for (const k of Object.keys(G.roster)) delete G.roster[k];
@@ -537,7 +537,13 @@ function boutonAuMieux() {
   b.innerHTML = '🤖 Aligner au mieux';
   b.title = 'Poste, côté, zone et affinité, pesés ensemble. Tu peux tout retoucher après.';
   // Nov. 2026 : le bouton agit (il ouvrait une fenêtre à une seule option : un toucher pour rien).
-  b.onclick = alignerAuMieux;
+  // Le moteur lit une trentaine d'alignements : le bouton le dit d'abord, puis le calcul part.
+  b.onclick = () => {
+    if (b.ariaBusy === 'true') return;
+    b.ariaBusy = 'true';
+    b.textContent = 'Le moteur compare les trios…';
+    requestAnimationFrame(() => setTimeout(alignerAuMieux));
+  };
   return b;
 }
 
