@@ -15,8 +15,8 @@ export function clubDeGlace(tag, pool, tous, complet = true) {
   const al = alignementDeGlace(pool.map(copieDeJoueur));
   const trios = complet ? al.trios : al.trios.slice(0, 3), paires = complet ? al.paires : al.paires.slice(0, 2);
   const patineurs = [];
-  trios.forEach((t, l) => t.forEach((p, i) => patineurs.push({ id: p.id, nom: p.n, poste: ['AG', 'C', 'AD'][i], ligne: l, p: parametresDuPatineur(lireLeJoueur(p, tous)) })));
-  paires.forEach((t, l) => t.forEach((p, i) => patineurs.push({ id: p.id, nom: p.n, poste: 'D', cote: ['DG', 'DD'][i], ligne: l, p: parametresDuPatineur(lireLeJoueur(p, tous)) })));
+  trios.forEach((t, l) => t.forEach((p, i) => patineurs.push({ id: p.id, visage: p.id, nom: p.n, poste: ['AG', 'C', 'AD'][i], ligne: l, p: parametresDuPatineur(lireLeJoueur(p, tous)) })));
+  paires.forEach((t, l) => t.forEach((p, i) => patineurs.push({ id: p.id, visage: p.id, nom: p.n, poste: 'D', cote: ['DG', 'DD'][i], ligne: l, p: parametresDuPatineur(lireLeJoueur(p, tous)) })));
   const g = q => ({ nom: q.n, visage: q.id, p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets }) });
   const u = complet ? unitesParDefaut(al, tous) : null;
   return { nom: tag, tag, patineurs, gardien: g(al.gardien), auxiliaire: complet && al.auxiliaire ? g(al.auxiliaire) : null,

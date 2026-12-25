@@ -410,7 +410,7 @@ function viserLEchec(etat, s, e) {
   const v = phi + clamp(mieux, -VISEE_ECHEC.courbe, VISEE_ECHEC.courbe);
   return { ...e, x: Math.cos(v) * m, y: Math.sin(v) * m };
 }
-export const ECHEC = { duree: 0.35, repos: 1.2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.15, arrivee: 0.8, cote: 0.3 };   // `cote` : ce que ses mises en échec par match ôtent à la vitesse d'arrivée qu'il faut (±30 % de 1 à 20 sur 20 ; 21 déc. 2026 : ±15 % ne se voyait pas en match)   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
+export const ECHEC = { duree: 0.35, repos: 2, accel: 2, vMax: 1.15, derriere: 0.8, recent: 1.0, vif: 0.12, arrivee: 0.8, cote: 0.3 };   // `cote` : ce que ses mises en échec par match ôtent à la vitesse d'arrivée qu'il faut (±30 % de 1 à 20 sur 20 ; 21 déc. 2026 : ±15 % ne se voyait pas en match)   // `vif` : la fenêtre de l'élan qui renverse, s ; `arrivee` : le rapprochement qu'il faut, en part de la pointe (19 déc. 2026)   // l'élan d'une mise en échec ; par-derrière et sur qui n'a pas la rondelle, c'est puni
 // La fatigue d'une présence : ce qu'elle coûte par seconde, ce que le banc rend, quand on change à l'arrêt ; À LA VOLÉE (le lot 3),
 // la ligne dont les jambes passent sous `volee` file au banc si une ligne du banc en a `frais` (js/glace-ia.js le décide).
 // LA ROTATION (JP, 19 déc. 2026, sur carte : « Les deux, plus serré ») : les lignes changent plus souvent (une présence ≈ 25 s de jeu
@@ -1215,9 +1215,11 @@ function dosTourne(s, q) {
  * la puck* ; *Mise en échec récupéré pas super la puck*). Mesuré, une main simulée : 19 charges sur le porteur par match, 15 le
  * laissaient avec la rondelle (seule celle qui renverse la lui ôtait). Bousculé à `vite` m/s et plus, il la perd `chance` fois, plus
  * ou moins selon la Mise en échec de l'un et la Robustesse de l'autre ; elle roule vers la lame de qui frappe (`vers` s, `vMax` m/s).
- * Pour les deux clubs. La feinte qui fait mordre la garde.
+ * Pour les deux clubs. Trop fort (JP, 25 déc. 2026 : *Mises en échec trop puissantes*) : la même main, 32 matchs, renversait 20 fois sur
+ * cent et ôtait la rondelle 48 fois ; 14 et 38 avec `chance` 0,5 (0,65 avant), `vite` 4,4 (1 : une poussée de près suffisait),
+ * `ECHEC.vif` 0,12 (0,15) et `ECHEC.repos` 2 (1,2) (scripts/mesure_echecs.mjs). La feinte qui fait mordre la garde.
  */
-export const DELOGE = { chance: 0.65, vite: 1, lachee: 0.5, vers: 0.25, vMax: 5 };
+export const DELOGE = { chance: 0.5, vite: 4.4, lachee: 0.5, vers: 0.25, vMax: 5 };
 function chanceDeDeloger(frappeur, frappe, vrel) {
   return -vrel < DELOGE.vite ? 0 : clamp(DELOGE.chance * (frappeur.p.echec ?? 1) / frappe.p.equilibre, 0.1, 0.9);
 }

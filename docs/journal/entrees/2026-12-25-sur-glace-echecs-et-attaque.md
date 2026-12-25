@@ -1,0 +1,3 @@
+### 25 décembre 2026 — Sur glace : des mises en échec moins fortes, une attaque qui invente
+
+JP : *mises en échec trop puissantes, ai en attaque pas assez créatif*. Une mise en échec renverse 14 fois sur cent au lieu de 20 et vole la rondelle 38 fois au lieu de 48. En entrant chez toi, l'ordinateur choisit un jeu : il laisse la rondelle à celui qui suit, freine à la bande et attend le retardataire, joue l'une-deux, passe derrière le but, remet à la pointe, ou fonce. Entrer et tirer sans rien d'autre : 17 % de ses présences au lieu de 33. Attendu : l'essai de JP. Le pourquoi : `docs/decisions.md`.
