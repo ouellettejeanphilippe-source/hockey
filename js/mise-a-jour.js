@@ -2,7 +2,7 @@
  * LA MISE À JOUR DE LA VERSION WEB (1er nov. 2026 ; web seulement depuis le 4 nov. 2026, JP : *oublie APK et exe,
  * on développe maintenant web only*).
  *
- * La version du jeu, c'est celle de sw.js (`VERSION = 'cap82-3.2.0'`), la seule à monter à chaque changement ;
+ * La version du jeu, c'est celle de sw.js (`VERSION = 'cap82-3.2.0'`), la seule à monter, à chaque fusion ;
  * js/version.js la répète pour le code qui tourne (`check_maj` : les deux montent ensemble).
  *
  * LA VERSION WEB SE MET À JOUR TOUTE SEULE (JP : *quand on republie, le browser utilise souvent l'ancienne version un
