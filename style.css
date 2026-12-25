@@ -996,8 +996,9 @@ table.data tr.perdu td.stat.d { color: var(--mauvais); font-weight: 800; }
 .rang-court { display: none; }
 @media (max-width: 679.98px) {
   /* Au téléphone, le classement montre V, D, DP et PTS sans qu'on défile : le nom court, et les 82 matchs de tout le monde en moins. */
-  .classement-general .rang-long, .classement-general .team-ext, .classement-general :is(th, td):nth-child(3) { display: none; }
-  .classement-general .rang-court { display: inline; }
+  /* Au tableau du direct aussi, le nom court : la saison ne se coupe plus (« Canadiens de Montréal 1978… »). */
+  :is(.classement-general, .live-eq-nom) .rang-long, .classement-general .team-ext, .classement-general :is(th, td):nth-child(3) { display: none; }
+  :is(.classement-general, .live-eq-nom) .rang-court { display: inline; }
   .classement-general table.data :is(th, td) { padding-inline: 3px; }
   .classement-general .team-cell { gap: var(--esp-1); white-space: nowrap; }
   .etoiles-de-l-annee table.data { min-width: 0; }

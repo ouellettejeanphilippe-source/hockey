@@ -324,7 +324,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       const b = ctx.band(t.tag, t);
       return `<div class="live-eq ${pos}" style="--eq-ink:${b.duelInk}">
         <div class="live-eq-band">${ctx.logo(t.tag, 22, t)}<span>${ctx.esc(ctx.tagCourt(t))}</span></div>
-        <div class="live-eq-nom">${ctx.esc(ctx.teamLabel(t))}</div>
+        <div class="live-eq-nom"><span class="rang-long">${ctx.esc(ctx.teamLabel(t))}</span><span class="rang-court">${ctx.esc(ctx.teamShort(t))}</span></div>
         <div class="live-eq-buts" data-cote="${pos === 'a' ? 'A' : 'B'}"><b>${buts}</b></div>
       </div>`;
     };

@@ -371,7 +371,7 @@ function rendreResultat() {
     const bA = ctx.band(A.tag, A), bB = ctx.band(B.tag, B);
     const moy = x => (x / r.n).toFixed(1).replace('.', ',');
     return `<div class="exh-fois">
-      <div class="exh-fois-t">Sur ${r.n} matchs, chez ${esc(court(A))}</div>
+      <div class="exh-fois-t">Sur ${r.n} matchs · à domicile : ${esc(court(A))}</div>
       <div class="exh-barre" role="img" aria-label="${esc(nomEq(B))} ${pB} %, ${esc(nomEq(A))} ${pA} %">
         <span style="flex:${Math.max(pB, 1)};background:${bB.bg};color:${bB.ink}">${pB} %</span>
         <span style="flex:${Math.max(pA, 1)};background:${bA.bg};color:${bA.ink}">${pA} %</span>
