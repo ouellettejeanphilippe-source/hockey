@@ -8,6 +8,8 @@
  *                 qu'une passe sur la lame
  *   la foule      trois couches réelles tout le match : le murmure, la rumeur (la clameur d'un stade, étouffée) et la clameur,
  *                 pilotées par UNE intensité de 0 à 1 que le match pose ; des vagues tirées au hasard, jamais un LFO
+ *                 des locaux en danger, l'aréna monte ; chaude, elle tape des mains et crie d'une voix (`chant`), et elle embarque
+ *                 dans les airs de l'organiste (`embarquer`)
  *   les voix      le « ohhh » et les huées : la même foule réelle dans les formants d'une voyelle, qui glissent
  *   les coups     73 prises en quatorze groupes, jamais la même deux fois de suite, à ±8 % de hauteur ; la force (un tir, un
  *                 choc) change les couches, pas seulement le volume
@@ -20,8 +22,8 @@
  * Tout passe par un compresseur de sortie. Le hasard d'ici ne touche pas au moteur.
  */
 import { contexte, souffle, filtre, enveloppe, sonsActifs, bruit as bruitVers, note as noteVers } from './sons.js';
-import { coupReel, fouleReelle } from './sons-banque.js';
-import { AIRS, prochainAir } from './orgue.js';
+import { coupReel, fouleReelle, prochaineClameur } from './sons-banque.js';
+import { AIRS, MESURE, REPONSE, prochainAir } from './orgue.js';
 
 const al = (p = 0.08) => 1 + (Math.random() * 2 - 1) * p;   // ±p autour de 1 : chaque coup un peu différent
 /* L'écho d'un aréna : `duree` s, un court retard avant (la bande est loin), les aigus qui meurent avant les graves. */
@@ -105,7 +107,7 @@ function demarrerFoule(c) {
     rumeur.gain.setTargetAtTime((0.35 + 0.5 * i) * al(0.25), now, 0.8);
     fRumeur.frequency.setTargetAtTime((700 + 2600 * i) * al(0.15), now, 1.1);
     clameur.gain.setTargetAtTime(Math.max(0, i - 0.35) * 1.3 * al(0.15), now, 0.5);
-    if (now > foule.vie) { foule.vie = now + 7 + Math.random() * 13; coupDeGlace('partisan', 0, { x: Math.random() * 2 - 1 }); }
+    if (now > foule.vie) { const chaude = i > 0.45; foule.vie = now + (chaude ? 16 : 7) + Math.random() * 13; coupDeGlace(chaude ? 'chant' : 'partisan', 0, { x: chaude ? 0 : Math.random() * 2 - 1 }); }
     foule.minuterie = setTimeout(vague, 300 + Math.random() * 600);
   };
   vague();
@@ -148,12 +150,28 @@ function voix(c, t, { de, a, att, tenue, rel, gain, vitesse = 1 }) {
   g.connect(sortie(c)); s.stop(fin + 0.1);
 }
 /* Un bout de foule : `nom`, sa montée, sa tenue, sa descente. */
-function eclatDeFoule(c, t, nom, { gain, att, tenue, rel, vitesse = 1, passeBas = 12000 }) {
-  const s = fouleReelle(c, nom, t, { boucle: false, vitesse });
+function eclatDeFoule(c, t, nom, { gain, att, tenue, rel, vitesse = 1, passeBas = 12000, debut = 0, x = 0 }) {
+  const s = fouleReelle(c, nom, t, { boucle: false, vitesse, debut });
   if (!s) return;
   const f = filtre(c, 'lowpass', passeBas), g = c.createGain();
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + att); g.gain.setValueAtTime(gain, t + att + tenue); g.gain.exponentialRampToValueAtTime(0.0001, t + att + tenue + rel);
-  s.connect(f); f.connect(g); g.connect(sortie(c)); s.stop(t + att + tenue + rel + 0.1);
+  const cote = c.createStereoPanner(); cote.pan.value = x;
+  s.connect(f); f.connect(g); g.connect(cote); cote.connect(sortie(c)); s.stop(t + att + tenue + rel + 0.1);
+}
+/* « HÉ ! » : toute l'aréna d'une seule voix, la clameur dans les formants d'un « é », un tiers de seconde. */
+function cri(c, t, force) {
+  const s = fouleReelle(c, 'foule-clameur', t, { vitesse: al(0.06) });
+  if (!s) return;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(force, t + 0.035); g.gain.setValueAtTime(force, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+  for (const [f, k] of [[480, 2.4], [1750, 1.9], [2500, 1]]) { const b = filtre(c, 'bandpass', f, 3.5), a = c.createGain(); a.gain.value = k; b.frequency.setValueAtTime(f * 1.08, t); b.frequency.linearRampToValueAtTime(f * 0.92, t + 0.35); s.connect(b); b.connect(a); a.connect(g); }
+  g.connect(sortie(c)); s.stop(t + 0.45);
+}
+/* La foule embarque dans l'air de l'organiste : elle tape la mesure, ou elle répond à l'appel. */
+function embarquer(c, t, air, duree, force) {
+  if (air === 'appel') { for (const d of REPONSE.cris) cri(c, t + d, 0.9 * force); for (const d of REPONSE.mains) claque(c, t + d, force); return; }
+  const [pas, debut] = MESURE[air] || [];
+  if (pas) for (let d = debut; d < duree; d += pas) claque(c, t + d * al(0.004), force);
 }
 /* L'orgue : la rondelle tombée, il baisse à `jeu`, puis sa phrase s'éteint `queue` secondes plus tard. */
 const ORGUE = { gain: 1.1, jeu: 0.4, queue: 3.5 };
@@ -332,16 +350,32 @@ const COUPS = {
   // L'ORGANISTE (js/orgue.js), un air du `moment` : à un arrêt il finit d'abord celui qu'il joue ; aux autres moments il en change.
   orgue(c, t, { moment = 'ouverture', chez } = {}) {
     if (orgue && orgue.c === c && orgue.fin > t) { if (moment === 'arret' || moment === 'tension') return; taireLOrgue(t, 0.12); }
-    const [debut, duree] = AIRS[prochainAir(moment, chez)], s = fouleReelle(c, 'orgue', t, { boucle: false, debut }), g = c.createGain();
+    const air = prochainAir(moment, chez), [debut, duree] = AIRS[air], s = fouleReelle(c, 'orgue', t, { boucle: false, debut }), g = c.createGain();
     if (!s) return;
     g.gain.setValueAtTime(ORGUE.gain, t); s.connect(g); g.connect(sortie(c)); s.stop(t + duree);
     orgue = { c, g, s, fin: t + duree };
+    const fete = moment === 'but' || moment === 'victoire';
+    embarquer(c, t, air, Math.min(duree - 1, fete ? 9 : 5), fete ? 0.9 : 0.6);
   },
   montee(c, t) { eclatDeFoule(c, t, 'foule-montee', { gain: 0.38, att: 0.8, tenue: 2.6, rel: 2.5, vitesse: al(0.06) }); },
-  clameur(c, t) { eclatDeFoule(c, t, 'foule-but', { gain: 0.85, att: 0.18, tenue: 3.2 + Math.random() * 0.8, rel: 3, vitesse: al(0.06) }); },
+  // LE BUT DES LOCAUX : deux clameurs différentes, à gauche et à droite, la seconde qui embarque ; puis l'aréna qui crie d'une voix
+  clameur(c, t) {
+    eclatDeFoule(c, t, 'foule-but', { gain: 0.8, att: 0.1, tenue: 3.4, rel: 3, vitesse: al(0.05), debut: prochaineClameur(), x: -0.6 });
+    eclatDeFoule(c, t + 0.25, 'foule-but', { gain: 0.7, att: 0.35, tenue: 3.2, rel: 3, vitesse: 1.06 * al(0.04), debut: prochaineClameur(), x: 0.6 });
+  },
+  // UN GROS JEU DES LOCAUX (une mise en échec, un arrêt, une punition tirée) : l'aréna se lève d'un coup, puis applaudit
+  bravo(c, t, { force = 1 } = {}) {
+    eclatDeFoule(c, t + 0.08, 'foule-but', { gain: 0.5 * force, att: 0.12, tenue: 0.7, rel: 1.3, vitesse: 1.05 * al(0.05), debut: prochaineClameur() });
+    eclatDeFoule(c, t + 0.5, 'foule-mains', { gain: 0.3 * force, att: 0.4, tenue: 0.8, rel: 1.4, debut: Math.random() * 3 });
+  },
+  // LA FOULE CHAUDE, d'elle-même : « tac, tac, tac-tac-tac, HÉ ! » deux fois, ou des mains qui s'accélèrent
+  chant(c, t) {
+    if (Math.random() < 0.6) for (const k of [0, 2.1]) { for (const d of [0, 0.4, 0.8, 1, 1.2]) claque(c, t + (k + d) * al(0.006), 0.7); cri(c, t + k + 1.6, 0.75); }
+    else for (let d = 0, pas = 0.55; pas > 0.17; d += pas, pas *= 0.9) claque(c, t + d, 0.45 + 0.5 * (0.55 - pas));
+  },
 };
 /* La part de chaque coup qui part dans l'écho de l'aréna : ce qui se passe loin ou fort résonne ; le reste, 0,22. */
-const LOIN = { partisan: 1, corne: 0.7, filet: 0.15, porte: 0.4, montee: 0.5, bande: 0.5, vitre: 0.5, poteau: 0.65, echec: 0.4, tir: 0.35, sifflet: 0.6, sirene: 0.7, orgue: 0.6, ohhh: 0.4, huees: 0.4, clameur: 0.4, ovation: 0.5, refus: 0 };
+const LOIN = { partisan: 1, corne: 0.7, filet: 0.15, porte: 0.4, montee: 0.5, bande: 0.5, vitre: 0.5, poteau: 0.65, echec: 0.4, tir: 0.35, sifflet: 0.6, sirene: 0.7, orgue: 0.6, bravo: 0.45, chant: 0.5, ohhh: 0.4, huees: 0.4, clameur: 0.4, ovation: 0.5, refus: 0 };
 /** Un coup : `nom` de COUPS, `delai` secondes plus tard, avec ses options (`x` : où il arrive, de -1 à 1). Silence si coupé. */
 export function coupDeGlace(nom, delai = 0, opts = {}) {
   if (!sonsActifs() || !COUPS[nom]) return;
@@ -357,7 +391,7 @@ export function fouleReagit(quoi) {
   if (!sonsActifs()) return;
   try {
     if (quoi === 'tir') bosse(0.3, 2);
-    else if (quoi === 'butLocaux') bosse(0.8, 7);
+    else if (quoi === 'butLocaux') bosse(0.85, 10);
     else if (quoi === 'butVisiteurs') bosse(-0.1, 4);
     else if (quoi === 'echec') bosse(0.3, 2);
     else if (quoi === 'punition') bosse(0.15, 3);

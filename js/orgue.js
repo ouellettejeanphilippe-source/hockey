@@ -25,8 +25,11 @@ export const AIRS = {
   saints: [108.93, 9.84],
   joie: [118.92, 7.22],
   'au-revoir': [126.29, 16.9],
-  fanfare: [143.34, 14.71],
+  fanfare: [143.34, 14.85],
 };
+/* La foule tape des mains sur ces airs : [une claque aux tant de secondes, la première]. Et sur l'appel, elle répond (`REPONSE`). */
+export const MESURE = { cancan: [0.652, 0.326], joie: [0.789, 0.395], alouette: [0.87, 0.435], saints: [0.577, 1.154], cucaracha: [0.682, 0.51], 'guillaume-tell': [0.789, 0], fanfare: [0.769, 0.385] };
+export const REPONSE = { cris: [0.71, 2.14, 3.93], mains: [1.07, 1.25, 2.5, 2.68] };
 /* Le moment du match, et ce que l'organiste a sous la main. Les airs mineurs gardent leur moment : la tension, l'autre club puni. */
 export const MOMENTS = {
   ouverture: ['ouverture', 'toreador', 'guillaume-tell', 'walkyries', 'nuit', 'fanfare'],
