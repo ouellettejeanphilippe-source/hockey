@@ -15,7 +15,8 @@ import { state } from './data.js';
 import { applyTeamColors, headshotHtml } from './game.js';
 import { getShard } from './repechage.js';
 import { actionsDisponibles } from './actions.js';
-import { avecHasardIsole, getPersonKey, getPlayerKey, nouvelleGraine } from './sim.js';
+import { avecHasardIsole, getPersonKey, getPlayerKey, joueursDeLaSaison, nouvelleGraine } from './sim.js';
+import { axes20, groupeDuJoueur } from './niveaux.js';
 import { leurJeuEnStats, poserClubLu } from './impact.js';
 import { chargerCoachs, lotoDesCoachs } from './coachs-reels.js';
 import { ecrireMeta, lireMeta, payerEcussons, rangDePrestige, voiesOuvertes, cranOuvert, ouvrirUneVoie, solderLesDeblocages, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, controleDuMeta, prochaineMarche } from './rogue.js';
@@ -458,6 +459,20 @@ function preparerLeSoir() {
     V.leurJeu = avecHasardIsole('run-leur-jeu', () => leurJeuEnStats(S.toi, adv, V.intention));
   }
   if (!c.chance) compterLaChance();
+  if (S.R.cartes) preparerLesNiveaux(c);
+}
+/*
+ * L'ÉCHELLE DE CHAQUE SAISON DES DEUX CLUBS (js/niveaux.js), poste par poste, bâtie pendant qu'on lit Ce soir, une à la fois : le match à cartes la lit
+ * au premier sifflet, et celle de l'adversaire est neuve chaque soir ; la bâtir sous le toucher figeait « Au match » (25 déc. 2026).
+ */
+async function preparerLesNiveaux(c) {
+  const seance = S, clubs = [S.toi, S.clubs.find(x => x.s === c.s && x.t === c.t).team], parSaison = new Map();
+  for (const p of clubs.flatMap(T => Object.values(T.roster))) if (p) parSaison.set(`${p.s}:${groupeDuJoueur(p)}`, p);
+  for (const p of parSaison.values()) {
+    await pause(20);
+    if (S !== seance || S.R.soir !== c) return;
+    axes20(p, joueursDeLaSaison(p.s));
+  }
 }
 /* Refaire la scène sans la changer sous un doigt posé : un bouton remplacé entre l'appui et le lever perd son toucher. */
 const refaireQuandLibre = () => { if (doigtPose) aRefaire = true; else rendre(); };
