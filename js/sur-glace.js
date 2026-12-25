@@ -38,6 +38,7 @@ import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee 
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from './glace-foule.js';
 import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
 import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, entracte, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
+import { ouvrirLaScene, sceneOfferte } from './glace-scene.js';
 import { plan, surLePlan, peindreLePlan, visages } from './glace-arene.js';
 import { anglesDuBut, anglesDeLArret, angleDEnBas, dessinerLeFilet } from './glace-angles.js';
 import { analyser, pctArrets } from './glace-analyse.js';
@@ -57,7 +58,7 @@ import { VERSION } from './version.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';
 import { LECONS, CERCLE_LECON, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon, dejaJoueDe } from './glace-lecons.js';
 import { franchiseDuCode, codeDeFranchise } from './franchises.js';
-import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, champ } from './glace-camera.js';
+import { CAMERAS, CAMERA_DEFAUT, GRADINS, PIXEL, HAUT, geometrie, travers, enLong, auSol, versGlace as versLaGlace, angleEcran as angleSurLEcran, leve, cameraPour, zoomPour, cadrer, poser as poserLaCamera, enRelief, champ } from './glace-camera.js';
 
 const FOULEES = 8;       // les temps de la foulée du moteur (`s.foulee`)
 const VIRAGE_PENCHE = 1.3;   // à partir de ce virage (rad/s), à vitesse, le patineur se couche dans la courbe
@@ -319,6 +320,7 @@ function arreterLaBoucle() {
   window.removeEventListener('keydown', surTouche, true);
   window.removeEventListener('keyup', surTouche, true);
   window.removeEventListener('resize', mesurer);
+  fermerLaScene(); relief = null;
   canvas = null; cx = null; etat = null; officiels = officielsRevus = rondelleEnMain = bancsReprise = null; pause = false; gel = 0; secousse = null; lecon = null;
   images = []; reprise = null; rideau = null;
   couperLaGlace();
@@ -1264,7 +1266,7 @@ function ongletStrategie() {
   return ['A', 'B'].map(club).join('');
 }
 /* COMMANDES : la caméra et son sens, au doigt (à une main ou aux boutons), la vibration, le placement, ce que la glace fait. */
-const MOTS_CAMERA = { 94: 'Rapprochée, elle regarde où ton club attaque', large: 'Elle suit ton joueur autant que la rondelle', tele: 'La glace couchée, vue de côté' };
+const MOTS_CAMERA = { 94: 'Rapprochée, elle regarde où ton club attaque', large: 'Elle suit ton joueur autant que la rondelle', tele: 'La glace couchée, vue de côté', derriere: 'Dans son dos, vers le but qu\'il attaque', cote: 'Des gradins, la glace en profondeur' };
 /* Les caméras que cet écran offre : La télé seulement quand il est couché (JP, 20 déc. 2026). */
 const camerasOffertes = () => Object.keys(CAMERAS).filter(k => cameraPour(k, vue()) === k);
 /*
@@ -2136,7 +2138,9 @@ function mesurer() {
  * éteint) : ton club attaque toujours vers le haut de l'écran, ou vers la droite à la télé — la glace se retourne quand les
  * clubs changent de côté. Elles se cadrent dans js/glace-camera.js, pur et mesuré (`check_camera`).
  */
-const nomDeCamera = () => cameraPour((choix && choix.camera) || CAMERA_DEFAUT, { w: taille.w, h: taille.h });
+const nomDeCamera = () => cameraPour((choix && choix.camera) || CAMERA_DEFAUT, { w: taille.w, h: taille.h, relief: enReliefIci() });
+/* Les deux caméras en relief : une carte graphique qui peint, et les joueurs du dessin lisse (les pixels ne se cuisent pas à dix tailles). */
+const enReliefIci = () => !!lisse && sceneOfferte();
 /*
  * LA TÉLÉ AU DOIGT : LES BOUTONS HORS DE LA GLACE (la revue du 21 déc. 2026 : le losange était posé sur le filet de droite et
  * son gardien). La glace couchée remplissait toute la largeur ; elle s'arrête maintenant avant la colonne du losange, à
@@ -2176,14 +2180,14 @@ function reserveDroite() {
 const enReprise = () => !!(reprise && (reprise.images || (reprise.scene && reprise.attente <= 0)));
 let basDuTableau = null;   // px : ce que le pointage prend en haut de l'écran, mesuré une fois par taille ; la caméra pose la bande du fond dessous
 const sousLeTableau = () => { if (basDuTableau == null) { const r = el && etat.match && el.querySelector('.sg-tableau').getBoundingClientRect(); if (r && r.height < 20) return 0; basDuTableau = r ? r.bottom - el.getBoundingClientRect().top + 4 : 0; } return basDuTableau; };
-const vue = () => ({ w: taille.w - reserveDroite(), h: taille.h, dpr: taille.dpr, tactile: TACTILE, haut: sousLeTableau() });
+const vue = () => ({ w: taille.w - reserveDroite(), h: taille.h, dpr: taille.dpr, tactile: TACTILE, haut: sousLeTableau(), relief: enReliefIci() });
 /* La vue du moment : l'axe de la caméra choisie et le sens ; changée, la caméra se repose sur la rondelle. */
 function vueDuMoment() {
   const eq = etat.humains[0] || 'A';
-  const sens = choix && choix.versLeHaut && etat.equipes[eq] ? etat.equipes[eq].attaque : 1;
-  const axe = CAMERAS[nomDeCamera()].axe;
+  const nom = nomDeCamera(), sens = choix && (choix.versLeHaut || nom === 'derriere') && etat.equipes[eq] ? etat.equipes[eq].attaque : 1;
+  const axe = CAMERAS[nom].axe;
   if (G.axe === axe && G.sens === sens) return false;
-  G = geometrie(axe, sens);
+  G = geometrie(axe, sens); relief = null; cam.r = null;
   return true;
 }
 function camera(dt) {
@@ -2194,6 +2198,7 @@ function camera(dt) {
   const deux = B && [B.A, B.B].map(id => etat.patineurs.find(s => s.id === id));
   const toi = !deux && etat.humains.length === 1 && etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
   cadrer(cam, G, etat, v, dt, nom, { toi, deux, entiere: vueEntiere, zoom: zoomPour(v) });
+  relief = CAMERAS[nom].relief ? enRelief(cam, G, etat, v, dt, nom, deux ? null : etat.patineurs.find(p => p.id === etat.controles[etat.humains[0] || 'A'])) : null;
 }
 /* Une direction de la glace, à l'écran, unitaire : { dx, dy }. */
 function versLEcran(vx, vy) { const a = travers(G, vx, vy), l = -enLong(G, vx, vy) * G.cos, n = Math.hypot(a, l) || 1; return { dx: a / n, dy: l / n }; }
@@ -2208,8 +2213,57 @@ function coupVers(qui, sur, now, dur, amp) {
 const auPixel = v => Math.round(v * taille.dpr) / taille.dpr;
 const origine = () => ({ e: auPixel((taille.w - reserveDroite()) / 2 - cam.y * cam.k + tremble.x), f: auPixel(taille.h / 2 + cam.x * cam.k + tremble.y) });
 /* Un point de la glace (et sa hauteur) à l'écran, en pixels CSS. */
-const ecran = (x, y, z = 0) => { const o = origine(); return { x: o.e + travers(G, x, y) * cam.k, y: o.f - (enLong(G, x, y) * G.cos + z * G.sin) * cam.k }; };
+const ecran = (x, y, z = 0) => { if (relief) return enProfondeur(x, y, z); const o = origine(); return { x: o.e + travers(G, x, y) * cam.k, y: o.f - (enLong(G, x, y) * G.cos + z * G.sin) * cam.k }; };
 /* Le repère du plan de la glace sur le canevas : la projection, l'échelle, la caméra, la vue. */
+/*
+ * EN RELIEF (« Derrière ton joueur », « De côté ») : la caméra du moment, null ailleurs. Un point se projette en perspective, et ce qui
+ * se dessine quelque part y prend sa taille : `surPlace` prête à `cam.k` les pixels par mètre de cet endroit, le temps de le dessiner.
+ */
+let relief = null, ici = null, scene = null;   // `scene` : { cle, S, cv }, l'aréna peinte par la carte graphique (js/glace-scene.js)
+const ROND_RELIEF = 0.75;   // vus de si près, les ronds au sol se font plus petits
+const PRES_DE = 60;   // px par m au plus près : plus gros, c'est contre la caméra
+function enProfondeur(x, y, z = 0) {
+  const p = surLePlan(relief, x, y, z);
+  return p.k > 0 && p.k < relief.k * relief.w ? { x: p.x + tremble.x, y: p.y + tremble.y } : { x: -9999, y: 9999 };
+}
+function surPlace(x, y, dessiner) {
+  if (!relief) return dessiner();
+  const p = surLePlan(relief, x, y), k = cam.k, avant = ici;
+  if (!(p.k > 0 && p.k < PRES_DE * 4) || p.x < -300 || p.x > taille.w + 300) return undefined;   // derrière elle, ou loin hors de l'image
+  cam.k = p.k; ici = { x, y };
+  const rendu = dessiner(); cam.k = k; ici = avant;
+  return rendu;
+}
+/* À plat sur la glace, ce qu'un mètre de profondeur garde de haut à cet endroit : la part d'un rond. */
+const aplati = (x, y) => { const f = relief.f, p = surLePlan(relief, x, y), q = surLePlan(relief, x + f[0] / Math.hypot(f[0], f[1]), y + f[1] / Math.hypot(f[0], f[1])); return Math.abs(p.y - q.y) / p.k; };
+/* La glace de l'aréna en relief : celle du match vue de haut, l'écusson peint dans son sens. */
+function glaceDuRelief() {
+  const { datas, nx, ny } = glaceDeHaut(), n = Math.round(1 / PIXEL), tout = document.createElement('canvas'), c = document.createElement('canvas');
+  tout.width = nx; tout.height = ny; tout.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(datas[0]), nx, ny), 0, 0);
+  c.width = Math.round(L * n) * 2; c.height = Math.round(W * n) * 2;
+  const g = c.getContext('2d'), im = ecusson?.im; g.imageSmoothingEnabled = false;
+  g.drawImage(tout, (nx - L * n) / 2, (ny - W * n) / 2, L * n, W * n, 0, 0, c.width, c.height);
+  if (im?.complete && im.naturalWidth) {
+    const e = 1.6 * POINT.r * 2 * n / Math.max(im.naturalHeight, im.naturalWidth), d = auSol(G, 1, 0), h = auSol(G, 0, 1), l = im.naturalWidth * e, t = im.naturalHeight * e;
+    g.setTransform(d.x, d.y, -h.x, -h.y, c.width / 2, c.height / 2); g.imageSmoothingEnabled = true; g.globalAlpha = 0.5; g.drawImage(im, -l / 2, -t / 2, l, t);
+  }
+  return c;
+}
+function fermerLaScene() { scene?.S?.fermer(); scene = null; }
+function patinoireEnRelief() {
+  const cle = `${etat.graine}|${locaux}|${couleurs.A.tribune}|${couleurs.B.tribune}|${ecusson?.im?.complete && ecusson.im.naturalWidth ? ecusson.code : ''}|${G.cle}`;
+  if (scene?.cle !== cle) {
+    fermerLaScene();
+    const cv = document.createElement('canvas'), clair = eq => couleurs[eq].tribune;
+    scene = { cle, cv, S: ouvrirLaScene(cv, glaceDuRelief(), { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A') }) };
+  }
+  if (!scene.S) return;
+  scene.S.peindre(relief, taille.dpr);
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.imageSmoothingEnabled = true;
+  cx.drawImage(scene.cv, Math.round(tremble.x * taille.dpr), Math.round(tremble.y * taille.dpr), canvas.width, canvas.height);
+  ecussonDuCentre();
+}
 function repereGlace() {
   const o = origine(), k = cam.k * taille.dpr, s = G.sens;
   if (G.axe === 'debout') cx.setTransform(0, -s * k * G.cos, s * k, 0, o.e * taille.dpr, o.f * taille.dpr);
@@ -2222,6 +2276,13 @@ function repereGlace() {
  */
 const grainFin = () => Math.max(1, Math.round(echelle() * taille.dpr / 2)) / taille.dpr;
 function ellipseAuPixel(px, py, rx, ry, couleur, { alpha = 1, ep = 0, part = 1, tirets = 0, rot = 0 } = {}) {
+  if (relief) {   // vus de près, les pixels feraient des marches : un vrai trait
+    const pas = tirets ? Math.PI * (rx + ry - ep) / tirets / 2 : 0;
+    cx.beginPath(); cx.ellipse(px, py, Math.max(0.5, rx - ep / 2), Math.max(0.5, ry - ep / 2), rot, -Math.PI / 2, (part - 0.25) * 2 * Math.PI);
+    cx.globalAlpha = alpha; cx.setLineDash(pas ? [pas, pas] : []);
+    if (ep) { cx.lineWidth = ep; cx.strokeStyle = couleur; cx.stroke(); } else { cx.fillStyle = couleur; cx.fill(); }
+    cx.setLineDash([]); cx.globalAlpha = 1; return;
+  }
   const g = grainFin(), x0 = auPixel(px), y0 = auPixel(py), m = Math.ceil(Math.max(rx, ry) / g), c = Math.cos(rot), s = Math.sin(rot), ix = rx - ep, iy = ry - ep;
   const partiel = part < 1 || tirets || rot;
   const dedans = (x, y) => {
@@ -2254,8 +2315,8 @@ function flecheAuPixel(x, y, f) {
 }
 /* La même, autour d'un point de la glace, `r` et `ep` en mètres ; `sol` : son air à l'écran (`G.cos`, un vrai cercle peint). */
 function rondAuSol(x, y, r, couleur, { ep = 0, sol = MARQUE.sol, ...reste } = {}) {
-  const p = ecran(x, y);
-  ellipseAuPixel(p.x, p.y, r * cam.k, r * cam.k * sol, couleur, { ep: ep * cam.k, ...reste });
+  if (relief) { r *= ROND_RELIEF; ep *= ROND_RELIEF; }
+  surPlace(x, y, () => { const p = ecran(x, y); ellipseAuPixel(p.x, p.y, r * cam.k, r * cam.k * (relief ? aplati(x, y) : sol), couleur, { ep: ep * cam.k, ...reste }); });
 }
 
 /* ---------- le dessin ---------- */
@@ -2787,7 +2848,7 @@ function ecussonDuCentre() {
 /* L'échelle d'un sprite à l'écran : un nombre entier de pixels de l'appareil par pixel de sprite. */
 const echelle = () => Math.max(1, Math.round(cam.k * PIXEL * taille.dpr)) / taille.dpr;
 /* L'angle d'un cap sur l'écran (y vers le bas), selon la vue. */
-const angleEcran = cap => angleSurLEcran(G, cap);
+const angleEcran = cap => { if (!relief || !ici) return angleSurLEcran(G, cap); const p = surLePlan(relief, ici.x, ici.y), q = surLePlan(relief, ici.x + 0.5 * Math.cos(cap), ici.y + 0.5 * Math.sin(cap)); return Math.atan2(q.y - p.y, q.x - p.x); };
 /* La direction d'un cap, en huitièmes de tour de l'écran (0 = vers la droite), ou en quarts pour le gardien. */
 const directionDe = (cap, n = DIRECTIONS) => ((Math.round(angleEcran(cap) / (2 * Math.PI) * n) % n) + n) % n;
 /* L'arbitre décoratif n'est ni un patineur ni une collision du moteur. */
@@ -2809,11 +2870,13 @@ function dessinerOfficiel(a, i, now) {
     pose = `pas${pose}-${temps}`; miroir = miroir !== pas.retourne;
   }
   // Quand le jeu traverse sa place, il s'efface légèrement : aucun obstacle fantôme.
-  const distance = etat.arret || etat.mej ? 9 : Math.min(Math.hypot(a.x - etat.rondelle.x, a.y - etat.rondelle.y), ...corpsDeGlace(etat).map(c => Math.hypot(c.x-a.x,c.y-a.y)));
+  // En relief, il s'efface aussi devant ce qu'il cache : la rondelle ou ton joueur, juste derrière lui dans l'image.
+  const cache = q => { if (!q) return false; const o = ecran(a.x, a.y), p = ecran(q.x, q.y); return p.y < o.y + 2 && o.y - p.y < 2.4 * cam.k && Math.abs(o.x - p.x) < cam.k; };
+  const distance = etat.arret || etat.mej ? 9 : relief && (cache(etat.rondelle) || etat.humains.some(eq => cache(etat.patineurs.find(s => s.id === etat.controles[eq])))) ? 0.75 : Math.min(Math.hypot(a.x - etat.rondelle.x, a.y - etat.rondelle.y), ...corpsDeGlace(etat).map(c => Math.hypot(c.x-a.x,c.y-a.y)));
   if (lisse) {
     cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
     // un signal se fait face à nous, le bras du côté du but ; sinon il regarde où il va
-    lisse.officiel(cx, MEMOIRES[i], qui, lisse.arbitre(a, now, signal?.pose, signal ? now - signal.t0 : 0), { k: cam.k * GROSSEUR.joueur, dpr: taille.dpr, p: ecran(a.x, a.y), angle: signal ? Math.PI / 2 : angleEcran(a.cap), miroir: signal ? miroir : false });
+    lisse.officiel(cx, MEMOIRES[i], qui, lisse.arbitre(a, now, signal?.pose, signal ? now - signal.t0 : 0), { k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), dpr: taille.dpr, p: ecran(a.x, a.y), angle: signal ? Math.PI / 2 : angleEcran(a.cap), miroir: signal ? miroir : false });
     cx.restore(); return;
   }
   const im = imageAccessoire(qui + ':' + pose, pas ? pas.rangs : ATLAS_ARBITRE[pose], qui === 'juge' ? PALETTE_JUGE : PALETTE_ARBITRE);
@@ -2884,9 +2947,10 @@ const NOM_POLICE = '400 11px "Bungee", monospace';
  */
 const DESSIN = { tete: 32 * PIXEL, demi: 10 * PIXEL, casque: 12 * PIXEL, pied: 4 * PIXEL };
 /* La pointe de la flèche de ton joueur, px CSS : elle monte avec le corps (`GROSSEUR`). `p` : ses patins à l'écran. */
-const auDessus = (s, p) => p.y - (s.rayon + (GROSSEUR.joueur * gabaritDe(s).sy - 1) * GROSSEUR.haut) * cam.k - 42;
+const auDessus = (s, p) => p.y - (s.rayon + (GROSSEUR.joueur * gabaritDe(s).sy - 1) * GROSSEUR.haut) * cam.k - (relief ? 1.25 * cam.k + 6 : 42);
 /* Le corps d'un patineur à l'écran (px CSS), et son casque. */
-function silhouette(s) {
+function silhouette(s) { return surPlace(s.x, s.y, () => corpsAlEcran(s)) || corpsAlEcran(s); }
+function corpsAlEcran(s) {
   const g = gabaritDe(s), p = ecran(s.x, s.y), k = cam.k * GROSSEUR.joueur * g.sy, kx = cam.k * GROSSEUR.joueur * g.sx, haut = p.y - DESSIN.tete * k;
   return { x0: p.x - DESSIN.demi * kx, y0: haut, x1: p.x + DESSIN.demi * kx, y1: p.y + DESSIN.pied * k,
     tete: { x0: p.x - DESSIN.demi * kx * 0.7, y0: haut, x1: p.x + DESSIN.demi * kx * 0.7, y1: haut + DESSIN.casque * k } };
@@ -3231,13 +3295,15 @@ function rondelleVue(R, now) {
   const a = lame(s), b = lameVue(s, now);
   return { ...R, x: R.x + b.x - a.x, y: R.y + b.y - a.y };
 }
+/* En relief, chacun a sa taille : les images se cuisent à une seule, celle d'un joueur au milieu du jeu ; ailleurs, à la taille du moment. */
+const tailleCuite = () => (relief ? CUIT_RELIEF * GROSSEUR.joueur : undefined), CUIT_RELIEF = 34;
 function patineur(s, now) {
   const v = Math.hypot(s.vx, s.vy);
   const pose = s.pose || poseDe(s, now);
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : (pose === 'chute' || (lisse && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
-  if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { k: cam.k * GROSSEUR.joueur, reflet: refletIci(s), sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
+  if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), reflet: !relief && refletIci(s), sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')], plus = planchePliee(pose, angleEcran(cap));
   if (plus) gesteSurGlace(s, plus.planche, dir, false, plus, now);
@@ -3358,7 +3424,7 @@ function gardien(Gd, now) {
   const pose = Gd.pose || poseDuGardien(Gd, now), cap = pose.startsWith('poteau') ? Math.atan2(0, -(Gd.sens || Math.sign(Gd.x))) : Math.atan2(R.y - Gd.y, R.x - Gd.x), dir = 2 * directionDe(cap, 4);
   if (lisse) {
     // au même agrandi que les patineurs : son papillon y couvre les 2 m qu'il couvre au moteur (`GARDIEN.demi`)
-    lisse.officiel(cx, Gd, 'g' + Gd.equipe, Gd.lisse || lisse.gardien(Gd, pose, now, Gd.vy * Math.cos(cap) - Gd.vx * Math.sin(cap)), { k: cam.k * GROSSEUR.joueur, dpr: taille.dpr, p: ecran(Gd.x, Gd.y), angle: angleEcran(cap) });
+    lisse.officiel(cx, Gd, 'g' + Gd.equipe, Gd.lisse || lisse.gardien(Gd, pose, now, Gd.vy * Math.cos(cap) - Gd.vx * Math.sin(cap)), { k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), dpr: taille.dpr, p: ecran(Gd.x, Gd.y), angle: angleEcran(cap) });
     return;
   }
   const plus = planchePliee(pose, angleEcran(cap));
@@ -3477,7 +3543,8 @@ function preparerLArene() {
   if (areneVue === cle || !w) return;
   areneVue = cle; planPret = false;
   const cv = el.querySelector('.sg-arene canvas');
-  peindreUnPlan(planVu = plan(w, h, G.axe === 'debout', (a, l) => auSol(G, a, l)), im => { if (areneVue === cle && cv.isConnected) { planPeint = im; planPret = true; if (!vueDeCarte) poserLeDecor(im); } });
+  const V = CAMERAS[nomDeCamera()].relief ? geometrie(h > w ? 'debout' : 'couchee', G.sens) : G;   // « De côté » couche la glace même au téléphone debout ; le plan large, lui, suit l'écran
+  peindreUnPlan(planVu = plan(w, h, V.axe === 'debout', (a, l) => auSol(V, a, l)), im => { if (areneVue === cle && cv.isConnected) { planPeint = im; planPret = true; if (!vueDeCarte) poserLeDecor(im); } });
 }
 /* Le décor d'une caméra, peint dans un fil à part ; `recu` a son image. */
 function peindreUnPlan(C, recu) {
@@ -3746,13 +3813,10 @@ function dessiner(now) {
   if (secousse && now - secousse.t0 < secousse.dur && !mouvementReduit()) {   // l'écran ne tremble pas pour qui a demandé moins de mouvement
     tremble = ebranlement(secousse, now);
   }
-  repereGlace();
-  patinoire();
-  dessinerBancs();
-  portes();
+  if (relief) patinoireEnRelief(); else { repereGlace(); patinoire(); dessinerBancs(); portes(); }
   repereGlace();   // `portes` dessine en pixels d'écran : sans ça, la trace, l'anneau du receveur, la neige, ton rond et l'arc de charge partaient dans le coin de l'écran
   const R = rondelleVue(etat.rondelle, now);
-  if (voirPlacement) placement();
+  if (voirPlacement && !relief) placement();
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   receveur();
   ciblesDeLaLecon(now);
@@ -3771,7 +3835,7 @@ function dessiner(now) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const s of etat.patineurs) if (s.surGlace) marques(s);
   const enMain = rondelleEnMain && etat.arret && !reprise?.images;   // le juge de lignes la porte au point
-  if (!enMain) {
+  if (!enMain) surPlace(R.x, R.y, () => {
   // LE HALO DE LA RONDELLE (JP, 16 déc. 2026 : *visibilité… rondelles*) : un rond jaune au sol sous elle, plein quand elle n'est à personne.
   rondAuSol(R.x, R.y, MARQUE.halo, COULEURS.passe, { alpha: R.porteur ? 0.4 : 0.75 });
   // … cerné d'une ombre plus large (JP, 17 déc. 2026 : *grossir ombre autour du puck*) : on la retrouve d'un coup d'œil.
@@ -3792,7 +3856,7 @@ function dessiner(now) {
   const cote = fin * (COTE + Math.round(z * 7)), loin = 1 - 0.35 * Math.min(1, z / 1.5);   // plus haute, plus grosse, et son ombre plus petite
   if (z > 0.05) ellipseAuPixel(sol.x, sol.y, fin * 8 * loin, fin * 4 * loin, COULEURS.ombre);
   cx.drawImage(imageRondelle(pose.pente, pose.tour), auPixel(haut.x - cote / 2), auPixel(haut.y - cote / 2), cote, cote);
-  }
+  });
   if (lisse) for (const a of anims) if (a.type === 'impact' && now - a.t0 < a.dur) lisse.choc(cx, ecran(a.x, a.y), clampN((now - a.t0) / a.dur, 0, 1), cam.k * GROSSEUR.joueur, couleurs[a.equipe]?.club || couleurs[a.equipe]?.bg || '#e7b344');
   // LES CORPS, en pixels d'écran, du fond de l'écran vers l'avant (le plus bas à l'écran par-dessus).
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3800,9 +3864,12 @@ function dessiner(now) {
   for (const [i, officiel] of ((reprise?.images ? officielsRevus : officiels) || []).entries()) corpsAVoir.push({ y: ecran(officiel.x, officiel.y).y, officiel, i });
   // Au contact, en lisse : celui qui frappe passe devant celui qu'il frappe.
   if (lisse) for (const c of corpsAVoir) if (c.s && !c.s.auSol && c.s.anim) c.y += now - c.s.anim.contact < 250 ? 0.6 * cam.k : now - c.s.anim.encaisse < 250 ? -0.3 * cam.k : 0;
+  if (relief) for (const but of [1, -1]) if (surLePlan(relief, but * LIGNE_BUT, 0).k > 0) corpsAVoir.push({ y: ecran(but * LIGNE_BUT, 0).y, but });
   corpsAVoir.sort((a, b) => a.y - b.y);
   for (const c of corpsAVoir) {
-    if (c.g) gardien(c.g, now); else if (c.officiel) dessinerOfficiel(c.officiel, c.i, now); else patineur(c.s, now);
+    const q = c.g || c.officiel || c.s;
+    if (c.but) dessinerLeFilet(cx, (x, y, z = 0) => ({ ...ecran(x, y, z), k: surLePlan(relief, x, y, z).k }), c.but, { rouge: PAL.rouge, sombre: '#c3cedb', maille: '#8c9db0' });
+    else surPlace(q.x, q.y, () => { if (c.g) gardien(q, now); else if (c.officiel) dessinerOfficiel(q, c.i, now); else patineur(q, now); });
   }
   cercleDeMej(now);
   dessinerLaVisee(now);
@@ -3810,7 +3877,7 @@ function dessiner(now) {
   for (const eq of etat.humains) {
     const toi = etat.patineurs.find(q => q.id === etat.controles[eq]);
     if (!toi || !toi.surGlace) continue;
-    const p = ecran(toi.x, toi.y), f = MARQUE.fleche, y = Math.round(auDessus(toi, p)), x = Math.round(p.x);   // au-dessus du sprite, et de son nom quand il s'affiche
+    const p = ecran(toi.x, toi.y), f = MARQUE.fleche, y = Math.round(surPlace(toi.x, toi.y, () => auDessus(toi, p)) ?? -99), x = Math.round(p.x);   // au-dessus du sprite, et de son nom quand il s'affiche
     flecheAuPixel(x, y, f);
   }
   // Les impacts, trois images pixelisées et un accent du club; mêmes événements et durées qu'avant.
@@ -4031,7 +4098,7 @@ function carreDuRadar() {
   const { w, h } = taille;
   if (champ(cam, G, vue()).long >= L * RADAR_VOIT) return null;
   const debout = G.axe === 'debout', larg = debout ? 56 : 132, haut = debout ? 132 : 56;
-  const x0 = w - larg - 10, y0 = TACTILE ? 64 : h - haut - (taille.large ? 60 : 96);   // au doigt, sous le bouton du haut : le losange tient le bas
+  const x0 = w - larg - 10, y0 = TACTILE ? (relief && !debout && h > w ? sousLeTableau() + 12 : 64) : h - haut - (taille.large ? 60 : 96);   // au doigt, sous le bouton du haut : le losange tient le bas
   return { x0, y0, larg, haut, cadre: { x0: x0 - 3, y0: y0 - 3, x1: x0 + larg + 3, y1: y0 + haut + 3 } };
 }
 /*
@@ -4111,7 +4178,7 @@ function radar(now) {
   cx.fillRect(Math.min(cx1, cx2) - 0.5, Math.min(cy1, cy2) - 0.5, Math.abs(cx2 - cx1) + 1, Math.abs(cy2 - cy1) + 1);
   cx.fillStyle = COULEURS.radarBleue;
   for (const b of [BLEUE, -BLEUE]) { const [a1, b1] = pt(b, -W / 2), [a2, b2] = pt(b, W / 2); cx.fillRect(Math.min(a1, a2) - 0.5, Math.min(b1, b2) - 0.5, Math.abs(a2 - a1) + 1, Math.abs(b2 - b1) + 1); }
-  { const V = vue(), dl = V.h / cam.k / G.cos / 2 * k, da = V.w / cam.k / 2 * k, mx = x0 + larg / 2 + cam.y * k, my = y0 + haut / 2 - cam.x / G.cos * k;
+  if (!relief) { const V = vue(), dl = V.h / cam.k / G.cos / 2 * k, da = V.w / cam.k / 2 * k, mx = x0 + larg / 2 + cam.y * k, my = y0 + haut / 2 - cam.x / G.cos * k;
     const g = Math.max(x0, mx - da), h = Math.max(y0, my - dl), d = Math.min(x0 + larg, mx + da), b = Math.min(y0 + haut, my + dl);
     cx.strokeStyle = COULEURS.radarVue; cx.lineWidth = 1; cx.strokeRect(g + 0.5, h + 0.5, d - g - 1, b - h - 1); }
   cx.restore();

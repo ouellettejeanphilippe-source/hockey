@@ -11,9 +11,10 @@ import { mele, rvb } from './glace-foule.js';
 import { L, W, COIN } from './physique.js';
 import { esc, hache } from './util.js';
 
-const NOIR = [7, 9, 15], NEUTRES = ['#3a3f4c', '#6b6f7b', '#7a5a42', '#c9ccd2'], RANG = { large: 0.62, creux: 0.85 };
+export const NOIR = [7, 9, 15], NEUTRES = ['#3a3f4c', '#6b6f7b', '#7a5a42', '#c9ccd2'], RANG = { large: 0.62, creux: 0.85 };
 /* Les marches, en mètres : { de, a : la distance à la bande, z0, z1 : la hauteur au début et à la fin }. */
-const BAS = { de: 2.2, a: 15, z0: 1.2, z1: 8.2 }, HAUT = { de: 17, a: 31, z0: 12, z1: 22 }, PLAFOND = 27;
+export const BAS = { de: 2.2, a: 15, z0: 1.2, z1: 8.2 }, HAUT = { de: 17, a: 31, z0: 12, z1: 22 };
+const PLAFOND = 27;
 const enBalcon = (B, d) => B.z0 + (Math.floor((d - B.de) / RANG.creux) * RANG.creux) / (B.a - B.de) * (B.z1 - B.z0);
 const hauteur = d => (d < 0 ? 0 : d < 0.25 ? 1.1 : d < BAS.de ? 0 : d < BAS.a ? enBalcon(BAS, d) : d < HAUT.de ? BAS.z1 + 0.3 : d < HAUT.a ? enBalcon(HAUT, d) : 99);
 /* `horsGlace` (js/glace-foule.js), pour un point, sans `Math.hypot` : elle se demande des millions de fois. */
@@ -37,14 +38,16 @@ export function surLePlan(C, x, y, z = 0) {
   const p = [x - C.o[0], y - C.o[1], z - C.o[2]], sur = a => p[0] * a[0] + p[1] * a[1] + p[2] * a[2], t = sur(C.f), k = C.k * C.w / t;
   return { x: C.w / 2 + sur(C.u) * k, y: C.h / 2 - sur(C.v) * k, k };
 }
-const rampe = c => { const v = rvb(c); return [mele(v, NOIR, 0.55), mele(v, NOIR, 0.28), v, mele(v, [255, 255, 255], 0.25)]; };
+export const rampe = c => { const v = rvb(c); return [mele(v, NOIR, 0.55), mele(v, NOIR, 0.28), v, mele(v, [255, 255, 255], 0.25)]; };
+/* Les couleurs des annonces de la bande, tour à tour. */
+export const annonces = locaux => [rvb(locaux[0]), [20, 48, 107], rvb(locaux[1]), [168, 28, 43], [240, 196, 25]].map(c => mele(c, NOIR, 0.08));
 /*
  * `glace` : { data, nx, ny, n : pixels par mètre }, la glace du match vue de haut ; `locaux`, `eux` : [couleur, seconde]. Rend
  * ses pixels (RVBA) ; js/glace-arene-fil.js l'appelle dans un fil à part.
  */
 export function peindreLePlan(C, glace, { locaux, eux }) {
   const { w, h, o } = C, d = new Uint8ClampedArray(4 * w * h), loc = rvb(locaux[0]), pal = [...locaux, ...eux, ...NEUTRES].map(c => paletteDeFoule(rampe(c)));
-  const pubs = [loc, [20, 48, 107], rvb(locaux[1]), [168, 28, 43], [240, 196, 25]].map(c => mele(c, NOIR, 0.08)), { face, dos } = ATLAS_FOULE;
+  const pubs = annonces(locaux), { face, dos } = ATLAS_FOULE;
   /* Un partisan : la rangée `r`, sa place `q` le long du balcon ; (a, b) : le pixel de son dessin. */
   const partisan = (r, long, haut, ombre, S) => {
     const place = long / RANG.large, i = Math.floor(place), g = hache(i, r);

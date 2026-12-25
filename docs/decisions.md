@@ -6280,3 +6280,13 @@ JP : *assure physique de puck et joueur « réaliste » dans le sens de prévisi
 - **La lame.** Le ressort passe de 130 à 200 et `maniement` de 95 à 140 : la rondelle portée est à moins de 1 m de la lame neuf fois sur dix (1,2 m avant). Plus raide (260), elle se reprenait par petits sauts.
 - **Deux corps pris l'un dans l'autre** (il se relève sous un autre) s'écartaient d'un demi-mètre en un pas ; au plus 5 cm par paire et par pas (`SEPARE`).
 - **Pas touché** : la pointe à 10,5 m/s, le démarrage et l'arrêt secs, réglés avec JP ; chaque accélération brusque mesurée avait un contact, une bande ou un élan pour cause.
+
+## Sur glace : deux caméras en relief (25 déc. 2026)
+
+JP : *plusieurs angles de caméra replay et gameplay* ; sur carte : « Les deux ». « Derrière ton joueur » vole dans son dos, vers le but qu'il attaque ; « De côté, comme à la télé » glisse du même gradin avec la rondelle. Au choix en pause. La 94 reste au départ et la caméra ne change jamais seule en jeu.
+
+- **L'aréna** (js/glace-scene.js) : quelques centaines de triangles peints par la carte graphique, la glace du match en texture, la bande, deux balcons de foule. Le plan large de js/glace-arene.js lance un rayon par pixel : trop lent pour soixante images par seconde. Les joueurs, les officiels et la rondelle restent les nôtres, dessinés par-dessus à leur taille (`surPlace`).
+- **Voir les deux.** Derrière ton joueur, la rondelle passe parfois derrière la caméra ou loin de côté : elle recule et monte jusqu'à tenir les deux. Mesuré sur un match : la rondelle à l'image 96 fois sur 100 au moins, ton joueur 90 (il change d'un coup).
+- **Le bâton** pousse où l'on voit : la glace debout met les y à droite, à l'envers d'une vraie perspective ; la caméra se retourne avec elle.
+- **L'officiel s'efface** quand il cache la rondelle ou ton joueur.
+- **Sans carte graphique, ou au dessin en pixels**, ces deux-là ne s'offrent pas. Un appareil qui peine peint l'aréna plus petite. Le calcul du jeu prend 3,6 ms par image contre 2,8 pour La 94 (Chromium, téléphone simulé) ; la part de la carte graphique d'un vrai téléphone reste à voir à l'essai.
