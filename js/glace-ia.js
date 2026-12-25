@@ -509,7 +509,7 @@ function miseEnJeu(etat, s, memo, a, miens) {
  * TA montée, et 42 % du temps dans leur zone, quelqu'un était en route vers la porte : tu attaquais à court. On ne part plus quand on
  * attaque (la rondelle à nous chez eux, ou le porteur qui file à `file` m/s passé notre bleue), sauf à moins de `mort` jambes ; celui
  * qui était parti revient, à plus de `porte` m du banc. On change quand la rondelle est à eux à `fond` m et plus du centre, ou qu'on
- * regroupe ; un groupe à la fois.
+ * regroupe passé le centre (dès notre bleue, les couloirs de la zone neutre se vidaient : `check_formation`, 0,507) ; un groupe à la fois.
  */
 const VOLEE_IA = { mort: 25, file: 2, porte: 5, fond: 12 };
 function auBanc(etat, s, memo, a, miens, porteur) {
@@ -527,7 +527,7 @@ function auBanc(etat, s, memo, a, miens, porteur) {
   const attaque = aNous && (R.x * a > BLEUE || (porteur && R.x * a > -BLEUE && porteur.vx * a > VOLEE_IA.file));
   if (memo.banc && (danger || s.jambes >= JAMBES.frais || (attaque && s.jambes > VOLEE_IA.mort && hyp(s.x - porte.x, s.y - porte.y) > VOLEE_IA.porte))) memo.banc = false;
   if (!memo.banc) {
-    if (s.jambes >= JAMBES.frais || R.x * a <= (aNous ? -BLEUE : porteur ? VOLEE_IA.fond : 0) || (attaque && s.jambes > VOLEE_IA.mort)) return null;
+    if (s.jambes >= JAMBES.frais || R.x * a <= (aNous ? 0 : porteur ? VOLEE_IA.fond : 0) || (attaque && s.jambes > VOLEE_IA.mort)) return null;
     const d = s.poste === 'D', groupe = miens.filter(m => (m.poste === 'D') === d);
     if (miens.some(m => (m.poste === 'D') !== d && m.memo && m.memo.banc)) return null;
     if (groupe.reduce((t, m) => t + m.jambes, 0) / Math.max(1, groupe.length) >= JAMBES.volee) return null;
