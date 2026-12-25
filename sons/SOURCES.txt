@@ -21,3 +21,5 @@ foule-mains.mp3    « Applause in a large hall or church », OpenGameArt
                    https://opengameart.org/content/applause-in-a-large-hall-or-church
 foule-partisans.mp3  « Tampere match foot américain 2 », therover, Freesound
                    https://freesound.org/people/therover/sounds/464364
+orgue.mp3          synthétisé par scripts/sons_orgue.py, aucun enregistrement : des airs du domaine public (l'auteur et
+                   l'année y sont) ou écrits pour le jeu, la fanfare de cuivres comprise

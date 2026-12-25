@@ -1,7 +1,7 @@
 /**
  * LES SONS DE SUR GLACE. JP (1er nov. 2026) : *bruits de foule, plus de sons, meilleurs sons* ; (24 déc. 2026) : *Faut vraiment
  * améliorer le son*. Les coups et la foule sont de vrais enregistrements libres (js/sons-banque.js, sons/SOURCES.txt) ; la
- * sirène, le sifflet, l'orgue et le frein restent synthétisés.
+ * sirène, le sifflet et le frein restent synthétisés, l'orgue l'est d'avance (js/orgue.js).
  *
  *   l'aréna       chaque coup part de l'endroit où il arrive (`x`, de -1 à 1, la gauche et la droite de l'écran) et résonne
  *                 dans l'aréna (`ARENA`) : un écho calculé d'avance, pas un fichier ; la rondelle dans la bande résonne plus
@@ -13,7 +13,7 @@
  *                 choc) change les couches, pas seulement le volume
  *   la vie        entre les jeux, un partisan : une cloche, un sifflet entre les doigts, des mains (`partisan`) ; quand les
  *                 locaux entrent en zone, la foule monte parfois (`foule-montee`)
- *   le but        la sirène et l'orgue sont préparés d'avance pendant le jeu (`PIECES`)
+ *   le but        la sirène est préparée d'avance pendant le jeu (`PIECES`)
  *   au téléphone  chaque coup porte au-dessus de 300 Hz (19 déc. 2026, `essai_sons_glace`)
  *   les patins    le frein seulement (JP, 19 déc. : « Le frein seulement »)
  *
@@ -21,6 +21,7 @@
  */
 import { contexte, souffle, filtre, enveloppe, sonsActifs, bruit as bruitVers, note as noteVers } from './sons.js';
 import { coupReel, fouleReelle } from './sons-banque.js';
+import { AIRS, prochainAir } from './orgue.js';
 
 const al = (p = 0.08) => 1 + (Math.random() * 2 - 1) * p;   // ±p autour de 1 : chaque coup un peu différent
 /* L'écho d'un aréna : `duree` s, un court retard avant (la bande est loin), les aigus qui meurent avant les graves. */
@@ -29,6 +30,7 @@ let maitre = null;        // { c, comp, gain, echo }
 let prise = null;         // la sortie du coup en cours : placée à gauche ou à droite, avec sa part d'écho
 let foule = null;         // le graphe de la foule
 let voixEnCours = null;   // le « ohhh » ou les huées du moment
+let orgue = null;         // l'air en cours : { c, g, s, fin }
 let atelier = null;       // le son du but qu'on prépare : { nom, c, etapes, image, rend }
 
 /* ---------- la sortie ---------- */
@@ -153,6 +155,22 @@ function eclatDeFoule(c, t, nom, { gain, att, tenue, rel, vitesse = 1, passeBas 
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + att); g.gain.setValueAtTime(gain, t + att + tenue); g.gain.exponentialRampToValueAtTime(0.0001, t + att + tenue + rel);
   s.connect(f); f.connect(g); g.connect(sortie(c)); s.stop(t + att + tenue + rel + 0.1);
 }
+/* L'orgue : la rondelle tombée, il baisse à `jeu`, puis sa phrase s'éteint `queue` secondes plus tard. */
+const ORGUE = { gain: 1.1, jeu: 0.4, queue: 3.5 };
+/* L'air en cours s'éteint à `t`, en à peu près trois fois `pente` secondes. */
+function taireLOrgue(t, pente) {
+  if (!orgue) return;
+  orgue.g.gain.cancelScheduledValues(t); orgue.g.gain.setTargetAtTime(0.0001, t, pente);
+  orgue.s.stop(Math.min(orgue.fin, t + pente * 6)); orgue = null;
+}
+/** La rondelle tombe : l'organiste se retire sous le jeu. */
+export function rangerLOrgue() {
+  if (!orgue || orgue.c.currentTime > orgue.fin) return;
+  const t = orgue.c.currentTime;
+  orgue.g.gain.setTargetAtTime(ORGUE.gain * ORGUE.jeu, t, 0.25);
+  orgue.g.gain.setTargetAtTime(0.0001, t + ORGUE.queue, 0.5);
+  orgue.fin = Math.min(orgue.fin, t + ORGUE.queue + 3); orgue.s.stop(orgue.fin);
+}
 /* La foule tape des mains en cadence, trois fois trois coups : à chaque coup, un éclat de vrais applaudissements. */
 function claque(c, t, force) {
   const s = fouleReelle(c, 'foule-mains', t, { boucle: false, debut: 0.5 + Math.random() * 5, vitesse: al(0.05) });
@@ -165,23 +183,10 @@ function mains(c, t, force) {
   const C = Math.random() < 0.5 ? [0, 0.17, 0.34, 0.75, 0.92, 1.09, 1.5, 1.67, 1.84] : [0, 0.4, 0.8, 1, 1.2, 1.7, 2.1];
   for (const d of C) claque(c, t + d * al(0.01), force);
 }
-/* Un tuyau d'orgue : la fondamentale, l'octave d'en dessous et trois harmoniques (les tirettes), un tremblement de 6 Hz, tenu `duree` s. */
-function tuyau(c, t, freq, duree, gain) {
-  const g = c.createGain(), trem = c.createOscillator(), prof = c.createGain();
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012); g.gain.setValueAtTime(gain, t + duree); g.gain.exponentialRampToValueAtTime(0.0001, t + duree + 0.07);
-  trem.frequency.value = 6; prof.gain.value = gain * 0.18; trem.connect(prof); prof.connect(g.gain);
-  g.connect(sortie(c)); trem.start(t); trem.stop(t + duree + 0.1);
-  for (const [h, a] of [[0.5, 0.4], [1, 1], [2, 0.5], [3, 0.3], [4, 0.15]]) {
-    const o = c.createOscillator(), ga = c.createGain(); o.frequency.value = freq * h; ga.gain.value = a;
-    o.connect(ga); ga.connect(g); o.start(t); o.stop(t + duree + 0.1);
-  }
-}
-
-
 /* ---------- le but, préparé d'avance ---------- */
 /*
- * LE SON DU BUT SE PRÉPARE PENDANT LE JEU (JP, 22 déc. 2026 : « 60 images par seconde » ; docs/decisions.md) : la sirène et
- * l'orgue, des dizaines de nœuds, sont rendus d'avance dans un `OfflineAudioContext`, une étape (un `yield`) toutes les deux
+ * LE SON DU BUT SE PRÉPARE PENDANT LE JEU (JP, 22 déc. 2026 : « 60 images par seconde » ; docs/decisions.md) : la sirène,
+ * des dizaines de nœuds, est rendue d'avance dans un `OfflineAudioContext`, une étape (un `yield`) toutes les deux
  * images. Au but, le tampon joue ; pas prêt, la même recette se construit sur place. `dure` : s de tampon.
  */
 const PIECES = {
@@ -198,10 +203,6 @@ const PIECES = {
       o.frequency.setValueAtTime(f * 0.88, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.14); o.frequency.setValueAtTime(f, t + 2.7); o.frequency.exponentialRampToValueAtTime(f * 0.93, t + 3.2);
       o.connect(ga); ga.connect(ws); o.start(t); o.stop(t + 3.3);
     }
-  } },
-  orgueDuBut: { dure: 2.1, * faire(c, t) {
-    for (const [k, demi] of [0, 4, 7, 12].entries()) { tuyau(c, t + k * 0.11, 523.25 * 2 ** (demi / 12), 0.16, 0.09); yield; }
-    for (const [t0, base, duree] of [[0.5, 523.25, 0.3], [0.88, 698.46, 0.22], [1.16, 783.99, 0.8]]) for (const demi of [0, 4, 7]) { tuyau(c, t + t0, base * 2 ** (demi / 12), duree, 0.07); yield; }
   } },
 };
 /** Les tampons prêts à jouer, par pièce. */
@@ -328,16 +329,13 @@ const COUPS = {
     if (fort) mains(c, t, 1); else eclatDeFoule(c, t, 'foule-partisans', { gain: 0.45, att: 0.15, tenue: 2.6, rel: 1.8 });   // les visiteurs : une poignée des leurs, seuls à crier
     if (fort) eclatDeFoule(c, t + 2.2, 'foule-mains', { gain: 0.45, att: 0.3, tenue: 1.6, rel: 2 });
   },
-  // L'ORGUE DE L'ARÉNA (JP, 18 déc. 2026 : *comme NHL 94*) : deux airs écrits ici, aucun emprunté. `ouverture`, des accords
-  // majeurs qui montent d'un demi-ton en pressant, jusqu'à la tenue ; `but`, l'arpège qui grimpe et ses deux accords.
-  orgue(c, t, { air = 'ouverture' } = {}) {
-    if (air === 'but') piece(c, 'orgueDuBut', t);
-    else {
-      const accord = (t0, base, duree, gain = 0.07) => { for (const demi of [0, 4, 7]) tuyau(c, t0, base * 2 ** (demi / 12), duree, gain); };
-      let t0 = t;
-      for (let k = 0; k < 6; k++) { const pas = 0.3 - k * 0.03; accord(t0, 261.63 * 2 ** (k / 12), pas * 0.8); t0 += pas; }
-      accord(t0, 392, 0.9, 0.08);
-    }
+  // L'ORGANISTE (js/orgue.js), un air du `moment` : à un arrêt il finit d'abord celui qu'il joue ; aux autres moments il en change.
+  orgue(c, t, { moment = 'ouverture', chez } = {}) {
+    if (orgue && orgue.c === c && orgue.fin > t) { if (moment === 'arret' || moment === 'tension') return; taireLOrgue(t, 0.12); }
+    const [debut, duree] = AIRS[prochainAir(moment, chez)], s = fouleReelle(c, 'orgue', t, { boucle: false, debut }), g = c.createGain();
+    if (!s) return;
+    g.gain.setValueAtTime(ORGUE.gain, t); s.connect(g); g.connect(sortie(c)); s.stop(t + duree);
+    orgue = { c, g, s, fin: t + duree };
   },
   montee(c, t) { eclatDeFoule(c, t, 'foule-montee', { gain: 0.38, att: 0.8, tenue: 2.6, rel: 2.5, vitesse: al(0.06) }); },
   clameur(c, t) { eclatDeFoule(c, t, 'foule-but', { gain: 0.85, att: 0.18, tenue: 3.2 + Math.random() * 0.8, rel: 3, vitesse: al(0.06) }); },
@@ -369,6 +367,7 @@ export function fouleReagit(quoi) {
 /** Au départ de l'écran : la foule se tait, et ses boucles s'arrêtent. */
 export function couperLaGlace() {
   pretes.clear(); atelier = null; repos = 0;
+  if (orgue) taireLOrgue(orgue.c.currentTime, 0.2);
   if (!foule) return;
   const F = foule, t = F.c.currentTime;
   foule = null; clearTimeout(F.minuterie);

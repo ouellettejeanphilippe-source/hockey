@@ -1,7 +1,7 @@
 /**
  * LA BANQUE DE SONS DE SUR GLACE (24 déc. 2026). JP : *Faut vraiment améliorer le son*. De vrais enregistrements, tous CC0
  * (sons/SOURCES.txt), montés par scripts/sons_glace.py : une planche de coups (`coups.mp3`, `PRISES` dit où est chacun) et
- * six foules. Tout se décode une fois, sans attendre un geste ; un son pas encore décodé se tait.
+ * six foules ; et l'orgue (`orgue.mp3`, scripts/sons_orgue.py). Tout se décode une fois, sans attendre un geste ; un son pas encore décodé se tait.
  */
 import { filtre } from './sons.js';
 
@@ -22,7 +22,7 @@ const PRISES = {
   porte: [[33.117, 0.3], [33.537, 0.3], [33.957, 0.3]],
   cloche: [[34.377, 0.4], [34.897, 0.242]],
 };
-const FICHIERS = ['coups', 'foule-murmure', 'foule-clameur', 'foule-but', 'foule-mains', 'foule-montee', 'foule-partisans'];
+const FICHIERS = ['coups', 'foule-murmure', 'foule-clameur', 'foule-but', 'foule-mains', 'foule-montee', 'foule-partisans', 'orgue'];
 const tampons = new Map();
 let demande = null;
 
@@ -51,7 +51,7 @@ export function coupReel(c, ou, t, nom, { gain = 1, vitesse = 1, passeBas = null
   g.connect(ou);
   s.start(t, ...prise);
 }
-/** Une foule, à un endroit au hasard si elle tourne en boucle ; `null` tant qu'elle n'est pas décodée. */
+/** Une foule (ou l'orgue, `debut` à son air), à un endroit au hasard si elle tourne en boucle ; `null` tant qu'elle n'est pas décodée. */
 export function fouleReelle(c, nom, t, { boucle = true, vitesse = 1, debut = null } = {}) {
   const b = tampons.get(nom);
   if (!b) return null;
