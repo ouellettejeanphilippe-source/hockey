@@ -471,6 +471,11 @@ if (tardive) {
     const rouvert = await pointageVu(p2), vuesDuMatch = await p2.$$eval('#runModal [data-a="seg-m"]', l => l.length);
     await clic('#runModal [data-a="seg-m"][data-v="feuille"]', 300);
     const patineurs = await p2.$$eval('#runModal .som-feuille-table', l => l.map(t => t.querySelectorAll('tbody tr').length));
+    // D'un seul match : les minutes et les secondes, un +/− entier ; et aucun point de carrousel quand il n'y a qu'un carton.
+    const cellules = await p2.$$eval('#runModal .som-feuille-table', l => l.flatMap(t => { const pm = [...t.querySelectorAll('th')].findIndex(x => x.textContent === '+/−'); return [...t.querySelectorAll('tbody tr')].map(r => [r.children[1].textContent, pm < 0 ? '0' : r.children[pm].textContent]); }));
+    await clic('#runModal [data-a="seg-m"][data-v="chiffres"]', 300);
+    const seuls = await p2.$$eval('#runModal .ent-points', l => l.filter(x => x.children.length < 2).length);
+    exiger('la feuille d\'un match : le temps de glace en minutes et secondes, un +/− entier ; aucun point de carrousel isolé', cellules.length >= 30 && cellules.every(([tg, pm]) => /^(\d+:\d\d|—)$/.test(tg) && /^(0|[+−]\d+)$/.test(pm)) && !seuls, cellules.slice(0, 2).map(x => x.join(' ')).join(' · '));
     await clic('#runModal [data-a="fermer-match-vu"]', 300);
     exiger('un match passé se rouvre de « Matchs » : le pointage que la run garde, ses trois vues, la feuille des deux clubs ; « Retour » ramène à la liste', rouvert === pointageGarde(await lu()) && vuesDuMatch === 3 && patineurs.length === 2 && patineurs.every(n => n >= 15) && !!(await p2.$('#runModal .rn-boite [data-a="match-vu"]')), `${rouvert} ; ${patineurs.join(' et ')} patineurs`);
     await clic('#runModal [data-a="onglet"][data-v="bureau"]', 300);

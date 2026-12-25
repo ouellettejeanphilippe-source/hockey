@@ -1,4 +1,4 @@
-# Sur glace comme à la télé (24 déc. 2026, 4.389.0)
+# Sur glace comme à la télé (24 déc. 2026, 4.391.0)
 
 JP : *plus visible les stats in gameplay et tous les arrêts de jeu, replays zoomed in et ou stats avec transition. Faire l'animation post but plus comme la vraie télé aussi*.
 
