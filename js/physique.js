@@ -794,8 +794,8 @@ export function trioALaRemise(etat, eq) {
   const E = etat.equipes[eq];
   if (penalisesDe(etat, 'A') !== penalisesDe(etat, 'B')) return null;
   if (etat.match.prolongation && !etat.match.series) return null;   // à 3 contre 3, deux avants sautent, pas un trio
-  if (E.choix != null) return E.choix;
-  return E.lignes.F.filter(l => l.length).length < 2 ? E.enPoste.F : ligneALaRemise(E, 'F', jambesDe(etat), glaceDe(etat));
+  const k = E.choix != null ? E.choix : E.lignes.F.filter(l => l.length).length < 2 ? E.enPoste.F : ligneALaRemise(E, 'F', jambesDe(etat), glaceDe(etat));
+  return E.lignes.F[k]?.some(id => etat.match.penalites.some(p => p.id === id)) ? null : k;   // un des trois au cachot (la bagarre, une punition de chaque bord) : ce trio-là ne saute pas au complet
 }
 function habiller(etat, eq) {
   const E = etat.equipes[eq], moyenne = jambesDe(etat), tgDe = glaceDe(etat);

@@ -21,7 +21,7 @@ import { clubDeGlace } from './lib/clubs_glace.mjs';
 import { nouveauMatch, avancer, figer, surGlace, enEchappee, penalisesDe, trioALaRemise } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { readFileSync, readdirSync } from 'node:fs';
-import { RYTHME, nouvelleFile, compterLaZone, choisir, montrer, placeDe, plateauDeLArret, plateau, ligne, entracte, parNom, enFiche, enSaison, DUREE_PLATEAU } from '../js/glace-encadres.js';
+import { RYTHME, nouvelleFile, compterLaZone, choisir, montrer, placeDe, plateauDeLArret, premierArret, plateau, ligne, entracte, parNom, enFiche, enSaison, DUREE_PLATEAU } from '../js/glace-encadres.js';
 
 const DT = 1 / 60;
 const club = (saison, tag) => { const e = shard(saison); return clubDeGlace(tag, e.byTeam[tag], e.players); };
@@ -177,4 +177,11 @@ exiger('un nom ne s\'écrit jamais en HTML', ![ligne({ eq: 'A', titre: piege, di
   entracte({ titre: piege, lignes: [{ gros: piege, dit: piege }], stats: '', suite: piege })].some(x => x.includes(piege)));
 exiger('le prénom en petit, le nom en gros, composé ou non', (P => P[0].petit === 'Wayne' && P[0].gros === 'Gretzky' && P[1].gros === 'van Riemsdyk' && P[2].gros === 'Moog' && !P[2].petit)(['Wayne Gretzky', 'James van Riemsdyk', 'Moog'].map(parNom)));
 exiger('la bande d\'un joueur : ses chiffres non nuls, trois au plus, accordés', /<p>2 buts · 1 passe · 5 tirs<\/p>/.test(plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 2], ['Passe', 1], ['Tir', 5], ['Mise en échec', 3]] }, d)) && /<p>1 mise en échec<\/p>/.test(plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 0], ['Mise en échec', 1]] }, d)));
+/* ---------- le premier arrêt (JP, 25 déc. 2026 : *alignement de toute l'équipe*) ---------- */
+{
+  const e = match('equipe'), F = nouvelleFile(), l = premierArret(F, { etat: e, nom: id => id }), nom = id => id;
+  const complet = l.filter(q => q.genre === 'equipe').every(q => { const siens = e.patineurs.filter(s => s.equipe === q.eq).map(s => s.id), dits = [...q.trios, ...q.duos].flat(); return dits.length === siens.length && siens.every(id => dits.includes(id)) && q.gardien === `G:${q.eq}`; });
+  exiger('au premier arrêt, chaque club montre toute son équipe, chacun une fois : ses trios, ses duos, son gardien', l.length >= 2 && l[0].eq === 'A' && l[1].eq === 'B' && complet, `${l[0].trios.length} trios et ${l[0].duos.length} duos`);
+  exiger('… une seule fois par match', premierArret(F, { etat: e, nom }) === null);
+}
 verdict('Les encadrés de la télé (Sur glace)');

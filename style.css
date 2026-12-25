@@ -5545,11 +5545,12 @@ body.sur-glace { overflow: hidden; }
 .sg-annee table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; text-align: center; }
 .sg-annee :is(td, th) { padding: 9px var(--esp-1); border-top: 1px solid var(--filet); }
 .sg-annee th { font: 600 var(--t-4)/1 var(--display); color: var(--encre-2); }
-/* Le premier arrêt : les cinq de chaque club, face à face, leur poste entre les deux. */
-.sg-cinq :is(td, th) { padding: 7px 2px; }
-.sg-cinq td { font-size: var(--t-4); overflow-wrap: anywhere; }
-.sg-cinq th { font-size: var(--t-3); }
 .sg-annee > p { margin: 0; padding: var(--esp-2); background: var(--blanc); color: var(--noir); font: 800 var(--t-4)/1 var(--display); text-align: center; }
+/* Le premier arrêt : tout un club, un trio par rangée, puis les duos de défense, puis le gardien ; un filet sépare les trois. */
+.sg-equipe > p { display: flex; align-items: baseline; justify-content: center; gap: var(--esp-1); padding: 4px var(--esp-1); background: none; color: var(--blanc); }
+.sg-equipe > .sg-tete { border-top: 2px solid var(--filet); }
+.sg-equipe p > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sg-equipe p > :is(small, small + span) { flex: none; display: inline; color: inherit; }
 /* Une stat, les deux clubs : l'écusson, le chiffre à la couleur du club, le mot entre les deux. */
 .sg-stat-tele { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) 52px; max-width: 460px; min-height: 64px; background: var(--blanc); color: var(--noir); text-align: center; }
 .sg-stat-tele > * { display: grid; place-items: center; }
