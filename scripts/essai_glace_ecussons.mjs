@@ -56,16 +56,17 @@ const mesureur = usure => {
   CanvasRenderingContext2D.prototype.drawImage = function (im, ...a) {
     // la glace, posée d'un bloc sur le canevas du jeu
     if (this.canvas.classList.contains('sg-canvas') && im instanceof HTMLCanvasElement && im.width > 250 && im.height > 250 && a.length === 2) globalThis.__glace = { im, a };
-    // l'écusson, peint sur la planche d'un joueur (96 px de côté)
-    const planche = this.canvas.width === 96 && this.canvas.height === 96 && globalThis.__chandails.length < 60 && im instanceof HTMLImageElement;
+    // L'écusson sur une planche en relief (96 px) ou en Pixels HD (192 px).
+    const n = this.canvas.width;
+    const planche = (n === 96 || n === 192) && this.canvas.height === n && globalThis.__chandails.length < 60 && im instanceof HTMLImageElement;
     const r = vrai.call(this, im, ...a);
     if (planche) {   // le même geste, refait sur du blanc : sur le chandail, les gants et l'encre en cacheraient un bout
-      const c = document.createElement('canvas'); c.width = c.height = 96;
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 96, 96);
-      const blanc = g.getImageData(0, 0, 96, 96).data;
+      const c = document.createElement('canvas'); c.width = c.height = n;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
+      const blanc = g.getImageData(0, 0, n, n).data;
       g.setTransform(this.getTransform()); g.imageSmoothingEnabled = this.imageSmoothingEnabled; g.imageSmoothingQuality = this.imageSmoothingQuality;
       vrai.call(g, im, ...a);
-      globalThis.__chandails.push({ taille: im.naturalWidth, src: im.dataset.ecusson ? new URL(`img/logos/${im.dataset.ecusson}.svg`, location.href).href : im.src, e: globalThis.__encre(g.getImageData(0, 0, 96, 96).data, 96, 96, (d, k) => globalThis.__noir(d, blanc, k)) });
+      globalThis.__chandails.push({ taille: im.naturalWidth, src: im.dataset.ecusson ? new URL(`img/logos/${im.dataset.ecusson}.svg`, location.href).href : im.src, e: globalThis.__encre(g.getImageData(0, 0, n, n).data, n, n, (d, k) => globalThis.__noir(d, blanc, k)) });
     }
     return r;
   };

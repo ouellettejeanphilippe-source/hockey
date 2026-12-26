@@ -19,12 +19,15 @@
     { nom: 'pas', debut: 44, n: 4, duree: 2000, note: 'Passe, mise en échec, harpon et freinage' }
   ];
   for (const p of pistes) p.debuts ||= Array.from({length: p.n || 8}, (_, i) => i * p.duree / (p.n || 8));
-  const gardien = () => geste === 4 || geste === 5 || geste === 8;
+  const sources = pistes.length;
+  pistes.push({ nom:'solo', duree:6000, debuts:[0,2000,4000], note:'Même résolution finale · À droite, une illustration entière par pose.' });
+  const gardien = () => geste === 4 || geste === 5 || geste === 8 || (geste === sources && etape() === 2);
   // Enveloppe des deux séquences réunies : largeur, hauteur, position des appuis par rapport au centre.
   // On conserve le même grossissement du premier au dernier temps, jusqu'au bout de la palette.
   const cadres = {
+    solo: [86,82,0,10],
     foulee: [62,72,0,17], avant: [68,80,0,3], angles: [90,88,0,7], virage: [82,86,-7,6],
-    tir: [90,84,-6,17], filet: [82,68,0,7], arriere: [82,78,0,19],
+    tir: [90,84,-6,17], filet: [82,76,0,13], arriere: [82,78,0,23],
     chute: [96,94,0,12], garde: [100,94,-5,14], pas: [112,90,-10,14]
   };
   // Décalages du point d’appui dans les cases de 80 px. Le joueur s’incline autour de ses lames.
@@ -100,18 +103,27 @@
   }
   // La tête suit le jeu, le torse se soulève. Le bas des jambières reste fixé à la glace.
   function enGarde(sprite, j) {
-    const c = document.createElement('canvas'); c.width = c.height = 80;
+    const c = document.createElement('canvas'); c.width = c.height = sprite.width;
     const g = c.getContext('2d'), cote = [0,1,0,-1][j], souffle = [0,1,0,-1][j];
     const bas = dos ? 48 : 40;
     for (let y = 0; y < 80; y++) {
       const decalage = y < 28 ? 2 * cote : y < bas ? cote : 0;
       const source = y < bas ? y - souffle : y;
-      g.drawImage(sprite,0,source,80,1,decalage,y,80,1);
+      g.drawImage(sprite,0,source*2,160,2,decalage*2,y*2,160,2);
     }
     return c;
   }
   function nouvellePose(j) {
     let {nom} = piste(), i = j;
+    if (geste === sources) {
+      const [planche, pose, decalage] = [['foulee',0,[-3,-3]],['pas',8,[5,-6]],['filet',2,[0,4]]][j];
+      const colorer = (n,k) => teindre(n,k,{ palette: couleurs.map(c => c.value), motif, numero: numero() });
+      if (!memo.has(nom+j)) memo.set(nom+j, [
+        { sprite:colorer(planche,pose), decalage:decalages[planche][pose] },
+        { sprite:colorer(nom,j), decalage }
+      ]);
+      return memo.get(nom+j);
+    }
     if (geste === 0 && deFace) nom = 'avant';
     if (geste === 2 && j === 8) { nom = 'angles'; i = 4; }
     if (piste().n) i = piste().debut % 16 + j;
@@ -139,7 +151,7 @@
     g.fillStyle = '#e6f2fa'; g.fillRect(0,0,w,H);
     g.save(); g.translate(w * .5, H * .56);
     if (gardien()) {
-      g.scale(1, dos && geste !== 8 ? -1 : 1);
+      g.scale(1, dos && piste().nom === 'filet' ? -1 : 1);
       g.beginPath(); g.ellipse(0, -k * .45, k * 1.62, k * 1.45, 0, 0, Math.PI);
       g.closePath(); g.fillStyle = '#bde3f7'; g.fill();
       g.strokeStyle = '#da717d'; g.lineWidth = Math.max(1, k * .028); g.stroke();
@@ -150,7 +162,7 @@
     g.restore();
     for (let x = 0; x < w; x += r) for (let y = r * (m - 1); y < H; y += r) g.drawImage(grain,x,y,r,r);
   }
-  function peindre(c, grand, avant, {sprite, decalage}) {
+  function peindre(c, grand, avant, dessins) {
     const g = c.getContext('2d'), w = c.width / 2, H = c.height;
     const vue = geste === 0 && deFace ? 'avant' : piste().nom === 'filet' && dos ? 'arriere' : piste().nom;
     const [large, haut, dx, dy] = cadres[vue], densite = gardien() ? 69 / 2.08 : 25;
@@ -161,12 +173,13 @@
     for (let cote = 0; cote < 2; cote++) {
       g.save(); g.translate(w * cote, 0); g.beginPath(); g.rect(0,0,w,H); g.clip();
       g.imageSmoothingEnabled = true; glace(g,w,H,k);
-      if (!cote) {
+      if (!cote && geste !== sources) {
         const f = k / (piste().n ? 54 : 68);
         g.imageSmoothingQuality = 'high';
         if (piste().n) g.drawImage(gestes, avant % 8 * 320, Math.floor(avant / 8) * 320, 320, 320, cx - 160*f, cy - 190*f, 320*f, 320*f);
         else g.drawImage(actuel, avant % 8 * 256, Math.floor(avant / 8) * 256, 256, 256, cx - 128*f, cy - 166*f, 256*f, 256*f);
       } else {
+        const {sprite, decalage} = geste === sources ? dessins[cote] : dessins;
         g.fillStyle = '#13265136'; g.beginPath();
         g.ellipse(cx,cy, k * (gardien() ? .9 : .58), k*.18, 0, 0, Math.PI*2); g.fill();
         g.imageSmoothingEnabled = false;
@@ -211,6 +224,10 @@
   }
   function choisir(i) {
     geste = i; t = 0; dernier = undefined;
+    $('sources').setAttribute('aria-pressed', i === sources);
+    const [gauche,droite] = document.querySelectorAll('.legende b');
+    gauche.textContent = i === sources ? 'Planche HD' : 'Lisse';
+    droite.textContent = i === sources ? 'Pose seule HD' : 'Pixels HD';
     $('temps').max = piste().duree - 1;
     $('dos').hidden = geste !== 0 && piste().nom !== 'filet';
     actualiserVue();
@@ -221,6 +238,7 @@
     memo.clear(); chandails(); options('motifs', motif); afficher();
   }
   boutons('gestes').forEach((b,i) => b.onclick = () => choisir(i));
+  $('sources').onclick = () => choisir(geste === sources ? 0 : sources);
   boutons('motifs').forEach((b,i) => b.onclick = () => { motif = i; habiller(); });
   function actualiserVue() {
     $('dos').textContent = (geste === 0 ? !deFace : dos) ? 'Voir de face' : 'Voir de dos';

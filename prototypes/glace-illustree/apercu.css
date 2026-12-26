@@ -13,6 +13,8 @@ button:hover, select:hover { background: #314868 }
 button[aria-pressed=true], #jouer { color: var(--encre); background-color: var(--jaune) }
 :focus-visible { outline: 3px solid #7cddff; outline-offset: 1px; z-index: 2 }
 #gestes { display: grid; grid-template-columns: repeat(6,1fr); gap: 4px }
+#sources { padding-inline: 8px; font-size: 13px }
+@media (width < 300px) { h1 i { display:none } #sources { font-size:11px; padding-inline:4px } }
 .legende { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; gap: 2px; text-align: center; text-transform: uppercase; font-size: 12px; letter-spacing: 1.3px; background: #233049 }
 .legende b { padding: 9px; background: #152034; color: #c3d3eb }
 .legende b+b { color: var(--jaune) }

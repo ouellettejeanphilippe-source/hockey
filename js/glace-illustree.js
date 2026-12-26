@@ -22,30 +22,57 @@ const prises = {
   ]
 };
 const clubs = new WeakMap();
+let brouillon;
+const capacite = 96;
+function planche(club) {
+  if (!clubs.has(club)) clubs.set(club, { cache:new Map(), libres:[] });
+  return clubs.get(club);
+}
+// Pendant les arrêts, réserver une seule case par tour. En jeu, recycler la plus ancienne.
+export function reserverPose(club) {
+  const {cache,libres} = planche(club);
+  if (cache.size + libres.length >= capacite) return;
+  const c = document.createElement('canvas');
+  c.width = c.height = 192;
+  libres.push(c);
+}
+// Les repères des poses restent en points. Seule la source est à double résolution.
+function poser(cx, im, x, y, largeur, hauteur, ...destination) {
+  if (!destination.length) cx.drawImage(im,x,y,im.width/2,im.height/2);
+  else cx.drawImage(im,x*2,y*2,largeur*2,hauteur*2,...destination);
+}
 function image(club, s, nom, i, miroir, couper) {
-  let cache = clubs.get(club);
-  if (!cache) { cache = new Map(); clubs.set(club, cache); }
-  const numero = Number.isInteger(s.numero) && s.numero >= 0 && s.numero <= 99 ? String(s.numero) : '';
-  const cle = `${nom}:${i}:${numero}:${+miroir}:${+!!club.ecusson}`;
+  const {cache,libres} = planche(club);
+  const numero = teindre.numeroVisible(nom,i) && Number.isInteger(s.numero) && s.numero >= 0 && s.numero <= 99 ? String(s.numero) : '';
+  const ecusson = club.ecusson && ((nom === 'angles' && i === 4) || (nom === 'filet' && i < 4));
+  const cle = `${nom}:${i}:${numero}:${+(!!(numero || ecusson) && miroir)}:${+!!ecusson}`;
   if (!cache.has(cle)) {
     const centre = club.code === 'MTL' && !club.club;
     const bande = club.club || (centre ? club.seconde : club.epaule) || club.epaule;
     const palette = [club.bg, bande, club.club ? club.seconde || '#192140' : '#ffffff'];
     const materiel = centre ? bande : club.club || club.pantalon;
-    const brut = teindre(nom, i, { palette, materiel, numero, miroir, couper, motif: centre ? 0 : club.club ? 2 : 1 });
+    const brut = teindre(nom, i, { palette, materiel, numero, miroir, couper, motif: centre ? 0 : club.club ? 2 : 1 }, brouillon ||= document.createElement('canvas'));
     // Les limites de l'encre changent avec la jambe libre. La case, elle, reste centrée sur le joueur.
-    const [dx,dy] = decalages[nom][i], c = document.createElement('canvas');
-    c.width = c.height = 96;
-    const g = c.getContext('2d');
-    g.drawImage(brut,8+dx,dy);
-    if (club.ecusson && ((nom === 'angles' && i === 4) || (nom === 'filet' && i < 4))) {
-      const y = dy + (nom === 'angles' ? 30 : i === 2 ? 36 : 32);
-      g.translate(48+dx,y); g.scale(miroir ? -1 : 1,1);
-      const e = club.ecusson, r = Math.min(8/e.naturalWidth,6/e.naturalHeight);
-      g.drawImage(e,-e.naturalWidth*r/2,-e.naturalHeight*r/2,e.naturalWidth*r,e.naturalHeight*r);
+    if (!libres.length && cache.size === capacite) {
+      const ancien = cache.keys().next().value;
+      libres.push(cache.get(ancien));
+      cache.delete(ancien);
     }
+    if (!libres.length) reserverPose(club);
+    const [dx,dy] = decalages[nom][i], c = libres.pop();
+    const g = c.getContext('2d');
+    g.clearRect(0,0,c.width,c.height);
+    g.save();
+    g.scale(2,2);
+    // De dos, laisser de la place au masque au-dessus de la case. On retire cette marge à l’écran.
+    poser(g,brut,8+dx,dy+(nom === 'filet' && i >= 4 ? margeMasque : 0));
+    if (ecusson) {
+      const y = dy + (nom === 'angles' ? 30 : i === 2 ? 29 : 24);
+      g.translate(48+dx,y); g.scale(miroir ? -.65 : .65,.65);
+      club.peindreEcusson(g,club.ecusson,0,0);
+    }
+    g.restore();
     cache.set(cle,c);
-    if (cache.size > 384) cache.delete(cache.keys().next().value);
   }
   return cache.get(cle);
 }
@@ -63,7 +90,7 @@ function auSolOuEnFete(cx,s,pose,o) {
   cx.ellipse(0,0,(fete ? 13 : 21)*k,(fete ? 4 : 7)*k,fete ? 0 : angle,0,Math.PI*2); cx.fill();
   if (!fete && t === 2 && dir%2) cx.rotate(Math.sin(2*angle) * -.52);
   cx.scale((gauche ? -1 : 1)*k*g.sx,k*g.sy);
-  cx.drawImage(sprite,-48,-48-saut); cx.restore();
+  poser(cx,sprite,-48,-48-saut); cx.restore();
 }
 
 export function patinIllustre(cx, s, pose, o) {
@@ -106,33 +133,35 @@ export function patinIllustre(cx, s, pose, o) {
     const suivi = suite ? [0,1,.45][suite[2]-1] * (suite[1] === 'frappe' ? 13 : suite[1] === 'tir' ? 8 : 4) : 0;
     const bout = [lame.x + suivi*k*Math.cos(angle-main*.6),lame.y + suivi*k*(Math.sin(angle-main*.6)-.7)];
     const crochet = angle - main * .85;
-    baton(gant, [bout[0] - 5*k*Math.cos(crochet),bout[1] - 5*k*Math.sin(crochet)], bout, p.x,p.y,k);
+    baton(gant, [bout[0] - 5*k*Math.cos(crochet),bout[1] - 5*k*Math.sin(crochet)], bout, p.x,p.y,k,'#e99a56');
   }
   cx.save(); cx.imageSmoothingEnabled = false;
   cx.fillStyle = '#13265136'; cx.beginPath(); cx.ellipse(p.x,p.y,14*k*g.sx,4*k,0,0,Math.PI*2); cx.fill();
   if (reflet) {
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx,-sy*reflet.haut); cx.globalAlpha = reflet.alpha;
-    cx.drawImage(dessin,x,y); cx.restore();
+    poser(cx,dessin,x,y); cx.restore();
   }
-  const derriere = vue === 0 || vue === 1 || vue === 7;
+  // Seule la vue de dos cache le bas du manche. En diagonale le gant est sur le côté visible.
+  const derriere = vue === 0;
   if (derriere) manche();
   cx.save(); cx.translate(p.x+decalage,p.y); cx.rotate(rot); cx.scale(sx,sy);
   if (nom === 'angles' && (pli || regard || baisse || mene)) {
     const cou = 28+dy, hanche = 44+dy;
-    cx.drawImage(dessin,0,0,96,cou,x+mene+regard,y+pli+baisse,96,cou-baisse);
-    cx.drawImage(dessin,0,cou,96,hanche-cou,x+mene,y+cou+pli,96,hanche-cou-pli);
-    cx.drawImage(dessin,0,hanche,96,96-hanche,x,y+hanche,96,96-hanche);
+    poser(cx,dessin,0,0,96,cou,x+mene+regard,y+pli+baisse,96,cou-baisse);
+    poser(cx,dessin,0,cou,96,hanche-cou,x+mene,y+cou+pli,96,hanche-cou-pli);
+    poser(cx,dessin,0,hanche,96,96-hanche,x,y+hanche,96,96-hanche);
   } else if (nom === 'angles') {
     // Le gabarit allonge le torse au-dessus de l'appui. En dessous, la distance sur la glace
     // reste en mètres, même pour le plus grand joueur et lorsque le chandail est grossi.
-    cx.drawImage(dessin,0,0,96,48,x,y,96,48);
-    cx.drawImage(dessin,0,48,96,48,x,0,96,48*o.glace/25/sy);
-  } else cx.drawImage(dessin,x,y);
+    poser(cx,dessin,0,0,96,48,x,y,96,48);
+    poser(cx,dessin,0,48,96,48,x,0,96,48*o.glace/25/sy);
+  } else poser(cx,dessin,x,y);
   cx.restore();
   if (!derriere) manche();
   cx.restore();
 }
 
+const margeMasque = 6;
 export function filetIllustre(cx, s, pose, { p, club, dir, miroir, k, penche, vie }) {
   const dos = dir === 6, profil = dir === 0 || dir === 4;
   const temps = Number(pose.at(-1)) || 2;
@@ -147,28 +176,28 @@ export function filetIllustre(cx, s, pose, { p, club, dir, miroir, k, penche, vi
   cx.save(); cx.translate(p.x,p.y); cx.imageSmoothingEnabled = false;
   cx.fillStyle = '#13265136'; cx.beginPath(); cx.ellipse(0,0,26*pixel,6*pixel,0,0,Math.PI*2); cx.fill();
   cx.rotate(penche?.rot || 0); cx.scale(inverse ? -pixel : pixel,pixel*(1-(penche?.tasse || 0)));
-  cx.translate((penche?.dx || 0)*(inverse ? -1 : 1),0);
+  cx.translate((penche?.dx || 0)*(inverse ? -1 : 1),dos ? -margeMasque : 0);
   const [pli, regard] = penche?.corps || vie || [0,0];
   const gant = /^(mitaine|bloqueur)/.test(pose) ? (pose.startsWith('mitaine') !== dos ? 1 : -1) : 0;
   if (!profil && gant && temps === 2) {
     // L'avant-bras monte avec le gant, sans soulever la jambière du même côté.
-    const bord = gant > 0 ? 64 : 32, bas = dos ? 36 : 42;
+    const bord = gant > 0 ? 64 : 32, bas = 38;
     const gauche = gant > 0 ? bord : 0, corps = gant > 0 ? 0 : bord;
-    cx.drawImage(dessin,corps,0,64,bas,corps-48,-48,64,bas);
+    poser(cx,dessin,corps,0,64,bas,corps-48,-48,64,bas);
     for (let j=0; j<32; j++) {
       const a = gauche+j, h = Math.min(9,Math.round(Math.abs(a-bord)*.65));
-      cx.drawImage(dessin,a,0,1,bas,a-48,-48-h,1,bas+h*.45);
+      poser(cx,dessin,a,0,1,bas,a-48,-48-h,1,bas+h*.45);
     }
-    cx.drawImage(dessin,0,bas,96,96-bas,-48,bas-48,96,96-bas);
+    poser(cx,dessin,0,bas,96,96-bas,-48,bas-48,96,96-bas);
   } else if (pli || regard || penche?.jambe === 1 || penche?.jambe === -1) {
-    const cou = dos ? 21 : 28, genou = dos ? 39 : 43;
-    cx.drawImage(dessin,0,0,96,cou,-48+regard,-48+pli,96,cou);
-    cx.drawImage(dessin,0,cou,96,genou-cou,-48,cou-48+pli,96,genou-cou-pli);
+    const cou = dos ? 16 : 22, genou = dos ? 41 : 39;
+    poser(cx,dessin,0,0,96,cou,-48+regard,-48+pli,96,cou);
+    poser(cx,dessin,0,cou,96,genou-cou,-48,cou-48+pli,96,genou-cou-pli);
     for (const a of [0,48]) {
       const lever = penche?.jambe === (a ? 1 : -1) ? 3 : 0;
-      cx.drawImage(dessin,a,genou,48,96-genou,a-48,genou-48,48,96-genou-lever);
+      poser(cx,dessin,a,genou,48,96-genou,a-48,genou-48,48,96-genou-lever);
     }
-  } else cx.drawImage(dessin,-48,-48);
+  } else poser(cx,dessin,-48,-48);
   cx.restore();
 }
 
@@ -186,13 +215,13 @@ export function officielIllustre(cx,role,dir,signal,miroir,temps,p,k) {
   cx.scale((inverse ? -1 : 1)*k/31.25,k/31.25);
   cx.fillStyle = '#13265136'; cx.beginPath(); cx.ellipse(0,0,10,3,0,0,Math.PI*2); cx.fill();
   const x = dx-40, y = dy-48;
-  if (temps == null || signal) cx.drawImage(im,x,y);
+  if (temps == null || signal) poser(cx,im,x,y);
   else {
     const pli = temps%2, pas = [0,3,0,-3][temps];
-    cx.drawImage(im,0,0,80,40,x+Math.sign(pas),y+pli,80,40-pli);
+    poser(cx,im,0,0,80,40,x+Math.sign(pas),y+pli,80,40-pli);
     for (const a of [0,40]) {
       const leve = Math.max(0,a ? pas : -pas);
-      cx.drawImage(im,a,40,40,40,x+a,y+40,40,40-leve*2);
+      poser(cx,im,a,40,40,40,x+a,y+40,40,40-leve*2);
     }
   }
   cx.restore();

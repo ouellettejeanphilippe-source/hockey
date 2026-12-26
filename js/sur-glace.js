@@ -36,7 +36,7 @@ import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.j
 import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, versLeFilet, MANCHE, axeDuBaton, poserLeBaton, bougerLeBaton, mainsDuBaton } from './glace-doigt.js';
 import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from './glace-gestes.js';
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from './glace-pantin.js';
-import { patinIllustre, filetIllustre, officielIllustre } from './glace-illustree.js';
+import { patinIllustre, filetIllustre, officielIllustre, reserverPose } from './glace-illustree.js';
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from './glace-foule.js';
 import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
 import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, entracte, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
@@ -994,6 +994,7 @@ async function habillerLesClubs() {
     const logo = new Image(), tenue = couleurs[eq];
     logo.onload = () => {
       tenue.ecusson = logo;
+      tenue.peindreEcusson = ecussonDuChandail;
       viderLesPoses();
     };
     chargerLEcusson(logo, fichier);
@@ -3107,7 +3108,12 @@ function* posesACuire() {
   for (const pose of COURANTS.P) for (let vue = 0; vue < 5; vue++) for (const phase of vit(pose) ? [`${pose}~0,0,0`, `${pose}~1,0,0`] : [pose]) yield* deux(coteGeste(pose), vue, phase, GESTES_GLACE[pose][vue][2]);
 }
 function cuireDAvance() {
-  if (!relief || lisse) return;
+  if (lisse) return;
+  if (!relief) {
+    reserverPose(couleurs.A);
+    reserverPose(couleurs.B);
+    return;
+  }
   if (!aCuire || aCuire.k !== cam.k || aCuire.dpr !== taille.dpr) aCuire = { k: cam.k, dpr: taille.dpr, suite: posesACuire() };
   let v;
   do v = aCuire.suite.next().value; while (v && poseEstCuite(v.slice(1, 5).join('/'), v[0]));   // celles déjà prêtes ne prennent pas le tour d'une autre
@@ -3122,7 +3128,7 @@ function viderLesPoses() { sprites.clear(); aCuire = null; }
  * passe de la foulée à la garde garde le même bâton ; chaque pixel calé sur ceux de l'appareil.
  */
 const BATON_DESSINE = { manche: '#374063', contour: COULEURS.trait, lame: COULEURS.trait };
-function batonAuPixel(gant, talon, pointe, x0, y0, k) {
+function batonAuPixel(gant, talon, pointe, x0, y0, k, bois = BATON_DESSINE.manche) {
   const vers = ([px, py]) => [Math.round((px - x0) / k), Math.round((py - y0) / k)];
   let pixels = new Map();   // la rangée et la colonne en un seul nombre → sa couleur
   const la = (i, j) => (j + 4096) * 8192 + i + 4096;
@@ -3140,7 +3146,7 @@ function batonAuPixel(gant, talon, pointe, x0, y0, k) {
     }
   };
   const g = vers(gant), t = vers(talon), p = vers(pointe);
-  tracer(g, t, BATON_DESSINE.manche, BATON_DESSINE.contour);
+  tracer(g, t, bois, BATON_DESSINE.contour);
   tracer(t, p, BATON_DESSINE.lame, BATON_DESSINE.lame);
   const d = taille.dpr, cale = v => Math.round(v * d) / d;
   // un grain plus fin que l'appareil : plusieurs tombent sur le même pixel, le dernier posé reste

@@ -76,14 +76,16 @@ const SONDE = `
       else { R.porteur = s.id; Object.assign(s, ici, { cap: i * Math.PI / 4, vx: 0, vy: 0, auSol: 0, couche: 0, elan: 0, charge, anim: {} }, gabarit === undefined ? {} : { gabarit }); patineur(s, performance.now()); l = lame(s); }
       p = ecran(s.x, s.y); if (l) l = ecran(l.x, l.y);
     } finally { cx = garde; calme = remue; R.porteur = porteur; for (const k in s) if (!(k in avant)) delete s[k]; Object.assign(s, avant); }
-    const dpr = taille.dpr, d = g.getImageData(0, 0, c.width, c.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, pres = 1e9;
+    const dpr = taille.dpr, d = g.getImageData(0, 0, c.width, c.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, pres = 1e9, bois = 0;
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 200) {
       if (l) pres = Math.min(pres, Math.hypot(x + .5 - l.x * dpr, y + .5 - l.y * dpr));
+      const a = (y*c.width+x)*4;
+      if (d[a] === 233 && d[a+1] === 154 && d[a+2] === 86 || d[a] === 255 && d[a+1] === 205 && d[a+2] === 130) bois++;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
     if (x1 < 0) throw new Error(quoi + " : pas une goutte d’encre, il est hors de l’écran");
     const m = cam.k * dpr;
-    return { haut: (p.y * dpr - y0) / m, large: (x1 - x0 + 1) / m, bas: (y1 - p.y * dpr) / m, lame: pres / dpr, px: (p.y * dpr - y0) / dpr };
+    return { haut: (p.y * dpr - y0) / m, large: (x1 - x0 + 1) / m, bas: (y1 - p.y * dpr) / m, lame: pres / dpr, bois, px: (p.y * dpr - y0) / dpr };
   },
   /* deux patineurs côte à côte, arrêtés, chacun son gabarit : pour la capture (rien n'est remis, la page se ferme ensuite) */
   cote(a, b, L, H) {
@@ -131,8 +133,38 @@ async function mesurer(facteur, lisse) {
   for (let i = 0; i < 8; i++) armes.push(await p.evaluate(i => globalThis.__sonde.seul('patineur', i, 0.3), i));
   const gardien = await p.evaluate(() => globalThis.__sonde.seul('gardien', 0));
   if (!lisse && facteur !== 1) {
+    const batons = await p.evaluate(async () => {
+      const {teindre,decalages} = await import('/js/glace-planches.js');
+      const bois = new Set([0x874338,0xbf6848,0xeb9856,0xffcd82]);
+      const absents = [];
+      let total = 0;
+      for (const [nom,poses] of Object.entries(decalages)) for (const i of poses.keys()) {
+        if (nom === 'garde' && i >= 8) continue; // les officiels
+        const dessin = teindre(nom,i,{palette:['#af1e2d','#192168','#ffffff'],motif:0,numero:'26'});
+        const {width:w,height:h} = dessin, {data} = dessin.getContext('2d').getImageData(0,0,w,h);
+        // Un segment continu du manche, même s'il ne dépasse que de l'épaule.
+        const points = new Set();
+        for (let k=0;k<data.length;k+=4)
+          if (bois.has(data[k]*65536+data[k+1]*256+data[k+2])) points.add(k/4);
+        let longueur = 0;
+        for (const debut of points) {
+          const suite = [debut];
+          points.delete(debut);
+          for (const a of suite) for (const d of [-w-1,-w,-w+1,-1,1,w-1,w,w+1])
+            if (points.delete(a+d)) suite.push(a+d);
+          const x = suite.map(a => a%w), y = suite.map(a => Math.floor(a/w));
+          longueur = Math.max(longueur,Math.max(...x)-Math.min(...x),Math.max(...y)-Math.min(...y));
+        }
+        total++;
+        if (longueur < 6) absents.push(`${nom} ${i} : ${longueur}`);
+      }
+      return {total,absents};
+    });
+    exiger('Pixels : le manche reste visible sur chaque pose de patineur et de gardien', batons.total === 88 && !batons.absents.length, batons.absents.join(', ') || `${batons.total} poses`);
     exiger('Pixels : chute en quatre temps, fête, arrêts de profil et signaux distincts, mouvement réduit ou non', await p.evaluate(() => globalThis.__sonde.gestes()));
-    const ecarts = await p.evaluate(() => [-1,1].flatMap(main => Array.from({length:8}, (_,i) => globalThis.__sonde.seul('patineur',i,0,undefined,main).lame)));
+    const foulees = await p.evaluate(() => [-1,1].flatMap(main => Array.from({length:8}, (_,i) => globalThis.__sonde.seul('patineur',i,0,undefined,main))));
+    const ecarts = foulees.map(f => f.lame);
+    exiger('Pixels : manche visible en match pour les deux mains et les huit directions', foulees.every(f => f.bois > 0), `${Math.min(...foulees.map(f => f.bois))} pixels de bois au minimum`);
     exiger('Pixels : la lame suit les deux mains dans les huit directions en foulée', Math.max(...ecarts) <= 1.5, `${Math.max(...ecarts).toFixed(1)} px au pire`);
     const papillon = await p.evaluate(() => globalThis.__sonde.seul('gardien', 1));
     exiger('Pixels : le papillon ne dépasse pas la couverture du gardien', papillon.large <= 2*GARDIEN.demi + .05, `${papillon.large.toFixed(2)} m`);
