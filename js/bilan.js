@@ -719,7 +719,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
   const standings = teams.map((t, i) => `
     <tr class="${t.isPlayer ? 'you' : ''}${i === enSeries - 1 ? ' cut' : ''}">
       <td>${i + 1}</td>
-      <td class="left"><div class="team-cell">${getTeamLogoHtml(t.tag, 15, t)}${lienEquipe(t, 'saison', `<span class="rang-long">${esc(teamLabel(t))}</span><span class="rang-court">${esc(teamShort(t))}</span>`)}${t.isPlayer || !teamSeasonUrl(t.tag, t.season) ? '' : `<a class="team-ext" href="${teamSeasonUrl(t.tag, t.season)}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de cette équipe sur Hockey-Reference">${ico('i-ext')}</a>`}</div></td>
+      <td class="left"><div class="team-cell">${getTeamLogoHtml(t.tag, 15, t)}${lienEquipe(t, 'saison', `<span class="rang-long">${esc(teamLabel(t))}</span><span class="rang-court">${esc(teamShort(t).replace(/ \d\d(\d\d-\d\d)$/, ' $1'))}</span>`)}${t.isPlayer || !teamSeasonUrl(t.tag, t.season) ? '' : `<a class="team-ext" href="${teamSeasonUrl(t.tag, t.season)}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de cette équipe sur Hockey-Reference">${ico('i-ext')}</a>`}</div></td>
       <td>${t.W + t.L + t.OTL}</td><td>${t.W}</td><td>${t.L}</td><td>${t.OTL}</td>
       <td class="pts">${t.PTS}</td><td>${t.GF}</td><td>${t.GA}</td>
       <td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td>

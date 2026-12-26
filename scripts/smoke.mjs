@@ -1137,6 +1137,11 @@ if (enabled) {
         rognes: onglets.map(o => o.querySelector('.navtab-lbl')).filter(l => l.clientHeight < parseFloat(getComputedStyle(l).fontSize) * 1.15).map(l => l.textContent) };
     });
     if (tel.pts > tel.cadre + 1) errors.push(`au téléphone, les points du classement sont hors de l'écran (${tel.pts} px pour ${tel.cadre})`);
+    // Et au plus étroit des téléphones courants (26 déc. 2026) : à 360 px, ils sortaient de l'écran.
+    await page.setViewportSize({ width: 360, height: 640 });
+    const etroit = await page.evaluate(() => { const pts = document.querySelector('#resultHost .classement-general tbody .pts'); return Math.round(pts.getBoundingClientRect().right - pts.closest('.table-wrap').getBoundingClientRect().right); });
+    await page.setViewportSize({ width: 390, height: 844 });
+    if (etroit > 0) errors.push(`à 360 px, les points du classement sortent de ${etroit} px`);
     if (tel.vide > 2) errors.push(`la barre d'onglets laisse un trou de ${tel.vide} px à droite`);
     if (tel.rognes.length) errors.push(`les lettres des onglets sont rognées : ${tel.rognes.join(', ')}`);
     /*

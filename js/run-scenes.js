@@ -554,7 +554,7 @@ function pageLigue(S, V) {
         return ligne([`<b class="rn-rang">${r + 1}</b>${logoNo(S, i)} ${nomDuClubNo(S, i)}`, c.mj, ficheMot(f), signe(d), `<b>${pointsDe(f, R)}</b>`, f[CLUB.BP], f[CLUB.BC], c.tp, c.tc, c.an, c.dn, c.pun], { cls: i === 0 ? 'rn-moi' : '', a: 'club-vu', v: i })
           + (r === RUN.LIGUE.PLACES - 1 ? '<div class="rn-l rn-coupe"><span>La ligne des séries</span></div>' : '');
       });
-      return boite('classement', tableau('172px 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', 'MJ', 'V-D-DP', 'Diff', 'Pts', 'BP', 'BC', 'T/M', 'TC/M', 'AN %', 'DN %', 'PUN/M'], rangs, 'rn-large'));
+      return boite('classement', tableau('clamp(156px, 48vw - 16px, 172px) 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', 'MJ', 'V-D-DP', 'Diff', 'Pts', 'BP', 'BC', 'T/M', 'TC/M', 'AN %', 'DN %', 'PUN/M'], rangs, 'rn-large'));
     },
   };
   // En large, un segment se déplie quand ses vues tiennent côte à côte : le classement et ta cédule (où poser tes affiches), les meneurs et les gardiens.
@@ -843,7 +843,7 @@ function devantLeFilet(S) {
   };
   const gardien = (g, i) => {
     const bl = S.toi.injured.has(g), x = S.R.stats[getPlayerKey(g)] || [], on = (i === 1) === aux;
-    return `<button type="button" class="${on ? 'rn-on' : ''}" aria-pressed="${on}" data-a="filet" data-v="${i === 1 ? 'aux' : 'partant'}"${bl ? ' disabled' : ''}><small>${on ? 'Part ce soir' : i === 1 ? 'Auxiliaire' : 'Partant'}</small><b>${esc(court(g))}</b>${bl ? '<span>blessé</span>' : `<span>${arretsChezToi(S, g)}${x[STATS_G.D] ? ` · ${x[STATS_G.V] || 0}-${x[STATS_G.P] || 0}-${x[STATS_G.DP] || 0}` : ''}</span>${pourquoi(g)}`}</button>`;
+    return `<button type="button" class="${on ? 'rn-on' : ''}" aria-pressed="${on}" data-a="filet" data-v="${i === 1 ? 'aux' : 'partant'}"${bl ? ' disabled' : ''}><small>${on ? 'Part ce soir' : i === 1 ? 'Auxiliaire' : 'Partant'}</small><b>${esc(court(g))}</b>${bl ? '<span>blessé</span>' : `<span>${arretsChezToi(S, g)}${x[STATS_G.D] ? ` · <span>${x[STATS_G.V] || 0}-${x[STATS_G.P] || 0}-${x[STATS_G.DP] || 0}</span>` : ''}</span>${pourquoi(g)}`}</button>`;
   };
   return `<section class="rn-filet"><div class="rn-k">Devant le filet</div><div>${filet.map(gardien).join('')}</div></section>`;
 }
@@ -1032,7 +1032,7 @@ export function scenePortes(S, V) {
   return `${hud(S)}${comptoir('portes',
     `${verdict(S, a && a.sorte === 'rival' ? 'Des vestiaires du haut de l\'échelle.' : `Des vestiaires à la hauteur ${esc(avecArticle('de', surnom(a ? a.t : '')))}.`)}${ligneDeMission(S) || chapeau('Trois joueurs, un par vestiaire', 'Tu en signes un, ou aucun', 'rn-centre')}<div class="rn-etal">${offres.map(tuile).join('')}</div>${panneauDuSiecle(S)}`,
     `${leChoisi(S, choisi, 'Aucun des trois ne tient dans ton espace.')}${inviteDe(['portes'], V.carnet || []) ? inviteHtml(S, 'portes') : `${panneauDuPlafond(S)}${panneauDuBanc(S)}`}`)}
-  ${bas(bt('Passer', 'passer', { petit: `+${RUN.PASSER} jetons` }), bt('Relancer', 'relancer', { petit: relance === 0 ? `Gratuite · il t'en reste ${R.relances}` : relance == null ? 'Plus ce soir' : relance > R.jetons ? `Il te manque ${relance - R.jetons}` : `${relance} jetons`, off: relance == null || relance > R.jetons }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
+  ${bas(bt('Passer', 'passer', { petit: `+${RUN.PASSER} jetons` }), bt('Relancer', 'relancer', { petit: relance === 0 ? `Gratuite · reste ${R.relances}` : relance == null ? 'Plus ce soir' : relance > R.jetons ? `Il te manque ${relance - R.jetons}` : `${relance} jetons`, off: relance == null || relance > R.jetons }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
 }
 /* L'échange du siècle (V35), quand ta carte de run le permet ce soir : qui sort pour qui, la caisse, d'un toucher. */
 function panneauDuSiecle(S) {
