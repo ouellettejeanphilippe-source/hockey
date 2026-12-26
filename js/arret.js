@@ -82,11 +82,12 @@ export function cartonDeFin(A, M, serie = null) {
 }
 /* Une chance de but, dite comme on la sent : « 1 sur 6 » (la revue jouée, 21 déc. 2026 ; sans « environ », pour tenir sur deux lignes au dos, `check_dos`). */
 export const surN = p => (p >= 0.45 ? '1 sur 2' : p < 0.02 ? 'presque jamais' : `1 sur ${Math.round(1 / p)}`);
+/* La ligne d'effet : les chiffres de l'option ; sans chiffre (« Pousser », « Le polissage »), ses mots courts (`bref`). Jamais rien. */
 function ligneDEffet(o) {
   const e = (o.effets || []).filter(x => Math.round(Math.abs(x.k - 1) * 100) > 0);
   // Sans chance de but lue ni danger, la part se dit seule (« une chance » ne disait rien, et ne tenait pas au dos à 128 px).
   const l = o.part ? [`part ${pct(o.part)}`, ...(o.but ? [`but ${surN(o.but)}`] : o.danger >= 2 ? ['très dangereuse'] : o.danger >= 1.5 ? ['dangereuse'] : [])]
-    : e.length ? e.map((x, i) => tirs(x, i > 0)) : o.bulle ? [o.sauve ? `Le 1er but, sorti ${fois(o.sauve)}` : 'Le 1er but, sorti'] : o.annule ? [`Annulé ${fois(o.annule)}`] : o.jambes ? [`+${o.jambes} de jambes`] : o.mineure ? ['Une mineure à eux'] : o.gagnee ? [`Gagnée : ${tirs(o.gagnee).toLowerCase()}`] : [];
+    : e.length ? e.map((x, i) => tirs(x, i > 0)) : o.bulle ? [o.sauve ? `Le 1er but, sorti ${fois(o.sauve)}` : 'Le 1er but, sorti'] : o.annule ? [`Annulé ${fois(o.annule)}`] : o.jambes ? [`+${o.jambes} de jambes`] : o.mineure ? ['Une mineure à eux'] : o.gagnee ? [`Gagnée : ${tirs(o.gagnee).toLowerCase()}`] : o.bref ? [o.bref] : [];
   if (o.mesure) l.push(`vu ${pct(o.mesure)}`);
   return l.join(' · ');
 }

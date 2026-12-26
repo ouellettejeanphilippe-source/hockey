@@ -38,7 +38,8 @@ export function faceDeJeu(c) {
  */
 export function dosLisible(d) {
   const rang = (mot, v, cls = '') => (v ? `<span class="cjd-r${cls}"><i>${mot}</i><b>${esc(v)}</b></span>` : '');
-  const tab = rang('Vise', d.vise) + rang('Coûte', d.coute, ' cout') + rang('Durée', d.duree);
+  const rend = !!d.coute && d.coute[0] === '+';   // une carte qui redonne des jambes ne « coûte » pas « +24 de jambes »
+  const tab = rang('Vise', d.vise) + rang(rend ? 'Rend' : 'Coûte', rend ? d.coute.slice(1) : d.coute, ' cout') + rang('Durée', d.duree);
   return `<span class="cj-dos fam-${d.fam}${d.morte ? ' morte' : ''}"><span class="cjd-tete"><span class="cjd-no" aria-hidden="true">${d.prix}</span><span class="cjd-nom">${esc(d.nom)}</span></span>`
     + `${d.fx ? `<span class="cjd-fx">${esc(d.fx)}</span>` : ''}${tab ? `<span class="cjd-tab">${tab}</span>` : ''}${d.boite ? `<span class="cjd-boite${d.boite.ton ? ` ${d.boite.ton}` : ''}"><span class="cjd-long">${esc(d.boite.texte)}</span>${d.boite.court ? `<span class="cjd-court">${esc(d.boite.court)}</span>` : ''}</span>` : ''}`
     + `${d.jouer ? `<span class="cjd-pied cjd-jouer">${esc(typeof d.jouer === 'string' ? d.jouer : 'Touche : jouer')}</span>` : `<span class="cjd-pied"><span>${esc(d.usage)}</span><span aria-hidden="true">${'◆'.repeat(d.niveau || 0)}</span></span>`}</span>`;
