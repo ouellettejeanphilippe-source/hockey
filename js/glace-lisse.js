@@ -304,7 +304,7 @@ export async function ouvrirLeDessin(pleineCharge) {
 // s'arrêtait à la moitié et un match jetait des images pour les refaire (1 238 en une minute). Tout préparer en demande 100.
 // Le 24 déc. 2026, les gardiens, l'arbitre et le maniement en ajoutent 30 : 135 Mo préparés au plus (`PREPARE`), 150 en tout, les têtes à part.
 const MEMOIRE = 150e6, PREPARE = 0.9, SIENS = 60e6;   // `SIENS` : les octets des têtes et des numéros
-const DAVANCE = [/^g(Garde|Pas|Papillon|Mitaine|Bouclier|Releve|Glisse|Poteau)/, /^a(File|Debout)/, /^foulee/, /^porte/, /^manie/, /^glisse/, /^repos/, /^passe/, /^recoit/, /^virage/, /^frein/, /^depart/, /^mi/];   // ce qui se prépare d'avance, le plus vu d'abord
+const DAVANCE = [/^g(Garde|Pas|Papillon|Mitaine|Bouclier|Releve|Glisse|Poteau)/, /^a(File|Debout)/, /^foulee/, /^depart/, /^mi/, /^virage/, /^frein/, /^glisse/, /^repos/, /^porte/, /^manie/, /^passe/, /^recoit/];   // ce qui se prépare d'avance, le plus vu d'abord : tout n'entre pas dans `MEMOIRE`
 function peintreLisse(images, pleineCharge) {
   let palettes = {}, clubs = {}, teintes = new Map(), pese = 0, taille = 0, file = [], attente = 0, siens = new Map(), peseSiens = 0, prets = {};
   const suites = ['foulee', 'depart', 'repos', 'glisse', 'mi', 'virage', 'frein'].flatMap(g => [...images.keys()].filter(k => k.startsWith(g) && /\D0-/.test(k)));   // le premier temps : `sien` peint les autres avec
@@ -350,8 +350,7 @@ function peintreLisse(images, pleineCharge) {
     }
     const d = new ImageData(w, h), D = d.data;
     for (let o = 0; o < q; o += 4) { const a = A[o + 3]; if (a > 0.002) { D[o] = A[o] / a; D[o + 1] = A[o + 1] / a; D[o + 2] = A[o + 2] / a; D[o + 3] = a * 255; } }
-    const c = toile(w, h); c.getContext('2d').putImageData(d, 0, 0);
-    return { c, x: im.x + x0 - 1, y: im.y + y0 - 1, w: w * CASE / taille, h: h * CASE / taille };
+    return { d, L: w, H: h, x: im.x + x0 - 1, y: im.y + y0 - 1, w: w * CASE / taille, h: h * CASE / taille };
   }
   /*
    * CE QUI EST À LUI dans une image : son numéro et sa tête, posés sur le corps du club, qui n'en a pas ; [ce qu'on voit, ce qui passe devant le
@@ -370,7 +369,7 @@ function peintreLisse(images, pleineCharge) {
     t = [];
     for (let i = 0, im; (im = images.get(`${geste}${i}-${vue}`)); i++) {
       const d = peindre(im); if (!d) { t.push([null, null]); continue; }
-      const poser = D => { const e = { D, w: d.L, h: d.H, x: im.x + d.x, y: im.y + d.y, sy: H, c: null }; cases.push(e); H += d.H + 1; L = Math.max(L, d.L); return e; }, tout = poser(d.D);   // un point vide entre deux : le lissage n'y mord pas
+      const poser = D => { const e = { D, w: d.L, h: d.H, L: d.L, H: d.H, x: im.x + d.x, y: im.y + d.y, sy: H, c: null }; cases.push(e); H += d.H + 1; L = Math.max(L, d.L); return e; }, tout = poser(d.D);   // un point vide entre deux : le lissage n'y mord pas
       t.push([tout, !d.devant ? null : im.derriere ? poser(d.D.map((c, o) => (d.devant[o] ? c : 0))) : tout]);   // rien de lui n'est derrière le bâton : la même, reposée par-dessus
     }
     if (H) { const c = toile(L, H), d = new ImageData(L, H), D = new Uint32Array(d.data.buffer); for (const e of cases) { for (let y = 0; y < e.h; y++) D.set(e.D.subarray(y * e.w, (y + 1) * e.w), (e.sy + y) * L); e.c = c; e.D = null; } c.getContext('2d').putImageData(d, 0, 0); }
@@ -387,13 +386,15 @@ function peintreLisse(images, pleineCharge) {
     return { D, L, H, x: x0, y: y0, devant };
   }
   /* Une image teinte, son point `de` posé à l'origine ; `f` : px CSS par point de planche. */
-  const poserImage = (cx, q, de, f) => (q.sy === undefined ? cx.drawImage(q.c, (q.x - de[0]) * f, (q.y - de[1]) * f, q.w * f, q.h * f) : cx.drawImage(q.c, 0, q.sy, q.w, q.h, (q.x - de[0]) * f, (q.y - de[1]) * f, q.w * f, q.h * f));
+  const poserImage = (cx, q, de, f) => cx.drawImage(q.c, 0, q.sy, q.L, q.H, (q.x - de[0]) * f, (q.y - de[1]) * f, q.w * f, q.h * f);
   function teinte(eq, nom) {
     const cle = eq + nom; let t = teintes.get(cle);
     if (!t) {
-      const im = images.get(nom), poids = c => (c ? c.c.width * c.c.height * 4 : 0);
-      t = { corps: couche(im, palettes[eq], taille, false), devant: im.gants && couche(im, palettes[eq], taille, true) };
-      pese += t.poids = poids(t.corps) + poids(t.devant);
+      const im = images.get(nom), corps = couche(im, palettes[eq], taille, false), devant = im.gants && couche(im, palettes[eq], taille, true), deux = [corps, devant].filter(Boolean);
+      // les gants sous le corps, dans la même toile : c'est la toile neuve qui coûte en plein jeu (un point vide entre les deux, le lissage n'y mord pas)
+      const L = Math.max(1, ...deux.map(q => q.L)), H = deux.reduce((h, q) => h + q.H + 1, 0) || 1, c = toile(L, H), g = c.getContext('2d'); let sy = 0;
+      for (const q of deux) { g.putImageData(q.d, 0, sy); Object.assign(q, { c, sy, d: null }); sy += q.H + 1; }
+      pese += (t = { corps, devant, poids: L * H * 4 }).poids;
       for (const [vieux, x] of teintes) { if (pese <= MEMOIRE) break; pese -= x.poids; teintes.delete(vieux); }   // la plus vieille montrée part la première
     } else teintes.delete(cle);
     teintes.set(cle, t);
