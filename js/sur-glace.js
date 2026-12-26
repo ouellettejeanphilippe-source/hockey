@@ -51,10 +51,9 @@ import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprit
 import { cellules, lignes } from './formation.js';
 import { nouvelleGraine, copieDeJoueur, badgesDe } from './sim.js';
 import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
-import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue } from './sons-glace.js';
 import { chargerLaBanque } from './sons-banque.js';
-import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration } from './util.js';
+import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration, nomCourt } from './util.js';
 import { VERSION } from './version.js';
 import { alluresDuClub } from './glace-allures.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';

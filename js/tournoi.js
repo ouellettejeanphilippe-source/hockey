@@ -22,7 +22,7 @@
 
 import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR, TOURS_PAR_PERIODE, toursDuFormat, FIL_ABSENCE, HABILETES, alignementSans, habileteGagnee, habileteDe, statsDeTable } from './table.js';
 import { getPlayerKey, SLOTS } from './sim.js';
-import { avecArticle, deNom } from './util.js';
+import { avecArticle, deNom, cap, phraseDeClubs } from './util.js';
 import { ouvrirTable } from './plateau.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 
@@ -708,7 +708,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     if (T.champion != null) {
       const gagne = T.champion === MOI;
       carte.innerHTML = `<div class="hub-carte-fin ${gagne ? 'gagne' : ''}">
-        <div class="hub-gros">${gagne ? 'Le tournoi est à toi.' : `${esc(nomDe(T.champion))} remporte le tournoi.`}</div>
+        <div class="hub-gros">${gagne ? 'Le tournoi est à toi.' : esc(cap(phraseDeClubs('{le V} {V:remporte|remportent} le tournoi.', { V: nomDe(T.champion) })))}</div>
       </div>`;
       return;
     }

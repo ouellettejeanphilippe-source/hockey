@@ -13,7 +13,7 @@
 import { SLOTS, getPlayerKey, creerSeries, jouerMatchSeries, jouerSeriesVues, tirsTotal, periodeDe, compterFeuilles, SITUATIONS } from './sim.js';
 import { causesDuMatch, causeDuBut, causesDeSaison } from './causes.js';
 import { glaceDuMatchHtml } from './glace.js';
-import { recitDeBut, recitDeSerie, tempsRestant, NOM_PERIODE, conseilDuBilan, ceQuiADecide, filsDeSaison, FIL_MARQUANT, nomCourt, motDeBlessure } from './recit.js';
+import { recitDeBut, recitDeSerie, tempsRestant, NOM_PERIODE, conseilDuBilan, ceQuiADecide, filsDeSaison, FIL_MARQUANT, motDeBlessure } from './recit.js';
 import { apresMatch } from './apres-match.js';
 import { panelDe } from './panel-tv.js';
 import { deck, liste, cartesDeSaison, cartesDeMatch, brancherEntractes } from './entracte.js';
@@ -29,7 +29,7 @@ import { jouerSon } from './sons.js';
 // La fiche RECONSTITUÉE d'un club : la même méthode que l'écran des équipes
 // et que `check_ratings.mjs`. Une seule définition, un seul propriétaire.
 import { ficheDeClub, tauxDeClub } from './equipes.js';
-import { cap, ord, ordF, pct3, pmMatch, signe, mouvementReduit, pythagore, varsEquipe, estD, pluriel } from './util.js';
+import { cap, ord, ordF, pct3, pmMatch, signe, mouvementReduit, pythagore, varsEquipe, estD, pluriel, nomCourt, phraseDeClubs } from './util.js';
 
 /* Ce que le contrôleur branche au démarrage (voir `brancherBilan`). */
 let $, G, TEAMFULL, capMax, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele, money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain, saveLeaderboard, majLeaderboard, lireSeriesHistorique, lireHistorique, saveGame, montrerPage, statsSim, toast, getShard;
@@ -1438,7 +1438,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
         const autre = b.cote === 'A' ? B : A;
         const lienAutre = p => nomLie(p, autre, `<strong>${formatName(p.n)}</strong>`);
         const texte = b.type === 'coup' ? `${lien(b.joueur)} écrase ${lienAutre(b.cible)}`
-          : b.type === 'bagarre' ? `Bagarre ${nomLie(b.joueur, A, `<strong>${formatName(b.joueur.n)}</strong>`)} — ${nomLie(b.cible, B, `<strong>${formatName(b.cible.n)}</strong>`)}${b.gagnant ? ` · ${esc(teamShort(b.gagnant === 'A' ? A : B))} l'emporte` : ' · match nul'} · ${b.minutes} min chacun`
+          : b.type === 'bagarre' ? `Bagarre ${nomLie(b.joueur, A, `<strong>${formatName(b.joueur.n)}</strong>`)} — ${nomLie(b.cible, B, `<strong>${formatName(b.cible.n)}</strong>`)}${b.gagnant ? ` · ${esc(phraseDeClubs("{le V} l'{V:emporte|emportent}", { V: teamShort(b.gagnant === 'A' ? A : B) }))}` : ' · match nul'} · ${b.minutes} min chacun`
           : `Mêlée ${nomLie(b.joueur, A, `<strong>${formatName(b.joueur.n)}</strong>`)} — ${nomLie(b.cible, B, `<strong>${formatName(b.cible.n)}</strong>`)} · ${b.minutes} min chacun`;
         return `<div class="som-but som-pun som-extra som-${b.type}${b.type === 'bagarre' && b.gagnant ? ` som-gagne-${b.gagnant.toLowerCase()}` : ''}">
           <span class="som-tps">${tempsRestant(b.instant, f.otLongue)}</span>

@@ -38,8 +38,7 @@ import { PACKS_TOUS } from './packs.js';
 import { ouvertureHtml, ouvertureFinie, carteDeLaPochette } from './ouverture.js';
 import { TEAMFULL, headshotHtml, ico } from './game.js';
 import { sommaireHtml } from './bilan.js';
-import { nomCourt } from './recit.js';
-import { avecArticle, deNom, estElide, esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel } from './util.js';
+import { avecArticle, deNom, estElide, esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel, nomCourt } from './util.js';
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
@@ -927,7 +926,7 @@ function pageCeSoir(S, V) {
   // La porte de « Les deux clubs » : un soir de duel, leur jeu ce soir et ce qu'il te coûte ; sinon la première clé de l'analyste.
   const cout = duel ? coutDuJeu(V, 1) : '', dit = duel ? leurJeuDit(V) : '';
   const porte = duel ? `<button type="button" class="rn-porte" data-a="vue" data-v="duel"><small>Leur jeu ce soir · le duel</small><span>${dit ? `${dit}${cout ? ` : ${cout}` : ''}` : 'Ils ne montrent rien avant le match.'}</span><i>›</i></button>`
-    : `<button type="button" class="rn-porte" data-a="vue" data-v="surveiller"><small>L'analyste${T.cles.length > 1 ? ` · 1 de ${T.cles.length}` : ''}</small><span>${T.cles.length ? `« ${esc(CLES_DITES[T.cles[0].sorte](T.cles[0], jeu.cle))} »` : 'Il n\'a rien à comparer avant un premier match.'}</span><i>›</i></button>`;
+    : `<button type="button" class="rn-porte" data-a="vue" data-v="surveiller"><small>L'analyste${T.cles.length > 1 ? ` · 1 de ${T.cles.length}` : ''}</small><span>${T.cles.length ? `«\u00a0${esc(CLES_DITES[T.cles[0].sorte](T.cles[0], jeu.cle))}\u00a0»` : 'Il n\'a rien à comparer avant un premier match.'}</span><i>›</i></button>`;
   return `${milieu(`${decide}${porte}${inv ? inviteHtml(S, inv) : serie ? '' : tonBancEnJetons(S)}`, 'rn-lecture rn-accueil', 'soir')}${pied}`;
 }
 /* Le match de série : la même page que Ce soir, en duel, sans onglets ; « Le tableau » ramène à celui des séries. */

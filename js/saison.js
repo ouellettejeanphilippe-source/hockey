@@ -20,7 +20,7 @@ import { diffuserMatch, pastilles } from './direct.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 import { animerComptes } from './mouvement.js';
 import { brancherEntractes } from './entracte.js';
-import { cap, nom, pct3, varsEquipe, pageDuClub } from './util.js';
+import { cap, nom, pct3, varsEquipe, pageDuClub, phraseDeClubs } from './util.js';
 
 /* La saison d'un club lue sur les feuilles jouées : ce que les séries n'ont plus en fiche, et les forces du bilan. */
 
@@ -427,13 +427,11 @@ function cacherBoutonFlottant() {
    Les séries, match par match, ronde par ronde
    ===================================================================== */
 
-/** `DAL mène 2-1`, `Égalité 1-1`, `DAL remporte la série 4-2`. */
+/** `les Stars mènent 2-1`, `Égalité 1-1`, `les Stars remportent la série 4-2`. */
 function etatDeSerie(ctx, s, wA, wB) {
   const nA = ctx.teamShort(s.A), nB = ctx.teamShort(s.B);
-  if (wA >= 4) return `${nA} remporte la série ${wA}-${wB}`;
-  if (wB >= 4) return `${nB} remporte la série ${wB}-${wA}`;
   if (wA === wB) return `Égalité ${wA}-${wB}`;
-  return wA > wB ? `${nA} mène ${wA}-${wB}` : `${nB} mène ${wB}-${wA}`;
+  return phraseDeClubs(`{le V} ${Math.max(wA, wB) >= 4 ? '{V:remporte|remportent} la série' : '{V:mène|mènent}'} ${Math.max(wA, wB)}-${Math.min(wA, wB)}`, { V: wA > wB ? nA : nB });
 }
 
 /**

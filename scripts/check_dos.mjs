@@ -67,6 +67,7 @@ const adjVus = [...vivants.keys()].filter(nm => NOMS_ADJ.has(nm));
 informer('les adjoints offerts', `${adjVus.length} sur ${NOMS_ADJ.size} : ${adjVus.join(', ')}`);
 const sansLigne = [...vivants.entries()].filter(([, b]) => !b.includes('class="cjd-fx"')).map(([nm]) => nm);
 informer('jouables sans ligne d\'effet chiffrée (leur option ne porte aucun chiffre)', `${sansLigne.length} : ${sansLigne.join(', ')}`);
+exiger('« Le policier » dit ce que rapporte une bagarre gagnée (il ne montrait que Vise, Coûte et Durée)', !sansLigne.includes('Le policier') && (!vivants.has('Le policier') || /Gagnée : leurs tirs −\d+/.test(vivants.get('Le policier'))), vivants.has('Le policier') ? 'sa ligne d\'effet est là' : 'pas offerte ici');
 const mortsSans = [...morts.entries()].filter(([nm, b]) => !vivants.has(nm) && !b.includes('class="cjd-fx"') && noms.get(nm)?.sorte !== 'maudite').map(([nm]) => nm);
 informer('jamais jouables ici, et sans ligne d\'effet', `${mortsSans.length} : ${mortsSans.join(', ')}`);
 

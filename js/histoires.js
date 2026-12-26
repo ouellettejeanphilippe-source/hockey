@@ -24,9 +24,8 @@
  * `sceneDe(cle, faits)` → { de, mot, fait }.
  */
 import { EXPEDITEURS } from './vie-gm.js';
-import { nomCourt } from './recit.js';
 import { vraieMot } from './faits.js';
-import { deNom, hache, pct3, SEMAINE } from './util.js';
+import { deNom, hache, pct3, SEMAINE, nomCourt } from './util.js';
 /* Une histoire qui donne une pièce de banc ne sort que si la run en a donné moins de deux. */
 const PIECES_DES_HISTOIRES = 2;
 const pieceDeFourche = f => (f.fourches || 0) < PIECES_DES_HISTOIRES;

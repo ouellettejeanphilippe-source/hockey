@@ -6,13 +6,12 @@
 
 import { TRAITS, getTraits } from './traits.js';
 import { MT } from './charge-table.js';
-import { esc, estD as isD, glyphe, money } from './util.js';
+import { esc, estD as isD, glyphe, money, nomCourt } from './util.js';
 import { badgesDe, SLOTS, CASES_DE_BASE, fits, getUnitSynergy, identiteUnite, origineUnite, getPositionPenalty, ADAPT_MATCHS, partDesDeparts, lienDePaire, accordsDeLigne, PALIERS, AGRESSIVITES, agressiviteDeLigne } from './sim.js';
 import { alignementAuMieux, penaliteAffichee } from './impact.js';
 import { glisserDeposer } from './deposer.js';
 import { motDuBadge } from './gerant.js';
 import { couleurVive, fondEquipe, getTeamBand, getTeamLogoHtml } from './logos.js';
-import { nomCourt } from './recit.js';
 import { $, G, MODE, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, capLeft, capUsed, chiffreCle, displayStats, estRenfort, formatName, headshotHtml, positionClass, positionLabel, render, roleTag, saveGame, saveOpts, setOption, setView, slotsLeft, toast, totalCases, zoneEcart, zoneTag } from './game.js';
 import { ajusterCartes, lesCotes, pastilleNiveau, rareteJoueur, slotShort } from './repechage.js';
 import { ouvrirFiche, porteeRevele, showPlayerModal } from './fiche.js';
@@ -387,8 +386,7 @@ function puceOrigine(o, group) {
  */
 function liensEntre(a, b) {
   const L = lienDePaire(a, b), out = [];
-  const court = p => String(p.n || '').trim().split(' ').pop();
-  const qui = `${court(a)} et ${court(b)}`;
+  const qui = `${nomCourt(a.n)} et ${nomCourt(b.n)}`;
   if (L.coequipiers) out.push(['👬', `${qui} : coéquipiers pour vrai (${a.t} ${a.s}). La carte 👬 Les vrais coéquipiers les paie.`]);
   else if (L.famille) out.push(['🎽', `${qui} : la même franchise. La carte 🎽 La même famille les compte.`]);
   return out;

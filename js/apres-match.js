@@ -30,7 +30,7 @@
  */
 
 import { tempsRestant, NOM_PERIODE } from './recit.js';
-import { cap, deNom, elider, pct3, pluriel as pl, graineDeTexte as graine } from './util.js';
+import { auPluriel, cap, deNom, elider, phraseDeClubs, pct3, pluriel as pl, graineDeTexte as graine } from './util.js';
 import { nomDe } from './causes.js';
 
 const MAX_LIGNES = 25;
@@ -40,23 +40,23 @@ const CHANCE = { blessure: 0.8, punition: 0.14, coup: 0.12, bagarre: 0.45, melee
 
 /* ---------- les banques de phrases du récit (assemblées, jamais des chiffres écrits) ---------- */
 
-const ENTREE_NORMALE = ['{W} bat {L} {s}.', '{W} prend la mesure de {L}, {s}.', "{L} s'incline {s} devant {W}.", '{W} vient à bout de {L}, {s}.'];
-const ENTREE_NETTE = ['{W} écrase {L} {s}.', '{W} bat {L} {s} dans un match à sens unique.', '{W} donne une leçon à {L}, {s}.'];
-const ENTREE_BLANCHI = ['{W} blanchit {L} {s}.', '{L} ne trouve jamais le fond du filet : {W} gagne {s}.', 'Rien ne passe : {W} blanchit {L} {s}.'];
-const ENTREE_PROLONGATION = ['{W} bat {L} {s} en prolongation.', '{W} arrache la victoire en prolongation, {s} contre {L}.', 'Il a fallu du temps supplémentaire : {W} bat {L} {s}.'];
+const ENTREE_NORMALE = ['{le W} {W:bat|battent} {le L} {s}.', '{le W} {W:prend|prennent} la mesure {de L}, {s}.', "{le L} s'{L:incline|inclinent} {s} devant {le W}.", '{le W} {W:vient|viennent} à bout {de L}, {s}.'];
+const ENTREE_NETTE = ['{le W} {W:écrase|écrasent} {le L} {s}.', '{le W} {W:bat|battent} {le L} {s} dans un match à sens unique.', '{le W} {W:donne|donnent} une leçon {à L}, {s}.'];
+const ENTREE_BLANCHI = ['{le W} {W:blanchit|blanchissent} {le L} {s}.', '{le L} ne {L:trouve|trouvent} jamais le fond du filet : {le W} {W:gagne|gagnent} {s}.', 'Rien ne passe : {le W} {W:blanchit|blanchissent} {le L} {s}.'];
+const ENTREE_PROLONGATION = ['{le W} {W:bat|battent} {le L} {s} en prolongation.', '{le W} {W:arrache|arrachent} la victoire en prolongation, {s} contre {le L}.', 'Il a fallu du temps supplémentaire : {le W} {W:bat|battent} {le L} {s}.'];
 
-const TIRS_DOMINE = ['{X} a dominé aux tirs, {a}-{b}.', '{X} a eu le dessus aux tirs, {a}-{b}.', "{X} a lancé {a} fois, contre {b} pour l'adversaire."];
-const TIRS_DOMINE_PERDU = ['{X} a pourtant eu plus de tirs, {a}-{b}.', '{X} a lancé davantage, {a}-{b}, sans que ça paie au tableau.', 'Aux tirs, {X} menait {a}-{b} ; le tableau ne retient que les buts.'];
+const TIRS_DOMINE = ['{le X} {X:a|ont} dominé aux tirs, {a}-{b}.', '{le X} {X:a|ont} eu le dessus aux tirs, {a}-{b}.', "{le X} {X:a|ont} lancé {a} fois, contre {b} pour l'adversaire."];
+const TIRS_DOMINE_PERDU = ['{le X} {X:a|ont} pourtant eu plus de tirs, {a}-{b}.', '{le X} {X:a|ont} lancé davantage, {a}-{b}, sans que ça paie au tableau.', 'Aux tirs, {le X} {X:menait|menaient} {a}-{b} ; le tableau ne retient que les buts.'];
 const TIRS_EGAUX = ['Les deux clubs ont tiré {a} fois chacun.', 'Tirs égaux : {a} de chaque côté.'];
 
-const REMONTEE = ["{W} a effacé un retard de {n} buts pour l'emporter.", "{W} tirait de l'arrière par {n} buts avant de renverser la vapeur.", '{L} a pourtant mené par {n} buts.'];
+const REMONTEE = ["{le W} {W:a|ont} effacé un retard de {n} buts pour l'emporter.", "{le W} {W:tirait|tiraient} de l'arrière par {n} buts avant de renverser la vapeur.", '{le L} {L:a|ont} pourtant mené par {n} buts.'];
 
-const VERBES_OUVRE = ['ouvre la marque pour {T}', 'brise la glace pour {T}', 'donne les devants à {T}'];
-const VERBES_AVANCE = ["donne l'avance à {T}, {s}", "brise l'égalité pour {T}, {s}", 'place {T} en tête, {s}'];
-const VERBES_EGALISE = ['égalise pour {T}, {s}', 'remet les deux clubs à égalité, {s}', 'ramène {T} à égalité, {s}'];
-const VERBES_REDUIT = ["réduit l'écart à {s}", 'réplique pour {T}, {s}', 'ramène {T} dans le match, {s}'];
-const VERBES_ALLONGE = ["porte l'avance de {T} à {s}", "creuse l'écart pour {T}, {s}", 'enfonce le clou pour {T}, {s}'];
-const VERBES_PROLONGATION = ['inscrit le but gagnant en prolongation pour {T}', 'met fin au match en prolongation pour {T}', 'tranche en prolongation et donne la victoire à {T}'];
+const VERBES_OUVRE = ['ouvre la marque {pour T}', 'brise la glace {pour T}', 'donne les devants {à T}'];
+const VERBES_AVANCE = ["donne l'avance {à T}, {s}", "brise l'égalité {pour T}, {s}", 'place {le T} en tête, {s}'];
+const VERBES_EGALISE = ['égalise {pour T}, {s}', 'remet les deux clubs à égalité, {s}', 'ramène {le T} à égalité, {s}'];
+const VERBES_REDUIT = ["réduit l'écart à {s}", 'réplique {pour T}, {s}', 'ramène {le T} dans le match, {s}'];
+const VERBES_ALLONGE = ["porte l'avance {de T} à {s}", "creuse l'écart {pour T}, {s}", 'enfonce le clou {pour T}, {s}'];
+const VERBES_PROLONGATION = ['inscrit le but gagnant en prolongation {pour T}', 'met fin au match en prolongation {pour T}', 'tranche en prolongation et donne la victoire {à T}'];
 const DOUBLE = ['Son deuxième but du match.', 'Il en est à deux ce soir.', "C'est son deuxième de la soirée."];
 const CHAPEAU = ['Il complète le tour du chapeau.', 'Troisième but du match pour lui : le tour du chapeau.'];
 const MARQUE_GAGNANT = ["C'est le but gagnant.", 'Ce sera le but gagnant.', 'Ce but-là décidera du match.'];
@@ -68,7 +68,7 @@ const SANS_AIDE = ['sans aide', 'en solo'];
 
 const GARDIEN_BLANCHI = ['{G} ({T}) ferme la porte : {n} arrêts, aucun but.', '{G} ({T}) signe un blanchissage de {n} arrêts.', 'Blanchissage pour {G} ({T}), qui a repoussé les {n} tirs.'];
 const GARDIEN_NORMAL = ['{G} ({T}) a repoussé {n} des {t} tirs ({pct}).', '{G} ({T}) : {n} arrêts sur {t} tirs, pour {pct}.', '{G} ({T}) a stoppé {n} des {t} tirs ({pct}).'];
-const GARDIEN_SOLIDE = ['Il a gardé son équipe dans le match.', 'Il a tenu {T} à flot.'];
+const GARDIEN_SOLIDE = ['Il a gardé son équipe dans le match.', 'Il a tenu {le T} à flot.'];
 const GARDIEN_DUR = ['Une longue soirée devant le filet.', 'Il a passé la soirée à aller chercher la rondelle au fond de son filet.'];
 
 const INFRACTIONS = ['accrochage', 'obstruction', 'bâton élevé', 'rudesse', 'croc-en-jambe', 'retenue', 'double échec', 'conduite antisportive', 'retard de jeu', 'mise en échec avec le coude'];
@@ -197,7 +197,7 @@ const BLESSE_SANS_CAUSE = ['{j} ({T}) a quitté le match, {quand}. Il manquera {
 /* ---------- les petits outils ---------- */
 const periodeDe = instant => (instant >= 60 ? 4 : Math.min(3, Math.floor(instant / 20) + 1));
 const ordinal = n => ['', 'premier', 'deuxième', 'troisième', 'quatrième', 'cinquième'][n] || `${n}e`;
-const rempl = (texte, vals) => texte.replace(/\{(\w+)\}/g, (_, k) => (vals[k] == null ? `{${k}}` : String(vals[k])));
+const rempl = (texte, vals) => phraseDeClubs(texte, vals).replace(/\{(\w+)\}/g, (_, k) => (vals[k] == null ? `{${k}}` : String(vals[k])));
 const somme = t => (t || []).reduce((x, y) => x + y, 0);
 const tirsPeriode = (f, c, per) => (f.tirs && f.tirs[c] ? f.tirs[c][per] || 0 : 0);
 
@@ -213,6 +213,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
   const gf = { A: f.gfA ?? buts.filter(b => b.cote === 'A').length, B: f.gfB ?? buts.filter(b => b.cote === 'B').length };
   const ot = f.ot === true || f.prolongation === true || buts.some(b => b.instant >= 60);
   const titre = `${nm[nous]} ${gf[nous]}, ${nm[eux]} ${gf[eux]}${ot ? ' (prolongation)' : ''}`;
+  const clubs = (texte, c) => phraseDeClubs(texte, { N: nm[c] });
   const vide = { titre, resume: [], lignes: [], sections: [] };
   if (gf.A === gf.B) return vide;
 
@@ -266,7 +267,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
   const lignes = [];
   const dit = new Set();
   // L'élision d'un nom propre (« de Angotti » → « d'Angotti ») et le point d'un « Jr. » en fin de phrase.
-  const liss = t => elider(t.replace(/\.\.(?!\.)/g, '.'));
+  const liss = t => cap(elider(t.replace(/\.\.(?!\.)/g, '.')));
   const ajouter = (section, brut, p = 0) => {
     const texte = brut && liss(brut);
     if (!texte || dit.has(texte)) return;
@@ -301,19 +302,20 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
       const n = w.A + w.B, wW = w[W], wL = w[L];
       let phrase;
       if (wW === 4) {
-        phrase = wL === 0 ? pige([`${nm[W]} balaie ${nm[L]} 4-0 et remporte la série.`, `Balayage : ${nm[W]} gagne la série 4-0 contre ${nm[L]}.`], 'serie')
-          : pige([`${nm[W]} remporte la série ${wW}-${wL} contre ${nm[L]}.`, `${nm[W]} élimine ${nm[L]}, ${wW}-${wL} dans la série.`], 'serie');
+        phrase = wL === 0 ? pige(['{le W} {W:balaie|balaient} {le L} 4-0 et {W:remporte|remportent} la série.', 'Balayage : {le W} {W:gagne|gagnent} la série 4-0 contre {le L}.'], 'serie')
+          : pige([`{le W} {W:remporte|remportent} la série ${wW}-${wL} contre {le L}.`, `{le W} {W:élimine|éliminent} {le L}, ${wW}-${wL} dans la série.`], 'serie');
       } else if (wW === wL) {
         phrase = wW === 3 ? `La série est égale ${wW}-${wL} : un septième match décidera de tout.` : `La série est égale ${wW}-${wL}.`;
       } else if (wW > wL) {
-        phrase = wW === 3 ? `${nm[W]} mène la série ${wW}-${wL} et n'est plus qu'à une victoire de l'emporter.` : `${nm[W]} mène la série ${wW}-${wL}.`;
+        phrase = wW === 3 ? `{le W} {W:mène|mènent} la série ${wW}-${wL}, à une victoire de l'emporter.` : `{le W} {W:mène|mènent} la série ${wW}-${wL}.`;
       } else {
-        phrase = wL === 3 ? `${nm[W]} évite l'élimination : ${nm[L]} mène la série ${wL}-${wW}.` : `${nm[W]} réduit l'écart : ${nm[L]} mène la série ${wL}-${wW}.`;
+        phrase = wL === 3 ? `{le W} {W:évite|évitent} l'élimination : {le L} {L:mène|mènent} la série ${wL}-${wW}.` : `{le W} {W:réduit|réduisent} l'écart : {le L} {L:mène|mènent} la série ${wL}-${wW}.`;
       }
+      phrase = cap(phraseDeClubs(phrase, { W: nm[W], L: nm[L] }));
       R.contexte = ajouter('Le match', `Match ${n} de la série. ${phrase}`, 1);
     }
     if (ctx.fiche && Number.isFinite(ctx.fiche.v) && Number.isFinite(ctx.fiche.d) && Number.isFinite(ctx.fiche.pr)) {
-      const fiche = ajouter('Le match', `Après ce match, ${nm[nous]} affiche une fiche de ${ctx.fiche.v}-${ctx.fiche.d}-${ctx.fiche.pr}.`, 2);
+      const fiche = ajouter('Le match', `Après ce match, ${clubs('{le N} {N:affiche|affichent}', nous)} une fiche de ${ctx.fiche.v}-${ctx.fiche.d}-${ctx.fiche.pr}.`, 2);
       if (!R.contexte) R.contexte = fiche;
     }
   }
@@ -358,7 +360,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
       const rang = x.nth > 1 ? `, ${x.nth}e but du match` : '';
       return `${tempsRestant(but.instant, f.otLongue)} ${nomDe(but.marqueur)} (${nm[x.T]}${sit}, ${aide}), pointage ${scoreDe(x)}${rang}${x.gagnant ? `, but gagnant${but.instant >= 60 ? ' en prolongation' : ''}` : ''}`;
     };
-    const etat = (A, B) => (A === B ? `Égalité ${A}-${B}` : `${nm[A > B ? 'A' : 'B']} mène ${Math.max(A, B)}-${Math.min(A, B)}`);
+    const etat = (A, B) => (A === B ? `Égalité ${A}-${B}` : `${cap(clubs('{le N} {N:mène|mènent}', A > B ? 'A' : 'B'))} ${Math.max(A, B)}-${Math.min(A, B)}`);
 
     for (const per of [1, 2, 3, 4]) {
       const section = NOM_PERIODE[per];
@@ -416,7 +418,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
       const [p, q] = equipes;
       const lie = pige([0, 1], 'an|forme');
       if (lie === 0) phrases.push(`${pige(['Avantage numérique', 'Jeu de puissance'], 'an')} : ${equipes.map(c => `${nm[c]} ${buteAN(c)} en ${occ(c)}`).join(', ')}.`);
-      else phrases.push(`${nm[p]} a converti ${buteAN(p)} de ses ${occ(p)} avantage${occ(p) > 1 ? 's' : ''} numérique${occ(p) > 1 ? 's' : ''}${q ? `, ${nm[q]} ${buteAN(q)} de ses ${occ(q)}` : ''}.`);
+      else phrases.push(`${clubs('{le N} {N:a|ont}', p)} converti ${buteAN(p)} de ${auPluriel(nm[p]) ? 'leurs' : 'ses'} ${occ(p)} avantage${occ(p) > 1 ? 's' : ''} numérique${occ(p) > 1 ? 's' : ''}${q ? `, ${clubs('{le N}', q)} ${buteAN(q)} sur ${occ(q)}` : ''}.`);
     }
     const inf = ['A', 'B'].filter(c => dn(c) > 0).map(c => `${nm[c]} ${dn(c)}`);
     if (inf.length) phrases.push(`Buts en infériorité numérique : ${inf.join(', ')}.`);
@@ -472,14 +474,14 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
       const reste = siennes.filter(p => p !== incident.punition).length - details.length;
       const minutes = new Set(siennes.map(p => p.minutes || 2));
       const genre = minutes.size === 1 ? ` de ${[...minutes][0]} minutes` : '';
-      const entete = `${nm[c]} a écopé de ${pl(siennes.length, 'punition')}${genre}`;
+      const entete = `${clubs('{le N} {N:a|ont}', c)} écopé ${siennes.length > 1 ? `de ${siennes.length} punitions` : "d'une punition"}${genre}`;
       ajouter('Discipline', details.length ? `${entete} : ${details.join(' ; ')}${reste > 0 ? ` et ${pl(reste, 'autre')}` : ''}.` : `${entete}.`, 5);
     }
     for (const e of bagarres) {
       if (e === incident.bagarre) continue;
       const quand = quandLong(e.instant, `bq|${e.instant}`);
       const duo = `${nomDe(e.joueur)} (${nm.A}) et ${nomDe(e.cible)} (${nm.B})`;
-      const issue = e.gagnant ? `${nm[e.gagnant]} l'emporte` : "aucun gagnant n'est désigné";
+      const issue = e.gagnant ? `${clubs('{le N}', e.gagnant)} ${auPluriel(nm[e.gagnant]) ? "l'emportent" : "l'emporte"}` : "aucun gagnant n'est désigné";
       const plate = ajouter('Discipline', `${cap(quand)}, bagarre entre ${duo} : ${issue}, ${e.minutes} minutes chacun.`, 5);
       if (!R.bagarre) R.bagarre = plate;
     }
@@ -514,7 +516,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
     if (incident.punition) {
       const p = incident.punition;
       const cause = rempl(choisir(INC_PUNITION, 'inc|punition'), { j: nomDe(p.joueur) });
-      R.punition = ajouter('Incidents', `${cap(quandLong(p.instant, 'inc|punition|q'))}, ${cause}. ${p.minutes || 2} minutes de punition pour ${nm[p.cote]}.`, 7);
+      R.punition = ajouter('Incidents', `${cap(quandLong(p.instant, 'inc|punition|q'))}, ${cause}. ${p.minutes || 2} minutes de punition ${clubs('{pour N}', p.cote)}.`, 7);
     }
     if (incident.bagarre) {
       const e = incident.bagarre;
@@ -582,13 +584,13 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
     const gW = W === 'A' ? f.gardienA : f.gardienB;
     const vals = { W: nm[W], L: nm[L], s, m, n: creux };
     let manchette;
-    if (ot && m) manchette = piger(['{m} fait gagner {W} en prolongation, {s} contre {L}', '{m} donne la victoire à {W}, {s} en prolongation contre {L}'], 'm|ot', vals);
-    else if (creux >= 2) manchette = piger(['{W} renverse la vapeur et bat {L} {s}', '{W} efface un retard de {n} buts et bat {L} {s}'], 'm|creux', vals);
-    else if (parPer && parPer.n >= 3) manchette = `${parPer.n} buts en ${NOM_PERIODE[parPer.per]} : ${nm[W]} bat ${nm[L]} ${s}`;
-    else if (gf[L] === 0 && gW && gW.n) manchette = piger(['{G} ferme la porte : {W} blanchit {L} {s}', '{G} ne cède rien, et {W} blanchit {L} {s}'], 'm|bl', { ...vals, G: nomDe(gW) });
-    else if (nVedette >= 2) manchette = `${nm[W]} bat ${nm[L]} ${s} grâce au ${nVedette === 2 ? 'doublé' : 'tour du chapeau'} ${deNom(nomDe(vedette))}`;
-    else if (!m) manchette = piger(['{W} bat {L} {s}', '{W} s\'impose {s} face à {L}'], 'm|sans', vals);
-    else manchette = piger(["{W} bat {L} {s}, et c'est {m} qui fait la différence", "{W} s'impose {s} face à {L} ; {m} signe le but gagnant"], 'm|n', vals);
+    if (ot && m) manchette = piger(['{m} fait gagner {le W} en prolongation, {s} contre {le L}', '{m} donne la victoire {à W}, {s} en prolongation contre {le L}'], 'm|ot', vals);
+    else if (creux >= 2) manchette = piger(['{le W} {W:renverse|renversent} la vapeur et {W:bat|battent} {le L} {s}', '{le W} {W:efface|effacent} un retard de {n} buts et {W:bat|battent} {le L} {s}'], 'm|creux', vals);
+    else if (parPer && parPer.n >= 3) manchette = rempl(`${parPer.n} buts en ${NOM_PERIODE[parPer.per]} : {le W} {W:bat|battent} {le L} {s}`, vals);
+    else if (gf[L] === 0 && gW && gW.n) manchette = piger(['{G} ferme la porte : {le W} {W:blanchit|blanchissent} {le L} {s}', '{G} ne cède rien, et {le W} {W:blanchit|blanchissent} {le L} {s}'], 'm|bl', { ...vals, G: nomDe(gW) });
+    else if (nVedette >= 2) manchette = `${rempl('{le W} {W:bat|battent} {le L} {s}', vals)} grâce au ${nVedette === 2 ? 'doublé' : 'tour du chapeau'} ${deNom(nomDe(vedette))}`;
+    else if (!m) manchette = piger(['{le W} {W:bat|battent} {le L} {s}', "{le W} s'{W:impose|imposent} {s} face {à L}"], 'm|sans', vals);
+    else manchette = piger(["{le W} {W:bat|battent} {le L} {s}, et c'est {m} qui fait la différence", "{le W} s'{W:impose|imposent} {s} face {à L} ; {m} signe le but gagnant"], 'm|n', vals);
     dire(`${manchette}.`);
     // Le tournant : ce qui a décidé le match, par importance.
     const tournant = [];
@@ -606,7 +608,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
     const plusPunis = ['A', 'B'].map(c => ({ c, n: penalites.filter(p => p.cote === c).length })).sort((x, y) => y.n - x.n)[0];
     if (blesse) dire(blesse.texte);
     else if (R.bagarre) dire(R.bagarre);
-    else if (plusPunis && plusPunis.n >= 5) dire(`${nm[plusPunis.c]} a écopé de ${plusPunis.n} punitions, contre ${penalites.length - plusPunis.n} pour ${nm[plusPunis.c === 'A' ? 'B' : 'A']}.`);
+    else if (plusPunis && plusPunis.n >= 5) dire(`${clubs('{le N} {N:a|ont}', plusPunis.c)} écopé de ${plusPunis.n} punitions, contre ${penalites.length - plusPunis.n} ${clubs('{pour N}', plusPunis.c === 'A' ? 'B' : 'A')}.`);
     else dire(R.punition || R.melee || R.coup);
     dire(R.contexte);
     return sortie;

@@ -23,8 +23,8 @@
  * {autre} l'autre, {s} le pointage, {n} un nombre, {r} le temps qui reste,
  * {j} le joueur puni, {inf} l'infraction, {per} la période.
  */
-import { GESTES, SOLO, SEQUENCE, FIN, profil, nomCourt } from './recit.js';
-import { generateur, avecArticle, estElide } from './util.js';
+import { GESTES, SOLO, SEQUENCE, FIN, profil } from './recit.js';
+import { generateur, avecArticle, estElide, nomCourt } from './util.js';
 
 /* ---------- les arrêts dangereux ---------- */
 export const CRI_ARRET = [

@@ -59,4 +59,36 @@ const malContractes = dits.filter(t => /\b(à|de) (le|les) /.test(t));
 exiger('2. « grâce à » et « à cause de » se contractent (« aux jambes », « au power forward »)', malContractes.length === 0 && dits.some(t => /grâce aux jambes de Getzlaf, au power forward/.test(t)), malContractes[0] || dits[0]);
 const badges = r.contre.find(x => /badges/.test(x.texte));
 exiger('2. « les badges qui étouffent le 3e trio ont laissé passer » : le verbe suit les badges, sans deux-points', !!badges && /^les badges qui étouffent le 3e trio ont laissé passer 1 but$/.test(badges.texte), badges && badges.texte);
+/* 4. Les noms et les clubs dans une phrase (26 déc. 2026, une première partie jouée comme un nouveau). */
+const { nomCourt, couperLeNom, phraseDeClubs } = await import('../js/util.js');
+const NOMS = [['Martin St. Louis', 'St. Louis'], ['James van Riemsdyk', 'van Riemsdyk'], ['Syl Apps Jr.', 'Apps'], ['John Paul Kelly', 'Kelly'], ['Wayne Gretzky', 'Gretzky'], ['Pierre-Luc Dubois', 'Dubois'], ['Guy', 'Guy'], ['', '']];
+const coupes = NOMS.filter(([n, dit]) => nomCourt(n) !== dit).map(([n]) => `${n} → ${nomCourt(n)}`);
+exiger('4. le nom de famille au complet : « St. Louis », jamais « Louis » ; « Apps », sans « Jr. »', coupes.length === 0, coupes.join(' ; ') || `${NOMS.length} noms`);
+exiger('4. sur la carte, « Syl » et « Apps Jr. »', couperLeNom('Syl Apps Jr.').join('|') === 'Syl|Apps Jr.' && couperLeNom('Guy').join('|') === '|Guy', couperLeNom('Syl Apps Jr.').join(' | '));
+const dite = (W, L) => phraseDeClubs("{le W} s'{W:impose|imposent} face {à L}", { W, L });
+const DITES = [[dite('Penguins', 'NHL Stars'), "les Penguins s'imposent face aux NHL Stars"], [dite('Avalanche 1995-96', 'Wild'), "l'Avalanche 1995-96 s'impose face au Wild"], [dite('le club', "l'adversaire"), "le club s'impose face à l'adversaire"]];
+const fausses = DITES.filter(([a, b]) => a !== b).map(([a]) => a);
+exiger('4. un club porte son article et le verbe suit son nombre', fausses.length === 0, fausses.join(' ; ') || DITES[0][0]);
+const nus = [];
+for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js') && !/^(sur-glace|glace-)/.test(x))) {
+  fs.readFileSync(path.join(JS, f), 'utf8').split('\n').forEach((l, i) => {
+    if (/\$\{(?:ctx\.)?(?:esc\()?(?:cap\()?(?:ctx\.)?(?:nm\[|nom[VPAB]\}|n[AB]\}|teamShort\(|court\()[^}]*\}(?:<\/b>)? (?:gagne|bat|mène|remporte|l'emporte|élimine|s'impose|a (?:dominé|écopé|converti))\b/.test(l)) nus.push(`${f}:${i + 1}`);
+  });
+}
+exiger('4. aucun « ${club} gagne » sans article (« Canadiens gagne »)', nus.length === 0, nus.join(' ; ') || 'aucun');
+/* Le récit d'après-match, rendu sur cent graines et quatre pointages : jamais un club nu devant son verbe, jamais une clé oubliée. */
+const { apresMatch } = await import('../js/apres-match.js');
+const but = (cote, instant, n) => ({ cote, instant, marqueur: { n }, passeurs: [], gardien: { n: 'Al Gardien' } });
+const FEUILLES = [
+  [but('A', 5, 'Syl Apps Jr.'), but('A', 12, 'Joe Un'), but('B', 33, 'Al Deux')], [but('B', 5, 'Al Deux'), but('B', 12, 'Al Deux'), but('A', 33, 'Joe Un'), but('A', 41, 'Joe Trois'), but('A', 52, 'Joe Un')],
+  [but('A', 21, 'Joe Un'), but('A', 25, 'Joe Un'), but('A', 33, 'Joe Un'), but('A', 41, 'Joe Trois')], [but('A', 21, 'Joe Un'), but('B', 25, 'Al Deux'), but('A', 63, 'Joe Un')],
+].map((buts, k) => ({ buts, punitions: [{ cote: 'A', instant: 14, joueur: { n: 'Joe Un' } }, { cote: 'B', instant: 44, joueur: { n: 'Al Deux' } }], physique: [{ type: 'bagarre', instant: 30, joueur: { n: 'Joe Un' }, cible: { n: 'Al Deux' }, gagnant: 'A', minutes: 5 }],
+  tirs: { A: [9, 9, 9 + k], B: [9, 11, 9] }, arrets: { A: 28, B: 24 }, gardienA: { n: 'Bo Gardien' }, gardienB: { n: 'Al Gardien' }, serie: ['3-1', '2-3', '4-0', '1-1'][k] }));
+const louches = new Set();
+let dits4 = 0;
+for (const f of FEUILLES) for (let g = 0; g < 25; g++) {
+  const x = apresMatch(f, { eq: 'Canadiens 1976-77', autre: 'NHL Stars', cote: 'A', fiche: { v: 3, d: 1, pr: 0 } }, `accord${g}`);
+  for (const t of [...x.resume, ...x.lignes]) { dits4++; if (/(?<!\b[Ll]es )(?:Canadiens 1976-77|NHL Stars) [a-z]+(?! arrêt)/.test(t.replace(/\b(des|aux) (Canadiens 1976-77|NHL Stars)/g, '')) || /[{}]|undefined|\.\.(?!\.)|\b(à|de) les\b/.test(t)) louches.add(t); }
+}
+exiger('4. le récit d\'après-match : aucun club nu devant un mot, aucune clé oubliée', louches.size === 0, [...louches].slice(0, 6).join(' ; ') || `${dits4} phrases`);
 verdict('Les accords');

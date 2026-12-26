@@ -18,7 +18,7 @@ import { entreDeux, lieuDe } from './geographie.js';
 import { origineDe, europeen } from './origines.js';
 import { SLOTS, PART_UNITE, createTeam, activeLineup, getPlayerKey, profilMatch, teamStrength, feuilleVierge, badgesDe, avecHasardIsole,
   energieDe, fits, BLESSURES, joueursDeLaSaison, PROFILS, COMBAT_MOTEUR as MOTEUR } from './sim.js';
-import { deNom, generateur, gauss, estD, hache, pluriel } from './util.js';
+import { deNom, generateur, gauss, estD, hache, nomCourt as nomDeFamille, pluriel } from './util.js';
 import { niveauDe, ETOILE, axes20, cote20 } from './niveaux.js';
 
 export const REGLE = {
@@ -216,7 +216,7 @@ export const usageDe = cle => CARTES[cle].usage;
 const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', energie: 'coin', power: 'ecran', physique: 'coin', checker: 'ombre', deuxsens: 'ombre', defensif: 'bloc', manieur: 'echappee', bagarreur: 'policier' };
 
 /* ---------- les petits outils ---------- */
-export const nomCourt = p => { const m = String((p && (p.n || p.name)) || '?').trim().split(/\s+/); return m.length > 1 ? m.slice(1).join(' ') : m[0]; };
+export const nomCourt = p => nomDeFamille((p && (p.n || p.name)) || '?');
 const jambes = p => Math.round(energieDe(p));
 /* Les jambes d'une unité : la moyenne de celles de ses joueurs, sur 100 ; une unité vide ne manque de rien. `jb` : toutes celles d'un groupe. */
 /*
@@ -1509,7 +1509,7 @@ function optionDeCarte(M, S, carte, genres, x) {
     }
     case 'echappee': lecture = tirVs(por); lu = { tireur: por, q: forte ? REGLE.Q_ECHAPPEE_FORTE : REGLE.Q_ECHAPPEE, pMax: REGLE.P_MAX_ECHAPPEE, seul: true }; fx = () => { partir(); pose('chance', { cq: { tireur: por, q: forte ? REGLE.Q_ECHAPPEE_FORTE : REGLE.Q_ECHAPPEE, pMax: REGLE.P_MAX_ECHAPPEE, cle: 'echappee', echappee: true, seul: true } }); }; break;
     case 'coin': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur avantage à craindre', moyenne(M.cours.profil[o].avantage.F[0].joueurs.map(p => axeDe(p, 'avantage')))]]; vise = viseUnite; fx = () => { partir(); pose('coin', {}); }; break;
-    case 'policier': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur plus dur', Math.max(...O.U.F.flat().map(p => axeDe(p, 'robustesse') ?? 0))]]; vise = viseClub; fx = () => { partir(); pose('policier', {}); }; break;
+    case 'policier': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur plus dur', Math.max(...O.U.F.flat().map(p => axeDe(p, 'robustesse') ?? 0))]]; vise = viseClub; dit = { gagnee: { k: REGLE.K_POLICIER, min: M.soir === 'rivalite' ? 5 : 3 } }; fx = () => { partir(); pose('policier', {}); }; break;
     case 'bloc': lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], ['leur attaque', attaqueDe(O.U.F[0])]];
       vise = viseUnite; dit = { effets: [{ qui: 'eux', k: REGLE.K_BLOC, min: m ? Math.max(1, m.entree.fin - t) : 3 }] };
       fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_BLOC, m ? Math.max(1, m.entree.fin - t) : 3, def.nom, sonUnite); perdreJambes(por, forte ? 2 : REGLE.JAMBES_BLOC); M.cours.dire(t, c, `${nomCourt(por)} se jette devant leurs lancers`, { carte: def.nom, acteurs: [por] }); if (!forte && !(M.paire && M.paire[o].includes('att'))) deDeBlessure(M, S, por, { bloc: true }, t, pb); }; break;

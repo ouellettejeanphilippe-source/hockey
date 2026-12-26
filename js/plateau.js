@@ -47,13 +47,9 @@ import { archetypeKey, ARCHETYPES } from './ratings.js';
 import { TRAITS } from './traits.js';
 import { jouerSon, sonsActifs } from './sons.js';
 import { ouvrirChoix } from './gerant.js';
-import { avecArticle, deNom, ordF as ordP } from './util.js';
+import { avecArticle, cap, deNom, nomCourt as nomDeFamille, ordF as ordP, phraseDeClubs } from './util.js';
 
-const nomCourt = p => {
-  const n = nomJoueur(p);
-  const bouts = n.split(' ');
-  return bouts.length > 1 ? bouts[bouts.length - 1] : n;
-};
+const nomCourt = p => nomDeFamille(nomJoueur(p));
 
 /* Deux couleurs « #rrggbb » : leur écart perçu (CIE76, dans Lab), et leur mélange. */
 const rvb = h => { const x = String(h).replace('#', ''); const y = x.length === 3 ? x.split('').map(c => c + c).join('') : x; return [0, 2, 4].map(i => parseInt(y.slice(i, i + 2), 16) || 0); };
@@ -1543,10 +1539,10 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       <div class="t-barrage-titre">Tirs de barrage</div>
       <div class="t-barrage-camps"><span></span><span>${logo(A.tag, 16, A)} ${esc(A.tag)}</span><span>${logo(B.tag, 16, B)} ${esc(B.tag)}</span></div>
       <ol class="t-barrage-tours">${rangs}</ol>
-      <div class="t-barrage-fin ${g === A ? 'bon' : 'mauvais'}" style="--k:${2 * fs.tours.length}">${esc(g.nom)} gagne ${Math.max(fs.A, fs.B)}-${Math.min(fs.A, fs.B)}</div>
+      <div class="t-barrage-fin ${g === A ? 'bon' : 'mauvais'}" style="--k:${2 * fs.tours.length}">${esc(cap(phraseDeClubs('{le V} {V:gagne|gagnent}', { V: g.nom })))} ${Math.max(fs.A, fs.B)}-${Math.min(fs.A, fs.B)}</div>
     </div>`;
   }
-  const barrageMot = () => `<div class="t-barrage-mot ${vainqueurBarrage() === A ? 'bon' : 'mauvais'}" style="--fin:${barrageFin()}s">Tirs de barrage : <b>${esc(vainqueurBarrage().nom)}</b> gagne ${Math.max(m.fusillade.A, m.fusillade.B)}-${Math.min(m.fusillade.A, m.fusillade.B)}</div>`;
+  const barrageMot = () => `<div class="t-barrage-mot ${vainqueurBarrage() === A ? 'bon' : 'mauvais'}" style="--fin:${barrageFin()}s">Tirs de barrage : <b>${esc(phraseDeClubs('{le V}', { V: vainqueurBarrage().nom }))}</b> ${phraseDeClubs('{V:gagne|gagnent}', { V: vainqueurBarrage().nom })} ${Math.max(m.fusillade.A, m.fusillade.B)}-${Math.min(m.fusillade.A, m.fusillade.B)}</div>`;
   const barrageFeuille = () => `<section class="tf-barrage"><h4>Tirs de barrage <b>${m.fusillade.A} – ${m.fusillade.B}</b></h4>
       <table class="tf-table"><tbody>${m.fusillade.tours.map((t, i) => `<tr><td class="tf-rond">${i + 1}</td>
         <td class="tf-nom">${esc(nomJoueur(t.a))} <span class="${t.ra ? 'tf-oui' : 'tf-non'}">${t.ra ? 'but' : 'arrêté'}</span></td>

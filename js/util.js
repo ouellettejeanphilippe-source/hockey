@@ -24,6 +24,23 @@ export const ordF = n => (n === 1 ? '1re' : `${n}e`);
 /** La première lettre en capitale. */
 export const cap = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
+/**
+ * LE NOM DE FAMILLE : « Wayne Gretzky » → « Gretzky », « Martin St. Louis » → « St. Louis » (jamais « Louis »), « Syl Apps Jr. » →
+ * « Apps », « Guy » reste « Guy ». Les prénoms composés sans trait d'union se comptent sur une main dans la banque.
+ */
+const PRENOM_COMPOSE = /^(John Paul|Jean Claude|Charles Alexis) /;
+export function nomCourt(nom) {
+  if (!nom) return '';
+  const entier = String(nom).trim().replace(/\s+[JS]r\.?$/, ''), prenom = PRENOM_COMPOSE.exec(entier);
+  return entier.slice(prenom ? prenom[0].length : entier.search(/\s/) + 1).trim();
+}
+
+/** Le prénom et le nom d'une carte : « Martin » et « St. Louis », « Syl » et « Apps Jr. » ; un nom seul n'a pas de prénom. */
+export function couperLeNom(nom) {
+  const entier = String(nom).trim(), k = entier.lastIndexOf(nomCourt(entier));
+  return [entier.slice(0, k).trim(), entier.slice(k)];
+}
+
 /** L'élision devant un nom propre : « de Orr » → « d'Orr », « de Yzerman » → « d'Yzerman » ; « de Yashin » reste. */
 const VOYELLE = '(?:[AEIOUÀ-ÆÈ-ÏÒ-ÖØ-Ü]|Y(?![aeiou]))';
 export const elider = texte => texte.replace(new RegExp(`\\bde (?=${VOYELLE})`, 'g'), "d'");
@@ -37,9 +54,10 @@ export const deNom = nom => (estElide(nom) ? `d'${nom}` : `de ${nom}`);
  * Bruins, des Islanders, aux Oilers — sinon singulier, élidé devant une
  * voyelle : l'Avalanche, du Lightning, au Wild, du Kraken.
  */
-const auPluriel = nom => /[sx]$/i.test(String(nom).replace(/\s+\d{4}-\d{2}$/, '').trim());
+export const auPluriel = nom => /[sx]$/i.test(String(nom).replace(/\s+\d{4}-\d{2}$/, '').trim());
 const voyelle = nom => /^[aeiouyhàâéèêîïôû]/i.test(String(nom).trim());
 const ARTICLE = {
+  le: n => (auPluriel(n) ? `les ${n}` : voyelle(n) ? `l'${n}` : `le ${n}`),
   de: n => (auPluriel(n) ? `des ${n}` : voyelle(n) ? `de l'${n}` : `du ${n}`),
   à: n => (auPluriel(n) ? `aux ${n}` : voyelle(n) ? `à l'${n}` : `au ${n}`),
   pour: n => `pour ${auPluriel(n) ? 'les ' : voyelle(n) ? 'l\'' : 'le '}${n}`,
@@ -47,6 +65,19 @@ const ARTICLE = {
 };
 /** « de » + une équipe : « des Islanders », « de l'Avalanche », « du Wild ». */
 export const avecArticle = (prep, nom) => (ARTICLE[prep] ? ARTICLE[prep](nom) : `${prep} ${nom}`);
+/*
+ * UN CLUB DANS UNE PHRASE (26 déc. 2026, une première partie jouée comme un nouveau : « Penguins s'impose face à NHL Stars »,
+ * « Canadiens gagne »). Le club prend son article et le verbe suit son nombre : `{le W}`, `{à W}`, `{de W}`, `{pour W}`, et
+ * `{W:bat|battent}`. Un nom qui porte déjà son mot (« le club », « l'adversaire ») le garde. Les autres clés restent telles quelles.
+ */
+export const phraseDeClubs = (texte, clubs) => texte
+  .replace(/\{(le|de|à|pour) (\w+)\}/g, (m, prep, k) => {
+    const n = clubs[k];
+    if (n == null) return m;
+    if (!/^(le |l')/.test(n)) return avecArticle(prep, n);
+    return prep === 'le' || prep === 'pour' ? `${prep === 'le' ? '' : 'pour '}${n}` : `${prep} ${n}`.replace(/^de le /, 'du ').replace(/^à le /, 'au ');
+  })
+  .replace(/\{(\w+):([^|}]*)\|([^}]*)\}/g, (m, k, un, plusieurs) => (clubs[k] == null ? m : auPluriel(clubs[k]) ? plusieurs : un));
 
 /** Le nom d'un joueur, ou rien. */
 export const nom = p => (p && p.n) || '';
