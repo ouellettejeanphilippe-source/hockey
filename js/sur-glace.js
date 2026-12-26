@@ -994,6 +994,7 @@ async function habillerLesClubs() {
     const logo = new Image(), tenue = couleurs[eq];
     logo.onload = () => {
       tenue.ecusson = logo;
+      tenue.peindreEcusson = ecussonDuChandail;
       viderLesPoses();
     };
     chargerLEcusson(logo, fichier);

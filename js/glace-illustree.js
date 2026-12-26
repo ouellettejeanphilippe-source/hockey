@@ -47,9 +47,8 @@ function image(club, s, nom, i, miroir, couper) {
     poser(g,brut,8+dx,dy);
     if (ecusson) {
       const y = dy + (nom === 'angles' ? 30 : i === 2 ? 36 : 32);
-      g.translate(48+dx,y); g.scale(miroir ? -1 : 1,1);
-      const e = club.ecusson, r = Math.min(8/e.naturalWidth,6/e.naturalHeight);
-      g.drawImage(e,-e.naturalWidth*r/2,-e.naturalHeight*r/2,e.naturalWidth*r,e.naturalHeight*r);
+      g.translate(48+dx,y); g.scale(miroir ? -.65 : .65,.65);
+      club.peindreEcusson(g,club.ecusson,0,0);
     }
     cache.set(cle,c);
     if (cache.size > 128) cache.delete(cache.keys().next().value);
