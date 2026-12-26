@@ -144,7 +144,7 @@ async function repris(ecran, { arret, essai = 0, avant, fin, ...plus }) {
           if (x.textContent.trim() && !x.closest('.sg-mug') && parseFloat(getComputedStyle(x).fontSize) < 14) f.push(`« ${x.textContent} » sous 14 px`);
         }
       }
-      V.push({ plateau: m.plateau || null, horloge: h, balai: !document.querySelector('.sg-balai').hidden, arret: /arrêt/.test(h), e: m.encadre && { ...m.encadre, texte: n.innerText.replace(/\s+/g, ' ') }, f, gestes: m.gestes });
+      V.push({ coupe: m.arret || m.seul, plateau: m.plateau || null, horloge: h, balai: !document.querySelector('.sg-balai').hidden, arret: /arrêt/.test(h), e: m.encadre && { ...m.encadre, texte: n.innerText.replace(/\s+/g, ' ') }, f, gestes: m.gestes });
       return 0;
     };
     document.querySelector('[data-pause="reprendre"]').click();
@@ -162,10 +162,12 @@ for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, les
       await p.waitForTimeout(500); await photo(p, `ligne-${ou.replace(/, | /g, '-')}`);
       if (ecran === DEBOUT && !plus.mains) exiger('un toucher sur la ligne arrive au jeu', await p.evaluate(() => { const r = document.querySelector('.sg-encadre').getBoundingClientRect(), n = r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !n || !n.closest('.sg-encadre'); }));
       await p.waitForTimeout(3000);
-      const l = (await p.evaluate(() => globalThis.__vus)).filter(v => v.e), fautes = [...new Set(l.flatMap(v => v.f))];
+      const V = await p.evaluate(() => globalThis.__vus), l = V.filter(v => v.e), fautes = [...new Set(l.flatMap(v => v.f))];
       informer(`${ou}, la ligne`, `${l[0].e.texte} (${l.length} images)`);
       exiger(`${ou}, la ligne : rien de touché, rien de coupé, 14 px au moins`, !fautes.length, fautes.slice(0, 4).join(' ; '));
-      if (ecran === DEBOUT) exiger(`${ou} : la stat reste au tableau plus d'une seconde`, l.length > 30, `${l.length} images`);
+      // le sifflet et une échappée la font partir, c'est voulu : le moment ne prouve rien, on en prend un autre (jamais au dernier)
+      if (ecran === DEBOUT && l.length <= 30 && essai < 3 && V[V.findLastIndex(v => v.e) + 1]?.coupe) { informer(`${ou} : le jeu a coupé la stat, un autre moment`, `${l.length} images`); vu = false; }
+      else if (ecran === DEBOUT) exiger(`${ou} : la stat reste au tableau plus d'une seconde`, l.length > 30, `${l.length} images`);
     }
     await ctx.close();
   }
