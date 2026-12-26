@@ -724,7 +724,7 @@ body:not(.hub-docke) .hub-flottant, body.hub-cache .hub-flottant, body.choix-ouv
   /* Au-dessus du bouton flottant (« Jour suivant », sa hauteur réservée) : le toast ne cache jamais ce qu'on touche. */
   /* Devant les séries ou le tournoi (l'écran ancré), aucun bouton flottant : le toast se pose au bas. */
   body.hub-docke[data-section="bureau"] .toast { bottom: calc(var(--bas-coquille) + var(--esp-4)); }
-  .toast { left: 0; right: 0; top: auto; bottom: calc(var(--bas-coquille) + var(--flottant-h) + var(--esp-4)); max-width: none; border-radius: 0; border-left: 0; border-top: 2px solid var(--club-vif); transform: translateY(6px); text-align: left; }
+  .toast { left: 0; right: 0; top: auto; bottom: calc(var(--bas-coquille) + var(--flottant-h) + var(--esp-6)); max-width: none; border-radius: 0; border-left: 0; border-top: 2px solid var(--club-vif); transform: translateY(6px); text-align: left; }
   .toast.on { transform: none; }
   .toast.warn { border-top-color: var(--or); }
   .toast.bad { border-top-color: var(--mauvais); }
@@ -1268,11 +1268,13 @@ body.menu-ouvert { overflow: hidden; }
 .np-body .opt-text strong, #optionsModal .opt-text strong { font: 800 var(--t-1)/1.2 var(--display); letter-spacing: 0.12em; color: var(--encre-3); }
 .np-body .seg button:disabled { cursor: default; opacity: 0.4; }
 .np-lignee { display: block; flex: 1 1 100%; min-height: 1em; margin-top: var(--esp-1); color: var(--encre-2); font-size: var(--t-1); line-height: 1.4; }
-.np-exhibition { flex: none; align-self: flex-start; white-space: nowrap; }
 /* Le pied (`.choix-pied`) est un frère de .modal-body : seul le corps défile, le résumé et le verbe restent en vue. */
 .np-resume { font: 600 var(--t-2)/1.3 var(--display); letter-spacing: 0.02em; }
 .np-go { flex-direction: column; gap: 2px; background: var(--or); border-color: var(--or); color: var(--encre-sur-or); font-size: var(--t-4); letter-spacing: 0.08em; }
 .np-go:hover:not(:disabled) { background: color-mix(in srgb, var(--or) 88%, var(--encre)); }
+.np-go.second { background: var(--fond-2); border-color: var(--filet); color: var(--encre); font-size: var(--t-3); }
+.np-go.second:hover:not(:disabled) { background: var(--fond-3); }
+@media (min-width: 640px) { .choix-pied > #npExhibition { flex: 1 1 100%; margin-left: 0; } }
 .np-go-note { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0; text-transform: none; opacity: 0.8; white-space: nowrap; }
 /* Le bouton qui efface le dit en rouge (ce qui coûte), jamais en vert. */
 .np-go.efface { background: var(--mauvais); border-color: var(--mauvais); color: var(--noir); }

@@ -24,7 +24,7 @@
 
 import { getTraits } from './traits.js';
 import { seasonLancers } from './ratings.js';
-import { avecArticle, cap, deNom, nomCourt, phraseDeClubs, pct3, estD as est_D, pluriel, pige, graineDeTexte as graine } from './util.js';
+import { avecArticle, cap, deNom, estElide, nomCourt, phraseDeClubs, pct3, estD as est_D, pluriel, pige, graineDeTexte as graine } from './util.js';
 import { BLESSURES } from './sim.js';
 
 
@@ -128,7 +128,7 @@ export function recitDeBut(but) {
   if (but.gagnant || but.instant >= 60) {
     return `${nomCourt(m.n)} ${pige(FIN, g)} face à ${nomG}.`;
   }
-  const geste = pige(GESTES[profil(m)], g).replace('{G}', nomG);
+  const geste = pige(GESTES[profil(m)], g).replace(/\b(d|qu)e \{G\}/, (m, mot) => (estElide(nomG) ? `${mot}'${nomG}` : `${mot}e ${nomG}`)).replace('{G}', nomG);
   const appui = but.passeurs.length >= 2 ? `, ${pige(SEQUENCE, graine(`s${m?.n}${but.instant}`))}`
     : but.passeurs.length === 0 ? `, ${pige(SOLO, graine(`o${m?.n}${but.instant}`))}`
     : '';

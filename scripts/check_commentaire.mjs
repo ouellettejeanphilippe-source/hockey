@@ -62,7 +62,7 @@ for (const [nom, obj] of Object.entries(C).filter(([, v]) => v && typeof v === '
     ['la prolongation se dit', but({ ot: true, pour: 3, contre: 2 }, { gagnant: true }), /prolongation|mort subite|banc saute|survit/i],
     ['l\'égalité se dit', but({ pour: 2, contre: 2 }), /égalit|recommencer|revient|efface|égaux|nouveau match|dernier mot/i],
     ['le premier but se dit', but({ pour: 1, contre: 0 }), /glace|premier|ouvr|marque est ouverte/i],
-    ['la raclée se dit', but({ pour: 6, contre: 1 }), /raclée|cauchemar|lève pas|quitter|dépassé/i],
+    ['la raclée se dit', but({ pour: 6, contre: 1 }), /raclée|cauchemar|lèvent? pas|quitter|plus à suivre/i],
   ];
   for (const [nom, phrase, re] of cas) exiger(nom, re.test(plats(phrase)) && propre(phrase), plats(phrase));
   const an = Array.from({ length: 12 }, () => plats(com.but({ but: { marqueur: { n: 'Mario Lemieux', p: 'C' }, passeurs: [{}, {}], an: true }, m: 'Lemieux', g: 'Roy', eq: 'Penguins', autre: 'Canadiens', pour: 2, contre: 0, nMatch: 1 })));

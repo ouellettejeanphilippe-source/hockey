@@ -399,12 +399,6 @@
     <div class="modal-body options np-body">
       <p class="np-reprise" id="npReprise" hidden></p>
       <button type="button" class="btn np-aide" id="npAide">❓ Comment on joue</button>
-      <!-- Le match rapide passe en tête (la revue du 21 déc. 2026) : sous les quatre rangées du repêchage, il tombait
-           sous le pli à 390 × 844, et c'est le chemin le plus court vers le plateau. Le commentaire long est plus bas. -->
-      <div class="opt-row opt-modes">
-        <div class="opt-text"><strong>Essai sur table</strong><span>Un match, rien ne compte.</span></div>
-        <button type="button" class="btn np-exhibition" id="npExhibition">Jouer un match rapide</button>
-      </div>
       <div class="opt-row opt-modes">
         <div class="opt-text"><strong>Alignement</strong></div>
         <div class="seg seg-wrap" data-opt="format">
@@ -461,7 +455,8 @@
            (l'audit des modes, 19 déc. 2026). Un match sur table tout de suite, sans repêchage
            ni tournoi : deux vrais clubs tirés au hasard, ta formation si elle
            est complète. Ce n'est pas un réglage — rien ne s'applique, rien ne
-           s'écrit — c'est un bouton qui ouvre le plateau. -->
+           s'écrit — c'est un bouton qui ouvre le plateau. Il est au pied, en or, avant le repêchage
+           (JP, 26 déc. 2026 : « Le match rapide » pour une première visite). -->
       <!-- LE FORMAT ÉCLAIR (oct. 2026) : une préférence, comme le niveau ; le tournoi la fixe à son tirage. -->
       <div class="opt-row np-format">
         <div class="opt-text"><strong>Format</strong><span>Éclair : une période de 24 tours. Complet : trois périodes de 14 tours.</span></div>
@@ -470,6 +465,9 @@
     </div>
 
     <div class="choix-pied">
+      <button type="button" class="btn np-go" id="npExhibition" hidden>
+        <span>Jouer un match rapide</span><span class="np-go-note">un seul match, rien ne compte</span>
+      </button>
       <p class="choix-pied-mot np-resume" id="npResume"></p>
       <button type="button" class="btn np-go" id="npGo">
         <span id="npGoVerbe">Commencer</span><span class="np-go-note" id="npGoNote">la roulette repart</span>

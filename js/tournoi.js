@@ -629,7 +629,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
   const ceQuilAPris = (x, adv) => {
     if (!x) return `${esc(nomDe(adv))} n'a rien pris.`;
     const n = esc(x.p.n || 'Rappel');
-    if (x.quoi === 'habilete') return `${esc(nomDe(adv))} a pris : <b>la 2e habileté de ${n}</b> (${habTxt(x.h)}).`;
+    if (x.quoi === 'habilete') return `${esc(nomDe(adv))} a pris : <b>la 2e habileté ${deNom(n)}</b> (${habTxt(x.h)}).`;
     if (x.quoi === 'guerir') return `${esc(nomDe(adv))} a pris : <b>guérir ${n}</b>.`;
     return `${esc(nomDe(adv))} a pris : <b>${n}</b>, ${x.de === MOI ? 'un de tes réservistes' : `un réserviste ${esc(avecArticle('de', nomDe(x.de)))}`}.`;
   };

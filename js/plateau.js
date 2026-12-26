@@ -1726,7 +1726,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      */
     if (iaEnCours && dernier && dernier.lignes && dernier.lignes.length) {
       // Les noms au court, comme sur les tuiles : « Stumpel », pas « Jozef Stumpel » (la ligne tient au téléphone).
-      const phrase = surLaGlace(m).reduce((t, x) => (x.p && x.p.n ? t.split(x.p.n).join(nomCourt(x.p)) : t), dernier.lignes[0].texte).replace(/\.$/, '');
+      const phrase = surLaGlace(m).reduce((t, x) => (x.p && x.p.n ? t.replaceAll(` ${deNom(x.p.n)}`, ` ${deNom(nomCourt(x.p))}`).replaceAll(x.p.n, nomCourt(x.p)) : t), dernier.lignes[0].texte).replace(/\.$/, '');
       const d = dernier.jet ? motsDuDe({ jet: dernier.jet, cote: 'B' }) : null;
       const ton = flash ? flash.ton : d ? (d.bon ? 'chaud' : 'rouge') : '';
       const suite = dernier.lignes.length > 1 ? texteDuFil(dernier.lignes[dernier.lignes.length - 1]) : '';

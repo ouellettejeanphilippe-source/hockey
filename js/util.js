@@ -71,11 +71,11 @@ export const avecArticle = (prep, nom) => (ARTICLE[prep] ? ARTICLE[prep](nom) : 
  * `{W:bat|battent}`. Un nom qui porte déjà son mot (« le club », « l'adversaire ») le garde. Les autres clés restent telles quelles.
  */
 export const phraseDeClubs = (texte, clubs) => texte
-  .replace(/\{(le|de|à|pour) (\w+)\}/g, (m, prep, k) => {
+  .replace(/\{(le|de|à|pour|sur) (\w+)\}/g, (m, prep, k) => {
     const n = clubs[k];
     if (n == null) return m;
     if (!/^(le |l')/.test(n)) return avecArticle(prep, n);
-    return prep === 'le' || prep === 'pour' ? `${prep === 'le' ? '' : 'pour '}${n}` : `${prep} ${n}`.replace(/^de le /, 'du ').replace(/^à le /, 'au ');
+    return prep === 'le' ? n : prep === 'pour' || prep === 'sur' ? `${prep} ${n}` : `${prep} ${n}`.replace(/^de le /, 'du ').replace(/^à le /, 'au ');
   })
   .replace(/\{(\w+):([^|}]*)\|([^}]*)\}/g, (m, k, un, plusieurs) => (clubs[k] == null ? m : auPluriel(clubs[k]) ? plusieurs : un));
 
