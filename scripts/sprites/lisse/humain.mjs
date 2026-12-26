@@ -155,9 +155,16 @@ export const plisDuTronc = l => {
 export const pendant = (dos, k) => z => { const q = dos(z), v = norm(lerp(q.M[2], [0, 0, 1], k)); return { c: add(dos(0).c, mul(v, z)), M: repereDe([0, 0, 0], v, q.M[1]) }; };
 export const tomber = (S, sous, o, corps) => { for (const q of sous) S({ ...q, R: q.R + 0.02, d(p) { const w = sub(p, o.c); return Math.max(q.d(p) - 0.01, -dot(w, o.M[2]), dot(w, o.M[2]) - 0.3) * 0.9; } }, corps, 'chandail', 0.07); };
 
+/*
+ * LA CARRURE (JP, 25 déc. 2026 : *Joueurs moins sur le long*, « 2 : plus trapu », puis *selon l'angle, sont pas le même trapu*) : ce que chaque
+ * pièce prend d'épaisseur, en m, tout autour d'elle. Dans le corps et non dans l'image : pareille sous tous les angles, penché ou couché.
+ */
+const CARRURE = [[/^chandail/, 0.032], [/^bras/, 0.017], [/^pantalon/, 0.021], [/^bas/, 0.015], [/^(gant|main)/, 0.008], [/^botte/, 0.006]], epais = fam => CARRURE.find(([re]) => re.test(fam))?.[1] || 0;
+const engraisser = (v, e) => (e ? { ...v, R: v.R + e, d: p => v.d(p) - e } : v);
+
 /* Une pose (gestes.mjs, officiels.mjs) en volumes. `loin` : la jambe du fond (0 gauche, 1 droite), un ton plus sombre. `P.arbitre` : le pantalon noir, les rayures, les mains nues, pas de bâton. */
 export function humain(P, nom = '', loin = -1) {
-  const V = [], VB = [], S0 = l => (v, mat, fam, k = 0) => l.push({ ...v, mat, fam, k, gr: fam }), S = S0(V), SB = S0(VB), A = !!P.arbitre;
+  const V = [], VB = [], S0 = l => (v, mat, fam, k = 0) => l.push({ ...engraisser(v, epais(fam)), mat, fam, k, gr: fam }), S = S0(V), SB = S0(VB), A = !!P.arbitre;
   const b = [P.bassin[0], P.bassin[1], P.bassin[2] * HAUT + 0.06 * lisse(0.74, 0.84, P.bassin[2])], b0 = [P.bassin[0], P.bassin[1], P.bassin[2] * 1.13], dos = colonne(P, b), Rb = dos(0).M, E = dos(L.dos), Rt = E.M;
   const culottes = [], h = v => add(E.c, app(Rt, [v[0], v[1], v[2] - 0.385]));   // le repère du torse des poses : les épaules à 0,385
   const terre = lisse(1.05, 1.4, P.penche), chute = Math.sin(clamp(P.penche, 0, 1.5)) * (1 - terre);   // couché, le tissu suit le corps
