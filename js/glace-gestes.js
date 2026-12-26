@@ -82,7 +82,7 @@ export function gesteDePlus(s, etat, now) {
     return b && Math.hypot(b.x - s.x, b.y - s.y) < 2.4 ? 'fete' : `feteCourse${tourne(now, 150, hasard(s.id))}`;
   }
   const choc = ici(T.choc, a.encaisse, now);
-  if (choc && !(a.tir >= a.encaisse)) return (a.dos ? 'bouscule' : 'encaisse') + choc;
+  if (choc && !(a.tir >= a.encaisse) && !(a.contact > a.encaisse)) return (a.dos ? 'bouscule' : 'encaisse') + choc;   // il rend le coup aussitôt : c'est le sien, le dernier, qu'on voit
   const jete = ici(T.mej, a.mej, now);
   if (jete) return `mejTape${jete}`;
   if (etat.mej && etat.mej.centres && etat.mej.centres[s.equipe] === s.id) return `mej${1 + Math.floor(now / 380 + hasard(s.id)) % 2}`;

@@ -1,8 +1,12 @@
 # Le point de reprise
 
-Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on le réécrit à la fin d'une grosse session, on ne l'allonge pas. État au **23 déc. 2026**. Le détail est dans `docs/decisions.md`, `LIVRAISON.md` et `docs/journal/entrees/`.
+Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on le réécrit à la fin d'une grosse session, on ne l'allonge pas. État au **25 déc. 2026** pour Sur glace, au 23 pour le reste. Le détail est dans `docs/decisions.md`, `LIVRAISON.md` et `docs/journal/entrees/`.
 
 **Presque rien de ce qui suit n'a été joué à la main.** Ce sont des robots, des essais d'écran et des captures. JP essaie sur son Android ; ses impressions passent avant tout chiffre de robot.
+
+## Sur glace au 25 déc. 2026
+
+La PR 761 : la rondelle qui se croit (`check_naturel`), neuf zones de tir, les échecs, la pression, l'arrêt de jeu et ses officiels (`check_officiels`), deux caméras en relief (js/glace-scene.js). Les alignements du premier arrêt, toute l'équipe, prennent jusqu'à 44 % d'un petit écran : JP l'a accepté sur carte. **Attendu, l'essai de JP** : la fluidité des deux caméras sur son téléphone, les échecs, la pression. **Reste** : le corps des joueurs (son propre fil), l'OV et la PR 719 à remesurer sur ce jeu (200 matchs et plus par case), le harpon à Défense 4, 10 et 20.
 
 ## Pour relancer : les chantiers arrêtés en route
 

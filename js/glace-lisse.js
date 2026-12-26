@@ -55,7 +55,9 @@ export function paletteDuGardien(club) {
   return paletteDe({ ...t, bas: CUIR, casque: CUIR, gant: CUIR, event: vif, visiere: GRILLE, blanc: vif });
 }
 /* L'arbitre : le blanc et le noir, le brassard orange, les mains nues. */
-export const PALETTE_ARBITRE = paletteDe({ chandail: '#f4f3ef', blanc: '#1d1f2b', epaule: '#1d1f2b', lisere: '#ee7a1d', pantalon: '#20222e', bas: '#20222e', casque: '#20222e', ecusson: '#1d1f2b', gant: '#f0bd95' });
+const RAYE = { chandail: '#f4f3ef', blanc: '#1d1f2b', epaule: '#1d1f2b', lisere: '#ee7a1d', pantalon: '#20222e', bas: '#20222e', casque: '#20222e', ecusson: '#1d1f2b', gant: '#f0bd95' };
+export const PALETTE_ARBITRE = paletteDe(RAYE);
+const PALETTE_JUGE = paletteDe({ ...RAYE, lisere: '#f4f3ef' });   // le juge de lignes : pas de brassard orange
 function paletteDe(eq) {
   const p = new Uint8ClampedArray(128 * 4), met = (i, c, a = 255) => p.set([...c, a], i * 4);
   MATIERES.forEach((m, i) => {
@@ -139,7 +141,7 @@ export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte =
   };
   const plus = imageDePlus(pose, false, main < 0);
   const nom = plus || (() => {
-    if (!(s.auSol > 0) && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse && !(a.tir >= a.encaisse)) return 'encaisse' + dansLeTemps(TEMPS.encaisse, now - a.encaisse);   // frappé, resté debout ; s'il tire quand même, c'est le tir qu'on voit
+    if (!(s.auSol > 0) && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse && !(a.tir >= a.encaisse) && !(a.contact > a.encaisse)) return 'encaisse' + dansLeTemps(TEMPS.encaisse, now - a.encaisse);   // frappé, resté debout ; s'il tire quand même, c'est le tir qu'on voit
     // la rondelle qui part l'emporte sur un contact donné juste avant (23 déc. 2026 : un tir 100 ms après sa mise en échec se dessinait de l'épaule)
     if (!(s.auSol > 0) && a.contact && now - a.contact < 250 && now >= a.contact && !(a.tir && now - a.tir < 40 && now >= a.tir)) return 'epaule' + (2 + dansLeTemps(TEMPS.contact, now - a.contact));   // le coup se lit au vrai contact, tenu
     if (geste === 'freinage' && m.u !== null && a.frein && now - a.frein < 60) return enCourse(m.sens, m.u, true);   // un coup de frein d'une image ou deux ne fait pas sauter la foulée, ni la courbe
@@ -216,6 +218,7 @@ export function imageDeLArbitre(a, now, signal, age) {
 const cote = (sens, main) => (main > 0 ? sens : sens === 'D' ? 'G' : 'D');   // le miroir d'un gaucher retourne aussi son virage
 
 /* ---------- le dessin ---------- */
+const OFFICIEL = new Set(['arbitre', 'juge']);
 let planches = null;   // le fichier déplié (sa promesse), gardé d'un match à l'autre
 /* Le fichier, demandé dès l'accueil : arrivé pendant le match, ses images se fabriquaient en plein jeu. Manqué, on le redemandera. */
 export function chargerLesPlanches() {
@@ -301,11 +304,11 @@ function peintreLisse(images, pleineCharge) {
     if (Math.abs(n / taille - 1) < 0.08) return;   // la caméra bouge d'un rien : la même image, à peine étirée
     taille = n; teintes = new Map(); pese = 0;
     if (typeof requestIdleCallback !== 'function') return;
-    file = DAVANCE.flatMap(g => [...images.keys()].filter(k => g.test(k))).flatMap(k => Object.keys(palettes).filter(eq => (/^g[A-Z]/.test(k) ? eq[0] === 'g' : /^a[A-Z]/.test(k) ? eq === 'arbitre' : eq[0] !== 'g' && eq !== 'arbitre')).map(eq => [eq, k])).reverse();   // `chauffer` prend par la fin
+    file = DAVANCE.flatMap(g => [...images.keys()].filter(k => g.test(k))).flatMap(k => Object.keys(palettes).filter(eq => (/^g[A-Z]/.test(k) ? eq[0] === 'g' : /^a[A-Z]/.test(k) ? OFFICIEL.has(eq) : eq[0] !== 'g' && !OFFICIEL.has(eq))).map(eq => [eq, k])).reverse();   // `chauffer` prend par la fin
     if (!attente) attente = requestIdleCallback(chauffer);
   }
   return {
-    habiller(couleurs) { palettes = { arbitre: PALETTE_ARBITRE, ...Object.fromEntries(Object.entries(couleurs).flatMap(([eq, c]) => [[eq, paletteLisse(c)], ['g' + eq, paletteDuGardien(c)]])) }; taille = 0; },
+    habiller(couleurs) { palettes = { arbitre: PALETTE_ARBITRE, juge: PALETTE_JUGE, ...Object.fromEntries(Object.entries(couleurs).flatMap(([eq, c]) => [[eq, paletteLisse(c)], ['g' + eq, paletteDuGardien(c)]])) }; taille = 0; },
     /*
      * Un patineur. `o` : { k (px CSS par m), dpr, angle (son cap à l'écran), ecran (x, y → px), lame, cuit : la taille où l'image se cuit, si ce n'est pas `k` (à chaque joueur la sienne, en perspective, tout se recuirait) }. `s.lisse` : l'image
      * gardée par la reprise ; elle revoit ce qu'on a vu.
@@ -329,7 +332,7 @@ function peintreLisse(images, pleineCharge) {
       m.dir = dir = Math.round(dir) % 8;
       const { corps: { c, x, y } } = teinte(eq, nom + '-' + VUES[o.miroir ? (12 - dir) % 8 : dir]), f = PAR_METRE * o.k / CASE, g = PAR_METRE * o.k / taille;
       cx.save();
-      cx.fillStyle = 'rgba(8,20,48,.22)'; cx.beginPath(); cx.ellipse(o.p.x, o.p.y, (eq === 'arbitre' ? 40 : 64) * f, (eq === 'arbitre' ? 12 : 18) * f, 0, 0, 2 * Math.PI); cx.fill();
+      cx.fillStyle = 'rgba(8,20,48,.22)'; cx.beginPath(); cx.ellipse(o.p.x, o.p.y, (OFFICIEL.has(eq) ? 40 : 64) * f, (OFFICIEL.has(eq) ? 12 : 18) * f, 0, 0, 2 * Math.PI); cx.fill();
       cx.imageSmoothingEnabled = true; cx.translate(o.p.x, o.p.y); if (o.miroir) cx.scale(-1, 1);
       cx.drawImage(c, (x - APPUI[0]) * f, (y - APPUI[1]) * f, c.width * g, c.height * g);
       cx.restore();

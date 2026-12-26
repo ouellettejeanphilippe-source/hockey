@@ -6246,3 +6246,47 @@ JP, devant l'habillage simple : *c'est mieux, mais on dirait pas les choses, ni 
 - **Les fiches** viennent du classement final de la LNH (scripts/fiches.mjs) ; les visages sont les portraits du dépôt, le fond de studio retiré (scripts/faces.py), sans autre retouche ; ceux dont le fond ne part pas bien gardent leur cadre.
 - **Écarté** : attendre qu'un angle soit peint (l'arrêt s'allongerait sur un téléphone lent) ; l'image de l'angle qui tourne pendant l'action ; les angles en Pixels, dont les joueurs n'ont pas de dessin pour ces caméras.
 - **Les juges** : `essai_glace_encadres` permet au seul tableau de l'année de prendre un peu moins de la moitié de l'écran, et exige un balayage avant et après le plateau : le dessin que JP a approuvé sur image. Neufs : les angles gardent le filet et l'enclave à l'image, la caméra d'en bas reste en dedans de la bande (`check_tele`) ; le but revient sous deux autres angles (`essai_glace_but`).
+
+## Sur glace : neuf zones de tir, des mises en échec qui se méritent, une vraie pression (25 déc. 2026)
+
+JP : *la puck devrait monter si top corner, 4 coins* ; *neuf zones possibles de tir* ; *mise en échec plus difficiles à faire et plus fréquentes AI* ; *meilleure pression offensive*.
+
+- **Neuf cases.** Le filet se vise en trois colonnes et trois rangées : le bâton vers le filet monte la rondelle, vers toi la garde sur la glace, de côté choisit le côté ; au neutre, mi-hauteur, du côté ouvert. La hauteur est celle du vrai vol : elle passe la ligne en haut, au milieu ou en bas, et la mire montre la case allumée derrière leur filet. En chemin, un bogue : en attaquant vers la gauche de la patinoire, le coin visé était l'autre.
+- **Frapper se mérite.** Ton élan ne suit plus l'adversaire tout seul, il faut l'atteindre au début de l'élan pour lui faire perdre la rondelle, un élan manqué te laisse derrière une seconde et demie. Mesuré, une main simulée : 31 % des charges frappent, 13 mises en échec au sommaire au lieu de 29.
+- **L'ordinateur frappe.** Il plaquait 1,4 fois par match ; celui qui te chasse te coupe maintenant la route et charge quand l'angle est bon. Réglé plus fort (neuf par match), il étouffait ton attaque : 13 tirs tombaient à 11.
+- **La pression.** La rondelle perdue chez eux, tes coéquipiers foncent six secondes, et un des tiens ferme la ligne bleue : l'adversaire sortait en 1,2 s dans 85 % des cas. Reprises en zone : 18 à 22 %. Le gain est petit, et le temps en zone n'a pas bougé (155 s).
+- **Écarté** : couper la passe de sortie et serrer la couverture (aucun effet mesuré) ; un aimant sur l'adversaire en contrôle à un doigt (l'élan part droit).
+- **Les juges** : `check_physique` (les neuf cases, leur hauteur, le bon côté des deux bouts), `mesure_echecs` à la main.
+
+## Sur glace : les officiels et l'arrêt de jeu qui vit (25 déc. 2026)
+
+JP : *arbitres et juges de lignes réaliste, genre mise au jeu, alignement des deux équipes et joueurs à surveiller au premier arrêt de jeu, animations lors d'arrêt de jeu, pas weird patinage dans le vide, mettre les stats dans milieu de l'écran car sous les doigts sinon et plus utiliser les caméras différentes lors de stats*.
+
+- **Le patinage dans le vide.** Au sifflet, le moteur arrêtait tout le monde d'un coup, la foulée tournant encore, puis les téléportait au point. `seReplacer` les fait patiner jusqu'à leur place de la mise en jeu, y compris pendant une carte, l'horloge arrêtée. Rien n'en sort pour le jeu : ni jambes dépensées, ni dé, et la mise en jeu a le dernier mot.
+- **Les officiels** (js/glace-officiels.js) : deux juges de lignes gardent leurs bleues, un arbitre suit le jeu, un deuxième depuis 1999-2000 comme dans la vraie ligue. Le juge de lignes le plus près ramasse la rondelle, la porte au point, la laisse tomber ; il lève le bras au hors-jeu et au dégagement. Du dessin seulement : jamais un corps du moteur, pour qu'aucune rondelle ne frappe un arbitre par malchance.
+- **Le premier arrêt** montre toute l'équipe, un club à la fois (JP, le soir même : *alignement de toute l'équipe par contre* ; d'abord, les cinq sur la glace, face à face) : un trio par rangée, les duos de défense, le gardien ; puis le meneur de chacun et sa vraie saison. Une fois par match.
+- **Au milieu.** Les stats passent du bas de l'écran, sous les pouces, au milieu ; la caméra vise plus bas pour que la glace soit au-dessus. Couché, la stat est à droite du centre, l'action à sa gauche.
+- **Trois caméras** pendant une stat : le plan large, puis une coupe au point de la mise en jeu, d'en bas derrière un centre ou de côté, jamais la même deux fois de suite. Pas peinte à temps, on garde le plan large.
+- **Écarté** : allonger la pause du moteur pour qu'ils aient le temps de se placer quand les cartes sont coupées (le jeu ralentirait pour qui n'en veut pas).
+- **Les juges** : `check_officiels` (neuf), `check_arena_props` (la partie de l'ancien arbitre y est passée).
+
+## Sur glace : le mouvement se croit (25 déc. 2026)
+
+JP : *assure physique de puck et joueur « réaliste » dans le sens de prévisible et semble vraie*. Un match de l'IA relu à chaque pas de 1/120 s (`check_naturel`) : ce qui bouge plus vite que sa propre vitesse, ou change de vitesse sans rien toucher, est un défaut.
+
+- **Le départ.** Une passe ou un tir posait la rondelle sur la lame avant de la lancer : un saut de 0,63 m en moyenne à la passe, 2,2 m au pire. Elle part d'où elle est, l'angle refait vers le même point (`lancer`, `loin`) : la visée ne change pas. La lame ne la ramène que de `BATON.balaye` (35 cm), moins que ce qu'un tir parcourt en une image ; sans ça, la feinte à deux mètres du gardien ne le trompait plus (0 but sur 100 contre 49, scène de `check_physique`).
+- **La retombée.** Elle perdait 15 % de sa vitesse d'un coup en touchant la glace (3,2 m/s en moyenne). Le vrai choc est un frottement : la perte suit la vitesse de chute, pas la vitesse au sol (`RONDELLE.choc`, Coulomb, la même loi que `RONDELLE.longe`) ; 0,6 m/s en moyenne.
+- **La passe** se dit maintenant à sa vraie vitesse, 22,1 m/s : les 23,5 d'avant tombaient à 20 dès la lame quittée. 2,1 fois la pointe, dans la fourchette du 18 décembre. Le poignet passe de 0,73 à 0,70 du frappé (22,0 m/s) pour rester sous elle. Plus vite, elle passait plus souvent : `BATON.coupe` va de 0,55 à 0,65 m et rend l'équilibre d'avant (13 matchs de l'IA : passes réussies 88 % contre 88, sorties de zone 57 % contre 57 ; 90 et 59 sans ça).
+- **La lame.** Le ressort passe de 130 à 170 et `maniement` de 95 à 140 : la rondelle portée est à 1 m de la lame ou moins neuf fois sur dix (1,2 m avant). Plus raide (200), la lame ne partait plus avant le corps (`mesure_maniement`) ; à 260, elle se reprenait par petits sauts.
+- **Deux corps pris l'un dans l'autre** (il se relève sous un autre) s'écartaient d'un demi-mètre en un pas ; au plus 5 cm par paire et par pas (`SEPARE`).
+- **Pas touché** : la pointe à 10,5 m/s, le démarrage et l'arrêt secs, réglés avec JP ; chaque accélération brusque mesurée avait un contact, une bande ou un élan pour cause.
+
+## Sur glace : deux caméras en relief (25 déc. 2026)
+
+JP : *plusieurs angles de caméra replay et gameplay* ; sur carte : « Les deux ». « Derrière ton joueur » vole dans son dos, vers le but qu'il attaque ; « De côté, comme à la télé » glisse du même gradin avec la rondelle. Au choix en pause. La 94 reste au départ et la caméra ne change jamais seule en jeu.
+
+- **L'aréna** (js/glace-scene.js) : quelques centaines de triangles peints par la carte graphique, la glace du match en texture, la bande, deux balcons de foule. Le plan large de js/glace-arene.js lance un rayon par pixel : trop lent pour soixante images par seconde. Les joueurs, les officiels et la rondelle restent les nôtres, dessinés par-dessus à leur taille (`surPlace`).
+- **Voir les deux.** Derrière ton joueur, la rondelle passe parfois derrière la caméra ou loin de côté : elle recule et monte jusqu'à tenir les deux. Mesuré sur un match : la rondelle à l'image 96 fois sur 100 au moins, ton joueur 90 (il change d'un coup).
+- **Le bâton** pousse où l'on voit : la glace debout met les y à droite, à l'envers d'une vraie perspective ; la caméra se retourne avec elle.
+- **L'officiel s'efface** quand il cache la rondelle ou ton joueur.
+- **Sans carte graphique, ou au dessin en pixels**, ces deux-là ne s'offrent pas. Un appareil qui peine peint l'aréna plus petite. Le calcul du jeu prend 3,6 ms par image contre 2,8 pour La 94 (Chromium, téléphone simulé) ; la part de la carte graphique d'un vrai téléphone reste à voir à l'essai.

@@ -20,7 +20,8 @@ import { readFileSync } from 'node:fs';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { nouveauMatch, avancer, parametresDuPatineur, parametresDuGardien, premiersArrives, L, W, BLEUE, LIGNE_BUT, FILET } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { geometrie, cadrer, poser, travers, enLong, versGlace, angleEcran, auSol, pouces, cameraPour, zoomPour, champ, CAMERAS } from '../js/glace-camera.js';
+import { geometrie, cadrer, poser, travers, enLong, versGlace, angleEcran, auSol, pouces, cameraPour, zoomPour, champ, enRelief, CAMERAS } from '../js/glace-camera.js';
+import { surLePlan } from '../js/glace-arene.js';
 
 const DT = 1 / 60, N = +(process.env.CAMERA_MATCHS || 2);
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
@@ -165,4 +166,32 @@ for (const [nom, mot] of Object.entries(MOTS)) for (const [re, quoi, vrai, dit] 
   for (const vn of Object.keys(VUES)) if (cameraPour(nom, VUES[vn]) === nom) exiger(`${CAMERAS[nom].nom} (« ${mot} ») ${quoi}, ${vn}`, vrai(nom, vn), dit(nom, vn));
 }
 informer('les mots des caméras', Object.entries(MOTS).map(([k, m]) => `${CAMERAS[k].nom} : ${m}`).join(' · '));
+/* ---------- les deux caméras en relief (JP, 25 déc. 2026) : ton joueur et la rondelle dans l'image, le bâton du bon côté ---------- */
+exiger('sans carte graphique, les deux caméras en relief ne s\'offrent pas', cameraPour('derriere', VUES.ordinateur) === '94' && cameraPour('cote', VUES.ordinateur) === '94', '');
+{
+  const e = nouveauMatch({ graine: 'relief', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA }), T = {};
+  const vus = Object.entries(VUES).flatMap(([vn, v]) => ['derriere', 'cote'].map(nom => ({ cle: `${vn}, ${CAMERAS[nom].nom}`, v, nom, c: {}, G: null })));
+  let idToi = null;
+  while (!e.match.fini && e.t < 240) {
+    avancer(e, {}, DT);
+    const P = e.rondelle, porteur = P.porteur && e.patineurs.find(s => s.id === P.porteur);
+    idToi = porteur && porteur.equipe === 'A' ? porteur.id : premiersArrives(e, 'A')[0];
+    const toi = e.patineurs.find(s => s.id === idToi), enJeu = e.enJeu && !e.arret && !e.mej && !(e.match.bagarre || e.match.ronde);
+    for (const o of vus) {
+      const sens = o.nom === 'derriere' ? e.equipes.A.attaque : 1;
+      if (o.G?.sens !== sens) { o.G = geometrie(CAMERAS[o.nom].axe, sens); o.c.r = null; }
+      const C = enRelief(o.c, o.G, e, { ...o.v, relief: true }, DT, o.nom, toi), r = T[o.cle] ||= { n: 0, rondelle: 0, toi: 0, envers: 0, saut: 0 };
+      if (!enJeu) continue;
+      const dedans = q => { const p = surLePlan(C, q.x, q.y); return p.k > 0 && p.x > 0 && p.x < C.w && p.y > 0 && p.y < C.h; };
+      r.n++; if (!dedans(P)) r.rondelle++; if (!dedans(toi)) r.toi++;
+      // un pas vers la droite de la vue va vers la droite de l'écran, un pas vers le haut y monte
+      const d = versGlace(o.G, 1, 0), h = versGlace(o.G, 0, -1), p = surLePlan(C, toi.x, toi.y), pd = surLePlan(C, toi.x + d.x, toi.y + d.y), ph = surLePlan(C, toi.x + h.x, toi.y + h.y);
+      if (p.k > 0 && (pd.x <= p.x || ph.y >= p.y)) r.envers++;
+    }
+  }
+  for (const [cle, r] of Object.entries(T)) {
+    exiger(`${cle} : le bâton pousse là où on le voit`, r.envers === 0, `${r.envers} images sur ${r.n}`);
+    exiger(`${cle} : la rondelle reste dans l'image 96 fois sur 100, ton joueur 90 (il change d\'un coup quand la rondelle change de main)`, r.rondelle <= r.n * 0.04 && r.toi <= r.n * 0.1, `rondelle ${(100 - r.rondelle / r.n * 100).toFixed(1)} %, joueur ${(100 - r.toi / r.n * 100).toFixed(1)} %`);
+  }
+}
 verdict('Sur glace - les caméras');

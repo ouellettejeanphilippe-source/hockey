@@ -91,7 +91,7 @@ function espacer(s, miens, e, rayon = 2.2, adv = [], rayonAdv = rayon) {
  * cents. La limite qu'il vise recule de sa distance d'arrêt (celle des lames, `distanceDArret`, js/physique.js, avec
  * `ARRET_IA` de marge), et il garde `MARGE_BLEUE` m devant la ligne : il freine à temps, sans entrer avant la rondelle.
  */
-export const ECHEC_IA = { avance: 0.35, vitesse: 0.75 };   // l'erreur de l'IA à la mise en échec : trop tôt de `avance` s au plus (tirée une fois par élan), ou à `vitesse` du rapprochement qui renverse
+export const ECHEC_IA = { avance: 0.35, vitesse: 0.4, cote: 0.6, elance: 4, part: 0.4, devant: 1.2, repit: 0.5 };   // l'erreur de l'IA à la mise en échec : trop tôt de `avance` s au plus (tirée une fois par élan), ou à `vitesse` du rapprochement qui renverse
 const erreurDEchec = (etat, memo) => (memo.erreurEchec ??= ECHEC_IA.avance * etat.de());
 const CHARGE_IA = 0.85;   // la part de la fenêtre de l'élan où l'IA presse le bouton d'échec
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
@@ -158,6 +158,13 @@ export const STRATEGIES = {
  */
 const TRAPPE = { avants: -0.05, large: 0.6, centre: -0.22, defenseurs: -0.52, dLarge: 0.32 };
 const AGRESSIF = { bleue: 0, haut: 0.75 };
+/*
+ * LA PRESSION (JP, 25 déc. 2026 : *meilleure pression offensive*) : ton club perd la rondelle chez eux, et pendant `duree` s il joue
+ * l'échec avant agressif, quelle que soit sa stratégie : le deuxième avant va aussi au porteur, le troisième reste haut, les défenseurs
+ * tiennent leur bleue au lieu de reculer. Un des nôtres attend le porteur à `porte` m en dedans de
+ * la bleue, là où il la croisera ; le chasseur ne contient plus, il y va. Passé ce temps, ou la rondelle sortie, chacun reprend sa place. Le club qu'un humain tient seulement.
+ */
+const PRESSION = { duree: 6, porte: 1 };
 /*
  * LA SORTIE DE ZONE (2 nov. 2026 ; JP : *dix joueurs qui courent*) : le défenseur qui reprend la rondelle derrière son
  * filet, sans personne sur lui à `attenteLibre` m, l'y garde `attente` s, le temps que les siens se placent ; il passe
@@ -467,7 +474,7 @@ function decider(etat, s) {
     }
   }
   if (enRoute && receveur !== s) return soutenir(etat, s, a, but, u, miens, adv, receveur);
-  return defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur);
+  return mettreEnEchec(etat, s, memo, adv, porteur, defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur));
 }
 
 /*
@@ -1113,7 +1120,7 @@ function charger(memo, s, but, a, part, etat) {
   const coin = etat.de() < TIR_IA.ouvert ? ouvert : -ouvert;
   // Le bâton penché vers un coin, par rapport à la ligne du filet : la composante en travers choisit où.
   const dx = but.x - s.x, dy = but.y - s.y, d = hyp(dx, dy) || 1;
-  const k = etat.de() < TIR_IA.coin ? coin * TIR_IA.penche : 0;   // le bâton droit, le milieu du côté ouvert ; penché, le coin
+  const k = etat.de() < TIR_IA.coin ? a * coin * TIR_IA.penche : 0;   // le bâton droit, le milieu du côté ouvert ; penché, le coin
   const x = dx / d - dy / d * k, y = dy / d + dx / d * k, m = hyp(x, y) || 1;
   memo.tir = { reste: part * BATON.charge + 0.02, x: x / m, y: y / m };
   return { x: x / m, y: y / m, tir: true };
@@ -1438,6 +1445,7 @@ function appuisDe(etat, porteur, a, u, miens, adv) {
 function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   const R = etat.rondelle;
   const enZone = u(R.x) > BLEUE;
+  if (enZone) etat.equipes[s.equipe].chezEux = etat.t;   // `PRESSION`
   const F = miens.filter(m => m.poste !== 'D');
   const memo = s.memo || (s.memo = {});
   let cible, ecran = null;
@@ -1526,6 +1534,39 @@ function posteEcran(etat, eq, a, R) {
   const dx = R.x - gx, dy = R.y - gy, d = hyp(dx, dy) || 1;
   return { x: a * Math.min((gx + dx / d * ECRAN_D.distance) * a, LIGNE_BUT - ECRAN_D.prof), y: clamp(gy + dy / d * ECRAN_D.distance, -ECRAN_D.large, ECRAN_D.large) };
 }
+/*
+ * L'ORDINATEUR MET EN ÉCHEC (JP, 25 déc. 2026 : *mise en échec plus fréquentes ai*). Le seul chasseur frappait, de face, et freinait en arrivant :
+ * 1,4 charge par match sur le porteur contre 19 à la main. N'importe lequel des cinq frappe le porteur qui passe à sa portée, de face ou de
+ * l'épaule, jamais dans son dos : sa place n'est pas derrière lui à plus de `ECHEC_IA.cote` (le cosinus), et il l'a devant lui à `devant` rad. À `elance` m,
+ * `part` fois sur une (plus pour un frappeur ; tiré une fois par approche), il ne freine plus : il traverse là où le porteur sera. Le
+ * porteur qui vient de prendre la rondelle a son répit (`repit` de `AIDE.temps`).
+ */
+function mettreEnEchec(etat, s, memo, adv, porteur, e) {
+  if (!porteur || porteur.equipe === s.equipe || s.elanRepos > 0 || etat.t - (porteur.priseT ?? -9) < aideA(etat, porteur).temps * ECHEC_IA.repit) return e;
+  const dx = porteur.x - s.x, dy = porteur.y - s.y, d = hyp(dx, dy) || 1, vs = hyp(s.vx, s.vy) || 1e-9, cx = Math.cos(porteur.cap), cy = Math.sin(porteur.cap);
+  if (d > ECHEC_IA.elance) { memo.frappe = null; return e; }
+  // Un autre adversaire sur le chemin, qui nous tourne le dos : on ne s'élance pas (le lot 5 : c'est lui qu'on chargeait
+  // par-derrière, 0,35 punition par match).
+  const dosSurLeChemin = adv.some(q => q !== porteur && hyp(q.x - s.x, q.y - s.y) < d + 1 && Math.abs(plier(Math.atan2(q.y - s.y, q.x - s.x) - s.cap)) < 0.8
+    && ((q.x - s.x) * Math.cos(q.cap) + (q.y - s.y) * Math.sin(q.cap)) > 0);
+  if (dosSurLeChemin || dx * cx + dy * cy >= ECHEC_IA.cote * d) return e;
+  // Un club qui frappait (son style) s'élance de plus loin, et moins vite.
+  const frappe = 1 + STYLE.charge * styleDe(etat, s.equipe).frappe;
+  memo.frappe ??= etat.de() < ECHEC_IA.part * frappe * (s.p.echec ?? 1);
+  if (memo.frappe && memo.chasseT === etat.t) {   // les autres gardent leur place : ils ne frappent que celui qui passe à portée
+    const tf = Math.min(0.6, d / Math.max(3, vs)), fx = dx + porteur.vx * tf, fy = dy + porteur.vy * tf, fd = hyp(fx, fy) || 1;
+    Object.assign(e, { x: fx / fd, y: fy / fd, recul: false });
+  }
+  // LE BON MOMENT (`ECHEC`, js/physique.js ; 19 déc. 2026) : la charge ne renverse que si le contact tombe au début de l'élan et qu'on arrive vite ;
+  // elle presse quand le contact viendra dans `ECHEC.vif` (à `CHARGE_IA` près) et que son rapprochement suffit, sinon elle ne s'élance pas.
+  const vc = ((s.vx - porteur.vx) * dx + (s.vy - porteur.vy) * dy) / d, tc = (d - s.rayon - porteur.rayon) / Math.max(vc, 0.1);
+  // … ET SE TROMPE COMME UN HUMAIN (V39, tranche 4 ; JP, 20 déc. 2026 : *l'échec voulu renverse environ 20 %*) : elle presse
+  // parfois trop tôt (jusqu'à `ECHEC_IA.avance` s), et parfois sans arriver assez vite (`ECHEC_IA.vitesse` du rapprochement voulu) :
+  // c'est alors une poussée. Parfaite, elle renversait 50 à 69 % de ses élans ; un humain simulé, 20 %.
+  if (d < CHASSE_IA.charge * frappe && Math.abs(plier(Math.atan2(dy, dx) - s.cap)) < ECHEC_IA.devant
+    && vc >= ECHEC.arrivee * PATIN.vMax / frappe * ECHEC_IA.vitesse && tc <= ECHEC.vif * CHARGE_IA * frappe + erreurDEchec(etat, memo)) { e.echec = true; memo.erreurEchec = null; }
+  return e;
+}
 
 
 /* ---------- l'équipe sans la rondelle ---------- */
@@ -1566,8 +1607,10 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // L'ÉCHEC AVANT (`STRATEGIES`) : agressif, le porteur dans sa zone, le deuxième avant presse aussi ; la trappe, le porteur
   // hors de notre zone, l'avant le plus près le ralentit (il le contient) et les autres bouchent la zone neutre.
   const st = strategieDe(etat, s.equipe), leurs = porteur && porteur.equipe !== s.equipe && !desavantage && !recul;
-  const agressif = leurs && st.echecAvant === 'agressif' && u(R.x) > BLEUE;
-  const trappe = leurs && st.echecAvant === 'trappe' && !notreZone;
+  // … ou LA PRESSION (`PRESSION`) : on vient de la perdre chez eux, tout de suite deux avants dessus et les défenseurs à la bleue
+  const presse = !desavantage && !recul && !(porteur && porteur.equipe === s.equipe) && u(R.x) > BLEUE && etat.humains.includes(s.equipe) && etat.t - (etat.equipes[s.equipe].chezEux ?? -99) < PRESSION.duree;
+  const agressif = (presse && !!porteur) || (leurs && st.echecAvant === 'agressif' && u(R.x) > BLEUE);
+  const trappe = leurs && !presse && st.echecAvant === 'trappe' && !notreZone;
   const deuxieme = agressif ? ordre.find(m => m !== ordre[0] && m.poste !== 'D') : null;
   const ralentit = trappe ? ordre.find(m => m.poste !== 'D') || ordre[0] : null;
   // LE DÉFENSEUR PRUDENT (V39, tranche 2 ; JP, 20 déc. 2026 : *environ une échappée par club et par match*) : la rondelle
@@ -1586,7 +1629,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   // LA LECTURE (`LECTURE`) : sur le porteur qui vient de la prendre, ou sur le receveur d'une passe qu'on ne coupera pas avant lui,
   // le chasseur tient son écart (lui seul depuis le 23 déc. 2026 : les autres lâchaient leur homme) : entre lui et notre filet, à la distance où l'on est.
   if (chasse && porteur) memo.chasseT = etat.t;
-  const lu = !desavantage && lecture(etat, s, porteur, adv, tempsVers);
+  const lu = !desavantage && !presse && lecture(etat, s, porteur, adv, tempsVers);
   if (lu && chasse) {
     const lx = monBut.x - lu.x, ly = monBut.y - lu.y, dl = hyp(lx, ly) || 1, d = hyp(lu.x - s.x, lu.y - s.y);
     const c = dansLaGlace(lu.x + lx / dl * d, lu.y + ly / dl * d);
@@ -1594,6 +1637,12 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
     const rx = s.vx - lu.vx, ry = s.vy - lu.vy, ferme = (rx * (lu.x - s.x) + ry * (lu.y - s.y)) / (d || 1), rv = hyp(rx, ry) || 1;
     if (ferme > LECTURE.approche) return { x: -rx / rv, y: -ry / rv };
     return retenir(s, a, R, espacer(s, miens, vers(s, c.x, c.y, 1.5, lu), 2.2, adv.filter(o => o !== lu)));
+  }
+  // LA PORTE FERMÉE (`PRESSION`) : le porteur vient de nous la prendre chez lui ; un des nôtres l'attend où il croisera la bleue
+  if (presse && porteur && !chasse) {
+    const tb = (u(porteur.x) - BLEUE) / Math.max(2, -(porteur.vx * a)), yb = clamp(porteur.y + porteur.vy * Math.min(tb, 1), -W / 2 + 1.5, W / 2 - 1.5), xb = a * (BLEUE + PRESSION.porte);
+    const portier = miens.filter(m => m !== ordre[0] && m.auSol <= 0 && u(m.x) < u(porteur.x) && m.id !== etat.controles[s.equipe]).sort((p, q) => hyp(xb - p.x, yb - p.y) - hyp(xb - q.x, yb - q.y))[0];
+    if (portier === s) { memo.homme = null; memo.chasseT = etat.t; return vers(s, xb, yb, 1, porteur); }
   }
   // FONCER AU FILET (`FONCE`) : notre tir file vers leur filet, les avants qui n'ont pas tiré y vont, un de chaque côté, avant que le retour sorte
   if (!porteur && !desavantage && !recul && s.poste !== 'D' && R.dernier && R.dernier.equipe === s.equipe && !R.passeVers && u(R.x) > BLEUE && R.vx * a > FONCE.vite && R.dernier.id !== s.id) {
@@ -1610,7 +1659,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       // LE DÉFENSEUR CONTIENT au lieu de foncer : encore du bon côté du porteur qui monte, hors de notre fond de zone, il
       // se place devant lui sur sa ligne vers notre filet, à un écart qui suit sa vitesse, et l'attend.
       const ligne = { x: monBut.x - porteur.x, y: monBut.y - porteur.y }, dl = hyp(ligne.x, ligne.y) || 1;
-      const contient = (s.poste === 'D' || s === ralentit) && u(s.x) < u(porteur.x) && u(porteur.x) > -(LIGNE_BUT - 9);
+      const contient = (s.poste === 'D' || s === ralentit) && u(s.x) < u(porteur.x) && u(porteur.x) > -(LIGNE_BUT - 9) && !presse;
       if (contient) {
         const fonce = Math.max(0, -(porteur.vx * a));
         const ecart = clamp(Math.min(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.serre * (dl - CONTENIR.ferme)), CONTENIR.base, CONTENIR.max);
@@ -1629,23 +1678,6 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       const cachee = corpsEntre(s, porteur, R);
       if (s.harponRepos <= 0 && leveraitLeBaton(etat, s)) { if (etat.de() < CHASSE_IA.leve * aideA(etat, porteur).baton) e.tir = true; }
       else if (d < porteeDuHarpon(s) + CHASSE_IA.harponMarge && devant && !cachee && s.harponRepos <= 0 && etat.de() < CHASSE_IA.harpon * aideA(etat, porteur).baton) e.tir = true;
-      const vs = hyp(s.vx, s.vy) || 1e-9;
-      // De face seulement : le porteur vient vers nous (son cap contre notre vitesse) ; de côté ou dans son dos, on ne fonce pas.
-      const deFace = (s.vx * Math.cos(porteur.cap) + s.vy * Math.sin(porteur.cap)) / vs < -0.2;
-      const enFaceDeLui = (dx * Math.cos(porteur.cap) + dy * Math.sin(porteur.cap)) < -0.3 * d;
-      // Un autre adversaire sur le chemin, qui nous tourne le dos : on ne s'élance pas (le lot 5 : c'est lui qu'on chargeait
-      // par-derrière, 0,35 punition par match).
-      const dosSurLeChemin = adv.some(q => q !== porteur && hyp(q.x - s.x, q.y - s.y) < d + 1 && Math.abs(plier(Math.atan2(q.y - s.y, q.x - s.x) - s.cap)) < 0.8
-        && ((q.x - s.x) * Math.cos(q.cap) + (q.y - s.y) * Math.sin(q.cap)) > 0);
-      // Un club qui frappait (son style) s'élance de plus loin, et moins vite.
-      const frappe = 1 + STYLE.charge * styleDe(etat, s.equipe).frappe;
-      // LE BON MOMENT (`ECHEC`, js/physique.js ; 19 déc. 2026) : la charge ne renverse que si le contact tombe au début de l'élan et qu'on arrive vite ;
-      // elle presse quand le contact viendra dans `ECHEC.vif` (à `CHARGE_IA` près) et que son rapprochement suffit, sinon elle ne s'élance pas.
-      const vc = ((s.vx - porteur.vx) * dx + (s.vy - porteur.vy) * dy) / (d || 1), tc = (d - s.rayon - porteur.rayon) / Math.max(vc, 0.1);
-      // … ET SE TROMPE COMME UN HUMAIN (V39, tranche 4 ; JP, 20 déc. 2026 : *l'échec voulu renverse environ 20 %*) : elle presse
-      // parfois trop tôt (jusqu'à `ECHEC_IA.avance` s), et parfois sans arriver assez vite (`ECHEC_IA.vitesse` du rapprochement voulu) :
-      // c'est alors une poussée. Parfaite, elle renversait 50 à 69 % de ses élans ; un humain simulé, 20 %.
-      if (d < CHASSE_IA.charge * frappe && devant && deFace && enFaceDeLui && vc >= ECHEC.arrivee * PATIN.vMax / frappe * ECHEC_IA.vitesse && tc <= ECHEC.vif * CHARGE_IA * frappe + erreurDEchec(etat, memo) && s.elanRepos <= 0 && !dosSurLeChemin) { e.echec = true; memo.erreurEchec = null; }
     } else {
       const t = tempsVers(s);
       cible = { x: R.x + R.vx * Math.min(t, 2), y: R.y + R.vy * Math.min(t, 2) };

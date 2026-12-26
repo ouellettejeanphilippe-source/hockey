@@ -91,30 +91,6 @@ export const VOYANTS = [
   ['.ccccc.','caaaaac','caabbac','cabbbac','caaaaac','.ccccc.','..ccc..']
 ];
 
-/* L'officiel n'est jamais un corps du moteur. Position d'observation sur une glace arrondie :
- * il reste à l'extérieur du jeu, choisit une place libre, puis y patine sans téléportation.
- */
-export function placerArbitre(ancien, rondelle, corps, dimensions, dt) {
-  const { L, W, COIN } = dimensions, X = L/2, Y = W/2;
-  const hors = (x,y) => { const a=Math.abs(x)-(X-COIN), b=Math.abs(y)-(Y-COIN); return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-COIN; };
-  const distance = p => Math.min(...corps.map(c=>Math.hypot(c.x-p.x,c.y-p.y)), Infinity);
-  const cote = ancien?.cote ?? (rondelle.y > 0 ? -1 : 1);
-  const x0 = Math.max(-X+5,Math.min(X-5,rondelle.x));
-  const candidats = [];
-  for (const s of [cote,-cote]) for (const dx of [-6,6,0,-10,10]) for (const marge of [Y-3,Y-5]) {
-    const p = { x: Math.max(-X+4,Math.min(X-4,x0+dx)), y:s*marge, cote:s };
-    if (hors(p.x,p.y) < -1 && Math.hypot(rondelle.x-p.x,rondelle.y-p.y)>3) candidats.push(p);
-  }
-  const note = p => Math.min(distance(p),5)*2 + (p.cote===cote?4:0) - Math.abs(p.x-x0)*.12 - (ancien?Math.hypot(p.x-ancien.x,p.y-ancien.y)*.1:0);
-  let cible = { x:0,y:cote*(Y-3),cote }, score = -Infinity;
-  for (const p of candidats) { const n = note(p); if (n > score) { score = n; cible = p; } }
-  if (!ancien) return { ...cible, cap:Math.atan2(rondelle.y-cible.y,rondelle.x-cible.x), vitesse:0 };
-  const dx=cible.x-ancien.x, dy=cible.y-ancien.y, d=Math.hypot(dx,dy), v=Math.min(6,d*1.8), k=d?Math.min(1,v*Math.max(0,Math.min(.1,dt))/d):0;
-  let x=ancien.x+dx*k, y=ancien.y+dy*k;
-  if (hors(x,y)>-1 || (distance({x,y})<1.6 && distance(ancien)>=1.6)) { x=ancien.x; y=ancien.y; }
-  return { x,y,cote:cible.cote,cap:v>.7?Math.atan2(dy,dx):Math.atan2(rondelle.y-y,rondelle.x-x),vitesse:Math.hypot(x-ancien.x,y-ancien.y)/Math.max(dt,.001) };
-}
-
 /* Le banc et le cachot ne montrent que les vrais patineurs hors glace. */
 export function occupantsDeBanc(patineurs) {
   const r={ A:{ banc:0,cachot:0 }, B:{ banc:0,cachot:0 } };

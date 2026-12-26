@@ -14,6 +14,7 @@
  * lissée, en long et en travers), vp, vq (la vitesse du ressort) }. Une vue d'écran : { w, h, dpr, tactile } en px CSS.
  */
 import { L, W, POINT, BLEUE, LIGNE_BUT, FILET } from './physique.js';
+import { viser } from './glace-arene.js';
 
 export const GRADINS = 3.2;     // les gradins autour de la glace, m : la caméra ne montre jamais au-delà
 export const PIXEL = 1 / 14;    // un pixel de sprite, en mètres : quatorze par mètre
@@ -28,6 +29,8 @@ export const CAMERAS = {
   94: { nom: 'La 94', axe: 'debout' },
   large: { nom: 'La large', axe: 'debout' },
   tele: { nom: 'La télé', axe: 'couchee', couche: true },
+  derriere: { nom: 'Derrière ton joueur', axe: 'debout', relief: true, plan: '94' },
+  cote: { nom: 'De côté, comme à la télé', axe: 'couchee', relief: true, plan: 'tele' },
 };
 export const CAMERA_DEFAUT = '94';
 
@@ -58,8 +61,8 @@ export const pouces = v => (v.tactile && v.h > v.w ? SOUS_LE_POUCE : 0);
 const hautDe = (G, v, k) => (G.axe === 'debout' && v.h > v.w ? (v.haut || 0) / k : 0);
 const plusHaut = (G, v, k) => Math.max(G.pMax, G.demiGlace * G.cos + HAUT.bande * G.sin + hautDe(G, v, k));
 
-/* La caméra que l'écran montre : La télé seulement sur un écran couché, sinon La 94. */
-export const cameraPour = (nom, v) => (CAMERAS[nom] && (!CAMERAS[nom].couche || v.w > v.h) ? nom : CAMERA_DEFAUT);
+/* La caméra que l'écran montre : La télé seulement sur un écran couché, une caméra en relief seulement où elle se peint (`v.relief`), sinon La 94. */
+export const cameraPour = (nom, v) => (CAMERAS[nom] && (!CAMERAS[nom].couche || v.w > v.h) && (!CAMERAS[nom].relief || v.relief) ? nom : CAMERA_DEFAUT);
 
 /* ---------- ce qui vaut pour les trois ---------- */
 // LA MISE EN JEU, cadrée sur le cercle : le point, son cercle et tous les patineurs dedans, plus `MEJ_MARGE` m de glace autour
@@ -193,7 +196,7 @@ const CADRER = { 94: c94, large, tele };
  * (La large seulement) ; `deux` : les deux qui se battent ; `zoom` : la part de La 94 multipliée (le cran plus loin) ;
  * `entiere` : toute la glace (la touche de la vue entière, La large).
  */
-export function cadrer(c, G, etat, v, dt, nom, opts = {}) { CADRER[nom](c, G, etat, v, dt, opts); }
+export function cadrer(c, G, etat, v, dt, nom, opts = {}) { CADRER[CAMERAS[nom].plan || nom](c, G, etat, v, dt, opts); }
 /* La caméra posée sur la rondelle, sans élan : au début d'un match, quand la vue change. */
 export function poser(c, G, etat) {
   const P = etat.rondelle;
@@ -203,4 +206,33 @@ export function poser(c, G, etat) {
 export function champ(c, G, v) {
   const h = v.h - pouces(v);
   return G.axe === 'debout' ? { long: Math.min(L, h / c.k / G.cos), large: Math.min(W, v.w / c.k) } : { long: Math.min(L, v.w / c.k), large: Math.min(W, h / c.k / G.cos) };
+}
+
+/* ---------- les deux caméras en relief (JP, 25 déc. 2026, sur carte : « Les deux ») ---------- */
+/*
+ * « DERRIÈRE TON JOUEUR » vole dans son dos, vers le but qu'il attaque ; la rondelle passée derrière lui, elle recule avec elle, de
+ * `recul` m au plus : on voit toujours les deux. « DE CÔTÉ » reste au même gradin et glisse avec la rondelle. Le même ressort que La 94.
+ * En mètres de la vue (`l` en long, `a` en travers, `z` la hauteur) : où elle est, ce qu'elle vise ; `k`, la focale, debout et couché.
+ */
+const RELIEF = {
+  derriere: { ressort: 5, recul: 16, part: 0.5, large: 0.65, loin: 14, vite: 11, monte: 0.55, debout: { o: [-8.5, 0.95, 6], vise: [9, 0.9, -0.6], k: 1.3 }, couche: { o: [-10.5, 0.95, 7], vise: [9, 0.9, -1.9], k: 0.8 } },
+  cote: { ressort: 4.5, part: 0.35, debout: { o: [-23, 0.95, 15], vise: [1, 0.95, -5.5], k: 1.3 }, couche: { o: [-23, 0.95, 15], vise: [1, 0.95, -4.8], k: 0.62 } },
+};
+/* Un pas de `dt` s ; `c.r` : ses ressorts { l, a, e (le recul), vl, va, ve }. Rend la caméra de js/glace-arene.js. */
+export function enRelief(c, G, etat, v, dt, nom, toi) {
+  const M = RELIEF[nom], R = etat.rondelle, rl = enLong(G, R.x, R.y), ra = travers(G, R.x, R.y);
+  const E = v.h > v.w ? M.debout : M.couche, tl = toi ? enLong(G, toi.x, toi.y) : rl, ta = toi ? travers(G, toi.x, toi.y) : ra;
+  let l = 0, a = ta * M.part + ra * (1 - M.part), e = 0;
+  if (nom === 'cote') a = clamp(a, -L / 2 + 5, L / 2 - 5);
+  else {
+    l = clamp(rl, tl - M.recul, tl);
+    // écartés l'un de l'autre, elle recule et monte jusqu'à les voir tous les deux (`large`, la part de l'image qu'ils prennent)
+    e = clamp(Math.abs(ta - ra) * E.k / M.large + E.o[0], 0, M.loin);
+  }
+  if (!c.r || Math.hypot(c.r.l - l, c.r.a - a) > 25) c.r = { l, a, e, vl: 0, va: 0, ve: 0 };
+  [c.r.l, c.r.vl] = pas(c.r.l, c.r.vl, l, l < c.r.l ? M.vite || M.ressort : M.ressort, dt); [c.r.a, c.r.va] = pas(c.r.a, c.r.va, a, M.ressort, dt); [c.r.e, c.r.ve] = pas(c.r.e, c.r.ve, e, M.ressort, dt);
+  const ou = ([dl, da, z]) => { const p = auSol(G, c.r.a * da, c.r.l + dl); return [p.x, p.y, z]; };
+  const C = viser(ou([E.o[0] - c.r.e, E.o[1], E.o[2] + c.r.e * (M.monte || 0)]), ou(E.vise), E.k, v.w, v.h);
+  if (G.axe === 'debout') C.u = C.u.map(x => -x);   // la glace debout met les y à droite (`travers`), à l'envers du relief : le bâton pousse où l'on voit
+  return C;
 }

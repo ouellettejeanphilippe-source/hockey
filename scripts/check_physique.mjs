@@ -2622,6 +2622,17 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     // LE MANCHE GAUCHE VISE PLUS (JP, 24 déc. 2026) : en diagonale, il choisit déjà le coin ; juste après une feinte, non
     const diago = y => vise(LIGNE_BUT - 9, 0, { x: 0.77, y: 0.64 * y }), a = diago(1), b = diago(-1);
     exiger('la mire : le manche en diagonale (40°) choisit déjà le coin, de chaque côté', a.y > 0.6 && b.y < -0.6, `${a.y.toFixed(2)} et ${b.y.toFixed(2)} m`);
+    // … ET DE L'AUTRE BORD DE LA GLACE (25 déc. 2026) : le club qui attaque vers la gauche vise aussi le côté où son manche penche
+    const gauche = y => { const e = glaceVide('mire-gauche'), toi = e.patineurs[0]; e.equipes.A.attaque = -1; Object.assign(toi, { x: 9 - LIGNE_BUT, y: 0, cap: Math.PI, vx: 0, vy: 0 }); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, porteur: 'toi' }); return cibleDuTir(e, toi, { x: -0.77, y: 0.64 * y }).y; };
+    exiger('… et pareil en attaquant de l\'autre bord', gauche(1) > 0.6 && gauche(-1) < -0.6, `${gauche(1).toFixed(2)} et ${gauche(-1).toFixed(2)} m`);
+    // LES NEUF ZONES (JP, 25 déc. 2026 : *neuf zones possibles de tir* ; *la puck devrait monter si top corner*)
+    const cases = [-1, 0, 1].flatMap(v => [-1, 0, 1].map(t => { const n = Math.hypot(v, t) || 1; return { v, t, c: vise(LIGNE_BUT - 9, 0, { x: v / n, y: t / n }) }; }));
+    exiger('neuf zones : le bâton vers le filet vise le haut, ramené vers toi le ras de la glace, de travers le côté ; chacune sa case', cases.every(q => q.c.zone.col === q.t && q.c.zone.rang === q.v), cases.map(q => `${q.c.zone.col},${q.c.zone.rang}`).join(' '));
+    const passeA = (v, t) => { let n = 0, z = 0; for (let i = 0; i < 12; i++) { const e = glaceVide(`zone-${v}-${t}-${i}`), toi = e.patineurs[0]; e.gardien.retire = true; for (const g of e.gardiens) g.retire = true; Object.assign(toi, { x: LIGNE_BUT - 8, y: 0, cap: 0, vx: 0, vy: 0 }); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: 'toi' });
+      const m = Math.hypot(v, t) || 1, en = tir => ({ toi: { x: v / m, y: t / m, tir } }); for (let k = 0; k < 8; k++) avancer(e, en(true), 1 / 120);
+      let av = null; for (let k = 0; k < 120; k++) { avancer(e, en(false), 1 / 120); const R = e.rondelle; if (R.x > LIGNE_BUT - 0.6 && R.x < LIGNE_BUT + 0.3) { av = R.z; break; } } if (av !== null) { n++; z += av; } } return n ? z / n : null; };
+    const H = [-1, 0, 1].map(v => [-1, 1].map(t => passeA(v, t)));
+    exiger('… et la rondelle y va : au ras en bas, à mi-hauteur au milieu, sous la barre aux coins du haut', H[0].every(z => z !== null && z < 0.3) && H[1].every(z => z > 0.7 && z < 1.25) && H[2].every(z => z > 1.25 && z < FILET.haut), H.map(l => l.map(z => z === null ? '?' : z.toFixed(2)).join('/')).join(' · '));
     const garde = (x, y) => { const e = glaceVide('mire-corps'), toi = e.patineurs[0], lui = structuredClone(toi); Object.assign(toi, { x: LIGNE_BUT - 9, y: 0, cap: 0, vx: 0, vy: 0 }); e.patineurs.push(Object.assign(lui, { id: 'lui', equipe: 'B', x, y })); const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, porteur: 'toi' }); return cibleDuTir(e, toi, { x: 0, y: 1 }).bloque; };
     exiger('… un adversaire sur la ligne la ferme, à côté non', !!garde(LIGNE_BUT - 6, 0.3) && !garde(LIGNE_BUT - 6, 4) && g.bloque === null, JSON.stringify(garde(LIGNE_BUT - 6, 0.3)));
   }

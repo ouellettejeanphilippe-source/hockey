@@ -25,6 +25,21 @@ export function angleDEnBas(s, { x, y }, ecran) {
   return angle('glace', `glace${o.map(v => v.toFixed(1))}`, o, [x, y, 0.5], 1.3, ecran);
 }
 
+/*
+ * Au sifflet, la mise en jeu qui se prépare au point `p` : d'en bas, derrière un des centres, le filet au fond ; et de côté, des gradins. Le point
+ * est au tiers de l'image, au-dessus de la stat qui en prend le milieu ; couché, au quart de la largeur, la stat à sa droite.
+ */
+const TIERS = 0.35;
+export function anglesDeLArret(p, { w, h }) {
+  const s = Math.sign(p.x) || 1, haut = h > w;
+  const vue = (genre, o, [x, y], k) => {
+    k *= haut ? 1 : COUCHE.glace;
+    const d = Math.hypot(x - o[0], y - o[1]), a = Math.atan2(o[2], d) + (haut ? Math.atan((0.5 - TIERS) * h / (k * w)) : -0.05), b = Math.atan2(y - o[1], x - o[0]) - (haut ? 0 : Math.atan(0.24 / k));   // plongée d'un peu plus que le point ; couché, tournée vers sa droite
+    return { genre, cle: `${genre}${x.toFixed(1)}|${y.toFixed(1)}|${w}x${h}`, C: viser(o, [o[0] + Math.cos(b), o[1] + Math.sin(b), o[2] - Math.tan(a)], k, w, h) };
+  };
+  return [vue('point', [p.x - s * 13, p.y * 0.7, 4.5], [p.x, p.y], 1.35), vue('cote', [p.x * 0.95, Math.max(-23, p.y - 22), 12], [p.x, p.y], p.y < 0 ? 1.4 : 1.75)];
+}
+
 /* LE FILET EN PERSPECTIVE, de quelque bord qu'on le regarde : `lieu(x, y, z)` : un point de l'aréna à l'image. */
 export function dessinerLeFilet(g, lieu, s, { rouge, sombre, maille }) {
   const l = FILET.large / 2, pt = (d, y, z) => lieu(s * (LIGNE_BUT + d), y, z), fond = FILET.profond, haut = 0.45 * fond;   // le dessus, moins profond que la base
