@@ -5,13 +5,17 @@
  *   l'ordinateur    des matchs de l'IA contre l'IA : les relais le long de la bande, ceux qui s'enchaînent, le temps chez eux.
  *   les jeux        ceux qu'il dessine en entrant (`JEUX`) : tous sortent, et la passe part.
  *
- *   node scripts/check_cycle.mjs      (GLACE_MATCHS, 12 par défaut, une minute ; RACINE, un autre dossier du jeu à comparer)
+ *   node scripts/check_cycle.mjs      (GLACE_MATCHS, 60 par défaut ; FILS, 4 à la fois ; deux minutes ; RACINE, un autre dossier du jeu à comparer)
+ *
+ * Soixante matchs (JP, 26 déc. 2026, sur carte : « Oui, 60 matchs, même exigence ») : à douze, les relais qui s'enchaînent allaient de
+ * 0,42 à 0,57 par match sans que le jeu change.
  */
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { borne, informer, verdict } from './verdict.mjs';
 const J = process.env.RACINE ? `${process.env.RACINE}/js` : '../js';
 const { nouveauMatch, avancer, surGlace, lame, parametresDuPatineur, parametresDuGardien, LIGNE_BUT, BLEUE, W } = await import(`${J}/physique.js`);
 const { decisionIA } = await import(`${J}/glace-ia.js`);
-const DT = 1 / 60, N = +(process.env.GLACE_MATCHS || 12), hyp = Math.hypot;
+const DT = 1 / 60, N = +(process.env.GLACE_MATCHS || 60), FILS = +(process.env.FILS || 4), hyp = Math.hypot;
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
   ...[0, 1, 2].flatMap(l => ['AG', 'C', 'AD'].map((poste, i) => ({ id: k0 + l * 3 + i, nom: `${tag} ${poste}${l}`, poste, ligne: l, p: parametresDuPatineur({ cote: 8 + ((l * 3 + i) % 7), tir: 9 + (i * 3) % 8, jeu: 8 + (l * 5) % 9 }) }))),
   ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 14, poidsLb: 210 }) }))),
@@ -24,7 +28,7 @@ const ouverte = (R, m, adv, marge = 0.9) => adv.every(o => {
 });
 
 /* ---------- avec toi ---------- */
-{
+function avecToi() {
   let relais = 0, enclave = 0, essais = 0;
   for (let g = 0; g < 40; g++) {
     const e = match(`cycle-toi-${g}`, 'A');
@@ -53,9 +57,10 @@ const ouverte = (R, m, adv, marge = 0.9) => adv.every(o => {
 }
 
 /* ---------- l'ordinateur ---------- */
-{
+/* Les matchs `fil`, `fil + FILS`, `fil + 2 FILS`… : ce qu'on y compte. */
+function jouer(fil) {
   const S = { bande: 0, suite: 0, longs: 0, oz: 0, jeu: 0, pertes: 0 }, menes = new Map();
-  for (let g = 0; g < N; g++) {
+  for (let g = fil; g < N; g += FILS) {
     const e = match(`cycle-${g}`, null), par = id => e.patineurs.find(p => p.id === id);
     let Z = null, de = null; const vus = new Set();
     const fin = () => { if (Z) { if (e.t - Z.t > 5) S.longs++; if (Z.n >= 2) S.suite++; Z = null; } };
@@ -79,10 +84,24 @@ const ouverte = (R, m, adv, marge = 0.9) => adv.every(o => {
     }
     fin();
   }
+  return { S, menes };
+}
+function juger(parts) {
+  const S = {}, menes = new Map();
+  for (const p of parts) {
+    for (const [k, v] of Object.entries(p.S)) S[k] = (S[k] || 0) + v;
+    for (const [k, v] of p.menes) menes.set(k, (menes.get(k) || 0) + v);
+  }
   borne('l\'ordinateur : les relais le long de la bande chez eux (2,5 par match avant)', S.bande / N, 3.2, 14, ' par match');
   borne('… les présences où deux relais ou plus s\'enchaînent (0,2 avant)', S.suite / N, 0.5, 8, ' par match');
   borne('… les jeux qu\'il dessine en entrant (la passe laissée, le frein, l\'une-deux, le filet, la pointe), menés à leur passe', [...menes.values()].reduce((a, b) => a + b, 0) / N, 6, 40, ' par match');
-  borne('… les cinq sortent', ['laissee', 'frein', 'unedeux', 'filet', 'pointe'].filter(k => menes.get(k) >= 2).length, 5, 5, ` ; ${[...menes].map(x => x.join(' ')).join(', ')}`);
+  borne('… les cinq sortent', ['laissee', 'frein', 'unedeux', 'filet', 'pointe'].filter(k => menes.get(k) >= N / 6).length, 5, 5, ` ; ${[...menes].map(x => x.join(' ')).join(', ')}`);
   informer('… les présences de plus de cinq secondes (1,3 avant)', `${(S.longs / N).toFixed(1)} par match`);
 }
-verdict('Sur glace : le cycle');
+
+if (isMainThread) {
+  const parts = Array.from({ length: FILS }, (_, fil) => new Promise((ok, non) => new Worker(new URL(import.meta.url), { workerData: fil }).once('message', ok).once('error', non)));
+  avecToi();
+  juger(await Promise.all(parts));
+  verdict('Sur glace : le cycle');
+} else parentPort.postMessage(jouer(workerData));
