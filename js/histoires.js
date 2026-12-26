@@ -26,7 +26,7 @@
 import { EXPEDITEURS } from './vie-gm.js';
 import { nomCourt } from './recit.js';
 import { vraieMot } from './faits.js';
-import { hache, pct3, SEMAINE } from './util.js';
+import { deNom, hache, pct3, SEMAINE } from './util.js';
 /* Une histoire qui donne une pièce de banc ne sort que si la run en a donné moins de deux. */
 const PIECES_DES_HISTOIRES = 2;
 const pieceDeFourche = f => (f.fourches || 0) < PIECES_DES_HISTOIRES;
@@ -110,7 +110,7 @@ export const HISTOIRES = {
     de: 'pr', ico: '📉', titre: 'La course perdue d\'avance', moment: 'lundi', famille: 'course',
     quand: f => f.n >= MI_SAISON && f.retard >= RETARD_FOND && !!f.vedette, joueur: f => f.vedette,
     fait: f => `${rang(f)}, à ${f.retard} points des séries · ${f.vedette.fait}`,
-    mots: (f, j) => `${f.rang}e, à ${f.retard} points des séries. Les billets ne se vendent plus. Vous vendez la fin de saison, ou vous la jouez autour de ${court(j)} ?`,
+    mots: (f, j) => `${f.rang}e, à ${f.retard} points des séries. Les billets ne se vendent plus. Vous vendez la fin de saison, ou vous la jouez autour ${deNom(court(j))} ?`,
     options: [
       { cle: 'vendre', nom: 'Vendre la fin de saison', niveau: 0, jetons: 20 },
       { cle: 'battre', nom: 'Se battre jusqu\'au bout', niveau: 1,
@@ -272,7 +272,7 @@ export const HISTOIRES = {
     de: 'pr', ico: '🏢', titre: 'Le mandat, à mi-chemin', moment: 'lundi', famille: 'mandat',
     quand: f => f.n >= MI_SAISON && !!f.mandat && f.mandat.rang != null && f.rang > f.mandat.rang && f.retard < RETARD_FOND && !!f.vedette, joueur: f => f.vedette,
     fait: f => `${rang(f)} · le mandat : ${f.mandat.mot} · ${f.vedette.fait}`,
-    mots: (f, j) => `Je vous ai demandé de ${f.mandat.mot}. Vous êtes ${f.rang}e à ${f.n} matchs. J'ouvre le coffre une fois, ou je veux un mois de ${court(j)} ; pas les deux.`,
+    mots: (f, j) => `Je vous ai demandé de ${f.mandat.mot}. Vous êtes ${f.rang}e à ${f.n} matchs. J'ouvre le coffre une fois, ou je veux un mois ${deNom(court(j))} ; pas les deux.`,
     options: [
       { cle: 'coffre', nom: 'Il ouvre le coffre', niveau: 1, jetons: 25 },
       { cle: 'mois', nom: 'Un mois de {nom}', niveau: 1,
@@ -346,7 +346,7 @@ export const HISTOIRES = {
     de: 'li', ico: '🪪', titre: 'La ligue a revu le coup', moment: 'lundi', famille: 'vestiaire',
     quand: f => !!f.coup, joueur: f => f.coup,
     fait: f => `${f.coup.n} : une majeure de ${f.coup.min} minutes contre ${f.coup.adv} · ${f.n}e match`,
-    mots: (f, j) => `La ligue a revu le geste de ${court(j)} contre ${f.coup.adv}, ${f.coup.min} minutes au cachot. Deux matchs, ou vous plaidez sa cause par téléphone et il joue mercredi.`,
+    mots: (f, j) => `La ligue a revu le geste ${deNom(court(j))} contre ${f.coup.adv}, ${f.coup.min} minutes au cachot. Deux matchs, ou vous plaidez sa cause par téléphone et il joue mercredi.`,
     options: [
       { cle: 'accepter', nom: 'Accepter la suspension', niveau: 0, jetons: 8, gestes: { absents: 2 } },
       { cle: 'plaider', nom: 'Plaider sa cause', niveau: 1, jetons: -8, duree: 6, lui: { lancers: 1.7 } },

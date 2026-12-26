@@ -45,6 +45,20 @@ const imp = rs.filter(r => !/prefers-reduced-motion/.test(r.contexte)).reduce((a
 const impRm = rs.filter(r => /prefers-reduced-motion/.test(r.contexte)).reduce((a, r) => a + compte(r.corps), 0);
 exiger(`${PLAFOND_IMPORTANT} \`!important\` au plus (hors prefers-reduced-motion)`, imp <= PLAFOND_IMPORTANT, `${imp} (et ${impRm} dans les blocs prefers-reduced-motion)`);
 
+/*
+ * LE TEXTE SUR UNE COULEUR DE CLUB (26 déc. 2026) : l'encre pleine se lit sur tous les clubs (4,5 de contraste et plus) ; pâlie à
+ * 80 %, elle passait dessous pour onze clubs sur 47. Une ligne aux couleurs d'un club garde donc son encre pleine.
+ */
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+const { TEAM_COLORS, getTeamBand } = await import('../js/logos.js');
+const lum = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+const lisible = ({ bg, ink }) => { const [a, b] = [lum(bg), lum(ink)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
+const clubs = Object.keys(TEAM_COLORS).map(t => [t, lisible(getTeamBand(t))]).sort((x, y) => x[1] - y[1]);
+exiger(`l'encre se lit sur la couleur des ${clubs.length} clubs (4,5 de contraste au moins)`, clubs.length > 40 && clubs[0][1] >= 4.5, `${clubs[0][0]} ${clubs[0][1].toFixed(1)}`);
+const SUR_UN_CLUB = /\.but-eq|\.som-ligne-eq|\.eq-tete-|\.exh-(?:qui|changer)|\.live-eq-(?:nom|band)/;
+const palies = rs.filter(r => (SUR_UN_CLUB.test(r.selecteur) && /(?:^|[;\s{])opacity\s*:/.test(r.corps)) || /(?:^|[;\s{])color\s*:[^;]*var\(--eq-ink\)\s*\d+%/.test(r.corps));
+exiger('aucun texte pâli sur une couleur de club', palies.length === 0, palies.map(r => `${r.selecteur.trim().slice(0, 40)} (l. ${r.ligne})`).join(' ; ') || 'aucun');
+
 informer('la feuille', `${(Buffer.byteLength(src) / 1024).toFixed(0)} Ko · ${rs.length} règles`);
 
 /*

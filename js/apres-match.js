@@ -30,7 +30,7 @@
  */
 
 import { tempsRestant, NOM_PERIODE } from './recit.js';
-import { cap, pct3, pluriel as pl, graineDeTexte as graine } from './util.js';
+import { cap, deNom, elider, pct3, pluriel as pl, graineDeTexte as graine } from './util.js';
 import { nomDe } from './causes.js';
 
 const MAX_LIGNES = 25;
@@ -266,7 +266,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
   const lignes = [];
   const dit = new Set();
   // L'élision d'un nom propre (« de Angotti » → « d'Angotti ») et le point d'un « Jr. » en fin de phrase.
-  const liss = t => t.replace(/\.\.(?!\.)/g, '.').replace(/\bde (?=[AEIOUYÉÈ])/g, "d'");
+  const liss = t => elider(t.replace(/\.\.(?!\.)/g, '.'));
   const ajouter = (section, brut, p = 0) => {
     const texte = brut && liss(brut);
     if (!texte || dit.has(texte)) return;
@@ -586,7 +586,7 @@ export function apresMatch(f, ctx = {}, graineDuMatch = '') {
     else if (creux >= 2) manchette = piger(['{W} renverse la vapeur et bat {L} {s}', '{W} efface un retard de {n} buts et bat {L} {s}'], 'm|creux', vals);
     else if (parPer && parPer.n >= 3) manchette = `${parPer.n} buts en ${NOM_PERIODE[parPer.per]} : ${nm[W]} bat ${nm[L]} ${s}`;
     else if (gf[L] === 0 && gW && gW.n) manchette = piger(['{G} ferme la porte : {W} blanchit {L} {s}', '{G} ne cède rien, et {W} blanchit {L} {s}'], 'm|bl', { ...vals, G: nomDe(gW) });
-    else if (nVedette >= 2) manchette = `${nm[W]} bat ${nm[L]} ${s} grâce au ${nVedette === 2 ? 'doublé' : 'tour du chapeau'} de ${nomDe(vedette)}`;
+    else if (nVedette >= 2) manchette = `${nm[W]} bat ${nm[L]} ${s} grâce au ${nVedette === 2 ? 'doublé' : 'tour du chapeau'} ${deNom(nomDe(vedette))}`;
     else if (!m) manchette = piger(['{W} bat {L} {s}', '{W} s\'impose {s} face à {L}'], 'm|sans', vals);
     else manchette = piger(["{W} bat {L} {s}, et c'est {m} qui fait la différence", "{W} s'impose {s} face à {L} ; {m} signe le but gagnant"], 'm|n', vals);
     dire(`${manchette}.`);

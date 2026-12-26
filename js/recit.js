@@ -24,7 +24,7 @@
 
 import { getTraits } from './traits.js';
 import { seasonLancers } from './ratings.js';
-import { pct3, estD as est_D, pluriel, pige, graineDeTexte as graine } from './util.js';
+import { avecArticle, deNom, pct3, estD as est_D, pluriel, pige, graineDeTexte as graine } from './util.js';
 import { BLESSURES } from './sim.js';
 
 
@@ -243,7 +243,7 @@ export function ceQuiADecide(f, nomA, nomB) {
   }
   for (const c of ['A', 'B']) {
     const n = lancers.filter(l => l.cote === c && l.special === 'reussie').length;
-    if (n >= 2) faits.push({ cle: 'affinite', poids: 0.5 * n, txt: `Les lignes de ${nom(c)} se sont trouvées : ${n} actions spéciales réussies.` });
+    if (n >= 2) faits.push({ cle: 'affinite', poids: 0.5 * n, txt: `Les lignes ${avecArticle('de', nom(c))} se sont trouvées : ${n} actions spéciales réussies.` });
   }
   const lignes = faits.sort((x, y) => y.poids - x.poids).slice(0, 3);
   // Le but gagnant : celui qui a mis le vainqueur devant pour de bon.
@@ -295,8 +295,6 @@ export const FILS = {
 export const FIL_MARQUANT = 5;
 
 const oublier = (e, sorte) => { for (const c of [...e.crans]) if (c.startsWith(`${sorte}:`)) e.crans.delete(c); };
-/** « de Oates » → « d'Oates ». */
-const deNom = nom => (/^[AEIOUYÉÈÊÎ]/.test(nom) ? `d'${nom}` : `de ${nom}`);
 
 export function filsDeSaison(calendrier, you, jusqua = Infinity) {
   const etat = new Map();

@@ -24,7 +24,7 @@
  * {j} le joueur puni, {inf} l'infraction, {per} la période.
  */
 import { GESTES, SOLO, SEQUENCE, FIN, profil, nomCourt } from './recit.js';
-import { generateur } from './util.js';
+import { generateur, avecArticle, estElide } from './util.js';
 
 /* ---------- les arrêts dangereux ---------- */
 export const CRI_ARRET = [
@@ -351,28 +351,11 @@ export const COULEUR_FIN = {
 /* Une suite de dés semée par une chaîne : le générateur de js/util.js (V25 A2), le même que le moteur. */
 const suite = generateur;
 /*
- * L'ARTICLE DEVANT UN NOM D'ÉQUIPE (QA S74b). Les gabarits disaient « le
- * gardien de {autre} », et ça donnait « le gardien de Islanders ». Le nom
- * court est le surnom (« Bruins 1970-71 ») : pluriel s'il finit par un s — les
- * Bruins, des Islanders, aux Oilers — sinon singulier, élidé devant une
- * voyelle : l'Avalanche, du Lightning, au Wild, du Kraken.
- */
-const pluriel = nom => /[sx]$/i.test(String(nom).replace(/\s+\d{4}-\d{2}$/, '').trim());
-const voyelle = nom => /^[aeiouyhàâéèêîïôû]/i.test(String(nom).trim());
-const ARTICLE = {
-  de: n => (pluriel(n) ? `des ${n}` : voyelle(n) ? `de l'${n}` : `du ${n}`),
-  à: n => (pluriel(n) ? `aux ${n}` : voyelle(n) ? `à l'${n}` : `au ${n}`),
-  pour: n => `pour ${pluriel(n) ? 'les ' : voyelle(n) ? 'l\'' : 'le '}${n}`,
-  sur: n => `sur ${pluriel(n) ? 'les ' : voyelle(n) ? 'l\'' : 'le '}${n}`,
-};
-/** « de » + une équipe : « des Islanders », « de l'Avalanche », « du Wild ». */
-export const avecArticle = (prep, nom) => (ARTICLE[prep] ? ARTICLE[prep](nom) : `${prep} ${nom}`);
-/*
- * Et devant un JOUEUR, l'élision seule : « d'Owen Power », « d'Arturs Irbe »
+ * Devant un JOUEUR, l'élision seule : « d'Owen Power », « d'Arturs Irbe »
  * (QA S74b). Le nom arrive lié (<b>, <a>) : on lit sa première lettre sous les
- * balises. Ni h ni y : « de Hamel », « de Yashin » se disent comme ça.
+ * balises (`estElide`, js/util.js). Pas de h : « de Hamel » se dit comme ça.
  */
-const eliderJoueur = nom => /^[aeiouàâéèêîïôû]/i.test(String(nom).replace(/<[^>]*>/g, '').trim());
+const eliderJoueur = nom => estElide(String(nom).replace(/<[^>]*>/g, '').trim());
 const remplir = (gabarit, v) => gabarit
   .replace(/(^|\s)(de|à|pour|sur) \{(eq|autre|att|def)\}/g, (m, av, prep, k) => (v[k] != null ? `${av}${avecArticle(prep, v[k])}` : m))
   .replace(/(^|\s)([Dd])e \{(t|g|m|j)\}/g, (m, av, d, k) => (v[k] != null && eliderJoueur(v[k]) ? `${av}${d}'{${k}}` : m))

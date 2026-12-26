@@ -29,7 +29,7 @@ import { jouerSon } from './sons.js';
 // La fiche RECONSTITUÉE d'un club : la même méthode que l'écran des équipes
 // et que `check_ratings.mjs`. Une seule définition, un seul propriétaire.
 import { ficheDeClub, tauxDeClub } from './equipes.js';
-import { cap, ord, ordF, pct3, pmMatch, signe, mouvementReduit, pythagore, varsEquipe, estD } from './util.js';
+import { cap, ord, ordF, pct3, pmMatch, signe, mouvementReduit, pythagore, varsEquipe, estD, pluriel } from './util.js';
 
 /* Ce que le contrôleur branche au démarrage (voir `brancherBilan`). */
 let $, G, TEAMFULL, capMax, capUsed, esc, formatName, headshotHtml, ico, lienEquipe, lienJoueur, porteeRevele, money, openModal, ouvrirNouvellePartie, picked, rejouerSaison, renderMain, saveLeaderboard, majLeaderboard, lireSeriesHistorique, lireHistorique, saveGame, montrerPage, statsSim, toast, getShard;
@@ -137,9 +137,9 @@ const TROPHEES = [
   { cle: 'points', nom: 'Trophée Art-Ross', quoi: 'meilleur pointeur',
     val: x => `${x.S.PTS} pts`, sous: x => `${x.S.G} B · ${x.S.A} A` },
   { cle: 'buts', nom: 'Trophée Maurice-Richard', quoi: 'meilleur buteur',
-    val: x => `${x.S.G} buts`, sous: x => `${x.S.SH || 0} lancers` },
+    val: x => pluriel(x.S.G, 'but'), sous: x => pluriel(x.S.SH || 0, 'lancer') },
   { cle: 'passes', nom: 'Meilleur passeur', quoi: 'le plus de passes',
-    val: x => `${x.S.A} passes`, sous: x => `${x.S.PTS} pts` },
+    val: x => pluriel(x.S.A, 'passe'), sous: x => `${x.S.PTS} pts` },
   { cle: 'arrets', nom: 'Meilleur gardien', quoi: 'pourcentage d\'arrêts',
     val: x => (x.S.SA ? pct3(x.S.SV / x.S.SA) : '—'), sous: x => `${x.S.W} V · ${x.S.SO} BL` },
   { cle: 'plusmoins', nom: 'Meilleur différentiel', quoi: 'le plus haut +/- par match',
@@ -710,7 +710,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     return `<div class="rrow rr-cj">
       <span class="rr-carte cj-mini tc-${rar}" style="--team-band:${getTeamBand(p.t, p).bg}" title="${esc(sensRarete(rar))}">${headshotHtml(p)}</span>
       <div class="rn">${getTeamLogoHtml(p.t, 15, p)} ${lienJoueur(p, you, 'saison', `<span>${formatName(p.n)} <span class="sub">${esc(s.role)}</span></span>`)}</div>
-      <div class="rs">${stats}${p.p === 'G' ? '' : ` · <span class="sub">${p.simSH || 0} lancers</span>`}</div>
+      <div class="rs">${stats}${p.p === 'G' ? '' : ` · <span class="sub">${pluriel(p.simSH || 0, 'lancer')}</span>`}</div>
     </div>`;
   }).join('');
 
@@ -1472,7 +1472,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
   }).join('');
 
   const gard = (g, arrets, tirs, t) => g
-    ? `<div class="som-gard"><span>${nomLie(g, t)}</span><span>${arrets} arrêts sur ${tirs}</span></div>`
+    ? `<div class="som-gard"><span>${nomLie(g, t)}</span><span>${pluriel(arrets, 'arrêt')} sur ${tirs}</span></div>`
     : '';
   /*
    * LA FEUILLE DE MATCH COMPLÈTE (oct. 2026 ; JP : *rendre visible ce qu'on compte*). Les patineurs des deux clubs, ce
@@ -1521,8 +1521,8 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
    */
   const parts = {
     lignes: `<div class="som-lignes">
-      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(A.tag, A))}"><span>${teamCell(A, 15)}</span><span>${f.gfA}</span><span>${tirsA} tirs</span></div>
-      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(B.tag, B))}"><span>${teamCell(B, 15)}</span><span>${f.gfB}</span><span>${tirsB} tirs</span></div>
+      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(A.tag, A))}"><span>${teamCell(A, 15)}</span><span>${f.gfA}</span><span>${pluriel(tirsA, 'tir')}</span></div>
+      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(B.tag, B))}"><span>${teamCell(B, 15)}</span><span>${f.gfB}</span><span>${pluriel(tirsB, 'tir')}</span></div>
     </div>`,
     etoiles: deck(etoiles, { cle: 'match' }),
     periodes: parPeriode,

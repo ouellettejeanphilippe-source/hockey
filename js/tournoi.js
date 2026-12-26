@@ -22,6 +22,7 @@
 
 import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR, TOURS_PAR_PERIODE, toursDuFormat, FIL_ABSENCE, HABILETES, alignementSans, habileteGagnee, habileteDe, statsDeTable } from './table.js';
 import { getPlayerKey, SLOTS } from './sim.js';
+import { avecArticle, deNom } from './util.js';
 import { ouvrirTable } from './plateau.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 
@@ -630,7 +631,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const n = esc(x.p.n || 'Rappel');
     if (x.quoi === 'habilete') return `${esc(nomDe(adv))} a pris : <b>la 2e habileté de ${n}</b> (${habTxt(x.h)}).`;
     if (x.quoi === 'guerir') return `${esc(nomDe(adv))} a pris : <b>guérir ${n}</b>.`;
-    return `${esc(nomDe(adv))} a pris : <b>${n}</b>, ${x.de === MOI ? 'un de tes réservistes' : `un réserviste de ${esc(nomDe(x.de))}`}.`;
+    return `${esc(nomDe(adv))} a pris : <b>${n}</b>, ${x.de === MOI ? 'un de tes réservistes' : `un réserviste ${esc(avecArticle('de', nomDe(x.de)))}`}.`;
   };
   function fermerChoix() {
     const el = document.getElementById('trChoix');
@@ -662,7 +663,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
         h ? `${ligneDuMatch(mt.r, cote, h.p)}Il garde <b>${habTxt(habileteDe(h.p))}</b> et gagne <b>${habTxt(h.h)}</b> : ${esc(HABILETES[h.h].desc)}` : '', o.raisonH, h && h.p),
       carte('guerir', '✚', 'Guérir un blessé', g && g.p.n,
         g ? 'Blessé, il raterait ton prochain match. Guéri, il le joue.' : '', o.raisonG, g && g.p),
-      carte('reserviste', '⇄', `Un réserviste · de ${esc(T.clubs[adv].tag)}`, rv && rv.p.n,
+      carte('reserviste', '⇄', `Un réserviste · ${deNom(esc(T.clubs[adv].tag))}`, rv && rv.p.n,
         rv ? (() => { const s = statsDeTable(rv.p); return `Le meilleur de leur réserve rejoint ton banc${rv.remplace ? `, à la place de <b>${esc(rv.remplace.n || 'Rappel')}</b>, qui s'en va` : ', sur une place libre'} ; ${esc(nomDe(adv))} le perd. PA ${s.PA} · MA ${s.MA} · TI ${s.TI} · DE ${s.DE} · FO ${s.FO} · <b>${habTxt(habileteDe(rv.p))}</b>.`; })() : '', o.raisonR, rv && rv.p),
     ].join('');
     const pris = T.fil.pris.filter(x => x.cle === a.cle && x.club === adv).pop();
@@ -875,7 +876,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
         ...js.filter(p => (F.blesses.get(k(p)) || 0) > 0).map(p => `<li class="tr-blesse">✚ ${nom(p)} — blessé, il rate le prochain match</li>`),
         ...js.filter(p => F.gagnees.has(k(p))).map(p => { const h = HABILETES[F.gagnees.get(k(p))]; return `<li class="tr-gagne">★ ${nom(p)} — ${h.icon} ${esc(h.nom)}, gagnée au tournoi</li>`; }),
         ...F.pris.filter(x => x.club === i && x.quoi === 'guerir').map(x => `<li class="tr-gagne">✚ ${nom(x.p)} — guéri</li>`),
-        ...F.pris.filter(x => x.club === i && x.quoi === 'reserviste').map(x => `<li class="tr-venu">⇄ ${nom(x.p)} — venu de ${esc(T.clubs[x.de].tag)}</li>`),
+        ...F.pris.filter(x => x.club === i && x.quoi === 'reserviste').map(x => `<li class="tr-venu">⇄ ${nom(x.p)} — venu ${deNom(esc(T.clubs[x.de].tag))}</li>`),
         ...F.pris.filter(x => x.de === i).map(x => `<li class="tr-venu">⇄ ${nom(x.p)} — parti chez ${esc(T.clubs[x.club].tag)}</li>`),
       ];
       return lignes.length ? `<ul class="tr-fil">${lignes.join('')}</ul>` : '';

@@ -17,7 +17,7 @@
  */
 import { badgesDe, AFFINITES, getPlayerKey } from './sim.js';
 import { recitDeBut } from './recit.js';
-import { hache } from './util.js';
+import { deNom, hache } from './util.js';
 
 /* La patinoire, en pieds : 200 de long, 85 de large ; la ligne de but à 11 pieds de la bande, la bleue à 75 et 125. */
 export const LONGUEUR = 200, LARGEUR = 85;
@@ -397,7 +397,7 @@ export function creerGlace(conteneur, { couleurs, nomDe = p => (p && p.n) || '',
         if (vol && !rapide && !net) { rejouer(faces.get(`${L.cote}:${porteur.k}`), 'vole'); pose = ici - POSE + Math.max(POSE, TENUE.vol + 400); }
       }
       const ou = `${MOTS_DU_JEU[L.phase]}${L.phase === 'zone' || L.phase === 'tir' ? ` ${tags[o]}` : ''}`;
-      if (libre) dire(vol ? `Revirement · ${nomDe(L.porteur)}` : passe ? `Passe à ${nomDe(L.porteur)}` : `${nomDe(L.porteur)} a la rondelle`, passe ? `de ${nomDe(vu.porteur)}, ${ou}` : ou);
+      if (libre) dire(vol ? `Revirement · ${nomDe(L.porteur)}` : passe ? `Passe à ${nomDe(L.porteur)}` : `${nomDe(L.porteur)} a la rondelle`, passe ? `${deNom(nomDe(vu.porteur))}, ${ou}` : ou);
       vu = L;
       const u = conteneur.querySelector('.gl-elan u'), l = Math.abs(L.elan) * 50;
       u.style.width = `${l}%`; u.style.left = L.elan > 0 ? `${50 - l}%` : '50%'; u.style.background = `var(--gl-${L.elan > 0 ? 'a' : 'b'})`; u.parentNode.classList.toggle('plein', Math.abs(L.elan) > 0.99);
