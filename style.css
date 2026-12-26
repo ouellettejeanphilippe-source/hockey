@@ -3462,9 +3462,9 @@ a.spin-club:hover { background: var(--fond-2); }
 .profil-sur { font-size: var(--t-1); font-weight: 600; color: var(--encre-3); }
 .fiche-table-tags { margin-top: var(--esp-2); }
 /* Les cellules de chiffres (la saison simulée, la vraie saison d'un club) : à plat, un filet entre elles. */
-.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 1px; background: var(--filet); border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 1px; overflow: hidden; background: var(--fond-1); border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); }
 .pcard-full .stat-grid { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); }
-.stat-cell { min-width: 0; padding: var(--esp-2) 2px; text-align: center; background: var(--fond-1); }
+.stat-cell { min-width: 0; padding: var(--esp-2) 2px; text-align: center; box-shadow: 1px 1px 0 var(--filet); }   /* le filet vient de la case : une rangée incomplète finit sur le fond, pas sur un bloc gris */
 .stat-cell .k { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-cell .v { margin-top: var(--esp-1); font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-cell.hl .v { color: var(--or); }
@@ -4736,7 +4736,7 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 
 /* ---- Les boutons du bilan : « Jouer les séries » plein et pleine largeur au téléphone, les autres en contour ---- */
 .result-actions { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: var(--esp-4); }
-.result-actions .btn { flex: 1 1 150px; min-height: 48px; }
+.result-actions .btn { flex: 1 1 150px; min-height: 48px; padding-inline: var(--esp-2); }
 #playoffsBtn { flex-basis: 100%; }
 
 /* ---- Les volets : un par onglet, jamais tous à la fois ---- */
@@ -4838,6 +4838,7 @@ tr.ouvrable:hover td { background: var(--fond-2); }
 /* ---- Les trophées : des cellules séparées d'un filet, le tien souligné d'or ---- */
 .trophees { display: flex; flex-wrap: wrap; gap: 1px; margin-bottom: var(--esp-3); background: var(--filet); border: 1px solid var(--filet); }
 .tro-carte { flex: 1 1 150px; min-width: 0; padding: var(--esp-2) var(--esp-3); background: var(--fond-1); }
+@media (min-width: 700px) { .tro-carte { flex-basis: 190px; } }   /* trois et deux à la tablette, jamais quatre et un ; les noms entiers */
 .tro-carte.tien { background: var(--fond-2); box-shadow: inset 3px 0 0 var(--or); }
 .tro-nom { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }
 .tro-joueur { display: flex; align-items: center; gap: var(--esp-1); min-width: 0; margin: var(--esp-1) 0 2px; font-weight: 700; }
@@ -6315,6 +6316,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-onglets .ico { width: 24px; height: 24px; }
 .rn-racine .rn-onglets .rn-on { background: var(--fond-2); color: var(--blanc); }
 .rn-fil2 { padding: 2px 12px; }
+@media (min-width: 700px) and (min-height: 800px) { .rn-fil2 > .rn-k:first-child { margin-top: var(--esp-2); } }   /* la place y est : le titre à la même marge que le panneau d'à côté */
 .rn-fl { display: grid; grid-template-columns: 78px 1fr auto; gap: 8px; align-items: center; width: 100%; min-height: 32px; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); font: 600 var(--t-2)/1.2 var(--corps); text-align: left; color: var(--encre); }
 .rn-fl:last-child { border-bottom: 0; }
 .rn-fl b { font: 800 var(--t-1)/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--encre-2); }
