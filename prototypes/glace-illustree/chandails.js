@@ -59,17 +59,11 @@ const teindre = (() => {
   // Cartographie faite une fois par pose. Le même tissu suit les torsions, indépendamment des couleurs.
   const cache = new Map();
   // Les coordonnées vont du bout du manche au talon puis à la pointe.
-  // Le gant et le corps passent devant le bois. De dos, la poignée dépasse l'épaule.
+  // Le gant et le corps passent devant le bois. Les poses de dos n'ont que le bout de manche
+  // que l'illustration montre à côté du casque : en match, le jeu trace le reste jusqu'à la lame.
   function bois(nom,i) {
     if (nom === 'garde' && i === 6) return [[39,38],[64,55],[75,54]];
     if (nom === 'pas' && i === 13) return [[35,31],[58,52],[68,51]];
-    if (nom === 'solo' && i === 0) return [[61,13],[53,24]];
-    if (nom === 'angles' && i === 0) return [[50,8],[50,26]];
-    if (nom === 'virage' && i < 2) return i ? [[62,12],[54,31]] : [[56,9],[56,30]];
-    if (nom === 'foulee') {
-      const x = [57,53,52,51,49,53,52,57][i]+1;
-      return [[x,7],[x,27]];
-    }
     return null;
   }
   function tracerBois(pixels,points,gardien) {

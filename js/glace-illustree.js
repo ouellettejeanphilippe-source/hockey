@@ -141,8 +141,9 @@ export function patinIllustre(cx, s, pose, o) {
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx,-sy*reflet.haut); cx.globalAlpha = reflet.alpha;
     poser(cx,dessin,x,y); cx.restore();
   }
-  // Seule la vue de dos cache le bas du manche. En diagonale le gant est sur le côté visible.
-  const derriere = vue === 0;
+  // De dos et de trois quarts dos, les mains sont devant le corps : le manche passe derrière lui.
+  // Il n'en reste que la poignée à côté du casque et la palette quand elle dépasse des épaules.
+  const derriere = vue === 0 || vue === 1 || vue === 7;
   if (derriere) manche();
   cx.save(); cx.translate(p.x+decalage,p.y); cx.rotate(rot); cx.scale(sx,sy);
   if (nom === 'angles' && (pli || regard || baisse || mene)) {
