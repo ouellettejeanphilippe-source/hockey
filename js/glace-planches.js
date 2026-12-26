@@ -9329,9 +9329,9 @@ const teindre = (() => {
     cache.set(cle, p);
     return p;
   }
-  function dessiner(nom, i, { palette, motif, numero, miroir = false, materiel = palette[1], couper, juge = false }) {
+  function dessiner(nom, i, { palette, motif, numero, miroir = false, materiel = palette[1], couper, juge = false }, toile = document.createElement('canvas')) {
     const { points, dos, largeur } = patron(nom, i), tonsDuClub = palette.map(tons);
-    const toile = document.createElement('canvas'); toile.width = toile.height = 160;
+    if (toile.width !== 160 || toile.height !== 160) toile.width = toile.height = 160;
     const g = toile.getContext('2d'), pixels = g.createImageData(160,160);
     const milieu = numero.length === 1 ? 4.5 : 10.5;
     function chiffre(x, y) {

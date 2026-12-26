@@ -32,7 +32,7 @@ await ctx.addInitScript(() => {
   const P = CanvasRenderingContext2D.prototype, st = P.stroke, fr = P.fillRect;
   P.stroke = function (...r) { if (this.lineCap === 'round' && String(this.strokeStyle).toLowerCase() === '#101014') globalThis.__baton.traits++; return st.apply(this, r); };
   // sur la glace même (les planches des poses peignent ce manche sur leurs propres canevas)
-  P.fillRect = function (...r) { if (String(this.fillStyle).toLowerCase() === '#374063' && this.canvas.classList && this.canvas.classList.contains('sg-canvas')) globalThis.__baton.pixels++; return fr.apply(this, r); };
+  P.fillRect = function (...r) { if (String(this.fillStyle).toLowerCase() === '#e99a56' && this.canvas.classList && this.canvas.classList.contains('sg-canvas')) globalThis.__baton.pixels++; return fr.apply(this, r); };
 });
 const p = await ctx.newPage();
 const erreurs = [];

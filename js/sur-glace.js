@@ -36,7 +36,7 @@ import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.j
 import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, versLeFilet, MANCHE, axeDuBaton, poserLeBaton, bougerLeBaton, mainsDuBaton } from './glace-doigt.js';
 import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from './glace-gestes.js';
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from './glace-pantin.js';
-import { patinIllustre, filetIllustre, officielIllustre } from './glace-illustree.js';
+import { patinIllustre, filetIllustre, officielIllustre, reserverPose } from './glace-illustree.js';
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from './glace-foule.js';
 import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
 import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, entracte, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
@@ -3108,7 +3108,12 @@ function* posesACuire() {
   for (const pose of COURANTS.P) for (let vue = 0; vue < 5; vue++) for (const phase of vit(pose) ? [`${pose}~0,0,0`, `${pose}~1,0,0`] : [pose]) yield* deux(coteGeste(pose), vue, phase, GESTES_GLACE[pose][vue][2]);
 }
 function cuireDAvance() {
-  if (!relief || lisse) return;
+  if (lisse) return;
+  if (!relief) {
+    reserverPose(couleurs.A);
+    reserverPose(couleurs.B);
+    return;
+  }
   if (!aCuire || aCuire.k !== cam.k || aCuire.dpr !== taille.dpr) aCuire = { k: cam.k, dpr: taille.dpr, suite: posesACuire() };
   let v;
   do v = aCuire.suite.next().value; while (v && poseEstCuite(v.slice(1, 5).join('/'), v[0]));   // celles déjà prêtes ne prennent pas le tour d'une autre

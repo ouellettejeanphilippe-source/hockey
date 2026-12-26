@@ -22,14 +22,27 @@ const prises = {
   ]
 };
 const clubs = new WeakMap();
+let brouillon;
+const capacite = 96;
+function planche(club) {
+  if (!clubs.has(club)) clubs.set(club, { cache:new Map(), libres:[] });
+  return clubs.get(club);
+}
+// Pendant les arrêts, réserver une seule case par tour. En jeu, recycler la plus ancienne.
+export function reserverPose(club) {
+  const {cache,libres} = planche(club);
+  if (cache.size + libres.length >= capacite) return;
+  const c = document.createElement('canvas');
+  c.width = c.height = 192;
+  libres.push(c);
+}
 // Les repères des poses restent en points. Seule la source est à double résolution.
 function poser(cx, im, x, y, largeur, hauteur, ...destination) {
   if (!destination.length) cx.drawImage(im,x,y,im.width/2,im.height/2);
   else cx.drawImage(im,x*2,y*2,largeur*2,hauteur*2,...destination);
 }
 function image(club, s, nom, i, miroir, couper) {
-  let cache = clubs.get(club);
-  if (!cache) { cache = new Map(); clubs.set(club, cache); }
+  const {cache,libres} = planche(club);
   const numero = teindre.numeroVisible(nom,i) && Number.isInteger(s.numero) && s.numero >= 0 && s.numero <= 99 ? String(s.numero) : '';
   const ecusson = club.ecusson && ((nom === 'angles' && i === 4) || (nom === 'filet' && i < 4));
   const cle = `${nom}:${i}:${numero}:${+(!!(numero || ecusson) && miroir)}:${+!!ecusson}`;
@@ -38,11 +51,18 @@ function image(club, s, nom, i, miroir, couper) {
     const bande = club.club || (centre ? club.seconde : club.epaule) || club.epaule;
     const palette = [club.bg, bande, club.club ? club.seconde || '#192140' : '#ffffff'];
     const materiel = centre ? bande : club.club || club.pantalon;
-    const brut = teindre(nom, i, { palette, materiel, numero, miroir, couper, motif: centre ? 0 : club.club ? 2 : 1 });
+    const brut = teindre(nom, i, { palette, materiel, numero, miroir, couper, motif: centre ? 0 : club.club ? 2 : 1 }, brouillon ||= document.createElement('canvas'));
     // Les limites de l'encre changent avec la jambe libre. La case, elle, reste centrée sur le joueur.
-    const [dx,dy] = decalages[nom][i], c = document.createElement('canvas');
-    c.width = c.height = 192;
+    if (!libres.length && cache.size === capacite) {
+      const ancien = cache.keys().next().value;
+      libres.push(cache.get(ancien));
+      cache.delete(ancien);
+    }
+    if (!libres.length) reserverPose(club);
+    const [dx,dy] = decalages[nom][i], c = libres.pop();
     const g = c.getContext('2d');
+    g.clearRect(0,0,c.width,c.height);
+    g.save();
     g.scale(2,2);
     poser(g,brut,8+dx,dy);
     if (ecusson) {
@@ -50,8 +70,8 @@ function image(club, s, nom, i, miroir, couper) {
       g.translate(48+dx,y); g.scale(miroir ? -.65 : .65,.65);
       club.peindreEcusson(g,club.ecusson,0,0);
     }
+    g.restore();
     cache.set(cle,c);
-    if (cache.size > 128) cache.delete(cache.keys().next().value);
   }
   return cache.get(cle);
 }
