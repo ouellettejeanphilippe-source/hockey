@@ -54,7 +54,7 @@ import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joue
 import { nomCourt } from './recit.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue } from './sons-glace.js';
 import { chargerLaBanque } from './sons-banque.js';
-import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration } from './util.js';
+import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration } from './util.js';
 import { VERSION } from './version.js';
 import { alluresDuClub } from './glace-allures.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';
@@ -630,7 +630,7 @@ let ongletDesTrios = 'avants';
  */
 function vueDeLaFiche({ nom, poste, club, fiche }, boutons) {
   const barre = n => `<span class="sg-fiche-barre" aria-hidden="true"><i style="--v:${Math.round((n - 40) / 59 * 100)}%"></i></span>`;
-  return `<section class="sg-fiche" aria-label="La fiche de ${esc(nom)}">
+  return `<section class="sg-fiche" aria-label="La fiche ${esc(deNom(nom))}">
     <header class="sg-fiche-tete"><span><small>${esc(poste)}${club ? ` · ${esc(club)}` : ''}</small><b>${esc(nom)}</b></span><b class="sg-fiche-ov">${fiche.ov}<small>OV</small></b></header>
     <ul class="sg-fiche-cotes">${fiche.cotes.map(c => `<li><span class="sg-fiche-m">${esc(c.mot)}<small>${esc(c.joue)}</small></span>${barre(c.n)}<b>${c.n}</b></li>`).join('')}</ul>
     ${fiche.faits.length ? `<ul class="sg-fiche-faits">${fiche.faits.map(x => `<li><span class="sg-fiche-m">${esc(x.mot)}<small>${esc(x.joue)}</small></span><b>${esc(x.v)}</b></li>`).join('')}</ul>` : ''}
