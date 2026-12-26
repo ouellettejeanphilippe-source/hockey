@@ -559,7 +559,7 @@ async function cibles44(ou) {
  * hors de portée, et la barre se touche. On revient à 390 × 844 à la fin :
  * c'est la taille du reste du parcours.
  */
-const TAILLES = [[360, 640], [768, 1024], [1280, 800], [1920, 1080], [3840, 2160]];
+const TAILLES = [[360, 640], [844, 390], [768, 1024], [1280, 800], [1920, 1080], [3840, 2160]];
 async function redimensionner(ou) {
   const lireBarre = () => page.$$eval('#navbar .navtab', e => e.map(x => x.dataset.section).join(' · '));
   const ref = await lireBarre();
@@ -577,6 +577,14 @@ async function redimensionner(ou) {
       return !!el && b.contains(el);
     });
     if (!touche) errors.push(`${ou} à ${w}×${h} : l'onglet ouvert de la barre ne se touche pas`);
+    // Le jeu se rend jusqu'à la barre d'action, sinon jusqu'à celle des onglets, sinon au bas : au téléphone couché, 64 px restaient vides (25 déc. 2026).
+    const vide = await page.evaluate(() => {
+      const g = document.querySelector('#game'), n = document.querySelector('#navbar').getBoundingClientRect(), a = document.querySelector('.actionbar');
+      if (!g.checkVisibility()) return 0;
+      const bas = n.top > 0 ? n.top : innerHeight, fin = a && a.checkVisibility() ? Math.min(bas, a.getBoundingClientRect().top) : bas;
+      return Math.round(fin - g.getBoundingClientRect().bottom);
+    });
+    if (vide > 12) errors.push(`${ou} à ${w}×${h} : ${vide} px vides sous le jeu`);
     await sansDebordement(`${ou} à ${w}×${h}`);
     await toutEstAtteignable(`${ou} à ${w}×${h}`);
     if (w === 1280) await page.screenshot({ path: `scripts/smoke-coquille-${ou.replace(/[^a-z]+/gi, '-').toLowerCase()}.png`, fullPage: false });
@@ -1480,12 +1488,21 @@ if (enabled) {
       await regarder.click();
       await page.waitForSelector('#liveModal .live-pause', { timeout: 20000 });
       // Tab reste dans la fenêtre du dessus : il passait derrière le direct, dans le tableau des séries (25 déc. 2026).
-      const sortis = [];
+      // Le premier, pendant que la fenêtre s'ouvre encore (elle part d'une opacité de zéro) : il allait à « Match suivant ».
+      const sortis = [], opacite = v => page.$eval('#liveModal', (e, x) => { e.style.animation = x ? 'none' : ''; e.style.opacity = x; }, v);
+      await opacite('0');
       for (let i = 0; i < 12; i++) {
         await page.keyboard.press(i < 8 ? 'Tab' : 'Shift+Tab');
+        if (!i) await opacite('');
         const ou = await page.evaluate(() => { const a = document.activeElement; return a && a.closest('#liveModal') ? '' : `${a && a.tagName} « ${(a && a.textContent || '').trim().slice(0, 20)} »`; });
         if (ou) sortis.push(ou);
       }
+      // Au téléphone couché, la glace à gauche et le fil à droite : empilés, la glace se cachait et le fil gardait 87 px (25 déc. 2026).
+      await page.setViewportSize({ width: 844, height: 390 });
+      const couche = await page.evaluate(() => { const b = q => { const r = document.querySelector(`#liveModal ${q}`).getBoundingClientRect(); return { l: Math.round(r.width), h: Math.round(r.height), x: r.left, bas: r.bottom }; }; return { glace: b('.gl-svg'), fil: b('.live-feed'), bas: b('.live-controls') }; });
+      if (couche.glace.l < 200 || couche.fil.h < 130 || couche.fil.x < 400 || couche.bas.bas > 391) errors.push(`le direct au téléphone couché : glace de ${couche.glace.l} px, fil de ${couche.fil.h} px de haut`);
+      else console.log(`   le direct couché : glace de ${couche.glace.l} px, fil de ${couche.fil.h} px de haut à sa droite`);
+      await page.setViewportSize({ width: 390, height: 844 });
       if (sortis.length) errors.push(`au direct, Tab sort de la fenêtre ${sortis.length} fois sur 12 : ${sortis[0]}`);
       await finirDirect();
       const fil = await page.$eval('#liveModal .live-feed', e => e.textContent);
@@ -1755,6 +1772,36 @@ if (expSigned < 6) errors.push(`l'Express n'a comblé que ${expSigned} cases sur
 if (expRemplies < 23) errors.push(`le renfort de l'Express ne remplit que ${expRemplies} cases sur 23`);
 if (!expPret) errors.push('l\'Express ne débloque pas le bouton de simulation');
 await sansDebordement('express');
+
+/*
+ * UNE PARTIE QUI NE SE GARDE PLUS SE DIT (25 déc. 2026, js/stockage.js) : le stockage plein, elle se perdait à la fermeture sans
+ * un mot. Le 82-0 et le Rogue le disent ; une écriture qui repasse retire le mot.
+ */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await ctx.route(u => !u.href.startsWith(base), r => r.abort());
+  await ctx.addInitScript(() => {
+    const ecrire = Storage.prototype.setItem;
+    globalThis.stockagePlein = true;
+    Storage.prototype.setItem = function (k, v) { if (globalThis.stockagePlein && this === localStorage) throw new DOMException('plein', 'QuotaExceededError'); return ecrire.call(this, k, v); };
+  });
+  const p = await ctx.newPage(), mot = () => p.waitForSelector('#stockagePlein', { timeout: 30000 }).then(() => true, () => false);
+  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  await p.click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
+  await p.click('#npGo');
+  const dit = await mot();
+  await p.waitForSelector('#rrS:not([disabled])', { timeout: 30000 });
+  await p.evaluate(() => { globalThis.stockagePlein = false; document.querySelector('#rrS').click(); });
+  const parti = await p.waitForSelector('#stockagePlein', { state: 'detached', timeout: 15000 }).then(() => true, () => false);
+  await p.evaluate(() => localStorage.clear());
+  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  await p.click('#menuDepart [data-menu="rogue"]');
+  await p.locator('#runModal .btn.go').first().click({ timeout: 60000 });
+  const rogue = await mot();
+  if (!dit || !parti || !rogue) errors.push(`le stockage plein : dit au 82-0 ${dit}, retiré quand ça repasse ${parti}, dit au Rogue ${rogue}`);
+  else console.log('   le stockage plein se dit, au 82-0 comme au Rogue, et le mot part quand ça repasse');
+  await ctx.close();
+}
 
 if (actionsLNH) errors.push(`la version Web a demandé ${actionsLNH} photo(s) d'action à la LNH (elles viennent de img/actions)`);
 

@@ -129,6 +129,17 @@ await page.waitForSelector('#partieModal #npExhibition', { state: 'visible', tim
 await page.click('#npExhibition');
 await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
 {
+  // Au téléphone couché, la glace prend la hauteur à gauche : empilée sous l'en-tête, elle n'avait que 47 px de large (25 déc. 2026).
+  const vp = page.viewportSize();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(300);
+  const c = await page.evaluate(() => { const b = q => document.querySelector(`#tableModal ${q}`).getBoundingClientRect(), g = b('.t-glace'), p = b('.t-panneau'); return { l: Math.round(g.width), h: Math.round(g.height), bas: Math.max(g.bottom, p.bottom), croise: g.right > p.left + 1 }; });
+  if (c.l < 180 || c.bas > 391 || c.croise) errors.push(`Sur table au téléphone couché : une glace de ${c.l} × ${c.h} px${c.croise ? ', sous le panneau' : ''}`);
+  else console.log(`   Sur table couché : une glace de ${c.l} × ${c.h} px`);
+  await page.setViewportSize(vp);
+  await page.waitForTimeout(300);
+}
+{
   const lireTitre = async () => (await page.textContent('#tableModal .t-titre')).replace(/\s+/g, ' ').trim();
   const titre = await lireTitre();
   const casesEx = await page.$$eval('#tableModal .t-case', l => l.length);
