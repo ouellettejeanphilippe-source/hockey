@@ -287,7 +287,7 @@ async function versLeDepart(arret = null) {
   if (!tires[cle]) { tires[cle] = nouvelleGraine(); ecrireMeta({ ...lireMeta(), tirageDuDepart: tires }); }
   const meta = lireMeta(), graine = tires[cle], cranMax = cranOuvert(meta);
   V = { ecran: solde ? 'solde' : 'depart', solde, arret, graine, numero: (meta.runs || 0) + 1, medailles: meta.ecussons || 0, cranMax, cran: Math.min(meta.cran || 0, cranMax),
-    controle: controleDuMeta(meta), coach: 0, piece: null, beta: cle === CLE_BETA, saison: null, posee: null,
+    controle: controleDuMeta(meta), coach: 0, piece: null, beta: cle === CLE_BETA, saison: null, posee: null, fourni: !joueursDuCartable().length,
     loto: lotoDesCoachs(coachs, voiesOuvertes(meta), `${graine}:chef`, controleDuMeta(meta).coachs, coachsDuCartable(), meta.nouvelle || null) };
   rendre();
   preparerLeMonde();

@@ -147,7 +147,7 @@ const trait = (nom, html) => milieu(html, 'rn-lecture rn-trait', nom);
 /*
  * LE DÉPART (JP, 25 nov. 2026 : *moins de choix de cartes, plus de cartes imposées*). Ton entraîneur est tiré pour toi : sa
  * carte, sa philosophie, sa règle, sa pièce de départ. Tes crans d'exigence, si une Coupe les a ouverts. Le Club est dans
- * l'en-tête. « Commencer » tire ton club de ton cartable.
+ * l'en-tête. « Commencer » tire ton club de ton cartable ; vide, un vrai club le fournit, et la scène le dit (JP, 26 déc. 2026).
  */
 export function sceneDepart(V) {
   const c = V.loto[V.coach || 0] || V.loto[0], X = V.controle || {}, offertes = X.piece ? piecesDuDepart(c.cle, V.graine) : null, prise = offertes && (offertes.includes(V.piece) ? V.piece : offertes[0]);
@@ -165,7 +165,7 @@ export function sceneDepart(V) {
   ${choixDeLaPiece}
   ${V.beta ? `${chapeau('La règle de la saison', 'Pour les 32 clubs')}<div class="rn-crans">${['aucune', ...reglesDuDepart(V.graine)].map(k => `<button type="button" class="${k === (V.saison || 'aucune') ? 'rn-on' : ''}" aria-pressed="${k === (V.saison || 'aucune')}" data-a="saison" data-v="${k}"><b>${REGLES_DE_SAISON[k].ico}</b>${esc(REGLES_DE_SAISON[k].nom)}</button>`).join('')}</div><div class="rn-t rn-gris">${esc(REGLES_DE_SAISON[V.saison || 'aucune'].texte)} Le proprio compte ses points dans la même règle.</div>${chapeau('La carte de ta run', 'Posée toute la saison')}<div class="rn-crans">${['aucune', ...cartesDuDepart(V.graine)].map(k => `<button type="button" class="${k === (V.posee || 'aucune') ? 'rn-on' : ''}" aria-pressed="${k === (V.posee || 'aucune')}" data-a="posee" data-v="${k}"><b>${CARTES_DE_RUN[k].ico}</b>${esc(CARTES_DE_RUN[k].nom)}</button>`).join('')}</div><div class="rn-t rn-gris">${esc(CARTES_DE_RUN[V.posee || 'aucune'].texte)}</div>` : ''}
   ${X.retenue ? `<div class="rn-t rn-pied"><span class="rn-rg">Un club sans le sou</span> : ${money(X.retenue)} de moins au repêchage. Le proprio le sait, un objectif sur trois lui suffit.</div>` : ''}
-  <div class="rn-t rn-gris">Ton club sort de ton cartable : dix-sept joueurs au plus${X.verrous && X.verrous.length ? `, dont ${X.verrous.length} verrouillé${X.verrous.length > 1 ? 's' : ''}` : ''}, ${offertes ? 'une autre pièce de banc' : 'deux pièces de banc'}. Tu repêches le reste.</div>
+  <div class="rn-t rn-gris">${V.fourni ? `Un vrai club d'une autre saison te fournit jusqu'à dix-sept joueurs, au plus bas salaire. Tu pars aussi avec ${offertes ? 'une autre pièce de banc' : 'deux pièces de banc'}, et tu repêches le reste.` : `Ton club sort de ton cartable : dix-sept joueurs au plus${X.verrous && X.verrous.length ? `, dont ${X.verrous.length} verrouillé${X.verrous.length > 1 ? 's' : ''}` : ''}, ${offertes ? 'une autre pièce de banc' : 'deux pièces de banc'}. Tu repêches le reste.`}</div>
   ${V.cranMax > 0 ? `<div class="rn-crans">${Array.from({ length: EXIGENCES.length + 1 }, (_, n) => `<button type="button" class="${n === V.cran ? 'rn-on' : ''}" aria-pressed="${n === V.cran}" data-a="cran" data-v="${n}"${n > V.cranMax ? ' disabled' : ''}><b>${n}</b>${n ? esc(EXIGENCES[n - 1].court) : 'Sans exigence'}</button>`).join('')}</div>` : ''}`)}
   ${bas(bt('Menu', 'quitter'), bt('Commencer', 'prendre-coach', { cls: 'go' }))}`;
 }
@@ -229,7 +229,7 @@ export function sceneRepechage(S, V) {
     `${leChoisi(S, choisi, 'Personne ici ne tient dans le budget de ce tour. Relance la roulette.')}
     ${inviteDe(['repechage'], V.carnet || []) ? inviteHtml(S, 'repechage') : `<section class="rn-panneau rn-tonclub">${R.banc.length ? `<div class="rn-enlignes">${bancEnLignes(S)}</div>` : ''}<div class="rn-k">Ton club${R.imposes.length ? ` · ${R.imposes.length} ${R.depart ? `fournis par ${esc(clubMot(R.depart))}` : 'de ton cartable'}` : ''}</div>
       ${miens.length ? [['F', 'Avants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([g, mot]) => `<div class="rn-t"><span class="rn-gris">${mot} ${n[g]} ·</span> ${miens.filter(p => groupeDe(p) === g).map(p => esc(court(p))).join(', ') || '—'}</div>`).join('') : '<div class="rn-t rn-gris">Ton cartable est vide : cette run, tu repêches tout ton club.</div>'}</section>`}`)}
-  ${bas(peutRetirer(S) ? bt('Refaire le tirage', 'retirer', { petit: 'Une fois par run' }) : '', bt('Relancer', 'relancer-roulette', { petit: rep.secours ? 'Plus de vestiaire' : `Il t'en reste ${rep.relances}`, off: rep.relances <= 0 || !!rep.secours }), bt(choisi ? `Repêcher ${esc(court(choisi.p))}` : 'Repêcher', 'repecher', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
+  ${bas(peutRetirer(S) ? bt('Refaire le tirage', 'retirer', { petit: 'Une fois par run' }) : '', rep.relances > 0 ? bt('Relancer', 'relancer-roulette', { petit: rep.secours ? 'Plus de vestiaire' : `Il t'en reste ${rep.relances}`, off: !!rep.secours }) : '', bt(choisi ? `Repêcher ${esc(court(choisi.p))}` : 'Repêcher', 'repecher', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
 }
 
 /* ---------- le quart : ce que le proprio demande, le rival, l'élite ---------- */

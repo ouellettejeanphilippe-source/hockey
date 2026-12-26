@@ -249,13 +249,18 @@ await page.reload({ waitUntil: 'networkidle' });
 await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
 await D.ouvrir();
 await photo('depart');
+const auDepart = await page.$eval('#runModal', x => x.textContent);
+exiger('la première run : « Le départ » dit qui fournit tes joueurs, sans parler d\'un cartable encore vide', /te fournit jusqu'à dix-sept joueurs/.test(auDepart) && !/cartable/.test(auDepart));
+let relancesMortes = 0, tours = 0;
 let apresRepechage = null;
 for (let k = 0; k < PAS_MAX; k++) {
   if (vu.quarts === 1 && await la('vue', null, BAS)) break;
+  if (!apresRepechage && await page.$('#runModal [data-a="repecher"]')) { tours++; if (await page.$('#runModal [data-a="relancer-roulette"]') && !(await la('relancer-roulette'))) relancesMortes++; }
   const quoi = await pas();
   if (!quoi) { await page.waitForTimeout(300); continue; }
   if (quoi === 'quart' && vu.quarts === 1) { const R = await run(); apresRepechage = { joueurs: R.joueurs.length, phase: R.phase, banc: R.banc.length, lu: R.quart.lu, soir: !!R.soir && !!(await page.$(`#runModal ${BAS} [data-a="jouer"]`)) }; await photo('ce-soir'); }
 }
+exiger('… et au repêchage, « Relancer » ne se montre pas quand il n\'en reste aucune', tours >= 5 && relancesMortes === 0, `${tours} tours`);
 const debut = await run();
 const deuxieme = !!(await la('vue', null, BAS));
 const ordinaires = vu.soirs.filter(s => s.sorte === 'ordinaire').map(s => s.n), autres = vu.soirs.filter(s => s.sorte !== 'ordinaire');
