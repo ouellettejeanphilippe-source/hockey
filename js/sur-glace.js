@@ -3941,26 +3941,9 @@ function motDuPouce(x, y, mot) {
  * pointillé sur la glace et une mire sur le filet, là où le moteur viserait à l'instant (`cibleDuTir`). La mire est grande comme l'écart
  * du tir : de loin, du revers ou au frappé, elle s'élargit. UN CORPS SUR LA LIGNE (JP, le même soir : 10 tirs bloqués contre 1) : le
  * pointillé s'arrête sur lui, barré de rouge, et la mire pâlit : passe, ou change de coin. À une main, seulement quand le doigt levé tirerait. Elle glisse d'un coin à l'autre.
+ * LA MIRE RONDE, SEULE (JP, 26 déc. 2026 : *garder la visée ronde sur le but*) : les neuf zones se lisent à sa place sur le vrai filet, sans filet quadrillé à côté.
  */
 let mire = null;   // { y, z, large, t }
-/*
- * LES NEUF CASES (JP, 25 déc. 2026 : *neuf zones possibles de tir*) : un petit filet quadrillé derrière le leur, la case que ton manche
- * tient allumée. Le vrai filet, au téléphone, fait 40 px de large : ses neuf cases n'y tiendraient pas sous un gardien.
- */
-const CASES = { l: 20, h: 13, marge: 5 };   // px d'une case ; du filet au quadrillé
-function dessinerLesCases(zone, sg, teinte) {
-  const x = sg * (LIGNE_BUT + FILET.profond), o = ecran(x, 0, FILET.haut), sol = ecran(x, 0), devant = ecran(sg * LIGNE_BUT, 0), g = ecran(x, -1), d = ecran(x, 1);
-  // de face, le côté est celui de l'écran ; de profil, celui du tireur
-  const sens = Math.abs(d.x - g.x) > Math.abs(d.y - g.y) ? Math.sign(d.x - g.x) : sg, L = 3 * CASES.l, H = 3 * CASES.h, dessous = sol.y > devant.y + 2;
-  const X = Math.round(clampN(o.x - L / 2, 4, taille.w - reserveDroite() - L - 4)), Y = Math.round(Math.max(sousLeTableau() + 4, dessous ? sol.y + CASES.marge : o.y - CASES.marge - H));
-  cx.fillStyle = COULEURS.radarFond; cx.fillRect(X - 2, Y - 2, L + 4, H + 4);
-  cx.fillStyle = teinte; cx.fillRect(X + (1 + zone.col * sens) * CASES.l, Y + (1 - zone.rang) * CASES.h, CASES.l, CASES.h);
-  cx.beginPath();
-  for (const i of [1, 2]) { cx.moveTo(X + i * CASES.l, Y); cx.lineTo(X + i * CASES.l, Y + H); cx.moveTo(X, Y + i * CASES.h); cx.lineTo(X + L, Y + i * CASES.h); }
-  cx.lineWidth = 1; cx.strokeStyle = COULEURS.blanc; cx.globalAlpha = 0.45; cx.stroke(); cx.globalAlpha = 1;
-  // les poteaux et la barre, rouges, comme un vrai filet
-  cx.beginPath(); cx.moveTo(X, Y + H); cx.lineTo(X, Y); cx.lineTo(X + L, Y); cx.lineTo(X + L, Y + H); cx.lineWidth = 2; cx.strokeStyle = COULEURS.lumiere; cx.stroke();
-}
 function dessinerLaVisee(now) {
   const eq = etat.humains[0], toi = !enReprise() && !etat.arret && !etat.mej && toiLePorteur();
   let baton = penches[eq];
@@ -3987,7 +3970,6 @@ function dessinerLaVisee(now) {
   const teinte = part > 0 ? COULEURS.passe : COULEURS.vert;
   trait(5, COULEURS.radarFond, rond); trait(2.5, teinte, rond);
   cx.beginPath(); cx.arc(h.x, h.y, 2.5, 0, 2 * Math.PI); cx.fillStyle = COULEURS.blanc; cx.fill();
-  if (c.zone) dessinerLesCases(c.zone, Math.sign(c.x), teinte);
   cx.restore();
 }
 function dessinerLeDroit(dpr) {
