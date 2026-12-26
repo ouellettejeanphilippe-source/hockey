@@ -56,7 +56,7 @@ import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, duelsDuSoirHtml, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
-  sceneOuverture, ceQuiSort, sceneFinir,
+  sceneOuverture, ceQuiSort, sceneFinir, leClub,
 } from './run-scenes.js';
 
 const CLE = 'cap82_run';
@@ -79,7 +79,7 @@ const GLISSE_PX = 36;
 /* Le monde d'une run : toutes les saisons (JP : *toutes les années ensemble*). La même fonction `shard` d'une run à l'autre : js/run.js ne classe les clubs qu'une fois par visite. */
 const SHARDS = new Map(), LOT = 6, SOUFFLE = 16;   // SOUFFLE : une image rendue à l'écran entre deux saisons, ms
 const shardCharge = s => SHARDS.get(s) || null;
-const donnees = () => ({ saisons: state.index.seasons, shard: shardCharge, forces });
+const donnees = () => ({ saisons: state.index.seasons, shard: shardCharge, forces, club: leClub });
 /*
  * LES FORCES DU MONDE, gardées d'une visite à l'autre (`cap82_run_monde`, un cache, pas une sauvegarde) : classer 1 400 clubs
  * coûte quatre secondes à un téléphone. Elles valent pour une version du jeu, des cotes et un nombre de saisons ; sinon, on

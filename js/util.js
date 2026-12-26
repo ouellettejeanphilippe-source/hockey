@@ -54,7 +54,7 @@ export const deNom = nom => (estElide(nom) ? `d'${nom}` : `de ${nom}`);
  * Bruins, des Islanders, aux Oilers — sinon singulier, élidé devant une
  * voyelle : l'Avalanche, du Lightning, au Wild, du Kraken.
  */
-export const auPluriel = nom => /[sx]$/i.test(String(nom).replace(/\s+\d{4}-\d{2}$/, '').trim());
+export const auPluriel = nom => /[sx]$/i.test(String(nom).replace(/\s+(?:\d{2}|\d{4})-\d{2}$/, '').trim());
 const voyelle = nom => /^[aeiouyhàâéèêîïôû]/i.test(String(nom).trim());
 const ARTICLE = {
   le: n => (auPluriel(n) ? `les ${n}` : voyelle(n) ? `l'${n}` : `le ${n}`),
@@ -74,8 +74,8 @@ export const phraseDeClubs = (texte, clubs) => texte
   .replace(/\{(le|de|à|pour|sur) (\w+)\}/g, (m, prep, k) => {
     const n = clubs[k];
     if (n == null) return m;
-    if (!/^(le |l')/.test(n)) return avecArticle(prep, n);
-    return prep === 'le' ? n : prep === 'pour' || prep === 'sur' ? `${prep} ${n}` : `${prep} ${n}`.replace(/^de le /, 'du ').replace(/^à le /, 'au ');
+    if (!/^(les? |l')/.test(n)) return avecArticle(prep, n);
+    return prep === 'le' ? n : prep === 'pour' || prep === 'sur' ? `${prep} ${n}` : `${prep} ${n}`.replace(/^de le(s?) /, (_, s) => (s ? 'des ' : 'du ')).replace(/^à le(s?) /, (_, s) => (s ? 'aux ' : 'au '));
   })
   .replace(/\{(\w+):([^|}]*)\|([^}]*)\}/g, (m, k, un, plusieurs) => (clubs[k] == null ? m : auPluriel(clubs[k]) ? plusieurs : un));
 

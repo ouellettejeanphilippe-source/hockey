@@ -1013,7 +1013,7 @@ table.data td small { font-size: var(--t-1); color: var(--encre-3); }
 }
 /* Un nom se touche sur 44 px de haut, centrés sur lui, sans grandir sa rangée (B5) : il n'a que 13 à 22 px de texte.
    Un sigle (« NHL », 18 px) s'élargit aussi jusqu'à 44 ; un nom plus large garde sa largeur. */
-:is(.lien-joueur, .lien-equipe, .eq-joueur)::before { content: ""; position: absolute; inset: calc(50% - 22px) min(0px, calc(50% - 22px)); }
+:is(.lien-joueur, .lien-equipe, .eq-joueur, .eq-tete-ext, .t-volet-fermer)::before { content: ""; position: absolute; inset: calc(50% - 22px) min(0px, calc(50% - 22px)); }
 .lien-joueur:hover, .lien-equipe:hover { color: var(--or); }
 .lien-joueur:active, .lien-equipe:active { transform: scale(0.97); }
 .lien-joueur > span, .lien-equipe > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3962,7 +3962,7 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .hub-sr.win .hub-sr-w { color: var(--or); }
 .hub-serie.grande .hub-sr { padding: var(--esp-3); }
 .hub-serie.grande .hub-sr-w { font-size: var(--t-6); }
-.hub-serie.grande .hub-sr-nom { font-size: var(--t-3); }
+.hub-serie.grande .hub-sr-nom { font-size: var(--t-3); white-space: normal; text-wrap: balance; }
 .hub-serie-etat { padding: var(--esp-2) var(--esp-3); border-top: 1px solid var(--filet-2); font: 700 var(--t-2)/1.3 var(--display); color: var(--encre-2); }
 
 /* ---- Le combat de boss (les séries) : deux barres de vie, le rapport d'éclaireur ---- */
@@ -4275,7 +4275,6 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
   .classement-general table.data :is(th, td):first-child { padding-left: 0; }
   .live-eq-band { padding-inline: var(--esp-1); }
   .tb-nom { letter-spacing: 0; }
-  .rn-alig .rn-qui > .rn-rg { white-space: normal; }
   .rn-large .rn-l, .rn-racine .rn-large button.rn-l { gap: 4px; }
 }
 /* À 320 px, le sigle des clubs ne se lisait plus (« M… ») : le pointage et l'horloge lui laissent sa place. */
@@ -4999,7 +4998,7 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 .eq-tete-nom em { font-style: normal; }
 .eq-tete-fiche { flex: 1 1 100%; font: 700 var(--t-1)/1.3 var(--display); letter-spacing: 0.02em; }
 .eq-tete-reel { display: block; font-style: normal; font-weight: 600; }
-.eq-tete-ext { display: inline-flex; color: inherit; }
+.eq-tete-ext { position: relative; display: inline-flex; color: inherit; }
 .eq-tete-ext .ico { width: 16px; height: 16px; }
 .eq-onglets { flex: 0 0 auto; display: flex; background: var(--fond-1); border-bottom: 1px solid var(--filet); }
 .eq-onglets button { flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--esp-2); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--encre-3); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--t-vite), border-color var(--t-vite); }
@@ -6240,7 +6239,7 @@ body.run-ouverte { overflow: hidden; }
 .rn-co { width: 18px; height: 17px; flex: none; fill: var(--live); }
 .rn-co.rn-vide { fill: color-mix(in srgb, var(--live) 24%, var(--fond-1)); }
 .rn-acte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 800 var(--t-4)/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-.rn-acte small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
+.rn-acte small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.03em; color: var(--encre-2); }
 /* Le plus étroit des téléphones (la revue du 21 déc. 2026 : « QUA… MATCH … » à 320 px) : l'écusson cède sa place, les
    cellules se serrent, et l'en-tête dit « Quart I · Match 2 de 82 » en entier. */
 @media (max-width: 379.98px) {
@@ -6250,7 +6249,6 @@ body.run-ouverte { overflow: hidden; }
   .rn-hud > :is(.rn-cible, .rn-jt, .rn-coeurs) { padding-left: 5px; }
   .rn-coeurs { gap: 1px; }
   .rn-acte { letter-spacing: 0.02em; }
-  .rn-acte small { letter-spacing: 0.03em; }
 }
 .rn-cible { display: grid; align-content: center; gap: 2px; font: 800 var(--t-4)/1 var(--display); white-space: nowrap; }
 .rn-cible small { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
@@ -6365,6 +6363,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* Sous le nom, une ligne : ce qui presse (blessé, ce qui cloche), sinon son niveau. Les deux se coupent proprement. */
 .rn-alig .rn-qui { display: inline-flex; flex-direction: column; gap: 3px; max-width: calc(100% - 34px); vertical-align: middle; line-height: 1; text-align: left; }
 .rn-alig .rn-qui > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rn-alig .rn-qui > .rn-rg { white-space: normal; }
 /* Les vues de l'Alignement et ce que ses rangées comptent : deux segments, de front dès qu'ils tiennent. */
 .rn-outils { display: flex; flex-wrap: wrap; gap: 8px; }
 .rn-outils > .rn-seg { flex: 1 1 300px; }
@@ -6952,7 +6951,7 @@ button.t-tuile { cursor: pointer; }
 .t-bas.plein { position: static; transform: none; visibility: visible; max-height: none; flex: 1; min-height: 0; border-top: 0; background: transparent; }
 .t-volet-tete { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 4px; }
 .t-volet-tete span { font: 800 var(--t-1)/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--or); }
-.t-volet-fermer { border: 0; background: transparent; color: var(--encre-2); font-size: var(--t-4); line-height: 1; padding: 4px 6px; cursor: pointer; }
+.t-volet-fermer { position: relative; border: 0; background: transparent; color: var(--encre-2); font-size: var(--t-4); line-height: 1; padding: 4px 6px; cursor: pointer; }
 
 /* ---- Le banc des trios et des paires ---- */
 .t-unites { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--filet-2); }

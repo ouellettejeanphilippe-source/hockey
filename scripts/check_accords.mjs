@@ -69,6 +69,13 @@ const dite = (W, L) => phraseDeClubs("{le W} s'{W:impose|imposent} face {à L}",
 const DITES = [[dite('Penguins', 'NHL Stars'), "les Penguins s'imposent face aux NHL Stars"], [dite('Avalanche 1995-96', 'Wild'), "l'Avalanche 1995-96 s'impose face au Wild"], [dite('le club', "l'adversaire"), "le club s'impose face à l'adversaire"]];
 const fausses = DITES.filter(([a, b]) => a !== b).map(([a]) => a);
 exiger('4. un club porte son article et le verbe suit son nombre', fausses.length === 0, fausses.join(' ; ') || DITES[0][0]);
+exiger("4. un nom qui porte déjà « les » le garde", dite('les Blues', 'les Stars') === "les Blues s'imposent face aux Stars", dite('les Blues', 'les Stars'));
+/* Les voix du Rogue disaient « contre STL » et l'écran « Perdu contre Avalanche », « Avalanche battus » (26 déc. 2026). */
+const { HISTOIRES } = await import('../js/histoires.js');
+const revanche = HISTOIRES.laRevanche.mots({ ronde: { adv: "l'Avalanche", ficheSaison: { d: 3 } } }, { n: 'Joe Un' });
+exiger('4. la revanche : « L\'Avalanche nous a battus »', revanche.startsWith("L'Avalanche nous a battus 3 fois"), revanche.slice(0, 40));
+const scenes = fs.readFileSync(path.join(JS, 'run-scenes.js'), 'utf8'), sansArticle = scenes.match(/(?:contre|Battre) \$\{esc\(surnom\(|surnom\([^)]*\)\)\} (?:battus|te )/g) || [];
+exiger('4. les scènes du Rogue : un club porte son article, et les voix reçoivent son nom, jamais son code', sansArticle.length === 0 && /club: leClub/.test(fs.readFileSync(path.join(JS, 'run-jeu.js'), 'utf8')), sansArticle.join(' ; ') || '« contre les Blues »');
 const nus = [];
 for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js') && !/^(sur-glace|glace-)/.test(x))) {
   fs.readFileSync(path.join(JS, f), 'utf8').split('\n').forEach((l, i) => {
