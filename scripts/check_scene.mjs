@@ -131,7 +131,7 @@ informer('les scènes facultatives', FACULTATIVES.map(k => `${k} : ${saves[k] ? 
 
 /* ---------- le navigateur ---------- */
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
-const erreurs = [], fautes = { defile: [], dehors: [], hud: [], acte: [], cibles: [], bord: [], couvert: [], cadre: [], neuf: [], ecrans: [] }, vues = [];
+const erreurs = [], fautes = { muets: [], defile: [], dehors: [], hud: [], acte: [], cibles: [], bord: [], couvert: [], cadre: [], neuf: [], ecrans: [] }, vues = [];
 // L'en-tête de chaque écran (son écusson, ses cœurs), et les écrans où un milieu doit tenir sans défiler.
 const huds = new Map(), ecussons = new Map(), HAUTS = ['390 × 844', '820 × 1180', '1440 × 900'];
 // Ce soir (V34) : ce que l'accueil porte à chaque écran (« la scène à l'écran » → ses nouvelles, ce qui est au-dessus du pli), et les scènes où ta chance se montre.
@@ -185,7 +185,9 @@ async function mesurer(page, nom, { garde = true } = {}) {
     const avance = fluide ? [...plan.querySelectorAll('.rn-bt:is(.go, .rn-combat)')].filter(b => { const x = boite(b); return !b.closest('.rn-bas') || x.bottom > H + 0.5 || x.top < 0 || x.right > L + 0.5; }).length : 0;
     // L'en-tête dit où tu en es en entier : « Quart I », « Match 2 de 82 » (la revue du 21 déc. 2026 : « QUA… MATCH … » à 320 px).
     const acte = [...plan.querySelectorAll('.rn-hud .rn-acte, .rn-hud .rn-acte small')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim().slice(0, 30));
-    return { acte, fluide, couverts, horsPlace, imbriquees, coupe, coords, avance, lecture, accueil, chance: !!plan.querySelector('.rn-chance'),
+    // Un bouton se dit au lecteur d'écran en un mot au moins, ou un chiffre (26 déc. 2026 : les têtes à trier disaient « B », « A », « +/− »).
+    const muets = [...plan.querySelectorAll('button')].filter(b => { if (!b.checkVisibility()) return false; const c = b.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach(x => x.remove()); return !/\p{L}{2}|\d/u.test(b.getAttribute('aria-label') || c.textContent); }).map(b => `${b.dataset.a} « ${b.textContent.trim()} »`);
+    return { muets, acte, fluide, couverts, horsPlace, imbriquees, coupe, coords, avance, lecture, accueil, chance: !!plan.querySelector('.rn-chance'),
       defile: de.scrollHeight > H + 1 || de.scrollWidth > L + 1 || racine.scrollHeight > racine.clientHeight + 1 || plan.scrollHeight > plan.clientHeight + 1,
       plan: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], dehors, bords,
       ecusson: (() => { const e = plan.querySelector('.rn-hud > :first-child'); return e ? [Math.round(boite(e).left), Math.round(boite(e).top)] : null; })(),
@@ -201,6 +203,7 @@ async function mesurer(page, nom, { garde = true } = {}) {
   if (m.lecture && HAUTS.includes(ecran)) fautes.defile.push(`${ici} : son milieu défile`);
   if (m.accueil) accueils[`${nom} à ${ecran}`] = m.accueil;
   if (m.chance) chances.add(nom);
+  if (m.muets.length) fautes.muets.push(`${ici} : ${m.muets.slice(0, 3).join(', ')}`);
   if (m.dehors) fautes.dehors.push(`${ici} : ${m.dehors} points hors de la scène`);
   if (m.couverts) fautes.couvert.push(`${ici} : ${m.couverts} bloc${m.couverts > 1 ? 's' : ''}`);
   if (m.horsPlace.length) fautes.cadre.push(`${ici} : ${m.horsPlace.join(', ')} sort de sa place ou défile de côté`);
@@ -528,6 +531,7 @@ const VOULUES = ['le départ', ...Object.keys(SUITES).filter(k => !FACULTATIVES.
 exiger('chaque scène du devis s\'ouvre', VOULUES.every(n => vues.includes(n)), VOULUES.filter(n => !vues.includes(n)).join(', ') || `${vues.length} scènes`);
 exiger('entre deux runs : les crans et la philosophie neuve au départ, le Club qui se ferme d\'où on vient, le solde puis le départ, une run d\'avant arrêtée', meta.present.every(x => x[1]), meta.present.filter(x => !x[1]).map(x => x[0]).join(' · ') || `${meta.present.length} gestes`);
 exiger('aucune scène ne fait défiler la page ; à 390 × 844, 820 × 1180 et 1440 × 900, aucun milieu ne défile hors d\'un tableau (Ce soir excepté, un matin de deux nouvelles ou plus)', !fautes.defile.length, fautes.defile.slice(0, 4).join(' · '));
+exiger('chaque bouton se nomme au lecteur d\'écran', !fautes.muets.length, fautes.muets.slice(0, 4).join(' · '));
 exiger('rien du site ne dépasse : ni en-tête, ni barre du site', !fautes.dehors.length, fautes.dehors.slice(0, 4).join(' · '));
 exiger('une boîte qui défile reste à sa place, jamais dans une autre ; de côté, seulement un tableau de stats', !fautes.cadre.length, fautes.cadre.slice(0, 4).join(' · ') || `${Object.keys(tableaux).length} tableaux`);
 const C = tableaux['le classement'];
