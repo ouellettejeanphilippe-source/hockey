@@ -42,7 +42,7 @@ import { activerSons, jouerSon } from './sons.js';
 import { pleinEcran } from './plein-ecran.js';
 import { brancherRetour } from './pile.js';
 import { brancherGlisser } from './glisser.js';
-import { brancherManette, coucheDuDessus, visible, FOCALISABLE } from './manette.js';
+import { brancherManette, coucheDuDessus, pose, visible, FOCALISABLE } from './manette.js';
 import { brancherInclinaison } from './cartes.js';
 import { afficherMenu, fermerMenu } from './menu.js';
 import { ouvrirLeMode, direHorsReseau } from './hors-reseau.js';
@@ -1558,7 +1558,8 @@ function piegerFocus(ev) {
   if (m === document.body) return;
   // La feuille d'un arrêt se pose sur le direct, dont le banc reste à portée : Tab fait le tour des deux.
   const zones = m.matches('.surdirect') ? [m, $('liveModal')] : [m];
-  const items = zones.flatMap(x => [...x.querySelectorAll(FOCALISABLE)]).filter(el => el.tabIndex >= 0 && visible(el) && !el.closest('[inert]'));
+  const voit = visible(m) ? visible : pose;   // la fenêtre qui s'ouvre encore : ses boutons sont là, à l'opacité de zéro
+  const items = zones.flatMap(x => [...x.querySelectorAll(FOCALISABLE)]).filter(el => el.tabIndex >= 0 && voit(el) && !el.closest('[inert]'));
   ev.preventDefault();
   if (!items.length) return;
   const i = items.indexOf(document.activeElement), n = items.length;

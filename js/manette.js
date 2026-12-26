@@ -25,11 +25,14 @@ const DIRECTIONS = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', Arr
 
 export const visible = el => (el.checkVisibility ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : el.getClientRects().length > 0);
 
+/* Là, même encore transparent : une fenêtre part d'une opacité de zéro en s'ouvrant, et un Tab à ce moment-là allait derrière elle (25 déc. 2026). */
+export const pose = el => (el.checkVisibility ? el.checkVisibility({ checkVisibilityCSS: true }) : visible(el));
+
 /* La couche du dessus : la plus haute des couches ouvertes, sinon la page. */
 export function coucheDuDessus() {
   const ancre = document.body.classList.contains('hub-docke');
   const couches = [...document.querySelectorAll('#menuDepart, #exhibitionModal, #runModal, #cartesModal, #pageRegles, .choix-modal, .modal-backdrop')]
-    .filter(el => el.firstElementChild && !(ancre && el.id === 'hubModal') && visible(el));
+    .filter(el => el.firstElementChild && !(ancre && el.id === 'hubModal') && pose(el));
   if (!couches.length) return document.body;
   // À hauteur égale, la dernière ouverte (`rang`) ; un direct s'ouvre sans rang, et le document le met après le bureau.
   return couches.reverse().sort((a, b) => z(b) - z(a) || Number(b.dataset.rang || 0) - Number(a.dataset.rang || 0))[0];
