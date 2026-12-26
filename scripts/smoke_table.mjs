@@ -131,11 +131,13 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
 {
   // Au téléphone couché, la glace prend la hauteur à gauche : empilée sous l'en-tête, elle n'avait que 47 px de large (25 déc. 2026).
   const vp = page.viewportSize();
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(300);
-  const c = await page.evaluate(() => { const b = q => document.querySelector(`#tableModal ${q}`).getBoundingClientRect(), g = b('.t-glace'), p = b('.t-panneau'); return { l: Math.round(g.width), h: Math.round(g.height), bas: Math.max(g.bottom, p.bottom), croise: g.right > p.left + 1 }; });
-  if (c.l < 180 || c.bas > 391 || c.croise) errors.push(`Sur table au téléphone couché : une glace de ${c.l} × ${c.h} px${c.croise ? ', sous le panneau' : ''}`);
-  else console.log(`   Sur table couché : une glace de ${c.l} × ${c.h} px`);
+  for (const [l, h, min] of [[844, 390, 180], [1024, 768, 380]]) {   // la tablette : 236 px avant le 26 déc. 2026
+    await page.setViewportSize({ width: l, height: h });
+    await page.waitForTimeout(300);
+    const c = await page.evaluate(() => { const b = q => document.querySelector(`#tableModal ${q}`).getBoundingClientRect(), g = b('.t-glace'), p = b('.t-panneau'); return { l: Math.round(g.width), h: Math.round(g.height), bas: Math.max(g.bottom, p.bottom), croise: g.right > p.left + 1 }; });
+    if (c.l < min || c.bas > h + 1 || c.croise) errors.push(`Sur table, l'écran couché (${l} × ${h}) : une glace de ${c.l} × ${c.h} px${c.croise ? ', sous le panneau' : ''}`);
+    else console.log(`   Sur table couché (${l} × ${h}) : une glace de ${c.l} × ${c.h} px`);
+  }
   await page.setViewportSize(vp);
   await page.waitForTimeout(300);
 }
