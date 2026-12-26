@@ -80,7 +80,8 @@ const SONDE = `
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 200) {
       if (l) pres = Math.min(pres, Math.hypot(x + .5 - l.x * dpr, y + .5 - l.y * dpr));
       const a = (y*c.width+x)*4;
-      if (d[a] === 233 && d[a+1] === 154 && d[a+2] === 86 || d[a] === 255 && d[a+1] === 205 && d[a+2] === 130) bois++;
+      // le manche tracé par le jeu (#e99a56) ou les quatre tons de bois des planches (le bout du manche à côté du casque, de dos)
+      if ([0xe99a56, 0x874338, 0xbf6848, 0xeb9856, 0xffcd82].includes(d[a] * 65536 + d[a+1] * 256 + d[a+2])) bois++;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
     if (x1 < 0) throw new Error(quoi + " : pas une goutte d’encre, il est hors de l’écran");
@@ -140,6 +141,8 @@ async function mesurer(facteur, lisse) {
       let total = 0;
       for (const [nom,poses] of Object.entries(decalages)) for (const i of poses.keys()) {
         if (nom === 'garde' && i >= 8) continue; // les officiels
+        // De dos, le corps cache le manche : l'illustration n'en montre que la poignée, le jeu trace le reste.
+        if (nom === 'foulee' || (nom === 'angles' && i === 0) || (nom === 'virage' && i < 2)) continue;
         const dessin = teindre(nom,i,{palette:['#af1e2d','#192168','#ffffff'],motif:0,numero:'26'});
         const {width:w,height:h} = dessin, {data} = dessin.getContext('2d').getImageData(0,0,w,h);
         // Un segment continu du manche, même s'il ne dépasse que de l'épaule.
@@ -160,7 +163,7 @@ async function mesurer(facteur, lisse) {
       }
       return {total,absents};
     });
-    exiger('Pixels : le manche reste visible sur chaque pose de patineur et de gardien', batons.total === 88 && !batons.absents.length, batons.absents.join(', ') || `${batons.total} poses`);
+    exiger('Pixels : le manche est dessiné sur chaque pose de face, de profil et de gardien (de dos, le jeu le trace)', batons.total === 77 && !batons.absents.length, batons.absents.join(', ') || `${batons.total} poses`);
     exiger('Pixels : chute en quatre temps, fête, arrêts de profil et signaux distincts, mouvement réduit ou non', await p.evaluate(() => globalThis.__sonde.gestes()));
     const foulees = await p.evaluate(() => [-1,1].flatMap(main => Array.from({length:8}, (_,i) => globalThis.__sonde.seul('patineur',i,0,undefined,main))));
     const ecarts = foulees.map(f => f.lame);
