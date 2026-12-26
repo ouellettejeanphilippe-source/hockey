@@ -149,6 +149,9 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   if (!/match rapide/i.test(titre)) errors.push(`le plateau du match rapide titre « ${titre} »`);   // « exhibition » est le mot de Simulé (l'audit des modes, 19 déc. 2026)
   if (!/contre/.test(titre)) errors.push('l\'exhibition ne nomme pas ses deux clubs');
   if (casesEx !== COLS_ATTENDU * RANGS_ATTENDU) errors.push(`l'exhibition montre ${casesEx} cases au lieu de ${COLS_ATTENDU * RANGS_ATTENDU}`);
+  // Au lecteur d'écran (26 déc. 2026) : aucune case lue sans nom, aucun nom en double, les douze sur la glace nommés.
+  const lues = await page.$$eval('#tableModal .t-case:not([aria-hidden="true"])', l => l.map(x => x.getAttribute('aria-label') || ''));
+  if (lues.length < 12 || lues.some(x => !/rangée \d+, colonne \d+$/.test(x)) || new Set(lues).size !== lues.length) errors.push(`Sur table au lecteur d'écran : ${lues.length} case(s) lue(s), ${lues.filter(x => !x).length} sans nom, ${lues.length - new Set(lues).size} en double`);
   const debordeEx = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (debordeEx > 1) errors.push(`l'exhibition déborde de ${debordeEx} px à 390 px`);
   // LE VISAGE (V37, tranche 2) : chaque pièce est un visage cerclé, sans un mot ; les deux gardiens portent leur anneau.
