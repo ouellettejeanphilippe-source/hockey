@@ -83,6 +83,8 @@ const profondeurDuBaton = (M, prof, ecran) => {
 const duSien = v => tete(v) || v >> 3 === IM.get('dos');   // la tête et le dos : ce que le jeu pose par joueur
 /* Le corps, ce qui passe devant le bâton quand il est libre, les deux gants, la place du numéro, et la tête sans casque. */
 function rendre(P, cap, nom) {
+  /* la caméra regarde d'en haut : penché vers le fond il s'étirait, penché vers nous il s'écrasait ; il se redresse un peu dans ces deux sens, sa carrure se tient d'un angle à l'autre */
+  if (!P.gardien && P.penche > 0 && P.penche < 1) P = { ...P, penche: P.penche * (1 - 0.3 * Math.min(1, 5 - 5 * P.penche) * Math.abs(Math.sin(cap))) };
   const cf = Math.cos(cap), sf = Math.sin(cap), loin = cf > 0.3 ? 0 : cf < -0.3 ? 1 : -1, M = (P.gardien ? gardien : humain)(P, nom, loin);   // cap : 0 = E, π/2 = N
   const rx = [sf, -cf, 0], fw = [cf, sf, 0], loc = v => [v[0] * rx[0] + v[1] * rx[1], v[0] * fw[0] + v[1] * fw[1], v[2]];   // la droite et l'avant du corps, dans le monde
   const d = loc(D), u = loc(U), r = loc([1, 0, 0]), ecran = c => [dot(c, r) * ECH + ANCRE[0], -dot(c, u) * ECH + ANCRE[1]];

@@ -289,6 +289,8 @@ function decoupeDeLaTete(im, nu, marge) {
 }
 
 /* ---------- le dessin ---------- */
+/* Plus trapus (JP, 25 déc. 2026 : *Joueurs moins sur le long*, puis *selon l'angle, sont pas le même trapu*) : la planche a les corps épais (`CARRURE`, scripts/sprites/lisse/humain.mjs), le jeu les pose un peu plus petits. Jamais un étirement : il s'épaississait debout et s'allongeait penché. Le gardien non, sa largeur est celle qu'il couvre. */
+const TRAPU = 0.93;
 const OFFICIEL = new Set(['arbitre', 'juge']);
 let planches = null;   // le fichier déplié (sa promesse), gardé d'un match à l'autre
 /* Le fichier, demandé dès l'accueil : arrivé pendant le match, ses images se fabriquaient en plein jeu. Manqué, on le redemandera. */
@@ -409,7 +411,7 @@ function peintreLisse(images, pleineCharge) {
     if (file.length) attente = requestIdleCallback(chauffer);
   }
   function preparer(n) {
-    n = Math.min(n, CASE);   // jamais plus fin que les planches
+    n = Math.min(Math.round(n * TRAPU), CASE);   // à la taille où un patineur se pose ; jamais plus fin que les planches
     if (Math.abs(n / taille - 1) < 0.08) return;   // la caméra bouge d'un rien : la même image, à peine étirée
     taille = n; teintes = new Map(); siens = new Map(); prets = {}; pese = peseSiens = 0;
     if (typeof requestIdleCallback !== 'function') return;
@@ -448,7 +450,7 @@ function peintreLisse(images, pleineCharge) {
       const vue = nom + '-' + VUES[o.miroir ? (12 - dir) % 8 : dir], { corps } = teinte(eq, vue), [lui] = sien(eq, vue, qui.allure, numeroDe(qui), o.miroir), f = PAR_METRE * o.k / CASE;
       cx.save();
       cx.fillStyle = 'rgba(8,20,48,.22)'; cx.beginPath(); cx.ellipse(o.p.x, o.p.y, (OFFICIEL.has(eq) ? 40 : 64) * f, (OFFICIEL.has(eq) ? 12 : 18) * f, 0, 0, 2 * Math.PI); cx.fill();
-      cx.imageSmoothingEnabled = true; cx.translate(o.p.x, o.p.y); if (o.miroir) cx.scale(-1, 1);
+      cx.imageSmoothingEnabled = true; cx.translate(o.p.x, o.p.y); if (o.miroir) cx.scale(-1, 1); if (OFFICIEL.has(eq)) cx.scale(TRAPU, TRAPU);
       for (const q of [corps, ...lui]) if (q) poserImage(cx, q, APPUI, f);
       cx.restore();
     },
@@ -466,7 +468,7 @@ function peintreLisse(images, pleineCharge) {
       const p = o.ecran(s.x, s.y); if (o.cadre && (p.x < -3 * o.k || p.y < -3 * o.k || p.x > o.cadre.w + 3 * o.k || p.y > o.cadre.h + 3 * o.k)) return;   // hors de l'écran : rien à teindre
       const nom = image.nom + '-' + vue, im = images.get(nom), t = teinte(s.equipe, nom);
       // `o.sx`, `o.sy` : la carrure et la hauteur du joueur (js/sur-glace.js `GABARIT`), étirées au dessin autour des patins : rien ne se recuit
-      const sx = o.sx || 1, sy = o.sy || 1;
+      const sx = (o.sx || 1) * TRAPU, sy = (o.sy || 1) * TRAPU;
       const f = PAR_METRE * o.k / CASE, sens = miroir ? -1 : 1, X = x => p.x + sens * (x - APPUI[0]) * f * sx, Y = y => p.y + (y - APPUI[1]) * f * sy;
       const couche = /^(couche|tombe4)/.test(image.nom);
       const [lui, luiDevant] = sien(s.equipe, nom, s.allure, numeroDe(s), miroir);
