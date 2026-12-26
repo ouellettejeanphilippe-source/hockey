@@ -1488,9 +1488,12 @@ if (enabled) {
       await regarder.click();
       await page.waitForSelector('#liveModal .live-pause', { timeout: 20000 });
       // Tab reste dans la fenêtre du dessus : il passait derrière le direct, dans le tableau des séries (25 déc. 2026).
-      const sortis = [];
+      // Le premier, pendant que la fenêtre s'ouvre encore (elle part d'une opacité de zéro) : il allait à « Match suivant ».
+      const sortis = [], opacite = v => page.$eval('#liveModal', (e, x) => { e.style.animation = x ? 'none' : ''; e.style.opacity = x; }, v);
+      await opacite('0');
       for (let i = 0; i < 12; i++) {
         await page.keyboard.press(i < 8 ? 'Tab' : 'Shift+Tab');
+        if (!i) await opacite('');
         const ou = await page.evaluate(() => { const a = document.activeElement; return a && a.closest('#liveModal') ? '' : `${a && a.tagName} « ${(a && a.textContent || '').trim().slice(0, 20)} »`; });
         if (ou) sortis.push(ou);
       }
