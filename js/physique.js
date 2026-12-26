@@ -2835,6 +2835,7 @@ function tomber(etat, ev) {
   for (const eq of ['A', 'B']) {
     c[eq] = M.centres[eq] ? parId(etat, M.centres[eq]) : null;
     score[eq] = MEJ.jeu * (c[eq] ? c[eq].p.mej : 0.5) + MEJ.hasard * etat.de() + bonusDeMej(M.appuis[eq]);
+    if (c[eq]) dernierDuClub(R, c[eq]);   // les deux bâtons y sont : un but dans son propre filet dès la chute va au centre de l'autre club
   }
   const gagnant = score.A >= score.B ? 'A' : 'B', perdant = autre(gagnant);
   const timing = { A: M.appuis.A ? M.appuis.A.t : null, B: M.appuis.B ? M.appuis.B.t : null };
