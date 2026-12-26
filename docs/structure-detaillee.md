@@ -252,6 +252,7 @@ data/seed.json              le filet hors ligne : dix saisons
 data/salaries/<saison>.json salaires réels publiés (playerId → $ de l'époque), facultatif ; sources/ et README.md
 data/trophees.js            Selke, Norris, Vezina, Conn Smythe — gagnants et finalistes (les traits)
 data/reputations.js         les réputations curées
+data/mitaines.js           les gardiens qui attrapent de la droite, d'après la LNH (scripts/mitaines.mjs)
 data/portraits.json, data/actions.json   ce que img/mugs et img/actions contiennent
 data/recrues.json           la vraie saison recrue de chaque joueur
 data/coachs.json            les vrais coachs, saison par saison (V21)

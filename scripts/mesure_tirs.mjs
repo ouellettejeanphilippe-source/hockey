@@ -109,7 +109,7 @@ export function essai(genre, tir, i) {
         if (MODE === 'cadre') return out;
       }
       if (x.type === 'but' && x.equipe === 'A') { out.but = true; out.butDy = Math.abs(R.y - Gd.y); out.butZ = R.z; out.butPap = Gd.papillon > 0; if (process.env.BUTS) console.error('BUT', out.butDy.toFixed(2), R.z.toFixed(2), out.butPap ? 'pap' : 'deb', Gd.x.toFixed(1), Gd.y.toFixed(2), R.y.toFixed(2)); return out; }
-      if (x.type === 'arret' && x.equipe === 'B') { out.arret = true; out.arretHaut = x.haut; return out; }
+      if (x.type === 'arret' && x.equipe === 'B') { out.arret = true; out.arretHaut = x.part !== 'jambiere'; return out; }
     }
     if (tirT && e.t - tirT > 2) return out;
   }

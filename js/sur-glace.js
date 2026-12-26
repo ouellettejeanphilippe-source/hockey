@@ -26,6 +26,7 @@
  *   A ou X martelés                        la bagarre (les gants tombés : chaque appui, un coup)
  *   A, X, Start, le bouton à l'écran       passer la reprise d'un but ; fermer les alignements, l'entracte
  */
+import { ATTRAPE_DE_LA_DROITE } from '../data/mitaines.js';
 import { seReplacer, cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, PUNITION, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
@@ -963,7 +964,7 @@ async function club(cote) {
   al.trios.forEach((t, l) => t.forEach((p, i) => aligner(p, ['AG', 'C', 'AD'][i], l)));
   al.paires.forEach((t, l) => t.forEach((p, i) => aligner(p, 'D', l, ['DG', 'DD'][i])));
   const g = al.gardien, x = al.auxiliaire;
-  const gardien = q => ({ nom: nomCourt(q.n), plein: q.n, visage: q.id, ...allure(q), p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets }) });
+  const gardien = q => ({ nom: nomCourt(q.n), plein: q.n, visage: q.id, ...allure(q), p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets, droite: ATTRAPE_DE_LA_DROITE.has(q.id) }) });
   return { nom: ctxJeu.nom(code), tag: code, annee: parseInt(saison, 10) || null, patineurs, style, gardien: g ? gardien(g) : { nom: 'le gardien', p: parametresDuGardien() }, auxiliaire: x ? gardien(x) : null,
     unites: { an: unites.an.map(u => u.map(p => p.id)), dn: unites.dn.map(u => u.map(p => p.id)) } };
 }
@@ -2018,7 +2019,7 @@ function sonner(v) {
   else if (v.type === 'bande') coupDeGlace('bande', 0, { v: v.v, x });
   else if (v.type === 'vitre') { coupDeGlace('vitre', 0, { x }); coupDeGlace('sifflet', 0.4); }
   else if (v.type === 'poteau') { coupDeGlace('poteau', 0, { x }); coupDeGlace('ohhh', 0, { double: true }); }
-  else if (v.type === 'arret') { coupDeGlace('arret', 0, { x, mitaine: v.haut && v.cote > 0 }); if (v.gele) coupDeGlace('sifflet', 0.3); if (v.plongeon) coupDeGlace('plonge', 0.05, { x });
+  else if (v.type === 'arret') { coupDeGlace('arret', 0, { x, mitaine: v.part === 'mitaine' }); if (v.gele) coupDeGlace('sifflet', 0.3); if (v.plongeon) coupDeGlace('plonge', 0.05, { x });
     // ton gardien l'a volé : l'aréna se lève ; le leur : le « ohhh »
     if (M && v.equipe === locaux) { if (v.plongeon) { coupDeGlace('bravo'); chauffer(0.1); } } else coupDeGlace('ohhh', 0, { double: !!v.plongeon });
   }
@@ -2103,9 +2104,9 @@ function animer(v, now) {
     if (v.fort) anims.push({ type: 'impact', x: o ? (s.x + o.x) / 2 : s.x, y: o ? (s.y + o.y) / 2 : s.y, t0: now, dur: 260, equipe: s.equipe });
   } else if (v.type === 'arret' || v.type === 'gel') {
     const Gd = etat.gardiens.find(g => g.equipe === v.equipe) || etat.gardiens[0];
-    // L'ARRÊT se voit (JP : *gardiens qui bougent et font des saves*) : la mitaine ou le bloqueur en haut, le papillon en bas.
-    if (Gd && (v.type === 'gel' || v.gele) && (etat.rondelle.z || 0) < 0.4) Gd.couvreT = now;   // il la couvre, jusqu'au prochain jeu
-    else if (Gd) { Gd.couvreT = 0; Gd.anim = now; Gd.animPose = v.haut ? (v.cote > 0 ? 'mitaine' : 'bloqueur') : 'papillon'; }
+    // L'ARRÊT se voit (JP : *gardiens qui bougent et font des saves*) : la mitaine ou le bouclier en haut, le papillon en bas.
+    if (Gd && (v.type === 'gel' || v.gele) && !GESTE_DE_LARRET[v.part]) Gd.couvreT = now;   // il la couvre, jusqu'au prochain jeu
+    else if (Gd) { Gd.couvreT = 0; Gd.anim = now; Gd.animPose = GESTE_DE_LARRET[v.part] || 'papillon'; }
   } else if (v.type === 'punition') {
     anims.push({ type: 'signalArbitre', pose: 7, t0: now, dur: 1400 });
   } else if ((v.type === 'horsjeu' || v.type === 'degagement') && officiels) {
@@ -3090,11 +3091,11 @@ const cotePatineur = () => Math.round(cam.k * 2.45 * GROSSEUR.joueur), coteGeste
 const COURANTS = { P: ['repos', 'passe', 'echec'] };   // les gestes de tous les instants ; les autres se cuisent à la demande, un téléphone n'a pas à tout garder
 function* posesACuire() {
   const deux = function* (cote, vue, phase, dessin) { for (const miroir of [false, true]) for (const eq of ['A', 'B']) yield [cote, eq, vue, phase, miroir, dessin]; };
-  // le gardien ne se retourne que de profil ; sa garde respire, regarde des deux côtés et fait ses petits pas
+  // le gardien ne se retourne que de profil (de face, c'est sa mitaine qui le dit : `attrapeADroite`) ; sa garde respire, regarde des deux côtés et fait ses petits pas
   const garde = ['0,0,0', '1,0,0', '0,-1,0', '1,-1,0', '0,1,0', '1,1,0', '0,0,-1', '0,0,1'].map(v => `garde~${v}`), papillon = ['0,0,0', '1,0,0', '0,0,2'].map(v => `papillon~${v}`);
   if (lisse) return;   // le dessin lisse a ses images à lui
   for (const { role } of officiels || []) for (const vue of [0, 1, 2, 3, 4]) for (let t = 0; t < 4; t++) imageDOfficiel(role, `pas${vue}-${t}`, pasDArbitre(ATLAS_ARBITRE, vue, t));
-  for (const phase of [...garde, ...papillon]) for (let vue = 0; vue < 3; vue++) for (const v of deux(coteGeste('garde', true), vue, phase, GESTES_GLACE[phase.split('~')[0]][vue][2])) if (vue === 2 || !v[4]) yield v;
+  for (const phase of [...garde, ...papillon]) for (let vue = 0; vue < 3; vue++) for (const v of deux(coteGeste('garde', true), vue, phase, GESTES_GLACE[phase.split('~')[0]][vue][2])) if (vue === 2 || v[4] === attrapeADroite(etat.gardiens.find(g => g.equipe === v[1]))) yield v;
   for (const phase of [...Array.from({ length: IMAGES_FOULEE }, (_, n) => `foulee~${n}`), 6, 7, 8]) for (let vue = 0; vue < FOULEES_GLACE.length; vue++) yield* deux(cotePatineur(), vue, phase);
   for (const dedans of [-1, 1]) for (let n = 0; n < IMAGES_FOULEE; n++) for (let vue = 0; vue < FOULEES_GLACE.length; vue++) if (secroise(vue, n, dedans)) yield* deux(cotePatineur(), vue, `foulee~${n},${dedans}`);
   for (const pose of COURANTS.P) for (let vue = 0; vue < 5; vue++) for (const phase of vit(pose) ? [`${pose}~0,0,0`, `${pose}~1,0,0`] : [pose]) yield* deux(coteGeste(pose), vue, phase, GESTES_GLACE[pose][vue][2]);
@@ -3179,7 +3180,7 @@ function gesteSurGlace(s, pose, dir, gardien = false, penche = null, now = 0) {
     return;
   }
   const [ax, ay, dessin] = casePose;
-  const miroir = dir > 2 && dir < 6 || (!gardien && (dir === 2 || dir === 6) && (s.cote ?? coteDeLame(s)) > 0);
+  const miroir = dir > 2 && dir < 6 || ((dir === 2 || dir === 6) && (gardien ? attrapeADroite(s) : (s.cote ?? coteDeLame(s)) > 0));
   const p = ecran(s.x, s.y), auSol = pose === 'chute', corpsPlie = penche?.corps, sens = miroir ? -1 : 1;
   const phase = corpsPlie ? `${pose}~0,${corpsPlie[1] * sens},0,${corpsPlie[0]},${corpsPlie[2]},${corpsPlie[3] * sens}` : vit(pose) ? `${pose}~${vieDuGeste(s, p, gardien, miroir, vue, penche?.jambe)}` : pose;
   const tailleCase = coteGeste(pose, gardien);
@@ -3424,13 +3425,14 @@ function gardien(Gd, now) {
   const R = etat.rondelle;
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
   // collé au poteau, il reste face au jeu : tourné vers une rondelle derrière le filet, il montrait son dos
-  const pose = Gd.pose || poseDuGardien(Gd, now), cap = pose.startsWith('poteau') ? Math.atan2(0, -(Gd.sens || Math.sign(Gd.x))) : Math.atan2(R.y - Gd.y, R.x - Gd.x), dir = 2 * directionDe(cap, 4);
+  const pose = Gd.pose || poseDuGardien(Gd, now), cap = pose.startsWith('poteau') ? Math.atan2(0, -(Gd.sens || Math.sign(Gd.x))) : Math.atan2(R.y - Gd.y, R.x - Gd.x), dir = 2 * directionDe(cap, 4), miroir = attrapeADroite(Gd);
   if (lisse) {
     // au même agrandi que les patineurs : son papillon y couvre les 2 m qu'il couvre au moteur (`GARDIEN.demi`)
-    lisse.officiel(cx, Gd, 'g' + Gd.equipe, Gd.lisse || lisse.gardien(Gd, pose, now, Gd.vy * Math.cos(cap) - Gd.vx * Math.sin(cap)), { k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), dpr: taille.dpr, p: ecran(Gd.x, Gd.y), angle: angleEcran(cap) });
+    lisse.officiel(cx, Gd, 'g' + Gd.equipe, Gd.lisse || lisse.gardien(Gd, pose, now, (Gd.vy * Math.cos(cap) - Gd.vx * Math.sin(cap)) * (miroir ? -1 : 1)), { miroir, k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), dpr: taille.dpr, p: ecran(Gd.x, Gd.y), angle: angleEcran(cap) });
     return;
   }
-  const plus = planchePliee(pose, angleEcran(cap));
+  const plus = planchePliee(pose, miroir ? Math.PI - angleEcran(cap) : angleEcran(cap));
+  if (plus && miroir) { plus.rot *= -1; plus.dx *= -1; }
   if (plus) { gesteSurGlace(Gd, plus.planche, dir, true, plus); return; }
   const g = GESTE_GARDIEN[pose.replace(/\d+$/, '')], t = Number(pose.replace(/\D/g, '')) || 1;
   if (g) gesteSurGlace(Gd, g.planche(t), dir, true, g.penche(Gd, t)); else gesteSurGlace(Gd, pose, dir, true);
@@ -3443,6 +3445,13 @@ function gardien(Gd, now) {
  * le moteur écrit déjà (`Gd.papillon` décompte `GARDIEN.papillon.duree`, `Gd.anim` date l'arrêt).
  */
 const GARDIEN_TEMPS = { glisse: 0.5, penche: 0.07, pas: 0.22, descente: 0.09, remontee: 0.12, elan: 70, extension: 200 };   // m/s ; rad ; m ; s ; ms
+const GESTE_DE_LARRET = { mitaine: 'mitaine', bouclier: 'bloqueur' };   // ce qui arrête (js/physique.js `partTouchee`), et la pose qui le montre ; le reste, le papillon
+/*
+ * LES DEUX CÔTÉS (JP, 26 déc. 2026 : *avoir deux côtés de gardiens selon*) : celui qui attrape de la droite (data/mitaines.js) est l'image dans le
+ * miroir de l'autre. Ses gestes de côté se demandent donc à l'envers : l'image retournée les remet du bon bord.
+ */
+const attrapeADroite = Gd => (Gd.main ?? Gd.p.main) > 0;
+const DE_COTE = /^(plonge|glissade|poteau)([DG])/;
 const versLaRondelle = Gd => Math.sign(ecran(etat.rondelle.x, etat.rondelle.y).x - ecran(Gd.x, Gd.y).x) || 1;
 const GESTE_GARDIEN = {
   gglisse: { planche: () => 'garde', penche: Gd => {
@@ -3456,7 +3465,7 @@ const GESTE_GARDIEN = {
 };
 function poseDuGardien(Gd, now) {
   const P = GARDIEN.papillon, T = GARDIEN_TEMPS, dePlus = gesteDuGardien(Gd, etat, now, LIGNE_BUT, Gd.vy * -Gd.sens);
-  if (dePlus) return dePlus;
+  if (dePlus) return attrapeADroite(Gd) ? dePlus.replace(DE_COTE, (_, g, c) => g + (c === 'D' ? 'G' : 'D')) : dePlus;
   if (Gd.papillon > 0) return `papillon${P.duree - Gd.papillon < T.descente ? 1 : Gd.papillon < T.remontee ? 3 : 2}`;
   if (Gd.anim && now - Gd.anim < 450) {
     const quoi = Gd.animPose || 'papillon', t = now - Gd.anim;
@@ -3473,7 +3482,7 @@ function garderImage(now) {
     t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: occupantsDeBanc(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
     patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s), ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
-    gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
+    gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, main: g.p.main, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
   });
   while (images.length && etat.t - images[0].t > Math.max(REPRISE.duree + REPRISE.attente, RALENTI.frais + RALENTI.avant + RALENTI.attente) + 0.3) images.shift();
 }
@@ -3583,7 +3592,7 @@ function peupler(C, cv, now, vif) {
     if (!q) { if (!vif && rondelleEnMain) continue; if (P.z > 0.15 && vif) rond(bas, 0.15, COULEURS.ombre); rond(R, vif ? 0.22 : 0.17, COULEURS.contour); continue; }
     const b = lieu(q.x + 0.5 * Math.cos(q.cap ?? 0), q.y + 0.5 * Math.sin(q.cap ?? 0)), angle = Math.atan2(b.y - p.y, b.x - p.x), o = { k: p.k * GROSSEUR.joueur, cuit: cam.k * GROSSEUR.joueur, dpr: ech, angle };
     if (q.role) { lisse.officiel(g, vif ? vif['O' + i] ||= {} : q, q.role, lisse.arbitre(q, now), { ...o, p }); continue; }
-    if (q.sens != null && !q.id) lisse.officiel(g, vif ? vif['G' + q.equipe] ||= {} : {}, 'g' + q.equipe, vif && q.lisse || lisse.gardien(q, 'garde', now, 0), { ...o, p, angle: Math.atan2(R.y - p.y, R.x - p.x) });
+    if (q.sens != null && !q.id) lisse.officiel(g, vif ? vif['G' + q.equipe] ||= {} : {}, 'g' + q.equipe, vif && q.lisse || lisse.gardien(q, 'garde', now, 0), { ...o, p, miroir: attrapeADroite(q), angle: Math.atan2(R.y - p.y, R.x - p.x) });
     else { const m = gabaritDe(q); lisse.dessiner(g, q, vif ? 'garde' : poseDe(q, now), now, { ...o, reflet: false, sx: m.sx, sy: m.sy, ecran: lieu, lame: lameVue(q, now), lat: vif ? q.lat : latVu(q, now), porte: false }); }
   }
 }
