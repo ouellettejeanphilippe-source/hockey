@@ -6290,3 +6290,11 @@ JP : *plusieurs angles de caméra replay et gameplay* ; sur carte : « Les deux 
 - **Le bâton** pousse où l'on voit : la glace debout met les y à droite, à l'envers d'une vraie perspective ; la caméra se retourne avec elle.
 - **L'officiel s'efface** quand il cache la rondelle ou ton joueur.
 - **Sans carte graphique, ou au dessin en pixels**, ces deux-là ne s'offrent pas. Un appareil qui peine peint l'aréna plus petite. Le calcul du jeu prend 3,6 ms par image contre 2,8 pour La 94 (Chromium, téléphone simulé) ; la part de la carte graphique d'un vrai téléphone reste à voir à l'essai.
+
+## Sur glace : la mire ronde, seule, sur le but (26 déc. 2026)
+
+JP, devant la 4.407.0 : *garder la visée ronde sur le but*. Les neuf zones étaient arrivées avec un petit filet quadrillé derrière le leur, la case visée allumée : deux dessins pour une seule visée. Le quadrillé est parti.
+
+- **La mire dit les neuf zones à elle seule** : elle monte à la barre, se tient à mi-hauteur ou descend sur la glace, à gauche ou à droite, sur le vrai filet. Vérifié sur captures au téléphone, La 94 et « Derrière ton joueur ».
+- **Rien ne change au tir** : `zoneDuTir` et `HAUTEUR` restent.
+- **Le juge** : `check_physique` (la mire et la rondelle vont à la même case).
