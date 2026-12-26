@@ -671,7 +671,7 @@ function rythmeHtml(you, calendrier) {
   const plusLongue = test => { let best = 0, n = 0; for (const x of M) { n = test(x) ? n + 1 : 0; best = Math.max(best, n); } return best; };
   const sV = plusLongue(x => x.issue === 'W'), sP = plusLongue(x => x.issue !== 'L'), sD = plusLongue(x => x.issue !== 'W');
   const dix = vide(); M.slice(-10).forEach(x => dix[x.issue]++);
-  const lien = x => `<span class="ouvrable d-un-bloc" data-sommaire="saison|${x.j}|${x.k}" role="button" tabindex="0">${x.pour}–${x.contre}${x.m.ot ? ' P' : ''} ${x.dom ? 'contre' : 'chez'} ${getTeamLogoHtml(x.adv.tag, 14, x.adv)} ${esc(teamShort(x.adv))}</span>`;
+  const lien = x => `<span class="ouvrable d-un-bloc" data-sommaire="saison|${x.j}|${x.k}" role="button" tabindex="0">${x.pour}–${x.contre}${x.m.ot ? ' P' : ''} ${getTeamLogoHtml(x.adv.tag, 14, x.adv)} ${esc(phraseDeClubs(x.dom ? 'contre {le N}' : 'chez {le N}', { N: teamShort(x.adv) }))}</span>`;
   const ecart = x => x.pour - x.contre;
   const belle = M.filter(x => x.issue === 'W').sort((a, b) => ecart(b) - ecart(a) || b.pour - a.pour)[0];
   const pire = M.filter(x => x.issue !== 'W').sort((a, b) => ecart(a) - ecart(b) || b.contre - a.contre)[0];

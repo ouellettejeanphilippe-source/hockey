@@ -25,7 +25,7 @@
  */
 import { EXPEDITEURS } from './vie-gm.js';
 import { vraieMot } from './faits.js';
-import { deNom, hache, pct3, SEMAINE, nomCourt } from './util.js';
+import { deNom, hache, pct3, SEMAINE, nomCourt, cap, phraseDeClubs } from './util.js';
 /* Une histoire qui donne une pièce de banc ne sort que si la run en a donné moins de deux. */
 const PIECES_DES_HISTOIRES = 2;
 const pieceDeFourche = f => (f.fourches || 0) < PIECES_DES_HISTOIRES;
@@ -440,7 +440,7 @@ export const HISTOIRES = {
     de: 'ca', ico: '🎖', titre: 'La revanche', moment: 'ronde', famille: 'rivalite',
     quand: f => !!f.ronde && f.ronde.ficheSaison.d >= 2 && f.ronde.ficheSaison.d > f.ronde.ficheSaison.v && !!f.vedette, joueur: f => f.vedette,
     fait: f => `${ronde(f)} · ${f.ronde.ficheSaison.v}-${f.ronde.ficheSaison.d} contre eux cette saison · ${f.vedette.fait}`,
-    mots: (f, j) => `${f.ronde.adv} nous a battus ${f.ronde.ficheSaison.d} fois cette saison. Les gars veulent la leur rendre, et ils regardent ${court(j)}. Il parle au vestiaire avant le premier, ou tu fermes la porte aux médias et c'est le coach qui parle.`,
+    mots: (f, j) => `${cap(phraseDeClubs('{le N} nous {N:a|ont} battus', { N: f.ronde.adv }))} ${f.ronde.ficheSaison.d} fois cette saison. Les gars veulent la leur rendre, et ils regardent ${court(j)}. Il parle au vestiaire avant le premier, ou tu fermes la porte aux médias et c'est le coach qui parle.`,
     options: [
       { cle: 'parle', nom: '{nom} parle au vestiaire', niveau: 2,
         pari: { chance: 4 / 6, gagne: { duree: 7, lui: { lancers: 1.3, finition: 1.2 } }, perd: { duree: 7, lui: { lancers: 0.3, finition: 0.7 } } } },

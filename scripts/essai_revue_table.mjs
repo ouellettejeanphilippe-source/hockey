@@ -256,11 +256,12 @@ await page.waitForTimeout(400);
 const lx = await page.evaluate(() => {
   const b = document.getElementById('npExhibition'), r = b && b.getBoundingClientRect();
   const pied = document.querySelector('#partieModal .choix-pied'), p = pied && pied.getBoundingClientRect();
-  return r && r.height ? { bas: Math.round(r.bottom), pli: Math.round(p ? p.top : innerHeight) } : null;
+  const second = document.getElementById('npGo').getBoundingClientRect();
+  return r && r.height && p ? { bas: Math.round(r.bottom), pli: innerHeight, avant: r.top < second.top || r.left < second.left, or: getComputedStyle(b).backgroundColor !== getComputedStyle(document.getElementById('npGo')).backgroundColor } : null;
 });
 await capture('revue-8-nouvelle-partie');
-exiger('Nouvelle partie de Sur table : « Jouer un match rapide » se voit sans défiler, au-dessus du pied',
-  !!lx && lx.bas <= lx.pli, lx ? `le bouton finit à ${lx.bas} px, le pied commence à ${lx.pli} px` : 'bouton caché');
+exiger('Nouvelle partie de Sur table : « Jouer un match rapide » en or au pied, avant le repêchage',
+  !!lx && lx.bas <= lx.pli && lx.avant && lx.or, lx ? `le bouton finit à ${lx.bas} px sur ${lx.pli}` : 'bouton caché');
 await page.click('#partieModal [data-opt="format"] button[data-val="EXPRESS"]');
 await page.click('#npGo');
 await page.waitForTimeout(1500);

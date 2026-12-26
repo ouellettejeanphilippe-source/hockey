@@ -69,6 +69,13 @@ const dite = (W, L) => phraseDeClubs("{le W} s'{W:impose|imposent} face {à L}",
 const DITES = [[dite('Penguins', 'NHL Stars'), "les Penguins s'imposent face aux NHL Stars"], [dite('Avalanche 1995-96', 'Wild'), "l'Avalanche 1995-96 s'impose face au Wild"], [dite('le club', "l'adversaire"), "le club s'impose face à l'adversaire"]];
 const fausses = DITES.filter(([a, b]) => a !== b).map(([a]) => a);
 exiger('4. un club porte son article et le verbe suit son nombre', fausses.length === 0, fausses.join(' ; ') || DITES[0][0]);
+exiger("4. un nom qui porte déjà « les » le garde", dite('les Blues', 'les Stars') === "les Blues s'imposent face aux Stars", dite('les Blues', 'les Stars'));
+/* Les voix du Rogue disaient « contre STL » et l'écran « Perdu contre Avalanche », « Avalanche battus » (26 déc. 2026). */
+const { HISTOIRES } = await import('../js/histoires.js');
+const revanche = HISTOIRES.laRevanche.mots({ ronde: { adv: "l'Avalanche", ficheSaison: { d: 3 } } }, { n: 'Joe Un' });
+exiger('4. la revanche : « L\'Avalanche nous a battus »', revanche.startsWith("L'Avalanche nous a battus 3 fois"), revanche.slice(0, 40));
+const scenes = fs.readFileSync(path.join(JS, 'run-scenes.js'), 'utf8'), sansArticle = scenes.match(/(?:contre|Battre) \$\{esc\(surnom\(|surnom\([^)]*\)\)\} (?:battus|te )/g) || [];
+exiger('4. les scènes du Rogue : un club porte son article, et les voix reçoivent son nom, jamais son code', sansArticle.length === 0 && /club: leClub/.test(fs.readFileSync(path.join(JS, 'run-jeu.js'), 'utf8')), sansArticle.join(' ; ') || '« contre les Blues »');
 const nus = [];
 for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js') && !/^(sur-glace|glace-)/.test(x))) {
   fs.readFileSync(path.join(JS, f), 'utf8').split('\n').forEach((l, i) => {
@@ -76,6 +83,18 @@ for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js') && !/^(sur-glac
   });
 }
 exiger('4. aucun « ${club} gagne » sans article (« Canadiens gagne »)', nus.length === 0, nus.join(' ; ') || 'aucun');
+const { recitDeBut } = await import('../js/recit.js');
+const butDits = new Set();
+for (let g = 0; g < 3000; g++) for (const arch of ['F', 'D']) butDits.add(recitDeBut({ marqueur: { n: `Joe Un${g}`, p: arch }, instant: g / 50, passeurs: [], gardien: { n: 'Linus Ullmark' } }));
+const nonElides = [...butDits].filter(t => /\b(de|que) Ullmark/.test(t));
+exiger("4. le récit d'un but : « le retour qu'Ullmark a laissé traîner »", nonElides.length === 0 && [...butDits].some(t => /(d|qu)'Ullmark/.test(t)), nonElides[0] || [...butDits].find(t => /(d|qu)'Ullmark/.test(t)) || 'phrase jamais tirée');
+/* Le commentateur et le panel télé : « Canadiens ouvre la marque » dans 180 gabarits (26 déc. 2026). Un club y porte toujours son article. */
+const nusDuDirect = [];
+for (const [f, cles] of [['commentaire.js', 'eq|autre|att|def'], ['panel-tv.js', 'eq|autre|lead|tard']]) {
+  const prep = f === 'commentaire.js' ? '(?<!(?:^| )(?:de|à|pour|sur) )' : '', bare = new RegExp(`${prep}(?<!–)\\{(?:${cles})\\}(?!–)`);
+  for (const [, t] of fs.readFileSync(path.join(JS, f), 'utf8').replace(/^\s*(?:\*|\/\/).*$/gm, '').matchAll(/'((?:\\'|[^'\n])*)'/g)) if (bare.test(t)) nusDuDirect.push(t.slice(0, 60));
+}
+exiger('4. le commentateur et le panel : chaque club porte son article, son verbe suit son nombre', nusDuDirect.length === 0, nusDuDirect.slice(0, 4).join(' ; ') || 'aucun club nu');
 /* Le récit d'après-match, rendu sur cent graines et quatre pointages : jamais un club nu devant son verbe, jamais une clé oubliée. */
 const { apresMatch } = await import('../js/apres-match.js');
 const but = (cote, instant, n) => ({ cote, instant, marqueur: { n }, passeurs: [], gardien: { n: 'Al Gardien' } });

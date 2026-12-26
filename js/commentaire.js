@@ -24,7 +24,7 @@
  * {j} le joueur puni, {inf} l'infraction, {per} la période.
  */
 import { GESTES, SOLO, SEQUENCE, FIN, profil } from './recit.js';
-import { generateur, avecArticle, estElide, nomCourt } from './util.js';
+import { generateur, avecArticle, estElide, nomCourt, cap, phraseDeClubs } from './util.js';
 
 /* ---------- les arrêts dangereux ---------- */
 export const CRI_ARRET = [
@@ -114,8 +114,8 @@ export const CHUTE_ARRET_SERRE = [
   'Avec {r} à jouer, il n\'a pas le droit à l\'erreur.',
 ];
 export const CHUTE_ARRET_POUSSE = [
-  '{att} pousse pour revenir.', '{att} cherche désespérément le but.', '{att} frappe à la porte.', '{att} assiège la zone.',
-  '{att} sent que ça s\'en vient.', 'La pression monte sur {def}.', '{att} ne lâche pas le morceau.',
+  '{le att} {att:pousse|poussent} pour revenir.', '{le att} {att:cherche|cherchent} désespérément le but.', '{le att} {att:frappe|frappent} à la porte.', '{le att} {att:assiège|assiègent} la zone.',
+  'Du côté {de att}, on sent que ça s\'en vient.', 'La pression monte sur {def}.', '{le att} ne {att:lâche|lâchent} pas le morceau.',
 ];
 /* LES STATS DU TIREUR (S71) : une vedette qui rate se le fait rappeler. */
 export const CHUTE_VEDETTE = [
@@ -130,15 +130,15 @@ export const CHUTE_BLANCHISSAGE = [
 
 /* ---------- les séquences arrêtées (une action spéciale réussie, mais sauvée) ---------- */
 export const ACTION_SEQUENCE = [
-  '{att} déroule son système, {t} au bout de la séquence', 'Passe transversale parfaite de {att}, {t} reçoit',
-  '{att} fait tourner la rondelle en zone offensive, {t} trouve l\'ouverture',
+  '{le att} {att:déroule son|déroulent leur} système, {t} au bout de la séquence', 'Passe transversale parfaite de {att}, {t} reçoit',
+  '{le att} {att:fait|font} tourner la rondelle en zone offensive, {t} trouve l\'ouverture',
   'Jeu de passes à une touche de {att} : {t} a le filet ouvert', 'Le jeu sort tout droit du tableau noir : {t} se présente seul',
-  '{att} surcharge un côté de la patinoire et {t} surgit de l\'autre', 'Montée à trois de {att}, {t} décoche au bout',
-  'Échange rapide entre les avants de {att}, {t} lance', '{att} gagne la mise au jeu, rondelle à {t} en retrait',
+  '{le att} {att:surcharge|surchargent} un côté de la patinoire et {t} surgit de l\'autre', 'Montée à trois de {att}, {t} décoche au bout',
+  'Échange rapide entre les avants de {att}, {t} lance', '{le att} {att:gagne|gagnent} la mise au jeu, rondelle à {t} en retrait',
   'Le trio de {att} fait courir la défensive : {t} tire',
-  '{att} fait circuler la rondelle d\'un côté à l\'autre, {t} dans l\'enclave',
+  '{le att} {att:fait|font} circuler la rondelle d\'un côté à l\'autre, {t} dans l\'enclave',
   'Passe dans l\'enclave de derrière le filet : {t}', 'Une remise en retrait parfaite pour {t}',
-  '{att} force la défensive à se commettre, {t} arrive en trombe', 'Le système de {att} crée une ouverture pour {t}',
+  '{le att} {att:force|forcent} la défensive à se commettre, {t} arrive en trombe', 'Le système de {att} crée une ouverture pour {t}',
 ];
 
 /* ---------- les beaux jeux défensifs ---------- */
@@ -148,26 +148,26 @@ export const CRI_DEFENSE = [
   'Discipline exemplaire !', 'Le mur tient !', 'Coupé net !',
 ];
 export const ACTION_DEFENSE = [
-  '{def} lit le jeu et coupe la passe', '{def} étouffe le système de {att} avant le tir', 'Le repli de {def} est parfait',
-  'Un défenseur de {def} ferme l\'enclave', '{def} bloque la ligne de passe', '{def} force {att} à tirer de loin',
-  '{def} gagne la bataille le long de la bande', '{def} referme la porte en zone neutre', '{def} contient {att} à la ligne bleue',
-  'Un avant de {def} revient en repli et vole la rondelle', '{def} neutralise l\'entrée de zone', '{def} bouche le centre',
-  'Un défenseur de {def} dégage la zone avec autorité', '{def} garde un bâton actif dans la ligne de passe',
-  '{def} coupe la transversale au dernier moment', '{def} double le porteur de la rondelle', '{def} ferme les couloirs',
-  'Le centre de {def} redescend au bon moment', '{def} lit la montée et intercepte', '{def} tient sa ligne bleue',
+  '{le def} {def:lit|lisent} le jeu et {def:coupe|coupent} la passe', '{le def} {def:étouffe|étouffent} le système de {att} avant le tir', 'Le repli de {def} est parfait',
+  'Un défenseur de {def} ferme l\'enclave', '{le def} {def:bloque|bloquent} la ligne de passe', '{le def} {def:force|forcent} {le att} à tirer de loin',
+  '{le def} {def:gagne|gagnent} la bataille le long de la bande', '{le def} {def:referme|referment} la porte en zone neutre', '{le def} {def:contient|contiennent} {le att} à la ligne bleue',
+  'Un avant de {def} revient en repli et vole la rondelle', '{le def} {def:neutralise|neutralisent} l\'entrée de zone', '{le def} {def:bouche|bouchent} le centre',
+  'Un défenseur de {def} dégage la zone avec autorité', '{le def} {def:garde|gardent} un bâton actif dans la ligne de passe',
+  '{le def} {def:coupe|coupent} la transversale au dernier moment', '{le def} {def:double|doublent} le porteur de la rondelle', '{le def} {def:ferme|ferment} les couloirs',
+  'Le centre de {def} redescend au bon moment', '{le def} {def:lit|lisent} la montée et {def:intercepte|interceptent}', '{le def} {def:tient sa|tiennent leur} ligne bleue',
 ];
 export const CHUTE_DEFENSE = [
-  'Le système de {att} tombe à plat.', '{att} doit tout recommencer.', 'Pas une chance de marquer.', 'Chacun est à sa place.',
+  'Le système de {att} tombe à plat.', '{le att} {att:doit|doivent} tout recommencer.', 'Pas une chance de marquer.', 'Chacun est à sa place.',
   'L\'entraîneur de {def} doit être content.', 'Cinq joueurs, une seule idée.', 'Aucune ouverture.',
-  '{att} ne trouve pas la faille.', 'Le plan de match est respecté à la lettre.', 'Pas de cadeau ce soir.',
-  'On a déjà vu {att} plus inspiré.', '{att} se casse les dents.', 'Le jeu ne se rend même pas au filet.',
+  '{le att} ne {att:trouve|trouvent} pas la faille.', 'Le plan de match est respecté à la lettre.', 'Pas de cadeau ce soir.',
+  'Du côté {de att}, on a déjà vu plus d\'inspiration.', '{le att} se {att:casse|cassent} les dents.', 'Le jeu ne se rend même pas au filet.',
   'Du travail qui ne paraît pas sur la feuille de match.',
 ];
 export const ACTION_BLOQUE = [
-  'Un joueur de {def} se jette devant le tir de {att}', '{def} bloque le lancer de la pointe', 'Le désavantage de {def} tient bon : {att} tire de loin',
-  '{def} dégage la zone', 'Un défenseur de {def} ramasse la rondelle et l\'envoie à l\'autre bout', '{def} tue le temps le long de la bande',
-  '{def} garde sa boîte serrée', 'Un attaquant de {def} bloque le tir avec son patin', '{def} gagne la mise au jeu en désavantage et dégage',
-  '{def} fait circuler {att} sans lui laisser d\'ouverture',
+  'Un joueur de {def} se jette devant le tir de {att}', '{le def} {def:bloque|bloquent} le lancer de la pointe', 'Le désavantage de {def} tient bon : {le att} {att:tire|tirent} de loin',
+  '{le def} {def:dégage|dégagent} la zone', 'Un défenseur de {def} ramasse la rondelle et l\'envoie à l\'autre bout', '{le def} {def:tue|tuent} le temps le long de la bande',
+  '{le def} {def:garde sa|gardent leur} boîte serrée', 'Un attaquant de {def} bloque le tir avec son patin', '{le def} {def:gagne|gagnent} la mise au jeu en désavantage et {def:dégage|dégagent}',
+  '{le def} {def:fait|font} circuler {le att} sans laisser d\'ouverture',
 ];
 export const CHUTE_BLOQUE = [
   'Les secondes s\'égrènent.', 'Le banc de {def} respire.', 'Les unités de désavantage font le travail.',
@@ -203,19 +203,19 @@ export const APPUI_SOLO = [...SOLO, 'tout seul comme un grand', 'après avoir to
 export const APPUI_SEQUENCE = [...SEQUENCE, 'après une passe dans l\'enclave', 'au bout d\'un jeu de passes à une touche',
   'sur une remise parfaite', 'après un long échange en zone adverse'];
 export const CONTEXTE_BUT = {
-  premier: ['{eq} brise la glace.', 'Premier but de la rencontre.', 'La marque est ouverte.', '{eq} ouvre la marque.',
-    '{eq} frappe le premier.', 'Le premier but, et dans un match comme celui-là, il pèse lourd.', '{eq} ouvre le pointage.'],
-  egalite: ['C\'est à égalité, {s} !', 'Tout est à recommencer !', '{eq} revient de l\'arrière !', 'L\'égalité est rétablie : {s}.',
-    '{eq} efface son retard !', 'On a un nouveau match : {s} !', '{eq} n\'a pas dit son dernier mot : {s}.'],
-  devant: ['{eq} prend les devants !', '{eq} passe en avant, {s} !', 'Et {eq} mène maintenant {s} !', '{eq} brise l\'égalité : {s} !',
-    '{eq} prend l\'avance, {s}.', 'Le vent tourne : {eq} mène {s} !', 'C\'était égal. Plus maintenant : {s}.'],
-  creuse: ['{eq} creuse l\'écart, {s}.', 'Une avance de {n} buts pour {eq}.', '{eq} se donne de l\'air.',
-    '{eq} prend le contrôle du match.', '{s}, et {autre} court après le match.', '{eq} enfonce le clou.',
+  premier: ['{le eq} {eq:brise|brisent} la glace.', 'Premier but de la rencontre.', 'La marque est ouverte.', '{le eq} {eq:ouvre|ouvrent} la marque.',
+    '{le eq} {eq:frappe|frappent} le premier.', 'Le premier but, et dans un match comme celui-là, il pèse lourd.', '{le eq} {eq:ouvre|ouvrent} le pointage.'],
+  egalite: ['C\'est à égalité, {s} !', 'Tout est à recommencer !', '{le eq} {eq:revient|reviennent} de l\'arrière !', 'L\'égalité est rétablie : {s}.',
+    '{le eq} {eq:efface son|effacent leur} retard !', 'On a un nouveau match : {s} !', '{le eq} n\'{eq:a pas dit son|ont pas dit leur} dernier mot : {s}.'],
+  devant: ['{le eq} {eq:prend|prennent} les devants !', '{le eq} {eq:passe|passent} en avant, {s} !', 'Et {le eq} {eq:mène|mènent} maintenant {s} !', '{le eq} {eq:brise|brisent} l\'égalité : {s} !',
+    '{le eq} {eq:prend|prennent} l\'avance, {s}.', 'Le vent tourne : {le eq} {eq:mène|mènent} {s} !', 'C\'était égal. Plus maintenant : {s}.'],
+  creuse: ['{le eq} {eq:creuse|creusent} l\'écart, {s}.', 'Une avance de {n} buts pour {eq}.', '{le eq} se {eq:donne|donnent} de l\'air.',
+    '{le eq} {eq:prend|prennent} le contrôle du match.', '{s}, et {le autre} {autre:court|courent} après le match.', '{le eq} {eq:enfonce|enfoncent} le clou.',
     'Ça commence à peser lourd pour {autre}.'],
-  raclee: ['Ça ressemble à une raclée : {s}.', 'La soirée tourne au cauchemar pour {autre}.', '{eq} ne lève pas le pied : {s}.',
-    'Dans les gradins, certains commencent à quitter.', '{s}. {autre} est complètement dépassé.', 'Une raclée en règle : {s}.'],
-  reduit: ['{eq} se rapproche, {s}.', 'L\'écart n\'est plus que de {n}.', '{eq} refuse d\'abdiquer !', '{eq} donne signe de vie.',
-    'Le match n\'est pas fini !', '{eq} revient dans le match : {s}.', '{eq} relance la soirée : {s}.'],
+  raclee: ['Ça ressemble à une raclée : {s}.', 'La soirée tourne au cauchemar pour {autre}.', '{le eq} ne {eq:lève|lèvent} pas le pied : {s}.',
+    'Dans les gradins, certains commencent à quitter.', '{s}. {le autre} n\'{autre:arrive|arrivent} plus à suivre.', 'Une raclée en règle : {s}.'],
+  reduit: ['{le eq} se {eq:rapproche|rapprochent}, {s}.', 'L\'écart n\'est plus que de {n}.', '{le eq} {eq:refuse|refusent} d\'abdiquer !', '{le eq} {eq:donne|donnent} signe de vie.',
+    'Le match n\'est pas fini !', '{le eq} {eq:revient|reviennent} dans le match : {s}.', '{le eq} {eq:relance|relancent} la soirée : {s}.'],
   doublé: ['Son deuxième du match !', 'Il récidive !', 'Un doublé ce soir.', 'Et de deux pour lui !', 'Il en a deux !',
     'Deux buts déjà ce soir !'],
   chapeau: ['TOUR DU CHAPEAU ! Les casquettes pleuvent sur la glace !', 'Et c\'est le tour du chapeau ! Les casquettes volent !',
@@ -243,8 +243,8 @@ export const CONTEXTE_BUT = {
   trappe: ['Patients, ils ont frappé en contre.', 'Ils ferment le jeu et piquent au bon moment.', 'Le plan défensif paie.'],
   tard: ['À {r} de la fin !', 'Dans les dernières minutes !', 'Un but qui pèse une tonne !', 'Au pire moment pour {autre} !',
     'Avec {r} à jouer !'],
-  prolongation: ['C\'est terminé en prolongation !', '{eq} gagne en prolongation !', '{eq} l\'emporte en prolongation !',
-    'Mort subite, et c\'est {eq} qui survit !', 'Tout le banc saute sur la glace !'],
+  prolongation: ['C\'est terminé en prolongation !', '{le eq} {eq:gagne|gagnent} en prolongation !', '{le eq} l\'{eq:emporte|emportent} en prolongation !',
+    'Mort subite, et {eq:c\'est|ce sont} {le eq} qui {eq:survit|survivent} !', 'Tout le banc saute sur la glace !'],
 };
 
 /* ---------- les punitions ---------- */
@@ -259,10 +259,10 @@ export const PHRASE_PUNITION = [
   'Punition à {j} : {inf}.', '{j} prend le chemin du cachot pour {inf}.', 'Le sifflet retentit : {j}, {inf}.',
   '{j} va réfléchir deux minutes : {inf}.',
 ];
-export const PHRASE_PUNITION_EQUIPE = ['Punition à {autre} pour {inf}.', '{autre} écope de deux minutes pour {inf}.'];
+export const PHRASE_PUNITION_EQUIPE = ['Punition à {autre} pour {inf}.', '{le autre} {autre:écope|écopent} de deux minutes pour {inf}.'];
 export const PHRASE_AVANTAGE = [
-  'Avantage numérique pour {eq}.', '{eq} va jouer à cinq contre quatre.', 'Le jeu de puissance de {eq} entre en scène.',
-  '{eq} aura deux minutes pour en profiter.', 'L\'unité d\'avantage numérique de {eq} saute sur la glace.',
+  'Avantage numérique pour {eq}.', '{le eq} {eq:va|vont} jouer à cinq contre quatre.', 'Le jeu de puissance de {eq} entre en scène.',
+  '{le eq} {eq:aura|auront} deux minutes pour en profiter.', 'L\'unité d\'avantage numérique de {eq} saute sur la glace.',
 ];
 export const COULEUR_PUNITION = [
   'Une punition évitable.', 'Derrière le banc, l\'entraîneur grimace.', 'La foule hue l\'arbitre.',
@@ -280,7 +280,7 @@ export const RETOUR_PUNITION = [
 export const RETOUR_EQUIPE = ['Fin de la punition.', 'Le puni revient au jeu.'];
 export const COULEUR_RETOUR = [
   'Retour à cinq contre cinq.', 'Les deux équipes à forces égales.', 'Le désavantage de {eq} a tenu bon.',
-  'Les unités de désavantage de {eq} ont fait le travail.', '{autre} n\'a pas profité de l\'avantage.',
+  'Les unités de désavantage de {eq} ont fait le travail.', '{le autre} n\'{autre:a|ont} pas profité de l\'avantage.',
   'Mission accomplie pour {eq}.',
 ];
 
@@ -325,8 +325,8 @@ export const FIN_PERIODE = [
 export const COULEUR_PERIODE = {
   egal: ['Tout est à égalité.', 'Rien n\'est décidé.', 'Personne ne se détache.', 'Un match chaudement disputé.',
     'Tout reste à faire.'],
-  mene: ['{eq} mène {s}.', '{eq} a l\'avantage au tableau.', '{eq} garde les commandes.', 'Avantage {eq}.'],
-  tirs: ['{eq} domine au chapitre des tirs.', 'Le gardien de {autre} a été occupé.', '{eq} lance tout ce qui bouge.'],
+  mene: ['{le eq} {eq:mène|mènent} {s}.', '{le eq} {eq:a|ont} l\'avantage au tableau.', '{le eq} {eq:garde|gardent} les commandes.', 'Avantage {à eq}.'],
+  tirs: ['{le eq} {eq:domine|dominent} au chapitre des tirs.', 'Le gardien de {autre} a été occupé.', '{le eq} {eq:lance|lancent} tout ce qui bouge.'],
   prolongation: ['On s\'en va en prolongation !', 'Il faudra du temps supplémentaire !', 'Mort subite en vue !'],
 };
 export const DEBUT = [
@@ -340,7 +340,7 @@ export const COULEUR_DEBUT = [
 export const FIN_MATCH = ['C\'est terminé !', 'La sirène finale retentit !', 'Fin du match !', 'Et c\'est fini !', 'Le match est terminé.'];
 export const COULEUR_FIN = {
   blanchissage: ['Blanchissage pour {g} !', 'Un jeu blanc pour {g} !', '{g} n\'a rien donné de la soirée.'],
-  raclee: ['Une soirée à oublier pour {autre}.', 'Une démonstration de {eq}.', '{eq} n\'a laissé aucune chance.'],
+  raclee: ['Une soirée à oublier pour {autre}.', 'Une démonstration de {eq}.', '{le eq} n\'{eq:a|ont} laissé aucune chance.'],
   serre: ['Un match serré jusqu\'à la fin.', 'Ça s\'est joué à un but.', 'Du hockey haletant.',
     'Personne n\'a respiré avant la sirène.'],
   // Pas « la prolongation » : la phrase d'avant vient de la nommer (S74, l'agent de test).
@@ -356,12 +356,14 @@ const suite = generateur;
  * balises (`estElide`, js/util.js). Pas de h : « de Hamel » se dit comme ça.
  */
 const eliderJoueur = nom => estElide(String(nom).replace(/<[^>]*>/g, '').trim());
-const remplir = (gabarit, v) => gabarit
+const remplir = (gabarit, v) => phraseDeClubs(gabarit, v)
   .replace(/(^|\s)(de|à|pour|sur) \{(eq|autre|att|def)\}/g, (m, av, prep, k) => (v[k] != null ? `${av}${avecArticle(prep, v[k])}` : m))
   .replace(/(^|\s)([Dd])e \{(t|g|m|j)\}/g, (m, av, d, k) => (v[k] != null && eliderJoueur(v[k]) ? `${av}${d}'{${k}}` : m))
   .replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? String(v[k]) : ''));
 const majuscule = s => s.replace(/^(<[^>]+>)*([a-zà-ÿ])/, (m, tag, c) => `${tag || ''}${c.toUpperCase()}`);
-const joindre = (...p) => p.filter(Boolean).join(' ');
+/* Chaque morceau est une phrase ou plus : « les Bruins mènent » y prend sa capitale. */
+const phrases = t => majuscule(t).replace(/([.!?] )(le |les |l')/g, (_, fin, art) => `${fin}${cap(art)}`);
+const joindre = (...p) => p.filter(Boolean).map(phrases).join(' ');
 
 /**
  * Le commentateur d'UN match. `graine` : celle du direct. Chaque méthode
@@ -517,7 +519,7 @@ export function commentateur(graine) {
       else if (c.ot) coul = pige('fot', COULEUR_FIN.prolongation);
       else if (c.ecart >= 4) coul = remplir(pige('fr', COULEUR_FIN.raclee), c);
       else if (c.ecart === 1) coul = pige('fs', COULEUR_FIN.serre);
-      return { tete: pige('fin', FIN_MATCH), couleur: coul };
+      return { tete: pige('fin', FIN_MATCH), couleur: phrases(coul) };
     },
   };
 }

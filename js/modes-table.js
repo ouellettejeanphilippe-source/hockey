@@ -197,9 +197,9 @@ let exhibitionEnCours = false;
 export async function jouerExhibition({ memes = false } = {}) {
   if (exhibitionEnCours) return;
   exhibitionEnCours = true;
-  const bouton = $('npExhibition');
-  const libelle = bouton ? bouton.textContent : '';
-  if (bouton) { bouton.disabled = true; bouton.textContent = 'Tirage des clubs…'; }
+  const bouton = $('npExhibition'), mot = bouton && bouton.firstElementChild;
+  const libelle = mot ? mot.textContent : '';
+  if (bouton) { bouton.disabled = true; mot.textContent = 'Tirage des clubs…'; }
   try {
     // La saison est celle que l'ÉCRAN montre tant que le brouillon existe :
     // l'exhibition suit ce qu'on lit, sans rien appliquer à la partie. Le
@@ -234,7 +234,7 @@ export async function jouerExhibition({ memes = false } = {}) {
     });
   } finally {
     exhibitionEnCours = false;
-    if (bouton) { bouton.disabled = false; bouton.textContent = libelle; }
+    if (bouton) { bouton.disabled = false; mot.textContent = libelle; }
   }
 }
 

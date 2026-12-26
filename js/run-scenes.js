@@ -38,7 +38,7 @@ import { PACKS_TOUS } from './packs.js';
 import { ouvertureHtml, ouvertureFinie, carteDeLaPochette } from './ouverture.js';
 import { TEAMFULL, headshotHtml, ico } from './game.js';
 import { sommaireHtml } from './bilan.js';
-import { avecArticle, deNom, estElide, esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel, nomCourt } from './util.js';
+import { avecArticle, deNom, estElide, esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel, nomCourt, phraseDeClubs } from './util.js';
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
@@ -58,7 +58,13 @@ const bas = (...boutons) => `<footer class="rn-bas">${boutons.join('')}</footer>
 const logo = (t, n = 46, saison) => getTeamLogoHtml(t, n, saison);
 /* « Bruins de Boston » : son surnom, sa ville. */
 const surnom = t => String(TEAMFULL[t] || t).split(/ (?:de |du |des |d['’])/)[0];
-const ville = t => String(TEAMFULL[t] || t).split(/ (?:de |du |des |d['’])/)[1] || surnom(t);
+/* Un club dans une phrase du Rogue : « contre les Blues », « contre l'Avalanche » ; un code (« contre STL ») ne se dit pas. */
+export const leClub = t => avecArticle('le', surnom(t));
+/* « à Montréal », « au Minnesota », « en Floride » : la préposition se lit dans le nom du club. */
+const aLaVille = t => {
+  const [, prep, lieu] = String(TEAMFULL[t] || '').replace(/ \(.*$/, '').match(/ (de la |de l'|du |de |d')(.+)$/) || [null, 'de ', surnom(t)];
+  return `${prep === 'du ' ? 'au' : /^de l/.test(prep) || lieu === 'Californie' ? 'en' : 'à'} ${lieu}`;
+};
 const clubMot = c => `${surnom(c.t)} ${c.s}`;
 const clubCourt = c => `${surnom(c.t)} ${c.s.slice(2, 4)}-${c.s.slice(5)}`;
 const court = p => nomCourt(p && p.n);
@@ -231,13 +237,13 @@ const NOM_DE_L_OBJECTIF = { points: 'Les points', rival: 'Le rival', place: 'Ta 
 /* Ce qu'un objectif demande, en une ligne : le chiffre, et où tu en es. */
 function objectifDit(S, o) {
   const R = S.R, Q = R.quart, rival = clubNo(S, Q.rival);
-  return { points: `${o.cible} points en ${Q.fin - Q.debut} matchs`, rival: `Battre ${esc(surnom(rival.t))}, au match ${Number(Object.keys(Q.gros).find(k => Q.gros[k] === 'rival')) + 1}`,
+  return { points: `${o.cible} points en ${Q.fin - Q.debut} matchs`, rival: `Battre ${esc(leClub(rival.t))}, au match ${Number(Object.keys(Q.gros).find(k => Q.gros[k] === 'rival')) + 1}`,
     place: `Finir ${o.cible === 1 ? 'premier' : `dans les ${o.cible} premiers`}`, gros: `Gagner ${o.cible} de tes ${controleDe(R).affiches} affiches`,
     hockey: `${maj((REGLES_DU_COACH[R.coach.cle] || { dit: 'jouer son hockey' }).dit)}, ${o.cible} soirs` }[o.sorte];
 }
 const etatDit = (o, fini) => (o.sorte === 'place' ? rangTxt(o.valeur) : o.sorte === 'rival' ? (o.tenu ? 'Battu' : fini ? 'Perdu' : 'À battre') : `${o.valeur} / ${o.cible}`);
 const objectifsHtml = (S, fini = null) => (fini || S.R.quart.objectifs.map(o => ({ ...o, ...etatDeLObjectif(S, o) }))).map(o => `<div class="rn-obj${o.tenu ? ' rn-on' : ''}"><b>${NOM_DE_L_OBJECTIF[o.sorte]}</b><span>${objectifDit(S, o)}</span><em${fini && !o.tenu ? ' class="rn-rg"' : ''}>${etatDit(o, !!fini)}</em></div>`).join('');
-const lieuDe = c => (c.visiteur ? `à ${esc(ville(c.t))}` : `contre ${esc(surnom(c.t))}`);
+const lieuDe = c => (c.visiteur ? esc(aLaVille(c.t)) : `contre ${esc(leClub(c.t))}`);
 /* Ce que le proprio demande, en un titre : deux de ses trois demandes, ou une seule tant qu'il est patient. */
 const titreDuProprio = R => `Le proprio veut ${controleDe(R).tenir} de ces 3`;
 /* La barre d'une vue ouverte de l'accueil : « ‹ Ce soir » y ramène ; à droite, où l'on est, ou le segment de ses vues. */
@@ -559,7 +565,7 @@ function pageLigue(S, V) {
         return ligne([`<b class="rn-rang">${r + 1}</b>${logoNo(S, i)} ${nomDuClubNo(S, i)}`, c.mj, ficheMot(f), signe(d), `<b>${pointsDe(f, R)}</b>`, f[CLUB.BP], f[CLUB.BC], c.tp, c.tc, c.an, c.dn, c.pun], { cls: i === 0 ? 'rn-moi' : '', a: 'club-vu', v: i })
           + (r === RUN.LIGUE.PLACES - 1 ? '<div class="rn-l rn-coupe"><span>La ligne des séries</span></div>' : '');
       });
-      return boite('classement', tableau('clamp(156px, 48vw - 16px, 172px) 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', 'MJ', 'V-D-DP', 'Diff', 'Pts', 'BP', 'BC', 'T/M', 'TC/M', 'AN %', 'DN %', 'PUN/M'], rangs, 'rn-large'));
+      return boite('classement', tableau('clamp(156px, 60vw - 58px, 180px) 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', 'MJ', 'V-D-DP', 'Diff', 'Pts', 'BP', 'BC', 'T/M', 'TC/M', 'AN %', 'DN %', 'PUN/M'], rangs, 'rn-large'));
     },
   };
   // En large, un segment se déplie quand ses vues tiennent côte à côte : le classement et ta cédule (où poser tes affiches), les meneurs et les gardiens.
@@ -819,7 +825,7 @@ function nouvelles(S) {
   // Les séries hors d'atteinte (JP, 22 déc. 2026) : la saison peut se finir d'un trait ; la ligne y mène, en premier.
   if (!R.series && R.phase === 'bureau' && seriesPerdues(S)) lignes.push(l('rn-n-trou', 'voir-finir', '', 'Le proprio', '<b>Les séries sont hors d\'atteinte</b>', 'Finir la saison'));
   // Le destin (V35) : sa tuile de ce matin, dite par sa voix ; elle mène à la cédule.
-  if (tuile) { const T = DESTIN.TUILES[tuile.cle]; lignes.push(l('rn-n-trou', 'onglet', 'ligue', esc(T.voix), `${T.ico} <b>${esc(T.nom)}</b> · ${esc(T.texte(clubCourt(tuile)))}`)); }
+  if (tuile) { const T = DESTIN.TUILES[tuile.cle]; lignes.push(l('rn-n-trou', 'onglet', 'ligue', esc(T.voix), `${T.ico} <b>${esc(T.nom)}</b> · ${esc(T.texte(avecArticle('le', clubCourt(tuile))))}`)); }
   // L'ÉPURATION (V36, § 3.8) : la run rouverte dit une fois ce que ses cartes parties sont devenues ; elle mène au paquet.
   const cv = R.conversion;
   if (cv && (cv.n || cv.parties)) lignes.push(l('rn-n-bon', 'vers-paquet', '', 'Ton paquet', `${cv.n ? `${pluriel(cv.n, 'carte')} ${cv.n > 1 ? 'sont devenues' : 'est devenue'} <b>${cv.devenues.slice(0, 3).map(k => esc(CARTES_JEU[k].nom)).join(', ')}${cv.devenues.length > 3 ? '…' : ''}</b>` : ''}${cv.n && cv.parties ? ' · ' : ''}${cv.parties ? `${cv.parties > 1 ? `${cv.parties} cartes mortes ont` : 'une carte morte a'} quitté la banque` : ''}`));
@@ -998,7 +1004,7 @@ const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.
 export function sceneMatchVu(S, V) {
   const k = V.matchVu, m = S.R.matchs[k], M = matchPasse(S, k), serie = m.sorte === 'serie';
   const P = sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts;
-  const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? `à ${esc(ville(m.t))}` : `contre ${esc(surnom(m.t))}`}</div>`;
+  const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? esc(aLaVille(m.t)) : `contre ${esc(leClub(m.t))}`}</div>`;
   return `${hud(S)}${onglets(S, V, true)}${milieu(vuesDuMatch(P, V, 'seg-m', V.segM, tete), 'rn-tables')}${bas(bt('Retour', 'fermer-match-vu'))}`;
 }
 export function sceneResultat(S, V) {
@@ -1012,7 +1018,7 @@ export function sceneResultat(S, V) {
   const cartes = a.cartes && a.cartes.length ? `<div class="rn-k">Tes cartes ce soir</div><div class="rn-t">${a.cartes.map(d => ({ d, b: bilanDeLaCarte(d) })).sort((x, y) => y.b.marque - x.b.marque || x.b.rien - y.b.rien).map(({ d, b }) => `<b>${esc((CARTES_JEU[d.cle] || { nom: d.cle }).nom)}</b>${d.n > 1 ? ` ×${d.n}` : ''} <span class="${b.marque ? 'rn-vert' : 'rn-gris'}">· ${esc(b.texte)}</span>`).join('<br>')}</div>` : '';
   const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}${cartes}</div>`;
   const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts : null;
-  const verdict = `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? `à ${esc(ville(a.t))}` : `contre ${esc(surnom(a.t))}`}</div>`;
+  const verdict = `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? esc(aLaVille(a.t)) : `contre ${esc(leClub(a.t))}`}</div>`;
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';
   // Une run gardée avant le 25 nov. 2026 n'a pas la feuille de son dernier match : le pointage et le soir, sans le sommaire.
   const corps = P ? vuesDuMatch(P, V, 'seg-r', V.segR, verdict, soir, ailleurs) : boite('vue', `<div class="rn-somm">${verdict}<div class="rn-titre">${a.gf} · ${a.ga}</div>${soir}${ailleurs}</div>`);
@@ -1125,7 +1131,7 @@ export function sceneEchange(S, V) {
  * ce qu'elle compte chez toi. Ton côté : ton banc — la case libre, ou celle qui sort.
  */
 export const scenePieceGagnee = (S, V) => `${hud(S)}${comptoir('piece',
-  `${verdict(S, `${esc(surnom(S.R.apres.t))} te laissent une pièce de banc : une parmi trois.`)}${etalDePieces(S, V, true)}`, bancQuiRecoit(S, V))}
+  `${verdict(S, `${esc(maj(phraseDeClubs('{le N} te {N:laisse|laissent}', { N: surnom(S.R.apres.t) })))} une pièce de banc : une parmi trois.`)}${etalDePieces(S, V, true)}`, bancQuiRecoit(S, V))}
   ${bas(bt('Passer', 'piece-passee'), bt('Prendre', 'prendre-piece', { cls: 'gold', off: S.R.banc.length >= CASES_DU_BANC && !V.sort }))}`;
 
 /* ---------- le bilan du quart, le marché du quart ---------- */
@@ -1214,10 +1220,10 @@ export function ceQuiSort(S, V) {
   }
   if (R.phase === 'portes') {
     const offres = R.portes.clubs.map(c => (vestiaireDe(S, c).find(y => y.tient) || {}).p).filter(Boolean);
-    return { titre: 'Trois joueurs', quoi: chapeau(a && a.t ? `${esc(surnom(a.t))} battus` : 'Trois vestiaires', 'Un joueur par vestiaire', 'rn-centre'), suite: 'Voir les trois',
+    return { titre: 'Trois joueurs', quoi: chapeau(a && a.t ? `Victoire contre ${esc(leClub(a.t))}` : 'Trois vestiaires', 'Un joueur par vestiaire', 'rn-centre'), suite: 'Voir les trois',
       pochette: enveloppe(a && a.t ? a.t : 'YOU', a && a.t ? surnom(a.t) : 'Les portes', METAL_DU_GROS[a && a.sorte] || '--club-vif', a), cartes: offres.map(joueur) };
   }
-  if (R.phase === 'piece') return { titre: 'Ta pièce', quoi: chapeau(`${esc(surnom(a.t))} battus`, 'Une pièce de banc parmi trois', 'rn-centre'), suite: 'Choisir ta pièce',
+  if (R.phase === 'piece') return { titre: 'Ta pièce', quoi: chapeau(`Victoire contre ${esc(leClub(a.t))}`, 'Une pièce de banc parmi trois', 'rn-centre'), suite: 'Choisir ta pièce',
     pochette: enveloppe(a.t, surnom(a.t), METAL_DU_GROS[a.sorte] || '--or', a), cartes: a.offertes.map(piece) };
   return { titre: 'Le marché', quoi: chapeau(`Quart ${ROMAINS[R.quart.n]}`, 'Trois pièces de banc à vendre', 'rn-centre'), suite: 'Au marché',
     pochette: enveloppe('YOU', 'Le marché', '--bleu'), cartes: R.marche.pieces.map(piece) };
@@ -1289,7 +1295,7 @@ function pageSeries(S, V) {
   const maSerie = `<div class="rn-k">${RONDES[X.ronde]} · quatre victoires pour passer</div>
     <div class="rn-ronde rn-on">${logo(adv.t, 44, adv)}<b>${esc(clubMot(adv))}<small>${tete(M.adv)}e contre toi, ${tete(0)}e · ${M.w}-${M.l}</small></b>${pointsDeSerie(M.w, M.l)}</div>
     ${X.faites.length ? `<div class="rn-t rn-gris">Déjà battus : ${X.faites.map(f => `${esc(surnom(f.t))} ${f.w}-${f.l}`).join(' · ')}</div>` : ''}`;
-  const lesAutres = autres.length ? `<section class="rn-panneau rn-sans">${tableau('22px 1fr 44px 1fr 22px', ['', 'Les autres séries', '', '', ''], autres, 'rn-series')}</section>` : '';
+  const lesAutres = autres.length ? `<section class="rn-panneau rn-sans">${tableau('22px 1fr 34px 1fr 22px', ['', 'Les autres séries', '', '', ''], autres, 'rn-series')}</section>` : '';
   const pied = bas(bt('Ce soir', 'match-de-serie', { cls: 'rn-combat', petit: `Match ${M.w + M.l + 1} de la série` }));
   // Ta série d'abord (c'est le prochain match), puis les autres séries de la ronde : côte à côte dès qu'il y a la place.
   if (!large(V)) return `${etroit(V) ? milieu(`${maSerie}${lesAutres}`, 'rn-lecture', 'series') : milieu(`${colonne('serie', maSerie)}${colonne('autres', lesAutres)}`, 'rn-colonnes')}${pied}`;

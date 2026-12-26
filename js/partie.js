@@ -114,7 +114,6 @@ export function majPiedPartie() {
     b.repechage === 'FRANCHISE' && b.franchise === HASARD ? '🎲 une franchise au hasard'
       : b.repechage === 'FRANCHISE' && FRANCHISES[b.franchise] ? FRANCHISES[b.franchise].nom
       : b.epoque && b.repechage === 'TOUTES' ? 'repêchage toutes époques' : null,
-    b.bonus === 'TABLE' ? 'sur table' : null,
   ].filter(Boolean).join(' · ');
 
   const n = signes().length;
@@ -125,7 +124,8 @@ export function majPiedPartie() {
 
   const act = actionDuBouton(b);
   const efface = act === 'DEMARRER' && enPartie && n > 0;
-  $('npGoVerbe').textContent = efface ? 'Recommencer' : act === 'BONUS' ? 'Appliquer' : 'Commencer';
+  // Dans Sur table, l'or est au match rapide ; ce bouton-ci dit qu'il mène au repêchage.
+  $('npGoVerbe').textContent = efface ? 'Recommencer' : act === 'BONUS' ? 'Appliquer' : b.bonus === 'TABLE' ? 'Repêcher ton équipe' : 'Commencer';
   // La note n'est JAMAIS vide : le bouton ne change pas de hauteur.
   $('npGoNote').textContent = efface ? `efface ${n} joueur${n > 1 ? 's' : ''}`
     : act === 'DEMARRER' ? (n === 0 && !G.done ? 'première roulette' : 'la roulette repart') : "rien n'est effacé";
@@ -203,7 +203,8 @@ export function syncOptionsUI() {
   const pe = document.querySelector('#optionsModal [data-opt="pleinEcran"]');
   if (pe) pe.closest('.opt-row').hidden = !pleinEcranPossible() || installeEnPleinEcran();
   const ex = $('npExhibition');
-  if (ex) ex.closest('.opt-row').hidden = src.bonus !== 'TABLE';
+  if (ex) ex.hidden = src.bonus !== 'TABLE';
+  $('npGo').classList.toggle('second', src.bonus === 'TABLE');
   const format = document.querySelector('#partieModal .np-format');
   if (format) format.hidden = src.bonus !== 'TABLE';
   const sel = $('epoqueSelect');

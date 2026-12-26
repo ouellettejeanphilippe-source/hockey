@@ -2680,7 +2680,7 @@ export function histoireDuJour(S) {
   const perso = serie && persoAdverse(serie.s.B, R.series.ronde);
   if (perso && (perso.banc || []).length) serie.s.B.persoSeries = perso;
   toi._jours = S.jours[0].slice(n).map((d, k) => n + k).filter((k, j, l) => j > 0 && S.jours[0][k] - S.jours[0][l[j - 1]] === 1).flatMap(k => [k - 1, k]);
-  const f = faitsDe({ ligue: ligueLue(S), you: toi, jour: n, series: serie, run: { jetons: R.jetons, coach: R.coach.cle, sorties: R.histoires, places: RUN.LIGUE.PLACES, joues: n, shard: s => S.donnees.shard(s) } });
+  const f = faitsDe({ ligue: ligueLue(S), you: toi, jour: n, series: serie, run: { jetons: R.jetons, coach: R.coach.cle, sorties: R.histoires, places: RUN.LIGUE.PLACES, joues: n, shard: s => S.donnees.shard(s), nomDuClub: S.donnees.club, club: S.donnees.club && (t => (t ? S.donnees.club(t.tag) : '')) } });
   delete toi._jours;
   if (serie) serie.s.B.persoSeries = null;
   let h = null;
