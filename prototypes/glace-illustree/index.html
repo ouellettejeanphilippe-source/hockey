@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr-CA">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sur glace · Les joueurs en mouvement</title>
+<link rel="stylesheet" href="apercu.css">
+<main>
+  <header>
+    <h1><i aria-hidden="true"></i>Sur glace</h1>
+    <div>La 94 <span>·</span> Pixel art</div>
+  </header>
+  <div id="gestes" role="group" aria-label="Geste">
+    <button aria-pressed="true">Foulée</button><button>Glisse</button><button>Virage</button>
+    <button>Frappé</button><button>Garde</button><button>Papillon</button>
+    <button>Chute</button><button>Fête</button><button>Arrêts</button>
+    <button>Arbitre</button><button>Foulée de côté</button><button>Duels</button>
+  </div>
+  <section aria-label="Les deux dessins à la même vitesse">
+    <div class="legende"><b>Actuel · Lisse</b><b>Essai · Pixel art</b></div>
+    <div class="glace"><canvas id="grand" aria-label="Les joueurs de près"></canvas></div>
+    <div class="glace"><canvas id="match" aria-label="Les joueurs à la taille du match sur téléphone"></canvas><span>Taille de match</span></div>
+  </section>
+  <div class="lecture">
+    <button id="avant" aria-label="Pose précédente" title="Pose précédente">ı◀</button>
+    <button id="jouer" aria-label="Pause">Ⅱ</button>
+    <button id="apres" aria-label="Pose suivante" title="Pose suivante">▶ı</button>
+    <input id="temps" type="range" min="0" step="1" value="0" aria-label="Position dans le geste">
+    <output id="pose" for="temps" aria-live="off"></output>
+    <select id="vitesse" aria-label="Vitesse de lecture">
+      <option value="1">1 ×</option><option value=".5">½ ×</option><option value=".25">¼ ×</option>
+    </select>
+  </div>
+  <div class="tenue">
+    <fieldset><legend>Chandail</legend>
+      <div id="motifs" role="group" aria-label="Dessin du chandail">
+        <button aria-label="Bande centrale" title="Bande centrale" aria-pressed="true"><canvas></canvas></button>
+        <button aria-label="Épaules contrastées" title="Épaules contrastées"><canvas></canvas></button>
+        <button aria-label="Deux bandes" title="Deux bandes"><canvas></canvas></button>
+        <button aria-label="Uni" title="Uni"><canvas></canvas></button>
+      </div>
+    </fieldset>
+    <fieldset><legend>Couleurs</legend>
+      <div id="couleurs">
+        <input type="color" value="#af1e2d" aria-label="Couleur du chandail" title="Chandail et bas">
+        <input type="color" value="#192168" aria-label="Couleur de l’équipement" title="Équipement et bandes">
+        <input type="color" value="#ffffff" aria-label="Couleur du liseré" title="Liseré et numéro">
+      </div>
+    </fieldset>
+    <fieldset><legend>Numéro</legend>
+      <div id="numero">
+        <button id="moins" aria-label="Numéro précédent">−</button>
+        <input id="no" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Numéro du chandail" placeholder="—" title="Efface le numéro pour laisser le dos nu." value="26">
+        <button id="plus" aria-label="Numéro suivant">+</button>
+      </div>
+    </fieldset>
+    <fieldset><legend>Palette</legend>
+      <button id="changer">Autre tenue</button>
+    </fieldset>
+  </div>
+  <div class="pied"><p id="message" role="status"></p><button hidden id="dos">Voir de dos</button></div>
+</main>
+<script src="dessins.js"></script>
+<script src="suite.js"></script>
+<script src="chandails.js"></script>
+<script src="apercu.js"></script>
+</html>

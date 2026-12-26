@@ -36,6 +36,7 @@ import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.j
 import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, versLeFilet, MANCHE, axeDuBaton, poserLeBaton, bougerLeBaton, mainsDuBaton } from './glace-doigt.js';
 import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from './glace-gestes.js';
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from './glace-pantin.js';
+import { patinIllustre, filetIllustre, officielIllustre } from './glace-illustree.js';
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from './glace-foule.js';
 import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
 import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, entracte, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
@@ -1290,7 +1291,7 @@ function ongletCommandes() {
     <div class="sg-reglages">
       <button type="button" class="sg-reglage" data-pause="rythme" data-focus="rythme"><span>Rythme : ${RYTHMES[choix.rythme].mot}<small>${RYTHMES[choix.rythme].dit}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
-      <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin" aria-pressed="${!!choix.lisse}"><span>Dessin des joueurs : ${choix.lisse ? 'Lisse' : 'Pixels'}<small>${lisseRate ? 'pas chargé : la première fois, il faut le réseau' : choix.lisse ? 'le gardien et l\'arbitre restent en pixels' : 'l\'autre : Lisse, un essai'}</small></span><i aria-hidden="true">⇄</i></button>
+      <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin" aria-pressed="${!!choix.lisse}"><span>Dessin des joueurs : ${choix.lisse ? 'Lisse' : 'Pixels'}<small>${lisseRate ? 'pas chargé : la première fois, il faut le réseau' : choix.lisse ? 'Passer aux pixels' : 'Passer au dessin lisse'}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" data-mains="${choix.mains}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
       ${TACTILE ? '<button type="button" class="sg-reglage" data-pause="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
@@ -2866,7 +2867,7 @@ function dessinerOfficiel(a, i, now) {
   let pose = vues[dir], miroir = dir >= 3 && dir <= 5, pas = null;
   const signal = signalDe(a, now), qui = a.role;
   if (signal) { pose = signal.pose; miroir = pose === 8 && travers(G, etat.rondelle.x, etat.rondelle.y) > travers(G, a.x, a.y); }
-  else if (a.vitesse > 1) {   // quatre temps de patin, dans chacune des vues ; plus vite quand il file
+  else if (relief && !lisse && a.vitesse > 1) {   // quatre temps de patin, dans chacune des vues ; plus vite quand il file
     const temps = calme ? 0 : Math.floor(now / (a.vitesse > 4 ? 110 : 150)) % 4;
     pas = pasDArbitre(ATLAS_ARBITRE, pose, temps);
     pose = `pas${pose}-${temps}`; miroir = miroir !== pas.retourne;
@@ -2879,6 +2880,12 @@ function dessinerOfficiel(a, i, now) {
     cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
     // un signal se fait face à nous, le bras du côté du but ; sinon il regarde où il va
     lisse.officiel(cx, MEMOIRES[i], qui, lisse.arbitre(a, now, signal?.pose, signal ? now - signal.t0 : 0), { k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), dpr: taille.dpr, p: ecran(a.x, a.y), angle: signal ? Math.PI / 2 : angleEcran(a.cap), miroir: signal ? miroir : false });
+    cx.restore(); return;
+  }
+  if (!relief) {
+    const temps = calme || a.vitesse <= 1 ? null : Math.floor(now / (a.vitesse > 4 ? 110 : 150)) % 4;
+    cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
+    officielIllustre(cx,qui,dir,signal?.pose,miroir,temps,ecran(a.x,a.y),cam.k*GROSSEUR.joueur);
     cx.restore(); return;
   }
   const im = imageDOfficiel(qui, pose, pas);
@@ -3100,6 +3107,7 @@ function* posesACuire() {
   for (const pose of COURANTS.P) for (let vue = 0; vue < 5; vue++) for (const phase of vit(pose) ? [`${pose}~0,0,0`, `${pose}~1,0,0`] : [pose]) yield* deux(coteGeste(pose), vue, phase, GESTES_GLACE[pose][vue][2]);
 }
 function cuireDAvance() {
+  if (!relief || lisse) return;
   if (!aCuire || aCuire.k !== cam.k || aCuire.dpr !== taille.dpr) aCuire = { k: cam.k, dpr: taille.dpr, suite: posesACuire() };
   let v;
   do v = aCuire.suite.next().value; while (v && poseEstCuite(v.slice(1, 5).join('/'), v[0]));   // celles déjà prêtes ne prennent pas le tour d'une autre
@@ -3305,10 +3313,28 @@ function patineur(s, now) {
   const pose = s.pose || poseDe(s, now);
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
-    : (pose === 'chute' || (lisse && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
+    : (pose === 'chute' || ((lisse || !relief) && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
   if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { cadre: taille, k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), reflet: !relief && refletIci(s), sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')], plus = planchePliee(pose, angleEcran(cap));
+  // Les poses de La 94 ont une plongée fixe. En perspective, garder les vues d'origine.
+  if (!relief) {
+    const angle = angleEcran(cap), temps = +pose.at(-1), tir = TEMPS_TIR[pose.slice(0,-1)]?.[temps-1];
+    let penche = plus || geste?.penche(s,temps);
+    if (tir) penche = { rot: tir[1]*Math.cos(angle), tasse: tir[2]-.25*tir[1]*Math.abs(Math.sin(angle)) };
+    if (pose.startsWith('freinage')) penche = { rot: -PENCHE.frein[temps-1]*Math.cos(angleEcran(Math.atan2(s.vy,s.vx))), tasse: PENCHE.tasse[temps-1] };
+    if (pose.startsWith('virage')) penche = { rot: -PENCHE.virage*Math.sin(angle)*Math.sign(Math.sin(angleEcran(cap+(pose[6] === 'D' ? .01 : -.01))-angle)) };
+    if (!calme) penche = { ...penche, ...couler(s.id,penche?.rot || 0,penche?.tasse || 0,now) };
+    const l = lameVue(s,now), b = ecran(l.x,l.y), p = ecran(s.x,s.y), main = s.cote ?? coteDeLame(s);
+    const axe = !calme && porteLaRondelle(s) && lame({ ...s, lat: 0 });
+    const mene = axe ? Math.max(-2, Math.min(2, (b.x-ecran(axe.x,axe.y).x)*EPAULES*25/cam.k)) : 0;
+    const vie = !calme && pose === 'repos' ? vieDuGeste(s,p,false,main<0,VUES[dir]).split(',').map(Number) : null;
+    patinIllustre(cx,s,pose,{ dir, angle, club: couleurs[s.equipe], p, main, mene, vie, calme, now,
+      age: s.ageChute ?? now-(s.anim?.tombe || now),
+      k: cam.k*GROSSEUR.joueur, glace: cam.k, g: gabaritDe(s), lame: b, baton: batonAuPixel, penche: calme ? null : penche,
+      reflet: !relief && refletIci(s) && { haut: LUMIERE.refletHaut, alpha: LUMIERE.reflet } });
+    return;
+  }
   if (plus) gesteSurGlace(s, plus.planche, dir, false, plus, now);
   else if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1), now);
   else if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir, false, null, now);
@@ -3432,8 +3458,14 @@ function gardien(Gd, now) {
   }
   const plus = planchePliee(pose, miroir ? Math.PI - angleEcran(cap) : angleEcran(cap));
   if (plus && miroir) { plus.rot *= -1; plus.dx *= -1; }
-  if (plus) { gesteSurGlace(Gd, plus.planche, dir, true, plus); return; }
   const g = GESTE_GARDIEN[pose.replace(/\d+$/, '')], t = Number(pose.replace(/\D/g, '')) || 1;
+  if (!relief) {
+    const p = ecran(Gd.x,Gd.y), penche = calme ? null : plus || g?.penche(Gd,t);
+    const vie = !calme && pose === 'garde' ? vieDuGeste(Gd,p,true,miroir,VUES[dir]).split(',').map(Number) : null;
+    filetIllustre(cx,Gd,pose,{ p, club: couleurs[Gd.equipe], dir, miroir, k: cam.k, penche, vie });
+    return;
+  }
+  if (plus) { gesteSurGlace(Gd, plus.planche, dir, true, plus); return; }
   if (g) gesteSurGlace(Gd, g.planche(t), dir, true, g.penche(Gd, t)); else gesteSurGlace(Gd, pose, dir, true);
 }
 /*
@@ -3480,7 +3512,7 @@ function garderImage(now) {
   images.push({
     t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: occupantsDeBanc(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
-    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s), ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
+    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), ageChute: now - (s.anim?.tombe || now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s), ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, main: g.p.main, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
   });
   while (images.length && etat.t - images[0].t > Math.max(REPRISE.duree + REPRISE.attente, RALENTI.frais + RALENTI.avant + RALENTI.attente) + 0.3) images.shift();

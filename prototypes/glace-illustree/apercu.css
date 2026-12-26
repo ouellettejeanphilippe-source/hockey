@@ -1,0 +1,97 @@
+* { box-sizing: border-box }
+:root { color-scheme: dark; --jaune: #ffce61; --encre: #0d1321; --bleu: #202f46; --texte: #e6f3ff }
+body { margin: 0; background: #090f1b; color: var(--texte); font: 700 15px/1.2 'Segoe UI', sans-serif; user-select: none }
+main { width: min(100% - 24px, 980px); margin: auto; padding-bottom: 6px }
+header, h1, .lecture, fieldset>div, #gestes, .tenue { display: flex; align-items: center }
+header { height: clamp(50px, 8vh, 86px); justify-content: space-between; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; white-space: nowrap }
+header span { color: #ef4b54; margin: 0 3px }
+h1 { margin: 0; font: italic 900 clamp(23px, 4.2vh, 39px)/1 'Arial Black', sans-serif; letter-spacing: -1px }
+i { width: 24px; height: .77em; background: repeating-linear-gradient(to right,#ff4b54 0 6px,transparent 6px 9px); transform: skew(-20deg); margin: 2px 11px 0 4px }
+button, input, select { font: inherit; color: inherit; padding: 0; margin: 0; border: 0; min-width: 44px; height: 46px; accent-color: var(--jaune); border-radius: 4px; cursor: pointer; touch-action: manipulation }
+button, select, #no, input[type=color] { background: var(--bleu); box-shadow: inset 0 -3px #070d1755 }
+button:hover, select:hover { background: #314868 }
+button[aria-pressed=true], #jouer { color: var(--encre); background-color: var(--jaune) }
+:focus-visible { outline: 3px solid #7cddff; outline-offset: 1px; z-index: 2 }
+#gestes { display: grid; grid-template-columns: repeat(6,1fr); gap: 4px }
+.legende { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; gap: 2px; text-align: center; text-transform: uppercase; font-size: 12px; letter-spacing: 1.3px; background: #233049 }
+.legende b { padding: 9px; background: #152034; color: #c3d3eb }
+.legende b+b { color: var(--jaune) }
+.glace { position: relative; height: clamp(185px, 92dvh - 446px, 445px); background: #e6f2fa }
+.glace+.glace { height: 98px; border-top: 2px solid #aec5d9 }
+.glace span { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 10px; color: #38536b; width: 60px; text-align: center; text-transform: uppercase; background: #e6f2fa; padding: 4px 1px }
+canvas { display: block; width: 100%; height: 100% }
+.lecture { gap: 4px; padding: 10px 0 }
+.lecture button { font-size: 16px }
+#jouer { font-size: 20px }
+#temps { flex: 1; margin: 0 9px; background: none }
+#pose { min-width: 45px; text-align: center; font-size: 13px; color: #a9c7e0; font-variant-numeric: tabular-nums }
+select { padding: 0 8px }
+.tenue { justify-content: space-between; border-top: 1px solid #28384f; padding: 13px 0 0; gap: 12px }
+fieldset { border: none; margin: 0; padding: 0; min-width: 0 }
+legend { padding: 0; margin: 0 0 7px; font: 700 12px/1.1 'Segoe UI',sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: #a9c7e0 }
+fieldset>div { gap: 4px }
+fieldset button { min-width: 46px; flex: 1 }
+#motifs button { display: grid; place-items: center; width: 56px }
+#motifs canvas { width: 40px; height: 32px; image-rendering: pixelated }
+input[type=color] { width: 50px; padding: 4px; flex: 1 }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 1px }
+input[type=color]::-webkit-color-swatch { border: 1px solid #ffffff40 }
+#no { min-width: 0; width: 54px; cursor: text; text-align: center; font: 900 24px/1 monospace; color: var(--jaune) }
+#numero button { font-size: 22px }
+#changer { width: 100%; padding-inline: 16px }
+.pied { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 6px }
+#message { color: #a5b8d0; font-size: 13px; margin: 4px 0; font-weight: 500 }
+#dos { white-space: nowrap; padding-inline: 10px }
+@media (width < 730px) {
+  body { font-size: 14px }
+  .tenue { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px 8px; padding-top: 9px }
+  #motifs button, input[type=color], fieldset button { min-width: 44px; width: 44px }
+  #no { flex: 1 }
+  fieldset>div { gap: 2px }
+  .glace { height: clamp(138px,100dvh - 550px,320px) }
+  .glace+.glace { height: 90px }
+  .lecture { padding: 6px 0 }
+  #temps { margin: 0 3px }
+  #changer { padding-inline: 4px }
+  header { height: 52px; font-size: 11px }
+  h1 { font-size: min(6.4vw,29px) }
+}
+@media (width < 550px) {
+  #gestes { grid-template-columns: repeat(3,1fr) }
+  .legende { margin-top: 6px; font-size: 11px }
+  .glace { height: clamp(134px,100dvh - 648px,64vw) }
+}
+@media (width < 365px) {
+  main { width: calc(100% - 16px) }
+  header { font-size: 10px; letter-spacing: .4px }
+  #pose { display: none }
+  .legende b { letter-spacing: .6px; padding-inline: 3px }
+  .glace span { width: 52px; font-size: 9px }
+}
+@media (width < 346px) {
+  .tenue { grid-template-columns: 1fr 1fr }
+  #motifs { display: grid; grid-template-columns: repeat(2,1fr) }
+  #motifs button { width: 100% }
+}
+@media (width < 300px) {
+  header div { display: none }
+  .legende b { font-size: 10px; letter-spacing: 0 }
+  .lecture { flex-wrap: wrap; justify-content: space-between }
+  #temps { order: 1; flex-basis: 100% }
+  .tenue { grid-template-columns: 1fr }
+  #motifs { grid-template-columns: repeat(4,1fr) }
+  .glace span { top: 4px; transform: translateX(-50%); width: max-content }
+  .pied { flex-wrap: wrap }
+}
+@media (height < 745px) and (width < 730px) {
+  header { height: 40px }
+  .glace+.glace { height: 82px }
+  button, input, select { height: 44px }
+  .tenue { padding-top: 5px; row-gap: 5px }
+  legend { margin-bottom: 4px }
+}
+@media (height < 705px) and (width >= 730px) {
+  header { height: 46px }
+  .glace { height: max(158px, 100dvh - 423px) }
+  .glace+.glace { height: 86px }
+}

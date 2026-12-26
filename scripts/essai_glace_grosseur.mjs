@@ -38,13 +38,40 @@ const SONDE = `
 ;globalThis.__sonde = {
   pret: () => !!(etat && cx && cam && cam.k),
   lisse: () => !!lisse,
-  seul(quoi, i, charge = 0, gabarit = undefined) {
+  gestes() {
+    const c = document.createElement('canvas'), garde = cx, remue = calme;
+    c.width = c.height = 200;
+    const ici = { x: cam.x / G.cos * G.sens, y: cam.y };
+    const p = ecran(ici.x, ici.y), R = etat.rondelle, avant = { x: R.x, y: R.y };
+    const s = etat.patineurs.find(q => q.surGlace), now = performance.now();
+    try {
+      cx = c.getContext('2d');
+      cx.translate(100-p.x,100-p.y);
+      const compter = (poses, tracer) => new Set(poses.map((pose,i) => {
+        cx.clearRect(p.x-100,p.y-100,200,200);
+        tracer(pose,i);
+        return c.toDataURL();
+      })).size;
+      return [true,false].every(reduit => {
+        calme = reduit;
+        // La 94 regarde le long de la glace. Une rondelle en travers donne le profil.
+        R.x = ici.x; R.y = ici.y + 3;
+        return compter(['tombe1','tombe1','chute','releve','fete'], (pose,i) =>
+          patineur({ ...s, ...ici, pose, vx: 0, vy: 0, couche: 0, ageChute: i*80 },now)) === 5 &&
+          compter(['garde','papillon2','mitaine2','bloqueur2','plongeD2','joue1'], pose =>
+          gardien({ ...etat.gardiens[0], ...ici, pose }, now)) === 6 &&
+          compter([null,7,8], signal => officielIllustre(cx,'arbitre',2,signal,false,null,p,cam.k)) === 3;
+      });
+    } finally { cx = garde; calme = remue; Object.assign(R,avant); }
+  },
+  seul(quoi, i, charge = 0, gabarit = undefined, main = 0) {
     const c = document.createElement('canvas'), garde = cx; c.width = canvas.width; c.height = canvas.height;
     const s = quoi === 'gardien' ? etat.gardiens[0] : etat.patineurs.filter(q => q.surGlace)[0];
     const g = c.getContext('2d', { willReadFrequently: true }); g.setTransform(garde.getTransform()); cx = g;
     const avant = { ...s }, R = etat.rondelle, porteur = R.porteur, ici = { x: cam.x / G.cos * G.sens, y: cam.y }; let p, l;
     const remue = calme; calme = true;   // sans le maniement, qui promène la rondelle : une machine lente le mesurait en route
     try {
+      if (main) Object.assign(s, { cote: main, lat: main*.35, foulee: i/8, pose: 'patin'+(1+i) });
       if (quoi === 'gardien') { Object.assign(s, ici, { pose: i ? 'papillon' : 'garde' }); gardien(s, performance.now()); }
       else { R.porteur = s.id; Object.assign(s, ici, { cap: i * Math.PI / 4, vx: 0, vy: 0, auSol: 0, couche: 0, elan: 0, charge, anim: {} }, gabarit === undefined ? {} : { gabarit }); patineur(s, performance.now()); l = lame(s); }
       p = ecran(s.x, s.y); if (l) l = ecran(l.x, l.y);
@@ -103,6 +130,13 @@ async function mesurer(facteur, lisse) {
   const armes = [];
   for (let i = 0; i < 8; i++) armes.push(await p.evaluate(i => globalThis.__sonde.seul('patineur', i, 0.3), i));
   const gardien = await p.evaluate(() => globalThis.__sonde.seul('gardien', 0));
+  if (!lisse && facteur !== 1) {
+    exiger('Pixels : chute en quatre temps, fête, arrêts de profil et signaux distincts, mouvement réduit ou non', await p.evaluate(() => globalThis.__sonde.gestes()));
+    const ecarts = await p.evaluate(() => [-1,1].flatMap(main => Array.from({length:8}, (_,i) => globalThis.__sonde.seul('patineur',i,0,undefined,main).lame)));
+    exiger('Pixels : la lame suit les deux mains dans les huit directions en foulée', Math.max(...ecarts) <= 1.5, `${Math.max(...ecarts).toFixed(1)} px au pire`);
+    const papillon = await p.evaluate(() => globalThis.__sonde.seul('gardien', 1));
+    exiger('Pixels : le papillon ne dépasse pas la couverture du gardien', papillon.large <= 2*GARDIEN.demi + .05, `${papillon.large.toFixed(2)} m`);
+  }
   const gab = {};
   if (facteur !== 1) for (const [nom, g] of Object.entries(GABARITS)) {
     gab[nom] = { vues: [], armes: [] };
