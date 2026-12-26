@@ -4141,7 +4141,7 @@ function mesurerLEcran(entrees = null) {
     plateau: reprise && reprise.scene && reprise.carte != null ? reprise.scene.cle || reprise.scene.genre : null, encadre: file.actif ? { cle: file.actif.cle, reste: file.actif.reste, ...encadreIci } : null, mobiles: globalThis.__sgEncadres ? ceQuiBouge(0) : null,
     anneau: (pc => ({ x0: pc.x - 48, y0: h - pc.bas - 48, x1: pc.x + 48, y1: h - pc.bas + 48 }))(pouce()),
     cercleMej: cercleVu, mejFin: derniereMej,
-    arret: !!etat.arret, actif: etat.controles[etat.humains[0]] || null, porteurId: R.porteur || null, prises: prisesDeLImage,
+    arret: !!etat.arret, seul: (p => !!p && enEchappee(etat, p))(etat.patineurs.find(p => p.id === R.porteur)), actif: etat.controles[etat.humains[0]] || null, porteurId: R.porteur || null, prises: prisesDeLImage,
     noms: nomsPoses, sansPlace: nomsSansPlace, attendus: [...nomsAMontrer.keys()], obstacles: obstaclesDesNoms,
     pres: (() => { const q = nomsPoses.map(n => etat.patineurs.find(p => p.id === n.id)).filter(Boolean); return q.some(p => Math.abs(p.x) > LIGNE_BUT - 8 && Math.abs(p.y) < 8); })(),
     porteur: (etat.patineurs.find(p => p.id === R.porteur) || {}).nom || null, barre: (() => { const b = el.querySelector('.sg-porteur'); return b && b.textContent ? { mot: b.textContent, ...rect(b.firstElementChild || b) } : null; })() });
