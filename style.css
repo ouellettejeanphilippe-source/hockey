@@ -4038,7 +4038,7 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .live-eq-band .team-logo-img, .live-eq-band .team-logo-inline { flex: none; }
 .live-eq.b .live-eq-band { flex-direction: row-reverse; }
 @media (max-width: 519.98px) { .live-eq-band { gap: var(--esp-1); padding-inline: var(--esp-2); font-size: var(--t-3); } }
-.live-eq-nom { grid-area: nom; align-self: start; margin-bottom: var(--esp-3); padding: var(--esp-1) var(--esp-3) 0; font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: color-mix(in srgb, var(--eq-ink) 72%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.live-eq-nom { grid-area: nom; align-self: start; margin-bottom: var(--esp-3); padding: var(--esp-1) var(--esp-3) 0; font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: var(--eq-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .live-eq.b .live-eq-nom { text-align: right; }
 .live-eq-buts { grid-area: buts; display: grid; place-items: center; min-width: 52px; padding: 0 var(--esp-2); font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; }
 .live-eq-buts > b { display: block; font: inherit; }
@@ -4116,10 +4116,10 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .live-but-per { padding: var(--esp-2) var(--esp-3) 0; font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
 .live-but-ligne { display: flex; align-items: baseline; gap: var(--esp-2); min-height: 44px; padding: var(--esp-2) var(--esp-3); font-size: var(--t-2); border-bottom: 1px solid var(--filet-2); }
 .live-but-ligne:last-child { border-bottom: 0; }
-/* UN BUT PORTE LES COULEURS DU CLUB QUI MARQUE, partout (JP) : le fond, l'encre et le liseré de son bandeau (js/logos.js). */
+/* UN BUT PORTE LES COULEURS DU CLUB QUI MARQUE, partout (JP) : le fond, l'encre et le liseré de son bandeau (js/logos.js).
+   Sur une couleur de club, l'encre reste pleine : pâlie, le quart des clubs passe sous 4,5 de contraste (check_css). */
 .but-eq { background: var(--eq-band); color: var(--eq-ink); box-shadow: inset 4px 0 0 var(--eq-stripe); }
 .but-eq :is(b, small, .lien-joueur, .live-tps, .live-but-mot, .live-xe, .live-micro, .live-cause, .live-score, .som-tps, .som-xe, .som-aides, .som-recit, .som-cause, .som-pt, .som-sit, .exh-t, .exh-pt, .exh-an) { color: inherit; }
-.but-eq :is(small, .live-tps, .live-xe, .live-micro, .live-cause, .som-tps, .som-xe, .som-recit, .som-cause, .exh-t) { opacity: 0.8; }
 .live-but-ligne .team-logo-img, .live-but-ligne .team-logo-inline { flex: none; align-self: center; }
 .live-xe { color: var(--encre-2); font-size: var(--t-1); }
 .live-score { margin-left: var(--esp-1); font: 800 var(--t-2)/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -4377,7 +4377,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .som-ligne span:nth-child(2) { font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; }
 .som-ligne span:nth-child(3) { min-width: 54px; text-align: right; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre-3); }
 /* Sur l'aplat d'un club, les tirs prennent son encre : le gris s'y perdait (la règle d'avant, écrite plus haut, était battue par celle-ci). */
-.som-ligne-eq span:nth-child(3) { color: inherit; opacity: 0.8; }
+.som-ligne-eq span:nth-child(3) { color: inherit; }
 .som-per { margin-bottom: var(--esp-4); }
 /* Le sommaire simple : le reste (`.som-extra`) attend sous « Plus de détails ». */
 .som-racine:not(.som-plus) .som-extra { display: none; }
@@ -4984,10 +4984,10 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 .eq-tete { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--eq-band); color: var(--eq-ink); border-bottom: 2px solid var(--eq-stripe); }
 .eq-tete-band { display: flex; align-items: center; gap: var(--esp-2); font: 800 var(--t-3)/1 var(--display); }
 .eq-tete-nom { flex: 1; min-width: 0; font: 700 var(--t-2)/1.2 var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.eq-tete-nom em { font-style: normal; opacity: 0.75; }
+.eq-tete-nom em { font-style: normal; }
 .eq-tete-fiche { flex: 1 1 100%; font: 700 var(--t-1)/1.3 var(--display); letter-spacing: 0.02em; }
-.eq-tete-reel { display: block; font-style: normal; font-weight: 600; opacity: 0.8; }
-.eq-tete-ext { display: inline-flex; color: inherit; opacity: 0.85; }
+.eq-tete-reel { display: block; font-style: normal; font-weight: 600; }
+.eq-tete-ext { display: inline-flex; color: inherit; }
 .eq-tete-ext .ico { width: 16px; height: 16px; }
 .eq-onglets { flex: 0 0 auto; display: flex; background: var(--fond-1); border-bottom: 1px solid var(--filet); }
 .eq-onglets button { flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--esp-2); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--encre-3); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--t-vite), border-color var(--t-vite); }
@@ -5169,8 +5169,8 @@ body.exh-ouverte { overflow: hidden; }
 .exh-logo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
 .exh-qui { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .exh-qui b { font: 800 var(--t-4)/1.1 var(--display); letter-spacing: 0.02em; }
-.exh-qui small { font-size: var(--t-1); opacity: 0.85; }
-.exh-changer { flex: none; margin-left: auto; font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.exh-qui small { font-size: var(--t-1); }
+.exh-changer { flex: none; margin-left: auto; font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; }
 .exh-choix { padding: var(--esp-3); border-radius: var(--r-1); background: var(--fond-1); border: 1px solid var(--filet); }
 .exh-choix-tete { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-3); }
 .exh-choix-tete .opt-select { flex: 1; min-width: 0; margin: 0; }
@@ -6464,7 +6464,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-filet .rn-on small { color: var(--club-vif); }
 .rn-filet b { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.01em; }
 .rn-filet span { font: 600 var(--t-2)/1.2 var(--corps); font-variant-numeric: tabular-nums; color: var(--encre-2); }
-.rn-filet em { font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.02em; color: var(--encre-3); }
+.rn-filet em { font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
 .rn-filet em.rn-rg { color: var(--mauvais); }
 /* Ce que tu fais du match, à la même place chaque soir. En pointillé, ce qui s'offre (une affiche à poser, l'enjeu d'une élite) ; plein, ce qui est fait ;
    à droite de l'affiche, ce qu'il t'en reste. Le rival ne se décide pas : sa marque, en rouge. */
