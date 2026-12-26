@@ -6298,3 +6298,13 @@ JP, devant la 4.407.0 : *garder la visée ronde sur le but*. Les neuf zones éta
 - **La mire dit les neuf zones à elle seule** : elle monte à la barre, se tient à mi-hauteur ou descend sur la glace, à gauche ou à droite, sur le vrai filet. Vérifié sur captures au téléphone, La 94 et « Derrière ton joueur ».
 - **Rien ne change au tir** : `zoneDuTir` et `HAUTEUR` restent.
 - **Le juge** : `check_physique` (la mire et la rondelle vont à la même case).
+
+## Sur glace : ce qui arrête le tir dit où va la rondelle, et la mitaine a son côté (26 déc. 2026)
+
+JP : *gants, plus de chance d'arrêt de jeu, bloquer vers le coin, pad vers l'enclave. Avoir deux côtés de gardiens selon.* Avant, un arrêt n'avait qu'une part gelée selon la hauteur et un rebond tiré au dé ; le gardien montrait presque toujours le papillon, la mitaine jamais (la hauteur se lisait après que le rebond l'avait remise au sol).
+
+- **Quatre surfaces** (`partTouchee`, js/physique.js) : la jambière sous 0,45 m, le tronc dans l'axe, la mitaine d'un côté, le bouclier de l'autre. La mitaine garde 60 % des tirs (25 % avant pour tout ce qui était haut), le bouclier 2 % et pousse toujours au coin, de son côté ; la jambière rend devant, à 0,6 rad de l'axe au plus.
+- **La cote Arrêts compte encore** : sur la jambière, le grand gardien étouffe le retour (45 % de sa vitesse) au lieu de l'envoyer au coin ; sur le tronc et la mitaine échappée, il contrôle vers le coin comme avant.
+- **Le vrai côté de chacun** : la LNH dit de quelle main chaque gardien attrape (scripts/mitaines.mjs → data/mitaines.js) ; 50 des 510 gardiens du jeu, Grant Fuhr, Tom Barrasso et Tony Esposito compris, attrapent de la droite. Leur image est celle de l'autre dans le miroir, leurs gestes de côté demandés à l'envers. En Pixels, de profil, la planche ne dit pas la main : elle reste.
+- **Mesuré**, 48 matchs avant et après, les mêmes graines. IA contre IA : tirs gelés 5,2 → 7,7 par match, buts 4,2 → 4,1. Une main simulée contre l'IA : 7,4 → 9,7, buts 6,4 → 6,1.
+- **Le juge du rebond** (`check_physique`) tirait au ras de la glace et voulait le coin : c'est maintenant l'enclave, comme JP le demande. La même exigence se juge sur le tronc ; les nouvelles jugent chaque surface, des deux mains et dans les deux filets.

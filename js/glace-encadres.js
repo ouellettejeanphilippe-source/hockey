@@ -18,7 +18,7 @@ export const RYTHME = { ecart: 10, tranche: 120, max: 4, ligne: 3, feu: [20, 60]
 /* Ce que dure un plateau, en secondes (3,9 jusqu'au 24 déc. 2026 ; JP : *un peu plus longtemps*). */
 export const DUREE_PLATEAU = 6;
 /* À partir de combien une statistique se dit. */
-const ASSEZ = { zone: 15, echecs: 3, lances: 3, arrets: 5 };
+const ASSEZ = { zone: 15, echecs: 3, lances: 3, arrets: 5, gardien: 3 };
 const CLUBS = ['A', 'B'];
 
 export const nouvelleFile = () => ({ jeu: 0, fin: -RYTHME.ecart, tranche: '', vus: 0, genre: '', dits: new Set(), presentes: false, plateaux: {}, scene: '', actif: null, trios: null });
@@ -90,9 +90,9 @@ function plateauxPossibles(f) {
     const k = f.trio(eq), E = f.etat.equipes[eq], ids = k != null && k !== E.enPoste.F ? E.lignes.F[k] : [];
     if (ids.length === 3) l.push({ genre: 'trio', cle: `trio:${eq}:${k}`, eq, k, ids });
   }
-  // LE GARDIEN qui en arrête la plus grande part
+  // LE GARDIEN qui en arrête la plus grande part, dès `ASSEZ.gardien` arrêts : la mitaine siffle plus d'arrêts de jeu (26 déc. 2026), les clubs revenaient deux fois de suite
   const garde = g => g.arrets / (g.arrets + (g.contre || 0) || 1), g = f.etat.gardiens.reduce((m, x) => (garde(x) > garde(m) ? x : m));
-  if (g.arrets >= ASSEZ.arrets) l.push({ genre: 'gardiens', cle: `gardiens:${g.equipe}:${g.arrets}`, eq: g.equipe, ids: [`G:${g.equipe}`], chiffres: [['Arrêt', g.arrets], ['But contre', g.contre || 0]] });
+  if (g.arrets >= ASSEZ.gardien) l.push({ genre: 'gardiens', cle: `gardiens:${g.equipe}:${g.arrets}`, eq: g.equipe, ids: [`G:${g.equipe}`], chiffres: [['Arrêt', g.arrets], ['But contre', g.contre || 0]] });
   return l;
 }
 /*

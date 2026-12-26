@@ -101,7 +101,7 @@ function essai(cadre, facon, arrets, i) {
         mesure = { d: hyp(xb - lm.x, lm.y), ouvert: ouvG + ouvD, ouvVise: yVise * sg > 0 ? (sg > 0 ? ouvD : ouvG) : (sg > 0 ? ouvG : ouvD), yVise, horsFilet: Math.abs(yVise) > H, decal: gy - yl, gVy: Math.abs(Gd.vy), pousse: Gd.pousse > 0, sortie: Math.abs(xb - gx), vTir: hyp(R.vx, R.vy), vol: Math.abs((gx - lm.x) / (R.vx || 1e-9)) };
       }
       if (x.type === 'but' && x.equipe === 'A') { out.but = true; fin = 'but'; }
-      if (x.type === 'arret' && x.equipe === 'B') { out.arret = true; out.arretHaut = x.haut; fin = 'arret'; }
+      if (x.type === 'arret' && x.equipe === 'B') { out.arret = true; out.arretHaut = x.part !== 'jambiere'; fin = 'arret'; }
       if (x.type === 'jambieres') { out.jambieres = true; fin = 'jambieres'; }
       if (x.type === 'ronde') { if (x.but) out.but = true; fin = fin || 'ronde'; }
       if (x.type === 'poteau') out.poteau = true;

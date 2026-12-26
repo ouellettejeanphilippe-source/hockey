@@ -372,23 +372,36 @@ const KF = FILET.large / (6 * 0.3048);
   exiger('une rondelle libre et lente dans son demi-cercle, il va la couvrir', ev.some(x => x.type === 'gel') && !!e.arret, ev.map(x => x.type).join(' ') || 'rien');
 }
 {
-  // Le même rebond, contrôlé ou non : un gardien qui contrôle tout envoie ses rebonds de côté, vers le coin.
-  const angles = controle => {
-    const e = glaceVide('rebond');
-    e.gardien.p = { ...e.gardien.p, controle };
-    GARDIEN.couvre = 0; const mitaine = GARDIEN.mitaine; GARDIEN.mitaine = 0;
-    const L = [];
-    for (let i = 0; i < 60; i++) {
+  // CE QUI L'ARRÊTE DIT OÙ ELLE VA (JP, 26 déc. 2026 : *gants, plus de chance d'arrêt de jeu, bloquer vers le coin, pad vers l'enclave* ;
+  // *avoir deux côtés de gardiens selon*) : le même tir, à une hauteur et d'un côté, sur un gardien qui attrape de la gauche (−1) ou de la droite.
+  const tirs = (y, z, { controle = 0.5, main = -1, sens = 1, n = 80 } = {}) => {
+    const e = glaceVide('rebond'), r = { parts: new Set(), gele: 0, n: 0, angles: [], cotes: [], vites: [] };
+    if (sens < 0) e.gardien.sens = -1;
+    e.gardien.p = { ...e.gardien.p, controle, main };
+    for (let i = 0; i < n; i++) {
       remise(e, 'but');
-      Object.assign(e.gardien, { x: LIGNE_BUT - 1, y: 0, vx: 0, vy: 0, memoire: [] });
-      Object.assign(e.rondelle, { x: LIGNE_BUT - 9, y: 0, z: 0, vz: 0, vx: 25, vy: 0, porteur: null });
-      for (let t = 0; t < 1; t += DT) if (avancer(e, {}, DT).some(x => x.type === 'arret')) { L.push(Math.abs(Math.atan2(e.rondelle.vy, -e.rondelle.vx))); break; }
+      Object.assign(e.gardien, { x: sens * (LIGNE_BUT - 1), y: 0, vx: 0, vy: 0, memoire: [], papillon: 0, trouPour: null });
+      Object.assign(e.rondelle, { x: sens * (LIGNE_BUT - 3), y, z, vz: G * 2 / 25 / 2, vx: sens * 25, vy: 0, porteur: null });
+      for (let t = 0; t < 0.4; t += DT) {
+        const a = avancer(e, {}, DT).find(x => x.type === 'arret'), R = e.rondelle;
+        if (!a) continue;
+        r.n++; r.parts.add(a.part); if (a.gele) r.gele++; else { r.angles.push(Math.abs(Math.atan2(R.vy, -sens * R.vx))); r.cotes.push(Math.sign(R.vy)); r.vites.push(v(R)); }
+        break;
+      }
     }
-    GARDIEN.couvre = 0.5; GARDIEN.mitaine = mitaine;
-    return L.reduce((a, b) => a + b, 0) / Math.max(1, L.length);
+    e.gardien.sens = 1;
+    return r;
   };
-  const tout = angles(1), rien = angles(0);
-  exiger('un rebond contrôlé part de côté, vers le coin, loin de l\'enclave', tout >= GARDIEN.coin[0] && tout > rien + 0.3, `${tout.toFixed(2)} rad de l'axe, contre ${rien.toFixed(2)} sans contrôle`);
+  const moy = l => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length), COTE = 0.5, HAUT = 1.1;
+  const gant = tirs(COTE, HAUT), bouclier = tirs(-COTE, HAUT), pad = tirs(COTE, 0.05), tronc = [1, 0].map(controle => tirs(0, HAUT, { controle }));
+  exiger('la mitaine d\'un côté, le bouclier de l\'autre, la jambière en bas', [gant, bouclier, pad].map(q => [...q.parts].join()).join(' ') === 'mitaine bouclier jambiere', [gant, bouclier, pad].map(q => [...q.parts].join()).join(' '));
+  exiger('… celui qui attrape de la droite, l\'inverse, dans les deux filets', [...tirs(COTE, HAUT, { main: 1 }).parts].join() === 'bouclier' && [...tirs(-COTE, HAUT, { main: 1 }).parts].join() === 'mitaine' && [...tirs(-COTE, HAUT, { sens: -1 }).parts].join() === 'mitaine');
+  exiger('la mitaine arrête le jeu bien plus souvent que le bouclier et la jambière', gant.gele / gant.n > 0.4 && bouclier.gele / bouclier.n < 0.15 && pad.gele / pad.n < 0.2, `${gant.gele}, ${bouclier.gele} et ${pad.gele} arrêts de jeu sur ${gant.n}, ${bouclier.n} et ${pad.n}`);
+  exiger('le bouclier renvoie au coin, de son côté', Math.min(...bouclier.angles) >= GARDIEN.coin[0] - 0.05 && bouclier.cotes.every(c => c === -1), `au moins ${Math.min(...bouclier.angles).toFixed(2)} rad de l'axe`);
+  exiger('la jambière la rend devant, dans l\'enclave', Math.max(...pad.angles) <= GARDIEN.enclave + 0.05, `au plus ${Math.max(...pad.angles).toFixed(2)} rad de l'axe`);
+  { const [grand, petit] = [1, 0].map(controle => moy(tirs(COTE, 0.05, { controle }).vites)); exiger('… et le grand gardien l\'étouffe', grand < petit * 0.7, `${grand.toFixed(1)} m/s contre ${petit.toFixed(1)}`); }
+  const [tout, rien] = tronc.map(q => moy(q.angles));
+  exiger('sur le tronc, un rebond contrôlé part de côté, vers le coin, loin de l\'enclave', tout >= GARDIEN.coin[0] && tout > rien + 0.3, `${tout.toFixed(2)} rad de l'axe, contre ${rien.toFixed(2)} sans contrôle`);
 }
 {
   // Le harpon du gardien : le porteur qui arrive seul sur lui, à portée de son bâton.

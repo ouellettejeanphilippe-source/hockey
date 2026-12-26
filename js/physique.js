@@ -271,10 +271,12 @@ export const GARDIEN = {
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
   surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
   sortie: 1.1,       // jusqu'où il sort devant sa ligne, m, d'autant plus que la rondelle est loin (le porteur seul : `defi.sortie`)
-  couvre: 0.06,     // la part des arrêts gelés ; l'autre part rebondit (0,3 avant le 18 déc. 2026 ; JP : *comme NHL 94*, moins de sifflets)
   rebond: 0.35,      // ce qu'un rebond garde de la vitesse
-  mitaine: 0.25,    // un tir haut arrêté se gèle aussi souvent que ça : la mitaine l'attrape (0,75 avant le 18 déc. 2026)
-  coin: [0.75, 1.3], // le rebond contrôlé part de côté, vers le coin, à cet angle de l'axe du filet, rad ; l'autre sort devant
+  // CE QUI L'ARRÊTE (JP, 26 déc. 2026 : *gants, plus de chance d'arrêt de jeu, bloquer vers le coin, pad vers l'enclave* ; `partTouchee`) : `gele`, la part
+  // des arrêts que chacun garde. La mitaine l'attrape (0,25 du 18 au 26 déc.) ; le bouclier la renvoie toujours au coin ; la jambière, dans l'enclave, que
+  // le grand gardien étouffe plus souvent (`etouffe` : ce que son rebond garde encore). `centre` : à moins de ça de son axe, m, c'est le tronc.
+  gele: { mitaine: 0.6, bouclier: 0.02, jambiere: 0.06, corps: 0.25 }, centre: 0.25, enclave: 0.6, etouffe: 0.45, repousse: 0.25,   // `repousse` : ce que l'arrêt la déplace, m, au plus
+  coin: [0.75, 1.3], // le rebond du bouclier, et celui que le tronc contrôle, part de côté, vers le coin, à cet angle de l'axe du filet, rad ; l'autre sort devant
   demiCercle: 1.8,   // le demi-cercle : une rondelle libre plus lente que `lente` dedans, il va la couvrir, s'il y est le premier
   // L'ÉCRAN (2 nov. 2026) : un patineur, de l'une ou l'autre équipe, sur la ligne de la rondelle au gardien (à `ecranLarge`
   // m de plus que son corps), entre les deux et à `ecranPres` m au moins du gardien, la rondelle à `ecranLoin` m au moins :
@@ -601,11 +603,17 @@ export const AIDE = { facile: { passe: 0.4, baton: 0.3, temps: 2, pres: 1.6, lib
 /* Le joueur que tient une main humaine. */
 const tienne = (etat, s) => etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
 export const aideA = (etat, s) => (etat.aide && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id ? etat.aide : AIDE.difficile);
-export function parametresDuGardien({ arrets = 10 } = {}) {
+export function parametresDuGardien({ arrets = 10, droite = false } = {}) {
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
   const engage = clamp(1 - GARDIEN.cote * (arrets - 10), 0.5, 1.5);   // un gardien ordinaire s'engage trop et se laisse emporter, un grand moins
   return { reaction: GARDIEN.reaction - 0.004 * (arrets - 10), demi: GARDIEN.demi + 0.005 * (arrets - 10), vMax: GARDIEN.vMax, controle: 0.25 + 0.025 * arrets, harpon: GARDIEN.harpon.chance + GARDIEN.harpon.parArret * arrets,
-    defi: GARDIEN.defi.sortie * engage, suivi: GARDIEN.suivi / engage };
+    defi: GARDIEN.defi.sortie * engage, suivi: GARDIEN.suivi / engage, main: droite ? 1 : -1 };   // `main` : la main de sa mitaine, −1 la gauche (presque tous), 1 la droite (data/mitaines.js)
+}
+/* Ce que la rondelle touche du gardien `Gd` : la jambière en bas, le tronc dans l'axe, sinon sa mitaine ou son bouclier, selon la main qui attrape. */
+export function partTouchee(Gd, R) {
+  if (R.z < GARDIEN.papillon.haut) return 'jambiere';
+  if (Math.abs(R.y - Gd.y) < GARDIEN.centre) return 'corps';
+  return (R.y - Gd.y) * Gd.sens * (Gd.p.main || -1) < 0 ? 'mitaine' : 'bouclier';
 }
 
 /* ---------- l'état ---------- */
@@ -2523,19 +2531,22 @@ function gardien(etat, Gd, ev) {
   // L'arrêt d'un tir au but : la rondelle venue de l'adversaire (pas d'un coéquipier), hors des tirs de barrage.
   const dT = R.dernier;
   if (!(dT && dT.equipe === Gd.equipe) && !(etat.match && etat.match.fusillade)) { Gd.arrets++; tirAuBut(etat, autre(Gd.equipe), dT && dT.id); }
-  R.x = Gd.x - s * (GARDIEN.profondeur + RONDELLE.rayon + 0.02);
-  const haut = R.z > 0.85;
-  if (!tendu && etat.de() < (haut ? GARDIEN.mitaine : GARDIEN.couvre)) { geler(etat, Gd, ev, true); }
+  // Venue de côté, à sa hauteur, elle sautait de 60 cm devant lui ; tirée à ce pas même, à bout portant, la lame l'a déjà balayée
+  const pousse = dT && dT.tir && etat.t - dT.t < 1.5 * PAS ? 0 : GARDIEN.repousse;
+  R.x += clamp(Gd.x - s * (GARDIEN.profondeur + RONDELLE.rayon + 0.02) - R.x, -pousse, pousse);
+  const part = partTouchee(Gd, R);
+  if (!tendu && etat.de() < GARDIEN.gele[part]) { geler(etat, Gd, ev, part); }
   else {
-    // LE REBOND : contrôlé (sa cote Arrêts), il part de côté vers le coin, loin de l'enclave ; sinon, il sort devant.
+    // LE REBOND, selon ce qui l'arrête : le bouclier le pousse au coin, de son côté ; la jambière le rend dans l'enclave ; le tronc et la mitaine
+    // qui l'échappe, au coin s'il contrôle (sa cote Arrêts), devant sinon.
     const cote = Math.sign(R.y - Gd.y) || (etat.de() < 0.5 ? -1 : 1);
-    const controle = etat.de() < (Gd.p.controle ?? 0.5);
-    const th = controle ? GARDIEN.coin[0] + etat.de() * (GARDIEN.coin[1] - GARDIEN.coin[0]) : (etat.de() - 0.5) * 1.4;
+    const controle = etat.de() < (Gd.p.controle ?? 0.5), auCoin = part === 'bouclier' || (controle && part !== 'jambiere');
+    const th = auCoin ? GARDIEN.coin[0] + etat.de() * (GARDIEN.coin[1] - GARDIEN.coin[0]) : (etat.de() - 0.5) * 2 * (part === 'jambiere' ? GARDIEN.enclave : 0.7);
     const ang = s > 0 ? Math.PI - cote * th : cote * th;
-    const vt = vr * GARDIEN.rebond * (controle ? 0.8 : 1);
+    const vt = vr * GARDIEN.rebond * (!controle ? 1 : part === 'jambiere' ? GARDIEN.etouffe : 0.8);
     R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt; R.vz = 0.5; R.z = Math.min(R.z, 0.3);
     etat.retour = { t: etat.t, equipe: Gd.equipe };
-    ev.push({ type: 'arret', gele: false, equipe: Gd.equipe, haut: R.z > 0.6, cote: Math.sign((R.y - Gd.y) * s || 1), plongeon: tendu });
+    ev.push({ type: 'arret', gele: false, equipe: Gd.equipe, part, plongeon: tendu });
   }
 }
 /* La place du gardien devant son filet, la rondelle vue en `vu` devant lui : l'angle, la sortie, le défi (`GARDIEN`). */
@@ -2658,10 +2669,10 @@ function harponDuGardien(etat, Gd, ev) {
   R.passeDe = null; R.passeVers = null;
   ev.push({ type: 'harpon', qui: `G:${Gd.equipe}`, gardien: true });
 }
-function geler(etat, Gd, ev, arret = false) {
+function geler(etat, Gd, ev, part = null) {   // `part` : ce qui a arrêté le tir (`partTouchee`) ; sans elle, il couvre une rondelle libre
   const R = etat.rondelle;
   R.vx = 0; R.vy = 0;
-  ev.push(arret ? { type: 'arret', gele: true, equipe: Gd.equipe } : { type: 'gel', equipe: Gd.equipe });
+  ev.push(part ? { type: 'arret', gele: true, equipe: Gd.equipe, part } : { type: 'gel', equipe: Gd.equipe });
   if (!etat.match) { etat.arret = { genre: 'gel', reste: 1.5 }; return; }
   if (etat.match.ronde) { finDeRonde(etat, false, ev); return; }
   arreter(etat, 'gel', { x: Gd.sens * POINT.x, y: Math.sign(R.y || 1) * POINT.y }, MATCH.pauses.gel);
