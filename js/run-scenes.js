@@ -391,7 +391,7 @@ const VUES_DES_LIGNES = {
 /* Ce qui cloche chez un habillé (`ceQuiCloche`, js/run.js), en deux ou trois mots sous son nom. */
 const CLOCHE_DITE = {
   position: () => 'hors position', haut: () => 'trop haut pour lui', bas: () => 'trop bas pour lui', jambes: () => 'jambes lourdes',
-  panne: x => `en panne · ${x.n} m sans but`, surveille: x => `surveillé · ${x.n} %`, dette: x => `doit ${String(Math.round(x.n * 10) / 10).replace('.', ',')} but${x.n >= 2 ? 's' : ''}`, mieux: x => `${court(x.p)} est meilleur`,
+  panne: x => `en panne · ${x.n} m sans but`, surveille: x => `surveillé · ${x.n} %`, dette: x => `doit ${String(Math.round(x.n * 10) / 10).replace('.', ',')} but${x.n >= 2 ? 's' : ''}`, mieux: x => `${court(x.p)} fait mieux`,
 };
 /* Qui ton banc compte pour cette pièce : les deux plus gros apports nommés, les autres en nombre (une ligne à 390 px : cinq pièces tiennent sans défiler). */
 function quiCompte(S, k) {

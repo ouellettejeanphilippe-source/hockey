@@ -221,7 +221,7 @@ export function cartesDeSaison({ you, teams, rang, ctx }) {
   const nom = t => (ctx && ctx.teamShort ? ctx.teamShort(t) : (t && t.name) || '');
   const c5 = carte('Les soirs', 'À retenir',
     liste([
-      plusBelle ? { k: `Plus belle soirée · match ${plusBelle.n}`, v: `${plusBelle.gf}-${plusBelle.ga} c. ${nom(plusBelle.adv)}`, ton: 'bon' } : null,
+      plusBelle ? { k: `Meilleur soir · match ${plusBelle.n}`, v: `${plusBelle.gf}-${plusBelle.ga} c. ${nom(plusBelle.adv)}`, ton: 'bon' } : null,
       pireSoir ? { k: `Soir à oublier · match ${pireSoir.n}`, v: `${pireSoir.ga}-${pireSoir.gf} c. ${nom(pireSoir.adv)}`, ton: 'mauvais' } : null,
     ].filter(Boolean))
     + grille([

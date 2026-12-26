@@ -1116,6 +1116,14 @@ if (enabled) {
   else if (trophees.some(t => !t.val.trim() || t.val.trim() === '—')) errors.push(`un trophée sans gagnant : ${JSON.stringify(trophees)}`);
   else if (etoiles !== 6) errors.push(`l'équipe d'étoiles compte ${etoiles} joueurs au lieu de six`);
   else console.log(`   trophées : ${trophees.map(t => `${t.nom.trim()} ${t.val.trim()}`).join(' · ')} · équipe d'étoiles à ${etoiles}`);
+  // À la tablette debout (26 déc. 2026) : quatre trophées sur une rangée, le cinquième seul sur toute la largeur.
+  {
+    const vue = page.viewportSize();
+    await page.setViewportSize({ width: 768, height: 1024 });
+    const rangees = await page.$$eval('.tro-carte', els => { const n = {}; for (const e of els) { const y = Math.round(e.getBoundingClientRect().top); n[y] = (n[y] || 0) + 1; } return Object.values(n); });
+    await page.setViewportSize(vue);
+    if (rangees.at(-1) < 2) errors.push(`à 768 px, un trophée seul sur sa rangée (${rangees.join(' + ')})`);
+  }
   await sansDebordement('trophées de la saison');
 
   /*
