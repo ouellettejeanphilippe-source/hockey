@@ -27,7 +27,7 @@
   const cadres = {
     solo: [86,82,0,10],
     foulee: [62,72,0,17], avant: [68,80,0,3], angles: [90,88,0,7], virage: [82,86,-7,6],
-    tir: [90,84,-6,17], filet: [82,68,0,7], arriere: [82,78,0,19],
+    tir: [90,84,-6,17], filet: [82,76,0,13], arriere: [82,78,0,23],
     chute: [96,94,0,12], garde: [100,94,-5,14], pas: [112,90,-10,14]
   };
   // Décalages du point d’appui dans les cases de 80 px. Le joueur s’incline autour de ses lames.

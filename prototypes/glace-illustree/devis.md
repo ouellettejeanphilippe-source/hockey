@@ -46,3 +46,9 @@ Seul le joueur de droite change de tenue : quatre motifs, six palettes, trois co
 2. Première passe dans Pixels : poussées dans huit directions, virages, gestes du porteur, contacts, chute en quatre temps, fête, gardien de face, de dos et de profil, arbitres et juges de lignes. Le frappé complet est dessiné de profil dans les deux sens. Les autres directions utilisent l’inclinaison du joueur et le suivi du bâton.
 3. Pixels HD : les 96 poses repartent des illustrations de ChatGPT Images. Les cases passent de 80 à 160 points par côté. Le placement, la couverture du gardien et la prise du bâton gardent les coordonnées de la première passe. Le bois dépasse de l’épaule quand la caméra cache la palette. Le plongeon du gardien et la mise en échec ont aussi leur bâton.
 4. Le bouton « Sources HD » compare trois poses à résolution finale égale. À gauche, la source partageait l’image avec sept ou quinze autres poses. À droite, une illustration entière par pose : dos, trois quarts face et papillon. Ces trois essais restent dans `solo.js`, hors du match. Les proportions et l’angle changent entre deux illustrations générées séparément : vérifier les raccords avant d’en faire une foulée.
+
+### [Le gabarit en mouvement](gabarit.gif)
+
+[Gardien de face et de dos](gardien.gif) : les huit poses retrouvent les proportions des illustrations originales. Le repère du bas reste fixe et le masque remonte. La largeur du papillon demeure à 2,08 m.
+
+Le premier patineur de dos sert de référence. La perspective réduit la largeur apparente des épaules de trois quarts et encore plus de profil. `node scripts/sprites/illustre.mjs` mesure la largeur du tissu, manches comprises, avant de poser les bandes et les numéros. Sur les quatre temps de chaque foulée, on mesure 38 à 39 pixels de profil, 43 à 46 de trois quarts dos et 48 à 49 de trois quarts face. Les patins et la palette gardent leurs repères. Le jeu applique ensuite la taille propre à chaque joueur.

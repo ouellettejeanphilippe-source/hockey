@@ -64,9 +64,10 @@ function image(club, s, nom, i, miroir, couper) {
     g.clearRect(0,0,c.width,c.height);
     g.save();
     g.scale(2,2);
-    poser(g,brut,8+dx,dy);
+    // De dos, laisser de la place au masque au-dessus de la case. On retire cette marge à l’écran.
+    poser(g,brut,8+dx,dy+(nom === 'filet' && i >= 4 ? margeMasque : 0));
     if (ecusson) {
-      const y = dy + (nom === 'angles' ? 30 : i === 2 ? 36 : 32);
+      const y = dy + (nom === 'angles' ? 30 : i === 2 ? 29 : 24);
       g.translate(48+dx,y); g.scale(miroir ? -.65 : .65,.65);
       club.peindreEcusson(g,club.ecusson,0,0);
     }
@@ -160,6 +161,7 @@ export function patinIllustre(cx, s, pose, o) {
   cx.restore();
 }
 
+const margeMasque = 6;
 export function filetIllustre(cx, s, pose, { p, club, dir, miroir, k, penche, vie }) {
   const dos = dir === 6, profil = dir === 0 || dir === 4;
   const temps = Number(pose.at(-1)) || 2;
@@ -174,12 +176,12 @@ export function filetIllustre(cx, s, pose, { p, club, dir, miroir, k, penche, vi
   cx.save(); cx.translate(p.x,p.y); cx.imageSmoothingEnabled = false;
   cx.fillStyle = '#13265136'; cx.beginPath(); cx.ellipse(0,0,26*pixel,6*pixel,0,0,Math.PI*2); cx.fill();
   cx.rotate(penche?.rot || 0); cx.scale(inverse ? -pixel : pixel,pixel*(1-(penche?.tasse || 0)));
-  cx.translate((penche?.dx || 0)*(inverse ? -1 : 1),0);
+  cx.translate((penche?.dx || 0)*(inverse ? -1 : 1),dos ? -margeMasque : 0);
   const [pli, regard] = penche?.corps || vie || [0,0];
   const gant = /^(mitaine|bloqueur)/.test(pose) ? (pose.startsWith('mitaine') !== dos ? 1 : -1) : 0;
   if (!profil && gant && temps === 2) {
     // L'avant-bras monte avec le gant, sans soulever la jambière du même côté.
-    const bord = gant > 0 ? 64 : 32, bas = dos ? 36 : 42;
+    const bord = gant > 0 ? 64 : 32, bas = 38;
     const gauche = gant > 0 ? bord : 0, corps = gant > 0 ? 0 : bord;
     poser(cx,dessin,corps,0,64,bas,corps-48,-48,64,bas);
     for (let j=0; j<32; j++) {
@@ -188,7 +190,7 @@ export function filetIllustre(cx, s, pose, { p, club, dir, miroir, k, penche, vi
     }
     poser(cx,dessin,0,bas,96,96-bas,-48,bas-48,96,96-bas);
   } else if (pli || regard || penche?.jambe === 1 || penche?.jambe === -1) {
-    const cou = dos ? 21 : 28, genou = dos ? 39 : 43;
+    const cou = dos ? 16 : 22, genou = dos ? 41 : 39;
     poser(cx,dessin,0,0,96,cou,-48+regard,-48+pli,96,cou);
     poser(cx,dessin,0,cou,96,genou-cou,-48,cou-48+pli,96,genou-cou-pli);
     for (const a of [0,48]) {
