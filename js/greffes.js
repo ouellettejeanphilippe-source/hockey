@@ -19,8 +19,7 @@ import { PIECES, PIECE_DU_COACH, bancDe, poserLaPiece, bancDuMatch, persoAdverse
 import { COACHS, coachDesRoles } from './coachs.js';
 import { HISTOIRES, nomDOption } from './histoires.js';
 import { FENETRE_JOUEUR } from './faits.js';
-import { nomCourt } from './recit.js';
-import { estD, hache, pct3, SEMAINE } from './util.js';
+import { estD, hache, pct3, SEMAINE, nomCourt } from './util.js';
 import {
   brancherGreffes, SLOTS, getPlayerKey, famillesDe, profilsDe, badgeGardien, apresMatchs, JOUR_SERIES, jourDeSerie,
   rendreJambes, MOMENTS_SI, deDuPari, cleDuPari, effetsDesJoueurs, activeLineup, ENV_MESURE,

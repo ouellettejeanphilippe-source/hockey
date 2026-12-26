@@ -1,0 +1,3 @@
+## 26 déc. 2026 — Chaque carte du match dit ce qu'elle fait
+
+Suite des premières minutes : au dos lisible, onze options sans chiffre (« Pousser », « La première vague », « Raccourcir le banc », « Les chiffres », « Le polissage », « L'aumônier », « L'oxygène », quatre adjoints) n'avaient pas de ligne d'effet ; il fallait ouvrir la carte en grand pour savoir. Chacune a ses mots courts (`bref`, js/combat.js ; lus par `ligneDEffet`, js/arret.js), et le retrait du gardien et le médecin aussi. Une carte qui redonne des jambes dit « Rend 24 de jambes », plus « Coûte +24 de jambes ». Aucune règle ne change. Juge : `check_dos` rougit dès qu'une carte jouable est muette (il ne faisait que les lister).

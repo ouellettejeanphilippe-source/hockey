@@ -24,7 +24,7 @@
 
 import { getTraits } from './traits.js';
 import { seasonLancers } from './ratings.js';
-import { avecArticle, deNom, pct3, estD as est_D, pluriel, pige, graineDeTexte as graine } from './util.js';
+import { avecArticle, cap, deNom, nomCourt, phraseDeClubs, pct3, estD as est_D, pluriel, pige, graineDeTexte as graine } from './util.js';
 import { BLESSURES } from './sim.js';
 
 
@@ -135,24 +135,18 @@ export function recitDeBut(but) {
   return `${nomCourt(m.n)} ${geste}${appui}.`;
 }
 
-/** « Wayne Gretzky » -> « Gretzky », mais « Guy » reste « Guy ». */
-export function nomCourt(nom) {
-  if (!nom) return '';
-  const bouts = String(nom).trim().split(/\s+/);
-  return bouts.length > 1 ? bouts.slice(1).join(' ') : bouts[0];
-}
-
 /** Le résumé d'une série une fois qu'elle est jouée. */
 export function recitDeSerie(wV, wP, nomV, nomP, feuilles) {
   const prolongations = feuilles.filter(f => f.ot).length;
   const g = graine(`s${nomV}${nomP}${wV}${wP}${feuilles.length}`);
-  let phrase;
-  if (wP === 0) phrase = pige([`${nomV} balaie ${nomP} en quatre matchs.`, `${nomV} ne laisse rien à ${nomP} : quatre matchs, quatre victoires.`,
-    `${nomV} expédie ${nomP} en quatre matchs.`], g);
-  else if (wV === 4 && wP === 3) phrase = pige([`${nomV} survit à un septième match contre ${nomP}.`,
-    `Sept matchs, et c'est ${nomV} qui a le dernier mot contre ${nomP}.`, `Tout se joue au septième match, et ${nomV} sort ${nomP}.`], g);
-  else phrase = pige([`${nomV} élimine ${nomP} en ${wV + wP} matchs.`, `${nomV} a besoin de ${wV + wP} matchs pour écarter ${nomP}.`,
-    `${nomV} vient à bout de ${nomP} en ${wV + wP} matchs.`], g);
+  let banque;
+  if (wP === 0) banque = ['{le V} {V:balaie|balaient} {le P} en quatre matchs.', '{le V} ne {V:laisse|laissent} rien {à P} : quatre matchs, quatre victoires.',
+    '{le V} {V:expédie|expédient} {le P} en quatre matchs.'];
+  else if (wV === 4 && wP === 3) banque = ['{le V} {V:survit|survivent} à un septième match contre {le P}.',
+    "Sept matchs, et {V:c'est|ce sont} {le V} qui {V:a|ont} le dernier mot contre {le P}.", 'Tout se joue au septième match, et {le V} {V:sort|sortent} {le P}.'];
+  else banque = [`{le V} {V:élimine|éliminent} {le P} en ${wV + wP} matchs.`, `{le V} {V:a|ont} besoin de ${wV + wP} matchs pour écarter {le P}.`,
+    `{le V} {V:vient|viennent} à bout {de P} en ${wV + wP} matchs.`];
+  let phrase = cap(phraseDeClubs(pige(banque, g), { V: nomV, P: nomP }));
   if (prolongations >= 2) phrase += ` ${prolongations} matchs se sont décidés en prolongation.`;
   else if (prolongations === 1) phrase += ' Un des matchs s\'est décidé en prolongation.';
   return phrase;
@@ -230,7 +224,7 @@ export function ceQuiADecide(f, nomA, nomB) {
   const dt = tirs('A') - tirs('B');
   if (Math.abs(dt) >= 8) {
     const c = dt > 0 ? 'A' : 'B';
-    faits.push({ cle: 'tirs', poids: Math.abs(dt) / 8, txt: `${nom(c)} a dominé aux tirs, ${tirs(c)}–${tirs(autre(c))}${buts(c) < buts(autre(c)) ? ', sans en profiter' : ''}.` });
+    faits.push({ cle: 'tirs', poids: Math.abs(dt) / 8, txt: cap(phraseDeClubs(`{le C} {C:a|ont} dominé aux tirs, ${tirs(c)}–${tirs(autre(c))}${buts(c) < buts(autre(c)) ? ', sans en profiter' : ''}.`, { C: nom(c) })) });
   }
   const an = c => f.buts.filter(b => b.cote === c && b.an).length, occ = c => (f.punitions || []).filter(x => x.cote === autre(c)).length;
   if (an('A') !== an('B')) {

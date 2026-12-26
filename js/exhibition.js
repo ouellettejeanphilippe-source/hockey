@@ -18,8 +18,8 @@
  */
 import { autoRoster, jouerExhibition, copieDeJoueur, nouvelleGraine, periodeDe, tirsTotal } from './sim.js';
 import { diffuserMatch } from './direct.js';
-import { nomCourt, NOM_PERIODE } from './recit.js';
-import { estD, pct3 as pct, varsEquipe, auHasard, points as pts, pluriel } from './util.js';
+import { NOM_PERIODE } from './recit.js';
+import { estD, pct3 as pct, varsEquipe, auHasard, points as pts, pluriel, nomCourt, cap, phraseDeClubs } from './util.js';
 
 const CLE = 'cap82_exhibition';
 /* Les visiteurs à gauche, les locaux à droite, comme sur un tableau. Les locaux sont A : ils reçoivent. */
@@ -260,7 +260,7 @@ function tableau(f, A, B) {
 /* Les buts, période par période, avec le pointage qui monte. */
 function buts(f, A, B) {
   const esc = ctx.esc;
-  const tb = f.fusillade, barrage = !tb ? '' : `<div class="exh-per">Tirs de barrage</div><p class="exh-aide">${esc(court(tb.gagnant === 'A' ? A : B))} l'emporte ${tb[tb.gagnant]} à ${tb[tb.gagnant === 'A' ? 'B' : 'A']}.</p>`;
+  const tb = f.fusillade, barrage = !tb ? '' : `<div class="exh-per">Tirs de barrage</div><p class="exh-aide">${esc(cap(phraseDeClubs("{le V} l'{V:emporte|emportent}", { V: court(tb.gagnant === 'A' ? A : B) })))} ${tb[tb.gagnant]} à ${tb[tb.gagnant === 'A' ? 'B' : 'A']}.</p>`;
   if (!f.buts.length) return '<p class="exh-vide">Aucun but. Les deux gardiens ont tout arrêté.</p>' + barrage;
   let a = 0, b = 0;
   const lignes = f.buts.slice().sort((x, y) => x.instant - y.instant).map(g => {
@@ -322,7 +322,7 @@ function boite(f, A, B, { regarder = false } = {}) {
   const esc = ctx.esc;
   return `<div class="exh-boite">
     <div class="exh-final"><span>${esc(nomEq(B))} <b>${f.gfB}</b></span><span class="exh-tiret">–</span><span><b>${f.gfA}</b> ${esc(nomEq(A))}</span></div>
-    <div class="exh-mot">Final${commentFini(f)} · ${esc(court(gagnant))} gagne</div>
+    <div class="exh-mot">Final${commentFini(f)} · ${esc(phraseDeClubs('{le V} {V:gagne|gagnent}', { V: court(gagnant) }))}</div>
     ${tableau(f, A, B)}
     ${regarder ? '<button type="button" class="btn go exh-regarder" data-exh="regarder">📺 Regarder le match en direct</button>' : ''}
     <h4 class="exh-h">Les trois étoiles</h4>${etoiles(f, A, B)}
@@ -360,7 +360,7 @@ function rendreResultat() {
       </li>`;
     }).join('');
     return `<div class="exh-serie" style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-        <div class="exh-serie-tete">${ctx.logo(gagnant.tag, 40, gagnant)}<div><b>${esc(nomEq(gagnant))}</b><span>gagne la série ${wG}-${wP}</span></div></div>
+        <div class="exh-serie-tete">${ctx.logo(gagnant.tag, 40, gagnant)}<div><b>${esc(nomEq(gagnant))}</b><span>${phraseDeClubs('{V:gagne|gagnent}', { V: court(gagnant) })} la série ${wG}-${wP}</span></div></div>
       </div>
       <p class="exh-aide">Touche un match pour sa feuille.</p>
       <ol class="exh-matchs">${matchs}</ol>

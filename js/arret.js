@@ -82,11 +82,12 @@ export function cartonDeFin(A, M, serie = null) {
 }
 /* Une chance de but, dite comme on la sent : « 1 sur 6 » (la revue jouée, 21 déc. 2026 ; sans « environ », pour tenir sur deux lignes au dos, `check_dos`). */
 export const surN = p => (p >= 0.45 ? '1 sur 2' : p < 0.02 ? 'presque jamais' : `1 sur ${Math.round(1 / p)}`);
+/* La ligne d'effet : les chiffres de l'option ; sans chiffre (« Pousser », « Le polissage »), ses mots courts (`bref`). Jamais rien. */
 function ligneDEffet(o) {
   const e = (o.effets || []).filter(x => Math.round(Math.abs(x.k - 1) * 100) > 0);
   // Sans chance de but lue ni danger, la part se dit seule (« une chance » ne disait rien, et ne tenait pas au dos à 128 px).
   const l = o.part ? [`part ${pct(o.part)}`, ...(o.but ? [`but ${surN(o.but)}`] : o.danger >= 2 ? ['très dangereuse'] : o.danger >= 1.5 ? ['dangereuse'] : [])]
-    : e.length ? e.map((x, i) => tirs(x, i > 0)) : o.bulle ? [o.sauve ? `Le 1er but, sorti ${fois(o.sauve)}` : 'Le 1er but, sorti'] : o.annule ? [`Annulé ${fois(o.annule)}`] : o.jambes ? [`+${o.jambes} de jambes`] : o.mineure ? ['Une mineure à eux'] : [];
+    : e.length ? e.map((x, i) => tirs(x, i > 0)) : o.bulle ? [o.sauve ? `Le 1er but, sorti ${fois(o.sauve)}` : 'Le 1er but, sorti'] : o.annule ? [`Annulé ${fois(o.annule)}`] : o.jambes ? [`+${o.jambes} de jambes`] : o.mineure ? ['Une mineure à eux'] : o.gagnee ? [`Gagnée : ${tirs(o.gagnee).toLowerCase()}`] : o.bref ? [o.bref] : [];
   if (o.mesure) l.push(`vu ${pct(o.mesure)}`);
   return l.join(' · ');
 }
@@ -163,7 +164,7 @@ function momentHtml(M) {
     + `${pas.length && nj ? `<button type="button" class="cj-retour" data-a="debut" aria-label="Revenir au début de la main : ${pluriel(nj, 'jouable')}"><span aria-hidden="true">‹</span>${pluriel(nj, 'jouable')}</button>` : ''}${groupe('pas', 'Pas à cet arrêt', pas)}</div>`;
   // QUI SAUTE (JP, 15 déc. 2026 : *tu choisis qui saute*) : une rangée sous la ligne de la glace, tes quatre trios puis tes trois paires, chacun son rang et ses jambes ;
   // celui qui prend la mise en jeu est plein, en toucher un autre l'envoie, et tes cartes se refont sur lui. Pendant une punition, les unités spéciales jouent : rien à choisir.
-  const famille = p => esc(nomCourt(p).split(' ').slice(-1)[0]);
+  const famille = p => esc(nomCourt(p));
   const jeton = (g, u, k) => { const js = S.U[g][u]; if (!js.length) return ''; const j = Math.round(jambesDUnite(S, g, u));
     return `<button type="button" class="cj-u${u === k ? ' choisi' : ''}" data-a="sauter" data-v="${g}:${u}" aria-pressed="${u === k}" aria-label="${esc(nomUnite(g, u))}, ${j} de jambes : ${js.map(famille).join(', ')}" style="--j:${Math.max(0, Math.min(100, j))}%">${g === 'F' ? 'T' : 'P'}${u + 1}<i></i></button>`; };
   const saute = m.mineure ? '' : `<div class="cj-unites" role="group" aria-label="Qui saute sur la glace : trio et paire">${S.U.F.map((_, u) => jeton('F', u, m.toi.trio)).join('')}<span class="cj-sep" aria-hidden="true"></span>${S.U.D.map((_, u) => jeton('D', u, m.toi.paire)).join('')}</div>`;
@@ -327,7 +328,7 @@ function bancHtml(M) {
   const en = (l && l.en) || { A: plein(M.A), B: plein(M.B) };
   const club = c => {
     const S = M[c], x = l ? l[c] : null, fe = x && x.sit === 'FE';
-    const cinq = fe ? [...S.U.F[x.u], ...(S.U.D[x.pd] || [])].map(p => esc(nomCourt(p).split(' ').slice(-1)[0])).join(' · ') : !x ? 'Au vestiaire' : x.sit === 'AN' ? 'En avantage numérique' : 'À quatre, en désavantage';
+    const cinq = fe ? [...S.U.F[x.u], ...(S.U.D[x.pd] || [])].map(p => esc(nomCourt(p))).join(' · ') : !x ? 'Au vestiaire' : x.sit === 'AN' ? 'En avantage numérique' : 'À quatre, en désavantage';
     const barres = g => S.U[g].map((js, u) => (js.length ? barre(en[c][g][u] ?? 100, fe && (g === 'F' ? x.u : x.pd) === u) : '')).join('');
     return `<div class="bn-c" style="--vif:${X.vif(c)}" role="button" tabindex="0" data-a="lignes" data-v="${c}" aria-label="${c === M.humain ? 'Tes unités' : 'Leurs unités'}"><b>${esc(S.tag)}</b><span class="bn-j">${cinq}</span>
       <span class="bn-m">${barres('F')}<i></i>${barres('D')}</span></div>`;

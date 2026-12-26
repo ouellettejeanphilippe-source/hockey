@@ -18,7 +18,7 @@ import { entreDeux, lieuDe } from './geographie.js';
 import { origineDe, europeen } from './origines.js';
 import { SLOTS, PART_UNITE, createTeam, activeLineup, getPlayerKey, profilMatch, teamStrength, feuilleVierge, badgesDe, avecHasardIsole,
   energieDe, fits, BLESSURES, joueursDeLaSaison, PROFILS, COMBAT_MOTEUR as MOTEUR } from './sim.js';
-import { deNom, generateur, gauss, estD, hache, pluriel } from './util.js';
+import { deNom, generateur, gauss, estD, hache, nomCourt as nomDeFamille, pluriel } from './util.js';
 import { niveauDe, ETOILE, axes20, cote20 } from './niveaux.js';
 
 export const REGLE = {
@@ -216,7 +216,7 @@ export const usageDe = cle => CARTES[cle].usage;
 const CARTE_DU_BADGE = { sniper: 'tir', passeur: 'passe', offensif: 'passe', energie: 'coin', power: 'ecran', physique: 'coin', checker: 'ombre', deuxsens: 'ombre', defensif: 'bloc', manieur: 'echappee', bagarreur: 'policier' };
 
 /* ---------- les petits outils ---------- */
-export const nomCourt = p => { const m = String((p && (p.n || p.name)) || '?').trim().split(/\s+/); return m.length > 1 ? m.slice(1).join(' ') : m[0]; };
+export const nomCourt = p => nomDeFamille((p && (p.n || p.name)) || '?');
 const jambes = p => Math.round(energieDe(p));
 /* Les jambes d'une unité : la moyenne de celles de ses joueurs, sur 100 ; une unité vide ne manque de rien. `jb` : toutes celles d'un groupe. */
 /*
@@ -1409,10 +1409,10 @@ function baseDe(M, S, genre) {
   switch (genre) {
     case 'ouverture': return { cle: 'entree', nom: 'Frapper d\'entrée', part: tireurDe(u1) ? REGLE.P_DEPART_BASE : null, texte: `${nomT(u1)} joue deux des trois premières présences.${avecJeu(u1)}`, cout: `${nomT(u1)} y laisse plus de jambes`, lecture: lire(u1),
       fx: () => { envoi(S, [{ trio: u1, nom: 'Frapper d\'entrée' }, {}, { trio: u1, nom: 'Frapper d\'entrée' }]); jeuDeBase(u1, 'Frapper d\'entrée'); } };
-    case 'mi': { const deux = T.slice(0, 2); return { cle: 'pousser', nom: 'Pousser', texte: `Tes deux meilleurs trios (${ORD[deux[0]]} et ${ORD[deux[1] ?? deux[0]]}) se partagent la glace trois minutes.`, cout: 'ils se vident, les autres se reposent', lecture: lire(deux[0]),
+    case 'mi': { const deux = T.slice(0, 2); return { cle: 'pousser', nom: 'Pousser', bref: `Tes 2 meilleurs trios, ${REGLE.POUSSER} min`, texte: `Tes deux meilleurs trios (${ORD[deux[0]]} et ${ORD[deux[1] ?? deux[0]]}) se partagent la glace trois minutes.`, cout: 'ils se vident, les autres se reposent', lecture: lire(deux[0]),
       fx: () => { S.court = { trios: deux, jusqu: Math.min(t + REGLE.POUSSER, 20 * (Math.floor(t / 20) + 1)) }; } }; }
     case 'avantage': { if (!m || m.cote !== c) return null; const v1 = [...M.cours.profil[c].avantage.F[0].joueurs, ...M.cours.profil[c].avantage.D[0].joueurs];
-      return { cle: 'premiere', nom: 'La première vague, deux minutes', texte: 'Tes cinq meilleurs restent sur la glace tout l\'avantage.', cout: 'ils s\'usent un peu', lecture: [['ta 1re vague · Avantage', moyenne(v1.map(p => axeDe(p, 'avantage')))], ['leur désavantage', moyenne(M.cours.profil[o].desavantage.F[0].joueurs.map(p => axeDe(p, 'desavantage')))]],
+      return { cle: 'premiere', nom: 'La première vague, deux minutes', bref: 'Ta 1re vague, tout l\'avantage', texte: 'Tes cinq meilleurs restent sur la glace tout l\'avantage.', cout: 'ils s\'usent un peu', lecture: [['ta 1re vague · Avantage', moyenne(v1.map(p => axeDe(p, 'avantage')))], ['leur désavantage', moyenne(M.cours.profil[o].desavantage.F[0].joueurs.map(p => axeDe(p, 'desavantage')))]],
         fx: () => { m.choix = 'premiere'; m.nom = 'la première vague, deux minutes'; for (const p of v1) perdreJambes(p, REGLE.JAMBES_VAGUE); } }; }
     case 'desavantage': { if (!m || m.cote !== o) return null; const dn = M.cours.profil[c].desavantage, v = [...dn.F[0].joueurs, ...dn.D[0].joueurs];
       return { cle: 'meilleurs', nom: 'Tes quatre meilleurs, deux minutes', effets: [{ qui: 'eux', k: REGLE.K_DN_MEILLEURS, min: m.entree.fin - t }], texte: 'Tes meilleurs en désavantage ne sortent pas : ils leur ferment les lignes de tir.', cout: 'ils s\'usent un peu', lecture: [['tes quatre · Désavantage', moyenne(v.map(p => axeDe(p, 'desavantage')))], ['leur avantage', moyenne(M.cours.profil[o].avantage.F[0].joueurs.map(p => axeDe(p, 'avantage')))]],
@@ -1433,8 +1433,8 @@ function baseDe(M, S, genre) {
       fx: () => { envoi(S, [{ trio: dur, nom: 'Répondre dans le jeu' }]); M.dur = { jusqu: t + 3, k: REGLE.K_DUR }; effet(M, o, REGLE.K_DUR_EUX, 3, 'Répondre dans le jeu'); } }; }
     case 'finserree': return d > 0
       ? { cle: 'fermer', nom: 'Fermer le jeu', effets: [{ qui: 'toi', k: REGLE.K_FERME, min: 5 }, { qui: 'eux', k: REGLE.K_FERME_EUX, min: 5 }], texte: 'Cinq derrière la rondelle jusqu\'à la sirène : moins de lancers des deux côtés.', cout: 'tu lances moins toi aussi', lecture: [['ta défense', defenseDe(S.U.D.flat())], ['leur attaque', attaqueDe(O.U.F[0])]], fx: () => { effet(M, c, REGLE.K_FERME, 5, 'Fermer le jeu'); effet(M, o, REGLE.K_FERME_EUX, 5, 'Fermer le jeu'); } }
-      : { cle: 'court', nom: 'Raccourcir le banc', texte: 'Tes deux meilleurs trios jouent la fin du match.', cout: 'ils se vident', lecture: lire(T[0]), fx: () => { S.court = { trios: T.slice(0, 2), jusqu: 60 }; S.suivante = null; } };
-    case 'derniere': return { cle: 'filet', nom: 'Retirer le gardien', texte: 'Six patineurs : tu lances beaucoup plus.', cout: 'un lancer adverse sur deux et demi finit dans ton filet désert', lecture: lire(T[0]), fx: () => { S.six = true; S.court = { trios: T.slice(0, 2), jusqu: 60 }; S.suivante = null; } };
+      : { cle: 'court', nom: 'Raccourcir le banc', bref: 'Tes 2 meilleurs trios, jusqu\'à la fin', texte: 'Tes deux meilleurs trios jouent la fin du match.', cout: 'ils se vident', lecture: lire(T[0]), fx: () => { S.court = { trios: T.slice(0, 2), jusqu: 60 }; S.suivante = null; } };
+    case 'derniere': return { cle: 'filet', nom: 'Retirer le gardien', bref: 'Six patineurs, filet désert', texte: 'Six patineurs : tu lances beaucoup plus.', cout: 'un lancer adverse sur deux et demi finit dans ton filet désert', lecture: lire(T[0]), fx: () => { S.six = true; S.court = { trios: T.slice(0, 2), jusqu: 60 }; S.suivante = null; } };
     default: return null;
   }
 }
@@ -1509,7 +1509,7 @@ function optionDeCarte(M, S, carte, genres, x) {
     }
     case 'echappee': lecture = tirVs(por); lu = { tireur: por, q: forte ? REGLE.Q_ECHAPPEE_FORTE : REGLE.Q_ECHAPPEE, pMax: REGLE.P_MAX_ECHAPPEE, seul: true }; fx = () => { partir(); pose('chance', { cq: { tireur: por, q: forte ? REGLE.Q_ECHAPPEE_FORTE : REGLE.Q_ECHAPPEE, pMax: REGLE.P_MAX_ECHAPPEE, cle: 'echappee', echappee: true, seul: true } }); }; break;
     case 'coin': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur avantage à craindre', moyenne(M.cours.profil[o].avantage.F[0].joueurs.map(p => axeDe(p, 'avantage')))]]; vise = viseUnite; fx = () => { partir(); pose('coin', {}); }; break;
-    case 'policier': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur plus dur', Math.max(...O.U.F.flat().map(p => axeDe(p, 'robustesse') ?? 0))]]; vise = viseClub; fx = () => { partir(); pose('policier', {}); }; break;
+    case 'policier': lecture = [[`${nomCourt(por)} · Robustesse`, axeDe(por, 'robustesse') ?? cote20(por)], ['leur plus dur', Math.max(...O.U.F.flat().map(p => axeDe(p, 'robustesse') ?? 0))]]; vise = viseClub; dit = { gagnee: { k: REGLE.K_POLICIER, min: M.soir === 'rivalite' ? 5 : 3 } }; fx = () => { partir(); pose('policier', {}); }; break;
     case 'bloc': lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], ['leur attaque', attaqueDe(O.U.F[0])]];
       vise = viseUnite; dit = { effets: [{ qui: 'eux', k: REGLE.K_BLOC, min: m ? Math.max(1, m.entree.fin - t) : 3 }] };
       fx = () => { if (sonUnite) partir(); effet(M, o, REGLE.K_BLOC, m ? Math.max(1, m.entree.fin - t) : 3, def.nom, sonUnite); perdreJambes(por, forte ? 2 : REGLE.JAMBES_BLOC); M.cours.dire(t, c, `${nomCourt(por)} se jette devant leurs lancers`, { carte: def.nom, acteurs: [por] }); if (!forte && !(M.paire && M.paire[o].includes('att'))) deDeBlessure(M, S, por, { bloc: true }, t, pb); }; break;
@@ -1572,7 +1572,7 @@ const JEUX = {
   chacunmetier: X => { const n = new Set([...X.S.U.F.flat(), ...X.S.U.D.flat()].flatMap(p => badgesDe(p).filter(b => b.palier >= 2).map(b => b.cle))).size;
     if (n < 8) return nonOfferte(`se joue avec huit badges différents, Argent ou mieux, en uniforme (${n})`);
     return [{ nom: '', condition: { dit: `huit badges différents en uniforme (${n})`, ok: true }, texte: 'Un club complet, chacun son métier : tu lances plus et ils lancent moins, quatre minutes.', lecture: [['tes badges différents', n], ['il en faut', 8]], classe: 'jeu', vise: 'club', go: X.suite(X.plus(1.25, 4), X.moins(0.85, 4)) }]; },
-  coachchiffres: X => [{ nom: '', texte: 'Le dépisteur a tout compté : leurs chiffres se lisent en clair jusqu\'à la fin du match.', lecture: [['ton entraîneur', X.ep(X.anChef)], ['leurs chiffres', 'en clair']], classe: 'repos', go: () => { X.S.clair = true; X.M.cours.dire(X.t, X.c, 'Les chiffres : leurs cotes se lisent en clair', { carte: 'Les chiffres' }); } }],
+  coachchiffres: X => [{ nom: '', bref: 'Leurs cotes en clair', texte: 'Le dépisteur a tout compté : leurs chiffres se lisent en clair jusqu\'à la fin du match.', lecture: [['ton entraîneur', X.ep(X.anChef)], ['leurs chiffres', 'en clair']], classe: 'repos', go: () => { X.S.clair = true; X.M.cours.dire(X.t, X.c, 'Les chiffres : leurs cotes se lisent en clair', { carte: 'Les chiffres' }); } }],
   hymne: X => (X.M.local !== X.c || X.per !== 0 ? nonOfferte('se joue à domicile, en première période') : [{ nom: '', condition: { dit: 'à domicile, en première période', ok: true }, texte: 'La foule chante l\'hymne national : tout ton club démarre en feu, tu lances plus cinq minutes.', lecture: [['à domicile', 'oui'], ['période', 1]], classe: 'jeu', go: X.plus(1.3, 5) }]),
   decalage: X => (!X.chez || X.per !== 0 || !(X.geo.fuseaux >= 2) ? nonOfferte(`se joue chez toi, en première, contre un club à deux fuseaux ou plus (${X.geo.fuseaux || 0})`) : [{ nom: '', condition: { dit: `chez toi, contre un club à ${X.geo.fuseaux} fuseaux`, ok: true }, texte: 'Ils ont traversé le continent : leurs joueurs perdent des jambes, et ils lancent moins quatre minutes.', lecture: [['fuseaux', X.geo.fuseaux], ['il faut', 2]], classe: 'ferme',
     go: X.suite(() => { for (const p of X.M[X.o].U.F.flat().concat(X.M[X.o].U.D.flat())) perdreJambes(p, 6); X.M.cours.dire(X.t, X.c, 'Le décalage : leurs jambes partent', { carte: 'Le décalage' }); }, X.moins(0.88, 4)) }]),
@@ -1584,16 +1584,16 @@ const JEUX = {
     return [{ nom: '', condition: { dit: `${X.compte} victoire${X.compte > 1 ? 's' : ''} de suite`, ok: true }, texte: `La chanson joue depuis ${X.compte} victoire${X.compte > 1 ? 's' : ''} : tout ton club lance plus, cinq minutes.`, lecture: [['victoires de suite', X.compte], ['plafond', REGLE.GRANDIT_MAX]], classe: 'repos', go: X.plus(1 + 0.04 * n, 5) }]; },
   palette93: X => [{ nom: '', texte: `${X.n(X.T)} joue avec une palette hors norme : les tirs de son trio lèvent mieux jusqu'à la fin du match.`, porteur: X.T, lecture: X.vsG(X.T), classe: 'att', go: X.mesure(REGLE.MESURE_PALETTE, X.plus(1.2, 60 - X.t), X.T) }],
   jambieres: X => [{ nom: '', texte: `${X.n(X.S.G)} ferme mieux l'angle jusqu'à la fin du match.`, porteur: X.S.G, lecture: [[`${X.n(X.S.G)} · Arrêts`, X.arrMoi], ['leur attaque', X.attEux]], classe: 'ferme', go: X.mesure(REGLE.MESURE_EQUIPEMENT, X.moins(0.85, 60 - X.t)) }],
-  polissage: X => [{ nom: '', texte: 'Tu piges une carte, et la prochaine que tu joues revient sur ton paquet : tu la repiges à l\'arrêt suivant.', lecture: [['ta main', X.S.main.length], ['ta défausse', X.S.defausse.length]], classe: 'repos', go: () => { const S = X.S; S.polie = true; if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; } if (S.pioche.length) S.main.push(S.pioche.pop()); X.M.cours.dire(X.t, X.c, 'Le polissage : la prochaine carte reviendra sur le paquet', { carte: 'Le polissage' }); } }],
+  polissage: X => [{ nom: '', bref: 'Pige 1 ; la prochaine jouée revient', texte: 'Tu piges une carte, et la prochaine que tu joues revient sur ton paquet : tu la repiges à l\'arrêt suivant.', lecture: [['ta main', X.S.main.length], ['ta défausse', X.S.defausse.length]], classe: 'repos', go: () => { const S = X.S; S.polie = true; if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; } if (S.pioche.length) S.main.push(S.pioche.pop()); X.M.cours.dire(X.t, X.c, 'Le polissage : la prochaine carte reviendra sur le paquet', { carte: 'Le polissage' }); } }],
   aumonier: X => { const n = [...X.S.pioche, ...X.S.defausse, ...X.S.main].filter(k => CARTES[k.cle].sorte === 'maudite').length;
     if (!n) return nonOfferte('se joue quand une carte maudite est dans ton paquet');
-    return [{ nom: '', condition: { dit: `${n} maudite${n > 1 ? 's' : ''} dans ton paquet`, ok: true }, texte: 'Il bénit ton paquet : une carte maudite en sort, pour ce match et pour de bon, et tu piges une carte à sa place.', lecture: [['maudites au paquet', n]], classe: 'repos', go: () => { benir(X.M, X.S); const S = X.S; if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; } if (S.pioche.length) S.main.push(S.pioche.pop()); } }]; },
+    return [{ nom: '', condition: { dit: `${n} maudite${n > 1 ? 's' : ''} dans ton paquet`, ok: true }, bref: 'Une maudite sort, pige 1', texte: 'Il bénit ton paquet : une carte maudite en sort, pour ce match et pour de bon, et tu piges une carte à sa place.', lecture: [['maudites au paquet', n]], classe: 'repos', go: () => { benir(X.M, X.S); const S = X.S; if (!S.pioche.length) { S.pioche = melanger(S.defausse, MOTEUR.de); S.defausse = []; } if (S.pioche.length) S.main.push(S.pioche.pop()); } }]; },
   // LE RIVAL (neuve, § 3.4) : le soir de rivalité, que la run pose quand l'adversaire est ton rival du quart (js/run.js).
   rival: X => (X.M.soir !== 'rivalite' ? nonOfferte('se joue contre ton rival du quart') : [{ nom: '', condition: { dit: 'contre ton rival du quart', ok: true }, texte: 'Ce club-là, tu le connais par cœur : ils lancent moins trois minutes, et ton banc pousse.', lecture: [['ta défense', X.defMoi], ['leur attaque', X.attEux]], classe: 'ferme', vise: 'club', go: X.moins(0.85, 3) }]),
   // LA BARBE (neuve) : en séries seulement (`M.mortSubite`, que la run pose pour un match de série).
   barbe: X => (!X.M.mortSubite ? nonOfferte('se joue en séries') : [{ nom: '', condition: { dit: 'en séries', ok: true }, texte: 'Personne ne se rase avant la fin : tu lances plus et ils lancent moins, cinq minutes.', lecture: [['ton attaque', attaqueDe(X.F)], ['leur défense', X.defEux]], classe: 'jeu', vise: 'club', go: X.suite(X.plus(1.25, 5), X.moins(0.85, 5)) }]),
   // L'OXYGÈNE (neuve) : la bonbonne au banc ; trois crans de jambes au trio et à la paire qui sautent (son `cout` négatif paie le trio).
-  oxygene: X => [{ nom: '', texte: `La bonbonne passe au banc : ton ${ORD[X.u]} trio et ta ${ORDF[X.pd] || '1re'} paire reprennent des jambes.`, lecture: [[`ton ${ORD[X.u]} trio · jambes`, jb(X.S, 'F')[X.u]], ['après', Math.min(100, jb(X.S, 'F')[X.u] + 3 * REGLE.JAMBES_CRAN)]], classe: 'repos', go: () => { if (X.pd != null && X.S.U.D[X.pd]) payer(X.M, X.S, 'D', X.pd, 3, 'L\'oxygène'); } }],
+  oxygene: X => [{ nom: '', bref: 'Ton trio et ta paire', texte: `La bonbonne passe au banc : ton ${ORD[X.u]} trio et ta ${ORDF[X.pd] || '1re'} paire reprennent des jambes.`, lecture: [[`ton ${ORD[X.u]} trio · jambes`, jb(X.S, 'F')[X.u]], ['après', Math.min(100, jb(X.S, 'F')[X.u] + 3 * REGLE.JAMBES_CRAN)]], classe: 'repos', go: () => { if (X.pd != null && X.S.U.D[X.pd]) payer(X.M, X.S, 'D', X.pd, 3, 'L\'oxygène'); } }],
   /* ---------- la mise en jeu dans leur zone ---------- */
   miseenjeu: X => { const C = X.F.find(p => p.p === 'C') || X.P, L = (X.M[X.o].U.F[0] || []).find(p => p.p === 'C') || null, p = chanceDe(X.jeu(C), L ? X.jeu(L) : 10, 0.5);
     return [{ nom: '', texte: `${X.n(C)} gagne la mise en jeu vers ${X.n(X.T)}, qui tire sans attendre.`, porteur: C, cible: X.T, lecture: [[`${X.n(C)} · Jeu`, X.jeu(C)], [L ? `${X.n(L)} · Jeu` : 'leur centre', L ? X.jeu(L) : 10]], part: p, classe: 'att', go: X.chance(X.T, 1.25, p, { passeur: C, dit: `${X.n(C)} gagne la mise, ${X.n(X.T)} tire` }) }]; },
@@ -1734,7 +1734,7 @@ function optionsDeJeu(M, S, carte, genres) {
     // `vise` de l'option tranche les exceptions. Pendant une punition, les trios ne sautent pas : tout le club.
     const surUnite = !!y.go.tirs && !m && (y.vise ? y.vise === 'unite' : !!y.porteur && y.porteur !== S.G);
     const vise = y.go.tirs ? (surUnite ? { sorte: 'unite', nom: `ton ${nomUnite('F', cu)}` } : { sorte: 'club', nom: 'tout ton club' }) : y.go.joueur ? { sorte: 'joueur', nom: nomCourt(y.go.joueur) } : { sorte: 'club', nom: 'tout ton club' };
-    return { cle: `carte:${carte.id}:${k}`, sorte: 'carte', carte, nom, ico: def.ico, texte: y.texte, forte: !!tenant, metier: tenant ? { joueur: tenant, badge: def.metier.find(b => badgesDe(tenant).some(x => x.cle === b)) } : null, porteur: y.porteur || null, cible: y.cible || null, risque: null, lecture: y.lecture, aBout, unite: { g: 'F', u: cu }, part: y.part || null, vise, classe: y.classe, condition: y.condition || null, niveau: def.niveau, mesure: y.go.mesure ?? null, vuDit: y.vuDit || null, sanction: y.go.mesure ? (y.prix || y.go.prix) : null,
+    return { cle: `carte:${carte.id}:${k}`, sorte: 'carte', carte, nom, ico: def.ico, texte: y.texte, bref: y.bref || null, forte: !!tenant, metier: tenant ? { joueur: tenant, badge: def.metier.find(b => badgesDe(tenant).some(x => x.cle === b)) } : null, porteur: y.porteur || null, cible: y.cible || null, risque: null, lecture: y.lecture, aBout, unite: { g: 'F', u: cu }, part: y.part || null, vise, classe: y.classe, condition: y.condition || null, niveau: def.niveau, mesure: y.go.mesure ?? null, vuDit: y.vuDit || null, sanction: y.go.mesure ? (y.prix || y.go.prix) : null,
       danger: y.go.q ?? null, but: c === M.humain && y.go.lancer && y.part ? butDeLaChance(M, c, y.go.lancer, F, y.part) : null, effets: y.go.effets || [], bulle: y.go.bulle ?? null, mineure: !!y.go.mineure,
       cout: cout ? `${cout > 0 ? '−' : '+'}${Math.abs(cout) * REGLE.JAMBES_CRAN} de jambes au ${nomUnite('F', cu)}${aBout ? ' · à bout' : ''}` : 'sans coût',
       // Ce que la carte a payé suit la pose qui la porte : si le jeu n'a pas lieu, `rembourser` rend les jambes (ou les reprend, d'une carte qui en donnait).
@@ -1829,19 +1829,19 @@ function construire(M, x, c) {
   }
   // L'entraîneur des habiletés : ta prochaine carte de badge jouée part forte (★).
   if (S.ceinture.habiletes > 0 && !S.habiletes && !options.some(y => y.sorte === 'adjoint')) {
-    options.push({ cle: 'habiletes', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.habiletes.nom, ico: ADJOINTS.habiletes.ico, texte: ADJOINTS.habiletes.texte, cout: `une charge (il en reste ${S.ceinture.habiletes})`, lecture: [['prochaine carte de badge', '→ ★'], ['forte', 'oui']],
+    options.push({ cle: 'habiletes', sorte: 'adjoint', classe: 'repos', bref: 'Prochaine carte de badge : ★', nom: ADJOINTS.habiletes.nom, ico: ADJOINTS.habiletes.ico, texte: ADJOINTS.habiletes.texte, cout: `une charge (il en reste ${S.ceinture.habiletes})`, lecture: [['prochaine carte de badge', '→ ★'], ['forte', 'oui']],
       fx: () => { S.ceinture.habiletes--; S.habiletes = true; M.cours.dire(t, c, `${ADJOINTS.habiletes.nom} prépare le prochain jeu`, { carte: ADJOINTS.habiletes.nom }); } });
   }
   // L'adjoint au tableau : ta prochaine carte de jeu se joue deux fois.
   if (S.ceinture.tableau > 0 && !S.tableau && !options.some(y => y.sorte === 'adjoint')) {
-    options.push({ cle: 'tableau', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.tableau.nom, ico: ADJOINTS.tableau.ico, texte: ADJOINTS.tableau.texte, cout: `une charge (il en reste ${S.ceinture.tableau})`, lecture: [['prochaine carte de jeu', '×2'], ['la deuxième', 'moins dangereuse']],
+    options.push({ cle: 'tableau', sorte: 'adjoint', classe: 'repos', bref: 'Prochaine carte de jeu : ×2', nom: ADJOINTS.tableau.nom, ico: ADJOINTS.tableau.ico, texte: ADJOINTS.tableau.texte, cout: `une charge (il en reste ${S.ceinture.tableau})`, lecture: [['prochaine carte de jeu', '×2'], ['la deuxième', 'moins dangereuse']],
       fx: () => { S.ceinture.tableau--; S.tableau = true; M.cours.dire(t, c, `${ADJOINTS.tableau.nom} dessine le jeu`, { carte: ADJOINTS.tableau.nom }); } });
   }
   // Le médecin du banc : un blessé du match revient la période suivante (un risque d'aggravation).
   if (tous.includes('reponse') && S.ceinture.medecin > 0 && S.blesses.length > 0 && !options.some(y => y.sorte === 'adjoint')) {
     const b = S.blesses.find(bl => !bl.fini && bl.matchs <= 3);
     if (b) {
-      options.push({ cle: 'medecin', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.medecin.nom, ico: ADJOINTS.medecin.ico, texte: `${nomCourt(b.joueur)} revient au jeu à la prochaine période.`, cout: 'un risque que la blessure s\'aggrave', lecture: [[nomCourt(b.joueur), b.nom], ['retour', 'période suivante']],
+      options.push({ cle: 'medecin', sorte: 'adjoint', classe: 'repos', bref: 'Ton blessé revient', nom: ADJOINTS.medecin.nom, ico: ADJOINTS.medecin.ico, texte: `${nomCourt(b.joueur)} revient au jeu à la prochaine période.`, cout: 'un risque que la blessure s\'aggrave', lecture: [[nomCourt(b.joueur), b.nom], ['retour', 'période suivante']],
         fx: () => {
           S.ceinture.medecin--;
           if (MOTEUR.de() < 0.15) { b.matchs += 5; b.fini = true; S.finis.push(b.joueur); M.cours.dire(t, c, `${ADJOINTS.medecin.nom} : ${nomCourt(b.joueur)} s'aggrave — ${pluriel(b.matchs, 'match')}`, { carte: ADJOINTS.medecin.nom, rate: true }); }
@@ -1854,7 +1854,7 @@ function construire(M, x, c) {
     const a = ADJOINTS[k]; if (!(S.ceinture[k] > 0) || !a.genres.some(g => tous.includes(g)) || options.some(y => y.sorte === 'adjoint')) continue;
     if ((k === 'avantage' && !(m && m.cote === c)) || (k === 'desavantage' && !(m && m.cote === o)) || (k === 'gardiens' && S.mur) || (k === 'eclaireur' && S.eclaire > t)) continue;
     const fin = m ? Math.max(0.5, m.entree.fin - t) : 2, zone = tous.includes('zone');
-    options.push({ cle: k, sorte: 'adjoint', classe: 'repos', effets: k === 'avantage' ? [{ qui: 'toi', k: 1.25, min: fin }] : k === 'desavantage' ? [{ qui: 'eux', k: 0.8, min: fin }] : k === 'mises' ? [{ qui: zone ? 'toi' : 'eux', k: zone ? 1.2 : 0.85, min: 1.5 }] : [], nom: a.nom, ico: a.ico, texte: a.texte, cout: `une charge (il en reste ${S.ceinture[k]})`,
+    options.push({ cle: k, sorte: 'adjoint', classe: 'repos', bref: k === 'eclaireur' ? 'Leurs cartes surveillées, 5 min' : k === 'gardiens' ? 'Leur prochaine carte ne part pas' : null, effets: k === 'avantage' ? [{ qui: 'toi', k: 1.25, min: fin }] : k === 'desavantage' ? [{ qui: 'eux', k: 0.8, min: fin }] : k === 'mises' ? [{ qui: zone ? 'toi' : 'eux', k: zone ? 1.2 : 0.85, min: 1.5 }] : [], nom: a.nom, ico: a.ico, texte: a.texte, cout: `une charge (il en reste ${S.ceinture[k]})`,
       lecture: k === 'avantage' ? [['ta 1re vague · Avantage', moy(pr[c].avantage.F[0].joueurs, 'avantage')], ['leur désavantage', moy(pr[o].desavantage.F[0].joueurs, 'desavantage')]] : k === 'desavantage' ? [['ton désavantage', moy(pr[c].desavantage.F[0].joueurs, 'desavantage')], ['leur avantage', moy(pr[o].avantage.F[0].joueurs, 'avantage')]]
         : k === 'gardiens' ? [[`${nomCourt(S.G)} · Arrêts`, axeDe(S.G, 'arrets') ?? cote20(S.G)], ['leur attaque', attaqueDe(O.U.F[0])]] : k === 'mises' ? [[zone ? 'ton attaque' : 'ta défense', zone ? attaqueDe(S.U.F[proch.trio]) : defenseDe(S.U.D.flat())], [zone ? 'leur défense' : 'leur attaque', zone ? defenseDe(O.U.D.flat()) : attaqueDe(O.U.F[0])]] : [['ta défense', defenseDe(S.U.D.flat())], ['leur attaque', attaqueDe(O.U.F[0])]],
       fx: () => { S.ceinture[k]--;

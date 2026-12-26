@@ -24,7 +24,7 @@
 import { HISTOIRES, MOMENTS, tirer, sceneDe, nomDOption, memoireDeLaRun, REPOS_HISTOIRE, SORTIES_MAX, CHANCE_RARE } from '../js/histoires.js';
 import { EXPEDITEURS } from '../js/vie-gm.js';
 import { CASES, GESTES, CANAUX_LUI, estVide } from '../js/effets.js';
-import { nomCourt } from '../js/recit.js';
+import { nomCourt } from '../js/util.js';
 import { MOMENTS_SI } from '../js/sim.js';
 import { SEMAINE } from '../js/util.js';
 import { exiger, informer, verdict } from './verdict.mjs';

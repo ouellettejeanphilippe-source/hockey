@@ -46,7 +46,7 @@ import { COACHS, REGLES_DU_COACH } from '../js/coachs.js';
 import { CASES_DU_BANC, PIECES_OFFERTES, MARCHES, BORNE_DU_CANAL, BANC_DES_SERIES } from '../js/pieces.js';
 import { EXPEDITEURS } from '../js/vie-gm.js';
 import { HISTOIRES, sceneDe } from '../js/histoires.js';
-import { nomCourt } from '../js/recit.js';
+import { nomCourt } from '../js/util.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const lire = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

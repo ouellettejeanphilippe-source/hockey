@@ -8,8 +8,8 @@
  * Rien n'est estimé : chaque chiffre se recompte dans `f.lancers`.
  */
 import { MUTATIONS, periodeDe } from './sim.js';
-import { nomCourt, tempsRestant } from './recit.js';
-import { deNom, ord, ordF, pct3, pluriel as plur } from './util.js';
+import { tempsRestant } from './recit.js';
+import { deNom, ord, ordF, pct3, pluriel as plur, nomCourt } from './util.js';
 
 export const nomDe = p => (p && p.n ? nomCourt(p.n) : 'un joueur');
 function uniteDe(u) {

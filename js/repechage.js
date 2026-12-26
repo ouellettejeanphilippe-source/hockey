@@ -5,7 +5,7 @@
  */
 
 import { loadSeason, state, prefetch } from './data.js';
-import { estD as isD, esc, money, auHasard as rnd } from './util.js';
+import { estD as isD, esc, money, auHasard as rnd, couperLeNom } from './util.js';
 import { registerHiddenRatings, retenirMatchsDuShard, nouvelleGraine, getPlayerKey, MUTATIONS, mutationNuit, SITUATIONS, effetDeSituation, SLOTS, fits } from './sim.js';
 import { mesuresDeSaison, getEraSalary, ageAtSeason } from './ratings.js';
 import { motsDeMutationEnChiffres, flechesDe, penaliteAffichee } from './impact.js';
@@ -161,13 +161,12 @@ export function cartonDe(p, o = {}) {
   const rarete = o.rar || rareteJoueur(p);
   const traits = traitsAEdition(p, o.rar);
   const cle = getPlayerKey(p);
-  const mots = String(p.n || '').trim().split(' ');
   return cartonHtml({
     serie: serieDe(p.s), edition: rarete, portraitHtml: headshotHtml(p), actionSrc: photoAction(p), cadre: cadrePhoto(p),
     couchee: photoCouchee(p), cadreCouche: cadrePhotoCouchee(p), debout: o.debout,
     pos: esc(positionLabel(p)), posClasse: positionClass(p),
     gemmeHtml: gemmeJoueur(rarete, traits), rubanHtml: rubanDe(p),
-    nomHtml: formatName(p.n), nomLettres: mots[mots.length - 1].length, nomClasse: o.nomClasse,
+    nomHtml: formatName(p.n), nomLettres: couperLeNom(p.n || '')[1].length, nomClasse: o.nomClasse,
     logoHtml: sansTaille(getTeamLogoHtml(p.t, 48, p)), club: esc(p.t), clubNom: esc(TEAMFULL[p.t] || p.t), clubClasse: o.clubClasse,
     annee: esc(anneeDeCarte(p.s)),
     tirage: esc(tirageLimite(cle, o.num || (G.variantes.numeros || {})[cle] || '/99')), eclat: o.eclat,

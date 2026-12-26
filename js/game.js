@@ -32,7 +32,7 @@ import { plafondDe } from './banque.js';
 import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex, activer, nettoyerLesFantomes } from './sauvegardes.js';
 import { lirePalmares } from './palmares.js';
 import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, ecussonDe, fichiersDesEcussons, teamSeasonUrl } from './logos.js';
-import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z } from './util.js';
+import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z, couperLeNom } from './util.js';
 import { getEraFactor, getEraSalary, getLineZone, nomDeFenetre, getArchetype } from './ratings.js';
 import { getTraits, TRAITS } from './traits.js';
 import { actionsDisponibles, photoDeFond } from './actions.js';
@@ -880,10 +880,8 @@ export function positionClass(p) {
 
 export function formatName(full) {
   if (!full) return '';
-  const parts = String(full).trim().split(' ');
-  if (parts.length === 1) return `<strong class="lname">${esc(full)}</strong>`;
-  const last = parts.pop();
-  return `<span class="fname">${esc(parts.join(' '))}</span> <strong class="lname">${esc(last)}</strong>`;
+  const [prenom, nom] = couperLeNom(full);
+  return `${prenom ? `<span class="fname">${esc(prenom)}</span> ` : ''}<strong class="lname">${esc(nom)}</strong>`;
 }
 
 const seasonMaxGP = season =>

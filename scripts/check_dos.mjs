@@ -8,7 +8,7 @@
  *      entier, sur trois lignes au plus, jamais coupé ; la ligne d'effet sur deux lignes au plus ; rien ne sort du carton ;
  *   3. chaque carte de `CARTES` a été vue, et chaque adjoint offert.
  *
- * Les cartes sans ligne d'effet chiffrée (leur option ne porte aucun chiffre : la carte le dit dans sa phrase) se listent, sans se juger.
+ * Une carte jouable a toujours sa ligne d'effet : ses chiffres ou, sans chiffre, ses mots courts (26 déc. 2026 ; dix cartes n'en avaient pas).
  *
  *   node scripts/check_dos.mjs http://localhost:8000      (une minute ; `SOIRS` 3, `GRAINE` 7)
  */
@@ -66,7 +66,8 @@ exiger('chaque carte du jeu se montre dans la rangée', !manquent.length, `${Obj
 const adjVus = [...vivants.keys()].filter(nm => NOMS_ADJ.has(nm));
 informer('les adjoints offerts', `${adjVus.length} sur ${NOMS_ADJ.size} : ${adjVus.join(', ')}`);
 const sansLigne = [...vivants.entries()].filter(([, b]) => !b.includes('class="cjd-fx"')).map(([nm]) => nm);
-informer('jouables sans ligne d\'effet chiffrée (leur option ne porte aucun chiffre)', `${sansLigne.length} : ${sansLigne.join(', ')}`);
+exiger('chaque carte jouable dit ce qu\'elle fait : ses chiffres, ou ses mots courts (`bref`)', !sansLigne.length, sansLigne.length ? `${sansLigne.length} muettes : ${sansLigne.join(', ')}` : `${vivants.size} cartes`);
+exiger('« Le policier » dit ce que rapporte une bagarre gagnée (il ne montrait que Vise, Coûte et Durée)', !sansLigne.includes('Le policier') && (!vivants.has('Le policier') || /Gagnée : leurs tirs −\d+/.test(vivants.get('Le policier'))), vivants.has('Le policier') ? 'sa ligne d\'effet est là' : 'pas offerte ici');
 const mortsSans = [...morts.entries()].filter(([nm, b]) => !vivants.has(nm) && !b.includes('class="cjd-fx"') && noms.get(nm)?.sorte !== 'maudite').map(([nm]) => nm);
 informer('jamais jouables ici, et sans ligne d\'effet', `${mortsSans.length} : ${mortsSans.join(', ')}`);
 

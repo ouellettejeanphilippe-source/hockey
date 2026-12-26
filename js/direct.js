@@ -24,11 +24,11 @@
  */
 
 import { periodeDe, BAGARRE_JAMBES, ELAN_DUREE } from './sim.js';
-import { tempsRestant, NOM_PERIODE, nomCourt, profil, motDeBlessure } from './recit.js';
+import { tempsRestant, NOM_PERIODE, profil, motDeBlessure } from './recit.js';
 import { commentateur, nomDeMicro } from './commentaire.js';
 import { causeDuBut } from './causes.js';
 import { jouerSon } from './sons.js';
-import { ord, ordF, cap, nom, varsEquipe, generateur, poser, adverse as autre } from './util.js';
+import { ord, ordF, cap, nom, varsEquipe, generateur, poser, adverse as autre, nomCourt, phraseDeClubs } from './util.js';
 import { creerGlace } from './glace.js';
 
 /*
@@ -56,7 +56,9 @@ const PAUSE_PERIODE = 1100;          // ms : entre deux périodes
 
 /* « ta formation » en tête de phrase devient « Ta formation ». */
 /* Le nom d'un joueur, en texte brut : le fil est du texte, pas des cartes. */
-const famille = p => nom(p).split(' ').slice(-1)[0];
+const famille = p => nomCourt(nom(p));
+/* « Les Oilers l'emportent », « L'Avalanche l'emporte ». */
+const emporte = club => cap(phraseDeClubs("{le V} l'{V:emporte|emportent}", { V: club }));
 /* « 1er », « 12e » : le rang d'un but ou d'une passe dans les séries ou la saison. */
 
 /*
@@ -632,7 +634,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       const vTB = f.fusillade.gagnant === 'A' ? A : B;
       const mq = f.fusillade.marqueurs, noms = (l, c) => (l || []).map(p => nomLie(p, c)).join(', ');
       const dejoue = mq && (mq.A?.length || mq.B?.length) ? ` Déjoué par ${[mq.A?.length ? noms(mq.A, 'A') : '', mq.B?.length ? noms(mq.B, 'B') : ''].filter(Boolean).join(' et ')}.` : '';
-      ligne('periode', `<b>Tirs de barrage</b> · ${ctx.esc(ctx.teamShort(A))} ${f.fusillade.A} – ${f.fusillade.B} ${ctx.esc(ctx.teamShort(B))} · ${ctx.esc(cap(ctx.teamShort(vTB)))} l'emporte.${dejoue}`);
+      ligne('periode', `<b>Tirs de barrage</b> · ${ctx.esc(ctx.teamShort(A))} ${f.fusillade.A} – ${f.fusillade.B} ${ctx.esc(ctx.teamShort(B))} · ${ctx.esc(emporte(ctx.teamShort(vTB)))}.${dejoue}`);
       majBoard();
       return PAUSE_PERIODE;
     }
@@ -645,7 +647,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       const F = com.fin({ eq: ctx.esc(ctx.teamShort(vainqueur)), autre: ctx.esc(ctx.teamShort(perdant)),
         g: gVainqueur ? ctx.esc(nomCourt(gVainqueur.n)) : 'le gardien', blanchissage: Math.min(gA, gB) === 0,
         ecart: Math.abs(gA - gB), ot: !!f.ot });
-      ligne('fin', `<b>${ctx.esc(F.tete)}</b> ${ctx.esc(cap(ctx.teamShort(vainqueur)))} l'emporte ${Math.max(gA, gB)}-${Math.min(gA, gB)}${f.fusillade ? ' aux tirs de barrage' : f.periodesOT > 1 ? ` en ${f.periodesOT}e prolongation` : f.ot ? ' en prolongation' : ''}. ${F.couleur}${apres ? ` ${ctx.esc(apres)}` : ''}`);
+      ligne('fin', `<b>${ctx.esc(F.tete)}</b> ${ctx.esc(emporte(ctx.teamShort(vainqueur)))} ${Math.max(gA, gB)}-${Math.min(gA, gB)}${f.fusillade ? ' aux tirs de barrage' : f.periodesOT > 1 ? ` en ${f.periodesOT}e prolongation` : f.ot ? ' en prolongation' : ''}. ${F.couleur}${apres ? ` ${ctx.esc(apres)}` : ''}`);
       finDeMatch();
       return 0;
     }

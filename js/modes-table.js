@@ -3,7 +3,7 @@
  * tournoi au plateau, ses règles, son bilan, et le match d'exhibition.
  */
 
-import { esc, auHasard as rnd } from './util.js';
+import { esc, auHasard as rnd, cap, phraseDeClubs } from './util.js';
 import { nomDuClub } from './club.js';
 import { getTeamBand, couleurVive, getTeamLogoHtml } from './logos.js';
 import { reglesDuPlateau, equipeDeTable, gagnantDuMatch, PERIODES, PERIODES_ECLAIR } from './table.js';
@@ -147,7 +147,7 @@ function montrerBilanTournoi(T) {
   $('gameModalBody').innerHTML = `
     <p class="tr-verdict ${gagne ? 'gagne' : ''}">${gagne
       ? 'Tu remportes le tournoi sur table.'
-      : `${esc(T.clubs[T.champion ?? 0].nom)} remporte le tournoi.`}</p>
+      : esc(cap(phraseDeClubs('{le V} {V:remporte|remportent} le tournoi.', { V: T.clubs[T.champion ?? 0].nom })))}</p>
     <p class="tr-parcours">${parcours}</p>
     ${finale && finale.r ? `<p class="tr-note">Finale : ${esc(T.clubs[finale.a].nom)} ${finale.r.gfA} – ${finale.r.gfB} ${esc(T.clubs[finale.b].nom)}.</p>` : ''}
     <h3 class="tr-jour">Le classement de la saison</h3>
@@ -246,7 +246,7 @@ function montrerFinExhibition(A, B, r) {
   $('gameModalTitle').textContent = 'Match rapide';
   $('gameModalBody').innerHTML = `
     <p class="tr-verdict ${mienne && gagneA ? 'gagne' : ''}">${getTeamLogoHtml(A.tag, 22, A)} ${esc(A.nom)} ${r.gfA} – ${r.gfB} ${esc(B.nom)} ${getTeamLogoHtml(B.tag, 22, B)}${r.fusillade ? ` <i>TB ${r.fusillade.A}-${r.fusillade.B}</i>` : r.prolongation ? ' <i>PROL.</i>' : ''}</p>
-    <p class="tr-note">${esc(gagneA ? A.nom : B.nom)} l'emporte${r.fusillade ? ' aux tirs de barrage' : ''}. Rien n'est écrit : la partie en cours et l'historique ne bougent pas.</p>
+    <p class="tr-note">${esc(cap(phraseDeClubs("{le V} l'{V:emporte|emportent}", { V: gagneA ? A.nom : B.nom })))}${r.fusillade ? ' aux tirs de barrage' : ''}. Rien n'est écrit : la partie en cours et l'historique ne bougent pas.</p>
     <div class="tr-actions">
       <button type="button" id="exhibitionEncore" class="btn">Un autre match</button>
       <button type="button" id="exhibitionMemes" class="btn">↻ Rejouer</button>
