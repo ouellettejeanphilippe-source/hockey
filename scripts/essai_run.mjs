@@ -158,6 +158,12 @@ async function leSoirPorteSesGestes() {
   // Un tour des cinq onglets.
   for (const v of ['alignement', 'masse', 'ligue', 'club', 'bureau']) await toucher('onglet', v, 250);
   r.onglets = (await etat()) === pose;
+  // À 360 px de large, les points du classement restent dans la boîte, hors de l'estompe de son bord (26 déc. 2026).
+  await page.setViewportSize({ width: 360, height: 640 });
+  await toucher('onglet', 'ligue', 300);
+  r.points = await page.evaluate(() => { const c = [...document.querySelectorAll('#runModal .rn-large .rn-tete > *')].find(x => x.textContent.trim() === 'Pts'); return c ? Math.round(c.closest('.rn-boite').getBoundingClientRect().right - c.getBoundingClientRect().right) : null; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await toucher('onglet', 'bureau', 250);
   // L'étal des pochettes, de ses trois portes : sa ligne à l'accueil, tes jetons dans l'en-tête, sa ligne à la Masse.
   const etal = async ou => { const ok = (await toucher('etal', null, 300, ou)) && !!(await la('pochette', 'j:bronze')); await toucher('fermer-etal', null, 250); return ok; };
   r.etals = [await etal('.rn-milieu'), await etal('.rn-hud'), (await toucher('onglet', 'masse', 250)) && await etal('.rn-milieu')];
@@ -260,6 +266,7 @@ exiger('« Au match » naît éteint et le dit (« Ta chance se calcule… ») ;
 exiger('une affiche posée à Ce soir est jouée en affiche', vu.affiches >= 2 && debut.matchs.filter(m => m.sorte === 'affiche').length === vu.affiches, `${vu.affiches} posées, ${debut.matchs.filter(m => m.sorte === 'affiche').length} jouées`);
 exiger('le soir porte ses gestes : l\'affiche posée et l\'auxiliaire tiennent, à la sauvegarde comme à l\'écran', !!gestes && gestes.pose && gestes.aux, gestes ? `au match ${gestes.matchs}${gestes.aux ? '' : ' ; l\'auxiliaire ne se touchait pas'}` : 'jamais essayé');
 exiger('… après un tour des cinq onglets, le soir est le même', !!gestes && gestes.onglets);
+exiger('… à 360 px de large, la colonne des points du classement se lit sans glisser', !!gestes && gestes.points >= 12, gestes ? `à ${gestes.points} px du bord` : '');
 exiger('… l\'étal des pochettes s\'ouvre de sa ligne à l\'accueil, de tes jetons et de la Masse', !!gestes && gestes.etals.every(Boolean), gestes ? gestes.etals.map(x => (x ? 'oui' : 'non')).join(' ') : '');
 exiger('… une pochette ouverte, rien signé : de retour à Ce soir, le soir est le même, la pochette payée', !!gestes && gestes.pochette === true, gestes && gestes.pochette == null ? 'pas essayé : la caisse ne la payait pas' : '');
 exiger('… ta chance n\'a pas bougé : ni l\'affiche ni le gardien ne la recomptent', !!gestes && gestes.chance);
