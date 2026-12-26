@@ -131,11 +131,13 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
 {
   // Au téléphone couché, la glace prend la hauteur à gauche : empilée sous l'en-tête, elle n'avait que 47 px de large (25 déc. 2026).
   const vp = page.viewportSize();
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(300);
-  const c = await page.evaluate(() => { const b = q => document.querySelector(`#tableModal ${q}`).getBoundingClientRect(), g = b('.t-glace'), p = b('.t-panneau'); return { l: Math.round(g.width), h: Math.round(g.height), bas: Math.max(g.bottom, p.bottom), croise: g.right > p.left + 1 }; });
-  if (c.l < 180 || c.bas > 391 || c.croise) errors.push(`Sur table au téléphone couché : une glace de ${c.l} × ${c.h} px${c.croise ? ', sous le panneau' : ''}`);
-  else console.log(`   Sur table couché : une glace de ${c.l} × ${c.h} px`);
+  for (const [l, h, min] of [[844, 390, 180], [1024, 768, 380]]) {   // la tablette : 236 px avant le 26 déc. 2026
+    await page.setViewportSize({ width: l, height: h });
+    await page.waitForTimeout(300);
+    const c = await page.evaluate(() => { const b = q => document.querySelector(`#tableModal ${q}`).getBoundingClientRect(), g = b('.t-glace'), p = b('.t-panneau'); return { l: Math.round(g.width), h: Math.round(g.height), bas: Math.max(g.bottom, p.bottom), croise: g.right > p.left + 1 }; });
+    if (c.l < min || c.bas > h + 1 || c.croise) errors.push(`Sur table, l'écran couché (${l} × ${h}) : une glace de ${c.l} × ${c.h} px${c.croise ? ', sous le panneau' : ''}`);
+    else console.log(`   Sur table couché (${l} × ${h}) : une glace de ${c.l} × ${c.h} px`);
+  }
   await page.setViewportSize(vp);
   await page.waitForTimeout(300);
 }
@@ -147,6 +149,9 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   if (!/match rapide/i.test(titre)) errors.push(`le plateau du match rapide titre « ${titre} »`);   // « exhibition » est le mot de Simulé (l'audit des modes, 19 déc. 2026)
   if (!/contre/.test(titre)) errors.push('l\'exhibition ne nomme pas ses deux clubs');
   if (casesEx !== COLS_ATTENDU * RANGS_ATTENDU) errors.push(`l'exhibition montre ${casesEx} cases au lieu de ${COLS_ATTENDU * RANGS_ATTENDU}`);
+  // Au lecteur d'écran (26 déc. 2026) : aucune case lue sans nom, aucun nom en double, les douze sur la glace nommés.
+  const lues = await page.$$eval('#tableModal .t-case:not([aria-hidden="true"])', l => l.map(x => x.getAttribute('aria-label') || ''));
+  if (lues.length < 12 || lues.some(x => !/rangée \d+, colonne \d+$/.test(x)) || new Set(lues).size !== lues.length) errors.push(`Sur table au lecteur d'écran : ${lues.length} case(s) lue(s), ${lues.filter(x => !x).length} sans nom, ${lues.length - new Set(lues).size} en double`);
   const debordeEx = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (debordeEx > 1) errors.push(`l'exhibition déborde de ${debordeEx} px à 390 px`);
   // LE VISAGE (V37, tranche 2) : chaque pièce est un visage cerclé, sans un mot ; les deux gardiens portent leur anneau.

@@ -476,7 +476,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   function batirGlace() {
     // La feuille de style ne devine JAMAIS la géométrie : le nombre de colonnes
     // lui est donné par le moteur, donc changer COLS suffit.
-    let html = `<div class="t-glace" role="grid" aria-label="La patinoire" style="--tcols:${COLS};--trangs:${RANGS}">`;
+    let html = `<div class="t-glace" role="group" aria-label="La patinoire" style="--tcols:${COLS};--trangs:${RANGS}">`;
     html += patinoireSvg();
     for (let r = 0; r < RANGS; r++) {
       for (let c = 0; c < COLS; c++) {
@@ -557,10 +557,14 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (trace) minuteurTrace = setTimeout(() => { trace = null; if (!regles) majTrace(); }, 1100);
   }
 
+  /* Où est une case, dit à qui ne voit pas la glace : tu attaques vers le haut, la rangée 1 est derrière leur filet. */
+  const lieuDit = (r, c) => `${r <= FILET_HAUT + ZONE ? 'leur zone' : r >= FILET_BAS - ZONE ? 'ta zone' : 'zone neutre'}, rangée ${r + 1}, colonne ${c + 1}`;
+
   function majGlace() {
     if (!grilleFaite) batirGlace();
     const l = libre(m), p = porteur(m);
     const grille = $('.t-glace');
+    const surLaCase = new Map(jetons().map(([, x]) => [`${x.r}-${x.c}`, x]));
 
     // 1. Les cases : ce qu'elles PROPOSENT à la pièce choisie, en teintes et en anneaux, jamais en mots.
     for (const cel of grille.querySelectorAll('.t-case')) {
@@ -582,11 +586,13 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       cel.classList.toggle('t-rayon', couv === 1);
       cel.classList.toggle('t-rayon-2', couv >= 2);
       cel.tabIndex = (o || jouable) ? 0 : -1;
-      // Le nom d'une case se dit au lecteur d'écran, pas sur la glace.
-      const nom = !o ? (jouable ? `Choisir ${nomCourt(piece.p)}` : '')
+      // Le nom d'une case se dit au lecteur d'écran, pas sur la glace : le geste, qui y est, et où (26 déc. 2026 : vingt « Patiner ici » pareils,
+      // et 286 boutons sans nom). Une case vide où rien ne se joue ne se lit pas.
+      const la = surLaCase.get(`${r}-${c}`), nom = !o ? (jouable ? `${piece === sel ? 'Reposer' : 'Choisir'} ${nomCourt(la.p)}` : la ? `${nomCourt(la.p)}, ${la.eq === 'A' ? 'à toi' : 'à eux'}` : '')
         : o.type === 'cible' ? `Viser ${nomCourt(o.cible.p)}`
-        : o.duel ? `Patiner ici, ${o.bataille ? 'bataille' : 'esquive'} ${cote(o.duel)}` : 'Patiner ici';
-      if (nom) cel.setAttribute('aria-label', nom); else cel.removeAttribute('aria-label');
+        : o.duel ? `Patiner, ${o.bataille ? 'bataille' : 'esquive'} ${cote(o.duel)}` : 'Patiner';
+      if (nom) cel.setAttribute('aria-label', `${nom}${la && la === p ? ', a la rondelle' : ''}, ${lieuDit(r, c)}`); else cel.removeAttribute('aria-label');
+      if (nom) cel.removeAttribute('aria-hidden'); else cel.setAttribute('aria-hidden', 'true');
     }
 
     majTrace();

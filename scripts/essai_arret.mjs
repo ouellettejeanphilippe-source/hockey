@@ -210,6 +210,7 @@ const grand = await suivre({ largeur: 1440, hauteur: 900, arrets: 2, nom: '1440x
 exiger('à 1440 × 900, rien d\'écrit sur la glace ni par-dessus', grand.vus > 10 && !grand.dedans.length && !grand.dessus.length, `${grand.vus} regards ${[...new Set([...grand.dedans, ...grand.dessus])].slice(0, 3).join(' | ')}`);
 // L'écran court : la glace s'y couche (tranche 5) ; elle ne porte rien non plus.
 const court = await suivre({ largeur: 360, hauteur: 640, arrets: 2, nom: '360x640' });
+const tablette = await suivre({ largeur: 1024, hauteur: 768, arrets: 1, nom: '1024x768' });
 exiger('à 360 × 640, rien d\'écrit sur la glace ni par-dessus', court.vus > 10 && !court.dedans.length && !court.dessus.length, `${court.vus} regards ${[...new Set([...court.dedans, ...court.dessus])].slice(0, 3).join(' | ')}`);
 exiger('à 360 × 640 et 1440 × 900, la rangée : deux dos entiers au moins, rien sous 12 px', [...court.rangees, ...grand.rangees].every(x => x.dos === x.n && x.entieres >= Math.min(2, x.n) && !x.petits.length), `${rangees(court)} | ${rangees(grand)}`);
 // LES DEUX TOUCHERS (tranche 3).
@@ -228,6 +229,9 @@ const ca = court.arret.filter(Boolean), ga = grand.arret.filter(Boolean), gc = g
 exiger('à 360 × 640, la glace couchée, la feuille sous elle, ses 120 px au moins', ca.length >= 2 && ca.every(a => a.couchee && a.sous && a.sitDessus && a.haut >= 120), ca.map(a => `${a.couchee ? 'couchée' : 'debout'} ${a.haut} px${a.sous ? '' : ', la feuille la couvre'}`).join(' · '));
 exiger('à 360 × 640, qui saute plié en « Saute » : il déplie les jetons à la place de la rangée, sans couvrir la glace, et les replie', ca.every(a => a.pli) && court.plie.length >= 1 && court.plie.every(p => p.jetons >= 5 && !p.rangee && p.sous && p.replie),
   court.plie.map(p => `${p.jetons} jetons${p.rangee ? ', la rangée reste' : ''}${p.sous ? '' : ', la glace couverte'}${p.replie ? '' : ', pas replié'}`).join(' · ') || 'pas de bouton « Saute »');
+// La tablette couchée (26 déc. 2026) : debout, la glace n'y avait que 66 px de large à l'arrêt.
+const ta = tablette.arret.filter(Boolean);
+exiger('à 1024 × 768, la glace couchée, la feuille sous elle, ses 140 px au moins, la colonne à côté', ta.length >= 1 && ta.every(a => a.couchee && a.sous && a.sitDessus && a.haut >= 140 && a.colDans), ta.map(a => `${a.couchee ? 'couchée' : 'debout'} ${a.haut} px${a.sous ? '' : ', la feuille la couvre'}`).join(' · '));
 exiger('à 390 × 844 et 1440 × 900, la glace debout et qui saute déplié', [...tel.arret.filter(Boolean), ...ga].every(a => !a.couchee && !a.pli), '');
 // Le grand écran : la colonne de gauche entre le tableau et la feuille (l'arrêt, puis la carte choisie), les dos de 150 px, la ligne centrée.
 exiger('à 1440 × 900, la colonne de gauche : l\'arrêt au repos, la carte choisie en entier, entre le tableau et la feuille, à côté de la glace', ga.length >= 2 && gc.length >= 1 && ga.every(a => a.colonne === 'L\'arrêt' && a.colDans) && gc.every(a => a.colonne === 'La carte choisie' && a.colDans),

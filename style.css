@@ -4838,7 +4838,7 @@ tr.ouvrable:hover td { background: var(--fond-2); }
 /* ---- Les trophées : des cellules séparées d'un filet, le tien souligné d'or ---- */
 .trophees { display: flex; flex-wrap: wrap; gap: 1px; margin-bottom: var(--esp-3); background: var(--filet); border: 1px solid var(--filet); }
 .tro-carte { flex: 1 1 150px; min-width: 0; padding: var(--esp-2) var(--esp-3); background: var(--fond-1); }
-@media (min-width: 700px) { .tro-carte { flex-basis: 190px; } }   /* trois et deux à la tablette, jamais quatre et un ; les noms entiers */
+@media (min-width: 700px) and (max-width: 1199.98px) { .tro-carte { flex-basis: 30%; } }   /* trois et deux à la tablette, jamais quatre et un ; les noms entiers */
 .tro-carte.tien { background: var(--fond-2); box-shadow: inset 3px 0 0 var(--or); }
 .tro-nom { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }
 .tro-joueur { display: flex; align-items: center; gap: var(--esp-1); min-width: 0; margin: var(--esp-1) 0 2px; font-weight: 700; }
@@ -4986,9 +4986,9 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 .eq-carte-tag { font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.04em; }
 .eq-carte-an { margin-left: auto; font: 700 var(--t-1)/1 var(--display); font-style: normal; }
 .eq-carte-nom { padding: var(--esp-2) var(--esp-3) 2px; font: 700 var(--t-2)/1.25 var(--display); letter-spacing: 0.02em; text-transform: uppercase; }
-.eq-carte-fiche { display: flex; align-items: baseline; gap: var(--esp-2); min-width: 0; padding: 0 var(--esp-3) var(--esp-1); }
+.eq-carte-fiche { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--esp-2); min-width: 0; padding: 0 var(--esp-3) var(--esp-1); }
 .eq-carte-fiche b { flex: none; font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--or); }
-.eq-carte-fiche span { font-size: var(--t-1); color: var(--encre-3); }
+.eq-carte-fiche span { flex: 1 0 100%; white-space: nowrap; font-size: var(--t-1); color: var(--encre-3); }
 .eq-carte-pied { padding: 0 var(--esp-3) var(--esp-2); font-size: var(--t-1); color: var(--encre-3); }
 /* Un club : le bandeau et les trois onglets sont ancrés, le tableau défile sous eux, son en-tête collé. */
 .eq-tete { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--eq-band); color: var(--eq-ink); border-bottom: 2px solid var(--eq-stripe); }
@@ -5929,6 +5929,10 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #liveModal.a-l-arret .gl-cadre.debout { height: var(--gl-h); min-height: 0; }
 #liveModal.serre .gl-cadre.debout { height: min(560px, calc(100dvh - 372px), var(--gl-h)); min-height: 0; }
 #liveModal:is(.a-l-arret, .serre) .gl-cadre:not(.debout) { width: min(100%, 353px, calc(var(--gl-h, 999px) * 200 / 85)); }
+@media (orientation: landscape) and (min-width: 1000px) and (max-height: 820px) {
+  #liveModal:is(.a-l-arret, .serre) .gl-cadre:not(.debout) { width: min(100%, 760px, calc(var(--gl-h, 999px) * 200 / 85)); }
+  #liveModal:is(.a-l-arret, .serre) .gl-cadre:not(.debout) .gl-svg { max-height: none; }
+}
 #cartesModal .feuille.moment { gap: 0; padding: 0 0 var(--safe-bas); border: 0; border-radius: 0; background: var(--noir); }
 #cartesModal .cj-unites { display: flex; align-items: center; gap: var(--esp-1); padding: var(--esp-1) var(--esp-3); }
 #cartesModal .cj-sep { flex: none; width: var(--esp-2); }
@@ -7181,8 +7185,9 @@ button.t-tuile { cursor: pointer; }
 }
 /* Grand écran : deux colonnes. La glace à gauche, aussi grande que la hauteur le permet ; à droite l'en-tête,
    le tableau, la barre d'ancrage et le volet, toujours ouvert. À 1200 et non 1000 : en dessous, la colonne
-   de gauche donnerait 44 px par case quand une seule colonne en donne 72. */
-@media (min-width: 1200px) {
+   de gauche donnerait 44 px par case quand une seule colonne en donne 72. Sauf couchée et courte (la tablette, 26 déc. 2026) :
+   c'est la hauteur qui manque, et la glace empilée tombait à 18 px par case. */
+@media (min-width: 1200px), (orientation: landscape) and (min-width: 900px) and (min-height: 560.02px) and (max-height: 860px) {
   .table-sheet { max-width: 1500px; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 480px); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 12px; padding: 0 12px; }
   .table-sheet .live-top { grid-column: 2; grid-row: 1; }
   .table-sheet .t-tete { grid-column: 2; grid-row: 2; }
