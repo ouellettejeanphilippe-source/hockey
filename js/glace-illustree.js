@@ -141,10 +141,8 @@ export function patinIllustre(cx, s, pose, o) {
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx,-sy*reflet.haut); cx.globalAlpha = reflet.alpha;
     poser(cx,dessin,x,y); cx.restore();
   }
-  // De dos et de trois quarts dos, les mains sont devant le corps : le manche passe derrière lui.
-  // Il n'en reste que la poignée à côté du casque et la palette quand elle dépasse des épaules.
-  const derriere = vue === 0 || vue === 1 || vue === 7;
-  if (derriere) manche();
+  // Le bâton passe toujours devant le corps, de dos aussi (JP, 26 déc. 2026 : « le bâton est important, c'est l'indicateur
+  // visuel de tout, il doit être constant et clair »). La perspective vraie le cacherait derrière les épaules et la hanche.
   cx.save(); cx.translate(p.x+decalage,p.y); cx.rotate(rot); cx.scale(sx,sy);
   if (nom === 'angles' && (pli || regard || baisse || mene)) {
     const cou = 28+dy, hanche = 44+dy;
@@ -158,7 +156,7 @@ export function patinIllustre(cx, s, pose, o) {
     poser(cx,dessin,0,48,96,48,x,0,96,48*o.glace/25/sy);
   } else poser(cx,dessin,x,y);
   cx.restore();
-  if (!derriere) manche();
+  manche();
   cx.restore();
 }
 
