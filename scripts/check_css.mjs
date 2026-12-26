@@ -55,9 +55,15 @@ const lum = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).m
 const lisible = ({ bg, ink }) => { const [a, b] = [lum(bg), lum(ink)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
 const clubs = Object.keys(TEAM_COLORS).map(t => [t, lisible(getTeamBand(t))]).sort((x, y) => x[1] - y[1]);
 exiger(`l'encre se lit sur la couleur des ${clubs.length} clubs (4,5 de contraste au moins)`, clubs.length > 40 && clubs[0][1] >= 4.5, `${clubs[0][0]} ${clubs[0][1].toFixed(1)}`);
-const SUR_UN_CLUB = /\.but-eq|\.som-ligne-eq|\.eq-tete-|\.exh-(?:qui|changer)|\.live-eq-(?:nom|band)/;
+const SUR_UN_CLUB = /\.but-eq|\.som-ligne-eq|\.eq-tete-|\.exh-(?:qui|changer)|\.live-eq-(?:nom|band)|\.spin-(?:kicker|code|season|full)/;
 const palies = rs.filter(r => (SUR_UN_CLUB.test(r.selecteur) && /(?:^|[;\s{])opacity\s*:/.test(r.corps)) || /(?:^|[;\s{])color\s*:[^;]*var\(--eq-ink\)\s*\d+%/.test(r.corps));
 exiger('aucun texte pâli sur une couleur de club', palies.length === 0, palies.map(r => `${r.selecteur.trim().slice(0, 40)} (l. ${r.ligne})`).join(' ; ') || 'aucun');
+
+/* Le texte pâle et l'encre des pastilles (26 déc. 2026, 25 textes mesurés sous 4,5 à 390 px) : chaque valeur écrite d'un jeton, les trois palettes comprises, tient sur le fond le plus clair qui la porte. */
+const valeurs = jeton => [...src.matchAll(new RegExp(`${jeton}: (#[0-9a-f]{6})`, 'g'))].map(m => m[1]);
+const PAIRES = [['--encre-3', '#1f242d'], ['--niv-pilier', '#f2f4f7'], ['--carte-def', '#ffffff'], ['--bon-sur-carton', '#ffffff'], ['--live', '#ffffff']];
+const palis = PAIRES.flatMap(([jeton, autre]) => valeurs(jeton).map(v => [jeton, v, lisible({ bg: v, ink: autre })])).sort((x, y) => x[2] - y[2]);
+exiger('les textes pâles et les pastilles se lisent (4,5 de contraste au moins)', palis.length >= PAIRES.length && palis[0][2] >= 4.5, `le plus juste : ${palis[0][0]} ${palis[0][1]}, ${palis[0][2].toFixed(1)}`);
 
 informer('la feuille', `${(Buffer.byteLength(src) / 1024).toFixed(0)} Ko · ${rs.length} règles`);
 
