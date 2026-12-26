@@ -11,7 +11,7 @@
  * rejouent en Node (`check_encadres`) ; js/sur-glace.js donne les faits et tient l'horloge du plateau.
  */
 import { BLEUE } from './physique.js';
-import { esc } from './util.js';
+import { esc, deNom } from './util.js';
 
 /* Le rythme, en secondes de jeu : `ecart` entre deux lignes, `max` par `tranche`, `ligne` ce qu'elle dure ; `feu`, `rappel` : le jeu écoulé depuis le but. */
 export const RYTHME = { ecart: 10, tranche: 120, max: 4, ligne: 3, feu: [20, 60], rappel: 40, frais: 5 };
@@ -38,7 +38,7 @@ function lignesADire(F, f) {
   const M = f.etat.match, l = [], depuis = j => (j.periode === M.periode ? j.reste - M.reste : Infinity);
   for (const eq of CLUBS) {
     const T = F.trios && F.trios[eq], E = f.etat.equipes[eq], ids = T && E.lignes.F[T.k];
-    if (T && T.t > 0 && F.jeu - T.t < RYTHME.frais && !E.special && ids.length === 3 && ids.every(id => patineur(f, id).surGlace)) l.push({ genre: 'trio', cle: `trio:${eq}:${T.k}`, eq, titre: `Trio de ${f.nom(centreDe(f, ids))}`, dit: 'saute sur la glace' });
+    if (T && T.t > 0 && F.jeu - T.t < RYTHME.frais && !E.special && ids.length === 3 && ids.every(id => patineur(f, id).surGlace)) l.push({ genre: 'trio', cle: `trio:${eq}:${T.k}`, eq, titre: `Trio ${deNom(f.nom(centreDe(f, ids)))}`, dit: 'saute sur la glace' });
   }
   const buts = M.journal.filter(j => j.qui && !j.fusillade), dernier = buts[buts.length - 1];
   if (dernier) {
