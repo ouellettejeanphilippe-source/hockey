@@ -9,7 +9,7 @@
  */
 import { MUTATIONS, periodeDe } from './sim.js';
 import { nomCourt, tempsRestant } from './recit.js';
-import { ord, ordF, pct3, pluriel as plur } from './util.js';
+import { deNom, ord, ordF, pct3, pluriel as plur } from './util.js';
 
 export const nomDe = p => (p && p.n ? nomCourt(p.n) : 'un joueur');
 function uniteDe(u) {
@@ -26,7 +26,7 @@ function modifsDe(p, ch, accident = false) {
 const SUJET = {
   carte: c => `${modifsDe(c.qui, c.ch)} (${nomDe(c.qui)})`,
   accident: c => `${modifsDe(c.qui, c.ch, true)} (${nomDe(c.qui)})`,
-  monte: c => `le badge monté de ${nomDe(c.qui)}`,
+  monte: c => `le badge monté ${deNom(nomDe(c.qui))}`,
   cartesClub: () => 'les cartes et les décisions du club',
   carteClub: c => `${c.qui.ico ? `${c.qui.ico} ` : ''}« ${c.qui.nom} »`,
   plafond: () => 'le plafond de finition du jeu',
@@ -38,19 +38,19 @@ const SUJET = {
   carrure: c => `la carrure en défense : ${uniteDe(c.qui)}`,
   power: () => 'le power forward devant le filet',
   badges: c => `les badges qui étouffent ${uniteDe(c.qui)}`,
-  badgeG: c => `le badge de ${nomDe(c.qui)}`,
-  jambes: c => `les jambes de ${nomDe(c.qui)}`,
+  badgeG: c => `le badge ${deNom(nomDe(c.qui))}`,
+  jambes: c => `les jambes ${deNom(nomDe(c.qui))}`,
   // Le gardien et la défense se jugent contre la moyenne de la ligue : le sujet le dit.
   gardien: c => (c.qui ? `${nomDe(c.qui)} au filet (${pct3(c.qui.sv)}, ${c.f > 1 ? 'sous' : 'au-dessus de'} la moyenne)` : 'un filet sans vrai gardien'),
   defense: c => `les défenseurs sur la glace (${c.f > 1 ? 'sous' : 'au-dessus de'} la moyenne)`,
   creation: () => 'le jeu des coéquipiers',
-  trait: c => `les traits de ${nomDe(c.qui)}`,
+  trait: c => `les traits ${deNom(nomDe(c.qui))}`,
   traitsClub: () => 'les traits du club',
-  traitG: c => `les traits de ${nomDe(c.qui)}`,
-  lancee: c => `la lancée de ${nomDe(c.qui)}`,
+  traitG: c => `les traits ${deNom(nomDe(c.qui))}`,
+  lancee: c => `la lancée ${deNom(nomDe(c.qui))}`,
   elan: () => "l'élan du match",
-  situation: c => `la situation de ${nomDe(c.qui)}`,
-  arc: c => `l'histoire de ${nomDe(c.qui)}`,
+  situation: c => `la situation ${deNom(nomDe(c.qui))}`,
+  arc: c => `l'histoire ${deNom(nomDe(c.qui))}`,
   robustesse: () => 'la robustesse',
   chance: () => 'la chance du soir',
 };
@@ -91,8 +91,8 @@ const contracte = (prep, xs) => {
 function phraseDuTir(t) {
   const qui = t.tireur;
   const quoi = t.attaque
-    ? (t.but ? `Ton but (${qui}) : il entre ${contracte('grâce à', t.sujets)}` : `Tir de ${qui} arrêté, ${contracte('à cause de', t.sujets)}`)
-    : (t.but ? `But de ${qui} contre toi : il entre ${contracte('à cause de', t.sujets)}` : `Tir de ${qui} arrêté ${contracte('grâce à', t.sujets)}`);
+    ? (t.but ? `Ton but (${qui}) : il entre ${contracte('grâce à', t.sujets)}` : `Tir ${deNom(qui)} arrêté, ${contracte('à cause de', t.sujets)}`)
+    : (t.but ? `But ${deNom(qui)} contre toi : il entre ${contracte('à cause de', t.sujets)}` : `Tir ${deNom(qui)} arrêté ${contracte('grâce à', t.sujets)}`);
   return `${t.quand} · ${quoi}`;
 }
 const cleDe = c => `${c.k}|${c.qui && c.qui.n ? c.qui.n : c.qui && c.qui.nom ? c.qui.nom : c.qui && c.qui.rang != null ? `${c.qui.d ? 'D' : 'F'}${c.qui.rang}` : ''}`;

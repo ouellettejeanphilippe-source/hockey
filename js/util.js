@@ -24,6 +24,30 @@ export const ordF = n => (n === 1 ? '1re' : `${n}e`);
 /** La première lettre en capitale. */
 export const cap = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
+/** L'élision devant un nom propre : « de Orr » → « d'Orr », « de Yzerman » → « d'Yzerman » ; « de Yashin » reste. */
+const VOYELLE = '(?:[AEIOUÀ-ÆÈ-ÏÒ-ÖØ-Ü]|Y(?![aeiou]))';
+export const elider = texte => texte.replace(new RegExp(`\\bde (?=${VOYELLE})`, 'g'), "d'");
+export const estElide = nom => new RegExp(`^(?:${VOYELLE}|une? )`).test(nom);
+export const deNom = nom => (estElide(nom) ? `d'${nom}` : `de ${nom}`);
+
+/*
+ * L'ARTICLE DEVANT UN NOM D'ÉQUIPE (QA S74b). Les gabarits disaient « le
+ * gardien de {autre} », et ça donnait « le gardien de Islanders ». Le nom
+ * court est le surnom (« Bruins 1970-71 ») : pluriel s'il finit par un s — les
+ * Bruins, des Islanders, aux Oilers — sinon singulier, élidé devant une
+ * voyelle : l'Avalanche, du Lightning, au Wild, du Kraken.
+ */
+const auPluriel = nom => /[sx]$/i.test(String(nom).replace(/\s+\d{4}-\d{2}$/, '').trim());
+const voyelle = nom => /^[aeiouyhàâéèêîïôû]/i.test(String(nom).trim());
+const ARTICLE = {
+  de: n => (auPluriel(n) ? `des ${n}` : voyelle(n) ? `de l'${n}` : `du ${n}`),
+  à: n => (auPluriel(n) ? `aux ${n}` : voyelle(n) ? `à l'${n}` : `au ${n}`),
+  pour: n => `pour ${auPluriel(n) ? 'les ' : voyelle(n) ? 'l\'' : 'le '}${n}`,
+  sur: n => `sur ${auPluriel(n) ? 'les ' : voyelle(n) ? 'l\'' : 'le '}${n}`,
+};
+/** « de » + une équipe : « des Islanders », « de l'Avalanche », « du Wild ». */
+export const avecArticle = (prep, nom) => (ARTICLE[prep] ? ARTICLE[prep](nom) : `${prep} ${nom}`);
+
 /** Le nom d'un joueur, ou rien. */
 export const nom = p => (p && p.n) || '';
 

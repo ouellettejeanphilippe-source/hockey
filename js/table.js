@@ -63,7 +63,7 @@ import { generateur } from './util.js';
 import { archetypeKey, GABARIT_PETIT, GABARIT_MOYEN, GABARIT_MATADOR } from './ratings.js';
 import { getTraits } from './traits.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, ROLES } from './formation.js';
-import { ordF as ordP, borne, adverse } from './util.js';
+import { deNom, ordF as ordP, borne, adverse } from './util.js';
 
 /* Les interrupteurs de MESURE (`scripts/`), jamais du jeu : le navigateur n'a pas de `process` et prend les valeurs écrites. */
 const MESURE = typeof process !== 'undefined' && process.env ? process.env : {};
@@ -2367,7 +2367,7 @@ export function appliquerPasse(m, piece, cible, jet) {
       return true;
     }
     passeManquee(m, piece, cible, jet);
-    dire(m, `La rondelle de ${nomDe(piece)} file le long de la bande et rebondit.`, 'degage');
+    dire(m, `La rondelle ${deNom(nomDe(piece))} file le long de la bande et rebondit.`, 'degage');
     return false;
   }
   if (jet.reussi) {
@@ -2380,11 +2380,11 @@ export function appliquerPasse(m, piece, cible, jet) {
   }
   // LE TARIF DE L'ÉCHEC : le bâton qui couvrait la ligne l'intercepte.
   const voleur = meilleurBaton(batonsSurLaLigne(m, piece, cible));
-  if (voleur) { donner(m, voleur, true, 'interception'); revirement(m, `${nomDe(voleur)} intercepte la passe de ${nomDe(piece)}.`); }
+  if (voleur) { donner(m, voleur, true, 'interception'); revirement(m, `${nomDe(voleur)} intercepte la passe ${deNom(nomDe(piece))}.`); }
   else {
     const marge = margeDe(jet);
     passeManquee(m, piece, cible, jet);
-    revirement(m, marge <= 1 ? `La passe de ${nomDe(piece)} glisse juste derrière ${nomDe(cible)}.` : `La passe de ${nomDe(piece)} est ratée de loin.`);
+    revirement(m, marge <= 1 ? `La passe ${deNom(nomDe(piece))} glisse juste derrière ${nomDe(cible)}.` : `La passe ${deNom(nomDe(piece))} est ratée de loin.`);
   }
   return false;
 }
@@ -2490,13 +2490,13 @@ export function appliquerTir(m, piece, jet) {
     const rayon0 = margeDe(jet) <= 1 ? 1 : RAYON_REBOND;
     const vise = { r: advG.r + sensDe(eq.but) * rayon0, c: advG.c + Math.sign(advG.c - piece.c) * rayon0 };
     if (rebondir(m, advG.r, advG.c, { genre: 'retour', but: eq.but, strict: true, rayon0, vise })) {
-      dire(m, `${nomDe(advG)} repousse le tir de ${nomDe(piece)} — retour devant le filet.`, 'retour');
+      dire(m, `${nomDe(advG)} repousse le tir ${deNom(nomDe(piece))} — retour devant le filet.`, 'retour');
       // LA REPRISE (1.0, oct.) : un coéquipier collé au retour peut le reprendre tout de suite — une seule fois par tir.
       if (!jet.reprise) { const l = libre(m); m.retour = { eq: piece.eq, tireur: piece, r: l.r, c: l.c }; }
       return false;
     }
     donner(m, advG, true, 'arret');
-    dire(m, `${nomDe(advG)} repousse le tir de ${nomDe(piece)} et tombe sur le retour dans la mêlée.`, 'arret');
+    dire(m, `${nomDe(advG)} repousse le tir ${deNom(nomDe(piece))} et tombe sur le retour dans la mêlée.`, 'arret');
     arretDeJeu(m, 'Gelée par le gardien', pointDeFond(m, advG.eq, piece.c));
     return false;
   }
@@ -2526,11 +2526,11 @@ export function appliquerTir(m, piece, jet) {
    */
   const relais = relaisDe(m, advG);
   if (batons(m, advG.eq, advG.r, advG.c) > 0 || !relais) {
-    dire(m, `${nomDe(advG)} bloque le tir de ${nomDe(piece)} et la gèle ${relais ? 'sous la pression' : '— personne de libre pour la remise'}.`, 'arret');
+    dire(m, `${nomDe(advG)} bloque le tir ${deNom(nomDe(piece))} et la gèle ${relais ? 'sous la pression' : '— personne de libre pour la remise'}.`, 'arret');
     arretDeJeu(m, 'Gelée par le gardien', pointDeFond(m, advG.eq, piece.c));
     return false;
   }
-  dire(m, `${nomDe(advG)} bloque le tir de ${nomDe(piece)} et garde la rondelle.`, 'arret');
+  dire(m, `${nomDe(advG)} bloque le tir ${deNom(nomDe(piece))} et garde la rondelle.`, 'arret');
   revirement(m, `Le gardien la remettra en jeu.`);
   return false;
 }
@@ -2629,7 +2629,7 @@ export function appliquerVol(m, piece, cible, jet) {
   }
   if (punir(m, piece, jet)) return false;
   piece.etourdi = 1;
-  dire(m, `${nomDe(cible)} contourne le bâton de ${nomDe(piece)}, hors position.`, 'rate', piece.eq);
+  dire(m, `${nomDe(cible)} contourne le bâton ${deNom(nomDe(piece))}, hors position.`, 'rate', piece.eq);
   couperLeTour(m);
   return false;
 }
@@ -2892,8 +2892,8 @@ export function appliquerDejouer(m, piece, cible, jet) {
     return true;
   }
   // S42 : la feinte ratée laisse la rondelle sur place, à qui la ramasse.
-  if (LIBRE_SUR_PERTE) { rebondir(m, piece.r, piece.c, { genre: 'echappe' }); revirement(m, `${nomDe(cible)} lit la feinte de ${nomDe(piece)} — la rondelle est libre.`); }
-  else { donner(m, cible, true, 'arrache'); revirement(m, `${nomDe(cible)} lit la feinte de ${nomDe(piece)} et lui prend la rondelle.`); }
+  if (LIBRE_SUR_PERTE) { rebondir(m, piece.r, piece.c, { genre: 'echappe' }); revirement(m, `${nomDe(cible)} lit la feinte ${deNom(nomDe(piece))} — la rondelle est libre.`); }
+  else { donner(m, cible, true, 'arrache'); revirement(m, `${nomDe(cible)} lit la feinte ${deNom(nomDe(piece))} et lui prend la rondelle.`); }
   return false;
 }
 
@@ -2983,7 +2983,7 @@ export function appliquerDevie(m, piece, x, jet) {
   userHabilete(m, piece, 'tir');
   agir(m, piece);
   x.derniere = piece;
-  dire(m, `${nomDe(x)} dévie le tir de ${nomDe(piece)}.`, 'devie');
+  dire(m, `${nomDe(x)} dévie le tir ${deNom(nomDe(piece))}.`, 'devie');
   return appliquerTir(m, x, jet);
 }
 

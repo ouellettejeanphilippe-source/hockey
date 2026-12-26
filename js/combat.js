@@ -18,7 +18,7 @@ import { entreDeux, lieuDe } from './geographie.js';
 import { origineDe, europeen } from './origines.js';
 import { SLOTS, PART_UNITE, createTeam, activeLineup, getPlayerKey, profilMatch, teamStrength, feuilleVierge, badgesDe, avecHasardIsole,
   energieDe, fits, BLESSURES, joueursDeLaSaison, PROFILS, COMBAT_MOTEUR as MOTEUR } from './sim.js';
-import { generateur, gauss, estD, hache } from './util.js';
+import { deNom, generateur, gauss, estD, hache, pluriel } from './util.js';
 import { niveauDe, ETOILE, axes20, cote20 } from './niveaux.js';
 
 export const REGLE = {
@@ -412,7 +412,7 @@ export function identiteDe(saison, tag) {
   faits.push({ cle: 'att', titre: 'Attaque', texte: `${ordinal(rA, true)} attaque sur ${n}`, chiffre: `environ ${moi.BP} buts` });
   faits.push({ cle: 'def', titre: 'Défense', texte: `${ordinal(rD, true)} défense sur ${n}`, chiffre: `environ ${moi.BC} accordés` });
   const meneur = pool.filter(p => p.p !== 'G').sort((a, b) => (b.pt || 0) - (a.pt || 0))[0];
-  if (meneur) faits.push({ cle: 'meneur', titre: 'Son meneur', texte: `${nomCourt(meneur)}`, chiffre: `${meneur.g || 0} buts, ${meneur.pt || 0} points` });
+  if (meneur) faits.push({ cle: 'meneur', titre: 'Son meneur', texte: `${nomCourt(meneur)}`, chiffre: `${pluriel(meneur.g || 0, 'but')}, ${pluriel(meneur.pt || 0, 'point')}` });
   const gardien = pool.filter(p => p.p === 'G').sort((a, b) => (b.gp || 0) - (a.gp || 0))[0];
   if (gardien) faits.push({ cle: 'gardien', titre: 'Son gardien', texte: nomCourt(gardien), chiffre: gardien.sv ? `,${String(Math.round(gardien.sv * 1000)).padStart(3, '0')} d'arrêts` : `${(gardien.ga || 0).toFixed(2).replace('.', ',')} de moyenne` });
   const dur = centile(rP), att = centile(rA), def = centile(rD);
@@ -864,7 +864,7 @@ function deployer(M, c, a) {
   // Pris dans sa zone : ils viennent de lancer, le trio ne peut pas changer.
   if (G && !M.sifflet && !S.ordres.length && a >= G.finF - EPS && !G.enferme && a - M.dernierTir[O.c] < REGLE.ENFERME_VU && tirage(M, 'enferme', REGLE.P_ENFERME)) {
     G.finF = a + REGLE.ENFERME; G.finD = Math.max(G.finD, a + REGLE.ENFERME); G.enferme = true; S.enfermes = (S.enfermes || 0) + 1;
-    C.dire(a, c, `Le ${ORD[G.trio]} trio de ${S.tag} est pris dans sa zone : pas de changement`, { mineur: true, moteur: true, enferme: true });
+    C.dire(a, c, `Le ${ORD[G.trio]} trio ${deNom(S.tag)} est pris dans sa zone : pas de changement`, { mineur: true, moteur: true, enferme: true });
   }
   let trio = G ? G.trio : null, paire = G ? G.paire : null, nF = false, nD = false, ordonne = false;
   const changeF = !G || (M.sifflet ? a - G.tF > REGLE.RESTE - EPS : a >= G.finF - EPS) || !S.U.F[trio].length || (!!court && !court.includes(trio));
@@ -1110,7 +1110,7 @@ function tirer(M, c, t, mode, uOff, uDef, P) {
     const b = J.buts[J.buts.length - 1]; b.presence = P.n; if (mode === 'FE') b.ligne = P[c].u;
     if (voler(M, o, b, t)) return 'gel';
     const pas = (b.passeurs || []).map(nomCourt).join(', ');
-    C.dire(t, c, `BUT de ${nomCourt(b.marqueur)}${pas ? ` (${pas})` : ''}`, { acteurs: [b.marqueur, ...(b.passeurs || [])], but: true, marqueur: b.marqueur, ou, moteur: true, tag: S.tag });
+    C.dire(t, c, `BUT ${deNom(nomCourt(b.marqueur))}${pas ? ` (${pas})` : ''}`, { acteurs: [b.marqueur, ...(b.passeurs || [])], but: true, marqueur: b.marqueur, ou, moteur: true, tag: S.tag });
     if (t >= 60) { b.gagnant = true; M.finOT = t; }
     signalerBut(M, b);
     return 'but';
@@ -1345,7 +1345,7 @@ function jouerLaPose(M, it, t, P, U) {
   if (x.passeur && !surGlace.includes(x.passeur)) x.passeur = null;
   const nt = nomCourt(x.tireur), act = { acteurs: [x.tireur, ...(x.passeur ? [x.passeur] : [])] };
   const devant = x.devant && surGlace.includes(x.devant) && x.devant !== x.tireur ? x.devant : null;
-  const quoi = x.dit ? x.dit : x.echappee ? `Échappée de ${nt}` : x.passeur ? `${nomCourt(x.passeur)} trouve ${nt} dans l'enclave` : x.cle === 'tir' ? `Tir sur réception de ${nt}` : x.cle === 'mise' ? `${S.tag} s'installe, ${nt} décoche` : `${nt}, seul dans l'enclave`;
+  const quoi = x.dit ? x.dit : x.echappee ? `Échappée ${deNom(nt)}` : x.passeur ? `${nomCourt(x.passeur)} trouve ${nt} dans l'enclave` : x.cle === 'tir' ? `Tir sur réception ${deNom(nt)}` : x.cle === 'mise' ? `${S.tag} s'installe, ${nt} décoche` : `${nt}, seul dans l'enclave`;
   if (O.mur && it.origine === 'carte') { O.mur = false; C.dire(t, c, `${quoi} — ${nomCourt(O.G)} l'attendait et ferme l'angle : pas de lancer`, { carte: it.nom, contre: true, par: ADJOINTS.gardiens.nom, ...act }); return null; }
   S.cq.n++;
   if (it.bloque && tirage(M, 'bloc', REGLE.P_BLOQUE)) {
@@ -1368,7 +1368,7 @@ function jouerLaPose(M, it, t, P, U) {
     if (voler(M, o, b, t)) but = false;
     else { S.cq.buts++; C.donner(S, x.cle, 'buts'); for (const y of J.buts.slice(nb)) { y.carte = it.origine === 'carte' ? x.cle : null; y.origine = it.origine; y.ligne = P[c].u; if (mode === 'AN') y.an = true; } }
   }
-  if (but || !r.but) C.dire(t, c, `${quoi}${devant ? `, ${nomCourt(devant)} devant le filet` : ''}${it.etouffe ? `, ${nomCourt(it.etouffe)} sur le dos` : ''} — ${but ? 'BUT' : `arrêt de ${nomCourt(O.G)}`}`, { carte: it.nom, but, cq: true, rate: !but, marqueur: but ? x.tireur : null, ou, ...act });
+  if (but || !r.but) C.dire(t, c, `${quoi}${devant ? `, ${nomCourt(devant)} devant le filet` : ''}${it.etouffe ? `, ${nomCourt(it.etouffe)} sur le dos` : ''} — ${but ? 'BUT' : `arrêt ${deNom(nomCourt(O.G))}`}`, { carte: it.nom, but, cq: true, rate: !but, marqueur: but ? x.tireur : null, ou, ...act });
   if (but) { const b = J.buts[J.buts.length - 1]; if (t >= 60) { b.gagnant = true; M.finOT = t; } signalerBut(M, b); return 'but'; }
   // Une échappée arrêtée amène le moment « échappée » (le tir de pénalité, accroché en échappée) ; avant le 12 déc. 2026, rien ne le produisait.
   if (x.seul) M.signaux.push({ type: 'echappee', c });
@@ -1381,7 +1381,7 @@ function jouerLaPose(M, it, t, P, U) {
       for (const l of J.lancers.slice(nl2)) l.presence = P.n;
       let but2 = r2.but;
       if (but2) { const b2 = J.buts[J.buts.length - 1]; b2.presence = P.n; b2.ligne = P[o].u; if (voler(M, c, b2, t2)) but2 = false; }
-      if (but2 || !r2.but) C.dire(t2, o, `L'échappée ratée, ${O.tag} repart à l'autre bout : ${nomCourt(tireur)} tire — ${but2 ? 'BUT' : `arrêt de ${nomCourt(S.G)}`}`, { but: but2, cq: true, marqueur: but2 ? tireur : null, acteurs: [tireur] });
+      if (but2 || !r2.but) C.dire(t2, o, `L'échappée ratée, ${O.tag} repart à l'autre bout : ${nomCourt(tireur)} tire — ${but2 ? 'BUT' : `arrêt ${deNom(nomCourt(S.G))}`}`, { but: but2, cq: true, marqueur: but2 ? tireur : null, acteurs: [tireur] });
       C.tMax = t2;
       if (but2) { const b2 = J.buts[J.buts.length - 1]; if (t2 >= 60) { b2.gagnant = true; M.finOT = t2; } signalerBut(M, b2); return 'but'; }
     }
@@ -1601,7 +1601,7 @@ const JEUX = {
     if (!T0 || !P0) return nonOfferte(`se joue quand le trio qui saute (ton ${ORD[X.u]}) a un Sniper et un Passeur, Argent ou mieux`);
     return [{ nom: '', condition: { dit: `${X.n(T0)} et ${X.n(P0)} dans le même trio`, ok: true }, texte: `${X.n(P0)} et ${X.n(T0)} se trouvent les yeux fermés : une chance très dangereuse.`, porteur: P0, cible: T0, lecture: X.vsG(T0), part: 0.8, classe: 'att', go: X.chance(T0, 2.1, 0.8, { passeur: P0, dit: `La chimie : ${X.n(P0)} trouve ${X.n(T0)}` }) }]; },
   batonchanceux: X => { const n = Math.min(X.compte, 25); if (n <= 0) return nonOfferte('se joue quand le bâton a déjà marqué : chaque but de ton club le fait grandir');
-    return [{ nom: '', condition: { dit: `le bâton a ${X.compte} buts dedans`, ok: true }, texte: `${X.n(X.T)} prend le bâton chanceux, ${X.compte} buts dedans. Il peut casser après le match.`, porteur: X.T, lecture: X.vsG(X.T), part: 0.5, classe: 'att', go: X.chance(X.T, 1 + 0.04 * n, 0.5, { dit: `Le bâton chanceux (${X.compte} buts)` }) }]; },
+    return [{ nom: '', condition: { dit: `le bâton a ${pluriel(X.compte, 'but')} dedans`, ok: true }, texte: `${X.n(X.T)} prend le bâton chanceux, ${pluriel(X.compte, 'but')} dedans. Il peut casser après le match.`, porteur: X.T, lecture: X.vsG(X.T), part: 0.5, classe: 'att', go: X.chance(X.T, 1 + 0.04 * n, 0.5, { dit: `Le bâton chanceux (${pluriel(X.compte, 'but')})` }) }]; },
   europeens: X => { const l = [...X.F, ...X.D].filter(europeen), n = l.length; if (n < 2) return nonOfferte(`se joue avec deux joueurs nés hors d'Amérique du Nord sur la glace (${n})`);
     const P = l.filter(p => p !== X.T).sort((a, b) => (X.jeu(b) ?? 0) - (X.jeu(a) ?? 0))[0] || X.P, pp = chanceDe(X.jeu(P), X.defEux, 0.45 + 0.05 * n);
     return [{ nom: '', condition: { dit: `${n} Européens sur la glace : ${l.map(p => `${X.n(p)} ${origineDe(p).pays}`).join(', ')}`, ok: true }, texte: `${X.n(P)} et les siens se passent la rondelle : ${X.n(X.T)} reçoit la dernière.`, porteur: P, cible: X.T, lecture: [...X.vsG(X.T), ['Européens', n]], part: pp, classe: 'att', go: X.chance(X.T, 1.3 + 0.15 * n, pp, { passeur: P, dit: 'Le jeu de passes des Européens' }) }]; },
@@ -1785,20 +1785,20 @@ function construire(M, x, c) {
       fx: () => { S.ceinture.physio--; payer(M, S, 'F', u, 2, ADJOINTS.physio.nom); S.physio.push(...S.U.F[u]); } });
   }
   if (tous.includes('reponse') && S.ceinture.video > 0 && x.but && !x.but.an && !x.but.desert && M.journal.buts.includes(x.but)) {
-    options.push({ cle: 'video', sorte: 'adjoint', classe: 'video', annule: REGLE.VIDEO, nom: ADJOINTS.video.nom, ico: ADJOINTS.video.ico, texte: 'Tu contestes le but : annulé deux fois sur trois.', cout: 'sinon, une mineure de banc', lecture: [['une fois par match', '—'], [`but de ${nomCourt(x.but.marqueur)}`, horloge(x.but.instant)]],
+    options.push({ cle: 'video', sorte: 'adjoint', classe: 'video', annule: REGLE.VIDEO, nom: ADJOINTS.video.nom, ico: ADJOINTS.video.ico, texte: 'Tu contestes le but : annulé deux fois sur trois.', cout: 'sinon, une mineure de banc', lecture: [['une fois par match', '—'], [`but ${deNom(nomCourt(x.but.marqueur))}`, horloge(x.but.instant)]],
       fx: () => {
         S.ceinture.video--;
-        if (MOTEUR.de() < REGLE.VIDEO) { const J = M.journal, b = x.but; J.buts.splice(J.buts.indexOf(b), 1); const l = J.lancers.find(y => y.but && y.cote === b.cote && y.instant === b.instant); if (l) { l.but = false; l.retire = true; } M.pointage[b.cote]--; M.cours.dire(t, c, `Le vidéo conteste : le but de ${nomCourt(b.marqueur)} est ANNULÉ (hors-jeu)`, { carte: ADJOINTS.video.nom, fort: true, annule: b.cote }); }
+        if (MOTEUR.de() < REGLE.VIDEO) { const J = M.journal, b = x.but; J.buts.splice(J.buts.indexOf(b), 1); const l = J.lancers.find(y => y.but && y.cote === b.cote && y.instant === b.instant); if (l) { l.but = false; l.retire = true; } M.pointage[b.cote]--; M.cours.dire(t, c, `Le vidéo conteste : le but ${deNom(nomCourt(b.marqueur))} est ANNULÉ (hors-jeu)`, { carte: ADJOINTS.video.nom, fort: true, annule: b.cote }); }
         else if (!M.mineure) punir(M, c, t, { carte: 'Le vidéo', surGlace: S.U.F[3].length ? S.U.F[3] : S.U.F[0] });
         else M.cours.dire(t, c, 'Le vidéo conteste : le but est bon', { carte: ADJOINTS.video.nom, rate: true });
       } });
   }
   // Le contesteur : comme le vidéo, mais sur le hors-jeu — une chance sur deux, sinon une mineure.
   if (tous.includes('reponse') && S.ceinture.contesteur > 0 && x.but && !x.but.an && !x.but.desert && M.journal.buts.includes(x.but) && !options.some(y => y.cle === 'video')) {
-    options.push({ cle: 'contesteur', sorte: 'adjoint', classe: 'video', annule: 0.5, nom: ADJOINTS.contesteur.nom, ico: ADJOINTS.contesteur.ico, texte: 'Tu contestes un hors-jeu : annulé une fois sur deux.', cout: 'sinon, une mineure de banc', lecture: [['une fois par match', '—'], [`but de ${nomCourt(x.but.marqueur)}`, horloge(x.but.instant)]],
+    options.push({ cle: 'contesteur', sorte: 'adjoint', classe: 'video', annule: 0.5, nom: ADJOINTS.contesteur.nom, ico: ADJOINTS.contesteur.ico, texte: 'Tu contestes un hors-jeu : annulé une fois sur deux.', cout: 'sinon, une mineure de banc', lecture: [['une fois par match', '—'], [`but ${deNom(nomCourt(x.but.marqueur))}`, horloge(x.but.instant)]],
       fx: () => {
         S.ceinture.contesteur--;
-        if (MOTEUR.de() < 0.5) { const J = M.journal, b = x.but; J.buts.splice(J.buts.indexOf(b), 1); const l = J.lancers.find(y => y.but && y.cote === b.cote && y.instant === b.instant); if (l) { l.but = false; l.retire = true; } M.pointage[b.cote]--; M.cours.dire(t, c, `${ADJOINTS.contesteur.nom} conteste : le but de ${nomCourt(b.marqueur)} est ANNULÉ (hors-jeu)`, { carte: ADJOINTS.contesteur.nom, fort: true, annule: b.cote }); }
+        if (MOTEUR.de() < 0.5) { const J = M.journal, b = x.but; J.buts.splice(J.buts.indexOf(b), 1); const l = J.lancers.find(y => y.but && y.cote === b.cote && y.instant === b.instant); if (l) { l.but = false; l.retire = true; } M.pointage[b.cote]--; M.cours.dire(t, c, `${ADJOINTS.contesteur.nom} conteste : le but ${deNom(nomCourt(b.marqueur))} est ANNULÉ (hors-jeu)`, { carte: ADJOINTS.contesteur.nom, fort: true, annule: b.cote }); }
         else if (!M.mineure) punir(M, c, t, { carte: ADJOINTS.contesteur.nom, surGlace: S.U.F[3].length ? S.U.F[3] : S.U.F[0] });
         else M.cours.dire(t, c, `${ADJOINTS.contesteur.nom} conteste : le but est bon`, { carte: ADJOINTS.contesteur.nom, rate: true });
       } });
@@ -1844,7 +1844,7 @@ function construire(M, x, c) {
       options.push({ cle: 'medecin', sorte: 'adjoint', classe: 'repos', nom: ADJOINTS.medecin.nom, ico: ADJOINTS.medecin.ico, texte: `${nomCourt(b.joueur)} revient au jeu à la prochaine période.`, cout: 'un risque que la blessure s\'aggrave', lecture: [[nomCourt(b.joueur), b.nom], ['retour', 'période suivante']],
         fx: () => {
           S.ceinture.medecin--;
-          if (MOTEUR.de() < 0.15) { b.matchs += 5; b.fini = true; S.finis.push(b.joueur); M.cours.dire(t, c, `${ADJOINTS.medecin.nom} : ${nomCourt(b.joueur)} s'aggrave — ${b.matchs} matchs`, { carte: ADJOINTS.medecin.nom, rate: true }); }
+          if (MOTEUR.de() < 0.15) { b.matchs += 5; b.fini = true; S.finis.push(b.joueur); M.cours.dire(t, c, `${ADJOINTS.medecin.nom} : ${nomCourt(b.joueur)} s'aggrave — ${pluriel(b.matchs, 'match')}`, { carte: ADJOINTS.medecin.nom, rate: true }); }
           else { S.blesses.splice(S.blesses.indexOf(b), 1); M.cours.dire(t, c, `${ADJOINTS.medecin.nom} : ${nomCourt(b.joueur)} revient au jeu`, { carte: ADJOINTS.medecin.nom, fort: true }); }
         } });
     }
@@ -1964,7 +1964,7 @@ function appliquerLaPaire(M, x, cles) {
     const vues = new Set(S.poses), e0 = M.effets.length;
     o.fx();
     if (o.elan === 'coupe') { M.elans.push({ t, v: elanDe(M, t) * ELAN.COUPE }); C.dire(t, c, `${o.nom} : leur élan est coupé`, { carte: o.nom }); }
-    else if (o.elan) { pousser(M, c, o.elan, t); C.dire(t, c, `${o.nom} : l'élan passe du côté de ${S.tag}`, { mineur: true, moteur: true }); }
+    else if (o.elan) { pousser(M, c, o.elan, t); C.dire(t, c, `${o.nom} : l'élan passe du côté ${deNom(S.tag)}`, { mineur: true, moteur: true }); }
     const kPhase = o.phase ? o.phase.k : 1;
     if (kPhase !== 1) {
       for (const it of S.poses) if (!vues.has(it)) it.kPhase = kPhase;

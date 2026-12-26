@@ -47,7 +47,7 @@ import { archetypeKey, ARCHETYPES } from './ratings.js';
 import { TRAITS } from './traits.js';
 import { jouerSon, sonsActifs } from './sons.js';
 import { ouvrirChoix } from './gerant.js';
-import { ordF as ordP } from './util.js';
+import { avecArticle, deNom, ordF as ordP } from './util.js';
 
 const nomCourt = p => {
   const n = nomJoueur(p);
@@ -1596,7 +1596,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * et l'écran, qui le sait (A, c'est toi), écrit la fin du bon côté.
    */
   const texteDuFil = e => (!e.finTour ? e.texte
-    : `${e.texte} ${e.finTour === 'A' ? 'Ton tour finit.' : `Le tour de ${B.tag} finit.`}`);
+    : `${e.texte} ${e.finTour === 'A' ? 'Ton tour finit.' : `Le tour ${deNom(B.tag)} finit.`}`);
   // Le fil dit ce que l'écran a montré (S75) : les lignes du geste en cours attendent la fin de sa lecture.
   const fil = () => `<div class="t-fil">${m.fil.slice(m.fil.length - vu.fil).slice(0, 7).map(e =>
     `<div class="t-evt t-evt-${e.genre}">${esc(texteDuFil(e))}</div>`).join('')}</div>`;
@@ -1698,7 +1698,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // « Perdu » : le dé vient de rater un geste qui finit le tour ; si tu acceptes, ils ne joueront pas.
     const perdus = mien && attente && attente.coupe && !attente.jet.reussi ? enJeuSiRate(attente.piece, true) : [];
     const b = mien ? bA : pB, l = mien ? vA : lB;
-    return `<div class="t-tuiles ${mien ? 'miennes' : 'siennes'}" role="group" aria-label="${mien ? 'Tes patineurs' : `Les patineurs de ${esc(B.nom)}`}" style="--pf:${b.bg};--pi:${b.ink};--pl:${l}">${eq.pieces.map(x => {
+    return `<div class="t-tuiles ${mien ? 'miennes' : 'siennes'}" role="group" aria-label="${mien ? 'Tes patineurs' : `Les patineurs ${esc(avecArticle('de', B.nom))}`}" style="--pf:${b.bg};--pi:${b.ink};--pl:${l}">${eq.pieces.map(x => {
       const etat = etatTuile(x, mien, enJeuIci, perdus);
       const touche = mien && aMoi() && !attente && !enLecture() && aDesOptions(x);
       const quoi = `${nomCourt(x.p)}, ${ETAT_MOT[etat]}${x.hab2 ? `, ${HABILETES[x.hab2].nom} gagnée au tournoi` : ''}`;

@@ -19,7 +19,7 @@
 import { autoRoster, jouerExhibition, copieDeJoueur, nouvelleGraine, periodeDe, tirsTotal } from './sim.js';
 import { diffuserMatch } from './direct.js';
 import { nomCourt, NOM_PERIODE } from './recit.js';
-import { estD, pct3 as pct, varsEquipe, auHasard, points as pts } from './util.js';
+import { estD, pct3 as pct, varsEquipe, auHasard, points as pts, pluriel } from './util.js';
 
 const CLE = 'cap82_exhibition';
 /* Les visiteurs à gauche, les locaux à droite, comme sur un tableau. Les locaux sont A : ils reçoivent. */
@@ -286,7 +286,7 @@ function gardiens(f, A, B) {
     const contre = tirsTotal(f, cote === 'A' ? 'B' : 'A');
     const accordes = butsContre(f, cote);
     const arrets = Math.max(0, contre - accordes);
-    return `<li>${ctx.logo(t.tag, 18, t)} <b>${esc(g.n)}</b> <span>${arrets} arrêts sur ${contre}${contre ? ` · ${pct(arrets / contre)}` : ''}</span></li>`;
+    return `<li>${ctx.logo(t.tag, 18, t)} <b>${esc(g.n)}</b> <span>${pluriel(arrets, 'arrêt')} sur ${contre}${contre ? ` · ${pct(arrets / contre)}` : ''}</span></li>`;
   };
   return `<ul class="exh-gardiens">${un(f.gardienB, 'B', B)}${un(f.gardienA, 'A', A)}</ul>`;
 }
@@ -314,7 +314,7 @@ function etoiles(f, A, B) {
   if (!top.length) return '';
   return `<ol class="exh-etoiles">${top.map((c, i) => `<li><span class="exh-etoile">${'★'.repeat(i + 1)}</span>
     <span class="exh-mug">${ctx.mug ? ctx.mug(c.p) : ''}</span>
-    <span class="exh-qui"><b>${esc(c.p.n)}</b><small>${ctx.logo(c.t.tag, 14, c.t)} ${esc(nomEq(c.t))} · ${c.sv ? `${c.sv.contre - c.sv.acc} arrêts${c.sv.acc === 0 ? ', blanchissage' : ''}` : `${c.g} B, ${c.a} A`}</small></span></li>`).join('')}</ol>`;
+    <span class="exh-qui"><b>${esc(c.p.n)}</b><small>${ctx.logo(c.t.tag, 14, c.t)} ${esc(nomEq(c.t))} · ${c.sv ? `${pluriel(c.sv.contre - c.sv.acc, 'arrêt')}${c.sv.acc === 0 ? ', blanchissage' : ''}` : `${c.g} B, ${c.a} A`}</small></span></li>`).join('')}</ol>`;
 }
 
 function boite(f, A, B, { regarder = false } = {}) {
@@ -377,8 +377,8 @@ function rendreResultat() {
         <span style="flex:${Math.max(pA, 1)};background:${bA.bg};color:${bA.ink}">${pA} %</span>
       </div>
       <div class="exh-fois-noms">
-        <span><b>${ctx.logo(B.tag, 18, B)} ${esc(nomEq(B))}</b><small>${r.wB} victoires</small></span>
-        <span><b>${esc(nomEq(A))} ${ctx.logo(A.tag, 18, A)}</b><small>${r.wA} victoires</small></span>
+        <span><b>${ctx.logo(B.tag, 18, B)} ${esc(nomEq(B))}</b><small>${pluriel(r.wB, 'victoire')}</small></span>
+        <span><b>${esc(nomEq(A))} ${ctx.logo(A.tag, 18, A)}</b><small>${pluriel(r.wA, 'victoire')}</small></span>
       </div>
       <p class="exh-aide">Pointage moyen ${moy(r.gfB)} – ${moy(r.gfA)} · ${r.prolongations} en prolongation. Chaque match repart d'équipes reposées : c'est le moteur de la saison, sans la fatigue ni les blessures d'un calendrier.</p>
     </div>

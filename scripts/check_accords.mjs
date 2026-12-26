@@ -6,6 +6,8 @@
  *      aucune ronde collée à « au » ou « du » (`au ${nomRonde(r)}` : « au demi-finales ») ;
  *   2. RENDUES : les causes d'un tir (« grâce aux jambes de… et au power forward ») et d'un match (« les badges qui étouffent le
  *      3e trio ont laissé passer »), sur une feuille posée à la main.
+ *   3. L'ÉLISION (26 déc. 2026 : « But de Ovechkin », « La fiche de Ilya Kovalchuk », « à la hauteur de Oilers », une cinquantaine de
+ *      phrases) : un nom de joueur derrière « de » passe par `deNom`, un club par `avecArticle` (js/util.js). Sur glace, hors d'ici.
  *
  *   node scripts/check_accords.mjs     (une seconde ; dans tout.mjs)
  */
@@ -15,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { exiger, verdict } from './verdict.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url)), JS = path.join(ICI, '..', 'js');
-const fautes = { participe: [], ronde: [], rang: [], joues: [] };
+const fautes = { participe: [], ronde: [], rang: [], joues: [], elision: [] };
 for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js'))) {
   fs.readFileSync(path.join(JS, f), 'utf8').split('\n').forEach((l, i) => {
     const ou = `${f}:${i + 1}`;
@@ -25,6 +27,8 @@ for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js'))) {
     // « 1 matchs » (la revue du 21 déc. 2026, « Fragile ×N ») : les matchs joués de la vraie saison (p.gp, .gp) valent
     // parfois 0 ou 1 ; derrière eux, « match » prend son « s » au nombre.
     if (/\$\{[pv]\.gp(?: \|\| 0)?\} matchs/.test(l)) fautes.joues.push(ou);
+    // « But de Ovechkin » : un nom posé dans la phrase s'élide. Les gestes et les écrans de Sur glace ont leurs propres phrases.
+    if (!/^(sur-glace|glace-)/.test(f) && /\bde \$\{(?:ctx\.)?(?:esc\()?(?:nomDe\(|nomCourt\(|court\(|surnom\(|p\.n\b|[SB]\.(?:tag|nom)\b)/.test(l)) fautes.elision.push(ou);
     // « 1e de la ligue » (la revue du 82-0) : un rang tiré d'une variable s'écrit « 1re » ou « 1er » au premier.
     if (/\$\{\w+\}e (de la ligue|sur \$\{)/.test(l)) fautes.rang.push(ou);
   });
@@ -33,6 +37,13 @@ exiger('1. aucun participe resté au pluriel derrière un nom qui s\'accorde au 
 exiger('1. aucun rang en « ${n}e » qui écrirait « 1e de la ligue »', fautes.rang.length === 0, fautes.rang.join(' ; ') || 'aucun');
 exiger('1. aucun « ${p.gp} matchs » qui écrirait « 1 matchs » (les matchs joués de la vraie saison)', fautes.joues.length === 0, fautes.joues.join(' ; ') || 'aucun');
 exiger('1. aucune ronde collée à « au » ou « du » (« au demi-finales »)', fautes.ronde.length === 0, fautes.ronde.join(' ; ') || 'aucune');
+exiger('3. aucun « de ${nomCourt(…)} » qui écrirait « de Ovechkin »', fautes.elision.length === 0, fautes.elision.slice(0, 6).join(' ; ') || 'aucun');
+const { deNom, elider, avecArticle } = await import('../js/util.js');
+const ELISIONS = [['Ovechkin', "d'Ovechkin"], ['Ilya Kovalchuk', "d'Ilya Kovalchuk"], ['Émile Francis', "d'Émile Francis"], ['Yzerman', "d'Yzerman"], ['Yashin', 'de Yashin'], ['Hossa', 'de Hossa'], ['un joueur', "d'un joueur"], ['Gretzky', 'de Gretzky']];
+const rates = ELISIONS.filter(([n, dit]) => deNom(n) !== dit || (n !== 'un joueur' && elider(`but de ${n}`) !== `but ${dit}`)).map(([n]) => deNom(n));
+exiger("3. « d'Ovechkin », « d'Yzerman », mais « de Yashin » et « de Hossa »", rates.length === 0, rates.join(' ; ') || `${ELISIONS.length} noms`);
+const clubs = ['Oilers', 'Avalanche', 'Wild'].map(n => avecArticle('de', n)).join(', ');
+exiger("3. un club prend son article : « des Oilers, de l'Avalanche, du Wild »", clubs === "des Oilers, de l'Avalanche, du Wild", clubs);
 
 /* 2. Les causes, rendues : un tir aux sujets au masculin et au pluriel, une saison avec les badges qui étouffent un trio. */
 const { causesDuMatch } = await import('../js/causes.js');
