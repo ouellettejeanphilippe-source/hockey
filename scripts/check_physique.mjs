@@ -266,10 +266,11 @@ function jouer(e, entrees, s) {
   const tf = vif({ tir: true, force: 1 }), td = vif({ tir: true, force: 0 });
   exiger('le tir vif (le coup de doigt) part au pas même de l\'appui, plus fort à pleine force qu\'à force nulle', tf.ev.some(x => x.type === 'tir') && td.ev.some(x => x.type === 'tir') && v(tf.g.rondelle) > v(td.g.rondelle) * 1.2, `${(v(tf.g.rondelle) * 3.6).toFixed(0)} km/h à pleine force, ${(v(td.g.rondelle) * 3.6).toFixed(0)} à force nulle`);
   borne('… à la vitesse de la passe (sans coéquipier, un renvoi dans le bâton)', v(e2.rondelle), BATON.passe - 0.5, BATON.passe + 0.5, ' m/s');
-  const tir = (charge) => {
+  const tir = (charge, tombe = false) => {
     const g = glaceVide('tir');
     Object.assign(g.patineurs[0], { x: -(BOUT - 8), y: 0, cap: 0 });
     Object.assign(g.rondelle, { x: -(BOUT - 9.1), y: 0.3 });
+    if (tombe) { g.patineurs[0].auSol = 0.2005; jouer(g, { toi: { x: 0, y: 0 } }, 0.3); }   // tombé, puis relevé
     jouer(g, { toi: { x: 0, y: 0 } }, SNAP.fenetre + 0.1);   // la rondelle prise, puis le temps du tir instantané passé
     jouer(g, { toi: { x: 0, y: 0, tir: true } }, charge);
     const ev = avancer(g, { toi: { x: 0, y: 0, tir: false } }, DT);
@@ -279,6 +280,8 @@ function jouer(e, entrees, s) {
   const poignet = tir(DT), frappe = tir(1);
   borne('le tir du poignet part à la vitesse dite', poignet, BATON.tirMax * POIGNET.vitesse - 0.5, BATON.tirMax * POIGNET.vitesse + 3, ' m/s');
   borne('le lancer frappé chargé, plus vite', frappe, BATON.tirMax - 0.5, BATON.tirMax + 3, ' m/s');
+  // Au CI de la PR 767 (26 déc. 2026) : son temps au sol finissait à −0,01, et le joueur relevé ne chargeait plus aucun frappé.
+  borne('… et le même, une fois relevé d\'une chute', tir(1, true), BATON.tirMax - 0.5, BATON.tirMax + 3, ' m/s');
   const ou = (bx, by) => {
     const g = glaceVide('ou');
     g.gardien.x = LIGNE_BUT + 4; g.gardien.y = 10;

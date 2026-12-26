@@ -1040,7 +1040,7 @@ function relancer(s, phi, v) {
 }
 function patiner(s, e, enJeu) {
   if (s.auSol > 0) {
-    s.auSol -= PAS;
+    s.auSol = Math.max(0, s.auSol - PAS);   // à zéro juste : resté à −0,01, il empêchait la charge du frappé (`!s.auSol`) jusqu'au prochain changement
     if (s.couche > 0) s.couche -= PAS;
     const v = hyp(s.vx, s.vy);
     if (v > 0) { const f = Math.max(0, v - 4 * PAS) / v; s.vx *= f; s.vy *= f; }
@@ -2835,6 +2835,7 @@ function tomber(etat, ev) {
   for (const eq of ['A', 'B']) {
     c[eq] = M.centres[eq] ? parId(etat, M.centres[eq]) : null;
     score[eq] = MEJ.jeu * (c[eq] ? c[eq].p.mej : 0.5) + MEJ.hasard * etat.de() + bonusDeMej(M.appuis[eq]);
+    if (c[eq]) dernierDuClub(R, c[eq]);   // les deux bâtons y sont : un but dans son propre filet dès la chute va au centre de l'autre club
   }
   const gagnant = score.A >= score.B ? 'A' : 'B', perdant = autre(gagnant);
   const timing = { A: M.appuis.A ? M.appuis.A.t : null, B: M.appuis.B ? M.appuis.B.t : null };
