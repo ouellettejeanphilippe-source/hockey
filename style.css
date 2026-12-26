@@ -4266,15 +4266,24 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
   #liveModal > .live-sheet:not(.debout) .rang-long { display: none; }
   #liveModal > .live-sheet:not(.debout) .rang-court { display: inline; }
 }
+/* À 360 px (26 déc. 2026) : les points du classement, le sigle et la saison d'un club, le mot sous le nom d'un joueur se lisent en entier. */
+@media (max-width: 379.98px) {
+  .classement-general table.data { width: max-content; min-width: 100%; }
+  .classement-general table.data th { letter-spacing: 0; }
+  .classement-general table.data :is(th, td):first-child { padding-left: 0; }
+  .live-eq-band { padding-inline: var(--esp-1); }
+  .tb-nom { letter-spacing: 0; }
+  .rn-alig .rn-qui > .rn-rg { white-space: normal; }
+  .rn-large .rn-l, .rn-racine .rn-large button.rn-l { gap: 4px; }
+}
 /* À 320 px, le sigle des clubs ne se lisait plus (« M… ») : le pointage et l'horloge lui laissent sa place. */
 @media (max-width: 339.98px) {
   .live-eq-buts { min-width: 30px; padding: 0 var(--esp-1); }
-  .live-eq-band { padding-inline: var(--esp-1); }
   .live-eq-nom { padding-inline: var(--esp-1); overflow-wrap: anywhere; }
   .live-horloge { min-width: 76px; padding-inline: var(--esp-1); }
   .live-situation { letter-spacing: 0; }
   .tb-score { padding-inline: var(--esp-2); }
-  .tb-nom, .tb-tour { letter-spacing: 0; }
+  .tb-tour { letter-spacing: 0; }
   .t-titre { min-width: 0; }
   .t-titre > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rn-alig .rn-l .rn-vis { display: none; }
@@ -6464,6 +6473,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-filet .rn-on small { color: var(--club-vif); }
 .rn-filet b { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.01em; }
 .rn-filet span { font: 600 var(--t-2)/1.2 var(--corps); font-variant-numeric: tabular-nums; color: var(--encre-2); }
+.rn-filet span > span { white-space: nowrap; }
 .rn-filet em { font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
 .rn-filet em.rn-rg { color: var(--mauvais); }
 /* Ce que tu fais du match, à la même place chaque soir. En pointillé, ce qui s'offre (une affiche à poser, l'enjeu d'une élite) ; plein, ce qui est fait ;
@@ -6650,7 +6660,7 @@ button.rn-carte-p { cursor: pointer; }
 /* À l'Alignement, « Ranger au mieux » à côté des deux vues : un geste, pas une vue ; armé, il demande un second toucher. */
 .rn-racine .rn-seg button.rn-agir { background: transparent; border: 1px dashed var(--filet); }
 .rn-racine .rn-seg button.rn-agir.rn-arme { border: 1px solid var(--attention); color: var(--attention); }
-.rn-racine .rn-seg button, .rn-racine .rn-crans button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; align-content: center; gap: 3px; border-radius: var(--r-1); background: var(--fond-2); font: 600 var(--t-2)/1 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
+.rn-racine .rn-seg button, .rn-racine .rn-crans button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; align-content: center; gap: 3px; border-radius: var(--r-1); background: var(--fond-2); font: 600 var(--t-2)/1 var(--display); letter-spacing: 0.02em; text-align: center; color: var(--encre-2); }
 .rn-racine .rn-seg .rn-on, .rn-racine .rn-crans .rn-on { background: var(--club-vif); color: var(--sur-club-vif); }
 .rn-racine .rn-crans button { font-size: var(--t-1); }
 .rn-crans b { font-size: var(--t-4); color: inherit; }
