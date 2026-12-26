@@ -131,6 +131,34 @@ async function mesurer(facteur, lisse) {
   for (let i = 0; i < 8; i++) armes.push(await p.evaluate(i => globalThis.__sonde.seul('patineur', i, 0.3), i));
   const gardien = await p.evaluate(() => globalThis.__sonde.seul('gardien', 0));
   if (!lisse && facteur !== 1) {
+    const batons = await p.evaluate(async () => {
+      const {teindre,decalages} = await import('/js/glace-planches.js');
+      const bois = new Set([0x874338,0xbf6848,0xeb9856,0xffcd82]);
+      const absents = [];
+      let total = 0;
+      for (const [nom,poses] of Object.entries(decalages)) for (const i of poses.keys()) {
+        if (nom === 'garde' && i >= 8) continue; // les officiels
+        const dessin = teindre(nom,i,{palette:['#af1e2d','#192168','#ffffff'],motif:0,numero:'26'});
+        const {width:w,height:h} = dessin, {data} = dessin.getContext('2d').getImageData(0,0,w,h);
+        // Un segment continu du manche, même s'il ne dépasse que de l'épaule.
+        const points = new Set();
+        for (let k=0;k<data.length;k+=4)
+          if (bois.has(data[k]*65536+data[k+1]*256+data[k+2])) points.add(k/4);
+        let longueur = 0;
+        for (const debut of points) {
+          const suite = [debut];
+          points.delete(debut);
+          for (const a of suite) for (const d of [-w-1,-w,-w+1,-1,1,w-1,w,w+1])
+            if (points.delete(a+d)) suite.push(a+d);
+          const x = suite.map(a => a%w), y = suite.map(a => Math.floor(a/w));
+          longueur = Math.max(longueur,Math.max(...x)-Math.min(...x),Math.max(...y)-Math.min(...y));
+        }
+        total++;
+        if (longueur < 6) absents.push(`${nom} ${i} : ${longueur}`);
+      }
+      return {total,absents};
+    });
+    exiger('Pixels : le manche reste visible sur chaque pose de patineur et de gardien', batons.total === 88 && !batons.absents.length, batons.absents.join(', ') || `${batons.total} poses`);
     exiger('Pixels : chute en quatre temps, fête, arrêts de profil et signaux distincts, mouvement réduit ou non', await p.evaluate(() => globalThis.__sonde.gestes()));
     const ecarts = await p.evaluate(() => [-1,1].flatMap(main => Array.from({length:8}, (_,i) => globalThis.__sonde.seul('patineur',i,0,undefined,main).lame)));
     exiger('Pixels : la lame suit les deux mains dans les huit directions en foulée', Math.max(...ecarts) <= 1.5, `${Math.max(...ecarts).toFixed(1)} px au pire`);

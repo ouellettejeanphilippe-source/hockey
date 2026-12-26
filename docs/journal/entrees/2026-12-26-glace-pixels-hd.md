@@ -1,0 +1,1 @@
+**Sur glace, le bâton reste visible jusque dans le plongeon du gardien** (JP : « Assurer que le bâton est toujours là »). `js/glace-illustree.js`, `prototypes/glace-illustree/` : 96 poses à résolution doublée et trois essais dessinés un par image dans le comparateur. `essai_glace_grosseur`, `essai_glace_fluide`, `check_physique`.

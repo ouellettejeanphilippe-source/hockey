@@ -3122,7 +3122,7 @@ function viderLesPoses() { sprites.clear(); aCuire = null; }
  * passe de la foulée à la garde garde le même bâton ; chaque pixel calé sur ceux de l'appareil.
  */
 const BATON_DESSINE = { manche: '#374063', contour: COULEURS.trait, lame: COULEURS.trait };
-function batonAuPixel(gant, talon, pointe, x0, y0, k) {
+function batonAuPixel(gant, talon, pointe, x0, y0, k, bois = BATON_DESSINE.manche) {
   const vers = ([px, py]) => [Math.round((px - x0) / k), Math.round((py - y0) / k)];
   let pixels = new Map();   // la rangée et la colonne en un seul nombre → sa couleur
   const la = (i, j) => (j + 4096) * 8192 + i + 4096;
@@ -3140,7 +3140,7 @@ function batonAuPixel(gant, talon, pointe, x0, y0, k) {
     }
   };
   const g = vers(gant), t = vers(talon), p = vers(pointe);
-  tracer(g, t, BATON_DESSINE.manche, BATON_DESSINE.contour);
+  tracer(g, t, bois, BATON_DESSINE.contour);
   tracer(t, p, BATON_DESSINE.lame, BATON_DESSINE.lame);
   const d = taille.dpr, cale = v => Math.round(v * d) / d;
   // un grain plus fin que l'appareil : plusieurs tombent sur le même pixel, le dernier posé reste

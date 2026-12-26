@@ -7,7 +7,7 @@
 <main>
   <header>
     <h1><i aria-hidden="true"></i>Sur glace</h1>
-    <div>La 94 <span>·</span> Pixel art</div>
+    <button id="sources" aria-pressed="false">Sources HD</button>
   </header>
   <div id="gestes" role="group" aria-label="Geste">
     <button aria-pressed="true">Foulée</button><button>Glisse</button><button>Virage</button>
@@ -16,7 +16,7 @@
     <button>Arbitre</button><button>Foulée de côté</button><button>Duels</button>
   </div>
   <section aria-label="Les deux dessins à la même vitesse">
-    <div class="legende"><b>Actuel · Lisse</b><b>Essai · Pixel art</b></div>
+    <div class="legende"><b>Lisse</b><b>Pixels HD</b></div>
     <div class="glace"><canvas id="grand" aria-label="Les joueurs de près"></canvas></div>
     <div class="glace"><canvas id="match" aria-label="Les joueurs à la taille du match sur téléphone"></canvas><span>Taille de match</span></div>
   </section>
@@ -61,6 +61,7 @@
 </main>
 <script src="dessins.js"></script>
 <script src="suite.js"></script>
+<script src="solo.js"></script>
 <script src="chandails.js"></script>
 <script src="apercu.js"></script>
 </html>

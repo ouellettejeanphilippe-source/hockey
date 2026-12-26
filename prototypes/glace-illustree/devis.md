@@ -44,4 +44,5 @@ Seul le joueur de droite change de tenue : quatre motifs, six palettes, trois co
 
 1. Aperçu animé séparé du match. Direction retenue le 26 décembre.
 2. Première passe dans Pixels : poussées dans huit directions, virages, gestes du porteur, contacts, chute en quatre temps, fête, gardien de face, de dos et de profil, arbitres et juges de lignes. Le frappé complet est dessiné de profil dans les deux sens. Les autres directions utilisent l’inclinaison du joueur et le suivi du bâton.
-3. Affiner les silhouettes et les gestes lors de la passe HD demandée par JP.
+3. Pixels HD : les 96 poses repartent des illustrations de ChatGPT Images. Les cases passent de 80 à 160 points par côté. Le placement, la couverture du gardien et la prise du bâton gardent les coordonnées de la première passe. Le bois dépasse de l’épaule quand la caméra cache la palette. Le plongeon du gardien et la mise en échec ont aussi leur bâton.
+4. Le bouton « Sources HD » compare trois poses à résolution finale égale. À gauche, la source partageait l’image avec sept ou quinze autres poses. À droite, une illustration entière par pose : dos, trois quarts face et papillon. Ces trois essais restent dans `solo.js`, hors du match. Les proportions et l’angle changent entre deux illustrations générées séparément : vérifier les raccords avant d’en faire une foulée.
