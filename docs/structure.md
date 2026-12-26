@@ -96,6 +96,7 @@ js/glace-rondelle.js  Sur glace, la rondelle (24 déc. 2026), pur : ses images, 
 js/glace-pantin.js    Sur glace, les images entre les images (24 déc. 2026), pur : la foulée en seize temps, ceux qui respirent, les petits pas du gardien, l'arbitre ; check_pantin
 js/glace-maniement.js Sur glace, à l'écran seulement (24 déc. 2026), pur : la rondelle que le porteur promène du coup droit au revers, et la penche qui coule ; check_glace_lisse
 js/glace-gestes.js   Sur glace, à l'écran seulement (24 déc. 2026), pur : les gestes de plus des joueurs et des gardiens, leurs temps en Lisse et en Pixels, et quand ils se jouent ; check_glace_lisse, check_pantin
+js/glace-allures.js  Sur glace, à l'écran seulement (25 déc. 2026) : le numéro et l'allure de chaque joueur (data/numeros.json, data/allures.json ; scripts/numeros.mjs, scripts/allures.mjs), le casque et la visière selon la saison ; check_glace_lisse
 js/glace-lumiere.js  Sur glace, l'image (24 déc. 2026), pur : l'éclairage, l'usure de la glace sous les lames, le coup à la caméra ; check_glace_lumiere
 js/glace-doigt.js    Sur glace, au doigt (24 déc. 2026), pur : le bâton qui suit le pouce, la visée du doigt qui file, la feinte au deuxième doigt ; check_doigt
 js/glace-analyse.js   Sur glace, l'analyse de l'entracte (25 déc. 2026), pure : deux ou trois phrases tirées des comptes du match ; check_encadres

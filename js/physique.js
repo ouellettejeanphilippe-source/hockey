@@ -612,7 +612,7 @@ export function parametresDuGardien({ arrets = 10 } = {}) {
 function patineur(id, equipe, x, y, cap, extra = {}) {
   const p = extra.p || parametresDuPatineur();
   return {
-    id, equipe, poste: extra.poste || 'C', cote: extra.cote || null, nom: extra.nom || id, visage: extra.visage || null, badge: extra.badge || null, gabarit: extra.gabarit || null, ligne: extra.ligne ?? 0,
+    id, equipe, poste: extra.poste || 'C', cote: extra.cote || null, nom: extra.nom || id, visage: extra.visage || null, numero: extra.numero || null, allure: extra.allure || null, badge: extra.badge || null, gabarit: extra.gabarit || null, ligne: extra.ligne ?? 0,
     x, y, vx: 0, vy: 0, cap, masse: p.masse, rayon: PATIN.rayon, p,
     auSol: 0, foulee: 0, pousse: 0, virage: 0, freine: false, charge: 0, lachee: 0, tenaitTir: false, tenaitPasse: false, tenaitEchec: false,
     harpon: 0, harponRepos: 0, elan: 0, elanRepos: 0, jambes: 100, surGlace: true, boxe: false, touche: -10, tamponPasse: -1, tamponTir: -1,
@@ -622,7 +622,7 @@ function patineur(id, equipe, x, y, cap, extra = {}) {
 }
 function gardienNeuf(equipe, sens, extra = {}) {
   const p = extra.p || parametresDuGardien();
-  return { equipe, sens, nom: extra.nom || 'le gardien', visage: extra.visage || null, p, x: sens * (LIGNE_BUT - GARDIEN.sortie), y: 0, vx: 0, vy: 0, memoire: [], retire: false, arrets: 0, harponRepos: 0, joue: false, jouerRepos: 0 };
+  return { equipe, sens, nom: extra.nom || 'le gardien', visage: extra.visage || null, numero: extra.numero || null, allure: extra.allure || null, p, x: sens * (LIGNE_BUT - GARDIEN.sortie), y: 0, vx: 0, vy: 0, memoire: [], retire: false, arrets: 0, harponRepos: 0, joue: false, jouerRepos: 0 };
 }
 
 /**
@@ -684,7 +684,7 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
       const p0 = j.p || parametresDuPatineur();
       const p = force === 1 ? p0 : { ...p0, vMax: p0.vMax * force, accel: p0.accel * force, tir: p0.tir * force, precision: p0.precision / force };
       const s = patineur(j.id != null ? `${eq}:${j.id}` : `${eq}:${k}`, eq, -attaque * 5, 0, attaque > 0 ? 0 : Math.PI,
-        { poste: j.poste, cote: j.cote, nom: j.nom, visage: j.visage, badge: j.badge, gabarit: j.gabarit, ligne: j.ligne || 0, p });   // `gabarit` : au dessin seulement (js/sur-glace.js `GABARIT`)
+        { poste: j.poste, cote: j.cote, nom: j.nom, visage: j.visage, numero: j.numero, allure: j.allure, badge: j.badge, gabarit: j.gabarit, ligne: j.ligne || 0, p });   // `numero`, `allure`, `gabarit` : au dessin seulement (js/sur-glace.js `GABARIT`)
       s.surGlace = false;
       etat.patineurs.push(s);
       const groupe = j.poste === 'D' ? 'D' : 'F';
@@ -698,9 +698,9 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
     etat.equipes[eq] = E;
     const forcer = p0 => (force === 1 ? p0 : { ...p0, reaction: p0.reaction / (force * force), demi: p0.demi * force });
     const pg = forcer((club.gardien && club.gardien.p) || parametresDuGardien());
-    etat.gardiens.push(gardienNeuf(eq, -attaque, { nom: club.gardien && club.gardien.nom, visage: club.gardien && club.gardien.visage, p: pg }));
+    etat.gardiens.push(gardienNeuf(eq, -attaque, { ...club.gardien, p: pg }));
     // L'AUXILIAIRE attend au banc : son nom, son visage, ses paramètres, ses arrêts et ses buts accordés (`changerDeGardien`).
-    E.auxiliaire = club.auxiliaire ? { nom: club.auxiliaire.nom || 'l\'auxiliaire', visage: club.auxiliaire.visage || null, p: forcer(club.auxiliaire.p || parametresDuGardien()), arrets: 0, contre: 0 } : null;
+    E.auxiliaire = club.auxiliaire ? { nom: club.auxiliaire.nom || 'l\'auxiliaire', visage: club.auxiliaire.visage || null, numero: club.auxiliaire.numero || null, allure: club.auxiliaire.allure || null, p: forcer(club.auxiliaire.p || parametresDuGardien()), arrets: 0, contre: 0 } : null;
     E.releve = false;
   }
   for (const eq of ['A', 'B']) habiller(etat, eq);
@@ -766,8 +766,8 @@ export function changerDeGardien(etat, eq) {
   const E = etat.equipes[eq], Gd = gardienDe(etat, eq);
   if (!etat.match || !E.auxiliaire) return false;
   const banc = E.auxiliaire;
-  E.auxiliaire = { nom: Gd.nom, visage: Gd.visage, p: Gd.p, arrets: Gd.arrets, contre: Gd.contre || 0 };
-  Object.assign(Gd, { nom: banc.nom, visage: banc.visage, p: banc.p, arrets: banc.arrets, contre: banc.contre });
+  E.auxiliaire = { nom: Gd.nom, visage: Gd.visage, numero: Gd.numero, allure: Gd.allure, p: Gd.p, arrets: Gd.arrets, contre: Gd.contre || 0 };
+  Object.assign(Gd, { nom: banc.nom, visage: banc.visage, numero: banc.numero, allure: banc.allure, p: banc.p, arrets: banc.arrets, contre: banc.contre });
   E.releve = true;
   return true;
 }

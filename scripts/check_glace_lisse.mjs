@@ -9,6 +9,7 @@
  *   4. la foulée avance avec celle du moteur, dans l'ordre, sans sauter ;
  *   5. le gardien et l'arbitre (JP, 23 déc. : « tout au complet ») ont chaque image que leur pose demande ; le maniement va du coup droit
  *      au revers et revient au bâton du moteur ;
+ *      le numéro du dos (JP, 25 déc. 2026 : « Oui, tous, avec leur numéro ») : à l'endroit, droitier comme gaucher, lisible, absent si on ne le connaît pas ;
  *   6. Lisse est d'office ; en Pixels, rien du dessin lisse n'est demandé.
  *
  *   node scripts/check_glace_lisse.mjs      (quelques secondes)
@@ -19,7 +20,8 @@ import { nouveauMatch, avancer, lame, parametresDuPatineur, parametresDuGardien,
 import { decisionIA } from '../js/glace-ia.js';
 import { maniement, MANIE } from '../js/glace-maniement.js';
 import { PLUS, DU_GARDIEN, imageDePlus, planchePliee, gesteDePlus, gesteAuRepos, gesteDuGardien } from '../js/glace-gestes.js';
-import { lirePlanches, imageLisse, imageDuGardien, imageDeLArbitre, paletteDuGardien, PALETTE_ARBITRE, paletteLisse, tenueLisse, VUES, VUES16, TEMPS, MATIERES, INDICES } from '../js/glace-lisse.js';
+import { lirePlanches, imageLisse, imageDuGardien, imageDeLArbitre, paletteDuGardien, PALETTE_ARBITRE, paletteLisse, tenueLisse, VUES, VUES16, TEMPS, MATIERES, DE_LA_TETE, INDICES, numeroDe, encreDuNumero, contraste } from '../js/glace-lisse.js';
+import { casqueEn } from '../js/glace-allures.js';
 import { choixDeLAffiche } from '../js/sur-glace.js';
 import { TEAM_COLORS, getTeamBand } from '../js/logos.js';
 import { SEIZE } from './sprites/lisse/gestes.mjs';
@@ -27,6 +29,7 @@ import { SEIZE } from './sprites/lisse/gestes.mjs';
 const lire = f => fs.readFileSync(new URL(`../${f}`, import.meta.url));
 const ecran = lire('js/sur-glace.js').toString('utf8').replace(/\r\n/g, '\n');
 const planches = await lirePlanches(new Response(lire('data/glace-lisse.bin')));
+const ton = (m, k = 5) => MATIERES.indexOf(m) * 8 + k;   // le ton 5 est la couleur même
 const sans = nom => (SEIZE.test(nom) ? VUES16 : VUES).filter(v => !planches.has(`${nom}-${v}`));
 
 /* ---------- 1. chaque pose a son image ---------- */
@@ -118,14 +121,14 @@ exiger('avec la rondelle et au contact, le bâton va des gants à la lame du mot
 { const t = TEMPS.frappe.reduce((a, b) => a + b, 0), p = TEMPS.poignet.reduce((a, b) => a + b, 0); exiger('le suivi du tir tient dans les 320 ms du geste', t < 320 && p < 320, `frappé ${t} ms, poignet ${p} ms, puis la dernière image`); }
 
 /* ---------- 4. les teintes ---------- */
-exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', Object.values(INDICES).flat().every((i, k, L) => i > MATIERES.length * 3 && i < 128 && L.indexOf(i) === k), JSON.stringify(INDICES));
+exiger('chaque matière a ses huit tons à elle dans un octet, la traînée et l\'effacement avant, le numéro après', MATIERES.length === 32 && DE_LA_TETE === MATIERES.indexOf('event') + 1 && [...INDICES.traine, INDICES.efface].every((i, k, L) => i > 0 && i < 8 && L.indexOf(i) === k) && INDICES.numero === MATIERES.length * 8, JSON.stringify(INDICES));
 {
   const ecart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) / 441, rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const fautes = [['#001f5b', '#001f5b'], ['#000000', '#111111'], ['#ffffff', '#f4f4f4'], ['#c8102e', '#003087'], ['#fcb514', '#ffffff']].filter(([bg, epaule]) => { const p = paletteLisse({ bg, epaule, casque: bg, pantalon: bg }); return ecart([1, 1, 1].map((_, i) => p[(1 + MATIERES.indexOf('chandail') * 3 + 1) * 4 + i]), [1, 1, 1].map((_, i) => p[(1 + MATIERES.indexOf('blanc') * 3 + 1) * 4 + i])) < 0.15; });
+  const fautes = [['#001f5b', '#001f5b'], ['#000000', '#111111'], ['#ffffff', '#f4f4f4'], ['#c8102e', '#003087'], ['#fcb514', '#ffffff']].filter(([bg, epaule]) => { const p = paletteLisse({ bg, epaule, casque: bg, pantalon: bg }); return ecart([1, 1, 1].map((_, i) => p[ton('chandail') * 4 + i]), [1, 1, 1].map((_, i) => p[ton('blanc') * 4 + i])) < 0.15; });
   const ternes = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }; return [o, { ...o, bg: '#f4f4f4', club: b.bg }].filter(c => { const t = tenueLisse(c); return ecart(rvb(t.chandail), rvb(t.blanc)) < 0.2 || Object.values(t).some(h => !/^#[0-9a-f]{6}$/i.test(h)); }).map(c => code + (c.club ? ' blanc' : '')); });
   /* La part de clair dans la tenue, vue par vue : le blanc et ce qui en est proche. Au-dessus de la moitié de celle du chandail blanc, le foncé se confond avec lui. */
   const compte = Object.fromEntries(VUES.map(v => [v, {}]));
-  for (const [nom, im] of planches) if (/^(foulee|virage|glisse0|repos)/.test(nom)) { const c = compte[nom.split('-')[1]]; if (!c) continue; for (let r = 0; r < im.v.length; r++) { const i = im.v[r] & 127; if (i && i <= MATIERES.length * 6) { const m = MATIERES[Math.floor((i - 1) / 3) % MATIERES.length]; c[m] = (c[m] || 0) + im.n[r]; } } }
+  for (const [nom, im] of planches) if (/^(foulee|virage|glisse0|repos)/.test(nom)) { const c = compte[nom.split('-')[1]]; if (!c) continue; for (let r = 0; r < im.v.length; r++) { const i = im.v[r]; if (i >= 8) { const m = MATIERES[i >> 3]; c[m] = (c[m] || 0) + im.n[r]; } } }
   const clair = (t, v) => { let a = 0, n = 0; for (const m in t) { const c = compte[v][m] || 0; n += c; if (ecart(rvb(t[m]), [246, 245, 242]) < 0.36) a += c; } return a / n; };
   const parts = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }, f = tenueLisse(o), w = tenueLisse({ ...o, bg: '#f4f4f4', club: b.bg }); return VUES.map(v => ({ code, v, f: clair(f, v), b: compte[v].blanc / Object.keys(f).reduce((a, m) => a + (compte[v][m] || 0), 0), r: clair(f, v) / clair(w, v) })); }).sort((a, b) => b.r - a.r);
   exiger('au foncé, la part de clair reste sous la moitié de celle du blanc, dans les huit vues', parts.length === Object.keys(TEAM_COLORS).length * 8 && parts[0].r < 1 / 2, `au pire ${parts[0].code} en ${parts[0].v} : ${Math.round(parts[0].f * 100)} % de clair, ${Math.round(parts[0].r * 100)} % de celui du blanc`);
@@ -144,8 +147,8 @@ exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', 
   for (const [vitesse, signal] of [[0, 0], [2, 0], [6, 0], [0, 7], [0, 8]]) for (let t = 0; t < 1700; t += 20) noms.add(imageDeLArbitre({ vitesse }, 1000 + t, signal, t));
   const manque = [...noms].filter(n => VUES.some(v => !planches.has(`${n}-${v}`))), prevues = new Set([...planches.keys()].filter(k => /^[ga][A-Z]/.test(k)).map(k => k.split('-')[0]));
   exiger('le gardien et l\'arbitre ont toutes leurs images, et aucune ne dort', gardien >= 25 && !manque.length && [...prevues].every(n => noms.has(n)), manque.join(' ') || [...prevues].filter(n => !noms.has(n)).join(' ') || `${gardien} et ${noms.size - gardien} images`);
-  const pale = (p, m) => { const i = (2 + MATIERES.indexOf(m) * 3) * 4; return (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) / 255; };
-  const confus = Object.keys(TEAM_COLORS).filter(code => { const b = getTeamBand(code), p = paletteDuGardien({ bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }); return pale(p, 'bas') < 0.85 || pale(p, 'blanc') > 0.8; });
+  const pale = (p, m) => { const i = ton(m) * 4; return (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) / 255; };
+  const confus = Object.keys(TEAM_COLORS).filter(code => { const b = getTeamBand(code), p = paletteDuGardien({ bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }); return pale(p, 'cuir') < 0.85 || pale(p, 'blanc') > 0.8; });
   exiger('les jambières du gardien sont claires et leurs bandes se voient, chez tous les clubs ; l\'arbitre est rayé', !confus.length && pale(PALETTE_ARBITRE, 'chandail') - pale(PALETTE_ARBITRE, 'blanc') > 0.6, confus.join(' '));
   const s = { p: { main: 1 }, vx: 5, vy: 0, lat: 0.25 }, vus = [];
   let t = 1000, d = 0, pire = 0;
@@ -153,6 +156,52 @@ exiger('chaque matière a ses trois tons à elle, l\'encre et le reste après', 
   s.charge = 0.2; const depart = maniement(s, true, t += 16); for (let k = 0; k < 12; k++) d = maniement(s, true, t += 16);
   exiger('le maniement va du coup droit au revers, sans saut, et la lame revient au moteur dès qu\'il tire', ['foulee', 'porte', 'revers'].every(g => vus.includes(g)) && pire <= MANIE.vite * 0.016 + 1e-9 && Math.abs(d) < 1e-9, `${[...new Set(vus)].join(' ')}, ${pire.toFixed(3)} m par image, ${depart.toFixed(2)} → ${d.toFixed(2)}`);
   exiger('sans la rondelle, ou le mouvement réduit, la lame dessinée est celle du moteur', maniement({ vx: 0, vy: 0 }, false, 500) === 0 && [0, 16, 400, 416].every(q => Math.abs(maniement(s.calme ||= { vx: 0, vy: 0, p: { main: 1 } }, true, 5000 + q, true)) < 1e-9));
+}
+
+/* ---------- 5 bis. le numéro du dos ---------- */
+{
+  /* L'image montrée : le « 71 » lu sur le dos, dans le repère de l'écran (un gaucher est retourné au dessin). Le 7 est à la gauche du 1, sa barre en haut. */
+  const lu = (im, texte, miroir) => { const o = []; encreDuNumero(im, texte, miroir, (x, y, part) => o.push([miroir ? im.w - x : x, y, part])); return o; };
+  const centre = o => { const n = o.reduce((a, q) => a + q[2], 0); return [0, 1].map(i => o.reduce((a, q) => a + q[i] * q[2], 0) / n); };
+  const dos = [...planches].filter(([, im]) => im.dos), envers = [], vides = [], hors = [];
+  for (const [nom, im] of dos) for (const miroir of [false, true]) {
+    // la droite et le bas du chiffre, à l'écran, d'après la place que dit la planche
+    const [a, b, , d, e] = im.dos, D = a * e - b * d, bas = [-b / D * (miroir ? -1 : 1), a / D], droite = [e / D, -d / D * (miroir ? -1 : 1)];
+    // « 7 » et « 1 » écrits seuls en deux chiffres : 71 moins 11 et 17 moins 11 donnent la barre du 7, à gauche puis à droite
+    const barre = texte => { const uns = new Set(lu(im, '11', miroir).filter(q => q[2] === 1).map(q => q[0] + ' ' + q[1])); return lu(im, texte, miroir).filter(q => q[2] === 1 && !uns.has(q[0] + ' ' + q[1])); };
+    const g = barre('71'), r = barre('17'), L = lu(im, '88', miroir);
+    if (L.length < 60) { vides.push(nom); continue; }
+    if (g.length > 6 && r.length > 6) { const [G, R] = [centre(g), centre(r)]; if (!((R[0] - G[0]) * droite[0] + (R[1] - G[1]) * droite[1] > 0) || R[0] <= G[0]) envers.push(nom + (miroir ? ' gaucher' : '')); }
+    if (!(D > 0 && bas[1] > 0 && droite[0] > 0)) envers.push(nom + (miroir ? ' gaucher, la tête en bas' : ' la tête en bas'));
+  }
+  // rien que sur le dos : ni sur un bras, ni sur la glace
+  for (const [nom, im] of dos) { const px = new Uint8Array(im.w * im.h); for (let r = 0, k = 0; r < im.v.length; k += im.n[r++]) px.fill(im.v[r], k, k + im.n[r]); encreDuNumero(im, '88', false, (x, y) => { if (MATIERES[px[y * im.w + x] >> 3] !== 'dos') hors.push(nom); }); }
+  exiger('le numéro du dos est à l\'endroit, jamais en miroir ni la tête en bas, droitier comme gaucher', dos.length > 900 && !envers.length, envers.slice(0, 5).join(', ') || `${dos.length} images où le dos se voit, chacune des deux mains`);
+  exiger('il s\'écrit au complet et seulement sur le dos', !vides.length && !hors.length, [...vides.slice(0, 3), ...new Set(hors.slice(0, 3))].join(' '));
+  const sans = ['foulee6', 'glisse0', 'repos0', 'gGarde0'].flatMap(n => ['N', 'NE', 'NO'].filter(v => !planches.get(`${n}-${v}`).dos).map(v => `${n}-${v}`)), deFace = ['foulee6', 'glisse0', 'repos0', 'gGarde0'].flatMap(n => ['S', 'SE', 'SO'].filter(v => planches.get(`${n}-${v}`).dos).map(v => `${n}-${v}`));
+  exiger('de dos et de trois quarts, patineur et gardien le portent ; de face, non', !sans.length && !deFace.length, [...sans, ...deFace].join(' '));
+  let encre = 0; encreDuNumero(planches.get('repos0-N'), numeroDe({}), false, () => encre++);
+  exiger('sans numéro connu, le dos reste nu ; de 1 à 99, le sien', !encre && [{}, { numero: null }, { numero: 0 }, { numero: 100 }, { numero: NaN }].every(s => numeroDe(s) === '') && numeroDe({ numero: 4 }) === '4' && numeroDe({ numero: 99 }) === '99');
+  const peinte = (p, i) => [...p.slice(i * 4, i * 4 + 3)], pire = Object.keys(TEAM_COLORS).flatMap(code => { const b = getTeamBand(code), o = { bg: b.bg, epaule: b.ink, casque: b.bg, pantalon: b.bg, seconde: b.stripe, code }; return [o, { ...o, bg: '#f4f4f4', club: b.bg }].flatMap(c => [paletteLisse(c), paletteDuGardien(c)].map(p => [contraste(peinte(p, INDICES.numero + 5), peinte(p, ton('dos'))), code + (c.club ? ' blanc' : '')])); }).sort((a, b) => a[0] - b[0])[0];
+  exiger('le numéro se lit sur le chandail de chaque club, foncé et blanc', pire[0] >= 3, `au pire ${pire[1]} : ${pire[0].toFixed(1)} pour un`);
+  exiger('l\'écran donne le numéro et l\'allure à la reprise aussi', /patineurs: etat\.patineurs\.filter\([^\n]*numero: s\.numero, allure: s\.allure/.test(ecran) && /gardiens: etat\.gardiens\.map\([^\n]*numero: g\.numero, allure: g\.allure/.test(ecran));
+}
+
+/* ---------- 5 ter. l'allure de chacun (js/glace-allures.js, data/allures.json, data/numeros.json) ---------- */
+{
+  const club = { bg: '#c8102e', epaule: '#ffffff', casque: '#c8102e', pantalon: '#1a2c66', seconde: '#192168' }, lit = (a, m) => { const p = paletteLisse(club, a), i = ton(m) * 4; return [p[i], p[i + 1], p[i + 2]]; }, L = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], pareil = (a, b) => String(a) === String(b);
+  const peaux = [0, 1, 2, 3, 4, 5].map(peau => L(lit({ peau }, 'peau'))), poils = [0, 1, 2, 3, 4].map(cheveux => lit({ cheveux }, 'cheveux').map(Math.round).join());
+  exiger('six teints du plus pâle au plus foncé, cinq cheveux différents', peaux.every((v, i) => !i || peaux[i - 1] - v > 10) && new Set(poils).size === 5, peaux.map(Math.round).join(' '));
+  exiger('la barbe, les cheveux longs, la visière et la tête nue se teignent, le chandail jamais', !pareil(lit({}, 'barbe'), lit({ barbe: 2 }, 'barbe')) && !pareil(lit({}, 'meche'), lit({ longs: true }, 'meche')) && !pareil(lit({}, 'bord'), lit({ visiere: true }, 'bord')) && pareil(lit({ casque: false }, 'casque'), lit({}, 'cheveux')) && pareil(lit({}, 'chandail'), lit({ peau: 5, barbe: 2, casque: false }, 'chandail')));
+  exiger('une allure absente ou abîmée prend la neutre', [undefined, null, {}, { peau: 9, cheveux: 'x' }].every(a => pareil(lit(a, 'peau'), lit({ peau: 1 }, 'peau')) && pareil(lit(a, 'cheveux'), lit({ cheveux: 1 }, 'cheveux'))));
+  const patineurs = [...planches].filter(([n]) => !/^[ga][A-Z]/.test(n)), tete = v => v >= 8 && v < DE_LA_TETE * 8, sansTete = patineurs.filter(([, im]) => im.v.some(tete) && !im.nu).map(x => x[0]), casques = patineurs.filter(([, im]) => im.nu?.v.some(v => MATIERES[v >> 3] === 'casque' || MATIERES[v >> 3] === 'event')).map(x => x[0]);
+  exiger('chaque patineur a sa tête nue, sans un pixel de casque', !sansTete.length && !casques.length, [...sansTete.slice(0, 3), ...casques.slice(0, 3)].join(' ') || `${patineurs.length} images`);
+  const allures = JSON.parse(lire('data/allures.json')), numeros = JSON.parse(lire('data/numeros.json')), N = Object.values(numeros).flatMap(c => Object.values(c)).flatMap(o => Object.values(o));
+  exiger('data/allures.json et data/numeros.json sont lisibles : des chiffres dans leurs bornes', Object.keys(allures).length > 2000 && Object.values(allures).every(a => /^[0-5][0-4][01][0-2]$/.test(a)) && N.length > 30000 && N.every(n => Number.isInteger(n) && n >= 1 && n <= 99), `${Object.keys(allures).length} allures, ${N.length} numéros`);
+  const de = (s, c, id) => numeros[s]?.[c]?.[id];
+  exiger('le numéro est celui de la saison, pas celui de la carrière : Coffey 7 à Edmonton, Bourque 7 puis 77, Gretzky 99, Lafleur 10', de('1984-85', 'EDM', 8446117) === 7 && de('1980-81', 'BOS', 8445621) === 7 && de('1995-96', 'BOS', 8445621) === 77 && de('1984-85', 'EDM', 8447400) === 99 && de('1976-77', 'MTL', 8448624) === 10);
+  const part = an => Array.from({ length: 2000 }, (_, i) => casqueEn(8445000 + i, an)).filter(Boolean).length / 2000;
+  exiger('le casque se répand de 1970 à 1979, puis tout le monde ; qui l\'a mis le garde', part(1970) < 0.3 && part(1978) > 0.6 && part(1979) === 1 && part(1975) > part(1972) && Array.from({ length: 200 }, (_, i) => 8446000 + i).every(id => ![1971, 1973, 1976, 1978].some((an, k, A) => k && casqueEn(id, A[k - 1]) && !casqueEn(id, an))), `${[1970, 1974, 1978].map(a => Math.round(part(a) * 100) + ' %').join(', ')}`);
 }
 
 /* ---------- 6. les gestes de plus (js/glace-gestes.js) ---------- */

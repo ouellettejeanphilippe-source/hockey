@@ -41,7 +41,7 @@ export function foulee(u, vue) {
   const c = onde(0), r = onde(0.05), c2 = Math.cos(2 * TAU * (u - 0.585));   // c = 1 : la droite tendue, le poids à gauche ; r : les bras, en retard
   const pied = (v, i) => { const [e, a, z, ext, pique, carre] = JAMBE(v), s = i ? 1 : -1; return { p: [s * (0.05 + (e - 0.05) * V.la[i]) - 0.07 * c, a < 0 ? a * V.ar[i] : a, Math.max(0, z * V.lev)], ext, pique, carre }; };
   return {
-    bassin: [-0.085 * c, 0.02, 0.775 - 0.04 * c2], penche: V.penche + 0.05 * c2, lacet: 0.1 + 0.27 * r, lacetBassin: -0.14 * c, roulis: 0.05 - 0.09 * r, tete: [0, -0.04], calme: 0.35,
+    bassin: [-0.085 * c, 0.02, 0.775 - 0.04 * c2], penche: V.penche + 0.05 * c2, lacet: 0.1 + 0.27 * r, lacetBassin: -0.14 * c, roulis: 0.05 - 0.09 * r, tete: [0, -0.04],
     pieds: [pied(u + 0.5, 0), pied(u, 1)],
     baton: { talon: [V.talon[0] - 0.12 * r, V.talon[1] + 0.07 * r, 0.03], pom: [V.pom[0] - 0.07 * r, V.pom[1] + 0.02 * r, V.pom[2] - 0.02 * c2], bas: 0.33, ferme: V.ferme + 0.2 * r },
   };

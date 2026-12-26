@@ -55,6 +55,7 @@ import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue } 
 import { chargerLaBanque } from './sons-banque.js';
 import { esc, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration } from './util.js';
 import { VERSION } from './version.js';
+import { alluresDuClub } from './glace-allures.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';
 import { LECONS, CERCLE_LECON, DUREE_LECON, poserLaLecon, iaDeLaLecon, suivreLaLecon, resteALaLecon, dejaJoueDe } from './glace-lecons.js';
 import { franchiseDuCode, codeDeFranchise } from './franchises.js';
@@ -957,12 +958,12 @@ function iconeDuBadge(p) {
 async function club(cote) {
   const { saison, club: code } = choix[cote];
   const { al, tous, style, unites } = await alignementDuCote(cote);
-  const patineurs = [];
-  const aligner = (p, poste, ligne, cote = null) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), plein: p.n, visage: p.id, badge: iconeDuBadge(p), poste, cote, ligne, gabarit: gabaritDessine(p.hgt, p.wgt), p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
+  const patineurs = [], allure = await alluresDuClub(saison, code);   // js/glace-allures.js
+  const aligner = (p, poste, ligne, cote = null) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), plein: p.n, visage: p.id, ...allure(p), badge: iconeDuBadge(p), poste, cote, ligne, gabarit: gabaritDessine(p.hgt, p.wgt), p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
   al.trios.forEach((t, l) => t.forEach((p, i) => aligner(p, ['AG', 'C', 'AD'][i], l)));
   al.paires.forEach((t, l) => t.forEach((p, i) => aligner(p, 'D', l, ['DG', 'DD'][i])));
   const g = al.gardien, x = al.auxiliaire;
-  const gardien = q => ({ nom: nomCourt(q.n), plein: q.n, visage: q.id, p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets }) });
+  const gardien = q => ({ nom: nomCourt(q.n), plein: q.n, visage: q.id, ...allure(q), p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets }) });
   return { nom: ctxJeu.nom(code), tag: code, annee: parseInt(saison, 10) || null, patineurs, style, gardien: g ? gardien(g) : { nom: 'le gardien', p: parametresDuGardien() }, auxiliaire: x ? gardien(x) : null,
     unites: { an: unites.an.map(u => u.map(p => p.id)), dn: unites.dn.map(u => u.map(p => p.id)) } };
 }
@@ -2799,7 +2800,7 @@ function dessinerBancs() {
       const p = ecran(x, y, hauteurAutour(enLong(G, x, y), horsGlace(x, y)));
       if (lisse) {   // le banc garde sa taille, mais tire ses images de la réserve des patineurs (`GROSSEUR`) : à deux tailles, elle se refaisait à chaque image
         cx.save(); cx.translate(p.x, p.y); cx.scale(1 / GROSSEUR.joueur, 1 / GROSSEUR.joueur);
-        lisse.buste(cx, eq, banc, { x: 0, y: 0 }, cam.k * GROSSEUR.joueur, taille.dpr); cx.restore(); continue;
+        lisse.buste(cx, eq, banc, { x: 0, y: 0 }, cam.k * GROSSEUR.joueur, taille.dpr, etat.patineurs.filter(s => s.equipe === eq && !s.surGlace)[i]?.allure); cx.restore(); continue;
       }
       const w = Math.round(64*k), h = Math.round(39*k);
       cx.drawImage(im, auPixel(p.x-w/2), auPixel(p.y-h), w,h);
@@ -3305,7 +3306,7 @@ function patineur(s, now) {
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
   const cap = s.couche > 0 ? s.coucheCap + Math.PI / 2
     : (pose === 'chute' || (lisse && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
-  if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), reflet: !relief && refletIci(s), sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
+  if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { cadre: taille, k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), reflet: !relief && refletIci(s), sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
   const dir = directionDe(cap);
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')], plus = planchePliee(pose, angleEcran(cap));
   if (plus) gesteSurGlace(s, plus.planche, dir, false, plus, now);
@@ -3471,8 +3472,8 @@ function garderImage(now) {
   images.push({
     t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: occupantsDeBanc(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
-    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s), ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
-    gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
+    patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s), ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
+    gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
   });
   while (images.length && etat.t - images[0].t > Math.max(REPRISE.duree + REPRISE.attente, RALENTI.frais + RALENTI.avant + RALENTI.attente) + 0.3) images.shift();
 }
@@ -3805,8 +3806,8 @@ function fermerRideau() {
 let calme = false;   // le téléphone demande moins de mouvement : lu une fois par image, pas à chaque corps
 function dessiner(now) {
   calme = mouvementReduit();
-  if (rideau || etat.arret || etat.mej || enReprise()) { cuireDAvance(); lisse?.avancer(4); }
-  if (rideau) { cuireDAvance(); cuireDAvance(); lisse?.avancer(16); }   // derrière le rideau rien ne bouge : trois à la fois, et le match commence avec tout
+  if (rideau || etat.arret || etat.mej || enReprise()) { cuireDAvance(); lisse?.avancer(4); lisse?.avancerLesTetes(1, etat.patineurs.filter(s => s.surGlace)); }
+  if (rideau) { cuireDAvance(); cuireDAvance(); lisse?.avancer(16); lisse?.avancerLesTetes(4, etat.patineurs.filter(s => s.surGlace)); }   // derrière le rideau rien ne bouge : trois à la fois, et le match commence avec tout
   const { w, h, dpr } = taille;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.fillStyle = COULEURS.noir; cx.fillRect(0, 0, w, h);
