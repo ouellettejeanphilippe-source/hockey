@@ -54,7 +54,7 @@ import { faceDeJeu, usageDeLaFace, USAGES, bilanDeLaCarte } from './carte-jeu.js
 /* ---------- les petites briques ---------- */
 const ROMAINS = ['I', 'II', 'III', 'IV'];
 const coeur = plein => `<svg class="rn-co${plein ? '' : ' rn-vide'}" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.2 2.6 11.6a6.1 6.1 0 0 1 8.6-8.6l.8.8.8-.8a6.1 6.1 0 0 1 8.6 8.6z"/></svg>`;
-const bt = (mot, a, { cls = '', v = '', petit = '', off = false } = {}) => `<button type="button" class="btn rn-bt${cls ? ` ${cls}` : ''}" data-a="${a}"${v !== '' ? ` data-v="${esc(v)}"` : ''}${off ? ' disabled' : ''}>${mot}${petit ? `<small>${petit}</small>` : ''}</button>`;
+const bt = (mot, a, { cls = '', v = '', petit = '', off = false, dit = '' } = {}) => `<button type="button" class="btn rn-bt${cls ? ` ${cls}` : ''}" data-a="${a}"${v !== '' ? ` data-v="${esc(v)}"` : ''}${dit ? ` aria-label="${esc(dit)}"` : ''}${off ? ' disabled' : ''}>${mot}${petit ? `<small>${petit}</small>` : ''}</button>`;
 const bas = (...boutons) => `<footer class="rn-bas">${boutons.join('')}</footer>`;
 const logo = (t, n = 46, saison) => getTeamLogoHtml(t, n, saison);
 /* « Bruins de Boston » : son surnom, sa ville. */
@@ -511,7 +511,13 @@ const chiffresDuClub = f => { const m = mesuresDuClub(f), v = x => (x == null ? 
 const contreToi = contre => { const v = contre.filter(m => m.gagne).length; return contre.length ? `${v} gagné${v > 1 ? 's' : ''}, ${contre.length - v} perdu${contre.length - v > 1 ? 's' : ''} <span class="rn-gris">· ${contre.map(m => `${m.gf}-${m.ga}${m.ot ? ' P' : ''}`).join(', ')}</span>` : '<span class="rn-gris">Pas encore affronté</span>'; };
 const sigleNo = (S, i) => (i === 0 ? 'Toi' : esc(clubNo(S, i).t));
 const joueurNo = (S, x) => { const p = (x.i === 0 ? effectifDe(S) : clubNo(S, x.i).pool).find(q => getPlayerKey(q) === x.k); return p ? `${visage(p)}${esc(court(p))}` : '…'; };
-const tetesDeTri = (a, cols, tri) => cols.map(([k, mot]) => `<button type="button" class="${tri[0] === k ? 'rn-on' : ''}" data-a="${a}" data-v="${k}">${mot}</button>`);
+/* Une tête de colonne se touche pour trier : son sigle à l'écran, son mot au lecteur d'écran et sous la souris (26 déc. 2026). */
+const MOTS_DU_TRI = {
+  pj: 'matchs joués', b: 'buts', a: 'passes', pts: 'points', pm: 'plus-moins', t: 'tirs', pct: 'pourcentage de tir', tg: 'temps de glace', pun: 'punitions', me: 'mises en échec', bl: 'tirs bloqués',
+  pan: 'points en avantage numérique', pdn: 'points en désavantage numérique', bg: 'buts gagnants',
+};
+const MOTS_DU_TRI_G = { d: 'départs', v: 'victoires', p: 'défaites', dp: 'défaites en prolongation', pct: "pourcentage d'arrêts", moy: 'moyenne', bl: 'blanchissages', bc: 'buts contre', tr: 'tirs reçus' };
+const tetesDeTri = (a, cols, tri) => cols.map(([k, mot]) => { const m = `Trier par ${(a === 'tri-g' ? MOTS_DU_TRI_G : MOTS_DU_TRI)[k]}`; return `<button type="button" class="${tri[0] === k ? 'rn-on' : ''}" data-a="${a}" data-v="${k}" aria-pressed="${tri[0] === k}" aria-label="${m}" title="${m}">${mot}</button>`; });
 const largeurs = cols => cols.map(c => (c[1].length > 3 ? '50px' : '34px')).join(' ');
 const MENEURS = [
   ['pj', 'PJ', x => x.pj], ['b', 'B', x => x.g], ['a', 'A', x => x.a], ['pts', 'PTS', x => x.g + x.a, v => `<b>${v}</b>`], ['pm', '+/−', x => x.pm, signe],
@@ -1419,7 +1425,7 @@ function pageAlbum(C, V) {
     <div class="rn-seg">${segs.map(([k, mot]) => `<button type="button" class="${A.seg === k ? 'rn-on' : ''}" aria-pressed="${A.seg === k}" data-a="album-seg" data-v="${k}">${mot}</button>`).join('')}</div>
     ${ici.length ? `<div class="rn-grille rn-album" style="--n:${DE_FRONT[V.largeur] || 3}">${ici.map(tuile).join('')}</div>` : `<section class="rn-panneau"><div class="rn-t rn-gris">${vide}</div></section>`}`,
     ici.length ? `<section class="rn-panneau rn-on">${detail}</section>` : '',
-    bas(bt('Retour', 'fermer-club'), bt('‹', 'album-page', { v: '-1', off: page <= 0 }), bt(`${page + 1} / ${pages} ›`, 'album-page', { v: '1', cls: 'go', off: page >= pages - 1 }))];
+    bas(bt('Retour', 'fermer-club'), bt('‹', 'album-page', { v: '-1', off: page <= 0, dit: 'Page précédente' }), bt(`${page + 1} / ${pages} ›`, 'album-page', { v: '1', cls: 'go', off: page >= pages - 1, dit: `Page suivante, tu es à la ${page + 1} sur ${pages}` }))];
 }
 /* Palmarès : tes runs, l'échelle du prestige (le rang d'après dit ce qui manque), tes exigences, la trace du solde. */
 function pagePalmares(C) {
