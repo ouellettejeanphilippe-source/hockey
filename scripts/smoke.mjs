@@ -1773,6 +1773,36 @@ if (expRemplies < 23) errors.push(`le renfort de l'Express ne remplit que ${expR
 if (!expPret) errors.push('l\'Express ne débloque pas le bouton de simulation');
 await sansDebordement('express');
 
+/*
+ * UNE PARTIE QUI NE SE GARDE PLUS SE DIT (25 déc. 2026, js/stockage.js) : le stockage plein, elle se perdait à la fermeture sans
+ * un mot. Le 82-0 et le Rogue le disent ; une écriture qui repasse retire le mot.
+ */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await ctx.route(u => !u.href.startsWith(base), r => r.abort());
+  await ctx.addInitScript(() => {
+    const ecrire = Storage.prototype.setItem;
+    globalThis.stockagePlein = true;
+    Storage.prototype.setItem = function (k, v) { if (globalThis.stockagePlein && this === localStorage) throw new DOMException('plein', 'QuotaExceededError'); return ecrire.call(this, k, v); };
+  });
+  const p = await ctx.newPage(), mot = () => p.waitForSelector('#stockagePlein', { timeout: 30000 }).then(() => true, () => false);
+  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  await p.click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
+  await p.click('#npGo');
+  const dit = await mot();
+  await p.waitForSelector('#rrS:not([disabled])', { timeout: 30000 });
+  await p.evaluate(() => { globalThis.stockagePlein = false; document.querySelector('#rrS').click(); });
+  const parti = await p.waitForSelector('#stockagePlein', { state: 'detached', timeout: 15000 }).then(() => true, () => false);
+  await p.evaluate(() => localStorage.clear());
+  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  await p.click('#menuDepart [data-menu="rogue"]');
+  await p.locator('#runModal .btn.go').first().click({ timeout: 60000 });
+  const rogue = await mot();
+  if (!dit || !parti || !rogue) errors.push(`le stockage plein : dit au 82-0 ${dit}, retiré quand ça repasse ${parti}, dit au Rogue ${rogue}`);
+  else console.log('   le stockage plein se dit, au 82-0 comme au Rogue, et le mot part quand ça repasse');
+  await ctx.close();
+}
+
 if (actionsLNH) errors.push(`la version Web a demandé ${actionsLNH} photo(s) d'action à la LNH (elles viennent de img/actions)`);
 
 console.log(`   la glace du direct : ${glaceDuDirect} point(s) posé(s) au dernier match regardé`);

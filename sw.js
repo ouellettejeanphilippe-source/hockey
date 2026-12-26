@@ -42,7 +42,7 @@ const FICHIERS = [
   // Le graphe de modules AU COMPLET : ils sont importés statiquement, donc un
   // seul qui manque casse le premier `import` et la page ne démarre pas.
   // `scripts/check_coquille.mjs` le vérifie, il ne se relit pas.
-  'js/titre.js', 'js/hors-reseau.js', 'js/game.js', 'js/sim.js', 'js/ratings.js', 'js/data.js', 'js/logos.js',
+  'js/titre.js', 'js/hors-reseau.js', 'js/stockage.js', 'js/game.js', 'js/sim.js', 'js/ratings.js', 'js/data.js', 'js/logos.js',
   'js/traits.js', 'js/recit.js', 'js/causes.js', 'js/direct.js', 'js/glace.js', 'js/bilan.js', 'js/palmares.js', 'js/actes.js',
   'js/entracte.js',
   'js/profil-style.js', 'js/impact.js',

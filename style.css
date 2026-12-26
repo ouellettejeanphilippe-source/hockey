@@ -6196,6 +6196,10 @@ body.run-ouverte { overflow: hidden; }
 .hors-reseau small { color: var(--muted); }
 .hors-reseau-bas { display: flex; gap: var(--esp-3); justify-content: center; margin-top: var(--esp-3); }
 .hors-reseau-bas .btn { min-height: 48px; min-width: 120px; }
+/* La partie qui ne se garde plus (js/stockage.js) : au haut de l'écran, par-dessus tout, jusqu'à « Compris ». */
+.stockage-plein { position: fixed; z-index: 960; top: calc(var(--esp-2) + var(--safe-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 2 * var(--esp-3))); display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-3); border: 1px solid var(--mauvais); border-radius: var(--r-1); background: var(--fond-2); box-shadow: var(--ombre); color: var(--encre); }
+.stockage-plein p { margin: 0; font-size: var(--t-2); }
+.stockage-plein .btn { flex: none; }
 .rn-attente > .rn-jauge { position: relative; overflow: hidden; width: min(220px, 60vw); height: 4px; border-radius: var(--r-1); background: var(--fond-3); }
 .rn-jauge i { position: absolute; inset: 0; background: var(--club-vif); transform: scaleX(var(--fait)); transform-origin: left; }
 /* Sans compte à montrer, un trait va et vient dans la jauge. */

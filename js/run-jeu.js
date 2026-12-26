@@ -31,6 +31,7 @@ import { nomCourt } from './recit.js';
 import { jouerSon } from './sons.js';
 import { notable, pic } from './mouvement.js';
 import { esc, mouvementReduit } from './util.js';
+import { garderOuDire } from './stockage.js';
 import { ouvertureNeuve, gesteDOuverture, jusDeLOuverture } from './ouverture.js';
 import { diffuserMatch } from './direct.js';
 import { teamLabel, teamShort, tagCourt } from './bilan.js';
@@ -108,7 +109,7 @@ const pause = ms => new Promise(ok => setTimeout(ok, ms));
 
 /* ---------- la sauvegarde ---------- */
 const lire = () => { try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch { return null; } };
-function garder() { if (S) { figer(S); try { localStorage.setItem(cle, JSON.stringify(S.R)); } catch { /* le stockage plein : la run continue en mémoire */ } } }
+function garder() { if (S) { figer(S); garderOuDire(cle, JSON.stringify(S.R)); } }   // le stockage plein : la run continue en mémoire, et c'est dit
 const oublier = () => { try { localStorage.removeItem(cle); } catch { /* rien à oublier */ } };
 
 /* ---------- la coquille ---------- */

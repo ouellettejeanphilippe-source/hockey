@@ -13,8 +13,10 @@
  * graine) : on en garde une vingtaine sans s'approcher du plafond du stockage.
  *
  * Ce module ne touche pas au DOM : il lit et écrit le stockage, le menu
- * (js/menu.js) et le contrôleur (js/game.js) décident quoi en faire.
+ * (js/menu.js) et le contrôleur (js/game.js) décident quoi en faire. Une
+ * partie qui ne s'écrit pas se dit (js/stockage.js).
  */
+import { garderOuDire } from './stockage.js';
 
 const INDEX = 'cap82_parties';
 const ANCIENNE = 'cap82_save';
@@ -118,7 +120,7 @@ export function ecrirePartieActive(data, resume = null) {
   a.genre = genreDe(data);
   a.maj = Date.now();
   if (resume) a.resume = resume;
-  ecrire(cle(a.id), data);
+  garderOuDire(cle(a.id), JSON.stringify(data));
   // La partie devient vraie (une première pige) : c'est là, et là seulement, qu'elle peut pousser une vieille vraie dehors.
   tenirLePlafond(ix, a.id, !sansPige(data));
   ecrireIndex(ix);

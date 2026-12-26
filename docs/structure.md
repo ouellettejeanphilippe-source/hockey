@@ -13,6 +13,7 @@ img/logos, img/mugs   écussons des 44 franchises, un par époque, et visages re
 img/actions           photos de match recadrées en 5:7, la face au centre (≈ 170 Mo, versionnées depuis oct. 2026 ; scripts/actions.mjs refait celles de la LNH, scripts/actions_commons.mjs les photos libres de Commons et d'Openverse, créditées au dos, scripts/actions_saisons.mjs une photo par saison, {id}-{saison}.webp ; scripts/actions_couchees.mjs les photos couchées, de la LNH comme de Commons, couchees/{clé}.webp, pour les cartes horizontales ; data/actions.json les liste)
 
 js/titre.js           le premier fichier de la page : l'écran titre et la synchro, sans le jeu ; js/game.js se charge au premier bouton qui en a besoin
+js/stockage.js        une partie qui ne se garde plus (le stockage plein) : le mot, une fois
 js/hors-reseau.js     un mode qui n'est pas venu, faute de réseau : le mot, « Réessayer » et « Menu »
 js/game.js            le contrôleur : l'état G, render(), le démarrage (l'ancien Rogue soldé au passage), la sauvegarde, les sections et l'en-tête, l'historique, les blessés du jour (`blessesAuJour`)
 js/repechage.js       la roulette, le vestiaire et le loto, la signature, la barre du plafond, le bassin de cartes
